@@ -4,7 +4,7 @@ SUBROUTINE fill_seqnolist(log_io,&
      &bufr_in)
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMSIZEOF, ONLY : SIZEOF_INT
 USE YOMSEQNO , ONLY : DIM2_CMP_SEQNO_LIST,NUM_CMP_SEQNO_LIST,CMP_SEQNO_LIST
@@ -13,10 +13,10 @@ USE YOMSEQNO , ONLY : DIM2_CMP_SEQNO_LIST,NUM_CMP_SEQNO_LIST,CMP_SEQNO_LIST
 IMPLICIT NONE
 
 
-INTEGER_M, intent(in)       :: log_io
-INTEGER_M, intent(in)       :: list_length, bufrnobs, bufrlength
-INTEGER_M, intent(inout)    :: obs_seqno_offset
-INTEGER_M, intent(in), OPTIONAL :: bufr_in(:)
+INTEGER(KIND=JPIM), intent(in)       :: log_io
+INTEGER(KIND=JPIM), intent(in)       :: list_length, bufrnobs, bufrlength
+INTEGER(KIND=JPIM), intent(inout)    :: obs_seqno_offset
+INTEGER(KIND=JPIM), intent(in), OPTIONAL :: bufr_in(:)
 
 
 
@@ -28,13 +28,13 @@ INTERFACE
 #include "freemem_obsort.h"
 END INTERFACE
 
-INTEGER_M :: BUFR_INPUT_ARRAY(bufrlength)
-INTEGER_M :: BUFR_INPUT_PTR(bufrnobs)
-INTEGER_M :: BUFR_INPUT_LEN(bufrnobs)
-INTEGER_M :: TMP_LIST(list_length, dim2_CMP_SEQNO_LIST)
-INTEGER_M :: i, j, ii
-INTEGER_M :: bufrlength_inout
-INTEGER_M :: local_obs_seqno_offset
+INTEGER(KIND=JPIM) :: BUFR_INPUT_ARRAY(bufrlength)
+INTEGER(KIND=JPIM) :: BUFR_INPUT_PTR(bufrnobs)
+INTEGER(KIND=JPIM) :: BUFR_INPUT_LEN(bufrnobs)
+INTEGER(KIND=JPIM) :: TMP_LIST(list_length, dim2_CMP_SEQNO_LIST)
+INTEGER(KIND=JPIM) :: i, j, ii
+INTEGER(KIND=JPIM) :: bufrlength_inout
+INTEGER(KIND=JPIM) :: local_obs_seqno_offset
 
 !--   Copy BUFR_IN, if given
 

@@ -41,30 +41,29 @@ SUBROUTINE MONVAR(KREFTS,KANATS,KGRATS,KHECPS)
 !        Original : 91-09-05
 !        Modified by Erik Andersson: 91-11-01 AN/GR events added
 !        Modified by R. Brozkova   : 01-04-27 AVARC events added
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NSTART   ,NSTOP
 USE YOMVAR   , ONLY : NREFTS   ,NANATS   ,NGRATS   ,&
-            &NSIMU    ,NDIAG    ,NFRREF   ,NFRANA   ,&
-            &NFRGRA   ,NSIM4DL
+ & NSIMU    ,NDIAG    ,NFRREF   ,NFRANA   ,&
+ & NFRGRA   ,NSIM4DL  
 USE YOMHCP   , ONLY : NHECP
 USE YOMDYN   , ONLY : TSTEP
 
-
 IMPLICIT NONE
 
-INTEGER_M :: KREFTS(0:NSTOP/NFRREF)
-INTEGER_M :: KANATS(0:NSIM4DL/NFRANA),KGRATS(0:NSIM4DL/NFRGRA)
-INTEGER_M :: KHECPS(0:NSTOP)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KREFTS(0:NSTOP/NFRREF) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KANATS(0:NSIM4DL/NFRANA) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KGRATS(0:NSIM4DL/NFRGRA) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KHECPS(0:NSTOP) 
+INTEGER(KIND=JPIM) :: ISS, ILS, JS
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ISS, ILS, JS
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZISS, ZISSX, ZLS, ZTSTEP, ZUNIT
-
+REAL(KIND=JPRB) :: ZISS, ZISSX, ZLS, ZTSTEP, ZUNIT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------
 
@@ -72,6 +71,7 @@ REAL_B :: ZISS, ZISSX, ZLS, ZTSTEP, ZUNIT
 !              --------------------------------------------
 
 !  ZUNIT  : NUMBER OF SECONDS IN TIME UNIT
+IF (LHOOK) CALL DR_HOOK('MONVAR',0,ZHOOK_HANDLE)
 ZUNIT=3600._JPRB
 IF(ABS(TSTEP) < TINY(ZLS))THEN
   ZTSTEP=TINY(ZLS)
@@ -162,8 +162,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('MONVAR',1,ZHOOK_HANDLE)
 END SUBROUTINE MONVAR
-
-
 

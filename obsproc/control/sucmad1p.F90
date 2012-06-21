@@ -32,7 +32,7 @@ SUBROUTINE SUCMAD1P
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMCMDDR , ONLY : NCMD1HO  ,NCMD1MIO ,NCMD1SO  ,NCMD1YO  ,&
             &NCMD1MOO ,NCMD1DO

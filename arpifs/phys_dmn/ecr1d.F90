@@ -15,16 +15,20 @@ SUBROUTINE ECR1D(KUL,CDNOMA,PTAB,KLONLOC,KLON)
 ! AUTEUR:   95-03, J.M. PIRIOU.
 ! -------
 ! MODIFICATIONS:
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 ! --------------------------------------------------------------
 ! EN ENTREE:
 ! EN SORTIE:
 ! --------------------------------------------------------------
-!
-#include "tsmbkind.h"
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 IMPLICIT NONE
-INTEGER_M :: KUL,KLONLOC,KLON
-CHARACTER*(*) CDNOMA
-REAL_B :: PTAB(KLON)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM)               :: KUL ! UNDETERMINED INTENT
+CHARACTER(LEN=*)                 :: CDNOMA ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PTAB(KLON) ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLONLOC 
 ! ON ECRIT LE REEL SUR LE FICHIER LFA.
 CALL LFAECRR(KUL,CDNOMA,PTAB(KLONLOC),1)
 END

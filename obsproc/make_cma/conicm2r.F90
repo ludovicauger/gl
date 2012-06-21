@@ -37,7 +37,7 @@ SUBROUTINE CONICM2R(PREPORT,KREPORT)
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMCMA   , ONLY : NMXCRL
 USE YOMCMHDR , ONLY : NCMRLN   ,NCMHLN   ,NCMHFLN  ,NCMFHILN ,&
@@ -46,14 +46,14 @@ USE YOMCMHDR , ONLY : NCMRLN   ,NCMHLN   ,NCMHFLN  ,NCMFHILN ,&
 
 
 IMPLICIT NONE
-REAL_B ::PREPORT (NMXCRL  )
+REAL(KIND=JPRB) ::PREPORT (NMXCRL  )
 
 !-----------------------------------------------------------------------
 
-INTEGER_M ::KREPORT (NMXCRL  )
+INTEGER(KIND=JPIM) ::KREPORT (NMXCRL  )
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IEND, INOS2INT, IPOSI, IPOSR, ISKIP, ISTART, J
+INTEGER(KIND=JPIM) :: IEND, INOS2INT, IPOSI, IPOSR, ISKIP, ISTART, J
 
 !*
 !-----------------------------------------------------------------------

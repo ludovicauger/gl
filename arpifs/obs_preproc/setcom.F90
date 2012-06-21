@@ -16,7 +16,6 @@ SUBROUTINE SETCOM
 
 !        SETCOM IS CALLED FROM SUBROUTINE SUOBS
 
-
 !**   EXTERNALS
 !     ---------
 
@@ -34,16 +33,14 @@ SUBROUTINE SETCOM
 
 !-----------------------------------------------------------------------
 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-#include "tsmbkind.h"
-
-USE YOMCMA   , ONLY : NMXTOCH  ,NMXATOCH ,NMXSSMCH ,NMXCRL   ,NMXTRMCH
+USE YOMCMA   , ONLY : NMXTOCH  ,NMXATOCH ,NMXSSMCH ,NMXTRMCH
 USE YOMLVLY  , ONLY : NMXSTLV  ,NMXLAYER
 USE YOMLUN   , ONLY : NULOUT
 
-
 IMPLICIT NONE
-
 
 !*
 !-----------------------------------------------------------------------
@@ -51,6 +48,11 @@ IMPLICIT NONE
 !        1.         CMA (ODB) GENERAL COMMON VARIABLES
 !                   ----------------------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "ccsetod.intfb.h"
+#include "setcomod.intfb.h"
+IF (LHOOK) CALL DR_HOOK('SETCOM',0,ZHOOK_HANDLE)
 1 CONTINUE
 
 !*          1.1   SHARED VARIABLES
@@ -59,16 +61,13 @@ CALL SETCOMOD(NULOUT)
 
 !*          1.2     TOVS/LEVEL-1C/GEOS CHANNELS
 
-
 !*          1.2.1   MAX. NO. TOVS CHANNELS
 
 NMXTOCH  =       27
 
 !*          1.2.2   MAX. NO. OF TOVS MSU CHANNELS
 
-
 !*          1.2.3   MAX. NO. OF TOVS SSU CHANNELS
-
 
 !*          1.2.4   MAX. NO. LEVEL-1C/GEOS  CHANNELS
 
@@ -76,9 +75,7 @@ NMXATOCH =       20
 
 !*          1.2.5   MAX. NO. OF LEVEL-1C/GEOS MSU CHANNELS
 
-
 !*          1.2.6   MAX. NO. OF LEVEL-1C/GEOS SSU CHANNELS
-
 
 !*          1.3     SSMI CHANNELS
 
@@ -106,7 +103,6 @@ CALL CCSETOD(NULOUT)
 !        2.         BUFR GENERAL COMMON VARIABLES (NOT NEEDED)
 !                   ------------------------------------------
 
-
 !*
 !-----------------------------------------------------------------------
 
@@ -130,5 +126,5 @@ CALL CCSETOD(NULOUT)
 !        6.         RETURN
 !                   ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SETCOM',1,ZHOOK_HANDLE)
 END SUBROUTINE SETCOM

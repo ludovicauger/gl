@@ -35,25 +35,26 @@ SUBROUTINE ALLPGO
 !     Modifications.
 !     --------------
 !        Original : 93-03-01
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LALLOPR
 USE YOMPGO   , ONLY : NLENREA  ,NLENIND  ,NLENINT
 USE YOMPGOM  , ONLY : REAPG    ,NINDPG   ,NINTPG
 USE YOMLUN   , ONLY : NULOUT
 
-
 IMPLICIT NONE
 
-
 !     ------------------------------------------------------------------
-
 
 !*       1.  ALLOCATE SPACE.
 !            ---------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ALLPGO',0,ZHOOK_HANDLE)
 ALLOCATE(REAPG (NLENREA))
 ALLOCATE(NINDPG(NLENIND))
 ALLOCATE(NINTPG(NLENINT))
@@ -66,5 +67,5 @@ ENDIF
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('ALLPGO',1,ZHOOK_HANDLE)
 END SUBROUTINE ALLPGO

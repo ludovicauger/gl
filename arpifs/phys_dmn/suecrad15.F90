@@ -1,7 +1,6 @@
 !OPTIONS XOPT(NOEVAL)
 SUBROUTINE SUECRAD15 (KULOUT, KLEV, PETAH )
 
-
 !**** *SUECRAD15*   - INITIALIZE COMMONS YOMRxx15 CONTROLLING RADIATION
 !****                 FROZEN VERSION (CYCLE 15) OF SUECRAD
 
@@ -44,66 +43,66 @@ SUBROUTINE SUECRAD15 (KULOUT, KLEV, PETAH )
 !     MODIFICATIONS.
 !     --------------
 !        R. El Khatib 01-02-02 proper initialization of NFRRC moved in SUCFU
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LOUTPUT
 USE YOMDIM   , ONLY : NDLON    ,NSMAX
 USE YOMDYN   , ONLY : TSTEP
 USE YOMLUN   , ONLY : NULNAM
-USE YOMCST   , ONLY : RDAY     ,RG       ,R        ,RCPD
+USE YOMCST   , ONLY : RDAY     ,RG       ,RCPD
 USE YOMPHY   , ONLY : LRAYFM15
 USE YOEPHY   , ONLY : LEPHYS   ,LERADI
 USE YOMRAD15 , ONLY : NAER15   ,NFLUX15  ,NMODE15  ,NRAD15   ,&
-            &NRADFR15 ,NRADPFR15,NRADPLA15,NRINT15  ,NRADNFR15,&
-            &NRADSFR15,NOVLP15  ,NRPROMA15,NRADF2C15,NRADC2F15,&
-            &LERAD6H15,LERADHS15
+ & NRADFR15 ,NRADPFR15,NRADPLA15,NRINT15  ,NRADNFR15,&
+ & NRADSFR15,NOVLP15  ,NRPROMA15,NRADF2C15,NRADC2F15,&
+ & LERAD6H15,LERADHS15  
 USE YOERAD   , ONLY : NAER
 USE YOMRDU15 , ONLY : NUAER15  ,NTRAER15 ,RCDAY15  ,R10E15   ,&
-            &REELOG15 ,REPSC15  ,REPSCO15 ,REPSCQ15 ,REPSCT15 ,&
-            &REPSCW15 ,DIFF15
+ & REELOG15 ,REPSC15  ,REPSCO15 ,REPSCQ15 ,REPSCT15 ,&
+ & REPSCW15 ,DIFF15  
 USE YOMAERD15, ONLY : CVDAES15 ,CVDAEL15 ,CVDAEU15 ,CVDAED15 ,&
-            &RCAEOPS15,RCAEOPL15,RCAEOPU15,RCAEOPD15,RCTRBGA15,&
-            &RCVOBGA15,RCSTBGA15,RCTRPT15 ,RCAEADM15,RCAEROS15,&
-            &RCAEADK15
+ & RCAEOPS15,RCAEOPL15,RCAEOPU15,RCAEOPD15,RCTRBGA15,&
+ & RCVOBGA15,RCSTBGA15,RCTRPT15 ,RCAEADM15,RCAEROS15,&
+ & RCAEADK15  
 USE YOMPRAD  , ONLY : LODBGRADI,LODBGRADL
-USE YOMAER15 , ONLY : TAUA15   ,RPIZA15  ,RCGA15   ,RAER15
-
-
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KLEV
-INTEGER_M :: KULOUT
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PETAH(KLEV+1) 
 #include "namrad15.h"
 !      ----------------------------------------------------------------
 
-REAL_B :: PETAH(KLEV+1)
-LOGICAL LLMESS
+LOGICAL :: LLMESS
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IRADFR, IST1HR, IST6HR
+INTEGER(KIND=JPIM) :: IRADFR, IST1HR, IST6HR
 
-!     LOCAL LOGICAL SCALARS
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZSTPHR, ZTSTEP
+REAL(KIND=JPRB) :: ZSTPHR, ZTSTEP
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "posnam.intfb.h"
+#include "suaerv15.intfb.h"
+#include "suecradi15.intfb.h"
+#include "suecradl.intfb.h"
+#include "sulw15.intfb.h"
+#include "surdi15.intfb.h"
+#include "susat.intfb.h"
+#include "susw15.intfb.h"
 
 !      ----------------------------------------------------------------
 
 !*         1.       SET DEFAULT VALUES.
 !                   -------------------
 
-
 !*         1.1      PRESET INDICES IN *YOMRAD15*
 !                   --------------------------
 
-
+IF (LHOOK) CALL DR_HOOK('SUECRAD15',0,ZHOOK_HANDLE)
 LLMESS=.FALSE.
 LERAD6H15=.TRUE.
 LERADHS15=.TRUE.
@@ -129,10 +128,8 @@ ELSE
   NRPROMA15=20
 ENDIF
 
-
 !*         1.3      SET SECURITY PARAMETERS
 !                   -----------------------
-
 
 REPSC15  = 1.E-12_JPRB
 REPSCO15 = 1.E-12_JPRB
@@ -145,7 +142,6 @@ REELOG15 = 1.E-12_JPRB
 
 !*         2.       READ VALUES OF RADIATION CONFIGURATION
 !                   --------------------------------------
-
 
 CALL POSNAM(NULNAM,'NAMRAD15')
 READ (NULNAM,NAMRAD15)
@@ -169,7 +165,6 @@ ENDIF
 !*       3.    INITIALIZE RADIATION COEFFICIENTS.
 !              ----------------------------------
 
-
 RCDAY15  = RDAY * RG / RCPD
 DIFF15   = 1.66_JPRB
 R10E15   = 0.4342945_JPRB
@@ -181,7 +176,6 @@ CALL SURDI15
 !*       4.    INITIALIZE RADIATION ABSORPTION COEFFICIENTS
 !              --------------------------------------------
 
-
 CALL SULW15
 CALL SUSW15
 
@@ -190,21 +184,19 @@ CALL SUSW15
 !*       5.    INITIALIZE AEROSOL OPTICAL PARAMETERS AND DISTRIBUTION
 !              ------------------------------------------------------
 
-
 !     INITIALIZATION DONE IN BLOCK DATA SUAERHBD
 
 !     CALL SUAERH
 
-CALL SUAERV15 ( KLEV  , PETAH &
-&, CVDAES15, CVDAEL15, CVDAEU15, CVDAED15 &
-&, RCTRBGA15, RCVOBGA15, RCSTBGA15, RCAEOPS15, RCAEOPL15, RCAEOPU15 &
-&, RCAEOPD15, RCTRPT15 , RCAEADK15, RCAEADM15, RCAEROS15        )
+CALL SUAERV15 ( KLEV  , PETAH,&
+ & CVDAES15, CVDAEL15, CVDAEU15, CVDAED15,&
+ & RCTRBGA15, RCVOBGA15, RCSTBGA15, RCAEOPS15, RCAEOPL15, RCAEOPU15,&
+ & RCAEOPD15, RCTRPT15 , RCAEADK15, RCAEADM15, RCAEROS15        )  
 
 !      ----------------------------------------------------------------
 
 !*       6.    INITIALIZE SATELLITE GEOMETRICAL/RADIOMETRIC PARAMETERS
 !              -------------------------------------------------------
-
 
 IF (LEPHYS) THEN
   IF (NMODE15 > 1) THEN
@@ -224,12 +216,11 @@ ENDIF
 !*       8.    SET UP MODEL CONFIGURATION FOR TIME-SPACE INTERPOLATION
 !              -------------------------------------------------------
 
-
-ZTSTEP=MAX(TSTEP,_ONE_)
+ZTSTEP=MAX(TSTEP,1.0_JPRB)
 ZSTPHR=3600._JPRB/ZTSTEP
 IRADFR=NRADFR15
 IF(NRADFR15 < 0) THEN
-  NRADFR15=-NRADFR15*ZSTPHR+_HALF_
+  NRADFR15=-NRADFR15*ZSTPHR+0.5_JPRB
 ENDIF
 NRADPFR15=NRADPFR15*NRADFR15
 IF (MOD(NRADPLA15,2) == 0.AND. NRADPLA15 /= 0) THEN
@@ -258,32 +249,32 @@ ENDIF
 IF (LOUTPUT) THEN
   WRITE(UNIT=KULOUT,FMT='('' COMMON YOMRAD15 '')')
   WRITE(UNIT=KULOUT,FMT='('' LERADI  = '',L5 &
-   &,'' LERAD6H15 = '',L5)')&
-   &LERADI,LERAD6H15
+   & ,'' LERAD6H15 = '',L5)')&
+   & LERADI,LERAD6H15  
   WRITE(UNIT=KULOUT,FMT='('' NRADFR15  = '',I2 &
-   &,'' NRADPFR15 = '',I3 &
-   &,'' NRADPLA15 = '',I2 &
-   &,'' NRINT15   = '',I1 &
-   &,'' NRPROMA15 = '',I5 &
-   &,'' NRADF2C15 = '',I1 &
-   &,'' NRADC2F15 = '',I1 &
-   &)')&
-   &NRADFR15,NRADPFR15,NRADPLA15,NRINT15,&
-   &NRPROMA15,NRADF2C15,NRADC2F15
+   & ,'' NRADPFR15 = '',I3 &
+   & ,'' NRADPLA15 = '',I2 &
+   & ,'' NRINT15   = '',I1 &
+   & ,'' NRPROMA15 = '',I5 &
+   & ,'' NRADF2C15 = '',I1 &
+   & ,'' NRADC2F15 = '',I1 &
+   & )')&
+   & NRADFR15,NRADPFR15,NRADPLA15,NRINT15,&
+   & NRPROMA15,NRADF2C15,NRADC2F15  
   WRITE(UNIT=KULOUT,FMT='('' LERADHS15= '',L5 &
-   &,'' NMODE15 = '',I1 &
-   &,'' NAER15  = '',I1 &
-   &,'' NFLUX15 = '',I2 &
-   &,'' NRAD15  = '',I2 &
-   &)')&
-   &LERADHS15,NMODE15,NAER15,NFLUX15,NRAD15
+   & ,'' NMODE15 = '',I1 &
+   & ,'' NAER15  = '',I1 &
+   & ,'' NFLUX15 = '',I2 &
+   & ,'' NRAD15  = '',I2 &
+   & )')&
+   & LERADHS15,NMODE15,NAER15,NFLUX15,NRAD15  
   WRITE(KULOUT,FMT='('' WARNING! CLOUD OVERLAP ASSUMPTION IS''&
-   &,'' NOVLP15   = '',I2 &
-   &)')&
-   &NOVLP15
+   & ,'' NOVLP15   = '',I2 &
+   & )')&
+   & NOVLP15  
 ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUECRAD15',1,ZHOOK_HANDLE)
 END SUBROUTINE SUECRAD15

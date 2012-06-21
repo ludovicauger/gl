@@ -1,6 +1,6 @@
 SUBROUTINE precheck_cma(log_io)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARCONST , ONLY : MAXFILENAME_LEN,MIN_OBSTYPE
 USE YOMSTDIN , ONLY : NUM_INPUT_FILES,CMA_DDRLEN,CMA_DATALEN,&
@@ -14,7 +14,7 @@ USE YOMCMDDR , ONLY : NLENCD1  ,NLENCD2
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in) :: log_io
+INTEGER(KIND=JPIM), intent(in) :: log_io
 
 ! === END OF INTERFACE BLOCK ===
 INTERFACE
@@ -22,15 +22,15 @@ INTERFACE
 END INTERFACE
 
 character(len=MAXFILENAME_LEN) inputfile
-INTEGER_M :: info(6)
-INTEGER_M :: max_obstype_found, max_report_len, num_ddrs
-INTEGER_M :: input, error_code, j, ddrlength
-INTEGER_M :: sum_lencds
+INTEGER(KIND=JPIM) :: info(6)
+INTEGER(KIND=JPIM) :: max_obstype_found, max_report_len, num_ddrs
+INTEGER(KIND=JPIM) :: input, error_code, j, ddrlength
+INTEGER(KIND=JPIM) :: sum_lencds
 logical, parameter :: from_file = .TRUE.
 logical io_error, next_file_please
-INTEGER_M, parameter :: max_obstype    = JPMXOTP
-INTEGER_M :: max_ddrs, ilen, iret, iretlock, numbins
-REAL_B :: ddr_1(NLENCD1)
+INTEGER(KIND=JPIM), parameter :: max_obstype    = JPMXOTP
+INTEGER(KIND=JPIM) :: max_ddrs, ilen, iret, iretlock, numbins
+REAL(KIND=JPRB) :: ddr_1(NLENCD1)
 
 io_error = .FALSE.
 max_obstype_found = 0

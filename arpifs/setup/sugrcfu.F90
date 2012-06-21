@@ -25,7 +25,6 @@ SUBROUTINE SUGRCFU(KFILE)
 !            OPENFA
 !            RDPXFA
 
-
 !     Reference.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
@@ -43,10 +42,11 @@ SUBROUTINE SUGRCFU(KFILE)
 !        Modified : 99-04-19 J.M. Piriou (Moon radiation)
 !        Modified : 00-03-29 R. El Khatib (Unification SM/DM)
 !        Modified : 00-03 by R. El Khatib - derived types
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LRPLANE
 USE YOMGEM   , ONLY : NGPTOT
@@ -54,22 +54,24 @@ USE YOMCFU   , ONLY : NFDCFU   ,NTYPCFU  ,TYPE_CFU
 USE YOMGFUB  , ONLY : GFUBUF
 USE YOMGC    , ONLY : GM
 
-
 IMPLICIT NONE
-INTEGER_M, INTENT(IN) :: KFILE
-
-INTEGER_M :: IDATEF(11), IFLDPT(NFDCFU), ILEV(NFDCFU), IPAR(NFDCFU)
-REAL_B :: ZFIELD(NGPTOT,NFDCFU), Z1SGM(NGPTOT)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFILE 
+INTEGER(KIND=JPIM) ::  IFLDPT(NFDCFU), ILEV(NFDCFU), IPAR(NFDCFU)
+REAL(KIND=JPRB) :: ZFIELD(NGPTOT,NFDCFU), Z1SGM(NGPTOT)
 CHARACTER(LEN=4) :: CLPREF(NFDCFU)
 CHARACTER(LEN=16) :: CLSUFF(NFDCFU)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IOFF, IFILE, JF, JL
+INTEGER(KIND=JPIM) :: IOFF, IFILE, JF, JL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "incgpf.intfb.h"
+#include "rdpxfa.intfb.h"
 !     ------------------------------------------------------------------
 
 !*    1.    PREPARATIONS.
 !           -------------
 
+IF (LHOOK) CALL DR_HOOK('SUGRCFU',0,ZHOOK_HANDLE)
 IF (KFILE == 6) THEN
   IFILE=30
 ELSE
@@ -92,19 +94,17 @@ ENDDO
 
 CALL RDPXFA(ZFIELD,CLPREF,ILEV,CLSUFF,NFDCFU,IFILE)
 
-
 !     3.    REDUCE VECTOR FIELDS
 !           --------------------
 
 IF (LRPLANE) THEN
-  Z1SGM(1:NGPTOT)=_ONE_/GM(1:NGPTOT)
+  Z1SGM(1:NGPTOT)=1.0_JPRB/GM(1:NGPTOT)
   DO JF=1,NFDCFU
     IF (IPAR(JF) == 1) THEN
       ZFIELD(1:NGPTOT,JF)=ZFIELD(1:NGPTOT,JF)*Z1SGM(1:NGPTOT)
     ENDIF
   ENDDO
 ENDIF
-
 
 !     4.    WRITE BUFFER/WORKFILE
 !           ---------------------
@@ -113,5 +113,5 @@ CALL INCGPF(NFDCFU,GFUBUF,IFLDPT,1,ZFIELD)
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUGRCFU',1,ZHOOK_HANDLE)
 END SUBROUTINE SUGRCFU

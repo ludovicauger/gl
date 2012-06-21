@@ -32,25 +32,20 @@ SUBROUTINE GCDIS(PLA1,PLO1,PLA2,PLO2,PDIS)
 
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RA
 
 IMPLICIT NONE
 
-
-!     DUMMY REAL SCALARS
-REAL_B :: PDIS
-REAL_B :: PLA1
-REAL_B :: PLA2
-REAL_B :: PLO1
-REAL_B :: PLO2
-
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZX
-
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLA1 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLO1 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLA2 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLO2 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIS 
+REAL(KIND=JPRB) :: ZX
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*
 !     ------------------------------------------------------------------
@@ -58,12 +53,13 @@ REAL_B :: ZX
 !        1.       CALCULATE THE DISTANCE
 !                 ----------------------
 
+IF (LHOOK) CALL DR_HOOK('GCDIS',0,ZHOOK_HANDLE)
 IF(PLA1 == PLA2.AND. PLO1 == PLO2) THEN
-  PDIS = _ZERO_
+  PDIS = 0.0_JPRB
 ELSE
   ZX=COS(PLA1)*COS(PLA2)*COS(PLO1-PLO2)+SIN(PLA1)*SIN(PLA2)
-  ZX=MAX(ZX,-_ONE_)
-  ZX=MIN(ZX,_ONE_)
+  ZX=MAX(ZX,-1.0_JPRB)
+  ZX=MIN(ZX,1.0_JPRB)
   PDIS = ACOS(ZX)*RA
 ENDIF
 !*
@@ -71,7 +67,6 @@ ENDIF
 
 !        2.       RETURN
 !                 ------
-RETURN
+IF (LHOOK) CALL DR_HOOK('GCDIS',1,ZHOOK_HANDLE)
 END SUBROUTINE GCDIS
-
 

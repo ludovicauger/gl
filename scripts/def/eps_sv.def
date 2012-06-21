@@ -20,6 +20,14 @@ if( EPSFC ) then
 else
   alias EPSFCOK defstatus queued
 endif
+
+#========================================================================
+#  Settings and derived variables
+#========================================================================
+
+set fetch_priority 40
+set store_priority 45
+
 #========================================================================
 #  Define aliases for the initial data and archive tasks
 #========================================================================
@@ -44,6 +52,7 @@ endif
           edit MEM $MEM_SV
           edit MRF $MRF_SV
           edit NPES $NPES_SV
+          edit THREADS $THREADS_SV
           edit CPUTIME $CPUTIME_SV
           edit STACK $STACK_SV
           PARALLEL
@@ -54,13 +63,14 @@ endif
    family make
       trigger ../make == complete
       task setup  ; QDEFAULT
+      task datalinks
+        trigger ../../make/links==complete and setup==complete
       family bins
-        trigger ../../make/links==complete and ./setup==complete
+        trigger datalinks==complete
         task ifs ; EPSFCOK
       endfamily
-      task logfiles
-         onws
-         trigger bins == complete and setup == complete
+      task logfiles ; onlog
+         trigger bins == complete and datalinks == complete
     endfamily
 
     family sv
@@ -69,7 +79,8 @@ endif
         rcmd
         trigger (inigroup:YMD lt ( main:YMD + 3 ))
 
-        task getini ; trigger ../../make/setup==complete ; DATAOK ; QNORM
+        task getini ; trigger ../../make/datalinks==complete ; DATAOK ; QNORM
+          edit PRIORITY $fetch_priority
           if( EPSTRIG ) then
             time $EPSTRIGTIME
           endif
@@ -77,8 +88,7 @@ endif
                                   (/$OWNER/$EXPVER/eps_fc/make == complete or \
                                    /$OWNER/$EXPVER/eps_fc/make == unknown ) ; DATAOK ; IFRFOK
           interpol
-        task logfiles
-          onws
+        task logfiles ; onlog
           trigger getini == complete and inidata_sv == complete
       endfamily
 
@@ -94,7 +104,6 @@ endif
             edit MEMBER 0
             joblimsv
           task targets
-            onhades
           task sv1
             edit FCLENGTH $FCLENGTH
             edit MEMBER 1
@@ -121,8 +130,7 @@ endif
             edit MEMBER 0
             joblimsv
         endif
-        task logfiles
-          onws
+        task logfiles ; onlog
           if ( EPSTROP ) then
             trigger svnh == complete and sv1==complete and sv2==complete and sv3==complete and sv4==complete
           else
@@ -137,8 +145,7 @@ endif
         task svsave
         task clean ; IOPED
           trigger ./svsave == complete
-        task logfiles
-         onws
+        task logfiles ; onlog
          trigger clean == complete
       endfamily
     endfamily

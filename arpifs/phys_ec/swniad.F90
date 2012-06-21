@@ -1,20 +1,16 @@
 SUBROUTINE SWNIAD &
- &( KIDIA , KFDIA  , KLON   , KLEV   , KAER   , KNU &
-
- &, PAER5 , PAKI5  , PALBD5 , PALBP5 &
- &, PCG5  , PCLD5  , PCLEAR5 &
- &, PDSIG5, POMEGA5, POZ5   , PRMU5  , PSEC5  , PTAU5 &
- &, PUD5  , PWV5   , PQS5 &
-
- &, PFDOWN5,PFUP5  , PCDOWN5, PCUP5 &
-
- &, PAER  , PAKI   , PALBD  , PALBP &
- &, PCG   , PCLD   , PCLEAR &
- &, PDSIG , POMEGA , POZ    , PRMU   , PSEC   , PTAU &
- &, PUD   , PWV    , PQS &
-
- &, PFDOWN, PFUP   , PCDOWN , PCUP &
- &)
+ & ( KIDIA , KFDIA  , KLON   , KLEV   , KAER   , KNU,&
+ & PAER5 , PAKI5  , PALBD5 , PALBP5,&
+ & PCG5  , PCLD5  , PCLEAR5,&
+ & PDSIG5, POMEGA5, POZ5   , PRMU5  , PSEC5  , PTAU5,&
+ & PUD5  , PWV5   , PQS5,&
+ & PFDOWN5,PFUP5  , PCDOWN5, PCUP5,&
+ & PAER  , PAKI   , PALBD  , PALBP,&
+ & PCG   , PCLD   , PCLEAR,&
+ & PDSIG , POMEGA , POZ    , PRMU   , PSEC   , PTAU,&
+ & PUD   , PWV    , PQS,&
+ & PFDOWN, PFUP   , PCDOWN , PCUP &
+ & )  
 
 !**** *SWNIAD* - SHORTWAVE RADIATION, NEAR-INFRARED SPECTRAL INTERVALS
 !                -> ADJOINT <-
@@ -29,7 +25,6 @@ SUBROUTINE SWNIAD &
 !     ----------
 
 !          *SWNIAD* IS CALLED FROM *SWAD*.
-
 
 !        IMPLICIT ARGUMENTS :
 !        --------------------
@@ -73,159 +68,175 @@ SUBROUTINE SWNIAD &
 !                                          as in swni
 !                 2002-05-06 M.Janiskova - revised according to JJMorcrette
 !                                          modiffications
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOESW    , ONLY : RRAY     ,RSUN     ,RSWCE    ,RSWCP
 USE YOERAD   , ONLY : NSW
 USE YOERDU   , ONLY : REPLOG   ,REPSCQ   ,REPSC
 
-
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KAER
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KLEV
-INTEGER_M :: KLON
-INTEGER_M :: KNU
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KAER 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNU 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAER5(KLON,6,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAKI5(KLON,2,NSW) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBD5(KLON,NSW) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBP5(KLON,NSW) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCG5(KLON,NSW,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLD5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLEAR5(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDSIG5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POMEGA5(KLON,NSW,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POZ5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRMU5(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSEC5(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAU5(KLON,NSW,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUD5(KLON,5,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PWV5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQS5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFDOWN5(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFUP5(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCDOWN5(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCUP5(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAER(KLON,6,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAKI(KLON,2,NSW) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PALBD(KLON,NSW) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PALBP(KLON,NSW) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCG(KLON,NSW,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLD(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLEAR(KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDSIG(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: POMEGA(KLON,NSW,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: POZ(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRMU(KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSEC(KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTAU(KLON,NSW,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUD(KLON,5,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWV(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQS(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFDOWN(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFUP(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCDOWN(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCUP(KLON,KLEV+1) 
 !     ------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS
 !              ---------
 
-REAL_B :: PAER5(KLON,6,KLEV)    , PAKI5(KLON,2,NSW)&
-  &,  PALBD5(KLON,NSW)      , PALBP5(KLON,NSW)&
-  &,  PCG5(KLON,NSW,KLEV)   , PCLD5(KLON,KLEV)&
-  &,  PCLEAR5(KLON)         , PDSIG5(KLON,KLEV)&
-  &,  POMEGA5(KLON,NSW,KLEV), POZ5(KLON,KLEV)&
-  &,  PQS5(KLON,KLEV)&
-  &,  PRMU5(KLON)           , PSEC5(KLON)&
-  &,  PTAU5(KLON,NSW,KLEV)  , PUD5(KLON,5,KLEV+1)&
-  &,  PWV5(KLON,KLEV)
-
-REAL_B :: PFDOWN5(KLON,KLEV+1)  , PFUP5(KLON,KLEV+1)&
-  &,  PCDOWN5(KLON,KLEV+1)  , PCUP5(KLON,KLEV+1)
-
-REAL_B :: PAER(KLON,6,KLEV)     , PAKI(KLON,2,NSW)&
-  &,  PALBD(KLON,NSW)       , PALBP(KLON,NSW)&
-  &,  PCG(KLON,NSW,KLEV)    , PCLD(KLON,KLEV)&
-  &,  PCLEAR(KLON)          , PDSIG(KLON,KLEV)&
-  &,  POMEGA(KLON,NSW,KLEV) , POZ(KLON,KLEV)&
-  &,  PQS(KLON,KLEV)&
-  &,  PRMU(KLON)            , PSEC(KLON)&
-  &,  PTAU(KLON,NSW,KLEV)   , PUD(KLON,5,KLEV+1)&
-  &,  PWV(KLON,KLEV)
-
-REAL_B :: PFDOWN(KLON,KLEV+1)   , PFUP(KLON,KLEV+1)&
-  &,  PCDOWN(KLON,KLEV+1)   , PCUP(KLON,KLEV+1)
-
 !     ------------------------------------------------------------------
 
-!*       0.2   LOCAL ARRAYS
 !              ------------
 
-INTEGER_M :: IIND2(2), IIND3(3)
+INTEGER(KIND=JPIM) :: IIND2(2), IIND3(3)
 
-REAL_B :: ZCGAZ5(KLON,KLEV)&
-  &,  ZFD5(KLON,KLEV+1)    , ZFU5(KLON,KLEV+1) &
-  &,  ZG5(KLON)            , ZGG5(KLON)&
-  &,  ZPIZAZ5(KLON,KLEV)   , ZRAYL15(KLON), ZRAYL5(KLON) &
-  &,  ZRAY15(KLON,KLEV+1)  , ZRAY015(KLON,KLEV+1)&
-  &,  ZRAY25(KLON,KLEV+1)  , ZRAY025(KLON,KLEV+1)&
-  &,  ZRE15(KLON)     , ZRE25(KLON)       ,  ZREF5(KLON)        &
-  &,  ZREFZ5(KLON,2,KLEV+1), ZREFZ05(KLON,2,KLEV+1)&
-  &,  ZRJ5(KLON,6,KLEV+1)  , ZRJ05(KLON,6,KLEV+1)&
-  &,  ZRK5(KLON,6,KLEV+1)  , ZRK05(KLON,6,KLEV+1)&
-  &,  ZRL5(KLON,8,KLEV+1)&
-  &,  ZRMUE5(KLON,KLEV+1)  , ZRMU05(KLON,KLEV+1)&
-  &,  ZRMUZ5(KLON)&
-  &,  ZRNEB5(KLON)    , ZR15(KLON) &
-  &,  ZR25(KLON,2)    , ZR35(KLON,3)      , ZR45(KLON)&
-  &,  ZR215(KLON)     , ZR225(KLON)&
-  &,  ZS5(KLON)
-REAL_B :: ZTAUAZ5(KLON,KLEV)   , ZTO15(KLON)&
-  &,  ZTR5(KLON,2,KLEV+1)&
-  &,  ZTRA15(KLON,KLEV+1)  , ZTRA015(KLON,KLEV+1)&
-  &,  ZTRA25(KLON,KLEV+1)  , ZTRA025(KLON,KLEV+1)&
-  &,  ZTRCLD5(KLON)        , ZTRCLR5(KLON)&
-  &,  ZTR15(KLON)          , ZTR25(KLON)&
-  &,  ZW05(KLON)      , ZW15(KLON)    , ZW25(KLON,2)&
-  &,  ZW35(KLON,3)    , ZW45(KLON)    , ZW55(KLON)
+REAL(KIND=JPRB) :: ZCGAZ5(KLON,KLEV)&
+ & ,  ZFD5(KLON,KLEV+1)    , ZFU5(KLON,KLEV+1) &
+ & ,  ZG5(KLON)            , ZGG5(KLON)&
+ & ,  ZPIZAZ5(KLON,KLEV)   , ZRAYL15(KLON), ZRAYL5(KLON) &
+ & ,  ZRAY15(KLON,KLEV+1)  , ZRAY015(KLON,KLEV+1)&
+ & ,  ZRAY25(KLON,KLEV+1)  , ZRAY025(KLON,KLEV+1)&
+ & ,  ZRE15(KLON)     , ZRE25(KLON)       ,  ZREF5(KLON)        &
+ & ,  ZREFZ5(KLON,2,KLEV+1), ZREFZ05(KLON,2,KLEV+1)&
+ & ,  ZRJ5(KLON,6,KLEV+1)  , ZRJ05(KLON,6,KLEV+1)&
+ & ,  ZRK5(KLON,6,KLEV+1)  , ZRK05(KLON,6,KLEV+1)&
+ & ,  ZRL5(KLON,8,KLEV+1)&
+ & ,  ZRMUE5(KLON,KLEV+1)  , ZRMU05(KLON,KLEV+1)&
+ & ,  ZRMUZ5(KLON)&
+ & ,  ZRNEB5(KLON)    , ZR15(KLON) &
+ & ,  ZR25(KLON,2)    , ZR35(KLON,3)      , ZR45(KLON)&
+ & ,  ZR215(KLON)     , ZR225(KLON)&
+ & ,  ZS5(KLON)  
+REAL(KIND=JPRB) :: ZTAUAZ5(KLON,KLEV)   , ZTO15(KLON)&
+ & ,  ZTR5(KLON,2,KLEV+1)&
+ & ,  ZTRA15(KLON,KLEV+1)  , ZTRA015(KLON,KLEV+1)&
+ & ,  ZTRA25(KLON,KLEV+1)  , ZTRA025(KLON,KLEV+1)&
+ & ,  ZTRCLD5(KLON)        , ZTRCLR5(KLON)&
+ & ,  ZTR15(KLON)          , ZTR25(KLON)&
+ & ,  ZW05(KLON)      , ZW15(KLON)    , ZW25(KLON,2)&
+ & ,  ZW35(KLON,3)    , ZW45(KLON)    , ZW55(KLON)  
 
 !-- extra fields for adjoint computations
 
-REAL_B :: ZFUP5(KLON,KLEV+1)  , ZFDOWN5(KLON,KLEV+1)&
-  &,  ZDR15(KLON,KLEV+1)  , ZDR45(KLON,KLEV+1) &
-  &,  ZDRC35(KLON,3,KLEV+1),ZDRC45(KLON,KLEV+1)&
-  &,  ZDW35(KLON,3,KLEV+1), ZDW45(KLON,KLEV+1) ,ZDW55(KLON,KLEV+1)&
-  &,  ZDWM15(KLON,KLEV+1) , ZDWM45(KLON,KLEV+1),ZDWM55(KLON,KLEV+1)&
-  &,  ZSGG5(KLON,2,KLEV+1)  &
-  &,  ZSR215(KLON,2,KLEV+1) , ZSR225(KLON,2,KLEV+1)&
-  &,  ZSW25(KLON,2,2,2,KLEV+1)&
-  &,  ZUR15(KLON,KLEV+1)  , ZUR45(KLON,KLEV+1) &
-  &,  ZURC35(KLON,3,KLEV+1),ZURC45(KLON,KLEV+1)&
-  &,  ZUW35(KLON,3,KLEV+1),ZUW45(KLON,KLEV+1)  ,ZUW55(KLON,KLEV+1)&
-  &,  ZUWM15(KLON,KLEV+1) , ZUWM45(KLON,KLEV+1),ZUWM55(KLON,KLEV+1)
+REAL(KIND=JPRB) :: ZFUP5(KLON,KLEV+1)  , ZFDOWN5(KLON,KLEV+1)&
+ & ,  ZDR15(KLON,KLEV+1)  , ZDR45(KLON,KLEV+1) &
+ & ,  ZDRC35(KLON,3,KLEV+1),ZDRC45(KLON,KLEV+1)&
+ & ,  ZDW35(KLON,3,KLEV+1), ZDW45(KLON,KLEV+1) ,ZDW55(KLON,KLEV+1)&
+ & ,  ZDWM15(KLON,KLEV+1) , ZDWM45(KLON,KLEV+1),ZDWM55(KLON,KLEV+1)&
+ & ,  ZSGG5(KLON,2,KLEV+1)  &
+ & ,  ZSR215(KLON,2,KLEV+1) , ZSR225(KLON,2,KLEV+1)&
+ & ,  ZSW25(KLON,2,2,2,KLEV+1)&
+ & ,  ZUR15(KLON,KLEV+1)  , ZUR45(KLON,KLEV+1) &
+ & ,  ZURC35(KLON,3,KLEV+1),ZURC45(KLON,KLEV+1)&
+ & ,  ZUW35(KLON,3,KLEV+1),ZUW45(KLON,KLEV+1)  ,ZUW55(KLON,KLEV+1)&
+ & ,  ZUWM15(KLON,KLEV+1) , ZUWM45(KLON,KLEV+1),ZUWM55(KLON,KLEV+1)  
 
-REAL_B :: ZSWH2O5(KLON,2,KLEV+1)&
-  &,  ZSBB5(KLON,2,KLEV+1) , ZSAAT5(KLON,2,KLEV+1)&
-  &,  ZSAA5(KLON,2,KLEV+1) , ZSG5(KLON,2,KLEV+1)&
-  &,  ZSS5(KLON,2,KLEV+1)  , ZSTO15(KLON,2,KLEV+1)&
-  &,  ZSW05(KLON,2,KLEV+1) &
-  &,  ZSRE15(KLON,2,KLEV+1), ZSRE25(KLON,2,KLEV+1)&
-  &,  ZSTR15(KLON,2,KLEV+1), ZSTR25(KLON,2,KLEV+1) 
+REAL(KIND=JPRB) :: ZSWH2O5(KLON,2,KLEV+1)&
+ & ,  ZSBB5(KLON,2,KLEV+1) , ZSAAT5(KLON,2,KLEV+1)&
+ & ,  ZSAA5(KLON,2,KLEV+1) , ZSG5(KLON,2,KLEV+1)&
+ & ,  ZSS5(KLON,2,KLEV+1)  , ZSTO15(KLON,2,KLEV+1)&
+ & ,  ZSW05(KLON,2,KLEV+1) &
+ & ,  ZSRE15(KLON,2,KLEV+1), ZSRE25(KLON,2,KLEV+1)&
+ & ,  ZSTR15(KLON,2,KLEV+1), ZSTR25(KLON,2,KLEV+1)   
 
-REAL_B :: ZRMUM15(KLON)  , ZW015(KLON)  , ZCNEB5(KLON,2,KLEV)&
-  &,  ZPNEB5(KLON,KLEV), ZSW015(KLON,2,KLEV+1)&
-  &,  ZSREFZ5(KLON,2,2,KLEV+1), ZSTR5(KLON,2,2,KLEV+1)&
-  &,  ZRJ15(KLON,6,KLEV+1) , ZRK15(KLON,6,KLEV+1)&
-  &,  ZRJ25(KLON,6,KLEV+1) , ZRK25(KLON,6,KLEV+1)  
+REAL(KIND=JPRB) :: ZRMUM15(KLON)  , ZW015(KLON)  , ZCNEB5(KLON,2,KLEV)&
+ & ,  ZPNEB5(KLON,KLEV), ZSW015(KLON,2,KLEV+1)&
+ & ,  ZSREFZ5(KLON,2,2,KLEV+1), ZSTR5(KLON,2,2,KLEV+1)&
+ & ,  ZRJ15(KLON,6,KLEV+1) , ZRK15(KLON,6,KLEV+1)&
+ & ,  ZRJ25(KLON,6,KLEV+1) , ZRK25(KLON,6,KLEV+1)    
 !---
 
-REAL_B :: ZCGAZ(KLON,KLEV)&
-  &,  ZFD(KLON,KLEV+1)     , ZFU(KLON,KLEV+1) &
-  &,  ZG(KLON)             , ZGG(KLON)&
-  &,  ZPIZAZ(KLON,KLEV)    ,  ZRAYL(KLON)       &
-  &,  ZRAY1(KLON,KLEV+1)   , ZRAY01(KLON,KLEV+1)&
-  &,  ZRAY2(KLON,KLEV+1)   , ZRAY02(KLON,KLEV+1)&
-  &,  ZRE1(KLON)      , ZRE2(KLON)        , ZREF(KLON)        &
-  &,  ZREFZ(KLON,2,KLEV+1) , ZREFZ0(KLON,2,KLEV+1)&
-  &,  ZRJ(KLON,6,KLEV+1)   , ZRJ0(KLON,6,KLEV+1)&
-  &,  ZRK(KLON,6,KLEV+1)   , ZRK0(KLON,6,KLEV+1)&
-  &,  ZRL(KLON,8)&
-  &,  ZRMUE(KLON,KLEV+1)   , ZRMU0(KLON,KLEV+1) &
-  &,  ZRMUZ(KLON)&
-  &,  ZRNEB(KLON)     , ZR1(KLON) &
-  &,  ZR2(KLON,2)     , ZR3(KLON,3)      , ZR4(KLON)&
-  &,  ZR21(KLON)      , ZR22(KLON)&
-  &,  ZS(KLON)
-REAL_B :: ZTAUAZ(KLON,KLEV)    , ZTO1(KLON)&
-  &,  ZTR(KLON,2,KLEV+1)&
-  &,  ZTRA1(KLON,KLEV+1)   , ZTRA01(KLON,KLEV+1)&
-  &,  ZTRA2(KLON,KLEV+1)   , ZTRA02(KLON,KLEV+1)&
-  &,  ZTR1(KLON)           , ZTR2(KLON)&
-  &,  ZW0(KLON)       , ZW1(KLON)        , ZW2(KLON,2)&
-  &,  ZW3(KLON,3)     , ZW4(KLON)        , ZW5(KLON)
+REAL(KIND=JPRB) :: ZCGAZ(KLON,KLEV)&
+ & ,  ZFD(KLON,KLEV+1)     , ZFU(KLON,KLEV+1) &
+ & ,  ZG(KLON)             , ZGG(KLON)&
+ & ,  ZPIZAZ(KLON,KLEV)    ,  ZRAYL(KLON)       &
+ & ,  ZRAY1(KLON,KLEV+1)   , ZRAY01(KLON,KLEV+1)&
+ & ,  ZRAY2(KLON,KLEV+1)   , ZRAY02(KLON,KLEV+1)&
+ & ,  ZRE1(KLON)      , ZRE2(KLON)        , ZREF(KLON)        &
+ & ,  ZREFZ(KLON,2,KLEV+1) , ZREFZ0(KLON,2,KLEV+1)&
+ & ,  ZRJ(KLON,6,KLEV+1)   , ZRJ0(KLON,6,KLEV+1)&
+ & ,  ZRK(KLON,6,KLEV+1)   , ZRK0(KLON,6,KLEV+1)&
+ & ,  ZRL(KLON,8)&
+ & ,  ZRMUE(KLON,KLEV+1)   , ZRMU0(KLON,KLEV+1) &
+ & ,  ZRMUZ(KLON)&
+ & ,  ZRNEB(KLON)     , ZR1(KLON) &
+ & ,  ZR2(KLON,2)     , ZR3(KLON,3)      , ZR4(KLON)&
+ & ,  ZR21(KLON)      , ZR22(KLON)&
+ & ,  ZS(KLON)  
+REAL(KIND=JPRB) :: ZTAUAZ(KLON,KLEV)    , ZTO1(KLON)&
+ & ,  ZTR(KLON,2,KLEV+1)&
+ & ,  ZTRA1(KLON,KLEV+1)   , ZTRA01(KLON,KLEV+1)&
+ & ,  ZTRA2(KLON,KLEV+1)   , ZTRA02(KLON,KLEV+1)&
+ & ,  ZTR1(KLON)           , ZTR2(KLON)&
+ & ,  ZW0(KLON)       , ZW1(KLON)        , ZW2(KLON,2)&
+ & ,  ZW3(KLON,3)     , ZW4(KLON)        , ZW5(KLON)  
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IABS, IKL, IKLP1, IKM1, JABS, JAJ, JAJP,&
-             &JK, JKKI, JKKP4, JL, JN, JN2J, JREF
+INTEGER(KIND=JPIM) :: IABS, IKL, IKLP1, IKM1, JABS, JAJ, JAJP,&
+ & JK, JKKI, JKKP4, JL, JN, JN2J, JREF  
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZAA, ZAA5, ZAAT5, ZBB, ZBB5, ZPNEB, ZCNEB, ZRE11,&
-          &ZRE115, ZREFZ1, ZREFZ2, ZREFZ3, ZREFZ4, ZRKI, &
-          &ZRKI5, ZRMUM1, ZVALA, ZVALA5, ZVALB, ZVALB5, &
-          &ZWH2O, ZWH2O5, ZCHKG, ZCHKG5, ZCHKS, ZCHKS5
+REAL(KIND=JPRB) :: ZAA, ZAA5, ZAAT5, ZBB, ZBB5, ZPNEB, ZCNEB, ZRE11,&
+ & ZRE115, ZREFZ1, ZREFZ2, ZREFZ3, ZREFZ4, ZRKI, &
+ & ZRKI5, ZRMUM1, ZVALA, ZVALA5, ZVALB, ZVALB5, &
+ & ZWH2O, ZWH2O5, ZCHKG, ZCHKG5, ZCHKS, ZCHKS5  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
+#include "swclr.intfb.h"
+#include "swclrad.intfb.h"
+#include "swde.intfb.h"
+#include "swdead.intfb.h"
+#include "swr.intfb.h"
+#include "swrad.intfb.h"
+#include "swtt.intfb.h"
+#include "swtt1.intfb.h"
+#include "swtt1ad.intfb.h"
+#include "swttad.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -234,25 +245,24 @@ REAL_B :: ZAA, ZAA5, ZAAT5, ZBB, ZBB5, ZPNEB, ZCNEB, ZRE11,&
 
 ! 100 CONTINUE
 
-
 !*         1.1    Optical thickness for rayleigh scattering
 !                 -----------------------------------------
 
 ! 110 CONTINUE
 
+IF (LHOOK) CALL DR_HOOK('SWNIAD',0,ZHOOK_HANDLE)
 DO JL = KIDIA,KFDIA
-  ZRMUM15(JL) = _ONE_ - PRMU5(JL)
+  ZRMUM15(JL) = 1.0_JPRB - PRMU5(JL)
   ZRAYL15(JL) =  RRAY(KNU,1) + ZRMUM15(JL)&
-   &* (RRAY(KNU,2) + ZRMUM15(JL)&
-   &* (RRAY(KNU,3) + ZRMUM15(JL) * (RRAY(KNU,4) + ZRMUM15(JL)&
-   &* (RRAY(KNU,5) + ZRMUM15(JL) *  RRAY(KNU,6)     ))))
-  IF (ZRAYL15(JL) >= _ZERO_) THEN
+   & * (RRAY(KNU,2) + ZRMUM15(JL)&
+   & * (RRAY(KNU,3) + ZRMUM15(JL) * (RRAY(KNU,4) + ZRMUM15(JL)&
+   & * (RRAY(KNU,5) + ZRMUM15(JL) *  RRAY(KNU,6)     ))))  
+  IF (ZRAYL15(JL) >= 0.0_JPRB) THEN
     ZRAYL5(JL) = ZRAYL15(JL)    
   ELSE
-    ZRAYL5(JL) = _ZERO_
+    ZRAYL5(JL) = 0.0_JPRB
   ENDIF   
 ENDDO
-
 
 !     ------------------------------------------------------------------
 
@@ -267,14 +277,11 @@ ENDDO
 ! 210 CONTINUE
 
 CALL SWCLR &
- &( KIDIA   , KFDIA  , KLON   , KLEV   , KAER    , KNU &
-
- &, PAER5   , PALBP5 , PDSIG5 , ZRAYL5 , PSEC5 &
-
- &, ZCGAZ5  , ZPIZAZ5, ZRAY015, ZRAY025, ZREFZ05, ZRJ05 &
- &, ZRK05   , ZRMU05 , ZTAUAZ5, ZTRA015, ZTRA025, ZTRCLR5 &
- &)
-
+ & ( KIDIA   , KFDIA  , KLON   , KLEV   , KAER    , KNU,&
+ & PAER5   , PALBP5 , PDSIG5 , ZRAYL5 , PSEC5,&
+ & ZCGAZ5  , ZPIZAZ5, ZRAY015, ZRAY025, ZREFZ05, ZRJ05,&
+ & ZRK05   , ZRMU05 , ZTAUAZ5, ZTRA015, ZTRA025, ZTRCLR5 &
+ & )  
 
 !*         2.2   Cloudy fraction of the column
 !                -----------------------------
@@ -282,16 +289,12 @@ CALL SWCLR &
 ! 220 CONTINUE
 
 CALL SWR &
- &( KIDIA  , KFDIA  , KLON  , KLEV  , KNU &
-
- &, PALBD5 , PCG5   , PCLD5 ,POMEGA5, PSEC5, PTAU5 &
-
- &, ZCGAZ5 , ZPIZAZ5, ZRAY15, ZRAY25, ZREFZ5  &
- &, ZRJ15  , ZRK15  , ZRMUE5 &
- &, ZTAUAZ5, ZTRA15 , ZTRA25 , ZTRCLD5 &
- &)
-
-
+ & ( KIDIA  , KFDIA  , KLON  , KLEV  , KNU,&
+ & PALBD5 , PCG5   , PCLD5 ,POMEGA5, PSEC5, PTAU5,&
+ & ZCGAZ5 , ZPIZAZ5, ZRAY15, ZRAY25, ZREFZ5,&
+ & ZRJ15  , ZRK15  , ZRMUE5,&
+ & ZTAUAZ5, ZTRA15 , ZTRA25 , ZTRCLD5 &
+ & )  
 
 !     ------------------------------------------------------------------
 
@@ -304,7 +307,6 @@ JN = 2
 
 DO JABS=1,2
 
-
 !*         3.1  Surface conditions
 !               ------------------
 
@@ -315,11 +317,10 @@ DO JABS=1,2
     ZREFZ5(JL,1,1) = PALBD5(JL,KNU)
 
 !-temporary storage for subsequent adjoint computations
-          ZSREFZ5(JL,1,JABS,1) = ZREFZ5(JL,1,1)
-          ZSREFZ5(JL,2,JABS,1) = ZREFZ5(JL,2,1)
+    ZSREFZ5(JL,1,JABS,1) = ZREFZ5(JL,1,1)
+    ZSREFZ5(JL,2,JABS,1) = ZREFZ5(JL,2,1)
 ! -------
   ENDDO
-
 
 !*         3.2  Introducing cloud effects
 !               -------------------------
@@ -339,10 +340,10 @@ DO JABS=1,2
           ZWH2O5 = REPSCQ
         ENDIF
 
-        IF (ZRNEB5(JL) <= _ONE_-REPSC ) THEN
+        IF (ZRNEB5(JL) <= 1.0_JPRB-REPSC ) THEN
           ZPNEB5(JL,IKM1) = ZRNEB5(JL)
         ELSE
-          ZPNEB5(JL,IKM1) = _ONE_-REPSC
+          ZPNEB5(JL,IKM1) = 1.0_JPRB-REPSC
         ENDIF
         IF (ZPNEB5(JL,IKM1) >= REPSC ) THEN
           ZCNEB5(JL,JABS,IKM1)= ZPNEB5(JL,IKM1)
@@ -352,7 +353,7 @@ DO JABS=1,2
 
         ZBB5=PUD5(JL,JABS,IKM1)*PQS5(JL,IKL)/ZWH2O5
         ZAAT5= (PUD5(JL,JABS,IKM1)&
-         &-ZCNEB5(JL,JABS,IKM1)*ZBB5)/(_ONE_-ZCNEB5(JL,JABS,IKM1))
+         & -ZCNEB5(JL,JABS,IKM1)*ZBB5)/(1.0_JPRB-ZCNEB5(JL,JABS,IKM1))  
         IF (ZAAT5 >= REPSCQ) THEN
           ZAA5 = ZAAT5
         ELSE
@@ -365,7 +366,7 @@ DO JABS=1,2
       ELSE
         ZAA5=PUD5(JL,JABS,IKM1)
         ZBB5=ZAA5
-        ZCNEB5(JL,JABS,IKM1)=_ZERO_
+        ZCNEB5(JL,JABS,IKM1)=0.0_JPRB
         IF (PWV5(JL,IKL) >= REPSCQ) THEN
           ZWH2O5= PWV5(JL,IKL)
         ELSE
@@ -393,29 +394,29 @@ DO JABS=1,2
       ZSG5(JL,JABS,JK)    = ZG5(JL)
       ZSS5(JL,JABS,JK)    = ZS5(JL)
 ! -------      
-      ZTR15(JL) = _ZERO_
-      ZRE15(JL) = _ZERO_
-      ZTR25(JL) = _ZERO_
-      ZRE25(JL) = _ZERO_
+      ZTR15(JL) = 0.0_JPRB
+      ZRE15(JL) = 0.0_JPRB
+      ZTR25(JL) = 0.0_JPRB
+      ZRE25(JL) = 0.0_JPRB
 
       ZW015(JL) = POMEGA5(JL,KNU,IKM1)
       ZTO15(JL) = PTAU5(JL,KNU,IKM1) / ZW015(JL)&
-       &+ ZTAUAZ5(JL,IKM1)   / ZPIZAZ5(JL,IKM1)&
-       &+ ZBB5 * ZRKI5
+       & + ZTAUAZ5(JL,IKM1)   / ZPIZAZ5(JL,IKM1)&
+       & + ZBB5 * ZRKI5  
       ZR215(JL) = PTAU5(JL,KNU,IKM1) + ZTAUAZ5(JL,IKM1)
       ZR225(JL) = PTAU5(JL,KNU,IKM1) / ZR215(JL)
       ZGG5(JL) = ZR225(JL) * PCG5(JL,KNU,IKM1)&
-       &+ (_ONE_ - ZR225(JL)) * ZCGAZ5(JL,IKM1)
+       & + (1.0_JPRB - ZR225(JL)) * ZCGAZ5(JL,IKM1)  
       ZW05(JL) = ZR215(JL) / ZTO15(JL)
       ZREF5(JL) = ZREFZ5(JL,1,IKM1)
       ZRMUZ5(JL) = ZRMUE5(JL,JK)
     ENDDO
 
     CALL SWDE &
-     &( KIDIA , KFDIA , KLON &
-     &, ZGG5  , ZREF5 , ZRMUZ5, ZTO15, ZW05 &
-     &, ZRE15 , ZRE25 , ZTR15 , ZTR25    &
-     &)
+     & ( KIDIA , KFDIA , KLON,&
+     & ZGG5  , ZREF5 , ZRMUZ5, ZTO15, ZW05,&
+     & ZRE15 , ZRE25 , ZTR15 , ZTR25    &
+     & )  
 
     DO JL = KIDIA,KFDIA
 
@@ -433,23 +434,23 @@ DO JABS=1,2
 ! --------            
 
       ZREFZ5(JL,2,JK) = ZRNEB5(JL) * ZRE15(JL)&
-       &+ (_ONE_-ZRNEB5(JL)) * (ZRAY15(JL,IKM1)&
-       &+ ZREFZ5(JL,2,IKM1) * ZTRA15(JL,IKM1) * ZTRA25(JL,IKM1) )&
-       &* ZG5(JL) * ZS5(JL)
+       & + (1.0_JPRB-ZRNEB5(JL)) * (ZRAY15(JL,IKM1)&
+       & + ZREFZ5(JL,2,IKM1) * ZTRA15(JL,IKM1) * ZTRA25(JL,IKM1) )&
+       & * ZG5(JL) * ZS5(JL)  
 
       ZTR5(JL,2,IKM1) = ZRNEB5(JL)*ZTR15(JL)&
-       &+ (ZTRA15(JL,IKM1)) * ZG5(JL) * (_ONE_-ZRNEB5(JL))
+       & + (ZTRA15(JL,IKM1)) * ZG5(JL) * (1.0_JPRB-ZRNEB5(JL))  
 
       ZREFZ5(JL,1,JK) = ZRNEB5(JL) * ZRE25(JL)&
-       &+ (_ONE_-ZRNEB5(JL)) * (ZRAY15(JL,IKM1)&
-       &+ ZREFZ5(JL,1,IKM1) * ZTRA15(JL,IKM1) * ZTRA25(JL,IKM1)&
-       &/(_ONE_-ZRAY25(JL,IKM1)*ZREFZ5(JL,1,IKM1)) )&
-       &* ZG5(JL) * ZS5(JL)
+       & + (1.0_JPRB-ZRNEB5(JL)) * (ZRAY15(JL,IKM1)&
+       & + ZREFZ5(JL,1,IKM1) * ZTRA15(JL,IKM1) * ZTRA25(JL,IKM1)&
+       & /(1.0_JPRB-ZRAY25(JL,IKM1)*ZREFZ5(JL,1,IKM1)) )&
+       & * ZG5(JL) * ZS5(JL)  
 
       ZTR5(JL,1,IKM1) = ZRNEB5(JL) * ZTR25(JL)&
-       &+ (ZTRA15(JL,IKM1) / (_ONE_-ZRAY25(JL,IKM1) &
-       &* ZREFZ5(JL,1,IKM1)))&
-       &* ZG5(JL) * (_ONE_ -ZRNEB5(JL))
+       & + (ZTRA15(JL,IKM1) / (1.0_JPRB-ZRAY25(JL,IKM1) &
+       & * ZREFZ5(JL,1,IKM1)))&
+       & * ZG5(JL) * (1.0_JPRB -ZRNEB5(JL))  
 
 !-temporary storage for subsequent adjoint computations
       ZSREFZ5(JL,1,JABS,JK) = ZREFZ5(JL,1,JK)
@@ -459,7 +460,6 @@ DO JABS=1,2
 ! --------
     ENDDO
   ENDDO
-
 
 !*         3.3  Reflect./transmissivity between surface and level
 !               -------------------------------------------------
@@ -471,7 +471,7 @@ DO JABS=1,2
     JN = JN + 1
 
     DO JL = KIDIA,KFDIA
-      ZRJ15(JL,JN,KLEV+1) = _ONE_
+      ZRJ15(JL,JN,KLEV+1) = 1.0_JPRB
       ZRK15(JL,JN,KLEV+1) = ZREFZ5(JL,JREF,KLEV+1)
     ENDDO
 
@@ -487,14 +487,12 @@ DO JABS=1,2
   ENDDO
 ENDDO
 
-
 !     ------------------------------------------------------------------
 
 !*         4.    Invert grey and continuum fluxes
 !                --------------------------------
 
 ! 400 CONTINUE
-
 
 !*         4.1   Upward (ZRK) and downward (ZRJ) pseudo-fluxes
 !                ---------------------------------------------
@@ -542,8 +540,6 @@ DO JK = 1 , KLEV+1
   ENDDO
 ENDDO
 
-
-
 !*         4.2    Effective absorber amounts by inverse laplace
 !                 ---------------------------------------------
 
@@ -565,10 +561,10 @@ DO JK = 1 , KLEV+1
 
       DO JL = KIDIA,KFDIA
         ZW25(JL,1) = LOG( ZRJ5(JL,JN,JK) / ZRJ5(JL,JN2J,JK))&
-         &/ PAKI5(JL,JAJ,KNU)
+         & / PAKI5(JL,JAJ,KNU)  
 
         ZW25(JL,2) = LOG( ZRK5(JL,JN,JK) / ZRK5(JL,JN2J,JK))&
-         &/ PAKI5(JL,JAJ,KNU)
+         & / PAKI5(JL,JAJ,KNU)  
 !-temporary storage for subsequent adjoint computations     
         ZSW25(JL,1,JAJ,JN,JK) = ZW25(JL,1)
         ZSW25(JL,2,JAJ,JN,JK) = ZW25(JL,2)
@@ -598,9 +594,9 @@ DO JK = 1 , KLEV+1
 
   DO JL = KIDIA,KFDIA
     ZFDOWN5(JL,JK) = ZRJ5(JL,1,JK) * ZRL5(JL,1,JK) * ZRL5(JL,3,JK)&
-     &+ ZRJ5(JL,2,JK) * ZRL5(JL,2,JK) * ZRL5(JL,4,JK)
+     & + ZRJ5(JL,2,JK) * ZRL5(JL,2,JK) * ZRL5(JL,4,JK)  
     ZFUP5(JL,JK)   = ZRK5(JL,1,JK) * ZRL5(JL,5,JK) * ZRL5(JL,7,JK)&
-     &+ ZRK5(JL,2,JK) * ZRL5(JL,6,JK) * ZRL5(JL,8,JK)
+     & + ZRK5(JL,2,JK) * ZRL5(JL,6,JK) * ZRL5(JL,8,JK)  
   ENDDO
 ENDDO
 
@@ -610,7 +606,6 @@ ENDDO
 !                ----------------------------------------
 
 ! 500 CONTINUE
-
 
 !*         5.1   Downward fluxes
 !                ---------------
@@ -624,12 +619,12 @@ IIND3(3)=3
 
 DO JL = KIDIA,KFDIA
 !----      
-  ZW35(JL,1)=_ZERO_
-  ZW35(JL,2)=_ZERO_
-  ZW35(JL,3)=_ZERO_
-  ZW45(JL)  =_ZERO_
-  ZW55(JL)  =_ZERO_
-  ZR45(JL)   =_ONE_
+  ZW35(JL,1)=0.0_JPRB
+  ZW35(JL,2)=0.0_JPRB
+  ZW35(JL,3)=0.0_JPRB
+  ZW45(JL)  =0.0_JPRB
+  ZW55(JL)  =0.0_JPRB
+  ZR45(JL)   =1.0_JPRB
   ZFD5(JL,KLEV+1)= ZRJ05(JL,JAJ,KLEV+1)
 ! temporary storage for subsequent adjoint computations
   ZDW35(JL,1,KLEV+1) = ZW35(JL,1)
@@ -661,7 +656,7 @@ DO JK = 1 , KLEV
   DO JL = KIDIA,KFDIA
     ZR45(JL) = EXP(-RSWCE(KNU)*ZW45(JL)-RSWCP(KNU)*ZW55(JL))
     ZFD5(JL,IKL) = ZR35(JL,1)*ZR35(JL,2)*ZR35(JL,3)*ZR45(JL)&
-     &* ZRJ05(JL,JAJ,IKL)
+     & * ZRJ05(JL,JAJ,IKL)  
 !-temporary storage for subsequent adjoint computations 
     ZDRC45(JL,IKL)   = ZR45(JL)
     ZDRC35(JL,1,IKL) = ZR35(JL,1)
@@ -670,7 +665,6 @@ DO JK = 1 , KLEV
 !-------- 
   ENDDO
 ENDDO
-
 
 !*         5.2   Upward fluxes
 !                -------------
@@ -719,7 +713,6 @@ DO JK = 2 , KLEV+1
   ENDDO
 ENDDO
 
-
 !     ------------------------------------------------------------------
 
 !*         6.     Introduction of ozone and H2O continuum absorption
@@ -733,12 +726,12 @@ IABS=3
 
 ! 610 CONTINUE
 DO JL = KIDIA,KFDIA
-  ZW15 (JL)=_ZERO_
-  ZW45(JL)=_ZERO_
-  ZW55(JL)=_ZERO_
-  ZR15(JL)=_ZERO_
-  PFDOWN5(JL,KLEV+1) = ((_ONE_-PCLEAR5(JL))*ZFDOWN5(JL,KLEV+1)&
-   &+ PCLEAR5(JL) * ZFD5(JL,KLEV+1)) * RSUN(KNU)
+  ZW15 (JL)=0.0_JPRB
+  ZW45(JL)=0.0_JPRB
+  ZW55(JL)=0.0_JPRB
+  ZR15(JL)=0.0_JPRB
+  PFDOWN5(JL,KLEV+1) = ((1.0_JPRB-PCLEAR5(JL))*ZFDOWN5(JL,KLEV+1)&
+   & + PCLEAR5(JL) * ZFD5(JL,KLEV+1)) * RSUN(KNU)  
   PCDOWN5(JL,KLEV+1) = ZFD5(JL,KLEV+1) * RSUN(KNU)
 !-temporary storage for subsequent adjoint computations
   ZDWM15(JL,KLEV+1)  = ZW15(JL)
@@ -765,9 +758,9 @@ DO JK = 1 , KLEV
 
   DO JL = KIDIA,KFDIA
     PFDOWN5(JL,IKL) = (&
-     &(_ONE_-PCLEAR5(JL)) *ZR15(JL)*ZR45(JL)*ZFDOWN5(JL,IKL)&
-     &+    PCLEAR5(JL)                      *ZFD5(JL,IKL)&
-     &) * RSUN(KNU)
+     & (1.0_JPRB-PCLEAR5(JL)) *ZR15(JL)*ZR45(JL)*ZFDOWN5(JL,IKL)&
+     & +    PCLEAR5(JL)                      *ZFD5(JL,IKL)&
+     & ) * RSUN(KNU)  
     PCDOWN5(JL,IKL) = ZFD5(JL,IKL) * RSUN(KNU)
 !-temporary storage for subsequent adjoint computations
     ZDR15(JL,IKL) = ZR15(JL)
@@ -779,16 +772,15 @@ DO JK = 1 , KLEV
   ENDDO
 ENDDO
 
-
 !*         6.2    Upward fluxes
 !                 -------------
 
 ! 620 CONTINUE
 DO JL = KIDIA,KFDIA
   PFUP5(JL,1) = (&
-   &(_ONE_-PCLEAR5(JL)) * ZR15(JL)*ZR45(JL) * ZFUP5(JL,1)&
-   &+    PCLEAR5(JL)                      * ZFU5(JL,1)&
-   &) * RSUN(KNU)
+   & (1.0_JPRB-PCLEAR5(JL)) * ZR15(JL)*ZR45(JL) * ZFUP5(JL,1)&
+   & +    PCLEAR5(JL)                      * ZFU5(JL,1)&
+   & ) * RSUN(KNU)  
   PCUP5(JL,1) = ZFU5(JL,1) * RSUN(KNU)
 ENDDO
 
@@ -810,9 +802,9 @@ DO JK = 2 , KLEV+1
 
   DO JL = KIDIA,KFDIA
     PFUP5(JL,JK) = (&
-     &(_ONE_-PCLEAR5(JL)) * ZR15(JL)*ZR45(JL) * ZFUP5(JL,JK)&
-     &+    PCLEAR5(JL)                        * ZFU5(JL,JK)&
-     &) * RSUN(KNU)
+     & (1.0_JPRB-PCLEAR5(JL)) * ZR15(JL)*ZR45(JL) * ZFUP5(JL,JK)&
+     & +    PCLEAR5(JL)                        * ZFU5(JL,JK)&
+     & ) * RSUN(KNU)  
     PCUP5(JL,JK) = ZFU5(JL,JK) * RSUN(KNU)
 !-temporary storage for subsequent adjoint computations
     ZUR15(JL,JK) = ZR15(JL)
@@ -828,74 +820,73 @@ ENDDO
 
 !1000 CONTINUE
 !  arrays with the dimension (KLON)
-ZRAYL(:) = _ZERO_
-ZRNEB(:) = _ZERO_
-ZS   (:) = _ZERO_
-ZG   (:) = _ZERO_
-ZTR1 (:) = _ZERO_
-ZRE1 (:) = _ZERO_
-ZTR2 (:) = _ZERO_
-ZRE2 (:) = _ZERO_
-ZW0  (:) = _ZERO_
-ZTO1 (:) = _ZERO_
-ZR21 (:) = _ZERO_
-ZR22 (:) = _ZERO_
-ZGG  (:) = _ZERO_
-ZREF (:) = _ZERO_
-ZRMUZ(:) = _ZERO_
-ZW4  (:) = _ZERO_
-ZW5  (:) = _ZERO_
-ZR4  (:) = _ZERO_
-ZW1  (:) = _ZERO_
-ZR1  (:) = _ZERO_
+ZRAYL(:) = 0.0_JPRB
+ZRNEB(:) = 0.0_JPRB
+ZS   (:) = 0.0_JPRB
+ZG   (:) = 0.0_JPRB
+ZTR1 (:) = 0.0_JPRB
+ZRE1 (:) = 0.0_JPRB
+ZTR2 (:) = 0.0_JPRB
+ZRE2 (:) = 0.0_JPRB
+ZW0  (:) = 0.0_JPRB
+ZTO1 (:) = 0.0_JPRB
+ZR21 (:) = 0.0_JPRB
+ZR22 (:) = 0.0_JPRB
+ZGG  (:) = 0.0_JPRB
+ZREF (:) = 0.0_JPRB
+ZRMUZ(:) = 0.0_JPRB
+ZW4  (:) = 0.0_JPRB
+ZW5  (:) = 0.0_JPRB
+ZR4  (:) = 0.0_JPRB
+ZW1  (:) = 0.0_JPRB
+ZR1  (:) = 0.0_JPRB
 
 !  arrays with the dimensions (KLON,KLEV)
-ZCGAZ(:,:)  = _ZERO_
-ZPIZAZ(:,:) = _ZERO_
-ZTAUAZ(:,:) = _ZERO_
+ZCGAZ(:,:)  = 0.0_JPRB
+ZPIZAZ(:,:) = 0.0_JPRB
+ZTAUAZ(:,:) = 0.0_JPRB
 
 !  arrays with the dimensions (KLON,KLEV+1)
-ZRAY01(:,:) = _ZERO_
-ZRAY02(:,:) = _ZERO_
-ZRMU0 (:,:) = _ZERO_
-ZTRA01(:,:) = _ZERO_
-ZTRA02(:,:) = _ZERO_
-ZRAY1 (:,:) = _ZERO_
-ZRAY2 (:,:) = _ZERO_
-ZRMUE (:,:) = _ZERO_
-ZTRA1 (:,:) = _ZERO_
-ZTRA2 (:,:) = _ZERO_
-ZFD   (:,:) = _ZERO_
-ZFU   (:,:) = _ZERO_
+ZRAY01(:,:) = 0.0_JPRB
+ZRAY02(:,:) = 0.0_JPRB
+ZRMU0 (:,:) = 0.0_JPRB
+ZTRA01(:,:) = 0.0_JPRB
+ZTRA02(:,:) = 0.0_JPRB
+ZRAY1 (:,:) = 0.0_JPRB
+ZRAY2 (:,:) = 0.0_JPRB
+ZRMUE (:,:) = 0.0_JPRB
+ZTRA1 (:,:) = 0.0_JPRB
+ZTRA2 (:,:) = 0.0_JPRB
+ZFD   (:,:) = 0.0_JPRB
+ZFU   (:,:) = 0.0_JPRB
 
 !  arrays with the dimensions (KLON,2,KLEV+1)
-ZREFZ (:,:,:) = _ZERO_
-ZRJ0  (:,:,:) = _ZERO_
-ZRK0  (:,:,:) = _ZERO_
-ZREFZ0(:,:,:) = _ZERO_
-ZTR   (:,:,:) = _ZERO_
+ZREFZ (:,:,:) = 0.0_JPRB
+ZRJ0  (:,:,:) = 0.0_JPRB
+ZRK0  (:,:,:) = 0.0_JPRB
+ZREFZ0(:,:,:) = 0.0_JPRB
+ZTR   (:,:,:) = 0.0_JPRB
 
 !  arrays with the dimensions (KLON,6,KLEV+1)
-ZRJ   (:,:,:)  = _ZERO_
-ZRK   (:,:,:)  = _ZERO_
+ZRJ   (:,:,:)  = 0.0_JPRB
+ZRK   (:,:,:)  = 0.0_JPRB
 
 !  arrays with the dimensions (KLON,2)
-ZW2 (:,:) = _ZERO_
-ZR2 (:,:) = _ZERO_
+ZW2 (:,:) = 0.0_JPRB
+ZR2 (:,:) = 0.0_JPRB
 
 !  arrays with the dimensions (KLON,8)
-ZRL (:,:) = _ZERO_
+ZRL (:,:) = 0.0_JPRB
 
 !  arrays with the dimensions (KLON,3)
-ZW3 (:,:) = _ZERO_
-ZR3 (:,:) = _ZERO_
+ZW3 (:,:) = 0.0_JPRB
+ZR3 (:,:) = 0.0_JPRB
 
 IABS=3
 
 !     ------------------------------------------------------------------
 
 !*    1. 6   INTRODUCTION OF OZONE AND H2O CONTINUUM ABSORPTION
-
 
 !*    1.6.2    UPWARD FLUXES
 !              -------------
@@ -905,19 +896,19 @@ DO JK=KLEV+1,2,-1
 
   DO JL=KIDIA,KFDIA
     ZFU(JL,JK) = ZFU(JL,JK) + PCUP(JL,JK) *RSUN(KNU)
-    PCUP(JL,JK) = _ZERO_
+    PCUP(JL,JK) = 0.0_JPRB
 
     PCLEAR(JL) = PCLEAR(JL)&
-     &- PFUP(JL,JK) *ZUR15(JL,JK)*ZUR45(JL,JK)&
-     &*ZFUP5(JL,JK)*RSUN(KNU)
+     & - PFUP(JL,JK) *ZUR15(JL,JK)*ZUR45(JL,JK)&
+     & *ZFUP5(JL,JK)*RSUN(KNU)  
     ZR1(JL) = ZR1(JL) + PFUP(JL,JK)&
-     &*(_ONE_-PCLEAR5(JL))*ZUR45(JL,JK)*ZFUP5(JL,JK)*RSUN(KNU)
+     & *(1.0_JPRB-PCLEAR5(JL))*ZUR45(JL,JK)*ZFUP5(JL,JK)*RSUN(KNU)  
     ZR4(JL) = ZR4(JL) + PFUP(JL,JK)&
-     &*(_ONE_-PCLEAR5(JL))*ZUR15(JL,JK)*ZFUP5(JL,JK)*RSUN(KNU)
+     & *(1.0_JPRB-PCLEAR5(JL))*ZUR15(JL,JK)*ZFUP5(JL,JK)*RSUN(KNU)  
     PCLEAR(JL) = PCLEAR(JL) + PFUP(JL,JK) *ZFU5(JL,JK)*RSUN(KNU)
     ZFU(JL,JK) = ZFU(JL,JK) + PFUP(JL,JK) *PCLEAR5(JL)*RSUN(KNU)
     PFUP(JL,JK) = PFUP(JL,JK)&
-     &*(_ONE_-PCLEAR5(JL))*ZUR15(JL,JK)*ZUR45(JL,JK)*RSUN(KNU) 
+     & *(1.0_JPRB-PCLEAR5(JL))*ZUR15(JL,JK)*ZUR45(JL,JK)*RSUN(KNU)   
 !--------
     ZR15(JL) = ZUR15(JL,JK)
     ZW15(JL) = ZUWM15(JL,JK)
@@ -929,7 +920,7 @@ DO JK=KLEV+1,2,-1
   DO JL=KIDIA,KFDIA
     ZW4(JL) = ZW4(JL) - ZR4(JL) *RSWCE(KNU)*ZUR45(JL,JK)
     ZW5(JL) = ZW5(JL) - ZR4(JL) *RSWCP(KNU)*ZUR45(JL,JK)
-    ZR4(JL) = _ZERO_
+    ZR4(JL) = 0.0_JPRB
 
     PUD(JL,5,IKM1) = PUD(JL,5,IKM1) + ZW5(JL) *1.66_JPRB
     PUD(JL,4,IKM1) = PUD(JL,4,IKM1) + ZW4(JL) *1.66_JPRB
@@ -939,19 +930,19 @@ ENDDO
 
 DO JL=KIDIA,KFDIA
   ZFU(JL,1) = ZFU(JL,1) + PCUP(JL,1) *RSUN(KNU)
-  PCUP(JL,1) = _ZERO_
+  PCUP(JL,1) = 0.0_JPRB
 
   PCLEAR(JL) = PCLEAR(JL)&
-   &- PFUP(JL,1) *ZDR15(JL,1)*ZDR45(JL,1)&
-   &*ZFUP5(JL,1)*RSUN(KNU)
+   & - PFUP(JL,1) *ZDR15(JL,1)*ZDR45(JL,1)&
+   & *ZFUP5(JL,1)*RSUN(KNU)  
   ZR1(JL) = ZR1(JL) + PFUP(JL,1)&
-   &*(_ONE_-PCLEAR5(JL))*ZDR45(JL,1)*ZFUP5(JL,1)*RSUN(KNU)
+   & *(1.0_JPRB-PCLEAR5(JL))*ZDR45(JL,1)*ZFUP5(JL,1)*RSUN(KNU)  
   ZR4(JL) = ZR4(JL) + PFUP(JL,1)&
-   &*(_ONE_-PCLEAR5(JL))*ZDR15(JL,1)*ZFUP5(JL,1)*RSUN(KNU)
+   & *(1.0_JPRB-PCLEAR5(JL))*ZDR15(JL,1)*ZFUP5(JL,1)*RSUN(KNU)  
   PCLEAR(JL) = PCLEAR(JL) + PFUP(JL,1) *ZFU5(JL,1)*RSUN(KNU)
   ZFU(JL,1) = ZFU(JL,1) + PFUP(JL,1) *PCLEAR5(JL)*RSUN(KNU)
   PFUP(JL,1) = PFUP(JL,1)&
-   &*(_ONE_-PCLEAR5(JL))*ZDR15(JL,1)*ZDR45(JL,1)*RSUN(KNU) 
+   & *(1.0_JPRB-PCLEAR5(JL))*ZDR15(JL,1)*ZDR45(JL,1)*RSUN(KNU)   
 ENDDO
 
 !1620 CONTINUE
@@ -964,19 +955,19 @@ DO JK=KLEV,1,-1
 
   DO JL=KIDIA,KFDIA
     ZFD(JL,IKL) = ZFD(JL,IKL) + PCDOWN(JL,IKL) *RSUN(KNU)
-    PCDOWN(JL,IKL) = _ZERO_
+    PCDOWN(JL,IKL) = 0.0_JPRB
 
     PCLEAR(JL) = PCLEAR(JL)&
-     &- PFDOWN(JL,IKL) *ZDR15(JL,IKL)*ZDR45(JL,IKL)&
-     &*ZFDOWN5(JL,IKL)*RSUN(KNU)
+     & - PFDOWN(JL,IKL) *ZDR15(JL,IKL)*ZDR45(JL,IKL)&
+     & *ZFDOWN5(JL,IKL)*RSUN(KNU)  
     ZR1(JL) = ZR1(JL) + PFDOWN(JL,IKL)&
-     &*(_ONE_-PCLEAR5(JL))*ZDR45(JL,IKL)*ZFDOWN5(JL,IKL)*RSUN(KNU)
+     & *(1.0_JPRB-PCLEAR5(JL))*ZDR45(JL,IKL)*ZFDOWN5(JL,IKL)*RSUN(KNU)  
     ZR4(JL) = ZR4(JL) + PFDOWN(JL,IKL)&
-     &*(_ONE_-PCLEAR5(JL))*ZDR15(JL,IKL)*ZFDOWN5(JL,IKL)*RSUN(KNU)
+     & *(1.0_JPRB-PCLEAR5(JL))*ZDR15(JL,IKL)*ZFDOWN5(JL,IKL)*RSUN(KNU)  
     PCLEAR(JL) = PCLEAR(JL) + PFDOWN(JL,IKL) *ZFD5(JL,IKL)*RSUN(KNU)
     ZFD(JL,IKL) = ZFD(JL,IKL) + PFDOWN(JL,IKL) *PCLEAR5(JL)*RSUN(KNU)
     PFDOWN(JL,IKL) = PFDOWN(JL,IKL)&
-     &*(_ONE_-PCLEAR5(JL))*ZDR15(JL,IKL)*ZDR45(JL,IKL)*RSUN(KNU)
+     & *(1.0_JPRB-PCLEAR5(JL))*ZDR15(JL,IKL)*ZDR45(JL,IKL)*RSUN(KNU)  
 !-------
     ZR15(JL) = ZDR15(JL,IKL)
     ZW15(JL) = ZDWM15(JL,IKL)
@@ -988,15 +979,15 @@ DO JK=KLEV,1,-1
   DO JL=KIDIA,KFDIA
     ZW4(JL) = ZW4(JL) - ZR4(JL) *RSWCE(KNU)*ZDR45(JL,IKL)
     ZW5(JL) = ZW5(JL) - ZR4(JL) *RSWCP(KNU)*ZDR45(JL,IKL)
-    ZR4(JL) = _ZERO_
+    ZR4(JL) = 0.0_JPRB
 
     PUD(JL,5,IKL) = PUD(JL,5,IKL) + ZW5(JL) /ZRMUE5(JL,IKL)
     ZRMUE(JL,IKL) = ZRMUE(JL,IKL)&
-     &- ZW5(JL)*PUD5(JL,5,IKL)/(ZRMUE5(JL,IKL)**2)
+     & - ZW5(JL)*PUD5(JL,5,IKL)/(ZRMUE5(JL,IKL)**2)  
 
     PUD(JL,4,IKL) = PUD(JL,4,IKL) + ZW4(JL) /ZRMUE5(JL,IKL)
     ZRMUE(JL,IKL) = ZRMUE(JL,IKL)&
-     &- ZW4(JL)*PUD5(JL,4,IKL)/(ZRMUE5(JL,IKL)**2)
+     & - ZW4(JL)*PUD5(JL,4,IKL)/(ZRMUE5(JL,IKL)**2)  
 
     POZ(JL,IKL) = POZ(JL,IKL) + ZW1(JL) /ZRMUE5(JL,IKL)
     ZRMUE(JL,IKL) = ZRMUE(JL,IKL) - ZW1(JL)*POZ5(JL,IKL)/(ZRMUE5(JL,IKL)**2)
@@ -1006,18 +997,18 @@ ENDDO
 
 DO JL=KIDIA,KFDIA
   ZFD(JL,KLEV+1) = ZFD(JL,KLEV+1) + PCDOWN(JL,KLEV+1) *RSUN(KNU)
-  PCDOWN(JL,KLEV+1) = _ZERO_
+  PCDOWN(JL,KLEV+1) = 0.0_JPRB
 
   PCLEAR(JL) = PCLEAR(JL) - PFDOWN(JL,KLEV+1) *ZFDOWN5(JL,KLEV+1)*RSUN(KNU)
   PCLEAR(JL) = PCLEAR(JL) + PFDOWN(JL,KLEV+1) *ZFD5(JL,KLEV+1)*RSUN(KNU)
   ZFD(JL,KLEV+1) = ZFD(JL,KLEV+1)+ PFDOWN(JL,KLEV+1) *PCLEAR5(JL)*RSUN(KNU)
   PFDOWN(JL,KLEV+1) = &
-   &PFDOWN(JL,KLEV+1) *(_ONE_-PCLEAR5(JL))*RSUN(KNU)
+   & PFDOWN(JL,KLEV+1) *(1.0_JPRB-PCLEAR5(JL))*RSUN(KNU)  
 
-  ZR1(JL)=_ZERO_
-  ZW5(JL)=_ZERO_
-  ZW4(JL)=_ZERO_
-  ZW1(JL)=_ZERO_
+  ZR1(JL)=0.0_JPRB
+  ZW5(JL)=0.0_JPRB
+  ZW4(JL)=0.0_JPRB
+  ZW1(JL)=0.0_JPRB
 ENDDO
 
 !1610 CONTINUE 
@@ -1042,21 +1033,21 @@ DO JK=KLEV+1,2,-1
 
   DO JL=KIDIA,KFDIA
     ZR3(JL,1) = ZR3(JL,1) + ZFU(JL,JK)*ZURC35(JL,2,JK)&
-     &*ZURC35(JL,3,JK)*ZURC45(JL,JK)*ZRK05(JL,JAJ,JK)
+     & *ZURC35(JL,3,JK)*ZURC45(JL,JK)*ZRK05(JL,JAJ,JK)  
     ZR3(JL,2) = ZR3(JL,2) + ZFU(JL,JK)*ZURC35(JL,1,JK)&
-     &*ZURC35(JL,3,JK)*ZURC45(JL,JK)*ZRK05(JL,JAJ,JK)
+     & *ZURC35(JL,3,JK)*ZURC45(JL,JK)*ZRK05(JL,JAJ,JK)  
     ZR3(JL,3) = ZR3(JL,3) + ZFU(JL,JK)*ZURC35(JL,1,JK)&
-     &*ZURC35(JL,2,JK)*ZURC45(JL,JK)*ZRK05(JL,JAJ,JK)
+     & *ZURC35(JL,2,JK)*ZURC45(JL,JK)*ZRK05(JL,JAJ,JK)  
     ZR4(JL) = ZR4(JL) + ZFU(JL,JK)*ZURC35(JL,1,JK)&
-     &*ZURC35(JL,2,JK)*ZURC35(JL,3,JK)*ZRK05(JL,JAJ,JK)
+     & *ZURC35(JL,2,JK)*ZURC35(JL,3,JK)*ZRK05(JL,JAJ,JK)  
     ZRK0(JL,JAJ,JK) = ZRK0(JL,JAJ,JK) + ZFU(JL,JK)&
-     &*ZURC35(JL,1,JK)*ZURC35(JL,2,JK)*ZURC35(JL,3,JK)&
-     &*ZURC45(JL,JK)
-    ZFU(JL,JK) = _ZERO_
+     & *ZURC35(JL,1,JK)*ZURC35(JL,2,JK)*ZURC35(JL,3,JK)&
+     & *ZURC45(JL,JK)  
+    ZFU(JL,JK) = 0.0_JPRB
 
     ZW4(JL) = ZW4(JL) - ZR4(JL) *RSWCE(KNU)*ZURC45(JL,JK)
     ZW5(JL) = ZW5(JL) - ZR4(JL) *RSWCP(KNU)*ZURC45(JL,JK)
-    ZR4(JL) = _ZERO_
+    ZR4(JL) = 0.0_JPRB
 !--------
     ZR35(JL,1)=ZURC35(JL,1,JK)
     ZR35(JL,2)=ZURC35(JL,2,JK)
@@ -1082,7 +1073,7 @@ ENDDO
 DO JL=KIDIA,KFDIA
   ZFD(JL,1) = ZFD(JL,1) + ZFU(JL,1) *PALBP5(JL,KNU)
   PALBP(JL,KNU) = PALBP(JL,KNU) + ZFU(JL,1) *ZFD5(JL,1)
-  ZFU(JL,1) = _ZERO_
+  ZFU(JL,1) = 0.0_JPRB
 ENDDO
 
 !1520 CONTINUE
@@ -1095,25 +1086,25 @@ DO JK=KLEV,1,-1
 
   DO JL=KIDIA,KFDIA
     ZR3(JL,1) = ZR3(JL,1) + ZFD(JL,IKL)&
-     &*ZDRC35(JL,2,IKL)*ZDRC35(JL,3,IKL)*ZDRC45(JL,IKL)&
-     &*ZRJ05(JL,JAJ,IKL)
+     & *ZDRC35(JL,2,IKL)*ZDRC35(JL,3,IKL)*ZDRC45(JL,IKL)&
+     & *ZRJ05(JL,JAJ,IKL)  
     ZR3(JL,2) = ZR3(JL,2) + ZFD(JL,IKL)&
-     &*ZDRC35(JL,1,IKL)*ZDRC35(JL,3,IKL)*ZDRC45(JL,IKL)&
-     &*ZRJ05(JL,JAJ,IKL)
+     & *ZDRC35(JL,1,IKL)*ZDRC35(JL,3,IKL)*ZDRC45(JL,IKL)&
+     & *ZRJ05(JL,JAJ,IKL)  
     ZR3(JL,3) = ZR3(JL,3) + ZFD(JL,IKL)&
-     &*ZDRC35(JL,1,IKL)*ZDRC35(JL,2,IKL)*ZDRC45(JL,IKL)&
-     &*ZRJ05(JL,JAJ,IKL)
+     & *ZDRC35(JL,1,IKL)*ZDRC35(JL,2,IKL)*ZDRC45(JL,IKL)&
+     & *ZRJ05(JL,JAJ,IKL)  
     ZR4(JL) = ZR4(JL) + ZFD(JL,IKL)&
-     &*ZDRC35(JL,1,IKL)*ZDRC35(JL,2,IKL)*ZDRC35(JL,3,IKL)&
-     &*ZRJ05(JL,JAJ,IKL)
+     & *ZDRC35(JL,1,IKL)*ZDRC35(JL,2,IKL)*ZDRC35(JL,3,IKL)&
+     & *ZRJ05(JL,JAJ,IKL)  
     ZRJ0(JL,JAJ,IKL) = ZRJ0(JL,JAJ,IKL) + ZFD(JL,IKL)&
-     &*ZDRC35(JL,1,IKL)*ZDRC35(JL,2,IKL)*ZDRC35(JL,3,IKL)&
-     &*ZDRC45(JL,IKL)
-    ZFD(JL,IKL) = _ZERO_
+     & *ZDRC35(JL,1,IKL)*ZDRC35(JL,2,IKL)*ZDRC35(JL,3,IKL)&
+     & *ZDRC45(JL,IKL)  
+    ZFD(JL,IKL) = 0.0_JPRB
 
     ZW4(JL) = ZW4(JL) - ZR4(JL) *RSWCE(KNU)*ZDRC45(JL,IKL)
     ZW5(JL) = ZW5(JL) - ZR4(JL) *RSWCP(KNU)*ZDRC45(JL,IKL)
-    ZR4(JL) = _ZERO_
+    ZR4(JL) = 0.0_JPRB
 !--------
     ZR35(JL,1)=ZDRC35(JL,1,IKL)
     ZR35(JL,2)=ZDRC35(JL,2,IKL)
@@ -1129,37 +1120,37 @@ DO JK=KLEV,1,-1
   DO JL=KIDIA,KFDIA
     PUD(JL,5,IKL) = PUD(JL,5,IKL) + ZW5(JL) /ZRMU05(JL,IKL)
     ZRMU0(JL,IKL) = ZRMU0(JL,IKL)&
-     &- ZW5(JL) *PUD5(JL,5,IKL)/(ZRMU05(JL,IKL)**2)
+     & - ZW5(JL) *PUD5(JL,5,IKL)/(ZRMU05(JL,IKL)**2)  
 
     PUD(JL,4,IKL) = PUD(JL,4,IKL) + ZW4(JL) /ZRMU05(JL,IKL)
     ZRMU0(JL,IKL) = ZRMU0(JL,IKL)&
-     &- ZW4(JL) *PUD5(JL,4,IKL)/(ZRMU05(JL,IKL)**2)
+     & - ZW4(JL) *PUD5(JL,4,IKL)/(ZRMU05(JL,IKL)**2)  
 
     POZ(JL,IKL) = POZ(JL,IKL) + ZW3(JL,3) /ZRMU05(JL,IKL)
     ZRMU0(JL,IKL) = ZRMU0(JL,IKL)&
-     &- ZW3(JL,3) *POZ5(JL,IKL)/(ZRMU05(JL,IKL)**2)
+     & - ZW3(JL,3) *POZ5(JL,IKL)/(ZRMU05(JL,IKL)**2)  
 
     PUD(JL,2,IKL) = PUD(JL,2,IKL) + ZW3(JL,2) /ZRMU05(JL,IKL)
     ZRMU0(JL,IKL) = ZRMU0(JL,IKL)&
-     &- ZW3(JL,2) *PUD5(JL,2,IKL)/(ZRMU05(JL,IKL)**2)
+     & - ZW3(JL,2) *PUD5(JL,2,IKL)/(ZRMU05(JL,IKL)**2)  
 
     PUD(JL,1,IKL) = PUD(JL,1,IKL) + ZW3(JL,1) /ZRMU05(JL,IKL)
     ZRMU0(JL,IKL) = ZRMU0(JL,IKL)&
-     &- ZW3(JL,1) *PUD5(JL,1,IKL)/(ZRMU05(JL,IKL)**2)
+     & - ZW3(JL,1) *PUD5(JL,1,IKL)/(ZRMU05(JL,IKL)**2)  
   ENDDO
 
 ENDDO
 
 DO JL=KIDIA,KFDIA
   ZRJ0(JL,JAJ,KLEV+1) = ZRJ0(JL,JAJ,KLEV+1) + ZFD(JL,KLEV+1)
-  ZFD(JL,KLEV+1) = _ZERO_
+  ZFD(JL,KLEV+1) = 0.0_JPRB
 
-  ZR4(JL)=_ZERO_
-  ZW5(JL)=_ZERO_
-  ZW4(JL)=_ZERO_
-  ZW3(JL,3)=_ZERO_
-  ZW3(JL,2)=_ZERO_
-  ZW3(JL,1)=_ZERO_
+  ZR4(JL)=0.0_JPRB
+  ZW5(JL)=0.0_JPRB
+  ZW4(JL)=0.0_JPRB
+  ZW3(JL,3)=0.0_JPRB
+  ZW3(JL,2)=0.0_JPRB
+  ZW3(JL,1)=0.0_JPRB
 ENDDO
 
 !1510 CONTINUE        
@@ -1184,7 +1175,7 @@ DO JK=KLEV+1,1,-1
     ZRL(JL,6   ) = ZRL(JL,6) + PFUP(JL,JK) * ZRK5(JL,2,JK)*ZRL5(JL,8,JK)
     ZRL(JL,7   ) = ZRL(JL,7) + PFUP(JL,JK) * ZRK5(JL,1,JK)*ZRL5(JL,5,JK)
     ZRL(JL,8   ) = ZRL(JL,8) + PFUP(JL,JK) * ZRK5(JL,2,JK)*ZRL5(JL,6,JK)
-    PFUP(JL,JK) = _ZERO_
+    PFUP(JL,JK) = 0.0_JPRB
 
     ZRJ(JL,1,JK) = ZRJ(JL,1,JK) + PFDOWN(JL,JK) * ZRL5(JL,1,JK)*ZRL5(JL,3,JK)
     ZRJ(JL,2,JK) = ZRJ(JL,2,JK) + PFDOWN(JL,JK) * ZRL5(JL,2,JK)*ZRL5(JL,4,JK)
@@ -1192,7 +1183,7 @@ DO JK=KLEV+1,1,-1
     ZRL(JL,2   ) = ZRL(JL,2) + PFDOWN(JL,JK) * ZRJ5(JL,2,JK)*ZRL5(JL,4,JK)
     ZRL(JL,3   ) = ZRL(JL,3) + PFDOWN(JL,JK) * ZRJ5(JL,1,JK)*ZRL5(JL,1,JK)
     ZRL(JL,4   ) = ZRL(JL,4) + PFDOWN(JL,JK) * ZRJ5(JL,2,JK)*ZRL5(JL,2,JK)
-    PFDOWN(JL,JK) = _ZERO_
+    PFDOWN(JL,JK) = 0.0_JPRB
   ENDDO
 
 !1430 CONTINUE
@@ -1210,10 +1201,10 @@ DO JK=KLEV+1,1,-1
 
       DO JL=KIDIA,KFDIA
         ZR2(JL,2) = ZR2(JL,2) + ZRL(JL,JKKP4)
-        ZRL(JL,JKKP4) = _ZERO_
+        ZRL(JL,JKKP4) = 0.0_JPRB
 
         ZR2(JL,1) = ZR2(JL,1) + ZRL(JL,JKKI)
-        ZRL(JL,JKKI) = _ZERO_
+        ZRL(JL,JKKI) = 0.0_JPRB
 !--------
         ZW25(JL,1) = ZSW25(JL,1,JAJ,JN,JK)
         ZW25(JL,2) = ZSW25(JL,2,JAJ,JN,JK)
@@ -1226,26 +1217,26 @@ DO JK=KLEV+1,1,-1
 
       DO JL=KIDIA,KFDIA
         ZRK(JL,JN,JK) = ZRK(JL,JN,JK) + ZW2(JL,2)&
-         &* ZRK5(JL,JN2J,JK)/(ZRK5(JL,JN2J,JK)**2)&
-         &/(ZRK5(JL,JN,JK)/ZRK5(JL,JN2J,JK))/PAKI5(JL,JAJ,KNU)
+         & * ZRK5(JL,JN2J,JK)/(ZRK5(JL,JN2J,JK)**2)&
+         & /(ZRK5(JL,JN,JK)/ZRK5(JL,JN2J,JK))/PAKI5(JL,JAJ,KNU)  
         ZRK(JL,JN2J,JK) = ZRK(JL,JN2J,JK) - ZW2(JL,2)&
-         &* ZRK5(JL,JN,JK)/(ZRK5(JL,JN2J,JK)**2)&
-         &/(ZRK5(JL,JN,JK)/ZRK5(JL,JN2J,JK))/PAKI5(JL,JAJ,KNU)
+         & * ZRK5(JL,JN,JK)/(ZRK5(JL,JN2J,JK)**2)&
+         & /(ZRK5(JL,JN,JK)/ZRK5(JL,JN2J,JK))/PAKI5(JL,JAJ,KNU)  
         PAKI(JL,JAJ,KNU) = PAKI(JL,JAJ,KNU) - ZW2(JL,2)&
-         &* LOG(ZRK5(JL,JN,JK)/ZRK5(JL,JN2J,JK))&
-         &/(PAKI5(JL,JAJ,KNU)**2)
-        ZW2(JL,2) = _ZERO_
+         & * LOG(ZRK5(JL,JN,JK)/ZRK5(JL,JN2J,JK))&
+         & /(PAKI5(JL,JAJ,KNU)**2)  
+        ZW2(JL,2) = 0.0_JPRB
 
         ZRJ(JL,JN,JK) = ZRJ(JL,JN,JK) + ZW2(JL,1)&
-         &* ZRJ5(JL,JN2J,JK)/(ZRJ5(JL,JN2J,JK)**2)&
-         &/(ZRJ5(JL,JN,JK)/ZRJ5(JL,JN2J,JK))/PAKI5(JL,JAJ,KNU)
+         & * ZRJ5(JL,JN2J,JK)/(ZRJ5(JL,JN2J,JK)**2)&
+         & /(ZRJ5(JL,JN,JK)/ZRJ5(JL,JN2J,JK))/PAKI5(JL,JAJ,KNU)  
         ZRJ(JL,JN2J,JK) = ZRJ(JL,JN2J,JK) - ZW2(JL,1)&
-         &* ZRJ5(JL,JN,JK)/(ZRJ5(JL,JN2J,JK)**2)&
-         &/(ZRJ5(JL,JN,JK)/ZRJ5(JL,JN2J,JK))/PAKI5(JL,JAJ,KNU)
+         & * ZRJ5(JL,JN,JK)/(ZRJ5(JL,JN2J,JK)**2)&
+         & /(ZRJ5(JL,JN,JK)/ZRJ5(JL,JN2J,JK))/PAKI5(JL,JAJ,KNU)  
         PAKI(JL,JAJ,KNU) = PAKI(JL,JAJ,KNU) - ZW2(JL,1)&
-         &* LOG(ZRJ5(JL,JN,JK)/ZRJ5(JL,JN2J,JK))&
-         &/(PAKI5(JL,JAJ,KNU)**2)
-        ZW2(JL,1) = _ZERO_
+         & * LOG(ZRJ5(JL,JN,JK)/ZRJ5(JL,JN2J,JK))&
+         & /(PAKI5(JL,JAJ,KNU)**2)  
+        ZW2(JL,1) = 0.0_JPRB
       ENDDO
       JKKI=JKKI-1
     ENDDO
@@ -1263,24 +1254,24 @@ DO JK=KLEV+1,1,-1
   DO JAJ=6,2,-2
     DO JL=KIDIA,KFDIA
 !----      
-      ZVALA = _ZERO_
-      ZVALB = _ZERO_
+      ZVALA = 0.0_JPRB
+      ZVALB = 0.0_JPRB
 
       ZVALB = ZVALB + ZRK(JL,JAJ,JK)
-      ZRK(JL,JAJ,JK) = _ZERO_
+      ZRK(JL,JAJ,JK) = 0.0_JPRB
 
       IF (ZRK15(JL,JAJ,JK) > REPLOG) THEN
         ZRK(JL,JAJ,JK) = ZRK(JL,JAJ,JK) + ZVALB
       ENDIF
-      ZVALB = _ZERO_
+      ZVALB = 0.0_JPRB
 
       ZVALA = ZVALA + ZRJ(JL,JAJ,JK)
-      ZRJ(JL,JAJ,JK) = _ZERO_
+      ZRJ(JL,JAJ,JK) = 0.0_JPRB
 
       IF (ZRJ15(JL,JAJ,JK) > REPLOG) THEN
         ZRJ(JL,JAJ,JK) = ZRJ(JL,JAJ,JK) + ZVALA
       ENDIF
-      ZVALA = _ZERO_
+      ZVALA = 0.0_JPRB
     ENDDO
   ENDDO
 ENDDO
@@ -1290,24 +1281,24 @@ DO JK=KLEV+1,1,-1
     JAJP=JAJ+1
     DO JL=KIDIA,KFDIA
 !----      
-      ZVALA = _ZERO_
-      ZVALB = _ZERO_
+      ZVALA = 0.0_JPRB
+      ZVALB = 0.0_JPRB
 
       ZVALB = ZVALB + ZRK(JL,JAJ,JK)
-      ZRK(JL,JAJ,JK) = _ZERO_
+      ZRK(JL,JAJ,JK) = 0.0_JPRB
 
       IF (ZRK25(JL,JAJ,JK) > REPLOG) THEN
         ZRK(JL,JAJ,JK) = ZRK(JL,JAJ,JK) + ZVALB
       ENDIF
-      ZVALB = _ZERO_
+      ZVALB = 0.0_JPRB
 
       ZVALA = ZVALA + ZRJ(JL,JAJ,JK)
-      ZRJ(JL,JAJ,JK) = _ZERO_
+      ZRJ(JL,JAJ,JK) = 0.0_JPRB
 
       IF (ZRJ25(JL,JAJ,JK) > REPLOG) THEN
         ZRJ(JL,JAJ,JK) = ZRJ(JL,JAJ,JK) + ZVALA
       ENDIF
-      ZVALA = _ZERO_
+      ZVALA = 0.0_JPRB
 
       ZRK(JL,JAJP,JK) = ZRK(JL,JAJP,JK) - ZRK(JL,JAJ,JK)
 
@@ -1320,7 +1311,6 @@ ENDDO
 !1410 CONTINUE
 
 !1400 CONTINUE
-
 
 !     ------------------------------------------------------------------
 
@@ -1343,33 +1333,32 @@ DO JABS=2,1,-1
       DO JL=KIDIA,KFDIA
         ZRE115 = ZRJ15(JL,JN,IKLP1) * ZSTR5(JL,JREF,JABS,IKL)
 !--------
-        ZRE11 = _ZERO_
+        ZRE11 = 0.0_JPRB
 
         ZRE11 = ZRE11 + ZRK(JL,JN,IKL) * ZSREFZ5(JL,JREF,JABS,IKL)
         ZREFZ(JL,JREF,IKL) = ZREFZ(JL,JREF,IKL) + ZRK(JL,JN,IKL) * ZRE115
-        ZRK(JL,JN,IKL) = _ZERO_
+        ZRK(JL,JN,IKL) = 0.0_JPRB
 
         ZRE11 = ZRE11 + ZRJ(JL,JN,IKL)
-        ZRJ(JL,JN,IKL) = _ZERO_
+        ZRJ(JL,JN,IKL) = 0.0_JPRB
 
         ZRJ(JL,JN,IKLP1) = ZRJ(JL,JN,IKLP1) + ZRE11 &
-         &* ZSTR5(JL,JREF,JABS,IKL)
+         & * ZSTR5(JL,JREF,JABS,IKL)  
         ZTR(JL,JREF,IKL) = ZTR(JL,JREF,IKL) + ZRE11 * ZRJ15(JL,JN,IKLP1)
-        ZRE11 = _ZERO_
+        ZRE11 = 0.0_JPRB
       ENDDO
 
     ENDDO
     DO JL=KIDIA,KFDIA
       ZREFZ(JL,JREF,KLEV+1) = ZREFZ(JL,JREF,KLEV+1) + ZRK(JL,JN,KLEV+1)
-      ZRK(JL,JN,KLEV+1) = _ZERO_
-      ZRJ(JL,JN,KLEV+1) = _ZERO_
+      ZRK(JL,JN,KLEV+1) = 0.0_JPRB
+      ZRJ(JL,JN,KLEV+1) = 0.0_JPRB
     ENDDO
 
     JN=JN-1
   ENDDO
 
 !1330 CONTINUE
-
 
 !*      1. 3.2  INTRODUCING CLOUD EFFECTS
 !               -------------------------
@@ -1379,10 +1368,10 @@ DO JABS=2,1,-1
     IKL=KLEV+1-IKM1
 
     DO JL=KIDIA,KFDIA
-      ZREFZ1     = _ZERO_
-      ZREFZ2     = _ZERO_
-      ZREFZ3     = _ZERO_
-      ZREFZ4     = _ZERO_
+      ZREFZ1     = 0.0_JPRB
+      ZREFZ2     = 0.0_JPRB
+      ZREFZ3     = 0.0_JPRB
+      ZREFZ4     = 0.0_JPRB
 
 !--------
       ZRE15(JL) = ZSRE15(JL,JABS,JK)
@@ -1398,117 +1387,117 @@ DO JABS=2,1,-1
       ZRNEB(JL) = ZRNEB(JL) + ZTR(JL,1,IKM1) * ZTR25(JL)
       ZTR2(JL) = ZTR2(JL) + ZTR(JL,1,IKM1) * ZRNEB5(JL)
       ZTRA1(JL,IKM1) = ZTRA1(JL,IKM1) + ZTR(JL,1,IKM1)&
-       &/(_ONE_-ZRAY25(JL,IKM1)*ZSREFZ5(JL,1,JABS,IKM1))&
-       &*ZG5(JL)*(_ONE_-ZRNEB5(JL))
+       & /(1.0_JPRB-ZRAY25(JL,IKM1)*ZSREFZ5(JL,1,JABS,IKM1))&
+       & *ZG5(JL)*(1.0_JPRB-ZRNEB5(JL))  
       ZRAY2(JL,IKM1) = ZRAY2(JL,IKM1) + ZTR(JL,1,IKM1)&
-       &*ZTRA15(JL,IKM1)*ZSREFZ5(JL,1,JABS,IKM1)      &
-       &/((_ONE_-ZRAY25(JL,IKM1)*ZSREFZ5(JL,1,JABS,IKM1))**2)&
-       &*ZG5(JL)*(_ONE_-ZRNEB5(JL))
+       & *ZTRA15(JL,IKM1)*ZSREFZ5(JL,1,JABS,IKM1)      &
+       & /((1.0_JPRB-ZRAY25(JL,IKM1)*ZSREFZ5(JL,1,JABS,IKM1))**2)&
+       & *ZG5(JL)*(1.0_JPRB-ZRNEB5(JL))  
       ZREFZ(JL,1,IKM1) = ZREFZ(JL,1,IKM1) + ZTR(JL,1,IKM1)&
-       &*ZTRA15(JL,IKM1)*ZRAY25(JL,IKM1) &
-       &/((_ONE_-ZRAY25(JL,IKM1)*ZSREFZ5(JL,1,JABS,IKM1))**2)&
-       &*ZG5(JL)*(_ONE_-ZRNEB5(JL))
+       & *ZTRA15(JL,IKM1)*ZRAY25(JL,IKM1) &
+       & /((1.0_JPRB-ZRAY25(JL,IKM1)*ZSREFZ5(JL,1,JABS,IKM1))**2)&
+       & *ZG5(JL)*(1.0_JPRB-ZRNEB5(JL))  
       ZG(JL) = ZG(JL) + ZTR(JL,1,IKM1)&
-       &*ZTRA15(JL,IKM1) &
-       &/(_ONE_-ZRAY25(JL,IKM1)*ZSREFZ5(JL,1,JABS,IKM1))&
-       &*(_ONE_-ZRNEB5(JL))
+       & *ZTRA15(JL,IKM1) &
+       & /(1.0_JPRB-ZRAY25(JL,IKM1)*ZSREFZ5(JL,1,JABS,IKM1))&
+       & *(1.0_JPRB-ZRNEB5(JL))  
       ZRNEB(JL) = ZRNEB(JL) - ZTR(JL,1,IKM1)&
-       &*ZTRA15(JL,IKM1) &
-       &/(_ONE_-ZRAY25(JL,IKM1)*ZSREFZ5(JL,1,JABS,IKM1))&
-       &*ZG5(JL)
-      ZTR(JL,1,IKM1) = _ZERO_
+       & *ZTRA15(JL,IKM1) &
+       & /(1.0_JPRB-ZRAY25(JL,IKM1)*ZSREFZ5(JL,1,JABS,IKM1))&
+       & *ZG5(JL)  
+      ZTR(JL,1,IKM1) = 0.0_JPRB
 
       ZREFZ1 = ZREFZ1 + ZREFZ(JL,1,JK)
       ZREFZ2 = ZREFZ2 + ZREFZ(JL,1,JK)
       ZREFZ3 = ZREFZ3 + ZREFZ(JL,1,JK)
       ZREFZ4 = ZREFZ4 + ZREFZ(JL,1,JK)
-      ZREFZ(JL,1,JK) = _ZERO_
+      ZREFZ(JL,1,JK) = 0.0_JPRB
 
-      ZG(JL) = ZG(JL) + ZREFZ4 * (_ONE_-ZRNEB5(JL))&
-       &* (ZRAY15(JL,IKM1)&
-       &+ ZSREFZ5(JL,1,JABS,IKM1) * ZTRA15(JL,IKM1) * ZTRA25(JL,IKM1)&
-       &/(_ONE_-ZRAY25(JL,IKM1)*ZSREFZ5(JL,1,JABS,IKM1)) )&
-       &* ZS5(JL)
-      ZS(JL) = ZS(JL) + ZREFZ4 * (_ONE_-ZRNEB5(JL))&
-       &* (ZRAY15(JL,IKM1)&
-       &+ ZSREFZ5(JL,1,JABS,IKM1) * ZTRA15(JL,IKM1) * ZTRA25(JL,IKM1)&
-       &/(_ONE_-ZRAY25(JL,IKM1)*ZSREFZ5(JL,1,JABS,IKM1)) )&
-       &* ZG5(JL)
+      ZG(JL) = ZG(JL) + ZREFZ4 * (1.0_JPRB-ZRNEB5(JL))&
+       & * (ZRAY15(JL,IKM1)&
+       & + ZSREFZ5(JL,1,JABS,IKM1) * ZTRA15(JL,IKM1) * ZTRA25(JL,IKM1)&
+       & /(1.0_JPRB-ZRAY25(JL,IKM1)*ZSREFZ5(JL,1,JABS,IKM1)) )&
+       & * ZS5(JL)  
+      ZS(JL) = ZS(JL) + ZREFZ4 * (1.0_JPRB-ZRNEB5(JL))&
+       & * (ZRAY15(JL,IKM1)&
+       & + ZSREFZ5(JL,1,JABS,IKM1) * ZTRA15(JL,IKM1) * ZTRA25(JL,IKM1)&
+       & /(1.0_JPRB-ZRAY25(JL,IKM1)*ZSREFZ5(JL,1,JABS,IKM1)) )&
+       & * ZG5(JL)  
 
-      ZRAY2(JL,IKM1) = ZRAY2(JL,IKM1) + ZREFZ3 * (_ONE_-ZRNEB5(JL))&
-       &* ZSREFZ5(JL,1,JABS,IKM1) * ZTRA15(JL,IKM1) * ZTRA25(JL,IKM1)&
-       &*ZSREFZ5(JL,1,JABS,IKM1)&
-       &/((_ONE_-ZRAY25(JL,IKM1)*ZSREFZ5(JL,1,JABS,IKM1))**2)&
-       &*ZS5(JL)*ZG5(JL)
-      ZREFZ(JL,1,IKM1) = ZREFZ(JL,1,IKM1) + ZREFZ3 * (_ONE_-&
-       &ZRNEB5(JL))&
-       &* ZSREFZ5(JL,1,JABS,IKM1) * ZTRA15(JL,IKM1) * ZTRA25(JL,IKM1)&
-       &*ZRAY25(JL,IKM1)&
-       &/((_ONE_-ZRAY25(JL,IKM1)*ZSREFZ5(JL,1,JABS,IKM1))**2)&
-       &*ZS5(JL)*ZG5(JL)
+      ZRAY2(JL,IKM1) = ZRAY2(JL,IKM1) + ZREFZ3 * (1.0_JPRB-ZRNEB5(JL))&
+       & * ZSREFZ5(JL,1,JABS,IKM1) * ZTRA15(JL,IKM1) * ZTRA25(JL,IKM1)&
+       & *ZSREFZ5(JL,1,JABS,IKM1)&
+       & /((1.0_JPRB-ZRAY25(JL,IKM1)*ZSREFZ5(JL,1,JABS,IKM1))**2)&
+       & *ZS5(JL)*ZG5(JL)  
+      ZREFZ(JL,1,IKM1) = ZREFZ(JL,1,IKM1) + ZREFZ3 * (1.0_JPRB-&
+       & ZRNEB5(JL))&
+       & * ZSREFZ5(JL,1,JABS,IKM1) * ZTRA15(JL,IKM1) * ZTRA25(JL,IKM1)&
+       & *ZRAY25(JL,IKM1)&
+       & /((1.0_JPRB-ZRAY25(JL,IKM1)*ZSREFZ5(JL,1,JABS,IKM1))**2)&
+       & *ZS5(JL)*ZG5(JL)  
 
-      ZRAY1(JL,IKM1) = ZRAY1(JL,IKM1) + ZREFZ2 * (_ONE_-ZRNEB5(JL))&
-       &*ZS5(JL)*ZG5(JL)
-      ZREFZ(JL,1,IKM1) = ZREFZ(JL,1,IKM1) + ZREFZ2 * (_ONE_-&
-       &ZRNEB5(JL))&
-       &*ZTRA15(JL,IKM1)*ZTRA25(JL,IKM1)   &
-       &/(_ONE_-ZRAY25(JL,IKM1)*ZSREFZ5(JL,1,JABS,IKM1))&
-       &*ZS5(JL)*ZG5(JL)
-      ZTRA1(JL,IKM1) = ZTRA1(JL,IKM1) + ZREFZ2 * (_ONE_-ZRNEB5(JL))&
-       &*ZSREFZ5(JL,1,JABS,IKM1)*ZTRA25(JL,IKM1)   &
-       &/(_ONE_-ZRAY25(JL,IKM1)*ZSREFZ5(JL,1,JABS,IKM1))&
-       &*ZS5(JL)*ZG5(JL)
-      ZTRA2(JL,IKM1) = ZTRA2(JL,IKM1) + ZREFZ2 * (_ONE_-ZRNEB5(JL))&
-       &*ZSREFZ5(JL,1,JABS,IKM1)*ZTRA15(JL,IKM1)   &
-       &/(_ONE_-ZRAY25(JL,IKM1)*ZSREFZ5(JL,1,JABS,IKM1))&
-       &*ZS5(JL)*ZG5(JL)
+      ZRAY1(JL,IKM1) = ZRAY1(JL,IKM1) + ZREFZ2 * (1.0_JPRB-ZRNEB5(JL))&
+       & *ZS5(JL)*ZG5(JL)  
+      ZREFZ(JL,1,IKM1) = ZREFZ(JL,1,IKM1) + ZREFZ2 * (1.0_JPRB-&
+       & ZRNEB5(JL))&
+       & *ZTRA15(JL,IKM1)*ZTRA25(JL,IKM1)   &
+       & /(1.0_JPRB-ZRAY25(JL,IKM1)*ZSREFZ5(JL,1,JABS,IKM1))&
+       & *ZS5(JL)*ZG5(JL)  
+      ZTRA1(JL,IKM1) = ZTRA1(JL,IKM1) + ZREFZ2 * (1.0_JPRB-ZRNEB5(JL))&
+       & *ZSREFZ5(JL,1,JABS,IKM1)*ZTRA25(JL,IKM1)   &
+       & /(1.0_JPRB-ZRAY25(JL,IKM1)*ZSREFZ5(JL,1,JABS,IKM1))&
+       & *ZS5(JL)*ZG5(JL)  
+      ZTRA2(JL,IKM1) = ZTRA2(JL,IKM1) + ZREFZ2 * (1.0_JPRB-ZRNEB5(JL))&
+       & *ZSREFZ5(JL,1,JABS,IKM1)*ZTRA15(JL,IKM1)   &
+       & /(1.0_JPRB-ZRAY25(JL,IKM1)*ZSREFZ5(JL,1,JABS,IKM1))&
+       & *ZS5(JL)*ZG5(JL)  
 
       ZRNEB(JL) = ZRNEB(JL) + ZREFZ1 * ZRE25(JL)
       ZRE2(JL) = ZRE2(JL) + ZREFZ1 * ZRNEB5(JL)
       ZRNEB(JL) = ZRNEB(JL) - ZREFZ1 &
-       &* (ZRAY15(JL,IKM1)&
-       &+ ZSREFZ5(JL,1,JABS,IKM1) * ZTRA15(JL,IKM1) * ZTRA25(JL,IKM1)&
-       &/(_ONE_-ZRAY25(JL,IKM1)*ZSREFZ5(JL,1,JABS,IKM1)) )&
-       &*ZS5(JL)*ZG5(JL)
+       & * (ZRAY15(JL,IKM1)&
+       & + ZSREFZ5(JL,1,JABS,IKM1) * ZTRA15(JL,IKM1) * ZTRA25(JL,IKM1)&
+       & /(1.0_JPRB-ZRAY25(JL,IKM1)*ZSREFZ5(JL,1,JABS,IKM1)) )&
+       & *ZS5(JL)*ZG5(JL)  
 
       ZRNEB(JL) = ZRNEB(JL) + ZTR(JL,2,IKM1) *ZTR15(JL)
       ZTR1(JL) = ZTR1(JL) + ZTR(JL,2,IKM1) *ZRNEB5(JL)
       ZTRA1(JL,IKM1) = ZTRA1(JL,IKM1)&
-       &+ ZTR(JL,2,IKM1) *ZG5(JL)*(_ONE_-ZRNEB5(JL))
-      ZG(JL) = ZG(JL) + ZTR(JL,2,IKM1) *ZTRA15(JL,IKM1)*(_ONE_-ZRNEB5(JL))
+       & + ZTR(JL,2,IKM1) *ZG5(JL)*(1.0_JPRB-ZRNEB5(JL))  
+      ZG(JL) = ZG(JL) + ZTR(JL,2,IKM1) *ZTRA15(JL,IKM1)*(1.0_JPRB-ZRNEB5(JL))
       ZRNEB(JL) = ZRNEB(JL) - ZTR(JL,2,IKM1) *ZTRA15(JL,IKM1)*ZG5(JL)
-      ZTR(JL,2,IKM1) = _ZERO_
+      ZTR(JL,2,IKM1) = 0.0_JPRB
 
       ZRNEB(JL) = ZRNEB(JL) + ZREFZ(JL,2,JK) *ZRE15(JL)
       ZRE1(JL) = ZRE1(JL) + ZREFZ(JL,2,JK) *ZRNEB5(JL)
       ZRNEB(JL) = ZRNEB(JL) - ZREFZ(JL,2,JK)&
-       &* (ZRAY15(JL,IKM1)&
-       &+ ZSREFZ5(JL,2,JABS,IKM1) * ZTRA15(JL,IKM1) * ZTRA25(JL,IKM1))&
-       &*ZS5(JL)*ZG5(JL)
-      ZRAY1(JL,IKM1) = ZRAY1(JL,IKM1) + ZREFZ(JL,2,JK) *(_ONE_-&
-       &ZRNEB5(JL))&
-       &*ZS5(JL)*ZG5(JL)
+       & * (ZRAY15(JL,IKM1)&
+       & + ZSREFZ5(JL,2,JABS,IKM1) * ZTRA15(JL,IKM1) * ZTRA25(JL,IKM1))&
+       & *ZS5(JL)*ZG5(JL)  
+      ZRAY1(JL,IKM1) = ZRAY1(JL,IKM1) + ZREFZ(JL,2,JK) *(1.0_JPRB-&
+       & ZRNEB5(JL))&
+       & *ZS5(JL)*ZG5(JL)  
       ZREFZ(JL,2,IKM1) = ZREFZ(JL,2,IKM1)&
-       &+ ZREFZ(JL,2,JK) *(_ONE_-ZRNEB5(JL))&
-       &*ZTRA15(JL,IKM1)*ZTRA25(JL,IKM1)&
-       &*ZS5(JL)*ZG5(JL)
+       & + ZREFZ(JL,2,JK) *(1.0_JPRB-ZRNEB5(JL))&
+       & *ZTRA15(JL,IKM1)*ZTRA25(JL,IKM1)&
+       & *ZS5(JL)*ZG5(JL)  
       ZTRA1(JL,IKM1) = ZTRA1(JL,IKM1)&
-       &+ ZREFZ(JL,2,JK) *(_ONE_-ZRNEB5(JL))&
-       &*ZSREFZ5(JL,2,JABS,IKM1)*ZTRA25(JL,IKM1)&
-       &*ZS5(JL)*ZG5(JL)
+       & + ZREFZ(JL,2,JK) *(1.0_JPRB-ZRNEB5(JL))&
+       & *ZSREFZ5(JL,2,JABS,IKM1)*ZTRA25(JL,IKM1)&
+       & *ZS5(JL)*ZG5(JL)  
       ZTRA2(JL,IKM1) = ZTRA2(JL,IKM1)&
-       &+ ZREFZ(JL,2,JK) *(_ONE_-ZRNEB5(JL))&
-       &*ZSREFZ5(JL,2,JABS,IKM1)*ZTRA15(JL,IKM1)&
-       &*ZS5(JL)*ZG5(JL)
-      ZG(JL) = ZG(JL) + ZREFZ(JL,2,JK) *(_ONE_-ZRNEB5(JL))&
-       &* (ZRAY15(JL,IKM1)&
-       &+ ZSREFZ5(JL,2,JABS,IKM1) * ZTRA15(JL,IKM1) * ZTRA25(JL,IKM1))&
-       &*ZS5(JL)       
-      ZS(JL) = ZS(JL) + ZREFZ(JL,2,JK) *(_ONE_-ZRNEB5(JL))&
-       &* (ZRAY15(JL,IKM1)&
-       &+ ZSREFZ5(JL,2,JABS,IKM1) * ZTRA15(JL,IKM1) * ZTRA25(JL,IKM1))&
-       &*ZG5(JL)
-      ZREFZ(JL,2,JK) = _ZERO_
+       & + ZREFZ(JL,2,JK) *(1.0_JPRB-ZRNEB5(JL))&
+       & *ZSREFZ5(JL,2,JABS,IKM1)*ZTRA15(JL,IKM1)&
+       & *ZS5(JL)*ZG5(JL)  
+      ZG(JL) = ZG(JL) + ZREFZ(JL,2,JK) *(1.0_JPRB-ZRNEB5(JL))&
+       & * (ZRAY15(JL,IKM1)&
+       & + ZSREFZ5(JL,2,JABS,IKM1) * ZTRA15(JL,IKM1) * ZTRA25(JL,IKM1))&
+       & *ZS5(JL)         
+      ZS(JL) = ZS(JL) + ZREFZ(JL,2,JK) *(1.0_JPRB-ZRNEB5(JL))&
+       & * (ZRAY15(JL,IKM1)&
+       & + ZSREFZ5(JL,2,JABS,IKM1) * ZTRA15(JL,IKM1) * ZTRA25(JL,IKM1))&
+       & *ZG5(JL)  
+      ZREFZ(JL,2,JK) = 0.0_JPRB
 
 !--------
       ZGG5(JL)   = ZSGG5(JL,JABS,JK)
@@ -1521,146 +1510,146 @@ DO JABS=2,1,-1
     ENDDO
 
     CALL SWDEAD &
-     &( KIDIA , KFDIA , KLON &
-     &, ZGG5  , ZREF5 , ZRMUZ5, ZTO15, ZW05 &
-     &, ZRE15 , ZRE25 , ZTR15 , ZTR25    &
-     &, ZGG   , ZREF  , ZRMUZ , ZTO1 , ZW0 &
-     &, ZRE1  , ZRE2  , ZTR1  , ZTR2     &
-     &)
+     & ( KIDIA , KFDIA , KLON,&
+     & ZGG5  , ZREF5 , ZRMUZ5, ZTO15, ZW05,&
+     & ZRE15 , ZRE25 , ZTR15 , ZTR25,&
+     & ZGG   , ZREF  , ZRMUZ , ZTO1 , ZW0,&
+     & ZRE1  , ZRE2  , ZTR1  , ZTR2     &
+     & )  
 
     DO JL=KIDIA,KFDIA
 !-----
-      ZRKI  = _ZERO_
-      ZAA   = _ZERO_
-      ZBB   = _ZERO_
-      ZCNEB = _ZERO_
-      ZPNEB = _ZERO_
-      ZWH2O = _ZERO_
-      ZCHKS = _ZERO_
-      ZCHKG = _ZERO_
+      ZRKI  = 0.0_JPRB
+      ZAA   = 0.0_JPRB
+      ZBB   = 0.0_JPRB
+      ZCNEB = 0.0_JPRB
+      ZPNEB = 0.0_JPRB
+      ZWH2O = 0.0_JPRB
+      ZCHKS = 0.0_JPRB
+      ZCHKG = 0.0_JPRB
 
       ZRMUE(JL,JK) = ZRMUE(JL,JK) + ZRMUZ(JL)
-      ZRMUZ(JL) = _ZERO_
+      ZRMUZ(JL) = 0.0_JPRB
 
       ZREFZ(JL,1,IKM1) = ZREFZ(JL,1,IKM1) + ZREF(JL)
-      ZREF(JL) = _ZERO_
+      ZREF(JL) = 0.0_JPRB
 
       ZR21(JL) = ZR21(JL) + ZW0(JL) /ZSTO15(JL,JABS,JK)
       ZTO1(JL) = ZTO1(JL) - ZW0(JL) *ZSR215(JL,JABS,JK)&
-       &/(ZSTO15(JL,JABS,JK)**2)
-      ZW0(JL) = _ZERO_
+       & /(ZSTO15(JL,JABS,JK)**2)  
+      ZW0(JL) = 0.0_JPRB
 
       ZR22(JL) = ZR22(JL) + ZGG(JL) *PCG5(JL,KNU,IKM1)
       PCG(JL,KNU,IKM1) = PCG(JL,KNU,IKM1)+ZGG(JL)*ZSR225(JL,JABS,JK)
       ZR22(JL) = ZR22(JL) - ZGG(JL) *ZCGAZ5(JL,IKM1)
       ZCGAZ(JL,IKM1) = ZCGAZ(JL,IKM1) + ZGG(JL)&
-       & *(_ONE_-ZSR225(JL,JABS,JK))
-      ZGG(JL) = _ZERO_
+       & *(1.0_JPRB-ZSR225(JL,JABS,JK))  
+      ZGG(JL) = 0.0_JPRB
 
       PTAU(JL,KNU,IKM1) = PTAU(JL,KNU,IKM1) + ZR22(JL) &
-       &/ZSR215(JL,JABS,JK)
+       & /ZSR215(JL,JABS,JK)  
       ZR21(JL) = ZR21(JL) - ZR22(JL) *PTAU5(JL,KNU,IKM1)&
-       &/(ZSR215(JL,JABS,JK)**2)
-      ZR22(JL) = _ZERO_
+       & /(ZSR215(JL,JABS,JK)**2)  
+      ZR22(JL) = 0.0_JPRB
 
       PTAU(JL,KNU,IKM1) = PTAU(JL,KNU,IKM1) + ZR21(JL)
       ZTAUAZ(JL,IKM1) = ZTAUAZ(JL,IKM1) + ZR21(JL)
-      ZR21(JL) = _ZERO_
+      ZR21(JL) = 0.0_JPRB
 
       PTAU(JL,KNU,IKM1) = PTAU(JL,KNU,IKM1) + ZTO1(JL) /POMEGA5(JL,KNU,IKM1)
       ZW0(JL) = ZW0(JL)&
-       &- ZTO1(JL) *PTAU5(JL,KNU,IKM1)/(POMEGA5(JL,KNU,IKM1)**2)
+       & - ZTO1(JL) *PTAU5(JL,KNU,IKM1)/(POMEGA5(JL,KNU,IKM1)**2)  
       ZTAUAZ(JL,IKM1) = ZTAUAZ(JL,IKM1)+ ZTO1(JL) /ZPIZAZ5(JL,IKM1)
       ZPIZAZ(JL,IKM1) = ZPIZAZ(JL,IKM1)&
-       &- ZTO1(JL) *ZTAUAZ5(JL,IKM1)/(ZPIZAZ5(JL,IKM1)**2)
+       & - ZTO1(JL) *ZTAUAZ5(JL,IKM1)/(ZPIZAZ5(JL,IKM1)**2)  
       ZBB = ZBB + ZTO1(JL) *PAKI5(JL,JABS,KNU)
       ZRKI = ZRKI + ZTO1(JL) *ZSBB5(JL,JABS,JK)
-      ZTO1(JL) = _ZERO_
+      ZTO1(JL) = 0.0_JPRB
 
       POMEGA(JL,KNU,IKM1) = POMEGA(JL,KNU,IKM1) + ZW0(JL)
-      ZW0(JL) = _ZERO_
+      ZW0(JL) = 0.0_JPRB
 
-      ZRE2(JL)=_ZERO_
-      ZTR2(JL)=_ZERO_
-      ZRE1(JL)=_ZERO_
-      ZTR1(JL)=_ZERO_
+      ZRE2(JL)=0.0_JPRB
+      ZTR2(JL)=0.0_JPRB
+      ZRE1(JL)=0.0_JPRB
+      ZTR1(JL)=0.0_JPRB
 
       ZCHKG = ZCHKG - ZSG5(JL,JABS,JK)*ZG (JL)
-      ZG(JL) = _ZERO_
+      ZG(JL) = 0.0_JPRB
       ZCHKS = ZCHKS - ZSS5(JL,JABS,JK)*ZS(JL)
-      ZS(JL) = _ZERO_
+      ZS(JL) = 0.0_JPRB
       
       IF ((PAKI5(JL,JABS,KNU)*ZSAA5(JL,JABS,JK)/ZRMUE5(JL,JK)) &
-       & <= 200._JPRB) THEN
+         & <= 200._JPRB) THEN  
         ZAA = ZAA + (PAKI5(JL,JABS,KNU)/ZRMUE5(JL,JK))*ZCHKG
         ZRKI = ZRKI + (ZSAA5(JL,JABS,JK)/ZRMUE5(JL,JK))*ZCHKG
         ZRMUE(JL,JK) = ZRMUE(JL,JK) - (PAKI5(JL,JABS,KNU) &
-         & *ZSAA5(JL,JABS,JK)/ZRMUE5(JL,JK)**2)*ZCHKG
+         & *ZSAA5(JL,JABS,JK)/ZRMUE5(JL,JK)**2)*ZCHKG  
       ENDIF
-      ZCHKG  = _ZERO_
+      ZCHKG  = 0.0_JPRB
       
       IF ((PAKI5(JL,JABS,KNU)*ZSAA5(JL,JABS,JK)*1.66_JPRB) &
-       & <= 200._JPRB) THEN 
+         & <= 200._JPRB) THEN   
         ZAA = ZAA + 1.66_JPRB*PAKI5(JL,JABS,KNU)*ZCHKS
         ZRKI = ZRKI + 1.66_JPRB*ZSAA5(JL,JABS,JK)*ZCHKS
       ENDIF
-      ZCHKS  = _ZERO_
+      ZCHKS  = 0.0_JPRB
       
       PAKI(JL,JABS,KNU) = PAKI(JL,JABS,KNU) + ZRKI
-      ZRKI = _ZERO_
+      ZRKI = 0.0_JPRB
 
       IF (JABS == 1.AND. ZRNEB5(JL) > REPSC ) THEN
         IF (ZSAAT5(JL,JABS,JK) >= REPSCQ) THEN
           PUD(JL,JABS,IKM1) = PUD(JL,JABS,IKM1)&
-           &+ ZAA /(_ONE_-ZCNEB5(JL,JABS,IKM1))
+           & + ZAA /(1.0_JPRB-ZCNEB5(JL,JABS,IKM1))  
           ZCNEB = ZCNEB - ZAA *ZSBB5(JL,JABS,JK)&
-           & /(_ONE_-ZCNEB5(JL,JABS,IKM1))
+           & /(1.0_JPRB-ZCNEB5(JL,JABS,IKM1))  
           ZBB = ZBB - ZAA *ZCNEB5(JL,JABS,IKM1)&
-           & /(_ONE_-ZCNEB5(JL,JABS,IKM1))
+           & /(1.0_JPRB-ZCNEB5(JL,JABS,IKM1))  
           ZCNEB = ZCNEB + ZAA &
-           &*(PUD5(JL,JABS,IKM1)-ZCNEB5(JL,JABS,IKM1)&
-           &*ZSBB5(JL,JABS,JK))/((_ONE_-ZCNEB5(JL,JABS,IKM1))**2)
+           & *(PUD5(JL,JABS,IKM1)-ZCNEB5(JL,JABS,IKM1)&
+           & *ZSBB5(JL,JABS,JK))/((1.0_JPRB-ZCNEB5(JL,JABS,IKM1))**2)  
         ENDIF
-        ZAA = _ZERO_
+        ZAA = 0.0_JPRB
 
         PUD(JL,JABS,IKM1) = PUD(JL,JABS,IKM1)&
-         &+ ZBB *PQS5(JL,IKL)/ZSWH2O5(JL,JABS,JK)
+         & + ZBB *PQS5(JL,IKL)/ZSWH2O5(JL,JABS,JK)  
         PQS(JL,IKL) = PQS(JL,IKL)&
-         &+ ZBB *PUD5(JL,JABS,IKM1)/ZSWH2O5(JL,JABS,JK)
+         & + ZBB *PUD5(JL,JABS,IKM1)/ZSWH2O5(JL,JABS,JK)  
         ZWH2O = ZWH2O - ZBB *PUD5(JL,JABS,IKM1)*PQS5(JL,IKL)&
-         &/(ZSWH2O5(JL,JABS,JK)**2)
-        ZBB = _ZERO_
+         & /(ZSWH2O5(JL,JABS,JK)**2)  
+        ZBB = 0.0_JPRB
 
         IF (ZPNEB5(JL,IKM1) >= REPSC ) THEN
           ZPNEB = ZPNEB + ZCNEB
         ENDIF
-        ZCNEB = _ZERO_ 
-        IF (ZRNEB5(JL) <= _ONE_-REPSC ) THEN
+        ZCNEB = 0.0_JPRB 
+        IF (ZRNEB5(JL) <= 1.0_JPRB-REPSC ) THEN
           ZRNEB(JL) = ZRNEB(JL) + ZPNEB
         ENDIF
-        ZPNEB = _ZERO_
+        ZPNEB = 0.0_JPRB
 
         IF (PWV5(JL,IKL) >= REPSCQ) THEN
           PWV(JL,IKL) = PWV(JL,IKL) + ZWH2O
         ENDIF
-        ZWH2O = _ZERO_
+        ZWH2O = 0.0_JPRB
       ELSE
         IF (PWV5(JL,IKL) >= REPSCQ) THEN
           PWV(JL,IKL) = PWV(JL,IKL) + ZWH2O
         ENDIF
-        ZWH2O = _ZERO_
+        ZWH2O = 0.0_JPRB
         
-        ZCNEB =_ZERO_        
+        ZCNEB =0.0_JPRB        
       
         ZAA = ZAA + ZBB
-        ZBB = _ZERO_
+        ZBB = 0.0_JPRB
 
         PUD(JL,JABS,IKM1) = PUD(JL,JABS,IKM1) + ZAA
-        ZAA = _ZERO_
+        ZAA = 0.0_JPRB
       ENDIF
 
       PCLD(JL,IKM1) = PCLD(JL,IKM1) + ZRNEB(JL)
-      ZRNEB(JL) = _ZERO_
+      ZRNEB(JL) = 0.0_JPRB
     ENDDO
 
   ENDDO
@@ -1672,10 +1661,10 @@ DO JABS=2,1,-1
 
   DO JL=KIDIA,KFDIA
     PALBD(JL,KNU) = PALBD(JL,KNU) + ZREFZ(JL,1,1)
-    ZREFZ(JL,1,1) = _ZERO_
+    ZREFZ(JL,1,1) = 0.0_JPRB
 
     PALBD(JL,KNU) = PALBD(JL,KNU) + ZREFZ(JL,2,1)
-    ZREFZ(JL,2,1) = _ZERO_
+    ZREFZ(JL,2,1) = 0.0_JPRB
   ENDDO
 
 !1310 CONTINUE        
@@ -1693,20 +1682,15 @@ ENDDO
 !                -----------------------------
 
 CALL SWRAD &
- &( KIDIA  , KFDIA  , KLON  , KLEV  , KNU &
-
- &, PALBD5 , PCG5   , PCLD5 ,POMEGA5, PSEC5, PTAU5 &
-
- &, ZCGAZ5 , ZPIZAZ5, ZRAY15, ZRAY25, ZREFZ5 &
- &, ZRJ15  , ZRK15  , ZRMUE5 &
- &, ZTAUAZ5, ZTRA15 , ZTRA25 &
-
- &, PALBD  , PCG    , PCLD  ,POMEGA , PSEC , PTAU &
-
- &, ZCGAZ  , ZPIZAZ , ZRAY1 , ZRAY2 , ZREFZ  , ZRJ  , ZRK , ZRMUE &
- &, ZTAUAZ , ZTRA1  , ZTRA2 &
- &)
-
+ & ( KIDIA  , KFDIA  , KLON  , KLEV  , KNU,&
+ & PALBD5 , PCG5   , PCLD5 ,POMEGA5, PSEC5, PTAU5,&
+ & ZCGAZ5 , ZPIZAZ5, ZRAY15, ZRAY25, ZREFZ5,&
+ & ZRJ15  , ZRK15  , ZRMUE5,&
+ & ZTAUAZ5, ZTRA15 , ZTRA25,&
+ & PALBD  , PCG    , PCLD  ,POMEGA , PSEC , PTAU,&
+ & ZCGAZ  , ZPIZAZ , ZRAY1 , ZRAY2 , ZREFZ  , ZRJ  , ZRK , ZRMUE,&
+ & ZTAUAZ , ZTRA1  , ZTRA2 &
+ & )  
 
 !1220 CONTINUE
 
@@ -1716,18 +1700,14 @@ CALL SWRAD &
 !                --------------------------------
 
 CALL SWCLRAD &
- &( KIDIA   , KFDIA  , KLON   , KLEV   , KAER    , KNU &
-
- &, PAER5   , PALBP5 , PDSIG5 , ZRAYL5 , PSEC5 &
-
- &, ZCGAZ5  , ZPIZAZ5, ZRAY015, ZRAY025, ZREFZ05, ZRJ05 &
- &, ZRK05   , ZRMU05 , ZTAUAZ5, ZTRA015, ZTRA025 &
-
- &, PAER    , PALBP  , PDSIG  , ZRAYL  , PSEC  &
-
- &, ZCGAZ   , ZPIZAZ , ZRAY01 , ZRAY02 , ZREFZ0 , ZRJ0 &
- &, ZRK0    , ZRMU0  , ZTAUAZ , ZTRA01 , ZTRA02 &
- &)
+ & ( KIDIA   , KFDIA  , KLON   , KLEV   , KAER    , KNU,&
+ & PAER5   , PALBP5 , PDSIG5 , ZRAYL5 , PSEC5,&
+ & ZCGAZ5  , ZPIZAZ5, ZRAY015, ZRAY025, ZREFZ05, ZRJ05,&
+ & ZRK05   , ZRMU05 , ZTAUAZ5, ZTRA015, ZTRA025,&
+ & PAER    , PALBP  , PDSIG  , ZRAYL  , PSEC,&
+ & ZCGAZ   , ZPIZAZ , ZRAY01 , ZRAY02 , ZREFZ0 , ZRJ0,&
+ & ZRK0    , ZRMU0  , ZTAUAZ , ZTRA01 , ZTRA02 &
+ & )  
 
 !1210 CONTINUE
 
@@ -1743,15 +1723,15 @@ CALL SWCLRAD &
 
 DO JL=KIDIA,KFDIA
 !-----
-  ZRMUM1 = _ZERO_
+  ZRMUM1 = 0.0_JPRB
 
-  IF (ZRAYL15(JL) < _ZERO_) THEN
-    ZRAYL(JL) = _ZERO_
+  IF (ZRAYL15(JL) < 0.0_JPRB) THEN
+    ZRAYL(JL) = 0.0_JPRB
   ENDIF
   ZRMUM1 = ZRMUM1 + ZRAYL (JL) * (1*RRAY(KNU,2) + ZRMUM15(JL)&
-   &* (2*RRAY(KNU,3) + ZRMUM15(JL)* (3*RRAY(KNU,4) + ZRMUM15(JL)&
-   &* (4*RRAY(KNU,5) + ZRMUM15(JL)*  5*RRAY(KNU,6)  ))))
-  ZRAYL(JL) = _ZERO_
+   & * (2*RRAY(KNU,3) + ZRMUM15(JL)* (3*RRAY(KNU,4) + ZRMUM15(JL)&
+   & * (4*RRAY(KNU,5) + ZRMUM15(JL)*  5*RRAY(KNU,6)  ))))  
+  ZRAYL(JL) = 0.0_JPRB
 
   PRMU(JL) = PRMU(JL) - ZRMUM1
 ENDDO
@@ -1762,5 +1742,5 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SWNIAD',1,ZHOOK_HANDLE)
 END SUBROUTINE SWNIAD

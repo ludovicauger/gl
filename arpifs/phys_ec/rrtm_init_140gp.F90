@@ -4,37 +4,53 @@ SUBROUTINE RRTM_INIT_140GP
 !     Reformatted for F90 by JJMorcrette, ECMWF, 980714
 
 ! Parameters
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE PARRRTM  , ONLY : JPBAND   ,JPG      ,JPXSEC   ,JPGPT
-USE YOERRTWN , ONLY : NG       ,NSPA     ,NSPB
-USE YOERRTFTR, ONLY : NGC      ,NGS      ,NGN      ,NGB       ,NGM     , WT
+USE PARRRTM  , ONLY : JPBAND   ,JPG      ,JPGPT
+USE YOERRTWN , ONLY : NG       
+USE YOERRTFTR, ONLY : NGC      ,NGN      ,NGM     , WT
 ! Output
 USE YOERRTBG2, ONLY : CORR1    ,CORR2
 USE YOERRTRWT, ONLY : FREFA    ,FREFB    ,FREFADF  ,FREFBDF   ,RWGT
 
-! Local
 
 IMPLICIT NONE
-REAL_B :: WTSM(JPG)
+REAL(KIND=JPRB) :: Z_WTSM(JPG)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: I, IBND, IG, IGC, IGCSM, IND, IPR, IPRSM, IPT
+INTEGER(KIND=JPIM) :: I, IBND, IG, IGC, IGCSM, IND, IPR, IPRSM, IPT
 
-!     LOCAL REAL SCALARS
-REAL_B :: FP, RTFP, WTSUM
+REAL(KIND=JPRB) :: Z_FP, Z_RTFP, Z_WTSUM
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "rrtm_cmbgb1.intfb.h"
+#include "rrtm_cmbgb10.intfb.h"
+#include "rrtm_cmbgb11.intfb.h"
+#include "rrtm_cmbgb12.intfb.h"
+#include "rrtm_cmbgb13.intfb.h"
+#include "rrtm_cmbgb14.intfb.h"
+#include "rrtm_cmbgb15.intfb.h"
+#include "rrtm_cmbgb16.intfb.h"
+#include "rrtm_cmbgb2.intfb.h"
+#include "rrtm_cmbgb3.intfb.h"
+#include "rrtm_cmbgb4.intfb.h"
+#include "rrtm_cmbgb5.intfb.h"
+#include "rrtm_cmbgb6.intfb.h"
+#include "rrtm_cmbgb7.intfb.h"
+#include "rrtm_cmbgb8.intfb.h"
+#include "rrtm_cmbgb9.intfb.h"
 
 !  Calculate lookup tables for functions needed in routine TAUMOL (TAUGB2)
-CORR1(0) = _ONE_
-CORR1(200) = _ONE_
-CORR2(0) = _ONE_
-CORR2(200) = _ONE_
+IF (LHOOK) CALL DR_HOOK('RRTM_INIT_140GP',0,ZHOOK_HANDLE)
+CORR1(0) = 1.0_JPRB
+CORR1(200) = 1.0_JPRB
+CORR2(0) = 1.0_JPRB
+CORR2(200) = 1.0_JPRB
 DO I = 1,199
-  FP = 0.005_JPRB*REAL(I)
-  RTFP = SQRT(FP)
-  CORR1(I) = RTFP/FP
-  CORR2(I) = (_ONE_-RTFP)/(_ONE_-FP)
+  Z_FP = 0.005_JPRB*REAL(I)
+  Z_RTFP = SQRT(Z_FP)
+  CORR1(I) = Z_RTFP/Z_FP
+  CORR2(I) = (1.0_JPRB-Z_RTFP)/(1.0_JPRB-Z_FP)
 ENDDO
 
 !  Perform g-point reduction from 16 per band (256 total points) to
@@ -48,22 +64,22 @@ DO IBND = 1,JPBAND
   IF (NGC(IBND) < 16) THEN
     DO IGC = 1,NGC(IBND)
       IGCSM = IGCSM + 1
-      WTSUM = _ZERO_
+      Z_WTSUM = 0.0_JPRB
       DO IPR = 1, NGN(IGCSM)
         IPRSM = IPRSM + 1
-        WTSUM = WTSUM + WT(IPRSM)
+        Z_WTSUM = Z_WTSUM + WT(IPRSM)
       ENDDO
-      WTSM(IGC) = WTSUM
+      Z_WTSM(IGC) = Z_WTSUM
     ENDDO
     DO IG = 1,NG(IBND)
       IND = (IBND-1)*16 + IG
-      RWGT(IND) = WT(IG)/WTSM(NGM(IND))
+      RWGT(IND) = WT(IG)/Z_WTSM(NGM(IND))
     ENDDO
   ELSE
     DO IG = 1,NG(IBND)
       IGCSM = IGCSM + 1
       IND = (IBND-1)*16 + IG
-      RWGT(IND) = _ONE_
+      RWGT(IND) = 1.0_JPRB
     ENDDO
   ENDIF
 ENDDO
@@ -72,14 +88,14 @@ ENDDO
 
 DO IPT = 1,13
   DO IPR = 1, JPGPT
-    FREFA(IPR,IPT) = _ZERO_
-    FREFADF(IPR,IPT) = _ZERO_
+    FREFA(IPR,IPT) = 0.0_JPRB
+    FREFADF(IPR,IPT) = 0.0_JPRB
   ENDDO
 ENDDO
 DO IPT = 1,6
   DO IPR = 1, JPGPT
-    FREFB(IPR,IPT) = _ZERO_
-    FREFBDF(IPR,IPT) = _ZERO_
+    FREFB(IPR,IPT) = 0.0_JPRB
+    FREFBDF(IPR,IPT) = 0.0_JPRB
   ENDDO
 ENDDO
 
@@ -102,5 +118,5 @@ CALL RRTM_CMBGB14
 CALL RRTM_CMBGB15
 CALL RRTM_CMBGB16
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('RRTM_INIT_140GP',1,ZHOOK_HANDLE)
 END SUBROUTINE RRTM_INIT_140GP

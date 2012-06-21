@@ -1,7 +1,7 @@
 SUBROUTINE WRXFUDM(KNUMER)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMXFU   , ONLY : NFDXFU   ,NTYPXFU  ,TYPE_XFU
 USE YOMDIM   , ONLY : NPROMA
@@ -23,7 +23,6 @@ USE YOMGC    , ONLY : GM
 !     EXPLICIT ARGUMENTS :
 !     --------------------
 !         KNUMER : logical unit number of the file
-
 
 !     IMPLICIT ARGUMENTS :
 !     --------------------
@@ -62,33 +61,33 @@ USE YOMGC    , ONLY : GM
 !                        zone, all fluxes from NGPTOT_CAP+1 to NGPTOT => 0
 !    R. El Khatib : 02-01-17 ALADIN E-zone treatment moved to cnt4.
 !    R. El Khatib : 02-21-20 Cleaning
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        -----------------------------------------------------------
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KNUMER
-
-REAL_B :: ZREAL(NGPTOT,NFDXFU)
-REAL_B :: ZGP(NPROMA,NFDXFU)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMER 
+REAL(KIND=JPRB) :: ZREAL(NGPTOT,NFDXFU)
+REAL(KIND=JPRB) :: ZGP(NPROMA,NFDXFU)
 
 CHARACTER(LEN=4) :: CLPREF(NFDXFU)
 CHARACTER(LEN=16) :: CLSUFF(NFDXFU)
-INTEGER_M :: ILEV(NFDXFU), IPAR(NFDXFU)
+INTEGER(KIND=JPIM) :: ILEV(NFDXFU), IPAR(NFDXFU)
 
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IEND, JF, IPCT, JROF, IST, JKGLO, IOFF, JL
+INTEGER(KIND=JPIM) :: IEND, JF, IPCT, JROF, IST, JKGLO, IOFF, JL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "sc2rdg.h"
 END INTERFACE
 
+#include "wrgp2fa.intfb.h"
+
 !     ---------------------------------------------------------------
 
 !*       1.  PREPARATIONS
 
+IF (LHOOK) CALL DR_HOOK('WRXFUDM',0,ZHOOK_HANDLE)
 IOFF=0
 DO JF=1,NTYPXFU
   DO JL=1,TYPE_XFU(JF)%ILEV
@@ -129,5 +128,5 @@ ENDIF
 CALL WRGP2FA(ZREAL,CLPREF,ILEV,CLSUFF,NFDXFU,KNUMER)
 !     ----------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('WRXFUDM',1,ZHOOK_HANDLE)
 END SUBROUTINE WRXFUDM

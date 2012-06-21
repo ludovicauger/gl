@@ -37,21 +37,21 @@ SUBROUTINE CONRCM2C(PREPORT,KREPORT)
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMCMA   , ONLY : NMXCRL
 USE YOMCMHDR , ONLY : NCMFHILN ,NCMFHCLN
 
 
 IMPLICIT NONE
-REAL_B ::PREPORT (NMXCRL  )
+REAL(KIND=JPRB) ::PREPORT (NMXCRL  )
 
 !-----------------------------------------------------------------------
 
-INTEGER_M ::KREPORT (NMXCRL  )  ,  IL      (       8)
+INTEGER(KIND=JPIM) ::KREPORT (NMXCRL  )  ,  IL      (       8)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IC, INOS2CHA, IPOSC, IPOSR, JC
+INTEGER(KIND=JPIM) :: IC, INOS2CHA, IPOSC, IPOSR, JC
 
 !     LOCAL CHARACTER SCALARS
 CHARACTER*8 :: CL

@@ -1,5 +1,5 @@
 :
-#lowres_fp            version:  20000907
+#lowres_fp            version:  20020925
 set  -euxv
 
 #=======================================================================
@@ -8,7 +8,7 @@ set  -euxv
 #     ----------------
 #
 #     Purpose     : Use fullpos to prepare the low resolution background
-#     -------       fields for the minimisation and the error processing
+#     -------       fields for the minimization and the error processing
 #
 #     Usage       : lowres_fp
 #     -----
@@ -20,24 +20,41 @@ set  -euxv
 set  +v
 
 #=======================================================================
-#   Fix grib header with change_grib (fullpos resets the time range to
+#   Fix grib header with modify_grib (fullpos resets the time range to
 #   zero)
 #=======================================================================
 
 if [[ $IFSMODE = 4d_inc  ||  $IFSMODE = 4d_skf || $IFSMODE = 3d_fgat ]] ; then
-  step=$(( PERIOD / 2 ))
+  bgdate=$(newdate $BASETIME -$WINDOW_OFFSET_4D)
 else
-  step=$PERIOD
+  bgdate=$BASETIME
+fi
+
+year=$( echo $bgdate | cut  -c3-4)
+month=$(echo $bgdate | cut  -c5-6)
+day=$(  echo $bgdate | cut  -c7-8)
+hour=$( echo $bgdate | cut  -c9-10)
+cent=$( echo $bgdate | cut  -c1-2)
+
+if [[ $year -eq 0 ]] ; then
+  year=100
+else
+  cent=$((cent+1))
 fi
 
 cat  >nam_chhea  <<EOF
  &USHEAD
-    IUSEC1(16)=$step,
+   IUSEC1(10)=$year,
+   IUSEC1(11)=$month,
+   IUSEC1(12)=$day,
+   IUSEC1(13)=$hour,
+   IUSEC1(16)=0,
+   IUSEC1(21)=$cent
  /
 EOF
 
 #=======================================================================
-#   Prepare the low resolution background fields for the minimisation
+#   Prepare the low resolution background fields for the minimization
 #   and the error processing.  NB q is needed as a spectral field.
 #   
 #   Because there is no adjoint of the semi-Lagrangian scheme, an
@@ -55,50 +72,37 @@ fi
 # the -v argument to inter_fp means that we require spectral q and o3
 # on input and output, for variational runs.
 
-commonargs="-r $RESOL -l $LEVELS -L $LEVELS \
-           -t $GTYPE -q -v $pe_flag   \
-           -s $WDIR/reftrajshml  -g $WDIR/reftrajggsfc -u $WDIR/reftrajggml "
 
 
 if [[ $FSFAMILY = "/sv" ]] ; then
-  resjob=$RESOLSV ; gtype="_2"
-  [[ ($resjob = 95) || ($resjob = 159) || ($resjob = 255) ]] && gtype="l_2"
-  [[ $resjob = 21 ]] && gtype="_full"
-  inter_fp ${commonargs} -R $RESOLSV -T $gtype \
-           -S grib_in  -G $WDIR/backgroundggsfc -U $WDIR/backgroundggml
-  if [[ -f no_inter_required ]] ; then
-    rm  -f grib_in $WDIR/backgroundggsfc $WDIR/backgroundggml
-    ln  -s $WDIR/reftrajshml   grib_in
-    ln  -s $WDIR/reftrajggsfc  $WDIR/backgroundggsfc
-    ln  -s $WDIR/reftrajggml   $WDIR/backgroundggml
-  fi
-  changeGrib  nam_chhea  grib_in  $WDIR/backgroundshml
+  list="$RESOLSV"
 else
-  resjob=$RESOLINC ; gtype="_2"
-  [[ ($resjob = 95) || ($resjob = 159) || ($resjob = 255) ]] && gtype="l_2"
-  [[ $resjob = 21 ]] && gtype="_full"
-  inter_fp ${commonargs} -R $RESOLINC -T $gtype \
-           -S grib_in  -G $WDIR/backgroundggsfc -U $WDIR/backgroundggml
-  if [[ -f no_inter_required ]] ; then
-    rm  -f grib_in $WDIR/backgroundggsfc $WDIR/backgroundggml
-    ln  -s $WDIR/reftrajshml   grib_in
-    ln  -s $WDIR/reftrajggsfc  $WDIR/backgroundggsfc
-    ln  -s $WDIR/reftrajggml   $WDIR/backgroundggml
-  fi
-  changeGrib  nam_chhea  grib_in  $WDIR/backgroundshml
-
-  resjob=$RESOLFCE ; gtype="_2"
-  [[ ($resjob = 95) || ($resjob = 159) || ($resjob = 255) ]] && gtype="l_2"
-  [[ $resjob = 21 ]] && gtype="_full"
-  inter_fp ${commonargs} -R $RESOLFCE -T $gtype \
-           -S grib_in  -G $WDIR/backgroundggsfc_fce -U $WDIR/backgroundggml_fce
-  if [[ -f no_inter_required ]] ; then
-    rm  -f grib_in $WDIR/backgroundggsfc_fce $WDIR/backgroundggml_fce
-    ln  -s $WDIR/reftrajshml   grib_in
-    ln  -s $WDIR/reftrajggsfc  $WDIR/backgroundggsfc_fce
-    ln  -s $WDIR/reftrajggml   $WDIR/backgroundggml_fce
-  fi
-  changeGrib  nam_chhea  grib_in  $WDIR/backgroundshml_fce
+  uptraj=0
+  list=$(while [[ $uptraj -lt $MXUP_TRAJ ]] ; do
+           eval echo '$'RESOLINC_$uptraj
+           uptraj=$((uptraj + 1))
+           [[ $uptraj -eq $MXUP_TRAJ  &&  $IFSMODE = 3d_fgat ]] && \
+             echo $RESOLFCE
+         done | sort -n | uniq)
 fi
+
+for resjob in $list ; do
+  gtype="_2"
+  [[ ($resjob = 95) || ($resjob = 159) || ($resjob = 255) ]] && gtype="l_2"
+  [[ $resjob = 21 ]] && gtype="_full"
+  inter_fp -r $RESOL -R $resjob -l $LEVELS -L $LEVELS \
+           -t $GTYPE -q -v $pe_flag  -T $gtype \
+           -s $WDIR/reftrajshml  -g $WDIR/reftrajggsfc \
+           -u $WDIR/reftrajggml \
+           -S grib_in  -G $WDIR/backgroundggsfc_$resjob \
+           -U $WDIR/backgroundggml_$resjob
+  if [[ -f no_inter_required ]] ; then
+    rm  -f grib_in $WDIR/backgroundggsfc_$resjob $WDIR/backgroundggml_$resjob
+    ln  -s $WDIR/reftrajshml   grib_in
+    ln  -s $WDIR/reftrajggsfc  $WDIR/backgroundggsfc_$resjob
+    ln  -s $WDIR/reftrajggml   $WDIR/backgroundggml_$resjob
+  fi
+  modify_grib  -n nam_chhea  -i grib_in -o $WDIR/backgroundshml_$resjob
+done
 
 exit

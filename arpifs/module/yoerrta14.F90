@@ -1,7 +1,6 @@
 MODULE YOERRTA14
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -12,14 +11,14 @@ SAVE
 !     BAND 14:  2250-2380 cm-1 (low - CO2; high - CO2)
 !     -----------------------------------------------------------------
 
-INTEGER_M, PARAMETER :: NG14 = 2
+INTEGER(KIND=JPIM), PARAMETER :: NG14 = 2
 
-REAL_B , DIMENSION(NG14) :: FRACREFA
-REAL_B , DIMENSION(NG14) :: FRACREFB
+REAL(KIND=JPRB) , DIMENSION(NG14) :: FRACREFA
+REAL(KIND=JPRB) , DIMENSION(NG14) :: FRACREFB
 
-REAL_B :: KA(5,13,NG14)   ,ABSA(65,NG14)
-REAL_B :: KB(5,13:59,NG14),ABSB(235,NG14)
-REAL_B :: SELFREF(10,NG14)
+REAL(KIND=JPRB) :: KA(5,13,NG14)   ,ABSA(65,NG14)
+REAL(KIND=JPRB) :: KB(5,13:59,NG14),ABSB(235,NG14)
+REAL(KIND=JPRB) :: SELFREF(10,NG14)
 
 EQUIVALENCE (KA(1,1,1),ABSA(1,1)), (KB(1,13,1),ABSB(1,1))
 
@@ -37,5 +36,4 @@ EQUIVALENCE (KA(1,1,1),ABSA(1,1)), (KB(1,13,1),ABSB(1,1))
 ! SELFREF : REAL     
 !     -----------------------------------------------------------------
 END MODULE YOERRTA14
-
 

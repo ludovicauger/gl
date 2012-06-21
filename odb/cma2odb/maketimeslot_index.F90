@@ -1,5 +1,6 @@
 SUBROUTINE maketimeslot_index(KPOOLNO, KNUMTSL)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDB
 use odb_module
@@ -12,18 +13,20 @@ INTERFACE
 #include "getatdb.h"
 #include "putatdb.h"
 END INTERFACE
-INTEGER_M, INTENT(IN)  :: KPOOLNO, KNUMTSL
+INTEGER(KIND=JPIM), INTENT(IN)  :: KPOOLNO, KNUMTSL
 
-INTEGER_M :: iret, info(2), jts
-REAL_B :: zinfo(0)
-INTEGER_M, allocatable :: icounts(:), itsl(:)
-INTEGER_M ihandle, ilen
-INTEGER_M,parameter :: timesort_index_default = 1 ! == yes ; see putatdb.F90 for consistency
-INTEGER_M,save      :: timesort_index = timesort_index_default
+INTEGER(KIND=JPIM) :: iret, info(2), jts
+REAL(KIND=JPRB) :: zinfo(0)
+INTEGER(KIND=JPIM), allocatable :: icounts(:), itsl(:)
+INTEGER(KIND=JPIM) :: ihandle, ilen
+INTEGER(KIND=JPIM),parameter :: timesort_index_default = 1 ! == yes ; see putatdb.F90 for consistency
+INTEGER(KIND=JPIM),save      :: timesort_index = timesort_index_default
 logical, save :: first_time = .TRUE.
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 
+IF (LHOOK) CALL DR_HOOK('MAKETIMESLOT_INDEX',0,ZHOOK_HANDLE)
 ihandle = getactivedb()
 
 if (first_time) then
@@ -33,7 +36,7 @@ endif
 
 !-- Obtain tslot@index
 CALL GETDB('TSLOT', 0, iret, info, 0, ZINFO, 0, &
-           MDIDB, MDIDB, KPOOLNO, MDIDB, MDIDB, MDIDB) !-- data goes to MOBSU
+ & MDIDB, MDIDB, KPOOLNO, MDIDB, MDIDB, MDIDB) !-- data goes to MOBSU 
 
 if (timesort_index /= 0) then
   allocate(icounts(KNUMTSL))
@@ -68,5 +71,6 @@ CALL PUTATDB('@TIMESLOT_INDEX', -1, INFO, 2)
 
 deallocate(icounts)
 deallocate(itsl)
+IF (LHOOK) CALL DR_HOOK('MAKETIMESLOT_INDEX',1,ZHOOK_HANDLE)
 
 END SUBROUTINE maketimeslot_index

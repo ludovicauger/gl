@@ -2,7 +2,6 @@ MODULE EUPDSPBAD_MOD
 CONTAINS
 SUBROUTINE EUPDSPBAD(KM,KFIELD,POA,PSPEC,KFLDPTR)
 
-
 !**** *EUPDSPBAD* - Update spectral arrays after direct Legendre transform
 
 !     Purpose.
@@ -43,9 +42,11 @@ SUBROUTINE EUPDSPBAD(KM,KFIELD,POA,PSPEC,KFLDPTR)
 !        R. El Khatib : 94-08-02 Replace number of fields by indexes of the
 !                       first and last field
 !        L. Isaksen : 95-06-06 Reordering of spectral arrays
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE TPM_DIM
 USE TPM_FIELDS
@@ -55,14 +56,13 @@ USE TPMALD_DISTR
 
 IMPLICIT NONE
 
-INTEGER_M,INTENT(IN)    :: KM,KFIELD
-REAL_B   ,INTENT(OUT)   :: POA(:,:)
-REAL_B   ,INTENT(INOUT) :: PSPEC(:,:)
-INTEGER_M,INTENT(IN),OPTIONAL :: KFLDPTR(:)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KM,KFIELD
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: POA(:,:)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPEC(:,:)
+INTEGER(KIND=JPIM),INTENT(IN),OPTIONAL :: KFLDPTR(:)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: II, INM, IR, JFLD, JN, ISMAX, ITMAX, IASM0,IFLD
-
+INTEGER(KIND=JPIM) :: II, INM, IR, JFLD, JN,IFLD
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
@@ -79,7 +79,8 @@ INTEGER_M :: II, INM, IR, JFLD, JN, ISMAX, ITMAX, IASM0,IFLD
 
 !     ------------------------------------------------------------------
 
-POA(:,:) = _ZERO_
+IF (LHOOK) CALL DR_HOOK('EUPDSPBAD_MOD:EUPDSPBAD',0,ZHOOK_HANDLE)
+POA(:,:) = 0.0_JPRB
   
 IF(PRESENT(KFLDPTR)) THEN
 
@@ -95,10 +96,10 @@ IF(PRESENT(KFLDPTR)) THEN
       POA(JN+1,IR) = PSPEC(IFLD,INM+1)
       POA(JN,II)   = PSPEC(IFLD,INM+2)
       POA(JN+1,II) = PSPEC(IFLD,INM+3)
-      PSPEC(IFLD,INM  )= _ZERO_
-      PSPEC(IFLD,INM+1)= _ZERO_
-      PSPEC(IFLD,INM+2)= _ZERO_
-      PSPEC(IFLD,INM+3)= _ZERO_
+      PSPEC(IFLD,INM  )= 0.0_JPRB
+      PSPEC(IFLD,INM+1)= 0.0_JPRB
+      PSPEC(IFLD,INM+2)= 0.0_JPRB
+      PSPEC(IFLD,INM+3)= 0.0_JPRB
     ENDDO
   ENDDO
 
@@ -115,14 +116,15 @@ ELSE
       POA(JN+1,IR) = PSPEC(JFLD,INM+1)
       POA(JN,II)   = PSPEC(JFLD,INM+2)
       POA(JN+1,II) = PSPEC(JFLD,INM+3)
-      PSPEC(JFLD,INM  )= _ZERO_
-      PSPEC(JFLD,INM+1)= _ZERO_
-      PSPEC(JFLD,INM+2)= _ZERO_
-      PSPEC(JFLD,INM+3)= _ZERO_
+      PSPEC(JFLD,INM  )= 0.0_JPRB
+      PSPEC(JFLD,INM+1)= 0.0_JPRB
+      PSPEC(JFLD,INM+2)= 0.0_JPRB
+      PSPEC(JFLD,INM+3)= 0.0_JPRB
     ENDDO
   ENDDO
 
 ENDIF
+IF (LHOOK) CALL DR_HOOK('EUPDSPBAD_MOD:EUPDSPBAD',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 

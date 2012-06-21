@@ -1,20 +1,20 @@
 SUBROUTINE optimal_msglen(log_io, MAX_MSGLEN, proposed_len,old_len)
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE MPL_MODULE
 IMPLICIT NONE
 
 
-INTEGER_M, intent(in)    :: log_io, proposed_len
-INTEGER_M, intent(inout) :: MAX_MSGLEN
-INTEGER_M, intent(out)   :: old_len
+INTEGER(KIND=JPIM), intent(in)    :: log_io, proposed_len
+INTEGER(KIND=JPIM), intent(inout) :: MAX_MSGLEN
+INTEGER(KIND=JPIM), intent(out)   :: old_len
 
 ! === END OF INTERFACE BLOCK ===
 
-INTEGER_M :: length(1)
+INTEGER(KIND=JPIM) :: length(1)
 #ifdef VPP
-INTEGER_M, save :: VPP_MBX_SIZE = 0
+INTEGER(KIND=JPIM), save :: VPP_MBX_SIZE = 0
 #endif
 
 !-----------------------------------------------------------------------

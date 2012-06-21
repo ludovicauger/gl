@@ -1,12 +1,12 @@
 SUBROUTINE UPDCAL2(KD0,KM0,KY0,KINC,KD1,KM1,KY1)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in)   :: KD0,KM0,KY0
-INTEGER_M, intent(in)   :: KINC
-INTEGER_M, intent(out)  :: KD1,KM1,KY1
+INTEGER(KIND=JPIM), intent(in)   :: KD0,KM0,KY0
+INTEGER(KIND=JPIM), intent(in)   :: KINC
+INTEGER(KIND=JPIM), intent(out)  :: KD1,KM1,KY1
 
 !**** *UPDCAL*
 
@@ -42,7 +42,7 @@ INTEGER_M, intent(out)  :: KD1,KM1,KY1
 !         S. SAARINEN JUN 96 : Decrement feature added
 
 ! === END OF INTERFACE BLOCK ===      
-INTEGER_M :: ILMO(12), JM, JD
+INTEGER(KIND=JPIM) :: ILMO(12), JM, JD
 
 !*
 !     1. LENGTH OF THE MONTHS.

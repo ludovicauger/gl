@@ -1,10 +1,10 @@
 SUBROUTINE CUENTR &
-   &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
-   &, KK,       KLWMIN,   KTYPE,    KCBOT,    KCTOP0 &
-   &, LDCUM,    LDWORK &
-   &, PTENH,    PQENH,    PTENQ,    PAPH,     PAP &
-   &, PMFU,     PENTR &
-   &, PCBASE,   PDMFEN,   PDMFDE )
+ & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+ & KK,       KLWMIN,   KTYPE,    KCBOT,    KCTOP0,&
+ & LDCUM,    LDWORK,&
+ & PTENH,    PQENH,    PTENQ,    PAPH,     PAP,&
+ & PMFU,     PENTR,&
+ & PCBASE,   PDMFEN,   PDMFDE )  
 
 !          M.TIEDTKE         E.C.M.W.F.     12/89
 
@@ -67,61 +67,57 @@ SUBROUTINE CUENTR &
 !          ---------
 !          NONE
 
-
 !----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       ,RD
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KK 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLWMIN(KLON) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTYPE(KLON) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCBOT(KLON) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCTOP0(KLON) 
+LOGICAL           ,INTENT(IN)    :: LDCUM(KLON) 
+LOGICAL           ,INTENT(IN)    :: LDWORK 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENH(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQENH(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENQ(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAP(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMFU(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PENTR(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCBASE(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDMFEN(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDMFDE(KLON) 
+REAL(KIND=JPRB) ::     ZRHO(KLON),             ZPTOP(KLON)
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KK
-INTEGER_M :: KLEV
-INTEGER_M :: KLON
-INTEGER_M :: KTDIA
+LOGICAL ::  LLO1,LLO2
 
+INTEGER(KIND=JPIM) :: IKLWMIN, JL, IK1,IK2
 
-
-
-REAL_B ::     PTENH(KLON,KLEV),       PQENH(KLON,KLEV),&
-         &PAP(KLON,KLEV),         PAPH(KLON,KLEV+1),&
-         &PTENQ(KLON,KLEV),       PMFU(KLON,KLEV),&
-         &PENTR(KLON),            PCBASE(KLON)
-INTEGER_M ::  KLWMIN(KLON),           KTYPE(KLON),&
-         &KCBOT(KLON),            KCTOP0(KLON)
-LOGICAL  LDCUM(KLON)
-
-REAL_B ::     PDMFEN(KLON),           PDMFDE(KLON)
-
-REAL_B ::     ZRHO(KLON),             ZPTOP(KLON)
-
-LOGICAL  LLO1,LLO2,LDWORK
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IKLWMIN, JL, IK1,IK2
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZDPRHO, ZENTR, ZPMID
-
-
+REAL(KIND=JPRB) :: ZDPRHO, ZENTR, ZPMID
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !----------------------------------------------------------------------
 
 !*    1.           CALCULATE ENTRAINMENT AND DETRAINMENT RATES
 !                  -------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CUENTR',0,ZHOOK_HANDLE)
 IF(LDWORK) THEN
 
   DO JL=KIDIA,KFDIA
-    PDMFEN(JL)=_ZERO_
-    PDMFDE(JL)=_ZERO_
+    PDMFEN(JL)=0.0_JPRB
+    PDMFDE(JL)=0.0_JPRB
     ZRHO(JL)=PAPH(JL,KK+1)/(RD*PTENH(JL,KK+1))
     IK1=max(1,KCBOT(JL))
     IK2=max(1,KCTOP0(JL))
@@ -129,11 +125,8 @@ IF(LDWORK) THEN
     ZPTOP(JL)=PAPH(JL,IK2)
   ENDDO
 
-
 !*    1.1          SPECIFY ENTRAINMENT RATES FOR SHALLOW CLOUDS
 !                  --------------------------------------------
-
-
 
 !*    1.2          SPECIFY ENTRAINMENT RATES FOR DEEP CLOUDS
 !                  -----------------------------------------
@@ -144,34 +137,34 @@ IF(LDWORK) THEN
       ZENTR=PENTR(JL)*PMFU(JL,KK+1)*ZDPRHO
       LLO1=KK < KCBOT(JL)
       IF(LLO1) PDMFDE(JL)=ZENTR
-      ZPMID=_HALF_*(PCBASE(JL)+ZPTOP(JL))
+      ZPMID=0.5_JPRB*(PCBASE(JL)+ZPTOP(JL))
       LLO2=LLO1.AND.KTYPE(JL) == 2.AND.&
-       &(PCBASE(JL)-PAPH(JL,KK) < 0.2E5_JPRB.OR.&
-       &PAPH(JL,KK) > ZPMID)
+       & (PCBASE(JL)-PAPH(JL,KK) < 0.2E5_JPRB.OR.&
+       & PAPH(JL,KK) > ZPMID)  
       IF(LLO2) PDMFEN(JL)=ZENTR
       IKLWMIN=MAX(KLWMIN(JL),KCTOP0(JL)+2)
       LLO2=LLO1.AND.(KTYPE(JL) == 1.OR.KTYPE(JL) == 3).AND.&
-       &(KK >= IKLWMIN.OR.PAP(JL,KK) > ZPMID)
+       & (KK >= IKLWMIN.OR.PAP(JL,KK) > ZPMID)  
       IF(LLO2) PDMFEN(JL)=ZENTR
-      LLO1=PDMFEN(JL) > _ZERO_.AND.(KTYPE(JL) == 1.OR.KTYPE(JL) == 2)
+      LLO1=PDMFEN(JL) > 0.0_JPRB.AND.(KTYPE(JL) == 1.OR.KTYPE(JL) == 2)
       IF(LLO1) THEN
         ZENTR=ZENTR*&
-         &(_ONE_+3._JPRB*(_ONE_-MIN(_ONE_,(PCBASE(JL)-PAP(JL,KK))/ &
-          &1.5E4_JPRB)))
+         & (1.0_JPRB+3._JPRB*(1.0_JPRB-MIN(1.0_JPRB,(PCBASE(JL)-PAP(JL,KK))/ &
+         & 1.5E4_JPRB)))  
         PDMFEN(JL)=PDMFEN(JL)*&
-         &(_ONE_+3._JPRB*(_ONE_-MIN(_ONE_,(PCBASE(JL)-PAP(JL,KK))/ &
-          &1.5E4_JPRB)))
+         & (1.0_JPRB+3._JPRB*(1.0_JPRB-MIN(1.0_JPRB,(PCBASE(JL)-PAP(JL,KK))/ &
+         & 1.5E4_JPRB)))  
         PDMFDE(JL)=PDMFDE(JL)*&
-         &(_ONE_+3._JPRB*(_ONE_-MIN(_ONE_,(PCBASE(JL)-PAP(JL,KK))/ &
-          &1.5E4_JPRB)))
+         & (1.0_JPRB+3._JPRB*(1.0_JPRB-MIN(1.0_JPRB,(PCBASE(JL)-PAP(JL,KK))/ &
+         & 1.5E4_JPRB)))  
       ENDIF
       IF(LLO2.AND.PQENH(JL,KK+1) > 1.E-5_JPRB)&
-       &PDMFEN(JL)=ZENTR+MAX(PTENQ(JL,KK),_ZERO_)/PQENH(JL,KK+1)*&
-       &ZRHO(JL)*ZDPRHO
+       & PDMFEN(JL)=ZENTR+MAX(PTENQ(JL,KK),0.0_JPRB)/PQENH(JL,KK+1)*&
+       & ZRHO(JL)*ZDPRHO  
     ENDIF
   ENDDO
 
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CUENTR',1,ZHOOK_HANDLE)
 END SUBROUTINE CUENTR

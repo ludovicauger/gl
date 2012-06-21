@@ -57,7 +57,7 @@ SUBROUTINE MAKECMA
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE COMRUN   , ONLY : LMPP     ,LADJMER
 USE PARBUFR  , ONLY : JPMXGRBL ,JPMXBOT  ,JPMXBST  ,JPX6HTSL
@@ -99,7 +99,7 @@ CHARACTER*80 CLVALS (NPCVALS)
 
 !-----------------------------------------------------------------------
 
-REAL_B ::&
+REAL(KIND=JPRB) ::&
 !    1 ZVALUES (JPVALS  )  ,  ZBUFREP (JPBFLI  )  ,  ZBUFSPL(JPBFLI  )
 !-   change it to automatic array
  &ZVALUES (NPVALS  )  ,  ZBUFREP (NPBFLI  )  ,  ZBUFSPL(NPBFLI  )&
@@ -130,7 +130,7 @@ REAL_B ::&
 
 !-----------------------------------------------------------------------
 
-INTEGER_M ::&
+INTEGER(KIND=JPIM) ::&
 !    1 IBUFREP (JPBFLI  )  ,  IBUFSPL (JPBFLI  )
 !    2,ISUP    (JPSUP   )  ,  ISEC0   (JPSEC0  )  ,  ISEC1  (JPSEC1  )
 !    3,ISEC2   (JPSEC2  )  ,  ISEC3   (JPSEC3  )  ,  ISEC4  (JPSEC4  )
@@ -180,7 +180,7 @@ INTEGER_M ::&
  &,ISIPROR (JPMXOCT,JPMXOTP)&
  &,ISIREPE (JPMXOCT,JPMXOTP)
 
-INTEGER_M ::&
+INTEGER(KIND=JPIM) ::&
  &IOCMPROR(JPMXOCT,JPMXOTP)&
  &,IOCMREPE(JPMXOCT,JPMXOTP)&
 
@@ -192,7 +192,7 @@ INTEGER_M ::&
  &,ITABLE  (JPMXROWS       )
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IBIGVALU, IBIGVALUE, IDUMMY1, IDUMMY2, IDUMMY3,&
+INTEGER(KIND=JPIM) :: IBIGVALU, IBIGVALUE, IDUMMY1, IDUMMY2, IDUMMY3,&
              &IDUMMY4, INEWKEY, ISPEEDUP, JSIM, KBP, KVAL, &
              &KVAR
 
@@ -200,7 +200,7 @@ INTEGER_M :: IBIGVALU, IBIGVALUE, IDUMMY1, IDUMMY2, IDUMMY3,&
 CHARACTER*8 :: CLRUN
 
 !     LOCAL REAL SCALARS
-REAL_B :: PCONF, PDD, PFF, PTARG
+REAL(KIND=JPRB) :: PCONF, PDD, PFF, PTARG
 
 
 

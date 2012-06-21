@@ -1,8 +1,8 @@
 SUBROUTINE VTRAN(KSE,KSPEC2,PVORDI,PDIVDI,PTDI,PSPDI,PVOR,PDIV,PT,&
-                 &KVMOD,KSIGN,KMODE)
+ & KVMOD,KSIGN,KMODE)  
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMDYN   , ONLY : SIMO     ,SIMI     ,SIVP
@@ -69,40 +69,41 @@ USE YOMDYN   , ONLY : SIMO     ,SIMI     ,SIVP
 !        D. Giard : 93-03-19 "horizontal" dimension as argument
 !        L. Isaksen : 94-11-11 Number of columns processed an argument
 !        L. Isaksen : 95-06-06 Reordering of spectral arrays
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KMODE
-INTEGER_M :: KSE
-INTEGER_M :: KSIGN
-INTEGER_M :: KSPEC2
-INTEGER_M :: KVMOD
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSPEC2 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSE 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVORDI(NFLEVG,KSPEC2) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDIVDI(NFLEVG,KSPEC2) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTDI(NFLEVG,KSPEC2) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDI(KSPEC2) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVOR(KSPEC2,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDIV(KSPEC2,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT(KSPEC2,NFLEVG) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVMOD 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSIGN 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMODE 
 !     ------------------------------------------------------------------
 
-REAL_B :: PVORDI(NFLEVG,KSPEC2), PDIVDI(NFLEVG,KSPEC2)
-REAL_B :: PTDI(NFLEVG,KSPEC2), PSPDI(KSPEC2)
+REAL(KIND=JPRB) :: ZP(NFLEVG,KSE), ZT(KSE,NFLEVG)
 
-REAL_B :: PVOR(KSPEC2,NFLEVG), PDIV(KSPEC2,NFLEVG), PT(KSPEC2,NFLEVG)
+INTEGER(KIND=JPIM) :: JL, JM
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-REAL_B :: ZP(NFLEVG,KSE), ZT(KSE,NFLEVG)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JL, JM
-
+#include "mxmaop.intfb.h"
+#include "sigam.intfb.h"
+#include "sitnu.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       1.    TRANSFORM TO NORMAL MODE SPACE
 !              ------------------------------
 
-
+IF (LHOOK) CALL DR_HOOK('VTRAN',0,ZHOOK_HANDLE)
 IF (KSIGN == -1) THEN
 
 !*       1.1   VORTICITY AND DIVERGENCE
@@ -120,7 +121,6 @@ IF (KSIGN == -1) THEN
   ENDIF
 
 !     ------------------------------------------------------------------
-
 
 !*       2.   TRANSFORM TO PHYSICAL SPACE
 !             ---------------------------
@@ -157,5 +157,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('VTRAN',1,ZHOOK_HANDLE)
 END SUBROUTINE VTRAN

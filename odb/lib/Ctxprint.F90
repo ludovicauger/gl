@@ -1,8 +1,9 @@
 SUBROUTINE ctxprint(print_it, msg, dbname)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !-- A dummy context print for IFS-independent libodbcore
 implicit none
-INTEGER_M       , intent(in) :: print_it
+INTEGER(KIND=JPIM)       , intent(in) :: print_it
 character(len=*), intent(in) :: msg, dbname
 END SUBROUTINE ctxprint

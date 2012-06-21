@@ -1,4 +1,4 @@
 MODULE ODBSORT
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE ecsort ! From IFSAUX
 END MODULE ODBSORT

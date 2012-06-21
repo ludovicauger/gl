@@ -1,9 +1,9 @@
 SUBROUTINE LWC &
- &( KIDIA , KFDIA, KLON  , KLEV &
- &, PBINT , PBSUI, PCLDLD, PCLDLU &
- &, PCNTRB, PEMIT, PFLUC &
- &, PFLUX                              &
- &)
+ & ( KIDIA , KFDIA, KLON  , KLEV,&
+ & PBINT , PBSUI, PCLDLD, PCLDLU,&
+ & PCNTRB, PEMIT, PFLUC,&
+ & PFLUX                              &
+ & )  
 
 !**** *LWC*   - LONGWAVE RADIATION, CLOUD EFFECTS
 
@@ -61,58 +61,50 @@ SUBROUTINE LWC &
 !        ORIGINAL : 89-07-14
 !        JJ Morcrette 97-04-18   Cleaning
 !        JJMorcrette 01-02-16 Hogan & Illingworth (2001)'s mixed overlap
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOERAD   , ONLY : NOVLP
 USE YOERDI   , ONLY : REPCLC
 USE YOEOVLP  , ONLY : RA1OVLP
 
-
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KLEV
-INTEGER_M :: KLON
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBINT(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBSUI(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLDLD(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLDLU(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCNTRB(KLON,KLEV+1,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIT(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFLUC(KLON,2,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLUX(KLON,2,KLEV+1) 
 !-----------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS
 !              ---------
 
-REAL_B ::&
-     &PBINT(KLON,KLEV+1), PBSUI(KLON)    &
-  &,  PCLDLD(KLON,KLEV) , PCLDLU(KLON,KLEV)&
-  &,  PCNTRB(KLON,KLEV+1,KLEV+1)&
-  &,  PEMIT(KLON)&
-  &,  PFLUC(KLON,2,KLEV+1) 
-
-REAL_B :: PFLUX(KLON,2,KLEV+1)
-
 !-----------------------------------------------------------------------
 
-!*       0.2   LOCAL ARRAYS
 !              ------------
 
-REAL_B :: ZCLEAR(KLON)            , ZCLOUD(KLON)&
-  &,  ZCLM(KLON,KLEV+1,KLEV+1), ZDNF(KLON,KLEV+1,KLEV+1)&
-  &,  ZFD(KLON)               , ZFU(KLON)&
-  &,  ZUPF(KLON,KLEV+1,KLEV+1)
+REAL(KIND=JPRB) :: ZCLEAR(KLON)            , ZCLOUD(KLON)&
+ & ,  ZCLM(KLON,KLEV+1,KLEV+1), ZDNF(KLON,KLEV+1,KLEV+1)&
+ & ,  ZFD(KLON)               , ZFU(KLON)&
+ & ,  ZUPF(KLON,KLEV+1,KLEV+1)  
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IKCP1, IKM1, IKP1, IMAXC, IMXM1, IMXP1, JCLOUD,&
-             &JK, JK1, JK2, JKJ, JL
+INTEGER(KIND=JPIM) :: IKCP1, IKM1, IKP1, IMAXC, IMXM1, IMXP1, JCLOUD,&
+ & JK, JK1, JK2, JKJ, JL  
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZALPHA1, ZCFRAC
-
+REAL(KIND=JPRB) :: ZALPHA1, ZCFRAC
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
@@ -122,8 +114,9 @@ REAL_B :: ZALPHA1, ZCFRAC
 !100  CONTINUE
 
 !      print *,' Enter LWC '
+IF (LHOOK) CALL DR_HOOK('LWC',0,ZHOOK_HANDLE)
 DO JL = KIDIA,KFDIA
-  ZCLOUD(JL) = _ZERO_
+  ZCLOUD(JL) = 0.0_JPRB
 ENDDO
 
 DO JK = 1 , KLEV+1
@@ -137,12 +130,10 @@ ENDDO
 IMAXC=KLEV
 !GM*******
 
-
 !     ------------------------------------------------------------------
 
 !*         2.      EFFECT OF CLOUDINESS ON LONGWAVE FLUXES
 !                  ---------------------------------------
-
 
 IMXP1 = IMAXC + 1
 IMXM1 = IMAXC - 1
@@ -178,7 +169,7 @@ DO JCLOUD = 1 , IMAXC
   DO JK=IKCP1,KLEV+1
     IKM1=JK-1
     DO JL = KIDIA,KFDIA
-      ZFU(JL)=_ZERO_
+      ZFU(JL)=0.0_JPRB
     ENDDO
 
     IF (JK  >  IKCP1) THEN
@@ -202,7 +193,7 @@ DO JCLOUD = 1 , IMAXC
   DO JK=1,JCLOUD
     IKP1=JK+1
     DO JL = KIDIA,KFDIA
-      ZFD(JL)=_ZERO_
+      ZFD(JL)=0.0_JPRB
     ENDDO
 
     IF (JK  <  JCLOUD) THEN
@@ -221,7 +212,6 @@ DO JCLOUD = 1 , IMAXC
 ENDDO
 !      print *,' LWC after 213: Fluxes for unity emissivity'
 
-
 !*         2.2     CLOUD COVER MATRIX
 !                  ------------------
 
@@ -233,13 +223,11 @@ ENDDO
 DO JK1 = 1 , KLEV+1
   DO JK2 = 1 , KLEV+1
     DO JL = KIDIA,KFDIA
-      ZCLM(JL,JK1,JK2) = _ZERO_
+      ZCLM(JL,JK1,JK2) = 0.0_JPRB
     ENDDO
   ENDDO
 ENDDO
 !      print *,' LWC after Initialisation CC matrix'
-
-
 
 !*         2.4     CLOUD COVER BELOW THE LEVEL OF CALCULATION
 !                  ------------------------------------------
@@ -248,8 +236,8 @@ ENDDO
 
 DO JK1 = 2 , KLEV+1
   DO JL = KIDIA,KFDIA
-    ZCLEAR(JL)=_ONE_
-    ZCLOUD(JL)=_ZERO_
+    ZCLEAR(JL)=1.0_JPRB
+    ZCLOUD(JL)=0.0_JPRB
   ENDDO
 
   DO JK = JK1 - 1 , 1 , -1
@@ -258,9 +246,9 @@ DO JK1 = 2 , KLEV+1
     DO JL = KIDIA,KFDIA
       IF (NOVLP == 1) THEN
 !* maximum-random       
-        ZCLEAR(JL)=ZCLEAR(JL)*(_ONE_-MAX(PCLDLU(JL,JK),ZCLOUD(JL)))&
-         &/(_ONE_-MIN(ZCLOUD(JL),_ONE_-REPCLC))
-        ZCLM(JL,JK1,JK) = _ONE_ - ZCLEAR(JL)
+        ZCLEAR(JL)=ZCLEAR(JL)*(1.0_JPRB-MAX(PCLDLU(JL,JK),ZCLOUD(JL)))&
+         & /(1.0_JPRB-MIN(ZCLOUD(JL),1.0_JPRB-REPCLC))  
+        ZCLM(JL,JK1,JK) = 1.0_JPRB - ZCLEAR(JL)
         ZCLOUD(JL) = PCLDLU(JL,JK)
       ELSEIF (NOVLP == 2) THEN
 !* maximum      
@@ -268,16 +256,16 @@ DO JK1 = 2 , KLEV+1
         ZCLM(JL,JK1,JK) = ZCLOUD(JL)
       ELSEIF (NOVLP == 3) THEN
 !* random      
-        ZCLEAR(JL) = ZCLEAR(JL)*(_ONE_ - PCLDLU(JL,JK))
-        ZCLOUD(JL) = _ONE_ - ZCLEAR(JL)
+        ZCLEAR(JL) = ZCLEAR(JL)*(1.0_JPRB - PCLDLU(JL,JK))
+        ZCLOUD(JL) = 1.0_JPRB - ZCLEAR(JL)
         ZCLM(JL,JK1,JK) = ZCLOUD(JL)
       ELSEIF (NOVLP == 4) THEN
 !** Hogan & Illingworth (2001)      
         ZCLEAR(JL)=ZCLEAR(JL)*( &
-         & ZALPHA1*(_ONE_-MAX(PCLDLU(JL,JK),ZCLOUD(JL))) &
-         &        /(_ONE_-MIN(ZCLOUD(JL),_ONE_-REPCLC)) &
-         & +(_ONE_-ZALPHA1)*(_ONE_-PCLDLU(JL,JK)) )
-        ZCLM(JL,JK1,JK) = _ONE_ - ZCLEAR(JL) 
+         & ZALPHA1*(1.0_JPRB-MAX(PCLDLU(JL,JK),ZCLOUD(JL))) &
+         & /(1.0_JPRB-MIN(ZCLOUD(JL),1.0_JPRB-REPCLC)) &
+         & +(1.0_JPRB-ZALPHA1)*(1.0_JPRB-PCLDLU(JL,JK)) )  
+        ZCLM(JL,JK1,JK) = 1.0_JPRB - ZCLEAR(JL) 
         ZCLOUD(JL) = PCLDLU(JL,JK)
       ENDIF
     ENDDO
@@ -286,7 +274,6 @@ DO JK1 = 2 , KLEV+1
 ENDDO
 !      print *,' LWC after 244: CC below level of calculation'
 
-
 !*         2.5     CLOUD COVER ABOVE THE LEVEL OF CALCULATION
 !                  ------------------------------------------
 
@@ -294,8 +281,8 @@ ENDDO
 
 DO JK1 = 1 , KLEV
   DO JL = KIDIA,KFDIA
-    ZCLEAR(JL)=_ONE_
-    ZCLOUD(JL)=_ZERO_
+    ZCLEAR(JL)=1.0_JPRB
+    ZCLOUD(JL)=0.0_JPRB
   ENDDO
 
   DO JK = JK1 , KLEV
@@ -304,9 +291,9 @@ DO JK1 = 1 , KLEV
     DO JL = KIDIA,KFDIA
       IF (NOVLP == 1) THEN
 !* maximum-random       
-        ZCLEAR(JL)=ZCLEAR(JL)*(_ONE_-MAX(PCLDLD(JL,JK),ZCLOUD(JL)))&
-         &/(_ONE_-MIN(ZCLOUD(JL),_ONE_-REPCLC))
-        ZCLM(JL,JK1,JK) = _ONE_ - ZCLEAR(JL)
+        ZCLEAR(JL)=ZCLEAR(JL)*(1.0_JPRB-MAX(PCLDLD(JL,JK),ZCLOUD(JL)))&
+         & /(1.0_JPRB-MIN(ZCLOUD(JL),1.0_JPRB-REPCLC))  
+        ZCLM(JL,JK1,JK) = 1.0_JPRB - ZCLEAR(JL)
         ZCLOUD(JL) = PCLDLD(JL,JK)
       ELSEIF (NOVLP == 2) THEN
 !* maximum      
@@ -314,24 +301,22 @@ DO JK1 = 1 , KLEV
         ZCLM(JL,JK1,JK) = ZCLOUD(JL)
       ELSEIF (NOVLP == 3) THEN
 !* random      
-        ZCLEAR(JL) = ZCLEAR(JL)*(_ONE_ - PCLDLD(JL,JK))
-        ZCLOUD(JL) = _ONE_ - ZCLEAR(JL)
+        ZCLEAR(JL) = ZCLEAR(JL)*(1.0_JPRB - PCLDLD(JL,JK))
+        ZCLOUD(JL) = 1.0_JPRB - ZCLEAR(JL)
         ZCLM(JL,JK1,JK) = ZCLOUD(JL)
       ELSEIF (NOVLP == 4) THEN
 !** Hogan & Illingworth (2001)      
         ZCLEAR(JL)=ZCLEAR(JL)*( &
-         & ZALPHA1*(_ONE_-MAX(PCLDLD(JL,JK),ZCLOUD(JL))) &
-         &        /(_ONE_-MIN(ZCLOUD(JL),_ONE_-REPCLC)) &
-         & +(_ONE_-ZALPHA1)*(_ONE_ - PCLDLD(JL,JK)) )
-        ZCLM(JL,JK1,JK) = _ONE_ - ZCLEAR(JL)
+         & ZALPHA1*(1.0_JPRB-MAX(PCLDLD(JL,JK),ZCLOUD(JL))) &
+         & /(1.0_JPRB-MIN(ZCLOUD(JL),1.0_JPRB-REPCLC)) &
+         & +(1.0_JPRB-ZALPHA1)*(1.0_JPRB - PCLDLD(JL,JK)) )  
+        ZCLM(JL,JK1,JK) = 1.0_JPRB - ZCLEAR(JL)
         ZCLOUD(JL) = PCLDLD(JL,JK)
       ENDIF
     ENDDO
   ENDDO
 ENDDO
 !      print *,' LWC after 254: CC above level of calculation'
-
-
 
 !*         3.      FLUXES FOR PARTIAL/MULTIPLE LAYERED CLOUDINESS
 !                  ----------------------------------------------
@@ -344,7 +329,7 @@ ENDDO
 !310  CONTINUE
 
 DO JL = KIDIA,KFDIA
-  PFLUX(JL,2,KLEV+1) = _ZERO_
+  PFLUX(JL,2,KLEV+1) = 0.0_JPRB
 ENDDO
 
 DO JK1 = KLEV , 1 , -1
@@ -352,7 +337,7 @@ DO JK1 = KLEV , 1 , -1
 !*                 CONTRIBUTION FROM CLEAR-SKY FRACTION
 
   DO JL = KIDIA,KFDIA
-    ZFD (JL) = (_ONE_ - ZCLM(JL,JK1,KLEV)) * ZDNF(JL,1,JK1)
+    ZFD (JL) = (1.0_JPRB - ZCLM(JL,JK1,KLEV)) * ZDNF(JL,1,JK1)
 
 !*                 CONTRIBUTION FROM ADJACENT CLOUD
 
@@ -375,19 +360,14 @@ DO JK1 = KLEV , 1 , -1
 ENDDO
 !      print *,' LWC after 317: Downward fluxes'
 
-
-
-
 !*         3.2     UPWARD FLUX AT THE SURFACE
 !                  --------------------------
 
 !320  CONTINUE
 
 DO JL = KIDIA,KFDIA
-  PFLUX(JL,1,1) = PEMIT(JL)*PBSUI(JL)-(_ONE_-PEMIT(JL))*PFLUX(JL,2,1)
+  PFLUX(JL,1,1) = PEMIT(JL)*PBSUI(JL)-(1.0_JPRB-PEMIT(JL))*PFLUX(JL,2,1)
 ENDDO
-
-
 
 !*         3.3     UPWARD FLUXES
 !                  -------------
@@ -399,7 +379,7 @@ DO JK1 = 2 , KLEV+1
 !*                 CONTRIBUTION FROM CLEAR-SKY FRACTION
 
   DO JL = KIDIA,KFDIA
-    ZFU (JL) = (_ONE_ - ZCLM(JL,JK1,1)) * ZUPF(JL,1,JK1)
+    ZFU (JL) = (1.0_JPRB - ZCLM(JL,JK1,1)) * ZUPF(JL,1,JK1)
 
 !*                 CONTRIBUTION FROM ADJACENT CLOUD
 
@@ -424,5 +404,5 @@ ENDDO
 
 !-----------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('LWC',1,ZHOOK_HANDLE)
 END SUBROUTINE LWC

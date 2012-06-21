@@ -13,7 +13,6 @@ SUBROUTINE PREPFDB
 !        Explicit arguments :     NONE
 !        --------------------
 
-
 !        Implicit arguments :      The state variables of the model
 !        --------------------
 
@@ -22,7 +21,6 @@ SUBROUTINE PREPFDB
 
 !     Externals.  ISETVALFDB ,UPDCAL
 !     ----------
-
 
 !     Reference.
 !     ----------
@@ -36,16 +34,17 @@ SUBROUTINE PREPFDB
 !     --------------
 !       Original : 00-02-02 From WR..
 !       Modified : 01-05-03  D. Richardson - multi-analysis stream
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : CTYPE   ,LOBSC1  ,NSTEPINI
 USE YOMCT3   , ONLY : NSTEP
 USE YOMGRB   , ONLY : NTOTENS ,NENSFNB ,NLOCGRB ,NJDIAG ,NJITER ,&
-           & NSTREAM, NSYSTEM ,NMETHOD ,NSEC1   ,&
-           &NCONSENSUS ,NDWD ,NMFR ,NNCEP ,NUKM
+ & NSTREAM, NSYSTEM ,NMETHOD ,NSEC1   ,&
+ & NCONSENSUS ,NDWD ,NMFR ,NNCEP ,NUKM  
 USE YOMOP    , ONLY : NFDBREF
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMLUN   , ONLY : NULOUT
@@ -55,31 +54,35 @@ USE YOMCST   , ONLY : RDAY
 IMPLICIT NONE
 
 !     EXTERNAL INTEGER FUNCTIONS
-INTEGER_M, EXTERNAL :: ISETVALFDB
+INTEGER(KIND=JPIM), EXTERNAL :: ISETVALFDB
 
-CHARACTER CLSENSJ*1,CLSENSI*2
-CHARACTER CLDATE*8,CLTIME*2,CLENSFNB*3,CLSTEP*6
-CHARACTER CLSYSTEM*5, CLMETHOD*5, CLENSNUM*5
+CHARACTER :: CLSENSJ*1,CLSENSI*2
+CHARACTER :: CLDATE*8,CLTIME*2,CLENSFNB*3,CLSTEP*6
+CHARACTER :: CLSYSTEM*5, CLMETHOD*5, CLENSNUM*5
 
-INTEGER_M  ::  ISEC
-INTEGER_M  ::  ISTAT,IDD,IMM,IYYYY,IHOUR1,ID1,IM1,IYYYY1,IHOUR,IYYMMD,IHOURS
-INTEGER_M :: ILMO(12)
+INTEGER(KIND=JPIM)  ::  ISEC
+INTEGER(KIND=JPIM)  ::  ISTAT,IDD,IMM,IYYYY,IHOUR1,ID1,IM1,IYYYY1,IHOUR,IYYMMD,IHOURS
+INTEGER(KIND=JPIM) :: ILMO(12)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "updcal.intfb.h"
 
 #include "fcttim.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('PREPFDB',0,ZHOOK_HANDLE)
 ISEC  = NSTEP*TSTEP
 IHOUR = ISEC/3600
 
 IF((NTOTENS > 0) .AND. (NSTREAM /= 1090)) THEN
-IF((NTOTENS > 0) .AND. (NSTREAM /= 1093)) THEN
-  ISTAT = ISETVALFDB(NFDBREF,'stream','enfo')
-  IF( NENSFNB > 0 ) THEN
-    WRITE(CLENSFNB,'(I3.3)') NENSFNB
-    ISTAT = ISETVALFDB(NFDBREF,'ensemble',CLENSFNB)
+  IF((NTOTENS > 0) .AND. (NSTREAM /= 1093)) THEN
+    ISTAT = ISETVALFDB(NFDBREF,'stream','enfo')
+    IF( NENSFNB > 0 ) THEN
+      WRITE(CLENSFNB,'(I3.3)') NENSFNB
+      ISTAT = ISETVALFDB(NFDBREF,'ensemble',CLENSFNB)
+    ENDIF
   ENDIF
-ENDIF
 ENDIF
 IF(NSTREAM == 1090) THEN
   ISTAT = ISETVALFDB(NFDBREF,'stream','seas')
@@ -168,6 +171,7 @@ IF(CTYPE == 'fc'.AND.LOBSC1) THEN
 ENDIF
 WRITE(CLSTEP,'(I6.6)') IHOUR
 ISTAT = ISETVALFDB(NFDBREF,'step',CLSTEP)
+IF (LHOOK) CALL DR_HOOK('PREPFDB',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 

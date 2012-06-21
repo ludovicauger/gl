@@ -8,26 +8,27 @@ SUBROUTINE CAPITO( KUNIT )
 !  -------------    - FT 08/00 CMAFOC --> ODB
 !                   - FT 01/01 suppression logiques sur observations
 !        O.Spaniel  : 03-04-15 cleaning-a same named entity from modules
-!
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+
 !  Argument d'entree :
 !  -----------------
 !    KUNIT  : unite logique du fichier pour les impressions
 !--------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE PARDIMO  , ONLY : JPNOTP   ,JPXTIM   ,JPXSOBT  ,JPXVAR   ,JPXAREA
-USE PARCMA   , ONLY : JPMXVAR
+USE PARDIMO  , ONLY : JPNOTP   ,JPXSOBT  ,JPXVAR   ,JPXAREA
 USE QAPASS   , ONLY : JPNVS
-USE QAPABO   , ONLY : NBODLO   ,NBONLA   ,NBONLO   ,NBONBT
+USE QAPABO   , ONLY :       NBONLO   
 USE YOMDIMO  , ONLY : NOBTOTG  ,NOBTOT   ,NMXSOBT  ,NMXAREA  ,&
-                     &NMXSET   ,NMXLEN   ,NOBTOV   ,NOBNTV   ,NOBSCA
+ & NMXSET   ,NMXLEN   ,NOBTOV   ,NOBNTV   ,NOBSCA  
 USE YOMCST   , ONLY : RG
 USE YOMCMA   , ONLY : NMXVAR   ,NMXOTP
 USE YOMOBA   , ONLY : MOBDD1   ,MNBOTP
 USE YOMCMDDR , ONLY : NCD1OT   ,NCD1OD
 USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,NTEMP    ,&
-                     &NPILOT   ,NSATEM   ,NPAOB    ,NSCATT   ,NRARAD
+ & NPILOT   ,NSATEM   ,NPAOB    ,NSCATT   ,NRARAD  
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMCT0   , ONLY : NPROC
 USE YOMMP    , ONLY : NPRCIDS  ,MYPROC
@@ -38,16 +39,17 @@ USE QAETEO   , ONLY : ECTERO   ,ETEOST   ,ETEOHU
 
 IMPLICIT NONE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KUNIT
+INTEGER(KIND=JPIM),INTENT(IN)    :: KUNIT 
+LOGICAL :: LLMPTO(JPNOTP)
+CHARACTER :: CLAQUE(JPNOTP)*16,CLONE(JPNOTP)*16,CLADAT*11
+INTEGER(KIND=JPIM) :: INDJLO(NBONLO),INBOTP(JPNOTP),IBUFG(4,NPROC),IBUF(4)
 
-LOGICAL LLMPTO(JPNOTP)
-CHARACTER CLAQUE(JPNOTP)*16,CLONE(JPNOTP)*16,CLADAT*11
-INTEGER_M :: INDJLO(NBONLO),INBOTP(JPNOTP),IBUFG(4,NPROC),IBUF(4)
+INTEGER(KIND=JPIM) :: IAN, IHEURE, IJOUR, ILREC, IMINUT, IMOIS, &
+ & ITAG, J, J0, J1, JB, JPROC  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IAN, IHEURE, IJOUR, ILREC, IMINUT, IMOIS, &
-            &ITAG, J, J0, J1, JB, JPROC
+#include "abor1.intfb.h"
+#include "casnd1.intfb.h"
 
 #include "qabitu.h"
 
@@ -55,6 +57,7 @@ INTEGER_M :: IAN, IHEURE, IJOUR, ILREC, IMINUT, IMOIS, &
 !  - 1 -  MISE A DISPOSITION DES INFORMATIONS NECESSAIRES.
 !         -----------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CAPITO',0,ZHOOK_HANDLE)
 ITAG = MTAGCOST
 CALL CASND1(MNBOTP,INBOTP,JPNOTP,ITAG)
 
@@ -67,9 +70,9 @@ IF (MYPROC == 1) THEN
   IBUFG(:,1)=IBUF(:)
   DO JPROC = 2 , NPROC
     CALL MPL_RECV(IBUF(1:4),KTAG=ITAG, &
-                & KOUNT=ILREC,CDSTRING='CAPITO :')
+     & KOUNT=ILREC,CDSTRING='CAPITO :')  
     IF (ILREC /= 4) CALL ABOR1('CAPITO : RECEIVED '//&
-                              &'MESSAGE LENGTH OF WRONG SIZE')
+     & 'MESSAGE LENGTH OF WRONG SIZE')  
     IBUFG(:,JPROC)=IBUF(:)
   ENDDO
 ELSE
@@ -181,13 +184,13 @@ WRITE (KUNIT,1112) NMXSET,NMXLEN
 
 WRITE (KUNIT,1113) NOBTOTG
 WRITE (KUNIT,*) 'Nombre effectif d''observations par processeur             ',&
-               &'          NOBTOT     ',(IBUFG(1,J),J=1,NPROC)
+ & '          NOBTOT     ',(IBUFG(1,J),J=1,NPROC)  
 WRITE (KUNIT,*) 'Nombre effectif de TOVS par processeur                     ',&
-               &'         NOBTOV     ',(IBUFG(2,J),J=1,NPROC)
+ & '         NOBTOV     ',(IBUFG(2,J),J=1,NPROC)  
 WRITE (KUNIT,*) 'Nombre effectif de SCATT par processeur                    ',&
-               &'         NOBSCA     ',(IBUFG(4,J),J=1,NPROC)
+ & '         NOBSCA     ',(IBUFG(4,J),J=1,NPROC)  
 WRITE (KUNIT,*) 'Nombre effectif d''observations non TOVS/SCATT par proc.   ',&
-               &'          NOBNTV     ',(IBUFG(3,J),J=1,NPROC)
+ & '          NOBNTV     ',(IBUFG(3,J),J=1,NPROC)  
 
 !--------------------------------------------------------------------
 !  - 4 -  IMPRESSION DES ECART-TYPES D'ERREUR D'OBSERVATION.
@@ -201,12 +204,12 @@ IF ( LLMPTO(NSYNOP) ) THEN
   WRITE (KUNIT,1211)
   WRITE (KUNIT,1201)
   WRITE (KUNIT,1212)ECTERO(NSYNOP,1,1,1)/RG,&
-                   &ECTERO(NSYNOP,1,2,1),ECTERO(NSYNOP,1,3,1),&
-                   &ECTERO(NSYNOP,1,4,1),&   
-                   &ECTERO(NSYNOP,1,6,1)
+   & ECTERO(NSYNOP,1,2,1),ECTERO(NSYNOP,1,3,1),&
+   & ECTERO(NSYNOP,1,4,1),   &
+   & ECTERO(NSYNOP,1,6,1)  
   WRITE (KUNIT,1213)ECTERO(NSYNOP,2,1,1)/RG,&
-                   &ECTERO(NSYNOP,2,2,1),ECTERO(NSYNOP,2,3,1),&
-                   &ECTERO(NSYNOP,2,4,1),ECTERO(NSYNOP,2,5,1)
+   & ECTERO(NSYNOP,2,2,1),ECTERO(NSYNOP,2,3,1),&
+   & ECTERO(NSYNOP,2,4,1),ECTERO(NSYNOP,2,5,1)  
 ENDIF
 
 !  - 4.2 -  pour la categorie NAIREP
@@ -233,7 +236,7 @@ ENDIF
 IF ( LLMPTO(NDRIBU) ) THEN
   WRITE (KUNIT,1241)
   WRITE (KUNIT,1242)ECTERO(NDRIBU,1,1,1)/RG,ECTERO(NDRIBU,1,2,1),&
-                   &ECTERO(NDRIBU,1,3,1),   ECTERO(NDRIBU,1,5,1)
+   & ECTERO(NDRIBU,1,3,1),   ECTERO(NDRIBU,1,5,1)  
 ENDIF
 
 !  - 4.5 -  pour la categorie NTEMP
@@ -261,7 +264,7 @@ IF ( LLMPTO(NSATEM) ) THEN
   J0 = JPNVS*(JPNVS-1)/2 + 1
   DO JB = JPNVS-1 , 1 , -1
     WRITE (KUNIT,'(I5,19(F4.0))') NINT(REF_STAT(JB,1)*.01_JPRB),&
-                                &(ETEOST(J0-J1)/RG,J1=1,JPNVS-JB)
+     & (ETEOST(J0-J1)/RG,J1=1,JPNVS-JB)  
     J0 = J0 - JPNVS + JB
   ENDDO
   WRITE (KUNIT,1274) (ETEOHU(J1),J1=1,3)
@@ -278,56 +281,56 @@ ENDIF
 !          -------
 
 1101 FORMAT(/,6X,67('*'),/,6X,'*   LECTURE DU FICHIER D''OBSERVATI',&
-           &'ONS DU ',I2,'/',I2,'/',I4,' A ',I2,'H',I2,' UTC   *',/,&
-           &6X,67('*'),/)
+ & 'ONS DU ',I2,'/',I2,'/',I4,' A ',I2,'H',I2,' UTC   *',/,&
+ & 6X,67('*'),/)  
 1103 FORMAT(' Date fichier  : ',2X,A11)
 1108 FORMAT(/,24X,'SY-SH',5X,'AIREP',5X,'SATOB',5X,'DRIBU',5X,' TEMP',&
-           &5X,'PILOT',5X,'SATEM',5X,'PAOB ',5X,'SCAT.',5X,' RAD.',/)
+ & 5X,'PILOT',5X,'SATEM',5X,'PAOB ',5X,'SCAT.',5X,' RAD.',/)  
 1107 FORMAT(' Nombre d''obs. lues ',10(1X,I9))
 1110 FORMAT(//,' Nombre maximum de types d''observations          ',&
-           &'                    NMXOTP   ',I10,'       JPNOTP   ',I10)
+ & '                    NMXOTP   ',I10,'       JPNOTP   ',I10)  
 1111 FORMAT(' Nombre maximum de sous-types d''observations        ',&
-           &'                 NMXSOBT  ',I10,'       JPXSOBT  ',I10,/,&
-           &' Nombre maximum de variables                                ',&
-           &'         NMXVAR   ',I10,'       JPXVAR   ',I10,/,&
-           &' Nombre maximum de zones                                    ',&
-           &'         NMXAREA  ',I10,'       JPXAREA  ',I10)
+ & '                 NMXSOBT  ',I10,'       JPXSOBT  ',I10,/,&
+ & ' Nombre maximum de variables                                ',&
+ & '         NMXVAR   ',I10,'       JPXVAR   ',I10,/,&
+ & ' Nombre maximum de zones                                    ',&
+ & '         NMXAREA  ',I10,'       JPXAREA  ',I10)  
 1112 FORMAT(&
-           &' Nombre maximum de paquets d''observations                  ',&
-           &'          NMXSET   ',I10,/,&
-           &' Longueur maximale d''un paquet d''observations             ',&
-           &'           NMXLEN   ',I10)
+ & ' Nombre maximum de paquets d''observations                  ',&
+ & '          NMXSET   ',I10,/,&
+ & ' Longueur maximale d''un paquet d''observations             ',&
+ & '           NMXLEN   ',I10)  
 1113 FORMAT(/,&
-           &' Nombre global d''observations                              ',&
-           &'          NOBTOTG  ',I10,/)
+ & ' Nombre global d''observations                              ',&
+ & '          NOBTOTG  ',I10,/)  
 
 1200 FORMAT(//,38X,53('*'),/,38X,'*   ECARTS-TYPES D''ERREURS D''OBS',&
-           &'ERVATION UTILISES   *',/,38X,53('*'),//,'  Unites :   ',&
-           &'niveaux pression        en hPa',/,'  ------     geopot',&
-           &'entiel            en m',/,'             temperature   ',&
-           &'          en degres',/,'             vent             ',&
-           &'       en m/s',/,'             humidite relative      ',&
-           &' de 0 a 1',/,'             epaisseur de couche     en m',&
-           &/,'             SST                     en degres',&
-           &/,'             quantite de neige       en kg/m**2')
+ & 'ERVATION UTILISES   *',/,38X,53('*'),//,'  Unites :   ',&
+ & 'niveaux pression        en hPa',/,'  ------     geopot',&
+ & 'entiel            en m',/,'             temperature   ',&
+ & '          en degres',/,'             vent             ',&
+ & '       en m/s',/,'             humidite relative      ',&
+ & ' de 0 a 1',/,'             epaisseur de couche     en m',&
+ & /,'             SST                     en degres',&
+ & /,'             quantite de neige       en kg/m**2')  
 
 1211 FORMAT(/'  Messages SYNOP, SHIP, etc...   (NSYNOP)',/,&
-           &'  ----------------------------')
+ & '  ----------------------------')  
 1201 FORMAT(30X,'Z        T       u/v      Hu       SST      SN')
 1212 FORMAT('           SYNOP       ',4F9.2,'         ',F9.2)
 1213 FORMAT('           SHIP        ',5F9.2)
 
 1221 FORMAT(/,'  Messages AIREP   (NAIREP)',/,'  --------------',/,&
-           &'  pression en hPa   1000   950   900   850   800   700',&
-           &'   600   500   400   300   250   200   150   100',&
-           &'    70    50    30    20    10')
+ & '  pression en hPa   1000   950   900   850   800   700',&
+ & '   600   500   400   300   250   200   150   100',&
+ & '    70    50    30    20    10')  
 1222 FORMAT('           u/v    ',19F6.2)
 1223 FORMAT('            T     ',19F6.2)
 
 1231 FORMAT(/,'  Messages SATOB   (NSATOB)   u/v',/,'  ------------',/,&
-           &'  pression en hPa   1000   950   900   850   800   700',&
-           &'   600   500   400   300   250   200   150   100',&
-           &'    70    50    30    20    10')
+ & '  pression en hPa   1000   950   900   850   800   700',&
+ & '   600   500   400   300   250   200   150   100',&
+ & '    70    50    30    20    10')  
 1232 FORMAT('     METEOSAT     ',19F6.2)
 1233 FORMAT('       GOES       ',19F6.2)
 1234 FORMAT('  sat. japonais   ',19F6.2)
@@ -336,26 +339,26 @@ ENDIF
 
 1241 FORMAT(/,'  Messages DRIBU  (NDRIBU)',/,'  --------------')
 1242 FORMAT(30X,'Z        T       u/v      SST',/,&
-           &'           DRIBU       ',4F9.2)
+ & '           DRIBU       ',4F9.2)  
 
 1251 FORMAT(/,'  Messages TEMP   (NTEMP)',/,'  -------------',/,&
-           &'  pression en hPa   1000   950   900   850   800   700',&
-           &'   600   500   400   300   250   200   150   100',&
-           &'    70    50    30    20    10')
+ & '  pression en hPa   1000   950   900   850   800   700',&
+ & '   600   500   400   300   250   200   150   100',&
+ & '    70    50    30    20    10')  
 1252 FORMAT('       Z          ',19F6.2)
 1253 FORMAT('       T          ',19F6.2)
 1254 FORMAT('      u/v         ',19F6.2)
 1255 FORMAT('       Hu         ',19F6.2)
 1261 FORMAT(/,'  Messages PILOT   (NPILOT)',/,'  --------------',/,&
-           &'  pression en hPa   1000   950   900   850   800   700',&
-           &'   600   500   400   300   250   200   150   100',&
-           &'    70    50    30    20    10')
+ & '  pression en hPa   1000   950   900   850   800   700',&
+ & '   600   500   400   300   250   200   150   100',&
+ & '    70    50    30    20    10')  
 1262 FORMAT('      u/v         ',19F6.2)
 1271 FORMAT(/,'  Messages SATEM  (NSATEM)',/,'  -------------- ')
 1274 FORMAT(/,'      humidite    1000/700 700/500 500/300 ',&
-           &/,'                 ',3(F8.2,2X))
+ & /,'                 ',3(F8.2,2X))  
 
 !--------------------------------------------------------------------
 500 CONTINUE
-RETURN
+IF (LHOOK) CALL DR_HOOK('CAPITO',1,ZHOOK_HANDLE)
 END SUBROUTINE CAPITO

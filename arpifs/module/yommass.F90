@@ -1,7 +1,6 @@
 MODULE YOMMASS
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -27,13 +26,12 @@ SAVE
 ! XMSPT0  : globally averaged surface pressure at current time step.
 !           in the case of ln(ps) being the prognostic variable.
 
-
-REAL_B :: XMSPT0
-REAL_B :: GMASSI
-REAL_B :: GMASS0
-REAL_B :: GMASS9
-LOGICAL LMASCOR
-LOGICAL LMASPRT
+REAL(KIND=JPRB) :: XMSPT0
+REAL(KIND=JPRB) :: GMASSI
+REAL(KIND=JPRB) :: GMASS0
+REAL(KIND=JPRB) :: GMASS9
+LOGICAL :: LMASCOR
+LOGICAL :: LMASPRT
 
 !-----------------------------------------------------------------------
 END MODULE YOMMASS

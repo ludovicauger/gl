@@ -1,5 +1,5 @@
 :
-#wave_runcold          version:  20010110
+#wave_runcold          version:  20020227
 set -vuxe
 #======================================================================
 #
@@ -61,7 +61,7 @@ ln -s ${WDIR}/SGS${begindate}00 specwavein
 #
 # ===================================================================
 failed=false
-${BINS}/chief > stdo.lst 2>stderr.lst || failed=true
+run_parallel ${BINS}/chief > stdo.lst 2>stderr.lst || failed=true
 
 ls -ltr
 

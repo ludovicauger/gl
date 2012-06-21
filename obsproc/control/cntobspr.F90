@@ -27,8 +27,8 @@ SUBROUTINE CNTOBSPR
 
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
-#include "hugekind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND2  ,ONLY : JPRH
 
 USE COMRUN   , ONLY : LMPP     ,LCOLLECT ,LSPREAD  ,LMATCHUP ,&
             &LADJMER  ,LCMASORT ,LFREACMA ,LFWRICMA ,LMKCMA   ,&
@@ -49,15 +49,15 @@ logical LL_open_logfile, LL_use_lib_option
 logical LL_parallel_proc, LL_close_logfile
 character*80 filename(1)
 character*8 clrun
-REAL_H :: zdummy
+REAL(KIND=JPRH) :: zdummy
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IRET,ISTACK,ITAG,ILREC,IRECD,I,IERR,J,ITAGR
+INTEGER(KIND=JPIM) :: IRET,ISTACK,ITAG,ILREC,IRECD,I,IERR,J,ITAGR
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLRNAML
 
-INTEGER_M :: getstackusage
+INTEGER(KIND=JPIM) :: getstackusage
 
 
 #include "namrun.h"

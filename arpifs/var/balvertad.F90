@@ -34,7 +34,6 @@ SUBROUTINE BALVERTAD(PSPZZP)
 
 !        This routine is adjoint of step 2. Step 1 is adjointed in BALSTAT.
 
-
 !     Author. John Derber *ECMWF*
 !     -------
 
@@ -44,9 +43,11 @@ SUBROUTINE BALVERTAD(PSPZZP)
 !        F. Bouttier   96-12-13 cleaning
 !        E. Holm       97-10-01 include ozone balance
 !        M.Hamrud      03-08-01 GFL introduction
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2
 USE YOMLAP   , ONLY : NVALUE
@@ -55,35 +56,35 @@ USE YOMJG    , ONLY : STPS     ,SDIV     ,SO3
 USE YOMMP    , ONLY : MYSETN   ,NPTRSV   ,NSPEC2V
 USE YOM_YGFL , ONLY : YGFL     ,YO3
 
-
 IMPLICIT NONE
 
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IN, JSP
-
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPZZP(NFLSUR,NSPEC2) 
+INTEGER(KIND=JPIM) :: IN, JSP
 
 INTERFACE
 #include "trmtos.h"
 #include "trstom.h"
 END INTERFACE
 
-REAL_B,INTENT(OUT) :: PSPZZP(NFLSUR,NSPEC2)
-REAL_B :: ZIN(2*NFLEVG),ZBUF(NFLEVG)
-REAL_B :: ZTPS(NFLEVG+1),ZDIV(NFLEVG),ZO3(NFLEVG)
-REAL_B :: ZSZPG(NFLEVG,NSPEC2V), ZSDIVG(NFLEVG,NSPEC2V)
-REAL_B :: ZSPTG(NFLEVG,NSPEC2V), ZSGFLG(NFLEVG,NSPEC2V,YGFL%NUMSPFLDS)
-REAL_B :: ZSPSPG(NSPEC2V)
-REAL_B :: ZDUML(NFLSUR,NSPEC2)
+#include "mxmaop.intfb.h"
+
+REAL(KIND=JPRB) :: ZIN(2*NFLEVG),ZBUF(NFLEVG)
+REAL(KIND=JPRB) :: ZTPS(NFLEVG+1),ZDIV(NFLEVG),ZO3(NFLEVG)
+REAL(KIND=JPRB) :: ZSZPG(NFLEVG,NSPEC2V), ZSDIVG(NFLEVG,NSPEC2V)
+REAL(KIND=JPRB) :: ZSPTG(NFLEVG,NSPEC2V), ZSGFLG(NFLEVG,NSPEC2V,YGFL%NUMSPFLDS)
+REAL(KIND=JPRB) :: ZSPSPG(NSPEC2V)
+REAL(KIND=JPRB) :: ZDUML(NFLSUR,NSPEC2)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 !     1.    Transpose data to vertical columns
 !           ----------------------------------
 
-ZDUML(:,:)=_ZERO_
+IF (LHOOK) CALL DR_HOOK('BALVERTAD',0,ZHOOK_HANDLE)
+ZDUML(:,:)=0.0_JPRB
 CALL TRMTOS(ZDUML,SPDIV, SPT,  SPGFL, SPSP,&
-   &ZSZPG,ZSDIVG,ZSPTG,ZSGFLG,ZSPSPG,&
-   &1,.FALSE.)
+ & ZSZPG,ZSDIVG,ZSPTG,ZSGFLG,ZSPSPG,&
+ & 1,.FALSE.)  
 
 !     2.    Convert from P and unbalanced fields to full fields
 !           ---------------------------------------------------
@@ -97,8 +98,8 @@ IF (YO3%LSP) THEN
     IN=NVALUE(JSP+NPTRSV(MYSETN)-1)
     ZO3(1:NFLEVG) = ZSGFLG(1:NFLEVG,JSP,YO3%MPSP)
     CALL MXMAOP(SO3(1,1,IN),NFLEVG,1,&
-     &ZO3,1,NFLEVG,ZBUF,1,NFLEVG,&
-     &NFLEVG,NFLEVG,1)
+     & ZO3,1,NFLEVG,ZBUF,1,NFLEVG,&
+     & NFLEVG,NFLEVG,1)  
     ZSZPG(1:NFLEVG,JSP) = ZSZPG(1:NFLEVG,JSP)+ZBUF(1:NFLEVG)
   ENDDO
 !$OMP END PARALLEL DO
@@ -112,8 +113,8 @@ DO JSP=1,NSPEC2V
 
   ZDIV(1:NFLEVG) = ZSDIVG(1:NFLEVG,JSP)
   CALL MXMAOP(SDIV(1,1,IN),NFLEVG,1,&
-   &ZDIV,1,NFLEVG,ZBUF,1,NFLEVG,&
-   &NFLEVG,NFLEVG,1)
+   & ZDIV,1,NFLEVG,ZBUF,1,NFLEVG,&
+   & NFLEVG,NFLEVG,1)  
   ZSZPG(1:NFLEVG,JSP)  = ZSZPG(1:NFLEVG,JSP)+ZBUF(1:NFLEVG)
 
 !           2.1 (T,ps)
@@ -121,8 +122,8 @@ DO JSP=1,NSPEC2V
   ZTPS(1:NFLEVG) = ZSPTG(1:NFLEVG,JSP)
   ZTPS(NFLEVG+1) = ZSPSPG(JSP)
   CALL MXMAOP(STPS(1,1,IN),NFLEVG+1,1,&
-   &ZTPS,1,NFLEVG+1,ZIN,1,2*NFLEVG,&
-   &2*NFLEVG,NFLEVG+1,1)
+   & ZTPS,1,NFLEVG+1,ZIN,1,2*NFLEVG,&
+   & 2*NFLEVG,NFLEVG+1,1)  
   ZSZPG(1:NFLEVG,JSP)  = ZSZPG(1:NFLEVG,JSP)+ZIN(1:NFLEVG)
   ZSDIVG(1:NFLEVG,JSP) = ZSDIVG(1:NFLEVG,JSP)+ZIN(NFLEVG+1:2*NFLEVG)
 ENDDO
@@ -133,10 +134,10 @@ CALL GSTATS(1092,1)
 !           ------------------------------------------------------------
 
 CALL TRSTOM(ZSZPG, ZSDIVG,ZSPTG,ZSGFLG,ZSPSPG,&
- &PSPZZP,SPDIV, SPT, SPGFL, SPSP,&
- &1,.FALSE.,.FALSE.)
+ & PSPZZP,SPDIV, SPT, SPGFL, SPSP,&
+ & 1,.FALSE.,.FALSE.)  
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('BALVERTAD',1,ZHOOK_HANDLE)
 END SUBROUTINE BALVERTAD

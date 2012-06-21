@@ -1,6 +1,7 @@
 SUBROUTINE SPNORMBL(PX,PSN,PSM,KLEV,PMET,KFLEV,KFLSUR,LDNWAVE)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NSPEC2   ,NUMP     ,NSPECG
 
@@ -53,29 +54,33 @@ USE YOMDIM   , ONLY : NSPEC2   ,NUMP     ,NSPECG
 !        Modified : 97-02-02 L.Isaksen   Merged with Message Passing code
 !        D Dent   : 97-10-03 replace SECOND by USER_CLOCK
 !     R. El Khatib: 99-02-09 LDNWAVE ; overdimension NSPECG for PMET
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLSUR 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PX(KFLSUR,NSPEC2) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSN(KFLEV,NUMP) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSM(KFLEV,NUMP) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMET(NSPECG) 
+LOGICAL           ,INTENT(IN)    :: LDNWAVE 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
-INTEGER_M, INTENT(IN)  :: KLEV, KFLEV, KFLSUR
-LOGICAL, INTENT(IN)  :: LDNWAVE
-REAL_B, INTENT   (IN)  :: PX(KFLSUR,NSPEC2), PMET(NSPECG)
-REAL_B, INTENT   (OUT) :: PSN(KFLEV,NUMP), PSM(KFLEV,NUMP)
-
-
-
+#include "spnormbm.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       1.    Call SPNORMBM.
 !              --------------
 
+IF (LHOOK) CALL DR_HOOK('SPNORMBL',0,ZHOOK_HANDLE)
 CALL SPNORMBM(PX,PSN,PSM,KLEV,PMET,KFLEV,KFLSUR,LDNWAVE)
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SPNORMBL',1,ZHOOK_HANDLE)
 END SUBROUTINE SPNORMBL

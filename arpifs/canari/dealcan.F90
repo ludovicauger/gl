@@ -3,18 +3,21 @@ SUBROUTINE DEALCAN
 !**** *DEALCAN* - Deallocate space for specific CANARI arrays
 !****-------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMOBA   , ONLY : MUTILW
 USE QALORI   , ONLY : QCAGUE   ,QCAOBS   ,QCAOBSET
 USE QAGPSF   , ONLY : RSGHUM   ,RSGPHI
 USE QAPDGU   , ONLY : NBPOINT  ,RMOY1    ,RMOY2    ,RMIN     ,&
-                     &RMAX     ,RPLACE
+ & RMAX     ,RPLACE  
 
 IMPLICIT NONE
 
 !-----------------------------------------------------------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DEALCAN',0,ZHOOK_HANDLE)
 IF (ALLOCATED(MUTILW  )) DEALLOCATE(MUTILW  )
 
 IF (ALLOCATED(QCAGUE  )) DEALLOCATE(QCAGUE  )
@@ -32,5 +35,5 @@ IF (ALLOCATED(RMAX    )) DEALLOCATE(RMAX    )
 IF (ALLOCATED(RPLACE  )) DEALLOCATE(RPLACE  )
 
 !-----------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('DEALCAN',1,ZHOOK_HANDLE)
 END SUBROUTINE DEALCAN

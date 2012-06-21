@@ -1,7 +1,7 @@
-SUBROUTINE RADOZC ( KIDIA , KFDIA , KLON , KTDIA , KLEV &
-                  &, KRINT , KDLON , KSHIFT &
-                  &, PAPRS , PGEMU &
-                  &, POZON                 )
+SUBROUTINE RADOZC ( KIDIA , KFDIA , KLON , KTDIA , KLEV,&
+ & KRINT , KDLON , KSHIFT,&
+ & PAPRS , PGEMU,&
+ & POZON                 )  
 
 !***********************************************************************
 ! CAUTION: THIS ROUTINE WORKS ONLY ON A NON-ROTATED, UNSTRETCHED GRID
@@ -27,7 +27,6 @@ SUBROUTINE RADOZC ( KIDIA , KFDIA , KLON , KTDIA , KLEV &
 !     METHOD.
 !     -------
 
-
 !     EXTERNALS.
 !     ----------
 
@@ -46,53 +45,47 @@ SUBROUTINE RADOZC ( KIDIA , KFDIA , KLON , KTDIA , KLEV &
 !     MODIFICATIONS.
 !     --------------
 !          D.SALMOND   ECMWF    99-06-14   Optimisation
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCST   , ONLY : R
 USE YOEOZOC  , ONLY : RSINC    ,ROZT     ,RPROC
-
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KDLON
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KLEV
-INTEGER_M :: KLON
-INTEGER_M :: KRINT
-INTEGER_M :: KSHIFT
-INTEGER_M :: KTDIA
-
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KRINT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSHIFT 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRS(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: POZON(KDLON,KLEV) 
 !     -----------------------------------------------------------------
 
 !*       0.1   ARGUMENTS.
 !              ----------
-
-REAL_B :: PAPRS(KLON,KLEV+1),PGEMU(KLON)
-
-REAL_B :: POZON(KDLON,KLEV)
 
 !     ----------------------------------------------------------------- 
 
 !*       0.2   LOCAL ARRAYS.
 !              -------------
 
-REAL_B :: ZOZLT(0:35) , ZOZON(KDLON,KLEV+1)
-REAL_B :: ZRRR(0:34)
+REAL(KIND=JPRB) :: ZOZLT(0:35) , ZOZON(KDLON,KLEV+1)
+REAL(KIND=JPRB) :: ZRRR(0:34)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IL, INLA, JC, JK, JL
+INTEGER(KIND=JPIM) :: IL, INLA, JC, JK, JL
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZPMR, ZSILAT, ZSIN
+REAL(KIND=JPRB) :: ZPMR, ZSILAT, ZSIN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 !     ------------------------------------------------------------------
@@ -101,8 +94,7 @@ REAL_B :: ZPMR, ZSILAT, ZSIN
 !*         1.     LATITUDE INDEX WITHIN OZONE CLIMATOLOGY
 !                 ---------------------------------------
 
-
-
+IF (LHOOK) CALL DR_HOOK('RADOZC',0,ZHOOK_HANDLE)
 ZSIN=PGEMU(KIDIA)
 INLA=0
 ZSILAT=-9999._JPRB
@@ -118,10 +110,8 @@ ZSILAT=(ZSIN-RSINC(INLA))/(RSINC(INLA+1)-RSINC(INLA))
 
 !     ------------------------------------------------------------------
 
-
 !*         2.     LATITUDE INTERPOLATED FIELD
 !                 ---------------------------
-
 
 IF(INLA == 18.OR.INLA == 1) THEN
   DO JC=0,35
@@ -133,25 +123,23 @@ ELSE
   ENDDO
 ENDIF
 
-
 !     ------------------------------------------------------------------
 
 !*         3.     VERTICAL INTERPOLATION 
 !                 ----------------------
 
 DO JC=0,34
-  ZRRR(JC)=(_ONE_/(RPROC(JC)-RPROC(JC+1)))*(ZOZLT(JC)-ZOZLT(JC+1))
+  ZRRR(JC)=(1.0_JPRB/(RPROC(JC)-RPROC(JC+1)))*(ZOZLT(JC)-ZOZLT(JC+1))
 ENDDO
-
 
 IL=KSHIFT
 DO JL=KIDIA,KFDIA,KRINT
   IL=IL+1
   DO JC=0,34
     DO JK=1,KLEV+1
-    ZPMR=PAPRS(JL,JK)
+      ZPMR=PAPRS(JL,JK)
       IF(ZPMR >= RPROC(JC).AND.ZPMR < RPROC(JC+1)) &
-&        ZOZON(IL,JK)=ZOZLT(JC+1)+(ZPMR-RPROC(JC+1))*ZRRR(JC)
+       & ZOZON(IL,JK)=ZOZLT(JC+1)+(ZPMR-RPROC(JC+1))*ZRRR(JC)  
     ENDDO
   ENDDO
 ENDDO
@@ -172,11 +160,11 @@ DO JL=KIDIA,KFDIA,KRINT
   IL=IL+1
   DO JK=1,KLEV
     POZON(IL,JK)=(PAPRS(JL,JK+1)-PAPRS(JL,JK))&
-     &*(ZOZON(IL,JK)+ZOZON(IL,JK+1))*_HALF_
+     & *(ZOZON(IL,JK)+ZOZON(IL,JK+1))*0.5_JPRB  
   ENDDO
 ENDDO
 
 !     -----------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('RADOZC',1,ZHOOK_HANDLE)
 END SUBROUTINE RADOZC

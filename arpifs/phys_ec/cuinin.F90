@@ -1,12 +1,12 @@
 SUBROUTINE CUININ &
-   &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
-   &, PTEN,     PQEN,     PQSEN,    PUEN,     PVEN &
-   &, PVERVEL,  PGEO,     PAPH,     PAP &
-   &, KLWMIN,   KLAB     &
-   &, PTENH,    PQENH,    PQSENH,   PGEOH &
-   &, PTU,      PQU,      PTD,      PQD &
-   &, PUU,      PVU,      PUD,      PVD &
-   &, PLU  )
+ & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+ & PTEN,     PQEN,     PQSEN,    PUEN,     PVEN,&
+ & PVERVEL,  PGEO,     PAPH,     PAP,&
+ & KLWMIN,   KLAB,&
+ & PTENH,    PQENH,    PQSENH,   PGEOH,&
+ & PTU,      PQU,      PTD,      PQD,&
+ & PUU,      PVU,      PUD,      PVD,&
+ & PLU  )  
 
 !          M.TIEDTKE         E.C.M.W.F.     12/89
 
@@ -25,7 +25,6 @@ SUBROUTINE CUININ &
 !          METHOD.
 !          --------
 !          FOR EXTRAPOLATION TO HALF LEVELS SEE TIEDTKE(1989)
-
 
 !     PARAMETER     DESCRIPTION                                   UNITS 
 !     ---------     -----------                                   ----- 
@@ -72,7 +71,6 @@ SUBROUTINE CUININ &
 !    *PVD*          V-VELOCITY IN DOWNDRAFTS                     M/S
 !    *PLU*          LIQUID WATER CONTENT IN UPDRAFTS            KG/KG
 
-
 !          EXTERNALS
 !          ---------
 !          *CUADJTQ* TO SPECIFY QS AT HALF LEVELS
@@ -80,54 +78,58 @@ SUBROUTINE CUININ &
 !          MODIFICATIONS
 !          -------------
 !             92-09-21 : Update to Cy44      J.-J. MORCRETTE
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RCPD
 USE YOEPHLI  , ONLY : LPHYLIN
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTEN(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQEN(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQSEN(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUEN(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVEN(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVERVEL(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEO(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH(KLON,KLEV+1) 
+REAL(KIND=JPRB)                  :: PAP(KLON,KLEV) ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KLWMIN(KLON) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KLAB(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENH(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQENH(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQSENH(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOH(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTU(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQU(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTD(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQD(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUU(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVU(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUD(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVD(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLU(KLON,KLEV) 
+REAL(KIND=JPRB) ::     ZWMAX(KLON)
+REAL(KIND=JPRB) ::     ZPH(KLON)
+LOGICAL ::  LLFLAG(KLON)
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KLEV
-INTEGER_M :: KLON
-INTEGER_M :: KTDIA
+INTEGER(KIND=JPIM) :: icall, IK, JK, JL
 
+REAL(KIND=JPRB) :: ZALFA, ZZS
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
-
-REAL_B ::     PTEN(KLON,KLEV),        PQEN(KLON,KLEV),&
-         &PUEN(KLON,KLEV),        PVEN(KLON,KLEV),&
-         &PQSEN(KLON,KLEV),       PVERVEL(KLON,KLEV),&
-         &PGEO(KLON,KLEV),        PGEOH(KLON,KLEV+1),&
-         &PAPH(KLON,KLEV+1),      PTENH(KLON,KLEV),&
-         &PQENH(KLON,KLEV),       PQSENH(KLON,KLEV),&
-         &PAP(KLON,KLEV)
-
-REAL_B ::     PTU(KLON,KLEV),         PQU(KLON,KLEV),&
-         &PTD(KLON,KLEV),         PQD(KLON,KLEV),&
-         &PUU(KLON,KLEV),         PVU(KLON,KLEV),&
-         &PUD(KLON,KLEV),         PVD(KLON,KLEV),&
-         &PLU(KLON,KLEV)
-INTEGER_M ::  KLAB(KLON,KLEV),        KLWMIN(KLON)
-
-REAL_B ::     ZWMAX(KLON)
-REAL_B ::     ZPH(KLON)
-LOGICAL  LLFLAG(KLON)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: icall, IK, JK, JL
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZALFA, ZZS
-
+#include "cuadjtq.intfb.h"
+#include "cuadjtqs.intfb.h"
 
 !----------------------------------------------------------------------
 
@@ -136,11 +138,12 @@ REAL_B :: ZALFA, ZZS
 !*                 FIND LEVEL OF MAXIMUM VERTICAL VELOCITY
 !                  ----------------------------------------------
 
-ZALFA=LOG(_TWO_)
+IF (LHOOK) CALL DR_HOOK('CUININ',0,ZHOOK_HANDLE)
+ZALFA=LOG(2.0_JPRB)
 DO JK=2,KLEV
   DO JL=KIDIA,KFDIA
     PTENH(JL,JK)=(MAX(RCPD*PTEN(JL,JK-1)+PGEO(JL,JK-1),&
-     &RCPD*PTEN(JL,JK)+PGEO(JL,JK))-PGEOH(JL,JK))/RCPD
+     & RCPD*PTEN(JL,JK)+PGEO(JL,JK))-PGEOH(JL,JK))/RCPD  
     PQENH(JL,JK)=PQEN(JL,JK-1)
     PQSENH(JL,JK)=PQSEN(JL,JK-1)
     ZPH(JL)=PAPH(JL,JK)
@@ -153,21 +156,21 @@ DO JK=2,KLEV
   if(lphylin)then
     icall=0
     CALL CUADJTQS &
-     &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
-     &, IK &
-     &, ZPH,      PTENH,    PQSENH,   LLFLAG,   ICALL)
+     & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+     & IK,&
+     & ZPH,      PTENH,    PQSENH,   LLFLAG,   ICALL)  
   else
     ICALL=3
     CALL CUADJTQ &
-     &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
-     &, IK &
-     &, ZPH,      PTENH,    PQSENH,   LLFLAG,   ICALL)
-  end if
+     & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+     & IK,&
+     & ZPH,      PTENH,    PQSENH,   LLFLAG,   ICALL)  
+  ENDIF
 
   DO JL=KIDIA,KFDIA
     PQENH(JL,JK)=MIN(PQEN(JL,JK-1),PQSEN(JL,JK-1))&
-     &+(PQSENH(JL,JK)-PQSEN(JL,JK-1))
-    PQENH(JL,JK)=MAX(PQENH(JL,JK),_ZERO_)
+     & +(PQSENH(JL,JK)-PQSEN(JL,JK-1))  
+    PQENH(JL,JK)=MAX(PQENH(JL,JK),0.0_JPRB)
   ENDDO
 !orig  130   continue
 ENDDO
@@ -178,13 +181,13 @@ DO JL=KIDIA,KFDIA
   PTENH(JL,1)=PTEN(JL,1)
   PQENH(JL,1)=PQEN(JL,1)
   KLWMIN(JL)=KLEV
-  ZWMAX(JL)=_ZERO_
+  ZWMAX(JL)=0.0_JPRB
 ENDDO
 
 DO JK=KLEV-1,2,-1
   DO JL=KIDIA,KFDIA
     ZZS=MAX(RCPD*PTENH(JL,JK)+PGEOH(JL,JK),&
-     &RCPD*PTENH(JL,JK+1)+PGEOH(JL,JK+1))
+     & RCPD*PTENH(JL,JK+1)+PGEOH(JL,JK+1))  
     PTENH(JL,JK)=(ZZS-PGEOH(JL,JK))/RCPD
   ENDDO
 ENDDO
@@ -200,7 +203,6 @@ DO JK=KLEV,3,-1
   ENDDO
 ENDDO
 
-
 !-----------------------------------------------------------------------
 
 !*    2.0          INITIALIZE VALUES FOR UPDRAFTS AND DOWNDRAFTS
@@ -214,7 +216,7 @@ DO JK=1,KLEV
     PTD(JL,JK)=PTENH(JL,JK)
     PQU(JL,JK)=PQENH(JL,JK)
     PQD(JL,JK)=PQENH(JL,JK)
-    PLU(JL,JK)=_ZERO_
+    PLU(JL,JK)=0.0_JPRB
     PUU(JL,JK)=PUEN(JL,IK)
     PUD(JL,JK)=PUEN(JL,IK)
     PVU(JL,JK)=PVEN(JL,IK)
@@ -223,5 +225,5 @@ DO JK=1,KLEV
   ENDDO
 ENDDO
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CUININ',1,ZHOOK_HANDLE)
 END SUBROUTINE CUININ

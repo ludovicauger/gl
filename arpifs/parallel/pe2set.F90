@@ -59,25 +59,34 @@ SUBROUTINE PE2SET(KPE,KPRGPNS,KPRGPEW,KPRTRW,KPRTRV)
 !        Revision : 98-10-13 row ordering
 !        Y.Tremolet: 02-03-13 use groups
 !        R. El Khatib : 03-01-23 Case LMPOFF
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : NPRGPNS  ,NPRGPEW  ,NPRTRW   ,NPRTRV   ,NPROC    ,LMPOFF
+USE YOMCT0   , ONLY :   NPRGPEW  ,NPRTRV   ,NPROC    ,LMPOFF
 USE YOMLUN   , ONLY : NULERR
 USE MPL_MODULE
 
 IMPLICIT NONE
-INTEGER_M,INTENT(IN)  :: KPE
-INTEGER_M,INTENT(OUT) :: KPRGPNS,KPRGPEW,KPRTRW,KPRTRV
-INTEGER_M :: IPRTRW,IPRTRV
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPE 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KPRGPNS 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KPRGPEW 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KPRTRW 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KPRTRV 
+INTEGER(KIND=JPIM) :: IPRTRW,IPRTRV
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       1.    Check input argument for validity 
 !              ---------------------------------
 
+IF (LHOOK) CALL DR_HOOK('PE2SET',0,ZHOOK_HANDLE)
 IF(KPE <= 0.OR.KPE > NPROC) THEN
 
   WRITE(*,'(A,2I8)') ' PE2SET INVALID ARGUMENT ',KPE,NPROC
@@ -92,23 +101,23 @@ ELSE
   KPRGPNS=(KPE-1)/NPRGPEW+1
 
   SELECT CASE (LMPOFF)
-    CASE (.TRUE.)
-      KPRTRW=(KPE-1)/NPRTRV+1
-      KPRTRV=MOD(KPE-1,NPRTRV)+1
-    CASE (.FALSE.)
-      CALL MPL_CART_COORDS(KPE,KPRTRW,KPRTRV)
+  CASE (.TRUE.)
+    KPRTRW=(KPE-1)/NPRTRV+1
+    KPRTRV=MOD(KPE-1,NPRTRV)+1
+  CASE (.FALSE.)
+    CALL MPL_CART_COORDS(KPE,KPRTRW,KPRTRV)
 
 !     Just checking for now...
-      IPRTRV =MOD(KPE-1,NPRTRV)+1
-      IPRTRW =(KPE-1)/NPRTRV+1
-      IF (IPRTRV/=KPRTRV .OR. IPRTRW/=KPRTRW) THEN
-        write(nulerr,*)'PE2SET IPRTRV,KPRTRV,IPRTRW,KPRTRW=', &
-                             & IPRTRV,KPRTRV,IPRTRW,KPRTRW
-        CALL ABOR1('PE2SET wrong group values')
-      ENDIF
+    IPRTRV =MOD(KPE-1,NPRTRV)+1
+    IPRTRW =(KPE-1)/NPRTRV+1
+    IF (IPRTRV/=KPRTRV .OR. IPRTRW/=KPRTRW) THEN
+      write(nulerr,*)'PE2SET IPRTRV,KPRTRV,IPRTRW,KPRTRW=', &
+       & IPRTRV,KPRTRV,IPRTRW,KPRTRW  
+      CALL ABOR1('PE2SET wrong group values')
+    ENDIF
   END SELECT
 
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('PE2SET',1,ZHOOK_HANDLE)
 END SUBROUTINE PE2SET

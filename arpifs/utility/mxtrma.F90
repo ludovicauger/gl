@@ -21,7 +21,6 @@ SUBROUTINE MXTRMA(KLX,KVX,KVXS,KIX,PA,PBI,PBS,PX,PY)
 !      I PY(1,4) PY(2,4) I
 !      I PY(1,5) PY(2,5) I
 
-
 !**   Interface.
 !     ----------
 !        *CALL* *MXTRMA( ... )
@@ -61,41 +60,36 @@ SUBROUTINE MXTRMA(KLX,KVX,KVXS,KIX,PA,PBI,PBS,PX,PY)
 
 !     Modifications.
 !     --------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 #endif
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KIX
-INTEGER_M :: KLX
-INTEGER_M :: KVX
-INTEGER_M :: KVXS
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVXS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVX 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PA(KLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBI(KLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBS(KLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PX(KVXS,KLX,KIX) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PY(KVXS,KLX,KIX) 
 !     INPUT:
-REAL_B :: PA(KLX)
-REAL_B :: PBI(KLX)
-REAL_B :: PBS(KLX)
-REAL_B :: PX(KVXS,KLX,KIX)
 !     OUTPUT:
-REAL_B :: PY(KVXS,KLX,KIX)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JI, JL, JV
+INTEGER(KIND=JPIM) :: JI, JL, JV
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
 
 !*       1.    COMPUTATION OF PY.
 !              ------------------
 
-
+IF (LHOOK) CALL DR_HOOK('MXTRMA',0,ZHOOK_HANDLE)
 IF (KVX >= KIX) THEN
 
   IF (KLX >= 2) THEN
@@ -110,8 +104,8 @@ IF (KVX >= KIX) THEN
       DO JV=1,KVX
         DO JL=2,KLX-1
           PY(JV,JL,JI) = PBI(JL-1)*PX(JV,JL-1,JI)&
-           &+PA (JL  )*PX(JV,JL  ,JI)&
-           &+PBS(JL  )*PX(JV,JL+1,JI)
+           & +PA (JL  )*PX(JV,JL  ,JI)&
+           & +PBS(JL  )*PX(JV,JL+1,JI)  
         ENDDO
       ENDDO
     ENDDO
@@ -146,8 +140,8 @@ ELSE
       DO JV=1,KVX
         DO JL=2,KLX-1
           PY(JV,JL,JI) = PBI(JL-1)*PX(JV,JL-1,JI)&
-           &+PA (JL  )*PX(JV,JL  ,JI)&
-           &+PBS(JL  )*PX(JV,JL+1,JI)
+           & +PA (JL  )*PX(JV,JL  ,JI)&
+           & +PBS(JL  )*PX(JV,JL+1,JI)  
         ENDDO
       ENDDO
     ENDDO
@@ -172,8 +166,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('MXTRMA',1,ZHOOK_HANDLE)
 END SUBROUTINE MXTRMA
-
-
 

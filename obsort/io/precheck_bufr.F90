@@ -1,6 +1,6 @@
 SUBROUTINE precheck_bufr(log_io)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARCONST , ONLY : MAXFILENAME_LEN
 USE YOMSTDIN , ONLY : RUN_TYPE ,NUM_INPUT_FILES,CMA_NOBS ,&
@@ -11,14 +11,14 @@ USE YOMSIZEOF, ONLY : SIZEOF_INT
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in) :: log_io
+INTEGER(KIND=JPIM), intent(in) :: log_io
 !-----------------------------------------------------------------------
 !**   Open BUFR and read some crucial information for memory allocation
 
 ! === END OF INTERFACE BLOCK ===
 character(len=MAXFILENAME_LEN) inputfile
-INTEGER_M :: info(1), filesize, nobs
-INTEGER_M :: input, error_code, j, iretlock
+INTEGER(KIND=JPIM) :: info(1), filesize, nobs
+INTEGER(KIND=JPIM) :: input, error_code, j, iretlock
 logical io_error
 
 io_error = .FALSE.

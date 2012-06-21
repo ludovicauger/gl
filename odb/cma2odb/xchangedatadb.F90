@@ -1,9 +1,10 @@
 SUBROUTINE xchangedatadb(cdwhat, cdtable, cdview, &
-                         cdname_in, cdname_out, &
-                         khandle_in, khandle_out, &
-                         kall, ktype, kpools, kpoolids)
+ & cdname_in, cdname_out, &
+ & khandle_in, khandle_out, &
+ & kall, ktype, kpools, kpoolids) 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE str, only : toupper, tolower
 USE odbutil, only : ODB_getnames
@@ -19,24 +20,26 @@ INTERFACE
 #include "putatdb.h"
 END INTERFACE
 
-INTEGER_M, intent(in) :: khandle_in, khandle_out, kall, ktype, kpools
-INTEGER_M, intent(in) :: kpoolids(kpools)
+INTEGER(KIND=JPIM), intent(in) :: khandle_in, khandle_out, kall, ktype, kpools
+INTEGER(KIND=JPIM), intent(in) :: kpoolids(kpools)
 character(len=*), intent(in) :: cdwhat, cdtable, cdview, cdname_in, cdname_out
-character(len=64) clwhat, cltable, clview
-character(len=128) clACTIVERETR
+character(len=64) ::  clwhat, cltable, clview
+character(len=128) ::  clACTIVERETR
 character(len=64), allocatable :: cnames_in(:), cnames_out(:)
-INTEGER_M info(6), nidxin, nidxout
-logical LLrobhdr, LLrobody, LLsathdr, LLsatbody, &
-        LLsatpred, LLsatslev, LLsatmlev, &
-        LLtmp, LLmobhdr
-INTEGER_M, allocatable :: idx(:)
-INTEGER_M :: jpool, j, jcol, jrow, jpoolid, iret, jup
-INTEGER_M :: nrows, nra, ncols, icount, ime, itgtidx, isum
-REAL_B :: ZINFO(0)
-character(len=9) obsort_
+INTEGER(KIND=JPIM) :: info(6), nidxin, nidxout
+logical :: LLrobhdr, LLrobody, LLsathdr, LLsatbody, &
+ & LLsatpred, LLsatslev, LLsatmlev, &
+ & LLtmp, LLmobhdr 
+INTEGER(KIND=JPIM), allocatable :: idx(:)
+INTEGER(KIND=JPIM) :: jpool, j, jcol, jrow, jpoolid, iret, jup
+INTEGER(KIND=JPIM) :: nrows, nra, ncols, icount, ime, itgtidx, isum
+REAL(KIND=JPRB) :: ZINFO(0)
+character(len=9) ::  obsort_
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 
+IF (LHOOK) CALL DR_HOOK('XCHANGEDATADB',0,ZHOOK_HANDLE)
 clwhat = cdwhat
 CALL toupper(clwhat)
 
@@ -69,8 +72,9 @@ clview = trim(obsort_)//clwhat  ! Always shorter than (or equal) the length of c
 CALL toupper(clview)
 iret = 0
 CALL GETDB(clview, ktype, iret, info(4), 3, ZINFO, 0, &
-            MDIDB, MDIDB, -1, MDIDB, MDIDB, MDIDB)
+ & MDIDB, MDIDB, -1, MDIDB, MDIDB, MDIDB) 
 
+if (iret == 0 .AND. LHOOK) CALL DR_HOOK('XCHANGEDATADB',1,ZHOOK_HANDLE)
 if (iret == 0) return
 
 CALL setactivedb(cdname_out)
@@ -117,10 +121,10 @@ enddo
 if (ANY(idx(:) == 0)) then
   write(0,*) '*** Error in XCHANGEDATADB: idx=',idx(:)
   CALL abortdb('XCHANGEDATADB', &
-       'Source view "'//trim(clview)// &
-       '" does not have all the necessary columns '// &
-       'present in destination table "'//trim(cltable)//'"', &
-       COUNT(idx(:) == 0))
+   & 'Source view "'//trim(clview)// &
+   & '" does not have all the necessary columns '// &
+   & 'present in destination table "'//trim(cltable)//'"', &
+   & COUNT(idx(:) == 0)) 
 endif
 
 deallocate(cnames_in)
@@ -153,7 +157,7 @@ do jpool=1,kpools
   if (LLrobhdr) then
     allocate(ROBHDR(nra,0:ncols))
     CALL fillin(ROBHDR)
-  else if (LLmobhdr) then
+  ELSEIF (LLmobhdr) then
     allocate(MOBHDR(nra,0:ncols))
     CALL ifillin(MOBHDR)
     if (clwhat == 'INDEX' .and. MDB_ABNOB_AT_INDEX /= UNDEFDB_actual) then
@@ -169,22 +173,22 @@ do jpool=1,kpools
       MOBHDR(:,MDB_MAPOMM_AT_INDEX) = -abs(MDIDB) ! This abs() convention has to go !!
     endif
     if ((L_canari).and.(clwhat == 'INDEX')) MOBHDR(:,MDB_TSLOT_AT_INDEX)=1
-  else if (LLrobody) then
+  ELSEIF (LLrobody) then
     allocate(ROBODY(nra,0:ncols))
     CALL fillin(ROBODY)
-  else if (LLsathdr) then
+  ELSEIF (LLsathdr) then
     allocate(SATHDR(nra,0:ncols))
     CALL fillin(SATHDR)
-  else if (LLsatbody) then
+  ELSEIF (LLsatbody) then
     allocate(SATBODY(nra,0:ncols))
     CALL fillin(SATBODY)
-  else if (LLsatpred) then
+  ELSEIF (LLsatpred) then
     allocate(SATPRED(nra,0:ncols))
     CALL fillin(SATPRED)
-  else if (LLsatslev) then
+  ELSEIF (LLsatslev) then
     allocate(SATSLEV(nra,0:ncols))
     CALL fillin(SATSLEV)
-  else if (LLsatmlev) then
+  ELSEIF (LLsatmlev) then
     allocate(SATMLEV(nra,0:ncols))
     CALL fillin(SATMLEV)
   endif
@@ -222,13 +226,15 @@ if (associated(ROBSU)) then
   nullify(ROBSU)
 endif
 
-return
+IF (LHOOK) CALL DR_HOOK('XCHANGEDATADB',1,ZHOOK_HANDLE)
 
 CONTAINS
 
 SUBROUTINE fillin(array)
 implicit none
-REAL_B, intent(out) :: array(:,0:)
+REAL(KIND=JPRB), intent(out) :: array(:,0:)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('FILLIN',0,ZHOOK_HANDLE)
 do jcol=1,ncols
   jrow = 0
 !OCL NOVREC
@@ -240,11 +246,14 @@ do jcol=1,ncols
   enddo
 enddo
 if (jpool == 1) CALL mapvardb(1, cltable, ncols)
+IF (LHOOK) CALL DR_HOOK('FILLIN',1,ZHOOK_HANDLE)
 END SUBROUTINE fillin
 
 SUBROUTINE ifillin(array)
 implicit none
-INTEGER_M, intent(out) :: array(:,0:)
+INTEGER(KIND=JPIM), intent(out) :: array(:,0:)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('IFILLIN',0,ZHOOK_HANDLE)
 do jcol=1,ncols
   jrow = 0
 !OCL NOVREC
@@ -256,6 +265,7 @@ do jcol=1,ncols
   enddo
 enddo
 if (jpool == 1) CALL mapvardb(1, cltable, ncols)
+IF (LHOOK) CALL DR_HOOK('IFILLIN',1,ZHOOK_HANDLE)
 END SUBROUTINE ifillin
 
 END SUBROUTINE xchangedatadb

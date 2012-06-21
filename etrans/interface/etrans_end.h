@@ -30,7 +30,5 @@ SUBROUTINE ETRANS_END
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
-
 
 END SUBROUTINE ETRANS_END

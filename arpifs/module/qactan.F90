@@ -1,7 +1,6 @@
 MODULE QACTAN
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -23,10 +22,10 @@ SAVE
 !  ALONEB : eastern boundary of analysis area
 !-----------------------------------------------------------------------
 
-INTEGER_M :: NCANLI, NCANLS
+INTEGER(KIND=JPIM) :: NCANLI, NCANLS
 
-REAL_B :: ALATNB, ALATSB, ALONWB, ALONEB
+REAL(KIND=JPRB) :: ALATNB, ALATSB, ALONWB, ALONEB
 
-LOGICAL LANMASK
+LOGICAL :: LANMASK
 
 END MODULE QACTAN

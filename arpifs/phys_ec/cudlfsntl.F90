@@ -1,19 +1,19 @@
 SUBROUTINE CUDLFSNTL &
-    &(KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
-     &KCBOT,    KCTOP,    LDLAND,   LDCUM,&
-     &PTENH5,   PQENH5,   PUEN5,    PVEN5,&
-     &PTEN5,    PQSEN5,   PGEO5,&
-     &PGEOH5,   PAPH5,    PTU5,     PQU5,     PLU5,&
-     &PUU5,     PVU5,     PMFUB5,   PRFL5,&
-     &PTD5,     PQD5,     PUD5,     PVD5,&
-     &PMFD5,    PMFDS5,   PMFDQ5,   PDMFDP5,&
-     &KDTOP,    LDDRAF,&
-     &PTENH,    PQENH,    PUEN,     PVEN,&
-     &PTEN,     PQSEN,    PGEO,&
-     &PGEOH,    PAPH,     PTU,      PQU,      PLU,&
-     &PUU,      PVU,      PMFUB,    PRFL,&
-     &PTD,      PQD,      PUD,      PVD,&
-     &PMFD,     PMFDS,    PMFDQ,    PDMFDP         )
+ & (KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+ & KCBOT,    KCTOP,    LDLAND,   LDCUM,&
+ & PTENH5,   PQENH5,   PUEN5,    PVEN5,&
+ & PTEN5,    PQSEN5,   PGEO5,&
+ & PGEOH5,   PAPH5,    PTU5,     PQU5,     PLU5,&
+ & PUU5,     PVU5,     PMFUB5,   PRFL5,&
+ & PTD5,     PQD5,     PUD5,     PVD5,&
+ & PMFD5,    PMFDS5,   PMFDQ5,   PDMFDP5,&
+ & KDTOP,    LDDRAF,&
+ & PTENH,    PQENH,    PUEN,     PVEN,&
+ & PTEN,     PQSEN,    PGEO,&
+ & PGEOH,    PAPH,     PTU,      PQU,      PLU,&
+ & PUU,      PVU,      PMFUB,    PRFL,&
+ & PTD,      PQD,      PUD,      PVD,&
+ & PMFD,     PMFDS,    PMFDQ,    PDMFDP         )  
 
 !          THIS ROUTINE CALCULATES LEVEL OF FREE SINKING FOR
 !          CUMULUS DOWNDRAFTS AND SPECIFIES T,Q,U AND V VALUES
@@ -134,85 +134,97 @@ SUBROUTINE CUDLFSNTL &
 !          MODIFICATIONS
 !          -------------
 !             92-09-21 : Update to Cy44      J.-J. MORCRETTE
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RCPD     ,RETV     ,RLVTT    ,RLSTT    ,RTT
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
-            &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
-            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
-            &RTWAT_RTICE_R      ,RTWAT_RTICECU_R
+ & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
+ & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
+ & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
 USE YOECUMF  , ONLY : RMFDEPS  ,LMFDD    ,LMFDUDV
 USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KCBOT(KLON) ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KCTOP(KLON) ! Argument NOT used
+LOGICAL                          :: LDLAND(KLON) ! Argument NOT used
+LOGICAL                          :: LDCUM(KLON) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENH5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQENH5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUEN5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVEN5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTEN5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQSEN5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEO5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOH5(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH5(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTU5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQU5(KLON,KLEV) 
+REAL(KIND=JPRB)                  :: PLU5(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUU5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVU5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMFUB5(KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRFL5(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTD5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQD5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUD5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVD5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMFD5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFDS5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFDQ5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDMFDP5(KLON,KLEV) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KDTOP(KLON) 
+LOGICAL           ,INTENT(OUT)   :: LDDRAF(KLON) 
+REAL(KIND=JPRB)                  :: PTENH(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PQENH(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PUEN(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PVEN(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PTEN(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PQSEN(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PGEO(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PGEOH(KLON,KLEV+1) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PAPH(KLON,KLEV+1) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PTU(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PQU(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PLU(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PUU(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PVU(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PMFUB(KLON) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PRFL(KLON) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PTD(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PQD(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PUD(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PVD(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PMFD(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PMFDS(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PMFDQ(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PDMFDP(KLON,KLEV) ! Argument NOT used
+INTEGER(KIND=JPIM) ::            IKHSMIN(KLON)
+REAL(KIND=JPRB) ::     ZTENWB5(KLON,KLEV),     ZQENWB5(KLON,KLEV),&
+ & ZCOND5(KLON),           ZPH5(KLON),&
+ & ZHSMIN5(KLON)  
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KLEV
-INTEGER_M :: KLON
-INTEGER_M :: KTDIA
+LOGICAL ::  LLO2(KLON)
 
+INTEGER(KIND=JPIM) :: ICALL, IK, IKE, IS, JK, JL
 
+REAL(KIND=JPRB) :: ZBUO5, ZFOEEWI5, ZFOEEWL5, ZHSK5,&
+ & ZMFTOP5, ZOEALFA5, ZOELHM5, ZQTEST5, ZTARG5, &
+ & ZTTEST5  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
-REAL_B ::     PTENH5(KLON,KLEV),      PQENH5(KLON,KLEV),&
-         &PUEN5(KLON,KLEV),       PVEN5(KLON,KLEV),&
-         &PTEN5(KLON,KLEV),       PQSEN5(KLON,KLEV),&
-         &PGEO5(KLON,KLEV),&
-         &PGEOH5(KLON,KLEV+1),    PAPH5(KLON,KLEV+1),&
-         &PTU5(KLON,KLEV),        PQU5(KLON,KLEV),&
-         &PUU5(KLON,KLEV),        PVU5(KLON,KLEV),&
-         &PLU5(KLON,KLEV),&
-         &PMFUB5(KLON),           PRFL5(KLON)
-
-REAL_B ::     PTENH(KLON,KLEV),       PQENH(KLON,KLEV),&
-         &PUEN(KLON,KLEV),        PVEN(KLON,KLEV),&
-         &PTEN(KLON,KLEV),        PQSEN(KLON,KLEV),&
-         &PGEO(KLON,KLEV),&
-         &PGEOH(KLON,KLEV+1),     PAPH(KLON,KLEV+1),&
-         &PTU(KLON,KLEV),         PQU(KLON,KLEV),&
-         &PUU(KLON,KLEV),         PVU(KLON,KLEV),&
-         &PLU(KLON,KLEV),&
-         &PMFUB(KLON),            PRFL(KLON)
-
-REAL_B ::     PTD5(KLON,KLEV),        PQD5(KLON,KLEV),&
-         &PUD5(KLON,KLEV),        PVD5(KLON,KLEV),&
-         &PMFD5(KLON,KLEV),       PMFDS5(KLON,KLEV),&
-         &PMFDQ5(KLON,KLEV),      PDMFDP5(KLON,KLEV)
-
-REAL_B ::     PTD(KLON,KLEV),         PQD(KLON,KLEV),&
-         &PUD(KLON,KLEV),         PVD(KLON,KLEV),&
-         &PMFD(KLON,KLEV),        PMFDS(KLON,KLEV),&
-         &PMFDQ(KLON,KLEV),       PDMFDP(KLON,KLEV)
-
-INTEGER_M ::  KCBOT(KLON),            KCTOP(KLON),&
-         &KDTOP(KLON),            IKHSMIN(KLON)
-LOGICAL  LDLAND(KLON),           LDCUM(KLON),LDDRAF(KLON)
-
-REAL_B ::     ZTENWB5(KLON,KLEV),     ZQENWB5(KLON,KLEV),&
-         &ZCOND5(KLON),           ZPH5(KLON),&
-         &ZHSMIN5(KLON)
-
-REAL_B ::     ZTENWB(KLON,KLEV),      ZQENWB(KLON,KLEV),&
-         &ZCOND(KLON),            ZPH(KLON),&
-         &ZHSMIN(KLON)
-LOGICAL  LLO2(KLON)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ICALL, IK, IKE, IS, JK, JL
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZBUO5, ZFOEEWI5, ZFOEEWL5, ZHSK5,&
-          &ZMFTOP5, ZOEALFA5, ZOELHM5, ZQTEST5, ZTARG5, &
-          &ZTTEST5
-
+#include "cuadjtq.intfb.h"
 
 #include "fcttre.h"
 !----------------------------------------------------------------------
@@ -220,7 +232,7 @@ REAL_B :: ZBUO5, ZFOEEWI5, ZFOEEWL5, ZHSK5,&
 !     1.           SET DEFAULT VALUES FOR DOWNDRAFTS
 !                  ---------------------------------
 
-
+IF (LHOOK) CALL DR_HOOK('CUDLFSNTL',0,ZHOOK_HANDLE)
 DO JL=KIDIA,KFDIA
   LDDRAF(JL)=.FALSE.
   KDTOP(JL)=KLEV+1
@@ -229,7 +241,6 @@ DO JL=KIDIA,KFDIA
 ENDDO
 
 IF(.NOT.LMFDD) GO TO 300
-
 
 !----------------------------------------------------------------------
 
@@ -253,15 +264,14 @@ IF(.NOT.LMFDD) GO TO 300
 !                  EVAPORATION OF RAIN AND CLOUD WATER)
 !                  ----------------------------------------------------
 
-
 DO JK=3,KLEV-2
   DO JL=KIDIA,KFDIA
     IF (LPHYLIN) THEN
       ZTARG5=PTEN5(JL,JK)
-      ZOEALFA5=_HALF_*(TANH(RLPAL1*(ZTARG5-RLPTRC))+_ONE_)
+      ZOEALFA5=0.5_JPRB*(TANH(RLPAL1*(ZTARG5-RLPTRC))+1.0_JPRB)
       ZFOEEWL5=R2ES*EXP(R3LES*(ZTARG5-RTT)/(ZTARG5-R4LES))
       ZFOEEWI5=R2ES*EXP(R3IES*(ZTARG5-RTT)/(ZTARG5-R4IES))
-      ZOELHM5 =ZOEALFA5*ZFOEEWL5+(_ONE_-ZOEALFA5)*ZFOEEWI5
+      ZOELHM5 =ZOEALFA5*ZFOEEWL5+(1.0_JPRB-ZOEALFA5)*ZFOEEWI5
       ZHSK5=RCPD*PTEN5(JL,JK)+PGEO5(JL,JK)+ZOELHM5           *PQSEN5(JL,JK)
     ELSE
       ZHSK5=RCPD*PTEN5(JL,JK)+PGEO5(JL,JK)+FOELHM(PTEN5(JL,JK))*PQSEN5(JL,JK)
@@ -275,7 +285,6 @@ ENDDO
 IKE=KLEV-3
 DO JK=3,IKE
 
-
 !     2.1          CALCULATE WET-BULB TEMPERATURE AND MOISTURE
 !                  FOR ENVIRONMENTAL AIR IN *CUADJTQ*
 !                  -------------------------------------------
@@ -286,9 +295,9 @@ DO JK=3,IKE
     ZQENWB5(JL,JK)=PQENH5(JL,JK)
     ZPH5(JL)=PAPH5(JL,JK)
     LLO2(JL)=&
-     &LDCUM(JL).AND.PRFL5(JL) > _ZERO_.AND..NOT.LDDRAF(JL).AND.&
-     &(JK < KCBOT(JL).AND.JK > KCTOP(JL)).AND.&
-     &JK >= IKHSMIN(JL)
+     & LDCUM(JL).AND.PRFL5(JL) > 0.0_JPRB.AND..NOT.LDDRAF(JL).AND.&
+     & (JK < KCBOT(JL).AND.JK > KCTOP(JL)).AND.&
+     & JK >= IKHSMIN(JL)  
     IF(LLO2(JL))THEN
       IS=IS+1
     ENDIF
@@ -304,9 +313,9 @@ DO JK=3,IKE
 !     *   , ZPH,      ZTENWB,   ZQENWB,   LLO2,     ICALL)
 
   CALL CUADJTQ &
-   &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
-   &, IK &
-   &, ZPH5,     ZTENWB5,  ZQENWB5,  LLO2,     ICALL)
+   & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+   & IK,&
+   & ZPH5,     ZTENWB5,  ZQENWB5,  LLO2,     ICALL)  
 
 !     2.2          DO MIXING OF CUMULUS AND ENVIRONMENTAL AIR
 !                  AND CHECK FOR NEGATIVE BUOYANCY.
@@ -317,13 +326,13 @@ DO JK=3,IKE
 !OCL NOVREC
   DO JL=KIDIA,KFDIA
     IF(LLO2(JL)) THEN
-      ZTTEST5=_HALF_*(PTU5(JL,JK)+ZTENWB5(JL,JK))
-      ZQTEST5=_HALF_*(PQU5(JL,JK)+ZQENWB5(JL,JK))
-      ZBUO5=ZTTEST5*(_ONE_+RETV  *ZQTEST5)-&
-       &PTENH5(JL,JK)*(_ONE_+RETV  *PQENH5(JL,JK))
+      ZTTEST5=0.5_JPRB*(PTU5(JL,JK)+ZTENWB5(JL,JK))
+      ZQTEST5=0.5_JPRB*(PQU5(JL,JK)+ZQENWB5(JL,JK))
+      ZBUO5=ZTTEST5*(1.0_JPRB+RETV  *ZQTEST5)-&
+       & PTENH5(JL,JK)*(1.0_JPRB+RETV  *PQENH5(JL,JK))  
       ZCOND5(JL)=PQENH5(JL,JK)-ZQENWB5(JL,JK)
       ZMFTOP5=-RMFDEPS*PMFUB5(JL)
-      IF(ZBUO5 < _ZERO_.AND.PRFL5(JL) > 10._JPRB*ZMFTOP5*ZCOND5(JL)) THEN
+      IF(ZBUO5 < 0.0_JPRB.AND.PRFL5(JL) > 10._JPRB*ZMFTOP5*ZCOND5(JL)) THEN
         KDTOP(JL)=JK
         LDDRAF(JL)=.TRUE.
         PTD5(JL,JK)=ZTTEST5
@@ -331,16 +340,16 @@ DO JK=3,IKE
         PMFD5(JL,JK)=ZMFTOP5
         PMFDS5(JL,JK)=PMFD5(JL,JK)*(RCPD*PTD5(JL,JK)+PGEOH5(JL,JK))
         PMFDQ5(JL,JK)=PMFD5(JL,JK)*PQD5(JL,JK)
-        PDMFDP5(JL,JK-1)=-_HALF_*PMFD5(JL,JK)*ZCOND5(JL)
+        PDMFDP5(JL,JK-1)=-0.5_JPRB*PMFD5(JL,JK)*ZCOND5(JL)
         PRFL5(JL)=PRFL5(JL)+PDMFDP5(JL,JK-1)
       ENDIF
     ENDIF
   ENDDO
   IF(LMFDUDV) THEN
     DO JL=KIDIA,KFDIA
-      IF(PMFD5(JL,JK) < _ZERO_) THEN
-        PUD5(JL,JK)=_HALF_*(PUU5(JL,JK)+PUEN5(JL,JK-1))
-        PVD5(JL,JK)=_HALF_*(PVU5(JL,JK)+PVEN5(JL,JK-1))
+      IF(PMFD5(JL,JK) < 0.0_JPRB) THEN
+        PUD5(JL,JK)=0.5_JPRB*(PUU5(JL,JK)+PUEN5(JL,JK-1))
+        PVD5(JL,JK)=0.5_JPRB*(PVU5(JL,JK)+PVEN5(JL,JK-1))
       ENDIF
     ENDDO
   ENDIF
@@ -349,5 +358,5 @@ ENDDO
 
 300 CONTINUE
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CUDLFSNTL',1,ZHOOK_HANDLE)
 END SUBROUTINE CUDLFSNTL

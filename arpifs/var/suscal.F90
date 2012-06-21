@@ -1,18 +1,18 @@
 SUBROUTINE SUSCAL
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NUMP     ,NFD2D
-USE YOMDIMO  , ONLY : NOBTOV
 USE YOMDYN   , ONLY : SIDELP   ,REFGEO   ,SITR     ,&
-            &SIRPRG   ,SIRPRN
+ & SIRPRG   ,SIRPRN  
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF    ,NCNTVAR  ,LGUESS   ,LBACKG
 USE YOMCST   , ONLY : RCPD     ,RLVTT
 USE YOMLAP   , ONLY : NASM0    ,MYMS     ,RLAPIN   ,RLAPDI
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,&
-            &SPT      ,SPQ     ,SPSP     ,SPOR     ,SPGFL
-USE YOMCVA   , ONLY : NVAPARAM, SCALP_DV ,RSCALP_DV, SCALPSQRT_DV, RSCALPSQRT_DV
+ & SPT      ,SPQ     ,SPSP     ,SPGFL  
+USE YOMCVA   , ONLY : NVAPARAM, YSCALP ,YRSCALP, YSCALPSQRT, YRSCALPSQRT
 USE YOMVAR   , ONLY : LTOVSCV, LJCDFI, LMODERR, LAVARC
 USE YOMLCZ   , ONLY : NLANNORM ,COEQTERM ,LSCALC   ,LFORCE, L_UNPREDICTABLE_COMPONENTS
 USE YOMMP    , ONLY : MYPROC   ,MYLEVS   ,NPSP
@@ -84,35 +84,46 @@ USE CONTROL_VECTORS
 !     T. Bergot   98-08    : SCALP in FA format (601)
 !     Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !     Y.Tremolet  02-08-06 : Use control_vectors.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !    ----------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-TYPE(control_vector) :: ZSCAL
+TYPE(control_vector) :: YL_ZSCAL
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IESCA, ILEV, IM, INM, IOMASTER, IRET, JIR,&
-             &JLEV, JMLOC, JN, JSCALE, ii
+INTEGER(KIND=JPIM) :: IESCA, ILEV, IM, INM, IOMASTER, IRET, JIR,&
+ & JLEV, JMLOC, JN, JSCALE, ii  
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZMFACT, ZRGEO, ZSIQR, ZQFACT, ZFRAC, ZPRES
+REAL(KIND=JPRB) :: ZMFACT, ZRGEO, ZSIQR, ZQFACT, ZFRAC, ZPRES
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
+#include "cain.intfb.h"
+#include "cainin.intfb.h"
+#include "scaljgg.intfb.h"
+#include "scaljgs.intfb.h"
+#include "scalmerr.intfb.h"
+#include "supavarc.intfb.h"
+#include "suprepjcdfi.intfb.h"
+#include "wrtllcz.intfb.h"
+#include "wrtsv.intfb.h"
 
 !*       1.    Initialize spectral array (used as work space).
 !              -----------------------------------------------
 
 !*       1.0   DEFAULT VALUES.
 
+IF (LHOOK) CALL DR_HOOK('SUSCAL',0,ZHOOK_HANDLE)
 CALL GSTATS(1830,0)
-SPA3(:,:,:) = _ONE_
+SPA3(:,:,:) = 1.0_JPRB
 IF(NPSP == 1) THEN       ! I have surface pressure on my processor
-  SPA2(:,1:NFD2D)=_ONE_
+  SPA2(:,1:NFD2D)=1.0_JPRB
 ENDIF
-IF (LMODERR) SPMODERR=_ONE_
-IF(LTOVSCV) TOVSCVX(:,:)=_ONE_
+IF (LMODERR) SPMODERR=1.0_JPRB
+IF(LTOVSCV) TOVSCVX(:,:)=1.0_JPRB
 DO ii=1,NVAPARAM
-  ESTPARAM(ii)=_ONE_
+  ESTPARAM(ii)=1.0_JPRB
 ENDDO
 ZSIQR=1.E-5_JPRB
 
@@ -127,12 +138,12 @@ ZSIQR=1.E-5_JPRB
 !*       1.1  SCALAR PRODUCT ENERGY 3D
 
 IF((NCONF == 131 .AND..NOT.LGUESS).OR.&
- & (NCONF == 601 .AND. .NOT.L_UNPREDICTABLE_COMPONENTS) .OR. &
- & ANY(SPREAD(NCONF,1,4) == (/1,401,501,801/))) THEN
-  SPGFL(:,:,:) = _ZERO_
+   & (NCONF == 601 .AND. .NOT.L_UNPREDICTABLE_COMPONENTS) .OR. &
+   & ANY(SPREAD(NCONF,1,4) == (/1,401,501,801/))) THEN  
+  SPGFL(:,:,:) = 0.0_JPRB
   DO JMLOC=1,NUMP
     IM=MYMS(JMLOC)
-    ZMFACT=_ONE_+REAL(MIN(1,IM),JPRB)
+    ZMFACT=1.0_JPRB+REAL(MIN(1,IM),JPRB)
     DO JIR=0,MIN(1,IM)
       DO JN=IM,NSMAX
         INM=NASM0(IM)+(JN-IM)*2+JIR
@@ -140,59 +151,59 @@ IF((NCONF == 131 .AND..NOT.LGUESS).OR.&
           ILEV=MYLEVS(JLEV)
           IF(NCONF == 601) THEN
             IF(NLANNORM == 1) THEN
-              SPVOR(JLEV,INM)=-ZMFACT*RLAPIN(JN)*SIDELP(ILEV)/_TWO_
-              SPDIV(JLEV,INM)=-ZMFACT*RLAPIN(JN)*SIDELP(ILEV)/_TWO_
-              SPT(JLEV,INM)=ZMFACT*RCPD*SIDELP(ILEV)/SITR/_TWO_
+              SPVOR(JLEV,INM)=-ZMFACT*RLAPIN(JN)*SIDELP(ILEV)/2.0_JPRB
+              SPDIV(JLEV,INM)=-ZMFACT*RLAPIN(JN)*SIDELP(ILEV)/2.0_JPRB
+              SPT(JLEV,INM)=ZMFACT*RCPD*SIDELP(ILEV)/SITR/2.0_JPRB
               SPQ(JLEV,INM)=COEQTERM*ZMFACT &
-               &*( (RLVTT**2)/(RCPD*SITR) )&
-               &*SIDELP(ILEV)/_TWO_
+               & *( (RLVTT**2)/(RCPD*SITR) )&
+               & *SIDELP(ILEV)/2.0_JPRB  
             ELSEIF(NLANNORM == 2) THEN
-              SPVOR(JLEV,INM)=-ZMFACT*RLAPIN(JN)*SIDELP(ILEV)/_TWO_
-              SPDIV(JLEV,INM)=-ZMFACT*RLAPIN(JN)*SIDELP(ILEV)/_TWO_
-              SPT(JLEV,INM)=_ZERO_
-              SPQ(JLEV,INM)=_ZERO_
+              SPVOR(JLEV,INM)=-ZMFACT*RLAPIN(JN)*SIDELP(ILEV)/2.0_JPRB
+              SPDIV(JLEV,INM)=-ZMFACT*RLAPIN(JN)*SIDELP(ILEV)/2.0_JPRB
+              SPT(JLEV,INM)=0.0_JPRB
+              SPQ(JLEV,INM)=0.0_JPRB
             ELSEIF(NLANNORM == 3) THEN
-              SPVOR(JLEV,INM)=-ZMFACT*SIDELP(ILEV)/_TWO_
-              SPDIV(JLEV,INM)=_ZERO_
-              SPT(JLEV,INM)=_ZERO_
-              SPQ(JLEV,INM)=_ZERO_
+              SPVOR(JLEV,INM)=-ZMFACT*SIDELP(ILEV)/2.0_JPRB
+              SPDIV(JLEV,INM)=0.0_JPRB
+              SPT(JLEV,INM)=0.0_JPRB
+              SPQ(JLEV,INM)=0.0_JPRB
             ELSEIF(NLANNORM == 4) THEN
-              SPVOR(JLEV,INM)=+ZMFACT*(RLAPIN(JN)**2)*SIDELP(ILEV)/_TWO_
-              SPDIV(JLEV,INM)=_ZERO_
-              SPT(JLEV,INM)=_ZERO_
-              SPQ(JLEV,INM)=_ZERO_
+              SPVOR(JLEV,INM)=+ZMFACT*(RLAPIN(JN)**2)*SIDELP(ILEV)/2.0_JPRB
+              SPDIV(JLEV,INM)=0.0_JPRB
+              SPT(JLEV,INM)=0.0_JPRB
+              SPQ(JLEV,INM)=0.0_JPRB
             ELSEIF(NLANNORM == 5) THEN
-              SPVOR(JLEV,INM)=-ZMFACT*RLAPIN(JN)*SIDELP(ILEV)/_TWO_
-              SPDIV(JLEV,INM)=_ZERO_
-              SPT(JLEV,INM)=_ZERO_
-              SPQ(JLEV,INM)=_ZERO_
+              SPVOR(JLEV,INM)=-ZMFACT*RLAPIN(JN)*SIDELP(ILEV)/2.0_JPRB
+              SPDIV(JLEV,INM)=0.0_JPRB
+              SPT(JLEV,INM)=0.0_JPRB
+              SPQ(JLEV,INM)=0.0_JPRB
             ELSEIF(NLANNORM == 6) THEN
-              SPVOR(JLEV,INM)=_ONE_
-              SPDIV(JLEV,INM)=_ONE_
-              SPT(JLEV,INM)=_ONE_
-              SPQ(JLEV,INM)=_ONE_
+              SPVOR(JLEV,INM)=1.0_JPRB
+              SPDIV(JLEV,INM)=1.0_JPRB
+              SPT(JLEV,INM)=1.0_JPRB
+              SPQ(JLEV,INM)=1.0_JPRB
             ENDIF
           ELSE
-            SPVOR(JLEV,INM)=-ZMFACT*RLAPIN(JN)*SIDELP(ILEV)/_TWO_
-            SPDIV(JLEV,INM)=-ZMFACT*RLAPIN(JN)*SIDELP(ILEV)/_TWO_
-            SPT(JLEV,INM)=ZMFACT*RCPD*SIDELP(ILEV)/SITR/_TWO_
+            SPVOR(JLEV,INM)=-ZMFACT*RLAPIN(JN)*SIDELP(ILEV)/2.0_JPRB
+            SPDIV(JLEV,INM)=-ZMFACT*RLAPIN(JN)*SIDELP(ILEV)/2.0_JPRB
+            SPT(JLEV,INM)=ZMFACT*RCPD*SIDELP(ILEV)/SITR/2.0_JPRB
             IF(NCONF == 801) THEN
-              ZQFACT=_ZERO_
+              ZQFACT=0.0_JPRB
               ZFRAC =0.8
               ZPRES=VAH(ILEV)+VBH(ILEV)*1013.0E2
               IF ((ZPRES>3.E4).AND.(ZPRES<=8.E4)) THEN
                 ZQFACT=(ZPRES-30000.)/50000.
               ELSEIF(ZPRES>8.E4) THEN
                 ZQFACT=((ZFRAC-1.)*ZPRES+1013.0E2-&
-                        &80000.*ZFRAC)/(1013.0E2-80000.)
+                 & 80000.*ZFRAC)/(1013.0E2-80000.)  
               ENDIF
-              IF (ZQFACT /= _ZERO_) ZQFACT=1./ZQFACT 
+              IF (ZQFACT /= 0.0_JPRB) ZQFACT=1./ZQFACT 
 
               SPQ(JLEV,INM)=  COEQTERM*ZMFACT*ZQFACT &
-               &*( (RLVTT**2)/(RCPD*SITR) )&
-               &*SIDELP(ILEV)/_TWO_
+               & *( (RLVTT**2)/(RCPD*SITR) )&
+               & *SIDELP(ILEV)/2.0_JPRB  
             ELSE
-              SPQ(JLEV,INM)=ZMFACT*RLVTT*SIDELP(ILEV)/ZSIQR/_TWO_
+              SPQ(JLEV,INM)=ZMFACT*RLVTT*SIDELP(ILEV)/ZSIQR/2.0_JPRB
             ENDIF
           ENDIF
         ENDDO
@@ -202,22 +213,22 @@ IF((NCONF == 131 .AND..NOT.LGUESS).OR.&
 
   DO JMLOC=1,NUMP
     IM=MYMS(JMLOC)
-    ZMFACT=_ONE_+REAL(MIN(1,IM),JPRB)
+    ZMFACT=1.0_JPRB+REAL(MIN(1,IM),JPRB)
     DO JIR=0,MIN(1,IM)
       DO JN=IM,NSMAX
         INM=NASM0(IM)+(JN-IM)*2+JIR
         IF(NCONF == 601) THEN
           IF(NLANNORM == 1) THEN
-            SPSP(INM)=ZMFACT*SIRPRG/SIRPRN/_TWO_
+            SPSP(INM)=ZMFACT*SIRPRG/SIRPRN/2.0_JPRB
           ELSEIF(NLANNORM > 1.AND.NLANNORM <= 5) THEN
-            SPSP(INM)=_ZERO_
+            SPSP(INM)=0.0_JPRB
           ELSEIF(NLANNORM == 6) THEN
-            SPSP(INM)=_ONE_
+            SPSP(INM)=1.0_JPRB
           ENDIF
         ELSE
-          SPSP(INM)=ZMFACT*SIRPRG/SIRPRN/_TWO_
+          SPSP(INM)=ZMFACT*SIRPRG/SIRPRN/2.0_JPRB
         ENDIF
-        IF(LFORCE) SPSP(INM)=_ZERO_
+        IF(LFORCE) SPSP(INM)=0.0_JPRB
       ENDDO
     ENDDO
   ENDDO
@@ -228,7 +239,7 @@ IF( NCONF == 801 .AND. LBACKG) THEN
   CALL SCALJGS
   NCNTVAR=1
   SPQ(:,:)=COEQTERM*SPQ(:,:)
-END IF
+ENDIF
 
 !*       1.2   VORTICITY EQUATION MODEL
 !           (SCALAR PRODUCT ENSTROPHY OR ENERGY)
@@ -236,13 +247,13 @@ END IF
 IF(ANY(SPREAD(NCONF,1,3) == (/202,422,522/))) THEN
   DO JMLOC=1,NUMP
     IM=MYMS(JMLOC)
-    ZMFACT=_ONE_+REAL(MIN(1,IM),JPRB)
+    ZMFACT=1.0_JPRB+REAL(MIN(1,IM),JPRB)
     DO JIR=0,MIN(1,IM)
       DO JN=IM,NSMAX
         INM=NASM0(IM)+(JN-IM)*2+JIR
-        SPVOR(1,INM)=-ZMFACT*RLAPIN(JN)/_TWO_
-        SPDIV(1,INM)=_ZERO_
-        IF (NPSP == 1) SPSP (  INM)=_ZERO_
+        SPVOR(1,INM)=-ZMFACT*RLAPIN(JN)/2.0_JPRB
+        SPDIV(1,INM)=0.0_JPRB
+        IF (NPSP == 1) SPSP (  INM)=0.0_JPRB
       ENDDO
     ENDDO
   ENDDO
@@ -255,20 +266,19 @@ IF(ANY(SPREAD(NCONF,1,3) == (/201,421,521/))) THEN
   ZRGEO=REFGEO
   DO JMLOC=1,NUMP
     IM=MYMS(JMLOC)
-    ZMFACT=_ONE_+REAL(MIN(1,IM),JPRB)
+    ZMFACT=1.0_JPRB+REAL(MIN(1,IM),JPRB)
     DO JIR=0,MIN(1,IM)
       DO JN=IM,NSMAX
         INM=NASM0(IM)+(JN-IM)*2+JIR
-        SPVOR(1,INM)=-ZMFACT*RLAPIN(JN)*ZRGEO/_TWO_
-        SPDIV(1,INM)=-ZMFACT*RLAPIN(JN)*ZRGEO/_TWO_
+        SPVOR(1,INM)=-ZMFACT*RLAPIN(JN)*ZRGEO/2.0_JPRB
+        SPDIV(1,INM)=-ZMFACT*RLAPIN(JN)*ZRGEO/2.0_JPRB
         IF (NPSP == 1) THEN
-          SPSP (  INM)= ZMFACT/_TWO_
+          SPSP (  INM)= ZMFACT/2.0_JPRB
         ENDIF
       ENDDO
     ENDDO
   ENDDO
 ENDIF
-
 
 !*       1.5   3-D VARIATIONAL JOB
 
@@ -304,7 +314,7 @@ IF (LJBWAVELET) THEN
 !  CALL CAININ (ZSCAL)
   CALL ABOR1('LJBWAVELET not supported yet')
 ELSE
-  CALL CAININ(SCALP_DV)
+  CALL CAININ(YSCALP)
 ENDIF
 
 !     Overwrite SPA3-SPA2 and SPA1 to define the inner product for the Jc
@@ -322,29 +332,28 @@ ENDIF
 !           J=SCALP*(Xnstop - Xref)**2 ===> GradJ = Xnstop - Xref
 
 IF (NCONF == 801) THEN
-  SCALP_DV%data=_TWO_*SCALP_DV%data
+  YSCALP%data=2.0_JPRB*YSCALP%data
 ENDIF
 
 !*    2.2   Check positivness.
 
-IF (MINVAL(SCALP_DV%data)<_ZERO_) CALL ABOR1('SUSCAL:SCALP NEGATIVE')
+IF (MINVAL(YSCALP%data)<0.0_JPRB) CALL ABOR1('SUSCAL:SCALP NEGATIVE')
 
 !*    2.3   Get the SCALP for the wavelet Jb control variable
 
 IF (LJBWAVELET) THEN
   DO JSCALE=1,N_WAVELET_SCALES+1
-    CALL CAIN(SCALP_DV)
-!yt    CALL CAININ(SCALP_DV,JSCALE)
+    CALL CAIN(YSCALP)
+!yt    CALL CAININ(YSCALP,JSCALE)
     CALL ABOR1('LJBWAVELET not supported yet')
   ENDDO
 ENDIF
 
-SCALPSQRT_DV%data = SQRT(SCALP_DV%data)
-CALL INVERSE(SCALP_DV, RSCALP_DV)
-CALL INVERSE(SCALPSQRT_DV, RSCALPSQRT_DV)
+YSCALPSQRT%data = SQRT(YSCALP%data)
+CALL INVERSE(YSCALP, YRSCALP)
+CALL INVERSE(YSCALPSQRT, YRSCALPSQRT)
 
 !     2.4   Write the weight SCALP  
-
 
 IF(NCONF == 601) THEN
   IF(LSCALC) THEN
@@ -371,7 +380,7 @@ IF(NCONF == 601) THEN
       ENDIF
 
 !     Write using wrtllcz subroutine
-      CALL WRTLLCZ(IESCA,SCALP_DV)
+      CALL WRTLLCZ(IESCA,YSCALP)
 
       IF(MYPROC == IOMASTER) THEN
         IRET=0
@@ -390,24 +399,24 @@ IF(NCONF == 601) THEN
       WRITE(NULOUT,'('' >> Sub SUSCAL: ecriture fic FA'')')
       DO JMLOC=1,NUMP
         IM=MYMS(JMLOC)
-        ZMFACT=_ONE_+REAL(MIN(1,IM),JPRB)
+        ZMFACT=1.0_JPRB+REAL(MIN(1,IM),JPRB)
         DO JIR=0,MIN(1,IM)
           DO JN=IM,NSMAX
             INM=NASM0(IM)+(JN-IM)*2+JIR
             DO JLEV=1,NFLEVL
               ILEV=MYLEVS(JLEV)
               SPVOR(JLEV,INM)=SPVOR(JLEV,INM)&
-               &*RLAPDI(JN)*RLAPDI(JN)*RLAPDI(JN)
+               & *RLAPDI(JN)*RLAPDI(JN)*RLAPDI(JN)  
               SPDIV(JLEV,INM)=SPDIV(JLEV,INM)&
-               &*RLAPDI(JN)*RLAPDI(JN)*RLAPDI(JN)
+               & *RLAPDI(JN)*RLAPDI(JN)*RLAPDI(JN)  
             ENDDO
           ENDDO
         ENDDO
       ENDDO
-      CALL ALLOCATE_CTLVEC(ZSCAL)
-      CALL CAININ(ZSCAL)
-      CALL WRTSV(ZSCAL,0)
-      CALL DEALLOCATE_CTLVEC(ZSCAL)
+      CALL ALLOCATE_CTLVEC(YL_ZSCAL)
+      CALL CAININ(YL_ZSCAL)
+      CALL WRTSV(YL_ZSCAL,0)
+      CALL DEALLOCATE_CTLVEC(YL_ZSCAL)
     ENDIF
   ENDIF
 ENDIF
@@ -415,5 +424,5 @@ ENDIF
 9910 FORMAT(' >> Subroutine SUSCAL <<')
 9915 FORMAT(' - write SCALP in unit IESCA= ',I3)
 !      -----------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUSCAL',1,ZHOOK_HANDLE)
 END SUBROUTINE SUSCAL

@@ -3,13 +3,13 @@ SUBROUTINE fill_seqnolist(log_io, &
     &obs_seqno_offset,&
     &bufr_in)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in)       :: log_io
-INTEGER_M, intent(in)       :: &
+INTEGER(KIND=JPIM), intent(in)       :: log_io
+INTEGER(KIND=JPIM), intent(in)       :: &
     &list_length, bufrnobs, bufrlength
-INTEGER_M, intent(inout)    :: obs_seqno_offset
-INTEGER_M, intent(in), OPTIONAL :: bufr_in(:)
+INTEGER(KIND=JPIM), intent(inout)    :: obs_seqno_offset
+INTEGER(KIND=JPIM), intent(in), OPTIONAL :: bufr_in(:)
 END SUBROUTINE fill_seqnolist

@@ -29,17 +29,18 @@ SUBROUTINE ELSCOT1AD (PGM,PALFA,PGT1GMV,PGT1GMVS,PGT1GFL)
 !        P. Termonia 03-04-03 : implement Radnoti's new coupling design
 !        R.Brozkova 03-05-16 : coupling of the grid-point UA arrays
 !        G. Radnoti 03-10-07 : adaptation to GMV/GFL
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !---------------------------------------------------------------------- 
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
  
-USE YOMCT0   , ONLY :  NCONF    ,LNHDYN   ,& 
-            &LPC_OLD  ,LPC_NOTR 
+USE YOMCT0   , ONLY :      LNHDYN   , &
+ & LPC_OLD  ,LPC_NOTR   
 USE YOMDYN   , ONLY : NCURRENT_ITER 
-USE YEMCT0   , ONLY : NECOTL,NECOAD 
+USE YEMCT0   , ONLY : NECOAD 
 USE YOMDIM   , ONLY : NFLEVG  
 USE YEMDIM   , ONLY : NGALEF 
 USE YEMGT3B  , ONLY : NEDLST 
-USE YOMLUN   , ONLY : NULOUT 
 USE YEMDYN   , ONLY : NDIMCPL
 USE YOMGMV   , ONLY :  YT0 
   
@@ -47,56 +48,50 @@ USE YOMGMV   , ONLY :  YT0
  
 IMPLICIT NONE 
  
- 
 ! * DUMMY: 
  
- 
-REAL_B  :: PGT1GMV(NEDLST,NFLEVG,YT0%NDIM),& 
-         &   PGT1GMVS(NEDLST,YT0%NDIMS), &
-         &   PGT1GFL(NEDLST,NFLEVG,NDIMCPL) 
- 
-REAL_B :: PGM(NEDLST) 
-REAL_B :: PALFA(NEDLST,NGALEF) 
- 
+REAL(KIND=JPRB)                  :: PGM(NEDLST) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PALFA(NEDLST,NGALEF) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PGT1GMV(NEDLST,NFLEVG,YT0%NDIM) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PGT1GMVS(NEDLST,YT0%NDIMS) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PGT1GFL(NEDLST,NFLEVG,NDIMCPL) ! UNDETERMINED INTENT
 !---------------------------------------------------------------------- 
  
-! * LOCAL REAL ARRAYS: 
  
-REAL_B :: ZGT3GMV(NEDLST,NFLEVG,YT0%NDIM),& 
-         &   ZGT3GMVS(NEDLST,YT0%NDIMS), &
-         &   ZGT3GFL(NEDLST,NFLEVG,NDIMCPL) 
+REAL(KIND=JPRB) :: ZGT3GMV(NEDLST,NFLEVG,YT0%NDIM), &
+ & ZGT3GMVS(NEDLST,YT0%NDIMS), &
+ & ZGT3GFL(NEDLST,NFLEVG,NDIMCPL)   
  
-! * LOCAL INTEGER SCALARS: 
-INTEGER_M :: ITIMLEV
+INTEGER(KIND=JPIM) :: ITIMLEV
             
-! * LOCAL LOGICAL SCALARS: 
-LOGICAL ::   LLNO_TIME_INTER 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "esc2rad.intfb.h"
+#include "esrlxt1ad.intfb.h"
  
 !------------------------------------------------------------------------ 
 !*     2. COMPUTE ADRESSES 
 !        ---------------- 
 
-
- 
 !----------------------------------------------------------------------- 
  
 !          4.2  RELAXATION 
 !               ---------- 
 
- 
-CALL ESRLXT1AD(NGALEF,PALFA,PGM,ZGT3GMV,ZGT3GMVS,ZGT3GFL,PGT1GMV,& 
-  &   PGT1GMVS,PGT1GFL) 
+IF (LHOOK) CALL DR_HOOK('ELSCOT1AD',0,ZHOOK_HANDLE)
+CALL ESRLXT1AD(NGALEF,PALFA,PGM,ZGT3GMV,ZGT3GMVS,ZGT3GFL,PGT1GMV, &
+ & PGT1GMVS,PGT1GFL)   
  
 !--------------------------------------------------------------- 
 !*     3. COPY INTO GT3
 IF (NCURRENT_ITER>0.AND.((LPC_OLD.AND.LNHDYN).OR.LPC_NOTR)) THEN
-  ZGT3GMV=_ZERO_
-  ZGT3GMVS=_ZERO_
-  ZGT3GFL=_ZERO_
+  ZGT3GMV=0.0_JPRB
+  ZGT3GMVS=0.0_JPRB
+  ZGT3GFL=0.0_JPRB
 ENDIF
 IF (NECOAD == -1) THEN
   ITIMLEV=1
-    CALL ESC2RAD(ITIMLEV,ZGT3GMV,ZGT3GMVS,ZGT3GFL,NEDLST)
+  CALL ESC2RAD(ITIMLEV,ZGT3GMV,ZGT3GMVS,ZGT3GFL,NEDLST)
 ENDIF
-RETURN 
+IF (LHOOK) CALL DR_HOOK('ELSCOT1AD',1,ZHOOK_HANDLE)
 END SUBROUTINE ELSCOT1AD 

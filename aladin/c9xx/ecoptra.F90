@@ -13,7 +13,6 @@ SUBROUTINE ECOPTRA(CDCONF)
 !        Explicit arguments :     CDCONF - configuration of call
 !        --------------------
 
-
 !        Implicit arguments :      The additional state variables (the means
 !                                 of u and v) of the ALADIN model
 !        --------------------
@@ -42,40 +41,43 @@ SUBROUTINE ECOPTRA(CDCONF)
 !    R. El Khatib : 01-12-06 Cleaning sm variables
 !    G. Desroziers: 02-09-16 call ABORT if CDCONF = T
 !    C. Fischer   : 03-09-30 Phase to CY27 and correct wrong phasing
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NSTART   ,NSTOP
+USE YOMCT0   , ONLY : NSTART   
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NFLEVG
-USE YOMSP    , ONLY : SPA1	,SP5A1	 ,SP7A1
+USE YOMSP    , ONLY : SPA1    ,SP7A1
 USE YOMSPT7  , ONLY : SPA1T7
 USE YOMVAR   , ONLY : LTRREF
 USE YOMNMIA  , ONLY : NITNMI
 
 IMPLICIT NONE
 
-CHARACTER*1 CDCONF
+CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
+INTEGER(KIND=JPIM) :: JLEV, JVAR ,ISTEP
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!	LOCAL INTEGER SCALARS
-INTEGER_M :: JLEV, JVAR ,ISTEP
+#include "abor1.intfb.h"
 
-!	------------------------------------------------------------------
+!    ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('ECOPTRA',0,ZHOOK_HANDLE)
 IF(NSTEP==-999) THEN
- ISTEP=NSTART-NITNMI
+  ISTEP=NSTART-NITNMI
 ELSE
- ISTEP=NSTEP
+  ISTEP=NSTEP
 ENDIF
 
-!	------------------------------------------------------------------
+!    ------------------------------------------------------------------
 
 IF(LTRREF)THEN
 
-!*	 3.    WRITE Reference (needed for Jb) IN CORE.
-!		----------------------------------------
+!*     3.    WRITE Reference (needed for Jb) IN CORE.
+!        ----------------------------------------
 
   IF(CDCONF == 'T')THEN
     DO JVAR=1,2
@@ -84,10 +86,10 @@ IF(LTRREF)THEN
       ENDDO
     ENDDO
 
-!	------------------------------------------------------------------
+!    ------------------------------------------------------------------
 
-!*	 4.    Read Reference (needed for Jb) IN CORE.
-!		----------------------------------------
+!*     4.    Read Reference (needed for Jb) IN CORE.
+!        ----------------------------------------
 
   ELSEIF(CDCONF == 'B')THEN
     DO JVAR=1,2
@@ -98,7 +100,7 @@ IF(LTRREF)THEN
 
   ENDIF
 
-!	------------------------------------------------------------------
+!    ------------------------------------------------------------------
 
 ELSE
 
@@ -108,7 +110,7 @@ ELSE
 
 ENDIF
 
-!	------------------------------------------------------------------
+!    ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('ECOPTRA',1,ZHOOK_HANDLE)
 END SUBROUTINE ECOPTRA

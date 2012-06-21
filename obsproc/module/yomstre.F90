@@ -1,7 +1,7 @@
 MODULE YOMSTRE
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -28,15 +28,15 @@ IMPLICIT NONE
 !     NPCLOU        I       PARTLY CLOUDY
 !     NCLOUD        I       CLOUDY
 
-REAL_B :: RCLEAR
-REAL_B :: RPCLOU
-REAL_B :: RCLOUD
+REAL(KIND=JPRB) :: RCLEAR
+REAL(KIND=JPRB) :: RPCLOU
+REAL(KIND=JPRB) :: RCLOUD
 
 !-----------------------------------------------------------------------
 
-INTEGER_M :: NCLEAR
-INTEGER_M :: NPCLOU
-INTEGER_M :: NCLOUD
+INTEGER(KIND=JPIM) :: NCLEAR
+INTEGER(KIND=JPIM) :: NPCLOU
+INTEGER(KIND=JPIM) :: NCLOUD
 
 !-----------------------------------------------------------------------
 

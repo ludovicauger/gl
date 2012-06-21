@@ -14,7 +14,6 @@ SUBROUTINE SUCFU(KULOUT)
 !     EXPLICIT ARGUMENTS :  KULOUT
 !     --------------------
 
-
 !     IMPLICIT ARGUMENTS :
 !     --------------------
 !        COMMON  YOMCFU
@@ -53,64 +52,66 @@ SUBROUTINE SUCFU(KULOUT)
 !                              + filtered duration of precipitations
 !        Modified: 01-08-07 by R. El Khatib - pruning options
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULNAM
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMCFU   , ONLY : JPFUST   ,NCFUTS   ,NFRRC    ,NFRCFU   ,TYPE_CFU ,&
-           &NTYPCFU  ,NFDCFU   ,LCUMFU   ,LREACFU  ,LSTRD    ,LSTRC    ,&
-           &LSTRT    ,LFPLC    ,LFPLS    ,LFR      ,LAMIP    ,&
-           &LRAYS    ,LNEBTT   ,LFSF     ,LFSOIL   ,LNEBPAR  ,LTSTRD   ,&
-           &LTSTRC   ,LTSTRT   ,LTFPLC   ,LTFPLS   ,LTFR     ,&
-           &LTNEB    ,LFDUTP   ,LMOON    ,LFRRC
+ & NTYPCFU  ,NFDCFU   ,LCUMFU   ,LREACFU  ,LSTRD    ,LSTRC    ,&
+ & LSTRT    ,LFPLC    ,LFPLS    ,LFR      ,LAMIP    ,&
+ & LRAYS    ,LNEBTT   ,LFSF     ,LFSOIL   ,LNEBPAR  ,LTSTRD   ,&
+ & LTSTRC   ,LTSTRT   ,LTFPLC   ,LTFPLS   ,LTFR     ,&
+ & LTNEB    ,LFDUTP   ,LMOON    ,LFRRC  
 USE YOMPHY   , ONLY : LCONDWT  ,LNEIGE   ,LOZONE   ,LRAYFM15 ,LSOLV    ,&
-           &LFGEL
+ & LFGEL  
 USE YOERAD   , ONLY : NRADFR
 USE YOMRAD15 , ONLY : NRADFR15
 USE PTRGFU   , ONLY : MSTRDU   ,MSTRDV   ,MSTRCU   ,MSTRCV   ,MFDICQ   ,&
-           &MFDICS   ,MSTRTU   ,MSTRTV   ,MFDITQ   ,MFDITS   ,MFPLCL   ,&
-           &MFPLSL   ,MFPLCN   ,MFPLSN   ,MFCCQL   ,MFCCQN   ,MFCSQL   ,&
-           &MFCSQN   ,MFRSO    ,MFRTH    ,MFNEB    ,MWS      ,MSNS     ,&
-           &MQTOT    ,MFNEBT   ,MOZONT   ,MSPRES   ,MFCL     ,MFCS     ,&
-           &MFDISH   ,MFTOPH   ,MQICE    ,MQLI     ,MFRSOC0  ,MFRTHC0  ,&
-           &MFRSOPS  ,MFRSOPT  ,MFRSOLU  ,MFRSODS  ,MFRTHDS  ,MFCLL    ,&
-           &MFCLN    ,MFEVL    ,MFEVN    ,MFONTE   ,MFCHSP   ,MFEVV    ,&
-           &MFLWSP   ,MFTR     ,MRUISL   ,MRUISP   ,MRUISS   ,MNEBCON  ,&
-           &MNEBHAU  ,MNEBMOY  ,MNEBBAS  ,MFGEL    ,&
-           &MFGELS   ,MFRSOC1  ,MFRTHC1  ,MFDUTP
+ & MFDICS   ,MSTRTU   ,MSTRTV   ,MFDITQ   ,MFDITS   ,MFPLCL   ,&
+ & MFPLSL   ,MFPLCN   ,MFPLSN   ,MFCCQL   ,MFCCQN   ,MFCSQL   ,&
+ & MFCSQN   ,MFRSO    ,MFRTH    ,MFNEB    ,MWS      ,MSNS     ,&
+ & MQTOT    ,MFNEBT   ,MOZONT   ,MSPRES   ,MFCL     ,MFCS     ,&
+ & MFDISH   ,MFTOPH   ,MQICE    ,MQLI     ,MFRSOC0  ,MFRTHC0  ,&
+ & MFRSOPS  ,MFRSOPT  ,MFRSOLU  ,MFRSODS  ,MFRTHDS  ,MFCLL    ,&
+ & MFCLN    ,MFEVL    ,MFEVN    ,MFONTE   ,MFCHSP   ,MFEVV    ,&
+ & MFLWSP   ,MFTR     ,MRUISL   ,MRUISP   ,MRUISS   ,MNEBCON  ,&
+ & MNEBHAU  ,MNEBMOY  ,MNEBBAS  ,MFGEL    ,&
+ & MFGELS   ,MFRSOC1  ,MFRTHC1  ,MFDUTP  
 USE YOMCT0   , ONLY : LFPOS
 USE YOMCT0B  , ONLY : LECMWF
 USE FLUXES_TYPE, ONLY : TYPE_FLUX
 USE YOMSTA   , ONLY : STPRE
 USE YOMAFN   , ONLY : GFP_CBLD ,GFP_CCCC ,GFP_CCHS ,GFP_CWS  ,GFP_CVSS ,&
-          & GFP_CCP  ,GFP_CCSF ,GFP_CCVQ ,GFP_CCVS ,GFP_CCVU ,GFP_CCVV ,&
-          & GFP_CDRU ,GFP_CE   ,GFP_CEAS ,GFP_CETP ,GFP_CFON ,GFP_CHCC ,&
-          & GFP_CICE ,GFP_CIRU ,GFP_CLCC ,GFP_CLHE ,GFP_CLHS ,GFP_CLI  ,&
-          & GFP_CLSP ,GFP_CLSS ,GFP_CMCC ,GFP_CQTO ,GFP_CS   ,GFP_CDUTP,& 
-          & GFP_CSLH ,GFP_CSMR ,GFP_CSNS ,GFP_CSOC ,GFP_CSOD ,GFP_CSOP ,&
-          & GFP_CSRU ,GFP_CSSH ,GFP_CSSR ,GFP_CSTR ,GFP_CTCC ,GFP_CTHC ,&
-          & GFP_CTHD ,GFP_CTME ,GFP_CTO3 ,GFP_CTOP ,GFP_CTP  ,GFP_CTSP ,&
-          & GFP_CTUQ ,GFP_CTUS ,GFP_CUGW ,GFP_CUSS ,GFP_CVGW
+ & GFP_CCP  ,GFP_CCSF ,GFP_CCVQ ,GFP_CCVS ,GFP_CCVU ,GFP_CCVV ,&
+ & GFP_CDRU ,GFP_CE   ,GFP_CEAS ,GFP_CETP ,GFP_CFON ,GFP_CHCC ,&
+ & GFP_CICE ,GFP_CIRU ,GFP_CLCC ,GFP_CLHE ,GFP_CLHS ,GFP_CLI  ,&
+ & GFP_CLSP ,GFP_CLSS ,GFP_CMCC ,GFP_CQTO ,GFP_CS   ,GFP_CDUTP, &
+ & GFP_CSLH ,GFP_CSMR ,GFP_CSNS ,GFP_CSOC ,GFP_CSOD ,GFP_CSOP ,&
+ & GFP_CSRU ,GFP_CSSH ,GFP_CSSR ,GFP_CSTR ,GFP_CTCC ,GFP_CTHC ,&
+ & GFP_CTHD ,GFP_CTME ,GFP_CTO3 ,GFP_CTOP ,GFP_CTP  ,GFP_CTSP ,&
+ & GFP_CTUQ ,GFP_CTUS ,GFP_CUGW ,GFP_CUSS ,GFP_CVGW  
   
 IMPLICIT NONE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M, INTENT(IN) :: KULOUT
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
 !     PARAMETERS
-INTEGER_M, PARAMETER :: JPKIND=6
+INTEGER(KIND=JPIM), PARAMETER :: JPKIND=6
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IP, J, IPAR, IK, INF550, INF850, JF, JL, IADD
+INTEGER(KIND=JPIM) :: IP, J, IPAR, IK, INF550, INF850, JF, JL, IADD
 
-!     LOCAL INTEGER ARRAYS
-INTEGER_M :: INLEV(NFLEVG+1,JPKIND), ILEV(JPKIND), I1(1), IN(1)
+INTEGER(KIND=JPIM) :: INLEV(NFLEVG+1,JPKIND), ILEV(JPKIND), I1(1), IN(1)
 
-!     LOCAL CHARACTERS 
-CHARACTER(LEN=4) CLPRE(NFLEVG+1,JPKIND), CLEVS(1), CLL(1)
-CHARACTER(LEN=16) CLSU
+CHARACTER(LEN=4) ::  CLPRE(NFLEVG+1,JPKIND), CLEVS(1), CLL(1)
+CHARACTER(LEN=16) ::  CLSU
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "posnam.intfb.h"
+#include "seapre.intfb.h"
+#include "sucfufp.intfb.h"
 
 #include "namcfu.h"
 !      ----------------------------------------------------------------
@@ -118,9 +119,9 @@ CHARACTER(LEN=16) CLSU
 !*       1.    SET DEFAULT VALUES.
 !              -------------------
 
-
 !        1.1 Set implicit default values
 
+IF (LHOOK) CALL DR_HOOK('SUCFU',0,ZHOOK_HANDLE)
 LCUMFU = .FALSE.
 LREACFU= .FALSE.
 LSTRD  = .FALSE.
@@ -151,7 +152,6 @@ ENDDO
 NFRCFU   =20
 
 !        1.2 Modify default values according to LECMWF
-
 
 IF (LECMWF) THEN
 ELSE
@@ -237,7 +237,6 @@ INLEV(2,IK)=NFLEVG
 IK=5
 ILEV(IK)=1
 CLPRE(1,IK)=CLEVS(1)
-
 
 !        3.2 Setup descripors
 
@@ -627,54 +626,54 @@ WRITE(UNIT=KULOUT,FMT='('' NFRCFU = '',I6)')NFRCFU
 WRITE(UNIT=KULOUT,FMT='('' NCFUTS = '',40(1X,I1,1X))')NCFUTS
 IF (LCUMFU) THEN
   WRITE(UNIT=KULOUT,FMT='('' LSTRD  = '',L2,'' LSTRC  = '',L2 &
-   &,'' LSTRT  = '',L2,'' LFPLC  = '',L2,'' LFPLS  = '',L2 &
-   &,'' LFR    = '',L2,'' LFSOIL = '',L2 &
-   &,'' LNEBTT = '',L2,'' LFSF   = '',L2,'' LNEBPAR= '',L2 &
-   &,'' LAMIP  = '',L2,'' LRAYS  = '',L2,'' LFRRC  = '',L2 &
-   &,'' LFDUTP = '',L2,'' LMOON  = '',L2 &
-   &)')&
-   &LSTRD,LSTRC,LSTRT,LFPLC,LFPLS,LFR,LFSOIL,LNEBTT,LFSF,LNEBPAR,LAMIP &
-   &,LRAYS,LFRRC,LFDUTP,LMOON
+   & ,'' LSTRT  = '',L2,'' LFPLC  = '',L2,'' LFPLS  = '',L2 &
+   & ,'' LFR    = '',L2,'' LFSOIL = '',L2 &
+   & ,'' LNEBTT = '',L2,'' LFSF   = '',L2,'' LNEBPAR= '',L2 &
+   & ,'' LAMIP  = '',L2,'' LRAYS  = '',L2,'' LFRRC  = '',L2 &
+   & ,'' LFDUTP = '',L2,'' LMOON  = '',L2 &
+   & )')&
+   & LSTRD,LSTRC,LSTRT,LFPLC,LFPLS,LFR,LFSOIL,LNEBTT,LFSF,LNEBPAR,LAMIP &
+   & ,LRAYS,LFRRC,LFDUTP,LMOON  
   WRITE(UNIT=KULOUT,FMT='('' LTSTRD  = '',L2,'' LTSTRC  = '',L2 &
-   &,'' LTSTRT  = '',L2,'' LTFPLC  = '',L2,'' LTFPLS  = '',L2 &
-   &,'' LTFR    = '',L2,'' LTNEB   = '',L2)')&
-   &LTSTRD,LTSTRC,LTSTRT,LTFPLC,LTFPLS,LTFR,LTNEB
+   & ,'' LTSTRT  = '',L2,'' LTFPLC  = '',L2,'' LTFPLS  = '',L2 &
+   & ,'' LTFR    = '',L2,'' LTNEB   = '',L2)')&
+   & LTSTRD,LTSTRC,LTSTRT,LTFPLC,LTFPLS,LTFR,LTNEB  
   WRITE(UNIT=KULOUT,FMT='('' NFRRC = '',I8)') NFRRC
   WRITE(UNIT=KULOUT,FMT='('' MSTRDU = '',I2,'' MSTRDV = '',I2 &
-   &,'' MSTRCU = '',I2,'' MSTRCV = '',I2,'' MFDICQ = '',I2,'' MFDICS = '',I2 &
-   &,'' MSTRTU = '',I2,'' MSTRTV = '',I2,'' MFDITQ = '',I2,'' MFDITS = '',I2 &
-   &,'' MFPLCL = '',I2,'' MFPLSL = '',I2,'' MFPLCN = '',I2,'' MFPLSN = '',I2 &
-   &,'' MFCCQL = '',I2,'' MFCCQN = '',I2,'' MFCSQL = '',I2,'' MFCSQN = '',I2 &
-   &,'' MFRSO  = '',I2,'' MFRTH  = '',I2,'' MFNEB  = '',I2,'' MWS    = '',I2 &
-   &,'' MSNS   = '',I2,'' MQTOT  = '',I2,'' MFNEBT = '',I2,'' MOZONT = '',I2 &
-   &,'' MSPRES = '',I2,'' MFCL   = '',I2,'' MFCS   = '',I2,'' MFDISH = '',I2 &
-   &,'' MFTOPH = '',I2,'' MQICE  = '',I2,'' MQLI   = '',I2,'' MFRSOC0= '',I2 &
-   &,'' MFRTHC0= '',I2,'' MFRSOPS= '',I2,'' MFRSOPT= '',I2,'' MFRSOLU= '',I2 &
-   &,'' MFRSODS= '',I2,'' MFRTHDS= '',I2,'' MFCLL  = '',I2,'' MFCLN  = '',I2 &
-   &,'' MFEVL  = '',I2,'' MFEVN  = '',I2,'' MFONTE = '',I2,'' MFCHSP = '',I2 &
-   &,'' MFEVV  = '',I2,'' MFLWSP = '',I2,'' MFTR   = '',I2,'' MRUISL = '',I2 &
-   &,'' MRUISP = '',I2,'' MRUISS = '',I2,'' MNEBCON= '',I2,'' MNEBHAU= '',I2 &
-   &,'' MNEBMOY= '',I2,'' MFGEL  = '',I2,'' MFGELS = '',I2,'' MNEBBAS= '',I2 &
-   &,'' MFRSOC1= '',I2,'' MFRTHC1= '',I2,'' MFDUTP = '',I2 &
-   &)') &
+   & ,'' MSTRCU = '',I2,'' MSTRCV = '',I2,'' MFDICQ = '',I2,'' MFDICS = '',I2 &
+   & ,'' MSTRTU = '',I2,'' MSTRTV = '',I2,'' MFDITQ = '',I2,'' MFDITS = '',I2 &
+   & ,'' MFPLCL = '',I2,'' MFPLSL = '',I2,'' MFPLCN = '',I2,'' MFPLSN = '',I2 &
+   & ,'' MFCCQL = '',I2,'' MFCCQN = '',I2,'' MFCSQL = '',I2,'' MFCSQN = '',I2 &
+   & ,'' MFRSO  = '',I2,'' MFRTH  = '',I2,'' MFNEB  = '',I2,'' MWS    = '',I2 &
+   & ,'' MSNS   = '',I2,'' MQTOT  = '',I2,'' MFNEBT = '',I2,'' MOZONT = '',I2 &
+   & ,'' MSPRES = '',I2,'' MFCL   = '',I2,'' MFCS   = '',I2,'' MFDISH = '',I2 &
+   & ,'' MFTOPH = '',I2,'' MQICE  = '',I2,'' MQLI   = '',I2,'' MFRSOC0= '',I2 &
+   & ,'' MFRTHC0= '',I2,'' MFRSOPS= '',I2,'' MFRSOPT= '',I2,'' MFRSOLU= '',I2 &
+   & ,'' MFRSODS= '',I2,'' MFRTHDS= '',I2,'' MFCLL  = '',I2,'' MFCLN  = '',I2 &
+   & ,'' MFEVL  = '',I2,'' MFEVN  = '',I2,'' MFONTE = '',I2,'' MFCHSP = '',I2 &
+   & ,'' MFEVV  = '',I2,'' MFLWSP = '',I2,'' MFTR   = '',I2,'' MRUISL = '',I2 &
+   & ,'' MRUISP = '',I2,'' MRUISS = '',I2,'' MNEBCON= '',I2,'' MNEBHAU= '',I2 &
+   & ,'' MNEBMOY= '',I2,'' MFGEL  = '',I2,'' MFGELS = '',I2,'' MNEBBAS= '',I2 &
+   & ,'' MFRSOC1= '',I2,'' MFRTHC1= '',I2,'' MFDUTP = '',I2 &
+   & )') &
    & MSTRDU,MSTRDV,MSTRCU,MSTRCV,MFDICQ,MFDICS,MSTRTU,MSTRTV,MFDITQ,MFDITS,&
-   &MFPLCL,MFPLSL,MFPLCN,MFPLSN,MFCCQL,MFCCQN,MFCSQL,MFCSQN,MFRSO,MFRTH,MFNEB,&
-   &MWS,MSNS,MQTOT,MFNEBT,MOZONT,MSPRES,MFCL,MFCS,MFDISH,MFTOPH,MQICE,MQLI,&
-   &MFRSOC0,MFRTHC0,MFRSOPS,MFRSOPT,MFRSOLU,MFRSODS,MFRTHDS,MFCLL,MFCLN,MFEVL,&
-   &MFEVN,MFONTE,MFCHSP,MFEVV,MFLWSP,MFTR,MRUISL,MRUISP,MRUISS,MNEBCON,&
-   &MNEBHAU,MNEBMOY,MFGEL,MFGELS,MNEBBAS,MFRSOC1,MFRTHC1,MFDUTP
+   & MFPLCL,MFPLSL,MFPLCN,MFPLSN,MFCCQL,MFCCQN,MFCSQL,MFCSQN,MFRSO,MFRTH,MFNEB,&
+   & MWS,MSNS,MQTOT,MFNEBT,MOZONT,MSPRES,MFCL,MFCS,MFDISH,MFTOPH,MQICE,MQLI,&
+   & MFRSOC0,MFRTHC0,MFRSOPS,MFRSOPT,MFRSOLU,MFRSODS,MFRTHDS,MFCLL,MFCLN,MFEVL,&
+   & MFEVN,MFONTE,MFCHSP,MFEVV,MFLWSP,MFTR,MRUISL,MRUISP,MRUISS,MNEBCON,&
+   & MNEBHAU,MNEBMOY,MFGEL,MFGELS,MNEBBAS,MFRSOC1,MFRTHC1,MFDUTP  
   WRITE(UNIT=KULOUT,&
-   &FMT='('' THE FOLLOWING CUMULATED FLUXES WILL BE HANDLED : '')')
+   & FMT='('' THE FOLLOWING CUMULATED FLUXES WILL BE HANDLED : '')')  
   DO JF=1,NTYPCFU
     DO JL=1,TYPE_CFU(JF)%ILEV
       IF (TYPE_CFU(JF)%CLPREF(JL) == CLEVS(1)) THEN
         WRITE(UNIT=KULOUT,FMT='(A1,I3.3,A12,10X, ''PARITY = '',I1)') &
-         &TRIM(TYPE_CFU(JF)%CLPREF(JL)),TYPE_CFU(JF)%INUMLEV(JL),&
-         &TYPE_CFU(JF)%CLSUFF,TYPE_CFU(JF)%IPARITY
+         & TRIM(TYPE_CFU(JF)%CLPREF(JL)),TYPE_CFU(JF)%INUMLEV(JL),&
+         & TYPE_CFU(JF)%CLSUFF,TYPE_CFU(JF)%IPARITY  
       ELSE
         WRITE(UNIT=KULOUT,FMT='(A16,10X, ''PARITY = '',I1)') &
-        &TRIM(TYPE_CFU(JF)%CLPREF(JL))//TYPE_CFU(JF)%CLSUFF,&
-        &TYPE_CFU(JF)%IPARITY
+         & TRIM(TYPE_CFU(JF)%CLPREF(JL))//TYPE_CFU(JF)%CLSUFF,&
+         & TYPE_CFU(JF)%IPARITY  
       ENDIF
     ENDDO
   ENDDO
@@ -682,5 +681,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUCFU',1,ZHOOK_HANDLE)
 END SUBROUTINE SUCFU

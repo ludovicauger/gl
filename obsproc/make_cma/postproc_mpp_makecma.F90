@@ -1,7 +1,7 @@
 SUBROUTINE POSTPROC_MPP_MAKECMA
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMCIOD  , ONLY : CA2BUIO  ,CCMAIO   ,CACMAO   ,CTEMPBF
 USE YOMIOD   , ONLY : NOUT,lnewcmaio, lnewbufrio, lsyncwrite, lsyncread
@@ -28,16 +28,16 @@ INTERFACE SETPARAM_OBSORT
 #include "string_setparam_obsort.h"
 END INTERFACE
 
-INTEGER_M :: info(8)
-INTEGER_M :: i_collect_node, iret
-INTEGER_M :: i_time_delta, i_start_time, i_start_date
-INTEGER_M :: i_yyyy,     i_mm,     i_day,     i_day_incr
-INTEGER_M :: i_yyyy_new, i_mm_new, i_day_new
-INTEGER_M :: i_hour, i_min, i_sec
+INTEGER(KIND=JPIM) :: info(8)
+INTEGER(KIND=JPIM) :: i_collect_node, iret
+INTEGER(KIND=JPIM) :: i_time_delta, i_start_time, i_start_date
+INTEGER(KIND=JPIM) :: i_yyyy,     i_mm,     i_day,     i_day_incr
+INTEGER(KIND=JPIM) :: i_yyyy_new, i_mm_new, i_day_new
+INTEGER(KIND=JPIM) :: i_hour, i_min, i_sec
 character*14 CL_bufrfile_in(1),  CL_cmafile_in(1)
 character*14 CL_bufrfile_out,    CL_cmafile_out
-INTEGER_M :: i_self_defined_yyyymmdd(JPXTSL)
-INTEGER_M :: i_self_defined_hhmmss(JPXTSL)
+INTEGER(KIND=JPIM) :: i_self_defined_yyyymmdd(JPXTSL)
+INTEGER(KIND=JPIM) :: i_self_defined_hhmmss(JPXTSL)
 
 WRITE(NOUT,'(''0*** POSTPROC_MPP_MAKECMA'')')
 

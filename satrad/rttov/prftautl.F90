@@ -4,7 +4,7 @@ SUBROUTINE PRFTAUTL &
 (knpf, sqwvap, sqozon, sqq, sqqa, sqqo, xxm, xxw, xxo, xxc,          &
  sqwvap_d, sqozon_d, sqq_d, sqqa_d, sqqo_d, xxm_d, xxw_d, xxo_d, xxc_d, ksat,&
  xpath,temp,temp_d,wmix,wmix_d,ozon,ozon_d,cldw)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !
 ! Description:
 ! TL of routine to
@@ -70,94 +70,94 @@ SUBROUTINE PRFTAUTL &
 
   ! Subroutine arguments
   ! Scalar arguments with intent(in):
-  INTEGER_M, INTENT(in) :: knpf         ! number of profiles
+  INTEGER(KIND=JPIM), INTENT(in) :: knpf         ! number of profiles
   ! Array  arguments with intent(in):
   ! Forward model
-  REAL_B, INTENT(in) :: sqwvap_d(njplev,knpf)! SQRT of total column water
+  REAL(KIND=JPRB), INTENT(in) :: sqwvap_d(njplev,knpf)! SQRT of total column water
                                           !     vapour above each level
-  REAL_B, INTENT(in) :: sqozon_d(njplev,knpf)! SQRT of total column ozone 
+  REAL(KIND=JPRB), INTENT(in) :: sqozon_d(njplev,knpf)! SQRT of total column ozone 
                                           !     above each level
-  REAL_B, INTENT(in) :: sqq_d(njplev,knpf)  ! SQRT of secant
-  REAL_B, INTENT(in) :: sqqa_d(njplev,knpf) ! SQWVAP*PATH 
-  REAL_B, INTENT(in) :: sqqo_d(njplev,knpf) ! SQOZON * SQRT of secant
-  REAL_B, INTENT(in) :: xxm_d(njplev,knpf,njpcofm) ! Func. of profile for MxG
-  REAL_B, INTENT(in) :: xxw_d(njplev,knpf,njpcofw) ! ..... for water vapour
-  REAL_B, INTENT(in) :: xxo_d(njplev,knpf,njpcofo) ! ..... for ozone 
-  REAL_B, INTENT(in) :: xxc_d(njplev,knpf,1)       ! ..... for cloud liquid water
-  INTEGER_M, INTENT(in) :: KSAT
+  REAL(KIND=JPRB), INTENT(in) :: sqq_d(njplev,knpf)  ! SQRT of secant
+  REAL(KIND=JPRB), INTENT(in) :: sqqa_d(njplev,knpf) ! SQWVAP*PATH 
+  REAL(KIND=JPRB), INTENT(in) :: sqqo_d(njplev,knpf) ! SQOZON * SQRT of secant
+  REAL(KIND=JPRB), INTENT(in) :: xxm_d(njplev,knpf,njpcofm) ! Func. of profile for MxG
+  REAL(KIND=JPRB), INTENT(in) :: xxw_d(njplev,knpf,njpcofw) ! ..... for water vapour
+  REAL(KIND=JPRB), INTENT(in) :: xxo_d(njplev,knpf,njpcofo) ! ..... for ozone 
+  REAL(KIND=JPRB), INTENT(in) :: xxc_d(njplev,knpf,1)       ! ..... for cloud liquid water
+  INTEGER(KIND=JPIM), INTENT(in) :: KSAT
 
   ! Array  arguments with intent(out):
   ! Tangent linear
-  REAL_B, INTENT(out) :: sqwvap(njplev,knpf)! SQRT of total column water
+  REAL(KIND=JPRB), INTENT(out) :: sqwvap(njplev,knpf)! SQRT of total column water
                                           !     vapour above each level
-  REAL_B, INTENT(out) :: sqozon(njplev,knpf)! SQRT of total column ozone 
+  REAL(KIND=JPRB), INTENT(out) :: sqozon(njplev,knpf)! SQRT of total column ozone 
                                           !     above each level
-  REAL_B, INTENT(out) :: sqq(njplev,knpf)   ! SQRT of secant
-  REAL_B, INTENT(out) :: sqqa(njplev,knpf)  ! SQWVAP*PATH  (used for amsu)
-  REAL_B, INTENT(out) :: sqqo(njplev,knpf)  ! SQOZON * SQRT of secant
-  REAL_B, INTENT(out) :: xxm(njplev,knpf,njpcofm) ! Func. of profile for MxG
-  REAL_B, INTENT(out) :: xxw(njplev,knpf,njpcofw) ! ...... for water vapour
-  REAL_B, INTENT(out) :: xxo(njplev,knpf,njpcofo) ! ...... for ozone 
-  REAL_B, INTENT(out) :: xxc(njplev,knpf,1)       ! ...... for cloud liquid water
+  REAL(KIND=JPRB), INTENT(out) :: sqq(njplev,knpf)   ! SQRT of secant
+  REAL(KIND=JPRB), INTENT(out) :: sqqa(njplev,knpf)  ! SQWVAP*PATH  (used for amsu)
+  REAL(KIND=JPRB), INTENT(out) :: sqqo(njplev,knpf)  ! SQOZON * SQRT of secant
+  REAL(KIND=JPRB), INTENT(out) :: xxm(njplev,knpf,njpcofm) ! Func. of profile for MxG
+  REAL(KIND=JPRB), INTENT(out) :: xxw(njplev,knpf,njpcofw) ! ...... for water vapour
+  REAL(KIND=JPRB), INTENT(out) :: xxo(njplev,knpf,njpcofo) ! ...... for ozone 
+  REAL(KIND=JPRB), INTENT(out) :: xxc(njplev,knpf,1)       ! ...... for cloud liquid water
 
- REAL_B :: xpath(jppf)  ! Secant of viewing path angle at surface
- REAL_B :: temp(jplev,jppf)  ! Temperature profile in K.
- REAL_B :: temp_d(jplev,jppf)  ! Temperature profile in K.
- REAL_B :: wmix(jplev,jppf)  ! Specific humidity profile in g/kg
- REAL_B :: wmix_d(jplev,jppf)  ! Specific humidity profile in g/kg
- REAL_B :: ozon(jplev,jppf)  ! Ozone profile in ppmv
- REAL_B :: ozon_d(jplev,jppf)  ! Ozone profile in ppmv
- REAL_B :: cldw(jplev,jppf)  ! Cloud liquid water in kg/kg
+ REAL(KIND=JPRB) :: xpath(jppf)  ! Secant of viewing path angle at surface
+ REAL(KIND=JPRB) :: temp(jplev,jppf)  ! Temperature profile in K.
+ REAL(KIND=JPRB) :: temp_d(jplev,jppf)  ! Temperature profile in K.
+ REAL(KIND=JPRB) :: wmix(jplev,jppf)  ! Specific humidity profile in g/kg
+ REAL(KIND=JPRB) :: wmix_d(jplev,jppf)  ! Specific humidity profile in g/kg
+ REAL(KIND=JPRB) :: ozon(jplev,jppf)  ! Ozone profile in ppmv
+ REAL(KIND=JPRB) :: ozon_d(jplev,jppf)  ! Ozone profile in ppmv
+ REAL(KIND=JPRB) :: cldw(jplev,jppf)  ! Cloud liquid water in kg/kg
 
   ! Local scalars:
-  INTEGER_M :: jk
-  INTEGER_M :: jl
-  REAL_B :: DPPRT
-  REAL_B :: DPPWP
-  REAL_B :: DPPWR
-  REAL_B :: DPPO
-  REAL_B :: DPPOR
-  REAL_B :: DPPRORT
-  REAL_B :: OU
-  REAL_B :: OUR
-  REAL_B    :: DPPWP_D
-  REAL_B    :: DPPWR_D
-  REAL_B    :: OU_D
-  REAL_B    :: OUR_D
-  REAL_B    :: DPPO_D
-  REAL_B    :: DPPOR_D
+  INTEGER(KIND=JPIM) :: jk
+  INTEGER(KIND=JPIM) :: jl
+  REAL(KIND=JPRB) :: DPPRT
+  REAL(KIND=JPRB) :: DPPWP
+  REAL(KIND=JPRB) :: DPPWR
+  REAL(KIND=JPRB) :: DPPO
+  REAL(KIND=JPRB) :: DPPOR
+  REAL(KIND=JPRB) :: DPPRORT
+  REAL(KIND=JPRB) :: OU
+  REAL(KIND=JPRB) :: OUR
+  REAL(KIND=JPRB)    :: DPPWP_D
+  REAL(KIND=JPRB)    :: DPPWR_D
+  REAL(KIND=JPRB)    :: OU_D
+  REAL(KIND=JPRB)    :: OUR_D
+  REAL(KIND=JPRB)    :: DPPO_D
+  REAL(KIND=JPRB)    :: DPPOR_D
 
   ! Local arrays:
-  REAL_B :: zdc(njplev)
-  REAL_B :: DELT  (NJPLEV,KNPF)
-  REAL_B :: DELTO (NJPLEV,KNPF)
-  REAL_B :: RATW  (NJPLEV,KNPF)
-  REAL_B :: RATO  (NJPLEV,KNPF)
-  REAL_B :: RATT  (NJPLEV,KNPF)
-  REAL_B :: RATTO (NJPLEV,KNPF)
-  REAL_B :: PWTR  (NJPLEV,KNPF)
-  REAL_B :: PWWR  (NJPLEV,KNPF)
-  REAL_B :: PUWOR (NJPLEV,KNPF)
-  REAL_B :: PWOR  (NJPLEV,KNPF)
-  REAL_B :: PWORTR(NJPLEV,KNPF)
-  REAL_B :: DPP   (NJPLEV)
-  REAL_B :: SUM1  (KNPF)
-  REAL_B :: SUM2  (KNPF)
-  REAL_B :: SUM3  (KNPF)
-  REAL_B :: SUM4  (KNPF)
-  REAL_B :: SUM5  (KNPF)
-  REAL_B :: SUM6  (KNPF)
-  REAL_B :: SUM7  (KNPF)
-  REAL_B :: SUM8  (KNPF)
-  REAL_B :: SUM2_D (KNPF)
-  REAL_B :: SUM3_D (KNPF)
-  REAL_B :: SUM4_D (KNPF)
-  REAL_B :: SUM5_D (KNPF)
-  REAL_B :: SUM6_D (KNPF)
-  REAL_B :: SUM7_D (KNPF)
-  REAL_B :: DELT_D (NJPLEV,KNPF)
-  REAL_B :: RATO_D (NJPLEV,KNPF)
-  REAL_B :: DELTO_D(NJPLEV,KNPF)
+  REAL(KIND=JPRB) :: zdc(njplev)
+  REAL(KIND=JPRB) :: DELT  (NJPLEV,KNPF)
+  REAL(KIND=JPRB) :: DELTO (NJPLEV,KNPF)
+  REAL(KIND=JPRB) :: RATW  (NJPLEV,KNPF)
+  REAL(KIND=JPRB) :: RATO  (NJPLEV,KNPF)
+  REAL(KIND=JPRB) :: RATT  (NJPLEV,KNPF)
+  REAL(KIND=JPRB) :: RATTO (NJPLEV,KNPF)
+  REAL(KIND=JPRB) :: PWTR  (NJPLEV,KNPF)
+  REAL(KIND=JPRB) :: PWWR  (NJPLEV,KNPF)
+  REAL(KIND=JPRB) :: PUWOR (NJPLEV,KNPF)
+  REAL(KIND=JPRB) :: PWOR  (NJPLEV,KNPF)
+  REAL(KIND=JPRB) :: PWORTR(NJPLEV,KNPF)
+  REAL(KIND=JPRB) :: DPP   (NJPLEV)
+  REAL(KIND=JPRB) :: SUM1  (KNPF)
+  REAL(KIND=JPRB) :: SUM2  (KNPF)
+  REAL(KIND=JPRB) :: SUM3  (KNPF)
+  REAL(KIND=JPRB) :: SUM4  (KNPF)
+  REAL(KIND=JPRB) :: SUM5  (KNPF)
+  REAL(KIND=JPRB) :: SUM6  (KNPF)
+  REAL(KIND=JPRB) :: SUM7  (KNPF)
+  REAL(KIND=JPRB) :: SUM8  (KNPF)
+  REAL(KIND=JPRB) :: SUM2_D (KNPF)
+  REAL(KIND=JPRB) :: SUM3_D (KNPF)
+  REAL(KIND=JPRB) :: SUM4_D (KNPF)
+  REAL(KIND=JPRB) :: SUM5_D (KNPF)
+  REAL(KIND=JPRB) :: SUM6_D (KNPF)
+  REAL(KIND=JPRB) :: SUM7_D (KNPF)
+  REAL(KIND=JPRB) :: DELT_D (NJPLEV,KNPF)
+  REAL(KIND=JPRB) :: RATO_D (NJPLEV,KNPF)
+  REAL(KIND=JPRB) :: DELTO_D(NJPLEV,KNPF)
 
 !- End of header ------------------------------------------------------
 

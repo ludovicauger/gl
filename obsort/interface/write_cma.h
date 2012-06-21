@@ -4,11 +4,11 @@ SUBROUTINE write_cma(&
     &cmalength,&
     &CMA_DDRS, CMA_OUTPUT_ARRAY)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in) :: log_io, ddrlength, cmalength
-REAL_B,    intent(in) :: CMA_DDRS(:, 0:)
-REAL_B,    intent(in) :: CMA_OUTPUT_ARRAY(:)
+INTEGER(KIND=JPIM), intent(in) :: log_io, ddrlength, cmalength
+REAL(KIND=JPRB),    intent(in) :: CMA_DDRS(:, 0:)
+REAL(KIND=JPRB),    intent(in) :: CMA_OUTPUT_ARRAY(:)
 END SUBROUTINE write_cma

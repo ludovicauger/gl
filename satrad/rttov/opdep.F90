@@ -3,7 +3,7 @@
 SUBROUTINE OPDEP &
 (knpf, kchan, kprof, knchpf, ksat, opdp, opdpref, sqq, &
 sqqa, sqqo, xxm, xxw, xxo, xxc, debyeprof,sqtpth)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !
 ! Description:
 !  To calculate optical depths for a number of channels
@@ -73,54 +73,54 @@ sqqa, sqqo, xxm, xxw, xxo, xxc, debyeprof,sqtpth)
   
   ! Subroutine arguments
   ! Scalar arguments with intent(in):
-  INTEGER_M , INTENT(in) :: knpf   ! Number of profiles
-  INTEGER_M , INTENT(in) :: knchpf ! Number of radiances (chans * profs).
-  INTEGER_M , INTENT(in) :: ksat   ! Satellite index.
+  INTEGER(KIND=JPIM) , INTENT(in) :: knpf   ! Number of profiles
+  INTEGER(KIND=JPIM) , INTENT(in) :: knchpf ! Number of radiances (chans * profs).
+  INTEGER(KIND=JPIM) , INTENT(in) :: ksat   ! Satellite index.
 
   ! Array  arguments with intent(in):
-  INTEGER_M , INTENT(in) :: kchan(knchpf) ! Channel indices for each rad
-  INTEGER_M , INTENT(in) :: kprof(knchpf) ! Profile indices for each rad
-  REAL_B, INTENT(in) :: sqq(njplev,knpf)  ! SQRT of secant(view path at surface)
-  REAL_B, INTENT(in) :: sqqa(njplev,knpf) ! SQWVAP*PATH  (used for amsu channels)
-  REAL_B, INTENT(in) :: sqqo(njplev,knpf) ! SQOZON * SQRT of secant
-  REAL_B, INTENT(in) :: xxm(njplev,knpf,njpcofm) ! Func. of profile for mixed gas
-  REAL_B, INTENT(in) :: xxw(njplev,knpf,njpcofw) ! ...... for water vapour
-  REAL_B, INTENT(in) :: xxo(njplev,knpf,njpcofo) ! ...... for ozone 
-  REAL_B, INTENT(in) :: xxc(njplev,knpf,1)       ! ...... for cloud liquid water 
-  REAL_B, INTENT(in) :: debyeprof(5,njplev,knpf) ! Functions of debye terms of 
+  INTEGER(KIND=JPIM) , INTENT(in) :: kchan(knchpf) ! Channel indices for each rad
+  INTEGER(KIND=JPIM) , INTENT(in) :: kprof(knchpf) ! Profile indices for each rad
+  REAL(KIND=JPRB), INTENT(in) :: sqq(njplev,knpf)  ! SQRT of secant(view path at surface)
+  REAL(KIND=JPRB), INTENT(in) :: sqqa(njplev,knpf) ! SQWVAP*PATH  (used for amsu channels)
+  REAL(KIND=JPRB), INTENT(in) :: sqqo(njplev,knpf) ! SQOZON * SQRT of secant
+  REAL(KIND=JPRB), INTENT(in) :: xxm(njplev,knpf,njpcofm) ! Func. of profile for mixed gas
+  REAL(KIND=JPRB), INTENT(in) :: xxw(njplev,knpf,njpcofw) ! ...... for water vapour
+  REAL(KIND=JPRB), INTENT(in) :: xxo(njplev,knpf,njpcofo) ! ...... for ozone 
+  REAL(KIND=JPRB), INTENT(in) :: xxc(njplev,knpf,1)       ! ...... for cloud liquid water 
+  REAL(KIND=JPRB), INTENT(in) :: debyeprof(5,njplev,knpf) ! Functions of debye terms of 
                                                !   profile for cloud calc
 
   ! Array  arguments with intent(out):
-  REAL_B, INTENT(out) :: opdp(knchpf,njplev)    ! Optical depth from press 
+  REAL(KIND=JPRB), INTENT(out) :: opdp(knchpf,njplev)    ! Optical depth from press 
                                               !    level to space
-  REAL_B, INTENT(out) :: opdpref(knchpf,njplev) ! same as OPDP but without 
+  REAL(KIND=JPRB), INTENT(out) :: opdpref(knchpf,njplev) ! same as OPDP but without 
                                               !   control check
 
-  REAL_B :: sqtpth(jppf) ! Sqrt of XPATH
+  REAL(KIND=JPRB) :: sqtpth(jppf) ! Sqrt of XPATH
 
   ! Local parameters:
-  INTEGER_M, PARAMETER :: j183ghz = 45
+  INTEGER(KIND=JPIM), PARAMETER :: j183ghz = 45
 
   ! Local scalars:
-  INTEGER_M :: j		! channel indice
-  INTEGER_M :: jl		! level indice
-  INTEGER_M :: ich	! channel number
-  INTEGER_M :: ipf	! profile number
-  REAL_B :: zxxw8, zxxw9	! Infrared functions 8 and 9 for Water Vapor
-  REAL_B :: zxxo8, zxxo9	! Infrared functions 8 and 9 for Ozone
+  INTEGER(KIND=JPIM) :: j		! channel indice
+  INTEGER(KIND=JPIM) :: jl		! level indice
+  INTEGER(KIND=JPIM) :: ich	! channel number
+  INTEGER(KIND=JPIM) :: ipf	! profile number
+  REAL(KIND=JPRB) :: zxxw8, zxxw9	! Infrared functions 8 and 9 for Water Vapor
+  REAL(KIND=JPRB) :: zxxo8, zxxo9	! Infrared functions 8 and 9 for Ozone
   LOGICAL :: linfrd     ! True if channel is Infrared
   LOGICAL :: l183ghz    ! True if channel is in the 183GHz band (AMSU-B)
 
   ! Cloud Liquid Water local variables
-  REAL_B :: zf, zfsq, z34dif, z45dif, z1sq, z2sq, z1div, z2div
-  REAL_B :: z1den, z2den, zastar, z1prod, z2prod, z3prod, z4prod
-  REAL_B :: zbstar, zbstarsq, za2star, za2starsq, zdiv, zgstar
-  REAL_B :: z1fsqz1sq, z2fsqz2sq
-  REAL_B :: recip
+  REAL(KIND=JPRB) :: zf, zfsq, z34dif, z45dif, z1sq, z2sq, z1div, z2div
+  REAL(KIND=JPRB) :: z1den, z2den, zastar, z1prod, z2prod, z3prod, z4prod
+  REAL(KIND=JPRB) :: zbstar, zbstarsq, za2star, za2starsq, zdiv, zgstar
+  REAL(KIND=JPRB) :: z1fsqz1sq, z2fsqz2sq
+  REAL(KIND=JPRB) :: recip
   
   ! Local arrays:
-  REAL_B :: opdpa(knchpf)        ! Workspace used in calculating opdp
-  REAL_B :: zopdp(njplev,knchpf) ! Workspace used in calculating opdp
+  REAL(KIND=JPRB) :: opdpa(knchpf)        ! Workspace used in calculating opdp
+  REAL(KIND=JPRB) :: zopdp(njplev,knchpf) ! Workspace used in calculating opdp
 
   !- End of header ------------------------------------------------------
   !

@@ -36,7 +36,7 @@ SUBROUTINE SETBUFR(KOUT)
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE COMBUFR  , ONLY : NBUCDL   ,NBUEDL   ,NBUDLEN  ,NBUDYEA  ,&
             &NBUDMON  ,NBUDDAY  ,NBUDHOU  ,NBUDMIN
@@ -57,7 +57,7 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KOUT
+INTEGER(KIND=JPIM) :: KOUT
 
 NBUCDL =  2
 

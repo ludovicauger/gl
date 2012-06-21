@@ -29,7 +29,7 @@ SUBROUTINE SUCODES
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMNMCOD , ONLY : NPRESCD  ,NPRESVC  ,NHEIGVC  ,NTOVCVC  ,&
             &NSCACVC  ,NMXSBI1  ,NSBI1    ,NMXSBI2  ,NSBI2I2  ,&

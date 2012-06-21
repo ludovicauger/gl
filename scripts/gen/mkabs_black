@@ -1,0 +1,101 @@
+:
+#mkabs_black        version:  20030411
+set  -euxv
+
+#=======================================================================
+#
+#     Script mkabs_black
+#     ------------------
+#
+#     Purpose     : Make absolute binary for blacklist library
+#     -------
+#
+#     Usage       : mkabs_black
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+
+echo 'int main(int argc, char *argv[]) { return bl95main(argc, argv); }' >main.c
+
+$LDCC -o $BINS/an/bl95.x main.c -L$LIBS -lbl95 -ll -ly -lm
+(cd $BINS; ln -s an/bl95.x . 2>/dev/null || :)
+
+#=======================================================================
+#   Fetch data selection, monthly monitoring and external specification
+#   blacklist files
+#=======================================================================
+
+if [[ ${BLACK_DS} = ops ]] ; then
+  get_ds_black  -d $BASETIME  -f $WDIR/bl_data_sel
+else
+  Ecp  -o  ec:${BLACK_DS}  $WDIR/bl_data_sel
+fi
+ln  -s $WDIR/bl_data_sel  bl_data_sel
+
+if [[ ${BLACK_MM} = ops ]] ; then
+  get_mm_black  -d $BASETIME  -f $WDIR/monthly_bl_mon_monit.b
+  ln  -s $WDIR/monthly_bl_mon_monit.b  monthly_bl_mon_monit.b
+else
+  Ecp  -o  ec:${BLACK_MM}  $DATA/an/monthly_bl_mon_monit.b
+  ln  -s $DATA/an/monthly_bl_mon_monit.b  monthly_bl_mon_monit.b
+fi
+ 
+if [[ ${BLACK_EX} = ops ]] ; then
+  cp  $XDATA/${IFS_CYCLE}/an/external_bl_mon_monit.b  \
+                             external_bl_mon_monit.b
+else
+  Ecp  -o  ec:${BLACK_EX}  $DATA/an/external_bl_mon_monit.b
+  cp  $DATA/an/external_bl_mon_monit.b  external_bl_mon_monit.b
+fi
+
+#=======================================================================
+#   Generate blacklist C code
+#=======================================================================
+
+cat  >BLACKLIST.B  <<EOF
+#include "external_bl_mon_monit.b"
+#include "bl_data_sel"
+#include "monthly_bl_mon_monit.b"
+EOF
+#
+#-- Salvage to $WDIR/Blacklist, too
+#
+cat /dev/null > $WDIR/Blacklist
+cat  external_bl_mon_monit.b | tee -a $WDIR/Blacklist
+cat  bl_data_sel             | tee -a $WDIR/Blacklist
+cat  monthly_bl_mon_monit.b  | tee -a $WDIR/Blacklist
+ls -l $WDIR/Blacklist
+#
+date=$( echo $BASETIME | cut -c1-8 )
+hour=$( echo $BASETIME | cut -c9-10 )
+#
+ccflags="-f-qarch=pwr3 -f-O -f-qmaxmem=-1 -f-g -f-DRS6K=$ARCH"
+
+blcomp -DANDATE=$date -DANTIME=${hour}0000 $ccflags -c BLACKLIST.B ||  {
+  set  +x
+  echo "*************************************"
+  echo "***                               ***"
+  echo "***    Invalid blacklist file     ***"
+  echo "***                               ***"
+  echo "*************************************"
+  echo ">>> Please examine file $WDIR/Blacklist"
+  set  -x
+  exit 1
+}
+
+cp C_code.o $BINS/C_code.$BASETIME.o
+rm -f *.h *.c *.o *.b *.B bl_data_sel 
+
+cd $BINS
+rm -f C_code.o
+ln -s C_code.$BASETIME.o C_code.o
+pwd
+ls -ltr C_code*
+
+exit
+

@@ -1,7 +1,7 @@
 !+ Profile variables
 ! 
 MODULE PRFVAR
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 
   ! Description:
   ! Profile variables

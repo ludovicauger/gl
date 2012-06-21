@@ -1,7 +1,7 @@
 !+ Surface variables
 !
 MODULE SURF
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 
   ! Description:
   ! Surface variables

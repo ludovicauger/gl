@@ -1,13 +1,13 @@
 #if INT_VERSION == 4
 
-#define GEN_TYPE          INTEGER_M
+#define GEN_TYPE          INTEGER(KIND=JPIM)
 #define GEN_MSGTYPE       1
 #define GEN_XCHANGE1       ODBMP_iexchange1
 #define GEN_XCHANGE1_NAME 'ODBMP_iexchange1'
 
 #elif REAL_VERSION == 8
 
-#define GEN_TYPE          REAL_B
+#define GEN_TYPE          REAL(KIND=JPRB)
 #define GEN_MSGTYPE       8
 #define GEN_XCHANGE1       ODBMP_dexchange1
 #define GEN_XCHANGE1_NAME 'ODBMP_dexchange1'
@@ -28,16 +28,16 @@ SUBROUTINE GEN_XCHANGE1 &
 USE MPL_MODULE
 implicit none
 
-INTEGER_M, intent(in)    :: targetPE, nrows, ncols
-INTEGER_M, intent(inout) :: nlastrow
+INTEGER(KIND=JPIM), intent(in)    :: targetPE, nrows, ncols
+INTEGER(KIND=JPIM), intent(inout) :: nlastrow
 GEN_TYPE, intent(out)  :: to(:,0:)
 GEN_TYPE, intent(in)   :: from(:,0:)
 logical , intent(in)   :: takethis(0:), LDdebug
 
-INTEGER_M, parameter :: datatype = GEN_MSGTYPE
-INTEGER_M :: msgtag_send, msgtag_recv, j, rc, info(8)
-INTEGER_M :: recv_count, recv_from, recv_tag
-INTEGER_M :: nlastrow_local, freerows
+INTEGER(KIND=JPIM), parameter :: datatype = GEN_MSGTYPE
+INTEGER(KIND=JPIM) :: msgtag_send, msgtag_recv, j, rc, info(8)
+INTEGER(KIND=JPIM) :: recv_count, recv_from, recv_tag
+INTEGER(KIND=JPIM) :: nlastrow_local, freerows
 GEN_TYPE :: zerodata(0)
 logical LLsuppress_send, LLsuppress_recv
 

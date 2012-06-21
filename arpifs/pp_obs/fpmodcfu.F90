@@ -1,7 +1,7 @@
 SUBROUTINE FPMODCFU
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMAFN   , ONLY : GFP_CLSP ,GFP_CCP  ,GFP_CLSS ,GFP_CCSF
@@ -49,23 +49,23 @@ USE PTRGFU   , ONLY : MFPLCL   ,MFPLSL   ,MFPLCN   ,MFPLSN
 !     --------------
 !        ORIGINAL : 96-08-06
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM) :: IFLDPTR(NFDCFU)
 
-INTEGER_M :: IFLDPTR(NFDCFU)
+INTEGER(KIND=JPIM) :: IFLD
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IFLD
-
-
+#include "fpmodprec.intfb.h"
 
 !*    1. FIND FIELDS TO MODIFY 
 !        ---------------------
 
+IF (LHOOK) CALL DR_HOOK('FPMODCFU',0,ZHOOK_HANDLE)
 IFLD=0
 IF (INDEX(C1FPCFU,GFP_CLSP%CLNAME) /= 0) THEN   ! Large scale rain
   IFLD=IFLD+1
@@ -107,6 +107,5 @@ IF (IFLD > 0) THEN
   CALL FPMODPREC(IFLD,GFUBUF,IFLDPTR)
 ENDIF
 
-
-RETURN
+IF (LHOOK) CALL DR_HOOK('FPMODCFU',1,ZHOOK_HANDLE)
 END SUBROUTINE FPMODCFU

@@ -1,7 +1,7 @@
 SUBROUTINE SUJBCOV
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
 USE YOMJG    , ONLY : LJBTEST  ,LJBENER  ,NJBVERB
@@ -44,6 +44,7 @@ USE YOMLUN   , ONLY : NULOUT
 !     00-10-26 M.Fisher   : SUJBBAL and SUJBWAVELET now called directly
 !                           from SU0YOMB.
 !        R. El Khatib : 01-08-07 Pruning options
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
@@ -51,17 +52,28 @@ IMPLICIT NONE
 
 !       Type of Jb setup (use it to maintain self-consistent options !)
 !       Shall depend only on namelist variables
-CHARACTER CLJBTYPE*10
+CHARACTER :: CLJBTYPE*10
 !       Covariance matrices for each parameter :
-REAL_B,ALLOCATABLE :: ZCOVTPS(:,:,:)    ! (T,Ps) for diagnostics
-REAL_B,ALLOCATABLE :: ZCOVP(:,:,:)      ! Balanced mass
-REAL_B,ALLOCATABLE :: ZCOVU(:,:,:)      ! Unbalanced mass
-REAL_B,ALLOCATABLE :: ZCOVD(:,:,:)      ! Divergence
-REAL_B,ALLOCATABLE :: ZCOVQ(:,:,:)      ! Specific humidity
-REAL_B,ALLOCATABLE :: ZCOVO3 (:,:,:)    ! Ozone mass mixing ratio
-CHARACTER*35 CLINE
+REAL(KIND=JPRB),ALLOCATABLE :: ZCOVTPS(:,:,:)    ! (T,Ps) for diagnostics
+REAL(KIND=JPRB),ALLOCATABLE :: ZCOVP(:,:,:)      ! Balanced mass
+REAL(KIND=JPRB),ALLOCATABLE :: ZCOVU(:,:,:)      ! Unbalanced mass
+REAL(KIND=JPRB),ALLOCATABLE :: ZCOVD(:,:,:)      ! Divergence
+REAL(KIND=JPRB),ALLOCATABLE :: ZCOVQ(:,:,:)      ! Specific humidity
+REAL(KIND=JPRB),ALLOCATABLE :: ZCOVO3 (:,:,:)    ! Ozone mass mixing ratio
+CHARACTER (LEN = 35) ::  CLINE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "sujbcor.intfb.h"
+#include "sujbdat.intfb.h"
+#include "sujbmap.intfb.h"
+#include "sujbstat.intfb.h"
+#include "sujbstd.intfb.h"
+#include "sujbtest.intfb.h"
+#include "sujbwrit.intfb.h"
 !     -----------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUJBCOV',0,ZHOOK_HANDLE)
 CLINE='----------------------------------'
 
 !        1. Set up parameters and data
@@ -75,7 +87,7 @@ IF (LJBENER) THEN
   CLJBTYPE='TOTENRGY'
   WRITE(NULOUT,*) ' Using a total energy formulation ',CLJBTYPE
   WRITE(NULOUT,*) ' to simulate a scaled energy inner product ',&
-   &' (J. Barkmeijer, F. Bouttier ECMWF 1996)'
+   & ' (J. Barkmeijer, F. Bouttier ECMWF 1996)'  
 ELSE
   CLJBTYPE='STABAL96'
   WRITE(NULOUT,*) ' Using stat balance formulation ',CLJBTYPE
@@ -87,7 +99,7 @@ ENDIF
 !          1.2 Allocate work arrays
 
 IF ((CLJBTYPE == 'STABAL96').OR.&
-    &(CLJBTYPE == 'TOTENRGY')    ) THEN
+   & (CLJBTYPE == 'TOTENRGY')    ) THEN  
 !       covariances are function of total wavenumber n
   ALLOCATE (ZCOVTPS(NFLEVG+1,NFLEVG+1,0:NSMAX))
   ALLOCATE (ZCOVP  (NFLEVG,  NFLEVG,  0:NSMAX))
@@ -104,17 +116,17 @@ CALL GSTATS(1887,1)
 !     Also compute the P->(T,Ps) operator when converting covTPs into covP
 IF (CLJBTYPE == 'STABAL96') THEN
   CALL SUJBDAT(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,ZCOVU,ZCOVD,ZCOVQ,&
-   &ZCOVO3,SIZE(ZCOVP,1),SIZE(ZCOVP,3))
+   & ZCOVO3,SIZE(ZCOVP,1),SIZE(ZCOVP,3))  
 ENDIF
 
 !        2. Set up error covariance operator
 
 !     Set up main correlation operator (spectral)
 CALL SUJBCOR(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,ZCOVU,ZCOVD,ZCOVQ,&
-             &ZCOVO3,SIZE(ZCOVP,1),SIZE(ZCOVP,3))
+ & ZCOVO3,SIZE(ZCOVP,1),SIZE(ZCOVP,3))  
 !     Set up standard error profiles
 CALL SUJBSTD(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,ZCOVU,ZCOVD,ZCOVQ,&
-             &ZCOVO3,SIZE(ZCOVP,1),SIZE(ZCOVP,3))
+ & ZCOVO3,SIZE(ZCOVP,1),SIZE(ZCOVP,3))  
 !     Set up mapping between model and error space
 CALL SUJBMAP
 
@@ -126,7 +138,7 @@ CALL SUJBSTAT
 CALL SUJBWRIT
 
 IF ((CLJBTYPE == 'STABAL96').OR.&
-    &(CLJBTYPE == 'TOTENRGY')    ) THEN
+   & (CLJBTYPE == 'TOTENRGY')    ) THEN  
   DEALLOCATE (ZCOVTPS)
   DEALLOCATE (ZCOVP)
   DEALLOCATE (ZCOVU)
@@ -143,5 +155,5 @@ WRITE(NULOUT,*) ' '
 !     Test the correctness of Jb code (activate by hand)
 IF (LJBTEST) CALL SUJBTEST(NJBVERB)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUJBCOV',1,ZHOOK_HANDLE)
 END SUBROUTINE SUJBCOV

@@ -1,7 +1,7 @@
 SUBROUTINE EREAST(KDFI,KDIGLST,KDAT,KSSS,KDEC)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RDAY
 USE YOMDYN   , ONLY : TSTEP
@@ -54,33 +54,28 @@ USE YOMDFI   , ONLY : HWREC    ,NORDFI   ,LRECURS
 !        D. Giard : 94-10-18 effective delay for recursive filters
 !        V. Ivanovici, D. Giard : 95-01-19 backward+forward filtering
 !        D. Giard : 98-08-27 modifications for finalisation
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KDFI 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDIGLST 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDAT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSSS 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KDEC 
+INTEGER(KIND=JPIM) :: IA, ID, IDAT, IDEC, IM, ISSS
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KDAT
-INTEGER_M :: KDEC
-INTEGER_M :: KDFI
-INTEGER_M :: KDIGLST
-INTEGER_M :: KSSS
-
-
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IA, ID, IDAT, IDEC, IM, ISSS
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLCHANGE
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZJU, ZTI
+REAL(KIND=JPRB) :: ZJU, ZTI
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcttim.h"
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('EREAST',0,ZHOOK_HANDLE)
 LLCHANGE=.FALSE.
 
 !*             POTENTIAL SHIFT IN NSTEP.
@@ -142,5 +137,5 @@ ZTI=RTIME(IA,IM,ID,ISSS)
 RTIMST=ZTI
 RTIMTR=ZTI
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('EREAST',1,ZHOOK_HANDLE)
 END SUBROUTINE EREAST

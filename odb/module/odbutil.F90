@@ -3,7 +3,7 @@
 #endif
 MODULE odbutil
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE odbshared ! The shared (internal) stuff
 USE odbmp ! The message passing module
@@ -71,10 +71,10 @@ CONTAINS
 
 FUNCTION ODB_poolinfo(handle, poolids) RESULT(rc)
 implicit none
-INTEGER_M, intent(in)            :: handle
-INTEGER_M, intent(out), optional :: poolids(:)
-INTEGER_M :: rc, j, jj
-INTEGER_M, allocatable :: ids(:)
+INTEGER(KIND=JPIM), intent(in)            :: handle
+INTEGER(KIND=JPIM), intent(out), optional :: poolids(:)
+INTEGER(KIND=JPIM) :: rc, j, jj
+INTEGER(KIND=JPIM), allocatable :: ids(:)
 rc = 0
 if (check(handle, 'ODB_poolinfo')) then
   rc = db(handle)%glbNpools ! Global no. of pools
@@ -116,10 +116,10 @@ FUNCTION ODB_twindow(&
      &left_margin,&
      &right_margin)&
      &RESULT(rc)
-INTEGER_M, intent(in) :: target_date, target_time
-INTEGER_M, intent(in) :: analysis_date, analysis_time
-INTEGER_M, intent(in) :: left_margin, right_margin
-INTEGER_M :: rc
+INTEGER(KIND=JPIM), intent(in) :: target_date, target_time
+INTEGER(KIND=JPIM), intent(in) :: analysis_date, analysis_time
+INTEGER(KIND=JPIM), intent(in) :: left_margin, right_margin
+INTEGER(KIND=JPIM) :: rc
 CALL cODB_twindow(&
      &target_date, target_time,&
      &analysis_date, analysis_time,&
@@ -135,17 +135,17 @@ FUNCTION ODB_tdiff(&
      &analysis_date,&
      &analysis_time)&
      &RESULT(rc)
-INTEGER_M, intent(in) :: target_date, target_time
-INTEGER_M, intent(in) :: analysis_date, analysis_time
-INTEGER_M :: rc
+INTEGER(KIND=JPIM), intent(in) :: target_date, target_time
+INTEGER(KIND=JPIM), intent(in) :: analysis_date, analysis_time
+INTEGER(KIND=JPIM) :: rc
 CALL cODB_tdiff(target_date, target_time,analysis_date, analysis_time,rc)
 END FUNCTION ODB_tdiff
 
 
 
 SUBROUTINE ODB_analysis_datetime(handle, andate, antime)
-INTEGER_M, intent(in) :: handle, andate, antime
-INTEGER_M :: rc
+INTEGER(KIND=JPIM), intent(in) :: handle, andate, antime
+INTEGER(KIND=JPIM) :: rc
 if (check(handle, 'ODB_analysis_datetime')) then
   rc = ODB_twindow(andate, antime, andate, antime, 0, 0)
   if (rc /= 1) then
@@ -161,12 +161,12 @@ END SUBROUTINE ODB_analysis_datetime
 
 
 FUNCTION ODB_getnames(handle, dtname, mode, outnames) RESULT(rc)
-INTEGER_M, intent(in)         :: handle
+INTEGER(KIND=JPIM), intent(in)         :: handle
 character(len=*), intent(in)  :: dtname, mode
 character(len=*), intent(out), optional :: outnames(:)
-INTEGER_M :: rc
+INTEGER(KIND=JPIM) :: rc
 character(len=maxstrlen) CL_str
-INTEGER_M :: what, j, istart, iend
+INTEGER(KIND=JPIM) :: what, j, istart, iend
 logical LL_alltables, LL_cached
 rc = 0
 if ( mode == 'datatype' .or.&
@@ -263,19 +263,19 @@ END FUNCTION ODB_getnames
 
 
 FUNCTION ODB_varindex(handle, dtname, names, idx) RESULT(rc)
-INTEGER_M, intent(in)         :: handle
+INTEGER(KIND=JPIM), intent(in)         :: handle
 character(len=*), intent(in)  :: dtname
 character(len=*), intent(in)  :: names(:)
-INTEGER_M, intent(out)        :: idx(:)
-INTEGER_M, parameter :: what = 2
-INTEGER_M :: rc
+INTEGER(KIND=JPIM), intent(out)        :: idx(:)
+INTEGER(KIND=JPIM), parameter :: what = 2
+INTEGER(KIND=JPIM) :: rc
 character(len=len(names)) CL_names
 character(len=maxstrlen) CL_str
 character(len=30) CL_tmp
-INTEGER_M :: i, j, ncols, ncols_idx
-INTEGER_M :: i1
-INTEGER_M :: jleft, jright, number
-INTEGER_M, allocatable :: istart(:), iend(:)
+INTEGER(KIND=JPIM) :: i, j, ncols, ncols_idx
+INTEGER(KIND=JPIM) :: i1
+INTEGER(KIND=JPIM) :: jleft, jright, number
+INTEGER(KIND=JPIM), allocatable :: istart(:), iend(:)
 logical is_table
 
 is_table = .FALSE.
@@ -365,11 +365,11 @@ END FUNCTION ODB_varindex
 
 
 FUNCTION ODB_getprecision(handle, dtname, maxbits, anyflp)RESULT(rc)
-INTEGER_M, intent(in)         :: handle
-INTEGER_M, intent(out)        :: maxbits
+INTEGER(KIND=JPIM), intent(in)         :: handle
+INTEGER(KIND=JPIM), intent(out)        :: maxbits
 logical, intent(out)          :: anyflp
 character(len=*), intent(in)  :: dtname
-INTEGER_M :: rc, ianyflp
+INTEGER(KIND=JPIM) :: rc, ianyflp
 rc = 0
 anyflp = .FALSE.
 maxbits = 0
@@ -391,11 +391,11 @@ END FUNCTION ODB_getprecision
 
 FUNCTION ODB_dsetval(handle, varname, newvalue, viewname)RESULT(oldvalue)
 implicit none
-INTEGER_M, intent(in)           :: handle
+INTEGER(KIND=JPIM), intent(in)           :: handle
 character(len=*), intent(in)  :: varname
-REAL_B, intent(in)              :: newvalue
+REAL(KIND=JPRB), intent(in)              :: newvalue
 character(len=*), intent(in), optional :: viewname
-REAL_B :: oldvalue
+REAL(KIND=JPRB) :: oldvalue
 
 oldvalue = 0
 if (check(handle, 'ODB_dsetval')) then
@@ -415,12 +415,12 @@ END FUNCTION ODB_dsetval
 
 FUNCTION ODB_isetval(handle, varname, newvalue_in, viewname)RESULT(oldvalue)
 implicit none
-INTEGER_M, intent(in)            :: handle
+INTEGER(KIND=JPIM), intent(in)            :: handle
 character(len=*), intent(in)     :: varname
-INTEGER_M, intent(in)            :: newvalue_in
+INTEGER(KIND=JPIM), intent(in)            :: newvalue_in
 character(len=*), intent(in), optional :: viewname
-REAL_B :: newvalue
-INTEGER_M :: oldvalue
+REAL(KIND=JPRB) :: newvalue
+INTEGER(KIND=JPIM) :: oldvalue
 oldvalue = 0
 if (check(handle, 'ODB_isetval')) then
   newvalue = newvalue_in
@@ -432,10 +432,10 @@ END FUNCTION ODB_isetval
 
 FUNCTION ODB_getval(handle, varname, viewname) RESULT(value)
 implicit none
-INTEGER_M, intent(in)         :: handle
+INTEGER(KIND=JPIM), intent(in)         :: handle
 character(len=*), intent(in)  :: varname
 character(len=*), intent(in), optional :: viewname
-REAL_B :: value
+REAL(KIND=JPRB) :: value
 value = 0
 if (check(handle, 'ODB_getval')) then
   if (present(viewname)) then
@@ -450,10 +450,10 @@ END FUNCTION ODB_getval
 
 FUNCTION ODB_varexist(handle, varname, viewname) RESULT(exist)
 implicit none
-INTEGER_M, intent(in)           :: handle
+INTEGER(KIND=JPIM), intent(in)           :: handle
 character(len=*), intent(in)  :: varname
 character(len=*), intent(in), optional :: viewname
-REAL_B :: oldvalue, tmpvalue, testvalue
+REAL(KIND=JPRB) :: oldvalue, tmpvalue, testvalue
 logical exist
 exist = .FALSE.
 if (check(handle, 'ODB_varexist')) then

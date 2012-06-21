@@ -1,7 +1,7 @@
 SUBROUTINE SCNORM(KM,KXMAX,KORDR,PWHOU,POM2,PHIMO)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 
@@ -12,11 +12,9 @@ USE YOMLUN   , ONLY : NULOUT
 !     Purpose.   Normalize normal modes with the pseudo-energy
 !     --------
 
-
 !**   Interface.
 !     ----------
 !        *CALL* *SCNORM(KM,KXMAX,KORDR,PWHOU,POM2,PHIMO)
-
 
 !        Explicit arguments :  KM   - zonal wave number
 !        --------------------  KXMAX - truncation
@@ -48,38 +46,31 @@ USE YOMLUN   , ONLY : NULOUT
 !     Modifications.
 !     --------------
 !        Original : 88-05-25
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KORDR 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KM 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KXMAX 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWHOU(KORDR,KORDR) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POM2 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PHIMO 
+INTEGER(KIND=JPIM) :: IN, J1, J2
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KM
-INTEGER_M :: KORDR
-INTEGER_M :: KXMAX
-
-!     DUMMY REAL SCALARS
-REAL_B :: PHIMO
-REAL_B :: POM2
-
-REAL_B :: PWHOU(KORDR,KORDR)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IN, J1, J2
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZNORM
-
+REAL(KIND=JPRB) :: ZNORM
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTATION OF THE NORM.
 !              ------------------------
 
-
+IF (LHOOK) CALL DR_HOOK('SCNORM',0,ZHOOK_HANDLE)
 DO J1=1,KORDR
-  ZNORM=_ZERO_
+  ZNORM=0.0_JPRB
   DO J2=1,KXMAX-KM+1
     IN=KM-1+J2
 
@@ -88,17 +79,17 @@ DO J1=1,KORDR
 
     IF (IN /= 0) THEN
       ZNORM=ZNORM+(PWHOU(1+3*(J2-1),J1)**2+PWHOU(2+3*(J2-1),J1)**2 &
-       &+PWHOU(3+3*(J2-1),J1)**2)/REAL(IN*(IN+1),JPRB)
+       & +PWHOU(3+3*(J2-1),J1)**2)/REAL(IN*(IN+1),JPRB)  
     ELSE
       ZNORM=ZNORM+(PWHOU(1+3*(J2-1),J1)**2+PWHOU(2+3*(J2-1),J1)**2 &
-       &+PWHOU(3+3*(J2-1),J1)**2)
+       & +PWHOU(3+3*(J2-1),J1)**2)  
     ENDIF
   ENDDO
   ZNORM=ZNORM*POM2**2*PHIMO
   ZNORM=SQRT(ZNORM)
-  IF (ZNORM <= _ZERO_) THEN
+  IF (ZNORM <= 0.0_JPRB) THEN
     WRITE(NULOUT,FMT='('' NORM OF EIGENMODE IS 0 , J= '',I6)') J1
-    ZNORM=_ONE_
+    ZNORM=1.0_JPRB
     WRITE(NULOUT,FMT='(14(1X,E8.2))')(PWHOU(J2,J1),J2=1,KORDR)
   ENDIF
 
@@ -106,7 +97,6 @@ DO J1=1,KORDR
 
 !*       2.    NORMALISATION.
 !              --------------
-
 
   DO J2=1,KORDR
     PWHOU(J2,J1)=PWHOU(J2,J1)/ZNORM
@@ -116,5 +106,5 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SCNORM',1,ZHOOK_HANDLE)
 END SUBROUTINE SCNORM

@@ -25,15 +25,14 @@ METAPS
   generate the initial data is to reserve the resources the
   model needs only for the time of it's execution.
 
-  Tidal file is not needed anymore
 %end
 %include <qsub.h>
 # QSUB -lT 500
 # QSUB -lM 990Mb
-# QSUB -lV 640Mb
 # QSUB -lP 1
 
-[[ $ARCH = FUJITSU ]] && TMPDIR=$MRFSDIR
+%include <step1.h>
+
 cd $TMPDIR
 
 %include <config.h>
@@ -91,7 +90,7 @@ set -A ifsname  ICMSH${EXPVER}INIT ICMGG${EXPVER}INIT ICMGG${EXPVER}INIUA
 
 for i in 0 1 2 ; do
   rm -f ${ifsname[$i]}
-  fcp $TMPDIR/${filename[$i]} ${ifsname[$i]}
+  cp $TMPDIR/${filename[$i]} ${ifsname[$i]}
 done
 
 ls -lR
@@ -100,13 +99,12 @@ ls -lR
 #========================================================================
 
 if [ -n "$SAVINI" ] ; then
-  if [[ "`basename $SAVINI .tar`.tar" = "${SAVINI}" ]] ; then
-    tar -cvf IFSINIT ICM*INI* oldtide*
-  else
-    find ICM*INI* oldtide* -print | vfl_cpio -oLv > IFSINIT
-  fi
-  ecp -o IFSINIT ec:$SAVINI
-  /bin/rm -f IFSINIT
+  oldt=""
+  [ -f oldtide ] && oldt=oldtide
+  tar -cvf IFSINIT.tar ICM*INI* $oldt
+  ecp -o IFSINIT.tar ec:$SAVINI
+  /bin/rm -f IFSINIT.tar
 fi
 
 %include <endt.h>
+%include <step2.h>

@@ -19,19 +19,15 @@ SUBROUTINE OBSVAD
 !     MODIFICATIONS
 !     -------------
 !     Erik Andersson - 990615 : Remove JO from adjoint
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-#include "tsmbkind.h"
-
-USE YOMDIMO  , ONLY : NOBTOT
-USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCT0   , ONLY : NCONF
-USE YOMECTAB , ONLY : NOOPOT   ,NTSLTOB  ,NTSLTOBOFF,NTSLOTNO
 USE YOMOBSET , ONLY : NSETOT
 USE YOMVAR   , ONLY : NSIM4D   ,NDIAG    ,NSIM4DL
-USE YOMMP    , ONLY : MYPROC
-
 IMPLICIT NONE
 
 !*    ------------------------------------------------------------------
@@ -40,7 +36,11 @@ IMPLICIT NONE
 !*        FOR EACH SEPARATE TASK AND SOME ADDITONAL POINTERS
 !     ------------------------------------------------------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "prtgom.intfb.h"
+#include "taskobad.intfb.h"
+IF (LHOOK) CALL DR_HOOK('OBSVAD',0,ZHOOK_HANDLE)
 CALL GSTATS(42,0)
 
 !*    ------------------------------------------------------------------
@@ -49,7 +49,6 @@ CALL GSTATS(42,0)
 !       ------------------
 
 !*      1.1. COMPUTATION OF THE OBSERVATION SETS
-
 
 IF(NCONF/100==1.AND. NDIAG/=0.AND. NSIM4D==0 ) THEN
   CALL PRTGOM(1,NSETOT)
@@ -68,12 +67,10 @@ CALL TASKOBAD
 !*    3. WRITE OUT THE COST FUNCTION
 !        ---------------------------
 
-
 !*    ------------------------------------------------------------------
 
 !*    4. No JO in adjoint
 !        ----------------
-
 
 !*    ------------------------------------------------------------------
 
@@ -86,13 +83,12 @@ CALL TASKOBAD
 !*       NDIAG.NE.0 avoids print during GRTEST
 !        ---------------------------------------------------------
 
-
 CALL GSTATS(42,1)
 IF(NCONF/100 == 1.AND. NDIAG /= 0.AND.&
- &(NSIM4D == 0.OR. NSIM4D == NSIM4DL) ) THEN
+   & (NSIM4D == 0.OR. NSIM4D == NSIM4DL) ) THEN  
   CALL PRTGOM(1,NSETOT)
 ENDIF
 
 !     ------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('OBSVAD',1,ZHOOK_HANDLE)
 END SUBROUTINE OBSVAD

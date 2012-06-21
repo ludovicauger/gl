@@ -8,7 +8,7 @@ SUBROUTINE MOVINGA(PV,KV,KW,PVA)
 !    -------
 !    Calculate the moving average (smoothing filter) of array
 !    No error checking supplied.
-!
+
 !**  INTERFACE.
 !    ---------
 !**  *CALL* * MOVINGA( )* 
@@ -20,24 +20,27 @@ SUBROUTINE MOVINGA(PV,KV,KW,PVA)
 !**  EXTERNALS
 !    ---------
 !    NONE
-!
+
 !    MODIFICATIONS
 !    -------------
 !    NONE
 !*   -----------------------------------------
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 IMPLICIT NONE
 
 !* 0.1 global variables
-INTEGER_M, INTENT(IN) ::  KV       ! length of V
-INTEGER_M, INTENT(IN) ::  KW       ! length of averaging window
-REAL_B, INTENT(IN) :: PV(KV)       ! original array
-REAL_B, INTENT(INOUT) :: PVA(KV)   ! averaged array
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KV! length of V 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PV(KV) ! original array
+INTEGER(KIND=JPIM),INTENT(IN)    :: KW ! length of averaging window
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVA(KV) ! averaged array
 !* 0.2 local variables
-INTEGER_M INJ,J,I
+INTEGER(KIND=JPIM) :: INJ,J,I
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+IF (LHOOK) CALL DR_HOOK('MOVINGA',0,ZHOOK_HANDLE)
 PVA(:)=0
 
 DO I = 1,KV  ! loop over array elements
@@ -51,9 +54,6 @@ DO I = 1,KV  ! loop over array elements
   PVA(I)=PVA(I)/REAL(INJ)            ! mean value
 ENDDO
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('MOVINGA',1,ZHOOK_HANDLE)
 END SUBROUTINE MOVINGA
-
-
-
 

@@ -1,27 +1,25 @@
 SUBROUTINE SPCSI(CDCONF,KM,KSTA,KEND,LDONEM,KSPEC2V,PSPVORG,&
-                 &PSPDIVG,PSPTG,PSPSPG)
+ & PSPDIVG,PSPTG,PSPSPG)  
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP    , ONLY : MYSETV   ,MYSETW   ,NPROCM   ,NPTRSV   ,NPTRSVF  ,NPSP
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCST   , ONLY : ROMEGA
 USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL   ,LSIDG    ,&
-            &LSITRIC  ,NSTART
+ & LSITRIC  ,NSTART  
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : SCGMAP   ,SIRDEL   ,SIMO     ,SIMI     ,&
-            &SIVP     ,SIHEG    ,SIHEG2   ,SITRICA  ,SITRICB  ,&
-            &SITRICC  ,TDT      ,BETADT   ,VESL     ,&
-            &XIDT     ,LIMPF    ,LVERFLT  ,REPSVFVO ,REPSVFDI ,&
-            &NLEVVF
+ & SIVP     ,SIHEG    ,SIHEG2   ,SITRICA  ,SITRICB  ,&
+ & SITRICC  ,TDT      ,BETADT   ,VESL     ,&
+ & XIDT     ,LIMPF    ,LVERFLT  ,REPSVFVO ,REPSVFDI ,&
+ & NLEVVF  
 USE YOMLAP   , ONLY : NVALUE   ,NSE0     ,RLAPDI   ,RLAPIN
 USE YOMGEM   , ONLY : RSTRET
-USE YOMNMIA  , ONLY : LNMIRQ
-USE YOMVAR   , ONLY : LJC
 USE YOMMASS  , ONLY : XMSPT0   ,GMASSI   ,GMASS0   ,GMASS9   ,&
-            &LMASCOR  ,LMASPRT
+ & LMASCOR  ,LMASPRT  
 
 #ifdef DOC
 
@@ -82,64 +80,68 @@ USE YOMMASS  , ONLY : XMSPT0   ,GMASSI   ,GMASS0   ,GMASS9   ,&
 !                                        version. Renamed and recoded.
 !        C. Temperton 97-02-24: modified first timestep when XIDT>0
 !        R. El Khatib : 01-08-07 Pruning options
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KSPEC2V
-
-
-
-CHARACTER*1,INTENT(IN) :: CDCONF
-INTEGER_M,INTENT(IN) :: KM,KSTA,KEND
-LOGICAL,INTENT(IN) :: LDONEM
-REAL_B,INTENT(INOUT) :: PSPVORG(:,:)
-REAL_B,INTENT(INOUT) :: PSPDIVG(:,:)
-REAL_B,INTENT(INOUT) :: PSPTG  (:,:)
-REAL_B,INTENT(INOUT) :: PSPSPG (:)
-
+CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KM 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
+LOGICAL           ,INTENT(IN)    :: LDONEM 
+INTEGER(KIND=JPIM)               :: KSPEC2V ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPVORG(:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDIVG(:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTG(:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSPG(:) 
 ! === END OF INTERFACE BLOCK ===
-REAL_B :: ZZSPVORG(NFLEVG,KSTA:KEND)
-REAL_B :: ZZSPDIVG(NFLEVG,KSTA:KEND)
-REAL_B :: ZZSPTG  (NFLEVG,KSTA:KEND)
-REAL_B :: ZZSPSPG (       KSTA:KEND)
+REAL(KIND=JPRB) :: ZZSPVORG(NFLEVG,KSTA:KEND)
+REAL(KIND=JPRB) :: ZZSPDIVG(NFLEVG,KSTA:KEND)
+REAL(KIND=JPRB) :: ZZSPTG  (NFLEVG,KSTA:KEND)
+REAL(KIND=JPRB) :: ZZSPSPG (       KSTA:KEND)
 
-REAL_B :: ZSDIV  (NFLEVG,KSTA:KEND)
-REAL_B :: ZHELP  (NFLEVG,KSTA:KEND)
-REAL_B :: ZST    (NFLEVG,KSTA:KEND)
-REAL_B :: ZSP    (       KSTA:KEND)
-REAL_B :: ZSDIVP (NFLEVG,KSTA:KEND)
-REAL_B :: ZSPDIVP(NFLEVG,KSTA:KEND)
+REAL(KIND=JPRB) :: ZSDIV  (NFLEVG,KSTA:KEND)
+REAL(KIND=JPRB) :: ZHELP  (NFLEVG,KSTA:KEND)
+REAL(KIND=JPRB) :: ZST    (NFLEVG,KSTA:KEND)
+REAL(KIND=JPRB) :: ZSP    (       KSTA:KEND)
+REAL(KIND=JPRB) :: ZSDIVP (NFLEVG,KSTA:KEND)
+REAL(KIND=JPRB) :: ZSPDIVP(NFLEVG,KSTA:KEND)
 
-REAL_B :: ZSDIVPL (NFLEVG,KM:NSMAX,2)
-REAL_B :: ZSPDIVPL(NFLEVG,KM:NSMAX,2)
+REAL(KIND=JPRB) :: ZSDIVPL (NFLEVG,KM:NSMAX,2)
+REAL(KIND=JPRB) :: ZSPDIVPL(NFLEVG,KM:NSMAX,2)
 
-REAL_B :: ZALPHA (KM:NSMAX+1)
-REAL_B :: ZDENIM (KM:NSMAX+1)
-REAL_B :: ZEPSI  (KM:NSMAX)
-REAL_B :: ZFPLUS (KM:NSMAX+1)
-REAL_B :: ZFMINUS(KM:NSMAX+1)
+REAL(KIND=JPRB) :: ZALPHA (KM:NSMAX+1)
+REAL(KIND=JPRB) :: ZDENIM (KM:NSMAX+1)
+REAL(KIND=JPRB) :: ZEPSI  (KM:NSMAX)
+REAL(KIND=JPRB) :: ZFPLUS (KM:NSMAX+1)
+REAL(KIND=JPRB) :: ZFMINUS(KM:NSMAX+1)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: II, ILO, IMSP, IN, IOFF, IRSP, IS0, IS02,&
-             &ISE, ISPCOL, ISTART, JL, JLEV, JN, JSP
+INTEGER(KIND=JPIM) :: II, ILO, IMSP, IN, IOFF, IRSP, IS0, IS02,&
+ & ISE, ISPCOL, ISTART, JL, JLEV, JN, JSP  
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZAL, ZBDT, ZBDT2, ZEM, ZEN, ZF, ZLNRAT, ZTEMP
+REAL(KIND=JPRB) :: ZAL, ZBDT, ZBDT2, ZEM, ZEN, ZF, ZLNRAT, ZTEMP
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "mxmaop.intfb.h"
+#include "mxptma.intfb.h"
+#include "mxture.intfb.h"
+#include "mxturs.intfb.h"
+#include "sigam.intfb.h"
+#include "simplico.intfb.h"
+#include "sitnu.intfb.h"
+#include "tricsi.intfb.h"
 
 ! The use of nvalue must match the definition in sulap.F
 
 ! ---------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SPCSI',0,ZHOOK_HANDLE)
 IF(NCONF == 1&
-   &.OR.NCONF == 131 &
-   &.OR.NCONF == 401 &
-   &.OR.NCONF == 501.OR.NCONF == 601.OR.NCONF == 801)THEN
+   & .OR.NCONF == 131 &
+   & .OR.NCONF == 401 &
+   & .OR.NCONF == 501.OR.NCONF == 601.OR.NCONF == 801)THEN  
 
   IF (LDONEM) THEN
     IOFF=NPTRSVF(MYSETV)-1
@@ -151,7 +153,7 @@ IF(NCONF == 1&
 !       To avoid interface blocks we copy data to local arrays
 
   IF (LIMPF.OR.LVERFLT) ZZSPVORG(1:NFLEVG,KSTA:KEND)=&
-                              &PSPVORG(1:NFLEVG,KSTA:KEND)
+   & PSPVORG(1:NFLEVG,KSTA:KEND)  
   ZZSPDIVG(1:NFLEVG,KSTA:KEND)=PSPDIVG(1:NFLEVG,KSTA:KEND)
   ZZSPTG  (1:NFLEVG,KSTA:KEND)=PSPTG  (1:NFLEVG,KSTA:KEND)
   ZZSPSPG (         KSTA:KEND)=PSPSPG (         KSTA:KEND)
@@ -165,7 +167,7 @@ IF(NCONF == 1&
 !           do mass correction for shared memory when KM=0 or
 !                              for distributed memory on appropriate processor
       IF((LDONEM.AND.KM == 0.AND.NPSP == 1).OR.&
-       &(.NOT.LDONEM.AND.MYSETW == NPROCM(0).AND.NPSP == 1)) THEN
+         & (.NOT.LDONEM.AND.MYSETW == NPROCM(0).AND.NPSP == 1)) THEN  
 !       ln(ps) : copy from XMSPT0=grid point average
         GMASS0=XMSPT0
 
@@ -173,7 +175,7 @@ IF(NCONF == 1&
 !                 preserve mass at start of run.
           GMASSI=GMASS0
           GMASS9=GMASS0
-        ELSEIF (GMASSI == _ZERO_) THEN
+        ELSEIF (GMASSI == 0.0_JPRB) THEN
 !                 no mass information saved across last restart.
 !                 set 'initial' mass to current restart value.
           GMASSI=GMASS0
@@ -190,10 +192,10 @@ IF(NCONF == 1&
           WRITE(NULOUT,*) '   ln(ps) (m=0,n=0) = ',PSPSPG(1)
           WRITE(NULOUT,*) '   Equiv.  mass = ',EXP(PSPSPG(1))
           WRITE(NULOUT,*) '   ln(ps) (m=0,n=0) = ',&
-           &'PSPSPG(KSTA) :', PSPSPG(KSTA),&
-           &'   KSTA : ',KSTA
+           & 'PSPSPG(KSTA) :', PSPSPG(KSTA),&
+           & '   KSTA : ',KSTA  
           WRITE(NULOUT,*) '   Equiv.  mass = ',&
-           &'EXP(PSPSPG(KSTA))',EXP(PSPSPG(KSTA))
+           & 'EXP(PSPSPG(KSTA))',EXP(PSPSPG(KSTA))  
         ENDIF
 
         IF (LMASCOR) THEN
@@ -207,10 +209,10 @@ IF(NCONF == 1&
             WRITE(NULOUT,*) '   ln(ps) (m=0,n=0) = ',ZZSPSPG(1)
             WRITE(NULOUT,*) '   Equiv.  mass = ',EXP(ZZSPSPG(1))
             WRITE(NULOUT,*) '   ln(ps) (m=0,n=0) = ',&
-             &' ZZSPSPG(KSTA) : ', ZZSPSPG(KSTA),&
-             &'   KSTA : ',KSTA
+             & ' ZZSPSPG(KSTA) : ', ZZSPSPG(KSTA),&
+             & '   KSTA : ',KSTA  
             WRITE(NULOUT,*) '   Equiv.  mass = ',&
-             &' EXP(ZZSPSPG(KSTA)) : ',EXP(ZZSPSPG(KSTA))
+             & ' EXP(ZZSPSPG(KSTA)) : ',EXP(ZZSPSPG(KSTA))  
           ENDIF
 
         ENDIF
@@ -232,12 +234,12 @@ IF(NCONF == 1&
 
     IF (LSLAG) THEN
       IF (LTWOTL) THEN
-        ZBDT=(_ONE_+VESL)*_HALF_*TDT*(_ONE_+XIDT)
+        ZBDT=(1.0_JPRB+VESL)*0.5_JPRB*TDT*(1.0_JPRB+XIDT)
       ELSE
-        ZBDT=(_ONE_+VESL)*_HALF_*TDT*BETADT
+        ZBDT=(1.0_JPRB+VESL)*0.5_JPRB*TDT*BETADT
       ENDIF
     ELSE
-      ZBDT=_HALF_*TDT*BETADT
+      ZBDT=0.5_JPRB*TDT*BETADT
     ENDIF
     ZBDT2=(ZBDT*RSTRET)**2
 
@@ -245,38 +247,38 @@ IF(NCONF == 1&
 
     IF (LIMPF) THEN
       ZEM=REAL(KM,JPRB)
-      ZAL=_TWO_*ZBDT*ROMEGA*ZEM
+      ZAL=2.0_JPRB*ZBDT*ROMEGA*ZEM
       ILO=KM
       IF (KM == 0) THEN
-        ZALPHA(0)=_ZERO_
-        ZDENIM(0)=_ZERO_
-        ZEPSI(0)=_ZERO_
+        ZALPHA(0)=0.0_JPRB
+        ZDENIM(0)=0.0_JPRB
+        ZEPSI(0)=0.0_JPRB
         ILO=1
       ENDIF
       DO JL=ILO,NSMAX
         ZEN=REAL(JL,JPRB)
-        ZALPHA(JL)=ZAL/(ZEN*(ZEN+_ONE_))
-        ZDENIM(JL)=_ONE_/(_ONE_+ZALPHA(JL)**2)
-        ZEPSI(JL)=SQRT((ZEN*ZEN-ZEM*ZEM)/(4.0_JPRB*ZEN*ZEN-_ONE_))
+        ZALPHA(JL)=ZAL/(ZEN*(ZEN+1.0_JPRB))
+        ZDENIM(JL)=1.0_JPRB/(1.0_JPRB+ZALPHA(JL)**2)
+        ZEPSI(JL)=SQRT((ZEN*ZEN-ZEM*ZEM)/(4.0_JPRB*ZEN*ZEN-1.0_JPRB))
       ENDDO
-      ZALPHA(NSMAX+1)=_ZERO_
-      ZDENIM(NSMAX+1)=_ZERO_
+      ZALPHA(NSMAX+1)=0.0_JPRB
+      ZDENIM(NSMAX+1)=0.0_JPRB
 
       IF (KM == 0) THEN
-        ZFPLUS(0)=_ZERO_
-        ZFMINUS(0)=_ZERO_
+        ZFPLUS(0)=0.0_JPRB
+        ZFMINUS(0)=0.0_JPRB
       ENDIF
-      ZF=_TWO_*ZBDT*ROMEGA
+      ZF=2.0_JPRB*ZBDT*ROMEGA
       DO JL=ILO,NSMAX-1
         ZEN=REAL(JL,JPRB)
-        ZFPLUS(JL)=ZF*ZEN*ZEPSI(JL+1)/(ZEN+_ONE_)
-        ZFMINUS(JL)=ZF*(ZEN+_ONE_)*ZEPSI(JL)/ZEN
+        ZFPLUS(JL)=ZF*ZEN*ZEPSI(JL+1)/(ZEN+1.0_JPRB)
+        ZFMINUS(JL)=ZF*(ZEN+1.0_JPRB)*ZEPSI(JL)/ZEN
       ENDDO
       ZEN=REAL(NSMAX,JPRB)
-      ZFPLUS(NSMAX)=_ZERO_
-      ZFMINUS(NSMAX)=ZF*(ZEN+_ONE_)*ZEPSI(NSMAX)/ZEN
-      ZFPLUS(NSMAX+1)=_ZERO_
-      ZFMINUS(NSMAX+1)=_ZERO_
+      ZFPLUS(NSMAX)=0.0_JPRB
+      ZFMINUS(NSMAX)=ZF*(ZEN+1.0_JPRB)*ZEPSI(NSMAX)/ZEN
+      ZFPLUS(NSMAX+1)=0.0_JPRB
+      ZFMINUS(NSMAX+1)=0.0_JPRB
     ENDIF
 
 !*        1.2  Computes right-hand side of Helmholtz equation.
@@ -289,7 +291,7 @@ IF(NCONF == 1&
           DO JSP=KSTA,KEND
             IN=NVALUE(JSP+IOFF)
             ZSDIV(JLEV,JSP)=RLAPIN(IN)*ZZSPDIVG(JLEV,JSP)&
-             &-ZBDT*ZSDIV(JLEV,JSP)    
+             & -ZBDT*ZSDIV(JLEV,JSP)      
           ENDDO
         ENDDO
       ELSE
@@ -297,7 +299,7 @@ IF(NCONF == 1&
           DO JSP=KSTA,KEND
             IN=NVALUE(JSP+IOFF)
             ZSDIV(JLEV,JSP)=ZZSPDIVG(JLEV,JSP)&
-             &-ZBDT*RLAPDI(IN)*ZSDIV(JLEV,JSP)
+             & -ZBDT*RLAPDI(IN)*ZSDIV(JLEV,JSP)  
           ENDDO
         ENDDO
       ENDIF
@@ -323,9 +325,9 @@ IF(NCONF == 1&
             IRSP=KSTA+(JN-KM)*2
             IMSP=IRSP+1
             ZTEMP=ZDENIM(JN)*(ZZSPVORG(JLEV,IMSP)&
-             &+ZALPHA(JN)*ZZSPVORG(JLEV,IRSP))
+             & +ZALPHA(JN)*ZZSPVORG(JLEV,IRSP))  
             ZZSPVORG(JLEV,IRSP)=ZDENIM(JN)*(ZZSPVORG(JLEV,IRSP)&
-             &-ZALPHA(JN)*ZZSPVORG(JLEV,IMSP))
+             & -ZALPHA(JN)*ZZSPVORG(JLEV,IMSP))  
             ZZSPVORG(JLEV,IMSP)=ZTEMP
           ENDDO
         ENDDO
@@ -338,9 +340,9 @@ IF(NCONF == 1&
           IRSP=KSTA+(JN-KM)*2
           IMSP=IRSP+1
           ZSDIV(JLEV,IRSP)=ZSDIV(JLEV,IRSP)&
-           &+ ZFMINUS(JN)*ZZSPVORG(JLEV,IRSP-2)
+           & + ZFMINUS(JN)*ZZSPVORG(JLEV,IRSP-2)  
           ZSDIV(JLEV,IMSP)=ZSDIV(JLEV,IMSP)&
-           &+ ZFMINUS(JN)*ZZSPVORG(JLEV,IMSP-2)
+           & + ZFMINUS(JN)*ZZSPVORG(JLEV,IMSP-2)  
         ENDDO
       ENDDO
 
@@ -366,13 +368,13 @@ IF(NCONF == 1&
         ISTART=KSTA
       ENDIF
       CALL TRICSI(ZZSPDIVG(1,ISTART),ZSDIV(1,ISTART),&
-       &SITRICA,SITRICB,SITRICC,SIRDEL,ISTART,KEND)
+       & SITRICA,SITRICB,SITRICC,SIRDEL,ISTART,KEND)  
     ELSE
 
 !           Current space --> vertical eigenmodes space.
 
       CALL MXMAOP(SIMI,1,NFLEVG,ZSDIV,1,NFLEVG,ZSDIVP,1,NFLEVG,&
-       &NFLEVG,NFLEVG,ISPCOL)
+       & NFLEVG,NFLEVG,ISPCOL)  
       IF (LSIDG) THEN
 
 !             Inversion of two tridiagonal systems (Helmholtz equation)
@@ -383,8 +385,8 @@ IF(NCONF == 1&
         IS0=NSE0(KM)
         IS02=0
         II=MIN(KM,1)+1
-        ZSDIVPL(:,:,:)=_ZERO_
-        ZSPDIVPL(:,:,:)=_ZERO_
+        ZSDIVPL(:,:,:)=0.0_JPRB
+        ZSPDIVPL(:,:,:)=0.0_JPRB
 
         DO JN=KM,NSMAX
           ISE=KSTA+2*(JN-KM)
@@ -395,18 +397,18 @@ IF(NCONF == 1&
 !               Inversion of a symmetric matrix.
 
           CALL MXTURS(NSMAX+1-KM,NFLEVG,NFLEVG,II,&
-           &SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3),&
-           &ZSDIVPL,ZSPDIVPL)
+           & SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3),&
+           & ZSDIVPL,ZSPDIVPL)  
         ELSE
 
 !               Inversion of a non-symmetric matrix.
 
           CALL MXTURE(NSMAX+1-KM,NFLEVG,NFLEVG,II,-2,.TRUE.,&
-           &SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3),&
-           &ZSDIVPL,ZSPDIVPL)
+           & SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3),&
+           & ZSDIVPL,ZSPDIVPL)  
           CALL MXTURE(NSMAX+1-KM,NFLEVG,NFLEVG,II,3,.FALSE.,&
-           &SIHEG(1,IS0+1,1),SIHEG2(1,IS02+1,2),&
-           &SIHEG2(1,IS02+1,3),ZSDIVPL,ZSPDIVPL)
+           & SIHEG(1,IS0+1,1),SIHEG2(1,IS02+1,2),&
+           & SIHEG2(1,IS02+1,3),ZSDIVPL,ZSPDIVPL)  
         ENDIF
 
         DO JN=KM,NSMAX
@@ -422,8 +424,8 @@ IF(NCONF == 1&
 !               Solve complex pentadiagonal system
 
           CALL SIMPLICO(KM,NSMAX,NFLEVG,NFLEVG,ZALPHA(KM),&
-           &ZDENIM(KM),ZFPLUS(KM),ZFMINUS(KM),SIVP,RLAPDI(0),&
-           &ZBDT2,ZSDIVP,ZSPDIVP)
+           & ZDENIM(KM),ZFPLUS(KM),ZFMINUS(KM),SIVP,RLAPDI(0),&
+           & ZBDT2,ZSDIVP,ZSPDIVP)  
         ELSE
 
 !                 Inversion of a diagonal system (Helmholtz equation)
@@ -432,7 +434,7 @@ IF(NCONF == 1&
           DO JLEV=1,NFLEVG
             DO JSP=KSTA,KEND
               ZSPDIVP(JLEV,JSP)=ZSDIVP(JLEV,JSP)&
-               &/(_ONE_-ZBDT2*SIVP(JLEV)*RLAPDI(NVALUE(JSP+IOFF)))
+               & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*RLAPDI(NVALUE(JSP+IOFF)))  
             ENDDO
           ENDDO
         ENDIF
@@ -441,14 +443,14 @@ IF(NCONF == 1&
 !           Vertical eigenmodes space --> current space.
 
       CALL MXMAOP(SIMO,1,NFLEVG,ZSPDIVP,1,NFLEVG,ZZSPDIVG,1,&
-       &NFLEVG,NFLEVG,NFLEVG,ISPCOL)
+       & NFLEVG,NFLEVG,NFLEVG,ISPCOL)  
     ENDIF
     IF (LSIDG) THEN
 
 !           ZSPDIV=(DIVprim(t+dt)) --> ZSPDIVG=(GM**2 * DIVprim(t+dt)) .
 
-      ZSDIVPL(:,:,:)=_ZERO_
-      ZSPDIVPL(:,:,:)=_ZERO_
+      ZSDIVPL(:,:,:)=0.0_JPRB
+      ZSPDIVPL(:,:,:)=0.0_JPRB
 
 !           Reorganisation of ZSDIVP (Back to the USSR)
 
@@ -460,9 +462,9 @@ IF(NCONF == 1&
 !        ZSPDIV=(DIVprim(t+dt)) --> ZPSPDIVG=(GMBAR**2 * DIVprim(t+dt)).
 
       CALL MXPTMA(NSMAX+1-KM,NFLEVG,NFLEVG,II,SCGMAP(IS0+1,1),&
-       &SCGMAP(IS0+1,2),SCGMAP(IS0+1,3),&
-       &SCGMAP(IS0+1,2),SCGMAP(IS0+1,3),&
-       &ZSDIVPL,ZSPDIVPL)
+       & SCGMAP(IS0+1,2),SCGMAP(IS0+1,3),&
+       & SCGMAP(IS0+1,2),SCGMAP(IS0+1,3),&
+       & ZSDIVPL,ZSPDIVPL)  
 
 !           Reorganisation of ZSPDIVPL
 
@@ -511,33 +513,33 @@ IF(NCONF == 1&
           DO JN=2,NSMAX
             IRSP=KSTA+(JN-KM)*2
             ZZSPVORG(JLEV,IRSP)=ZZSPVORG(JLEV,IRSP)&
-             &-ZDENIM(JN)*ZFMINUS(JN)*ZZSPDIVG(JLEV,IRSP-2)
+             & -ZDENIM(JN)*ZFMINUS(JN)*ZZSPDIVG(JLEV,IRSP-2)  
           ENDDO
           DO JN=1,NSMAX-1
             IRSP=KSTA+(JN-KM)*2
             ZZSPVORG(JLEV,IRSP)=ZZSPVORG(JLEV,IRSP)&
-             &-ZDENIM(JN)*ZFPLUS(JN)*ZZSPDIVG(JLEV,IRSP+2)
+             & -ZDENIM(JN)*ZFPLUS(JN)*ZZSPDIVG(JLEV,IRSP+2)  
           ENDDO
         ELSE
           DO JN=KM+1,NSMAX
             IRSP=KSTA+(JN-KM)*2
             IMSP=IRSP+1
             ZZSPVORG(JLEV,IRSP)=ZZSPVORG(JLEV,IRSP)&
-             &-ZDENIM(JN)*ZFMINUS(JN)*(ZZSPDIVG(JLEV,IRSP-2)&
-             &-ZALPHA(JN)*ZZSPDIVG(JLEV,IMSP-2))
+             & -ZDENIM(JN)*ZFMINUS(JN)*(ZZSPDIVG(JLEV,IRSP-2)&
+             & -ZALPHA(JN)*ZZSPDIVG(JLEV,IMSP-2))  
             ZZSPVORG(JLEV,IMSP)=ZZSPVORG(JLEV,IMSP)&
-             &-ZDENIM(JN)*ZFMINUS(JN)*(ZZSPDIVG(JLEV,IMSP-2)&
-             &+ZALPHA(JN)*ZZSPDIVG(JLEV,IRSP-2))
+             & -ZDENIM(JN)*ZFMINUS(JN)*(ZZSPDIVG(JLEV,IMSP-2)&
+             & +ZALPHA(JN)*ZZSPDIVG(JLEV,IRSP-2))  
           ENDDO
           DO JN=KM,NSMAX-1
             IRSP=KSTA+(JN-KM)*2
             IMSP=IRSP+1
             ZZSPVORG(JLEV,IRSP)=ZZSPVORG(JLEV,IRSP)&
-             &-ZDENIM(JN)*ZFPLUS(JN)*(ZZSPDIVG(JLEV,IRSP+2)&
-             &-ZALPHA(JN)*ZZSPDIVG(JLEV,IMSP+2))
+             & -ZDENIM(JN)*ZFPLUS(JN)*(ZZSPDIVG(JLEV,IRSP+2)&
+             & -ZALPHA(JN)*ZZSPDIVG(JLEV,IMSP+2))  
             ZZSPVORG(JLEV,IMSP)=ZZSPVORG(JLEV,IMSP)&
-             &-ZDENIM(JN)*ZFPLUS(JN)*(ZZSPDIVG(JLEV,IMSP+2)&
-             &+ZALPHA(JN)*ZZSPDIVG(JLEV,IRSP+2))
+             & -ZDENIM(JN)*ZFPLUS(JN)*(ZZSPDIVG(JLEV,IMSP+2)&
+             & +ZALPHA(JN)*ZZSPDIVG(JLEV,IRSP+2))  
           ENDDO
         ENDIF
       ENDDO
@@ -546,37 +548,35 @@ IF(NCONF == 1&
   ENDIF
 
   IF (LIMPF.OR.LVERFLT) PSPVORG(1:NFLEVG,KSTA:KEND)=&
-                             &ZZSPVORG(1:NFLEVG,KSTA:KEND)
+   & ZZSPVORG(1:NFLEVG,KSTA:KEND)  
   PSPDIVG(1:NFLEVG,KSTA:KEND)=ZZSPDIVG(1:NFLEVG,KSTA:KEND)
   PSPTG  (1:NFLEVG,KSTA:KEND)=ZZSPTG  (1:NFLEVG,KSTA:KEND)
   PSPSPG (         KSTA:KEND)=ZZSPSPG (         KSTA:KEND)
-
 
 !*       1.6  VERTICAL FILTER
 ! 2-del-eta filter:  eps*f_(i-1) +(1-2*eps)*f_i + eps*f_(i+1)
 ! on VOR and DIV for levs 1 to NLEVVF
 
-
   IF (LVERFLT.AND.CDCONF == 'A') THEN
 
     PSPVORG(1,KSTA:KEND)=  ZZSPVORG(1,KSTA:KEND)&
-               &+REPSVFVO*(ZZSPVORG(2,KSTA:KEND)-ZZSPVORG(1,KSTA:KEND))  
+     & +REPSVFVO*(ZZSPVORG(2,KSTA:KEND)-ZZSPVORG(1,KSTA:KEND))    
     PSPDIVG(1,KSTA:KEND)=  ZZSPDIVG(1,KSTA:KEND)&
-               &+REPSVFDI*(ZZSPDIVG(2,KSTA:KEND)-ZZSPDIVG(1,KSTA:KEND)) 
+     & +REPSVFDI*(ZZSPDIVG(2,KSTA:KEND)-ZZSPDIVG(1,KSTA:KEND))   
     DO JLEV=2,NLEVVF
       PSPVORG(JLEV,KSTA:KEND)=  ZZSPVORG(JLEV,KSTA:KEND)&
-                                &+ REPSVFVO*(ZZSPVORG(JLEV-1,KSTA:KEND)&
-                                &-_TWO_*ZZSPVORG(JLEV,KSTA:KEND)& 
-                                &+ ZZSPVORG(JLEV+1,KSTA:KEND))  
+       & + REPSVFVO*(ZZSPVORG(JLEV-1,KSTA:KEND)&
+       & -2.0_JPRB*ZZSPVORG(JLEV,KSTA:KEND) &
+       & + ZZSPVORG(JLEV+1,KSTA:KEND))    
       PSPDIVG(JLEV,KSTA:KEND)=  ZZSPDIVG(JLEV,KSTA:KEND)&
-                                &+ REPSVFDI*(ZZSPDIVG(JLEV-1,KSTA:KEND)&
-                                &-_TWO_*ZZSPDIVG(JLEV,KSTA:KEND)& 
-                                &+ ZZSPDIVG(JLEV+1,KSTA:KEND))  
+       & + REPSVFDI*(ZZSPDIVG(JLEV-1,KSTA:KEND)&
+       & -2.0_JPRB*ZZSPDIVG(JLEV,KSTA:KEND) &
+       & + ZZSPDIVG(JLEV+1,KSTA:KEND))    
     ENDDO
   ENDIF
 
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SPCSI',1,ZHOOK_HANDLE)
 
 END SUBROUTINE SPCSI

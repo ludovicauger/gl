@@ -1,5 +1,5 @@
 :
-#mklinks        version:   20011016
+#mklinks        version:   20030625
 #=======================================================================
 #
 #    Script mklinks                                                     
@@ -45,10 +45,14 @@ if [ $errflg -ne 0 ] ; then
   exit 1
 fi
 
+rm -f $DATA/ifs/*
+ln -s $XDATA/ifs/*  $DATA/ifs
+
 #=======================================================================
 #  Ozone chemistry
 #=======================================================================
 
+LOZONECH=${LOZONECH:=false}
 if [[ $LOZONECH = true ]] ; then
   rm -f $DATA/climate/${RESOL}${GTYPE}/O3CHEM*
   ln -s $XDATA/$IFS_CYCLE/climate/${RESOL}${GTYPE}/o3chem_l$LEVELS/*  \
@@ -114,58 +118,59 @@ if [[ "$FSFAMILY" = "/an" ]] ; then
   ln -s $XDATA/sat/sigmab  $DATA/sat/sigmab
   [[ -f $DATA/sat/sigmab ]]  ||  exit 1
 
-# Ascii coefficient files (no binaries for meteosat yet)
+# Ascii coefficient files
 # -----------------------
 
   rm -f $DATA/sat/rt_coef_atovs_newpred*
   rm -f $DATA/sat/rt_coef_meteosat_newpred
   rm -f $DATA/sat/rt_coef_ssmi_newpred
+  rm -f $DATA/sat/rt_coef_goesimg_newpred
+  rm -f $DATA/sat/rt_coef_airs_newpred_ieee
   
   if [[ $OBPATH = era40 ]] ; then
      ln -s $XDATA/sat/rt_coef_alltovs_newpred.era $DATA/sat/rt_coef_atovs_newpred_fmt
      [[ -f $DATA/sat/rt_coef_atovs_newpred_fmt ]]  ||  exit 1
   else 
-     ln -s $XDATA/sat/rt_coef_atovs_newpred_ieee  $DATA/sat/rt_coef_atovs_newpred_ieee
+     ln -s $XDATA/$IFS_CYCLE/sat/rt_coef_atovs_newpred_ieee  \
+                                                  $DATA/sat/rt_coef_atovs_newpred_ieee
      [[ -f $DATA/sat/rt_coef_atovs_newpred_ieee ]]  ||  exit 1
   fi
-  ln -s $XDATA/sat/rt_coef_meteosat_newpred    $DATA/sat/rt_coef_meteosat_newpred
+  ln -s $XDATA/sat/rt_coef_meteosat_1_8        $DATA/sat/rt_coef_meteosat_newpred
+  ln -s $XDATA/sat/rt_coef_goesimg_newpred     $DATA/sat/rt_coef_goesimg_newpred
   ln -s $XDATA/sat/rt_coef_ssmi_newpred        $DATA/sat/rt_coef_ssmi_newpred
+  ln -s $XDATA/sat/rt_coef_airs_newpred_ieee   $DATA/sat/rt_coef_airs_newpred_ieee
 
   [[ -f $DATA/sat/rt_coef_meteosat_newpred ]]    ||  exit 1
+  [[ -f $DATA/sat/rt_coef_goesimg_newpred ]]     ||  exit 1
   [[ -f $DATA/sat/rt_coef_ssmi_newpred ]]        ||  exit 1
+  [[ -f $DATA/sat/rt_coef_airs_newpred_ieee ]]   ||  exit 1
 
 # Cost limit files
 # ----------------
 
-  rm -f $DATA/sat/cstlim_noaa  $DATA/sat/cstlim_meto
+  rm -f $DATA/sat/cstlim_noaa
 
   ln -s $XDATA/sat/cstlim_noaa_43  $DATA/sat/cstlim_noaa
   [[ -f $DATA/sat/cstlim_noaa ]]  ||  exit 1
 
-  ln -s $XDATA/sat/cstlim_meto_43  $DATA/sat/cstlim_meto
-  [[ -f $DATA/sat/cstlim_meto ]]  ||  exit 1
 
 # Channel specification files
 # ---------------------------
 
-  rm -f $DATA/sat/chanspec_noaa  $DATA/sat/chanspec_meto 
+  rm -f $DATA/sat/chanspec_noaa 
 
   ln -s $XDATA/sat/chanspec_noaa_43 $DATA/sat/chanspec_noaa
   [[ -f $DATA/sat/chanspec_noaa ]]  ||  exit 1
 
-  ln -s $XDATA/sat/chanspec_meto_43  $DATA/sat/chanspec_meto
-  [[ -f $DATA/sat/chanspec_meto ]]  ||  exit 1
 
 # Measurement error files
 # -----------------------
 
-  rm -f $DATA/sat/rmtberr_noaa  $DATA/sat/rmtberr_meto
+  rm -f $DATA/sat/rmtberr_noaa 
 
   ln -s $XDATA/sat/rmtberr_noaa_43  $DATA/sat/rmtberr_noaa
   [[ -f $DATA/sat/rmtberr_noaa ]]  ||  exit 1
 
-  ln -s $XDATA/sat/rmtberr_meto_43  $DATA/sat/rmtberr_meto
-  [[ -f $DATA/sat/rmtberr_meto ]]  ||  exit 1
 
 # ---------------------------
 
@@ -174,6 +179,7 @@ if [[ "$FSFAMILY" = "/an" ]] ; then
   rm  -f $DATA/sat/filcovo_ssmi   $DATA/sat/filcwat_ssmi
   rm  -f $DATA/sat/filbiaso_tmi   $DATA/sat/filcmix_tmi 
   rm  -f $DATA/sat/filcovo_tmi    $DATA/sat/filcwat_tmi 
+  rm  -f $DATA/sat/ssmi_tovs1c_buf
 
   ln  -s $XDATA/sat/filcovb         $DATA/sat/filcovb
   ln  -s $XDATA/sat/filbiaso_ssmi   $DATA/sat/filbiaso_ssmi
@@ -190,6 +196,7 @@ if [[ "$FSFAMILY" = "/an" ]] ; then
   else
     ln  -s $XDATA/sat/filcovo_ssmi    $DATA/sat/filcovo_ssmi
   fi
+  ln  -s $XDATA/sat/ssmi_tovs1c_buf $DATA/sat/ssmi_tovs1c_buf
 
   [[ -f $DATA/sat/filcovb ]]       ||  exit 1
   [[ -f $DATA/sat/filbiaso_ssmi ]] ||  exit 1
@@ -200,20 +207,29 @@ if [[ "$FSFAMILY" = "/an" ]] ; then
   [[ -f $DATA/sat/filcmix_tmi ]]   ||  exit 1
   [[ -f $DATA/sat/filcovo_tmi ]]   ||  exit 1
   [[ -f $DATA/sat/filcwat_tmi ]]   ||  exit 1
+  [[ -f $DATA/sat/ssmi_tovs1c_buf ]]|| exit 1
 
   rm  -f $DATA/an/rszcoef_fmt $DATA/an/nonsep93.cv
   rm  -f $DATA/an/stabal96.cv $DATA/an/stabal96.bal
   ln  -s $XDATA/an/rszcoef_fmt          $DATA/an/rszcoef_fmt
   ln  -s $XDATA/an/nonsep93.cv          $DATA/an/nonsep93.cv
 
-  if [[ $RESOLINC -eq 21 ]] ; then
+  maxresolinc=$RESOLINC_0
+  uptraj=1
+  while [[ $uptraj -lt $MXUP_TRAJ ]] ; do
+    eval resol='$'RESOLINC_$uptraj
+    [[ $maxresolinc -ge $resol ]] || maxresolinc=$resol
+    uptraj=$((uptraj + 1))
+  done
+
+  if [[ $maxresolinc -eq 21 ]] ; then
     ln  -s $XDATA/an/staban_T21_l$LEVELS.cv    $DATA/an/stabal96.cv
     ln  -s $XDATA/an/staban_T21_l$LEVELS.bal   $DATA/an/stabal96.bal
-  elif [[ $RESOLINC -le 159 ]] ; then
-    ln  -s $XDATA/${IFS_CYCLE}/an/staban_T159_l$LEVELS.cv   $DATA/an/stabal96.cv
-    ln  -s $XDATA/${IFS_CYCLE}/an/staban_T159_l$LEVELS.bal  $DATA/an/stabal96.bal
+  elif [[ $maxresolinc -le 255 ]] ; then
+    ln  -s $XDATA/$IFS_CYCLE/an/staban_4dens_T255_L60.cv  $DATA/an/stabal96.cv
+    ln  -s $XDATA/an/staban_4dens_T255_L60.bal $DATA/an/stabal96.bal
   else
-    echo "Error: No background error statistics for RESOLINC > 159"
+    echo "Error: No background error statistics for RESOLINC > 255"
     echo "Please ask Mike Fisher for advice"
     exit 1
   fi
@@ -227,13 +243,33 @@ if [[ "$FSFAMILY" = "/an" ]] ; then
     Ecp  -o  ec:${BIAS_PATH_NOAA}/bcor_noaa  $DATA/sat/bcor_noaa
   fi
   if [[ ${BIAS_PATH_GEOS} != @(ops|cycle) ]] ; then
-    Ecp  -o  ec:${BIAS_PATH_GEOS}/bcor_meto  $DATA/sat/bcor_meto
+    Ecp  -o  ec:${BIAS_PATH_GEOS}/bcor_meto     $DATA/sat/bcor_meto 
+    Ecp  -o  ec:${BIAS_PATH_GEOS}/bcor_goesimg  $DATA/sat/bcor_goesimg
   fi
   if [[ ${BIAS_PATH_DMSP} != @(ops|cycle) ]] ; then
     Ecp  -o  ec:${BIAS_PATH_DMSP}/bcor_ssmi  $DATA/sat/bcor_ssmi
   fi
+  if [[ ${BIAS_PATH_AIRS} != ops ]] ; then
+    Ecp  -o  ec:${BIAS_PATH_AIRS}/bcor_airs  $DATA/sat/bcor_airs
+  fi
 
-  ln  -s $XDATA/ifs/*  $DATA/ifs  ||  :
+  rm  -f $DATA/sat/amv_bias_info
+  case ${BIAS_PATH_AMV} in
+    none)    ;;
+    passive) ln  -s $XDATA/sat/amv_bias_info  $DATA/sat/amv_bias_info
+             [[ -f $DATA/sat/amv_bias_info ]]   ||  exit 1;;
+    *)       Ecp -o ec:${BIAS_PATH_AMV} $DATA/sat/amv_bias_info
+             [[ -f $DATA/sat/amv_bias_info ]]   ||  exit 1;;
+  esac
+
+  rm  -f $DATA/sat/bcor_reo3
+  case ${BIAS_PATH_REO3} in
+    none) ;;
+    ops)  ln  -s $XDATA/sat/bcor_reo3  $DATA/sat/bcor_reo3
+          [[ -f $DATA/sat/bcor_reo3 ]]   ||  exit 1;;
+    *)    Ecp -o ec:${BIAS_PATH_REO3} $DATA/sat/bcor_reo3
+          [[ -f $DATA/sat/bcor_reo3 ]]   ||  exit 1;;
+  esac
 
 #=======================================================================
 #  Scatterometer
@@ -251,6 +287,16 @@ if [[ "$FSFAMILY" = "/an" ]] ; then
   [[ -f $DATA/scat/mle_norm.dat ]]  ||  exit 1
   [[ -f $DATA/scat/nscat2.table ]]  ||  exit 1
   [[ -f $DATA/scat/nscat2.noise ]]  ||  exit 1
+
+#=======================================================================
+#  Extended linearized longwave radiation
+#=======================================================================
+
+  rm  -f $DATA/an/neuroflux_l$LEVELS     $DATA/an/radjacobian_l$LEVELS
+  ln  -s $XDATA/an/neuroflux_l$LEVELS    $DATA/an/neuroflux_l$LEVELS
+  ln  -s $XDATA/an/radjacobian_l$LEVELS  $DATA/an/radjacobian_l$LEVELS
+  [[ -f $DATA/an/neuroflux_l$LEVELS ]]   ||  exit 1
+  [[ -f $DATA/an/radjacobian_l$LEVELS ]] ||  exit 1
 
 #=======================================================================
 #  sstana
@@ -303,8 +349,8 @@ if [[ "$FSFAMILY" = "/an" ]] ; then
 
   rm -f $BINS/an/soilinc $BINS/an/forceinv
 
-  ln  -s $XBINS/$IFS_CYCLE/an/soilinc   $BINS/an/soilinc
-  ln  -s $XBINS/$IFS_CYCLE/an/forceinv  $BINS/an/forceinv
+  ln  -s $XBINS/$ARCH/$IFS_CYCLE/an/soilinc   $BINS/an/soilinc
+  ln  -s $XBINS/$ARCH/$IFS_CYCLE/an/forceinv  $BINS/an/forceinv
   [[ -f $BINS/an/soilinc ]]   ||  exit 1
   [[ -f $BINS/an/forceinv ]]  ||  exit 1
 
@@ -321,7 +367,7 @@ if [[ "$FSFAMILY" = "/an" ]] ; then
 #  Namelist defining areas for DDH in ERA-40
 #=======================================================================
 
-  if [[ $CLASS = e4 ]] ; then
+  if [[ $CLASS = e4  ||  $LMAPSOP = true ]] ; then
     list="00 06 12 18"
     for hh in $list ; do
       rm -f $DATA/an/namddh${hh}

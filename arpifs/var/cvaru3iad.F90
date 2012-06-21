@@ -15,13 +15,11 @@ SUBROUTINE CVARU3IAD(KDIM,PCV)
 !     METHOD.
 !     -------
 
-
 !     EXTERNALS.
 !     ----------
 !             *STEPOAD* - div by fc errors grid-point space - adjoint
 !             *JGNRSAD* - div by fc errors spectral space - adjoint
 !             *JGCORIAD*- multiplication by SQRT of correlations (multitasked)
-
 
 !     REFERENCE.
 !     ----------
@@ -49,11 +47,12 @@ SUBROUTINE CVARU3IAD(KDIM,PCV)
 !        00-01-13 C. Fischer   Gridpoint normalization in LAM
 !        00-05-15 F.Bouttier   spectral q and o3 normalization
 !        02-08-05 Y.Tremolet   Use control_vectors.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMVAR   , ONLY : LTOVSCV, LMODERR
 USE YOMDIM   , ONLY : NSMAX    ,NSPEC2   ,NFLEVL   ,NUMP
 USE YOMLAP   , ONLY : MYMS     ,NASM0
 USE YEMLAP   , ONLY : NESM0
@@ -68,10 +67,14 @@ USE YOM_YGFL , ONLY : YO3
 
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN) :: KDIM
-REAL_B, INTENT(OUT) :: PCV(KDIM)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCV(KDIM) 
+INTEGER(KIND=JPIM) :: IM,IDUM,IBIDON,IREP,JMLOC,ILV, JLV
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTEGER_M :: IM,IDUM,IBIDON,IREP,JMLOC,ILV, JLV
+#include "jgcoriad.intfb.h"
+#include "jgnrsi.intfb.h"
+#include "stepoad.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -79,15 +82,16 @@ INTEGER_M :: IM,IDUM,IBIDON,IREP,JMLOC,ILV, JLV
 !*          AND VERTICAL PROJECTIONS (OPTIONAL)
 !*          -----------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CVARU3IAD',0,ZHOOK_HANDLE)
 DO JMLOC=1,NUMP
   IM = MYMS(JMLOC)
   IF (IM == 0) then
     IF (LELAM) THEN
-      SPVOR (1:NFLEVL,NESM0(0)) = _ZERO_
-      SPDIV (1:NFLEVL,NESM0(0)) = _ZERO_
+      SPVOR (1:NFLEVL,NESM0(0)) = 0.0_JPRB
+      SPDIV (1:NFLEVL,NESM0(0)) = 0.0_JPRB
     ELSE
-      SPVOR (1:NFLEVL,NASM0(0)) = _ZERO_
-      SPDIV (1:NFLEVL,NASM0(0)) = _ZERO_
+      SPVOR (1:NFLEVL,NASM0(0)) = 0.0_JPRB
+      SPDIV (1:NFLEVL,NASM0(0)) = 0.0_JPRB
     ENDIF
   ENDIF
 ENDDO
@@ -123,9 +127,9 @@ IF(NGEOCOR == 1) THEN
 ELSEIF(NGEOCOR == 2) THEN
   IDUM=-99
   CALL LFIOUV(IREP,NULDILA,.TRUE.,'MATDILA','UNKNOWN',.TRUE.,&
-   &.FALSE.,1,NSMAX+1,IBIDON)
+   & .FALSE.,1,NSMAX+1,IBIDON)  
   CALL LFIOUV(IREP,NULCONT,.TRUE.,'MATCONT','UNKNOWN',.TRUE.,&
-   &.FALSE.,1,NSMAX+1,IBIDON)
+   & .FALSE.,1,NSMAX+1,IBIDON)  
   CALL JGCORIAD(.TRUE.,IDUM,IDUM,KDIM,PCV)
   CALL LFIFER(IREP,NULDILA,'UNKNOWN')
   CALL LFIFER(IREP,NULCONT,'UNKNOWN')
@@ -133,5 +137,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CVARU3IAD',1,ZHOOK_HANDLE)
 END SUBROUTINE CVARU3IAD

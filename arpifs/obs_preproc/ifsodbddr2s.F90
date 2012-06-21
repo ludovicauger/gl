@@ -25,33 +25,27 @@ SUBROUTINE IFSODBDDR2S(KCMDDR2)
 !     EXTERNALS
 !     ---------
 
-
 !     MODIFICATIONS
 !     -------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCMA   , ONLY : NMXDCL
 USE YOMCMDDR
-USE YOMNMCOD , ONLY : NREALSC  ,NCHARSC
-USE YOMANCS  , ONLY : NMDI     ,RMDI
 USE YOMLUN   , ONLY : NULOUT
-
 
 IMPLICIT NONE
 
-
 !-----------------------------------------------------------------------
 
-INTEGER_M :: KCMDDR2(NMXDCL )
-
-INTEGER_M :: JPR
+INTEGER(KIND=JPIM)               :: KCMDDR2(NMXDCL) ! Argument NOT used
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
-
 
 !*
 
@@ -59,7 +53,6 @@ INTEGER_M :: JPR
 !DO JPR = 1 , 1024
 !  WRITE (NULOUT,'('' '',i4,1x,i10)') JPR,KCMDDR2(JPR)
 !ENDDO
-
 
 !        1.       SECOND ODB DDR FORMAT (INTEGER SECTION)
 !                 ---------------------------------------
@@ -111,12 +104,12 @@ INTEGER_M :: JPR
 !        3.       SECOND ODB DDR FORMAT (CHARACTER SECTION)
 !                 -----------------------------------------
 
-
 !*
 !-----------------------------------------------------------------------
 
 !        4.       RETURN
 !                 ------
+IF (LHOOK) CALL DR_HOOK('IFSODBDDR2S',0,ZHOOK_HANDLE)
 WRITE (NULOUT,'('' IFSODBDDR2S; NOTHING TO MODIFY FOR NOW '')')
 !WRITE (NULOUT,'('' IFSODBDDR2S: DDR 2 OUT '')')
 !DO JPR = 1 , 1024
@@ -124,5 +117,5 @@ WRITE (NULOUT,'('' IFSODBDDR2S; NOTHING TO MODIFY FOR NOW '')')
 !ENDDO
 CALL FLUSH(NULOUT)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('IFSODBDDR2S',1,ZHOOK_HANDLE)
 END SUBROUTINE IFSODBDDR2S

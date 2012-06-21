@@ -1,15 +1,14 @@
 SUBROUTINE INI3WRFP(CDFPFN,CDLEC,KUNIT,KBARP,KFPCT0)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NPPPSH   ,NULFP01  ,NULFP02  ,&
-            &NULFP03 ,NULFP04  ,NULFP05  ,NULFP06  ,NULFP07  ,&
-            &NULFP08 ,NULFP09  ,NULFP10  ,NULFP11  ,NULFP12  ,&
-            &NULFP13 ,NULFP14  ,NULFP15
-USE YOMCT0   , ONLY : CNMEXP
+ & NULFP03 ,NULFP04  ,NULFP05  ,NULFP06  ,NULFP07  ,&
+ & NULFP08 ,NULFP09  ,NULFP10  ,NULFP11  ,NULFP12  ,&
+ & NULFP13 ,NULFP14  ,NULFP15  
 USE PARFPOS  , ONLY : JPOSDOM
-USE YOMFPC   , ONLY : NFPDOM   ,LFPSPEC ,CFPFMT  ,CFPDOM
+USE YOMFPC   , ONLY : NFPDOM   ,CFPFMT  ,CFPDOM
 USE YOMDYN   , ONLY : TSTEP
 USE YOMCT3   , ONLY : NSTEP
 USE YOMOP    , ONLY : CFNPL    ,LINC
@@ -68,31 +67,33 @@ USE YOMFP4L  , ONLY : NDYNFPL  ,NFPSPBG
 !        ORIGINAL : 98-12-31  from wrhfpsm/dm
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
-
-INTEGER_M    ,INTENT(IN)  :: KFPCT0
-CHARACTER*(*),INTENT(OUT) :: CDFPFN(NFPDOM), CDLEC(NFPDOM)
-INTEGER_M    ,INTENT(OUT) :: KUNIT(NFPDOM), KBARP
-
-CHARACTER CLINC*4
+CHARACTER(LEN=*)  ,INTENT(OUT)   :: CDFPFN(NFPDOM) 
+CHARACTER(LEN=*)  ,INTENT(OUT)   :: CDLEC(NFPDOM) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KUNIT(NFPDOM) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KBARP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFPCT0 
+CHARACTER :: CLINC*4
 
 !     CLINC  : output filename increment
 
-INTEGER_M :: IULFP(JPOSDOM)
+INTEGER(KIND=JPIM) :: IULFP(JPOSDOM)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IINC, ILEN, JD
+INTEGER(KIND=JPIM) :: IINC, ILEN, JD
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*    0. Preparations
 
+IF (LHOOK) CALL DR_HOOK('INI3WRFP',0,ZHOOK_HANDLE)
 IF (ABS(KFPCT0) /= 2) THEN
   IULFP(01)=NULFP01
   IULFP(02)=NULFP02
@@ -169,5 +170,5 @@ ENDIF
 
 !-----------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('INI3WRFP',1,ZHOOK_HANDLE)
 END SUBROUTINE INI3WRFP

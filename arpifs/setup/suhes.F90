@@ -67,41 +67,36 @@ SUBROUTINE SUHES(KLX,KVX,KVXS,PD,PE,PF,PA,PB,PC)
 
 !     Modifications.
 !     --------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 #endif
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KLX
-INTEGER_M :: KVX
-INTEGER_M :: KVXS
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVXS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVX 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PD(KVXS,KLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PE(KVXS,KLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PF(KVXS,KLX) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PA(KVXS,KLX) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB(KVXS,KLX) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PC(KVXS,KLX) 
 !     INPUT:
-REAL_B :: PD(KVXS,KLX)
-REAL_B :: PE(KVXS,KLX)
-REAL_B :: PF(KVXS,KLX)
 !     OUTPUT:
-REAL_B :: PA(KVXS,KLX)
-REAL_B :: PB(KVXS,KLX)
-REAL_B :: PC(KVXS,KLX)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IL, JL, JV
+INTEGER(KIND=JPIM) :: IL, JL, JV
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
 
 !*       1.    COMPUTATION OF PA,PB,PC.
 !              ------------------------
 
-
+IF (LHOOK) CALL DR_HOOK('SUHES',0,ZHOOK_HANDLE)
 IF (KLX >= 4) THEN
 
   DO JV=1,KVX
@@ -122,7 +117,7 @@ IF (KLX >= 4) THEN
         PC(JV,JL)=PF(JV,JL)
         PB(JV,JL)=PE(JV,JL)-PC(JV,JL-1)*PB(JV,JL-1)/PA(JV,JL-1)
         PA(JV,JL)=PD(JV,JL)-PC(JV,JL-2)*PC(JV,JL-2)/PA(JV,JL-2)&
-         &-PB(JV,JL-1)*PB(JV,JL-1)/PA(JV,JL-1)
+         & -PB(JV,JL-1)*PB(JV,JL-1)/PA(JV,JL-1)  
       ENDDO
     ENDDO
   ENDIF
@@ -131,13 +126,13 @@ IF (KLX >= 4) THEN
   DO JV=1,KVX
     PB(JV,IL)=PE(JV,IL)-PC(JV,IL-1)*PB(JV,IL-1)/PA(JV,IL-1)
     PA(JV,IL)=PD(JV,IL)-PC(JV,IL-2)*PC(JV,IL-2)/PA(JV,IL-2)&
-     &-PB(JV,IL-1)*PB(JV,IL-1)/PA(JV,IL-1)
+     & -PB(JV,IL-1)*PB(JV,IL-1)/PA(JV,IL-1)  
   ENDDO
 
   IL=KLX
   DO JV=1,KVX
     PA(JV,IL)=PD(JV,IL)-PC(JV,IL-2)*PC(JV,IL-2)/PA(JV,IL-2)&
-     &-PB(JV,IL-1)*PB(JV,IL-1)/PA(JV,IL-1)
+     & -PB(JV,IL-1)*PB(JV,IL-1)/PA(JV,IL-1)  
   ENDDO
 
 ELSEIF (KLX == 3) THEN
@@ -169,8 +164,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUHES',1,ZHOOK_HANDLE)
 END SUBROUTINE SUHES
-
-
 

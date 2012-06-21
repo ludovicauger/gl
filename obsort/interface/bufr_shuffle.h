@@ -9,27 +9,27 @@ SUBROUTINE bufr_shuffle(&
     &new_bufrlength, new_bufrnobs,&
     &BUFR_OUTPUT_ARRAY, BUFR_OUTPUT_LEN,&
     &num_items)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE yomparallel, ONLY : nproc
 USE yomstdin, ONLY : NUM_TIME_SLOTS
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in)  :: log_io
-INTEGER_M, intent(in)  :: kmax_msglen
-INTEGER_M, intent(in)  :: tslot1, tslot2
-INTEGER_M, intent(in)  :: dim1_obs, max_number_of_obs
-INTEGER_M, intent(in)  :: obs(dim1_obs, max_number_of_obs)
-INTEGER_M, intent(in)  :: num_items
-INTEGER_M, intent(in)  :: bufrlength, bufrnobs
-INTEGER_M, intent(in), TARGET  :: BUFR_INPUT_ARRAY(:)
-INTEGER_M, intent(in), TARGET  :: &
+INTEGER(KIND=JPIM), intent(in)  :: log_io
+INTEGER(KIND=JPIM), intent(in)  :: kmax_msglen
+INTEGER(KIND=JPIM), intent(in)  :: tslot1, tslot2
+INTEGER(KIND=JPIM), intent(in)  :: dim1_obs, max_number_of_obs
+INTEGER(KIND=JPIM), intent(in)  :: obs(dim1_obs, max_number_of_obs)
+INTEGER(KIND=JPIM), intent(in)  :: num_items
+INTEGER(KIND=JPIM), intent(in)  :: bufrlength, bufrnobs
+INTEGER(KIND=JPIM), intent(in), TARGET  :: BUFR_INPUT_ARRAY(:)
+INTEGER(KIND=JPIM), intent(in), TARGET  :: &
     &BUFR_INPUT_LEN(num_items * bufrnobs) 
-INTEGER_M, intent(in)  :: SEND_TRAFFIC(2,nproc,NUM_TIME_SLOTS)
-INTEGER_M, intent(in)  :: RECV_TRAFFIC(2,nproc,NUM_TIME_SLOTS)
-INTEGER_M, intent(in)  :: new_bufrlength, new_bufrnobs
-INTEGER_M, intent(out), TARGET :: BUFR_OUTPUT_ARRAY(:)
-INTEGER_M, intent(out), TARGET :: &
+INTEGER(KIND=JPIM), intent(in)  :: SEND_TRAFFIC(2,nproc,NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM), intent(in)  :: RECV_TRAFFIC(2,nproc,NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM), intent(in)  :: new_bufrlength, new_bufrnobs
+INTEGER(KIND=JPIM), intent(out), TARGET :: BUFR_OUTPUT_ARRAY(:)
+INTEGER(KIND=JPIM), intent(out), TARGET :: &
     &BUFR_OUTPUT_LEN(num_items * new_bufrnobs)
 END SUBROUTINE bufr_shuffle

@@ -27,7 +27,7 @@ SUBROUTINE SUSIMF
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMSIMF  , ONLY : NSIDDRL  ,NSIDATE  ,NSITIME  ,NSIMHEL  ,&
             &NSIRLN   ,NSIOTP   ,NSICTP   ,NSILAT   ,NSILON   ,&

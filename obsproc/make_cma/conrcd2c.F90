@@ -39,7 +39,7 @@ SUBROUTINE CONRCD2C(CDDR,PDDR,KDDR)
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMCMA   , ONLY : NMXDCL
 USE YOMCMDDR , ONLY : NCD1IL   ,NCD1LFS  ,NCD1LSS  ,NCD2IL   ,&
@@ -52,14 +52,14 @@ CHARACTER*(*)CDDR
 
 !-----------------------------------------------------------------------
 
-REAL_B ::PDDR    (NMXDCL  )
+REAL(KIND=JPRB) ::PDDR    (NMXDCL  )
 
 !-----------------------------------------------------------------------
 
-INTEGER_M ::KDDR    (NMXDCL  )
+INTEGER(KIND=JPIM) ::KDDR    (NMXDCL  )
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IAPOSI, IAPOSR, INOS2CHA, IPOSC, IPOSR, JL8
+INTEGER(KIND=JPIM) :: IAPOSI, IAPOSR, INOS2CHA, IPOSC, IPOSR, JL8
 
 !     LOCAL CHARACTER SCALARS
 CHARACTER*8 :: CL

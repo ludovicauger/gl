@@ -1,9 +1,10 @@
 SUBROUTINE SUEMETRIC(KSMAX,PMET,PMETDER,PMETKE)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NMSMAX   ,NSMAX    ,NSPECG
-USE YEMLAP   , ONLY : RLEPDIM  ,RLEPINM  ,NESM0    ,NPME
+USE YEMLAP   , ONLY : RLEPDIM  ,RLEPINM  ,NPME
 
 #ifdef DOC
 
@@ -24,7 +25,6 @@ USE YEMLAP   , ONLY : RLEPDIM  ,RLEPINM  ,NESM0    ,NPME
 !          PMET    : metric for basic fields
 !          PMETDER : metric for derivatives
 !          PMETKE  : metric for kinetic energy
-
 
 !        Implicit arguments :  See modules above
 !        --------------------
@@ -47,26 +47,26 @@ USE YEMLAP   , ONLY : RLEPDIM  ,RLEPINM  ,NESM0    ,NPME
 !     Modifications.
 !     --------
 !        Original : 99-02-08 from SPNORMSM
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
-INTEGER_M, INTENT(OUT) :: KSMAX
-REAL_B,    INTENT(OUT) :: PMET(NSPECG)
-REAL_B,    INTENT(OUT) :: PMETDER(NSPECG), PMETKE(NSPECG)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KSMAX 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMET(NSPECG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMETDER(NSPECG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMETKE(NSPECG) 
+INTEGER(KIND=JPIM) :: ISMMAX(0:NSMAX),ISNMAX(0:NMSMAX)
 
-INTEGER_M :: ISMMAX(0:NSMAX),ISNMAX(0:NMSMAX)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IN, ISPE, JM, JN
-
+INTEGER(KIND=JPIM) :: IN, ISPE, JM, JN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1.    ZONAL TRUNCATION
 !              ----------------
 
+IF (LHOOK) CALL DR_HOOK('SUEMETRIC',0,ZHOOK_HANDLE)
 KSMAX=NMSMAX
 
 !*       2.    METRIC
@@ -77,11 +77,11 @@ DO JM=0,NMSMAX
   IN = ISNMAX(JM)
   DO JN=0,IN
     ISPE=NPME(JM)+JN
-    PMET   (ISPE)=_ONE_
+    PMET   (ISPE)=1.0_JPRB
     PMETDER(ISPE)=-RLEPDIM(ISPE)
     PMETKE (ISPE)=-RLEPINM(ISPE)
   ENDDO
 ENDDO
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUEMETRIC',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEMETRIC

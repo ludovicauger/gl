@@ -1,7 +1,7 @@
 SUBROUTINE SCAN2HAD(CDCONF)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMVX    , ONLY : VMAX
 USE YOMDYN   , ONLY : LFREIN
 USE YOMDIM   , ONLY : NFLEVG
@@ -52,26 +52,27 @@ USE YOMDIM   , ONLY : NFLEVG
 !        - removal of LRPOLE in YOMCT0 and code under LRPOLE.
 !        Modified : 99-03-15 C.Temperton (adjoint of s-L, LMESSP=.T.)
 !        Modified : 99-11-22 C.Temperton (adjoint of s-L, bugfix)
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-CHARACTER*9 CDCONF
+CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF 
+INTEGER(KIND=JPIM) :: JLEV
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JLEV
-!     LOCAL LOGICAL SCALARS
+#include "scan2mad.intfb.h"
 
-!     LOCAL REAL SCALARS
 
 !     ------------------------------------------------------------------
 
 !*       1.    CALL COMPUTATIONS DONE IN GRID-POINT SPACE.
 !              -------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SCAN2HAD',0,ZHOOK_HANDLE)
 IF (LFREIN.AND.(CDCONF(4:4) /= '0')) THEN
   DO JLEV=1,NFLEVG
-    VMAX(JLEV)=_ZERO_
+    VMAX(JLEV)=0.0_JPRB
   ENDDO
 ENDIF
 
@@ -79,5 +80,5 @@ CALL SCAN2MAD(CDCONF)
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SCAN2HAD',1,ZHOOK_HANDLE)
 END SUBROUTINE SCAN2HAD

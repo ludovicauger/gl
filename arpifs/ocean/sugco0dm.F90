@@ -13,7 +13,6 @@ SUBROUTINE SUGCO0DM
 !     EXPLICIT ARGUMENTS :  NONE
 !     --------------------
 
-
 !     IMPLICIT ARGUMENTS :
 !     --------------------
 !        COMMON  YOMGCO
@@ -40,13 +39,13 @@ SUBROUTINE SUGCO0DM
 
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMGCO   , ONLY : STRSU    ,STRSV    ,FCHAS    ,FRSOS    ,&
-            &FHUMS    ,RUIST    ,FCHLL    ,FCHLN    ,FCHSS    ,&
-            &FHUML    ,FHUMN    ,FRLDS    ,QWPRO    ,TMAX2    ,&
-            &TMIN2    ,HSNOW    ,TSUR2    ,TSTS     ,TSFL
-
+ & FHUMS    ,RUIST    ,FCHLL    ,FCHLN    ,FCHSS    ,&
+ & FHUML    ,FHUMN    ,FRLDS    ,QWPRO    ,TMAX2    ,&
+ & TMIN2    ,HSNOW    ,TSUR2    ,TSTS     ,TSFL  
 
 IMPLICIT NONE
 
@@ -55,6 +54,8 @@ IMPLICIT NONE
 !*       1.    SET YOMGCO TO 0.
 !              ---------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SUGCO0DM',0,ZHOOK_HANDLE)
 FCHAS=0._JPRB
 FRSOS=0._JPRB
 FHUMS=0._JPRB
@@ -76,5 +77,5 @@ TSUR2=0._JPRB
 TSTS =0._JPRB
 TSFL =0._JPRB
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUGCO0DM',1,ZHOOK_HANDLE)
 END SUBROUTINE SUGCO0DM

@@ -1,0 +1,79 @@
+#fast_sgint
+#=============================================
+#
+#    Script fast_sgint
+#    ------------------                                                     
+#
+#    fast interpolation ; uses project prepclim source
+#
+#    Usage : fast_sgint
+#
+#    Parameters :  -s spin -g g3in -S spout -G g3out 
+#    ----------    [ -t type ] [-r resol] [-l ]
+#
+#    Externals :
+#    ----------     
+#
+#=============================================
+set -eux
+resol=213
+type=r
+specin=
+specout=
+gpin=
+gpout=
+lingr=
+gptype=
+errflg=0
+CLASS=${CLASS:-rd}
+
+if [[ $CLASS != od ]] ; then
+  XDATA=/home/rd/rdx/data
+else
+  XDATA=/home/ma/emos/data
+fi
+
+USAGE="Usage: fast_sgint -s spin -g g3in -S spout -G g3out [ -t type ] [-r resol] [-l ] "
+while getopts s:g:S:G:t:r:l option
+do
+   case $option in
+   s)  specin=$OPTARG;;
+   S)  specout=$OPTARG;;
+   g)  gpin=$OPTARG;;
+   G)  gpout=$OPTARG;;
+   t)  type=$OPTARG;;
+   r)  resol=$OPTARG;;
+   l)  lingr='-l';;
+   \?)  errflg=1;;
+   esac
+done
+
+if [ $errflg -ne 0 ] || [ "$specin" = "" -o "$gpin" = " " -o "$specout" = "" -o "$gpout" = "" ] ; then
+  echo $USAGE >&2
+  exit 2
+fi
+
+if [ $type = "f" ] ; then
+  gtype='_full'
+  type='-t f'
+else
+  gtype='_2'
+  type='-t r'
+fi
+
+if [ $resol -eq 95 -o $resol -eq 159 -o $resol -eq 255 -o $resol -eq 319 -o \
+     $resol -eq 639 ] ; then
+  gtype='l_2'
+  lingr='-l'
+fi
+
+gptosp -g $gpin -S spsfc $lingr -f -1 1>gptosp_out 2>&1 || ( cat gptosp_out ; exit 1; )
+spint -i spsfc -o spsfcout -r $resol 1>spint1_out 2>&1 || ( cat spint1_out ; exit 1; )
+spint -i $specin -o $specout -r $resol 1>spint2_out 2>&1 || ( cat spint2_out ; exit 1; )
+sptogp -s spsfcout -G gptmp $type $lingr -p $XDATA/ifs 1>sptogp_out 2>&1 || ( cat sptogp_out ; exit 1; )
+  
+timeint  -d $BASETIME  -c 174  -o alb_int  \
+     -i $XDATA/$IFS_CYCLE/climate/${resol}${gtype}/month_alb
+cat gptmp $XDATA/$IFS_CYCLE/climate/$resol$gtype/sfc $XDATA/$IFS_CYCLE/climate/$resol$gtype/lsmoro alb_int  > $gpout
+/bin/rm alb_int
+

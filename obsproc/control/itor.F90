@@ -21,15 +21,15 @@ SUBROUTINE itor(kint_v, preal_v, kl)
 !-----------------------------------------------------------------------        
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
-INTEGER_M :: kl
+INTEGER(KIND=JPIM) :: kl
 !-- The following MUST be 64-bit REALs [i.e. REAL(8) on Fortran-90]
-REAL_B ::    preal_v(kl)
-INTEGER_M :: kint_v(kl)
-INTEGER_M :: j
+REAL(KIND=JPRB) ::    preal_v(kl)
+INTEGER(KIND=JPIM) :: kint_v(kl)
+INTEGER(KIND=JPIM) :: j
 do j=1,kl
   preal_v(j) = min(max(-2147483647,kint_v(j)),2147483647)
 enddo

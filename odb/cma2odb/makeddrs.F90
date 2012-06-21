@@ -1,6 +1,7 @@
 SUBROUTINE makeddrs(KPOOLNO, KDDR, PDDR)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE yomdb
 USE YOMCMDDR
@@ -13,14 +14,16 @@ INTERFACE
 #include "putatdb.h"
 END INTERFACE
 
-INTEGER_M, intent(in) :: KPOOLNO, KDDR
-REAL_B, intent(in) :: PDDR(KDDR)
-INTEGER_M :: info(2), J, IOFF
-INTEGER_M :: iret, ihandle
+INTEGER(KIND=JPIM), intent(in) :: KPOOLNO, KDDR
+REAL(KIND=JPRB), intent(in) :: PDDR(KDDR)
+INTEGER(KIND=JPIM) :: info(2), J, IOFF
+INTEGER(KIND=JPIM) :: iret, ihandle
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 
 !-- DDRs --
+IF (LHOOK) CALL DR_HOOK('MAKEDDRS',0,ZHOOK_HANDLE)
 IF (KDDR == NLENCD1 + NLENCD2) THEN
   ihandle = getactivedb()
   iret = ODB_remove(ihandle, '@ddrs', poolno=KPOOLNO)
@@ -41,5 +44,6 @@ IF (KDDR == NLENCD1 + NLENCD2) THEN
   if (L_canari) ROBDDR(NCD1TSL_NUMSLOTS ,MDB_BULKDATA_AT_DDRS) = 1
   CALL PUTATDB('@DDRS', -1, INFO, 2)
 ENDIF
+IF (LHOOK) CALL DR_HOOK('MAKEDDRS',1,ZHOOK_HANDLE)
 
 END SUBROUTINE makeddrs

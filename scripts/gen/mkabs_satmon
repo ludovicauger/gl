@@ -1,0 +1,46 @@
+:
+#mkabs_satmon        version:   20030611
+#=======================================================================
+#
+#    Script mkabs_satmon
+#    -------------------
+#
+#                2002/06/01 Nils Wedi
+#=============================================
+set -ex
+
+if [[ $ARCH = ibm_power4 ]] ; then
+  LDRFLG="-b64 -bbigtoc -bmaxstack:0x8000000000"
+
+  ld=`echo $LD | cut -c3-`
+
+  for name in sat_monitor sat_create_netcdf get_odb_info get_airs_odb get_amv_odb fbcrack_dmsp ; do
+    ar xv $LIBS/libobstat.a ${name}.o
+    $ld $LDRFLG ${name}.o -o $BINS/$name -bloadmap:${LOGS}/load.map.$name \
+        -L$LIBS -lobstat -lodb -lECMA -lifsaux -lessl -lmpi_serial \
+        -lodbdummy -lec32 -lemos32 -lnetcdf32
+  done
+else
+#=============================================
+#linking inside clearcase 
+#=============================================
+  path=`pwd`
+  cat > $path/local_setup <<EOF
+#!/bin/ksh
+set -ex
+
+exec="env -i"
+\$exec PATH=$PATH gmake -S -f ${CCSHARE}/scripts/build/Makefile EXPVER=$EXPVER BUILDARCH=$WSHOST SCRATCH=$SCRATCH LIBS=$LIBS BINS=$BINS PROJECT=obstat makeabs
+
+ls -ltr $BINS
+
+EOF
+
+  chmod u+x $path/local_setup
+
+  ccrd=${CCRD}/obstat/satmon
+  cleartool setview -log -exec "cd $ccrd ; $path/local_setup" ${USER}_BUILD_${EXPVER}ws
+
+fi
+
+exit

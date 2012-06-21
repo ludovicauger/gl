@@ -44,11 +44,13 @@ SUBROUTINE SCALJGS
 !        LARS ISAKSEN  05/05/96 - Adapted for Message Passing
 !        Mike Fisher   01/08/96 - Remove RLAPIN from the inner product
 !        Elias Holm    15/12/97 - Ozone included
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX    ,NSPEC2   ,NUMP
+USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NSPEC2   ,NUMP
 USE YOMLUN   , ONLY : NULERR
 USE YOMCT0   , ONLY : NCNTVAR
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPO3     ,SPSP
@@ -57,29 +59,29 @@ USE YOMJG    , ONLY : FGSCNM
 USE YOMMP    , ONLY : MYLEVS   ,NPSP
 USE YOM_YGFL , ONLY : YO3
 
-
 IMPLICIT NONE
 
+REAL(KIND=JPRB) :: ZMFACTA(NSPEC2)
 
-REAL_B :: ZMFACTA(NSPEC2)
+INTEGER(KIND=JPIM) :: ILEVO, IM, IN, JLEV, JMLOC, JSP
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ILEVO, IM, IN, JLEV, JMLOC, JSP
+REAL(KIND=JPRB) :: ZMFACT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZMFACT
+#include "abor1.intfb.h"
 
 !    -------------------------------------------------------------
 
 !       0. DEFINE HELP ARRAY 
 !          -----------------
 
+IF (LHOOK) CALL DR_HOOK('SCALJGS',0,ZHOOK_HANDLE)
 DO JMLOC=1,NUMP
   IM=MYMS(JMLOC)
   IF (IM==0) THEN
-    ZMFACT=_ONE_
+    ZMFACT=1.0_JPRB
   ELSE
-    ZMFACT=_TWO_
+    ZMFACT=2.0_JPRB
   ENDIF
   ZMFACTA(NASM0(IM):NASM0(IM)+2*(NSMAX+1-IM)-1)=ZMFACT
 ENDDO
@@ -211,7 +213,6 @@ ELSEIF (NCNTVAR == 2) THEN
     ENDDO
   ENDIF
 
-
 !*      2.6   SURFACE PRESSURE FIELD
 !             ----------------------
 
@@ -226,12 +227,12 @@ ELSEIF (NCNTVAR == 2) THEN
 ELSE
 
   WRITE (NULERR,'('' ERROR IN SCALJGS: ERRONEOUS CHOICE OF'',&
-   &'' CONTROL VARIABLE. NCNTVAR ='',I5)') NCNTVAR
+   & '' CONTROL VARIABLE. NCNTVAR ='',I5)') NCNTVAR  
   CALL ABOR1('SCALJGS: ABOR1 CALLED')
 
 ENDIF
 
 !    -------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SCALJGS',1,ZHOOK_HANDLE)
 END SUBROUTINE SCALJGS

@@ -22,27 +22,25 @@ SUBROUTINE SUSATRET
 !**   EXTERNALS
 !     ---------
 
-
 !**   MODIFICATIONS
 !     -------------
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMSTRE  , ONLY : RCLEAR   ,RPCLOU   ,RCLOUD   ,NCLEAR   ,&
-            &NPCLOU   ,NCLOUD
-
+ & NPCLOU   ,NCLOUD  
 
 !*       1.         INPUT (BUFR) RETRIEVAL CODES
 !                   ----------------------------
 
-
 !*          1.1     CLEAR
 
-
 IMPLICIT NONE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SUSATRET',0,ZHOOK_HANDLE)
 RCLEAR       = 32._JPRB
 
 !*          1.2     PARTLY CLOUDY
@@ -55,10 +53,8 @@ RCLOUD       =  8._JPRB
 !*
 !-----------------------------------------------------------------------
 
-
 !        2.         OUTPUT (CMA/ODB) RETRIEVAL CODES
 !                   ----------------------------
-
 
 !*          2.1     CLEAR
 
@@ -74,9 +70,8 @@ NCLOUD       =  3
 !*
 !-----------------------------------------------------------------------
 
-
 !        3.         RETURN
 !                   ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUSATRET',1,ZHOOK_HANDLE)
 END SUBROUTINE SUSATRET

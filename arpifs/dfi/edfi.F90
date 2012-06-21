@@ -1,10 +1,10 @@
 SUBROUTINE EDFI
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDFI   , ONLY : NEDFI    ,NSTDFI   ,NSTDFIA  ,RTDFI    ,&
-            &RTDFIA   ,LADIFH
+ & RTDFIA   ,LADIFH  
 USE YOMINI   , ONLY : LINITER
 
 #ifdef DOC
@@ -53,25 +53,26 @@ USE YOMINI   , ONLY : LINITER
 !        D.Giard, J.Latour : 96-09-20 call to EDFI1 changed (spectral arrays)
 !        D. Giard : 98-01-29 horizontal diffusion for adiabatic integrations
 !        D. Giard : 99-07-19 LINITER moved from YOMNMIA to YOMINI
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM) :: IDFITYP, ISTDFI, ISTDFIA
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IDFITYP, ISTDFI, ISTDFIA
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLDIFH
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZSTEP, ZSTEPA
+REAL(KIND=JPRB) :: ZSTEP, ZSTEPA
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "edfi1.intfb.h"
 
 !* Set up dummy argument values for EDFI1
 !  --------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('EDFI',0,ZHOOK_HANDLE)
+IF (NEDFI == 0 .AND. LHOOK) CALL DR_HOOK('EDFI',1,ZHOOK_HANDLE)
 IF (NEDFI == 0) RETURN
 IDFITYP= NEDFI
 ISTDFI = NSTDFI
@@ -87,5 +88,5 @@ LINITER=.TRUE.
 CALL EDFI1(IDFITYP,ISTDFI,ZSTEP,ISTDFIA,ZSTEPA,LLDIFH)
 LINITER=.FALSE.
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('EDFI',1,ZHOOK_HANDLE)
 END SUBROUTINE EDFI

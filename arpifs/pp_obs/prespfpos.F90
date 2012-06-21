@@ -1,9 +1,10 @@
 SUBROUTINE PRESPFPOS(CDCONF,LDVPP,LDHFP,LDRESP)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,LARPEGEF ,LFPOS    ,&
-           &NSTOP    ,LALLOPR  ,LELAM    ,NOPGMR
+ & NSTOP    ,NOPGMR  
 USE YOMCT2   , ONLY : NSTAR2
 USE YOMCT3   , ONLY : NSTEP
 USE YOMINI   , ONLY : NEINI
@@ -11,17 +12,15 @@ USE YOMSP    , ONLY : SPA2     ,SPA3
 USE YOMDIM   , ONLY : NSPEC2   ,NFLEVL   ,NS2D     ,NS3D
 USE YOMGPSK  , ONLY : GPSUABUF ,GPSSUBUF
 USE YOMGPUAB , ONLY : GPUABUF
-USE YOMLUN   , ONLY : NULOUT
 USE YOMDPHY  , ONLY : NGP
 USE YOMGPPB  , ONLY : GPPBUF
 USE PTRGP0   , ONLY : MTRENU0
 USE GRIDPOINT_BUFFERS , ONLY : ALLOCATED_GRIDPOINT_BUFFER, &
-                             & ALLOCATE_GRIDPOINT_BUFFER,  &
-                             & DEALLOCATE_GRIDPOINT_BUFFER
+ & ALLOCATE_GRIDPOINT_BUFFER,  &
+ & DEALLOCATE_GRIDPOINT_BUFFER  
 USE YOMFPC   , ONLY : NFPINCR
 USE YOMFA    , ONLY : NVGRIB
 USE YOM_YGFL , ONLY : YGFL
-
 
 #ifdef DOC
 
@@ -51,7 +50,6 @@ USE YOM_YGFL , ONLY : YGFL
 !           LDVPP  : .TRUE. if vertical   post-processing expected
 !           LDHFP  : .TRUE. if horizontal post-processing expected
 !           LDRESP : .TRUE. if model data should be read
-
 
 !        Implicit arguments :
 !        --------------------
@@ -87,36 +85,48 @@ USE YOM_YGFL , ONLY : YGFL
 !    R. El Khatib : 01-03-16 Control with NGRSP for aladin
 !       R. El Khatib 02-03-19 lagged Fourier diffusion before packing
 !    R. El Khatib : 01-08-07 Pruning options
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
-CHARACTER*1, INTENT(IN) :: CDCONF
-LOGICAL,     INTENT(IN) :: LDVPP, LDHFP
-LOGICAL,     INTENT(INOUT) :: LDRESP
-
+CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
+LOGICAL           ,INTENT(IN)    :: LDVPP 
+LOGICAL           ,INTENT(IN)    :: LDHFP 
+LOGICAL           ,INTENT(INOUT) :: LDRESP 
 !     LLFSCAN: .TRUE. if first scan of post-processing
 
 LOGICAL,SAVE  :: LLFSCAN=.TRUE.
-LOGICAL LLGPUCREA
+LOGICAL :: LLGPUCREA
 
-REAL_B :: ZSPEC(NSPEC2,NFLEVL*NS3D+NS2D)
-INTEGER_M :: IFLDPTU(YGFL%NUMGPFLDS), ITRENU0(NGP)
+REAL(KIND=JPRB) :: ZSPEC(NSPEC2,NFLEVL*NS3D+NS2D)
+INTEGER(KIND=JPIM) ::  ITRENU0(NGP)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IFLD, JF, JLEV, JS
+INTEGER(KIND=JPIM) :: IFLD, JF, JLEV, JS
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "cpgridf.intfb.h"
+#include "fspglhlag.intfb.h"
+#include "pkgrida.intfb.h"
+#include "pkgridg.intfb.h"
+#include "pkspeca.intfb.h"
+#include "pkspecg.intfb.h"
+#include "rdspec.intfb.h"
+#include "spaconvert.intfb.h"
+#include "sualspa.intfb.h"
+#include "wrspec.intfb.h"
 
 !      -----------------------------------------------------------
 
 !*       1.    VARIOUS INITIALIZATION
 !              ----------------------
+IF (LHOOK) CALL DR_HOOK('PRESPFPOS',0,ZHOOK_HANDLE)
 CALL GSTATS(1776,0)
 
 IF (NCONF/100 == 1) THEN
   LDRESP=.FALSE.
 ENDIF
-IF (LFPART2.OR.(NFPINCR.NE.0)) THEN
+IF (LFPART2.OR.(NFPINCR /= 0)) THEN
   LDRESP=.FALSE.
   LLFSCAN=.TRUE.
 ENDIF
@@ -133,7 +143,7 @@ IF (LFPOS.OR.LDVPP) THEN
       IF (YGFL%NUMGPFLDS > 0) THEN
         IF (.NOT. ALLOCATED_GRIDPOINT_BUFFER(GPUABUF)) THEN
           CALL ALLOCATE_GRIDPOINT_BUFFER('GPUABUF',GPUABUF,&
-                         & GPSUABUF%IFIELDS, GPSUABUF%IPACK)
+           & GPSUABUF%IFIELDS, GPSUABUF%IPACK)  
           LLGPUCREA=.TRUE.
         ENDIF
         CALL CPGRIDF(GPSUABUF,GPUABUF)
@@ -144,7 +154,7 @@ IF (LFPOS.OR.LDVPP) THEN
       IF (MTRENU0 > 0) THEN
         CALL CPGRIDF(GPSSUBUF,GPPBUF)
         IF (ALLOCATED_GRIDPOINT_BUFFER(GPSSUBUF) ) &
-          &  CALL DEALLOCATE_GRIDPOINT_BUFFER(GPSSUBUF)
+         & CALL DEALLOCATE_GRIDPOINT_BUFFER(GPSSUBUF)  
       ENDIF
     ENDIF
   ENDIF
@@ -204,7 +214,7 @@ IF (LFPOS.OR.LDVPP) THEN
       IF (YGFL%NUMGPFLDS > 0) THEN
         IF (.NOT. ALLOCATED_GRIDPOINT_BUFFER(GPSUABUF)) THEN
           CALL ALLOCATE_GRIDPOINT_BUFFER('GPSUABUF',GPSUABUF,&
-                         & GPUABUF%IFIELDS, GPUABUF%IPACK)
+           & GPUABUF%IFIELDS, GPUABUF%IPACK)  
           CALL CPGRIDF(GPUABUF,GPSUABUF)
         ENDIF
         IF (LLGPUCREA) THEN
@@ -214,7 +224,7 @@ IF (LFPOS.OR.LDVPP) THEN
       IF (MTRENU0 > 0) THEN
         IF (.NOT. ALLOCATED_GRIDPOINT_BUFFER(GPSSUBUF)) THEN
           CALL ALLOCATE_GRIDPOINT_BUFFER ('GPSSUBUF',GPSSUBUF, &
-                & GPPBUF%IFIELDS, GPPBUF%IPACK)
+           & GPPBUF%IFIELDS, GPPBUF%IPACK)  
         ENDIF
         CALL CPGRIDF(GPPBUF,GPSSUBUF)
         ITRENU0(1)=MTRENU0
@@ -246,5 +256,5 @@ CALL GSTATS(1776,1)
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('PRESPFPOS',1,ZHOOK_HANDLE)
 END SUBROUTINE PRESPFPOS

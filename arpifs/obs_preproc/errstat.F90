@@ -1,6 +1,6 @@
 SUBROUTINE ERRSTAT(KOBTYP,KOBSQNO,KCDTYP,KCDSQNO,PLAT,PLON,PTIMDIF,&
-                  &KVNM,KSTAT,PPRES,PPRL,&
-                  &PPERR,POERR,PFERR,PWEIGHT)
+ & KVNM,KSTAT,PPRES,PPRL,&
+ & PPERR,POERR,PFERR,PWEIGHT)  
 
 !**** SUBROUTINE DRIBUIN - PROCESS INPUT DRIBU
 
@@ -39,7 +39,6 @@ SUBROUTINE ERRSTAT(KOBTYP,KOBSQNO,KCDTYP,KCDSQNO,PLAT,PLON,PTIMDIF,&
 !     METHOD
 !     ------
 
-
 !     EXTERNALS
 !     ---------
 
@@ -49,48 +48,48 @@ SUBROUTINE ERRSTAT(KOBTYP,KOBSQNO,KCDTYP,KCDSQNO,PLAT,PLON,PTIMDIF,&
 
 !     MODIFICATIONS
 !     -------------
-
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-#include "tsmbkind.h"
-
-USE YOMANCS  , ONLY : NMDI     ,RMDI     ,RDEGREES ,RADIANS  ,&
-            &         RNLATLIM ,RSLATLIM ,RELONLIM ,RWLONLIM ,&
-            &         RMINPHOU ,RREDPERR ,EPSMAC   ,RPAPM    ,&
-            &         RKELVN   ,RREDPEW1 ,RREDPEW2 ,&
-            &         RTICE    ,RTWAT    ,R2ES     ,R3IES    ,&
-            &         R3LES    ,R4IES    ,R4LES    ,RTT
+USE YOMANCS  , ONLY :      RMDI     ,RADIANS  ,EPSMAC   ,&
+ & RTICE    ,RTWAT    ,R2ES     ,R3IES    ,&
+ & R3LES    ,R4IES    ,R4LES    ,RTT  
 USE YOMMKODB , ONLY : LERRPERS
 USE YOMLUN   , ONLY : NULOUT
 
-
 !-----------------------------------------------------------------------
-
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KCDSQNO
-INTEGER_M :: KCDTYP
-INTEGER_M :: KOBSQNO
-INTEGER_M :: KOBTYP
-INTEGER_M :: KVNM
-INTEGER_M :: KSTAT
-
-!     LOCAL LOGICAL SCALARS
-LOGICAL LLMESAGE
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOBTYP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOBSQNO 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCDTYP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCDSQNO 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTIMDIF 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVNM 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KSTAT 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PPRES 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PPRL 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PPERR 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: POERR 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFERR 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PWEIGHT 
+LOGICAL :: LLMESAGE
 
 !-----------------------------------------------------------------------
 
+REAL(KIND=JPRB) :: Z_PDD, Z_PFF, Z_PCONF, Z_PTARG
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY REAL SCALARS
-REAL_B :: PDD, PFF, PCONF, PTARG
-REAL_B :: PLAT, PLON, PTIMDIF, PPRES, PPRL, PPERR, POERR, PFERR, PWEIGHT
-
+#include "finoerr.intfb.h"
+#include "obserr.intfb.h"
+#include "obsperr.intfb.h"
 
 !-----------------------------------------------------------------------
 
@@ -102,6 +101,7 @@ REAL_B :: PLAT, PLON, PTIMDIF, PPRES, PPRL, PPERR, POERR, PFERR, PWEIGHT
 !        1.             PRESET
 !                       ------
 
+IF (LHOOK) CALL DR_HOOK('ERRSTAT',0,ZHOOK_HANDLE)
 LLMESAGE = .FALSE.
 
 !*
@@ -110,38 +110,37 @@ LLMESAGE = .FALSE.
 !        2.             ERROR STATISTICS
 !                       ----------------
 
-
 !*          2.1         PERSISTENCE ERROR
 
-    IF(LERRPERS)      THEN
-      CALL OBSPERR(KVNM,PPRES,PPRL,&
-       &KOBTYP,KCDTYP,PLAT,PLON,PTIMDIF,&
-       &PWEIGHT,PPERR)
-      IF(PPERR == RMDI)        THEN
-        WRITE(NULOUT,'(''0ERRSTAT; PERSISTENCE ERROR'',&
-         &'' NOT ASSIGNED,'',&
-         &'' HENCE BODY ENTRY REJACTED:'')')
-        KSTAT = ICHSTAT_REJECT( KSTAT )
-        LLMESAGE = .TRUE.
-      ENDIF
-    ENDIF
+IF(LERRPERS)      THEN
+  CALL OBSPERR(KVNM,PPRES,PPRL,&
+   & KOBTYP,KCDTYP,PLAT,PLON,PTIMDIF,&
+   & PWEIGHT,PPERR)  
+  IF(PPERR == RMDI)        THEN
+    WRITE(NULOUT,'(''0ERRSTAT; PERSISTENCE ERROR'',&
+     & '' NOT ASSIGNED,'',&
+     & '' HENCE BODY ENTRY REJACTED:'')')  
+    KSTAT = ICHSTAT_REJECT( KSTAT )
+    LLMESAGE = .TRUE.
+  ENDIF
+ENDIF
 
 !*          2.2         OBSERVATION ERROR
 
-    CALL OBSERR(KVNM,KOBTYP,KOBSQNO,KCDTYP,KCDSQNO,PLAT,PLON,&
-     &PPRES,PPRL,&
-     &POERR)
-    IF(POERR == RMDI)        THEN
-      WRITE(NULOUT,'(''0ERRSTAT; OBSERVATION ERROR'',&
-       &'' NOT ASSIGNED,'',&
-       &'' HENCE BODY ENTRY REJECTED FOR:'')')
-      KSTAT = ICHSTAT_REJECT( KSTAT )
-      LLMESAGE = .TRUE.
-    ENDIF
+CALL OBSERR(KVNM,KOBTYP,KOBSQNO,KCDTYP,KCDSQNO,PLAT,PLON,&
+ & PPRES,PPRL,&
+ & POERR)  
+IF(POERR == RMDI)        THEN
+  WRITE(NULOUT,'(''0ERRSTAT; OBSERVATION ERROR'',&
+   & '' NOT ASSIGNED,'',&
+   & '' HENCE BODY ENTRY REJECTED FOR:'')')  
+  KSTAT = ICHSTAT_REJECT( KSTAT )
+  LLMESAGE = .TRUE.
+ENDIF
 
 !*          2.3         FINAL OBSERVATION ERROR
 
-    CALL FINOERR(PPERR,POERR,PFERR)
+CALL FINOERR(PPERR,POERR,PFERR)
 !*
 !-----------------------------------------------------------------------
 
@@ -164,5 +163,5 @@ ENDIF
 !        4.             RETURN
 !                       ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('ERRSTAT',1,ZHOOK_HANDLE)
 END SUBROUTINE ERRSTAT

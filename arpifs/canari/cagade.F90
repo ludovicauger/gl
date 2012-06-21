@@ -5,7 +5,8 @@ SUBROUTINE CAGADE (KGUESS)
 !****  Auteurs   : JH 05/90, PB 10/90,11/90, FT 01/92, VC 04/93
 !****---------------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RDAY
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,RTIMST
@@ -46,26 +47,19 @@ USE QAPASS   , ONLY : JPNBGU
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KGUESS
-
-
-!     LOCAL INTEGER PARAMETERS
-INTEGER_M :: JPCYCL
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KGUESS 
+INTEGER(KIND=JPIM) :: JPCYCL
 
 PARAMETER (JPCYCL = 6)
 
+CHARACTER (LEN = 13) ::  CLTYP(5)
 
+INTEGER(KIND=JPIM) :: IDAN, IDHEUR, IDJOUR, IDMOIS, ITAN, ITHH,&
+ & ITIMED, ITIMET, ITIMETL, ITJOUR, ITMN, ITMOIS, &
+ & ITSEC  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
-CHARACTER*13 CLTYP(5)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IDAN, IDHEUR, IDJOUR, IDMOIS, ITAN, ITHH,&
-             &ITIMED, ITIMET, ITIMETL, ITJOUR, ITMN, ITMOIS, &
-             &ITSEC
-
+#include "abor1.intfb.h"
 
 #include "fcttim.h"
 
@@ -74,6 +68,7 @@ INTEGER_M :: IDAN, IDHEUR, IDJOUR, IDMOIS, ITAN, ITHH,&
 !**         ------------------------
 !**
 
+IF (LHOOK) CALL DR_HOOK('CAGADE',0,ZHOOK_HANDLE)
 CLTYP(1)='   UNKNOWN   '
 CLTYP(2)='CLIMATOLOGIE '
 CLTYP(3)='   ARPEGE    '
@@ -117,7 +112,7 @@ IF (NTYPGU == 2) THEN
     KGUESS = JPNBGU
   ELSE
     WRITE(NULOUT,1001) IDAN,IDMOIS,IDJOUR,IDHEUR,&
-     &ITAN,ITMOIS,ITJOUR,ITHH,NECHGU
+     & ITAN,ITMOIS,ITJOUR,ITHH,NECHGU  
     CALL ABOR1('CAGADE : INCOHERENCE DE MOIS CLIM')
   ENDIF
 ELSE
@@ -126,25 +121,25 @@ ELSE
     KGUESS = MIN(6,MAX(NECHGU/JPCYCL,1))
   ELSE
     WRITE(NULOUT,1001) IDAN,IDMOIS,IDJOUR,IDHEUR,&
-     &ITAN,ITMOIS,ITJOUR,ITHH,NECHGU
+     & ITAN,ITMOIS,ITJOUR,ITHH,NECHGU  
     CALL ABOR1('CAGADE : INCOHERENCE DATE GUESS MODELE')
   ENDIF
 ENDIF
 
 !**------------------------------------------------------------------------
 1001 FORMAT(//,2X,50('*'),/,2X,'**',46X,'**',&
-     &/,'  **    PROBLEME DE DATE DU GUESS PROPOSE :       **',&
-     &/,'  **    DATE DU GUESS DEMANDE:',I4,3I2,'         **',&
-     &/,'  **    RUN DU GUESS TROUVE  :',I4,3I2,' ECH',I3,' **',&
-     &/,'  **',46X,'**',/,2X,50('*'),//)
+ & /,'  **    PROBLEME DE DATE DU GUESS PROPOSE :       **',&
+ & /,'  **    DATE DU GUESS DEMANDE:',I4,3I2,'         **',&
+ & /,'  **    RUN DU GUESS TROUVE  :',I4,3I2,' ECH',I3,' **',&
+ & /,'  **',46X,'**',/,2X,50('*'),//)  
 2001 FORMAT(2X,50('*'),/,2X,'*',48X,'*',/,2X,'* GUESS DEMANDE     : ',&
- &2(I2,'/'),I4,' A ',I2,' H',10X,'*',/,2X,'*',48X,'*',/,2X,50('*'))
+ & 2(I2,'/'),I4,' A ',I2,' H',10X,'*',/,2X,'*',48X,'*',/,2X,50('*'))  
 2002 FORMAT(2X,'*',48X,'*',/,2X,'* RUN DU GUESS TROUVE: ',2(I2,'/'),I4,&
-       &' A ',I2,'H, ECH =',I2,' *',/,2X,'*',48X,'*',/,2X,50('*'))
+ & ' A ',I2,'H, ECH =',I2,' *',/,2X,'*',48X,'*',/,2X,50('*'))  
 2003 FORMAT(2X,'*',48X,'*',/,2X,'* TYPE DE GUESS TROUVE: ',A13,12X,'*',&
-      &/,2X,'*',48X,'*',/,2X,50('*'),/)
+ & /,2X,'*',48X,'*',/,2X,50('*'),/)  
 
 !**------------------------------------------------------------------------
 WRITE(NULOUT,*) '  '
-RETURN
+IF (LHOOK) CALL DR_HOOK('CAGADE',1,ZHOOK_HANDLE)
 END SUBROUTINE CAGADE

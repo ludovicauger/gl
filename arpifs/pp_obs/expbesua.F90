@@ -1,8 +1,8 @@
 SUBROUTINE EXPBESUA(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,&
-                    &PZO,LDBELS,LDBLES,POROG,&
-                    &PRESH,PT,&
-                    &PPPP,&
-                    &PRESH5,PT5)
+ & PZO,LDBELS,LDBLES,POROG,&
+ & PRESH,PT,&
+ & PPPP,&
+ & PRESH5,PT5)  
 
 !**** *EXPBESUA* - EXTRAPOLATE P BELOW SURFACE  (ADJOINT)
 
@@ -64,57 +64,53 @@ SUBROUTINE EXPBESUA(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,&
 !     MODIFICATIONS.
 !     --------------
 !        L. Isaksen : 96-02-20  NFLEV --> NFLEVG
-
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
-USE YOMCST   , ONLY : RG       ,R        ,RD
+USE YOMCST   , ONLY : RG       ,RD
 USE YOMSTA   , ONLY : RDTDZ1
-
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
+INTEGER(KIND=JPIM)               :: KFLEV ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLOLEV 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PZO(KPROMA,KLEVP) 
+LOGICAL           ,INTENT(IN)    :: LDBELS(KPROMA,KLEVP) 
+LOGICAL           ,INTENT(IN)    :: LDBLES(KLEVP) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRESH(KPROMA,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PPPP(KPROMA,KLEVP) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESH5(KPROMA,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PT5(KPROMA) 
+REAL(KIND=JPRB) ::ZT5    (KPROMA             ),ZT     (KPROMA             )&
+ & ,ZALPHA5(KPROMA             ),ZALPHA (KPROMA             )  
+INTEGER(KIND=JPIM) :: J0, JL, JLEVP
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFLEV
-INTEGER_M :: KLEVP
-INTEGER_M :: KLOLEV
-INTEGER_M :: KPROF
-INTEGER_M :: KPROMA
-INTEGER_M :: KSTART
-
-
-REAL_B ::&
- &PZO    (KPROMA,  KLEVP     )&
- &,PRESH5 (KPROMA,0:NFLEVG    ),PRESH  (KPROMA,0:NFLEVG    )&
- &,PT5    (KPROMA             ),PT     (KPROMA             )&
- &,ZT5    (KPROMA             ),ZT     (KPROMA             )&
- &,ZALPHA5(KPROMA             ),ZALPHA (KPROMA             )&
- &,POROG  (KPROMA             )&
- &,PPPP   (KPROMA,  KLEVP     )
-LOGICAL LDBELS (KPROMA,  KLEVP     ),LDBLES (         KLEVP     )
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: J0, JL, JLEVP
-
-!     LOCAL REAL SCALARS
-REAL_B :: Z1, Z15, Z2, Z25, Z3, Z35, Z4, Z45, ZDTDZSG,&
-          &ZOROG, ZT0, ZT05, ZTX, ZTY
+REAL(KIND=JPRB) :: Z1, Z15, Z2, Z25, Z3, Z35, Z4, Z45, ZDTDZSG,&
+ & ZOROG, ZT0, ZT05, ZTX, ZTY  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1.    EXTRAPOLATE PRESSURE BELOW MODEL'S SURFACE
 !              ------------------------------------------
 
-
 !*       1.0   PRE-SET
 
+IF (LHOOK) CALL DR_HOOK('EXPBESUA',0,ZHOOK_HANDLE)
 DO J0=KSTART,KPROF
-  ZALPHA(J0)     =_ZERO_
-  ZT    (J0)     =_ZERO_
+  ZALPHA(J0)     =0.0_JPRB
+  ZT    (J0)     =0.0_JPRB
 ENDDO
 
 !*       1.1   PRE-CALCULATION
@@ -124,11 +120,11 @@ ZTY=255.0_JPRB
 ZDTDZSG=-RDTDZ1/RG
 DO JL=KSTART,KPROF
   IF(PT5   (JL) < ZTY) THEN
-    ZT5   (JL)=_HALF_*(ZTY+PT5   (JL))
+    ZT5   (JL)=0.5_JPRB*(ZTY+PT5   (JL))
   ELSEIF(PT5   (JL) < ZTX) THEN
     ZT5   (JL)=PT5   (JL)
   ELSE
-    ZT5   (JL)=_HALF_*(ZTX+PT5   (JL))
+    ZT5   (JL)=0.5_JPRB*(ZTX+PT5   (JL))
   ENDIF
 
   ZT05=ZT5   (JL)+ZDTDZSG*POROG(JL)
@@ -138,7 +134,7 @@ DO JL=KSTART,KPROF
     ZT05=ZT5   (JL)+0.0001_JPRB
   ENDIF
 
-  ZOROG=SIGN(MAX(_ONE_,ABS(POROG(JL))),POROG(JL))
+  ZOROG=SIGN(MAX(1.0_JPRB,ABS(POROG(JL))),POROG(JL))
   ZALPHA5(JL)=RD*(ZT05-ZT5   (JL))/ZOROG
 ENDDO
 
@@ -150,26 +146,25 @@ DO JLEVP=KLOLEV,KLEVP
       IF(LDBELS(JL,JLEVP)) THEN
         Z15            = (POROG(JL)-PZO(JL,JLEVP))*ZALPHA5(JL)
         Z25            = Z15/(RD*ZT5   (JL))
-        Z35            = Z25 + _ONE_
+        Z35            = Z25 + 1.0_JPRB
         Z45            = LOG(Z35)/ZALPHA5(JL) +LOG(PRESH5(JL,NFLEVG))
 
-        Z4             =_ZERO_
-        Z3             =_ZERO_
-        Z2             =_ZERO_
-        Z1             =_ZERO_
-
+        Z4             =0.0_JPRB
+        Z3             =0.0_JPRB
+        Z2             =0.0_JPRB
+        Z1             =0.0_JPRB
 
         Z4             =Z4 +PPPP(JL,JLEVP)*EXP(Z45)
 
-        Z3             =Z3 +Z4*(_ONE_/(ZALPHA5(JL)*Z35))
+        Z3             =Z3 +Z4*(1.0_JPRB/(ZALPHA5(JL)*Z35))
 
         ZALPHA(JL)     =ZALPHA(JL) +Z4*(-LOG(Z35)/ZALPHA5(JL)**2)
 
-        PRESH(JL,NFLEVG)=PRESH(JL,NFLEVG) +Z4*(_ONE_/PRESH5(JL,NFLEVG))
+        PRESH(JL,NFLEVG)=PRESH(JL,NFLEVG) +Z4*(1.0_JPRB/PRESH5(JL,NFLEVG))
 
         Z2             =Z2 +Z3
 
-        Z1             =Z1 +Z2*(_ONE_/(RD*ZT5   (JL)))
+        Z1             =Z1 +Z2*(1.0_JPRB/(RD*ZT5   (JL)))
 
         ZT(JL)         =ZT(JL) +Z2*(-Z15/(RD*ZT5   (JL)**2))
 
@@ -180,15 +175,15 @@ DO JLEVP=KLOLEV,KLEVP
 ENDDO
 
 DO JL=KSTART,KPROF
-  ZT0=_ZERO_
+  ZT0=0.0_JPRB
 
-  ZOROG=SIGN(MAX(_ONE_,ABS(POROG(JL))),POROG(JL))
+  ZOROG=SIGN(MAX(1.0_JPRB,ABS(POROG(JL))),POROG(JL))
   ZT0=ZT0+(RD/ZOROG)*ZALPHA(JL)
   ZT(JL)=ZT(JL)-(RD/ZOROG)*ZALPHA(JL)
 
   ZT05=ZT5(JL)+ZDTDZSG*POROG(JL)
   IF(ZTX > ZT5(JL) .AND. ZT05 > ZTX) THEN
-    ZT0=_ZERO_
+    ZT0=0.0_JPRB
   ELSEIF(ZTX <= ZT5(JL) .AND. ZT05 > ZT5(JL)) THEN
     ZT(JL)=ZT(JL)+ZT0
   ELSE
@@ -196,17 +191,16 @@ DO JL=KSTART,KPROF
   ENDIF
 
   IF(PT5(JL) < ZTY)          THEN
-    PT(JL)=PT(JL)+_HALF_*ZT(JL)
+    PT(JL)=PT(JL)+0.5_JPRB*ZT(JL)
   ELSEIF(PT5(JL) < ZTX)       THEN
     PT(JL)=PT(JL)+ZT(JL)
   ELSE
-    PT(JL)=PT(JL)+_HALF_*ZT(JL)
+    PT(JL)=PT(JL)+0.5_JPRB*ZT(JL)
   ENDIF
 ENDDO
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('EXPBESUA',1,ZHOOK_HANDLE)
 END SUBROUTINE EXPBESUA
-
 

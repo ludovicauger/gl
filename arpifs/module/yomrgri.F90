@@ -1,16 +1,14 @@
 MODULE YOMRGRI
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARDIM
-
 
 IMPLICIT NONE
 
 SAVE
 
-
-INTEGER_M :: NRGRI(JPMXGL)
+INTEGER(KIND=JPIM) :: NRGRI(JPMXGL)
 
 !-----------------------------------------------------------------------------
 END MODULE YOMRGRI

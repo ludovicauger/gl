@@ -1,6 +1,6 @@
 SUBROUTINE THIOERR(KOBTYP,KSQOBTYP,KCDTYP,KSQCDTYP,PLAT,PLON,&
-                   &PRES1,PRES2,CDERROR,&
-                   &POBSERR                                   )
+ & PRES1,PRES2,CDERROR,&
+ & POBSERR                                   )  
 
 !****  SUBROUTINE THIOERR - THICKNESS OBSERVATION ERROR
 
@@ -47,35 +47,30 @@ SUBROUTINE THIOERR(KOBTYP,KSQOBTYP,KCDTYP,KSQCDTYP,PLAT,PLON,&
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMANCS  , ONLY : RMDI
 USE YOMOERR  , ONLY : OECLETH  ,OECLOTH  ,OEMICTH
 USE YOMLVLY  , ONLY : NOTHLAY  ,TTHLAY   ,BTHLAY
 USE YOMLUN   , ONLY : NULOUT
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM)               :: KOBTYP ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSQOBTYP 
+INTEGER(KIND=JPIM)               :: KCDTYP ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSQCDTYP 
+REAL(KIND=JPRB)                  :: PLAT ! Argument NOT used
+REAL(KIND=JPRB)                  :: PLON ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES1 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES2 
+CHARACTER(LEN=*)  ,INTENT(IN)    :: CDERROR 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: POBSERR 
+INTEGER(KIND=JPIM) :: IAREA, ILY, JLY
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KCDTYP
-INTEGER_M :: KOBTYP
-INTEGER_M :: KSQCDTYP
-INTEGER_M :: KSQOBTYP
-
-!     DUMMY REAL SCALARS
-REAL_B :: PLAT
-REAL_B :: PLON
-REAL_B :: POBSERR
-REAL_B :: PRES1
-REAL_B :: PRES2
-
-CHARACTER*(*)CDERROR
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IAREA, ILY, JLY
+#include "abor1.intfb.h"
 
 !*
 !-----------------------------------------------------------------------
@@ -83,9 +78,9 @@ INTEGER_M :: IAREA, ILY, JLY
 !        0.       PRESET
 !                 ------
 
-
 !*          0.1   MISSING IND. FOR OBS. ERROR
 
+IF (LHOOK) CALL DR_HOOK('THIOERR',0,ZHOOK_HANDLE)
 POBSERR= RMDI
 
 !*          0.2   GEOGRAPHICAL AREA TO AREA 1
@@ -94,10 +89,8 @@ IAREA  =   1
 !*
 !-----------------------------------------------------------------------
 
-
 !        1.       THICKNESS ERRORS
 !                 ----------------
-
 
 !*          1.1   FIND OUT LAYER
 
@@ -145,5 +138,5 @@ ENDIF
 !        2.       RETURN
 !                 ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('THIOERR',1,ZHOOK_HANDLE)
 END SUBROUTINE THIOERR

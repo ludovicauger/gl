@@ -57,29 +57,31 @@ SUBROUTINE CGR1
 !                                  trajectory while not in semi-Lag. TL/AD)
 !        Modified : 02-08-08 by Y.Tremolet (use control_vectors)
 !        Modified : 03-09-30 by C. Fischer remove calls to suellt, suellt7
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     --------------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NCONF    ,LELAM
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMCVA   , ONLY : VAZX     ,VAZG
+USE YOMCVA   , ONLY : YVAZX     ,YVAZG
 USE YOMCT1   , ONLY : N1POS    ,N1GDI    ,N1SDI
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVAR   , ONLY : NITER    ,NSIMU    ,NINFRA   ,NMIMP    ,&
-            &NSIM4D   ,NSIM4DL  ,RDX      ,RXMIN    ,RCVGE    ,&
-            &LTEST    ,LTWANA   ,LWREINI
+ & NSIM4D   ,NSIM4DL  ,RDX      ,RXMIN    ,RCVGE    ,&
+ & LTEST    ,LTWANA   ,LWREINI  
 USE YOMSENS  , ONLY : LMINI
 USE YOMVRTL  , ONLY : L801TL
 USE YOMIOMI  , ONLY : NMUPD    ,LWARM_RD
 USE YOEPHY   , ONLY : LEPHYS   ,LECOND   ,LECUMF   ,&
-            &LEDCLD   ,LEEVAP   ,LEGWDG   ,LEOZOC   ,LEQNGT   ,&
-            &LERADI   ,LERADS   ,LESICE   ,&
-            &LESURF   ,LEVDIF   ,LAGPHY   ,&
-            &LEPCLD   ,LEO3CH
+ & LEDCLD   ,LEEVAP   ,LEGWDG   ,LEOZOC   ,LEQNGT   ,&
+ & LERADI   ,LERADS   ,LESICE   ,&
+ & LESURF   ,LEVDIF   ,LAGPHY   ,&
+ & LEPCLD   ,LEO3CH  
 USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LCVRA    ,LGWD     ,&
-            &LHMTO    ,LNEBCO   ,LNEBN    ,LNEBT    ,LRAY     ,&
-            &LSFHYD   ,LSTRA    ,LTHERMO  ,LVDIF
+ & LHMTO    ,LNEBCO   ,LNEBN    ,LNEBT    ,LRAY     ,&
+ & LSFHYD   ,LSTRA    ,LTHERMO  ,LVDIF  
 USE YOMDYN   , ONLY : LFREIN
 USE YOPHNC   , ONLY : LETRAJP
 USE CONTROL_VECTORS
@@ -90,33 +92,43 @@ USE GFL_SUBS ,ONLY  : DEACT_CLOUD_GFL
 IMPLICIT NONE
 
 ! * EXTERNALS:
-EXTERNAL SIM4D,CTONB,CTCAB,SCAAS
-
+EXTERNAL CTONB,CTCAB
 ! * LOCAL TYPE "control_vector":
-TYPE(control_vector) ZVAZX2,ZVAZG2,ZD
-TYPE(control_vector) :: ZYBAR(NMUPD),ZSBAR(NMUPD)
-TYPE(control_vector) :: ZDIAG
+TYPE(control_vector) ZVAZX2,YL_ZVAZG2,YL_ZD
+TYPE(control_vector) :: YL_ZYBAR(NMUPD),YL_ZSBAR(NMUPD)
+TYPE(control_vector) :: YL_ZDIAG
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: I, IMP, INDIC, INFO, INMUPD, IO, ISIM, ITER, JUPD, &
-           & IDUM, IVADIM, IILM
+INTEGER(KIND=JPIM) :: I, IMP, INDIC, INFO, INMUPD, IO, ISIM, ITER, JUPD, &
+ & IDUM, IVADIM, IILM  
 
-! * LOCAL INTEGER ARRAYS:
-INTEGER_M :: ITBMIN(5),ILM(NMUPD+3)
+INTEGER(KIND=JPIM) :: ITBMIN(5),ILM(NMUPD+3)
 
-! * LOCAL REAL SCALARS:
-REAL_B :: ZDF1, ZDX, ZEPS, ZF, ZFI, ZG2, ZGF, ZGI, ZGN
-REAL_B :: ZCOST2,ZSTEP,ZTRIAL
-REAL_B :: ZSIZE
+REAL(KIND=JPRB) :: ZDF1, ZDX, ZEPS, ZF, ZFI, ZG2, ZGF, ZGI, ZGN
+REAL(KIND=JPRB) :: ZCOST2,ZSTEP,ZTRIAL
+REAL(KIND=JPRB) :: ZSIZE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "cain.intfb.h"
+#include "cnt2.intfb.h"
+#include "grtest.intfb.h"
+#include "scaas.intfb.h"
+#include "sim4d.intfb.h"
+#include "stepo.intfb.h"
+#include "su1yom.intfb.h"
+#include "suallt.intfb.h"
+#include "suallt7.intfb.h"
+#include "suhess.intfb.h"
+#include "suslb.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       1.    Initialize YOMCT1 and control variable
 !              --------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CGR1',0,ZHOOK_HANDLE)
 CALL ALLOCATE_CTLVEC(ZVAZX2)
-CALL ALLOCATE_CTLVEC(ZVAZG2)
-CALL ALLOCATE_CTLVEC(ZD)
+CALL ALLOCATE_CTLVEC(YL_ZVAZG2)
+CALL ALLOCATE_CTLVEC(YL_ZD)
 CALL SU1YOM
 IF (NCONF /= 801) THEN
   N1POS=0
@@ -130,13 +142,12 @@ N1SDI=1
 
 IILM=1
 IDUM=-999
-IVADIM=VAZX%NSIZEG
+IVADIM=YVAZX%NSIZEG
 
 !      ------------------------------------------------------------------
 
 !*       2.    Call level 2 control routine.
 !              -----------------------------
-
 
 !*       2.1  Trajectory computation if L801TL
 !             --------------------------------
@@ -195,27 +206,27 @@ IF (LELAM) THEN
   CALL SUALLT
 ENDIF
 !!
-ZF=_ZERO_
+ZF=0.0_JPRB
 INDIC=4
-CALL SIM4D(INDIC,IDUM,VAZX,ZF,VAZG,0)
+CALL SIM4D(INDIC,IDUM,YVAZX,ZF,YVAZG,0)
 ZFI=ZF
 
-ZGI=_ZERO_
-CALL SCAAS(IDUM,VAZG,VAZG,ZGI)
+ZGI=0.0_JPRB
+CALL SCAAS(IDUM,YVAZG,YVAZG,ZGI)
 WRITE(UNIT=NULOUT,FMT='('' INITIAL GRADIENT NORM SQUARED :''&
-     &,E14.7,''COST FUNCTION : '',E14.7)')&
-     &ZGI,ZF
+ & ,E14.7,''COST FUNCTION : '',E14.7)')&
+ & ZGI,ZF  
 !      ------------------------------------------------------------------
 
 !*       3.    Test of the gradient.
 !              ---------------------
 IF(LTEST)THEN
-  CALL GRTEST(SIM4D,SCAAS,VAZX,RDX,15,NULOUT)
+  CALL GRTEST(SIM4D,SCAAS,YVAZX,RDX,15,NULOUT)
 ELSEIF(LELAM .AND. LWREINI) THEN
 
 !        3.1   Write perturbed initial file for Aladin 
 !              --------------------------------------
-  CALL EWREINI(SIM4D,VAZX,VAZG,RDX)
+  CALL EWREINI(SIM4D,YVAZX,YVAZG,RDX)
 ENDIF
 !      -----------------------------------------------------------------
 
@@ -237,20 +248,20 @@ IF(LMINI.AND..NOT.L801TL)THEN
   INFO=0
   ITER=NITER
   ISIM=NSIMU
-  CALL ALLOCATE_CTLVEC(ZDIAG)
+  CALL ALLOCATE_CTLVEC(YL_ZDIAG)
   INMUPD=NMUPD
   DO JUPD=1,INMUPD
-    CALL ALLOCATE_CTLVEC(ZYBAR(JUPD))
-    CALL ALLOCATE_CTLVEC(ZSBAR(JUPD))
+    CALL ALLOCATE_CTLVEC(YL_ZYBAR(JUPD))
+    CALL ALLOCATE_CTLVEC(YL_ZSBAR(JUPD))
   ENDDO
 
 !*       4.2  Quasi Newton minimisation
 !             -------------------------
-  CALL SUHESS(NMUPD,ZDIAG,ZYBAR,ZSBAR &
-   &,ITBMIN,ILM,IILM,ZSIZE,LWARM_RD)
-  CALL M1QN3(SIM4D,SCAAS,CTONB,CTCAB,IVADIM,VAZX,ZF,VAZG,ZDX &
-   &,ZDF1,ZEPS,IMP,IO,INFO &
-   &,ITER,ISIM,ITBMIN,NMUPD,INMUPD,ZDIAG,ZYBAR,ZSBAR)
+  CALL SUHESS(NMUPD,YL_ZDIAG,YL_ZYBAR,YL_ZSBAR,&
+   & ITBMIN,ILM,IILM,ZSIZE,LWARM_RD)  
+  CALL M1QN3(SIM4D,SCAAS,CTONB,CTCAB,IVADIM,YVAZX,ZF,YVAZG,ZDX,&
+   & ZDF1,ZEPS,IMP,IO,INFO,&
+   & ITER,ISIM,ITBMIN,NMUPD,INMUPD,YL_ZDIAG,YL_ZYBAR,YL_ZSBAR)  
 
   WRITE(NULOUT,*) 'Output mode of m1qn3=',INFO,' which means :'
   IF(INFO<0)  WRITE(NULOUT,*) ' simulator returned indic<0'
@@ -267,7 +278,7 @@ IF(LMINI.AND..NOT.L801TL)THEN
 !*       4.3  Writes the optimized orography on file
 !             --------------------------------------
 
-  CALL CAIN(VAZX)
+  CALL CAIN(YVAZX)
 
   NSIM4D=NSIM4DL
   LTWANA=.TRUE.
@@ -276,26 +287,25 @@ IF(LMINI.AND..NOT.L801TL)THEN
 
 !*       4.4  Test of the quality of the gradient
 !             -----------------------------------
-  ZF=_ZERO_
+  ZF=0.0_JPRB
   INDIC=4
-  CALL SIM4D(INDIC,IDUM,VAZX,ZF,VAZG,NSIM4D)
+  CALL SIM4D(INDIC,IDUM,YVAZX,ZF,YVAZG,NSIM4D)
 
-  ZGF=_ZERO_
-  CALL SCAAS(IDUM,VAZG,VAZG,ZGF)
+  ZGF=0.0_JPRB
+  CALL SCAAS(IDUM,YVAZG,YVAZG,ZGF)
   WRITE(UNIT=NULOUT,FMT='('' FINAL GRADIENT NORM SQUARED :''&
-   &,E14.7,''COST FUNCTION : '',E14.7)')&
-   &ZGF,ZF
+   & ,E14.7,''COST FUNCTION : '',E14.7)')&
+   & ZGF,ZF  
   WRITE(UNIT=NULOUT,FMT='('' RATIO FINAL/INITIAL GRADIENT :''&
-   &,E14.7,''COST FUNCTION : '',E14.7)')&
-   &ZGF/ZGI,ZF/ZFI
+   & ,E14.7,''COST FUNCTION : '',E14.7)')&
+   & ZGF/ZGI,ZF/ZFI  
 
-  CALL DEALLOCATE_CTLVEC(ZDIAG)
+  CALL DEALLOCATE_CTLVEC(YL_ZDIAG)
   DO JUPD=1,INMUPD
-    CALL DEALLOCATE_CTLVEC(ZYBAR(JUPD))
-    CALL DEALLOCATE_CTLVEC(ZSBAR(JUPD))
+    CALL DEALLOCATE_CTLVEC(YL_ZYBAR(JUPD))
+    CALL DEALLOCATE_CTLVEC(YL_ZSBAR(JUPD))
   ENDDO
 ENDIF
-
 
 !      -----------------------------------------------------------------
 
@@ -318,40 +328,40 @@ IF ( L801TL .AND. LMINI ) THEN
   INFO=0
   ITER=NITER
   ISIM=NSIMU
-  CALL ALLOCATE_CTLVEC(ZDIAG)
+  CALL ALLOCATE_CTLVEC(YL_ZDIAG)
   INMUPD=NMUPD
   DO JUPD=1,INMUPD
-    CALL ALLOCATE_CTLVEC(ZYBAR(JUPD))
-    CALL ALLOCATE_CTLVEC(ZSBAR(JUPD))
+    CALL ALLOCATE_CTLVEC(YL_ZYBAR(JUPD))
+    CALL ALLOCATE_CTLVEC(YL_ZSBAR(JUPD))
   ENDDO
 
 !*       5.2  Quasi Newton minimisation
 !             -------------------------
   IF (LMINI) THEN
-    CALL SUHESS(NMUPD,ZDIAG,ZYBAR,ZSBAR &
-     &,ITBMIN,ILM,IILM,ZSIZE,LWARM_RD)
-    CALL M1QN3(SIM4D,SCAAS,CTONB,CTCAB,IVADIM &
-     &,VAZX,ZF,VAZG,ZDX &
-     &,ZDF1,ZEPS,IMP,IO,INFO &
-     &,ITER,ISIM,ITBMIN,NMUPD,INMUPD,ZDIAG,ZYBAR,ZSBAR)
+    CALL SUHESS(NMUPD,YL_ZDIAG,YL_ZYBAR,YL_ZSBAR,&
+     & ITBMIN,ILM,IILM,ZSIZE,LWARM_RD)  
+    CALL M1QN3(SIM4D,SCAAS,CTONB,CTCAB,IVADIM,&
+     & YVAZX,ZF,YVAZG,ZDX,&
+     & ZDF1,ZEPS,IMP,IO,INFO,&
+     & ITER,ISIM,ITBMIN,NMUPD,INMUPD,YL_ZDIAG,YL_ZYBAR,YL_ZSBAR)  
 
     IF (ZFI<=0.) ZFI=1.
     IF (ZGI<=0.) ZGI=1.
     ZGF=0.
-    CALL SCAAS(IDUM,VAZG,VAZG,ZGF)
+    CALL SCAAS(IDUM,YVAZG,YVAZG,ZGF)
     WRITE(UNIT=NULOUT,FMT='('' FINAL GRADIENT NORM SQUARED :''&
-     &,E14.7,''COST FUNCTION : '',E14.7)') ZGF,ZF
+     & ,E14.7,''COST FUNCTION : '',E14.7)') ZGF,ZF  
     WRITE(UNIT=NULOUT,FMT='('' RATIO FINAL/INITIAL GRADIENT :''&
-     &,E14.7,''COST FUNCTION : '',E14.7)') ZGF/ZGI,ZF/ZFI
+     & ,E14.7,''COST FUNCTION : '',E14.7)') ZGF/ZGI,ZF/ZFI  
 
     ! Re-test gradient after minimization
     IF (LTEST) &
-      CALL GRTEST(SIM4D,SCAAS,VAZX,RDX,15,NULOUT)
+     & CALL GRTEST(SIM4D,SCAAS,YVAZX,RDX,15,NULOUT)  
 
-    CALL DEALLOCATE_CTLVEC(ZDIAG)
+    CALL DEALLOCATE_CTLVEC(YL_ZDIAG)
     DO JUPD=1,INMUPD
-      CALL DEALLOCATE_CTLVEC(ZYBAR(JUPD))
-      CALL DEALLOCATE_CTLVEC(ZSBAR(JUPD))
+      CALL DEALLOCATE_CTLVEC(YL_ZYBAR(JUPD))
+      CALL DEALLOCATE_CTLVEC(YL_ZSBAR(JUPD))
     ENDDO
 
   ELSE
@@ -359,47 +369,47 @@ IF ( L801TL .AND. LMINI ) THEN
 !*       5.3  Compute step-size
 !             -----------------
 !           ZD= DESCENT DIRECTION
-    ZD%data = -VAZG%data
-    ZGI=_ZERO_
-    CALL SCAAS(IDUM,ZD,ZD,ZGI)
+    YL_ZD%data = -YVAZG%data
+    ZGI=0.0_JPRB
+    CALL SCAAS(IDUM,YL_ZD,YL_ZD,ZGI)
     WRITE(UNIT=NULOUT,FMT='('' INITIAL GRADIENT NORM SQUARED :'',E14.7)') ZGI
-    ZTRIAL=_ONE_/SQRT(ZGI)
+    ZTRIAL=1.0_JPRB/SQRT(ZGI)
 !           TRIAL POINT
-    ZVAZX2%data = VAZX%data + ZTRIAL * ZD%data
+    ZVAZX2%data = YVAZX%data + ZTRIAL * YL_ZD%data
     INDIC=4
-    ZCOST2=_ZERO_
-    CALL SIM4D(INDIC,IDUM,ZVAZX2,ZCOST2,ZVAZG2,0)
-    ZGN=_ZERO_
-    CALL SCAAS(IDUM,ZVAZG2,ZVAZG2,ZGN)
+    ZCOST2=0.0_JPRB
+    CALL SIM4D(INDIC,IDUM,ZVAZX2,ZCOST2,YL_ZVAZG2,0)
+    ZGN=0.0_JPRB
+    CALL SCAAS(IDUM,YL_ZVAZG2,YL_ZVAZG2,ZGN)
     WRITE(UNIT=NULOUT &
-     &,FMT='('' AT TRIAL POINT  GRADIENT NORM SQUARED :''&
-     &,E14.7,''COST FUNCTION : '',E14.7)')&
-     &ZGN,ZCOST2
+     & ,FMT='('' AT TRIAL POINT  GRADIENT NORM SQUARED :''&
+     & ,E14.7,''COST FUNCTION : '',E14.7)')&
+     & ZGN,ZCOST2  
 !           CALCULATE OPTIMAL STEP LENGTH
-    ZGN=_ZERO_
-    CALL SCAAS(IDUM,VAZG,ZD,ZGN)
-    ZG2=_ZERO_
-    CALL SCAAS(IDUM,ZVAZG2,ZD,ZG2)
+    ZGN=0.0_JPRB
+    CALL SCAAS(IDUM,YVAZG,YL_ZD,ZGN)
+    ZG2=0.0_JPRB
+    CALL SCAAS(IDUM,YL_ZVAZG2,YL_ZD,ZG2)
     ZSTEP=ZGN*ZTRIAL/(ZGN-ZG2)
     WRITE(UNIT=NULOUT,FMT='('' STEP SIZE :'',E14.7)') ZSTEP
 !           EVALUATION OF THE COST AND GRADIENT AT NEW POINT
-    ZVAZX2%data = VAZX%data + ZSTEP * ZD%data
+    ZVAZX2%data = YVAZX%data + ZSTEP * YL_ZD%data
     INDIC=4
-    ZCOST2=_ZERO_
-    CALL SIM4D(INDIC,IDUM,ZVAZX2,ZCOST2,ZVAZG2,0)
-    ZGN=_ZERO_
-    CALL SCAAS(IDUM,ZVAZG2,ZVAZG2,ZGN)
+    ZCOST2=0.0_JPRB
+    CALL SIM4D(INDIC,IDUM,ZVAZX2,ZCOST2,YL_ZVAZG2,0)
+    ZGN=0.0_JPRB
+    CALL SCAAS(IDUM,YL_ZVAZG2,YL_ZVAZG2,ZGN)
     WRITE(UNIT=NULOUT &
-     &,FMT='('' AT NEW POINT  GRADIENT NORM SQUARED :''&
-     &,E14.7,''COST FUNCTION : '',E14.7)')&
-     &ZGN,ZCOST2
+     & ,FMT='('' AT NEW POINT  GRADIENT NORM SQUARED :''&
+     & ,E14.7,''COST FUNCTION : '',E14.7)')&
+     & ZGN,ZCOST2  
   ENDIF
 ENDIF
 
 CALL DEALLOCATE_CTLVEC(ZVAZX2)
-CALL DEALLOCATE_CTLVEC(ZVAZG2)
-CALL DEALLOCATE_CTLVEC(ZD)
+CALL DEALLOCATE_CTLVEC(YL_ZVAZG2)
+CALL DEALLOCATE_CTLVEC(YL_ZD)
 !      ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CGR1',1,ZHOOK_HANDLE)
 END SUBROUTINE CGR1

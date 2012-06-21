@@ -40,11 +40,11 @@ SUBROUTINE SUGRXFU(KFILE)
 !        Modified : 98-01-05 D. Giard (soil fluxes)
 !        Modified : 00-03-29 R. El Khatib (Unification SM/DM)
 !        Modified : 00-03 by R. El Khatib - derived types
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
-
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LRPLANE
 USE YOMGEM   , ONLY : NGPTOT
@@ -52,23 +52,25 @@ USE YOMXFU   , ONLY : NFDXFU   ,NTYPXFU  ,TYPE_XFU
 USE YOMXFUB  , ONLY : XFUBUF
 USE YOMGC    , ONLY : GM
 
-
 IMPLICIT NONE
-INTEGER_M, INTENT(IN) :: KFILE
-
-INTEGER_M :: IDATEF(11), IFLDPT(NFDXFU), ILEV(NFDXFU), IPAR(NFDXFU)
-REAL_B :: ZFIELD(NGPTOT,NFDXFU), Z1SGM(NGPTOT)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFILE 
+INTEGER(KIND=JPIM) ::  IFLDPT(NFDXFU), ILEV(NFDXFU), IPAR(NFDXFU)
+REAL(KIND=JPRB) :: ZFIELD(NGPTOT,NFDXFU), Z1SGM(NGPTOT)
 CHARACTER(LEN=4) :: CLPREF(NFDXFU)
 CHARACTER(LEN=16) :: CLSUFF(NFDXFU)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IOFF, IFILE, JF, JL
+INTEGER(KIND=JPIM) :: IOFF, IFILE, JF, JL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "incgpf.intfb.h"
+#include "rdpxfa.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*    1.    PREPARATIONS.
 !           -------------
 
+IF (LHOOK) CALL DR_HOOK('SUGRXFU',0,ZHOOK_HANDLE)
 IF (KFILE == 7) THEN
   IFILE=40
 ELSE
@@ -91,19 +93,17 @@ ENDDO
 
 CALL RDPXFA(ZFIELD,CLPREF,ILEV,CLSUFF,NFDXFU,IFILE)
 
-
 !     3.    REDUCE VECTOR FIELDS
 !           --------------------
 
 IF (LRPLANE) THEN
-  Z1SGM(1:NGPTOT)=_ONE_/GM(1:NGPTOT)
+  Z1SGM(1:NGPTOT)=1.0_JPRB/GM(1:NGPTOT)
   DO JF=1,NFDXFU
     IF (IPAR(JF) == 1) THEN
       ZFIELD(1:NGPTOT,JF)=ZFIELD(1:NGPTOT,JF)*Z1SGM(1:NGPTOT)
     ENDIF
   ENDDO
 ENDIF
-
 
 !     4.    WRITE BUFFER/WORKFILE
 !           ---------------------
@@ -112,5 +112,5 @@ CALL INCGPF(NFDXFU,XFUBUF,IFLDPT,1,ZFIELD)
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUGRXFU',1,ZHOOK_HANDLE)
 END SUBROUTINE SUGRXFU

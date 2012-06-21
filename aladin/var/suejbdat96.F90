@@ -1,13 +1,13 @@
 SUBROUTINE SUEJBDAT96(CDJBTYPE,KPRT,PCOVTPS,PCOVP,PCOVD,&
-                      &PCOVQ,KLEV,KNUMB)
+ & PCOVQ,KLEV,KNUMB)  
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
 USE YOMCT0   , ONLY : NPROC
 USE YOMLUN   , ONLY : NULOUT   ,NULTMP
 USE YOMMP    , ONLY : MYPROC
-USE YEMLAP   , ONLY : NCPLM
 USE YOMJG    , ONLY : LCORCOSU ,NJBVERB
 
 #ifdef DOC
@@ -38,7 +38,6 @@ USE YOMJG    , ONLY : LCORCOSU ,NJBVERB
 !    4. Convert (T,Ps) into P covariances, simultaneously computing
 !       the P->(T,Ps) operator.
 
-
 !    Externals: see below.
 !    ----------
 !                       v
@@ -53,46 +52,44 @@ USE YOMJG    , ONLY : LCORCOSU ,NJBVERB
 !    99-06-11  C. Fischer: update for cy21t2
 !    02-03-26  M. Jerczynski: removal of LGSA
 !    03-01-22  C. Fischer: implement LCORCOSU
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !    ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KLEV
-INTEGER_M :: KNUMB
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
+CHARACTER(LEN=10) ,INTENT(IN)    :: CDJBTYPE 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPRT 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOVTPS(KLEV+1,KLEV+1,0:KNUMB-1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOVP(KLEV,KLEV,0:KNUMB-1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOVD(KLEV,KLEV,0:KNUMB-1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOVQ(KLEV,KLEV,0:KNUMB-1) 
 !  Arguments
-CHARACTER*10, INTENT(IN) :: CDJBTYPE
-INTEGER_M, INTENT(IN) :: KPRT
-REAL_B, INTENT(OUT) :: PCOVTPS(KLEV+1,KLEV+1,0:KNUMB-1),&
-    &PCOVP(KLEV,KLEV,0:KNUMB-1),&
-    &PCOVD(KLEV,KLEV,0:KNUMB-1), PCOVQ(KLEV,KLEV,0:KNUMB-1)
-
 !  file-specific data
 
-REAL_B :: ZPDAT(NFLEVG+1)
-REAL_B,ALLOCATABLE :: ZFCOVTPS(:,:,:) , ZFCOVQ(:,:,:),&
-                    &ZFCOVP  (:,:,:) , ZFCOVD(:,:,:)
-REAL_B :: ZDUM(NFLEVG,NFLEVG,0:NSMAX)
+REAL(KIND=JPRB) :: ZPDAT(NFLEVG+1)
+REAL(KIND=JPRB),ALLOCATABLE :: ZFCOVTPS(:,:,:) , ZFCOVQ(:,:,:),&
+ & ZFCOVP  (:,:,:) , ZFCOVD(:,:,:)  
+REAL(KIND=JPRB) :: ZDUM(NFLEVG,NFLEVG,0:NSMAX)
 
 !  GSA file-specific data
-CHARACTER CLID*10,CLCOM*70
+CHARACTER :: CLID*10,CLCOM*70
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ICHKWD, IDATE, IDIM1, IDIM2, ILENDEF, IMN,&
-             &INBMAT, INBSET, IORIG, IPAR1, IPAR2, ISETDIST, &
-             &ITIME, ITRUNC, ITYPDI1, ITYPDI2, ITYPMAT, &
-             &IWEIGHT, JJ, JK, JN, IDGL, IDGUX, IDLON, &
-             &IDLUX, IFLEVG, IMSMAX, IISMAX, IOMASTER
+INTEGER(KIND=JPIM) :: ICHKWD, IDATE, IDIM1, IDIM2, ILENDEF, IMN,&
+ & INBMAT, INBSET, IORIG, IPAR1, IPAR2, ISETDIST, &
+ & ITIME, ITRUNC, ITYPDI1, ITYPDI2, ITYPMAT, &
+ & IWEIGHT, JJ, JK, JN, IDGL, IDGUX, IDLON, &
+ & IDLUX, IFLEVG, IMSMAX, IISMAX, IOMASTER  
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZLAT0, ZLAT1, ZLAT2, ZLON0, ZLON1, ZLON2, ZDUMMY
+REAL(KIND=JPRB) :: ZLAT0, ZLAT1, ZLAT2, ZLON0, ZLON1, ZLON2, ZDUMMY
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
+#include "commjbdat.intfb.h"
+#include "edog.intfb.h"
+#include "suejbcosu.intfb.h"
 
 #include "fkstar.h"
 
@@ -100,9 +97,10 @@ REAL_B :: ZLAT0, ZLAT1, ZLAT2, ZLON0, ZLON1, ZLON2, ZDUMMY
 
 !       0. Describe initialization method
 
+IF (LHOOK) CALL DR_HOOK('SUEJBDAT96',0,ZHOOK_HANDLE)
 CALL GSTATS(1921,0)
 IF((KLEV /= NFLEVG).OR.(KNUMB-1 /= NSMAX))&
-       &CALL ABOR1('BAD INTERFACE TO SUEJBDAT96')
+ & CALL ABOR1('BAD INTERFACE TO SUEJBDAT96')  
 IFLEVG=KLEV
 
 WRITE(NULOUT,*) 'SUEJBDAT: Jb data is initialized as follows:'
@@ -153,29 +151,29 @@ IF (CDJBTYPE=='STABAL96') THEN
 
     IF (ITYPMAT/=0) CALL ABOR1('No model geometry description')
     IF ((IDIM1/=1).OR.(IDIM2/=13).OR.(IPAR1/=50).OR.(IPAR2/=0)&
-     &.OR.(ITYPDI1/=0).OR.(ITYPDI2/=0)) CALL ABOR1 &
-     &('Nonexpected parameters for model geometry description')
+     & .OR.(ITYPDI1/=0).OR.(ITYPDI2/=0)) CALL ABOR1 &
+     & ('Nonexpected parameters for model geometry description')  
 
     READ(NULTMP)
     READ(NULTMP)
 
     READ(NULTMP) ZLON1,ZLAT1,ZLON2,ZLAT2,ZLON0,ZLAT0,&
-     &IDGL,IDLON,IDGUX,IDLUX,IISMAX,IMSMAX,IFLEVG,&
-     &ICHKWD
+     & IDGL,IDLON,IDGUX,IDLUX,IISMAX,IMSMAX,IFLEVG,&
+     & ICHKWD  
     IF(ICHKWD /= 3141592) CALL ABOR1('Bad GSA control word')
 
 !  check model geometry description
 !    (LELAM case, adapted for VPP files only, for CRAY files will not work !!!)
 
     CALL EDOG(ZLON0,ZLAT0,ZLON1,ZLAT1,ZLON2,ZLAT2,&
-     &IDGL,IDLON,IDGUX,IDLUX,IISMAX,IMSMAX,IFLEVG)
+     & IDGL,IDLON,IDGUX,IDLUX,IISMAX,IMSMAX,IFLEVG)  
 
 !         GSA set 1 header : vertical level definition
 
     READ(NULTMP) INBMAT,IWEIGHT,ITYPMAT,ISETDIST,ILENDEF
     READ(NULTMP) IDIM1,IDIM2,IPAR1,IPAR2,ITYPDI1,ITYPDI2
     IF ((IDIM1/=IDIM2).OR.(IPAR1/=IPAR2)&
-     &.OR.(ITYPDI1/=ITYPDI2)) CALL ABOR1('Nonsymmetric matrix')
+     & .OR.(ITYPDI1/=ITYPDI2)) CALL ABOR1('Nonsymmetric matrix')  
     WRITE(NULOUT,*) ' Matrix dimension=',IDIM1
     IF(IDIM1<=0) CALL ABOR1(' Bad matrix dimensions')
     IF(IDIM1/=NFLEVG) CALL ABOR1('code/data dim mismatch')
@@ -235,8 +233,8 @@ IF (CDJBTYPE=='STABAL96') THEN
     CLOSE(NULTMP)
   ENDIF
   IF (NPROC > 1) THEN
-    CALL COMMJBDAT(CDJBTYPE,NFLEVG,ITRUNC,ZPDAT&
-      &,ZFCOVTPS,ZFCOVQ,ZFCOVD,ZFCOVP,ZDUM)
+    CALL COMMJBDAT(CDJBTYPE,NFLEVG,ITRUNC,ZPDAT,&
+     & ZFCOVTPS,ZFCOVQ,ZFCOVD,ZFCOVP,ZDUM)  
   ENDIF
 
 ELSE
@@ -252,7 +250,7 @@ CALL GSTATS(1921,1)
 
 WRITE(NULOUT,*) ' No vertical interpolation of covariances.'
 IF (NFLEVG/=IFLEVG) CALL ABOR1(&
-    &'Vertical interpolation of Jb-STABAL is not implemented.')
+ & 'Vertical interpolation of Jb-STABAL is not implemented.')  
 
 ! P is vor, D is unbal div, TPS is unbal (T,Lnps), Q is unbal q.
 
@@ -265,11 +263,11 @@ PCOVQ(:,:,0:IMN)  =ZFCOVQ(:,:,0:IMN)
 
 !  Security : force dummy covariances for vor/div at n=0
 
-PCOVP(:,:,0)=_ZERO_
-PCOVD(:,:,0)=_ZERO_
+PCOVP(:,:,0)=0.0_JPRB
+PCOVD(:,:,0)=0.0_JPRB
 DO JJ=1,NFLEVG
-  PCOVP(JJ,JJ,0)=_ONE_
-  PCOVD(JJ,JJ,0)=_ONE_
+  PCOVP(JJ,JJ,0)=1.0_JPRB
+  PCOVD(JJ,JJ,0)=1.0_JPRB
 ENDDO
 CALL GSTATS(1921,1)
 
@@ -284,7 +282,7 @@ IF (LCORCOSU) THEN
   CALL GSTATS(1921,0)
   IF((CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY')) THEN
     CALL SUEJBCOSU(NJBVERB,PCOVTPS,PCOVP,PCOVD,PCOVQ,&
-                  &SIZE(PCOVP,1),SIZE(PCOVP,3))
+     & SIZE(PCOVP,1),SIZE(PCOVP,3))  
   ENDIF
   CALL GSTATS(1921,1)
 ENDIF
@@ -294,5 +292,5 @@ IF (ALLOCATED(ZFCOVD)) DEALLOCATE(ZFCOVD)
 IF (ALLOCATED(ZFCOVQ)) DEALLOCATE(ZFCOVQ)
 IF (ALLOCATED(ZFCOVP)) DEALLOCATE(ZFCOVP)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUEJBDAT96',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEJBDAT96

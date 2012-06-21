@@ -21,40 +21,36 @@ SUBROUTINE P_4_SORT(KOBS,POBPPP)
 !*    METHOD
 !     ------
 
-
 !*    EXTERNALS
 !     ---------
-
 
 !**   MODIFICATIONS
 !     -------------
 
 !     ------------------------------------------------------------------
 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-#include "tsmbkind.h"
-
-USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCMBDY , ONLY : NCMDACBP ,NCMDACOC ,NCMDPABP ,NCMDPAOC ,&
-            &         NCMDREBP ,NCMDREOC ,NCMDBLBP ,NCMDBLOC
+ & NCMDREBP ,NCMDREOC ,NCMDBLBP ,NCMDBLOC  
 USE YOMDB
-USE YOMANCS  , ONLY : NMDI     ,RMDI
+USE YOMANCS  , ONLY :      RMDI
 USE YOMOBS
 USE YOMVNMB  , ONLY : NVNUMB
 
 IMPLICIT NONE
 
 !     DUMMY VARIABLES
-INTEGER_M, INTENT(IN)   :: KOBS
-REAL_B    :: POBPPP
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOBS 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: POBPPP 
 !     LOCAL VARIABLES
 
 LOGICAL :: LLACT, LLPAS, LLREJ, LLBLA
 
-INTEGER_M :: JPR, &
-            &IOBS, &
-            &ILEN, ICOUNT,  &
-            &IVNM, IPASS, JLEV
+INTEGER(KIND=JPIM) ::  &
+ & IVNM, IPASS, JLEV  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcobs.h"
 
@@ -67,11 +63,11 @@ INTEGER_M :: JPR, &
 !*
 !           0.1   LOCAL VARIABLES
 
-
 !     ------------------------------------------------------------------
 
 !        2.       SORT OBS PER DATE, TIME, LAT AND LON
 
+IF (LHOOK) CALL DR_HOOK('P_4_SORT',0,ZHOOK_HANDLE)
 IVNM   = NVNUMB( 1)
 IPASS  = 1
 POBPPP = RMDI
@@ -96,5 +92,5 @@ GO TO 210
 !        3.       RETURN
 !                 ------
 3 CONTINUE
-RETURN
+IF (LHOOK) CALL DR_HOOK('P_4_SORT',1,ZHOOK_HANDLE)
 END SUBROUTINE P_4_SORT

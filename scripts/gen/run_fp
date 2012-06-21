@@ -15,7 +15,7 @@ date
 cat fort.4
 
 run_parallel ${BINS}/ifsMASTER -v ecmwf -e $EXPVER -t1. -ft0 -aeul \
-                        2\>stderr.lst \>stdo.lst || \
+                        2>stderr.lst >stdo.lst || \
   {
   cat NODE.001_01 || true
   cat stdo.lst || true

@@ -1,6 +1,6 @@
 MODULE YOMSLD
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -23,7 +23,7 @@ SAVE
 
 ! ------------------------------------------------------------
 
-REAL_B :: SLHDP 
+REAL(KIND=JPRB) :: SLHDP 
 
 ! ------------------------------------------------------------
 END MODULE YOMSLD

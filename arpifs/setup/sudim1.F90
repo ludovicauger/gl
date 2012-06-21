@@ -1,91 +1,74 @@
 SUBROUTINE SUDIM1
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARDIM   , ONLY : JPFPPYX
 USE YOMARG   , ONLY : NULIM    ,NARGS    ,NUTMAX   ,NUCMAX   ,&
-            &NUDGL    ,NUDLON   ,NUFLEV   ,NUSMAX   ,NUSTTYP  ,&
-            &USTRET
-USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDGSUR   ,NDLON    ,&
-            &NDSUR1   ,NDLSUR   ,NDLSM    ,NFLEVL   ,NFLEVLMX ,&
-            &NFLEVG   ,NFPASS   ,NFAUX    ,NF3D     ,&
-            &NFD2D    ,NFC2D    ,NPROMA   ,&
-            &NFLSUR   ,NFGPNH   ,NFLSUL   ,NFLSA    ,&
-            &NFLEN    ,&
-            &NPPM     ,&
-            &NPROMB   ,NPROMC   ,&
-            &NPROMM   ,&
-            &NVARMAX  ,NMSMAX   ,&
-            &NSMAX    ,NSEFRE   ,NSPECG   ,NSPEC2G  ,NS3D     ,&
-            &NS2D     ,NSAUX    ,NSMIN    ,&
-            &NCMAX    ,NTCMAX   ,NMTCMAX  ,&
-            &NDGUNG   ,NDGUXG   ,NDLUNG   ,&
-            &NDLUXG   ,NXMAX    ,NXPECG   ,NTMAX    ,&
-            &NFPPYX   ,NFPPYE   ,NRLEVX   ,&
-            &NUMP     ,NPROMNH  ,LVOR     ,&
-            &LADER    ,LUVDER   ,LSPT    ,&
-            &NUNDEFLD , &
-            &LCLDPIN  ,LOPTPROMA,NPROMVC
-USE YOMDIMT  , ONLY : NPROMT
-USE YOMDGC5  , ONLY : NG52C
+ & NUDGL    ,NUDLON   ,NUFLEV   ,NUSMAX   ,NUSTTYP  ,&
+ & USTRET  
+USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,&
+ & NFLEVG   ,NFPASS   ,NFAUX    ,NFC2D    ,NPROMA   ,&
+ & NPPM     ,&
+ & NPROMB   ,NPROMC   ,&
+ & NVARMAX  ,NMSMAX   ,&
+ & NSMAX    ,NSMIN    ,&
+ & NCMAX    ,NTCMAX   ,NMTCMAX  ,&
+ & NDGUNG   ,NDGUXG   ,NDLUNG   ,&
+ & NDLUXG   ,NXMAX    ,NTMAX    ,&
+ & NFPPYX   ,NFPPYE   ,NRLEVX   ,LVOR     ,&
+ & LADER    ,LUVDER   ,LSPT    ,&
+ & NUNDEFLD , &
+ & LCLDPIN  ,LOPTPROMA  
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
 USE YOMSLPHY , ONLY : LSLPHY   ,NVTEND
-USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,NOPGMR   ,NPRTRV   ,&
-            &LSLAG    ,LTWOTL   ,LFPOS    ,LFPART2  ,LSPRT    ,&
-            &LNHDYN   ,LCANARI  ,LGUESS   ,LOBS     ,LOBSC1   ,&
-            &LOBSREF  ,LSIMOB   ,LELAM    ,&
-            &LRUBC    ,LVSLWBC  ,&
-            &LRETCFOU ,LWRTCFOU ,LFULLIMP ,LVERCOR
+USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,&
+ & LSLAG    ,LFPOS    ,LFPART2  ,LSPRT    ,&
+ & LNHDYN   ,LCANARI  ,LELAM    ,LVERCOR  
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMNMIA  , ONLY : NLEX     ,NVMOD    ,&
-            &LNMIRQ   ,&
-            &LRPIMP   ,LNPROJ   ,LCONMO   ,LCOIMP   ,&
-            &LCOTYGR
+ & LNMIRQ   ,&
+ & LRPIMP   ,LNPROJ   ,LCONMO   ,LCOIMP   ,&
+ & LCOTYGR  
 USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVPD     ,&
-            &NVOC     ,NVSO     ,NVEG     ,NVSC     ,NVSG     ,&
-            &NVRS     ,NVWV     ,NVXP     ,NVXP2    ,NCOC     ,&
-            &NCSS     ,NCSV     ,NCSN     ,NCWV     ,NCXP     ,&
-            &NCSI     ,NCSNEC   ,NTILES   ,&
-            &NVSF     ,NVCLIP   ,NVCLIV   ,NVCLIN   ,&
-            &NVCLIH   ,NVCLIA   ,NVCLIG   ,NVCLIU   ,NVRADF   ,&
-            &NVEXTR   ,NVXTR2   ,NVDIAG   ,NCRADF   ,NCEXTR   ,&
-            &NVCLIX   ,NVCLIS   ,NTOZ1D   ,NVO3ABC  ,&
-            &NTOZ2D   ,NTOZ3D   ,NTSSG    ,NTVG     ,&
-            &NLOA     ,NLOE     ,&
-            &NPH0     ,NPH9     ,NPHS     ,NVCAN
-USE YOMVAR   , ONLY : LJCNMI   ,LJCNMTL  ,LAVCGL, LMODERR
+ & NVOC     ,NVSO     ,NVEG     ,NVSC     ,NVSG     ,&
+ & NVRS     ,NVWV     ,NVXP     ,NVXP2    ,NCOC     ,&
+ & NCSS     ,NCSV     ,NCSN     ,NCWV     ,NCXP     ,&
+ & NCSI     ,NCSNEC   ,NTILES   ,&
+ & NVSF     ,NVCLIP   ,NVCLIV   ,NVCLIN   ,&
+ & NVCLIH   ,NVCLIA   ,NVCLIG   ,NVCLIU   ,NVRADF   ,&
+ & NVEXTR   ,NVXTR2   ,NVDIAG   ,NCRADF   ,NCEXTR   ,&
+ & NVCLIX   ,NVCLIS   ,NTOZ1D   ,NVO3ABC  ,&
+ & NTOZ2D   ,NTOZ3D   ,NTSSG    ,NTVG     ,&
+ & NLOA     ,NLOE     ,&
+ & NPH0     ,NPH9     ,NPHS     ,NVCAN  
+USE YOMVAR   , ONLY : LJCNMI   ,LJCNMTL  , LMODERR
 USE YOMMCC   , ONLY : N923     ,LMCC01   ,LMCC02   ,LMCC03   ,&
-           &LMCC04   ,LMCCEC   ,LMCCIEC  ,LMCC12   ,LMCC19   ,&
-           &LN923    ,NOACOMM
+ & LMCC04   ,LMCCEC   ,LMCCIEC  ,LMCC12   ,LMCC19   ,&
+ & LN923    ,NOACOMM  
 USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LGWDC    ,LNEBCO   ,&
-            &LNEBN    ,LNEBT    ,LOZONE   ,LRAYFM   ,LRAYFM15 ,&
-            &LSNV     ,LSOLV    ,LFGEL    ,LNEBR    ,LVGSN    ,&
-            &LRRGUST  ,LO3ABC
+ & LNEBN    ,LNEBT    ,LOZONE   ,LRAYFM   ,LRAYFM15 ,&
+ & LSNV     ,LSOLV    ,LFGEL    ,LNEBR    ,LVGSN    ,&
+ & LRRGUST  ,LO3ABC  
 USE YOMPHYDS , ONLY : JPVOC    ,JPVSO    ,JPVEG    ,JPVSC    ,&
-            &JPVSG    ,JPVRS    ,JPVXP    ,JPCOC    ,JPCSV    ,&
-            &JPCSN    ,JPCXP    ,JPCSS    ,JPVSF    ,JPVCLIP  ,&
-            &JPVDIAG  ,JPVCLIU  ,JPCAN
-USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY   ,LEPCLD   ,LEO3CH
+ & JPVSG    ,JPVRS    ,JPVXP    ,JPCOC    ,JPCSV    ,&
+ & JPCSN    ,JPCXP    ,JPCSS    ,JPVSF    ,JPVCLIP  ,&
+ & JPVDIAG  ,JPVCLIU  ,JPCAN  
+USE YOEPHY   , ONLY : LEPHYS   ,LEPCLD   ,LEO3CH
 USE YOMINI   , ONLY : NEINI
 USE YOMFPC
 USE YOMFPG   , ONLY : NFPMAX
 USE YOMVRTL  , ONLY : L131TL
-USE YOMMP    , ONLY : MYSETV   ,NUMLL    ,NPSURF   ,NPSP
 USE YOMNUD   , ONLY : NFNUDG   ,LNUDG    ,LNUDRM   ,LNUDSD   ,&
-            &LNUDSM   ,LNUDST
-USE YOMSIMPHL, ONLY : LSIMPH
+ & LNUDSM   ,LNUDST  
 USE YOMMVO   , ONLY :&
-            &LGOMU    ,LGOMV    ,LGOMT    ,LGOMQ    ,&
-            &LGOMO3   ,LGOMCLW  ,LGOMCIW  ,LGOMCC   ,&
-            &LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ    ,&
-            &LGSMO3   ,LGSMCLW  ,LGSMCIW  ,LGSMCC
-USE YOMRCOEF , ONLY : LRCOEF   ,NG3SR    ,NGMTR    ,&
-            &NLATWR   ,NLATRD   ,&
-            &NPCKFSR  ,NPCKFTHR , NEXPBSR ,NEXPBTHR
-USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,NSTTYP   ,NHTYP    ,&
-            &REFLCAPE ,REFLKUO  ,&
-            &RMUCEN   ,RLOCEN   ,RSTRET   ,RNLGINC
+ & LGOMU    ,LGOMV    ,LGOMT    ,LGOMQ    ,&
+ & LGOMO3   ,LGOMCLW  ,LGOMCIW  ,LGOMCC   ,&
+ & LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ    ,&
+ & LGSMO3   ,LGSMCLW  ,LGSMCIW  ,LGSMCC  
+USE YOMGEM   , ONLY :        NSTTYP   ,NHTYP    ,&
+ & REFLCAPE ,REFLKUO  ,&
+ & RMUCEN   ,RLOCEN   ,RSTRET   ,RNLGINC  
 USE MODEL_ERROR, ONLY: NSERR, ALPHAQ, LERREVOL, LCTLEVOL, TAUERR, LQEQB
 USE YOMDYNA  , ONLY : NVDVAR   ,LSLHD
 USE YOMAUX   , ONLY : LVDAUX
@@ -287,9 +270,9 @@ USE YOM_YGFL , ONLY : YQ_NL,YI_NL,YL_NL,YA_NL,YO3_NL,YEXT_NL,NGFL_EXT,JPGFL,JPNA
 !       - Initialisation YxNL%LCOUPLING, YEXT_NL(JGFL)%LCOUPLING
 !      Modified by F. Vana      : 03-08-20 LUVDER = .true. when SLHD
 !      Modified by M. Tudor     : 03-10-06 MF part of NVCLIN removed, NVCLIH modified
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
-
 
 IMPLICIT NONE
 
@@ -301,21 +284,25 @@ IMPLICIT NONE
 #include "namfpc.h"
 #include "nammoderr.h"
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: INVTL, IUNDGLG, IVCLIH
-INTEGER_M,SAVE :: IPROM2
-INTEGER_M :: INS_ZON,JGFL
+INTEGER(KIND=JPIM) :: INVTL, IUNDGLG, IVCLIH
+INTEGER(KIND=JPIM),SAVE :: IPROM2
+INTEGER(KIND=JPIM) :: INS_ZON,JGFL
 
-! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLCON, LLNMI
 
-! * LOCAL REAL SCALARS:
-REAL_B :: ZDGL,ZDLON,ZEPS,ZNCS,ZSEUIL
+REAL(KIND=JPRB) :: ZDGL,ZDLON,ZEPS,ZNCS,ZSEUIL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "posnam.intfb.h"
+#include "sudimo.intfb.h"
+#include "suncmax.intfb.h"
 
 !     ------------------------------------------------------------------
 !*       0. DEFINE SOME THRESHOLDS.
 !        --------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUDIM1',0,ZHOOK_HANDLE)
 ZSEUIL=1.E-13_JPRB
 ZEPS=1.E-12_JPRB
 
@@ -401,7 +388,7 @@ NVCLIG=0
 NVCLIU=0
 NVO3ABC=0
 IF (LO3ABC) THEN
-   NVO3ABC=3
+  NVO3ABC=3
 ENDIF   
 IF(LNUDG) THEN
   IF(LNUDST)NVCLIU=NVCLIU+1
@@ -490,7 +477,7 @@ LGSMCC=.FALSE.
 
 LLCON= LCONMO .OR. LCOIMP .OR. LCOTYGR
 LLNMI= LNMIRQ .OR. LNPROJ .OR. LLCON .OR.&
-      &( NCONF == 131 .AND.(LJCNMI .OR. LJCNMTL ) )
+ & ( NCONF == 131 .AND.(LJCNMI .OR. LJCNMTL ) )  
 
 ! Set default for index to be used for unused/undefined fields
 NUNDEFLD=-99999999
@@ -539,7 +526,7 @@ IF (LECMWF) THEN
     NVDIAG=55+INVTL*NTILES
     IF (NCONF == 1) THEN
       NVDIAG=55+INVTL*NTILES
-    END IF
+    ENDIF
   ELSEIF (NCONF == 501.OR.NCONF == 401) THEN
     NCSV=2
     NCSS=4
@@ -585,7 +572,7 @@ ELSE
     NTMAX = NUTMAX
     NCMAX = NUCMAX
     IF (ANY(SPREAD(NCONF,1,4) == (/1,601,801,940/))) THEN
-      IF (ABS(USTRET-_ONE_) <= ZEPS) THEN
+      IF (ABS(USTRET-1.0_JPRB) <= ZEPS) THEN
         NCMAX = NUSMAX
         NUCMAX = NUSMAX
         NTMAX = NUSMAX
@@ -606,10 +593,10 @@ ELSE
 !       * Call SUNCMAX to compute NUCMAX (NUCMAX is unknown in this case!!).
         CALL SUNCMAX(NSMIN,USTRET,ZSEUIL,NUCMAX)
         NSMAX=NUCMAX
-      ELSEIF ((NCONF == 912).AND.(USTRET == _ONE_)) THEN
+      ELSEIF ((NCONF == 912).AND.(USTRET == 1.0_JPRB)) THEN
 !       * No dilatation matrix has been made in this case, and NSMAX=NSMIN.
         NSMAX=NSMIN
-      ELSEIF ((NCONF == 912).AND.(USTRET > _ONE_)) THEN
+      ELSEIF ((NCONF == 912).AND.(USTRET > 1.0_JPRB)) THEN
 !       * A dilatation matrix file has been previously made, which provides
 !         NUCMAX.
         NSMAX=NUCMAX
@@ -617,13 +604,13 @@ ELSE
 !     * compute NDGLG; for a given couple (NSMIN,NSMAX), the same value of
 !       NDGLG is used for dilatation matrices and rotation matrices.
 !       Save NDGLG in IUNDGLG.
-      IF (USTRET > _ONE_) THEN
+      IF (USTRET > 1.0_JPRB) THEN
         ZNCS=3._JPRB
       ELSE
         ZNCS=1._JPRB
       ENDIF
       ZDLON=3._JPRB*REAL(NSMAX,JPRB)+ZNCS
-      ZDGL=_HALF_*ZDLON
+      ZDGL=0.5_JPRB*ZDLON
       NDGLG=NINT(ZDGL)
       NDGLG=NDGLG+MOD(NDGLG,2)
       IUNDGLG=NDGLG
@@ -691,12 +678,11 @@ ELSE
       NVSG=3
     ENDIF
     IF (LVGSN) THEN
-       NVCLIV=10
-       NVSG=4
+      NVCLIV=10
+      NVSG=4
     ENDIF
   ENDIF
 ENDIF
-
 
 IF (.NOT. LELAM) THEN
   NMSMAX =NSMAX
@@ -730,7 +716,7 @@ NMTCMAX=NTCMAX
 !-----------------------------------------------------------------------
 
 IF (.NOT.LECMWF .AND. ((NCONF == 1).OR.(NCONF == 801)&
-    &.OR.(NCONF == 601).OR.(NCONF == 131)).AND.LMPHYS) THEN
+   & .OR.(NCONF == 601).OR.(NCONF == 131)).AND.LMPHYS) THEN  
   IF(LNEBCO.OR.LGWDC)                     NVCLIH=NVCLIH+3 ! PTCCH,PSCCH,PBCCH
   IF(LNEBR)                               NVCLIH=NVCLIH+1 ! PPBLH
   IF(LRRGUST)                             NVCLIH=NVCLIH+(NFLEVG+1)*2
@@ -867,13 +853,13 @@ IF ((NARGS == 0) .AND. (NCONF == 911)) THEN
     CALL SUNCMAX(NSMIN,RSTRET,ZSEUIL,NSMAX)
   ENDIF 
   IF (NDGLG < 0) THEN
-    IF (RSTRET > _ONE_) THEN
+    IF (RSTRET > 1.0_JPRB) THEN
       ZNCS=3._JPRB
     ELSE
       ZNCS=1._JPRB
     ENDIF
     ZDLON=3._JPRB*REAL(NSMAX,JPRB)+ZNCS
-    ZDGL=_HALF_*ZDLON
+    ZDGL=0.5_JPRB*ZDLON
     NDGLG=NINT(ZDGL)
     NDGLG=NDGLG+MOD(NDGLG,2)
   ENDIF
@@ -898,7 +884,7 @@ IF ((NARGS == 0) .AND. (NCONF == 912)) THEN
       ZNCS=1._JPRB
     ENDIF
     ZDLON=3._JPRB*REAL(NSMAX,JPRB)+ZNCS
-    ZDGL=_HALF_*ZDLON
+    ZDGL=0.5_JPRB*ZDLON
     NDGLG=NINT(ZDGL)
     NDGLG=NDGLG+MOD(NDGLG,2)
   ENDIF
@@ -921,7 +907,7 @@ IF (LMODERR) THEN
   READ(NULNAM,NAMMODERR)
 
   IF (.NOT.LERREVOL) THEN
-    TAUERR=_ZERO_
+    TAUERR=0.0_JPRB
     LCTLEVOL=.FALSE.
   ENDIF
 
@@ -929,8 +915,8 @@ IF (LMODERR) THEN
   WRITE(NULOUT,*)'LERREVOL=',LERREVOL,'LCTLEVOL=',LCTLEVOL,'TAUERR=',TAUERR
 ELSE
   NSERR=0
-  ALPHAQ=_ZERO_
-  TAUERR=_ZERO_
+  ALPHAQ=0.0_JPRB
+  TAUERR=0.0_JPRB
   LERREVOL=.FALSE.
   LCTLEVOL=.FALSE.
   LQEQB=.FALSE.
@@ -945,7 +931,7 @@ IF (INS_ZON == 0) NTCMAX=0
 
 WRITE(UNIT=NULOUT,FMT='('' SUDIM1 PRINTOUTS'',//)')
 IF(ANY(SPREAD(NCONF,1,11) == (/1,131,401,&
- &501,601,701,801,901,903,940,951/))) THEN
+   & 501,601,701,801,901,903,940,951/))) THEN  
   NFC2D =1
   LVOR=.TRUE.
   IF(LLNMI) THEN
@@ -994,7 +980,7 @@ IF(ANY(SPREAD(NCONF,1,11) == (/1,131,401,&
   ENDIF
   NPHS=1
 ELSEIF(ANY(SPREAD(NCONF,1,6) ==&
-   &(/201,202,421,422,521,522/))) THEN
+   & (/201,202,421,422,521,522/))) THEN  
   NVSF=0
   NVCLIP=0
   NVCLIN=0
@@ -1138,9 +1124,9 @@ IF( LSLPHY ) THEN
 ENDIF
 
 NGPP=NVOC*NCOC+NVSO*NCSS+NVEG*NCSV+NVSC*NCSN+NVSG+NVRS+&
-     &NVWV*NCWV+NVXP*NCXP+NVXP2+NVCAN
+ & NVWV*NCWV+NVXP*NCXP+NVXP2+NVCAN  
 NVPD=NVSF+NVCLIP+NVCLIN+NVCLIH+NVCLIV+NVCLIA+NVCLIG+NVRADF*NCRADF+&
-     &NVEXTR*NCEXTR+NVXTR2+NVDIAG+NVCLIU
+ & NVEXTR*NCEXTR+NVXTR2+NVDIAG+NVCLIU  
 NGP=(NPH0+NPH9)*NGPP+NPHS*NVPD+NVCLIX+NVO3ABC
 
 !     TESTS OF CONSISTENCY BETWEEN YOMPHY AND YOMDPHY
@@ -1154,19 +1140,19 @@ IF (LOZONE) THEN
   ENDIF
 ENDIF
 IF (.NOT.LECMWF &
-    &.AND. (NCONF == 1.OR.NCONF == 131.OR.NCONF == 601 &
-                     &.OR.NCONF == 801)&
-    &.AND. (LMPHYS.AND.(LNEBN.OR.LRRGUST.OR.LNEBR.OR.LNEBCO.OR.LGWDC))&
-    &.AND. (NVCLIH < IVCLIH)) THEN
+   & .AND. (NCONF == 1.OR.NCONF == 131.OR.NCONF == 601 &
+   & .OR.NCONF == 801)&
+   & .AND. (LMPHYS.AND.(LNEBN.OR.LRRGUST.OR.LNEBR.OR.LNEBCO.OR.LGWDC))&
+   & .AND. (NVCLIH < IVCLIH)) THEN  
   WRITE(NULERR,FMT='('' NVCLIH INCONSISTENT WITH YOMDPHY '')')
   WRITE(NULOUT,*) 'LNEBN=',LNEBN,' LRRGUST=',LRRGUST,' LNEBR=',LNEBR,' LNEBCO=',LNEBCO,' LGWDC=',LGWDC
   CALL ABOR1('SUDIM1: ABOR1 CALLED')
 ENDIF
 IF (LMPHYS.AND.(LNEBN.AND.(LNEBT.OR.LNEBCO.OR.LGWDC))) THEN
   WRITE(NULERR,&
-   &FMT='('' LNEBN INCONSISTENT WITH OTHER CLOUDINESS SCHEMES '')')
+   & FMT='('' LNEBN INCONSISTENT WITH OTHER CLOUDINESS SCHEMES '')')  
   WRITE(NULOUT,*) 'LNEBN=',LNEBN,' LNEBCO='&
-   &,LNEBCO,' LNEBT=',LNEBT,' LGWDC=',LGWDC
+   & ,LNEBCO,' LNEBT=',LNEBT,' LGWDC=',LGWDC  
   CALL ABOR1('SUDIM1: ABOR1 CALLED')
 ENDIF
 IF (LSOLV.AND.NCONF /= 923) THEN
@@ -1203,7 +1189,7 @@ ENDIF
 IF (LEO3CH) THEN
   IF (NVCLIS*(NTOZ1D+NTOZ2D+NTOZ3D) < 8) THEN
     WRITE(NULERR,FMT='('' LEO3CH=.T. BUT NTOZ2D=0 AND NTOZ3D=0 '',&
-     &'' OR NVCLIS /= 8! '')')
+     & '' OR NVCLIS /= 8! '')')  
     CALL ABOR1('SUDIM1: ABOR1 CALLED')
   ENDIF
 ENDIF
@@ -1217,24 +1203,24 @@ CALL SUDIMO(NULOUT)
 WRITE(NULOUT,*) '      PHYSICS DIMENSIONING '
 WRITE(NULOUT,*) ' NGP  = ',NGP ,' NGPP = ',NGPP,' NVPD = ',NVPD
 WRITE(NULOUT,*) ' NVOC = ',NVOC,' NVSO = ',NVSO,' NVEG = ',NVEG &
-               &,' NVSC = ',NVSC,' NVSG = ',NVSG,' NVRS = ',NVRS &
-               &,' NVWV = ',NVWV,' NVXP = ',NVXP,' NVXP2 = ',NVXP2 &
-               &,' NVCAN = ',NVCAN
+ & ,' NVSC = ',NVSC,' NVSG = ',NVSG,' NVRS = ',NVRS &
+ & ,' NVWV = ',NVWV,' NVXP = ',NVXP,' NVXP2 = ',NVXP2 &
+ & ,' NVCAN = ',NVCAN  
 WRITE(NULOUT,*) ' NCOC = ',NCOC,' NCSS = ',NCSS,' NCSV = ',NCSV &
-               &,' NCSN = ',NCSN,' NCWV = ',NCWV,' NCXP = ',NCXP &
-               &,' NTILES = ',NTILES
+ & ,' NCSN = ',NCSN,' NCWV = ',NCWV,' NCXP = ',NCXP &
+ & ,' NTILES = ',NTILES  
 WRITE(NULOUT,*) ' NTVG = ',NTVG
 WRITE(NULOUT,*) ' NLOA = ',NLOA,' NLOE = ',NLOE,' NVSF = ',NVSF
 WRITE(NULOUT,*) ' NVCLIP = ',NVCLIP,' NVCLIV = ',NVCLIV &
-      &,' NVCLIN = ',NVCLIN,' NVCLIH = ',NVCLIH,' NVCLIA = ',NVCLIA
+ & ,' NVCLIN = ',NVCLIN,' NVCLIH = ',NVCLIH,' NVCLIA = ',NVCLIA  
 WRITE(NULOUT,*)' NVRADF =',NVRADF,' NVCLIU =',NVCLIU
 WRITE(NULOUT,*)&
-       &' NVEXTR = ',NVEXTR,' NVXTR2 = ',NVXTR2,' NVCLIG =',NVCLIG &
-      &,' NVTEND =',NVTEND
+ & ' NVEXTR = ',NVEXTR,' NVXTR2 = ',NVXTR2,' NVCLIG =',NVCLIG &
+ & ,' NVTEND =',NVTEND  
 WRITE(NULOUT,*) ' NVDIAG = ',NVDIAG,' NCRADF = ',NCRADF &
-      &,' NCEXTR= ',NCEXTR,' NVCLIX = ',NVCLIX
+ & ,' NCEXTR= ',NCEXTR,' NVCLIX = ',NVCLIX  
 WRITE(NULOUT,*)' NVCLIS = ',NVCLIS,' NTOZ2D = ',NTOZ2D &
-      &,' NTOZ3D = ',NTOZ3D,' NTSSG = ',NTSSG
+ & ,' NTOZ3D = ',NTOZ3D,' NTSSG = ',NTSSG  
 WRITE(NULOUT,*) ' NVCLIS = ',NVCLIS,' NTOZ1D = ',NTOZ1D,' NTOZ2D = ',NTOZ2D
 WRITE(NULOUT,*) ' NTOZ3D = ',NTOZ3D,' NTSSG = ',NTSSG
 WRITE(NULOUT,*) ' NPH0 = ',NPH0,' NPH9 = ',NPH9,' NPHS = ',NPHS
@@ -1260,7 +1246,7 @@ IF (LLNMI) THEN
 
   IF (.NOT.LRPIMP) THEN
     IF (NLEX /= NXMAX .OR. NXMAX /= NCMAX)&
-     &CALL ABOR1(' NLEX=NXMAX=NCMAX IF PURE EXPLICIT SCHEME')
+     & CALL ABOR1(' NLEX=NXMAX=NCMAX IF PURE EXPLICIT SCHEME')  
   ELSEIF (NLEX > 0) THEN
     IF (NXMAX > NCMAX)CALL ABOR1(' NXMAX CANNOT BE GREATER THAN NCMAX')
     IF (NLEX >= NXMAX-2)CALL ABOR1(' NXMAX MUST BE GREATER THAN NLEX+2')
@@ -1280,7 +1266,7 @@ ENDIF
 IF (.NOT.((NTCMAX <= INS_ZON).OR.(NTCMAX == NDLON/2))) THEN
   WRITE (NULERR,*) ' SUDIM1: NTCMAX must be either <= NSMAX '&
    & ,' (or NMSMAX in ALADIN) or equal to NDLON/2;'&
-   & ,' other values are not allowed.'
+   & ,' other values are not allowed.'  
   CALL ABOR1(' SUDIM1 ')
 ENDIF
 
@@ -1388,7 +1374,6 @@ IF(LEPHYS.AND.LEPCLD) THEN
   ENDIF
 ENDIF
 
-
 !     ------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUDIM1',1,ZHOOK_HANDLE)
 END SUBROUTINE SUDIM1

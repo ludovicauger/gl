@@ -14,7 +14,7 @@ MODULE TRAJ_DATA
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM
 
 USE grib_header_def
 USE SPECTRAL_FIELDS
@@ -31,22 +31,22 @@ LOGICAL :: LTRAJSAVE_PHYS = .false.
 LOGICAL :: LTRAJSAVE_CST  = .false.
 LOGICAL :: LTRAJALLOC = .false.
 
-REAL_B :: TSTEP_TRAJ
-INTEGER_M :: NSMAX_TRAJ
+REAL(KIND=JPRB) :: TSTEP_TRAJ
+INTEGER(KIND=JPIM) :: NSMAX_TRAJ
 
-INTEGER_M :: NSPTRAJ, NGPTRAJ, NTRAJP, NGP5, NTRAJ_CST
-INTEGER_M :: NSTEPTRAJ, NSTEPTRAJ_SPEC, MSTART
-INTEGER_M :: NTRAJSL3D, NTRAJSL2D, NTRAJSL
-INTEGER_M, ALLOCATABLE :: MSTEPTRAJW(:), MSTEPTRAJR(:)
-INTEGER_M, ALLOCATABLE :: MIOTRAJMAIN(:)
-INTEGER, PARAMETER :: MKINDTRAJ = JPRM
+INTEGER(KIND=JPIM) :: NSPTRAJ, NGPTRAJ, NTRAJP, NGP5, NTRAJ_CST
+INTEGER(KIND=JPIM) :: NSTEPTRAJ, NSTEPTRAJ_SPEC, MSTART
+INTEGER(KIND=JPIM) :: NTRAJSL3D, NTRAJSL2D, NTRAJSL
+INTEGER(KIND=JPIM), ALLOCATABLE :: MSTEPTRAJW(:), MSTEPTRAJR(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: MIOTRAJMAIN(:)
+INTEGER(KIND=JPIM), PARAMETER :: MKINDTRAJ = JPRM
 
 ! For no packing, replace previous line by
 ! INTEGER, PARAMETER :: MKINDTRAJ = JPRB
 ! For packing, replace previous line by
 ! INTEGER, PARAMETER :: MKINDTRAJ = JPRM
 
-REAL_B, ALLOCATABLE :: TRAJ_BUF(:,:,:) ! Because GRIBEX cannot handle more
+REAL(KIND=JPRB), ALLOCATABLE :: TRAJ_BUF(:,:,:) ! Because GRIBEX cannot handle more
                                        ! than one type of REAL and thus cannot
                                        ! accept MKINDTRAJ arrays
 
@@ -65,13 +65,13 @@ REAL(KIND=MKINDTRAJ), ALLOCATABLE :: TRAJ_GFL(:,:,:,:,:)
 
 !-----------------------------------------------------------------------
 
-INTEGER_M, ALLOCATABLE :: MTRAJSFC(:)
-INTEGER_M, ALLOCATABLE :: MTRAJCST(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: MTRAJSFC(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: MTRAJCST(:)
 
 TYPE(GRIB_HEADER) :: traj_grib
-INTEGER_M, ALLOCATABLE :: mtype_surf_traj(:)
-INTEGER_M, ALLOCATABLE :: mtype_slag_traj(:)
-INTEGER_M, ALLOCATABLE :: mtype_phys_traj(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: mtype_surf_traj(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: mtype_slag_traj(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: mtype_phys_traj(:)
 
 LOGICAL :: LTRAJCUBIC = .false.
 

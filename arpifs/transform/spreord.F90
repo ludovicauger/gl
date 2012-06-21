@@ -1,7 +1,7 @@
 SUBROUTINE SPREORD(KFLEV,PSPFILE,PSPBUF,LD_FILE_TO_MODEL)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NSEFRE   ,NSPEC2G
 USE YOMCT0   , ONLY : LELAM
@@ -52,18 +52,23 @@ USE YOMCT0   , ONLY : LELAM
 !     --------------
 !        Original : 95-06-10
 !        R. El Khatib : 98-02-13 : direct and reverse order ; DM aspect.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPFILE(KFLEV,NSEFRE) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPBUF(KFLEV,NSPEC2G) 
+LOGICAL           ,INTENT(IN)    :: LD_FILE_TO_MODEL 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-LOGICAL, INTENT(IN) :: LD_FILE_TO_MODEL
-INTEGER_M, INTENT(IN) :: KFLEV
-REAL_B, INTENT(INOUT) :: PSPFILE(KFLEV,NSEFRE),PSPBUF(KFLEV,NSPEC2G)
+#include "spareord.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SPREORD',0,ZHOOK_HANDLE)
 IF (LELAM) THEN
   CALL ESPAREORD(KFLEV,PSPFILE,PSPBUF,LD_FILE_TO_MODEL)
 ELSE
@@ -72,5 +77,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SPREORD',1,ZHOOK_HANDLE)
 END SUBROUTINE SPREORD

@@ -1,6 +1,7 @@
 SUBROUTINE SUEFPG3(KGP,PLA,PLO,PGM,PNORX,PNORY,KNUMD,KFPRGPG)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NDLUNG   ,NDLUXG   ,NDGUNG   ,NDGUXG
@@ -65,36 +66,37 @@ USE EGGPACK
 !        R. El Khatib : 98-12-17 Replace NFPLOC for aladin to arpege
 !        R. El Khatib : 99-03-03 Move test on EGGDIR/EGGRVS from SUFPG2 ; KNUMD
 !        R. El Khatib & Isabelle Soulan: 99-08-19 Case NFPTTYP=2 for translations
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGP 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLA(KGP) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLO(KGP) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGM(KGP) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PNORX(KGP) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PNORY(KGP) 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KNUMD(KGP) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KFPRGPG 
+LOGICAL :: LLFPIN(KGP)
 
-INTEGER_M, INTENT(IN) :: KGP
-REAL_B, INTENT(INOUT) :: PLA(KGP), PLO(KGP), PGM(KGP)
-REAL_B, INTENT(INOUT) :: PNORX(KGP), PNORY(KGP)
+INTEGER(KIND=JPIM) :: IERR, IERRMAX, INUM, IP, IROW, IW, J, JI
 
-INTEGER_M, INTENT(INOUT) :: KNUMD(KGP)
-
-INTEGER_M, INTENT(OUT) :: KFPRGPG
-
-LOGICAL LLFPIN(KGP)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IERR, IERRMAX, INUM, IP, IROW, IW, J, JI
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZDIF1, ZDIF2, ZEGG, ZXMAX, ZXMIN, ZYMAX, ZYMIN, Z180SPI
+REAL(KIND=JPRB) :: ZDIF1, ZDIF2, ZEGG, ZXMAX, ZXMIN, ZYMAX, ZYMIN, Z180SPI
 
 !     LOCAL TYPES
-TYPE (LOLA)                :: TLKRES, TLREFC
-TYPE (PARAM_PROJ)          :: TLMODDOM
-TYPE (XY)   , ALLOCATABLE  :: TLGRID_XY(:), TLGRID_XY1(:)
+TYPE (LOLA)                :: YL_TLKRES, YL_TLREFC
+TYPE (PARAM_PROJ)          :: YL_TLMODDOM
+TYPE (XY)   , ALLOCATABLE  :: YL_TLGRID_XY(:), YL_TLGRID_XY1(:)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
 
 !-----------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUEFPG3',0,ZHOOK_HANDLE)
 Z180SPI=180._JPRB/RPI
 
 !-----------------------------------------------------------------------
@@ -119,7 +121,7 @@ ZYMIN=REAL(NDGUNG-1+IROW,JPRB)*EDELY
 KFPRGPG=0
 DO JI=1, KGP
   IF (PLA(JI) < ZYMIN.OR.PLA(JI) > ZYMAX.OR.&
-   &PLO(JI) < ZXMIN.OR.PLO(JI) > ZXMAX    ) THEN
+     & PLO(JI) < ZXMIN.OR.PLO(JI) > ZXMAX    ) THEN  
     LLFPIN(JI)=.FALSE.
   ELSE
     LLFPIN(JI)=.TRUE.
@@ -185,17 +187,17 @@ ENDIF
 !  be used in LRPLANE=.F. at all.
 
 IF (LRPLANE) THEN
-  TLKRES%LON=ELON0*Z180SPI
-  TLKRES%LAT=ELAT0*Z180SPI
-  TLKRES=ANGLE_DOMAIN(TLKRES,RPI,'+-','D')
-  TLREFC%LON=ELON1*Z180SPI
-  TLREFC%LAT=ELAT1*Z180SPI
-  TLREFC=ANGLE_DOMAIN(TLREFC,RPI,'+-','D')
-  TLMODDOM=REF_DATAS(TLKRES,RPI,RA)
-  ALLOCATE(TLGRID_XY(KFPRGPG))
-  ALLOCATE(TLGRID_XY1(KFPRGPG))
-  TLGRID_XY(1:KFPRGPG)%X=PLO(1:KFPRGPG)
-  TLGRID_XY(1:KFPRGPG)%Y=PLA(1:KFPRGPG)
+  YL_TLKRES%LON=ELON0*Z180SPI
+  YL_TLKRES%LAT=ELAT0*Z180SPI
+  YL_TLKRES=ANGLE_DOMAIN(YL_TLKRES,RPI,'+-','D')
+  YL_TLREFC%LON=ELON1*Z180SPI
+  YL_TLREFC%LAT=ELAT1*Z180SPI
+  YL_TLREFC=ANGLE_DOMAIN(YL_TLREFC,RPI,'+-','D')
+  YL_TLMODDOM=REF_DATAS(YL_TLKRES,RPI,RA)
+  ALLOCATE(YL_TLGRID_XY(KFPRGPG))
+  ALLOCATE(YL_TLGRID_XY1(KFPRGPG))
+  YL_TLGRID_XY(1:KFPRGPG)%X=PLO(1:KFPRGPG)
+  YL_TLGRID_XY(1:KFPRGPG)%Y=PLA(1:KFPRGPG)
 
 ! translate TLGRID_XY to the system with the standard origin from the
 ! current system with the origin at [ELON1,ELAT1] (by XY_NEW_TO_STD_ORIGIN)
@@ -203,37 +205,37 @@ IF (LRPLANE) THEN
 ! then calculate back x-y coordinates with the standard origin (LATLON_TO_XY)
 ! and then move it back to the system with the origin at [ELON1,ELAT1]
 !                                                   (by XY_STD_TO_NEW_ORIGIN)
-  TLGRID_XY1=XY_STD_TO_NEW_ORIGIN(&
-              &TLREFC,&
-              &LATLON_TO_XY     (&
-                   &XY_TO_LATLON   (&
-                      &XY_NEW_TO_STD_ORIGIN(&
-                         &TLREFC,&
-                         &TLGRID_XY,&
-                         &TLMODDOM,RPI     ),&
-                      &TLMODDOM,RPI),&
-                   &TLMODDOM,RPI),&
-                &TLMODDOM,RPI   ) 
+  YL_TLGRID_XY1=XY_STD_TO_NEW_ORIGIN(&
+   & YL_TLREFC,&
+   & LATLON_TO_XY     (&
+   & XY_TO_LATLON   (&
+   & XY_NEW_TO_STD_ORIGIN(&
+   & YL_TLREFC,&
+   & YL_TLGRID_XY,&
+   & YL_TLMODDOM,RPI     ),&
+   & YL_TLMODDOM,RPI),&
+   & YL_TLMODDOM,RPI),&
+   & YL_TLMODDOM,RPI   )   
 
   ZEGG=1.E-8_JPRB    ! large tolerance  for EGGN !!
   IERR=0
   DO J=1,KFPRGPG
-    ZDIF1 = ABS(TLGRID_XY1(J)%X-PLO(J))
-    ZDIF2 = ABS(TLGRID_XY1(J)%Y-PLA(J))
+    ZDIF1 = ABS(YL_TLGRID_XY1(J)%X-PLO(J))
+    ZDIF2 = ABS(YL_TLGRID_XY1(J)%Y-PLA(J))
     IF (ZDIF1 > ZEGG.OR.ZDIF2 > ZEGG) THEN
       WRITE(NULOUT,*) 'GRID POINT                  >> ', J, ' : X, Y = ',&
-       &PLO(J),PLA(J)
+       & PLO(J),PLA(J)  
       WRITE(NULOUT,*) 'TO_XY(TO_LATLON(GRID POINT))>> ', J, ' : X, Y = ',&
-       &TLGRID_XY1(J)%X,TLGRID_XY1(J)%Y
+       & YL_TLGRID_XY1(J)%X,YL_TLGRID_XY1(J)%Y  
       IERR=IERR+1
     ENDIF
   ENDDO
-  DEALLOCATE(TLGRID_XY)
-  DEALLOCATE(TLGRID_XY1)
+  DEALLOCATE(YL_TLGRID_XY)
+  DEALLOCATE(YL_TLGRID_XY1)
 ENDIF
 
 ! ---------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUEFPG3',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEFPG3

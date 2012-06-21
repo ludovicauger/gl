@@ -1,6 +1,6 @@
 MODULE YOMCIOD
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARIOD
 

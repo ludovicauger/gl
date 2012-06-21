@@ -1,5 +1,5 @@
 :
-#fetchobs         version:  20011030
+#fetchobs         version:  20031007
 set -euxv
 
 #=======================================================================
@@ -28,16 +28,32 @@ set +v
 
 date_bufr=1992010100
 date_tovh=1991123118
-date_ers2=1996060100
-date_ers1=1991050900
+date_ers1_alt_start=1994012500
+date_ers1_alt_end=1996060306
+date_ers2_alt_start=1995050312
+date_ers1_sar=2999999999
+date_ers2_sar=2003011400
 date_ssbt1=1998030300
 date_ssbt2=1996072200
 date_atov=1998070300
 date_ssmi_tar=1997030700
-date_meteosat=1999010100
-date_new_met_bufr=1999071300
+date_meteosat=1996071500          # first Meteosat CSR data in MARS (BUFR subtype 88)
+date_metbufr89=1999012500         # date from when CSR in MARS in BUFR subtype 89
+date_metrepr_start=1982050100     # start/end of period of reprocessed CSR (BUFR subtype 89)
+date_metrepr_end=1988081000
+date_goesimg=2001102400           # date of first GOES CSR (in ECFS)
 date_sst_05=2001050918
 date_qscat=2000022400
+date_gome_start=2001101200
+date_modisterra=2002070400
+date_airs=2002101500
+date_modisaqua=2003020100
+date_goes12=2003040800            # GOES-East changes from 8 to 12
+date_goes09=2003051312
+date_goes09_csbt=2003090318
+date_envi_start=2003010100
+date_envi_emos=2003072118
+date_envi_ralt=2003100618         # date from when ENVISAT alt data are in ralt
 
 #=======================================================================
 #   Define dates when observation types become available as type=ai
@@ -55,46 +71,88 @@ date_qscat=2000022400
 dateai_bufr=1998080400
 dateai_tovh=1998080400
 dateai_scat=1998080400
-dateai_qscat=2010101000
+dateai_qscat=2002012300
 dateai_ssbt=1998080400
 dateai_ralt=1998080400
 dateai_wavescat=1998080400
 dateai_atov=1999020100
 dateai_grad=1999010100
 dateai_reo3=2001082800
+dateai_goes=2002040900
+dateai_gome=2002040900
+dateai_modisterra=2003011400
+dateai_airs=2003030400
+dateai_modisaqua=2003051500
+dateai_goes09=2003100618
+dateai_envi=2003100618
 
 #=======================================================================
 #   ERA40 observation types which have not yet been archived to MARS
-#   are stored 1 month at a time in gzipped tar files
+#   are stored 1 month at a time in gzipped tar files.
+#   Use ERA40 sbuv data, for dates before it is in the operational
+#   archives.
 #=======================================================================
 
-if [[ $OBPATH = era40 ]] ; then
-
-  basedir=$( pwd )
-  CHECK_DIR $WORK/eratovs1c
-  CHECK_DIR $WORK/sbuv
+if [[ $OBPATH = era40 ]] || \
+   [[ $LREO3 = true  &&  $BASETIME -lt $dateai_reo3 ]] ; then
    
-#  delete 2 month old era-40 observations
+#  delete 2 month old observations
   
   cyyyymmdd=$( substring  $BASETIME  1  8 )
   oyyyymmdd=$( newdate -D $cyyyymmdd  -35 )
   oyyyymm=$( substring  $oyyyymmdd  1  6 )
 
-  rm -rf $WORK/eratovs1c/*${oyyyymm}*
+  CHECK_DIR $WORK/sbuv
   rm -rf $WORK/sbuv/*${oyyyymm}*
+
+  if [[ $OBPATH = era40 ]] ; then
+    basedir=$( pwd )
+    CHECK_DIR $WORK/eratovs1c
+    rm -rf $WORK/eratovs1c/*${oyyyymm}*
+  fi
+fi
+
+#=======================================================================
+#   Standard or short cut-off stream
+#=======================================================================
+
+if [[ $STREAM = DA ]] ; then
+  stream=""
+else
+  stream="/${STREAM}"
 fi
 
 #=======================================================================
 #   Loop over 6 hour time slots
 #=======================================================================
 
-no6htsl=$(( PERIOD_4D / PERIOD ))
+slot_length=6
+half_period=$(( PERIOD / 2 ))
+
+half_slot=$(( slot_length / 2 ))
+slots_end=$half_slot
+slots_start=$(( -half_slot ))
+
+obs_end=$(( WINDOW_LENGTH_4D - WINDOW_OFFSET_4D ))
+obs_start=$(( obs_end-PERIOD_4D ))
+
+no6htsl=1
+while [[ $obs_end -gt $slots_end ]] ; do
+  no6htsl=$(( no6htsl + 1 ))
+  slots_end=$(( slots_end + slot_length ))
+done
+
+while [[ $obs_start -lt $slots_start ]] ; do
+  no6htsl=$(( no6htsl + 1 ))
+  slots_start=$(( slots_start - slot_length ))
+done
+
 if [[ $no6htsl = 1 ]] ; then
   hinc=0
   yyyymmddhh=$BASETIME
 else
-  hinc=$(( PERIOD_4D - PERIOD ))
-  yyyymmddhh=`newdate $BASETIME -$hinc`
+  yyyymmddhh=`newdate $BASETIME $((slots_start + half_slot ))`
+  hinc=$(datediff -h $yyyymmddhh $BASETIME)
 fi
 yyyymmdd=$( substring  $yyyymmddhh  1  8 )
 yyyymm=$( substring  $yyyymmddhh  1  6 )
@@ -106,19 +164,15 @@ hh=$( substring  $yyyymmddhh  9  10 )
 i=1
 while [[ $i -le $no6htsl ]] 
 do
-  if [[ $hinc -lt 0 ]] ; then
-    hour_diff=$(( -hinc ))
-    wdir=$( NEWWDIR  $hour_diff )
-  else
-    wdir=$( NEWWDIR  -$hinc )
-  fi
+  wdir=$( NEWWDIR  $hinc )
   CHECK_DIR  $wdir
+  rm -f $wdir/atovairs
   
 #=======================================================================
 #   Operational directories and paths
 #=======================================================================
 
-  odir=$OROOT/$BASEVER/$yyyymmddhh/an
+  odir=${OROOT}${stream}/$BASEVER/$yyyymmddhh/an
   opath=$FSOROOT/$BASEVER/$yyyymm/$ddhh
 
 #=======================================================================
@@ -128,12 +182,11 @@ do
 #=======================================================================
 
   if [[ $OBPATH = @(MARS|era40) ]] ; then
-    half_period=$(( PERIOD / 2 ))
-    start_datehour=`newdate $yyyymmddhh -${half_period}`
+    start_datehour=`newdate $yyyymmddhh -${half_slot}`
     start_date=`echo $start_datehour  | cut -c1-8`
     start_hour=`echo $start_datehour  | cut -c9-10`
 
-    end_datehour=`newdate $yyyymmddhh ${half_period}`
+    end_datehour=`newdate $yyyymmddhh ${half_slot}`
     end_date=`echo $end_datehour  | cut -c1-8`
     end_hour=`echo $end_datehour  | cut -c9-10`
 
@@ -148,30 +201,57 @@ do
 #   Fetch wave altimeter data
 #=======================================================================
 
-# the ers2 altimeter data had to be blacklisted between
-# date_bl_ers2_start and date_bl_ers2_end
-  date_bl_ers2_start=2001020906
-  date_bl_ers2_end=2001030618
+  # date of availability of unblocked bufr files for altimeter data
+  date_block_wave=1996090100
 
   if [[ $WAVE = yes  &&  $WAMALT = yes ]] ; then
-    if [[ $yyyymmddhh -lt $date_bl_ers2_start || 
-          $yyyymmddhh -gt $date_bl_ers2_end ]] ; then
-      if [[ -s $odir/ralt ]] ; then
-        [[ $odir != $wdir ]]  &&  cp  $odir/ralt  $wdir/ralt
-      elif [[ $yyyymmddhh -ge $dateai_ralt ]] ; then
-        mars  <<EOF
-          retrieve,
-            type=ai,date=$yyyymmdd,time=$hh,expect=any,
-            obstype=ralt,expver=$BASEVER,target="$wdir/ralt".
-EOF
-      elif [[ $yyyymmddhh -ge $date_ers2 ]] ; then
-        ecp  ec:$opath/ralt  $wdir/ralt || :
-      elif [[ $yyyymmddhh -ge $date_ers1 ]] ; then
-        ecp  ec:$opath/ralt1  $wdir/ralt || :
+
+#   Fetch wave ERS1 altimeter data
+    if [[ -s $odir/ralt1 ]] ; then
+      [[ $odir != $wdir ]]  &&  cp  $odir/ralt1  $wdir/ralt1
+    elif [[ $yyyymmddhh -ge $date_ers1_alt_start && \
+            $yyyymmddhh -le $date_ers1_alt_end ]] ; then
+      ecp -o ec:$opath/ralt1  $wdir/ralt1 || :
+    fi
+
+    if [[ -s $wdir/ralt1 ]] ; then
+      if [[ $yyyymmddhh -lt $date_block_wave ]] ; then
+        unblock $wdir/ralt1 unblocked_ralt1
+        mv unblocked_ralt1 $wdir/ralt1
       fi
+    fi
+
+#   Fetch wave ERS2 altimeter data and ENVISAT altimeter data (if available)
+    if [[ -s $odir/ralt ]] ; then
+      [[ $odir != $wdir ]]  &&  cp  $odir/ralt  $wdir/ralt
+    elif [[ $yyyymmddhh -ge $dateai_ralt ]] ; then
+      mars  <<EOF
+        retrieve,
+          type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$STREAM,
+          obstype=ralt,expver=$BASEVER,target="$wdir/ralt".
+EOF
+    elif [[ $yyyymmddhh -ge $date_ers2_alt_start ]] ; then
+      ecp -o ec:$opath/ralt  $wdir/ralt || :
     else
       touch $wdir/ralt
     fi
+
+    if [[ $yyyymmddhh -lt $date_block_wave ]] ; then
+      unblock $wdir/ralt unblocked_ralt
+      mv unblocked_ralt $wdir/ralt
+    fi
+
+#   Fetch wave ENVISAT radar altimeter data (if they are not in ralt)
+
+    if [[ $yyyymmddhh -lt $date_envi_ralt ]] ; then
+      cp $wdir/ralt $wdir/ralt2
+      rm  -f $wdir/WWV
+      if [[ $yyyymmddhh -ge $date_envi_emos ]] ; then
+       ecp -o ec:/emos/ERA2/$yyyymm/$ddhh/ERA20001${yyyymm}${ddhh}.DAT $wdir/WWV
+      fi
+      touch $wdir/WWV
+    fi
+
   fi
 
 #=======================================================================
@@ -184,12 +264,12 @@ EOF
     elif [[ $yyyymmddhh -ge $dateai_wavescat ]] ; then
       mars  <<EOF
         retrieve,
-          type=ai,date=$yyyymmdd,time=$hh,expect=any,
+          type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$STREAM,
           obstype=wavescat,expver=$BASEVER,target="$wdir/wavescat".
 EOF
-    elif [[ $yyyymmddhh -ge $date_ers2 ]] ; then
+    elif [[ $yyyymmddhh -ge $date_ers2_sar ]] ; then
       ecp  ec:$opath/wavescat  $wdir/wavescat || :
-    elif [[ $yyyymmddhh -ge $date_ers1 ]] ; then
+    elif [[ $yyyymmddhh -ge $date_ers1_sar ]] ; then
       ecp  ec:$opath/wavescat1  $wdir/wavescat || :
     fi
   fi
@@ -204,12 +284,29 @@ EOF
     elif [[ $yyyymmddhh -ge $dateai_bufr ]] ; then
       mars  <<EOF
         retrieve,
-          type=ai,date=$yyyymmdd,time=$hh,
+          type=ai,date=$yyyymmdd,time=$hh,stream=$STREAM,
           obstype=bufr,expver=$BASEVER,target="$wdir/bufr".
 EOF
     elif [[ $yyyymmddhh -ge $date_bufr ]] ; then
       ecp  ec:$opath/bufr  $wdir/bufr
     fi
+
+#=======================================================================
+#   Fetch MODIS winds. MODIS instrument is on TERRA and AQUA satellites.
+#   After dateai_modis(terra|aqua), they are in the type=ai bufr file
+#=======================================================================
+
+    if [[  $yyyymmddhh -ge $date_modisterra  &&  \
+           $yyyymmddhh -lt $dateai_modisterra ]] ||  \ 
+       [[  $yyyymmddhh -ge $date_modisaqua   &&  \
+            $yyyymmddhh -lt $dateai_modisaqua ]] ; then
+      ecp ec:/oparch/modiswinds/$yyyymm/$ddhh/MODI0001${yyyymmddhh}.DAT  \
+          $wdir/modiswinds  ||  :
+      if [[ -s $wdir/modiswinds ]] ; then
+        cat $wdir/modiswinds >> $wdir/bufr
+        rm -f $wdir/modiswinds
+      fi
+    fi 
   elif [[ $OBPATH = MARS ]] ; then
     cat  >marsin  <<EOF
       retrieve,
@@ -230,17 +327,11 @@ EOF
     mars  marsin
     rm  marsin
   elif [[ $OBPATH = era40 ]] ; then
-    if [[ $ERAFS = true ]] ; then
+    if [[ $LERA40_PREODB = true ]] ; then
       exp=$EXPVER
     else
-      if   [[ $BASETIME -ge 1957103100 && $BASETIME -le 1960123118 ]] ; then
-        exp=0020
-      elif [[ $BASETIME -ge 1972103100 && $BASETIME -le 1974123118 ]] ; then
-        exp=0030
-      elif [[ $BASETIME -ge 1988100100 && $BASETIME -le 1989013118 ]] ; then
-        exp=0013
-      elif [[ $BASETIME -ge 1989020100 && $BASETIME -le 1994123118 ]] ; then
-        exp=0018
+      if   [[ $BASETIME -ge 1957090100 && $BASETIME -le 2002083118 ]] ; then
+        exp=0001
       else
         echo "ERA40 conventional observations are not in MARS for this date"
         exit 1
@@ -252,6 +343,12 @@ EOF
         type=ai,date=$yyyymmdd,time=$hh,class=e4,
         obstype=bufr,expver=$exp,target="$wdir/bufr".
 EOF
+# if METEOSAT reprocessed winds available get them   : this is running for ERA exp=0040
+    if [[ $yyyymmddhh -ge $date_metrepr_start && $yyyymmddhh -le $date_metrepr_end ]] ; then
+      ecp ec:/ERAS/era40/obs/bufr/EUM_reproc/${yyyy}/${mm}/ELW${yyyymmddhh} ${wdir}/elw_winds || :
+      cat ${wdir}/elw_winds >> $wdir/bufr || :
+      rm -f ${wdir}/elw_winds
+    fi
   else
     ecp  ec:$OBPATH/bufr${yyyymmddhh}  $wdir/bufr
   fi
@@ -299,58 +396,40 @@ EOF
 
 #=======================================================================
 #   Fetch ATOVS BUFR data.
-#
-#   If LPRERAD1C=false, fetch the unthinned data.
-#   If LPRERAD1C=true, fetch the data which was prescreened by ops.
 #=======================================================================
 
   if [[ $LATOVS = true ]] ; then
-    if [[ $LPRERAD1C = true ]] ; then
-      aname=atov_prescreen
-    else
-      aname=atov
-    fi
     
     if [[ $OBPATH = ops ]] ; then
-      if [[ -s $odir/$aname ]] ; then
-        [[ $odir != $wdir ]]  &&  fcp  $odir/$aname  $wdir/$aname
+      if [[ -s $odir/atov ]] ; then
+        [[ $odir != $wdir ]]  &&  cp  $odir/atov  $wdir/atov
       elif [[ $yyyymmddhh -ge $dateai_atov ]] ; then
         mars  <<EOF
           retrieve,
-            type=ai,date=$yyyymmdd,time=$hh,expect=any,
+            type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$STREAM,
             obstype=atov,expver=$BASEVER,target="$wdir/atov".
 EOF
       elif [[ $yyyymmddhh -ge $date_atov ]] ; then
-        ecp  ec:$opath/$aname  $wdir/$aname  ||  :
+        ecp  ec:$opath/atov  $wdir/atov  ||  :
       fi
     elif [[ $OBPATH = MARS ]] ; then
-      if [[ $LPRERAD1C = false ]] ; then
-        cat  >marsin  <<EOF
-          retrieve,
-            type=ob,date=${start_date},
-            time=${start_hour}01/to/${end_hour1}00,
-            obstype=hr,
-            target="$wdir/atov".
+      cat  >marsin  <<EOF
+        retrieve,
+          type=ob,date=${start_date},
+          time=${start_hour}01/to/${end_hour1}00,
+          obstype=atov,
+          target="$wdir/atov".
 EOF
 
-        if [[ ${start_date} != ${end_date} ]]
-        then
-          cat  >>marsin  <<EOF
-            retrieve,
-              date=${end_date},
-              time=0001/to/${end_hour}00.
-EOF
-        fi
-        mars  marsin  ||  :
-        rm  marsin
-      else
-        mars  <<EOF
+      if [[ ${start_date} != ${end_date} ]] ; then
+        cat  >>marsin  <<EOF
           retrieve,
-            type=ai,date=$yyyymmdd,time=$hh,
-            obstype=?,
-            target="$wdir/$aname".
+            date=${end_date},
+            time=0001/to/${end_hour}00.
 EOF
       fi
+      mars  marsin  ||  :
+      rm  marsin
     elif [[ $OBPATH = era40 ]] ; then
       cd $WORK/eratovs1c
       x=$( echo *${yyyymm}* ) ; x=${x%%\**\*}
@@ -378,38 +457,97 @@ EOF
           rm -f ${mm}.tar                                 || :
         fi
       fi    
-      cat */*${yyyymmdd}_${hh}* > $wdir/$aname            || :
-      cat $yyyymm/${ddhh}vtpr  >> $wdir/$aname            || :
-      ls $wdir/$aname                                     || :
+      cat */*${yyyymmdd}_${hh}* > $wdir/atov              || :
+      cat $yyyymm/${ddhh}vtpr  >> $wdir/atov              || :
+      ls $wdir/atov                                       || :
       cd $basedir
     else
-      ecp  ec:$OBPATH/${aname}${yyyymmddhh}  $wdir/$aname ||  :
+      ecp  ec:$OBPATH/atov${yyyymmddhh}  $wdir/atov       ||  :
+    fi
+    [[ -s $wdir/atov ]] && cp $wdir/atov $wdir/atovairs
+
+#=======================================================================
+#   Append AQUA AMSUA data to ATOVS data
+#=======================================================================
+
+    if [[ $yyyymmddhh -ge $date_airs ]] ; then
+      ecp -o ec:/emos/AMSU/$yyyymm/$ddhh/AMSU0001$yyyymmddhh.DAT \
+             $wdir/amsu_aq || :
+      cat $wdir/amsu_aq >>$wdir/atovairs  || :
     fi
   fi
+
+#=======================================================================
+#   Append AIRS data to ATOVS data
+#=======================================================================
+
+  if [[ $LAIRS = true ]] ; then
+
+    if [[ $OBPATH = ops ]] ; then
+      if [[ -s $odir/airs ]] ; then
+        [[ $odir != $wdir ]]  &&  cp $odir/airs $wdir/airs
+      elif [[ $yyyymmddhh -ge $dateai_airs ]] ; then
+        mars  <<EOF
+          retrieve,
+            type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$STREAM,
+            obstype=airs,expver=$BASEVER,target="$wdir/airs".
+EOF
+      elif [[ $yyyymmddhh -ge $date_airs ]] ; then
+        ecp ec:/emos/AIRS/$yyyymm/$ddhh/AIRS0001$yyyymmddhh.DAT $wdir/airs || :
+      fi
+
+    elif [[ $OBPATH = MARS ]] ; then
+      cat  >marsin  <<EOF
+        retrieve,
+          type=ob,date=${start_date},
+          time=${start_hour}01/to/${end_hour1}00,
+          obstype=airs,
+          target="$wdir/airs".
+EOF
+
+      if [[ ${start_date} != ${end_date} ]] ; then
+        cat  >>marsin  <<EOF
+          retrieve,
+            date=${end_date},
+            time=0001/to/${end_hour}00.
+EOF
+      fi
+      mars  marsin  ||  :
+      rm  marsin
+    else
+      ecp  ec:$OBPATH/airs${yyyymmddhh}  $wdir/airs       ||  :
+    fi
+    [[ -s $wdir/airs ]] && cat $wdir/airs >>$wdir/atovairs
+  fi
+    
 
 #=======================================================================
 #   Fetch METEOSAT BUFR data
 #=======================================================================
 
-  if [[ $LMETEOSAT = true ]] ; then
+  if [[ $LGEOS = true ]] ; then
+
+    [[ -s $wdir/grad ]] && rm -rf $wdir/grad  # delete file in case of rerun
 
     if [[ $yyyymmddhh -ge $date_meteosat ]] ; then
       met_obs_type=89
-      [[ $yyyymmddhh -lt $date_new_met_bufr ]] && met_obs_type=88 
+      # initially (between date_meteosat and date_metbufr89)
+      # clear sky radiances were distributed as 'geostationary radiances', BUFR type 88
+      [[  $yyyymmddhh -ge $date_meteosat && $yyyymmddhh -lt $date_metbufr89 ]] && met_obs_type=88
 
       if [[ $OBPATH = ops ]] ; then
         if [[ -s $odir/grad ]] ; then
-          [[ $odir != $wdir ]]  &&  fcp  $odir/grad  $wdir/grad
+          [[ $odir != $wdir ]]  &&  cp  $odir/grad  $wdir/grad
         else
           mars  <<EOF
             retrieve,
-              type=ai,date=$yyyymmdd,time=$hh,expect=any,
+              type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$STREAM,
               obstype=$met_obs_type,expver=$BASEVER,
               target="$wdir/grad".
 EOF
         fi
 
-      elif [[ $OBPATH = MARS ]] ; then
+      elif [[ $OBPATH = @(MARS|era40) ]] ; then
         cat  >marsin  <<EOF
           retrieve,
             type=ob,date=${start_date},
@@ -431,12 +569,37 @@ EOF
         
       fi
 
-      if [[ $yyyymmddhh -lt $date_new_met_bufr ]] ; then
-        bufr_split -i $wdir/grad
+      # reformat type 88 BUFR into type 89 BUFR
+      if [[ $yyyymmddhh -gt $date_meteosat && $yyyymmddhh -lt $date_metbufr89 ]] ; then
+        bufr_ntm -i $wdir/grad -o st088
+#       bufr_split -i $wdir/grad
         bufr_88t89 -i st088 -o st089
         mv st089 $wdir/grad
       fi
 
+    fi
+    # fetch reprocessed data from early satellites (MET-2, MET-3, MET-4) (format BUFR 89)
+    if [[ $yyyymmddhh -ge ${date_metrepr_start} && $yyyymmddhh -le ${date_metrepr_end} ]] ; then
+       ecp ec:/ERAS/era40/obs/bufr/EUM_reproc/$yyyy/$mm/CSR${yyyymmddhh} ${wdir}/grad || :
+    fi
+    # fetch GOES08 and GOES10 data from ECFS (for period prior to archiving)
+    if [[ $yyyymmddhh -ge $date_goesimg  &&  \
+          $yyyymmddhh -lt $dateai_goes ]] ; then
+       fetchgoes -d $yyyymmddhh -m g08g10 -o $wdir/grad.goes.$yyyymmddhh
+       cat $wdir/grad.goes.$yyyymmddhh >> $wdir/grad
+    fi
+
+    # fetch GOES09 from ECFS (for period prior to archiving)
+    if [[ $yyyymmddhh -ge $date_goes09  &&  \
+          $yyyymmddhh -lt $dateai_goes09 ]] ; then
+      if [[ $yyyymmddhh -lt $date_goes09_csbt ]] ; then
+        fetchgoes -d $yyyymmddhh -m goes09 -o $wdir/grad.goes.$yyyymmddhh
+      else
+        ecp -o ec:/emos/CSBT/$yyyymm/$ddhh/CSBT0001${yyyymmddhh}.DAT \
+               $wdir/grad.goes.$yyyymmddhh || :
+      fi
+      [[ -s $wdir/grad.goes.$yyyymmddhh ]]  &&  \
+         cat $wdir/grad.goes.$yyyymmddhh >> $wdir/grad
     fi
   fi
 
@@ -454,7 +617,7 @@ EOF
       elif [[ $yyyymmddhh -ge $dateai_scat ]] ; then
         mars  <<EOF
           retrieve,
-            type=ai,date=$yyyymmdd,time=$hh,expect=any,
+            type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$STREAM,
             obstype=scat,expver=$BASEVER,target="$wdir/scat".
 EOF
       elif [[ $yyyymmddhh -ge $date_ers2 ]] ; then
@@ -462,7 +625,7 @@ EOF
       elif [[ $yyyymmddhh -ge $date_ers1 ]] ; then
         ecp  ec:$opath/dummy  $wdir/scat  ||  :
       fi
-    elif [[ $OBPATH = @(MARS|era40) ]] ; then
+    elif [[ $OBPATH = MARS ]] ; then
       cat  >marsin  <<EOF
         retrieve,
           type=ob,date=${start_date},
@@ -481,6 +644,12 @@ EOF
       fi
       mars  marsin
       rm  marsin
+    elif [[ $OBPATH = era40 ]] ; then
+      cat  >marsin  <<EOF
+        retrieve,
+          type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=DA,
+          obstype=scat,expver=$exp,target="$wdir/scat".
+EOF
     else
       ecp  ec:$OBPATH/scat${yyyymmddhh}  $wdir/scat  ||  :
     fi
@@ -511,7 +680,7 @@ EOF
         elif [[ $yyyymmddhh -ge $dateai_qscat ]] ; then
           mars  <<EOF
             retrieve,
-              type=ai,date=$yyyymmdd,time=$hh,expect=any,
+              type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$STREAM,
               obstype=138,expver=$BASEVER,target="$wdir/qscat".
 EOF
         elif [[ $yyyymmddhh -ge $date_qscat ]] ; then
@@ -550,7 +719,7 @@ EOF
       elif [[ $yyyymmddhh -ge $dateai_ssbt ]] ; then
         mars  <<EOF
           retrieve,
-            type=ai,date=$yyyymmdd,time=$hh,expect=any,
+            type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$STREAM,
             obstype=ssbt,expver=$BASEVER,target="$wdir/ssbt".
 EOF
       elif [[ $yyyymmddhh -ge $date_ssbt1 ]] ; then
@@ -605,10 +774,161 @@ EOF
       elif [[ $yyyymmddhh -ge $dateai_reo3 ]] ; then
         mars  <<EOF
           retrieve,
-            type=ai,date=$yyyymmdd,time=$hh,expect=any,
+            type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$STREAM,
             obstype=reo3,expver=$BASEVER,target="$wdir/reo3".
 EOF
+      else
+        cd $WORK/sbuv
+        x=$( echo *${yyyymm}* ) ; x=${x%%\**\*}
+        if [[ "$x" = "" ]] ; then
+          ecp ec:/ERAS/era40/obs/bufr/reo3/$yyyy/$mm/sbuvn16reo3${yyyy}${mm}.tar || :
+          tar xvf sbuvn16reo3${yyyy}${mm}.tar  || :
+          rm  -f  sbuvn16reo3${yyyy}${mm}.tar
+          if [[ $yyyymmddhh -lt $date_gome_start ]] ; then
+            ecp ec:/ERAS/era40/obs/bufr/reo3/$yyyy/$mm/gomekreo3${yyyy}${mm}.tar || :
+            tar xvf gomekreo3${yyyy}${mm}.tar  || :
+            rm  -f  gomekreo3${yyyy}${mm}.tar
+          fi
+        fi
+        [[ -f $wdir/reo3 ]] && rm $wdir/reo3
+        cat *${yyyymmdd}${hh}   > $wdir/reo3  || :
       fi
+
+#=======================================================================
+#   Get GOME data for an 8 hour slot from ecfs, use bufr_filter to
+#   extract the 6-h slot and cat to $wdir/reo3
+#=======================================================================
+
+      if [[ $yyyymmddhh -ge $date_gome_start  &&  \
+            $yyyymmddhh -lt $dateai_gome   ]] ; then
+        half_period_o3=$(( half_period + 1 ))
+        start_datehour_o3=$(newdate $yyyymmddhh -${half_period_o3})
+        end_datehour_o3=$(newdate $yyyymmddhh ${half_period_o3})
+
+        start_yyyymm_o3=$( substring  $start_datehour_o3 1 6 )
+        end_yyyymm_o3=$( substring  $end_datehour_o3  1 6 )
+        start_yyyymmdd_o3=$( substring  $start_datehour_o3 1 8 )
+        end_yyyymmdd_o3=$( substring  $end_datehour_o3 1 8 )
+        start_dd_o3=$( substring  $start_datehour_o3 7 8 )
+        end_dd_o3=$( substring  $end_datehour_o3  7  8 )
+        start_hh_o3=$( substring  $start_datehour_o3 9 10 )
+        end_hh_o3=$( substring  $end_datehour_o3 9 10 )
+
+        if [[ $start_dd_o3 -eq $end_dd_o3 ]] ; then
+          end_hour=$end_hh_o3
+        else
+          end_hour=23
+        fi
+
+        rm -f $wdir/??????????????.el2 $wdir/reo3_gome $wdir/gome.el2
+        o3path="/oparch/gome_reo3/${start_yyyymm_o3}/${start_dd_o3}"
+        o3date="${start_yyyymm_o3}${start_dd_o3}"
+        typeset -RZ2 ii
+        typeset -i count=$start_hh_o3
+        while [[ $count -le $end_hour ]] ; do
+          ii=$count
+          ecp ec:$o3path/${o3date}${ii}????.el2  $wdir/.        || :
+          cat   $wdir/${o3date}${ii}????.el2  >> $wdir/gome.el2 || :
+          rm -f $wdir/${o3date}${ii}????.el2
+          count=$(( count + 1 ))
+        done
+
+        if [[ $start_yyyymmdd_o3 -lt $end_yyyymmdd_o3 ]] ; then
+          end_hour=$end_hh_o3
+          count=0
+          o3path="/oparch/gome_reo3/${end_yyyymm_o3}/${end_dd_o3}"
+          o3date="${end_yyyymm_o3}${end_dd_o3}"
+          while [[ $count -le $end_hour ]] ; do
+            ii=$count
+            ecp ec:$o3path/${o3date}${ii}????.el2 $wdir/.        || :
+            cat   $wdir/${o3date}${ii}????.el2 >> $wdir/gome.el2 || :
+            rm -f $wdir/${o3date}${ii}????.el2
+            count=$(( count + 1 ))
+          done
+        fi
+
+#   Use bufr_filter to extract the GOME data within a 6 hour window
+
+        hhm3=$(newdate $yyyymmddhh -${half_period})
+        hhp3=$(newdate $yyyymmddhh ${half_period})
+
+        rm -f $wdir/request_gome
+        printf "TIME    2 ${hhm3}0100 ${hhp3}0000 \n" >$wdir/request_gome
+
+        bufr_filter -r $wdir/request_gome -i $wdir/gome.el2 -o $wdir/reo3_gome
+        cat $wdir/reo3_gome >> $wdir/reo3
+        rm -f $wdir/??????????????.el2 $wdir/gome.el2 \
+              $wdir/reo3_gome          $wdir/request_gome
+      fi
+
+#=======================================================================
+#     Get ENVISAT data from ecfs (initial ec:/maa location)
+#     extract the 6-h slot and cat to $wdir/reo3
+#=======================================================================
+
+      if [[ $yyyymmddhh -ge $date_envi_start  &&  \
+            $yyyymmddhh -lt $date_envi_emos   ]] ; then
+# Get MIPAS data
+        rm  -f $wdir/mipas.bufr
+        ecp ec:/maa/envisat/${yyyymmdd}/MIP/mipas_${yyyymmdd}.bufr $wdir/mipas.bufr || :
+
+# get previous day (in case of 0z cycle)
+        if [[ $hh -eq 0 ]] ; then
+          yyyymmdd_prev=$( newdate -D $yyyymmdd  -1 )
+          rm  -f $wdir/mipas_${yyyymmdd_prev}.bufr
+          ecp ec:/maa/envisat/${yyyymmdd_prev}/MIP/mipas_${yyyymmdd_prev}.bufr $wdir/. || :
+          cat $wdir/mipas_${yyyymmdd_prev}.bufr >> $wdir/mipas.bufr || :
+        fi
+
+# Use bufr_filter to extract the mipas data within a 6 hour window
+        hhm3=$(newdate $yyyymmddhh -${half_period})
+        hhp3=$(newdate $yyyymmddhh ${half_period})
+        rm -f $wdir/request_mipas $wdir/reo3_mipas
+        printf "TIME    2 ${hhm3}0100 ${hhp3}0000 \n" >$wdir/request_mipas
+        bufr_filter -r $wdir/request_mipas -i $wdir/mipas.bufr -o $wdir/reo3_mipas || :
+        cat $wdir/reo3_mipas >> $wdir/reo3    || :
+
+# Get GOMOS data
+        rm  -f $wdir/gomos.bufr
+        ecp ec:/maa/envisat/${yyyymmdd}/GOM/gomos_${yyyymmdd}.bufr $wdir/gomos.bufr || :
+        if [[ $hh -eq 0 ]] ; then
+          rm  -f $wdir/gomos_${yyyymmdd_prev}.bufr
+          ecp ec:/maa/envisat/${yyyymmdd_prev}/GOM/gomos_${yyyymmdd_prev}.bufr $wdir/. || :
+          cat $wdir/gomos_${yyyymmdd_prev}.bufr >> $wdir/gomos.bufr || :
+        fi
+
+# Use bufr_filter to extract the GOMOS data within a 6 hour window
+        rm -f $wdir/request_gomos $wdir/reo3_gomos
+        printf "TIME    2 ${hhm3}0100 ${hhp3}0000 \n" >$wdir/request_gomos
+        bufr_filter -r $wdir/request_gomos -i $wdir/gomos.bufr -o $wdir/reo3_gomos || :
+        cat $wdir/reo3_gomos >> $wdir/reo3    || :
+
+# Get SCIAMACHY data
+        rm  -f $wdir/scia.bufr
+        ecp ec:/maa/envisat/${yyyymmdd}/SCI/sciamachy_${yyyymmdd}.bufr $wdir/scia.bufr || :
+        if [[ $hh -eq 0 ]] ; then
+          rm  -f $wdir/sciamachy_${yyyymmdd_prev}.bufr
+          ecp ec:/maa/envisat/${yyyymmdd_prev}/SCI/sciamachy_${yyyymmdd_prev}.bufr $wdir/. || :
+          cat $wdir/sciamachy_${yyyymmdd_prev}.bufr >> $wdir/scia.bufr || :
+        fi
+
+# Use bufr_filter to extract the SCIA data within a 6 hour window
+        rm -f $wdir/request_scia $wdir/reo3_scia
+        printf "TIME    2 ${hhm3}0100 ${hhp3}0000 \n" >$wdir/request_scia
+        bufr_filter -r $wdir/request_scia -i $wdir/scia.bufr -o $wdir/reo3_scia || :
+        cat $wdir/reo3_scia >> $wdir/reo3    || :
+
+#=======================================================================
+#     Get ENVISAT data from ecfs (ec:/emos/ENVI location)
+#=======================================================================
+
+      elif [[ $yyyymmddhh -ge $date_envi_emos  &&  \
+              $yyyymmddhh -lt $dateai_envi   ]] ; then
+        ecp -o ec:/emos/ENVI/$yyyymm/$ddhh/ENVI0001${yyyymmddhh}.DAT \
+               $wdir/envi             || :
+        cat $wdir/envi >> $wdir/reo3  || :
+      fi
+
     elif [[ $OBPATH = MARS ]] ; then
       cat  >marsin  <<EOF
         retrieve,
@@ -650,6 +970,7 @@ EOF
     else
       ecp  ec:$OBPATH/reo3${yyyymmddhh}  $wdir/reo3  ||  :
     fi
+
   fi
 #=======================================================================
 #   Fetch sst analysis ssmi tar file
@@ -716,14 +1037,14 @@ EOF
 #=======================================================================
 
   i=$(( i+1 ))
-  yyyymmddhh=$( newdate  $yyyymmddhh  $PERIOD )
+  yyyymmddhh=$( newdate  $yyyymmddhh  $slot_length )
   yyyymmdd=$( substring  $yyyymmddhh  1  8 )
   yyyymm=$( substring  $yyyymmddhh  1  6 )
   yyyy=$( substring  $yyyymmddhh  1  4 )
   mm=$( substring  $yyyymmddhh  5  6 )
   ddhh=$( substring  $yyyymmddhh  7  10 )
   hh=$( substring  $yyyymmddhh  9  10 )
-  hinc=$(( hinc - PERIOD ))
+  hinc=$(( hinc + slot_length ))
 done
 
 exit

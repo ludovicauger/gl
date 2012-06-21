@@ -1,7 +1,7 @@
 !+ Micro-wave channel frequencies
 !
 MODULE MSUFRQ
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 
   ! Description:
   ! Micro-wave channel frequencies
@@ -27,7 +27,7 @@ MODULE MSUFRQ
   IMPLICIT NONE
 
   ! Global arrays:
-  REAL_B :: freq(jpch,jpnsat) ! Channel frequencies in ghz
+  REAL(KIND=JPRB) :: freq(jpch,jpnsat) ! Channel frequencies in ghz
 
   ! End of module arguments
 

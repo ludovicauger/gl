@@ -1,11 +1,10 @@
 SUBROUTINE CUDTDQN &
-  &(  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
-  &,  KTOPM2,   KTYPE,    LDLAND,   LDCUM,    PTSPHY    &
-  &,  PAPH,     PTEN,     PLGLAC,   PLUDE &
-  &,  PMFUS,    PMFDS,    PMFUQ,    PMFDQ &
-  &,  PMFUL,    PDMFUP,   PDMFDP,   PDPMEL &
-  &,  PTENT,    PTENQ,    PENTH )
-
+ & (  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+ & KTOPM2,   KTYPE,    LDLAND,   LDCUM,    PTSPHY,&
+ & PAPH,     PTEN,     PLGLAC,   PLUDE,&
+ & PMFUS,    PMFDS,    PMFUQ,    PMFDQ,&
+ & PMFUL,    PDMFUP,   PDMFDP,   PDPMEL,&
+ & PTENT,    PTENQ,    PENTH )  
 
 !**** *CUDTDQ* - UPDATES T AND Q TENDENCIES, PRECIPITATION RATES
 !                DOES GLOBAL DIAGNOSTICS
@@ -60,6 +59,7 @@ SUBROUTINE CUDTDQN &
 !----------------------------------------------------------------------
 
 !               MODIFICATIONS
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !       96-09-20       : changed so can be used with diagnost
 !                        cloud scheme      D.GREGORY
@@ -67,68 +67,60 @@ SUBROUTINE CUDTDQN &
 
 !----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       ,RCPD     ,RLVTT    ,RLSTT    ,RLMLT    ,RTT
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
-            &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
-            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
-            &RTWAT_RTICE_R      ,RTWAT_RTICECU_R
+ & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
+ & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
+ & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
 USE YOEPHY   , ONLY : LEPCLD
 USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTOPM2 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTYPE(KLON) 
+LOGICAL                          :: LDLAND(KLON) ! Argument NOT used
+LOGICAL           ,INTENT(INOUT) :: LDCUM(KLON) 
+REAL(KIND=JPRB)                  :: PTSPHY ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTEN(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLGLAC(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLUDE(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMFUS(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMFDS(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMFUQ(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMFDQ(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMFUL(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDMFUP(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDMFDP(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDPMEL(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENT(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENQ(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PENTH(KLON,KLEV) 
+INTEGER(KIND=JPIM) :: JK, JL
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KLEV
-INTEGER_M :: KLON
-INTEGER_M :: KTDIA
-INTEGER_M :: KTOPM2
-
-!     DUMMY REAL SCALARS
-REAL_B :: PTSPHY
-
-
-
-
-LOGICAL  LLO1,LLO2,LLO3
-
-REAL_B ::     PTENT(KLON,KLEV),       PTENQ(KLON,KLEV),&
-         &PTEN(KLON,KLEV),        PLGLAC(KLON,KLEV), &
-         &PAPH(KLON,KLEV+1)
-REAL_B ::     PMFUS(KLON,KLEV),       PMFDS(KLON,KLEV),&
-         &PMFUQ(KLON,KLEV),       PMFDQ(KLON,KLEV),&
-         &PMFUL(KLON,KLEV),       PLUDE(KLON,KLEV),&
-         &PENTH(KLON,KLEV),&
-         &PDMFUP(KLON,KLEV),      PDMFDP(KLON,KLEV),&
-         &PDPMEL(KLON,KLEV)        
-LOGICAL  LDLAND(KLON),           LDCUM(KLON)
-INTEGER_M ::  KTYPE(KLON)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JK, JL
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZALV, ZDQDT, ZDTDT, ZOEALFA, ZTARG
-
+REAL(KIND=JPRB) :: ZALV, ZDQDT, ZDTDT, ZOEALFA, ZTARG
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcttre.h"
 
 !----------------------------------------------------------------------
 
-
 !*    1.0          INCREMENTATION OF T AND Q TENDENCIES
 !                  ------------------------------------
 
-
+IF (LHOOK) CALL DR_HOOK('CUDTDQN',0,ZHOOK_HANDLE)
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
-    PENTH(JL,JK)=_ZERO_
+    PENTH(JL,JK)=0.0_JPRB
   ENDDO
 ENDDO
 
@@ -148,118 +140,118 @@ enddo
 if (.not.lepcld.or.lphylin) then
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
-      plude(jl,jk)=_ZERO_
+      plude(jl,jk)=0.0_JPRB
     ENDDO
   ENDDO
-end if
+ENDIF
 
 DO JK=KTOPM2,KLEV
 
- IF (LPHYLIN) THEN
+  IF (LPHYLIN) THEN
 
-  IF(JK < KLEV) THEN
-    DO JL=KIDIA,KFDIA
-      IF(LDCUM(JL)) THEN
-        ZTARG=PTEN(JL,JK)
-        ZOEALFA=_HALF_*(TANH(RLPAL1*(ZTARG-RLPTRC))+_ONE_)
-        ZALV=ZOEALFA*RLVTT+(_ONE_-ZOEALFA)*RLSTT
-        ZDTDT=(RG/(PAPH(JL,JK+1)-PAPH(JL,JK)))/RCPD*&
-         &(PMFUS(JL,JK+1)-PMFUS(JL,JK)+&
-         &PMFDS(JL,JK+1)-PMFDS(JL,JK)&
-         &+RLMLT*PLGLAC(JL,JK)&
-         &-RLMLT*PDPMEL(JL,JK)&
-         &-ZALV*(PMFUL(JL,JK+1)-PMFUL(JL,JK)-&
-         &PLUDE(JL,JK)-&
-         &(PDMFUP(JL,JK)+PDMFDP(JL,JK))))
+    IF(JK < KLEV) THEN
+      DO JL=KIDIA,KFDIA
+        IF(LDCUM(JL)) THEN
+          ZTARG=PTEN(JL,JK)
+          ZOEALFA=0.5_JPRB*(TANH(RLPAL1*(ZTARG-RLPTRC))+1.0_JPRB)
+          ZALV=ZOEALFA*RLVTT+(1.0_JPRB-ZOEALFA)*RLSTT
+          ZDTDT=(RG/(PAPH(JL,JK+1)-PAPH(JL,JK)))/RCPD*&
+           & (PMFUS(JL,JK+1)-PMFUS(JL,JK)+&
+           & PMFDS(JL,JK+1)-PMFDS(JL,JK)&
+           & +RLMLT*PLGLAC(JL,JK)&
+           & -RLMLT*PDPMEL(JL,JK)&
+           & -ZALV*(PMFUL(JL,JK+1)-PMFUL(JL,JK)-&
+           & PLUDE(JL,JK)-&
+           & (PDMFUP(JL,JK)+PDMFDP(JL,JK))))  
 
 ! increment of dry static energy
-        PENTH(JL,JK)= ZDTDT*RCPD
+          PENTH(JL,JK)= ZDTDT*RCPD
 
-        PTENT(JL,JK)=PTENT(JL,JK)+ZDTDT
-        ZDQDT=(RG/(PAPH(JL,JK+1)-PAPH(JL,JK)))*&
-         &(PMFUQ(JL,JK+1)-PMFUQ(JL,JK)+&
-         &PMFDQ(JL,JK+1)-PMFDQ(JL,JK)+&
-         &PMFUL(JL,JK+1)-PMFUL(JL,JK)-&
-         &PLUDE(JL,JK)-&
-         &(PDMFUP(JL,JK)+PDMFDP(JL,JK)))
-        PTENQ(JL,JK)=PTENQ(JL,JK)+ZDQDT
-      ENDIF
-    ENDDO
+          PTENT(JL,JK)=PTENT(JL,JK)+ZDTDT
+          ZDQDT=(RG/(PAPH(JL,JK+1)-PAPH(JL,JK)))*&
+           & (PMFUQ(JL,JK+1)-PMFUQ(JL,JK)+&
+           & PMFDQ(JL,JK+1)-PMFDQ(JL,JK)+&
+           & PMFUL(JL,JK+1)-PMFUL(JL,JK)-&
+           & PLUDE(JL,JK)-&
+           & (PDMFUP(JL,JK)+PDMFDP(JL,JK)))  
+          PTENQ(JL,JK)=PTENQ(JL,JK)+ZDQDT
+        ENDIF
+      ENDDO
+
+    ELSE
+      DO JL=KIDIA,KFDIA
+        IF(LDCUM(JL)) THEN
+          ZTARG=PTEN(JL,JK)
+          ZOEALFA=0.5_JPRB*(TANH(RLPAL1*(ZTARG-RLPTRC))+1.0_JPRB)
+          ZALV=ZOEALFA*RLVTT+(1.0_JPRB-ZOEALFA)*RLSTT
+          ZDTDT=-(RG/(PAPH(JL,JK+1)-PAPH(JL,JK)))/RCPD*&
+           & (PMFUS(JL,JK)+PMFDS(JL,JK)+RLMLT*PDPMEL(JL,JK)-ZALV*&
+           & (PMFUL(JL,JK)+PDMFUP(JL,JK)+PDMFDP(JL,JK)))  
+          PTENT(JL,JK)=PTENT(JL,JK)+ZDTDT
+
+! increment of dry static energy
+          PENTH(JL,JK)= ZDTDT*RCPD
+
+          ZDQDT=-(RG/(PAPH(JL,JK+1)-PAPH(JL,JK)))*&
+           & (PMFUQ(JL,JK)+PMFDQ(JL,JK)+&
+           & (PMFUL(JL,JK)+PDMFUP(JL,JK)+PDMFDP(JL,JK)))  
+          PTENQ(JL,JK)=PTENQ(JL,JK)+ZDQDT
+        ENDIF
+      ENDDO
+    ENDIF
 
   ELSE
-    DO JL=KIDIA,KFDIA
-      IF(LDCUM(JL)) THEN
-        ZTARG=PTEN(JL,JK)
-        ZOEALFA=_HALF_*(TANH(RLPAL1*(ZTARG-RLPTRC))+_ONE_)
-        ZALV=ZOEALFA*RLVTT+(_ONE_-ZOEALFA)*RLSTT
-        ZDTDT=-(RG/(PAPH(JL,JK+1)-PAPH(JL,JK)))/RCPD*&
-         &(PMFUS(JL,JK)+PMFDS(JL,JK)+RLMLT*PDPMEL(JL,JK)-ZALV*&
-         &(PMFUL(JL,JK)+PDMFUP(JL,JK)+PDMFDP(JL,JK)))
-        PTENT(JL,JK)=PTENT(JL,JK)+ZDTDT
+
+    IF(JK < KLEV) THEN
+      DO JL=KIDIA,KFDIA
+        IF(LDCUM(JL)) THEN
+          ZALV=FOELHMCU(PTEN(JL,JK))
+          ZDTDT=(RG/(PAPH(JL,JK+1)-PAPH(JL,JK)))/RCPD*&
+           & (PMFUS(JL,JK+1)-PMFUS(JL,JK)+&
+           & PMFDS(JL,JK+1)-PMFDS(JL,JK)&
+           & +RLMLT*PLGLAC(JL,JK)&
+           & -RLMLT*PDPMEL(JL,JK)&
+           & -ZALV*(PMFUL(JL,JK+1)-PMFUL(JL,JK)-&
+           & PLUDE(JL,JK)-&
+           & (PDMFUP(JL,JK)+PDMFDP(JL,JK))))  
 
 ! increment of dry static energy
-        PENTH(JL,JK)= ZDTDT*RCPD
+          PENTH(JL,JK)= ZDTDT*RCPD
 
-        ZDQDT=-(RG/(PAPH(JL,JK+1)-PAPH(JL,JK)))*&
-         &(PMFUQ(JL,JK)+PMFDQ(JL,JK)+&
-         &(PMFUL(JL,JK)+PDMFUP(JL,JK)+PDMFDP(JL,JK)))
-        PTENQ(JL,JK)=PTENQ(JL,JK)+ZDQDT
-      ENDIF
-    ENDDO
+          PTENT(JL,JK)=PTENT(JL,JK)+ZDTDT
+          ZDQDT=(RG/(PAPH(JL,JK+1)-PAPH(JL,JK)))*&
+           & (PMFUQ(JL,JK+1)-PMFUQ(JL,JK)+&
+           & PMFDQ(JL,JK+1)-PMFDQ(JL,JK)+&
+           & PMFUL(JL,JK+1)-PMFUL(JL,JK)-&
+           & PLUDE(JL,JK)-&
+           & (PDMFUP(JL,JK)+PDMFDP(JL,JK)))  
+          PTENQ(JL,JK)=PTENQ(JL,JK)+ZDQDT
+        ENDIF
+      ENDDO
+
+    ELSE
+      DO JL=KIDIA,KFDIA
+        IF(LDCUM(JL)) THEN
+          ZALV=FOELHMCU(PTEN(JL,JK))
+          ZDTDT=-(RG/(PAPH(JL,JK+1)-PAPH(JL,JK)))/RCPD*&
+           & (PMFUS(JL,JK)+PMFDS(JL,JK)+RLMLT*PDPMEL(JL,JK)-ZALV*&
+           & (PMFUL(JL,JK)+PDMFUP(JL,JK)+PDMFDP(JL,JK)))  
+          PTENT(JL,JK)=PTENT(JL,JK)+ZDTDT
+
+! increment of dry static energy
+          PENTH(JL,JK)= ZDTDT*RCPD
+
+          ZDQDT=-(RG/(PAPH(JL,JK+1)-PAPH(JL,JK)))*&
+           & (PMFUQ(JL,JK)+PMFDQ(JL,JK)+&
+           & (PMFUL(JL,JK)+PDMFUP(JL,JK)+PDMFDP(JL,JK)))  
+          PTENQ(JL,JK)=PTENQ(JL,JK)+ZDQDT
+        ENDIF
+      ENDDO
+    ENDIF
+
   ENDIF
-
- ELSE
-
-  IF(JK < KLEV) THEN
-    DO JL=KIDIA,KFDIA
-      IF(LDCUM(JL)) THEN
-        ZALV=FOELHMCU(PTEN(JL,JK))
-        ZDTDT=(RG/(PAPH(JL,JK+1)-PAPH(JL,JK)))/RCPD*&
-         &(PMFUS(JL,JK+1)-PMFUS(JL,JK)+&
-         &PMFDS(JL,JK+1)-PMFDS(JL,JK)&
-         &+RLMLT*PLGLAC(JL,JK)&
-         &-RLMLT*PDPMEL(JL,JK)&
-         &-ZALV*(PMFUL(JL,JK+1)-PMFUL(JL,JK)-&
-         &PLUDE(JL,JK)-&
-         &(PDMFUP(JL,JK)+PDMFDP(JL,JK))))
-
-! increment of dry static energy
-        PENTH(JL,JK)= ZDTDT*RCPD
-
-        PTENT(JL,JK)=PTENT(JL,JK)+ZDTDT
-        ZDQDT=(RG/(PAPH(JL,JK+1)-PAPH(JL,JK)))*&
-         &(PMFUQ(JL,JK+1)-PMFUQ(JL,JK)+&
-         &PMFDQ(JL,JK+1)-PMFDQ(JL,JK)+&
-         &PMFUL(JL,JK+1)-PMFUL(JL,JK)-&
-         &PLUDE(JL,JK)-&
-         &(PDMFUP(JL,JK)+PDMFDP(JL,JK)))
-        PTENQ(JL,JK)=PTENQ(JL,JK)+ZDQDT
-      ENDIF
-    ENDDO
-
-  ELSE
-    DO JL=KIDIA,KFDIA
-      IF(LDCUM(JL)) THEN
-        ZALV=FOELHMCU(PTEN(JL,JK))
-        ZDTDT=-(RG/(PAPH(JL,JK+1)-PAPH(JL,JK)))/RCPD*&
-         &(PMFUS(JL,JK)+PMFDS(JL,JK)+RLMLT*PDPMEL(JL,JK)-ZALV*&
-         &(PMFUL(JL,JK)+PDMFUP(JL,JK)+PDMFDP(JL,JK)))
-        PTENT(JL,JK)=PTENT(JL,JK)+ZDTDT
-
-! increment of dry static energy
-        PENTH(JL,JK)= ZDTDT*RCPD
-
-        ZDQDT=-(RG/(PAPH(JL,JK+1)-PAPH(JL,JK)))*&
-         &(PMFUQ(JL,JK)+PMFDQ(JL,JK)+&
-         &(PMFUL(JL,JK)+PDMFUP(JL,JK)+PDMFDP(JL,JK)))
-        PTENQ(JL,JK)=PTENQ(JL,JK)+ZDQDT
-      ENDIF
-    ENDDO
-  ENDIF
-
- ENDIF
 
 ENDDO
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CUDTDQN',1,ZHOOK_HANDLE)
 END SUBROUTINE CUDTDQN

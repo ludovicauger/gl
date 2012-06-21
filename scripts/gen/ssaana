@@ -1,5 +1,5 @@
 :
-#ssaana             version:  20010612
+#ssaana             version:  20030806
 set  -euxv
 
 #=======================================================================
@@ -57,8 +57,12 @@ iodef="-r 4m -w 4m -p 4m -e 4m"
 
 if [[ $REINITIALIZE = true ]] ; then
   expver=$REINIEXPVER
+  stream=$REINISTREAM
+  fclength=$REINIOFFSET
 else
   expver=$EXPVER
+  stream=$STREAM
+  fclength=$PERIOD_4D
 fi
 
 if [[ $STREAM = SCDA ]] ; then
@@ -72,31 +76,82 @@ fi
 #   the looping over the static analysis times inside the 4d-var time window.
 #=======================================================================
 
-ifstype=$( echo $IFSMODE  |  cut -c1-2 )
-if [[ $ifstype = 4d || $IFSMODE = 3d_fgat ]] ; then
-  no6htsl=$(( PERIOD_4D / PERIOD ))
-  fcbase=$( newdate  $BASETIME -$PERIOD_4D )
-else
-  no6htsl=1
-  fcbase=$( newdate  $BASETIME -$PERIOD )
-fi
+fcbase=$( newdate  $BASETIME -$fclength )
 fcdate=$( echo $fcbase  |  cut -c1-8 )
 fchour=$( echo $fcbase  |  cut -c9-10 )
+
+ifstype=$( echo $IFSMODE  |  cut -c1-2 )
+if [[ $ifstype = 4d || $IFSMODE = 3d_fgat ]] ; then
+  time_slots=0
+  first_step=$((PERIOD_4D+PERIOD))
+  hh=0
+  while [[ $hh -lt $((PERIOD_4D - WINDOW_LENGTH_4D + WINDOW_OFFSET_4D)) ]] ; do
+    time_slots=$((time_slots+1))
+    first_step=$((first_step-PERIOD))
+    hh=$((hh+PERIOD))
+  done
+
+  hh=$PERIOD
+  while [[ $hh -le $((WINDOW_LENGTH_4D - WINDOW_OFFSET_4D)) ]] ; do
+    hh=$((hh+PERIOD))
+    time_slots=$((time_slots+1))
+  done
+else
+  time_slots=1
+  first_step=$PERIOD
+fi
+
+if [[ $REINITIALIZE = true ]] ; then
+  first_step=$(( first_step + REINIOFFSET - PERIOD_4D ))
+fi
 
 #=======================================================================
 #   Speed up snow climate and setup ODB
 #=======================================================================
 
-export IOASSIGN=$WDIR/IOASSIGN.ssaana_${mode}
-rm -f $IOASSIGN
+if [[ $MKCMARPL = false ]] ; then
+  dbname=ECMASCR
+  dbdir=$WDIR/$dbname
+  L_feedback=.false.
+else
+  # Since rh2ana departures are also created in upperair analysis, we have
+  # a conflict to be solved => for now only t2ana & snow okay for feedback
+  if [[ %TASK% = @(t2ana|snow) ]] ; then
+    L_feedback=.true.
+  else
+    L_feedback=.false.
+  fi
+  dbname=ECMA
+  dbdir=$WDIR/../an/$dbname.conv
+#... after all the trouble, feedback creation still blows up for t2ana|snow ;
+# so switch it off again ;-(
+  L_feedback=.false.
+fi
 
-dbname=ECMASCR
-dbdir=$WDIR/$dbname
+dbdir=$(cd $dbdir ; echo $(pwd))
+
+[[ -d $dbdir ]] || {
+  echo "***Error: Database directory '$dbdir' not found"
+  exit 1
+}
 
 export ODB_CMA=$dbname
 export ODB_SRCPATH_$dbname=$dbdir
 export ODB_DATAPATH_$dbname=$dbdir
-fcp $dbdir/IOASSIGN.$dbname $IOASSIGN
+
+export IOASSIGN=$dbdir/$dbname.IOASSIGN
+
+if [[ ! -f $IOASSIGN ]] ; then
+  echo "***Error: Unable to locate IOASSIGN-file '$IOASSIGN'"
+  exit 1
+fi
+
+#=======================================================================
+# In case of $ODB_IO_METHOD=4, consider only following tables
+#=======================================================================
+
+tables="/desc/ddrs/hdr/body/"
+export ODB_CONSIDER_TABLES="$tables"
 
 #=======================================================================
 #   Fetch invariant fields
@@ -104,7 +159,7 @@ fcp $dbdir/IOASSIGN.$dbname $IOASSIGN
 
 mars  <<EOF
   retrieve,
-    stream=$STREAM,class=$CLASS,expver=$expver,type=an,
+    stream=$stream,class=$CLASS,expver=$expver,type=an,
     date=$fcdate,time=$fchour,step=0,
     levtype=sfc,repres=gg,level=off,
     param=z/lsm,target="inv_zlsm".
@@ -115,14 +170,15 @@ EOF
 #=======================================================================
 
 typeset -Z2 i=01
-while [[ $i -le $no6htsl ]] ; do
+while [[ $i -le $time_slots ]] ; do
   mkdir subdir
   cd subdir
 
   ln -s ../inv_zlsm .
 
   # determine the current analysis time
-  antime=$( newdate  $fcbase +$(( PERIOD * i )) )
+  stepfc=$(( first_step + PERIOD*(i-1) ))
+  antime=$( newdate  $fcbase $stepfc )
   andate=$( echo $antime  |  cut  -c1-8)
   anhour=$( echo $antime  |  cut  -c9-10)
 
@@ -131,27 +187,29 @@ while [[ $i -le $no6htsl ]] ; do
 #=======================================================================
 
   # perstime is the time of the previous analysis
-  perstime=$( newdate  $fcbase +$(( PERIOD * ( i - 1) )) )
+  perstime=$( newdate  $antime -$PERIOD )
   persdate=$( echo $perstime  |  cut  -c1-8)
   pershour=$( echo $perstime  |  cut  -c9-10)
 
   if [[ $i -gt 1 ]] ; then
    anexpver=$EXPVER
+   anstream=$STREAM
   else
    anexpver=$expver
+   anstream=$stream
   fi
 
   if [[ $mode = snow ]] ; then
     mars  <<EOF
     retrieve,
-      stream=$STREAM,class=$CLASS,expver=$anexpver,type=an,
+      stream=$anstream,class=$CLASS,expver=$anexpver,type=an,
       date=$persdate,time=$pershour,step=0,
       levtype=sfc,repres=gg,level=off,
       param=sd,
       target="pers_sd".
 EOF
 
-    fcat  pers_sd  inv_zlsm  PERSISTENCE
+    cat  pers_sd  inv_zlsm  > PERSISTENCE
     timeint -d $antime -c 141 -o CLIMATE \
             -i $DATA/climate/${RESOL}${GTYPE}/snow
 
@@ -164,9 +222,6 @@ EOF
 #   First guess fields
 #=======================================================================
 
-  # fgrange is the length of the forecast that made the first guess
-  fgrange=$(( PERIOD * i ))
-
   if [[ $mode = snow ]] ; then
     par="sd/rsn"
     paran="2t"
@@ -177,8 +232,8 @@ EOF
   if [[ $mode = snow ]] ; then
     mars  <<EOF
       retrieve,
-        stream=$STREAM,class=$CLASS,expver=$expver,type=fc,
-        date=$fcdate,time=$fchour,step=$fgrange,
+        stream=$stream,class=$CLASS,expver=$expver,type=fc,
+        date=$fcdate,time=$fchour,step=$stepfc,
         levtype=sfc,repres=gg,level=off,
         param=$par,
         target="fg_fields".
@@ -192,8 +247,8 @@ EOF
   else
     mars  <<EOF
       retrieve,
-        stream=$STREAM,class=$CLASS,expver=$expver,type=fc,
-        date=$fcdate,time=$fchour,step=$fgrange,
+        stream=$stream,class=$CLASS,expver=$expver,type=fc,
+        date=$fcdate,time=$fchour,step=$stepfc,
         levtype=sfc,repres=gg,level=off,
         param=$par,
         target="fg_fields".
@@ -279,6 +334,7 @@ EOF
      $lsnowdepthana
      RH2M_MIN=2D0,
      RH2M_MAX=100D0,
+     L_feedback=${L_feedback},
  /
 EOF
 
@@ -352,7 +408,7 @@ EOF
     IUSEC1(40)=$nstream,
    /
 EOF
-    change_grib
+    modify_grib -i grib_in -o grib_out -n nam_chhea
     makedb  -t an  -v $EXPVER  -c $CLASS  grib_out
     rm  -f grib_out
 
@@ -393,11 +449,23 @@ EOF
     IUSEC1(40)=$nstream,
    /
 EOF
-    change_grib
+    modify_grib -i grib_in -o grib_out -n nam_chhea
     makedb  -t an  -v $EXPVER  -c $CLASS  grib_out
     rm  -f grib_out
   else
-    makedb  -t an  -v $EXPVER  -c $CLASS  FDB_OUTPUT
+    if [[ $REINITIALIZE = true ]] ; then
+      cat >nam_chhea <<EOF
+        &USHEAD
+          IUSEC1(40)=$nstream,
+        /
+EOF
+    
+      modify_grib -i FDB_OUTPUT -o grib_out -n nam_chhea
+      gribfile=grib_out
+    else
+      gribfile=FDB_OUTPUT
+    fi
+    makedb  -t an  -v $EXPVER  -c $CLASS  $gribfile
   fi
 
 #=======================================================================
@@ -409,5 +477,9 @@ EOF
   cd ..
   \rm -rf subdir
 done
+
+if [[ $MKCMARPL = true && %TASK% = snow ]] ; then
+  smsevent ssa
+fi
 
 exit

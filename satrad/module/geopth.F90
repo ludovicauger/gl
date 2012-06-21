@@ -1,7 +1,7 @@
 !+ Satellite and solar geometry variables
 !
 MODULE GEOPTH
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 
   ! Description:
   ! Satellite and solar geometry variables

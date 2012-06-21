@@ -54,38 +54,35 @@ SUBROUTINE SUNMEN(KSMAX,KHTYP,KDGL,KLOEN,PSQM2,KDGSA,KDGEN,KMEN,PNLGINC)
 !                 according to value of NDGSUR and LDPOLE only.
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !         - removal of dummy argument LDPOLE and code under LDPOLE.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDGSA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDGEN 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSMAX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KHTYP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDGL 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLOEN(KDGSA:KDGEN) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSQM2(KDGSA:KDGEN) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KMEN(KDGSA:KDGEN) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNLGINC 
+REAL(KIND=JPRB) :: ZSQM2(KDGSA:KDGEN)
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KDGEN
-INTEGER_M :: KDGL
-INTEGER_M :: KDGSA
-INTEGER_M :: KHTYP
-INTEGER_M :: KSMAX
-
-!     DUMMY REAL SCALARS
-REAL_B :: PNLGINC
-
-
-
-INTEGER_M :: KLOEN(KDGSA:KDGEN), KMEN(KDGSA:KDGEN)
-REAL_B :: PSQM2(KDGSA:KDGEN)
-REAL_B :: ZSQM2(KDGSA:KDGEN)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IDGNH, IDGSUR, JGL, JGLSUR
+INTEGER(KIND=JPIM) :: IDGNH, IDGSUR, JGL, JGLSUR
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1.    Initialize KMEN for regular grid
 !              --------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUNMEN',0,ZHOOK_HANDLE)
 IF(KHTYP == 0)THEN
   DO JGL=KDGSA,KDGEN
     KMEN (JGL)=KSMAX
@@ -95,7 +92,6 @@ ENDIF
 !*       2.    Initialize KMEN for reduced grid
 !              --------------------------------
 
-
 IF(KHTYP /= 0)THEN
 
   IDGNH=(KDGL+1)/2
@@ -104,16 +100,16 @@ IF(KHTYP /= 0)THEN
   ENDDO
 
 !       * Northern hemisphere :
-  KMEN(1)=MIN(KSMAX,INT(REAL(KLOEN(1)-1,JPRB)/(_TWO_+ZSQM2(1))))
+  KMEN(1)=MIN(KSMAX,INT(REAL(KLOEN(1)-1,JPRB)/(2.0_JPRB+ZSQM2(1))))
   DO JGL=2,IDGNH
     KMEN(JGL)=MIN(KSMAX,MAX(KMEN(JGL-1),&
-     &INT(REAL(KLOEN(JGL)-1,JPRB)/(_TWO_+ ZSQM2(JGL)))))
+     & INT(REAL(KLOEN(JGL)-1,JPRB)/(2.0_JPRB+ ZSQM2(JGL)))))  
   ENDDO
 !       * Southern hemisphere :
-  KMEN(KDGL)=MIN(KSMAX,INT(REAL(KLOEN(KDGL)-1,JPRB)/(_TWO_+ZSQM2(KDGL))))
+  KMEN(KDGL)=MIN(KSMAX,INT(REAL(KLOEN(KDGL)-1,JPRB)/(2.0_JPRB+ZSQM2(KDGL))))
   DO JGL=KDGL-1, IDGNH+1, -1
     KMEN(JGL)=MIN(KSMAX,MAX(KMEN(JGL+1),&
-     &INT(REAL(KLOEN(JGL)-1,JPRB)/(_TWO_+ ZSQM2(JGL)))))
+     & INT(REAL(KLOEN(JGL)-1,JPRB)/(2.0_JPRB+ ZSQM2(JGL)))))  
   ENDDO
 !       * Extrapolar latitudes :
   IDGSUR=KDGEN-KDGL
@@ -133,8 +129,6 @@ IF(KHTYP /= 0)THEN
 ENDIF
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUNMEN',1,ZHOOK_HANDLE)
 END SUBROUTINE SUNMEN
-
-
 

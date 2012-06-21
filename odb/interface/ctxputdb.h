@@ -1,6 +1,6 @@
 SUBROUTINE ctxputdb(khandle, kctxid, kretcode)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 implicit none
-INTEGER_M, intent(in)  :: khandle, kctxid
-INTEGER_M, intent(out) :: kretcode
+INTEGER(KIND=JPIM), intent(in)  :: khandle, kctxid
+INTEGER(KIND=JPIM), intent(out) :: kretcode
 END SUBROUTINE ctxputdb

@@ -12,7 +12,6 @@ SUBROUTINE IFSODBDDR1S(KCMDDR1)
 !**   INTERFACE
 !     ---------
 
-
 !        CALL IFSODBDDR1S(KCMDDR1)
 
 !     WHERE:
@@ -28,38 +27,31 @@ SUBROUTINE IFSODBDDR1S(KCMDDR1)
 !     EXTERNALS
 !     ---------
 
-
 !     MODIFICATIONS
 !     -------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCMA
 USE YOMMKODB
 USE YOMCMDDR
 USE YOMCT0   , ONLY : LCANARI  ,LSCREEN
-USE YOMANCS  , ONLY : NMDI     ,NMINPHOU ,&
-            &NSECPMIN ,NDAYFINH ,RMDI
+USE YOMANCS  , ONLY :      NMINPHOU ,NDAYFINH 
 USE YOMLUN   , ONLY : NULOUT
-
 
 IMPLICIT NONE
 
 
-!     DUMMY INTEGER SCALARS
-
-
 !-----------------------------------------------------------------------
 
-INTEGER_M ::KCMDDR1(NMXDCL       )
-
-INTEGER_M :: JPR
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KCMDDR1(NMXDCL) 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
-
 
 !*
 
@@ -68,19 +60,14 @@ INTEGER_M :: JPR
 !  WRITE (NULOUT,'('' '',i4,1x,i10)') JPR,KCMDDR1(JPR)
 !ENDDO
 
-
 !                 FIRST ODB DDR MODIFICATION
 !                 --------------------------
 
-
 !*          1.1   FIRST DDR LEN.
-
 
 !*          1.2   NO. OF NON INTEGER SECTIONS
 
-
 !*          1.3   TYPE OF FIRST NON INTERGER SECTION
-
 
 !*          1.4   TYPE OF SECOND NON INTERGER SECTION
 
@@ -104,15 +91,16 @@ INTEGER_M :: JPR
 
 !*          1.14  LEN. OF OBS. PERIOD IN TIME UNITS
 
+IF (LHOOK) CALL DR_HOOK('IFSODBDDR1S',0,ZHOOK_HANDLE)
 IF(LSCREEN) THEN
-   WRITE (NULOUT,'('' WORD 14 (LEN. OF OBS. PERIOD IN TIME UNITS) '')')
+  WRITE (NULOUT,'('' WORD 14 (LEN. OF OBS. PERIOD IN TIME UNITS) '')')
   IF(L3DVAR)    THEN 
     WRITE (NULOUT,'('' CHANGED FORM:'',I10,'' TO:'',I10)') &
-          &KCMDDR1(NCD1OP ),NDAYFINH * NMINPHOU
+     & KCMDDR1(NCD1OP ),NDAYFINH * NMINPHOU  
     KCMDDR1(NCD1OP )=  NDAYFINH * NMINPHOU
   ELSE
     WRITE (NULOUT,'('' CHANGED FORM:'',I10,'' TO:'',I10)') &
-          &KCMDDR1(NCD1OP ),N4DMIN
+     & KCMDDR1(NCD1OP ),N4DMIN  
     KCMDDR1(NCD1OP )=  N4DMIN 
   ENDIF
   CALL FLUSH(NULOUT)
@@ -125,11 +113,11 @@ ENDIF
 WRITE (NULOUT,'('' WORD 16 (NO. OF PERFORMED UPDATES) '')')
 IF(.NOT.LSCREEN) THEN
   WRITE (NULOUT,'('' NOT CHANGED FORM:'',I10,'' TO:'',I10, &
-        &         '' FOR NON-SCREENING RUN'')') KCMDDR1(NCD1NUP),0
+   & '' FOR NON-SCREENING RUN'')') KCMDDR1(NCD1NUP),0  
 ! KCMDDR1(NCD1NUP)= 0
 ELSE
   WRITE (NULOUT,'('' NOT CHANGED FORM:'',I10,'' TO:'',I10, &
-        &         '' FOR     SCREENING RUN'')') KCMDDR1(NCD1NUP),-1
+   & '' FOR     SCREENING RUN'')') KCMDDR1(NCD1NUP),-1  
 ! KCMDDR1(NCD1NUP)= -1
 ENDIF
 CALL FLUSH(NULOUT)
@@ -193,18 +181,18 @@ CALL FLUSH(NULOUT)
 IF(LCANARI)     THEN
   WRITE (NULOUT,'('' WORD 52 (TYPE OF ANAL. (OI/VARIATIONAL/ETC.) '')')
   WRITE (NULOUT,'('' CHANGED FORM:'',I10,'' TO:'',I10)') &
-        &KCMDDR1(NCD1TVA),1
+   & KCMDDR1(NCD1TVA),1  
   KCMDDR1(NCD1TVA)=  1
 ELSE
   IF(LSCREEN) THEN
     WRITE (NULOUT,'('' WORD 52 (TYPE OF ANAL. (OI/VARIATIONAL/ETC.) '')')
     IF(L3DVAR) THEN
       WRITE (NULOUT,'('' CHANGED FORM:'',I10,'' TO:'',I10)') &
-            &KCMDDR1(NCD1TVA),3
+       & KCMDDR1(NCD1TVA),3  
       KCMDDR1(NCD1TVA)=  3
     ELSE
       WRITE (NULOUT,'('' CHANGED FORM:'',I10,'' TO:'',I10)') &
-            &KCMDDR1(NCD1TVA),4
+       & KCMDDR1(NCD1TVA),4  
       KCMDDR1(NCD1TVA)=  4
     ENDIF
   ENDIF
@@ -260,7 +248,6 @@ CALL FLUSH(NULOUT)
 !        2.       FIRST ODB DDR FORMAT (REAL SECTION)
 !                 ------------------------------------
 
-
 !*
 !-----------------------------------------------------------------------
 
@@ -278,5 +265,5 @@ CALL FLUSH(NULOUT)
 !  WRITE (NULOUT,'('' '',i4,1x,i10)') JPR,KCMDDR1(JPR)
 !ENDDO
  
-RETURN
+IF (LHOOK) CALL DR_HOOK('IFSODBDDR1S',1,ZHOOK_HANDLE)
 END SUBROUTINE IFSODBDDR1S

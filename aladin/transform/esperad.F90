@@ -17,7 +17,6 @@ SUBROUTINE ESPERAD(KFLSUR,KFIELD,PSPEC,PREEL)
 !           PSPEC    : spectral input array
 !           PREEL    : grid point output array
 
-
 !        Implicit arguments :
 !        --------------------
 !        None
@@ -46,34 +45,28 @@ SUBROUTINE ESPERAD(KFLSUR,KFIELD,PSPEC,PREEL)
 !        Modified : 98-07-22 P. Le Moigne (use NDSUR1 for extra longitudes)
 !        C. Fischer 01-03-20 recoded routine w/r to the TA24 transform package
 !                            (hopefully not a poisoned gift for Dominik)
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NSPEC2 
 USE YOMCT0   , ONLY : NPRTRV
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMMP    , ONLY : MYSETV
 
-
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFIELD
-INTEGER_M :: KFLSUR
-
-
-REAL_B :: PSPEC(KFLSUR,NSPEC2)
-REAL_B :: PREEL(NGPTOT,KFIELD,1)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ILF,ISTG,IFLDPP,IREST,IGF
-INTEGER_M :: INUMLF(NPRTRV),IVSETSC(KFIELD)
-INTEGER_M :: JROCB
-
-!     LOCAL LOGICAL SCALARS
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLSUR 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELD 
+REAL(KIND=JPRB)                  :: PSPEC(KFLSUR,NSPEC2) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PREEL(NGPTOT,KFIELD,1) ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM) :: ILF,ISTG,IFLDPP,IREST,IGF
+INTEGER(KIND=JPIM) :: INUMLF(NPRTRV),IVSETSC(KFIELD)
+INTEGER(KIND=JPIM) :: JROCB
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
 INTERFACE
@@ -82,6 +75,7 @@ END INTERFACE
 
 !  INITIALISATION
 
+IF (LHOOK) CALL DR_HOOK('ESPERAD',0,ZHOOK_HANDLE)
 ILF = 0
 IF( KFIELD == 1 )THEN
   IVSETSC(1) = NPRTRV
@@ -109,11 +103,10 @@ ENDIF
 IGF = ISTG-1
 
 CALL EINV_TRANSAD(PSPSCALAR=PSPEC(1:ILF,:),KPROMA=NGPTOT,KVSETSC=IVSETSC(1:IGF),&
- &PGP=PREEL)
-
+ & PGP=PREEL)  
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('ESPERAD',1,ZHOOK_HANDLE)
 END SUBROUTINE ESPERAD
 

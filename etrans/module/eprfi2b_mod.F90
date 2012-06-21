@@ -45,9 +45,11 @@ SUBROUTINE EPRFI2B(KFIELD,KM,KMLOC,PFFT)
 !        Original : 90-07-01
 !        MPP Group: 95-10-01 Support for Distributed Memory version
 !        Modified : 04/06/99 D.Salmond : change order of AIA and SIA
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE TPM_DIM
 USE TPM_TRANS
@@ -56,11 +58,11 @@ USE TPM_DISTR
 
 IMPLICIT NONE
 
-INTEGER_M,INTENT(IN)  :: KFIELD,KM,KMLOC
-REAL_B  , INTENT(OUT) :: PFFT(:,:)
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IGLS,  ISL, ISTAN, ISTAS, JF, JGL
-INTEGER_M :: IJR,IJI
+INTEGER(KIND=JPIM),INTENT(IN)  :: KFIELD,KM,KMLOC
+REAL(KIND=JPRB)  , INTENT(OUT) :: PFFT(:,:)
+INTEGER(KIND=JPIM) ::  ISTAN, JF, JGL
+INTEGER(KIND=JPIM) :: IJR,IJI
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
@@ -68,15 +70,17 @@ INTEGER_M :: IJR,IJI
 !              ------------------------------------------------
 !DIR$ IVDEP
 !OCL    NOVREC
+IF (LHOOK) CALL DR_HOOK('EPRFI2B_MOD:EPRFI2B',0,ZHOOK_HANDLE)
 DO JGL=1,R%NDGL
- ISTAN = (D%NSTAGT1B(D%NPROCL(JGL) )+D%NPNTGTB1(KMLOC,JGL ))*2*KFIELD
- DO JF =1,KFIELD
-   IJR = 2*(JF-1)+1
-   IJI = IJR+1
-   PFFT(JGL,IJR) = FOUBUF(ISTAN+IJR)
-   PFFT(JGL,IJI) = FOUBUF(ISTAN+IJI)
- ENDDO
+  ISTAN = (D%NSTAGT1B(D%NPROCL(JGL) )+D%NPNTGTB1(KMLOC,JGL ))*2*KFIELD
+  DO JF =1,KFIELD
+    IJR = 2*(JF-1)+1
+    IJI = IJR+1
+    PFFT(JGL,IJR) = FOUBUF(ISTAN+IJR)
+    PFFT(JGL,IJI) = FOUBUF(ISTAN+IJI)
+  ENDDO
 ENDDO
+IF (LHOOK) CALL DR_HOOK('EPRFI2B_MOD:EPRFI2B',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 

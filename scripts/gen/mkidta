@@ -1,5 +1,5 @@
 :
-#mkidta               version:  20010703
+#mkidta               version:  20030806
 set  -euxv
 
 #=======================================================================
@@ -89,6 +89,8 @@ if [[ $NPES -gt 1 ]] ; then
   pe_flag="-p $NPES"
 fi
 
+ln -s $DATA/ifs/rtable* .
+
 inter_fp  -r $iniresol  -l $inilevels  -R $RESOL  -L $LEVELS  \
           -t $inigtype  -T $GTYPE  $env_flag  $gpq_flag  $cloud_flag  \
           -s $WDIR/inishml  -g $WDIR/iniggsfc  -u $WDIR/iniggml  \
@@ -111,28 +113,14 @@ else
     IUSEC4(2)=16,
 /
 EOF
-  mv _outggsfc_1 grib_in
-  change_grib
-  mv grib_out _outggsfc_1
-  /bin/rm grib_in
+
+  modify_grib -i _outggsfc_1 -o _outggsfc_1a -n nam_chhea
+  mv _outggsfc_1a _outggsfc_1
+
 #=======================================================================
 #   Copy surface orography from climate file
 #=======================================================================
-  fcat _outggsfc_1  $XDATA/$IFS_CYCLE/climate/${RESOL}${GTYPE}/lsmoro _outggsfc_2
-fi
-
-#=======================================================================
-#   Spectral q requested
-#=======================================================================
-if [ -f _outggml_1 ] && [ "$INISPQ" = "yes" ] ; then
-  gopt=""
-  if [ $GTYPE = l_2 ] ; then
-    gopt="-l"
-  fi
-  gptosp -g _outggml_1 -G ./upp_gg_unchanged \
-         -S ./upp_spq -f 133 $gopt
-# mv ./upp_gg_unchanged _outggml_1
-  cat ./upp_spq >> _outshml_1
+  cat _outggsfc_1  $XDATA/$IFS_CYCLE/climate/${RESOL}${GTYPE}/lsmoro > _outggsfc_2
 fi
 
 #=======================================================================
@@ -207,10 +195,7 @@ cat  >nam_chhea  <<EOF
  /
 EOF
 
-ln  -s _outggsfc_2  grib_in
-fix_local_grib  
-mv  grib_out  _outggsfc
-rm  grib_in
+modify_grib -i _outggsfc_2 -o _outggsfc -n nam_chhea -d
 
 #=======================================================================
 #   Change class and EXPVER in the GRIB headers of the model level
@@ -228,12 +213,12 @@ cat > nam_chhea <<EOF
    IUSEC1(38)=$cltype,
    IUSEC1(39)=2,
    IUSEC1(40)=$nstream,
-   IUSEC1(41)=$EXPVER,
+   CNMEXP="$EXPVER",
  /
 EOF
 
-changeGrib  nam_chhea  _outshml_1  _outshml
-changeGrib  nam_chhea  _outggml_1  _outggml
+modify_grib  -n nam_chhea  -i _outshml_1  -o _outshml
+modify_grib  -n nam_chhea  -i _outggml_1  -o _outggml
 
 #=======================================================================
 #   Create initial state for ozone from climatology.

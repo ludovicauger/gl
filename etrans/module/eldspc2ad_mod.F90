@@ -2,8 +2,8 @@ MODULE ELDSPC2AD_MOD
 CONTAINS
 SUBROUTINE ELDSPC2AD(KM,KF_UV,KMLOC,KFLDPTRUV,PFFT,PVODI,PSPMEANU,PSPMEANV)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE TPM_DIM
 
@@ -55,32 +55,29 @@ USE EUVTVDAD_MOD
 !                            instead of u,v->vor,div
 !        MPP Group: 95-10-01 Support for Message Passing version
 !        01-08-27 : R. El Khatib Fix for NPROMATR /= 0
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM) :: KM,KF_UV
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KM,KF_UV
+INTEGER(KIND=JPIM) :: KMLOC
 
-INTEGER_M :: KMLOC
+REAL(KIND=JPRB), INTENT(INOUT)  :: PFFT(:,:)
+REAL(KIND=JPRB), INTENT(IN)    :: PVODI(:,:)
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)  :: KFLDPTRUV(:)
+REAL(KIND=JPRB), OPTIONAL, INTENT(INOUT)    ::  PSPMEANU(:),PSPMEANV(:)
 
-REAL_B, INTENT(INOUT)  :: PFFT(:,:)
-REAL_B, INTENT(IN)    :: PVODI(:,:)
-INTEGER_M,OPTIONAL,INTENT(IN)  :: KFLDPTRUV(:)
-REAL_B, OPTIONAL, INTENT(INOUT)    ::  PSPMEANU(:),PSPMEANV(:)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IUS, IUE, IVS, IVE, IVORS, IVORE, IDIVS, IDIVE
-
+INTEGER(KIND=JPIM) :: IUS, IUE, IVS, IVE, IVORS, IVORE, IDIVS, IDIVE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-
-
 !*       1.   COMPUTE VORTICITY AND DIVERGENCE FROM U AND V.
 !             ----------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ELDSPC2AD_MOD:ELDSPC2AD',0,ZHOOK_HANDLE)
 IUS = 1
 IUE = 2*KF_UV
 IVS = 2*KF_UV+1
@@ -92,11 +89,11 @@ IDIVE = 4*KF_UV
 
 !*       1.1   SET PART OF POA1 CONTAINING U AND V TO 0.
 
-PFFT(:,IUS:IVE) = _ZERO_
-
+PFFT(:,IUS:IVE) = 0.0_JPRB
 
 CALL EUVTVDAD(KM,KMLOC,KF_UV,KFLDPTRUV,PFFT(:,IUS:IUE),PFFT(:,IVS:IVE),&
-          & PVODI(:,IVORS:IVORE),PVODI(:,IDIVS:IDIVE),PSPMEANU,PSPMEANV)
+ & PVODI(:,IVORS:IVORE),PVODI(:,IDIVS:IDIVE),PSPMEANU,PSPMEANV)  
+IF (LHOOK) CALL DR_HOOK('ELDSPC2AD_MOD:ELDSPC2AD',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 

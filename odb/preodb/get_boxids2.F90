@@ -5,18 +5,18 @@ subroutine get_boxids2(io, nx, nxny, &
                        jp_lat, jp_lon, &
                        boxid)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 implicit none
 
-INTEGER_M, intent(in)  :: io, nx, nxny
-INTEGER_M, intent(in)  :: nplonsum(nx), nplon(nx)
-REAL_B, intent(in)     :: platinc, ploninc(nx)
-INTEGER_M, intent(in)  :: nra_a, nrows_a, ncols_a, jp_lat, jp_lon
-REAL_B, intent(in)     :: a(nra_a, 0:ncols_a)
-INTEGER_M, intent(out) :: boxid(nrows_a)
-INTEGER_M j, jx, jy, id, ny
-REAL_B zlat, zlon
+INTEGER(KIND=JPIM), intent(in)  :: io, nx, nxny
+INTEGER(KIND=JPIM), intent(in)  :: nplonsum(nx), nplon(nx)
+REAL(KIND=JPRB), intent(in)     :: platinc, ploninc(nx)
+INTEGER(KIND=JPIM), intent(in)  :: nra_a, nrows_a, ncols_a, jp_lat, jp_lon
+REAL(KIND=JPRB), intent(in)     :: a(nra_a, 0:ncols_a)
+INTEGER(KIND=JPIM), intent(out) :: boxid(nrows_a)
+INTEGER(KIND=JPIM) j, jx, jy, id, ny
+REAL(KIND=JPRB) zlat, zlon
 
 do j=1,nrows_a
   zlat = a(j, jp_lat)

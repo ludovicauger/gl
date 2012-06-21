@@ -1,7 +1,7 @@
 SUBROUTINE GPINISLB2VC(KST,KEND,PSLB2VCVWEI)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMVC
 
@@ -49,23 +49,27 @@ USE YOMDIM   , ONLY : NFLEVG   ,NPROMVC
 !     Modifications.
 !     --------------
 !        Original : JUL 2001
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 ! * DUMMY:
-INTEGER_M,INTENT(IN) :: KST,KEND
-REAL_B,INTENT(OUT)   :: PSLB2VCVWEI(NPROMVC,NFLEVG)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSLB2VCVWEI(NPROMVC,NFLEVG) 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*      1. SET TO ZERO SLB2 BUFFERS.
 !       ----------------------------
 
-PSLB2VCVWEI(KST:KEND,1:NFLEVG)=_ZERO_
+IF (LHOOK) CALL DR_HOOK('GPINISLB2VC',0,ZHOOK_HANDLE)
+PSLB2VCVWEI(KST:KEND,1:NFLEVG)=0.0_JPRB
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('GPINISLB2VC',1,ZHOOK_HANDLE)
 END SUBROUTINE GPINISLB2VC

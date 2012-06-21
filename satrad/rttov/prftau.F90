@@ -3,7 +3,7 @@
 SUBROUTINE PRFTAU &
 (KNPF, SQWVAP, SQOZON, SQQ, SQQA, SQQO, XXM, XXW, XXO, XXC, KSAT,&
  xpath,temp,wmix,ozon,cldw)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !
 ! Description:
 ! To calculate and store the profile variables required
@@ -68,76 +68,76 @@ SUBROUTINE PRFTAU &
 
   ! Subroutine arguments
   ! Scalar arguments with intent(in):
-  INTEGER_M, INTENT(in) :: knpf         ! number of profiles
-  INTEGER_M, INTENT(in) :: ksat         ! satellite index (see RTTVI)
+  INTEGER(KIND=JPIM), INTENT(in) :: knpf         ! number of profiles
+  INTEGER(KIND=JPIM), INTENT(in) :: ksat         ! satellite index (see RTTVI)
 
   ! Array  arguments with intent(out):
-  REAL_B, INTENT(out)    :: sqwvap(njplev,knpf)      ! sqrt(total column wv above each level)
-  REAL_B, INTENT(out)    :: sqozon(njplev,knpf)      ! sqrt(total column oz above each level)
-  REAL_B, INTENT(out)    :: sqq(njplev,knpf)         ! sqrt(sec(view path at surface))*sqwvap
-  REAL_B, INTENT(out)    :: sqqa(njplev,knpf)        ! sqwvap*path
-  REAL_B, INTENT(out)    :: sqqo(njplev,knpf)        ! sqrt(sec(view path at surface))*sqoozn
-  REAL_B, INTENT(out)    :: xxm(njplev,knpf,njpcofm)         ! funcs of profile for mixed gas calc.
-  REAL_B, INTENT(out)    :: xxw(njplev,knpf,njpcofw)         ! funcs of profile for water vap calc.
-  REAL_B, INTENT(out)    :: xxo(njplev,knpf,njpcofo)         ! funcs of profile for ozone calc.
-  REAL_B, INTENT(out)    :: xxc(njplev,knpf,1)         ! funcs of profile for cloud liquid calc.
+  REAL(KIND=JPRB), INTENT(out)    :: sqwvap(njplev,knpf)      ! sqrt(total column wv above each level)
+  REAL(KIND=JPRB), INTENT(out)    :: sqozon(njplev,knpf)      ! sqrt(total column oz above each level)
+  REAL(KIND=JPRB), INTENT(out)    :: sqq(njplev,knpf)         ! sqrt(sec(view path at surface))*sqwvap
+  REAL(KIND=JPRB), INTENT(out)    :: sqqa(njplev,knpf)        ! sqwvap*path
+  REAL(KIND=JPRB), INTENT(out)    :: sqqo(njplev,knpf)        ! sqrt(sec(view path at surface))*sqoozn
+  REAL(KIND=JPRB), INTENT(out)    :: xxm(njplev,knpf,njpcofm)         ! funcs of profile for mixed gas calc.
+  REAL(KIND=JPRB), INTENT(out)    :: xxw(njplev,knpf,njpcofw)         ! funcs of profile for water vap calc.
+  REAL(KIND=JPRB), INTENT(out)    :: xxo(njplev,knpf,njpcofo)         ! funcs of profile for ozone calc.
+  REAL(KIND=JPRB), INTENT(out)    :: xxc(njplev,knpf,1)         ! funcs of profile for cloud liquid calc.
 
- REAL_B :: xpath(jppf)  ! Secant of viewing path angle at surface
- REAL_B :: temp(jplev,jppf)  ! Temperature profile in K.
- REAL_B :: wmix(jplev,jppf)  ! Specific humidity profile in g/kg
- REAL_B :: ozon(jplev,jppf)  ! Ozone profile in ppmv
- REAL_B :: cldw(jplev,jppf)  ! Cloud liquid water in kg/kg
+ REAL(KIND=JPRB) :: xpath(jppf)  ! Secant of viewing path angle at surface
+ REAL(KIND=JPRB) :: temp(jplev,jppf)  ! Temperature profile in K.
+ REAL(KIND=JPRB) :: wmix(jplev,jppf)  ! Specific humidity profile in g/kg
+ REAL(KIND=JPRB) :: ozon(jplev,jppf)  ! Ozone profile in ppmv
+ REAL(KIND=JPRB) :: cldw(jplev,jppf)  ! Cloud liquid water in kg/kg
 
 
   ! Local scalars:
-  INTEGER_M :: jk
-  INTEGER_M :: jl
-  REAL_B :: DPPRT
-  REAL_B :: DPPWP
-  REAL_B :: DPPWR
-  REAL_B :: DPPO
-  REAL_B :: DPPOR
-  REAL_B :: DPPRORT
-  REAL_B :: OU
-  REAL_B :: OUR
+  INTEGER(KIND=JPIM) :: jk
+  INTEGER(KIND=JPIM) :: jl
+  REAL(KIND=JPRB) :: DPPRT
+  REAL(KIND=JPRB) :: DPPWP
+  REAL(KIND=JPRB) :: DPPWR
+  REAL(KIND=JPRB) :: DPPO
+  REAL(KIND=JPRB) :: DPPOR
+  REAL(KIND=JPRB) :: DPPRORT
+  REAL(KIND=JPRB) :: OU
+  REAL(KIND=JPRB) :: OUR
 
 
   ! Local arrays:
-  REAL_B :: ZVAP(KNPF)
-  REAL_B :: ZOZO(KNPF)
-  REAL_B :: ZUMT  (0:NJPLEV,KNPF)
-  REAL_B :: ZUMTO (0:NJPLEV,KNPF)
-  REAL_B :: ZUMTP (0:NJPLEV,KNPF)
-  REAL_B :: ZUMTPO(0:NJPLEV,KNPF)
-  REAL_B :: ZUMWP (0:NJPLEV,KNPF)
-  REAL_B :: ZUMOP (0:NJPLEV,KNPF)
-  REAL_B :: ZIPRES(NJPLEV)
-  REAL_B :: ZDT(NJPLEV,KNPF)
-  REAL_B :: ZDW(NJPLEV,KNPF)
-  REAL_B :: ZDTO(NJPLEV,KNPF)
-  REAL_B :: ZDO(NJPLEV,KNPF)
-  REAL_B :: ZDC(NJPLEV)
-  REAL_B :: DELT  (NJPLEV,KNPF)
-  REAL_B :: DELTO (NJPLEV,KNPF)
-  REAL_B :: RATW  (NJPLEV,KNPF)
-  REAL_B :: RATO  (NJPLEV,KNPF)
-  REAL_B :: RATT  (NJPLEV,KNPF)
-  REAL_B :: RATTO (NJPLEV,KNPF)
-  REAL_B :: PWTR  (NJPLEV,KNPF)
-  REAL_B :: PWWR  (NJPLEV,KNPF)
-  REAL_B :: PUWOR (NJPLEV,KNPF)
-  REAL_B :: PWOR  (NJPLEV,KNPF)
-  REAL_B :: PWORTR(NJPLEV,KNPF)
-  REAL_B :: DPP   (NJPLEV)
-  REAL_B :: SUM1  (KNPF)
-  REAL_B :: SUM2  (KNPF)
-  REAL_B :: SUM3  (KNPF)
-  REAL_B :: SUM4  (KNPF)
-  REAL_B :: SUM5  (KNPF)
-  REAL_B :: SUM6  (KNPF)
-  REAL_B :: SUM7  (KNPF)
-  REAL_B :: SUM8  (KNPF)
-  REAL_B :: XTEMP,XTEMP2,XTEMP_SQRT,ZTEMP,ZTEMP2,ZTEMP3,YTEMP,YTEMP2,YTEMP3
+  REAL(KIND=JPRB) :: ZVAP(KNPF)
+  REAL(KIND=JPRB) :: ZOZO(KNPF)
+  REAL(KIND=JPRB) :: ZUMT  (0:NJPLEV,KNPF)
+  REAL(KIND=JPRB) :: ZUMTO (0:NJPLEV,KNPF)
+  REAL(KIND=JPRB) :: ZUMTP (0:NJPLEV,KNPF)
+  REAL(KIND=JPRB) :: ZUMTPO(0:NJPLEV,KNPF)
+  REAL(KIND=JPRB) :: ZUMWP (0:NJPLEV,KNPF)
+  REAL(KIND=JPRB) :: ZUMOP (0:NJPLEV,KNPF)
+  REAL(KIND=JPRB) :: ZIPRES(NJPLEV)
+  REAL(KIND=JPRB) :: ZDT(NJPLEV,KNPF)
+  REAL(KIND=JPRB) :: ZDW(NJPLEV,KNPF)
+  REAL(KIND=JPRB) :: ZDTO(NJPLEV,KNPF)
+  REAL(KIND=JPRB) :: ZDO(NJPLEV,KNPF)
+  REAL(KIND=JPRB) :: ZDC(NJPLEV)
+  REAL(KIND=JPRB) :: DELT  (NJPLEV,KNPF)
+  REAL(KIND=JPRB) :: DELTO (NJPLEV,KNPF)
+  REAL(KIND=JPRB) :: RATW  (NJPLEV,KNPF)
+  REAL(KIND=JPRB) :: RATO  (NJPLEV,KNPF)
+  REAL(KIND=JPRB) :: RATT  (NJPLEV,KNPF)
+  REAL(KIND=JPRB) :: RATTO (NJPLEV,KNPF)
+  REAL(KIND=JPRB) :: PWTR  (NJPLEV,KNPF)
+  REAL(KIND=JPRB) :: PWWR  (NJPLEV,KNPF)
+  REAL(KIND=JPRB) :: PUWOR (NJPLEV,KNPF)
+  REAL(KIND=JPRB) :: PWOR  (NJPLEV,KNPF)
+  REAL(KIND=JPRB) :: PWORTR(NJPLEV,KNPF)
+  REAL(KIND=JPRB) :: DPP   (NJPLEV)
+  REAL(KIND=JPRB) :: SUM1  (KNPF)
+  REAL(KIND=JPRB) :: SUM2  (KNPF)
+  REAL(KIND=JPRB) :: SUM3  (KNPF)
+  REAL(KIND=JPRB) :: SUM4  (KNPF)
+  REAL(KIND=JPRB) :: SUM5  (KNPF)
+  REAL(KIND=JPRB) :: SUM6  (KNPF)
+  REAL(KIND=JPRB) :: SUM7  (KNPF)
+  REAL(KIND=JPRB) :: SUM8  (KNPF)
+  REAL(KIND=JPRB) :: XTEMP,XTEMP2,XTEMP_SQRT,ZTEMP,ZTEMP2,ZTEMP3,YTEMP,YTEMP2,YTEMP3
 
 !- End of header ------------------------------------------------------
 

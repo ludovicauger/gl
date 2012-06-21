@@ -20,12 +20,14 @@ SUBROUTINE ISNDGPF(PSND,PFLD)
 !        R. El Khatib : 99-12-28 remove poles rows
 !        D.Dent   : 00-09-01  MPE to MPL conversion
 !        Y.Tremolet: 01-01-19 cleaning
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP    , ONLY : NPRCIDS  ,NSTA     ,NONL     ,NPTRFRSTLAT,&
-            &NFRSTLAT ,NLSTLAT
+ & NFRSTLAT ,NLSTLAT  
 USE YOMTAG   , ONLY : MTAGDISTGP
 USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW
 USE YOMGEM   , ONLY : NLOENG   ,NGPTOTMX ,NGPTOTG
@@ -33,15 +35,17 @@ USE MPL_MODULE
 
 IMPLICIT NONE
 
-REAL_B,INTENT(IN)     :: PSND (NGPTOTG)
-REAL_B,INTENT(OUT)    :: PFLD (NGPTOTMX)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSND(NGPTOTG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLD(NGPTOTMX) 
+INTEGER(KIND=JPIM) :: IGL1, IGL2, IGLOFF, ILAST, ILEN, ILOFF,&
+ & IOFF, ISND, ITAG, J, JA, JB, JGL, JLON  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IGL1, IGL2, IGLOFF, ILAST, ILEN, ILOFF,&
-             &IOFF, ISND, ITAG, J, JA, JB, JGL, JLON
+#include "set2pe.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('ISNDGPF',0,ZHOOK_HANDLE)
 DO JB=1,NPRGPEW
   DO JA=1,NPRGPNS
 
@@ -77,11 +81,11 @@ DO JB=1,NPRGPEW
       IF( NPROC > 1 )THEN
         IF(ISND==1)THEN
           CALL MPL_SEND(PFLD(1:ILEN),KDEST=NPRCIDS(ISND),KTAG=ITAG, &
-               &   CDSTRING='ISNDGPF:')
+           & CDSTRING='ISNDGPF:')  
         ELSE
           CALL MPL_SEND(PFLD(1:ILEN),KDEST=NPRCIDS(ISND),KTAG=ITAG, &
-               &   KMP_TYPE=JP_BLOCKING_STANDARD, &
-               &   CDSTRING='ISNDGPF:')
+           & KMP_TYPE=JP_BLOCKING_STANDARD, &
+           & CDSTRING='ISNDGPF:')  
         ENDIF
       ENDIF
     ENDIF
@@ -89,5 +93,5 @@ DO JB=1,NPRGPEW
   ENDDO
 ENDDO
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('ISNDGPF',1,ZHOOK_HANDLE)
 END SUBROUTINE ISNDGPF

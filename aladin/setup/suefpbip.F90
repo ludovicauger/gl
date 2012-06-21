@@ -1,6 +1,7 @@
 SUBROUTINE SUEFPBIP(LDAUX,LDBIP)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PTRFPB2  , ONLY : NFPVT0
 USE YOMRFPDS , ONLY : NRFPOS
@@ -36,7 +37,6 @@ USE YOMFPDIM , ONLY : NFPBFOUT
 !     Externals.
 !     ----------
 
-
 !     Reference.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
@@ -53,43 +53,45 @@ USE YOMFPDIM , ONLY : NFPBFOUT
 !    R. El Khatib : 00-08-18 derived type
 !    R. El Khatib : 01-03-26 change IKIND to prevent unexpected abort
 !    R. El Khatib : 03-04-17 Fullpos improvments
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
-LOGICAL, INTENT(IN)  :: LDAUX
-LOGICAL, INTENT(OUT) :: LDBIP(NFPBFOUT)
-
-REAL_B, ALLOCATABLE :: ZROW(:,:), ZCLI(:,:), ZAUX(:,:)
+LOGICAL           ,INTENT(IN)    :: LDAUX 
+LOGICAL           ,INTENT(OUT)   :: LDBIP(NFPBFOUT) 
+REAL(KIND=JPRB), ALLOCATABLE :: ZROW(:,:), ZCLI(:,:), ZAUX(:,:)
 LOGICAL :: LLINTER
 LOGICAL :: LLCLI(NFPBFOUT), LLNIL(NFPBFOUT)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IEND, IPROMA, IST, J
+INTEGER(KIND=JPIM) :: IEND, IPROMA, IST, J
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "fpcliphy.intfb.h"
+#include "fpnilphy.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       1.    SETUP DUMMY COMPUTATION ROWS
 !              ----------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUEFPBIP',0,ZHOOK_HANDLE)
 IPROMA=1
 IST=1
 IEND=1
 
 LDBIP (:)=.TRUE.
 ALLOCATE(ZROW(IPROMA,NFPBFOUT))
-ZROW(:,:)=_ZERO_
+ZROW(:,:)=0.0_JPRB
 
 !        2.    DECIDE WHICH FIELDS TO BIPERIODICISE
 !              ------------------------------------
 
-
 LLCLI (:)=.FALSE.
 IF (NFPCLI > 0) THEN
   ALLOCATE(ZCLI(IPROMA,NRFPOS))
-  ZCLI(:,:)=_ZERO_
+  ZCLI(:,:)=0.0_JPRB
   CALL FPCLIPHY(NFPBFOUT,IST,IEND,ZROW,IPROMA,LLCLI,ZCLI,NRFPOS)
   DEALLOCATE(ZCLI)
 ENDIF
@@ -97,7 +99,7 @@ ENDIF
 LLNIL (:)=.FALSE.
 IF (.NOT.LDAUX .AND. NFPVT0 > 0) THEN
   ALLOCATE(ZAUX(IPROMA,NFPVT0))
-  ZAUX(:,:)=_ZERO_
+  ZAUX(:,:)=0.0_JPRB
   LLINTER=.FALSE.
   CALL FPNILPHY(NFPBFOUT,IST,IEND,ZROW,IPROMA,LLNIL,ZAUX,NFPVT0,LLINTER)
   DEALLOCATE(ZAUX)
@@ -109,5 +111,5 @@ ENDDO
 
 DEALLOCATE(ZROW)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUEFPBIP',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEFPBIP

@@ -37,14 +37,16 @@ SUBROUTINE LCNORTL
 !     --------------
 !        Original : 93-02-01
 !        G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE YOMVAR   , ONLY : LTRREF
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT3   , ONLY : NSTEP
 USE YOMSP    , ONLY : SP5A3, SP5A2, SP5A1
 USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_SPEC
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -63,6 +65,11 @@ IMPLICIT NONE
 !*    1. Trajectory.
 !     --------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "stepo.intfb.h"
+#include "stepotl.intfb.h"
+IF (LHOOK) CALL DR_HOOK('LCNORTL',0,ZHOOK_HANDLE)
 IF (.NOT.LTRAJGP) THEN
   IF (LTRREF) THEN
     CALL STEPO('BK0000000')
@@ -85,8 +92,6 @@ CALL STEPOTL('0GB0L0AA0')
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('LCNORTL',1,ZHOOK_HANDLE)
 END SUBROUTINE LCNORTL
-
-
 

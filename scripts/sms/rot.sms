@@ -10,11 +10,14 @@
 ##.DATE    05/05/96
 #=========================================================================
 
+%include <step1.h>
 %include <config.h>
 %include <rcp.h>
 %include <trap.h>
 %include <setup.h>
 %include <tmpdir.h>
+
+PATH=$PATH:$XBINS/${IFS_CYCLE}/mc
 
 #================================================================
 # create rotation matrix and rotation/renormalization file
@@ -22,6 +25,7 @@
 
 simpl_opt=""
 lnew_opt=""
+debug=""      # -d if you want more output
 
 evodir=$(NEWWDIR -$EPSEVOTIME)
 CHECK_DIR $evodir
@@ -30,8 +34,6 @@ CHECK_DIR $evodir
 
 [ $EPSSIMPL -gt 0 ] && simpl_opt="-s" 
 
-#================================================================
-#================================================================
 #================================================================
 # multivariate normal sampling
 # A. Beck, 04/27/2000
@@ -45,7 +47,7 @@ if [ $EPSSIMPL -eq 2 ] ; then
 #================================================================
 
     epsseed=`echo $BASETIME | cut -c 3-10`
-    epsseed=$(( $epsseed + $EPSNENS ))
+    epsseed=$(( 10#$epsseed + $EPSNENS ))
 
     echo '\nEPSSIMPL: ' $EPSSIMPL
     echo   'EPSBASIS: ' $EPSBASIS
@@ -68,7 +70,7 @@ if [ $EPSHEM -eq 1 -o $EPSHEM -eq 3 ] ; then
 #================================================================
   comp_rotmat -i $WDIR/svifs -o $WDIR/rotmx \
               -e $EPSNENS -a $EPSNORM -r $EPSSVRES -l $EPSSVLEV \
-              -L $INILEVELS $simpl_opt $lnew_opt -d
+              -L $INILEVELS $simpl_opt $lnew_opt $debug
 
   if [ $EPSEVO -eq 1 ]; then
     #===============
@@ -76,7 +78,7 @@ if [ $EPSHEM -eq 1 -o $EPSHEM -eq 3 ] ; then
     #===============
     comp_rotmat -i $evodir/svevo -o $WDIR/rotmxe \
                 -t n -e $EPSNENS -a $EPSNORM -r $EPSSVRES -l $EPSSVLEV \
-                -L $INILEVELS $simpl_opt $lnew_opt -d
+                -L $INILEVELS $simpl_opt $lnew_opt $debug
   fi
 fi
 
@@ -86,7 +88,7 @@ if [ $EPSHEM -eq 2 -o $EPSHEM -eq 3 ] ; then
   #================================================================  
    comp_rotmat -i $WDIR/svifss -o $WDIR/rotmxs \
               -e $EPSNENS -a $EPSNORM -r $EPSSVRES -l $EPSSVLEV \
-              -L $INILEVELS $simpl_opt $lnew_opt -d
+              -L $INILEVELS $simpl_opt $lnew_opt $debug
 
   if [ $EPSEVO -eq 1 ]; then
     #===============
@@ -94,7 +96,7 @@ if [ $EPSHEM -eq 2 -o $EPSHEM -eq 3 ] ; then
     #===============
     comp_rotmat -i $evodir/svevos -o $WDIR/rotmxse \
                 -t s -e $EPSNENS -a $EPSNORM -r $EPSSVRES -l $EPSSVLEV \
-                -L $INILEVELS $simpl_opt $lnew_opt -d
+                -L $INILEVELS $simpl_opt $lnew_opt $debug
   fi
 fi
 
@@ -104,7 +106,7 @@ if [ $EPSTROP -eq 1 ] ; then
 
   simpl_opt_trop="-s"
   epsseed=`echo $BASETIME | cut -c 3-10`
-  epsseed=$(( $epsseed + $EPSNENS ))
+  epsseed=$(( 10#$epsseed + $EPSNENS ))
 
   echo '\nEPSSIMPL: ' $EPSSIMPL
   echo   'EPSBASIS: ' $EPSBASIST
@@ -124,7 +126,7 @@ if [ $EPSTROP -eq 1 ] ; then
 #================================================================
     comp_rotmat -i $WDIR/svifs${jtc} -o $WDIR/rotmx${jtc} \
                 -e $EPSNENS -a $EPSNORMT -r $EPSSVRES -l $EPSSVLEV \
-                -L $INILEVELS $simpl_opt_trop $lnew_opt_trop -d
+                -L $INILEVELS $simpl_opt_trop $lnew_opt_trop $debug
 
     jtc=`expr ${jtc} + 1`
   done
@@ -132,12 +134,12 @@ fi
 
 comp_rotpert -i $WDIR/svifs -o $WDIR/rpert \
     -m $WDIR/rotmx -e $EPSNENS -r $EPSSVRES -l $EPSSVLEV -h $EPSHEM -v 0 \
-    $simpl_opt $lnew_opt -d
+    $simpl_opt $lnew_opt $debug
 
 if [ $EPSEVO -eq 1 ]; then
   comp_rotpert -i $evodir/svevo -o $WDIR/rpert \
     -m $WDIR/rotmxe -e $EPSNENS -r $EPSSVRES -l $EPSSVLEV -h $EPSHEM -v 1 \
-    $simpl_opt $lnew_opt -d
+    $simpl_opt $lnew_opt $debug
 fi
 
 if [ $EPSTROP -eq 1 ] ; then
@@ -146,7 +148,7 @@ if [ $EPSTROP -eq 1 ] ; then
   if [ $EPSSIMPL -eq 0 ] ; then
     comp_rotpert -i $WDIR/svifs -o $WDIR/rpert \
     -m $WDIR/rotmx -e $EPSNENS -r $EPSSVRES -l $EPSSVLEV -h $EPSHEM -v 3 \
-    $simpl_opt $lnew_opt -d
+    $simpl_opt $lnew_opt $debug
   fi
 
   jtc=1
@@ -154,7 +156,7 @@ if [ $EPSTROP -eq 1 ] ; then
   do
     comp_rotpert -i $WDIR/svifs${jtc} -o $WDIR/rpert \
     -m $WDIR/rotmx${jtc} -e $EPSNENS -r $EPSSVRES -l $EPSSVLEV -h 1 -v 1 \
-    $simpl_opt_trop $lnew_opt_trop -d
+    $simpl_opt_trop $lnew_opt_trop $debug
 
     jtc=`expr ${jtc} + 1`
   done
@@ -167,4 +169,4 @@ ls -al $WDIR
 #=======================================================================
 
 %include <endt.h>
-
+%include <step2.h>

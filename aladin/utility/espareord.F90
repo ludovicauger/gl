@@ -1,7 +1,7 @@
 SUBROUTINE ESPAREORD(KFLEV,PSPFILE,PSPBUF,LD_FILE_TO_MODEL)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NSMAX    ,NMSMAX    ,NSEFRE   ,NSPEC2G
 USE YOMMPG   , ONLY : NDIM0G
@@ -54,27 +54,28 @@ USE YOMMPG   , ONLY : NDIM0G
 !        R. El Khatib : 98-02-13 : direct and reverse order ; DM aspect.
 !        R. El Khatib : 01-03-15 : remove shared memory code
 !        K. YESSAD: 2003-02-20 : optimisations.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 ! * DUMMY:
-LOGICAL, INTENT(IN) :: LD_FILE_TO_MODEL
-INTEGER_M, INTENT(IN) :: KFLEV
-REAL_B, INTENT(INOUT) :: PSPFILE(KFLEV,NSEFRE),PSPBUF(KFLEV,NSPEC2G)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPFILE(KFLEV,NSEFRE) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPBUF(KFLEV,NSPEC2G) 
+LOGICAL           ,INTENT(IN)    :: LD_FILE_TO_MODEL 
+INTEGER(KIND=JPIM) :: INSNAX(0:NMSMAX),INSMAX(0:NSMAX)
 
-! * LOCAL INTEGER ARRAYS:
-INTEGER_M :: INSNAX(0:NMSMAX),INSMAX(0:NSMAX)
-
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: II, ISP, JLEV, JM, JN
+INTEGER(KIND=JPIM) :: II, ISP, JLEV, JM, JN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1.   Rearrange spectral data structure
 !             ---------------------------------
 
+IF (LHOOK) CALL DR_HOOK('ESPAREORD',0,ZHOOK_HANDLE)
 CALL ELLIPS(NSMAX,NMSMAX,INSNAX,INSMAX)
 DO JLEV=1,KFLEV
   II=0
@@ -97,5 +98,5 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('ESPAREORD',1,ZHOOK_HANDLE)
 END SUBROUTINE ESPAREORD

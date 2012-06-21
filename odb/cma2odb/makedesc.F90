@@ -1,6 +1,7 @@
 SUBROUTINE makedesc(KPOOLNO, KANDAT, KANTIM, KNMXUPD)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE odb_module
 USE yomdb
@@ -12,15 +13,17 @@ INTERFACE
 #include "putatdb.h"
 END INTERFACE
 
-INTEGER_M, intent(in) :: KPOOLNO, KANDAT, KANTIM, KNMXUPD
+INTEGER(KIND=JPIM), intent(in) :: KPOOLNO, KANDAT, KANTIM, KNMXUPD
 
 CHARACTER(LEN=8) :: CLENV
-INTEGER_M ihandle, rc, idummy, ilen, info(2),imxup_traj
-INTEGER_M len_ddrs, len_index, len_timeslot_index
-INTEGER_M CreationDate, CreationTime
+INTEGER(KIND=JPIM) :: ihandle, rc, idummy, ilen, info(2),imxup_traj
+INTEGER(KIND=JPIM) :: len_ddrs, len_index, len_timeslot_index
+INTEGER(KIND=JPIM) :: CreationDate, CreationTime
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 
+IF (LHOOK) CALL DR_HOOK('MAKEDESC',0,ZHOOK_HANDLE)
 ihandle = getactivedb()
 
 !-- Get lengths
@@ -62,5 +65,6 @@ ROBHDR(1,MLNK_DESC2DDRS(2))  = len_ddrs
 ROBHDR(1,MLNK_DESC2INDEX(2)) = len_index
 ROBHDR(1,MLNK_DESC2TIMESLOT_INDEX(2)) = len_timeslot_index
 CALL PUTATDB('@DESC', -1, INFO, 2)
+IF (LHOOK) CALL DR_HOOK('MAKEDESC',1,ZHOOK_HANDLE)
 
 END SUBROUTINE makedesc

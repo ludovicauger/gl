@@ -41,8 +41,8 @@ SUBROUTINE REDSM_NO_SQ(KLEN)
 
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCOCTP , ONLY : NSYNOP   ,NTEMP
@@ -55,31 +55,36 @@ USE ecsort   , ONLY : keysort
 
 IMPLICIT NONE
 
-REAL_B,allocatable :: ZGLMAS(:,:)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
+REAL(KIND=JPRB),allocatable :: ZGLMAS(:,:)
 
 !     DUMY INTEGER SCALARS
-INTEGER_M :: KLEN
+CHARACTER (LEN=5) ::  CLRFTYP,CLOBTYP
 
-CHARACTER (LEN=5) CLRFTYP,CLOBTYP
+INTEGER(KIND=JPIM) :: IAN, ICU, IEND, INSQ, IOBDAT, IOBETM, IOBTYP, &
+ & IRF, IRFDAT, IRFETM, IRFTYP, JPR, &
+ & ISTA, ISYNPO, ITEMPO, JOBS, IOBS, IREFPO,&
+ & JREF, JSEQ, ILEN, ICOUNT, IGLMAS, INGLMAS, INADA,&
+ & INSTA, INEND, IDIM, ICMONM  
+INTEGER(KIND=JPIM),DIMENSION(:), ALLOCATABLE :: JSTA(:), JEND(:)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IAN, ICU, IEND, INSQ, IOBDAT, IOBETM, IOBTYP, &
-             &IRF, IRFDAT, IRFETM, IRFTYP, JPR, &
-             &ISTA, ISYNPO, ITEMPO, JOBS, IOBS, IREFPO,&
-             &JREF, JSEQ, ILEN, ICOUNT, IGLMAS, INGLMAS, INADA,&
-             &INSTA, INEND, IDIM, ICMONM
-INTEGER_M,DIMENSION(:), ALLOCATABLE :: JSTA(:), JEND(:)
+REAL(KIND=JPRB)   , ALLOCATABLE :: ZKEY  (:,:)
 
-REAL_B   , ALLOCATABLE :: ZKEY  (:,:)
+INTEGER(KIND=JPIM), PARAMETER   :: icolumns0=7,ipo=1,idt0=2,itm0=3,ilt=4,iln=5,icom=6,irn0=7
 
-INTEGER_M, PARAMETER   :: icolumns0=7,ipo=1,idt0=2,itm0=3,ilt=4,iln=5,icom=6,irn0=7
+INTEGER(KIND=JPIM) :: IRSTA(4)
+INTEGER(KIND=JPIM) :: iret, isize, I_MKEY(2)
 
-INTEGER_M :: IRSTA(4)
-INTEGER_M :: iret, isize, mkey(2)
-
-!     LOCAL REAL SCALARS
-REAL_B :: ST, ZIDOBS, ZIDREF, ZOBLAT, ZOBLON, ZRFLAT, ZRFLON
+REAL(KIND=JPRB) :: Z_ST, ZIDOBS, ZIDREF, ZOBLAT, ZOBLON, ZRFLAT, ZRFLON
 LOGICAL :: LL_PRINT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "ngenada.intfb.h"
+#include "ngersta.intfb.h"
+#include "redts.intfb.h"
+#include "reftim.intfb.h"
+#include "thin_red_presort.intfb.h"
 
 #include "fcobs.h"
 
@@ -90,6 +95,7 @@ LOGICAL :: LL_PRINT
 !        0.       INFORM
 !                 ------
 
+IF (LHOOK) CALL DR_HOOK('REDSM_NO_SQ',0,ZHOOK_HANDLE)
 IF(LSCDPR) WRITE(NULOUT,'('' REDSM_NO_SQ; REDUNDANT SYNOP/TEMP MASS INFO '')')
 LL_PRINT=LTHINNER_PRINT
 ILEN = KLEN
@@ -99,7 +105,7 @@ ILEN = KLEN
 
 ALLOCATE(ZKEY (ILEN,icolumns0))
 CALL THIN_RED_PRESORT(ILEN,'REDSM',ZKEY,icolumns0,&
-                     &IPO,IDT0,ITM0,ILT,ILN,ICOM,IRN0 )
+ & IPO,IDT0,ITM0,ILT,ILN,ICOM,IRN0 )  
 
 !*
 !     ------------------------------------------------------------------
@@ -173,7 +179,7 @@ ALLOCATE(ZGLMAS(3,INGLMAS))
 IF(LSCDPR) THEN
   WRITE(NULOUT,9990) 'ZGLMAS   ',SIZE(ZGLMAS   ),SHAPE(ZGLMAS   )
 ENDIF
-ZGLMAS(:,:) = _ZERO_
+ZGLMAS(:,:) = 0.0_JPRB
 
 !*          2.5        FORMAT
 
@@ -237,29 +243,28 @@ IF(LL_PRINT) THEN
   WRITE(NULOUT,'('' REDSM_NO_SQ; ZKEY'')')
   DO JPR=1,ILEN
     WRITE(NULOUT,'('' '',I6,1X,6(F15.2,1X))') JPR,&
-       &ZKEY(JPR,2),ZKEY(JPR,3),&
-       &ZKEY(JPR,4),ZKEY(JPR,5),&
-       &ZKEY(JPR,6),&
-       &ZKEY(JPR,7)
+     & ZKEY(JPR,2),ZKEY(JPR,3),&
+     & ZKEY(JPR,4),ZKEY(JPR,5),&
+     & ZKEY(JPR,6),&
+     & ZKEY(JPR,7)  
   ENDDO
   CALL FLUSH(NULOUT)
 ENDIF
 
-mkey(1) = 2
-mkey(2) = 3
+I_MKEY(1) = 2
+I_MKEY(2) = 3
 isize = INGLMAS
-CALL KEYSORT(iret, ZGLMAS, isize,multikey=mkey, transposed=.TRUE.)
+CALL KEYSORT(iret, ZGLMAS, isize,multikey=I_MKEY, transposed=.TRUE.)
 
 IF(LL_PRINT) THEN
   WRITE(NULOUT,'('' REDSM_NO_SQ; ZGLMAS '')')
   DO JPR=1,INGLMAS
     IOBS = ZGLMAS(1,JPR)
     WRITE(NULOUT,'('' '',I5,1X,2(F15.2,1X))') JPR,&
-    &ROBHDR(IOBS,MDBLAT)*RDEGREES,ROBHDR(IOBS,MDBLON)*RDEGREES
+     & ROBHDR(IOBS,MDBLAT)*RDEGREES,ROBHDR(IOBS,MDBLON)*RDEGREES  
   ENDDO
   CALL FLUSH(NULOUT)
 ENDIF
-
 
 !*
 !     ------------------------------------------------------------------
@@ -273,10 +278,9 @@ INSQ = 0
 ISTA = 1
 IEND = 1
 IOBS = ZGLMAS(1,1)
-ST = ROBHDR(IOBS,MDBSID)
+Z_ST = ROBHDR(IOBS,MDBSID)
 !*
 !           5.1   LOOP OVER THE GLOBAL TEMP/SYNOP ARRAY
-
 
 DO JOBS = 2, INEND
   IOBS = ZGLMAS(1,JOBS)
@@ -284,7 +288,7 @@ DO JOBS = 2, INEND
 !*          5.2   SEARCH FOR A SEQUENCE OF MORE THAN 2 SAME STATION IDS
 !                 AND COMPOSE THE INITIAL ENTRIES FOR DISTRIBUTION
 
-  IF(ROBHDR(IOBS,MDBSID) == ST) THEN
+  IF(ROBHDR(IOBS,MDBSID) == Z_ST) THEN
     IEND = JOBS
   ELSE
     IF(IEND > ISTA) THEN
@@ -292,7 +296,7 @@ DO JOBS = 2, INEND
       JSTA(INSQ) = ISTA
       JEND(INSQ) = IEND
     ENDIF
-    ST = ROBHDR(IOBS,MDBSID)
+    Z_ST = ROBHDR(IOBS,MDBSID)
     ISTA = JOBS
     IEND = JOBS
   ENDIF
@@ -385,11 +389,11 @@ SEQUENCE_LOOP: DO JSEQ = 1, INSQ
         CALL REFTIM(IOBDAT,IOBETM,ICU)
         CALL REFTIM(NANDAT,NANTIM,IAN)
         WRITE(NULOUT,'('' REDSM_NO_SQ; REDUNDANT(2) '',A5,''/'',A5,&
-         &'' AT '',2(F7.2,1X),&
-         &'' AN-TIME '',I8,1X,I6,'' REF: DT '',I4,&
-         &'' OBS: DT '',I4)')&
-         &CLRFTYP,CLOBTYP,ZOBLAT*RDEGREES,&
-         &ZOBLON*RDEGREES,NANDAT,NANTIM,(IRF-IAN),(ICU-IAN)
+         & '' AT '',2(F7.2,1X),&
+         & '' AN-TIME '',I8,1X,I6,'' REF: DT '',I4,&
+         & '' OBS: DT '',I4)')&
+         & CLRFTYP,CLOBTYP,ZOBLAT*RDEGREES,&
+         & ZOBLON*RDEGREES,NANDAT,NANTIM,(IRF-IAN),(ICU-IAN)  
       ENDIF
 
 !     ------------------------------------------------------------------
@@ -426,5 +430,5 @@ DEALLOCATE(ZGLMAS)
 !                 ------
 10 CONTINUE
 DEALLOCATE(ZKEY )
-RETURN
+IF (LHOOK) CALL DR_HOOK('REDSM_NO_SQ',1,ZHOOK_HANDLE)
 END SUBROUTINE REDSM_NO_SQ

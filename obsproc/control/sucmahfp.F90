@@ -34,7 +34,7 @@ SUBROUTINE SUCMAHFP
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC   ,NINSTBP  ,NINSTOC  ,&
             &NRETTBP  ,NRETTOC  ,NARETBP  ,NARETOC  ,NYYOFF   ,&

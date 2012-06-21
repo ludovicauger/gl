@@ -1,7 +1,7 @@
 SUBROUTINE EVDUVGEO(PVOR,PDIV,PMU,PMV,PSPU,PSPV)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NGPBLKS
 USE YOMGEM   , ONLY : NGPTOT
@@ -53,21 +53,24 @@ USE YOMMP    , ONLY : NBSETLEV
 !        Original : 98-03-30 from espvduv etc.
 !                   G. Radnoti 01-03-17 adjustment totranspack
 !        03-05-13 R. El Khatib B-level distribution + cleanings
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
-REAL_B, INTENT(IN)  :: PVOR(:,:), PDIV(:,:), PMU(:), PMV(:)
-REAL_B, INTENT(OUT) :: PSPU(:,:), PSPV(:,:)
-
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVOR(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIV(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMU(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMV(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPU(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPV(:,:) 
 ! === END OF INTERFACE BLOCK ===
 
-REAL_B :: ZGP(NPROMA,2*NFLEVG,NGPBLKS)
+REAL(KIND=JPRB) :: ZGP(NPROMA,2*NFLEVG,NGPBLKS)
 
-INTEGER_M :: ISTAU, ISTAV, IENDU, IENDV, JROF, JLEV, JBLK, IST, IEND, IKGLO
-
+INTEGER(KIND=JPIM) :: ISTAU, ISTAV, IENDU, IENDV, JROF, JLEV, JBLK, IST, IEND, IKGLO
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "einv_trans.h"
@@ -79,9 +82,9 @@ END INTERFACE
 !*       1.    TRANSFORM (VOR,DIV) + MEAN WIND TO REDUCED WIND
 !              -----------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('EVDUVGEO',0,ZHOOK_HANDLE)
 CALL EINV_TRANS(PSPVOR=PVOR,PSPDIV=PDIV,KPROMA=NPROMA,KVSETUV=NBSETLEV, &
- & PGP=ZGP,PMEANU=PMU,PMEANV=PMV)
-
+ & PGP=ZGP,PMEANU=PMU,PMEANV=PMV)  
 
 !*       2.    MULTIPLY REDUCED WIND BY MAP FACTOR
 !              -----------------------------------
@@ -109,11 +112,11 @@ IENDU=NFLEVG
 ISTAV=NFLEVG+1
 IENDV=2*NFLEVG
 CALL EDIR_TRANS(PSPSCALAR=PSPU,KPROMA=NPROMA,KVSETSC=NBSETLEV, &
- & PGP=ZGP(:,ISTAU:IENDU,:))
+ & PGP=ZGP(:,ISTAU:IENDU,:))  
 CALL EDIR_TRANS(PSPSCALAR=PSPV,KPROMA=NPROMA,KVSETSC=NBSETLEV, &
- & PGP=ZGP(:,ISTAV:IENDV,:))
+ & PGP=ZGP(:,ISTAV:IENDV,:))  
 
 ! ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('EVDUVGEO',1,ZHOOK_HANDLE)
 END SUBROUTINE EVDUVGEO

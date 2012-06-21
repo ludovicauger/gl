@@ -1,5 +1,5 @@
 :
-#odbshuffle                version:  20010918
+#odbshuffle                version:  20030529
 set  -euxv
 
 #=======================================================================
@@ -16,12 +16,15 @@ set  -euxv
 #                   -N no. PEs to be used  (synonym for -n)
 #                   -a no. of (virtual) procs in A-dir  (default=no. of pools in input database)
 #                   -b no. of (virtual) procs in B-dir  (default=1)
-#                   -T no. of timeslots       (default=7 as in 6h 4DVar)
-#                   -L date for left margin in YYYYMMDDHH (default=basetime - 3h)
-#                   -R date for right margin in YYYYMMDDHH (default=basetime + 3h)
+#                   -T no. of timeslots       (default=determined from IFSMODE)
+#                   -L date for left margin in minutes (default=basetime - x ; depends on IFSMODE)
+#                   -R date for right margin in minutes (default=basetime + y ; depends on IFSMODE)
 #                   -F ECMA or CCMA (final traj performed with ECMA=default or CCMA ?)
 #                   -P  (perform odb2ecma internally after matchup while ECMA is still open)
 #                   -c  (if -P then Output CMA-file type will be concatenated)
+#                   -u max no. of updates (default=MXUP_TRAJ)
+#                   -r randomize obs distribution over the globe (default : do not randomize)
+#                   -w weighting method for obs distribution (default = 107)
 #
 # Author: Sami Saarinen, ECMWF, 17-Sep-1999 (initial interactive version)
 #            -"-          -"-   15-Dec-1999 (prod. vers#1 : ECMA->CCMA & ECMASCR->ECMA)
@@ -29,15 +32,17 @@ set  -euxv
 #            -"-          -"-   17-Jan-2000 (matchup : CCMA->ECMA update)
 #            -"-          -"-   04-Feb-2001 (odbshuffle ECMA->CCMA run internally from IFS)
 #            -"-          -"-   05-Feb-2001 (odb2ecma follows matchup internally if -P is used)
+#            -"-          -"-   26-Nov-2001 (new tables added due to BUFR2ODB)
+#            -"-          -"-   20-Dec-2001 (BUFR2ODB support i.e. in-place update of ECMA from bufr2odb)
 #
 #=======================================================================
 
 set  +v
 
-CMD=`basename $0`
+CMD=$(basename $0)
 PARAMS="$@"
-FLAGS=i:o:n:a:b:N:T:L:R:F:Pc
-PRINT_FLAGS=`echo $FLAGS | sed 's/://g'`
+FLAGS=i:o:n:a:b:N:T:L:R:F:Pcu:rw:
+PRINT_FLAGS=$(echo $FLAGS | sed 's/://g')
 
 usage="Usage: $CMD [-${PRINT_FLAGS}]"
 
@@ -52,15 +57,13 @@ nab=0
 npools=0
 input_db=none
 output_db=none
+mxup_traj=$MXUP_TRAJ
+obs_randomize=""
+wtmethod=107
 
-ifsmode=`echo $IFSMODE | cut -c1-2`
+ifsmode=$(echo $IFSMODE | cut -c1-2)
 if [[ "$ifsmode" = "4d" || $IFSMODE = 3d_fgat  ]] ; then
-  if [[ $TSTEP -gt $TSTEP_INC ]] ; then
-    tslotsec=$TSTEP
-  else
-    tslotsec=$TSTEP_INC
-  fi
-  tslotmin=$(( tslotsec / 60 ))
+  tslotmin=$(( $TSLOTSEC / 60 ))
   n4dmin=$(( PERIOD_4D * 60 ))
   tslots=$(( n4dmin / tslotmin + 1 ))
 else
@@ -73,9 +76,8 @@ if [[ $IFSMODE = 3d_inc ]] || [[ $IFSMODE = 3d_skf ]] || \
   left_margin=$(( 1 - mhalf_period ))
   right_margin=${mhalf_period}
 else
-  n4dmin=$(( PERIOD_4D * 60 ))
-  left_margin=$(( mhalf_period - n4dmin ))
-  right_margin=${mhalf_period}
+  right_margin=$(( 60*(WINDOW_LENGTH_4D - WINDOW_OFFSET_4D) ))
+  left_margin=$(( right_margin - 60*PERIOD_4D ))
 fi
 
 fintraj=ECMA
@@ -97,8 +99,11 @@ do
   L)	left_margin="$OPTARG";;
   R)	right_margin="$OPTARG";;
   F)	fintraj="$OPTARG";;
-  P)    internal_odb2ecma=1;;
-  c)    concat=1;;
+  P)	internal_odb2ecma=1;;
+  c)	concat=1;;
+  u)	mxup_traj="$OPTARG";;
+  r)    obs_randomize="-r";;
+  w)	wtmethod="$OPTARG";;
   \?)   abort=yes; break;;
   esac
 done
@@ -111,7 +116,6 @@ input_dir=$WDIR/$input_db
 output_dir=$WDIR/$output_db
 
 if [[ "$abort" = "no" ]] ; then
-
   if [[ "$input_db" = "ECMASCR" && "$output_db" = "ECMA" ]] ; then
     thecase=screen
     internal_odb2ecma=0
@@ -120,7 +124,10 @@ if [[ "$abort" = "no" ]] ; then
     internal_odb2ecma=0
   elif [[ "$input_db" = "CCMA" && "$output_db" = "ECMA" ]] ; then
     thecase=matchup
+    [[ $MKCMARPL = false ]] || internal_odb2ecma=0
     [[ $internal_odb2ecma -ne 1 ]] || internal_odb2ecma_flag="-P"
+  elif [[ "$input_db" = "ECMA" && "$output_db" = "ECMA" ]] ; then
+    thecase=bufr2odb
   else
     echo "***Error: Conflicting input ($input_db) and output ($output_db) databases"
     abort=yes
@@ -137,7 +144,7 @@ if [[ ! -d $input_dir ]] ; then
 fi
 
 if [[ "$abort" = "no" ]] && [[ "$output_dir" = "" ]] ; then
-  output_dir=`echo $input_dir | awk -F/ '{for(i=2;i<NF;i++) printf("/%%s",$i);}'`
+  output_dir=$(echo $input_dir | awk -F/ '{for(i=2;i<NF;i++) printf("/%%s",$i);}')
   output_dir="${output_dir}/$output_db"
 fi
 
@@ -150,9 +157,16 @@ fi
 
 if [[ "$abort" = "no" ]] ; then
   ddfile=$input_dir/${input_db}.dd
+  [[ $thecase = matchup ]] && ddfile=$output_dir/${output_db}.dd
   if [[ -f $ddfile ]] ; then
-    npools=`head -5 $ddfile | tail -1`
-    yyyymmddhh=`head -4 $ddfile | tail -1 | awk '{printf("%%8.8d%%2.2d\n",$1,$2/10000);}'`
+    npools=$(head -5 $ddfile | tail -1)
+    if [[ ${BASETIME:-no} = no ]] ; then
+      yyyymmddhh=$(head -4 $ddfile | tail -1 | awk '{printf("%%8.8d%%2.2d\n",$1,$2/10000);}')
+    else
+      yyyymmddhh=$BASETIME
+    fi
+    export ODB_ANALYSIS_DATE=$(echo $yyyymmddhh | cut -c1-8)
+    export ODB_ANALYSIS_TIME="$(echo $yyyymmddhh | cut -c9-10)0000"
   else
     echo "***Error: Data dictionary file '$ddfile' not found"
     abort=yes
@@ -161,7 +175,7 @@ if [[ "$abort" = "no" ]] ; then
     na=$npools
     nb=1
   fi
-  nab=`expr $na \* $nb`
+  nab=$(( $na * $nb ))
 #  [[ $NPES -gt $nab    ]] && export NPES=$nab
 #  [[ $NPES -gt $npools ]] && export NPES=$npools
 fi
@@ -190,6 +204,8 @@ fi
 # Get going
 #
 
+set +x
+
 if [[ ${MRFSDIR:-no} = no ]] ; then
   iodir=$WDIR
 else
@@ -198,16 +214,12 @@ fi
 iodef="-r 4m -w 4m -p 4m -e 4m"
 
 export OMP_NUM_THREADS=1
+export ODB_CATCH_SIGNALS=1
 
-if [[ $ARCH = fujitsu ]] ; then
-  # Don't let ODB to catch signals on VPPs
-  export ODB_CATCH_SIGNALS=0
-  # ignore signal handler of mplib
-  export VPP_SIGNAL=4
-else
-  # Let ODB to catch signals
-  export ODB_CATCH_SIGNALS=1
-fi
+#-- a bit more debugging from ODB's getdb/putdb ...
+#   the value if > 0 indicates proc id [1..$NPES]
+#   if == -1, then all procs output!
+#export ODB_CTX_DEBUG=1
 
 export ODB_STATIC_LINKING=1
 
@@ -216,31 +228,45 @@ tracefile_prefix=$WDIR/trace.odbshuffle.$thecase
 rm -f $tracefile_prefix.* || :
 #export ODB_TRACE_FILE=$tracefile_prefix.%%d
 #export ODB_TRACE_FLUSH_FREQ=1
+#-- all procs
+#export ODB_TRACE_PROC=-1
+#-- PE#1 (f.ex.)
+#export ODB_TRACE_PROC=1
+#-- none of the PEs (the default)
+#export ODB_TRACE_PROC=0
 
 cd $input_dir
 
-export IOASSIGN=$iodir/_IOASSIGN.$thecase.$$
-IOassign=$IOASSIGN
-[[ -f $IOASSIGN ]] && rm -f $IOASSIGN
+args="-a$na -b$nb -B$yyyymmddhh -L$left_margin -R$right_margin \
+ -T$tslots -u$mxup_traj -w$wtmethod $obs_randomize"
 
-args="-a$na -b$nb -B$yyyymmddhh -L$left_margin -R$right_margin -T$tslots"
-
-if [[ $thecase = screen ]] ; then
+if [[ $thecase = bufr2odb ]] ; then
+  export ODB_ECMA_CREATE_POOLMASK=1
+  export ODB_ECMA_POOLMASK_FILE=$WDIR/poolmask.ECMA
+  [[ -f $ODB_ECMA_POOLMASK_FILE ]] && rm -f $ODB_ECMA_POOLMASK_FILE
+  export ODB_REPRODUCIBLE_SEQNO=2
+  export ODB_SRCPATH_ECMA=$input_dir
+  export ODB_DATAPATH_ECMA=$input_dir
+  export ODB_SRCPATH_ECMA=$output_dir
+  export ODB_DATAPATH_ECMA=$output_dir
+  args="-iECMA -oECMA $args"
+elif [[ $thecase = screen ]] ; then
+  export ODB_ECMA_CREATE_POOLMASK=1
+  export ODB_ECMA_POOLMASK_FILE=$WDIR/poolmask.ECMA
+  [[ -f $ODB_ECMA_POOLMASK_FILE ]] && rm -f $ODB_ECMA_POOLMASK_FILE
   export ODB_SRCPATH_ECMASCR=$input_dir
   export ODB_DATAPATH_ECMASCR=$input_dir
   export ODB_SRCPATH_ECMA=$output_dir
   export ODB_DATAPATH_ECMA=$output_dir
   args="-iECMASCR -oECMA $args"
 elif [[ $thecase = minim ]] ; then
+  export ODB_CCMA_CREATE_POOLMASK=1
+  export ODB_CCMA_POOLMASK_FILE=$WDIR/poolmask.CCMA
+  [[ -f $ODB_CCMA_POOLMASK_FILE ]] && rm -f $ODB_CCMA_POOLMASK_FILE
   export ODB_SRCPATH_ECMA=$input_dir
   export ODB_DATAPATH_ECMA=$input_dir
   export ODB_SRCPATH_CCMA=$output_dir
-  if [[ ${MRFSDIR:-no} = no ]] || [[ $ODB_CCMA_IN_MEMORY -eq 0 ]] ; then
-    export ODB_DATAPATH_CCMA=$output_dir
-  else
-    #-- CCMA-database's datafiles are held in $MRFSDIR
-    export ODB_DATAPATH_CCMA=$MRFSDIR/CCMA
-  fi
+  export ODB_DATAPATH_CCMA=$output_dir
   args="-iECMA -oCCMA $args"
 elif [[ $thecase = matchup ]] ; then
   export ODB_SRCPATH_CCMA=$input_dir
@@ -251,50 +277,48 @@ elif [[ $thecase = matchup ]] ; then
 fi
 
 #=======================================================================
-#   The exec statement allows all the ioassign output to be redirected
-#   with one command.
+# In case of $ODB_IO_METHOD=4, consider only non-BUFR related tables
+# -- except in "matchup", where we need to load only those tables
+#    which are present in the (smaller) i.e. CCMA database
+# -- except in "screen", where ECMA & ECMASCR should have ALL tables
+#    in principle exchanged
 #=======================================================================
 
-for mode in  $output_db $input_db
-do
-  exec && {
-    ioassign -s -a \$ODB_SRCPATH_$mode/$mode.dd $mode
-    ioassign -s -a \$ODB_SRCPATH_$mode/$mode.sch $mode.sch
-    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/ddrs $mode.ddrs.%%d
-    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/desc $mode.desc.%%d
-    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/hdr $mode.hdr.%%d
-    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/rtovs $mode.rtovs.%%d
-    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/rtovs_slev $mode.rtovs_slev.%%d
-    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/rtovs_mlev $mode.rtovs_mlev.%%d
-    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/rtovs_pred $mode.rtovs_pred.%%d
-    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/reo3 $mode.reo3.%%d
-    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/atovs $mode.atovs.%%d
-    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/atovs_pred $mode.atovs_pred.%%d
-    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/index $mode.index.%%d
-    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/sat $mode.sat.%%d
-    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/body $mode.body.%%d
-    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/update $mode.update.%%d
-    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/errstat $mode.errstat.%%d
-    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/satob $mode.satob.%%d
-  } >> $IOASSIGN
+tables="* except /bufr/bufr_tables/bufr_tables_desc/"
 
-  if [[ "$mode" = "ECMA" || "$mode" = "ECMASCR" ]] ; then
-    exec && {
-      ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/scatt $mode.scatt.%%d
-      ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/ssmi $mode.ssmi.%%d
-      ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/ssmi_slev $mode.ssmi_slev.%%d
-      ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/ssmi_mlev $mode.ssmi_mlev.%%d
-      ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/rtovs_body $mode.rtovs_body.%%d
-      ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/ssmi_body $mode.ssmi_body.%%d
-      ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/scatt_body $mode.scatt_body.%%d
-    } >> $IOASSIGN
+if [[ $thecase = screen ]] ; then
+  tables="*"
+elif [[ $thecase = matchup && $internal_odb2ecma -ne 1 ]] ; then
+  ddfile=$WDIR/CCMA/CCMA.dd
+  if [[ -s $ddfile ]] ; then
+    tables="$(egrep "^@" $ddfile | awk '{print $1}' | perl -pe 's#\@#/#g; s#\s*$##')/"
   fi
+fi
 
-#-- Make sure $WDIR/$mode/IOASSIGN.$mode -file exists for output database;
-#   will be used as an input IOASSIGN-file in the subsequent ifsmin/ifstraj/feedback -steps
-#   Take the current $IOASSIGN
-  [[ $mode = $output_db ]] && cp $IOASSIGN $output_dir/IOASSIGN.$mode
-done
+export ODB_CONSIDER_TABLES="$tables"
+
+#=======================================================================
+#   Create IOASSIGN
+#=======================================================================
+
+export IOASSIGN=$WDIR/IOASSIGN.$thecase
+rm -f $IOASSIGN
+cat /dev/null > $IOASSIGN
+
+if [[ $thecase = bufr2odb ]] ; then
+  cat $WDIR/ECMA/ECMA.IOASSIGN >> $IOASSIGN
+elif [[ $thecase = screen ]] ; then
+  cat $WDIR/ECMASCR/ECMASCR.IOASSIGN >> $IOASSIGN
+  create_ioassign -l ECMA -d $WDIR/ECMA -n $npools -x
+  cat $WDIR/ECMA/ECMA.IOASSIGN >> $IOASSIGN
+elif [[ $thecase = minim ]] ; then
+  cat $WDIR/ECMA/ECMA.IOASSIGN >> $IOASSIGN
+  create_ioassign -l CCMA -d $WDIR/CCMA -n $npools
+  cat $WDIR/CCMA/CCMA.IOASSIGN >> $IOASSIGN
+elif [[ $thecase = matchup ]] ; then
+  cat $WDIR/CCMA/CCMA.IOASSIGN >> $IOASSIGN
+  cat $WDIR/ECMA/ECMA.IOASSIGN >> $IOASSIGN
+fi
 
 if [[ $internal_odb2ecma -eq 1 ]] ; then
 #-- Applicable for -P option only in matchup
@@ -312,19 +336,37 @@ if [[ $internal_odb2ecma -eq 1 ]] ; then
   export ODB_ECMAFILE=$cma
 fi
 
-export IOASSIGN=$WDIR/IOASSIGN.$mode
-cp $IOassign $IOASSIGN
-rm -f $IOassign
-cat $IOASSIGN
+# cat $IOASSIGN
 
 #-- Remove any data files from the previous runs
 if [[ $thecase = screen ]] || \
    [[ $thecase = minim ]]; then
-  thisdir=`pwd`
+  thisdir=$(pwd)
   cd $output_dir
   rm -f  *.dd || :
   rm -f  *.sch || :
   rm -rf [0-9]* || :
+  if [[ $thecase = minim ]] ; then
+    #-- Currently CCMA has to have as many pools as MPI-tasks in analysis
+    npoolz=$nab
+  else
+    npoolz=$npools
+  fi
+  #-- Make sure all poolwise-subdirectories exist ==> no need to call IOmkdir()
+  nchunk=$NPES
+  np=0
+  while [[ $np -lt $npoolz ]]
+  do
+    ((ns=np+1))
+    ((ne=np+nchunk))
+    [[ $ne -le $npoolz ]] || ne=$npoolz
+#    range=$(echo "$ns $ne" | perl -ne '/(\d+)\s+(\d+)/; for ($1 .. $2) { print "$_ " };')
+#    mkdir_cmd="mkdir -p $range"
+#    set -x
+#    eval $mkdir_cmd || :
+#    set +x
+    np=$ne
+  done
   cd $thisdir
 fi
 
@@ -362,6 +404,6 @@ if [[ $rc -eq 0 && $internal_odb2ecma -eq 1 ]] ; then
   (cd $WDIR ; pwd ; ls -ltr ${cma}* || :)
 fi
 
-cat $tracefile_prefix.* || true
+cat $tracefile_prefix.* 2>/dev/null || true
 
 exit $rc

@@ -1,31 +1,35 @@
 SUBROUTINE check_duplicates_odb(log_io,&
-     &name, key,&
-     &obs, number_of_obs,&
-     &duplicates_exist)
+ & name, key,&
+ & obs, number_of_obs,&
+ & duplicates_exist) 
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPARALLEL, ONLY : MYPROC
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in) :: log_io
+INTEGER(KIND=JPIM), intent(in) :: log_io
 character(len=*), intent(in) :: name
-INTEGER_M, intent(in) :: key
-INTEGER_M, intent(in) :: number_of_obs
-INTEGER_M, intent(in) :: obs(:,0:)
+INTEGER(KIND=JPIM), intent(in) :: key
+INTEGER(KIND=JPIM), intent(in) :: number_of_obs
+INTEGER(KIND=JPIM), intent(in) :: obs(:,0:)
 logical , intent(out) :: duplicates_exist
 ! === END OF INTERFACE BLOCK ===
-INTEGER_M :: n_duplicates, k
+INTEGER(KIND=JPIM) :: n_duplicates, k
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+IF (LHOOK) CALL DR_HOOK('CHECK_DUPLICATES_ODB',0,ZHOOK_HANDLE)
 duplicates_exist = .FALSE.
 
+if (number_of_obs <= 1 .AND. LHOOK) CALL DR_HOOK('CHECK_DUPLICATES_ODB',1,ZHOOK_HANDLE)
 if (number_of_obs <= 1) return
 
 if (MYPROC == 1) then
   write(log_io,*) &
-   'CHECK_DUPLICATES_ODB: Name="'//trim(adjustl(name))//'", key=',key
+   & 'CHECK_DUPLICATES_ODB: Name="'//trim(adjustl(name))//'", key=',key 
 endif
 
 n_duplicates = 0
@@ -38,7 +42,7 @@ if (number_of_obs > 1) then
     do k=2,number_of_obs
       if (obs(k,key) == obs(k-1,key)) then
         write(log_io,*)myproc,': Duplicate entry @',k,', value=',&
-                       obs(k,key)
+         & obs(k,key) 
       endif
     enddo
   endif
@@ -47,8 +51,9 @@ endif
 duplicates_exist = (n_duplicates > 0)
 if (duplicates_exist) then
   write(log_io,*)myproc,': CHECK_DUPLICATES_ODB: There were ',&
-   &n_duplicates,' duplicates with key=',key
+   & n_duplicates,' duplicates with key=',key 
 endif
+IF (LHOOK) CALL DR_HOOK('CHECK_DUPLICATES_ODB',1,ZHOOK_HANDLE)
 
 END subroutine check_duplicates_odb
 

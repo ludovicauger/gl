@@ -18,134 +18,130 @@ SUBROUTINE CARATK
 !  COMMON utilises      : PARDIMO - QAPAVU - QADORE - YOMLUN
 !-------------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARDIMO  , ONLY : JPNOTP
 USE QAPAVU   , ONLY : JPNVX    ,JPNVY
 USE YOMLUN   , ONLY : NULOUT
 USE QADORE   , ONLY : MINM     ,NMXGSL   ,NMXGQ    ,QDISTR   ,QDISTV
 
-
 !  distance de recherche autour d'un point (en metres)
 
-
 IMPLICIT NONE
-REAL_B      , DIMENSION( JPNOTP * JPNOTP ) ::  ZDISTR=(/&
-
-               &250000._JPRB,       _ZERO_,       _ZERO_,  250000._JPRB,  500000._JPRB,&
-                    &_ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,&
-                    &_ZERO_,  250000._JPRB,  250000._JPRB,       _ZERO_,  500000._JPRB,&
-               &500000._JPRB,       _ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,&
-                    &_ZERO_,  250000._JPRB,  250000._JPRB,       _ZERO_,  500000._JPRB,&
-               &500000._JPRB,       _ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,&
-               &250000._JPRB,       _ZERO_,       _ZERO_,  250000._JPRB,  250000._JPRB,&
-                    &_ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,&
-               &250000._JPRB,  250000._JPRB,  250000._JPRB,  250000._JPRB,  500000._JPRB,&
-               &500000._JPRB,       _ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,&
-                    &_ZERO_,  250000._JPRB,  250000._JPRB,       _ZERO_,  500000._JPRB,&
-               &500000._JPRB,       _ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,&
-                    &_ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,  800000._JPRB,&
-                    &_ZERO_,  750000._JPRB,       _ZERO_,       _ZERO_,       _ZERO_,&
-                    &_ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,&
-                    &_ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,&
-                    &_ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,&
-                    &_ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,&
-                    &_ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,&
-                    &_ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,       _ZERO_ /)
+REAL(KIND=JPRB)      , DIMENSION( JPNOTP * JPNOTP ) ::  ZDISTR=(/&
+ & 250000._JPRB,       0.0_JPRB,       0.0_JPRB,  250000._JPRB,  500000._JPRB,&
+ & 0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,&
+ & 0.0_JPRB,  250000._JPRB,  250000._JPRB,       0.0_JPRB,  500000._JPRB,&
+ & 500000._JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,&
+ & 0.0_JPRB,  250000._JPRB,  250000._JPRB,       0.0_JPRB,  500000._JPRB,&
+ & 500000._JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,&
+ & 250000._JPRB,       0.0_JPRB,       0.0_JPRB,  250000._JPRB,  250000._JPRB,&
+ & 0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,&
+ & 250000._JPRB,  250000._JPRB,  250000._JPRB,  250000._JPRB,  500000._JPRB,&
+ & 500000._JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,&
+ & 0.0_JPRB,  250000._JPRB,  250000._JPRB,       0.0_JPRB,  500000._JPRB,&
+ & 500000._JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,&
+ & 0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,  800000._JPRB,&
+ & 0.0_JPRB,  750000._JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,&
+ & 0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,&
+ & 0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,&
+ & 0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,&
+ & 0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,&
+ & 0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,&
+ & 0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB /)  
 
 !  distance verticale maximale de recherche autour d'un niveau (en hPa) si byniv
 !  Actuellement, ZDISTV est fixe a 100 hPa de facon arbitraire car byvert !
 
-REAL_B      , DIMENSION( JPNOTP * JPNOTP ) ::  ZDISTV=(/&
-
-                &10000._JPRB,       _ZERO_,       _ZERO_,   10000._JPRB,   10000._JPRB,&
-                    &_ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,&
-                    &_ZERO_,   10000._JPRB,   10000._JPRB,       _ZERO_,   10000._JPRB,&
-                &10000._JPRB,       _ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,&
-                    &_ZERO_,   10000._JPRB,   10000._JPRB,       _ZERO_,   10000._JPRB,&
-                &10000._JPRB,       _ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,&
-                &10000._JPRB,       _ZERO_,       _ZERO_,   10000._JPRB,   10000._JPRB,&
-                    &_ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,&
-                &10000._JPRB,   10000._JPRB,   10000._JPRB,   10000._JPRB,   10000._JPRB,&
-                &10000._JPRB,   10000._JPRB,       _ZERO_,       _ZERO_,       _ZERO_,&
-                    &_ZERO_,   10000._JPRB,   10000._JPRB,       _ZERO_,   10000._JPRB,&
-                &10000._JPRB,       _ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,&
-                    &_ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,   10000._JPRB,&
-                    &_ZERO_,   10000._JPRB,       _ZERO_,       _ZERO_,       _ZERO_,&
-                    &_ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,&
-                    &_ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,&
-                    &_ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,&
-                    &_ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,&
-                    &_ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,&
-                    &_ZERO_,       _ZERO_,       _ZERO_,       _ZERO_,       _ZERO_ /)
+REAL(KIND=JPRB)      , DIMENSION( JPNOTP * JPNOTP ) ::  ZDISTV=(/&
+ & 10000._JPRB,       0.0_JPRB,       0.0_JPRB,   10000._JPRB,   10000._JPRB,&
+ & 0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,&
+ & 0.0_JPRB,   10000._JPRB,   10000._JPRB,       0.0_JPRB,   10000._JPRB,&
+ & 10000._JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,&
+ & 0.0_JPRB,   10000._JPRB,   10000._JPRB,       0.0_JPRB,   10000._JPRB,&
+ & 10000._JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,&
+ & 10000._JPRB,       0.0_JPRB,       0.0_JPRB,   10000._JPRB,   10000._JPRB,&
+ & 0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,&
+ & 10000._JPRB,   10000._JPRB,   10000._JPRB,   10000._JPRB,   10000._JPRB,&
+ & 10000._JPRB,   10000._JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,&
+ & 0.0_JPRB,   10000._JPRB,   10000._JPRB,       0.0_JPRB,   10000._JPRB,&
+ & 10000._JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,&
+ & 0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,   10000._JPRB,&
+ & 0.0_JPRB,   10000._JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,&
+ & 0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,&
+ & 0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,&
+ & 0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,&
+ & 0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,&
+ & 0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,&
+ & 0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB,       0.0_JPRB /)  
 
 !  nombre maximum d'observations de chaque type a selectionner dans
 !  la premiere phase de recherche geographique
 
-INTEGER_M   , DIMENSION( JPNOTP * JPNOTP ) ::  IMXGSL=(/&
-
-     &700,    0,    0,  100,  200,    0,    0,    0,    0,    0,&
-       &0, 1000,  500,    0,  200,  100,    0,    0,    0,    0,&
-       &0, 1000,  500,    0,  200,  100,    0,    0,    0,    0,&
-     &700,    0,    0,  100,  200,    0,    0,    0,    0,    0,&
-     &700, 1000,  500,  100,  200,  100,    0,    0,    0,    0,&
-       &0, 1000,  500,    0,  200,  100,    0,    0,    0,    0,&
-       &0,    0,    0,    0,  200,    0,  500,    0,    0,    0,&
-       &0,    0,    0,    0,    0,    0,    0,    0,    0,    0,&
-       &0,    0,    0,    0,    0,    0,    0,    0,    0,    0,&
-       &0,    0,    0,    0,    0,    0,    0,    0,    0,    0 /)
+INTEGER(KIND=JPIM)   , DIMENSION( JPNOTP * JPNOTP ) ::  IMXGSL=(/&
+ & 700,    0,    0,  100,  200,    0,    0,    0,    0,    0,&
+ & 0, 1000,  500,    0,  200,  100,    0,    0,    0,    0,&
+ & 0, 1000,  500,    0,  200,  100,    0,    0,    0,    0,&
+ & 700,    0,    0,  100,  200,    0,    0,    0,    0,    0,&
+ & 700, 1000,  500,  100,  200,  100,    0,    0,    0,    0,&
+ & 0, 1000,  500,    0,  200,  100,    0,    0,    0,    0,&
+ & 0,    0,    0,    0,  200,    0,  500,    0,    0,    0,&
+ & 0,    0,    0,    0,    0,    0,    0,    0,    0,    0,&
+ & 0,    0,    0,    0,    0,    0,    0,    0,    0,    0,&
+ & 0,    0,    0,    0,    0,    0,    0,    0,    0,    0 /)  
 
 !  nombre maximum d'observations de chaque type a selectionner dans
 !  chaque secteur de recherche autour d'un point
 
-INTEGER_M   , DIMENSION( JPNOTP * JPNOTP ) ::  IMXGQ=(/&
-
-              &4,  0,  0,  4,  4,  0,  0,  0,  0,  0,&
-              &0,  4,  4,  0,  4,  4,  0,  0,  0,  0,&
-              &0,  4,  4,  0,  4,  4,  0,  0,  0,  0,&
-              &4,  0,  0,  4,  4,  0,  0,  0,  0,  0,&
-              &4,  4,  4,  4,  4,  4,  0,  0,  0,  0,&
-              &0,  4,  4,  0,  4,  4,  0,  0,  0,  0,&
-              &0,  0,  0,  0,  4,  0,  4,  0,  0,  0,&
-              &0,  0,  0,  0,  0,  0,  0,  0,  0,  0,&
-              &0,  0,  0,  0,  0,  0,  0,  0,  0,  0,&
-              &0,  0,  0,  0,  0,  0,  0,  0,  0,  0 /)
+INTEGER(KIND=JPIM)   , DIMENSION( JPNOTP * JPNOTP ) ::  IMXGQ=(/&
+ & 4,  0,  0,  4,  4,  0,  0,  0,  0,  0,&
+ & 0,  4,  4,  0,  4,  4,  0,  0,  0,  0,&
+ & 0,  4,  4,  0,  4,  4,  0,  0,  0,  0,&
+ & 4,  0,  0,  4,  4,  0,  0,  0,  0,  0,&
+ & 4,  4,  4,  4,  4,  4,  0,  0,  0,  0,&
+ & 0,  4,  4,  0,  4,  4,  0,  0,  0,  0,&
+ & 0,  0,  0,  0,  4,  0,  4,  0,  0,  0,&
+ & 0,  0,  0,  0,  0,  0,  0,  0,  0,  0,&
+ & 0,  0,  0,  0,  0,  0,  0,  0,  0,  0,&
+ & 0,  0,  0,  0,  0,  0,  0,  0,  0,  0 /)  
 
 !  nombre de types de predictands retenus par type d'obs.
 
-INTEGER_M   , DIMENSION( JPNVX * JPNOTP ) ::  IINM=(/&
+INTEGER(KIND=JPIM)   , DIMENSION( JPNVX * JPNOTP ) ::  IINM=(/&
+ & 10, 0, 0,10,10, 0, 0, 0, 0, 0,    &! phi
+ & 0,20, 0,20,20, 0, 0, 0, 0, 0,    &! T
+ & 0, 6, 6, 0, 6, 6, 0, 0, 0, 0,    &! U
+ & 0, 6, 6, 0, 6, 6, 0, 0, 0, 0,    &! V
+ & 0, 0, 0, 0,20, 0,20, 0, 0, 0,    &! E
+ & 0, 0, 0, 0,20, 0,20, 0, 0, 0,    &! HU
+ & 20, 0, 0,20,20, 0, 0, 0, 0, 0,    &! SST
+ & 20, 0, 0, 0, 0, 0, 0, 0, 0, 0,    &! SN
+ & 0, 0, 0, 0,20, 0, 0, 0, 0, 0,    &! Q
+ & 20, 0, 0,20,20, 0, 0, 0, 0, 0,    &! T2m
+ & 20, 0, 0,20,20, 0, 0, 0, 0, 0,    &! H2m
+ & 20, 0, 0,20,20, 0, 0, 0, 0, 0,    &! U1m
+ & 20, 0, 0,20,20, 0, 0, 0, 0, 0  /)  ! V1m  
 
-            &10, 0, 0,10,10, 0, 0, 0, 0, 0,    &! phi
-            & 0,20, 0,20,20, 0, 0, 0, 0, 0,    &! T
-            & 0, 6, 6, 0, 6, 6, 0, 0, 0, 0,    &! U
-            & 0, 6, 6, 0, 6, 6, 0, 0, 0, 0,    &! V
-            & 0, 0, 0, 0,20, 0,20, 0, 0, 0,    &! E
-            & 0, 0, 0, 0,20, 0,20, 0, 0, 0,    &! HU
-            &20, 0, 0,20,20, 0, 0, 0, 0, 0,    &! SST
-            &20, 0, 0, 0, 0, 0, 0, 0, 0, 0,    &! SN
-            & 0, 0, 0, 0,20, 0, 0, 0, 0, 0,    &! Q
-            &20, 0, 0,20,20, 0, 0, 0, 0, 0,    &! T2m
-            &20, 0, 0,20,20, 0, 0, 0, 0, 0,    &! H2m
-            &20, 0, 0,20,20, 0, 0, 0, 0, 0,    &! U1m
-            &20, 0, 0,20,20, 0, 0, 0, 0, 0  /)  ! V1m
+INTEGER(KIND=JPIM) :: IND, IND2, J1, J2
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IND, IND2, J1, J2
-
+#include "abor1.intfb.h"
 
 !-------------------------------------------------------------------------
 !  - 1 -  Test de coherence entre les data et jpnotp, jpnvx et jpnvy
 !         ----------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CARATK',0,ZHOOK_HANDLE)
 IF ( JPNOTP /= 10.OR. JPNVX /= 13.OR. JPNVY /= 13 ) THEN
   WRITE (NULOUT,101) JPNOTP,JPNVX,JPNVY
   CALL ABOR1(' CARATK / jpnotp - jpnvx - jpnvy ')
 ENDIF
 
 101 FORMAT(' *** probleme PARAMETER dans CARATK *** ',/,&
-       &' on attend JPNOTP = 10 et JPNOTP vaut ',I2,/,&
-       &' on attend JPNVX  = 8  et JPNVX  vaut ',I2,/,&
-       &' on attend JPNVY  = 8  et JPNVY  vaut ',I2)
+ & ' on attend JPNOTP = 10 et JPNOTP vaut ',I2,/,&
+ & ' on attend JPNVX  = 8  et JPNVX  vaut ',I2,/,&
+ & ' on attend JPNVY  = 8  et JPNVY  vaut ',I2)  
 
 !-------------------------------------------------------------------------
 !  - 2 -  Initialisation du common qadore
@@ -165,10 +161,10 @@ DO J2 = 1 , JPNOTP
     NMXGSL(J1,J2) = IMXGSL(IND)
     NMXGQ (J1,J2) = IMXGQ (IND)
     QDISTR(J1,J2) = ZDISTR(IND)
-    QDISTV(J1,J2) = LOG(ZDISTV(IND)+_ONE_)
+    QDISTV(J1,J2) = LOG(ZDISTV(IND)+1.0_JPRB)
   ENDDO
 ENDDO
 
 !--------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CARATK',1,ZHOOK_HANDLE)
 END SUBROUTINE CARATK

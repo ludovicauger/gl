@@ -1,8 +1,8 @@
 SUBROUTINE opendb(cdname, cdstat, kinfo, kinfolen)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 implicit none
-INTEGER_M    , intent(in)    :: kinfolen
-INTEGER_M    , intent(inout) :: kinfo(kinfolen)
+INTEGER(KIND=JPIM)    , intent(in)    :: kinfolen
+INTEGER(KIND=JPIM)    , intent(inout) :: kinfo(kinfolen)
 character(len=*), intent(in) :: cdname
 character(len=*), intent(in) :: cdstat
 END SUBROUTINE opendb

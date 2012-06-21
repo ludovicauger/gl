@@ -7,7 +7,7 @@ SUBROUTINE cma_copy_buffer(log_io,&
      &actual_len, offset)
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMKEYS  , ONLY : JP_KEY_PTR,JP_KEY_LEN,JP_KEY_OWNER_PROC,&
             &JP_KEY_DEST_PROC
@@ -16,23 +16,23 @@ USE YOMKEYS  , ONLY : JP_KEY_PTR,JP_KEY_LEN,JP_KEY_OWNER_PROC,&
 IMPLICIT NONE
 
 
-INTEGER_M, intent(in)    :: log_io
-INTEGER_M, intent(in)    :: mypair, myproc
-INTEGER_M, intent(in)    :: dim1_obs, number_of_obs
-INTEGER_M, intent(in)    :: obs(:,:)
-INTEGER_M, intent(inout) :: k_obs
+INTEGER(KIND=JPIM), intent(in)    :: log_io
+INTEGER(KIND=JPIM), intent(in)    :: mypair, myproc
+INTEGER(KIND=JPIM), intent(in)    :: dim1_obs, number_of_obs
+INTEGER(KIND=JPIM), intent(in)    :: obs(:,:)
+INTEGER(KIND=JPIM), intent(inout) :: k_obs
 
-INTEGER_M, intent(in)    :: cmalength
-REAL_B, intent(in)       :: CMA_INPUT_ARRAY(:)
+INTEGER(KIND=JPIM), intent(in)    :: cmalength
+REAL(KIND=JPRB), intent(in)       :: CMA_INPUT_ARRAY(:)
 
-REAL_B, intent(out)      :: send_buffer(:)
-INTEGER_M, intent(out)   :: actual_len
-INTEGER_M, intent(inout) :: offset
+REAL(KIND=JPRB), intent(out)      :: send_buffer(:)
+INTEGER(KIND=JPIM), intent(out)   :: actual_len
+INTEGER(KIND=JPIM), intent(inout) :: offset
 
 
 ! === END OF INTERFACE BLOCK ===
-INTEGER_M :: msglen
-INTEGER_M :: k, owner_proc, dest_proc, i_ptrcma, report_len, limit
+INTEGER(KIND=JPIM) :: msglen
+INTEGER(KIND=JPIM) :: k, owner_proc, dest_proc, i_ptrcma, report_len, limit
 
 msglen = size(send_buffer)
 actual_len = 0

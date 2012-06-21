@@ -16,19 +16,19 @@ PROGRAM ecma2ecmascr_copy
 ! Author: Sami Saarinen, ECMWF, 16-Jan-2001
 !
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE odb_module
 
 implicit none
 
-INTEGER_M :: handle(2), npools(2), myproc, nrows, ncols, nra
-INTEGER_M :: rc, ntables, nmypools, jp, jt, poolno
+INTEGER(KIND=JPIM) :: handle(2), npools(2), myproc, nrows, ncols, nra
+INTEGER(KIND=JPIM) :: rc, ntables, nmypools, jp, jt, poolno
 character(len=64), allocatable :: ctables(:)
-REAL_B, allocatable :: x(:,:)
-INTEGER_M, allocatable :: mypools(:)
-INTEGER_M, external :: iargc
-INTEGER_M :: col(2), numargs, maxpools
+REAL(KIND=JPRB), allocatable :: x(:,:)
+INTEGER(KIND=JPIM), allocatable :: mypools(:)
+INTEGER(KIND=JPIM), external :: iargc
+INTEGER(KIND=JPIM) :: col(2), numargs, maxpools
 character(len=20) :: arg
 logical :: alter_update
 

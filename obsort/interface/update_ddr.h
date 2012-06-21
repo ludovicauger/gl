@@ -6,13 +6,13 @@ SUBROUTINE update_ddr(&
     &CMA_DDRS, CMA_ARRAY,&
     &mype)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
 logical, intent(in) :: update_timeslot_section
-INTEGER_M, intent(in) :: log_io, ddrlength, cmalength, cmanobs
-REAL_B,    intent(inout) :: CMA_DDRS(:, 0:)
-REAL_B,    intent(in) :: CMA_ARRAY(:)
-INTEGER_M, intent(in) :: mype
+INTEGER(KIND=JPIM), intent(in) :: log_io, ddrlength, cmalength, cmanobs
+REAL(KIND=JPRB),    intent(inout) :: CMA_DDRS(:, 0:)
+REAL(KIND=JPRB),    intent(in) :: CMA_ARRAY(:)
+INTEGER(KIND=JPIM), intent(in) :: mype
 END SUBROUTINE update_ddr

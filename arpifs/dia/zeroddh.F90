@@ -50,29 +50,26 @@ SUBROUTINE ZERODDH
 !        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMMDDH  , ONLY : NDHIDH   ,NDHCS    ,NDHCV    ,&
-            &NDHVV    ,NDHVS    ,NDHVFS
+ & NDHVV    ,NDHVS    ,NDHVFS  
 USE YOMTDDH  , ONLY : HDCVB0   ,HDCVB1   ,HDCS0    ,HDCS1
-
 
 IMPLICIT NONE
 
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IPLFIL, IPLVAR, JCV, JDHI, JROC
-
+INTEGER(KIND=JPIM) :: IPLFIL, IPLVAR, JCV, JDHI
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-
 
 !*
 !     ------------------------------------------------------------------
 !     0.- POINTEURS DE SEPARATION VARIABLES/TENDANCES-FLUX
 !       DERNIER MOT CONTENANT UNE VARIABLE VERTICALE
+IF (LHOOK) CALL DR_HOOK('ZERODDH',0,ZHOOK_HANDLE)
 IPLVAR = NDHVV*(NFLEVG+1)
 !       DERNIER MOT CONTENANT UN CHAMP
 IPLFIL = NDHCV*(NFLEVG+1)
@@ -83,13 +80,13 @@ IPLFIL = NDHCV*(NFLEVG+1)
 
 DO JDHI = 1, NDHIDH
   DO JCV = 1, IPLVAR
-    HDCVB1(JCV,JDHI) = _ZERO_
+    HDCVB1(JCV,JDHI) = 0.0_JPRB
   ENDDO
 ENDDO
 
 DO JDHI = 1, NDHIDH
   DO JCV = 1, NDHVS+NDHVFS
-    HDCS1(JCV,JDHI) = _ZERO_
+    HDCS1(JCV,JDHI) = 0.0_JPRB
   ENDDO
 ENDDO
 !*
@@ -108,5 +105,5 @@ DO JDHI = 1, NDHIDH
   ENDDO
 ENDDO
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('ZERODDH',1,ZHOOK_HANDLE)
 END SUBROUTINE ZERODDH

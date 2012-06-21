@@ -97,48 +97,40 @@ SUBROUTINE MXTURE(KLX,KVX,KVXS,KIX,KT,LDMT,PA,PB,PC,PY,PX)
 
 !     Modifications.
 !     --------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 #endif
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KIX
-INTEGER_M :: KLX
-INTEGER_M :: KT
-INTEGER_M :: KVX
-INTEGER_M :: KVXS
-
-!     DUMMY LOGICAL SCALARS
-LOGICAL LDMT
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVXS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KT 
+LOGICAL           ,INTENT(IN)    :: LDMT 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PA(KVX,KLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PB(KVX,KLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PC(KVX,KLX) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PY(KVXS,KLX,KIX) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PX(KVXS,KLX,KIX) 
 !     INPUT:
-REAL_B :: PA(KVX,KLX)
-REAL_B :: PB(KVX,KLX)
-REAL_B :: PC(KVX,KLX)
-REAL_B :: PY(KVXS,KLX,KIX)
 !     OUTPUT:
-REAL_B :: PX(KVXS,KLX,KIX)
+INTEGER(KIND=JPIM) :: IIX, IT, JI, JL, JV
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IIX, IT, JI, JL, JV
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZBB, ZCC
+REAL(KIND=JPRB) :: ZBB, ZCC
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
 
 !*       1.    PRELIMINARY INITIALISATIONS.
 !              ----------------------------
 
-
+IF (LHOOK) CALL DR_HOOK('MXTURE',0,ZHOOK_HANDLE)
 IIX=KIX-MOD(KIX,2)
 IT=MIN(3,MAX(-3,KT))
 IF (KT == 0.OR.KT == -1) IT=-2
@@ -147,7 +139,6 @@ IF (KT == 0.OR.KT == -1) IT=-2
 
 !*       2.    COMPUTATION OF PX.
 !              ------------------
-
 
 IF (IT == -3) THEN
 
@@ -187,7 +178,7 @@ IF (IT == -3) THEN
           ZCC=PC(JV,JL-2)
           PX(JV,JL,JI)=PY(JV,JL,JI)-ZBB*PX(JV,JL-1,JI)-ZCC*PX(JV,JL-2,JI)
           PX(JV,JL,JI+1)=PY(JV,JL,JI+1)&
-           &-ZBB*PX(JV,JL-1,JI+1)-ZCC*PX(JV,JL-2,JI+1)
+           & -ZBB*PX(JV,JL-1,JI+1)-ZCC*PX(JV,JL-2,JI+1)  
         ENDDO
       ENDDO
     ENDDO
@@ -235,10 +226,10 @@ ELSEIF (IT == -2) THEN
       DO JL=3,KLX
         DO JV=1,KVX
           PX(JV,JL,JI)=(PY(JV,JL,JI)-PC(JV,JL-2)*PX(JV,JL-2,JI)&
-           &-PB(JV,JL-1)*PX(JV,JL-1,JI))/PA(JV,JL)
+           & -PB(JV,JL-1)*PX(JV,JL-1,JI))/PA(JV,JL)  
           PX(JV,JL,JI+1)=(PY(JV,JL,JI+1)-PC(JV,JL-2)*PX(JV,JL-2,&
-           &JI+1)&
-           &-PB(JV,JL-1)*PX(JV,JL-1,JI+1))/PA(JV,JL)
+           & JI+1)&
+           & -PB(JV,JL-1)*PX(JV,JL-1,JI+1))/PA(JV,JL)  
         ENDDO
       ENDDO
     ENDDO
@@ -246,7 +237,7 @@ ELSEIF (IT == -2) THEN
       DO JL=3,KLX
         DO JV=1,KVX
           PX(JV,JL,JI)=(PY(JV,JL,JI)-PC(JV,JL-2)*PX(JV,JL-2,JI)&
-           &-PB(JV,JL-1)*PX(JV,JL-1,JI))/PA(JV,JL)
+           & -PB(JV,JL-1)*PX(JV,JL-1,JI))/PA(JV,JL)  
         ENDDO
       ENDDO
     ENDDO
@@ -290,7 +281,7 @@ ELSEIF (IT == 1) THEN
           ZCC=PC(JV,JL)/PA(JV,JL)
           PX(JV,JL,JI)=PY(JV,JL,JI)-ZBB*PX(JV,JL+1,JI)-ZCC*PX(JV,JL+2,JI)
           PX(JV,JL,JI+1)=PY(JV,JL,JI+1)&
-           &-ZBB*PX(JV,JL+1,JI+1)-ZCC*PX(JV,JL+2,JI+1)
+           & -ZBB*PX(JV,JL+1,JI+1)-ZCC*PX(JV,JL+2,JI+1)  
         ENDDO
       ENDDO
     ENDDO
@@ -323,16 +314,16 @@ ELSEIF (IT == 2) THEN
     DO JI=1,IIX,2
       DO JV=1,KVX
         PX(JV,KLX-1,JI)=&
-         &(PY(JV,KLX-1,JI)-PB(JV,KLX-1)*PX(JV,KLX,JI))/PA(JV,KLX-1)
+         & (PY(JV,KLX-1,JI)-PB(JV,KLX-1)*PX(JV,KLX,JI))/PA(JV,KLX-1)  
         PX(JV,KLX-1,JI+1)=&
-         &(PY(JV,KLX-1,JI+1)-PB(JV,KLX-1)*PX(JV,KLX,JI+1))/PA(JV,&
-         &KLX-1)
+         & (PY(JV,KLX-1,JI+1)-PB(JV,KLX-1)*PX(JV,KLX,JI+1))/PA(JV,&
+         & KLX-1)  
       ENDDO
     ENDDO
     DO JI=IIX+1,KIX
       DO JV=1,KVX
         PX(JV,KLX-1,JI)=&
-         &(PY(JV,KLX-1,JI)-PB(JV,KLX-1)*PX(JV,KLX,JI))/PA(JV,KLX-1)
+         & (PY(JV,KLX-1,JI)-PB(JV,KLX-1)*PX(JV,KLX,JI))/PA(JV,KLX-1)  
       ENDDO
     ENDDO
   ENDIF
@@ -342,10 +333,10 @@ ELSEIF (IT == 2) THEN
       DO JL=KLX-2,1,-1
         DO JV=1,KVX
           PX(JV,JL,JI)=(PY(JV,JL,JI)-PB(JV,JL)*PX(JV,JL+1,JI)&
-           &-PC(JV,JL)*PX(JV,JL+2,JI))/PA(JV,JL)
+           & -PC(JV,JL)*PX(JV,JL+2,JI))/PA(JV,JL)  
           PX(JV,JL,JI+1)=(PY(JV,JL,JI+1)-PB(JV,JL)*PX(JV,JL+1,JI+&
-           &1)&
-           &-PC(JV,JL)*PX(JV,JL+2,JI+1))/PA(JV,JL)
+           & 1)&
+           & -PC(JV,JL)*PX(JV,JL+2,JI+1))/PA(JV,JL)  
         ENDDO
       ENDDO
     ENDDO
@@ -353,7 +344,7 @@ ELSEIF (IT == 2) THEN
       DO JL=KLX-2,1,-1
         DO JV=1,KVX
           PX(JV,JL,JI)=(PY(JV,JL,JI)-PB(JV,JL)*PX(JV,JL+1,JI)&
-           &-PC(JV,JL)*PX(JV,JL+2,JI))/PA(JV,JL)
+           & -PC(JV,JL)*PX(JV,JL+2,JI))/PA(JV,JL)  
         ENDDO
       ENDDO
     ENDDO
@@ -397,7 +388,7 @@ ELSEIF (IT == 3) THEN
           ZCC=PC(JV,JL)
           PX(JV,JL,JI)=PY(JV,JL,JI)-ZBB*PX(JV,JL+1,JI)-ZCC*PX(JV,JL+2,JI)
           PX(JV,JL,JI+1)=PY(JV,JL,JI+1)&
-           &-ZBB*PX(JV,JL+1,JI+1)-ZCC*PX(JV,JL+2,JI+1)
+           & -ZBB*PX(JV,JL+1,JI+1)-ZCC*PX(JV,JL+2,JI+1)  
         ENDDO
       ENDDO
     ENDDO
@@ -418,7 +409,6 @@ ENDIF
 !*       3.    FINAL MEMORY TRANSFER.
 !              ----------------------
 
-
 IF (LDMT) THEN
   DO JI=1,KIX
     DO JL=1,KLX
@@ -431,8 +421,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('MXTURE',1,ZHOOK_HANDLE)
 END SUBROUTINE MXTURE
-
-
 

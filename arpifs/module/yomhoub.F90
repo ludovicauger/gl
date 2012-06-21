@@ -1,7 +1,6 @@
 MODULE YOMHOUB
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -15,13 +14,12 @@ SAVE
 ! HOUBUF(NLENHOUB)           : buffer
 ! NSTAHOUB(NVMODM*(NXMAX+1)) : start adresses for packets within buffer
 
-INTEGER_M :: NLENHOUB
+INTEGER(KIND=JPIM) :: NLENHOUB
 
-REAL_B,ALLOCATABLE:: HOUBUF(:)
-INTEGER_M,ALLOCATABLE:: NSTAHOUB(:)
+REAL(KIND=JPRB),ALLOCATABLE:: HOUBUF(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NSTAHOUB(:)
 
 !      containing pointers
-
 
 !     ------------------------------------------------------------------
 END MODULE YOMHOUB

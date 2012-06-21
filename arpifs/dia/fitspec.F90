@@ -1,6 +1,7 @@
 SUBROUTINE FITSPEC(KSMAX,KSPEC2G,PSPEC,KSTRUNK,PBETA0,PBETA1)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 #ifdef DOC
 
@@ -14,7 +15,6 @@ SUBROUTINE FITSPEC(KSMAX,KSPEC2G,PSPEC,KSTRUNK,PBETA0,PBETA1)
 !               produces an optimal P (-PBETA1) based on the field
 !               itself.
 
-
 !**   Interface.
 !     ----------
 !        *CALL* *FITSPEC(...)
@@ -26,7 +26,6 @@ SUBROUTINE FITSPEC(KSMAX,KSPEC2G,PSPEC,KSTRUNK,PBETA0,PBETA1)
 !                                         part of spectrum
 !                               PBETA0  - linear fit par.  (output)
 !                               PBETA1  - linear fit par.  (output)
-
 
 !        Implicit arguments :  
 !        --------------------
@@ -62,32 +61,29 @@ SUBROUTINE FITSPEC(KSMAX,KSPEC2G,PSPEC,KSTRUNK,PBETA0,PBETA1)
 !       Original : 94-05-05
 !       Modified 95-06-06 by L.Isaksen : Reordering of spectral arrays
 !       Modified 02-04-03 Y. Tremolet  : Resolution different from NSMAX
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M, INTENT(IN) :: KSMAX, KSPEC2G, KSTRUNK
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSPEC2G 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSMAX 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPEC(KSPEC2G) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTRUNK 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBETA0 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBETA1 
+REAL(KIND=JPRB) :: ZW(0:KSMAX),ZNORM(0:KSMAX)
 
-!     DUMMY REAL SCALARS
-REAL_B :: PBETA0
-REAL_B :: PBETA1
+INTEGER(KIND=JPIM) :: INM, ISMIN, JIR, JM, JN
+INTEGER(KIND=JPIM) :: IASM0G(0:KSMAX)
 
-
-REAL_B :: PSPEC(KSPEC2G)
-REAL_B :: ZW(0:KSMAX),ZNORM(0:KSMAX)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: INM, ISMIN, JIR, JM, JN
-INTEGER_M :: IASM0G(0:KSMAX)
-
-!     LOCAL REAL SCALARS
-REAL_B :: Z, ZEPS, ZSUM1, ZSUM2, ZWSUM, ZX, ZXMW, ZY, ZYMW, ZZ
-
+REAL(KIND=JPRB) :: Z, ZEPS, ZSUM1, ZSUM2, ZWSUM, ZX, ZXMW, ZY, ZYMW, ZZ
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('FITSPEC',0,ZHOOK_HANDLE)
 inm=1
 DO JM=0,KSMAX
   IASM0G(JM)=inm
@@ -97,9 +93,7 @@ ENDDO
 !*       1.    BEST FIT.
 !              ---------
 
-
 !*       1.1   INITIAL COMPUTATIONS
-
 
 ISMIN = KSTRUNK+1
 ZEPS  = EPSILON(Z)
@@ -114,7 +108,7 @@ ENDDO
 !*       1.3   COMPUTE NORMS
 
 DO JN=ISMIN,KSMAX
-  ZNORM(JN) = _ZERO_
+  ZNORM(JN) = 0.0_JPRB
 ENDDO
 DO JM=0,KSMAX
   DO JIR=0,MIN(1,JM)
@@ -133,9 +127,9 @@ ENDDO
 
 !*       1.4   LINEAR FIT
 
-ZXMW  = _ZERO_
-ZYMW  = _ZERO_
-ZWSUM = _ZERO_
+ZXMW  = 0.0_JPRB
+ZYMW  = 0.0_JPRB
+ZWSUM = 0.0_JPRB
 DO JN=ISMIN,KSMAX
   ZX    = LOG(REAL(JN*(JN+1),JPRB))
   ZY    = LOG(ZNORM(JN))
@@ -145,8 +139,8 @@ DO JN=ISMIN,KSMAX
 ENDDO
 ZXMW  = ZXMW/ZWSUM
 ZYMW  = ZYMW/ZWSUM
-ZSUM1 = _ZERO_
-ZSUM2 = _ZERO_
+ZSUM1 = 0.0_JPRB
+ZSUM2 = 0.0_JPRB
 DO JN=ISMIN,KSMAX
   ZX    = LOG(REAL(JN*(JN+1),JPRB))
   ZY    = LOG(ZNORM(JN))
@@ -159,5 +153,5 @@ PBETA0 = ZYMW-PBETA1*ZXMW
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('FITSPEC',1,ZHOOK_HANDLE)
 END SUBROUTINE FITSPEC

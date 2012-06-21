@@ -1,7 +1,8 @@
-SUBROUTINE EXTGPF (KFIELDS,PGPBUF,KFLDPTP,KSTAF,PREALG,KNFL,KDIMG,KNFD,&
- &KFLDOFF,LDCOM)
+SUBROUTINE EXTGPF (KFIELDS,YD_PGPBUF,KFLDPTP,KSTAF,PREALG,KNFL,KDIMG,KNFD,&
+ & KFLDOFF,LDCOM)  
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NPROMA
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTMX
@@ -54,11 +55,9 @@ USE YOMCT0   , ONLY : NPROC
 !     Externals.
 !     ----------
 
-
 !     Reference.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
-
 
 !     Author.
 !     -------
@@ -75,45 +74,46 @@ USE YOMCT0   , ONLY : NPROC
 !    R. El Khatib : 00-11-02 Optional communications included so the output 
 !     array can really be a global output array 
 !    R. El Khatib : 01-01-17 Remove SM aspect
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-
-TYPE(gridpoint_buffer), INTENT(IN)  :: PGPBUF
-INTEGER_M,INTENT(IN)  :: KFIELDS,KSTAF,KNFL,KDIMG
-INTEGER_M,INTENT(IN)  :: KFLDPTP(PGPBUF%IFIELDS)
-INTEGER_M,INTENT(IN)  :: KNFD(NPROC), KFLDOFF(NPROC)
-LOGICAL,  INTENT(IN)  :: LDCOM
-REAL_B   ,INTENT(OUT) :: PREALG(KDIMG,KNFL)
-
-
-
+TYPE(GRIDPOINT_BUFFER),INTENT(IN)    :: YD_PGPBUF 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNFL 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDIMG 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDPTP(YD_PGPBUF%IFIELDS) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTAF 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PREALG(KDIMG,KNFL) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNFD(NPROC) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDOFF(NPROC) 
+LOGICAL           ,INTENT(IN)    :: LDCOM 
 ! === END OF INTERFACE BLOCK ===
-REAL_B :: ZGPP(NPROMA,PGPBUF%IFIELDS)
-REAL_B :: ZREALL(NGPTOT,KFIELDS)
+REAL(KIND=JPRB) :: ZGPP(NPROMA,YD_PGPBUF%IFIELDS)
+REAL(KIND=JPRB) :: ZREALL(NGPTOT,KFIELDS)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IEND, IGL1, IGL2, IGLEN, IGLST, &
-             &INDEX, IPCT, IROF, IST, JF, JGL, &
-             &JJPCT, JLON, JKGLO, JROF
-
+INTEGER(KIND=JPIM) :: IEND, IPCT, IST, JF, JKGLO, JROF
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "sc2rdg.h"
 END INTERFACE
+
+#include "diwrgrfp.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       1.     COPY FROM NPROMA FORMAT TO FIELD FORMAT 
 !               ----------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('EXTGPF',0,ZHOOK_HANDLE)
 IST=1
 IPCT=1
 DO JKGLO=1,NGPTOT,NPROMA
   IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-  CALL SC2RDG(PGPBUF,IPCT,JKGLO,IST,IEND,ZGPP)
+  CALL SC2RDG(YD_PGPBUF,IPCT,JKGLO,IST,IEND,ZGPP)
   DO JF=1,KFIELDS
     DO JROF=IST,IEND
       ZREALL(JROF+JKGLO-1,JF)=ZGPP(JROF,KFLDPTP(JF+KSTAF-1))
@@ -131,7 +131,7 @@ IF (LDCOM) THEN
 ! (for post-processing only here, but it can easily be generalized)
 
   CALL DIWRGRFP(PREALG,ZREALL,KFIELDS,KDIMG,NGPTOT,NGPTOTMX,&
-   &NFPRGPIND,NFPRGPNUM,KNFL,KNFD,KFLDOFF)
+   & NFPRGPIND,NFPRGPNUM,KNFL,KNFD,KFLDOFF)  
 
 ELSE
  
@@ -143,5 +143,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('EXTGPF',1,ZHOOK_HANDLE)
 END SUBROUTINE EXTGPF

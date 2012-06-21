@@ -31,7 +31,6 @@ SUBROUTINE OBSCHAR(CDSET,KOBTYP,KCDTYP,PLAT,PLON,KOBCHAR,KSET)
 
 !        AN OBSERVATION CHARACTERISTIC IS SET.
 
-
 !     EXTERNALS
 !     ---------
 
@@ -39,46 +38,35 @@ SUBROUTINE OBSCHAR(CDSET,KOBTYP,KCDTYP,PLAT,PLON,KOBCHAR,KSET)
 
 !     MODIFICATIONS
 !     -------------
-
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC   ,NINSTBP  ,NINSTOC  ,&
-            &NRETTBP  ,NRETTOC  ,NARETBP  ,NARETOC
+ & NRETTBP  ,NRETTOC  ,NARETBP  ,NARETOC  
 USE YOMANCS  , ONLY : NMDI     ,NBITS    ,RADIANS  ,RTT      ,&
-            &R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES    ,&
-            &RTWAT    ,RTICE    ,EPSMAC
+ & R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES    ,&
+ & RTWAT    ,RTICE      
 USE YOMLUN   , ONLY : NULOUT
-
 
 IMPLICIT NONE
 
+CHARACTER(LEN=*)  ,INTENT(IN)    :: CDSET 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOBTYP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCDTYP 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KOBCHAR 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KSET 
+INTEGER(KIND=JPIM) :: IBITBP, IBITOC
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KCDTYP
-INTEGER_M :: KOBCHAR
-INTEGER_M :: KOBTYP
-INTEGER_M :: KSET
+REAL(KIND=JPRB) ::  Z_PDD, Z_PFF, Z_PTARG
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY REAL SCALARS
-REAL_B :: PLAT
-REAL_B :: PLON
-
-CHARACTER*(*)CDSET
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IBITBP, IBITOC, KBP, KVAL, KVAR
-
-!     LOCAL REAL SCALARS
-REAL_B :: PCONF, PDD, PFF, PTARG
-
-
-
-
-
+#include "abor1.intfb.h"
 
 !-----------------------------------------------------------------------
 
@@ -86,6 +74,7 @@ REAL_B :: PCONF, PDD, PFF, PTARG
 !        1.             WHAT OBSERVATION CHARACTERISTICS?
 !                       ---------------------------------
 
+IF (LHOOK) CALL DR_HOOK('OBSCHAR',0,ZHOOK_HANDLE)
 IBITBP = 0
 IBITOC = 0
 
@@ -129,9 +118,7 @@ ENDIF
 !        2.             SET OBSERVATION CHARACTERISTICS
 !                       -------------------------------
 
-
 !*          2.1         CHECK BIT DEFINITIONS
-
 
 !*          2.1.1       CHECK IF DEFINED AT ALL
 
@@ -152,7 +139,7 @@ ENDIF
 IF(KSET > NBITS (IBITOC))              THEN
   WRITE(NULOUT,'(''0WARNING IN SUBROUTINE OBSCHAR'')')
   WRITE(NULOUT,'('' VALUE TO BE PACKED LARGER THEN'',&
-   &'' NO. OF BITS RESERVED'')')
+   & '' NO. OF BITS RESERVED'')')  
   WRITE(NULOUT,'('' ALL BITS SET TO 1'')')
   WRITE(NULOUT,'('' OBS. TYPE  : '',I10)')   KOBTYP
   WRITE(NULOUT,'('' CODE TYPE  : '',I10)')   KCDTYP
@@ -173,5 +160,5 @@ KOBCHAR = INSERT(KOBCHAR,KSET,IBITBP)
 !        3.             RETURN
 !                       ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('OBSCHAR',1,ZHOOK_HANDLE)
 END SUBROUTINE OBSCHAR

@@ -1,31 +1,32 @@
 SUBROUTINE CVA1
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
-USE YOMVAR   , ONLY : LTRREF   ,LAVCGL
-USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,LOBS     ,NPROC    ,&
-           &LOBSREF  ,LELAM
+USE YOMVAR   , ONLY :    LAVCGL
+USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,LOBS     ,&
+ & LOBSREF    
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT1   , ONLY : N1POS    ,LRFILAF
 USE YOMLUN   , ONLY : NULOUT
 USE YOMECTAB , ONLY : NTSLOTNO
 USE YOEPHY   , ONLY : LEPHYS   ,LECOND   ,LECUMF   ,&
-           &LEDCLD   ,LEEVAP   ,LEGWDG   ,LEOZOC   ,LEQNGT   ,&
-           &LERADI   ,LERADS   ,LESICE   ,&
-           &LESURF   ,LEVDIF   ,LAGPHY
+ & LEDCLD   ,LEEVAP   ,LEGWDG   ,LEOZOC   ,LEQNGT   ,&
+ & LERADI   ,LERADS   ,LESICE   ,&
+ & LESURF   ,LEVDIF   ,LAGPHY  
 USE YOPHLC   , ONLY : LSPHLC   ,LVDFLC   ,LSDRLC   ,LZMCON   ,LKEXP
 USE YOPHNC   , ONLY : LETRAJP  ,LERADSW2
 USE YOMVRTL  , ONLY : L131TL   ,LDRYTL
 USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LCVRA    ,LGWD     ,&
-           &LHMTO    ,LNEBCO   ,LNEBT    ,LRAY     ,LSFHYD   ,&
-           &LSTRA    ,LTHERMO  ,LVDIF    ,LNEBN    ,LCVPP
+ & LHMTO    ,LNEBCO   ,LNEBT    ,LRAY     ,LSFHYD   ,&
+ & LSTRA    ,LTHERMO  ,LVDIF    ,LNEBN    ,LCVPP  
 USE YOMPHY0  , ONLY : USURIC   ,ECMNP    ,ALMAV    ,BEDIFV   ,UHDIFV
 USE YOMPHY2  , ONLY : XMULAF
 USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS
 USE YOMDYN   , ONLY : LFREIN   ,LFREINF  ,LCHDIF
 USE TRAJECTORY, ONLY: LTRAJSAVE, LTRAJSAVE_SLAG, LTRAJSAVE_PHYS, LTRAJSAVE_CST
-USE YOMCST   , ONLY : RV, RD, RCPV, RCPD
+USE YOMCST   , ONLY : RV, RD
 USE YOERAD   , ONLY : NSW      ,NTSW
 USE YOMSKF   , ONLY : LROKF
 USE GFL_SUBS ,ONLY  : DEACT_CLOUD_GFL
@@ -99,6 +100,7 @@ USE GFL_SUBS ,ONLY  : DEACT_CLOUD_GFL
 !        P.Moll      : 99-08-03 - previous call of SUCOS if MF  
 !        Y.Tremolet  : 00-06-16 - Split into CVA1, CVA2 and FORECAST_ERROR.
 !        C. Temperton: 00-11-06 - bugfix for ozone advection.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
@@ -110,6 +112,20 @@ IMPLICIT NONE
 !        1.    Initialize level 1 commons.
 !              ---------------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "cnt2.intfb.h"
+#include "cva2.intfb.h"
+#include "forecast_error.intfb.h"
+#include "rokfcovar.intfb.h"
+#include "su1yom.intfb.h"
+#include "suaersn.intfb.h"
+#include "suclopn.intfb.h"
+#include "sucos.intfb.h"
+#include "suobs.intfb.h"
+#include "suslb.intfb.h"
+#include "suswn.intfb.h"
+IF (LHOOK) CALL DR_HOOK('CVA1',0,ZHOOK_HANDLE)
 CALL GSTATS(20,0)
 
 CALL GSTATS(1847,0)
@@ -119,7 +135,7 @@ CALL GSTATS(1847,0)
 !                 -----------------
 
 WRITE(NULOUT,*) '--- Variational job : setup observations ',&
- &'----------------------------------'
+ & '----------------------------------'  
 
 !       Define time slot
 IF((NCONF == 131.AND.NSTOP == 0))    THEN
@@ -131,7 +147,7 @@ IF (LOBS) CALL SUOBS
 !     ------------------------------------------------------------------
 
 WRITE(NULOUT,*) '--- Variational job : setup initial fields ',&
-                &'----------------------------'
+ & '----------------------------'  
 
 CALL SU1YOM     ! Calls SUVAZX
 
@@ -142,7 +158,7 @@ CALL SU1YOM     ! Calls SUVAZX
 
 IF(NCONF == 131) THEN
   WRITE(NULOUT,*) '--- Variational job : setup linearization ',&
-   &'trajectory -----------------------'
+   & 'trajectory -----------------------'  
 
   IF (LOBS) THEN
     LOBSREF=.TRUE.
@@ -196,8 +212,8 @@ IF(NCONF == 131) THEN
 
       IF (LETRAJP.AND.LSPHLC) THEN
         WRITE(NULOUT,*)&
-         &' LINEAR PHYSICS ACTIVATED ',&
-         &' ==> SIMPLIFIED VERTICAL DIFFUSION SET TO FALSE '
+         & ' LINEAR PHYSICS ACTIVATED ',&
+         & ' ==> SIMPLIFIED VERTICAL DIFFUSION SET TO FALSE '  
       ENDIF
 
       IF (LETRAJP) THEN
@@ -235,8 +251,8 @@ IF(NCONF == 131) THEN
         LNEIGE=.TRUE.
         LSPHLC=.FALSE.
         ECMNP=7000._JPRB
-        USURIC=_ZERO_
-        XMULAF=_ZERO_
+        USURIC=0.0_JPRB
+        XMULAF=0.0_JPRB
         ALMAV=75.
         BEDIFV=0.4
         UHDIFV=4.E-04
@@ -264,7 +280,7 @@ ENDIF
 
 IF (LAVCGL) THEN
   CALL FORECAST_ERROR
-ELSE IF (LROKF) THEN
+ELSEIF (LROKF) THEN
   CALL ROKFCOVAR
 ELSE
   CALL CVA2
@@ -275,5 +291,5 @@ ENDIF
 WRITE(NULOUT,*) '--- End of variational job.-------------------'
 CALL GSTATS(20,1)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CVA1',1,ZHOOK_HANDLE)
 END SUBROUTINE CVA1

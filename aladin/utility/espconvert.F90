@@ -1,8 +1,8 @@
 SUBROUTINE ESPCONVERT(LDMODEL_TO_FILE)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : LELAM
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPUB     ,SPVB
 USE YOMDIM   , ONLY : NSPEC2   ,NFLEVL   ,NFLSUR
 
@@ -22,7 +22,6 @@ USE YOMDIM   , ONLY : NSPEC2   ,NFLEVL   ,NFLSUR
 !        Explicit arguments :
 !        --------------------
 !           LDMODEL_TO_FILE : .TRUE. to convert from model to file
-
 
 !        Implicit arguments :
 !        --------------------
@@ -49,19 +48,17 @@ USE YOMDIM   , ONLY : NSPEC2   ,NFLEVL   ,NFLSUR
 !     --------------
 !        Original : 98-03-30
 !    R. El Khatib : 03-05-14 New interfaces euvgeovd/evduvgeo
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
-LOGICAL,     INTENT(IN) :: LDMODEL_TO_FILE
+LOGICAL           ,INTENT(IN)    :: LDMODEL_TO_FILE 
+REAL(KIND=JPRB), ALLOCATABLE :: ZSPUGEO(:,:), ZSPVGEO(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSPVOR (:,:), ZSPDIV (:,:)
 
-REAL_B, ALLOCATABLE :: ZSPUGEO(:,:), ZSPVGEO(:,:)
-REAL_B, ALLOCATABLE :: ZSPVOR (:,:), ZSPDIV (:,:)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JJ, JLEV
-
+INTEGER(KIND=JPIM) :: JJ, JLEV
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "evduvgeo.h"
@@ -69,7 +66,7 @@ INTERFACE
 END INTERFACE
 !      -----------------------------------------------------------
 
-
+IF (LHOOK) CALL DR_HOOK('ESPCONVERT',0,ZHOOK_HANDLE)
 IF (LDMODEL_TO_FILE) THEN
 
 !*       1.    FROM MODEL FIELDS TO FILE
@@ -109,5 +106,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('ESPCONVERT',1,ZHOOK_HANDLE)
 END SUBROUTINE ESPCONVERT

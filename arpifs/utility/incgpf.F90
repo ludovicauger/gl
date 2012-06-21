@@ -1,4 +1,4 @@
-SUBROUTINE INCGPF(KFIELDS,PGPBUF,KFLDPTP,KSTAF,PREAL)
+SUBROUTINE INCGPF(KFIELDS,YD_PGPBUF,KFLDPTP,KSTAF,PREAL)
 
 !**** *INCGPF*  - include 2-D fields into array/workfile
 
@@ -31,11 +31,9 @@ SUBROUTINE INCGPF(KFIELDS,PGPBUF,KFLDPTP,KSTAF,PREAL)
 !     Externals.
 !     ----------
 
-
 !     Reference.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
-
 
 !     Author.
 !     -------
@@ -49,31 +47,27 @@ SUBROUTINE INCGPF(KFIELDS,PGPBUF,KFLDPTP,KSTAF,PREAL)
 !            non polar values are stored in the elements 1 to NGPTOTG of PREAL,
 !            only non polar values are written on PGPBUF.
 !        Modified 98-12-15 by R. El Khatib : Poles aspect fully removed
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NPROMA
 USE YOMGEM   , ONLY : NGPTOT
 USE GRIDPOINT_BUFFERS , ONLY : gridpoint_buffer
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
+TYPE(GRIDPOINT_BUFFER),INTENT(INOUT) :: YD_PGPBUF 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDPTP(YD_PGPBUF%IFIELDS) 
+INTEGER(KIND=JPIM)               :: KSTAF ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PREAL(NGPTOT,KFIELDS) 
+REAL(KIND=JPRB) :: ZGPP(NPROMA,YD_PGPBUF%IFIELDS)
 
-TYPE(gridpoint_buffer), INTENT(INOUT) :: PGPBUF
-INTEGER_M, INTENT(IN)  :: KFIELDS, KSTAF
-INTEGER_M, INTENT(IN)  :: KFLDPTP(PGPBUF%IFIELDS)
-REAL_B,    INTENT(IN)  :: PREAL(NGPTOT,KFIELDS)
-
-REAL_B :: ZGPP(NPROMA,PGPBUF%IFIELDS)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IEND, IGL1, IGL2, IGLEN, IGLST, IMAXRECS,&
-             &INDEX, IPCT, IREADS, IROF, IST, JF, JGL, &
-             &JJPCT, JKGLO, JLON, JROF
-
-!     LOCAL REAL SCALARS
+INTEGER(KIND=JPIM) :: IEND, IPCT, IST, JF, JKGLO, JROF
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
 INTERFACE
@@ -83,28 +77,27 @@ END INTERFACE
 
 !     ------------------------------------------------------------------
 
-
 !*       1.    COPY FROM LOCAL FIELD FORMAT TO NPROMA FORMAT
 !              ---------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('INCGPF',0,ZHOOK_HANDLE)
 IST=1
 IPCT=1
 DO JKGLO=1,NGPTOT,NPROMA
   IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-  IF (KFIELDS /= PGPBUF%IFIELDS) THEN
+  IF (KFIELDS /= YD_PGPBUF%IFIELDS) THEN
     !           Read the fields that will not be overwritten
-    CALL SC2RDG(PGPBUF,IPCT,JKGLO,IST,IEND,ZGPP)
+    CALL SC2RDG(YD_PGPBUF,IPCT,JKGLO,IST,IEND,ZGPP)
   ENDIF
   DO JF=1,KFIELDS
     DO JROF=IST,IEND
       ZGPP(JROF,KFLDPTP(JF))=PREAL(JROF+JKGLO-1,JF)
     ENDDO
   ENDDO
-  CALL SC2WRG(PGPBUF,IPCT,JKGLO,IST,IEND,ZGPP)
+  CALL SC2WRG(YD_PGPBUF,IPCT,JKGLO,IST,IEND,ZGPP)
 ENDDO
-
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('INCGPF',1,ZHOOK_HANDLE)
 END SUBROUTINE INCGPF

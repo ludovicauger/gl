@@ -1,4 +1,4 @@
-SUBROUTINE OPM(PX,PY)
+SUBROUTINE OPM(YD_PX,YD_PY)
 
 !**** *OPM*  - Matrix M in Lanczos code (A*x=l*M*x)
 
@@ -41,28 +41,36 @@ SUBROUTINE OPM(PX,PY)
 !        Jan Barkmeijer : 96-10-21 option to evaluate the Hessian
 !        M.Hamrud       : 98-01-10 Extend use of parallel vectors
 !        Y.Tremolet     : 02-08-08 control_vectors and clean up
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,LSIMOB
 USE YOMLUN   , ONLY : NULOUT
 USE YOMSP    , ONLY : SPQ
-USE YOMCVA   , ONLY : SCALPSQRT_DV,RSCALPSQRT_DV
+USE YOMCVA   , ONLY : YSCALPSQRT,YRSCALPSQRT
 USE YOMVAR   , ONLY : NSIM4D
 USE YOMLCZ   , ONLY : NLANTYPE ,NWTRMIN0 ,NWTRMAX0 ,COEQTERM ,&
-            &LSPTRLC0, NOPMSTOP ,VAZX0    ,VAZG0    ,LJACDAV
+ & LSPTRLC0, NOPMSTOP ,YVAZX0    ,YVAZG0    ,LJACDAV  
 USE YOMJG    , ONLY : LSUBBG
 USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
-TYPE(CONTROL_VECTOR), INTENT(IN)    :: PX
-TYPE(CONTROL_VECTOR), INTENT(INOUT) :: PY
+TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PX 
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PY 
+REAL(KIND=JPRB) :: ZF, ZPS
+INTEGER(KIND=JPIM) :: ISTOPJ ,ICONF, IDUM
+TYPE(CONTROL_VECTOR) :: YL_ZVAZY,YL_ZVAZH
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-REAL_B :: ZF, ZPS
-INTEGER_M :: ISTOPJ ,ICONF, IDUM
-TYPE(CONTROL_VECTOR) :: ZVAZY,ZVAZH
+#include "cain.intfb.h"
+#include "cainin.intfb.h"
+#include "sim4d.intfb.h"
+#include "sptrlcz.intfb.h"
+#include "suscal.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -70,6 +78,7 @@ TYPE(CONTROL_VECTOR) :: ZVAZY,ZVAZH
 !     -------------------------------------
 
 !---------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('OPM',0,ZHOOK_HANDLE)
 WRITE(NULOUT,*) 'SUBROUTINE OPM'
 IF (LJACDAV) THEN
   ICONF =NCONF
@@ -77,11 +86,11 @@ IF (LJACDAV) THEN
   NSTOP=NOPMSTOP
 ENDIF
 
-CALL ALLOCATE_CTLVEC(ZVAZY)
-CALL ALLOCATE_CTLVEC(ZVAZH)
+CALL ALLOCATE_CTLVEC(YL_ZVAZY)
+CALL ALLOCATE_CTLVEC(YL_ZVAZH)
 !---------------------------------------------------------   
 
-PY=PX
+YD_PY=YD_PX
 
 !     -------------------------------------------------------------------
 
@@ -91,18 +100,18 @@ IF (NLANTYPE==6 .OR. NLANTYPE==8) THEN
 
 !*  copy of the input vector
 
-  ZVAZY=PX
+  YL_ZVAZY=YD_PX
 
   IF (LJACDAV.AND.LSPTRLC0) THEN
-    CALL SPTRLCZ(ZVAZY,NWTRMIN0,NWTRMAX0)
+    CALL SPTRLCZ(YL_ZVAZY,NWTRMIN0,NWTRMAX0)
   ENDIF
 
 ! setting q to zero
 
   IF (LJACDAV .AND. ABS(COEQTERM)<TINY(COEQTERM)) THEN
-    CALL CAIN (ZVAZY)
-    SPQ(:,:)=_ZERO_
-    CALL CAININ (ZVAZY)
+    CALL CAIN (YL_ZVAZY)
+    SPQ(:,:)=0.0_JPRB
+    CALL CAININ (YL_ZVAZY)
   ENDIF 
 
 ! nconf=131 is essential
@@ -116,32 +125,32 @@ IF (NLANTYPE==6 .OR. NLANTYPE==8) THEN
 
 ! scale to avoid rounding error problems
 
-  ZPS = SQRT(DOT_PRODUCT (ZVAZY,ZVAZY))
-  IF (ZPS > SQRT(TINY(ZPS))) ZVAZY%data=ZVAZY%data/ZPS
+  ZPS = SQRT(DOT_PRODUCT (YL_ZVAZY,YL_ZVAZY))
+  IF (ZPS > SQRT(TINY(ZPS))) YL_ZVAZY%data=YL_ZVAZY%data/ZPS
 
-  ZVAZY%data=ZVAZY%data*RSCALPSQRT_DV%data
+  YL_ZVAZY%data=YL_ZVAZY%data*YRSCALPSQRT%data
 
 !* compute the second gradient ZVAZH needed for the Hessian
 
-  ZVAZY%data = ZVAZY%data + VAZX0%data
+  YL_ZVAZY%data = YL_ZVAZY%data + YVAZX0%data
 
   IDUM=-999
-  CALL SIM4D(4,IDUM,ZVAZY,ZF,ZVAZH,NSIM4D)
+  CALL SIM4D(4,IDUM,YL_ZVAZY,ZF,YL_ZVAZH,NSIM4D)
 
-! VAZG0 is the gradient at VAZX0
+! YVAZG0 is the gradient at YVAZX0
 
-  ZVAZH%data=ZPS*(ZVAZH%data-VAZG0%data)
+  YL_ZVAZH%data=ZPS*(YL_ZVAZH%data-YVAZG0%data)
 
-  PY%data=_HALF_*ZVAZH%data*SCALPSQRT_DV%data
+  YD_PY%data=0.5_JPRB*YL_ZVAZH%data*YSCALPSQRT%data
 
   IF (LJACDAV .AND. ABS(COEQTERM)<TINY(COEQTERM)) THEN
-    CALL CAIN (PY)
-    SPQ(:,:)=_ZERO_
-    CALL CAININ (PY)
+    CALL CAIN (YD_PY)
+    SPQ(:,:)=0.0_JPRB
+    CALL CAININ (YD_PY)
   ENDIF
 
   IF(LJACDAV .AND. LSPTRLC0) THEN
-    CALL SPTRLCZ(PY,NWTRMIN0,NWTRMAX0)
+    CALL SPTRLCZ(YD_PY,NWTRMIN0,NWTRMAX0)
   ENDIF
 
 ENDIF
@@ -158,11 +167,11 @@ IF (LJACDAV) THEN
   NSIM4D=20
 ENDIF
 
-CALL DEALLOCATE_CTLVEC(ZVAZY)
-CALL DEALLOCATE_CTLVEC(ZVAZH)
+CALL DEALLOCATE_CTLVEC(YL_ZVAZY)
+CALL DEALLOCATE_CTLVEC(YL_ZVAZH)
 
 !     ------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('OPM',1,ZHOOK_HANDLE)
 END SUBROUTINE OPM
 !     ------------------------------------------------------------------
 

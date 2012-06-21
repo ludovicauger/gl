@@ -1,7 +1,7 @@
 !+ Atmospheric profile constants
 !
 MODULE PRFCON
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 
   ! Description:
   ! Atmospheric profile constants
@@ -26,23 +26,23 @@ MODULE PRFCON
   IMPLICIT NONE
 
   ! Global scalars:
-  INTEGER_M :: nrttov     ! RTTOV version number
-  INTEGER_M :: nlevw1     ! Upper level for water vapour extrapolation
-  INTEGER_M :: nlevw2     ! Lower level for water vapour extrapolation
-  INTEGER_M :: nlevw      ! Upper level for water vapour transmittance 
+  INTEGER(KIND=JPIM) :: nrttov     ! RTTOV version number
+  INTEGER(KIND=JPIM) :: nlevw1     ! Upper level for water vapour extrapolation
+  INTEGER(KIND=JPIM) :: nlevw2     ! Lower level for water vapour extrapolation
+  INTEGER(KIND=JPIM) :: nlevw      ! Upper level for water vapour transmittance 
                         ! calculation (assumed transmittance=1. above this).
   LOGICAL :: advsnd     ! Advanced sounders flag
 
-  REAL_B :: wmin          ! Min water vapour specific humidity; in g/kg
-  REAL_B :: ozmin1        ! Minimum ozone value in ppmv set in rttvi
+  REAL(KIND=JPRB) :: wmin          ! Min water vapour specific humidity; in g/kg
+  REAL(KIND=JPRB) :: ozmin1        ! Minimum ozone value in ppmv set in rttvi
 
   ! Global arrays:
-  REAL_B :: xpres(jplev)  ! Standard pressure levels for transmittance
+  REAL(KIND=JPRB) :: xpres(jplev)  ! Standard pressure levels for transmittance
                         ! (and, currently, radiative transfer)
                         ! calculation; from top down; in mb=hpa.
-  REAL_B :: xpres2(jplev) ! XPRES**2; in mb^2.
-  REAL_B :: dpres(jplev)  ! Intervals between standard pressure levels in mb. 
-  REAL_B :: wpres3(jplev) ! (XPRES/REF.PRESS)**3,
+  REAL(KIND=JPRB) :: xpres2(jplev) ! XPRES**2; in mb^2.
+  REAL(KIND=JPRB) :: dpres(jplev)  ! Intervals between standard pressure levels in mb. 
+  REAL(KIND=JPRB) :: wpres3(jplev) ! (XPRES/REF.PRESS)**3,
                         ! where REF.PRESS = XPRES(NLEVW2+1)
 
   ! End of module arguments

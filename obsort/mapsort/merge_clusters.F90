@@ -5,7 +5,7 @@ SUBROUTINE merge_clusters(&
      &nobs)
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARCONST , ONLY : TEN_THOUSAND
 USE YOMSTDIN , ONLY : PRINT_NFIRST_OBS, CLUSTER_TOL
@@ -16,10 +16,10 @@ IMPLICIT NONE
 
 
 character*(*), intent(in) :: along_what
-INTEGER_M, intent(in)       :: log_io, key, np, proc_pos
-INTEGER_M, intent(inout)    :: obs(:,:)
-INTEGER_M, intent(inout)    :: break_even(np)
-INTEGER_M, intent(inout)    :: nobs(np)
+INTEGER(KIND=JPIM), intent(in)       :: log_io, key, np, proc_pos
+INTEGER(KIND=JPIM), intent(inout)    :: obs(:,:)
+INTEGER(KIND=JPIM), intent(inout)    :: break_even(np)
+INTEGER(KIND=JPIM), intent(inout)    :: nobs(np)
 
 
 ! === END OF INTERFACE BLOCK ===
@@ -27,12 +27,12 @@ INTERFACE
 #include "print_obs.h"
 END INTERFACE
 
-INTEGER_M :: tolerance
-INTEGER_M :: i, k, k1, k2, refval, nobs_moved
-INTEGER_M :: owner_proc, dest_proc, proc_info
+INTEGER(KIND=JPIM) :: tolerance
+INTEGER(KIND=JPIM) :: i, k, k1, k2, refval, nobs_moved
+INTEGER(KIND=JPIM) :: owner_proc, dest_proc, proc_info
 
-INTEGER_M :: dim1_obs, number_of_obs, to_print
-INTEGER_M :: kk1
+INTEGER(KIND=JPIM) :: dim1_obs, number_of_obs, to_print
+INTEGER(KIND=JPIM) :: kk1
 character*11 title(size(obs, dim=1))
 
 title(:) = ' '

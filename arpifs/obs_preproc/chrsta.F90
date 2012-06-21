@@ -30,28 +30,21 @@ SUBROUTINE CHRSTA(PREPORT,KRLN,CDRSTA)
 !        H. Jarvinen 12 Dec 1996 : A modified subroutine call
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCMHDR , ONLY : NCMRST   ,NCMRACBP ,NCMRPABP ,NCMRREBP ,NCMRBLBP
 USE YOMLUN   , ONLY : NULERR
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KRLN 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PREPORT(KRLN) 
+CHARACTER(LEN=8)  ,INTENT(IN)    :: CDRSTA 
+INTEGER(KIND=JPIM) :: ICMRST
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KRLN
-
-
-
-
-REAL_B :: PREPORT(KRLN)
-CHARACTER*8 CDRSTA
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ICMRST
-
+#include "abor1.intfb.h"
 
 #include "fcobs.h"
 !*
@@ -60,6 +53,7 @@ INTEGER_M :: ICMRST
 !        1.       INITIALIZE
 !                 ----------
 
+IF (LHOOK) CALL DR_HOOK('CHRSTA',0,ZHOOK_HANDLE)
 ICMRST = INTREA(PREPORT(NCMRST))
 INVAL = 1
 !*
@@ -107,5 +101,5 @@ PREPORT(NCMRST)= REAINT(ICMRST)
 
 !        3.       RETURN
 !                 ------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CHRSTA',1,ZHOOK_HANDLE)
 END SUBROUTINE CHRSTA

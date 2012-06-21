@@ -1,6 +1,5 @@
 SUBROUTINE FPGPNORM(PREAL,KFLDS,KDIMG,KMASK,PAVE,PMIN,PMAX,KSTART,KLEN)
 
-
 !**** *FPGPNORM*  - Computation of gridpoint norms for a chunk of fields
 
 !     Purpose.
@@ -38,7 +37,6 @@ SUBROUTINE FPGPNORM(PREAL,KFLDS,KDIMG,KMASK,PAVE,PMIN,PMAX,KSTART,KLEN)
 !     ----------
 !        ECMWF Research Department documentation of the IFS
 
-
 !     Author.
 !     -------
 !         RYAD EL KHATIB *METEO-FRANCE*
@@ -50,35 +48,38 @@ SUBROUTINE FPGPNORM(PREAL,KFLDS,KDIMG,KMASK,PAVE,PMIN,PMAX,KSTART,KLEN)
 !        Modified 98-08-10 by K. YESSAD: removal of LFPOLE option.
 !         - removal of LFPOLE in YOMFPG and code under LFPOLE.
 !        R. El Khatib : 98-12-18 Rewrite
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
 !     EXTERNAL REAL FUNCTIONS
 
-INTEGER_M,       INTENT(IN)    :: KFLDS, KSTART, KLEN, KDIMG
-INTEGER_M,       INTENT(IN)    :: KMASK(KFLDS)
-REAL_B,          INTENT(IN)    :: PREAL(KDIMG,KFLDS)
-REAL_B,          INTENT(OUT)   :: PAVE(KFLDS)
-REAL_B,          INTENT(OUT)   :: PMIN(KFLDS), PMAX(KFLDS)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDIMG 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PREAL(KDIMG,KFLDS) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMASK(KFLDS) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAVE(KFLDS) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMIN(KFLDS) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMAX(KFLDS) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
+REAL(KIND=JPRB) :: ZFIELD(KLEN)
 
-REAL_B :: ZFIELD(KLEN)
+INTEGER(KIND=JPIM) :: JFLD
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JFLD
-
-!     LOCAL REAL SCALARS
-REAL_B :: Z1SLEN
-
+REAL(KIND=JPRB) :: Z1SLEN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------
 
 !*    0. LOOP ON FIELDS
 
-Z1SLEN=_ONE_/REAL(KLEN,JPRB)
+IF (LHOOK) CALL DR_HOOK('FPGPNORM',0,ZHOOK_HANDLE)
+Z1SLEN=1.0_JPRB/REAL(KLEN,JPRB)
 
 DO JFLD=1,KFLDS
 
@@ -100,5 +101,5 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('FPGPNORM',1,ZHOOK_HANDLE)
 END SUBROUTINE FPGPNORM

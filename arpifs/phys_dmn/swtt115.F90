@@ -1,7 +1,7 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE SWTT115 ( KIDIA,KFDIA,KLON,KNU,KABS,KIND &
-                 &, PU &
-                 &, PTR                             )
+SUBROUTINE SWTT115 ( KIDIA,KFDIA,KLON,KNU,KABS,KIND,&
+ & PU,&
+ & PTR                             )  
 
 !**** *SWTT115* - COMPUTES THE SHORTWAVE TRANSMISSION FUNCTIONS
 !****             FROZEN VERSION (CYCLE 15) OF SWTT1
@@ -15,7 +15,6 @@ SUBROUTINE SWTT115 ( KIDIA,KFDIA,KLON,KNU,KABS,KIND &
 !**   INTERFACE.
 !     ----------
 !          *SWTT115* IS CALLED FROM *SW1S15*.
-
 
 !        EXPLICIT ARGUMENTS :
 !        --------------------
@@ -53,74 +52,65 @@ SUBROUTINE SWTT115 ( KIDIA,KFDIA,KLON,KNU,KABS,KIND &
 
 !     MODIFICATIONS.
 !     --------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMSW15  , ONLY : APAD15   ,BPAD15   ,D15
 
-
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KABS
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KLON
-INTEGER_M :: KNU
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KABS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNU 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIND(KABS) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PU(KLON,KABS) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTR(KLON,KABS) 
 !-----------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS
 !              ---------
 
-INTEGER_M :: KIND(KABS)
-REAL_B :: PU(KLON,KABS)
-REAL_B :: PTR(KLON,KABS)
-
 !-----------------------------------------------------------------------
 
-!*       0.2   LOCAL ARRAYS
 !              ------------
 
-REAL_B :: ZR1(KLON), ZR2(KLON), ZU(KLON)
+REAL(KIND=JPRB) :: ZR1(KLON), ZR2(KLON), ZU(KLON)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IA, JA, JL
-
+INTEGER(KIND=JPIM) :: IA, JA, JL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
 !*         1.      HORNER'S ALGORITHM TO COMPUTE TRANSMISSION FUNCTION
 
-
+IF (LHOOK) CALL DR_HOOK('SWTT115',0,ZHOOK_HANDLE)
 DO JA = 1,KABS
   IA=KIND(JA)
   DO JL = KIDIA,KFDIA
     ZU(JL) = PU(JL,JA)
     ZR1(JL) = APAD15(KNU,IA,1) + ZU(JL) * (APAD15(KNU,IA,2) +&
-     &ZU(JL)&
-     &* ( APAD15(KNU,IA,3) + ZU(JL) * (APAD15(KNU,IA,4) + ZU(JL)&
-     &* ( APAD15(KNU,IA,5) + ZU(JL) * (APAD15(KNU,IA,6) + ZU(JL)&
-     &* ( APAD15(KNU,IA,7) ))))))
+     & ZU(JL)&
+     & * ( APAD15(KNU,IA,3) + ZU(JL) * (APAD15(KNU,IA,4) + ZU(JL)&
+     & * ( APAD15(KNU,IA,5) + ZU(JL) * (APAD15(KNU,IA,6) + ZU(JL)&
+     & * ( APAD15(KNU,IA,7) ))))))  
 
     ZR2(JL) = BPAD15(KNU,IA,1) + ZU(JL) * (BPAD15(KNU,IA,2) +&
-     &ZU(JL)&
-     &* ( BPAD15(KNU,IA,3) + ZU(JL) * (BPAD15(KNU,IA,4) + ZU(JL)&
-     &* ( BPAD15(KNU,IA,5) + ZU(JL) * (BPAD15(KNU,IA,6) + ZU(JL)&
-     &* ( BPAD15(KNU,IA,7) ))))))
-
+     & ZU(JL)&
+     & * ( BPAD15(KNU,IA,3) + ZU(JL) * (BPAD15(KNU,IA,4) + ZU(JL)&
+     & * ( BPAD15(KNU,IA,5) + ZU(JL) * (BPAD15(KNU,IA,6) + ZU(JL)&
+     & * ( BPAD15(KNU,IA,7) ))))))  
 
 !*         2.      ADD THE BACKGROUND TRANSMISSION
 
-
-    PTR(JL,JA) = (ZR1(JL)/ZR2(JL)) * (_ONE_-D15(KNU,IA)) + D15(KNU,IA)
+    PTR(JL,JA) = (ZR1(JL)/ZR2(JL)) * (1.0_JPRB-D15(KNU,IA)) + D15(KNU,IA)
   ENDDO
 ENDDO
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SWTT115',1,ZHOOK_HANDLE)
 END SUBROUTINE SWTT115

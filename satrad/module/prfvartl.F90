@@ -1,7 +1,7 @@
 !+ TL of profile variables
 !
 MODULE PRFVARTL
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 
   ! Description:
   ! TL of profile variables

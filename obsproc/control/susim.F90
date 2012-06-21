@@ -31,7 +31,7 @@ SUBROUTINE SUSIM
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMIOD   , ONLY : NOUT
 

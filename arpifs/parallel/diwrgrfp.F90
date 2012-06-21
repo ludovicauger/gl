@@ -1,11 +1,11 @@
 SUBROUTINE DIWRGRFP(PREALG,PREALL,KNFG,KDIMGP,KGPL,KGPLX,KGPIND,&
-                    &KGPD,KNFL,KNFD,KFLDOFF)
+ & KGPD,KNFL,KNFD,KFLDOFF)  
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP    , ONLY : MYPROC    ,NPRCIDS
 USE YOMTAG   , ONLY : MTAGDISTGP
-USE YOMMPI   , ONLY : MREALT
 USE YOMCT0   , ONLY : NPROC
 USE MPL_MODULE
 
@@ -64,36 +64,43 @@ USE MPL_MODULE
 !                                         fewer packets no need of counting messages 
 !        R. El Khatib 98-08-20 Cleanups ; only contigus distribution
 !        D.Dent     : 00-09-01  MPE to MPL conversion
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ----------------------------------------------------
 
-
 IMPLICIT NONE
-INTEGER_M, INTENT(IN)  :: KNFG, KDIMGP, KGPL, KGPLX, KNFL
-INTEGER_M, INTENT(IN)  :: KNFD(NPROC), KFLDOFF(NPROC)
-INTEGER_M, INTENT(IN)  :: KGPIND(KGPLX,NPROC), KGPD(NPROC)
-REAL_B,    INTENT(IN)  :: PREALL(KGPL,KNFG)
-REAL_B,    INTENT(OUT) :: PREALG(KDIMGP,KNFL)
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNFG 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDIMGP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGPL 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGPLX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNFL 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PREALG(KDIMGP,KNFL) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PREALL(KGPL,KNFG) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGPIND(KGPLX,NPROC) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGPD(NPROC) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNFD(NPROC) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDOFF(NPROC) 
 !     LLWAITRECV : .TRUE. if I wait for a message from processor JROC 
 !     LLGDONE    : .TRUE. when all messages have been received.
 !     ZBUF       : message
 !     LLEXIST    : .TRUE. if the requested message is available
 !     LLWAIT     : .FALSE. in order not to wait until the requested message is available
 
-REAL_B, ALLOCATABLE :: ZBUF(:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZBUF(:)
 
-LOGICAL LLEXIST, LLGDONE, LLWAIT, LLWAITRECV(NPROC)
+LOGICAL :: LLEXIST, LLGDONE, LLWAIT, LLWAITRECV(NPROC)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: I, IERR, IFLD, ILEN, ILENB, IRCV,&
-             &IST, ITAG, JFLD, JJ, JROC
+INTEGER(KIND=JPIM) :: I, IFLD, ILEN, ILENB, IRCV,&
+ & IST, ITAG, JFLD, JJ, JROC  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
 
 !   -----------------------------------------------------
 
 !*     1. PREPARATIONS
 !         ------------
 
+IF (LHOOK) CALL DR_HOOK('DIWRGRFP',0,ZHOOK_HANDLE)
 IF (KNFL /= KNFD(MYPROC)) THEN
   CALL ABOR1('DIWRGRFP : INTERNAL ERROR KNFL/KNFD')
 ENDIF
@@ -132,17 +139,15 @@ IF (KGPL > 0) THEN
           ENDDO
         ENDDO 
         CALL MPL_SEND(ZBUF(1:ILEN),KDEST=NPRCIDS(JROC),KTAG=ITAG, &
-             &   CDSTRING='DIWRGRFP:')
+         & CDSTRING='DIWRGRFP:')  
       ENDIF
     ENDIF
   ENDDO
   DEALLOCATE(ZBUF)
 ENDIF
 
-
 !*     3. LOOP TO RECEIVE FIELD-DISTRIBUTED GRIDPOINTS 
 !         --------------------------------------------
-
 
 IF (KNFL > 0) THEN
   ALLOCATE(ZBUF(KGPLX*KNFL))
@@ -157,10 +162,10 @@ IF (KNFL > 0) THEN
         IRCV = JROC
         ITAG = MTAGDISTGP
         CALL MPL_PROBE(KSOURCE=IRCV,KTAG=ITAG,LDWAIT=LLWAIT,LDFLAG=LLEXIST, &
-          &   CDSTRING='DIWRGRFP:')
+         & CDSTRING='DIWRGRFP:')  
         IF (LLEXIST) THEN
           CALL MPL_RECV(ZBUF(1:ILENB),KSOURCE=NPRCIDS(IRCV),KTAG=ITAG, &
-           & CDSTRING='DIWRGRFP:')
+           & CDSTRING='DIWRGRFP:')  
           LLWAITRECV(JROC)=.FALSE.
           DO JFLD=1,KNFL
             DO JJ=1,KGPD(JROC)
@@ -177,5 +182,5 @@ IF (KNFL > 0) THEN
   DEALLOCATE(ZBUF)
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('DIWRGRFP',1,ZHOOK_HANDLE)
 END SUBROUTINE DIWRGRFP

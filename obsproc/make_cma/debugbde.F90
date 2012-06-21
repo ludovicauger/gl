@@ -54,7 +54,7 @@ SUBROUTINE DEBUGBDE(KBUFREP,PBUFREP,&
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE COMBUFR  , ONLY : NPBFLI   ,NPSUP    ,NPSEC0   ,NPSEC1   ,&
             &NPSEC2   ,NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM   ,&
@@ -86,11 +86,11 @@ CHARACTER*(*)CDVALS (NPCVALS)
 
 !-----------------------------------------------------------------------
 
-REAL_B ::PVALUES(NPVALS )  ,   PBUFREP(NPBFLI)
+REAL(KIND=JPRB) ::PVALUES(NPVALS )  ,   PBUFREP(NPBFLI)
 
 !-----------------------------------------------------------------------
 
-INTEGER_M ::&
+INTEGER(KIND=JPIM) ::&
  &KBUFREP(NPBFLI)&
 
  &,KSUP   (NPSUP )   ,   KSEC0  (NPSEC0)    ,    KSEC1 (NPSEC1)&
@@ -100,7 +100,7 @@ INTEGER_M ::&
  &,KTDLST (NPELEM)   ,   KTDEXP (NPELEM)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IBOTYP, IBSTYP, IBUFUNT, IC, IDIM1, IDIM2,&
+INTEGER(KIND=JPIM) :: IBOTYP, IBSTYP, IBUFUNT, IC, IDIM1, IDIM2,&
              &IERR, IFILE, IFILETYP, ILEN, ILENIN, ILENOUT, &
              &IORQTYP, IPASS, ITDEXL, ITDLEN, JBE, KBP, &
              &KVAL, KVAR
@@ -112,7 +112,7 @@ LOGICAL :: LLFAIL, LLWDEBUG
 CHARACTER*8 :: CLFILE, CLFILEN
 
 !     LOCAL REAL SCALARS
-REAL_B :: PCONF, PDD, PFF, PTARG
+REAL(KIND=JPRB) :: PCONF, PDD, PFF, PTARG
 
 
 

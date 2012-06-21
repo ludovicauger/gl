@@ -41,24 +41,23 @@ SUBROUTINE SURAND1
 !        Original : 98-01-01
 !        M. Fisher: 99-04-16 Use SETRAN to set the random number seeds
 !        J. Barkmeijer:00-11-06 Use LFORCENL to use perturbed tendencies
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 #endif
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LALLOPR, NPRINTLEV
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMGRB   , ONLY : NENSFNB
-USE YOMRIP   , ONLY : NINDAT, NSSSSS
 USE YOMLUN   , ONLY : NULOUT, NULNAM
 USE YOMCST   , ONLY : RDAY
 USE YOMSTOPH , ONLY : LSTOPH, NSTOCPHY, NFRSTOPH, AMAGSTOPH,&
-          &ADLATSTOPH, ADLONSTOPH, RSTOPHU, RSTOPHV, RSTOPHT,&
-          &RSTOPHQ,  LFORCENL, NFORCESTART, NFORCEEND
-
+ & ADLATSTOPH, ADLONSTOPH, RSTOPHU, RSTOPHV, RSTOPHT,&
+ & RSTOPHQ,  LFORCENL, NFORCESTART, NFORCEEND  
 
 IMPLICIT NONE
-
 
 #include "namstoph.h"
 
@@ -66,11 +65,15 @@ IMPLICIT NONE
 
 !     ------------------------------------------------------------------
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IU
+INTEGER(KIND=JPIM) :: IU
 
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLP
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "posnam.intfb.h"
+#include "setran.intfb.h"
+#include "surand2.intfb.h"
 
 !*    1. Set default values.
 !     ----------------------
@@ -89,6 +92,7 @@ LOGICAL :: LLP
 !     ADLONSTOPH : longitudinal size of the box of grid points with the
 !                  same random number (in degrees)
 
+IF (LHOOK) CALL DR_HOOK('SURAND1',0,ZHOOK_HANDLE)
 LSTOPH=.FALSE.
 NSTOCPHY=0
 NFRSTOPH=6
@@ -110,11 +114,11 @@ READ(NULNAM,NAMSTOPH)
 
 WRITE(NULOUT,'('' >> Sub SURAND1 ,,'')')
 WRITE(NULOUT,'(&
- &'' Logical to control stochastic physics, LSTOPH='',L1)') LSTOPH
+ & '' Logical to control stochastic physics, LSTOPH='',L1)') LSTOPH  
 
 !     Check that ADLONSTOPH>0 and ADLATSTOPH>0
 
-IF((ADLONSTOPH <= _ZERO_).OR.(ADLATSTOPH <= _ZERO_)) THEN
+IF((ADLONSTOPH <= 0.0_JPRB).OR.(ADLATSTOPH <= 0.0_JPRB)) THEN
   CALL ABOR1('SURAND1: ADLONSTOPH or ADLATSTOPH le 0')
 ENDIF
 
@@ -129,10 +133,10 @@ IF (LSTOPH) THEN
   WRITE(NULOUT,'('' >> Setup for stochastic physics '')')
   WRITE(NULOUT,'('' Variables in common YOMSTOPH'')')
   WRITE(NULOUT,'('' Frequency of random generation NFRSTOPH ='',&
-   &I10)')  NFRSTOPH
+   & I10)')  NFRSTOPH  
   WRITE(NULOUT,'(&
-   &'' Magnitude of stochastic pertubation AMAGSTOPH ='',E12.5)')&
-   &AMAGSTOPH
+   & '' Magnitude of stochastic pertubation AMAGSTOPH ='',E12.5)')&
+   & AMAGSTOPH  
   WRITE(NULOUT,'('' Box size in lat (deg) ADLATSTOPH ='',E12.5)') ADLATSTOPH
   WRITE(NULOUT,'('' Box size in long (deg) ADLONSTOPH='',E12.5)') ADLONSTOPH
 
@@ -175,5 +179,5 @@ IF (LFORCENL) WRITE(NULOUT,'('' >> add perturbation to model tendencies '')')
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SURAND1',1,ZHOOK_HANDLE)
 END SUBROUTINE SURAND1

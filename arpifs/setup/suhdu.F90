@@ -1,14 +1,14 @@
 SUBROUTINE SUHDU
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,LSPT     ,NS3D     ,NFTHER
 USE YOMCT0   , ONLY : NOPGMR
 USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIGFL   ,&
-           &RDISP    ,GMR      ,RDUVOR   ,&
-           &RDUDIV   ,RDUT     ,RDUQ     ,RDUO3    ,&
-           &RDUSP    ,RDHU     ,TDT      ,HDUTIME
+ & RDISP    ,GMR      ,RDUVOR   ,&
+ & RDUDIV   ,RDUT     ,RDUQ     ,RDUO3    ,&
+ & RDUSP    ,RDHU     ,TDT      ,HDUTIME  
 USE YOMLUN   , ONLY : NULOUT
 USE YOMLAP   , ONLY : NSE0
 USE YOMMP    , ONLY : MYSETV   ,NPTRLL
@@ -63,42 +63,40 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ       ,YO3
 !          diffusion in stretched geometry.
 !        M. SZCZECH (00-03-06): diffusion of thermodynamical ozone.
 !        M.Hamrud    : 03-08-01 GFL introduction
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
+REAL(KIND=JPRB) :: ZD(NFLEVL*NS3D+1,0:NSMAX)
+REAL(KIND=JPRB) :: ZE(NFLEVL*NS3D+1,0:NSMAX)
+REAL(KIND=JPRB) :: ZF(NFLEVL*NS3D+1,0:NSMAX)
+REAL(KIND=JPRB) :: ZES(NFLEVL*NS3D+1,0:NSMAX)
+REAL(KIND=JPRB) :: ZFS(NFLEVL*NS3D+1,0:NSMAX)
 
+INTEGER(KIND=JPIM) :: IL, IS0, ISE, IVTH, JGFL, JL, JM, JN
 
-!     LOCAL:
-REAL_B :: ZD(NFLEVL*NS3D+1,0:NSMAX)
-REAL_B :: ZE(NFLEVL*NS3D+1,0:NSMAX)
-REAL_B :: ZF(NFLEVL*NS3D+1,0:NSMAX)
-REAL_B :: ZES(NFLEVL*NS3D+1,0:NSMAX)
-REAL_B :: ZFS(NFLEVL*NS3D+1,0:NSMAX)
+REAL(KIND=JPRB) :: ZDT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IL, IS0, ISE, IVTH, JGFL, JL, JM, JN
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZDT
+#include "abor1.intfb.h"
+#include "suher.intfb.h"
 
 !      ----------------------------------------------------------------
 
 !*       1.    INITIALIZE UNIFIED HORIZONTAL DIFFUSION OPERATOR.
 !              -------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUHDU',0,ZHOOK_HANDLE)
 ZDT=ABS(TDT)
 IF(HDUTIME /= ZDT.AND.NOPGMR == 2)THEN
 
   WRITE(NULOUT,'(A)')&
-   &' SUHDU: COMPUTES UNIFIED HORIZONTAL DIFFUSION OPERATOR.'
+   & ' SUHDU: COMPUTES UNIFIED HORIZONTAL DIFFUSION OPERATOR.'  
   HDUTIME=ZDT
 
-!
 ! * Preliminary set ZD to 1., ZE,ZF,ZES,ZFS to zero.
-!
 
   ZD=1._JPRB
   ZE=0._JPRB
@@ -106,9 +104,7 @@ IF(HDUTIME /= ZDT.AND.NOPGMR == 2)THEN
   ZES=0._JPRB
   ZFS=0._JPRB
 
-!
 ! * Definite computation of ZD,ZE,ZF,ZES,ZFS, then call to SUHER.
-!
 
   WAVE_LOOP : DO JM=0,NSMAX
     IS0=NSE0(JM)
@@ -119,8 +115,8 @@ IF(HDUTIME /= ZDT.AND.NOPGMR == 2)THEN
 
       DO JN=JM,NSMAX
         ISE=IS0+JN+1-JM
-        ZD(JL       ,JN)=_ONE_+GMR(ISE,1)*RDUVOR(JL,JN)*ZDT+RDIVOR(JL,JN)*ZDT
-        ZD(JL+NFLEVL,JN)=_ONE_+GMR(ISE,1)*RDUDIV(JL,JN)*ZDT+RDIDIV(JL,JN)*ZDT
+        ZD(JL       ,JN)=1.0_JPRB+GMR(ISE,1)*RDUVOR(JL,JN)*ZDT+RDIVOR(JL,JN)*ZDT
+        ZD(JL+NFLEVL,JN)=1.0_JPRB+GMR(ISE,1)*RDUDIV(JL,JN)*ZDT+RDIDIV(JL,JN)*ZDT
       ENDDO
 
       DO JN=JM,NSMAX-1
@@ -155,8 +151,8 @@ IF(HDUTIME /= ZDT.AND.NOPGMR == 2)THEN
 
         DO JN=JM,NSMAX
           ISE=IS0+JN+1-JM
-          ZD(JL+IL,JN)=_ONE_+GMR(ISE,1)*RDUT(JL,JN)*ZDT &
-           &+RDITG(NPTRLL(MYSETV)-1+JL,JN)*ZDT
+          ZD(JL+IL,JN)=1.0_JPRB+GMR(ISE,1)*RDUT(JL,JN)*ZDT &
+           & +RDITG(NPTRLL(MYSETV)-1+JL,JN)*ZDT  
         ENDDO
 
         DO JN=JM,NSMAX-1
@@ -206,7 +202,7 @@ IF(HDUTIME /= ZDT.AND.NOPGMR == 2)THEN
           DO JL=1,NFLEVL
             DO JN=JM,NSMAX
               ISE=IS0+JN+1-JM
-              ZD(JL+IL,JN)=_ONE_+GMR(ISE,1)*RDUQ(JL,JN)*ZDT+RDIGFL(JL,JN,YQ%MPSP)*ZDT
+              ZD(JL+IL,JN)=1.0_JPRB+GMR(ISE,1)*RDUQ(JL,JN)*ZDT+RDIGFL(JL,JN,YQ%MPSP)*ZDT
             ENDDO
             DO JN=JM,NSMAX-1
               ISE=IS0+JN+1-JM
@@ -224,7 +220,7 @@ IF(HDUTIME /= ZDT.AND.NOPGMR == 2)THEN
           DO JL=1,NFLEVL
             DO JN=JM,NSMAX
               ISE=IS0+JN+1-JM
-              ZD(JL+IL,JN)=_ONE_+GMR(ISE,1)*RDUO3(JL,JN)*ZDT+RDIGFL(JL,JN,YO3%MPSP)*ZDT
+              ZD(JL+IL,JN)=1.0_JPRB+GMR(ISE,1)*RDUO3(JL,JN)*ZDT+RDIGFL(JL,JN,YO3%MPSP)*ZDT
             ENDDO
             DO JN=JM,NSMAX-1
               ISE=IS0+JN+1-JM
@@ -243,12 +239,11 @@ IF(HDUTIME /= ZDT.AND.NOPGMR == 2)THEN
 
 !         1.4   SURFACE PRESSURE (3D) OR EQUIVALENT HEIGHT (2D).
 
-
     IL=NFLEVL*NS3D+1
 
     DO JN=JM,NSMAX
       ISE=IS0+JN+1-JM
-      ZD(IL,JN)=_ONE_+GMR(ISE,1)*RDUSP(JN)*ZDT+RDISP(JN)*ZDT
+      ZD(IL,JN)=1.0_JPRB+GMR(ISE,1)*RDUSP(JN)*ZDT+RDISP(JN)*ZDT
     ENDDO
 
     DO JN=JM,NSMAX-1
@@ -265,12 +260,11 @@ IF(HDUTIME /= ZDT.AND.NOPGMR == 2)THEN
 
 !         1.5   LU FACTORISATION OF PENTADIAGONAL MATRIX.
 
-
     IL=NFLEVL*NS3D+1
 
-    CALL SUHER(NSMAX+1-JM,IL,IL,ZD(1,JM),ZE(1,JM),ZES(1,JM)&
-     &,ZF(1,JM),ZFS(1,JM),RDHU(1,IS0+1,1),RDHU(1,IS0+1,2)&
-     &,RDHU(1,IS0+1,3),RDHU(1,IS0+1,4),RDHU(1,IS0+1,5))
+    CALL SUHER(NSMAX+1-JM,IL,IL,ZD(1,JM),ZE(1,JM),ZES(1,JM),&
+     & ZF(1,JM),ZFS(1,JM),RDHU(1,IS0+1,1),RDHU(1,IS0+1,2),&
+     & RDHU(1,IS0+1,3),RDHU(1,IS0+1,4),RDHU(1,IS0+1,5))  
 
   ENDDO WAVE_LOOP
 
@@ -278,5 +272,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUHDU',1,ZHOOK_HANDLE)
 END SUBROUTINE SUHDU

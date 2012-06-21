@@ -1,15 +1,15 @@
 SUBROUTINE SUECGES
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLSUR   ,NSPEC2
 USE YOMLUN   , ONLY : NULOUT
-USE YOMJG    , ONLY : LJBENER  ,L_JBVCOORD
+USE YOMJG    , ONLY :   L_JBVCOORD
 USE YOMCT3   , ONLY : NSTEP
 USE YOMSP    , ONLY : SP7VOR   ,SP7DIV   ,SP7T     ,SP7GFL     ,&
-            &SP7SPD   ,SP7SVD  ,&
-            &SP7SP    ,SPOR    ,SP7UB    ,SP7VB
+ & SP7SPD   ,SP7SVD  ,&
+ & SP7SP    ,SPOR    ,SP7UB    ,SP7VB  
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMFCEB  , ONLY : BLTOP
 
@@ -94,26 +94,26 @@ USE YOMFCEB  , ONLY : BLTOP
 !        M. Fisher  :  00-10-26 - Removed setup of variances to SU0YOMB
 !        M. Fisher  :  00-10-26 - setup for Jb vertical coordinate
 !        P.Smolikova:  02-09-30 - Interface to SUSPEC for d4 in NH
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: J
+REAL(KIND=JPRB) :: ZSPVDAUX(NFLSUR,NSPEC2)
 
-!     LOCAL REAL ARRAYS
-REAL_B :: ZSPVDAUX(NFLSUR,NSPEC2)
-
-! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLFIRST, LLINOR, LLSPOR
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "suspec.h"
 #include "sugridf.h"
 END INTERFACE
 
+#include "stepo.intfb.h"
+
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUECGES',0,ZHOOK_HANDLE)
 NSTEP=-999
 
 !*       1.    Initialize the first guess.
@@ -124,10 +124,8 @@ NSTEP=-999
 LLFIRST=.TRUE.
 LLINOR=.TRUE.
 CALL SUSPEC(LLFIRST,2,SP7VOR,SP7DIV,SP7T,SP7GFL,&
- &SP7SPD,SP7SVD,ZSPVDAUX,SP7SP,SPOR,SP7UB,&
- &SP7VB,LLINOR,LLSPOR)
-
-
+ & SP7SPD,SP7SVD,ZSPVDAUX,SP7SP,SPOR,SP7UB,&
+ & SP7VB,LLINOR,LLSPOR)  
 
 !*    2.2   Initialise surface fields and calculate pressure on Jb vertical
 !           levels
@@ -142,9 +140,7 @@ ELSE
   CALL SUGRIDF(LLFIRST,1,SPOR,LLINOR,LLSPOR)
 ENDIF
 
-
-
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUECGES',1,ZHOOK_HANDLE)
 END SUBROUTINE SUECGES

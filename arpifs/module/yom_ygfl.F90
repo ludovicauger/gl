@@ -1,6 +1,6 @@
 MODULE YOM_YGFL
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE TYPE_GFLS ,ONLY : TYPE_GFLD,TYPE_GFL_COMP,TYPE_GFL_NAML
 
@@ -17,10 +17,9 @@ SAVE
 ! JPNAMED_GFL : Number of currently pre-defined components of GFL
 !-------------------------------------------------------------------------
 
-
-INTEGER_M,PARAMETER :: JPGFL=105
-INTEGER_M,PARAMETER :: JPNAMED_GFL=5
-INTEGER_M :: NGFL_EXT
+INTEGER(KIND=JPIM),PARAMETER :: JPGFL=105
+INTEGER(KIND=JPIM),PARAMETER :: JPNAMED_GFL=5
+INTEGER(KIND=JPIM) :: NGFL_EXT
 TYPE(TYPE_GFLD) :: YGFL
 TYPE(TYPE_GFL_COMP),TARGET  :: YGFLC(JPGFL)  ! General descriptor of all components
 

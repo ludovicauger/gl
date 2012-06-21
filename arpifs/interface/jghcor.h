@@ -1,73 +1,13 @@
 SUBROUTINE JGHCOR(LDTOUQ,PSPVOR,PSPDIV,PSPT,PSPGFL,PSPSP,&
-                  &KSPSTA,KSPEND,KVALUE)
-
-!**** *JGHCOR*    - MULTIPLICATION OF NORMALISED BACKGROUND ERRORS
-!                   IN SPECTRAL SPACE, 
-!                   BY SQRT OF HORIZONTAL INVERSE CORRELATION MATRIX.
-
-!     PURPOSE.
-!     --------
-
-!        Division by background covariance matrix
-
-!**   INTERFACE.
-!     ----------
-
-!        *CALL* *JGHCOR(...)*
-
-!        INPUT:
-!               LDTOUQ : .TRUE. The Q field may be modified
-!                        .FALSE. The Q field is not touched
-!               PSPVOR : Vorticity
-!               PSPDIV : Divergence 
-!               PSPT   : Temperature
-!               PSPGFL : GFL
-!               PSPSP  : Surface Pressure
-!               KSPSTA : First spectral coefficient treated
-!               KSPEND : Last spectral coefficient treated
-!               KVALUE : JN-values for each spectral coefficient
-
-!     METHOD.
-!     -------
-
-
-!     EXTERNALS.
-!     ----------
-
-
-!     REFERENCE.
-!     ----------
-
-!        ECMWF Research Department documentation of the IFS
-
-!     AUTHOR.
-!     -------
-
-!        W. HECKLEY    *ECMWF*
-
-!     MODIFICATIONS.
-!     --------------
-
-!        ORIGINAL 93-03-04.
-!        94-03-03 E Andersson  Multitasking of spectral JG comp.
-!        94-10-10 F Bouttier   Multitasking on M, split JGHCORI
-!        95-06-06 L Isaksen    Reordering of spectral arrays
-!        95-12-15 Mats Hamrud  Remove NFGM .ne. 1, cleaning
-!        96-05-05 L Isaksen    Adapted for Message Passing
-!        97-08-20 E Holm       Included ozone
-!     ------------------------------------------------------------------
-
-#include "tsmbkind.h"
-
-USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG
-USE YOMJG    , ONLY : FGSCNM
-USE YOMMP    , ONLY : MYLEVS, NPSP
-USE YOM_YGFL , ONLY : YQ,YO3
-
-IMPLICIT NONE
-
-LOGICAL,INTENT(IN) :: LDTOUQ
-INTEGER_M,INTENT(IN) :: KSPSTA,KSPEND,KVALUE(:)
-REAL_B,INTENT(INOUT) :: PSPVOR(:,:),PSPDIV(:,:)
-REAL_B,INTENT(INOUT) :: PSPT(:,:),PSPGFL(:,:,:),PSPSP(:)
+                   & KSPSTA,KSPEND,KVALUE)  
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+LOGICAL           ,INTENT(IN)    :: LDTOUQ 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPVOR(:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDIV(:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT(:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPGFL(:,:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSP(:) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSPSTA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSPEND 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVALUE(:) 
 END SUBROUTINE JGHCOR

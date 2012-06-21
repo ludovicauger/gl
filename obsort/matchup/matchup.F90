@@ -7,7 +7,7 @@ SUBROUTINE matchup(log_io, info, retcode,&
 
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARCONST , ONLY : MAXFILES
 USE YOMPARALLEL, ONLY : MYPROC   ,NPROC    ,MAX_MSGLEN
@@ -26,16 +26,16 @@ USE strhandler, only : expand_string
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in)  :: log_io
-INTEGER_M, intent(out) :: info(:), retcode
+INTEGER(KIND=JPIM), intent(in)  :: log_io
+INTEGER(KIND=JPIM), intent(out) :: info(:), retcode
 character(len=*), intent(in)           :: ccmafile_in(:)
 character(len=*), intent(in)           :: ecmafile_in(:)
 
-REAL_B,          intent(in),    optional :: ccma_ddr(:)
-REAL_B,          intent(in),    optional, TARGET :: ccma(:)
+REAL(KIND=JPRB),          intent(in),    optional :: ccma_ddr(:)
+REAL(KIND=JPRB),          intent(in),    optional, TARGET :: ccma(:)
 
-REAL_B,          intent(inout), optional :: ecma_ddr(:)
-REAL_B,          intent(inout), optional, TARGET :: ecma(:)
+REAL(KIND=JPRB),          intent(inout), optional :: ecma_ddr(:)
+REAL(KIND=JPRB),          intent(inout), optional, TARGET :: ecma(:)
 
 character*(*), intent(inout), optional :: cmafile_out
 
@@ -83,48 +83,48 @@ logical CCMA_FLAG
 logical alloc_input_ccma, alloc_input_ecma
 logical alloc_output_ccma
 
-INTEGER_M :: ddrlength, ecma_case
-INTEGER_M :: Ccmalength, Ccmanobs
-INTEGER_M :: Ecmalength, Ecmanobs
-INTEGER_M :: new_Ccmalength, new_Ccmanobs
-INTEGER_M :: dim1_obs_Ccma, k_obs_Ccma, global_nobs_Ccma
-INTEGER_M :: dim1_obs_Ecma, k_obs_Ecma,  local_nobs_Ecma
-INTEGER_M :: kmax_msglen, size_per_item, iflag
-INTEGER_M :: max_report_len, iret
-INTEGER_M :: j, input, output, i_info(0), error_code
-INTEGER_M :: proposed_len, old_len
+INTEGER(KIND=JPIM) :: ddrlength, ecma_case
+INTEGER(KIND=JPIM) :: Ccmalength, Ccmanobs
+INTEGER(KIND=JPIM) :: Ecmalength, Ecmanobs
+INTEGER(KIND=JPIM) :: new_Ccmalength, new_Ccmanobs
+INTEGER(KIND=JPIM) :: dim1_obs_Ccma, k_obs_Ccma, global_nobs_Ccma
+INTEGER(KIND=JPIM) :: dim1_obs_Ecma, k_obs_Ecma,  local_nobs_Ecma
+INTEGER(KIND=JPIM) :: kmax_msglen, size_per_item, iflag
+INTEGER(KIND=JPIM) :: max_report_len, iret
+INTEGER(KIND=JPIM) :: j, input, output, i_info(0), error_code
+INTEGER(KIND=JPIM) :: proposed_len, old_len
 
-INTEGER_M :: nCcma_files, nEcma_files
+INTEGER(KIND=JPIM) :: nCcma_files, nEcma_files
 
-INTEGER_M, parameter :: max_obstype    = JPMXOTP
-INTEGER_M :: max_ddrs
+INTEGER(KIND=JPIM), parameter :: max_obstype    = JPMXOTP
+INTEGER(KIND=JPIM) :: max_ddrs
 
 !-----------------------------------------------------------------------
 !**   Allocatable arrays
 
-REAL_B :: CMA_DDRS(NLENCD1+NLENCD2, 0:MAXFILES)
+REAL(KIND=JPRB) :: CMA_DDRS(NLENCD1+NLENCD2, 0:MAXFILES)
 
-INTEGER_M, allocatable :: CCMA_INPUT_PTR(:)
+INTEGER(KIND=JPIM), allocatable :: CCMA_INPUT_PTR(:)
 
 !--      real   , allocatable :: CCMA_INPUT_ARRAY(:)
-REAL_B   , POINTER :: CCMA_INPUT_ARRAY(:)
+REAL(KIND=JPRB)   , POINTER :: CCMA_INPUT_ARRAY(:)
 !--      real   , allocatable :: CCMA_OUTPUT_ARRAY(:)
-REAL_B   , POINTER :: CCMA_OUTPUT_ARRAY(:)
+REAL(KIND=JPRB)   , POINTER :: CCMA_OUTPUT_ARRAY(:)
 
-INTEGER_M, allocatable :: ECMA_INPUT_PTR(:)
+INTEGER(KIND=JPIM), allocatable :: ECMA_INPUT_PTR(:)
 !--      real   , allocatable :: ECMA_INPUT_ARRAY(:)
-REAL_B   , POINTER :: ECMA_INPUT_ARRAY(:)
+REAL(KIND=JPRB)   , POINTER :: ECMA_INPUT_ARRAY(:)
 
-INTEGER_M, allocatable :: OBS_CCMA(:,:)
-INTEGER_M, allocatable :: OBS_ECMA(:,:)
+INTEGER(KIND=JPIM), allocatable :: OBS_CCMA(:,:)
+INTEGER(KIND=JPIM), allocatable :: OBS_ECMA(:,:)
 
 logical, save :: first_time = .TRUE.
 
 !-----------------------------------------------------------------------
 !**   Automatic arrays
 
-INTEGER_M ::  SEND_TRAFFIC(2,nproc,1) ! NUM_TIME_SLOTS eventually --> 1
-INTEGER_M ::  RECV_TRAFFIC(2,nproc,1) ! NUM_TIME_SLOTS eventually --> 1
+INTEGER(KIND=JPIM) ::  SEND_TRAFFIC(2,nproc,1) ! NUM_TIME_SLOTS eventually --> 1
+INTEGER(KIND=JPIM) ::  RECV_TRAFFIC(2,nproc,1) ! NUM_TIME_SLOTS eventually --> 1
 
 
 if (myproc == 1) write(NULOUT,*)'=== MATCHUP ==='

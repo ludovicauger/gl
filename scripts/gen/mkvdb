@@ -15,7 +15,12 @@
 #
 # Author: Sami Saarinen, ECMWF, ??-???-1999
 # Optimized on 3-Oct-2000/SS
+# *** Right now (13/3/2003) needs serious re-writing (SS) ***
 #
+
+set +x
+echo "***Error: Script $0 waits for re-writing. Sorry"
+exit 1
 
 CMD=`basename $0`
 PARAMS="$@"
@@ -62,7 +67,7 @@ if [[ "$Root" = "" ]] ; then
   if [[ "$Dbase" = PREODB ]] ; then
     Root=/era/odb/preodb_data
   else
-    Root=$PWD/$Dbase
+    Root=$(pwd)/$Dbase
   fi
 fi
 

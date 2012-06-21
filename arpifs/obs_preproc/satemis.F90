@@ -50,45 +50,33 @@ SUBROUTINE SATEMIS(KBCDTYP,KINS,KDPT,KSTID,KI3,KI4,KI2I2,KI1,KIS   )
 
 !     MODIFICATIONS
 !     -------------
-
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMANCS  , ONLY : NMDI     ,NBITS    ,RADIANS  ,RTT      ,&
-            &R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES    ,&
-            &RTWAT    ,RTICE    ,EPSMAC
+ & R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES    ,&
+ & RTWAT    ,RTICE    ,EPSMAC  
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM)               :: KBCDTYP ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KINS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDPT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTID 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KI3 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KI4 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KI2I2 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KI1 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KIS 
+INTEGER(KIND=JPIM) :: I1, I2I2, I3, I4, ICLD, ICLR, IHIRS, IMSU,&
+ & IPCLD, IS, ISSU, I_KBP, I_KVAL, I_KVAR  
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KBCDTYP
-INTEGER_M :: KDPT
-INTEGER_M :: KI1
-INTEGER_M :: KI2I2
-INTEGER_M :: KI3
-INTEGER_M :: KI4
-INTEGER_M :: KINS
-INTEGER_M :: KIS
-INTEGER_M :: KSTID
-
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: I1, I2I2, I3, I4, ICLD, ICLR, IHIRS, IMSU,&
-             &IPCLD, IS, ISSU, KBP, KVAL, KVAR
-
-!     LOCAL REAL SCALARS
-REAL_B :: PCONF, PDD, PFF, PTARG
-
-
-
-
-
-
+REAL(KIND=JPRB) :: Z_PCONF, Z_PDD, Z_PFF, Z_PTARG
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
@@ -99,6 +87,7 @@ REAL_B :: PCONF, PDD, PFF, PTARG
 !        1.             CHANNEL COMBINATIONS
 !                       --------------------
 
+IF (LHOOK) CALL DR_HOOK('SATEMIS',0,ZHOOK_HANDLE)
 IHIRS = 0
 IMSU  = 0
 ISSU  = 0
@@ -204,7 +193,6 @@ IS = 89
 !        4.             INSTRUMENT SPECIFICATION/TYPE
 !                       -----------------------------
 
-
 !*          4.1         INSTRUMENT SPECIFICATION PARAMETERS
 
 KI3   = I3
@@ -221,5 +209,5 @@ KIS   = IS
 !        5.             RETURN
 !                       ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SATEMIS',1,ZHOOK_HANDLE)
 END SUBROUTINE SATEMIS

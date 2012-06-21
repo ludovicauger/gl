@@ -1,18 +1,15 @@
 MODULE YOMRPLIM
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
 SAVE
 
-
 !*     YOMRPLIM - LIMITS FOR SYNOP/TEMP/PILOT REPORTING PRACTISE
 !                       DEFINED IN ROUTINE SUFGLIM
 
 !        HEIKKI JARVINEN   ECMWF     10/6/95
-
 
 !     NAME      TYPE                  MEANING
 !     ----      ----                  -------
@@ -26,16 +23,15 @@ SAVE
 !     RP850       R    850 HPA PRESSURE
 !     RP1000      R    1000HPA PRESSURE
 
-
-REAL_B :: RH300
-REAL_B :: RH800
-REAL_B :: RH1700
-REAL_B :: RH2300
-REAL_B :: RH3700
-REAL_B :: RP500
-REAL_B :: RP700
-REAL_B :: RP850
-REAL_B :: RP1000
+REAL(KIND=JPRB) :: RH300
+REAL(KIND=JPRB) :: RH800
+REAL(KIND=JPRB) :: RH1700
+REAL(KIND=JPRB) :: RH2300
+REAL(KIND=JPRB) :: RH3700
+REAL(KIND=JPRB) :: RP500
+REAL(KIND=JPRB) :: RP700
+REAL(KIND=JPRB) :: RP850
+REAL(KIND=JPRB) :: RP1000
 
 !-----------------------------------------------------------------------
 

@@ -8,7 +8,6 @@ SUBROUTINE SCINIM(KSMAX,KM,PA,PD,PK,PB,PQ,PEPS,PF0,PF1,PFP0,PFP1,PFP2)
 !     --------   a shallow water model linearized around a state
 !                of rest.
 
-
 !**   Interface.
 !     ----------
 !        *CALL* *SCINIM(KSMAX,KM,PA,PD,PK,PB,PQ,PEPS,PF0,PF1,*
@@ -53,38 +52,37 @@ SUBROUTINE SCINIM(KSMAX,KM,PA,PD,PK,PB,PQ,PEPS,PF0,PF1,PFP0,PFP1,PFP2)
 !     Modifications.
 !     --------------
 !        Original : 88-05-25
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KM
-INTEGER_M :: KSMAX
-
-!     DUMMY REAL SCALARS
-REAL_B :: PF0
-REAL_B :: PF1
-REAL_B :: PFP0
-REAL_B :: PFP1
-REAL_B :: PFP2
-
-REAL_B :: PD(-1:KSMAX+1),PK(0:KSMAX),PB(0:KSMAX),PQ(0:KSMAX)
-REAL_B :: PA(3*(KSMAX-KM+1),3*(KSMAX-KM+1)),PEPS(0:KSMAX)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IDIV, ILIG, IORDR, IPHI, IVOR, JCH, JN
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSMAX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KM 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PA(3*(KSMAX-KM+1),3*(KSMAX-KM+1)) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PD(-1:KSMAX+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PK(0:KSMAX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PB(0:KSMAX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(0:KSMAX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEPS(0:KSMAX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PF0 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PF1 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFP0 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFP1 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFP2 
+INTEGER(KIND=JPIM) :: IDIV, ILIG, IORDR, IPHI, IVOR, JCH, JN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTE MATRIX.
 !              ----------------
 
-
+IF (LHOOK) CALL DR_HOOK('SCINIM',0,ZHOOK_HANDLE)
 IORDR=3*(KSMAX-KM+1)
 DO JN=KM,KSMAX
   DO JCH=1,3
@@ -113,10 +111,10 @@ DO JN=KM,KSMAX
 !*       1.3   GEOPOTENTIAL IMAGE.
 
     ELSEIF(JCH == 3)THEN
-      PA(ILIG,IDIV)=PEPS(JN)*(_ONE_+(PD(JN)**2+PD(JN+1)**2)*PFP2/PFP0)
+      PA(ILIG,IDIV)=PEPS(JN)*(1.0_JPRB+(PD(JN)**2+PD(JN+1)**2)*PFP2/PFP0)
       IF(IDIV+3 <= IORDR) PA(ILIG,IDIV+3)=PEPS(JN)*PFP1/PFP0*PD(JN+1)
       IF(IDIV+6 <= IORDR) PA(ILIG,IDIV+6)=PEPS(JN)*PFP2/PFP0*&
-       &PD(JN+1)*PD(JN+2)
+       & PD(JN+1)*PD(JN+2)  
       IF(IDIV-3 >= 1) PA(ILIG,IDIV-3)=PEPS(JN)*PFP1/PFP0*PD(JN)
       IF(IDIV-6 >= 1) PA(ILIG,IDIV-6)=PEPS(JN)*PFP2/PFP0*PD(JN)*PD(JN-1)
     ENDIF
@@ -126,8 +124,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SCINIM',1,ZHOOK_HANDLE)
 END SUBROUTINE SCINIM
-
-
 

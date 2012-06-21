@@ -2,7 +2,7 @@ SUBROUTINE bool_setparam_obsort(&
      &log_io, symbol_name, boolean_value, error_code)
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMSTDIN , ONLY : VERIFY_RUN,DUPLICATE_CHECK,TIMERANGE_CHECK,&
             &CLUSTER_CHECK,TIMECLUSTER_CHECK,OUT_OF_CORE_ECMA,&
@@ -20,10 +20,10 @@ USE strhandler, only : toupper
 IMPLICIT NONE
 
 
-INTEGER_M,       intent(in)  :: log_io
+INTEGER(KIND=JPIM),       intent(in)  :: log_io
 character(len=*), intent(in)  :: symbol_name
 logical,       intent(in)  :: boolean_value
-INTEGER_M,       intent(out) :: error_code
+INTEGER(KIND=JPIM),       intent(out) :: error_code
 ! === END OF INTERFACE BLOCK ===
 character(len=len(symbol_name)) LL_symbol_name
 

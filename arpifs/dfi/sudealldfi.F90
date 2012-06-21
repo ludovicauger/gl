@@ -18,13 +18,11 @@ SUBROUTINE SUDEALLDFI(KULOUT)
 !     Method.
 !     -------
 
-
 !     Externals.
 !     ----------
 
 !     Reference.
 !     ----------
-
 
 !     Author.
 !     -------
@@ -33,21 +31,24 @@ SUBROUTINE SUDEALLDFI(KULOUT)
 !     Modifications.
 !     --------------
 !        Original : 98-10-21
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM    , ONLY:  NFD2D, NFLSUR, NSPEC2, NS3D
 USE YOMJCDFI  , ONLY: RACCSPA3, RACCSPA2, RACCSPA1 &
-                  &, RSTOSPA3, RSTOSPA2, RSTOSPA1
+ & , RSTOSPA3, RSTOSPA2, RSTOSPA1  
 USE YOMCT0  , ONLY: NPRINTLEV
 
 IMPLICIT NONE
 
-INTEGER_M :: KULOUT
-LOGICAL LLALLOC,LLP
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+LOGICAL :: LLALLOC,LLP
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUDEALLDFI',0,ZHOOK_HANDLE)
 LLP = NPRINTLEV >= 1
 
 LLALLOC = ALLOCATED(RACCSPA3 )
@@ -86,5 +87,5 @@ IF(LLALLOC) THEN
   DEALLOCATE(RSTOSPA1)
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUDEALLDFI',1,ZHOOK_HANDLE)
 END SUBROUTINE SUDEALLDFI

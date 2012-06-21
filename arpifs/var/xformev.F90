@@ -53,21 +53,23 @@ subroutine xformev(kmxvec,ldanerr)
 !       Y.Tremolet  00-08-15 - use module TRAJECTORY
 !       G.Desroziers 02-09-16 - also treat Aladin mean wind trajectory
 !       Y.Tremolet  02-08-06 - Use control_vectors.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NPROMA
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMSP    , ONLY : SP5A3    ,SP5A2
 USE YOMCT0   , ONLY : LFDBOP   ,LOBS
-USE YOMCVA   , ONLY : RSCALPSQRT_DV
+USE YOMCVA   , ONLY : YRSCALPSQRT
 USE YOMVAR   , ONLY : MCGLVEC  ,LMPCGL   ,LTWCGL   ,LWRIEVEC ,LBGM ,NOANEF ,&
-                    & LEVECCNTL,LEVECGRIB,NWRIEVEC
+ & LEVECCNTL,LEVECGRIB,NWRIEVEC  
 USE YOMJG    , ONLY : LSUBBG
-USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMVCGL  , ONLY : VCGLPC   ,RCGLPC   ,VCGLEV   ,&
-            &RCGLEV   ,NVCGLPC  ,NVCGLEV
+USE YOMLUN   , ONLY :    NULERR
+USE YOMVCGL  , ONLY : YVCGLPC   ,RCGLPC   ,YVCGLEV   ,&
+ & RCGLEV   ,NVCGLPC  ,NVCGLEV  
 USE YOMMP    , ONLY : NOUTTYPE
 USE YOMIO    , ONLY : LPPTSF
 USE YOMVRTL  , ONLY : L131TL
@@ -80,22 +82,22 @@ USE CONTROL_VECTORS
 IMPLICIT NONE
 
 !    DUMMY REAL
-REAL_B :: ZDUM(1,1)
-TYPE(control_vector), ALLOCATABLE, DIMENSION(:) :: zcglwk
-type(control_vector) :: zy
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMXVEC 
+LOGICAL           ,INTENT(IN)    :: LDANERR 
+REAL(KIND=JPRB) :: ZDUM(1,1)
+TYPE(control_vector), ALLOCATABLE, DIMENSION(:) :: YL_ZCGLWK
+type(control_vector) :: YL_ZY
 
-INTEGER_M, INTENT(IN) :: kmxvec
-LOGICAL,   INTENT(IN) :: ldanerr
+REAL(KIND=JPRB) :: zlam(kmxvec),zmat(kmxvec,kmxvec)
+REAL(KIND=JPRB), ALLOCATABLE :: zbge(:,:),zane(:,:)
+INTEGER(KIND=JPIM) :: inpcvs,invecs,invtot,i,info &
+ & ,IOUTTYPE,ipct,istc,iendc,ikl  
 
-REAL_B :: zlam(kmxvec),zmat(kmxvec,kmxvec)
-REAL_B, ALLOCATABLE :: zbge(:,:),zane(:,:)
-INTEGER_M :: inpcvs,invecs,invtot,i,info &
-       &,IOUTTYPE,ipct,istc,iendc,ikl
-
-REAL_B :: za2bmin_ratio,zz
-INTEGER_M :: jk,jj,ji,jm,jkg,jkglo
-logical llfdbop,LLPPTSF,LL131TL,LLOBS
-CHARACTER CLFCGL*9
+REAL(KIND=JPRB) :: za2bmin_ratio,zz
+INTEGER(KIND=JPIM) :: jk,jj,ji,jm,jkg,jkglo
+logical :: llfdbop,LLPPTSF,LL131TL,LLOBS
+CHARACTER :: CLFCGL*9
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "sc2rdg.h"
@@ -103,8 +105,21 @@ INTERFACE
 #include "savmini.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
+#include "cain.intfb.h"
+#include "cainin.intfb.h"
+#include "chavarin.intfb.h"
+#include "cnt3tl.intfb.h"
+#include "ppclose.intfb.h"
+#include "ppflush.intfb.h"
+#include "stepo.intfb.h"
+#include "stepotl.intfb.h"
+#include "supp.intfb.h"
+#include "wrmlpp.intfb.h"
+
 !--- read eigenvalues of the preconditioner
 
+IF (LHOOK) CALL DR_HOOK('XFORMEV',0,ZHOOK_HANDLE)
 if (LMPCGL) then
   inpcvs = NVCGLPC
   zlam(1:inpcvs) = RCGLPC(:)
@@ -117,29 +132,28 @@ endif
 invecs = NVCGLEV
 zlam(inpcvs+1:inpcvs+invecs) = RCGLEV(:)
 
-
 !--- assign buffer for work file
 
 invtot = min(kmxvec,invecs+inpcvs)
 
-ALLOCATE (zcglwk(invtot))
+ALLOCATE (YL_ZCGLWK(invtot))
 DO i=1,invtot
-  CALL allocate_ctlvec(zcglwk(i))
+  CALL allocate_ctlvec(YL_ZCGLWK(i))
 ENDDO
 
 !--- copy preconditioner vectors to work file
 
 do jk=1,inpcvs
-  zz=sqrt(zlam(jk)-_ONE_)
-  zcglwk(jk)%data = zz * VCGLPC(jk)%data
+  zz=sqrt(zlam(jk)-1.0_JPRB)
+  YL_ZCGLWK(jk)%data = zz * YVCGLPC(jk)%data
 ENDDO
 
 !--- copy and transform eigenvectors of preconditioned Hessian
 
 call gstats(1818,0)
 do jk=1,invecs
-  zz=sqrt(zlam(jk+inpcvs)-_ONE_)
-  zcglwk(jk+inpcvs)%data = zz * VCGLEV(jk)%data
+  zz=sqrt(zlam(jk+inpcvs)-1.0_JPRB)
+  YL_ZCGLWK(jk+inpcvs)%data = zz * YVCGLEV(jk)%data
 ENDDO
 call gstats(1818,1)
 
@@ -147,11 +161,11 @@ call gstats(1818,1)
 
 do jj=1,invtot
   do ji=jj,invtot
-    zmat(ji,jj) = DOT_PRODUCT (zcglwk(jj),zcglwk(ji))
+    zmat(ji,jj) = DOT_PRODUCT (YL_ZCGLWK(jj),YL_ZCGLWK(ji))
   ENDDO
 
   call gstats(1818,0)
-  zmat(jj,jj) = zmat(jj,jj) + _ONE_
+  zmat(jj,jj) = zmat(jj,jj) + 1.0_JPRB
   call gstats(1818,1)
 ENDDO
 
@@ -160,10 +174,10 @@ ENDDO
 call gstats(1818,0)
 if (JPRB == N_DEFAULT_REAL_KIND) then
   call SPOTRF ('L',invtot,zmat,kmxvec,info)
-else if (JPRB == N_DOUBLE_KIND) then
+ELSEIF (JPRB == N_DOUBLE_KIND) then
   call DPOTRF ('L',invtot,zmat,kmxvec,info)
 else
-  call ABOR1 ('REAL_B is neither default real nor double precision')
+  call ABOR1 ('REAL(KIND=JPRB) is neither default real nor double precision')
 endif
 call gstats(1818,1)
 
@@ -178,9 +192,9 @@ endif
 call gstats(1818,0)
 do ji=1,invtot
   do jm=1,ji-1
-    zcglwk(ji)%data = zcglwk(ji)%data - zmat(ji,jm)*zcglwk(jm)%data
+    YL_ZCGLWK(ji)%data = YL_ZCGLWK(ji)%data - zmat(ji,jm)*YL_ZCGLWK(jm)%data
   enddo
-  zcglwk(ji)%data = zcglwk(ji)%data / zmat(ji,ji)
+  YL_ZCGLWK(ji)%data = YL_ZCGLWK(ji)%data / zmat(ji,ji)
 ENDDO
 
 !--- Apply the change of variable to the eigenvectors and accumulate
@@ -198,7 +212,7 @@ if (LWRIEVEC .AND. LEVECGRIB) then
   call SUPP (' ')
 endif
 
-call allocate_ctlvec(zy)
+call allocate_ctlvec(YL_ZY)
 
 !--- Take bg to Fourier space, if necessary.
 IF (ldanerr .and. .NOT.(LBGM .OR. LTRAJGP)) THEN
@@ -235,24 +249,24 @@ DO jj=1,invtot
   MCGLVEC = jj
 
   call gstats(1818,0)
-  zy%data = zcglwk(jj)%data * rscalpsqrt_dv%data
+  YL_ZY%data = YL_ZCGLWK(jj)%data * YRSCALPSQRT%data
   call gstats(1818,1)
 
   if (LWRIEVEC .AND. LEVECCNTL .AND. jj<=NWRIEVEC) then
     if (LEVECGRIB) then
-      call CAIN (zy)
+      call CAIN (YL_ZY)
       call wrmlpp ('?')
       call PPFLUSH
       call PPCLOSE
     else
       CLFCGL = CFNCGL
       WRITE(CLFCGL(7:),'(I3.3)') jj
-      call SAVMINI (zy,CLFCGL)
+      call SAVMINI (YL_ZY,CLFCGL)
     endif
   endif
 
   LSUBBG = .false.
-  call CHAVARIN (zy)
+  call CHAVARIN (YL_ZY)
   LSUBBG = .true.
 
   if (LWRIEVEC .AND. .NOT.LEVECCNTL .AND. jj<=NWRIEVEC) then
@@ -261,10 +275,10 @@ DO jj=1,invtot
       call PPFLUSH
       call PPCLOSE
     else
-      call CAININ (zy)
+      call CAININ (YL_ZY)
       CLFCGL = CFNCGL
       WRITE(CLFCGL(7:),'(I3.3)') jj
-      call savmini (zy,CLFCGL)
+      call savmini (YL_ZY,CLFCGL)
     endif
   endif
 
@@ -279,7 +293,7 @@ DO jj=1,invtot
 
 ENDDO
 
-call deallocate_ctlvec(zy)
+call deallocate_ctlvec(YL_ZY)
 L131TL=LL131TL
 LOBS=LLOBS
 
@@ -287,7 +301,7 @@ LOBS=LLOBS
 !--- The minimum allowed AN-error (zane) is a percentage
 !--- of the BG-error (zbge). Both are variances.
 IF (ldanerr .and. LBGM) THEN
-  za2bmin_ratio=(0.30_JPRB**_TWO_)
+  za2bmin_ratio=(0.30_JPRB**2.0_JPRB)
   ipct=1
   call gstats(1818,0)
   do jkglo=1,NGPTOT,NPROMA
@@ -313,12 +327,12 @@ if (LWRIEVEC .AND. LEVECGRIB) then
   call SUPP (' ')
 endif
 
-DO i=1,SIZE(zcglwk)
-  CALL deallocate_ctlvec(zcglwk(i))
+DO i=1,SIZE(YL_ZCGLWK)
+  CALL deallocate_ctlvec(YL_ZCGLWK(i))
 ENDDO
-DEALLOCATE (zcglwk)
+DEALLOCATE (YL_ZCGLWK)
 
-return
+IF (LHOOK) CALL DR_HOOK('XFORMEV',1,ZHOOK_HANDLE)
 
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 

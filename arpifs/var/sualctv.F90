@@ -50,30 +50,28 @@ SUBROUTINE SUALCTV
 !     E.Andersson  96-08-01 : Precalculated SQRT(SCALP)
 !     M.Hamrud     97-10-12 : Changed NVA3D to not depend on level
 !     M.Siroka     97-11-02 : Folloving PLM - mods for LELAM
-!     M.Hamrud     98-01-10 : VAZX etc. distributed vectors
+!     M.Hamrud     98-01-10 : YVAZX etc. distributed vectors
 !     E.Andersson  98-07-03 : TOVS control variable
 !     M.Siroka     98-12-09 : mean wind is not a control variable in LELAM 131
 !     R. El Khatib 01-08-07 : Pruning options
 !     F.Taillefer  02-11-01 : return if CANARI
 !     Y.Tremolet   02-08-14 : Use control_vectors.
 !     C. Fischer   03-04-01 : Update Setup_ctlvec for aladin
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVL, NFLEVG, NSMAX  ,NMSMAX
 USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,LCANARI  ,LALLOPR  ,LELAM    , &
-                    & NPROC
+ & NPROC  
 USE YOMDIMO  , ONLY : NOBTOVG  ,NOBTOV   ,NOBTOVBP
-USE YOMCT0B  , ONLY : LECMWF
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCVA   , ONLY : NVATOV   ,NVATOVV, NVAPARAM, &
-            &NVA3SP, NVA3GP, NVA3D   ,NVA2D    ,VAZX     ,VAZG     ,&
-            &SCALP_DV, RSCALP_DV, SCALPSQRT_DV, RSCALPSQRT_DV
-USE YOMWAVELET,ONLY : LJBWAVELET, N_WAVELET_CUTOFFS,N_WAVELET_SCALES
+USE YOMCVA   , ONLY : NVATOV   ,NVATOVV, NVAPARAM, NVA3D   ,NVA2D    ,YVAZX     ,YVAZG     ,&
+ & YSCALP, YRSCALP, YSCALPSQRT, YRSCALPSQRT  
 USE YOMVAR   , ONLY : LTOVSCV, LMODERR
-USE YOMTVRAD , ONLY : TOVSCVBG ,TOVSCVER ,TOVSCVX  ,TOVSCVX5 ,&
-            &NVATOVINDX,NVATOVOFF
+USE YOMTVRAD , ONLY : TOVSCVBG ,TOVSCVER ,TOVSCVX  ,TOVSCVX5 ,NVATOVOFF
 USE YOMGRB   , ONLY : NGRBSP2, NGRBSP3
 USE YOMANCS  , ONLY : RMDI
 USE YEMCVA   , ONLY : NVA1D
@@ -83,14 +81,16 @@ USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
-LOGICAL LLP
-INTEGER_M :: IV,JFIE,JVAR,J,JLEV,JV,JL,JSCALE,INPM1,INPP1,IFRE,ivatovoff
+LOGICAL :: LLP
+INTEGER(KIND=JPIM) :: J,ivatovoff
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------------
 
 !*       1.    Allocate space.
 !              ---------------
 
+IF (LHOOK) CALL DR_HOOK('SUALCTV',0,ZHOOK_HANDLE)
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 IF (LLP) WRITE(NULOUT,'('' SUALCTV PRINTOUTS '')')
 
@@ -114,6 +114,7 @@ NVATOVV=1
 IF(.NOT.LTOVSCV) NVATOVV=0
 NVATOV=NVATOVV*NOBTOVG
 
+IF (LCANARI .AND. LHOOK) CALL DR_HOOK('SUALCTV',1,ZHOOK_HANDLE)
 IF (LCANARI) RETURN
 
 IF(LTOVSCV) THEN
@@ -155,31 +156,31 @@ ELSE
 ENDIF
 
 CALL SETUP_CTLVEC(NVA3D,NVA2D,NVA1D,NGRBSP3(1:NVA3D),NGRBSP2(1:NVA2D),nsmax,nmsmax, &
-                & lmoderr,nserr,ltovscv,nobtov,nobtovg,nvatovv, &
-                & lelam,nflevl,nflevg,ivatovoff,mylevs,nvaparam)
+ & lmoderr,nserr,ltovscv,nobtov,nobtovg,nvatovv, &
+ & lelam,nflevl,nflevg,ivatovoff,mylevs,nvaparam)  
 
 !      -----------------------------------------------------------
 
 !*       3.    Allocate space.
 !              ---------------
 
-CALL ALLOCATE_CTLVEC(VAZX)
-WRITE(NULOUT,999)'VAZX      ',VAZX%nsizel
+CALL ALLOCATE_CTLVEC(YVAZX)
+WRITE(NULOUT,999)'YVAZX      ',YVAZX%nsizel
 
-CALL ALLOCATE_CTLVEC(VAZG)
-WRITE(NULOUT,999)'VAZG      ',VAZG%nsizel
+CALL ALLOCATE_CTLVEC(YVAZG)
+WRITE(NULOUT,999)'YVAZG      ',YVAZG%nsizel
 
-CALL ALLOCATE_CTLVEC(SCALP_DV)
-WRITE(NULOUT,999)'SCALP_DV  ',SCALP_DV%nsizel
+CALL ALLOCATE_CTLVEC(YSCALP)
+WRITE(NULOUT,999)'YSCALP  ',YSCALP%nsizel
 
-CALL ALLOCATE_CTLVEC(RSCALP_DV)
-WRITE(NULOUT,999)'RSCALP_DV ',RSCALP_DV%nsizel
+CALL ALLOCATE_CTLVEC(YRSCALP)
+WRITE(NULOUT,999)'YRSCALP ',YRSCALP%nsizel
 
-CALL ALLOCATE_CTLVEC(SCALPSQRT_DV)
-WRITE(NULOUT,999)'SCALPSQRT_',SCALPSQRT_DV%nsizel
+CALL ALLOCATE_CTLVEC(YSCALPSQRT)
+WRITE(NULOUT,999)'SCALPSQRT_',YSCALPSQRT%nsizel
 
-CALL ALLOCATE_CTLVEC(RSCALPSQRT_DV)
-WRITE(NULOUT,999)'RSCALPSQRT',RSCALPSQRT_DV%nsizel
+CALL ALLOCATE_CTLVEC(YRSCALPSQRT)
+WRITE(NULOUT,999)'RSCALPSQRT',YRSCALPSQRT%nsizel
 
 !      -----------------------------------------------------------------
 
@@ -191,11 +192,11 @@ IF (LELAM) THEN
   WRITE(UNIT=NULOUT,FMT='('' LAM 1D, NVA1D= '',I3)') NVA1D
 ENDIF
 WRITE(UNIT=NULOUT,FMT='('' LTOVSCV='',L2,'' NVATOVV='',I6,'' NVATOV='',I6)')&
-  & LTOVSCV,NVATOVV,NVATOV
-WRITE(NULOUT,*)'TOTAL SIZE OF CONTROL VARIABLE=',VAZX%NSIZEG
+ & LTOVSCV,NVATOVV,NVATOV  
+WRITE(NULOUT,*)'TOTAL SIZE OF CONTROL VARIABLE=',YVAZX%NSIZEG
 
 !      -----------------------------------------------------------------
 999 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUALCTV',1,ZHOOK_HANDLE)
 END SUBROUTINE SUALCTV

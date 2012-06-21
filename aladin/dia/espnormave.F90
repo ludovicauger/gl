@@ -1,6 +1,7 @@
 SUBROUTINE ESPNORMAVE(KLEVXG,PNORM,PMEAN,PAVE)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMGSTATS, ONLY : LSYNCSTATS
 
@@ -48,21 +49,20 @@ USE YOMGSTATS, ONLY : LSYNCSTATS
 !        Original : 99-02-08
 !  Ryad El Khatib : 03-05-19 B-level distribution
 !     A. Bogatchev: 03-09-25 Phasing to CY26_r4
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
-INTEGER_M, INTENT(IN)    :: KLEVXG
-REAL_B,    INTENT(IN)    :: PMEAN(KLEVXG)
-REAL_B,    INTENT(INOUT) :: PNORM(KLEVXG)
-REAL_B,    INTENT(OUT)   :: PAVE
-
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JLEV
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVXG 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PNORM(KLEVXG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMEAN(KLEVXG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAVE 
+INTEGER(KIND=JPIM) :: JLEV
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ESPNORMAVE',0,ZHOOK_HANDLE)
 IF (.NOT.LSYNCSTATS) CALL GSTATS(1950,0)
 
 DO JLEV=1,KLEVXG
@@ -74,5 +74,5 @@ PAVE=PAVE/REAL(KLEVXG,JPRB)
 IF (.NOT.LSYNCSTATS) CALL GSTATS(1950,1)
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('ESPNORMAVE',1,ZHOOK_HANDLE)
 END SUBROUTINE ESPNORMAVE

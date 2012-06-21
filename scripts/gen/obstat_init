@@ -1,0 +1,110 @@
+:
+#obstat_init          version:  20030724
+set -euxv
+
+#=======================================================================
+#
+#     Script obstat_init
+#     -------------------
+#
+#     Purpose     : Observation statistics initialization
+#     -------
+#
+#     Usage       : . obstat_init
+#     -----
+#
+#=======================================================================
+
+set -a
+#
+#        The script parameters are defined here.
+#
+#  general user parameters
+
+if [[ $MKCMARPL = true ]] ; then
+  OBSFORMAT=${OBSFORMAT:-ODB}
+else
+  OBSFORMAT=${OBSFORMAT:-BUFR}
+fi
+
+#-- Additional suffix appended to the end of the final *.txt & *.ps 
+#   filenames that are placed in $PSDIR
+#   This allows us to distinquish ODB & BUFR-based final PRMS-outputs
+PSDIR_SUFFIX=""
+if [[ $MKCMARPL = true && $OBSFORMAT = BUFR ]] ; then # for prms_bufr
+  PSDIR_SUFFIX="_bufr"
+fi
+
+## EXPVER and CLASS are used as supplied by SMS
+## STARTDATE and ENDDATE are the first and last yyyymmddhh feedback files
+if [[ $OBSFORMAT = BUFR ]] ; then
+  offset=$(( PERIOD_4D - PERIOD ))
+  STARTDATE=$( newdate $BASETIME -$offset )
+  TSTEP=$PERIOD                      #hh timestep between analysis feedback files
+else
+  STARTDATE=$BASETIME
+  TSTEP=$PERIOD_4D                   #hh timestep between analyses odb files
+fi
+ENDDATE=$BASETIME
+COMMENT="$STREAM"                  #very short comment string for plot
+LAYOUT=A3                          # A3 or A4
+#
+#  technical settings
+EXEDIR=$TMPDIR                           #directory where this script is run
+DATADIR="$XDATA/${IFS_CYCLE}/plot"       #directory with data files
+                         # must contain general.cfg, bufrcodes.cfg, stat.ref
+
+if [[ $OBPATH = era40 ]] ; then
+  STATDEF="$XDATA/plot/stat.ref.rdx.era"
+else
+  STATDEF="${DATADIR}/stat.ref"
+fi
+
+if [[ $OBSFORMAT = BUFR ]] ; then
+  STOREDIR=$TMPDIR                         #storage dir for big feedback files
+  #  list of feedback files
+  datalist="fbconv"
+  [[ $LTOVS = .true. ]] && datalist="$datalist fbtovs"
+  [[ $LSCAT = .true. ]] && datalist="$datalist fbscat"
+  [[ $LSSMI = .true. ]] && datalist="$datalist fbssmi"
+  [[ $LATOVS = true  ]] && datalist="$datalist fbrad1c"
+  [[ $LGEOS = true ]] && datalist="$datalist fbgeos"
+  [[ $LREO3 = true ]] && datalist="$datalist fbreo3"
+#-- fbairs has never been created with the old-style
+  [[ $MKCMARPL = true && $LAIRS = true ]] && datalist="$datalist fbairs"
+else
+  # Define CMA file type, i.e. CCMA or ECMA
+  ODBFILETYPE=ECMA
+
+  RETRIEVEODB=no     # yes='retrieve odb data from ecfs'
+                     # no ='expect odb data to be available in $STOREDIR'
+  STOREDIR="point to odb data directories"    #storage dir for big feedback files
+  
+  #  list of odb files
+  datalist="conv satob"
+  [[ $LTOVS = .true. ]] && datalist="$datalist tovs" # not really available
+  [[ $LSCAT = .true. ]] && datalist="$datalist scatt"
+  [[ $LSSMI = .true. ]] && datalist="$datalist ssmi"
+  [[ $LATOVS = true  ]] && datalist="$datalist amsua amsub hirs msu ssu"
+  [[ $LGEOS = true ]] && datalist="$datalist geos"
+  [[ $LREO3 = true ]] && datalist="$datalist reo3"
+  [[ $LAIRS = true ]] && datalist="$datalist airs"
+fi
+  
+FBKCLEAN=no        # put yes (recommended) to avoid storing many feedback files
+STACLEAN=no        # put yes to delete intermediate stat-files after merging
+#
+#  use these to activate/rerun only parts of the script
+STACALC=yes        # put yes to calculate stats from feedback files
+STAMERGE=yes       # put yes to merge stat-files into one
+STAPLOT=yes        # put yes to generate a postscript plot
+STDEV=yes          # put yes to replace rms by std.dev
+#STATFILE=stat00011998102006 #(optional) file to plot if only STAPLOT=yes
+#OVERFILE=stat00011998102006 #(optional) file with statistics to overlay on plot
+#
+
+HUMMINLEV=300.     # limit TEMP humidity vertical scale to HUMMINLEV hPa
+#  use these to raise the print level of the bufr cracking & stop it early
+#IVERB=1            # verbosity level (0 to 5)
+#IMAXREAD=50        # if specified, number of bufr reads before stopping 
+

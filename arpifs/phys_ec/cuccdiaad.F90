@@ -1,11 +1,10 @@
 SUBROUTINE CUCCDIAAD &
-  &(  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
-  &,  KSTEP,    KCBOT,    KCTOP &
-  &,  LDCUM,    PQU5,     PLU5,     PMFU5,    PRAIN5 &
-  &,  PARPRC5,  KTOPC,    KBASEC                   &
-  &,  PQU,      PLU,      PMFU,     PRAIN &
-  &,  PARPRC                                       )
-
+ & (  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+ & KSTEP,    KCBOT,    KCTOP,&
+ & LDCUM,    PQU5,     PLU5,     PMFU5,    PRAIN5,&
+ & PARPRC5,  KTOPC,    KBASEC,&
+ & PQU,      PLU,      PMFU,     PRAIN,&
+ & PARPRC                                       )  
 
 !**** *CUCCDIAAD* UPDATES PRECIPITAION, CLOUD BASE AND CLOUD TOP
 !                 FOR DIAGNOSTIC SCHEME FOR CONVECTIVE CLOUDS
@@ -60,64 +59,54 @@ SUBROUTINE CUCCDIAAD &
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOEPHY   , ONLY : LECUMF   ,LERADI
 USE YOERAD   , ONLY : NRADFR
 USE YOEPHLI  , ONLY : LPHYLIN
 
-
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KLEV
-INTEGER_M :: KLON
-INTEGER_M :: KSTEP
-INTEGER_M :: KTDIA
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCBOT(KLON) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCTOP(KLON) 
+LOGICAL           ,INTENT(IN)    :: LDCUM(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQU5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLU5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMFU5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRAIN5(KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PARPRC5(KLON) 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KTOPC(KLON) 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KBASEC(KLON) 
+REAL(KIND=JPRB)                  :: PQU(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PLU(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PMFU(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PRAIN(KLON) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PARPRC(KLON) ! Argument NOT used
 !     ------------------------------------------------------------------
 
+INTEGER(KIND=JPIM) :: IKB, IKT, JL
 
-REAL_B ::     PQU5(KLON,KLEV),        PLU5(KLON,KLEV),&
-         &PMFU5(KLON,KLEV),       PRAIN5(KLON)   
-
-REAL_B ::     PQU(KLON,KLEV),         PLU(KLON,KLEV),&
-         &PMFU(KLON,KLEV),        PRAIN(KLON)   
-INTEGER_M ::  KCBOT(KLON),            KCTOP(KLON)
-LOGICAL  LDCUM(KLON)
-
-REAL_B ::     PARPRC5(KLON)
-REAL_B ::     PARPRC (KLON)
-INTEGER_M ::  KTOPC(KLON),            KBASEC(KLON)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IKB, IKT, JL
-
-!     LOCAL REAL SCALARS
-REAL_B :: Z1S5, ZDMFQ5, ZNORMR
-
-
-
-
+REAL(KIND=JPRB) :: Z1S5, ZDMFQ5, ZNORMR
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !---------------------------------------------------------------------
 
 !*    1.0          STORE CLOUD PARAMETERS FOR RADIATION CALCULATION
 !                  -----------------------------------------------
 
-
-
 !********************************
+IF (LHOOK) CALL DR_HOOK('CUCCDIAAD',0,ZHOOK_HANDLE)
 IF (.NOT.LPHYLIN) THEN
 !********************************      
   IF(LECUMF.AND.LERADI.AND.MOD(KSTEP+1,NRADFR) /= 0) THEN
-    ZNORMR=_ONE_/REAL(MAX(NRADFR-1,1),JPRB)
+    ZNORMR=1.0_JPRB/REAL(MAX(NRADFR-1,1),JPRB)
 !DIR$ IVDEP
 !OCL NOVREC
     DO JL=KIDIA,KFDIA
@@ -128,7 +117,7 @@ IF (.NOT.LPHYLIN) THEN
         IKB=KCBOT(JL)
         IKT=KCTOP(JL)
         ZDMFQ5=PMFU5(JL,IKB)*MAX(PQU5(JL,IKB)+PLU5(JL,IKB)-&
-         &PQU5(JL,IKT),PQU5(JL,IKB)*0.05_JPRB)
+         & PQU5(JL,IKT),PQU5(JL,IKB)*0.05_JPRB)  
         PARPRC5(JL)=PARPRC5(JL)+MAX(ZDMFQ5,PRAIN5(JL))*ZNORMR
       ENDIF
     ENDDO
@@ -167,5 +156,5 @@ ELSE
 ENDIF
 !********************************      
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CUCCDIAAD',1,ZHOOK_HANDLE)
 END SUBROUTINE CUCCDIAAD

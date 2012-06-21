@@ -1,8 +1,9 @@
 SUBROUTINE update_ddr_odb(log_io, cdname_in, cdname_out, &
-                          kandat, kantim, kpoolno, knmxupd, &
-                          LDtransform, LDddr_init, LDmake_tslotindex)
+ & kandat, kantim, kpoolno, knmxupd, &
+ & LDtransform, LDddr_init, LDmake_tslotindex) 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARCMA   , ONLY : JPMXOTP
 USE YOMCT0B, ONLY : LECMWF
@@ -22,21 +23,23 @@ INTERFACE
 #include "shuffle_rest.h"
 END INTERFACE
 
-INTEGER_M       , intent(in) :: log_io, kandat, kantim, kpoolno, knmxupd
+INTEGER(KIND=JPIM)       , intent(in) :: log_io, kandat, kantim, kpoolno, knmxupd
 character(len=*), intent(in) :: cdname_in, cdname_out
 logical         , intent(in) :: LDtransform, LDddr_init, LDmake_tslotindex
 
 ! === END OF INTERFACE BLOCK ===
 
-INTEGER_M :: numtsl, t, j
-INTEGER_M :: tsl(0:NUM_TIME_SLOTS,2)
-INTEGER_M :: info(0)
-INTEGER_M :: lenddr, iret, jpool, ipoolno, numpools, glob_numpools
-INTEGER_M, allocatable :: mypools(:)
-REAL_B :: zddr(NLENCD1+NLENCD2), zinfo(0)
+INTEGER(KIND=JPIM) :: numtsl, t, j
+INTEGER(KIND=JPIM) :: tsl(0:NUM_TIME_SLOTS,2)
+INTEGER(KIND=JPIM) :: info(0)
+INTEGER(KIND=JPIM) :: lenddr, iret, jpool, ipoolno, numpools, glob_numpools
+INTEGER(KIND=JPIM), allocatable :: mypools(:)
+REAL(KIND=JPRB) :: zddr(NLENCD1+NLENCD2), zinfo(0)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 
+IF (LHOOK) CALL DR_HOOK('UPDATE_DDR_ODB',0,ZHOOK_HANDLE)
 call helber('Begin UPDATE_DDR_ODB')
 
 lenddr = size(zddr)
@@ -64,7 +67,7 @@ CALL setactivedb(cdname_in)
 ipoolno = 1
 iret = 0
 CALL GETDB('OBSORT_DDRS', 0, iret, info, 0, ZINFO, 0, &
-            MDIDB, MDIDB, ipoolno, MDIDB, MDIDB, MDIDB)
+ & MDIDB, MDIDB, ipoolno, MDIDB, MDIDB, MDIDB) 
 
 if (iret /= lenddr) then
   CALL abortdb('UPDATE_DDR_ODB','Unable to fetch the OBSORT_DDRS',iret)
@@ -78,7 +81,7 @@ NO1DVSLVA = zddr(NCD11DSA); NO1DVLVA = zddr(NCD11DLA); NO1DVVAA = zddr(NCD11DVS)
 iret = 0
 CALL PUTDB('OBSORT_DDRS', 0, iret, info, 0, ZINFO, 0)
 
- 100  continue
+100  continue
 
 !-----------------------------------------------------------------------
 !** For each LOCALLY owned pool :
@@ -105,7 +108,7 @@ do jpool=1,numpools
 
   call helber('Before CALL initddrs')
   CALL initddrs(log_io, ipoolno, KANDAT, KANTIM, knmxupd, glob_numpools, &
-                tsl, numtsl, zddr, lenddr, LDddr_init)
+   & tsl, numtsl, zddr, lenddr, LDddr_init) 
 
 !-- Pass timeslot info to the @index-table, if asked
   if (LDmake_tslotindex) then
@@ -118,11 +121,12 @@ do jpool=1,numpools
 
   call helber('Before CALL shuffle_rest')
   CALL shuffle_rest(ipoolno, kandat, kantim, &
-                    lenddr, zddr, LDtransform, numtsl, knmxupd)
+   & lenddr, zddr, LDtransform, numtsl, knmxupd) 
 enddo ! jpool=1,numpools
 
 deallocate(mypools)
 
 call helber('End UPDATE_DDR_ODB')
+IF (LHOOK) CALL DR_HOOK('UPDATE_DDR_ODB',1,ZHOOK_HANDLE)
 
 END SUBROUTINE update_ddr_odb

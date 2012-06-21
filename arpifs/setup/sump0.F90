@@ -1,16 +1,17 @@
 subroutine sump0(kulout,kulnam)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : NCONF    ,NPROC    , LELAM    ,&
-            &NPRINTLEV,LFDBOP   ,LALLOPR  ,LWRTCFOU
+USE YOMCT0   , ONLY : NCONF    ,NPROC    ,&
+ & NPRINTLEV,LFDBOP   ,LALLOPR  ,LWRTCFOU  
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMMP    , ONLY : NPRCIDS  ,LSPLIT    ,&
-            &LSPLITOUT,NGATHOUT,NWRTOUT,NBLKOUT,&
-            &NSTRIN   ,NSTROUT  ,NFLDIN   ,&
-            &NFLDOUT  ,NSLPAD   ,NINTYPE  ,NOUTTYPE ,&
-            &NUMLL    ,NPSURF   ,NAPSETS  ,&
-            &NCOMBFLEN,LOCKIO
+ & LSPLITOUT,NGATHOUT,NWRTOUT,NBLKOUT,&
+ & NSTRIN   ,NSTROUT  ,NFLDIN   ,&
+ & NFLDOUT  ,NSLPAD   ,NINTYPE  ,NOUTTYPE ,&
+ & NUMLL    ,NPSURF   ,NAPSETS  ,&
+ & NCOMBFLEN,LOCKIO  
 USE YOMOMPDIST , ONLY : LOMPDIST
 USE YOMIO    , ONLY : NPPBUFLEN,NPPFILES ,LPPTSF
 USE YOMMASK  , ONLY : LSLONDEM, LSLONDEM_ACTIVE
@@ -55,25 +56,27 @@ USE YOMCPG   , ONLY : LCPG_SPLIT
 !        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
 !        A. Bogatchev 03-04-13 : Removing protection of aladin LSPLIT 
 !                                after G.R. b-level work
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 ! * DUMMY:
-INTEGER_M,INTENT(IN) :: kulout
-INTEGER_M,INTENT(IN) :: kulnam
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULNAM 
 !     ------------------------------------------------------------------
 
 ! * LOCAL EXTERNAL INTEGER FUNCTIONS:
-INTEGER_M, EXTERNAL :: iinitfdb_vpp
+INTEGER(KIND=JPIM), EXTERNAL :: iinitfdb_vpp
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: istat, iu
+INTEGER(KIND=JPIM) :: istat, iu
 
-! * LOCAL LOGICAL SCALARS:
 LOGICAL :: llp
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "posnam.intfb.h"
 
 !     ------------------------------------------------------------------
 #include "nampar1.h"
@@ -82,6 +85,7 @@ LOGICAL :: llp
 !     read NAMPAR1 namelist 
 !     --------------------
 
+IF (LHOOK) CALL DR_HOOK('SUMP0',0,ZHOOK_HANDLE)
 if(nconf/100 == 1) then
   lsplit=.false.
 else
@@ -139,7 +143,7 @@ read(kulnam,nampar1)
 ! * Test that LSPLIT=.F. when using option LWRTCFOU with DM.
 IF (LWRTCFOU.AND.LSPLIT) THEN
   WRITE(KULOUT,'(1X,A,A)') ' SUMP0: when LWRTCFOU=T ,'&
-   &,' LSPLIT must be equal to .FALSE. .'
+   & ,' LSPLIT must be equal to .FALSE. .'  
   WRITE(KULOUT,'(1X,A)') '        Relaunch job with LSPLIT = .FALSE.'
   CALL FLUSH(KULOUT)
   CALL ABOR1(' SUMP0: ABOR1 CALLED')
@@ -186,10 +190,10 @@ if(llp)write(iu,9) 'NPRCIDS  ',size(nprcids  ),shape(nprcids  )
 write(iu,'('' NCOMBFLEN  '',I12)') ncombflen
 write(iu,'('' LOMPDIST = '',L2,'' LSLONDEM = '',L2)')LOMPDIST,LSLONDEM
 write(iu,'('' NOUTTYPE = '',I2,'' NSTRIN = '',I2,'' NSTROUT = '',I2)') &
- NOUTTYPE,NSTRIN,NSTROUT
+ & NOUTTYPE,NSTRIN,NSTROUT  
 write(iu,'('' NFLDIN = '',I2,'' NFLDOUT = '',I2)') NFLDIN,NFLDOUT
 write(iu,*)' LSPLITOUT = ',LSPLITOUT,' NGATHOUT = ',NGATHOUT,&
- & ' NWRTOUT = ',NWRTOUT,' NBLKOUT = ',NBLKOUT
+ & ' NWRTOUT = ',NWRTOUT,' NBLKOUT = ',NBLKOUT  
 
-return
+IF (LHOOK) CALL DR_HOOK('SUMP0',1,ZHOOK_HANDLE)
 end subroutine sump0

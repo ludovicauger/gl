@@ -2,7 +2,7 @@ SUBROUTINE CASGRA (KTYPA,KTYPO,KH,KTSK,PLAT,PLON,PDISTR,KMXGSL)
 !-------------------------------------------------------------------
 !    CASGRA : Extraction des observations dans le rayon PDISTR
 !    ------   (sur la sphere reelle) autour du point (PLAT,PLON)
-!
+
 !    auteur : M.C. Pierrard 03/90
 !--------------------------------------------------------------------
 !   CACHBU indique les boites concernees
@@ -30,9 +30,11 @@ SUBROUTINE CASGRA (KTYPA,KTYPO,KH,KTSK,PLAT,PLON,PDISTR,KMXGSL)
 
 !  Modifications        : VC 02/93  PC 05/96
 !  -------------          FT 11/00  CMAFOC --> ODB
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !--------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE QAPABL   , ONLY : JP3KSE
 USE QAPABO   , ONLY : NBONBT
@@ -43,22 +45,25 @@ USE YOMANCS  , ONLY : RDEGREES
 USE QABOIT   , ONLY : MPROBO   ,MNBOBO
 USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTYPA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTYPO 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KH 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTSK 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDISTR 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMXGSL 
+INTEGER(KIND=JPIM) ::   INUMB(NBONBT), IAD(4000)
+REAL(KIND=JPRB) ::      ZD(4000)
 
-INTEGER_M ::   KTYPA, KTYPO, KMXGSL, KH, KTSK
-REAL_B ::      PLAT, PLON, PDISTR
+INTEGER(KIND=JPIM) :: IBOITE, IDEC, IDEC1, ILNBB, INBOBS, JB, JOB, JTYPO
 
-INTEGER_M ::   INUMB(NBONBT), IAD(4000)
-REAL_B ::      ZD(4000)
+REAL(KIND=JPRB) :: ZLAT, ZLON
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IBOITE, IDEC, IDEC1, ILNBB, INBOBS, JB, JOB, JTYPO
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZLAT, ZLON
-
+#include "cachbu.intfb.h"
 
 #include "qadits.h"
 #include "openmp_obs.h"
@@ -67,6 +72,7 @@ REAL_B :: ZLAT, ZLON
 !  - 1 -  Quelles sont les boites qui coupent le cercle de recherche ?
 !         ------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CASGRA',0,ZHOOK_HANDLE)
 ILNBB = 0
 CALL CACHBU (PLAT, PLON, PDISTR, INUMB, ILNBB)
 
@@ -92,7 +98,7 @@ DO JB = 1 , ILNBB
   ENDDO
   DO JOB = 1, INBOBS
     IF (((KTYPA /= KTYPO .AND. KTYPA /= KTYPO+10) .OR. &
-       & ZD(JOB) > _ZERO_) .AND. ZD(JOB) <= PDISTR**2 ) THEN
+       & ZD(JOB) > 0.0_JPRB) .AND. ZD(JOB) <= PDISTR**2 ) THEN  
       IDEC1=IDEC+NINSELG(KTYPO,KH,KTSK)+1
       IF ( IDEC1 > JP3KSE ) THEN
         WRITE (NULOUT,291) KTYPO
@@ -111,11 +117,11 @@ ENDDO
 
 291 FORMAT(' debordement nb total obs selectionnees (type=',I2,')')
 292 FORMAT(' no boite lue =',I4,' sur ',I4,'  KTYPO =',I2,&
-          &'  KMXGSL =',I5,'  Lat. =',F6.2,' Lon. =',F7.2,&
-          &'  *** Debordement dans CASGRA *** ')
+ & '  KMXGSL =',I5,'  Lat. =',F6.2,' Lon. =',F7.2,&
+ & '  *** Debordement dans CASGRA *** ')  
 
 !-----------------------------------------------------------------------
 300 CONTINUE
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CASGRA',1,ZHOOK_HANDLE)
 END SUBROUTINE CASGRA

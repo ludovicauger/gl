@@ -1,5 +1,5 @@
 :
-#ansfc                version:  20010405
+#ansfc                version:  20030723
 set  -euxv
 
 #=======================================================================
@@ -23,6 +23,8 @@ ifstype=$( substring $IFSMODE 1 2 )
 archive_period=$(( PERIOD/2 ))
 base_date=$( substring $BASETIME 1 8 )
 base_time=$( substring $BASETIME 9 10 )
+
+eval resolfce='$'RESOLINC_${UPTRAJ_FCE}
 
 if [[ $WAVE = yes ]] ; then
   charnock="148/"
@@ -63,7 +65,7 @@ else
   ps=""
 fi
 
-if [[ $CLASS = e4 ]] ; then
+if [[ $CLASS = e4  ||  $LMAPSOP = true ]] ; then
   instflx="229/230/231/232/"
   cssnow="239/240/"
 else
@@ -77,23 +79,30 @@ fi
 
 fstep=$archive_period
 step=$archive_period
+
 while [[ $step -lt $PERIOD_4D ]] ; do
   step=$(( step + archive_period ))
   fstep=$fstep/$step
 done
+
+if [[ $((WINDOW_OFFSET_4D + PERIOD)) -lt $PERIOD_4D ]] ; then
+  maxstep=$(( PERIOD_4D + PERIOD ))
+  fstep=$fstep/$maxstep
+fi
 
 cat  >gen_file  << EOF
   verb,
     $MARS_DIRECTIVES
     archive@disp=$MARS_DISP,
     class=$CLASS,
+    stream=$STREAM,
     type=fc,
     repres=gg,
     levtype=surface,
     expver=$EXPVER,
     level=off,
     param= 31/ 32/ 33/ 34/ 35/ 36/ 37/ 38/ 39/ 40/ 41/ 42/ 44/ 45/
-           49/ 50/${bvz}${ps}136/137/139/141/142/143/144/145/
+           49/ 50/ 57/ 58/ 59/${bvz}${ps}136/137/139/141/142/143/144/145/
           146/147/${charnock}151/159/164/165/166/167/168/169/
           170/172/175/176/177/178/179/180/181/
           182/183/186/187/188/189/195/196/197/198/201/202/205/${o3sfc}
@@ -125,10 +134,30 @@ if [[ $FAMILY = */make/* ]] ; then
       type=analysis
 EOF
 
+  if [[ $((WINDOW_OFFSET_4D + PERIOD)) -lt $PERIOD_4D ]] ; then
+    anlate=$( newdate $BASETIME $PERIOD )
+    anlatedate=$( substring $anlate 1 8 )
+    anlatehour=$( substring $anlate 9 10 )
+
+    cat  >>gen_file  << EOF
+      verb,
+        date=$anlatedate,
+        time=$anlatehour,
+        step=00,
+        param=34/141,
+        type=analysis
+EOF
+  fi
+
 else
-  hour_inc=$(( PERIOD_4D - PERIOD ))
-  while [[ $hour_inc -ge 0 ]] ; do
-    an_cycle=$( newdate $BASETIME -$hour_inc )
+  window_end_4d=$((WINDOW_LENGTH_4D - WINDOW_OFFSET_4D))
+  hour_inc=0
+  while [[ $((hour_inc-PERIOD)) -ge $((window_end_4d-PERIOD_4D)) ]] ; do
+      hour_inc=$((hour_inc-PERIOD))
+  done
+
+  while [[ $hour_inc -lt $window_end_4d ]] ; do
+    an_cycle=$( newdate $BASETIME $hour_inc )
     an_date=$( substring $an_cycle 1 8 )
     an_time=$( substring $an_cycle 9 10 )
 
@@ -141,14 +170,14 @@ else
         time=$an_time,
         step=00,
         param= 27/ 28/ 29/ 30/ 31/ 32/ 33/ 34/
-               35/ 36/ 37/ 38/ 39/ 40/ 41/ 42/
+               35/ 36/ 37/ 38/ 39/ 40/ 41/ 42/ 57/ 58/ 59/
               128/129/${ps}136/137/139/141/${charnock}151/160/161/162/
               163/164/165/166/167/168/170/172/173/174/183/
               186/187/188/198/${o3sfc}234/235/236/238,
         type=analysis
 EOF
 
-    hour_inc=$(( hour_inc - PERIOD ))
+    hour_inc=$(( hour_inc + PERIOD ))
   done
 fi
 
@@ -156,18 +185,17 @@ fi
 # Type = 4v. OD: every 3 hours, RD: only archive step 0
 #========================================================================
 
-if [[ $ifstype = 4d ]] ; then
-  hour_inc=$(( PERIOD_4D - PERIOD/2 ))
-  base_4v=$( newdate $BASETIME -$hour_inc )
+if [[ $ifstype = @(4d|hy) ]] ; then
+  base_4v=$( newdate $BASETIME -$WINDOW_OFFSET_4D )
   date_4v=$( substring $base_4v 1 8 )
   time_4v=$( substring $base_4v 9 10 )
   step_4v=0
 
   if [[ $FAMILY != */make/* ]] ; then
-    if [[ $CLASS = od ]] ; then
+    if [[ $CLASS = od  ||  $LMAPSOP = true ]] ; then
       half_period=$(( PERIOD /2 ))
       step_slot=$half_period
-      while [[ $step_slot -lt $PERIOD_4D ]] ; do
+      while [[ $step_slot -lt $WINDOW_LENGTH_4D ]] ; do
         step_4v=${step_4v}/${step_slot}
         step_slot=$(( step_slot + half_period ))
       done
@@ -180,7 +208,7 @@ if [[ $ifstype = 4d ]] ; then
       verb,
         type=4v,
         param= 27/ 28/ 29/ 30/ 31/ 32/ 33/ 34/
-               35/ 36/ 37/ 38/ 39/ 40/ 41/ 42/ 44/ 45/
+               35/ 36/ 37/ 38/ 39/ 40/ 41/ 42/ 44/ 45/ 57/ 58/ 59/
               129/136/137/139/141/${charnock}151/160/161/162/
               163/164/165/166/167/168/169/170/172/173/174/175/183/
               186/187/188/195/196/197/198/205/${o3sfc}234/235/236/238,
@@ -211,11 +239,35 @@ else
   step_err=$PERIOD_4D
 fi
 
-if [[ ($LATOVS = true  &&  $FAMILY != */make/*)  ||  \
-      ($FAMILY = */make/*  &&  -s $wdir/fc/ini_radiance_bgerr) ]] ; then
+if [[ $LATOVS = true ]] ; then
   channelt="1/2/3/4/5/6/7/8/"${ch9}"10/11/12/13/14/15/22/23/24/25/26/27"
   channelat="/28/29/30/31/32/33/34/35/36/37/38/39/40/41/42/43/44/45/46/47"
-  channels=$channelt$channelat
+else
+  channelt=""
+  channelat=""
+fi
+
+if [[ $LSSMI = .true. ]] ; then
+  channelssmi="48/49/50/51/52/53/54"
+
+  if [[ $FAMILY = */make/* ]] ; then
+    cat >marsssmi <<EOF
+      retrieve,
+        class=$CLASS,expver=$EXPVER,type=ef,repres=gg,
+        date=$date_err,time=$time_err,step=$step_err,
+        param=194,target="_ssmi_ef",levtype=sfc,channel=$channelssmi.
+EOF
+
+    mars  marsssmi  ||  channelssmi=""
+  fi
+  [[ $channelssmi != ""  &&  $channelt != "" ]] && channelssmi='/'$channelssmi
+else
+  channelssmi=""
+fi
+channels=${channelt}${channelat}${channelssmi}
+
+if [[ ($channels != "")  &&  \
+      ($FAMILY != */make/*  ||  -s $wdir/fc/ini_radiance_bgerr) ]] ; then
 
   cat  >>gen_file  << EOF
     verb,
@@ -223,7 +275,7 @@ if [[ ($LATOVS = true  &&  $FAMILY != */make/*)  ||  \
 *     ef
 *
       type=ef,
-      archive@resol=$RESOLFCE,
+      archive@resol=$resolfce,
       param=194,
       channel=$channels,
       date=$date_err,

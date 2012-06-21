@@ -40,7 +40,7 @@ SUBROUTINE CMADDR2(KSLOT   ,PCMDDR2 ,KCMDDR2 ,KNSCLETH,KNSCLOTH,KNSMICTH)
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMCMA   , ONLY : NMXDCL
 USE YOMCMDDR , ONLY : NLENCD2  ,NLEND2I  ,NLEND2R  ,NLEND2C  ,&
@@ -57,23 +57,23 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KNSCLETH
-INTEGER_M :: KNSCLOTH
-INTEGER_M :: KNSMICTH
-INTEGER_M :: KSLOT
+INTEGER(KIND=JPIM) :: KNSCLETH
+INTEGER(KIND=JPIM) :: KNSCLOTH
+INTEGER(KIND=JPIM) :: KNSMICTH
+INTEGER(KIND=JPIM) :: KSLOT
 
-REAL_B ::PCMDDR2(NMXDCL )
+REAL(KIND=JPRB) ::PCMDDR2(NMXDCL )
 
 !-----------------------------------------------------------------------
 
-INTEGER_M ::KCMDDR2(NMXDCL )
+INTEGER(KIND=JPIM) ::KCMDDR2(NMXDCL )
 
 !-----------------------------------------------------------------------
 
 character*4 :: CL_4H = '    '
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IBE, IBS, IEND, IST, JRES, JSIR
+INTEGER(KIND=JPIM) :: IBE, IBS, IEND, IST, JRES, JSIR
 
 
 !-----------------------------------------------------------------------

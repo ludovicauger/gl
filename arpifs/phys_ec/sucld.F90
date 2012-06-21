@@ -1,6 +1,5 @@
 SUBROUTINE SUCLD ( KLEV , PETA )
 
-
 !**** *SUCLD*   - INITIALIZE COMMON YOECLD CONTROLLING *CLOUD*
 
 !     PURPOSE.
@@ -40,41 +39,35 @@ SUBROUTINE SUCLD ( KLEV , PETA )
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 89-12-15
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOECLD   , ONLY : CETA     ,RANVA    ,RANVB    ,RANVH    ,&
-            &RCCA     ,RCCB     ,RCCC     ,RCFCT    ,RCLWMR   ,&
-            &RCSCAL   ,RETAHB   ,RETAMB   ,RLOIA    ,RLOIB    ,&
-            &RLOIC    ,RLOID    ,RLONIA   ,RLONIB   ,RRHH     ,&
-            &RRHL     ,RRHM     ,RGAMMAS  ,REPSCR   ,REPSEC   ,&
-            &LOMEGA
-
+ & RCCA     ,RCCB     ,RCCC     ,RCFCT    ,RCLWMR   ,&
+ & RCSCAL   ,RETAHB   ,RETAMB   ,RLOIA    ,RLOIB    ,&
+ & RLOIC    ,RLOID    ,RLONIA   ,RLONIB   ,RRHH     ,&
+ & RRHL     ,RRHM     ,RGAMMAS  ,REPSCR   ,REPSEC   ,&
+ & LOMEGA  
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KLEV
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PETA(KLEV) 
 !      ----------------------------------------------------------------
 
-REAL_B :: PETA(KLEV)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JK
-
+INTEGER(KIND=JPIM) :: JK
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
 
 !*       1.    SET VALUES
 !              ----------
 
-
+IF (LHOOK) CALL DR_HOOK('SUCLD',0,ZHOOK_HANDLE)
 RANVA  = 2._JPRB
 RANVB  = 0.3_JPRB
 RANVH  = 0.4_JPRB
@@ -112,5 +105,5 @@ ENDDO
 
 !     -----------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUCLD',1,ZHOOK_HANDLE)
 END SUBROUTINE SUCLD

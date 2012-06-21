@@ -15,15 +15,15 @@
 !    ==============================================
 ! 1.1 COSINUS ET ABS(SINUS) DE L'ANGLE AU CENTRE ENTRE P1 ET P2
 !     ------------------------------------------------------------------
-REAL_B :: CACOSJ,CACOSI,CASINV,CASINU
-REAL_B :: PLAX,PLAY,PCOLO,PLOX,PLOY,PCOSI
-CACOSJ(PLAX,PLAY,PCOLO) = MIN ( MAX ( -_ONE_ ,&
-                         &_HALF_ * ( COS(PLAY-PLAX) * (PCOLO+_ONE_)&
-                               &+ COS(PLAY+PLAX) * (PCOLO-_ONE_) )&
-                         &) , _ONE_ )
+REAL(KIND=JPRB) :: CACOSJ,CACOSI,CASINV,CASINU
+REAL(KIND=JPRB) :: PLAX,PLAY,PCOLO,PLOX,PLOY,PCOSI
+CACOSJ(PLAX,PLAY,PCOLO) = MIN ( MAX ( -1.0_JPRB ,&
+                         &0.5_JPRB * ( COS(PLAY-PLAX) * (PCOLO+1.0_JPRB)&
+                               &+ COS(PLAY+PLAX) * (PCOLO-1.0_JPRB) )&
+                         &) , 1.0_JPRB )
 CACOSI(PLAX,PLOX,PLAY,PLOY) = CACOSJ(PLAX,PLAY,COS(PLOY-PLOX))
 
-CASINV(PCOSI) = MAX ( SQRT (_ONE_ - PCOSI*PCOSI) , 1.E-11_JPRB )
+CASINV(PCOSI) = MAX ( SQRT (1.0_JPRB - PCOSI*PCOSI) , 1.E-11_JPRB )
 CASINU(PLAX,PLOX,PLAY,PLOY) =&
                   &CASINV ( CACOSJ (PLAX,PLAY,COS(PLOY-PLOX)) )
 
@@ -31,9 +31,9 @@ CASINU(PLAX,PLOX,PLAY,PLOY) =&
 !     ------------------------------------------------------------------
 !c    CADITS(PLAX,PLOX,PLAY,PLOY) =
 !c   s               RA * ACOS ( CACOSJ (PLAX,PLAY,COS(PLOY-PLOX)) )
-REAL_B :: CADIT2
+REAL(KIND=JPRB) :: CADIT2
 CADIT2(PLAX,PLOX,PLAY,PLOY) =&
-     &RA**2 * ( _ONE_ - ( CACOSJ (PLAX,PLAY,COS(PLOY-PLOX)) )**2 )
+     &RA**2 * ( 1.0_JPRB - ( CACOSJ (PLAX,PLAY,COS(PLOY-PLOX)) )**2 )
 
 ! 1.3 DISTANCE ENTRE 2 PTS (RUSTIQUE: UTILISABLE POUR DLA ET DLO PETITS)
 !     ------------------------------------------------------------------
@@ -44,10 +44,10 @@ CADIT2(PLAX,PLOX,PLAY,PLOY) =&
 !    ======================
 ! 2.1 COSINUS ET SINUS DE L'ANGLE BETA1
 !     ---------------------------------
-REAL_B :: CACON,CASI1N,PLA,PSILO
+REAL(KIND=JPRB) :: CACON,CASI1N,PLA,PSILO
 CACON(PLA,PSILO) = COS(PLA) * PSILO
-CASI1N(PLAX,PLAY,PCOLO) = _HALF_ * (SIN(PLAY-PLAX)*(_ONE_+PCOLO)&
-                              &+ SIN(PLAY+PLAX)*(_ONE_-PCOLO))
+CASI1N(PLAX,PLAY,PCOLO) = 0.5_JPRB * (SIN(PLAY-PLAX)*(1.0_JPRB+PCOLO)&
+                              &+ SIN(PLAY+PLAX)*(1.0_JPRB-PCOLO))
 ! fonctions mises en FUNCTION (f90 - cy13r6 - 06/95), puis (cy14 - 08/95)
 ! integrees dans le code (CATRMA et CACOVA) pour en diminuer le cout :
 !     CACO1T(PLAX,PLOX,PLAY,PLOY,PSINUS) = MERGE
@@ -63,9 +63,9 @@ CASI1N(PLAX,PLAY,PCOLO) = _HALF_ * (SIN(PLAY-PLAX)*(_ONE_+PCOLO)&
 
 ! COSINUS ET SINUS DE L'ANGLE BETA2
 ! ---------------------------------
-REAL_B :: CASI2N 
-CASI2N(PLAX,PLAY,PCOLO) = _HALF_ * (SIN(PLAY-PLAX)*(PCOLO+_ONE_)&
-                              &+ SIN(PLAY+PLAX)*(PCOLO-_ONE_))
+REAL(KIND=JPRB) :: CASI2N 
+CASI2N(PLAX,PLAY,PCOLO) = 0.5_JPRB * (SIN(PLAY-PLAX)*(PCOLO+1.0_JPRB)&
+                              &+ SIN(PLAY+PLAX)*(PCOLO-1.0_JPRB))
 ! fonctions mises en FUNCTION (f90 - cy13r6 - 06/95), puis (cy14 - 08/95)
 ! integrees dans le code (CATRMA et CACOVA) pour en diminuer le cout :
 !     CACO2T(PLAX,PLOX,PLAY,PLOY,PSINUS) = MERGE

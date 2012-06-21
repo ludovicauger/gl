@@ -27,7 +27,7 @@ SUBROUTINE SUVNMB(KOUT)
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARCMA   , ONLY : JPMXVAR
 USE YOMVNMB  , ONLY : NOVARIB  ,NVNUMB  ,NVNUMAX
@@ -44,7 +44,7 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KOUT
+INTEGER(KIND=JPIM) :: KOUT
 
 NVNUMB(:)=-1
 NOVARIB     =  69

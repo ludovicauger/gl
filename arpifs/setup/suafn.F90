@@ -1,6 +1,7 @@
 SUBROUTINE SUAFN
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULNAM
 USE YOMAFN
@@ -52,12 +53,11 @@ USE YOMAFN
 !        Modified by D. Giard (97-12-16) : frozen deep soil water
 !        R. El Khatib : 98-04-08 SUAFN --> SUAFN+SUAFN3
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
-
 
 #include "namafn.h"
 
@@ -66,8 +66,14 @@ IMPLICIT NONE
 !*       1. SET DEFAULT VALUES
 !           -------------------
 
-CALL SUAFN1
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "posnam.intfb.h"
+#include "suafn1.intfb.h"
+#include "suafn2.intfb.h"
+#include "suafn3.intfb.h"
+IF (LHOOK) CALL DR_HOOK('SUAFN',0,ZHOOK_HANDLE)
+CALL SUAFN1
 
 !*       2. READ NAMELIST
 !           -------------
@@ -75,17 +81,15 @@ CALL SUAFN1
 CALL POSNAM(NULNAM,'NAMAFN')
 READ(NULNAM,NAMAFN)
 
-
 !*       3. SET EQUIVALENCES
 !           ----------------
 
 CALL SUAFN2
-
 
 !*       4. PRINT OUT FINAL VALUES
 !           ----------------------
 
 CALL SUAFN3
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUAFN',1,ZHOOK_HANDLE)
 END SUBROUTINE SUAFN

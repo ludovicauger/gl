@@ -1,7 +1,7 @@
 !+ GRODY microwave surface emissivity coefficients
 !
 MODULE GRODYK
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
   !
   ! Description:
   ! K of 6 coefficients for computing microwave
@@ -32,7 +32,7 @@ MODULE GRODYK
   
   ! Global arrays:
 
-  REAL_B ::  plandfastem(6,jpchpf) ! TL of GRODY microwave surface emissivity coefficients
+  REAL(KIND=JPRB) ::  plandfastem(6,jpchpf) ! TL of GRODY microwave surface emissivity coefficients
 
 ! End of module arguments
 

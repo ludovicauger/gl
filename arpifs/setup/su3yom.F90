@@ -5,7 +5,6 @@ SUBROUTINE SU3YOM
 !     Purpose.
 !     --------
 
-
 !**   Interface.
 !     ----------
 !        *CALL* *SU3YOM
@@ -36,13 +35,14 @@ SUBROUTINE SU3YOM
 !     Modifications.
 !     --------------
 !        Original : 87-10-15
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LFPART2
 USE YOMCT3   , ONLY : NSTEP    ,LGPQINSP
-
 
 IMPLICIT NONE
 
@@ -51,7 +51,8 @@ IMPLICIT NONE
 !*       1.    Initialize LEVEL 3 COMMONS.
 !              ---------------------------
 
-
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SU3YOM',0,ZHOOK_HANDLE)
 IF (.NOT.LFPART2) THEN
   NSTEP=-999
 ENDIF
@@ -59,5 +60,5 @@ LGPQINSP=.FALSE.
 
 !      -----------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SU3YOM',1,ZHOOK_HANDLE)
 END SUBROUTINE SU3YOM

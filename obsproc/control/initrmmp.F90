@@ -33,7 +33,7 @@ SUBROUTINE INITRMMP
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARTRMM  , ONLY : JPMXTMLI ,JPMXTMEL
 USE YOMTRMM  , ONLY : NMXTMLI  ,NMXTMEL  ,NTRMMSKI ,LTRMMTHI ,&
@@ -43,7 +43,7 @@ USE YOMIOD   , ONLY : NOUT
 IMPLICIT NONE
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IERR
+INTEGER(KIND=JPIM) :: IERR
 
 
 !*

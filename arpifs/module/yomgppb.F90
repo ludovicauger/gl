@@ -1,7 +1,6 @@
 MODULE YOMGPPB
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE GRIDPOINT_BUFFERS , ONLY : gridpoint_buffer
 
@@ -18,7 +17,6 @@ SAVE
 TYPE(gridpoint_buffer) :: GPPBUF
 
 !      containing pointers
-
 
 !     ------------------------------------------------------------------
 END MODULE YOMGPPB

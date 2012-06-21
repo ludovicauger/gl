@@ -1,15 +1,14 @@
 SUBROUTINE CUDUDVTL &
-   &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
-   &, KTOPM2,   KTYPE,    KCBOT,    LDCUM,    PAPH5 &
-   &, PUEN5,    PVEN5,    PMFU5,    PMFD5 &
-   &, PUU5,     PUD5,     PVU5,     PVD5 &
-   &, PTENU5,   PTENV5 &
-   &, PDMFEN5,  PDMFDE5 &
-   &, PAPH &
-   &, PUEN,     PVEN,     PMFU,     PMFD &
-   &, PUU,      PUD,      PVU,      PVD &
-   &, PTENU,    PTENV  )
-
+ & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+ & KTOPM2,   KTYPE,    KCBOT,    LDCUM,    PAPH5,&
+ & PUEN5,    PVEN5,    PMFU5,    PMFD5,&
+ & PUU5,     PUD5,     PVU5,     PVD5,&
+ & PTENU5,   PTENV5,&
+ & PDMFEN5,  PDMFDE5,&
+ & PAPH,&
+ & PUEN,     PVEN,     PMFU,     PMFD,&
+ & PUU,      PUD,      PVU,      PVD,&
+ & PTENU,    PTENV  )  
 
 !**** *CUDUDVTL* - UPDATES U AND V TENDENCIES,
 !                  DOES GLOBAL DIAGNOSTIC OF DISSIPATION
@@ -78,73 +77,73 @@ SUBROUTINE CUDUDVTL &
 !          MODIFICATIONS
 !          -------------
 !             92-09-21 : Update to Cy44      J.-J. MORCRETTE
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTOPM2 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTYPE(KLON) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCBOT(KLON) 
+LOGICAL           ,INTENT(INOUT) :: LDCUM(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH5(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUEN5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVEN5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMFU5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMFD5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUU5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUD5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVU5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVD5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENU5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENV5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDMFEN5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDMFDE5(KLON,KLEV) 
+REAL(KIND=JPRB)                  :: PAPH(KLON,KLEV+1) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUEN(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVEN(KLON,KLEV) 
+REAL(KIND=JPRB)                  :: PMFU(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PMFD(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PUU(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PUD(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PVU(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PVD(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENU(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENV(KLON,KLEV) 
+REAL(KIND=JPRB) ::     ZMFUU5(KLON,KLEV),      ZMFDU5(KLON,KLEV),&
+ & ZMFUV5(KLON,KLEV),      ZMFDV5(KLON,KLEV)  
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KLEV
-INTEGER_M :: KLON
-INTEGER_M :: KTDIA
-INTEGER_M :: KTOPM2
+REAL(KIND=JPRB) ::     ZMFUU(KLON,KLEV),       ZMFDU(KLON,KLEV),&
+ & ZMFUV(KLON,KLEV),       ZMFDV(KLON,KLEV),&
+ & ZDUDT(KLON,KLEV),       ZDVDT(KLON,KLEV)  
 
+INTEGER(KIND=JPIM) :: IK, IKB, JK, jl
 
-
-
-
-REAL_B ::     PUEN5(KLON,KLEV),       PVEN5(KLON,KLEV),&
-         &PTENV5(KLON,KLEV),      PTENU5(KLON,KLEV),&
-         &PAPH5(KLON,KLEV+1)
-REAL_B ::     PUU5(KLON,KLEV),        PUD5(KLON,KLEV),&
-         &PVU5(KLON,KLEV),        PVD5(KLON,KLEV),&
-         &PMFU5(KLON,KLEV),       PMFD5(KLON,KLEV)
-REAL_B ::     PDMFEN5(KLON,KLEV),     PDMFDE5(KLON,KLEV)
-
-REAL_B ::     PUEN(KLON,KLEV),        PVEN(KLON,KLEV),&
-         &PTENV(KLON,KLEV),       PTENU(KLON,KLEV),&
-         &PAPH(KLON,KLEV+1)
-REAL_B ::     PUU(KLON,KLEV),         PUD(KLON,KLEV),&
-         &PVU(KLON,KLEV),         PVD(KLON,KLEV),&
-         &PMFU(KLON,KLEV),        PMFD(KLON,KLEV)
-
-INTEGER_M ::  KTYPE(KLON),            KCBOT(KLON)
-LOGICAL  LDCUM(KLON)
-
-REAL_B ::     ZMFUU5(KLON,KLEV),      ZMFDU5(KLON,KLEV),&
-         &ZMFUV5(KLON,KLEV),      ZMFDV5(KLON,KLEV)
-
-REAL_B ::     ZMFUU(KLON,KLEV),       ZMFDU(KLON,KLEV),&
-         &ZMFUV(KLON,KLEV),       ZMFDV(KLON,KLEV),&
-         &ZDUDT(KLON,KLEV),       ZDVDT(KLON,KLEV)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IK, IKB, JK, jl
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZDUDT5, ZDVDT5, ZZP5
-
+REAL(KIND=JPRB) :: ZDUDT5, ZDVDT5, ZZP5
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !----------------------------------------------------------------------
 
 !         MASS-FLUX APPROACH SWITCHED ON FOR DEEP CONVECTION ONLY
 !         -------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CUDUDVTL',0,ZHOOK_HANDLE)
 do jl=kidia,kfdia
   if (ktype(jl) /= 1) ldcum(jl)=.false.
 enddo
 
 !*    1.0          CALCULATE FLUXES AND UPDATE U AND V TENDENCIES
 !                  ----------------------------------------------
-
 
 DO JK=KTOPM2,KLEV
   IK=JK-1
@@ -183,18 +182,17 @@ DO JK=KTOPM2,KLEV
   ENDDO
 ENDDO
 
-
 DO JK=KTOPM2,KLEV
 
   IF(JK < KLEV) THEN
     DO JL=KIDIA,KFDIA
       IF(LDCUM(JL)) THEN
         ZDUDT5=(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))*&
-         &(ZMFUU5(JL,JK+1)-ZMFUU5(JL,JK)+&
-         &ZMFDU5(JL,JK+1)-ZMFDU5(JL,JK))
+         & (ZMFUU5(JL,JK+1)-ZMFUU5(JL,JK)+&
+         & ZMFDU5(JL,JK+1)-ZMFDU5(JL,JK))  
         ZDVDT5=(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))*&
-         &(ZMFUV5(JL,JK+1)-ZMFUV5(JL,JK)+&
-         &ZMFDV5(JL,JK+1)-ZMFDV5(JL,JK))
+         & (ZMFUV5(JL,JK+1)-ZMFUV5(JL,JK)+&
+         & ZMFDV5(JL,JK+1)-ZMFDV5(JL,JK))  
         PTENU5(JL,JK)=PTENU5(JL,JK)+ZDUDT5
         PTENV5(JL,JK)=PTENV5(JL,JK)+ZDVDT5
       ENDIF
@@ -204,9 +202,9 @@ DO JK=KTOPM2,KLEV
     DO JL=KIDIA,KFDIA
       IF(LDCUM(JL)) THEN
         ZDUDT5=-(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))*&
-         &(ZMFUU5(JL,JK)+ZMFDU5(JL,JK))
+         & (ZMFUU5(JL,JK)+ZMFDU5(JL,JK))  
         ZDVDT5=-(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))*&
-         &(ZMFUV5(JL,JK)+ZMFDV5(JL,JK))
+         & (ZMFUV5(JL,JK)+ZMFDV5(JL,JK))  
         PTENU5(JL,JK)=PTENU5(JL,JK)+ZDUDT5
         PTENV5(JL,JK)=PTENV5(JL,JK)+ZDVDT5
       ENDIF
@@ -225,20 +223,20 @@ DO JK=KTOPM2,KLEV
       IKB=KCBOT(JL)-1
       IF(JK <= IKB) THEN
         ZDUDT(JL,JK) =(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))*&
-         &(ZMFUU (JL,JK+1)-ZMFUU (JL,JK)+&
-         &ZMFDU (JL,JK+1)-ZMFDU (JL,JK)-&
-         &(PDMFEN5(JL,JK)+PDMFDE5(JL,JK))*&
-         &PUEN(JL,JK))
+         & (ZMFUU (JL,JK+1)-ZMFUU (JL,JK)+&
+         & ZMFDU (JL,JK+1)-ZMFDU (JL,JK)-&
+         & (PDMFEN5(JL,JK)+PDMFDE5(JL,JK))*&
+         & PUEN(JL,JK))  
         ZDVDT(JL,JK) =(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))*&
-         &(ZMFUV (JL,JK+1)-ZMFUV (JL,JK)+&
-         &ZMFDV (JL,JK+1)-ZMFDV (JL,JK)-&
-         &(PDMFEN5(JL,JK)+PDMFDE5(JL,JK))*&
-         &PVEN(JL,JK))
+         & (ZMFUV (JL,JK+1)-ZMFUV (JL,JK)+&
+         & ZMFDV (JL,JK+1)-ZMFDV (JL,JK)-&
+         & (PDMFEN5(JL,JK)+PDMFDE5(JL,JK))*&
+         & PVEN(JL,JK))  
         PTENU (JL,JK)=PTENU (JL,JK)+ZDUDT(JL,JK)
         PTENV (JL,JK)=PTENV (JL,JK)+ZDVDT(JL,JK)
       ELSE
         ZZP5=((PAPH5(JL,KLEV+1)-PAPH5(JL,JK))/&
-         &(PAPH5(JL,KLEV+1)-PAPH5(JL,IKB)))
+         & (PAPH5(JL,KLEV+1)-PAPH5(JL,IKB)))  
         PTENU (JL,JK)=PTENU (JL,JK)+ZDUDT(JL,IKB)*ZZP5
         PTENV (JL,JK)=PTENV (JL,JK)+ZDVDT(JL,IKB)*ZZP5
       ENDIF
@@ -247,5 +245,5 @@ DO JK=KTOPM2,KLEV
 
 ENDDO
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CUDUDVTL',1,ZHOOK_HANDLE)
 END SUBROUTINE CUDUDVTL

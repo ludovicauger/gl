@@ -1,7 +1,6 @@
 MODULE YOMSPTT
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -11,16 +10,14 @@ SAVE
 
 !*    Spectral arrays : tendencies in case of stretching
 
-
 ! -   ARRAYS
 
-REAL_B,ALLOCATABLE:: SPTVOR(:,:)
-REAL_B,ALLOCATABLE:: SPTDIV(:,:)
-REAL_B,ALLOCATABLE:: SPTT(:,:)
-REAL_B,ALLOCATABLE:: SPTSP(:)
+REAL(KIND=JPRB),ALLOCATABLE:: SPTVOR(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: SPTDIV(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: SPTT(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: SPTSP(:)
 
 ! -   
-
 
 !     ------------------------------------------------------------------
 END MODULE YOMSPTT

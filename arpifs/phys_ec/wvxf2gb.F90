@@ -1,23 +1,19 @@
-SUBROUTINE WVXF2GB(NFIELDS, NWVFIELDS, NC, NR, ISEC1, ISEC2, FIELDS)
+SUBROUTINE WVXF2GB(K_NFIELDS, K_NWVFIELDS, K_NC, K_NR, K_ISEC1, K_ISEC2, P_FIELDS)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PTRGP0   , ONLY : MWAVES0
 USE YOMGPPB  , ONLY : GPPBUF
 USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NPROMA
 USE YOMDPHY  , ONLY : NGP
-USE YOMCT0   , ONLY : NPROC    ,NSTEPINI ,&
-                      &CTYPE    ,LOBSC1
-USE YOMLUN   , ONLY : NULOUT
-USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG  ,NGPTOTMX
-USE YOMGRB   , ONLY : NSEC0    ,NSEC1    ,NSEC3    ,NSEC4    ,&
-            &RSEC3    ,NSEC2GG  ,RSEC2
-USE YOMMP    , ONLY : NPRCIDS  ,MYPROC
-USE YOMTAG   , ONLY : MTAGDISTGP !Associated with a commented statement!
+USE YOMCT0   , ONLY :     NSTEPINI ,&
+ & CTYPE    ,LOBSC1  
+USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG  
+USE YOMGRB   , ONLY : NSEC0    ,NSEC3    ,NSEC4    
+USE YOMTAG   , ONLY :  !Associated with a commented statement!
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : TSTEP
-USE YOMMPI   , ONLY : MREALT
 USE MPL_MODULE
 
 #ifdef DOC
@@ -41,7 +37,7 @@ USE MPL_MODULE
 !            ISEC1 - GRIB ISEC1 ... Only time elements are used.
 !            ISEC2 - GRIB ISEC2 ... ATM grid characteristics.
 !            FIELDS - Array holding the ATM fields.
-! 
+
 !        Implicit arguments :
 !        --------------------
 
@@ -52,11 +48,9 @@ USE MPL_MODULE
 !     Externals.
 !     ----------
 
-
 !     Reference.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
-
 
 !     Author.
 !     -------
@@ -73,36 +67,38 @@ USE MPL_MODULE
 !                                new routine PREGRBENC
 !        D.Salmond   : 02-08-14  MPL_BROADCAST inserted instead of 
 !                                MPL_SEND / MPL_RECV
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN) :: NWVFIELDS
-INTEGER_M, INTENT(IN) :: NFIELDS
-INTEGER_M, INTENT(OUT) :: NC, NR
-REAL_B, INTENT(OUT) :: FIELDS(NGPTOTG,NFIELDS)
-INTEGER_M, INTENT(OUT) :: ISEC1(255), ISEC2(22+NDGLG)
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_NFIELDS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_NWVFIELDS 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: K_NC 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: K_NR 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: K_ISEC1(255) 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: K_ISEC2(22+NDGLG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_FIELDS(NGPTOTG,K_NFIELDS) 
+REAL(KIND=JPRB) :: ZGP(NPROMA,NGP)
+REAL(KIND=JPRB) :: ZFLOC(NGPTOT,K_NFIELDS)
+INTEGER(KIND=JPIM) :: ISEC0(SIZE(NSEC0))
+INTEGER(KIND=JPIM) :: ISEC3(SIZE(NSEC3)),ISEC4(SIZE(NSEC4))
 
-REAL_B :: ZGP(NPROMA,NGP)
-REAL_B :: ZFLOC(NGPTOT,NFIELDS)
-INTEGER_M :: ISEC0(SIZE(NSEC0))
-INTEGER_M :: ISEC3(SIZE(NSEC3)),ISEC4(SIZE(NSEC4))
+INTEGER(KIND=JPIM) :: I, IEND, &
+ & IPCT, IST, IFLD, IGRIBCD, JCONS, &
+ & JGL, JSTGLO  
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: I, IEND, &
-             &IPCT, IST, &
-             &ITAG, IFLD, IGRIBCD, JCONS, &
-             &JGL, JROC, JSTGLO
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZDUMMY(1)
+REAL(KIND=JPRB) :: ZDUMMY(1)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "sc2rdg.h"
 #include "pregrbenc.h"
 END INTERFACE
+
+#include "gathergpf.intfb.h"
 
 !cjfe
 !cjfeFIELDS = 0.
@@ -110,33 +106,33 @@ END INTERFACE
 ! 1* Copy the grid definition from NSEC2GG, NDLON, and NDGLG and then
 !    Prepare the time of the fields using NSEC1: 
 
-NC = NDLON
-NR = NDGLG
+IF (LHOOK) CALL DR_HOOK('WVXF2GB',0,ZHOOK_HANDLE)
+K_NC = NDLON
+K_NR = NDGLG
 
 !*       WRITE SURFACE FIELDS
 !  GIVE A DUMMY GRIB CODE (165 is used: U COMPONENT OF 10m WIND)
 
 IGRIBCD=165
 CALL PREGRBENC(IGRIBCD,0,'GG','SFC',&
- & ISEC0,ISEC1,ISEC2,ISEC3,ISEC4,&
- & ZDUMMY)
-ISEC1(6)=165
+ & ISEC0,K_ISEC1,K_ISEC2,ISEC3,ISEC4,&
+ & ZDUMMY)  
+K_ISEC1(6)=165
 ! Set forecast range in minutes. Add the initial range nstepini (hours)
 ! of 4DVar trajectory run in case it starts from type=fc.
-ISEC1(15)=0
+K_ISEC1(15)=0
 JCONS=60
 IF ((CTYPE == 'fc').AND.LOBSC1) THEN
-  ISEC1(16)=NINT((REAL(NSTEP,JPRB)*TSTEP+NSTEPINI*3600)/REAL(JCONS,JPRB))
+  K_ISEC1(16)=NINT((REAL(NSTEP,JPRB)*TSTEP+NSTEPINI*3600)/REAL(JCONS,JPRB))
 ELSE
-  ISEC1(16)=NINT(REAL(NSTEP,JPRB)*TSTEP/REAL(JCONS,JPRB))
+  K_ISEC1(16)=NINT(REAL(NSTEP,JPRB)*TSTEP/REAL(JCONS,JPRB))
 ENDIF
-IF(ISEC1(16) >= (2**16-1)) THEN
-  ISEC1(15)=1
+IF(K_ISEC1(16) >= (2**16-1)) THEN
+  K_ISEC1(15)=1
   JCONS=3600
-  ISEC1(16)=NINT(REAL(NSTEP,JPRB)*TSTEP/REAL(JCONS,JPRB))
+  K_ISEC1(16)=NINT(REAL(NSTEP,JPRB)*TSTEP/REAL(JCONS,JPRB))
 ENDIF
-ISEC1(18)=10
-
+K_ISEC1(18)=10
 
 ! 2* Read the work file from the grid-point-buffer:
 ! 2.1* READ WORK FILE
@@ -152,8 +148,8 @@ DO JSTGLO=1,NGPTOT,NPROMA
   CALL SC2RDG(GPPBUF,IPCT,JSTGLO,IST,IEND,ZGP)
 
 ! 2.2* COPY DATA INTO WORKFILE
-  DO I=1, NFIELDS
-    IFLD = MWAVES0+NWVFIELDS-1+I
+  DO I=1, K_NFIELDS
+    IFLD = MWAVES0+K_NWVFIELDS-1+I
     DO JGL =IST,IEND
       ZFLOC(JSTGLO+JGL-1,I) = ZGP(JGL,IFLD)
     ENDDO
@@ -165,9 +161,7 @@ CALL GSTATS(1425,1)
 
 ! 3* Collect the fields from all PE's to all PEs:
 
-
-CALL GATHERGPF(ZFLOC,FIELDS,NFIELDS,-1)
-
+CALL GATHERGPF(ZFLOC,P_FIELDS,K_NFIELDS,-1)
 
 !     IF (NPROC.GT.1) THEN
 !        IF(LOUTPUT) THEN
@@ -179,5 +173,5 @@ CALL GATHERGPF(ZFLOC,FIELDS,NFIELDS,-1)
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('WVXF2GB',1,ZHOOK_HANDLE)
 END SUBROUTINE WVXF2GB

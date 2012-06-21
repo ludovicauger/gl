@@ -10,7 +10,8 @@ SUBROUTINE CARACO
 !            F. Taillefer 08/00  passage CMAFOC --> ODB
 !--------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LELAM    ,LRPLANE
 USE YOMDIMO  , ONLY : NOBTOT
@@ -19,14 +20,14 @@ USE YOMDB
 USE YOMGEM   , ONLY : RSTRET   ,RC2P1    ,RC2M1
 USE QALORI   , ONLY : QCAOBS   ,RCALPH
 
-
 IMPLICIT NONE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IABOX, IOTP, JO
+INTEGER(KIND=JPIM) :: IABOX, IOTP, JO
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZGM, ZMUDEN, ZRMU, ZUS2C
+REAL(KIND=JPRB) :: ZGM, ZMUDEN, ZRMU, ZUS2C
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "cabotu.intfb.h"
 
 #include "openmp_obs.h"
 
@@ -34,8 +35,9 @@ REAL_B :: ZGM, ZMUDEN, ZRMU, ZUS2C
 !  - 1 -  Initialisations
 !         ---------------
 
-ZUS2C = _ZERO_
-IF ( .NOT. LRPLANE ) ZUS2C = _ONE_ / (_TWO_*RSTRET)
+IF (LHOOK) CALL DR_HOOK('CARACO',0,ZHOOK_HANDLE)
+ZUS2C = 0.0_JPRB
+IF ( .NOT. LRPLANE ) ZUS2C = 1.0_JPRB / (2.0_JPRB*RSTRET)
 IF ( LELAM ) ZGM = 3.5_JPRB
 
 !--------------------------------------------------------------------
@@ -62,11 +64,11 @@ DO JO = 1 , NOBTOT
     ZMUDEN = RC2P1 + ZRMU * RC2M1
     ZGM    = ZMUDEN * ZUS2C
   ENDIF
-  QCAOBS(2,JO) = EXP( RCALPH * (_ONE_/ZGM - ZGM) )
+  QCAOBS(2,JO) = EXP( RCALPH * (1.0_JPRB/ZGM - ZGM) )
   QCAOBS(1,JO) = QCAOBS(2,JO)**2
 
 ENDDO
 
 !--------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CARACO',1,ZHOOK_HANDLE)
 END SUBROUTINE CARACO

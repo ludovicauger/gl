@@ -1,7 +1,6 @@
 MODULE YOMNMIB
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -20,7 +19,7 @@ SAVE
 !   -----------------------------------------------
 
 LOGICAL,ALLOCATABLE:: LTYPGR(:,:)
-REAL_B,ALLOCATABLE:: FREQ(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: FREQ(:,:)
 
 !     ------------------------------------------------------------------
 END MODULE YOMNMIB

@@ -1,8 +1,7 @@
 SUBROUTINE CRSYBODE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
-                   &KPOINT  ,&
-                   &KDATEV2 ,&
-                   &KPRESCD                              )
-
+ & KPOINT  ,&
+ & KDATEV2 ,&
+ & KPRESCD                              )  
 
 !**** SUBROUTINE CRSYBODE - BODY ENTRY (SYNOP DEPENDENT PART)
 
@@ -35,7 +34,6 @@ SUBROUTINE CRSYBODE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
 
 !        SOME CMA BODY ENTRY INFO. ARE STORED AT THEIR PLACES.
 
-
 !     EXTERNALS
 !     ---------
 
@@ -43,33 +41,30 @@ SUBROUTINE CRSYBODE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
 
 !     MODIFICATIONS
 !     -------------
-
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCOCTP , ONLY : NSYNOP
 USE YOMDB
 USE YOMLUN   , ONLY : NULOUT
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOBTYP 
+INTEGER(KIND=JPIM)               :: KCDTYP ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KOBSQNO ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KCDSQNO ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPOINT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDATEV2 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPRESCD 
+INTEGER(KIND=JPIM) :: IPOS
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KCDSQNO
-INTEGER_M :: KCDTYP
-INTEGER_M :: KDATEV2
-INTEGER_M :: KOBSQNO
-INTEGER_M :: KOBTYP
-INTEGER_M :: KPOINT
-INTEGER_M :: KPRESCD
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IPOS
-
+#include "abor1.intfb.h"
 
 !-----------------------------------------------------------------------
 #include "openmp_obs.h"
@@ -79,12 +74,10 @@ INTEGER_M :: IPOS
 !        1.             CREATE A BODY ENTRY (SYNOP DEPENDENT PART)
 !                       ------------------------------------------
 
-
 !*          1.1         GET A BODY ENTRY POSITION
  
+IF (LHOOK) CALL DR_HOOK('CRSYBODE',0,ZHOOK_HANDLE)
 IPOS = KPOINT
-
-
 
 !*          1.2         SYNOP
 
@@ -97,8 +90,6 @@ IF(KOBTYP == NSYNOP)      THEN
 !*          1.2.2       PRESSURE CODE
 
   MOBODY(IPOS,MDBSYPC) = KPRESCD
-
-
 
 !*          1.3         UNKNOWN OBS. TYPE
 
@@ -113,5 +104,5 @@ ENDIF
 !        3.             RETURN
 !                       ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CRSYBODE',1,ZHOOK_HANDLE)
 END SUBROUTINE CRSYBODE

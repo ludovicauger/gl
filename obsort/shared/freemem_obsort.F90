@@ -1,6 +1,6 @@
 SUBROUTINE freemem_obsort(klog_io, cdtable_name)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMSIZEOF, ONLY : SIZEOF_INT
 USE YOMSEQNO , ONLY : NUM_CMP_SEQNO_LIST,CMP_SEQNO_LIST,NSEQNO_OBSORT
@@ -8,7 +8,7 @@ USE YOMSEQNO , ONLY : NUM_CMP_SEQNO_LIST,CMP_SEQNO_LIST,NSEQNO_OBSORT
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in)       :: klog_io
+INTEGER(KIND=JPIM), intent(in)       :: klog_io
 character*(*), intent(in) :: cdtable_name
 
 

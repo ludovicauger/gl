@@ -1,5 +1,5 @@
 FUNCTION SCORR(LAT,ICHAN,JSCAN,ISERIES,ISATID,ISUBTYPE)
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 
 ! ROUTINE
 ! -------
@@ -46,20 +46,20 @@ FUNCTION SCORR(LAT,ICHAN,JSCAN,ISERIES,ISATID,ISUBTYPE)
 !  Dummy Variables
       IMPLICIT NONE
 
-      REAL_B :: SCORR
-      REAL_B :: ZTMP1,ZTMP
+      REAL(KIND=JPRB) :: SCORR
+      REAL(KIND=JPRB) :: ZTMP1,ZTMP
 
-      REAL_B,    INTENT(IN)  :: LAT           ! TOVS latitude
-      INTEGER_M, INTENT(IN)  :: ICHAN         ! TOVS channel
-      INTEGER_M, INTENT(IN)  :: JSCAN         ! scan position
-      INTEGER_M, INTENT(IN)  :: ISERIES,ISATID,ISUBTYPE 
+      REAL(KIND=JPRB),    INTENT(IN)  :: LAT           ! TOVS latitude
+      INTEGER(KIND=JPIM), INTENT(IN)  :: ICHAN         ! TOVS channel
+      INTEGER(KIND=JPIM), INTENT(IN)  :: JSCAN         ! scan position
+      INTEGER(KIND=JPIM), INTENT(IN)  :: ISERIES,ISATID,ISUBTYPE 
                                             ! Indices in pointer array  
 
 
 !  Local Variables
 
-      INTEGER_M :: SBAND, BOFF
-      REAL_B    :: BLAT, BDIV
+      INTEGER(KIND=JPIM) :: SBAND, BOFF
+      REAL(KIND=JPRB)    :: BLAT, BDIV
 
 ! Start of Routine
 ! ----------------

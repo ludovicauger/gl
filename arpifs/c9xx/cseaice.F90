@@ -37,40 +37,42 @@ SUBROUTINE CSEAICE
 !     -------------
 !        ORIGINAL :  2003-08-10
 !        S. Petitcol : 2003-09-15 seaice.F90 renamed in cseaice.F90
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NINIGG   ,NULCL1   ,NULCL2   , &
-                     &NINISH
-USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NPROMA   ,NDGSAL   ,NSMAX    , &
-                     &NFLEVG   ,NDGSAG   ,NDGENG
-USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG  ,NLOENG   ,NMENG    ,NSTAGP   , &
-                     &VALH     ,VBH      ,NSTTYP   ,NHTYP    ,RMUCEN   , &
-                     &RLOCEN   ,RSTRET   ,VP00
+USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULCL1   ,NULCL2   , &
+ & NINISH  
+USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NSMAX    , &
+ & NFLEVG   ,NDGSAG   ,NDGENG  
+USE YOMGEM   , ONLY :    NGPTOTG  ,NLOENG   ,NMENG    , &
+ & VALH     ,VBH      ,NSTTYP   ,NHTYP    ,RMUCEN   , &
+ & RLOCEN   ,RSTRET   ,VP00  
 USE YOMGC    , ONLY : GELAT
-USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LELAM    ,NPROC
+USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LELAM    
 USE YOMCST   , ONLY : RPI      ,RDAY
 USE YOMRIP   , ONLY : NINDAT
 USE YOMOP    , ONLY : CNMCA
 USE YOMMP    , ONLY : MYPROC
 USE YOMPHY1  , ONLY : TMERGL
 USE YOMICE   , ONLY : RIPORT   ,RIALPHA  ,NREAOBS  ,RSATLON  ,RSATLAT  , &
-                     &RSATICE  ,RFICE    ,ROBMASK
+ & RSATICE  ,RFICE    ,ROBMASK  
 
 IMPLICIT NONE
 
-REAL_B :: ZGAUSS(NDGSAG:NDGENG)
-REAL_B :: ZCQ(NGPTOTG),ZCLI(NGPTOTG),ZOLDM(NGPTOTG),ZDATO(3)
-REAL_B :: ZICE(NGPTOTG),ZNEWM(NGPTOTG)
-REAL_B :: ZRAD, ZV, ZBID, ZLAT, ZLON, ZLIMS, ZLIMI
-INTEGER_M :: IDATF(11), ILMO(12), IDALIM1, IDAOOBS, IREAOBS
-INTEGER_M :: IMASK(NGPTOTG), IABER(NGPTOTG)
-INTEGER_M :: IAA, IMM, IJJ, IA1, IM1, IJ1, ICOD, INC, JGL, IA2, IM2, IJ2
-INTEGER_M :: INIMES, INBARP, INBARI, IREP, IUNITO, IDAT, IRESO, IBID
-CHARACTER *16 CLIDEN,CLNOMF, CBID*8
-LOGICAL LLF
+REAL(KIND=JPRB) :: ZGAUSS(NDGSAG:NDGENG)
+REAL(KIND=JPRB) :: ZCQ(NGPTOTG),ZCLI(NGPTOTG),ZOLDM(NGPTOTG),ZDATO(3)
+REAL(KIND=JPRB) :: ZICE(NGPTOTG),ZNEWM(NGPTOTG)
+REAL(KIND=JPRB) :: ZRAD, ZV, ZBID, ZLAT, ZLON, ZLIMS, ZLIMI
+INTEGER(KIND=JPIM) :: IDATF(11), ILMO(12), IDALIM1, IDAOOBS, IREAOBS
+INTEGER(KIND=JPIM) :: IMASK(NGPTOTG), IABER(NGPTOTG)
+INTEGER(KIND=JPIM) :: IAA, IMM, IJJ, IA1, IM1, IJ1, ICOD, INC, JGL, IA2, IM2, IJ2
+INTEGER(KIND=JPIM) :: INIMES, INBARP, INBARI, IREP, IUNITO, IDAT, IRESO, IBID
+CHARACTER (LEN = 16) ::  CLIDEN,CLNOMF, CL_CBID*8
+LOGICAL :: LLF
 
 !  namelist NAMICE for this configuration only (932):
 !  -------------------------------------------
@@ -86,12 +88,19 @@ LOGICAL LLF
 !    RIPORT    length scale for the weight function            ]
 !    RIALPHA   coef. of the "stretched length scale" function  ] module YOMICE
 
-REAL_B :: QCSEU,QCSLIM,QCILIM
-INTEGER_M :: NMXOBSAT,NDAYDAT,NLIMDAT
+REAL(KIND=JPRB) :: QCSEU,QCSLIM,QCILIM
+INTEGER(KIND=JPIM) :: NMXOBSAT,NDAYDAT,NLIMDAT
 LOGICAL :: LHIST
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 NAMELIST / NAMICE / NMXOBSAT,NDAYDAT,NLIMDAT,QCSEU,LHIST,RIPORT,RIALPHA, &
-                   &QCSLIM,QCILIM
+ & QCSLIM,QCILIM  
+
+#include "abor1.intfb.h"
+#include "chien.intfb.h"
+#include "intice.intfb.h"
+#include "posnam.intfb.h"
+#include "updcal.intfb.h"
 
 #include "fcttim.h"
 
@@ -99,6 +108,7 @@ NAMELIST / NAMICE / NMXOBSAT,NDAYDAT,NLIMDAT,QCSEU,LHIST,RIPORT,RIALPHA, &
 !**      1.    START OF ROUTINE.
 !**            ----------------
 
+IF (LHOOK) CALL DR_HOOK('CSEAICE',0,ZHOOK_HANDLE)
 WRITE(NULOUT,FMT='(/,''ENTRANCE IN CSEAICE  ... '')')
 
 !**      1.1  Sets implicit default values
@@ -106,7 +116,7 @@ WRITE(NULOUT,FMT='(/,''ENTRANCE IN CSEAICE  ... '')')
 NMXOBSAT=500000
 NLIMDAT=30
 LHIST=.FALSE.
-QCSLIM=_ONE_
+QCSLIM=1.0_JPRB
 QCILIM=-8.0_JPRB
 QCSEU=20.0_JPRB
 RIPORT=200000._JPRB
@@ -120,9 +130,9 @@ CALL POSNAM(NULNAM,'NAMICE')
 READ(NULNAM,NAMICE)
 
 WRITE(NULOUT,FMT='(/,'' namelist NAMICE :'',/,''    NMXOBSAT '',I7, &
-     & '' / NLIMDAT '',I2,'' / QCSEU '',F5.1,'' / LHIST '',L2, &
-     & '' / RIPORT'',F8.0,'' / RIALPHA '', F4.2,/)') &
-     & NMXOBSAT,NLIMDAT,QCSEU,LHIST,RIPORT,RIALPHA
+ & '' / NLIMDAT '',I2,'' / QCSEU '',F5.1,'' / LHIST '',L2, &
+ & '' / RIPORT'',F8.0,'' / RIALPHA '', F4.2,/)') &
+ & NMXOBSAT,NLIMDAT,QCSEU,LHIST,RIPORT,RIALPHA  
 WRITE(NULOUT,FMT='(''  QCSLIM '',F5.1,'' / QCILIM '',F5.1,/)') QCSLIM,QCILIM
 
 ZLIMS=273.15_JPRB+QCSLIM
@@ -166,7 +176,7 @@ WRITE(NULOUT,*) '   '
 ALLOCATE(RFICE(NGPTOTG))
 CLNOMF='ICMSH'//CNMEXP(1:4)//'INIT'
 CALL FAITOU(IREP,NINISH,.TRUE.,CLNOMF,'UNKNOWN',.TRUE., &
-           &.TRUE.,1,1,INBARI,'CADRE LECTURE   ')
+ & .TRUE.,1,1,INBARI,'CADRE LECTURE   ')  
 CALL LFIMST(IREP,NINISH,.FALSE.)
 CALL FACILE(IREP,NINISH,'SURF',0,'TEMPERATURE ',ZCQ,.FALSE.)
 CALL FACILE(IREP,NINISH,'SURF',0,'IND.TERREMER',RFICE,.FALSE.)
@@ -178,19 +188,19 @@ ZBID=273.15_JPRB-1.8_JPRB
 ! IABER est le masque de test des valeurs aberrantes
 IABER(:)=0
 DO JGL = 1,NGPTOTG
-  IF (RFICE(JGL) > _HALF_) THEN
-    ZCLI(JGL)=_ZERO_
+  IF (RFICE(JGL) > 0.5_JPRB) THEN
+    ZCLI(JGL)=0.0_JPRB
   ELSE
     IF (ZCQ(JGL) <= TMERGL) THEN
       ZCLI(JGL)=100._JPRB
     ELSEIF (ZCQ(JGL) > ZBID) THEN
-      ZCLI(JGL)=_ZERO_
+      ZCLI(JGL)=0.0_JPRB
     ELSE
       ZCLI(JGL)=60._JPRB
     ENDIF
     IF (ZCQ(JGL) >= ZLIMS) THEN
       IABER(JGL)=1
-    ELSEIF (ZCQ(JGL) <= ZLIMI .AND. GELAT(JGL) < _ZERO_) THEN
+    ELSEIF (ZCQ(JGL) <= ZLIMI .AND. GELAT(JGL) < 0.0_JPRB) THEN
       IABER(JGL)=2
     ENDIF
   ENDIF
@@ -203,7 +213,7 @@ ENDDO
 CLNOMF='ICMSH'//CNMEXP(1:4)//'SEAICE'
 INQUIRE(FILE=CLNOMF,EXIST=LLF)
 IF (.NOT.LLF) THEN
-  WRITE(NULOUT,'('' No input ice field file found !!! '')')
+  WRITE(NULOUT,'('' No input ice field file found ! '')')
   IF (LHIST) THEN
     CALL ABOR1('LHIST set to TRUE so ABORT')
   ELSE
@@ -213,13 +223,13 @@ IF (.NOT.LLF) THEN
 ELSE
   WRITE(NULOUT,'('' Opening previous day file ... '')')
   CALL FAITOU(IREP,NULCL1,.TRUE.,CLNOMF,'UNKNOWN',.TRUE., &
-             &.TRUE.,INIMES,INBARP,INBARI,'CADRE REFERENCE ')
+   & .TRUE.,INIMES,INBARP,INBARI,'CADRE REFERENCE ')  
   CALL LFIMST(IREP,NULCL1,.FALSE.)
   IF (.NOT.LELAM) THEN
     CALL CHIEN('CADRE REFERENCE ',NSTTYP,RMUCEN,RLOCEN,RSTRET, &
-              &NSMAX,NDGLG,NDLON,NLOENG,NMENG,ZGAUSS,NHTYP,NFLEVG, &
-              &VP00,VALH,VBH,NQUAD,0,NDGSAG,NDGENG, &
-              &1.0E-7_JPRB,LLF,NULOUT)
+     & NSMAX,NDGLG,NDLON,NLOENG,NMENG,ZGAUSS,NHTYP,NFLEVG, &
+     & VP00,VALH,VBH,NQUAD,0,NDGSAG,NDGENG, &
+     & 1.0E-7_JPRB,LLF,NULOUT)  
   ELSE
     CALL CCHIEN('CADRE REFERENCE ',NULCL1,-1)
   ENDIF
@@ -253,8 +263,8 @@ IF (IDAT > IDALIM1) THEN
 ENDIF
 IF (IDAOOBS > 0) THEN
   IF (IDAT <= IDAOOBS) THEN
-    WRITE(NULOUT,'(''  the satellite data are obsolete !!! '', &
-         &''    --> no modification of the previous sea ice field with obs'')')
+    WRITE(NULOUT,'(''  the satellite data are obsolete ! '', &
+     & ''    --> no modification of the previous sea ice field with obs'')')  
     CLOSE(IUNITO)
     GOTO 605
   ENDIF
@@ -264,10 +274,10 @@ ENDIF
 
 DO
   READ(IUNITO,*,END=402) IBID,IBID,IBID,ZLAT,ZLON,&
-                        &CBID,IBID,IBID,ZBID,IBID,IBID,IBID,&
-                        &IBID,ZBID,ZBID,ZV,IBID
+   & CL_CBID,IBID,IBID,ZBID,IBID,IBID,IBID,&
+   & IBID,ZBID,ZBID,ZV,IBID  
   IREAOBS=IREAOBS+1
-  IF ( ZLON < _ZERO_ ) ZLON=ZLON+360.0_JPRB
+  IF ( ZLON < 0.0_JPRB ) ZLON=ZLON+360.0_JPRB
   RSATLON(IREAOBS)=ZLON*ZRAD
   RSATLAT(IREAOBS)=ZLAT*ZRAD
   RSATICE(IREAOBS)=ZV
@@ -280,7 +290,7 @@ IF (IREAOBS > NMXOBSAT) CALL ABOR1(' too much satellite data : IREAOBS > NMXOBSA
 401 CONTINUE
 IF (IREAOBS == 0) THEN
   WRITE(NULOUT,'(''  no satellite data available '', &
-       &''    --> no modification of the previous sea ice field with obs'')')
+   & ''    --> no modification of the previous sea ice field with obs'')')  
   GOTO 605
 ENDIF
 
@@ -321,13 +331,13 @@ IF (MYPROC == 1) THEN
       DO JGL = 1,NGPTOTG
 ! controle des valeurs aberrantes
         IF (IABER(JGL) == 1) THEN
-          ZICE(JGL)=_ZERO_
-          ZNEWM(JGL)=_ZERO_
+          ZICE(JGL)=0.0_JPRB
+          ZNEWM(JGL)=0.0_JPRB
         ELSEIF (IABER(JGL) == 2) THEN
           ZICE(JGL)=100._JPRB
-          ZNEWM(JGL)=_ZERO_
+          ZNEWM(JGL)=0.0_JPRB
         ELSE
-          IF (ROBMASK(JGL) > _HALF_) THEN
+          IF (ROBMASK(JGL) > 0.5_JPRB) THEN
             IF (IMASK(JGL) > 0) THEN
               ZV=RFICE(JGL)-ZCQ(JGL)
               IF (QCSEU > 0 .AND. ABS(ZV) > QCSEU) THEN
@@ -348,16 +358,16 @@ IF (MYPROC == 1) THEN
     ENDIF
   ELSE
     ZICE(:)=ZCLI(:)
-    ZNEWM(:)=_ZERO_
+    ZNEWM(:)=0.0_JPRB
     IF (ICOD == 2) THEN
       DO JGL = 1,NGPTOTG
 ! controle des valeurs aberrantes
         IF (IABER(JGL) == 1) THEN
-          ZICE(JGL)=_ZERO_
+          ZICE(JGL)=0.0_JPRB
         ELSEIF (IABER(JGL) == 2) THEN
           ZICE(JGL)=100._JPRB
         ELSE
-          IF (ROBMASK(JGL) > _HALF_) THEN
+          IF (ROBMASK(JGL) > 0.5_JPRB) THEN
             ZICE(JGL)=RFICE(JGL)
             ZNEWM(JGL)=REAL(IDAT,JPRB)
           ENDIF
@@ -379,7 +389,7 @@ IF (MYPROC == 1) THEN
   INIMES=1
   INBARP=20
   CALL FAITOU(IREP,NULCL2,.TRUE.,CLNOMF,'NEW',.TRUE.,.TRUE., &
-             &INIMES,INBARP,INBARI,CNMCA)
+   & INIMES,INBARP,INBARI,CNMCA)  
   CALL LFIMST(IREP,NULCL2,.FALSE.)
   CALL FAUTIF(IREP,NULCL2,CLIDEN)
   IDATF(1)=IAA
@@ -399,7 +409,7 @@ IF (MYPROC == 1) THEN
     ZDATO(3)=NDD(IDAT)
   ELSE
     ZV=MAXVAL(ZNEWM)
-    IF (ZV < _ONE_) ZDATO(:)=0
+    IF (ZV < 1.0_JPRB) ZDATO(:)=0
   ENDIF
   CALL FANDAR(IREP,NULCL2,IDATF)
   CALL FAISAN(IREP,NULCL2,'DATA.DATE',ZDATO,3)
@@ -412,7 +422,7 @@ DEALLOCATE(RFICE)
 IF (ALLOCATED(ROBMASK)) DEALLOCATE(ROBMASK)
 
 !**---------------------------------------------------------------------
-WRITE(NULOUT,FMT='(/,''END OF CSEAICE  !!! '',/)')
+WRITE(NULOUT,FMT='(/,''END OF CSEAICE  ! '',/)')
 2990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
-RETURN
+IF (LHOOK) CALL DR_HOOK('CSEAICE',1,ZHOOK_HANDLE)
 END

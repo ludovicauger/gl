@@ -7,8 +7,8 @@ SUBROUTINE obs_sort(&
      &box_weight)
 
 
-#include "tsmbkind.h"
-#include "hugekind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND2  ,ONLY : JPRH
 
 USE PARCONST , ONLY : MAXFILENAME_LEN,THOUSAND ,TEN_THOUSAND,&
             &ONE_MILLION,JP_BIGNUM,NW_LAT   ,NW_LON   ,SE_LAT   ,&
@@ -37,15 +37,15 @@ USE ecsort   , ONLY : keysort, sorting_method
 IMPLICIT NONE
 
 
-INTEGER_M, intent(in)    :: log_io
-INTEGER_M, intent(in)    :: min_obstype_used, max_obstype_used
-INTEGER_M, intent(in)    :: dim1_obs, max_number_of_obs, k_obs
-INTEGER_M, intent(in)    :: cmanobs
-INTEGER_M, intent(inout) :: obs(dim1_obs, max_number_of_obs)
-INTEGER_M, intent(out)   :: split_box(4,vnprocA,vnprocB,NUM_TIME_SLOTS)
-INTEGER_M, intent(out)   ::&
+INTEGER(KIND=JPIM), intent(in)    :: log_io
+INTEGER(KIND=JPIM), intent(in)    :: min_obstype_used, max_obstype_used
+INTEGER(KIND=JPIM), intent(in)    :: dim1_obs, max_number_of_obs, k_obs
+INTEGER(KIND=JPIM), intent(in)    :: cmanobs
+INTEGER(KIND=JPIM), intent(inout) :: obs(dim1_obs, max_number_of_obs)
+INTEGER(KIND=JPIM), intent(out)   :: split_box(4,vnprocA,vnprocB,NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM), intent(out)   ::&
      &number_of_obs_per_box(vnprocA,vnprocB,NUM_TIME_SLOTS)
-REAL_B,    intent(out)   :: box_weight(vnprocA,vnprocB,NUM_TIME_SLOTS)
+REAL(KIND=JPRB),    intent(out)   :: box_weight(vnprocA,vnprocB,NUM_TIME_SLOTS)
 
 
 ! === END OF INTERFACE BLOCK ===
@@ -57,29 +57,29 @@ INTERFACE
 #include "check_duplicates.h"
 END INTERFACE
 
-INTEGER_M :: error_code, i, j, k, key, isum, i_obs, t
-INTEGER_M :: tslot, tstamp, number_of_obs
-INTEGER_M :: owner_proc, dest_proc, obstype
-INTEGER_M :: jj, kupdated, proc_entry, nn
-INTEGER_M :: refLAT, refLON, refSID1, refSID2, refOBSTYPE
+INTEGER(KIND=JPIM) :: error_code, i, j, k, key, isum, i_obs, t
+INTEGER(KIND=JPIM) :: tslot, tstamp, number_of_obs
+INTEGER(KIND=JPIM) :: owner_proc, dest_proc, obstype
+INTEGER(KIND=JPIM) :: jj, kupdated, proc_entry, nn
+INTEGER(KIND=JPIM) :: refLAT, refLON, refSID1, refSID2, refOBSTYPE
 
 !-----------------------------------------------------------------------
 !**   Automatic arrays
 character(len=11) title(11)
 logical is_hollerith(11)
-INTEGER_M :: timestamp(NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM) :: timestamp(NUM_TIME_SLOTS)
 logical duplicates_exist
 character*11 chnum
-INTEGER_M :: kk, obs_type, root
-INTEGER_M :: init_ref_time, obs_ref_time, tmp_time
+INTEGER(KIND=JPIM) :: kk, obs_type, root
+INTEGER(KIND=JPIM) :: init_ref_time, obs_ref_time, tmp_time
 character(len=MAXFILENAME_LEN) filename(1)
-INTEGER_M :: obstmp(dim1_obs,3)
-INTEGER_M :: mkey(2)
-INTEGER_M :: local_number_of_obs_per_box(vnprocA,vnprocB)
-REAL_B ::    local_box_weight(vnprocA,vnprocB)
+INTEGER(KIND=JPIM) :: obstmp(dim1_obs,3)
+INTEGER(KIND=JPIM) :: mkey(2)
+INTEGER(KIND=JPIM) :: local_number_of_obs_per_box(vnprocA,vnprocB)
+REAL(KIND=JPRB) ::    local_box_weight(vnprocA,vnprocB)
 
-INTEGER_M :: psj, psjj, ps_grps
-INTEGER_M, allocatable :: ps_obstype(:), ps_len(:)
+INTEGER(KIND=JPIM) :: psj, psjj, ps_grps
+INTEGER(KIND=JPIM), allocatable :: ps_obstype(:), ps_len(:)
 
 #include "timerdefs.h"
 

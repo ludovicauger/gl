@@ -11,29 +11,30 @@ SUBROUTINE CARCFO
 !  Modifications        : Ph. Caille  08/96  passage du cmafoc au cmafoc
 !  -------------          D. Paradis  11/97  retrait du halo si LMESSP=T
 !                         F.Taillefer 12/00  passage CMAFOC --> ODB
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIMO  , ONLY : NOBTOT
 USE YOMDB
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMLUN   , ONLY : NULOUT
 USE YOMANCS  , ONLY : RMDI
 
-
 IMPLICIT NONE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: INWAG, INFO(1), IRET, IVNM, JW
+INTEGER(KIND=JPIM) :: INWAG, INFO(1), IRET, IVNM, JW
 
-! LOCAL REAL SCALARS
-REAL_B :: ZINFO(1)
+REAL(KIND=JPRB) :: ZINFO(1)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 END INTERFACE
+
+#include "writeoba.intfb.h"
 
 #include "openmp_obs.h"
 
@@ -41,6 +42,7 @@ END INTERFACE
 !  - 1 -  Recuperation des observations en memoire.
 !         ----------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CARCFO',0,ZHOOK_HANDLE)
 WRITE (NULOUT,101)
 
 CALL GETDB('CARCFO',0, IRET, INFO, 0, ZINFO, 0, -1, -1, -1, -1, -1, -1)
@@ -56,9 +58,9 @@ INWAG=SIZE(MOBODY,1)-1
 DO JW = 1 , INWAG
   IVNM = MOBODY(JW,MDBVNM)
   IF ( ROBODY(JW,MDBRBPIO) /= RMDI ) &
-    &ROBODY(JW,MDBRBPIO) = EXP (ROBODY(JW,MDBRBPIO))
+   & ROBODY(JW,MDBRBPIO) = EXP (ROBODY(JW,MDBRBPIO))  
   IF ( IVNM == NVNUMB(4) .AND. ROBODY(JW,MDBPRL) /= RMDI ) &
-    &ROBODY(JW,MDBPRL) = NINT ( EXP(ROBODY(JW,MDBPRL)) )
+   & ROBODY(JW,MDBPRL) = NINT ( EXP(ROBODY(JW,MDBPRL)) )  
 ENDDO
 
 !-----------------------------------------------------------------------
@@ -81,5 +83,5 @@ WRITE (NULOUT,402)
 402 FORMAT(/,6X,21('*'),/,6X,'*  Fin de CARCFO  *',/,6X,21('*'),//)
 
 !-----------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CARCFO',1,ZHOOK_HANDLE)
 END SUBROUTINE CARCFO

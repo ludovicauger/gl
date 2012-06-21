@@ -18,20 +18,20 @@ SUBROUTINE SYMTRANSIN(PST7,PGFLT7,PSPS7)
 !     -------      normalizes the control variable dx with 
 !                  a state-dependent standard deviation which 
 !                  depends on the average of analysis and background
-!
+
 !                    dx_n = dx/sigma_bg{[f(x_an)+f(x_bg)]/2}
-!
+
 !                  For relative humidity this reduces to
-!
+
 !                    dRH_n = dRH/sigma_bg(RH_bg+dRH/2)
-!
+
 !                  This formulation maps asymmetric background errors
 !                  to symmetric ones. The inverse transform solved here
 !                  updates the initial estimate of dRH from the linear
 !                  inner loops in the outer loop by solving
-!
+
 !                    dRH_n - dRH/sigma_bg(RH_bg+dRH/2) = 0
-!
+
 !                  One iteration of the secant method is performed,
 !                  which gives enough accuracy.
 
@@ -52,22 +52,23 @@ SUBROUTINE SYMTRANSIN(PST7,PGFLT7,PSPS7)
 !     --------------
 !        Original  : 03-04-15.
 !        M.Hamrud  : 03-08-01  GFL introduction
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NDLSM    ,NFLEVL   ,NFLEVG   ,&
-            &NPROMA   ,NFLSUR   ,NSPEC2  ,NGPBLKS
+USE YOMDIM   , ONLY :     NFLEVL   ,NFLEVG   ,&
+ & NPROMA   ,NSPEC2  ,NGPBLKS  
 USE YOMSP    , ONLY : SPT      ,SPSP
 USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
-            &RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
-            &RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
-            &RALPD    ,RBETD    ,RGAMD
+ & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
+ & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
+ & RALPD    ,RBETD    ,RGAMD  
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
-            &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
-            &RTWAT_RTICE_R      ,RTWAT_RTICECU_R,&
-            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
+ & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
+ & RTWAT_RTICE_R      ,RTWAT_RTICECU_R,&
+ & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  
 USE YOMGEM   , ONLY : VBH      ,VAH      ,NGPTOT
 USE YOMMP    , ONLY : NBSETLEV
 USE YOMGFL   , ONLY : GFL
@@ -75,27 +76,25 @@ USE YOM_YGFL , ONLY : YGFL     ,YQ
 
 IMPLICIT NONE
 
-REAL_B, INTENT(IN)  :: PST7(NFLEVL,NSPEC2), PSPS7(NSPEC2)
-REAL_B, INTENT(IN)  :: PGFLT7(NPROMA,NFLEVG,YGFL%NDIM0,NGPBLKS)
-! * LOCAL REAL ARRAYS:
-REAL_B :: ZPRSH0(NPROMA,0:NFLEVG),ZPRSH7(NPROMA,0:NFLEVG)
-REAL_B :: ZPRSF0(NPROMA,NFLEVG),ZPRSF7(NPROMA,NFLEVG)
-REAL_B :: ZTT0(NPROMA,NFLEVG,(NGPTOT-1)/NPROMA+1),ZZT(NGPTOT,NFLEVG)
-REAL_B :: ZTT7(NPROMA,NFLEVG,(NGPTOT-1)/NPROMA+1)
-REAL_B :: ZPS0(NPROMA,(NGPTOT-1)/NPROMA+1)
-REAL_B :: ZPS7(NPROMA,(NGPTOT-1)/NPROMA+1)
-REAL_B :: ZRHCV,ZDRH0,ZDRH1
-REAL_B :: ZFRH0,ZFRH1
-REAL_B :: ZES0(NPROMA,NFLEVG),ZRH0(NPROMA,NFLEVG)
-REAL_B :: ZES7(NPROMA,NFLEVG),ZRH7(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PST7(NFLEVL,NSPEC2) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFLT7(NPROMA,NFLEVG,YGFL%NDIM0,NGPBLKS) 
+REAL(KIND=JPRB)                  :: PSPS7(NSPEC2) ! Argument NOT used
+REAL(KIND=JPRB) :: ZPRSH0(NPROMA,0:NFLEVG),ZPRSH7(NPROMA,0:NFLEVG)
+REAL(KIND=JPRB) :: ZPRSF0(NPROMA,NFLEVG),ZPRSF7(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZTT0(NPROMA,NFLEVG,(NGPTOT-1)/NPROMA+1)
+REAL(KIND=JPRB) :: ZTT7(NPROMA,NFLEVG,(NGPTOT-1)/NPROMA+1)
+REAL(KIND=JPRB) :: ZPS0(NPROMA,(NGPTOT-1)/NPROMA+1)
+REAL(KIND=JPRB) :: ZPS7(NPROMA,(NGPTOT-1)/NPROMA+1)
+REAL(KIND=JPRB) :: ZRHCV,ZDRH0,ZDRH1
+REAL(KIND=JPRB) :: ZFRH0,ZFRH1
+REAL(KIND=JPRB) :: ZES0(NPROMA,NFLEVG),ZRH0(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZES7(NPROMA,NFLEVG),ZRH7(NPROMA,NFLEVG)
 
-! * LOCAL REAL SCALARS:
-REAL_B :: ZDUM,ZRHM0
+REAL(KIND=JPRB) :: ZRHM0
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: IBL, IBLOCK, ICOUNT, IEND, IKBEG, IKEND,&
-             &IPCT, IROF, IST, JK, JK1, JKGLO, JROF, JLEV
-
+INTEGER(KIND=JPIM) :: IBL, IEND,&
+ & IPCT, IST, JKGLO, JROF, JLEV  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcttrm.h"
 #include "fcttre.h"
@@ -104,6 +103,11 @@ INTEGER_M :: IBL, IBLOCK, ICOUNT, IEND, IKBEG, IKEND,&
 INTERFACE
 #include "inv_trans.h"
 END INTERFACE
+
+#include "gppre.intfb.h"
+#include "gprh.intfb.h"
+#include "qneglim.intfb.h"
+#include "speree.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -114,6 +118,7 @@ END INTERFACE
 
 !*       1.1   BAKGROUND
 
+IF (LHOOK) CALL DR_HOOK('SYMTRANSIN',0,ZHOOK_HANDLE)
 CALL INV_TRANS(PSPSCALAR=PST7,KVSETSC=NBSETLEV,KPROMA=NPROMA,PGP=ZTT7)
 CALL SPEREE(1,1,PSPS7,ZPS7)
 
@@ -152,8 +157,8 @@ DO JKGLO=1,NGPTOT,NPROMA
   CALL GPPRE(NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZPRSH0,ZPRSF0)
 !              RH
   CALL QNEGLIM (GFL(1,1,YQ%MP,IBL),1,NPROMA,1,NFLEVG,IST,IEND,1,NFLEVG)
-  CALL GPRH(.FALSE.,NPROMA,IST,IEND,NFLEVG,_ONE_,_ZERO_,&
-            &GFL(1,1,YQ%MP,IBL),ZTT0(1,1,IBL),ZPRSF0,ZES0,ZRH0)
+  CALL GPRH(.FALSE.,NPROMA,IST,IEND,NFLEVG,1.0_JPRB,0.0_JPRB,&
+   & GFL(1,1,YQ%MP,IBL),ZTT0(1,1,IBL),ZPRSF0,ZES0,ZRH0)  
 
 !*       2.2   GET BACKGROUND 
 
@@ -165,8 +170,8 @@ DO JKGLO=1,NGPTOT,NPROMA
   CALL GPPRE(NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZPRSH7,ZPRSF7)
 !              RH
 ! CALL QNEGLIM (PGFLT7(1,1,YQ%MP,IBL),1,NPROMA,1,NFLEVG,IST,IEND,1,NFLEVG)
-  CALL GPRH(.FALSE.,NPROMA,IST,IEND,NFLEVG,_ONE_,_ZERO_,&
-            &PGFLT7(1,1,YQ%MP,IBL),ZTT7(1,1,IBL),ZPRSF7,ZES7,ZRH7)
+  CALL GPRH(.FALSE.,NPROMA,IST,IEND,NFLEVG,1.0_JPRB,0.0_JPRB,&
+   & PGFLT7(1,1,YQ%MP,IBL),ZTT7(1,1,IBL),ZPRSF7,ZES7,ZRH7)  
 
 !*       2.3   NONLINEAR ADJUSTMENT OF RH 
 !*             Here we solve the nonlinear change of control
@@ -178,37 +183,35 @@ DO JKGLO=1,NGPTOT,NPROMA
   DO JLEV=1,NFLEVG
     DO JROF=IST,IEND
       ZRHCV = (ZRH0(JROF,JLEV)-ZRH7(JROF,JLEV))&
-                  &/FQSIGMA(JLEV,ZRH7(JROF,JLEV))
-      ZRHCV = MIN( ZRHCV,(_ONE_-ZRH7(JROF,JLEV))&
-                      &/FQSIGMA(JLEV,_HALF_*(_ONE_+ZRH7(JROF,JLEV))))
+       & /FQSIGMA(JLEV,ZRH7(JROF,JLEV))  
+      ZRHCV = MIN( ZRHCV,(1.0_JPRB-ZRH7(JROF,JLEV))&
+       & /FQSIGMA(JLEV,0.5_JPRB*(1.0_JPRB+ZRH7(JROF,JLEV))))  
       ZRHCV = MAX( ZRHCV,-ZRH7(JROF,JLEV)&
-                      & /FQSIGMA(JLEV,_HALF_*ZRH7(JROF,JLEV)))
+       & /FQSIGMA(JLEV,0.5_JPRB*ZRH7(JROF,JLEV)))  
       ZDRH0 = ZRHCV*FQSIGMA(JLEV,ZRH7(JROF,JLEV))
-      ZDRH0 = MIN(ZDRH0,_ONE_-ZRH7(JROF,JLEV))
+      ZDRH0 = MIN(ZDRH0,1.0_JPRB-ZRH7(JROF,JLEV))
       ZDRH0 = MAX(ZDRH0,-ZRH7(JROF,JLEV))
 
-      ZFRH0 = ZDRH0/FQSIGMA(JLEV,ZRH7(JROF,JLEV)+_HALF_*ZDRH0)-ZRHCV
-      ZDRH1 = ZRHCV*FQSIGMA(JLEV,ZRH7(JROF,JLEV)+_HALF_*ZDRH0)
-      ZFRH1 = ZDRH1/FQSIGMA(JLEV,ZRH7(JROF,JLEV)+_HALF_*ZDRH1)-ZRHCV
+      ZFRH0 = ZDRH0/FQSIGMA(JLEV,ZRH7(JROF,JLEV)+0.5_JPRB*ZDRH0)-ZRHCV
+      ZDRH1 = ZRHCV*FQSIGMA(JLEV,ZRH7(JROF,JLEV)+0.5_JPRB*ZDRH0)
+      ZFRH1 = ZDRH1/FQSIGMA(JLEV,ZRH7(JROF,JLEV)+0.5_JPRB*ZDRH1)-ZRHCV
 
       ZRHM0=ZRH7(JROF,JLEV)+ZDRH1-ZFRH1*(ZDRH1-ZDRH0)*(ZFRH1-ZFRH0)&
-                      & /(ABS(ZFRH1-ZFRH0)+1.E-15)**2
-      ZRHM0 = MIN(_TWO_,MAX(_ZERO_,ZRHM0))
+       & /(ABS(ZFRH1-ZFRH0)+1.E-15)**2  
+      ZRHM0 = MIN(2.0_JPRB,MAX(0.0_JPRB,ZRHM0))
       
-
 !*       2.4   INVERT ANALYSIS MODIFICATION OF RH TO Q MODIFICATION
 
       GFL(JROF,JLEV,YQ%MP,IBL)= ZES0(JROF,JLEV)*ZRHM0 &
-       & *    (ZPRSF0(JROF,JLEV)*(_ONE_+RETV)-ZES0(JROF,JLEV)*ZRHM0*RETV) &
-       & /(ABS(ZPRSF0(JROF,JLEV)*(_ONE_+RETV)-ZES0(JROF,JLEV)*ZRHM0*RETV) &
-       & +1.E-15)**2 
+       & *    (ZPRSF0(JROF,JLEV)*(1.0_JPRB+RETV)-ZES0(JROF,JLEV)*ZRHM0*RETV) &
+       & /(ABS(ZPRSF0(JROF,JLEV)*(1.0_JPRB+RETV)-ZES0(JROF,JLEV)*ZRHM0*RETV) &
+       & +1.E-15)**2   
     ENDDO
   ENDDO
-
 
 ENDDO
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SYMTRANSIN',1,ZHOOK_HANDLE)
 END SUBROUTINE SYMTRANSIN

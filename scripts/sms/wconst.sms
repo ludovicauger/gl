@@ -15,8 +15,9 @@ DESCRIPTION
 %include <qsub.h>
 # QSUB -lT 200
 # QSUB -lM 200Mb
-# QSUB -lV 30Mb
+# QSUB -lPv 1
 
+%include <step1.h>
 %include <config.h>
 %include <rcp.h>
 %include <trap.h>
@@ -32,6 +33,12 @@ cat  > wave_const << \++end++
 ++end++
 chmod u+x ./wave_const
 
+cat  >run_parallel <<\_eof_run_parallel
+%include <run_parallel>
+_eof_run_parallel
+
+chmod u+x run_parallel
+
 #========================================================================
 #  Create grid-dependent constant files for wave model
 #========================================================================
@@ -43,3 +50,4 @@ wave_const
 #=======================================================================
 
 %include <endt.h>
+%include <step2.h>

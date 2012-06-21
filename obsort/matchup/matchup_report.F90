@@ -1,7 +1,7 @@
 SUBROUTINE matchup_report(log_io, CCMA, ECMA,error_code)
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMCMHDR , ONLY : NCMHLN   ,NCMBLN   ,NCMONM   ,NCMNLV   ,&
             &NCMRFL   ,NCMRST   ,NCMREV1  ,NCMRBLE  ,NCMHFLN
@@ -12,26 +12,26 @@ USE yomstdin, ONLY  : FINTRAJ_ECMA
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in) :: log_io
-REAL_B, intent(in)    :: CCMA(:)
-REAL_B, intent(inout) :: ECMA(:)
-INTEGER_M, intent(out):: error_code
+INTEGER(KIND=JPIM), intent(in) :: log_io
+REAL(KIND=JPRB), intent(in)    :: CCMA(:)
+REAL(KIND=JPRB), intent(inout) :: ECMA(:)
+INTEGER(KIND=JPIM), intent(out):: error_code
 
 ! === END OF INTERFACE BLOCK ===
-INTEGER_M :: j, k
+INTEGER(KIND=JPIM) :: j, k
 
-INTEGER_M :: i_ptrCcma, report_len_Ccma, obs_seqno_Ccma
-INTEGER_M :: fix_header_len_Ccma, opt_header_len_Ccma
-INTEGER_M :: header_len_Ccma, body_len_Ccma, nbodies_Ccma
-INTEGER_M :: body_seqno_Ccma
+INTEGER(KIND=JPIM) :: i_ptrCcma, report_len_Ccma, obs_seqno_Ccma
+INTEGER(KIND=JPIM) :: fix_header_len_Ccma, opt_header_len_Ccma
+INTEGER(KIND=JPIM) :: header_len_Ccma, body_len_Ccma, nbodies_Ccma
+INTEGER(KIND=JPIM) :: body_seqno_Ccma
 
-INTEGER_M :: i_ptrEcma, report_len_Ecma, obs_seqno_Ecma
-INTEGER_M :: fix_header_len_Ecma, opt_header_len_Ecma
-INTEGER_M :: header_len_Ecma, body_len_Ecma, nbodies_Ecma
-INTEGER_M :: body_seqno_Ecma
+INTEGER(KIND=JPIM) :: i_ptrEcma, report_len_Ecma, obs_seqno_Ecma
+INTEGER(KIND=JPIM) :: fix_header_len_Ecma, opt_header_len_Ecma
+INTEGER(KIND=JPIM) :: header_len_Ecma, body_len_Ecma, nbodies_Ecma
+INTEGER(KIND=JPIM) :: body_seqno_Ecma
 
-INTEGER_M :: header_flags_Ccma(4)
-INTEGER_M :: header_flags_Ecma(4)
+INTEGER(KIND=JPIM) :: header_flags_Ccma(4)
+INTEGER(KIND=JPIM) :: header_flags_Ecma(4)
 
 !-----------------------------------------------------------------------
 

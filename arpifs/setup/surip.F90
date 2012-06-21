@@ -1,16 +1,16 @@
 SUBROUTINE SURIP(KULOUT)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMARG   , ONLY : NARGS    ,NUDATE   ,NUSSSS
 USE YOMLUN   , ONLY : NULNAM
 USE YOMRIP   , ONLY : NINDAT    ,NSSSSS   ,NSTADD   ,NSTASS   ,&
-            &RTIMST   ,RSTATI   ,RTIMTR   ,RHGMT    ,REQTIM   ,&
-            &RSOVR    ,RDEASO   ,RDECLI   ,RWSOVR   ,RIP0     ,&
-            &RCODEC   ,RSIDEC   ,RCOVSR   ,RSIVSR   ,RDTSA    ,&
-            &RDTSA2   ,RDTS62   ,RDTS22   ,RTDT     ,&
-            &RDECLU   ,RTMOLT   ,RIP0LU   ,RCODECLU ,RSIDECLU,RCOVSRLU,RSIVSRLU
+ & RTIMST   ,RSTATI   ,RTIMTR   ,RHGMT    ,REQTIM   ,&
+ & RSOVR    ,RDEASO   ,RDECLI   ,RWSOVR   ,RIP0     ,&
+ & RCODEC   ,RSIDEC   ,RCOVSR   ,RSIVSR   ,RDTSA    ,&
+ & RDTSA2   ,RDTS62   ,RDTS22   ,RTDT     ,&
+ & RDECLU   ,RTMOLT   ,RIP0LU   ,RCODECLU ,RSIDECLU,RCOVSRLU,RSIVSRLU  
 USE YOMCST   , ONLY : RDAY
 USE YOMCT0   , ONLY : LFPART2
 USE YOMCT0B  , ONLY : LECMWF
@@ -59,16 +59,16 @@ USE YOMCT0B  , ONLY : LECMWF
 !        Modified by R. El Khatib  :93-05-06 Set-up through command line
 !        Modified : 95-11-16 Ryad El Khatib (Fullpos LFPART2 without arguments)
 !        Modified : 99-04-19 J.M. Piriou (Moon radiation).
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KULOUT
-
+#include "posnam.intfb.h"
 
 #include "namrip.h"
 #include "fcttim.h"
@@ -77,14 +77,13 @@ INTEGER_M :: KULOUT
 !*       1.    Initialize YOMRIP.
 !              ------------------
 
-
 !        1.1 Set implicit default values
 
+IF (LHOOK) CALL DR_HOOK('SURIP',0,ZHOOK_HANDLE)
 NINDAT=19880826
 NSSSSS=43200
 
 !        1.2 Modify default values according to LECMWF
-
 
 IF (LECMWF) THEN
 ELSE
@@ -145,5 +144,5 @@ WRITE(UNIT=KULOUT,FMT='('' NINDAT='',I10,'' NSSSSS='',I6)')NINDAT,NSSSSS
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SURIP',1,ZHOOK_HANDLE)
 END SUBROUTINE SURIP

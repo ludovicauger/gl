@@ -1,4 +1,4 @@
 MODULE iodist
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE distio  ! From IFSAUX
 END MODULE iodist 

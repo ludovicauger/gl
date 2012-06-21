@@ -1,6 +1,6 @@
 MODULE yomobsmap
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -8,8 +8,8 @@ SAVE
 
 character(len=4), parameter :: magic_omap = 'OMAP'
 
-INTEGER_M, parameter :: hdrlen = 10
-INTEGER_M :: header(hdrlen)
+INTEGER(KIND=JPIM), parameter :: hdrlen = 10
+INTEGER(KIND=JPIM) :: header(hdrlen)
 
 logical bypass_vproc_checking
 

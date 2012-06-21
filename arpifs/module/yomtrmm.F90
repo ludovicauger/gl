@@ -1,18 +1,14 @@
 MODULE YOMTRMM
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARTRMM
 
-
 IMPLICIT NONE
-
-
 
 !*     YOMTRMM - VARIOUS TRMM PARAMETERS/ARRAYS
 
 !          E. GERARD       ECMWF     12/05/1999
-
 
 !     NAME            TYPE          MEANING
 !     ----            ----          -------
@@ -26,14 +22,13 @@ IMPLICIT NONE
 !     LTRMMLMA           L      TRMM LINE MASK
 !     LTRMMEMA           L      TRMM ELEMENT MASK  
 
-INTEGER_M :: NMXTMLI
-INTEGER_M :: NMXTMEL
-INTEGER_M :: NTRMMSKI
+INTEGER(KIND=JPIM) :: NMXTMLI
+INTEGER(KIND=JPIM) :: NMXTMEL
+INTEGER(KIND=JPIM) :: NTRMMSKI
 
-LOGICAL LTRMMTHI
-LOGICAL LTRMMLMA(JPMXTMLI)
-LOGICAL LTRMMEMA(JPMXTMEL)
-
+LOGICAL :: LTRMMTHI
+LOGICAL :: LTRMMLMA(JPMXTMLI)
+LOGICAL :: LTRMMEMA(JPMXTMEL)
 
 !-----------------------------------------------------------------------
 

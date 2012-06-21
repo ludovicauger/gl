@@ -1,7 +1,6 @@
 MODULE QANADA
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -16,10 +15,10 @@ SAVE
 !     NIASELG : adresses des OBS. selectionnees
 !     RZDSELG : distance aux OBS. selectionnees
 
-INTEGER_M,ALLOCATABLE:: NINSELG(:,:,:)
-INTEGER_M,ALLOCATABLE:: NIASELG(:,:,:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NINSELG(:,:,:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NIASELG(:,:,:)
 
-REAL_B,ALLOCATABLE:: RZDSELG(:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: RZDSELG(:,:,:)
 
 !****-------------------------------------------------------------------
 END MODULE QANADA

@@ -1,8 +1,8 @@
 SUBROUTINE VTRANMAD(KSPEC2,PVORDI,PDIVDI,PTDI,PSPDI,PVOR,PDIV,PT,&
-                    &KVMOD,KSIGN,KMODE)
+ & KVMOD,KSIGN,KMODE)  
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
 
@@ -36,7 +36,6 @@ USE YOMDIM   , ONLY : NFLEVG
 !                                       = -1 FOR TRANSFORMS FROM PHYSICAL SPACE
 !                                            TO NORMAL MODE SPACE.
 
-
 !        IMPLICIT ARGUMENTS : none
 !        ------------------
 
@@ -62,36 +61,35 @@ USE YOMDIM   , ONLY : NFLEVG
 !     --------------
 !        ORIGINAL : 95-01-11 
 !        Modified : 95-06-06 L. Isaksen - Reordering of spectral arrays
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSPEC2 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVORDI(NFLEVG,KSPEC2) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDIVDI(NFLEVG,KSPEC2) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTDI(NFLEVG,KSPEC2) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDI(KSPEC2) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVOR(KSPEC2,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDIV(KSPEC2,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT(KSPEC2,NFLEVG) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVMOD 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSIGN 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMODE 
+!     ------------------------------------------------------------------
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KMODE
-INTEGER_M :: KSIGN
-INTEGER_M :: KSPEC2
-INTEGER_M :: KVMOD
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
+#include "vtranad.intfb.h"
 
 !     ------------------------------------------------------------------
 
-REAL_B :: PVORDI(NFLEVG,KSPEC2), PDIVDI(NFLEVG,KSPEC2)
-REAL_B :: PTDI(NFLEVG,KSPEC2), PSPDI(KSPEC2)
-
-REAL_B :: PVOR(KSPEC2,NFLEVG), PDIV(KSPEC2,NFLEVG), PT(KSPEC2,NFLEVG)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IREST, ISMIN, IST, JROC
-
-
-!     ------------------------------------------------------------------
-
+IF (LHOOK) CALL DR_HOOK('VTRANMAD',0,ZHOOK_HANDLE)
 CALL VTRANAD(KSPEC2,KSPEC2,PVORDI,PDIVDI,PTDI,PSPDI,&
- &PVOR,PDIV,PT,KVMOD,KSIGN,KMODE)
+ & PVOR,PDIV,PT,KVMOD,KSIGN,KMODE)  
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('VTRANMAD',1,ZHOOK_HANDLE)
 END SUBROUTINE VTRANMAD

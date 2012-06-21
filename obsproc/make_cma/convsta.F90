@@ -43,7 +43,7 @@ SUBROUTINE CONVSTA(KCOIN ,KCOFAIL ,KCVLIN,KCVLFAIL,KCCIN ,KCCFAIL  )
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMCMA   , ONLY : NMXUPD   ,NMXOTP   ,NMXTOCH  ,NUSDUPD
 USE YOMNUMC  , ONLY : RMDI
@@ -55,7 +55,7 @@ USE YOMIOD   , ONLY : NOUT
 
 
 IMPLICIT NONE
-INTEGER_M ::&
+INTEGER(KIND=JPIM) ::&
  &KCOIN   (NMXUPD,NMXOTP                  )&
  &,KCOFAIL (NMXUPD,NMXOTP                  )&
  &,KCVLIN  (NMXUPD,NMXOTP  ,NOVARIB,NMXSTLV)&
@@ -64,10 +64,10 @@ INTEGER_M ::&
  &,KCCFAIL (NMXUPD,                 NMXTOCH)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ICDTYP, IOBTYP, JCH, JCHCH, JLE, JLECH, JOT, JUPD, JVA
+INTEGER(KIND=JPIM) :: ICDTYP, IOBTYP, JCH, JCHCH, JLE, JLECH, JOT, JUPD, JVA
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZBPRE, ZTPRE
+REAL(KIND=JPRB) :: ZBPRE, ZTPRE
 
 
 !-----------------------------------------------------------------------

@@ -1,18 +1,18 @@
       SUBROUTINE OCEAN (E_MOD, CTHETA, T_S, TB_OBS, ID_SFC, F_ICE, LWP, E_RET)
       
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
             
       USE YOAMSU  , ONLY : NFREQ, NSFC
       USE YOMLUN2 , ONLY : NULOUT
       
       IMPLICIT NONE
       
-      REAL_B E_MOD (NFREQ,NSFC), CTHETA, T_S, TB_OBS (NFREQ), F_ICE, LWP, E_RET (NFREQ)
-      REAL_B TB_DEP (NFREQ)
+      REAL(KIND=JPRB) E_MOD (NFREQ,NSFC), CTHETA, T_S, TB_OBS (NFREQ), F_ICE, LWP, E_RET (NFREQ)
+      REAL(KIND=JPRB) TB_DEP (NFREQ)
 
-      REAL_B D0, D1, D2
+      REAL(KIND=JPRB) D0, D1, D2
       
-      INTEGER_M ID_SFC
+      INTEGER(KIND=JPIM) ID_SFC
 
       D0  =  8.240 - (2.622 - 1.846 * CTHETA) * CTHETA
       D1  =  0.754

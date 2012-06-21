@@ -1,7 +1,7 @@
 SUBROUTINE CPVPOSPR(CDCONF)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMVPOS  , ONLY : QFPTYPE ,NFPOSDYN ,NFPTRDYN
 USE YOMFPDIM , ONLY : NFPVECG ,NFPIVECG
@@ -64,34 +64,35 @@ USE YOMFPDIM , ONLY : NFPVECG ,NFPIVECG
 !    R. El Khatib : 01-04-04 QFPTYPE%IGT1(0) after inverse spectral transform
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
-CHARACTER(LEN=1), INTENT(IN) :: CDCONF
-
-INTEGER_M :: IPTRGPX  ! last pointer for GAUX
-INTEGER_M :: IPTRGFP  ! last pointer for DYNFP
-INTEGER_M :: J, INC, IJ, JL, ISPREAD
-INTEGER_M :: IVOR     ! last pointer of vorticity fields in GT1
-INTEGER_M :: IDIV     ! last pointer of divergence fields in GT1
-INTEGER_M :: ISCA1    ! last pointer of scalar fields in GT1
-INTEGER_M :: IUMOM    ! last pointer of U momenta in GT0
-INTEGER_M :: IVMOM    ! last pointer of V momenta in GT0
-INTEGER_M :: ISCA0    ! last pointer of scalar fields in GT0
+CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
+INTEGER(KIND=JPIM) :: IPTRGPX  ! last pointer for GAUX
+INTEGER(KIND=JPIM) :: IPTRGFP  ! last pointer for DYNFP
+INTEGER(KIND=JPIM) :: J, INC, IJ, JL, ISPREAD
+INTEGER(KIND=JPIM) :: IVOR     ! last pointer of vorticity fields in GT1
+INTEGER(KIND=JPIM) :: IDIV     ! last pointer of divergence fields in GT1
+INTEGER(KIND=JPIM) :: ISCA1    ! last pointer of scalar fields in GT1
+INTEGER(KIND=JPIM) :: IUMOM    ! last pointer of U momenta in GT0
+INTEGER(KIND=JPIM) :: IVMOM    ! last pointer of V momenta in GT0
+INTEGER(KIND=JPIM) :: ISCA0    ! last pointer of scalar fields in GT0
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTE POINTERS
 !              ----------------
 
+IF (LHOOK) CALL DR_HOOK('CPVPOSPR',0,ZHOOK_HANDLE)
 IPTRGPX=1
 IPTRGFP=1
 
 IF (CDCONF == 'B' .OR. CDCONF == 'V' .OR. CDCONF == 'T' .OR.&
- & CDCONF == 'H' .OR. CDCONF == 'S') THEN
+   & CDCONF == 'H' .OR. CDCONF == 'S') THEN  
 
 ! Compute pointers for GT1/GT0 & GAUX ; reset pointers for DYNFP
   IVOR=1
@@ -113,33 +114,33 @@ IF (CDCONF == 'B' .OR. CDCONF == 'V' .OR. CDCONF == 'T' .OR.&
         ISPREAD=ISPREAD+QFPTYPE%ISPD(JL,IJ)
       ENDDO
       SELECT CASE (QFPTYPE%ILED(IJ))
-        CASE (0)
+      CASE (0)
 !         Scalar
-          QFPTYPE%IGT1(IJ,1)=ISCA1
-          ISCA1=ISCA1+INC
-          QFPTYPE%IGT1(IJ,0)=ISCA0
-          ISCA0=ISCA0+ISPREAD
-        CASE (:-1)
+        QFPTYPE%IGT1(IJ,1)=ISCA1
+        ISCA1=ISCA1+INC
+        QFPTYPE%IGT1(IJ,0)=ISCA0
+        ISCA0=ISCA0+ISPREAD
+      CASE (:-1)
 !         V from (U,V)<=>(Vor,Div) : 
 !         set Vor then Div for direct transforms
-          QFPTYPE%IGT1(-QFPTYPE%ILED(IJ),1)=IVOR
-          IVOR=IVOR+INC
-          QFPTYPE%IGT1(IJ,1)=IDIV
-          IDIV=IDIV+INC
+        QFPTYPE%IGT1(-QFPTYPE%ILED(IJ),1)=IVOR
+        IVOR=IVOR+INC
+        QFPTYPE%IGT1(IJ,1)=IDIV
+        IDIV=IDIV+INC
 !         set U then V for inverse transforms
-          QFPTYPE%IGT1(-QFPTYPE%ILED(IJ),0)=IUMOM
-          IUMOM=IUMOM+ISPREAD
-          QFPTYPE%IGT1(IJ,0)=IVMOM
-          IVMOM=IVMOM+ISPREAD
-        CASE (2,3)
+        QFPTYPE%IGT1(-QFPTYPE%ILED(IJ),0)=IUMOM
+        IUMOM=IUMOM+ISPREAD
+        QFPTYPE%IGT1(IJ,0)=IVMOM
+        IVMOM=IVMOM+ISPREAD
+      CASE (2,3)
 !         (U,V) for individual Vor or Div : set Vor then Div
-          QFPTYPE%IGT1(IJ,1)=IVOR
-          IVOR=IVOR+INC
-          QFPTYPE%IGT1(IJ,2)=IDIV
-          IDIV=IDIV+INC
+        QFPTYPE%IGT1(IJ,1)=IVOR
+        IVOR=IVOR+INC
+        QFPTYPE%IGT1(IJ,2)=IDIV
+        IDIV=IDIV+INC
 !         set as scalar in inverse transforms because only 1 field selected
-          QFPTYPE%IGT1(IJ,0)=ISCA0
-          ISCA0=ISCA0+ISPREAD
+        QFPTYPE%IGT1(IJ,0)=ISCA0
+        ISCA0=ISCA0+ISPREAD
       END SELECT
     ELSEIF(QFPTYPE%ISF(IJ) == 0) THEN 
       QFPTYPE%IGPX(IJ)=IPTRGPX
@@ -173,7 +174,6 @@ ELSEIF (CDCONF == 'Z' .OR. CDCONF == 'E') THEN
 
 ENDIF
 
-
 !     ------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CPVPOSPR',1,ZHOOK_HANDLE)
 END SUBROUTINE CPVPOSPR

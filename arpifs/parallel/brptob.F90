@@ -1,4 +1,4 @@
-SUBROUTINE BRPTOB(PPSP,PSPT,PSPTALLG,LTEMP)
+SUBROUTINE BRPTOB(PPSP,PSPT,PSPTALLG,LD_LTEMP)
 
 !***** *BRPTOB*  ****  BRoadcast Pressure TO Bset of processors
 
@@ -11,7 +11,6 @@ SUBROUTINE BRPTOB(PPSP,PSPT,PSPTALLG,LTEMP)
 !               Temperatures for all NFLEVG levels are also required on
 !               all PE's. Both pressure and temperature fields are only
 !               required for the local spectral coefficients (NSPEC2). 
-
 
 !**   Interface.
 !     ----------
@@ -35,7 +34,6 @@ SUBROUTINE BRPTOB(PPSP,PSPT,PSPTALLG,LTEMP)
 !     Reference.
 !     ----------
 
-
 !     Author.
 !     -------
 !        MPP Group *METEO FRANCE*
@@ -46,47 +44,44 @@ SUBROUTINE BRPTOB(PPSP,PSPT,PSPTALLG,LTEMP)
 !        L. Isaksen : 96-12-12  Temperature field added
 !        M.Hamrud   : 00-02-02  Removal of MYSENDV etc.
 !        D.Dent     : 00-09-01  MPE to MPL conversion
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSPEC2
 USE YOMCT0   , ONLY : NPRTRV
 USE YOMMP    , ONLY : NPRCIDS  ,MYSETV   ,NPTRLL   ,NPSP, MYSETW
 USE YOMTAG   , ONLY : MTAGBRPR
-USE YOMMPI   , ONLY : MREALT
 USE YOMLUN   , ONLY : NULOUT
 USE MPL_MODULE
 
-
 IMPLICIT NONE
 
-
-REAL_B,INTENT(INOUT) :: PPSP (:)
-REAL_B,INTENT(IN)    :: PSPT  (:,:)
-REAL_B,INTENT(OUT)   :: PSPTALLG(:,:)
-LOGICAL,INTENT(IN),OPTIONAL    :: LTEMP
-
-
-
-
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PPSP(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPTALLG(:,:) 
+LOGICAL           ,OPTIONAL               :: LD_LTEMP ! Argument NOT used
 ! === END OF INTERFACE BLOCK ===
-REAL_B :: ZCOMBUF(NFLEVG,NSPEC2)
+REAL(KIND=JPRB) :: ZCOMBUF(NFLEVG,NSPEC2)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IA, IB, IBSET, IBUFLEN, IERR, IFRSTLEV, ILASTLEV,&
-             &ILEVELS, ILRECV, IMSGLEN, IRECV, IRECVID, &
-             &ISEND, ITAGR, IW, JROCB,ISENDSET,IRECVSET
+INTEGER(KIND=JPIM) :: IA, IB, IBSET, IBUFLEN, IFRSTLEV, ILASTLEV,&
+ & ILEVELS, ILRECV, IMSGLEN, IRECV, IRECVID, &
+ & ISEND, IW, JROCB,ISENDSET,IRECVSET  
 
 !    INTEGER FUNCTIONS
-INTEGER_M :: MYSENDSET,MYRECVSET
-INTEGER_M :: IREQ
+INTEGER(KIND=JPIM) :: MYSENDSET,MYRECVSET
+INTEGER(KIND=JPIM) :: IREQ
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "pe2set.intfb.h"
+#include "set2pe.intfb.h"
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('BRPTOB',0,ZHOOK_HANDLE)
 CALL GSTATS(602,0)
-
 
 !   The PE that owns spsp sends it to other PE's in its B-set
 
@@ -100,8 +95,8 @@ IF(NPSP == 1) THEN
     CALL SET2PE(ISEND,0,0,MYSETW,ISENDSET)
 
     CALL MPL_SEND(PPSP(1:NSPEC2),KDEST=NPRCIDS(ISEND),KTAG=MTAGBRPR, &
-             & KMP_TYPE=JP_BLOCKING_STANDARD, &
-             &   CDSTRING='BRPTOB:')
+     & KMP_TYPE=JP_BLOCKING_STANDARD, &
+     & CDSTRING='BRPTOB:')  
 
   ENDDO
 
@@ -117,7 +112,7 @@ ELSE
   ILRECV=0
 
   CALL MPL_RECV(PPSP(1:NSPEC2),KSOURCE=NPRCIDS(IRECV),KTAG=MTAGBRPR, &
-   & KOUNT=ILRECV,CDSTRING='BRPTOB:')
+   & KOUNT=ILRECV,CDSTRING='BRPTOB:')  
 
   IF (ILRECV /= NSPEC2) THEN
     WRITE(NULOUT,*) MYSETV,'receiving',ILRECV,'expected',NSPEC2
@@ -126,11 +121,9 @@ ELSE
 
 ENDIF
 
-
 !     The temperature field dimensioned NFLEVG*NSPEC2 is build up
 !     from the local temperature fields SPT(NFLSUR,NSPEC2). They
 !     are distributed among processors in a B-set.
-
 
 IBUFLEN=NFLEVG*NSPEC2
   
@@ -143,17 +136,17 @@ DO JROCB=1,NPRTRV-1
   
   IMSGLEN=NFLEVL*NSPEC2
   CALL MPL_SEND(PSPT(1:NFLEVL,1:NSPEC2),KDEST=NPRCIDS(ISEND),KTAG=MTAGBRPR, &
-           & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IREQ, &
-           &   CDSTRING='BRPTOB:')
+   & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IREQ, &
+   & CDSTRING='BRPTOB:')  
   
   IRECVSET=MYRECVSET(NPRTRV,MYSETV,JROCB)
   CALL SET2PE(IRECV,0,0,MYSETW,IRECVSET)
   ILRECV=0
   
   CALL MPL_RECV(ZCOMBUF(1:IBUFLEN,1),KSOURCE=NPRCIDS(IRECV),KTAG=MTAGBRPR, &
-   & KOUNT=ILRECV,CDSTRING='BRPTOB:')
+   & KOUNT=ILRECV,CDSTRING='BRPTOB:')  
   CALL MPL_WAIT(ZCOMBUF(1:IBUFLEN,1),KREQUEST=IREQ, &
-   & CDSTRING='BRPTOB: ERROR IN MPL_WAIT FOR SENDS')
+   & CDSTRING='BRPTOB: ERROR IN MPL_WAIT FOR SENDS')  
   
 !       Determine level range based on id of receiver (IRECVID)
   
@@ -181,5 +174,5 @@ PSPTALLG(IFRSTLEV:ILASTLEV,:)=PSPT(1:NFLEVL,:)
 
 CALL GSTATS(602,1)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('BRPTOB',1,ZHOOK_HANDLE)
 END SUBROUTINE BRPTOB

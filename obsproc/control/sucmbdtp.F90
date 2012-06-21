@@ -33,7 +33,7 @@ SUBROUTINE SUCMBDTP
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMCMBDY , ONLY : NCMTETII ,NCMTELTI ,NCMTELNI ,NTLIDBP  ,&
             &NTLIDOC  ,NTMWLBP  ,NTMWLOC  ,NTTROBP  ,NTTROOC  ,&

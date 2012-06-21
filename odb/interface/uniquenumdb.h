@@ -1,9 +1,9 @@
 SUBROUTINE uniquenumdb(p, kldim, kvals, klen, keff)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 implicit none
-INTEGER_M, intent(in)  :: klen, kldim, kvals
-REAL_B,    intent(in)  :: p(kldim, klen)
-INTEGER_M, intent(out) :: keff
+INTEGER(KIND=JPIM), intent(in)  :: klen, kldim, kvals
+REAL(KIND=JPRB),    intent(in)  :: p(kldim, klen)
+INTEGER(KIND=JPIM), intent(out) :: keff
 END SUBROUTINE uniquenumdb

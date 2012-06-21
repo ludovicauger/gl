@@ -1,9 +1,9 @@
 SUBROUTINE LWB &
- &( KIDIA, KFDIA, KLON  , KLEV  , KMODE &
- &, PDT0 , PTAVE, PTL &
- &, PB   , PBINT, PBSUR , PBTOP , PDBSL &
- &, PGA  , PGB  , PGASUR, PGBSUR, PGATOP, PGBTOP    &
- &)
+ & ( KIDIA, KFDIA, KLON  , KLEV  , KMODE,&
+ & PDT0 , PTAVE, PTL,&
+ & PB   , PBINT, PBSUR , PBTOP , PDBSL,&
+ & PGA  , PGB  , PGASUR, PGBSUR, PGATOP, PGBTOP    &
+ & )  
 
 !**** *LWB*   - COMPUTES BLACK-BODY FUNCTIONS FOR LONGWAVE CALCULATIONS
 
@@ -59,64 +59,62 @@ SUBROUTINE LWB &
 !     --------------
 !        ORIGINAL : 89-07-14
 !        MODIFIED : 99-06-14  D.SALMOND  Optimisation
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOELW    , ONLY : MXIXT    ,NSIL     ,NIPD     ,PDGA     ,&
-            &PDGB     ,TINTP    ,TSTAND   ,TSTP     ,XP
-
+ & PDGB     ,TINTP    ,TSTAND   ,TSTP     ,XP  
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KLEV
-INTEGER_M :: KLON
-INTEGER_M :: KMODE
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMODE 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT0(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAVE(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTL(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB(KLON,NSIL,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBINT(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBSUR(KLON,NSIL) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBTOP(KLON,NSIL) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDBSL(KLON,NSIL,KLEV*2) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGA(KLON,NIPD,2,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGB(KLON,NIPD,2,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGASUR(KLON,NIPD,2) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGBSUR(KLON,NIPD,2) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGATOP(KLON,NIPD,2) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGBTOP(KLON,NIPD,2) 
 !-----------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS
 !              ---------
 
-REAL_B :: PDT0(KLON),PTAVE(KLON,KLEV),PTL(KLON,KLEV+1)
-
-REAL_B :: PB(KLON,NSIL,KLEV+1)   , PBINT(KLON,KLEV+1)&
-  &,  PBSUR(KLON,NSIL)       ,  PBTOP(KLON,NSIL)   &
-  &,  PDBSL(KLON,NSIL,KLEV*2)&
-  &,  PGA(KLON,NIPD,2,KLEV)  , PGB(KLON,NIPD,2,KLEV)&
-  &,  PGASUR(KLON,NIPD,2)    , PGBSUR(KLON,NIPD,2)&
-  &,  PGATOP(KLON,NIPD,2)    , PGBTOP(KLON,NIPD,2)
-
 !-------------------------------------------------------------------------
 
-!*       0.2   LOCAL ARRAYS
 !              ------------
-INTEGER_M :: INDB(KLON)   , INDS(KLON)
-REAL_B :: ZBLAY(KLON,KLEV), ZBLEV(KLON,KLEV+1)&
-  &,  ZRES(KLON)      , ZRES2(KLON)&
-  &,  ZTI(KLON)       , ZTI2(KLON)
+INTEGER(KIND=JPIM) :: INDB(KLON)   , INDS(KLON)
+REAL(KIND=JPRB) :: ZBLAY(KLON,KLEV), ZBLEV(KLON,KLEV+1)&
+ & ,  ZRES(KLON)      , ZRES2(KLON)&
+ & ,  ZTI(KLON)       , ZTI2(KLON)  
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ILEV2, INDSU, INDT, INDTO, INDTP, INUE, INUS,&
-             &IXTOX, IXTX, JF, JG, JK, JK1, JK2, JL, JNU
+INTEGER(KIND=JPIM) :: ILEV2, INDSU, INDT, INDTO, INDTP, INUE, INUS,&
+ & IXTOX, IXTX, JF, JG, JK, JK1, JK2, JL, JNU  
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZDST1, ZDSTO1, ZDSTOX, ZDSTX
-
+REAL(KIND=JPRB) :: ZDST1, ZDSTO1, ZDSTOX, ZDSTX
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-
 
 !*         1.0     PLANCK FUNCTIONS AND GRADIENTS
 !                  ------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LWB',0,ZHOOK_HANDLE)
 ILEV2=2*KLEV
 INUS=1
 INUE=NSIL
@@ -127,29 +125,28 @@ ENDIF
 
 DO JK = 1 , KLEV+1
   DO JL = KIDIA,KFDIA
-    PBINT(JL,JK) = _ZERO_
+    PBINT(JL,JK) = 0.0_JPRB
   ENDDO
 ENDDO
 
 DO JNU=1,NSIL
   DO JL=KIDIA,KFDIA
-    PBSUR(JL,JNU)=_ZERO_
-    PBTOP(JL,JNU)=_ZERO_
+    PBSUR(JL,JNU)=0.0_JPRB
+    PBTOP(JL,JNU)=0.0_JPRB
   ENDDO
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
-      PB(JL,JNU,JK)=_ZERO_
+      PB(JL,JNU,JK)=0.0_JPRB
     ENDDO
   ENDDO
   DO JK=1,ILEV2
     DO JL=KIDIA,KFDIA
-      PDBSL(JL,JNU,JK)=_ZERO_
+      PDBSL(JL,JNU,JK)=0.0_JPRB
     ENDDO
   ENDDO
 ENDDO
 
 DO JNU=INUS,INUE
-
 
 !*         1.1   LEVELS FROM SURFACE TO KLEV
 !                ----------------------------
@@ -158,21 +155,20 @@ DO JNU=INUS,INUE
     DO JL = KIDIA,KFDIA
       ZTI(JL)=(PTL(JL,JK)-TSTAND)/TSTAND
       ZRES(JL) = XP(1,JNU)+ZTI(JL)*(XP(2,JNU)+ZTI(JL)*(XP(3,JNU)&
-       &+ZTI(JL)*(XP(4,JNU)+ZTI(JL)*(XP(5,JNU)+ZTI(JL)*(XP(6,JNU)&
-       &)))))
+       & +ZTI(JL)*(XP(4,JNU)+ZTI(JL)*(XP(5,JNU)+ZTI(JL)*(XP(6,JNU)&
+       & )))))  
       PBINT(JL,JK)=PBINT(JL,JK)+ZRES(JL)
       PB(JL,JNU,JK)= ZRES(JL)
       ZBLEV(JL,JK) = ZRES(JL)
 
       ZTI2(JL)=(PTAVE(JL,JK)-TSTAND)/TSTAND
       ZRES2(JL)=XP(1,JNU)+ZTI2(JL)*(XP(2,JNU)+ZTI2(JL)*(XP(3,JNU)&
-       &+ZTI2(JL)*(XP(4,JNU)+ZTI2(JL)*(XP(5,JNU)+ZTI2(JL)*(XP(6,&
-       &JNU)&
-       &)))))
+       & +ZTI2(JL)*(XP(4,JNU)+ZTI2(JL)*(XP(5,JNU)+ZTI2(JL)*(XP(6,&
+       & JNU)&
+       & )))))  
       ZBLAY(JL,JK) = ZRES2(JL)
     ENDDO
   ENDDO
-
 
 !*         1.2   TOP OF THE ATMOSPHERE AND SURFACE
 !                ---------------------------------
@@ -181,18 +177,17 @@ DO JNU=INUS,INUE
     ZTI(JL)=(PTL(JL,KLEV+1)-TSTAND)/TSTAND
     ZTI2(JL) = (PTL(JL,1) + PDT0(JL) - TSTAND) / TSTAND
     ZRES(JL) = XP(1,JNU)+ZTI(JL)*(XP(2,JNU)+ZTI(JL)*(XP(3,JNU)&
-     &+ZTI(JL)*(XP(4,JNU)+ZTI(JL)*(XP(5,JNU)+ZTI(JL)*(XP(6,JNU)&
-     &)))))
+     & +ZTI(JL)*(XP(4,JNU)+ZTI(JL)*(XP(5,JNU)+ZTI(JL)*(XP(6,JNU)&
+     & )))))  
     ZRES2(JL) = XP(1,JNU)+ZTI2(JL)*(XP(2,JNU)+ZTI2(JL)*(XP(3,JNU)&
-     &+ZTI2(JL)*(XP(4,JNU)+ZTI2(JL)*(XP(5,JNU)+ZTI2(JL)*(XP(6,JNU)&
-     &)))))
+     & +ZTI2(JL)*(XP(4,JNU)+ZTI2(JL)*(XP(5,JNU)+ZTI2(JL)*(XP(6,JNU)&
+     & )))))  
     PBINT(JL,KLEV+1) = PBINT(JL,KLEV+1)+ZRES(JL)
     PB(JL,JNU,KLEV+1)= ZRES(JL)
     ZBLEV(JL,KLEV+1) = ZRES(JL)
     PBTOP(JL,JNU) = ZRES(JL)
     PBSUR(JL,JNU) = ZRES2(JL)
   ENDDO
-
 
 !*         1.3   GRADIENTS IN SUB-LAYERS
 !                -----------------------
@@ -213,18 +208,18 @@ ENDDO
 
 DO JL=KIDIA,KFDIA
   ZDSTO1 = (PTL(JL,KLEV+1)-TINTP(1)) / TSTP
-  IXTOX = MAX( 1, MIN( MXIXT, INT( ZDSTO1 + _ONE_ ) ) )
+  IXTOX = MAX( 1, MIN( MXIXT, INT( ZDSTO1 + 1.0_JPRB ) ) )
   ZDSTOX = (PTL(JL,KLEV+1)-TINTP(IXTOX))/TSTP
-  IF (ZDSTOX < _HALF_) THEN
+  IF (ZDSTOX < 0.5_JPRB) THEN
     INDTO=IXTOX
   ELSE
     INDTO=IXTOX+1
   ENDIF
   INDB(JL)=INDTO
   ZDST1 = (PTL(JL,1)-TINTP(1)) / TSTP
-  IXTX = MAX( 1, MIN( MXIXT, INT( ZDST1 + _ONE_ ) ) )
+  IXTX = MAX( 1, MIN( MXIXT, INT( ZDST1 + 1.0_JPRB ) ) )
   ZDSTX = (PTL(JL,1)-TINTP(IXTX))/TSTP
-  IF (ZDSTX < _HALF_) THEN
+  IF (ZDSTX < 0.5_JPRB) THEN
     INDT=IXTX
   ELSE
     INDT=IXTX+1
@@ -245,13 +240,12 @@ DO JF=1,2
   ENDDO
 ENDDO
 
-
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
     ZDST1 = (PTAVE(JL,JK)-TINTP(1)) / TSTP
-    IXTX = MAX( 1, MIN( MXIXT, INT( ZDST1 + _ONE_ ) ) )
+    IXTX = MAX( 1, MIN( MXIXT, INT( ZDST1 + 1.0_JPRB ) ) )
     ZDSTX = (PTAVE(JL,JK)-TINTP(IXTX))/TSTP
-    IF (ZDSTX < _HALF_) THEN
+    IF (ZDSTX < 0.5_JPRB) THEN
       INDT=IXTX
     ELSE
       INDT=IXTX+1
@@ -269,10 +263,9 @@ DO JK=1,KLEV
     ENDDO
   ENDDO
 
-
 ENDDO
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('LWB',1,ZHOOK_HANDLE)
 END SUBROUTINE LWB

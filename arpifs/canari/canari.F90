@@ -25,15 +25,16 @@ SUBROUTINE CANARI
 !    - calcul des residus analyses
 !---------------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARDIMO  , ONLY : JPNOTP
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMCMA   , ONLY : LECFIO
 USE YOMDB
-USE YOMCT0   , ONLY : NTASKS   ,LCASIG   ,NPROC
-USE YOMLUN   , ONLY : NULOUT   ,NULASE   ,NULASS   ,NULERR
-USE YOMMP    , ONLY : MYPROC   ,NSTRIN   ,NSTROUT
+USE YOMCT0   , ONLY : NTASKS   ,LCASIG   
+USE YOMLUN   , ONLY : NULOUT   ,NULASS   ,NULERR
+USE YOMMP    , ONLY : MYPROC   ,NSTROUT
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMGC    , ONLY : GELAT    ,GELAM
 USE YOMANCS  , ONLY : RDEGREES
@@ -44,35 +45,59 @@ USE QAPABL   , ONLY : JP3KSE
 USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG
 USE QADIAG   , ONLY : RCATSL   ,RCARES   ,RCASIG
 USE QACTEX   , ONLY : LAEINC   ,LAEOMF   ,&
-                     &LAEOMN   ,LAECHK   ,LAEPDS   ,LAEUVT   ,LAEHUM   ,&
-                     &LAET2M   ,LAEH2M   ,LAEV1M   ,LAESNM   ,LAESST   ,&
-                     &LAEICS   ,LAECDS   ,LAESTA   ,LAEWIO   ,LAERFO   ,&
-                     &LVERAL   ,NAEINC
+ & LAEOMN   ,LAECHK   ,LAEPDS   ,LAEUVT   ,LAEHUM   ,&
+ & LAET2M   ,LAEH2M   ,LAEV1M   ,LAESNM   ,LAESST   ,&
+ & LAEICS   ,LAECDS   ,LAESTA   ,LAEWIO   ,LAERFO   ,&
+ & LVERAL   ,NAEINC  
 USE QAIMPO   , ONLY : LAVISO   ,LAVOLO   ,LAVORO   ,LAVOCQ   ,LAVOAN   ,&
-                     &NBSYVO   ,NBAIVO   ,NBSBVO   ,NBDRVO   ,NBTPVO   ,&
-                     &NBPLVO   ,NBSTVO
+ & NBSYVO   ,NBAIVO   ,NBSBVO   ,NBDRVO   ,NBTPVO   ,&
+ & NBPLVO   ,NBSTVO  
 USE QALBAR   , ONLY : LRESCPL  ,NRESECR
 USE QACVEG   , ONLY : LISSEW
 USE QACTAN   , ONLY : LANMASK  ,ALATNB   ,ALATSB   ,ALONWB   ,ALONEB
 
-
 IMPLICIT NONE
 
 !     EXTERNAL REAL FUNCTIONS
-REAL_B, EXTERNAL :: second
+REAL(KIND=JPRB), EXTERNAL :: second
 
-REAL_B,ALLOCATABLE :: ZGPP(:,:),ZLON(:),ZLAT(:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZGPP(:,:),ZLON(:),ZLAT(:)
 
-REAL_B :: ZTLON, ZDLON, ZXCPU
-INTEGER_M :: ICOM, IDLON, IREP, IREPN, IREPO
-INTEGER_M :: IBUF, IEND, IOFF, IPCT, IST, JSTGLO, JL
+REAL(KIND=JPRB) :: ZTLON, ZDLON, ZXCPU
+INTEGER(KIND=JPIM) :: ICOM, IDLON, IREP, IREPN, IREPO
+INTEGER(KIND=JPIM) :: IBUF, IEND, IOFF, IPCT, IST, JSTGLO, JL
 LOGICAL :: LLANA
-CHARACTER CLDAT*8, CLTIM*10, CLCONF*9
+CHARACTER :: CLDAT*8, CLTIM*10, CLCONF*9
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "sc2rdg.h"
 #include "sc2wrg.h"
 END INTERFACE
+
+#include "ca0dgu.intfb.h"
+#include "caclsst.intfb.h"
+#include "cadavr.intfb.h"
+#include "caeincwdm.intfb.h"
+#include "caidgu.intfb.h"
+#include "caifc1.intfb.h"
+#include "calicedm.intfb.h"
+#include "calife.intfb.h"
+#include "calincwdm.intfb.h"
+#include "camelo.intfb.h"
+#include "canaco.intfb.h"
+#include "cantik.intfb.h"
+#include "caohis.intfb.h"
+#include "carcfo.intfb.h"
+#include "carcli.intfb.h"
+#include "casino.intfb.h"
+#include "cavegi.intfb.h"
+#include "caviso.intfb.h"
+#include "cavodk.intfb.h"
+#include "rdfpinc.intfb.h"
+#include "spnorm.intfb.h"
+#include "stepo.intfb.h"
+#include "updtim.intfb.h"
 
 #include "openmp_obs.h"
 
@@ -80,22 +105,22 @@ END INTERFACE
 !  - 1 -  Mise a jour de l'ebauche si mode incremental
 !         --------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CANARI',0,ZHOOK_HANDLE)
 IF ( LAEINC ) THEN
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   ZXCPU = second()
   WRITE(NULERR,'(A2,A1,A2,A1,A2,A27)') CLTIM(1:2),':',CLTIM(3:4), &
-       &':',CLTIM(5:6),'         Debut maj ebauche '
+   & ':',CLTIM(5:6),'         Debut maj ebauche '  
 
   CALL RDFPINC
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   WRITE(NULERR,'(A2,A1,A2,A1,A2,F8.2,A17)') CLTIM(1:2),':', &
-       &CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU,' Fin maj ebauche '
+   & CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU,' Fin maj ebauche '  
 
   CALL FLUSH(NULOUT)
 ENDIF
-
 
 !---------------------------------------------------------------------------
 !  - 2 -  Initialisation des statistiques liees a l'ebauche
@@ -104,7 +129,7 @@ ENDIF
 CALL DATE_AND_TIME (CLDAT,CLTIM)
 ZXCPU = second()
 WRITE(NULERR,'(A2,A1,A2,A1,A2,A29)') CLTIM(1:2),':',CLTIM(3:4), &
-     &':',CLTIM(5:6),'         Debut stat. ebauche '
+ & ':',CLTIM(5:6),'         Debut stat. ebauche '  
 
 IREPO=0
 IREPN=0
@@ -112,7 +137,7 @@ CALL CALIFE(IREPO,IREPN)
 
 CALL DATE_AND_TIME (CLDAT,CLTIM)
 WRITE(NULERR,'(A2,A1,A2,A1,A2,F8.2,A19)') CLTIM(1:2),':', &
-     &CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU,' Fin stat. ebauche '
+ & CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU,' Fin stat. ebauche '  
 
 CALL FLUSH(NULOUT)
 
@@ -123,15 +148,15 @@ CALL FLUSH(NULOUT)
 CALL DATE_AND_TIME (CLDAT,CLTIM)
 ZXCPU = second()
 WRITE(NULERR,'(A2,A1,A2,A1,A2,A33)') CLTIM(1:2),':',CLTIM(3:4), &
-     &':',CLTIM(5:6),'         Initialisations sur obs.'
+ & ':',CLTIM(5:6),'         Initialisations sur obs.'  
 
 CALL CASINO
 CALL CAMELO
 
 CALL DATE_AND_TIME (CLDAT,CLTIM)
 WRITE(NULERR,'(A2,A1,A2,A1,A2,F8.2,A29)') CLTIM(1:2),':', &
-     &CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU, &
-     &' Fin initialisation sur obs. '
+ & CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU, &
+ & ' Fin initialisation sur obs. '  
 
 IF ( LAVOLO ) THEN
   CALL CAVISO (NBSYVO,NBAIVO,NBSBVO,NBDRVO,NBTPVO,NBPLVO,NBSTVO)
@@ -151,7 +176,7 @@ CALL CA0DGU
 
 IF ( LAEICS ) THEN
   CALL CAVEGI
-  CALL UPDTIM (0,_ZERO_,_ZERO_,.FALSE.)
+  CALL UPDTIM (0,0.0_JPRB,0.0_JPRB,.FALSE.)
   IF ( LISSEW ) CALL CALINCWDM
 ENDIF
 
@@ -182,8 +207,8 @@ IF (LANMASK) THEN
     DO JL = IST , IEND
       IOFF=IOFF+1
       ZTLON=(ZLON(IOFF)-ALONWB)*(ZLON(IOFF)-ALONEB)*ZDLON
-      IF (ZTLON > _ZERO_ .OR. ZLAT(IOFF) > ALATNB .OR. ZLAT(IOFF) < ALATSB) &
-        &   ZGPP(JL,IBUF)=_ZERO_
+      IF (ZTLON > 0.0_JPRB .OR. ZLAT(IOFF) > ALATNB .OR. ZLAT(IOFF) < ALATSB) &
+       & ZGPP(JL,IBUF)=0.0_JPRB  
     ENDDO
     CALL SC2WRG(GPPBUF,IPCT,JSTGLO,IST,IEND,ZGPP)
   ENDDO
@@ -201,7 +226,7 @@ IF ( LAEOMF ) THEN
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   ZXCPU = second()
   WRITE(NULERR,'(A2,A1,A2,A1,A2,A32)') CLTIM(1:2),':',CLTIM(3:4), &
-       &':',CLTIM(5:6),'         1er calcul des residus '
+   & ':',CLTIM(5:6),'         1er calcul des residus '  
 
   NRESECR = 1
   IF ( NAEINC == 2 ) NRESECR = 2
@@ -215,7 +240,7 @@ IF ( LAEOMF ) THEN
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   WRITE(NULERR,'(A2,A1,A2,A1,A2,F8.2,A24)') CLTIM(1:2),':', &
-       &CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU,' Fin 1er calcul residus '
+   & CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU,' Fin 1er calcul residus '  
 
   IF ( LAVORO ) THEN
     CALL CAVISO (NBSYVO,NBAIVO,NBSBVO,NBDRVO,NBTPVO,NBPLVO,NBSTVO)
@@ -229,8 +254,8 @@ ENDIF
 !         -------------------------------------------------------
 
 LLANA = LAEPDS .OR. LAEUVT .OR. LAEHUM .OR. LAET2M .OR. &
-      & LAEH2M .OR. LAEV1M .OR. LAESNM .OR. LAESST .OR. &
-      & LAEICS .OR. LAECDS
+ & LAEH2M .OR. LAEV1M .OR. LAESNM .OR. LAESST .OR. &
+ & LAEICS .OR. LAECDS  
 IF ( LLANA ) THEN
   IDLON = NPROMA
 ELSE
@@ -257,7 +282,7 @@ IF ( LAECHK ) THEN
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   ZXCPU = second()
   WRITE(NULERR,'(A2,A1,A2,A1,A2,A32)') CLTIM(1:2),':',CLTIM(3:4), &
-       &':',CLTIM(5:6),'         Debut controle qualite '
+   & ':',CLTIM(5:6),'         Debut controle qualite '  
 
   WRITE (NULOUT,602)
   CALL CAVODK
@@ -265,8 +290,8 @@ IF ( LAECHK ) THEN
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   WRITE(NULERR,'(A2,A1,A2,A1,A2,F8.2,A22)') CLTIM(1:2),':', &
-       &CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU,&
-       &' Fin controle qualite '
+   & CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU,&
+   & ' Fin controle qualite '  
 
 ELSE
   WRITE (NULOUT,601)
@@ -285,16 +310,16 @@ ENDIF
 CALL FLUSH(NULOUT)
 
 601 FORMAT(/,/,3X,'**********************************',/, &
-          &    3X,'*   pas de controle de qualite   *',/, &
-          &    3X,'**********************************')
+ & 3X,'*   pas de controle de qualite   *',/, &
+ & 3X,'**********************************')  
 
 602 FORMAT(/,/,3X,'************************************',/, &
-          &    3X,'*   debut du controle de qualite   *',/, &
-          &    3X,'************************************',/)
+ & 3X,'*   debut du controle de qualite   *',/, &
+ & 3X,'************************************',/)  
 
 603 FORMAT(/,3X,'**********************************',/, &
-          &  3X,'*   fin du controle de qualite   *',/, &
-          &  3X,'**********************************')
+ & 3X,'*   fin du controle de qualite   *',/, &
+ & 3X,'**********************************')  
 
 !---------------------------------------------------------------------------
 !  - 7 -  Analyses
@@ -304,7 +329,7 @@ IF ( LLANA ) THEN
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   ZXCPU = second()
   WRITE(NULERR,'(A2,A1,A2,A1,A2,A24)') CLTIM(1:2),':',CLTIM(3:4), &
-       &':',CLTIM(5:6),'         Debut analyses '
+   & ':',CLTIM(5:6),'         Debut analyses '  
 
   WRITE (NULOUT,701)
   ALLOCATE(RCATSL(NPROMA,NFLEVG,NTASKS))
@@ -326,7 +351,7 @@ IF ( LLANA ) THEN
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   WRITE(NULERR,'(A2,A1,A2,A1,A2,F8.2,A18)') CLTIM(1:2),':', &
-       &CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU,' Fin analyses !!! '
+   & CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU,' Fin analyses ! '  
 
   IF ( LAVOAN ) THEN
     CALL CAVISO (NBSYVO,NBAIVO,NBSBVO,NBDRVO,NBTPVO,NBPLVO,NBSTVO)
@@ -345,12 +370,12 @@ IF (ALLOCATED(NIASELG)) DEALLOCATE(NIASELG)
 IF (ALLOCATED(RZDSELG)) DEALLOCATE(RZDSELG)
 
 701 FORMAT(/,3X,'**********************',/, &
-          &  3X,'*   debut analyses   *',/, &
-          &  3X,'**********************',/)
+ & 3X,'*   debut analyses   *',/, &
+ & 3X,'**********************',/)  
 
 702 FORMAT(/,3X,'********************',/, &
-          &  3X,'*   fin analyses   *',/, &
-          &  3X,'********************',/)
+ & 3X,'*   fin analyses   *',/, &
+ & 3X,'********************',/)  
 
 !---------------------------------------------------------------------------
 !  - 8 -  Ecriture du fichier analyse
@@ -391,7 +416,7 @@ IF ( LAEOMN ) THEN
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   ZXCPU = second()
   WRITE(NULERR,'(A2,A1,A2,A1,A2,A32)') CLTIM(1:2),':',CLTIM(3:4), &
-       &':',CLTIM(5:6),'         Debut residus analyses '
+   & ':',CLTIM(5:6),'         Debut residus analyses '  
 
   NRESECR = 2
   LRESCPL = .NOT.LAEOMF
@@ -400,7 +425,7 @@ IF ( LAEOMN ) THEN
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   WRITE(NULERR,'(A2,A1,A2,A1,A2,F8.2,A22)') CLTIM(1:2),':', &
-       &CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU,' Fin residus analyses '
+   & CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU,' Fin residus analyses '  
 
   CALL FLUSH(NULOUT)
 ENDIF
@@ -424,5 +449,5 @@ CALL FLUSH(NULOUT)
 !---------------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CANARI',1,ZHOOK_HANDLE)
 END SUBROUTINE CANARI

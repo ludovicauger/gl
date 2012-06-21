@@ -2,12 +2,12 @@ MODULE EASRE1AD_MOD
 CONTAINS
 SUBROUTINE EASRE1AD(KM,KMLOC,KF_OUT_LT,PIA)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE TPM_TRANS
  
 USE EASRE1BAD_MOD
-
 
 !**** *EASRE1AD* - Recombine antisymmetric and symmetric parts - adjoint
 
@@ -52,29 +52,28 @@ USE EASRE1BAD_MOD
 !     Modifications.
 !     --------------
 !        Original : 00-02-01 From ASRE1AD in IFS CY22R1
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
-
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM) , INTENT(IN)  :: KM
+INTEGER(KIND=JPIM) , INTENT(IN)  :: KMLOC
+INTEGER(KIND=JPIM) , INTENT(IN)  :: KF_OUT_LT
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M , INTENT(IN)  :: KM
-INTEGER_M , INTENT(IN)  :: KMLOC
-INTEGER_M , INTENT(IN)  :: KF_OUT_LT
+REAL(KIND=JPRB)    , INTENT(OUT) :: PIA(:,:)
 
-REAL_B    , INTENT(OUT) :: PIA(:,:)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IFLDS
-
+INTEGER(KIND=JPIM) :: IFLDS
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('EASRE1AD_MOD:EASRE1AD',0,ZHOOK_HANDLE)
 IFLDS = KF_OUT_LT
 
 CALL EASRE1BAD(IFLDS,KM,KMLOC,PIA)
+IF (LHOOK) CALL DR_HOOK('EASRE1AD_MOD:EASRE1AD',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 

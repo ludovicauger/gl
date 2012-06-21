@@ -6,6 +6,9 @@ DESCRIPTION
   The memory resident space needed is data dependent.
   It is NPES * QSUB-value.
 
+  At the time of writing we need about 300M and with safety
+  factor 2 -> 100Mb / 6 PEs
+
 DEPENDS ON
 
   cmaobs
@@ -13,13 +16,18 @@ DEPENDS ON
 CONSOLE
 
   Do NOT set the task complete.
+  If this task fails in operations, call METAPPS analyst.
      
 METAPS 
 
-  ?
+  May need to be re-run if task ifsvar has failed.
+
 %end
 %include <qsub.h>
 %include <qsub_job.h>
+
+%include <step1.h>
+
 %include <config.h>
 %include <rcp.h>
 %include <trap.h>
@@ -29,9 +37,17 @@ METAPS
 #  Define scripts
 #========================================================================
 
+cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign
+%include <create_ioassign>
+_eof_create_ioassign
+
 cat  >$TMPDIR/cma2odb  <<\_eof_cma2odb
 %include <cma2odb>
 _eof_cma2odb
+
+cat  >$TMPDIR/kproctoab  <<\_eof_kproctoab
+%include <kproctoab>
+_eof_kproctoab
 
 cat  >$TMPDIR/makecma  <<\_eof_makecma
 %include <makecma>
@@ -57,9 +73,19 @@ CHECK_DIR $DATA/an
 
 ln -s $WDIR/* .
 
-set -a
-[[ $ARCH != fujitsu ]] && export NPES=%NPES%
+export NPES=%NPES%
+PERIOD_4D=%PERIOD_4D%
+WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
 set +a
+
+if [[ $IFSMODE = hybrid_4d3d ]] ; then
+  if [[ $STREAM = SCDA ]] ; then
+    IFSMODE=$HY_MODE
+  else
+    IFSMODE=4d_inc
+  fi
+fi
 
 if [[ "$FSFAMILY" = "/snow" ]] ; then
   flags="-m snow -c"
@@ -79,10 +105,7 @@ makecma $flags
 
 ls -l 
 cd ..
-if [[ $ARCH = fujitsu ]] ; then
-  proxy -n %LOGDIR%%SMSNAME%.%SMSTRYNO%.proxy.rm  rm -r $TMPDIR
-else
-  rm -r $TMPDIR
-fi
+rm -r $TMPDIR
 
 %include <endt.h>
+%include <step2.h>

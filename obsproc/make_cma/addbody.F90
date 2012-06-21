@@ -41,7 +41,7 @@ SUBROUTINE ADDBODY(PREPORT,KREPORT,KREPLEN,PBODYE,KBODYE,KBODYEL)
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMCMA   , ONLY : NMXCRL
 USE YOMIOD   , ONLY : NOUT
@@ -51,17 +51,17 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KBODYEL
-INTEGER_M :: KREPLEN
+INTEGER(KIND=JPIM) :: KBODYEL
+INTEGER(KIND=JPIM) :: KREPLEN
 
-REAL_B ::PREPORT(NMXCRL) , PBODYE (KBODYEL)
+REAL(KIND=JPRB) ::PREPORT(NMXCRL) , PBODYE (KBODYEL)
 
 !-----------------------------------------------------------------------
 
-INTEGER_M ::KREPORT(NMXCRL) , KBODYE (KBODYEL)
+INTEGER(KIND=JPIM) ::KREPORT(NMXCRL) , KBODYE (KBODYEL)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: INEWLEN, JCOPY
+INTEGER(KIND=JPIM) :: INEWLEN, JCOPY
 
 
 !-----------------------------------------------------------------------

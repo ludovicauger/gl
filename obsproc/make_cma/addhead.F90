@@ -41,7 +41,7 @@ SUBROUTINE ADDHEAD(PREPORT,KREPORT,KREPLEN ,PHEADER,KHEADER,KHEADERL )
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMCMA   , ONLY : NMXCRL
 
@@ -50,17 +50,17 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KHEADERL
-INTEGER_M :: KREPLEN
+INTEGER(KIND=JPIM) :: KHEADERL
+INTEGER(KIND=JPIM) :: KREPLEN
 
-REAL_B ::PREPORT(NMXCRL) , PHEADER(KHEADERL)
+REAL(KIND=JPRB) ::PREPORT(NMXCRL) , PHEADER(KHEADERL)
 
 !-----------------------------------------------------------------------
 
-INTEGER_M ::KREPORT(NMXCRL) , KHEADER(KHEADERL)
+INTEGER(KIND=JPIM) ::KREPORT(NMXCRL) , KHEADER(KHEADERL)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: JCOPY
+INTEGER(KIND=JPIM) :: JCOPY
 
 !*
 !-----------------------------------------------------------------------

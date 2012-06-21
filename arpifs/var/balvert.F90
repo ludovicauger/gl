@@ -25,7 +25,6 @@ SUBROUTINE BALVERT(PSPZZP)
 
 !       (1)     [P]tot = [A].[Vor]tot  (A=tridiag matrix for each m)
 
-
 !       (2)  [T,ps]tot = [T,ps]unbal + [B].[P]tot + [C].[Div]unbal
 !            [Div]tot  = [Div]unbal  + [D].[P]tot
 !            [O3]tot   = [O3]unbal   + [E].[P]tot
@@ -33,7 +32,6 @@ SUBROUTINE BALVERT(PSPZZP)
 !               (B,C,D,E=full vertical matrices for each n)
 
 !        This routine solves step 2. Step 1 is solved in BALSTAT.
-
 
 !     Author. John Derber *ECMWF*
 !     -------
@@ -44,9 +42,11 @@ SUBROUTINE BALVERT(PSPZZP)
 !        F. Bouttier   96-12-13 cleaning
 !        E. Holm       97-09-29 include ozone balance
 !        M.Hamrud      03-08-01 GFL introduction
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2
 USE YOMLAP   , ONLY : NVALUE
@@ -55,35 +55,34 @@ USE YOMJG    , ONLY : STPS     ,SDIV     ,SO3
 USE YOMMP    , ONLY : MYSETN   ,NPTRSV   ,NSPEC2V
 USE YOM_YGFL , ONLY : YGFL     ,YO3
 
-
 IMPLICIT NONE
 
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IN, JSP
-
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPZZP(NFLSUR,NSPEC2) 
+INTEGER(KIND=JPIM) :: IN, JSP
 
 INTERFACE
 #include "trmtos.h"
 #include "trstom.h"
 END INTERFACE
 
-REAL_B,INTENT(IN) :: PSPZZP(NFLSUR,NSPEC2)
-REAL_B :: ZIN(2*NFLEVG)
-REAL_B :: ZTPS(NFLEVG+1),ZDIV(NFLEVG),ZO3(NFLEVG)
-REAL_B :: ZSZPG(NFLEVG,NSPEC2V), ZSDIVG(NFLEVG,NSPEC2V)
-REAL_B :: ZSPTG(NFLEVG,NSPEC2V), ZSGFLG(NFLEVG,NSPEC2V,YGFL%NUMSPFLDS)
-REAL_B :: ZSPSPG(NSPEC2V)
-REAL_B :: ZDUML(NFLSUR,NSPEC2)
+#include "mxmaop.intfb.h"
+
+REAL(KIND=JPRB) :: ZIN(2*NFLEVG)
+REAL(KIND=JPRB) :: ZTPS(NFLEVG+1),ZDIV(NFLEVG),ZO3(NFLEVG)
+REAL(KIND=JPRB) :: ZSZPG(NFLEVG,NSPEC2V), ZSDIVG(NFLEVG,NSPEC2V)
+REAL(KIND=JPRB) :: ZSPTG(NFLEVG,NSPEC2V), ZSGFLG(NFLEVG,NSPEC2V,YGFL%NUMSPFLDS)
+REAL(KIND=JPRB) :: ZSPSPG(NSPEC2V)
+REAL(KIND=JPRB) :: ZDUML(NFLSUR,NSPEC2)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 !     1.    Transpose data to vertical columns
 !           ----------------------------------
 
+IF (LHOOK) CALL DR_HOOK('BALVERT',0,ZHOOK_HANDLE)
 CALL TRMTOS(PSPZZP,SPDIV, SPT,SPGFL, SPSP,&
- &ZSZPG, ZSDIVG,ZSPTG,ZSGFLG,ZSPSPG,&
- &1,.FALSE.)
-
+ & ZSZPG, ZSDIVG,ZSPTG,ZSGFLG,ZSPSPG,&
+ & 1,.FALSE.)  
 
 !     2.    Convert from P and unbalanced fields to full fields
 !           ---------------------------------------------------
@@ -97,16 +96,16 @@ DO JSP=1,NSPEC2V
   ZIN(1:NFLEVG)          = ZSZPG(1:NFLEVG,JSP)
   ZIN(NFLEVG+1:2*NFLEVG) = ZSDIVG(1:NFLEVG,JSP)
   CALL MXMAOP(STPS(1,1,IN),1,NFLEVG+1,&
-   &ZIN,1,2*NFLEVG,ZTPS,1,NFLEVG+1,&
-   &NFLEVG+1,2*NFLEVG,1)
+   & ZIN,1,2*NFLEVG,ZTPS,1,NFLEVG+1,&
+   & NFLEVG+1,2*NFLEVG,1)  
   ZSPTG(1:NFLEVG,JSP) = ZSPTG(1:NFLEVG,JSP)+ZTPS(1:NFLEVG)
   ZSPSPG(JSP)         = ZSPSPG(JSP)+ZTPS(NFLEVG+1)
 
 !           2.2 Divergence
 
   CALL MXMAOP(SDIV(1,1,IN),1,NFLEVG,&
-   &ZSZPG(1,JSP),1,NFLEVG,ZDIV,1,NFLEVG,&
-   &NFLEVG,NFLEVG,1)
+   & ZSZPG(1,JSP),1,NFLEVG,ZDIV,1,NFLEVG,&
+   & NFLEVG,NFLEVG,1)  
   ZSDIVG(1:NFLEVG,JSP) = ZSDIVG(1:NFLEVG,JSP)+ZDIV(1:NFLEVG)
 ENDDO
 !$OMP END PARALLEL DO
@@ -118,8 +117,8 @@ IF (YO3%LSP) THEN
   DO JSP=1,NSPEC2V
     IN=NVALUE(JSP+NPTRSV(MYSETN)-1)
     CALL MXMAOP(SO3(1,1,IN),1,NFLEVG,&
-     &ZSZPG(1,JSP),1,NFLEVG,ZO3,1,NFLEVG,&
-     &NFLEVG,NFLEVG,1)
+     & ZSZPG(1,JSP),1,NFLEVG,ZO3,1,NFLEVG,&
+     & NFLEVG,NFLEVG,1)  
     ZSGFLG(1:NFLEVG,JSP,YO3%MPSP) = ZSGFLG(1:NFLEVG,JSP,YO3%MPSP)+ZO3(1:NFLEVG)
   ENDDO
 !$OMP END PARALLEL DO
@@ -130,10 +129,10 @@ CALL GSTATS(1090,1)
 !           ------------------------------------------------------------
 
 CALL TRSTOM(ZSZPG,ZSDIVG,ZSPTG,ZSGFLG,ZSPSPG,&
- &ZDUML,SPDIV, SPT,  SPGFL, SPSP,&
- &1,.FALSE.,.FALSE.)
+ & ZDUML,SPDIV, SPT,  SPGFL, SPSP,&
+ & 1,.FALSE.,.FALSE.)  
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('BALVERT',1,ZHOOK_HANDLE)
 END SUBROUTINE BALVERT

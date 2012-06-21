@@ -1,5 +1,5 @@
 SUBROUTINE CAMERA (KASELS, KOSELS, PDSELS, KNSELS, PCOVAR, PCOREL,&
-                   &PCORMIN, KNM,   KNIN,   KNLX,   KNBPV,  KNOUT)
+ & PCORMIN, KNM,   KNIN,   KNLX,   KNBPV,  KNOUT)  
 !****------------------------------------------------------------------------
 !**** DK CAMERA
 !**** ---------
@@ -52,39 +52,40 @@ SUBROUTINE CAMERA (KASELS, KOSELS, PDSELS, KNSELS, PCOVAR, PCOREL,&
 !***      bien correles que lui-meme
 !****------------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE QAPABL   , ONLY : JPKZMA
 USE QAPAVU   , ONLY : JPNVY
 
-
 IMPLICIT NONE
 
 !     EXTERNAL INTEGER FUNCTIONS
-INTEGER_M, EXTERNAL :: ISMAX
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNIN 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNLX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNBPV 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KASELS(JPNVY,JPKZMA) 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KOSELS(JPNVY,JPKZMA) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDSELS(JPNVY,JPKZMA) 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KNSELS(JPNVY) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOVAR(KNIN,KNLX*KNBPV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOREL(KNIN,KNLX*KNBPV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCORMIN 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNM(KNLX) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KNOUT 
+INTEGER(KIND=JPIM), EXTERNAL :: ISMAX
 
+LOGICAL ::       LLGARD(KNIN)
 
-
-!     DUMMY REAL SCALARS
-REAL_B :: PCORMIN
-
-INTEGER_M :: KNIN, KNLX, KNBPV
-INTEGER_M :: KASELS(JPNVY,JPKZMA), KOSELS(JPNVY,JPKZMA), KNSELS(JPNVY)
-REAL_B ::    PDSELS(JPNVY,JPKZMA)
-REAL_B ::    PCOVAR(KNIN,KNLX*KNBPV), PCOREL(KNIN,KNLX*KNBPV)
-INTEGER_M :: KNM(KNLX), KNOUT
-
-LOGICAL       LLGARD(KNIN)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IJPRE, ISEL, IXV, IY, IYG, JJPRE, JJTYP, JSEL, JV, JX, JXV, JY
-
+INTEGER(KIND=JPIM) :: IJPRE, ISEL, IXV, IY, IYG, JJPRE, JJTYP, JSEL, JV, JX, JXV, JY
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !**--------------------------------------------------------------------------
 !**  - 1 - Elimination des predicteurs trop peu correles avec les predictants.
 !**        ------------------------------------------------------------------
 
 ! calcul du nombre de predicteurs possibles
+IF (LHOOK) CALL DR_HOOK('CAMERA',0,ZHOOK_HANDLE)
 KNOUT   = 0
 DO JJTYP = 1 , JPNVY
   KNOUT = KNOUT + KNSELS(JJTYP)
@@ -149,5 +150,5 @@ ENDDO
 KNOUT = IYG
 
 !**--------------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CAMERA',1,ZHOOK_HANDLE)
 END SUBROUTINE CAMERA

@@ -19,7 +19,6 @@ SUBROUTINE ORCVGPFFP(PRCV,PFLD,KPARAM,KLEVEL)
 !                 from other fields being distributed and buffered
 !        KLEVEL : field level (this should be 0 for surface fields)
 
-
 !        Implicit arguments :
 !        --------------------
 
@@ -42,36 +41,33 @@ SUBROUTINE ORCVGPFFP(PRCV,PFLD,KPARAM,KLEVEL)
 !     --------------
 !        Original : 97-07-28
 !        Modified : 00-09-01 by D.Dent : MPE to MPL conversion
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP    , ONLY : NPRCIDS  ,NUMPROCFP
 USE YOMTAG   , ONLY : MTAGDISTGP
-USE YOMMPI   , ONLY : MREALT
 USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW
-USE YOMFPG   , ONLY : NFPLEV   ,NFPRGPG  ,NFPRGPLX  ,NFPRGPL
+USE YOMFPG   , ONLY :    NFPRGPG  ,NFPRGPLX  ,NFPRGPL
 USE MPL_MODULE
-
 
 IMPLICIT NONE
 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRCV(NFPRGPG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFLD(NFPRGPL) 
+INTEGER(KIND=JPIM)               :: KPARAM ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KLEVEL ! Argument NOT used
+REAL(KIND=JPRB) :: ZFLD (NFPRGPLX)
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KLEVEL
-INTEGER_M :: KPARAM
+INTEGER(KIND=JPIM) ::   ILENR0, IRCV, &
+ & ITAG, JA, JB, JJ  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "set2pe.intfb.h"
 
-
-REAL_B :: PRCV (NFPRGPG)
-REAL_B :: PFLD (NFPRGPL)
-REAL_B :: ZFLD (NFPRGPLX)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IERR, ILENB, ILENR0, IRCV, &
-             &ITAG, JA, JB, JJ
-
-
+IF (LHOOK) CALL DR_HOOK('ORCVGPFFP',0,ZHOOK_HANDLE)
 DO JB=1,NPRGPEW
   DO JA=1,NPRGPNS
 
@@ -88,7 +84,7 @@ DO JB=1,NPRGPEW
 
       IF ( ILENR0 > 0 ) THEN
         CALL MPL_RECV(ZFLD,KSOURCE=NPRCIDS(IRCV),KTAG=ITAG, &
-         & CDSTRING='ORCVGPF:')
+         & CDSTRING='ORCVGPF:')  
       ENDIF
 
       ILENR0=0
@@ -110,5 +106,5 @@ DO JB=1,NPRGPEW
   ENDDO
 ENDDO
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('ORCVGPFFP',1,ZHOOK_HANDLE)
 END SUBROUTINE ORCVGPFFP

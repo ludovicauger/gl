@@ -35,33 +35,33 @@ SUBROUTINE MXMAOP(PA,KA,KAD,PB,KB,KBD,PC,KC,KCA,KAR,KAC,KBC)
 !        Original : 88-01-28
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KA
-INTEGER_M :: KAC
-INTEGER_M :: KAD
-INTEGER_M :: KAR
-INTEGER_M :: KB
-INTEGER_M :: KBC
-INTEGER_M :: KBD
-INTEGER_M :: KC
-INTEGER_M :: KCA
+INTEGER(KIND=JPIM) :: KA
+INTEGER(KIND=JPIM) :: KAC
+INTEGER(KIND=JPIM) :: KAD
+INTEGER(KIND=JPIM) :: KAR
+INTEGER(KIND=JPIM) :: KB
+INTEGER(KIND=JPIM) :: KBC
+INTEGER(KIND=JPIM) :: KBD
+INTEGER(KIND=JPIM) :: KC
+INTEGER(KIND=JPIM) :: KCA
 
 
-REAL_B :: PA(1),PB(1),PC(2)
+REAL(KIND=JPRB) :: PA(1),PB(1),PC(2)
 
 !     ------------------------------------------------------------------
 
 !*       1.       PERFORM LEGENDRE TRANFORM.
 !                 --------------------------
 IF (KAR >= KBC) THEN
-  CALL SGEMMX(KAR,KBC,KAC,_ONE_,PA,KA,KAD,PB,KB,KBD,_ZERO_,PC,KC,KCA)
+  CALL SGEMMX(KAR,KBC,KAC,1.0_JPRB,PA,KA,KAD,PB,KB,KBD,0.0_JPRB,PC,KC,KCA)
 ELSE
-  CALL SGEMMX(KBC,KAR,KAC,_ONE_,PB,KBD,KB,PA,KAD,KA,_ZERO_,PC,KCA,KC)
+  CALL SGEMMX(KBC,KAR,KAC,1.0_JPRB,PB,KBD,KB,PA,KAD,KA,0.0_JPRB,PC,KCA,KC)
 ENDIF
 
 !     ------------------------------------------------------------------

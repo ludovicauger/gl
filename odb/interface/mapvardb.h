@@ -1,6 +1,6 @@
 SUBROUTINE mapvardb(kviews, cdname, ksize)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 implicit none
-INTEGER_M, intent(in) :: kviews, ksize(kviews)
+INTEGER(KIND=JPIM), intent(in) :: kviews, ksize(kviews)
 character(len=*), intent(in) :: cdname(kviews)
 END SUBROUTINE mapvardb

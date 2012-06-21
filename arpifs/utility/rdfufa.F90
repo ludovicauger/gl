@@ -1,8 +1,8 @@
 SUBROUTINE RDFUFA(KUNTIN,CDPREF,CDFIELD,KDEB,KFIN,KINDEX,&
-                  &PFIELDBUF,KLEV,KLVX,KLVBOT,LDABORT,LDALL)
+ & PFIELDBUF,KLEV,KLVX,KLVBOT,LDABORT,LDALL)  
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NFLEVG
 USE YOMGEM   , ONLY : NLOENG   ,NGPTOTG
@@ -44,12 +44,10 @@ USE YOMLUN   , ONLY : NULOUT
 !     Externals.     FACILE - read ARPEGE file
 !     ----------    
 
-
 !     Reference.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
 !        Note de travail ARPEGE Nr 12 et 17
-
 
 !     Author.
 !     -------
@@ -58,26 +56,34 @@ USE YOMLUN   , ONLY : NULOUT
 !     Modifications.
 !     --------------
 !        Original : 97-12-02 (From SUGRIDADM/SUGRCFU)
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
-INTEGER_M,   INTENT(IN) :: KUNTIN,KDEB,KFIN,KINDEX,KLEV,KLVX,KLVBOT
-CHARACTER, INTENT(IN) :: CDFIELD*(*), CDPREF*(*)
-LOGICAL,   INTENT(IN) :: LDABORT, LDALL
+INTEGER(KIND=JPIM),INTENT(IN)    :: KUNTIN 
+CHARACTER         ,INTENT(IN)    :: CDPREF*(*) 
+CHARACTER         ,INTENT(IN)    :: CDFIELD*(*) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDEB 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFIN 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KINDEX 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFIELDBUF(NGPTOTG) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLVX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLVBOT 
+LOGICAL           ,INTENT(IN)    :: LDABORT 
+LOGICAL           ,INTENT(IN)    :: LDALL 
+REAL(KIND=JPRB) :: ZREALG(NDLON*(NDGLG+2))
+CHARACTER :: CLPREF*4, CLSEARCH*16
 
-REAL_B,      INTENT(OUT):: PFIELDBUF(NGPTOTG)
+INTEGER(KIND=JPIM) :: ILEN, ILEV, INDEX, IPOS, IREP, IROF, JGL, JLON
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-REAL_B :: ZREALG(NDLON*(NDGLG+2))
-CHARACTER CLPREF*4, CLSEARCH*16
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ILEN, ILEV, INDEX, IPOS, IREP, IROF, JGL, JLON
-
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('RDFUFA',0,ZHOOK_HANDLE)
 IF (LDALL) THEN
   IF (KLVX == 1) THEN
 !         Single flux
@@ -133,15 +139,14 @@ IF (ILEN > 0) THEN
   ENDDO
   WRITE(NULOUT,'(2X,A,'' READ FROM FILE '')') CLSEARCH
 ELSEIF(.NOT.LDABORT) THEN
-  PFIELDBUF(:)=_ZERO_
+  PFIELDBUF(:)=0.0_JPRB
   WRITE(NULOUT,'(2X,A,'' MISSING FROM FILE => SET TO 0.'')') CLSEARCH
 ELSE
   WRITE(NULOUT,'(2X,A,'' MISSING FROM FILE '')') CLSEARCH
   CALL ABOR1('RDFUFA : ABOR1 CALLED')
 ENDIF
 
-
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('RDFUFA',1,ZHOOK_HANDLE)
 END SUBROUTINE RDFUFA

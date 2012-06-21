@@ -1,6 +1,5 @@
 SUBROUTINE RDPXFA(PFIELDS,CDPREF,KLEV,CDSUFF,KFIELDS,KFILE)
 
-
 !**** *RDPXFA*  - Read pre-processed fields from intermediate file PX... (Fullpos)
 !                     Part of DM counterpart of SPECFITASM.
 
@@ -47,7 +46,6 @@ SUBROUTINE RDPXFA(PFIELDS,CDPREF,KLEV,CDSUFF,KFIELDS,KFILE)
 !        ECMWF Research Department documentation of the IFS
 !        Note de travail ARPEGE Nr 12 et 17
 
-
 !     Author.
 !     -------
 !         RYAD EL KHATIB *METEO-FRANCE*
@@ -58,9 +56,11 @@ SUBROUTINE RDPXFA(PFIELDS,CDPREF,KLEV,CDSUFF,KFIELDS,KFILE)
 !        R. El Khatib : 98-02-25 (simplification since LRPOLE=.F. in DM)
 !        R. El Khatib : 98-12-16 (break away from SUARPIO)
 !        R. El Khatib : 99-12-28 proper overdimensionning for ZREALG
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG
@@ -69,25 +69,29 @@ USE YOMDIM   , ONLY : NDLON
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMCT0   , ONLY : LOUTPUT
 
-
 IMPLICIT NONE
-INTEGER_M,       INTENT(IN)  :: KFIELDS, KFILE, KLEV(KFIELDS)
-CHARACTER*(*), INTENT(IN)  :: CDPREF(KFIELDS), CDSUFF(KFIELDS)
-REAL_B,          INTENT(OUT) :: PFIELDS(NGPTOT,KFIELDS)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFIELDS(NGPTOT,KFIELDS) 
+CHARACTER(LEN=*)  ,INTENT(IN)    :: CDPREF(KFIELDS) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV(KFIELDS) 
+CHARACTER(LEN=*)  ,INTENT(IN)    :: CDSUFF(KFIELDS) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFILE 
+INTEGER(KIND=JPIM) :: IDATEF(11)
+REAL(KIND=JPRB) :: ZREALG(NGPTOTG+2*NDLON)
+INTEGER(KIND=JPIM) :: IASPIO(KFIELDS)
 
-INTEGER_M :: IDATEF(11)
-REAL_B :: ZREALG(NGPTOTG+2*NDLON)
-INTEGER_M :: IASPIO(KFIELDS)
+INTEGER(KIND=JPIM) :: IDEB, IFIELDS, IFIN, IINDEX, IREP, IUNTIN, JF, JNUM
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IDEB, IFIELDS, IFIN, IINDEX, IREP, IUNTIN, JF, JNUM
-
+#include "disgrid_c.intfb.h"
+#include "openfa.intfb.h"
 
 !      -----------------------------------------------------------
 
 !*    1.    PREPARATIONS
 !           ------------
 
+IF (LHOOK) CALL DR_HOOK('RDPXFA',0,ZHOOK_HANDLE)
 DO JF=1,KFIELDS
   IASPIO(JF)=MOD(JF-1,NSTRIN)+1
 ENDDO
@@ -102,7 +106,6 @@ IF (LOUTPUT) THEN
   WRITE(NULOUT,'(15(1X,I4))') IASPIO
 ENDIF
 
-
 !*    2.    OPEN AND CHECK FILE.
 !           --------------------
 
@@ -110,19 +113,17 @@ IF (MYPROC <= NSTRIN) THEN
   CALL OPENFA(KFILE,IUNTIN,IDEB,IFIN,IINDEX,IDATEF)
 ENDIF
 
-
 !     3.    READ & SEND FIELDS
 !           ------------------
 
 DO JNUM=1,KFIELDS
   IF (IASPIO(JNUM) == MYPROC) THEN
     CALL FACILE(IREP,IUNTIN,CDPREF(JNUM),KLEV(JNUM),CDSUFF(JNUM),&
-     &ZREALG,.FALSE.)
+     & ZREALG,.FALSE.)  
     CALL DISGRID_C(IASPIO(JNUM),JNUM,0,NGPTOTG,ZREALG(IINDEX+1))
     PFIELDS(1:NGPTOT,JNUM)=ZREALG(IINDEX+1:IINDEX+NGPTOT)
   ENDIF
 ENDDO
-
 
 !     4.    RECIEVE FIELDS
 !           --------------
@@ -132,7 +133,6 @@ DO JNUM=1,KFIELDS
     CALL DISGRID_C(IASPIO(JNUM),JNUM,1,NGPTOT,PFIELDS(1,JNUM))
   ENDIF
 ENDDO
-
 
 !*    5.    CLOSE FILE
 !           ----------
@@ -146,5 +146,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('RDPXFA',1,ZHOOK_HANDLE)
 END SUBROUTINE RDPXFA

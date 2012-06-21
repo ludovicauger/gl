@@ -1,5 +1,5 @@
 :
-#libsgen              version:  20010926
+#libsgen              version:  20031105
 set  -exv
 
 #=======================================================================
@@ -42,62 +42,80 @@ errflg=0
 
 typeset  -u  PROJECT
 
-if [[ $CLASS = e4  &&  $(substring $SCHOST 1 3) = vpp  &&  \
-      $ARCH != fujitsu ]] ; then
-  project_list="ifsaux ifs obsproc obsort"
-  postfix="ws"
-  also_db="PREODB"
+scws_match=0
+native=$NATIVE
+buildarch=%SCHOST%
+if [ $TASK = linksws ] ; then
+  if [[ $CLASS = e4  &&  $ARCH != $SCHOST ]] ; then
+    project_list="ifsaux ifs obsproc obsort obstat"
+    also_db="PREODB"
+  else
+    also_db=""
+    project_list="ifsaux obstat"
+  fi
+  buildarch=%WSHOST%
+#-- when supercomputer is the same as workstation (like leda vs. leda),
+#   then project_list should be reduced to a bare minimum, since
+#   the main links has already performed all the necessary library massage
+  if [[ %SCHOST% = %WSHOST% ]] ; then
+    project_list="obstat"
+    scws_match=1
+  fi
+  native=false
 else
-  project_list="ifsaux ifs miniifs wam obsproc obsort satrad ssmicode ssa scat trans"
-  postfix=""
-  also_db=""
+  project_list="ifsaux ifs wam obsproc obsort satrad ssa scat trans bl95 obstat"
 fi
 
 for project in ${project_list} ; do
 
   PROJECT=$project
-  eval view='$'VIEW_${PROJECT}
 
   build_lib=no
   [[ -d $SCRATCH ]] || { echo "$SCRATCH not visible" ; exit 1 ; }
-  if [[ -f $SCRATCH/lib${project}${EXPVER}${postfix}.tar || $view != "" ]] ; then
+  if [[ -f $SCRATCH/${EXPVER}/$buildarch/lib${project}.tar ]] ; then
     build_lib=yes
   fi
 
-  if [[ $view = "" && $build_lib = no ]] ; then
+  if [[ $build_lib = no ]] ; then
 
     /bin/rm  -f  $LIBS/lib${project}.a
     ln  -s  $XLIB/lib${project}.a  $LIBS/lib${project}.a
+    if [[ $project = wam && $USE_BUGFIX_LIBWAM != "" ]] then
+      /bin/rm  -f  $LIBS/lib${project}.a
+      ln  -s  $XLIB/lib${USE_BUGFIX_LIBWAM}.a  $LIBS/lib${project}.a
+    fi
 
   else
 
-    if [[ ${MAKE_LIBS} = yes  ||  ! -f $LIBS/lib${project}.a ]] ; then
-      fcp  $XLIB/lib${project}.a  _lib${project}.a
-      if [[ -f $SCRATCH/lib${project}${EXPVER}${postfix}.tar ]] ; then
-        tar -xvf  $SCRATCH/lib${project}${EXPVER}${postfix}.tar
-        ar  -rv  _lib${project}.a  *.o
+    if [[ $native = false ]] ; then
+      if [[ ${MAKE_LIBS} = yes  ||  ! -f $LIBS/lib${project}.a ]] ; then
+        cp  $XLIB/lib${project}.a  _lib${project}.a
+        if [[ -f $SCRATCH/${EXPVER}/$buildarch/lib${project}.tar ]] ; then
+          /bin/rm  -f ./lib${project}.tar
+          cp $SCRATCH/${EXPVER}/$buildarch/lib${project}.tar .
+          tar -xvf ./lib${project}.tar
+          chmod u+w _lib${project}.a
+          ar  -rv  _lib${project}.a  *.o
+        else
+          echo "WARNING: user library not found on $SCRATCH"
+          [[ -d $SCRATCH ]] || { echo "$SCRATCH not visible" ; exit 1 ; }
+        fi
+        /bin/rm  -f  $LIBS/lib${project}.a
+        cp  _lib${project}.a  $LIBS/lib${project}.a
+        /bin/rm  -f _lib${project}.a *.o
       else
-        echo "WARNING: user library not found on $SCRATCH"
-        [[ -d $SCRATCH ]] || { echo "$SCRATCH not visible" ; exit 1 ; }
+        set +x
+        print - "Remark from $0:\
+  	  lib${project}.a exists and is NOT MADE AGAIN because \$MAKE_LIBS is not set to yes"
+        set -x
       fi
-      /bin/rm  -f  $LIBS/lib${project}.a
-      fcp  _lib${project}.a  $LIBS/lib${project}.a
-      if [ ${project} = miniifs ] ; then
-        /bin/rm $LIBS/libifs.a
-        ln -s $LIBS/lib${project}.a $LIBS/libifs.a
-      fi
-      /bin/rm  -f _lib${project}.a *.o
-    else
-      set +x
-      print - "Remark from $0:\
-	lib${project}.a exists and is NOT MADE AGAIN because \$MAKE_LIBS is not set to yes"
-      set -x
     fi
-  fi
 
+  fi
 done
 
 #-- ODB
+# for the moment still the old mechanism
 
 project=odb
 #-- If you don't want this, then reset "project" to blank
@@ -105,57 +123,72 @@ project=odb
 
 if [[ $project = odb ]] ; then
 
-  PROJECT=$project
-  eval view='$'VIEW_${PROJECT}
-
-  lib_list="odb odbport odbdummy odbmain CCMA ECMA ECMASCR $also_db"
-
-  for lib in $lib_list
-  do
-    build_lib=no
-    [[ -d $SCRATCH ]] || { echo "$SCRATCH not visible" ; exit 1 ; }
-    if [[ -f $SCRATCH/lib${lib}${EXPVER}${postfix}.tar ]] || [[ $view != "" ]] ; then
-      build_lib=yes
-    fi
-
-    if [[ $view = "" && $build_lib = no ]] ; then
-
-      /bin/rm  -f  $LIBS/lib${lib}.a
-      ln  -s  $XLIB/lib${lib}.a  $LIBS/lib${lib}.a
-
-      if [[ $lib = PREODB ]] ; then
-        rm  -f  $LIBS/PREODB.so $LIBS/PREODB.IOASSIGN $LIBS/PREODB.ddl_
-        rm  -f  $LIBS/PREODB.h  $BINS/odb98.x
-        ln  -s  $XLIB/PREODB.so        $LIBS/PREODB.so
-        ln  -s  $XLIB/PREODB.IOASSIGN  $LIBS/PREODB.IOASSIGN
-        ln  -s  $XLIB/PREODB.ddl_      $LIBS/PREODB.ddl_
-        ln  -s  $XLIB/PREODB.h         $LIBS/PREODB.h
-        ln  -s  $XLIB/odb98.x          $BINS/odb98.x
+    PROJECT=$project
+    if [[ $TASK = linksws ]] ; then
+      if [[ $scws_match -eq 0 ]] ; then
+        lib_list="odb odbdummy odbmain CCMA ECMA $also_db"
+      else
+        lib_list="$also_db"
       fi
     else
-
-      if [[ ${MAKE_LIBS} = yes  ||  ! -f $LIBS/lib${lib}.a ]] ; then
-        fcp  $XLIB/lib${lib}.a  _lib${lib}.a
-        if [[ -f $SCRATCH/lib${lib}${EXPVER}${postfix}.tar ]] ; then
-          tar -xvf  $SCRATCH/lib${lib}${EXPVER}${postfix}.tar
-          ar  -rv  _lib${lib}.a  *.o || {
-            echo "WARNING: No new/modified object files found for ODB's _lib${lib}.a"
-          }
-        else
-          echo "WARNING: user library not found on $SCRATCH"
-          [[ -d $SCRATCH ]] || { echo "$SCRATCH not visible" ; exit 1 ; }
-        fi
-        /bin/rm  -f  $LIBS/lib${lib}.a
-        fcp  _lib${lib}.a  $LIBS/lib${lib}.a
-        /bin/rm  -f _lib${lib}.a *.o
+      if [[ $MKCMARPL = false ]] ; then
+        lib_list="odb odbport odbdummy odbmain CCMA ECMA ECMASCR $also_db"
       else
-        set +x
-        print - "Remark from $0:\
-	  lib${lib}.a exists and is NOT MADE AGAIN because \$MAKE_LIBS is not set to yes"
-        set -x
+        lib_list="odb odbport odbdummy odbmain CCMA ECMA         $also_db"
       fi
     fi
-  done # for lib in $lib_list
+
+    for lib in $lib_list
+    do
+      build_lib=no
+      [[ -d $SCRATCH ]] || { echo "$SCRATCH not visible" ; exit 1 ; }
+      if [[ -f $SCRATCH/${EXPVER}/${buildarch}/lib${lib}.tar ]] || [[ $view != "" ]] ; then
+        build_lib=yes
+      fi
+
+      if [[ $build_lib = no ]] ; then
+        /bin/rm  -f  $LIBS/lib${lib}.a
+        ln  -s  $XLIB/lib${lib}.a  $LIBS/lib${lib}.a
+
+        if [[ $lib = PREODB ]] ; then
+          rm  -f  $LIBS/PREODB.so $LIBS/PREODB.IOASSIGN $LIBS/PREODB.ddl_
+          rm  -f  $LIBS/PREODB.h
+          ln  -s  $XLIB/PREODB.so        $LIBS/PREODB.so
+          ln  -s  $XLIB/PREODB.IOASSIGN  $LIBS/PREODB.IOASSIGN
+          ln  -s  $XLIB/PREODB.ddl_      $LIBS/PREODB.ddl_
+          ln  -s  $XLIB/PREODB.h         $LIBS/PREODB.h
+        fi
+
+      else
+
+        if [[ $native = false ]] ; then
+          if [[ ${MAKE_LIBS} = yes  ||  ! -f $LIBS/lib${lib}.a ]] ; then
+            cp  $XLIB/lib${lib}.a  _lib${lib}.a
+            if [[ -f $SCRATCH/${EXPVER}/${buildarch}/lib${lib}.tar ]] ; then
+              /bin/rm -f ./lib${lib}.tar
+              cp $SCRATCH/${EXPVER}/${buildarch}/lib${lib}.tar .
+              tar -xvf ./lib${lib}.tar
+              chmod u+w _lib${lib}.a
+              ar  -rv  _lib${lib}.a  *.o || {
+                echo "WARNING: No new/modified object files found for ODB's _lib${lib}.a"
+              }
+            else
+              echo "WARNING: user library not found on $SCRATCH"
+              [[ -d $SCRATCH ]] || { echo "$SCRATCH not visible" ; exit 1 ; }
+            fi
+            /bin/rm  -f  $LIBS/lib${lib}.a
+            cp  _lib${lib}.a  $LIBS/lib${lib}.a
+            /bin/rm  -f _lib${lib}.a *.o
+          else
+            set +x
+            print - "Remark from $0:\
+	      lib${lib}.a exists and is NOT MADE AGAIN because \$MAKE_LIBS is not set to yes"
+            set -x
+          fi
+        fi
+
+      fi
+    done # for lib in $lib_list
 fi
 
 exit

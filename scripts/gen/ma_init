@@ -1,7 +1,7 @@
 :
 set  -euxv
 
-#multi_ana_init      version:  20010703   
+#multi_ana_init      version:  20030318
 #================================================================
 #                                                                     
 #                                                                      
@@ -24,10 +24,9 @@ set  -euxv
 #                -r: RES - resolution of EC data (default $RESOL)
 #                -y: cycle - IFS cycle (default $IFS_CYCLE)
 #===================================================================
-#
-#
+set +v
 
-echo "files on $PWD"
+echo "files on $(pwd)"
 ls -l
 
 ln -s _outshml_1 ma_init_ecmlsh
@@ -129,6 +128,20 @@ if [[ $STREAM = MAED ]] ; then
   header_opt="-h"
 fi
 
+gptosp4=""
+if [[ $ARCH = ibm_power4 ]] ; then
+  gptosp4="-P 4"
+    export MPL_MBX_SIZE=200000000
+    export MP_WAIT_MODE=poll
+    export MP_LABELIO=yes
+    export MP_SHARED_MEMORY=yes
+    export MP_ADAPTER_USE=shared
+    export MP_PROCS=4
+    export MP_HOSTFILE=$XDATA/hosts.getgrb
+    export LOADLBATCH=no
+    export MP_EUILIB=ip
+fi
+
 # loop over all analyses
 NANAML=0
 NANAPL=0
@@ -197,7 +210,7 @@ if [ $NANAPL -gt 0 ] ; then
   ECPLGGFILE=$MADIRIN/ecplgg_ana_${ANA_DATE}
   /bin/rm -f ma_datains ma_dataing
 # interpolate spectral fields to output gaussian grid
-#  sptogp -s $ECPLSHFILE -G ma_datains -l
+#  sptogp -s $ECPLSHFILE -G ma_datains -l $gptosp4
 # interpolate gaussian fields to output grid
   ln -s $ECPLSHFILE ma_datains
   interpo -i $ECPLGGFILE -o ma_dataing -L lsmask_out
@@ -216,6 +229,14 @@ EOF1
 #=========================================
 # extract other centre pressure level data 
 #=========================================
+
+# set namelist for modify_grib (section 3 off)
+cat  >nam_chheamdi  <<EOFMDI
+&USHEAD
+  IUSEC1(5)=128
+/
+EOFMDI
+
 # loop over all analyses
   for ANA_CENTRE in $CENTRES 
   do
@@ -223,6 +244,11 @@ EOF1
       echo "CENTRE = $ANA_CENTRE"
       MAFILEIN=$MADIRIN/${ANA_CENTRE}_ana_${ANA_DATE}
       MA_FILE=ma_${ANA_CENTRE}_ana
+      echo "MAFILEIN = $MAFILEIN"
+      ls -al $MAFILEIN
+
+      modify_grib -i $MAFILEIN -o ${MAFILEIN}mdi -n nam_chheamdi -d
+      MAFILEIN=${MAFILEIN}mdi
       echo "MAFILEIN = $MAFILEIN"
       ls -al $MAFILEIN
       
@@ -252,7 +278,7 @@ EOF1
 #=====================================
 #
 # read ECMWF surface pressure ready for vertical interpolation 
-  sptogp -s $ECMLSHFILE -G ma_eclnsp_gg -l -f 152
+  sptogp -s $ECMLSHFILE -G ma_eclnsp_gg -l -f 152 $gptosp4
   /bin/rm -f fort.10
 # 
   for PARAM in T U V Q
@@ -298,7 +324,7 @@ EOF1
   done # end of loop over parameters
 
 # interpolate model level perturbation to spectral grid
-    gptosp -g ma_diff_ml_T -S ma_diff_sp_T -l -f 0
+    gptosp -g ma_diff_ml_T -S ma_diff_sp_T -l -f 0 $gptosp4
 #    /bin/rm -f ma_diff_ml_T
     cat ma_diff_ml_U ma_diff_ml_V > ma_diff_ml_UV
 #    /bin/rm -f ma_diff_ml_U ma_diff_ml_V 
@@ -347,7 +373,7 @@ elif [ $NANAPL -eq 0 ] ; then
   ma_replacefields -i $ECMLSHFILE -r $MAFILEIN -o $MAMLSHFILE -fTVODP -c "$CENTRES" -C $INIMACONS $header_opt
 # MF Q is spectral, so convert to GG
   MA_FILEQ=ma_mfr_ana_Q
-  sptogp -s $MAFILEIN -G $MA_FILEQ -l -f 133
+  sptogp -s $MAFILEIN -G $MA_FILEQ -l -f 133 $gptosp4
   ma_replacefields -i $ECMLGGFILE -r $MA_FILEQ -o $MAMLGGFILE -fQ -c "$CENTRES" -C $INIMACONS $header_opt
 
 else
@@ -357,7 +383,7 @@ else
   MFFILEIN=$MADIRIN/mfr_ana_${ANA_DATE}
 # MF Q is spectral, so convert to GG
   MFFILEQ=ma_mfr_ana_Q
-  sptogp -s $MFFILEIN -G $MFFILEQ -l -f 133
+  sptogp -s $MFFILEIN -G $MFFILEQ -l -f 133 $gptosp4
 #
   LEVLISTML="1/TO/$levels"
 cat > dirs1 << EOF1
@@ -422,10 +448,8 @@ if [[ $STREAM = MAED ]] ; then
  /
 EOF
 
-  ln  -s _outggsfc_2  grib_in
-  fix_local_grib
-  rm grib_in
-  mv grib_out  _outggsfc_2
+  modify_grib -i _outggsfc_2 -o grib_out -n nam_chhea -d
+  mv grib_out _outggsfc_2
 fi
 
 mv ma_init_mamlsh _outshml_1

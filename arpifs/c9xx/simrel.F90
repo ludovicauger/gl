@@ -1,4 +1,4 @@
-SUBROUTINE SIMREL(KINDIC,KN,PX,PF,PG,KITER)
+SUBROUTINE SIMREL(KINDIC,KN,YD_PX,PF,YD_PG,KITER)
 
 !**** *SIMREL*
 
@@ -65,52 +65,50 @@ SUBROUTINE SIMREL(KINDIC,KN,PX,PF,PG,KITER)
 !         Modified : 01-11-23 D. Giard, clean call to ESPERAD
 !         C. Fischer:03-04-07 implement control_vector type
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NDGLG    ,NSEFRE   ,NSPEC2   ,NSMAX    ,NMSMAX
 USE PTRSPOR  , ONLY : XREV     ,XPDS     ,XENM     ,XPDE     ,XEXT
 USE YOMCLA   , ONLY : HDIM     ,QPOWER   ,QCONST   ,LNEWORO  ,&
-           &LNEWORO2 ,LNEWORO3 
+ & LNEWORO2 ,LNEWORO3   
 USE YOMLEG   , ONLY : RW
 USE YOMGEM   , ONLY : NLOENG   ,NSTAGP   ,NTSTAGP  ,NGPTOT
 USE YOMCT0   , ONLY : LELAM
 USE YOMLAP   , ONLY : NSPINDX  ,NASN0
-USE YEMLAP   , ONLY : NESM0    ,NCPL4M  ,NCPLN
+USE YEMLAP   , ONLY : NESM0    ,NCPL4M  
 USE CONTROL_VECTORS_COMM
 USE CONTROL_VECTORS
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM)               :: KINDIC ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KN ! Argument NOT used
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PX 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PF 
+TYPE(CONTROL_VECTOR),INTENT(OUT)   :: YD_PG 
+INTEGER(KIND=JPIM)               :: KITER ! Argument NOT used
+REAL(KIND=JPRB) :: ZS(NGPTOT)
+REAL(KIND=JPRB) :: ZX1(NSPEC2),ZG1(NSPEC2)
+REAL(KIND=JPRB) :: ZPX(NSEFRE),ZPG(NSEFRE)
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KINDIC
-INTEGER_M :: KN
-INTEGER_M, INTENT(IN) :: KITER
+INTEGER(KIND=JPIM) :: IADL(NDGLG)
 
-!     DUMMY REAL SCALARS
-REAL_B :: PF
+INTEGER(KIND=JPIM) :: IADR, J, JI, JK, JM, JN
 
-TYPE(control_vector), INTENT(INOUT)  :: PX
-TYPE(control_vector), INTENT(OUT)    :: PG
+REAL(KIND=JPRB) :: ZCST, ZDF, ZDS, ZW
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-REAL_B :: ZS(NGPTOT)
-REAL_B :: ZX1(NSPEC2),ZG1(NSPEC2)
-REAL_B :: ZPX(NSEFRE),ZPG(NSEFRE)
-
-INTEGER_M :: IADL(NDGLG)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IADR, J, JI, JK, JM, JN
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZCST, ZDF, ZDS, ZW
+#include "abor1.intfb.h"
+#include "reespe.intfb.h"
+#include "speree.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*    1. SPECTRAL - GRID POINT TRANSFORM OF THE ARGUMENT
 !        -----------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SIMREL',0,ZHOOK_HANDLE)
 IF (LELAM) THEN
   IADL(1:NDGLG)=NTSTAGP(1:NDGLG)-1
 ELSE
@@ -121,7 +119,7 @@ ENDIF
 ! but there is a call abort in assign_cv_ar for the (global) case ...
 ! Anyhow, I keep the simple way, hoping that SIZE(zpx)==px%nsizel here.
 ! The alternative way (via allgather_ctlvec) can be found in aplm1g.
-ZPX=PX
+ZPX=YD_PX
 
 !cf: this reordering business is just crazy !! why do they do this ?
 ! I skip this code, it is very likely to be useless
@@ -142,7 +140,7 @@ ENDIF
 !*    2. CALCULATION OF THE FUNCTION AND ITS GRADIENT.
 !        ---------------------------------------------
 
-PF=_ZERO_
+PF=0.0_JPRB
 
 IF (LNEWORO) THEN
   DO JK=1,NDGLG
@@ -151,7 +149,7 @@ IF (LNEWORO) THEN
       IADR=JI+IADL(JK)
       ZDF=(ABS(ZS(IADR)-XREV(IADR))/HDIM)**XPDS(IADR)
       ZDS=XPDS(IADR)*(ZS(IADR)-XREV(IADR))*&
-       &(ABS(ZS(IADR)-XREV(IADR))/HDIM)**(XPDS(IADR)-_TWO_)/HDIM**2
+       & (ABS(ZS(IADR)-XREV(IADR))/HDIM)**(XPDS(IADR)-2.0_JPRB)/HDIM**2  
       PF=PF+XEXT(JI,JK)*ZW*ZDF
       ZS(IADR)=XEXT(JI,JK)*ZDS
     ENDDO
@@ -164,10 +162,10 @@ ELSEIF (LNEWORO2) THEN
     DO JI=1,NLOENG(JK)
       IADR=JI+IADL(JK)
       ZDF=XPDS(IADR)*(ZS(IADR)-XREV(IADR))**2 &
-        &+ZCST*ABS(ZS(IADR)-XREV(IADR))**QPOWER
-      ZDS=_TWO_*XPDS(IADR)*(ZS(IADR)-XREV(IADR))&
-        &+ZCST*QPOWER*(ZS(IADR)-XREV(IADR))&
-             &*ABS(ZS(IADR)-XREV(IADR))**(QPOWER-_TWO_)
+       & +ZCST*ABS(ZS(IADR)-XREV(IADR))**QPOWER  
+      ZDS=2.0_JPRB*XPDS(IADR)*(ZS(IADR)-XREV(IADR))&
+       & +ZCST*QPOWER*(ZS(IADR)-XREV(IADR))&
+       & *ABS(ZS(IADR)-XREV(IADR))**(QPOWER-2.0_JPRB)  
       PF=PF+XEXT(JI,JK)*ZW*ZDF
       ZS(IADR)=XEXT(JI,JK)*ZDS
     ENDDO
@@ -179,7 +177,7 @@ ELSE
     DO JI=1,NLOENG(JK)
       IADR=JI+IADL(JK)
       ZDF=XPDS(IADR)*(ZS(IADR)-XREV(IADR))**2
-      ZDS=_TWO_*XPDS(IADR)*(ZS(IADR)-XREV(IADR))
+      ZDS=2.0_JPRB*XPDS(IADR)*(ZS(IADR)-XREV(IADR))
       PF=PF+XEXT(JI,JK)*ZW*ZDF
       ZS(IADR)=XEXT(JI,JK)*ZDS
     ENDDO
@@ -225,37 +223,36 @@ ZPG(:)=ZG1(:)
 ! addresses for zpx and zpg.
 
 IF (LNEWORO3) THEN
- IF (LELAM) THEN
-  CALL ABOR1('SIMREL: LNEWORO3 code must be updated to cycle CY26')
-  DO JN=0,NMSMAX
-    DO JM=0,NCPL4M(JN)-1
-      PF=PF+2*XPDE(NESM0(JN)+JM)*((ZPX(NESM0(JN)+JM)-XENM(NESM0(JN)+JM))**2)
-      ZPG(NESM0(JN)+JM)=ZPG(NESM0(JN)+JM) &
-      & +4*XPDE(NESM0(JN)+JM)*(ZPX(NESM0(JN)+JM)-XENM(NESM0(JN)+JM))
+  IF (LELAM) THEN
+    CALL ABOR1('SIMREL: LNEWORO3 code must be updated to cycle CY26')
+    DO JN=0,NMSMAX
+      DO JM=0,NCPL4M(JN)-1
+        PF=PF+2*XPDE(NESM0(JN)+JM)*((ZPX(NESM0(JN)+JM)-XENM(NESM0(JN)+JM))**2)
+        ZPG(NESM0(JN)+JM)=ZPG(NESM0(JN)+JM) &
+         & +4*XPDE(NESM0(JN)+JM)*(ZPX(NESM0(JN)+JM)-XENM(NESM0(JN)+JM))  
+      ENDDO
     ENDDO
-  ENDDO
- ELSE
-  J=0
-  DO JN=0,NSMAX
-    DO JM=-JN,JN
-      J=J+1
-      IF (JM==0) THEN
-        PF=PF+XPDE(NASN0(JN))*((ZPX(NSPINDX(J))-XENM(NASN0(JN)))**2)
-        ZPG(NSPINDX(J))=ZPG(NSPINDX(J)) &
-        & +2*XPDE(NASN0(JN))*(ZPX(NSPINDX(J))-XENM(NASN0(JN)))
-      ELSE
-        PF=PF+2*XPDE(NASN0(JN)+JM)*((ZPX(NSPINDX(J))-XENM(NASN0(JN)+JM))**2)
-        ZPG(NSPINDX(J))=ZPG(NSPINDX(J)) &
-        & +4*XPDE(NASN0(JN)+JM)*(ZPX(NSPINDX(J))-XENM(NASN0(JN)+JM))
-      ENDIF
+  ELSE
+    J=0
+    DO JN=0,NSMAX
+      DO JM=-JN,JN
+        J=J+1
+        IF (JM==0) THEN
+          PF=PF+XPDE(NASN0(JN))*((ZPX(NSPINDX(J))-XENM(NASN0(JN)))**2)
+          ZPG(NSPINDX(J))=ZPG(NSPINDX(J)) &
+           & +2*XPDE(NASN0(JN))*(ZPX(NSPINDX(J))-XENM(NASN0(JN)))  
+        ELSE
+          PF=PF+2*XPDE(NASN0(JN)+JM)*((ZPX(NSPINDX(J))-XENM(NASN0(JN)+JM))**2)
+          ZPG(NSPINDX(J))=ZPG(NSPINDX(J)) &
+           & +4*XPDE(NASN0(JN)+JM)*(ZPX(NSPINDX(J))-XENM(NASN0(JN)+JM))  
+        ENDIF
+      ENDDO
     ENDDO
-  ENDDO
- ENDIF 
+  ENDIF 
 ENDIF
 
+YD_PG=ZPG
+YD_PX=ZPX
 
-PG=ZPG
-PX=ZPX
-
-RETURN
+IF (LHOOK) CALL DR_HOOK('SIMREL',1,ZHOOK_HANDLE)
 END SUBROUTINE SIMREL

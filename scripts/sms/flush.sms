@@ -38,7 +38,7 @@ if [[ $FSFAMILY = /an ]] ; then
       end
 EOF
 
-else
+elif [[ $CLASS != e4 ]] ; then
   types=""
   stream=""
   if [ $FSFAMILY = /mc ] ; then 

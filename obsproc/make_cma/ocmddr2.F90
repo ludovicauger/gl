@@ -40,7 +40,7 @@ SUBROUTINE OCMDDR2(KSLOT  ,&
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMOCMA  , ONLY : NMXROWS
 
@@ -49,18 +49,18 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KDDRLEN
-INTEGER_M :: KNOAA10
-INTEGER_M :: KNOAA11
-INTEGER_M :: KNOAA12
-INTEGER_M :: KNOAA14
-INTEGER_M :: KSLOT
+INTEGER(KIND=JPIM) :: KDDRLEN
+INTEGER(KIND=JPIM) :: KNOAA10
+INTEGER(KIND=JPIM) :: KNOAA11
+INTEGER(KIND=JPIM) :: KNOAA12
+INTEGER(KIND=JPIM) :: KNOAA14
+INTEGER(KIND=JPIM) :: KSLOT
 
-REAL_B ::PCMDDR2(KDDRLEN)
+REAL(KIND=JPRB) ::PCMDDR2(KDDRLEN)
 
 !-----------------------------------------------------------------------
 
-INTEGER_M ::KCMDDR2(KDDRLEN),KTABLE (NMXROWS)
+INTEGER(KIND=JPIM) ::KCMDDR2(KDDRLEN),KTABLE (NMXROWS)
 
 
 !-----------------------------------------------------------------------

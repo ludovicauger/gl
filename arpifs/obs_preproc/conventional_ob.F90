@@ -50,53 +50,57 @@ SUBROUTINE CONVENTIONAL_OB(KTSLOT, KPOOLNO)
 
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDB
-USE YOMOBSET , ONLY : MLNSET   ,NSETOT
-USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,NTEMP    ,&
-            &         NPILOT   ,NSATEM   ,NPAOB    ,NSCATT   ,&
-            &         NSTBCD   ,NSTB86   ,NSTB87   ,&
-            &         NLDPCD   ,NSHPCD   ,NWPPCD   ,NEWPPCD  ,&
-            &         NSSMI    ,NSTRO3   ,NGTHR2   ,NGTHR1   ,NGTHRB   ,&
-            &         NSTOVS   ,NSTMCD   ,&
-            &         NSCAT1   ,NSCAT2   ,NSCAT4   ,NSCAT5
+USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NDRIBU   ,NTEMP    ,&
+ & NPILOT   ,NSATEM   ,NPAOB    ,&
+ & NLDPCD   ,NSHPCD   ,NWPPCD   ,NEWPPCD  ,&
+ & NSTOVS   ,NSTMCD     
 USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC
 USE YOMMKODB , ONLY : LNOPROC  ,&
-            &         LSYNOP   ,&
-            &         LAIREP   ,&
-            &         LODRIBU  ,&
-            &         LTEMP    ,&
-            &         LOPILOT  ,&
-            &         LSATEM   ,LCD086   ,LCD186,&
-            &         LOPAOB
-USE YOMLUN   , ONLY : NULOUT   ,NULERR
-
+ & LSYNOP   ,&
+ & LAIREP   ,&
+ & LODRIBU  ,&
+ & LTEMP    ,&
+ & LOPILOT  ,&
+ & LSATEM   ,LCD086   ,LCD186,&
+ & LOPAOB  
+USE YOMLUN   , ONLY : NULOUT   
 
 IMPLICIT NONE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KTSLOT, KPOOLNO
+INTEGER(KIND=JPIM)               :: KTSLOT ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM)               :: KPOOLNO ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM) :: INFO(1), IRET
 
+INTEGER(KIND=JPIM) :: ILEN, IOBTYP, ICDTYPE, ICMOCH, IOBS
+INTEGER(KIND=JPIM) :: IOBSQNO,ICDSQNO
+INTEGER(KIND=JPIM) ::  JOBS
 
-INTEGER_M :: INFO(1), IRET
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ILEN, IOBTYP, ICDTYPE, ICMOCH, IOBS
-INTEGER_M :: IOBSQNO,ICDSQNO
-INTEGER_M :: JSET, JOBS
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLMESAGE, LLTAKEN, LLNOPROC
 
-REAL_B :: ZINFO(1)
+REAL(KIND=JPRB) :: ZINFO(1)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 END INTERFACE
+
+#include "abor1.intfb.h"
+#include "airepin.intfb.h"
+#include "awprfin.intfb.h"
+#include "cmoctmap.intfb.h"
+#include "dribuin.intfb.h"
+#include "ewprfin.intfb.h"
+#include "mertsin.intfb.h"
+#include "paobin.intfb.h"
+#include "pilotin.intfb.h"
+#include "synopin.intfb.h"
+#include "tempin.intfb.h"
 
 #include "openmp_obs.h"
 
@@ -105,11 +109,12 @@ END INTERFACE
 
 !*          1.1   INITIALIZE DB (LOCALL; ALL CONV REPs)
 
+IF (LHOOK) CALL DR_HOOK('CONVENTIONAL_OB',0,ZHOOK_HANDLE)
 IRET = 0
 WRITE(NULOUT,'(''     BEFORE CONVENTIONAL OBS GETDB'')')
 CALL FLUSH(NULOUT)
 CALL GETDB('CONVENTIONAL',1,IRET,INFO,0,ZINFO,0,&
-            -1, KTSLOT, KPOOLNO, -1, -1, -1)
+ & -1, KTSLOT, KPOOLNO, -1, -1, -1)  
 WRITE(NULOUT,'(''     AFTER CONVENTIONAL OBS GETDB'')')
 CALL FLUSH(NULOUT)
 IF(IRET == 0) THEN
@@ -121,7 +126,6 @@ CALL FLUSH(NULOUT)
 ILEN = IRET
 
 !*          1.2   LOOP OVER ALL THE CONV OBSERVATIONS
-
 
 OBS_LOOP_CONV: DO JOBS = 1, ILEN
   IOBS = JOBS
@@ -139,58 +143,58 @@ OBS_LOOP_CONV: DO JOBS = 1, ILEN
     IF(.NOT.LSYNOP.AND.LNOPROC) LLNOPROC = .TRUE.
     IF(.NOT.LLNOPROC) THEN
       CALL SYNOPIN(IOBS,&
-                  &IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
-                  &LLMESAGE,LLTAKEN)
+       & IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
+       & LLMESAGE,LLTAKEN)  
     ENDIF
 
 !*          1.2.2 AIREP
 
-  ELSE IF(IOBTYP == NAIREP )              THEN
+  ELSEIF(IOBTYP == NAIREP )              THEN
     IF(.NOT.LAIREP.AND.LNOPROC) LLNOPROC = .TRUE.
     IF(.NOT.LLNOPROC) THEN
       CALL AIREPIN(IOBS,&
-                  &IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
-                  &LLMESAGE,LLTAKEN)
+       & IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
+       & LLMESAGE,LLTAKEN)  
     ENDIF
 
 !*          1.2.4 DRIBU
 
-  ELSE IF(IOBTYP == NDRIBU )              THEN
+  ELSEIF(IOBTYP == NDRIBU )              THEN
     IF(.NOT.LODRIBU.AND.LNOPROC) LLNOPROC = .TRUE.
     IF(.NOT.LLNOPROC) THEN
       CALL DRIBUIN(IOBS,&
-                  &IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
-                  &LLMESAGE,LLTAKEN)
+       & IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
+       & LLMESAGE,LLTAKEN)  
     ENDIF
 
 !*          1.2.5 TEMP
 
-  ELSE IF(IOBTYP == NTEMP  )              THEN
+  ELSEIF(IOBTYP == NTEMP  )              THEN
     IF(.NOT.LTEMP .AND.LNOPROC) LLNOPROC = .TRUE.
     IF(.NOT.LLNOPROC) THEN
       CALL TEMPIN (IOBS,&
-                  &IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
-                  &LLMESAGE,LLTAKEN)
+       & IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
+       & LLMESAGE,LLTAKEN)  
     ENDIF
 
 !*          1.2.6 PILOT
 
-  ELSE IF(IOBTYP == NPILOT )         THEN
+  ELSEIF(IOBTYP == NPILOT )         THEN
     IF(.NOT.LOPILOT.AND.LNOPROC) LLNOPROC = .TRUE.
     IF(.NOT.LLNOPROC) THEN
       IF(ICDTYPE == NLDPCD .OR.&
-        &ICDTYPE == NSHPCD      )   THEN
+         & ICDTYPE == NSHPCD      )   THEN  
         CALL PILOTIN(IOBS,&
-                    &IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
-                    &LLMESAGE,LLTAKEN)
-      ELSE IF(ICDTYPE == NEWPPCD)   THEN
+         & IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
+         & LLMESAGE,LLTAKEN)  
+      ELSEIF(ICDTYPE == NEWPPCD)   THEN
         CALL EWPRFIN(IOBS,&
-                    &IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
-                    &LLMESAGE,LLTAKEN)
-      ELSE IF(ICDTYPE == NWPPCD)    THEN
+         & IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
+         & LLMESAGE,LLTAKEN)  
+      ELSEIF(ICDTYPE == NWPPCD)    THEN
         CALL AWPRFIN(IOBS,&
-                    &IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
-                    &LLMESAGE,LLTAKEN)
+         & IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
+         & LLMESAGE,LLTAKEN)  
       ELSE
         WRITE(NULOUT,'(''0ERROR IN SUBROUTINE CONVENTIONAL_OB'')')
         WRITE(NULOUT,'('' UNKNOWN PILOT CODE TYPE'',I10)') ICDTYPE
@@ -219,12 +223,12 @@ OBS_LOOP_CONV: DO JOBS = 1, ILEN
 
 !*          1.2.8 PAOB
 
-  ELSE IF(IOBTYP == NPAOB  )         THEN
+  ELSEIF(IOBTYP == NPAOB  )         THEN
     IF(.NOT.LOPAOB.AND.LNOPROC)                    LLNOPROC = .TRUE.
     IF(.NOT.LLNOPROC)        THEN
       CALL PAOBIN(IOBS,&
-                 &IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
-                 &LLMESAGE,LLTAKEN)
+       & IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
+       & LLMESAGE,LLTAKEN)  
     ENDIF
 
 !*          1.2.11UNKNOWN CONVENTIONAL OBS TYPE
@@ -236,7 +240,6 @@ OBS_LOOP_CONV: DO JOBS = 1, ILEN
   ENDIF
 ENDDO OBS_LOOP_CONV
 
-
 !           1.3   PUT THE DB AWAY
 
 CALL PUTDB('CONVENTIONAL',1,IRET,INFO,0,ZINFO,0)
@@ -247,7 +250,7 @@ WRITE(NULOUT,'(''     BEFORE SATEM OBS GETDB'')')
 CALL FLUSH(NULOUT)
 IRET = 0
 CALL GETDB('SATEM',1,IRET,INFO,0,ZINFO,0,&
-            -1, KTSLOT, KPOOLNO, -1, -1, -1)
+ & -1, KTSLOT, KPOOLNO, -1, -1, -1)  
 IF(IRET == 0) THEN
   WRITE(NULOUT,'(''     NO REPORTS (CONVENTIONAL SATEM) AVAILABLE '')')
 ELSE
@@ -257,7 +260,6 @@ CALL FLUSH(NULOUT)
 ILEN = IRET
 
 !*          1.5   LOOP OVER ALL CONV SATEM OBSERVATIONS
-
 
 OBS_LOOP_SATEM: DO JOBS = 1, ILEN
   IOBS = JOBS
@@ -273,14 +275,14 @@ OBS_LOOP_SATEM: DO JOBS = 1, ILEN
 
   IF(IOBTYP == NSATEM )         THEN
     IF(ICDTYPE == NSTMCD .OR. &
-      &ICDTYPE == NSTOVS       )       THEN
+       & ICDTYPE == NSTOVS       )       THEN  
       IF(.NOT.LSATEM.AND.LNOPROC)                    LLNOPROC = .TRUE.
       IF((ICDTYPE == NSTMCD.AND..NOT.LCD086) .OR. &
-        &(ICDTYPE == NSTOVS.AND..NOT.LCD186)       ) LLNOPROC = .TRUE.
+       & (ICDTYPE == NSTOVS.AND..NOT.LCD186)       ) LLNOPROC = .TRUE.  
       IF(.NOT.LLNOPROC) THEN
         CALL MERTSIN(IOBS,&
-                    &IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
-                    &LLMESAGE,LLTAKEN)
+         & IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
+         & LLMESAGE,LLTAKEN)  
       ENDIF
     ELSE
       WRITE(NULOUT,'(''0ERROR IN SUBROUTINE CONVENTIONAL_OB'')')
@@ -304,5 +306,5 @@ CALL PUTDB('SATEM',1,IRET,INFO,0,ZINFO,0)
 !        2.       RETURN
 !                 ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CONVENTIONAL_OB',1,ZHOOK_HANDLE)
 END SUBROUTINE CONVENTIONAL_OB

@@ -12,7 +12,6 @@ SUBROUTINE TRANSDIRH(CDCONF)
 !     --------------------
 !        Called by STEPO/STEPOTL.
 
-
 !     Externals.
 !     ----------
 !     TRANSDIR_MDL - transforms for thr model   
@@ -30,21 +29,28 @@ SUBROUTINE TRANSDIRH(CDCONF)
 !     --------------
 !        Original : 00-10-25
 !        Modified : 03-08-01 M.Hamrud - GFL introduction
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMOMPDIST , ONLY : LOMPDIST, GPP
 
 IMPLICIT NONE
-CHARACTER*9 CDCONF
+CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "transdir_fp.h"
 END INTERFACE
+
+#include "abor1.intfb.h"
+#include "transdir_mdl.intfb.h"
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('TRANSDIRH',0,ZHOOK_HANDLE)
 IF(CDCONF(8:8) == 'T') THEN
   CALL ABOR1('TRANSDIRH:CDCONF=T NOT CATERED FOR YET')
 ENDIF
@@ -56,15 +62,9 @@ ELSE
 ENDIF
 
 IF (ALLOCATED(GPP).AND..NOT.LOMPDIST) DEALLOCATE(GPP)
+IF (LHOOK) CALL DR_HOOK('TRANSDIRH',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 END SUBROUTINE TRANSDIRH
-
-
-
-
-
-
-
 

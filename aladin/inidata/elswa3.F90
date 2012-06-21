@@ -28,10 +28,9 @@ SUBROUTINE ELSWA3
 !               to state variable GT0, with configuration 'A' and all 
 !               derivatives required for a normal timestep of direct model 
  
-
 !     Externals. 
 !     ---------- 
-!               
+
 !               ETRANSINVH        - inverse Fourier tranform 
 !               EPAK3W            - selection and transfer of E+I area of domain 
  
@@ -72,21 +71,21 @@ SUBROUTINE ELSWA3
 !        Modified 03-05-07 : R. Brozkova: read upper air grid-point buffer 
 !        Modified 03-10-01 : C. Moussy  :  allocation of ZGT3GMV, ZGT3GMVS, ZGT3GFL
 !                            and fill them with GMV, GMVS,GFL
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------ 
  
- 
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
  
 USE YOMLUN   , ONLY : NULOUT 
-USE YOMDIM   , ONLY : NFLEVG ,LADER ,& 
-            & NPROMA   ,NGPBLKS, &    
-            &  NDLUXG, NDGUXG  
+USE YOMDIM   , ONLY : NFLEVG , &
+ & NPROMA   ,NGPBLKS,     &
+ & NDLUXG, NDGUXG    
 USE YEMDIM   , ONLY : NBZONL, NBZONG 
-USE YOMCT0   , ONLY : NCONF    ,NPRTRV   
+USE YOMCT0   , ONLY : NCONF    
 USE YEMGT3B  , ONLY : NEDLST, NLATGPP, NLONGPP 
 USE YOMDYN   , ONLY : NRUBC 
 USE YEMDYN   , ONLY : NDIMCPL 
-USE YOMMP    , ONLY : MYSETW
 USE YEMCT0   , ONLY : LRDLSG
  
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC 
@@ -99,16 +98,18 @@ IMPLICIT NONE
  
 !     ------------------------------------------------------------------ 
  
-INTEGER_M ::  ICPL, IND, JPROMA, JGPBLKS, ILONG, ILATG,JFL  
+INTEGER(KIND=JPIM) ::  ICPL, IND, JPROMA, JGPBLKS, ILONG, ILATG,JFL  
 
+REAL(KIND=JPRB), ALLOCATABLE ::   ZGT3GMV(:,:,:),ZGT3GMVS(:,:),ZGT3GFL(:,:,:) 
  
-! * LOCAL REAL ARRAYS: 
-REAL_B, ALLOCATABLE ::   ZGT3GMV(:,:,:),ZGT3GMVS(:,:),ZGT3GFL(:,:,:) 
+CHARACTER (LEN = 9) ::  CLCONF 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "epak3w.intfb.h"
+#include "erdlsgrad.intfb.h"
+#include "etransinvh.intfb.h"
  
-! * LOCAL CHARACTER SCALARS: 
-CHARACTER*9 CLCONF 
- 
-! * LOCAL INTEGER ARRAYS: 
 !INTEGER_M, ALLOCATABLE :: ITABLE0(:,:,:) 
  
 !--------------------------------------------------------------------- 
@@ -116,6 +117,7 @@ CHARACTER*9 CLCONF
 !     0.     GREETINGS PRINTS OUT 
 !            -------------------- 
  
+IF (LHOOK) CALL DR_HOOK('ELSWA3',0,ZHOOK_HANDLE)
 WRITE (NULOUT,*) ' ' 
 WRITE (NULOUT,*) ' == ELSWA3 == ARPEGE ALADIN COUPLING SET-UP' 
 WRITE (NULOUT,*) ' ' 
@@ -128,59 +130,56 @@ CLCONF='0AA000000'
 CALL ETRANSINVH(CLCONF) 
  
 IF (NRUBC > 0) THEN 
- CALL ABOR1('ELSWA3: NRUBC >2  not implemented ')  
+  CALL ABOR1('ELSWA3: NRUBC >2  not implemented ')  
 
 ENDIF 
     
-  ALLOCATE(ZGT3GMV(NEDLST,NFLEVG,YT0%NDIM)) 
-  ALLOCATE(ZGT3GMVS(NEDLST,YT0%NDIMS)) 
-  ALLOCATE(ZGT3GFL(NEDLST,NFLEVG,NDIMCPL)) 
+ALLOCATE(ZGT3GMV(NEDLST,NFLEVG,YT0%NDIM)) 
+ALLOCATE(ZGT3GMVS(NEDLST,YT0%NDIMS)) 
+ALLOCATE(ZGT3GFL(NEDLST,NFLEVG,NDIMCPL)) 
  
 IND=0 
 DO JGPBLKS=1,NGPBLKS 
-DO JPROMA=1,NPROMA 
- IF (NLATGPP(JPROMA,JGPBLKS) > 0) THEN 
-  ILATG=NLATGPP(JPROMA,JGPBLKS) 
-  ILONG=NLONGPP(JPROMA,JGPBLKS) 
-   IF (ILONG.LE.NBZONL.OR.ILONG.GT.NDLUXG-NBZONL& 
-     &.OR.ILATG.LE.NBZONG.OR.ILATG.GT.NDGUXG-NBZONG) THEN 
-      IND=IND+1 
-      ZGT3GMV(IND,1:NFLEVG,1:YT0%NDIM)=& 
-      &  GMV(JPROMA,1:NFLEVG,1:YT0%NDIM,JGPBLKS)   
-      ZGT3GMVS(IND,1:YT0%NDIMS)=GMVS(JPROMA,1:YT0%NDIMS,JGPBLKS) 
-      ICPL=0 
+  DO JPROMA=1,NPROMA 
+    IF (NLATGPP(JPROMA,JGPBLKS) > 0) THEN 
+      ILATG=NLATGPP(JPROMA,JGPBLKS) 
+      ILONG=NLONGPP(JPROMA,JGPBLKS) 
+      IF (ILONG <= NBZONL.OR.ILONG > NDLUXG-NBZONL &
+         & .OR.ILATG <= NBZONG.OR.ILATG > NDGUXG-NBZONG) THEN   
+        IND=IND+1 
+        ZGT3GMV(IND,1:NFLEVG,1:YT0%NDIM)= &
+         & GMV(JPROMA,1:NFLEVG,1:YT0%NDIM,JGPBLKS)     
+        ZGT3GMVS(IND,1:YT0%NDIMS)=GMVS(JPROMA,1:YT0%NDIMS,JGPBLKS) 
+        ICPL=0 
         DO JFL=1,YGFL%NUMFLDS 
-   	  IF (YGFLC(JFL)%LCOUPLING) THEN 
+          IF (YGFLC(JFL)%LCOUPLING) THEN 
             ICPL=ICPL+1 
-            ZGT3GFL(IND,1:NFLEVG,ICPL)=& 
-          & GFL(JPROMA,1:NFLEVG,YGFLC(JFL)%MP,JGPBLKS) 
+            ZGT3GFL(IND,1:NFLEVG,ICPL)= &
+             & GFL(JPROMA,1:NFLEVG,YGFLC(JFL)%MP,JGPBLKS)   
           ENDIF 
-      	ENDDO 
-   ENDIF 
-  ENDIF 
+        ENDDO 
+      ENDIF 
+    ENDIF 
+  ENDDO 
 ENDDO 
-ENDDO 
-	CALL EPAK3W(ZGT3GMV,ZGT3GMVS,ZGT3GFL) 
+CALL EPAK3W(ZGT3GMV,ZGT3GMVS,ZGT3GFL) 
         
-	DEALLOCATE(ZGT3GFL) 
-	DEALLOCATE(ZGT3GMV) 
-	DEALLOCATE(ZGT3GMVS)  
- 
- 
+DEALLOCATE(ZGT3GFL) 
+DEALLOCATE(ZGT3GMV) 
+DEALLOCATE(ZGT3GMVS)  
  
 IF (LRDLSG .AND. NCONF==1) THEN 
   CALL ERDLSGRAD 
 ENDIF 
  
-! 
 !     4.     COMPUTATION OF SPECTRAL GEOPOTENTIAL ON TOP OF ATMOSPHERE 
 !            --------------------------------------------------------- 
  
 IF (NRUBC == 2) THEN  
-       CALL ABOR1('ELSWA3: NRUBC >2  not implemented ')  
+  CALL ABOR1('ELSWA3: NRUBC >2  not implemented ')  
 ENDIF 
  
 !--------------------------------------------------------------------- 
  
-RETURN 
+IF (LHOOK) CALL DR_HOOK('ELSWA3',1,ZHOOK_HANDLE)
 END SUBROUTINE ELSWA3 

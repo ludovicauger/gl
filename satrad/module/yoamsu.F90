@@ -1,6 +1,6 @@
       MODULE YOAMSU
       
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 
 !     DATA FOR GRODYS SURFACE EMISSIVITY MODEL (1988, IEEE TGARS, 26, 850-859)
 !     P.BAUER@ECMWF.INT 18/07/2000
@@ -17,19 +17,19 @@
 
       IMPLICIT NONE
 
-      INTEGER_M, PARAMETER :: MFREQ = 15
+      INTEGER(KIND=JPIM), PARAMETER :: MFREQ = 15
       
-      INTEGER_M, PARAMETER :: NFREQ = 4
-      INTEGER_M, PARAMETER :: NSFC  = 9
-      INTEGER_M, PARAMETER :: NCOFF = 6
+      INTEGER(KIND=JPIM), PARAMETER :: NFREQ = 4
+      INTEGER(KIND=JPIM), PARAMETER :: NSFC  = 9
+      INTEGER(KIND=JPIM), PARAMETER :: NCOFF = 6
 
-      REAL_B, DIMENSION (NFREQ) :: F  = (/ 23.8, 31.4, 50.3, 89.0 /)
-      REAL_B, DIMENSION (NSFC ) :: AN = (/ 0.061,  0.950,  0.282,  0.950,  1.173,  2.018,  0.950,  1.040,  1.243 /)
-      REAL_B, DIMENSION (NSFC ) :: BN = (/ 0.274,  0.000,  0.292,  0.000, -0.230, -0.844,  0.000, -0.107, -0.310 /)
-      REAL_B, DIMENSION (NSFC ) :: E0 = (/ 0.0  ,  0.0  ,  0.0  ,  0.76 ,  0.90 ,  0.97 ,  0.95 ,  0.93 ,  0.92  /)
-      REAL_B, DIMENSION (NSFC ) :: EI = (/ 0.0  ,  0.0  ,  0.0  ,  0.99 ,  0.75 , 0.53  ,  0.95 ,  0.83 ,  0.64  /)
-      REAL_B, DIMENSION (NSFC ) :: W0 = (/ 1.0  ,  1.0  ,  1.0  ,  9.0  , 33.0  , 32.0  ,  1.0  , 31.0  , 31.0   /)
-      REAL_B, DIMENSION (NSFC ) :: K  = (/ 0.0  ,  0.0  ,  0.0  ,  2.0  ,  3.0  ,  4.0  ,  0.0  ,  2.0  ,  2.0   /)
+      REAL(KIND=JPRB), DIMENSION (NFREQ) :: F  = (/ 23.8, 31.4, 50.3, 89.0 /)
+      REAL(KIND=JPRB), DIMENSION (NSFC ) :: AN = (/ 0.061,  0.950,  0.282,  0.950,  1.173,  2.018,  0.950,  1.040,  1.243 /)
+      REAL(KIND=JPRB), DIMENSION (NSFC ) :: BN = (/ 0.274,  0.000,  0.292,  0.000, -0.230, -0.844,  0.000, -0.107, -0.310 /)
+      REAL(KIND=JPRB), DIMENSION (NSFC ) :: E0 = (/ 0.0  ,  0.0  ,  0.0  ,  0.76 ,  0.90 ,  0.97 ,  0.95 ,  0.93 ,  0.92  /)
+      REAL(KIND=JPRB), DIMENSION (NSFC ) :: EI = (/ 0.0  ,  0.0  ,  0.0  ,  0.99 ,  0.75 , 0.53  ,  0.95 ,  0.83 ,  0.64  /)
+      REAL(KIND=JPRB), DIMENSION (NSFC ) :: W0 = (/ 1.0  ,  1.0  ,  1.0  ,  9.0  , 33.0  , 32.0  ,  1.0  , 31.0  , 31.0   /)
+      REAL(KIND=JPRB), DIMENSION (NSFC ) :: K  = (/ 0.0  ,  0.0  ,  0.0  ,  2.0  ,  3.0  ,  4.0  ,  0.0  ,  2.0  ,  2.0   /)
      
       INTEGER, DIMENSION (NFREQ) :: ICHID = (/ 1, 2, 3, 15 /)
       

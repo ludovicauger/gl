@@ -1,11 +1,11 @@
 SUBROUTINE SUEFW
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDFI   , ONLY : HWOPF    ,HWOPFA   ,HWREC    ,NTPDFI   ,&
-            &NORDFI   ,NEDFI    ,NSTDFI   ,NSTDFIA  ,TAUS     ,&
-            &TAUP     ,TAUC     ,RTDFI    ,RTDFIA   ,LRECURS
+ & NORDFI   ,NEDFI    ,NSTDFI   ,NSTDFIA  ,TAUS     ,&
+ & TAUP     ,TAUC     ,RTDFI    ,RTDFIA   ,LRECURS  
 
 #ifdef DOC
 
@@ -13,7 +13,6 @@ USE YOMDFI   , ONLY : HWOPF    ,HWOPFA   ,HWREC    ,NTPDFI   ,&
 
 !     Purpose :  Computes filtering weights used during
 !     -------       digital filter initialization
-
 
 !** Interface :
 !   ----------
@@ -65,23 +64,29 @@ USE YOMDFI   , ONLY : HWOPF    ,HWOPFA   ,HWREC    ,NTPDFI   ,&
 !                            filter type now defined by NTPDFI
 !                            no more filtering of boundary fields
 !        P.Gauthier:99-10-07 Dolph-Chebyshev window added (NTPDFI = 5) 
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !----------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-REAL_B :: ZWA(43)
+REAL(KIND=JPRB) :: ZWA(43)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: J
+INTEGER(KIND=JPIM) :: J
 
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLADFIL, LLPRINT
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZS
+REAL(KIND=JPRB) :: ZS
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "dolfil.intfb.h"
+#include "optfil.intfb.h"
+#include "recfil.intfb.h"
+#include "simfil.intfb.h"
 
 ! More details about filters ...
+IF (LHOOK) CALL DR_HOOK('SUEFW',0,ZHOOK_HANDLE)
 LLPRINT = NEDFI == 0
 
 ! Diabatic steps
@@ -103,12 +108,12 @@ ZS= 0._JPRB
 DO J=1,2*NSTDFI+1
   ZS= ZS + HWOPF(J)
 ENDDO
-IF (ABS(ZS-_ONE_) > 1.E-10_JPRB)&
-  &CALL ABOR1(' SUEFW : SUM OF WEIGHTS IS NOT 1 !')
+IF (ABS(ZS-1.0_JPRB) > 1.E-10_JPRB)&
+ & CALL ABOR1(' SUEFW : SUM OF WEIGHTS IS NOT 1 !')  
 
 ! Adiabatic steps
 LLADFIL= (NSTDFIA /= NSTDFI) .AND.&
-         &(NEDFI == 0.OR.NEDFI == 4.OR.NEDFI == 5.OR.NEDFI == 7)
+ & (NEDFI == 0.OR.NEDFI == 4.OR.NEDFI == 5.OR.NEDFI == 7)  
 IF (LLADFIL) THEN
   IF (LRECURS) THEN
     CALL RECFIL(NTPDFI,NORDFI,TAUC,RTDFIA,2*NSTDFIA,ZWA,HWOPFA)
@@ -128,8 +133,8 @@ IF (LLADFIL) THEN
   DO J=1,2*NSTDFIA+1
     ZS= ZS + HWOPFA(J)
   ENDDO
-  IF (ABS(ZS-_ONE_) > 1.E-10_JPRB)&
-   &CALL ABOR1(' SUEFW : SUM OF ADIAB. WEIGHTS IS NOT 1 !')
+  IF (ABS(ZS-1.0_JPRB) > 1.E-10_JPRB)&
+   & CALL ABOR1(' SUEFW : SUM OF ADIAB. WEIGHTS IS NOT 1 !')  
 
 ELSE
   DO J=1,181
@@ -137,5 +142,5 @@ ELSE
   ENDDO
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUEFW',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEFW

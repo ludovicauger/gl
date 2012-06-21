@@ -1,29 +1,32 @@
 SUBROUTINE fwrite_iomap(khandle, kret)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE odb_module
 
 implicit none
 
-INTEGER_M, intent(in)    :: khandle
-INTEGER_M, intent(out)   :: kret
+INTEGER(KIND=JPIM), intent(in)    :: khandle
+INTEGER(KIND=JPIM), intent(out)   :: kret
 
-INTEGER_M, parameter :: fmt  = 1 ! Format/flavor of iomap-file(s)
-INTEGER_M, parameter :: npad = 1 ! Always pad daya bytes to the next INTEGER*4 boundary
-INTEGER_M, parameter :: lenmult = 1 ! Unit of offsets & lengths is 1 byte
+INTEGER(KIND=JPIM), parameter :: fmt  = 1 ! Format/flavor of iomap-file(s)
+INTEGER(KIND=JPIM), parameter :: npad = 1 ! Always pad daya bytes to the next INTEGER*4 boundary
+INTEGER(KIND=JPIM), parameter :: lenmult = 1 ! Unit of offsets & lengths is 1 byte
 character(len=*), parameter :: NL  = char(10)  ! Newline-character
 character(len=*), parameter :: TAB = char( 9)  ! TAB-character
-INTEGER_M, parameter :: EOR = -1 ! End of record -marker
-INTEGER_M :: jfblk, io, rc, ntables, npools, ilen, nfblk
-INTEGER_M :: jt, j, ipools, imax, imin, ngrpsize, io_method
-INTEGER_M :: nrows, ncols
+INTEGER(KIND=JPIM), parameter :: EOR = -1 ! End of record -marker
+INTEGER(KIND=JPIM) :: jfblk, io, rc, ntables, npools, ilen, nfblk
+INTEGER(KIND=JPIM) :: jt, j, ipools, imax, imin, ngrpsize, io_method
+INTEGER(KIND=JPIM) :: nrows, ncols
 !!logical LL_dormant
-character(len=80) CLbuf
+character(len=80) ::  CLbuf
 character(len=maxfilen) :: CLiomap_file
 character(len=maxvarlen), allocatable :: cltable(:)
-INTEGER_M, POINTER :: ioaid(:,:,:) ! Shorthand
+INTEGER(KIND=JPIM), POINTER :: ioaid(:,:,:) ! Shorthand
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+IF (LHOOK) CALL DR_HOOK('FWRITE_IOMAP',0,ZHOOK_HANDLE)
 kret = 0
 
 if (db(khandle)%naid > 0 .AND. ODBMP_myproc == 1) then ! Metadata written by PE#1 only
@@ -41,9 +44,9 @@ if (db(khandle)%naid > 0 .AND. ODBMP_myproc == 1) then ! Metadata written by PE#
   IOMAP_BLOCK_LOOP: do jfblk=1,nfblk
     if (      COUNT(ioaid(:,:,IOAID_FBLOCK) == jfblk) > 0  ) then
       imax = MAXVAL(ioaid(:,:,IOAID_POOLNO), &
-               MASK=ioaid(:,:,IOAID_FBLOCK) == jfblk)
+       & MASK=ioaid(:,:,IOAID_FBLOCK) == jfblk) 
       imin = MINVAL(ioaid(:,:,IOAID_POOLNO), &
-               MASK=ioaid(:,:,IOAID_FBLOCK) == jfblk)
+       & MASK=ioaid(:,:,IOAID_FBLOCK) == jfblk) 
       imin = max(1,imin)
       ipools = imax - imin + 1
     else
@@ -76,8 +79,8 @@ if (db(khandle)%naid > 0 .AND. ODBMP_myproc == 1) then ! Metadata written by PE#
     CALL cma_writeb(io, CLbuf(1:ilen)//NL, ilen+1, rc)
 
     write(0,'(a,i2,a,i3,a,i5,a,i5)') &
-      TAB//'File block#',jfblk,': tables=',ntables,&
-      ', maxpools=',ipools,', grpsize=',ngrpsize
+     & TAB//'File block#',jfblk,': tables=',ntables,&
+     & ', maxpools=',ipools,', grpsize=',ngrpsize 
 
     TABLE_LOOP: do jt=1,ntables
       ncols = MAXVAL(ioaid(1:npools,jt,IOAID_NCOLS))
@@ -89,13 +92,13 @@ if (db(khandle)%naid > 0 .AND. ODBMP_myproc == 1) then ! Metadata written by PE#
 !!      LL_dormant = .TRUE.
       do j=1,npools
         if (ioaid(j,jt,IOAID_FBLOCK) == jfblk .AND. &
-            ioaid(j,jt,IOAID_LENGTH) > 0) then
+           & ioaid(j,jt,IOAID_LENGTH) > 0) then 
           write(CLbuf,'(5i15)') &
-            ioaid(j,jt,IOAID_POOLNO), & ! Original LOCAL pool#
-            ioaid(j,jt,IOAID_FILENO), & ! IO_GRPSIZE'd file number; should be okay ?
-            ioaid(j,jt,IOAID_OFFSET), &
-            ioaid(j,jt,IOAID_LENGTH), &
-            ioaid(j,jt,IOAID_NROWS)
+           & ioaid(j,jt,IOAID_POOLNO),  &! Original LOCAL pool#
+           & ioaid(j,jt,IOAID_FILENO),  &! IO_GRPSIZE'd file number; should be okay ?
+           & ioaid(j,jt,IOAID_OFFSET), &
+           & ioaid(j,jt,IOAID_LENGTH), &
+           & ioaid(j,jt,IOAID_NROWS) 
           ilen = len_trim(CLbuf)
           CALL cma_writeb(io, CLbuf(1:ilen)//NL, ilen+1, rc)
 !!          LL_dormant = .FALSE. ! At least one record
@@ -123,6 +126,7 @@ if (db(khandle)%naid > 0 .AND. ODBMP_myproc == 1) then ! Metadata written by PE#
   deallocate(cltable)
   nullify(ioaid)
 endif
+IF (LHOOK) CALL DR_HOOK('FWRITE_IOMAP',1,ZHOOK_HANDLE)
 
 END SUBROUTINE fwrite_iomap
 

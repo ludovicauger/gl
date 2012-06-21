@@ -1,17 +1,17 @@
 SUBROUTINE SU0YOMB
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NSMAX    ,NSMIN    ,NCMAX    ,NTMAX ,&
-          & NUNDEFLD
+ & NUNDEFLD  
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULDILA  ,NULCONT  ,NULROTC
-USE YOMCT0   , ONLY : NCONF    ,LBACKG   ,LFDBOP   ,LFPART2  ,&
-          & LRETCFOU ,LWRTCFOU
-USE YOMGEM   , ONLY : NSTTYP   ,RMUCEN   ,RSTRET
+USE YOMCT0   , ONLY : NCONF    ,LBACKG   ,LFPART2  ,&
+ & LRETCFOU ,LWRTCFOU  
+USE YOMGEM   , ONLY :    RMUCEN   ,RSTRET
 USE YOMNMIA  , ONLY : NVMODM   ,LNOINI
 USE YOMLDDH  , ONLY : LSDDH
-USE YOMVAR   , ONLY : LAVCGL   ,NBGVECS  ,LWRISIGB ,CFNSIGB  ,LMPCGL, LMODERR
+USE YOMVAR   , ONLY :        LMPCGL, LMODERR
 USE YOMJG    , ONLY : NJBVERB  ,LJBENER
 USE YOMWAVELET , ONLY : LJBWAVELET
 USE YOMSIMPHL, ONLY : LRAYSP
@@ -143,25 +143,77 @@ USE YOMSIMPHL, ONLY : LRAYSP
 !        R. El Khatib  : 01-08-07  Pruning options
 !        F. Taillefer  : 02-03-30  SUSCAL not called if conf 7*
 !        Y. Tremolet   : 02-08-14 Moved SUALCTV here.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-! * LOCAL CHARACTER SCALARS:
-CHARACTER*35 CLINE
+CHARACTER (LEN = 35) ::  CLINE
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: ICONF, IFACTD, IFACTR, INIMES
+INTEGER(KIND=JPIM) :: ICONF, IFACTD, IFACTR, INIMES
 
-! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLIMST, LLSHW, LLVEQ, LL2D
 
-! * LOCAL REAL SCALARS:
-REAL_B :: ZLATI
+REAL(KIND=JPRB) :: ZLATI
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "preppcm.intfb.h"
+#include "sualcan.intfb.h"
+#include "sualcos.intfb.h"
+#include "sualctv.intfb.h"
+#include "sualfoutc.intfb.h"
+#include "sualges.intfb.h"
+#include "suallr.intfb.h"
+#include "sualmdh.intfb.h"
+#include "sualspa.intfb.h"
+#include "sualspa1.intfb.h"
+#include "sualtdh.intfb.h"
+#include "subfpos.intfb.h"
+#include "sucfu.intfb.h"
+#include "sudif.intfb.h"
+#include "sudil.intfb.h"
+#include "sudyn.intfb.h"
+#include "suecges.intfb.h"
+#include "sugem.intfb.h"
+#include "sugem1a.intfb.h"
+#include "sugem2.intfb.h"
+#include "sugrib.intfb.h"
+#include "suinfce.intfb.h"
+#include "suios.intfb.h"
+#include "sujbbal.intfb.h"
+#include "sujbcov.intfb.h"
+#include "sujbwavelet.intfb.h"
+#include "sujq.intfb.h"
+#include "sulap.intfb.h"
+#include "sulcz.intfb.h"
+#include "sulfi.intfb.h"
+#include "sumcc.intfb.h"
+#include "sumddh.intfb.h"
+#include "sumode3.intfb.h"
+#include "sumoderr.intfb.h"
+#include "sump.intfb.h"
+#include "suoph.intfb.h"
+#include "suphy.intfb.h"
+#include "suphyds.intfb.h"
+#include "supp.intfb.h"
+#include "surand1.intfb.h"
+#include "surcoftc.intfb.h"
+#include "sures.intfb.h"
+#include "surinc.intfb.h"
+#include "surot.intfb.h"
+#include "susc2a.intfb.h"
+#include "susc2b.intfb.h"
+#include "suscal.intfb.h"
+#include "susimpr.intfb.h"
+#include "suskf.intfb.h"
+#include "sutrans.intfb.h"
+#include "suvert.intfb.h"
+#include "suxfu.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SU0YOMB',0,ZHOOK_HANDLE)
 CALL GSTATS(1902,0)
 CLINE='----------------------------------'
 
@@ -262,7 +314,7 @@ ENDIF
 IF (NCONF == 911) THEN
   WRITE(NULOUT,*) '---- Set up dilatation matrix -----',CLINE
   CALL SUDIL(NSMAX,NSMIN,NDGLG,NDGNH,NULDILA,NULCONT,NULOUT,RSTRET,LLIMST,&
-   &INIMES,IFACTD)
+   & INIMES,IFACTD)  
   STOP
 ENDIF
 IF (NCONF == 912) THEN
@@ -442,5 +494,5 @@ CALL GSTATS(1902,1)
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SU0YOMB',1,ZHOOK_HANDLE)
 END SUBROUTINE SU0YOMB

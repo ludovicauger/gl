@@ -1,6 +1,6 @@
 SUBROUTINE read_obsmap(log_io, retcode,obs)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE yomvirt, only : vnproc, vnprocA, vnprocB
 USE yomparallel, only : myproc, nproc
@@ -12,20 +12,20 @@ USE yomkeys, only : jp_key_seqno, jp_key_dest_proc,&
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in)              :: log_io
-INTEGER_M, intent(out)             :: retcode
-INTEGER_M, intent(inout), optional :: obs(:,:)
+INTEGER(KIND=JPIM), intent(in)              :: log_io
+INTEGER(KIND=JPIM), intent(out)             :: retcode
+INTEGER(KIND=JPIM), intent(inout), optional :: obs(:,:)
 
 ! === END OF INTERFACE BLOCK ===
 character(len=len(magic_omap)) magic_word
-INTEGER_M :: io, rc
-INTEGER_M :: NANDAT, NANTIM
-INTEGER_M :: i_vnproc, i_vnprocA, i_vnprocB
-INTEGER_M :: Creation_Time, Creation_Date
-INTEGER_M :: max_number_of_obs
+INTEGER(KIND=JPIM) :: io, rc
+INTEGER(KIND=JPIM) :: NANDAT, NANTIM
+INTEGER(KIND=JPIM) :: i_vnproc, i_vnprocA, i_vnprocB
+INTEGER(KIND=JPIM) :: Creation_Time, Creation_Date
+INTEGER(KIND=JPIM) :: max_number_of_obs
 logical omap_file_ok
-INTEGER_M, allocatable :: tmp(:)
-INTEGER_M :: icols
+INTEGER(KIND=JPIM), allocatable :: tmp(:)
+INTEGER(KIND=JPIM) :: icols
 
 retcode = 0
 max_number_of_obs = 0
@@ -178,8 +178,8 @@ CONTAINS
 SUBROUTINE distr(table)
 USE MPL_MODULE
 implicit none
-INTEGER_M, intent(inout) :: table(:)
-INTEGER_M :: n
+INTEGER(KIND=JPIM), intent(inout) :: table(:)
+INTEGER(KIND=JPIM) :: n
 if (nproc == 1) return
 n = size(table)
 if (myproc > 1) table(:) = 0
@@ -189,7 +189,7 @@ END SUBROUTINE distr
 SUBROUTINE distr_obs
 USE MPL_MODULE
 implicit none
-INTEGER_M :: n, dim1_obs
+INTEGER(KIND=JPIM) :: n, dim1_obs
 if (nproc == 1) return
 n = 0
 if (myproc == 1) n = max_number_of_obs

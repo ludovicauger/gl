@@ -4,20 +4,20 @@ SUBROUTINE print_obs(log_io,&
      &obs, dim1_obs, number_of_obs,&
      &title, is_hollerith)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
 
-INTEGER_M, intent(in) :: log_io
-INTEGER_M, intent(in) :: nfirst_to_print
+INTEGER(KIND=JPIM), intent(in) :: log_io
+INTEGER(KIND=JPIM), intent(in) :: nfirst_to_print
 character,intent(in):: message*(*)
-INTEGER_M, intent(in) :: dim1_obs, number_of_obs
-INTEGER_M, intent(in) :: obs(dim1_obs, number_of_obs)
+INTEGER(KIND=JPIM), intent(in) :: dim1_obs, number_of_obs
+INTEGER(KIND=JPIM), intent(in) :: obs(dim1_obs, number_of_obs)
 character*(*), intent(in), optional :: title(:)
 logical, intent(in), optional :: is_hollerith(:)
 ! === END OF INTERFACE BLOCK ===
-INTEGER_M :: n, k, i, j, dim1
+INTEGER(KIND=JPIM) :: n, k, i, j, dim1
 character*80 fmt
 character*4  c
 

@@ -13,7 +13,6 @@ SUBROUTINE SUALLT
 !     Explicit arguments :  None
 !     --------------------
 
-
 !     Implicit arguments :
 !     --------------------
 !        Common  YOMDIM
@@ -38,6 +37,7 @@ SUBROUTINE SUALLT
 !     Modifications.
 !     --------------
 !        Original : 88-05-19
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !        Modifications:
 !      Modified 91-07-03 by Philippe Courtier cleaning
@@ -56,23 +56,20 @@ SUBROUTINE SUALLT
 !      Modified 03-09-30 by C. Fischer - introduce Aladin mean wind profiles
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : NSTART   ,NSTOP    ,LRUBC    ,LSLAG    ,NCONF    ,&
-           &LELAM
-USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
+USE YOMCT0   , ONLY :    NSTOP    ,LRUBC    ,LSLAG    ,NCONF    ,&
+ & LELAM  
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NFTHER   ,NFD2D    ,NFC2D    ,&
-           &NFLSUR   ,NSPEC2   ,NS3D     ,NS2D     ,LSPT     ,&
-           &NPROMA   ,&
-           &NFLEVG   ,NGPBLKS  ,NFLEVL
+USE YOMDIM   , ONLY : NFTHER   ,NFD2D    ,&
+ & NFLSUR   ,NSPEC2   ,NS3D     ,NS2D     ,LSPT     ,&
+ & NPROMA   ,&
+ & NFLEVG   ,NGPBLKS  ,NFLEVL  
 USE YOMSP    , ONLY : SP5A3    ,SP5A2    ,&
-           &SP5VOR   ,SP5DIV   ,SP5HV    ,SP5T     ,SP5Q     ,&
-           &SP5O3    ,SP5W     ,SP5S     ,SP5D2D   ,&
-           &SP5SP    ,SP5VELT1 ,SP5GFL   ,SP5A1    ,SP5UB    ,SP5VB
-USE YOMNMIA  , ONLY : NITNMI
-USE YOMGEM   , ONLY : NGPTOT
-USE YOMMP    , ONLY : NPSP
+ & SP5VOR   ,SP5DIV   ,SP5HV    ,SP5T     ,SP5Q     ,&
+ & SP5O3    ,SP5W     ,SP5S     ,SP5D2D   ,&
+ & SP5SP    ,SP5VELT1 ,SP5GFL   ,SP5A1    ,SP5UB    ,SP5VB  
 USE YOMTRSL  , ONLY : NLENGTSLB,TRAJSL
 USE YOMVAR   , ONLY : L3DFGAT, LMODERR
 USE YOMGRB, ONLY: NGRBSP3, NGRBSP2
@@ -91,14 +88,15 @@ USE SPECTRAL_FIELDS
 
 IMPLICIT NONE
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: IFLDS, IPT,IOFF
+INTEGER(KIND=JPIM) ::  IPT,IOFF
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1.    ALLOCATE SPACE FOR ARRAYS.
 !              --------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUALLT',0,ZHOOK_HANDLE)
 IF (.NOT.ALLOCATED(SP5A3)) THEN
   ALLOCATE(SP5A3(NFLSUR,NSPEC2,NS3D))
 ENDIF
@@ -140,7 +138,6 @@ IF(YI%LSP) THEN
 ELSE
   SP5S => SP5A3(1:1,1:1,1)
 ENDIF
-
 
 IF (.NOT.ALLOCATED(SP5A2)) THEN
   ALLOCATE(SP5A2(NSPEC2,NS2D))
@@ -207,5 +204,5 @@ ENDIF
 !     ------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',9I8)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUALLT',1,ZHOOK_HANDLE)
 END SUBROUTINE SUALLT

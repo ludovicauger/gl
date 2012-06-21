@@ -43,44 +43,39 @@ SUBROUTINE GPPWC(KPROMA,KSTART,KPROF,KFLEV,PWCH,PQ,PRXP)
 !     Modifications.
 !     --------------
 !        Original : 92-06-08
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NPPM
 USE YOMCST   , ONLY : RG
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWCH(KPROMA,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRXP(KPROMA,0:KFLEV,NPPM) 
+INTEGER(KIND=JPIM) :: JL, JLEV
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFLEV
-INTEGER_M :: KPROF
-INTEGER_M :: KPROMA
-INTEGER_M :: KSTART
-
-
-REAL_B :: PWCH  (KPROMA,0:KFLEV)
-REAL_B :: PQ    (KPROMA,  KFLEV)
-REAL_B :: PRXP(KPROMA,0:KFLEV,NPPM)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JL, JLEV
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZDELP, ZRGI
-
+REAL(KIND=JPRB) :: ZDELP, ZRGI
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTES HALF LEVEL PWC
 !              -----------------------
 
-ZRGI=_ONE_/RG
+IF (LHOOK) CALL DR_HOOK('GPPWC',0,ZHOOK_HANDLE)
+ZRGI=1.0_JPRB/RG
 DO JL=KSTART,KPROF
-  PWCH(JL,0)=_ZERO_
+  PWCH(JL,0)=0.0_JPRB
 ENDDO
 DO JLEV=1,KFLEV
   DO JL=KSTART,KPROF
@@ -91,5 +86,5 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('GPPWC',1,ZHOOK_HANDLE)
 END SUBROUTINE GPPWC

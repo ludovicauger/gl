@@ -1,7 +1,7 @@
-SUBROUTINE EWRTSV (PVEIG,KEIG)
+SUBROUTINE EWRTSV (YD_PVEIG,KEIG)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVAR   , ONLY : NSIM4D, LTWLCZ, LTWGRA
@@ -10,7 +10,6 @@ USE CONTROL_VECTORS
 #ifdef DOC
 
 !**** *EWRTSV*
-
 
 !     Purpose.
 !     --------
@@ -46,29 +45,34 @@ USE CONTROL_VECTORS
 !        Original   : 98-05-13
 !        Modified 02-03-13 by C. Fischer: merge ecain* into cain*
 !        Modified 03-04-07 by C. Fischer: adapt to control_vector
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 !     ------------------------------------------------------------------
-INTEGER_M :: KEIG
-TYPE(control_vector) :: PVEIG
-REAL_B :: ZNORM
-INTEGER_M :: idum
+TYPE(CONTROL_VECTOR)               :: YD_PVEIG ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM),INTENT(IN)    :: KEIG 
+REAL(KIND=JPRB) :: ZNORM
+INTEGER(KIND=JPIM) :: idum
 
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLTWGRA
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "cain.intfb.h"
+#include "scaas.intfb.h"
+#include "stepo.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('EWRTSV',0,ZHOOK_HANDLE)
 idum=-999
 WRITE(NULOUT,'('' >> Sub EWRTSV <<'')')
 WRITE(NULOUT,*) "EWRTSV : ecriture en fic ALADIN"
-call SCAAS(idum,PVEIG,PVEIG,ZNORM)
+call SCAAS(idum,YD_PVEIG,YD_PVEIG,ZNORM)
 write(nulout,*) "EWRTSV : norme initiale = ",znorm
-call CAIN(PVEIG)
+call CAIN(YD_PVEIG)
 LTWLCZ=.TRUE.
 LLTWGRA=LTWGRA
 LTWGRA=.FALSE.
@@ -77,5 +81,5 @@ call STEPO("A00000000")
 LTWLCZ=.FALSE.
 
 !     -----------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('EWRTSV',1,ZHOOK_HANDLE)
 END SUBROUTINE EWRTSV

@@ -1,7 +1,6 @@
 MODULE YOMWM
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -14,10 +13,7 @@ SAVE
 
 ! FTHSOR(NGPTOT)           LONG WAVES RADIATION FLUX AT THE TOP
 
-REAL_B,ALLOCATABLE:: FTHSOR(:)
-
-
-
+REAL(KIND=JPRB),ALLOCATABLE:: FTHSOR(:)
 
 !    -----------------------------------------------------------------
 

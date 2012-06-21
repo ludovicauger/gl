@@ -2,14 +2,15 @@
 Operational Daily Analysis and First Guess Archiving.
 Model levels
 
-Fujitsu test suite.
-
 %include <marsman.h>
 %end
 %include <qsub.h>
 # QSUB -lT 520
 # QSUB -lt 500
 # QSUB -lM 200Mb
+# @ user_priority = %PRIORITY%
+
+%include <step1.h>
 
 %include <config.h>
 %include <rcp.h>
@@ -28,6 +29,21 @@ cat  >$TMPDIR/anml  <<\_eof_anml
 _eof_anml
 chmod u+x $TMPDIR/*
 
+set -a
+PERIOD_4D=%PERIOD_4D%
+WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+set +a
+
+if [[ $IFSMODE = hybrid_4d3d ]] ; then
+  if [[ $STREAM = SCDA ]] ; then
+    IFSMODE=$HY_MODE
+    UPTRAJ_FCE=$HY_UPTRAJ_FCE
+  else
+    IFSMODE=4d_inc
+  fi
+fi
+
 #========================================================================
 #  Archive model level fields
 #========================================================================
@@ -39,3 +55,4 @@ cd ..
 rm -r $TMPDIR
 
 %include <endt.h>
+%include <step2.h>

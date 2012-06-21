@@ -1,5 +1,5 @@
 :
-#mkabs_scat      version:  20010808
+#mkabs_scat      version:  20030411
 #=============================================
 #
 #    Script mkabs_scat                                                     
@@ -29,32 +29,25 @@ set -v
 #=============================================
 set +v
 
-libselect -r64
-
-for image in bufr_qscat qscat_filter_bufr25km qscat25to50km timesort ; do
+for image in qsca_split bufr_qscat qscat_filter_bufr25km qscat25to50km dcone_qc timesort ; do
   ar xv $LIBS/libscat.a $image.o
 
-  if [ $SCHOST = vpp5000 ] ; then
+  if [[ $ARCH = @(ibm_power4|rs6000) ]] ; then
+    if [[ $ARCH = ibm_power4 ]] ; then
+      LDRFLG="-b64 -bmaxstack:0x8000000000 -qsmp=omp"
+    else
+      LDRFLG="-bmaxdata:0x70000000 -qsmp=noauto"
+    fi
 
-    $FRT -Ad -Wl,-m -X9  \
-      -o ${BINS}/an/$image $image.o \
-      -L$LIBS -lscat -lifsaux $EMOSLIB $ECLIB -lmpvp \
-      -lssl2vp > ${LOGS}/$image.loadmap
-
-  elif [[ $ARCH = fujitsu ]] ; then
-   
-    $FRT -Ad -Wl,-m -X9  \
-      -o ${BINS}/an/$image $image.o \
-      -L$LIBS -lscat -lifsaux $EMOSLIB $ECLIB \
-      -lblas -lmpe3.2 -lcvp \
-      -L/opt/tools/lib -lmp2.2.1x -lssl2vp > ${LOGS}/$image.loadmap
+    $LD $LDRFLG -o ${BINS}/an/$image $image.o \
+        -L$LIBS  -lscat -lifsaux -lec -lemos -lessl -lmpi -ldummy \
+                 -lblas -lodbdummy \
+        -bloadmap:${LOGS}/$image.loadmap \
+        -bmap:${LOGS}/$image.loadmap
 
   else
-
-    $FRT -o ${BINS}/an/$image $image.o -mips4 -Wl,-m \
-       -L$LIBS -lscat -lifsaux -lec -lemos -lmpi -ldummy -lblas \
-               -lodbdummy -lgen -lfpe > ${LOGS}/$image.loadmap
-
+    echo "unknown architecture $ARCH"
+    exit 1
   fi
 
   cat  ${LOGS}/$image.loadmap

@@ -1,7 +1,7 @@
 SUBROUTINE INCLI4
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,NFLEVG   ,NSMAX
 USE YOMCT0   , ONLY : NQUAD
@@ -9,11 +9,10 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMCST   , ONLY : RG
 USE YOMLEG   , ONLY : RMU
 USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,&
-           &NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00
+ & NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00  
 USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
-           &NTPMER   ,NTPLAC   ,NTPGLA   ,SMASK    ,SMANQ    ,&
-           &SVEG     ,SFCZ0    ,STHER    ,SALBN    ,SALBX    ,&
-           &SALBD    ,SRSMN    ,SRSMX    ,SRSMD    ,SZZ0U    ,SZZ0D
+ & NTPMER   ,NTPLAC   ,NTPGLA   ,SMASK    ,SMANQ    ,&
+ & SVEG     ,SFCZ0    ,STHER    ,SALBN    ,SALBX    ,SRSMN    ,SRSMX    ,SRSMD    ,SZZ0U    ,SZZ0D  
 
 #ifdef DOC
 !**** *INCLI4*
@@ -98,6 +97,7 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 !     D. Giard 01-11-15 reduced memory cost; better consistency between masks
 !     D. Giard 01-11-23 add lake type
 !    R. El Khatib : 03-08-18 Roughness lengths not packed
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 #endif
 
@@ -110,47 +110,49 @@ IMPLICIT NONE
 !          grid required by interpolation (4 or 12 points -> 2/2)
 #endif
 
-!     LOCAL INTEGER PARAMETERS
-INTEGER_M :: JPBX
-INTEGER_M :: JPBY
-INTEGER_M :: JPNVAR
+INTEGER(KIND=JPIM) :: JPBX
+INTEGER(KIND=JPIM) :: JPBY
+INTEGER(KIND=JPIM) :: JPNVAR
 
 PARAMETER(JPNVAR=5,JPBX=2,JPBY=2)
 
+REAL(KIND=JPRB) :: ZDTA(NDATX,NDATY,2),ZDES(NDATX,NDATY)
+REAL(KIND=JPRB) :: ZFLD(NDATX+2*JPBX,NDATY+2*JPBY,0:2)
+REAL(KIND=JPRB) ,ALLOCATABLE :: ZAUX(:)
+REAL(KIND=JPRB) :: ZRES(NDGLG*NDLON,-2:JPNVAR+3),ZCMP(NDGLG*NDLON,0:JPNVAR)&
+ & ,ZLSM(NDGLG*NDLON),ZMSK(NDGLG*NDLON)&
+ & ,ZBO(NDGLG+1),ZLONG(NDGLG),ZMU(NDGLG*NDLON),ZSLA(NDGLG*NPINT)&
+ & ,ZSLO(NDLON*NPINT,NDGLG),ZCLO(NDLON*NPINT,NDGLG)  
+REAL(KIND=JPRB) ,ALLOCATABLE :: ZCMS(:,:)
+CHARACTER :: CLPREF(-2:JPNVAR+3)*8,CLSUFF(-2:JPNVAR+3)*12
+CHARACTER :: CLNOMC*16,CLNOMF*10,CLFORM*12
 
-REAL_B :: ZDTA(NDATX,NDATY,2),ZDES(NDATX,NDATY)
-REAL_B :: ZFLD(NDATX+2*JPBX,NDATY+2*JPBY,0:2)
-REAL_B ,ALLOCATABLE :: ZAUX(:)
-REAL_B :: ZRES(NDGLG*NDLON,-2:JPNVAR+3),ZCMP(NDGLG*NDLON,0:JPNVAR)&
-        &,ZLSM(NDGLG*NDLON),ZMSK(NDGLG*NDLON)&
-        &,ZBO(NDGLG+1),ZLONG(NDGLG),ZMU(NDGLG*NDLON),ZSLA(NDGLG*NPINT)&
-        &,ZSLO(NDLON*NPINT,NDGLG),ZCLO(NDLON*NPINT,NDGLG)
-REAL_B ,ALLOCATABLE :: ZCMS(:,:)
-CHARACTER CLPREF(-2:JPNVAR+3)*8,CLSUFF(-2:JPNVAR+3)*12
-CHARACTER CLNOMC*16,CLNOMF*10,CLFORM*12
+INTEGER(KIND=JPIM) :: IARI, IARP, IC, ICF, ICN, ICO, IDATX, IDATY, IINF,&
+ & IIQ, IJQ, ILENE, ILENT, IMES, INIV, &
+ & INUM, IREP, IV, IX, IY, IZ, J, JF, JJ  
+INTEGER(KIND=JPIM) :: INGRIG,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IARI, IARP, IC, ICF, ICN, ICO, IDATX, IDATY, IINF,&
-             &IIQ, IJQ, ILENE, ILENT, IMES, INIV, &
-             &INUM, IREP, IV, IX, IY, IZ, J, JF, JJ
-INTEGER_M :: INGRIG,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLCOSP, LLIMST, LLPOLE
 LOGICAL :: LLPACK(-2:JPNVAR+3)
 
-!     LOCAL REAL SCALARS
-REAL_B :: Z0, ZA, ZEPS, ZFZ, ZL, ZR, ZU, ZV, ZVI
+REAL(KIND=JPRB) :: Z0, ZA, ZEPS, ZFZ, ZL, ZR, ZU, ZV, ZVI
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
+#include "chien.intfb.h"
+#include "chk923.intfb.h"
+#include "geo923.intfb.h"
+#include "inter10.intfb.h"
+#include "inter8.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !     1. SET INITIAL VALUES.
 !        -------------------
 
-
 !     1.1 Dimensions for data and interpolation.
 
+IF (LHOOK) CALL DR_HOOK('INCLI4',0,ZHOOK_HANDLE)
 ICO=NPINT*NPINT
 IJQ=NDGLG*NPINT
 IIQ=NDLON*NPINT
@@ -201,10 +203,10 @@ LLCOSP=.FALSE.
 !    2.2 Open file
 
 CALL FAITOU(IREP,INUM,.TRUE.,CLNOMF,'OLD',.TRUE.,LLIMST,&
-           &IMES,IARP,IARI,CLNOMC)
+ & IMES,IARP,IARI,CLNOMC)  
 CALL CHIEN(CLNOMC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,&
-          &NDGLG,NDLON,NLOENG,NMENG,RMU,NHTYP,NFLEVG,VP00,VALH,VBH,&
-          &NQUAD,IINF,NDGSAG,NDGENG,ZEPS,LLPOLE,NULOUT)
+ & NDGLG,NDLON,NLOENG,NMENG,RMU,NHTYP,NFLEVG,VP00,VALH,VBH,&
+ & NQUAD,IINF,NDGSAG,NDGENG,ZEPS,LLPOLE,NULOUT)  
 IF (LLPOLE) CALL ABOR1(' CLIM. FILES MUST NOT HAVE POLES !')
 
 !    2.3 Read useful fields, including initial values for some ones
@@ -262,37 +264,37 @@ DO JJ=JPBY+1,JPBY+NDATY
     IX=J -JPBX
     IY=JJ-JPBY
     IF (ZDTA(IX,IY,1) <= SMANQ) THEN
-      ZFLD(J,JJ,0)= _ONE_
+      ZFLD(J,JJ,0)= 1.0_JPRB
     ELSE
-      ZFLD(J,JJ,0)= _ZERO_
+      ZFLD(J,JJ,0)= 0.0_JPRB
     ENDIF
     ZFLD(J,JJ,1)= ZDTA(IX,IY,1)
     IF (ZDTA(IX,IY,1) < SVEG) THEN
-      ZDES(IX,IY)= _ONE_
+      ZDES(IX,IY)= 1.0_JPRB
     ELSE
-      ZDES(IX,IY)= _ZERO_
+      ZDES(IX,IY)= 0.0_JPRB
     ENDIF
   ENDDO
 ENDDO
 
 ! Output grid (sea mask)
 DO J=1,ILENE
-  ZMSK(J)= _ONE_-ZLSM(J)
+  ZMSK(J)= 1.0_JPRB-ZLSM(J)
 ENDDO
 
 !     3.3 Interpolations
 
 ! Interpolation of mask (missing or suspect data)
 CALL INTER8(NDGLG,NDLON,IDATY,IDATX,1,NPINT,ILENE,ICO,IJQ,IIQ,&
-           &NLOENG(1),ILENT,ZCMP(1,0),ZFLD(1,1,0),&
-           &ZSLA,ZSLO,ZCLO)
+ & NLOENG(1),ILENT,ZCMP(1,0),ZFLD(1,1,0),&
+ & ZSLA,ZSLO,ZCLO)  
 
 ! Interpolation of fields, with mask
 ALLOCATE ( ZCMS(ILENT,0:ICN) )
 CALL INTER10(NDGLG,NDLON,IDATY,IDATX,ICN,NPINT,ILENE,ICO,IJQ,IIQ,&
-            &NLOENG(1),ILENT,ZCMP(1,ICF),ZCMS(1,1),ZFLD(1,1,1),&
-            &ZSLA,ZSLO,ZCLO,&
-            &ZFLD(1,1,0),ZCMP(1,0),ZMSK,ZCMS(1,0),SMASK)
+ & NLOENG(1),ILENT,ZCMP(1,ICF),ZCMS(1,1),ZFLD(1,1,1),&
+ & ZSLA,ZSLO,ZCLO,&
+ & ZFLD(1,1,0),ZCMP(1,0),ZMSK,ZCMS(1,0),SMASK)  
 DO JF=ICF,ICF+ICN-1
   IC=JF-ICF+1
   DO J=1,ILENE
@@ -341,10 +343,10 @@ DO JJ=JPBY+1,JPBY+NDATY
     IX=J -JPBX
     IY=JJ-JPBY
     IF (ZDTA(IX,IY,1) < ZEPS .OR. ZDES(IX,IY) >= SMASK) THEN
-      ZFLD(J,JJ,0)= _ONE_
-      ZFLD(J,JJ,1)= SMANQ -_ONE_
+      ZFLD(J,JJ,0)= 1.0_JPRB
+      ZFLD(J,JJ,1)= SMANQ -1.0_JPRB
     ELSE
-      ZFLD(J,JJ,0)= _ZERO_
+      ZFLD(J,JJ,0)= 0.0_JPRB
       ZFLD(J,JJ,1)= LOG(ZDTA(IX,IY,1))
     ENDIF
   ENDDO
@@ -352,22 +354,22 @@ ENDDO
 
 ! Output grid (sea + desert mask)
 DO J=1,ILENE
-  ZMSK(J)= _ONE_-ZLSM(J)*MAX(_ZERO_,SIGN(_ONE_,ZRES(J,1)-SVEG))
+  ZMSK(J)= 1.0_JPRB-ZLSM(J)*MAX(0.0_JPRB,SIGN(1.0_JPRB,ZRES(J,1)-SVEG))
 ENDDO
 
 !     4.3 Interpolations
 
 ! Interpolation of mask (missing or suspect data)
 CALL INTER8(NDGLG,NDLON,IDATY,IDATX,1,NPINT,ILENE,ICO,IJQ,IIQ,&
-           &NLOENG(1),ILENT,ZCMP(1,0),ZFLD(1,1,0),&
-           &ZSLA,ZSLO,ZCLO)
+ & NLOENG(1),ILENT,ZCMP(1,0),ZFLD(1,1,0),&
+ & ZSLA,ZSLO,ZCLO)  
 
 ! Interpolation of fields, with mask
 ALLOCATE ( ZCMS(ILENT,0:ICN) )
 CALL INTER10(NDGLG,NDLON,IDATY,IDATX,ICN,NPINT,ILENE,ICO,IJQ,IIQ,&
-            &NLOENG(1),ILENT,ZCMP(1,ICF),ZCMS(1,1),ZFLD(1,1,1),&
-            &ZSLA,ZSLO,ZCLO,&
-            &ZFLD(1,1,0),ZCMP(1,0),ZMSK,ZCMS(1,0),SMASK)
+ & NLOENG(1),ILENT,ZCMP(1,ICF),ZCMS(1,1),ZFLD(1,1,1),&
+ & ZSLA,ZSLO,ZCLO,&
+ & ZFLD(1,1,0),ZCMP(1,0),ZMSK,ZCMS(1,0),SMASK)  
 DO JF=ICF,ICF+ICN-1
   IC=JF-ICF+1
   DO J=1,ILENE
@@ -416,9 +418,9 @@ DO JJ=JPBY+1,JPBY+NDATY
     IX=J -JPBX
     IY=JJ-JPBY
     IF (ZDTA(IX,IY,1) <= SMANQ .OR. ZDES(IX,IY) >= SMASK) THEN
-      ZFLD(J,JJ,0)= _ONE_
+      ZFLD(J,JJ,0)= 1.0_JPRB
     ELSE
-      ZFLD(J,JJ,0)= _ZERO_
+      ZFLD(J,JJ,0)= 0.0_JPRB
     ENDIF
     ZFLD(J,JJ,1)= ZDTA(IX,IY,1)
   ENDDO
@@ -430,15 +432,15 @@ ENDDO
 
 ! Interpolation of mask (missing or suspect data)
 CALL INTER8(NDGLG,NDLON,IDATY,IDATX,1,NPINT,ILENE,ICO,IJQ,IIQ,&
-           &NLOENG(1),ILENT,ZCMP(1,0),ZFLD(1,1,0),&
-           &ZSLA,ZSLO,ZCLO)
+ & NLOENG(1),ILENT,ZCMP(1,0),ZFLD(1,1,0),&
+ & ZSLA,ZSLO,ZCLO)  
 
 ! Interpolation of fields, with mask
 ALLOCATE ( ZCMS(ILENT,0:ICN) )
 CALL INTER10(NDGLG,NDLON,IDATY,IDATX,ICN,NPINT,ILENE,ICO,IJQ,IIQ,&
-            &NLOENG(1),ILENT,ZCMP(1,ICF),ZCMS(1,1),ZFLD(1,1,1),&
-            &ZSLA,ZSLO,ZCLO,&
-            &ZFLD(1,1,0),ZCMP(1,0),ZMSK,ZCMS(1,0),SMASK)
+ & NLOENG(1),ILENT,ZCMP(1,ICF),ZCMS(1,1),ZFLD(1,1,1),&
+ & ZSLA,ZSLO,ZCLO,&
+ & ZFLD(1,1,0),ZCMP(1,0),ZMSK,ZCMS(1,0),SMASK)  
 DO JF=ICF,ICF+ICN-1
   IC=JF-ICF+1
   DO J=1,ILENE
@@ -501,12 +503,12 @@ DO JJ=JPBY+1,JPBY+NDATY
     IX=J -JPBX
     IY=JJ-JPBY
     IF (ZDTA(IX,IY,1) <= SMANQ .OR. ZDTA(IX,IY,2) <= ZEPS &
-                      &.OR. ZDES(IX,IY) >= SMASK) THEN
-      ZFLD(J,JJ,0)= _ONE_
-      ZFLD(J,JJ,1)= SMANQ -_ONE_
-      ZFLD(J,JJ,2)= SMANQ -_ONE_
+       & .OR. ZDES(IX,IY) >= SMASK) THEN  
+      ZFLD(J,JJ,0)= 1.0_JPRB
+      ZFLD(J,JJ,1)= SMANQ -1.0_JPRB
+      ZFLD(J,JJ,2)= SMANQ -1.0_JPRB
     ELSE
-      ZFLD(J,JJ,0)= _ZERO_
+      ZFLD(J,JJ,0)= 0.0_JPRB
       ZFLD(J,JJ,1)= ZDTA(IX,IY,1)
       ZFLD(J,JJ,2)= ZDTA(IX,IY,1)/ZDTA(IX,IY,2)
     ENDIF
@@ -519,15 +521,15 @@ ENDDO
 
 ! Interpolation of mask (missing or suspect data)
 CALL INTER8(NDGLG,NDLON,IDATY,IDATX,1,NPINT,ILENE,ICO,IJQ,IIQ,&
-           &NLOENG(1),ILENT,ZCMP(1,0),ZFLD(1,1,0),&
-           &ZSLA,ZSLO,ZCLO)
+ & NLOENG(1),ILENT,ZCMP(1,0),ZFLD(1,1,0),&
+ & ZSLA,ZSLO,ZCLO)  
 
 ! Interpolation of fields, with mask
 ALLOCATE ( ZCMS(ILENT,0:ICN) )
 CALL INTER10(NDGLG,NDLON,IDATY,IDATX,ICN,NPINT,ILENE,ICO,IJQ,IIQ,&
-            &NLOENG(1),ILENT,ZCMP(1,ICF),ZCMS(1,1),ZFLD(1,1,1),&
-            &ZSLA,ZSLO,ZCLO,&
-            &ZFLD(1,1,0),ZCMP(1,0),ZMSK,ZCMS(1,0),SMASK)
+ & NLOENG(1),ILENT,ZCMP(1,ICF),ZCMS(1,1),ZFLD(1,1,1),&
+ & ZSLA,ZSLO,ZCLO,&
+ & ZFLD(1,1,0),ZCMP(1,0),ZMSK,ZCMS(1,0),SMASK)  
 DO JF=ICF,ICF+ICN-1
   IC=JF-ICF+1
   DO J=1,ILENE
@@ -547,7 +549,7 @@ DO J=1,ILENE
 
 !  Vegetation fraction (corrected with land fraction)
   ZVI= ZCMP(J,1)
-  ZVI= MAX(_ZERO_,MIN(_ONE_,ZVI))
+  ZVI= MAX(0.0_JPRB,MIN(1.0_JPRB,ZVI))
   ZV= MIN(ZRES(J,1),ZVI*ZRES(J,-1))
 
 !  Roughness length of vegetation
@@ -560,7 +562,7 @@ DO J=1,ILENE
 
 !  Leaf area index
   ZL= ZCMP(J,4)
-  ZL= MAX(_ZERO_,ZL)
+  ZL= MAX(0.0_JPRB,ZL)
 
 !  Minimum surface resistance
   ZR= ZCMP(J,5)
@@ -571,32 +573,32 @@ DO J=1,ILENE
 !  Set values over sea (no vegetation, albedo and roughness unchanged)
   IV= NINT(ZRES(J,0))
   IF (IV == NTPMER .OR. IV == NTPLAC) THEN
-    ZRES(J,1)= _ZERO_
-    ZRES(J,4)= _ZERO_
+    ZRES(J,1)= 0.0_JPRB
+    ZRES(J,4)= 0.0_JPRB
     ZRES(J,5)= SRSMX
     ZRES(J,6)= ZRES(J,2)
-    ZRES(J,7)= _ZERO_
+    ZRES(J,7)= 0.0_JPRB
     ZRES(J,8)= SALBN
   ELSE
 
 !  Correct if vegetation cover is not significant
     IF (IV == NTPGLA .OR. ZVI < SVEG) THEN
-      ZV = _ZERO_
+      ZV = 0.0_JPRB
       Z0= SZZ0D
       ZA = SALBN
-      ZL = _ZERO_
+      ZL = 0.0_JPRB
       ZR = SRSMD
     ENDIF
 
 !  Roughness length :
 !  contributions from vegetation, urban areas and desert ; scaling
     ZU = ZRES(J,-2)
-    Z0= ZFZ*(ZV*Z0 + ZU*SZZ0U + (_ONE_-ZU-ZV)*SZZ0D)
+    Z0= ZFZ*(ZV*Z0 + ZU*SZZ0U + (1.0_JPRB-ZU-ZV)*SZZ0D)
 
 !  Final values
     ZRES(J,1)= ZV
     ZRES(J,2)= SQRT(ZRES(J,2)**2 + Z0**2)
-    ZRES(J,3)= MIN(SALBX,MAX(SALBN,(_ONE_-ZV)*ZRES(J,3)+ZV*ZA))
+    ZRES(J,3)= MIN(SALBX,MAX(SALBN,(1.0_JPRB-ZV)*ZRES(J,3)+ZV*ZA))
     ZRES(J,4)= ZL
     ZRES(J,5)= MIN(SRSMX,MAX(SRSMN,ZR))
     ZRES(J,6)= ZRES(J,2)*STHER
@@ -610,7 +612,6 @@ ENDDO
 
 !     4. WRITING FIELDS IN ARPEGE CLIM FILE, THEN CHECKING.
 !     -----------------------------------------------------
-
 
 CLPREF(4)='SURF    '
 CLPREF(5)='SURF    '
@@ -647,5 +648,5 @@ CALL FAIRME(IREP,INUM,'KEEP')
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('INCLI4',1,ZHOOK_HANDLE)
 END SUBROUTINE INCLI4

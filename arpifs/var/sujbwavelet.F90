@@ -16,44 +16,52 @@ SUBROUTINE SUJBWAVELET
 !        D.Dent     : 00-09-01  MPE to MPL conversion
 !        M.Fisher   : 00-10-26  Distributed the matrices over PEs
 !      R. El Khatib : 01-08-07  Pruning options
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN,     ONLY : NULOUT, NULTMP
 USE YOMDIM,     ONLY : NFLEVG, NSMAX
-USE YOMCST,     ONLY : RPI
 USE YOMMP,      ONLY : MYPROC
-USE YOMCT0,     ONLY : NPROC   ,LELAM
+USE YOMCT0,     ONLY : NPROC   
 USE YOMTAG,     ONLY : MTAGFCE
-USE YOMMPI,     ONLY : MREALT
 USE YOMLAP,     ONLY : RLAPIN
 USE YOMGEM   , ONLY : VP00     ,VAH      ,VBH
-USE YOMJG,      ONLY : REDNMC  ,FCEMN    ,FGSCNM  ,LJBENER
+USE YOMJG,      ONLY : REDNMC  ,FCEMN    ,FGSCNM  
 USE YOMWAVELET, ONLY : N_WAVELET_SCALES, N_WAVELET_CUTOFFS,&
-                     &  WAVELET_FILTERS,  WAVELET_VCOR_STRUCT,&
-                     &  LJBWSTATS, VCORVO, VCORTPS, VCORD, VCORQ, VCORO3
+ & WAVELET_FILTERS,  WAVELET_VCOR_STRUCT,&
+ & LJBWSTATS, VCORVO, VCORTPS, VCORD, VCORQ, VCORO3  
 USE MPL_MODULE
 USE YOM_YGFL , ONLY : YO3
 
-
 IMPLICIT NONE
 
-INTEGER_M :: JSCALE, INP, INPP1, JN, IORIG, IDATE, ITIME, INBSET,&
-        &INSCALES, ICUTOFFS(100), IOMASTER, ITAG, ICUTOFF,&
-        &I_WAVELET_SCALES, JJ, ILV950, JL, IL, IPTOTG, ICUT, ILATS, ILEVS
+INTEGER(KIND=JPIM) :: JSCALE, INP, INPP1, JN, IORIG, IDATE, ITIME, INBSET,&
+ & INSCALES, ICUTOFFS(100), IOMASTER, ITAG, ICUTOFF,&
+ & I_WAVELET_SCALES, JJ, ILV950, JL, IL, IPTOTG, ICUT, ILATS, ILEVS  
 
-INTEGER_M, ALLOCATABLE :: INLONSG(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: INLONSG(:)
 
-CHARACTER CLID*10,CLCOM*70,CLFILE*40,CLV*40
+CHARACTER :: CLID*10,CLCOM*70,CLFILE*40,CLV*40
 
-REAL_B :: ZSTDEV(1), ZCOR(1,0:NSMAX), ZPRESF(NFLEVG+1), ZPRESH(0:NFLEVG+1), &
-        & ZFUDGE
+REAL(KIND=JPRB) :: ZSTDEV(1), ZCOR(1,0:NSMAX), ZPRESF(NFLEVG+1), ZPRESH(0:NFLEVG+1), &
+ & ZFUDGE  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "broadcreal.intfb.h"
+#include "gppre.intfb.h"
+#include "sujbwavallo.intfb.h"
+#include "sujbwavstats.intfb.h"
+#include "sujbwavtrans.intfb.h"
 
 !     -----------------------------------------------------------------
 
 !       Calculate Jb statistics from background or forecast differences
 
+IF (LHOOK) CALL DR_HOOK('SUJBWAVELET',0,ZHOOK_HANDLE)
 IF (LJBWSTATS) THEN
   CALL SUJBWAVSTATS
 ENDIF
@@ -81,14 +89,14 @@ ENDIF
 IF (MYPROC==IOMASTER) THEN
   READ (NULTMP) INSCALES
   IF (INSCALES > SIZE(ICUTOFFS))&
-   &CALL ABOR1 ('Too many wavelet scales in GSA file')
+   & CALL ABOR1 ('Too many wavelet scales in GSA file')  
 
   READ (NULTMP) ICUTOFFS(1:INSCALES)
 ENDIF
 IF (NPROC>1) THEN
-  CALL MPL_BROADCAST(INSCALES,ITAG,    IOMASTER)
+  CALL MPL_BROADCAST(INSCALES,ITAG,    IOMASTER,CDSTRING='SUJBWAVELET:')
   ITAG=ITAG+1
-  CALL MPL_BROADCAST(ICUTOFFS(1:INSCALES),ITAG,IOMASTER)
+  CALL MPL_BROADCAST(ICUTOFFS(1:INSCALES),ITAG,IOMASTER,CDSTRING='SUJBWAVELET:')
   ITAG=ITAG+1
 ENDIF
 
@@ -103,11 +111,11 @@ IF (I_WAVELET_SCALES /= N_WAVELET_SCALES) THEN
 ENDIF
 
 IF (ANY( N_WAVELET_CUTOFFS(1:N_WAVELET_SCALES)&
- &-ICUTOFFS(1+INSCALES-N_WAVELET_SCALES:INSCALES)&
- &/= 0)) THEN
+   & -ICUTOFFS(1+INSCALES-N_WAVELET_SCALES:INSCALES)&
+   & /= 0)) THEN  
   WRITE (NULOUT,*) 'FILE HAS CUTOFFS: ',ICUTOFFS(1:INSCALES)
   WRITE (NULOUT,*) 'EXPECTED CUTOFFS: ',&
-   &N_WAVELET_CUTOFFS(1:N_WAVELET_SCALES)
+   & N_WAVELET_CUTOFFS(1:N_WAVELET_SCALES)  
   CALL ABOR1 ('N_WAVELET_CUTOFFS INCOMPATIBLE WITH GSA FILE')
 ENDIF
 
@@ -125,7 +133,7 @@ DO JSCALE=N_WAVELET_SCALES,1,-1
   ENDIF
   IF (NPROC>1) THEN
     CALL BROADCREAL (WAVELET_FILTERS(INPP1+1:INP,JSCALE),&
-     &INP-INPP1,IOMASTER,ITAG)
+     & INP-INPP1,IOMASTER,ITAG)  
     ITAG=ITAG+1
   ENDIF
 ENDDO
@@ -152,7 +160,7 @@ CALL READ_POWERSPECTRUM ('SPECIFIC HUMIDITY'    , NFLEVG,FCEMN%Q,  FGSCNM%Q  )
 
 IF (YO3%LSP) THEN
   CALL READ_POWERSPECTRUM ('UNBALANCED OZONE',NFLEVG,FCEMN%O3,FGSCNM%O3 )
-ELSE IF (MYPROC==IOMASTER) THEN
+ELSEIF (MYPROC==IOMASTER) THEN
   READ(NULTMP) CLV
   IF (CLV=='UNBALANCED OZONE') THEN
     READ(NULTMP)
@@ -198,17 +206,17 @@ IF (YO3%LSP) ALLOCATE (VCORO3 (N_WAVELET_SCALES+1))
 DO JSCALE=N_WAVELET_SCALES+1,1,-1
   ICUTOFF = N_WAVELET_CUTOFFS(JSCALE)
   CALL SUJBWAVALLO (VCORVO (JSCALE),JSCALE,ICUTOFF,NFLEVG  ,&
-                  & 'VORTICITY')
+   & 'VORTICITY')  
   CALL SUJBWAVALLO (VCORTPS(JSCALE),JSCALE,ICUTOFF,NFLEVG+1,&
-                  & 'UNBALANCED T AND LNSP')
+   & 'UNBALANCED T AND LNSP')  
   CALL SUJBWAVALLO (VCORD  (JSCALE),JSCALE,ICUTOFF,NFLEVG  ,&
-                  & 'UNBALANCED DIVERGENCE')
+   & 'UNBALANCED DIVERGENCE')  
   CALL SUJBWAVALLO (VCORQ  (JSCALE),JSCALE,ICUTOFF,NFLEVG  ,&
-                  & 'SPECIFIC HUMIDITY')
+   & 'SPECIFIC HUMIDITY')  
   IF (YO3%LSP) THEN
     CALL SUJBWAVALLO (VCORO3(JSCALE),JSCALE,ICUTOFF,NFLEVG,'UNBALANCED OZONE')
 
-  ELSE IF (MYPROC==IOMASTER) THEN
+  ELSEIF (MYPROC==IOMASTER) THEN
     READ(NULTMP,END=1000) CLV
     IF (CLV=='UNBALANCED OZONE') THEN
 !       Skip past the ozone matrices
@@ -233,7 +241,7 @@ DO JSCALE=N_WAVELET_SCALES+1,1,-1
     ELSE
       BACKSPACE (NULTMP)
     ENDIF
-1000 CONTINUE
+    1000 CONTINUE
   ENDIF
 ENDDO
 
@@ -263,9 +271,9 @@ DO JJ=1,NFLEVG
   FCEMN%U(JJ) = 0.0_JPRB
   DO JN=0,NSMAX
     FCEMN%U(JJ)  = FCEMN%U(JJ) -0.5_JPRB * RLAPIN(JN)           &
-                       &  * (FCEMN%VO(JJ)**2)                   &
-                       &  * (2.0_JPRB * JN + 1.0_JPRB)          &
-                       &  / (FGSCNM%VOR(JJ,JN)*FGSCNM%VOR(JJ,JN))
+     & * (FCEMN%VO(JJ)**2)                   &
+     & * (2.0_JPRB * JN + 1.0_JPRB)          &
+     & / (FGSCNM%VOR(JJ,JN)*FGSCNM%VOR(JJ,JN))  
   ENDDO
   FCEMN%U(JJ) = SQRT(FCEMN%U(JJ))
 ENDDO
@@ -285,14 +293,14 @@ DO JJ=1,NFLEVG
   IL=MIN(JJ,ILV950)
 !         Do not try to understand this formula
   ZFUDGE=  (1.6_JPRB+REAL(IL,JPRB) / REAL(NFLEVG,JPRB) &
-        & *(1.3_JPRB-1.6_JPRB))* 0.00005_JPRB
+   & *(1.3_JPRB-1.6_JPRB))* 0.00005_JPRB  
   FCEMN%Z(JJ) = 0.0_JPRB
   DO JN=0,NSMAX
     FCEMN%Z(JJ) = FCEMN%Z(JJ) + (RLAPIN(JN)**2)            &
-                    &          *(ZFUDGE**2)                &
-                    &          *(FCEMN%VO(IL)**2)          &
-                    &          *(2.0_JPRB * JN + 1.0_JPRB) &
-                    &          /(FGSCNM%VOR(IL,JN)*FGSCNM%VOR(IL,JN))
+     & *(ZFUDGE**2)                &
+     & *(FCEMN%VO(IL)**2)          &
+     & *(2.0_JPRB * JN + 1.0_JPRB) &
+     & /(FGSCNM%VOR(IL,JN)*FGSCNM%VOR(IL,JN))  
   ENDDO
   FCEMN%Z(JJ) = SQRT(FCEMN%Z(JJ))
 ENDDO
@@ -313,68 +321,70 @@ FCEMN%PS     = REDNMC*FCEMN%PS
 !       Print some diagnostics to the log file
 
 WRITE(NULOUT,*) 'Background error standard deviations have been '//&
-               &'multiplied by REDNMC=',REDNMC
+ & 'multiplied by REDNMC=',REDNMC  
 WRITE(NULOUT,*) 'Jb preliminary vertical stdev profiles:'
 WRITE(NULOUT,*) ' unbal ps : ',FCEMN%PSU*VP00
 WRITE(NULOUT,*) ' total ps : ',FCEMN%PS *VP00
 IF(YO3%LSP)THEN
   WRITE(NULOUT,*) '       Vor      unbal Div  '//&
-   &'    Wind        mass    '//&
-   &'     T       unbal T    '//&
-   &'     Q       unbal O3'
+   & '    Wind        mass    '//&
+   & '     T       unbal T    '//&
+   & '     Q       unbal O3'  
   DO JJ=1,NFLEVG
     WRITE(NULOUT,'(I3,8(1X,G11.4))') JJ,FCEMN%VO(JJ),&
-     &FCEMN%D(JJ),FCEMN%U(JJ) ,FCEMN%Z(JJ),&
-     &FCEMN%T(JJ),FCEMN%TU(JJ),FCEMN%Q(JJ),&
-     &FCEMN%O3(JJ)
+     & FCEMN%D(JJ),FCEMN%U(JJ) ,FCEMN%Z(JJ),&
+     & FCEMN%T(JJ),FCEMN%TU(JJ),FCEMN%Q(JJ),&
+     & FCEMN%O3(JJ)  
   ENDDO
 ELSE
   WRITE(NULOUT,*) '       Vor      unbal Div  '//&
-   &'    Wind        mass    '//&
-   &'     T       unbal T    '//&
-   &'     Q'
+   & '    Wind        mass    '//&
+   & '     T       unbal T    '//&
+   & '     Q'  
   DO JJ=1,NFLEVG
     WRITE(NULOUT,'(I3,8(1X,G11.4))') JJ,FCEMN%VO(JJ),&
-     &FCEMN%D(JJ),FCEMN%U(JJ) ,FCEMN%Z(JJ),&
-     &FCEMN%T(JJ),FCEMN%TU(JJ),FCEMN%Q(JJ)
+     & FCEMN%D(JJ),FCEMN%U(JJ) ,FCEMN%Z(JJ),&
+     & FCEMN%T(JJ),FCEMN%TU(JJ),FCEMN%Q(JJ)  
   ENDDO
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUJBWAVELET',1,ZHOOK_HANDLE)
 
 CONTAINS
 
-SUBROUTINE SQRT_VCOR (PVC)
+SUBROUTINE SQRT_VCOR (YD_PVC)
 
 !           Calculate the symmetric square root and its inverse from
 !           the eigendecomposition
 
-TYPE (WAVELET_VCOR_STRUCT), INTENT(INOUT) :: PVC
+TYPE (WAVELET_VCOR_STRUCT), INTENT(INOUT) :: YD_PVC
 
-REAL_B :: ZMODES(PVC%NLEVS,PVC%NLEVS), ZSQRT
-INTEGER_M :: JMAT, JI, JJ, JK
+REAL(KIND=JPRB) :: ZMODES(YD_PVC%NLEVS,YD_PVC%NLEVS), ZSQRT
+INTEGER(KIND=JPIM) :: JMAT, JI, JJ, JK
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-DO JMAT=1,PVC%NPTOT
-  ZMODES(:,:) = PVC%MATS(:,:,JMAT)
+IF (LHOOK) CALL DR_HOOK('SQRT_VCOR',0,ZHOOK_HANDLE)
+DO JMAT=1,YD_PVC%NPTOT
+  ZMODES(:,:) = YD_PVC%MATS(:,:,JMAT)
 
-  PVC%MATS   (:,:,JMAT) = 0.0_JPRB
-  PVC%MATINVS(:,:,JMAT) = 0.0_JPRB
+  YD_PVC%MATS   (:,:,JMAT) = 0.0_JPRB
+  YD_PVC%MATINVS(:,:,JMAT) = 0.0_JPRB
 
-  DO JK=1,PVC%NLEVS
-    ZSQRT = SQRT(PVC%EVALS(JK,JMAT))
-    DO JJ=1,PVC%NLEVS
+  DO JK=1,YD_PVC%NLEVS
+    ZSQRT = SQRT(YD_PVC%EVALS(JK,JMAT))
+    DO JJ=1,YD_PVC%NLEVS
 !OCL NOVREC
-      DO JI=1,PVC%NLEVS
-        PVC%MATS(JI,JJ,JMAT)    =  PVC%MATS(JI,JJ,JMAT)&
-         & + ZMODES(JI,JK)*ZMODES(JJ,JK) / ZSQRT
-        PVC%MATINVS(JI,JJ,JMAT) =  PVC%MATINVS(JI,JJ,JMAT)&
-         & + ZMODES(JI,JK)*ZMODES(JJ,JK) * ZSQRT
+      DO JI=1,YD_PVC%NLEVS
+        YD_PVC%MATS(JI,JJ,JMAT)    =  YD_PVC%MATS(JI,JJ,JMAT)&
+         & + ZMODES(JI,JK)*ZMODES(JJ,JK) / ZSQRT  
+        YD_PVC%MATINVS(JI,JJ,JMAT) =  YD_PVC%MATINVS(JI,JJ,JMAT)&
+         & + ZMODES(JI,JK)*ZMODES(JJ,JK) * ZSQRT  
       ENDDO
     ENDDO
   ENDDO
 ENDDO
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SQRT_VCOR',1,ZHOOK_HANDLE)
 
 END SUBROUTINE SQRT_VCOR
 
@@ -384,27 +394,29 @@ SUBROUTINE READ_POWERSPECTRUM (CDID,KLEVS,PSTDEV,PCOR)
 !           correlation spectrum
 
 CHARACTER (LEN=*), INTENT(IN)  :: CDID
-INTEGER_M        , INTENT(IN)  :: KLEVS
-REAL_B           , INTENT(OUT) :: PSTDEV(:),PCOR(:,:)
+INTEGER(KIND=JPIM)        , INTENT(IN)  :: KLEVS
+REAL(KIND=JPRB)           , INTENT(OUT) :: PSTDEV(:),PCOR(:,:)
 
 CHARACTER (LEN=40) :: CLVAR
-REAL_B :: ZVAR
-REAL_B, ALLOCATABLE :: ZSPEC(:,:)
+REAL(KIND=JPRB) :: ZVAR
+REAL(KIND=JPRB), ALLOCATABLE :: ZSPEC(:,:)
 
-INTEGER_M :: INMAX, ILEVS, JLEV
+INTEGER(KIND=JPIM) :: INMAX, ILEVS, JLEV
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+IF (LHOOK) CALL DR_HOOK('READ_POWERSPECTRUM',0,ZHOOK_HANDLE)
 IF (MYPROC==IOMASTER) THEN
   READ (NULTMP) CLVAR
   IF (CLVAR/=CDID) THEN
     WRITE (NULOUT,*) 'sujbwavelet: Expected to read ''',&
-     &CDID,''', found ''',CLVAR,''''
+     & CDID,''', found ''',CLVAR,''''  
     CALL ABOR1 ('sujbwavelet: read unexpected variable')
   ENDIF
 
   READ (NULTMP) INMAX, ILEVS
   IF (INMAX<NSMAX .OR. ILEVS/=KLEVS) THEN
     WRITE (NULOUT,*) 'sujbwavelet: power spectrum stats resolution problem:',&
-                   & 'CDID=',CDID
+     & 'CDID=',CDID  
     WRITE (NULOUT,*) 'Spectral resolution: file=',INMAX,' model=',NSMAX
     WRITE (NULOUT,*) 'Vertical resolution: file=',ILEVS,' model=',KLEVS
     CALL ABOR1 ('sujbwavelet: problem reading power spectrum statistics')
@@ -412,7 +424,7 @@ IF (MYPROC==IOMASTER) THEN
 ENDIF
 
 IF (NPROC>1) THEN
-  CALL MPL_BROADCAST(INMAX,ITAG,IOMASTER)
+  CALL MPL_BROADCAST(INMAX,ITAG,IOMASTER,CDSTRING='READ_POWERSPECTRUM:')
   ITAG=ITAG+1
 ENDIF
 
@@ -435,7 +447,7 @@ ENDDO
 
 DEALLOCATE (ZSPEC)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('READ_POWERSPECTRUM',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_POWERSPECTRUM
 
 END SUBROUTINE SUJBWAVELET

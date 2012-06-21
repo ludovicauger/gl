@@ -1,5 +1,5 @@
 SUBROUTINE GRID_BILINEAR(KLAT_OUT,KLON_OUT,PLAT_OUT, &
-                       & PFLD_IN,KOUT,PFLD_OUT)
+ & PFLD_IN,KOUT,PFLD_OUT)  
 
 !    Purpose.
 !    --------
@@ -27,42 +27,43 @@ SUBROUTINE GRID_BILINEAR(KLAT_OUT,KLON_OUT,PLAT_OUT, &
 !    Modifications.
 !    --------------
 !      Original: 18/01/01
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM, ONLY : NDGLG
 USE YOMGEM, ONLY : NGPTOTG, NLOENG
 USE YOMLEG, ONLY : RLATIG
 USE YOMCST, ONLY : RPI
-USE YOMLUN, ONLY : nulout
-
 IMPLICIT NONE
 
-INTEGER_M :: klat_out
-INTEGER_M :: klon_out(klat_out)
-REAL_B :: plat_out(klat_out)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLAT_OUT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOUT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON_OUT(KLAT_OUT) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT_OUT(KLAT_OUT) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFLD_IN(NGPTOTG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLD_OUT(KOUT) 
+INTEGER(KIND=JPIM) :: ilat_in
+INTEGER(KIND=JPIM) :: ilon_in(NDGLG)
+REAL(KIND=JPRB) :: Z_XLAT_IN(NDGLG)
 
-INTEGER_M :: kout
-REAL_B :: PFLD_IN(NGPTOTG),PFLD_OUT(kout)
-
-INTEGER_M :: ilat_in
-INTEGER_M :: ilon_in(NDGLG)
-REAL_B :: xlat_in(NDGLG)
-
-INTEGER_M :: jlat, jlon, ilats, ilatn, isw, inw, ise, ine, ii
-REAL_B :: zlat, zlon, zdlon, zdlonn, zdlons, zwgtlat, zwgtnw, zwgtsw, &
-        & zlonnw, zlonsw
-INTEGER_M :: ind(NDGLG)
+INTEGER(KIND=JPIM) :: jlat, jlon, ilats, ilatn, isw, inw, ise, ine, ii
+REAL(KIND=JPRB) :: zlat, zlon, zdlon, zdlonn, zdlons, zwgtlat, zwgtnw, zwgtsw, &
+ & zlonnw, zlonsw  
+INTEGER(KIND=JPIM) :: ind(NDGLG)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !!! NLOENG and RLATIG can contain extra values !!!
+IF (LHOOK) CALL DR_HOOK('GRID_BILINEAR',0,ZHOOK_HANDLE)
 ilat_in=NDGLG
 DO ii=1,ilat_in
   ilon_in(ii)=nloeng(ii)
-  xlat_in(ii)=rlatig(ii)
+  Z_XLAT_IN(ii)=rlatig(ii)
 ENDDO
 
 ii=0
@@ -74,12 +75,12 @@ ENDDO
 ii=0
 DO jlat=1,klat_out
   zlat = plat_out(jlat)
-  IF (zlat <= xlat_in(ilat_in)) THEN
+  IF (zlat <= Z_XLAT_IN(ilat_in)) THEN
     ilats = ilat_in
     ilatn = ilat_in
   ELSE
     ilats = 1
-    DO WHILE (zlat < xlat_in(ilats))
+    DO WHILE (zlat < Z_XLAT_IN(ilats))
       ilats = ilats+1
     ENDDO
     ilatn = MAX(1,ilats-1)
@@ -88,7 +89,7 @@ DO jlat=1,klat_out
   IF (ilatn == ilats) THEN
     zwgtlat = 0.
   ELSE
-    zwgtlat = (zlat-xlat_in(ilatn))/(xlat_in(ilats)-xlat_in(ilatn))
+    zwgtlat = (zlat-Z_XLAT_IN(ilatn))/(Z_XLAT_IN(ilats)-Z_XLAT_IN(ilatn))
   ENDIF
 
   zdlon  = 2.0*RPI/klon_out(jlat)
@@ -110,12 +111,12 @@ DO jlat=1,klat_out
 
     ii=ii+1
     PFLD_OUT(ii) = &
-   &        zwgtlat *(      zwgtsw *PFLD_IN(ind(ilats)+ise)   &
-   &                  +(1.0-zwgtsw)*PFLD_IN(ind(ilats)+isw) ) &
-   & + (1.0-zwgtlat)*(      zwgtnw *PFLD_IN(ind(ilatn)+ine)   &
-   &                  +(1.0-zwgtnw)*PFLD_IN(ind(ilatn)+inw) )
+     & zwgtlat *(      zwgtsw *PFLD_IN(ind(ilats)+ise)   &
+     & +(1.0-zwgtsw)*PFLD_IN(ind(ilats)+isw) ) &
+     & + (1.0-zwgtlat)*(      zwgtnw *PFLD_IN(ind(ilatn)+ine)   &
+     & +(1.0-zwgtnw)*PFLD_IN(ind(ilatn)+inw) )  
   ENDDO
 ENDDO
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('GRID_BILINEAR',1,ZHOOK_HANDLE)
 END SUBROUTINE GRID_BILINEAR

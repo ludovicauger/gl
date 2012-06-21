@@ -1,12 +1,15 @@
 SUBROUTINE prtarraydb(kio)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE odbmp, only : ODBMP_myproc
 USE yomdb
 USE yomobset, only : MTSLSET, MLNSET, MTYPOB, MMXBDY
 implicit none
-INTEGER_M,        intent(in) :: kio
+INTEGER(KIND=JPIM),        intent(in) :: kio
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "openmp_obs.h"
 1000 format(i4,a,8i12)
+IF (LHOOK) CALL DR_HOOK('PRTARRAYDB',0,ZHOOK_HANDLE)
 if (associated(ROBSU)) then
   write(kio,1000) ODBMP_myproc,': ROBSU         : ',size(ROBSU), shape(ROBSU)
 endif
@@ -58,4 +61,5 @@ endif
 if (allocated(MTSLSET)) then
   write(kio,1000) ODBMP_myproc,': MTSLSET       : ',size(MTSLSET), shape(MTSLSET)
 endif
+IF (LHOOK) CALL DR_HOOK('PRTARRAYDB',1,ZHOOK_HANDLE)
 END SUBROUTINE prtarraydb

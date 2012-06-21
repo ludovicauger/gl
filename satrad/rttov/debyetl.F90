@@ -3,7 +3,7 @@
 SUBROUTINE  DEBYETL &
      !
   (debyeprof, debyesv, knpf, debyeprof_d, debyesv_d,temp,ts,temp_d,ts_d)
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 
   ! Description:
   !   Tangent linear to calculate individual debye terms for temperature
@@ -42,38 +42,38 @@ SUBROUTINE  DEBYETL &
   IMPLICIT NONE
   ! Subroutine arguments
   ! Scalar arguments with intent(in):
-  INTEGER_M, INTENT(in):: knpf                     !  Number of profiles
+  INTEGER(KIND=JPIM), INTENT(in):: knpf                     !  Number of profiles
   ! Array  arguments with intent(in):
   ! Direct model functions
-  REAL_B, INTENT(inout)  :: debyeprof_d(5,njplev,knpf) ! Functions of debye terms 
+  REAL(KIND=JPRB), INTENT(inout)  :: debyeprof_d(5,njplev,knpf) ! Functions of debye terms 
                                                  !  of  profile for cloud calc
-  REAL_B, INTENT(inout)  :: debyesv_d(5,njplev,knpf)   ! Functions of debye terms 
+  REAL(KIND=JPRB), INTENT(inout)  :: debyesv_d(5,njplev,knpf)   ! Functions of debye terms 
                                                  !  of surface t for emiss calc
 
   ! Array  arguments with intent(out):
   ! Tangent linear functions
-  REAL_B, INTENT(out)  :: debyeprof(5,njplev,knpf) ! Functions of debye terms 
+  REAL(KIND=JPRB), INTENT(out)  :: debyeprof(5,njplev,knpf) ! Functions of debye terms 
                                                  !  of  profile for cloud calc
-  REAL_B, INTENT(out)  :: debyesv(5,njplev,knpf)   ! Functions of debye terms 
+  REAL(KIND=JPRB), INTENT(out)  :: debyesv(5,njplev,knpf)   ! Functions of debye terms 
                                                  !  of surface t for emiss calc
 
-  REAL_B :: temp(jplev,jppf)  ! Temperature profile in K.
-  REAL_B :: ts(jppf)          ! Surface skin temperature in K.
-  REAL_B :: temp_d(jplev,jppf)  ! Temperature profile in K.
-  REAL_B :: ts_d(jppf)          ! Surface skin temperature in K.
+  REAL(KIND=JPRB) :: temp(jplev,jppf)  ! Temperature profile in K.
+  REAL(KIND=JPRB) :: ts(jppf)          ! Surface skin temperature in K.
+  REAL(KIND=JPRB) :: temp_d(jplev,jppf)  ! Temperature profile in K.
+  REAL(KIND=JPRB) :: ts_d(jppf)          ! Surface skin temperature in K.
 
   ! Local parameters:
-  REAL_B , DIMENSION(8), PARAMETER :: dcoeff = &
+  REAL(KIND=JPRB) , DIMENSION(8), PARAMETER :: dcoeff = &
        (/ 17.1252, 134.2450, 310.2125, 5.667, &
          188.7979,  80.5419, 0.1157,   4.8417/)
 
   ! Local scalars:
-  INTEGER_M    :: j		! profile indice
-  INTEGER_M    :: jl		! level indice
-  REAL_B       :: v_d		! temp. ratio
-  REAL_B       :: vs_d		! temp. ratio at surface
-  REAL_B       :: v		! tangent linear temp. ratio
-  REAL_B       :: vs		! tangent linear temp. ratio at surface
+  INTEGER(KIND=JPIM)    :: j		! profile indice
+  INTEGER(KIND=JPIM)    :: jl		! level indice
+  REAL(KIND=JPRB)       :: v_d		! temp. ratio
+  REAL(KIND=JPRB)       :: vs_d		! temp. ratio at surface
+  REAL(KIND=JPRB)       :: v		! tangent linear temp. ratio
+  REAL(KIND=JPRB)       :: vs		! tangent linear temp. ratio at surface
 
   !- End of header ------------------------------------------------------
 

@@ -1,14 +1,14 @@
 SUBROUTINE EINCLIR
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YEMGEO   , ONLY : EDELX    ,EDELY
 USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY    ,LIEEE    ,&
-           &NTPMER   ,NTPLAC   ,NTPGLA   ,NTPDES   ,SALBB    ,&
-           &SVEG     ,SMASK    
+ & NTPMER   ,NTPLAC   ,NTPGLA   ,NTPDES   ,SALBB    ,&
+ & SVEG     ,SMASK      
 USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,&
-           &NDGLG    ,NDLON
+ & NDGLG    ,NDLON  
 USE YOMLUN   , ONLY : NULOUT
 
 #ifdef DOC
@@ -53,15 +53,15 @@ USE YOMLUN   , ONLY : NULOUT
 !    R. El Khatib : 01-12-06 Cleaning sm variables
 !        Modified 00-10-19 by D. Giard : modifications from R. Mladek (97)
 !                        CAUTION : scaling should be checked in this case!           
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 #endif
-						  
+                          
 IMPLICIT NONE
 
-!     LOCAL INTEGER PARAMETERS
-INTEGER_M :: JPBX
-INTEGER_M :: JPBY
-INTEGER_M :: JPNCH
+INTEGER(KIND=JPIM) :: JPBX
+INTEGER(KIND=JPIM) :: JPBY
+INTEGER(KIND=JPIM) :: JPNCH
 
 PARAMETER (JPBX=2,JPBY=2,JPNCH=4)
 
@@ -72,30 +72,37 @@ PARAMETER (JPBX=2,JPBY=2,JPNCH=4)
 !     JPNCH: Number of fields to be processed.
 #endif
 
-REAL_B :: ZS(NDGLG*NDLON,JPNCH),ZPORT(JPNCH)
-REAL_B,ALLOCATABLE :: ZFLD(:,:), ZRES(:), ZZLA(:), ZZLO(:)
-REAL_B,ALLOCATABLE :: ZDUM(:), ZURB(:), ZVGX(:), ZITP(:), ZALB(:)
+REAL(KIND=JPRB) :: ZS(NDGLG*NDLON,JPNCH),ZPORT(JPNCH)
+REAL(KIND=JPRB),ALLOCATABLE :: ZFLD(:,:), ZRES(:), ZZLA(:), ZZLO(:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZDUM(:), ZURB(:), ZVGX(:), ZITP(:), ZALB(:)
 
-INTEGER_M :: INIVL(JPNCH),ILISSE(JPNCH)
-LOGICAL LLBIP(JPNCH),LLWRI(JPNCH)
-CHARACTER CLPRE(JPNCH)*8,CLSUF(JPNCH)*12
-CHARACTER CLNOMC*16, CLNOMF*10, CLFORM*12
+INTEGER(KIND=JPIM) :: INIVL(JPNCH),ILISSE(JPNCH)
+LOGICAL :: LLBIP(JPNCH),LLWRI(JPNCH)
+CHARACTER :: CLPRE(JPNCH)*8,CLSUF(JPNCH)*12
+CHARACTER :: CLNOMC*16, CLNOMF*10, CLFORM*12
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IARI, IARP, ICO, IDATX, IDATY, IFLD, IINF, IMES, INIV, &
-            &INUM, IOS, IREP, ITP, ITFING, IXFING, IYFING, J, JF, JJ
+INTEGER(KIND=JPIM) :: IARI, IARP, ICO, IDATX, IDATY, IFLD, IINF, IMES, INIV, &
+ & INUM, IOS, IREP, ITP, ITFING, IXFING, IYFING, J, JF, JJ  
 
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLIMST, LLDATA, LLOPEN
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZEPS, ZSCALE, ZURBN
+REAL(KIND=JPRB) :: ZEPS, ZSCALE, ZURBN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "cchien.intfb.h"
+#include "ebicli.intfb.h"
+#include "egeo923.intfb.h"
+#include "einter2.intfb.h"
+#include "eleci.intfb.h"
+#include "elislap.intfb.h"
 
 !     ------------------------------------------------------------------
 !*
 !     1. SET INITIAL VALUES.
 !        -------------------
 
+IF (LHOOK) CALL DR_HOOK('EINCLIR',0,ZHOOK_HANDLE)
 ZEPS=1.E-10_JPRB
 ZSCALE=100._JPRB
 ZURBN=5.E-3_JPRB
@@ -126,7 +133,7 @@ CLSUF(3)='AEROS.URBAN '
 CLSUF(4)='AEROS.DESERT'
 DO JF=1,JPNCH
   DO J=1,NDLON*NDGLG
-    ZS(J,JF)=_ZERO_
+    ZS(J,JF)=0.0_JPRB
   ENDDO
 ENDDO
 
@@ -171,7 +178,7 @@ ENDIF
 !     ALADIN clim file
 
 CALL FAITOU(IREP,INUM,.TRUE.,CLNOMF,'OLD',.TRUE.,LLIMST,&
-           &IMES,IARP,IARI,CLNOMC)
+ & IMES,IARP,IARI,CLNOMC)  
 CALL CCHIEN(CLNOMC,INUM,IINF)
 
 !     External input data (if any)
@@ -214,8 +221,8 @@ READ(11,9901) ZZLO
 
 DO JF=1,JPNCH
 
-  ZFLD(:,:)=_ZERO_
-  ZRES(:)=_ZERO_
+  ZFLD(:,:)=0.0_JPRB
+  ZRES(:)=0.0_JPRB
 
 !     Read data
 
@@ -227,7 +234,7 @@ DO JF=1,JPNCH
 
   IFLD=1
   CALL EINTER2(ZFLD,IDATY,IDATX,IFLD,ZRES,IYFING,IXFING,ITFING,&
-              &EDELX,EDELY,NPINT,ICO,NULOUT)
+   & EDELX,EDELY,NPINT,ICO,NULOUT)  
 
 !     Copy and scale interpolated data
 
@@ -279,13 +286,13 @@ DO J=1,ITFING
   ZDUM(J)=0.
   ITP=NINT(ZITP(J))
   IF (ZURB(J) > ZURBN) &
-   &ZS(J,3)=_ONE_
+   & ZS(J,3)=1.0_JPRB  
   IF ((ITP == NTPMER .OR. ITP == NTPLAC) .AND. ZALB(J) < SALBB) &
-   &ZS(J,1)= _ONE_
+   & ZS(J,1)= 1.0_JPRB  
   IF (ITP /= NTPMER .AND. ITP /= NTPLAC .AND. ITP /= NTPGLA) &
-   &ZS(J,2)= _ONE_
+   & ZS(J,2)= 1.0_JPRB  
   IF (ITP == NTPDES .AND. ZVGX(J) < SVEG ) &
-   &ZS(J,4)= _ONE_ 
+   & ZS(J,4)= 1.0_JPRB   
 ENDDO
 
 DO JF=1,JPNCH
@@ -321,5 +328,5 @@ CALL FAIRME (IREP,INUM,'KEEP')
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('EINCLIR',1,ZHOOK_HANDLE)
 END SUBROUTINE EINCLIR

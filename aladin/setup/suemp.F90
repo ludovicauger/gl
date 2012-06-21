@@ -51,116 +51,113 @@ SUBROUTINE SUEMP
 !     A. Bogatchev : 03-04-15 B-level paralelization after G.R.
 !        Modified : 02-03-08 Y.Tremolet Setup distributed spectral field type.
 !        C. Fischer:03-04-01 Update Setup spectral fields for aladin variables
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP    , ONLY : LSPLIT   ,MYPROC   ,&
-            &MYSETA   ,MYSETB   ,MYSETW   ,MYSETV   ,MYSETM   ,&
-            &MYSETN   ,&
-            &NUMPP    ,NPROCM   ,&
-            &NPTRMS   ,NALLMS   ,&
-            &NPTRLS   ,NPTRSV   ,NPTRCV   ,NPTRTV   ,NPSURF   ,&
-            &NPTRSVF  ,NPTRMF   ,NSPSTAF  ,NUMLL    ,NPTRLL   ,&
-            &NUMVMO   ,NUMVMOJB ,MYLEVS   ,&
-            &MYSENDG  ,MYRECVG  ,&
-            &NSTA     ,NONL     ,NPTRFRSTLAT,NPTRLSTLAT,&
-            &NPTRLAT  ,NFRSTLAT ,NLSTLAT  ,NBSETLEV ,&
-            &LSPLITLAT,MYLATS   ,NVMODIST ,&
-            &NSPEC2V  ,&
-            &NCPEC2V  ,NTPEC2V  ,NSPEC2VF ,NBSETSP  ,NFRSTLOFF,&
-            &MYFRSTACTLAT,MYLSTACTLAT,NPTRFLOFF,NUMXP ,&
-            &NGLOBALINDEX
+ & MYSETA   ,MYSETB   ,MYSETW   ,MYSETV   ,&
+ & NUMPP    ,NPROCM   ,&
+ & NPTRMS   ,NALLMS   ,&
+ & NPTRLS   ,NPTRSV   ,NPTRCV   ,NPTRTV   ,NPSURF   ,&
+ & NPTRSVF  ,NPTRMF   ,NSPSTAF  ,NUMLL    ,NPTRLL   ,&
+ & NUMVMO   ,NUMVMOJB ,MYLEVS   ,&
+ & MYSENDG  ,MYRECVG  ,&
+ & NSTA     ,NONL     ,NPTRFRSTLAT,NPTRLSTLAT,&
+ & NPTRLAT  ,NFRSTLAT ,NLSTLAT  ,NBSETLEV ,&
+ & LSPLITLAT,MYLATS   ,NVMODIST ,&
+ & NSPEC2V  ,&
+ & NCPEC2V  ,NTPEC2V  ,NSPEC2VF ,NBSETSP  ,NFRSTLOFF,&
+ & MYFRSTACTLAT,MYLSTACTLAT,NPTRFLOFF,NUMXP ,&
+ & NGLOBALINDEX  
 USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
-USE YOMDIM   , ONLY : NDLUNL   ,NDLUXL   ,NDGLG    ,&
-            &NDGLL    ,NDGNH    ,NDGSAG   ,NDGSAL   ,NDGENG   ,&
-            &NDGENL   ,NFLEVL   ,NFLEVG   ,NPROMA   ,&
-            &NPROMM   ,NPROMVC,NPROMNH  ,NSMAX    ,&
-            &NSPEC    ,NSPEC2   ,NSPEC2MX ,NCMAX    ,NMSMAX   ,&
-            &NDGUNL   ,NDGUXL   ,NDGUNG   ,NDGUXG   ,NDLUNG   ,&
-            &NDLUXG   ,NCPEC    ,NCPEC2   ,NXMAX    ,NTMAX    ,&
-            &NTPEC2   ,NUMP     ,NUMCP    ,NUMTP    ,NGPBLKS  ,&
-            &NMSMAX   ,NSPEC2G  ,NSPECG   ,NDLON    ,&
-            &LOPTPROMA
+USE YOMDIM   , ONLY :       NDGLG    ,&
+ & NDGLL    ,NDGSAG   ,NDGSAL   ,NDGENG   ,&
+ & NDGENL   ,NFLEVL   ,NFLEVG   ,NPROMA   ,&
+ & NPROMM   ,NPROMVC,NPROMNH  ,NSMAX    ,&
+ & NSPEC    ,NSPEC2   ,NSPEC2MX ,&
+ & NDGUNL   ,NDGUXL   ,NDGUXG   ,NCPEC    ,NCPEC2   ,&
+ & NTPEC2   ,NUMP     ,NUMCP    ,NUMTP    ,NGPBLKS  ,&
+ & NMSMAX   ,NDLON    ,&
+ & LOPTPROMA  
 USE YOMDIMT  , ONLY : NPROMT
 USE YOMLAP   , ONLY : MYMS
 USE YEMLAP   , ONLY : NESM0    ,NCPL2M
 USE YEMDIM   , ONLY : NFTM     ,NSECPL
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,NHTYP    ,NGPTOT   ,&
-            &NGPTOTG  ,NGPTOTMX ,RMUCEN   ,RLOCEN   ,&
-            &RSTRET   ,RNLGINC  ,NMENG   ,NDGLU     ,&
-            &NGPTOTL
+ & NGPTOTG  ,NGPTOTMX ,RMUCEN   ,RLOCEN   ,&
+ & RSTRET   ,RNLGINC  ,&
+ & NGPTOTL  
 USE YOMCT0   , ONLY : NCONF    ,NPROC    ,NPRINTLEV,LELAM    ,&
-            &NPRGPNS  ,NPRGPEW  ,NPRTRW   ,NPRTRNS  ,NPRTRV   ,&
-            &NPRTRN   ,LOUTPUT  ,LALLOPR  ,LWRTCFOU
+ & NPRGPNS  ,NPRGPEW  ,NPRTRW   ,NPRTRNS  ,NPRTRV   ,LOUTPUT  ,LALLOPR  ,LWRTCFOU  
 USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,NVMODJB  ,NVMODJBPP
 USE YOMINI   , ONLY : NEINI
 USE SPECTRAL_FIELDS
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM) :: I, IAVE, IBSET, IENDL, IGL, III, IIMX, IITER, &
+ & IK, ILBEG, ILEND, &
+ & ILEV, IM, IND, &
+ & INM, INSEF, INVMODMX, INVMODMXPP, &
+ & IPRUSED, &
+ & IRESTF, &
+ & ISPEC2REM, ISTAL, JB, JBSET, JGL, &
+ & JJ, JL, JLEV, JLT, JMLOC, JNMODE, &
+ & JROC, &
+ & IGPBLKSMX, IMX, IPR, IPROMABEG, IPROMAEND  
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: I, IAVE, IBSET,&
-             &IDGL, IDGSA, IENDL, IGL, &
-             &IGPTOT, III, IIMX, IITER, &
-             &IK, IKM, IL, ILBEG, ILEND, &
-             &ILEV, IM, IMDIM, IND, &
-             &INM, INSEF, INVMODMX, INVMODMXPP, &
-             &IPRUSED, &
-             &IRESTF, ISPEC2P, &
-             &ISPEC2REM, ISTAL, JB, JBSET, JGL, &
-             &JJ, JL, JLEV, JLT, JM, JMLOC, JNMODE, &
-             &JROC, &
-             &IGPBLKSMX, IMX, IPR, IPROMABEG, IPROMAEND
+INTEGER(KIND=JPIM) :: IGLOBAL(NDLON,NDGLG)
 
-INTEGER_M :: IGLOBAL(NDLON,NDGLG)
-
-INTEGER_M :: OMP_GET_MAX_THREADS
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLBAL, LLDONMI, LLVAR
 
-!     LOCAL REAL SCALARS
-REAL_B :: REFLCAPE, REFLKUO
+REAL(KIND=JPRB) :: REFLCAPE, REFLKUO
 
 !     INTEGER FUNCTIONS
-INTEGER_M :: MYSENDSET,MYRECVSET
-INTEGER_M :: ITHRMAX
+INTEGER(KIND=JPIM) :: ITHRMAX
 #include "namgem.h"
 
 INTERFACE
 #include "etrans_inq.h"
 END INTERFACE
 
-INTEGER_M :: IC(NPRTRW), ISPEC(NPRTRW), IMYMS(NMSMAX+1), IIC(NPRTRV)
-INTEGER_M, ALLOCATABLE :: INVMODIST(:,:)
-INTEGER_M :: INUMSVF(NPRTRV+1)
-INTEGER_M :: IULTPP(NPRTRNS)
+#include "abor1.intfb.h"
+#include "sualmp1.intfb.h"
+#include "sualmp2.intfb.h"
+#include "suempvar.intfb.h"
+#include "suezone.intfb.h"
 
-INTEGER_M :: ISMAX(0:NSMAX),ISNAX(0:NMSMAX)
+INTEGER(KIND=JPIM) ::  IMYMS(NMSMAX+1), IIC(NPRTRV)
+INTEGER(KIND=JPIM), ALLOCATABLE :: INVMODIST(:,:)
+INTEGER(KIND=JPIM) :: INUMSVF(NPRTRV+1)
+INTEGER(KIND=JPIM) :: IULTPP(NPRTRNS)
+
+INTEGER(KIND=JPIM) :: ISMAX(0:NSMAX),ISNAX(0:NMSMAX)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------------
 !        INITIALIZE some ARRAYS
 
+IF (LHOOK) CALL DR_HOOK('SUEMP',0,ZHOOK_HANDLE)
 CALL ELLIPS(NSMAX,NMSMAX,ISNAX,ISMAX)
 
 !  Allocate pointer arrays used in this routine
 
 CALL SUALMP1
 
-
 !*       1.    Initialize partitioning of wave numbers to PEs
 !              ----------------------------------------------
 CALL ETRANS_INQ(KESM0=NESM0,KUMPP=NUMPP,KPOSSP=NPOSSP,KPTRMS=NPTRMS,&
  & KALLMS=NALLMS,KDIM0G=NDIM0G,KMYMS=IMYMS,&
- & KSPEC=NSPEC,KSPEC2=NSPEC2,KSPEC2MX=NSPEC2MX,KNUMP=NUMP,KCPL2M=NCPL2M,KPROCM=NPROCM)
+ & KSPEC=NSPEC,KSPEC2=NSPEC2,KSPEC2MX=NSPEC2MX,KNUMP=NUMP,KCPL2M=NCPL2M,KPROCM=NPROCM)  
 
 IF (NUMP == 0) THEN
   WRITE(NULERR,'("SUEMP: NPRTRW TOO LARGE FOR SPECTRAL RESOLUTION",/,&
-  &"NOTE MAX VALUE FOR Tnnn CASE IS nnn+1",/,&
-  &"MORE PROCESSORS CAN BE USED BY INCREASING NPRTRV")')
+   & "NOTE MAX VALUE FOR Tnnn CASE IS nnn+1",/,&
+   & "MORE PROCESSORS CAN BE USED BY INCREASING NPRTRV")')  
   CALL ABOR1('NPRTRW TOO LARGE FOR SPECTRAL RESOLUTION')
 ENDIF
 NTPEC2=NSPEC2
@@ -194,7 +191,7 @@ ENDIF
 CALL ETRANS_INQ(KFRSTLAT=NFRSTLAT,KLSTLAT=NLSTLAT,KFRSTLOFF=NFRSTLOFF,&
  & KPTRLAT=NPTRLAT,KPTRFRSTLAT=NPTRFRSTLAT,KPTRLSTLAT=NPTRLSTLAT,&
  & KPTRFLOFF=NPTRFLOFF,KONL=NONL(1:,:),KSTA=NSTA(1:,:),LDSPLITLAT=LSPLITLAT,&
- & KGPTOT=NGPTOT,KGPTOTG=NGPTOTG,KGPTOTMX=NGPTOTMX,KGPTOTL=NGPTOTL)
+ & KGPTOT=NGPTOT,KGPTOTG=NGPTOTG,KGPTOTMX=NGPTOTMX,KGPTOTL=NGPTOTL)  
 
 ! Fourier space (this should not really have to be known within the IFS)
 
@@ -262,10 +259,6 @@ ENDDO
 
 IF (NCONF==131) CALL SUEMPVAR
 
-
-
-
-
 ! Code that handles control of 3D-transposition
 
 !  Partitioning of spectral coefficients in semi-implicit calculations
@@ -286,7 +279,6 @@ ENDDO
 
 NPTRCV(1:NPRTRV+1)=NPTRSV(1:NPRTRV+1)
 NPTRTV(1:NPRTRV+1)=NPTRSV(1:NPRTRV+1)
-
 
 !  Partitioning of spectral coefficients in semi-implicit calculations
 !  for the case where complete m-columns are required.
@@ -373,7 +365,7 @@ IF (LLDONMI) THEN
   INVMODMX=MAX(NVMOD,NVMODJB)
   ALLOCATE (INVMODIST(INVMODMX,NPRTRV))
   IF (LALLOPR) WRITE(NULOUT,9990) 'INVMODIST',SIZE(INVMODIST),&
-   &SHAPE(INVMODIST)
+   & SHAPE(INVMODIST)  
 
   NUMVMO(:)=0
   IF (LLVAR) NUMVMOJB(:)=0
@@ -473,7 +465,7 @@ NGPBLKS=(NGPTOT-1)/NPROMA+1
 ! * Test that NPROMA=NGPTOTMX when using option LWRTCFOU with DM.
 IF (LWRTCFOU.AND.(NPROMA /= NGPTOTMX)) THEN
   WRITE(NULERR,'(1X,A,A)') ' SUEMP: when LWRTCFOU=T ',&
-   &' NPROMA must be equal to NGPTOTMX.'
+   & ' NPROMA must be equal to NGPTOTMX.'  
   WRITE(NULERR,'(1X,A,I7)') '       Relaunch job with NPROMA=',NGPTOTMX
   CALL ABOR1(' SUEMP: ABOR1 CALLED')
 ENDIF
@@ -490,7 +482,7 @@ ENDDO
 !  Setup distributed spectral field type
 
 CALL SETUP_SPEC(lelam,nprtrv,nprtrw,mysetv,mysetw,nflevl,nflevg,numcp,myms, &
-              & nsmax,nmsmax,nallms,nptrms,numll,nptrll,npsurf)
+ & nsmax,nmsmax,nallms,nptrms,numll,nptrll,npsurf)  
 
 ! Mapping between physical latitude number and local latitude number
 
@@ -578,7 +570,7 @@ IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
   WRITE(NULOUT,'(16(1X,I6))')(NPTRMF(JJ),JJ=1,NPRTRV+1)
   WRITE(NULOUT,'('' NSPSTAF-VALUES FOR THE M-WAVES USED '')')
   WRITE(NULOUT,'(6(1x,''('',I4,I6,'')''))') (MYMS(JMLOC),&
-   &NSPSTAF(MYMS(JMLOC)),JMLOC=NPTRMF(MYSETV),NPTRMF(MYSETV+1)-1)
+   & NSPSTAF(MYMS(JMLOC)),JMLOC=NPTRMF(MYSETV),NPTRMF(MYSETV+1)-1)  
   WRITE(NULOUT,'('' MYLEVS '')')
   WRITE(NULOUT,'(20(1X,I4))') (MYLEVS(JJ),JJ=1,NFLEVL)
   WRITE(NULOUT,'('' NUMLL '')')
@@ -621,5 +613,5 @@ ENDIF
 
 !     -----------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUEMP',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEMP

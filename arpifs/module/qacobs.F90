@@ -1,7 +1,6 @@
 MODULE QACOBS
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -18,8 +17,8 @@ SAVE
 !     ORODIF   R   MAXIMUM ALTITUDE DIFFERENCE BETWEEN OBS AND MODEL
 !--------------------------------------------------------------------
 
-REAL_B :: OROLIM
-REAL_B :: ORODIF
+REAL(KIND=JPRB) :: OROLIM
+REAL(KIND=JPRB) :: ORODIF
 
 !     ------------------------------------------------------------------
 

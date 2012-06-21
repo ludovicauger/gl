@@ -1,24 +1,24 @@
 SUBROUTINE SUALFPOS
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARFPOS  , ONLY : JPOSDYN
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR
 USE YOMDIM   , ONLY : NCMAX
-USE YOMFPC   , ONLY : CFPFMT   ,NFPDOM   ,NFP3DF   ,NFP2DF   ,NFP3DFS  , &
-          & NFP3DFP  ,NFP3DFH  ,NFP3DFT  ,NFP3DFV  ,NFPPHY   ,NFPXFU   , &
-          & NFP3P    ,NFP3H    ,NFP3TH   ,NFP3PV   ,NFP3S    ,NFPXLEV  , &
-          & NFPDPHY
+USE YOMFPC   , ONLY : CFPFMT   ,NFPDOM   ,NFP2DF   ,NFP3DFS  , &
+ & NFP3DFP  ,NFP3DFH  ,NFP3DFT  ,NFP3DFV  , &
+ & NFP3P    ,NFP3H    ,NFP3TH   ,NFP3PV   ,NFP3S    ,NFPXLEV  , &
+ & NFPDPHY  
 USE YOMFPD   , ONLY : NLAT
 USE YOMFPG   , ONLY : RFPMU    ,NFPMEN
 USE YOM4FPOS , ONLY : NCPHYFP  ,NAPHYFP  ,NIPHYFP  ,NOFPP    ,NOFPH    , &
-          & NOFPS    ,NOFPPV   ,NOFPTH   ,NCPFP    ,NCHFP    ,NCTFP    , &
-          & NCVFP    ,NCSFP    ,NAFPP    ,NAFPH    ,NAFPT    ,NAFPV    , &
-          & NAFPS    ,NIPFP    ,NIHFP    ,NITFP    ,NIVFP    ,NISFP    , &
-          & NPFP     ,NHFP     ,NTFP     ,NVFP     ,NSFP     ,NOFP2A   , &
-          & NC2FP    ,NI2FP
+ & NOFPS    ,NOFPPV   ,NOFPTH   ,NCPFP    ,NCHFP    ,NCTFP    , &
+ & NCVFP    ,NCSFP    ,NAFPP    ,NAFPH    ,NAFPT    ,NAFPV    , &
+ & NAFPS    ,NIPFP    ,NIHFP    ,NITFP    ,NIVFP    ,NISFP    , &
+ & NPFP     ,NHFP     ,NTFP     ,NVFP     ,NSFP     ,NOFP2A   , &
+ & NC2FP    ,NI2FP  
 USE YOMVPOS  , ONLY : XFPLEV   ,QFPTYPE  ,NFPTRDYN
 USE YOMFPF   , ONLY : RFPFIL
 USE YOMGRB   , ONLY : MSEC2GG
@@ -74,24 +74,23 @@ USE TYPE_FPRQDYNS, ONLY : ALLOCATE_FPRQDYN, INQUIRE_FPRQDYN
 !    R. El Khatib : 01-12-19 "B-level" parallelization
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IU
+INTEGER(KIND=JPIM) :: IU
 
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLP
-
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1.    ALLOCATE SPACE FOR ARRAYS.
 !              --------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUALFPOS',0,ZHOOK_HANDLE)
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 IU = NULOUT
 IF (LLP) WRITE(NULOUT,'('' SUALFPOS PRINTOUTS '')')
@@ -197,5 +196,5 @@ IF(LLP)WRITE(IU,9) 'MSEC2GG  ',SIZE(MSEC2GG),SHAPE(MSEC2GG)
 ! ---------------------------------------------------------------------
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUALFPOS',1,ZHOOK_HANDLE)
 END SUBROUTINE SUALFPOS

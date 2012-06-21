@@ -1,6 +1,6 @@
 SUBROUTINE ctxinitdb(cdname, cdretr, kversion, knmxupd)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 implicit none
 character(len=*), intent(in) :: cdname, cdretr
-INTEGER_M, intent(in) :: kversion, knmxupd
+INTEGER(KIND=JPIM), intent(in) :: kversion, knmxupd
 END SUBROUTINE ctxinitdb

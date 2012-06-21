@@ -1,6 +1,6 @@
 SUBROUTINE AITOSU  & 
   (knchpf, knpf, klev, kprof, novlp, pclfr, pcldemis, pait, pais)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 !
 ! Description:
@@ -26,34 +26,34 @@ SUBROUTINE AITOSU  &
 !
 ! Subroutine arguments
 !
- INTEGER_M, INTENT(in) :: knchpf         ! number of output radiances
- INTEGER_M, INTENT(in) :: knpf           ! number of profiles
- INTEGER_M, INTENT(in) :: klev           ! number of vertical levels
- INTEGER_M, INTENT(in) :: novlp          ! overlap scheme
+ INTEGER(KIND=JPIM), INTENT(in) :: knchpf         ! number of output radiances
+ INTEGER(KIND=JPIM), INTENT(in) :: knpf           ! number of profiles
+ INTEGER(KIND=JPIM), INTENT(in) :: klev           ! number of vertical levels
+ INTEGER(KIND=JPIM), INTENT(in) :: novlp          ! overlap scheme
                                        ! 1 => Geleyn and Hollingsworth (1979)
                                        ! 2 => Raisanen (1998)
- INTEGER_M, INTENT(in), DIMENSION(knchpf)   :: kprof   ! profile indices
- REAL_B, INTENT(in), DIMENSION(knpf,klev)   :: pclfr   ! cloud cover profile
- REAL_B, INTENT(in), DIMENSION(knchpf,klev) :: pcldemis ! cloud emissivity
+ INTEGER(KIND=JPIM), INTENT(in), DIMENSION(knchpf)   :: kprof   ! profile indices
+ REAL(KIND=JPRB), INTENT(in), DIMENSION(knpf,klev)   :: pclfr   ! cloud cover profile
+ REAL(KIND=JPRB), INTENT(in), DIMENSION(knchpf,klev) :: pcldemis ! cloud emissivity
 !
- REAL_B, INTENT(out), DIMENSION(knchpf,klev+1) :: pait  ! weights at the toa
- REAL_B, INTENT(out), DIMENSION(knchpf,klev+1) :: pais  ! weights at the surface
+ REAL(KIND=JPRB), INTENT(out), DIMENSION(knchpf,klev+1) :: pait  ! weights at the toa
+ REAL(KIND=JPRB), INTENT(out), DIMENSION(knchpf,klev+1) :: pais  ! weights at the surface
                                      ! klev+1 == clear-sky
 !
 ! Local parameters:
 !
- REAL_B   , PARAMETER :: repclc = 1.e-12
+ REAL(KIND=JPRB)   , PARAMETER :: repclc = 1.e-12
 !
 ! Local scalars:
 !
- INTEGER_M :: jk, jk1, jl, idp
- REAL_B    :: zcadj, ztr1, ztr2
+ INTEGER(KIND=JPIM) :: jk, jk1, jl, idp
+ REAL(KIND=JPRB)    :: zcadj, ztr1, ztr2
 !
 ! Local arrays:
 !
- REAL_B, DIMENSION(knchpf)          :: zclear, zcloud, zcont, zsum
- REAL_B, DIMENSION(knchpf,klev+1)   :: zclm
- REAL_B, DIMENSION(knchpf,klev)     :: zcldfr, zcldem, zeffem
+ REAL(KIND=JPRB), DIMENSION(knchpf)          :: zclear, zcloud, zcont, zsum
+ REAL(KIND=JPRB), DIMENSION(knchpf,klev+1)   :: zclm
+ REAL(KIND=JPRB), DIMENSION(knchpf,klev)     :: zcldfr, zcldem, zeffem
 
 !----------------------------------------
 !

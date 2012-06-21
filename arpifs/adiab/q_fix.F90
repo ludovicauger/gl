@@ -1,6 +1,7 @@
 SUBROUTINE Q_FIX (KSTART,KPROF,PQT1,PQ,PSPT1)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG,NPROMA
 USE YOEPHY   , ONLY : LEQNGT
@@ -34,7 +35,7 @@ USE YOMGEM   , ONLY : VBH      ,VAH
 !     Reference.
 !     ----------
 !        None
-!
+
 !     Author.
 !     -------
 !        Deborah Salmond  *ECMWF*
@@ -42,25 +43,30 @@ USE YOMGEM   , ONLY : VBH      ,VAH
 !     Modifications.
 !     --------------
 !     K. YESSAD (03-JAN-2002): pruning of NLOSP=1 + cleaning.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 ! * DUMMY:
-INTEGER_M,INTENT(IN) ::  KSTART,KPROF
-REAL_B,INTENT(INOUT) ::  PQT1(NPROMA,NFLEVG)
-REAL_B,INTENT(INOUT) ::  PQ(NPROMA,NFLEVG)
-REAL_B,INTENT(INOUT) ::  PSPT1(NPROMA)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQT1(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT1(NPROMA) 
+REAL(KIND=JPRB) :: ZPRS1(NPROMA,0:NFLEVG), ZPRSF1(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZTENQ(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZFCQNG(NPROMA,0:NFLEVG)
+INTEGER(KIND=JPIM) :: JL,JK
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-! * LOCAL:
-REAL_B :: ZPRS1(NPROMA,0:NFLEVG), ZPRSF1(NPROMA,NFLEVG)
-REAL_B :: ZTENQ(NPROMA,NFLEVG)
-REAL_B :: ZFCQNG(NPROMA,0:NFLEVG)
-INTEGER_M JL,JK
+#include "gppre.intfb.h"
+#include "qnegat.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('Q_FIX',0,ZHOOK_HANDLE)
 IF ( LEQNGT ) THEN
 
   DO JL=KSTART,KPROF
@@ -77,11 +83,11 @@ IF ( LEQNGT ) THEN
   
   !* CALL QNEGAT
   CALL QNEGAT &
-   &( KSTART,KPROF , NPROMA , 1 , NFLEVG &
-   &, TSPHY &
-   &, PQT1 , ZTENQ, ZPRS1 &
-  ! FLUX OUTPUTS
-   &, ZFCQNG )
+   & ( KSTART,KPROF , NPROMA , 1 , NFLEVG,&
+   & TSPHY,&
+   & PQT1 , ZTENQ, ZPRS1,&
+   ! FLUX OUTPUTS
+   & ZFCQNG )  
   
   DO JK=1,NFLEVG
     DO JL=KSTART,KPROF
@@ -93,5 +99,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('Q_FIX',1,ZHOOK_HANDLE)
 END SUBROUTINE Q_FIX

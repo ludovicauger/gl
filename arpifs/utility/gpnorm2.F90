@@ -1,11 +1,10 @@
-SUBROUTINE GPNORM2(KFIELDS,KSTAF,PGPBUF)
+SUBROUTINE GPNORM2(KFIELDS,KSTAF,YD_PGPBUF)
 
 !**** *GPNORM2*  - ROUTINE FOR CALCULATING GRID POINT NORM OF
 !                  DATA STRUCTURES WRITTEN WITH SC2WRG
 
 !     PURPOSE.
 !     --------
-
 
 !**   INTERFACE.
 !     ----------
@@ -17,7 +16,6 @@ SUBROUTINE GPNORM2(KFIELDS,KSTAF,PGPBUF)
 !        KFIELDS   - number of fields to be extracted from wrk file
 !        KSTAF     - first field to be extracted
 !        PGPBUF    - memory buffer ( used in case of no real IO)
-
 
 !     METHOD.
 !     -------
@@ -38,54 +36,49 @@ SUBROUTINE GPNORM2(KFIELDS,KSTAF,PGPBUF)
 !     MODIFICATIONS.
 !     --------------
 !       Original : 96-07-07  Based on extgpf.F
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     -----------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NPROMA
 USE YOMGEM   , ONLY : NGPTOT
 USE GRIDPOINT_BUFFERS , ONLY : gridpoint_buffer
 
-
 IMPLICIT NONE
 
-
-
-INTEGER_M,INTENT(IN)  :: KFIELDS
-INTEGER_M,INTENT(IN)  :: KSTAF
-TYPE(gridpoint_buffer),INTENT(IN)  :: PGPBUF
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTAF 
+TYPE(GRIDPOINT_BUFFER),INTENT(IN)    :: YD_PGPBUF 
 ! === END OF INTERFACE BLOCK ===
-REAL_B :: ZFIELD(NGPTOT,KFIELDS)
-REAL_B :: ZGPP(NPROMA,PGPBUF%IFIELDS)
+REAL(KIND=JPRB) :: ZFIELD(NGPTOT,KFIELDS)
+REAL(KIND=JPRB) :: ZGPP(NPROMA,YD_PGPBUF%IFIELDS)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IDUM, IEND, IENDROW, IMAXRECS, IPCT, IPTR,&
-             &IREADS, IROF, IST, ISTGLO, ISTROW, ITYPE, &
-             &JF, JJPCT, JK, JKGLO
+INTEGER(KIND=JPIM) ::  IEND, IPCT, IST, ISTGLO, ITYPE, &
+ & JF, JK, JKGLO  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL REAL SCALARS
 
 INTERFACE
 #include "sc2rdg.h"
 END INTERFACE
 
+#include "gpnorm1.intfb.h"
 
 !     -----------------------------------------------------------------
 
 !--- LOOP OVER NPROMA PACKETS
 
-
+IF (LHOOK) CALL DR_HOOK('GPNORM2',0,ZHOOK_HANDLE)
 IPCT=1
 CALL GSTATS(1216,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JKGLO,IST,IEND,ZGPP,JF,JK)
 DO JKGLO=1,NGPTOT,NPROMA
   IST=1
   IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-  CALL SC2RDG(PGPBUF,IPCT,JKGLO,IST,IEND,ZGPP)
+  CALL SC2RDG(YD_PGPBUF,IPCT,JKGLO,IST,IEND,ZGPP)
 
 !---      LOOP OVER NPROMA PACKAGE (Message Passing version)
 
@@ -98,7 +91,6 @@ ENDDO
 !$OMP END PARALLEL DO
 CALL GSTATS(1216,1)
 
-
 !--- Now we have all the points in an NGPTOT data structure form
 !    and we can calculate grid point norms
 
@@ -108,5 +100,5 @@ CALL GPNORM1(ZFIELD,NGPTOT,KFIELDS,ISTGLO,ITYPE)
 
 !     -----------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('GPNORM2',1,ZHOOK_HANDLE)
 END SUBROUTINE GPNORM2

@@ -10,6 +10,7 @@
 ##.DATE    971001
 #=========================================================================
 
+%include <step1.h>
 %include <config.h>
 %include <rcp.h>
 %include <trap.h>
@@ -49,3 +50,4 @@ if [ -s scalw ] ; then
 fi
 
 %include <endt.h>
+%include <step2.h>

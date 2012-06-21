@@ -53,41 +53,40 @@ SUBROUTINE EIGENMD(PMATRIX,PMODES,PEIGENV,KDIM)
 !     --------------
 !        None
 !        2000-09-13 M.Fisher: don't square-root the eigenvalues
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
 !     EXTERNAL INTEGER FUNCTIONS
-INTEGER_M, EXTERNAL :: ISAMAX
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMATRIX(KDIM,KDIM) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMODES(KDIM,KDIM) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEIGENV(KDIM) 
+INTEGER(KIND=JPIM), EXTERNAL :: ISAMAX
 
+INTEGER(KIND=JPIM) :: IWO(KDIM)
 
+REAL(KIND=JPRB) :: ZA(KDIM,KDIM),  ZFR(KDIM), ZFI(KDIM)
+REAL(KIND=JPRB) :: ZMO(KDIM,KDIM), ZWO(KDIM)
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KDIM
+INTEGER(KIND=JPIM) :: IER, ISIGN, J, JI, JJ, JL1, JL2
 
+REAL(KIND=JPRB) :: ZSUM, ZSUMI, ZTES
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
-INTEGER_M :: IWO(KDIM)
-
-REAL_B :: PMATRIX(KDIM,KDIM)
-REAL_B :: PMODES (KDIM,KDIM)
-REAL_B :: PEIGENV(KDIM)
-REAL_B :: ZA(KDIM,KDIM),  ZFR(KDIM), ZFI(KDIM)
-REAL_B :: ZMO(KDIM,KDIM), ZWO(KDIM), ZWORK(2*KDIM)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IER, ISIGN, J, JI, JJ, JL1, JL2
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZSUM, ZSUMI, ZTES
+#include "abor1.intfb.h"
+#include "eigsol.intfb.h"
+#include "scordo.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       1.   SOLVE EIGEN PROBLEM
 !             -------------------
+IF (LHOOK) CALL DR_HOOK('EIGENMD',0,ZHOOK_HANDLE)
 DO JL1=1,KDIM
   DO JL2=1,KDIM
     ZA(JL1,JL2) = PMATRIX(JL1,JL2)
@@ -119,11 +118,11 @@ ZTES = ZFI(ISAMAX(KDIM,ZFI,1))
 !*       3.   NORMALIZE THE MODES
 !             -------------------
 DO J=1,KDIM
-  ZSUM = _ZERO_
+  ZSUM = 0.0_JPRB
   DO JJ=1,KDIM
     ZSUM = ZSUM + PMODES(JJ,J)*PMODES(JJ,J)
   ENDDO
-  ZSUMI = _ONE_/SQRT(ZSUM)
+  ZSUMI = 1.0_JPRB/SQRT(ZSUM)
   DO JJ=1,KDIM
     PMODES(JJ,J) = PMODES(JJ,J)*ZSUMI
   ENDDO
@@ -135,7 +134,7 @@ ENDDO
 !             ----------------------------
 DO J=1,KDIM
   ISIGN = +1
-  IF (PMODES(KDIM,J) < _ZERO_) ISIGN = -ISIGN
+  IF (PMODES(KDIM,J) < 0.0_JPRB) ISIGN = -ISIGN
   IF (ISIGN == -1) THEN
     DO JI=1,KDIM
       PMODES(JI,J) = - PMODES(JI,J)
@@ -169,8 +168,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('EIGENMD',1,ZHOOK_HANDLE)
 END SUBROUTINE EIGENMD
-
-
 

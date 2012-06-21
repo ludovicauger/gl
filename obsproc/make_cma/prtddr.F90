@@ -37,7 +37,7 @@ SUBROUTINE PRTDDR(CDDDR,PCMDDR,KCMDDR)
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMCMA   , ONLY : NMXDCL
 USE YOMCMDDR , ONLY : NCD1IL   ,NCD1LFS  ,NCD1LSS  ,NCD2IL   ,&
@@ -53,18 +53,18 @@ CHARACTER*(*)CDDDR
 
 !-----------------------------------------------------------------------
 
-REAL_B ::PCMDDR(NMXDCL)
+REAL(KIND=JPRB) ::PCMDDR(NMXDCL)
 
 !-----------------------------------------------------------------------
 
-INTEGER_M ::KCMDDR(NMXDCL)
+INTEGER(KIND=JPIM) ::KCMDDR(NMXDCL)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IENDCH, IENDIN, IENDRE, ISTCH, ISTIN, ISTRE,&
+INTEGER(KIND=JPIM) :: IENDCH, IENDIN, IENDRE, ISTCH, ISTIN, ISTRE,&
              &JCHA, JINT, JREA, KBP, KVAL, KVAR
 
 !     LOCAL REAL SCALARS
-REAL_B :: PCONF, PDD, PFF, PTARG
+REAL(KIND=JPRB) :: PCONF, PDD, PFF, PTARG
 
 
 

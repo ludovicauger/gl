@@ -1,12 +1,12 @@
 SUBROUTINE GPEPT(KPROMA,KSTART,KPROF,KFLEV,PTETA,PTT0,PRPRESF,PTETAE)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RV       ,RCPD     ,RCPV     ,RETV     ,&
-            &RCW      ,RCS      ,RLVTT    ,RLSTT    ,RTT      ,&
-            &RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,&
-            &RGAMS    ,RALPD    ,RBETD    ,RGAMD
+ & RCW      ,RCS      ,RLVTT    ,RLSTT    ,RTT      ,&
+ & RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,&
+ & RGAMS    ,RALPD    ,RBETD    ,RGAMD  
 USE YOMPHY   , ONLY : LNEIGE
 
 #ifdef DOC
@@ -32,7 +32,6 @@ USE YOMPHY   , ONLY : LNEIGE
 !           PRPRESF     : model leval pressure                      (INPUT)
 !           PTETAE      : equivalent pot. temperature on model levels (OUTPUT)
 
-
 !      EXTERNALS.
 !      ----------
 !          thermodynamic inline functions
@@ -44,63 +43,55 @@ USE YOMPHY   , ONLY : LNEIGE
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 94-04-08
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     -----------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFLEV
-INTEGER_M :: KPROF
-INTEGER_M :: KPROMA
-INTEGER_M :: KSTART
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTETA(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT0(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPRESF(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTETAE(KPROMA,KFLEV) 
 !     ------------------------------------------------------------------
 
-REAL_B, INTENT(IN)  :: PTT0   (KPROMA,KFLEV)
-REAL_B, INTENT(IN)  :: PTETA  (KPROMA,KFLEV)
-REAL_B, INTENT(IN)  :: PRPRESF(KPROMA,KFLEV)
+INTEGER(KIND=JPIM) :: JLEV, JROF
 
-REAL_B, INTENT(OUT) :: PTETAE (KPROMA,KFLEV)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JLEV, JROF
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZCPS, ZDELTA, ZES, ZESP, ZLH, ZQS
-
+REAL(KIND=JPRB) :: ZCPS, ZDELTA, ZES, ZESP, ZLH, ZQS
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcttrm.h"
 
 !     ------------------------------------------------------------------
 
-
 !*       1.COMPUTE POTENTIAL EQUIVALENT TEMPERATURE ON MODEL LEVELS
 !          --------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('GPEPT',0,ZHOOK_HANDLE)
 DO JLEV = 1, KFLEV
   DO JROF = KSTART, KPROF
 
     IF (LNEIGE) THEN
-      ZDELTA = MAX(_ZERO_,SIGN(_ONE_,RTT - PTT0(JROF,JLEV) ))
+      ZDELTA = MAX(0.0_JPRB,SIGN(1.0_JPRB,RTT - PTT0(JROF,JLEV) ))
     ELSE
-      ZDELTA = _ZERO_
+      ZDELTA = 0.0_JPRB
     ENDIF
     ZES = FOEW( PTT0(JROF,JLEV),ZDELTA )
     ZESP = ZES/PRPRESF(JROF,JLEV)
     ZQS = FOQS( ZESP )
     ZLH = FOLH( PTT0(JROF,JLEV), ZDELTA )
-    ZCPS = RCPD*(_ONE_-ZQS) + RCPV*ZQS
+    ZCPS = RCPD*(1.0_JPRB-ZQS) + RCPV*ZQS
     PTETAE(JROF,JLEV) = PTETA(JROF,JLEV)*&
-     &EXP( ZLH*ZQS/( ZCPS*PTT0(JROF,JLEV) ) )
+     & EXP( ZLH*ZQS/( ZCPS*PTT0(JROF,JLEV) ) )  
 
   ENDDO
 ENDDO
 
 !     -----------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('GPEPT',1,ZHOOK_HANDLE)
 END SUBROUTINE GPEPT

@@ -1,12 +1,13 @@
 SUBROUTINE SUFPMOVE(PMUCEN,PLOCEN,PGELAM,PGELAT,KDLUX,KDGUX)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0 , ONLY   : NPROC    ,LELAM
 USE YOMDIM , ONLY   : NFLEVL   ,NFLSUR   ,NSPEC2   ,NDGUXG   ,&
-           &NDLUXG   ,NDLON    ,NDGLG    ,NFLEVG
+ & NDLUXG   ,NDLON    ,NFLEVG  
 USE YOMLUN , ONLY   : NULOUT   ,NULNAM
-USE YOMGEM , ONLY   : NGPTOT   ,NGPTOTG  ,NSTAGP
+USE YOMGEM , ONLY   : NGPTOT   ,NGPTOTG  
 USE YOMMP  , ONLY   : MYPROC   ,MYSETV   ,NBSETSP
 USE YOMGC  , ONLY   : GELAM    ,GELAT
 USE YOM_YGFL , ONLY : YGFL
@@ -49,7 +50,6 @@ USE YOM_YGFL , ONLY : YGFL
 !        ECMWF Research Department documentation of the IFS
 !        Note de travail ARPEGE Nr 12 et 17
 
-
 !     Author.
 !     -------
 !        Ryad El Khatib *METEO-FRANCE*
@@ -61,17 +61,20 @@ USE YOM_YGFL , ONLY : YGFL
 !    R. El Khatib : 01-12-06 Cleaning sm variables
 !        R. El Khatib : 01-08-07 Pruning options
 !    R. El Khatib : 03-04-17 Phasing/B-level distribution
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        R.Zaaboul     12-Dec-2003 CY28 phasing call to BROADCINT
 !     ----------------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-
 !     DUMMY :
-INTEGER_M, INTENT(IN)    :: KDLUX, KDGUX
-REAL_B,    INTENT(IN)    :: PMUCEN, PLOCEN
-REAL_B,    INTENT(INOUT) :: PGELAM(KDLUX,KDGUX), PGELAT(KDLUX,KDGUX)
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDLUX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUX 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMUCEN 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLOCEN 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGELAM(KDLUX,KDGUX) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGELAT(KDLUX,KDGUX) 
 ! IFILE  : Kind of file to open
 ! IOMASTER : Processor in charge of localization of the cyclone
 ! LLINOR : .TRUE. to read orography
@@ -83,33 +86,43 @@ REAL_B,    INTENT(INOUT) :: PGELAM(KDLUX,KDGUX), PGELAT(KDLUX,KDGUX)
 ! ZGPSPG : global gridpoint surface pressure
 ! ZGELAMG: longitude of each model gridpoint for the global grid
 ! ZGELATG: latitude of each model gridpoint for the global grid
-! ZTLA	 : Translation to apply : latitude component (in rad.)
-! ZTLO	 : Translation to apply : longitude component (in rad.)
+! ZTLA     : Translation to apply : latitude component (in rad.)
+! ZTLO     : Translation to apply : longitude component (in rad.)
 ! ZGELOC : ZGELOC(0,.) = value of extrema
 ! ZGELOC : ZGELOC(1,.) = longitude of extrema
 ! ZGELOC : ZGELOC(2,.) = latitude of extrema
 
-INTEGER_M :: IFILE, IOMASTER, JF, ITAG, JLON, JGLG, IGP, IDIM, ILON
-INTEGER_M :: IGLG, IPUICOS, ILVGUESS 
-INTEGER_M :: ILOC0(2), ILOC(2,0:NFLEVG) 
+INTEGER(KIND=JPIM) :: IFILE, IOMASTER, JF, ITAG, JLON, JGLG, IGP, IDIM, ILON, JJ
+INTEGER(KIND=JPIM) :: IGLG, IPUICOS, ILVGUESS 
+INTEGER(KIND=JPIM) :: ILOC0(2), ILOC(2,0:NFLEVG), IILOC(2*(NFLEVG+1))
+INTEGER(KIND=JPIM) :: IZGELOC(6*(NFLEVG+1))
 LOGICAL   :: LLDATA, LLINOR
-REAL_B    :: ZSPVOR(NFLSUR,NSPEC2), ZSPSP(NSPEC2)
-REAL_B    :: ZCORE(NDLUXG,NDGUXG)
-REAL_B    :: ZGELOC(0:2,0:NFLEVG)
+REAL(KIND=JPRB)    :: ZSPVOR(NFLSUR,NSPEC2), ZSPSP(NSPEC2)
+REAL(KIND=JPRB)    :: ZCORE(NDLUXG,NDGUXG)
+REAL(KIND=JPRB)    :: ZGELOC(0:2,0:NFLEVG)
 
-REAL_B    :: ZDUMGFL(NFLSUR,NSPEC2,YGFL%NUMSPFLDS), ZOROG(NSPEC2)
-REAL_B    :: ZDUM(NFLSUR,NSPEC2), ZUB(NFLSUR), ZVB(NFLSUR)
+REAL(KIND=JPRB)    :: ZDUMGFL(NFLSUR,NSPEC2,YGFL%NUMSPFLDS), ZOROG(NSPEC2)
+REAL(KIND=JPRB)    :: ZDUM(NFLSUR,NSPEC2), ZUB(NFLSUR), ZVB(NFLSUR)
 
-REAL_B    :: ZTLA, ZTLO
+REAL(KIND=JPRB)    :: ZTLA, ZTLO
 
-REAL_B, ALLOCATABLE :: ZGPVOR(:,:), ZGPSP(:), ZGPVORG(:,:), ZGPSPG(:)
-REAL_B, ALLOCATABLE :: ZGELAMG(:), ZGELATG(:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZGPVOR(:,:), ZGPSP(:), ZGPVORG(:,:), ZGPSPG(:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZGELAMG(:), ZGELATG(:)
 
-REAL_B :: ZTLAM(KDLUX,KDGUX), ZTLAT(KDLUX,KDGUX)
+REAL(KIND=JPRB) :: ZTLAM(KDLUX,KDGUX), ZTLAT(KDLUX,KDGUX)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "suspeca.h"
 END INTERFACE
+
+#include "abor1.intfb.h"
+#include "broadcint.intfb.h"
+#include "diwrgrid.intfb.h"
+#include "esperee.intfb.h"
+#include "etranscub.intfb.h"
+#include "posnam.intfb.h"
+#include "speree.intfb.h"
 
 NAMELIST/NAMFPMOVE/IPUICOS, ILVGUESS
 
@@ -118,6 +131,7 @@ NAMELIST/NAMFPMOVE/IPUICOS, ILVGUESS
 !*       0. PREPARATION
 !           -----------
 
+IF (LHOOK) CALL DR_HOOK('SUFPMOVE',0,ZHOOK_HANDLE)
 IOMASTER=1
 IPUICOS=1
 ILVGUESS=NFLEVG
@@ -130,17 +144,18 @@ IF (ILVGUESS < 0 .OR. ILVGUESS > NFLEVG) THEN
   CALL ABOR1('SUFPMOVE : INCORRECT VALUE ILVGUESS')
 ENDIF
 
+ILOC(:,:)=-999999
+ZGELOC(:,:)=-999999._JPRB
+
 !*       1. LOCALIZE THE CYCLONE
 !           --------------------
-
 
 !*       1.1 READ SPECTRAL FIELDS
 
 IFILE=0
 LLINOR=.FALSE.
 CALL SUSPECA(IFILE,LLDATA,ZSPVOR,ZDUM,ZDUM,ZDUMGFL,ZSPSP,ZOROG, &
- & ZDUM,ZDUM,ZDUM,ZUB,ZVB,LLINOR)
-
+ & ZDUM,ZDUM,ZDUM,ZUB,ZVB,LLINOR)  
 
 !*       1.2 CONVERT SPECTRAL PS & VOR TO GLOBAL GRIDPOINT FIELDS
 
@@ -196,7 +211,6 @@ ELSE
   ENDIF
 ENDIF
 
-
 !*       1.3 LOCALIZE THE CYCLONE ON THE MODEL GRID
 
 IF (MYPROC == IOMASTER) THEN
@@ -219,7 +233,7 @@ IF (MYPROC == IOMASTER) THEN
         DO JLON=1,NDLUXG
           IGP=(JGLG-1)*NDLON + JLON
 !         Remark : min or max ? it depends of the hemisphere
-          ZCORE(JLON,JGLG)=ZGPVORG(IGP,JF)*SIGN(_ONE_,ZGELATG(IGP))
+          ZCORE(JLON,JGLG)=ZGPVORG(IGP,JF)*SIGN(1.0_JPRB,ZGELATG(IGP))
         ENDDO
       ENDDO
 !     Localize maximum values
@@ -241,36 +255,75 @@ IF (MYPROC == IOMASTER) THEN
   ENDIF
 ENDIF
 
-
 !*       1.4 BROADCAST THE LOCATION OF CYCLONE
 
 IF (NPROC > 1) THEN
   IDIM=2*(NFLEVG+1)
   ITAG=2+NFLEVG
-  CALL BROADCINT(ILOC,IDIM,IOMASTER,ITAG)
-  IDIM=2*(3*(NFLEVG+1))
+  IGP=1
+  DO JF=0,NFLEVG
+    DO JJ=1,2
+      IILOC(IGP)=ILOC(JJ,JF)
+      IGP=IGP+1
+    ENDDO
+  ENDDO
+  CALL BROADCINT(IILOC,IDIM,IOMASTER,ITAG)
+  IGP=1
+  DO JF=0,NFLEVG
+    DO JJ=1,2
+      ILOC(JJ,JF)=IILOC(IGP)
+      IGP=IGP+1
+    ENDDO
+  ENDDO
+  IDIM=2*(3*(NFLEVG+1))  ! why is this string overdimensioned Ryad ?
   ITAG=2+NFLEVG+1
-  CALL BROADCINT(ZGELOC,IDIM,IOMASTER,ITAG)
+  IGP=1
+  DO JF=0,NFLEVG
+    DO JJ=0,2
+! trick: keep enough digits before converting to integer
+      IZGELOC(IGP)=INT(ZGELOC(JJ,JF)*1000000._JPRB)
+      IGP=IGP+1
+    ENDDO
+  ENDDO
+  CALL BROADCINT(IZGELOC,IDIM,IOMASTER,ITAG)
+  IGP=1
+  DO JF=0,NFLEVG
+    DO JJ=0,2
+! trick: keep enough digits before converting to integer
+      ZGELOC(JJ,JF)=REAL(IZGELOC(IGP),JPRB)/1000000._JPRB
+      IGP=IGP+1
+    ENDDO
+  ENDDO
+ELSE
+! same trick for reproducibility on 1 PE
+  IGP=1
+  DO JF=0,NFLEVG
+    DO JJ=0,2
+! trick: keep enough digits before converting to integer
+      IZGELOC(IGP)=INT(ZGELOC(JJ,JF)*1000000._JPRB)
+      ZGELOC(JJ,JF)=REAL(IZGELOC(IGP),JPRB)/1000000._JPRB
+      IGP=IGP+1
+    ENDDO
+  ENDDO
 ENDIF
 
 !*       1.5 PRINTS OUT LOCATION OF CYCLONE
 
-
 WRITE(NULOUT,'('' SUFPMOVE PRINTS OUT '')')
 WRITE(NULOUT,'('' LEVEL = '',''SURFACE '',''MIN OF PRESSURE = '',&
- &E21.14,'' X = '',I4.4,'' Y = '',I4.4,'' LON = '',F9.5,&
- &'' LAT = '',F9.5)') &
- &ZGELOC(0,0), ILOC(1,0), ILOC(2,0), ZGELOC(1,0),ZGELOC(2,0) 
+ & E21.14,'' X = '',I4.4,'' Y = '',I4.4,'' LON = '',F9.5,&
+ & '' LAT = '',F9.5)') &
+ & ZGELOC(0,0), ILOC(1,0), ILOC(2,0), ZGELOC(1,0),ZGELOC(2,0)   
 DO JF=1,NFLEVG
   WRITE(NULOUT,'('' LEVEL = '',I3.3,''    MAX OF VORTICITY = '',&
-   &E21.14,'' X = '',I4.4,'' Y = '',I4.4,'' LON = '',F9.5,&
-   &'' LAT = '',F9.5)') &
-   &JF,ZGELOC(0,JF), ILOC(1,JF), ILOC(2,JF), ZGELOC(1,JF),ZGELOC(2,JF)
+   & E21.14,'' X = '',I4.4,'' Y = '',I4.4,'' LON = '',F9.5,&
+   & '' LAT = '',F9.5)') &
+   & JF,ZGELOC(0,JF), ILOC(1,JF), ILOC(2,JF), ZGELOC(1,JF),ZGELOC(2,JF)  
 ENDDO
 WRITE(NULOUT,'('' GUESSED LOCATION OF CYCLONE : '')')
 WRITE(NULOUT,'('' LEVEL = '',I3.3,'' X = '',I4.4,'' Y = '',I4.4,&
- &'' LON = '',F9.5,'' LAT = '',F9.5)') ILVGUESS, &
- &ILOC(1,ILVGUESS), ILOC(2,ILVGUESS), ZGELOC(1,ILVGUESS),ZGELOC(2,ILVGUESS)
+ & '' LON = '',F9.5,'' LAT = '',F9.5)') ILVGUESS, &
+ & ILOC(1,ILVGUESS), ILOC(2,ILVGUESS), ZGELOC(1,ILVGUESS),ZGELOC(2,ILVGUESS)  
 
 !*       1.6 RELEASE WORKING ARRAYS
 
@@ -283,7 +336,6 @@ IF (MYPROC == IOMASTER) THEN
   DEALLOCATE(ZGELATG)
 ENDIF
 
-
 !*       2. COMPUTE THE TRANSLATION
 !           -----------------------
 
@@ -293,5 +345,5 @@ CALL ETRANSCUB(PGELAT,PGELAM,KDLUX,KDGUX,ZTLO,ZTLA,IPUICOS,ZTLAT,ZTLAM)
 PGELAT(:,:)=ZTLAT(:,:)
 PGELAM(:,:)=ZTLAM(:,:)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUFPMOVE',1,ZHOOK_HANDLE)
 END SUBROUTINE SUFPMOVE

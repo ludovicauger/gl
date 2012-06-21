@@ -32,24 +32,23 @@ SUBROUTINE SUCMBDTP
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCMBDY , ONLY : NCMTETII ,NCMTELTI ,NCMTELNI ,NTLIDBP  ,&
-            &NTLIDOC  ,NTMWLBP  ,NTMWLOC  ,NTTROBP  ,NTTROOC  ,&
-            &NTDPABP  ,NTDPAOC  ,NTCPABP  ,NTCPAOC  ,NTBPABP  ,&
-            &NTBPAOC  ,NTAPABP  ,NTAPAOC  ,NTSURBP  ,NTSUROC  ,&
-            &NTSWLBP  ,NTSWLOC  ,NTSTLBP  ,NTSTLOC  ,NPLIDBP  ,&
-            &NPLIDOC  ,NPMWLBP  ,NPMWLOC  ,NPTROBP  ,NPTROOC  ,&
-            &NPDPABP  ,NPDPAOC  ,NPCPABP  ,NPCPAOC  ,NPBPABP  ,&
-            &NPBPAOC  ,NPAPABP  ,NPAPAOC  ,NPSURBP  ,NPSUROC  ,&
-            &NPSWLBP  ,NPSWLOC  ,NPSTLBP  ,NPSTLOC
+ & NTLIDOC  ,NTMWLBP  ,NTMWLOC  ,NTTROBP  ,NTTROOC  ,&
+ & NTDPABP  ,NTDPAOC  ,NTCPABP  ,NTCPAOC  ,NTBPABP  ,&
+ & NTBPAOC  ,NTAPABP  ,NTAPAOC  ,NTSURBP  ,NTSUROC  ,&
+ & NTSWLBP  ,NTSWLOC  ,NTSTLBP  ,NTSTLOC  ,NPLIDBP  ,&
+ & NPLIDOC  ,NPMWLBP  ,NPMWLOC  ,NPTROBP  ,NPTROOC  ,&
+ & NPDPABP  ,NPDPAOC  ,NPCPABP  ,NPCPAOC  ,NPBPABP  ,&
+ & NPBPAOC  ,NPAPABP  ,NPAPAOC  ,NPSURBP  ,NPSUROC  ,&
+ & NPSWLBP  ,NPSWLOC  ,NPSTLBP  ,NPSTLOC  
 
 !*
 
 !        1.       SYNOP
 !                 -----
-
 
 !*          1.1   DATUM EVENTS (PART 2)
 !                 STRUCTURE OF EVENTS WORD IS SUCH TAHT A PARTICULAR
@@ -61,7 +60,6 @@ USE YOMCMBDY , ONLY : NCMTETII ,NCMTELTI ,NCMTELNI ,NTLIDBP  ,&
 !        2.       AIREP
 !                 -----
 
-
 !*          2.1   DATUM EVENTS (PART 2)
 !                 STRUCTURE OF EVENTS WORD IS SUCH TAHT A PARTICULAR
 !                 EVENT IS GIVEN BY ITS POSITION IN THE BIT STRING
@@ -71,7 +69,6 @@ USE YOMCMBDY , ONLY : NCMTETII ,NCMTELTI ,NCMTELNI ,NTLIDBP  ,&
 
 !        3.       SATOB
 !                 -----
-
 
 !*          3.1   DATUM EVENTS (PART 2)
 !                 STRUCTURE OF EVENTS WORD IS SUCH TAHT A PARTICULAR
@@ -83,7 +80,6 @@ USE YOMCMBDY , ONLY : NCMTETII ,NCMTELTI ,NCMTELNI ,NTLIDBP  ,&
 !        4.       DRIBU
 !                 -----
 
-
 !*          4.1   DATUM EVENTS (PART 2)
 !                 STRUCTURE OF EVENTS WORD IS SUCH TAHT A PARTICULAR
 !                 EVENT IS GIVEN BY ITS POSITION IN THE BIT STRING
@@ -94,16 +90,15 @@ USE YOMCMBDY , ONLY : NCMTETII ,NCMTELTI ,NCMTELNI ,NTLIDBP  ,&
 !        5.       TEMP
 !                 ----
 
-
 !*          5.1   DATUM EVENTS (PART 2)
 !                 STRUCTURE OF EVENTS WORD IS SUCH TAHT A PARTICULAR
 !                 EVENT IS GIVEN BY ITS POSITION IN THE BIT STRING
 
-
 !*          5.2   LEVEL ID.
 
-
 IMPLICIT NONE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SUCMBDTP',0,ZHOOK_HANDLE)
 NTLIDBP  = 0
 NTLIDOC  = 9
 
@@ -169,11 +164,9 @@ NCMTELNI = 5
 !        6.       PILOT
 !                 -----
 
-
 !*          6.1   DATUM EVENTS (PART 2)
 !                 STRUCTURE OF EVENTS WORD IS SUCH TAHT A PARTICULAR
 !                 EVENT IS GIVEN BY ITS POSITION IN THE BIT STRING
-
 
 !*          6.2   LEVEL ID.
 
@@ -230,7 +223,6 @@ NPSTLOC  = 1
 !        7.       SATEM
 !                 -----
 
-
 !*          7.1   DATUM EVENTS (PART 2)
 !                 STRUCTURE OF EVENTS WORD IS SUCH TAHT A PARTICULAR
 !                 EVENT IS GIVEN BY ITS POSITION IN THE BIT STRING
@@ -240,7 +232,6 @@ NPSTLOC  = 1
 
 !        8.       PAOB
 !                 ----
-
 
 !*          8.1   DATUM EVENTS (PART 2)
 !                 STRUCTURE OF EVENTS WORD IS SUCH TAHT A PARTICULAR
@@ -252,7 +243,6 @@ NPSTLOC  = 1
 !        9.       SCATTEROMETER
 !                 -------------
 
-
 !*          9.1   DATUM EVENTS (PART 2)
 !                 STRUCTURE OF EVENTS WORD IS SUCH TAHT A PARTICULAR
 !                 EVENT IS GIVEN BY ITS POSITION IN THE BIT STRING
@@ -262,7 +252,6 @@ NPSTLOC  = 1
 
 !        10.      RAW RADINACE
 !                 ------------
-
 
 !*          10.1  DATUM EVENTS (PART 2)
 !                 STRUCTURE OF EVENTS WORD IS SUCH TAHT A PARTICULAR
@@ -274,5 +263,5 @@ NPSTLOC  = 1
 !        11.      RETURN
 !                 ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUCMBDTP',1,ZHOOK_HANDLE)
 END SUBROUTINE SUCMBDTP

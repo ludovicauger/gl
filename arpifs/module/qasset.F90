@@ -1,7 +1,6 @@
 MODULE QASSET
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -21,7 +20,7 @@ SAVE
 !                        :  FT  LE 20/06/94   03/11/97
 !****-------------------------------------------------------------------
 
-REAL_B,ALLOCATABLE:: ESIG(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: ESIG(:,:)
 
 !****--------------------------------------------------------------
 END MODULE QASSET

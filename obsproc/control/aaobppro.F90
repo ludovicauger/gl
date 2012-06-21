@@ -24,7 +24,7 @@ PROGRAM AAOBPPRO
 !                       -----
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMERRTRAP
 
 IMPLICIT NONE

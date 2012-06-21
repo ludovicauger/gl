@@ -1,7 +1,6 @@
 MODULE YOMWFPDS
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -27,19 +26,18 @@ SAVE
 ! MWLSM4 : field pointer for the first weight with land-sea mask for scalars
 ! MWIC   : field pointer for the nature of the point (lake, island, or else)
 
-
-INTEGER_M :: NWFPOS
-INTEGER_M :: MBOX
-INTEGER_M :: MILA
-INTEGER_M :: MILON
-INTEGER_M :: MILOS
-INTEGER_M :: MILONN
-INTEGER_M :: MILOSS
-INTEGER_M :: MWSTD
-INTEGER_M :: MWLSM
-INTEGER_M :: MWSTD4
-INTEGER_M :: MWLSM4
-INTEGER_M :: MWIC
+INTEGER(KIND=JPIM) :: NWFPOS
+INTEGER(KIND=JPIM) :: MBOX
+INTEGER(KIND=JPIM) :: MILA
+INTEGER(KIND=JPIM) :: MILON
+INTEGER(KIND=JPIM) :: MILOS
+INTEGER(KIND=JPIM) :: MILONN
+INTEGER(KIND=JPIM) :: MILOSS
+INTEGER(KIND=JPIM) :: MWSTD
+INTEGER(KIND=JPIM) :: MWLSM
+INTEGER(KIND=JPIM) :: MWSTD4
+INTEGER(KIND=JPIM) :: MWLSM4
+INTEGER(KIND=JPIM) :: MWIC
 
 !     ------------------------------------------------------------------
 END MODULE YOMWFPDS

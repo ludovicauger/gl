@@ -16,10 +16,12 @@ SUBROUTINE GRID_MINMAXAVG(kfld,PGRID)
 !    Modifications.
 !    --------------
 !      Original: 29/03/01
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN, ONLY : NULERR
 USE YOMMP , ONLY : MYPROC
@@ -30,16 +32,20 @@ USE MPL_MODULE
 
 IMPLICIT NONE
 
-INTEGER_M,INTENT(IN) :: kfld
-REAL_B,INTENT(IN) :: pgrid(nproma,kfld,ngpblks)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLD 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGRID(NPROMA,KFLD,NGPBLKS) 
+INTEGER(KIND=JPIM) :: ii,jb,jj,jf,ioproc
+REAL(KIND=JPRB) :: zbuf(nproma*ngpblks)
+REAL(KIND=JPRB) :: zgrid(NGPTOTG)
+REAL(KIND=JPRB) :: zmin, zmax, zavg, zz
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTEGER_M :: ii,jb,jj,jf,ioproc
-REAL_B :: zbuf(nproma*ngpblks)
-REAL_B :: zgrid(NGPTOTG)
-REAL_B :: zmin, zmax, zavg, zz
+#include "orcvgpf.intfb.h"
+#include "osndgpf.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('GRID_MINMAXAVG',0,ZHOOK_HANDLE)
 ioproc=1
 DO jf=1,kfld
   ii=0
@@ -74,5 +80,5 @@ IF (NPROC>1) CALL MPL_BARRIER(CDSTRING='GRID_MINMAXAVG:')
 
 999 FORMAT(I5,' MIN,MAX,AVG=',3(2X,ES8.1))
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('GRID_MINMAXAVG',1,ZHOOK_HANDLE)
 END SUBROUTINE GRID_MINMAXAVG

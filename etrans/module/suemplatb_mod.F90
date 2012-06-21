@@ -1,13 +1,12 @@
 MODULE SUEMPLATB_MOD
 CONTAINS
 SUBROUTINE SUEMPLATB(KDGSA,KDGL,KPROCA,KLOENG,LDSPLIT,&
-                    &KMEDIAP,KRESTM,KINDIC,KLAST,KDGUX)
+ & KMEDIAP,KRESTM,KINDIC,KLAST,KDGUX)  
 
 !**** *SUMPLATB * - Routine to initialize parallel environment
 
 !     Purpose.
 !     --------
-
 
 !**   Interface.
 !     ----------
@@ -35,7 +34,6 @@ SUBROUTINE SUEMPLATB(KDGSA,KDGL,KPROCA,KLOENG,LDSPLIT,&
 !        Implicit arguments :
 !        --------------------
 
-
 !     Method.
 !     -------
 !        See documentation
@@ -56,36 +54,35 @@ SUBROUTINE SUEMPLATB(KDGSA,KDGL,KPROCA,KLOENG,LDSPLIT,&
 !        Original : 98-12-07
 !         G. Radnoti: 03-03-03: Semi-merge with sumplatb, only difference:
 !                               NS-partitioning according to NDGUX
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE ABORT_TRANS_MOD
 
 IMPLICIT NONE
 
-
 !     * DUMMY:
-INTEGER_M,INTENT(IN)  :: KDGSA
-INTEGER_M,INTENT(IN)  :: KDGL
-INTEGER_M,INTENT(IN)  :: KPROCA
-INTEGER_M,INTENT(IN)  :: KLOENG(KDGSA:KDGL)
+INTEGER(KIND=JPIM),INTENT(IN)  :: KDGSA
+INTEGER(KIND=JPIM),INTENT(IN)  :: KDGL
+INTEGER(KIND=JPIM),INTENT(IN)  :: KPROCA
+INTEGER(KIND=JPIM),INTENT(IN)  :: KLOENG(KDGSA:KDGL)
 LOGICAL,INTENT(IN)  :: LDSPLIT
-INTEGER_M,INTENT(IN)  :: KDGUX
-INTEGER_M,INTENT(OUT)  :: KMEDIAP
-INTEGER_M,INTENT(OUT)  :: KRESTM
-INTEGER_M,INTENT(OUT)  :: KINDIC(KPROCA)
-INTEGER_M,INTENT(OUT)  :: KLAST(KPROCA)
+INTEGER(KIND=JPIM),INTENT(IN)  :: KDGUX
+INTEGER(KIND=JPIM),INTENT(OUT)  :: KMEDIAP
+INTEGER(KIND=JPIM),INTENT(OUT)  :: KRESTM
+INTEGER(KIND=JPIM),INTENT(OUT)  :: KINDIC(KPROCA)
+INTEGER(KIND=JPIM),INTENT(OUT)  :: KLAST(KPROCA)
 
-!     * LOCAL:
-INTEGER_M :: IPP1(KPROCA),ILAST1(KPROCA)
-INTEGER_M :: IPP(KPROCA)
-INTEGER_M :: IFIRST(KPROCA)
+INTEGER(KIND=JPIM) :: IPP1(KPROCA),ILAST1(KPROCA)
+INTEGER(KIND=JPIM) :: IPP(KPROCA)
+INTEGER(KIND=JPIM) :: IFIRST(KPROCA)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ICOMP, IGL, IMAXI, IMAXIOL, IMEDIA, IND, ITOT, JA, JGL,&
-            &ILAST,IREST,ILIMIT,IFRST
+INTEGER(KIND=JPIM) :: ICOMP, IGL, IMAXI, IMAXIOL, IMEDIA, ITOT, JA, JGL,&
+ & ILAST,IREST,ILIMIT,IFRST  
 LOGICAL   :: LLDONE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------------
 
@@ -94,6 +91,7 @@ LOGICAL   :: LLDONE
 
 !     * Computation of KMEDIAP and KRESTM.
 
+IF (LHOOK) CALL DR_HOOK('SUEMPLATB_MOD:SUEMPLATB',0,ZHOOK_HANDLE)
 IMEDIA = SUM(KLOENG(KDGSA:KDGUX))
 KMEDIAP = IMEDIA / KPROCA
 IF (KMEDIAP  <  KLOENG(KDGL/2)) THEN
@@ -186,7 +184,7 @@ ELSE
     DO JA=1,KPROCA-1
       IF (IPP(JA) > IPP(JA+1)) THEN
         IF (IPP(JA)-IPP(JA+1)  >  IPP(JA+1) + 2 *&
-         &KLOENG(KLAST(JA)) -IPP(JA) ) THEN
+           & KLOENG(KLAST(JA)) -IPP(JA) ) THEN  
           IPP(JA) = IPP(JA) - KLOENG(KLAST(JA))
           IPP(JA+1) = IPP(JA+1) + KLOENG(KLAST(JA))
           IF (KLAST(JA+1)  ==  0) KLAST(JA+1) = KLAST(JA)
@@ -198,7 +196,7 @@ ELSE
       ELSE
         IF( IFIRST(JA+1) > 0 )THEN
           IF (IPP(JA+1)-IPP(JA)  >=  IPP(JA) + 2 *&
-           &KLOENG(IFIRST(JA+1)) -IPP(JA+1) ) THEN
+             & KLOENG(IFIRST(JA+1)) -IPP(JA+1) ) THEN  
             IPP(JA) = IPP(JA) + KLOENG(IFIRST(JA+1))
             IPP(JA+1) = IPP(JA+1) - KLOENG(IFIRST(JA+1))
             KLAST(JA) = IFIRST(JA+1)
@@ -209,7 +207,7 @@ ELSE
             ELSE
               IFIRST(JA+1) = IFIRST(JA+1) + 1
             ENDIF
-           LLDONE = .FALSE.
+            LLDONE = .FALSE.
           ENDIF
         ENDIF
       ENDIF
@@ -218,6 +216,6 @@ ELSE
   KLAST(KPROCA)=KDGL
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUEMPLATB_MOD:SUEMPLATB',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEMPLATB
 end module suemplatb_mod

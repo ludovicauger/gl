@@ -34,10 +34,11 @@ SUBROUTINE GP_MODEL(CDCONF)
 !     Author.
 !     -------
 !        Deborah Salmond   *ECMWF*
-!
+
 !     Modifications.
 !     --------------
 !        D.Salmond (15-10-01) FULLIMP mods
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     Modifications.
 !     --------------
@@ -55,33 +56,30 @@ SUBROUTINE GP_MODEL(CDCONF)
 !     K. YESSAD (04-2003): bug correction for CALL_SL.
 !     ------------------------------------------------------------------
 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-#include "tsmbkind.h"
-
-USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NFLEVG   ,&
-                     &NPROMA   ,&
-                     &NUNDEFLD ,NGPBLKS  ,NDGENL   ,&
-                     &NDGLG    ,NDGSAG   ,NDGENG   ,NDGSAL
+ & NPROMA   ,&
+ & NUNDEFLD ,NGPBLKS  ,NDGENL   ,&
+ & NDGLG    ,NDGSAG   ,NDGENG   ,NDGSAL  
 USE YOMCT0   , ONLY : NSTOP    ,LSLAG     ,NPROC    ,LRETCFOU ,LWRTCFOU ,&
-                     &LNHDYN   ,LFULLIMP ,NCONF    ,LELAM ,LPC_OLD , LPC_NOTR ,&
-                     &LTWOTL
+ & LNHDYN   ,LFULLIMP ,NCONF    ,LELAM ,LPC_OLD , LPC_NOTR   
 USE YOMCT3   , ONLY : NSTEP
 USE YOMGEM   , ONLY : RCOLON   ,RSILON   ,RINDX    ,RINDY    ,NLOENG   ,&
-                     &RATATH   ,RATATX   ,NGPTOT   ,NGPTOT_CAP
+ & RATATH   ,RATATX   ,NGPTOT   ,NGPTOT_CAP  
 USE YOMDYN   , ONLY : NCURRENT_ITER
 USE YOMGC    , ONLY : RCORI    ,GEMU     ,GSQM2    ,GELAM    ,GAW      ,&
-                     &GECLO    ,GESLO    ,GM       ,GOMVRL   ,GOMVRM   ,&
-                     &GNORDL   ,GNORDM   ,OROG     ,OROGL    ,OROGM
+ & GECLO    ,GESLO    ,GM       ,GOMVRL   ,GOMVRM   ,&
+ & GNORDL   ,GNORDM   ,OROG     ,OROGL    ,OROGM  
 USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2 ,NSLWIDE 
 USE YOERAD   , ONLY : NRADFR
 USE YOEPHY   , ONLY : LEPHYS   ,LERADI   ,LAGPHY
-USE YOMPHY   , ONLY : LMPHYS
 USE YOMMP    , ONLY : NSLCORE   ,NASLB1    ,NSLPROCS  ,NSLPAD    ,&
-                     &NSLMPBUFSZ,NSLRPT    ,NSLSPT    ,NSLSENDPOS,&
-                     &NSLRECVPOS,NSENDPTR  ,NRECVPTR  ,NSLCOMM   ,&
-                     &NSLSTA    ,NSLONL    ,NSLOFF    ,NFRSTLOFF ,&
-                     &MYFRSTACTLAT         ,MYLSTACTLAT
+ & NSLMPBUFSZ,NSLRPT    ,NSLSPT    ,NSLSENDPOS,&
+ & NSLRECVPOS,NSENDPTR  ,NRECVPTR  ,NSLCOMM   ,&
+ & NSLSTA    ,NSLONL    ,NSLOFF    ,NFRSTLOFF ,&
+ & MYFRSTACTLAT         ,MYLSTACTLAT  
 USE PTRSLB1  , ONLY : RPARSL1   
                      
 USE YOMGMV   , ONLY : GMV,GMVS,GMVT1,GMVT1S,YT0,YT9,YT1
@@ -101,32 +99,37 @@ USE YOMCPG   , ONLY : LCPG_SPLIT
 IMPLICIT NONE
 
 ! * INPUT:
-CHARACTER*9,INTENT(IN) :: CDCONF
-
+CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF 
 !     ------------------------------------------------------------------
 
 ! * LOCAL ALLOCATABLE REAL ARRAYS:
 !   --- PHYSICS TENDENCIES TO BE INTERPOLATED AT THE ORIGIN POINT ---
-REAL_B, ALLOCATABLE :: ZPBUP9(:,:,:),ZPBVP9(:,:,:),ZPBTP9(:,:,:),&
- &ZPBGFLP9(:,:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZPBUP9(:,:,:),ZPBVP9(:,:,:),ZPBTP9(:,:,:),&
+ & ZPBGFLP9(:,:,:,:)  
 !   --- MISCELLANEOUS ---
-REAL_B, ALLOCATABLE :: ZSLBUF1AUX(:,:), ZSLBUF1(:,:),ZSLBUF2(:,:,:)
-REAL_B, ALLOCATABLE :: ZSLBUF2AUX(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSLBUF1AUX(:,:), ZSLBUF1(:,:),ZSLBUF2(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSLBUF2AUX(:,:,:)
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: IMAXFLDS,IAUXFLDS,IBL,ICEND,ICENDE,&
-            &IOFF,JKGLO,JROF,IGPCOMP,IDUM,JLEV,IBLKS
+INTEGER(KIND=JPIM) :: IMAXFLDS,IAUXFLDS,IBL,ICEND,ICENDE,&
+ & IOFF,JKGLO,JROF,IGPCOMP,IBLKS  
 
-! * LOCAL INTEGER ARRAYS:
-INTEGER_M :: IVSEPC(NGPBLKS), IVSEPL(NGPBLKS)
-INTEGER_M :: IDUMARR(2)
+INTEGER(KIND=JPIM) :: IVSEPC(NGPBLKS), IVSEPL(NGPBLKS)
+INTEGER(KIND=JPIM) :: IDUMARR(2)
 
-! * LOCAL LOGICAL SCALARS:
-LOGICAL :: LLADNMI,LLDIAB,LLINC,LLRETCFOU,LLWRTCFOU0,LL2D,LLNHSITER
-LOGICAL :: LLSPLIT
+LOGICAL :: LLADNMI,LLINC,LLRETCFOU,LLWRTCFOU0,LL2D,LLNHSITER
+REAL(KIND=JPRB) :: ZZZ
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-! * LOCAL REAL SCALARS:
-REAL_B :: ZZZ
+#include "abor1.intfb.h"
+#include "call_sl.intfb.h"
+#include "cpg.intfb.h"
+#include "cpg2.intfb.h"
+#include "cpg2lag.intfb.h"
+#include "cpglag.intfb.h"
+#include "ec_phys.intfb.h"
+#include "raddrv.intfb.h"
+#include "slcomm.intfb.h"
+#include "slextpol.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -135,8 +138,9 @@ REAL_B :: ZZZ
 !     ------------------------------------------------------------------
 
 ! Non-hydrostatic iteration after Bubnova et al. (1995) for LAM
+IF (LHOOK) CALL DR_HOOK('GP_MODEL',0,ZHOOK_HANDLE)
 LLNHSITER=(NCURRENT_ITER >= 1).AND.(.NOT.LFULLIMP).AND.&
- &((LNHDYN.AND.LPC_OLD).OR.LPC_NOTR).AND.(CDCONF(4:4) == 'S')
+ & ((LNHDYN.AND.LPC_OLD).OR.LPC_NOTR).AND.(CDCONF(4:4) == 'S')  
 
 ! Total number of grid points - ndglg*ndlon in global / ndguxg*ndlon in LAM
 ! used for model computations
@@ -153,11 +157,10 @@ ELSE
 ENDIF
 
 LLRETCFOU = (.NOT.LAGPHY).AND.(CDCONF(3:3) == 'A'.OR.CDCONF(2:2) == 'E')&
-         &.AND.LRETCFOU
+ & .AND.LRETCFOU  
 LLWRTCFOU0 = (.NOT.LAGPHY).AND.(CDCONF(3:3) == 'A')&
-          &  .AND.(CDCONF(4:4) == 'A')&
-          &  .AND.(NSTEP >= 1 .AND. NSTEP <= NSTOP-1).AND.LWRTCFOU
-
+ & .AND.(CDCONF(4:4) == 'A')&
+ & .AND.(NSTEP >= 1 .AND. NSTEP <= NSTOP-1).AND.LWRTCFOU  
 
 IF (CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.CDCONF(3:3) == '1') THEN
   IF(.NOT.ALLOCATED(GFL)) THEN
@@ -196,11 +199,11 @@ IF (.NOT.LL2D) THEN
   ENDIF
 
   CALL CPG(&
-   &CDCONF(4:4),LLRETCFOU,LLWRTCFOU0, &
-   &IGPCOMP,IBLKS,LCPG_SPLIT, &
-   &GMV,GMVS, &
-   &ZSLBUF1,ZSLBUF2,ZSLBUF2AUX,GMVT1,GMVT1S,GFLT1, &
-   &'CPG')
+   & CDCONF(4:4),LLRETCFOU,LLWRTCFOU0, &
+   & IGPCOMP,IBLKS,LCPG_SPLIT, &
+   & GMV,GMVS, &
+   & ZSLBUF1,ZSLBUF2,ZSLBUF2AUX,GMVT1,GMVT1S,GFLT1, &
+   & 'CPG')  
 
 ELSE
 
@@ -210,22 +213,22 @@ ELSE
     IBL=(JKGLO-1)/NPROMA+1
     IOFF=JKGLO
 
-    CALL CPG2(CDCONF(4:4),ICEND,JKGLO &
-            &,ZSLBUF1AUX,ZSLBUF2,GMV(1,1,1,IBL),GMVS(1,1,IBL)&
-            &,RCORI(IOFF),GM(IOFF),RATATH(IOFF),RATATX(IOFF)&
-            &,GOMVRL(IOFF),GOMVRM(IOFF)&
-            &,OROG(IOFF),OROGL(IOFF) ,OROGM(IOFF)&
-            &,GMV(1,1,YT0%MU,IBL)  ,GMV(1,1,YT0%MV,IBL)&
-            &,GMV(1,1,YT0%MUL,IBL) ,GMV(1,1,YT0%MVL,IBL)&
-            &,GMV(1,1,YT0%MDIV,IBL),GMV(1,1,YT0%MVOR,IBL)&
-            &,GMVS(1,YT0%MSP,IBL)  ,GMVS(1,YT0%MSPL,IBL)&
-            &,GMVS(1,YT9%MSPM,IBL) &
-            &,GMV(1,1,YT9%MU,IBL)  ,GMV(1,1,YT9%MV,IBL)&
-            &,GMV(1,1,YT9%MDIV,IBL)&
-            &,GMVS(1,YT9%MSP,IBL)  ,GMVS(1,YT9%MSPL,IBL)&
-            &,GMVS(1,YT9%MSPM,IBL) &
-            &,GMVT1(1,1,YT1%MU,IBL)  ,GMVT1(1,1,YT1%MV,IBL)&
-            &,GMVT1S(1,YT1%MSP,IBL))
+    CALL CPG2(CDCONF(4:4),ICEND,JKGLO,&
+     & ZSLBUF1AUX,ZSLBUF2,GMV(1,1,1,IBL),GMVS(1,1,IBL),&
+     & RCORI(IOFF),GM(IOFF),RATATH(IOFF),RATATX(IOFF),&
+     & GOMVRL(IOFF),GOMVRM(IOFF),&
+     & OROG(IOFF),OROGL(IOFF) ,OROGM(IOFF),&
+     & GMV(1,1,YT0%MU,IBL)  ,GMV(1,1,YT0%MV,IBL),&
+     & GMV(1,1,YT0%MUL,IBL) ,GMV(1,1,YT0%MVL,IBL),&
+     & GMV(1,1,YT0%MDIV,IBL),GMV(1,1,YT0%MVOR,IBL),&
+     & GMVS(1,YT0%MSP,IBL)  ,GMVS(1,YT0%MSPL,IBL),&
+     & GMVS(1,YT9%MSPM,IBL),&
+     & GMV(1,1,YT9%MU,IBL)  ,GMV(1,1,YT9%MV,IBL),&
+     & GMV(1,1,YT9%MDIV,IBL),&
+     & GMVS(1,YT9%MSP,IBL)  ,GMVS(1,YT9%MSPL,IBL),&
+     & GMVS(1,YT9%MSPM,IBL),&
+     & GMVT1(1,1,YT1%MU,IBL)  ,GMVT1(1,1,YT1%MV,IBL),&
+     & GMVT1S(1,YT1%MSP,IBL))  
 
 !          move data from blocked form to latitude (NASLB) form
     IF (LSLAG) THEN
@@ -239,7 +242,6 @@ ENDIF
 
 LLADNMI = CDCONF(4:4) == 'E' .OR. CDCONF(4:4) == 'F'
 
-
 !     ------------------------------------------------------------------
 !*       3.     ECMWF RADIATION
 !     ------------------------------------------------------------------
@@ -247,12 +249,12 @@ LLADNMI = CDCONF(4:4) == 'E' .OR. CDCONF(4:4) == 'F'
 IF (.NOT.LL2D) THEN
   IF ( LEPHYS .AND. LAGPHY .AND. .NOT.LLADNMI .AND. &
      & LERADI .AND. MOD(NSTEP,NRADFR) == 0 .AND. &
-     & CDCONF(4:4).NE.'T') THEN
+     & CDCONF(4:4) /= 'T') THEN  
     CALL GSTATS(8,2)
     CALL GSTATS(13,0)
-    CALL RADDRV(1,NGPTOT,NFLDSLB2,NGPBLKS &
-     &,GMV,GMVS &
-     &,GELAM(1),GEMU(1),GESLO(1),GECLO(1),ZSLBUF2,GFL)
+    CALL RADDRV(1,NGPTOT,NFLDSLB2,NGPBLKS,&
+     & GMV,GMVS,&
+     & GELAM(1),GEMU(1),GESLO(1),GECLO(1),ZSLBUF2,GFL)  
     CALL GSTATS(13,1)
     CALL GSTATS(8,3)
   ENDIF
@@ -282,10 +284,10 @@ IF (.NOT.LL2D) THEN
 
     IMAXFLDS=NFLDSLB2
     IAUXFLDS=NFLDSLB2AUX
-    CALL CALL_SL(CDCONF(4:4),IMAXFLDS,IAUXFLDS &
-               &,IVSEPC,IVSEPL,ZSLBUF1,ZSLBUF2,ZSLBUF2AUX,GFLT1 &
-               &,ZPBUP9,ZPBVP9,ZPBTP9,ZPBGFLP9 &
-               &,'CALL_SL')
+    CALL CALL_SL(CDCONF(4:4),IMAXFLDS,IAUXFLDS,&
+     & IVSEPC,IVSEPL,ZSLBUF1,ZSLBUF2,ZSLBUF2AUX,GFLT1,&
+     & ZPBUP9,ZPBVP9,ZPBTP9,ZPBGFLP9,&
+     & 'CALL_SL')  
 
     IF(ALLOCATED(ZSLBUF1))DEALLOCATE(ZSLBUF1)
 
@@ -293,7 +295,6 @@ IF (.NOT.LL2D) THEN
 
   CALL GSTATS(8,2)
   CALL GSTATS(10,0)
-
 
 !     ------------------------------------------------------------------
 !*       5.    ECMWF Physics
@@ -307,31 +308,29 @@ IF (.NOT.LL2D) THEN
       IBL=(JKGLO-1)/NPROMA+1
       IOFF=JKGLO
 
-
-      CALL EC_PHYS(CDCONF(4:4)&
-                  &,IBL,ICEND,JKGLO,ICEND &
-                  &,ZSLBUF2(1,1,IBL) &
-                  &,GMV(1,1,YPH9%MU,IBL),GMV(1,1,YPH9%MV,IBL) &
-                  &,GMV(1,1,YPH9%MT,IBL),GMVS(1,YPH9%MSP,IBL) &
-                  &,GMVT1(1,1,1,IBL),GMVT1S(1,1,IBL),GFLT1(1,1,1,IBL) &
-                  &,GFL(1,1,1,IBL),GFLSLP(1,1,1,IBL) &
-                  &,GEMU(IOFF)&
-                  &,GELAM(IOFF),GESLO(IOFF),GECLO(IOFF),GM(IOFF)&
-                  &,OROG(IOFF),GNORDL(IOFF),GNORDM(IOFF)&
-                  &,GSQM2(IOFF),RCOLON(IOFF),RSILON(IOFF)&
-                  &,RINDX(IOFF),RINDY(IOFF),GAW(IOFF)&
-                  &,RSTOPHU(IOFF),RSTOPHV(IOFF)&
-                  &,RSTOPHT(IOFF),RSTOPHQ(IOFF)&
-                  &,ZPBUP9(1,1,IBL),ZPBVP9(1,1,IBL)&
-                  &,ZPBTP9(1,1,IBL),ZPBGFLP9(1,1,1,IBL)&
-                  &,GPFORCEU(1,1,IBL,0),GPFORCEV(1,1,IBL,0)&
-                  &,GPFORCET(1,1,IBL,0),GPFORCEQ(1,1,IBL,0))
+      CALL EC_PHYS(CDCONF(4:4),&
+       & IBL,ICEND,JKGLO,ICEND,&
+       & ZSLBUF2(1,1,IBL),&
+       & GMV(1,1,YPH9%MU,IBL),GMV(1,1,YPH9%MV,IBL),&
+       & GMV(1,1,YPH9%MT,IBL),GMVS(1,YPH9%MSP,IBL),&
+       & GMVT1(1,1,1,IBL),GMVT1S(1,1,IBL),GFLT1(1,1,1,IBL),&
+       & GFL(1,1,1,IBL),GFLSLP(1,1,1,IBL),&
+       & GEMU(IOFF),&
+       & GELAM(IOFF),GESLO(IOFF),GECLO(IOFF),GM(IOFF),&
+       & OROG(IOFF),GNORDL(IOFF),GNORDM(IOFF),&
+       & GSQM2(IOFF),RCOLON(IOFF),RSILON(IOFF),&
+       & RINDX(IOFF),RINDY(IOFF),GAW(IOFF),&
+       & RSTOPHU(IOFF),RSTOPHV(IOFF),&
+       & RSTOPHT(IOFF),RSTOPHQ(IOFF),&
+       & ZPBUP9(1,1,IBL),ZPBVP9(1,1,IBL),&
+       & ZPBTP9(1,1,IBL),ZPBGFLP9(1,1,1,IBL),&
+       & GPFORCEU(1,1,IBL,0),GPFORCEV(1,1,IBL,0),&
+       & GPFORCET(1,1,IBL,0),GPFORCEQ(1,1,IBL,0))  
 
     ENDDO
 !$OMP END PARALLEL DO
     CALL GSTATS(1001,1)
   ENDIF
-
 
   IF(LSLAG.AND.LSLPHY)THEN
     DEALLOCATE (ZPBUP9,ZPBVP9,ZPBTP9,ZPBGFLP9)
@@ -341,7 +340,7 @@ IF (.NOT.LL2D) THEN
 !*       6.    TRANSFER TO PUT1 ARRAYS
 !     ------------------------------------------------------------------
 
-CALL GSTATS(1002,0)
+  CALL GSTATS(1002,0)
 !$OMP PARALLEL PRIVATE(JKGLO,ICEND,IBL,IOFF,ICENDE)
 !$OMP DO SCHEDULE(DYNAMIC,1)
   DO JKGLO=1,IGPCOMP,NPROMA
@@ -350,15 +349,15 @@ CALL GSTATS(1002,0)
     IBL=(JKGLO-1)/NPROMA+1
     IOFF=JKGLO
 
-    CALL CPGLAG(NCURRENT_ITER,CDCONF(4:4)&
-              &,ICEND,JKGLO,ICENDE &
-              &,GMV(1,1,1,IBL),GMVS(1,1,IBL) &
-              &,GM(IOFF)&
-              &,ZSLBUF2(1,1,IBL),ZSLBUF2AUX(1,1,IBL),GFLT1(1,1,1,IBL) &
-              &,GMVT1(1,1,1,IBL) &
-              &,GMVT1S(1,1,IBL)&
-              &,GFL(1,1,1,IBL)&
-              &,'CPGLAG')
+    CALL CPGLAG(NCURRENT_ITER,CDCONF(4:4),&
+     & ICEND,JKGLO,ICENDE,&
+     & GMV(1,1,1,IBL),GMVS(1,1,IBL),&
+     & GM(IOFF),&
+     & ZSLBUF2(1,1,IBL),ZSLBUF2AUX(1,1,IBL),GFLT1(1,1,1,IBL),&
+     & GMVT1(1,1,1,IBL),&
+     & GMVT1S(1,1,IBL),&
+     & GFL(1,1,1,IBL),&
+     & 'CPGLAG')  
 
   ENDDO
 !$OMP END DO
@@ -381,28 +380,28 @@ ELSE
     IF (NPROC > 1) THEN
       LLINC = .FALSE.
       CALL SLCOMM(NSLWIDE,NASLB1,NSLPROCS,NSLMPBUFSZ,NSLRPT,&
-       &NSLSPT,NSLSENDPOS,NSLRECVPOS,NSENDPTR,NRECVPTR,NSLCOMM,&
-       &IDUMARR,IDUMARR,IDUMARR,&
-       &NFLDSLB1,LLINC,ZSLBUF1)
+       & NSLSPT,NSLSENDPOS,NSLRECVPOS,NSENDPTR,NRECVPTR,NSLCOMM,&
+       & IDUMARR,IDUMARR,IDUMARR,&
+       & NFLDSLB1,LLINC,ZSLBUF1)  
     ENDIF
     CALL SLEXTPOL(NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,&
-     &NDGLG,NDGSAG,NDGENG,NDGSAL,NDGENL,NLOENG,&
-     &NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
-     &IDUMARR,IDUMARR,IDUMARR,&
-     &NFLDSLB1,ZSLBUF1,RPARSL1)
+     & NDGLG,NDGSAG,NDGENG,NDGSAL,NDGENL,NLOENG,&
+     & NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
+     & IDUMARR,IDUMARR,IDUMARR,&
+     & NFLDSLB1,ZSLBUF1,RPARSL1)  
   ENDIF
   DO JKGLO=1,NGPTOT,NPROMA
     ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
     IBL=(JKGLO-1)/NPROMA+1
     IOFF=JKGLO
-    CALL CPG2LAG(CDCONF(4:4),ICEND,JKGLO &
-               &,NASLB1,ZSLBUF1,ZSLBUF2,GMV(1,1,1,IBL),GMVS(1,1,IBL)&
-               &,GM(IOFF),GEMU(IOFF),GSQM2(IOFF),GECLO(IOFF)&
-               &,GESLO(IOFF),OROG(IOFF),GNORDL(IOFF)&
-               &,GNORDM(IOFF),RCOLON(IOFF)&
-               &,RSILON(IOFF),RINDX(IOFF),RINDY(IOFF)&
-               &,GMVT1(1,1,YT1%MU,IBL)  ,GMVT1(1,1,YT1%MV,IBL)&
-               &,GMVT1S(1,YT1%MSP,IBL))
+    CALL CPG2LAG(CDCONF(4:4),ICEND,JKGLO,&
+     & NASLB1,ZSLBUF1,ZSLBUF2,GMV(1,1,1,IBL),GMVS(1,1,IBL),&
+     & GM(IOFF),GEMU(IOFF),GSQM2(IOFF),GECLO(IOFF),&
+     & GESLO(IOFF),OROG(IOFF),GNORDL(IOFF),&
+     & GNORDM(IOFF),RCOLON(IOFF),&
+     & RSILON(IOFF),RINDX(IOFF),RINDY(IOFF),&
+     & GMVT1(1,1,YT1%MU,IBL)  ,GMVT1(1,1,YT1%MV,IBL),&
+     & GMVT1S(1,YT1%MSP,IBL))  
   ENDDO
 ENDIF
 
@@ -412,5 +411,5 @@ IF (ALLOCATED(ZSLBUF2AUX)) DEALLOCATE(ZSLBUF2AUX)
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('GP_MODEL',1,ZHOOK_HANDLE)
 END SUBROUTINE GP_MODEL

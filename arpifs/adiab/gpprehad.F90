@@ -27,7 +27,6 @@ SUBROUTINE GPPREHAD(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,PRESH)
 !        See documentation
 !     Half level P:     PHk = Ak + Bk * Ps
 
-
 !     Externals.  None.
 !     ----------
 
@@ -43,45 +42,38 @@ SUBROUTINE GPPREHAD(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,PRESH)
 !     Modifications.
 !     --------------
 !        Original : 92-11-23
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFLEV
-INTEGER_M :: KPROF
-INTEGER_M :: KPROMA
-INTEGER_M :: KSTART
-
-
-
-REAL_B :: PRESH(KPROMA,0:KFLEV)
-REAL_B :: PVAH(0:KFLEV),PVBH(0:KFLEV)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JLEV, JLON
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
+REAL(KIND=JPRB)                  :: PVAH(0:KFLEV) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVBH(0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRESH(KPROMA,0:KFLEV) 
+INTEGER(KIND=JPIM) :: JLEV, JLON
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTES HALF LEVEL PRESSURES.
 !              ------------------------------
 
-
+IF (LHOOK) CALL DR_HOOK('GPPREHAD',0,ZHOOK_HANDLE)
 DO JLEV=0,KFLEV-1
   DO JLON=KSTART,KPROF
     PRESH(JLON,KFLEV)=PRESH(JLON,KFLEV)+PVBH(JLEV)*PRESH(JLON,JLEV)
-    PRESH(JLON,JLEV)=_ZERO_
+    PRESH(JLON,JLEV)=0.0_JPRB
   ENDDO
 ENDDO
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('GPPREHAD',1,ZHOOK_HANDLE)
 END SUBROUTINE GPPREHAD
-
 

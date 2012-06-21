@@ -1,18 +1,18 @@
 SUBROUTINE SUWFPDS
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMFPC   , ONLY : NFP2DF   ,NFPPHY   ,NFPCFU   ,NFPXFU   ,NFP3H    ,&
-           &NFP3S    ,NFPINDYN ,NFPINPHY ,NFPLAKE  ,LTRACEFP
+ & NFP3S    ,NFPINDYN ,NFPINPHY ,NFPLAKE  ,LTRACEFP  
 USE YOMFPG   , ONLY : LFPOSHOR, LFPOSBUF
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMPHY   , ONLY : LMPHYS
 USE YOMSC2   , ONLY : NFPWIDE
 USE YOMWFPDS , ONLY : NWFPOS   ,MBOX     ,MILA     ,MILON    ,MILOS    ,&
-           &MILONN   ,MILOSS   ,MWSTD    ,MWLSM    ,MWSTD4   ,MWLSM4   ,&
-           &MWIC
+ & MILONN   ,MILOSS   ,MWSTD    ,MWLSM    ,MWSTD4   ,MWLSM4   ,&
+ & MWIC  
 
 #ifdef DOC
 
@@ -61,22 +61,21 @@ USE YOMWFPDS , ONLY : NWFPOS   ,MBOX     ,MILA     ,MILON    ,MILOS    ,&
 !             - new treatment of the Lakes in Fullpos
 !             - Search of the nearst point, instead of the interpolation.
 !        R. El Khatib 01-06-14 LFPLAKE => NFPLAKE
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM) :: IPTR, IW, IW4
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IPTR, IW, IW4
-
-
-
+#include "abor1.intfb.h"
 
 !*       1. START UP
 !           --------
 
+IF (LHOOK) CALL DR_HOOK('SUWFPDS',0,ZHOOK_HANDLE)
 IW=12
 IW4=4
 
@@ -134,23 +133,23 @@ IF (LFPOSBUF) THEN
     ENDIF
   ENDIF
   IF (NFPINPHY == 4 .OR. NFPINPHY == 0 .OR. NFPINDYN == 4&
-     &.OR. NFPINDYN == 0) THEN
+     & .OR. NFPINDYN == 0) THEN  
     IPTR=IPTR+1
     MWSTD4=IPTR
     IPTR=IPTR+IW4-1
   ENDIF
   IF ((NFPINPHY /= 4 .AND. NFPINPHY /= 0) .OR. &
-    &(NFPINDYN /= 4 .AND. NFPINDYN /= 0)) THEN
+     & (NFPINDYN /= 4 .AND. NFPINDYN /= 0)) THEN  
     IPTR=IPTR+1
     MWSTD=IPTR
     IPTR=IPTR+IW-1
   ENDIF
 ENDIF
 
-IF ((MWSTD > 0 .OR. MWLSM > 0) .AND. NFPWIDE.LT.3)&
- & CALL ABOR1(' QUADRATIC INTERPOLATIONS REQUIRE NFPWIDE >= 3 !')
-IF ((MWSTD4 > 0 .OR. MWLSM4 > 0) .AND. NFPWIDE.LT.1)&
- & CALL ABOR1(' BILINEAR INTERPOLATIONS REQUIRE NFPWIDE >= 1 !')
+IF ((MWSTD > 0 .OR. MWLSM > 0) .AND. NFPWIDE < 3)&
+ & CALL ABOR1(' QUADRATIC INTERPOLATIONS REQUIRE NFPWIDE >= 3 !')  
+IF ((MWSTD4 > 0 .OR. MWLSM4 > 0) .AND. NFPWIDE < 1)&
+ & CALL ABOR1(' BILINEAR INTERPOLATIONS REQUIRE NFPWIDE >= 1 !')  
 
 !*       5. INDICATOR FOR LAKES/ISLANDS
 !           ---------------------------
@@ -171,13 +170,13 @@ IF(LTRACEFP) THEN
 
   WRITE(UNIT=NULOUT,FMT='('' COMMON YOMWFPDS'')')
   WRITE(UNIT=NULOUT,FMT='('' NWFPOS = '',I2,'' MBOX = '',I4,&
-     &'' MILA = '',I4,'' MILON = '',I4,'' MILOS  = '',I4,&
-     &'' MILONN = '',I4,'' MILOSS = '',I4)')&
-     &NWFPOS,MBOX,MILA,MILON,MILOS,MILONN,MILOSS
+   & '' MILA = '',I4,'' MILON = '',I4,'' MILOS  = '',I4,&
+   & '' MILONN = '',I4,'' MILOSS = '',I4)')&
+   & NWFPOS,MBOX,MILA,MILON,MILOS,MILONN,MILOSS  
   WRITE(UNIT=NULOUT,FMT='('' MWSTD = '',I4,'' MWSTD4= '',I4)')MWSTD,MWSTD4
   WRITE(UNIT=NULOUT,FMT='('' MWLSM = '',I4,'' MWLSM4= '',I4)')MWLSM,MWLSM4
 ENDIF
 WRITE(UNIT=NULOUT,FMT='('' MWIC = '',I4)')MWIC
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUWFPDS',1,ZHOOK_HANDLE)
 END SUBROUTINE SUWFPDS

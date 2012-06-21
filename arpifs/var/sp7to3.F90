@@ -35,18 +35,17 @@ SUBROUTINE SP7TO3
 !        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
 !        Modified : 95-12-15 M.Hamrud  Prep. for dist.mem.
 !        Modified : 97-05    G. Gregoric and S. Issara 3DVAR ALADIN
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFD2D 
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP7A3    ,SP7A2    ,&
-                     &SPA1     ,SP7A1
+ & SPA1     ,SP7A1  
 USE YOMCT0   , ONLY : LELAM
 
-
 IMPLICIT NONE
-
 
 !     ------------------------------------------------------------------
 
@@ -54,6 +53,8 @@ IMPLICIT NONE
 !           --------------------
 
 !     3-D FIELDS
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SP7TO3',0,ZHOOK_HANDLE)
 SPA3(:,:,:) = SP7A3(:,:,:)
 
 !     2-D FIELDS
@@ -66,8 +67,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SP7TO3',1,ZHOOK_HANDLE)
 END SUBROUTINE SP7TO3
-
-
 

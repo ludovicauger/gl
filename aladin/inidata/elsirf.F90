@@ -50,18 +50,19 @@ SUBROUTINE ELSIRF(KFIC,LDFIRST)
 !        R. El Khatib : 02-02-19 SPECFITADM rewritten
 !        Modified : G. Hello 03-09-19 call to gnhpdvdconv with LNHDYN
 !        Modified : G. Radnoti 03-10-02 LGPUA replaced by YGFL%NUMGPFLDS>0 
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YEMOP    , ONLY : CEFNLSH
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPGFL      ,&
-            &SPSPD    ,SPSVD    ,&
-            &SPSP     ,SPOR     ,SPUB     ,SPVB
+ & SPSPD    ,SPSVD    ,&
+ & SPSP     ,SPOR     ,SPUB     ,SPVB  
 USE YOMPHY   , ONLY : LREASUR
-USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF    ,LFPART2  ,LSPRT    ,LFBDAP,&
-             &LNHDYN
+ & LNHDYN  
 USE YOMCFU   , ONLY : LCUMFU   ,LREACFU
 USE YOMXFU   , ONLY : LXFU     ,LREAXFU
 USE YOMDPHY  , ONLY : NGP
@@ -70,38 +71,34 @@ USE YOM_YGFL , ONLY : YGFL
 IMPLICIT NONE
 
 !     EXTERNAL INTEGER FUNCTIONS
-INTEGER_M, EXTERNAL :: ISHELL
-
-
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFIC
-
-!     DUMMY LOGICAL SCALARS
-LOGICAL LDFIRST
-
-
-
-
+INTEGER(KIND=JPIM)               :: KFIC ! UNDETERMINED INTENT
+LOGICAL                          :: LDFIRST ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM), EXTERNAL :: ISHELL
 
 !     PROVISIONAL SPECTRAL STATE VARIABLE
-CHARACTER*3 CLE
-LOGICAL LLEXIST
+CHARACTER (LEN = 3) ::  CLE
+LOGICAL :: LLEXIST
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IEFLS, IFILE, IT
+INTEGER(KIND=JPIM) :: IEFLS, IFILE, IT
 
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LDINOR, LDSPOR, LLINOR, LLSPOR
-
+LOGICAL :: LL_LDINOR, LL_LDSPOR, LLINOR, LLSPOR
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "suspec.h"
 #include "sugridf.h"
 END INTERFACE
 
+#include "especrt.intfb.h"
+#include "gnhpdvdconv.intfb.h"
+#include "specfitadm.intfb.h"
+#include "sugrcfu.intfb.h"
+#include "sugridu.intfb.h"
+#include "sugrxfu.intfb.h"
+
 !----------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('ELSIRF',0,ZHOOK_HANDLE)
 INQUIRE(FILE="atcp.alad",EXIST=LLEXIST)
 IF (LLEXIST) THEN
   IT=ISHELL("./atcp.alad")
@@ -130,19 +127,20 @@ ENDIF
 IF (KFIC /= 8.OR.NCONF /= 701) THEN
   IF (LFPART2) THEN
     CALL SPECFITADM
+    IF (LHOOK) CALL DR_HOOK('ELSIRF',1,ZHOOK_HANDLE)
     RETURN
   ENDIF
   LLINOR=.TRUE.
   CALL SUSPEC(LDFIRST,IFILE,SPVOR,SPDIV,SPT,SPGFL,&
-   &SPSPD,SPSVD,SPVDAUX,SPSP,SPOR,SPUB,SPVB,&
-   &LLINOR,LLSPOR)
+   & SPSPD,SPSVD,SPVDAUX,SPSP,SPOR,SPUB,SPVB,&
+   & LLINOR,LLSPOR)  
 ENDIF
 
 !*    2. Read gridpoint fields :
 !        ---------------------
 
 IF (LREASUR.AND.LDFIRST.AND.NGP>0) THEN
-  CALL SUGRIDF(LDFIRST,KFIC,SPOR,LDINOR,LDSPOR)
+  CALL SUGRIDF(LDFIRST,KFIC,SPOR,LL_LDINOR,LL_LDSPOR)
 ENDIF
 IF (LREACFU.AND.LCUMFU.AND.LDFIRST) THEN
   IF(LFBDAP) THEN
@@ -168,11 +166,11 @@ ENDIF
 !*    4. Convert PD,VD for NH runs
 !        -------------------------
 IF (LNHDYN) THEN
-         IF (.NOT.LFPART2) THEN
+  IF (.NOT.LFPART2) THEN
 !     Inside the post-processing the variables are not scaled
 !     in order to remain independent from the model SI scheme.
-         CALL GNHPDVDCONV(.FALSE.)
-         ENDIF
+    CALL GNHPDVDCONV(.FALSE.)
+  ENDIF
 ENDIF
 !*    5. Compute spectral coefficients of 'TV'
 !        -------------------------------------
@@ -181,5 +179,5 @@ IF (LSPRT) THEN
   CALL ESPECRT(0)
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('ELSIRF',1,ZHOOK_HANDLE)
 END SUBROUTINE ELSIRF

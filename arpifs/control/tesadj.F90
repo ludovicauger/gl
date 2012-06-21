@@ -2,7 +2,6 @@ SUBROUTINE TESADJ
 
 !**** *TESADJ*  - Routine which test the adjoint
 
-
 !     Purpose.
 !     --------
 !           Verify the adjoint of the tangent linear model
@@ -57,14 +56,16 @@ SUBROUTINE TESADJ
 !        Modified by Y.Tremolet    : 02-08-08 use control_vectors
 !        Modified by M.Janiskova   : 03-07-01 using 2 spectral intervals for sw
 !        Modified by C. Fischer    : 03-09-30 remove call to suellt
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LELAM    ,NSTOP
+USE YOMCT0   , ONLY :     NSTOP
 USE YOMCT1   , ONLY : N1HIS
-USE YOMCVA   , ONLY : VAZX     ,VAZG
+USE YOMCVA   , ONLY : YVAZX     ,YVAZG
 USE YOMLCZ   , ONLY : LOCNORM
 USE YOMSIMPHL, ONLY : LSIMPH   ,LRAYSP   ,LTRAJPS
 USE YOMPHY   , ONLY : LMPHYS
@@ -79,29 +80,45 @@ USE CONTROL_VECTORS
 IMPLICIT NONE
 
 ! * LOCAL TYPE "control_vector" VARIABLES:
-TYPE(control_vector) :: ZVATRA
+TYPE(control_vector) :: YL_ZVATRA
 
-! * LOCAL REAL SCALARS:
-REAL_B :: ZPS01, ZPS02, ZZ
+REAL(KIND=JPRB) :: ZPS01, ZPS02, ZZ
 
 ! * PARAMETER INTEGER SCALARS:
-INTEGER_M, PARAMETER :: JPKS=KIND(ZZ)
+INTEGER(KIND=JPIM), PARAMETER :: JPKS=KIND(ZZ)
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: ISTOP, idum
-INTEGER_M :: ISW
+INTEGER(KIND=JPIM) :: ISTOP, idum
+INTEGER(KIND=JPIM) :: ISW
 
-! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLSWR2
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "cain.intfb.h"
+#include "cainad.intfb.h"
+#include "cainin.intfb.h"
+#include "cnt3.intfb.h"
+#include "cnt3ad.intfb.h"
+#include "cnt3tl.intfb.h"
+#include "lcnorad.intfb.h"
+#include "lcnortl.intfb.h"
+#include "scaas.intfb.h"
+#include "su2yom.intfb.h"
+#include "suaersn.intfb.h"
+#include "suallt.intfb.h"
+#include "suclopn.intfb.h"
+#include "sulcz.intfb.h"
+#include "supert.intfb.h"
+#include "suswn.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       1.    Initializations.
 !              ----------------
 
+IF (LHOOK) CALL DR_HOOK('TESADJ',0,ZHOOK_HANDLE)
 LLSWR2=.FALSE.
 
-CALL ALLOCATE_CTLVEC(ZVATRA)
+CALL ALLOCATE_CTLVEC(YL_ZVATRA)
 idum=-999
 
 !*       1.1   Initialize YOMCT2
@@ -110,15 +127,14 @@ CALL SU2YOM
 
 IF(LOCNORM) CALL SULCZ
 
-
 !*       1.2   ALLOCATE EXTRA SPACE FOR TRAJECTORY.
 
 CALL SUALLT
 
 !*       1.3   INITIALIZATION OF THE TWO PERTURBATIONS
 
-CALL SUPERT(VAZX,_ONE_)
-CALL SUPERT(VAZG,_ONE_)
+CALL SUPERT(YVAZX,1.0_JPRB)
+CALL SUPERT(YVAZG,1.0_JPRB)
 
 !*       1.4   COMPUTATION OF THE TRAJECTORY
 
@@ -129,7 +145,7 @@ IF (LTLADDIA) THEN
 
 !         Storage of the basic state
 
-    CALL CAININ(ZVATRA)
+    CALL CAININ(YL_ZVATRA)
 
     ISTOP=NSTOP
     LSIMPH=.FALSE.
@@ -148,7 +164,7 @@ IF (LTLADDIA) THEN
 
 !         Re-covering the initial state
 
-    CALL CAIN(ZVATRA)
+    CALL CAIN(YL_ZVATRA)
 
   ENDIF
 ENDIF
@@ -157,7 +173,7 @@ N1HIS=1
 CALL CNT3
 !     ------------------------------------------------------------------
 
-!*       2.    CALCULATION OF < CNT3TL.VAZX , VAZG >.
+!*       2.    CALCULATION OF < CNT3TL.YVAZX , YVAZG >.
 !              --------------------------------------
 
 ! Change to just 2 spectral intervals for shortwave radiation
@@ -172,7 +188,7 @@ IF (LERADSW2 .AND. NSW > 2) THEN
   CALL SUAERSN (NTSW,NSW)
 ENDIF
 
-CALL CAIN (VAZX)
+CALL CAIN (YVAZX)
 N1HIS=0
 CALL CNT3TL
 N1HIS=1
@@ -182,15 +198,15 @@ N1HIS=1
 
 IF(LOCNORM) CALL LCNORTL
 
-ZVATRA=_ZERO_
-CALL CAINAD (ZVATRA)
-CALL SCAAS(idum,ZVATRA,VAZG,ZPS01)
+YL_ZVATRA=0.0_JPRB
+CALL CAINAD (YL_ZVATRA)
+CALL SCAAS(idum,YL_ZVATRA,YVAZG,ZPS01)
 !     ------------------------------------------------------------------
 
-!*       3.    CALCULATION OF < VAZX , CNT3AD.VAZG >.
+!*       3.    CALCULATION OF < YVAZX , CNT3AD.YVAZG >.
 !              --------------------------------------
 
-CALL CAIN (VAZG)
+CALL CAIN (YVAZG)
 
 !     - Adj of localization operator
 
@@ -199,9 +215,9 @@ IF(LOCNORM) CALL LCNORAD
 N1HIS=0
 CALL CNT3AD
 N1HIS=1
-ZVATRA=_ZERO_
-CALL CAINAD (ZVATRA)
-CALL SCAAS(idum,ZVATRA,VAZX,ZPS02)
+YL_ZVATRA=0.0_JPRB
+CALL CAINAD (YL_ZVATRA)
+CALL SCAAS(idum,YL_ZVATRA,YVAZX,ZPS02)
 
 ! Change back to original number of spectral intervals for sw
 
@@ -221,17 +237,17 @@ WRITE(UNIT=NULOUT,FMT='('' TEST OF THE ADJOINT '')')
 WRITE(UNIT=NULOUT,FMT='(''                 '',''  12345678901234567890'')')
 WRITE(UNIT=NULOUT,FMT='('' < F(X) , Y >  = '',E26.20)') ZPS01
 WRITE(UNIT=NULOUT,FMT='('' < X , F*(Y) > = '',E26.20)') ZPS02
-IF(ZPS01 == _ZERO_)THEN
-  ZZ=_ONE_
+IF(ZPS01 == 0.0_JPRB)THEN
+  ZZ=1.0_JPRB
 ELSE
   ZZ=ZPS01
 ENDIF
 WRITE(UNIT=NULOUT,FMT='('' THE DIFFERENCE IS '',F9.3,&
- &'' TIMES THE ZERO OF THE MACHINE '')')&
- &ABS(REAL(REAL(ZPS01,JPKS)-REAL(ZPS02,JPKS),JPKS)/EPSILON(ZZ)/ZZ)
+ & '' TIMES THE ZERO OF THE MACHINE '')')&
+ & ABS(REAL(REAL(ZPS01,JPKS)-REAL(ZPS02,JPKS),JPKS)/EPSILON(ZZ)/ZZ)  
 
-CALL DEALLOCATE_CTLVEC(ZVATRA)
+CALL DEALLOCATE_CTLVEC(YL_ZVATRA)
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('TESADJ',1,ZHOOK_HANDLE)
 END SUBROUTINE TESADJ

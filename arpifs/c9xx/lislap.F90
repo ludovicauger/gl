@@ -1,5 +1,5 @@
 SUBROUTINE LISLAP(P,KINIP,KLATG,KLONG,KPDG,PCOS,PLAT,PFAC,POCE,PSPCM,&
-                 &PORTEE)
+ & PORTEE)  
 
 !**** *LISLAP*
 
@@ -48,6 +48,7 @@ SUBROUTINE LISLAP(P,KINIP,KLATG,KLONG,KPDG,PCOS,PLAT,PFAC,POCE,PSPCM,&
 
 !     MODIFICATIONS.
 !     --------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !        Michel Deque 15 JUL 91 :suppression of the last rotation and
 !                    security on the weights (limitation to 0.25)
@@ -56,11 +57,10 @@ SUBROUTINE LISLAP(P,KINIP,KLATG,KLONG,KPDG,PCOS,PLAT,PFAC,POCE,PSPCM,&
 !        D. Giard       19/10/2000 : LOG conversion outside of LISLAP 
 !                                    characteristic length as argument
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RPI      ,RA
-
 
 !     PORTEE = Characteristic length of the smoothing : if the mesh size is DX,
 !     the smoothing consists approximately of weighting the grid-point value
@@ -71,35 +71,35 @@ USE YOMCST   , ONLY : RPI      ,RA
 !     However the weights are maintained to positive values even when DX becomes
 !     small.
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLATG 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPDG 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: P(KPDG) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KINIP(KLATG) 
+INTEGER(KIND=JPIM)               :: KLONG ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOS(KLATG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT(KLATG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFAC 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POCE(KPDG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPCM 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PORTEE 
+REAL(KIND=JPRB) :: ZWORK(KPDG)
+INTEGER(KIND=JPIM) :: IIM1, IINN, IINNP1, IINS, IINSP1, IIP1, IK1,&
+ & IK2, IK3, IKM1, IKP1, ILONN, ILONS, IND11, &
+ & IND12, IND21, IND22, IND23, IND31, IND32, JI, JK  
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KLATG, KLONG, KPDG
-
-!     DUMMY REAL SCALARS
-REAL_B :: PFAC, PSPCM, PORTEE
-
-REAL_B :: P(KPDG),PCOS(KLATG),PLAT(KLATG),POCE(KPDG)
-REAL_B :: ZWORK(KPDG)
-INTEGER_M :: KINIP(KLATG)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IIM1, IINN, IINNP1, IINS, IINSP1, IIP1, IK1,&
-             &IK2, IK3, IKM1, IKP1, ILONN, ILONS, IND11, &
-             &IND12, IND21, IND22, IND23, IND31, IND32, JI, JK
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZCOSR2, ZDELTA, ZDX, ZDYN, ZDYS, ZSF,&
-          &ZW1, ZW11, ZW12, ZW2, ZW21, ZW22, ZW23, ZW3, &
-          &ZW31, ZW32, ZWMAX, ZXIN, ZXIS, ZXN, ZXS
+REAL(KIND=JPRB) :: ZCOSR2, ZDELTA, ZDX, ZDYN, ZDYS, ZSF,&
+ & ZW1, ZW11, ZW12, ZW2, ZW21, ZW22, ZW23, ZW3, &
+ & ZW31, ZW32, ZWMAX, ZXIN, ZXIS, ZXN, ZXS  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 !*
 !     1.  SET INITIAL VALUES
 !         ------------------
 
+IF (LHOOK) CALL DR_HOOK('LISLAP',0,ZHOOK_HANDLE)
 ZCOSR2=(PORTEE/RA)**2
 
 DO JK=1,KPDG
@@ -145,14 +145,14 @@ DO JK=1,KLATG
   ENDIF
 
 !     Latitude and longitude increments
-  ZDX=_TWO_*RPI*PCOS(JK)/KINIP(JK)
+  ZDX=2.0_JPRB*RPI*PCOS(JK)/KINIP(JK)
   ZDYN=PLAT(IKM1)-PLAT(JK)
   ZDYS=PLAT(JK)-PLAT(IKP1)
   IF(JK == 1)THEN
-    ZDYN=RPI-_TWO_*PLAT(1)
+    ZDYN=RPI-2.0_JPRB*PLAT(1)
   ENDIF
   IF(JK == KLATG)THEN
-    ZDYS=_TWO_*PLAT(KLATG)+RPI
+    ZDYS=2.0_JPRB*PLAT(KLATG)+RPI
   ENDIF
 
 !     Configuration of the neighbouring grid points
@@ -162,12 +162,12 @@ DO JK=1,KLATG
 !               P31                P32          S
 
 !     Weights used to calculate the Laplacian
-  ZW1=_TWO_/ZDYN/(ZDYN+ZDYS)
-  ZW2=_ONE_/ZDX/ZDX
-  ZW3=_TWO_/ZDYS/(ZDYN+ZDYS)
+  ZW1=2.0_JPRB/ZDYN/(ZDYN+ZDYS)
+  ZW2=1.0_JPRB/ZDX/ZDX
+  ZW3=2.0_JPRB/ZDYS/(ZDYN+ZDYS)
 
 !     Local stretching factor
-  ZSF=(((PFAC**2+1)+(PFAC**2-1)*SIN(PLAT(JK)))*_HALF_/PFAC)**2
+  ZSF=(((PFAC**2+1)+(PFAC**2-1)*SIN(PLAT(JK)))*0.5_JPRB/PFAC)**2
 
 !     Security on the weights
   ZWMAX=0.25_JPRB/(ZSF*ZCOSR2)
@@ -206,22 +206,22 @@ DO JK=1,KLATG
 
 !      Calculation of the weights of the neighbouring points
 !      Only the points over continent are taken
-    ZW11=ZW1*ZXIN*MAX(_ZERO_,SIGN(_ONE_,PSPCM-POCE(IND11)))
-    ZW12=ZW1*(_ONE_-ZXIN)*MAX(_ZERO_,SIGN(_ONE_,PSPCM-POCE(IND12)))
-    ZW21=ZW2*MAX(_ZERO_,SIGN(_ONE_,PSPCM-POCE(IND21)))
-    ZW23=ZW2*MAX(_ZERO_,SIGN(_ONE_,PSPCM-POCE(IND23)))
-    ZW31=ZW3*ZXIS*MAX(_ZERO_,SIGN(_ONE_,PSPCM-POCE(IND31)))
-    ZW32=ZW3*(_ONE_-ZXIS)*MAX(_ZERO_,SIGN(_ONE_,PSPCM-POCE(IND32)))
+    ZW11=ZW1*ZXIN*MAX(0.0_JPRB,SIGN(1.0_JPRB,PSPCM-POCE(IND11)))
+    ZW12=ZW1*(1.0_JPRB-ZXIN)*MAX(0.0_JPRB,SIGN(1.0_JPRB,PSPCM-POCE(IND12)))
+    ZW21=ZW2*MAX(0.0_JPRB,SIGN(1.0_JPRB,PSPCM-POCE(IND21)))
+    ZW23=ZW2*MAX(0.0_JPRB,SIGN(1.0_JPRB,PSPCM-POCE(IND23)))
+    ZW31=ZW3*ZXIS*MAX(0.0_JPRB,SIGN(1.0_JPRB,PSPCM-POCE(IND31)))
+    ZW32=ZW3*(1.0_JPRB-ZXIS)*MAX(0.0_JPRB,SIGN(1.0_JPRB,PSPCM-POCE(IND32)))
     ZW22=-(ZW11+ZW12+ZW21+ZW23+ZW31+ZW32)
 
 !     Laplacian
     ZDELTA=ZSF*(ZW11*ZWORK(IND11)+ZW12*ZWORK(IND12)&
-     &+ZW21*ZWORK(IND21)+ZW22*ZWORK(IND22)+ZW23*ZWORK(IND23)&
-     &+ZW31*ZWORK(IND31)+ZW32*ZWORK(IND32))
+     & +ZW21*ZWORK(IND21)+ZW22*ZWORK(IND22)+ZW23*ZWORK(IND23)&
+     & +ZW31*ZWORK(IND31)+ZW32*ZWORK(IND32))  
 
 !     Smoothing (only over continent)
     P(IND22)=ZWORK(IND22)+ZCOSR2*ZDELTA &
-     &*MAX(_ZERO_,SIGN(_ONE_,PSPCM-POCE(IND22)))
+     & *MAX(0.0_JPRB,SIGN(1.0_JPRB,PSPCM-POCE(IND22)))  
 
   ENDDO
 
@@ -229,5 +229,5 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('LISLAP',1,ZHOOK_HANDLE)
 END SUBROUTINE LISLAP

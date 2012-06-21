@@ -3,7 +3,7 @@ MODULE QAGPSF
 !****   QAGPSF : CONTIENT DES CHAMPS SPECIFIQUES A CANARI
 !****-------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -12,8 +12,8 @@ SAVE
 !     RSGPHI   : SIGMA PHI calcule par CANARI.
 !     RSGHUM   : SIGMA HU calcule par CANARI.
 
-REAL_B,ALLOCATABLE:: RSGPHI(:,:)
-REAL_B,ALLOCATABLE:: RSGHUM(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: RSGPHI(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: RSGHUM(:,:)
 
 !****-------------------------------------------------------------------
 END MODULE QAGPSF

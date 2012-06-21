@@ -1,7 +1,6 @@
 MODULE YOMDAG
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -24,7 +23,6 @@ SAVE
 !   NTYPGU : TYPE DU GUESS FOURNI AU MODELE:
 !            2:CLIM / 3:ARPEGE / 4:EMERAUDE / 5:CEP
 
-
 !  REMARQUES: DANS LE CAS D'UN GUESS CLIM (NTYPGU = 2):
 !  ---------       NECHGU = 0
 !                  NRESGU = 0
@@ -36,10 +34,10 @@ SAVE
 
 !     ------------------------------------------------------------------
 
-INTEGER_M :: NDATGU
-INTEGER_M :: NRESGU
-INTEGER_M :: NECHGU
-INTEGER_M :: NTYPGU
+INTEGER(KIND=JPIM) :: NDATGU
+INTEGER(KIND=JPIM) :: NRESGU
+INTEGER(KIND=JPIM) :: NECHGU
+INTEGER(KIND=JPIM) :: NTYPGU
 
 !     ------------------------------------------------------------------
 END MODULE YOMDAG

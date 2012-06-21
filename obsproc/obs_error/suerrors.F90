@@ -32,7 +32,7 @@ SUBROUTINE SUERRORS
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMERR   , ONLY : LERRTHI  ,LERRPWC  ,LHEAREAD ,LRHERRMO ,&
             &LPERERCO ,LFINERCO

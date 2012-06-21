@@ -35,6 +35,7 @@ SUBROUTINE COSTRA
 
 !     Modifications.
 !     --------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !                  Original : 87-10-15
 !  F.Rabier and J.N Thepaut : 91-01-15 (diagnostics)
@@ -46,7 +47,8 @@ SUBROUTINE COSTRA
 !               L. Dragulanecu: 97-05-20 (ALADIN 3DVAR)
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFTHER  ,LSPT
 USE YOMLUN   , ONLY : NULOUT
@@ -56,8 +58,13 @@ USE YOM_YGFL , ONLY : YGFL    ,YQ
 
 IMPLICIT NONE
 
-! * LOCAL:
 LOGICAL :: LL3DHYD_SPQ
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "cosens.intfb.h"
+#include "cosjl.intfb.h"
+#include "cosjr.intfb.h"
 
 !      -----------------------------------------------------------
 !     ZFSPALT(.,.,.) : CONTRIBUTION FOR THE COST FUNCTION OF EACH SET
@@ -71,6 +78,7 @@ LOGICAL :: LL3DHYD_SPQ
 ! * LL3DHYD_SPQ=T =>
 !   3D primitive equation model, with spectral specific humidity
 !   and no other spectral GFL variable.
+IF (LHOOK) CALL DR_HOOK('COSTRA',0,ZHOOK_HANDLE)
 LL3DHYD_SPQ=(NFTHER == 1 .AND. LSPT).AND.(YGFL%NUMSPFLDS == 1 .AND. YQ%LSP)
 
 IF(NCONF == 801.AND.LL3DHYD_SPQ)THEN
@@ -105,5 +113,5 @@ ELSE
   CALL ABOR1('ERROR COSTRA - NCONF NOT IMPLEMENTED')
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('COSTRA',1,ZHOOK_HANDLE)
 END SUBROUTINE COSTRA

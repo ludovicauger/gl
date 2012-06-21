@@ -1,6 +1,6 @@
 PROGRAM odbtools
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 !
 !-- A jacket routine to run of one the
@@ -20,8 +20,8 @@ USE YOMERRTRAP ! from ifsaux
 implicit none
 character(len=512) clstr
 character(len=256) :: env
-INTEGER_M :: ipos, iloc
-INTEGER_M :: rc, myproc, nproc, pid
+INTEGER(KIND=JPIM) :: ipos, iloc
+INTEGER(KIND=JPIM) :: rc, myproc, nproc, pid
 logical :: LL_to_odb, LL_to_ecma, LL_shuffle, LL_finish
 
 INTERFACE

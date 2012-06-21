@@ -5,7 +5,7 @@ MODULE QAMCOK
 !     RCOEFK : coefficients de rejet pour les differents controles
 !****-------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARDIMO
 USE QAPAVU
@@ -14,6 +14,6 @@ IMPLICIT NONE
 
 SAVE
 
-REAL_B :: RCOEFK(JPNOTP,0:JPNVX)
+REAL(KIND=JPRB) :: RCOEFK(JPNOTP,0:JPNVX)
 !****-------------------------------------------------------------------
 END MODULE QAMCOK

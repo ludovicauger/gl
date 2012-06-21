@@ -1,95 +1,17 @@
 SUBROUTINE INQGRIB (CDFILE,KDATE,KTIME,KNROWS,KLONE,PLON0E,PLATE,&
-                    &KNVARS,KFIELDS,KLEVTYP,KNLEVS,PA,PB)
-
-!***  *INQGRIB*      - Return a description of a file of gridpoint GRIB
-!                      data.
-
-!     Purpose.
-!     --------
-!                      Return a description of a file of gridpoint GRIB
-!                      data. Used for background errors.
-
-!**   Interface .
-!     ----------
-
-!     CALL INQGRIB (CDFILE,KDATE,KTIME,KNROWS,KLONE,PLON0E,PLATE,
-!    +              KNVARS,KFIELDS,KLEVTYP,KNLEVS,PA,PB)
-
-!        Explicit arguments:
-!        -------------------
-
-!    Input:
-
-!     *CDFILE* - Name of file containing GRIB data.
-
-!    Outputs:
-
-!      *KDATE*   - date of data (yyyymmdd)
-!      *KTIME*   - time of data (hhmmss)
-!      *KNROWS*  - numer of latitude rows
-!      *KLONE*   - number of longitudes for each row of the grid
-!      *PLON0E*  - 'zeroth' longitude (radians) of each row of the grid
-!      *PLATE*   - latitude (radians) of each row of the grid
-!      *KNVARS*  - number of variables (i.e. distinct GRIB field codes)
-!      *KFIELDS* - GRIB field code of each variable.
-!      *KLEVTYP* - type of level:
-!                        100 = pressure levels
-!                        109 = eta levels
-!      *KNLEVS*  - number of levels for each variable
-!      *PA, PB*  - pressure on level ilev for variable ivar is given by
-!                  p = PA(ilev,ivar) + PS*PB(ilev,ivar) where ps is
-!                  surface pressure
-
-!      Note: KDATE,KTIME,KNROWS,KLONE,PLON0E,PLATE and KLEVTYP are
-!            determined from the first GRIB field in the file, and are
-!            assumed to be the same for all fields in the file.
-
-
-
-!     Method.
-!     -------
-!      Call GRIBEX and then decypher the GRIB headers.
-
-!     Externals.
-!     ----------
-!              GRIBEX   - Expand GRIB data (MARS utility routine).
-!              GRPRS1   - | MARS utility routines to print information
-!              GRPRS2   - | from GRIB code information blocks.
-
-!     Reference.
-!     ----------
-!        ECMWF Research Department Documentation of the IFS.
-
-!     Author.
-!     -------
-!     M. Fisher  *ECMWF*    Based on SUGRBFE (Bill Heckley), which was
-!                           based in turn on CONAER (Jan Hasler).
-
-!     Modifications.
-!     --------------
-!     Original: 96/04/96
-
-!-----------------------------------------------------------------------
-
-#include "tsmbkind.h"
-
-USE YOMMSC   , ONLY : NINTLEN
-USE YOMCST   , ONLY : RPI      ,R
-USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMGEM   , ONLY : VBH      ,VAH
-USE YOMDYN   , ONLY : SIPR
-USE YOMCT0   , ONLY : LALLOPR  ,NPRINTLEV
-USE YOMGRB   , ONLY : NGRBTBT
-USE ECSORT   , ONLY : KEYSORT
-USE YOMGSTATS, ONLY : LSYNCSTATS
-
-IMPLICIT NONE
-
-
-CHARACTER (*),           INTENT(IN)  :: CDFILE
-INTEGER_M,                 INTENT(OUT) :: KDATE,KTIME,KNROWS,KNVARS,KLEVTYP
-INTEGER_M, DIMENSION(:),   INTENT(OUT) :: KLONE,KFIELDS,KNLEVS
-REAL_B,    DIMENSION(:),   INTENT(OUT) :: PLATE,PLON0E
-REAL_B,    DIMENSION(:,:)              :: PA,PB
-
+                     & KNVARS,KFIELDS,KLEVTYP,KNLEVS,PA,PB)  
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+CHARACTER(*)      ,INTENT(IN)    :: CDFILE 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KDATE 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KTIME 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KNROWS 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KLONE(:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLON0E(:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLATE(:) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KNVARS 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KFIELDS(:) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KLEVTYP 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KNLEVS(:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PA(:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB(:,:) 
 END SUBROUTINE INQGRIB

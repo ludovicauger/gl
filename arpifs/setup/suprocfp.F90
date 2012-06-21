@@ -1,8 +1,8 @@
 SUBROUTINE SUPROCFP(LDFPBUF,PLA,PLO,KPROCFP)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LELAM
 USE YOMDIM   , ONLY : NDGLG    ,NDGUNG   ,NDLUNG   ,NDLUXG
 USE YOMFPG   , ONLY : NFPRGPG
@@ -13,13 +13,14 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 
 IMPLICIT NONE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IASGPLAG, IASGPLOG, IAXNW, IFPLANW, ILAG,&
-             &IROF, IZLATG, JGLGLO, JJPG
+LOGICAL           ,INTENT(IN)    :: LDFPBUF 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLA(NFPRGPG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLO(NFPRGPG) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KPROCFP(NFPRGPG) 
+INTEGER(KIND=JPIM) :: IASGPLAG, IASGPLOG, IAXNW, IFPLANW, ILAG,&
+ & IROF, IZLATG, JGLGLO, JJPG  
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZFRL, ZLOO, ZLSDEPI
-
+REAL(KIND=JPRB) :: ZFRL, ZLOO, ZLSDEPI
 
 #ifdef DOC
 
@@ -87,39 +88,34 @@ REAL_B :: ZFRL, ZLOO, ZLSDEPI
 !     MODIFICATIONS.
 !     --------------
 !        Original : 98-10-05 from sufpg
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
-
-LOGICAL, INTENT(IN)  :: LDFPBUF
-REAL_B,    INTENT(IN)  :: PLA(NFPRGPG), PLO(NFPRGPG)
-INTEGER_M, INTENT(OUT) :: KPROCFP(NFPRGPG)
-
 !     IGPTOTL : Number of model points in each processor
 
-INTEGER_M :: ISTAGPG(NDGLG),IPROCGP(NGPTOTG)
+INTEGER(KIND=JPIM) :: ISTAGPG(NDGLG),IPROCGP(NGPTOTG)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "suprocgp.intfb.h"
 
 !-----------------------------------------------------------------------
-
 
 !*     1. PRELIMINARY COMPUTATIONS
 !         ------------------------
 
 !     1.1 Starting adress of each global latitude
 
+IF (LHOOK) CALL DR_HOOK('SUPROCFP',0,ZHOOK_HANDLE)
 IROF=1
 DO JGLGLO=1,NDGLG
   ISTAGPG(JGLGLO)=IROF
   IROF=IROF+NLOENG(JGLGLO)
 ENDDO
 
-
 !     1.2 Processor number each model point belongs
 
 CALL SUPROCGP(IPROCGP)
-
-
 
 !*     2. COMPUTE KPROCFP
 !         ---------------
@@ -149,9 +145,9 @@ IF (LDFPBUF) THEN
   ELSE
     DO JJPG=1,NFPRGPG
 
-      IZLATG=INT(R4JP*(_HALF_*RPI-PLA(JJPG))+0.75_JPRB)
-      ILAG  =INT(R4JP*(_HALF_*RPI-PLA(JJPG))+0.75_JPRB)&
-       &+NINT(SIGN(_HALF_,RLATIG(IZLATG)-PLA(JJPG))-1.5_JPRB)
+      IZLATG=INT(R4JP*(0.5_JPRB*RPI-PLA(JJPG))+0.75_JPRB)
+      ILAG  =INT(R4JP*(0.5_JPRB*RPI-PLA(JJPG))+0.75_JPRB)&
+       & +NINT(SIGN(0.5_JPRB,RLATIG(IZLATG)-PLA(JJPG))-1.5_JPRB)  
 !           * IFPLANW: DM-global Gaussian/Lobatto latitude number situated 
 !             immediately north of the interpolation point.
       IFPLANW=ILAG+1
@@ -160,8 +156,8 @@ IF (LDFPBUF) THEN
       IASGPLAG=MAX(1,MIN(NDGLG,IFPLANW))
 !           * IASGPLOG: Longitude number of the point of latitude number 
 !             IASGPLAG, immediately west to the interpolation point.
-      ZLOO = MOD(PLO(JJPG),_TWO_*RPI)
-      ZLSDEPI=REAL(NLOENG(IASGPLAG),JPRB)/(_TWO_*RPI)
+      ZLOO = MOD(PLO(JJPG),2.0_JPRB*RPI)
+      ZLSDEPI=REAL(NLOENG(IASGPLAG),JPRB)/(2.0_JPRB*RPI)
       IASGPLOG=INT(ZLOO*ZLSDEPI)
       IASGPLOG=IASGPLOG+NLOENG(IASGPLAG)*MAX(0,1-ABS(IASGPLOG))
 
@@ -176,6 +172,5 @@ ELSE
 
 ENDIF
 
-
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUPROCFP',1,ZHOOK_HANDLE)
 END SUBROUTINE SUPROCFP

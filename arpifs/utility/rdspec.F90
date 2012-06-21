@@ -13,7 +13,6 @@ SUBROUTINE RDSPEC(LDKEEP)
 !        --------------------
 !                  LDKEEP : If .T. then do not deallocate SPAxSAVE
 
-
 !        Implicit arguments :      None.
 !        --------------------
 
@@ -37,22 +36,21 @@ SUBROUTINE RDSPEC(LDKEEP)
 !        Original : 93-11-18
 !        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
 !        Modified : 98-02-17 R. El Khatib Conditionnal allocation of SPA3 +case aladin
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LELAM
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPA3SAVE ,SPA2SAVE
 
-
 IMPLICIT NONE
 
+LOGICAL           ,INTENT(IN)    :: LDKEEP 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY LOGICAL SCALARS
-LOGICAL LDKEEP
-
-
-!     LOCAL INTEGER SCALARS
+#include "sualspa.intfb.h"
 
 
 !     ------------------------------------------------------------------
@@ -60,10 +58,10 @@ LOGICAL LDKEEP
 !*       1.    ALLOCATE SPECTRAL ARRAYS
 !              ------------------------
 
+IF (LHOOK) CALL DR_HOOK('RDSPEC',0,ZHOOK_HANDLE)
 IF (.NOT.ALLOCATED(SPA3)) THEN
   CALL SUALSPA
 ENDIF
-
 
 !*       2.    OPEN FILES
 !              ----------
@@ -88,7 +86,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('RDSPEC',1,ZHOOK_HANDLE)
 END SUBROUTINE RDSPEC
-
 

@@ -32,7 +32,7 @@ SUBROUTINE SUFLTXT(KOUT)
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMFLTXT , ONLY : CRDRPFL  ,CRDDAFL  ,CANDAFL
 
@@ -48,7 +48,7 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KOUT
+INTEGER(KIND=JPIM) :: KOUT
 
 CRDRPFL ( 1)  =  'HUMAN MONITOR SUBSTITUTION'
 CRDRPFL ( 2)  =  'QUALITY CONTROL SUBSTITUTION'

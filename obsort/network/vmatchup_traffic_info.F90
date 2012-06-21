@@ -6,7 +6,7 @@ SUBROUTINE vmatchup_traffic_info(&
      &SEND_TRAFFIC, RECV_TRAFFIC,&
      &new_cmalength, new_cmanobs)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARCONST , ONLY : JP_BIGNUM
 USE YOMPARALLEL, ONLY : MYPROC   ,NPROC    ,COLLECT_NODE
@@ -18,16 +18,16 @@ USE MPL_MODULE
 IMPLICIT NONE
 
 
-INTEGER_M, intent(in)    :: log_io
-INTEGER_M, intent(in)    ::     dim1_obs, max_number_of_obs
-INTEGER_M, intent(in)    :: obs_vcma(dim1_obs, max_number_of_obs)
-INTEGER_M, intent(in)    :: obs_cma (dim1_obs, max_number_of_obs)
-INTEGER_M, intent(in)    :: cmalength, cmanobs
+INTEGER(KIND=JPIM), intent(in)    :: log_io
+INTEGER(KIND=JPIM), intent(in)    ::     dim1_obs, max_number_of_obs
+INTEGER(KIND=JPIM), intent(in)    :: obs_vcma(dim1_obs, max_number_of_obs)
+INTEGER(KIND=JPIM), intent(in)    :: obs_cma (dim1_obs, max_number_of_obs)
+INTEGER(KIND=JPIM), intent(in)    :: cmalength, cmanobs
 
-INTEGER_M, intent(out)   :: SEND_TRAFFIC(2,nproc)
-INTEGER_M, intent(out)   :: RECV_TRAFFIC(2,nproc)
+INTEGER(KIND=JPIM), intent(out)   :: SEND_TRAFFIC(2,nproc)
+INTEGER(KIND=JPIM), intent(out)   :: RECV_TRAFFIC(2,nproc)
 
-INTEGER_M, intent(out)   :: new_cmalength, new_cmanobs
+INTEGER(KIND=JPIM), intent(out)   :: new_cmalength, new_cmanobs
 
 ! === END OF INTERFACE BLOCK ===
 INTERFACE SETPARAM_OBSORT
@@ -35,17 +35,17 @@ INTERFACE SETPARAM_OBSORT
 END INTERFACE
 
 
-INTEGER_M :: i, j, k, iret
-INTEGER_M :: owner_proc, dest_proc
-INTEGER_M :: error_code, report_len
-INTEGER_M :: sum1s, sum2s
-INTEGER_M :: sum1r, sum2r
+INTEGER(KIND=JPIM) :: i, j, k, iret
+INTEGER(KIND=JPIM) :: owner_proc, dest_proc
+INTEGER(KIND=JPIM) :: error_code, report_len
+INTEGER(KIND=JPIM) :: sum1s, sum2s
+INTEGER(KIND=JPIM) :: sum1r, sum2r
 
 logical error
 
 !**   Automatic arrays
 character(len=1) marker(nproc)
-INTEGER_M :: cross_check(4)
+INTEGER(KIND=JPIM) :: cross_check(4)
 
 !-----------------------------------------------------------------------
 

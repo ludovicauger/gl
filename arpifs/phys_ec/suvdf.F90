@@ -17,7 +17,6 @@ SUBROUTINE SUVDF
 
 !     CALL *SUVDF* FROM *SUPHEC*
 
-
 !     METHOD.
 !     -------
 
@@ -32,31 +31,29 @@ SUBROUTINE SUVDF
 !     MODIFICATIONS
 !     -------------
 !     J.-J. MORCRETTE         E.C.M.W.F.      91/07/14
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOEVDF   , ONLY : RLAM     ,RKAP     ,RCHAR    ,RVDIFTS  ,&
-            &RZ0ICE   ,REPDU2   ,REPUST   ,RSEZ0H   ,&
-            &RSEZ0Q   ,RNUM     ,RNUH     ,RNUQ     ,RENTR    ,&
-            &RPAR     ,RPAR1    ,RPARSRF  ,RPARZI   ,RLAMSK   ,&
-            &LELWDD
-
+ & RZ0ICE   ,REPDU2   ,REPUST   ,RSEZ0H   ,&
+ & RSEZ0Q   ,RNUM     ,RNUH     ,RNUQ     ,RENTR    ,&
+ & RPAR     ,RPAR1    ,RPARSRF  ,RPARZI   ,RLAMSK   ,&
+ & LELWDD  
 
 IMPLICIT NONE
 
-
-!     LOCAL REAL SCALARS
-REAL_B :: CEPZ0O, ZNU
-
+REAL(KIND=JPRB) :: Z_CEPZ0O, ZNU
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*         1.     SET FIRST SET OF CONSTANTS
 !                 --------------------------
 
-
+IF (LHOOK) CALL DR_HOOK('SUVDF',0,ZHOOK_HANDLE)
 RLAM   =150._JPRB
 RKAP   =0.4_JPRB
 RCHAR  =0.018_JPRB
@@ -68,8 +65,7 @@ RZ0ICE =0.001_JPRB
 !*         2.      SET OTHER CONSTANTS
 !                  -------------------
 
-
-CEPZ0O=2._JPRB
+Z_CEPZ0O=2._JPRB
 REPDU2 =(0.1_JPRB)**2
 REPUST=0.0001_JPRB
 RSEZ0H=1.4E-5_JPRB
@@ -97,5 +93,5 @@ LELWDD=.TRUE.
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUVDF',1,ZHOOK_HANDLE)
 END SUBROUTINE SUVDF

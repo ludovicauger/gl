@@ -55,7 +55,7 @@ SUBROUTINE INICMAIO(CDRUN,KSLOT,&
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMCMA   , ONLY : NMXGICML ,NMXGRCML ,NMXCRL   ,LICMAMER
 USE YOMCIOD  , ONLY : CCMAIO
@@ -67,33 +67,33 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KDDRLEN
-INTEGER_M :: KGLCMAP
-INTEGER_M :: KNOCMAR
-INTEGER_M :: KSLOT
+INTEGER(KIND=JPIM) :: KDDRLEN
+INTEGER(KIND=JPIM) :: KGLCMAP
+INTEGER(KIND=JPIM) :: KNOCMAR
+INTEGER(KIND=JPIM) :: KSLOT
 
 CHARACTER*14 CLUNIT
 CHARACTER*(*)CDRUN
 
 !-----------------------------------------------------------------------
 
-REAL_B ::&
+REAL(KIND=JPRB) ::&
  &PCMDDR1 (KDDRLEN)   ,   PCMDDR2(KDDRLEN)&
 
  &,PREPORT (NMXCRL )   ,   PGLOCMA(NMXGRCML)
 
 !-----------------------------------------------------------------------
 
-INTEGER_M ::&
+INTEGER(KIND=JPIM) ::&
  &KCMDDR1 (KDDRLEN)   ,   KCMDDR2(KDDRLEN)&
 
  &,KREPORT (NMXCRL )   ,   KGLOCMA(NMXGICML)
 !-----------------------------------------------------------------------
-REAL_B ::ztmpddr(KDDRLEN + KDDRLEN)
-INTEGER_M ::itmpddrlen
+REAL(KIND=JPRB) ::ztmpddr(KDDRLEN + KDDRLEN)
+INTEGER(KIND=JPIM) ::itmpddrlen
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IAUNIT, IFILETYP, ILENIN, ILENOUT, IORQTYP, IOUNIT, IUNIT
+INTEGER(KIND=JPIM) :: IAUNIT, IFILETYP, ILENIN, ILENOUT, IORQTYP, IOUNIT, IUNIT
 
 !     LOCAL CHARACTER SCALARS
 CHARACTER*8 :: CLFILEN

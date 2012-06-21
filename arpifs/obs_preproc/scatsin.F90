@@ -25,7 +25,6 @@ SUBROUTINE SCATSIN(KSET,KNOSOL)
 
 !        BRANCH OFF TO A REQUIRED OBS. TYPE PROCESSING.
 
-
 !     EXTERNALS
 !     ---------
 
@@ -35,34 +34,34 @@ SUBROUTINE SCATSIN(KSET,KNOSOL)
 
 !     MODIFICATIONS
 !     -------------
-
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC
 USE YOMOBSET , ONLY : MTYPOB   ,MLNSET
-USE YOMCOCTP , ONLY : NSCATT   ,NSCAT1   ,NSCAT2   ,NSCAT4   ,NSCAT5
+USE YOMCOCTP , ONLY :    NSCAT1   ,NSCAT2   ,NSCAT4   ,NSCAT5
 USE YOMDB
 USE YOMSCC   , ONLY : LSCDPR
 USE YOMLUN   , ONLY : NULOUT
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSET 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KNOSOL 
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KSET
-INTEGER_M :: KNOSOL
-
-!     LOCAL INTEGER SCALARS
-
-INTEGER_M :: IOBTYP, ICDTYP, IOBSQNO, ICDSQNO,&
-            &JSCAT, ISCAT, ICMOCH
+INTEGER(KIND=JPIM) :: IOBTYP, ICDTYP, IOBSQNO, ICDSQNO,&
+ & JSCAT, ISCAT, ICMOCH  
 
 !     LOGICAL SCALARS
-LOGICAL      LLMESAGE, LLTAKEN
+LOGICAL ::      LLMESAGE, LLTAKEN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "ersin.intfb.h"
 
 !-----------------------------------------------------------------------
 #include "openmp_obs.h"
@@ -71,6 +70,7 @@ LOGICAL      LLMESAGE, LLTAKEN
 
 !        0.             PRESET
 !                       ------
+IF (LHOOK) CALL DR_HOOK('SCATSIN',0,ZHOOK_HANDLE)
 IOBTYP = MOD(MTYPOB(KSET),100)
 IF(LSCDPR) WRITE(NULOUT,'(''   PRELIMINARY SCAT WORK'')')
 
@@ -92,8 +92,8 @@ SCAT_LOOP: DO JSCAT = 1, MLNSET(KSET)
   IF(ICDTYP == NSCAT1 .OR. ICDTYP == NSCAT2      )         THEN
 
     CALL ERSIN(ISCAT,&
-              &IOBTYP,ICDTYP,IOBSQNO,ICDSQNO,&
-              &LLMESAGE,LLTAKEN,KNOSOL)
+     & IOBTYP,ICDTYP,IOBSQNO,ICDSQNO,&
+     & LLMESAGE,LLTAKEN,KNOSOL)  
 
 !*         1.2          NSCAT
 
@@ -129,5 +129,5 @@ ENDDO SCAT_LOOP
 !        2.             RETURN
 !                       ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SCATSIN',1,ZHOOK_HANDLE)
 END SUBROUTINE SCATSIN

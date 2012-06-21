@@ -1,7 +1,7 @@
 !+ Initialize global variables
 !
 SUBROUTINE SUCOMTOVS
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 
 ! Description:
 !   

@@ -5,7 +5,7 @@
 !* NOAA-15/16 AMSU-A scan bias correction from F. Weng (NOAA/NESDIS) for channels 1-3, 15
 !* P. Bauer 05/01
       
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
       USE YOAMSU  , ONLY : NFREQ, MFREQ, NCOFF, A, ICHID
       USE YOMLUN2 , ONLY : NULOUT
@@ -13,13 +13,13 @@
       IMPLICIT NONE
       
 !* common variables
-      REAL_B   , INTENT (OUT), DIMENSION (MFREQ) :: DTB    ! bias correction for all channels (0.0 for chan. 4-14)
-      REAL_B   , INTENT (IN)                     :: ZENITH ! local zenith angle in rad.
-      REAL_B   , INTENT (IN)                     :: FLY    !  asc./desc. (1 or 2)
-      INTEGER_M, INTENT (IN)                     :: ISAT   ! satellite id (15 or 16), asc./desc. (1 or 2)
+      REAL(KIND=JPRB)   , INTENT (OUT), DIMENSION (MFREQ) :: DTB    ! bias correction for all channels (0.0 for chan. 4-14)
+      REAL(KIND=JPRB)   , INTENT (IN)                     :: ZENITH ! local zenith angle in rad.
+      REAL(KIND=JPRB)   , INTENT (IN)                     :: FLY    !  asc./desc. (1 or 2)
+      INTEGER(KIND=JPIM), INTENT (IN)                     :: ISAT   ! satellite id (15 or 16), asc./desc. (1 or 2)
       
 !* local variables
-      INTEGER_M :: IOFF, JOFF, ICHAN ,IFLY
+      INTEGER(KIND=JPIM) :: IOFF, JOFF, ICHAN ,IFLY
       
       IFLY = NINT(FLY)
 

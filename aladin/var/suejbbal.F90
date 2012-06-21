@@ -1,7 +1,7 @@
 SUBROUTINE SUEJBBAL(CDJBTYPE,KPRT)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NUMP     ,NSPEC2G
 USE YOMCT0   , ONLY : NPROC
@@ -43,37 +43,40 @@ USE YEMLAP   , ONLY : NESM0    ,NESM0G   ,NCPL4M
 !     99-06-10 C. Fischer - update for al11t2
 !     99-06-16 M. Siroka - clean 'NONSEP93'
 !     02-03-26 M. Jerczynski : removal of LGSA
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 !        Temporary data arrays
-REAL_B,ALLOCATABLE :: ZSTPS(:,:,:),ZSDIV(:,:,:),ZSHUM(:,:,:)
-REAL_B,ALLOCATABLE :: ZBFACT(:)
+CHARACTER(LEN=10) ,INTENT(IN)    :: CDJBTYPE 
+INTEGER(KIND=JPIM)               :: KPRT ! Argument NOT used
+REAL(KIND=JPRB),ALLOCATABLE :: ZSTPS(:,:,:),ZSDIV(:,:,:),ZSHUM(:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZBFACT(:)
 !        GSA file-specific data
-CHARACTER CLID*10,CLCOM*70
+CHARACTER :: CLID*10,CLCOM*70
 
 !        Arguments
-CHARACTER*10, INTENT(IN) :: CDJBTYPE
-INTEGER_M, INTENT(IN) :: KPRT
+INTEGER(KIND=JPIM) :: ICHKWD, IDATE, IDIM1, IDIM2, IFLEV, ILENDEF, &
+ & INBMAT, INBSET, IORIG, IPAR1, IPAR2, ISETDIST, &
+ & ISPEC2, ITIME, ITRUNC, ITYPDI1, ITYPDI2, &
+ & ITYPMAT, IWEIGHT, JJ, JK, JN, IDGL, IDGUX, &
+ & IDLON, IDLUX, IFLEVG, IMSMAX, IISMAX, &
+ & IOMASTER, INMLOC, INMG, JMLOC, IM  
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ICHKWD, IDATE, IDIM1, IDIM2, IFLEV, IGRAV0,&
-             &IGRAV0W, IGRAV1, IGRAV2, ILENDEF, IMODEU, &
-             &INBMAT, INBSET, IORIG, IPAR1, IPAR2, ISETDIST, &
-             &ISPEC2, ITIME, ITRUNC, ITYPDI1, ITYPDI2, &
-             &ITYPMAT, IWEIGHT, JJ, JK, JN, IDGL, IDGUX, &
-             &IDLON, IDLUX, IFLEVG, IMSMAX, IISMAX, &
-             &IOMASTER, INMLOC, INMG, JMLOC, IM
+REAL(KIND=JPRB) :: ZLAT0, ZLAT1, ZLAT2, ZLON0, ZLON1, ZLON2
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZLAT0, ZLAT1, ZLAT2, ZLON0, ZLON1, ZLON2
+#include "abor1.intfb.h"
+#include "ecommjbbal.intfb.h"
+#include "edog.intfb.h"
 
 !     -----------------------------------------------------------------
 
 !        0. Preliminary printouts
 
+IF (LHOOK) CALL DR_HOOK('SUEJBBAL',0,ZHOOK_HANDLE)
 WRITE(NULOUT,*) 'SUEJBBAL: Jb balance, config=',CDJBTYPE
 IF(CDJBTYPE=='STABAL96') THEN
   WRITE(NULOUT,*) ' Statistical linear balance (BALSTAT)'
@@ -94,11 +97,11 @@ WRITE(NULOUT,*) 'Read data for statistical balance operator'
 ITRUNC=NSMAX
 IFLEV=NFLEVG
 WRITE(NULOUT,*) '   assumed file geometry : ',&
- &' nsmax=',itrunc,' nflev=',iflev
+ & ' nsmax=',itrunc,' nflev=',iflev  
 ISPEC2=NSPEC2G
 ALLOCATE(ZSDIV(IFLEV,IFLEV,0:ITRUNC),&
- &ZSTPS(IFLEV+1,2*IFLEV,0:ITRUNC),&
- &ZSHUM(IFLEV,3*IFLEV+1,0:ITRUNC),ZBFACT(ISPEC2)  )
+ & ZSTPS(IFLEV+1,2*IFLEV,0:ITRUNC),&
+ & ZSHUM(IFLEV,3*IFLEV+1,0:ITRUNC),ZBFACT(ISPEC2)  )  
 
 WRITE(NULOUT,9990) 'ZSTPS   ',SIZE(ZSTPS),SHAPE(ZSTPS)
 WRITE(NULOUT,9990) 'ZSDIV   ',SIZE(ZSDIV),SHAPE(ZSDIV)
@@ -132,21 +135,21 @@ IF (MYPROC==IOMASTER) THEN
 
   IF (ITYPMAT/=0) CALL ABOR1('No model geometry description')
   IF ((IDIM1/=1).OR.(IDIM2/=13).OR.(IPAR1/=50).OR.(IPAR2/=0)&
-   &.OR.(ITYPDI1/=0).OR.(ITYPDI2/=0)) CALL ABOR1 &
-   &('Nonexpected parameters for model geometry description')
+   & .OR.(ITYPDI1/=0).OR.(ITYPDI2/=0)) CALL ABOR1 &
+   & ('Nonexpected parameters for model geometry description')  
 
   READ(NULTMP)
   READ(NULTMP)
 
   READ(NULTMP) ZLON1,ZLAT1,ZLON2,ZLAT2,ZLON0,ZLAT0,&
-   &IDGL,IDLON,IDGUX,IDLUX,IISMAX,IMSMAX,IFLEVG,ICHKWD
+   & IDGL,IDLON,IDGUX,IDLUX,IISMAX,IMSMAX,IFLEVG,ICHKWD  
   IF(ICHKWD /= 3141592) CALL ABOR1('Bad GSA control word')
 
 !  check model geometry description
 !  (LELAM case, adapted for some files only, check your festat prog. !)
 
   CALL EDOG(ZLON0,ZLAT0,ZLON1,ZLAT1,ZLON2,ZLAT2,&
-   &IDGL,IDLON,IDGUX,IDLUX,IISMAX,IMSMAX,IFLEVG)
+   & IDGL,IDLON,IDGUX,IDLUX,IISMAX,IMSMAX,IFLEVG)  
 
 !  GSA set 1 : header and (fact) coefficients
 
@@ -170,9 +173,9 @@ IF (MYPROC==IOMASTER) THEN
   READ(NULTMP)
   IF(ITYPMAT/=5) CALL ABOR1('Not vert balance in GSA set 2')
   IF((IDIM1/=IFLEV).OR.(IDIM2/=IFLEV))&
-   &CALL ABOR1('Bad vertical resolution in GSA set 2')
+   & CALL ABOR1('Bad vertical resolution in GSA set 2')  
   IF((IPAR1/=11).OR.(IPAR2/=15))&
-   &CALL ABOR1('Not Pb->divb operator in GSA set 2')
+   & CALL ABOR1('Not Pb->divb operator in GSA set 2')  
   DO JN=0,ITRUNC
     READ(NULTMP)
     READ(NULTMP) ((ZSDIV(JJ,JK,JN),JK=1,IFLEV),JJ=1,IFLEV),ICHKWD
@@ -187,7 +190,7 @@ IF (MYPROC==IOMASTER) THEN
   READ(NULTMP)
   READ(NULTMP)
   IF((IPAR1/=13).OR.(IPAR2/=15))&
-   &CALL ABOR1('Not Pb->Tpsb operator in GSA set 3')
+   & CALL ABOR1('Not Pb->Tpsb operator in GSA set 3')  
   DO JN=0,ITRUNC
     READ(NULTMP)
     READ(NULTMP) ((ZSTPS(JJ,JK,JN),JK=1,IFLEV),JJ=1,IFLEV+1),ICHKWD
@@ -202,7 +205,7 @@ IF (MYPROC==IOMASTER) THEN
   READ(NULTMP)
   READ(NULTMP)
   IF((IPAR1/=13).OR.(IPAR2/=12))&
-   &CALL ABOR1('Not divu->Tpsb operator in GSA set 4')
+   & CALL ABOR1('Not divu->Tpsb operator in GSA set 4')  
   DO JN=0,ITRUNC
     READ(NULTMP)
     READ(NULTMP) ((ZSTPS(JJ,IFLEV+JK,JN),JK=1,IFLEV),JJ=1,IFLEV+1),ICHKWD
@@ -217,7 +220,7 @@ IF (MYPROC==IOMASTER) THEN
   READ(NULTMP)
   READ(NULTMP)
   IF((IPAR1/=16).OR.(IPAR2/=15))&
-   &CALL ABOR1('Not Pb->qb operator in GSA set 5')
+   & CALL ABOR1('Not Pb->qb operator in GSA set 5')  
   DO JN=0,ITRUNC
     READ(NULTMP)
     READ(NULTMP) ((ZSHUM(JJ,JK,JN),JK=1,IFLEV),JJ=1,IFLEV),ICHKWD
@@ -232,7 +235,7 @@ IF (MYPROC==IOMASTER) THEN
   READ(NULTMP)
   READ(NULTMP)
   IF((IPAR1/=16).OR.(IPAR2/=12))&
-   &CALL ABOR1('Not divu->qb operator in GSA set 6')
+   & CALL ABOR1('Not divu->qb operator in GSA set 6')  
   DO JN=0,ITRUNC
     READ(NULTMP)
     READ(NULTMP) ((ZSHUM(JJ,JK+IFLEV,JN),JK=1,IFLEV),JJ=1,IFLEV),ICHKWD
@@ -247,11 +250,11 @@ IF (MYPROC==IOMASTER) THEN
   READ(NULTMP)
   READ(NULTMP)
   IF((IPAR1/=16).OR.(IPAR2/=14))&
-   &CALL ABOR1('Not Tpsu->qb operator in GSA set 7')
+   & CALL ABOR1('Not Tpsu->qb operator in GSA set 7')  
   DO JN=0,ITRUNC
     READ(NULTMP)
     READ(NULTMP) ((ZSHUM(JJ,JK+2*IFLEV,JN)&
-     &,JK=1,IFLEV+1),JJ=1,IFLEV),ICHKWD
+     & ,JK=1,IFLEV+1),JJ=1,IFLEV),ICHKWD  
     IF(ICHKWD /= 3141592) CALL ABOR1('Bad GSA control word')
   ENDDO
   CLOSE(NULTMP)
@@ -292,5 +295,5 @@ IF (ALLOCATED(ZSDIV)) DEALLOCATE(ZSDIV)
 IF (ALLOCATED(ZSHUM)) DEALLOCATE(ZSHUM)
 IF (ALLOCATED(ZBFACT)) DEALLOCATE(ZBFACT)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUEJBBAL',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEJBBAL

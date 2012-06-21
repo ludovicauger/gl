@@ -1,5 +1,5 @@
 :
-#wave_setup_an    version:  20010731
+#wave_setup_an    version:  20030612
 set -exuv
 ########################################################################
 #                                                                      #
@@ -33,10 +33,8 @@ pwd
 period=${PERIOD:=6}
 begindate=${BASETIME}00
 
-if [[ $IFSMODE = 4d_inc || $IFSMODE = 4d_skf || $IFSMODE = 3d_fgat ]] ; then
-  typeset -i fourd_start=$period
-  ((fourd_start=fourd_start/2))
-  cdater=$(newdate $BASETIME $fourd_start)
+if [[ $IFSMODE = @(4d_inc|4d_skf|3d_fgat|hybrid_4d3d) ]] ; then
+  cdater=$(newdate $BASETIME $((WINDOW_LENGTH_4D-WINDOW_OFFSET_4D)) )
   cdater=${cdater}00
   cdates=$cdater
 
@@ -68,6 +66,8 @@ ln -sf ${ADIR}/SSTDATA${BASETIME} sfctempin
 #   3.  Create WAMINPUT file for coupled run.
 #
 #======================================================================
+%include <wave_setgflag>
+typeset -fx wave_setgflag
 
 xidw=$EXPVER
 iassi=0
@@ -79,11 +79,16 @@ cdatef=$begindate
 ppfreq=$PERIOD
 lwcou=T
 idelres=6
-if [ $FSFAMILY = "/mc" ] ; then
+if [[ $FSFAMILY = "/mc" ]] ; then
   # get ensemble parameters
   typeset -Z3 nensfnb=$EPSMEMBER
   typeset -Z3 ntotens=$EPSMEMBERS
 # In mc don't produce wave spectra
+  irest=0
+elif [[ $STREAM = @(MAED|MAWV) ]] ; then
+  typeset -Z3 nensfnb=0
+  typeset -Z3 ntotens=0
+  # if multi-analysis do not produce wave spectra
   irest=0
 else
   typeset -Z3 nensfnb=0
@@ -108,28 +113,37 @@ fi
 lfdbioout=T
 itest=0
 lnocdin=F
-laltcor=F
-xkappa2=0.
-laltlrgr=F
-hscoefcor=1.
-hsconscor=0.
 l4vtype=F
 lfrstfld=F
 laltas=F
+lsarinv=F
 lsaras=F
-ncall=1
 storage_path=$WDIR
 
-if [[ $CLASS = od ]] ; then
-  gflag_fc="T"
-  gflag_an="T"
-else
-  gflag_fc="T"
-  gflag_an="F"
-fi
+param=${WAMFCPARAM}
+typeset -i iflg
+iflg=0
+set +x
+for ldum in $(wave_setgflag $param)
+do
+  ((iflg=iflg+1))
+  gflag[iflg]=$ldum
+done
+set -x
 
 nsysnb=-1
 nmetnb=-1
+
+# Flags for Gustiness and Air Density
+lgust=T
+laden=T
+
+# number of chunks for the grid point index or number of threads if openMP
+nwam_blks=32
+
+# model decomposition
+ll1d=T
+
 
 if [[ $WAMRESOL = global50 ]] ; then
   ishallow=0
@@ -153,51 +167,72 @@ cat > ${ADIR}/WAMINPUT_CPLD_${nensfnb} <<EOF
 EOF
 
 if [[ $FCLENGTH -gt $PERIOD_4D && $CLASS = od ]] ; then
- lastdate=$( newdate  $BASETIME  +72 )
- outdate=$( newdate  $BASETIME  +3 )
- until  [[ $outdate -gt $lastdate ]]
- do
-  echo '&NAOT CLOUT='${outdate}'00 /' >> ${ADIR}/WAMINPUT_CPLD_${nensfnb}
-  outdate=$( newdate  $outdate  +3 )
- done
+  if [[ $EPSMEMBER != 0 && $FSFAMILY = @("/mc"|"/assim") ]] ; then
+    lastdate=$( newdate  $BASETIME  +$FCLENGTH )
+    outdate=$( newdate  $BASETIME  +6 )
+    until  [[ $outdate -gt $lastdate ]] ; do
+      echo '&NAOT CLOUT="'${outdate}'00" /' >> ${ADIR}/WAMINPUT_CPLD_${nensfnb}
+      outdate=$( newdate  $outdate  +6 )
+    done
+  elif [[ $STREAM = SCDA ]] ; then
+    lastdate=$( newdate  $BASETIME  +102 )
+    outdate=$( newdate  $BASETIME  +3 )
+    until  [[ $outdate -gt $lastdate ]] ; do
+      echo '&NAOT CLOUT="'${outdate}'00" /' >> ${ADIR}/WAMINPUT_CPLD_${nensfnb}
+      outdate=$( newdate  $outdate  +3 )
+    done
 
- lastdate=$( newdate  $BASETIME  +$FCLENGTH )
- outdate=$( newdate  $BASETIME  +78 )
- until  [[ $outdate -gt $lastdate ]]
- do
-  echo '&NAOT CLOUT='${outdate}'00 /' >> ${ADIR}/WAMINPUT_CPLD_${nensfnb}
-  outdate=$( newdate  $outdate  +6 )
- done
+    lastdate=$( newdate  $BASETIME  +$FCLENGTH )
+    outdate=$( newdate  $BASETIME  +108 )
+    until  [[ $outdate -gt $lastdate ]] ; do
+      echo '&NAOT CLOUT="'${outdate}'00" /' >> ${ADIR}/WAMINPUT_CPLD_${nensfnb}
+      outdate=$( newdate  $outdate  +6 )
+    done
+  else
+    lastdate=$( newdate  $BASETIME  +72 )
+    outdate=$( newdate  $BASETIME  +3 )
+    until  [[ $outdate -gt $lastdate ]] ; do
+      echo '&NAOT CLOUT="'${outdate}'00" /' >> ${ADIR}/WAMINPUT_CPLD_${nensfnb}
+      outdate=$( newdate  $outdate  +3 )
+    done
+
+    lastdate=$( newdate  $BASETIME  +$FCLENGTH )
+    outdate=$( newdate  $BASETIME  +78 )
+    until  [[ $outdate -gt $lastdate ]] ; do
+      echo '&NAOT CLOUT="'${outdate}'00" /' >> ${ADIR}/WAMINPUT_CPLD_${nensfnb}
+      outdate=$( newdate  $outdate  +6 )
+    done
+  fi
 
 else
   # output time list for integrated parameters
   # first at cdater 
-  echo '&NAOT CLOUT='${cdater}' /' >> ${ADIR}/WAMINPUT_CPLD_${nensfnb}
+  echo '&NAOT CLOUT="'${cdater}'" /' >> ${ADIR}/WAMINPUT_CPLD_${nensfnb}
   # then every ppfreq hrs until the end of forecast
   lastdate=$( newdate  $BASETIME  +$FCLENGTH )
   outdate=$( newdate  $BASETIME  +$ppfreq )
   until  [[ $outdate -gt $lastdate ]] ; do
-    echo '&NAOT CLOUT='${outdate}'00 /' >> ${ADIR}/WAMINPUT_CPLD_${nensfnb}
+    echo '&NAOT CLOUT="'${outdate}'00" /' >> ${ADIR}/WAMINPUT_CPLD_${nensfnb}
     outdate=$( newdate  $outdate  +$ppfreq )
   done
 fi
 #
 # output time list for wave spectra
 # at cdater
-echo '&NAOS CLSOUT='${cdater}' /' >> ${ADIR}/WAMINPUT_CPLD_${nensfnb}
+echo '&NAOS CLSOUT="'${cdater}'" /' >> ${ADIR}/WAMINPUT_CPLD_${nensfnb}
 # for operational forecasts until t+120 by step of 6
 if [[ $FCLENGTH -gt 6 && $CLASS = od ]] ; then
   lastdate=$( newdate  $BASETIME  +120 )
   outdate=$( newdate  $BASETIME  +6 )
   until  [[ $outdate -gt lastdate ]]
   do
-    echo '&NAOS CLSOUT='${outdate}'00 /' >> ${ADIR}/WAMINPUT_CPLD_${nensfnb}
+    echo '&NAOS CLSOUT="'${outdate}'00" /' >> ${ADIR}/WAMINPUT_CPLD_${nensfnb}
     outdate=$( newdate  $outdate +6 )
   done
 fi
 
 chmod g+w ${ADIR}/WAMINPUT_CPLD_${nensfnb} || true
-chgrp ifs_users ${ADIR}/WAMINPUT_CPLD_${nensfnb} || true
+chgrp ifs ${ADIR}/WAMINPUT_CPLD_${nensfnb} || true
 
 ln -s  ${ADIR}/WAMINPUT_CPLD_${nensfnb} fort.26
 

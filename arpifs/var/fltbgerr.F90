@@ -31,41 +31,44 @@ SUBROUTINE FLTBGERR
 !      M.Hamrud   98-06-02 Changed forced by change of reespe/speree
 !      Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of argument .FALSE. in 'CALL SPEREE'.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NPROMA   ,NSMAX    ,NSPEC2   ,NUMP
 USE YOMLAP   , ONLY : NASM0    ,MYMS
-USE YOMGEM   , ONLY : NSTAGP   ,NGPTOT
+USE YOMGEM   , ONLY :    NGPTOT
 USE YOMCST   , ONLY : RPI
 USE YOMVAR   , ONLY : NOANEF   ,NBGTRUNC
 USE YOMANEB  , ONLY : ANEBUF   ,NANEBRAD ,&
-            &NANEBRH2 ,NANEBU10 ,NANEBV10 ,NANEBT2  ,NANERADS
+ & NANEBRH2 ,NANEBU10 ,NANEBV10 ,NANEBT2  ,NANERADS  
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
-! * LOCAL REAL ARRAYS:
-REAL_B :: zane(NPROMA,NOANEF),zspec(NOANEF,NSPEC2),zreel(NGPTOT,NOANEF)
+REAL(KIND=JPRB) :: zane(NPROMA,NOANEF),zspec(NOANEF,NSPEC2),zreel(NGPTOT,NOANEF)
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: iendc,im,inm,ipct,istc,j,jir,jk,jkglo,jmloc,jn
+INTEGER(KIND=JPIM) :: iendc,im,inm,ipct,istc,j,jir,jk,jkglo,jmloc,jn
 
-! * LOCAL REAL SCALARS:
-REAL_B :: zfilt
+REAL(KIND=JPRB) :: zfilt
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "sc2rdg.h"
 #include "sc2wrg.h"
 END INTERFACE
 
+#include "reespe.intfb.h"
+#include "speree.intfb.h"
+
 !-----------------------------------------------------------------------
 
 !--- copy analysis errors into zreel
 
+IF (LHOOK) CALL DR_HOOK('FLTBGERR',0,ZHOOK_HANDLE)
 CALL GSTATS(1919,0)
 ipct=1
 MESSP_LOOP_1 : do jkglo=1,NGPTOT,NPROMA
@@ -81,11 +84,10 @@ MESSP_LOOP_1 : do jkglo=1,NGPTOT,NPROMA
 enddo MESSP_LOOP_1
 CALL GSTATS(1919,1)
 
-
 !--- filter
 
 CALL GSTATS(1919,0)
-zspec(:,:) = _ZERO_   ! Protection for NPRGPEW > 1
+zspec(:,:) = 0.0_JPRB   ! Protection for NPRGPEW > 1
 CALL GSTATS(1919,1)
 call REESPE (NOANEF,NOANEF,zspec,zreel)
 
@@ -94,9 +96,9 @@ DO jmloc=1,NUMP
   im=MYMS(jmloc)
   do jir=0,MIN(1,im)
     do jn=im,NSMAX
-      zfilt = cos(_HALF_*RPI*REAL(MIN(jn,NBGTRUNC),JPRB)/REAL(NBGTRUNC, &
-       &JPRB))**&
-       &2
+      zfilt = cos(0.5_JPRB*RPI*REAL(MIN(jn,NBGTRUNC),JPRB)/REAL(NBGTRUNC, &
+       & JPRB))**&
+       & 2  
       inm  = NASM0(im)+(jn-im)*2+jir
       zspec(:,inm) = zspec(:,inm) * zfilt
     enddo
@@ -104,11 +106,9 @@ DO jmloc=1,NUMP
 enddo
 CALL GSTATS(1919,1)
 
-
 call SPEREE (NOANEF,NOANEF,zspec,zreel)
 
 !--- copy errors back into the analysis error buffer
-
 
 ipct=1
 CALL GSTATS(1919,0)
@@ -128,5 +128,5 @@ MESSP_LOOP_2 : do jkglo=1,NGPTOT,NPROMA
 enddo MESSP_LOOP_2
 CALL GSTATS(1919,1)
 
-return
+IF (LHOOK) CALL DR_HOOK('FLTBGERR',1,ZHOOK_HANDLE)
 end

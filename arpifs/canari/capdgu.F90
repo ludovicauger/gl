@@ -1,6 +1,6 @@
 SUBROUTINE CAPDGU( KX  , KY  , KZ  ,&
-                   &KXD , KYD , KZD , KXF , KYF , KZF ,&
-                   &KOUT , CDVAR , PC , LD )
+ & KXD , KYD , KZD , KXF , KYF , KZF ,&
+ & KOUT , CDVAR , PC , LD )  
 !****----------------------------------------------------------------
 !****  DK CAPDGU : Calcul et  impression des  moyenne, ecart-type  et
 !****     ------   extrema d'un champ
@@ -10,7 +10,8 @@ SUBROUTINE CAPDGU( KX  , KY  , KZ  ,&
 !****  Derniere modification : Vincent Casse                  05/92
 !****----------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMGEM   , ONLY : NLOEN    ,NSTAGP
 USE YOMGC    , ONLY : GELAM    ,GELAT
@@ -57,28 +58,33 @@ USE YOMANCS  , ONLY : RDEGREES
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KY 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KZ 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KXD 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KYD 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KZD 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KXF 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KYF 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KZF 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOUT 
+CHARACTER         ,INTENT(IN)    :: CDVAR(10)*1 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PC(KX,KY,KZ) 
+LOGICAL                          :: LD ! Argument NOT used
+INTEGER(KIND=JPIM) ::           IKXD2, IKYD2, IKZD2, IKXF2, IKYF2, IKZF2
+LOGICAL ::           LLD2
 
+INTEGER(KIND=JPIM) :: ILONW, INBPT, ITOT, ITOTU, IXU, IYU, JX, JY, JZ
 
-
-INTEGER_M ::           KX, KY, KZ, KXD, KYD, KZD, KXF, KYF, KZF, KOUT
-CHARACTER         CDVAR(10)*1
-REAL_B ::              PC(KX,KY,KZ)
-LOGICAL           LD
-INTEGER_M ::           IKXD2, IKYD2, IKZD2, IKXF2, IKYF2, IKZF2
-LOGICAL           LLD2
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ILONW, INBPT, ITOT, ITOTU, IXU, IYU, JX, JY, JZ
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZECTY, ZLAMAX, ZLAMIN, ZLOMAX, ZLOMIN, ZMAX, ZMEAN, ZMIN
-
+REAL(KIND=JPRB) :: ZECTY, ZLAMAX, ZLAMIN, ZLOMAX, ZLOMIN, ZMAX, ZMEAN, ZMIN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !**---------------------------------------------------------------------
 !**  - 1 -  TRAITEMENT DU CHAMP
 !**         -------------------
 !**
 
+IF (LHOOK) CALL DR_HOOK('CAPDGU',0,ZHOOK_HANDLE)
 WRITE (KOUT,201) CDVAR
 
 IXU   = KXF - KXD + 1
@@ -104,8 +110,8 @@ ENDIF
 WRITE (KOUT,204)
 
 DO JZ = IKZD2 , IKZF2
-  ZMEAN  = _ZERO_
-  ZECTY  = _ZERO_
+  ZMEAN  = 0.0_JPRB
+  ZECTY  = 0.0_JPRB
   ZMAX   = -1.E+12_JPRB
   ZMIN   = +1.E+12_JPRB
   INBPT  = 0
@@ -134,11 +140,11 @@ DO JZ = IKZD2 , IKZF2
 
   IF ( INBPT /= 0 ) THEN
     ZMEAN = ZMEAN / INBPT
-    ZECTY = SQRT( MAX(ZECTY / INBPT - ZMEAN**2, _ZERO_) )
+    ZECTY = SQRT( MAX(ZECTY / INBPT - ZMEAN**2, 0.0_JPRB) )
   ENDIF
 
   WRITE (KOUT,205) JZ, ZMEAN, ZECTY, ZMIN, ZLAMIN, ZLOMIN,&
-   &ZMAX, ZLAMAX, ZLOMAX
+   & ZMAX, ZLAMAX, ZLOMAX  
 ENDDO
 
 WRITE (KOUT,206)
@@ -162,21 +168,21 @@ ENDIF
 !**
 
 201 FORMAT(//,' Renseignements fournis par CAPDGU pour le champ ',&
-       &10A1,/,&
-          &' ------------------------------------------------',&
-          &'----------',/)
+ & 10A1,/,&
+ & ' ------------------------------------------------',&
+ & '----------',/)  
 202 FORMAT(' Champ ',A8,'     KX : ',I4,'   KY : ',I4)
 204 FORMAT(/,'  -----------------------------------------------',&
-         &'-----------------------------------------------',/,&
-         &' | niv.     moyenne    ecart-type     minimum   ',&
-         &'  lat.     lon.      maximum     lat.     lon.  |',/,&
-         &'  ------------------------------------------------',&
-         &'----------------------------------------------')
+ & '-----------------------------------------------',/,&
+ & ' | niv.     moyenne    ecart-type     minimum   ',&
+ & '  lat.     lon.      maximum     lat.     lon.  |',/,&
+ & '  ------------------------------------------------',&
+ & '----------------------------------------------')  
 205 FORMAT(' |  ',I2,'  | ',E10.4,' | ',E10.4,' | ',E10.4,' | ',&
-       &F6.2,' | ',F6.2,' | ',E10.4,' | ',F6.2,' | ',F6.2,' |')
+ & F6.2,' | ',F6.2,' | ',E10.4,' | ',F6.2,' | ',F6.2,' |')  
 206 FORMAT('  --------------------------------------------------',&
-       &'--------------------------------------------')
+ & '--------------------------------------------')  
 
 !**------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CAPDGU',1,ZHOOK_HANDLE)
 END SUBROUTINE CAPDGU

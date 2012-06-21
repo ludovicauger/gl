@@ -1,7 +1,7 @@
 SUBROUTINE SUAFN3
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARFPOS  , ONLY : JPOSSCVA ,JPOSVX2  ,JPOSFSU
 USE YOMLUN   , ONLY : NULOUT
@@ -63,23 +63,26 @@ USE TYPE_FPDSPHYS, ONLY : FPDSPHY
 !        F. Vana    : 02-07-03 Virtual potential temperature
 !        R. El Khatib : 02-09-04 Iso -10 Celsius
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
-
-INTEGER_M :: J,JVAR, IERR, ISIZE, ILIMIT
+INTEGER(KIND=JPIM) :: J,JVAR, IERR, ISIZE, ILIMIT
 
 CHARACTER(LEN=25) :: CLTEXT
 CHARACTER(LEN=12) :: CLVARN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       1. Print out descriptors
 !           ---------------------
 
+IF (LHOOK) CALL DR_HOOK('SUAFN3',0,ZHOOK_HANDLE)
 IF (NPRINTLEV >=1) THEN
 
   ILIMIT=3
@@ -125,7 +128,7 @@ IF (NPRINTLEV >=1) THEN
     CALL PRINT_TFP(CLTEXT,CLVARN,TFP_GFL(JVAR))
     IF (JVAR == ILIMIT) THEN
       WRITE(UNIT=NULOUT, &
-       & FMT='(29X,''(truncated list - '',I2,'' variables)'')') JPOSSCVA
+       & FMT='(29X,''(truncated list - '',I2,'' variables)'')') JPOSSCVA  
       EXIT
     ENDIF    
   ENDDO
@@ -135,7 +138,7 @@ IF (NPRINTLEV >=1) THEN
     CALL PRINT_TFP(CLTEXT,CLVARN,TFP_FUA(JVAR))
     IF (JVAR == ILIMIT) THEN
       WRITE(UNIT=NULOUT, &
-       & FMT='(29X,''(truncated list - '',I2,'' variables)'')') JPOSVX2
+       & FMT='(29X,''(truncated list - '',I2,'' variables)'')') JPOSVX2  
       EXIT
     ENDIF    
   ENDDO
@@ -185,11 +188,10 @@ IF (NPRINTLEV >=1) THEN
     CALL PRINT_TFP(CLTEXT,CLVARN,TFP_FSU(JVAR))
     IF (JVAR == ILIMIT) THEN
       WRITE(UNIT=NULOUT, &
-       & FMT='(29X,''(truncated list - '',I2,'' variables)'')') JPOSFSU
+       & FMT='(29X,''(truncated list - '',I2,'' variables)'')') JPOSFSU  
       EXIT
     ENDIF
   ENDDO
-
 
   WRITE(UNIT=NULOUT,FMT='(/,'' SURFACE FIELDS FROM PHYSIC :'')')
 
@@ -250,7 +252,7 @@ IF (NPRINTLEV >=1) THEN
     CALL PRINT_GFP(CLTEXT,CLVARN,GFP_VX2(JVAR))
     IF (JVAR == ILIMIT) THEN
       WRITE(UNIT=NULOUT, &
-       & FMT='(29X,''(truncated list - '',I2,'' variables)'')') JPOSVX2
+       & FMT='(29X,''(truncated list - '',I2,'' variables)'')') JPOSVX2  
       EXIT
     ENDIF
   ENDDO
@@ -260,7 +262,7 @@ IF (NPRINTLEV >=1) THEN
     CALL PRINT_GFP(CLTEXT,CLVARN,GFP_FSU(JVAR))
     IF (JVAR == ILIMIT) THEN
       WRITE(UNIT=NULOUT, &
-       & FMT='(29X,''(truncated list - '',I2,'' variables)'')') JPOSFSU
+       & FMT='(29X,''(truncated list - '',I2,'' variables)'')') JPOSFSU  
       EXIT
     ENDIF
   ENDDO
@@ -469,7 +471,6 @@ IF (NPRINTLEV >=1) THEN
 
 ENDIF
 
-
 !*       2. Control duplicated names/gribcodes
 !           ----------------------------------
 
@@ -483,7 +484,7 @@ IF (LARPEGEF) THEN
         IF (TFP_DYNDS(J)%CLNAME==TFP_DYNDS(JVAR)%CLNAME) THEN
           IERR=IERR+1
           WRITE(NULOUT,*) 'SAME *FA* NAME DETECTED FOR TFP_*%ICOD = ',J, &
-           & ' AND ',JVAR, ' : ',TFP_DYNDS(J)%CLNAME
+           & ' AND ',JVAR, ' : ',TFP_DYNDS(J)%CLNAME  
         ENDIF
       ENDIF
     ENDDO
@@ -495,7 +496,7 @@ IF (LARPEGEF) THEN
         IF (GFP_PHYDS(J)%CLNAME==GFP_PHYDS(JVAR)%CLNAME) THEN
           IERR=IERR+1
           WRITE(NULOUT,*) 'SAME *FA* NAME DETECTED FOR GFP_*%ICOD = ',J, &
-           & ' AND ',JVAR, ' : ',GFP_PHYDS(J)%CLNAME
+           & ' AND ',JVAR, ' : ',GFP_PHYDS(J)%CLNAME  
         ENDIF
       ENDIF
     ENDDO
@@ -509,18 +510,18 @@ ELSE
       IF (TFP_DYNDS(J)%IGRIB > 0) THEN
         IF (TFP_DYNDS(J)%IGRIB==TFP_DYNDS(JVAR)%IGRIB) THEN
           SELECT CASE (TFP_DYNDS(J)%LLSRF)
-            CASE (.TRUE.)
-              IF (TFP_DYNDS(JVAR)%LLSRF) THEN
-                IERR=IERR+1
-                WRITE(NULOUT,*) 'SAME GRIB CODE DETECTED FOR TFP_*%ICOD = ', &
-                 & J, ' AND ',JVAR, ' : ',TFP_DYNDS(J)%IGRIB
-              ENDIF 
-            CASE (.FALSE.)
-              IF (.NOT.TFP_DYNDS(JVAR)%LLSRF) THEN
-                IERR=IERR+1
-                WRITE(NULOUT,*) 'SAME GRIB CODE DETECTED FOR TFP_*%ICOD = ', &
-                 & J, ' AND ',JVAR, ' : ',TFP_DYNDS(J)%IGRIB
-              ENDIF
+          CASE (.TRUE.)
+            IF (TFP_DYNDS(JVAR)%LLSRF) THEN
+              IERR=IERR+1
+              WRITE(NULOUT,*) 'SAME GRIB CODE DETECTED FOR TFP_*%ICOD = ', &
+               & J, ' AND ',JVAR, ' : ',TFP_DYNDS(J)%IGRIB  
+            ENDIF 
+          CASE (.FALSE.)
+            IF (.NOT.TFP_DYNDS(JVAR)%LLSRF) THEN
+              IERR=IERR+1
+              WRITE(NULOUT,*) 'SAME GRIB CODE DETECTED FOR TFP_*%ICOD = ', &
+               & J, ' AND ',JVAR, ' : ',TFP_DYNDS(J)%IGRIB  
+            ENDIF
           END SELECT
         ENDIF
       ENDIF
@@ -532,18 +533,18 @@ ELSE
       IF (GFP_PHYDS(J)%IGRIB > 0) THEN
         IF (GFP_PHYDS(J)%IGRIB==GFP_PHYDS(JVAR)%IGRIB) THEN
           SELECT CASE (GFP_PHYDS(J)%LLSRF)
-            CASE (.TRUE.)
-              IF (GFP_PHYDS(JVAR)%LLSRF) THEN
-                IERR=IERR+1
-                WRITE(NULOUT,*) 'SAME GRIB CODE DETECTED FOR GFP_*%ICOD = ', &
-                 & J, ' AND ',JVAR, ' : ',GFP_PHYDS(J)%IGRIB
-              ENDIF
-            CASE (.FALSE.)
-              IF (.NOT.GFP_PHYDS(JVAR)%LLSRF) THEN
-                IERR=IERR+1
-                WRITE(NULOUT,*) 'SAME GRIB CODE DETECTED FOR GFP_*%ICOD = ', &
-                 & J, ' AND ',JVAR, ' : ',GFP_PHYDS(J)%IGRIB
-              ENDIF
+          CASE (.TRUE.)
+            IF (GFP_PHYDS(JVAR)%LLSRF) THEN
+              IERR=IERR+1
+              WRITE(NULOUT,*) 'SAME GRIB CODE DETECTED FOR GFP_*%ICOD = ', &
+               & J, ' AND ',JVAR, ' : ',GFP_PHYDS(J)%IGRIB  
+            ENDIF
+          CASE (.FALSE.)
+            IF (.NOT.GFP_PHYDS(JVAR)%LLSRF) THEN
+              IERR=IERR+1
+              WRITE(NULOUT,*) 'SAME GRIB CODE DETECTED FOR GFP_*%ICOD = ', &
+               & J, ' AND ',JVAR, ' : ',GFP_PHYDS(J)%IGRIB  
+            ENDIF
           END SELECT 
         ENDIF
       ENDIF
@@ -554,83 +555,88 @@ IF (IERR /= 0 .AND. LFPOS) THEN
   CALL ABOR1('SUAFN3 : ABOR1 CALLED')
 ENDIF
 
-
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUAFN3',1,ZHOOK_HANDLE)
 
 !------------------------------------------------------------------------------
 
 CONTAINS
 
-  SUBROUTINE PRINT_TFP(CDTEXT,CDFP_X,YFP_X)
+SUBROUTINE PRINT_TFP(CDTEXT,CDFP_X,YFP_X)
 
 ! This tiny subroutine enables any sequence of the type.
 
-  CHARACTER(LEN=*),   OPTIONAL, INTENT(IN) :: CDTEXT
-  CHARACTER(LEN=*),   OPTIONAL, INTENT(IN) :: CDFP_X
-  TYPE(FULLPOS_TYPE), OPTIONAL, INTENT(IN) :: YFP_X
+CHARACTER(LEN=*),   OPTIONAL, INTENT(IN) :: CDTEXT
+CHARACTER(LEN=*),   OPTIONAL, INTENT(IN) :: CDFP_X
+TYPE(FULLPOS_TYPE), OPTIONAL, INTENT(IN) :: YFP_X
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-  IF (LARPEGEF) THEN
-    IF (PRESENT(CDTEXT).AND.PRESENT(CDFP_X).AND.PRESENT(YFP_X)) THEN
-      WRITE(NULOUT,FMT='(1X,A25,'' : '',A12,1X,A16,3X,I2,5X,I2,4X,I4,4X,A8,  &
-       & L1,4X,I2,2X,F4.1,2X,A10)')                                          &
-       & CDTEXT,CDFP_X, YFP_X%CLNAME, YFP_X%IBITS, YFP_X%INTER, YFP_X%IORDR, &
-       & YFP_X%CLPAIR, YFP_X%LLGP, YFP_X%ISF, YFP_X%ZFK, YFP_X%CLNIL
-    ELSE
-      WRITE(UNIT=NULOUT,FMT='(3X,''Description'',12X,'' : '','' TYPE NAME  '', &
-       & 1X,''    %CLNAME     '',1X,''%IBITS'',1X,''%INTER'',1X,''%IORDR'',1X, &
-       & ''%CLPAIR'',1X,''%LLGP'',1X,''%ISF'',1X,''%ZFK'',1X,''%CLNIL'')')
+IF (LHOOK) CALL DR_HOOK('PRINT_TFP',0,ZHOOK_HANDLE)
+IF (LARPEGEF) THEN
+  IF (PRESENT(CDTEXT).AND.PRESENT(CDFP_X).AND.PRESENT(YFP_X)) THEN
+    WRITE(NULOUT,FMT='(1X,A25,'' : '',A12,1X,A16,3X,I2,5X,I2,4X,I4,4X,A8,  &
+     & L1,4X,I2,2X,F4.1,2X,A10)')                                          &
+     & CDTEXT,CDFP_X, YFP_X%CLNAME, YFP_X%IBITS, YFP_X%INTER, YFP_X%IORDR, &
+     & YFP_X%CLPAIR, YFP_X%LLGP, YFP_X%ISF, YFP_X%ZFK, YFP_X%CLNIL  
+  ELSE
+    WRITE(UNIT=NULOUT,FMT='(3X,''Description'',12X,'' : '','' TYPE NAME  '', &
+     & 1X,''    %CLNAME     '',1X,''%IBITS'',1X,''%INTER'',1X,''%IORDR'',1X, &
+     & ''%CLPAIR'',1X,''%LLGP'',1X,''%ISF'',1X,''%ZFK'',1X,''%CLNIL'')')  
+  ENDIF
+ELSE
+  IF (PRESENT(CDTEXT).AND.PRESENT(CDFP_X).AND.PRESENT(YFP_X)) THEN
+    IF (YFP_X%IGRIB > 0) THEN
+      WRITE(NULOUT,FMT='(1X,A25,'' : '',A12,1X,I6,3X,I2,5X,I2,4X,I4,4X,A8,  &
+       & L1,4X,I2,2X,F4.1,2X,A10)')                                         &
+       & CDTEXT,CDFP_X, YFP_X%IGRIB, YFP_X%IBITS, YFP_X%INTER, YFP_X%IORDR, &
+       & YFP_X%CLPAIR, YFP_X%LLGP, YFP_X%ISF, YFP_X%ZFK, YFP_X%CLNIL  
     ENDIF
   ELSE
-    IF (PRESENT(CDTEXT).AND.PRESENT(CDFP_X).AND.PRESENT(YFP_X)) THEN
-      IF (YFP_X%IGRIB > 0) THEN
-        WRITE(NULOUT,FMT='(1X,A25,'' : '',A12,1X,I6,3X,I2,5X,I2,4X,I4,4X,A8,  &
-         & L1,4X,I2,2X,F4.1,2X,A10)')                                         &
-         & CDTEXT,CDFP_X, YFP_X%IGRIB, YFP_X%IBITS, YFP_X%INTER, YFP_X%IORDR, &
-         & YFP_X%CLPAIR, YFP_X%LLGP, YFP_X%ISF, YFP_X%ZFK, YFP_X%CLNIL
-      ENDIF
-    ELSE
-      WRITE(UNIT=NULOUT,FMT='(3X,''Description'',12X,'' : '','' TYPE NAME  '', &
-       & 1X,''%IGRIB'',1X,''%IBITS'',1X,''%INTER'',1X,''%IORDR'',1X,           &
-       & ''%CLPAIR'',1X,''%LLGP'',1X,''%ISF'',1X,''%ZFK'',1X,''%CLNIL'')')
-    ENDIF
+    WRITE(UNIT=NULOUT,FMT='(3X,''Description'',12X,'' : '','' TYPE NAME  '', &
+     & 1X,''%IGRIB'',1X,''%IBITS'',1X,''%INTER'',1X,''%IORDR'',1X,           &
+     & ''%CLPAIR'',1X,''%LLGP'',1X,''%ISF'',1X,''%ZFK'',1X,''%CLNIL'')')  
   ENDIF
+ENDIF
+IF (LHOOK) CALL DR_HOOK('PRINT_TFP',1,ZHOOK_HANDLE)
 
-  END SUBROUTINE PRINT_TFP
+END SUBROUTINE PRINT_TFP
 
-  SUBROUTINE PRINT_GFP(CDTEXT,CDFP_X,YFP_X)
+SUBROUTINE PRINT_GFP(CDTEXT,CDFP_X,YD_YFP_X)
 
 ! This tiny subroutine enables any sequence of the type.
 
-  CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: CDTEXT
-  CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: CDFP_X
-  TYPE(FPDSPHY),    OPTIONAL, INTENT(IN) :: YFP_X
+CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: CDTEXT
+CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: CDFP_X
+TYPE(FPDSPHY),    OPTIONAL, INTENT(IN) :: YD_YFP_X
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-  IF (LARPEGEF) THEN
-    IF (PRESENT(CDTEXT).AND.PRESENT(CDFP_X).AND.PRESENT(YFP_X)) THEN
-      WRITE(NULOUT,FMT='(1X,A25,'' : '',A12,1X,A16,3X,I2,5X,I2,3X,I4,5X,A8,  &
-       & 1X,L1,4X,I2,6X,L1,6X,L1)')                                          &
-       & CDTEXT,CDFP_X, YFP_X%CLNAME, YFP_X%IBITS, YFP_X%INTER, YFP_X%IORDR, &
-       & YFP_X%CLPAIR, YFP_X%LLLSM, YFP_X%IANO, YFP_X%LLMON, YFP_X%LLSRF
-    ELSE
-      WRITE(UNIT=NULOUT,FMT='(3X,''Description'',12X,'' : '','' TYPE NAME  '', &
-       & 1X,''    %CLNAME     '',1X,''%IBITS'',1X,''%INTER'',1X,''%IORDR'',1X, &
-       & ''%CLPAIR'',1X,''%LLLSM'',1X,''%IANO'',1X,''%LLMON'',1X,''%LLSRF'')')
+IF (LHOOK) CALL DR_HOOK('PRINT_GFP',0,ZHOOK_HANDLE)
+IF (LARPEGEF) THEN
+  IF (PRESENT(CDTEXT).AND.PRESENT(CDFP_X).AND.PRESENT(YD_YFP_X)) THEN
+    WRITE(NULOUT,FMT='(1X,A25,'' : '',A12,1X,A16,3X,I2,5X,I2,3X,I4,5X,A8,  &
+     & 1X,L1,4X,I2,6X,L1,6X,L1)')                                          &
+     & CDTEXT,CDFP_X, YD_YFP_X%CLNAME, YD_YFP_X%IBITS, YD_YFP_X%INTER, YD_YFP_X%IORDR, &
+     & YD_YFP_X%CLPAIR, YD_YFP_X%LLLSM, YD_YFP_X%IANO, YD_YFP_X%LLMON, YD_YFP_X%LLSRF  
+  ELSE
+    WRITE(UNIT=NULOUT,FMT='(3X,''Description'',12X,'' : '','' TYPE NAME  '', &
+     & 1X,''    %CLNAME     '',1X,''%IBITS'',1X,''%INTER'',1X,''%IORDR'',1X, &
+     & ''%CLPAIR'',1X,''%LLLSM'',1X,''%IANO'',1X,''%LLMON'',1X,''%LLSRF'')')  
+  ENDIF
+ELSE
+  IF (PRESENT(CDTEXT).AND.PRESENT(CDFP_X).AND.PRESENT(YD_YFP_X)) THEN
+    IF (YD_YFP_X%IGRIB > 0) THEN
+      WRITE(NULOUT,FMT='(1X,A25,'' : '',A12,I6,4X,I2,5X,I2,3X,I4,5X,A8,  &
+       & 1X,L1,4X,I2,6X,L1,6X,L1)')                                         &
+       & CDTEXT,CDFP_X, YD_YFP_X%IGRIB, YD_YFP_X%IBITS, YD_YFP_X%INTER, YD_YFP_X%IORDR, &
+       & YD_YFP_X%CLPAIR, YD_YFP_X%LLLSM, YD_YFP_X%IANO, YD_YFP_X%LLMON, YD_YFP_X%LLSRF  
     ENDIF
   ELSE
-    IF (PRESENT(CDTEXT).AND.PRESENT(CDFP_X).AND.PRESENT(YFP_X)) THEN
-      IF (YFP_X%IGRIB > 0) THEN
-        WRITE(NULOUT,FMT='(1X,A25,'' : '',A12,I6,4X,I2,5X,I2,3X,I4,5X,A8,  &
-         & 1X,L1,4X,I2,6X,L1,6X,L1)')                                         &
-         & CDTEXT,CDFP_X, YFP_X%IGRIB, YFP_X%IBITS, YFP_X%INTER, YFP_X%IORDR, &
-         & YFP_X%CLPAIR, YFP_X%LLLSM, YFP_X%IANO, YFP_X%LLMON, YFP_X%LLSRF
-      ENDIF
-    ELSE
-      WRITE(UNIT=NULOUT,FMT='(3X,''Description'',12X,'' : '','' TYPE NAME  '', &
-       & 1X,''%IGRIB'',1X,''%IBITS'',1X,''%INTER'',1X,''%IORDR'',1X,           &
-       & ''%CLPAIR'',1X,''%LLLSM'',1X,''%IANO'',1X,''%LLMON'',1X,''%LLSRF'')')
-    ENDIF
+    WRITE(UNIT=NULOUT,FMT='(3X,''Description'',12X,'' : '','' TYPE NAME  '', &
+     & 1X,''%IGRIB'',1X,''%IBITS'',1X,''%INTER'',1X,''%IORDR'',1X,           &
+     & ''%CLPAIR'',1X,''%LLLSM'',1X,''%IANO'',1X,''%LLMON'',1X,''%LLSRF'')')  
   ENDIF
+ENDIF
+IF (LHOOK) CALL DR_HOOK('PRINT_GFP',1,ZHOOK_HANDLE)
 
-  END SUBROUTINE PRINT_GFP
+END SUBROUTINE PRINT_GFP
 
 END SUBROUTINE SUAFN3

@@ -13,6 +13,8 @@
 # QSUB -lT %CPUTIME%
 # QSUB -lt %CPUTIME%
 # QSUB -lM %MEM%Mb
+# QSUB -lPv 1
+# @ user_priority = %PRIORITY%
 #=========================================================================
 ##.AUTHOR  N WEDI
 ##.DATE    15/03/96

@@ -1,7 +1,6 @@
 MODULE YOERRTRF
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -11,9 +10,9 @@ SAVE
 !*    ** *YOERRTRF* - RRTM REFERENCE ATMOSPHERE
 !     -----------------------------------------------------------------
 
-REAL_B , DIMENSION(59) :: PREF
-REAL_B , DIMENSION(59) :: PREFLOG
-REAL_B , DIMENSION(59) :: TREF
+REAL(KIND=JPRB) , DIMENSION(59) :: PREF
+REAL(KIND=JPRB) , DIMENSION(59) :: PREFLOG
+REAL(KIND=JPRB) , DIMENSION(59) :: TREF
 
 !     -----------------------------------------------------------------
 !        * E.C.M.W.F. PHYSICS PACKAGE ** RRTM LW RADIATION **

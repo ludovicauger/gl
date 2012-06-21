@@ -3,7 +3,7 @@
 SUBROUTINE  BRIGV &
   !
   (ptb, prad, kchan, knchpf, ksat)
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
   !
   ! Description:
   ! To convert an array of radiances in many channels
@@ -40,20 +40,20 @@ SUBROUTINE  BRIGV &
 
   ! Subroutine arguments
   !       Scalar arguments with intent in:
-  INTEGER_M, INTENT(IN) :: knchpf       ! Number of processed radiances.
-  INTEGER_M, INTENT(IN) :: ksat         ! Satellite index
+  INTEGER(KIND=JPIM), INTENT(IN) :: knchpf       ! Number of processed radiances.
+  INTEGER(KIND=JPIM), INTENT(IN) :: ksat         ! Satellite index
 
   !       Array arguments with intent in:
-  INTEGER_M,INTENT(IN)  :: kchan(knchpf)! Array of channel indices.
-  REAL_B,INTENT(IN)     :: prad(knchpf) ! Radiances.
+  INTEGER(KIND=JPIM),INTENT(IN)  :: kchan(knchpf)! Array of channel indices.
+  REAL(KIND=JPRB),INTENT(IN)     :: prad(knchpf) ! Radiances.
 
   !       Array arguments with intent out:
-  REAL_B,INTENT(OUT)    :: ptb(knchpf)  ! Brightness temperatures.
+  REAL(KIND=JPRB),INTENT(OUT)    :: ptb(knchpf)  ! Brightness temperatures.
 
   ! Local scalars:
-  INTEGER_M             :: j            ! channel indice
-  INTEGER_M             :: ichan        ! channel number
-  REAL_B                :: zteff        ! Effective temp.
+  INTEGER(KIND=JPIM)             :: j            ! channel indice
+  INTEGER(KIND=JPIM)             :: ichan        ! channel number
+  REAL(KIND=JPRB)                :: zteff        ! Effective temp.
 
   ! Local arrays:
 

@@ -24,8 +24,8 @@ CHANGE
 %include <qsub.h>
 # QSUB -lT 2000
 # QSUB -lM 400Mb
-# QSUB -lV 150Mb
 
+%include <step1.h>
 %include <config.h>
 %include <rcp.h>
 %include <trap.h>
@@ -55,8 +55,8 @@ EOF
 
 if [[ $backup = yes ]] ; then
   if [[ -f $WDIR/$task.ucontrol && -f $WDIR/$task.uensembl ]] ; then
-    fcp $WDIR/$task.ucontrol ucontrol
-    fcp $WDIR/$task.uensembl uensembl
+    cp $WDIR/$task.ucontrol ucontrol
+    cp $WDIR/$task.uensembl uensembl
   fi
 fi
 
@@ -76,16 +76,16 @@ if [[ ! -f ucontrol || ! -f uensembl ]] ; then
 EOF
 
   if [[ $backup = yes ]] ; then
-    fcp ucontrol  $WDIR/$task.ucontrol
-    fcp uensembl  $WDIR/$task.uensembl
+    cp ucontrol  $WDIR/$task.ucontrol
+    cp uensembl  $WDIR/$task.uensembl
   fi
 fi
 
 
 if [[ $backup = yes ]] ; then
   if [[ -f $WDIR/$task.vcontrol && -f $WDIR/$task.vensembl ]] ; then
-    fcp $WDIR/$task.vcontrol vcontrol
-    fcp $WDIR/$task.vensembl vensembl
+    cp $WDIR/$task.vcontrol vcontrol
+    cp $WDIR/$task.vensembl vensembl
   fi
 fi
 
@@ -105,8 +105,8 @@ if [[ ! -f vcontrol || ! -f vensembl ]] ; then
 EOF
 
   if [[ $backup = yes ]] ; then
-    fcp vcontrol  $WDIR/$task.vcontrol
-    fcp vensembl  $WDIR/$task.vensembl
+    cp vcontrol  $WDIR/$task.vcontrol
+    cp vensembl  $WDIR/$task.vensembl
   fi
 fi
 
@@ -119,3 +119,4 @@ ls -la
 df -k . | true
 
 %include <endt.h>
+%include <step2.h>

@@ -1,13 +1,13 @@
 program getandt
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 use odb_module
 implicit none
-INTEGER_M :: npools_in, hin, rc
-INTEGER_M :: nrows, ncols
-INTEGER_M, allocatable :: x(:,:)
-INTEGER_M :: andate, antime
+INTEGER(KIND=JPIM) :: npools_in, hin, rc
+INTEGER(KIND=JPIM) :: nrows, ncols
+INTEGER(KIND=JPIM), allocatable :: x(:,:)
+INTEGER(KIND=JPIM) :: andate, antime
 character(len=10) :: dbname_in
-INTEGER_M :: iargc
+INTEGER(KIND=JPIM) :: iargc
 if (iargc() >= 1) then
   call getarg(1,dbname_in)
 else

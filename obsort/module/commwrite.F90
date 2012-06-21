@@ -1,6 +1,6 @@
 MODULE commwrite
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMPARALLEL, ONLY : NPROC, MYPROC
 USE YOMSIZEOF  , ONLY : SIZEOF_REAL, SIZEOF_INT
@@ -22,13 +22,13 @@ END INTERFACE
 PUBLIC :: COMM_WRITE
 
 logical io_PE
-INTEGER_M :: i, j, k, len, iret
-INTEGER_M :: ack
-INTEGER_M, parameter :: acklen  = 1
-INTEGER_M, parameter :: acktype = 1
-INTEGER_M, parameter :: acktag  = 100
-INTEGER_M :: msgtype, msgtag, chunksize
-INTEGER_M :: recvcount
+INTEGER(KIND=JPIM) :: i, j, k, len, iret
+INTEGER(KIND=JPIM) :: ack
+INTEGER(KIND=JPIM), parameter :: acklen  = 1
+INTEGER(KIND=JPIM), parameter :: acktype = 1
+INTEGER(KIND=JPIM), parameter :: acktag  = 100
+INTEGER(KIND=JPIM) :: msgtype, msgtag, chunksize
+INTEGER(KIND=JPIM) :: recvcount
 
 CONTAINS
 
@@ -42,14 +42,14 @@ SUBROUTINE real_COMM_WRITE(&
 
 
 external write_func
-INTEGER_M, intent(in) :: log_io, output, msgbuflen
-INTEGER_M, intent(in) :: concat_PE
-INTEGER_M, intent(in) :: chunks(:), offset
-REAL_B,    intent(in) :: array(:)
-INTEGER_M, intent(in), optional :: saved_buflen
+INTEGER(KIND=JPIM), intent(in) :: log_io, output, msgbuflen
+INTEGER(KIND=JPIM), intent(in) :: concat_PE
+INTEGER(KIND=JPIM), intent(in) :: chunks(:), offset
+REAL(KIND=JPRB),    intent(in) :: array(:)
+INTEGER(KIND=JPIM), intent(in), optional :: saved_buflen
 
-REAL_B, allocatable :: msgbuf(:)
-REAL_B, allocatable, save :: saved_buf(:,:)
+REAL(KIND=JPRB), allocatable :: msgbuf(:)
+REAL(KIND=JPRB), allocatable, save :: saved_buf(:,:)
 
 write(log_io,*)'real_COMM_WRITE: concat_PE=',concat_PE,&
      &', data length=',size(array)
@@ -157,14 +157,14 @@ SUBROUTINE int_COMM_WRITE(&
 
 
 external write_func
-INTEGER_M, intent(in) :: log_io, output, msgbuflen
-INTEGER_M, intent(in) :: concat_PE
-INTEGER_M, intent(in) :: chunks(:), offset
-INTEGER_M, intent(in) :: array(:)
-INTEGER_M, intent(in), optional :: saved_buflen
+INTEGER(KIND=JPIM), intent(in) :: log_io, output, msgbuflen
+INTEGER(KIND=JPIM), intent(in) :: concat_PE
+INTEGER(KIND=JPIM), intent(in) :: chunks(:), offset
+INTEGER(KIND=JPIM), intent(in) :: array(:)
+INTEGER(KIND=JPIM), intent(in), optional :: saved_buflen
 
-INTEGER_M, allocatable :: msgbuf(:)
-INTEGER_M, allocatable, save :: saved_buf(:,:)
+INTEGER(KIND=JPIM), allocatable :: msgbuf(:)
+INTEGER(KIND=JPIM), allocatable, save :: saved_buf(:,:)
 
 write(log_io,*)'int_COMM_WRITE: concat_PE=',concat_PE,&
      &', data length=',size(array)

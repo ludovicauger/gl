@@ -33,7 +33,7 @@ SUBROUTINE INISSMIP
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARSSMI  , ONLY : JPMXSMLI ,JPMXSMEL
 USE YOMSSMI  , ONLY : NMXSMLI  ,NMXSMEL  ,NSSMISKI ,LSSMITHI ,&
@@ -43,7 +43,7 @@ USE YOMIOD   , ONLY : NOUT
 IMPLICIT NONE
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IERR
+INTEGER(KIND=JPIM) :: IERR
 
 
 !*

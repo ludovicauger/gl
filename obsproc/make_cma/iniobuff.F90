@@ -33,7 +33,7 @@ SUBROUTINE INIOBUFF(CDRUN,CDFILE,KSLOT)
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE COMBUFR  , ONLY : NPBFLI
 USE YOMCIOD  , ONLY : CCONVIO  ,CTOVSIO  ,CATOVIO  ,&
@@ -49,23 +49,23 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KSLOT
+INTEGER(KIND=JPIM) :: KSLOT
 
 CHARACTER*14 CLUNIT
 CHARACTER*(*)CDRUN,CDFILE
 
 !-----------------------------------------------------------------------
 
-REAL_B ::ZREC(NPBFLI)
+REAL(KIND=JPRB) ::ZREC(NPBFLI)
 !    1 ZREC(JPBFLI)
 
 !-----------------------------------------------------------------------
 
-INTEGER_M ::IREC(NPBFLI)
+INTEGER(KIND=JPIM) ::IREC(NPBFLI)
 !    1 IREC(JPBFLI)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IFILETYP, ILENIN, ILENOUT, IORQTYP, IUNIT, IUNITS
+INTEGER(KIND=JPIM) :: IFILETYP, ILENIN, ILENOUT, IORQTYP, IUNIT, IUNITS
 
 !     LOCAL CHARACTER SCALARS
 CHARACTER*8 :: CLFILEN

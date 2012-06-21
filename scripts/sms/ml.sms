@@ -6,6 +6,7 @@
 %include <qsub.h>
 # QSUB -lt %CPUTIME_ARCH%
 # QSUB -lM %MEM_ARCH%Mb
+# @ user_priority = %PRIORITY%
 #=========================================================================
 ##.AUTHOR  N. Wedi 
 ##.DATE    21/11/98
@@ -16,6 +17,7 @@
 %include <trap.h>
 %include <setup.h>
 %include <mars.h>
+%include <tmpdir.h>
 
 inidate=`echo $BASETIME | cut -c 1-8`
 inihour=`echo $BASETIME | cut -c 9-10`
@@ -25,6 +27,7 @@ stream=da
 ensemble=""
 iter=""
 diag=""
+nsens=0
 if [ $type = cf ] ; then
   ensemble="ensemble=0,"
   stream=enfo
@@ -33,8 +36,31 @@ elif [ $type = pf ] ; then
   stream=enfo
 elif [ $type = sf ] ; then
   stream=sf
-  iter="iter=3,"
-  diag="diag=1,"
+  iter="iter="$SENSITER","
+  diag="diag="
+
+  if [[ $SENSTOTALE = true ]] ; then
+    diag=${diag}1
+    ((nsens=${nsens}+1))
+    if [[ $SENSBMATRIX = true || $SENSFORCE = true ]] ; then
+      diag=${diag}/
+    fi
+  fi
+
+  if [[ $SENSBMATRIX = true ]] ; then
+    diag=${diag}7
+    ((nsens=${nsens}+1))
+    if [[ $SENSFORCE = true ]] ; then
+      diag=${diag}/
+    fi
+  fi
+
+  if [[ $SENSFORCE = true ]] ; then
+    diag=${diag}9
+    ((nsens=${nsens}+1))
+  fi
+
+  diag=${diag},
 fi
 
 #========================================================================= 
@@ -59,6 +85,12 @@ fi
 
 ggparam=`echo $ggparam | sed -e 's/^\///g'`
 shparam=`echo $shparam | sed -e 's/^\///g'`
+
+if [[ $ARCH = rs6000 ]] ; then
+  fdbprefix="$SCHOST"
+else
+  fdbprefix=""
+fi
 
 i=1
 begin=$((BRF/PPFRQ))
@@ -103,7 +135,7 @@ verb,
         level   = 1/TO/${LEVELS},
         param   = ${shparam},
         resol   = ${RESOL},
-        fdb_retrieve@database=fdb,
+        fdb_retrieve@database=${fdbprefix} fdb,
         archive@disp    = old,
         pass    = "${USER}xxx"
 EOF
@@ -129,7 +161,7 @@ verb,
         date    = ${inidate},
         level   = 1/TO/${LEVELS},
         param   = ${ggparam},
-        fdb_retrieve@database=fdb,
+        fdb_retrieve@database=${fdbprefix} fdb,
         archive@disp    = old,
         pass    = "${USER}xxx"
 

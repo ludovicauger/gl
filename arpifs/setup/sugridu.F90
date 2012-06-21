@@ -1,7 +1,7 @@
 SUBROUTINE SUGRIDU(KFILE)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : N3DINI   ,LARPEGEF
 
@@ -36,7 +36,6 @@ USE YOMCT0   , ONLY : N3DINI   ,LARPEGEF
 !     ----------
 !        ECMWF Research Department documentation of the IFS
 
-
 !     Author.
 !     -------
 !        Mats Hamrud  *ECMWF*
@@ -46,20 +45,22 @@ USE YOMCT0   , ONLY : N3DINI   ,LARPEGEF
 !        Original : 94-06-30
 !        Modified 95-03-07 by E. Bazile : CALL SUGRIDUA (liquid water)
 !        Modified 98-12-15 by R. El Khatib : Arguments to SUGRIDUA
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFILE 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFILE
-
-
-
+#include "sugridua.intfb.h"
+#include "sugridug.intfb.h"
+#include "sugridug1.intfb.h"
 
 !      -----------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUGRIDU',0,ZHOOK_HANDLE)
 CALL GSTATS(24,0)
 
 !*       1.    INITIALIZE UPPER AIR GRIDPOINT FIELD.
@@ -87,5 +88,5 @@ ENDIF
 
 CALL GSTATS(24,1)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUGRIDU',1,ZHOOK_HANDLE)
 END SUBROUTINE SUGRIDU

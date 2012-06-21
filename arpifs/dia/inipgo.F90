@@ -39,32 +39,32 @@ SUBROUTINE INIPGO(KBLOCKS,KNBARP)
 !     Modifications.
 !     --------------
 !        Original : 93-03-01
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMMDDH  , ONLY : NDHCVSU  ,NDHCSSU  ,NDHVV    ,NDHVS
 USE YOMPGO   , ONLY : NPTCH    ,NPTIN    ,NPTRE    ,NPTIND   ,&
-            &NLENNAM  ,NLENRBL2 ,NLENREA  ,NLENIND  ,NLENINT  ,&
-            &NLENCHA
-
+ & NLENNAM  ,NLENRBL2 ,NLENREA  ,NLENIND  ,NLENINT  ,&
+ & NLENCHA  
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KBLOCKS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNBARP 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KBLOCKS
-INTEGER_M :: KNBARP
-
-
+#include "allpgo.intfb.h"
 
 !     ------------------------------------------------------------------
-
 
 !*       1.  COMPUTE DIMENSIONS NEEDED - ALLOCATE SPACE.
 !            -------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('INIPGO',0,ZHOOK_HANDLE)
 NLENREA=KBLOCKS*((NFLEVG+1)*(NDHCVSU+NDHVV)+(NDHCSSU+NDHVS))+1000
 NLENIND=KNBARP
 NLENINT=NLENIND+1000
@@ -74,7 +74,6 @@ NLENNAM=12
 CALL ALLPGO
 
 !     ------------------------------------------------------------------
-
 
 !*       2.  RESET POINTERS.
 !            ---------------
@@ -87,5 +86,5 @@ NLENRBL2=0
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('INIPGO',1,ZHOOK_HANDLE)
 END SUBROUTINE INIPGO

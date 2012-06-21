@@ -19,10 +19,8 @@ SUBROUTINE SCALJGG
 !     METHOD.
 !     -------
 
-
 !     EXTERNALS.
 !     ----------
-
 
 !     REFERENCE.
 !     ----------
@@ -36,6 +34,7 @@ SUBROUTINE SCALJGG
 
 !     MODIFICATIONS.
 !     --------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !        NONE.
 
@@ -49,15 +48,18 @@ SUBROUTINE SCALJGG
 !        Modified E. Holm    01-09-14 Move normalization to STEPOTL
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 
-
 IMPLICIT NONE
 
-
 !     ------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "stepotl.intfb.h"
+IF (LHOOK) CALL DR_HOOK('SCALJGG',0,ZHOOK_HANDLE)
 WRITE(NULOUT,'('' SCALJGG'')')
 
 !*    1.    NORMALISATION BY FORECAST ERRORS
@@ -90,7 +92,6 @@ CALL STEPOTL('0AA00GAA0')
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SCALJGG',1,ZHOOK_HANDLE)
 END SUBROUTINE SCALJGG
-
 

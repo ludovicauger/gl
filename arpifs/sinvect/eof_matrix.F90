@@ -1,21 +1,13 @@
-SUBROUTINE EOF_MATRIX(PVAZIN,PVAZOUT)
+SUBROUTINE EOF_MATRIX(YD_PVAZIN,YD_PVAZOUT)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LOBS     ,&
-            &LOBSC1   ,LOBSREF  ,LSIMOB  ,NCNTVAR
 USE YOMCT1   , ONLY : N1HIS
-USE YOMCVA   , ONLY : SCALP_DV ,RSCALP_DV, SCALPSQRT_DV, RSCALPSQRT_DV
+USE YOMCVA   , ONLY :   YSCALPSQRT, YRSCALPSQRT
 USE YOMVAR   , ONLY : NSIM4D
-USE YOMLCZ   , ONLY : NLANCOUNT,NLANTYPE ,NWTRMIN0 ,NWTRMAX0 ,&
-            &NWTRMIN1 ,NWTRMAX1 ,LANCZOS  ,LOCNORM  ,TSTEP_STATE_4D
-USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2   ,NSTP
-USE YOMCT3   , ONLY : NSTEP
-USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
-USE YOMSKF   , ONLY : LSKF
-USE YOMSP    , ONLY : SPQ,SPSP,SPA3,SPA2
-USE YOMDIM   , ONLY : NS3D, NS2D
+USE YOMLCZ   , ONLY : NLANCOUNT,NLANTYPE ,LOCNORM  ,TSTEP_STATE_4D
 USE CONTROL_VECTORS
 
 #ifdef DOC
@@ -60,27 +52,37 @@ USE CONTROL_VECTORS
 !     Modifications.
 !     --------------
 !        Original : 2003-03-21
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-TYPE(control_vector) :: PVAZIN, PVAZOUT
-TYPE(control_vector) :: ZWEIGHTS, ZZERO
-TYPE(control_vector) :: ZVAZX, ZVAZG, ZVAZY, ZVAZH
+TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PVAZIN 
+TYPE(CONTROL_VECTOR),INTENT(OUT)   :: YD_PVAZOUT 
+TYPE(control_vector) :: YL_ZVAZX, YL_ZVAZG
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ILANTYPE, ITYPE, JN, idum
+INTEGER(KIND=JPIM) ::  idum
 
-LOGICAL :: LLSKF
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL REAL SCALARS
+#include "abor1.intfb.h"
+#include "cain.intfb.h"
+#include "cainad.intfb.h"
+#include "cainin.intfb.h"
+#include "caininad.intfb.h"
+#include "cnt3ad.intfb.h"
+#include "cnt3tl.intfb.h"
+#include "lcnorad.intfb.h"
+#include "lcnortl.intfb.h"
+
 
 !     ------------------------------------------------------------------
 
 !*    1. Define the EOF_MATRIX operator for the Lanczos algorithm
 !     -----------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('EOF_MATRIX',0,ZHOOK_HANDLE)
 idum=-999
 
 !     Update Lanczos counter
@@ -88,10 +90,10 @@ idum=-999
 NLANCOUNT=NLANCOUNT+1
 WRITE(NULOUT,'('' >> Sub EOF_MATRIX << '')')
 WRITE(NULOUT,'('' - Lan counter= '',I5,'' - Int type= '',&
-      &I2)') NLANCOUNT,NLANTYPE
+ & I2)') NLANCOUNT,NLANTYPE  
 
-CALL ALLOCATE_CTLVEC(ZVAZX)
-CALL ALLOCATE_CTLVEC(ZVAZG)
+CALL ALLOCATE_CTLVEC(YL_ZVAZX)
+CALL ALLOCATE_CTLVEC(YL_ZVAZG)
 
 !     ------------------------------------------------------------------
 IF (NLANTYPE==1) THEN
@@ -104,11 +106,11 @@ IF (NLANTYPE==1) THEN
 
 !     - norm control
 
-  ZVAZX%data =PVAZIN%data  * RSCALPSQRT_DV%data 
+  YL_ZVAZX%data =YD_PVAZIN%data  * YRSCALPSQRT%data 
 
 !     - adj inverse canonical inject
 
-  CALL CAININAD (ZVAZX)
+  CALL CAININAD (YL_ZVAZX)
 
 !--- Call CNT3TL and throw away the results!
 !--- (It should not be necessary to call CNT3TL here. Unfortunately, 
@@ -118,7 +120,7 @@ IF (NLANTYPE==1) THEN
   N1HIS=0
   CALL CNT3TL
   N1HIS=1
-  CALL CAININAD (ZVAZX)
+  CALL CAININAD (YL_ZVAZX)
 
 !     - adjoint integration (adjoint if calculationg EOFs)
 
@@ -131,16 +133,16 @@ IF (NLANTYPE==1) THEN
 
   IF(LOCNORM) CALL LCNORAD
 
-  ZVAZG%data(:) = 0.0_JPRB
-  CALL CAINAD (ZVAZG)
+  YL_ZVAZG%data(:) = 0.0_JPRB
+  CALL CAINAD (YL_ZVAZG)
 
 !     - Trapezoidal rule integration gives weight 0.5 to end points
 
-  ZVAZG%data(:) = 0.5*ZVAZG%data(:)
+  YL_ZVAZG%data(:) = 0.5*YL_ZVAZG%data(:)
 
 !     - adj of inverse of canonical injection
 
-  CALL CAIN (ZVAZG)
+  CALL CAIN (YL_ZVAZG)
 
 !     - adj of localization operator
 
@@ -154,37 +156,37 @@ IF (NLANTYPE==1) THEN
 
 !     - inverse canonical inject
 
-  CALL CAININ (ZVAZG)
+  CALL CAININ (YL_ZVAZG)
 
 !     - from IFS-variables to pseudo-variables
 
-  PVAZOUT%data = ZVAZG%data * SCALPSQRT_DV%data
+  YD_PVAZOUT%data = YL_ZVAZG%data * YSCALPSQRT%data
 
 !     - Trapezoidal rule integration. Add end point and multiply by dt
 
-  ZVAZX%data =PVAZIN%data  * RSCALPSQRT_DV%data 
-  CALL CAININAD (ZVAZX)
+  YL_ZVAZX%data =YD_PVAZIN%data  * YRSCALPSQRT%data 
+  CALL CAININAD (YL_ZVAZX)
   IF(LOCNORM) CALL LCNORAD
-  ZVAZG%data(:) = 0.0_JPRB
-  CALL CAINAD (ZVAZG)
-  CALL CAIN (ZVAZG)
+  YL_ZVAZG%data(:) = 0.0_JPRB
+  CALL CAINAD (YL_ZVAZG)
+  CALL CAIN (YL_ZVAZG)
   IF(LOCNORM) CALL LCNORTL
-  CALL CAININ (ZVAZG)
+  CALL CAININ (YL_ZVAZG)
 
-  PVAZOUT%data = TSTEP_STATE_4D*(PVAZOUT%data + 0.5*ZVAZG%data)
+  YD_PVAZOUT%data = TSTEP_STATE_4D*(YD_PVAZOUT%data + 0.5*YL_ZVAZG%data)
 
 !     ------------------------------------------------------------------
 ELSE
   CALL ABOR1 ('EOF_MATRIX CALLED FOR NLANTYPE/=1')
 ENDIF
 
-CALL DEALLOCATE_CTLVEC(ZVAZX)
-CALL DEALLOCATE_CTLVEC(ZVAZG)
+CALL DEALLOCATE_CTLVEC(YL_ZVAZX)
+CALL DEALLOCATE_CTLVEC(YL_ZVAZG)
 
 !     ------------------------------------------------------------------
 NSIM4D=NSIM4D+1
 !     -------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('EOF_MATRIX',1,ZHOOK_HANDLE)
 END SUBROUTINE EOF_MATRIX
 !     -------------------------------------------------------------------
 

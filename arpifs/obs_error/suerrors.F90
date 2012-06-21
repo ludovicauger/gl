@@ -31,8 +31,8 @@ SUBROUTINE SUERRORS
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMERR   , ONLY : LERRTHI  ,LERRPWC  ,LHEAREAD ,LRHERRMO
 USE YOMLUN   , ONLY : NULOUT
@@ -42,8 +42,12 @@ USE YOMLUN   , ONLY : NULOUT
 !        1.       GET ERRORS NAMELIST
 !                 -------------------
 
-
 IMPLICIT NONE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "suobserr.intfb.h"
+#include "supererr.intfb.h"
+IF (LHOOK) CALL DR_HOOK('SUERRORS',0,ZHOOK_HANDLE)
 LERRTHI = .FALSE.
 LERRPWC = .FALSE.
 LHEAREAD= .FALSE.
@@ -76,5 +80,5 @@ WRITE(NULOUT,'(''0OBSERVATION AND PERSISTENCE ERRORS SETUP'')')
 !        5.       RETURN
 !                 ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUERRORS',1,ZHOOK_HANDLE)
 END SUBROUTINE SUERRORS

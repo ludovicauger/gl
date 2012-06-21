@@ -1,5 +1,5 @@
        PROGRAM fbnew2old
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !
 !
 !**** *fbnew2old*
@@ -56,24 +56,24 @@
 
 ! Local variables
 
-    INTEGER_M                 :: j,i,k,kk,ik,iv,ivv, ijk
-    INTEGER_M                 :: iret
-    INTEGER_M                 :: narg
-    INTEGER_M                 :: iargc
-    INTEGER_M                 :: iunit,iunit1,iunit2,iunit3,iunit4,iunit5
-    INTEGER_M                 :: ierr
-    INTEGER_M                 :: ilen
-    INTEGER_M                 :: ioffset,ioff
+    INTEGER(KIND=JPIM)                 :: j,i,k,kk,ik,iv,ivv, ijk
+    INTEGER(KIND=JPIM)                 :: iret
+    INTEGER(KIND=JPIM)                 :: narg
+    INTEGER(KIND=JPIM)                 :: iargc
+    INTEGER(KIND=JPIM)                 :: iunit,iunit1,iunit2,iunit3,iunit4,iunit5
+    INTEGER(KIND=JPIM)                 :: ierr
+    INTEGER(KIND=JPIM)                 :: ilen
+    INTEGER(KIND=JPIM)                 :: ioffset,ioff
 
-    INTEGER_M                 :: n
-    INTEGER_M                 :: nbytpw
-    INTEGER_M                 :: iword, idx, jj, len
-    INTEGER_M                 :: kel1, kel2, kel3,kel4
-    INTEGER_M                 :: ik222000, i224000, i225000, ik225000
-    INTEGER_M                 :: i222000, ik224000, ipt, ikk, kel
-    INTEGER_M                 :: isubs, ipt_lst, no_of_variables, isubs1
-    INTEGER_M                 :: kdleng, kpmiss, kprus, kokey
-    INTEGER_M                 :: i008023, i008024, i006001
+    INTEGER(KIND=JPIM)                 :: n
+    INTEGER(KIND=JPIM)                 :: nbytpw
+    INTEGER(KIND=JPIM)                 :: iword, idx, jj, len
+    INTEGER(KIND=JPIM)                 :: kel1, kel2, kel3,kel4
+    INTEGER(KIND=JPIM)                 :: ik222000, i224000, i225000, ik225000
+    INTEGER(KIND=JPIM)                 :: i222000, ik224000, ipt, ikk, kel
+    INTEGER(KIND=JPIM)                 :: isubs, ipt_lst, no_of_variables, isubs1
+    INTEGER(KIND=JPIM)                 :: kdleng, kpmiss, kprus, kokey
+    INTEGER(KIND=JPIM)                 :: i008023, i008024, i006001
 
     character(len=256), dimension(20) :: carg
     character(len=10)                 :: copen
@@ -82,17 +82,17 @@
     character(len=4)                  :: quality
     logical  :: summary, qc, fos, dep, LL_error
 
-    INTEGER_M                           :: number_to_pack
+    INTEGER(KIND=JPIM)                           :: number_to_pack
 
-    INTEGER_M                           :: rdbtype
+    INTEGER(KIND=JPIM)                           :: rdbtype
 
 !--- For message passing
-    INTEGER_M                           :: rc, myproc, nproc, isendreq, itag
+    INTEGER(KIND=JPIM)                           :: rc, myproc, nproc, isendreq, itag
     character(len=20)                   :: CL_myproc
     logical, allocatable                :: LLdone(:)
-    INTEGER_M, parameter                :: EOM = -1 ! End of messaging
-    INTEGER_M, allocatable              :: imailbox(:)
-    INTEGER_M                           :: imblen, imbptr, ilast_subtype
+    INTEGER(KIND=JPIM), parameter                :: EOM = -1 ! End of messaging
+    INTEGER(KIND=JPIM), allocatable              :: imailbox(:)
+    INTEGER(KIND=JPIM)                           :: imblen, imbptr, ilast_subtype
 !----------------------------------------------------------------------------------------
 
 !   Get program arguments
@@ -626,7 +626,7 @@ CL_myproc = trim(adjustl(CL_myproc))
 
       ipt=ipt+1
       ivv=ipt+iv
-      values(ivv)=_ZERO_     ! 235000
+      values(ivv)=0.0_JPRB     ! 235000
 
       ipt=ipt+1
       ikk=1+ik
@@ -705,11 +705,11 @@ CL_myproc = trim(adjustl(CL_myproc))
       
       ipt=ipt+1       ! 224000
       ivv=ipt+iv
-      values(ivv)=_ZERO_
+      values(ivv)=0.0_JPRB
 
       ipt=ipt+1       ! 237000
       ivv=ipt+iv
-      values(ivv)=_ZERO_
+      values(ivv)=0.0_JPRB
 
 
       ik=(isubs-1)*kel3
@@ -771,11 +771,11 @@ CL_myproc = trim(adjustl(CL_myproc))
 
       ipt=ipt+1       ! 225000
       ivv=ipt+iv
-      values(ivv)=_ZERO_
+      values(ivv)=0.0_JPRB
 
       ipt=ipt+1       ! 237000
       ivv=ipt+iv
-      values(ivv)=_ZERO_
+      values(ivv)=0.0_JPRB
 
 
       ik=(isubs-1)*kel4
@@ -957,7 +957,7 @@ END SUBROUTINE usage
 
 subroutine recvdata()
 implicit none
-INTEGER_M :: jroc
+INTEGER(KIND=JPIM) :: jroc
 logical LLarrived
 do jroc=2,nproc
   if (.not.LLdone(jroc)) then
@@ -981,7 +981,7 @@ end subroutine recvdata
 
 subroutine recvrest()
 implicit none
-INTEGER_M :: jroc
+INTEGER(KIND=JPIM) :: jroc
 do jroc=2,nproc
   do while (.not.LLdone(jroc))
     imbptr = 0

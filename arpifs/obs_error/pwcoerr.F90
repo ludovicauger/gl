@@ -1,6 +1,6 @@
 SUBROUTINE PWCOERR(KOBTYP,KSQOBTYP,KCDTYP,KSQCDTYP,PLAT,PLON,&
-                   &PRES1,PRES2,CDERROR,&
-                   &POBSERR                                   )
+ & PRES1,PRES2,CDERROR,&
+ & POBSERR                                   )  
 
 !****  SUBROUTINE PWCOERR - PWC OBSERVATION ERROR
 
@@ -47,33 +47,26 @@ SUBROUTINE PWCOERR(KOBTYP,KSQOBTYP,KCDTYP,KSQCDTYP,PLAT,PLON,&
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMANCS  , ONLY : RMDI
 USE YOMOERR  , ONLY : RROUND
 
-
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KCDTYP
-INTEGER_M :: KOBTYP
-INTEGER_M :: KSQCDTYP
-INTEGER_M :: KSQOBTYP
-
-!     DUMMY REAL SCALARS
-REAL_B :: PLAT
-REAL_B :: PLON
-REAL_B :: POBSERR
-REAL_B :: PRES1
-REAL_B :: PRES2
-
-CHARACTER*(*)CDERROR
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IAREA
+INTEGER(KIND=JPIM)               :: KOBTYP ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KSQOBTYP ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KCDTYP ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KSQCDTYP ! Argument NOT used
+REAL(KIND=JPRB)                  :: PLAT ! Argument NOT used
+REAL(KIND=JPRB)                  :: PLON ! Argument NOT used
+REAL(KIND=JPRB)                  :: PRES1 ! Argument NOT used
+REAL(KIND=JPRB)                  :: PRES2 ! Argument NOT used
+CHARACTER(LEN=*)                 :: CDERROR ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: POBSERR 
+INTEGER(KIND=JPIM) :: IAREA
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*
 !-----------------------------------------------------------------------
@@ -81,9 +74,9 @@ INTEGER_M :: IAREA
 !        0.       PRESET
 !                 ------
 
-
 !*          0.1   MISSING IND. FOR OBS. ERROR
 
+IF (LHOOK) CALL DR_HOOK('PWCOERR',0,ZHOOK_HANDLE)
 POBSERR= RMDI
 
 !*          0.2   GEOGRAPHICAL AREA TO AREA 1
@@ -92,13 +85,10 @@ IAREA  =   1
 !*
 !-----------------------------------------------------------------------
 
-
 !        1.       PWC ERRORS
 !                 ----------
 
-
 !*          1.1   FIND OUT LAYER
-
 
 !*          1.2   ASSIGN ERROR
 
@@ -109,5 +99,5 @@ POBSERR = RROUND
 !        2.       RETURN
 !                 ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('PWCOERR',1,ZHOOK_HANDLE)
 END SUBROUTINE PWCOERR

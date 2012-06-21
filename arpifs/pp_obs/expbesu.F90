@@ -1,10 +1,9 @@
 SUBROUTINE EXPBESU(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,&
-                   &PZO,LDBELS,LDBLES,POROG,&
-                   &PRESH,PT,&
-                   &PPPP)
+ & PZO,LDBELS,LDBLES,POROG,&
+ & PRESH,PT,&
+ & PPPP)  
 
 !**** *EXPBESU* - EXTRAPOLATE P BELOW SURFACE
-
 
 !     PURPOSE.
 !     --------
@@ -61,65 +60,56 @@ SUBROUTINE EXPBESU(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,&
 !     MODIFICATIONS.
 !     --------------
 !        L. Isaksen : 96-02-20  NFLEV --> NFLEVG
-
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMCST   , ONLY : RG       ,RD
 USE YOMSTA   , ONLY : RDTDZ1
-USE YOMLUN   , ONLY : NULOUT
-
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLOLEV 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PZO(KPROMA,KLEVP) 
+LOGICAL           ,INTENT(IN)    :: LDBELS(KPROMA,KLEVP) 
+LOGICAL           ,INTENT(IN)    :: LDBLES(KLEVP) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESH(KPROMA,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPPP(KPROMA,KLEVP) 
+REAL(KIND=JPRB) ::ZT    (KPROMA             )&
+ & ,ZALPHA(KPROMA             )  
+INTEGER(KIND=JPIM) :: JL, JLEVP
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFLEV
-INTEGER_M :: KLEVP
-INTEGER_M :: KLOLEV
-INTEGER_M :: KPROF
-INTEGER_M :: KPROMA
-INTEGER_M :: KSTART
-
-
-REAL_B ::&
- &PZO   (KPROMA,  KLEVP     )&
- &,PRESH (KPROMA,0:KFLEV     )&
- &,PT    (KPROMA             )&
- &,ZT    (KPROMA             )&
- &,ZALPHA(KPROMA             )&
- &,POROG (KPROMA             )&
- &,PPPP  (KPROMA,  KLEVP     )
-LOGICAL LDBELS(KPROMA,  KLEVP     ),LDBLES(         KLEVP     )
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JL, JLEVP
-
-!     LOCAL REAL SCALARS
-REAL_B :: Z1, Z2, Z3, Z4, ZDTDZSG, ZOROG, ZT0, ZTX, ZTY
-
+REAL(KIND=JPRB) :: Z1, Z2, Z3, Z4, ZDTDZSG, ZOROG, ZT0, ZTX, ZTY
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1.    EXTRAPOLATE PRESSURE BELOW MODEL'S SURFACE
 !              ------------------------------------------
 
-
 !*       1.1   PRE-CALCULATION
 
+IF (LHOOK) CALL DR_HOOK('EXPBESU',0,ZHOOK_HANDLE)
 ZTX=290.5_JPRB
 ZTY=255.0_JPRB
 ZDTDZSG=-RDTDZ1/RG
 DO JL=KSTART,KPROF
   IF(PT    (JL) < ZTY) THEN
-    ZT    (JL)=_HALF_*(ZTY+PT    (JL))
+    ZT    (JL)=0.5_JPRB*(ZTY+PT    (JL))
   ELSEIF(PT    (JL) < ZTX) THEN
     ZT    (JL)=PT    (JL)
   ELSE
-    ZT    (JL)=_HALF_*(ZTX+PT    (JL))
+    ZT    (JL)=0.5_JPRB*(ZTX+PT    (JL))
   ENDIF
 
   ZT0=ZT    (JL)+ZDTDZSG*POROG(JL)
@@ -129,7 +119,7 @@ DO JL=KSTART,KPROF
     ZT0=ZT    (JL)+0.0001_JPRB
   ENDIF
 
-  ZOROG=SIGN(MAX(_ONE_,ABS(POROG(JL))),POROG(JL))
+  ZOROG=SIGN(MAX(1.0_JPRB,ABS(POROG(JL))),POROG(JL))
   ZALPHA(JL)=RD*(ZT0-ZT    (JL))/ZOROG
 ENDDO
 
@@ -141,7 +131,7 @@ DO JLEVP=KLOLEV,KLEVP
       IF(LDBELS(JL,JLEVP)) THEN
         Z1            = (POROG(JL)-PZO(JL,JLEVP))*ZALPHA(JL)
         Z2            = Z1/(RD*ZT    (JL))
-        Z3            = Z2 + _ONE_
+        Z3            = Z2 + 1.0_JPRB
         Z4            = LOG(Z3)/ZALPHA(JL) +LOG(PRESH(JL,NFLEVG))
         PPPP(JL,JLEVP)= EXP(Z4)
       ENDIF
@@ -151,7 +141,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('EXPBESU',1,ZHOOK_HANDLE)
 END SUBROUTINE EXPBESU
-
 

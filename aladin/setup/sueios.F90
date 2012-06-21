@@ -34,13 +34,14 @@ SUBROUTINE SUEIOS
 !     --------------
 !        Original : 92-07-03
 !        95-02-22 : R. Bubnova : some preparation for NH work-file
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YEMIOS   , ONLY : NPCKFGN  ,NEXPBGN
 USE YOMLUN   , ONLY : NULOUT
-
 
 IMPLICIT NONE
 
@@ -49,13 +50,12 @@ IMPLICIT NONE
 !*       1.    PARAMETERS UNDER USER CONTROL.
 !              ------------------------------
 
-
 !*       1.1   SET DEFAULT VALUES
 
-
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SUEIOS',0,ZHOOK_HANDLE)
 NPCKFGN = 1
 NEXPBGN = 6
-
 
 !     ------------------------------------------------------------------
 
@@ -67,6 +67,5 @@ WRITE(NULOUT,'('' NPCKFGN = '',I2,'' NEXPBGN= '',I2)')NPCKFGN,NEXPBGN
 
 !     ------------------------------------------------------------------
 
-
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUEIOS',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEIOS

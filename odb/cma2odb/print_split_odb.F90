@@ -1,10 +1,11 @@
 SUBROUTINE print_split_odb(log_io,&
-     &message, timeslot,&
-     &obs, number_of_obs,&
-     &split_box, number_of_obs_per_box,&
-     &box_weight)
+ & message, timeslot,&
+ & obs, number_of_obs,&
+ & split_box, number_of_obs_per_box,&
+ & box_weight) 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARCONST , ONLY : MAXFILENAME_LEN,ONE_MILLION
 USE YOMPARALLEL, ONLY : MYPROC   ,NPROC
@@ -16,12 +17,12 @@ USE yomvirt, only : VNPROCA, VNPROCB
 IMPLICIT NONE
 
 character(len=*),intent(in):: message
-INTEGER_M, intent(in) :: log_io,timeslot
-INTEGER_M, intent(in) :: number_of_obs
-INTEGER_M, intent(in) :: obs(:,0:)
-INTEGER_M, intent(in) :: split_box(4, vnprocA, vnprocB)
-INTEGER_M, intent(in) :: number_of_obs_per_box(vnprocA, vnprocB)
-REAL_B, intent(in)    :: box_weight(vnprocA, vnprocB)
+INTEGER(KIND=JPIM), intent(in) :: log_io,timeslot
+INTEGER(KIND=JPIM), intent(in) :: number_of_obs
+INTEGER(KIND=JPIM), intent(in) :: obs(:,0:)
+INTEGER(KIND=JPIM), intent(in) :: split_box(4, vnprocA, vnprocB)
+INTEGER(KIND=JPIM), intent(in) :: number_of_obs_per_box(vnprocA, vnprocB)
+REAL(KIND=JPRB), intent(in)    :: box_weight(vnprocA, vnprocB)
 
 
 ! === END OF INTERFACE BLOCK ===
@@ -29,36 +30,38 @@ INTERFACE
 #include "include_file.h"
 END INTERFACE
 
-INTEGER_M :: i, j, k
+INTEGER(KIND=JPIM) :: i, j, k
 
-character(len=MAXFILENAME_LEN) filename(1)
-INTEGER_M :: ps_iounit, dest_proc
-character ch_vnprocA*4, ch_vnprocB*4, ch_nobs*8
-character ch_i*4, ch_j*4, ch_w*11
-character ch_box_nobs*7, ch_timeslot*11
-INTEGER_M :: page, page_offset, last_page
-character*80 headers(2 + vnprocA*vnprocB)
-REAL_B :: latswap, arg
+character(len=MAXFILENAME_LEN) ::  filename(1)
+INTEGER(KIND=JPIM) :: ps_iounit, dest_proc
+character :: ch_vnprocA*4, ch_vnprocB*4, ch_nobs*8
+character :: ch_i*4, ch_j*4, ch_w*11
+character :: ch_box_nobs*7, ch_timeslot*11
+INTEGER(KIND=JPIM) :: page, page_offset, last_page
+CHARACTER (LEN = 80) ::  headers(2 + vnprocA*vnprocB)
+REAL(KIND=JPRB) :: latswap, arg
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 latswap(arg) = 180._JPRB*one_million - arg
 
+IF (LHOOK) CALL DR_HOOK('PRINT_SPLIT_ODB',0,ZHOOK_HANDLE)
 write(log_io,9009) message, timeslot,&
-     &'N/W-lat','N/W-lon',&
-     &'S/E-lat','S/E-lon',&
-     &'Weight','# of obs.'
+ & 'N/W-lat','N/W-lon',&
+ & 'S/E-lat','S/E-lon',&
+ & 'Weight','# of obs.' 
 9009 format(1x,a16,' (T=',i3,')',1x,4a9,2x,a15,a12)
 
 do j=1,vnprocB
   do i=1,vnprocA
     dest_proc = (j-1)*vnprocA + i
     write(log_io,9010)&
-     &dest_proc,i,j,&
-     &90._JPRB*one_million - dble(split_box(1,i,j)),  &! LatStart
-     &dble(split_box(2,i,j)),                    &! LonStart
-     &90._JPRB*one_million - dble(split_box(3,i,j)),  &! LatEnd
-     &dble(split_box(4,i,j)),                    &! LonEnd
-     &box_weight(i,j), number_of_obs_per_box(i,j)
+     & dest_proc,i,j,&
+     & 90._JPRB*one_million - dble(split_box(1,i,j)),  &! LatStart
+     & dble(split_box(2,i,j)),                    &! LonStart
+     & 90._JPRB*one_million - dble(split_box(3,i,j)),  &! LatEnd
+     & dble(split_box(4,i,j)),                    &! LonEnd
+     & box_weight(i,j), number_of_obs_per_box(i,j) 
     9010 format(' Proc#',i4,'=(',i4,',',i4,') :  ',-6p,4f9.3,'  ',0p,f15.2, &
-     &i12)
+     & i12) 
   enddo
 enddo
 write(log_io,9011) sum(box_weight),sum(number_of_obs_per_box)
@@ -66,8 +69,10 @@ write(log_io,9011) sum(box_weight),sum(number_of_obs_per_box)
 
 !--   It is sufficient that only processor#1 writes the PS-file
 
+if (myproc /= 1 .AND. LHOOK) CALL DR_HOOK('PRINT_SPLIT_ODB',1,ZHOOK_HANDLE)
 if (myproc /= 1) return
 
+if (.not.WRITE_MAP .AND. LHOOK) CALL DR_HOOK('PRINT_SPLIT_ODB',1,ZHOOK_HANDLE)
 if (.not.WRITE_MAP) return
 
 ps_iounit = 92
@@ -101,9 +106,9 @@ do j=1,vnprocB
     dest_proc = (j-1)*vnprocA + i
     write(ch_i,'(i4)') i
     write(headers(1+dest_proc),'(a,a,a,a,a)')&
-     &'Proc=(',&
-     &trim(adjustl(ch_i)),',',&
-     &trim(adjustl(ch_j)),')'
+     & 'Proc=(',&
+     & trim(adjustl(ch_i)),',',&
+     & trim(adjustl(ch_j)),')' 
   enddo
 enddo
 
@@ -120,12 +125,12 @@ do page=1,2+vnprocA*vnprocB
   if (mod(page,10)==0.or. page == last_page) write(log_io,*)' '
 
   write(ps_iounit,9000)&
-   &trim(headers(page))//&
-   &': #OBS='//trim(adjustl(ch_nobs))//&
-   &'; AxB=('//&
-   &trim(adjustl(ch_vnprocA))//'x'//&
-   &trim(adjustl(ch_vnprocB))//')'//&
-   &'; T='//trim(adjustl(ch_timeslot))
+   & trim(headers(page))//&
+   & ': #OBS='//trim(adjustl(ch_nobs))//&
+   & '; AxB=('//&
+   & trim(adjustl(ch_vnprocA))//'x'//&
+   & trim(adjustl(ch_vnprocB))//')'//&
+   & '; T='//trim(adjustl(ch_timeslot)) 
 
   9000 format('(',a,') HEADER MAP')
   9001 format(-6p,4f8.3,' BOX')
@@ -140,31 +145,31 @@ do page=1,2+vnprocA*vnprocB
     do j=1,vnprocB
       do i=1,vnprocA
         write(ps_iounit,9001)&
-         &latswap(dble(split_box(1,i,j))),&
-         &dble(split_box(2,i,j)),&
-         &latswap(dble(split_box(3,i,j))),&
-         &dble(split_box(4,i,j))
+         & latswap(dble(split_box(1,i,j))),&
+         & dble(split_box(2,i,j)),&
+         & latswap(dble(split_box(3,i,j))),&
+         & dble(split_box(4,i,j)) 
       enddo
     enddo
 
-  else if (page == last_page) then
+  ELSEIF (page == last_page) then
 
     do j=1,vnprocB
       do i=1,vnprocA
         write(ps_iounit,9001)&
-         &latswap(dble(split_box(1,i,j))),&
-         &dble(split_box(2,i,j)),&
-         &latswap(dble(split_box(3,i,j))),&
-         &dble(split_box(4,i,j))
+         & latswap(dble(split_box(1,i,j))),&
+         & dble(split_box(2,i,j)),&
+         & latswap(dble(split_box(3,i,j))),&
+         & dble(split_box(4,i,j)) 
       enddo
     enddo
 
     do j=1,number_of_obs
       write(ch_w,'(i11)') obs(j,jp_key_obstype)
       write(ps_iounit,9002,advance='no')&
-       &latswap(dble(obs(j,jp_key_lat))), &
-       &dble(obs(j,jp_key_lon)),&
-       &trim(adjustl(ch_w))
+       & latswap(dble(obs(j,jp_key_lat))), &
+       & dble(obs(j,jp_key_lon)),&
+       & trim(adjustl(ch_w)) 
       if (mod(j,4) == 0.or. j == number_of_obs) write(ps_iounit,*)
     enddo
 
@@ -179,16 +184,16 @@ do page=1,2+vnprocA*vnprocB
     write(ch_i,'(i4)') i
     write(ch_j,'(i4)') j
     write(ps_iounit,9001)&
-     &latswap(dble(split_box(1,i,j))),&
-     &dble(split_box(2,i,j)),&
-     &latswap(dble(split_box(3,i,j))),&
-     &dble(split_box(4,i,j))
+     & latswap(dble(split_box(1,i,j))),&
+     & dble(split_box(2,i,j)),&
+     & latswap(dble(split_box(3,i,j))),&
+     & dble(split_box(4,i,j)) 
     write(ch_w,'(i11)') int(box_weight(i,j))
     write(ch_box_nobs,'(i7)') number_of_obs_per_box(i,j)
     write(ps_iounit,9003)&
-     &200._JPRB*one_million, 160._JPRB*one_million,&
-     &trim(adjustl(ch_i)), trim(adjustl(ch_j)),&
-     &trim(adjustl(ch_w)), trim(adjustl(ch_box_nobs))
+     & 200._JPRB*one_million, 160._JPRB*one_million,&
+     & trim(adjustl(ch_i)), trim(adjustl(ch_j)),&
+     & trim(adjustl(ch_w)), trim(adjustl(ch_box_nobs)) 
 
   endif
 
@@ -197,6 +202,7 @@ do page=1,2+vnprocA*vnprocB
 enddo
 
 close(ps_iounit)
+IF (LHOOK) CALL DR_HOOK('PRINT_SPLIT_ODB',1,ZHOOK_HANDLE)
 
 END SUBROUTINE print_split_odb
 

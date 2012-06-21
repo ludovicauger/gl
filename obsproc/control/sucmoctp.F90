@@ -36,7 +36,7 @@ SUBROUTINE SUCMOCTP(KOUT)
 
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMCMA   , ONLY : NMXOTP   ,NMXOCT
 USE YOMCOCTP , ONLY : NOOBST   ,NOCODT   ,NSYNOP   ,NSYNOPSQ ,&
@@ -85,7 +85,7 @@ USE YOMCOCTP , ONLY :&
 
 IMPLICIT NONE
 
-INTEGER_M :: KOUT
+INTEGER(KIND=JPIM) :: KOUT
 
 NOOBST   =  10
 IF(NOOBST > NMXOTP)           THEN

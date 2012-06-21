@@ -4,22 +4,24 @@ SUBROUTINE SQRTBIN(KDIM,PCV)
 !     --------
 !       Apply SQRT(B) matrix to control vector.
 !       SPA3 and SPA2 are only used as work space.
-!
+
 !     Author.
 !     -------
 !       Y. Tremolet
-!
+
 !     Modifications.
 !     --------------
 !       05-03-03: Original
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMJG    , ONLY : LJBENER  ,L_JBVCOORD, &
-                      &RAMENER  ,BFACT1   ,BFACT2   ,BFACT, &
-                      &LJB_NONLINEAR_BALANCE, LJB_OMEGA_BALANCE
-USE YOMSP    , ONLY : SPA3, SPA2, SPVOR, SPDIV, SPQ, SPT, SP7VOR, SP7T
+ & RAMENER  ,BFACT1   ,BFACT2   ,BFACT, &
+ & LJB_NONLINEAR_BALANCE, LJB_OMEGA_BALANCE  
+USE YOMSP    , ONLY : SPA3, SPA2, SPVOR, SPDIV, SPT, SP7VOR, SP7T
 USE YOMCT0   , ONLY : LELAM
 USE YEMLAP   , ONLY : NESM0
 USE YOMLAP   , ONLY : NASM0
@@ -27,17 +29,24 @@ USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSMAX    ,NMSMAX   ,NSPEC2
 
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN) :: KDIM
-REAL_B, INTENT(INOUT) :: PCV(KDIM)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCV(KDIM) 
+REAL(KIND=JPRB) :: ZZP(NFLSUR,NSPEC2), ZDIV(NFLEVL,NSPEC2)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTEGER_M :: JI, JJ
-REAL_B :: ZPS
-REAL_B :: ZZP(NFLSUR,NSPEC2), ZDIV(NFLEVL,NSPEC2)
+#include "balnonlintl.intfb.h"
+#include "balomegatl.intfb.h"
+#include "balstat.intfb.h"
+#include "balvert.intfb.h"
+#include "cvaru3i.intfb.h"
+#include "spa2cv.intfb.h"
+#include "stepo.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !     3.    Square root of correlation operator
 !           -----------------------------------
+IF (LHOOK) CALL DR_HOOK('SQRTBIN',0,ZHOOK_HANDLE)
 CALL CVARU3I(KDIM,PCV)
 
 !     2.5   Interpolate from Jb vertical coordinate to model levels
@@ -69,5 +78,5 @@ ENDIF
 
 CALL SPA2CV(SPA3,SPA2,KDIM,PCV,0)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SQRTBIN',1,ZHOOK_HANDLE)
 END SUBROUTINE SQRTBIN

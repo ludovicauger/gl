@@ -2,8 +2,8 @@ MODULE ELDSPC2_MOD
 CONTAINS
 SUBROUTINE ELDSPC2(KM,KMLOC,KF_UV,KFLDPTRUV,PFFT,PVODI,PSPMEANU,PSPMEANV)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE TPM_DIM
 
@@ -55,30 +55,26 @@ USE EUVTVD_MOD
 !                            instead of u,v->vor,div
 !        MPP Group: 95-10-01 Support for Message Passing version
 !        01-08-27 : R. El Khatib Fix for NPROMATR /= 0
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM) :: KM,KMLOC,KF_UV
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KM,KMLOC,KF_UV
-
-
-REAL_B, INTENT(INOUT)  :: PFFT(:,:)
-REAL_B, INTENT(OUT)    :: PVODI(:,:)
-INTEGER_M,OPTIONAL,INTENT(IN)  :: KFLDPTRUV(:)
-REAL_B, OPTIONAL, INTENT(OUT)    ::  PSPMEANU(:),PSPMEANV(:)
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IUS, IUE, IVS, IVE, IVORS, IVORE, IDIVS, IDIVE
-
+REAL(KIND=JPRB), INTENT(INOUT)  :: PFFT(:,:)
+REAL(KIND=JPRB), INTENT(OUT)    :: PVODI(:,:)
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)  :: KFLDPTRUV(:)
+REAL(KIND=JPRB), OPTIONAL, INTENT(OUT)    ::  PSPMEANU(:),PSPMEANV(:)
+INTEGER(KIND=JPIM) :: IUS, IUE, IVS, IVE, IVORS, IVORE, IDIVS, IDIVE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-
-
 !*       2.   COMPUTE VORTICITY AND DIVERGENCE FROM U AND V.
 !             ----------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ELDSPC2_MOD:ELDSPC2',0,ZHOOK_HANDLE)
 IUS = 1
 IUE = 2*KF_UV
 IVS = 2*KF_UV+1
@@ -89,7 +85,8 @@ IDIVS = 2*KF_UV+1
 IDIVE = 4*KF_UV
 
 CALL EUVTVD(KM,KMLOC,KF_UV,KFLDPTRUV,PFFT(:,IUS:IUE),PFFT(:,IVS:IVE),&
-           &PVODI(:,IVORS:IVORE),PVODI(:,IDIVS:IDIVE),PSPMEANU,PSPMEANV)
+ & PVODI(:,IVORS:IVORE),PVODI(:,IDIVS:IDIVE),PSPMEANU,PSPMEANV)  
+IF (LHOOK) CALL DR_HOOK('ELDSPC2_MOD:ELDSPC2',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 

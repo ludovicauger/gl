@@ -33,11 +33,12 @@ SUBROUTINE PPEDDH (PDHNOM,PDDHCV,PDDHCS,CDNAMX,KDATEF)
 !     92-06-01, M. Janousek: diagnostic du moment cinetique.
 !     94-01-18, J.M. Piriou: impression du listing en flux
 !                            et non plus energies.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULOUT
@@ -47,83 +48,78 @@ USE YOMDYN   , ONLY : TSTEP
 USE YOMCST   , ONLY : RPI      ,ROMEGA   ,RLVTT    ,RLSTT    ,RLMLT
 USE YOMLDDH  , ONLY : LHDHKS   ,LHDMCI   ,LHDENT
 USE YOMMDDH  , ONLY : NDHCS    ,NDHCV    ,NDHCVSU  ,NDHCSSU  ,&
-            &NDHVV    ,NDHFVD   ,NDHVS    ,NDHVFS   ,NDHVHK   ,&
-            &NDHVMC   ,NDHAVD   ,NDHAVP   ,NDHAHKD  ,NDHBHKD  ,&
-            &NDHAHKP  ,NDHBHKP  ,NDHAMCD  ,NDHBMCD  ,NDHBMCP
+ & NDHVV    ,NDHFVD   ,NDHVS    ,NDHVFS   ,NDHVHK   ,&
+ & NDHVMC   ,NDHAVD   ,NDHAVP   ,NDHAHKD  ,NDHBHKD  ,&
+ & NDHAHKP  ,NDHBHKP  ,NDHAMCD  ,NDHBMCD  ,NDHBMCP  
 USE YOMSDDH  , ONLY : NHDQLNVA ,NHDPASVA ,LHDQLN   ,LHDADD   ,LHDPAS
-
 
 IMPLICIT NONE
 
-
-
 !     ------------------------------------------------------------------
-REAL_B :: PDHNOM(11)
-REAL_B :: PDDHCV(0:NFLEVG,NDHCVSU+NDHVV)
-REAL_B :: PDDHCS(NDHCSSU+NDHVS)
-CHARACTER CDNAMX*4
-INTEGER_M :: KDATEF(11)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDHNOM(11) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDDHCV(0:NFLEVG,NDHCVSU+NDHVV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDDHCS(NDHCSSU+NDHVS) 
+CHARACTER         ,INTENT(IN)    :: CDNAMX*4 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDATEF(11) 
+CHARACTER :: CLDOM*20, CL24C*24, CL10C*10, CLOUT*10
+REAL(KIND=JPRB) :: ZDHIV (NDHCV+NDHVV)
 
-CHARACTER CLDOM*20, CL24C*24, CL13C*13, CL10C*10, CLOUT*10
-REAL_B :: ZDHIV (NDHCV+NDHVV)
+INTEGER(KIND=JPIM) :: IDHCS, IDHCV, ISEN, ISHK, ISMC, ITYPE, JCV, JJPASS, JLEV
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IDHCS, IDHCV, ISEN, ISHK, ISMC, ITYPE, JCV, JJPASS, JLEV
+REAL(KIND=JPRB) :: ZA10, ZA11, ZA1AD, ZA1C0, ZA1CS, ZA1D0, ZA1DH,&
+ & ZA1DS, ZA1FC, ZA1FD, ZA1FG, ZA1FO, ZA1FP, &
+ & ZA1FT, ZA1G0, ZA1GS, ZA1NA, ZA1O0, ZA1OS, &
+ & ZA1P0, ZA1PS, ZA1T0, ZA1TS, ZA20, ZA21, ZA2AD, &
+ & ZA2C0, ZA2CS, ZA2D0, ZA2DH, ZA2DS, ZA2FC, &
+ & ZA2FD, ZA2FG, ZA2FO, ZA2FP, ZA2FT, ZA2G0, &
+ & ZA2GS, ZA2NA, ZA2O0, ZA2OS, ZA2P0, ZA2PS, &
+ & ZA2T0, ZA2TS, ZA30, ZA31, ZA3AD, ZA3C0, ZA3CS, &
+ & ZA3D0, ZA3DH, ZA3DS, ZA3FC, ZA3FD, ZA3FG, &
+ & ZA3FO, ZA3FP, ZA3FT, ZA3G0, ZA3GS, ZA3O0, &
+ & ZA3OS, ZA3P0, ZA3PS, ZA3T0, ZA3TS, ZANM, &
+ & ZBA1, ZBA2, ZBA3, ZBCOV, ZBCT, ZBEN, ZBKK, &
+ & ZBMAR, ZBQL, ZBQN, ZBQV, ZCOVCT, ZCT0, ZCT1, &
+ & ZCTCCL, ZCTCCL0, ZCTCCLS, ZCTCCN, ZCTCCN0, &
+ & ZCTCCNS, ZCTCFON, ZCTCOP, ZCTCOV, ZCTCSL, &
+ & ZCTCSL0, ZCTCSLS, ZCTCSN, ZCTCSN0, ZCTCSNS, &
+ & ZCTDH, ZCTDISS, ZCTFD, ZCTFD0, ZCTFDS, ZCTFT, &
+ & ZCTFT0, ZCTFTC, ZCTFTC0, ZCTFTCS, ZCTFTS, &
+ & ZCTPCL, ZCTPCL0, ZCTPCLE, ZCTPCLF, ZCTPCLS, &
+ & ZCTPCN, ZCTPCN0, ZCTPCNE, ZCTPCNF, ZCTPCNS, &
+ & ZCTPSL, ZCTPSL0, ZCTPSLE, ZCTPSLF, ZCTPSLS, &
+ & ZCTPSN, ZCTPSN0, ZCTPSNE, ZCTPSNF, ZCTPSNS, &
+ & ZCTRAS, ZCTRAS0, ZCTRASS, ZCTRAT, ZCTRAT0, &
+ & ZCTRATS, ZCTSFON, ZEN0, ZEN1, ZENCT, ZEND0, &
+ & ZENDH, ZENDIC, ZENDID, ZENDISS, ZENDIT, ZENDS, &
+ & ZENFD, ZENHUM, ZENP, ZENP0, ZENPCT, ZENPS, &
+ & ZENRAD, ZEP0, ZEP1, ZEPDH, ZEPFD, ZEPFD0, &
+ & ZEPFDS, ZERO, ZGMTSEC, ZHEURE, ZHR0, ZHR1, &
+ & ZKK0, ZKK1, ZKKCOV, ZKKDH, ZKKDIC, ZKKDID, &
+ & ZKKDIT, ZKKFD, ZKKFD0, ZKKFDM, ZKKFDM0, ZKKFDMS, &
+ & ZKKFDS, ZLAT0, ZLFTT, ZLON0, ZLSTT, ZLVTT, &
+ & ZMAR0, ZMAR1, ZMARDH, ZMARFD, ZMARFD0, ZMARFDS, &
+ & ZMARFP, ZMARFP0, ZMARFPS, ZMNORM, ZNORM, &
+ & ZNORMEQ, ZNT0, ZNT1, ZOM0, ZOM1, ZOUT, ZPASS0, &
+ & ZPASS1, ZPTER, ZQL0, ZQL1, ZQLDH, ZQLFD, &
+ & ZQLFNG, ZQLFT, ZQLFTC, ZQN0, ZQN1, ZQNDH, &
+ & ZQNFD, ZQNFNG, ZQNFT, ZQNFTC, ZQNORM, ZQTCCL, &
+ & ZQTCCN, ZQTCSL, ZQTCSN, ZQTPCL, ZQTPCL0, &
+ & ZQTPCLE, ZQTPCLF, ZQTPCLS, ZQTPCN, ZQTPCN0, &
+ & ZQTPCNE, ZQTPCNF, ZQTPCNS, ZQTPSL, ZQTPSL0, &
+ & ZQTPSLE, ZQTPSLF, ZQTPSLS, ZQTPSN, ZQTPSN0, &
+ & ZQTPSNE, ZQTPSNF, ZQTPSNS, ZQV0, ZQV1, ZQVCFON, &
+ & ZQVDH, ZQVFD, ZQVFD0, ZQVFDS, ZQVFNG, ZQVFNG0, &
+ & ZQVFNGS, ZQVFT, ZQVFT0, ZQVFTC, ZQVFTC0, &
+ & ZQVFTCS, ZQVFTS, ZQVSFON, ZSBNS, ZSBTP, ZSBTS, &
+ & ZSBWP, ZSBWS, ZSFCHSP, ZSFCLL, ZSFCLN, ZSFCS, &
+ & ZSFEVL, ZSFEVN, ZSFLWSP, ZSFONTE, ZSFPLCL, &
+ & ZSFPLCN, ZSFPLSL, ZSFPLSN, ZSFRSO, ZSFRTH, &
+ & ZSLFONT, ZSNS0, ZSNS1, ZSRUISP, ZSRUISS, &
+ & ZSSS, ZSTP0, ZSTP1, ZSTS0, ZSTS1, ZSWP0, &
+ & ZSWP1, ZSWS0, ZSWS1, ZUPTER, ZUSSSS  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZA10, ZA11, ZA1AD, ZA1C0, ZA1CS, ZA1D0, ZA1DH,&
-          &ZA1DS, ZA1FC, ZA1FD, ZA1FG, ZA1FO, ZA1FP, &
-          &ZA1FT, ZA1G0, ZA1GS, ZA1NA, ZA1O0, ZA1OS, &
-          &ZA1P0, ZA1PS, ZA1T0, ZA1TS, ZA20, ZA21, ZA2AD, &
-          &ZA2C0, ZA2CS, ZA2D0, ZA2DH, ZA2DS, ZA2FC, &
-          &ZA2FD, ZA2FG, ZA2FO, ZA2FP, ZA2FT, ZA2G0, &
-          &ZA2GS, ZA2NA, ZA2O0, ZA2OS, ZA2P0, ZA2PS, &
-          &ZA2T0, ZA2TS, ZA30, ZA31, ZA3AD, ZA3C0, ZA3CS, &
-          &ZA3D0, ZA3DH, ZA3DS, ZA3FC, ZA3FD, ZA3FG, &
-          &ZA3FO, ZA3FP, ZA3FT, ZA3G0, ZA3GS, ZA3O0, &
-          &ZA3OS, ZA3P0, ZA3PS, ZA3T0, ZA3TS, ZANM, &
-          &ZBA1, ZBA2, ZBA3, ZBCOV, ZBCT, ZBEN, ZBKK, &
-          &ZBMAR, ZBQL, ZBQN, ZBQV, ZCOVCT, ZCT0, ZCT1, &
-          &ZCTCCL, ZCTCCL0, ZCTCCLS, ZCTCCN, ZCTCCN0, &
-          &ZCTCCNS, ZCTCFON, ZCTCOP, ZCTCOV, ZCTCSL, &
-          &ZCTCSL0, ZCTCSLS, ZCTCSN, ZCTCSN0, ZCTCSNS, &
-          &ZCTDH, ZCTDISS, ZCTFD, ZCTFD0, ZCTFDS, ZCTFT, &
-          &ZCTFT0, ZCTFTC, ZCTFTC0, ZCTFTCS, ZCTFTS, &
-          &ZCTPCL, ZCTPCL0, ZCTPCLE, ZCTPCLF, ZCTPCLS, &
-          &ZCTPCN, ZCTPCN0, ZCTPCNE, ZCTPCNF, ZCTPCNS, &
-          &ZCTPSL, ZCTPSL0, ZCTPSLE, ZCTPSLF, ZCTPSLS, &
-          &ZCTPSN, ZCTPSN0, ZCTPSNE, ZCTPSNF, ZCTPSNS, &
-          &ZCTRAS, ZCTRAS0, ZCTRASS, ZCTRAT, ZCTRAT0, &
-          &ZCTRATS, ZCTSFON, ZEN0, ZEN1, ZENCT, ZEND0, &
-          &ZENDH, ZENDIC, ZENDID, ZENDISS, ZENDIT, ZENDS, &
-          &ZENFD, ZENHUM, ZENP, ZENP0, ZENPCT, ZENPS, &
-          &ZENRAD, ZEP0, ZEP1, ZEPDH, ZEPFD, ZEPFD0, &
-          &ZEPFDS, ZERO, ZGMTSEC, ZHEURE, ZHR0, ZHR1, &
-          &ZKK0, ZKK1, ZKKCOV, ZKKDH, ZKKDIC, ZKKDID, &
-          &ZKKDIT, ZKKFD, ZKKFD0, ZKKFDM, ZKKFDM0, ZKKFDMS, &
-          &ZKKFDS, ZLAT0, ZLFTT, ZLON0, ZLSTT, ZLVTT, &
-          &ZMAR0, ZMAR1, ZMARDH, ZMARFD, ZMARFD0, ZMARFDS, &
-          &ZMARFP, ZMARFP0, ZMARFPS, ZMNORM, ZNORM, &
-          &ZNORMEQ, ZNT0, ZNT1, ZOM0, ZOM1, ZOUT, ZPASS0, &
-          &ZPASS1, ZPTER, ZQL0, ZQL1, ZQLDH, ZQLFD, &
-          &ZQLFNG, ZQLFT, ZQLFTC, ZQN0, ZQN1, ZQNDH, &
-          &ZQNFD, ZQNFNG, ZQNFT, ZQNFTC, ZQNORM, ZQTCCL, &
-          &ZQTCCN, ZQTCSL, ZQTCSN, ZQTPCL, ZQTPCL0, &
-          &ZQTPCLE, ZQTPCLF, ZQTPCLS, ZQTPCN, ZQTPCN0, &
-          &ZQTPCNE, ZQTPCNF, ZQTPCNS, ZQTPSL, ZQTPSL0, &
-          &ZQTPSLE, ZQTPSLF, ZQTPSLS, ZQTPSN, ZQTPSN0, &
-          &ZQTPSNE, ZQTPSNF, ZQTPSNS, ZQV0, ZQV1, ZQVCFON, &
-          &ZQVDH, ZQVFD, ZQVFD0, ZQVFDS, ZQVFNG, ZQVFNG0, &
-          &ZQVFNGS, ZQVFT, ZQVFT0, ZQVFTC, ZQVFTC0, &
-          &ZQVFTCS, ZQVFTS, ZQVSFON, ZSBNS, ZSBTP, ZSBTS, &
-          &ZSBWP, ZSBWS, ZSFCHSP, ZSFCLL, ZSFCLN, ZSFCS, &
-          &ZSFEVL, ZSFEVN, ZSFLWSP, ZSFONTE, ZSFPLCL, &
-          &ZSFPLCN, ZSFPLSL, ZSFPLSN, ZSFRSO, ZSFRTH, &
-          &ZSLFONT, ZSNS0, ZSNS1, ZSRUISP, ZSRUISS, &
-          &ZSSS, ZSTP0, ZSTP1, ZSTS0, ZSTS1, ZSWP0, &
-          &ZSWP1, ZSWS0, ZSWS1, ZUPTER, ZUSSSS
-
-
+IF (LHOOK) CALL DR_HOOK('PPEDDH',0,ZHOOK_HANDLE)
 WRITE (NULOUT,*) ' '
 
 !     ------------------------------------------------------------------
@@ -134,8 +130,8 @@ WRITE (NULOUT,*) ' '
 !         TESTS IF-ENDIF, ON PORTE UNE VALEUR QUELCONQUE
 !         DANS LESDITES VARIABLES.
 
-ZLAT0=_ZERO_
-ZLON0=_ZERO_
+ZLAT0=0.0_JPRB
+ZLON0=0.0_JPRB
 
 !     ------------------------------------------------------------------
 !**   1.- IDENTIFICATION DE LA SORTIE
@@ -146,22 +142,22 @@ WRITE (NULOUT,*) ' '
 WRITE (NULOUT,*) '      ---------------------------- DDH'
 ZSSS=REAL(NSTEP,JPRB)*TSTEP
 ZHEURE=ZSSS/3600._JPRB
-ZUSSSS=_ONE_/ZSSS
+ZUSSSS=1.0_JPRB/ZSSS
 IF(ZHEURE > 72._JPRB) THEN
   ZOUT=.001_JPRB*NINT(ZHEURE/24._JPRB*1000._JPRB)
   CLOUT=' JOURS.'
 ELSE
   ZOUT=.001_JPRB*NINT(ZHEURE*1000._JPRB)
-  IF(ZOUT >= _TWO_) THEN
+  IF(ZOUT >= 2.0_JPRB) THEN
     CLOUT=' HEURES.'
   ELSE
     CLOUT=' HEURE.'
   ENDIF
 ENDIF
 WRITE (NULOUT,*) '       BILAN EN MOYENNE VERTICALE     ',&
- &' EXPERIENCE ',CDNAMX,&
- &' DATE INITIALE ',KDATEF(3),'/',KDATEF(2),'/',KDATEF(1),&
- &' ECHEANCE : ',ZOUT,CLOUT
+ & ' EXPERIENCE ',CDNAMX,&
+ & ' DATE INITIALE ',KDATEF(3),'/',KDATEF(2),'/',KDATEF(1),&
+ & ' ECHEANCE : ',ZOUT,CLOUT  
 WRITE (NULOUT,*) '      ---------------------------- DDH'
 WRITE (NULOUT,*) ' '
 IF ( ITYPE == 5 ) THEN
@@ -172,7 +168,7 @@ ENDIF
 IF ( ITYPE == 6 ) THEN
   WRITE (NULOUT,*) ' DDH * BANDE DE LATITUDE '
   WRITE (NULOUT,*) ' BANDE ',PDHNOM(2),' SUR ',PDHNOM(3),&
-   &' SINUS(LATITUDE GEO)=',PDHNOM(4)
+   & ' SINUS(LATITUDE GEO)=',PDHNOM(4)  
   WRITE (NULOUT,*) ' '
   WRITE (CLDOM,'(A8,F4.0,8X)') 'LATITUDE ',PDHNOM(2)
 ENDIF
@@ -180,26 +176,26 @@ IF ( ITYPE == 1.OR. ITYPE == 4 ) THEN
   WRITE (NULOUT,*) ' DDH * POINT '
   WRITE (NULOUT,*) '      -------'
   WRITE (NULOUT,*) ' PLAN ',PDHNOM(1),' DOMAINE ',PDHNOM(2),&
-   &' INDICES JLON=',PDHNOM(5),' JGL=',PDHNOM(6)
+   & ' INDICES JLON=',PDHNOM(5),' JGL=',PDHNOM(6)  
   WRITE (NULOUT,*) ' LONGITUDE GEO=',PDHNOM(3),&
-   &' SINUS(LATITUDE GEO)=',PDHNOM(4)
+   & ' SINUS(LATITUDE GEO)=',PDHNOM(4)  
   WRITE (NULOUT,*) ' '
   WRITE (CLDOM,'(A7,F5.0,A1,F5.0,A1,1X)')&
-   &'POINT (',PDHNOM(5),',',PDHNOM(6),')'
+   & 'POINT (',PDHNOM(5),',',PDHNOM(6),')'  
 ENDIF
 IF ( ITYPE == 2.OR. ITYPE == 3 ) THEN
   WRITE (NULOUT,*) ' DDH * DOMAINE LIMITE '
   WRITE (NULOUT,*) '      ----------------'
   WRITE (NULOUT,*) ' PLAN ',PDHNOM(1),' DOMAINE ',PDHNOM(2)
   WRITE (NULOUT,5012) PDHNOM(3), PDHNOM(4), PDHNOM(5),&
-   &PDHNOM(6), PDHNOM(7), PDHNOM(8), PDHNOM(9), PDHNOM(10)
+   & PDHNOM(6), PDHNOM(7), PDHNOM(8), PDHNOM(9), PDHNOM(10)  
   WRITE (NULOUT,*) ' '
   WRITE (CLDOM,'(A8,F3.0,A1,F5.0,A1,2X)')&
-   &'LIMITE (',PDHNOM(1),',',PDHNOM(2),')'
+   & 'LIMITE (',PDHNOM(1),',',PDHNOM(2),')'  
 ENDIF
 WRITE (NULOUT,*) ' DDH * BILAN A NSTEP=',NSTEP,&
- &' SOIT ',ZSSS,' S ',' SOIT ',&
- &ZOUT,CLOUT
+ & ' SOIT ',ZSSS,' S ',' SOIT ',&
+ & ZOUT,CLOUT  
 WRITE (NULOUT,*) ' '
 ISHK=0
 ISMC=0
@@ -211,7 +207,7 @@ ISEN=0
 !      MAIS NON SUR LES FLUX !
 
 DO JCV=1, NDHCV+NDHVV
-  ZDHIV(JCV)=_ZERO_
+  ZDHIV(JCV)=0.0_JPRB
 ENDDO
 DO JLEV=0, NFLEVG
   DO JCV=1, NDHCV+NDHVV
@@ -294,7 +290,7 @@ IF ( LHDHKS ) THEN
   ZQV1=ZDHIV(IDHCV+2)
 !     BILAN
   ZBQV=ZQV1 - ZQV0 - ZQVDH - ZQVFD - ZQVFT -&
-   &ZQVFTC - ZQTPSL - ZQTPSN - ZQTPCL - ZQTPCN - ZQVFNG
+   & ZQVFTC - ZQTPSL - ZQTPSN - ZQTPCL - ZQTPCN - ZQVFNG  
 
 !    --------------------------------
 !*    BILAN D'EAU LIQUIDE ET NEIGEUSE
@@ -330,21 +326,21 @@ IF ( LHDHKS ) THEN
     ZQTCSL=PDDHCV(0,IDHCV+35)-PDDHCV(NFLEVG,IDHCV+35)
     ZQTCSN=PDDHCV(0,IDHCV+36)-PDDHCV(NFLEVG,IDHCV+36)
   ELSE
-    ZQL0=_ZERO_
-    ZQN0=_ZERO_
-    ZQL1=_ZERO_
-    ZQN1=_ZERO_
-    ZQLDH=_ZERO_
-    ZQNDH=_ZERO_
-    ZQLFD=_ZERO_
-    ZQNFD=_ZERO_
-    ZQLFT=_ZERO_
-    ZQNFT=_ZERO_
-    ZQLFTC=_ZERO_
-    ZQLFTC=_ZERO_
-    ZQNFTC=_ZERO_
-    ZQLFNG=_ZERO_
-    ZQNFNG=_ZERO_
+    ZQL0=0.0_JPRB
+    ZQN0=0.0_JPRB
+    ZQL1=0.0_JPRB
+    ZQN1=0.0_JPRB
+    ZQLDH=0.0_JPRB
+    ZQNDH=0.0_JPRB
+    ZQLFD=0.0_JPRB
+    ZQNFD=0.0_JPRB
+    ZQLFT=0.0_JPRB
+    ZQNFT=0.0_JPRB
+    ZQLFTC=0.0_JPRB
+    ZQLFTC=0.0_JPRB
+    ZQNFTC=0.0_JPRB
+    ZQLFNG=0.0_JPRB
+    ZQNFNG=0.0_JPRB
     ZQTCCL=ZQTPCL
     ZQTCCN=ZQTPCN
     ZQTCSL=ZQTPSL
@@ -382,7 +378,7 @@ IF ( LHDHKS ) THEN
   ZKK1=ZDHIV(IDHCV+5)
 !     BILAN
   ZBKK=ZKK1 - ZKK0  - ZKKDH - ZKKCOV - ZKKFD - ZKKFDM -&
-   &ZKKDIT - ZKKDIC - ZKKDID
+   & ZKKDIT - ZKKDIC - ZKKDID  
 
 !    ------------------------------------
 !*    BILAN D'ENERGIE INTERNE/POTENTIELLE
@@ -449,10 +445,10 @@ IF ( LHDHKS ) THEN
 !     BILAN
   ZCTDISS=- ZKKDIT - ZKKDIC - ZKKDID
   ZBCT=ZCT1 - ZCT0 - ZCTDH - ZCTFD - ZCTCOV &
-   &- ZCTRAS - ZCTRAT - ZCTFT - ZCTFTC &
-   &- ZCTPCL - ZCTPCN - ZCTPSL - ZCTPSN &
-   &- ZCTCCL - ZCTCCN - ZCTCSL - ZCTCSN &
-   &- ZCTCOP - ZCTDISS
+   & - ZCTRAS - ZCTRAT - ZCTFT - ZCTFTC &
+   & - ZCTPCL - ZCTPCN - ZCTPSL - ZCTPSN &
+   & - ZCTCCL - ZCTCCN - ZCTCSL - ZCTCSN &
+   & - ZCTCOP - ZCTDISS  
 
 !     BILAN DE LA CONVERSION INTERNE
   ZCOVCT=-ZCTCOV -ZCTCOP +ZEPDH +ZEPFD
@@ -461,7 +457,6 @@ IF ( LHDHKS ) THEN
 !    ---------------------------------------
 !*    BILANS ADDITIONNELS DE PRECIPITATIONS
 !    ---------------------------------------
-
 
   IF(LHDADD) THEN
     IDHCV=NDHVV + NDHFVD + NDHAVP
@@ -496,35 +491,34 @@ IF ( LHDHKS ) THEN
     ZQVCFON=ZDHIV(IDHCV+22)
     ZCTCFON=ZDHIV(IDHCV+23)
   ELSE
-    ZQTPSLF=_ZERO_
-    ZCTPSLF=_ZERO_
-    ZQTPSLE=_ZERO_
-    ZCTPSLE=_ZERO_
-    ZQTPSNF=_ZERO_
-    ZCTPSNF=_ZERO_
-    ZQTPSNE=_ZERO_
-    ZCTPSNE=_ZERO_
-    ZQVSFON=_ZERO_
-    ZCTSFON=_ZERO_
-    ZQTPCLF=_ZERO_
-    ZCTPCLF=_ZERO_
-    ZQTPCLE=_ZERO_
-    ZCTPCLE=_ZERO_
-    ZQTPCNF=_ZERO_
-    ZCTPCNF=_ZERO_
-    ZQTPCNE=_ZERO_
-    ZCTPCNE=_ZERO_
-    ZQVCFON=_ZERO_
-    ZCTCFON=_ZERO_
+    ZQTPSLF=0.0_JPRB
+    ZCTPSLF=0.0_JPRB
+    ZQTPSLE=0.0_JPRB
+    ZCTPSLE=0.0_JPRB
+    ZQTPSNF=0.0_JPRB
+    ZCTPSNF=0.0_JPRB
+    ZQTPSNE=0.0_JPRB
+    ZCTPSNE=0.0_JPRB
+    ZQVSFON=0.0_JPRB
+    ZCTSFON=0.0_JPRB
+    ZQTPCLF=0.0_JPRB
+    ZCTPCLF=0.0_JPRB
+    ZQTPCLE=0.0_JPRB
+    ZCTPCLE=0.0_JPRB
+    ZQTPCNF=0.0_JPRB
+    ZCTPCNF=0.0_JPRB
+    ZQTPCNE=0.0_JPRB
+    ZCTPCNE=0.0_JPRB
+    ZQVCFON=0.0_JPRB
+    ZCTCFON=0.0_JPRB
   ENDIF
 
 !     AVERTISSEMENT SUR ABSENCE DE GRADIENT DE VENT
 
   WRITE (NULOUT,*) ' DDH *** AVERTISSEMENT , L''APPORT ',&
-   &' HORIZONTAL D''ENERGIE CINETIQUE NE TIENT PAS COMPTE '
+   & ' HORIZONTAL D''ENERGIE CINETIQUE NE TIENT PAS COMPTE '  
   WRITE (NULOUT,*) '         DE L''ADVECTION ** ',&
-   &' LE TERME ENTIER EST COMPTE NUL DANS LE BILAN '
-
+   & ' LE TERME ENTIER EST COMPTE NUL DANS LE BILAN '  
 
 !    --------------
 !*    BILAN AU SOL
@@ -533,16 +527,16 @@ IF ( LHDHKS ) THEN
   IDHCS=0
 
   ZPTER=PDDHCS(IDHCS+1)
-  ZUPTER=_ZERO_
+  ZUPTER=0.0_JPRB
   IF ( ZPTER < 1.E-07_JPRB ) THEN
     WRITE (NULOUT,*) ' DDH --- LE DOMAINE EST SUR MER '
   ENDIF
   IF ( ZPTER >= 1.E-07_JPRB ) THEN
-    ZUPTER=_ONE_/ZPTER
-    IF ( ITYPE == 5 ) ZUPTER=_ONE_
+    ZUPTER=1.0_JPRB/ZPTER
+    IF ( ITYPE == 5 ) ZUPTER=1.0_JPRB
     WRITE (NULOUT,*) ' DDH --- PROPORTION DE TERRE : ',&
-     &ZPTER,' CORRECTION DE SURFACE DES VARIABLES ET FLUX : ',&
-     &ZUPTER
+     & ZPTER,' CORRECTION DE SURFACE DES VARIABLES ET FLUX : ',&
+     & ZUPTER  
     WRITE (NULOUT,*) ' '
   ENDIF
 !     VARIABLES AU SOL INITIALES
@@ -573,7 +567,6 @@ IF ( LHDHKS ) THEN
   ZSRUISS=PDDHCS(IDHCS+16)*ZUPTER
   ZSRUISP=PDDHCS(IDHCS+17)*ZUPTER
 
-
 !     VARIABLES AU SOL FINALES
 
   IDHCS=NDHCS
@@ -586,28 +579,28 @@ IF ( LHDHKS ) THEN
 
 !     BILAN THERMIQUE COUCHE SUPERFICIELLE
   ZSBTS=ZSTS1 - ZSTS0 - ZSFRSO - ZSFRTH - ZSFCLL &
-   &- ZSFCLN - ZSFCS + ZSFCHSP - ZSLFONT
+   & - ZSFCLN - ZSFCS + ZSFCHSP - ZSLFONT  
 !     BILAN THERMIQUE COUCHE PROFONDE
   ZSBTP=ZSTP1 - ZSTP0 - ZSFCHSP
 !     BILAN HYDRIQUE COUCHE SUPERFICIELLE
   ZSBWS=ZSWS1 - ZSWS0 - ZSFPLSL - ZSFEVL + ZSRUISS &
-   &- ZSFONTE + ZSFLWSP - ZSFPLCL
+   & - ZSFONTE + ZSFLWSP - ZSFPLCL  
 !     BILAN HYDRIQUE COUCHE PROFONDE
   ZSBWP=ZSWP1 - ZSWP0 - ZSFLWSP + ZSRUISP
 !     BILAN HYDRIQUE COUCHE DE NEIGE
   ZSBNS=ZSNS1 - ZSNS0 - ZSFPLSN - ZSFEVN + ZSFONTE- ZSFPLCN
 !     NORMALISATION DES DONNEES EN KG/M**2
   ZQNORM=1.E+06_JPRB
-  ZERO=_ZERO_
+  ZERO=0.0_JPRB
 !     CHALEURS LATENTES NORMALISEES
   ZLSTT=RLSTT/ZQNORM
   ZLVTT=RLVTT/ZQNORM
   ZLFTT=RLMLT/ZQNORM
 
   WRITE (NULOUT,*) ' DDH *** AVERTISSEMENT ',&
-   &' LES LIGNES OUVERTES PAR -- DONT -- N ENTRENT PAS   '
+   & ' LES LIGNES OUVERTES PAR -- DONT -- N ENTRENT PAS   '  
   WRITE (NULOUT,*) ' DANS LES BILANS : ELLES DONNENT ',&
-   &' UNE DECOMPOSITION DE LA VALEUR NETTE QUI PRECEDE '
+   & ' UNE DECOMPOSITION DE LA VALEUR NETTE QUI PRECEDE '  
   WRITE (NULOUT,*) ' '
 
 !*    TABLEAU-BILAN DE REFERENCE.
@@ -620,132 +613,132 @@ IF ( LHDHKS ) THEN
   WRITE (NULOUT,5034) ZHEURE, ZPTER*100._JPRB
   WRITE (NULOUT,5035)
   WRITE (NULOUT,5037) '            ','            ',&
-   &'           ','            ','            ','           ',&
-   &'           ','           '
+   & '           ','            ','            ','           ',&
+   & '           ','           '  
   WRITE (CL10C,'(''SUB='',F6.4)') ZLSTT
   WRITE (NULOUT,5036) '             ',CL10C,&
-   &'  ENTHALPIE ','  ENERGIE   ','  MASSE D  ','  ENERGIE   ',&
-   &'  ENERGIE   ',' RESERV.NEIGE',' RESERV.EAU',' RESERV.EAU'
+   & '  ENTHALPIE ','  ENERGIE   ','  MASSE D  ','  ENERGIE   ',&
+   & '  ENERGIE   ',' RESERV.NEIGE',' RESERV.EAU',' RESERV.EAU'  
   WRITE (CL10C,'(''VAP='',F6.4)') ZLVTT
   WRITE (NULOUT,5036) 'CHALEUR LAT  ',CL10C,&
-   &'            ',' CINETIQUE  ','    EAU    ',' COUCHE SUP ',&
-   &' COUCHE PROF','  SURFACE   ','  SURFACE  ','  PROFONDE '
+   & '            ',' CINETIQUE  ','    EAU    ',' COUCHE SUP ',&
+   & ' COUCHE PROF','  SURFACE   ','  SURFACE  ','  PROFONDE '  
   WRITE (CL10C,'(''FUS='',F6.4)') ZLFTT
   WRITE (NULOUT,5036) '             ',CL10C,&
-   &'            ','            ',' (10**(-6) ','            ',&
-   &'            ',' (10**(-6)  ',' (10**(-6) ',' (10**(-6) '
+   & '            ','            ',' (10**(-6) ','            ',&
+   & '            ',' (10**(-6)  ',' (10**(-6) ',' (10**(-6) '  
   WRITE (NULOUT,5037) '  (J/M**2)  ','  (J/M**2)  ',&
-   &'  KG/M**2)  ','  (J/M**2)  ','  (J/M**2)  ','  KG/M**2)  ',&
-   &'  KG/M**2) ','  KG/M**2) '
+   & '  KG/M**2)  ','  (J/M**2)  ','  (J/M**2)  ','  KG/M**2)  ',&
+   & '  KG/M**2) ','  KG/M**2) '  
   WRITE (NULOUT,5030)
   WRITE (NULOUT,5030)
   WRITE (NULOUT,5062) '   VALEURS INITIALES    ',&
-   &ZCT0   ,ZKK0   ,ZQNORM*ZQV0   ,&
-   &ZSTS0  ,ZSTP0  ,&
-   &ZQNORM*ZSNS0  ,ZQNORM*ZSWS0  ,ZQNORM*ZSWP0
+   & ZCT0   ,ZKK0   ,ZQNORM*ZQV0   ,&
+   & ZSTS0  ,ZSTP0  ,&
+   & ZQNORM*ZSNS0  ,ZQNORM*ZSWS0  ,ZQNORM*ZSWP0  
   WRITE (NULOUT,5030)
   WRITE (NULOUT,5062) '   VALEURS COURANTES    ',&
-   &ZCT1   ,ZKK1   ,ZQNORM*ZQV1   ,&
-   &ZSTS1  ,ZSTP1  ,&
-   &ZQNORM*ZSNS1  ,ZQNORM*ZSWS1  ,ZQNORM*ZSWP1
+   & ZCT1   ,ZKK1   ,ZQNORM*ZQV1   ,&
+   & ZSTS1  ,ZSTP1  ,&
+   & ZQNORM*ZSNS1  ,ZQNORM*ZSWS1  ,ZQNORM*ZSWP1  
   WRITE (NULOUT,5030)
   WRITE (NULOUT,5037) '            ','            ',&
-   &' (10**(-6)  ','            ','            ',' (10**(-6)  ',&
-   &' (10**(-6) ',' (10**(-6) '
+   & ' (10**(-6)  ','            ','            ',' (10**(-6)  ',&
+   & ' (10**(-6) ',' (10**(-6) '  
   WRITE (NULOUT,5037) '  (W/M**2)  ','  (W/M**2)  ',&
-   &' KG/M**2/S) ','  (W/M**2)  ','  (W/M**2)  ',' KG/M**2/S) ',&
-   &' KG/M**2/S)',' KG/M**2/S)'
+   & ' KG/M**2/S) ','  (W/M**2)  ','  (W/M**2)  ',' KG/M**2/S) ',&
+   & ' KG/M**2/S)',' KG/M**2/S)'  
   WRITE (NULOUT,5030)
   WRITE (NULOUT,5038) '   FLUX MOYEN           '&
-   &,(ZCT1-ZCT0)*ZUSSSS &
-   &,(ZKK1-ZKK0)*ZUSSSS &
-   &,ZQNORM*(ZQV1-ZQV0)*ZUSSSS &
-   &,(ZSTS1-ZSTS0)*ZUSSSS &
-   &,(ZSTP1-ZSTP0)*ZUSSSS &
-   &,ZQNORM*(ZSNS1-ZSNS0)*ZUSSSS &
-   &,ZQNORM*(ZSWS1-ZSWS0)*ZUSSSS &
-   &,ZQNORM*(ZSWP1-ZSWP0)*ZUSSSS
+   & ,(ZCT1-ZCT0)*ZUSSSS &
+   & ,(ZKK1-ZKK0)*ZUSSSS &
+   & ,ZQNORM*(ZQV1-ZQV0)*ZUSSSS &
+   & ,(ZSTS1-ZSTS0)*ZUSSSS &
+   & ,(ZSTP1-ZSTP0)*ZUSSSS &
+   & ,ZQNORM*(ZSNS1-ZSNS0)*ZUSSSS &
+   & ,ZQNORM*(ZSWS1-ZSWS0)*ZUSSSS &
+   & ,ZQNORM*(ZSWP1-ZSWP0)*ZUSSSS  
   WRITE (NULOUT,5030)
   WRITE (NULOUT,5038) '   TERMES RESIDUELS     ',&
-   &ZBCT*ZUSSSS   ,ZBKK*ZUSSSS   ,ZQNORM*ZBQV*ZUSSSS   ,&
-   &ZSBTS*ZUSSSS  ,ZSBTP*ZUSSSS  ,&
-   &ZQNORM*ZSBNS*ZUSSSS  ,ZQNORM*ZSBWS*ZUSSSS  ,ZQNORM*ZSBWP*ZUSSSS
+   & ZBCT*ZUSSSS   ,ZBKK*ZUSSSS   ,ZQNORM*ZBQV*ZUSSSS   ,&
+   & ZSBTS*ZUSSSS  ,ZSBTP*ZUSSSS  ,&
+   & ZQNORM*ZSBNS*ZUSSSS  ,ZQNORM*ZSBWS*ZUSSSS  ,ZQNORM*ZSBWP*ZUSSSS  
   WRITE (NULOUT,5030)
   WRITE (NULOUT,5030)
   WRITE (NULOUT,5042) '    I SOLAIRE ALTITUDE  ',ZCTRAS0*ZUSSSS
   WRITE (NULOUT,5042) ' RAY- THERMIQUE ALTI    ',ZCTRAT0*ZUSSSS
   WRITE (NULOUT,5050) '    I SOLAIRE SURFACE   ',&
-   &-ZCTRASS*ZUSSSS,ZSFRSO*ZUSSSS
+   & -ZCTRASS*ZUSSSS,ZSFRSO*ZUSSSS  
   WRITE (NULOUT,5050) '    I THERMIQUE SURFACE ',&
-   &-ZCTRATS*ZUSSSS,ZSFRTH*ZUSSSS
+   & -ZCTRATS*ZUSSSS,ZSFRTH*ZUSSSS  
   WRITE (NULOUT,5030)
   WRITE (NULOUT,5040) '    I DISSIPATION       ',&
-   &-ZKKDIT*ZUSSSS ,ZKKDIT*ZUSSSS
+   & -ZKKDIT*ZUSSSS ,ZKKDIT*ZUSSSS  
   WRITE (NULOUT,5050) ' TUR- CHALEUR SENSIBLE  ',ZCTFT*ZUSSSS  ,ZSFCS*ZUSSSS
   WRITE (NULOUT,5052) '    I CHALEUR LATENTE   ',&
-   &ZQNORM*ZQVFT*ZUSSSS,&
-   &(ZSFCLL + ZSFCLN)*ZUSSSS ,&
-   &ZQNORM*ZSFEVN*ZUSSSS ,ZQNORM*ZSFEVL*ZUSSSS
+   & ZQNORM*ZQVFT*ZUSSSS,&
+   & (ZSFCLL + ZSFCLN)*ZUSSSS ,&
+   & ZQNORM*ZSFEVN*ZUSSSS ,ZQNORM*ZSFEVL*ZUSSSS  
   WRITE (NULOUT,5041) '    I DONT Q NEGATIF    ',ZQNORM*ZQVFNG*ZUSSSS
   WRITE (NULOUT,5030)
   WRITE (NULOUT,5043) '     I MELANGE TURB     ',&
-   &ZCTFTC*ZUSSSS ,ZQNORM*ZQVFTC*ZUSSSS
+   & ZCTFTC*ZUSSSS ,ZQNORM*ZQVFTC*ZUSSSS  
   WRITE (NULOUT,5040) '     I DISSIPATION      ',&
-   &-ZKKDIC*ZUSSSS ,ZKKDIC*ZUSSSS
+   & -ZKKDIC*ZUSSSS ,ZKKDIC*ZUSSSS  
   WRITE (NULOUT,5053) ' CONV- BILAN PRECIP LIQ.',&
-   &ZCTPCL*ZUSSSS ,ZQNORM*ZQTPCL*ZUSSSS ,&
-   &ZQNORM*ZSFPLCL*ZUSSSS
+   & ZCTPCL*ZUSSSS ,ZQNORM*ZQTPCL*ZUSSSS ,&
+   & ZQNORM*ZSFPLCL*ZUSSSS  
   WRITE (NULOUT,5054) '     I BILAN PRECIP NEI.',&
-   &ZCTPCN*ZUSSSS ,ZQNORM*ZQTPCN*ZUSSSS ,&
-   &ZQNORM*ZSFPLCN*ZUSSSS
+   & ZCTPCN*ZUSSSS ,ZQNORM*ZQTPCN*ZUSSSS ,&
+   & ZQNORM*ZSFPLCN*ZUSSSS  
   IF(LHDADD) THEN
     WRITE (NULOUT,5060) '     I   DONT           '
     WRITE (NULOUT,5043) '     I  FORMATION   LIQ.',&
-     &ZCTPCLF*ZUSSSS,ZQNORM*ZQTPCLF*ZUSSSS
+     & ZCTPCLF*ZUSSSS,ZQNORM*ZQTPCLF*ZUSSSS  
     WRITE (NULOUT,5043) '     I  EVAPORATION LIQ.',&
-     &ZCTPCLE*ZUSSSS,ZQNORM*ZQTPCLE*ZUSSSS
+     & ZCTPCLE*ZUSSSS,ZQNORM*ZQTPCLE*ZUSSSS  
     WRITE (NULOUT,5043) '     I  FORMATION   NEI.',&
-     &ZCTPCNF*ZUSSSS,ZQNORM*ZQTPCNF*ZUSSSS
+     & ZCTPCNF*ZUSSSS,ZQNORM*ZQTPCNF*ZUSSSS  
     WRITE (NULOUT,5043) '     I  EVAPORATION NEI.',&
-     &ZCTPCNE*ZUSSSS,ZQNORM*ZQTPCNE*ZUSSSS
+     & ZCTPCNE*ZUSSSS,ZQNORM*ZQTPCNE*ZUSSSS  
     WRITE (NULOUT,5043) '     I  FONTE           ',&
-     &ZCTCFON*ZUSSSS,ZQNORM*ZQVCFON*ZUSSSS
+     & ZCTCFON*ZUSSSS,ZQNORM*ZQVCFON*ZUSSSS  
   ENDIF
   WRITE (NULOUT,5030)
   WRITE (NULOUT,5053) ' PRE.I BILAN PRECIP LIQ.',&
-   &ZCTPSL*ZUSSSS ,ZQNORM*ZQTPSL*ZUSSSS ,&
-   &ZQNORM*ZSFPLSL*ZUSSSS
+   & ZCTPSL*ZUSSSS ,ZQNORM*ZQTPSL*ZUSSSS ,&
+   & ZQNORM*ZSFPLSL*ZUSSSS  
   WRITE (NULOUT,5054) ' STR.I BILAN PRECIP NEI.',&
-   &ZCTPSN*ZUSSSS ,ZQNORM*ZQTPSN*ZUSSSS ,&
-   &ZQNORM*ZSFPLSN*ZUSSSS
+   & ZCTPSN*ZUSSSS ,ZQNORM*ZQTPSN*ZUSSSS ,&
+   & ZQNORM*ZSFPLSN*ZUSSSS  
   IF(LHDADD) THEN
     WRITE (NULOUT,5060) '     I   DONT           '
     WRITE (NULOUT,5043) '     I  FORMATION   LIQ.',&
-     &ZCTPSLF*ZUSSSS,ZQNORM*ZQTPSLF*ZUSSSS
+     & ZCTPSLF*ZUSSSS,ZQNORM*ZQTPSLF*ZUSSSS  
     WRITE (NULOUT,5043) '     I  EVAPORATION LIQ.',&
-     &ZCTPSLE*ZUSSSS,ZQNORM*ZQTPSLE*ZUSSSS
+     & ZCTPSLE*ZUSSSS,ZQNORM*ZQTPSLE*ZUSSSS  
     WRITE (NULOUT,5043) '     I  FORMATION   NEI.',&
-     &ZCTPSNF*ZUSSSS,ZQNORM*ZQTPSNF*ZUSSSS
+     & ZCTPSNF*ZUSSSS,ZQNORM*ZQTPSNF*ZUSSSS  
     WRITE (NULOUT,5043) '     I  EVAPORATION NEI.',&
-     &ZCTPSNE*ZUSSSS,ZQNORM*ZQTPSNE*ZUSSSS
+     & ZCTPSNE*ZUSSSS,ZQNORM*ZQTPSNE*ZUSSSS  
     WRITE (NULOUT,5043) '     I  FONTE           ',&
-     &ZCTSFON*ZUSSSS,ZQNORM*ZQVSFON*ZUSSSS
+     & ZCTSFON*ZUSSSS,ZQNORM*ZQVSFON*ZUSSSS  
   ENDIF
   WRITE (NULOUT,5030)
   WRITE (NULOUT,5040) ' ONDES DE RELIEF        ',&
-   &-ZKKDID*ZUSSSS ,ZKKDID*ZUSSSS
+   & -ZKKDID*ZUSSSS ,ZKKDID*ZUSSSS  
   WRITE (NULOUT,5030)
   WRITE (NULOUT,5045) '    I ECHANGES SOL-SOL  ',&
-   &-ZSFCHSP*ZUSSSS,ZSFCHSP*ZUSSSS,&
-   &ZQNORM*ZERO*ZUSSSS   ,-ZQNORM*ZSFLWSP*ZUSSSS,&
-   &ZQNORM*ZSFLWSP*ZUSSSS
+   & -ZSFCHSP*ZUSSSS,ZSFCHSP*ZUSSSS,&
+   & ZQNORM*ZERO*ZUSSSS   ,-ZQNORM*ZSFLWSP*ZUSSSS,&
+   & ZQNORM*ZSFLWSP*ZUSSSS  
   WRITE (NULOUT,5045) ' SOL- FONTE DE NEIGE    ',&
-   &ZSLFONT*ZUSSSS,ZERO*ZUSSSS ,&
-   &-ZQNORM*ZSFONTE*ZUSSSS,ZQNORM*ZSFONTE*ZUSSSS,&
-   &ZQNORM*ZERO*ZUSSSS
+   & ZSLFONT*ZUSSSS,ZERO*ZUSSSS ,&
+   & -ZQNORM*ZSFONTE*ZUSSSS,ZQNORM*ZSFONTE*ZUSSSS,&
+   & ZQNORM*ZERO*ZUSSSS  
   WRITE (NULOUT,5047) '    I RUISSELLEMENT     ',&
-   &ZQNORM*ZERO*ZUSSSS   ,-ZQNORM*ZSRUISS*ZUSSSS,&
-   &-ZQNORM*ZSRUISP*ZUSSSS
+   & ZQNORM*ZERO*ZUSSSS   ,-ZQNORM*ZSRUISS*ZUSSSS,&
+   & -ZQNORM*ZSRUISP*ZUSSSS  
   WRITE (NULOUT,5030)
   WRITE (NULOUT,5030)
   WRITE (NULOUT,5044) ' CONVERSION I TRAV.F.PR.',ZKKCOV*ZUSSSS
@@ -760,12 +753,12 @@ IF ( LHDHKS ) THEN
   WRITE (NULOUT,5060) CL24C
   WRITE (NULOUT,5030)
   WRITE (NULOUT,5039) ' APPORT  DYN HORIZONTAL ',&
-   &ZCTDH*ZUSSSS  ,ZKKDH*ZUSSSS  ,ZQNORM*ZQVDH*ZUSSSS
+   & ZCTDH*ZUSSSS  ,ZKKDH*ZUSSSS  ,ZQNORM*ZQVDH*ZUSSSS  
   WRITE (NULOUT,5030)
   WRITE (NULOUT,5039) '  FLUX DYN VERTICAUX    ',&
-   &ZCTFD*ZUSSSS  ,ZKKFD*ZUSSSS  ,ZQNORM*ZQVFD*ZUSSSS
+   & ZCTFD*ZUSSSS  ,ZKKFD*ZUSSSS  ,ZQNORM*ZQVFD*ZUSSSS  
   WRITE (NULOUT,5039) '  FLUX DU AUX PRECIP.   ',&
-   &ZERO*ZUSSSS   ,ZKKFDM*ZUSSSS ,ZQNORM*ZERO*ZUSSSS
+   & ZERO*ZUSSSS   ,ZKKFDM*ZUSSSS ,ZQNORM*ZERO*ZUSSSS  
   WRITE (NULOUT,5030)
 
 !*    TABLEAU-BILAN ATMOSPHERE.
@@ -773,462 +766,462 @@ IF ( LHDHKS ) THEN
   WRITE(NULOUT,6000)
   WRITE(NULOUT,6010)
   WRITE(NULOUT,'(A,F9.3,3A,27X,A)')&
-   &'I HEURE=',ZHEURE,'H '&
-   &,'DDH * BILAN ATMOSPHERIQUE, DOMAINE ',CLDOM,'I'
+   & 'I HEURE=',ZHEURE,'H '&
+   & ,'DDH * BILAN ATMOSPHERIQUE, DOMAINE ',CLDOM,'I'  
   WRITE(NULOUT,6010)
   WRITE(NULOUT,6030)
   WRITE(NULOUT,'(20A)')&
-   &'I                       '&
-   &,'II','              '&
-   &,'I','              '&
-   &,'I','              '&
-   &,'I','              '&
-   &,'I','              ',' I'
+   & 'I                       '&
+   & ,'II','              '&
+   & ,'I','              '&
+   & ,'I','              '&
+   & ,'I','              '&
+   & ,'I','              ',' I'  
   WRITE(NULOUT,'(A,F6.4,11A)')&
-   &'I             SUB=',ZLSTT &
-   &,'II','   ENTHALPIE  '&
-   &,'I','   ENERGIE    '&
-   &,'I','     EAU      '&
-   &,'I','     EAU      '&
-   &,'I','     EAU      ',' I'
+   & 'I             SUB=',ZLSTT &
+   & ,'II','   ENTHALPIE  '&
+   & ,'I','   ENERGIE    '&
+   & ,'I','     EAU      '&
+   & ,'I','     EAU      '&
+   & ,'I','     EAU      ',' I'  
   WRITE(NULOUT,'(A,F6.4,11A)')&
-   &'I CHALEUR LAT VAP=',ZLVTT &
-   &,'II','              '&
-   &,'I','  CINETIQUE   '&
-   &,'I','    VAPEUR    '&
-   &,'I','   LIQUIDE    '&
-   &,'I','   SOLIDE     ',' I'
+   & 'I CHALEUR LAT VAP=',ZLVTT &
+   & ,'II','              '&
+   & ,'I','  CINETIQUE   '&
+   & ,'I','    VAPEUR    '&
+   & ,'I','   LIQUIDE    '&
+   & ,'I','   SOLIDE     ',' I'  
   WRITE(NULOUT,'(A,F6.4,11A)')&
-   &'I             FUS=',ZLFTT &
-   &,'II','              '&
-   &,'I','              '&
-   &,'I','  (10**(-6)   '&
-   &,'I','  (10**(-6)   '&
-   &,'I','  (10**(-6)   ',' I'
+   & 'I             FUS=',ZLFTT &
+   & ,'II','              '&
+   & ,'I','              '&
+   & ,'I','  (10**(-6)   '&
+   & ,'I','  (10**(-6)   '&
+   & ,'I','  (10**(-6)   ',' I'  
   WRITE(NULOUT,'(20A)')&
-   &'I                       '&
-   &,'II','  (J/M**2)    '&
-   &,'I','  (J/M**2)    '&
-   &,'I','   KG/M**2)   '&
-   &,'I','   KG/M**2)   '&
-   &,'I','   KG/M**2)   ',' I'
+   & 'I                       '&
+   & ,'II','  (J/M**2)    '&
+   & ,'I','  (J/M**2)    '&
+   & ,'I','   KG/M**2)   '&
+   & ,'I','   KG/M**2)   '&
+   & ,'I','   KG/M**2)   ',' I'  
   WRITE(NULOUT,6000)
   WRITE(NULOUT,6000)
   WRITE(NULOUT,'(A,5(2A,F11.0,A),A)')&
-   &'I   VALEURS INITIALES   '&
-   &,'II','  ',ZCT0,' '&
-   &,'I','  ',ZKK0,' '&
-   &,'I','  ',ZQV0*ZQNORM,' '&
-   &,'I','  ',ZQL0*ZQNORM,' '&
-   &,'I','  ',ZQN0*ZQNORM,' ',' I'
+   & 'I   VALEURS INITIALES   '&
+   & ,'II','  ',ZCT0,' '&
+   & ,'I','  ',ZKK0,' '&
+   & ,'I','  ',ZQV0*ZQNORM,' '&
+   & ,'I','  ',ZQL0*ZQNORM,' '&
+   & ,'I','  ',ZQN0*ZQNORM,' ',' I'  
   WRITE(NULOUT,6000)
   WRITE(NULOUT,'(A,5(2A,F11.0,A),A)')&
-   &'I   VALEURS FINALES     '&
-   &,'II','  ',ZCT1,' '&
-   &,'I','  ',ZKK1,' '&
-   &,'I','  ',ZQV1*ZQNORM,' '&
-   &,'I','  ',ZQL1*ZQNORM,' '&
-   &,'I','  ',ZQN1*ZQNORM,' ',' I'
+   & 'I   VALEURS FINALES     '&
+   & ,'II','  ',ZCT1,' '&
+   & ,'I','  ',ZKK1,' '&
+   & ,'I','  ',ZQV1*ZQNORM,' '&
+   & ,'I','  ',ZQL1*ZQNORM,' '&
+   & ,'I','  ',ZQN1*ZQNORM,' ',' I'  
   WRITE(NULOUT,6000)
   WRITE(NULOUT,'(20A)')&
-   &'I                       '&
-   &,'II','              '&
-   &,'I','              '&
-   &,'I','  (10**(-6)   '&
-   &,'I','  (10**(-6)   '&
-   &,'I','  (10**(-6)   '&
-   &,' I'
+   & 'I                       '&
+   & ,'II','              '&
+   & ,'I','              '&
+   & ,'I','  (10**(-6)   '&
+   & ,'I','  (10**(-6)   '&
+   & ,'I','  (10**(-6)   '&
+   & ,' I'  
   WRITE(NULOUT,'(20A)')&
-   &'I                       '&
-   &,'II','   (W/M**2)   '&
-   &,'I','   (W/M**2)   '&
-   &,'I','  KG/M**2/S)  '&
-   &,'I','  KG/M**2/S)  '&
-   &,'I','  KG/M**2/S)  '&
-   &,' I'
+   & 'I                       '&
+   & ,'II','   (W/M**2)   '&
+   & ,'I','   (W/M**2)   '&
+   & ,'I','  KG/M**2/S)  '&
+   & ,'I','  KG/M**2/S)  '&
+   & ,'I','  KG/M**2/S)  '&
+   & ,' I'  
   WRITE(NULOUT,6000)
   WRITE(NULOUT,'(A,5(2A,F11.5,A),A)')&
-   &'I   FLUX MOYEN          '&
-   &,'II','  ',(ZCT1-ZCT0)*ZUSSSS,' '&
-   &,'I','  ',(ZKK1-ZKK0)*ZUSSSS,' '&
-   &,'I','  ',ZQNORM*(ZQV1-ZQV0)*ZUSSSS,' '&
-   &,'I','  ',ZQNORM*(ZQL1-ZQL0)*ZUSSSS,' '&
-   &,'I','  ',ZQNORM*(ZQN1-ZQN0)*ZUSSSS,' '&
-   &,' I'
+   & 'I   FLUX MOYEN          '&
+   & ,'II','  ',(ZCT1-ZCT0)*ZUSSSS,' '&
+   & ,'I','  ',(ZKK1-ZKK0)*ZUSSSS,' '&
+   & ,'I','  ',ZQNORM*(ZQV1-ZQV0)*ZUSSSS,' '&
+   & ,'I','  ',ZQNORM*(ZQL1-ZQL0)*ZUSSSS,' '&
+   & ,'I','  ',ZQNORM*(ZQN1-ZQN0)*ZUSSSS,' '&
+   & ,' I'  
   WRITE(NULOUT,6000)
   WRITE(NULOUT,'(A,5(2A,F11.5,A),A)')&
-   &'I   TERMES RESIDUELS    '&
-   &,'II','  ',ZBCT*ZUSSSS,' '&
-   &,'I','  ',ZBKK*ZUSSSS,' '&
-   &,'I','  ',ZQNORM*ZBQV*ZUSSSS,' '&
-   &,'I','  ',ZQNORM*ZBQL*ZUSSSS,' '&
-   &,'I','  ',ZQNORM*ZBQN*ZUSSSS,' '&
-   &,' I'
+   & 'I   TERMES RESIDUELS    '&
+   & ,'II','  ',ZBCT*ZUSSSS,' '&
+   & ,'I','  ',ZBKK*ZUSSSS,' '&
+   & ,'I','  ',ZQNORM*ZBQV*ZUSSSS,' '&
+   & ,'I','  ',ZQNORM*ZBQL*ZUSSSS,' '&
+   & ,'I','  ',ZQNORM*ZBQN*ZUSSSS,' '&
+   & ,' I'  
   WRITE(NULOUT,6000)
   WRITE(NULOUT,6000)
   WRITE(NULOUT,'(A,(2A,F11.5,A),4(2A),A)')&
-   &'I    I SOLAIRE ALTITUDE '&
-   &,'II','  ',ZCTRAS0*ZUSSSS,' '&
-   &,'I','              '&
-   &,'I','              '&
-   &,'I','              '&
-   &,'I','              '&
-   &,' I'
+   & 'I    I SOLAIRE ALTITUDE '&
+   & ,'II','  ',ZCTRAS0*ZUSSSS,' '&
+   & ,'I','              '&
+   & ,'I','              '&
+   & ,'I','              '&
+   & ,'I','              '&
+   & ,' I'  
   WRITE(NULOUT,'(A,(2A,F11.5,A),4(2A),A)')&
-   &'I RAY- THERMIQ ALTITUDE '&
-   &,'II','  ',ZCTRAT0*ZUSSSS,' '&
-   &,'I','              '&
-   &,'I','              '&
-   &,'I','              '&
-   &,'I','              '&
-   &,' I'
+   & 'I RAY- THERMIQ ALTITUDE '&
+   & ,'II','  ',ZCTRAT0*ZUSSSS,' '&
+   & ,'I','              '&
+   & ,'I','              '&
+   & ,'I','              '&
+   & ,'I','              '&
+   & ,' I'  
   WRITE(NULOUT,'(A,(2A,F11.5,A),4(2A),A)')&
-   &'I    I SOLAIRE SURFACE  '&
-   &,'II','  ',-ZCTRASS*ZUSSSS,' '&
-   &,'I','              '&
-   &,'I','              '&
-   &,'I','              '&
-   &,'I','              '&
-   &,' I'
+   & 'I    I SOLAIRE SURFACE  '&
+   & ,'II','  ',-ZCTRASS*ZUSSSS,' '&
+   & ,'I','              '&
+   & ,'I','              '&
+   & ,'I','              '&
+   & ,'I','              '&
+   & ,' I'  
   WRITE(NULOUT,'(A,(2A,F11.5,A),4(2A),A)')&
-   &'I    I THERMIQ SURFACE  '&
-   &,'II','  ',-ZCTRATS*ZUSSSS,' '&
-   &,'I','              '&
-   &,'I','              '&
-   &,'I','              '&
-   &,'I','              '&
-   &,' I'
+   & 'I    I THERMIQ SURFACE  '&
+   & ,'II','  ',-ZCTRATS*ZUSSSS,' '&
+   & ,'I','              '&
+   & ,'I','              '&
+   & ,'I','              '&
+   & ,'I','              '&
+   & ,' I'  
   WRITE(NULOUT,6000)
   WRITE(NULOUT,'(A,2(2A,F11.5,A),3(2A),A)')&
-   &'I     I DISSIPATION     '&
-   &,'II','  ',-ZKKDIT*ZUSSSS,' '&
-   &,'I','  ',ZKKDIT*ZUSSSS,' '&
-   &,'I','              '&
-   &,'I','              '&
-   &,'I','              '&
-   &,' I'
+   & 'I     I DISSIPATION     '&
+   & ,'II','  ',-ZKKDIT*ZUSSSS,' '&
+   & ,'I','  ',ZKKDIT*ZUSSSS,' '&
+   & ,'I','              '&
+   & ,'I','              '&
+   & ,'I','              '&
+   & ,' I'  
   WRITE(NULOUT,'(A,(2A,F11.5,A),4(2A),A)')&
-   &'I  TUR- CHAL. SENSIBLE  '&
-   &,'II','  ',ZCTFT*ZUSSSS,' '&
-   &,'I','              '&
-   &,'I','              '&
-   &,'I','              '&
-   &,'I','              '&
-   &,' I'
+   & 'I  TUR- CHAL. SENSIBLE  '&
+   & ,'II','  ',ZCTFT*ZUSSSS,' '&
+   & ,'I','              '&
+   & ,'I','              '&
+   & ,'I','              '&
+   & ,'I','              '&
+   & ,' I'  
   WRITE(NULOUT,'(5A,(2A,F11.5,A),2(2A),A)')&
-   &'I     I CHAL. LATENTE   '&
-   &,'II','              '&
-   &,'I','              '&
-   &,'I','  ',ZQNORM*ZQVFT*ZUSSSS,' '&
-   &,'I','              '&
-   &,'I','              '&
-   &,' I'
+   & 'I     I CHAL. LATENTE   '&
+   & ,'II','              '&
+   & ,'I','              '&
+   & ,'I','  ',ZQNORM*ZQVFT*ZUSSSS,' '&
+   & ,'I','              '&
+   & ,'I','              '&
+   & ,' I'  
   WRITE(NULOUT,'(5A,3(2A,F11.5,A),A)')&
-   &'I     I DONT Q NEGATIF  '&
-   &,'II','              '&
-   &,'I','              '&
-   &,'I','  ',ZQNORM*ZQVFNG*ZUSSSS,' '&
-   &,'I','  ',ZQNORM*ZQLFNG*ZUSSSS,' '&
-   &,'I','  ',ZQNORM*ZQNFNG*ZUSSSS,' '&
-   &,' I'
+   & 'I     I DONT Q NEGATIF  '&
+   & ,'II','              '&
+   & ,'I','              '&
+   & ,'I','  ',ZQNORM*ZQVFNG*ZUSSSS,' '&
+   & ,'I','  ',ZQNORM*ZQLFNG*ZUSSSS,' '&
+   & ,'I','  ',ZQNORM*ZQNFNG*ZUSSSS,' '&
+   & ,' I'  
   WRITE(NULOUT,6000)
   WRITE(NULOUT,'(A,(A,F11.5,A),A,3(A,F11.5,A),A)')&
-   &'I     I MELANGE TURB.   '&
-   &,'II  ',ZCTFTC*ZUSSSS,' '&
-   &,'I              '&
-   &,'I  ',ZQNORM*ZQVFTC*ZUSSSS,' '&
-   &,'I  ',ZQNORM*ZQLFTC*ZUSSSS,' '&
-   &,'I  ',ZQNORM*ZQNFTC*ZUSSSS,' '&
-   &,' I'
+   & 'I     I MELANGE TURB.   '&
+   & ,'II  ',ZCTFTC*ZUSSSS,' '&
+   & ,'I              '&
+   & ,'I  ',ZQNORM*ZQVFTC*ZUSSSS,' '&
+   & ,'I  ',ZQNORM*ZQLFTC*ZUSSSS,' '&
+   & ,'I  ',ZQNORM*ZQNFTC*ZUSSSS,' '&
+   & ,' I'  
   WRITE(NULOUT,'(A,2(A,F11.5,A),4A)')&
-   &'I     I DISSIPATION     '&
-   &,'II  ',-ZKKDIC*ZUSSSS,' '&
-   &,'I  ',ZKKDIC*ZUSSSS,' '&
-   &,'I              '&
-   &,'I              '&
-   &,'I              '&
-   &,' I'
+   & 'I     I DISSIPATION     '&
+   & ,'II  ',-ZKKDIC*ZUSSSS,' '&
+   & ,'I  ',ZKKDIC*ZUSSSS,' '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,' I'  
   WRITE(NULOUT,'(A,(2A,F11.5,A),2A,2(2A,F11.5,A),2A,A)')&
-   &'I CONV- CONDENS. LIQ.   '&
-   &,'II','  ',ZCTPCL*ZUSSSS,' '&
-   &,'I','              '&
-   &,'I','  ',ZQNORM*ZQTCCL*ZUSSSS,' '&
-   &,'I','  ',-ZQNORM*ZQTCCL*ZUSSSS,' '&
-   &,'I','              '&
-   &,' I'
+   & 'I CONV- CONDENS. LIQ.   '&
+   & ,'II','  ',ZCTPCL*ZUSSSS,' '&
+   & ,'I','              '&
+   & ,'I','  ',ZQNORM*ZQTCCL*ZUSSSS,' '&
+   & ,'I','  ',-ZQNORM*ZQTCCL*ZUSSSS,' '&
+   & ,'I','              '&
+   & ,' I'  
   WRITE(NULOUT,'(4A,(A,F11.5,A),2A)')&
-   &'I     I PRECIPI. LIQ.   '&
-   &,'II              '&
-   &,'I              '&
-   &,'I              '&
-   &,'I  ',ZQNORM*ZQTPCL*ZUSSSS,' '&
-   &,'I              '&
-   &,' I'
+   & 'I     I PRECIPI. LIQ.   '&
+   & ,'II              '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,'I  ',ZQNORM*ZQTPCL*ZUSSSS,' '&
+   & ,'I              '&
+   & ,' I'  
   WRITE(NULOUT,'(A,3((A,F11.5,A),A))')&
-   &'I     I CONDENS. NEI.   '&
-   &,'II  ',ZCTPCN*ZUSSSS,' '&
-   &,'I              '&
-   &,'I  ',ZQNORM*ZQTCCN*ZUSSSS,' '&
-   &,'I              '&
-   &,'I  ',-ZQNORM*ZQTCCN*ZUSSSS,' '&
-   &,' I'
+   & 'I     I CONDENS. NEI.   '&
+   & ,'II  ',ZCTPCN*ZUSSSS,' '&
+   & ,'I              '&
+   & ,'I  ',ZQNORM*ZQTCCN*ZUSSSS,' '&
+   & ,'I              '&
+   & ,'I  ',-ZQNORM*ZQTCCN*ZUSSSS,' '&
+   & ,' I'  
   WRITE(NULOUT,'(5A,(A,F11.5,A),A)')&
-   &'I     I PRECIPI. NEI.   '&
-   &,'II              '&
-   &,'I              '&
-   &,'I              '&
-   &,'I              '&
-   &,'I  ',ZQNORM*ZQTPCN*ZUSSSS,' '&
-   &,' I'
+   & 'I     I PRECIPI. NEI.   '&
+   & ,'II              '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,'I  ',ZQNORM*ZQTPCN*ZUSSSS,' '&
+   & ,' I'  
   WRITE(NULOUT,'(A,(A,F11.5,A),5A)')&
-   &'I     I CHA. SENS. LIQ. '&
-   &,'II  ',ZCTCCL*ZUSSSS,' '&
-   &,'I              '&
-   &,'I              '&
-   &,'I              '&
-   &,'I              '&
-   &,' I'
+   & 'I     I CHA. SENS. LIQ. '&
+   & ,'II  ',ZCTCCL*ZUSSSS,' '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,' I'  
   WRITE(NULOUT,'(A,(A,F11.5,A),5A)')&
-   &'I     I CHA. SENS. NEI. '&
-   &,'II  ',ZCTCCN*ZUSSSS,' '&
-   &,'I              '&
-   &,'I              '&
-   &,'I              '&
-   &,'I              '&
-   &,' I'
+   & 'I     I CHA. SENS. NEI. '&
+   & ,'II  ',ZCTCCN*ZUSSSS,' '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,' I'  
   IF(LHDADD) THEN
     WRITE(NULOUT,'(20A)')&
-     &'I     I  DONT           '&
-     &,'II','              '&
-     &,'I','              '&
-     &,'I','              '&
-     &,'I','              '&
-     &,'I','              '&
-     &,' I'
+     & 'I     I  DONT           '&
+     & ,'II','              '&
+     & ,'I','              '&
+     & ,'I','              '&
+     & ,'I','              '&
+     & ,'I','              '&
+     & ,' I'  
     WRITE(NULOUT,'(A,(A,F11.5,A),A,(A,F11.5,A),3A)')&
-     &'I     I FORMATION   LIQ.'&
-     &,'II  ',ZCTPCLF*ZUSSSS,' '&
-     &,'I              '&
-     &,'I  ',ZQNORM*ZQTPCLF*ZUSSSS,' '&
-     &,'I              '&
-     &,'I              '&
-     &,' I'
+     & 'I     I FORMATION   LIQ.'&
+     & ,'II  ',ZCTPCLF*ZUSSSS,' '&
+     & ,'I              '&
+     & ,'I  ',ZQNORM*ZQTPCLF*ZUSSSS,' '&
+     & ,'I              '&
+     & ,'I              '&
+     & ,' I'  
     WRITE(NULOUT,'(A,(A,F11.5,A),A,(A,F11.5,A),3A)')&
-     &'I     I EVAPORATION LIQ.'&
-     &,'II  ',ZCTPCLE*ZUSSSS,' '&
-     &,'I              '&
-     &,'I  ',ZQNORM*ZQTPCLE*ZUSSSS,' '&
-     &,'I              '&
-     &,'I              '&
-     &,' I'
+     & 'I     I EVAPORATION LIQ.'&
+     & ,'II  ',ZCTPCLE*ZUSSSS,' '&
+     & ,'I              '&
+     & ,'I  ',ZQNORM*ZQTPCLE*ZUSSSS,' '&
+     & ,'I              '&
+     & ,'I              '&
+     & ,' I'  
     WRITE(NULOUT,'(A,(A,F11.5,A),A,(A,F11.5,A),3A)')&
-     &'I     I FORMATION   NEI.'&
-     &,'II  ',ZCTPCNF*ZUSSSS,' '&
-     &,'I              '&
-     &,'I  ',ZQNORM*ZQTPCNF*ZUSSSS,' '&
-     &,'I              '&
-     &,'I              '&
-     &,' I'
+     & 'I     I FORMATION   NEI.'&
+     & ,'II  ',ZCTPCNF*ZUSSSS,' '&
+     & ,'I              '&
+     & ,'I  ',ZQNORM*ZQTPCNF*ZUSSSS,' '&
+     & ,'I              '&
+     & ,'I              '&
+     & ,' I'  
     WRITE(NULOUT,'(A,(A,F11.5,A),A,(A,F11.5,A),3A)')&
-     &'I     I EVAPORATION NEI.'&
-     &,'II  ',ZCTPCNE*ZUSSSS,' '&
-     &,'I              '&
-     &,'I  ',ZQNORM*ZQTPCNE*ZUSSSS,' '&
-     &,'I              '&
-     &,'I              '&
-     &,' I'
+     & 'I     I EVAPORATION NEI.'&
+     & ,'II  ',ZCTPCNE*ZUSSSS,' '&
+     & ,'I              '&
+     & ,'I  ',ZQNORM*ZQTPCNE*ZUSSSS,' '&
+     & ,'I              '&
+     & ,'I              '&
+     & ,' I'  
     WRITE(NULOUT,'(A,(A,F11.5,A),A,(A,F11.5,A),3A)')&
-     &'I     I FONTE           '&
-     &,'II  ',ZCTCFON*ZUSSSS,' '&
-     &,'I              '&
-     &,'I  ',ZQNORM*ZQVCFON*ZUSSSS,' '&
-     &,'I              '&
-     &,'I              '&
-     &,' I'
+     & 'I     I FONTE           '&
+     & ,'II  ',ZCTCFON*ZUSSSS,' '&
+     & ,'I              '&
+     & ,'I  ',ZQNORM*ZQVCFON*ZUSSSS,' '&
+     & ,'I              '&
+     & ,'I              '&
+     & ,' I'  
   ENDIF
   WRITE(NULOUT,6000)
   WRITE(NULOUT,'(A,(2A,F11.5,A),2A,2(2A,F11.5,A),2A,A)')&
-   &'I     I CONDENS. LIQ.   '&
-   &,'II','  ',ZCTPSL*ZUSSSS,' '&
-   &,'I','              '&
-   &,'I','  ',ZQNORM*ZQTCSL*ZUSSSS,' '&
-   &,'I','  ',-ZQNORM*ZQTCSL*ZUSSSS,' '&
-   &,'I','              '&
-   &,' I'
+   & 'I     I CONDENS. LIQ.   '&
+   & ,'II','  ',ZCTPSL*ZUSSSS,' '&
+   & ,'I','              '&
+   & ,'I','  ',ZQNORM*ZQTCSL*ZUSSSS,' '&
+   & ,'I','  ',-ZQNORM*ZQTCSL*ZUSSSS,' '&
+   & ,'I','              '&
+   & ,' I'  
   WRITE(NULOUT,'(4A,(A,F11.5,A),2A)')&
-   &'I STRA- PRECIPI. LIQ.   '&
-   &,'II              '&
-   &,'I              '&
-   &,'I              '&
-   &,'I  ',ZQNORM*ZQTPSL*ZUSSSS,' '&
-   &,'I              '&
-   &,' I'
+   & 'I STRA- PRECIPI. LIQ.   '&
+   & ,'II              '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,'I  ',ZQNORM*ZQTPSL*ZUSSSS,' '&
+   & ,'I              '&
+   & ,' I'  
   WRITE(NULOUT,'(A,3((A,F11.5,A),A))')&
-   &'I     I CONDENS. NEI.   '&
-   &,'II  ',ZCTPSN*ZUSSSS,' '&
-   &,'I              '&
-   &,'I  ',ZQNORM*ZQTCSN*ZUSSSS,' '&
-   &,'I              '&
-   &,'I  ',-ZQNORM*ZQTCSN*ZUSSSS,' '&
-   &,' I'
+   & 'I     I CONDENS. NEI.   '&
+   & ,'II  ',ZCTPSN*ZUSSSS,' '&
+   & ,'I              '&
+   & ,'I  ',ZQNORM*ZQTCSN*ZUSSSS,' '&
+   & ,'I              '&
+   & ,'I  ',-ZQNORM*ZQTCSN*ZUSSSS,' '&
+   & ,' I'  
   WRITE(NULOUT,'(5A,(A,F11.5,A),A)')&
-   &'I     I PRECIPI. NEI.   '&
-   &,'II              '&
-   &,'I              '&
-   &,'I              '&
-   &,'I              '&
-   &,'I  ',ZQNORM*ZQTPSN*ZUSSSS,' '&
-   &,' I'
+   & 'I     I PRECIPI. NEI.   '&
+   & ,'II              '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,'I  ',ZQNORM*ZQTPSN*ZUSSSS,' '&
+   & ,' I'  
   WRITE(NULOUT,'(A,(A,F11.5,A),5A)')&
-   &'I     I CHA. SENS. LIQ. '&
-   &,'II  ',ZCTCSL*ZUSSSS,' '&
-   &,'I              '&
-   &,'I              '&
-   &,'I              '&
-   &,'I              '&
-   &,' I'
+   & 'I     I CHA. SENS. LIQ. '&
+   & ,'II  ',ZCTCSL*ZUSSSS,' '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,' I'  
   WRITE(NULOUT,'(A,(A,F11.5,A),5A)')&
-   &'I     I CHA. SENS. NEI. '&
-   &,'II  ',ZCTCSN*ZUSSSS,' '&
-   &,'I              '&
-   &,'I              '&
-   &,'I              '&
-   &,'I              '&
-   &,' I'
+   & 'I     I CHA. SENS. NEI. '&
+   & ,'II  ',ZCTCSN*ZUSSSS,' '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,' I'  
   IF(LHDADD) THEN
     WRITE(NULOUT,'(20A)')&
-     &'I     I  DONT           '&
-     &,'II','              '&
-     &,'I','              '&
-     &,'I','              '&
-     &,'I','              '&
-     &,'I','              '&
-     &,' I'
+     & 'I     I  DONT           '&
+     & ,'II','              '&
+     & ,'I','              '&
+     & ,'I','              '&
+     & ,'I','              '&
+     & ,'I','              '&
+     & ,' I'  
     WRITE(NULOUT,'(A,(A,F11.5,A),A,(A,F11.5,A),3A)')&
-     &'I     I FORMATION   LIQ.'&
-     &,'II  ',ZCTPSLF*ZUSSSS,' '&
-     &,'I              '&
-     &,'I  ',ZQNORM*ZQTPSLF*ZUSSSS,' '&
-     &,'I              '&
-     &,'I              '&
-     &,' I'
+     & 'I     I FORMATION   LIQ.'&
+     & ,'II  ',ZCTPSLF*ZUSSSS,' '&
+     & ,'I              '&
+     & ,'I  ',ZQNORM*ZQTPSLF*ZUSSSS,' '&
+     & ,'I              '&
+     & ,'I              '&
+     & ,' I'  
     WRITE(NULOUT,'(A,(A,F11.5,A),A,(A,F11.5,A),3A)')&
-     &'I     I EVAPORATION LIQ.'&
-     &,'II  ',ZCTPSLE*ZUSSSS,' '&
-     &,'I              '&
-     &,'I  ',ZQNORM*ZQTPSLE*ZUSSSS,' '&
-     &,'I              '&
-     &,'I              '&
-     &,' I'
+     & 'I     I EVAPORATION LIQ.'&
+     & ,'II  ',ZCTPSLE*ZUSSSS,' '&
+     & ,'I              '&
+     & ,'I  ',ZQNORM*ZQTPSLE*ZUSSSS,' '&
+     & ,'I              '&
+     & ,'I              '&
+     & ,' I'  
     WRITE(NULOUT,'(A,(A,F11.5,A),A,(A,F11.5,A),3A)')&
-     &'I     I FORMATION   NEI.'&
-     &,'II  ',ZCTPSNF*ZUSSSS,' '&
-     &,'I              '&
-     &,'I  ',ZQNORM*ZQTPSNF*ZUSSSS,' '&
-     &,'I              '&
-     &,'I              '&
-     &,' I'
+     & 'I     I FORMATION   NEI.'&
+     & ,'II  ',ZCTPSNF*ZUSSSS,' '&
+     & ,'I              '&
+     & ,'I  ',ZQNORM*ZQTPSNF*ZUSSSS,' '&
+     & ,'I              '&
+     & ,'I              '&
+     & ,' I'  
     WRITE(NULOUT,'(A,(A,F11.5,A),A,(A,F11.5,A),3A)')&
-     &'I     I EVAPORATION NEI.'&
-     &,'II  ',ZCTPSNE*ZUSSSS,' '&
-     &,'I              '&
-     &,'I  ',ZQNORM*ZQTPSNE*ZUSSSS,' '&
-     &,'I              '&
-     &,'I              '&
-     &,' I'
+     & 'I     I EVAPORATION NEI.'&
+     & ,'II  ',ZCTPSNE*ZUSSSS,' '&
+     & ,'I              '&
+     & ,'I  ',ZQNORM*ZQTPSNE*ZUSSSS,' '&
+     & ,'I              '&
+     & ,'I              '&
+     & ,' I'  
     WRITE(NULOUT,'(A,(A,F11.5,A),A,(A,F11.5,A),3A)')&
-     &'I     I FONTE           '&
-     &,'II  ',ZCTSFON*ZUSSSS,' '&
-     &,'I              '&
-     &,'I  ',ZQNORM*ZQVSFON*ZUSSSS,' '&
-     &,'I              '&
-     &,'I              '&
-     &,' I'
+     & 'I     I FONTE           '&
+     & ,'II  ',ZCTSFON*ZUSSSS,' '&
+     & ,'I              '&
+     & ,'I  ',ZQNORM*ZQVSFON*ZUSSSS,' '&
+     & ,'I              '&
+     & ,'I              '&
+     & ,' I'  
   ENDIF
   WRITE(NULOUT,6000)
   WRITE(NULOUT,'(A,2(A,F11.5,A),4A)')&
-   &'I PREC- EN. POT. ET CIN.'&
-   &,'II  ',ZCTCOP*ZUSSSS,' '&
-   &,'I  ',ZKKFDM*ZUSSSS,' '&
-   &,'I              '&
-   &,'I              '&
-   &,'I              '&
-   &,' I'
+   & 'I PREC- EN. POT. ET CIN.'&
+   & ,'II  ',ZCTCOP*ZUSSSS,' '&
+   & ,'I  ',ZKKFDM*ZUSSSS,' '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,' I'  
   WRITE(NULOUT,6000)
   WRITE(NULOUT,'(A,2(A,F11.5,A),5A)')&
-   &'I   ONDES DE RELIEF     '&
-   &,'II  ',-ZKKDID*ZUSSSS,' '&
-   &,'I  ',ZKKDID*ZUSSSS,' '&
-   &,'I              '&
-   &,'I              '&
-   &,'I              '&
-   &,' I'
+   & 'I   ONDES DE RELIEF     '&
+   & ,'II  ',-ZKKDID*ZUSSSS,' '&
+   & ,'I  ',ZKKDID*ZUSSSS,' '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,' I'  
   WRITE(NULOUT,6000)
   WRITE(NULOUT,'(A,(A,F11.5,A),5A)')&
-   &'I      I BILAN          '&
-   &,'II  ',ZBCOV*ZUSSSS,' '&
-   &,'I              '&
-   &,'I              '&
-   &,'I              '&
-   &,'I              '&
-   &,' I'
+   & 'I      I BILAN          '&
+   & ,'II  ',ZBCOV*ZUSSSS,' '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,' I'  
   WRITE(NULOUT,'(7A)')&
-   &'I ADIAB- DONT           '&
-   &,'II              '&
-   &,'I              '&
-   &,'I              '&
-   &,'I              '&
-   &,'I              '&
-   &,' I'
+   & 'I ADIAB- DONT           '&
+   & ,'II              '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,' I'  
   WRITE(NULOUT,'(A,(A,F11.5,A),5A)')&
-   &'I      I FLUX HOR. EP.  '&
-   &,'II  ',-ZEPDH*ZUSSSS,' '&
-   &,'I              '&
-   &,'I              '&
-   &,'I              '&
-   &,'I              '&
-   &,' I'
+   & 'I      I FLUX HOR. EP.  '&
+   & ,'II  ',-ZEPDH*ZUSSSS,' '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,' I'  
   WRITE(NULOUT,'(A,(A,F11.5,A),5A)')&
-   &'I      I FLUX VER. EP.  '&
-   &,'II  ',-ZEPFD*ZUSSSS,' '&
-   &,'I              '&
-   &,'I              '&
-   &,'I              '&
-   &,'I              '&
-   &,' I'
+   & 'I      I FLUX VER. EP.  '&
+   & ,'II  ',-ZEPFD*ZUSSSS,' '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,' I'  
   WRITE(NULOUT,'(2A,1(A,F11.5,A),4A)')&
-   &'I      I TRAV. F. PRES. '&
-   &,'II              '&
-   &,'I  ',ZKKCOV*ZUSSSS,' '&
-   &,'I              '&
-   &,'I              '&
-   &,'I              '&
-   &,' I'
+   & 'I      I TRAV. F. PRES. '&
+   & ,'II              '&
+   & ,'I  ',ZKKCOV*ZUSSSS,' '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,' I'  
   WRITE(NULOUT,'(A,(A,F11.5,A),5A)')&
-   &'I      I CONV. AD.-INT. '&
-   &,'II  ',ZCTCOV*ZUSSSS,' '&
-   &,'I              '&
-   &,'I              '&
-   &,'I              '&
-   &,'I              '&
-   &,' I'
+   & 'I      I CONV. AD.-INT. '&
+   & ,'II  ',ZCTCOV*ZUSSSS,' '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,'I              '&
+   & ,' I'  
   WRITE(NULOUT,6000)
   WRITE(NULOUT,'(A,5(A,F11.5,A),A)')&
-   &'I DYN- FLUX HORIZONT.   '&
-   &,'II  ',ZCTDH*ZUSSSS,' '&
-   &,'I  ',ZKKDH*ZUSSSS,' '&
-   &,'I  ',ZQNORM*ZQVDH*ZUSSSS,' '&
-   &,'I  ',ZQNORM*ZQLDH*ZUSSSS,' '&
-   &,'I  ',ZQNORM*ZQNDH*ZUSSSS,' '&
-   &,' I'
+   & 'I DYN- FLUX HORIZONT.   '&
+   & ,'II  ',ZCTDH*ZUSSSS,' '&
+   & ,'I  ',ZKKDH*ZUSSSS,' '&
+   & ,'I  ',ZQNORM*ZQVDH*ZUSSSS,' '&
+   & ,'I  ',ZQNORM*ZQLDH*ZUSSSS,' '&
+   & ,'I  ',ZQNORM*ZQNDH*ZUSSSS,' '&
+   & ,' I'  
   WRITE(NULOUT,'(A,5(A,F11.5,A),A)')&
-   &'I    I FLUX VERTICAL    '&
-   &,'II  ',ZCTFD*ZUSSSS,' '&
-   &,'I  ',ZKKFD*ZUSSSS*ZUSSSS,' '&
-   &,'I  ',ZQNORM*ZQVFD*ZUSSSS,' '&
-   &,'I  ',ZQNORM*ZQLFD*ZUSSSS,' '&
-   &,'I  ',ZQNORM*ZQNFD*ZUSSSS,' '&
-   &,' I'
+   & 'I    I FLUX VERTICAL    '&
+   & ,'II  ',ZCTFD*ZUSSSS,' '&
+   & ,'I  ',ZKKFD*ZUSSSS*ZUSSSS,' '&
+   & ,'I  ',ZQNORM*ZQVFD*ZUSSSS,' '&
+   & ,'I  ',ZQNORM*ZQLFD*ZUSSSS,' '&
+   & ,'I  ',ZQNORM*ZQNFD*ZUSSSS,' '&
+   & ,' I'  
   WRITE(NULOUT,6000)
 
 !     - LIGNE DE SEPARATION
@@ -1248,8 +1241,8 @@ IF ( LHDHKS ) THEN
   WRITE (NULOUT,*) ' I   - BILAN DE MASSE ',' (10**(-6)  KG/M**2) '
   WRITE (NULOUT,*) ' '
   WRITE (NULOUT,5020) ZMNORM*ZMAR0, ZMNORM*ZMARDH,&
-   &ZMNORM*ZMARFD0, ZMNORM*ZMARFDS, ZMNORM*ZMARFP0,&
-   &ZMNORM*ZMARFPS, ZMNORM*ZMAR1, ZMNORM*ZBMAR
+   & ZMNORM*ZMARFD0, ZMNORM*ZMARFDS, ZMNORM*ZMARFP0,&
+   & ZMNORM*ZMARFPS, ZMNORM*ZMAR1, ZMNORM*ZBMAR  
 
 !    -------------------------------------------------------
 !*    TABLEAU-VARIABLES DIAGNOSTIQUES INITIALES ET FINALES.
@@ -1259,13 +1252,13 @@ IF ( LHDHKS ) THEN
   WRITE(NULOUT,'(A,72(''-''))') 'DDH'
   WRITE(NULOUT,'(A,73X,A)') 'I','I'
   WRITE(NULOUT,'(A,F9.3,3A,1X,A)')&
-   &'I HEURE=',ZHEURE,'H '&
-   &,'DDH * VAR. DIAGNOSTIQUES, DOMAINE ',CLDOM,'I'
+   & 'I HEURE=',ZHEURE,'H '&
+   & ,'DDH * VAR. DIAGNOSTIQUES, DOMAINE ',CLDOM,'I'  
   WRITE(NULOUT,'(A,73X,A)') 'I','I'
   WRITE(NULOUT,'(A,73(''-''),A)') 'I','I'
   WRITE(NULOUT,'(3A)')&
-   &'I   VARIABLE   I      VALEUR INITIALE       I'&
-   &,'        VALEUR FINALE        I'
+   & 'I   VARIABLE   I      VALEUR INITIALE       I'&
+   & ,'        VALEUR FINALE        I'  
   WRITE(NULOUT,'(A,73(''-''),A)') 'I','I'
 
 !     VITESSE VERTICALE EN COORDONNEE PRESSION.
@@ -1275,8 +1268,8 @@ IF ( LHDHKS ) THEN
   IDHCV=NDHCV
   ZOM1=ZDHIV(IDHCV+10+NHDQLNVA+NHDPASVA)/ZDHIV(IDHCV+1)
   WRITE(NULOUT,'(A,2(E17.10,A))')&
-   &'I  OMEGA (P/S) I     ',ZOM0,'      I      '&
-   &,ZOM1,'      I'
+   & 'I  OMEGA (P/S) I     ',ZOM0,'      I      '&
+   & ,ZOM1,'      I'  
 
 !     NEBULOSITE TOTALE LOCALE.
 
@@ -1285,8 +1278,8 @@ IF ( LHDHKS ) THEN
   IDHCV=NDHCV
   ZNT1=ZDHIV(IDHCV+9+NHDQLNVA+NHDPASVA)/ZDHIV(IDHCV+1)
   WRITE(NULOUT,'(A,2(E17.10,A))')&
-   &'I  NEBULOSITE  I     ',ZNT0,'      I      '&
-   &,ZNT1,'      I'
+   & 'I  NEBULOSITE  I     ',ZNT0,'      I      '&
+   & ,ZNT1,'      I'  
 
 !     HUMIDITE RELATIVE.
 
@@ -1295,8 +1288,8 @@ IF ( LHDHKS ) THEN
   IDHCV=NDHCV
   ZHR1=ZDHIV(IDHCV+8)/ZDHIV(IDHCV+1)
   WRITE(NULOUT,'(A,2(E17.10,A))')&
-   &'I  HUM. RELAT. I     ',ZHR0,'      I      '&
-   &,ZHR1,'      I'
+   & 'I  HUM. RELAT. I     ',ZHR0,'      I      '&
+   & ,ZHR1,'      I'  
 
 !     VARIABLES PASSIVES.
 
@@ -1307,8 +1300,8 @@ IF ( LHDHKS ) THEN
       IDHCV=NDHCV
       ZPASS1=ZDHIV(IDHCV+9+NHDQLNVA+JJPASS-1)
       WRITE(NULOUT,'(A,I2.2,A,2(E17.10,A))')&
-       &'I  PASS ',JJPASS,'     I     ',ZPASS0,'      I      '&
-       &,ZPASS1,'      I'
+       & 'I  PASS ',JJPASS,'     I     ',ZPASS0,'      I      '&
+       & ,ZPASS1,'      I'  
     ENDDO
   ENDIF
   WRITE(NULOUT,'(A,72(''-''))') 'DDH'
@@ -1419,18 +1412,18 @@ IF ( LHDMCI ) THEN
 !     BALANCE
 
   ZBA1=ZA11 - ZA10 - ZA1AD - ZA1NA - ZA1FD - ZA1FO &
-   &- ZA1FP - ZA1FT - ZA1FC - ZA1FG
+   & - ZA1FP - ZA1FT - ZA1FC - ZA1FG  
   ZBA2=ZA21 - ZA20 - ZA2AD - ZA2NA - ZA2FD - ZA2FO &
-   &- ZA2FP - ZA2FT - ZA2FC - ZA2FG
+   & - ZA2FP - ZA2FT - ZA2FC - ZA2FG  
   ZBA3=ZA31 - ZA30 - ZA3AD         - ZA3FD - ZA3FO &
-   &- ZA3FP - ZA3FT - ZA3FC - ZA3FG
+   & - ZA3FP - ZA3FT - ZA3FC - ZA3FG  
 
 !     COMPUTE THE ANGLE BETWEEN OF THE ANGULAR MOMENTUM VECTOR AND
 !     THE EARTH ROTATION AXIS
 
   ZNORM=SQRT(ABS(ZA11**2 +ZA21**2 +ZA31**2))
   ZNORMEQ=SQRT(ABS(ZA11**2 +ZA21**2))
-  IF (ZNORMEQ*ZNORM /= _ZERO_) THEN
+  IF (ZNORMEQ*ZNORM /= 0.0_JPRB) THEN
     ZLAT0=ACOS(ZA31/ZNORM)*180._JPRB/RPI
     ZGMTSEC=REAL(MOD(NINT(RSTATI)+NSSSSS,86400),JPRB)
     ZLON0=(ACOS(ZA11/ZNORMEQ)-ROMEGA*ZGMTSEC)*180._JPRB/RPI
@@ -1447,23 +1440,23 @@ IF ( LHDMCI ) THEN
   WRITE (NULOUT,5203)
   WRITE (NULOUT,5200)
   WRITE (NULOUT,5204) ZA10*ZANM,ZA1DH*ZANM,ZA1FD*ZANM,ZA1FP*ZANM,&
-   &ZA1FT*ZANM,ZA1FC*ZANM,ZA1FG*ZANM,&
-   &ZA1FO*ZANM,ZA1AD*ZANM,ZA1NA*ZANM,ZA11*ZANM,&
-   &ZBA1*ZANM
+   & ZA1FT*ZANM,ZA1FC*ZANM,ZA1FG*ZANM,&
+   & ZA1FO*ZANM,ZA1AD*ZANM,ZA1NA*ZANM,ZA11*ZANM,&
+   & ZBA1*ZANM  
   WRITE (NULOUT,5200)
   WRITE (NULOUT,5205) ZA20*ZANM,ZA2DH*ZANM,ZA2FD*ZANM,ZA2FP*ZANM,&
-   &ZA2FT*ZANM,ZA2FC*ZANM,ZA2FG*ZANM,&
-   &ZA2FO*ZANM,ZA2AD*ZANM,ZA2NA*ZANM,ZA21*ZANM,&
-   &ZBA2*ZANM
+   & ZA2FT*ZANM,ZA2FC*ZANM,ZA2FG*ZANM,&
+   & ZA2FO*ZANM,ZA2AD*ZANM,ZA2NA*ZANM,ZA21*ZANM,&
+   & ZBA2*ZANM  
   WRITE (NULOUT,5200)
   WRITE (NULOUT,5206) ZA30*ZANM,ZA3DH*ZANM,ZA3FD*ZANM,ZA3FP*ZANM,&
-   &ZA3FT*ZANM,ZA3FC*ZANM,ZA3FG*ZANM,&
-   &ZA3FO*ZANM,ZA3AD*ZANM,ZA31*ZANM,ZBA3*ZANM
+   & ZA3FT*ZANM,ZA3FC*ZANM,ZA3FG*ZANM,&
+   & ZA3FO*ZANM,ZA3AD*ZANM,ZA31*ZANM,ZBA3*ZANM  
   WRITE (NULOUT,5200)
   WRITE (NULOUT,5207)
-  IF (ZNORM*ZNORMEQ /= _ZERO_) THEN
+  IF (ZNORM*ZNORMEQ /= 0.0_JPRB) THEN
     WRITE(NULOUT,5208) ZLAT0,ZLON0
-  ELSEIF (ZNORM == _ZERO_) THEN
+  ELSEIF (ZNORM == 0.0_JPRB) THEN
     WRITE(NULOUT,5209)
   ELSE
     WRITE(NULOUT,5210)
@@ -1521,7 +1514,7 @@ IF ( LHDENT ) THEN
 !     BALANCE
 
   ZBEN=ZEN1 - ZEN0 - ZENDH - ZENFD - ZENP - ZENDISS -&
-   &ZENHUM - ZENRAD - ZENCT - ZENPCT
+   & ZENHUM - ZENRAD - ZENCT - ZENPCT  
 
 !*    PRINT RESULTS
 
@@ -1532,7 +1525,7 @@ IF ( LHDENT ) THEN
   WRITE (NULOUT,5103)
   WRITE (NULOUT,5100)
   WRITE (NULOUT,5104) ZEN0,ZENDH,ZENFD,ZENP,ZENDIT,ZENDIC,ZENDID,&
-   &ZENHUM,ZENCT,ZENRAD,ZENPCT,ZEN1,ZBEN
+   & ZENHUM,ZENCT,ZENRAD,ZENPCT,ZEN1,ZBEN  
   WRITE (NULOUT,5100)
 
 !     END OF BALANCE LHDENT
@@ -1544,17 +1537,17 @@ ENDIF
 !     --------
 
 5020 FORMAT (T3,'I MASSE        I FLUX HORIZ.  I FLUX DYN.    I',&
- &' FLUX DYN.    I FLUX PHYS.   I FLUX PHYS.   I',&
- &' MASSE        I I I RESIDU       I',/,T3,&
- &'I INITIALE     I              I SOMMET       I',&
- &' SURFACE      I SOMMET       I SURFACE      I',&
- &' FINALE       I I I              I',/,T3,&
- &106('-'),' I ',16('-'),/,&
- &T3,'-',7(14X,'-'),' I ','-',14X,'-',/,&
- &T3,'-',1X,F12.0,1X,'I',4(1X,F12.0,1X,'.'),&
- &1X,F12.0,1X,'I',1X,F12.0,1X,'-',' I ','-',1X,F12.0,1X,'-',/,&
- &T3,'-',7(14X,'-'),' I ','-',14X,'-',/,&
- &T3,106('-'),' I ',16('-'))
+ & ' FLUX DYN.    I FLUX PHYS.   I FLUX PHYS.   I',&
+ & ' MASSE        I I I RESIDU       I',/,T3,&
+ & 'I INITIALE     I              I SOMMET       I',&
+ & ' SURFACE      I SOMMET       I SURFACE      I',&
+ & ' FINALE       I I I              I',/,T3,&
+ & 106('-'),' I ',16('-'),/,&
+ & T3,'-',7(14X,'-'),' I ','-',14X,'-',/,&
+ & T3,'-',1X,F12.0,1X,'I',4(1X,F12.0,1X,'.'),&
+ & 1X,F12.0,1X,'I',1X,F12.0,1X,'-',' I ','-',1X,F12.0,1X,'-',/,&
+ & T3,'-',7(14X,'-'),' I ','-',14X,'-',/,&
+ & T3,106('-'),' I ',16('-'))  
 
 !     - LIGNE DE SEPARATION
 5030 FORMAT (T1,'DDH',130('-'))
@@ -1564,164 +1557,164 @@ ENDIF
 5032 FORMAT (T1,'I',131X,'I')
 !     - LIGNE DOMAINE
 5033 FORMAT(T1,'I',28X,&
- &'DDH * BILAN ENERGETIQUE ET HYDROLOGIQUE CUMULE _ DOMAINE ',&
- &A20,26X,'I' )
+ & 'DDH * BILAN ENERGETIQUE ET HYDROLOGIQUE CUMULE _ DOMAINE ',&
+ & A20,26X,'I' )  
 !     - LIGNE ESPACE CONCERNE (ZHEURE ET ZPTER*100.)
 5034 FORMAT (T1,'I',5X,'HEURE= ',F7.3,'H',4X,&
- &'II',14X,'ATMOSPHERE',14X,'I I',14X,&
- &'TERRE ( ',F6.2,' % DU DOMAINE )',21X,'I' )
+ & 'II',14X,'ATMOSPHERE',14X,'I I',14X,&
+ & 'TERRE ( ',F6.2,' % DU DOMAINE )',21X,'I' )  
 !     - LIGNE SEPARATION PARTIELLE
 5035 FORMAT (T1,'I',24X,107('-'),'I' )
 !     - LIGNE IDENTITE DES COLONNES (MOT 13C, MOT 10C, 8 MOTS 12C
 !       OU 11C SI EAU
 5036 FORMAT (T1,'I',A13,1X,A10,'II',&
- &A12,'I',A12,'II',A11,'I I',&
- &A12,'I',A12,'II',A13,'I',A11,'I',A11,'I')
+ & A12,'I',A12,'II',A11,'I I',&
+ & A12,'I',A12,'II',A13,'I',A11,'I',A11,'I')  
 !     - LIGNE IDENTITE DES COLONNES SANS PRE-TITRE
 5037 FORMAT (T1,'I',24X,'II',&
- &A12,'I',A12,'II',A11,'I I',&
- &A12,'I',A12,'II',A13,'I',A11,'I',A11,'I')
+ & A12,'I',A12,'II',A11,'I I',&
+ & A12,'I',A12,'II',A13,'I',A11,'I',A11,'I')  
 !     - LIGNE DE CHIFFRES PLEINE (TITRE (24 C), 8 CHIFFRES)
 5038 FORMAT (T1,'I',A24,'II',&
- &F11.5,1X,'I',F11.5,1X,'II',F10.5,1X,'I I',&
- &F11.5,1X,'I',F11.5,1X,'II',&
- &F12.5,1X,'I',F10.5,1X,'I',F10.5,1X,'I' )
+ & F11.5,1X,'I',F11.5,1X,'II',F10.5,1X,'I I',&
+ & F11.5,1X,'I',F11.5,1X,'II',&
+ & F12.5,1X,'I',F10.5,1X,'I',F10.5,1X,'I' )  
 !     - LIGNE ATMOSPHERE SEULE
 5039 FORMAT (T1,'I',A24,'II',&
- &F11.5,1X,'I',F11.5,1X,'II',F10.5,1X,'I I',&
- &12X,'I',12X,'II',&
- &13X,'I',11X,'I',11X,'I' )
+ & F11.5,1X,'I',F11.5,1X,'II',F10.5,1X,'I I',&
+ & 12X,'I',12X,'II',&
+ & 13X,'I',11X,'I',11X,'I' )  
 !     - LIGNE ENERGETIQUE ATM SEULE
 5040 FORMAT (T1,'I',A24,'II',&
- &F11.5,1X,'I',F11.5,1X,'II',11X,'I I',&
- &12X,'I',12X,'II',&
- &13X,'I',11X,'I',11X,'I' )
+ & F11.5,1X,'I',F11.5,1X,'II',11X,'I I',&
+ & 12X,'I',12X,'II',&
+ & 13X,'I',11X,'I',11X,'I' )  
 !     - LIGNE EAU ATM SEULE
 5041 FORMAT (T1,'I',A24,'II',&
- &12X,'I',12X,'II',F10.5,1X,'I I',&
- &12X,'I',12X,'II',&
- &13X,'I',11X,'I',11X,'I' )
+ & 12X,'I',12X,'II',F10.5,1X,'I I',&
+ & 12X,'I',12X,'II',&
+ & 13X,'I',11X,'I',11X,'I' )  
 !     - LIGNE ENTHALPIE SEULE
 5042 FORMAT (T1,'I',A24,'II',&
- &F11.5,1X,'I',12X,'II',11X,'I I',&
- &12X,'I',12X,'II',&
- &13X,'I',11X,'I',11X,'I' )
+ & F11.5,1X,'I',12X,'II',11X,'I I',&
+ & 12X,'I',12X,'II',&
+ & 13X,'I',11X,'I',11X,'I' )  
 !     - LIGNE ENTHALPIE ET EAU ATM SEULES
 5043 FORMAT (T1,'I',A24,'II',&
- &F11.5,1X,'I',12X,'II',F10.5,1X,'I I',&
- &12X,'I',12X,'II',&
- &13X,'I',11X,'I',11X,'I' )
+ & F11.5,1X,'I',12X,'II',F10.5,1X,'I I',&
+ & 12X,'I',12X,'II',&
+ & 13X,'I',11X,'I',11X,'I' )  
 !     - LIGNE ENERGIE CINETIQUE SEULE
 5044 FORMAT (T1,'I',A24,'II',&
- &12X,'I',F11.5,1X,'II',11X,'I I',&
- &12X,'I',12X,'II',&
- &13X,'I',11X,'I',11X,'I' )
+ & 12X,'I',F11.5,1X,'II',11X,'I I',&
+ & 12X,'I',12X,'II',&
+ & 13X,'I',11X,'I',11X,'I' )  
 !     - LIGNE SOL SEUL
 5045 FORMAT (T1,'I',A24,'II',&
- &12X,'I',12X,'II',11X,'I I',&
- &F11.5,1X,'I',F11.5,1X,'II',&
- &F12.5,1X,'I',F10.5,1X,'I',F10.5,1X,'I' )
+ & 12X,'I',12X,'II',11X,'I I',&
+ & F11.5,1X,'I',F11.5,1X,'II',&
+ & F12.5,1X,'I',F10.5,1X,'I',F10.5,1X,'I' )  
 !     - LIGNE BILAN EN EAU DU SOL SEUL
 5047 FORMAT (T1,'I',A24,'II',&
- &12X,'I',12X,'II',11X,'I I',&
- &12X,'I',12X,'II',&
- &F12.5,1X,'I',F10.5,1X,'I',F10.5,1X,'I' )
+ & 12X,'I',12X,'II',11X,'I I',&
+ & 12X,'I',12X,'II',&
+ & F12.5,1X,'I',F10.5,1X,'I',F10.5,1X,'I' )  
 !     - LIGNE BILAN ENTHALPIE ET COUCHE SOL SUP SEUL
 5050 FORMAT (T1,'I',A24,'II',&
- &F11.5,1X,'I',12X,'II',11X,'I I',&
- &F11.5,1X,'I',12X,'II',&
- &13X,'I',11X,'I',11X,'I' )
+ & F11.5,1X,'I',12X,'II',11X,'I I',&
+ & F11.5,1X,'I',12X,'II',&
+ & 13X,'I',11X,'I',11X,'I' )  
 !     - LIGNE EAU ATM, ENERGIE SOL SUP, HAUT NEIGE, EAU SOL SUP
 5052 FORMAT (T1,'I',A24,'II',&
- &12X,'I',12X,'II',F10.5,1X,'I I',&
- &F11.5,1X,'I',12X,'II',&
- &F12.5,1X,'I',F10.5,1X,'I',11X,'I' )
+ & 12X,'I',12X,'II',F10.5,1X,'I I',&
+ & F11.5,1X,'I',12X,'II',&
+ & F12.5,1X,'I',F10.5,1X,'I',11X,'I' )  
 !     - LIGNE ENTHALPIE, EAU ATM, EAU SOL SUP
 5053 FORMAT (T1,'I',A24,'II',&
- &F11.5,1X,'I',12X,'II',F10.5,1X,'I I',&
- &12X,'I',12X,'II',&
- &13X,'I',F10.5,1X,'I',11X,'I' )
+ & F11.5,1X,'I',12X,'II',F10.5,1X,'I I',&
+ & 12X,'I',12X,'II',&
+ & 13X,'I',F10.5,1X,'I',11X,'I' )  
 !     - LIGNE ENTHALPIE, EAU ATM, NEIGE SOL
 5054 FORMAT (T1,'I',A24,'II',&
- &F11.5,1X,'I',12X,'II',F10.5,1X,'I I',&
- &12X,'I',12X,'II',&
- &F12.5,1X,'I',11X,'I',11X,'I' )
+ & F11.5,1X,'I',12X,'II',F10.5,1X,'I I',&
+ & 12X,'I',12X,'II',&
+ & F12.5,1X,'I',11X,'I',11X,'I' )  
 !     - LIGNE SANS DONNEES CHIFFREES DIRECTES (TITRE DE LIGNE 24C SEUL)
 5060 FORMAT (T1,'I',A24,'II',&
- &12X,'I',12X,'II',11X,'I I',&
- &12X,'I',12X,'II',&
- &13X,'I',11X,'I',11X,'I' )
+ & 12X,'I',12X,'II',11X,'I I',&
+ & 12X,'I',12X,'II',&
+ & 13X,'I',11X,'I',11X,'I' )  
 5061 FORMAT(A,F5.2,A)
 !     - LIGNE DE CHIFFRES PLEINE (TITRE (24 C), 8 CHIFFRES)
 5062 FORMAT (T1,'I',A24,'II',&
- &F11.0,1X,'I',F11.0,1X,'II',F10.0,1X,'I I',&
- &F11.0,1X,'I',F11.0,1X,'II',&
- &F12.0,1X,'I',F10.0,1X,'I',F10.0,1X,'I' )
+ & F11.0,1X,'I',F11.0,1X,'II',F10.0,1X,'I I',&
+ & F11.0,1X,'I',F11.0,1X,'II',&
+ & F12.0,1X,'I',F10.0,1X,'I',F10.0,1X,'I' )  
 5100 FORMAT (T1,124('-'))
 5101 FORMAT (T1,'I',T124,'I'/ T1,'I',&
-        &T30,7('*'),' BALANCE OF ENTROPY [ J / (KG K M**2) ] ',&
-        &7('*'),T124,'I'/ T1,'I',T124,'I')
+ & T30,7('*'),' BALANCE OF ENTROPY [ J / (KG K M**2) ] ',&
+ & 7('*'),T124,'I'/ T1,'I',T124,'I')  
 5102 FORMAT(T1,'I',11X,'II',10X,2('I',8X),'I',20X,2('I',8X),'I',&
-       &9X,'I',8X,'II',11X,'I',9X,'I'/&
-       &T1,'I',' INITIAL   ','II',' HORIZ.   ','I',' DYNAM. ',&
-       &'I',' PRECIP.','I','    DISSIPATION      ','I',&
-       &' HUMID. ','I',' ENTHAL.','I',' RADIAT. ','I','PREC.TR.',&
-       &'II',' FINAL     ','I',' RESIDUAL','I')
+ & 9X,'I',8X,'II',11X,'I',9X,'I'/&
+ & T1,'I',' INITIAL   ','II',' HORIZ.   ','I',' DYNAM. ',&
+ & 'I',' PRECIP.','I','    DISSIPATION      ','I',&
+ & ' HUMID. ','I',' ENTHAL.','I',' RADIAT. ','I','PREC.TR.',&
+ & 'II',' FINAL     ','I',' RESIDUAL','I')  
 5103 FORMAT(T1,'I',' ENTROPY   ','II',' DIVERG.  ','I',' FLUX   ',&
-       &'I',' FLUX   ','I',' TURB ','I',' CONV ','I',' GWD  ','I',&
-       &' DIFFUS.','I',' DIFFUS.','I',' TENDEN. ','I',' ENTHAL.',&
-       &'II',' ENTROPY   ','I',9X,'I'/&
-       &T1,'I',11X,'II',10X,2('I',8X),3('I',6X),2('I',8X),'I',&
-       &9X,'I',8X,'II',11X,'I',9X,'I')
+ & 'I',' FLUX   ','I',' TURB ','I',' CONV ','I',' GWD  ','I',&
+ & ' DIFFUS.','I',' DIFFUS.','I',' TENDEN. ','I',' ENTHAL.',&
+ & 'II',' ENTROPY   ','I',9X,'I'/&
+ & T1,'I',11X,'II',10X,2('I',8X),3('I',6X),2('I',8X),'I',&
+ & 9X,'I',8X,'II',11X,'I',9X,'I')  
 5012 FORMAT ( T3,'COORDONNEES (LONGITUDE GEO,',&
- &'SINUS(LATITUDE GEO) )=',&
- &4(1X,'(',F8.4,',',F8.4,')') )
+ & 'SINUS(LATITUDE GEO) )=',&
+ & 4(1X,'(',F8.4,',',F8.4,')') )  
 5104 FORMAT(T1,'I',11X,'II',10X,2('I',8X),3('I',6X),2('I',8X),'I',&
-       &9X,'I',8X,'II',11X,'I',9X,'I'/&
-       &T1,'I',F11.0,'II',F10.0,2('I',F8.0),3('I',F6.0),&
-       &2('I',F8.0),'I',F9.0,'I',F8.0,'II',F11.0,'I',F9.0,'I'/&
-       &T1,'I',11X,'II',10X,2('I',8X),3('I',6X),2('I',8X),'I',&
-       &9X,'I',8X,'II',11X,'I',9X,'I')
+ & 9X,'I',8X,'II',11X,'I',9X,'I'/&
+ & T1,'I',F11.0,'II',F10.0,2('I',F8.0),3('I',F6.0),&
+ & 2('I',F8.0),'I',F9.0,'I',F8.0,'II',F11.0,'I',F9.0,'I'/&
+ & T1,'I',11X,'II',10X,2('I',8X),3('I',6X),2('I',8X),'I',&
+ & 9X,'I',8X,'II',11X,'I',9X,'I')  
 5200 FORMAT (T1,128('-'))
 5201 FORMAT (T1,'I',T128,'I'/ T1,'I',T20,7('*'),&
-        &' BALANCE OF ANGULAR MOMENTUM * 10**',I3,&
-        &'  [ KG * M**2 /(S * M**2)] ',&
-        &7('*'),T128,'I'/ T1,'I',T128,'I')
+ & ' BALANCE OF ANGULAR MOMENTUM * 10**',I3,&
+ & '  [ KG * M**2 /(S * M**2)] ',&
+ & 7('*'),T128,'I'/ T1,'I',T128,'I')  
 5202 FORMAT(T1,'I',11X,'II',11X,'II',8X,2('I',8X),'I',23X,'I',8X,&
-       &2('I',8X),'II',11X,'I',9X,'I'/&
-       &T1,'I',' COMPONENT ','II',&
-       &' INITIAL   ','II',' HORIZ. ','I',' DYNAM. ',&
-       &'I',' PRECIP.','I','     DISSIPATION        ','I',&
-       &' OROGR. ','I',' ADJUST.','I','NONAXIAL',&
-       &'II',' FINAL     ','I',' RESIDUAL','I')
+ & 2('I',8X),'II',11X,'I',9X,'I'/&
+ & T1,'I',' COMPONENT ','II',&
+ & ' INITIAL   ','II',' HORIZ. ','I',' DYNAM. ',&
+ & 'I',' PRECIP.','I','     DISSIPATION        ','I',&
+ & ' OROGR. ','I',' ADJUST.','I','NONAXIAL',&
+ & 'II',' FINAL     ','I',' RESIDUAL','I')  
 5203 FORMAT(T1,'I',11X,'II','ANG.MOMENT.','II',' DIVERG.','I',&
-       &' FLUX   ','I',' FLUX   ','I','  TURB ','I','  CONV ','I',&
-       &'  GWD  ','I',' FLUX   ','I',' TENDEN.','I',' MOMENTS',&
-       &'II','ANG.MOMENT.','I',9X,'I'/&
-       &T1,'I',11X,'II',11X,'II',8X,2('I',8X),3('I',7X),&
-       &3('I',8X),'II',11X,'I',9X,'I')
+ & ' FLUX   ','I',' FLUX   ','I','  TURB ','I','  CONV ','I',&
+ & '  GWD  ','I',' FLUX   ','I',' TENDEN.','I',' MOMENTS',&
+ & 'II','ANG.MOMENT.','I',9X,'I'/&
+ & T1,'I',11X,'II',11X,'II',8X,2('I',8X),3('I',7X),&
+ & 3('I',8X),'II',11X,'I',9X,'I')  
 5204 FORMAT(T1,'I',11X,'II',11X,'II',8X,2('I',8X),3('I',7X),&
-       &2('I',8X),'I',8X,'II',11X,'I',9X,'I'/&
-       &T1,'I',' EQUATOR.1 ','II',F11.0,'II',F8.0,2('I',F8.0),&
-       &3('I',F7.0),3('I',F8.0),'II',F11.0,&
-       &'I',F9.0,'I'/T1,'I',11X,'II',11X,'II',8X,2('I',8X),&
-       &3('I',7X),3('I',8X),'II',11X,'I',9X,'I')
+ & 2('I',8X),'I',8X,'II',11X,'I',9X,'I'/&
+ & T1,'I',' EQUATOR.1 ','II',F11.0,'II',F8.0,2('I',F8.0),&
+ & 3('I',F7.0),3('I',F8.0),'II',F11.0,&
+ & 'I',F9.0,'I'/T1,'I',11X,'II',11X,'II',8X,2('I',8X),&
+ & 3('I',7X),3('I',8X),'II',11X,'I',9X,'I')  
 5205 FORMAT(T1,'I',11X,'II',11X,'II',8X,2('I',8X),3('I',7X),&
-       &3('I',8X),'II',11X,'I',9X,'I'/&
-       &T1,'I',' EQUATOR.2 ','II',F11.0,'II',F8.0,2('I',F8.0),&
-       &3('I',F7.0),3('I',F8.0),'II',F11.0,&
-       &'I',F9.0,'I'/T1,'I',11X,'II',11X,'II',8X,2('I',8X),&
-       &3('I',7X),3('I',8X),'II',11X,'I',9X,'I')
+ & 3('I',8X),'II',11X,'I',9X,'I'/&
+ & T1,'I',' EQUATOR.2 ','II',F11.0,'II',F8.0,2('I',F8.0),&
+ & 3('I',F7.0),3('I',F8.0),'II',F11.0,&
+ & 'I',F9.0,'I'/T1,'I',11X,'II',11X,'II',8X,2('I',8X),&
+ & 3('I',7X),3('I',8X),'II',11X,'I',9X,'I')  
 5206 FORMAT(T1,'I',11X,'II',11X,'II',8X,2('I',8X),3('I',7X),&
-       &3('I',8X),'II',11X,'I',9X,'I'/&
-       &T1,'I',' POLAR     ','II',F11.0,'II',F8.0,2('I',F8.0),&
-       &3('I',F7.0),2('I',F8.0),'I',8X,'II',F11.0,&
-       &'I',F9.0,'I'/T1,'I',11X,'II',11X,'II',8X,2('I',8X),&
-       &3('I',7X),3('I',8X),'II',11X,'I',9X,'I')
+ & 3('I',8X),'II',11X,'I',9X,'I'/&
+ & T1,'I',' POLAR     ','II',F11.0,'II',F8.0,2('I',F8.0),&
+ & 3('I',F7.0),2('I',F8.0),'I',8X,'II',F11.0,&
+ & 'I',F9.0,'I'/T1,'I',11X,'II',11X,'II',8X,2('I',8X),&
+ & 3('I',7X),3('I',8X),'II',11X,'I',9X,'I')  
 5207 FORMAT(/T10,'POSITION OF INTERSECTION OF THE ANGULAR MOMENTUM ',&
-       &'VECTOR WITH THE ROTATING EARTH :')
+ & 'VECTOR WITH THE ROTATING EARTH :')  
 5208 FORMAT(T20,'LATITUDE : ',F9.4,' DEGREES'/T20,'LONGITUDE: ',F9.4/)
-5209 FORMAT(T10,'!!! ERROR !!!   THE ANGULAR MOMENTUM IS ZERO'/)
+5209 FORMAT(T10,'! ERROR !!!   THE ANGULAR MOMENTUM IS ZERO'/)
 5210 FORMAT(T20,'*** POSITION AT THE NORTH POLE ***'/)
-RETURN
+IF (LHOOK) CALL DR_HOOK('PPEDDH',1,ZHOOK_HANDLE)
 END SUBROUTINE PPEDDH

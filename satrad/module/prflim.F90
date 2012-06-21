@@ -1,7 +1,7 @@
 !+ Atmospheric profile limits
 !
 MODULE PRFLIM
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 
   ! Description:
   ! Atmospheric profile limits in T Q and O3
@@ -27,12 +27,12 @@ MODULE PRFLIM
   IMPLICIT NONE
 
   ! Global arrays:
-  REAL_B :: tmax(jplev,jpnsat)   ! Maximum temperature limit  (K)
-  REAL_B :: tmin(jplev,jpnsat)   ! Minimum temperature limit  (K)
-  REAL_B :: qmax(jplev,jpnsat)   ! Maximum specific humidity limit  (g/kg)
-  REAL_B :: qmin(jplev,jpnsat)   ! Minimum specific humidity limit (g/kg)
-  REAL_B :: ozmax(jplev,jpnsat)  ! Maximum ozone limit (ppmv)
-  REAL_B :: ozmin(jplev,jpnsat)  ! Minimum ozone limit (ppmv)
+  REAL(KIND=JPRB) :: tmax(jplev,jpnsat)   ! Maximum temperature limit  (K)
+  REAL(KIND=JPRB) :: tmin(jplev,jpnsat)   ! Minimum temperature limit  (K)
+  REAL(KIND=JPRB) :: qmax(jplev,jpnsat)   ! Maximum specific humidity limit  (g/kg)
+  REAL(KIND=JPRB) :: qmin(jplev,jpnsat)   ! Minimum specific humidity limit (g/kg)
+  REAL(KIND=JPRB) :: ozmax(jplev,jpnsat)  ! Maximum ozone limit (ppmv)
+  REAL(KIND=JPRB) :: ozmin(jplev,jpnsat)  ! Minimum ozone limit (ppmv)
   ! End of module arguments
 
 

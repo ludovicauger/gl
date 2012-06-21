@@ -18,24 +18,43 @@
 #==========================================================================
 %include <config.sc.h>
 
-if [ $CLASS = rd ] || [ $CLASS = od ] || [ $CLASS = er ] || [ $CLASS = e4 ] ; then
-  class=""
-  class2=$OWNER/
-else
-  class=$USER/
-  class2=""
+troot=${TROOT:-nothing}
+wroot=${WROOT:-nothing}
+if [[ $CLASS != @(rd|od|er|e4) ]] ; then
+  troot=${troot}/%SUITE%
+  wroot=${wroot}/%SUITE%
 fi
-[[ -n $TROOT ]] && [[ -n $EXPVER ]] && rsh $SCHOST -n "/bin/rm -rf $TROOT/$class$EXPVER $WROOT/$class$EXPVER"
-[[ -n $LOGROOT ]] && [[ -n $OWNER ]] && [[ -n $EXPVER ]] && rsh $SCHOST -n "/bin/rm -rf $LOGROOT/$class2$class$EXPVER"
+[[ -n $troot ]] && [[ -n $wroot ]] && rsh $SCHOST -n "/bin/rm -rf ${troot}/%FAMILY% ${wroot}/%FAMILY%"
+[[ -n $LOGROOT ]] && rsh $SCHOST -n "/bin/rm -rf $LOGROOT/%SUITE%/%FAMILY%"
+[[ -n $troot ]] && rsh $SCHOST -n "/bin/rm -rf ${troot}/log/%SUITE%/%FAMILY%"
 
 %include <config.h>
+
+#==========================================================================
+#    Clean up clearcase if necessary
+#==========================================================================
+cleartool lsview -s ${USER}_BUILD_${EXPVER} 1>/dev/null 2>&1 && {
+  cleartool endview -server ${USER}_BUILD_${EXPVER} || true
+  sleep 10
+  cleartool rmview -tag ${USER}_BUILD_${EXPVER}
+} || true
+cleartool lsview -s ${USER}_BUILD_${EXPVER}ws 1>/dev/null 2>&1 && {
+  cleartool endview -server ${USER}_BUILD_${EXPVER}ws || true
+  sleep 10
+  cleartool rmview -tag ${USER}_BUILD_${EXPVER}ws
+} || true
 #==========================================================================
 #    Clean up directory of scripts etc. in workstation/server
 #==========================================================================
 /bin/rm -rf %SMSHOME%/%SUITE%/%FAMILY%
+/bin/rm -rf %SMSHOME%/%SUITE%/%FAMILY%_setup
 /bin/rm -rf %SMSOUT%/%SUITE%/%FAMILY%
+/bin/rm -rf %LOGDIR%/%SUITE%/%FAMILY%
 /bin/rm -rf $BASE $WORK
 /bin/rm -rf $PSDIR/$EXPVER"*"
+
+SATROOT=${SATROOT:=$WORK}
+/bin/rm -rf $SATROOT/$EXPVER
 
 if [[ $CLASS = e4 ]] ; then
   /bin/rm -rf $LOGS

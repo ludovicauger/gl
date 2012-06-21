@@ -1,16 +1,16 @@
 !OCL  NOEVAL
-SUBROUTINE GPGRP  (LDNEWGRP,LDVERCOR &
-                  &,KPROMA,KPROMVC,KSTART,KPROF,KFLEV,PVC,PVBH &
-                  &,PRT,PRTL,PRTM,PREL,PREM &
-                  &,PRPRE,PRPP,PLNPR,PLNPRL,PLNPRM,PALPH,PALPHPLL,PALPHPLM &
-                  &,POROGL,POROGM &
-                  &,PVCTSF,PVCTSFL,PVCTSFM,PVCMUSF,PVCMUSFL,PVCMUSFM &
-                  &,PSGRTL,PSGRTM,PRPREF &
-                  &,CDLOCK &
-                  &)
+SUBROUTINE GPGRP  (LDNEWGRP,LDVERCOR,&
+ & KPROMA,KPROMVC,KSTART,KPROF,KFLEV,PVC,PVBH,&
+ & PRT,PRTL,PRTM,PREL,PREM,&
+ & PRPRE,PRPP,PLNPR,PLNPRL,PLNPRM,PALPH,PALPHPLL,PALPHPLM,&
+ & POROGL,POROGM,&
+ & PVCTSF,PVCTSFL,PVCTSFM,PVCMUSF,PVCMUSFL,PVCMUSFM,&
+ & PSGRTL,PSGRTM,PRPREF,&
+ & CDLOCK &
+ & )  
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RD
 USE YOMDYN   , ONLY : NDLNPR
@@ -24,15 +24,15 @@ USE YOMCVER  , ONLY : LVERTFE
 
 !     Purpose.
 !     --------
-!
+
 !     1/ Thin layer hypothesis:
-!
+
 !        Expression of this term is:
-!
+
 !         vnabla Phi_s
 !         + vnabla {int[prehyd'=prehyds to prehyd] (-RT/prehyd') d prehyd'}
 !         + RT (vnabla prehyd)/prehyd
-!
+
 !        where: 
 !         - "vnabla" is the horizontal gradient operator.
 !         - "Phi_s = g z[surf]" is the surface orography.
@@ -40,19 +40,19 @@ USE YOMCVER  , ONLY : LVERTFE
 !         - "prehyds" is the surface hydrostatic pressure.
 !         - "R" is the air constant (including water contribution).
 !         - "T" is the temperature.
-!
+
 !        Discretisation of the pressure gradient term on layer "l" writes,
 !        if lvertfe=.false.:
-!
+
 !        vnabla Phi_s
 !        + sum[k=L to k=l+1] (vnabla(RT))[k] delta[k]
 !        + sum[k=L to k=l+1] (RT)[k] (vnabla(delta))[k]
 !        + (vnabla(RT))[l] alpha[l]
 !        + (RT)[l] ((vnabla(alpha))[l] + (vnabla(prehyd)/prehyd)[l])
-!
+
 !        "alpha[l]" and "delta[l]" are computed in routine "gpxyb" and
 !        have discretisations depending on the integer variable "NDLNPR".
-!
+
 !        The option "ldnewgrp=.false." computes in a hidden way
 !        the intermediate quantities
 !        "(vnabla(alpha))[k] + (vnabla(prehyd)/prehyd)[k]"
@@ -62,9 +62,9 @@ USE YOMCVER  , ONLY : LVERTFE
 !        and "(vnabla(delta))[k]" pre-computed in "GPGRXYB".
 !        These quantities have discretisations depending on the integer
 !        variable "NDLNPR".
-!
+
 !     2/ No thin layer hypothesis:
-!
+
 !        New quantities have been introduced.
 !        - "rs" is a pesudo-radius which only depends on the hydrostatic
 !          pressure. It is generally different from the mean Earh radius "a"
@@ -76,7 +76,7 @@ USE YOMCVER  , ONLY : LVERTFE
 !        - Taking account of the vertical contribution of Coriolis term
 !          it introduces new "mu_s" terms.
 !          "mu_s" is computed and described in routine "GPVCMUS".
-!
+
 !        Consequences:
 !        - the geographic horizontal gradient "vnabla" is replaced by a
 !          semi-reduced horizontal gradient "rssavnabla", with the
@@ -89,36 +89,36 @@ USE YOMCVER  , ONLY : LVERTFE
 !          geographical "pressure gradient term" will be done in the
 !          parts of code using it (routines computing the RHS of equations)
 !        - there are additional "mu_s" terms in the pressure gradient term.
-!
+
 !        Expression of this term is now:
-!
+
 !         rssavnabla Phi_s
 !         + rssavnabla {int[prehyd'=prehyds to prehyd] (-RT/prehyd') d prehyd'}
 !         + rssavnabla {int[prehyd'=prehyds to prehyd]
 !           (-mu_s Rd Ts/prehyd') d prehyd'}
 !         + RT (rssavnabla prehyd)/prehyd
 !         + mu_s Rd Ts (rssavnabla prehyd)/prehyd
-!
+
 !        Expression:
 !         Phi_s + {int[prehyd'=prehyds to prehyd] (-RT/prehyd') d prehyd'}
 !         + {int[prehyd'=prehyds to prehyd] (-mu_s Rd Ts/prehyd') d prehyd'}
 !        defines the total geopotential "Phi" (which is now different from "gz")
-!
+
 !        Discretisation of the "RT" terms is he same as with the thin layer
 !        hypothesis (replace "vnabla" by "rssavnabla").
-!
+
 !        Discretisation of the sum of "mu_s" terms on layer "l" follows,
 !        if lvertfe=.false.:
-!
+
 !          sum[k=L to k=l+1] Rd mu_s (rssavnabla(Ts))[k] delta[k]
 !        + sum[k=L to k=l+1] Rd Ts (rssavnabla(mu_s))[k] delta[k]
 !        + sum[k=L to k=l+1] Rd mu_s[k] Ts[k] (rssavnabla(delta))[k]
 !        + Rd mu_s (rssavnabla(Ts))[l] alpha[l]
 !        + Rd Ts (rssavnabla(mu_s))[l] alpha[l]
 !        + Rd mu_s[l] Ts[l] ((vnabla(alpha))[l] + (vnabla(prehyd)/prehyd)[l])
-!
+
 !     ------------------------------------------------------------------------
-!
+
 !     The options currently available in cycle 24 are:
 !     ldnewgrp=.false.: 
 !     * ldvercor=.false. only.
@@ -129,7 +129,6 @@ USE YOMCVER  , ONLY : LVERTFE
 !     ldnewgrp=.true.:
 !     * ldvercor=.false. and ldvercor=.true.
 !     * lvertfe=.false. only.
-!
 
 !**   Interface.
 !     ----------
@@ -172,13 +171,13 @@ USE YOMCVER  , ONLY : LVERTFE
 !           PVCMUSF      : "mu_s" on layers
 !           PVCMUSFL     : zonal component of "rssavnabla mu_s", on layers
 !           PVCMUSFM     : meridian component of "rssavnabla mu_s", on layers
-!
+
 !         * OUTPUT:
 !           PSGRTL       : zonal comp. of pressure (semi-reduced)
 !                          gradient force
 !           PSGRTM       : meridian comp. of pressure (semi-reduced)
 !                          gradient force
-!
+
 !         * INPUT-TEST:
 !           CDLOCK       : contains the name of the current subroutine;
 !                          is used to check the number of dummy arguments.
@@ -214,68 +213,68 @@ USE YOMCVER  , ONLY : LVERTFE
 !           "rssavnabla alpha + log prehyd" and "rssavnabla delta" which
 !           are the only ones depending on "ndlnpr".
 !        00-12-18 C. Fischer : merge karim's ldvercor with ecmwf's lvertfe
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 ! * INPUT
-LOGICAL,INTENT(IN)    :: LDNEWGRP
-LOGICAL,INTENT(IN)    :: LDVERCOR
-INTEGER_M,INTENT(IN)  :: KPROMA
-INTEGER_M,INTENT(IN)  :: KPROMVC
-INTEGER_M,INTENT(IN)  :: KSTART
-INTEGER_M,INTENT(IN)  :: KPROF
-INTEGER_M,INTENT(IN)  :: KFLEV
-REAL_B,INTENT(IN)     :: PVC(KFLEV)
-REAL_B,INTENT(IN)     :: PVBH(0:KFLEV)
-REAL_B,INTENT(IN)     :: PRT(KPROMA,KFLEV)
-REAL_B,INTENT(IN)     :: PRTL(KPROMA,KFLEV)
-REAL_B,INTENT(IN)     :: PRTM(KPROMA,KFLEV)
-REAL_B,INTENT(IN)     :: PREL(KPROMA)
-REAL_B,INTENT(IN)     :: PREM(KPROMA)
-REAL_B,INTENT(IN)     :: PRPRE(KPROMA,KFLEV)
-REAL_B,INTENT(IN)     :: PRPREF(KPROMA,KFLEV)
-REAL_B,INTENT(IN)     :: PRPP(KPROMA,KFLEV)
-REAL_B,INTENT(IN)     :: PLNPR(KPROMA,KFLEV)
-REAL_B,INTENT(IN)     :: PLNPRL(KPROMA,KFLEV)
-REAL_B,INTENT(IN)     :: PLNPRM(KPROMA,KFLEV)
-REAL_B,INTENT(IN)     :: PALPH(KPROMA,KFLEV)
-REAL_B,INTENT(IN)     :: PALPHPLL(KPROMA,KFLEV)
-REAL_B,INTENT(IN)     :: PALPHPLM(KPROMA,KFLEV)
-REAL_B,INTENT(IN)     :: POROGL(KPROMA)
-REAL_B,INTENT(IN)     :: POROGM(KPROMA)
-REAL_B,INTENT(IN)     :: PVCTSF(KPROMVC,KFLEV)
-REAL_B,INTENT(IN)     :: PVCTSFL(KPROMVC,KFLEV)
-REAL_B,INTENT(IN)     :: PVCTSFM(KPROMVC,KFLEV)
-REAL_B,INTENT(IN)     :: PVCMUSF(KPROMVC,KFLEV)
-REAL_B,INTENT(IN)     :: PVCMUSFL(KPROMVC,KFLEV)
-REAL_B,INTENT(IN)     :: PVCMUSFM(KPROMVC,KFLEV)
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMVC 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
+LOGICAL           ,INTENT(IN)    :: LDNEWGRP 
+LOGICAL           ,INTENT(IN)    :: LDVERCOR 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVC(KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVBH(0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRT(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRTL(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRTM(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PREL(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PREM(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPRE(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPP(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPRL(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPRM(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPHPLL(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPHPLM(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCTSF(KPROMVC,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCTSFL(KPROMVC,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCTSFM(KPROMVC,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCMUSF(KPROMVC,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCMUSFL(KPROMVC,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCMUSFM(KPROMVC,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSGRTL(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSGRTM(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPREF(KPROMA,KFLEV) 
+CHARACTER(LEN=5)  ,INTENT(IN)    :: CDLOCK 
 ! * OUTPUT
-REAL_B,INTENT(OUT)    :: PSGRTL(KPROMA,KFLEV)
-REAL_B,INTENT(OUT)    :: PSGRTM(KPROMA,KFLEV)
-
 ! * INPUT-TEST
-CHARACTER*5,INTENT(IN) :: CDLOCK
-
 !     ------------------------------------------------------------------
 
-! * LOCAL REAL ARRAYS
-REAL_B :: ZGPHL(KPROMA,0:KFLEV), ZGPHM(KPROMA,0:KFLEV)
-REAL_B :: ZINL(KPROMA,KFLEV) , ZINM(KPROMA,KFLEV)
+REAL(KIND=JPRB) :: ZGPHL(KPROMA,0:KFLEV), ZGPHM(KPROMA,0:KFLEV)
+REAL(KIND=JPRB) :: ZINL(KPROMA,KFLEV) , ZINM(KPROMA,KFLEV)
 
-! * LOCAL INTEGER SCALARS
-INTEGER_M :: JLEV, JROF
+INTEGER(KIND=JPIM) :: JLEV, JROF
 
-! * LOCAL REAL SCALARS
-REAL_B :: ZGT, ZRDELP, ZRT
-REAL_B :: ZVCRDMUSTSF, ZVCRDMUSTSFL, ZVCRDMUSTSFM
+REAL(KIND=JPRB) :: ZGT, ZRDELP, ZRT
+REAL(KIND=JPRB) :: ZVCRDMUSTSF, ZVCRDMUSTSFL, ZVCRDMUSTSFM
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "verint.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
+IF (LHOOK) CALL DR_HOOK('GPGRP',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'GPGRP') CALL ABOR1('GPGRP: BAD NUMBER OF ARGUMENTS!')
 
 !     check for non-supported non-merged configurations
@@ -292,115 +291,115 @@ IF ((LDVERCOR.OR.LDNEWGRP).AND.LVERTFE) CALL ABOR1('GPGRP: BAD OPTIONS')
 
 IF (.NOT.LDNEWGRP) THEN
 
-IF(NDLNPR == 0) THEN
+  IF(NDLNPR == 0) THEN
 
-  IF(LVERTFE) THEN
-    DO JLEV=1,KFLEV
-      DO JROF=KSTART,KPROF
-        ZGT=-PRT(JROF,JLEV)*(VDELB(JLEV)-PLNPR(JROF,JLEV)*&
-         &VBF(JLEV))*PRPREF(JROF,JLEV)
-        ZINL(JROF,JLEV)=(-PLNPR(JROF,JLEV)*PRTL(JROF,JLEV)&
-         &+ZGT*PREL(JROF))*VRDETAH(JLEV)
-        ZINM(JROF,JLEV)=(-PLNPR(JROF,JLEV)*PRTM(JROF,JLEV)&
-         &+ZGT*PREM(JROF))*VRDETAH(JLEV)
+    IF(LVERTFE) THEN
+      DO JLEV=1,KFLEV
+        DO JROF=KSTART,KPROF
+          ZGT=-PRT(JROF,JLEV)*(VDELB(JLEV)-PLNPR(JROF,JLEV)*&
+           & VBF(JLEV))*PRPREF(JROF,JLEV)  
+          ZINL(JROF,JLEV)=(-PLNPR(JROF,JLEV)*PRTL(JROF,JLEV)&
+           & +ZGT*PREL(JROF))*VRDETAH(JLEV)  
+          ZINM(JROF,JLEV)=(-PLNPR(JROF,JLEV)*PRTM(JROF,JLEV)&
+           & +ZGT*PREM(JROF))*VRDETAH(JLEV)  
+        ENDDO
       ENDDO
-    ENDDO
-    CALL VERINT(KPROMA,KSTART,KPROF,KFLEV,ZINL,ZGPHL,1)
-    CALL VERINT(KPROMA,KSTART,KPROF,KFLEV,ZINM,ZGPHM,1)
-    DO JLEV=1,KFLEV
-      DO JROF=KSTART,KPROF
-        PSGRTL(JROF,JLEV)=ZGPHL(JROF,JLEV-1)+POROGL(JROF)
-        PSGRTM(JROF,JLEV)=ZGPHM(JROF,JLEV-1)+POROGM(JROF)
+      CALL VERINT(KPROMA,KSTART,KPROF,KFLEV,ZINL,ZGPHL,1)
+      CALL VERINT(KPROMA,KSTART,KPROF,KFLEV,ZINM,ZGPHM,1)
+      DO JLEV=1,KFLEV
+        DO JROF=KSTART,KPROF
+          PSGRTL(JROF,JLEV)=ZGPHL(JROF,JLEV-1)+POROGL(JROF)
+          PSGRTM(JROF,JLEV)=ZGPHM(JROF,JLEV-1)+POROGM(JROF)
+        ENDDO
       ENDDO
-    ENDDO
-  ELSE
+    ELSE
+      DO JROF=KSTART,KPROF
+        ZGPHL(JROF,KFLEV)=POROGL(JROF)
+        ZGPHM(JROF,KFLEV)=POROGM(JROF)
+      ENDDO
+      DO JLEV=KFLEV,2,-1
+        DO JROF=KSTART,KPROF
+          ZGT=PRT(JROF,JLEV)*PVC(JLEV)*PRPP(JROF,JLEV)
+          ZGPHL(JROF,JLEV-1)= ZGPHL(JROF,JLEV)&
+           & +PLNPR(JROF,JLEV)*PRTL(JROF,JLEV)&
+           & -ZGT*PREL(JROF)  
+          ZGPHM(JROF,JLEV-1)= ZGPHM(JROF,JLEV)&
+           & +PLNPR(JROF,JLEV)*PRTM(JROF,JLEV)&
+           & -ZGT*PREM(JROF)  
+        ENDDO
+      ENDDO
+    ENDIF
+
+  ELSEIF(NDLNPR == 1) THEN
+
+    IF(LVERTFE) THEN
+      CALL ABOR1(' LVERTFE=.T. INCOMPATIBLE WITH NDLNPR == 1')
+    ENDIF
     DO JROF=KSTART,KPROF
       ZGPHL(JROF,KFLEV)=POROGL(JROF)
       ZGPHM(JROF,KFLEV)=POROGM(JROF)
     ENDDO
+
     DO JLEV=KFLEV,2,-1
       DO JROF=KSTART,KPROF
-        ZGT=PRT(JROF,JLEV)*PVC(JLEV)*PRPP(JROF,JLEV)
+        ZGT=PRT(JROF,JLEV)*PVC(JLEV)*PRPP(JROF,JLEV)*(1.0_JPRB+0.5_JPRB*&
+         & PLNPR(JROF,JLEV)-PALPH(JROF,JLEV))  
         ZGPHL(JROF,JLEV-1)= ZGPHL(JROF,JLEV)&
-         &+PLNPR(JROF,JLEV)*PRTL(JROF,JLEV)&
-         &-ZGT*PREL(JROF)
+         & +PLNPR(JROF,JLEV)*PRTL(JROF,JLEV)&
+         & -ZGT*PREL(JROF)  
         ZGPHM(JROF,JLEV-1)= ZGPHM(JROF,JLEV)&
-         &+PLNPR(JROF,JLEV)*PRTM(JROF,JLEV)&
-         &-ZGT*PREM(JROF)
+         & +PLNPR(JROF,JLEV)*PRTM(JROF,JLEV)&
+         & -ZGT*PREM(JROF)  
       ENDDO
     ENDDO
+
   ENDIF
-
-ELSEIF(NDLNPR == 1) THEN
-
-  IF(LVERTFE) THEN
-    CALL ABOR1(' LVERTFE=.T. INCOMPATIBLE WITH NDLNPR == 1')
-  ENDIF
-  DO JROF=KSTART,KPROF
-    ZGPHL(JROF,KFLEV)=POROGL(JROF)
-    ZGPHM(JROF,KFLEV)=POROGM(JROF)
-  ENDDO
-
-  DO JLEV=KFLEV,2,-1
-    DO JROF=KSTART,KPROF
-      ZGT=PRT(JROF,JLEV)*PVC(JLEV)*PRPP(JROF,JLEV)*(_ONE_+_HALF_*&
-       &PLNPR(JROF,JLEV)-PALPH(JROF,JLEV))
-      ZGPHL(JROF,JLEV-1)= ZGPHL(JROF,JLEV)&
-       &+PLNPR(JROF,JLEV)*PRTL(JROF,JLEV)&
-       &-ZGT*PREL(JROF)
-      ZGPHM(JROF,JLEV-1)= ZGPHM(JROF,JLEV)&
-       &+PLNPR(JROF,JLEV)*PRTM(JROF,JLEV)&
-       &-ZGT*PREM(JROF)
-    ENDDO
-  ENDDO
-
-ENDIF
 
 ! old section 2
 
-IF(NDLNPR == 0) THEN
+  IF(NDLNPR == 0) THEN
 
 !   GRAD(alpha*R*T)+R*T*GRAD(LOGP)=alpha*R*GRAD(T)+R*T*GRAD(LOGP(K+1/2))  
 !     alpha=LOG(P(K+1/2))-LOG(P(K))
 
-  IF(LVERTFE) THEN
-    DO JLEV=1,KFLEV
-      DO JROF=KSTART,KPROF
-        ZRT=PRT(JROF,JLEV)*VBF(JLEV)*PRPREF(JROF,JLEV)
-        PSGRTL(JROF,JLEV)= PSGRTL(JROF,JLEV)+ZRT*PREL(JROF)
-        PSGRTM(JROF,JLEV)= PSGRTM(JROF,JLEV)+ZRT*PREM(JROF)
+    IF(LVERTFE) THEN
+      DO JLEV=1,KFLEV
+        DO JROF=KSTART,KPROF
+          ZRT=PRT(JROF,JLEV)*VBF(JLEV)*PRPREF(JROF,JLEV)
+          PSGRTL(JROF,JLEV)= PSGRTL(JROF,JLEV)+ZRT*PREL(JROF)
+          PSGRTM(JROF,JLEV)= PSGRTM(JROF,JLEV)+ZRT*PREM(JROF)
+        ENDDO
       ENDDO
-    ENDDO
-  ELSE
+    ELSE
+      DO JLEV=1,KFLEV
+        DO JROF=KSTART,KPROF
+          ZRT=PRT(JROF,JLEV)*PVBH(JLEV)*PRPRE(JROF,JLEV)
+          PSGRTL(JROF,JLEV)= ZGPHL(JROF,JLEV)+PALPH(JROF,JLEV)&
+           & *PRTL(JROF,JLEV)+ZRT*PREL(JROF)  
+          PSGRTM(JROF,JLEV)= ZGPHM(JROF,JLEV)+PALPH(JROF,JLEV)&
+           & *PRTM(JROF,JLEV)+ZRT*PREM(JROF)  
+        ENDDO
+      ENDDO
+    ENDIF
+
+  ELSEIF(NDLNPR == 1) THEN
+
+    IF(LVERTFE) THEN
+      CALL ABOR1(' LVERTFE=.T. INCOMPATIBLE WITH NDLNPR == 1')
+    ENDIF
     DO JLEV=1,KFLEV
       DO JROF=KSTART,KPROF
-        ZRT=PRT(JROF,JLEV)*PVBH(JLEV)*PRPRE(JROF,JLEV)
+        ZRDELP = SQRT(PRPP(JROF,JLEV))/PLNPR(JROF,JLEV)
+        ZRT=PRT(JROF,JLEV)*(PVBH(JLEV)+(0.5_JPRB*PLNPR(JROF,JLEV)-&
+         & PALPH(JROF,JLEV))*PVC(JLEV)*ZRDELP)*PRPRE(JROF,JLEV)  
         PSGRTL(JROF,JLEV)= ZGPHL(JROF,JLEV)+PALPH(JROF,JLEV)&
-         &*PRTL(JROF,JLEV)+ZRT*PREL(JROF)
+         & *PRTL(JROF,JLEV)+ZRT*PREL(JROF)  
         PSGRTM(JROF,JLEV)= ZGPHM(JROF,JLEV)+PALPH(JROF,JLEV)&
-         &*PRTM(JROF,JLEV)+ZRT*PREM(JROF)
+         & *PRTM(JROF,JLEV)+ZRT*PREM(JROF)  
       ENDDO
     ENDDO
+
   ENDIF
-
-ELSEIF(NDLNPR == 1) THEN
-
-  IF(LVERTFE) THEN
-    CALL ABOR1(' LVERTFE=.T. INCOMPATIBLE WITH NDLNPR == 1')
-  ENDIF
-  DO JLEV=1,KFLEV
-    DO JROF=KSTART,KPROF
-      ZRDELP = SQRT(PRPP(JROF,JLEV))/PLNPR(JROF,JLEV)
-      ZRT=PRT(JROF,JLEV)*(PVBH(JLEV)+(_HALF_*PLNPR(JROF,JLEV)-&
-       &PALPH(JROF,JLEV))*PVC(JLEV)*ZRDELP)*PRPRE(JROF,JLEV)
-      PSGRTL(JROF,JLEV)= ZGPHL(JROF,JLEV)+PALPH(JROF,JLEV)&
-       &*PRTL(JROF,JLEV)+ZRT*PREL(JROF)
-      PSGRTM(JROF,JLEV)= ZGPHM(JROF,JLEV)+PALPH(JROF,JLEV)&
-       &*PRTM(JROF,JLEV)+ZRT*PREM(JROF)
-    ENDDO
-  ENDDO
-
-ENDIF
 
 ENDIF ! end case (ldnewgrp=false).
 
@@ -425,91 +424,91 @@ IF (LDNEWGRP) THEN
 !*    2.1 Calculation of "rssavnabla Phi" on interlayers.
 !         ("delta" and "rssavnabla delta" terms contributions.
 
-DO JROF=KSTART,KPROF
-  ZGPHL(JROF,KFLEV)=POROGL(JROF)
-  ZGPHM(JROF,KFLEV)=POROGM(JROF)
-ENDDO
-
-IF (LDVERCOR) THEN
-
-  DO JLEV=KFLEV,2,-1
-    DO JROF=KSTART,KPROF
-      ZVCRDMUSTSF=RD*PVCTSF(JROF,JLEV)*PVCMUSF(JROF,JLEV)
-      ZVCRDMUSTSFL=RD*(&
-       & PVCTSF(JROF,JLEV)*PVCMUSFL(JROF,JLEV) &
-       & +PVCMUSF(JROF,JLEV)*PVCTSFL(JROF,JLEV))
-      ZVCRDMUSTSFM=RD*(&
-       & PVCTSF(JROF,JLEV)*PVCMUSFM(JROF,JLEV) &
-       & +PVCMUSF(JROF,JLEV)*PVCTSFM(JROF,JLEV))
-      ZGPHL(JROF,JLEV-1)= ZGPHL(JROF,JLEV)&
-       & +PLNPR(JROF,JLEV)*(ZVCRDMUSTSFL+PRTL(JROF,JLEV))&
-       & +PLNPRL(JROF,JLEV)*(ZVCRDMUSTSF+PRT(JROF,JLEV))
-      ZGPHM(JROF,JLEV-1)= ZGPHM(JROF,JLEV)&
-       & +PLNPR(JROF,JLEV)*(ZVCRDMUSTSFM+PRTM(JROF,JLEV))&
-       & +PLNPRM(JROF,JLEV)*(ZVCRDMUSTSF+PRT(JROF,JLEV))
-    ENDDO
+  DO JROF=KSTART,KPROF
+    ZGPHL(JROF,KFLEV)=POROGL(JROF)
+    ZGPHM(JROF,KFLEV)=POROGM(JROF)
   ENDDO
 
-ELSE
+  IF (LDVERCOR) THEN
 
-  DO JLEV=KFLEV,2,-1
-    DO JROF=KSTART,KPROF
-      ZGPHL(JROF,JLEV-1)= ZGPHL(JROF,JLEV)&
-       & +PLNPR(JROF,JLEV)*PRTL(JROF,JLEV)&
-       & +PLNPRL(JROF,JLEV)*PRT(JROF,JLEV)
-      ZGPHM(JROF,JLEV-1)= ZGPHM(JROF,JLEV)&
-       & +PLNPR(JROF,JLEV)*PRTM(JROF,JLEV)&
-       & +PLNPRM(JROF,JLEV)*PRT(JROF,JLEV)
+    DO JLEV=KFLEV,2,-1
+      DO JROF=KSTART,KPROF
+        ZVCRDMUSTSF=RD*PVCTSF(JROF,JLEV)*PVCMUSF(JROF,JLEV)
+        ZVCRDMUSTSFL=RD*(&
+         & PVCTSF(JROF,JLEV)*PVCMUSFL(JROF,JLEV) &
+         & +PVCMUSF(JROF,JLEV)*PVCTSFL(JROF,JLEV))  
+        ZVCRDMUSTSFM=RD*(&
+         & PVCTSF(JROF,JLEV)*PVCMUSFM(JROF,JLEV) &
+         & +PVCMUSF(JROF,JLEV)*PVCTSFM(JROF,JLEV))  
+        ZGPHL(JROF,JLEV-1)= ZGPHL(JROF,JLEV)&
+         & +PLNPR(JROF,JLEV)*(ZVCRDMUSTSFL+PRTL(JROF,JLEV))&
+         & +PLNPRL(JROF,JLEV)*(ZVCRDMUSTSF+PRT(JROF,JLEV))  
+        ZGPHM(JROF,JLEV-1)= ZGPHM(JROF,JLEV)&
+         & +PLNPR(JROF,JLEV)*(ZVCRDMUSTSFM+PRTM(JROF,JLEV))&
+         & +PLNPRM(JROF,JLEV)*(ZVCRDMUSTSF+PRT(JROF,JLEV))  
+      ENDDO
     ENDDO
-  ENDDO
 
-ENDIF
+  ELSE
+
+    DO JLEV=KFLEV,2,-1
+      DO JROF=KSTART,KPROF
+        ZGPHL(JROF,JLEV-1)= ZGPHL(JROF,JLEV)&
+         & +PLNPR(JROF,JLEV)*PRTL(JROF,JLEV)&
+         & +PLNPRL(JROF,JLEV)*PRT(JROF,JLEV)  
+        ZGPHM(JROF,JLEV-1)= ZGPHM(JROF,JLEV)&
+         & +PLNPR(JROF,JLEV)*PRTM(JROF,JLEV)&
+         & +PLNPRM(JROF,JLEV)*PRT(JROF,JLEV)  
+      ENDDO
+    ENDDO
+
+  ENDIF
 
 !*    2.2 Calculation of the "RT" terms in the pressure gradient term:
 !         "alpha" and "rssavnabla alpha + log prehyd" terms contributions.
 
 !     This part of code is common for "ldvercor=false" and "ldvercor=true"
 
-DO JLEV=1,KFLEV
-  DO JROF=KSTART,KPROF
-    PSGRTL(JROF,JLEV)= ZGPHL(JROF,JLEV)&
-     & +PALPH(JROF,JLEV)*PRTL(JROF,JLEV)&
-     & +PALPHPLL(JROF,JLEV)*PRT(JROF,JLEV)
-    PSGRTM(JROF,JLEV)= ZGPHM(JROF,JLEV)&
-     & +PALPH(JROF,JLEV)*PRTM(JROF,JLEV)&
-     & +PALPHPLM(JROF,JLEV)*PRT(JROF,JLEV)
+  DO JLEV=1,KFLEV
+    DO JROF=KSTART,KPROF
+      PSGRTL(JROF,JLEV)= ZGPHL(JROF,JLEV)&
+       & +PALPH(JROF,JLEV)*PRTL(JROF,JLEV)&
+       & +PALPHPLL(JROF,JLEV)*PRT(JROF,JLEV)  
+      PSGRTM(JROF,JLEV)= ZGPHM(JROF,JLEV)&
+       & +PALPH(JROF,JLEV)*PRTM(JROF,JLEV)&
+       & +PALPHPLM(JROF,JLEV)*PRT(JROF,JLEV)  
+    ENDDO
   ENDDO
-ENDDO
 
 !*    2.3 Calculation of the "mu_s Rd Ts" terms,
 !         add them to (PSGRTL,PSGRTM) if "ldvercor=true".
 !         "alpha" and "rssavnabla alpha + log prehyd" terms contributions.
 
-IF (LDVERCOR) THEN
+  IF (LDVERCOR) THEN
 
-  DO JLEV=1,KFLEV
-    DO JROF=KSTART,KPROF
-      ZVCRDMUSTSF=RD*PVCTSF(JROF,JLEV)*PVCMUSF(JROF,JLEV)
-      ZVCRDMUSTSFL=RD*(&
-       & PVCTSF(JROF,JLEV)*PVCMUSFL(JROF,JLEV) &
-       & +PVCMUSF(JROF,JLEV)*PVCTSFL(JROF,JLEV))
-      ZVCRDMUSTSFM=RD*(&
-       & PVCTSF(JROF,JLEV)*PVCMUSFM(JROF,JLEV) &
-       & +PVCMUSF(JROF,JLEV)*PVCTSFM(JROF,JLEV))
-      PSGRTL(JROF,JLEV)= PSGRTL(JROF,JLEV)&
-       & +PALPH(JROF,JLEV)*ZVCRDMUSTSFL&
-       & +PALPHPLL(JROF,JLEV)*ZVCRDMUSTSF
-      PSGRTM(JROF,JLEV)= PSGRTM(JROF,JLEV)&
-       & +PALPH(JROF,JLEV)*ZVCRDMUSTSFM&
-       & +PALPHPLM(JROF,JLEV)*ZVCRDMUSTSF
+    DO JLEV=1,KFLEV
+      DO JROF=KSTART,KPROF
+        ZVCRDMUSTSF=RD*PVCTSF(JROF,JLEV)*PVCMUSF(JROF,JLEV)
+        ZVCRDMUSTSFL=RD*(&
+         & PVCTSF(JROF,JLEV)*PVCMUSFL(JROF,JLEV) &
+         & +PVCMUSF(JROF,JLEV)*PVCTSFL(JROF,JLEV))  
+        ZVCRDMUSTSFM=RD*(&
+         & PVCTSF(JROF,JLEV)*PVCMUSFM(JROF,JLEV) &
+         & +PVCMUSF(JROF,JLEV)*PVCTSFM(JROF,JLEV))  
+        PSGRTL(JROF,JLEV)= PSGRTL(JROF,JLEV)&
+         & +PALPH(JROF,JLEV)*ZVCRDMUSTSFL&
+         & +PALPHPLL(JROF,JLEV)*ZVCRDMUSTSF  
+        PSGRTM(JROF,JLEV)= PSGRTM(JROF,JLEV)&
+         & +PALPH(JROF,JLEV)*ZVCRDMUSTSFM&
+         & +PALPHPLM(JROF,JLEV)*ZVCRDMUSTSF  
+      ENDDO
     ENDDO
-  ENDDO
 
-ENDIF
+  ENDIF
 
 ENDIF ! end case (ldnewgrp=true).
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('GPGRP',1,ZHOOK_HANDLE)
 END SUBROUTINE GPGRP

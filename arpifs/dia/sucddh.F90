@@ -22,14 +22,15 @@ SUBROUTINE SUCDDH
 !          JJMorcrette 020930  UV, PAR, CAPE 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCDDH  , ONLY : CADHTLS  ,CADHTSS  ,CADHTTS  ,CADHTIS  ,&
-            &CADHSSS  ,CADHIIS ,CADHWLS  ,CADHFSS
+ & CADHSSS  ,CADHIIS ,CADHWLS  ,CADHFSS  
 USE YOMMDDH  , ONLY : NDHVFS   ,NDHFFS   ,NDHVTLS  ,NDHFTLS  ,&
-            &NDHVTSS  ,NDHFTSS ,NDHVTTS  ,NDHFTTS  ,NDHVTIS  ,&
-            &NDHFTIS  ,NDHVSSS ,NDHFSSS  ,NDHVIIS  ,NDHFIIS  ,&
-            &NDHVWLS  ,NDHFWLS 
+ & NDHVTSS  ,NDHFTSS ,NDHVTTS  ,NDHFTTS  ,NDHVTIS  ,&
+ & NDHFTIS  ,NDHVSSS ,NDHFSSS  ,NDHVIIS  ,NDHFIIS  ,&
+ & NDHVWLS  ,NDHFWLS   
 
 IMPLICIT NONE
 
@@ -38,6 +39,8 @@ IMPLICIT NONE
 !     1) Allocate the arrays
 
 ! Tiles
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SUCDDH',0,ZHOOK_HANDLE)
 ALLOCATE (CADHTLS(NDHVTLS+NDHFTLS))
 
 ! Snow energy budget
@@ -60,7 +63,6 @@ ALLOCATE (CADHWLS(NDHVWLS+NDHFWLS))
 
 ! Free-style variables and fluxes
 ALLOCATE (CADHFSS(NDHVFS+NDHFFS))
-
 
 !     2) Fill the arrays with variable and flux names
 !        Note: The order of names has to agree with the order
@@ -196,6 +198,6 @@ CADHFSS(NDHVFS+18)='SVGFSLSPF'
 CADHFSS(NDHVFS+19)='SFGFSPAR'
 CADHFSS(NDHVFS+20)='SFGFSUV'
 CADHFSS(NDHVFS+21)='SFGFSCAPE'
-
+IF (LHOOK) CALL DR_HOOK('SUCDDH',1,ZHOOK_HANDLE)
 
 END SUBROUTINE SUCDDH     

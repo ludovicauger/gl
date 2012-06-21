@@ -1,7 +1,6 @@
 MODULE YOMCT0B
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -13,7 +12,7 @@ SAVE
 
 ! LECMWF  : .T. = set-up default values used at ECMWF
 !           .F. = set-up default values used at METEO-FRANCE
-LOGICAL LECMWF
+LOGICAL :: LECMWF
 
 !     ------------------------------------------------------------------
 END MODULE YOMCT0B

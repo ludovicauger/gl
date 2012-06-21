@@ -8,9 +8,13 @@ DESCRIPTION
 
 %end
 %include <qsub.h>
-# QSUB -lT 500
+# QSUB -lT 800
 # QSUB -lM 200Mb
+# @ user_priority = %PRIORITY%
 
+[[ $ARCH = rs6000 ]]  && TMPDIR=$SCRATCHDIR
+
+%include <step1.h>
 %include <config.h>
 %include <rcp.h>
 %include <trap.h>
@@ -24,8 +28,19 @@ cat  >$TMPDIR/fetchobs  <<\_eof_fetchobs
 %include <fetchobs>
 _eof_fetchobs
 
+cat  >$TMPDIR/fetchgoes  <<\_eof_fetchgoes
+%include <fetchgoes>
+_eof_fetchgoes
+
 chmod u+x $TMPDIR/*
+
+set -a
+PERIOD_4D=%PERIOD_4D%
+WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+set +a
 
 fetchobs
 
 %include <endt.h>
+%include <step2.h>

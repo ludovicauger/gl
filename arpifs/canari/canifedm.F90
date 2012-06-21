@@ -16,7 +16,8 @@ SUBROUTINE CANIFEDM
 !**     S. Ivatek-Sahdan : 01-03-20  call DIWRSPE -> call DIWRSPE0
 !****-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2   ,NSPEC2G  ,NSEFRE
 USE YOMCT0   , ONLY : LELAM    ,NPRTRW
@@ -27,27 +28,30 @@ USE YOMOP    , ONLY : NASPIO
 USE YOMMPG   , ONLY : NPOSSP
 USE QAGPSF   , ONLY : RSGHUM   ,RSGPHI
 
-
 IMPLICIT NONE
 
+CHARACTER (LEN = 8) ::  CLTYP(2*NFLEVG)
+INTEGER(KIND=JPIM) :: ILEV(2*NFLEVG)
+REAL(KIND=JPRB) :: ZCH1(NGPTOT,NFLEVG), ZCH2(NGPTOT,NFLEVG), ZECH(NSPEC2)
+REAL(KIND=JPRB) :: ZICH1(NFLSUR,NSPEC2), ZICH2(NFLSUR,NSPEC2)
+REAL(KIND=JPRB) :: ZSPECG(NSPEC2G,2*NFLEVG), ZDATA(NSEFRE)
 
-CHARACTER *8 CLTYP(2*NFLEVG)
-INTEGER_M :: ILEV(2*NFLEVG)
-REAL_B :: ZCH1(NGPTOT,NFLEVG), ZCH2(NGPTOT,NFLEVG), ZECH(NSPEC2)
-REAL_B :: ZICH1(NFLSUR,NSPEC2), ZICH2(NFLSUR,NSPEC2)
-REAL_B :: ZSPECG(NSPEC2G,2*NFLEVG), ZDATA(NSEFRE)
+INTEGER(KIND=JPIM) :: IND, INUML, IOPROC, IREP, JFLD, JLEV, JN, JPG, JSP, I_KBSOUT, IBSETV
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IND, INUML, IOPROC, IREP, JFLD, JLEV, JN, JPG, JSP, KBSOUT, IBSETV
-
+#include "diwrspe0.intfb.h"
+#include "reespe.intfb.h"
+#include "spreord.intfb.h"
+#include "suarpio.intfb.h"
 
 !**-------------------------------------------------------------------------
 !**   1.    Remplissage du fichier par les champs d'ecart-types.
 !**         ---------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CANIFEDM',0,ZHOOK_HANDLE)
 WRITE(NULOUT,'(/,'' REMPLISSAGE FICHIER STATISTIQUE ANALYSE'')')
 WRITE(NULOUT,'('' --> alimentation par ecart-types'',&
-               &'' d erreur du guess'')')
+ & '' d erreur du guess'')')  
 
 !*    1.1.  Passage des champs d'ecart-type dans l'espace spectral
 
@@ -101,11 +105,11 @@ DO JLEV = 1 , NFLEVG
   ENDIF
 ENDDO
 
-KBSOUT=INUML
+I_KBSOUT=INUML
 
 !*    1.3.  Alimentation fichier apres reception des champs
 
-DO JFLD = 1 , KBSOUT
+DO JFLD = 1 , I_KBSOUT
   IF (NASPIO(1,JFLD) == MYPROC) THEN
     IOPROC=NASPIO(1,JFLD)
     IBSETV=NBSETLEV(ILEV(JFLD))
@@ -116,5 +120,5 @@ DO JFLD = 1 , KBSOUT
 ENDDO
 
 !**-------------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CANIFEDM',1,ZHOOK_HANDLE)
 END SUBROUTINE CANIFEDM

@@ -28,8 +28,10 @@ SUBROUTINE CAEINCWDM
 !    Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !      - removal of the last argument (.FALSE.) in 'CALL DIWRGRID'.
 !****--------------------------------------------------------------------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RDAY
 USE YOMDIM   , ONLY : NPROMA
@@ -41,24 +43,21 @@ USE YOMCT0   , ONLY : CNMEXP
 USE YOMOP    , ONLY : CNMCA
 USE YOMDPHY  , ONLY : NGP      ,NVCAN
 USE YOMGPPB  , ONLY : GPPBUF
-USE YOMPHYDS , ONLY : CCANRI   ,NFLDPTP
+USE YOMPHYDS , ONLY : CCANRI   
 USE QACVEG   , ONLY : NLISSEW
 USE PTRGP0   , ONLY : MCANRI0
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM) :: IDATEF(11)
+CHARACTER :: CLNOMF*16,CLMESS(3)*40
+REAL(KIND=JPRB) :: ZREAL(NGPTOTG,5),ZFIELD(NGPTOT,5)
+REAL(KIND=JPRB),ALLOCATABLE :: ZGPP(:,:)
 
-INTEGER_M :: IDATEF(11)
-CHARACTER CLNOMF*16,CLMESS(3)*40
-REAL_B :: ZREAL(NGPTOTG,5),ZFIELD(NGPTOT,5)
-REAL_B,ALLOCATABLE :: ZGPP(:,:)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IARI, IARP, IBUF, IEND, IFLD, ILEC,&
-             &IND, IPCT, IPROLEC, IREP, ISBA, IST, IUNIT, &
-             &J, JD, JFLD, JL, JSTGLO
-
+INTEGER(KIND=JPIM) :: IARI, IARP, IBUF, IEND, IFLD, ILEC,&
+ & IND, IPCT, IPROLEC, IREP, ISBA, IST, IUNIT, &
+ & J, JD, JFLD, JL, JSTGLO  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcttim.h"
 
@@ -66,10 +65,13 @@ INTERFACE
 #include "sc2rdg.h"
 END INTERFACE
 
+#include "diwrgrid.intfb.h"
+
 !**----------------------------------------------------------------------------
 !**   1.    Initialisations.
 !**         ---------------
 
+IF (LHOOK) CALL DR_HOOK('CAEINCWDM',0,ZHOOK_HANDLE)
 IFLD=5
 ISBA=NVCAN-IFLD+1
 IBUF=MCANRI0+ISBA-1
@@ -128,7 +130,7 @@ IF ( MYPROC == IPROLEC ) THEN
 !*    2.2.  ouverture du fichier 
 
   CALL FAITOU(IREP,IUNIT,.TRUE.,CLNOMF,'UNKNOWN',.TRUE.,.TRUE.,1,&
-   &IARP,IARI,CNMCA)
+   & IARP,IARI,CNMCA)  
 
 !*    2.3.  ecriture de la date
 
@@ -154,7 +156,7 @@ IF ( MYPROC == IPROLEC ) THEN
   DO J = 1 , NLISSEW
     ILEC=ISBA-1+J
     CALL FAIENC(IREP,IUNIT,CCANRI(ILEC)(1:4),0,CCANRI(ILEC)(5:),&
-     &ZREAL(1,J),.FALSE.)
+     & ZREAL(1,J),.FALSE.)  
     WRITE(NULOUT,*) CLMESS(J)
   ENDDO
 
@@ -163,7 +165,7 @@ IF ( MYPROC == IPROLEC ) THEN
   IND=4
   ILEC=ISBA-1+IND
   CALL FAIENC(IREP,IUNIT,CCANRI(ILEC)(1:4),0,CCANRI(ILEC)(5:),&
-   &ZREAL(1,IND),.FALSE.)
+   & ZREAL(1,IND),.FALSE.)  
   WRITE(NULOUT,*) CCANRI(ILEC),' ECRIT DANS LE FICHIER'
 
 !*    2.7.  increments d'humidite utiles pour l'eau du sol
@@ -171,7 +173,7 @@ IF ( MYPROC == IPROLEC ) THEN
   IND=5
   ILEC=ISBA-1+IND
   CALL FAIENC(IREP,IUNIT,CCANRI(ILEC)(1:4),0,CCANRI(ILEC)(5:),&
-   &ZREAL(1,IND),.FALSE.)
+   & ZREAL(1,IND),.FALSE.)  
   WRITE(NULOUT,*) CCANRI(ILEC),' ECRIT DANS LE FICHIER'
 
 !*    2.8.  fin
@@ -181,5 +183,5 @@ IF ( MYPROC == IPROLEC ) THEN
 ENDIF
 
 !**----------------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CAEINCWDM',1,ZHOOK_HANDLE)
 END SUBROUTINE CAEINCWDM

@@ -1,5 +1,5 @@
 subroutine wrevecs (knits,kmaxit,pevals,pbnds,pblim,pmineval,&
-                   &pv,plancv,kngood,ptheta)
+ & pv,YD_PLANCV,kngood,ptheta)  
 
 !-----------------------------------------------------------------------
 !   WREVECS - Called from CONGRAD. Computes and saves eigenvectors.
@@ -44,37 +44,37 @@ subroutine wrevecs (knits,kmaxit,pevals,pbnds,pblim,pmineval,&
 !       M. Fisher 26-11-96 : USE YOM_DISTRIBUTED_VECTORS
 !       M. Fisher 31-03-99 : Removed the last vestiges of the MIO package
 !       Y.Tremolet 02-08-06: Use control_vectors.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
-#include "hugekind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND2  ,ONLY : JPRH
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMVCGL  , ONLY : VCGLEV   ,RCGLEV   ,NVCGLEV
+USE YOMVCGL  , ONLY : YVCGLEV   ,RCGLEV   ,NVCGLEV
 USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: kmaxit
-INTEGER_M :: kngood
-INTEGER_M :: knits
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNITS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMAXIT 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVALS(KNITS) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBNDS(KNITS) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBLIM 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMINEVAL 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PV(KMAXIT+1,KNITS) 
+TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PLANCV(KMAXIT+1) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KNGOOD 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTHETA(KMAXIT) 
+REAL(KIND=JPRH) :: Z_DLA
 
-!     DUMMY REAL SCALARS
-REAL_B :: pblim, pmineval
-
-type(control_vector) :: plancv(kmaxit+1)
-
-REAL_B :: pv(kmaxit+1,knits),pevals(knits),pbnds(knits),ptheta(kmaxit)
-
-REAL_H :: dla
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: i, ij, jk, jm
-
+INTEGER(KIND=JPIM) :: i, ij, jk, jm
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !--- Count and collect converged eigenvalues
 
+IF (LHOOK) CALL DR_HOOK('WREVECS',0,ZHOOK_HANDLE)
 kngood = 0
 do jk=knits,1,-1
   if (pbnds(jk) <= pblim .AND. pevals(jk) > pmineval) then
@@ -96,16 +96,16 @@ RCGLEV(:) = ptheta(1:kngood)
 
 NVCGLEV = kngood
 
-if (ALLOCATED(VCGLEV)) THEN
-  DO i=1,SIZE(VCGLEV)
-    CALL deallocate_ctlvec(VCGLEV(i))
+if (ALLOCATED(YVCGLEV)) THEN
+  DO i=1,SIZE(YVCGLEV)
+    CALL deallocate_ctlvec(YVCGLEV(i))
   ENDDO
-  DEALLOCATE(VCGLEV)
+  DEALLOCATE(YVCGLEV)
 endif
 
-ALLOCATE (VCGLEV(kngood))
+ALLOCATE (YVCGLEV(kngood))
 DO i=1,kngood
-  CALL allocate_ctlvec(VCGLEV(i))
+  CALL allocate_ctlvec(YVCGLEV(i))
 ENDDO
 
 !--- Calculate converged eigenvectors
@@ -116,26 +116,26 @@ do jm=knits,1,-1
   if (pbnds(jm) <= pblim .AND. pevals(jm) > pmineval) then
     ij = ij+1
     call gstats(1817,0)
-    VCGLEV(ij) = _ZERO_
+    YVCGLEV(ij) = 0.0_JPRB
     do jk=1,knits
-      VCGLEV(ij)%data = VCGLEV(ij)%data + plancv(jk)%data * pv(jk,jm)
+      YVCGLEV(ij)%data = YVCGLEV(ij)%data + YD_PLANCV(jk)%data * pv(jk,jm)
     enddo
     call gstats(1817,1)
 
     do jk=1,ij-1
-      dla=DOT_PRODUCT (VCGLEV(jk),VCGLEV(ij))
+      Z_DLA=DOT_PRODUCT (YVCGLEV(jk),YVCGLEV(ij))
       call gstats(1817,0)
-      VCGLEV(ij)%data = VCGLEV(ij)%data - dla*VCGLEV(jk)%data
+      YVCGLEV(ij)%data = YVCGLEV(ij)%data - Z_DLA*YVCGLEV(jk)%data
       call gstats(1817,1)
     enddo
 
-    dla=DOT_PRODUCT (VCGLEV(ij),VCGLEV(ij))
+    Z_DLA=DOT_PRODUCT (YVCGLEV(ij),YVCGLEV(ij))
     call gstats(1817,0)
-    VCGLEV(ij)%data = VCGLEV(ij)%data / sqrt(dla)
+    YVCGLEV(ij)%data = YVCGLEV(ij)%data / sqrt(Z_DLA)
     call gstats(1817,1)
   endif
 ENDDO
 
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
-return
+IF (LHOOK) CALL DR_HOOK('WREVECS',1,ZHOOK_HANDLE)
 end

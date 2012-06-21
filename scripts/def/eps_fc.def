@@ -101,6 +101,9 @@ if( !WAVE ) then alias WAVEOK defstatus complete ; endif
 alias BIASOK echo \> /dev/null
 if( !CYCBIAS ) then alias BIASOK defstatus complete ; endif
 
+set fetch_priority 40
+set store_priority 45
+
         extern /$OWNER/$EXPVER/main:YMD
         extern /$OWNER/$EXPVER/main
         extern /$OWNER/$EXPVER/eps_sv/sv/lag:YMD
@@ -112,6 +115,8 @@ if( !CYCBIAS ) then alias BIASOK defstatus complete ; endif
         alias QDEFAULT  edit QUEUE $DEFQUEUE
         alias IOPED     edit QUEUE $IOPE
 
+        limit SC 3
+
         edit FSFAMILY mc
         edit HOUR     ""
         edit NPROCA   $NPROCA
@@ -122,6 +127,7 @@ if( !CYCBIAS ) then alias BIASOK defstatus complete ; endif
           edit MRF $MRF_FC
           edit NPES $NPES_FC
           edit CPUTIME $CPUTIME_FC
+          edit THREADS $THREADS_FC
           edit STACK $STACK_FC
           PARALLEL
         }
@@ -160,8 +166,7 @@ if( !CYCBIAS ) then alias BIASOK defstatus complete ; endif
         task getsst ; trigger ../setup == complete and ../../fc/inigroup/getini == complete ; SSTOK
       endfamily
 
-      task logfiles
-        onws
+      task logfiles ; onlog
         trigger bins == complete and const == complete
     endfamily
 
@@ -175,6 +180,7 @@ if( !CYCBIAS ) then alias BIASOK defstatus complete ; endif
                 ( inigroup:YMD lt ( ensemble:YMD + 3) )
 
         task getini ; trigger ../../make/setup==complete ; DATAOK ; QNORM
+          edit PRIORITY $fetch_priority
           if( EPSTRIG ) then
             time $EPSTRIGTIME
           endif
@@ -183,6 +189,7 @@ if( !CYCBIAS ) then alias BIASOK defstatus complete ; endif
           interpol
         task wavini ; trigger ../../make/const/wconst==complete ; DATAOK ; QNORM
 	  if ( !WAVE ) then defstatus complete; endif
+          edit PRIORITY $fetch_priority
           wavsc_ini
         task wcold ; DATAOK ; PARALLEL ; WAVEOK
           if ( INIWAVE ) then defstatus complete; endif
@@ -199,8 +206,7 @@ if( !CYCBIAS ) then alias BIASOK defstatus complete ; endif
           trigger rot == complete and ./inidata == complete
         task save
           trigger rot == complete and pertinic == complete
-        task logfiles
-          onws
+        task logfiles ; onlog
           trigger wavfcdata == complete and wcold == complete and \
                   wavini == complete and inidata == complete and \
                   getini == complete and pertinic == complete and \
@@ -208,45 +214,55 @@ if( !CYCBIAS ) then alias BIASOK defstatus complete ; endif
       endfamily
 
       family ensemble
+        inlimit SC
         define rcmd { repeat string YMD \$DATES1 }
         rcmd
-        trigger (( inigroup:YMD gt ensemble:YMD ) or \
+        if(LRMLP) then
+          trigger (( inigroup:YMD gt ensemble:YMD ) or \
+                 ( inigroup == complete or inigroup == unknown )) and \
+                 ( ensemble:YMD eq lag:YMD )
+        else
+          trigger (( inigroup:YMD gt ensemble:YMD ) or \
                  ( inigroup == complete or inigroup == unknown )) and \
                  ( ensemble:YMD le (lag:YMD + 1) )
-
+        endif
         family pf
 
         joblimfc
         for set 1 $EPSNENS ; do
-           k=set-4
-           if( set < 10 )then
-             set tsk 00$set
-           else
-             echo
-             if( set < 100 )then
-               set tsk 0$set
-             else
-               set tsk $set
-             endif
+          if( set < 10 )then
+            set tsk 00$set
+          else
+            echo
+            if( set < 100 )then
+              set tsk 0$set
+            else
+              set tsk $set
+            endif
+          endif
+          set prev_num 0
+          if( set > 1 )then
+            set prev_num `expr $set - 1`
+          endif
+          if( prev_num < 10 )then
+            set previous 00$prev_num
+          else
+            echo
+            if( prev_num < 100 )then
+              set previous 0$prev_num
+            else
+              set previous $prev_num
+            endif
+          endif
+         task $tsk
+           edit MEMBER $set
+           edit FCLENGTH $FCLENGTH
+           meter step $BRF $FCLENGTH
+           if( set > 1 )then
+           trigger ./${previous}==submitted or ./${previous}==complete or \
+                   ./${previous}==active
            endif
-       task $tsk
-         edit MEMBER $set
-         edit FCLENGTH $FCLENGTH
-         meter step $BRF $FCLENGTH
-         if( k < 10 )then
-           set tsk 00$k
-         else
-           echo
-           if( k < 100 )then
-             set tsk 0$k
-           else
-             set tsk $k
-           endif                
-         endif
-         if( set > 4 ) then
-           trigger ./$tsk == complete
-         endif
-       endfor
+        endfor
 
        endfamily # pf
 
@@ -255,11 +271,10 @@ if( !CYCBIAS ) then alias BIASOK defstatus complete ; endif
          task control
            edit MEMBER 0
            edit FCLENGTH $FCLENGTH
-  	   meter step $BRF $FCLENGTH
+  	       meter step $BRF $FCLENGTH
        endfamily
 
-       task logfiles
-          onws
+       task logfiles ; onlog
           trigger cf == complete and pf == complete
 
      endfamily # ensemble
@@ -275,6 +290,7 @@ if( !CYCBIAS ) then alias BIASOK defstatus complete ; endif
          trigger archive/pf == complete and archive/cf == complete
        family archive
          joblimarch
+         edit PRIORITY $store_priority
          family pf
       	   edit ARCHTYPE pf
   	   trigger ./cf == complete
@@ -331,8 +347,7 @@ if( !CYCBIAS ) then alias BIASOK defstatus complete ; endif
          task wind
        endfamily
 
-       task logfiles
-         onws
+       task logfiles ; onlog
          trigger clean == complete
 
      endfamily # lag

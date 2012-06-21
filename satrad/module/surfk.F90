@@ -1,7 +1,7 @@
 !+ K of surface variables
 !
 MODULE SURFK
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 
   ! Description:
   ! K of surface variables

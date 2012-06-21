@@ -44,28 +44,33 @@ SUBROUTINE SC2RDGFP(KPROMA,KFIELDS,PBUF,KSTAGPB,KSTA,KEND,PGP)
 !     --------------
 !        Original : 92-08-01
 !        R. El Khatib : 01-08-07 Pruning options
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-
-INTEGER_M,INTENT(IN)  :: KPROMA,KFIELDS
-REAL_B   ,INTENT(IN)  :: PBUF(:)
-INTEGER_M,INTENT(IN)  :: KSTAGPB,KSTA,KEND
-REAL_B   ,INTENT(OUT) :: PGP(KPROMA,KFIELDS)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBUF(:) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTAGPB 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGP(KPROMA,KFIELDS) 
 ! === END OF INTERFACE BLOCK ===
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ISTA, IWORDS, JF, IEND
+INTEGER(KIND=JPIM) :: ISTA, IWORDS, JF, IEND
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1.    READ IN GRIDPOINT ARRAY.
 !              ------------------------
 
+IF (LHOOK) CALL DR_HOOK('SC2RDGFP',0,ZHOOK_HANDLE)
 IWORDS=KEND-KSTA+1
 
 ISTA=KSTAGPB+1
@@ -78,5 +83,5 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SC2RDGFP',1,ZHOOK_HANDLE)
 END SUBROUTINE SC2RDGFP

@@ -1,17 +1,13 @@
 
 MODULE PARERR
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
-
-
 
 !*    PARERR - OBS. ERRORS VARIOUS PARAMETERS
 
 !        D. VASILJEVIC    ECMWF    19/09/94
-
 
 !     NAME                    MEANING
 !     ----                    -------
@@ -19,9 +15,9 @@ IMPLICIT NONE
 !     JPMXESLY    MAX. NO. OF ERROR STANDARD LAYERS
 !     JPMXEARE    MAX. NO. ERROR AREAS
 
-INTEGER_M, PARAMETER :: JPMXESLV=15
-INTEGER_M, PARAMETER :: JPMXESLY=14
-INTEGER_M, PARAMETER :: JPMXEARE=3
+INTEGER(KIND=JPIM), PARAMETER :: JPMXESLV=15
+INTEGER(KIND=JPIM), PARAMETER :: JPMXESLY=14
+INTEGER(KIND=JPIM), PARAMETER :: JPMXEARE=3
 
 !-----------------------------------------------------------------------
 

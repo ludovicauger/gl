@@ -49,46 +49,42 @@ SUBROUTINE SCAT_OB        (KTSLOT, KPOOLNO)
 
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDB
-USE YOMOBSET , ONLY : MLNSET   ,NSETOT
-USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,NTEMP    ,&
-            &         NPILOT   ,NSATEM   ,NPAOB    ,NSCATT   ,&
-            &         NSTBCD   ,NSTB86   ,NSTB87   ,&
-            &         NLDPCD   ,NSHPCD   ,NWPPCD   ,NEWPPCD  ,&
-            &         NSSMI    ,NSTRO3   ,NGTHR2   ,NGTHR1   ,NGTHRB   ,&
-            &         NSTOVS   ,NSTMCD   ,&
-            &         NSCAT1   ,NSCAT2   ,NSCAT4   ,NSCAT5
+USE YOMCOCTP , ONLY :       NSCATT   ,&
+ & NSCAT1   ,NSCAT2   ,NSCAT4   ,NSCAT5  
 USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC
-USE YOMLUN   , ONLY : NULOUT   ,NULERR
-
+USE YOMLUN   , ONLY : NULOUT   
 
 IMPLICIT NONE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KTSLOT, KPOOLNO
+INTEGER(KIND=JPIM)               :: KTSLOT ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM)               :: KPOOLNO ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM) :: INFO(1), IRET
 
+INTEGER(KIND=JPIM) :: ILEN, IOBTYP, ICDTYPE, ICMOCH, IOBS
+INTEGER(KIND=JPIM) :: IOBSQNO,ICDSQNO
+INTEGER(KIND=JPIM) ::  JOBS
+INTEGER(KIND=JPIM) :: IERS1, INSCAT, IQSCAT, INOSOL
 
-INTEGER_M :: INFO(1), IRET
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ILEN, IOBTYP, ICDTYPE, ICMOCH, IOBS
-INTEGER_M :: IOBSQNO,ICDSQNO
-INTEGER_M :: JSET, JOBS
-INTEGER_M :: IERS1, INSCAT, IQSCAT, INOSOL
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLMESAGE, LLTAKEN
 
-REAL_B :: ZINFO(1)
+REAL(KIND=JPRB) :: ZINFO(1)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 END INTERFACE
+
+#include "abor1.intfb.h"
+#include "cmoctmap.intfb.h"
+#include "ersin.intfb.h"
+#include "nscatin.intfb.h"
+#include "qscatin.intfb.h"
 
 #include "openmp_obs.h"
 
@@ -97,9 +93,10 @@ END INTERFACE
 
 !*          1.1   INITIALIZE DB (LOCALL; ALL SCAT REPs)
 
+IF (LHOOK) CALL DR_HOOK('SCAT_OB',0,ZHOOK_HANDLE)
 IRET = 0
 CALL GETDB('SCAT',1,IRET,INFO,0,ZINFO,0,&
-            -1, KTSLOT, KPOOLNO, -1, -1, -1)
+ & -1, KTSLOT, KPOOLNO, -1, -1, -1)  
 IF(IRET == 0) THEN
   WRITE(NULOUT,'(''     NO REPORTS (SCAT) AVAILABLE '')')
 ELSE
@@ -113,9 +110,9 @@ ELSE
     ICDTYPE = IBITS(ICMOCH,NCDTBP,NCDTOC)
     IF(     ICDTYPE == NSCAT1 .OR. ICDTYPE == NSCAT2) THEN
       IERS1  = IERS1 + 1
-    ELSE IF(ICDTYPE == NSCAT4)                   THEN
+    ELSEIF(ICDTYPE == NSCAT4)                   THEN
       INSCAT = INSCAT + 1
-    ELSE IF(ICDTYPE == NSCAT5)                   THEN
+    ELSEIF(ICDTYPE == NSCAT5)                   THEN
       IQSCAT = IQSCAT + 1
     ENDIF
   ENDDO CHECK_CODE_TYPE
@@ -127,7 +124,6 @@ CALL FLUSH(NULOUT)
 ILEN = IRET
 
 !*          1.2   LOOP OVER ALL THE SCAT OBSERVATIONS
-
 
 OBS_LOOP: DO JOBS = 1, ILEN
   IOBS = JOBS
@@ -147,22 +143,22 @@ OBS_LOOP: DO JOBS = 1, ILEN
     IF(     ICDTYPE == NSCAT1 .OR. ICDTYPE == NSCAT2) THEN
       INOSOL = 0
       CALL ERSIN  (IOBS,&
-                  &IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
-                  &LLMESAGE,LLTAKEN,INOSOL)
+       & IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
+       & LLMESAGE,LLTAKEN,INOSOL)  
 
 !*          1.3.2 NSCAT
 
-    ELSE IF(ICDTYPE == NSCAT4)                   THEN
+    ELSEIF(ICDTYPE == NSCAT4)                   THEN
       CALL NSCATIN(IOBS,&
-                  &IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
-                  &LLMESAGE,LLTAKEN)
+       & IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
+       & LLMESAGE,LLTAKEN)  
 
 !*          1.3.3 QUICK SCAT
 
-    ELSE IF(ICDTYPE == NSCAT5)                   THEN
+    ELSEIF(ICDTYPE == NSCAT5)                   THEN
       CALL QSCATIN(IOBS,&
-                  &IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
-                  &LLMESAGE,LLTAKEN)
+       & IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
+       & LLMESAGE,LLTAKEN)  
 
 !*          1.3.4 UNKNOWN SCAT CODE TYPE
 
@@ -181,7 +177,6 @@ OBS_LOOP: DO JOBS = 1, ILEN
   ENDIF
 ENDDO OBS_LOOP
 
-
 !           1.3   PUT THE DB AWAY
 
 CALL PUTDB('SCAT',1,IRET,INFO,0,ZINFO,0)
@@ -192,5 +187,5 @@ CALL PUTDB('SCAT',1,IRET,INFO,0,ZINFO,0)
 !        2.       RETURN
 !                 ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SCAT_OB',1,ZHOOK_HANDLE)
 END SUBROUTINE SCAT_OB

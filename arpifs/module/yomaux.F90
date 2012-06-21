@@ -1,7 +1,6 @@
 MODULE YOMAUX
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -26,32 +25,31 @@ SAVE
 ! MSVDAUXT0L   - pointer to zonal der. of d3 at time "t" in ZGPINAUX
 ! MSVDAUXT0M   - pointer to merid.der. of d3 at time "t" in ZGPINAUX
 
-INTEGER_M :: MSLB1VDAUX9
-INTEGER_M :: MSLBUF2AUX
-INTEGER_M :: MSLB2VDAUX1
-INTEGER_M :: MFLDSGT1AUX
+INTEGER(KIND=JPIM) :: MSLB1VDAUX9
+INTEGER(KIND=JPIM) :: MSLBUF2AUX
+INTEGER(KIND=JPIM) :: MSLB2VDAUX1
+INTEGER(KIND=JPIM) :: MFLDSGT1AUX
 
 !REAL_B, ALLOCATABLE :: GPPAUX(:,:,:)
 
-INTEGER_M :: MSVDAUXT1
-INTEGER_M :: MFLDSGT0AUX
-INTEGER_M :: MSVDAUXT0
-INTEGER_M :: MSVDAUXT0L
-INTEGER_M :: MSVDAUXT0M
-
+INTEGER(KIND=JPIM) :: MSVDAUXT1
+INTEGER(KIND=JPIM) :: MFLDSGT0AUX
+INTEGER(KIND=JPIM) :: MSVDAUXT0
+INTEGER(KIND=JPIM) :: MSVDAUXT0L
+INTEGER(KIND=JPIM) :: MSVDAUXT0M
 
 ! -   Spectral arrays
 !     ---------------
 ! SPVDAUX   - auxiliary variable for vert.div. in NH
 
-REAL_B,ALLOCATABLE,TARGET :: SPA3AUX(:,:,:)
-REAL_B,POINTER:: SPVDAUX(:,:)
+REAL(KIND=JPRB),ALLOCATABLE,TARGET :: SPA3AUX(:,:,:)
+REAL(KIND=JPRB),POINTER:: SPVDAUX(:,:)
 
 ! -   Dimensioning
 !     ------------
-!
+
 ! NFLDSLB2AUX  - number of fields in buffer SLB2AUX
-!
+
 !  === Auxiliary variable for vert.div. in NH ===
 ! LVDAUX   - .TRUE. if aux.variable for vert.div.used in NH (NVDVAR==4)
 ! NFVDAUX  - number of auxiliary GP fields for vert.div. in NH
@@ -59,10 +57,10 @@ REAL_B,POINTER:: SPVDAUX(:,:)
 ! NSVDAUX  - number of auxiliary SP fields for vert.div.in NH 
 !           (NSVDAUX=NFVDAUX)
 
-INTEGER_M :: NFLDSLB2AUX
-INTEGER_M :: NFVDAUX
-INTEGER_M :: NSVDAUX
+INTEGER(KIND=JPIM) :: NFLDSLB2AUX
+INTEGER(KIND=JPIM) :: NFVDAUX
+INTEGER(KIND=JPIM) :: NSVDAUX
 
-LOGICAL LVDAUX
+LOGICAL :: LVDAUX
 
 END MODULE YOMAUX

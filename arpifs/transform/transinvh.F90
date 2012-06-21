@@ -12,7 +12,6 @@ SUBROUTINE TRANSINVH(CDCONF)
 !     --------------------
 !        Called by STEPO/STEPOTL.
 
-
 !     Externals.
 !     ----------
 !     TRANSINV_MDL - transforms for thr model   
@@ -33,24 +32,23 @@ SUBROUTINE TRANSINVH(CDCONF)
 !    P.Smolikova  : 02-09-30 Interface to INI2SCAN2M for d4 in NH
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !        Modified : 03-08-01 M.Hamrud - GFL introduction
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LRFRIC , NOPGMR 
 USE YOMCT2   , ONLY : NSTAR2
 USE YOMCT3   , ONLY : NSTEP
 USE YOMINI   , ONLY : LINITER
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SP5VOR   ,SP5DIV   ,&
-            &SP7VOR   ,SP7DIV   ,SPHV     ,SP5HV    ,SP7HV    ,&
-            &SPSP     ,SP5SP    ,&
-            &SP7SP,SPGFL,SP5GFL,SP7GFL
-USE YOMDIM     , ONLY : LADER   ,&
- & NFLEVG   ,NFTHER   ,NUNDEFLD,NPROMA   ,NGPBLKS
+ & SP7VOR   ,SP7DIV   ,SPHV     ,SP5HV    ,SP7HV    ,&
+ & SPSP     ,SP5SP    ,&
+ & SP7SP,SPGFL,SP5GFL,SP7GFL  
+USE YOMDIM     , ONLY : LADER   ,NPROMA   ,NGPBLKS
 USE YOMOMPDIST , ONLY : GPP
 USE YOMFPDIM , ONLY : NFPGT0B
-USE YOMSC2   , ONLY : NFLDSLB2
 USE YOMFHD   , ONLY : LFGPHD
 USE YOMGMV   , ONLY : GMV,GMVS,GMV5,GMV5S
 USE YOMGFL   , ONLY : GFL,GFL5
@@ -75,35 +73,37 @@ IMPLICIT NONE
 
 !     ------------------------------------------------------------------
 
-CHARACTER*9 CDCONF
-
+CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF 
 LOGICAL :: LLDERR,LLADGJ,LLBEHK,LLCFIL,LLP,LLFSCOMP
 LOGICAL :: LLHFP
-INTEGER_M :: IMAXFLDS
+INTEGER(KIND=JPIM) :: IMAXFLDS
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "transinv_mdl.h"
 #include "transinv_fp.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
+
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('TRANSINVH',0,ZHOOK_HANDLE)
 LLDERR = LLE(CDCONF(2:2),'F') .AND. LADER 
 LLADGJ = CDCONF(2:2) == 'A'.OR.CDCONF(2:2) == 'D'.OR.CDCONF(2:2) == 'G'.OR.&
-       & CDCONF(2:2) == 'J'.OR.CDCONF(2:2) == 'M'
+ & CDCONF(2:2) == 'J'.OR.CDCONF(2:2) == 'M'  
 LLBEHK = CDCONF(2:2) == 'B'.OR.CDCONF(2:2) == 'E'.OR.CDCONF(2:2) == 'H'.OR.&
-       & CDCONF(2:2) == 'K'
+ & CDCONF(2:2) == 'K'  
 LLCFIL = CDCONF(2:2) == 'C'.OR.CDCONF(2:2) == 'F'.OR.CDCONF(2:2) == 'I'.OR.&
-       & CDCONF(2:2) == 'L'
+ & CDCONF(2:2) == 'L'  
 LLP    = CDCONF(2:2) == 'P'
 LLFSCOMP = LLDERR .AND. ((LRFRIC.AND.LSLAG.AND.NCONF == 1) .OR. &
-       &(NOPGMR == 4 .AND. ((.NOT.LINITER).OR.(NSTEP>NSTAR2))&
-       & .AND. LFGPHD))
+ & (NOPGMR == 4 .AND. ((.NOT.LINITER).OR.(NSTEP>NSTAR2))&
+ & .AND. LFGPHD))  
 
 LLHFP =   (CDCONF(5:5) == 'A').OR.(CDCONF(5:5) == 'Z')&
-     &.OR.(CDCONF(5:5) == 'P').OR.(CDCONF(5:5) == 'C')&
-     &.OR.(CDCONF(5:5) == 'X').OR.(CDCONF(5:5) == 'E')
-
+ & .OR.(CDCONF(5:5) == 'P').OR.(CDCONF(5:5) == 'C')&
+ & .OR.(CDCONF(5:5) == 'X').OR.(CDCONF(5:5) == 'E')  
 
 IF (CDCONF(3:3) == 'P') THEN
 ! Fullpos specific dimensionning
@@ -118,9 +118,9 @@ ENDIF
 
 IF(LLADGJ) THEN
   IF (CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.CDCONF(3:3) == 'P'.OR.&
-     &CDCONF(3:3) == '1') THEN
+     & CDCONF(3:3) == '1') THEN  
     CALL TRANSINV_MDL(SPVOR,SPDIV,SPSP,SPHV,SPGFL,&
-     &GMV,GMVS,GFL,LLDERR,LLFSCOMP)
+     & GMV,GMVS,GFL,LLDERR,LLFSCOMP)  
   ELSEIF (CDCONF(3:3) == 'C' .OR. CDCONF(3:3) == 'D') THEN
     CALL ABOR1(' TRANSINVH - CONFIGURATION NOT SUPPORTED 0')
   ELSE
@@ -128,16 +128,17 @@ IF(LLADGJ) THEN
   ENDIF
 ELSEIF(LLBEHK) THEN
   CALL TRANSINV_MDL(SP5VOR,SP5DIV,SP5SP,SP5HV,SP5GFL,&
-   & GMV5,GMV5S,GFL5,LLDERR,LLFSCOMP)
+   & GMV5,GMV5S,GFL5,LLDERR,LLFSCOMP)  
 ELSEIF(LLCFIL)THEN
   CALL TRANSINV_MDL(SP7VOR,SP7DIV,SP7SP,SP7HV,SP7GFL,&
-   & GMV,GMVS,GFL,LLDERR,LLFSCOMP)
+   & GMV,GMVS,GFL,LLDERR,LLFSCOMP)  
 ELSEIF(LLP) THEN
   ! Full-Pos
   CALL TRANSINV_FP(GPP)
 ELSE
   CALL ABOR1(' TRANSINVH - CONFIGURATION NOT SUPPORTED 4')
 ENDIF
+IF (LHOOK) CALL DR_HOOK('TRANSINVH',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 

@@ -1,8 +1,8 @@
 SUBROUTINE VTRANAD(KSE,KSPEC2,PVORDI,PDIVDI,PTDI,PSPDI,PVOR,PDIV,&
-                   &PT,KVMOD,KSIGN,KMODE)
+ & PT,KVMOD,KSIGN,KMODE)  
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMDYN   , ONLY : SIMO     ,SIMI     ,SIVP
@@ -37,7 +37,6 @@ USE YOMDYN   , ONLY : SIMO     ,SIMI     ,SIVP
 !                                       = -1 FOR TRANSFORMS FROM PHYSICAL SPACE
 !                                            TO NORMAL MODE SPACE.
 
-
 !        IMPLICIT ARGUMENTS : none
 !        ------------------
 
@@ -69,46 +68,48 @@ USE YOMDYN   , ONLY : SIMO     ,SIMI     ,SIVP
 !        L. Isaksen: 95-01-11 Number of columns processed an argument
 !        L. Isaksen: 95-06-06 Reordering of spectral arrays
 !        L. Isaksen: 96-02-20 Adapted for Message Passing
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 #endif
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KMODE
-INTEGER_M :: KSE
-INTEGER_M :: KSIGN
-INTEGER_M :: KSPEC2
-INTEGER_M :: KVMOD
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSPEC2 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSE 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVORDI(NFLEVG,KSPEC2) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDIVDI(NFLEVG,KSPEC2) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTDI(NFLEVG,KSPEC2) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDI(KSPEC2) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVOR(KSPEC2,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDIV(KSPEC2,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT(KSPEC2,NFLEVG) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVMOD 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSIGN 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMODE 
 !     ------------------------------------------------------------------
 
-REAL_B :: PVORDI(NFLEVG,KSPEC2), PDIVDI(NFLEVG,KSPEC2)
-REAL_B :: PTDI(NFLEVG,KSPEC2), PSPDI(KSPEC2)
-REAL_B :: PVOR(KSPEC2,NFLEVG), PDIV(KSPEC2,NFLEVG), PT(KSPEC2,NFLEVG)
+REAL(KIND=JPRB) :: ZP(NFLEVG,KSE), ZT(KSE,NFLEVG)
 
-REAL_B :: ZP(NFLEVG,KSE), ZT(KSE,NFLEVG)
+INTEGER(KIND=JPIM) :: JL, JM
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JL, JM
-
+#include "mxmaop.intfb.h"
+#include "sigamad.intfb.h"
+#include "sitnuad.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       0.    INITIALIZE LOCAL ARRAYS TO ZERO.
 !              --------------------------------
 
-ZP(:,:)=_ZERO_
-ZT(:,:)=_ZERO_
+IF (LHOOK) CALL DR_HOOK('VTRANAD',0,ZHOOK_HANDLE)
+ZP(:,:)=0.0_JPRB
+ZT(:,:)=0.0_JPRB
 !     ------------------------------------------------------------------
 
 !*       1.    TRANSFORM TO NORMAL MODE SPACE
 !              ------------------------------
-
 
 IF (KSIGN == -1) THEN
 
@@ -126,9 +127,7 @@ IF (KSIGN == -1) THEN
   CALL MXMAOP(SIMI,NFLEVG,1,PDIV,KSPEC2,1,PDIVDI,1,NFLEVG,NFLEVG,KVMOD,KSE)
   CALL MXMAOP(SIMI,NFLEVG,1,PVOR,KSPEC2,1,PVORDI,1,NFLEVG,NFLEVG,KVMOD,KSE)
 
-
 !     ------------------------------------------------------------------
-
 
 !*       2.   TRANSFORM TO PHYSICAL SPACE
 !             ---------------------------
@@ -152,7 +151,7 @@ ELSEIF (KSIGN == +1) THEN
     DO JM=1,KVMOD
       DO JL=1,KSE
         PT(JL,JM)=PT(JL,JM)+ZT(JL,JM)/SIVP(JM)
-        ZT(JL,JM)=_ZERO_
+        ZT(JL,JM)=0.0_JPRB
       ENDDO
     ENDDO
   ENDIF
@@ -162,12 +161,10 @@ ELSEIF (KSIGN == +1) THEN
   CALL MXMAOP(SIMO,NFLEVG,1,PDIVDI,1,NFLEVG,PDIV,KSPEC2,1,KVMOD,NFLEVG,KSE)
   CALL MXMAOP(SIMO,NFLEVG,1,PVORDI,1,NFLEVG,PVOR,KSPEC2,1,KVMOD,NFLEVG,KSE)
 
-
 ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('VTRANAD',1,ZHOOK_HANDLE)
 END SUBROUTINE VTRANAD
-
 

@@ -2,7 +2,7 @@ MODULE YOMPLDSW
 
 ! Platform dependent switches
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 

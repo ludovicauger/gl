@@ -13,7 +13,6 @@ SUBROUTINE WRMLPP(CDCONF)
 !        Explicit arguments :     CDCONF - configuration of call
 !        --------------------
 
-
 !        Implicit arguments :      None.
 !        --------------------
 
@@ -32,7 +31,6 @@ SUBROUTINE WRMLPP(CDCONF)
 !        ECMWF Research Department documentation of the IFS
 
 !        Note de travail ARPEGE NR 17
-
 
 !     Author.
 !     -------
@@ -58,9 +56,11 @@ SUBROUTINE WRMLPP(CDCONF)
 !       Modified  93-10-29 M.Hamrud (split in two routines, one for
 !       writing out in GRIB, one for ARPEGE file output)                   
 !       R. El Khatib 02-03-19 lagged Fourier diffusion before writing out
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LGRBOP   ,LFPOS    ,NOPGMR
 USE YOMCT2   , ONLY : NSTAR2
@@ -70,13 +70,21 @@ USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
 
-CHARACTER*1 CDCONF
+CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "fspglhlag.intfb.h"
+#include "rdspec.intfb.h"
+#include "wrmlppadm.intfb.h"
+#include "wrmlppg.intfb.h"
+#include "wrspec.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       1.    LAGGED FOURIER SPACE DIFFUSION
 !              ------------------------------
 
+IF (LHOOK) CALL DR_HOOK('WRMLPP',0,ZHOOK_HANDLE)
 IF (NOPGMR==4.AND.((NEINI /= 0).OR.(NSTEP>NSTAR2))) THEN
   WRITE(NULOUT,*) 'WRMLPP : FOURIER SPACE DIFFUSION CALLED'
   CALL WRSPEC
@@ -103,5 +111,5 @@ IF (NOPGMR==4.AND.((NEINI /= 0).OR.(NSTEP>NSTAR2))) THEN
 ENDIF
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('WRMLPP',1,ZHOOK_HANDLE)
 END SUBROUTINE WRMLPP

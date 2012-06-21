@@ -4,7 +4,7 @@ SUBROUTINE bufr_ptrlen_update(&
      &BUFR_INPUT_PTR, BUFR_INPUT_LEN,&
      &obs, dim1_obs, global_nobs)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMKEYS , ONLY : jp_key_ptr, jp_key_len, jp_key_j, jp_key_owner_proc
 USE yomparallel, only : myproc
@@ -13,18 +13,18 @@ USE ecsort   , ONLY : keysort
 IMPLICIT NONE
 
 
-INTEGER_M, intent(in)  :: log_io, dim1_obs, global_nobs
-INTEGER_M, intent(in)  :: bufrnobs
-INTEGER_M, intent(in)  :: BUFR_INPUT_PTR(bufrnobs)
-INTEGER_M, intent(in)  :: BUFR_INPUT_LEN(bufrnobs)
-INTEGER_M, intent(inout) :: obs(dim1_obs, global_nobs)
+INTEGER(KIND=JPIM), intent(in)  :: log_io, dim1_obs, global_nobs
+INTEGER(KIND=JPIM), intent(in)  :: bufrnobs
+INTEGER(KIND=JPIM), intent(in)  :: BUFR_INPUT_PTR(bufrnobs)
+INTEGER(KIND=JPIM), intent(in)  :: BUFR_INPUT_LEN(bufrnobs)
+INTEGER(KIND=JPIM), intent(inout) :: obs(dim1_obs, global_nobs)
 
 ! === END OF INTERFACE BLOCK ===
 
-INTEGER_M :: owner_proc
-INTEGER_M :: j, jc, k, k_obs
-INTEGER_M :: table(3,global_nobs)
-INTEGER_M :: root, number_of_obs, error_code
+INTEGER(KIND=JPIM) :: owner_proc
+INTEGER(KIND=JPIM) :: j, jc, k, k_obs
+INTEGER(KIND=JPIM) :: table(3,global_nobs)
+INTEGER(KIND=JPIM) :: root, number_of_obs, error_code
 
 !-----------------------------------------------------------------------
 

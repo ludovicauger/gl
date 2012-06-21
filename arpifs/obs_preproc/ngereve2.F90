@@ -30,8 +30,8 @@ SUBROUTINE NGEREVE2(KOBS,KREPEV2)
 
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARCMA   , ONLY : JPMXRE2
 USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC
@@ -41,14 +41,13 @@ USE YOMDB
 
 IMPLICIT NONE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KOBS
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOBS 
+INTEGER(KIND=JPIM)               :: KREPEV2(JPMXRE2) ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM) :: ICDSQNO, ICDTYP, ICMOCH, IOBTYP,&
+ & IOTSQNO, IREVEN2, JRE2  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTEGER_M :: KREPEV2(JPMXRE2)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ICDSQNO, ICDTYP, ICMOCH, IOBTYP, IOFSET,&
-             &IOTSQNO, IREVEN2, J, JRE2
+#include "cmoctmap.intfb.h"
 
 #include "fcobs.h"
 
@@ -59,6 +58,7 @@ INTEGER_M :: ICDSQNO, ICDTYP, ICMOCH, IOBTYP, IOFSET,&
 !        1.       INITIALIZE
 !                 ----------
 
+IF (LHOOK) CALL DR_HOOK('NGEREVE2',0,ZHOOK_HANDLE)
 KREPEV2(:) = 0
 !*
 !     ------------------------------------------------------------------
@@ -80,5 +80,5 @@ ENDDO
 
 !        3.       RETURN
 !                 ------
-RETURN
+IF (LHOOK) CALL DR_HOOK('NGEREVE2',1,ZHOOK_HANDLE)
 END SUBROUTINE NGEREVE2

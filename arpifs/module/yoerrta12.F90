@@ -1,7 +1,6 @@
 MODULE YOERRTA12
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -12,13 +11,13 @@ SAVE
 !     BAND 12:  1800-2080 cm-1 (low - H2O,CO2; high - nothing)
 !     -----------------------------------------------------------------
 
-INTEGER_M, PARAMETER :: NG12 = 8
+INTEGER(KIND=JPIM), PARAMETER :: NG12 = 8
 
-REAL_B :: FRACREFA(NG12,9)
-REAL_B :: KA(9,5,13,NG12) ,ABSA(585,NG12)
-REAL_B :: SELFREF(10,NG12)
+REAL(KIND=JPRB) :: FRACREFA(NG12,9)
+REAL(KIND=JPRB) :: KA(9,5,13,NG12) ,ABSA(585,NG12)
+REAL(KIND=JPRB) :: SELFREF(10,NG12)
 
-REAL_B :: STRRAT
+REAL(KIND=JPRB) :: STRRAT
 
 EQUIVALENCE (KA(1,1,1,1),ABSA(1,1))
 

@@ -3,7 +3,7 @@ SUBROUTINE SUVFPOSL
 #ifdef DOC
 
 !**** *SUVFPOSL*  - SETUP VERTICAL POST-PROCESSING / LAGGED PART
-!
+
 !     PURPOSE.
 !     --------
 !        TO INITIALIZE THE MODULE YOMFP4L WHICH CONTAINS THE VARIABLES AND ARRAYS
@@ -42,11 +42,12 @@ SUBROUTINE SUVFPOSL
 !    R. El Khatib : 00-08-25 remove arrays for packing
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !    R. El Khatib : 03-04-17 Fullpos improvments
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR  ,LFPART2
@@ -58,19 +59,20 @@ USE YOMAFN   , ONLY : TFP_DYNDS
 
 IMPLICIT NONE
 
-INTEGER_M :: IU, J, INC, IGP, ISPA, JL, JD, IJ
+INTEGER(KIND=JPIM) :: IU, J, INC, IGP, ISPA, JL, JD, IJ
 LOGICAL :: LLP, LLMODEL, LLSURF
 LOGICAL,SAVE  :: LLFIRST=.TRUE.
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
+#include "abor1.intfb.h"
 
 !*       1. DIAGNOSTICS
 !           -----------
 
+IF (LHOOK) CALL DR_HOOK('SUVFPOSL',0,ZHOOK_HANDLE)
 IU=NULOUT
 LLP=(LTRACEFP.AND.NPRINTLEV >= 2).OR.LALLOPR
 LLMODEL=(CFPFMT=='MODEL')
-
 
 !*       2. DIMENSIONS
 !           ----------
@@ -87,9 +89,8 @@ ENDIF
 
 IF (LTRACEFP) THEN
   WRITE(NULOUT,'('' NFPSPBL = '',I5,'' NDYNFPL = '',I5,'' NFPSPBG = '',I5)') &
-   &NFPSPBL,NDYNFPL,NFPSPBG
+   & NFPSPBL,NDYNFPL,NFPSPBG  
 ENDIF
-
 
 !*       3. ALLOCATIONS
 !           -----------
@@ -131,7 +132,6 @@ ENDIF
 
 LLFIRST=.FALSE.
 
-
 !*       4. FILL ARRAYS
 !           -----------
 
@@ -148,7 +148,7 @@ DO J=1, NFPOSDYN
       NFPSFLDG(ISPA)=IJ
       LFPSSRFG(ISPA)=LLSURF
       IF (LLSURF) THEN
-        RFPSLEVG(ISPA)=_ZERO_
+        RFPSLEVG(ISPA)=0.0_JPRB
       ELSE
         RFPSLEVG(ISPA)=XFPLEV(QFPTYPE%ILVP(JL,IJ))
       ENDIF
@@ -160,7 +160,7 @@ DO J=1, NFPOSDYN
     NFLDFPL(IGP:IGP+INC-1)=IJ
     LFPSRFL(IGP:IGP+INC-1)=LLSURF
     IF (LLSURF) THEN
-      RLEVFPL(IGP:IGP+INC-1)=_ZERO_
+      RLEVFPL(IGP:IGP+INC-1)=0.0_JPRB
     ELSE
       DO JL=1,INC
         RLEVFPL(IGP+JL-1)=XFPLEV(QFPTYPE%ILVP(JL,IJ))
@@ -192,5 +192,5 @@ ENDIF
 ! ---------------------------------------------------------------------
 9 FORMAT(1X,'ARRAY ',A10,' (RE)ALLOCATED ',2I8)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUVFPOSL',1,ZHOOK_HANDLE)
 END SUBROUTINE SUVFPOSL

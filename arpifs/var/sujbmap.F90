@@ -1,7 +1,5 @@
 SUBROUTINE SUJBMAP
 
-
-
 #ifdef DOC
 !**** *SUJBMAP* - Prepare model state mapping for background constraint Jb
 
@@ -26,10 +24,12 @@ SUBROUTINE SUJBMAP
 !     Modifications :
 !     ---------------
 !     96-02-07 F.Bouttier : write original
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 

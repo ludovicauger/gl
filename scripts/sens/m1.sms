@@ -7,8 +7,12 @@ DESCRIPTION
     J1=(fc48 - an)^2     2 days later
     J3=(fc48 - fc24)^2   1 day later
     J5=(fc48 - fc36)^2   on same day
+    J7=(fc48 - an)^2     2 days later
+    J9=(fc48 - an)^2     2 days later
 
 METAPS
+
+m1 is used for J1, J7 and J9
 
 NOTICE
 
@@ -21,15 +25,14 @@ NOTICE
 #  QSUB -ls  100Mb
 #  QSUB -lP  1
 
+%include <step1.h>
 %include <config.h>
 %include <rcp.h>
 %include <trap.h>
 %include <setup.h>
+%include <tmpdir.h>
 
 #=======================================================================
-
-TMPDIR=$MRFSDIR
-cd $TMPDIR
 
 fcstep=%SENSFCSTEP%
 rftype=%RFTYPE%
@@ -52,7 +55,7 @@ fnameu=$WDIR/adj${SENSADJRES}h%SENSADJSTEP%
 
 mars <<EOF
   retrieve,type=fc,levtype=ml,
-  levelist=1/to/$SENSADJLEV,
+  levelist=1/to/$INILEVELS,
   date=$date,time=$hour,
   step=%SENSADJSTEP%,param=lnsp/vo/d/t,resol=$SENSADJRES,target="$fnameu",
   expver=$INIEXPVER,class=$INICLASS
@@ -67,11 +70,10 @@ cat $WDIR/shmlq$SENSADJRES >> $fnameu
 
 fnameu=$WDIR/adj${SENSADJRES}h${rfstep}
 expver=$INIEXPVER
-[[ $TASK = "m5" ]] && expver=0002
 
 mars <<EOF
   retrieve,type=$rftype,levtype=ml,
-  levelist=1/to/$SENSADJLEV,
+  levelist=1/to/$INILEVELS,
   date=$rfdate,time=$rfhour,
   step=$rfstep,param=lnsp/vo/d/t,resol=$SENSADJRES,target="$fnameu",
   expver=$expver,class=$INICLASS
@@ -80,7 +82,23 @@ EOF
 
 cat $WDIR/shmlq$SENSADJRES >> $fnameu 
 
+# consistent with mklinks
+rm -f $WDIR/stabal96.cv
+rm -f $WDIR/stabal96.bal
+if [[ $SENSADJRES -eq 21 ]] ; then
+  ln  -s $XDATA/an/staban_T21_l$LEVELS.cv    $WDIR/stabal96.cv
+  ln  -s $XDATA/an/staban_T21_l$LEVELS.bal   $WDIR/stabal96.bal
+elif [[ $SENSADJRES -le 255 ]] ; then
+  ln  -s $XDATA/an/staban_4dens_T255_L60.cv  $WDIR/stabal96.cv
+  ln  -s $XDATA/an/staban_4dens_T255_L60.bal $WDIR/stabal96.bal
+else
+  echo "Error: No background error statistics for SENSADJRES > 255"
+  echo "Please ask Mike Fisher for advice"
+  exit 1
+fi
+
 ls -la
 df -k .
 
 %include <endt.h>
+%include <step2.h>

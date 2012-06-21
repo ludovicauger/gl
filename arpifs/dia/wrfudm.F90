@@ -58,9 +58,11 @@ SUBROUTINE WRFUDM(KNUMER)
 !                        zone, all fluxes from NGPTOT_CAP+1 to NGPTOT => 0
 !    R. El Khatib : 02-01-17 ALADIN E-zone treatment moved to cnt4.
 !    R. El Khatib : 02-21-20 Cleaning
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        -----------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCFU   , ONLY : NFDCFU   ,NTYPCFU  ,TYPE_CFU
 USE YOMDIM   , ONLY : NPROMA
@@ -71,28 +73,28 @@ USE YOMGC    , ONLY : GM
 
 IMPLICIT NONE
 
-
-INTEGER_M :: KNUMER
-
-REAL_B :: ZREAL(NGPTOT,NFDCFU)
-REAL_B :: ZGP(NPROMA,NFDCFU)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMER 
+REAL(KIND=JPRB) :: ZREAL(NGPTOT,NFDCFU)
+REAL(KIND=JPRB) :: ZGP(NPROMA,NFDCFU)
 
 CHARACTER(LEN=4) :: CLPREF(NFDCFU)
 CHARACTER(LEN=16) :: CLSUFF(NFDCFU)
-INTEGER_M :: ILEV(NFDCFU), IPAR(NFDCFU)
+INTEGER(KIND=JPIM) :: ILEV(NFDCFU), IPAR(NFDCFU)
 
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IEND, JF, IPCT, JROF, IST, JKGLO, IOFF, JL
+INTEGER(KIND=JPIM) :: IEND, JF, IPCT, JROF, IST, JKGLO, IOFF, JL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "sc2rdg.h"
 END INTERFACE
 
+#include "wrgp2fa.intfb.h"
+
 !     ---------------------------------------------------------------
 
 !*       1.  PREPARATIONS
 
+IF (LHOOK) CALL DR_HOOK('WRFUDM',0,ZHOOK_HANDLE)
 IOFF=0
 DO JF=1,NTYPCFU
   DO JL=1,TYPE_CFU(JF)%ILEV
@@ -134,5 +136,5 @@ CALL WRGP2FA(ZREAL,CLPREF,ILEV,CLSUFF,NFDCFU,KNUMER)
 
 !     ----------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('WRFUDM',1,ZHOOK_HANDLE)
 END SUBROUTINE WRFUDM

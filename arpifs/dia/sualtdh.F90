@@ -45,8 +45,8 @@ SUBROUTINE SUALTDH
 !        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR
@@ -55,18 +55,14 @@ USE YOMLDDH  , ONLY : LSDDH
 USE YOMMDDH  , ONLY : NDHIDH   ,NDHCS    ,NDHCV
 USE YOMTDDH  , ONLY : HDCVB0   ,HDCVB1   ,HDCS0    ,HDCS1
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM) :: IU
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IU, JDHCS, JDHI, JROC
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLP
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
-
+IF (LHOOK) CALL DR_HOOK('SUALTDH',0,ZHOOK_HANDLE)
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 IU = NULOUT
 IF (LLP) THEN
@@ -74,7 +70,7 @@ IF (LLP) THEN
   WRITE (NULOUT,*) ' ----------------------------------------'
   WRITE (NULOUT,*) ' '
   WRITE (NULOUT,*) ' DDH * NDHCV = ',NDHCV,' NDHCS = ',NDHCS,&
-   &' NDHIDH = ',NDHIDH
+   & ' NDHIDH = ',NDHIDH  
 ENDIF
 
 !     DECLARATIONS PROPREMENT DITES
@@ -93,7 +89,6 @@ IF(NDHCS*NDHIDH >= 1) THEN
   IF(LLP)WRITE(IU,9) 'HDCS1   ',SIZE(HDCS1),SHAPE(HDCS1)
 ENDIF
 
-
 !*    TABLEAUX EN EQUIVALENCE
 !     -----------------------
 
@@ -106,18 +101,17 @@ ENDIF
 !*    CONTROLE DES ALLOCATIONS
 !     ------------------------
 
-
 !*    INITIALISATION DES TABLEAUX DE CUMULS
 !     -------------------------------------
 
 IF ( LSDDH ) THEN
-  HDCVB0(:,:)=_ZERO_
-  HDCVB1(:,:)=_ZERO_
-  HDCS0(:,:)=_ZERO_
-  HDCS1(:,:)=_ZERO_
+  HDCVB0(:,:)=0.0_JPRB
+  HDCVB1(:,:)=0.0_JPRB
+  HDCS0(:,:)=0.0_JPRB
+  HDCS1(:,:)=0.0_JPRB
 ENDIF
 
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUALTDH',1,ZHOOK_HANDLE)
 END SUBROUTINE SUALTDH

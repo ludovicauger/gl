@@ -38,19 +38,20 @@ SUBROUTINE SUBBGS
 !        Modified : 95-06-06 L. Isaksen - Adapted for Message Passing
 !        Modified : 98-07-06 E.Andersson- TOVS control variable
 !        Modified : 03-09-29 C. Fischer - add Aladin mean wind
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LELAM
 USE YOMDIM   , ONLY : NFD2D
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP7A3    ,SP7A2    ,&
-                     &SPA1     ,SP7A1
+ & SPA1     ,SP7A1  
 USE YOMVAR   , ONLY : LTOVSCV
 USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVBG
 USE YOMANCS  , ONLY : RMDI
-
 
 IMPLICIT NONE
 
@@ -61,6 +62,8 @@ IMPLICIT NONE
 !           ----------------------------------------------------------
 
 !     3-D FIELDS
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SUBBGS',0,ZHOOK_HANDLE)
 SPA3(:,:,:) = SPA3(:,:,:) - SP7A3(:,:,:)
 
 !     2-D FIELDS
@@ -74,9 +77,9 @@ ENDIF
 !     TOVS CONTROL VARIABLE
 IF(LTOVSCV) THEN
   WHERE(TOVSCVBG(:,:) /= RMDI)TOVSCVX(:,:)=TOVSCVX(:,:)-TOVSCVBG(:,:)
-  ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
-  RETURN
-  END SUBROUTINE SUBBGS
+IF (LHOOK) CALL DR_HOOK('SUBBGS',1,ZHOOK_HANDLE)
+END SUBROUTINE SUBBGS

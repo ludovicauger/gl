@@ -1,18 +1,15 @@
 MODULE YOMFGLIM
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
 SAVE
 
-
 !*     YOMFGLIM - FIRST GUESS ERROR FLAG LIMITS
 !                       DEFINED IN ROUTINE SUFGLIM
 
 !        HEIKKI JARVINEN   ECMWF     10/6/95
-
 
 !     NAME      TYPE                  MEANING
 !     ----      ----                  -------
@@ -21,10 +18,10 @@ SAVE
 !     RDF090      R    WIND DIFF. OF 090 DEGREE (F.G. FLAG=2)
 !     RDF120      R    WIND DIFF. OF 120 DEGREE (F.G. FLAG=3)
 
-REAL_B :: RAVRWS
-REAL_B :: RDF060
-REAL_B :: RDF090
-REAL_B :: RDF120
+REAL(KIND=JPRB) :: RAVRWS
+REAL(KIND=JPRB) :: RDF060
+REAL(KIND=JPRB) :: RDF090
+REAL(KIND=JPRB) :: RDF120
 
 !-----------------------------------------------------------------------
 

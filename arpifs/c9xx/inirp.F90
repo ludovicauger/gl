@@ -1,6 +1,7 @@
 SUBROUTINE INIRP(PREL,KPDG)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCLA   , ONLY : FENVA    ,FENVP    ,NDIAOR   ,LNEWORO3
 USE YOMDIM   , ONLY : NDGLG    ,NSEFRE   ,NSPEC2   ,NSMAX
@@ -36,32 +37,31 @@ USE PTRSPOR  , ONLY : XENM     ,XPDE
 !     D. Giard  99-11-17 new spectral transforms
 !     D. Giard  00-09-15 message passing
 !     D. Giard  00-12-05 new definition of grid type
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 #endif
 
 IMPLICIT NONE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KPDG
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPDG 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PREL(KPDG) 
+INTEGER(KIND=JPIM) :: ID, INDIC, J, JJ, JM, JN, JS
 
-!     DUMMY REAL ARRAYS
-REAL_B :: PREL(KPDG)
+REAL(KIND=JPRB) :: ZXENM(NSPEC2), ZREL(NGPTOT)
+REAL(KIND=JPRB) :: ZGRID
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ID, INDIC, J, JJ, JM, JN, JS
-
-!     LOCAL REAL ARRAYS
-REAL_B :: ZXENM(NSPEC2), ZREL(NGPTOT)
-REAL_B :: ZGRID
+#include "reespe.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('INIRP',0,ZHOOK_HANDLE)
 ID= 1
 
 IF (LNEWORO3) THEN
 
 ! Type of grid : 3.0 quadratic, 2.5 semi-linear, 2.0 linear
-  ZGRID= RNLGINC + _TWO_
+  ZGRID= RNLGINC + 2.0_JPRB
 
 ! Weights as a function of the total wavenumber
   DO JN=0,NSMAX
@@ -91,5 +91,5 @@ IF (LNEWORO3 .OR. NDIAOR >= 1 ) THEN
 
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('INIRP',1,ZHOOK_HANDLE)
 END SUBROUTINE INIRP

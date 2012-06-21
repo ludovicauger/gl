@@ -36,71 +36,70 @@ subroutine writesd (cdfile,cdtype)
 !      D.Dent      00-09-01  MPE to MPL conversion
 !      M.Hamrud    02-01-10  Use PREGRBENC instead of MODNSEC
 !      R. El Khatib : 01-08-07 Pruning options
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMSC   , ONLY : NINTLEN
 USE YOMCT0   , ONLY : CTYPE    ,NPROC
 USE YOMCST   , ONLY : RDAY     ,RG
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
-USE YOMLUN   , ONLY : NULOUT   ,NULERR
+USE YOMLUN   , ONLY : NULOUT   
 USE YOMGRB   , ONLY : NSEC0    ,NSEC1    ,NSEC3    ,NSEC4    ,&
-            &RSEC3    ,NSEC2GG  ,RSEC2   ,&
-            &NGRBLNSP ,NGRBSP   ,NGRBT    ,NGRBU    ,&
-            &NGRBV    ,NGRBVO   ,NGRBGH   ,NGRBQ    ,NGRBTBT  ,&
-            &NGRBO3   ,NGRBTCWV ,NGRBR    ,NGRB10U  ,NGRB10V  ,&
-            &NGRB2T   ,NGRBTCO3
+ & RSEC3    ,NSEC2GG  ,RSEC2   ,&
+ & NGRBLNSP ,NGRBSP   ,NGRBT    ,NGRBU    ,&
+ & NGRBV    ,NGRBVO   ,NGRBGH   ,NGRBQ    ,NGRBTBT  ,&
+ & NGRBO3   ,NGRBTCWV ,NGRBR    ,NGRB10U  ,NGRB10V  ,&
+ & NGRB2T   ,NGRBTCO3  
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG  ,NGPTOTMX
 USE YOMOP    , ONLY : NFDBREF
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMVAR   , ONLY : NOANEF   ,NFGFCLEN ,LBGM     ,LFDBERR
 USE YOMANEB  , ONLY : NANEBU   ,NANEBV   ,NANEBZ   ,NANEBR ,&
-            &NANEBQ   ,NANEBT   ,NANEBVO  ,NANEBO3  ,NANEBSP  ,&
-            &NANEVARS ,ANEBUF   ,NANEBRAD ,NANEBTCW ,&
-            &NANEBRH2 ,NANEBU10 ,NANEBV10 ,NANEBT2  ,NANEBTO3 ,&
-            &NANERADS ,NANERADL
+ & NANEBQ   ,NANEBT   ,NANEBVO  ,NANEBO3  ,NANEBSP  ,ANEBUF   ,NANEBRAD ,NANEBTCW ,&
+ & NANEBRH2 ,NANEBU10 ,NANEBV10 ,NANEBT2  ,NANEBTO3 ,&
+ & NANERADS ,NANERADL  
 USE YOMMP    , ONLY : MYPROC   ,NSTROUT
 USE MPL_MODULE
 USE YOMGSTATS, ONLY : LSYNCSTATS
 
-
 IMPLICIT NONE
 
 !     EXTERNAL INTEGER FUNCTIONS
-INTEGER_M, EXTERNAL :: ISETVALFDB, IFLUSHFDB, ISETFIELDCOUNTFDB,IWRITEFDB
+CHARACTER(LEN=*)  ,INTENT(IN)    :: CDFILE 
+CHARACTER(LEN=2)  ,INTENT(IN)    :: CDTYPE 
+INTEGER(KIND=JPIM), EXTERNAL :: ISETVALFDB, IFLUSHFDB, ISETFIELDCOUNTFDB,IWRITEFDB
 
-CHARACTER*(*), INTENT(IN) :: cdfile
-CHARACTER*2,   INTENT(IN) :: cdtype
-
-REAL_B,    ALLOCATABLE         :: zsig(:), zsigl(:)
-REAL_B ::                            zane(NPROMA,NOANEF)
-INTEGER_M, ALLOCATABLE         :: igrib(:)
-INTEGER_M, DIMENSION(NOANEF)   :: isendu
-INTEGER_M :: ISEC0(SIZE(NSEC0)),ISEC1(SIZE(NSEC1)),ISEC2(SIZE(NSEC2GG))
-INTEGER_M :: ISEC3(SIZE(NSEC3)),ISEC4(SIZE(NSEC4))
-CHARACTER*2   cltime,cltype
-CHARACTER*3   clpar,cllevt
-CHARACTER*4   clevel,clchannel
-CHARACTER*8   cldate
-CHARACTER*4   clstep
+REAL(KIND=JPRB),    ALLOCATABLE         :: zsig(:), zsigl(:)
+REAL(KIND=JPRB) ::                            zane(NPROMA,NOANEF)
+INTEGER(KIND=JPIM), ALLOCATABLE         :: igrib(:)
+INTEGER(KIND=JPIM), DIMENSION(NOANEF)   :: isendu
+INTEGER(KIND=JPIM) :: ISEC0(SIZE(NSEC0)),ISEC1(SIZE(NSEC1)),ISEC2(SIZE(NSEC2GG))
+INTEGER(KIND=JPIM) :: ISEC3(SIZE(NSEC3)),ISEC4(SIZE(NSEC4))
+CHARACTER (LEN = 2) ::    cltime,cltype
+CHARACTER (LEN = 3) ::    clpar,cllevt
+CHARACTER (LEN = 4) ::    clevel,clchannel
+CHARACTER (LEN = 8) ::    cldate
+CHARACTER (LEN = 4) ::    clstep
 
 !--- order in which to write fields, to ensure a MARS retrieve from the
 !--- FDB will fetch the fields in the same order as a MARS retrieve from
 !--- the IBM.
 
-INTEGER_M, PARAMETER :: JPVARS=16
-INTEGER_M, DIMENSION(JPVARS) :: ioff_l,icodes
-INTEGER_M :: istrout &
-       &,iyyyymmdd,iyyyy,imm,idd,ihour,imin,icc,iyy &
-       &,iret,ifile,ioff,ilevx,igrcode &
-       &,ipct,istc,iendc,ikl &
-       &,ilevc,ilenp,ileng,iword,istep,iwritepe &
-       &,j,JVAR,jkglo,jkg,jlev
-INTEGER_M :: iglobal,ilocal
-REAL_B :: zdum(1)
-LOGICAL LLRAD,LLSFC
+INTEGER(KIND=JPIM), PARAMETER :: JPVARS=16
+INTEGER(KIND=JPIM), DIMENSION(JPVARS) :: ioff_l,icodes
+INTEGER(KIND=JPIM) :: istrout &
+ & ,iyyyymmdd,iyyyy,imm,idd,ihour,imin,icc,iyy &
+ & ,iret,ifile,ioff,ilevx,igrcode &
+ & ,ipct,istc,iendc,ikl &
+ & ,ilevc,ilenp,ileng,iword,istep,iwritepe &
+ & ,j,JVAR,jkglo,jkg,jlev  
+INTEGER(KIND=JPIM) :: iglobal,ilocal
+REAL(KIND=JPRB) :: zdum(1)
+LOGICAL :: LLRAD,LLSFC
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcttim.h"
 
@@ -109,12 +108,17 @@ INTERFACE
 #include "pregrbenc.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
+#include "orcvgpf.intfb.h"
+#include "osndgpf.intfb.h"
+
+IF (LHOOK) CALL DR_HOOK('WRITESD',0,ZHOOK_HANDLE)
 ioff_l=(/NANEBSP,NANEBT,NANEBU,NANEBV,NANEBVO &
-        &,NANEBZ,NANEBQ,NANEBR,NANEBO3,NANEBTO3,NANEBRAD,NANEBTCW &
-        &,NANEBRH2,NANEBU10,NANEBV10,NANEBT2/)
+ & ,NANEBZ,NANEBQ,NANEBR,NANEBO3,NANEBTO3,NANEBRAD,NANEBTCW &
+ & ,NANEBRH2,NANEBU10,NANEBV10,NANEBT2/)  
 icodes=(/NGRBSP,NGRBT,NGRBU,NGRBV,NGRBVO &
-        &,NGRBGH,NGRBQ,NGRBR,NGRBO3,NGRBTCO3,NGRBTBT,NGRBTCWV &
-        &,NGRBR,NGRB10U,NGRB10V,NGRB2T/)
+ & ,NGRBGH,NGRBQ,NGRBR,NGRBO3,NGRBTCO3,NGRBTBT,NGRBTCWV &
+ & ,NGRBR,NGRB10U,NGRB10V,NGRB2T/)  
 icodes(1)=NGRBLNSP
 
 ! Now determine which nodes will be responsible for performing output
@@ -172,7 +176,7 @@ if (LFDBERR) then
   iret = ISETVALFDB (NFDBREF,'STEP',clstep)
   IF (.NOT.LSYNCSTATS) CALL GSTATS(1998,1)
 
-else if (MYPROC == istrout) then
+ELSEIF (MYPROC == istrout) then
   IF (.NOT.LSYNCSTATS) CALL GSTATS(1727,0)
   call PBOPEN (ifile,cdfile,'w',iret)
   IF (.NOT.LSYNCSTATS) CALL GSTATS(1727,1)
@@ -220,8 +224,8 @@ VARIABLE_LOOP : do jvar=1,JPVARS
     ilocal = 0
 
     do jlev=1,ilevx
-     iwritepe=isendu(jlev+ioff)
-     if(MYPROC == iwritepe) ilocal = ilocal + 1
+      iwritepe=isendu(jlev+ioff)
+      if(MYPROC == iwritepe) ilocal = ilocal + 1
     enddo
 
     iret = ISETFIELDCOUNTFDB(NFDBREF,iglobal,ilocal)
@@ -237,7 +241,7 @@ VARIABLE_LOOP : do jvar=1,JPVARS
       call SC2RDG (ANEBUF,ipct,jkglo,istc,iendc,zane)
       do jkg=jkglo-1+istc,jkglo-1+iendc
         ikl = jkg-jkglo+1
-        zsigl(jkg) = sqrt(max(_ZERO_,zane(ikl,jlev+ioff)))
+        zsigl(jkg) = sqrt(max(0.0_JPRB,zane(ikl,jlev+ioff)))
         if (igrcode == NGRBGH) zsigl(jkg) = zsigl(jkg)/RG
       enddo
     enddo MESSP_LOOP
@@ -265,7 +269,7 @@ VARIABLE_LOOP : do jvar=1,JPVARS
       endif
       CALL PREGRBENC(IGRCODE,ILEVC,'GG',CLLEVT,&
        & ISEC0,ISEC1,ISEC2,ISEC3,ISEC4,&
-       & ZDUM)
+       & ZDUM)  
 
       ISEC1(15) = 1
       ISEC1(16) = istep
@@ -297,7 +301,7 @@ VARIABLE_LOOP : do jvar=1,JPVARS
       iret  = 0
       IF (.NOT.LSYNCSTATS) CALL GSTATS(1704,0)
       call gribex (ISEC0,ISEC1,ISEC2,RSEC2,ISEC3,RSEC3,ISEC4,&
-       &zsig,ilenp,igrib,ileng,iword,'C',iret)
+       & zsig,ilenp,igrib,ileng,iword,'C',iret)  
       IF (.NOT.LSYNCSTATS) CALL GSTATS(1704,1)
 
 !--- output
@@ -372,5 +376,5 @@ DEALLOCATE (zsigl)
 DEALLOCATE (zsig)
 DEALLOCATE (igrib)
 
-return
+IF (LHOOK) CALL DR_HOOK('WRITESD',1,ZHOOK_HANDLE)
 end

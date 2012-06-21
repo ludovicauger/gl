@@ -1,5 +1,5 @@
 :
-#mkabs_wam      version:  20001010
+#mkabs_wam      version:  20030411
 #=============================================
 #
 #    Script mkabs_wam                                                     
@@ -53,31 +53,25 @@ for image in chief preproc preset getinptb rfl4wam intwaminput convert_grbspec
 do
   ar xv $LIBS/libwam.a $image.o
 
-  if [[ $image != chief ]] ; then
-    parallel=""
+  if [[ ${ARCH} = @(ibm_power4|rs6000) ]] ; then
+    if [[ $ARCH = ibm_power4 ]] ; then
+      LDRFLG="-b64 -bbigtoc -bmaxstack:0x8000000000 -qsmp=omp"
+    else
+      LDRFLG="-bmaxdata:0x70000000 -qsmp=noauto"
+    fi
+
+    $LD -o ${BINS}/$image $LDRFLG $image.o \
+        -L$LIBS -lwam -lifs -lifsaux -ldummy \
+        -L /usr/local/lib/mass -lmass -lmassvp4 \
+        -lec -lemos -lnag \
+        -llapack -lifsio -lifsaux -lessl -lblas \
+        -bloadmap:${LOGS}/$image.loadmap \
+        -bmap:${LOGS}/$image.loadmap
+
   else
-    parallel="-P,"
+    echo "unknown architecture $ARCH"
+    exit 1
   fi
-
-  if [ $SCHOST = vpp5000 ] ; then
-
-    $FRT -Wl,-m,${parallel}-uMAIN__ -X9  \
-      -o ${BINS}/$image $image.o \
-      -L$LIBS -lwam -lifsaux -ldummy -lec -lemos -llapack -lifsio -lifsaux -lblas \
-      -lmpi -Wl,-dy -llang0 \
-      -lmpvp -lssl2vp > ${LOGS}/$image.loadmap
-
-  else
-   
-    $FRT -Wl,-m,${parallel}-uMAIN__ -X9  \
-      -o ${BINS}/$image $image.o \
-      -L$LIBS -lwam -lifsaux -ldummy -lec -lemos -llapack -lifsio -lifsaux \
-      -Wl,-dy -lsocket -lblas -lmpi -lcvp \
-      -L/opt/tools/lib -lmp2.2.1x -lssl2vp > ${LOGS}/$image.loadmap
-
-  fi
-
-  cat  ${LOGS}/$image.loadmap
 
   chmod 755 ${BINS}/$image
 done
@@ -96,10 +90,14 @@ for image in sarinvm endeinv uwapre urapre enderac createf ; do
   if [[ $image = sarinvm ]] ; then lib=-lnag ; fi
 
   ar xv $LIBS/libwam.a $image.o
-  $FRT -Ad -o $BINS/$image $image.o -L$LIBS -lwam -lec -lemos $lib
+
+  $LD -o ${BINS}/$image $LDRFLG $image.o \
+      -L$LIBS -lwam -lec -lemos  $lib \
+      -bloadmap:${LOGS}/$image.loadmap \
+      -bmap:${LOGS}/$image.loadmap
+
   chmod 755 ${BINS}/$image
 done
 
-ls -lat
 
 exit

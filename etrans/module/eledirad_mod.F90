@@ -46,9 +46,11 @@ SUBROUTINE ELEDIRAD(KM,KFC,KLED2,PFFT)
 !                            for uv formulation
 !        Modified : 93-03-19 D. Giard - NTMAX instead of NSMAX
 !        Modified : 04/06/99 D.Salmond : change order of AIA and SIA
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE TPM_DIM
 USE TPM_GEOMETRY
@@ -59,35 +61,32 @@ USE TPMALD_DIM
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM), INTENT(IN)  :: KM,KFC,KLED2
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M, INTENT(IN)  :: KM,KFC,KLED2
+REAL(KIND=JPRB) ,   INTENT(INOUT)  :: PFFT(:,:)
 
-
-REAL_B ,   INTENT(INOUT)  :: PFFT(:,:)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IA, IDGLU, IFC, ILA, ILS, IS, ISKIP, ISL, JGL, J1
-
-INTEGER_M :: JF, JJ
-REAL_B ZNORM
+INTEGER(KIND=JPIM) :: JF, JJ
+REAL(KIND=JPRB) :: ZNORM
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-  DO JJ=1,1
-    DO JF=1,KFC
-      PFFT(JJ,JF) = _TWO_ * PFFT(JJ,JF)
-    ENDDO
+IF (LHOOK) CALL DR_HOOK('ELEDIRAD_MOD:ELEDIRAD',0,ZHOOK_HANDLE)
+DO JJ=1,1
+  DO JF=1,KFC
+    PFFT(JJ,JF) = 2.0_JPRB * PFFT(JJ,JF)
   ENDDO
+ENDDO
 
 CALL FFT992(PFFT,TALD%TRIGSE,TALD%NFAXE,1,RALD%NDGLSUR,R%NDGL,KFC,1)
 
-  ZNORM=_ONE_/(_TWO_*REAL(R%NDGL,JPRB))
-  DO JJ=1,R%NDGL
-    DO JF=1,KFC
-      PFFT(JJ,JF) = ZNORM * PFFT(JJ,JF)
-    ENDDO
+ZNORM=1.0_JPRB/(2.0_JPRB*REAL(R%NDGL,JPRB))
+DO JJ=1,R%NDGL
+  DO JF=1,KFC
+    PFFT(JJ,JF) = ZNORM * PFFT(JJ,JF)
   ENDDO
+ENDDO
+IF (LHOOK) CALL DR_HOOK('ELEDIRAD_MOD:ELEDIRAD',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 

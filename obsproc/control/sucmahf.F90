@@ -32,7 +32,7 @@ SUBROUTINE SUCMAHF
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMCMHDR , ONLY : NCMFHL   ,NCMFIHL  ,NCMFCHL  ,NCMFRHL  ,&
             &NCMRLN   ,NCMIRLN  ,NCMHLN   ,NCMIHLN  ,NCMHFLN  ,&
@@ -49,7 +49,7 @@ USE YOMCT0B, ONLY : LECMWF
 IMPLICIT NONE
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: NCMLET, IOLDCMA
+INTEGER(KIND=JPIM) :: NCMLET, IOLDCMA
 
 IF (LECMWF) THEN
   IOLDCMA=0

@@ -3,11 +3,11 @@ SUBROUTINE getseqno_obsort(&
     &kNUM_SEQNO_OBSORT,&
     &kNSEQNO_OBSORT)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in)  :: klog_io
-INTEGER_M, intent(out) :: kNUM_SEQNO_OBSORT
-INTEGER_M, intent(out), optional :: kNSEQNO_OBSORT(:)
+INTEGER(KIND=JPIM), intent(in)  :: klog_io
+INTEGER(KIND=JPIM), intent(out) :: kNUM_SEQNO_OBSORT
+INTEGER(KIND=JPIM), intent(out), optional :: kNSEQNO_OBSORT(:)
 END SUBROUTINE getseqno_obsort

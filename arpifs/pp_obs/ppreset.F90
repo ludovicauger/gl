@@ -1,7 +1,7 @@
 SUBROUTINE PPRESET(KTIME,LDNOPPFIL,CDYFILE)
-!
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMFPC   , ONLY : LFPCNT
 USE YOMAUXB  , ONLY : GAUXBUF
@@ -47,20 +47,28 @@ USE GRIDPOINT_BUFFERS
 !        ORIGINAL : 99-10-14 
 !        Modified 00-01-10 : D.Dent : remove CALL SUDIM
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
-INTEGER_M     :: KTIME
-LOGICAL       :: LDNOPPFIL 
-CHARACTER*(*) :: CDYFILE
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTIME 
+LOGICAL           ,INTENT(OUT)   :: LDNOPPFIL 
+CHARACTER(LEN=*)  ,INTENT(INOUT) :: CDYFILE 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "dealfpos.intfb.h"
+#include "ppreq.intfb.h"
+#include "su3fpos.intfb.h"
+#include "subfpos.intfb.h"
+#include "sufpc.intfb.h"
+#include "sufpd.intfb.h"
 
 !*       1. RESET CONTROL VARIABLES
 !           -----------------------
 
+IF (LHOOK) CALL DR_HOOK('PPRESET',0,ZHOOK_HANDLE)
 IF (LFPCNT) THEN
   CALL GSTATS(1874,0)
   CALL DEALFPOS
@@ -80,5 +88,5 @@ IF(ALLOCATED_GRIDPOINT_BUFFER(GAUXBUF)) THEN
   CALL DEALLOCATE_GRIDPOINT_BUFFER(GAUXBUF)
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('PPRESET',1,ZHOOK_HANDLE)
 END SUBROUTINE PPRESET

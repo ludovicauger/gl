@@ -1,15 +1,16 @@
 SUBROUTINE SUSIMPR
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDGENL
+USE YOMDIM   , ONLY :     NDGSAG   ,NDGENG   ,NDGENL
 USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGC    , ONLY : GAW
 USE YOMGEM   , ONLY : NSTAGP   ,NGPTOT
 USE YOMLEG   , ONLY : RW
 USE YOMMP    , ONLY : MYSETA   ,MYSETB   ,NONL     ,NPTRFRSTLAT,&
-            &NFRSTLAT ,NLSTLAT
+ & NFRSTLAT ,NLSTLAT  
 USE YOMMDDH  , ONLY : HDSF
 
 #ifdef DOC
@@ -22,7 +23,6 @@ USE YOMMDDH  , ONLY : HDSF
 !         WARNING: PREPARED ONLY FOR ARPEGE !!!!
 !         Computes HDSF = weight of each point. Currently HDSF is set to GAW
 !         (Gaussian weights).
-!         
 
 !**   Interface.
 !     ----------
@@ -55,34 +55,30 @@ USE YOMMDDH  , ONLY : HDSF
 
 !     Modifications.
 !     --------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM) :: ILOEN(NDGSAG:NDGENG)
 
-! * LOCAL INTEGER ARRAYS
-INTEGER_M :: ILOEN(NDGSAG:NDGENG)
+INTEGER(KIND=JPIM) :: IGL, IGL1, IGL2, IGLOFF, IGUX, IIGL,&
+ & ILAT, ILON, ILONDEP, IU, JGL  
 
-! * LOCAL INTEGER SCALARS
-INTEGER_M :: IGL, IGL1, IGL2, IGLOFF, IGUX, IIGL,&
-             &ILAT, ILON, ILONDEP, IU, JGL
-
-! * LOCAL LOGICAL SCALARS
 LOGICAL :: LLP
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUSIMPR',0,ZHOOK_HANDLE)
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 IU = NULOUT
-
 
 !     1. Allocation of hdsf
 
 ALLOCATE(HDSF(NGPTOT))
 IF(LLP)WRITE(IU,9) 'HDSF     ',SIZE(HDSF  ),SHAPE(HDSF  )
-
 
 !     2. Initialization of the dimension
 
@@ -98,7 +94,6 @@ DO JGL=IGL1,IGL2
   ILOEN(IIGL)=NONL(IGL,MYSETB)
 ENDDO
 
-
 !     3. Weigths for each grid point
 
 HDSF(:) = GAW(:)
@@ -110,11 +105,11 @@ IF (NPRINTLEV >= 1) THEN
   WRITE (NULOUT,*) ' JGL = ',ILAT,' JLON = ',ILON
   WRITE (NULOUT,*) ' RW = ',RW(ILAT),' ILOEN = ',ILOEN(ILAT)
   WRITE (NULOUT,*) ' HDSF(',ILON+NSTAGP(ILAT)-ILONDEP,')= ',&
-   &HDSF(ILON+NSTAGP(ILAT)-ILONDEP)
+   & HDSF(ILON+NSTAGP(ILAT)-ILONDEP)  
 ENDIF
 
 !     ------------------------------------------------------------------
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUSIMPR',1,ZHOOK_HANDLE)
 END SUBROUTINE SUSIMPR

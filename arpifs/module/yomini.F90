@@ -1,12 +1,10 @@
 MODULE YOMINI
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
 SAVE
-
 
 !**************  COMDECK YOMINI  ************
 
@@ -22,10 +20,10 @@ SAVE
 !     LINITER :  TRUE during initialization, FALSE else (internal switch)
 !     LSCRINI :  TRUE if screening prepared in digital filter finalisation
 
-INTEGER_M :: NEINI
-LOGICAL LBIAS
-LOGICAL LINCR
-LOGICAL LINITER
-LOGICAL LSCRINI
+INTEGER(KIND=JPIM) :: NEINI
+LOGICAL :: LBIAS
+LOGICAL :: LINCR
+LOGICAL :: LINITER
+LOGICAL :: LSCRINI
 
 END MODULE YOMINI

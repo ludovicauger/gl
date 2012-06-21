@@ -31,7 +31,7 @@ SUBROUTINE SUPERERR
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMGLP   , ONLY : NANCDY
 USE YOMNUMC  , ONLY : RPI      ,RG       ,RDAYPYEA ,RHOUPDAY
@@ -46,7 +46,7 @@ USE YOMPERR  , ONLY : UPM10070 ,UPM69925 ,UPM24900 ,VPM10070 ,&
 IMPLICIT NONE
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZTERM1, ZTERM2
+REAL(KIND=JPRB) :: ZTERM1, ZTERM2
 
 
 !*
@@ -130,8 +130,8 @@ TP124900=  TPM24900 / RHOUPDAY
 !        3.       PERSISTENCE ERROR (TERM 1)
 !                 --------------------------
 
-ZTERM1  = _TWO_*RPI*MOD(REAL(NANCDY,JPRB),RDAYPYEA) / RDAYPYEA
-ZTERM2  = ZTERM1 + RPI/_TWO_
+ZTERM1  = 2.0_JPRB*RPI*MOD(REAL(NANCDY,JPRB),RDAYPYEA) / RDAYPYEA
+ZTERM2  = ZTERM1 + RPI/2.0_JPRB
 RPERER1 = SIN(ZTERM2)
 !*
 !-----------------------------------------------------------------------

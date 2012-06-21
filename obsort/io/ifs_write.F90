@@ -4,7 +4,7 @@ SUBROUTINE ifs_write(&
      &obs, dim1_obs, max_number_of_obs,&
      &split_box, number_of_obs_per_box,&
      &box_weight)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARCONST , ONLY : MAXFILENAME_LEN,TEN_THOUSAND,ONE_MILLION
 USE YOMPARALLEL, ONLY : MYPROC, NPROC
@@ -19,28 +19,28 @@ IMPLICIT NONE
 
 
 
-INTEGER_M, intent(in) :: log_io
-INTEGER_M, intent(in) :: min_obstype_used
-INTEGER_M, intent(in) :: max_obstype_used
-INTEGER_M, intent(in) :: dim1_obs, max_number_of_obs
-INTEGER_M, intent(in) :: obs(dim1_obs, max_number_of_obs)
-INTEGER_M, intent(in) :: split_box(4,vnprocA,vnprocB,NUM_TIME_SLOTS)
-INTEGER_M, intent(in) ::&
+INTEGER(KIND=JPIM), intent(in) :: log_io
+INTEGER(KIND=JPIM), intent(in) :: min_obstype_used
+INTEGER(KIND=JPIM), intent(in) :: max_obstype_used
+INTEGER(KIND=JPIM), intent(in) :: dim1_obs, max_number_of_obs
+INTEGER(KIND=JPIM), intent(in) :: obs(dim1_obs, max_number_of_obs)
+INTEGER(KIND=JPIM), intent(in) :: split_box(4,vnprocA,vnprocB,NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM), intent(in) ::&
      &number_of_obs_per_box(vnprocA,vnprocB,NUM_TIME_SLOTS)
-REAL_B, intent(in)    ::box_weight(vnprocA,vnprocB,NUM_TIME_SLOTS)
+REAL(KIND=JPRB), intent(in)    ::box_weight(vnprocA,vnprocB,NUM_TIME_SLOTS)
 
 
 ! === END OF INTERFACE BLOCK ===
 
-INTEGER_M :: ifs_iounit
-INTEGER_M :: i,j,k,t
-INTEGER_M :: number_of_obs, report_len
-INTEGER_M :: owner_proc, dest_proc, obs_type
+INTEGER(KIND=JPIM) :: ifs_iounit
+INTEGER(KIND=JPIM) :: i,j,k,t
+INTEGER(KIND=JPIM) :: number_of_obs, report_len
+INTEGER(KIND=JPIM) :: owner_proc, dest_proc, obs_type
 character(len=MAXFILENAME_LEN) filename(1)
-INTEGER_M :: msg(vnproc * NUM_TIME_SLOTS)
-INTEGER_M :: datalen(vnproc,NUM_TIME_SLOTS)
-INTEGER_M :: dataaddr(vnproc,NUM_TIME_SLOTS)
-INTEGER_M ::&
+INTEGER(KIND=JPIM) :: msg(vnproc * NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM) :: datalen(vnproc,NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM) :: dataaddr(vnproc,NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM) ::&
 &obstypes(min_obstype_used:max_obstype_used,vnproc,NUM_TIME_SLOTS)
 
 #include "physproc.h"

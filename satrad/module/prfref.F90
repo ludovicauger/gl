@@ -1,7 +1,7 @@
 !+ Reference profile in transmittance calculation
 !
 MODULE PRFREF
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
   ! Description:
   ! Reference profile in transmittance calculation for each stored instrument
   !
@@ -26,11 +26,11 @@ MODULE PRFREF
   IMPLICIT NONE
 
   ! Global arrays:
-  REAL_B :: pref(jplev,jpnsat)   ! Reference pressure profile in hPa
-  REAL_B :: tref(jplev,jpnsat)   ! Ref. temperature profile for humidity in K
-  REAL_B :: wref(jplev,jpnsat)   ! Ref. specific humidity profile in kg/kg
-  REAL_B :: tozref(jplev,jpnsat) ! Ref. temperature profile for ozone in K
-  REAL_B :: ozref(jplev,jpnsat)  ! Reference ozone profile in ppmv
+  REAL(KIND=JPRB) :: pref(jplev,jpnsat)   ! Reference pressure profile in hPa
+  REAL(KIND=JPRB) :: tref(jplev,jpnsat)   ! Ref. temperature profile for humidity in K
+  REAL(KIND=JPRB) :: wref(jplev,jpnsat)   ! Ref. specific humidity profile in kg/kg
+  REAL(KIND=JPRB) :: tozref(jplev,jpnsat) ! Ref. temperature profile for ozone in K
+  REAL(KIND=JPRB) :: ozref(jplev,jpnsat)  ! Reference ozone profile in ppmv
 
 ! End of module arguments
 

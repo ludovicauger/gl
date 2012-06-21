@@ -1,11 +1,11 @@
 SUBROUTINE SUGRCLIA(LDINT,KGP,KFIRST,PFIELD,KLI)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDPHY  , ONLY : NVCLIX
-USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG  ,NLOENG   ,NSTAGP
+USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG  
 USE YOMPHYDS , ONLY : CVCLIX   ,NFLDPTP
 USE YOMMCC   , ONLY : LMCC01
 USE YOMMP    , ONLY : MYPROC   ,NSTRIN
@@ -61,47 +61,51 @@ USE MPL_MODULE
 !     Modifications.
 !     --------------
 !        ORIGINAL : 00-02-16
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 ! * INPUT:
-LOGICAL,   INTENT(IN)  :: LDINT
-INTEGER_M, INTENT(IN)  :: KGP,KFIRST
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGP 
+LOGICAL           ,INTENT(IN)    :: LDINT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFIRST 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFIELD(NGPTOT,KGP) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KLI 
 ! * OUTPUT:
-INTEGER_M, INTENT(OUT) :: KLI
-REAL_B,    INTENT(OUT) :: PFIELD(NGPTOT,KGP)
-
-! * LOCAL:
-INTEGER_M :: INDEX, IREP, JV, J, IDEB, IFIN
-INTEGER_M :: IDIM                      ! Number of files to read
-INTEGER_M :: IYEAR, IMONTH, IDAY       ! year, month & day of the model
-INTEGER_M :: IAGPIO(NVCLIX)            ! I/O control array for distribution
-INTEGER_M :: IADDR(NVCLIX)             ! adress of the field in output array
-INTEGER_M :: ICOUNT                    ! Number of global fields per processor for I/O
+INTEGER(KIND=JPIM) :: INDEX, IREP, JV, J, IDEB, IFIN
+INTEGER(KIND=JPIM) :: IDIM                      ! Number of files to read
+INTEGER(KIND=JPIM) :: IYEAR, IMONTH, IDAY       ! year, month & day of the model
+INTEGER(KIND=JPIM) :: IAGPIO(NVCLIX)            ! I/O control array for distribution
+INTEGER(KIND=JPIM) :: IADDR(NVCLIX)             ! adress of the field in output array
+INTEGER(KIND=JPIM) :: ICOUNT                    ! Number of global fields per processor for I/O
 LOGICAL   :: LLFILE(2)                 ! .TRUE. if climatology file fits the model date
 LOGICAL   :: LLABORT(NVCLIX)           ! .TRUE. to abort if field is missing
-REAL_B    :: ZALFA                     ! coefficient for time interpolation
-REAL_B    :: ZFIELDBUF(NGPTOTG)        ! global field buffer
+REAL(KIND=JPRB)    :: ZALFA                     ! coefficient for time interpolation
+REAL(KIND=JPRB)    :: ZFIELDBUF(NGPTOTG)        ! global field buffer
 
-INTEGER_M, ALLOCATABLE :: IFILE(:)     ! Identificator of files to read
-INTEGER_M, ALLOCATABLE :: IUNTIN(:)    ! unit number of files to read
-INTEGER_M, ALLOCATABLE :: IDATEF(:,:)  ! date of files to read
-INTEGER_M, ALLOCATABLE :: IINDEX(:)    ! start index in files
-INTEGER_M, ALLOCATABLE :: IMMCLI(:)    ! month of the files
-REAL_B,    ALLOCATABLE :: ZFIELDG(:,:) ! global field read from climatology files
+INTEGER(KIND=JPIM), ALLOCATABLE :: IFILE(:)     ! Identificator of files to read
+INTEGER(KIND=JPIM), ALLOCATABLE :: IUNTIN(:)    ! unit number of files to read
+INTEGER(KIND=JPIM), ALLOCATABLE :: IDATEF(:,:)  ! date of files to read
+INTEGER(KIND=JPIM), ALLOCATABLE :: IINDEX(:)    ! start index in files
+INTEGER(KIND=JPIM), ALLOCATABLE :: IMMCLI(:)    ! month of the files
+REAL(KIND=JPRB),    ALLOCATABLE :: ZFIELDG(:,:) ! global field read from climatology files
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "disgrid_c.intfb.h"
+#include "openfa.intfb.h"
+#include "rdgpfa.intfb.h"
+#include "sutimincli.intfb.h"
 
 #include "fcttim.h"
 
 !     ------------------------------------------------------------------
 
-
-
 !*       1.    OPEN AND CHECK FILES
 !              --------------------
 
+IF (LHOOK) CALL DR_HOOK('SUGRCLIA',0,ZHOOK_HANDLE)
 IF (MYPROC <= NSTRIN) THEN
   IF (LDINT) THEN
     IDIM=2
@@ -139,9 +143,8 @@ IF (MYPROC <= NSTRIN) THEN
   KLI=COUNT(LLFILE)
 ENDIF
 IF (NSTRIN < NPROC) THEN
-  CALL MPL_BROADCAST(KLI,MTAGPART,1)
+  CALL MPL_BROADCAST(KLI,MTAGPART,1,CDSTRING='SUGRCLIA:')
 ENDIF
-
 
 !*     2.    SETUP DISTRIBUTION OF FIELDS
 !            ----------------------------
@@ -163,10 +166,8 @@ IF (LOUTPUT) THEN
   WRITE(NULOUT,'(15(1X,I4))') IAGPIO
 ENDIF
 
-
 !*     3.    READ AND DISTRIBUTE FIELDS
 !            --------------------------
-
 
 DO JV=1,NVCLIX
   IF (IAGPIO(JV) == MYPROC) THEN
@@ -174,17 +175,17 @@ DO JV=1,NVCLIX
       IF (LLFILE(J)) THEN
         INDEX=IINDEX(J)
         CALL RDGPFA(IUNTIN(J),CVCLIX(JV),IDEB,IFIN,INDEX,ZFIELDG(1,J),&
-         &JV,0,NFLDPTP(IADDR(JV)),'CLIMATE','VCLIX',LLABORT(JV))
+         & JV,0,NFLDPTP(IADDR(JV)),'CLIMATE','VCLIX',LLABORT(JV))  
       ENDIF
     ENDDO
     IF (ALL(LLFILE).AND.LDINT) THEN
-      ZFIELDBUF(:)=ZALFA*ZFIELDG(:,1) + (_ONE_-ZALFA)*ZFIELDG(:,2)
+      ZFIELDBUF(:)=ZALFA*ZFIELDG(:,1) + (1.0_JPRB-ZALFA)*ZFIELDG(:,2)
     ELSEIF (LLFILE(1)) THEN
       ZFIELDBUF(:)=ZFIELDG(:,1)
     ELSEIF (LLFILE(2)) THEN
       ZFIELDBUF(:)=ZFIELDG(:,2)
     ELSE
-      ZFIELDBUF(:)=_ZERO_
+      ZFIELDBUF(:)=0.0_JPRB
     ENDIF
     IF (NPROC > 1) THEN
       CALL DISGRID_C(IAGPIO(JV),JV,0,NGPTOTG,ZFIELDBUF)
@@ -194,7 +195,6 @@ DO JV=1,NVCLIX
     CALL DISGRID_C(IAGPIO(JV),JV,1,NGPTOT,PFIELD(1,IADDR(JV)))
   ENDIF
 ENDDO
-
 
 !*     3.  CLOSE FILES
 !          ----------
@@ -211,6 +211,5 @@ IF (MYPROC <= NSTRIN) THEN
   ENDDO
 ENDIF
 
-
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUGRCLIA',1,ZHOOK_HANDLE)
 END SUBROUTINE SUGRCLIA

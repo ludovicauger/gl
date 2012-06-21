@@ -1,25 +1,24 @@
 SUBROUTINE SULUN(KULOUT)
 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-#include "tsmbkind.h"
-
-USE YOMCT0   , ONLY : LOUTPUT
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NCMAFL   ,NPOSSH   ,&
-            &NTIDE    ,NTRJSH   ,NINMSH   ,&
-            &NINISH   ,NINIGG   ,NFGISH   ,&
-            &NPPPSH   ,NULTMP   ,&
-            &NPODDH   ,&
-            &NULCL1   ,NULCL2   ,&
-            &NULASE   ,NULASS   ,NULDILA  ,NULCONT  ,&
-            &NULROTC  ,NULRCF   ,NULHWF   ,NULUSR1  ,NULUSR2  ,&
-            &NULUSR3  ,NULUSR4  ,NULUSR5  ,NULCO    ,NEFLS    ,&
-            &NEFLSS   ,NBIAS    ,NPDIRL   ,NULDISP  ,NULSTAT  ,&
-            &NULFP01  ,NULFP02  ,NULFP03  ,NULFP04  ,NULFP05  ,&
-            &NULFP06  ,NULFP07  ,NULFP08  ,NULFP09  ,NULFP10  ,&
-            &NULFP11  ,NULFP12  ,NULFP13  ,NULFP14  ,NULFP15  ,&
-            &NULFPOS  ,NSCRTCH  ,NULERR   ,NULREF   ,&
-            &NULRAD   ,NUO3CH1  ,NUO3CH2  ,NTCSR    ,&
-            &NSCASPE  ,NSCASIG  ,NSCATAB
+ & NTIDE    ,NTRJSH   ,NINMSH   ,&
+ & NINISH   ,NINIGG   ,NFGISH   ,&
+ & NPPPSH   ,NULTMP   ,&
+ & NPODDH   ,&
+ & NULCL1   ,NULCL2   ,&
+ & NULASE   ,NULASS   ,NULDILA  ,NULCONT  ,&
+ & NULROTC  ,NULRCF   ,NULHWF   ,NULUSR1  ,NULUSR2  ,&
+ & NULUSR3  ,NULUSR4  ,NULUSR5  ,NULCO    ,NEFLS    ,&
+ & NEFLSS   ,NBIAS    ,NPDIRL   ,NULDISP  ,NULSTAT  ,&
+ & NULFP01  ,NULFP02  ,NULFP03  ,NULFP04  ,NULFP05  ,&
+ & NULFP06  ,NULFP07  ,NULFP08  ,NULFP09  ,NULFP10  ,&
+ & NULFP11  ,NULFP12  ,NULFP13  ,NULFP14  ,NULFP15  ,&
+ & NULFPOS  ,NSCRTCH  ,NULERR   ,NULREF   ,&
+ & NULRAD   ,NUO3CH1  ,NUO3CH2  ,NTCSR    ,&
+ & NSCASPE  ,NSCASIG  ,NSCATAB  
 
 #ifdef DOC
 
@@ -35,7 +34,6 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NCMAFL   ,NPOSSH   ,&
 
 !        Explicit arguments : KULOUT - Unit used for diagnostic output (output)
 !        --------------------
-
 
 !        Implicit arguments :
 !        --------------------
@@ -93,26 +91,24 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NCMAFL   ,NPOSSH   ,&
 !                                              + suppress SST file and qalogo
 !                   M. Janiskova    : 96-11-13 unit number for transmiss.
 !                                              coef. for simpl.rad.scheme
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KULOUT 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KULOUT
-
-
+#include "sumpout.intfb.h"
 
 !        1.    Initialize YOMLUN.
 !              ------------------
 
-
+IF (LHOOK) CALL DR_HOOK('SULUN',0,ZHOOK_HANDLE)
 NULERR     =  0
 NULSTAT    =  1
 NULDISP    =  2
-
 
 !     If DM version diagnostic output optionally only on subset of PEs
 !     NULNAM is set in sumpini.F to JPNULNAM defined in pardim.h  
@@ -183,7 +179,6 @@ NSCATAB    = 36
 NSCASIG    = 37
 NSCASPE    = 38
 
-
 NTCSR  = 15
 NUO3CH1    = 16
 NUO3CH2    = 17
@@ -193,55 +188,55 @@ NUO3CH2    = 17
 !              -------------
 
 WRITE(UNIT=KULOUT,FMT='(&
- &'' NULOUT='',I3,'' NULNAM='',I3,/,&
- &'' NCMAFL='',10(I2,1X),/,&
- &'' NPOSSH='',I3,'' NPODDH='',I3,'' NULCO='',I3,&
- &'' NTIDE ='',I3  )')&
-   &KULOUT,NULNAM,NCMAFL &
-  &,NPOSSH,NPODDH,NULCO &
-  &,NTIDE
+ & '' NULOUT='',I3,'' NULNAM='',I3,/,&
+ & '' NCMAFL='',10(I2,1X),/,&
+ & '' NPOSSH='',I3,'' NPODDH='',I3,'' NULCO='',I3,&
+ & '' NTIDE ='',I3  )')&
+ & KULOUT,NULNAM,NCMAFL &
+ & ,NPOSSH,NPODDH,NULCO &
+ & ,NTIDE  
 WRITE(UNIT=KULOUT,FMT='(&
- &'' NULDILA='',I3,'' NULCONT='',I3,&
- &'' NULROTC='',I3,&
- &'' NINISH='',I3,'' NINIGG='',I3,&
- &'' NFGISH='',I3,/,&
- &'' NTRJSH='',I3,&
- &'' NPPPSH='',I3,&
- &'' NULCL1='',I3,'' NULCL2='',I3,/,&
- &'' NULASE='',I3,'' NULASS='',I3,&
- &'' NULRCF='',I3,'' NULHWF='',I3)')&
-   &NULDILA,NULCONT,NULROTC &
-  &,NINISH,NINIGG,NFGISH &
-  &,NTRJSH,NPPPSH,NULCL1,NULCL2 &
-  &,NULASE,NULASS,NULRCF,NULHWF
+ & '' NULDILA='',I3,'' NULCONT='',I3,&
+ & '' NULROTC='',I3,&
+ & '' NINISH='',I3,'' NINIGG='',I3,&
+ & '' NFGISH='',I3,/,&
+ & '' NTRJSH='',I3,&
+ & '' NPPPSH='',I3,&
+ & '' NULCL1='',I3,'' NULCL2='',I3,/,&
+ & '' NULASE='',I3,'' NULASS='',I3,&
+ & '' NULRCF='',I3,'' NULHWF='',I3)')&
+ & NULDILA,NULCONT,NULROTC &
+ & ,NINISH,NINIGG,NFGISH &
+ & ,NTRJSH,NPPPSH,NULCL1,NULCL2 &
+ & ,NULASE,NULASS,NULRCF,NULHWF  
 WRITE(UNIT=KULOUT,FMT='(&
- &'' NULUSR1 = '',I3,'' NULUSR2 = '',I3,'' NULUSR3 = '',I3,&
- &'' NULUSR4 = '',I3,'' NULUSR5 = '',I3)')&
-   &NULUSR1,NULUSR2,NULUSR3,NULUSR4,NULUSR5
+ & '' NULUSR1 = '',I3,'' NULUSR2 = '',I3,'' NULUSR3 = '',I3,&
+ & '' NULUSR4 = '',I3,'' NULUSR5 = '',I3)')&
+ & NULUSR1,NULUSR2,NULUSR3,NULUSR4,NULUSR5  
 WRITE(UNIT=KULOUT,FMT='(&
- &'' NEFLS = '',I3,'' NEFLSS = '',I3,'' NULTMP = '',I3)')&
-   &NEFLS,NEFLSS,NULTMP
+ & '' NEFLS = '',I3,'' NEFLSS = '',I3,'' NULTMP = '',I3)')&
+ & NEFLS,NEFLSS,NULTMP  
 WRITE(UNIT=KULOUT,FMT='(&
- &'' NULFP01 = '',I3,'' NULFP02 = '',I3,'' NULFP03 = '',I3,&
- &'' NULFP04 = '',I3,'' NULFP05 = '',I3,'' NULFP06 = '',I3)')&
-   &NULFP01, NULFP02, NULFP03, NULFP04, NULFP05, NULFP06
+ & '' NULFP01 = '',I3,'' NULFP02 = '',I3,'' NULFP03 = '',I3,&
+ & '' NULFP04 = '',I3,'' NULFP05 = '',I3,'' NULFP06 = '',I3)')&
+ & NULFP01, NULFP02, NULFP03, NULFP04, NULFP05, NULFP06  
 WRITE(UNIT=KULOUT,FMT='(&
- &'' NULFP07 = '',I3,'' NULFP08 = '',I3,'' NULFP09 = '',I3,&
- &'' NULFP10 = '',I3,'' NULFPOS = '',I3,'' NSCRTCH = '',I3)')&
-   &NULFP07, NULFP08, NULFP09, NULFP10, NULFPOS, NSCRTCH
+ & '' NULFP07 = '',I3,'' NULFP08 = '',I3,'' NULFP09 = '',I3,&
+ & '' NULFP10 = '',I3,'' NULFPOS = '',I3,'' NSCRTCH = '',I3)')&
+ & NULFP07, NULFP08, NULFP09, NULFP10, NULFPOS, NSCRTCH  
 WRITE(UNIT=KULOUT,FMT='(&
- &'' NULERR = '',I3,'' NULREF = '',I3,&
- &'' NULRAD = '',I3)')&
-   &NULERR, NULREF, NULRAD
+ & '' NULERR = '',I3,'' NULREF = '',I3,&
+ & '' NULRAD = '',I3)')&
+ & NULERR, NULREF, NULRAD  
 WRITE(UNIT=KULOUT,FMT='(&
- &'' NULFP11 = '',I3,'' NULFP12 = '',I3,'' NULFP13 = '',I3,&
- &'' NULFP14 = '',I3,'' NULFP15 = '',I3)')&
-   &NULFP11, NULFP12, NULFP13, NULFP14, NULFP15
+ & '' NULFP11 = '',I3,'' NULFP12 = '',I3,'' NULFP13 = '',I3,&
+ & '' NULFP14 = '',I3,'' NULFP15 = '',I3)')&
+ & NULFP11, NULFP12, NULFP13, NULFP14, NULFP15  
 WRITE(UNIT=KULOUT,FMT='('' NTCSR = '',I3)') NTCSR
 WRITE(UNIT=KULOUT,FMT='(&
- &'' NUO3CH1 = '',I3,'' NUO3CH2 = '',I3)')&
-   &NUO3CH1,NUO3CH2
+ & '' NUO3CH1 = '',I3,'' NUO3CH2 = '',I3)')&
+ & NUO3CH1,NUO3CH2  
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SULUN',1,ZHOOK_HANDLE)
 END SUBROUTINE SULUN

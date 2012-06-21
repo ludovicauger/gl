@@ -27,43 +27,43 @@ SUBROUTINE SUOBSERR
 !**   HISTORY
 !     -------
 
-
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCMA   , ONLY : NMXOTP   ,NMXOCT
 USE YOMCST   , ONLY : RG
 USE YOMANCS  , ONLY : RMDI
 USE YOMOERR  , ONLY : NMXESTLV ,NMXESTLY ,NMXEAREA ,OEWIND   ,&
-            &OETEMP   ,OEHEIG   ,OECLETH  ,OECLOTH  ,OEMICTH  ,&
-            &RHERRY   ,RHERR1   ,RHERR2   ,RHERR3   ,RROUND
+ & OETEMP   ,OEHEIG   ,OECLETH  ,OECLOTH  ,OEMICTH  ,&
+ & RHERRY   ,RHERR1   ,RHERR2   ,RHERR3   ,RROUND  
 USE YOMCOCTP , ONLY : NSYNOP   ,NSYNCT   ,NSRSCD   ,NATSCD   ,&
-            &NSHSCD   ,NABSCD   ,NSHRED   ,NATSHS   ,NAIREP   ,&
-            &NAIRCT   ,NAIRCD   ,NSATOB   ,NSABCT   ,NSTBCD   ,&
-            &NDRIBU   ,NDRICT   ,NDRBCD   ,NTEMP    ,NTEMCT   ,&
-            &NLDTCD   ,NPILOT   ,NPILCT   ,NLDPCD   ,NSATEM   ,&
-            &NSAMCT   ,NSTMCD   ,NPAOB    ,NPAOCT   ,NPABCD
+ & NSHSCD   ,NABSCD   ,NSHRED   ,NATSHS   ,NAIREP   ,&
+ & NAIRCT   ,NAIRCD   ,NSATOB   ,NSABCT   ,NSTBCD   ,&
+ & NDRIBU   ,NDRICT   ,NDRBCD   ,NTEMP    ,NTEMCT   ,&
+ & NLDTCD   ,NPILOT   ,NPILCT   ,NLDPCD   ,NSATEM   ,&
+ & NSAMCT   ,NSTMCD   ,NPAOB    ,NPAOCT   ,NPABCD  
 USE YOMLVLY  , ONLY : NMXSTLV  ,NMXLAYER
 USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IAREA, ICDT, IOBT, JAREA, JCODE, JS1, JS2, JS3, JS4
-REAL_M :: ZRETUNE
+INTEGER(KIND=JPIM) :: IAREA, ICDT, IOBT, JAREA, JCODE, JS1, JS2, JS3, JS4
+REAL(KIND=JPRM) :: ZRETUNE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "cmoctmap.intfb.h"
 
 !        1.       PRESET
 !                 ------
 
-
 !*          1.1   MAX. NO. OF OBS. ERROR AREAS AND LEVELS/LAYERS
 
+IF (LHOOK) CALL DR_HOOK('SUOBSERR',0,ZHOOK_HANDLE)
 NMXEAREA =       3
 NMXESTLV =  NMXSTLV
 NMXESTLY =  NMXLAYER
-
 
 !*          1.1   PRESET ARRAYS
 
@@ -88,8 +88,6 @@ ENDDO
 
 !        2.       REL. HUM. ERRORS
 !                 ----------------
-
-
 
 !*          2.1   FIXED REL. HUM. ERRORS
 
@@ -953,5 +951,5 @@ ENDDO
 !        19.      RETURN
 !                 ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUOBSERR',1,ZHOOK_HANDLE)
 END SUBROUTINE SUOBSERR

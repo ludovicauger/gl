@@ -33,11 +33,12 @@ SUBROUTINE READOBA
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,LALLOPR,LSCREEN
 USE YOMOBA   , ONLY : ROBDD1   ,ROBDD2   ,MOBDD1   ,&
-            &MOBDD2   ,COBDD1   ,COBDD2
+ & MOBDD2   ,COBDD1   ,COBDD2  
 USE YOMCMDDR
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMDB
@@ -48,25 +49,26 @@ USE YOMOBS   , ONLY : LMKCMARPL, LRPLSWAPOUT
 
 IMPLICIT NONE
 
-REAL_B :: ZDDRS (NLENCD1+NLENCD2)
-INTEGER_M :: INFO(2)
-LOGICAL LLP
-INTEGER_M :: IRET,IRET2,ILENDDRS,IMAXLEN,ITAG
-INTEGER_M :: IPT,IEND
-INTEGER_M :: IU
-INTEGER_M :: J, II
-INTEGER_M :: ICHUNKS, JCHUNK
-character(len=20) CL_dbname, CL_dbmode
+REAL(KIND=JPRB) :: ZDDRS (NLENCD1+NLENCD2)
+INTEGER(KIND=JPIM) :: INFO(2)
+LOGICAL :: LLP
+INTEGER(KIND=JPIM) :: IRET,ILENDDRS
+INTEGER(KIND=JPIM) :: IPT
+INTEGER(KIND=JPIM) :: IU
+INTEGER(KIND=JPIM) :: J
+INTEGER(KIND=JPIM) :: ICHUNKS, JCHUNK
+character(len=20) ::  CL_dbname, CL_dbmode
 logical, save :: LLflpcheck = .FALSE.
 logical, save :: LLfirst_time = .TRUE.
-REAL_B :: ZINFO(0)
-character(len=1) CL_print_ddrs
-INTEGER_M :: imxupd, inantim, inandat
-INTEGER_M :: itslots, ileft_margin, iright_margin
-character(len=20) clenv
+REAL(KIND=JPRB) :: ZINFO(0)
+character(len=1) ::  CL_print_ddrs
+INTEGER(KIND=JPIM) :: imxupd, inantim, inandat
+INTEGER(KIND=JPIM) :: itslots, ileft_margin, iright_margin
+character(len=20) ::  clenv
 LOGICAL   :: LLSAVE, LLSWAPOUT
-INTEGER_M :: inproca, inprocb, idummy, ienv
+INTEGER(KIND=JPIM) :: inproca, inprocb, idummy, ienv
 logical :: LLdummy
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "getdb.h"
@@ -76,11 +78,15 @@ INTERFACE
 #include "shuffle_odb.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
+#include "convddr.intfb.h"
+
 #include "openmp_obs.h"
 !     ------------------------------------------------------------------
 !*       1.       INITIAL DEFINITIONS
 !                 -------------------
 
+IF (LHOOK) CALL DR_HOOK('READOBA',0,ZHOOK_HANDLE)
 CALL GSTATS(70,0)
 
 !--ODB
@@ -90,15 +96,15 @@ if (CL_dbname /= ' ') then
   if (CL_dbmode == ' ') CL_dbmode = 'OLD' ! Could be 'READONLY', too; for testing etc. purposes
 
   if (LMKCMARPL .and. LRPLSWAPOUT .and. &
-      (CL_dbmode == 'READONLY' .or. CL_dbmode == 'readonly')) then
+     & (CL_dbmode == 'READONLY' .or. CL_dbmode == 'readonly')) then  
     LRPLSWAPOUT = .false.
   endif
 
   CALL OPENDB(trim(CL_dbname), trim(CL_dbmode), INFO, size(INFO))
   if (MYPROC == 1) THEN
     WRITE(NULERR,*) 'READOBA: Opened ODB-database="'//trim(CL_dbname)//&
-                    ' with mode="'//trim(CL_dbmode)//'" : npools & $NMXUPD are ',INFO(1:2),&
-                    ' LECFIO=',LECFIO
+     & ' with mode="'//trim(CL_dbmode)//'" : npools & $NMXUPD are ',INFO(1:2),&
+     & ' LECFIO=',LECFIO  
   endif
 
   if (LSCREEN .and. CL_dbname == 'ECMA') then ! To reduce I/O ...
@@ -138,7 +144,7 @@ if (CL_dbname /= ' ') then
         read(clenv,'(i8,i2)') inandat, inantim
         inantim = inantim * 10000
       else
-        WRITE(NULERR,*) 'READOBA: Warning : BASETIME environment variable not defined !!'
+        WRITE(NULERR,*) 'READOBA: Warning : BASETIME environment variable not defined !'
         inandat = -1
         inantim = -1
       endif
@@ -153,12 +159,12 @@ if (CL_dbname /= ' ') then
       !   (compare with ../var/writeoba.F90 for CCMA direct creation procedure)
       CALL GSTATS(71,0)
       CALL SHUFFLE_ODB(NULOUT, 'ECMA', 'ECMA', &
-                       LLSAVE, LLSWAPOUT, &
-                       inandat, inantim, imxupd, &
-                       ileft_margin, iright_margin, &
-                       itslots, &
-                       inproca, inprocb, &
-                       idummy, LLdummy, LLdummy)
+       & LLSAVE, LLSWAPOUT, &
+       & inandat, inantim, imxupd, &
+       & ileft_margin, iright_margin, &
+       & itslots, &
+       & inproca, inprocb, &
+       & idummy, LLdummy, LLdummy)  
       CALL GSTATS(71,1)
     endif ! if (ienv == 1) then ...
   endif  
@@ -166,21 +172,18 @@ else
   CALL ABOR1('READOBA: Undefined ODB_CMA')
 endif
 
-
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 IU = NULOUT
 ILENDDRS = NLENCD1+NLENCD2
-
-
 
 !*          1.1   READ DDRS
 
 !--ODB
 IRET = 0
 CALL GETDB('DDRS', 0, IRET, INFO, 0, ZINFO, 0, &
-          & -1, -1, -1, -1, -1, -1)
+ & -1, -1, -1, -1, -1, -1)  
 IF((IRET >= ILENDDRS .and. mod(IRET,ILENDDRS) /= 0) .or. &
-    IRET <  ILENDDRS) THEN
+   & IRET <  ILENDDRS) THEN  
   WRITE(NULERR,*) 'READOBA: ',' IRET=',IRET ,' ILENDDRS=',ILENDDRS
   CALL ABORTDB('READOBA','PROBLEM READING DDRS FROM ODB',IRET)
 ENDIF
@@ -243,16 +246,14 @@ if (CL_print_ddrs == '1') then
 endif
 
 CALL CONVDDR(1,ZDDRS,&
-           &MOBDD1(1),ROBDD1(1),COBDD1,&
-           &MOBDD2(1),ROBDD2(1),COBDD2)
+ & MOBDD1(1),ROBDD1(1),COBDD1,&
+ & MOBDD2(1),ROBDD2(1),COBDD2)  
 !  WRITE(NULOUT,*) 'READOBA: ALLOCATING ZERO LENGTH ROBSAR FOR ODB'
-
-
 
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 !    -------------------------------------------------------------------
 
 CALL GSTATS(70,1)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('READOBA',1,ZHOOK_HANDLE)
 END SUBROUTINE READOBA

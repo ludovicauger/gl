@@ -35,12 +35,11 @@ SUBROUTINE RMC0(PX,KDLSUR,KFFT)
 !        Original : 99-06-04
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1, ONLY : JPIM, JPRB
 
 IMPLICIT NONE
-REAL_B ::     PX(*)
-INTEGER_M ::  KDLSUR,KFFT,II,INDX
+REAL(KIND=JPRB)    ::  PX(*)
+INTEGER(KIND=JPIM) ::  KDLSUR,KFFT,II,INDX
 
 !* set imaginary part of 0 spectral coefficient to 0
 

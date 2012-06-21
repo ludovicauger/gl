@@ -6,7 +6,7 @@ SUBROUTINE bufr_traffic_info(&
      &new_bufrlength, new_bufrnobs)
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARCONST , ONLY : TEN_THOUSAND,JP_BIGNUM
 USE YOMPARALLEL, ONLY : MYPROC   ,NPROC    ,COLLECT_NODE
@@ -21,27 +21,27 @@ USE YOMPER   , ONLY : PER_TSLOT
 IMPLICIT NONE
 
 
-INTEGER_M, intent(in)    :: log_io
-INTEGER_M, intent(in)    ::     dim1_obs, max_number_of_obs
-INTEGER_M, intent(inout) :: obs(dim1_obs, max_number_of_obs)
-INTEGER_M, intent(in)    :: bufrlength, bufrnobs
+INTEGER(KIND=JPIM), intent(in)    :: log_io
+INTEGER(KIND=JPIM), intent(in)    ::     dim1_obs, max_number_of_obs
+INTEGER(KIND=JPIM), intent(inout) :: obs(dim1_obs, max_number_of_obs)
+INTEGER(KIND=JPIM), intent(in)    :: bufrlength, bufrnobs
 
-INTEGER_M, intent(out)   :: SEND_TRAFFIC(2,nproc,NUM_TIME_SLOTS)
-INTEGER_M, intent(out)   :: RECV_TRAFFIC(2,nproc,NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM), intent(out)   :: SEND_TRAFFIC(2,nproc,NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM), intent(out)   :: RECV_TRAFFIC(2,nproc,NUM_TIME_SLOTS)
 
-INTEGER_M, intent(out)   :: new_bufrlength, new_bufrnobs
+INTEGER(KIND=JPIM), intent(out)   :: new_bufrlength, new_bufrnobs
 
 ! === END OF INTERFACE BLOCK ===
 INTERFACE SETPARAM_OBSORT
 #include "bool_setparam_obsort.h"
 END INTERFACE
 
-INTEGER_M :: i, k, t, iret
-INTEGER_M :: owner_proc, dest_proc
-INTEGER_M :: msgtag, error_code, report_len
-INTEGER_M :: recv_count, recv_from, recv_tag
-INTEGER_M :: sum1s, sum2s
-INTEGER_M :: sum1r, sum2r
+INTEGER(KIND=JPIM) :: i, k, t, iret
+INTEGER(KIND=JPIM) :: owner_proc, dest_proc
+INTEGER(KIND=JPIM) :: msgtag, error_code, report_len
+INTEGER(KIND=JPIM) :: recv_count, recv_from, recv_tag
+INTEGER(KIND=JPIM) :: sum1s, sum2s
+INTEGER(KIND=JPIM) :: sum1r, sum2r
 
 !**   Automatic arrays
 character(len=1) marker(nproc)

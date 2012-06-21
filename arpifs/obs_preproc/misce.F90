@@ -34,16 +34,18 @@ SUBROUTINE MISCE(KSET)
 
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMSCC   , ONLY : LSCDPR
 
 IMPLICIT NONE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KSET
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSET 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "redsl.intfb.h"
 
 !*
 !     ------------------------------------------------------------------
@@ -53,6 +55,7 @@ INTEGER_M :: KSET
 
 !*          1.0   INFORM
 
+IF (LHOOK) CALL DR_HOOK('MISCE',0,ZHOOK_HANDLE)
 IF(LSCDPR) WRITE(NULOUT,'(''     MISCELLANEOUS CHECKS '')')
 !*
 !     ------------------------------------------------------------------
@@ -68,5 +71,5 @@ CALL REDSL(KSET)
 
 !        3.      RETURN
 !                ------
-RETURN
+IF (LHOOK) CALL DR_HOOK('MISCE',1,ZHOOK_HANDLE)
 END SUBROUTINE MISCE

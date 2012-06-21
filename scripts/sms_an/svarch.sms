@@ -13,16 +13,12 @@ METAPS
 # QSUB -lT 520
 # QSUB -lt 500
 # QSUB -lM 150mb
-# QSUB -lV 100mb
 # QSUB -lP 1
-
-[[ $ARCH != sgimips ]]  &&  TMPDIR=$MRFSDIR
-cd $TMPDIR
-
 %include <config.h>
 %include <rcp.h>
 %include <trap.h>
 %include <setup.h>
+%include <tmpdir.h>
 
 #========================================================================
 #  Define scripts

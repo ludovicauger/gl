@@ -1,4 +1,4 @@
-SUBROUTINE GAWL(PL,DDL,PW,PEPS,KN,KITER,PMOD)
+SUBROUTINE GAWL(PL,P_DDL,PW,PEPS,KN,KITER,PMOD)
 
 !**** *GAWL * - Routine to perform the Newton loop
 
@@ -43,42 +43,42 @@ SUBROUTINE GAWL(PL,DDL,PW,PEPS,KN,KITER,PMOD)
 !     Modifications.
 !     --------------
 !        Original : 92-12-18
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
-#include "hugekind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND2  ,ONLY : JPRH
 
 IMPLICIT NONE
 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PL 
+REAL(KIND=JPRH)   ,INTENT(OUT)   :: P_DDL 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PW 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEPS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KN 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KITER 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMOD 
+REAL(KIND=JPRH) ::Z_DLX,Z_DLXN
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KITER
-INTEGER_M :: KN
+INTEGER(KIND=JPIM), PARAMETER :: JPKD=KIND(Z_DLX)
 
-!     DUMMY REAL SCALARS
-REAL_B :: PEPS
-REAL_B :: PL
-REAL_B :: PMOD
-REAL_B :: PW
+INTEGER(KIND=JPIM) :: IDBLE, IFLAG, ITEMAX, JTER
 
-REAL_H :: DDL,DLX,DLXN
+REAL(KIND=JPRB) :: ZW, ZX, ZXN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTEGER_M, PARAMETER :: JPKD=KIND(DLX)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IDBLE, IFLAG, ITEMAX, JTER
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZW, ZX, ZXN
+#include "cpledn.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       1. Initialization.
 !           ---------------
 
+IF (LHOOK) CALL DR_HOOK('GAWL',0,ZHOOK_HANDLE)
 ITEMAX=20
 ZX=PL
-DLX=REAL(ZX,JPKD)
+Z_DLX=REAL(ZX,JPKD)
 IDBLE=1
 IFLAG=0
 
@@ -89,9 +89,9 @@ IFLAG=0
 
 DO JTER=1,ITEMAX+1
   KITER=JTER
-  CALL CPLEDN(KN,IDBLE,ZX,DLX,IFLAG,ZW,ZXN,DLXN,PMOD)
+  CALL CPLEDN(KN,IDBLE,ZX,Z_DLX,IFLAG,ZW,ZXN,Z_DLXN,PMOD)
   ZX=ZXN
-  DLX=DLXN
+  Z_DLX=Z_DLXN
 
   IF(IFLAG == 1) EXIT
   IF(IDBLE == 1.AND.ABS(PMOD) <= PEPS*1000._JPRB) IFLAG=1
@@ -100,13 +100,11 @@ DO JTER=1,ITEMAX+1
 ENDDO
 
 PL=ZXN
-DDL=DLXN
+P_DDL=Z_DLXN
 PW=ZW
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('GAWL',1,ZHOOK_HANDLE)
 END SUBROUTINE GAWL
-
-
 

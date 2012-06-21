@@ -1,15 +1,16 @@
 SUBROUTINE globe_split_odb(log_io,&
-     &min_obstype_used, max_obstype_used,&
-     &obs, number_of_obs,&
-     &split_box, number_of_obs_per_box, &
-     &box_weight)
+ & min_obstype_used, max_obstype_used,&
+ & obs, number_of_obs,&
+ & split_box, number_of_obs_per_box, &
+ & box_weight) 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE parconst, ONLY : ONE_MILLION,NW_LAT, NW_LON, SE_LAT, SE_LON
 USE yomkeys, ONLY : JP_KEY_DEST_PROC, &
-                    &JP_KEY_LON, JP_KEY_LAT, jp_key_seqno, &
-                    &jp_key_wt
+ & JP_KEY_LON, JP_KEY_LAT, jp_key_seqno, &
+ & jp_key_wt 
 USE yomparallel, ONLY : COLLECT_NODE, myproc
 USE yomstdin, ONLY    : CLUSTER_CHECK
 USE yomwt, ONLY       : LWTREMAP
@@ -24,13 +25,13 @@ IMPLICIT NONE
 
 
 
-INTEGER_M, intent(in)    :: log_io
-INTEGER_M, intent(in)    :: min_obstype_used, max_obstype_used
-INTEGER_M, intent(in)    :: number_of_obs
-INTEGER_M, intent(inout) :: obs(:, 0:)
-INTEGER_M, intent(out)   :: split_box(4, vnprocA, vnprocB)
-INTEGER_M, intent(out)   :: number_of_obs_per_box(vnprocA, vnprocB)
-REAL_B,    intent(out)   :: box_weight(vnprocA, vnprocB)
+INTEGER(KIND=JPIM), intent(in)    :: log_io
+INTEGER(KIND=JPIM), intent(in)    :: min_obstype_used, max_obstype_used
+INTEGER(KIND=JPIM), intent(in)    :: number_of_obs
+INTEGER(KIND=JPIM), intent(inout) :: obs(:, 0:)
+INTEGER(KIND=JPIM), intent(out)   :: split_box(4, vnprocA, vnprocB)
+INTEGER(KIND=JPIM), intent(out)   :: number_of_obs_per_box(vnprocA, vnprocB)
+REAL(KIND=JPRB),    intent(out)   :: box_weight(vnprocA, vnprocB)
 
 
 ! === END OF INTERFACE BLOCK ===
@@ -38,16 +39,17 @@ INTERFACE
 #include "merge_clusters_odb.h"
 END INTERFACE
 
-INTEGER_M :: error_code, i, j, k, kk
-INTEGER_M :: dest_proc, key, k_obs, nobs
-REAL_B :: winc, wsum
-REAL_B :: wstripA, wstripB
-REAL_B :: wtotalA, wtotalB(vnprocA)
-INTEGER_M :: nobsA, nobsB(vnprocA), nobsB_per_lon_box(vnprocB)
-INTEGER_M :: break_even(vnproc)
-INTEGER_M, allocatable :: obstmp(:,:)
-INTEGER_M :: next_proc(vnproc)
-INTEGER_M :: mkey(3)
+INTEGER(KIND=JPIM) :: error_code, i, j, k, kk
+INTEGER(KIND=JPIM) :: dest_proc, key, k_obs, nobs
+REAL(KIND=JPRB) :: winc, wsum
+REAL(KIND=JPRB) :: wstripA, wstripB
+REAL(KIND=JPRB) :: wtotalA, wtotalB(vnprocA)
+INTEGER(KIND=JPIM) :: nobsA, nobsB(vnprocA), nobsB_per_lon_box(vnprocB)
+INTEGER(KIND=JPIM) :: break_even(vnproc)
+INTEGER(KIND=JPIM), allocatable :: obstmp(:,:)
+INTEGER(KIND=JPIM) :: next_proc(vnproc)
+INTEGER(KIND=JPIM) :: mkey(3)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
 !**   A schematic concept of the"split_box":
@@ -82,7 +84,7 @@ INTEGER_M :: mkey(3)
 !    &'GLOBE_SPLIT_ODB: Geographical sorting: vnprocA & vnprocB = ',&
 !    &vnprocA, vnprocB
 !endif
-!
+
 !if (min_obstype_used == max_obstype_used) then
 !  write(log_io,'(1x,a,i12)')&
 !   &'             Observation type in concern = ',min_obstype_used
@@ -96,6 +98,7 @@ INTEGER_M :: mkey(3)
 !**   Setup some total quantities first
 
 
+IF (LHOOK) CALL DR_HOOK('GLOBE_SPLIT_ODB',0,ZHOOK_HANDLE)
 split_box(:,:,:) = 0
 number_of_obs_per_box(:,:) = 0
 box_weight(:,:)  = 0
@@ -130,6 +133,7 @@ if (COLLECT_NODE > 0) then
     obs(k,jp_key_dest_proc) = dest_proc
   enddo
 
+  IF (LHOOK) CALL DR_HOOK('GLOBE_SPLIT_ODB',1,ZHOOK_HANDLE)
   return
 endif
 
@@ -186,10 +190,10 @@ break_even(vnprocA) = nobsA
 if ( CLUSTER_CHECK .and. vnprocA > 1.and. nobsA > 0 ) then
   key = jp_key_lat
   CALL merge_clusters_odb(&
-   &'latitude',&
-   &log_io, key, vnprocA, -1,&
-   &obs, break_even, &
-   &nobsB)
+   & 'latitude',&
+   & log_io, key, vnprocA, -1,&
+   & obs, break_even, &
+   & nobsB) 
 endif
 
 
@@ -217,9 +221,9 @@ do i=1,vnprocA
   if (vnprocB > 1) then
     key=jp_key_lon+1   ! Account for the zeroth column
     CALL keysort(error_code, obs(k_obs+1:k_obs+nobsB(i),:),&
-     &nobsB(i), &
-     &key=key, &
-     &transposed=.FALSE.)
+     & nobsB(i), &
+     & key=key, &
+     & transposed=.FALSE.) 
   endif
 
   wstripB = wtotalB(i)/vnprocB
@@ -270,10 +274,10 @@ do i=1,vnprocA
   if ( CLUSTER_CHECK .and. vnprocB > 1.and.nobsB(i) > 0 ) then
     key = jp_key_lon
     CALL merge_clusters_odb(&
-     &'longitude',&
-     &log_io, key, vnprocB, jp_key_dest_proc,&
-     &obs, break_even,&
-     &nobsB_per_lon_box)
+     & 'longitude',&
+     & log_io, key, vnprocB, jp_key_dest_proc,&
+     & obs, break_even,&
+     & nobsB_per_lon_box) 
   endif
 
 
@@ -356,5 +360,6 @@ if (nobs /= number_of_obs) then
   write(log_io,*)'    Splitting gives =',nobs
   call endrun
 endif
+IF (LHOOK) CALL DR_HOOK('GLOBE_SPLIT_ODB',1,ZHOOK_HANDLE)
 
 END SUBROUTINE globe_split_odb

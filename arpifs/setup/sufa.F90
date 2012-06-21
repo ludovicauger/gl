@@ -1,16 +1,16 @@
 SUBROUTINE SUFA
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NSCRTCH  ,NINISH   ,NPPPSH
 USE YOMCT0   , ONLY : LARPEGEF ,NCONF
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMFA    , ONLY : NVGRIB,   NBITPG   ,NBITCS   ,NSTRON   ,NPULAP   , &
-         &  YFAOROG  ,YFASP    ,YFAPSI   ,YFAKHI   ,YFAUGEO  ,YFAVGEO  , &
-         &  YFAT     ,YFAPD    ,YFAVD    ,YFAQ     ,YFAL     ,YFAI     , &
-         &  YFAO3    ,YFACLF
+ & YFAOROG  ,YFASP    ,YFAPSI   ,YFAKHI   ,YFAUGEO  ,YFAVGEO  , &
+ & YFAT     ,YFAPD    ,YFAVD    ,YFAQ     ,YFAL     ,YFAI     , &
+ & YFAO3    ,YFACLF  
 USE YOMARG   , ONLY : NARGS    ,CUNMEXP
-USE YOMMP    , ONLY : MYPROC
 USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMOP    , ONLY : CFNPL
 USE TYPE_FADS, ONLY : YSUFAD
@@ -44,7 +44,6 @@ USE TYPE_FADS, ONLY : YSUFAD
 
 !     METHOD.
 !     -------
-!
 
 !     EXTERNALS.
 !     ----------
@@ -53,7 +52,6 @@ USE TYPE_FADS, ONLY : YSUFAD
 
 !     REFERENCE.
 !     ----------
-!
 
 !     AUTHOR.
 !     -------
@@ -65,20 +63,22 @@ USE TYPE_FADS, ONLY : YSUFAD
 !        Modified by D. Paradis 00-08-03: NVGRIB variable introduction
 !       R. El Khatib 01-01-25 Cleanings
 !       R. El Khatib 03-08-19
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
-
-INTEGER_M :: IDMOPL, IUNTIN, INBARI, IREP
+INTEGER(KIND=JPIM) :: IDMOPL, IUNTIN, INBARI, IREP
 
 CHARACTER(LEN=50) :: CLFNISH
 CHARACTER(LEN=16) :: CLLEC
 CHARACTER(LEN=12) :: CLSCRTCH
 
 LOGICAL :: LLEXIST
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "posnam.intfb.h"
 
 #include "namfa.h"
 
@@ -87,6 +87,7 @@ LOGICAL :: LLEXIST
 !*       1. SET DEFAULT VALUES
 !           -------------------
 
+IF (LHOOK) CALL DR_HOOK('SUFA',0,ZHOOK_HANDLE)
 IF (LARPEGEF) THEN
 
 ! FAVORI gives implicit options of GRIB packing for *FA* files
@@ -112,18 +113,18 @@ YFAT    =YSUFAD('TEMPERATURE     ',.TRUE.)
 YFAPD   =YSUFAD('PRESS.DEPART    ',.TRUE.)
 YFAVD   =YSUFAD('VERTIC.DIVER    ',.TRUE.)
 SELECT CASE(LECMWF)
-  CASE (.TRUE.)
-    YFAQ    =YSUFAD(' HUMIDITY       ',.TRUE.)
-    YFAL    =YSUFAD(' LIQUID WATER   ',.TRUE.)
-    YFAI    =YSUFAD(' ICE WATER      ',.TRUE.)
-    YFAO3   =YSUFAD(' OZONE          ',.TRUE.)
-    YFACLF  =YSUFAD(' CLOUD FRACTION ',.TRUE.)
-  CASE DEFAULT
-    YFAQ    =YSUFAD('HUMI.SPECIFI    ',.TRUE.)
-    YFAL    =YSUFAD('LIQUID_WATER    ',.TRUE.)
-    YFAI    =YSUFAD('SOLID_WATER     ',.TRUE.)
-    YFAO3   =YSUFAD('OZONE           ',.TRUE.)
-    YFACLF  =YSUFAD('CLOUD_FRACTI    ',.TRUE.)
+CASE (.TRUE.)
+  YFAQ    =YSUFAD(' HUMIDITY       ',.TRUE.)
+  YFAL    =YSUFAD(' LIQUID WATER   ',.TRUE.)
+  YFAI    =YSUFAD(' ICE WATER      ',.TRUE.)
+  YFAO3   =YSUFAD(' OZONE          ',.TRUE.)
+  YFACLF  =YSUFAD(' CLOUD FRACTION ',.TRUE.)
+CASE DEFAULT
+  YFAQ    =YSUFAD('HUMI.SPECIFI    ',.TRUE.)
+  YFAL    =YSUFAD('LIQUID_WATER    ',.TRUE.)
+  YFAI    =YSUFAD('SOLID_WATER     ',.TRUE.)
+  YFAO3   =YSUFAD('OZONE           ',.TRUE.)
+  YFACLF  =YSUFAD('CLOUD_FRACTI    ',.TRUE.)
 END SELECT
 
 !     ------------------------------------------------------------------
@@ -135,10 +136,9 @@ CALL POSNAM(NULNAM,'NAMFA')
 READ(NULNAM,NAMFA)
 WRITE(UNIT=NULOUT,FMT='(/,'' NAMELIST NAMFA'')')
 WRITE(UNIT=NULOUT,FMT=&
- &     '(''   NVGRIB ='',I2,''   NBITPG ='',I3,''   NBITCS ='',I3,&
- &       ''   NSTRON ='',I4,''   NPULAP ='',I2,/)')&
- &     NVGRIB,NBITPG, NBITCS, NSTRON, NPULAP
-
+ & '(''   NVGRIB ='',I2,''   NBITPG ='',I3,''   NBITCS ='',I3,&
+ & ''   NSTRON ='',I4,''   NPULAP ='',I2,/)')&
+ & NVGRIB,NBITPG, NBITCS, NSTRON, NPULAP  
 
 !     ------------------------------------------------------------------
 
@@ -164,7 +164,7 @@ IF (LARPEGEF) THEN
       CALL FAITOU(IREP,IUNTIN,.TRUE.,CLFNISH,'OLD',.TRUE.,.TRUE.,1,1,INBARI,CLLEC)
       CALL LFIMST(IREP,IUNTIN,.FALSE.)
       CALL FANOUV(IREP,NSCRTCH,.FALSE.,CLSCRTCH,'NEW',.TRUE.,.TRUE.,1,1,&
-       &INBARI,CLLEC)
+       & INBARI,CLLEC)  
       CALL FAVEUR(IREP,NSCRTCH,NVGRIB,NBITPG,NBITCS,NSTRON,NPULAP,IDMOPL)
       CALL FAIRNO(IREP,NSCRTCH,'DELETE')
       CALL FAIRME(IREP,IUNTIN,'UNKNOWN')
@@ -174,15 +174,15 @@ ENDIF
 
 WRITE(UNIT=NULOUT,FMT='(/,'' MODULE YOMFA'')')
 WRITE(UNIT=NULOUT,FMT=&
- &     '(''   NVGRIB ='',I2,''   NBITPG ='',I3,''   NBITCS ='',I3,&
- &       ''   NSTRON ='',I4,''   NPULAP ='',I2,/)')&
- &     NVGRIB,NBITPG, NBITCS, NSTRON, NPULAP
+ & '(''   NVGRIB ='',I2,''   NBITPG ='',I3,''   NBITCS ='',I3,&
+ & ''   NSTRON ='',I4,''   NPULAP ='',I2,/)')&
+ & NVGRIB,NBITPG, NBITCS, NSTRON, NPULAP  
 WRITE(UNIT=NULOUT,FMT='(3(''( '',A16,1X,L2,'') ''))') &
- &  YFAOROG  ,YFASP    ,YFAPSI   ,YFAKHI   ,YFAUGEO  ,YFAVGEO  , &
- &  YFAT     ,YFAPD    ,YFAVD    ,YFAQ     ,YFAL     ,YFAI     , &
- &  YFAO3, YFACLF
+ & YFAOROG  ,YFASP    ,YFAPSI   ,YFAKHI   ,YFAUGEO  ,YFAVGEO  , &
+ & YFAT     ,YFAPD    ,YFAVD    ,YFAQ     ,YFAL     ,YFAI     , &
+ & YFAO3, YFACLF  
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUFA',1,ZHOOK_HANDLE)
 END SUBROUTINE SUFA

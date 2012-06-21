@@ -1,5 +1,6 @@
 SUBROUTINE opendb(cdname, cdstat, kinfo, kinfolen)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE yomdb
 USE odbmp, only : ODBMP_myproc
 USE odb, only : ODB_open
@@ -16,22 +17,24 @@ INTERFACE
 #include "initmdb.h"
 #include "ctxinitdb.h"
 END INTERFACE
-INTEGER_M    , intent(in)    :: kinfolen
-INTEGER_M    , intent(inout) :: kinfo(kinfolen)
+INTEGER(KIND=JPIM)    , intent(in)    :: kinfolen
+INTEGER(KIND=JPIM)    , intent(inout) :: kinfo(kinfolen)
 character(len=*), intent(in) :: cdname
 character(len=*), intent(in) :: cdstat
 character(len=len(cdname)) :: CLname
-INTEGER_M :: j, jj, inpools, ihandle, idebug, iopenload
-INTEGER_M, parameter :: jpdef_debug = 0 ! Default debugging : 0=OFF, 1=ON
-INTEGER_M, parameter :: jpdef_openload = 0 ! Default for load WHOLE database upon OPENDB
-INTEGER_M, external :: isopendb
-INTEGER_M imxupd
-logical LLtranslator
+INTEGER(KIND=JPIM) :: j, jj, inpools, ihandle, idebug, iopenload
+INTEGER(KIND=JPIM), parameter :: jpdef_debug = 0 ! Default debugging : 0=OFF, 1=ON
+INTEGER(KIND=JPIM), parameter :: jpdef_openload = 0 ! Default for load WHOLE database upon OPENDB
+INTEGER(KIND=JPIM), external :: isopendb
+INTEGER(KIND=JPIM) :: imxupd
+logical :: LLtranslator
 logical, save :: first_time = .TRUE.
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "inumtdef.h"
 
 !WRITE(0,*)it,': OPENDB("'//trim(cdname)//'")'
+IF (LHOOK) CALL DR_HOOK('OPENDB',0,ZHOOK_HANDLE)
 CALL HELBER('Begin OPENDB on db='//trim(cdname))
 
 LLtranslator = (NUPTRA == -9999) ! Set to this number in odbtools.F90 to indicate a kind of translator
@@ -48,8 +51,8 @@ if (NUMSIMDB < JPMAXSIMDB) then
   if (j > 0) then
     if (CSTATUSDB(j) /= cdstat) then
       CALL abortdb('OPENDB',&
-                   'Conflicting open status with already opened DB "'//&
-                   trim(cdname)//'"', j)
+       & 'Conflicting open status with already opened DB "'//&
+       & trim(cdname)//'"', j) 
     endif
     inpools = NPOOLSDB(j)
   else
@@ -76,8 +79,8 @@ if (NUMSIMDB < JPMAXSIMDB) then
   IF (cdname == 'ECMASCR') NPOOLS_ECMASCR = inpools
 else
   CALL abortdb('OPENDB',&
-               'Max. no. of opened DBs exceeded for "'//&
-               trim(cdname)//'"',JPMAXSIMDB)
+   & 'Max. no. of opened DBs exceeded for "'//&
+   & trim(cdname)//'"',JPMAXSIMDB) 
 endif
 
 CALL util_igetenv('ODB_DEBUG', jpdef_debug, idebug)
@@ -146,8 +149,8 @@ endif
 
 if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
   write(0,*) ODBMP_myproc, &
-      ': OPENDB(db='//trim(cdname)//', open mode='//trim(cdstat), &
-      ', handle=',NHANDLEDB(NACTIVEDB),', activedb#=',NACTIVEDB,')'
+   & ': OPENDB(db='//trim(cdname)//', open mode='//trim(cdstat), &
+   & ', handle=',NHANDLEDB(NACTIVEDB),', activedb#=',NACTIVEDB,')' 
 endif
 
 IF (L_debug) THEN
@@ -168,5 +171,6 @@ if (cdstat == 'OLD' .or. cdstat == 'READONLY' .or. cdstat == 'UNKNOWN') then
 endif
 
 CALL HELBER('End OPENDB')
+IF (LHOOK) CALL DR_HOOK('OPENDB',1,ZHOOK_HANDLE)
 
 END SUBROUTINE opendb

@@ -35,6 +35,7 @@ SUBROUTINE COSJL
 
 !     Modifications.
 !     --------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !                  Original : 87-10-15 under the name COSTRA
 !       Modified F.Bouttier : 95-04-12 turn quadratic into linear cost
@@ -50,7 +51,8 @@ SUBROUTINE COSJL
 !        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVL, NUMP, NSMAX, NSPEC2
 USE YOMDYN   , ONLY : SIDELP ,SIPR
@@ -58,48 +60,52 @@ USE YOMDYN   , ONLY : SIDELP ,SIPR
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCOSJR , ONLY : FSPALT ,FSPSUR
 USE YOMSP    , ONLY : SPVOR ,SPDIV ,SP5VOR ,SP5DIV , SPO3,&
-                      &SPT ,SPQ ,SP5T ,SP5Q ,SPSP ,SP5SP, SP5O3
-USE YOMLAP   , ONLY : NASM0, MYMS
+ & SPT ,SPQ ,SP5T ,SP5Q ,SPSP ,SP5SP, SP5O3  
+USE YOMLAP   , ONLY : NASM0
 USE YOMSTA   , ONLY : STTEM
-USE YOMVAR   , ONLY : NSIM4D
 USE YOMLCZ   , ONLY : LOCNORM
 USE YOMGEM   , ONLY : NGPTOT ,VP00
 USE YOMMP    , ONLY : MYSETW ,NPROCM ,MYLEVS ,NPSP
 USE MPL_MODULE
 USE YOM_YGFL , ONLY : YO3
 
-
 IMPLICIT NONE
 
 !     ----------------------------------------
 
-! * LOCAL CHARACTER SCALARS:
-CHARACTER*9 :: CLCONF
+CHARACTER (LEN = 9) :: CLCONF
 
-! * LOCAL REAL ARRAYS:
-REAL_B, DIMENSION (NGPTOT) :: ZGDSP,ZGDSP2
-REAL_B, DIMENSION (6) :: ZZ
+REAL(KIND=JPRB), DIMENSION (NGPTOT) :: ZGDSP,ZGDSP2
+REAL(KIND=JPRB), DIMENSION (6) :: ZZ
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: ILEV, JLEV, JMLOC, JVAL, JVAR
+INTEGER(KIND=JPIM) :: ILEV, JLEV, JMLOC, JVAL, JVAR
 
-! * LOCAL REAL SCALARS:
-REAL_B :: ZO3
-REAL_B :: ZSGLOB,ZSDOM,ZVERT,ZRAP
-REAL_B :: ZVOR,ZDIV,ZT,ZQ,ZSP
+REAL(KIND=JPRB) :: ZO3
+REAL(KIND=JPRB) :: ZSGLOB,ZSDOM,ZVERT,ZRAP
+REAL(KIND=JPRB) :: ZVOR,ZDIV,ZT,ZQ,ZSP
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "cossmq.intfb.h"
+#include "reespe.intfb.h"
+#include "speree.intfb.h"
+#include "spnorm.intfb.h"
+#include "stepo.intfb.h"
+#include "stepoad.intfb.h"
+#include "stepotl.intfb.h"
 
 !     ----------------------------------------
 
 !     1. Starts COSJL
 !     ---------------
 
-ZSGLOB=_ZERO_
-ZSDOM=_ZERO_
-ZVERT=_ZERO_
-ZRAP=_ZERO_
+IF (LHOOK) CALL DR_HOOK('COSJL',0,ZHOOK_HANDLE)
+ZSGLOB=0.0_JPRB
+ZSDOM=0.0_JPRB
+ZVERT=0.0_JPRB
+ZRAP=0.0_JPRB
 
-ZGDSP(:)=_ZERO_
-ZGDSP2(:)=_ZERO_
+ZGDSP(:)=0.0_JPRB
+ZGDSP2(:)=0.0_JPRB
 
 CLCONF(1:9)='0GB0L0AA0'
 
@@ -109,7 +115,6 @@ ZRAP=ZSGLOB*SIPR/(ZSDOM*ZVERT)
 
 !     2. COMPUTATION OF THE COST FUNCTION AND ITS GRADIENT.
 !     -----------------------------------------------------
-
 
 !     2.1 Put trajectory
 !     ------------------
@@ -159,17 +164,16 @@ CALL SPNORM(0)
 !     2.4 Cost function & Gradient
 !     ----------------------------
 
-
 DO JLEV=1,NFLEVL
   ILEV=MYLEVS(JLEV)
 
 !      2.4.1 3D cost-function & Gradients
 !      ----------------------------------
-  ZVOR=SIDELP(ILEV)/VP00/_ONE_
-  ZDIV=SIDELP(ILEV)/VP00/_ONE_
-  ZT=SIDELP(ILEV)/VP00/_ONE_
+  ZVOR=SIDELP(ILEV)/VP00/1.0_JPRB
+  ZDIV=SIDELP(ILEV)/VP00/1.0_JPRB
+  ZT=SIDELP(ILEV)/VP00/1.0_JPRB
   ZQ=SIDELP(ILEV)/VP00/1.E-4_JPRB
-  ZO3=_ZERO_
+  ZO3=0.0_JPRB
 
   IF(LOCNORM) THEN
     ZVOR=ZVOR*ZRAP
@@ -187,19 +191,19 @@ DO JLEV=1,NFLEVL
     IF (YO3%LSP) THEN
       FSPALT(ILEV,5,1)=SPO3(JLEV,NASM0(0))*ZO3
     ELSE
-      FSPALT(ILEV,5,1)=_ZERO_
+      FSPALT(ILEV,5,1)=0.0_JPRB
     ENDIF
   ELSE
     DO JMLOC=1,NUMP
-      FSPALT(ILEV,1:5,JMLOC)=_ZERO_
+      FSPALT(ILEV,1:5,JMLOC)=0.0_JPRB
     ENDDO
   ENDIF
 !*3D Gradients*!        
-  SPVOR(JLEV,:)=_ZERO_
-  SPDIV(JLEV,:)=_ZERO_
-  SPT(JLEV,:)=_ZERO_
-  SPQ(JLEV,:)=_ZERO_
-  SPO3(JLEV,:)=_ZERO_
+  SPVOR(JLEV,:)=0.0_JPRB
+  SPDIV(JLEV,:)=0.0_JPRB
+  SPT(JLEV,:)=0.0_JPRB
+  SPQ(JLEV,:)=0.0_JPRB
+  SPO3(JLEV,:)=0.0_JPRB
   IF(MYSETW == NPROCM(0)) THEN
     SPVOR(JLEV,NASM0(0))=ZVOR
     SPDIV(JLEV,NASM0(0))=ZDIV
@@ -227,13 +231,13 @@ IF (NPSP == 1) THEN
     FSPSUR(1,1)=SPSP(NASM0(0))*ZSP
   ELSE
     DO JMLOC=1,NUMP
-      FSPSUR(1,JMLOC)=_ZERO_
+      FSPSUR(1,JMLOC)=0.0_JPRB
     ENDDO
   ENDIF
 !* 2DGradients *!
-  SPSP(:)=_ZERO_
-  ZGDSP(:)=_ZERO_
-  ZGDSP2(:)=_ZERO_
+  SPSP(:)=0.0_JPRB
+  ZGDSP(:)=0.0_JPRB
+  ZGDSP2(:)=0.0_JPRB
 !* Gradient w.r.t. Log(Ps) directly in gridpoint space *!
   CALL SPEREE(1,1,SP5SP,ZGDSP)
   DO JVAL=1,NGPTOT
@@ -242,9 +246,9 @@ IF (NPSP == 1) THEN
   CALL REESPE(1,1,SPSP,ZGDSP2)
 
   IF(MYSETW == NPROCM(0)) THEN
-    SPSP(2*(NSMAX+1):NSPEC2)=SPSP(2*(NSMAX+1):NSPEC2)*_TWO_
+    SPSP(2*(NSMAX+1):NSPEC2)=SPSP(2*(NSMAX+1):NSPEC2)*2.0_JPRB
   ELSE
-    SPSP(:)=SPSP(:)*_TWO_
+    SPSP(:)=SPSP(:)*2.0_JPRB
   ENDIF
 
 ENDIF
@@ -261,7 +265,6 @@ ELSE
   WRITE(NULOUT,*) 'NORMS OF THE ADDED GRADIENT:'
 ENDIF
 
-
 !     ------------------------------------------------------------------
 
 !     3. Writes diagnostics
@@ -269,10 +272,10 @@ ENDIF
 
 !    Values are communicated here to achieve global values
 
-ZZ(:) = _ZERO_
+ZZ(:) = 0.0_JPRB
 WRITE(NULOUT,*) 'Contributions to linear cost-function :'
 DO JLEV=1,NFLEVL
-  ZZ(1:5) = _ZERO_
+  ZZ(1:5) = 0.0_JPRB
   DO JMLOC=1,NUMP
     DO JVAR=1,4
       ZZ(JVAR)=ZZ(JVAR)+FSPALT(JLEV,JVAR,JMLOC)
@@ -283,11 +286,11 @@ DO JLEV=1,NFLEVL
   ENDDO
   WRITE(NULOUT,311) JLEV,ZZ(1:5)
   311 FORMAT('LEV=',I3,' Cost U=',G13.3,' V=',G13.3,' T=',G13.3,&
-   &' Q=',G13.3,'O3=',G13.3)
+   & ' Q=',G13.3,'O3=',G13.3)  
 ENDDO
 
 IF (NPSP == 1) THEN
-  ZZ(6)=_ZERO_
+  ZZ(6)=0.0_JPRB
   DO JMLOC=1,NUMP
     ZZ(6)=ZZ(6)+FSPSUR(1,JMLOC)
   ENDDO
@@ -295,13 +298,12 @@ IF (NPSP == 1) THEN
   312 FORMAT(' Cost Ps=',G14.3)
 ENDIF
 
-CALL MPL_ALLREDUCE(ZZ,'SUM',LDREPROD=.FALSE.)
+CALL MPL_ALLREDUCE(ZZ,'SUM',LDREPROD=.FALSE.,CDSTRING='COSJL:')
 
 WRITE(NULOUT,*) 'Total  U=',ZZ(1),' V=',ZZ(2),' T=',&
-  &ZZ(3),' Q=',ZZ(4),' O3=',ZZ(5),' Ps=',ZZ(6)
-
+ & ZZ(3),' Q=',ZZ(4),' O3=',ZZ(5),' Ps=',ZZ(6)  
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('COSJL',1,ZHOOK_HANDLE)
 END SUBROUTINE COSJL

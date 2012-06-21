@@ -1,7 +1,7 @@
 SUBROUTINE SUARPIO(KIND)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : LSPLITOUT,NSTRIN   ,NSTROUT
@@ -40,27 +40,24 @@ USE YOMOP    , ONLY : NASPIO   ,NAGDIO   ,MAXFIELD
 !     --------------
 !        Original: 96-01-26
 !        R. El Khatib 02-05-16 : verboose control
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KIND
-
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIND 
 LOGICAL        :: LLFRSTIN=.TRUE.
 LOGICAL        :: LLFRSTOUT=.TRUE.
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ISTR, J
+INTEGER(KIND=JPIM) :: ISTR, J
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
 
 !-----------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUARPIO',0,ZHOOK_HANDLE)
 IF (.NOT.ALLOCATED(NASPIO)) THEN
   ALLOCATE(NASPIO(1,MAXFIELD))
   WRITE(NULOUT,9990) 'NASPIO   ',SIZE(NASPIO),SHAPE(NASPIO)
@@ -94,7 +91,6 @@ ELSEIF (KIND == 2.AND. LLFRSTOUT) THEN   ! OUTPUT
 
 ENDIF
 
-
 NASPIO=-999
 NAGDIO=-999
 
@@ -114,7 +110,6 @@ ELSE                  ! OUTPUT
 
 ENDIF
 
-
 IF (LOUTPUT.AND.NPRINTLEV>1) THEN
   WRITE(NULOUT,*) 'NASPIO'
   WRITE(NULOUT,'(15(1X,I4))') NASPIO
@@ -122,9 +117,8 @@ IF (LOUTPUT.AND.NPRINTLEV>1) THEN
   WRITE(NULOUT,'(15(1X,I4))') NAGDIO
 ENDIF
 
-
 !-----------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUARPIO',1,ZHOOK_HANDLE)
 END SUBROUTINE SUARPIO

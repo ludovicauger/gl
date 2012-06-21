@@ -8,47 +8,49 @@ SUBROUTINE SUOBSADDR(KTSLOTNO)
 !       we can set MAPOMM-array and store it to ODB's @index-table
 !       as a column MDB_MAPOMM_AT_INDEX.
 !       We can also calculate ABNOBs here.
-!
+
 !       Previously MAPOMM-vector was initialized every time OBATABS was
 !       called and did not exist in ODB
 !       Also, ABNOB -- already an ODB entry -- was recalculated
 !       while calling ECSET
-!
+
 !     CALLED FROM
 !     -----------
 !       This routine should be called from OBADAT after RD_OBS_BOXES-call
-!
+
 !     INPUT ARGS
 !     ----------
-!
+
 !     KTSLOTNO - TIMESLOT number in concern which has to be either
 !                -1 i.e. ALL timeslots between 1 and NACTIM or
 !                >0 i.e. a timeslot number between 1 and NACTIM
-!
+
 !     MODIFICATIONS
 !     -------------
 !        S.Saarinen 2002-06-19 : ORIGINAL (ECMWF)
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDB
 USE YOMECTAB , ONLY : NTSLTOBOFF, NTSLTOVOFF, NTSLNTVOFF, NTSLSCAOFF, &
-                    & NTSLTOB   , NTSLTOV   , NTSLNTV   , NTSLSCA
+ & NTSLTOB     
 USE YOMDIMO  , ONLY : NACTIM
 USE YOMCOCTP , ONLY : NSATEM   ,NSTMCD   ,NSTOVS   ,NSTRO3   ,&
-                     &NGTHR1   ,NGTHRB   ,NGTHR2   ,NSSMI    ,NSCATT
+ & NGTHR1   ,NGTHRB   ,NGTHR2   ,NSSMI    ,NSCATT  
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in) :: KTSLOTNO
-
-INTEGER_M :: IOFFTOT(NACTIM), IOFFTOV(NACTIM), IOFFNTV(NACTIM), IOFFSCA(NACTIM)
-INTEGER_M :: JTSLOT, JSTA, JEND, INFO(0), JOBS, ICOUNT, IUNORDERED, JTSPREV
-INTEGER_M :: IRET, IEXPECT, IMAPOMM, IOTP, ICDTYP
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTSLOTNO 
+INTEGER(KIND=JPIM) :: IOFFTOT(NACTIM), IOFFTOV(NACTIM), IOFFNTV(NACTIM), IOFFSCA(NACTIM)
+INTEGER(KIND=JPIM) :: JTSLOT, JSTA, JEND, INFO(0), JOBS, ICOUNT, IUNORDERED, JTSPREV
+INTEGER(KIND=JPIM) :: IRET, IEXPECT, IMAPOMM, IOTP, ICDTYP
 LOGICAL   :: LLABORT
-REAL_B :: ZINFO(0)
+REAL(KIND=JPRB) :: ZINFO(0)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "getdb.h"
@@ -58,12 +60,13 @@ END INTERFACE
 
 #include "openmp_obs.h"
 
+IF (LHOOK) CALL DR_HOOK('SUOBSADDR',0,ZHOOK_HANDLE)
 write(nulout,*)'suobsaddr: KTSLOTNO, NACTIM=',KTSLOTNO, NACTIM
 
 IF (KTSLOTNO == -1) THEN
   JSTA = 1
   JEND = NACTIM
-ELSE IF (KTSLOTNO >= 1 .AND. KTSLOTNO <= NACTIM) THEN
+ELSEIF (KTSLOTNO >= 1 .AND. KTSLOTNO <= NACTIM) THEN
   JSTA = KTSLOTNO
   JEND = KTSLOTNO
 ELSE
@@ -75,8 +78,8 @@ ENDIF
 IEXPECT = SUM(NTSLTOB(JSTA:JEND))
 
 IRET = 0
-CALL GETDB('SUOBSADDR', 0, IRET, INFO, 0, ZINFO, 0, &  ! Get MOBSU
-          & -1, KTSLOTNO, -1, -1, -1, -1)
+CALL GETDB('SUOBSADDR', 0, IRET, INFO, 0, ZINFO, 0,   &! Get MOBSU
+ & -1, KTSLOTNO, -1, -1, -1, -1)  
 
 write(nulout,*)'suobsaddr: IEXPECT, IRET, JSTA, JEND=',IEXPECT, IRET, JSTA, JEND
 
@@ -115,7 +118,7 @@ IF (IUNORDERED > 0) THEN
 ENDIF
 
 IF (LLABORT) CALL ABORTDB('SUOBSADDR',&
-                  'Not all retrieved timeslots in correct range and/or timeslot-ordered',-1)
+ & 'Not all retrieved timeslots in correct range and/or timeslot-ordered',-1)  
 
 !-- (1) Fill in ABNOB (used to be done repeatedly in "var/ecset.F90")
 
@@ -154,11 +157,11 @@ DO JOBS=1,IRET
   IF (IOTP == NSATEM) THEN
     ICDTYP = MOBSU(JOBS,MDB_OBSCHAR_D_CODETYPE_AT_HDR)
     IF (ICDTYP == NGTHR1 .OR. ICDTYP == NGTHR2 .OR.&
-       &ICDTYP == NGTHRB .OR.&
-       &ICDTYP == NSTMCD .OR.&
-       &ICDTYP == NSTOVS .OR.&
-       &ICDTYP == NSTRO3 .OR.&
-       &ICDTYP == NSSMI       ) THEN
+       & ICDTYP == NGTHRB .OR.&
+       & ICDTYP == NSTMCD .OR.&
+       & ICDTYP == NSTOVS .OR.&
+       & ICDTYP == NSTRO3 .OR.&
+       & ICDTYP == NSSMI       ) THEN  
       IOFFTOV(JTSLOT) = IOFFTOV(JTSLOT) + 1
       IMAPOMM = IOFFTOV(JTSLOT)
     ELSE
@@ -190,5 +193,6 @@ IF (ICOUNT > 0) THEN
   WRITE(NULERR,*)'    KTSLOTNO, NACTIM, ICOUNT =',KTSLOTNO, NACTIM, ICOUNT
   CALL ABORTDB('SUOBSADDR','Not all SATEMs got MAPOMM assignment correctly',ICOUNT)
 ENDIF
+IF (LHOOK) CALL DR_HOOK('SUOBSADDR',1,ZHOOK_HANDLE)
     
 END SUBROUTINE SUOBSADDR

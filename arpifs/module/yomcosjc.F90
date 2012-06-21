@@ -1,7 +1,6 @@
 MODULE YOMCOSJC
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -19,12 +18,8 @@ SAVE
 !      REAL FJCCOST(NF3D+NFD2D,NUMP)
 !      REAL RINCLJC(NF3D+NFD2D)
 
-REAL_B,ALLOCATABLE:: FJCCOST(:,:)
-REAL_B,ALLOCATABLE:: RINCLJC(:)
-
-
-
-
+REAL(KIND=JPRB),ALLOCATABLE:: FJCCOST(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: RINCLJC(:)
 
 !     ------------------------------------------------------------------
 END MODULE YOMCOSJC

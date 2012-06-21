@@ -1,7 +1,7 @@
 !+ IR cloud variables
 !
 MODULE IRCLD
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 
   ! Description:
   ! IR cloud variables

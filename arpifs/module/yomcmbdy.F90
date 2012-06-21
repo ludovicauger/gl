@@ -1,19 +1,16 @@
 MODULE YOMCMBDY
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARCMA
-
 
 IMPLICIT NONE
 
 SAVE
 
-
 !*    COMDECK YOMCMBDY - CMA BODY ENTRY FORMAT
 
 !        D. VASILJEVIC     ECMWF   08/09/1994
-
 
 !*     YOMCMBF - CMA FIXED PART BODY ENTRY FORMAT
 
@@ -44,38 +41,34 @@ SAVE
 !        19     NCMFGC1      R     FIRST GUESS CHECK CONSTANT 1
 !        20     NCMFGC2      I     FIRST GUESS CHECK CONSTANT 2
 
-INTEGER_M :: NCMFBL            ! LENGTH ignore:this@please
-INTEGER_M :: NCMFIBL           ! LENGTH ignore:this@please
-INTEGER_M :: NCMFRBL           ! LENGTH ignore:this@please
-INTEGER_M :: NCMVNM            ! MOBODY pk5int:varno@body
-INTEGER_M :: NCMVCO            ! MOBODY pk5int:vertco_type@body
-INTEGER_M :: NCMRDFL           ! MOBODY DATUM_RDBFLAG_t:rdbflag@body
-INTEGER_M :: NCMFLG            ! MOBODY DATUM_FLAG_t:anflag@body
-INTEGER_M :: NCMDSTA           ! MOBODY STATUS_t:status@body
-INTEGER_M :: NCMDEV1           ! MOBODY DATUM_EVENT1_t:event1@body
-INTEGER_M :: NCMDBLE           ! MOBODY DATUM_BLACKLIST_t:blacklist@body
-INTEGER_M :: NCMESQN           ! MOBODY pk5int:entryno@body
-INTEGER_M :: NCMPPP            ! ROBODY pk9real:press@body
-INTEGER_M :: NCMPRL            ! ROBODY pk9real:press_rl@body
-INTEGER_M :: NCMVAR            ! ROBODY real8:obsvalue@body
+INTEGER(KIND=JPIM) :: NCMFBL            ! LENGTH ignore:this@please
+INTEGER(KIND=JPIM) :: NCMFIBL           ! LENGTH ignore:this@please
+INTEGER(KIND=JPIM) :: NCMFRBL           ! LENGTH ignore:this@please
+INTEGER(KIND=JPIM) :: NCMVNM            ! MOBODY pk5int:varno@body
+INTEGER(KIND=JPIM) :: NCMVCO            ! MOBODY pk5int:vertco_type@body
+INTEGER(KIND=JPIM) :: NCMRDFL           ! MOBODY DATUM_RDBFLAG_t:rdbflag@body
+INTEGER(KIND=JPIM) :: NCMFLG            ! MOBODY DATUM_FLAG_t:anflag@body
+INTEGER(KIND=JPIM) :: NCMDSTA           ! MOBODY STATUS_t:status@body
+INTEGER(KIND=JPIM) :: NCMDEV1           ! MOBODY DATUM_EVENT1_t:event1@body
+INTEGER(KIND=JPIM) :: NCMDBLE           ! MOBODY DATUM_BLACKLIST_t:blacklist@body
+INTEGER(KIND=JPIM) :: NCMESQN           ! MOBODY pk5int:entryno@body
+INTEGER(KIND=JPIM) :: NCMPPP            ! ROBODY pk9real:press@body
+INTEGER(KIND=JPIM) :: NCMPRL            ! ROBODY pk9real:press_rl@body
+INTEGER(KIND=JPIM) :: NCMVAR            ! ROBODY real8:obsvalue@body
 !ODB pk9real:aux1@body AS ROBODY
-INTEGER_M :: NCMOMN            ! ROBODY pk9real:an_depar@update
-INTEGER_M :: NCMOMF            ! ROBODY pk9real:fg_depar@update
-INTEGER_M :: NCMFOE            ! ROBODY pk9real:final_obs_error@errstat
-INTEGER_M :: NCMOER            ! ROBODY pk9real:obs_error@errstat
-INTEGER_M :: NCMRER            ! ROBODY pk9real:repres_error@errstat
-INTEGER_M :: NCMPER            ! ROBODY pk9real:pers_error@errstat
-INTEGER_M :: NCMFGE            ! ROBODY pk9real:fg_error@errstat
-INTEGER_M :: NCMFGC1           ! ROBODY pk9real:fg_check_1@update
-INTEGER_M :: NCMFGC2           ! ROBODY pk9real:fg_check_2@update
-
-
+INTEGER(KIND=JPIM) :: NCMOMN            ! ROBODY pk9real:an_depar@update
+INTEGER(KIND=JPIM) :: NCMOMF            ! ROBODY pk9real:fg_depar@update
+INTEGER(KIND=JPIM) :: NCMFOE            ! ROBODY pk9real:final_obs_error@errstat
+INTEGER(KIND=JPIM) :: NCMOER            ! ROBODY pk9real:obs_error@errstat
+INTEGER(KIND=JPIM) :: NCMRER            ! ROBODY pk9real:repres_error@errstat
+INTEGER(KIND=JPIM) :: NCMPER            ! ROBODY pk9real:pers_error@errstat
+INTEGER(KIND=JPIM) :: NCMFGE            ! ROBODY pk9real:fg_error@errstat
+INTEGER(KIND=JPIM) :: NCMFGC1           ! ROBODY pk9real:fg_check_1@update
+INTEGER(KIND=JPIM) :: NCMFGC2           ! ROBODY pk9real:fg_check_2@update
 
 !-----------------------------------------------------------------------
 
-
 !*     YOMCMBFP - CMA FIXED BODY ENTRY PACKED INFO. FORMAT
-
 
 !     PRESSURE AND VARIABLE (RDB) FLAGS:
 
@@ -148,49 +141,44 @@ INTEGER_M :: NCMFGC2           ! ROBODY pk9real:fg_check_2@update
 !     --------  --------   ----                  -------
 !     NCMDBLE
 
-INTEGER_M :: NCMBPFBP
-INTEGER_M :: NCMBPFOC ! BITMAP bit15:press@DATUM_RDBFLAG_t
-INTEGER_M :: NCMBVFBP
-INTEGER_M :: NCMBVFOC ! BITMAP bit15:varno@DATUM_RDBFLAG_t
-INTEGER_M :: NCMBHSBP
-INTEGER_M :: NCMBHSOC ! BITMAP merge_bit1:humon@DATUM_RDBFLAG_t
-INTEGER_M :: NCMBQSBP
-INTEGER_M :: NCMBQSOC ! BITMAP merge_bit1:QCsub@DATUM_RDBFLAG_t
-INTEGER_M :: NCMBORBP
-INTEGER_M :: NCMBOROC ! BITMAP merge_bit1:override@DATUM_RDBFLAG_t
-INTEGER_M :: NCMBFLBP
-INTEGER_M :: NCMBFLOC ! BITMAP merge_bit2:flag@DATUM_RDBFLAG_t
-INTEGER_M :: NCMBSHBP
-INTEGER_M :: NCMBSHOC ! BITMAP merge_bit1:HQC_flag@DATUM_RDBFLAG_t
-INTEGER_M :: NCMBPABP
-INTEGER_M :: NCMBPAOC ! BITMAP merge_bit2:judged_prev_an@DATUM_RDBFLAG_t
-INTEGER_M :: NCMBUABP
-INTEGER_M :: NCMBUAOC ! BITMAP merge_bit1:used_prev_an@DATUM_RDBFLAG_t
-INTEGER_M :: NCMAFFBP
-INTEGER_M :: NCMAFFOC ! BITMAP bit4:final@DATUM_FLAG_t
-INTEGER_M :: NCMAGFBP
-INTEGER_M :: NCMAGFOC ! BITMAP bit4:fg@DATUM_FLAG_t
-INTEGER_M :: NCMADFBP
-INTEGER_M :: NCMADFOC ! BITMAP bit4:depar@DATUM_FLAG_t
-INTEGER_M :: NCMAVFBP
-INTEGER_M :: NCMAVFOC ! BITMAP bit4:varQC@DATUM_FLAG_t
-INTEGER_M :: NCMABFBP
-INTEGER_M :: NCMABFOC ! BITMAP bit4:blacklist@DATUM_FLAG_t
-INTEGER_M :: NCMDACBP
-INTEGER_M :: NCMDACOC ! BITMAP bit1:active@STATUS_t
-INTEGER_M :: NCMDPABP
-INTEGER_M :: NCMDPAOC ! BITMAP bit1:passive@STATUS_t
-INTEGER_M :: NCMDREBP
-INTEGER_M :: NCMDREOC ! BITMAP bit1:rejected@STATUS_t
-INTEGER_M :: NCMDBLBP
-INTEGER_M :: NCMDBLOC ! BITMAP bit1:blacklisted@STATUS_t
-
-
-
-
+INTEGER(KIND=JPIM) :: NCMBPFBP
+INTEGER(KIND=JPIM) :: NCMBPFOC ! BITMAP bit15:press@DATUM_RDBFLAG_t
+INTEGER(KIND=JPIM) :: NCMBVFBP
+INTEGER(KIND=JPIM) :: NCMBVFOC ! BITMAP bit15:varno@DATUM_RDBFLAG_t
+INTEGER(KIND=JPIM) :: NCMBHSBP
+INTEGER(KIND=JPIM) :: NCMBHSOC ! BITMAP merge_bit1:humon@DATUM_RDBFLAG_t
+INTEGER(KIND=JPIM) :: NCMBQSBP
+INTEGER(KIND=JPIM) :: NCMBQSOC ! BITMAP merge_bit1:QCsub@DATUM_RDBFLAG_t
+INTEGER(KIND=JPIM) :: NCMBORBP
+INTEGER(KIND=JPIM) :: NCMBOROC ! BITMAP merge_bit1:override@DATUM_RDBFLAG_t
+INTEGER(KIND=JPIM) :: NCMBFLBP
+INTEGER(KIND=JPIM) :: NCMBFLOC ! BITMAP merge_bit2:flag@DATUM_RDBFLAG_t
+INTEGER(KIND=JPIM) :: NCMBSHBP
+INTEGER(KIND=JPIM) :: NCMBSHOC ! BITMAP merge_bit1:HQC_flag@DATUM_RDBFLAG_t
+INTEGER(KIND=JPIM) :: NCMBPABP
+INTEGER(KIND=JPIM) :: NCMBPAOC ! BITMAP merge_bit2:judged_prev_an@DATUM_RDBFLAG_t
+INTEGER(KIND=JPIM) :: NCMBUABP
+INTEGER(KIND=JPIM) :: NCMBUAOC ! BITMAP merge_bit1:used_prev_an@DATUM_RDBFLAG_t
+INTEGER(KIND=JPIM) :: NCMAFFBP
+INTEGER(KIND=JPIM) :: NCMAFFOC ! BITMAP bit4:final@DATUM_FLAG_t
+INTEGER(KIND=JPIM) :: NCMAGFBP
+INTEGER(KIND=JPIM) :: NCMAGFOC ! BITMAP bit4:fg@DATUM_FLAG_t
+INTEGER(KIND=JPIM) :: NCMADFBP
+INTEGER(KIND=JPIM) :: NCMADFOC ! BITMAP bit4:depar@DATUM_FLAG_t
+INTEGER(KIND=JPIM) :: NCMAVFBP
+INTEGER(KIND=JPIM) :: NCMAVFOC ! BITMAP bit4:varQC@DATUM_FLAG_t
+INTEGER(KIND=JPIM) :: NCMABFBP
+INTEGER(KIND=JPIM) :: NCMABFOC ! BITMAP bit4:blacklist@DATUM_FLAG_t
+INTEGER(KIND=JPIM) :: NCMDACBP
+INTEGER(KIND=JPIM) :: NCMDACOC ! BITMAP bit1:active@STATUS_t
+INTEGER(KIND=JPIM) :: NCMDPABP
+INTEGER(KIND=JPIM) :: NCMDPAOC ! BITMAP bit1:passive@STATUS_t
+INTEGER(KIND=JPIM) :: NCMDREBP
+INTEGER(KIND=JPIM) :: NCMDREOC ! BITMAP bit1:rejected@STATUS_t
+INTEGER(KIND=JPIM) :: NCMDBLBP
+INTEGER(KIND=JPIM) :: NCMDBLOC ! BITMAP bit1:blacklisted@STATUS_t
 
 !-----------------------------------------------------------------------
-
 
 !*     YOMCMBR - CMA RUN DEPENDENT PART BODY ENTRY FORMAT
 
@@ -222,20 +210,19 @@ INTEGER_M :: NCMDBLOC ! BITMAP bit1:blacklisted@STATUS_t
 !               NCMRBPIO     R     pressure used in CANARI (Log P)
 !               NCMRBOE      R     obs. std dev at bottom layer
 
-INTEGER_M :: NCMRBLN           ! LENGTH ignore:this@please
-INTEGER_M :: NCMRBIN           ! LENGTH ignore:this@please
-INTEGER_M :: NCMRBRN           ! LENGTH ignore:this@please
-INTEGER_M :: NCMIOM0(JPMXUP)   ! ROBODY pk9real:initial[$NMXUPD]@update
-INTEGER_M :: NCMIFC1(JPMXUP)   ! ROBODY pk9real:hires[$NMXUPD]@update
-INTEGER_M :: NCMIFC2(JPMXUP)   ! ROBODY pk9real:lores[$NMXUPD]@update
-INTEGER_M :: NCMIOMN(JPMXUP)   ! ROBODY pk9real:final[$NMXUPD]@update
-INTEGER_M :: NCMIOMSN(JPMXAD,JPMXUP) ! OMIT_ROBSIM pk9real:value[$JPMXAD*$NMXUPD]@simul
-INTEGER_M :: NCMRBVC           ! MOBODY pk9int:mf_vertco_type@update
-INTEGER_M :: NCMRBPIO          ! ROBODY pk9real:mf_log_p@update
-INTEGER_M :: NCMRBOE           ! ROBODY pk9real:mf_stddev@update
+INTEGER(KIND=JPIM) :: NCMRBLN           ! LENGTH ignore:this@please
+INTEGER(KIND=JPIM) :: NCMRBIN           ! LENGTH ignore:this@please
+INTEGER(KIND=JPIM) :: NCMRBRN           ! LENGTH ignore:this@please
+INTEGER(KIND=JPIM) :: NCMIOM0(JPMXUP)   ! ROBODY pk9real:initial[$NMXUPD]@update
+INTEGER(KIND=JPIM) :: NCMIFC1(JPMXUP)   ! ROBODY pk9real:hires[$NMXUPD]@update
+INTEGER(KIND=JPIM) :: NCMIFC2(JPMXUP)   ! ROBODY pk9real:lores[$NMXUPD]@update
+INTEGER(KIND=JPIM) :: NCMIOMN(JPMXUP)   ! ROBODY pk9real:final[$NMXUPD]@update
+INTEGER(KIND=JPIM) :: NCMIOMSN(JPMXAD,JPMXUP) ! OMIT_ROBSIM pk9real:value[$JPMXAD*$NMXUPD]@simul
+INTEGER(KIND=JPIM) :: NCMRBVC           ! MOBODY pk9int:mf_vertco_type@update
+INTEGER(KIND=JPIM) :: NCMRBPIO          ! ROBODY pk9real:mf_log_p@update
+INTEGER(KIND=JPIM) :: NCMRBOE           ! ROBODY pk9real:mf_stddev@update
 
 !-----------------------------------------------------------------------
-
 
 !*     YOMCMBRP- CMA RUN DEPENDENT PART PACKED INFO BODY ENTRY
 !                      FORMAT
@@ -246,7 +233,6 @@ INTEGER_M :: NCMRBOE           ! ROBODY pk9real:mf_stddev@update
 !                            /YOMCMBRP/
 
 !-----------------------------------------------------------------------
-
 
 !*     YOMCMBT - CMA OPTIONAL (OBS./CODE TYPE DEPENDENT) DEPENDENT
 !                      PART BODY ENTRY FORMAT
@@ -328,41 +314,40 @@ INTEGER_M :: NCMRBOE           ! ROBODY pk9real:mf_stddev@update
 !               NCMSCIRS     R     INVERSION RESID. OF SECOND SOLUTION
 !               NCMSCDIS     R     DIRECTIONAL SKILL  
 
-INTEGER_M :: NCMTBLN(JPMXOCT,JPMXOTP)  ! LENGTH ignore:this@please
-INTEGER_M :: NCMTBLNI(JPMXOCT,JPMXOTP) ! LENGTH ignore:this@please
-INTEGER_M :: NCMDEV2            &! MOBODY DATUM_EVENT2_t:event2@body     
-  &(JPMXOCT,JPMXOTP)
-INTEGER_M :: NCMSYPC           ! MOBODY pk9int:ppcode@body
-INTEGER_M :: NCMTELID          ! MOBODY LEVEL_t:level@body
-INTEGER_M :: NCMTETII          ! OMIT_SATBODY pk9real:time_inc@tempilot_body
-INTEGER_M :: NCMTELTI          ! OMIT_SATBODY pk9real:lat_inc@tempilot_body
-INTEGER_M :: NCMTELNI          ! OMIT_SATBODY pk9real:lon_inc@tempilot_body
-INTEGER_M :: NCMPILID          ! MOBODY LEVEL_t:level@body
-INTEGER_M :: NCMPITII          ! OMIT_SATBODY pk9real:time_inc@tempilot_body
-INTEGER_M :: NCMPILTI          ! OMIT_SATBODY pk9real:lat_inc@tempilot_body
-INTEGER_M :: NCMPILNI          ! OMIT_SATBODY pk9real:lon_inc@tempilot_body
-INTEGER_M :: NCMTORB           ! ROBODY pk9real:biascorr@body
-INTEGER_M :: NCM1DVC           ! SATBODY pk9real:radcost@rtovs_body
-INTEGER_M :: NCMTORDE          ! SATBODY pk9real:depar@rtovs_body
-INTEGER_M :: NCMTORBA          ! ROBODY pk9real:biascorr@body
-INTEGER_M :: NCM1DVCA          ! OMIT_SATBODY pk9real:radcost@atovs_body
-INTEGER_M :: NCMTORDEA         ! OMIT_SATBODY pk9real:depar@atovs_body
-INTEGER_M :: NCMSSRB           ! ROBODY pk9real:biascorr@body
-INTEGER_M :: NCMS1DVC          ! SATBODY pk9real:radcost@ssmi_body
-INTEGER_M :: NCMSSRDE          ! SATBODY pk9real:depar@ssmi_body
-INTEGER_M :: NCMSSCCF          ! SATBODY pk9real:frequency@ssmi_body
-INTEGER_M :: NCMSSCBW          ! SATBODY pk9real:bandwidth@ssmi_body
-INTEGER_M :: NCMSSANP          ! SATBODY pk9real:polarisation@ssmi_body
-INTEGER_M :: NCMSCBAA          ! SATBODY pk9real:azimuth@scatt_body
-INTEGER_M :: NCMSCBIA          ! SATBODY pk9real:incidence@scatt_body
-INTEGER_M :: NCMSCKP           ! SATBODY pk9real:Kp@scatt_body
-INTEGER_M :: NCMSCIRF          ! SATBODY pk9real:invresid_1@scatt_body
-INTEGER_M :: NCMSCIRS          ! SATBODY pk9real:invresid_2@scatt_body
-INTEGER_M :: NCMSCDIS          ! SATBODY pk9real:dirskill@scatt_body
-INTEGER_M :: NCMRO3HEI         ! ROBODY  pk9real:aux1@body
+INTEGER(KIND=JPIM) :: NCMTBLN(JPMXOCT,JPMXOTP)  ! LENGTH ignore:this@please
+INTEGER(KIND=JPIM) :: NCMTBLNI(JPMXOCT,JPMXOTP) ! LENGTH ignore:this@please
+INTEGER(KIND=JPIM) :: NCMDEV2            &! MOBODY DATUM_EVENT2_t:event2@body     
+ & (JPMXOCT,JPMXOTP)  
+INTEGER(KIND=JPIM) :: NCMSYPC           ! MOBODY pk9int:ppcode@body
+INTEGER(KIND=JPIM) :: NCMTELID          ! MOBODY LEVEL_t:level@body
+INTEGER(KIND=JPIM) :: NCMTETII          ! OMIT_SATBODY pk9real:time_inc@tempilot_body
+INTEGER(KIND=JPIM) :: NCMTELTI          ! OMIT_SATBODY pk9real:lat_inc@tempilot_body
+INTEGER(KIND=JPIM) :: NCMTELNI          ! OMIT_SATBODY pk9real:lon_inc@tempilot_body
+INTEGER(KIND=JPIM) :: NCMPILID          ! MOBODY LEVEL_t:level@body
+INTEGER(KIND=JPIM) :: NCMPITII          ! OMIT_SATBODY pk9real:time_inc@tempilot_body
+INTEGER(KIND=JPIM) :: NCMPILTI          ! OMIT_SATBODY pk9real:lat_inc@tempilot_body
+INTEGER(KIND=JPIM) :: NCMPILNI          ! OMIT_SATBODY pk9real:lon_inc@tempilot_body
+INTEGER(KIND=JPIM) :: NCMTORB           ! ROBODY pk9real:biascorr@body
+INTEGER(KIND=JPIM) :: NCM1DVC           ! SATBODY pk9real:radcost@rtovs_body
+INTEGER(KIND=JPIM) :: NCMTORDE          ! SATBODY pk9real:depar@rtovs_body
+INTEGER(KIND=JPIM) :: NCMTORBA          ! ROBODY pk9real:biascorr@body
+INTEGER(KIND=JPIM) :: NCM1DVCA          ! OMIT_SATBODY pk9real:radcost@atovs_body
+INTEGER(KIND=JPIM) :: NCMTORDEA         ! OMIT_SATBODY pk9real:depar@atovs_body
+INTEGER(KIND=JPIM) :: NCMSSRB           ! ROBODY pk9real:biascorr@body
+INTEGER(KIND=JPIM) :: NCMS1DVC          ! SATBODY pk9real:radcost@ssmi_body
+INTEGER(KIND=JPIM) :: NCMSSRDE          ! SATBODY pk9real:depar@ssmi_body
+INTEGER(KIND=JPIM) :: NCMSSCCF          ! SATBODY pk9real:frequency@ssmi_body
+INTEGER(KIND=JPIM) :: NCMSSCBW          ! SATBODY pk9real:bandwidth@ssmi_body
+INTEGER(KIND=JPIM) :: NCMSSANP          ! SATBODY pk9real:polarisation@ssmi_body
+INTEGER(KIND=JPIM) :: NCMSCBAA          ! SATBODY pk9real:azimuth@scatt_body
+INTEGER(KIND=JPIM) :: NCMSCBIA          ! SATBODY pk9real:incidence@scatt_body
+INTEGER(KIND=JPIM) :: NCMSCKP           ! SATBODY pk9real:Kp@scatt_body
+INTEGER(KIND=JPIM) :: NCMSCIRF          ! SATBODY pk9real:invresid_1@scatt_body
+INTEGER(KIND=JPIM) :: NCMSCIRS          ! SATBODY pk9real:invresid_2@scatt_body
+INTEGER(KIND=JPIM) :: NCMSCDIS          ! SATBODY pk9real:dirskill@scatt_body
+INTEGER(KIND=JPIM) :: NCMRO3HEI         ! ROBODY  pk9real:aux1@body
 
 !-----------------------------------------------------------------------
-
 
 !*     YOMCMBTP- CMA OPTIONAL (OBS./CODE TYPE DEPENDENT) DEPENDENT
 !                      PART BODY ENTRY PACKED INFO. FORMAT
@@ -435,48 +420,46 @@ INTEGER_M :: NCMRO3HEI         ! ROBODY  pk9real:aux1@body
 !               NPSTLBP      I     SIGNIFICANT TEMPR. LEVEL BIT POS.
 !               NPSTLOC      I     SIGNIFICANT TEMPR. LEVEL BITS OCC.
 
-INTEGER_M :: NTLIDBP
-INTEGER_M :: NTLIDOC ! BITMAP bit9:id@LEVEL_t
-INTEGER_M :: NTMWLBP
-INTEGER_M :: NTMWLOC ! BITMAP bit1:maxwind@LEVEL_t
-INTEGER_M :: NTTROBP
-INTEGER_M :: NTTROOC ! BITMAP bit1:tropopause@LEVEL_t
-INTEGER_M :: NTDPABP
-INTEGER_M :: NTDPAOC ! BITMAP bit1:D_part@LEVEL_t
-INTEGER_M :: NTCPABP
-INTEGER_M :: NTCPAOC ! BITMAP bit1:C_part@LEVEL_t
-INTEGER_M :: NTBPABP
-INTEGER_M :: NTBPAOC ! BITMAP bit1:B_part@LEVEL_t
-INTEGER_M :: NTAPABP
-INTEGER_M :: NTAPAOC ! BITMAP bit1:A_part@LEVEL_t
-INTEGER_M :: NTSURBP
-INTEGER_M :: NTSUROC ! BITMAP bit1:surface@LEVEL_t
-INTEGER_M :: NTSWLBP
-INTEGER_M :: NTSWLOC ! BITMAP bit1:signwind@LEVEL_t
-INTEGER_M :: NTSTLBP
-INTEGER_M :: NTSTLOC ! BITMAP bit1:signtemp@LEVEL_t
-INTEGER_M :: NPLIDBP
-INTEGER_M :: NPLIDOC ! BITMAP bit9:id@LEVEL_t
-INTEGER_M :: NPMWLBP
-INTEGER_M :: NPMWLOC ! BITMAP bit1:maxwind@LEVEL_t
-INTEGER_M :: NPTROBP
-INTEGER_M :: NPTROOC ! BITMAP bit1:tropopause@LEVEL_t
-INTEGER_M :: NPDPABP
-INTEGER_M :: NPDPAOC ! BITMAP bit1:D_part@LEVEL_t
-INTEGER_M :: NPCPABP
-INTEGER_M :: NPCPAOC ! BITMAP bit1:C_part@LEVEL_t
-INTEGER_M :: NPBPABP
-INTEGER_M :: NPBPAOC ! BITMAP bit1:B_part@LEVEL_t
-INTEGER_M :: NPAPABP
-INTEGER_M :: NPAPAOC ! BITMAP bit1:A_part@LEVEL_t
-INTEGER_M :: NPSURBP
-INTEGER_M :: NPSUROC ! BITMAP bit1:surface@LEVEL_t
-INTEGER_M :: NPSWLBP
-INTEGER_M :: NPSWLOC ! BITMAP bit1:signwind@LEVEL_t
-INTEGER_M :: NPSTLBP
-INTEGER_M :: NPSTLOC ! BITMAP bit1:signtemp@LEVEL_t
-
-
+INTEGER(KIND=JPIM) :: NTLIDBP
+INTEGER(KIND=JPIM) :: NTLIDOC ! BITMAP bit9:id@LEVEL_t
+INTEGER(KIND=JPIM) :: NTMWLBP
+INTEGER(KIND=JPIM) :: NTMWLOC ! BITMAP bit1:maxwind@LEVEL_t
+INTEGER(KIND=JPIM) :: NTTROBP
+INTEGER(KIND=JPIM) :: NTTROOC ! BITMAP bit1:tropopause@LEVEL_t
+INTEGER(KIND=JPIM) :: NTDPABP
+INTEGER(KIND=JPIM) :: NTDPAOC ! BITMAP bit1:D_part@LEVEL_t
+INTEGER(KIND=JPIM) :: NTCPABP
+INTEGER(KIND=JPIM) :: NTCPAOC ! BITMAP bit1:C_part@LEVEL_t
+INTEGER(KIND=JPIM) :: NTBPABP
+INTEGER(KIND=JPIM) :: NTBPAOC ! BITMAP bit1:B_part@LEVEL_t
+INTEGER(KIND=JPIM) :: NTAPABP
+INTEGER(KIND=JPIM) :: NTAPAOC ! BITMAP bit1:A_part@LEVEL_t
+INTEGER(KIND=JPIM) :: NTSURBP
+INTEGER(KIND=JPIM) :: NTSUROC ! BITMAP bit1:surface@LEVEL_t
+INTEGER(KIND=JPIM) :: NTSWLBP
+INTEGER(KIND=JPIM) :: NTSWLOC ! BITMAP bit1:signwind@LEVEL_t
+INTEGER(KIND=JPIM) :: NTSTLBP
+INTEGER(KIND=JPIM) :: NTSTLOC ! BITMAP bit1:signtemp@LEVEL_t
+INTEGER(KIND=JPIM) :: NPLIDBP
+INTEGER(KIND=JPIM) :: NPLIDOC ! BITMAP bit9:id@LEVEL_t
+INTEGER(KIND=JPIM) :: NPMWLBP
+INTEGER(KIND=JPIM) :: NPMWLOC ! BITMAP bit1:maxwind@LEVEL_t
+INTEGER(KIND=JPIM) :: NPTROBP
+INTEGER(KIND=JPIM) :: NPTROOC ! BITMAP bit1:tropopause@LEVEL_t
+INTEGER(KIND=JPIM) :: NPDPABP
+INTEGER(KIND=JPIM) :: NPDPAOC ! BITMAP bit1:D_part@LEVEL_t
+INTEGER(KIND=JPIM) :: NPCPABP
+INTEGER(KIND=JPIM) :: NPCPAOC ! BITMAP bit1:C_part@LEVEL_t
+INTEGER(KIND=JPIM) :: NPBPABP
+INTEGER(KIND=JPIM) :: NPBPAOC ! BITMAP bit1:B_part@LEVEL_t
+INTEGER(KIND=JPIM) :: NPAPABP
+INTEGER(KIND=JPIM) :: NPAPAOC ! BITMAP bit1:A_part@LEVEL_t
+INTEGER(KIND=JPIM) :: NPSURBP
+INTEGER(KIND=JPIM) :: NPSUROC ! BITMAP bit1:surface@LEVEL_t
+INTEGER(KIND=JPIM) :: NPSWLBP
+INTEGER(KIND=JPIM) :: NPSWLOC ! BITMAP bit1:signwind@LEVEL_t
+INTEGER(KIND=JPIM) :: NPSTLBP
+INTEGER(KIND=JPIM) :: NPSTLOC ! BITMAP bit1:signtemp@LEVEL_t
 
 !-----------------------------------------------------------------------
 

@@ -1,5 +1,5 @@
 :
-#prescat        version:  20010918
+#prescat        version:  20030806
 set -euxv
 
 #=======================================================================
@@ -29,6 +29,9 @@ set -euxv
 #                             - groups 25 km sigma0's into 50 km boxes,
 #                               performs wind retrieval, and writes out
 #                               50 km QuikSCAT winds
+#                   dcone_qc  - tests 50km file on global instrument
+#                               performance, and flags all data if
+#                               test fails
 #                   qscat_bufr- adds Reports Data Base (RDB) information
 #                               to 50 km QuikSCAT BUFR messages
 #                                                                
@@ -71,23 +74,43 @@ else
   area=G
 fi
 
+printf "IDEN    1 1" > filter_ers1
+printf "IDEN    1 2" > filter_ers2
+
 #=======================================================================
 #   Loop over 6 hour time slots
 #=======================================================================
 
-i=1
-no6htsl=$(( PERIOD_4D / PERIOD ))
+obs_end=$(( WINDOW_LENGTH_4D - WINDOW_OFFSET_4D ))
+obs_start=$(( obs_end-PERIOD_4D ))
+
+half_period=$(( PERIOD / 2 ))
+slots_end=$half_period
+slots_start=$(( -half_period ))
+
+no6htsl=1
+while [[ $obs_end -gt $slots_end ]] ; do
+  no6htsl=$(( no6htsl + 1 ))
+  slots_end=$(( slots_end + PERIOD ))
+done
+
+while [[ $obs_start -lt $slots_start ]] ; do
+  no6htsl=$(( no6htsl + 1 ))
+  slots_start=$(( slots_start - PERIOD ))
+done
+
 if [[ $no6htsl = 1 ]] ; then
   hinc=0
   yyyymmddhh=$BASETIME
 else
-  hinc=$(( PERIOD_4D - PERIOD ))
-  yyyymmddhh=`newdate $BASETIME -$hinc`
+  yyyymmddhh=`newdate $BASETIME $((slots_start + half_period ))`
+  hinc=$(datediff -h $yyyymmddhh $BASETIME)
 fi
 
+i=1
 while [[ $i -le $no6htsl ]] 
 do
-  wdir=$( NEWWDIR  -$hinc )
+  wdir=$( NEWWDIR  $hinc )
 
 #=======================================================================
 #   Process ERS scatterometer data
@@ -98,7 +121,7 @@ do
 #=======================================================================
 
   if [[ -s $wdir/scat ]] ; then
-    fcp  $wdir/scat  escat
+    cp  $wdir/scat  escat
 
     if [[ $yyyymmddhh -lt $date_block ]] ; then
       unblock  escat  escat_unbl   &&   mv  escat_unbl  escat
@@ -115,7 +138,18 @@ do
       bufr_filter  -i escat_globe  -o escat  -r filter_request
     fi
 
-    timesort  -i escat  -o escatsort
+    #=======================================================================
+    #   Filter out redundant identical reports received by two ground stations
+    #   This is done seperately for ERS-1 and ERS-2 
+    #=======================================================================
+
+    bufr_filter  -i escat  -o escat_ers1 -r filter_ers1
+    timesort  -i escat_ers1  -o escatsort_ers1
+
+    bufr_filter  -i escat  -o escat_ers2 -r filter_ers2
+    timesort  -i escat_ers2  -o escatsort_ers2
+
+    cat escatsort_ers1 escatsort_ers2 > escatsort
   fi
 
 #=======================================================================
@@ -123,11 +157,12 @@ do
 #=======================================================================
  
   if [[ -s $wdir/qscat ]] ; then
-    fcp  $wdir/qscat qscat
+    cp  $wdir/qscat qscat
 
     qscat_filter_bufr25km  -i qscat           -o qscat_filtered
     qscat25to50km          -i qscat_filtered  -o qscat50km 
-    bufr_qscat             -i qscat50km       -o qscat50km_RDBkey_added
+    dcone_qc               -i qscat50km       -o qscat50km.gqc
+    bufr_qscat             -i qscat50km.gqc   -o qscat50km_RDBkey_added
 
     if [[ $area != G ]] ; then
       mv  qscat50km_RDBkey_added qscat_globe
@@ -150,7 +185,7 @@ do
  
   rm -f $WDIR/SCATIO0${i}
   if [[ -s scat ]] ; then
-    fcp  scat  $WDIR/SCATIO0${i}
+    cp  scat  $WDIR/SCATIO0${i}
   else
     set +x
     echo  '******************************************'
@@ -167,7 +202,7 @@ do
 
   i=$(( i+1 ))
   yyyymmddhh=`newdate  $yyyymmddhh  $PERIOD`
-  hinc=$(( hinc - PERIOD ))
+  hinc=$(( hinc + PERIOD ))
 done
 
 exit

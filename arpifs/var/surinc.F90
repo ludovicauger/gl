@@ -46,9 +46,11 @@ SUBROUTINE SURINC
 !        M. Torki  :   99-04-16 Option to use Multi-incremental
 !        A. Peuch  :   00-08-21 Introduction of LO3FILT,O3NLMINO3 and O3NLCURV
 !        Y. Tremolet:  03-01-13 Clean-up
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     --------------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMCT0B  , ONLY : LECMWF
@@ -64,6 +66,10 @@ IMPLICIT NONE
 
 !        1.1 Set implicit default values
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "posnam.intfb.h"
+IF (LHOOK) CALL DR_HOOK('SURINC',0,ZHOOK_HANDLE)
 QNLMINQ=1.0E-7_JPRB
 QNLCURV=2.0E+6_JPRB
 
@@ -89,5 +95,5 @@ READ(NULNAM,NAMRINC)
 WRITE(NULOUT,'('' NAMELIST NAMRINC '')')
 WRITE(NULOUT,NAMRINC)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SURINC',1,ZHOOK_HANDLE)
 END SUBROUTINE SURINC

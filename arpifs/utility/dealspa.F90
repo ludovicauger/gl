@@ -1,21 +1,21 @@
 SUBROUTINE DEALSPA
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPAUX    ,SP5A3    ,&
-            &SP5A2    ,SP7A3    ,SP7A2    ,SPA3SAVE ,&
-            &SPA2SAVE ,SPVOR    ,SPDIV    ,SP5VOR   ,SP5DIV   ,&
-            &SP7VOR   ,SP7DIV   ,SPHV     ,SPT      ,SPQ      ,&
-            &SPO3     ,SPW      ,SPS      ,SPSPD    ,SPSVD    ,&
-            &SP5HV    ,SP5T     ,SP5Q     ,SP5O3    ,SP5W     ,&
-            &SP5S     ,SP5SPD   ,SP5SVD   ,SP7HV    ,SP7T     ,&
-            &SP7Q     ,SP7O3    ,SP7W     ,SP7S     ,SP7SPD   ,&
-            &SP7SVD   ,SPSV     ,SP7GFL   ,SPD2D    ,&
-            &SPSP     ,SP5D2D   ,SP5SP    ,SP7D2D   ,SP7SP    ,&
-            &SPC2D    ,SPOR     ,SPGFL    ,SP5GFL   ,&
-            &SPEVELT1 ,SPA1     ,SP5A1    ,SP7A1    ,SPUB     ,&
-            &SPVB     ,SP5UB    ,SP5VB    ,SP7UB    ,SP7VB
+ & SP5A2    ,SP7A3    ,SP7A2    ,SPA3SAVE ,&
+ & SPA2SAVE ,SPVOR    ,SPDIV    ,SP5VOR   ,SP5DIV   ,&
+ & SP7VOR   ,SP7DIV   ,SPHV     ,SPT      ,SPQ      ,&
+ & SPO3     ,SPW      ,SPS      ,SPSPD    ,SPSVD    ,&
+ & SP5HV    ,SP5T     ,SP5Q     ,SP5O3    ,SP5W     ,&
+ & SP5S     ,SP5SPD   ,SP5SVD   ,SP7HV    ,SP7T     ,&
+ & SP7Q     ,SP7O3    ,SP7W     ,SP7S     ,SP7SPD   ,&
+ & SP7SVD   ,SPSV     ,SP7GFL   ,SPD2D    ,&
+ & SPSP     ,SP5D2D   ,SP5SP    ,SP7D2D   ,SP7SP    ,&
+ & SPC2D    ,SPOR     ,SPGFL    ,SP5GFL   ,&
+ & SPEVELT1 ,SPA1     ,SP5A1    ,SP7A1    ,SPUB     ,&
+ & SPVB     ,SP5UB    ,SP5VB    ,SP7UB    ,SP7VB  
 USE YOMLAP   , ONLY : NSPINDXG ,NSPNSUM
 USE YOMSPT7  , ONLY : SPA3T7   ,SPA2T7   ,SPA1T7
 USE YOMAUX   , ONLY : SPA3AUX  ,SPVDAUX
@@ -61,6 +61,7 @@ USE YOMAUX   , ONLY : SPA3AUX  ,SPVDAUX
 !        Modified 97-11-18 by E. Holm  : add ozone deallocations.
 !        Modified 02-09-30 by P.Smolikova : add deallocations for d4 in NH
 !        Modified 03-09-30 by C. Fischer:deallocate mean wind profiles
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
@@ -71,6 +72,8 @@ IMPLICIT NONE
 !*       1.    RELEASE SPECTRAL ARRAYS
 !              -----------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DEALSPA',0,ZHOOK_HANDLE)
 IF (ALLOCATED(SPA3    )) DEALLOCATE(SPA3)
 IF (ALLOCATED(SPA2    )) DEALLOCATE(SPA2)
 IF (ALLOCATED(SPA1    )) DEALLOCATE(SPA1)
@@ -152,5 +155,5 @@ IF (ALLOCATED(NSPNSUM)) DEALLOCATE(NSPNSUM)
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('DEALSPA',1,ZHOOK_HANDLE)
 END SUBROUTINE DEALSPA

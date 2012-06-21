@@ -1,19 +1,20 @@
 SUBROUTINE NALAN1 (KDIM,KWRKDIM,KITER,KWEIG,PKAPA,PVATRA,KMTRA)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULUSR1
-USE YOMCVA   , ONLY : RSCALPSQRT_DV,VAZX, VAZG
+USE YOMCVA   , ONLY : YRSCALPSQRT,YVAZX, YVAZG
 USE YOMLCZ   , ONLY : NLANTYPE ,LANCZOS  ,LNEWNORMT0,LEVOLC, NSEC1STORE, &
-                    & L_USE_CONGRAD, L_UNPREDICTABLE_COMPONENTS
+ & L_USE_CONGRAD, L_UNPREDICTABLE_COMPONENTS  
 USE YOMGRB   , ONLY : NSEC1
 USE YOMMP    , ONLY : MYPROC
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT0   , ONLY : LELAM    ,NCNTVAR
-USE YOMVAR   , ONLY : NSIM4D   ,NSIM4DL ,L_INFO_CONTENT, N_INFO_CONTENT_SEED
+USE YOMVAR   , ONLY : NSIM4D   ,NSIM4DL 
 USE YOMCT1   , ONLY : N1HIS
 USE YOMCT3   , ONLY : NSTEP
-USE YOMVCGL  , ONLY : VCGLEV   ,RCGLEV   ,NVCGLEV
+USE YOMVCGL  , ONLY : YVCGLEV   ,RCGLEV   ,NVCGLEV
 USE YOMJG    , ONLY : LSUBBG
 USE CONTROL_VECTORS_COMM
 USE CONTROL_VECTORS
@@ -22,7 +23,6 @@ USE RANDOM_NUMBERS
 #ifdef DOC
 
 !**** *NALAN1* - Level 1 control for unstable modes computation
-
 
 !     Purpose.
 !     --------
@@ -68,31 +68,43 @@ USE RANDOM_NUMBERS
 
 IMPLICIT NONE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KDIM
-INTEGER_M :: KITER
-INTEGER_M :: KMTRA
-INTEGER_M :: KWEIG
-INTEGER_M :: KWRKDIM
-
-!     DUMMY REAL SCALARS
-REAL_B :: PKAPA
-REAL_B :: PVATRA(KMTRA)
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMTRA 
+INTEGER(KIND=JPIM)               :: KDIM ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM)               :: KWRKDIM ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM)               :: KITER ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM)               :: KWEIG ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PKAPA ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PVATRA(KMTRA) ! UNDETERMINED INTENT
 !     -----------------------------------------------------------------
-TYPE(control_vector) :: ZVEIG, ZWRK, ZLANCZOS
-REAL_B :: ZRITZ(KWEIG), ZBND(KWEIG)
-REAL_B, ALLOCATABLE :: ZRAND(:), ZVECT(:,:)
-CHARACTER*9 CLFNAME
+TYPE(control_vector) :: YL_ZVEIG, YL_ZWRK, YL_ZLANCZOS
+REAL(KIND=JPRB) :: ZRITZ(KWEIG), ZBND(KWEIG)
+REAL(KIND=JPRB), ALLOCATABLE :: ZRAND(:), ZVECT(:,:)
+CHARACTER (LEN = 9) ::  CLFNAME
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IBND, IEIG, IEIGOK, IERR, IEV, IINSV, ILANSTEP,&
-             &IMSGLVL, IOMASTER, IRET, IRITZ, IRITZREAD, &
-             &ITYPE, JEIG, JN, JS, idum, INEVECS
+INTEGER(KIND=JPIM) :: IBND, IEIG, IEIGOK, IERR, IEV, IINSV, ILANSTEP,&
+ & IMSGLVL, IOMASTER, IRET, IRITZ, IRITZREAD, &
+ & ITYPE, JEIG, JN, JS, idum, INEVECS  
 
-!     LOCAL REAL SCALARS
-REAL_B :: Z, ZCONDM, ZENDL, ZENDR, ZNORM, ZPREC, ZPS01, ZPS03, &
-            & ZGOLUBU_INV,ZGOLUBL_INV, ZGOLUBU_LOG,ZGOLUBL_LOG, ZEPS
+REAL(KIND=JPRB) ::  ZCONDM, ZENDL, ZENDR, ZNORM, ZPREC, ZPS01, ZPS03, &
+ & ZGOLUBU_INV,ZGOLUBL_INV, ZGOLUBU_LOG,ZGOLUBL_LOG, ZEPS  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "cain.intfb.h"
+#include "cainin.intfb.h"
+#include "chavar.intfb.h"
+#include "chavarad.intfb.h"
+#include "chavarin.intfb.h"
+#include "chnorm.intfb.h"
+#include "cnt3tl.intfb.h"
+#include "congrad.intfb.h"
+#include "cvaru2i.intfb.h"
+#include "lcztoald.intfb.h"
+#include "lcztoifs.intfb.h"
+#include "scaas.intfb.h"
+#include "setran.intfb.h"
+#include "wrtllcz.intfb.h"
+#include "wrtsv.intfb.h"
 
 !     -----------------------------------------------------------------
 !     -----------------------------------------------------------------
@@ -100,6 +112,7 @@ REAL_B :: Z, ZCONDM, ZENDL, ZENDR, ZNORM, ZPREC, ZPS01, ZPS03, &
 !*    1. Memory check
 !     ---------------
 
+IF (LHOOK) CALL DR_HOOK('NALAN1',0,ZHOOK_HANDLE)
 IF(KMTRA<KWRKDIM+2*KITER) CALL ABOR1('NALAN1:ABOR1 CALLED')
 !     -----------------------------------------------------------------
 
@@ -127,7 +140,7 @@ IBND=KWRKDIM+KITER+1
 !                 - if IEV.LE.0 only eigenvalues
 !        IMSGLVL:
 
-ZCONDM=_ONE_
+ZCONDM=1.0_JPRB
 ZENDL=-1.E-30_JPRB
 ZENDR=1.E-30_JPRB
 IEV=NULUSR1
@@ -144,7 +157,7 @@ IF (L_USE_CONGRAD) THEN
 !--- This particular choice for ZLANCZOS allows CONGRAD to do randomized trace estimation
 !--- and estimate the entropy change (information loss) for the forecast.
 
-  CALL ALLOCATE_CTLVEC (ZLANCZOS)
+  CALL ALLOCATE_CTLVEC (YL_ZLANCZOS)
   ALLOCATE (ZRAND(KDIM))
   CALL SETRAN (0)
   CALL UNIFORM_DISTRIBUTION (ZRAND)
@@ -152,21 +165,21 @@ IF (L_USE_CONGRAD) THEN
     ZRAND(:)=1.0_JPRB
   ELSEWHERE
     ZRAND(:)=-1.0_JPRB
-  END WHERE
-  ZLANCZOS = ZRAND(:)
+  ENDWHERE
+  YL_ZLANCZOS = ZRAND(:)
   DEALLOCATE (ZRAND)
-  ZLANCZOS%data = ZLANCZOS%data * RSCALPSQRT_DV%data
+  YL_ZLANCZOS%data = YL_ZLANCZOS%data * YRSCALPSQRT%data
 
   ZEPS = SQRT(TINY(ZEPS))
-  VAZX%data = 0.0_JPRB
-  VAZG%data = 0.0_JPRB
+  YVAZX%data = 0.0_JPRB
+  YVAZG%data = 0.0_JPRB
 
   INEVECS=KWEIG
-  CALL CONGRAD (VAZX,VAZG,ZLANCZOS,ZEPS,PKAPA,KITER,INEVECS, &
-            & ZGOLUBU_INV,ZGOLUBL_INV, ZGOLUBU_LOG,ZGOLUBL_LOG, &
-            & .TRUE., .FALSE., .TRUE.)
+  CALL CONGRAD (YVAZX,YVAZG,YL_ZLANCZOS,ZEPS,PKAPA,KITER,INEVECS, &
+   & ZGOLUBU_INV,ZGOLUBL_INV, ZGOLUBU_LOG,ZGOLUBL_LOG, &
+   & .TRUE., .FALSE., .TRUE.)  
 
-  CALL DEALLOCATE_CTLVEC(ZLANCZOS)
+  CALL DEALLOCATE_CTLVEC(YL_ZLANCZOS)
 
   WRITE(NULOUT,'('' >> Sub NALAN1 <<'')')
   WRITE(NULOUT,'('' Lanczos parameters after call CONGRAD'')')
@@ -180,8 +193,8 @@ IF (L_USE_CONGRAD) THEN
   ZRITZ(1:IRITZREAD) = RCGLEV(1:IRITZREAD)
 ELSE
   CALL LANDR(KDIM,KITER,KWEIG,ZCONDM,ZENDL,ZENDR,IEV,PKAPA,&
-             &ILANSTEP,IEIGOK,PVATRA(IRITZ),PVATRA(IBND),PVATRA(1),&
-             &KWRKDIM,IERR,IMSGLVL)
+   & ILANSTEP,IEIGOK,PVATRA(IRITZ),PVATRA(IBND),PVATRA(1),&
+   & KWRKDIM,IERR,IMSGLVL)  
 
   WRITE(NULOUT,'('' >> Sub NALAN1 <<'')')
   WRITE(NULOUT,'('' Lanczos parameters after call LANDR'')')
@@ -201,16 +214,16 @@ ELSE
     IF(PVATRA(IBND-1+JN) /= 0) THEN
       ZPREC=PVATRA(IBND-1+JN)/(PKAPA*ABS(PVATRA(IRITZ-1+JN)))
     ELSE
-      ZPREC=_ZERO_
+      ZPREC=0.0_JPRB
     ENDIF
-    IF(ZPREC <= _ONE_) THEN
+    IF(ZPREC <= 1.0_JPRB) THEN
       WRITE(NULOUT,'(2X,I3,3(1X,E20.12),'' ** OK **'',1X,E11.4)')&
-       &JN, PVATRA(IRITZ-1+JN),&
-       &SQRT(ABS(PVATRA(IRITZ-1+JN))), PVATRA(IBND-1+JN), ZPREC
+       & JN, PVATRA(IRITZ-1+JN),&
+       & SQRT(ABS(PVATRA(IRITZ-1+JN))), PVATRA(IBND-1+JN), ZPREC  
     ELSE
       WRITE(NULOUT,'(2X,I3,3(1X,E20.12),''         '',1X,E11.4)')&
-       &JN, PVATRA(IRITZ-1+JN),&
-       &SQRT(ABS(PVATRA(IRITZ-1+JN))), PVATRA(IBND-1+JN), ZPREC
+       & JN, PVATRA(IRITZ-1+JN),&
+       & SQRT(ABS(PVATRA(IRITZ-1+JN))), PVATRA(IBND-1+JN), ZPREC  
     ENDIF
   ENDDO
 !     -----------------------------------------------------------------
@@ -233,7 +246,7 @@ ELSE
 
   DO JN=1,KDIM
     DO JS=1,KWEIG
-      ZVECT(JN,JS)=_ZERO_
+      ZVECT(JN,JS)=0.0_JPRB
     ENDDO
   ENDDO
 
@@ -272,8 +285,8 @@ IF (LECMWF) THEN
 
 ENDIF
 
-CALL ALLOCATE_CTLVEC(ZVEIG)
-CALL ALLOCATE_CTLVEC(ZWRK)
+CALL ALLOCATE_CTLVEC(YL_ZVEIG)
+CALL ALLOCATE_CTLVEC(YL_ZWRK)
 
 !     Allocate memory to save vectors between nalan2 and cun2.
 
@@ -281,9 +294,9 @@ ALLOCATE (NSEC1STORE(SIZE(NSEC1),IRITZREAD))
 NVCGLEV = IRITZREAD
 
 IF (.NOT.L_USE_CONGRAD) THEN
-  ALLOCATE (VCGLEV(IRITZREAD))
+  ALLOCATE (YVCGLEV(IRITZREAD))
   DO JEIG =1,IRITZREAD
-    CALL ALLOCATE_CTLVEC (VCGLEV(JEIG))
+    CALL ALLOCATE_CTLVEC (YVCGLEV(JEIG))
   ENDDO
 
   ALLOCATE (RCGLEV(IRITZREAD))
@@ -295,15 +308,14 @@ DO JEIG =1,IRITZREAD
 !     -----------------------------------------------------------------
 !     -----------------------------------------------------------------
 
-
 !     -----------------------------------------------------------------
   IF (L_USE_CONGRAD) THEN
     IEIG=JEIG
-    ZVEIG=VCGLEV(JEIG)
+    YL_ZVEIG=YVCGLEV(JEIG)
   ELSE
 !     Invert the ordering: input IEV (NAG-Lanczos) from the slowest to the fastest
     IEIG=IRITZREAD-JEIG+1
-    ZVEIG=ZVECT(:,IEIG)
+    YL_ZVEIG=ZVECT(:,IEIG)
   ENDIF
 
 !     5.1 Coordinate transformation
@@ -312,32 +324,32 @@ DO JEIG =1,IRITZREAD
 
 !     - from pseudo-variables to IFS-variables
 
-    ZVEIG%data = ZVEIG%data * RSCALPSQRT_DV%data 
+    YL_ZVEIG%data = YL_ZVEIG%data * YRSCALPSQRT%data 
 
 !     - from eigenvectors of B^(1/2) M^* B^(-1) M B^(1/2) to (un)predictable components
 
     IF (L_UNPREDICTABLE_COMPONENTS) THEN
       NCNTVAR=2
-      CALL CAININ (ZVEIG)
+      CALL CAININ (YL_ZVEIG)
       LSUBBG=.FALSE.
-      CALL CHAVARIN (ZVEIG)
+      CALL CHAVARIN (YL_ZVEIG)
       NCNTVAR=1
       CALL CNT3TL
       NCNTVAR=2
-      CALL CHAVAR (ZVEIG)
-      CALL CHAVARAD(ZVEIG)
-      CALL CAININ (ZVEIG)
+      CALL CHAVAR (YL_ZVEIG)
+      CALL CHAVARAD(YL_ZVEIG)
+      CALL CAININ (YL_ZVEIG)
       NCNTVAR=1
     ENDIF
 
 !     - redefinition of norm at t0
 
     IF (LNEWNORMT0) THEN
-      ZWRK=ZVEIG
+      YL_ZWRK=YL_ZVEIG
       IF (LELAM) THEN
-        CALL ECHNORM(ZWRK,ZVEIG)
+        CALL ECHNORM(YL_ZWRK,YL_ZVEIG)
       ELSE
-        CALL CHNORM(ZWRK,ZVEIG)
+        CALL CHNORM(YL_ZWRK,YL_ZVEIG)
       ENDIF
     ENDIF
   ELSEIF(NLANTYPE == 2.OR.NLANTYPE == 3) THEN 
@@ -346,17 +358,17 @@ DO JEIG =1,IRITZREAD
 
     ITYPE=1
     IF (LELAM) THEN
-      CALL LCZTOALD (ITYPE,ZVEIG,ZWRK)
+      CALL LCZTOALD (ITYPE,YL_ZVEIG,YL_ZWRK)
     ELSE
-      CALL LCZTOIFS (ITYPE,ZVEIG,ZWRK)
+      CALL LCZTOIFS (ITYPE,YL_ZVEIG,YL_ZWRK)
     ENDIF
 
 !     - coordinate transformation from the sub-space where the pdf is
 !       isotropic to model variables [ V ]
 
-    CALL CAIN (ZWRK)
+    CALL CAIN (YL_ZWRK)
     CALL ABOR1('NALAN1: THIS CALL TO CVARU3I IS BROKEN')
-!   CALL CVARU3I(VAZX)
+!   CALL CVARU3I(YVAZX)
 
 !     - from P to T,lnps variables
 
@@ -366,15 +378,15 @@ DO JEIG =1,IRITZREAD
       CALL CVARU2I
     ENDIF
 
-    CALL CAININ (ZVEIG)
+    CALL CAININ (YL_ZVEIG)
 
 !     - renormalize vectors so that to have unitary energy norm
 
-    CALL SCAAS(idum,ZVEIG,ZVEIG,ZNORM)
+    CALL SCAAS(idum,YL_ZVEIG,YL_ZVEIG,ZNORM)
     ZNORM=SQRT(ZNORM)
     WRITE(NULOUT,'('' >> Sub NALAN1 - Normalization'')')
     WRITE(NULOUT,'('' JEIG, IEIG, SQRT(<V;E*V>)= '',E12.5)')ZNORM
-    ZVEIG%data = ZVEIG%data / ZNORM
+    YL_ZVEIG%data = YL_ZVEIG%data / ZNORM
   ENDIF
 
   IF (LECMWF) THEN
@@ -395,13 +407,13 @@ DO JEIG =1,IRITZREAD
 !     For NLANTYPE 11, half-evolve the vector to get the X vectors
 
     IF (NLANTYPE==11) THEN
-      CALL CAIN(ZVEIG)
+      CALL CAIN(YL_ZVEIG)
       N1HIS=0
       CALL CNT3TL
       N1HIS=1
-      CALL CAININ(ZVEIG)
-      WHERE (RSCALPSQRT_DV%data(:)==0.0_JPRB) ZVEIG%data(:)=0.0_JPRB
-      ZVEIG%data(:) = ZVEIG%data(:) / SQRT(SQRT(ZRITZ(IEIG)))
+      CALL CAININ(YL_ZVEIG)
+      WHERE (YRSCALPSQRT%data(:)==0.0_JPRB) YL_ZVEIG%data(:)=0.0_JPRB
+      YL_ZVEIG%data(:) = YL_ZVEIG%data(:) / SQRT(SQRT(ZRITZ(IEIG)))
     ENDIF
 
 !     5.2 Write the results in the output file IEV99 changing the output
@@ -409,14 +421,14 @@ DO JEIG =1,IRITZREAD
 
     if (LELAM) then
       CALL ABOR1('Can LELAM be true if LECMWF is ?')
-      call EWRTLLCZ(IINSV,ZVEIG)
+      call EWRTLLCZ(IINSV,YL_ZVEIG)
     else
-      call WRTLLCZ (IINSV,ZVEIG)
+      call WRTLLCZ (IINSV,YL_ZVEIG)
     endif
 
 !--- save the eigenpair and grib header in memory for communication with the cun2
 
-    VCGLEV(JEIG) = ZVEIG
+    YVCGLEV(JEIG) = YL_ZVEIG
     RCGLEV(JEIG) = ZRITZ(IEIG)
     NSEC1STORE(:,JEIG) = NSEC1(:)
   ELSE
@@ -424,9 +436,9 @@ DO JEIG =1,IRITZREAD
 ! ecriture du SV numero jeig en fichier FA a t=0
 
     if (LELAM) then
-      call EWRTSV(ZVEIG,JEIG)
+      call EWRTSV(YL_ZVEIG,JEIG)
     else
-      call WRTSV(ZVEIG,JEIG)
+      call WRTSV(YL_ZVEIG,JEIG)
     endif
 
 ! test de croissance et ecriture en fichier FA a t
@@ -434,8 +446,8 @@ DO JEIG =1,IRITZREAD
 
 !       Linear model integration
 
-      CALL SCAAS(idum,ZVEIG,ZVEIG,ZPS01)
-      CALL CAIN(ZVEIG)
+      CALL SCAAS(idum,YL_ZVEIG,YL_ZVEIG,ZPS01)
+      CALL CAIN(YL_ZVEIG)
       NSIM4D=NSIM4DL
 
 !      TL integration
@@ -452,17 +464,17 @@ DO JEIG =1,IRITZREAD
 
 !      Ouput the finale state in FA file
 
-      CALL CAININ(ZVEIG)
+      CALL CAININ(YL_ZVEIG)
       IF (LELAM) THEN
-        CALL EWRTSV(ZVEIG,JEIG)
+        CALL EWRTSV(YL_ZVEIG,JEIG)
       ELSE
-        CALL WRTSV(ZVEIG,JEIG)
+        CALL WRTSV(YL_ZVEIG,JEIG)
       ENDIF
       NSTEP=0
 
 !      test output
 
-      CALL SCAAS(idum,ZVEIG,ZVEIG,ZPS03)
+      CALL SCAAS(idum,YL_ZVEIG,YL_ZVEIG,ZPS03)
       WRITE(NULOUT,'('' Growth rate test '')')
       WRITE(NULOUT,'('' <x;M*x>       = '',E26.19)') ZPS01
       WRITE(NULOUT,'('' <TL*x;M*TL*x> = '',E26.19)') ZPS03
@@ -474,8 +486,8 @@ DO JEIG =1,IRITZREAD
 ENDDO
 !     ------------------------------------------------------------------
 !     ------------------------------------------------------------------
-CALL DEALLOCATE_CTLVEC(ZVEIG)
-CALL DEALLOCATE_CTLVEC(ZWRK)
+CALL DEALLOCATE_CTLVEC(YL_ZVEIG)
+CALL DEALLOCATE_CTLVEC(YL_ZWRK)
 
 !     Close svifs file
 
@@ -494,7 +506,7 @@ ENDIF
 
 IF (ALLOCATED(ZVECT)) DEALLOCATE(ZVECT)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('NALAN1',1,ZHOOK_HANDLE)
 END SUBROUTINE NALAN1
 !     -----------------------------------------------------------------
 

@@ -1,9 +1,8 @@
 MODULE QALOLA
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE QAPABO
-
 
 IMPLICIT NONE
 
@@ -18,7 +17,7 @@ SAVE
 !***  RLAB   : latitudes des bords nord des boites geographiques
 !***  RLOB   : longitudes des bords ouest des boites geographiques
 !***-----------------------------------------------------------------
-REAL_B,ALLOCATABLE :: RLAB(:)
-REAL_B,ALLOCATABLE :: RLOB(:)
+REAL(KIND=JPRB),ALLOCATABLE :: RLAB(:)
+REAL(KIND=JPRB),ALLOCATABLE :: RLOB(:)
 
 END MODULE QALOLA

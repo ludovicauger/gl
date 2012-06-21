@@ -24,7 +24,6 @@ SUBROUTINE EINTFAC(PUVAVG,KSIGN)
 !     Method.
 !     -------
 
-
 !     Externals.
 !     ----------
 !     Reference.
@@ -42,35 +41,31 @@ SUBROUTINE EINTFAC(PUVAVG,KSIGN)
 !        Original : 92-12-24
 !        Checked  : 95-05-04  F90-LD
 !    R. El Khatib : 01-12-06 Cleaning sm variables
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMSP    , ONLY : SPA1
 
-
 IMPLICIT NONE
 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUVAVG(NFLEVG,2) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSIGN 
+INTEGER(KIND=JPIM) :: JLEV
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KSIGN
-
-REAL_B :: PUVAVG(NFLEVG,2)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JLEV
-
-
+#include "abor1.intfb.h"
 
 !*       1. Copy
 !           ----
 
-
-
+IF (LHOOK) CALL DR_HOOK('EINTFAC',0,ZHOOK_HANDLE)
 IF (KSIGN /= 1.AND.KSIGN /= -1) THEN
   WRITE(6,*) ' KSIGN MUST BE 1 OR -1 IN *EINTFAC*'
-  CALL ABOR1
+  CALL ABOR1('EINTFAC : KSIGN MUST BE 1 OR -1')
 ENDIF
 IF (KSIGN == 1) THEN
   DO JLEV=1,NFLEVG
@@ -83,5 +78,5 @@ ELSE
     SPA1(JLEV,2) = PUVAVG(JLEV,2)
   ENDDO
 ENDIF
-RETURN
+IF (LHOOK) CALL DR_HOOK('EINTFAC',1,ZHOOK_HANDLE)
 END SUBROUTINE EINTFAC

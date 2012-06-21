@@ -1,27 +1,25 @@
-SUBROUTINE SIM4D(KINDIC,KDPROB,PVAZX,PZF,PVAZG,KITER)
+SUBROUTINE SIM4D(KINDIC,KDPROB,YDVAZX,PZF,YDVAZG,KITER)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,NF3D     ,&
-            &NFD2D    ,NSMAX    ,NSPEC2   ,NUMP
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,NCNTVAR  ,&
-            &LGUESS   ,LSIMOB   ,LELAM   ,NPROC   ,LBACKG
+USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,NCNTVAR  ,&
+ & LGUESS   ,NPROC   ,LBACKG  
 USE YOMCT1   , ONLY : N1SDI
 USE YOMSLREP , ONLY : LSLADREP
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCOSJB , ONLY : FJBCOST
-USE YOMCVA   , ONLY : SCALPSQRT_DV, RSCALPSQRT_DV
-USE YOMNMIA  , ONLY : NITNMI   ,LNMIRQ   ,LNPROJ
-USE YOMVAR   , ONLY : NITER    ,NSIMU    ,NSIM4D   ,NDIAG    ,&
-            &NFRREF   ,NFRANA   ,NFRGRA   ,NSIM4DL  , LAVARC ,&
-            &NITER4D  ,LJC      ,LTWANA   ,LTWGRA   ,LTWINC   ,LMODERR,&
-            &LGRASCAL, LJCDFI   ,LTOVSCV  ,LMPCGL   ,LAVCGL   ,LCONGRAD
+USE YOMCVA   , ONLY : YSCALPSQRT, YRSCALPSQRT
+USE YOMVAR   , ONLY :     NSIMU    ,NSIM4D   ,NDIAG    ,&
+ & NFRREF   ,NFRANA   ,NFRGRA   ,NSIM4DL  , LAVARC ,&
+ & NITER4D  ,LTWGRA   ,LTWINC   ,&
+ & LGRASCAL, LJCDFI   ,LMPCGL   ,LAVCGL   ,LCONGRAD  
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,&
-            &SPGFL    ,SPSPD    ,&
-            &SPSVD    ,SPSP     ,SPOR     ,SPUB     ,SPVB
+ & SPGFL    ,SPSPD    ,&
+ & SPSVD    ,SPSP     ,SPOR     ,SPUB     ,SPVB  
 USE YOMVRTL  , ONLY : L131TL   ,L801TL   ,LTLINT
-USE YOMWAVELET,ONLY : LJBWAVELET,N_WAVELET_CUTOFFS,N_WAVELET_SCALES
+USE YOMWAVELET,ONLY : LJBWAVELET
 USE YOMLCZ   ,ONLY  : LFORCE   ,LFORCEWR
 USE YOMAUX   ,ONLY  : SPVDAUX
 USE YOMJG    , ONLY : LSUBBG
@@ -39,15 +37,15 @@ USE CONTROL_VECTORS
 
 !     Interface.
 !     ----------
-!        *CALL* *SIM4D(KINDIC,KDPROB,PVAZX,PZF,PVAZG,KITER)
+!        *CALL* *SIM4D(KINDIC,KDPROB,YDVAZX,PZF,YDVAZG,KITER)
 
 !        Explicit arguments :
 !        --------------------
 !        KINDIC : not used (for interface with M1QN3)
 !        KDPROB : not used (for interface with M1QN3)
-!        PVAZX  : STATE VARIABLE
+!        YDVAZX  : STATE VARIABLE
 !        PZF    : COST FUNCTION
-!        PVAZG  : GRADIENT
+!        YDVAZG  : GRADIENT
 !        KITER  : index of iteration given by the caller
 
 !        Implicit arguments :
@@ -121,6 +119,7 @@ USE CONTROL_VECTORS
 !        Y.Tremolet    02-08-07 : Use control_vectors.
 !        P. Smolikova 02-09-30 : interface to SUSPEC for d4 in NH
 !        C. Fischer   03-09-30 : add zjblam to Jb and remove call to suellt
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ----------------------------------------------------------------------
 #endif
 
@@ -129,33 +128,29 @@ USE CONTROL_VECTORS
 IMPLICIT NONE
 
 ! * DUMMY:
-INTEGER_M, INTENT(IN)               :: KINDIC
-INTEGER_M, INTENT(IN)               :: KDPROB
-TYPE(control_vector),INTENT(INOUT)  :: PVAZX
-REAL_B,INTENT(OUT)                  :: PZF
-TYPE(control_vector),INTENT(INOUT)  :: PVAZG
-INTEGER_M,INTENT(IN)                :: KITER
-
+INTEGER(KIND=JPIM)               :: KINDIC ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KDPROB ! Argument NOT used
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDVAZX 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PZF 
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDVAZG 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KITER 
 !     ------------------------------------------------------------------
 
-! * LOCAL INTEGER ARRAYS:
 !   IANATS/IGRATS : ARRAY CONTAINING ITERATIONS FOR WHICH THE
 !   ANALYSIS/GRADIENT WILL BE WRITTEN TO FILE
-INTEGER_M :: IANATS(0:NSIM4DL/NFRANA),IGRATS(0:NSIM4DL/NFRGRA)
-INTEGER_M :: IREFTS(0:NSTOP/NFRREF)
-INTEGER_M :: IHECPS(0:NSTOP)
+INTEGER(KIND=JPIM) :: IANATS(0:NSIM4DL/NFRANA),IGRATS(0:NSIM4DL/NFRGRA)
+INTEGER(KIND=JPIM) :: IREFTS(0:NSTOP/NFRREF)
+INTEGER(KIND=JPIM) :: IHECPS(0:NSTOP)
 
 ! * LOCAL TYPE "control_vector" VARIABLES:
-TYPE(control_vector) :: ZWORK
+TYPE(control_vector) :: YL_ZWORK
 
-! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLFIRST, LLINOR, LLSPOR
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: ICONF, INSCALES, J, IDUM
+INTEGER(KIND=JPIM) :: ICONF, J, IDUM
 
-! * LOCAL REAL SCALARS:
-REAL_B :: ZPSC, zjbtovs, zjblam, zjbpara
+REAL(KIND=JPRB) :: ZPSC, zjbtovs, zjblam, zjbpara
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
@@ -163,8 +158,38 @@ INTERFACE
 #include "suspec.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
+#include "cain.intfb.h"
+#include "cainin.intfb.h"
+#include "chavar.intfb.h"
+#include "chavarin.intfb.h"
+#include "chavarinad.intfb.h"
+#include "cnt3.intfb.h"
+#include "cnt3ad.intfb.h"
+#include "cnt3tl.intfb.h"
+#include "evcost.intfb.h"
+#include "evjcdfi.intfb.h"
+#include "lcnortl.intfb.h"
+#include "monvar.intfb.h"
+#include "ppclose.intfb.h"
+#include "ppflush.intfb.h"
+#include "precond.intfb.h"
+#include "scaas.intfb.h"
+#include "stepo.intfb.h"
+#include "su2yom.intfb.h"
+#include "suallav.intfb.h"
+#include "sualldfi.intfb.h"
+#include "suallt.intfb.h"
+#include "subfgs.intfb.h"
+#include "sucos.intfb.h"
+#include "sudeallav.intfb.h"
+#include "sudealldfi.intfb.h"
+#include "suslad3.intfb.h"
+#include "suunlt.intfb.h"
+
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SIM4D',0,ZHOOK_HANDLE)
 CALL GSTATS(21,0)
 
 IDUM=-999
@@ -176,7 +201,7 @@ NITER4D=KITER
 !        1.1   INITIALISE ANALYSIS/GRADIENT WRITE-OUT EVENTS
 
 WRITE(NULOUT,*) '-------Simulator : initializations ---------',&
-                &'-------------------------------'
+ & '-------------------------------'  
 CALL MONVAR(IREFTS,IANATS,IGRATS,IHECPS)
 IF(NSIM4D == 0) THEN
   WRITE(UNIT=NULOUT,FMT='('' AN WRITE-OUT EVENTS, IANATS '')')
@@ -196,26 +221,26 @@ IF(ICONF == 1.OR.ICONF == 7.OR.ICONF == 8)THEN
   CALL SUCOS
 ENDIF
 
-!        1.3   RESET GRADIENT (PVAZG) TO ZERO.
+!        1.3   RESET GRADIENT (YDVAZG) TO ZERO.
 !*             OR TO GRADIENT OF Jb
 
 CALL GSTATS(49,0)
 IF(LGUESS)THEN
   WRITE(NULOUT,*) '-------Simulator : cost-function Jb --------',&
-   &'-------------------------------'
+   & '-------------------------------'  
 
   IF (LJBWAVELET) CALL ABOR1('Jb wavelet not implemented yet.')
 
-  CALL CTLVEC_SQNORM(PVAZX, FJBCOST, FJQCOST, zjbtovs, zjblam, zjbpara)
+  CALL CTLVEC_SQNORM(YDVAZX, FJBCOST, FJQCOST, zjbtovs, zjblam, zjbpara)
   FJBCOST = FJBCOST + zjbtovs + zjblam
   FJQCOST = FJQCOST + zjbpara
 
-  PVAZG%data(:) = _TWO_ * PVAZX%data(:)
+  YDVAZG%data(:) = 2.0_JPRB * YDVAZX%data(:)
 
 ELSE     ! if not(LGUESS) - it happens e.g. for sensitivity computations
   WRITE(NULOUT,*) '-------Simulator : no Jb, gradient set to zero ------',&
-                &'-------------------------------'
-  PVAZG=_ZERO_
+   & '-------------------------------'  
+  YDVAZG=0.0_JPRB
 ENDIF
 CALL GSTATS(49,1)
 
@@ -244,41 +269,39 @@ LLINOR=.FALSE.
 LLFIRST=.TRUE.
 IF(ICONF /= 1) THEN
   CALL SUSPEC(LLFIRST,1,SPVOR,SPDIV,SPT,SPGFL,SPSPD,&
-   &SPSVD,SPVDAUX,SPSP,SPOR,SPUB,SPVB,LLINOR,LLSPOR)
-  CALL ALLOCATE_CTLVEC(ZWORK)
-  CALL CHAVAR(ZWORK)
-  CALL CAIN  (ZWORK)
-  CALL DEALLOCATE_CTLVEC(ZWORK)
+   & SPSVD,SPVDAUX,SPSP,SPOR,SPUB,SPVB,LLINOR,LLSPOR)  
+  CALL ALLOCATE_CTLVEC(YL_ZWORK)
+  CALL CHAVAR(YL_ZWORK)
+  CALL CAIN  (YL_ZWORK)
+  CALL DEALLOCATE_CTLVEC(YL_ZWORK)
 ENDIF
-
 
 !        2.5   CHANGE FROM CONTROL VARIABLES TO MODEL VARIABLES
 
 WRITE(NULOUT,*) '-------Simulator : convert state from control ',&
-                &'to physical space -----------'
+ & 'to physical space -----------'  
 
-CALL CHAVARIN (PVAZX)
-
+CALL CHAVARIN (YDVAZX)
 
 !        2.7   CHANGE FROM MODEL VARIABLES to TL MODEL VARIABLES
 
 IF (L131TL.OR.L801TL) THEN
   WRITE(NULOUT,*) '-------Simulator : change from model to TL ',&
-   &' variables -------------------'
+   & ' variables -------------------'  
   CALL SUBFGS
 ENDIF
 
 IF (L801TL) THEN
 !back to model variables
   IF(LBACKG) THEN
-    CALL ALLOCATE_CTLVEC(ZWORK)
-    CALL CAININ(ZWORK)
+    CALL ALLOCATE_CTLVEC(YL_ZWORK)
+    CALL CAININ(YL_ZWORK)
     LSUBBG=.FALSE.
     NCNTVAR=2
-    CALL CHAVARIN(ZWORK)
+    CALL CHAVARIN(YL_ZWORK)
     NCNTVAR=1
     LSUBBG=.TRUE.
-    CALL DEALLOCATE_CTLVEC(ZWORK)
+    CALL DEALLOCATE_CTLVEC(YL_ZWORK)
   ENDIF
 
   LTWINC = .TRUE.
@@ -298,18 +321,18 @@ CALL GSTATS(50,2)
 !              -------------------
 
 WRITE(NULOUT,*) '-------Simulator : call direct and adjoint ',&
-                &' model -----------------------'
+ & ' model -----------------------'  
 IF (L131TL.OR.L801TL) THEN
   LTLINT=.TRUE.
   IF(L131TL.OR.(L801TL.AND.NSIM4D /= 0)) THEN
     IF (LFORCE) THEN
-      CALL ALLOCATE_CTLVEC(ZWORK)
+      CALL ALLOCATE_CTLVEC(YL_ZWORK)
       LFORCEWR=.TRUE.
       CALL LCNORTL
       LFORCEWR=.FALSE.
-      ZWORK=_ZERO_
-      CALL CAIN(ZWORK)
-      CALL DEALLOCATE_CTLVEC(ZWORK)
+      YL_ZWORK=0.0_JPRB
+      CALL CAIN(YL_ZWORK)
+      CALL DEALLOCATE_CTLVEC(YL_ZWORK)
     ENDIF
     CALL CNT3TL
   ENDIF
@@ -349,14 +372,13 @@ IF (L801TL.AND.LBACKG) THEN
   WRITE(NULOUT,*) 'APPLY SQRT B'
   NCNTVAR=2
   LSUBBG=.FALSE.
-  CALL CHAVARINAD (PVAZG)
+  CALL CHAVARINAD (YDVAZG)
   LSUBBG=.TRUE.
   NCNTVAR=1
 ELSE
-  CALL CHAVARINAD (PVAZG)
+  CALL CHAVARINAD (YDVAZG)
 ENDIF
 CALL GSTATS(50,1)
-
 
 !     ------------------------------------------------------------------
 
@@ -369,19 +391,19 @@ ENDIF
 
 CALL GSTATS(48,0)
 CALL EVCOST(PZF)
-CALL SCAAS(IDUM,PVAZG,PVAZG,ZPSC)
+CALL SCAAS(IDUM,YDVAZG,YDVAZG,ZPSC)
 CALL GSTATS(48,1)
 IF (.NOT.(LCONGRAD.OR.LAVCGL) .OR. NITER4D <= 5 .OR. NSIM4D==NSIM4DL) THEN
   WRITE(NULOUT,'('' GREPGRAD - LSIMPLE,ITER,SIM,GRAD,J   '',&
-                &2(1X,I3),2(1X,E22.16))')&
-                &NITER4D,NSIM4D,ZPSC,PZF
+   & 2(1X,I3),2(1X,E22.16))')&
+   & NITER4D,NSIM4D,ZPSC,PZF  
 ENDIF
 
 IF(NITER4D <= 5 .OR. NSIM4D==NSIM4DL) THEN
 
   WRITE(NULOUT,'('' GREPGRAD_hex - ITER,SIM,GRAD,J   '',&
-   &2(1X,I3),2(1X,Z17))')&
-   &NITER4D,NSIM4D,ZPSC,PZF
+   & 2(1X,I3),2(1X,Z17))')&
+   & NITER4D,NSIM4D,ZPSC,PZF  
 ENDIF
 
 !     .   6.1  Deallocate memory used by the DFI
@@ -399,11 +421,11 @@ ENDIF
 
 IF(ICONF == 1) THEN
   IF(IGRATS(NSIM4D/NFRGRA) == 1.AND.MOD(NSIM4D,NFRGRA) == 0 &
-   &.OR. NSIM4D == NSIM4DL) THEN
+     & .OR. NSIM4D == NSIM4DL) THEN  
 
     IF (LGRASCAL) THEN
 !           WRITE GRADIENT WITH RESPECT TO SCALP INNER-PRODUCT
-      CALL CAIN(PVAZG)
+      CALL CAIN(YDVAZG)
       LTWGRA=.TRUE.
 
       CALL STEPO('A00000000')
@@ -428,7 +450,6 @@ ELSE
   N1SDI=0
 ENDIF
 
-
 !        8.5   CONVERT GRADIENT FROM SCAAS TO PROSCA INNER PRODUCT
 !              ---------------------------------------------------
 !            (Note: CONGRAD preconditions using an explicit change
@@ -436,11 +457,11 @@ ENDIF
 
 IF (LMPCGL .AND. .NOT.(LAVCGL .OR. LCONGRAD)) THEN
   CALL GSTATS(1885,0)
-  PVAZG%data = PVAZG%data * SCALPSQRT_DV%data
+  YDVAZG%data = YDVAZG%data * YSCALPSQRT%data
   CALL GSTATS(1885,1)
-  CALL PRECOND(PVAZG,-1)
+  CALL PRECOND(YDVAZG,-1)
   CALL GSTATS(1885,0)
-  PVAZG%data = PVAZG%data * RSCALPSQRT_DV%data
+  YDVAZG%data = YDVAZG%data * YRSCALPSQRT%data
   CALL GSTATS(1885,1)
 ENDIF
 
@@ -449,5 +470,5 @@ ENDIF
 CALL GSTATS(21,1)
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SIM4D',1,ZHOOK_HANDLE)
 END SUBROUTINE SIM4D

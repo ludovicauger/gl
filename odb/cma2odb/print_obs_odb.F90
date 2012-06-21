@@ -1,30 +1,35 @@
 SUBROUTINE print_obs_odb(log_io,&
-     &nfirst_to_print,&
-     &message,&
-     &obs, number_of_obs,&
-     &title, is_hollerith)
+ & nfirst_to_print,&
+ & message,&
+ & obs, number_of_obs,&
+ & title, is_hollerith) 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
 
-INTEGER_M, intent(in) :: log_io
-INTEGER_M, intent(in) :: nfirst_to_print
+INTEGER(KIND=JPIM), intent(in) :: log_io
+INTEGER(KIND=JPIM), intent(in) :: nfirst_to_print
 character(len=*), intent(in) :: message
-INTEGER_M, intent(in) :: number_of_obs
-INTEGER_M, intent(in) :: obs(:,0:)
+INTEGER(KIND=JPIM), intent(in) :: number_of_obs
+INTEGER(KIND=JPIM), intent(in) :: obs(:,0:)
 character(len=*), intent(in), optional :: title(:)
 logical,          intent(in), optional :: is_hollerith(:)
 ! === END OF INTERFACE BLOCK ===
-INTEGER_M :: n, k, i, j, dim2
-character*80 fmt
-character*4  c
+INTEGER(KIND=JPIM) :: n, k, i, j, dim2
+CHARACTER (LEN = 80) ::  fmt
+CHARACTER (LEN = 4) ::   c
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+IF (LHOOK) CALL DR_HOOK('PRINT_OBS_ODB',0,ZHOOK_HANDLE)
 #ifdef VPP
+IF (LHOOK) CALL DR_HOOK('PRINT_OBS_ODB',1,ZHOOK_HANDLE)
 return
 #endif
 
+if (nfirst_to_print == 0 .AND. LHOOK) CALL DR_HOOK('PRINT_OBS_ODB',1,ZHOOK_HANDLE)
 if (nfirst_to_print == 0) return
 
 write(log_io,9000) message,number_of_obs
@@ -44,6 +49,7 @@ if (present(title)) then
   write(log_io,fmt=fmt) title(1:dim2)
 endif
 
+if (n <= 0 .AND. LHOOK) CALL DR_HOOK('PRINT_OBS_ODB',1,ZHOOK_HANDLE)
 if (n <= 0) return
 
 if (n > 0) then
@@ -95,6 +101,7 @@ if (n > 0) then
 endif
 
 write(log_io,*)
+IF (LHOOK) CALL DR_HOOK('PRINT_OBS_ODB',1,ZHOOK_HANDLE)
 
 9000 format(1x,'PRINT_OBS_ODB: ',a,' # of obs.=',i7)
 9001 format((1x,7i11))

@@ -1,5 +1,5 @@
   MODULE   COM1DCH
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 
 ! Brett Harris (Jun 97)
 ! Rose Munro  (July 97) Changed to include multiple satellite series, 
@@ -7,7 +7,7 @@
 
        USE PARAM_1DVAR, ONLY :  JPTSERIES_USED,JPTSATID_USED,&
         JPTSUBTYPE_USED,JPTTYPS,JPTCHAN_USED                                                   
-      INTEGER_M :: &                                                   
+      INTEGER(KIND=JPIM) :: &                                                   
       N1DCHAN(JPTSERIES_USED,JPTSATID_USED,JPTSUBTYPE_USED,JPTTYPS),&
       K1DCHAN(JPTSERIES_USED,JPTSATID_USED,JPTSUBTYPE_USED,JPTTYPS,&
       JPTCHAN_USED)

@@ -34,6 +34,7 @@
 !     --------------
 !        Original : SEPTEMBER 2003.
 !        Modified : 22 Sep 2003 K. YESSAD: rewrite in DOCTOR norm.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
@@ -41,28 +42,31 @@
 ! @process OPT(3),STRICT
 #endif
 SUBROUTINE JFH_VMOD(PF,PC,KN)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !     USE XLF_FP_UTIL
 !     ------------------------------------------------------------------
 IMPLICIT NONE
 ! * DUMMY:
-INTEGER_M,INTENT(IN) :: KN
-REAL_B,INTENT(INOUT) :: PF(KN)
-REAL_B,INTENT(IN)    :: PC
-! * LOCAL:
-INTEGER_M :: JI
-REAL_B :: ZT,ZX
+INTEGER(KIND=JPIM),INTENT(IN)    :: KN 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PF(KN) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PC 
+INTEGER(KIND=JPIM) :: JI
+REAL(KIND=JPRB) :: ZT,ZX
 ! * PARAMETER:
-REAL_B :: PPRND
+REAL(KIND=JPRB) :: PPRND
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 PARAMETER(PPRND=2.0_JPRB**52+2.0_JPRB**51)
 !     ------------------------------------------------------------------
 !     MODE=SET_ROUND_MODE(FP_RND_RN)
+IF (LHOOK) CALL DR_HOOK('JFH_VMOD',0,ZHOOK_HANDLE)
 DO JI=1,KN
-  ZT=PF(JI)*(_ONE_/PC)
-  ZX=ZT-SIGN(_HALF_,ZT)
+  ZT=PF(JI)*(1.0_JPRB/PC)
+  ZX=ZT-SIGN(0.5_JPRB,ZT)
   ZT=ZT-((PPRND+ZX)-PPRND)
   PF(JI)=PC*ZT
 ENDDO
+IF (LHOOK) CALL DR_HOOK('JFH_VMOD',1,ZHOOK_HANDLE)
 !     MODE=SET_ROUND_MODE(MODE)
 !     ------------------------------------------------------------------
 END SUBROUTINE JFH_VMOD
@@ -71,20 +75,22 @@ END SUBROUTINE JFH_VMOD
 @process OPT(3),NOSTRICT
 #endif
 SUBROUTINE JFH_VIF2(PA,KN)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !     ------------------------------------------------------------------
 IMPLICIT NONE
 ! * DUMMY:
-INTEGER_M,INTENT(IN) :: KN
-REAL_B,INTENT(INOUT) :: PA(KN)
-! * LOCAL:
-INTEGER_M :: J
+INTEGER(KIND=JPIM),INTENT(IN) :: KN
+REAL(KIND=JPRB),INTENT(INOUT) :: PA(KN)
+INTEGER(KIND=JPIM) :: J
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('JFH_VIF2',0,ZHOOK_HANDLE)
 DO J=1,KN
-  PA(J)=MIN(_ONE_,MAX(PA(J),-1.0_JPRB))
+  PA(J)=MIN(1.0_JPRB,MAX(PA(J),-1.0_JPRB))
 ENDDO
 !     ------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('JFH_VIF2',1,ZHOOK_HANDLE)
 END SUBROUTINE JFH_VIF2
 
 !------------------------------------------------------------------
@@ -94,20 +100,26 @@ END SUBROUTINE JFH_VIF2
 
 @process NOEXTNAME
 SUBROUTINE VEXP_(A,B,N)
-#include "tsmbkind.h"
-INTEGER_M :: N
-REAL_B :: A(N),B(N)
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+INTEGER(KIND=JPIM) :: N
+REAL(KIND=JPRB) :: A(N),B(N)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('VEXP_',0,ZHOOK_HANDLE)
 CALL VEXP(A,B,N)
-RETURN
+IF (LHOOK) CALL DR_HOOK('VEXP_',1,ZHOOK_HANDLE)
 END 
 
 @process NOEXTNAME
-SUBROUTINE VASIN_(A,B,N)
-#include "tsmbkind.h"
-INTEGER_M :: N
-REAL_B :: A(N),B(N)
-CALL VASIN(A,B,N)
-RETURN
+SUBROUTINE VASIN_(P_A,P_B,K_N)
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+INTEGER(KIND=JPIM) :: K_N
+REAL(KIND=JPRB) :: P_A(K_N),P_B(K_N)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('VASIN_',0,ZHOOK_HANDLE)
+CALL VASIN(P_A,P_B,K_N)
+IF (LHOOK) CALL DR_HOOK('VASIN_',1,ZHOOK_HANDLE)
 END 
 
 #endif

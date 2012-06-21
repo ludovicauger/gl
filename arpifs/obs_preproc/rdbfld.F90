@@ -32,27 +32,20 @@ SUBROUTINE RDBFLD(KPOS,KRDBMX,KFDPRE,KFDVAR)
 
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCMBDY , ONLY : NCMBPFBP ,NCMBVFBP ,NCMBFLBP ,NCMBFLOC
 USE YOMDB
 
-
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFDPRE
-INTEGER_M :: KFDVAR
-INTEGER_M :: KPOS
-INTEGER_M :: KRDBMX
-
-
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ICMRDFL
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPOS 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KRDBMX 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KFDPRE 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KFDVAR 
+INTEGER(KIND=JPIM) :: ICMRDFL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcobs.h"
 
@@ -63,6 +56,7 @@ INTEGER_M :: ICMRDFL
 !        1.       INITIALIZE
 !                 ----------
 
+IF (LHOOK) CALL DR_HOOK('RDBFLD',0,ZHOOK_HANDLE)
 KRDBMX = 0
 !*
 !     ------------------------------------------------------------------
@@ -88,5 +82,5 @@ IF(KFDVAR > KRDBMX) KRDBMX = KFDVAR
 
 !        3.       RETURN
 !                 ------
-RETURN
+IF (LHOOK) CALL DR_HOOK('RDBFLD',1,ZHOOK_HANDLE)
 END SUBROUTINE RDBFLD

@@ -1,5 +1,5 @@
 :
-#mkidta               version:  20010703
+#mkidta               version:  20030806
 set  -euxv
 
 #=======================================================================
@@ -84,7 +84,9 @@ if [[ $NPES -gt 1 ]] ; then
   pe_flag="-p $NPES"
 fi
 
-if [[ $TASK = inidata_adj ]] ; then
+ln -s $DATA/ifs/rtable* .
+
+if [[ $TASK = inidata_adj* ]] ; then
 #=======================================================================
 #   SENS
 #=======================================================================
@@ -102,8 +104,8 @@ if [[ $TASK = inidata_adj ]] ; then
 #=======================================================================
 #   Copy surface orography from climate file
 #=======================================================================
-  fcat  ggsfc1_${SENSADJRES} $XDATA/$IFS_CYCLE/climate/${SENSADJRES}${SENSADJGTYPE}/lsmoro \
-       $WDIR/ggsfc${SENSADJRES}
+  cat  ggsfc1_${SENSADJRES} $XDATA/$IFS_CYCLE/climate/${SENSADJRES}${SENSADJGTYPE}/lsmoro \
+       > $WDIR/ggsfc${SENSADJRES}
 #=======================================================================
 #   Spectral q requested (always for adj)
 #=======================================================================
@@ -111,10 +113,23 @@ if [[ $TASK = inidata_adj ]] ; then
   if [ $SENSADJGTYPE = l_2 ] ; then
     gopt="-l"
   fi
+  gptosp4=""
+  if [[ $ARCH = ibm_power4 ]] ; then
+    gptosp4="-P 4"
+    export MPL_MBX_SIZE=200000000
+    export MP_WAIT_MODE=poll
+    export MP_LABELIO=yes
+    export MP_SHARED_MEMORY=yes
+    export MP_ADAPTER_USE=shared
+    export MP_PROCS=4
+    export MP_HOSTFILE=$XDATA/hosts.getgrb
+    export LOADLBATCH=no
+    export MP_EUILIB=ip
+  fi
   gptosp -g ggml${SENSADJRES} -G ./upp_gg_unchanged \
-         -S $WDIR/shmlq$SENSADJRES -f 133 $gopt
-  fcat $WDIR/shmlq$SENSADJRES _outshml${SENSADJRES} $WDIR/shml${SENSADJRES}
-  fcp ./upp_gg_unchanged $WDIR/ggml${SENSADJRES}
+         -S $WDIR/shmlq$SENSADJRES -f 133 $gptosp4 $gopt
+  cat $WDIR/shmlq$SENSADJRES _outshml${SENSADJRES} > $WDIR/shml${SENSADJRES}
+  cp ./upp_gg_unchanged $WDIR/ggml${SENSADJRES}
 
 else
 
@@ -146,16 +161,16 @@ else
       gptosp -g _outggml$SENSFCRES -G ./upp_gg_unchanged \
              -S ./upp_spq -f 133 $gopt
       mv ./upp_gg_unchanged $WDIR/ICMGG${EXPVER}INIUA
-      fcat ./upp_spq _outshml$SENSFCRES $WDIR/ICMSH${EXPVER}INIT
+      cat ./upp_spq _outshml$SENSFCRES  > $WDIR/ICMSH${EXPVER}INIT
     else
-      fcp _outshml$SENSFCRES $WDIR/ICMSH${EXPVER}INIT
-      fcp _outggml$SENSFCRES $WDIR/ICMGG${EXPVER}INIUA
+      cp _outshml$SENSFCRES $WDIR/ICMSH${EXPVER}INIT
+      cp _outggml$SENSFCRES $WDIR/ICMGG${EXPVER}INIUA
     fi
 #=======================================================================
 #   Copy surface orography from climate file
 #=======================================================================
-    fcat _outggsfc_fc $XDATA/$IFS_CYCLE/climate/${SENSFCRES}${SENSFCGTYPE}/lsmoro \
-         $WDIR/ICMGG${EXPVER}INIT
+    cat _outggsfc_fc $XDATA/$IFS_CYCLE/climate/${SENSFCRES}${SENSFCGTYPE}/lsmoro \
+        >  $WDIR/ICMGG${EXPVER}INIT
 #=======================================================================
 #  SST data requested
 #=======================================================================

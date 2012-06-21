@@ -1,6 +1,7 @@
 SUBROUTINE check_linksdb(khandle, kpoolno, kmxupd)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 use yomdb
 use odb_module
@@ -14,22 +15,24 @@ INTERFACE
 #include "abortdb.h"
 END INTERFACE
 
-INTEGER_M, intent(in) :: khandle, kpoolno, kmxupd
+INTEGER(KIND=JPIM), intent(in) :: khandle, kpoolno, kmxupd
 
 logical :: LLokay
 
-INTEGER_M :: rc, icols, jup, j
-INTEGER_M :: irows_body, irows_errstat, irows_update(kmxupd)
-INTEGER_M :: sum_body_len, sum_errstat_len, sum_update_len(kmxupd)
-INTEGER_M :: jump, ioff_col, ilen_col
+INTEGER(KIND=JPIM) :: rc, icols, jup, j
+INTEGER(KIND=JPIM) :: irows_body, irows_errstat, irows_update(kmxupd)
+INTEGER(KIND=JPIM) :: sum_body_len, sum_errstat_len, sum_update_len(kmxupd)
+INTEGER(KIND=JPIM) :: jump, ioff_col, ilen_col
 character(len=64) :: CLtblname
-INTEGER_M :: info(0)
-REAL_B :: zinfo(0)
+INTEGER(KIND=JPIM) :: info(0)
+REAL(KIND=JPRB) :: zinfo(0)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 
 !-- Begin
 
+IF (LHOOK) CALL DR_HOOK('CHECK_LINKSDB',0,ZHOOK_HANDLE)
 rc = ODB_getsize(khandle, '@body', irows_body, icols, poolno=kpoolno)
 rc = ODB_getsize(khandle, '@errstat', irows_errstat, icols, poolno=kpoolno)
 do jup=1,kmxupd
@@ -46,14 +49,14 @@ LLokay = LLokay .and. (ALL(irows_update(:) == irows_body))
 
 if (.not.LLokay) then
   write(0,*)'***Error in CHECK_LINKSDB#1: Different irows_body, irows_errstat, irows_update(:)=',&
-                                                    irows_body, irows_errstat, irows_update(:)
+   & irows_body, irows_errstat, irows_update(:) 
 endif
 
 !-- Test#2: Check that the sum of 'body.len@hdr', 'errstat.len@hdr' & 'update[*].len@hdr'-vectors 
 !           equal to irows_body
 
 CALL GETDB('CHECK_LINKSDB', 0, rc, info, 0, ZINFO, 0, &
-           MDIDB, MDIDB, kpoolno, MDIDB, MDIDB, MDIDB)  ! -- Obtains data to MOBSU
+ & MDIDB, MDIDB, kpoolno, MDIDB, MDIDB, MDIDB)  ! -- Obtains data to MOBSU 
 
 sum_body_len = sum(MOBSU(1:NROWS_MOBSU,MLNK_HDR2BODY(2)))
 sum_errstat_len = sum(MOBSU(1:NROWS_MOBSU,MLNK_HDR2ERRSTAT(2)))
@@ -67,9 +70,9 @@ LLokay = LLokay .and. (ALL(sum_update_len(:) == irows_update(:)))
 
 if (.not.LLokay) then
   write(0,*)'***Error in CHECK_LINKSDB#2: Checksum error in sum(body_len,errstat_len,update_len(:)) vs.'//&
-            'irows_body, irows_errstat, irows_update(:)=',&
-            sum_body_len, sum_errstat_len, sum_update_len(:), ' vs. ',&
-             irows_body, irows_errstat, irows_update(:)
+   & 'irows_body, irows_errstat, irows_update(:)=',&
+   & sum_body_len, sum_errstat_len, sum_update_len(:), ' vs. ',&
+   & irows_body, irows_errstat, irows_update(:) 
 endif
 
 !-- Test#3: Check that the consecutive offsets to {body,errstat,update[*]} are 
@@ -119,5 +122,6 @@ if (.not.LLokay) then
   call sleep(5)
   CALL abortdb('CHECK_LINKSDB','Something dodgy in the LINKs {body,errstat,update[*]}@hdr',kpoolno)
 endif
+IF (LHOOK) CALL DR_HOOK('CHECK_LINKSDB',1,ZHOOK_HANDLE)
 
 END SUBROUTINE check_linksdb

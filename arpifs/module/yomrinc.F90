@@ -1,6 +1,6 @@
 MODULE YOMRINC
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -19,10 +19,10 @@ SAVE
 
 !     ------------------------------------------------------------------
 
-REAL_B,ALLOCATABLE:: SPA3I(:,:,:)
-REAL_B,ALLOCATABLE:: SPA2I(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: SPA3I(:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: SPA2I(:,:)
 
-REAL_B :: QNLMINQ
-REAL_B :: QNLCURV
+REAL(KIND=JPRB) :: QNLMINQ
+REAL(KIND=JPRB) :: QNLCURV
 
 END MODULE YOMRINC

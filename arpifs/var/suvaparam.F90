@@ -3,17 +3,19 @@ SUBROUTINE SUVAPARAM
 !     Purpose.
 !     --------
 !       Initialise estimation of parameters
-!
+
 !     Author.
 !     -------
 !       Yannick Tremolet
-!
+
 !     Modifications.
 !     --------------
 !       Original : 03-02-21
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 ! ---------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMVAR, ONLY: LMODERR
 USE YOMCVA, ONLY: NVAPARAM
@@ -22,10 +24,12 @@ USE MODEL_ERROR, ONLY: LCTLEVOL, ALPHAQ
 USE ESTIM_PARAM, ONLY: ESTPARAM, EPARAMMN, MERREVOL
 
 IMPLICIT NONE
-REAL_B :: zz
+REAL(KIND=JPRB) :: zz
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ---------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUVAPARAM',0,ZHOOK_HANDLE)
 NVAPARAM=0
 IF (LMODERR.AND.LCTLEVOL) THEN
   NVAPARAM=NVAPARAM+1
@@ -41,11 +45,11 @@ IF (NVAPARAM>0) THEN
   ALLOCATE(EPARAMMN(NVAPARAM))
 
   IF (LMODERR.AND.LCTLEVOL) THEN
-    EPARAMMN(MERREVOL)=_ONE_
-    zz=_ONE_/SQRT(ALPHAQ)
+    EPARAMMN(MERREVOL)=1.0_JPRB
+    zz=1.0_JPRB/SQRT(ALPHAQ)
     EPARAMMN(MERREVOL) = zz * EPARAMMN(MERREVOL)
   ENDIF
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUVAPARAM',1,ZHOOK_HANDLE)
 END SUBROUTINE SUVAPARAM

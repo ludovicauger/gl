@@ -46,50 +46,49 @@ SUBROUTINE GATHERCOST2(PFSPALT,PFSPSUR,PSPALTG,PSPSURG)
 !        C. Fischer : 99-06-21 nvarmax for global cost function (aladin)
 !        G. Mozdzynski : 00-08-09 support use by dfi
 !        D.Dent     : 00-09-01  MPE to MPL conversion
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NF3D     ,NS3D     ,NFD2D    ,&
-            &NVARMAX  ,NUMP
+USE YOMDIM   , ONLY : NFLEVL   ,NF3D     ,NS3D     ,NFD2D    ,NUMP
 USE YOMCT0   , ONLY : NPROC
 USE YOMLAP   , ONLY : MYMS
-USE YOMLUN   , ONLY : NULOUT
-USE YOMMP    , ONLY : NPRCIDS  ,NUMPP    ,NPTRMS   ,&
-            &NALLMS   ,NUMLL    ,NPTRLL   ,MYLEVS   ,MYSENDG  ,&
-            &MYRECVG  ,MYSETV   ,NBSETSP
-USE YOMMPI   , ONLY : MREALT
-USE YOMTAG   , ONLY : MTAGCOST
+USE YOMMP    , ONLY :   NUMPP    ,NPTRMS   ,&
+ & NALLMS   ,NUMLL    ,NPTRLL   ,MYLEVS   ,MYSETV   ,NBSETSP  
 USE MPL_MODULE
 USE YOMGSTATS, ONLY : LSYNCSTATS
 
 IMPLICIT NONE
 
-REAL_B,INTENT(IN)  :: PFSPALT(:,:,:)
-REAL_B,INTENT(IN)  :: PFSPSUR(:,:)
-REAL_B,INTENT(OUT) :: PSPALTG(:,:,:)
-REAL_B,INTENT(OUT) :: PSPSURG(:,:)
-
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFSPALT(:,:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFSPSUR(:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPALTG(:,:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPSURG(:,:) 
 ! === END OF INTERFACE BLOCK ===
-REAL_B,ALLOCATABLE :: ZCOMSEND(:)
-REAL_B,ALLOCATABLE :: ZCOMRECV(:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZCOMSEND(:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZCOMRECV(:)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IA, IB, IERR, II, ILEV, ILREC, IM, IRECV,&
-             &IRECVID, IRECVLEN, IRECVLEV, IRECVNUMP, IRECVSETA, &
-             &IRECVSETB, ISEND, ISENDLEN, ITAG, &
-             &JFLD, JLEV, JMLOC, JROC ,I3D,IOFF
-INTEGER_M :: IRECVCOUNTS(NPROC)
+INTEGER(KIND=JPIM) :: IA, IB, II, ILEV, IM, IRECVLEN, IRECVLEV, IRECVNUMP, IRECVSETA, &
+ & IRECVSETB, ISENDLEN, &
+ & JFLD, JLEV, JMLOC, JROC ,I3D,IOFF  
+INTEGER(KIND=JPIM) :: IRECVCOUNTS(NPROC)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "pe2set.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('GATHERCOST2',0,ZHOOK_HANDLE)
 I3D=SIZE(PSPALTG,2)
 IF( I3D /= NF3D .AND. I3D /= NS3D )THEN
   CALL ABOR1('GATHERCOST2: NUMBER OF 3D VARIABLES WRONG')
 ENDIF
 
 !     1.    Store this PE's cost function contributions in global array
-! 
+
 IF(NPROC == 1) THEN
 
   DO JMLOC=1,NUMP
@@ -106,8 +105,6 @@ IF(NPROC == 1) THEN
       ENDDO
     ENDIF
   ENDDO
-
-
 
 !     2.    Send local spectral arrays to all other PEs
 !           -------------------------------------------
@@ -142,7 +139,7 @@ ELSE
 
   IF (.NOT.LSYNCSTATS) CALL GSTATS(611,0)
   CALL MPL_ALLGATHERV(ZCOMSEND,ZCOMRECV,IRECVCOUNTS, &
-   &   CDSTRING='GATHERCOST2:')
+   & CDSTRING='GATHERCOST2:')  
   IF (.NOT.LSYNCSTATS) CALL GSTATS(611,1)
 
   IOFF=0
@@ -179,6 +176,5 @@ ELSE
 
 ENDIF
 
-
-RETURN
+IF (LHOOK) CALL DR_HOOK('GATHERCOST2',1,ZHOOK_HANDLE)
 END SUBROUTINE GATHERCOST2

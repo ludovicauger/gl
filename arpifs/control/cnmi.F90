@@ -1,14 +1,10 @@
 SUBROUTINE CNMI
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMINI   , ONLY : LINITER
-USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LSTDNMI
-USE YOMSP    , ONLY : SPA3     ,SPA2
-USE YOMCT0   , ONLY : NCONF
-USE YOMMP    , ONLY : NUMVMO
-
+USE YOMNMIA  , ONLY :     LSTDNMI
 #ifdef DOC
 
 !**** *CNMI*  - CONTROL NORMAL MODE INITIALIZATION
@@ -39,7 +35,6 @@ USE YOMMP    , ONLY : NUMVMO
 
 !        *CMAC*     -  NORMAL-MODE INITIALIZATION
 
-
 !     Reference.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
@@ -60,17 +55,21 @@ USE YOMMP    , ONLY : NUMVMO
 !        D. Giard   : 93-05-24 : CACUMTND --> CNTACTND
 !        D. Giard   : 99-07-19 LINITER moved from YOMNMIA to YOMINI
 !        M.Hamrud   : 03-02-02 Remove diabatic initialization
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
-
 
 !      -----------------------------------------------------------
 
 !*       1.    SET SWITCHES FOR INITIALIZATION.
 !              --------------------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "cmac.intfb.h"
+IF (LHOOK) CALL DR_HOOK('CNMI',0,ZHOOK_HANDLE)
 LINITER = .TRUE.
 
 !      -----------------------------------------------------------
@@ -83,7 +82,6 @@ LINITER = .TRUE.
 
 CALL CMAC
 
-
 !      -----------------------------------------------------------
 
 !*       3.    RESET MODEL SWITCHES TO ORIGINAL SETTINGS.
@@ -93,5 +91,5 @@ LINITER = .FALSE.
 LSTDNMI = .FALSE.
 !      -----------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CNMI',1,ZHOOK_HANDLE)
 END SUBROUTINE CNMI

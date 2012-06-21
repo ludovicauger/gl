@@ -28,44 +28,45 @@ SUBROUTINE FLTFCERR
 !   Modifications.
 !   --------------
 !      Original   98-07-27 (based on FLTBGERR)
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NPROMA   ,NSMAX    ,NSPEC2   ,NUMP
 USE YOMLAP   , ONLY : NASM0    ,MYMS
-USE YOMGEM   , ONLY : NSTAGP   ,NGPTOT
+USE YOMGEM   , ONLY :    NGPTOT
 USE YOMCST   , ONLY : RPI
 USE YOMVAR   , ONLY : NBGTRUNC
 USE YOMJG    , ONLY : NOFCEF
 USE YOMFCEB  , ONLY : FCEBUF
-USE YOMDIMO  , ONLY : NMXTCHU
-
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: ipct, jkglo, istc, iendc, jk, j, jmloc, im, jir, jn, inm
+INTEGER(KIND=JPIM) :: ipct, jkglo, istc, iendc, jk, j, jmloc, im, jir, jn, inm
 
-! * LOCAL REAL SCALARS:
-REAL_B :: zfilt
+REAL(KIND=JPRB) :: zfilt
 
-! * LOCAL REAL ARRAYS:
-REAL_B :: zfce(NPROMA,NOFCEF),zspec(NOFCEF,NSPEC2)
-REAL_B, ALLOCATABLE :: zreel(:,:)
+REAL(KIND=JPRB) :: zfce(NPROMA,NOFCEF),zspec(NOFCEF,NSPEC2)
+REAL(KIND=JPRB), ALLOCATABLE :: zreel(:,:)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "sc2rdg.h"
 #include "sc2wrg.h"
 END INTERFACE
 
+#include "reespe.intfb.h"
+#include "speree.intfb.h"
+
 !-----------------------------------------------------------------------
 
 !--- copy analysis errors into zreel
 
+IF (LHOOK) CALL DR_HOOK('FLTFCERR',0,ZHOOK_HANDLE)
 ALLOCATE (zreel(NGPTOT,NOFCEF))
 
 ipct=1
@@ -83,15 +84,15 @@ enddo MESSP_LOOP_1
 
 !--- filter
 
-zspec(:,:) = _ZERO_   ! Protection for NPROCB > 1
+zspec(:,:) = 0.0_JPRB   ! Protection for NPROCB > 1
 call REESPE (NOFCEF,NOFCEF,zspec,zreel)
 
 DO jmloc=1,NUMP
   im=MYMS(jmloc)
   do jir=0,MIN(1,im)
     do jn=im,NSMAX
-      zfilt = cos(_HALF_*RPI*REAL(MIN(jn,NBGTRUNC),JPRB)&
-       &/REAL(NBGTRUNC,JPRB)        )**2
+      zfilt = cos(0.5_JPRB*RPI*REAL(MIN(jn,NBGTRUNC),JPRB)&
+       & /REAL(NBGTRUNC,JPRB)        )**2  
       inm  = NASM0(im)+(jn-im)*2+jir
       zspec(:,inm) = zspec(:,inm) * zfilt
     enddo
@@ -101,7 +102,6 @@ enddo
 call SPEREE (NOFCEF,NOFCEF,zspec,zreel)
 
 !--- copy errors back into the analysis error buffer
-
 
 ipct=1
 MESSP_LOOP_2 : do jkglo=1,NGPTOT,NPROMA
@@ -117,8 +117,7 @@ MESSP_LOOP_2 : do jkglo=1,NGPTOT,NPROMA
   call SC2WRG (FCEBUF,ipct,jkglo,istc,iendc,zfce)
 enddo MESSP_LOOP_2
 
-
 DEALLOCATE (zreel)
 
-return
+IF (LHOOK) CALL DR_HOOK('FLTFCERR',1,ZHOOK_HANDLE)
 end

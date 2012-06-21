@@ -16,11 +16,10 @@ CONSOLE
 # QSUB -lT 500
 # QSUB -lt 500
 # QSUB -lM 400Mb 
-# QSUB -lV 50Mb
-# QSUB -ls 50Mb
 # QSUB -lP 1
 
-[[ $ARCH != sgimips ]]  &&  TMPDIR=$MRFSDIR
+%include <step1.h>
+
 cd $TMPDIR
 
 %include <config.h>
@@ -28,7 +27,7 @@ cd $TMPDIR
 %include <trap.h>
 %include <setup.h>
 
-[[ $ARCH != fujitsu ]] && export NPES=1
+export NPES=1
 
 #========================================================================
 #  Define scripts
@@ -44,6 +43,21 @@ _eof_run_parallel
 
 chmod u+x $TMPDIR/*
 
+set -a
+REINITIALIZE=%REINITIALIZE:false%
+PERIOD_4D=%PERIOD_4D%
+WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+set +a
+
+if [[ $IFSMODE = hybrid_4d3d ]] ; then
+  if [[ $STREAM = SCDA ]] ; then
+    IFSMODE=$HY_MODE
+  else
+    IFSMODE=4d_inc
+  fi
+fi
+
 #========================================================================
 #  Sea surface temperature analysis
 #========================================================================
@@ -53,3 +67,4 @@ sstana
 ls -l 
 
 %include <endt.h>
+%include <step2.h>

@@ -1,18 +1,16 @@
 SUBROUTINE SUALMP2
 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-#include "tsmbkind.h"
-
-USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,NPRTRNS  ,&
-            &NPRTRV   ,LALLOPR  ,LELAM    ,&
-            &NPRGPNS, NPRGPEW
-USE YOMDIM   , ONLY : NDGSAL   ,NDGENL   ,NMSMAX   ,&
-            &NUMP     ,NUMCP    ,NGPBLKS
+USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,&
+ & NPRTRV   ,LALLOPR    
+USE YOMDIM   , ONLY : NDGSAL   ,NDGENL   ,NUMCP    
 USE YOMMP    , ONLY : NUMVMO   ,NUMVMOJB ,&
-            &MYLATS   ,NVMODIST,NGLOBALINDEX
+ & MYLATS   ,NVMODIST,NGLOBALINDEX  
 USE YOMLAP   , ONLY : MYMS
 USE YOMLUN   , ONLY : NULOUT
-USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG
+USE YOMGEM   , ONLY : NGPTOT   
 USE YOMINI   , ONLY : NEINI
 
 #ifdef DOC
@@ -29,7 +27,6 @@ USE YOMINI   , ONLY : NEINI
 
 !     Explicit arguments :  None
 !     --------------------
-
 
 !     Implicit arguments :
 !     --------------------
@@ -54,20 +51,19 @@ USE YOMINI   , ONLY : NEINI
 !         allocation of NFPCORE.
 !        K. YESSAD (APRIL 1997): add NUMPROCGP.
 !        Modified : 98-10-06 R. El Khatib - Remove NUMPROCGP
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 #endif
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM) :: INVMODMXPP, IU
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: INVMODMXPP, IU
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLDONMI, LLP, LLVAR
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
+IF (LHOOK) CALL DR_HOOK('SUALMP2',0,ZHOOK_HANDLE)
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 IU = NULOUT
 ALLOCATE(MYLATS(NDGSAL:NDGENL))
@@ -93,5 +89,5 @@ IF(LLP)WRITE(IU,9) 'NGLOBALIND',SIZE(NGLOBALINDEX),SHAPE(NGLOBALINDEX)
 !     ------------------------------------------------------------------
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUALMP2',1,ZHOOK_HANDLE)
 END SUBROUTINE SUALMP2

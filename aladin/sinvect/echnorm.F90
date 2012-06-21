@@ -1,16 +1,17 @@
-SUBROUTINE ECHNORM(PVIN,PVOUT)
+SUBROUTINE ECHNORM(YD_PVIN,YD_PVOUT)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG    ,NUMP
 USE YOMDYN   , ONLY : SIDELP   ,SITR     ,SIRPRG   ,SIRPRN
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCST   , ONLY : RCPD     ,RLVTT
+USE YOMCST   , ONLY : RCPD     
 USE YOMLAP   , ONLY : MYMS
 USE YEMLAP   , ONLY : NCPL4M   ,RLEPINM  ,NESM0    ,NPME
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,&
-            &SPT      ,SPQ      ,SPSP     ,SPOR     ,SPUB     ,SPVB
-USE YOMCVA   , ONLY : SCALP_DV
+ & SPT      ,SPQ      ,SPSP     ,SPUB     ,SPVB  
+USE YOMCVA   , ONLY : YSCALP
 USE YOMLCZ   , ONLY : NEWNORMT0
 USE CONTROL_VECTORS
 
@@ -27,7 +28,7 @@ USE CONTROL_VECTORS
 
 !        Explicit arguments :
 !        --------------------
-!        Input: PVIN weighted by SCALP_DV (see SUESCALP)
+!        Input: PVIN weighted by YSCALP (see SUESCALP)
 !        Output:PVOUT weighted by ZNEWSCALP
 
 !        Implicit arguments :
@@ -56,20 +57,24 @@ USE CONTROL_VECTORS
 !        Modified : 99-10-18 C. Fischer newnorm=3 (enstrophy)
 !        Modified : 02-03-13 C. Fischer merge ecain* into cain*
 !        Modified : 03-03-26 C. Fischer Use control_vectors.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 !     ------------------------------------------------------------
-TYPE(control_vector) :: PVIN, PVOUT, ZNEWSCALP
+TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PVIN 
+TYPE(CONTROL_VECTOR),INTENT(OUT)   :: YD_PVOUT 
+TYPE(control_vector) :: YL_ZNEWSCALP
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IM, IN, INM, JLEV, JMLOC, JN
+INTEGER(KIND=JPIM) :: IM, IN, INM, JLEV, JMLOC, JN
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZMFACT
+REAL(KIND=JPRB) :: ZMFACT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
+#include "cainin.intfb.h"
 
 !     ------------------------------------------------------------
 
@@ -78,10 +83,11 @@ REAL_B :: ZMFACT
 
 !*    1.0  Default values.
 
-SPA3(:,:,:) = _ONE_
-SPA2(:,:)   = _ONE_
-SPUB(:)=_ONE_
-SPVB(:)=_ONE_
+IF (LHOOK) CALL DR_HOOK('ECHNORM',0,ZHOOK_HANDLE)
+SPA3(:,:,:) = 1.0_JPRB
+SPA2(:,:)   = 1.0_JPRB
+SPUB(:)=1.0_JPRB
+SPVB(:)=1.0_JPRB
 
 !     - if NEWNORMT0=1 norm=total energy with q-term
 !     - if NEWNORMT0=2 norm=kinetic energy
@@ -97,18 +103,18 @@ DO JMLOC=1,NUMP
     ZMFACT=REAL(2**(MIN(1,IM)),JPRB)*REAL(2**(MIN(1,IN)),JPRB)
     DO JLEV=1,NFLEVG
       IF(NEWNORMT0 == 1 .OR. NEWNORMT0 == 2)THEN
-        SPVOR(JLEV,INM)=-ZMFACT*(RLEPINM(NPME(IM)+JN/4)*SIDELP(JLEV)/_TWO_)
-        SPDIV(JLEV,INM)=-ZMFACT*(RLEPINM(NPME(IM)+JN/4)*SIDELP(JLEV)/_TWO_)
+        SPVOR(JLEV,INM)=-ZMFACT*(RLEPINM(NPME(IM)+JN/4)*SIDELP(JLEV)/2.0_JPRB)
+        SPDIV(JLEV,INM)=-ZMFACT*(RLEPINM(NPME(IM)+JN/4)*SIDELP(JLEV)/2.0_JPRB)
       ELSEIF(NEWNORMT0 == 3)THEN
-        SPVOR(JLEV,INM)=ZMFACT*SIDELP(JLEV)/_TWO_
-        SPDIV(JLEV,INM)=_ZERO_
+        SPVOR(JLEV,INM)=ZMFACT*SIDELP(JLEV)/2.0_JPRB
+        SPDIV(JLEV,INM)=0.0_JPRB
       ENDIF
       IF(NEWNORMT0 == 1) THEN
-        SPT(JLEV,INM)=ZMFACT*RCPD*SIDELP(JLEV)/SITR/_TWO_
+        SPT(JLEV,INM)=ZMFACT*RCPD*SIDELP(JLEV)/SITR/2.0_JPRB
       ELSEIF(NEWNORMT0 == 2 .OR. NEWNORMT0 == 3) THEN
-        SPT(JLEV,INM)=_ZERO_
+        SPT(JLEV,INM)=0.0_JPRB
       ENDIF
-      SPQ(JLEV,INM)=_ZERO_
+      SPQ(JLEV,INM)=0.0_JPRB
 
     ENDDO
   ENDDO
@@ -120,22 +126,21 @@ DO JMLOC=1,NUMP
     IN=INT(JN/4)
     ZMFACT=REAL(2**(MIN(1,IM)),JPRB)*REAL(2**(MIN(1,IN)),JPRB)
     IF(NEWNORMT0 == 1) THEN
-      SPSP(INM)=ZMFACT*SIRPRG/SIRPRN/_TWO_
+      SPSP(INM)=ZMFACT*SIRPRG/SIRPRN/2.0_JPRB
     ELSEIF(NEWNORMT0 == 2 .OR. NEWNORMT0 == 3) THEN
-      SPSP(INM)=_ZERO_
+      SPSP(INM)=0.0_JPRB
     ENDIF
   ENDDO
 ENDDO
 
-
 IF(NEWNORMT0 == 1 .OR. NEWNORMT0 == 2)THEN
   DO JLEV=1,NFLEVG
-    SPUB(JLEV)=SIDELP(JLEV)/_TWO_
-    SPVB(JLEV)=SIDELP(JLEV)/_TWO_
+    SPUB(JLEV)=SIDELP(JLEV)/2.0_JPRB
+    SPVB(JLEV)=SIDELP(JLEV)/2.0_JPRB
   ENDDO
 ELSEIF(NEWNORMT0 == 3)THEN
-  SPUB(:)=_ZERO_
-  SPVB(:)=_ZERO_
+  SPUB(:)=0.0_JPRB
+  SPVB(:)=0.0_JPRB
 ENDIF
 
 !     ------------------------------------------------------------
@@ -143,13 +148,13 @@ ENDIF
 !*    2. Initialize scalar product array.
 !     -----------------------------------
 
-CALL ALLOCATE_CTLVEC(ZNEWSCALP)
-CALL CAININ(ZNEWSCALP)
+CALL ALLOCATE_CTLVEC(YL_ZNEWSCALP)
+CALL CAININ(YL_ZNEWSCALP)
 
 !*    2.1 Check positivness.
 
-IF (MINVAL(SCALP_DV%data)<_ZERO_) THEN
-  WRITE(UNIT=NULOUT,FMT='('' SCALP_DV NEGATIVE '')')
+IF (MINVAL(YSCALP%data)<0.0_JPRB) THEN
+  WRITE(UNIT=NULOUT,FMT='('' YSCALP NEGATIVE '')')
   CALL ABOR1('ECHNORM')
 ENDIF
 !     ------------------------------------------------------------
@@ -158,12 +163,12 @@ ENDIF
 !            PVOUT=E_NEW(-1/2)*E(1/2)*PVIN
 !        where E represents the SCALP weights.
 
-ZNEWSCALP%data = SQRT(ABS(ZNEWSCALP%data))
-CALL INVERSE(ZNEWSCALP)
+YL_ZNEWSCALP%data = SQRT(ABS(YL_ZNEWSCALP%data))
+CALL INVERSE(YL_ZNEWSCALP)
 
-PVOUT%data = SQRT(SCALP_DV%data) * ZNEWSCALP%data *PVIN%data
+YD_PVOUT%data = SQRT(YSCALP%data) * YL_ZNEWSCALP%data *YD_PVIN%data
 
-CALL DEALLOCATE_CTLVEC(ZNEWSCALP)
+CALL DEALLOCATE_CTLVEC(YL_ZNEWSCALP)
 !     ------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('ECHNORM',1,ZHOOK_HANDLE)
 END SUBROUTINE ECHNORM

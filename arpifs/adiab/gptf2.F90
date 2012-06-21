@@ -1,10 +1,10 @@
 SUBROUTINE GPTF2(&
  ! --- INPUT ---------------------------------------------------------
- &KST,KEN,LDFSTEP,&
+ & KST,KEN,LDFSTEP,&
  ! --- INPUT-OUTPUT --------------------------------------------------
- &PGMV,PGMVS,PGFL,&
+ & PGMV,PGMVS,PGFL,&
  ! --- INPUT-TEST ----------------------------------------------------
- &CDLOCK)
+ & CDLOCK)  
 
 !**** *GPTF2* - Timefilter part 2
 
@@ -69,9 +69,11 @@ SUBROUTINE GPTF2(&
 !      Modified 02-09-30 by P. Smolikova (variable d4 in NH)
 !      Modified 13-11-02 K. YESSAD : cleanings + improve vectorization.
 !      Modified 2003-07-17 C. Fischer - psvdauxt0* come from pgmv
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NFTHER   ,NPROMA
 USE YOMDYN   , ONLY : REPS2    ,REPSM2
@@ -84,29 +86,29 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 
 IMPLICIT NONE
 
-
 ! * INPUT:
-INTEGER_M,INTENT(IN) :: KST
-INTEGER_M,INTENT(IN) :: KEN
-LOGICAL,INTENT(IN) :: LDFSTEP
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KEN 
+LOGICAL           ,INTENT(IN)    :: LDFSTEP 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
+CHARACTER(LEN=5)  ,INTENT(IN)    :: CDLOCK 
 ! * INPUT/OUTPUT:
-REAL_B,INTENT(INOUT)  :: PGMV (NPROMA,NFLEVG,NDIMGMV)
-REAL_B,INTENT(INOUT)  :: PGMVS(NPROMA,NDIMGMVS)
-REAL_B,INTENT(INOUT)  :: PGFL(NPROMA,NFLEVG,YGFL%NDIM)
-
 ! * INPUT-TEST:
-CHARACTER*5,INTENT(IN) :: CDLOCK
-
 !     ------------------------------------------------------------------
 
 ! * LOCAL VARIABLES:
-INTEGER_M :: JL,JGFL,JK
+INTEGER(KIND=JPIM) :: JL,JGFL,JK
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
+IF (LHOOK) CALL DR_HOOK('GPTF2',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'GPTF2') CALL ABOR1('GPTF2: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -212,7 +214,7 @@ ELSE
       DO JK=1,NFLEVG
         DO JL=KST,KEN
           PGFL(JL,JK,YGFLC(JGFL)%MP9) = PGFL(JL,JK,YGFLC(JGFL)%MP9)+&
-           &REPSM2*PGFL(JL,JK,YGFLC(JGFL)%MP)
+           & REPSM2*PGFL(JL,JK,YGFLC(JGFL)%MP)  
         ENDDO
       ENDDO
     ENDDO
@@ -232,7 +234,7 @@ ELSE
         DO JK=1,NFLEVG
           DO JL=KST,KEN
             PGMV(JL,JK,YT9%MSVDAUX)  = PGMV(JL,JK,YT9%MSVDAUX)+&
-             & REPSM2*PGMV(JL,JK,YAUX%MSVDAUX)
+             & REPSM2*PGMV(JL,JK,YAUX%MSVDAUX)  
           ENDDO
         ENDDO
       ENDIF
@@ -250,5 +252,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('GPTF2',1,ZHOOK_HANDLE)
 END SUBROUTINE GPTF2

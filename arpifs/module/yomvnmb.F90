@@ -1,19 +1,16 @@
 MODULE YOMVNMB
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARCMA
-
 
 IMPLICIT NONE
 
 SAVE
 
-
 !*     YOMVNMB - CMA VARIABLE NUMBERING
 
 !        D. VASILJEVIC   ECMWF     15/09/94
-
 
 !     NAME        TYPE                   MEANING
 !     ----        ----                   -------
@@ -89,8 +86,8 @@ SAVE
 !     NVNUMB( 68)   I     LAYER OZONE
 !     NVNUMB( 69)   I     HEIGHT
 
-INTEGER_M :: NOVARIB  ,NVNUMAX
-INTEGER_M :: NVNUMB(JPMXVAR)
+INTEGER(KIND=JPIM) :: NOVARIB  ,NVNUMAX
+INTEGER(KIND=JPIM) :: NVNUMB(JPMXVAR)
 
 !-----------------------------------------------------------------------
 

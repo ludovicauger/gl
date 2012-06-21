@@ -1,6 +1,6 @@
 SUBROUTINE cma2cma(log_io,input, output,ddrlength,error_code)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMPARALLEL, ONLY : MYPROC
 USE YOMSIZEOF, ONLY : SIZEOF_INT,SIZEOF_REAL
@@ -11,10 +11,10 @@ USE YOMCMDDR , ONLY : NCD1CT   ,NCD1CD   ,NCD1OD   ,NCD1TO
 IMPLICIT NONE
 
 
-INTEGER_M, intent(in) :: log_io
-INTEGER_M, intent(in) :: input, output
-INTEGER_M, intent(in) :: ddrlength
-INTEGER_M, intent(out):: error_code
+INTEGER(KIND=JPIM), intent(in) :: log_io
+INTEGER(KIND=JPIM), intent(in) :: input, output
+INTEGER(KIND=JPIM), intent(in) :: ddrlength
+INTEGER(KIND=JPIM), intent(out):: error_code
 
 
 
@@ -24,16 +24,16 @@ INTERFACE
 #include "memory_usage.h"
 END INTERFACE
 
-INTEGER_M :: j, cmanobs, report_len, p_ddr1, iobuflen
-INTEGER_M :: inbuflen
-REAL_B :: DDRS(ddrlength)
-REAL_B :: REPORT(maxreplen)
-INTEGER_M, allocatable :: IOBUF(:)
-INTEGER_M :: Creation_Time, Creation_Date
+INTEGER(KIND=JPIM) :: j, cmanobs, report_len, p_ddr1, iobuflen
+INTEGER(KIND=JPIM) :: inbuflen
+REAL(KIND=JPRB) :: DDRS(ddrlength)
+REAL(KIND=JPRB) :: REPORT(maxreplen)
+INTEGER(KIND=JPIM), allocatable :: IOBUF(:)
+INTEGER(KIND=JPIM) :: Creation_Time, Creation_Date
 character CLTIM*8, CLTIME*6
 character CLDAT*8, CLDATE*6
 logical EOF
-INTEGER_M :: itime(8)
+INTEGER(KIND=JPIM) :: itime(8)
 
 if (myproc == 1) write(NULOUT,*)'=== CMA2CMA ==='
 

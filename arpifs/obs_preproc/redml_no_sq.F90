@@ -43,23 +43,19 @@ SUBROUTINE REDML_NO_SQ(KLEN)
 !        REDOR   - FIND REDUNDANT REPORTS OF OTHER OBS.TYPE
 !        SELEC   - MAKE LEVEL SELECTION
 
-
 !**   MODIFICATIONS
 !     -------------
-!
+
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMSCC   , ONLY : LSCDPR
 USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,NSETOT
-USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NSHSCD   ,&
-            &         NABSCD   ,NSHRED   ,NATSHS   ,NDRIBU   ,&
-            &         NTEMP    ,NSYRCD   ,NPILOT   ,NPAOB
-USE YOMNMEV  , ONLY : NR1EVENT
+USE YOMCOCTP , ONLY :    &
+ & NTEMP    ,NPILOT     
 USE YOMDB
 USE YOMOBS
 USE YOMANCS  , ONLY : RDEGREES
@@ -67,25 +63,31 @@ USE ecsort   , ONLY : keysort
 
 IMPLICIT NONE
 
-REAL_B   ,allocatable  :: ZGLMLR(:,:)
-REAL_B   , ALLOCATABLE :: ZKEY  (:,:)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
+REAL(KIND=JPRB)   ,allocatable  :: ZGLMLR(:,:)
+REAL(KIND=JPRB)   , ALLOCATABLE :: ZKEY  (:,:)
 
-INTEGER_M, PARAMETER   :: icolumns0=7,ipo=1,idt0=2,itm0=3,ilt=4,iln=5,icom=6,irn0=7
+INTEGER(KIND=JPIM), PARAMETER   :: icolumns0=7,ipo=1,idt0=2,itm0=3,ilt=4,iln=5,icom=6,irn0=7
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KLEN
-
-INTEGER_M :: IRSTA(4)
+INTEGER(KIND=JPIM) :: IRSTA(4)
 !INTEGER_M :: mkey(3), isize, iret
-INTEGER_M :: mkey(2), isize, iret
+INTEGER(KIND=JPIM) :: I_MKEY(2), isize, iret
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ICDTYP, ICMOCH, ICOUNT, IOBS, IOBTYP, &
-             &JOBS, ILEN, IGLMLR, INGLMLR, INADA, ICMONM, JPR
+INTEGER(KIND=JPIM) :: ICDTYP, ICMOCH, ICOUNT, IOBS, IOBTYP, &
+ & JOBS, ILEN, IGLMLR, INGLMLR, INADA, ICMONM, JPR  
 
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLOCAL
 LOGICAL :: LL_PRINT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "ngenada.intfb.h"
+#include "ngersta.intfb.h"
+#include "redor.intfb.h"
+#include "reset.intfb.h"
+#include "selec.intfb.h"
+#include "stord.intfb.h"
+#include "thin_red_presort.intfb.h"
 
 #include "fcobs.h"
 
@@ -96,6 +98,7 @@ LOGICAL :: LL_PRINT
 !        0.       INITIALIZE
 !                 ----------
 
+IF (LHOOK) CALL DR_HOOK('REDML_NO_SQ',0,ZHOOK_HANDLE)
 IF(LSCDPR) THEN
   WRITE(NULOUT,'(''     TEMP/PILOT REDUNDANCY (LEVEL SELECTION) CHECK '')')
 ENDIF
@@ -110,7 +113,7 @@ ILEN = KLEN
 
 ALLOCATE(ZKEY (ILEN,icolumns0))
 CALL THIN_RED_PRESORT(ILEN,'REDML',ZKEY,icolumns0,&
-                     &IPO,IDT0,ITM0,ILT,ILN,ICOM,IRN0 )
+ & IPO,IDT0,ITM0,ILT,ILN,ICOM,IRN0 )  
 
 !*
 !     ------------------------------------------------------------------
@@ -153,8 +156,8 @@ ENDDO OBS_LOOP1
 !*          2.0   INFORM
 
 !IF(LSCDPR) THEN
-  WRITE(NULOUT,'('' *** NO. OF ACTIVE TEMP/PILOT REPORTS:'',I10)') IGLMLR
-  CALL FLUSH(NULOUT)
+WRITE(NULOUT,'('' *** NO. OF ACTIVE TEMP/PILOT REPORTS:'',I10)') IGLMLR
+CALL FLUSH(NULOUT)
 !ENDIF
 INGLMLR = IGLMLR
 IF(INGLMLR == 0)  GO TO 7
@@ -166,7 +169,7 @@ ALLOCATE(ZGLMLR(3,INGLMLR))
 IF(LSCDPR) THEN
   WRITE(NULOUT,9990) 'ZGLMLR   ',SIZE(ZGLMLR   ),SHAPE(ZGLMLR   )
 ENDIF
-ZGLMLR(:,:) = _ZERO_
+ZGLMLR(:,:) = 0.0_JPRB
 
 !*          2.5        FORMAT
 
@@ -234,31 +237,30 @@ ENDIF
 IF(LL_PRINT) THEN
   WRITE(NULOUT,'('' REDML_NO_SQ; ZKEY'')')
   DO JPR=1,ILEN
-  WRITE(NULOUT,'('' '',I6,1X,6(F15.2,1X))') JPR,&
-       &ZKEY(JPR,2),ZKEY(JPR,3),&
-       &ZKEY(JPR,4),ZKEY(JPR,5),&
-       &ZKEY(JPR,6),&
-       &ZKEY(JPR,7)
+    WRITE(NULOUT,'('' '',I6,1X,6(F15.2,1X))') JPR,&
+     & ZKEY(JPR,2),ZKEY(JPR,3),&
+     & ZKEY(JPR,4),ZKEY(JPR,5),&
+     & ZKEY(JPR,6),&
+     & ZKEY(JPR,7)  
   ENDDO
   CALL FLUSH(NULOUT)
 ENDIF
 
-mkey(1) = 2
-mkey(2) = 3
+I_MKEY(1) = 2
+I_MKEY(2) = 3
 !mkey(3) = 4
 isize = INGLMLR
-CALL KEYSORT(iret, ZGLMLR, isize,multikey=mkey, transposed=.TRUE.)
+CALL KEYSORT(iret, ZGLMLR, isize,multikey=I_MKEY, transposed=.TRUE.)
 
 IF(LL_PRINT) THEN
   WRITE(NULOUT,'('' REDML_NO_SQ; ZGLMLR '')')
   DO JPR=1,INGLMLR
     IOBS = ZGLMLR(1,JPR)
     WRITE(NULOUT,'('' '',I5,1X,2(F15.2,1x))') JPR,&
-    &ROBHDR(IOBS,MDBLAT)*RDEGREES,ROBHDR(IOBS,MDBLON)*RDEGREES
+     & ROBHDR(IOBS,MDBLAT)*RDEGREES,ROBHDR(IOBS,MDBLON)*RDEGREES  
   ENDDO
   CALL FLUSH(NULOUT)
 ENDIF
-
 
 !*
 !     ------------------------------------------------------------------
@@ -283,7 +285,6 @@ OBS_LOOP3: DO JOBS = 1, INGLMLR
   IF(IOBTYP /= NTEMP  .AND. IOBTYP /= NPILOT) CYCLE OBS_LOOP3
 
 !*          5.5   FIND OUT HEADER INFO
-
 
   ICMOCH = MOBHDR(IOBS,MDBOCH)
   ICDTYP = IBITS(ICMOCH,NCDTBP,NCDTOC)
@@ -357,5 +358,5 @@ DEALLOCATE(ZGLMLR)
 !                ------
 7 CONTINUE
 DEALLOCATE(ZKEY )
-RETURN
+IF (LHOOK) CALL DR_HOOK('REDML_NO_SQ',1,ZHOOK_HANDLE)
 END SUBROUTINE REDML_NO_SQ

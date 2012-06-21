@@ -41,40 +41,36 @@ SUBROUTINE SUGWD(KULOUT,KLEV,PVAH,PVBH)
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 90-01-01       ALSO : 95-01-20
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOEPHY   , ONLY : LEPHYS
 USE YOEGWD   , ONLY : NKTOPG   ,GFRCRIT  ,GRCRIT   ,GVCRIT   ,&
-            &GKDRAG   ,GKWAKE   ,GHMAX    ,GRAHILO  ,GSIGCR   ,&
-            &GSSEC    ,GTSEC    ,GVSEC    ,NGWDLIM  ,GTENLIM
-
+ & GKDRAG   ,GKWAKE   ,GHMAX    ,GRAHILO  ,GSIGCR   ,&
+ & GSSEC    ,GTSEC    ,GVSEC    ,NGWDLIM  ,GTENLIM  
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KLEV
-INTEGER_M :: KULOUT
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVAH(KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVBH(KLEV+1) 
 !      ----------------------------------------------------------------
 
-REAL_B :: PVAH(KLEV+1),PVBH(KLEV+1)
+INTEGER(KIND=JPIM) :: JK
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JK
+REAL(KIND=JPRB) :: ZPM1R, ZPR, ZSIGT, ZPLIM
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZPM1R, ZPR, ZSIGT, ZPLIM
-
+#include "abor1.intfb.h"
 
 !*       1.    SET THE VALUES OF THE PARAMETERS
 !              --------------------------------
 
-
+IF (LHOOK) CALL DR_HOOK('SUGWD',0,ZHOOK_HANDLE)
 GHMAX=10000._JPRB
 
 ZSIGT=0.94_JPRB
@@ -86,7 +82,7 @@ ZPR  =80000._JPRB
 NKTOPG=KLEV
 
 DO JK=KLEV,1,-1
-  ZPM1R=_HALF_*(PVAH(JK)+PVAH(JK+1)+ZPR*(PVBH(JK)+PVBH(JK+1)))
+  ZPM1R=0.5_JPRB*(PVAH(JK)+PVAH(JK+1)+ZPR*(PVBH(JK)+PVBH(JK+1)))
   IF((ZPM1R/ZPR) >= ZSIGT)THEN
     NKTOPG=JK
   ENDIF
@@ -103,12 +99,10 @@ GFRCRIT=0.5_JPRB
 GRAHILO=1._JPRB
 GVCRIT =0._JPRB
 
-
 !      ----------------------------------------------------------------
 
 !*       2.    SET VALUES OF SECURITY PARAMETERS
 !              ---------------------------------
-
 
 GVSEC=0.10_JPRB
 GSSEC=1.E-12_JPRB
@@ -129,7 +123,7 @@ ENDIF
 
 NGWDLIM=0
 DO JK=1,KLEV
-  IF(_HALF_*(PVAH(JK)+PVAH(JK+1)) >= ZPLIM) THEN
+  IF(0.5_JPRB*(PVAH(JK)+PVAH(JK+1)) >= ZPLIM) THEN
     NGWDLIM=JK
     EXIT
   ENDIF
@@ -145,12 +139,12 @@ WRITE(KULOUT,*) ' SUGWD: NGWDLIM=',NGWDLIM
 ! SECURITY CHECK
 IF(PVBH(NGWDLIM+1) > 1.E-12_JPRB ) THEN
   CALL ABOR1(' SUGWD: level NGWDLIM not a pure pressure level. &
-      & Decrease ZPLIM in SUGWD!')
+   & Decrease ZPLIM in SUGWD!')  
 ENDIF
 
 ! WIND TENDENCIES LIMITED TO LESS OR EQUAL TO 20.m/s per hour
 GTENLIM=20.0_JPRB/3600.0_JPRB
 WRITE(KULOUT,*) ' SUGWD: GTENLIM=',GTENLIM
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUGWD',1,ZHOOK_HANDLE)
 END SUBROUTINE SUGWD

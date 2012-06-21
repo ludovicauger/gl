@@ -6,7 +6,6 @@ SUBROUTINE GSTATS_LABEL_IFS
 !     --------
 !     Set up GSTATS labels for IFS  
 
-
 !**   INTERFACE.
 !     ----------
 !       *CALL* *GSTATS_LABEL_IFS*
@@ -14,13 +13,11 @@ SUBROUTINE GSTATS_LABEL_IFS
 !        EXPLICIT ARGUMENTS     None
 !        --------------------
 
-
 !        IMPLICIT ARGUMENTS
 !        --------------------
 
 !     METHOD.
 !     -------
-
 
 !     EXTERNALS.   
 !     ----------   
@@ -36,11 +33,15 @@ SUBROUTINE GSTATS_LABEL_IFS
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 98-11-15
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !   counters 0 to 50 :  IFS computations
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GSTATS_LABEL_IFS',0,ZHOOK_HANDLE)
 CALL GSTATS_LABEL(0 ,'CNT0     - COMPLETE EXECUTION')
 CALL GSTATS_LABEL(1 ,'CNT4     - FORWARD INTEGRATION')
 CALL GSTATS_LABEL(8 ,'SCAN2MDM - GRID-POINT DYNAMICS')
@@ -100,8 +101,8 @@ CALL GSTATS_LABEL(88,'SCAN2MTL - S-L COMM. PART 2')
 CALL GSTATS_LABEL(89,'SCAN2MDM - S-L COMM. PART 2')
 CALL GSTATS_LABEL(90,'OBSV     - COMM.')
 CALL GSTATS_LABEL(91,'OBSVTL   - COMM.')
-CALL GSTATS_LABEL(93,'OBSHOR   - COMM. OF OBS.EQ.')
-CALL GSTATS_LABEL(94,'OBSHORAD - COMM. OF OBS.EQ.')
+CALL GSTATS_LABEL(93,'OBSHOR   - COMM. OF OBS == ')
+CALL GSTATS_LABEL(94,'OBSHORAD - COMM. OF OBS == ')
 
 !   counters 101 to 200 :  trans package    
 CALL GSTATS_LABEL(106,'FTDIR_CTL    - DIRECT FOURIER TRANSFORM')
@@ -125,8 +126,6 @@ CALL GSTATS_LABEL(190,'SUTRLE       - COMMUNICATE LEG.POL.')
 !     to be added
 
 !   counters 201 to 250 :  additional computations
-
-
 
 !   counters 251 to 300 :  additional message passing 
 
@@ -205,7 +204,6 @@ CALL GSTATS_LABEL(687,'MPI IN SUGRIDUG 2          ')
 CALL GSTATS_LABEL(688,'MPI IN WROUTGPGB           ')
 CALL GSTATS_LABEL(689,'MPI IN WROUTSPGB           ')
 CALL GSTATS_LABEL(690,'ALLTOALLV IN READ_SPEC ')
-
 
 ! barrier counter 700 ---> 800
 
@@ -668,6 +666,7 @@ CALL GSTATS_LABEL(1876,' DRESDDH zeroing ')
 CALL GSTATS_LABEL(1878,' PPSYDH ')
 CALL GSTATS_LABEL(1883,' PRECOND ')
 CALL GSTATS_LABEL(1885,' SIM4D fin ')
+IF (LHOOK) CALL DR_HOOK('GSTATS_LABEL_IFS',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 

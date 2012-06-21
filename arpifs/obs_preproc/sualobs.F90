@@ -38,64 +38,66 @@ SUBROUTINE SUALOBS
 !             F. Taillefer   97-10-09: allocation of model errors at the obs.
 !                                      point (moved from SUALGES)
 !             Pedro Viterbo  99-09-01: Surface tiles arrays
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !    -------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMLUN   , ONLY : NULOUT   ,NULERR
+USE YOMLUN   , ONLY : NULOUT   
 USE YOMCT0   , ONLY : LCANARI  ,LSIMOB   ,LALLOPR
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMDIMO  , ONLY : NOBTOT   ,NOBNTV   ,NOBTOV   ,&
-                     &NOBSCA   ,NMXSET
+ & NOBSCA   ,NMXSET  
 USE YOMOBA   , ONLY : ROBDD1   ,ROBDD2   ,MOBDD1   ,&
-                     &MOBDD2   ,COBDD1   ,COBDD2
-USE YOMECTAB , ONLY : MPROMOBS
+ & MOBDD2     
 USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MMXBDY   ,MTSLSET
 USE YOMMVO   , ONLY : GOMU     ,GOMV     ,GOMT     ,GOMQ     ,&
-                     &GOMO3    ,GOMCLW   ,GOMCIW   ,GOMCC    ,&
-                     &GOMU5    ,GOMV5    ,GOMT5    ,GOMQ5    ,&
-                     &GOMO35   ,GOMCLW5  ,GOMCIW5  ,GOMCC5   ,&
-                     &GOSP     ,GOSTS    ,GOSST    ,&
-                     &GOSWS    ,GOSSN    ,GOSZ0    ,GOSWL    ,GOSP5    ,&
-                     &GOSTS5   ,GOSWS5   ,GOSSN5   ,GOSZ05   ,GOSWL5   ,&
-                     &GSMU     ,GSMV     ,GSMT     ,GSMQ     ,&
-                     &GSMO3    ,GSMCLW   ,GSMCIW   ,GSMCC    ,&
-                     &GSMU5    ,GSMV5    ,GSMT5    ,GSMQ5    ,&
-                     &GSMO35   ,GSMCLW5  ,GSMCIW5  ,GSMCC5   ,&
-                     &GSSP     ,GSSTS    ,&
-                     &GSSWS    ,GSSSN    ,GSSZ0    ,GSSWL    ,GSSUL    ,&
-                     &GSSVL    ,GSSP5    ,GSSTS5   ,GSSWS5   ,GSSSN5   ,&
-                     &GSSZ05   ,GSSWL5   ,GSSUL5   ,GSSVL5   ,GSCU     ,&
-                     &GSCV     ,GSCT     ,GSCQ     ,GSCPS    ,GSCTS    ,&
-                     &GSCZ0    ,GSCU5    ,GSCV5    ,GSCT5    ,GSCQ5    ,&
-                     &GSCPS5   ,GSCTS5   ,GSCZ05   ,&
-                     &LGOMU    ,LGOMV    ,LGOMT    ,LGOMQ    ,&
-                     &LGOMO3   ,LGOMCLW  ,LGOMCIW  ,LGOMCC   ,&
-                     &LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ    ,&
-                     &LGSMO3   ,LGSMCLW  ,LGSMCIW  ,LGSMCC
+ & GOMO3    ,GOMCLW   ,GOMCIW   ,GOMCC    ,&
+ & GOMU5    ,GOMV5    ,GOMT5    ,GOMQ5    ,&
+ & GOMO35   ,GOMCLW5  ,GOMCIW5  ,GOMCC5   ,&
+ & GOSP     ,GOSTS    ,GOSST    ,&
+ & GOSWS    ,GOSSN    ,GOSZ0    ,GOSWL    ,GOSP5    ,&
+ & GOSTS5   ,GOSWS5   ,GOSSN5   ,GOSZ05   ,GOSWL5   ,&
+ & GSMU     ,GSMV     ,GSMT     ,GSMQ     ,&
+ & GSMO3    ,GSMCLW   ,GSMCIW   ,GSMCC    ,&
+ & GSMU5    ,GSMV5    ,GSMT5    ,GSMQ5    ,&
+ & GSMO35   ,GSMCLW5  ,GSMCIW5  ,GSMCC5   ,&
+ & GSSP     ,GSSTS    ,&
+ & GSSWS    ,GSSSN    ,GSSZ0    ,GSSWL    ,GSSUL    ,&
+ & GSSVL    ,GSSP5    ,GSSTS5   ,GSSWS5   ,GSSSN5   ,&
+ & GSSZ05   ,GSSWL5   ,GSSUL5   ,GSSVL5   ,GSCU     ,&
+ & GSCV     ,GSCT     ,GSCQ     ,GSCPS    ,GSCTS    ,&
+ & GSCZ0    ,GSCU5    ,GSCV5    ,GSCT5    ,GSCQ5    ,&
+ & GSCPS5   ,GSCTS5   ,GSCZ05   ,&
+ & LGOMU    ,LGOMV    ,LGOMT    ,LGOMQ    ,&
+ & LGOMO3   ,LGOMCLW  ,LGOMCIW  ,LGOMCC   ,&
+ & LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ    ,&
+ & LGSMO3   ,LGSMCLW  ,LGSMCIW  ,LGSMCC  
 USE YOMCTOBS , ONLY : ECALBE   ,ECCORI   ,ECEMIS   ,ECLSMA   ,&
-                     &ECOROG   ,ECVEGE   ,ECPRWA   ,ECPRSN   ,ECARG    ,&
-                     &ECSAB    ,ECHV     ,ECZ0H    ,ECDL     ,ECDM     ,&
-                     &ECCLITS  ,ECCLITP  ,ECCLIWS  ,ECCLIWP  ,ECCLISN  ,&
-                     &ECCVH    ,ECCVL    ,ECTVH    ,ECTVL    ,ECCI
+ & ECOROG   ,ECVEGE   ,ECPRWA   ,ECPRSN   ,ECARG    ,&
+ & ECSAB    ,ECHV     ,ECZ0H    ,ECDL     ,ECDM     ,&
+ & ECCLITS  ,ECCLISN  ,&
+ & ECCVH    ,ECCVL    ,ECTVH    ,ECTVL    ,ECCI  
 USE QARBUR   , ONLY : EMMZ     ,EMMH     ,EMMST    , EMMSN   ,&
-                     &EMMT2    ,EMMH2    ,EMMV1 
+ & EMMT2    ,EMMH2    ,EMMV1   
 USE YOMPHY   , ONLY : LSOLV
 USE YOMVRTL  , ONLY : LOBSTL
 USE YOMCMDDR , ONLY : NLEND1I  ,NLEND1R  ,NLEND2I  ,NLEND2R
 
-
 IMPLICIT NONE
 
-INTEGER_M :: IU
+INTEGER(KIND=JPIM) :: IU
 
 LOGICAL :: LLP
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !    -------------------------------------------------------------------
 !*          1.   OBS ARRAYS AND ITS RELATED TABLES
 !                ---------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUALOBS',0,ZHOOK_HANDLE)
 LLP = LALLOPR
 IU = NULOUT
 
@@ -455,5 +457,5 @@ ENDIF
 !    -------------------------------------------------------------------
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 !    -------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUALOBS',1,ZHOOK_HANDLE)
 END SUBROUTINE SUALOBS

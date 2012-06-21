@@ -13,7 +13,6 @@ SUBROUTINE WRINC
 !        Explicit arguments :      none
 !        --------------------
 
-
 !        Implicit arguments :      The state varaibles of the model
 !        --------------------
 
@@ -23,7 +22,6 @@ SUBROUTINE WRINC
 
 !     Externals.
 !     ----------
-
 
 !     Reference.
 !     ----------
@@ -39,9 +37,11 @@ SUBROUTINE WRINC
 !        Modified : 95-06-06 L. Isaksen - Reordering of spectral arrays
 !        Modified : 96-08-01 M. Fisher  - Make I/O optional
 !                   99-07-15 M.Hamrud    Remove LIORINC=true
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LALLOPR
@@ -49,20 +49,19 @@ USE YOMDIM   , ONLY : NFLSUR   ,NSPEC2   ,NS3D     ,NS2D
 USE YOMSP    , ONLY : SPA3     ,SPA2
 USE YOMRINC  , ONLY : SPA3I    ,SPA2I
 
-
 IMPLICIT NONE
 
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLFIRST
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 DATA LLFIRST /.TRUE./
 
 !     ------------------------------------------------------------------
 
-
 !*       4.    SAVE INCREMENT IN MEMORY
 !              ------------------------
 
+IF (LHOOK) CALL DR_HOOK('WRINC',0,ZHOOK_HANDLE)
 IF (.NOT.ALLOCATED(SPA3I)) THEN
   ALLOCATE (SPA3I(NFLSUR,NSPEC2,NS3D))
   IF (LLFIRST.OR.LALLOPR) THEN
@@ -80,10 +79,9 @@ ENDIF
 SPA3I(:,:,:) = SPA3(:,:,:)
 SPA2I(:,:)   = SPA2(:,:)
 
-
 !     ------------------------------------------------------------------
 
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('WRINC',1,ZHOOK_HANDLE)
 END SUBROUTINE WRINC

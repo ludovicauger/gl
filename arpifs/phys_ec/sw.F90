@@ -1,14 +1,14 @@
 SUBROUTINE SW &
- &( KIDIA, KFDIA , KLON  , KLEV , KAER &
- &, PSCT , PCARDI, PPSOL , PALBD, PALBP , PWV, PQS &
- &, PRMU0, PCG   , PCLDSW, PDP  , POMEGA, POZ, PPMB &
- &, PTAU , PTAVE , PAER &
- &, PFDOWN, PFUP  &
- &, PCDOWN, PCUP  &
- &, PFDNN, PFDNV , PFUPN, PFUPV &
- &, PCDNN, PCDNV , PCUPN, PCUPV &
- &, PSUDU, PUVDF , PPARF &
- &)
+ & ( KIDIA, KFDIA , KLON  , KLEV , KAER,&
+ & PSCT , PCARDI, PPSOL , PALBD, PALBP , PWV, PQS,&
+ & PRMU0, PCG   , PCLDSW, PDP  , POMEGA, POZ, PPMB,&
+ & PTAU , PTAVE , PAER,&
+ & PFDOWN, PFUP,&
+ & PCDOWN, PCUP,&
+ & PFDNN, PFDNV , PFUPN, PFUPV,&
+ & PCDNN, PCDNV , PCUPN, PCUPV,&
+ & PSUDU, PUVDF , PPARF &
+ & )  
 
 !**** *SW* - COMPUTES THE SHORTWAVE RADIATION FLUXES.
 
@@ -22,7 +22,6 @@ SUBROUTINE SW &
 !     ----------
 
 !          *SW* IS CALLED FROM *RADLSW*
-
 
 !        IMPLICIT ARGUMENTS :
 !        --------------------
@@ -61,123 +60,129 @@ SUBROUTINE SW &
 !        99-05-25   JJMorcrette      Revised aerosols
 !        00-12-18   JJMorcrette      6 spectral intervals
 !        02-09-01   JJMorcrette      UV and PAR
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOERAD   , ONLY : NSW
-USE YOERDU   , ONLY : RCDAY
-
-
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KAER
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KLEV
-INTEGER_M :: KLON
-
-!     DUMMY REAL SCALARS
-REAL_B :: PCARDI
-REAL_B :: PSCT
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KAER 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSCT 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCARDI 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PPSOL(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBD(KLON,NSW) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBP(KLON,NSW) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PWV(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQS(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRMU0(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCG(KLON,NSW,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLDSW(KLON,KLEV) 
+REAL(KIND=JPRB)                  :: PDP(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POMEGA(KLON,NSW,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POZ(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PPMB(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAU(KLON,NSW,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAVE(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAER(KLON,6,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFDOWN(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFUP(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCDOWN(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCUP(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFDNN(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFDNV(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFUPN(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFUPV(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCDNN(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCDNV(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCUPN(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCUPV(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSUDU(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUVDF(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPARF(KLON) 
 !     ------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS
 !              ---------
 
-REAL_B :: PPSOL(KLON), PAER(KLON,6,KLEV),PRMU0(KLON)&
-  &,  PWV(KLON,KLEV),PQS(KLON,KLEV)
-
-REAL_B :: PALBD(KLON,NSW)      , PALBP(KLON,NSW)&
-  &,  PCG(KLON,NSW,KLEV)   , PCLDSW(KLON,KLEV)&
-  &,  PDP(KLON,KLEV)  &
-  &,  POMEGA(KLON,NSW,KLEV), POZ(KLON,KLEV)&
-  &,  PPMB(KLON,KLEV+1)&
-  &,  PTAU(KLON,NSW,KLEV)  , PTAVE(KLON,KLEV)
-
-REAL_B :: PFDOWN(KLON,KLEV+1), PFUP(KLON,KLEV+1)&
-  &,  PFUPV(KLON), PFUPN(KLON), PFDNV(KLON), PFDNN(KLON)&
-  &,  PCDOWN(KLON,KLEV+1), PCUP(KLON,KLEV+1)&
-  &,  PCUPV(KLON), PCUPN(KLON), PCDNV(KLON), PCDNN(KLON)&
-  &,  PSUDU(KLON), PUVDF(KLON), PPARF(KLON)
-
 !     ------------------------------------------------------------------
 
-!*       0.2   LOCAL ARRAYS
 !              ------------
 
-REAL_B :: ZAKI(KLON,2,NSW)&
-  &,  ZCLD(KLON,KLEV)    , ZCLEAR(KLON) &
-  &,  ZDSIG(KLON,KLEV)   , ZFACT(KLON)&
-  &,  ZFD(KLON,KLEV+1)   , ZCD(KLON,KLEV+1)&
-  &,  ZCDOWN(KLON,KLEV+1), ZCDNIR(KLON,KLEV+1), ZCDUVS(KLON,KLEV+1)&
-  &,  ZFDOWN(KLON,KLEV+1), ZFDNIR(KLON,KLEV+1), ZFDUVS(KLON,KLEV+1)&
-  &,  ZFU(KLON,KLEV+1)   , ZCU(KLON,KLEV+1)&
-  &,  ZCUP(KLON,KLEV+1)  , ZCUNIR(KLON,KLEV+1), ZCUUVS(KLON,KLEV+1)&
-  &,  ZFUP(KLON,KLEV+1)  , ZFUNIR(KLON,KLEV+1), ZFUUVS(KLON,KLEV+1)&
-  &,  ZRMU(KLON)         , ZSEC(KLON)         &
-  &,  ZSUDU1(KLON)       , ZSUDU2(KLON)       &
-  &,  ZSUDU1T(KLON)      , ZSUDU2T(KLON)      &
-  &,  ZUD(KLON,5,KLEV+1)
+REAL(KIND=JPRB) :: ZAKI(KLON,2,NSW)&
+ & ,  ZCLD(KLON,KLEV)    , ZCLEAR(KLON) &
+ & ,  ZDSIG(KLON,KLEV)   , ZFACT(KLON)&
+ & ,  ZFD(KLON,KLEV+1)   , ZCD(KLON,KLEV+1)&
+ & ,  ZCDOWN(KLON,KLEV+1), ZCDNIR(KLON,KLEV+1), ZCDUVS(KLON,KLEV+1)&
+ & ,  ZFDOWN(KLON,KLEV+1), ZFDNIR(KLON,KLEV+1), ZFDUVS(KLON,KLEV+1)&
+ & ,  ZFU(KLON,KLEV+1)   , ZCU(KLON,KLEV+1)&
+ & ,  ZCUP(KLON,KLEV+1)  , ZCUNIR(KLON,KLEV+1), ZCUUVS(KLON,KLEV+1)&
+ & ,  ZFUP(KLON,KLEV+1)  , ZFUNIR(KLON,KLEV+1), ZFUUVS(KLON,KLEV+1)&
+ & ,  ZRMU(KLON)         , ZSEC(KLON)         &
+ & ,  ZSUDU1(KLON)       , ZSUDU2(KLON)       &
+ & ,  ZSUDU1T(KLON)      , ZSUDU2T(KLON)      &
+ & ,  ZUD(KLON,5,KLEV+1)  
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: INU, JK, JKL, JL, JNU, INUVS, INUIR
+INTEGER(KIND=JPIM) ::  JK, JL, JNU, INUVS, INUIR
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZDCNET, ZDFNET
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "sw1s.intfb.h"
+#include "swni.intfb.h"
+#include "swu.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*         1.     ABSORBER AMOUNTS AND OTHER USEFUL QUANTITIES
 !                 --------------------------------------------
 
-CALL SWU ( KIDIA,KFDIA ,KLON  ,KLEV &
-         &, PSCT ,PCARDI,PCLDSW,PPMB ,PPSOL &
-         &, PRMU0,PTAVE ,PWV &
-         &, ZAKI ,ZCLD  ,ZCLEAR,ZDSIG,ZFACT,ZRMU,ZSEC,ZUD )
+IF (LHOOK) CALL DR_HOOK('SW',0,ZHOOK_HANDLE)
+CALL SWU ( KIDIA,KFDIA ,KLON  ,KLEV,&
+ & PSCT ,PCARDI,PCLDSW,PPMB ,PPSOL,&
+ & PRMU0,PTAVE ,PWV,&
+ & ZAKI ,ZCLD  ,ZCLEAR,ZDSIG,ZFACT,ZRMU,ZSEC,ZUD )  
 
 !     ------------------------------------------------------------------
 
 !*         2.     INTERVAL (0.185/0.25-0.68 MICRON): U.V. AND VISIBLE
 !                 ---------------------------------------------------
 
-IF (NSW.LE.4) THEN
+IF (NSW <= 4) THEN
   INUVS=1
   INUIR=2
-ELSE IF (NSW.EQ.6) THEN
+ELSEIF (NSW == 6) THEN
   INUVS=1
   INUIR=4
-END IF     
+ENDIF     
 
 DO JK = 1 , KLEV+1
   DO JL = KIDIA,KFDIA
-    ZFD(JL,JK) =_ZERO_
-    ZFU(JL,JK) =_ZERO_
-    ZCD(JL,JK) =_ZERO_
-    ZCU(JL,JK) =_ZERO_
+    ZFD(JL,JK) =0.0_JPRB
+    ZFU(JL,JK) =0.0_JPRB
+    ZCD(JL,JK) =0.0_JPRB
+    ZCU(JL,JK) =0.0_JPRB
   ENDDO
 ENDDO
 DO JL = KIDIA,KFDIA
-  ZSUDU1T(JL)=_ZERO_
-  PUVDF(JL)  =_ZERO_
-  PPARF(JL)  =_ZERO_
+  ZSUDU1T(JL)=0.0_JPRB
+  PUVDF(JL)  =0.0_JPRB
+  PPARF(JL)  =0.0_JPRB
 ENDDO
 
 DO JNU = INUVS , INUIR-1
 
   CALL SW1S &
-    &( KIDIA , KFDIA, KLON , KLEV , KAER  , JNU &
-    &,  PAER , PALBD , PALBP, PCG  , ZCLD , ZCLEAR &
-    &,  ZDSIG, POMEGA, POZ  , ZRMU , ZSEC , PTAU  , ZUD  &
-    &,  ZFDUVS,ZFUUVS, ZCDUVS,ZCUUVS, ZSUDU1 &
-    &)
+   & ( KIDIA , KFDIA, KLON , KLEV , KAER  , JNU,&
+   & PAER , PALBD , PALBP, PCG  , ZCLD , ZCLEAR,&
+   & ZDSIG, POMEGA, POZ  , ZRMU , ZSEC , PTAU  , ZUD,&
+   & ZFDUVS,ZFUUVS, ZCDUVS,ZCUUVS, ZSUDU1 &
+   & )  
 
   DO JK = 1 , KLEV+1
     DO JL = KIDIA,KFDIA
@@ -190,44 +195,43 @@ DO JNU = INUVS , INUIR-1
   DO JL = KIDIA,KFDIA
     ZSUDU1T(JL)=ZSUDU1T(JL)+ZSUDU1(JL)
   ENDDO
-!  
+
   IF (NSW == 6) THEN
     IF (JNU <= 2) THEN
       DO JL = KIDIA,KFDIA
         PUVDF(JL)=PUVDF(JL)+ZFDUVS(JL,1)
       ENDDO
-    ELSE IF (JNU == 3) THEN
+    ELSEIF (JNU == 3) THEN
       DO JL=KIDIA,KFDIA
         PPARF(JL)=PPARF(JL)+ZFDUVS(JL,1)
-      END DO
-    END IF    
-  END IF  
+      ENDDO
+    ENDIF    
+  ENDIF  
 ENDDO
 !     ------------------------------------------------------------------
 
 !*         3.     INTERVAL (0.68-4.00 MICRON): NEAR-INFRARED
 !                 ------------------------------------------
 
-
 DO JK = 1 , KLEV+1
   DO JL = KIDIA,KFDIA
-    ZFDOWN(JL,JK)=_ZERO_
-    ZFUP  (JL,JK)=_ZERO_
-    ZCDOWN(JL,JK)=_ZERO_
-    ZCUP  (JL,JK)=_ZERO_
-    ZSUDU2T(JL)  =_ZERO_
+    ZFDOWN(JL,JK)=0.0_JPRB
+    ZFUP  (JL,JK)=0.0_JPRB
+    ZCDOWN(JL,JK)=0.0_JPRB
+    ZCUP  (JL,JK)=0.0_JPRB
+    ZSUDU2T(JL)  =0.0_JPRB
   ENDDO
 ENDDO
 
 DO JNU = INUIR , NSW
 
   CALL SWNI &
-   &(  KIDIA ,KFDIA , KLON , KLEV , KAER , JNU &
-   &,  PAER  ,ZAKI  , PALBD, PALBP, PCG  , ZCLD, ZCLEAR &
-   &,  ZDSIG ,POMEGA, POZ  , ZRMU , ZSEC , PTAU, ZUD      &
-   &,  PWV   ,PQS &
-   &,  ZFDNIR,ZFUNIR,ZCDNIR,ZCUNIR,ZSUDU2 &
-   &)
+   & (  KIDIA ,KFDIA , KLON , KLEV , KAER , JNU,&
+   & PAER  ,ZAKI  , PALBD, PALBP, PCG  , ZCLD, ZCLEAR,&
+   & ZDSIG ,POMEGA, POZ  , ZRMU , ZSEC , PTAU, ZUD,&
+   & PWV   ,PQS,&
+   & ZFDNIR,ZFUNIR,ZCDNIR,ZCUNIR,ZSUDU2 &
+   & )  
 
   DO JK = 1 , KLEV+1
     DO JL = KIDIA,KFDIA
@@ -246,7 +250,6 @@ ENDDO
 
 !*         4.     FILL THE DIAGNOSTIC ARRAYS
 !                 --------------------------
-
 
 DO JL = KIDIA,KFDIA
   PFDNN(JL)=ZFDOWN(JL,1)*ZFACT(JL)
@@ -275,5 +278,5 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SW',1,ZHOOK_HANDLE)
 END SUBROUTINE SW

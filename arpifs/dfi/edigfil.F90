@@ -1,8 +1,8 @@
 SUBROUTINE EDIGFIL(KSTEP,KDIGLST,PDSPA3,PDSPD2D,PDSPA1,LDIAB)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NFLEVL   ,NFD2D    ,NFLSUR   ,NSPEC2   ,NS3D
 USE YOMCT0   , ONLY : LELAM
 USE YOMSP    , ONLY : SPA3     ,SPD2D
@@ -11,12 +11,10 @@ USE YOMMP    , ONLY : MYSETV   ,NBSETSP
 
 #ifdef DOC
 
-
 !     PURPOSE
 !     -------
 !      computation of digitally filtered initial fields within
 !      time loop: step-by-step summing up accumulated DFI vectors
-
 
 !     INTERFACE
 !     ---------
@@ -53,33 +51,27 @@ USE YOMMP    , ONLY : MYSETV   ,NBSETSP
 !         D. Giard: 95-02-23 adiabatic timestep & corresponding weights
 !         L. Isaksen : 95-06-06 reordering of spectral arrays
 !         D. Giard: 96-01-18 no more filtering of boundary fields
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDIGLST 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDSPA3(NFLSUR,NSPEC2,NS3D) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDSPD2D(NSPEC2,NFD2D) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDSPA1(NFLEVL,2) 
+LOGICAL           ,INTENT(IN)    :: LDIAB 
+INTEGER(KIND=JPIM) :: J, JF, JK
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KDIGLST
-INTEGER_M :: KSTEP
+REAL(KIND=JPRB) :: ZH
 
-!     DUMMY LOGICAL SCALARS
-LOGICAL LDIAB
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: J, JF, JK
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZH
-
-
-
-REAL_B :: PDSPA3(NFLSUR,NSPEC2,NS3D)
-REAL_B :: PDSPD2D(NSPEC2,NFD2D)
-REAL_B :: PDSPA1(NFLEVL,2),ZUVAVG(NFLEVL,2)
-
+REAL(KIND=JPRB) ::ZUVAVG(NFLEVL,2)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! Actual value of filter weights
+IF (LHOOK) CALL DR_HOOK('EDIGFIL',0,ZHOOK_HANDLE)
 IF (LDIAB) THEN
   IF (LRECURS) THEN
     ZH=HWOPF(KSTEP+KDIGLST+1)
@@ -126,5 +118,5 @@ DO JF=1,NS3D
 ENDDO
 CALL GSTATS(1094,1)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('EDIGFIL',1,ZHOOK_HANDLE)
 END SUBROUTINE EDIGFIL

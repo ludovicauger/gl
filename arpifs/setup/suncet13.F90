@@ -1,6 +1,7 @@
 SUBROUTINE SUNCET13(KNMAXN,KNMAXX,KNCMAX)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !**** *SUNCET13* - Computes NCMAX for a threshold of 1.E-13,
 !                  some stretching coefficients and some admissible truncations.
@@ -39,21 +40,23 @@ SUBROUTINE SUNCET13(KNMAXN,KNMAXX,KNCMAX)
 !     Modifications.
 !     --------------
 !        Original: MAY 1999.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 ! * INPUT:
-INTEGER_M, INTENT(IN) :: KNMAXN
-INTEGER_M, INTENT(IN) :: KNMAXX
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNMAXN 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNMAXX 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KNCMAX(KNMAXN:KNMAXX,6) 
 ! * OUTPUT:
-INTEGER_M, INTENT(OUT) :: KNCMAX(KNMAXN:KNMAXX,6)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ------------------------------------------------------------------
 
 ! * c=1.5
 
+IF (LHOOK) CALL DR_HOOK('SUNCET13',0,ZHOOK_HANDLE)
 KNCMAX( 20,1)=  47
 KNCMAX( 23,1)=  52
 KNCMAX( 25,1)=  59
@@ -376,5 +379,5 @@ KNCMAX(332,6)=1457
 
 ! ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUNCET13',1,ZHOOK_HANDLE)
 END SUBROUTINE SUNCET13

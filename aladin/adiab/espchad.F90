@@ -1,8 +1,7 @@
 SUBROUTINE ESPCHAD(CDCONF)
 
-
-#include "tsmbkind.h"
-
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 #ifdef DOC
 
@@ -45,30 +44,29 @@ SUBROUTINE ESPCHAD(CDCONF)
 !     --------------
 !        Original : 95-07-27
 !        Modified : 96-02-15 Multitasking along M
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     -----------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
+CHARACTER(LEN=1)                 :: CDCONF ! UNDETERMINED INTENT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "espcmad.intfb.h"
 
-CHARACTER*1 CDCONF
-EXTERNAL ESPCMAD
-
-!     LOCAL INTEGER SCALARS
 
 !     ------------------------------------------------------------------
 
 !*       1.    CALL SPECTRAL COMPUTAIONS.
 !              --------------------------
 
-
 !        1.0  Spectral computations multitasked on N
 
+IF (LHOOK) CALL DR_HOOK('ESPCHAD',0,ZHOOK_HANDLE)
 CALL ESPCMAD(CDCONF)
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('ESPCHAD',1,ZHOOK_HANDLE)
 END SUBROUTINE ESPCHAD

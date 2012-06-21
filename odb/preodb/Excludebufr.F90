@@ -1,5 +1,5 @@
 Program Excludebufr
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 implicit none
 !
 ! This program excludes BUFR-messages by their sequence number.
@@ -14,14 +14,14 @@ implicit none
 ! All lines can be read with ftn free format as well.
 !
 
-INTEGER_M, parameter :: msglen = 200000
-INTEGER_M msg(msglen)
+INTEGER(KIND=JPIM), parameter :: msglen = 200000
+INTEGER(KIND=JPIM) msg(msglen)
 character(len=255) inbufr, outbufr
-INTEGER_M in, out, numargs
-INTEGER_M minseq, maxseq, rcin, rcout
-INTEGER_M j, actlen, nseq
-INTEGER_M, external :: iargc
-INTEGER_M, allocatable :: seqlist(:)
+INTEGER(KIND=JPIM) in, out, numargs
+INTEGER(KIND=JPIM) minseq, maxseq, rcin, rcout
+INTEGER(KIND=JPIM) j, actlen, nseq
+INTEGER(KIND=JPIM), external :: iargc
+INTEGER(KIND=JPIM), allocatable :: seqlist(:)
 logical, allocatable :: exclude(:)
 
 numargs = iargc()

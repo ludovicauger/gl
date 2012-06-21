@@ -14,7 +14,6 @@ SUBROUTINE WRMLPPLG(CDCONF)
 !        Explicit arguments :     CDCONF - configuration of call
 !        --------------------
 
-
 !        Implicit arguments :      The state variables of the model
 !        --------------------
 
@@ -28,7 +27,6 @@ SUBROUTINE WRMLPPLG(CDCONF)
 !         GRIBEX   - GRIB coding
 !         WRBUDG   - write out "budget record"
 !         MODNSEC  - modify GRIB headers
-
 
 !     Reference.
 !     ----------
@@ -54,75 +52,54 @@ SUBROUTINE WRMLPPLG(CDCONF)
 !       Modified : 00-12-21 G.Mozdzynski: perform grib encoding in
 !                                         parallel for NOUTTYPE=1
 !    R. El Khatib : 00-11-03 Optional communications in extgpf
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETV   ,NSTROUT  ,&
-            &NFLDOUT  ,NOUTTYPE ,NPROCM   ,NUMLL    ,NPTRLL   ,&
-            &NBSETLEV ,NCOMBFLEN
-USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
-USE YOMMPI   , ONLY : MREALT
+USE YOMMP    , ONLY :         NOUTTYPE 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : CTYPE    ,NCONF    ,NSTOP    ,NPROC    ,&
-            &NPRTRW   ,LSPRT    ,LOBSC1   ,&
-            &NSTEPINI
-USE YOMCT3   , ONLY : NSTEP
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,&
-            &NSMAX    ,NSPEC2G  ,NSPEC2   ,NS3D     ,NS2D
+USE YOMCT0   , ONLY :     NCONF    ,LOBSC1   
+USE YOMDIM   , ONLY :    NPROMA   
 USE YOMDPHY  , ONLY : NGP
-USE YOMDYN   , ONLY : TSTEP
 USE YOMPHY   , ONLY : LMPHYS
 USE YOEPHY   , ONLY : LEPHYS
-USE YOMOP    , ONLY : CFNSH    ,CFNGG    ,CFNRF    ,CFNAN    ,&
-            &CFNGR    ,CFNIN    ,CFNDEP   ,CFNBGV   ,CFNCGL   ,&
-            &LINC     ,NFDBREF  ,NLPATH
-USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG  ,NGPTOTMX
-USE YOMVAR   , ONLY : NSIM4D   ,MCGLVEC  ,MBGVEC   ,LTRREF   ,&
-            &LTWBGV   ,LTWCGL
+USE YOMVAR   , ONLY :      &
+ & LTWBGV   ,LTWCGL  
 USE YOMGPPB  , ONLY : GPPBUF
 USE YOMPHYDS , ONLY : NFLDPTP  ,NFLDGB   ,NMAXGCOD
-USE YOMGRB   , ONLY : NSEC0    ,NSEC1    ,NSEC2SPM ,NSEC3    ,&
-            &NSEC4    ,RSEC3    ,NSEC2GG  ,RSEC2    ,NLOCGRB  ,&
-            &NTOTENS  ,NENSFNB  ,NJDIAG   ,NJITER   ,NGRBBV   ,&
-            &NGRBT    ,NGRBW    ,NGRBSWL1 ,NGRBSD   ,NGRBLSP  ,&
-            &NGRBCP   ,NGRBSF   ,NGRBSDOR ,NGRBSWL2 ,NGRBSR   ,&
-            &NGRBE    ,NGRBSWL3 ,NGRBSRC  ,NGRBRO   ,NGRBSWL4 ,&
-            &NGRBCSF  ,NGRBLSF  ,NGRBFSR
+USE YOMGRB   , ONLY :             &
+ & NGRBBV   ,NGRBSWL1 ,NGRBSD   ,NGRBLSP  ,&
+ & NGRBCP   ,NGRBSF   ,NGRBSDOR ,NGRBSWL2 ,NGRBSR   ,&
+ & NGRBE    ,NGRBSWL3 ,NGRBSRC  ,NGRBRO   ,NGRBSWL4 ,&
+ & NGRBCSF  ,NGRBLSF  ,NGRBFSR  
 USE YOMCST   , ONLY : RDAY     ,RG
-USE YOMPPC   , ONLY : M3DSPM   ,M2DGGPL  ,&
-            &NO2DGG   ,NO3DSPM  ,NO2DGGL  ,&
-            &LRSUP
-
+USE YOMPPC   , ONLY :    M2DGGPL  ,&
+ & NO2DGG   ,NO2DGGL  ,&
+ & LRSUP  
 
 IMPLICIT NONE
 
 !     EXTERNAL INTEGER FUNCTIONS
-INTEGER_M, EXTERNAL :: ISRCHEQ
+CHARACTER(LEN=1)                 :: CDCONF ! Argument NOT used
+INTEGER(KIND=JPIM), EXTERNAL :: ISRCHEQ
 
+CHARACTER (LEN = 1) ::  CLMODE
+REAL(KIND=JPRB), ALLOCATABLE :: ZREAL(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZGP(:,:)
+INTEGER(KIND=JPIM) :: IFLDPT(NGP)
+INTEGER(KIND=JPIM) :: IFLDGB(NGP)
+INTEGER(KIND=JPIM) :: IGRIBIOGG(2,NO2DGG+1)
 
-CHARACTER*1 CDCONF
-CHARACTER*1 CLMODE
-REAL_B, ALLOCATABLE :: ZFPDAT(:,:)
-REAL_B, ALLOCATABLE :: ZREAL(:,:)
-REAL_B, ALLOCATABLE :: ZGP(:,:)
-INTEGER_M :: IFLDPT(NGP)
-INTEGER_M :: IFLDGB(NGP)
-INTEGER_M :: IGRIBIOGG(2,NO2DGG+1)
+INTEGER(KIND=JPIM) ::  IEND, IFPT, IGGMAX, IGRIBCD, II, ILPT, INUMFLD, IPCT, IPOS, &
+ & IPT, IPTS, IST, J, JCODE, JF, JSTGLO  
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IBSET, IEND, IFPT, IGGMAX, IGRIBCD, II, ILEVEL, &
-             &ILEVLC, ILOCLV, ILPT, INUMFLD, IPCT, IPOS, &
-             &IPT, IPTS, ISHMAX, IST, J, JCODE, JF, JLEV, JSTGLO, &
-             &JGL, JM, JN, IMUL,IFF
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLZGP
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZD1, ZD2, ZD3, ZD4, ZSCALE
-
+REAL(KIND=JPRB) :: ZD1, ZD2, ZD3, ZD4, ZSCALE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcttim.h"
 
@@ -130,15 +107,18 @@ INTERFACE
 #include "sc2rdg.h"
 END INTERFACE
 
-!     ------------------------------------------------------------------
+#include "prepfdb.intfb.h"
+#include "wrbudg.intfb.h"
+#include "wroutgpgb.intfb.h"
 
+!     ------------------------------------------------------------------
 
 !*       1.    PREPARATIONS.
 !              --------------
 
-
 !*       1.1   PREPARE FDB
 
+IF (LHOOK) CALL DR_HOOK('WRMLPPLG',0,ZHOOK_HANDLE)
 IF(NOUTTYPE == 2) THEN
   CALL PREPFDB
 ENDIF
@@ -150,15 +130,13 @@ CLMODE='a'
 !              -----------------------------------
 
 IF ( .NOT.(LTWBGV.OR.LTWCGL) .AND.&
-     &(LRSUP.AND.(LMPHYS.OR.LEPHYS).OR.LOBSC1.OR.&
-      &NCONF == 131) ) THEN
+   & (LRSUP.AND.(LMPHYS.OR.LEPHYS).OR.LOBSC1.OR.&
+   & NCONF == 131) ) THEN  
 
   LLZGP = GPPBUF%IPACK /= 1
   IF (LLZGP) THEN
     ALLOCATE(ZGP(NPROMA,NGP))
   ENDIF
-
-
 
 !*       4.1   COPY FROM NPROMA FORMAT TO FIELD FORMAT
 
@@ -209,7 +187,6 @@ IF ( .NOT.(LTWBGV.OR.LTWCGL) .AND.&
       ENDIF
     ENDDO
 
-
 !*       4.2   SCALINGS FOR ECMWF MARS ARCHIVING
 
     ZD1 = 0.07_JPRB
@@ -229,7 +206,7 @@ IF ( .NOT.(LTWBGV.OR.LTWCGL) .AND.&
     ELSEIF(IFLDGB(JF) == NGRBSWL2) THEN
       ZSCALE = 1.0E-3_JPRB*ZD1/ZD2
     ELSEIF(IFLDGB(JF) == NGRBSR  ) THEN
-      ZSCALE = _ONE_/RG
+      ZSCALE = 1.0_JPRB/RG
     ELSEIF(IFLDGB(JF) == NGRBE   ) THEN
       ZSCALE = 1.0E-3_JPRB
     ELSEIF(IFLDGB(JF) == NGRBSWL3) THEN
@@ -245,13 +222,13 @@ IF ( .NOT.(LTWBGV.OR.LTWCGL) .AND.&
     ELSEIF(IFLDGB(JF) == NGRBLSF ) THEN
       ZSCALE = 1.0E-3_JPRB
     ELSEIF(IFLDGB(JF) == NGRBFSR ) THEN
-      ZSCALE = _ONE_/RG
+      ZSCALE = 1.0_JPRB/RG
     ELSEIF(IFLDGB(JF) == NGRBSDOR) THEN
-      ZSCALE = _ONE_/RG
+      ZSCALE = 1.0_JPRB/RG
     ELSE
-      ZSCALE = _ONE_
+      ZSCALE = 1.0_JPRB
     ENDIF
-    IF(ZSCALE /= _ONE_) THEN
+    IF(ZSCALE /= 1.0_JPRB) THEN
       DO J=IFPT,ILPT
         ZREAL(J,JF) = ZREAL(J,JF)*ZSCALE
       ENDDO
@@ -272,9 +249,7 @@ IF ( .NOT.(LTWBGV.OR.LTWCGL) .AND.&
 
 ENDIF
 
-
-
 !      -----------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('WRMLPPLG',1,ZHOOK_HANDLE)
 END SUBROUTINE WRMLPPLG

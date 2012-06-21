@@ -1,58 +1,58 @@
 MODULE getval_module
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE odb_module
 
  implicit none
 
 
- INTEGER_M   :: g_gpheight
- INTEGER_M   :: g_pressure
- INTEGER_M   :: g_tovs_cha
- INTEGER_M   :: g_scat_cha
- INTEGER_M   :: g_dd
- INTEGER_M   :: g_ff
- INTEGER_M   :: g_u
- INTEGER_M   :: g_v
- INTEGER_M   :: g_t
- INTEGER_M   :: g_ps
- INTEGER_M   :: g_z
- INTEGER_M   :: g_vt
- INTEGER_M   :: g_td
- INTEGER_M   :: g_rh
- INTEGER_M   :: g_q
- INTEGER_M   :: g_vs
- INTEGER_M   :: g_ds
- INTEGER_M   :: g_u10m
- INTEGER_M   :: g_v10m
- INTEGER_M   :: g_t2m
- INTEGER_M   :: g_td2m
- INTEGER_M   :: g_rh2m
- INTEGER_M   :: g_rr
- INTEGER_M   :: g_trtr
- INTEGER_M   :: g_sdepth
- INTEGER_M   :: g_sfall
- INTEGER_M   :: g_ptend
- INTEGER_M   :: g_dz
- INTEGER_M   :: g_pwc
- INTEGER_M   :: g_rawbt
- INTEGER_M   :: g_rawra
- INTEGER_M   :: g_cllqw
- INTEGER_M   :: g_scatss
- INTEGER_M   :: g_scatff
- INTEGER_M   :: g_scatdd
- INTEGER_M   :: g_o3lay
- INTEGER_M   :: g_height
+ INTEGER(KIND=JPIM)   :: g_gpheight
+ INTEGER(KIND=JPIM)   :: g_pressure
+ INTEGER(KIND=JPIM)   :: g_tovs_cha
+ INTEGER(KIND=JPIM)   :: g_scat_cha
+ INTEGER(KIND=JPIM)   :: g_dd
+ INTEGER(KIND=JPIM)   :: g_ff
+ INTEGER(KIND=JPIM)   :: g_u
+ INTEGER(KIND=JPIM)   :: g_v
+ INTEGER(KIND=JPIM)   :: g_t
+ INTEGER(KIND=JPIM)   :: g_ps
+ INTEGER(KIND=JPIM)   :: g_z
+ INTEGER(KIND=JPIM)   :: g_vt
+ INTEGER(KIND=JPIM)   :: g_td
+ INTEGER(KIND=JPIM)   :: g_rh
+ INTEGER(KIND=JPIM)   :: g_q
+ INTEGER(KIND=JPIM)   :: g_vs
+ INTEGER(KIND=JPIM)   :: g_ds
+ INTEGER(KIND=JPIM)   :: g_u10m
+ INTEGER(KIND=JPIM)   :: g_v10m
+ INTEGER(KIND=JPIM)   :: g_t2m
+ INTEGER(KIND=JPIM)   :: g_td2m
+ INTEGER(KIND=JPIM)   :: g_rh2m
+ INTEGER(KIND=JPIM)   :: g_rr
+ INTEGER(KIND=JPIM)   :: g_trtr
+ INTEGER(KIND=JPIM)   :: g_sdepth
+ INTEGER(KIND=JPIM)   :: g_sfall
+ INTEGER(KIND=JPIM)   :: g_ptend
+ INTEGER(KIND=JPIM)   :: g_dz
+ INTEGER(KIND=JPIM)   :: g_pwc
+ INTEGER(KIND=JPIM)   :: g_rawbt
+ INTEGER(KIND=JPIM)   :: g_rawra
+ INTEGER(KIND=JPIM)   :: g_cllqw
+ INTEGER(KIND=JPIM)   :: g_scatss
+ INTEGER(KIND=JPIM)   :: g_scatff
+ INTEGER(KIND=JPIM)   :: g_scatdd
+ INTEGER(KIND=JPIM)   :: g_o3lay
+ INTEGER(KIND=JPIM)   :: g_height
 
 contains 
 
 subroutine getval(h)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
  
 
  implicit none
 
-INTEGER_M, intent(in) :: h
+INTEGER(KIND=JPIM), intent(in) :: h
 
 g_gpheight=ODB_getval(h,'$gpheight')
 g_pressure=ODB_getval(h,'$pressure')

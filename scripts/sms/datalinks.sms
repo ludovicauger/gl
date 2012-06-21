@@ -10,9 +10,9 @@ DESCRIPTION
 %include <qsub.h>
 # QSUB -lT 200
 # QSUB -lM 300Mb
-# QSUB -lV 150Mb
 
-[[ $ARCH = FUJITSU ]] && TMPDIR=$MRFSDIR
+%include <step1.h>
+
 cd $TMPDIR
 
 %include <config.h>
@@ -40,4 +40,4 @@ mklinks
 #=======================================================================
 
 %include <endt.h>
-
+%include <step2.h>

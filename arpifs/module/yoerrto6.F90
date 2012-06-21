@@ -1,7 +1,6 @@
 MODULE YOERRTO6
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -12,16 +11,16 @@ SAVE
 !     BAND 6:  820-980 cm-1 (low - H2O; high - nothing)
 !     -----------------------------------------------------------------
 
-INTEGER_M, PARAMETER :: NO6  = 16
+INTEGER(KIND=JPIM), PARAMETER :: NO6  = 16
 
-REAL_B , DIMENSION(NO6) :: FRACREFAO
+REAL(KIND=JPRB) , DIMENSION(NO6) :: FRACREFAO
 
-REAL_B , DIMENSION(NO6) :: CFC11ADJO
-REAL_B , DIMENSION(NO6) :: CFC12O
-REAL_B , DIMENSION(NO6) :: ABSCO2O
+REAL(KIND=JPRB) , DIMENSION(NO6) :: CFC11ADJO
+REAL(KIND=JPRB) , DIMENSION(NO6) :: CFC12O
+REAL(KIND=JPRB) , DIMENSION(NO6) :: ABSCO2O
 
-REAL_B :: KAO(5,13,NO6)
-REAL_B :: SELFREFO(10,NO6)
+REAL(KIND=JPRB) :: KAO(5,13,NO6)
+REAL(KIND=JPRB) :: SELFREFO(10,NO6)
 
 !     -----------------------------------------------------------------
 !        * E.C.M.W.F. PHYSICS PACKAGE *

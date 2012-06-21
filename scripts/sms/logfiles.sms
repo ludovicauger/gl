@@ -5,8 +5,6 @@ DESCRIPTION
              lag and make families only: save in ecfs
              ocean suite: save in ecfs using modified structure
 
-  Runs on styx
-
 DEPENDS ON
 
   All other tasks in the family.
@@ -28,10 +26,17 @@ METAPPS
 # QSUB -lt 500
 # QSUB -lM 50mb
 
+%include <step1.h>
 %include <config.h>
 %include <rcp.h>
 %include <trap.h>
 %include <setup.h>
+
+if [ $ARCH = ibm_power4 ] ; then
+  outdir=%LOGDIR%
+else
+  outdir=%SMSOUT%
+fi
 
 #========================================================================
 #  
@@ -39,7 +44,7 @@ METAPPS
 date=%YMD%
 name=%FAMILY1%
 fs=$(echo %FAMILY% | cut -d/ -f2)
-dir=%SMSOUT%$(dirname %SMSNAME% | cut -d/ -f1,2,3,4)
+dir=$outdir$(dirname %SMSNAME% | cut -d/ -f1,2,3,4)
 
 fullfs=$(echo %FAMILY% | cut -d/ -f2-)
 if [ $fs = $fullfs ] ; then
@@ -48,10 +53,12 @@ else
   ocfs=$(dirname %FAMILY% | cut -d/ -f2-)
 fi
 
-cd %SMSOUT%$(dirname %SMSNAME%)
+cd $outdir$(dirname %SMSNAME%)
 
 #  sleep necessary to ensure that explog mechanism has time to transfer the output
-sleep 50
+if [ $ARCH != ibm_power4 ] ; then
+  sleep 50
+fi
 
 # Create the tar file (oc type needs different strategy)
 
@@ -68,7 +75,6 @@ else
   fi
 fi
 
-
 if [[ $name = @(make|endofmonth) ]] && [[ $fs != oc ]] ; then
   ecp -o $dir/$name.$date.tar.Z ec:$FSROOT/$EXPVER/log/${fs}/${name}.$date.tar.Z
   if [[ $CLASS = e4 ]] ; then
@@ -78,18 +84,26 @@ if [[ $name = @(make|endofmonth) ]] && [[ $fs != oc ]] ; then
 fi
 
 if [ $FSFAMILY = /an ] ; then
-  if [[ $name = lag ]] ; then
-    family_list="obs main lag"
+  if [[ $name = lag* ]] ; then
+    if [[ $STREAM = SCDA ]] ; then
+      family_list="obssc mainsc lagsc"
+    else
+      family_list="obs main lag"
+    fi
     [[ $CLASS = e4 ]] && family_list="$family_list era40obs"
+
     for fam in ${family_list} ; do
       ecp -o $dir/$fam.$date.tar.Z ec:$FSROOT/$EXPVER/log/${fs}/$fam.$date.tar.Z
       if [[ $CLASS = e4 ]] ; then
         echmod 644 ec:$FSROOT/$EXPVER/log/${fs}/${fam}.$date.tar.Z
       fi
       rm -f $dir/$fam.$date.tar.Z
-      rm -rf $dir/$fam.$date.{00,06,12,18}
+      rm -rf $dir/$fam.$date.@(00|06|12|18)
     done
 
+    rm -rf $outdir$(dirname %SMSNAME%)/@(00|06|12|18)
+
+  elif [[ $name = plot ]] ; then
     cd $PSDIR
     tar -cf - $EXPVER${date}* | compress > $EXPVER.tar.Z
     ecp -o $EXPVER.tar.Z ec:$FSROOT/$EXPVER/ps/${fs}/$date.tar.Z
@@ -98,13 +112,11 @@ if [ $FSFAMILY = /an ] ; then
     fi
     rm $EXPVER.tar.Z
 
-    rm -rf %SMSOUT%$(dirname %SMSNAME%)/{00,06,12,18}
-
   elif [[ $name != @(make|endofmonth) ]] ; then
-    hour_list=$( ls -1 %SMSOUT%$(dirname %SMSNAME%) | grep '^[0-9][0-9]$' )
+    hour_list=$( ls -1 $outdir$(dirname %SMSNAME%) | grep '^[0-9][0-9]$' )
     for hour in ${hour_list} ; do
       rm  -rf  $dir/$name.$date.$hour
-      mv  %SMSOUT%$(dirname %SMSNAME%)/$hour \
+      mv  $outdir$(dirname %SMSNAME%)/$hour \
           $dir/$name.$date.$hour
     done
   fi
@@ -126,3 +138,4 @@ if [[ $fs = oc ]] ; then
 fi
 
 %include <endt.h>
+%include <step2.h>

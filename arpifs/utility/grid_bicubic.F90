@@ -1,5 +1,5 @@
 SUBROUTINE GRID_BICUBIC(KLAT_OUT,KLON_OUT,PLAT_OUT, &
-                      & PFLD_IN,KOUT,PFLD_OUT)
+ & PFLD_IN,KOUT,PFLD_OUT)  
 
 !    Purpose.
 !    --------
@@ -27,10 +27,12 @@ SUBROUTINE GRID_BICUBIC(KLAT_OUT,KLON_OUT,PLAT_OUT, &
 !    Modifications.
 !    --------------
 !      Original: 24/04/01
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM, ONLY : NDGLG
 USE YOMGEM, ONLY : NGPTOTG, NLOENG
@@ -40,31 +42,32 @@ USE YOMLUN, ONLY : nulout
 
 IMPLICIT NONE
 
-INTEGER_M :: klat_out
-INTEGER_M :: klon_out(klat_out)
-REAL_B :: plat_out(klat_out)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLAT_OUT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOUT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON_OUT(KLAT_OUT) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT_OUT(KLAT_OUT) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFLD_IN(NGPTOTG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLD_OUT(KOUT) 
+INTEGER(KIND=JPIM) :: ilat_in
+INTEGER(KIND=JPIM) :: ilon_in(NDGLG)
+REAL(KIND=JPRB) :: Z_XLAT_IN(NDGLG)
 
-INTEGER_M :: kout
-REAL_B :: PFLD_IN(NGPTOTG),PFLD_OUT(kout)
-
-INTEGER_M :: ilat_in
-INTEGER_M :: ilon_in(NDGLG)
-REAL_B :: xlat_in(NDGLG)
-
-INTEGER_M :: jlat, jlon, ilats(4), ilat, ii, jj, jin, j1, j2, j3, j4
-REAL_B :: zlat, zout, zdlonout, zdlonin, zxi, zp0, zp1, zm1, zm2, &
-        & z1,z2,z3,z4,zx1,zx2,zx3,zx4,zd1,zd2,zd3,zd4,zz1,zz2,zz3,zz4
-REAL_B, ALLOCATABLE :: ztmp(:,:)
-INTEGER_M :: ind(NDGLG)
-REAL_B :: zz, zminh, zmaxh, zavgh, zminl, zmaxl, zavgl
+INTEGER(KIND=JPIM) :: jlat, jlon, ilats(4), ilat, ii, jj, jin, j1, j2, j3, j4
+REAL(KIND=JPRB) :: zlat, zout, zdlonout, zdlonin, zxi, zp0, zp1, zm1, zm2, &
+ & z1,z2,z3,z4,zx1,zx2,zx3,zx4,zd1,zd2,zd3,zd4,zz1,zz2,zz3,zz4  
+REAL(KIND=JPRB), ALLOCATABLE :: ztmp(:,:)
+INTEGER(KIND=JPIM) :: ind(NDGLG)
+REAL(KIND=JPRB) :: zz, zminh, zmaxh, zavgh, zminl, zmaxl, zavgl
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !!! NLOENG and RLATIG can contain extra values !!!
+IF (LHOOK) CALL DR_HOOK('GRID_BICUBIC',0,ZHOOK_HANDLE)
 ilat_in=NDGLG
 DO ii=1,ilat_in
   ilon_in(ii)=nloeng(ii)
-  xlat_in(ii)=rlatig(ii)
+  Z_XLAT_IN(ii)=rlatig(ii)
 ENDDO
 
 ii=1
@@ -83,7 +86,7 @@ ii=0
 DO jlat=1,klat_out
   zlat=plat_out(jlat)
   ilat=1
-  DO WHILE (ilat<ilat_in .AND. zlat<xlat_in(ilat))
+  DO WHILE (ilat<ilat_in .AND. zlat<Z_XLAT_IN(ilat))
     ilat=ilat+1
   ENDDO
 
@@ -113,18 +116,18 @@ DO jlat=1,klat_out
       zm1=zp0-1.0
       zm2=zp0-2.0
       ztmp(jlon,jj)=-zp0*zm1*zm2*PFLD_IN(ind(ilats(jj))+j1)/6. &
-                  & +zp1*zm1*zm2*PFLD_IN(ind(ilats(jj))+j2)/2. &
-                  & -zp1*zp0*zm2*PFLD_IN(ind(ilats(jj))+j3)/2. &
-                  & +zp1*zp0*zm1*PFLD_IN(ind(ilats(jj))+j4)/6.
+       & +zp1*zm1*zm2*PFLD_IN(ind(ilats(jj))+j2)/2. &
+       & -zp1*zp0*zm2*PFLD_IN(ind(ilats(jj))+j3)/2. &
+       & +zp1*zp0*zm1*PFLD_IN(ind(ilats(jj))+j4)/6.  
     ENDDO
   ENDDO
 
 ! zi is x_i, zxi is (x-x_i)
 
-  z1=xlat_in(ilats(1))
-  z2=xlat_in(ilats(2))
-  z3=xlat_in(ilats(3))
-  z4=xlat_in(ilats(4))
+  z1=Z_XLAT_IN(ilats(1))
+  z2=Z_XLAT_IN(ilats(2))
+  z3=Z_XLAT_IN(ilats(3))
+  z4=Z_XLAT_IN(ilats(4))
 
   zx1=zlat-z1
   zx2=zlat-z2
@@ -144,9 +147,9 @@ DO jlat=1,klat_out
   DO jlon=1,klon_out(jlat)
     ii=ii+1
     PFLD_OUT(ii)=zz1 * ztmp(jlon,1) &
-             & + zz2 * ztmp(jlon,2) &
-             & + zz3 * ztmp(jlon,3) &
-             & + zz4 * ztmp(jlon,4)
+     & + zz2 * ztmp(jlon,2) &
+     & + zz3 * ztmp(jlon,3) &
+     & + zz4 * ztmp(jlon,4)  
   ENDDO
 ENDDO
 
@@ -188,5 +191,5 @@ ENDIF
 
 999 FORMAT('GREPTRAJ MIN,MAX,AVG ',A4,3(2X,ES11.4))
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('GRID_BICUBIC',1,ZHOOK_HANDLE)
 END SUBROUTINE GRID_BICUBIC

@@ -1,6 +1,6 @@
 PROGRAM to_bufrbase
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE str, only : toupper, sadjustl, sadjustr
 USE yomdb
@@ -10,27 +10,27 @@ USE odb, only : ODB_init, ODB_end
 
 implicit none
 
-INTEGER_M, parameter :: sizeof_int = 4
+INTEGER(KIND=JPIM), parameter :: sizeof_int = 4
 
-INTEGER_M :: rc, npools, io, iobufr
-INTEGER_M :: poolno, lenrobsar, lenddrs, ihandle
-INTEGER_M :: nmsgs, lenbufr_max, lenbufr_actual
-INTEGER_M :: filesize, myproc, nproc
+INTEGER(KIND=JPIM) :: rc, npools, io, iobufr
+INTEGER(KIND=JPIM) :: poolno, lenrobsar, lenddrs, ihandle
+INTEGER(KIND=JPIM) :: nmsgs, lenbufr_max, lenbufr_actual
+INTEGER(KIND=JPIM) :: filesize, myproc, nproc
 
-INTEGER_M, allocatable :: bufr(:)
-INTEGER_M, allocatable :: bufrlen(:)
-REAL_B, allocatable :: ddrs(:), robsar(:)
+INTEGER(KIND=JPIM), allocatable :: bufr(:)
+INTEGER(KIND=JPIM), allocatable :: bufrlen(:)
+REAL(KIND=JPRB), allocatable :: ddrs(:), robsar(:)
 
-INTEGER_M :: iargc, numargs
+INTEGER(KIND=JPIM) :: iargc, numargs
 character(len=256) env
 character(len=256) :: dbname = 'BUFRBASE'
 
-INTEGER_M :: info(32)
+INTEGER(KIND=JPIM) :: info(32)
 character(len=256) cmafile
 character(len=256) bufrfile
 character(len=20) :: status = 'NEW'
 
-INTEGER_M, external :: getactivedb
+INTEGER(KIND=JPIM), external :: getactivedb
 
 rc = ODB_init(myproc, nproc)
 

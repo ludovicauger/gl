@@ -53,29 +53,26 @@ SUBROUTINE SRFROOTFR(KLEVS,KVTYPES,PSDEPTH,PROOTF)
 !     --------------
 !     C. Fischer 00-12-20 Meteo-France recode initialization for prootf
 !                         to avoid memory overflow on SUN workstations
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVTYPES 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSDEPTH(KLEVS) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PROOTF(KLEVS,KVTYPES) 
+INTEGER(KIND=JPIM), PARAMETER :: JPTYP=20
+REAL(KIND=JPRB) :: ZAA(JPTYP),ZBB(JPTYP),ZISD(KLEVS)
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KLEVS
-INTEGER_M :: KVTYPES
+INTEGER(KIND=JPIM) :: IFLAG, J, JT, JZ
 
-REAL_B :: PROOTF(KLEVS,KVTYPES),PSDEPTH(KLEVS)
+REAL(KIND=JPRB) :: ZSD
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTEGER_M, PARAMETER :: JPTYP=20
-REAL_B :: ZAA(JPTYP),ZBB(JPTYP),ZISD(KLEVS)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IFLAG, J, JT, JZ
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZSD
-
-
+IF (LHOOK) CALL DR_HOOK('SRFROOTFR',0,ZHOOK_HANDLE)
 IF (KVTYPES /= JPTYP) THEN
   WRITE(*,*) ' UNEXPECTED NUMBER OF VEGETATION TYPES'
   WRITE(*,*) ' NUMBER OF TYPES ASSUMED BY THIS ROUTINE= ',JPTYP
@@ -120,16 +117,16 @@ ENDIF
 !            writing this routine (early 1999) this type was absent from
 !            the GLCC data set.
 !        + values arbitrarily assigned to 1, to give 0 layer depth
-!
+
 ! New table according to Xubing Zeng (adapted to multilayer configuration)
 ZAA(1:jptyp)=(/5.558_JPRB,10.739_JPRB, 6.706_JPRB, 7.066_JPRB, 5.990_JPRB,&
-             & 7.344_JPRB, 8.235_JPRB, 4.372_JPRB, 8.992_JPRB, 5.558_JPRB,&
-             & 4.372_JPRB, _ZERO_    , 7.344_JPRB, _ZERO_    , _ZERO_    ,&
-             & 6.326_JPRB, 6.326_JPRB, 4.453_JPRB, 4.453_JPRB, _ZERO_    /)
+ & 7.344_JPRB, 8.235_JPRB, 4.372_JPRB, 8.992_JPRB, 5.558_JPRB,&
+ & 4.372_JPRB, 0.0_JPRB    , 7.344_JPRB, 0.0_JPRB    , 0.0_JPRB    ,&
+ & 6.326_JPRB, 6.326_JPRB, 4.453_JPRB, 4.453_JPRB, 0.0_JPRB    /)  
 ZBB(1:jptyp)=(/2.614_JPRB, 2.608_JPRB, 2.175_JPRB, 1.953_JPRB, 1.955_JPRB,&
-             & 1.303_JPRB, 1.627_JPRB, 0.978_JPRB, 8.992_JPRB, 2.614_JPRB,&
-             & 0.978_JPRB, _ZERO_    , 1.303_JPRB,  _ZERO_   , _ZERO_    ,&
-             & 1.567_JPRB, 1.567_JPRB, 1.631_JPRB, 1.631_JPRB, _ZERO_    /)
+ & 1.303_JPRB, 1.627_JPRB, 0.978_JPRB, 8.992_JPRB, 2.614_JPRB,&
+ & 0.978_JPRB, 0.0_JPRB    , 1.303_JPRB,  0.0_JPRB   , 0.0_JPRB    ,&
+ & 1.567_JPRB, 1.567_JPRB, 1.631_JPRB, 1.631_JPRB, 0.0_JPRB    /)  
 
 ZISD(1)=PSDEPTH(1)
 DO J=2,KLEVS
@@ -140,24 +137,24 @@ ZSD=ZISD(KLEVS)
 DO JT=1,KVTYPES
   IF (ZAA(JT) <= 0.01_JPRB) THEN
 !   Initialize "odd" types, for which root depth is not relevant
-    PROOTF(1,JT)=_ZERO_
-    IF (KLEVS >= 2) PROOTF(2,JT)=_ZERO_
-    IF (KLEVS >= 3) PROOTF(3,JT)=_ZERO_
-    IF (KLEVS >= 4) PROOTF(4,JT)=_ZERO_
+    PROOTF(1,JT)=0.0_JPRB
+    IF (KLEVS >= 2) PROOTF(2,JT)=0.0_JPRB
+    IF (KLEVS >= 3) PROOTF(3,JT)=0.0_JPRB
+    IF (KLEVS >= 4) PROOTF(4,JT)=0.0_JPRB
     IFLAG=2
   ELSE
 ! Layer 1
     IFLAG=0
-    PROOTF(1,JT)=_ONE_-_HALF_*&
-       &(EXP(-ZAA(JT)*ZISD(1))+EXP(-ZBB(JT)*ZISD(1))) 
+    PROOTF(1,JT)=1.0_JPRB-0.5_JPRB*&
+     & (EXP(-ZAA(JT)*ZISD(1))+EXP(-ZBB(JT)*ZISD(1)))   
 !     Layers 2 to KLEVS-1
     DO JZ=2,KLEVS-1
-     PROOTF(JZ,JT)=_HALF_*(&
-       &EXP(-ZAA(JT)*ZISD(JZ-1))+&
-       &EXP(-ZBB(JT)*ZISD(JZ-1))-&
-       &EXP(-ZAA(JT)*ZISD(JZ  ))-&
-       &EXP(-ZBB(JT)*ZISD(JZ  ))&
-       &                )
+      PROOTF(JZ,JT)=0.5_JPRB*(&
+       & EXP(-ZAA(JT)*ZISD(JZ-1))+&
+       & EXP(-ZBB(JT)*ZISD(JZ-1))-&
+       & EXP(-ZAA(JT)*ZISD(JZ  ))-&
+       & EXP(-ZBB(JT)*ZISD(JZ  ))&
+       & )  
     ENDDO
 !   Layer KLEVS
     PROOTF(KLEVS,JT)=1.-SUM(PROOTF(1:KLEVS-1,JT))
@@ -168,31 +165,32 @@ ENDDO
 
 ! Redefine root depth of "funny" classes as depth of top soil layer
 
-PROOTF(1,8) =_ONE_
-PROOTF(1,12)=_ONE_
-PROOTF(1,14)=_ONE_
-PROOTF(1,15)=_ONE_
-PROOTF(1,20)=_ONE_
+PROOTF(1,8) =1.0_JPRB
+PROOTF(1,12)=1.0_JPRB
+PROOTF(1,14)=1.0_JPRB
+PROOTF(1,15)=1.0_JPRB
+PROOTF(1,20)=1.0_JPRB
 IF (KLEVS >= 2) THEN
-  PROOTF(2,8) =_ZERO_
-  PROOTF(2,12)=_ZERO_
-  PROOTF(2,14)=_ZERO_
-  PROOTF(2,15)=_ZERO_
-  PROOTF(2,20)=_ZERO_
+  PROOTF(2,8) =0.0_JPRB
+  PROOTF(2,12)=0.0_JPRB
+  PROOTF(2,14)=0.0_JPRB
+  PROOTF(2,15)=0.0_JPRB
+  PROOTF(2,20)=0.0_JPRB
 ENDIF
 IF (KLEVS >= 3) THEN
-  PROOTF(3,8) =_ZERO_
-  PROOTF(3,12)=_ZERO_
-  PROOTF(3,14)=_ZERO_
-  PROOTF(3,15)=_ZERO_
-  PROOTF(3,20)=_ZERO_
+  PROOTF(3,8) =0.0_JPRB
+  PROOTF(3,12)=0.0_JPRB
+  PROOTF(3,14)=0.0_JPRB
+  PROOTF(3,15)=0.0_JPRB
+  PROOTF(3,20)=0.0_JPRB
 ENDIF
 IF (KLEVS >= 4) THEN
-  PROOTF(4,8) =_ZERO_
-  PROOTF(4,12)=_ZERO_
-  PROOTF(4,14)=_ZERO_
-  PROOTF(4,15)=_ZERO_
-  PROOTF(4,20)=_ZERO_
+  PROOTF(4,8) =0.0_JPRB
+  PROOTF(4,12)=0.0_JPRB
+  PROOTF(4,14)=0.0_JPRB
+  PROOTF(4,15)=0.0_JPRB
+  PROOTF(4,20)=0.0_JPRB
 ENDIF
+IF (LHOOK) CALL DR_HOOK('SRFROOTFR',1,ZHOOK_HANDLE)
 
 END SUBROUTINE SRFROOTFR

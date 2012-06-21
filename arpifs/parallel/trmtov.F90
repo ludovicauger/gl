@@ -1,6 +1,6 @@
 SUBROUTINE TRMTOV(KCPEC2,KCPEC2V,KPTRCV,PSPVOR,PSPDIV,PSPT,PSPSP,&
-                  &PSPVORG,PSPDIVG,PSPTG,PSPSPG,KBUFLEN,KSIGN,&
-                  &KMODE)
+ & PSPVORG,PSPDIVG,PSPTG,PSPSPG,KBUFLEN,KSIGN,&
+ & KMODE)  
 
 !**** *trmtov * - Transposition of spectral coefficients
 !                 to vertical columns for a subset of the
@@ -13,7 +13,6 @@ SUBROUTINE TRMTOV(KCPEC2,KCPEC2V,KPTRCV,PSPVOR,PSPDIV,PSPT,PSPSP,&
 !              Transpose data from SPXX arrays to SPxxG arrays.
 !              The normal mode calculations require vertical
 !              columns of SPT, SPVOR, SPDIV, and possibly SPSP.
-
 
 !**   Interface.
 !     ----------
@@ -32,7 +31,6 @@ SUBROUTINE TRMTOV(KCPEC2,KCPEC2V,KPTRCV,PSPVOR,PSPDIV,PSPT,PSPSP,&
 !                                       = -1 FOR TRANSFORMS FROM PHYSICAL SPACE
 !                                            TO NORMAL MODE SPACE.
 !                              If KMODE=1 PSPSP, PSPSPG are not needed
-
 
 !        Implicit arguments :
 !        --------------------
@@ -56,18 +54,17 @@ SUBROUTINE TRMTOV(KCPEC2,KCPEC2V,KPTRCV,PSPVOR,PSPDIV,PSPT,PSPSP,&
 !     --------------
 !        Original: 95-10-01 
 !        Modified: 00-09-01 by D.Dent : MPE to MPL conversion
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG
 USE YOMCT0   , ONLY : NPROC    ,NPRTRV
 USE YOMMP    , ONLY : NPRCIDS  ,MYSETV   ,NUMLL    ,&
-            &NPTRLL   ,MYLEVS  ,NPSURF   ,NPSP     ,MYSETW
+ & NPTRLL   ,MYLEVS  ,NPSURF   ,NPSP     ,MYSETW  
 USE YOMTAG   , ONLY : MTAGMV
-USE YOMMPI   , ONLY : MREALT
 USE YOMCT3   , ONLY : NSTEP
 USE YOMNMIA  , ONLY : NITNMI
 USE YOMLUN   , ONLY : NULOUT
@@ -76,31 +73,39 @@ USE YOMGSTATS, ONLY : LSYNCSTATS
 
 IMPLICIT NONE
 
-
-
-INTEGER_M,INTENT(IN) :: KCPEC2,KCPEC2V,KBUFLEN,KSIGN,KMODE
-INTEGER_M,INTENT(IN) :: KPTRCV(NPRTRV+1)
+INTEGER(KIND=JPIM)               :: KCPEC2 ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCPEC2V 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPTRCV(NPRTRV+1) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPVOR(NFLEVL,KCPEC2) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDIV(NFLEVL,KCPEC2) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT(NFLEVL,KCPEC2) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSP(KCPEC2) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPVORG(NFLEVG,KCPEC2V) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDIVG(NFLEVG,KCPEC2V) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTG(NFLEVG,KCPEC2V) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSPG(KCPEC2V) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KBUFLEN 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSIGN 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMODE 
 ! Fields are INput or OUTput depending on KSIGN
-REAL_B,INTENT(INOUT),DIMENSION(NFLEVL,KCPEC2) ::  PSPVOR, PSPDIV,PSPT
-REAL_B,INTENT(INOUT),DIMENSION(KCPEC2) ::         PSPSP
-REAL_B,INTENT(INOUT),DIMENSION(NFLEVG,KCPEC2V) :: PSPVORG, PSPDIVG,PSPTG
-REAL_B,INTENT(INOUT),DIMENSION(KCPEC2V) ::        PSPSPG
+REAL(KIND=JPRB) :: ZCOMBUF(KBUFLEN)
 
-REAL_B :: ZCOMBUF(KBUFLEN)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IERR, IL, ILRECV, INSFREC, IOFF, IPOS, IRECV,&
-             &IRECVSET, ISEND, ISENDSET, ITAG, &
-             &JL, JLOC, JROC, JSP
+INTEGER(KIND=JPIM) ::  IL, ILRECV, INSFREC, IOFF, IPOS, IRECV,&
+ & IRECVSET, ISEND, ISENDSET, ITAG, &
+ & JL, JLOC, JROC, JSP  
 !     INTEGER FUNCTIONS
-INTEGER_M :: MYSENDSET,MYRECVSET
+INTEGER(KIND=JPIM) :: MYSENDSET,MYRECVSET
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
+#include "set2pe.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       1.    TRANSFORM TO NORMAL MODE SPACE
 !              ------------------------------
 
+IF (LHOOK) CALL DR_HOOK('TRMTOV',0,ZHOOK_HANDLE)
 IF( KSIGN == -1 )THEN
 
 !  Transpose data treated on local processor
@@ -123,11 +128,9 @@ IF( KSIGN == -1 )THEN
 
 !   Communicate with other processors
 
-
   DO JROC=1,NPRTRV-1
 
 !    copy data to be sent into communication buffer
-
 
     ISENDSET=MYSENDSET(NPRTRV,MYSETV,JROC)
     CALL SET2PE(ISEND,0,0,MYSETW,ISENDSET)
@@ -153,11 +156,10 @@ IF( KSIGN == -1 )THEN
 
     IF( IPOS > 0 )THEN
       IF( IPOS > KBUFLEN ) CALL ABOR1(&
-       &'TRMTOV: MESSAGE LONGER THAN KBUFLEN')
+       & 'TRMTOV: MESSAGE LONGER THAN KBUFLEN')  
       CALL MPL_SEND(ZCOMBUF(1:IPOS),KDEST=NPRCIDS(ISEND), &
-       & KTAG=ITAG,CDSTRING='TRMTOV:')
+       & KTAG=ITAG,CDSTRING='TRMTOV:')  
     ENDIF
-
 
     IRECVSET=MYRECVSET(NPRTRV,MYSETV,JROC)
     CALL SET2PE(IRECV,0,0,MYSETW,IRECVSET)
@@ -167,7 +169,7 @@ IF( KSIGN == -1 )THEN
 !*            receive message (if not empty)
 
       CALL MPL_RECV(ZCOMBUF(1:KBUFLEN),KSOURCE=NPRCIDS(IRECV), &
-       & KTAG=ITAG,KOUNT=ILRECV,CDSTRING='TRMTOV:')
+       & KTAG=ITAG,KOUNT=ILRECV,CDSTRING='TRMTOV:')  
 
 !*             copy data from buffer into global vertical arrays
 
@@ -207,16 +209,12 @@ IF( KSIGN == -1 )THEN
     IF (.NOT.LSYNCSTATS) CALL GSTATS(702,1)
   ENDIF
 
-
-
 !     ------------------------------------------------------------------
 
 !*       2.   TRANSFORM TO PHYSICAL SPACE
 !             ---------------------------
 
-
 ELSEIF( KSIGN == +1 )THEN
-
 
 !  Transpose data treated on local processor
 
@@ -238,11 +236,9 @@ ELSEIF( KSIGN == +1 )THEN
 
 !   Communicate with other processors
 
-
   DO JROC=1,NPRTRV-1
 
 !    copy data to be sent into communication buffer
-
 
     ISENDSET=MYSENDSET(NPRTRV,MYSETV,JROC)
     CALL SET2PE(ISEND,0,0,MYSETW,ISENDSET)
@@ -268,11 +264,10 @@ ELSEIF( KSIGN == +1 )THEN
       
     IF( IPOS > 0 )THEN
       IF( IPOS > KBUFLEN ) CALL ABOR1(&
-       &'TRMTOV: MESSAGE LONGER THAN KBUFLEN')
+       & 'TRMTOV: MESSAGE LONGER THAN KBUFLEN')  
       CALL MPL_SEND(ZCOMBUF(1:IPOS),KDEST=NPRCIDS(ISEND), &
-       & KTAG=ITAG,CDSTRING='TRMTOV:')
+       & KTAG=ITAG,CDSTRING='TRMTOV:')  
     ENDIF
-
 
     IRECVSET=MYRECVSET(NPRTRV,MYSETV,JROC)
     CALL SET2PE(IRECV,0,0,MYSETW,IRECVSET)
@@ -282,7 +277,7 @@ ELSEIF( KSIGN == +1 )THEN
 !*            receive message (if not empty)
 
       CALL MPL_RECV(ZCOMBUF(1:KBUFLEN),KSOURCE=NPRCIDS(IRECV),&
-       & KTAG=ITAG,KOUNT=ILRECV,CDSTRING='TRMTOV:')
+       & KTAG=ITAG,KOUNT=ILRECV,CDSTRING='TRMTOV:')  
 
 !*            copy data from buffer into global vertical arrays
 
@@ -311,7 +306,6 @@ ELSEIF( KSIGN == +1 )THEN
       ENDIF
     ENDIF
 
-
   ENDDO
 
 ! Perform barrier synchronisation to guarantee all processors have
@@ -323,10 +317,9 @@ ELSEIF( KSIGN == +1 )THEN
     IF (.NOT.LSYNCSTATS) CALL GSTATS(702,1)
   ENDIF
 
-
 !     ------------------------------------------------------------------
 
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('TRMTOV',1,ZHOOK_HANDLE)
 END SUBROUTINE TRMTOV

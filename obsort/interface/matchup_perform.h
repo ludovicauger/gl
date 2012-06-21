@@ -7,16 +7,16 @@ SUBROUTINE matchup_perform(&
     &obs_Ecma, dim1_obs_Ecma,&
     &input, output)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in) :: log_io, ddrlength
-INTEGER_M, intent(in) :: cmalength, cmanobs
-REAL_B, intent(in)    :: CCMA_ARRAY(:)
-INTEGER_M, intent(in) :: Ecmalength
-REAL_B, intent(inout) :: ECMA_ARRAY(:)
-INTEGER_M, intent(in) ::          dim1_obs_Ecma, Ecmanobs
-INTEGER_M, intent(in) :: obs_Ecma(dim1_obs_Ecma, Ecmanobs)
-INTEGER_M, intent(in), OPTIONAL :: input, output
+INTEGER(KIND=JPIM), intent(in) :: log_io, ddrlength
+INTEGER(KIND=JPIM), intent(in) :: cmalength, cmanobs
+REAL(KIND=JPRB), intent(in)    :: CCMA_ARRAY(:)
+INTEGER(KIND=JPIM), intent(in) :: Ecmalength
+REAL(KIND=JPRB), intent(inout) :: ECMA_ARRAY(:)
+INTEGER(KIND=JPIM), intent(in) ::          dim1_obs_Ecma, Ecmanobs
+INTEGER(KIND=JPIM), intent(in) :: obs_Ecma(dim1_obs_Ecma, Ecmanobs)
+INTEGER(KIND=JPIM), intent(in), OPTIONAL :: input, output
 END SUBROUTINE matchup_perform

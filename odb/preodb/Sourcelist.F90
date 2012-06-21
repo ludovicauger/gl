@@ -1,38 +1,38 @@
 PROGRAM Sourcelist
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM
 implicit none
 character(len=255) :: bufrfile
-INTEGER_M :: io, iargc, ilen
-REAL_B :: source
-INTEGER_M, PARAMETER  :: msglen = 200000
-INTEGER_M  :: inmsg(msglen)
-INTEGER_M, PARAMETER  :: kdlen = msglen
+INTEGER(KIND=JPIM) :: io, iargc, ilen
+REAL(KIND=JPRB) :: source
+INTEGER(KIND=JPIM), PARAMETER  :: msglen = 200000
+INTEGER(KIND=JPIM)  :: inmsg(msglen)
+INTEGER(KIND=JPIM), PARAMETER  :: kdlen = msglen
 !INTEGER_M outmsg(kdlen)
-INTEGER_M truelen, rc, j
-INTEGER_M KK, IPOS, ICHAR, I, N, IN
-INTEGER_M isrc
+INTEGER(KIND=JPIM) truelen, rc, j
+INTEGER(KIND=JPIM) KK, IPOS, ICHAR, I, N, IN
+INTEGER(KIND=JPIM) isrc
 #include "srcs.h"
-INTEGER_M, PARAMETER  :: kelem = 20000
-INTEGER_M, PARAMETER  :: kvals = 80000
-INTEGER_M, PARAMETER  :: kwork = 80000
-INTEGER_M :: ksup(9), ksec0(3), ksec1(40), ksec2(64), ksec3(4), ksec4(2)
-INTEGER_M :: ktdlst(kelem), ktdexp(kelem), kdata(kdlen)
-INTEGER_M :: ktdexl, ktdlen, idlen
-INTEGER_M :: KEL, ICOMPRESS
+INTEGER(KIND=JPIM), PARAMETER  :: kelem = 20000
+INTEGER(KIND=JPIM), PARAMETER  :: kvals = 80000
+INTEGER(KIND=JPIM), PARAMETER  :: kwork = 80000
+INTEGER(KIND=JPIM) :: ksup(9), ksec0(3), ksec1(40), ksec2(64), ksec3(4), ksec4(2)
+INTEGER(KIND=JPIM) :: ktdlst(kelem), ktdexp(kelem), kdata(kdlen)
+INTEGER(KIND=JPIM) :: ktdexl, ktdlen, idlen
+INTEGER(KIND=JPIM) :: KEL, ICOMPRESS
 CHARACTER(LEN=64)   :: cnames (kelem)
 CHARACTER(LEN=24)   :: cunits (kelem)
-REAL_M             :: zvalues (kvals), value(kvals)
+REAL(KIND=JPRM)             :: zvalues (kvals), value(kvals)
 CHARACTER(LEN=80)   :: cvals (kvals), cval(kvals)
 character(len=8) csource
-INTEGER_M, save :: isec1_sitedep = 0
-INTEGER_M       :: isitedep, isubtype
+INTEGER(KIND=JPIM), save :: isec1_sitedep = 0
+INTEGER(KIND=JPIM)       :: isitedep, isubtype
 character(len=2):: cl_sitedep
 logical LLsubtypes(0:nsubtypes)
-INTEGER_M pos(0:nsubtypes)
+INTEGER(KIND=JPIM) pos(0:nsubtypes)
 character(len=7) matrix(0:nsubtypes)
-INTEGER_M maxpos, k, kthis(0:nsubtypes)
+INTEGER(KIND=JPIM) maxpos, k, kthis(0:nsubtypes)
 character(len=80) posfmt1, posfmt2, posfmt3
-INTEGER_M nmsgs, summa
+INTEGER(KIND=JPIM) nmsgs, summa
 
 if (iargc() /= 1) then
   write(0,*)'Usage: sourcelist bufrfile'

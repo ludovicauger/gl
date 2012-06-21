@@ -1,11 +1,11 @@
 SUBROUTINE REMEZ(LDCAS)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMOPF   , ONLY : JPNLX    ,NEXT     ,AD       ,AX       ,&
-            &AY       ,ALPHO    ,GRID     ,FS       ,WT       ,&
-            &R2PI     ,ADEV     ,NLEN     ,NGRID
+ & AY       ,ALPHO    ,GRID     ,FS       ,WT       ,&
+ & R2PI     ,ADEV     ,NLEN     ,NGRID  
 
 #ifdef DOC
 
@@ -25,7 +25,6 @@ USE YOMOPF   , ONLY : JPNLX    ,NEXT     ,AD       ,AX       ,&
 !               maximum error) and then calculates the coefficients of
 !               the best approximation.
 
-
 !** Interface :
 !   ----------
 !              *CALL* *REMEZ(LDCAS)*
@@ -35,7 +34,6 @@ USE YOMOPF   , ONLY : JPNLX    ,NEXT     ,AD       ,AX       ,&
 
 !              Implicit arguments :  GRID,NEXT (I/O), FS,WT,NLEN (Input)
 !              -------------------   ( common YOMOPF )
-
 
 !     Externals : GEE
 !     ---------
@@ -50,40 +48,33 @@ USE YOMOPF   , ONLY : JPNLX    ,NEXT     ,AD       ,AX       ,&
 !     -------------
 !        G. Radnoti : 93-01-20  copy and adaptation
 !        D. Giard   : 95-04-07  splitting,doctor form,single precision
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !----------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
+LOGICAL           ,INTENT(IN)    :: LDCAS 
+REAL(KIND=JPRB) :: ZA(JPNLX+3),ZP(JPNLX+3),ZQ(JPNLX+3)
+REAL(KIND=JPRB), EXTERNAL :: GEE
 
-!     DUMMY LOGICAL SCALARS
-LOGICAL LDCAS
+INTEGER(KIND=JPIM) :: IDV, IK, IL, ILOW, ILUCK, IM1, IN, IN1, INZ,&
+ & ITERMAX, IUP, IUT, IUT1, IZ, IZZ, J, JITER, &
+ & JJ, JK  
 
-
-
-
-REAL_B :: ZA(JPNLX+3),ZP(JPNLX+3),ZQ(JPNLX+3)
-REAL_B, EXTERNAL :: GEE
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IDV, IK, IL, ILOW, ILUCK, IM1, IN, IN1, INZ,&
-             &ITERMAX, IUP, IUT, IUT1, IZ, IZZ, J, JITER, &
-             &JJ, JK
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLCHANGE
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZAA, ZBB, ZC1, ZCN, ZCOMP, ZCZ, ZDEV, ZDF,&
-          &ZE, ZEPS, ZERR, ZFT, ZG1, ZN, ZSIGN, ZT, &
-          &ZXE, ZXT
-
+REAL(KIND=JPRB) :: ZAA, ZBB, ZC1, ZCN, ZCOMP, ZCZ, ZDEV, ZDF,&
+ & ZE, ZEPS, ZERR, ZFT, ZG1, ZN, ZSIGN, ZT, &
+ & ZXE, ZXT  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !  THE PROGRAM ALLOWS A MAXIMUM NUMBER OF ITERATIONS OF 25
 
+IF (LHOOK) CALL DR_HOOK('REMEZ',0,ZHOOK_HANDLE)
 ITERMAX = 25
-ZDEV = -_ONE_
+ZDEV = -1.0_JPRB
 IZ = NLEN+1
 IZZ = NLEN+2
 
@@ -98,16 +89,16 @@ DO JITER=1,ITERMAX
   ENDDO
 
   DO J=1,IZ
-    ZN = _ONE_
+    ZN = 1.0_JPRB
     ZT = AX(J)
     DO JJ=1,IZ
-      IF (JJ /= J) ZN = _TWO_*ZN*(ZT-AX(JJ))
+      IF (JJ /= J) ZN = 2.0_JPRB*ZN*(ZT-AX(JJ))
     ENDDO
-    AD(J) = _ONE_/ZN
+    AD(J) = 1.0_JPRB/ZN
   ENDDO
 
-  ZN = _ZERO_
-  ZE = _ZERO_
+  ZN = 0.0_JPRB
+  ZE = 0.0_JPRB
   IK = 1
   DO J=1,IZ
     IL = NEXT(J)
@@ -117,7 +108,7 @@ DO JITER=1,ITERMAX
     IK = -IK
   ENDDO
   ADEV = ZN/ZE
-  IDV = SIGN(_ONE_,-ADEV)
+  IDV = SIGN(1.0_JPRB,-ADEV)
   ADEV = ABS(ADEV)
 
   IK = IDV
@@ -153,12 +144,12 @@ DO JITER=1,ITERMAX
     IF (J == 2) ZC1 = ZCOMP
     ZCOMP = ADEV
     IF (IL >= IUP) THEN
-      ZT = _ZERO_
+      ZT = 0.0_JPRB
     ELSE
       ZERR = (GEE(IL,IZ)-FS(IL))*WT(IL)
       ZT = IUT*ZERR-ZCOMP
     ENDIF
-    IF (ZT > _ZERO_) THEN
+    IF (ZT > 0.0_JPRB) THEN
       ZCOMP = IUT*ZERR
     ELSE
       IL=IL-1
@@ -168,17 +159,17 @@ DO JITER=1,ITERMAX
       IF (IL > ILOW) THEN
         ZERR = (GEE(IL,IZ)-FS(IL))*WT(IL)
         ZT = IUT*ZERR-ZCOMP
-        IF (ZT > _ZERO_) THEN
+        IF (ZT > 0.0_JPRB) THEN
           ZCOMP=IUT*ZERR
           220 CONTINUE
           IL=IL-1
           IF (IL <= ILOW) THEN
-            ZT = _ZERO_
+            ZT = 0.0_JPRB
           ELSE
             ZERR = (GEE(IL,IZ)-FS(IL))*WT(IL)
             ZT = IUT*ZERR-ZCOMP
           ENDIF
-          IF (ZT > _ZERO_) THEN
+          IF (ZT > 0.0_JPRB) THEN
             ZCOMP = IUT*ZERR
             GOTO 220
           ENDIF
@@ -204,7 +195,7 @@ DO JITER=1,ITERMAX
       ENDIF
       ZERR = (GEE(IL,IZ)-FS(IL))*WT(IL)
       ZT = IUT*ZERR-ZCOMP
-      IF (ZT <= _ZERO_) GOTO 240
+      IF (ZT <= 0.0_JPRB) GOTO 240
       ZCOMP = IUT*ZERR
 
     ENDIF
@@ -212,12 +203,12 @@ DO JITER=1,ITERMAX
     250 CONTINUE
     IL=IL+1
     IF (IL >= IUP) THEN
-      ZT = _ZERO_
+      ZT = 0.0_JPRB
     ELSE
       ZERR = (GEE(IL,IZ)-FS(IL))*WT(IL)
       ZT = IUT*ZERR-ZCOMP
     ENDIF
-    IF (ZT > _ZERO_) THEN
+    IF (ZT > 0.0_JPRB) THEN
       ZCOMP = IUT*ZERR
       GOTO 250
     ENDIF
@@ -249,19 +240,19 @@ DO JITER=1,ITERMAX
   ENDIF
   ZERR = (GEE(IL,IZ)-FS(IL))*WT(IL)
   ZT = IUT*ZERR-ZCOMP
-  IF (ZT <= _ZERO_) GOTO 310
+  IF (ZT <= 0.0_JPRB) GOTO 310
   ZCOMP = IUT*ZERR
   J = IZZ
 
   315 CONTINUE
   IL=IL+1
   IF (IL >= IUP) THEN
-    ZT = _ZERO_
+    ZT = 0.0_JPRB
   ELSE
     ZERR = (GEE(IL,IZ)-FS(IL))*WT(IL)
     ZT = IUT*ZERR-ZCOMP
   ENDIF
-  IF (ZT > _ZERO_) THEN
+  IF (ZT > 0.0_JPRB) THEN
     ZCOMP = IUT*ZERR
     GOTO 315
   ENDIF
@@ -285,7 +276,7 @@ DO JITER=1,ITERMAX
   IF (IL <= ILOW) GOTO 340
   ZERR = (GEE(IL,IZ)-FS(IL))*WT(IL)
   ZT = IUT*ZERR-ZCOMP
-  IF (ZT <= _ZERO_) GOTO 330
+  IF (ZT <= 0.0_JPRB) GOTO 330
   J = IZZ
   ZCOMP = IUT*ZERR
   ILUCK = ILUCK+2
@@ -293,12 +284,12 @@ DO JITER=1,ITERMAX
   335 CONTINUE
   IL=IL-1
   IF (IL <= ILOW) THEN
-    ZT = _ZERO_
+    ZT = 0.0_JPRB
   ELSE
     ZERR = (GEE(IL,IZ)-FS(IL))*WT(IL)
     ZT = IUT*ZERR-ZCOMP
   ENDIF
-  IF (ZT > _ZERO_) THEN
+  IF (ZT > 0.0_JPRB) THEN
     ZCOMP = IUT*ZERR
     GOTO 335
   ENDIF
@@ -335,14 +326,14 @@ ENDDO
 IM1 = NLEN-1
 ZEPS = 1.E-6_JPRB
 ZG1 = GRID(1)
-AX(IZZ) = -_TWO_
+AX(IZZ) = -2.0_JPRB
 ZCN = 2*NLEN-1
-ZDF = _ONE_/ZCN
+ZDF = 1.0_JPRB/ZCN
 IL = 1
 IF (.NOT.LDCAS) THEN
   ZT = COS(R2PI*GRID(1))
   ZN = COS(R2PI*GRID(NGRID))
-  ZAA = _TWO_/(ZT-ZN)
+  ZAA = 2.0_JPRB/(ZT-ZN)
   ZBB = -(ZT+ZN)/(ZT-ZN)
 ENDIF
 
@@ -356,7 +347,7 @@ DO J=1,NLEN
   ENDIF
   420 CONTINUE
   ZXE = AX(IL)
-  ZSIGN = SIGN(_ONE_,ZXT-ZXE)
+  ZSIGN = SIGN(1.0_JPRB,ZXT-ZXE)
   IF (ZSIGN*(ZXT-ZXE) < ZEPS) THEN
     ZA(J) = AY(IL)
   ELSEIF (ZXT > ZXE) THEN
@@ -376,14 +367,14 @@ ZE = R2PI/ZCN
 ! OUTPUT (USED TO COMPUTE WEIGHTS)
 
 DO J=1,NLEN
-  ZT = _ZERO_
+  ZT = 0.0_JPRB
   ZN = (J-1)*ZE
   IF (IM1 >= 1) THEN
     DO JK=1,IM1
       ZT = ZT + ZA(JK+1)*COS(ZN*JK)
     ENDDO
   ENDIF
-  ZT = _TWO_*ZT+ZA(1)
+  ZT = 2.0_JPRB*ZT+ZA(1)
   ALPHO(J) = ZT
 ENDDO
 
@@ -393,20 +384,20 @@ DO J=2,NLEN
 ENDDO
 
 IF (.NOT.LDCAS) THEN
-  ZP(1) = _TWO_*ALPHO(NLEN)*ZBB+ALPHO(IM1)
-  ZP(2) = _TWO_*ZAA*ALPHO(NLEN)
+  ZP(1) = 2.0_JPRB*ALPHO(NLEN)*ZBB+ALPHO(IM1)
+  ZP(2) = 2.0_JPRB*ZAA*ALPHO(NLEN)
   ZQ(1) = ALPHO(NLEN-2)-ALPHO(NLEN)
   DO J=2,IM1
     IF (J == IM1) THEN
-      ZAA = _HALF_*ZAA
-      ZBB = _HALF_*ZBB
+      ZAA = 0.5_JPRB*ZAA
+      ZBB = 0.5_JPRB*ZBB
     ENDIF
-    ZP(J+1) = _ZERO_
+    ZP(J+1) = 0.0_JPRB
     DO JK=1,J
       ZA(JK) = ZP(JK)
-      ZP(JK) = _TWO_*ZBB*ZA(JK)
+      ZP(JK) = 2.0_JPRB*ZBB*ZA(JK)
     ENDDO
-    ZP(2) = ZP(2) + _TWO_*ZAA*ZA(1)
+    ZP(2) = ZP(2) + 2.0_JPRB*ZAA*ZA(1)
     DO JK=1,J-1
       ZP(JK) = ZP(JK) + ZQ(JK) + ZAA*ZA(JK+1)
     ENDDO
@@ -425,9 +416,9 @@ IF (.NOT.LDCAS) THEN
   ENDDO
 
 ELSEIF(NLEN <= 3) THEN
-  ALPHO(NLEN+1) = _ZERO_
-  ALPHO(NLEN+2) = _ZERO_
+  ALPHO(NLEN+1) = 0.0_JPRB
+  ALPHO(NLEN+2) = 0.0_JPRB
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('REMEZ',1,ZHOOK_HANDLE)
 END SUBROUTINE REMEZ

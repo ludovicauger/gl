@@ -30,7 +30,7 @@ SUBROUTINE SUIOD(CDRUN)
 !-----------------------------------------------------------------------        
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMIOD   , ONLY : LBUFERIO ,LIEEEIN  ,LIEEEOUT ,LOBUFSIN ,&
             &LOCMASIN ,NOUT     ,NCONVIO  ,NTOVSIO  ,NATOVIO  ,&
@@ -53,7 +53,7 @@ IMPLICIT NONE
 CHARACTER*(*)CDRUN
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: idefread, idefwrite, IOFFSET, isyncread, isyncwrite, nsynclim
+INTEGER(KIND=JPIM) :: idefread, idefwrite, IOFFSET, isyncread, isyncwrite, nsynclim
 
 !*
 !-----------------------------------------------------------------------

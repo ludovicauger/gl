@@ -16,7 +16,7 @@ SUBROUTINE ENDRUN
 
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMIOD   , ONLY : NSTDERR,NOUT,lnewcmaio, lnewbufrio
 USE YOMMPP   , ONLY : nonparallel
@@ -25,7 +25,7 @@ USE MPL_MODULE
 IMPLICIT NONE
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: iret
+INTEGER(KIND=JPIM) :: iret
 
 
 

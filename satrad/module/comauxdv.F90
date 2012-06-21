@@ -1,11 +1,11 @@
  MODULE   COMAUXDV
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 
 ! Brett Harris (Jun 97)
       USE PARAM_1DVAR, ONLY : JPTSERIES_USED,JPTSUBTYPE_USED,JPTCHAN
 
-      INTEGER_M :: ICNVLIM                                            ! COMAUXDV
-      REAL_B    :: YEMDMP, YNCDMP, YPCDMP, YO3DMP,& 
+      INTEGER(KIND=JPIM) :: ICNVLIM                                            ! COMAUXDV
+      REAL(KIND=JPRB)    :: YEMDMP, YNCDMP, YPCDMP, YO3DMP,& 
       CSTLIM(JPTSERIES_USED,JPTSUBTYPE_USED,JPTCHAN)
 
  END MODULE COMAUXDV

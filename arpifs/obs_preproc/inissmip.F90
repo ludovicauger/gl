@@ -32,8 +32,8 @@ SUBROUTINE INISSMIP
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARSSMI
 USE YOMSSMI
@@ -43,14 +43,18 @@ IMPLICIT NONE
 
 #include "namssmi.h"
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IERR
+INTEGER(KIND=JPIM) :: IERR
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
+#include "posnam.intfb.h"
+#include "ssmimas.intfb.h"
 
 !*
 !        1.       GET NAMELIST PARAMETERS
 !                 -----------------------
 
+IF (LHOOK) CALL DR_HOOK('INISSMIP',0,ZHOOK_HANDLE)
 LSSMITHI = .FALSE.
 
 NMXSMLI  = JPMXSMLI
@@ -88,8 +92,8 @@ ENDIF
 
 IERR = 0
 CALL SSMIMAS(NSSMISKI,NMXSMLI ,LSSMILMA,&
-             &NMXSMEL ,LSSMIEMA,&
-             &IERR                       )
+ & NMXSMEL ,LSSMIEMA,&
+ & IERR                       )  
 IF(IERR /= 0)        THEN
   WRITE(NULOUT,'(''0ERROR IN INISSMIP'')')
   WRITE(NULOUT,'('' IERR ='',I10)') IERR
@@ -101,5 +105,5 @@ ENDIF
 !        4.       RETURN
 !                 ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('INISSMIP',1,ZHOOK_HANDLE)
 END SUBROUTINE INISSMIP

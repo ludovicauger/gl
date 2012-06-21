@@ -1,5 +1,5 @@
 :
-#mkabs_satrad        version:  20010604
+#mkabs_satrad        version:  20030411
 set  -euxv
 
 #=======================================================================
@@ -7,8 +7,8 @@ set  -euxv
 #     Script mkabs_satrad
 #     ----------------------
 #
-#     Purpose     : Make absolute binary for ATOVS pre-screening
-#     -------
+#     Purpose     : Make absolute binaries for ATOVS pre-screening
+#     -------       and Geostationary clear-sky radiance pre-screening
 #
 #     Usage       : mkabs_satrad
 #     -----
@@ -19,18 +19,41 @@ set  -euxv
 #=======================================================================
 set  +v
 
-libselect -r64
+ar xv $LIBS/libsatrad.a  screen_1c.o geos_prescreen.o bufr_screen_ssmi.o
 
-ar xv $LIBS/libsatrad.a  screen_1c.o
-
-if [[ $ARCH = fujitsu ]] ; then
-  $FRT -Wl,-m,-uMAIN__  -X9  -o ${BINS}/an/screen_1c  screen_1c.o  \
-       -L$LIBS -lsatrad -lemos  > ${LOGS}/load.map.screen_1c
+if [[ $ARCH = ibm_power4 ]] ; then
+  LDRFLG="-b64 -bmaxstack:0x8000000000 -qsmp=omp"
 else
-  $FRT -o ${BINS}/an/screen_1c  screen_1c.o  -mips4 -Wl,-m \
-       -L$LIBS -lsatrad -lemos -lfpe > ${LOGS}/load.map.screen_1c
+  LDRFLG="-bmaxdata:0x70000000 -qsmp=noauto"
 fi
 
+# LD to be xlf* not mpxlf* since we don't want satrad to be linked with MPI-lib 
+#   in order to run them concurrently in the script level
+LD=$(echo "$LD" | sed 's/mpxlf/xlf/')
+
+$LD $LDRFLG -o ${BINS}/an/screen_1c screen_1c.o \
+    -L$LIBS -lsatrad -lifsaux -lemos \
+    -bloadmap:${LOGS}/load.map.screen_1c \
+    -bmap:${LOGS}/load.map.screen_1c
+
+$LD $LDRFLG -o ${BINS}/an/geos_prescreen  geos_prescreen.o \
+    -L$LIBS -lsatrad -lifsaux -lemos \
+    -bloadmap:${LOGS}/load.map.geos_prescreen \
+    -bmap:${LOGS}/load.map.geos_prescreen
+
+$LD $LDRFLG -o ${BINS}/an/bufr_screen_ssmi  bufr_screen_ssmi.o \
+    -L$LIBS -lsatrad -lifsaux -lemos \
+    -bloadmap:${LOGS}/load.map.bufr_screen_ssmi \
+    -bmap:${LOGS}/load.map.bufr_screen_ssmi
+
+
+echo "Load Map for screen_1c"
 cat  ${LOGS}/load.map.screen_1c
+echo ""
+echo "Load Map for geos_prescreen"
+cat  ${LOGS}/load.map.geos_prescreen
+echo ""
+echo "Load Map for bufr_screen_ssmi"
+cat  ${LOGS}/load.map.bufr_screen_ssmi
 
 exit

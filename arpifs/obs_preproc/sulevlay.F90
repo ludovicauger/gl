@@ -24,35 +24,34 @@ SUBROUTINE SULEVLAY
 !**   EXTERNALS
 !     ---------
 
-
 !**   MODIFICTIONS
 !     ------------
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLVLY  , ONLY : LOBTHLAY ,LOBPWLAY ,NMXSTLV  ,NOTHLAY  ,&
-            &NOPWLAY  ,STPRELV  ,STPRELVL ,TTHLAY   ,BTHLAY   ,&
-            &TPWLAY   ,BPWLAY   ,NMXLAYER
+ & NOPWLAY  ,STPRELV  ,STPRELVL ,TTHLAY   ,BTHLAY   ,&
+ & TPWLAY   ,BPWLAY   ,NMXLAYER  
 USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JLN
+INTEGER(KIND=JPIM) :: JLN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*
 !        0.       BASIC PARAMETERS
 !                 ----------------
 
+IF (LHOOK) CALL DR_HOOK('SULEVLAY',0,ZHOOK_HANDLE)
 NMXSTLV  = 15
 NMXLAYER = 14
 !*
 !        1.       STANDARD PRESSURE LEVELS AND THEIR LNS.
 !                 ---------------------------------------
-
 
 !*          1.1   STANDARD PRESSURE LEVELS IN Pa
 
@@ -83,7 +82,6 @@ ENDDO
 !        2.       LAYERS
 !                 ------
 
-
 !*          2.0   OBSERVED/PREDEFINED LAYERS SWITCH
 
 LOBTHLAY = .TRUE.
@@ -92,12 +90,11 @@ LOBPWLAY = .TRUE.
 !*          2.1   NO. OF LAYERS
 
 !IF(.NOT.LFEEDBAC)   THEN
-  NOTHLAY  = 15
+NOTHLAY  = 15
 !ENDIF
 NOPWLAY  =  3
 
 !*          2.2   STANDARD PRESSURE LAYERS
-
 
 !*          2.2.1 THICKNESS
 
@@ -208,5 +205,5 @@ WRITE(NULOUT,'(''0LEVEL/LAYER STRUCTURE SETUP'')')
 !        5.       RETURN
 !                 ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SULEVLAY',1,ZHOOK_HANDLE)
 END SUBROUTINE SULEVLAY

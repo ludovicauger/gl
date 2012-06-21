@@ -1,0 +1,762 @@
+:
+#reord_create             version: 20030604
+set -euxv
+
+#=======================================================================
+#
+#     Script reord_create
+#     -------------------
+#
+#     Purpose     : create forecast median, min, max and quartiles
+#     -------       and write them into MARS (ED).
+#                   Acts on a selected set of forecasts (same
+#                   as in EPS)
+#
+#     Usage       : reord_create
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#     Externals   : none
+#     ---------
+#
+#=======================================================================
+set  +v
+
+#
+#   0. Set up the housekeeping details
+#   ----------------------------------
+#
+
+[[ -n $FCGROUP ]] && fcnum=${FCGROUP#fc}
+[[ -n $OCGROUP ]] && ocnum=${OCGROUP#an}
+
+numiter=1
+stepcount=0
+steplist="0"
+steplist1="0"
+while (( stepcount < $FCLENGTH )) ; do
+  ((numiter = numiter+1))
+  ((stepcount = stepcount+12))
+  steplist="${steplist},$stepcount"
+  steplist1="${steplist1},$stepcount"
+done
+
+ ((fccount = FCTOTAL-1))
+
+
+hour=$(substring $BASETIME 9 10)
+if (( hour != 0 )) ; then
+  echo "Monthly means only available for forecasts starting at 0z"
+  exit 1
+fi
+
+year=$(substring $BASETIME 1 4)
+month=$(substring $BASETIME 5 6)
+day=$(substring $BASETIME 7 8)
+endtime=$(newdate $BASETIME $FCLENGTH)
+endmonth=$(substring $endtime 5 6)
+endyear=$(substring $endtime 1 4)
+
+
+monlist=1
+echo "monlist is " $monlist
+
+
+#     1.  Pressure level fields (SH and GG)
+#     -------------------------------------
+
+
+if [[ "$OCEPS" = "no" ]] ; then
+mars << EOF
+  RETRIEVE,
+    CLASS=$CLASS, TYPE=FC, EXPVER=$EXPVER, LEVTYPE=PL, REPRES=GG,
+    stream  = $OC_STREAM,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = 0,
+    level   = 850,
+    PARAM   = T,
+    DATE=${year}${month}${day}, TIME=00,
+    STEP=0/TO/$FCLENGTH/BY/12, GRID=AV,GRID=80,
+    TARGET="control",ACC=24
+  RETRIEVE,
+    number  = 1/TO/$fccount,
+    TARGET="[STEP].ensemble0",
+    PARAM=T,LEVELIST=850,ACC=16
+    END
+EOF
+fi
+
+if [[ "$OCEPS" = "yes" ]] ; then
+mars << EOF
+  RETRIEVE,
+    CLASS=$CLASS, TYPE=CF, EXPVER=$EXPVER, LEVTYPE=PL, REPRES=GG,
+    stream  = $OC_STREAM,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = 0,
+    level   = 850,
+    PARAM   = T,
+    DATE=${year}${month}${day}, TIME=00,
+    STEP=0/TO/$FCLENGTH/BY/12, GRID=80 ,
+    TARGET="control"
+    RETRIEVE,
+      PARAM=T,LEVTYPE=PL,LEVELIST=850,
+      number  = 1/to/$fccount,
+      TYPE=FC,
+      TARGET="[STEP].ensemble0"
+    END
+EOF
+fi
+
+cat `ls -1 *.ensemble0| sort -n` > ensemble
+\rm *.ensemble0
+
+cat > dirs << EOF
+ &CLIN
+  nens=$fccount,
+  ntim=$numiter,
+  istout=$steplist,
+  iparam=130,
+  ilevlst(1,1)=850 /
+EOF
+
+$OCUTILS/reord < dirs
+
+pwd
+ls -la
+
+CNUM=""
+while read ua
+do
+  if [[ "$ua" != END ]] ; then
+    if [[ "$CNUM" = "" ]] ; then
+      CNUM=${ua}
+    else
+      CNUM=${CNUM}'/'${ua}
+    fi
+  fi
+done < INDEX
+
+mars << EOF
+RETRIEVE,
+    class      = $CLASS,
+    type       = ed,
+    system     = $OCSYSTEM,
+    method     = $OCMETHOD,
+    stream     = $OC_STREAM,
+    step       = 0/TO/$FCLENGTH/BY/12,
+    repres     = GG,
+    grid       = 80,
+    levtype    = pl,
+    expver     = $EXPVER,
+    time       = 00,
+    date       = ${year}${month}${day},
+    level      = 850,
+    param      = T,
+    number     = $CNUM,
+    source     = "median",
+    TARGET     = "median.0"
+EOF
+
+mars << EOF
+ARCHIVE,
+    class      = $CLASS,
+    type       = ed,
+    stream     = $OC_STREAM,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    step       = 0/TO/$FCLENGTH/BY/12,
+    repres     = GG,
+    grid       = 80,
+    levtype    = pl,
+    expver     = $EXPVER,
+    time       = 00,
+    date       = ${year}${month}${day},
+    level      = 850,
+    param      = T,
+    number     = $CNUM,
+    source     = "median.0"
+EOF
+
+
+\rm -f median.0
+
+#     1.  SURFACE level fields (reduced GG)
+#     -------------------------------------
+#
+# 1.1 Total Precipitation
+#
+#
+
+numiter=1
+stepcount=0
+steplist="0"
+while (( stepcount < $FCLENGTH )) ; do
+  ((numiter = numiter+1))
+  ((stepcount = stepcount+6))
+  steplist="${steplist},$stepcount"
+done
+
+if [[ "$OCEPS" = "no" ]] ; then
+mars << EOF
+  RETRIEVE,
+    CLASS=$CLASS, TYPE=FC, EXPVER=$EXPVER, LEVTYPE=PL, REPRES=GG,
+    stream  = $OC_STREAM,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = 0,
+    levtype   = sfc,
+    PARAM   = 142,
+    DATE=${year}${month}${day}, TIME=0,
+    STEP=0/TO/$FCLENGTH/BY/6,
+    fieldset=P1
+RETRIEVE,
+    PARAM   = 143,
+    fieldset=P2
+compute,
+    formula="P1+P2",
+    fieldset=Q1
+write,
+   FIELDSET=Q1,
+   target="control"
+EOF
+mars << EOF
+  RETRIEVE,
+    CLASS=$CLASS, TYPE=FC, EXPVER=$EXPVER, LEVTYPE=PL, REPRES=GG,
+    stream  = $OC_STREAM,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = 1/to/$fccount,
+    levtype   = sfc,
+    PARAM   = 142,
+    DATE=${year}${month}${day}, TIME=0,
+    STEP=0/TO/$FCLENGTH/BY/6,
+    fieldset=P1
+RETRIEVE,
+    PARAM   = 143,
+    fieldset=P2
+compute,
+    formula="P1+P2",
+    fieldset=Q1
+write,
+   FIELDSET=Q1,
+   target="[STEP].ensemble0"
+EOF
+fi
+
+if [[ "$OCEPS" = "yes" ]] ; then
+mars << EOF
+  RETRIEVE,
+    CLASS=$CLASS, TYPE=CF, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,
+    stream  = $OC_STREAM,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = 0,
+    PARAM   = 142,
+    DATE=${year}${month}${day}, TIME=0,
+    STEP=0/TO/$FCLENGTH/BY/6,
+    fieldset=P1
+RETRIEVE,
+    PARAM   = 143,
+    fieldset=P2
+compute,
+    formula="P1+P2",
+    fieldset=Q1
+write,
+   FIELDSET=Q1,
+   target="control"
+EOF
+
+mars << EOF
+  RETRIEVE,
+    CLASS=$CLASS, TYPE=FC, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,
+    stream  = $OC_STREAM,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = 1/to/$fccount,
+    PARAM   = 142,
+    DATE=${year}${month}${day}, TIME=0,
+    STEP=0/TO/$FCLENGTH/BY/6,
+    fieldset=P1
+RETRIEVE,
+    PARAM   = 143,
+    fieldset=P2
+compute,
+    formula="P1+P2",
+    fieldset=Q1
+write,
+   FIELDSET=Q1,
+   target="[STEP].ensemble0"
+EOF
+fi
+
+cat `ls -1 *.ensemble0| sort -n` > ensemble
+\rm *ensemble0
+
+cat > dirs << EOF
+ &CLIN
+  nens=$fccount,
+  ntim=$numiter,
+  istout=$steplist,
+  iparam=228,
+  ilevlst(1,1)=0 /
+EOF
+
+$OCUTILS/reord < dirs
+
+mars << EOF
+RETRIEVE,
+    class      = $CLASS,
+    system     = $OCSYSTEM,
+    method     = $OCMETHOD,
+    type       = ed,
+    stream     = $OC_STREAM,
+    step       = 0/TO/$FCLENGTH/BY/6,
+    repres     = GG,
+    levtype    = sfc,
+    expver     = $EXPVER,
+    time       = 00,
+    date       = ${year}${month}${day},
+    param      = 228,
+    number     = $CNUM,
+    source     = "median",
+    TARGET     = "median.0"
+EOF
+
+mars << EOF
+ARCHIVE,
+    class      = $CLASS,
+    type       = ed,
+    stream     = $OC_STREAM,
+    system     = $OCSYSTEM,
+    method     = $OCMETHOD,
+    step       = 0/TO/$FCLENGTH/BY/6,
+    repres     = GG,
+    levtype    = sfc,
+    expver     = $EXPVER,
+    time       = 00,
+    date       = ${year}${month}${day},
+    param      = 228,
+    number     = $CNUM,
+    source     = "median.0"
+EOF
+
+\rm -f median.0
+
+
+#
+# 1.2 10m WIND SPEED
+#
+#
+
+numiter=1
+stepcount=0
+steplist="0"
+while (( stepcount < $FCLENGTH )) ; do
+  ((numiter = numiter+1))
+  ((stepcount = stepcount+6))
+  steplist="${steplist},$stepcount"
+done
+
+if [[ "$OCEPS" = "no" ]] ; then
+mars  << EOF
+  RETRIEVE,
+    CLASS=$CLASS, TYPE=FC, EXPVER=$EXPVER,REPRES=GG,
+    stream  = $OC_STREAM,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = 0,
+    LEVTYPE = SFC,
+    PARAM   = 165,
+    DATE=${year}${month}${day}, TIME=0,
+    STEP=0/TO/$FCLENGTH/BY/6,
+    fieldset=P1
+  RETRIEVE,
+    PARAM   = 166,
+    fieldset=P2
+compute,
+    formula="SQRT(P1*P1+P2*P2)",
+    fieldset=Q1
+write,
+   FIELDSET=Q1,
+   target="control"
+EOF
+mars  << EOF
+  RETRIEVE,
+    CLASS=$CLASS, TYPE=FC, EXPVER=$EXPVER, LEVTYPE=PL, REPRES=GG,
+    stream  = $OC_STREAM,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = 1/to/$fccount,
+    levtype   = sfc,
+    PARAM   = 165,
+    DATE=${year}${month}${day}, TIME=0,
+    STEP=0/TO/$FCLENGTH/BY/6,
+    fieldset=P1
+RETRIEVE,
+    PARAM   = 166,
+    fieldset=P2
+compute,
+    formula="SQRT(P1*P1+P2*P2)",
+    fieldset=Q1
+write,
+   FIELDSET=Q1,
+   target="[STEP].ensemble0"
+EOF
+fi
+
+if [[ "$OCEPS" = "yes" ]] ; then
+mars << EOF
+  RETRIEVE,
+    CLASS=$CLASS, TYPE=CF, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,
+    stream  = $OC_STREAM,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = 0,
+    PARAM   = 165,
+    DATE=${year}${month}${day}, TIME=0,
+    STEP=0/TO/$FCLENGTH/BY/6,
+    fieldset=P1
+RETRIEVE,
+    PARAM   = 166,
+    fieldset=P2
+compute,
+    formula="SQRT(P1*P1+P2*P2)",
+    fieldset=Q1
+write,
+   FIELDSET=Q1,
+   target="control"
+EOF
+
+mars << EOF
+  RETRIEVE,
+    CLASS=$CLASS, TYPE=FC, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,
+    stream  = $OC_STREAM,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = 1/to/$fccount,
+    PARAM   = 165,
+    DATE=${year}${month}${day}, TIME=0,
+    STEP=0/TO/$FCLENGTH/BY/6,
+    fieldset=P1
+RETRIEVE,
+    PARAM   = 166,
+    fieldset=P2
+compute,
+    formula="SQRT(P1*P1+P2*P2)",
+    fieldset=Q1
+write,
+   FIELDSET=Q1,
+   target="[STEP].ensemble0"
+EOF
+fi
+
+cat `ls -1 *.ensemble0| sort -n` > ensemble
+\rm *.ensemble0
+
+cat > dirs << EOF
+ &CLIN
+  nens=$fccount,
+  ntim=$numiter,
+  istout=$steplist,
+  iparam=207,
+  ilevlst(1,1)=0 /
+EOF
+
+$OCUTILS/reord < dirs
+
+mars  << EOF
+RETRIEVE,
+    class      = $CLASS,
+    system     = $OCSYSTEM,
+    method     = $OCMETHOD,
+    type       = ed,
+    stream     = $OC_STREAM,
+    step       = 6/TO/$FCLENGTH/BY/6,
+    repres     = GG,
+    levtype    = sfc,
+    expver     = $EXPVER,
+    time       = 00,
+    date       = ${year}${month}${day},
+    param      = 207,
+    number     = $CNUM,
+    source     = "median",
+    TARGET     = "median.0"
+EOF
+
+mars  << EOF
+ARCHIVE,
+    class      = $CLASS,
+    type       = ed,
+    stream     = $OC_STREAM,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    step       = 6/TO/$FCLENGTH/BY/6,
+    repres     = GG,
+    levtype    = sfc,
+    expver     = $EXPVER,
+    time       = 00,
+    date       = ${year}${month}${day},
+    param      = 207,
+    number     = $CNUM,
+    source     = "median.0"
+EOF
+
+
+\rm -f median.0
+
+#
+# 1.3 2-metre temperature
+#
+#
+
+numiter=1
+stepcount=0
+steplist="0"
+while (( stepcount < $FCLENGTH )) ; do
+  ((numiter = numiter+1))
+  ((stepcount = stepcount+6))
+  steplist="${steplist},$stepcount"
+done
+
+
+if [[ "$OCEPS" = "no" ]] ; then
+mars  << EOF
+  RETRIEVE,
+    CLASS=$CLASS, TYPE=FC, EXPVER=$EXPVER, LEVTYPE=PL, REPRES=GG,
+    stream  = $OC_STREAM,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = 0,
+    levtype   = sfc,
+    PARAM   = 167,
+    DATE=${year}${month}${day}, TIME=0,
+    STEP=0/TO/$FCLENGTH/BY/6,
+    target="control"
+EOF
+mars << EOF
+  RETRIEVE,
+    CLASS=$CLASS, TYPE=FC, EXPVER=$EXPVER, LEVTYPE=PL, REPRES=GG,
+    stream  = $OC_STREAM,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = 1/to/$fccount,
+    levtype   = sfc,
+    PARAM   = 167,
+    DATE=${year}${month}${day}, TIME=0,
+    STEP=0/TO/$FCLENGTH/BY/6,
+    target="[STEP].ensemble0"
+EOF
+fi
+
+if [[ "$OCEPS" = "yes" ]] ; then
+mars  << EOF
+  RETRIEVE,
+    CLASS=$CLASS, TYPE=CF, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,
+    stream  = $OC_STREAM,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = 0,
+    PARAM   = 167,
+    DATE=${year}${month}${day}, TIME=0,
+    STEP=0/TO/$FCLENGTH/BY/6,
+    target="control"
+EOF
+
+mars << EOF
+  RETRIEVE,
+    CLASS=$CLASS, TYPE=FC, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,
+    stream  = $OC_STREAM,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = 1/to/$fccount,
+    PARAM   = 167,
+    DATE=${year}${month}${day}, TIME=0,
+    STEP=0/TO/$FCLENGTH/BY/6,
+    target="[STEP].ensemble0"
+EOF
+fi
+
+cat `ls -1 *.ensemble0| sort -n` > ensemble
+\rm *.ensemble0
+
+cat > dirs << EOF
+ &CLIN
+  nens=$fccount,
+  ntim=$numiter,
+  istout=$steplist,
+  iparam=167,
+  ilevlst(1,1)=0 /
+EOF
+
+$OCUTILS/reord < dirs
+
+mars  << EOF
+RETRIEVE,
+    class      = $CLASS,
+    method     = $OCMETHOD,
+    system     = $OCSYSTEM,
+    type       = ed,
+    stream     = $OC_STREAM,
+    step       = 6/TO/$FCLENGTH/BY/6,
+    repres     = GG,
+    levtype    = sfc,
+    expver     = $EXPVER,
+    time       = 00,
+    date       = ${year}${month}${day},
+    param      = 167,
+    number     = $CNUM,
+    source     = "median",
+    TARGET     = "median.0"
+EOF
+
+mars  << EOF
+ARCHIVE,
+    class      = $CLASS,
+    type       = ed,
+    stream     = $OC_STREAM,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    step       = 6/TO/$FCLENGTH/BY/6,
+    repres     = GG,
+    levtype    = sfc,
+    expver     = $EXPVER,
+    time       = 00,
+    date       = ${year}${month}${day},
+    param      = 167,
+    number     = $CNUM,
+    source     = "median.0"
+EOF
+
+\rm -f median.0
+
+#
+# 1.4 10m wind gust
+#
+#
+
+numiter=1
+stepcount=0
+steplist="0"
+while (( stepcount < $FCLENGTH )) ; do
+  ((numiter = numiter+1))
+  ((stepcount = stepcount+6))
+  steplist="${steplist},$stepcount"
+done
+
+
+if [[ "$OCEPS" = "no" ]] ; then
+mars << EOF
+  RETRIEVE,
+    CLASS=$CLASS, TYPE=FC, EXPVER=$EXPVER, LEVTYPE=PL, REPRES=GG,
+    stream  = $OC_STREAM,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = 0,
+    levtype   = sfc,
+    PARAM   = 164,
+    DATE=${year}${month}${day}, TIME=0,
+    STEP=0/TO/$FCLENGTH/BY/6,
+    target="control"
+EOF
+
+mars  << EOF
+  RETRIEVE,
+    CLASS=$CLASS, TYPE=FC, EXPVER=$EXPVER, LEVTYPE=PL, REPRES=GG,
+    stream  = $OC_STREAM,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = 1/to/$fccount,
+    levtype   = sfc,
+    PARAM   = 164,
+    DATE=${year}${month}${day}, TIME=0,
+    STEP=0/TO/$FCLENGTH/BY/6,
+    target="[STEP].ensemble0"
+EOF
+fi
+
+if [[ "$OCEPS" = "yes" ]] ; then
+mars  << EOF
+  RETRIEVE,
+    CLASS=$CLASS, TYPE=CF, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,
+    stream  = $OC_STREAM,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = 0,
+    PARAM   = 164,
+    DATE=${year}${month}${day}, TIME=0,
+    STEP=0/TO/$FCLENGTH/BY/6,
+    target="control"
+EOF
+
+mars  << EOF
+  RETRIEVE,
+    CLASS=$CLASS, TYPE=FC, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,
+    stream  = $OC_STREAM,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = 1/to/$fccount,
+    PARAM   = 164,
+    DATE=${year}${month}${day}, TIME=0,
+    STEP=0/TO/$FCLENGTH/BY/6,
+    target="[STEP].ensemble0"
+EOF
+fi
+
+cat `ls -1 *.ensemble0| sort -n` > ensemble
+\rm *.ensemble0
+
+cat > dirs << EOF
+ &CLIN
+  nens=$fccount,
+  ntim=$numiter,
+  istout=$steplist,
+  iparam=164,
+  ilevlst(1,1)=0 /
+EOF
+
+$OCUTILS/reord < dirs
+
+mars  -n << EOF
+RETRIEVE,
+    class      = $CLASS,
+    system     = $OCSYSTEM,
+    method     = $OCMETHOD,
+    type       = ed,
+    stream     = $OC_STREAM,
+    step       = 6/TO/$FCLENGTH/BY/6,
+    repres     = GG,
+    levtype    = sfc,
+    expver     = $EXPVER,
+    time       = 00,
+    date       = ${year}${month}${day},
+    param      = 164,
+    number     = $CNUM,
+    source     = "median",
+    TARGET     = "median.0"
+EOF
+
+mars -n << EOF
+ARCHIVE,
+    class      = $CLASS,
+    type       = ed,
+    stream     = $OC_STREAM,
+    system     = $OCSYSTEM,
+    method     = $OCMETHOD,
+    step       = 6/TO/$FCLENGTH/BY/6,
+    repres     = GG,
+    levtype    = sfc,
+    expver     = $EXPVER,
+    time       = 00,
+    date       = ${year}${month}${day},
+    param      = 164,
+    number     = $CNUM,
+    source     = "median.0"
+EOF
+
+\rm -r median.0
+
+

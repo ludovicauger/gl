@@ -404,11 +404,10 @@ metview -b dirs
 
 PSFILE
 if [[ "$CLASS" = od ]] ; then 
- gksplot -c -p a3 -f ps -d ps ps
+  lpr -Pps_oa_a3 -C emos ps
 else 
- plotname=${EXPVER}.anerr
-
-  gksplot -c -p a3 -j $plotname -u $OWNER ps || {
+  plotname=${EXPVER}.anerr
+  lpr -Pps_oa_a3 -C $OWNER -J $plotname ps || {
    echo "ERROR creating hardcopy output ... $plotname" | mail $OWNER
   }
 fi

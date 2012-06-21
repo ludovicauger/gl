@@ -1,5 +1,5 @@
 SUBROUTINE MPP_filenames(KOFFSET)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARIOD   , ONLY : JPMXCMAF ,JPMXBUFF ,JPMXBF6H
 USE YOMCIOD  , ONLY : CCONVIO  ,CTOVSIO  ,CATOVIO  ,CSCATIO  ,&
@@ -13,10 +13,10 @@ USE strhandler ,only: expand_string
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in)       :: KOFFSET ! Offset to ID
+INTEGER(KIND=JPIM), intent(in)       :: KOFFSET ! Offset to ID
 
 ! === END OF INTERFACE BLOCK ===
-INTEGER_M :: j, ID_myproc, ID_nproc
+INTEGER(KIND=JPIM) :: j, ID_myproc, ID_nproc
 character(len=14) cl_tmp(1)
 
 ID_myproc = myproc + KOFFSET

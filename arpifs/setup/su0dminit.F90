@@ -41,22 +41,26 @@ subroutine su0dminit
 !        modified : 00-04-17 J.Vivoda, LMESSP used with nproc=1 without MPL
 !        modified : 00-05-26 E.Sevault, cleaning and introduction of LMPOFF
 !        Modified : 00-09-01 by D.Dent : MPE to MPL conversion
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-#include "tsmbkind.h"
-
-USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,LMPOFF
+USE YOMCT0   , ONLY : NPROC    ,LMPOFF
 USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETA   ,MYSETB &
-             &,MYSETV   ,MYSETW ,MYSETM   ,MYSETN
+ & ,MYSETV   ,MYSETW ,MYSETM   ,MYSETN  
 USE MPL_MODULE
-
 
 IMPLICIT NONE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ierror, jj
+INTEGER(KIND=JPIM) ::  jj
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
+#include "pe2set.intfb.h"
+
+IF (LHOOK) CALL DR_HOOK('SU0DMINIT',0,ZHOOK_HANDLE)
 if ( .not.lmpoff ) then
   myproc=mpl_myrank()
   if (myproc > nproc) then
@@ -79,5 +83,5 @@ call pe2set(myproc,myseta,mysetb,mysetw,mysetv)
 mysetm=mysetw
 mysetn=mysetv
 
-return
+IF (LHOOK) CALL DR_HOOK('SU0DMINIT',1,ZHOOK_HANDLE)
 end

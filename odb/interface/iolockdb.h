@@ -1,5 +1,5 @@
 SUBROUTINE iolockdb(konoff)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 implicit none
-INTEGER_M, intent(in) :: konoff
+INTEGER(KIND=JPIM), intent(in) :: konoff
 END SUBROUTINE iolockdb

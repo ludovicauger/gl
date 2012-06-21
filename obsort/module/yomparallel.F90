@@ -1,7 +1,7 @@
 MODULE yomparallel
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -11,17 +11,17 @@ IMPLICIT NONE
 
 logical :: init_parproc = .FALSE.
 
-INTEGER_M :: myproc
-INTEGER_M :: myprocA
-INTEGER_M :: myprocB
-INTEGER_M :: nproc
-INTEGER_M :: communicator
-INTEGER_M :: COLLECT_NODE
-INTEGER_M :: NPROCA
-INTEGER_M :: NPROCB
-INTEGER_M :: MAX_MSGLEN
-INTEGER_M :: MAX_MSGLAG
-INTEGER_M :: ntree
+INTEGER(KIND=JPIM) :: myproc
+INTEGER(KIND=JPIM) :: myprocA
+INTEGER(KIND=JPIM) :: myprocB
+INTEGER(KIND=JPIM) :: nproc
+INTEGER(KIND=JPIM) :: communicator
+INTEGER(KIND=JPIM) :: COLLECT_NODE
+INTEGER(KIND=JPIM) :: NPROCA
+INTEGER(KIND=JPIM) :: NPROCB
+INTEGER(KIND=JPIM) :: MAX_MSGLEN
+INTEGER(KIND=JPIM) :: MAX_MSGLAG
+INTEGER(KIND=JPIM) :: ntree
 
 logical lbarrier
 logical lmerge

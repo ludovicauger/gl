@@ -47,7 +47,7 @@ SUBROUTINE IRETCMA(CDRUN   ,&
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMCMA   , ONLY : NMXGICML ,NMXGRCML ,NMXOTP   ,NMXOCT   ,NMXCRL
 USE YOMGLP   , ONLY : NOCMA
@@ -62,18 +62,18 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KCMAGLE
+INTEGER(KIND=JPIM) :: KCMAGLE
 
 CHARACTER*(*)CDRUN
 
 !-----------------------------------------------------------------------
 
-REAL_B ::PREPORT (NMXCRL  ),PGLOBCMA(NMXGRCML)
+REAL(KIND=JPRB) ::PREPORT (NMXCRL  ),PGLOBCMA(NMXGRCML)
 
 
 !-----------------------------------------------------------------------
 
-INTEGER_M ::&
+INTEGER(KIND=JPIM) ::&
  &KREPORT (NMXCRL       )&
 
  &,KCMPROR (NMXOCT,NMXOTP)   ,   KCMREPR(NMXOCT,NMXOTP)&
@@ -81,7 +81,7 @@ INTEGER_M ::&
  &,KGLOBCMA(NMXGICML     )
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ICDSQNO, ICDTYP, IIGLCMAP, IOBTYP, IOTSQNO,&
+INTEGER(KIND=JPIM) :: ICDSQNO, ICDTYP, IIGLCMAP, IOBTYP, IOTSQNO,&
              &IREPLEN, ISLOT, JCT, JOT, JSLOT, KBP, KVAL, &
              &KVAR
 
@@ -89,7 +89,7 @@ INTEGER_M :: ICDSQNO, ICDTYP, IIGLCMAP, IOBTYP, IOTSQNO,&
 LOGICAL :: LLEND
 
 !     LOCAL REAL SCALARS
-REAL_B :: PCONF, PDD, PFF, PTARG
+REAL(KIND=JPRB) :: PCONF, PDD, PFF, PTARG
 
 
 

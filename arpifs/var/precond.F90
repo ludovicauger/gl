@@ -1,4 +1,4 @@
-subroutine precond (px,kmat)
+subroutine precond (YD_PX,kmat)
 
 !**** precond -- preconditioner for minimization
 
@@ -20,17 +20,14 @@ subroutine precond (px,kmat)
 !                       2 => apply square root of preconditioner
 !                      -2 => apply inverse of square root
 
-
 !        OUTPUT:
 !              PX       - result of applying preconditioner to PX
 
 !     METHOD.
 !     -------
 
-
 !     EXTERNALS.
 !     ----------
-
 
 !     REFERENCE.
 !     ----------
@@ -44,40 +41,42 @@ subroutine precond (px,kmat)
 
 !     MODIFICATIONS.
 !     --------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !        ORIGINAL 94-04-28.
 !        97-11-26 Mike Fisher - USE YOM_DISTRIBUTED_VECTORS
 !        02-08-05 Y.Tremolet  - Use control_vectors.
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVAR   , ONLY : LMPCGL
-USE YOMVCGL  , ONLY : VCGLPC   ,RCGLPC   ,NVCGLPC
+USE YOMVCGL  , ONLY : YVCGLPC   ,RCGLPC   ,NVCGLPC
 USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: kmat
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMAT 
+REAL(KIND=JPRB) :: zevals(NVCGLPC),zdp(NVCGLPC)
 
-REAL_B :: zevals(NVCGLPC),zdp(NVCGLPC)
+INTEGER(KIND=JPIM) :: jk
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-TYPE(control_vector) :: px
+#include "abor1.intfb.h"
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: jk
-
+IF (LHOOK) CALL DR_HOOK('PRECOND',0,ZHOOK_HANDLE)
 IF (LMPCGL) THEN
   CALL GSTATS(1883,0)
   if (kmat ==  1) then
     zevals(:) = RCGLPC(:)
-  else if (kmat == -1) then
+  ELSEIF (kmat == -1) then
     zevals(:) = 1.0_JPRB/RCGLPC(:)
-  else if (kmat == 2) then
+  ELSEIF (kmat == 2) then
     zevals(1:NVCGLPC) = sqrt(RCGLPC(:))
-  else if (kmat == -2) then
+  ELSEIF (kmat == -2) then
     zevals(1:NVCGLPC) = 1.0_JPRB/sqrt(RCGLPC(:))
   else
     write (NULOUT,*) 'Error: invalid value for kmat in precond: ',kmat
@@ -86,15 +85,15 @@ IF (LMPCGL) THEN
   CALL GSTATS(1883,1)
 
   do jk=1,NVCGLPC
-    zdp(jk) = DOT_PRODUCT(px,VCGLPC(jk))
+    zdp(jk) = DOT_PRODUCT(YD_PX,YVCGLPC(jk))
   enddo
 
   CALL GSTATS(1883,0)
   do jk=1,NVCGLPC
-    px%data = px%data + VCGLPC(jk)%data * ((zevals(jk)-1.0_JPRB)*zdp(jk))
+    YD_PX%data = YD_PX%data + YVCGLPC(jk)%data * ((zevals(jk)-1.0_JPRB)*zdp(jk))
   ENDDO
   CALL GSTATS(1883,1)
 
 ENDIF
-return
+IF (LHOOK) CALL DR_HOOK('PRECOND',1,ZHOOK_HANDLE)
 end

@@ -1,7 +1,7 @@
 !+ TL of IR cloud variables
 !
 MODULE IRCLDTL
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 
   ! Description:
   ! TL of IR cloud variables

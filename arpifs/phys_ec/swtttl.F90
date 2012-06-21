@@ -13,7 +13,6 @@ SUBROUTINE SWTTTL ( KIDIA, KFDIA, KLON, KNU, KA , PU5, PTR5, PU, PTR)
 !     ----------
 !          *SWTTTL* IS CALLED FROM *SW1STL*, *SWNITL*.
 
-
 !        EXPLICIT ARGUMENTS :
 !        --------------------
 ! KNU    :                     ; INDEX OF THE SPECTRAL INTERVAL
@@ -49,45 +48,40 @@ SUBROUTINE SWTTTL ( KIDIA, KFDIA, KLON, KNU, KA , PU5, PTR5, PU, PTR)
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 96-09-26
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOESW    , ONLY : APAD     ,BPAD     ,D
 
-
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KA
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KLON
-INTEGER_M :: KNU
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNU 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KA 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PU5(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTR5(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PU(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTR(KLON) 
 !-----------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS
 !              ---------
 
-REAL_B :: PU5(KLON), PTR5(KLON)
-REAL_B :: PU (KLON), PTR (KLON)
-
 !-----------------------------------------------------------------------
 
-!*       0.2   LOCAL ARRAYS
 !              ------------
 
-REAL_B :: ZR15(KLON), ZR25(KLON)
-REAL_B :: ZR1 (KLON), ZR2 (KLON)
+REAL(KIND=JPRB) :: ZR15(KLON), ZR25(KLON)
+REAL(KIND=JPRB) :: ZR1 (KLON), ZR2 (KLON)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JL
-
+INTEGER(KIND=JPIM) :: JL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
@@ -95,39 +89,38 @@ INTEGER_M :: JL
 
 ! 100 CONTINUE
 
+IF (LHOOK) CALL DR_HOOK('SWTTTL',0,ZHOOK_HANDLE)
 DO JL = KIDIA,KFDIA
   ZR1 (JL) = PU(JL)                   *( 1*APAD(KNU,KA,2) +&
-   &PU5(JL)&
-   &* ( 2*APAD(KNU,KA,3) + PU5(JL)*( 3*APAD(KNU,KA,4) + PU5(JL)&
-   &* ( 4*APAD(KNU,KA,5) + PU5(JL)*( 5*APAD(KNU,KA,6) + PU5(JL)&
-   &* ( 6*APAD(KNU,KA,7) ))))))
+   & PU5(JL)&
+   & * ( 2*APAD(KNU,KA,3) + PU5(JL)*( 3*APAD(KNU,KA,4) + PU5(JL)&
+   & * ( 4*APAD(KNU,KA,5) + PU5(JL)*( 5*APAD(KNU,KA,6) + PU5(JL)&
+   & * ( 6*APAD(KNU,KA,7) ))))))  
 
   ZR2 (JL) = PU(JL)                   *( 1*BPAD(KNU,KA,2) +&
-   &PU5(JL)&
-   &* ( 2*BPAD(KNU,KA,3) + PU5(JL)*( 3*BPAD(KNU,KA,4) + PU5(JL)&
-   &* ( 4*BPAD(KNU,KA,5) + PU5(JL)*( 5*BPAD(KNU,KA,6) + PU5(JL)&
-   &* ( 6*BPAD(KNU,KA,7) ))))))
+   & PU5(JL)&
+   & * ( 2*BPAD(KNU,KA,3) + PU5(JL)*( 3*BPAD(KNU,KA,4) + PU5(JL)&
+   & * ( 4*BPAD(KNU,KA,5) + PU5(JL)*( 5*BPAD(KNU,KA,6) + PU5(JL)&
+   & * ( 6*BPAD(KNU,KA,7) ))))))  
 
   ZR15(JL)= APAD(KNU,KA,1) + PU5(JL) * (APAD(KNU,KA,2) + PU5(JL)&
-   &* ( APAD(KNU,KA,3) + PU5(JL) * (APAD(KNU,KA,4) + PU5(JL)&
-   &* ( APAD(KNU,KA,5) + PU5(JL) * (APAD(KNU,KA,6) + PU5(JL)&
-   &* ( APAD(KNU,KA,7) ))))))
+   & * ( APAD(KNU,KA,3) + PU5(JL) * (APAD(KNU,KA,4) + PU5(JL)&
+   & * ( APAD(KNU,KA,5) + PU5(JL) * (APAD(KNU,KA,6) + PU5(JL)&
+   & * ( APAD(KNU,KA,7) ))))))  
 
   ZR25(JL)= BPAD(KNU,KA,1) + PU5(JL) * (BPAD(KNU,KA,2) + PU5(JL)&
-   &* ( BPAD(KNU,KA,3) + PU5(JL) * (BPAD(KNU,KA,4) + PU5(JL)&
-   &* ( BPAD(KNU,KA,5) + PU5(JL) * (BPAD(KNU,KA,6) + PU5(JL)&
-   &* ( BPAD(KNU,KA,7) ))))))
-
+   & * ( BPAD(KNU,KA,3) + PU5(JL) * (BPAD(KNU,KA,4) + PU5(JL)&
+   & * ( BPAD(KNU,KA,5) + PU5(JL) * (BPAD(KNU,KA,6) + PU5(JL)&
+   & * ( BPAD(KNU,KA,7) ))))))  
 
 !*         2.      ADD THE BACKGROUND TRANSMISSION
 
 ! 200 CONTINUE
 
-
-  PTR (JL) = (_ONE_-D(KNU,KA)) *&
-   &( ZR1 (JL)/ZR25(JL) - ZR15(JL)*ZR2(JL)/(ZR25(JL)**2) )   
-  PTR5(JL) = (ZR15(JL)/ZR25(JL)) * (_ONE_-D(KNU,KA)) + D(KNU,KA)
+  PTR (JL) = (1.0_JPRB-D(KNU,KA)) *&
+   & ( ZR1 (JL)/ZR25(JL) - ZR15(JL)*ZR2(JL)/(ZR25(JL)**2) )     
+  PTR5(JL) = (ZR15(JL)/ZR25(JL)) * (1.0_JPRB-D(KNU,KA)) + D(KNU,KA)
 ENDDO
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SWTTTL',1,ZHOOK_HANDLE)
 END SUBROUTINE SWTTTL

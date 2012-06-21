@@ -1,5 +1,5 @@
 :
-#getini               version:  20010703
+#getini               version:  20031105
 set  -euxv
 
 #=======================================================================
@@ -39,7 +39,6 @@ date_fj=1996091800
 date_couple=1998062900
 datesp=1994082300
 
-ifstype=$( echo $IFSMODE | cut -c1-2 )
 iniorig=${INIORIG:-mars}
 inistep=${INISTEP:-0}
 ifrf=${IFRF:-no}
@@ -76,10 +75,6 @@ fi
 if [ $iniorig = ecfs ] ; then
   echo "get initial data from CFS ..."
   getcfs -i $INIPATH -s $WDIR/inishml -g $WDIR/iniggsfc -u $WDIR/iniggml
-  if [[ -f oldtide ]] ; then
-    mv  oldtide  $WDIR/oldtide
-    touch  $WDIR/nmi_required
-  fi
   getres -s $WDIR/inishml -g $WDIR/iniggsfc -p $XDATA/ifs -o set_input_resol 
   . ./set_input_resol
 fi
@@ -99,10 +94,6 @@ if [ $iniorig = mars ] ; then
            -s $WDIR/inishml  -g _iniggsfc  -u $WDIR/iniggml  -l  $tideflag \
            -S $inistep  -r $INISTREAM
 
-  if [[ -f oldtide ]] ; then
-    mv  oldtide  $WDIR/oldtide
-    touch  $WDIR/nmi_required
-  fi
 
 #=======================================================================
 #   Get invariant fields from climatology. Interpolate monthly albedo
@@ -139,7 +130,7 @@ if [ $iniorig = mars ] ; then
 	/
 	EOF
 
-    changeGrib  nam_chhea  CHARNOCK  _outch
+    modify_grib  -n nam_chhea  -i CHARNOCK  -o _outch
     cat _iniggsfc _outch > tempfile
     mv tempfile _iniggsfc
   fi
@@ -151,15 +142,15 @@ if [ $iniorig = mars ] ; then
   timeint  -d $BASETIME  -c 174  -o alb_int  \
            -i $XDATA/$IFS_CYCLE/climate/${iniresol}${inigtype}/month_alb
 
-  fcat  _iniggsfc  $XDATA/$IFS_CYCLE/climate/${iniresol}${inigtype}/sfc  \
-        alb_int  $XDATA/$IFS_CYCLE/climate/${iniresol}${inigtype}/lsmoro  \
-        _tmp_gg
+  cat  _iniggsfc  $XDATA/$IFS_CYCLE/climate/${iniresol}${inigtype}/sfc  \
+       alb_int  $XDATA/$IFS_CYCLE/climate/${iniresol}${inigtype}/lsmoro  \
+       >  _tmp_gg
 
 #=======================================================================
 # Orography (if needed)
 #=======================================================================
 
-  if [[ $BASETIME -lt $datesp && $INICLASS = od ]] || [ $INITYPE = fg ] || [ $LESUITE = true ] ; then
+  if [[ $BASETIME -lt $datesp && $INICLASS = od ]] || [ $INITYPE = fg ] ; then
     echo "INFO: adding the climate sporog to the input data ..."
     cat $XDATA/$IFS_CYCLE/climate/${iniresol}${inigtype}/sporog >> $WDIR/inishml
   fi 
@@ -177,6 +168,7 @@ fi # iniorig
 #   and 03Z step12.
 #=======================================================================
 if [[ $FSFAMILY = /fc ]] ; then
+  ifstype=$( echo $IFSMODE | cut -c1-2 )
   if [[ $INITYPE = 4v ]] ; then
     step=$INIPERIOD_4D
     hinc=$(( PERIOD / 2 ))
@@ -193,20 +185,20 @@ if [[ $FSFAMILY = /fc ]] ; then
   date=`echo  $firstcy_date  |  cut  -c1-8`
   hour=`echo  $firstcy_date  |  cut  -c9-10`
 
-getgrbe  -c $INICLASS  -x $INIEXPVER  -v $INILEVELS  -t ef  -l ml \
-         -m allowed -d $date  -h $hour  -s $step  -o _errgrib_1   \
-         -r $INISTREAM
-if [[ ! -s _errgrib_1 ]] ; then
-  getgrbe  -c $INICLASS  -x $INIEXPVER  -t ef  -l pl  -m allowed  \
-           -p "u/v/t/gh"  -d $date  -h $hour  -o _errgrib_1       \
+  getgrbe  -c $INICLASS  -x $INIEXPVER  -v $INILEVELS  -t ef  -l ml \
+           -m allowed -d $date  -h $hour  -s $step  -o _errgrib_1   \
            -r $INISTREAM
   if [[ ! -s _errgrib_1 ]] ; then
-    getgrbe  -c $INICLASS  -x $INIEXPVER  -t ef  -l pl  -m fail   \
-             -p "u/v/gh"  -d $date  -h $hour  -s 0  -o _errgrib_1 \
+    getgrbe  -c $INICLASS  -x $INIEXPVER  -t ef  -l pl  -m allowed  \
+             -p "u/v/t/gh"  -d $date  -h $hour  -o _errgrib_1       \
              -r $INISTREAM
+    if [[ ! -s _errgrib_1 ]] ; then
+      getgrbe  -c $INICLASS  -x $INIEXPVER  -t ef  -l pl  -m fail   \
+               -p "u/v/gh"  -d $date  -h $hour  -s 0  -o _errgrib_1 \
+               -r $INISTREAM
+    fi
   fi
-fi
-[[ -s out_rad ]]  &&  mv  out_rad  $WDIR/ini_radiance_bgerr
+  [[ -s out_rad ]]  &&  mv  out_rad  $WDIR/ini_radiance_bgerr
 
 #=======================================================================
 #   Change class and EXPVER in the GRIB headers of the error fields.
@@ -227,8 +219,7 @@ fi
     edate=$BASETIME
     step=$PERIOD
   else
-    hinc=$(( PERIOD_4D - PERIOD/2 ))
-    edate=$( newdate  $BASETIME  -$hinc )
+    edate=$( newdate  $BASETIME  -$WINDOW_OFFSET_4D )
     step=$PERIOD_4D
   fi
 
@@ -254,11 +245,11 @@ cat  >nam_chhea  <<EOF
     IUSEC1(21)=$ecent,
     IUSEC1(38)=$cltype,
     IUSEC1(40)=$nstream,
-    IUSEC1(41)=$EXPVER,
+    CNMEXP="$EXPVER",
  /
 EOF
 
-  changeGrib  nam_chhea  _errgrib_1  _errgrib
+  modify_grib  -n nam_chhea  -i _errgrib_1  -o _errgrib
   makedb  -t ef  -v $EXPVER  -c $CLASS  _errgrib
 
 #=======================================================================
@@ -270,6 +261,47 @@ EOF
     set +e
     Ecp ec:$FSROOT/${INIEXPVER}/${BASETIME}/skf_vectors.ar $WORK/$BASETIME/sv
     set -e
+  fi
+
+#=======================================================================
+#   For a shifted 4DVAR time window, the persistence analysis sea
+#   surface temperature and snow depth fields may need to be generated
+#=======================================================================
+
+  if [[ $((WINDOW_OFFSET_4D + PERIOD)) -lt $PERIOD_4D ]] ; then
+    perstime=$(newdate $INITIME -$PERIOD)
+    persdate=$(substring $perstime 1 8)
+    pershour=$(substring $perstime 9 10)
+
+    grid=$( gaussgr -r $RESOL -g $GTYPE )
+    if [[ $grid -eq 0 ]] ; then
+      echo "$0: Error - gaussian grid not known for resolution $RESOL"
+      exit 0
+    fi
+    if [[ $GTYPE = @(l_2|_2) ]] ; then
+      gtype=reduced
+    else
+      gtype=regular
+    fi
+
+    mars <<EOF
+      retrieve,
+        class=$INICLASS,expver=$INIEXPVER,stream=$INISTREAM,
+        date=$persdate,time=$pershour,step=0,type=an,
+        levtype=sfc,levelist=off,repres=gg,param=sst/sd,
+        grid=$grid,gaussian=$gtype,target="_pers_ana".
+EOF
+
+    cat >nam_sst <<EOF
+      &USHEAD
+        IUSEC1(38)=$cltype,
+        IUSEC1(40)=$nstream,
+        CNMEXP="$EXPVER",
+      /
+EOF
+
+    modify_grib -n nam_sst -i _pers_ana -o _pers_ana1
+    makedb -t an -v $EXPVER -c $CLASS _pers_ana1
   fi
 fi
 

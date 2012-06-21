@@ -1,7 +1,6 @@
 MODULE YOMANA
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -12,16 +11,15 @@ SAVE
 
 !        D. VASILJEVIC   ECMWF     30/5/90
 
-
 !     NAME    TYPE     MEANING
 !     ----    ----     -------
 
 !     NANDAT   I   ANALYSIS DATE, IN FORM YYMMDD
 !     NANTIM   I   ANALYSIS TIME, IN FORM HHMMSS
 !     NANMIN   I   ANALYSIS TIME, IN MINUTES FROM 00Z
-INTEGER_M :: NANDAT
-INTEGER_M :: NANTIM
-INTEGER_M :: NANMIN
+INTEGER(KIND=JPIM) :: NANDAT
+INTEGER(KIND=JPIM) :: NANTIM
+INTEGER(KIND=JPIM) :: NANMIN
 
 !     ------------------------------------------------------------------
 

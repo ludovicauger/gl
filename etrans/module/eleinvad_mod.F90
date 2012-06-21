@@ -43,10 +43,12 @@ SUBROUTINE ELEINVAD(KM,KFC,KF_OUT_LT,PIA)
 !     Modifications.
 !     --------------
 !        Original : 00-02-01 From LEINVAD in IFS CY22R1
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE TPM_DIM
 USE TPM_GEOMETRY
@@ -57,36 +59,33 @@ USE TPMALD_FFT
 
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN)    :: KM,KFC,KF_OUT_LT
-REAL_B,    INTENT(OUT)   :: PIA(:,:)
+INTEGER(KIND=JPIM), INTENT(IN)    :: KM,KFC,KF_OUT_LT
+REAL(KIND=JPRB),    INTENT(OUT)   :: PIA(:,:)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IA, IDGLU, IFC, ILA, ILS, IS, ISKIP, ISL, J1, JGL,IOAD1
-
-INTEGER_M :: JJ, JF
-REAL_B ZNORM
-
+INTEGER(KIND=JPIM) :: JJ, JF
+REAL(KIND=JPRB) :: ZNORM
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('ELEINVAD_MOD:ELEINVAD',0,ZHOOK_HANDLE)
 CALL FFT992(PIA,TALD%TRIGSE,TALD%NFAXE,1,RALD%NDGLSUR,R%NDGL,KFC,-1)
 
-ZNORM=_TWO_*REAL(R%NDGL,JPRB)
-  DO JJ=1,1
-    DO JF=1,KFC
-      PIA(JJ,JF) = (ZNORM/_TWO_) * PIA(JJ,JF)
-    ENDDO
+ZNORM=2.0_JPRB*REAL(R%NDGL,JPRB)
+DO JJ=1,1
+  DO JF=1,KFC
+    PIA(JJ,JF) = (ZNORM/2.0_JPRB) * PIA(JJ,JF)
   ENDDO
+ENDDO
 
-  DO JJ=3,R%NDGL+1
-    DO JF=1,KFC
-      PIA(JJ,JF) = ZNORM * PIA(JJ,JF)
-    ENDDO
+DO JJ=3,R%NDGL+1
+  DO JF=1,KFC
+    PIA(JJ,JF) = ZNORM * PIA(JJ,JF)
   ENDDO
-
+ENDDO
+IF (LHOOK) CALL DR_HOOK('ELEINVAD_MOD:ELEINVAD',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
-
 
 END SUBROUTINE ELEINVAD
 END MODULE ELEINVAD_MOD

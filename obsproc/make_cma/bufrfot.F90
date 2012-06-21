@@ -69,7 +69,7 @@ SUBROUTINE BUFRFOT(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,&
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE COMBUFR  , ONLY : NBUFRLN  ,NPSUP    ,NPSEC0   ,NPSEC1   ,&
             &NPSEC2   ,NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM   ,&
@@ -85,22 +85,22 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KBCDSQNO
-INTEGER_M :: KBCDTYP
-INTEGER_M :: KBOBTYP
-INTEGER_M :: KBOTSQNO
-INTEGER_M :: KDIM1
-INTEGER_M :: KDIM2
-INTEGER_M :: KTDEXL
-INTEGER_M :: KTDLEN
-INTEGER_M :: ISINS 
+INTEGER(KIND=JPIM) :: KBCDSQNO
+INTEGER(KIND=JPIM) :: KBCDTYP
+INTEGER(KIND=JPIM) :: KBOBTYP
+INTEGER(KIND=JPIM) :: KBOTSQNO
+INTEGER(KIND=JPIM) :: KDIM1
+INTEGER(KIND=JPIM) :: KDIM2
+INTEGER(KIND=JPIM) :: KTDEXL
+INTEGER(KIND=JPIM) :: KTDLEN
+INTEGER(KIND=JPIM) :: ISINS 
 
 !     DUMMY LOGICAL SCALARS
 LOGICAL LDFAIL
 LOGICAL LDPRINT
 LOGICAL LLBFCFAIL
 
-INTEGER_M ::&
+INTEGER(KIND=JPIM) ::&
  &KSUP   (NPSUP  )   ,   KSEC0  (NPSEC0)    ,    KSEC1 (NPSEC1)&
  &,KSEC2  (NPSEC2 )   ,   KSEC3  (NPSEC3)    ,    KSEC4 (NPSEC4)&
  &,KKEY   (NPKEY  )&
@@ -109,7 +109,7 @@ INTEGER_M ::&
 
 !-----------------------------------------------------------------------
 
-REAL_B ::PVALUES(KDIM1,KDIM2)
+REAL(KIND=JPRB) ::PVALUES(KDIM1,KDIM2)
 
 !-----------------------------------------------------------------------
 
@@ -128,7 +128,7 @@ CHARACTER*(*)CDUNITS(NPELEM     )
 CHARACTER*64 CLRAIN
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ILIM, J
+INTEGER(KIND=JPIM) :: ILIM, J
 
 
 !-----------------------------------------------------------------------

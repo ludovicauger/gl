@@ -30,21 +30,20 @@ SUBROUTINE SUCMAHFP
 !**   MODIFICATIONS
 !     -------------
 
-
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC   ,NINSTBP  ,NINSTOC  ,&
-            &NRETTBP  ,NRETTOC  ,NARETBP  ,NARETOC  ,NYYOFF   ,&
-            &NMMOFF   ,NDDOFF   ,NHHOFF   ,NMIOFF   ,NSSOFF   ,&
-            &NLTFLBP  ,NLTFLOC  ,NLNFLBP  ,NLNFLOC  ,NDTFLBP  ,&
-            &NDTFLOC  ,NTMFLBP  ,NTMFLOC  ,NALFLBP  ,NALFLOC  ,&
-            &NHMSBP   ,NHMSOC   ,NQCSBP   ,NQCSOC   ,NORFBP   ,&
-            &NORFOC   ,NFLGBP   ,NFLGOC   ,NHFSBP   ,NHFSOC   ,&
-            &NCMRACBP ,NCMRACOC ,NCMRPABP ,NCMRPAOC ,NCMRREBP ,&
-            &NCMRREOC ,NCMRBLBP ,NCMRBLOC
+ & NRETTBP  ,NRETTOC  ,NARETBP  ,NARETOC  ,NYYOFF   ,&
+ & NMMOFF   ,NDDOFF   ,NHHOFF   ,NMIOFF   ,NSSOFF   ,&
+ & NLTFLBP  ,NLTFLOC  ,NLNFLBP  ,NLNFLOC  ,NDTFLBP  ,&
+ & NDTFLOC  ,NTMFLBP  ,NTMFLOC  ,NALFLBP  ,NALFLOC  ,&
+ & NHMSBP   ,NHMSOC   ,NQCSBP   ,NQCSOC   ,NORFBP   ,&
+ & NORFOC   ,NFLGBP   ,NFLGOC   ,NHFSBP   ,NHFSOC   ,&
+ & NCMRACBP ,NCMRACOC ,NCMRPABP ,NCMRPAOC ,NCMRREBP ,&
+ & NCMRREOC ,NCMRBLBP ,NCMRBLOC  
 
 !*
 
@@ -56,11 +55,11 @@ USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC   ,NINSTBP  ,NINSTOC  ,&
 !                     BITS 20-25 RETRIEVAL TYPE (6 BITS)
 !                     BITS 26-31 GEOGRAPHICAL AREA (6 BITS)
 
-
 !*          1.1    OBS. CODE TYPE PACKING BIT PATTERN
 
-
 IMPLICIT NONE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SUCMAHFP',0,ZHOOK_HANDLE)
 NCDTBP  =   0
 NCDTOC  =  10
 
@@ -93,7 +92,6 @@ NARETOC =   6
 !                 HH - HOUR
 !                 MM - MINUTE
 !                 SS - SECONDE
-
 
 !*          2.1    YEAR OFFSET
 
@@ -139,7 +137,6 @@ NSSOFF =  10**0
 !                      BIT    5 - 1 PARM FLAG SET BY HUMAN MONITOR
 !                               - 0 PARAM FLAG SET BY Q/C PROGRAM
 !                                   OR NOT CHECKED
-
 
 !*          3.1    LATITUDE FLAGS BIT POS. AND NO. OF BITS TAKEN
 
@@ -217,7 +214,6 @@ NHFSOC  =   1
 !                      BIT  2 - IF SET TO 1 REPORT IS REJECTED
 !                      BIT  3 - IF SET TO 1 REPORT IS BLACKLISTED
 
-
 !*          4.1    ACTIVE REPORT BIT POS. AND NO. OF BITS TAKEN
 
 NCMRACBP=   0
@@ -260,5 +256,5 @@ NCMRBLOC=   1
 !        7.       RETURN
 !                 ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUCMAHFP',1,ZHOOK_HANDLE)
 END SUBROUTINE SUCMAHFP

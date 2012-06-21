@@ -1,19 +1,20 @@
 SUBROUTINE CASPIA( KANTY  , LDVERT , LDFLAJ , PDELTA , PDELPI ,&
-                 & PRESS  , KH     , KTASK  ,&
-                 & KASELS , KOSELS , PDSELS , KNSELS , KNOUT  )
+ & PRESS  , KH     , KTASK  ,&
+ & KASELS , KOSELS , PDSELS , KNSELS , KNOUT  )  
 !-----------------------------------------------------------------------
 !   CASPIA : Selection de predicteurs interessants dans une couche
 !   ------   de pression, parmi un ensemble d'observations selectionnees
 !            autour d'un point.
-!
+
 !   auteur : M.-C. Pierrard 05/90
 !   Mod. O.Spaniel  : 03-04-15 cleaning-a same named entity from modules
 !--------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE QAPABL   , ONLY : JPKZMA
-USE QAPAVU   , ONLY : JPNVY    ,JPNINV   ,JPPXHU   ,JPPXSN
+USE QAPAVU   , ONLY : JPNVY    ,JPNINV   
 USE PARDIMO  , ONLY : JPNOTP
 USE YOMDB
 USE YOMVNMB  , ONLY : NVNUMB
@@ -96,40 +97,41 @@ USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG
 !  -------------   Ph. Caille 04/96  passage du CMAFOC au CMAFOC
 !                  LG         03/00  SN analyses added 
 !                  FT         11/00  CMAFOC --> ODB
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !--------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KANTY, KH, KNOUT, KTASK
-
-!     DUMMY REAL SCALARS
-REAL_B :: PDELPI, PRESS
-
-LOGICAL LDFLAJ(0:JPNINV), LDVERT
-REAL_B ::    PDELTA(JPNOTP), PDSELS(JPNVY,JPKZMA)
-INTEGER_M :: KASELS(JPNVY,JPKZMA), KOSELS(JPNVY,JPKZMA), KNSELS(JPNVY)
-
-!     LOCAL INTEGER PARAMETER (utilise pour gagner du temps)
-INTEGER_M :: JPMXWG
+INTEGER(KIND=JPIM),INTENT(IN)    :: KANTY 
+LOGICAL           ,INTENT(IN)    :: LDVERT 
+LOGICAL           ,INTENT(IN)    :: LDFLAJ(0:JPNINV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELTA(JPNOTP) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELPI 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KH 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTASK 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KASELS(JPNVY,JPKZMA) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KOSELS(JPNVY,JPKZMA) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDSELS(JPNVY,JPKZMA) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KNSELS(JPNVY) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KNOUT 
+INTEGER(KIND=JPIM) :: JPMXWG
 
 PARAMETER ( JPMXWG = 5000 )
 
-INTEGER_M :: IAWAG(JPNVY,JPMXWG),IAGARD(JPMXWG)
-INTEGER_M :: INEXT(JPNVY),IPROCH(JPNVY)
-INTEGER_M :: IAWAG1(JPMXWG),IAWAG2(JPMXWG),INUM1(JPMXWG)
-REAL_B ::    ZPRES1(JPMXWG),ZPRES2(JPMXWG),ZINPR1(JPMXWG)
-REAL_B ::    ZPRESS(JPNVY,JPMXWG),ZABDEL(JPNVY)
+INTEGER(KIND=JPIM) :: IAWAG(JPNVY,JPMXWG),IAGARD(JPMXWG)
+INTEGER(KIND=JPIM) :: INEXT(JPNVY),IPROCH(JPNVY)
+INTEGER(KIND=JPIM) :: IAWAG1(JPMXWG),IAWAG2(JPMXWG),INUM1(JPMXWG)
+REAL(KIND=JPRB) ::    ZPRES1(JPMXWG),ZPRES2(JPMXWG),ZINPR1(JPMXWG)
+REAL(KIND=JPRB) ::    ZPRESS(JPNVY,JPMXWG),ZABDEL(JPNVY)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IADO, IADW, ICODY, IFLG, II, ILNUM1, INBWAG, INGARD, &
-            &INSEL, INWAG, IVNM, IDEC, JEXT, JGARD, JOB, &
-            &JTYP, JVAR, JWAG
+INTEGER(KIND=JPIM) :: IADO, IADW, ICODY, IFLG, II, ILNUM1, INBWAG, INGARD, &
+ & INSEL, INWAG, IVNM, IDEC, JEXT, JGARD, JOB, &
+ & JTYP, JVAR, JWAG  
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZDEL, ZDIF, ZDTO, ZPBAS, ZPHAUT
-
+REAL(KIND=JPRB) :: ZDEL, ZDIF, ZDTO, ZPBAS, ZPHAUT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "qabitu.h"
 #include "openmp_obs.h"
@@ -138,6 +140,7 @@ REAL_B :: ZDEL, ZDIF, ZDTO, ZPBAS, ZPHAUT
 !  - 1 -  Preambule
 !         ---------
 
+IF (LHOOK) CALL DR_HOOK('CASPIA',0,ZHOOK_HANDLE)
 KNSELS(:) = 0
 KNOUT     = 0
 
@@ -154,14 +157,13 @@ KNOUT     = 0
 !    NCQFIN <> 1  lors du controle de coherence spatiale si le parametre
 !                 est suppose mauvais
 
-
 !  boucle sur les types d'observations
 IDEC = 0
 DO JTYP = 1 , JPNOTP
-  IF (PDELTA(JTYP) <= _ZERO_) GOTO 254
+  IF (PDELTA(JTYP) <= 0.0_JPRB) GOTO 254
 
   IF ( LDVERT ) THEN
-    ZPHAUT = _ZERO_
+    ZPHAUT = 0.0_JPRB
     ZPBAS  = PRESS + PDELTA(JTYP)
   ELSE
     ZPHAUT = PRESS - PDELTA(JTYP)
@@ -189,7 +191,7 @@ DO JTYP = 1 , JPNOTP
 
         IF ( ICODY == NVNUMB(4) ) THEN
 ! cas des epaisseurs
-          ZPRES1(INBWAG) = (ROBODY(IADW,MDBRBPIO)+ROBODY(IADW,MDBPRL))*_HALF_
+          ZPRES1(INBWAG) = (ROBODY(IADW,MDBRBPIO)+ROBODY(IADW,MDBPRL))*0.5_JPRB
         ELSE
           ZPRES1(INBWAG) = ROBODY(IADW,MDBRBPIO)
         ENDIF
@@ -208,7 +210,7 @@ DO JTYP = 1 , JPNOTP
     ENDDO
 
     ILNUM1 = 0
-    CALL WHENFLT(INBWAG,ZINPR1,1,_ZERO_,INUM1,ILNUM1)
+    CALL WHENFLT(INBWAG,ZINPR1,1,0.0_JPRB,INUM1,ILNUM1)
 
 !  - 2.3 -  Selection des predicteurs au code final adequat pour
 !           l'analyse souhaitee (fonction de l'analyse demandee)
@@ -217,7 +219,7 @@ DO JTYP = 1 , JPNOTP
     DO JWAG = 1 , ILNUM1
       IFLG = MOBODY(IAWAG1(INUM1(JWAG)),MDBFLG)
       IF (( KANTY <= 10 .AND. KBITLU(IFLG,NCQFCO,1) == 1 ) .OR. &
-         &( KANTY > 10 .AND. KBITLU(IFLG,NCQFIN,1) /= 1 )) THEN
+         & ( KANTY > 10 .AND. KBITLU(IFLG,NCQFIN,1) /= 1 )) THEN  
         INBWAG = INBWAG+1
         IAWAG2(INBWAG) = IAWAG1 ( INUM1(JWAG) )
         ZPRES2(INBWAG) = ZPRES1 ( INUM1(JWAG) )
@@ -307,9 +309,9 @@ ENDDO
 !  - 2.6 -  formats
 
 261 FORMAT(' Debordement dans CASPIA: maximum atteint (',I3,&
-       &') pour JVAR=',I3,' en un point pres.:',F8.1)
+ & ') pour JVAR=',I3,' en un point pres.:',F8.1)  
 
 !--------------------------------------------------------------------
 300 CONTINUE
-RETURN
+IF (LHOOK) CALL DR_HOOK('CASPIA',1,ZHOOK_HANDLE)
 END SUBROUTINE CASPIA

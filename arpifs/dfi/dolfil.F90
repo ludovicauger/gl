@@ -7,7 +7,6 @@ SUBROUTINE DOLFIL(PTAU,PDT,KSTEP,LDWIND,PHW)
 !     Purpose :  Computes filtering weights used during
 !     -------    digital filter initialization : Dolph-Chebyshev filter
 
-
 !** Interface :
 !   ----------
 !              *CALL* *DOLFIL(..)*
@@ -44,45 +43,38 @@ SUBROUTINE DOLFIL(PTAU,PDT,KSTEP,LDWIND,PHW)
 !        Original : 96-01-18
 !        P. Gauthier : 99-10-07 Option LDWIND
 !        D. Giard    : 99-10-22 LDPRINT removed, corrections
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !----------------------------------------------------------------------
 #endif
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAU 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
+LOGICAL           ,INTENT(IN)    :: LDWIND 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHW(181) 
+REAL(KIND=JPRB), EXTERNAL :: FCHEBY
+REAL(KIND=JPRB) :: ZX(0:90),ZP(0:90)
+INTEGER(KIND=JPIM) :: J, JN
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KSTEP
-
-!     DUMMY LOGICAL SCALARS
-LOGICAL LDWIND
-
-!     DUMMY REAL SCALARS
-REAL_B :: PDT
-REAL_B :: PTAU
-
-
-REAL_B, EXTERNAL :: FCHEBY
-REAL_B :: ZX(0:90),ZP(0:90)
-REAL_B :: PHW(181)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: J, JN
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZD, ZH, ZL, ZN, ZPI, ZR, ZS, ZTETAS, ZTETAC
+REAL(KIND=JPRB) :: ZD, ZH, ZL, ZN, ZPI, ZR, ZS, ZTETAS, ZTETAC
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! Everything reset to 0.
+IF (LHOOK) CALL DR_HOOK('DOLFIL',0,ZHOOK_HANDLE)
 DO J=1,181
-  PHW(J)= _ZERO_
+  PHW(J)= 0.0_JPRB
 ENDDO
 DO J=0,90
-  ZX(J)= _ZERO_
-  ZP(J)= _ZERO_
+  ZX(J)= 0.0_JPRB
+  ZP(J)= 0.0_JPRB
 ENDDO
 ! Constants
-ZPI= _TWO_*ASIN(_ONE_)
+ZPI= 2.0_JPRB*ASIN(1.0_JPRB)
 ZL= REAL(2*KSTEP+1,JPRB)
 ! Stop-band edge (half span if window, taus else)
 IF (LDWIND) THEN
@@ -92,15 +84,15 @@ ELSE
 ENDIF
 ! Discretization of [0,pi/2]; computation of Chebyshev polynomials
 ZD= ZPI/ZL
-ZS= _ONE_/COS(ZTETAS)
+ZS= 1.0_JPRB/COS(ZTETAS)
 DO J=0,KSTEP
   ZX(J)= REAL(J,JPRB)*ZD
   ZP(J)= FCHEBY(ZS*COS(ZX(J)),2*KSTEP)
 ENDDO
-ZR= _TWO_/ZP(0)
+ZR= 2.0_JPRB/ZP(0)
 ! Computing weights : forward then backward time-steps
 DO JN=0,KSTEP
-  ZH= _ONE_
+  ZH= 1.0_JPRB
   DO J=1,KSTEP
     ZH= ZH + ZR*ZP(J)*COS(REAL(2*J,JPRB)*ZX(JN))
   ENDDO
@@ -111,8 +103,8 @@ DO JN=1,KSTEP
 ENDDO
 ! Combining with simple filter
 IF (LDWIND) THEN
-  ZTETAC = _TWO_*ZPI*PDT/PTAU
-  ZS =_ZERO_
+  ZTETAC = 2.0_JPRB*ZPI*PDT/PTAU
+  ZS =0.0_JPRB
   DO JN=-KSTEP,KSTEP
     ZN = REAL(JN,JPRB)
     IF (JN == 0) THEN
@@ -128,8 +120,6 @@ IF (LDWIND) THEN
   ENDDO
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('DOLFIL',1,ZHOOK_HANDLE)
 END SUBROUTINE DOLFIL
-
-
 

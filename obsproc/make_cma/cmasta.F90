@@ -40,7 +40,7 @@ SUBROUTINE CMASTA(CDRUN,KCMSTA1,KCMSTA2,KCMSTA3,KCMSTA4)
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMCMA   , ONLY : NMXOTP   ,NMXOCT
 USE YOMCOCTP , ONLY : NSYNOP   ,NSYNCT   ,NAIREP   ,NAIRCT   ,&
@@ -56,12 +56,12 @@ CHARACTER*(*)CDRUN
 
 !-----------------------------------------------------------------------
 
-INTEGER_M ::&
+INTEGER(KIND=JPIM) ::&
  &KCMSTA1(NMXOCT,NMXOTP)   ,   KCMSTA2(NMXOCT,NMXOTP)&
  &,KCMSTA3(NMXOCT,NMXOTP)   ,   KCMSTA4(NMXOCT,NMXOTP)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ICDTYP, IOBTYP, ISTA1, ISTA2, ISTA3, ISTA4,&
+INTEGER(KIND=JPIM) :: ICDTYP, IOBTYP, ISTA1, ISTA2, ISTA3, ISTA4,&
              &ISUM1, ISUM2, ISUM3, ISUM4, ISUMT1, ISUMT2, &
              &ISUMT3, ISUMT4, JCCT, JCOT, JSUM
 

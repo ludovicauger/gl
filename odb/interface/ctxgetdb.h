@@ -3,12 +3,12 @@ SUBROUTINE ctxgetdb(khandle, kctxid, &
                     kset, ktslot, kpoolno, kobstype, kcodetype, ksensor, &
                     khdr_min, khdr_max, kall, &
                     kretcode)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 implicit none
-INTEGER_M, intent(in)  :: kexecv
+INTEGER(KIND=JPIM), intent(in)  :: kexecv
 logical  , intent(in)  :: LDexecv(kexecv)
-INTEGER_M, intent(in)  :: khandle, kctxid
-INTEGER_M, intent(in)  :: kset, ktslot, kpoolno, kobstype, kcodetype, ksensor
-INTEGER_M, intent(in)  :: khdr_min, khdr_max, kall
-INTEGER_M, intent(out) :: kretcode
+INTEGER(KIND=JPIM), intent(in)  :: khandle, kctxid
+INTEGER(KIND=JPIM), intent(in)  :: kset, ktslot, kpoolno, kobstype, kcodetype, ksensor
+INTEGER(KIND=JPIM), intent(in)  :: khdr_min, khdr_max, kall
+INTEGER(KIND=JPIM), intent(out) :: kretcode
 END SUBROUTINE ctxgetdb

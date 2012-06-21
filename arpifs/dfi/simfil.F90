@@ -7,7 +7,6 @@ SUBROUTINE SIMFIL(KSTEP,LDWIND,PHW)
 !     Purpose :  Computes filtering weights used during
 !     -------    digital filter initialization : ideal low-pass filters
 
-
 !** Interface :
 !   ----------
 !              *CALL* *SIMFIL(KSTEP,LDWIND,PHW)*
@@ -34,35 +33,30 @@ SUBROUTINE SIMFIL(KSTEP,LDWIND,PHW)
 !     Modifications :
 !     -------------
 !        Original : 93-08-26 , from SUEFW
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !----------------------------------------------------------------------
 #endif
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
+LOGICAL           ,INTENT(IN)    :: LDWIND 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHW(181) 
+INTEGER(KIND=JPIM) :: I, J
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KSTEP
-
-!     DUMMY LOGICAL SCALARS
-LOGICAL LDWIND
-
-
-REAL_B :: PHW(181)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: I, J
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZH, ZH0, ZH1, ZH2, ZHSUM, ZKSTEP, ZPI, ZSTEP, ZTETAC, ZWI
+REAL(KIND=JPRB) :: ZH, ZH0, ZH1, ZH2, ZHSUM, ZKSTEP, ZPI, ZSTEP, ZTETAC, ZWI
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! Everything reset.
+IF (LHOOK) CALL DR_HOOK('SIMFIL',0,ZHOOK_HANDLE)
 DO J=1,181
-  PHW(J)= _ZERO_
+  PHW(J)= 0.0_JPRB
 ENDDO
-ZPI=_TWO_*ASIN(_ONE_)
-ZHSUM = _ZERO_
+ZPI=2.0_JPRB*ASIN(1.0_JPRB)
+ZHSUM = 0.0_JPRB
 I=0
 ZKSTEP= REAL(KSTEP,JPRB)
 ZTETAC= ZPI/ZKSTEP
@@ -75,10 +69,10 @@ DO J=-KSTEP,KSTEP
   ELSE
 ! Lanczos window
     IF (LDWIND) THEN
-      ZH1= ZSTEP*ZPI/(ZKSTEP+_ONE_)
+      ZH1= ZSTEP*ZPI/(ZKSTEP+1.0_JPRB)
       ZWI= SIN(ZH1)/ZH1
     ELSE
-      ZWI= _ONE_
+      ZWI= 1.0_JPRB
     ENDIF
 ! Weight
     ZH1= ZSTEP*ZPI
@@ -94,8 +88,6 @@ DO J=1,2*KSTEP+1
   PHW(J)= PHW(J)/ZHSUM
 ENDDO
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SIMFIL',1,ZHOOK_HANDLE)
 END SUBROUTINE SIMFIL
-
-
 

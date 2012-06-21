@@ -1,27 +1,38 @@
 !OPTIONS XOPT(NOEVAL)
-subroutine frasolu(kidia,kfdia,klon,pgelam,pgemu &
-  &,zlon_so,zlat_so &
-  &,zlon_lu,zlat_lu &
-  &,zlon_ct,zlat_ct &
-  &,zfso)
+subroutine frasolu(kidia,kfdia,klon,pgelam,pgemu,&
+ & P_ZLON_SO,P_ZLAT_SO,&
+ & P_ZLON_LU,P_ZLAT_LU,&
+ & P_ZLON_CT,P_ZLAT_CT,&
+ & P_ZFSO)  
 
-!     LOCAL INTEGER SCALARS
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-INTEGER_M :: jlon
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAM(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KLON) 
+REAL(KIND=JPRB)                  :: P_ZLON_SO ! Argument NOT used
+REAL(KIND=JPRB)                  :: P_ZLAT_SO ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_ZLON_LU 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_ZLAT_LU 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_ZLON_CT 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_ZLAT_CT 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_ZFSO(KLON) 
+INTEGER(KIND=JPIM) :: jlon
 
-!     LOCAL REAL SCALARS
-REAL_B :: zcondr, zdco, zdist_lu, zdist_so, zlat_co,&
-          &zlon_co, znorme, zprod_scal, zrayon_lunaire, &
-          &zrayon_solaire, zrayon_terrestre, ztangente, &
-          &zthetaco, zxvec_lu_co, zxvec_lu_ct, zxvec_unitaire_lu_co, &
-          &zxvec_unitaire_lu_ct, zx_co, zx_ct, zx_lu, &
-          &zyvec_lu_co, zyvec_lu_ct, zyvec_unitaire_lu_co, &
-          &zyvec_unitaire_lu_ct, zy_co, zy_ct, zy_lu, &
-          &zy_pc, zzvec_lu_co, zzvec_lu_ct, zzvec_unitaire_lu_co, &
-          &zzvec_unitaire_lu_ct, zz_co, zz_ct, zz_lu
+REAL(KIND=JPRB) :: zcondr, zdco, zdist_lu, zdist_so, zlat_co,&
+ & zlon_co, znorme, zprod_scal, zrayon_lunaire, &
+ & zrayon_solaire, zrayon_terrestre, ztangente, &
+ & zthetaco, zxvec_lu_co, zxvec_lu_ct, zxvec_unitaire_lu_co, &
+ & zxvec_unitaire_lu_ct, zx_co, zx_ct, zx_lu, &
+ & zyvec_lu_co, zyvec_lu_ct, zyvec_unitaire_lu_co, &
+ & zyvec_unitaire_lu_ct, zy_co, zy_ct, zy_lu, &
+ & zy_pc, zzvec_lu_co, zzvec_lu_ct, zzvec_unitaire_lu_co, &
+ & zzvec_unitaire_lu_ct, zz_co, zz_ct, zz_lu  
 
 ! --------------------------------------------------------------
 ! --------------------------------------------------------------
@@ -43,6 +54,7 @@ REAL_B :: zcondr, zdco, zdist_lu, zdist_so, zlat_co,&
 ! Auteur:   1999-07, J.M. Piriou.
 ! Modifications:
 ! Modifications:
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 ! --------------------------------------------------------------
 ! --------------------------------------------------------------
 ! Input:
@@ -64,23 +76,9 @@ REAL_B :: zcondr, zdco, zdist_lu, zdist_so, zlat_co,&
 ! --------------------------------------------------------------
 ! --------------------------------------------------------------
 
-
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: kfdia
-INTEGER_M :: kidia
-INTEGER_M :: klon
-
-!     DUMMY REAL SCALARS
-REAL_B :: zlat_ct
-REAL_B :: zlat_lu
-REAL_B :: zlat_so
-REAL_B :: zlon_ct
-REAL_B :: zlon_lu
-REAL_B :: zlon_so
-
-REAL_B :: pgelam(klon),pgemu(klon),zfso(klon)
-zcondr=atan(_ONE_)/45._JPRB
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('FRASOLU',0,ZHOOK_HANDLE)
+zcondr=atan(1.0_JPRB)/45._JPRB
 do jlon=kidia,kfdia
   zlon_co=pgelam(jlon)
   zlat_co=asin(pgemu(jlon))
@@ -115,9 +113,9 @@ do jlon=kidia,kfdia
   !
   !
   zdist_lu=3.84e8_JPRB ! distance Terre-Lune.
-  zx_lu=zdist_lu*cos(zlat_lu)*cos(zlon_lu)
-  zy_lu=zdist_lu*cos(zlat_lu)*sin(zlon_lu)
-  zz_lu=zdist_lu*sin(zlat_lu)
+  zx_lu=zdist_lu*cos(P_ZLAT_LU)*cos(P_ZLON_LU)
+  zy_lu=zdist_lu*cos(P_ZLAT_LU)*sin(P_ZLON_LU)
+  zz_lu=zdist_lu*sin(P_ZLAT_LU)
   !
   !
   ! Coordonnées rectangulaires de CT.
@@ -125,9 +123,9 @@ do jlon=kidia,kfdia
   !
   !
   zrayon_terrestre=6371229._JPRB
-  zx_ct=zrayon_terrestre*cos(zlat_ct)*cos(zlon_ct)
-  zy_ct=zrayon_terrestre*cos(zlat_ct)*sin(zlon_ct)
-  zz_ct=zrayon_terrestre*sin(zlat_ct)
+  zx_ct=zrayon_terrestre*cos(P_ZLAT_CT)*cos(P_ZLON_CT)
+  zy_ct=zrayon_terrestre*cos(P_ZLAT_CT)*sin(P_ZLON_CT)
+  zz_ct=zrayon_terrestre*sin(P_ZLAT_CT)
   !
   !
   ! Vecteur allant de LU à CT.
@@ -144,7 +142,7 @@ do jlon=kidia,kfdia
   !
   !
   znorme=sqrt(zxvec_lu_ct*zxvec_lu_ct+zyvec_lu_ct*zyvec_lu_ct+zzvec_lu_ct* &
-   &zzvec_lu_ct)
+   & zzvec_lu_ct)  
   zxvec_unitaire_lu_ct=zxvec_lu_ct/znorme
   zyvec_unitaire_lu_ct=zyvec_lu_ct/znorme
   zzvec_unitaire_lu_ct=zzvec_lu_ct/znorme
@@ -181,7 +179,7 @@ do jlon=kidia,kfdia
   !
   !
   znorme=sqrt(zxvec_lu_co*zxvec_lu_co+zyvec_lu_co*zyvec_lu_co+zzvec_lu_co* &
-   &zzvec_lu_co)
+   & zzvec_lu_co)  
   zdco=znorme
   zxvec_unitaire_lu_co=zxvec_lu_co/znorme
   zyvec_unitaire_lu_co=zyvec_lu_co/znorme
@@ -199,9 +197,9 @@ do jlon=kidia,kfdia
   !
   !
   zprod_scal=&
-   &zxvec_unitaire_lu_ct*zxvec_unitaire_lu_co &
-   &+zyvec_unitaire_lu_ct*zyvec_unitaire_lu_co &
-   &+zzvec_unitaire_lu_ct*zzvec_unitaire_lu_co
+   & zxvec_unitaire_lu_ct*zxvec_unitaire_lu_co &
+   & +zyvec_unitaire_lu_ct*zyvec_unitaire_lu_co &
+   & +zzvec_unitaire_lu_ct*zzvec_unitaire_lu_co  
   !
   !
   ! Sécurité.
@@ -216,7 +214,7 @@ do jlon=kidia,kfdia
   !stop 'call abort'
   !endif
   !endif
-  zprod_scal=min(_ONE_,max(-_ONE_,zprod_scal))
+  zprod_scal=min(1.0_JPRB,max(-1.0_JPRB,zprod_scal))
   zthetaco=acos(zprod_scal)
   !
   !
@@ -299,7 +297,8 @@ do jlon=kidia,kfdia
   !
   !
   zrayon_solaire=6.943e8_JPRB
-  zfso(jlon)=max(_ZERO_,min(_ONE_,(zrayon_solaire-zy_pc)/(_TWO_* &
-   &zrayon_solaire)))
+  P_ZFSO(jlon)=max(0.0_JPRB,min(1.0_JPRB,(zrayon_solaire-zy_pc)/(2.0_JPRB* &
+   & zrayon_solaire)))  
 enddo
+IF (LHOOK) CALL DR_HOOK('FRASOLU',1,ZHOOK_HANDLE)
 end

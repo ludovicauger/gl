@@ -1,10 +1,10 @@
 SUBROUTINE GPTF1(&
  ! --- INPUT ---------------------------------------------------------
- &KST,KEN,LDLSTEP,&
+ & KST,KEN,LDLSTEP,&
  ! --- INPUT/OUTPUT --------------------------------------------------
- &PGMV,PGMVS,PGFL,&
+ & PGMV,PGMVS,PGFL,&
  ! --- INPUT-TEST ----------------------------------------------------
- &CDLOCK)
+ & CDLOCK)  
 
 !**** *GPTF1* - Timefilter part 1
 
@@ -73,9 +73,11 @@ SUBROUTINE GPTF1(&
 !      Modified 13-11-02 K. YESSAD : cleanings + improve vectorization.
 !      Modified 01-04-03 M.Hamrud : Revised data flow/GFL
 !      Modified 2003-07-17 C. Fischer - psvdauxt0* come from pgmv
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NFTHER   ,NPROMA 
 USE YOMDYN   , ONLY : REPS1    ,REPS2    ,REPSM1   ,REPSM2
@@ -88,30 +90,29 @@ USE YOMGMV
 
 IMPLICIT NONE
 
-
 ! * INPUT:
-INTEGER_M,INTENT(IN)  :: KST
-INTEGER_M,INTENT(IN)  :: KEN
-LOGICAL,INTENT(IN)    :: LDLSTEP
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KEN 
+LOGICAL           ,INTENT(IN)    :: LDLSTEP 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
+CHARACTER(LEN=5)  ,INTENT(IN)    :: CDLOCK 
 ! * INPUT/OUTPUT:
-REAL_B,INTENT(INOUT)  :: PGFL(NPROMA,NFLEVG,YGFL%NDIM)
-REAL_B,INTENT(INOUT)  :: PGMV (NPROMA,NFLEVG,NDIMGMV)
-REAL_B,INTENT(INOUT)  :: PGMVS(NPROMA,NDIMGMVS)
-
 ! * INPUT-TEST:
-CHARACTER*5,INTENT(IN) :: CDLOCK
-
 !     ------------------------------------------------------------------
 
-! * LOCAL:
-REAL_B :: ZREST, ZRESTM
-INTEGER_M :: JGFL,JL,JK
+REAL(KIND=JPRB) :: ZREST, ZRESTM
+INTEGER(KIND=JPIM) :: JGFL,JL,JK
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
+IF (LHOOK) CALL DR_HOOK('GPTF1',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'GPTF1') CALL ABOR1('GPTF1: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -165,8 +166,8 @@ IF (LTWOTL) THEN
 
 ELSE
 
-  ZREST  = _ONE_-(REPS1+REPS2)
-  ZRESTM = _ONE_-(REPSM1+REPSM2)
+  ZREST  = 1.0_JPRB-(REPS1+REPS2)
+  ZRESTM = 1.0_JPRB-(REPSM1+REPSM2)
   IF(.NOT.LDLSTEP) THEN
     DO JK=1,NFLEVG
       DO JL=KST,KEN
@@ -201,14 +202,14 @@ ELSE
     ENDDO
     IF (LNHDYN.AND.NVDVAR == 4) THEN
       PGMV(KST:KEN,1:NFLEVG,YT9%MSVDAUX)=REPSM1*PGMV(KST:KEN,1:NFLEVG,YT9%MSVDAUX) &
-       & +ZRESTM*PGMV(KST:KEN,1:NFLEVG,YAUX%MSVDAUX)
+       & +ZRESTM*PGMV(KST:KEN,1:NFLEVG,YAUX%MSVDAUX)  
     ENDIF
 
     DO JGFL=1,YGFL%NUMFLDS
       DO JK=1,NFLEVG
         DO JL=KST,KEN
           PGFL(JL,JK,YGFLC(JGFL)%MP9) = REPSM1*PGFL(JL,JK,YGFLC(JGFL)%MP9)+ &
-           &ZRESTM*PGFL(JL,JK,YGFLC(JGFL)%MP)
+           & ZRESTM*PGFL(JL,JK,YGFLC(JGFL)%MP)  
         ENDDO
       ENDDO
     ENDDO
@@ -220,12 +221,12 @@ ELSE
     ENDDO
 
   ELSE
-    PGMV(:,:,YT0%NDIM+1:) = _ZERO_
-    PGMVS(:,YT0%NDIMS+1:) = _ZERO_
+    PGMV(:,:,YT0%NDIM+1:) = 0.0_JPRB
+    PGMVS(:,YT0%NDIMS+1:) = 0.0_JPRB
     DO JGFL=1,YGFL%NUMFLDS
       DO JK=1,NFLEVG
         DO JL=KST,KEN
-          PGFL(JL,JK,YGFLC(JGFL)%MP9) = _ZERO_
+          PGFL(JL,JK,YGFLC(JGFL)%MP9) = 0.0_JPRB
         ENDDO
       ENDDO
     ENDDO
@@ -234,5 +235,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('GPTF1',1,ZHOOK_HANDLE)
 END SUBROUTINE GPTF1

@@ -1,4 +1,4 @@
-SUBROUTINE CVAR2IN(PVAZX)
+SUBROUTINE CVAR2IN(YDVAZX)
 
 !     CVAR2IN : Transformation of model fields, inverse
 
@@ -34,13 +34,15 @@ SUBROUTINE CVAR2IN(PVAZX)
 !        Mike Fisher 2000-10-26   Jb vertical coordinate
 !        Mike Fisher 2001-12-03   Omega-equation balance operator
 !        Y.Tremolet  2002-08-05   Use control_vectors.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMJG    , ONLY : LSUBBG
-USE YOMCVA   , ONLY : SCALPSQRT_DV, RSCALPSQRT_DV, NVAPARAM
-USE YOMSKF   , ONLY : LSKF     ,NSKFVECS ,SKFROT   ,SKFMAT   ,SKFSUBMAT
+USE YOMCVA   , ONLY : YSCALPSQRT, YRSCALPSQRT, NVAPARAM
+USE YOMSKF   , ONLY : LSKF     ,NSKFVECS ,YSKFROT   ,YSKFMAT   ,SKFSUBMAT
 USE YOMANCS  , ONLY : RMDI
 USE YOMVAR   , ONLY : LTOVSCV, LMODERR
 USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVER
@@ -51,30 +53,36 @@ USE CONTROL_VECTORS_COMM
 
 IMPLICIT NONE
 
-TYPE(control_vector) ,INTENT(IN) :: PVAZX
+TYPE(CONTROL_VECTOR),INTENT(IN)    :: YDVAZX 
+REAL(KIND=JPRB) :: ZWORK1(NSKFVECS)
+TYPE(control_vector) :: YL_ZVAZX
 
-REAL_B :: ZWORK1(NSKFVECS)
-TYPE(control_vector) :: ZVAZX
+INTEGER(KIND=JPIM) :: ii, JI, JJ, idim
+REAL(KIND=JPRB) :: ZPS
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTEGER_M :: ii, JI, JJ, idim
-REAL_B :: ZPS
+#include "addbgs.intfb.h"
+#include "cain.intfb.h"
+#include "cvarmerrin.intfb.h"
+#include "sqrtbin.intfb.h"
 
 !     ------------------------------------------------------------------
 
-CALL ALLOCATE_CTLVEC(ZVAZX)
+IF (LHOOK) CALL DR_HOOK('CVAR2IN',0,ZHOOK_HANDLE)
+CALL ALLOCATE_CTLVEC(YL_ZVAZX)
 
 !     4.    Simplified Kalman Filter
 !           ------------------------
 
 IF (LSKF) THEN
-  ZVAZX%data = PVAZX%data * SCALPSQRT_DV%data
+  YL_ZVAZX%data = YDVAZX%data * YSCALPSQRT%data
 
   DO JJ=1,NSKFVECS
-    ZPS = DOT_PRODUCT(ZVAZX,SKFROT(JJ))
-    ZVAZX%data = ZVAZX%data - ZPS*SKFROT(JJ)%data
+    ZPS = DOT_PRODUCT(YL_ZVAZX,YSKFROT(JJ))
+    YL_ZVAZX%data = YL_ZVAZX%data - ZPS*YSKFROT(JJ)%data
   ENDDO
 
-  CALL ALLGATHER_CVSECTION(ZVAZX,ZWORK1,1,NSKFVECS)
+  CALL ALLGATHER_CVSECTION(YL_ZVAZX,ZWORK1,1,NSKFVECS)
 
   DO JI=NSKFVECS,1,-1
     DO JJ=JI+1,NSKFVECS
@@ -84,33 +92,33 @@ IF (LSKF) THEN
   ENDDO
 
   DO jj=1,NSKFVECS
-    ZVAZX%data = ZVAZX%data + SKFMAT(jj)%data * ZWORK1(jj)
+    YL_ZVAZX%data = YL_ZVAZX%data + YSKFMAT(jj)%data * ZWORK1(jj)
   ENDDO
 
-  CALL SET_CVSECTION(ZWORK1,ZVAZX,1,NSKFVECS)
+  CALL SET_CVSECTION(ZWORK1,YL_ZVAZX,1,NSKFVECS)
 
   DO JJ=NSKFVECS,1,-1
-    ZPS = DOT_PRODUCT(ZVAZX,SKFROT(JJ))
-    ZVAZX%data = ZVAZX%data - ZPS*SKFROT(JJ)%data
+    ZPS = DOT_PRODUCT(YL_ZVAZX,YSKFROT(JJ))
+    YL_ZVAZX%data = YL_ZVAZX%data - ZPS*YSKFROT(JJ)%data
   ENDDO
 
-  ZVAZX%data = ZVAZX%data * RSCALPSQRT_DV%data
+  YL_ZVAZX%data = YL_ZVAZX%data * YRSCALPSQRT%data
 ELSE
-  ZVAZX = PVAZX
+  YL_ZVAZX = YDVAZX
 ENDIF
 
 !     3.    Apply B matrix (inverse)
 !           ------------------------
-idim=SIZE(ZVAZX%initcv)
-CALL SQRTBIN(idim,ZVAZX%initcv)
+idim=SIZE(YL_ZVAZX%initcv)
+CALL SQRTBIN(idim,YL_ZVAZX%initcv)
 
 IF (LMODERR.AND.LQEQB) THEN
-  idim=SIZE(ZVAZX%moderr)
-  CALL SQRTBIN(idim,ZVAZX%moderr)
+  idim=SIZE(YL_ZVAZX%moderr)
+  CALL SQRTBIN(idim,YL_ZVAZX%moderr)
 ENDIF
 
 ! Store in proper arrays
-CALL CAIN(ZVAZX)
+CALL CAIN(YL_ZVAZX)
 
 IF (LMODERR) CALL CVARMERRIN(SPMODERR)
 
@@ -122,7 +130,7 @@ DO ii=1,NVAPARAM
   ESTPARAM(ii) = ESTPARAM(ii) * EPARAMMN(ii)
 ENDDO
 
-CALL DEALLOCATE_CTLVEC(ZVAZX)
+CALL DEALLOCATE_CTLVEC(YL_ZVAZX)
 
 !     1.    Convert X into X+Xb : add background
 !           -------------------------------------
@@ -131,5 +139,5 @@ CALL GSTATS(1844,0)
 IF (LSUBBG) CALL ADDBGS
 CALL GSTATS(1844,1)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CVAR2IN',1,ZHOOK_HANDLE)
 END SUBROUTINE CVAR2IN

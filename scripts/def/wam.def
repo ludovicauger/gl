@@ -46,6 +46,9 @@ endif
 
    onsc $LOGROOT
 
+set fetch_priority 40
+set store_priority 45
+
    family make
       trigger ../make == complete
       task setup  ; QDEFAULT
@@ -58,13 +61,14 @@ endif
         task wconst ; trigger ../bins/wamabs==complete
       endfamily
       task wavini ; QDEFAULT ; trigger const/wconst==complete ; QNORM
+        edit PRIORITY $fetch_priority
         wavsc_ini
       task wcold ; PARALLEL
         if ( INIWAVE ) then defstatus complete; endif
         joblimfc
         trigger wavini==complete and const/wconst==complete
       task logfiles
-        onws
+        onlog
         trigger bins == complete and const == complete and \
                 wavini==complete and wcold == complete and wkstlib == complete
    endfamily
@@ -78,12 +82,15 @@ endif
        task wamrun  ; PARALLEL
          joblimfc
          trigger ../make == complete and wamdata == complete 
+       task wavesave
+         edit SMSTRIES 2
+         trigger ../make == complete and wamrun == complete 
        task save
          edit SMSTRIES 2
-         trigger wamrun == complete
+         trigger wamrun == complete and wavesave == complete
        task logfiles
-         onws
-         trigger wamrun == complete and save == complete and wamdata == complete
+         onlog
+         trigger wamrun == complete and wavesave == complete and save == complete and wamdata == complete
    endfamily
 
    family lag
@@ -103,6 +110,8 @@ endif
         trigger colloc == complete
         joblimarch    
         task wamarchive ; event fdb
+        task wamcleanfdb ; event fdb
+          trigger  wamarchive == complete
       endfamily
 
       family clean
@@ -115,7 +124,7 @@ endif
       endfamily
 
       task logfiles
-        onws
+        onlog
         trigger clean == complete and archive == complete and colloc == complete
 
    endfamily # lag
@@ -125,7 +134,7 @@ endif
       task wambuoystat ; defstatus complete
       task wamurastat ; defstatus complete
       task logfiles ; defstatus complete
-        onws
+        onlog
         trigger wambuoystat == complete and wamurastat == complete
    endfamily
 endfamily

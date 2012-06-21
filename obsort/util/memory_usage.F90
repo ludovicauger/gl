@@ -1,22 +1,22 @@
 SUBROUTINE memory_usage(log_io, label, nitems, bytes_per_item)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in)      :: log_io, nitems, bytes_per_item
+INTEGER(KIND=JPIM), intent(in)      :: log_io, nitems, bytes_per_item
 character*(*), intent(in):: label
 #ifndef CRAY
 #define ihpstat util_ihpstat
 #endif
 ! === END OF INTERFACE BLOCK ===
-INTEGER_M :: ihpstat
+INTEGER(KIND=JPIM) :: ihpstat
 external ihpstat
 
 character*1 AD
 
-INTEGER_M :: increment
-INTEGER_M :: bytes_allocated, high_water_mark, system_high_water_mark
+INTEGER(KIND=JPIM) :: increment
+INTEGER(KIND=JPIM) :: bytes_allocated, high_water_mark, system_high_water_mark
 save bytes_allocated, high_water_mark, system_high_water_mark
 !*    ^^^^ ! Note
 data bytes_allocated, high_water_mark, system_high_water_mark/0, 0, 0/

@@ -1,10 +1,10 @@
 SUBROUTINE LWBV &
-  &( KIDIA, KFDIA, KLON , KLEV  , KMODE &
-  &, PDT0 , PEMIS, PEMIW &
-  &, PTL  , PTAVE &
-  &, PEMIT, PFLUC &
-  &, PABCU, PBINT, PBSUI, PCNTRB &
-  &)
+ & ( KIDIA, KFDIA, KLON , KLEV  , KMODE,&
+ & PDT0 , PEMIS, PEMIW,&
+ & PTL  , PTAVE,&
+ & PEMIT, PFLUC,&
+ & PABCU, PBINT, PBSUI, PCNTRB &
+ & )  
 
 !**** *LWBV*   - COMPUTE PLANCK FUNC., PERF. VERT. INTEGRATION
 
@@ -68,67 +68,66 @@ SUBROUTINE LWBV &
 !        ORIGINAL : 89-07-14
 !        MODIFICATION : 93-10-15 M.HAMRUD (SPLIT OUT FROM LW TO SAVE
 !                                          MEMORY)
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOELW    , ONLY : NSIL     ,NIPD     ,NUA
 USE YOERDU   , ONLY : NUAER    ,NTRAER
 
-
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KLEV
-INTEGER_M :: KLON
-INTEGER_M :: KMODE
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMODE 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT0(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIS(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIW(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTL(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAVE(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEMIT(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLUC(KLON,2,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PABCU(KLON,NUA,3*KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PBINT(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBSUI(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCNTRB(KLON,KLEV+1,KLEV+1) 
 !-----------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS
 !              ---------
 
-REAL_B :: PDT0(KLON)&
-  &,  PEMIS(KLON)               , PEMIW(KLON)&
-  &,  PTL(KLON,KLEV+1)          , PTAVE(KLON,KLEV)
-
-REAL_B :: PABCU(KLON,NUA,3*KLEV+1)&
-  &,  PBINT(KLON,KLEV+1)        , PBSUI(KLON)&
-  &,  PCNTRB(KLON,KLEV+1,KLEV+1)&
-  &,  PEMIT(KLON)&
-  &,  PFLUC(KLON,2,KLEV+1)
-
 !-------------------------------------------------------------------------
 
-!*       0.2   LOCAL ARRAYS
 !              ------------
-REAL_B ::&
-     &ZB(KLON,NSIL,KLEV+1), ZBSUR(KLON,NSIL)   , ZBTOP(KLON,NSIL)&
-  &,  ZDBSL(KLON,NSIL,KLEV*2)&
-  &,  ZGA(KLON,NIPD,2,KLEV)  , ZGB(KLON,NIPD,2,KLEV)&
-  &,  ZGASUR(KLON,NIPD,2)    , ZGBSUR(KLON,NIPD,2)&
-  &,  ZGATOP(KLON,NIPD,2)    , ZGBTOP(KLON,NIPD,2)
+REAL(KIND=JPRB) ::&
+ & ZB(KLON,NSIL,KLEV+1), ZBSUR(KLON,NSIL)   , ZBTOP(KLON,NSIL)&
+ & ,  ZDBSL(KLON,NSIL,KLEV*2)&
+ & ,  ZGA(KLON,NIPD,2,KLEV)  , ZGB(KLON,NIPD,2,KLEV)&
+ & ,  ZGASUR(KLON,NIPD,2)    , ZGBSUR(KLON,NIPD,2)&
+ & ,  ZGATOP(KLON,NIPD,2)    , ZGBTOP(KLON,NIPD,2)  
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JL, JLW
+INTEGER(KIND=JPIM) :: JL, JLW
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "lwb.intfb.h"
+#include "lwv.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*         2.    COMPUTES PLANCK FUNCTIONS
 !                -------------------------
 
+IF (LHOOK) CALL DR_HOOK('LWBV',0,ZHOOK_HANDLE)
 CALL LWB &
- &( KIDIA, KFDIA, KLON  , KLEV  , KMODE &
- &, PDT0 , PTAVE, PTL &
- &, ZB   , PBINT, ZBSUR , ZBTOP , ZDBSL &
- &, ZGA  , ZGB  , ZGASUR, ZGBSUR, ZGATOP, ZGBTOP    &
- &)
+ & ( KIDIA, KFDIA, KLON  , KLEV  , KMODE,&
+ & PDT0 , PTAVE, PTL,&
+ & ZB   , PBINT, ZBSUR , ZBTOP , ZDBSL,&
+ & ZGA  , ZGB  , ZGASUR, ZGBSUR, ZGATOP, ZGBTOP    &
+ & )  
 
 !     ------------------------------------------------------------------
 
@@ -136,17 +135,17 @@ CALL LWB &
 !                ---------------------------------
 
 CALL LWV &
- &( KIDIA , KFDIA, KLON  , KLEV &
- &, NUAER , NTRAER &
- &, PABCU , ZB   , PBINT , ZBSUR , ZBTOP , ZDBSL &
- &, PEMIS , PEMIW &
- &, ZGA   , ZGB  , ZGASUR, ZGBSUR, ZGATOP, ZGBTOP &
- &, PCNTRB, PFLUC &
- &)
+ & ( KIDIA , KFDIA, KLON  , KLEV,&
+ & NUAER , NTRAER,&
+ & PABCU , ZB   , PBINT , ZBSUR , ZBTOP , ZDBSL,&
+ & PEMIS , PEMIW,&
+ & ZGA   , ZGB  , ZGASUR, ZGBSUR, ZGATOP, ZGBTOP,&
+ & PCNTRB, PFLUC &
+ & )  
 
 DO JL=KIDIA,KFDIA
-  PEMIT(JL)=_ZERO_
-  PBSUI(JL)=_ZERO_
+  PEMIT(JL)=0.0_JPRB
+  PBSUI(JL)=0.0_JPRB
 ENDDO
 DO JLW=1,NSIL
   DO JL=KIDIA,KFDIA
@@ -164,5 +163,5 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('LWBV',1,ZHOOK_HANDLE)
 END SUBROUTINE LWBV

@@ -30,7 +30,7 @@ SUBROUTINE SUOBSERR
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM
 
 USE YOMCMA   , ONLY : NMXOTP   ,NMXOCT
 USE YOMNUMC  , ONLY : RG       ,RMDI
@@ -49,8 +49,8 @@ USE YOMERR   , ONLY : ERR_PAOB
 IMPLICIT NONE
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IAREA, ICDT, IOBT, JAREA, JCODE, JS1, JS2, JS3, JS4
-REAL_M :: ZRETUNE
+INTEGER(KIND=JPIM) :: IAREA, ICDT, IOBT, JAREA, JCODE, JS1, JS2, JS3, JS4
+REAL(KIND=JPRM) :: ZRETUNE
 
 
 

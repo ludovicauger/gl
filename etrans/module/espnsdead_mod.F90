@@ -2,7 +2,8 @@ MODULE ESPNSDEAD_MOD
 CONTAINS
 SUBROUTINE ESPNSDEAD(KM,KF_SCALARS,PF,PNSD)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE TPM_GEN
 USE TPM_DIM
@@ -63,35 +64,33 @@ USE TPMALD_GEO
 !     Modifications.
 !     --------------
 !        Original : 00-02-01 From SPNSDEAD in IFS CY22R1
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN)    :: KM,KF_SCALARS
+INTEGER(KIND=JPIM), INTENT(IN)    :: KM,KF_SCALARS
 
-REAL_B,    INTENT(INOUT) :: PF(:,:)
-REAL_B,    INTENT(IN)    :: PNSD(:,:)
+REAL(KIND=JPRB),    INTENT(INOUT) :: PF(:,:)
+REAL(KIND=JPRB),    INTENT(IN)    :: PNSD(:,:)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IJ, ISKIP, J, JN,II
+INTEGER(KIND=JPIM) ::  ISKIP, J, JN
 
-INTEGER_M :: IN
+INTEGER(KIND=JPIM) :: IN
 
-!     LOCAL REAL SCALARS
-REAL_B    :: ZIN
-
+REAL(KIND=JPRB)    :: ZIN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTE NORTH SOUTH DERIVATIVE.
 !              -------------------------------
 
-
 !*       1.1      COMPUTE
 
-
+IF (LHOOK) CALL DR_HOOK('ESPNSDEAD_MOD:ESPNSDEAD',0,ZHOOK_HANDLE)
 IF(KM == 0) THEN
   ISKIP = 1
 ELSE
@@ -105,11 +104,12 @@ DO JN=1,DALD%NCPL2M(KM),2
 
   DO J=1,2*KF_SCALARS,ISKIP
 
-       PF(JN+1,J) = PF(JN+1,J)-ZIN*PNSD(JN  ,J)
-       PF(JN  ,J) = PF(JN  ,J)+ZIN*PNSD(JN+1,J)
+    PF(JN+1,J) = PF(JN+1,J)-ZIN*PNSD(JN  ,J)
+    PF(JN  ,J) = PF(JN  ,J)+ZIN*PNSD(JN+1,J)
 
   ENDDO
 ENDDO
+IF (LHOOK) CALL DR_HOOK('ESPNSDEAD_MOD:ESPNSDEAD',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 

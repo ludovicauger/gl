@@ -1,4 +1,4 @@
-SUBROUTINE CVAR2AD (PVAZG)
+SUBROUTINE CVAR2AD (YDVAZG)
 
 !     CVAR2AD : Transformation of model fields, adjoint
 
@@ -31,12 +31,14 @@ SUBROUTINE CVAR2AD (PVAZG)
 !        Mike Fisher 2000-10-26   Jb vertical coordinate
 !        Mike Fisher 2001-12-03   Omega-equation balance operator
 !        Y.Tremolet  2002-08-05   Use control_vectors.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCVA   , ONLY : NVAPARAM, SCALPSQRT_DV, RSCALPSQRT_DV
-USE YOMSKF   , ONLY : LSKF     ,NSKFVECS ,SKFROT   ,SKFMAT   ,SKFSUBMAT
+USE YOMCVA   , ONLY : NVAPARAM, YSCALPSQRT, YRSCALPSQRT
+USE YOMSKF   , ONLY : LSKF     ,NSKFVECS ,YSKFROT   ,YSKFMAT   ,SKFSUBMAT
 USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVER
 USE YOMANCS  , ONLY : RMDI
 USE YOMVAR   , ONLY : LTOVSCV, LMODERR
@@ -47,30 +49,35 @@ USE CONTROL_VECTORS_COMM
 
 IMPLICIT NONE
 
-TYPE(control_vector), INTENT(INOUT) :: PVAZG
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDVAZG 
+REAL(KIND=JPRB) :: ZWORK1(NSKFVECS), ZWORK2(NSKFVECS)
+REAL(KIND=JPRB) :: ZPS
+INTEGER(KIND=JPIM) :: JI, JJ, ii, idim
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-REAL_B :: ZWORK1(NSKFVECS), ZWORK2(NSKFVECS)
-REAL_B :: ZPS
-INTEGER_M :: JI, JJ, ii, idim
+#include "cain.intfb.h"
+#include "cvarmerr.intfb.h"
+#include "sqrtbad.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !     4.    Simplified Kalman Filter
 !           ------------------------
 
+IF (LHOOK) CALL DR_HOOK('CVAR2AD',0,ZHOOK_HANDLE)
 IF (LSKF) THEN
-  PVAZG%data = PVAZG%data * SCALPSQRT_DV%data
+  YDVAZG%data = YDVAZG%data * YSCALPSQRT%data
 
 !*     Apply the inverse transpose of the rotation matrix
 
   DO JJ=1,NSKFVECS
-    ZPS = DOT_PRODUCT(PVAZG,SKFROT(JJ))
-    PVAZG%data = PVAZG%data - ZPS*SKFROT(JJ)%data
+    ZPS = DOT_PRODUCT(YDVAZG,YSKFROT(JJ))
+    YDVAZG%data = YDVAZG%data - ZPS*YSKFROT(JJ)%data
   ENDDO
 
 !*     Apply the square root inverse covariance matrix
 
-  CALL ALLGATHER_CVSECTION(PVAZG,ZWORK2,1,NSKFVECS)
+  CALL ALLGATHER_CVSECTION(YDVAZG,ZWORK2,1,NSKFVECS)
 
   ZWORK1=ZWORK2  ! Otherwise needs adding inside SET_CVSECTION
 
@@ -81,33 +88,33 @@ IF (LSKF) THEN
   ENDDO
 
   DO jj=1,NSKFVECS
-    ZWORK1(jj) = ZWORK1(jj) + DOT_PRODUCT(SKFMAT(jj),PVAZG)
+    ZWORK1(jj) = ZWORK1(jj) + DOT_PRODUCT(YSKFMAT(jj),YDVAZG)
   ENDDO
 
-  CALL SET_CVSECTION(ZWORK1,PVAZG,1,NSKFVECS)
+  CALL SET_CVSECTION(ZWORK1,YDVAZG,1,NSKFVECS)
 
 !*     Apply the transpose of the rotation matrix
 
   DO JJ=NSKFVECS,1,-1
-    ZPS = DOT_PRODUCT(PVAZG,SKFROT(JJ))
-    PVAZG%data = PVAZG%data - ZPS*SKFROT(JJ)%data
+    ZPS = DOT_PRODUCT(YDVAZG,YSKFROT(JJ))
+    YDVAZG%data = YDVAZG%data - ZPS*YSKFROT(JJ)%data
   ENDDO
 
-  PVAZG%data = PVAZG%data * RSCALPSQRT_DV%data
+  YDVAZG%data = YDVAZG%data * YRSCALPSQRT%data
 ENDIF
 
 !     3.    Square root of correlation operator
 !           -----------------------------------
 
-idim=SIZE(PVAZG%initcv)
-CALL SQRTBAD(idim,PVAZG%initcv)
+idim=SIZE(YDVAZG%initcv)
+CALL SQRTBAD(idim,YDVAZG%initcv)
 
 IF (LMODERR.AND.LQEQB) THEN
-  idim=SIZE(PVAZG%moderr)
-  CALL SQRTBAD(idim,PVAZG%moderr)
+  idim=SIZE(YDVAZG%moderr)
+  CALL SQRTBAD(idim,YDVAZG%moderr)
 ENDIF
 
-CALL CAIN(PVAZG)
+CALL CAIN(YDVAZG)
 
 IF (LMODERR) CALL CVARMERR(SPMODERR)
 
@@ -119,5 +126,5 @@ IF (LTOVSCV) THEN
   WHERE (TOVSCVER(:,:)/=RMDI) TOVSCVX(:,:)=TOVSCVX(:,:)/TOVSCVER(:,:)
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CVAR2AD',1,ZHOOK_HANDLE)
 END SUBROUTINE CVAR2AD

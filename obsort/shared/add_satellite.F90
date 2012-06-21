@@ -1,20 +1,20 @@
 SUBROUTINE add_satellite(log_io,rname,num_sat,sat_id, nsat)
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
 
-INTEGER_M, intent(in)    :: log_io
-REAL_B, intent(in)       :: rname(:)
-INTEGER_M, intent(inout) :: num_sat
-INTEGER_M, intent(inout) :: sat_id(:)
-INTEGER_M, intent(inout) :: nsat(:)
+INTEGER(KIND=JPIM), intent(in)    :: log_io
+REAL(KIND=JPRB), intent(in)       :: rname(:)
+INTEGER(KIND=JPIM), intent(inout) :: num_sat
+INTEGER(KIND=JPIM), intent(inout) :: sat_id(:)
+INTEGER(KIND=JPIM), intent(inout) :: nsat(:)
 ! === END OF INTERFACE BLOCK ===
-INTEGER_M :: j, max_statid_len, max_satellites
+INTEGER(KIND=JPIM) :: j, max_statid_len, max_satellites
 character(len=size(rname)) ch_statid
-INTEGER_M :: statid
+INTEGER(KIND=JPIM) :: statid
 logical sat_found
 
 max_statid_len = size(rname)

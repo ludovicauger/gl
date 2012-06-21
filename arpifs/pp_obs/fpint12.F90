@@ -1,5 +1,5 @@
 SUBROUTINE FPINT12(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDSIZB,KFLDBUF,KFLDOFF, &
- & KDER,KDMP,LDNRST,LDMONO,KBOX,KL0,PW,LDMASK,PBUF,PROW)
+ & KDER,KDMP,LDNRST,LDMONO,KBOX,KL0,PW,LDMASK,PBUF,PROW)  
 
 #ifdef DOC
 
@@ -94,43 +94,53 @@ SUBROUTINE FPINT12(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDSIZB,KFLDBUF,KFLDOFF, &
 !        R. El Khatib 00-04-10 Security checks.
 !        R. El Khatib 01-10-03 Fix monotonic interpolations for land-sea dependant fields
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMSC2   , ONLY : NFPWIDE
 
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN) :: KFIELDS, KFLDSIZB
-INTEGER_M, INTENT(IN) :: KGPST, KGPEND, KFPROMA, KDER(KFIELDS)
-INTEGER_M, INTENT(IN) :: KFLDBUF, KFLDOFF, KBOX(KFPROMA)
-INTEGER_M, INTENT(IN) :: KDMP(KFLDBUF)
-INTEGER_M, INTENT(IN) :: KL0(KFPROMA,NFPWIDE+1)
-LOGICAL,   INTENT(IN) :: LDMASK(KFIELDS)
-LOGICAL,   INTENT(IN) :: LDNRST(KFIELDS), LDMONO(KFIELDS)
-REAL_B,    INTENT(IN) :: PW(KFPROMA,4*NFPWIDE), PBUF(KFLDSIZB*KFLDBUF)
-
-REAL_B,    INTENT(OUT) :: PROW(KFPROMA,KFIELDS)
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFPROMA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDSIZB 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDBUF 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGPST 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGPEND 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDOFF 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDER(KFIELDS) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDMP(KFLDBUF) 
+LOGICAL           ,INTENT(IN)    :: LDNRST(KFIELDS) 
+LOGICAL           ,INTENT(IN)    :: LDMONO(KFIELDS) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KBOX(KFPROMA) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KFPROMA,NFPWIDE+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PW(KFPROMA,4*NFPWIDE) 
+LOGICAL           ,INTENT(IN)    :: LDMASK(KFIELDS) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBUF(KFLDSIZB*KFLDBUF) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PROW(KFPROMA,KFIELDS) 
 !     IADD : field index in input buffer.
 !     INRST: location in input buffer of the points with highest weight 
 
-INTEGER_M :: IADD(KFPROMA), INRST(KFPROMA,2)
-INTEGER_M :: IADDFLD, IMAX0(KFPROMA,2)
+INTEGER(KIND=JPIM) :: IADD(KFPROMA), INRST(KFPROMA,2)
+INTEGER(KIND=JPIM) :: IADDFLD, IMAX0(KFPROMA,2)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JDER, JF, JI, JW, IPW, IFLDBUF
+INTEGER(KIND=JPIM) :: JDER, JF, JI, JW, IPW, IFLDBUF
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZEPS, ZMAX(KFPROMA), ZMIN(KFPROMA)
+REAL(KIND=JPRB) :: ZEPS, ZMAX(KFPROMA), ZMIN(KFPROMA)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*    1. CHECK DIMENSIONS
 !        ----------------
 
+IF (LHOOK) CALL DR_HOOK('FPINT12',0,ZHOOK_HANDLE)
 IF (NFPWIDE == 3) THEN
   IPW=12
 ELSE
@@ -140,7 +150,7 @@ ENDIF
 !*    2. FIND NEAREST POINT AND A LAND-SEA COMPATIBLE POINT TO START
 !       ------------------------------------------------------------
 
-ZEPS=EPSILON(_ONE_)*10._JPRB
+ZEPS=EPSILON(1.0_JPRB)*10._JPRB
 
 IF (ANY(LDNRST).OR.ANY(LDMONO)) THEN
 ! Search the nearest land-sea compatible point
@@ -157,35 +167,34 @@ IF (ANY(LDNRST).OR.ANY(LDMONO)) THEN
   DO JW=1,2
     DO JI=KGPST,KGPEND
       SELECT CASE (IMAX0(JI,JW))
-        CASE (1)
-          INRST(JI,JW)=KL0(JI,2)+1
-        CASE (2)
-          INRST(JI,JW)=KL0(JI,2)+2
-        CASE (3)
-          INRST(JI,JW)=KL0(JI,3)+1 
-        CASE (4)
-          INRST(JI,JW)=KL0(JI,3)+2
-        CASE (5)
-          INRST(JI,JW)=KL0(JI,1)+1
-        CASE (6)
-          INRST(JI,JW)=KL0(JI,1)+2
-        CASE (7)
-          INRST(JI,JW)=KL0(JI,2) 
-        CASE (8)
-          INRST(JI,JW)=KL0(JI,2)+3
-        CASE (9)
-          INRST(JI,JW)=KL0(JI,3)
-        CASE (10)
-          INRST(JI,JW)=KL0(JI,3)+3
-        CASE (11)
-          INRST(JI,JW)=KL0(JI,4)+1
-        CASE (12)
-          INRST(JI,JW)=KL0(JI,4)+2 
+      CASE (1)
+        INRST(JI,JW)=KL0(JI,2)+1
+      CASE (2)
+        INRST(JI,JW)=KL0(JI,2)+2
+      CASE (3)
+        INRST(JI,JW)=KL0(JI,3)+1 
+      CASE (4)
+        INRST(JI,JW)=KL0(JI,3)+2
+      CASE (5)
+        INRST(JI,JW)=KL0(JI,1)+1
+      CASE (6)
+        INRST(JI,JW)=KL0(JI,1)+2
+      CASE (7)
+        INRST(JI,JW)=KL0(JI,2) 
+      CASE (8)
+        INRST(JI,JW)=KL0(JI,2)+3
+      CASE (9)
+        INRST(JI,JW)=KL0(JI,3)
+      CASE (10)
+        INRST(JI,JW)=KL0(JI,3)+3
+      CASE (11)
+        INRST(JI,JW)=KL0(JI,4)+1
+      CASE (12)
+        INRST(JI,JW)=KL0(JI,4)+2 
       END SELECT
     ENDDO
   ENDDO
 ENDIF
-
 
 !*    3. LOOP ON ALL FIELDS
 !        ------------------
@@ -217,18 +226,18 @@ DO JF = 1, KFIELDS
     IF (.NOT.LDNRST(JF)) THEN
       DO JI=KGPST,KGPEND
         PROW(JI,JF)= &
-         &( PW(JI, 1)*PBUF(IADD(JI)+KL0(JI,2)+1)&
-         &+ PW(JI, 2)*PBUF(IADD(JI)+KL0(JI,2)+2)&
-         &+ PW(JI, 3)*PBUF(IADD(JI)+KL0(JI,3)+1)&
-         &+ PW(JI, 4)*PBUF(IADD(JI)+KL0(JI,3)+2)&
-         &+ PW(JI, 5)*PBUF(IADD(JI)+KL0(JI,1)+1)&
-         &+ PW(JI, 6)*PBUF(IADD(JI)+KL0(JI,1)+2)&
-         &+ PW(JI, 7)*PBUF(IADD(JI)+KL0(JI,2)  )&
-         &+ PW(JI, 8)*PBUF(IADD(JI)+KL0(JI,2)+3)&
-         &+ PW(JI, 9)*PBUF(IADD(JI)+KL0(JI,3)  )&
-         &+ PW(JI,10)*PBUF(IADD(JI)+KL0(JI,3)+3)&
-         &+ PW(JI,11)*PBUF(IADD(JI)+KL0(JI,4)+1)&
-         &+ PW(JI,12)*PBUF(IADD(JI)+KL0(JI,4)+2) )
+         & ( PW(JI, 1)*PBUF(IADD(JI)+KL0(JI,2)+1)&
+         & + PW(JI, 2)*PBUF(IADD(JI)+KL0(JI,2)+2)&
+         & + PW(JI, 3)*PBUF(IADD(JI)+KL0(JI,3)+1)&
+         & + PW(JI, 4)*PBUF(IADD(JI)+KL0(JI,3)+2)&
+         & + PW(JI, 5)*PBUF(IADD(JI)+KL0(JI,1)+1)&
+         & + PW(JI, 6)*PBUF(IADD(JI)+KL0(JI,1)+2)&
+         & + PW(JI, 7)*PBUF(IADD(JI)+KL0(JI,2)  )&
+         & + PW(JI, 8)*PBUF(IADD(JI)+KL0(JI,2)+3)&
+         & + PW(JI, 9)*PBUF(IADD(JI)+KL0(JI,3)  )&
+         & + PW(JI,10)*PBUF(IADD(JI)+KL0(JI,3)+3)&
+         & + PW(JI,11)*PBUF(IADD(JI)+KL0(JI,4)+1)&
+         & + PW(JI,12)*PBUF(IADD(JI)+KL0(JI,4)+2) )  
       ENDDO
       IF (LDMONO(JF)) THEN
         DO JI=KGPST,KGPEND
@@ -279,5 +288,5 @@ DO JF = 1, KFIELDS
 ENDDO
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('FPINT12',1,ZHOOK_HANDLE)
 END SUBROUTINE FPINT12

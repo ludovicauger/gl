@@ -37,6 +37,7 @@ SUBROUTINE SUEGEO2
 !     Modifications.
 !     --------------
 !        Original : 92-02-24
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !        Radmila Bubnova 92-07-04: Separation of horizontal and
 !                                  vertical parts.
@@ -69,37 +70,35 @@ SUBROUTINE SUEGEO2
 !        Modified 03-08-25 by F. Vana: Geographical correction for SLHD
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NDLUNL   ,NDLUXL   ,NDGLG    ,&
-            &NDGENL   ,NDLON    ,NDLSUR   ,NDLSM    ,NDGUNG   ,&
-            &NDGUXG   ,NDLUNG   ,NDLUXG   ,NDSUR1   ,NTCMAX   ,&
-            &NSMAX    ,NMSMAX   ,NDGLL
+ & NDGENL   ,NDLON    ,&
+ & NDGUXG   ,NDLUXG   ,NTCMAX   ,&
+ & NSMAX    ,NMSMAX   ,NDGLL  
 USE YEMDIM   , ONLY : NGALEF
 USE YOMGEM   , ONLY : RCOLON   ,RSILON   ,RINDX    ,RINDY    ,&
-            &RATATH   ,RATATX   ,REFLCAPE ,REFLKUO ,&
-            &NLOEN    ,NLOENG   ,NMEN     ,NMENG    ,&
-            &NSTAGP   ,NESTAGP  ,NSTTYP   ,NHTYP    ,&
-            &NGPTOT   ,NGPTOTG  ,NBEEGP   ,NBNEGP   ,&
-            &RMUCEN   ,RLOCEN   ,RSTRET   ,RNLGINC  ,NMENTC   ,&
-            &NTSTAGP
+ & RATATH   ,RATATX   ,&
+ & NLOEN    ,NLOENG   ,NMEN     ,NMENG    ,&
+ & NSTAGP   ,NESTAGP  ,&
+ & NGPTOT   ,NBEEGP   ,NBNEGP   ,NMENTC   ,&
+ & NTSTAGP  
 USE YEMGEO   , ONLY : LMAP     ,ELX      ,ELY
 USE YEMBICU  , ONLY : EALFA,  EALFAL  ,EALFAM
-USE YOMCT0   , ONLY : LNHDYN   ,LRPLANE  ,LOUTPUT   ,NPRINTLEV,&
-            &LRETCFOU ,LWRTCFOU  ,LTENC
+USE YOMCT0   , ONLY :    LRPLANE  ,LOUTPUT   ,NPRINTLEV,&
+ & LRETCFOU ,LWRTCFOU  ,LTENC  
 USE YOMDYNA  , ONLY : LSLHD
 USE YOMLUN   , ONLY : NULOUT
 USE YOMLEG   , ONLY : RMU      ,RSQM2    ,RLATIG
-USE YOMCST   , ONLY : RPI      ,ROMEGA   ,RA
 USE YOMGC    , ONLY : RCORI    ,GEMU     ,GSQM2    ,GELAM    ,&
-            &GELAT    ,GECLO    ,GESLO    ,GM       ,GOMVRL   ,&
-            &GOMVRM   ,GNORDL   ,GNORDM   ,OROG     ,OROGL    ,&
-            &OROGM    ,OROGLL   ,OROGMM   ,OROGLM   ,GAW, NGPLAT, &
-            &NUNIQUEGP,RCORIC
-USE YOMMP    , ONLY : MYSETA   ,MYSETB   ,NPTRLS   ,NSTA     ,&
-            &NONL     ,MYLATS   ,NPTRFLOFF,NFRSTLAT ,NLSTLAT ,&
-            &MYSETW
+ & GELAT    ,GECLO    ,GESLO    ,GM       ,GOMVRL   ,&
+ & GOMVRM   ,GNORDL   ,GNORDM   ,OROG     ,OROGL    ,&
+ & OROGM    ,OROGLL   ,OROGMM   ,OROGLM   ,GAW, NGPLAT, &
+ & NUNIQUEGP,RCORIC  
+USE YOMMP    , ONLY :    MYSETB   ,NPTRLS   ,NSTA     ,&
+ & NONL     ,MYLATS   ,NPTRFLOFF,&
+ & MYSETW  
 USE YOMSLD   , ONLY : SLHDP
 
 !     ------------------------------------------------------------------
@@ -108,17 +107,17 @@ IMPLICIT NONE
 
 !     ------------------------------------------------------------------
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: IENDL, IENDLAT, IENDLON, IEROF, IGLG, IGLGLO,&
-             &IROF, IROFT,  ISTAL, ISTALAT, ISTLAT, &
-             &ISTLON, JGL, JGLGLO, JLON
+INTEGER(KIND=JPIM) :: IENDL, IENDLAT, IENDLON, IEROF, IGLG, IGLGLO,&
+ & IROF, IROFT,  ISTAL, ISTALAT, ISTLAT, &
+ & ISTLON, JGL, JGLGLO, JLON  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       2.   Initialize NLOEN, NMEN, NMENTC.
 !             -------------------------------
 
-
+IF (LHOOK) CALL DR_HOOK('SUEGEO2',0,ZHOOK_HANDLE)
 ISTAL=1
 IENDL=NDGLL
 
@@ -149,18 +148,18 @@ IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
 
   WRITE(UNIT=NULOUT,FMT='(''(JGL,NLOEN,NMEN) '')')
   WRITE(UNIT=NULOUT,FMT='(8(1X,''('',I4,I4,I4,'')''))')&
-   &(JGL,NLOEN(JGL),NMEN(JGL),JGL=ISTAL,IENDL)
+   & (JGL,NLOEN(JGL),NMEN(JGL),JGL=ISTAL,IENDL)  
   IF (LRETCFOU.OR.LWRTCFOU) THEN
     WRITE(UNIT=NULOUT,FMT='('' (-- print DM-global array NMENTC --) '')')
     WRITE(UNIT=NULOUT,FMT='('' (JGLGLO,NMENTC) '')')
     WRITE(UNIT=NULOUT,FMT='(8(1X,''('',I4,I4,'')''))')&
-     &(JGLGLO,NMENTC(JGLGLO),JGLGLO=1,NDGLG)
+     & (JGLGLO,NMENTC(JGLGLO),JGLGLO=1,NDGLG)  
   ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------
 
-!*	 3.   ALLOCATE AND COMPUTE START POSITION OF LATITUDES IN GRID POINT
+!*     3.   ALLOCATE AND COMPUTE START POSITION OF LATITUDES IN GRID POINT
 !             ARRAYS LIKE RATATH
 !             --------------------------------------------------------------
 
@@ -179,44 +178,44 @@ IEROF=1
 NBNEGP=0
 NBEEGP=0
 
-  DO JGL=ISTALAT,IENDLAT
-    IGLG=MYLATS(JGL)
-    IF (NONL(NPTRFLOFF+JGL,MYSETB) > 0) THEN
-      NSTAGP(JGL)=IROF
-      IF (IGLG <= NDGUXG) THEN
-        IROF=IROF+NDLUXL(NPTRFLOFF+JGL,MYSETB)-NDLUNL(NPTRFLOFF+JGL,MYSETB)+1
-      ELSE
-        IROF=IROF+NONL(NPTRFLOFF+JGL,MYSETB)
-        NBNEGP=NBNEGP+NONL(NPTRFLOFF+JGL,MYSETB)
-      ENDIF
+DO JGL=ISTALAT,IENDLAT
+  IGLG=MYLATS(JGL)
+  IF (NONL(NPTRFLOFF+JGL,MYSETB) > 0) THEN
+    NSTAGP(JGL)=IROF
+    IF (IGLG <= NDGUXG) THEN
+      IROF=IROF+NDLUXL(NPTRFLOFF+JGL,MYSETB)-NDLUNL(NPTRFLOFF+JGL,MYSETB)+1
     ELSE
-      NSTAGP(JGL)=0
+      IROF=IROF+NONL(NPTRFLOFF+JGL,MYSETB)
+      NBNEGP=NBNEGP+NONL(NPTRFLOFF+JGL,MYSETB)
     ENDIF
-  ENDDO
-  DO JGL=ISTALAT,IENDLAT
-    IGLG=MYLATS(JGL)
-    IF (NONL(NPTRFLOFF+JGL,MYSETB) > 0) THEN
-      IF (IGLG <= NDGUXG) THEN
-        NESTAGP(JGL)=IROF+IEROF-1
-        IEROF=IEROF+NDLON-NDLUXG
-        NBEEGP=NBEEGP+NDLON-NDLUXG
-      ELSE
-        NESTAGP(JGL)=0
-      ENDIF
+  ELSE
+    NSTAGP(JGL)=0
+  ENDIF
+ENDDO
+DO JGL=ISTALAT,IENDLAT
+  IGLG=MYLATS(JGL)
+  IF (NONL(NPTRFLOFF+JGL,MYSETB) > 0) THEN
+    IF (IGLG <= NDGUXG) THEN
+      NESTAGP(JGL)=IROF+IEROF-1
+      IEROF=IEROF+NDLON-NDLUXG
+      NBEEGP=NBEEGP+NDLON-NDLUXG
     ELSE
       NESTAGP(JGL)=0
     ENDIF
-  ENDDO
-  IROFT=1
-  DO JGL=ISTALAT,IENDLAT
-    IGLG=MYLATS(JGL)
-    IF (NONL(NPTRFLOFF+JGL,MYSETB) > 0) THEN
-      NTSTAGP(JGL)=IROFT
-        IROFT=IROFT+NONL(NPTRFLOFF+JGL,MYSETB)
-    ELSE
-      NTSTAGP(JGL)=0
-    ENDIF
-  ENDDO
+  ELSE
+    NESTAGP(JGL)=0
+  ENDIF
+ENDDO
+IROFT=1
+DO JGL=ISTALAT,IENDLAT
+  IGLG=MYLATS(JGL)
+  IF (NONL(NPTRFLOFF+JGL,MYSETB) > 0) THEN
+    NTSTAGP(JGL)=IROFT
+    IROFT=IROFT+NONL(NPTRFLOFF+JGL,MYSETB)
+  ELSE
+    NTSTAGP(JGL)=0
+  ENDIF
+ENDDO
 
 IF (LOUTPUT) THEN
   WRITE(UNIT=NULOUT,FMT='('' NSTAGP'')')
@@ -341,21 +340,21 @@ ELSE
   ENDDO
 !$OMP END PARALLEL DO
 !-    tendency coupling 
-   IF (LTENC) THEN
-   IROF=1
+  IF (LTENC) THEN
+    IROF=1
 !$OMP PARALLEL DO PRIVATE(JGL,IGLG,ISTLON,IENDLON,IROF,JLON)
-   DO JGL =ISTLAT,IENDLAT
+    DO JGL =ISTLAT,IENDLAT
       IGLG=MYLATS(JGL)
       ISTLON=NSTA(NPTRFLOFF+JGL,MYSETB)
       IENDLON=NSTA(NPTRFLOFF+JGL,MYSETB)+NONL(NPTRFLOFF+JGL,MYSETB)-1
-!
-    DO JLON=ISTLON,IENDLON
-      NGPLAT(IROF)=IGLG
-      IROF=IROF+1
+
+      DO JLON=ISTLON,IENDLON
+        NGPLAT(IROF)=IGLG
+        IROF=IROF+1
+      ENDDO
     ENDDO
-   ENDDO
 !$OMP END PARALLEL DO
-   ENDIF
+  ENDIF
 
 ENDIF
 
@@ -381,14 +380,13 @@ ENDIF
 !     Initialisation of RLATIG because we need it in SUGRIB
 !     Initialisation of RMU because we need it in SLCSET
 
-RLATIG(:)=_ZERO_
-RMU(:)=_ZERO_
+RLATIG(:)=0.0_JPRB
+RMU(:)=0.0_JPRB
 
 IF (LOUTPUT) THEN
   WRITE(NULOUT,'('' FAILE - SAFE VARIABLES IN ALADIN: '')')
   WRITE(NULOUT,'('' RLATIG= '',E14.7,'' RMU= '',E14.7)')RLATIG(1), RMU(1)
 ENDIF
-
 
 !     ------------------------------------------------------------------
 
@@ -396,11 +394,11 @@ ENDIF
 !            ------------------------------
 
 IF (LSLHD) THEN
-  SLHDP= SQRT(ELX*ELX/(FLOAT(NMSMAX)*FLOAT(NMSMAX)) + &
-    &         ELY*ELY/(FLOAT(NSMAX) *FLOAT(NSMAX) ) ) 
+  SLHDP= SQRT(ELX*ELX/(REAL(NMSMAX)*REAL(NMSMAX)) + &
+   & ELY*ELY/(REAL(NSMAX) *REAL(NSMAX) ) )   
 ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUEGEO2',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEGEO2

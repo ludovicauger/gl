@@ -6,7 +6,7 @@ SUBROUTINE mapsort(log_io, info, retcode,&
 
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARCONST , ONLY : MAXFILENAME_LEN,MAXFILES ,MIN_OBSTYPE
 USE YOMKEYS  , ONLY : JP_KEY_MAXKEY,&
@@ -31,20 +31,20 @@ USE yomvirt  , ONLY : vnprocA, vnprocB, is_virtual
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in)  :: log_io
-INTEGER_M, intent(out) :: info(:), retcode
-INTEGER_M,       intent(inout), optional, TARGET  :: bufr_in(:)
+INTEGER(KIND=JPIM), intent(in)  :: log_io
+INTEGER(KIND=JPIM), intent(out) :: info(:), retcode
+INTEGER(KIND=JPIM),       intent(inout), optional, TARGET  :: bufr_in(:)
 character*(*), intent(in),    optional  :: bufrfile_in(:)
 
-INTEGER_M,       intent(out),    optional, TARGET :: bufr_out(:)
+INTEGER(KIND=JPIM),       intent(out),    optional, TARGET :: bufr_out(:)
 character*(*), intent(inout),  optional :: bufrfile_out
 
-REAL_B,          intent(in), optional    :: ddr_in(:)
-REAL_B,          intent(inout), optional, TARGET :: cma_in(:)
+REAL(KIND=JPRB),          intent(in), optional    :: ddr_in(:)
+REAL(KIND=JPRB),          intent(inout), optional, TARGET :: cma_in(:)
 character*(*), intent(in), optional    :: cmafile_in(:)
 
-REAL_B,          intent(out), optional   :: ddr_out(:)
-REAL_B,          intent(out), optional, TARGET   :: cma_out(:)
+REAL(KIND=JPRB),          intent(out), optional   :: ddr_out(:)
+REAL(KIND=JPRB),          intent(out), optional, TARGET   :: cma_out(:)
 character*(*), intent(inout), optional :: cmafile_out
 
 !**** PROGRAM mapsort
@@ -136,54 +136,54 @@ logical alloc_output_cma
 logical alloc_input_bufr
 logical alloc_output_bufr
 
-INTEGER_M :: ddrlength
-INTEGER_M :: cmalength, bufrlength
-INTEGER_M :: new_cmalength, new_bufrlength
-INTEGER_M :: cmanobs, bufrnobs
-INTEGER_M :: new_cmanobs, new_bufrnobs
-INTEGER_M :: dim1_obs, k_obs, global_nobs, global_nobs_bufr
-INTEGER_M :: kmax_msglen, size_per_item, iflag
-INTEGER_M :: max_report_len
-INTEGER_M :: proposed_len, old_len
+INTEGER(KIND=JPIM) :: ddrlength
+INTEGER(KIND=JPIM) :: cmalength, bufrlength
+INTEGER(KIND=JPIM) :: new_cmalength, new_bufrlength
+INTEGER(KIND=JPIM) :: cmanobs, bufrnobs
+INTEGER(KIND=JPIM) :: new_cmanobs, new_bufrnobs
+INTEGER(KIND=JPIM) :: dim1_obs, k_obs, global_nobs, global_nobs_bufr
+INTEGER(KIND=JPIM) :: kmax_msglen, size_per_item, iflag
+INTEGER(KIND=JPIM) :: max_report_len
+INTEGER(KIND=JPIM) :: proposed_len, old_len
 
-INTEGER_M, parameter :: max_obstype    = JPMXOTP
-INTEGER_M :: max_ddrs
+INTEGER(KIND=JPIM), parameter :: max_obstype    = JPMXOTP
+INTEGER(KIND=JPIM) :: max_ddrs
 
-INTEGER_M :: concat_PE_cma, concat_PE_bufr
+INTEGER(KIND=JPIM) :: concat_PE_cma, concat_PE_bufr
 
 !-----------------------------------------------------------------------
 !**   Allocatable arrays
 
-REAL_B :: CMA_DDRS(NLENCD1+NLENCD2, 0:MAXFILES)
+REAL(KIND=JPRB) :: CMA_DDRS(NLENCD1+NLENCD2, 0:MAXFILES)
 
-INTEGER_M, allocatable :: CMA_INPUT_PTR(:)
+INTEGER(KIND=JPIM), allocatable :: CMA_INPUT_PTR(:)
 !--      real   , allocatable :: CMA_INPUT_ARRAY(:)
-REAL_B   , POINTER :: CMA_INPUT_ARRAY(:)
+REAL(KIND=JPRB)   , POINTER :: CMA_INPUT_ARRAY(:)
 
 !--      real   , allocatable :: CMA_OUTPUT_ARRAY(:)
-REAL_B   , POINTER :: CMA_OUTPUT_ARRAY(:)
+REAL(KIND=JPRB)   , POINTER :: CMA_OUTPUT_ARRAY(:)
 
-INTEGER_M, allocatable :: BUFR_INPUT_PTR(:)
-INTEGER_M, allocatable :: BUFR_INPUT_LEN(:)
+INTEGER(KIND=JPIM), allocatable :: BUFR_INPUT_PTR(:)
+INTEGER(KIND=JPIM), allocatable :: BUFR_INPUT_LEN(:)
 !--      integer, allocatable :: BUFR_INPUT_ARRAY(:)
-INTEGER_M, POINTER :: BUFR_INPUT_ARRAY(:)
+INTEGER(KIND=JPIM), POINTER :: BUFR_INPUT_ARRAY(:)
 
-INTEGER_M, allocatable :: BUFR_OUTPUT_LEN(:)
+INTEGER(KIND=JPIM), allocatable :: BUFR_OUTPUT_LEN(:)
 !--      integer, allocatable :: BUFR_OUTPUT_ARRAY(:)
-INTEGER_M, POINTER :: BUFR_OUTPUT_ARRAY(:)
+INTEGER(KIND=JPIM), POINTER :: BUFR_OUTPUT_ARRAY(:)
 
-INTEGER_M, allocatable :: OBS(:,:)
+INTEGER(KIND=JPIM), allocatable :: OBS(:,:)
 
 logical, save :: first_time = .TRUE.
 
 !-----------------------------------------------------------------------
 !**   Automatic arrays
 
-INTEGER_M ::  SEND_TRAFFIC(2,nproc,NUM_TIME_SLOTS)
-INTEGER_M ::  RECV_TRAFFIC(2,nproc,NUM_TIME_SLOTS)
-INTEGER_M ::  split_box(4,vnprocA,vnprocB,NUM_TIME_SLOTS)
-INTEGER_M ::  number_of_obs_per_box(vnprocA,vnprocB,NUM_TIME_SLOTS)
-REAL_B ::     box_weight(vnprocA,vnprocB,NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM) ::  SEND_TRAFFIC(2,nproc,NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM) ::  RECV_TRAFFIC(2,nproc,NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM) ::  split_box(4,vnprocA,vnprocB,NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM) ::  number_of_obs_per_box(vnprocA,vnprocB,NUM_TIME_SLOTS)
+REAL(KIND=JPRB) ::     box_weight(vnprocA,vnprocB,NUM_TIME_SLOTS)
 
 
 if (myproc == 1) write(NULOUT,*)'=== MAPSORT ==='

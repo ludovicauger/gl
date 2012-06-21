@@ -34,34 +34,30 @@ subroutine sumpout(kulout)
 !     modifications.
 !     --------------
 !        original : 95-10-01
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NOUTPUT  ,LOUTPUT
 USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,MYSETB
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+CHARACTER (LEN = 6) ::  clout
+CHARACTER (LEN = 10) ::  cldateod,cltimeod,clzoneod
+INTEGER(KIND=JPIM) :: ivalues(8)
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: kulout
-
-
-
-character*6 clout
-character*10 cldateod,cltimeod,clzoneod
-INTEGER_M :: ivalues(8)
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: lloutp
-
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !   NOUTPUT determines which PEs are going produce diagnostic output
 !   The others do not output (LOUTPUT=.F.) or sends data to /dev/null
 
+IF (LHOOK) CALL DR_HOOK('SUMPOUT',0,ZHOOK_HANDLE)
 if (noutput <= 0) then
   lloutp=.false.
 elseif (noutput == 1) then
@@ -80,14 +76,14 @@ if (lloutp) then
   loutput=.true.
   call date_and_time(cldateod,cltimeod,clzoneod,ivalues)
   write(kulout,'(/a,i4,a)')&
-   &'--- Start of IFS output from processor ',&
-   &myproc,' ----------------------------------'
+   & '--- Start of IFS output from processor ',&
+   & myproc,' ----------------------------------'  
   write(kulout,'(a,a,'':'',a,'':'',a/)') ' TIME OF START= ',&
-   &cltimeod(1:2),cltimeod(3:4),cltimeod(5:10) 
+   & cltimeod(1:2),cltimeod(3:4),cltimeod(5:10)   
 else
   open (unit=kulout, file='/dev/null')
   loutput=.false.
 endif
 
-return
+IF (LHOOK) CALL DR_HOOK('SUMPOUT',1,ZHOOK_HANDLE)
 end

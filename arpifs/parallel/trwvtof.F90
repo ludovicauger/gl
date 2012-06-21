@@ -1,8 +1,8 @@
 SUBROUTINE TRWVTOF(KSETV,KLOC,KFLDG,PSPEC,KFLDSETL,PSPECG,KFLDIOL,KFLDD,&
- &KFLDOFF)
+ & KFLDOFF)  
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NPROC    ,NPRTRW   ,NPRINTLEV,NPRTRV
@@ -65,31 +65,39 @@ USE MPL_MODULE
 !        ORIGINAL : 99-02-05
 !        Modified : 00-09-01 by D.Dent : MPE to MPL conversion
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     --------------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
-INTEGER_M, INTENT(IN)  :: KFLDSETL, KFLDIOL, KFLDG
-INTEGER_M, INTENT(IN)  :: KFLDD(NPROC),KFLDOFF(NPROC),KSETV(KFLDG),KLOC(KFLDG)
-REAL_B,    INTENT(IN)  :: PSPEC(KFLDSETL,NSPEC2)
-REAL_B,    INTENT(OUT) :: PSPECG(NSPEC2G,KFLDIOL)
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDG 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDSETL 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDIOL 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSETV(KFLDG) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLOC(KFLDG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPEC(KFLDSETL,NSPEC2) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPECG(NSPEC2G,KFLDIOL) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDD(NPROC) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDOFF(NPROC) 
 !     IFLDA      : absolute pointer of the field to be sent/received 
 !     ZBUF       : message
 
-REAL_B, ALLOCATABLE :: ZBUF(:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZBUF(:)
 
-!     LOCAL INTEGER SCALARS
 
-INTEGER_M :: IFLDA, IND, IPROC, ILEN,ILENB, ISENDER, JSETV, ISPEC2, ITAG,&
-            &ITAGR, JFLD, JROC, JSETW, JSP, IOFF, IFIELDS
+INTEGER(KIND=JPIM) :: IFLDA, IPROC, ILEN,ILENB, ISENDER, JSETV, ISPEC2, ITAG,&
+ & ITAGR, JFLD, JROC, JSETW, JSP, IOFF, IFIELDS  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "set2pe.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*    0. PRELIMINAR CONTROL
 !        ------------------
 
+IF (LHOOK) CALL DR_HOOK('TRWVTOF',0,ZHOOK_HANDLE)
 IF (KFLDD(MYPROC) /= KFLDIOL) THEN
   CALL ABOR1('TRWVTOF : INTERNAL ERROR ON KFLDIOL')
 ENDIF
@@ -135,7 +143,7 @@ IF (NSPEC2 > 0 .AND. KFLDSETL > 0) THEN ! My set contains waves and fields
           CALL MPL_SEND(ZBUF,KDEST=NPRCIDS(JROC),KTAG=ITAG,CDSTRING='TRWVTOF:')
           IF (NPRINTLEV == 2) THEN
             WRITE(NULOUT,*) 'TRWVTOF : send spectral field to ',JROC,&
-             &' with tag ',ITAG
+             & ' with tag ',ITAG  
           ENDIF
           DEALLOCATE(ZBUF)
         ENDIF
@@ -143,7 +151,6 @@ IF (NSPEC2 > 0 .AND. KFLDSETL > 0) THEN ! My set contains waves and fields
     ENDIF
   ENDDO
 ENDIF
-
 
 !*     2. "IO" PROCESSORS RECEIVE DATA
 !         ----------------------------
@@ -167,7 +174,7 @@ IF (KFLDIOL > 0) THEN ! I should receive fields
             ITAG = MTAGDISTSP+IPROC
             ALLOCATE(ZBUF(ILEN))
             CALL MPL_RECV(ZBUF,KSOURCE=NPRCIDS(IPROC),KTAG=ITAG,KFROM=ISENDER,&
-             &KRECVTAG=ITAGR,CDSTRING='TRWVTOF:',KOUNT=ILENB)
+             & KRECVTAG=ITAGR,CDSTRING='TRWVTOF:',KOUNT=ILENB)  
             IF (ILENB /= ILEN) THEN
               WRITE(NULOUT,*) 'ILENB = ',ILENB,' ILEN = ',ILEN
               CALL ABOR1('TRWVTOF : INVALID RECEIVE MESSAGE LENGHT')
@@ -176,14 +183,14 @@ IF (KFLDIOL > 0) THEN ! I should receive fields
               CALL ABOR1('TRWVTOF : INVALID RECEIVE MESSAGE PROCESSOR')
             ELSEIF (NPRINTLEV == 2) THEN
               WRITE(NULOUT,*) 'TRWVTOF : recv spectral field from ',ISENDER,&
-               &' with tag ',ITAGR
+               & ' with tag ',ITAGR  
             ENDIF
             IOFF=1
             DO JFLD=1,KFLDIOL
               IFLDA=KFLDOFF(MYPROC)+JFLD
               IF (KSETV(IFLDA) == JSETV) THEN
                 PSPECG(NPOSSP(JSETW):NPOSSP(JSETW)+ISPEC2-1,JFLD)=&
-                 &ZBUF(IOFF:IOFF+ISPEC2-1)
+                 & ZBUF(IOFF:IOFF+ISPEC2-1)  
                 IOFF=IOFF+ISPEC2
               ENDIF
             ENDDO
@@ -197,5 +204,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('TRWVTOF',1,ZHOOK_HANDLE)
 END SUBROUTINE TRWVTOF

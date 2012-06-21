@@ -40,7 +40,7 @@ SUBROUTINE IOOPEN(KIORQTYP,KFILETYP,KUNIT,CDUNIT)
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMIOD   , ONLY : LBUFERIO ,NOUT     ,NIORQTYP ,NFILETYP,&
                       &lnewcmaio, lnewbufrio, lsyncread
@@ -52,9 +52,9 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KFILETYP
-INTEGER_M :: KIORQTYP
-INTEGER_M :: KUNIT
+INTEGER(KIND=JPIM) :: KFILETYP
+INTEGER(KIND=JPIM) :: KIORQTYP
+INTEGER(KIND=JPIM) :: KUNIT
 
 CHARACTER*(*) CDUNIT
 
@@ -67,7 +67,7 @@ CHARACTER*9 CLFORM
 CHARACTER*11 CLUNFO
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ioldstat, IRET, iretlock
+INTEGER(KIND=JPIM) :: ioldstat, IRET, iretlock
 
 !     LOCAL CHARACTER SCALARS
 CHARACTER*8 :: CLMODE

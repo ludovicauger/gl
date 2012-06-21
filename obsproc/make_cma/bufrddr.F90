@@ -50,7 +50,7 @@ SUBROUTINE BUFRDDR(CDRUN,PBUF,KBUF,KLEN,LDDR,KDATE,KTIME)
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARBUFR  , ONLY : JPBUEDL
 USE COMBUFR  , ONLY : NBUCDL   ,NBUEDL   ,NBUDLEN  ,NBUDYEA  ,&
@@ -62,9 +62,9 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KDATE
-INTEGER_M :: KLEN
-INTEGER_M :: KTIME
+INTEGER(KIND=JPIM) :: KDATE
+INTEGER(KIND=JPIM) :: KLEN
+INTEGER(KIND=JPIM) :: KTIME
 
 !     DUMMY LOGICAL SCALARS
 LOGICAL LDDR
@@ -73,14 +73,14 @@ CHARACTER*(*)CDRUN
 
 !-----------------------------------------------------------------------
 
-INTEGER_M ::IDDR   (JPBUEDL)   ,   KBUF   (KLEN   )
+INTEGER(KIND=JPIM) ::IDDR   (JPBUEDL)   ,   KBUF   (KLEN   )
 
 !-----------------------------------------------------------------------
 
-REAL_B ::PBUF   (KLEN   )
+REAL(KIND=JPRB) ::PBUF   (KLEN   )
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ILEN
+INTEGER(KIND=JPIM) :: ILEN
 
 
 !-----------------------------------------------------------------------

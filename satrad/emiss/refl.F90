@@ -1,6 +1,6 @@
       SUBROUTINE REFL (WIND, ANGLE, POLAR, T, S, F, REF, EMI)
       
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 !
 ! THIS FUNCTION CALCULATES THE EMISSIVITY OF A FLAT SURFACE
 ! REF: MICROWAVE REMOTE SENSING ACTIVE AND PASSIVE
@@ -20,10 +20,10 @@
 !-------------------------------------------------------------------
       IMPLICIT NONE
 
-      REAL_B :: WIND, ANGLE, T, S, F, REF, EMI
-      REAL_B :: EPSP, EPSPP
+      REAL(KIND=JPRB) :: WIND, ANGLE, T, S, F, REF, EMI
+      REAL(KIND=JPRB) :: EPSP, EPSPP
       
-      REAL_B :: PI, DEGRE, G, TR, FOAM, RCLEAR, RFOAM, GAMMA
+      REAL(KIND=JPRB) :: PI, DEGRE, G, TR, FOAM, RCLEAR, RFOAM, GAMMA
       
       CHARACTER * 1 :: POLAR
       COMPLEX       :: MU, EPS, AID1, AID2, AID3, CANG, REFWAT

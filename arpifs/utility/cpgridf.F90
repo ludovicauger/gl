@@ -1,4 +1,4 @@
-SUBROUTINE CPGRIDF(PBIN,PBOUT)
+SUBROUTINE CPGRIDF(YD_PBIN,YD_PBOUT)
 
 !**** *CPGRIDF*  - copy grid point fields
 
@@ -41,31 +41,36 @@ SUBROUTINE CPGRIDF(PBIN,PBOUT)
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of LRPOLE in YOMCT0.
 !          - removal of code under LRPOLE.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE GRIDPOINT_BUFFERS , ONLY : gridpoint_buffer
 
-
 IMPLICIT NONE
 
-TYPE(gridpoint_buffer),INTENT(IN)  :: PBIN
-TYPE(gridpoint_buffer),INTENT(OUT) :: PBOUT
+TYPE(GRIDPOINT_BUFFER),INTENT(IN)    :: YD_PBIN 
+TYPE(GRIDPOINT_BUFFER),INTENT(INOUT) :: YD_PBOUT 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
-IF (PBIN%IFIELDS /= PBOUT%IFIELDS) THEN
-  WRITE (NULOUT,*) 'CPGRIDF: PBIN%IFIELDS /= PBOUT%IFIELDS : ',&
-                  & PBIN%IFIELDS,PBOUT%IFIELDS
-  CALL ABOR1 ('CPGRIDF HAS PBIN%IFIELDS /= PBOUT%IFIELDS')
+IF (LHOOK) CALL DR_HOOK('CPGRIDF',0,ZHOOK_HANDLE)
+IF (YD_PBIN%IFIELDS /= YD_PBOUT%IFIELDS) THEN
+  WRITE (NULOUT,*) 'CPGRIDF: YD_PBIN%IFIELDS /= YD_PBOUT%IFIELDS : ',&
+   & YD_PBIN%IFIELDS,YD_PBOUT%IFIELDS  
+  CALL ABOR1 ('CPGRIDF HAS YD_PBIN%IFIELDS /= YD_PBOUT%IFIELDS')
 ENDIF
 
-PBOUT%GPBUF(:) = PBIN%GPBUF(:)
-PBOUT%LFILLED  = .TRUE.
+YD_PBOUT%GPBUF(:) = YD_PBIN%GPBUF(:)
+YD_PBOUT%LFILLED  = .TRUE.
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CPGRIDF',1,ZHOOK_HANDLE)
 END SUBROUTINE CPGRIDF

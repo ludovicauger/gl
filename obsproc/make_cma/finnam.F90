@@ -27,7 +27,7 @@ SUBROUTINE FINNAM(CDRUN)
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMCIOD  , ONLY : CNAMLIS
 USE YOMIOD   , ONLY : NOUT     ,NAMLIS   ,NIORQTYP ,NFILETYP
@@ -39,10 +39,10 @@ CHARACTER*(*)CDRUN
 
 !-----------------------------------------------------------------------
 
-REAL_B ::ZREC(1)
+REAL(KIND=JPRB) ::ZREC(1)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IFILETYP, ILENIN, ILENOUT, IORQTYP, IUNIT, IUNITS
+INTEGER(KIND=JPIM) :: IFILETYP, ILENIN, ILENOUT, IORQTYP, IUNIT, IUNITS
 
 !     LOCAL CHARACTER SCALARS
 CHARACTER*8 :: CLFILEN

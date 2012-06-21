@@ -32,30 +32,31 @@ SUBROUTINE SWAP73
 !        Modified : 95-06-06 L. Isaksen - Reordering of spectral arrays
 !        Modified : 96-05-05 L. Isaksen - Adapted for Message Passing
 !        Modified : 97-05-26 L. Dragulanescu - 3DVAR ALADIN
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVL   ,NFD2D    ,NSPEC2   ,NS3D
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP7A3    ,SP7A2    ,&
-                     &SPA1     ,SP7A1
+ & SPA1     ,SP7A1  
 USE YOMCT0   , ONLY : LELAM
 USE YOMMP    , ONLY : NPSP
 
-
 IMPLICIT NONE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: J, JLEV, JVAR,JNM
-REAL_B :: ZZ
-
+INTEGER(KIND=JPIM) :: J, JLEV, JVAR,JNM
+REAL(KIND=JPRB) :: ZZ
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*    1.    COPY SPAx INTO SP7Ax.
 !           ---------------------
 
+IF (LHOOK) CALL DR_HOOK('SWAP73',0,ZHOOK_HANDLE)
 DO JVAR=1,NS3D
   DO JNM=1,NSPEC2
     DO JLEV=1,NFLEVL
@@ -88,7 +89,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SWAP73',1,ZHOOK_HANDLE)
 END SUBROUTINE SWAP73
-
 

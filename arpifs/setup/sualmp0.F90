@@ -1,7 +1,7 @@
 SUBROUTINE SUALMP0
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NPRGPNS  ,NPRGPEW  ,NPRTRV
 USE YOMMP    , ONLY : NPRCIDS  ,NUMLL    ,NPSURF
@@ -23,7 +23,6 @@ USE YOMMP    , ONLY : NPRCIDS  ,NUMLL    ,NPSURF
 !     Explicit arguments :  None
 !     --------------------
 
-
 !     Implicit arguments :
 !     --------------------
 
@@ -43,18 +42,20 @@ USE YOMMP    , ONLY : NPRCIDS  ,NUMLL    ,NPSURF
 !     Modifications.
 !     --------------
 !        Original : 95-10-01
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 #endif
 
 IMPLICIT NONE
 
-
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SUALMP0',0,ZHOOK_HANDLE)
 ALLOCATE(NUMLL(NPRTRV+1))
 ALLOCATE(NPSURF(NPRTRV))
 ALLOCATE(NPRCIDS(NPRGPNS*NPRGPEW))
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUALMP0',1,ZHOOK_HANDLE)
 END SUBROUTINE SUALMP0

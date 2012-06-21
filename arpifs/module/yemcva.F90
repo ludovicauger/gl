@@ -1,7 +1,6 @@
 MODULE YEMCVA
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -27,12 +26,7 @@ SAVE
 
 !CC _________________________________________________________________
 
-
-INTEGER_M :: NVA1D
-
-
-
-
+INTEGER(KIND=JPIM) :: NVA1D
 
 !     ------------------------------------------------------------------
 END MODULE YEMCVA

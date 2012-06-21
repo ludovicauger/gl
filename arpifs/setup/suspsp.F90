@@ -1,13 +1,12 @@
 SUBROUTINE SUSPSP(PSPSP)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NSPEC2
 USE YOMCT0   , ONLY : LELAM    ,NPROC
 USE YOMMP    , ONLY : MYPROC   ,NBSETSP
-USE YOMGEM   , ONLY : NGPTOT
-
 #ifdef DOC
 
 !**** *SUSPSP*  - Setup spectral surface pressure
@@ -54,25 +53,29 @@ USE YOMGEM   , ONLY : NGPTOT
 !        Original : 99-04-23 (from suspecasm/dm)
 !        R. El Khatib : 01-08-07 Pruning options
 !    R. El Khatib : 02-21-20 B-level distribution
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ----------------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 ! * INPUT/OUTPUT:
-REAL_B, INTENT(INOUT) :: PSPSP (NSPEC2)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSP(NSPEC2) 
+INTEGER(KIND=JPIM) :: ISETW0   ! Set-W processor owning wavenumber 0
+INTEGER(KIND=JPIM) :: IPRSPW0  ! processor owning Surface pressure wavenumber 0
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: ISETW0   ! Set-W processor owning wavenumber 0
-INTEGER_M :: IPRSPW0  ! processor owning Surface pressure wavenumber 0
+REAL(KIND=JPRB)    :: ZSPW0(1) ! mean value of surface pressure
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-! * LOCAL REAL SCALARS:
-REAL_B    :: ZSPW0(1) ! mean value of surface pressure
+#include "broadcreal.intfb.h"
+#include "set2pe.intfb.h"
+#include "sp2lnsp.intfb.h"
 
 !-----------------------------------------------------------
 
 !*  1. Broadcast mean value of surface pressure
 
+IF (LHOOK) CALL DR_HOOK('SUSPSP',0,ZHOOK_HANDLE)
 ISETW0=1
 CALL SET2PE(IPRSPW0,0,0,ISETW0,NBSETSP)
 
@@ -94,6 +97,6 @@ IF (ZSPW0(1) > 8.E+4_JPRB) THEN
   ENDIF
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUSPSP',1,ZHOOK_HANDLE)
 
 END SUBROUTINE SUSPSP

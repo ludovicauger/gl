@@ -13,7 +13,6 @@ SUBROUTINE SUNUD(KULOUT)
 !     EXPLICIT ARGUMENTS :  KULOUT
 !     --------------------
 
-
 !     IMPLICIT ARGUMENTS :
 !     --------------------
 !        COMMON  YOMNUD
@@ -33,28 +32,27 @@ SUBROUTINE SUNUD(KULOUT)
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 96-07-01
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULNAM
 USE YOMNUD   , ONLY : NFNUDG   ,NTNUDG   ,LNUDG    ,LNUDDI   ,&
-            &LNUDLP   ,LNUDRM   ,LNUDSD   ,LNUDSH   ,LNUDSM   ,&
-            &LNUDST   ,LNUDSV   ,LNUDTE   ,LNUDVO   ,XNUDDI   ,&
-            &XNUDLP   ,XNUDRM   ,XNUDSD   ,XNUDSH   ,XNUDSM   ,&
-            &XNUDST   ,XNUDSV   ,XNUDTE   ,XNUDVO
-
+ & LNUDLP   ,LNUDRM   ,LNUDSD   ,LNUDSH   ,LNUDSM   ,&
+ & LNUDST   ,LNUDSV   ,LNUDTE   ,LNUDVO   ,XNUDDI   ,&
+ & XNUDLP   ,XNUDRM   ,XNUDSD   ,XNUDSH   ,XNUDSM   ,&
+ & XNUDST   ,XNUDSV   ,XNUDTE   ,XNUDVO  
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+REAL(KIND=JPRB) :: ZEPS
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KULOUT
-
-
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZEPS
+#include "abor1.intfb.h"
+#include "posnam.intfb.h"
 
 #include "namnud.h"
 !      ----------------------------------------------------------------
@@ -62,9 +60,9 @@ REAL_B :: ZEPS
 !*       1.    SET DEFAULT VALUES.
 !              -------------------
 
-
 !        1.1 Set implicit default values
 
+IF (LHOOK) CALL DR_HOOK('SUNUD',0,ZHOOK_HANDLE)
 LNUDG= .FALSE.
 NFNUDG=0
 NTNUDG=1
@@ -97,8 +95,8 @@ LNUDSM=(XNUDSM > ZEPS)
 LNUDRM=(XNUDRM > ZEPS)
 LNUDSD=(XNUDSD > ZEPS)
 LNUDG=(LNUDG.AND.(LNUDTE.OR.LNUDSH.OR.LNUDDI &
-   &.OR.LNUDVO.OR.LNUDSV.OR.LNUDLP &
-   &.OR.LNUDST.OR.LNUDSM.OR.LNUDRM.OR.LNUDSD)) 
+ & .OR.LNUDVO.OR.LNUDSV.OR.LNUDLP &
+ & .OR.LNUDST.OR.LNUDSM.OR.LNUDRM.OR.LNUDSD))   
 
 !      -----------------------------------------------------------
 
@@ -107,21 +105,21 @@ LNUDG=(LNUDG.AND.(LNUDTE.OR.LNUDSH.OR.LNUDDI &
 
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOMNUD '')')
 WRITE(UNIT=KULOUT,FMT='(&
- &'' LNUDG  ='',L2,   '' NFNUDG  ='',I2,  '' NTNUDG  ='',I2/&
- &'' XNUDDI ='',E10.4,'' XNUDLP ='',E10.4,'' XNUDRM ='',E10.4, &
- &'' XNUDSD ='',E10.4,'' XNUDSH ='',E10.4,'' XNUDSM ='',E10.4/&
- &'' XNUDST ='',E10.4,&
- &'' XNUDSV ='',E10.4,'' XNUDTE ='',E10.4,'' XNUDVO ='',E10.4/&
- &'' LNUDDI ='',L2,'' LNUDLP ='',L2,'' LNUDRM ='',L2, &
- &'' LNUDSD ='',L2,'' LNUDSH ='',L2,'' LNUDSM ='',L2/&
- &'' LNUDST ='',L2,&
- &'' LNUDSV ='',L2,'' LNUDTE ='',L2,'' LNUDVO ='',L2 &
-     &)')&
- &LNUDG,  NFNUDG, NTNUDG,&
- &XNUDDI, XNUDLP, XNUDRM, XNUDSD, XNUDSH, XNUDSM, XNUDST,&
- &XNUDSV, XNUDTE, XNUDVO,&
- &LNUDDI, LNUDLP, LNUDRM, LNUDSD, LNUDSH, LNUDSM, LNUDST,&
- &LNUDSV, LNUDTE, LNUDVO
+ & '' LNUDG  ='',L2,   '' NFNUDG  ='',I2,  '' NTNUDG  ='',I2/&
+ & '' XNUDDI ='',E10.4,'' XNUDLP ='',E10.4,'' XNUDRM ='',E10.4, &
+ & '' XNUDSD ='',E10.4,'' XNUDSH ='',E10.4,'' XNUDSM ='',E10.4/&
+ & '' XNUDST ='',E10.4,&
+ & '' XNUDSV ='',E10.4,'' XNUDTE ='',E10.4,'' XNUDVO ='',E10.4/&
+ & '' LNUDDI ='',L2,'' LNUDLP ='',L2,'' LNUDRM ='',L2, &
+ & '' LNUDSD ='',L2,'' LNUDSH ='',L2,'' LNUDSM ='',L2/&
+ & '' LNUDST ='',L2,&
+ & '' LNUDSV ='',L2,'' LNUDTE ='',L2,'' LNUDVO ='',L2 &
+ & )')&
+ & LNUDG,  NFNUDG, NTNUDG,&
+ & XNUDDI, XNUDLP, XNUDRM, XNUDSD, XNUDSH, XNUDSM, XNUDST,&
+ & XNUDSV, XNUDTE, XNUDVO,&
+ & LNUDDI, LNUDLP, LNUDRM, LNUDSD, LNUDSH, LNUDSM, LNUDST,&
+ & LNUDSV, LNUDTE, LNUDVO  
 
 !      -----------------------------------------------------------
 
@@ -133,8 +131,7 @@ IF(LNUDG.AND.(NFNUDG == 0)) THEN
   CALL ABOR1('SUNUD: ABOR1 CALLED')
 ENDIF
 
-
 !      ----------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUNUD',1,ZHOOK_HANDLE)
 END SUBROUTINE SUNUD

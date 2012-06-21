@@ -21,7 +21,6 @@ METAPPS
 %include <qsub.h>
 # QSUB -lT 1000
 # QSUB -lM 400Mb
-# QSUB -lV 100Mb
 
 %include <config.h>
 %include <rcp.h>
@@ -134,8 +133,8 @@ EOF
 
 if [[ $backup = yes ]] ; then
   if [[ -f $WDIR/$task.control && -f $WDIR/$task.ensemble ]] ; then
-    fcp $WDIR/$task.control  control
-    fcp $WDIR/$task.ensemble ensemble
+    cp $WDIR/$task.control  control
+    cp $WDIR/$task.ensemble ensemble
   fi
 fi
 
@@ -156,14 +155,14 @@ if [[ ! -f control || ! -f ensemble ]] ; then
 EOF
 
   if [[ $backup = yes ]] ; then
-    fcp control  $WDIR/$task.control
-    fcp ensemble $WDIR/$task.ensemble
+    cp control  $WDIR/$task.control
+    cp ensemble $WDIR/$task.ensemble
   fi
 fi
 
 
 if [[ $backup = yes && -f $WDIR/$task.climatology ]] ; then
-  fcp $WDIR/$task.climatology climatology
+  cp $WDIR/$task.climatology climatology
 fi
 
 if [[ ! -f climatology ]] ; then
@@ -179,7 +178,7 @@ if [[ ! -f climatology ]] ; then
 EOF
 
   if [[ $backup = yes ]] ; then
-    fcp climatology $WDIR/$task.climatology
+    cp climatology $WDIR/$task.climatology
   fi
 fi
 

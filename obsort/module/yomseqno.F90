@@ -1,7 +1,7 @@
 MODULE yomseqno
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -9,12 +9,12 @@ IMPLICIT NONE
 !..   Belongs to OBSORT
 !     (Sami Saarinen 22/9/1997)
 
-INTEGER_M, parameter :: dim2_CMP_SEQNO_LIST = 4
+INTEGER(KIND=JPIM), parameter :: dim2_CMP_SEQNO_LIST = 4
 
 logical L_CMP_SEQNO_LIST
-INTEGER_M :: NUM_CMP_SEQNO_LIST
-INTEGER_M, allocatable :: CMP_SEQNO_LIST(:,:)
+INTEGER(KIND=JPIM) :: NUM_CMP_SEQNO_LIST
+INTEGER(KIND=JPIM), allocatable :: CMP_SEQNO_LIST(:,:)
 
-INTEGER_M, allocatable :: NSEQNO_OBSORT(:)
+INTEGER(KIND=JPIM), allocatable :: NSEQNO_OBSORT(:)
 
 END MODULE yomseqno

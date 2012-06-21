@@ -1,6 +1,6 @@
 SUBROUTINE CREATE_STATID(CDSTATID,kstatid)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 implicit none
 character(len=*), intent(in) :: CDSTATID
-INTEGER_M, intent(out) :: kstatid
+INTEGER(KIND=JPIM), intent(out) :: kstatid
 END SUBROUTINE CREATE_STATID

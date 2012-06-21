@@ -20,16 +20,16 @@ SUBROUTINE rtoc(preal_v, cdhar_v, kl)
 !-----------------------------------------------------------------------        
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
-INTEGER_M :: kl
+INTEGER(KIND=JPIM) :: kl
 !-- The following MUST be 64-bit REALs [i.e. REAL(8) on Fortran-90]
-REAL_B ::    preal_v(kl)
+REAL(KIND=JPRB) ::    preal_v(kl)
 character(len=*) cdhar_v
 
-INTEGER_M :: j
+INTEGER(KIND=JPIM) :: j
 do j=1,kl
   cdhar_v(j:j) = char(int(preal_v(j)))
 enddo

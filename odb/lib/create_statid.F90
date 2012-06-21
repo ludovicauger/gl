@@ -1,9 +1,13 @@
 SUBROUTINE CREATE_STATID(CDSTATID,kstatid)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 implicit none
 character(len=*), intent(in) :: CDSTATID
-INTEGER_M, intent(out) :: kstatid
+INTEGER(KIND=JPIM), intent(out) :: kstatid
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CREATE_STATID',0,ZHOOK_HANDLE)
 kstatid = 0
 read(CDSTATID,*,end=99,err=99) kstatid
 99 continue
+IF (LHOOK) CALL DR_HOOK('CREATE_STATID',1,ZHOOK_HANDLE)
 END SUBROUTINE CREATE_STATID

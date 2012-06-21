@@ -1,11 +1,8 @@
 MODULE YOMRFPDS
 
-
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARFPOS, ONLY : JPOSPHY
-
 
 IMPLICIT NONE
 
@@ -25,15 +22,15 @@ SAVE
 ! MFPGNXO: field pointer for output X-component of compass
 ! MFPGNYO: field pointer for output Y-component of compass
 
-INTEGER_M :: MOFPTR(JPOSPHY)
+INTEGER(KIND=JPIM) :: MOFPTR(JPOSPHY)
 
-INTEGER_M, ALLOCATABLE :: MFPVSO(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: MFPVSO(:)
 
-INTEGER_M :: NFPVSO
-INTEGER_M :: NRFPOS
-INTEGER_M :: MFPGMO
-INTEGER_M :: MFPGNXO
-INTEGER_M :: MFPGNYO
+INTEGER(KIND=JPIM) :: NFPVSO
+INTEGER(KIND=JPIM) :: NRFPOS
+INTEGER(KIND=JPIM) :: MFPGMO
+INTEGER(KIND=JPIM) :: MFPGNXO
+INTEGER(KIND=JPIM) :: MFPGNYO
 
 !     ------------------------------------------------------------------
 END MODULE YOMRFPDS

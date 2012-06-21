@@ -41,19 +41,19 @@ SUBROUTINE SUCLOP15
 
 !     MODIFICATIONS.
 !     --------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCLOP15, ONLY : RYFWCA15 ,RYFWCB15 ,RYFWCC15 ,RYFWCD15 ,&
-            &RYFWCE15 ,RYFWCF15 ,REBCUA15 ,REBCUB15 ,REBCUC15 ,&
-            &REBCUD15 ,REBCUE15 ,REBCUF15 ,REBCUG15 ,REBCUH15 ,&
-            &REFFIA15 ,REFFIB15 ,RTIW15   ,RRIW15
-
+ & RYFWCE15 ,RYFWCF15 ,REBCUA15 ,REBCUB15 ,REBCUC15 ,&
+ & REBCUD15 ,REBCUE15 ,REBCUF15 ,REBCUG15 ,REBCUH15 ,&
+ & REFFIA15 ,REFFIB15 ,RTIW15   ,RRIW15  
 
 IMPLICIT NONE
-
 
 !      ----------------------------------------------------------------
 
@@ -61,6 +61,8 @@ IMPLICIT NONE
 
 ! SW : 2 spectral intervals
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SUCLOP15',0,ZHOOK_HANDLE)
 REBCUA15(1)= 3.448E-03_JPRB
 REBCUA15(2)= 3.448E-03_JPRB
 REBCUB15(1)= 2.431_JPRB
@@ -105,6 +107,7 @@ RYFWCF15(2)= 0.910_JPRB
 
 RTIW15= 263._JPRB
 RRIW15= 20._JPRB
+IF (LHOOK) CALL DR_HOOK('SUCLOP15',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 

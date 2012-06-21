@@ -34,11 +34,12 @@ SUBROUTINE READVEC (cdfile,pritz,pbltop)
 !      29/01/97 -- message passing
 !        Modified : 00-09-01 by D.Dent : MPE to MPL conversion
 !        Modified : 00-10-26 by M.Fisher : added optional argument PBLTOP
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMSC   , ONLY : NINTLEN
 USE YOMCT0   , ONLY : NPROC
@@ -46,45 +47,43 @@ USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX    ,NUMP
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPSP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYLEVS   ,NPSP
-USE YOMMPI   , ONLY : MINTET
 USE YOMLAP   , ONLY : NASM0    ,MYMS
 USE YOMTAG   , ONLY : MTAGREADVEC
 USE YOMGRB   , ONLY : NGRBVO   ,NGRBD    ,NGRBT    ,NGRBQ    ,&
-                    & NGRBO3   ,NGRBLNSP ,NGRBBLH
+ & NGRBO3   ,NGRBLNSP ,NGRBBLH  
 USE YOMSKF   , ONLY : LSKF
 USE YOMGEM   , ONLY : NGPTOT
 USE MPL_MODULE
 USE YOMGSTATS, ONLY : LSYNCSTATS
 USE YOM_YGFL , ONLY : YO3
 
-
 IMPLICIT NONE
 
-CHARACTER*(*) cdfile
-REAL_B, INTENT(OUT), OPTIONAL :: pritz, pbltop(NGPTOT)
-
-
+CHARACTER(LEN=*)                 :: CDFILE ! UNDETERMINED INTENT
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(INOUT) :: PRITZ 
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PBLTOP(NGPTOT) 
 ! === END OF INTERFACE BLOCK ===
 
-!     LOCAL INTEGER PARAMETERS
-INTEGER_M :: jpgrblen
+INTEGER(KIND=JPIM) :: jpgrblen
 
 PARAMETER (jpgrblen=100000)
-INTEGER_M :: isec0(2),isec1(512),isec2(512),isec3(2),isec4(512),&
-        &igrib(jpgrblen),ipncodes
-REAL_B ::    zsec2(512),zsec3(512),zfpdat(jpgrblen)
-INTEGER_M, ALLOCATABLE :: icodes(:)
+INTEGER(KIND=JPIM) :: isec0(2),isec1(512),isec2(512),isec3(2),isec4(512),&
+ & igrib(jpgrblen),ipncodes  
+REAL(KIND=JPRB) ::    zsec2(512),zsec3(512),zfpdat(jpgrblen)
+INTEGER(KIND=JPIM), ALLOCATABLE :: icodes(:)
 LOGICAL,   ALLOCATABLE :: llfound(:)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: iblen, icode, ierr, ifield, ileng, ilenp,&
-             &ilev, infound, inwanted, iout, &
-             &itag, iunit, iword, j, jget, &
-             &jproc
+INTEGER(KIND=JPIM) :: iblen, icode, ierr, ifield, ileng, ilenp,&
+ & ilev, infound, inwanted, iout, &
+ & itag, iunit, iword, j, jget, &
+ & jproc  
 
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: llwanted
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
+
+IF (LHOOK) CALL DR_HOOK('READVEC',0,ZHOOK_HANDLE)
 if (LSKF .OR. .NOT.YO3%LSP) then
   ipncodes=6
   ALLOCATE (icodes(ipncodes))
@@ -123,7 +122,7 @@ if ( MYPROC == 1) then
     call pbgrib (iunit,igrib,jpgrblen*NINTLEN,iout,ierr)
     if (ierr == -1) then
       EXIT reading_loop
-    else if (ierr /= 0) then
+    ELSEIF (ierr /= 0) then
       write (NULOUT,*) 'Error ',ierr,' in readvec, file=',cdfile
       call ABOR1 ('READVEC CAN''T READ FILE')
     endif
@@ -134,11 +133,11 @@ if ( MYPROC == 1) then
     ileng = jpgrblen
     IF (.NOT.LSYNCSTATS) CALL GSTATS(1703,0)
     call GRIBEX (isec0,isec1,isec2,zsec2,isec3,zsec3,isec4,&
-     &zfpdat,ilenp,igrib,ileng,iword,'I',ierr)
+     & zfpdat,ilenp,igrib,ileng,iword,'I',ierr)  
     IF (.NOT.LSYNCSTATS) CALL GSTATS(1703,1)
     if (ierr > 0) then
       write (NULOUT,*) 'Error in readvec. GRIBEX returns code ',&
-       &ierr,' for file ',cdfile
+       & ierr,' for file ',cdfile  
       call ABOR1 ('READVEC CAN''T DECODE FILE')
     endif
 
@@ -162,7 +161,7 @@ if ( MYPROC == 1) then
       else
         ifield = inwanted
       endif
-    else if (icodes(j) == NGRBBLH) then
+    ELSEIF (icodes(j) == NGRBBLH) then
       ifield = inwanted
     else
       ifield = ilev+NFLEVG*(j-1)
@@ -178,7 +177,7 @@ if ( MYPROC == 1) then
 
     do jproc=2,NPROC
       CALL MPL_SEND(igrib(1:iblen),KDEST=NPRCIDS(jproc),KTAG=ITAG, &
-             &   KMP_TYPE=JP_BLOCKING_STANDARD,CDSTRING='READVEC:')
+       & KMP_TYPE=JP_BLOCKING_STANDARD,CDSTRING='READVEC:')  
     enddo
 
 !--- decode and store in SP3 or SPA2
@@ -198,7 +197,7 @@ else
     iblen = jpgrblen
 
     CALL MPL_RECV(igrib(1:iblen),KSOURCE=NPRCIDS(1),KTAG=ITAG, &
-     & CDSTRING='READVEC:')
+     & CDSTRING='READVEC:')  
     call DECODE
   enddo
 endif
@@ -222,7 +221,7 @@ endif
 DEALLOCATE (llfound)
 DEALLOCATE (icodes)
 
-return
+IF (LHOOK) CALL DR_HOOK('READVEC',1,ZHOOK_HANDLE)
 
 CONTAINS
 SUBROUTINE DECODE
@@ -241,20 +240,21 @@ USE YOMTAG
 USE YOMGEM   , ONLY : NGPTOTMX ,NGPTOTG
 USE YOMGSTATS, ONLY : LSYNCSTATS
 
+INTEGER(KIND=JPIM) :: iasm0, ilevl, im, inm, inm2, jir, jmloc, jn
+LOGICAL :: llocal
+REAL(KIND=JPRB) :: zz, ZFLD(NGPTOTMX)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTEGER_M :: iasm0, ilevl, im, inm, inm2, jir, jmloc, jn
-LOGICAL llocal
-REAL_B :: zz, ZFLD(NGPTOTMX)
-
+IF (LHOOK) CALL DR_HOOK('DECODE',0,ZHOOK_HANDLE)
 ilenp = jpgrblen
 ileng = jpgrblen
 IF (.NOT.LSYNCSTATS) CALL GSTATS(1703,0)
 call GRIBEX (isec0,isec1,isec2,zsec2,isec3,zsec3,isec4,&
- &zfpdat,ilenp,igrib,ileng,iword,'D',ierr)
+ & zfpdat,ilenp,igrib,ileng,iword,'D',ierr)  
 IF (.NOT.LSYNCSTATS) CALL GSTATS(1703,1)
 if (ierr > 0) then
   write (NULOUT,*) 'Error in readvec. GRIBEX returns code ',&
-   &ierr,' for file ',cdfile
+   & ierr,' for file ',cdfile  
   call ABOR1 ('READVEC CAN''T DECODE FILE')
 endif
 
@@ -268,7 +268,7 @@ if (icode == NGRBBLH) then
     write (NULOUT,*) ' READVEC: expected ',NGPTOTG,' points, got ',isec4(1)
     call ABOR1 ('Boundary layer height is at the wrong resolution')
   endif
-else if (icode == NGRBLNSP) then
+ELSEIF (icode == NGRBLNSP) then
   llocal= NPSP==1
 else
   llocal=.false.
@@ -302,20 +302,20 @@ if (llocal) then
           if (jn <= isec2(2)) then
             zz = zfpdat(inm2)
           else
-            zz = _ZERO_
+            zz = 0.0_JPRB
           endif
 
           if (icode == NGRBVO) then
             SPVOR(ilevl,inm) = zz
-          else if (icode == NGRBD) then
+          ELSEIF (icode == NGRBD) then
             SPDIV(ilevl,inm) = zz
-          else if (icode == NGRBT) then
+          ELSEIF (icode == NGRBT) then
             SPT  (ilevl,inm) = zz
-          else if (icode == NGRBQ) then
+          ELSEIF (icode == NGRBQ) then
             SPQ  (ilevl,inm) = zz
-          else if (icode == NGRBO3) then
+          ELSEIF (icode == NGRBO3) then
             SPO3 (ilevl,inm) = zz
-          else if (icode == NGRBLNSP) then
+          ELSEIF (icode == NGRBLNSP) then
             SPSP       (inm) = zz
           else
             continue
@@ -328,6 +328,6 @@ if (llocal) then
 
 endif
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('DECODE',1,ZHOOK_HANDLE)
 END SUBROUTINE DECODE
 END SUBROUTINE READVEC

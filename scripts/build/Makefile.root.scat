@@ -1,0 +1,9 @@
+CCPATHSCAT    := $(CCRD)/scat
+CCPATHIFSAUX  := $(CCRD)/ifsaux
+
+CCEXCLUDE     := monitoring test
+
+VPATH         := $(CCPATHIFSAUX)/module $(CCPATHSCAT)/module $(CCPATHIFSAUX)/include 
+
+PRECOMVPATH = $(FMODROOT)/$(CYCLE)/ifsaux $(FMODROOT)/$(CYCLE)/scat
+

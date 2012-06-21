@@ -1,31 +1,29 @@
 SUBROUTINE WRSPECA
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMLUN   , ONLY : NTRJSH   ,NULHWF   ,NULOUT   ,NSCRTCH
+USE YOMLUN   , ONLY : NTRJSH   ,NULOUT   ,NSCRTCH
 USE YOMOP    , ONLY : CNMCA
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFLSUR   ,NSPEC2G  ,NSPEC2   ,&
-          & NSEFRE   ,NF3D
+ & NSEFRE   ,NF3D  
 USE YOMLAP   , ONLY : NVALUE   ,RLAPIN   ,RLAPDI
 USE YOMCT0   , ONLY : NPROC    ,LNHDYN   ,LELAM    ,NPRTRV   ,NCONF    ,&
-           &NPRTRW
+ & NPRTRW  
 USE YOMDYN   , ONLY : SIDELP
 USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NSTROUT  ,NPTRLL   ,NBSETLEV ,&
-           &NBSETSP  ,MYSETW   ,MYLEVS
+ & NBSETSP  ,MYSETW   ,MYLEVS  
 USE YOMMPG   , ONLY : NPOSSP
-USE YOMFA    , ONLY : YFAOROG  ,YFAQ     ,YFAL     ,YFAI     ,YFAO3    , &
-          & YFACLF   ,YFAPSI   ,YFAKHI   ,YFAT     ,YFAPD    ,YFAVD    , &
-          & YFASP    ,YFAUGEO  ,YFAVGEO
+USE YOMFA    , ONLY :   YFAPSI   ,YFAKHI   ,YFAT     ,YFAPD    ,YFAVD    , &
+ & YFASP    ,YFAUGEO  ,YFAVGEO  
 USE YOMVAR   , ONLY : LTWGRA
 USE YOMSENS  , ONLY : LGRVOL
 USE YOMGEM   , ONLY : NGPTOT   ,VP00
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 USE YOMSP    , ONLY : SP5SP    ,SPDIV    ,SPGFL    ,SPOR     ,SPSP     ,&
-                    & SPSPD    ,SPSVD    ,SPVOR    ,SPT      ,SPUB     ,&
-                    & SPVB
-USE YOMAUX   , ONLY : SPVDAUX
+ & SPSPD    ,SPSVD    ,SPVOR    ,SPT      ,SPUB     ,&
+ & SPVB  
 USE YOMAFN   , ONLY : TFP_FIS
-
 
 #ifdef DOC
 
@@ -69,7 +67,6 @@ USE YOMAFN   , ONLY : TFP_FIS
 !        ECMWF Research Department documentation of the IFS
 !        Note de travail ARPEGE Nr 12 et 17
 
-
 !     Author.
 !     -------
 !        Stjepan IVATEK-SAHDAN and Ryad El Khatib *METEO-FRANCE*
@@ -84,6 +81,7 @@ USE YOMAFN   , ONLY : TFP_FIS
 !    R. El Khatib : 03-04-17 Cleanups
 !        Modified 03-05-01 A. Bogatchev - check sizes and gnhpdvdconv
 !        G. Hello : supress the call to gnhpdvdconv
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ----------------------------------------------------------------------------
 #endif
 
@@ -115,34 +113,43 @@ IMPLICIT NONE
 !     IMASK  : Binary mask to communicate packed fields+name
 !     ISIZPK : dimension of a field for packing
 
-INTEGER_M :: IFLDSPG, ICHUNKS, JCH, ICHOFF, IPT, JV, JGFL, JSP, ISPOFF
-INTEGER_M :: JFLD, IFLDG, JACTION, IRECV, ISEND, JROC, ISIZPK, INIMES
-INTEGER_M :: INGRIB, INBPDG, INBCSP, ISTRON, IPUILA, IDMOPL, INGRIG
-INTEGER_M :: INFD(NPROC), IFLDOFF(NPROC), IREP,I3DINI, INBARP, INBARI, ITAG
-INTEGER_M :: IUNTIN
+INTEGER(KIND=JPIM) :: IFLDSPG, ICHUNKS, JCH, ICHOFF, IPT, JV, JGFL, JSP, ISPOFF
+INTEGER(KIND=JPIM) :: JFLD, IFLDG, JACTION, IRECV, ISEND, JROC, ISIZPK, INIMES
+INTEGER(KIND=JPIM) :: INGRIB, INBPDG, INBCSP, ISTRON, IPUILA, IDMOPL, INGRIG
+INTEGER(KIND=JPIM) :: INFD(NPROC), IFLDOFF(NPROC), IREP,I3DINI, INBARP, INBARI, ITAG
+INTEGER(KIND=JPIM) :: IUNTIN
 LOGICAL   :: LLCOSP = .TRUE.
 LOGICAL   :: LLFILE_TO_MODEL = .FALSE.
 LOGICAL   :: LLINOR, LLERFA, LLIMST 
-CHARACTER*16 :: CLFILE
-CHARACTER*6  :: CLSTTU
-REAL_B    :: ZMAX, ZMIN, ZAVE, ZWGHT(NFLEVL)
+CHARACTER (LEN = 16) :: CLFILE
+CHARACTER (LEN = 6)  :: CLSTTU
+REAL(KIND=JPRB)    ::    ZWGHT(NFLEVL)
 
-INTEGER_M,    ALLOCATABLE :: ILEVG (:), IVSET (:), ILEVL (:), IVDIS(:) 
-INTEGER_M,    ALLOCATABLE :: ILEVG2(:), IVSET2(:), ILEVL2(:), IFLDSCH(:)
-INTEGER_M,    ALLOCATABLE :: ILNOMA(:), ILONGD(:), IMASK(:)
-CHARACTER*4,  ALLOCATABLE :: CLPREF(:), CLPREF2(:)
-CHARACTER*12, ALLOCATABLE :: CLSUFF(:), CLSUFF2(:)
-CHARACTER*16, ALLOCATABLE :: CLNOMA(:)
-REAL_B ,      ALLOCATABLE :: ZSPBUF(:,:), ZSPU(:,:), ZSPV(:,:), ZDATA(:)
-REAL_B ,      ALLOCATABLE :: ZVALCO(:,:)
-REAL_B ,      ALLOCATABLE :: ZSPBUFTSP(:),ZGDSP(:),ZGD5SP(:)
+INTEGER(KIND=JPIM),    ALLOCATABLE :: ILEVG (:), IVSET (:), ILEVL (:), IVDIS(:) 
+INTEGER(KIND=JPIM),    ALLOCATABLE :: ILEVG2(:), IVSET2(:), ILEVL2(:), IFLDSCH(:)
+INTEGER(KIND=JPIM),    ALLOCATABLE :: ILNOMA(:), ILONGD(:), IMASK(:)
+CHARACTER (LEN = 4),  ALLOCATABLE :: CLPREF(:), CLPREF2(:)
+CHARACTER (LEN = 12), ALLOCATABLE :: CLSUFF(:), CLSUFF2(:)
+CHARACTER (LEN = 16), ALLOCATABLE :: CLNOMA(:)
+REAL(KIND=JPRB) ,      ALLOCATABLE :: ZSPBUF(:,:), ZSPU(:,:), ZSPV(:,:), ZDATA(:)
+REAL(KIND=JPRB) ,      ALLOCATABLE :: ZVALCO(:,:)
+REAL(KIND=JPRB) ,      ALLOCATABLE :: ZSPBUFTSP(:),ZGDSP(:),ZGD5SP(:)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "evduvgeo.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
+#include "diwrspe0.intfb.h"
+#include "reespe.intfb.h"
+#include "speree.intfb.h"
+#include "spreord.intfb.h"
+#include "sumpioh.intfb.h"
+
 !      -----------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('WRSPECA',0,ZHOOK_HANDLE)
 I3DINI=0
 LLINOR = .TRUE.
 
@@ -161,7 +168,6 @@ IF (LELAM) THEN
   WRITE (NULOUT,*)' WRSPECA : VOR,DIV + MEAN U,V --> U.GEO,V.GEO '
   CALL EVDUVGEO(SPVOR,SPDIV,SPUB,SPVB,ZSPU,ZSPV)
 ENDIF
-
 
 !*       1. FIND NUMBER OF FIELDS TO WRITE TO FILE
 !           --------------------------------------
@@ -242,7 +248,7 @@ IF (IFLDSPG > 0) THEN
     ENDIF
   ENDIF
 
-  IF (IPT.NE.IFLDSPG) THEN
+  IF (IPT /= IFLDSPG) THEN
     CALL ABOR1('WRSPECA : FIELDS DESCRIPTORS ARE UNCOMPLETE !')
   ENDIF 
 
@@ -394,26 +400,26 @@ IF (IFLDSPG > 0) THEN
 !             Psi : 
               IF (LTWGRA) THEN
                 IF (LGRVOL) THEN
-                  ZWGHT(1:NFLEVL)=_ONE_/SIDELP(MYLEVS(1:NFLEVL))
+                  ZWGHT(1:NFLEVL)=1.0_JPRB/SIDELP(MYLEVS(1:NFLEVL))
                 ELSE
-                  ZWGHT(1:NFLEVL)=_ONE_
+                  ZWGHT(1:NFLEVL)=1.0_JPRB
                 ENDIF
                 DO JSP=1,NSPEC2
                   ZSPBUF(JSP+ISPOFF,JFLD)=&
-                   &SPDIV(ILEVL(IFLDG),JSP)*RLAPDI(NVALUE(JSP))*&
-                   &ZWGHT(ILEVL(IFLDG))
+                   & SPDIV(ILEVL(IFLDG),JSP)*RLAPDI(NVALUE(JSP))*&
+                   & ZWGHT(ILEVL(IFLDG))  
                 ENDDO
               ELSE
                 DO JSP=1,NSPEC2
                   ZSPBUF(JSP+ISPOFF,JFLD)=&
-                   &SPDIV(ILEVL(IFLDG),JSP)*RLAPIN(NVALUE(JSP))
+                   & SPDIV(ILEVL(IFLDG),JSP)*RLAPIN(NVALUE(JSP))  
                 ENDDO
               ENDIF
             ELSEIF (CLSUFF(IFLDG) == YFAKHI%CLNAME(1:12)) THEN
 !             Khi :
               DO JSP=1,NSPEC2
                 ZSPBUF(JSP+ISPOFF,JFLD)=&
-                 &SPVOR(ILEVL(IFLDG),JSP)*RLAPIN(NVALUE(JSP))
+                 & SPVOR(ILEVL(IFLDG),JSP)*RLAPIN(NVALUE(JSP))  
               ENDDO
             ELSEIF (CLSUFF(IFLDG) == YFAT%CLNAME(1:12)) THEN
 !             Temperature :
@@ -437,7 +443,7 @@ IF (IFLDSPG > 0) THEN
                   IF (CLSUFF(IFLDG) == YGFLC(JGFL)%CNAME(1:12)) THEN
                     DO JSP=1,NSPEC2
                       ZSPBUF(JSP+ISPOFF,JFLD) = &
-                       & SPGFL(ILEVL(IFLDG),JSP,YGFLC(JGFL)%MPSP)
+                       & SPGFL(ILEVL(IFLDG),JSP,YGFLC(JGFL)%MPSP)  
                     ENDDO
                   ENDIF
                 ENDIF
@@ -447,7 +453,7 @@ IF (IFLDSPG > 0) THEN
           IF (JACTION == ISEND .AND. JROC /= MYPROC) THEN     
 !           I send : 
             CALL DIWRSPE0(JROC,IVDIS(JCH),JCH,ISEND,NSPEC2,INFD(JROC),NPOSSP,&
-             &NPRTRW,ZSPBUF)
+             & NPRTRW,ZSPBUF)  
             DEALLOCATE(ZSPBUF)
           ELSEIF (JACTION == IRECV .AND. JROC == MYPROC) THEN
 !           My part of buffer is filled :
@@ -463,7 +469,7 @@ IF (IFLDSPG > 0) THEN
      
         IF (NPROC > 1) THEN
           CALL DIWRSPE0(MYPROC,IVDIS(JCH),JCH,IRECV,NSPEC2G,INFD(MYPROC),&
-           &NPOSSP,NPRTRW,ZSPBUF)
+           & NPOSSP,NPRTRW,ZSPBUF)  
         ENDIF
 
         IF (MYPROC /= 1) THEN
@@ -475,13 +481,13 @@ IF (IFLDSPG > 0) THEN
           CLSTTU='NEW'
           IUNTIN=NSCRTCH
           CALL FANOUV(IREP,IUNTIN,.FALSE.,CLFILE,CLSTTU,LLERFA,LLIMST,INIMES,&
-           &INBARP,INBARI,CNMCA)
+           & INBARP,INBARI,CNMCA)  
         ELSE
           IUNTIN=NTRJSH
         ENDIF
 
         ALLOCATE(CLNOMA(INFD(MYPROC)),ILNOMA(INFD(MYPROC)),&
-         &ILONGD(INFD(MYPROC)))
+         & ILONGD(INFD(MYPROC)))  
         ALLOCATE(ZVALCO(ISIZPK,INFD(MYPROC)))
         DO JFLD=1,INFD(MYPROC)
           CALL SPREORD(1,ZDATA,ZSPBUF(1,JFLD),LLFILE_TO_MODEL)
@@ -493,8 +499,8 @@ IF (IFLDSPG > 0) THEN
             CALL FAGOTE(IREP,IUNTIN,INGRIG,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
           ENDIF
           CALL FACOND(IREP,IUNTIN,CLPREF(IFLDG),ILEVG(IFLDG),CLSUFF(IFLDG),&
-           &ZDATA,LLCOSP,CLNOMA(JFLD),ILNOMA(JFLD),ZVALCO(1,JFLD),&
-           &ILONGD(JFLD))
+           & ZDATA,LLCOSP,CLNOMA(JFLD),ILNOMA(JFLD),ZVALCO(1,JFLD),&
+           & ILONGD(JFLD))  
           IF (TRIM(CLPREF(IFLDG))//CLSUFF(IFLDG) == TFP_FIS%CLNAME) THEN
 !           Reset packing after the treatment of surface geopotential           
             CALL FAGOTE(IREP,IUNTIN,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
@@ -514,7 +520,7 @@ IF (IFLDSPG > 0) THEN
         ELSE 
           DO JFLD=1,INFD(MYPROC)
             CALL FAISAN(IREP,NTRJSH,CLNOMA(JFLD)(1:ILNOMA(JFLD)),&
-             &ZVALCO(1,JFLD),ILONGD(JFLD))
+             & ZVALCO(1,JFLD),ILONGD(JFLD))  
           ENDDO
         ENDIF
 
@@ -542,7 +548,7 @@ IF (IFLDSPG > 0) THEN
 !           &ISIZPK,ZAVE,ZMIN,ZMAX,.FALSE.,1)
           DO JFLD=1,INFD(JROC)
             CALL FAISAN(IREP,NTRJSH,CLNOMA(JFLD)(1:ILNOMA(JFLD)),&
-             &ZVALCO(1,JFLD),ILONGD(JFLD))
+             & ZVALCO(1,JFLD),ILONGD(JFLD))  
           ENDDO
           DEALLOCATE(CLNOMA,ILNOMA,ILONGD)
           DEALLOCATE(ZVALCO)
@@ -572,6 +578,6 @@ IF (MYPROC <= NSTROUT) THEN
   DEALLOCATE(ZDATA)
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('WRSPECA',1,ZHOOK_HANDLE)
 
 END SUBROUTINE WRSPECA

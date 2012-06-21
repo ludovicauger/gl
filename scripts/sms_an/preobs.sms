@@ -20,7 +20,7 @@ METAPS
     Edit the task with Pre-process switch on in order to get the
     script included.
 
-    LMETEOSAT=false
+    LGEOS=false
     LATOVS=false
     LSSMI=.false.
     LSCAT=.false.
@@ -32,11 +32,12 @@ METAPS
 %include <qsub.h>
 # QSUB -lT %CPUTIME%
 # QSUB -lt %CPUTIME%
-# QSUB -lM 400Mb 
-# QSUB -lV 250Mb
-# QSUB -ls 20Mb
+# QSUB -lM 800Mb 
+# QSUB -lPv 1
 
-[[ $ARCH != sgimips ]]  &&  TMPDIR=$MRFSDIR
+%include <step1.h>
+
+[[ $ARCH = rs6000 ]]   &&  TMPDIR=$SCRATCHDIR
 cd $TMPDIR
 
 %include <config.h>
@@ -62,6 +63,12 @@ _eof_wave_getsar
 
 chmod u+x $TMPDIR/*
 
+set -a
+PERIOD_4D=%PERIOD_4D%
+WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+set +a
+
 #========================================================================
 #  Single processor part of observation preparation
 #    mode = not1crad  - all observations except level 1c radiances
@@ -71,3 +78,4 @@ chmod u+x $TMPDIR/*
 preobs  -m %mode%
 
 %include <endt.h>
+%include <step2.h>

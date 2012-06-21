@@ -1,8 +1,7 @@
 SUBROUTINE SUFPSC2B(KFIELDS,KSTABF,KLENBF,KPROMA,KPCT)
 
-
-#include "tsmbkind.h"
-
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 #ifdef DOC
 
@@ -30,7 +29,6 @@ SUBROUTINE SUFPSC2B(KFIELDS,KSTABF,KLENBF,KPROMA,KPCT)
 !        IMPLICIT ARGUMENTS
 !        ------------------
 
-
 !     METHOD.
 !     -------
 !        SEE DOCUMENTATION ABOUT FULL-POS.
@@ -53,24 +51,26 @@ SUBROUTINE SUFPSC2B(KFIELDS,KSTABF,KLENBF,KPROMA,KPCT)
 !        Original 98-10-08 from SUFPSC2/SUFPIOS
 !    R. El Khatib : 01-12-19 remove KLEN
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN)  :: KFIELDS, KPROMA, KPCT
-INTEGER_M, INTENT(OUT) :: KSTABF(KPCT), KLENBF
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ILEN, JPCT
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPCT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KSTABF(KPCT) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KLENBF 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
+INTEGER(KIND=JPIM) :: ILEN, JPCT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1. BUFFER LENGTH
 !           -------------
 
+IF (LHOOK) CALL DR_HOOK('SUFPSC2B',0,ZHOOK_HANDLE)
 ILEN=KPROMA*KFIELDS
 KLENBF=ILEN*KPCT
 
@@ -81,5 +81,5 @@ DO JPCT=1,KPCT
   KSTABF(JPCT)=ILEN*(JPCT-1)
 ENDDO
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUFPSC2B',1,ZHOOK_HANDLE)
 END SUBROUTINE SUFPSC2B

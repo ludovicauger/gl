@@ -1,6 +1,6 @@
 SUBROUTINE POSNAM3(KOUT,KULNAM,CDNAML)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -43,11 +43,11 @@ IMPLICIT NONE
 !     --------------
 !        Original : 93-06-22
 !     --------------------------------------------------------------
-INTEGER_M :: KOUT, KULNAM
+INTEGER(KIND=JPIM) :: KOUT, KULNAM
 CHARACTER*(*) CDNAML
 ! === END OF INTERFACE BLOCK ===
-INTEGER_M :: ILEN, IND1, INDEX
-INTEGER_M :: IER
+INTEGER(KIND=JPIM) :: ILEN, IND1, INDEX
+INTEGER(KIND=JPIM) :: IER
 CHARACTER*120 CLINE
 CHARACTER*1 CLTEST
 

@@ -178,7 +178,7 @@ subroutine satellite_sum(log_io, KSATIDS, KNOSATOB, len_v,nproc, myproc)
 
 !     END
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE MPL_MODULE
 
@@ -186,12 +186,12 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KNOSATOB
-INTEGER_M :: KSATIDS
-INTEGER_M :: len_v
-INTEGER_M :: log_io
-INTEGER_M :: myproc
-INTEGER_M :: nproc
+INTEGER(KIND=JPIM) :: KNOSATOB
+INTEGER(KIND=JPIM) :: KSATIDS
+INTEGER(KIND=JPIM) :: len_v
+INTEGER(KIND=JPIM) :: log_io
+INTEGER(KIND=JPIM) :: myproc
+INTEGER(KIND=JPIM) :: nproc
 
 
 !     USE COMRUN , ONLY : LMPP

@@ -1,7 +1,7 @@
 SUBROUTINE FPSPNORM(PSPEC,KFLDLOC,KFLDG,KOUTPROC,KSETV,KLOC,PAVEG)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NSPECG   ,NSPEC2   ,NUMP
 USE YOMMP    , ONLY : MYPROC
@@ -55,17 +55,18 @@ USE YOMCT0   , ONLY : LELAM
 !        ORIGINAL : 99-02-03 R. El Khatib from WRSFPDM
 !        Modified : 00-01-10 D. Dent : add parameter KFLSUR
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     --------------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
-INTEGER_M, INTENT(IN)  :: KFLDLOC, KFLDG, KOUTPROC
-INTEGER_M, INTENT(IN)  :: KSETV(KFLDG), KLOC(KFLDG)
-REAL_B,    INTENT(IN)  :: PSPEC(KFLDLOC,NSPEC2)
-REAL_B,    INTENT(OUT) :: PAVEG(KFLDG)
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDLOC 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDG 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPEC(KFLDLOC,NSPEC2) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOUTPROC 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSETV(KFLDG) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLOC(KFLDG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAVEG(KFLDG) 
 !     ZSNAL  : local  spectrum at constant n
 !     ZSMAL  : local  spectrum at constant m
 !     ZSMAG  : global spectrum at constant m
@@ -73,17 +74,24 @@ REAL_B,    INTENT(OUT) :: PAVEG(KFLDG)
 !     ZAVE   : average of all norms
 !     ISMAX  : zonal truncation
 
-REAL_B :: ZMET(NSPECG), ZAVE
-REAL_B :: ZSNAL(KFLDLOC,NUMP), ZSMAL(KFLDLOC,NUMP)
-REAL_B, ALLOCATABLE :: ZSMAG(:,:), ZMETDER(:), ZMETKE(:)
-LOGICAL LLKE, LLNWAVE
-INTEGER_M :: ISMAX
+REAL(KIND=JPRB) :: ZMET(NSPECG), ZAVE
+REAL(KIND=JPRB) :: ZSNAL(KFLDLOC,NUMP), ZSMAL(KFLDLOC,NUMP)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSMAG(:,:), ZMETDER(:), ZMETKE(:)
+LOGICAL :: LLKE, LLNWAVE
+INTEGER(KIND=JPIM) :: ISMAX
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "commspnorm1.intfb.h"
+#include "spnormave.intfb.h"
+#include "spnormbl.intfb.h"
+#include "sumetric.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*    1. PREPARATIONS
 !        ------------
 
+IF (LHOOK) CALL DR_HOOK('FPSPNORM',0,ZHOOK_HANDLE)
 LLNWAVE=.FALSE.
 ALLOCATE(ZMETDER(NSPECG))
 ALLOCATE(ZMETKE (NSPECG))
@@ -108,5 +116,5 @@ ENDIF
 
 DEALLOCATE(ZSMAG)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('FPSPNORM',1,ZHOOK_HANDLE)
 END SUBROUTINE FPSPNORM

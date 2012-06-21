@@ -1,24 +1,20 @@
 RECURSIVE SUBROUTINE CNT0
 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPIB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-#include "tsmbkind.h"
-
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMCT0   , ONLY : NCONF    ,NPROC    ,LELAM    ,&
-            &LFPART2  ,LOPDIS  ,LOUTPUT  ,LMPOFF
+USE YOMCT0   , ONLY : NCONF    ,NPROC    ,&
+ & LFPART2  ,LOPDIS  ,LOUTPUT  ,LMPOFF  
 USE YOMCT3   , ONLY : NSTEP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMOP    , ONLY : NFDBREF
-USE YOMMP    , ONLY : NOUTTYPE,MYPROC    ,NPRCIDS
-USE YOMMPI   , ONLY : MINTET
-USE YOMIO    , ONLY : LPPTSF
+USE YOMMP    , ONLY : NOUTTYPE
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 USE YOMLCZ   , ONLY : LJACDAV
 USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMVAR   , ONLY : LFDBERR
 USE YOMSTACK
 USE MPL_MODULE
-USE YOMGSTATS, ONLY : LSYNCSTATS
 USE YOMSIG,   ONLY : RESTART
 
 #ifdef DOC
@@ -73,28 +69,25 @@ USE YOMSIG,   ONLY : RESTART
 !        M.Hamrud     : 01-08-09 Option removal
 !        R. El Khatib : 01-08-07 Pruning options
 !        F. Taillefer : 03-04-15 new config 932
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
-
 
 IMPLICIT NONE
 
 ! * EXTERNAL INTEGER FUNCTIONS:
-INTEGER_M, EXTERNAL :: ICLOSEFDB
-INTEGER_B, EXTERNAL :: GETHWM, GETRSS, GETCURHEAP, GETSTK, GETMAXSTK
+INTEGER(KIND=JPIM), EXTERNAL :: ICLOSEFDB
+INTEGER(KIND=JPIB), EXTERNAL :: GETHWM, GETRSS, GETCURHEAP, GETSTK, GETMAXSTK
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: I, ICONFI, ISTAT
+INTEGER(KIND=JPIM) ::  ICONFI, ISTAT
 
-! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLEND
 LOGICAL :: LLFIRSTCALL=.TRUE.
 
-! * LOCAL REAL SCALARS:
-REAL_B :: ZCT, ZVT, ZWT, ZRATIO
+REAL(KIND=JPRB) :: ZCT, ZVT, ZWT, ZRATIO
 
-! * LOCAL CHARACTER SCALARS:
-CHARACTER*9 CLCONF
+CHARACTER (LEN = 9) ::  CLCONF
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
@@ -102,12 +95,38 @@ INTERFACE
 #include "user_clock.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
+#include "cad1.intfb.h"
+#include "can1.intfb.h"
+#include "cgr1.intfb.h"
+#include "cnt1.intfb.h"
+#include "cormass.intfb.h"
+#include "cprep1.intfb.h"
+#include "cprep2.intfb.h"
+#include "cprep5.intfb.h"
+#include "cseaice.intfb.h"
+#include "ctl1.intfb.h"
+#include "cun1.intfb.h"
+#include "cun3.intfb.h"
+#include "cva1.intfb.h"
+#include "freemem.intfb.h"
+#include "gstats_output_ifs.intfb.h"
+#include "incli0.intfb.h"
+#include "inclitc.intfb.h"
+#include "opdis.intfb.h"
+#include "ppclose.intfb.h"
+#include "ppflush.intfb.h"
+#include "ppstat.intfb.h"
+#include "su0yoma.intfb.h"
+#include "su0yomb.intfb.h"
+
 !     ------------------------------------------------------------------
 !*       1.    Initialize level 0 commons.
 !              ---------------------------
 
 !*       1.0   Statistics gathering
 
+IF (LHOOK) CALL DR_HOOK('CNT0',0,ZHOOK_HANDLE)
 IF(LLFIRSTCALL) THEN
   CALL GSTATS(0,0)
   LLFIRSTCALL = .FALSE.
@@ -142,8 +161,8 @@ IF(ICONFI == 0)THEN
 ELSEIF(ICONFI == 1)THEN
   IF (LJACDAV) THEN
     WRITE(UNIT=NULOUT,&
-     &FMT='('' HESSIAN SINGULAR VECTOR JOB '',2I6)')&
-     &ICONFI,NCONF
+     & FMT='('' HESSIAN SINGULAR VECTOR JOB '',2I6)')&
+     & ICONFI,NCONF  
     CALL CUN3
   ELSE
     WRITE(UNIT=NULOUT,FMT='('' VARIATIONAL JOB'',2I6)')ICONFI,NCONF
@@ -191,7 +210,7 @@ ELSEIF(ICONFI == 8)THEN
 ELSEIF(ICONFI == 9)THEN
   IF (NCONF < 950) THEN
     WRITE(UNIT=NULOUT,FMT='('' SETTING UP INITIAL CONDITIONS''&
-     &,2I6)')ICONFI,NCONF
+     & ,2I6)')ICONFI,NCONF  
     IF (NCONF == 940) THEN
       CALL CORMASS
     ELSEIF (NCONF == 923) THEN
@@ -207,7 +226,7 @@ ELSEIF(ICONFI == 9)THEN
     ENDIF
   ELSEIF (NCONF == 951) THEN
     WRITE(UNIT=NULOUT,FMT='('' SETTING UP FINAL CONDITIONS''&
-     &,2I6)')ICONFI,NCONF
+     & ,2I6)')ICONFI,NCONF  
     CALL CPREP2
   ENDIF
 ELSE
@@ -243,7 +262,7 @@ ELSE
 ENDIF
 CLCONF='000000000'
 WRITE(NULOUT,'('' NSTEP ='',I6,'' CNT0   '',A9,4F8.3,5(1x,I15))')&
- &NSTEP,CLCONF,ZVT,ZCT,ZWT,ZRATIO,GETHWM(),GETRSS(),GETCURHEAP(),GETSTK(),GETMAXSTK()
+ & NSTEP,CLCONF,ZVT,ZCT,ZWT,ZRATIO,GETHWM(),GETRSS(),GETCURHEAP(),GETSTK(),GETMAXSTK()  
 
 IF (LOPDIS) THEN
   RSTART=RSTART+ZCT
@@ -262,20 +281,20 @@ WRITE(NULOUT,*) ' *** END CNT0 *** '
 
 IF(LLEND.AND..NOT.LMPOFF) THEN
 !           free all still allocated (fortran) memory ... including NPRCIDS(:)
-    CALL FREEMEM()
+  CALL FREEMEM()
 
 !           gather memory usage statistics
-    CALL getmemstat(NULOUT, 'CNT0')
+  CALL getmemstat(NULOUT, 'CNT0')
 
-    IF (NPROC > 1) THEN
-      IF(LOUTPUT) THEN
-        CLOSE(NULOUT)
-      ENDIF
-!      IF (.NOT.LSYNCSTATS) CALL GSTATS(736,0)
-      CALL MPL_BARRIER(CDSTRING='CNT0:')
-!      IF (.NOT.LSYNCSTATS) CALL GSTATS(736,1)
+  IF (NPROC > 1) THEN
+    IF(LOUTPUT) THEN
+      CLOSE(NULOUT)
     ENDIF
-    CALL MPL_END
+!      IF (.NOT.LSYNCSTATS) CALL GSTATS(736,0)
+    CALL MPL_BARRIER(CDSTRING='CNT0:')
+!      IF (.NOT.LSYNCSTATS) CALL GSTATS(736,1)
+  ENDIF
+  CALL MPL_END
 ENDIF
 
 IF(RESTART == 'R') THEN
@@ -284,5 +303,5 @@ ENDIF
 
 !      -----------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CNT0',1,ZHOOK_HANDLE)
 END

@@ -1,7 +1,7 @@
 SUBROUTINE SPCH(CDCONF)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NCONF
 
@@ -57,17 +57,18 @@ USE YOMCT0   , ONLY : NCONF
 !        L. Isaksen : 96-12-12 - Merge Message Passing with SH-memory
 !        D. Dent    : 97-10-02 - replace SECOND by USER_CLOCK
 #endif
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-CHARACTER*1 CDCONF
+CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 
-
-!     LOCAL INTEGER SCALARS
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LL2D
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "spc2m.intfb.h"
+#include "spcm.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -76,6 +77,7 @@ LOGICAL :: LL2D
 
 !        1.1  Spectral computations multitasked on M (SPCM or SPC2M).
 
+IF (LHOOK) CALL DR_HOOK('SPCH',0,ZHOOK_HANDLE)
 LL2D= NCONF/100 == 2 .OR. NCONF/10 == 42 .OR. NCONF/10 == 52 
 
 IF (LL2D) THEN
@@ -86,5 +88,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SPCH',1,ZHOOK_HANDLE)
 END SUBROUTINE SPCH

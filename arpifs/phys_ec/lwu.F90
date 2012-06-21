@@ -1,8 +1,8 @@
 SUBROUTINE LWU &
-  &( KIDIA, KFDIA, KLON, KLEV &
-  &, PAER , PCCO2, PDP , PPMB, PQOF , PTAVE, PVIEW, PWV &
-  &, PABCU &
-  &)
+ & ( KIDIA, KFDIA, KLON, KLEV,&
+ & PAER , PCCO2, PDP , PPMB, PQOF , PTAVE, PVIEW, PWV,&
+ & PABCU &
+ & )  
 
 !**** *LWU* - LONGWAVE EFFECTIVE ABSORBER AMOUNTS
 
@@ -56,71 +56,64 @@ SUBROUTINE LWU &
 !     --------------
 !        ORIGINAL : 89-07-14
 !        JJ Morcrette 97-04-18 Revised Continuum + Clean-up
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG
 USE YOESW    , ONLY : RAER
 USE YOELW    , ONLY : NSIL     ,NUA      ,NG1      ,NG1P1    ,&
-            &ALWT     ,BLWT     ,RO3T     ,RT1      ,TREF     ,&
-            &RVGCO2   ,RVGH2O   ,RVGO3
+ & ALWT     ,BLWT     ,RO3T     ,RT1      ,TREF     ,&
+ & RVGCO2   ,RVGH2O   ,RVGO3  
 USE YOERDI   , ONLY : RCH4     ,RN2O     ,RCFC11   ,RCFC12
 USE YOERDU   , ONLY : R10E     ,REPSCO   ,REPSCQ
 
-
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KLEV
-INTEGER_M :: KLON
-
-!     DUMMY REAL SCALARS
-REAL_B :: PCCO2
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAER(KLON,6,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCCO2 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDP(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PPMB(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQOF(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAVE(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVIEW(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PWV(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PABCU(KLON,NUA,3*KLEV+1) 
 !-----------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS
 !              ---------
 
-REAL_B :: PAER(KLON,6,KLEV), PDP(KLON,KLEV)&
-  &,  PPMB(KLON,KLEV+1), PQOF(KLON,KLEV)&
-  &,  PTAVE(KLON,KLEV) , PVIEW(KLON),  PWV(KLON,KLEV)
-
-REAL_B :: PABCU(KLON,NUA,3*KLEV+1)
-
 !-----------------------------------------------------------------------
 
-!*       0.2   LOCAL ARRAYS
 !              ------------
-REAL_B :: ZABLY(KLON,7,3*KLEV+1)  , ZDPM(KLON,3*KLEV)&
-  &,  ZDUC(KLON, 3*KLEV+1)    , ZFACT(KLON)&
-  &,  ZUPM(KLON,3*KLEV)
-REAL_B :: ZPHIO(KLON),ZPSC2(KLON) , ZPSC3(KLON), ZPSH1(KLON)&
-  &,  ZPSH2(KLON),ZPSH3(KLON) , ZPSH4(KLON), ZPSH5(KLON)&
-  &,  ZPSH6(KLON),ZPSIO(KLON) , ZTCON(KLON)&
-  &,  ZPHM6(KLON),ZPSM6(KLON) , ZPHN6(KLON), ZPSN6(KLON)
-REAL_B :: ZSSIG(KLON,3*KLEV+1)    , ZTAVI(KLON)&
-  &,  ZUAER(KLON,NSIL)        , ZXOZ(KLON) , ZXWV(KLON)
+REAL(KIND=JPRB) :: ZABLY(KLON,7,3*KLEV+1)  , ZDPM(KLON,3*KLEV)&
+ & ,  ZDUC(KLON, 3*KLEV+1)    , ZFACT(KLON)&
+ & ,  ZUPM(KLON,3*KLEV)  
+REAL(KIND=JPRB) :: ZPHIO(KLON),ZPSC2(KLON) , ZPSC3(KLON), ZPSH1(KLON)&
+ & ,  ZPSH2(KLON),ZPSH3(KLON) , ZPSH4(KLON), ZPSH5(KLON)&
+ & ,  ZPSH6(KLON),ZPSIO(KLON) , ZTCON(KLON)&
+ & ,  ZPHM6(KLON),ZPSM6(KLON) , ZPHN6(KLON), ZPSN6(KLON)  
+REAL(KIND=JPRB) :: ZSSIG(KLON,3*KLEV+1)    , ZTAVI(KLON)&
+ & ,  ZUAER(KLON,NSIL)        , ZXOZ(KLON) , ZXWV(KLON)  
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IAE1, IAE2, IAE3, IC, ICP1, IG1, IJ, IJPN,&
-             &IKIP1, IKJ, IKJP, IKJPN, IKJR, IKL, JA, JAE, &
-             &JK, JKI, JKK, JL
+INTEGER(KIND=JPIM) :: IAE1, IAE2, IAE3, IC, ICP1, IG1, IJ, IJPN,&
+ & IKIP1, IKJ, IKJP, IKJPN, IKJR, IKL, JA, JAE, &
+ & JK, JKI, JKK, JL  
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZALUP, ZCAC8, ZCAH1, ZCAH2, ZCAH3, ZCAH4,&
-          &ZCAH5, ZCAH6, ZCBC8, ZCBH1, ZCBH2, ZCBH3, &
-          &ZCBH4, ZCBH5, ZCBH6, ZDIFF, ZDPMG, ZDPMP0, &
-          &ZFPPW, ZTX, ZTX2, ZU6, ZUP, ZUPMCO2, ZUPMG, &
-          &ZUPMH2O, ZUPMO3, ZZABLY
-
+REAL(KIND=JPRB) :: ZALUP, ZCAC8, ZCAH1, ZCAH2, ZCAH3, ZCAH4,&
+ & ZCAH5, ZCAH6, ZCBC8, ZCBH1, ZCBH2, ZCBH3, &
+ & ZCBH4, ZCBH5, ZCBH6, ZDIFF, ZDPMG, ZDPMP0, &
+ & ZFPPW, ZTX, ZTX2, ZU6, ZUP, ZUPMCO2, ZUPMG, &
+ & ZUPMH2O, ZUPMO3, ZZABLY  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
@@ -129,10 +122,10 @@ REAL_B :: ZALUP, ZCAC8, ZCAH1, ZCAH2, ZCAH3, ZCAH4,&
 
 !-----------------------------------------------------------------------
 
-
 !*         2.    PRESSURE OVER GAUSS SUB-LEVELS
 !                ------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LWU',0,ZHOOK_HANDLE)
 DO JL = KIDIA,KFDIA
   ZSSIG(JL, 1 ) = PPMB(JL,1) * 100._JPRB
 ENDDO
@@ -147,14 +140,13 @@ DO JK = 1 , KLEV
   DO IG1=1,NG1
     IKJ=IKJ+1
     DO JL = KIDIA,KFDIA
-      ZSSIG(JL,IKJ)= (ZSSIG(JL,IKJR) + ZSSIG(JL,IKJP)) * _HALF_ &
-       &+ RT1(IG1) * (ZSSIG(JL,IKJP) - ZSSIG(JL,IKJR)) * _HALF_
+      ZSSIG(JL,IKJ)= (ZSSIG(JL,IKJR) + ZSSIG(JL,IKJP)) * 0.5_JPRB &
+       & + RT1(IG1) * (ZSSIG(JL,IKJP) - ZSSIG(JL,IKJR)) * 0.5_JPRB  
     ENDDO
   ENDDO
 ENDDO
 
 !-----------------------------------------------------------------------
-
 
 !*         4.    PRESSURE THICKNESS AND MEAN PRESSURE OF SUB-LAYERS
 !                --------------------------------------------------
@@ -162,7 +154,7 @@ ENDDO
 DO JKI=1,3*KLEV
   IKIP1=JKI+1
   DO JL = KIDIA,KFDIA
-    ZUPM(JL,JKI)=(ZSSIG(JL,JKI)+ZSSIG(JL,IKIP1))*_HALF_
+    ZUPM(JL,JKI)=(ZSSIG(JL,JKI)+ZSSIG(JL,IKIP1))*0.5_JPRB
     ZDPM(JL,JKI)=(ZSSIG(JL,JKI)-ZSSIG(JL,IKIP1))/(10._JPRB*RG)
   ENDDO
 ENDDO
@@ -187,10 +179,10 @@ DO JK = 1 , KLEV
       ZABLY(JL,6,JKK) = ZXOZ(JL) * ZDPMG
       ZABLY(JL,7,JKK) = ZXOZ(JL) * ZUPMO3
       ZU6 = ZXWV(JL) * ZUPMG
-      ZFPPW = 1.6078_JPRB * ZXWV(JL) / (_ONE_+0.608_JPRB*ZXWV(JL))
+      ZFPPW = 1.6078_JPRB * ZXWV(JL) / (1.0_JPRB+0.608_JPRB*ZXWV(JL))
       ZABLY(JL,1,JKK)  = ZXWV(JL) * ZUPMH2O
       ZABLY(JL,5,JKK) = ZU6 * ZFPPW
-      ZABLY(JL,4,JKK) = ZU6 * (_ONE_-ZFPPW)
+      ZABLY(JL,4,JKK) = ZU6 * (1.0_JPRB-ZFPPW)
       ZABLY(JL,3,JKK)  = PCCO2 * ZUPMCO2
       ZABLY(JL,2,JKK)  = PCCO2 * ZDPMG
     ENDDO
@@ -199,13 +191,12 @@ ENDDO
 
 !-----------------------------------------------------------------------
 
-
 !*         5.    CUMULATIVE ABSORBER AMOUNTS FROM TOP OF ATMOSPHERE
 !                --------------------------------------------------
 
 DO JA = 1, NUA
   DO JL = KIDIA,KFDIA
-    PABCU(JL,JA,3*KLEV+1) = _ZERO_
+    PABCU(JL,JA,3*KLEV+1) = 0.0_JPRB
   ENDDO
 ENDDO
 
@@ -213,7 +204,6 @@ DO JK = 1 , KLEV
   IJ=(JK-1)*NG1P1+1
   IJPN=IJ+NG1
   IKL=KLEV+1-JK
-
 
 !*         5.1  CUMULATIVE AEROSOL AMOUNTS FROM TOP OF ATMOSPHERE
 !               --------------------------------------------------
@@ -225,27 +215,25 @@ DO JK = 1 , KLEV
   DO JAE=1,6
     DO JL = KIDIA,KFDIA
       ZUAER(JL,JAE) =&
-       &(RAER(JAE,1)*PAER(JL,1,JK)+RAER(JAE,2)*PAER(JL,2,JK)&
-       &+RAER(JAE,3)*PAER(JL,3,JK)+RAER(JAE,4)*PAER(JL,4,JK)&
-       &+RAER(JAE,5)*PAER(JL,5,JK)+RAER(JAE,6)*PAER(JL,6,JK))&
-       &/(ZDUC(JL,IAE1)+ZDUC(JL,IAE2)+ZDUC(JL,IAE3))
+       & (RAER(JAE,1)*PAER(JL,1,JK)+RAER(JAE,2)*PAER(JL,2,JK)&
+       & +RAER(JAE,3)*PAER(JL,3,JK)+RAER(JAE,4)*PAER(JL,4,JK)&
+       & +RAER(JAE,5)*PAER(JL,5,JK)+RAER(JAE,6)*PAER(JL,6,JK))&
+       & /(ZDUC(JL,IAE1)+ZDUC(JL,IAE2)+ZDUC(JL,IAE3))  
     ENDDO
   ENDDO
-
-
 
 !*         5.2  INTRODUCES TEMPERATURE EFFECTS ON ABSORBER AMOUNTS
 !               --------------------------------------------------
 
   DO JL = KIDIA,KFDIA
     ZTAVI(JL)=PTAVE(JL,IKL)
-    ZFACT(JL)=_ONE_-ZTAVI(JL)/296._JPRB
-    ZTCON(JL)=EXP(6.08_JPRB*(296._JPRB/ZTAVI(JL)-_ONE_))
+    ZFACT(JL)=1.0_JPRB-ZTAVI(JL)/296._JPRB
+    ZTCON(JL)=EXP(6.08_JPRB*(296._JPRB/ZTAVI(JL)-1.0_JPRB))
 !     ZTCON(JL)=EXP(6.08*ZFACT(JL))
     ZTX=ZTAVI(JL)-TREF
     ZTX2=ZTX*ZTX
     ZZABLY = ZABLY(JL,1,IAE1)+ZABLY(JL,1,IAE2)+ZABLY(JL,1,IAE3)
-    ZUP=MIN( MAX( _HALF_*R10E*LOG( ZZABLY ) + 5._JPRB, _ZERO_), 6.0_JPRB)
+    ZUP=MIN( MAX( 0.5_JPRB*R10E*LOG( ZZABLY ) + 5._JPRB, 0.0_JPRB), 6.0_JPRB)
     ZCAH1=ALWT(1,1)+ZUP*(ALWT(1,2)+ZUP*(ALWT(1,3)))
     ZCBH1=BLWT(1,1)+ZUP*(BLWT(1,2)+ZUP*(BLWT(1,3)))
     ZPSH1(JL)=EXP( ZCAH1 * ZTX + ZCBH1 * ZTX2 )
@@ -276,13 +264,13 @@ DO JK = 1 , KLEV
     ZTX2=ZTX*ZTX
     ZZABLY = ZABLY(JL,3,IAE1)+ZABLY(JL,3,IAE2)+ZABLY(JL,3,IAE3)
     ZALUP = R10E * LOG ( ZZABLY )
-    ZUP   = MAX( _ZERO_ , 5.0_JPRB + _HALF_ * ZALUP )
+    ZUP   = MAX( 0.0_JPRB , 5.0_JPRB + 0.5_JPRB * ZALUP )
     ZPSC2(JL) = (ZTAVI(JL)/TREF) ** ZUP
     ZCAC8=ALWT(8,1)+ZUP*(ALWT(8,2)+ZUP*(ALWT(8,3)))
     ZCBC8=BLWT(8,1)+ZUP*(BLWT(8,2)+ZUP*(BLWT(8,3)))
     ZPSC3(JL)=EXP( ZCAC8 * ZTX + ZCBC8 * ZTX2 )
     ZPHIO(JL) = EXP( RO3T(1) * ZTX + RO3T(2) * ZTX2)
-    ZPSIO(JL) = EXP( _TWO_* (RO3T(3)*ZTX+RO3T(4)*ZTX2))
+    ZPSIO(JL) = EXP( 2.0_JPRB* (RO3T(3)*ZTX+RO3T(4)*ZTX2))
   ENDDO
 
   DO JKK=IJ,IJPN
@@ -315,20 +303,20 @@ DO JK = 1 , KLEV
       PABCU(JL,18,IC)=PABCU(JL,18,ICP1)+ ZUAER(JL,5)    *ZDUC(JL,IC)*ZDIFF
 !- CH4
       PABCU(JL,19,IC)=PABCU(JL,19,ICP1)&
-       &+ ZABLY(JL,2,IC)*RCH4/PCCO2*ZPHM6(JL)*ZDIFF
+       & + ZABLY(JL,2,IC)*RCH4/PCCO2*ZPHM6(JL)*ZDIFF  
       PABCU(JL,20,IC)=PABCU(JL,20,ICP1)&
-       &+ ZABLY(JL,3,IC)*RCH4/PCCO2*ZPSM6(JL)*ZDIFF
+       & + ZABLY(JL,3,IC)*RCH4/PCCO2*ZPSM6(JL)*ZDIFF  
 !- N2O
       PABCU(JL,21,IC)=PABCU(JL,21,ICP1)&
-       &+ ZABLY(JL,2,IC)*RN2O/PCCO2*ZPHN6(JL)*ZDIFF
+       & + ZABLY(JL,2,IC)*RN2O/PCCO2*ZPHN6(JL)*ZDIFF  
       PABCU(JL,22,IC)=PABCU(JL,22,ICP1)&
-       &+ ZABLY(JL,3,IC)*RN2O/PCCO2*ZPSN6(JL)*ZDIFF
+       & + ZABLY(JL,3,IC)*RN2O/PCCO2*ZPSN6(JL)*ZDIFF  
 !- CFC11
       PABCU(JL,23,IC)=PABCU(JL,23,ICP1)&
-       &+ ZABLY(JL,2,IC)*RCFC11/PCCO2        *ZDIFF
+       & + ZABLY(JL,2,IC)*RCFC11/PCCO2        *ZDIFF  
 !- CFC12
       PABCU(JL,24,IC)=PABCU(JL,24,ICP1)&
-       &+ ZABLY(JL,2,IC)*RCFC12/PCCO2        *ZDIFF
+       & + ZABLY(JL,2,IC)*RCFC12/PCCO2        *ZDIFF  
     ENDDO
   ENDDO
 
@@ -337,5 +325,5 @@ ENDDO
 
 !-----------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('LWU',1,ZHOOK_HANDLE)
 END SUBROUTINE LWU

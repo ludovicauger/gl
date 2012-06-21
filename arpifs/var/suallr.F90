@@ -15,7 +15,6 @@ SUBROUTINE SUALLR
 !     Explicit arguments :  None
 !     --------------------
 
-
 !     Implicit arguments :
 !     --------------------
 !        Common  YOMDIM
@@ -51,26 +50,27 @@ SUBROUTINE SUALLR
 !        C. Fischer : 99-12-06 - allocate sp7velt1 pointer
 !        M.Hamrud   : 03-08-01 - GFL introduction
 !        C. Fischer : 03-09-30 - introduce Aladin mean wind
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : NCNTVAR  ,LGUESS   ,LRUBC    ,LELAM
-USE YOMDIM   , ONLY : NFTHER   ,NFD2D    ,NFC2D    ,&
-            &NFLSUR   ,NSPEC2   ,NS3D     ,NS2D     ,LSPT     ,&
-            &NFLEVL
+USE YOMCT0   , ONLY :   LRUBC    ,LELAM
+USE YOMDIM   , ONLY : NFTHER   ,NFD2D    ,&
+ & NFLSUR   ,NSPEC2   ,NS3D     ,NS2D     ,LSPT     ,&
+ & NFLEVL  
 USE YOMLUN   , ONLY : NULOUT
 USE YOMSP    , ONLY : SP7A3    ,SP7A2    ,SP7VOR   ,&
-            &SP7DIV   ,SP7HV    ,SP7T     ,SP7Q     ,SP7O3    ,&
-            &SP7W     ,SP7S     ,SP7D2D   ,SP7SP    ,&
-            &SP7VELT1 ,SP7GFL   ,SP7A1    ,SP7UB    ,SP7VB
+ & SP7DIV   ,SP7HV    ,SP7T     ,SP7Q     ,SP7O3    ,&
+ & SP7W     ,SP7S     ,SP7D2D   ,SP7SP    ,&
+ & SP7VELT1 ,SP7GFL   ,SP7A1    ,SP7UB    ,SP7VB  
 USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI, YO3
 
 IMPLICIT NONE
 
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IPT,IOFF
+INTEGER(KIND=JPIM) :: IOFF
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
@@ -78,6 +78,7 @@ INTEGER_M :: IPT,IOFF
 !              --------------------------
 
 !*       1.1   ALL FIELDS.
+IF (LHOOK) CALL DR_HOOK('SUALLR',0,ZHOOK_HANDLE)
 ALLOCATE(SP7A3(NFLSUR,NSPEC2,NS3D))
 WRITE(NULOUT,9990) 'SP7A3    ',SIZE(SP7A3    ),SHAPE(SP7A3    )
 ALLOCATE(SP7A2(NSPEC2,NS2D))
@@ -144,5 +145,5 @@ ENDIF
 !     ------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',9I8)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUALLR',1,ZHOOK_HANDLE)
 END SUBROUTINE SUALLR

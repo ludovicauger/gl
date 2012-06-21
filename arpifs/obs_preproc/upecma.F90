@@ -42,11 +42,12 @@ SUBROUTINE UPECMA(KLEN)
 
 !     MODIFICATIONS
 !     -------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !*   ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARCMA   , ONLY : JPMXRE2  ,JPMXDE2
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
@@ -61,32 +62,31 @@ USE YOMDB
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
+INTEGER(KIND=JPIM) :: IRSTA(4),IDSTA(4)
+INTEGER(KIND=JPIM) :: IREPEV2(JPMXRE2),IDATEV2(JPMXDE2)
+INTEGER(KIND=JPIM) :: ICDUV(4000)
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M, INTENT(IN) :: KLEN
+INTEGER(KIND=JPIM) :: ICMNLV, ILEV, INRJLV, INSTA, &
+ & IOBTYP, IVAR, &
+ & JNLV, JOBS, ID2COUN, ICMRDFL, IWHITEFL, &
+ & INUMACTIVEB  
 
-INTEGER_M :: IRSTA(4),IDSTA(4)
-INTEGER_M :: IREPEV2(JPMXRE2),IDATEV2(JPMXDE2)
-INTEGER_M :: IDSTAB(4),ICDUV(4000)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ICMNLV, ILEV,&
-             &ILEVB, INRJLV, INSTA, INW1, INW2, &
-             &IOBTYP, IPW1, IPW2, IUVOK, IVAR, IVAR2, IVARB, &
-             &JNLV, JNLVB, JOBS, ID2COUN, ICMRDFL, IWHITEFL, &
-             &INUMACTIVEB
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZPPP1, ZPPP2
-
-!     LOCAL LOGICALS
 LOGICAL :: LL_CYCLE_OBS_LOOP
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "ngedeve2.intfb.h"
+#include "ngedsta.intfb.h"
+#include "ngereve2.intfb.h"
+#include "ngersta.intfb.h"
 
 #include "fcobs.h"
 
 #include "openmp_obs.h"
 !*
 !     ----------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('UPECMA',0,ZHOOK_HANDLE)
 CALL GSTATS(1970,0)
 !        0.       INITIALIZE
 !                 ----------
@@ -234,7 +234,7 @@ OBS_LOOP: DO JOBS = 1,KLEN
   ENDIF
 !*
 !           2.12  COUNT NO. OF ACTIVE BODIES LEFT
- 212  CONTINUE
+  212  CONTINUE
   INUMACTIVEB = 0
   CALL NGERSTA(MOBHDR(JOBS,MDBRST),INSTA,IRSTA)
   IF (IRSTA(1) == 1) THEN
@@ -256,5 +256,5 @@ ENDDO OBS_LOOP
 !                 ------
 CALL GSTATS(1970,1)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('UPECMA',1,ZHOOK_HANDLE)
 END SUBROUTINE UPECMA

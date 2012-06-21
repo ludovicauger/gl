@@ -1,5 +1,5 @@
 SUBROUTINE loaddb(kpoolno)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 implicit none
-INTEGER_M, intent(in) :: kpoolno
+INTEGER(KIND=JPIM), intent(in) :: kpoolno
 END SUBROUTINE loaddb

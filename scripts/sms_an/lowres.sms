@@ -24,7 +24,6 @@ METAPS
 %include <trap.h>
 %include <setup.h>
 
-# I am file lowres.sms and I come from /cc/rd/scripts/sms_an/
 #========================================================================
 #  Define scripts
 #========================================================================
@@ -51,7 +50,7 @@ _eof_run_parallel
 
 chmod u+x $TMPDIR/*
 
-[[ $ARCH != fujitsu ]] && export NPES=4
+export NPES=%NPES%
 
 %include <tmpdir.h>
 

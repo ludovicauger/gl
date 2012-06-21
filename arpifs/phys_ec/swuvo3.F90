@@ -1,7 +1,7 @@
 SUBROUTINE SWUVO3 &
-  &( KIDIA,KFDIA,KLON,KNU,KABS &
-  &, PU, PTR &
-  & )
+ & ( KIDIA,KFDIA,KLON,KNU,KABS,&
+ & PU, PTR &
+ & )  
   
 !**** *SWUVO3* - COMPUTES THE SHORTWAVE TRANSMISSION FUNCTIONS
 
@@ -13,7 +13,6 @@ SUBROUTINE SWUVO3 &
 !**   INTERFACE.
 !     ----------
 !          *SWUVO3* IS CALLED FROM *SW1S*.
-
 
 !        EXPLICIT ARGUMENTS :
 !        --------------------
@@ -49,58 +48,55 @@ SUBROUTINE SWUVO3 &
 !     --------------
 !        ORIGINAL : 00-12-18
 !        Modified J. HAGUE          03-01-03 MASS Vector Functions       
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
    
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOESW    , ONLY : NEXPO3, REXPO3
 USE YOMJFH   , ONLY : N_VMASS
 
-
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KABS
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KLON
-INTEGER_M :: KNU
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KABS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNU 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PU(KLON,KABS) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTR(KLON,KABS) 
 !-----------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS
 !              ---------
 
-REAL_B :: PU(KLON,KABS)
-REAL_B :: PTR(KLON,KABS)
-
 !-----------------------------------------------------------------------
 
-!*       0.2   LOCAL ARRAYS
 !              ------------
 
-REAL_B :: ZU(KLON)
-REAL_B :: ZTMP1(KFDIA-KIDIA+N_VMASS)
-REAL_B :: ZTMP2(KFDIA-KIDIA+N_VMASS)
+REAL(KIND=JPRB) :: ZU(KLON)
+REAL(KIND=JPRB) :: ZTMP1(KFDIA-KIDIA+N_VMASS)
+REAL(KIND=JPRB) :: ZTMP2(KFDIA-KIDIA+N_VMASS)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IA, JA, JL, IEXP, JX, JLEN
+INTEGER(KIND=JPIM) ::  JA, JL, IEXP, JX, JLEN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+IF (LHOOK) CALL DR_HOOK('SWUVO3',0,ZHOOK_HANDLE)
 IEXP=NEXPO3(KNU)
 
 IF(N_VMASS > 0) THEN
   JLEN=KFDIA-KIDIA+N_VMASS-MOD(KFDIA-KIDIA,N_VMASS)
-  IF(KFDIA-KIDIA+1.NE.JLEN) THEN
-    ZTMP1(KFDIA-KIDIA+2:JLEN) = _ZERO_
+  IF(KFDIA-KIDIA+1 /= JLEN) THEN
+    ZTMP1(KFDIA-KIDIA+2:JLEN) = 0.0_JPRB
   ENDIF
 ENDIF
 
 DO JA = 1,KABS
   DO JL=KIDIA,KFDIA
-    PTR(JL,JA)=_ZERO_
-  END DO
+    PTR(JL,JA)=0.0_JPRB
+  ENDDO
   
   IF(N_VMASS <= 0) THEN ! Do not use Vector Mass
 
@@ -108,8 +104,8 @@ DO JA = 1,KABS
       DO JL = KIDIA,KFDIA
         ZU(JL) = PU(JL,JA)
         PTR(JL,JA) = PTR(JL,JA)+REXPO3(KNU,1,JX)*EXP(-REXPO3(KNU,2,JX)*ZU(JL))
-      END DO
-    END DO
+      ENDDO
+    ENDDO
 
   ELSE  ! Use Vector MASS
 
@@ -122,12 +118,12 @@ DO JA = 1,KABS
   
       DO JL = KIDIA,KFDIA
         PTR(JL,JA) = PTR(JL,JA)+REXPO3(KNU,1,JX)*ZTMP2(JL-KIDIA+1)
-      END DO
-    END DO    
+      ENDDO
+    ENDDO    
 
   ENDIF
 
 ENDDO
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SWUVO3',1,ZHOOK_HANDLE)
 END SUBROUTINE SWUVO3

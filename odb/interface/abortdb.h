@@ -1,6 +1,6 @@
 SUBROUTINE abortdb(cdroutine, cdmsg, kcode)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 implicit none
 character(len=*), intent(in) :: cdroutine, cdmsg
-INTEGER_M,        intent(in) :: kcode
+INTEGER(KIND=JPIM),        intent(in) :: kcode
 END SUBROUTINE abortdb

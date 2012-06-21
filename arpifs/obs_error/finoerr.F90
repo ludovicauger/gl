@@ -36,28 +36,27 @@ SUBROUTINE FINOERR(PERERR,POBSERR,PFINOERR)
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMANCS  , ONLY : RMDI
-USE YOMERR   , ONLY : LFINERCO
-
 IMPLICIT NONE
 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PERERR 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POBSERR 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFINOERR 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY REAL SCALARS
-REAL_B :: PERERR
-REAL_B :: PFINOERR
-REAL_B :: POBSERR
+#include "finoerev.intfb.h"
 
 !*
 
 !        0.       PRESET
 !                 ------
 
-
 !*          0.1   PRESET TO MIISING IND.
 
+IF (LHOOK) CALL DR_HOOK('FINOERR',0,ZHOOK_HANDLE)
 CALL FINOEREV(PERERR,POBSERR,RMDI,PFINOERR)
 !*
 !-----------------------------------------------------------------------
@@ -66,5 +65,5 @@ CALL FINOEREV(PERERR,POBSERR,RMDI,PFINOERR)
 !                 ------
 
 2 CONTINUE
-RETURN
+IF (LHOOK) CALL DR_HOOK('FINOERR',1,ZHOOK_HANDLE)
 END SUBROUTINE FINOERR

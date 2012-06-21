@@ -37,7 +37,7 @@ SUBROUTINE OBSBOXES(PCMADDR1,KCMADDR1,PCMADDR2,KCMADDR2)
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMCMA   , ONLY : NMXDCL
 USE YOMCMDDR , ONLY : NCD1TM   ,NCD1MOT  ,NCD1TO   ,NCD1NSY  ,&
@@ -53,19 +53,19 @@ CHARACTER*14 filename(1)
 
 !-----------------------------------------------------------------------
 
-REAL_B ::PCMADDR1(NMXDCL  )  ,  PCMADDR2(NMXDCL  )
+REAL(KIND=JPRB) ::PCMADDR1(NMXDCL  )  ,  PCMADDR2(NMXDCL  )
 
 !-----------------------------------------------------------------------
 
-INTEGER_M ::KCMADDR1(NMXDCL  )  ,  KCMADDR2(NMXDCL  )
+INTEGER(KIND=JPIM) ::KCMADDR1(NMXDCL  )  ,  KCMADDR2(NMXDCL  )
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IDATAAD, IDATALEN, IDESTPR, ifs_iounit, IMAXNOOB,&
+INTEGER(KIND=JPIM) :: IDATAAD, IDATALEN, IDESTPR, ifs_iounit, IMAXNOOB,&
              &IMAXOBTU, IMINOBTU, INOTIMSL, IPROC, IPROCA, &
              &IPROCB, ja, jb, Jt
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZBOXWEIG, ZNWLAT, ZNWLON, ZSELAT, ZSELON
+REAL(KIND=JPRB) :: ZBOXWEIG, ZNWLAT, ZNWLON, ZSELAT, ZSELON
 
 
 !-----------------------------------------------------------------------
@@ -220,7 +220,7 @@ do Jt = 1,INOTIMSL
       IDESTPR = (jb-1)*IprocA + JA
       IDATAAD =   0
       ZNWLAT  =  90._JPRB * 1000000
-      ZNWLON  =   _ZERO_ * 1000000
+      ZNWLON  =   0.0_JPRB * 1000000
       ZSELAT  = -90._JPRB * 1000000
       ZSELON  = 360._JPRB * 1000000
       write(ifs_iounit,'(2i10,2i16,-6p,4f9.3,0p,f15.2)')&

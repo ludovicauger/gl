@@ -60,7 +60,7 @@ SUBROUTINE PRTBUFR(KFIRST,KLAST,&
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE COMBUFR  , ONLY : NPSUP    ,NPSEC0   ,NPSEC1   ,NPSEC2   ,&
             &NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM   ,NPVALS   ,&
@@ -75,12 +75,12 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KDIM1
-INTEGER_M :: KDIM2
-INTEGER_M :: KFIRST
-INTEGER_M :: KLAST
-INTEGER_M :: KTDEXL
-INTEGER_M :: KTDLEN
+INTEGER(KIND=JPIM) :: KDIM1
+INTEGER(KIND=JPIM) :: KDIM2
+INTEGER(KIND=JPIM) :: KFIRST
+INTEGER(KIND=JPIM) :: KLAST
+INTEGER(KIND=JPIM) :: KTDEXL
+INTEGER(KIND=JPIM) :: KTDLEN
 
 CHARACTER*(*)CDNAMES (NPELEM )
 
@@ -95,11 +95,11 @@ CHARACTER*(*)CDVALS  (NPCVALS)
 
 !-----------------------------------------------------------------------
 
-REAL_B ::PVALUES (NPVALS )
+REAL(KIND=JPRB) ::PVALUES (NPVALS )
 
 !-----------------------------------------------------------------------
 
-INTEGER_M ::&
+INTEGER(KIND=JPIM) ::&
  &KSUP   (NPSUP )   ,   KSEC0  (NPSEC0)    ,    KSEC1 (NPSEC1)&
  &,KSEC2  (NPSEC2)   ,   KSEC3  (NPSEC3)    ,    KSEC4 (NPSEC4)&
  &,KKEY   (NPKEY )&
@@ -107,10 +107,10 @@ INTEGER_M ::&
  &,KTDLST (NPELEM)   ,   KTDEXP (NPELEM)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IERR, KBP, KVAL, KVAR
+INTEGER(KIND=JPIM) :: IERR, KBP, KVAL, KVAR
 
 !     LOCAL REAL SCALARS
-REAL_B :: PCONF, PDD, PFF, PTARG
+REAL(KIND=JPRB) :: PCONF, PDD, PFF, PTARG
 
 
 

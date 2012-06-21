@@ -1,5 +1,5 @@
 :
-#wave_save              version:  20001023
+#wave_save              version:  20030610
 set  -euxv
 
 #=======================================================================
@@ -32,15 +32,32 @@ fi
 if [[ $CLASS = od ]] ; then
   list="BNV BAV BFL BOS SAR"
 else
-  list="BNV RAV BFL BOS SAR"
+  list="BNV"
 fi
 
-if [[ $WAMRESOL = medite25 ]] ; then
-  current_date=$(newdate $BASETIME  -18)
+wamanlen=${WAMANLEN:=-1}
+wamfclen=${WAMFCLEN:=-1}
+
+if [[ $wamanlen -eq -1 || $wamfclen -eq -1 ]] ; then
+  if [[ $IFSMODE = @(4d_inc|4d_skf|3d_fgat) ]] ; then
+    type=4V
+  else
+    type=FG
+  fi
 else
-  current_date=$(newdate $BASETIME  -$PERIOD_4D)
-  current_date=$(newdate $current_date  +$PERIOD)
+  type=FG
 fi
+
+data_period=6
+
+if [[ $wamanlen -eq -1 || $wamfclen -eq -1 ]] ; then
+  current_date=$(newdate $BASETIME  -$PERIOD_4D)
+  current_date=$(newdate $current_date  +$data_period)
+else
+  current_date=$(newdate $BASETIME -$WAMANLEN)
+  current_date=$(newdate $current_date  +$data_period)
+fi
+
 while [ $current_date -le $BASETIME ] ; do
 
   filedate=${current_date}00
@@ -48,9 +65,17 @@ while [ $current_date -le $BASETIME ] ; do
   dhsddhh=$(substring $current_date 7 10)
   dhswave=${DHSWAVE}/${dhsyyyymm}/${dhsddhh}
 
+  if [[ "$WAMSAR" = "yes" || "$WAMSARASS" = "true" ]] ; then
+    if [[ -f INV${filedate} ]] ; then
+      \rm -f BNV${filedate}
+      run_parallel endeinv -i INV${filedate} -b BNV${filedate}
+      mv BNV${filedate} BNV${filedate}${type}
+    fi
+  fi
+
   for i in $list ; do
     if [[ $i = BOS || $i = BNV ]] ; then
-      for ext in FG AN 4V ; do
+      for ext in $type AN ; do
         if [[ -f ${i}${filedate}${ext} ]] ; then
           ecp -o $i${filedate}${ext} ec:$dhswave/$i$ext
         fi
@@ -62,7 +87,7 @@ while [ $current_date -le $BASETIME ] ; do
     fi
   done
 
-  current_date=$(newdate $current_date  +$PERIOD)
+  current_date=$(newdate $current_date  +$data_period)
 done
 
 exit

@@ -1,17 +1,13 @@
 SUBROUTINE SUEJBCOR(CDJBTYPE,KPRT,PCOVTPS,PCOVP,PCOVD,PCOVQ,KLEV,KNUMB)
 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-#include "tsmbkind.h"
-
-USE YOMDIM   , ONLY : NDLON     ,NFLEVG   ,NSMAX    ,&
-            &NSPEC2G  ,NMSMAX  ,NSPEC2
-USE YOMJG    , ONLY : FGSCNM   ,FGEDVNS  ,FGEGVNS  ,&
-            &FGEDVNU  ,FGEGVNU  ,FGEDVND  ,FGEGVND  ,FGEDVNQ  ,&
-            &FGEGVNQ
-USE YOMCST   , ONLY : RPI
+USE YOMDIM   , ONLY : NDLON     ,NFLEVG   ,NSMAX    ,NMSMAX  ,NSPEC2
+USE YOMJG    , ONLY : FGSCNM   
 USE YEMGEO   , ONLY : EDELX
 USE YEMLAP   , ONLY : NCPLM    ,RLEPDIN  ,NPNE
-USE YOMGEM   , ONLY : NSTAGP   ,NGPTOT
+USE YOMGEM   , ONLY :    NGPTOT
 USE YOMLUN   , ONLY : NULOUT   ,NULTMP
 USE YOMMP    , ONLY : MYPROC   ,MYSETW
 USE YEMMP    , ONLY : NUEMP    ,NEPROCN
@@ -54,55 +50,50 @@ USE YEMMP    , ONLY : NUEMP    ,NEPROCN
 !    R. El Khatib : 01-12-06 Cleaning sm variables
 !     03-04-03 : C. Fischer & V. Guidard: correction of various bugs
 !     03-04-16 : C. Fischer & V. Guidard: remove aborts when lcorcosu
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KLEV
-INTEGER_M :: KNUMB
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
+CHARACTER(LEN=10) ,INTENT(IN)    :: CDJBTYPE 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPRT 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOVTPS(KLEV+1,KLEV+1,0:KNUMB-1) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOVP(KLEV,KLEV,0:KNUMB-1) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOVD(KLEV,KLEV,0:KNUMB-1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOVQ(KLEV,KLEV,0:KNUMB-1) 
 !        Arguments
-CHARACTER*10, INTENT(IN) :: CDJBTYPE
-INTEGER_M, INTENT(IN) :: KPRT
-REAL_B, INTENT(IN) :: PCOVTPS(KLEV+1,KLEV+1,0:KNUMB-1),&
-    &PCOVQ(KLEV,KLEV,0:KNUMB-1)
-REAL_B, INTENT(INOUT) :: PCOVP(KLEV,KLEV,0:KNUMB-1),&
-    &PCOVD(KLEV,KLEV,0:KNUMB-1)
-!        Local
-REAL_B :: ZCORTPS(NFLEVG+1,NFLEVG+1),&
-     &ZCORP(KLEV,KLEV),&
-     &ZCORD(KLEV,KLEV),ZCORQ(KLEV,KLEV)
-REAL_B :: ZEIGVAL(NFLEVG),ZEIGVAL2(NFLEVG+1)
-REAL_B :: ZTCOVTPS(NFLEVG+1,NFLEVG+1),&
-     &ZTCOVP(NFLEVG,NFLEVG),&
-     &ZTCOVD(NFLEVG,NFLEVG),ZTCOVQ(NFLEVG,NFLEVG)
-REAL_B :: ZSPECM(NFLEVG,0:KNUMB-1),ZSPECD(NFLEVG,0:KNUMB-1),&
-     &ZSPECQ(NFLEVG,0:KNUMB-1),&
-     &ZSPECT(NFLEVG,0:KNUMB-1),ZSPECPS(0:KNUMB-1)
-REAL_B :: ZSPEC(NFLEVG,0:NSMAX),ZSPECS(NFLEVG,NSPEC2),ZSPLSC(NFLEVG),&
-     &ZREEL(NGPTOT,NFLEVG)
-REAL_B :: ZTCORTPS(NFLEVG+1,NFLEVG+1),&
-     &ZTCORP(NFLEVG,NFLEVG),&
-     &ZTCORQ(NFLEVG,NFLEVG),ZTCORD(NFLEVG,NFLEVG)
-INTEGER_M :: INUMKSTAR (0:KNUMB-1)
+REAL(KIND=JPRB) :: ZCORTPS(NFLEVG+1,NFLEVG+1),&
+ & ZCORP(KLEV,KLEV),&
+ & ZCORD(KLEV,KLEV),ZCORQ(KLEV,KLEV)  
+REAL(KIND=JPRB) :: ZEIGVAL(NFLEVG),ZEIGVAL2(NFLEVG+1)
+REAL(KIND=JPRB) :: ZTCOVTPS(NFLEVG+1,NFLEVG+1),&
+ & ZTCOVP(NFLEVG,NFLEVG),&
+ & ZTCOVD(NFLEVG,NFLEVG),ZTCOVQ(NFLEVG,NFLEVG)  
+REAL(KIND=JPRB) :: ZSPECM(NFLEVG,0:KNUMB-1),ZSPECD(NFLEVG,0:KNUMB-1),&
+ & ZSPECQ(NFLEVG,0:KNUMB-1),&
+ & ZSPECT(NFLEVG,0:KNUMB-1),ZSPECPS(0:KNUMB-1)  
+REAL(KIND=JPRB) :: ZSPEC(NFLEVG,0:NSMAX),ZSPECS(NFLEVG,NSPEC2),ZSPLSC(NFLEVG),&
+ & ZREEL(NGPTOT,NFLEVG)  
+REAL(KIND=JPRB) :: ZTCORTPS(NFLEVG+1,NFLEVG+1),&
+ & ZTCORP(NFLEVG,NFLEVG),&
+ & ZTCORQ(NFLEVG,NFLEVG),ZTCORD(NFLEVG,NFLEVG)  
+INTEGER(KIND=JPIM) :: INUMKSTAR (0:KNUMB-1)
 
-REAL_B, ALLOCATABLE :: ZFGEGVNS (:,:), ZFGEDVNS (:,:,:),&
-                     &ZFGEGVND (:,:), ZFGEDVND (:,:,:),&
-                     &ZFGEGVNQ (:,:), ZFGEDVNQ (:,:,:),&
-                     &ZFGEGVNU (:,:), ZFGEDVNU (:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZFGEGVNS (:,:), ZFGEDVNS (:,:,:),&
+ & ZFGEGVND (:,:), ZFGEDVND (:,:,:),&
+ & ZFGEGVNQ (:,:), ZFGEDVNQ (:,:,:),&
+ & ZFGEGVNU (:,:), ZFGEDVNU (:,:,:)  
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IFIL, IFLEV, IK,&
-             &IVARMAX, J1, &
-             &J2, JFIL, JGL, JJ, JK, JLEV, JM, JN, JNN, &
-             &INLOC
+INTEGER(KIND=JPIM) :: IFIL, IFLEV, IK,&
+ & IVARMAX, J1, &
+ & J2, JFIL, JGL, JJ, JK, JLEV, JM, JN, JNN, &
+ & INLOC  
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZPI, ZPOLE, ZSUM, ZX, ZZZ, ZMOVERN, ZWEIGHT
+REAL(KIND=JPRB) :: ZPI, ZPOLE, ZSUM, ZX, ZZZ, ZMOVERN, ZWEIGHT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -----------------------------------------------------------------
 #include "fkstar.h"
@@ -110,18 +101,24 @@ INTERFACE
 #include "egathereigmd.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
+#include "efill_isotropic.intfb.h"
+#include "eigenmd.intfb.h"
+#include "esperee.intfb.h"
+
+IF (LHOOK) CALL DR_HOOK('SUEJBCOR',0,ZHOOK_HANDLE)
 CALL GSTATS(1929,0)
 !     -----------------------------------------------------------------
 
 !  parameter pi
-ZPI=_TWO_*ASIN(_ONE_)
+ZPI=2.0_JPRB*ASIN(1.0_JPRB)
 
 !        0. Preliminary processing
 
 WRITE(NULOUT,*) 'SUEJBCOR: Initializing Jb correlations, ','config=',CDJBTYPE
 IF (CDJBTYPE=='STABAL96') THEN
   IF((KLEV /= NFLEVG).OR.(KNUMB-1 /= NSMAX))&
-   &CALL ABOR1('BAD INTERFACE TO SUEJBCOR')
+   & CALL ABOR1('BAD INTERFACE TO SUEJBCOR')  
 ELSE
   CALL ABOR1('Unknown Jb correlation config')
 ENDIF
@@ -148,7 +145,7 @@ ALLOCATE (ZFGEGVNU(NFLEVG+1,NUEMP))
 ALLOCATE (ZFGEDVNU(NFLEVG+1,NFLEVG+1,NUEMP))
 
 DO JK=0,KNUMB-1
-  INUMKSTAR(JK)=_ZERO_
+  INUMKSTAR(JK)=0.0_JPRB
 ENDDO
 
 DO JM=0,NMSMAX
@@ -181,22 +178,21 @@ DO JN=0,KNUMB-1
 !OCL SCALAR
     DO J2=1,NFLEVG+1
       ZCORTPS(J1,J2) = PCOVTPS(J1,J2,JN)&
-       &/SQRT(PCOVTPS(J1,J1,JN)*PCOVTPS(J2,J2,JN))
+       & /SQRT(PCOVTPS(J1,J1,JN)*PCOVTPS(J2,J2,JN))  
     ENDDO
   ENDDO
 
 !          1.2  Load Eigenvalues and eigenvectors of inverse correl matrices
 !               into Jb work arrays
 
-
   CALL EIGENMD(ZCORP,ZFGEDVNS(1,1,INLOC),ZEIGVAL,NFLEVG)
-  ZFGEGVNS(:,INLOC)=_ONE_/SQRT(ZEIGVAL(:))
+  ZFGEGVNS(:,INLOC)=1.0_JPRB/SQRT(ZEIGVAL(:))
   CALL EIGENMD(ZCORD,ZFGEDVND(1,1,INLOC),ZEIGVAL,NFLEVG)
-  ZFGEGVND(:,INLOC)=_ONE_/SQRT(ZEIGVAL(:))
+  ZFGEGVND(:,INLOC)=1.0_JPRB/SQRT(ZEIGVAL(:))
   CALL EIGENMD(ZCORQ,ZFGEDVNQ(1,1,INLOC),ZEIGVAL,NFLEVG)
-  ZFGEGVNQ(:,INLOC)=_ONE_/SQRT(ZEIGVAL(:))
+  ZFGEGVNQ(:,INLOC)=1.0_JPRB/SQRT(ZEIGVAL(:))
   CALL EIGENMD(ZCORTPS,ZFGEDVNU(1,1,INLOC),ZEIGVAL2,NFLEVG+1)
-  ZFGEGVNU(:,INLOC)=_ONE_/SQRT(ZEIGVAL2(:))
+  ZFGEGVNU(:,INLOC)=1.0_JPRB/SQRT(ZEIGVAL2(:))
 
 ENDDO
 
@@ -204,7 +200,7 @@ ENDDO
 ! to work if KNUMB-1==NSMAX, like the rest of the suejbcor routine.
 
 CALL EGATHEREIGMD(ZFGEGVNS,ZFGEDVNS,ZFGEGVND,ZFGEDVND,ZFGEGVNQ,&
- &ZFGEDVNQ,ZFGEGVNU,ZFGEDVNU)
+ & ZFGEDVNQ,ZFGEGVNU,ZFGEDVNU)  
 
 DEALLOCATE (ZFGEGVNS, ZFGEDVNS, ZFGEGVND, ZFGEDVND)
 DEALLOCATE (ZFGEGVNQ, ZFGEDVNQ, ZFGEGVNU, ZFGEDVNU)
@@ -229,8 +225,8 @@ ENDDO
 
 DO J1=1,NFLEVG
   DO J2=1,NFLEVG
-    PCOVP(J1,J2,0)=_ZERO_
-    PCOVD(J1,J2,0)=_ZERO_
+    PCOVP(J1,J2,0)=0.0_JPRB
+    PCOVD(J1,J2,0)=0.0_JPRB
   ENDDO
 ENDDO
 
@@ -264,12 +260,11 @@ WRITE(NULOUT,*) '     5 : unbalanced temperature'
 WRITE(NULOUT,*) '     6 : surface pressure '
 IVARMAX=6
 
-
 HORIZ_LOOP : DO JFIL=1,IVARMAX
 
 !         2.2 Prepare horizontal correlation spectra for all variables
 
-  ZSPEC(:,:)=_ZERO_
+  ZSPEC(:,:)=0.0_JPRB
   DO JN=0,NSMAX
     IF (JFIL==1) ZSPEC(:,JN)=ZSPECM(:,JN)
     IF (JFIL==2) ZSPEC(:,JN)=ZSPECD(:,JN)
@@ -285,9 +280,9 @@ HORIZ_LOOP : DO JFIL=1,IVARMAX
 !              2.2.2 Check positiveness of correlation spectrum
 !                    i.e. of diagonal of inner Jb operator
   DO JLEV=1,IFLEV
-    IF (MINVAL(ZSPEC(JLEV,:)) < _ZERO_) THEN
+    IF (MINVAL(ZSPEC(JLEV,:)) < 0.0_JPRB) THEN
       WRITE(NULOUT,*) 'ERROR: NEGATIVE VARIANCE field no.',&
-       &JFIL,' level no. ',JLEV
+       & JFIL,' level no. ',JLEV  
       WRITE(NULOUT,FMT='(10(1X,E10.2))') ZSPEC(JLEV,:)
       CALL ABOR1('SUEJBCOR ERROR : negative Ch variances')
     ENDIF
@@ -300,12 +295,12 @@ HORIZ_LOOP : DO JFIL=1,IVARMAX
 !  Renormalization also in ALADIN case, ZPOLE should be 1 up to the 0 of the
 !  machine (nothing to do with geographical POLE)
 
-    ZPOLE = _ZERO_
+    ZPOLE = 0.0_JPRB
     DO JN=0,NSMAX
       ZPOLE=ZPOLE+ZSPEC(JLEV,JN)
     ENDDO
     IF (KPRT>=2) WRITE(NULOUT,*) 'Renormalizing by ',zpole
-    IF (ZPOLE <= _ZERO_)CALL ABOR1('SUEJBCOR ERROR: Pole value is negative')
+    IF (ZPOLE <= 0.0_JPRB)CALL ABOR1('SUEJBCOR ERROR: Pole value is negative')
     ZSPEC(JLEV,:) = ZSPEC(JLEV,:)/ZPOLE
   ENDDO
 
@@ -325,7 +320,7 @@ HORIZ_LOOP : DO JFIL=1,IVARMAX
 
   DO JN=0,NSMAX
     IF (JN /= 0 .AND. JN /= NSMAX) THEN
-      ZWEIGHT=_TWO_*ZPI*JN*ZMOVERN
+      ZWEIGHT=2.0_JPRB*ZPI*JN*ZMOVERN
     ELSEIF (JN == 0) THEN
       ZWEIGHT=ZPI*ZMOVERN/4._JPRB
     ELSEIF (JN == NSMAX) THEN
@@ -333,15 +328,15 @@ HORIZ_LOOP : DO JFIL=1,IVARMAX
     ENDIF
     IF (JFIL==1) THEN
       FGSCNM%VOR(:,JN)= 1.0_JPRB / MAX( 1.E-20_JPRB , SQRT( ZSPEC(:,JN)/ZWEIGHT ))
-    ELSE IF (JFIL==2) THEN
+    ELSEIF (JFIL==2) THEN
       FGSCNM%DIV(:,JN)= 1.0_JPRB / MAX( 1.E-20_JPRB , SQRT( ZSPEC(:,JN)/ZWEIGHT ))
-    ELSE IF (JFIL==3) THEN
+    ELSEIF (JFIL==3) THEN
       FGSCNM%TU (:,JN)= 1.0_JPRB / MAX( 1.E-20_JPRB , SQRT( ZSPEC(:,JN)/ZWEIGHT ))
-    ELSE IF (JFIL==4) THEN
+    ELSEIF (JFIL==4) THEN
       FGSCNM%Q  (:,JN)= 1.0_JPRB / MAX( 1.E-20_JPRB , SQRT( ZSPEC(:,JN)/ZWEIGHT ))
-    ELSE IF (JFIL==5) THEN
+    ELSEIF (JFIL==5) THEN
       FGSCNM%TU (:,JN)= 1.0_JPRB / MAX( 1.E-20_JPRB , SQRT( ZSPEC(:,JN)/ZWEIGHT ))
-    ELSE IF (JFIL==6) THEN
+    ELSEIF (JFIL==6) THEN
       FGSCNM%PSU(JN)  = 1.0_JPRB / MAX( 1.E-20_JPRB , SQRT( ZSPEC(1,JN)/ZWEIGHT ))
     ELSE
       CALL ABOR1 ('UNEXPECTED JFIL WHEN FILLING FGSCNM')
@@ -441,22 +436,22 @@ VARIABLE_LOOP : DO JFIL=1,IVARMAX
 !         (The '2' should be there in the 2D-case (Daley p.110)
     DO JLEV=1,IFLEV
       IFIL=JLEV+(JFIL-1)*NFLEVG
-      ZSUM=_ZERO_
+      ZSUM=0.0_JPRB
       DO JN=0,NSMAX
         IF (JFIL==1) ZSUM=ZSUM+RLEPDIN(NPNE(JN)) &
-                    &                    /(FGSCNM%VOR(JLEV,JN)**2)
+         & /(FGSCNM%VOR(JLEV,JN)**2)  
         IF (JFIL==2) ZSUM=ZSUM+RLEPDIN(NPNE(JN)) &
-                    &                    /(FGSCNM%DIV(JLEV,JN)**2)
+         & /(FGSCNM%DIV(JLEV,JN)**2)  
         IF (JFIL==3) ZSUM=ZSUM+RLEPDIN(NPNE(JN)) &
-                    &                    /(FGSCNM%TU(JLEV,JN)**2)
+         & /(FGSCNM%TU(JLEV,JN)**2)  
         IF (JFIL==4) ZSUM=ZSUM+RLEPDIN(NPNE(JN)) &
-                    &                    /(FGSCNM%Q(JLEV,JN)**2)
+         & /(FGSCNM%Q(JLEV,JN)**2)  
         IF (JFIL==5) ZSUM=ZSUM+RLEPDIN(NPNE(JN)) &
-                    &                    /(FGSCNM%TU(JLEV,JN)**2)
+         & /(FGSCNM%TU(JLEV,JN)**2)  
         IF (JFIL==6) ZSUM=ZSUM+RLEPDIN(NPNE(JN)) &
-                    &                    /(FGSCNM%PSU(JN)**2)
+         & /(FGSCNM%PSU(JN)**2)  
       ENDDO
-      ZSPLSC(JLEV)=SQRT( -_TWO_/ ZSUM )
+      ZSPLSC(JLEV)=SQRT( -2.0_JPRB/ ZSUM )
     ENDDO
     WRITE(NULOUT,*) 'VARIABLE ',JFIL,' CORREL LENGTH SCALES :'
     WRITE(NULOUT,FMT='(1X,7F10.1)') ZSPLSC(1:IFLEV)
@@ -465,22 +460,22 @@ VARIABLE_LOOP : DO JFIL=1,IVARMAX
   IF (KPRT>=2) THEN
 !         Print spectra - big output !
     WRITE(NULOUT,*) 'Printing correlation spectra for each ',&
-     &' variable & level on file jbdiag.lst (big !)'
+     & ' variable & level on file jbdiag.lst (big !)'  
     OPEN(NULTMP,FILE='jbdiag.lst',POSITION='APPEND')
     DO JLEV=1,IFLEV
       WRITE(NULTMP,*) 'CORRELATION SPECTRUM FOR VARIABLE ',&
-       &JFIL,' AT LEVEL ',JLEV,' :'
+       & JFIL,' AT LEVEL ',JLEV,' :'  
       WRITE(NULTMP,*) ' log10(n) log10(var)  n        var'
       IFIL=JLEV+(JFIL-1)*NFLEVG
       DO JN=0,NSMAX
-        IF (JFIL==1) ZX=_ONE_/(FGSCNM%VOR(JLEV,JN)**2)
-        IF (JFIL==2) ZX=_ONE_/(FGSCNM%DIV(JLEV,JN)**2)
-        IF (JFIL==3) ZX=_ONE_/(FGSCNM%TU (JLEV,JN)**2)
-        IF (JFIL==4) ZX=_ONE_/(FGSCNM%Q  (JLEV,JN)**2)
-        IF (JFIL==5) ZX=_ONE_/(FGSCNM%TU (JLEV,JN)**2)
-        IF (JFIL==6) ZX=_ONE_/(FGSCNM%PSU(JN)**2)
+        IF (JFIL==1) ZX=1.0_JPRB/(FGSCNM%VOR(JLEV,JN)**2)
+        IF (JFIL==2) ZX=1.0_JPRB/(FGSCNM%DIV(JLEV,JN)**2)
+        IF (JFIL==3) ZX=1.0_JPRB/(FGSCNM%TU (JLEV,JN)**2)
+        IF (JFIL==4) ZX=1.0_JPRB/(FGSCNM%Q  (JLEV,JN)**2)
+        IF (JFIL==5) ZX=1.0_JPRB/(FGSCNM%TU (JLEV,JN)**2)
+        IF (JFIL==6) ZX=1.0_JPRB/(FGSCNM%PSU(JN)**2)
         WRITE(NULTMP,FMT='(E11.4,1X,E11.4,1X,I3,1X,E11.4)')&
-         &LOG10(MAX(TINY(ZZZ),REAL(JN,JPRB))),LOG10(ZX),JN,ZX
+         & LOG10(MAX(TINY(ZZZ),REAL(JN,JPRB))),LOG10(ZX),JN,ZX  
       ENDDO
     ENDDO
     CLOSE(NULTMP)
@@ -491,19 +486,19 @@ VARIABLE_LOOP : DO JFIL=1,IVARMAX
 !         Print gridpoint structure for polar autocorrelation - big output !
 !         Grid-point values are displayed at truncation NSMAX
       WRITE(NULOUT,*) 'Printing gridpoint correlations for each ',&
-       &' variable & level on file jbdiag.lst (big !)'
+       & ' variable & level on file jbdiag.lst (big !)'  
       OPEN(NULTMP,FILE='jbdiag.lst',POSITION='APPEND')
     ENDIF
-    ZSPEC(:,:)=_ZERO_
+    ZSPEC(:,:)=0.0_JPRB
     DO JLEV=1,IFLEV
       IFIL=JLEV+(JFIL-1)*NFLEVG
       DO JN=0,NSMAX
-        IF (JFIL==1) ZSPEC(JLEV,JN)=_ONE_/(FGSCNM%VOR(JLEV,JN)**2)
-        IF (JFIL==2) ZSPEC(JLEV,JN)=_ONE_/(FGSCNM%DIV(JLEV,JN)**2)
-        IF (JFIL==3) ZSPEC(JLEV,JN)=_ONE_/(FGSCNM%TU (JLEV,JN)**2)
-        IF (JFIL==4) ZSPEC(JLEV,JN)=_ONE_/(FGSCNM%Q  (JLEV,JN)**2)
-        IF (JFIL==5) ZSPEC(JLEV,JN)=_ONE_/(FGSCNM%TU (JLEV,JN)**2)
-        IF (JFIL==6) ZSPEC(JLEV,JN)=_ONE_/(FGSCNM%PSU(JN)**2)
+        IF (JFIL==1) ZSPEC(JLEV,JN)=1.0_JPRB/(FGSCNM%VOR(JLEV,JN)**2)
+        IF (JFIL==2) ZSPEC(JLEV,JN)=1.0_JPRB/(FGSCNM%DIV(JLEV,JN)**2)
+        IF (JFIL==3) ZSPEC(JLEV,JN)=1.0_JPRB/(FGSCNM%TU (JLEV,JN)**2)
+        IF (JFIL==4) ZSPEC(JLEV,JN)=1.0_JPRB/(FGSCNM%Q  (JLEV,JN)**2)
+        IF (JFIL==5) ZSPEC(JLEV,JN)=1.0_JPRB/(FGSCNM%TU (JLEV,JN)**2)
+        IF (JFIL==6) ZSPEC(JLEV,JN)=1.0_JPRB/(FGSCNM%PSU(JN)**2)
       ENDDO
     ENDDO
     CALL EFILL_ISOTROPIC(NFLEVG,0,NSMAX,NSPEC2,ZSPEC,ZSPECS,'SP')
@@ -511,12 +506,12 @@ VARIABLE_LOOP : DO JFIL=1,IVARMAX
     IF (MYPROC == 1)THEN
       DO JLEV=1,IFLEV
         WRITE(NULTMP,*) 'GRIDPOINT CORRELATION FOR VARIABLE ',&
-         &JFIL,' AT LEVEL ',JLEV,' :'
+         & JFIL,' AT LEVEL ',JLEV,' :'  
         WRITE(NULTMP,*) '  dist(km)         correl       '
         DO JGL=1,NDLON
           WRITE(NULTMP,FMT='(2(1X,E11.4))')&
-           &(REAL(JGL-1,JPRB))*EDELX/1000._JPRB,&
-           &ZREEL(JGL,JLEV)
+           & (REAL(JGL-1,JPRB))*EDELX/1000._JPRB,&
+           & ZREEL(JGL,JLEV)  
         ENDDO
       ENDDO
       CLOSE(NULTMP)
@@ -527,5 +522,5 @@ ENDDO VARIABLE_LOOP
 CALL GSTATS(1929,1)
 !---------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUEJBCOR',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEJBCOR

@@ -6,7 +6,7 @@ SUBROUTINE bufrsort_prepare(&
      &obs, dim1_obs, k_obs, global_nobs)
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARCONST , ONLY : MIN_OBSTYPE_BUFR,MAX_OBSTYPE_BUFR,&
             &TEN_THOUSAND,ONE_MILLION,JP_BIGNUM
@@ -23,16 +23,16 @@ USE yomvirt  , only : VNPROC, VNPROCA, VNPROCB
 IMPLICIT NONE
 
 
-INTEGER_M, intent(in) ::log_io,dim1_obs, global_nobs
+INTEGER(KIND=JPIM), intent(in) ::log_io,dim1_obs, global_nobs
 
-INTEGER_M, intent(in)  :: bufrlength, bufrnobs
-INTEGER_M, intent(in)  :: BUFR_INPUT_ARRAY(:)
-INTEGER_M, intent(in)  :: BUFR_INPUT_PTR(bufrnobs)
-INTEGER_M, intent(in)  :: BUFR_INPUT_LEN(bufrnobs)
-INTEGER_M, intent(in)  :: num_cmplist
-INTEGER_M, intent(out) :: BUFR_CMPLIST(num_cmplist, bufrnobs)
-INTEGER_M, intent(out) :: obs(dim1_obs, global_nobs)
-INTEGER_M, intent(in)  :: k_obs
+INTEGER(KIND=JPIM), intent(in)  :: bufrlength, bufrnobs
+INTEGER(KIND=JPIM), intent(in)  :: BUFR_INPUT_ARRAY(:)
+INTEGER(KIND=JPIM), intent(in)  :: BUFR_INPUT_PTR(bufrnobs)
+INTEGER(KIND=JPIM), intent(in)  :: BUFR_INPUT_LEN(bufrnobs)
+INTEGER(KIND=JPIM), intent(in)  :: num_cmplist
+INTEGER(KIND=JPIM), intent(out) :: BUFR_CMPLIST(num_cmplist, bufrnobs)
+INTEGER(KIND=JPIM), intent(out) :: obs(dim1_obs, global_nobs)
+INTEGER(KIND=JPIM), intent(in)  :: k_obs
 
 
 ! === END OF INTERFACE BLOCK ===
@@ -42,18 +42,18 @@ INTERFACE
 #include "memory_usage.h"
 END INTERFACE
 
-INTEGER_M :: min_report_len, max_report_len, avg_report_len
-INTEGER_M :: min_body_len, max_body_len
-INTEGER_M :: j, jj, jjj, jw, report_len, body_len, nbodies
-INTEGER_M :: header_len, total_nbodies
-INTEGER_M :: obs_seqno, obs_type,      obs_subtype
-INTEGER_M ::          t_obs_type(1), t_obs_subtype(1), t_nbodies(1)
-INTEGER_M :: weight
-INTEGER_M :: obs_count(min_obstype_bufr:max_obstype_bufr)
-REAL_B ::    rweight, wtfactor, a
+INTEGER(KIND=JPIM) :: min_report_len, max_report_len, avg_report_len
+INTEGER(KIND=JPIM) :: min_body_len, max_body_len
+INTEGER(KIND=JPIM) :: j, jj, jjj, jw, report_len, body_len, nbodies
+INTEGER(KIND=JPIM) :: header_len, total_nbodies
+INTEGER(KIND=JPIM) :: obs_seqno, obs_type,      obs_subtype
+INTEGER(KIND=JPIM) ::          t_obs_type(1), t_obs_subtype(1), t_nbodies(1)
+INTEGER(KIND=JPIM) :: weight
+INTEGER(KIND=JPIM) :: obs_count(min_obstype_bufr:max_obstype_bufr)
+REAL(KIND=JPRB) ::    rweight, wtfactor, a
 logical LL_wtfunc
-INTEGER_M :: latitude, longitude, x
-INTEGER_M :: dA, dB, jPE, jlatbox, jlonbox
+INTEGER(KIND=JPIM) :: latitude, longitude, x
+INTEGER(KIND=JPIM) :: dA, dB, jPE, jlatbox, jlonbox
 latitude(x)  = ((jlatbox-1)*dA - 90)*one_million + x
 longitude(x) = ((jlonbox-1)*dB -179)*one_million + x
 

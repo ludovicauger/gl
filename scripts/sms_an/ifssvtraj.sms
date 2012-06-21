@@ -23,6 +23,18 @@ CONSOLE
 #  Define scripts
 #========================================================================
 
+cat  >$TMPDIR/create_audit  <<\_eof_create_audit
+%include <create_audit>
+_eof_create_audit
+
+cat  >$TMPDIR/create_ccma  <<\_eof_create_ccma
+%include <create_ccma>
+_eof_create_ccma
+
+cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign
+%include <create_ioassign>
+_eof_create_ioassign
+
 cat  >$TMPDIR/getbias  <<\_eof_getbias
 %include <getbias>
 _eof_getbias
@@ -34,6 +46,14 @@ _eof_ifssvtraj
 cat  >$TMPDIR/ifstraj  <<\_eof_ifstraj
 %include <ifstraj>
 _eof_ifstraj
+
+cat  >$TMPDIR/kproctoab  <<\_eof_kproctoab
+%include <kproctoab>
+_eof_kproctoab
+
+cat  >$TMPDIR/mergeodb  <<\_eof_mergeodb
+%include <mergeodb>
+_eof_mergeodb
 
 cat  >$TMPDIR/odbshuffle  <<\_eof_odbshuffle
 %include <odbshuffle>
@@ -68,16 +88,12 @@ ln -sf $XDATA/ifs/*  $DATA/ifs
 #  Trajectory for the singular vector calculation
 #========================================================================
 
-[[ $ARCH != fujitsu ]] && export NPES=%NPES%
+export NPES=%NPES%
 
 ifssvtraj
 
 ls -l 
 cd ..
-if [[ $ARCH = fujitsu ]] ; then
-  proxy -n %LOGDIR%%SMSNAME%.%SMSTRYNO%.proxy.rm  rm -r $TMPDIR
-else
-  rm -r $TMPDIR
-fi
+rm -r $TMPDIR
 
 %include <endt.h>

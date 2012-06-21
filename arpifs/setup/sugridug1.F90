@@ -29,7 +29,6 @@ SUBROUTINE SUGRIDUG1
 !     ----------
 !        ECMWF Research Department documentation of the IFS
 
-
 !     Author.
 !     -------
 !        George Mozdzynski *ECMWF*
@@ -41,58 +40,54 @@ SUBROUTINE SUGRIDUG1
 !          - removal of LRPOLE in YOMCT0.
 !          - removal of LLPOLE and code under LRPOLE, LLPOLE.
 !          - removal of argument .FALSE. in 'CALL SPEREE'.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,&
-            &NPROMA   ,NSMAX    ,NSPEC2   ,NUMP
+ & NPROMA   ,NSMAX    ,NSPEC2   ,NUMP  
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT3   , ONLY : LGPQINSP
-USE YOMGEM   , ONLY : NSTAGP   ,NGPTOT
+USE YOMGEM   , ONLY :    NGPTOT
 USE YOMGFL   , ONLY : GFL
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC     ,YQ
 USE YOMLAP   , ONLY : NASM0    ,MYMS
 
-
 IMPLICIT NONE
 
+REAL(KIND=JPRB),ALLOCATABLE :: ZZQT0(:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZSPQ(:)
 
-! * LOCAL REAL ARRAYS:
-REAL_B,ALLOCATABLE :: ZZQT0(:,:)
-REAL_B,ALLOCATABLE :: ZSPQ(:)
+INTEGER(KIND=JPIM) :: ICEND, IENDC, IM, IPCT, IPT, ISP, ISTC, J, JLEV, JMLOC, JN, JSTGLO &
+ & , IBL, IFLD,JGFL  
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: ICEND, IENDC, IM, IPCT, IPT, ISP, ISTC, J, JLEV, JMLOC, JN, JSTGLO &
-             & , JLON, JROF, IBL, IFLD, JGL ,JGFL
-
-! * LOCAL LOGICAL SCALARS:
 
 LOGICAL :: LLINIT0
-LOGICAL :: LLFILLED
+REAL(KIND=JPRB) :: ZQMAX, ZQMIN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-! * LOCAL REAL SCALARS:
-REAL_B :: ZQMAX, ZQMIN
-
+#include "gpnorm3.intfb.h"
+#include "speree.intfb.h"
 
 !     ------------------------------------------------------------------
 
-
+IF (LHOOK) CALL DR_HOOK('SUGRIDUG1',0,ZHOOK_HANDLE)
 LLINIT0=.TRUE.
 IPT=0
 ! Set Gridpoint part of GFL to ZERO
 DO JGFL=1,YGFL%NUMFLDS
   IF(YGFLC(JGFL)%LGP) THEN
-    GFL(:,:,JGFL,:) =_ZERO_
+    GFL(:,:,JGFL,:) =0.0_JPRB
   ENDIF
 ENDDO
 
 IF( YQ%LGP )THEN
   ALLOCATE (ZZQT0(NGPTOT,NFLEVG))
   ALLOCATE (ZSPQ(NSPEC2))
-  ZSPQ(:)=_ZERO_
-  ZZQT0(:,:)=_ZERO_
+  ZSPQ(:)=0.0_JPRB
+  ZZQT0(:,:)=0.0_JPRB
   ZQMIN= 0.25E-5_JPRB
   ZQMAX= 0.01_JPRB
   DO JLEV=1,NFLEVG
@@ -101,15 +96,15 @@ IF( YQ%LGP )THEN
       DO JN=IM,NSMAX
         ISP = NASM0(IM)+(JN-IM)*2
         ZSPQ(ISP)=1.E-09_JPRB * IM * JN * JLEV &
-         &/ ( REAL(NSMAX*NSMAX,JPRB) * REAL(NFLEVG,JPRB) )
+         & / ( REAL(NSMAX*NSMAX,JPRB) * REAL(NFLEVG,JPRB) )  
         IF (IM  /=  0) THEN
-          ZSPQ(ISP+1)=_ZERO_
+          ZSPQ(ISP+1)=0.0_JPRB
         ENDIF
       ENDDO
     ENDDO
     IF (NUMP > 0.AND. MYMS(1) == 0) THEN
       ZSPQ(NASM0(0))=ZQMIN+ (ZQMAX-ZQMIN)*&
-       &MAX(_ZERO_,REAL(2*JLEV,JPRB)/REAL(NFLEVG,JPRB)-_ONE_)
+       & MAX(0.0_JPRB,REAL(2*JLEV,JPRB)/REAL(NFLEVG,JPRB)-1.0_JPRB)  
     ENDIF
     CALL SPEREE(1,1,ZSPQ,ZZQT0(1,JLEV))
   ENDDO
@@ -120,7 +115,6 @@ ENDIF
 
 !*       ADD TO UPPER AIR GRIDPOINT WORKFILE.
 !        ------------------------------------
-
 
 IF(YQ%LGP) THEN
   DO JSTGLO=1,NGPTOT,NPROMA
@@ -146,8 +140,7 @@ DO JGFL=1,YGFL%NUMFLDS
   CALL GPNORM3 (GFL,YGFL%NDIM,JGFL)
 ENDDO
 
-
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUGRIDUG1',1,ZHOOK_HANDLE)
 END SUBROUTINE SUGRIDUG1

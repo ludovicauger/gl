@@ -1,4 +1,4 @@
-subroutine pcgbfgs (px,prhs,kmaxiter,pgreduc,psy,kpdim,knp,kip)
+subroutine pcgbfgs (YD_PX,YD_PRHS,kmaxiter,pgreduc,YD_PSY,kpdim,knp,kip)
 
 !-----------------------------------------------------------------------
 
@@ -56,100 +56,108 @@ subroutine pcgbfgs (px,prhs,kmaxiter,pgreduc,psy,kpdim,knp,kip)
 !     --------------
 !        Original : 97-11-14
 !        Y.Tremolet   02-08-08  Use control_vectors.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
-REAL_B,    INTENT(in)    :: pgreduc
-INTEGER_M, INTENT(in)    :: kmaxiter,kpdim
-INTEGER_M, INTENT(inout) :: knp,kip
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PX 
+TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PRHS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMAXITER 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGREDUC 
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PSY(KPDIM,2) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPDIM 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KNP 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KIP 
+TYPE(control_vector) zr,YL_ZW
+TYPE(control_vector), DIMENSION(0:kmaxiter) :: YL_ZD,YL_ZG
 
-TYPE(control_vector),DIMENSION(kpdim,2),INTENT(inout) :: psy
-TYPE(control_vector), INTENT(inout) :: px
-TYPE(control_vector), INTENT(in)    :: prhs
+INTEGER(KIND=JPIM) :: j,iter
+REAL(KIND=JPRB)    :: zrok,zdot,zalpha,zps,zbeta
+REAL(KIND=JPRB)    :: zgamma(0:kmaxiter)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-TYPE(control_vector) zr,zw
-TYPE(control_vector), DIMENSION(0:kmaxiter) :: zd,zg
+#include "abor1.intfb.h"
+#include "bfgs.intfb.h"
+#include "opm.intfb.h"
 
-INTEGER_M :: j,iter
-REAL_B    :: zrok,zdot,zalpha,zps,zbeta
-REAL_B    :: zgamma(0:kmaxiter)
-
-call ALLOCATE_CTLVEC(zd(0))
-call ALLOCATE_CTLVEC(zg(0))
+IF (LHOOK) CALL DR_HOOK('PCGBFGS',0,ZHOOK_HANDLE)
+call ALLOCATE_CTLVEC(YL_ZD(0))
+call ALLOCATE_CTLVEC(YL_ZG(0))
 call ALLOCATE_CTLVEC(zr)
-call ALLOCATE_CTLVEC(zw)
+call ALLOCATE_CTLVEC(YL_ZW)
 
-if (DOT_PRODUCT (px,px)  /=  _ZERO_) then
-  call opm (px,zr)
-  zr%data = zr%data - prhs%data
+if (DOT_PRODUCT (YD_PX,YD_PX)  /=  0.0_JPRB) then
+  call opm (YD_PX,zr)
+  zr%data = zr%data - YD_PRHS%data
 else
-  zr%data = -prhs%data
+  zr%data = -YD_PRHS%data
 endif
 
 zrok = DOT_PRODUCT(zr,zr)
 write (NULOUT,*) 'pcgbfgs: initial residual=',zrok
 zrok = pgreduc*pgreduc*zrok
 
-zd(0)%data = -zr%data
+YL_ZD(0)%data = -zr%data
 
 iter=1
 iter_loop: DO
-  call opm(zd(iter-1),zg(iter-1))
-  zgamma(iter-1) = DOT_PRODUCT(zd(iter-1),zg(iter-1))
+  call opm(YL_ZD(iter-1),YL_ZG(iter-1))
+  zgamma(iter-1) = DOT_PRODUCT(YL_ZD(iter-1),YL_ZG(iter-1))
 
-  zalpha = -DOT_PRODUCT(zr,zd(iter-1))/zgamma(iter-1)
+  zalpha = -DOT_PRODUCT(zr,YL_ZD(iter-1))/zgamma(iter-1)
 
   knp = min(kpdim,knp+1)
   kip = 1+mod(kip,kpdim)
-  psy(kip,1) = px
-  psy(kip,2) = zr
+  YD_PSY(kip,1) = YD_PX
+  YD_PSY(kip,2) = zr
 
-  px%data = px%data + zalpha*zd(iter-1)%data
-  zr%data = zr%data + zalpha*zg(iter-1)%data
+  YD_PX%data = YD_PX%data + zalpha*YL_ZD(iter-1)%data
+  zr%data = zr%data + zalpha*YL_ZG(iter-1)%data
 
   zdot = DOT_PRODUCT(zr,zr)
   write (NULOUT,*) 'pcgbfgs: iteration ',iter,' residual=',zdot
 
-  psy(kip,1)%data = px%data - psy(kip,1)%data
-  psy(kip,2)%data = zr%data - psy(kip,2)%data
-  zps = DOT_PRODUCT(psy(kip,1),psy(kip,2))
-  if (zps <= _ZERO_) then
+  YD_PSY(kip,1)%data = YD_PX%data - YD_PSY(kip,1)%data
+  YD_PSY(kip,2)%data = zr%data - YD_PSY(kip,2)%data
+  zps = DOT_PRODUCT(YD_PSY(kip,1),YD_PSY(kip,2))
+  if (zps <= 0.0_JPRB) then
     write (NULOUT,*) 'pcgbfgs error: zps=',zps
     call ABOR1('pcgbfgs: negative zps')
   endif
-  zps = _ONE_/SQRT(zps)
-  psy(kip,1)%data = zps*psy(kip,1)%data
-  psy(kip,2)%data = zps*psy(kip,2)%data
+  zps = 1.0_JPRB/SQRT(zps)
+  YD_PSY(kip,1)%data = zps*YD_PSY(kip,1)%data
+  YD_PSY(kip,2)%data = zps*YD_PSY(kip,2)%data
 
   if (iter >= kmaxiter .or. DOT_PRODUCT(zr,zr)  <=  zrok) EXIT
 
-  call bfgs (zr,zw,psy,kpdim,knp,kip)
+  call bfgs (zr,YL_ZW,YD_PSY,kpdim,knp,kip)
 
-  call ALLOCATE_CTLVEC(zd(iter))
-  call ALLOCATE_CTLVEC(zg(iter))
+  call ALLOCATE_CTLVEC(YL_ZD(iter))
+  call ALLOCATE_CTLVEC(YL_ZG(iter))
 
-  zd(iter)%data = -zw%data
+  YL_ZD(iter)%data = -YL_ZW%data
 
   do j=0,iter-1
-    zbeta = DOT_PRODUCT(zw,zg(j))/zgamma(j)
-    zd(iter)%data = zd(iter)%data + zbeta*zd(j)%data
+    zbeta = DOT_PRODUCT(YL_ZW,YL_ZG(j))/zgamma(j)
+    YL_ZD(iter)%data = YL_ZD(iter)%data + zbeta*YL_ZD(j)%data
   enddo
 
   iter = iter+1
 ENDDO iter_loop
 
 do j=iter-1,0,-1
-  call DEALLOCATE_CTLVEC(zg(j))
-  call DEALLOCATE_CTLVEC(zd(j))
+  call DEALLOCATE_CTLVEC(YL_ZG(j))
+  call DEALLOCATE_CTLVEC(YL_ZD(j))
 enddo
-call DEALLOCATE_CTLVEC(zw)
+call DEALLOCATE_CTLVEC(YL_ZW)
 call DEALLOCATE_CTLVEC(zr)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('PCGBFGS',1,ZHOOK_HANDLE)
 END SUBROUTINE pcgbfgs

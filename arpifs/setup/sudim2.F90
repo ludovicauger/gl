@@ -1,88 +1,49 @@
 SUBROUTINE SUDIM2
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE PARDIM   , ONLY : JPFPPYX
-USE YOMARG   , ONLY : NULIM    ,NARGS    ,NUTMAX   ,NUCMAX   ,&
-            &NUDGL    ,NUDLON   ,NUFLEV   ,NUSMAX   ,NUSTTYP  ,&
-            &USTRET
 USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDGSUR   ,&
-            &NDGSAG   ,NDGENG   ,NDLON    ,&
-            &NDSUR1   ,NDLSUR   ,NDLSM    ,&
-            &NFLEVL   ,NFLEVLMX ,NSLEVW   ,&
-            &NFLEVG   ,NFTHER   ,NFPASS   ,NFAUX    ,NF3D     ,&
-            &NFD2D    ,NFC2D    ,NPROMA   ,&
-            &NFLSUR   ,NFGPNH   ,NFLSUL   ,NFLSA    ,&
-            &NFLEN    ,&
-            &NPPM     ,&
-            &NPROMB   ,NPROMC   ,&
-            &NPROMM   ,&
-            &NVARMAX  ,NMSMAX   ,&
-            &NSMAX    ,NSEFRE   ,NSPECG   ,NSPEC2G  ,NS3D     ,&
-            &NS2D     ,NS1D     ,NSAUX    ,NSMIN    ,&
-            &NCMAX    ,NTCMAX   ,NMTCMAX  ,&
-            &NDGUNG   ,NDGUXG   ,NDLUNG   ,&
-            &NDLUXG   ,NXMAX    ,NXPECG   ,NTMAX    ,&
-            &NFPPYX   ,NFPPYE   ,NRLEVX   ,&
-            &NUMP     ,NPROMNH  ,LVOR     ,&
-            &LADER    ,LUVDER   ,LSPT     ,&
-            &LCLDPIN  ,NUNDEFLD ,LOPTPROMA,NPROMVC
+ & NDGSAG   ,NDGENG   ,NDLON    ,&
+ & NDSUR1   ,NDLSUR   ,NDLSM    ,&
+ & NFLEVL   ,NFLEVLMX ,NSLEVW   ,&
+ & NFLEVG   ,NFTHER   ,NFPASS   ,NFAUX    ,NF3D     ,&
+ & NFD2D    ,NFC2D    ,NPROMA   ,&
+ & NFLSUR   ,NFGPNH   ,NFLSUL   ,NFLSA    ,&
+ & NFLEN    ,&
+ & NPPM     ,&
+ & NPROMB   ,NPROMC   ,&
+ & NPROMM   ,&
+ & NVARMAX  ,NMSMAX   ,&
+ & NSMAX    ,NSEFRE   ,NSPECG   ,NSPEC2G  ,NS3D     ,&
+ & NS2D     ,NS1D     ,NSAUX    ,NSMIN    ,&
+ & NCMAX    ,NTCMAX   ,NMTCMAX  ,&
+ & NDGUNG   ,NDGUXG   ,NDLUNG   ,&
+ & NDLUXG   ,NXMAX    ,NXPECG   ,NTMAX    ,&
+ & NFPPYX   ,NFPPYE   ,NRLEVX   ,NPROMNH  ,LVOR     ,&
+ & LADER    ,LUVDER   ,LSPT     ,&
+ & LCLDPIN  ,NPROMVC  
 USE YOMDIMT  , ONLY : NPROMT
-USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
-USE YOMSLPHY , ONLY : LSLPHY
-USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,NOPGMR   ,NPRTRV   ,&
-            &LSLAG    ,LTWOTL   ,LFPOS    ,LFPART2  ,LSPRT    ,&
-            &LNHDYN   ,LCANARI  ,LGUESS   ,LOBS     ,LOBSC1   ,&
-            &LOBSREF  ,LELAM    ,&
-            &LRUBC    ,LVSLWBC  ,&
-            &LRETCFOU ,LWRTCFOU ,LFULLIMP ,&
-            &LVERCOR  ,LPC_OLD  ,LPC_NESC ,LPC_XIDT ,LPC_FULL ,&
-            &LPC_NOTR, LTENC
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVPD     ,&
-            &NVOC     ,NVSO     ,NVEG     ,NVSC     ,NVSG     ,&
-            &NVRS     ,NVWV     ,NVXP     ,NVXP2    ,NCOC     ,&
-            &NCSS     ,NCSV     ,NCSN     ,NCWV     ,NCXP     ,&
-            &NCSI     ,NCSNEC   ,NTILES   ,&
-            &NVSF     ,NVCLIP   ,NVCLIV   ,NVCLIN   ,&
-            &NVCLIA   ,NVCLIG   ,NVCLIU   ,NVRADF   ,NVEXTR   ,&
-            &NVXTR2   ,NVDIAG   ,NCRADF   ,NCEXTR   ,NVCLIX   ,&
-            &NVCLIS   ,NTOZ1D   ,&
-            &NTOZ2D   ,NTOZ3D   ,NTSSG    ,NTVG     ,&
-            &NLOA     ,NLOE     ,&
-            &NPH0     ,NPH9     ,NPHS     ,NVCAN
-USE YOMVAR   , ONLY : LJC      ,LAVCGL
-USE YOMMCC   , ONLY : N923     ,LMCC01   ,LMCC02   ,LMCC03   ,&
-           &LMCC04   ,LMCCEC   ,LMCCIEC  ,LMCC12   ,LMCC19   ,&
-           &LN923    ,NOACOMM
-USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LGWDC    ,LNEBCO   ,&
-            &LNEBN    ,LNEBT    ,LOZONE   ,LRAYFM   ,LRAYFM15 ,&
-            &LSNV     ,LSOLV    ,LFGEL    ,LNEBR    ,LFGELS   ,LVGSN
-USE YOMPHYDS , ONLY : JPVOC    ,JPVSO    ,JPVEG    ,JPVSC    ,&
-            &JPVSG    ,JPVRS    ,JPVXP    ,JPCOC    ,JPCSV    ,&
-            &JPCSN    ,JPCXP    ,JPCSS    ,JPVSF    ,JPVCLIP  ,&
-            &JPVDIAG  ,JPVCLIU  ,JPCAN
-USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY   ,LEPCLD   ,LEO3CH
-USE YOMINI   , ONLY : NEINI
-USE YOMFPC   , ONLY : NFP3P    ,NFP3H    ,NFP3TH   ,NFP3PV   ,NFP3S    ,NFPCLI
-USE YOMFPG   , ONLY : NFPMAX
-USE YOMVRTL  , ONLY : L131TL
+USE YOMLUN   , ONLY : NULOUT   
+USE YOMCT0   , ONLY : NCONF    ,NPRTRV   ,&
+ & LSLAG    ,LTWOTL   ,LFPOS    ,&
+ & LNHDYN   ,LELAM    ,&
+ & LRUBC    ,&
+ & LRETCFOU ,LWRTCFOU ,&
+ & LVERCOR  ,LPC_OLD  ,LPC_XIDT ,LPC_FULL ,&
+ & LPC_NOTR  
+USE YOMPHY   , ONLY : LMPHYS   
+USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY   
 USE YOMMP    , ONLY : MYSETV   ,NUMLL    ,NPSURF   ,NPSP
-USE YOMNUD   , ONLY : NFNUDG   ,LNUDG    ,LNUDRM   ,LNUDSD   ,&
-            &LNUDSM   ,LNUDST
 USE YOMSIMPHL, ONLY : LSIMPH
 USE YOMMVO   , ONLY :&
-            &LGOMU    ,LGOMV    ,LGOMT    ,LGOMQ    ,&
-            &LGOMO3   ,LGOMCLW  ,LGOMCIW  ,LGOMCC   ,&
-            &LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ    ,&
-            &LGSMO3   ,LGSMCLW  ,LGSMCIW  ,LGSMCC
+ & LGOMU    ,LGOMV    ,LGOMT    ,LGOMQ    ,&
+ & LGOMO3   ,LGOMCLW  ,LGOMCIW  ,LGOMCC   ,&
+ & LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ    ,&
+ & LGSMO3   ,LGSMCLW  ,LGSMCIW  ,LGSMCC  
 USE YOMRCOEF , ONLY : LRCOEF   ,NG3SR    ,NGMTR    ,&
-            &NLATWR   ,NLATRD   ,&
-            &NPCKFSR  ,NPCKFTHR , NEXPBSR ,NEXPBTHR
-USE YOPHLC   , ONLY : LSPHLC
-USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,NSTTYP   ,NHTYP    ,&
-            &REFLCAPE ,REFLKUO  ,&
-            &RMUCEN   ,RLOCEN   ,RSTRET   ,RNLGINC
+ & NLATWR   ,NLATRD   ,&
+ & NPCKFSR  ,NPCKFTHR , NEXPBSR ,NEXPBTHR  
 USE YOMAUX   , ONLY : LVDAUX   ,NFVDAUX  ,NSVDAUX
 USE YOMDYNA  , ONLY : LGWADV
 USE YOMCVER  , ONLY : LVSPLIP
@@ -278,29 +239,30 @@ USE YOMCVA   , ONLY : NVA3SP, NVA3GP, NVA3D, NVA2D
 !      Modified 03-01-31 P.Smolikova : variable d4 in 2tl PC NH
 !      Modified 03-06-26 G.Mozdzynski : set NDGSUR=2 unconditionally when LELAM=F
 !      C. Fischer 03-04-01 : Added NS1D for aladin consistency
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
-! * LOCAL INTEGER ARRAYS:
-INTEGER_M :: IKNTMP(0:500),IKMTMP(0:500)
+INTEGER(KIND=JPIM) :: IKNTMP(0:500),IKMTMP(0:500)
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: IAL1, IAL2, IDERI, IDGSUR, IDGSURFPOS, IDGSUROBS,&
-             &IDGSURSL, IDLSUR, IFD2DD, IFD2DU, &
-             &IGRAQ, IKN, ILEI2, ILEVPP, &
-             &IPRUSED, IREST, IUVDER, IVOR, IWIND, JJ, &
-             &JM, JN, JROCB
+INTEGER(KIND=JPIM) :: IAL1, IAL2, IDERI, IDLSUR, IFD2DD, IFD2DU, &
+ & IGRAQ, IKN, ILEVPP, &
+ & IPRUSED, IREST, IUVDER, IVOR, IWIND, JJ, &
+ & JM, JROCB  
 
-! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LL2D, LLAEQB,  LLGRID, LLSHW, LLVEQ
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "suvaparam.intfb.h"
 
 !     ------------------------------------------------------------------
 !*       1. DEFINE SOME SWITCHES.
 !        --------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUDIM2',0,ZHOOK_HANDLE)
 LLSHW=NCONF == 201.OR.NCONF == 421.OR.NCONF == 521
 LLVEQ=NCONF == 202.OR.NCONF == 422.OR.NCONF == 522
 LL2D=LLSHW.OR.LLVEQ
@@ -315,7 +277,7 @@ ENDIF
 LLAEQB=(NPROMA == NPROMB)
 
 IF(ANY(SPREAD(NCONF,1,11) == (/1,131,401,&
- &501,601,701,801,901,903,940,951/))) THEN
+   & 501,601,701,801,901,903,940,951/))) THEN  
   IFD2DD=1
   IF(LRUBC) THEN
     IFD2DU=1
@@ -323,7 +285,7 @@ IF(ANY(SPREAD(NCONF,1,11) == (/1,131,401,&
     IFD2DU=0
   ENDIF
 ELSEIF(ANY(SPREAD(NCONF,1,4) ==&
-   &(/421,422,521,522/))) THEN
+   & (/421,422,521,522/))) THEN  
   IFD2DD=1
   IFD2DU=0
 ELSEIF(ANY(SPREAD(NCONF,1,2) == (/911,912/))) THEN
@@ -344,11 +306,11 @@ IAL1=3*NSMAX+2-(2*NDGLG-1)
 IAL2=3*NSMAX+2-(NDLON-1)
 IF(IAL1 > 0.OR.IAL2 > 0)THEN
   WRITE(UNIT=NULOUT,FMT='('' ******* ALIASING IN THE STRETCHED ''&
-   &,'' COORDINATE MODEL ******** '')')
+   & ,'' COORDINATE MODEL ******** '')')  
 ENDIF
 IF(IAL1 > 2.OR.IAL2 > 2)THEN
   WRITE(UNIT=NULOUT,FMT='('' ******* ALIASING IN THE UNIFORM   ''&
-   &,'' COORDINATE MODEL ******** '')')
+   & ,'' COORDINATE MODEL ******** '')')  
 ENDIF
 
 !*       2.2 Initialize collocation grid dimensioning.
@@ -411,21 +373,21 @@ NDLSM=NDLSUR-1
 IF(LLAEQB)NPROMB=NPROMA
 WRITE(NULOUT,'('' COLLOCATION GRID DIMENSIONING '')')
 WRITE(UNIT=NULOUT,FMT='('' NDGLG ='',I6,'' NDGNH ='',I6,&
-        &'' NDGSUR='',I6,'' NDGSAG ='',I6,'' NDGENG ='',I6,/,&
-        &'' NDLON ='',I6,'' NDSUR1='',I6,'' NDLSUR='',I6,&
-        &'' NDLSM ='',I6,/,&
-        &'' NDGUNG ='',I6,'' NDGUXG ='',I6,'' NDLUNG ='',I6,&
-        &'' NDLUXG ='',I6,/,&
-        &'' NPROMA='',I6,'' NPROMM='',I6,&
-        &'' NPROMNH='',I6,/,&
-        &'' NPROMB='',I6,'' NPROMC='',I6,'' NPROMVC='',I6 &
- &)')&
- &NDGLG ,NDGNH ,NDGSUR,NDGSAG,NDGENG,NDLON ,NDSUR1,NDLSUR,NDLSM,&
- &NDGUNG,NDGUXG,NDLUNG,NDLUXG,NPROMA,NPROMM,&
- &NPROMNH,NPROMB,NPROMC,NPROMVC
+ & '' NDGSUR='',I6,'' NDGSAG ='',I6,'' NDGENG ='',I6,/,&
+ & '' NDLON ='',I6,'' NDSUR1='',I6,'' NDLSUR='',I6,&
+ & '' NDLSM ='',I6,/,&
+ & '' NDGUNG ='',I6,'' NDGUXG ='',I6,'' NDLUNG ='',I6,&
+ & '' NDLUXG ='',I6,/,&
+ & '' NPROMA='',I6,'' NPROMM='',I6,&
+ & '' NPROMNH='',I6,/,&
+ & '' NPROMB='',I6,'' NPROMC='',I6,'' NPROMVC='',I6 &
+ & )')&
+ & NDGLG ,NDGNH ,NDGSUR,NDGSAG,NDGENG,NDLON ,NDSUR1,NDLSUR,NDLSM,&
+ & NDGUNG,NDGUXG,NDLUNG,NDLUXG,NPROMA,NPROMM,&
+ & NPROMNH,NPROMB,NPROMC,NPROMVC  
 
 !     check that Eulerian scheme is not being used on linear grid
-!
+
 IF( .NOT.LELAM )THEN
   LLGRID=NSMAX > (NDLON+3)/3
 ELSE
@@ -517,11 +479,11 @@ LGSMCC =LGSMCC  .AND. YA%LACTIVE
 
 WRITE(NULOUT,'('' REQUESTED MODEL LEVEL GOM-ARRAYS: '')')
 WRITE(NULOUT,'('' CONVENTIONAL DATA LGOMU/V/T/Q/O3/CLW/CIW/CC = ''&
-    &,8L2)') LGOMU    ,LGOMV    ,LGOMT    ,LGOMQ &
-           &,LGOMO3   ,LGOMCLW  ,LGOMCIW  ,LGOMCC
+ & ,8L2)') LGOMU    ,LGOMV    ,LGOMT    ,LGOMQ &
+ & ,LGOMO3   ,LGOMCLW  ,LGOMCIW  ,LGOMCC  
 WRITE(NULOUT,'('' TOVS/SATEM   DATA LGSMU/V/T/Q/O3/CLW/CIW/CC = ''&
-    &,8L2)') LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ &
-           &,LGSMO3   ,LGSMCLW  ,LGSMCIW  ,LGSMCC
+ & ,8L2)') LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ &
+ & ,LGSMO3   ,LGSMCLW  ,LGSMCIW  ,LGSMCC  
 
 !     Determine number of local levels for Fourier and Legendre calculations
 !     This is based on the supplied NFLEVG and NPRTRV
@@ -544,8 +506,8 @@ NUMLL(IPRUSED+1:NPRTRV+1)=0
 NFLEVL=NUMLL(MYSETV)
 NFLEVLMX=NUMLL(1)
 IF(LVSPLIP.AND.NFLEVL /= NFLEVG) CALL ABOR1&
- &(' ABORT IN SUDIM2: NFLEVL /= NFLEVG => GLOBAL VERTICAL SPLINE&
- & INTERPOLATION NOT POSSIBLE! Set LVSPLIP=.F. in suct0.')
+ & (' ABORT IN SUDIM2: NFLEVL /= NFLEVG => GLOBAL VERTICAL SPLINE&
+ & INTERPOLATION NOT POSSIBLE! Set LVSPLIP=.F. in suct0.')  
 
 DO JROCB=1,IPRUSED
   NPSURF(JROCB)=0
@@ -582,17 +544,17 @@ ENDIF
 
 WRITE(NULOUT,'('' NUMBER OF FIELDS '')')
 WRITE(UNIT=NULOUT,FMT='('' NFLEVG ='',I6,'' NFLEVL ='',I6,&
-        &'' NPSP='',I6,'' NFTHER='',I6,&
-        &'' NFPASS='',I6,'' NFAUX ='',I6,'' NF3D  ='',I6,&
-        &'' NFVDAUX='',I6,&
-        &'' NFD2D ='',I6,'' NFC2D ='',I6)')&
-  &NFLEVG, NFLEVL,NPSP,NFTHER,NFPASS,NFAUX,NF3D,NFVDAUX,NFD2D ,NFC2D
+ & '' NPSP='',I6,'' NFTHER='',I6,&
+ & '' NFPASS='',I6,'' NFAUX ='',I6,'' NF3D  ='',I6,&
+ & '' NFVDAUX='',I6,&
+ & '' NFD2D ='',I6,'' NFC2D ='',I6)')&
+ & NFLEVG, NFLEVL,NPSP,NFTHER,NFPASS,NFAUX,NF3D,NFVDAUX,NFD2D ,NFC2D  
 WRITE(UNIT=NULOUT,FMT='('' NFGPNH ='',I6)')&
-  &NFGPNH
+ & NFGPNH  
 WRITE(UNIT=NULOUT,FMT='(&
-        &'' NFLSUR ='',I6,'' NPPM = '',I6,/,&
-        &'' NFLSUL='',I6,'' NFLSA ='',I6,'' NFLEN ='',I6)')&
-  &NFLSUR,NPPM,NFLSUL,NFLSA,NFLEN
+ & '' NFLSUR ='',I6,'' NPPM = '',I6,/,&
+ & '' NFLSUL='',I6,'' NFLSA ='',I6,'' NFLEN ='',I6)')&
+ & NFLSUR,NPPM,NFLSUL,NFLSA,NFLEN  
 WRITE(UNIT=NULOUT,FMT='('' NFPPYX='',I6,'' NFPPYE='',I6)')NFPPYX,NFPPYE
 WRITE(UNIT=NULOUT,FMT='('' NRLEVX='',I10)')NRLEVX
 WRITE(UNIT=NULOUT,FMT='('' NSLEVW='',I10)')NSLEVW
@@ -601,13 +563,12 @@ WRITE(UNIT=NULOUT,FMT='('' NSLEVW='',I10)')NSLEVW
 !*       5. Initialize grid point array dimensioning.
 !           ----------------------------------------
 
-
 !*       5.4      SPECIFIC VARIABLES FOR TRANSMISSION COEFFICIENTS.
 
 IF (LRETCFOU.OR.LWRTCFOU) THEN
   NG3SR=0
   NGMTR=0
-ELSE IF (LRCOEF) THEN
+ELSEIF (LRCOEF) THEN
   NG3SR=17
   NGMTR=1
 ELSE
@@ -626,9 +587,9 @@ NEXPBTHR=6
 
 WRITE(NULOUT,'('' GRID POINT ARRAY DIMENSIONING '')')
 WRITE(UNIT=NULOUT,FMT='(&
-        &'' LVOR  ='',L2,'' LADER ='',L2,&
-        &'' LUVDER='',L2)')&
-  &LVOR  ,LADER, LUVDER
+ & '' LVOR  ='',L2,'' LADER ='',L2,&
+ & '' LUVDER='',L2)')&
+ & LVOR  ,LADER, LUVDER  
 WRITE(UNIT=NULOUT,FMT='('' LCLDPIN  ='',L2)')LCLDPIN
 WRITE(UNIT=NULOUT,FMT='('' NG3SR = '',I6,'' NGMTR = '',I6)') NG3SR,NGMTR
 
@@ -664,17 +625,17 @@ NXPECG=(NXMAX+1)*(NXMAX+2)/2
 
 WRITE(NULOUT,'('' LAPLACE SPACE DIMENSIONING '')')
 WRITE(NULOUT,'('' NSMAX ='',I6,'' NMSMAX='',I6,&
-               &'' NSEFRE='',I6,'' NSPECG ='',I6,&
-               &'' NSPEC2G='',I6,'' NS3D  ='',I6,&
-               &'' NSVDAUX='',I6,'' NS2D  ='',I6,'' NS1D  ='',I6,&
-               &'' NSAUX ='',I6)')&
- &NSMAX ,NMSMAX,NSEFRE,NSPECG,NSPEC2G,NS3D,NSVDAUX,NS2D,NS1D,NSAUX
+ & '' NSEFRE='',I6,'' NSPECG ='',I6,&
+ & '' NSPEC2G='',I6,'' NS3D  ='',I6,&
+ & '' NSVDAUX='',I6,'' NS2D  ='',I6,'' NS1D  ='',I6,&
+ & '' NSAUX ='',I6)')&
+ & NSMAX ,NMSMAX,NSEFRE,NSPECG,NSPEC2G,NS3D,NSVDAUX,NS2D,NS1D,NSAUX  
 WRITE(NULOUT,'('' NVARMAX ='',I6)') NVARMAX
 WRITE(NULOUT,'('' NTCMAX ='',I6,'' NMTCMAX='',I6)') NTCMAX,NMTCMAX
 WRITE(NULOUT,'('' NSMIN ='',I6)') NSMIN 
 WRITE(NULOUT,'('' NCMAX ='',I6,&
-               &'' NXMAX ='',I6,'' NXPECG='',I6,'' NTMAX ='',I6)')&
- &NCMAX ,NXMAX ,NXPECG ,NTMAX
+ & '' NXMAX ='',I6,'' NXPECG='',I6,'' NTMAX ='',I6)')&
+ & NCMAX ,NXMAX ,NXPECG ,NTMAX  
 WRITE(NULOUT,'('' NPSURF '')')
 WRITE(UNIT=NULOUT,FMT='(20(1X,I4))')(NPSURF(JJ),JJ=1,NPRTRV)
 
@@ -694,7 +655,7 @@ ELSE
 ENDIF
 
 IF( NCONF == 421.OR.NCONF == 422.OR.&
-   &NCONF == 521.OR.NCONF == 522    )THEN
+   & NCONF == 521.OR.NCONF == 522    )THEN  
   NVA2D=NFD2D
 ENDIF
 IF(NCONF == 422.OR.NCONF == 522)THEN
@@ -703,7 +664,7 @@ IF(NCONF == 422.OR.NCONF == 522)THEN
 ENDIF
 
 IF(   NCONF == 401.OR.NCONF == 501.OR.NCONF == 601 &
- &.OR.NCONF == 131.OR.NCONF == 801.OR.NCONF == 1) THEN
+   & .OR.NCONF == 131.OR.NCONF == 801.OR.NCONF == 1) THEN  
   NVA2D=NFD2D
 ENDIF
 
@@ -714,7 +675,6 @@ WRITE(NULOUT,*)'NVA2D=',NVA2D
 
 CALL SUVAPARAM
 
-
 !     ------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUDIM2',1,ZHOOK_HANDLE)
 END SUBROUTINE SUDIM2

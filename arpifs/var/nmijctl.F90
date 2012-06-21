@@ -12,7 +12,6 @@ SUBROUTINE NMIJCTL
 !        EXPLICIT ARGUMENTS :  NONE
 !        --------------------
 
-
 !        IMPLICIT ARGUMENTS :  THE SPECTRAL ARRAYS OF THE MODEL
 !        --------------------
 
@@ -47,16 +46,18 @@ SUBROUTINE NMIJCTL
 !        M Hamrud    : 98-01-10 - Remove use of CAIN.. for temp. storing
 !        P. Gauthier : 99-03-05 - Option LUSEJCNMI has been added to make it possible
 !                                 to use Jc as a diagnostic
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2   ,NCPEC    ,NCPEC2   ,&
-            &NS3D     ,NS2D     ,NFLSUR
+ & NS3D     ,NS2D     ,NFLSUR  
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSP     ,SP7A3    ,SP7A2
 USE YOMLAP   , ONLY : NASM0
 USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMODM   ,NVMOD    ,&
-            &NVMODPP  ,LNMIRQ   ,LRPIMP   ,LCONMO   ,LCOIMP
+ & NVMODPP  ,LNMIRQ   ,LRPIMP   ,LCONMO   ,LCOIMP  
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NSTART
 USE YOMCT3   , ONLY : NSTEP
@@ -65,15 +66,26 @@ USE YOMMP    , ONLY : MYSETW   ,NPROCM   ,NUMVMO   ,NPSP
 
 IMPLICIT NONE
 
-REAL_B :: ZVORDI(NFLEVL,NSPEC2),ZDIVDI(NFLEVL,NSPEC2),&
-     &ZTDI(NFLEVL,NSPEC2),ZSPDI(NSPEC2)
-REAL_B :: ZC(NCPEC2,NVMODM),ZDIAG(NCPEC2,NVMODM),ZFP(NCPEC)
-REAL_B :: ZFQ(NCPEC),ZB(NCPEC2),ZLOW(NCPEC2),ZUP(NCPEC2)
-REAL_B :: ZSP7A3(NFLSUR,NSPEC2,NS3D),ZSP7A2(NSPEC2,NS2D)
-REAL_B :: ZSPVOR(NFLEVL,NSPEC2),ZSPDIV(NFLEVL,NSPEC2),ZSPT(NFLEVL,NSPEC2)
+REAL(KIND=JPRB) :: ZVORDI(NFLEVL,NSPEC2),ZDIVDI(NFLEVL,NSPEC2),&
+ & ZTDI(NFLEVL,NSPEC2),ZSPDI(NSPEC2)  
+REAL(KIND=JPRB) :: ZC(NCPEC2,NVMODM),ZDIAG(NCPEC2,NVMODM),ZFP(NCPEC)
+REAL(KIND=JPRB) :: ZFQ(NCPEC),ZB(NCPEC2),ZLOW(NCPEC2),ZUP(NCPEC2)
+REAL(KIND=JPRB) :: ZSP7A3(NFLSUR,NSPEC2,NS3D),ZSP7A2(NSPEC2,NS2D)
+REAL(KIND=JPRB) :: ZSPVOR(NFLEVL,NSPEC2),ZSPDIV(NFLEVL,NSPEC2),ZSPT(NFLEVL,NSPEC2)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IMODE, IMODES, ISPACE
+INTEGER(KIND=JPIM) :: IMODE, IMODES, ISPACE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "mo3dprj.intfb.h"
+#include "mo3dprjad.intfb.h"
+#include "nmicost.intfb.h"
+#include "rdpinmi.intfb.h"
+#include "stepo.intfb.h"
+#include "stepoad.intfb.h"
+#include "suspe0.intfb.h"
+#include "swap73.intfb.h"
+#include "updtim.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -82,6 +94,7 @@ INTEGER_M :: IMODE, IMODES, ISPACE
 
 !*    0.2    DIAGNOSTICS.
 
+IF (LHOOK) CALL DR_HOOK('NMIJCTL',0,ZHOOK_HANDLE)
 IF (LRPIMP) THEN
   IF (NLEX == 0) THEN
     WRITE(NULOUT,'('' START JCTL : PURE IMPLICIT SCHEME  '')')
@@ -110,29 +123,28 @@ ZSP7A3(:,:,:) = SP7A3(:,:,:)
 ZSP7A2(:,:) = SP7A2(:,:)
 CALL SWAP73
 
-
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTE TENDENCIES.
 !              -------------------
 
 IF (MYSETW == NPROCM(0)) THEN
-  SPVOR(:,NASM0(0))=_ZERO_
-  SPDIV(:,NASM0(0))=_ZERO_
+  SPVOR(:,NASM0(0))=0.0_JPRB
+  SPDIV(:,NASM0(0))=0.0_JPRB
 ENDIF
 IF(LNMIRQ) THEN
   NSTEP=NSTART-NITNMI
 ELSE
   NSTEP=NSTART
 ENDIF
-CALL UPDTIM(0,_ONE_,_ONE_,.FALSE.)
+CALL UPDTIM(0,1.0_JPRB,1.0_JPRB,.FALSE.)
 CALL STEPO('0AAF00AA0')
 
 !*       2.   COPY TENDENCIES
 
 IF (MYSETW == NPROCM(0)) THEN
-  SPVOR(:,NASM0(0))=_ZERO_
-  SPDIV(:,NASM0(0))=_ZERO_
+  SPVOR(:,NASM0(0))=0.0_JPRB
+  SPDIV(:,NASM0(0))=0.0_JPRB
 ENDIF
 
 ZVORDI(:,:)=SPVOR(:,:)
@@ -145,20 +157,20 @@ IF (NPSP == 1) ZSPDI(:)=SPSP(:)
 CALL SWAP73
 
 IF (MYSETW == NPROCM(0)) THEN
-  SPVOR(:,NASM0(0))=_ZERO_
-  SPDIV(:,NASM0(0))=_ZERO_
+  SPVOR(:,NASM0(0))=0.0_JPRB
+  SPDIV(:,NASM0(0))=0.0_JPRB
 ENDIF
 IF(LNMIRQ) THEN
   NSTEP=NSTART-NITNMI
 ELSE
   NSTEP=NSTART
 ENDIF
-CALL UPDTIM(0,_ONE_,_ONE_,.FALSE.)
+CALL UPDTIM(0,1.0_JPRB,1.0_JPRB,.FALSE.)
 CALL STEPO('0AAF00AA0')
 
 IF (MYSETW == NPROCM(0)) THEN
-  SPVOR(:,NASM0(0))=_ZERO_
-  SPDIV(:,NASM0(0))=_ZERO_
+  SPVOR(:,NASM0(0))=0.0_JPRB
+  SPDIV(:,NASM0(0))=0.0_JPRB
 ENDIF
 
 ZVORDI(:,:)=SPVOR(:,:)-ZVORDI(:,:)
@@ -176,14 +188,13 @@ SP7A2(:,:) = ZSP7A2(:,:)
 !*       3.    PROJECT TENDENCIES ON GRAVITY MODES.
 !              -------------------------------------
 
-
 !   IMODE=2: projection on grav. waves
 !   ISPACE=1: working space = spectral space
 
 IMODE=2
 ISPACE=1
 CALL MO3DPRJ(IMODE,ISPACE,NVMOD,NVMODPP,NUMVMO,ZVORDI,ZDIVDI,ZTDI,&
-             &ZSPDI,ZC,ZB,ZUP,ZDIAG,ZLOW,ZFQ,ZFP)
+ & ZSPDI,ZC,ZB,ZUP,ZDIAG,ZLOW,ZFQ,ZFP)  
 
 !     ------------------------------------------------------------------
 
@@ -191,8 +202,8 @@ CALL MO3DPRJ(IMODE,ISPACE,NVMOD,NVMODPP,NUMVMO,ZVORDI,ZDIVDI,ZTDI,&
 !              ------------------------------------------------------
 
 IF (MYSETW == NPROCM(0)) THEN
-  ZVORDI(:,NASM0(0))=_ZERO_
-  ZDIVDI(:,NASM0(0))=_ZERO_
+  ZVORDI(:,NASM0(0))=0.0_JPRB
+  ZDIVDI(:,NASM0(0))=0.0_JPRB
 ENDIF
 CALL SUSPE0
 CALL NMICOST(ZVORDI,ZDIVDI,ZTDI,ZSPDI)
@@ -201,6 +212,7 @@ CALL NMICOST(ZVORDI,ZDIVDI,ZTDI,ZSPDI)
 
 IF(.NOT.LUSEJCNMI) THEN
   CALL SUSPE0
+  IF (LHOOK) CALL DR_HOOK('NMIJCTL',1,ZHOOK_HANDLE)
   RETURN
 ENDIF
 
@@ -219,7 +231,7 @@ IF(LNMIRQ) THEN
 ELSE
   NSTEP=NSTART
 ENDIF
-CALL UPDTIM(0,_ONE_,_ONE_,.FALSE.)
+CALL UPDTIM(0,1.0_JPRB,1.0_JPRB,.FALSE.)
 
 !     ------------------------------------------------------------------
 
@@ -227,8 +239,8 @@ CALL UPDTIM(0,_ONE_,_ONE_,.FALSE.)
 !              -------------------------------------
 
 IF (MYSETW == NPROCM(0)) THEN
-  SPVOR(:,NASM0(0))=_ZERO_
-  SPDIV(:,NASM0(0))=_ZERO_
+  SPVOR(:,NASM0(0))=0.0_JPRB
+  SPDIV(:,NASM0(0))=0.0_JPRB
 ENDIF
 
 !*       8.2   PROJECT TENDENCY (ADJOINT).
@@ -245,7 +257,7 @@ ZSPVOR(:,:)=SPVOR(:,:)
 ZSPDIV(:,:)=SPDIV(:,:)
 ZSPT(:,:)=SPT(:,:)
 CALL MO3DPRJAD(IMODE,ISPACE,NVMOD,NVMODPP,NUMVMO,ZSPVOR,ZSPDIV,&
-               &ZSPT,SPSP,ZC,ZB,ZUP,ZDIAG,ZLOW,ZFQ,ZFP)
+ & ZSPT,SPSP,ZC,ZB,ZUP,ZDIAG,ZLOW,ZFQ,ZFP)  
 
 ! local arrays are used to avoid NFLEV/NFLSUR bug (F.V.)
 
@@ -256,18 +268,18 @@ SPT(:,:)=ZSPT(:,:)
 !*       8.3   BACK TO THE FIELD.
 
 IF (MYSETW == NPROCM(0)) THEN
-  SPVOR(:,NASM0(0))=_ZERO_
-  SPDIV(:,NASM0(0))=_ZERO_
+  SPVOR(:,NASM0(0))=0.0_JPRB
+  SPDIV(:,NASM0(0))=0.0_JPRB
 ENDIF
 
 CALL STEPOAD('0AAF00AAB')
 
 IF (MYSETW == NPROCM(0)) THEN
-  SPVOR(:,NASM0(0))=_ZERO_
-  SPDIV(:,NASM0(0))=_ZERO_
+  SPVOR(:,NASM0(0))=0.0_JPRB
+  SPDIV(:,NASM0(0))=0.0_JPRB
 ENDIF
 
 !   -----------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('NMIJCTL',1,ZHOOK_HANDLE)
 END SUBROUTINE NMIJCTL

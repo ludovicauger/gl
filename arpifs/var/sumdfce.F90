@@ -35,6 +35,7 @@ SUBROUTINE SUMDFCE
 
 !     MODIFICATIONS.
 !     --------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !        Bill Heckley  15:10:91 - Use of MIOLIB for IO on fc error files
 !        and Mats Hamrud
@@ -57,18 +58,15 @@ SUBROUTINE SUMDFCE
 !        Mike Fisher 19-12-96 - Set FGMWNE constant if LCFCE==.t.
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NPROC
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
-USE YOMCST   , ONLY : RPI
-USE YOMGEM   , ONLY : NSTAGP   ,NGPTOT   ,NGPTOTG
-USE YOMLEG   , ONLY : RLATI
+USE YOMGEM   , ONLY :    NGPTOT   ,NGPTOTG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMJG    , ONLY : LCFCE    ,FCEMN    ,FGMWNE  ,NOFCEF
-USE YOMFCEB  , ONLY : NFCEBVO  ,NFCEBZ   ,FCEBUF
-USE YOMMP    , ONLY : MYSETB   ,NSTA     ,NONL     ,NPTRFLOFF
+USE YOMFCEB  , ONLY : NFCEBVO  ,FCEBUF
 USE YOMGC    , ONLY : GAW
 USE MPL_MODULE
 
@@ -76,28 +74,28 @@ USE MPL_MODULE
 
 IMPLICIT NONE
 
-! * LOCAL REAL ARRAYS:
-REAL_B,TARGET  :: ZFCE   (NPROMA,NOFCEF)
-REAL_B,POINTER :: ZFCEVO (:,:)
-REAL_B, ALLOCATABLE :: ZFGMWNE(:)
+REAL(KIND=JPRB),TARGET  :: ZFCE   (NPROMA,NOFCEF)
+REAL(KIND=JPRB),POINTER :: ZFCEVO (:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZFGMWNE(:)
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: IENDC, IN, IPCT, ISTC, IVAR, JK, JKGLO, JKT, JLEV
+INTEGER(KIND=JPIM) :: IENDC, IN, IPCT, ISTC, IVAR, JK, JKGLO, JKT, JLEV
 
-! * LOCAL REAL SCALARS:
-REAL_B :: ZDA, ZSUMA, ZSUMP, ZVAR
-
+REAL(KIND=JPRB) :: ZDA, ZSUMA, ZSUMP, ZVAR
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "sc2rdg.h"
 #include "gatherbdy.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
+
 !     ------------------------------------------------------------------
 
 !*    0.2   Vertically integrate height or vorticity, and normalize it.
 !           -----------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUMDFCE',0,ZHOOK_HANDLE)
 ZFCEVO  => ZFCE(:,NFCEBVO+1:NFCEBVO+NFLEVG)
 
 IVAR=3
@@ -105,10 +103,9 @@ ZSUMP=0.0_JPRB
 ZSUMA=0.0_JPRB
 IN=0
 
-
 IF (LCFCE) THEN
   DO JKT=1,NGPTOT
-    FGMWNE(JKT)=_ONE_
+    FGMWNE(JKT)=1.0_JPRB
   ENDDO
 ELSE
 
@@ -127,7 +124,7 @@ ELSE
 
 !--- WEIGHTED SUM OVER LEVELS (Message Passing version)
 
-      FGMWNE(JKGLO-1+JK) = _ZERO_
+      FGMWNE(JKGLO-1+JK) = 0.0_JPRB
       
       DO JLEV=1,NFLEVG
         ZVAR = (ZFCEVO(JK,JLEV)/FCEMN%VO(JLEV))**2
@@ -145,10 +142,10 @@ ELSE
 !--- GATHER THE GLOBAL SUM OF AREA OVER ALL GRIDBOXES (SAFETY CHECK)
 
   IF (NPROC > 1) THEN
-    CALL MPL_ALLREDUCE(ZSUMA,'SUM',LDREPROD=.FALSE.)
+    CALL MPL_ALLREDUCE(ZSUMA,'SUM',LDREPROD=.FALSE.,CDSTRING='SUMDFCE:')
   ENDIF
 
-  IF (ABS(ZSUMA-_ONE_) > 1e-5_JPRB) THEN
+  IF (ABS(ZSUMA-1.0_JPRB) > 1e-5_JPRB) THEN
     WRITE (NULOUT,*) 'ERROR IN SUMDFCE: GLOBAL SUM OF GAW<>1'
     CALL ABOR1 ('ERROR IN SUMDFCE: GLOBAL SUM OF GAW<>1')
   ENDIF
@@ -168,8 +165,7 @@ ELSE
   FGMWNE(:)=SQRT(FGMWNE(:)/GAW(:)/ZSUMP)
 ENDIF
 
-
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUMDFCE',1,ZHOOK_HANDLE)
 END SUBROUTINE SUMDFCE

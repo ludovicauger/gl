@@ -24,19 +24,20 @@ SUBROUTINE TASKOBAD
 !     -------------
 !     E. Gerard     :  99-05-05 If NSSMI call tovclrad instead if satemad
 !****-------------------------------------------------------------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MMXBDY   ,NSETOT
-USE YOMGSTATS, ONLY : JPOBCOUNT_BASE
 USE YOMOML
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM) :: ICSET,ITYPOB,ILEN,IDLEN,IMXBDY,JSET
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ICSET,ITYPOB,ILEN,IDLEN,IMXBDY,JSET,IOBCOUNT, &
-           & ITYPOBPREV,ITYPOBNEXT
+#include "hopad.intfb.h"
 
 !        0.        Initialize job configuration
 !                  ----------------------------
@@ -50,6 +51,7 @@ INTEGER_M :: ICSET,ITYPOB,ILEN,IDLEN,IMXBDY,JSET,IOBCOUNT, &
 !ss: Lines with "!ss:" have been commented out as 'suspecious' for OPENMP-runs (23r4+).
 !ss: Please remove these comments, when their function under OPENMP is understood properly.
 
+IF (LHOOK) CALL DR_HOOK('TASKOBAD',0,ZHOOK_HANDLE)
 CALL GSTATS(1062,0)
 !$ CALL OML_INIT_LOCK()
 
@@ -101,5 +103,5 @@ ENDDO
 CALL GSTATS(1062,1)
 
 !-----------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('TASKOBAD',1,ZHOOK_HANDLE)
 END SUBROUTINE TASKOBAD

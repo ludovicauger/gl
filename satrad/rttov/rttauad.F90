@@ -3,7 +3,7 @@
 !
 SUBROUTINE RTTAUAD (kprof, knchpf, opdp, tau, tausfc, opdp_d, tau_d, tausfc_d,&
                     nlevsf_d,fracps_d,fracps)
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 
   !
   ! Description:
@@ -39,39 +39,39 @@ SUBROUTINE RTTAUAD (kprof, knchpf, opdp, tau, tausfc, opdp_d, tau_d, tausfc_d,&
   
   ! Subroutine arguments
   ! Scalar arguments with intent(in):
-  INTEGER_M, INTENT(in) :: knchpf               ! Number of radiances 
+  INTEGER(KIND=JPIM), INTENT(in) :: knchpf               ! Number of radiances 
                                               !   (chans * profs)
   ! Array  arguments with intent(in):
-  INTEGER_M, INTENT(in) :: kprof(knchpf)        ! Profile indices for each rad
+  INTEGER(KIND=JPIM), INTENT(in) :: kprof(knchpf)        ! Profile indices for each rad
   ! From Forward model:
-  REAL_B, INTENT(in)    :: opdp_d(knchpf,njplev)! Optical depth from press level
+  REAL(KIND=JPRB), INTENT(in)    :: opdp_d(knchpf,njplev)! Optical depth from press level
                                               !   to space
-  REAL_B, INTENT(in)    :: tau_d(knchpf,njplev) ! Transmittances from each level
+  REAL(KIND=JPRB), INTENT(in)    :: tau_d(knchpf,njplev) ! Transmittances from each level
                                               !   to space
-  REAL_B, INTENT(in)    :: tausfc_d(knchpf)     ! Transmittances from surface to
+  REAL(KIND=JPRB), INTENT(in)    :: tausfc_d(knchpf)     ! Transmittances from surface to
                                               ! space
   ! adjoint of:
-  REAL_B, INTENT(in)    :: tau(knchpf,njplev)   ! Transmittances from each level
+  REAL(KIND=JPRB), INTENT(in)    :: tau(knchpf,njplev)   ! Transmittances from each level
                                               !   to space
-  REAL_B, INTENT(in)    :: tausfc(knchpf)       ! Transmittances from surface to
+  REAL(KIND=JPRB), INTENT(in)    :: tausfc(knchpf)       ! Transmittances from surface to
                                               ! space
   
   ! Array  arguments with intent(out):
   ! adjoint of:
-  REAL_B, INTENT(out)   :: opdp(knchpf,njplev)  ! Optical depth from press level
+  REAL(KIND=JPRB), INTENT(out)   :: opdp(knchpf,njplev)  ! Optical depth from press level
                                               !   to space
- INTEGER_M :: nlevsf_d(jppf) ! Index of nearest std press level at/below surface
- REAL_B    :: fracps(jppf)   ! Fraction of std press level interval by which
+ INTEGER(KIND=JPIM) :: nlevsf_d(jppf) ! Index of nearest std press level at/below surface
+ REAL(KIND=JPRB)    :: fracps(jppf)   ! Fraction of std press level interval by which
                                 ! surface is above level NLEVSF.
- REAL_B    :: fracps_d(jppf) ! Fraction of std press level interval by which
+ REAL(KIND=JPRB)    :: fracps_d(jppf) ! Fraction of std press level interval by which
                                 ! surface is above level NLEVSF.
 
   ! Local scalars:
-  INTEGER_M :: j                                ! channel indice
-  INTEGER_M :: jl                               ! level indice
-  INTEGER_M :: ipf                              ! profile indice
-  INTEGER_M :: isf                              ! nearest surface level
-  REAL_B    :: za                               ! optical depth
+  INTEGER(KIND=JPIM) :: j                                ! channel indice
+  INTEGER(KIND=JPIM) :: jl                               ! level indice
+  INTEGER(KIND=JPIM) :: ipf                              ! profile indice
+  INTEGER(KIND=JPIM) :: isf                              ! nearest surface level
+  REAL(KIND=JPRB)    :: za                               ! optical depth
 
 !- End of header ------------------------------------------------------
 

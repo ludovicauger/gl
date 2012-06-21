@@ -25,7 +25,6 @@ SUBROUTINE SURAD
 !     Author: Jean Pailleux
 !     Date  : 91-01-10
 
-
 !     Externals.T
 
 !     ----------
@@ -62,37 +61,33 @@ SUBROUTINE SURAD
 !     Antje Dethof   : 02-07-03 Add ozone sensors for MLS and ENVISAT
 !     O.Spaniel      : 03-04-15 cleaning-a same named entity from modules
 !     Antje Dethof   : 03-04-28 Tidy up JO-table entry for ozone data
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMDIMO  , ONLY : NLSAT    ,NMXTCH   ,NDZLAY,  JPXVAR
-USE YOMOBA   , ONLY : MOBDD2
-USE YOMCT0   , ONLY : LCANARI  ,LSCREEN  ,NPRINTLEV,LALLOPR
+USE YOMDIMO  , ONLY :        NDZLAY,  JPXVAR
+USE YOMCT0   , ONLY :   LSCREEN  ,NPRINTLEV,LALLOPR
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMCMDDR , ONLY : NCD2SAI1 ,NCD2SAT1 ,NCD2SAI2 ,NCD2SAT2 ,&
-            &NCD2SAI3 ,NCD2SAT3 ,NCD2SAI4 ,NCD2SAT4 ,NCD2SAI5 ,&
-            &NCD2SAT5 ,NCD2SAI6 ,NCD2SAT6
 USE YOMVAR   , ONLY : LBGOBS
-USE YOMTVRAD , ONLY : RADPRE   ,&
-            &MNDZL    ,MDZLNH   ,MDZLNL   ,VDZCOR   ,OERRDZ   ,&
-            &MNPWCL   ,MPWCLNH  ,MPWCLNL  ,NVALCHAN ,&
-            &NJPPF    ,OERRPWCREL,&
-            &ORERPWC  ,JPFLAY   ,JPSLAY   ,JPSRET   ,&
-            &MSATDIM  ,MSUBDIM  ,MBSATID  ,CHSENSOR ,&
-            &MNSERIES ,MNSATID  ,MNSUBTYPE,SATGRP_TABLE,NSATGRP,&
-            &MKSERIES ,MKSATID  ,MKSUBTYPE,MBSUBTYPE,&
-            &MSERIES_NOAA,MSERIES_DMSP,MSENSOR_SSMI,MSENSOR_AIRS,&
-            &TVTSBGE_LAND,TVTSBGE_SEA,TVTSBGE_ICE,CHSERIES,&
-            &SATOBGRP_TABLE,NSATOBGRP,CHMETHOD,CHGEOSATN,MXGEOSATN,&
-            &MBGE_SATID_TOVS    ,MBGE_SATID_ATOVS , MBGE_SATID_SSMI ,&
-            &MBGE_RTCOEF_TOVS   ,MBGE_RTCOEF_ATOVS, MBGE_RTCOEF_SSMI,&
-            &NSATOBGRP,SATOBGRP_TABLE,&
-            &MSENSOR_CHANCOUNT  ,MSENSOR_CHANOFFL, MXSENSOR
+USE YOMTVRAD , ONLY :    &
+ & MNDZL    ,MDZLNH   ,MDZLNL   ,VDZCOR   ,OERRDZ   ,&
+ & MNPWCL   ,MPWCLNH  ,MPWCLNL  ,NVALCHAN ,&
+ & NJPPF    ,OERRPWCREL,&
+ & ORERPWC  ,JPFLAY   ,JPSLAY   ,JPSRET   ,&
+ & MSATDIM  ,MSUBDIM  ,MBSATID  ,CHSENSOR ,&
+ & MNSERIES ,MNSATID  ,MNSUBTYPE,SATGRP_TABLE,NSATGRP,&
+ & MKSERIES ,MKSATID  ,MKSUBTYPE,MBSUBTYPE,&
+ & MSERIES_NOAA,MSERIES_DMSP,&
+ & TVTSBGE_LAND,TVTSBGE_SEA,TVTSBGE_ICE,CHSERIES,&
+ & MBGE_SATID_TOVS    ,MBGE_SATID_ATOVS , MBGE_SATID_SSMI ,&
+ & MBGE_RTCOEF_TOVS   ,MBGE_RTCOEF_ATOVS, MBGE_RTCOEF_SSMI,&
+ & NSATOBGRP,SATOBGRP_TABLE,&
+ & MSENSOR_CHANCOUNT  ,MSENSOR_CHANOFFL, MXSENSOR  
 USE YOMOBS   , ONLY : LMFSCREEN
 USE YOMCST   , ONLY : RG
-USE YOMANCS  , ONLY : NMDI
 USE YOMDB
 USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC
 USE YOMCOSJO , ONLY : JOT      ,NJOTTSZ  ,NJOTITEMS
@@ -101,22 +96,23 @@ USE YOMSCREE , ONLY : ND1DQS   ,CA1DQS   ,NA1DQS
 
 IMPLICIT NONE
 
-REAL_B :: ZVCODZ(JPSLAY,JPSLAY)&
-    &,ZERRDZ(JPSLAY,2*JPSRET)&
-    &,ZFCODZ(JPFLAY,JPFLAY)
+REAL(KIND=JPRB) :: ZVCODZ(JPSLAY,JPSLAY)&
+ & ,ZERRDZ(JPSLAY,2*JPSRET)&
+ & ,ZFCODZ(JPFLAY,JPFLAY)  
 SAVE ZVCODZ
-INTEGER_M :: IRET,INFO(1),ICDTYP,ICDTYP_LAST,ICOEF,IL,ISENSOR,ICH,JCH,ICH_COUNT
+INTEGER(KIND=JPIM) :: IRET,INFO(1),ICDTYP,ICDTYP_LAST,ICOEF,IL,ISENSOR,ICH,JCH,ICH_COUNT
 
-INTEGER_M         :: JISERIES,JISATID,JISUBTYPE  ! Counter variables
-INTEGER_M         :: ISERIES   ! Satellite series number
-INTEGER_M, ALLOCATABLE :: ISATIDLIST(:,:)
-INTEGER_M, ALLOCATABLE :: ISAT(:,:)
-LOGICAL LLP, LLABORT
-INTEGER_M :: IPRT,I,ILAY,ILAYB,IDUM,ILEN,ISATID &
-       &,IU,ISRCHEQ,IX,J,JGRP,JL1,JL2,JLAY,JLAYB,JRET,IS
-REAL_B :: ZM1,ZM12,ZM2,ZRR,ZDUM(200),ZINFO(1)
-INTEGER_M, PARAMETER :: JPNWMO=16
-INTEGER_M :: ISATWMO(JPNWMO,2)
+INTEGER(KIND=JPIM)         :: JISERIES,JISATID,JISUBTYPE  ! Counter variables
+INTEGER(KIND=JPIM)         :: ISERIES   ! Satellite series number
+INTEGER(KIND=JPIM), ALLOCATABLE :: ISATIDLIST(:,:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: ISAT(:,:)
+LOGICAL :: LLP, LLABORT
+INTEGER(KIND=JPIM) :: IPRT,I,ILAY,ILAYB,IDUM,ILEN,ISATID &
+ & ,IU,ISRCHEQ,IX,J,JGRP,JL1,JL2,JLAY,JLAYB,JRET,IS  
+REAL(KIND=JPRB) :: ZM1,ZM12,ZM2,ZRR,ZDUM(200),ZINFO(1)
+INTEGER(KIND=JPIM), PARAMETER :: JPNWMO=16
+INTEGER(KIND=JPIM) :: ISATWMO(JPNWMO,2)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "getdb.h"
@@ -124,8 +120,13 @@ INTERFACE
 #include "abortdb.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
+#include "getsatid.intfb.h"
+#include "rtsetup.intfb.h"
+
 #include "openmp_obs.h"
 
+IF (LHOOK) CALL DR_HOOK('SURAD',0,ZHOOK_HANDLE)
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 IU = NULOUT
 
@@ -155,7 +156,7 @@ JOT(NSATEM)%size=0
 !           satid, codetype and sensor, for obstype=satem.
 
 CALL GETDB('GETSATID', 0, IRET, INFO, 0, ZINFO,0,&
-            -1, -1, -1, -1, -1, -1)
+ & -1, -1, -1, -1, -1, -1)  
 
 !     1.1.2 The MOBSU-array may contain duplicates; one per PE
 !           The duplicates are removed in this loop.
@@ -167,8 +168,8 @@ ENDIF
 DO J=2,IRET
   ICDTYP=IBITS(MOBSU(J,MDBOCH),NCDTBP,NCDTOC)
   IF(MOBSU(J,MDB_SATID_AT_SAT) /= MOBSU(ILEN,MDB_SATID_AT_SAT) .OR. &
-    &ICDTYP                    /= ICDTYP_LAST .OR. &
-    &MOBSU(J,MDBSSIA)          /= MOBSU(ILEN,MDBSSIA) ) THEN
+     & ICDTYP                    /= ICDTYP_LAST .OR. &
+     & MOBSU(J,MDBSSIA)          /= MOBSU(ILEN,MDBSSIA) ) THEN  
     ILEN=ILEN+1
     MOBSU(ILEN,MDB_SATID_AT_SAT)=MOBSU(J,MDB_SATID_AT_SAT)
     MOBSU(ILEN,MDBOCH)          =MOBSU(J,MDBOCH)
@@ -227,13 +228,13 @@ do j=1,NSATGRP
   SATGRP_TABLE(J)%nrtchannels  = -9
 
   JOT(NSATEM)%jost(J)%codetype    = ICDTYP
-  JOT(NSATEM)%jost(J)%cost(:)     = _ZERO_
-  JOT(NSATEM)%jost(J)%obserr(:)   = _ZERO_
-  JOT(NSATEM)%jost(J)%bgerr(:)    = _ZERO_
+  JOT(NSATEM)%jost(J)%cost(:)     = 0.0_JPRB
+  JOT(NSATEM)%jost(J)%obserr(:)   = 0.0_JPRB
+  JOT(NSATEM)%jost(J)%bgerr(:)    = 0.0_JPRB
   JOT(NSATEM)%jost(J)%count(:)    = 0
   JOT(NSATEM)%jost(J)%sname(1:32) = '                                '
   WRITE(JOT(NSATEM)%jost(J)%sname(12:16),'(I5)') &
-         &    SATGRP_TABLE(J)%bufrid
+   & SATGRP_TABLE(J)%bufrid  
 
 ! Ozone layer data
   IF(ICDTYP == NSTRO3) THEN
@@ -283,23 +284,22 @@ IF(MNSERIES /= 0) CALL RTSETUP
 !*    1.2 PRINT and fill in the SATGRP_TABLE
 IF (ALLOCATED(ISATIDLIST)) DEALLOCATE(ISATIDLIST)
 
-
 LLABORT = .FALSE.
 ICOEF = 0
 DO JISERIES = 1,MNSERIES
   ISERIES = MKSERIES(JISERIES)
 
   WRITE(IU,*) 'ASSIGNED ',CHSERIES(ISERIES),' SATELLITES',&
-   &(MKSATID(JISERIES,JISATID),JISATID = 1, MNSATID(JISERIES))
+   & (MKSATID(JISERIES,JISATID),JISATID = 1, MNSATID(JISERIES))  
   WRITE(IU,*) 'ASSIGNED ',CHSERIES(ISERIES),' SUBTYPES',&
-   &(MKSUBTYPE(JISERIES,JISUBTYPE),JISUBTYPE = 1,&
-   &MNSUBTYPE(JISERIES))
+   & (MKSUBTYPE(JISERIES,JISUBTYPE),JISUBTYPE = 1,&
+   & MNSUBTYPE(JISERIES))  
 
   DO JISUBTYPE = 1, MNSUBTYPE(JISERIES)
 
 ! For NOAA/DMSP only load coefficients for one subtype
     IF ((ISERIES == MSERIES_NOAA .OR. ISERIES == MSERIES_DMSP)&
-         .AND. JISUBTYPE /= 1) THEN
+       & .AND. JISUBTYPE /= 1) THEN  
       ICOEF = ICOEF - MNSATID(JISERIES)
     ENDIF
 
@@ -308,7 +308,7 @@ DO JISERIES = 1,MNSERIES
 
       DO J=1,NSATGRP
         IF(SATGRP_TABLE(J)%bufrid   == MBSATID(JISERIES,JISATID) .AND. &
-         & SATGRP_TABLE(J)%codetype == MBSUBTYPE(JISERIES,JISUBTYPE)) THEN
+           & SATGRP_TABLE(J)%codetype == MBSUBTYPE(JISERIES,JISUBTYPE)) THEN  
 
           SATGRP_TABLE(J)%rtid         = MKSATID(JISERIES,JISATID)
           SATGRP_TABLE(J)%rtseries     = MKSERIES(JISERIES)
@@ -321,19 +321,19 @@ DO JISERIES = 1,MNSERIES
           ISENSOR=SATGRP_TABLE(J)%sensor
           IF (ISENSOR < 0 .OR. ISENSOR > MXSENSOR) THEN
             WRITE(IU,*)'***ERROR IN SURAD: ISENSOR=',ISENSOR,&
-                      &' OUT OF RANGE IN SATGRP_TABLE(J): J,bufrid,codetype=',&
-                      &J,SATGRP_TABLE(J)%bufrid,SATGRP_TABLE(J)%codetype
+             & ' OUT OF RANGE IN SATGRP_TABLE(J): J,bufrid,codetype=',&
+             & J,SATGRP_TABLE(J)%bufrid,SATGRP_TABLE(J)%codetype  
             LLABORT = .TRUE.
             CYCLE ! DO J=1,NSATGRP ...
           ENDIF
 
           ICH_COUNT=0
           DO JCH=1,MSENSOR_CHANCOUNT(ISENSOR)
-           ICH=JCH+MSENSOR_CHANOFFL(ISENSOR)
-           IF( ANY(NVALCHAN(ICH_COUNT+1:,ICOEF) == ICH)) THEN
-             ICH_COUNT=ICH_COUNT+1
-             NVALCHAN(ICH_COUNT,ICOEF) = ICH
-           ENDIF
+            ICH=JCH+MSENSOR_CHANOFFL(ISENSOR)
+            IF( ANY(NVALCHAN(ICH_COUNT+1:,ICOEF) == ICH)) THEN
+              ICH_COUNT=ICH_COUNT+1
+              NVALCHAN(ICH_COUNT,ICOEF) = ICH
+            ENDIF
           ENDDO
           SATGRP_TABLE(J)%nrtchannels  = ICH_COUNT
           ALLOCATE(SATGRP_TABLE(J)%rtchan_list(ICH_COUNT))
@@ -341,7 +341,7 @@ DO JISERIES = 1,MNSERIES
 
           JOT(NSATEM)%jost(J)%sname(1:8)=CHSERIES(ISERIES)(1:8)
           WRITE(JOT(NSATEM)%jost(J)%sname(9:10),'(I2)') &
-         &    SATGRP_TABLE(J)%rtid
+           & SATGRP_TABLE(J)%rtid  
 
           JOT(NSATEM)%jost(J)%sname(18:24) = 'SENSOR='
           JOT(NSATEM)%jost(J)%sname(25:32) = CHSENSOR(ISENSOR)
@@ -350,7 +350,7 @@ DO JISERIES = 1,MNSERIES
       
       DO J=1,NSATOBGRP
         IF(SATOBGRP_TABLE(J)%obs_oper == 'RT average' .AND. &
-         & SATOBGRP_TABLE(J)%bufrid   == MBSATID(JISERIES,JISATID) ) THEN
+           & SATOBGRP_TABLE(J)%bufrid   == MBSATID(JISERIES,JISATID) ) THEN  
 
           SATOBGRP_TABLE(J)%rtid       = MKSATID(JISERIES,JISATID)
           SATOBGRP_TABLE(J)%rtseries   = MKSERIES(JISERIES)
@@ -362,18 +362,18 @@ DO JISERIES = 1,MNSERIES
 !* ISERIES is used here to separate NOAA-14 and MBSUBTYPE=210 from F-14 and MBSUBTYPE=210
       IF(LBGOBS) THEN
         IF(ISERIES == MSERIES_NOAA .AND. &
-         & MBGE_SATID_TOVS == MKSATID(JISERIES,JISATID) .AND. &
-         & NGTHRB          == MBSUBTYPE(JISERIES,JISUBTYPE)) THEN
+           & MBGE_SATID_TOVS == MKSATID(JISERIES,JISATID) .AND. &
+           & NGTHRB          == MBSUBTYPE(JISERIES,JISUBTYPE)) THEN  
           MBGE_RTCOEF_TOVS=ICOEF
         ENDIF
         IF(ISERIES == MSERIES_NOAA .AND. &
-         & MBGE_SATID_ATOVS == MKSATID(JISERIES,JISATID) .AND. &
-         & NGTHRB           == MBSUBTYPE(JISERIES,JISUBTYPE)) THEN
+           & MBGE_SATID_ATOVS == MKSATID(JISERIES,JISATID) .AND. &
+           & NGTHRB           == MBSUBTYPE(JISERIES,JISUBTYPE)) THEN  
           MBGE_RTCOEF_ATOVS=ICOEF
         ENDIF
         IF(ISERIES == MSERIES_DMSP .AND. &
-         & MBGE_SATID_SSMI  == MKSATID(JISERIES,JISATID) .AND. &
-         & NGTHRB           == MBSUBTYPE(JISERIES,JISUBTYPE)) THEN
+           & MBGE_SATID_SSMI  == MKSATID(JISERIES,JISATID) .AND. &
+           & NGTHRB           == MBSUBTYPE(JISERIES,JISUBTYPE)) THEN  
           MBGE_RTCOEF_SSMI=ICOEF
         ENDIF
       ENDIF
@@ -406,19 +406,19 @@ CALL PUTDB('GETSATID', 0, IRET, INFO, 0, ZINFO, 0)
 
 do j=1,NSATGRP
   WRITE(IU,'(1x,2A,8(/A,I7))')&
-             & ' JOT-sname: ',JOT(NSATEM)%jost(J)%sname,&
-             &' SATGRP_TABLE%satgroup: ',  SATGRP_TABLE(J)%satgroup,&
-             &'             %codetype: ',  SATGRP_TABLE(J)%codetype,&
-             &'             %bufrid: ',    SATGRP_TABLE(J)%bufrid,&
-             &'             %sensor: ',    SATGRP_TABLE(J)%sensor,&
-             &'             %rtid: ',      SATGRP_TABLE(J)%rtid,&
-             &'             %rtsubtype: ', SATGRP_TABLE(J)%rtsubtype,&
-             &'             %rtcoef_pos: ',SATGRP_TABLE(J)%rtcoef_pos,&
-             &'             %rtseries: ',  SATGRP_TABLE(J)%rtseries  
+   & ' JOT-sname: ',JOT(NSATEM)%jost(J)%sname,&
+   & ' SATGRP_TABLE%satgroup: ',  SATGRP_TABLE(J)%satgroup,&
+   & '             %codetype: ',  SATGRP_TABLE(J)%codetype,&
+   & '             %bufrid: ',    SATGRP_TABLE(J)%bufrid,&
+   & '             %sensor: ',    SATGRP_TABLE(J)%sensor,&
+   & '             %rtid: ',      SATGRP_TABLE(J)%rtid,&
+   & '             %rtsubtype: ', SATGRP_TABLE(J)%rtsubtype,&
+   & '             %rtcoef_pos: ',SATGRP_TABLE(J)%rtcoef_pos,&
+   & '             %rtseries: ',  SATGRP_TABLE(J)%rtseries    
   IF(SATGRP_TABLE(J)%nrtchannels > 0 ) THEN
     WRITE(IU,'(1x,1(A,I7,/),A,15(30I3/))')&
-             & '            %nrtchannels: ',SATGRP_TABLE(J)%nrtchannels,&
-             &'             %rtchan_list: ',SATGRP_TABLE(J)%rtchan_list(:)
+     & '            %nrtchannels: ',SATGRP_TABLE(J)%nrtchannels,&
+     & '             %rtchan_list: ',SATGRP_TABLE(J)%rtchan_list(:)  
   ENDIF
 enddo
 
@@ -428,12 +428,11 @@ enddo
 !*        will handle multiple satellite series, satid's and
 !*        subtypes etc
 
-
 IF (MNSERIES /= 0) THEN
 ! The first two arguments should be removed from SUADVAR.
 ! Also the last one can be removed.
   IF(LSCREEN) CALL SUADVAR(IDUM,ZDUM,MSATDIM,MSUBDIM,MNSERIES,&
-   &               MNSATID,MNSUBTYPE,MKSERIES,MKSATID,MKSUBTYPE,NJPPF)
+   & MNSATID,MNSUBTYPE,MKSERIES,MKSATID,MKSUBTYPE,NJPPF)  
 ELSE
   WRITE(IU,*)'SURAD: NO SATEMS IN CMA'
 ENDIF
@@ -475,11 +474,11 @@ IF(NDZLAY == JPFLAY) THEN
   DO JGRP = 1,NSATGRP
     MNDZL(JGRP) = NDZLAY
     MDZLNH(1:14,JGRP)=&
-     &(/ 1000, 2000, 3000, 5000, 7000,10000,15000,20000,25000 &
-     &,30000,40000,50000,70000, 85000/)
+     & (/ 1000, 2000, 3000, 5000, 7000,10000,15000,20000,25000 &
+     & ,30000,40000,50000,70000, 85000/)  
     MDZLNL(1:14,JGRP)=&
-     &(/ 2000, 3000, 5000, 7000,10000,15000,20000,25000,30000 &
-     &,40000,50000,70000,85000,100000/)
+     & (/ 2000, 3000, 5000, 7000,10000,15000,20000,25000,30000 &
+     & ,40000,50000,70000,85000,100000/)  
   ENDDO
 ELSEIF(LECMWF) THEN
 !*  Details of data usage decided by blacklist file
@@ -493,9 +492,9 @@ ELSE
     DO JGRP = 1,NSATGRP
       MNDZL(JGRP) = JPSLAY
       MDZLNH(1:JPSLAY,JGRP)=&
-       &(/ 1000, 3000, 5000,10000,30000,50000, 70000/)
+       & (/ 1000, 3000, 5000,10000,30000,50000, 70000/)  
       MDZLNL(1:JPSLAY,JGRP)=&
-       &(/ 3000, 5000,10000,30000,50000,70000,100000/)
+       & (/ 3000, 5000,10000,30000,50000,70000,100000/)  
     ENDDO
   ELSE
     DO JGRP = 1,NSATGRP
@@ -503,9 +502,9 @@ ELSE
 !*  SATEM over sea, all layers, French 3D-Var
         MNDZL(JGRP) = JPSLAY
         MDZLNH(1:JPSLAY,JGRP)=&
-         &(/ 1000, 3000, 5000,10000,30000,50000, 70000/)
+         & (/ 1000, 3000, 5000,10000,30000,50000, 70000/)  
         MDZLNL(1:JPSLAY,JGRP)=&
-         &(/ 3000, 5000,10000,30000,50000,70000,100000/)
+         & (/ 3000, 5000,10000,30000,50000,70000,100000/)  
       ELSE
 !*  SATEM over land, three layers, French 3D-Var
         MNDZL(JGRP) = 3
@@ -522,10 +521,10 @@ IF(LECMWF) IPRT=1
 WRITE(IU,*) ' NO. OF SATEM THICKNESS LAYERS TO BE USED: '
 DO JGRP = 1,MIN(NSATGRP,IPRT)
   WRITE(IU,'(1x,2(A,I3),A,7(I4,A,I4,A))')&
-   &' NO: ',MNDZL(JGRP),' SatGroup: ',JGRP &
-   &,' LAYER: ',(MDZLNH(JLAY,JGRP)/100,'/'&
-   &,MDZLNL(JLAY,JGRP)/100,','&
-   &,JLAY=1,MNDZL(JGRP))
+   & ' NO: ',MNDZL(JGRP),' SatGroup: ',JGRP &
+   & ,' LAYER: ',(MDZLNH(JLAY,JGRP)/100,'/'&
+   & ,MDZLNL(JLAY,JGRP)/100,','&
+   & ,JLAY=1,MNDZL(JGRP))  
   IF(MNDZL(JGRP) > NDZLAY) THEN
     CALL ABOR1('SURAD: TOO MANY SATEM LAYERS!')
   ENDIF
@@ -535,23 +534,23 @@ ENDDO
 !                CORRELATIONS TAKEN FROM OI (SUBROUTINE SETERR)
 !*          3.20  JUST IDENTITY TO START WITH
 
-VDZCOR(:,:,:) = _ZERO_
+VDZCOR(:,:,:) = 0.0_JPRB
 DO JLAY = 1,NDZLAY
-  VDZCOR(JLAY,JLAY,:) = _ONE_
+  VDZCOR(JLAY,JLAY,:) = 1.0_JPRB
 ENDDO
 
 !*          3.21  SATEM 7-LAYER CLEAR AIR VERTICAL CORRELATIONS
 !         Partly disabled, because clear/N* and cloudy no longer exist /Erik
 
 DATA &
- &((ZVCODZ(I,J),I=JPSLAY,1,-1),J=JPSLAY,1,-1)/&
- &1.00_JPRB, 0.22_JPRB,-0.18_JPRB, 0.00_JPRB, 0.00_JPRB, 0.00_JPRB, 0.00_JPRB,&
- &0.22_JPRB, 1.00_JPRB, 0.27_JPRB, 0.00_JPRB, 0.00_JPRB, 0.00_JPRB, 0.00_JPRB,&
- &-0.18_JPRB, 0.27_JPRB, 1.00_JPRB,-0.16_JPRB, 0.16_JPRB, 0.00_JPRB, 0.00_JPRB,&
- &0.00_JPRB, 0.00_JPRB,-0.16_JPRB, 1.00_JPRB, 0.00_JPRB, 0.15_JPRB, 0.00_JPRB,&
- &0.00_JPRB, 0.00_JPRB, 0.16_JPRB, 0.00_JPRB, 1.00_JPRB, 0.00_JPRB, 0.00_JPRB,&
- &0.00_JPRB, 0.00_JPRB, 0.00_JPRB, 0.15_JPRB, 0.00_JPRB, 1.00_JPRB, 0.27_JPRB,&
- &0.00_JPRB, 0.00_JPRB, 0.00_JPRB, 0.00_JPRB, 0.00_JPRB, 0.27_JPRB, 1.00_JPRB/
+ & ((ZVCODZ(I,J),I=JPSLAY,1,-1),J=JPSLAY,1,-1)/&
+ & 1.00_JPRB, 0.22_JPRB,-0.18_JPRB, 0.00_JPRB, 0.00_JPRB, 0.00_JPRB, 0.00_JPRB,&
+ & 0.22_JPRB, 1.00_JPRB, 0.27_JPRB, 0.00_JPRB, 0.00_JPRB, 0.00_JPRB, 0.00_JPRB,&
+ & -0.18_JPRB, 0.27_JPRB, 1.00_JPRB,-0.16_JPRB, 0.16_JPRB, 0.00_JPRB, 0.00_JPRB,&
+ & 0.00_JPRB, 0.00_JPRB,-0.16_JPRB, 1.00_JPRB, 0.00_JPRB, 0.15_JPRB, 0.00_JPRB,&
+ & 0.00_JPRB, 0.00_JPRB, 0.16_JPRB, 0.00_JPRB, 1.00_JPRB, 0.00_JPRB, 0.00_JPRB,&
+ & 0.00_JPRB, 0.00_JPRB, 0.00_JPRB, 0.15_JPRB, 0.00_JPRB, 1.00_JPRB, 0.27_JPRB,&
+ & 0.00_JPRB, 0.00_JPRB, 0.00_JPRB, 0.00_JPRB, 0.00_JPRB, 0.27_JPRB, 1.00_JPRB/  
 
 !*          3.22  SATEM 7-LAYER CLOUDY AIR VERTICAL CORRELATIONS
 
@@ -583,7 +582,7 @@ IF(NDZLAY == JPFLAY)THEN
   ZRR=0.2_JPRB
   WRITE(IU,*) '    '
   WRITE(IU,*) '  MATRICE DE CORRELATIONS VERTICALES D ERREUR ',&
-   &' D OBS POUR LES SATEMs '
+   & ' D OBS POUR LES SATEMs '  
   WRITE(IU,*) '    '
   DO JL1=1,JPFLAY
     ZM1=LOG( SQRT( REAL( MDZLNL(JL1,1) * MDZLNH(JL1,1),JPRB)))
@@ -594,7 +593,7 @@ IF(NDZLAY == JPFLAY)THEN
       ZFCODZ(JL2,JL1)=ZFCODZ(JL1,JL2)
     ENDDO
     WRITE(0,1009) MDZLNH(JL1,1)/100,'-',MDZLNL(JL1,1)/100,&
-     &(ZFCODZ(JL1,JL2),JL2=1,JL1)
+     & (ZFCODZ(JL1,JL2),JL2=1,JL1)  
   ENDDO
   WRITE(IU,*) '    '
   WRITE(IU,1008) (MDZLNH(JL2,1)/100,JL2=1,JPFLAY)
@@ -632,18 +631,18 @@ ENDDO
 !*               6 - 1D-VAR 7-LAYER MICROWAVE ERRORS
 
 DATA &
- &(ZERRDZ(I,1),I=JPSLAY,1,-1)&
-     &/27.00_JPRB,17.00_JPRB,25.00_JPRB,53.00_JPRB,33.00_JPRB,36.00_JPRB,74.00_JPRB/&
-&,(ZERRDZ(I,2),I=JPSLAY,1,-1)&
-     &/33.00_JPRB,20.00_JPRB,31.00_JPRB,56.00_JPRB,33.00_JPRB,36.00_JPRB,74.00_JPRB/&
-&,(ZERRDZ(I,3),I=JPSLAY,1,-1)&
-     &/33.00_JPRB,20.00_JPRB,31.00_JPRB,56.00_JPRB,33.00_JPRB,36.00_JPRB,74.00_JPRB/&
-&,(ZERRDZ(I,4),I=JPSLAY,1,-1)&
-     &/ 8.81_JPRB, 7.70_JPRB,13.23_JPRB,19.62_JPRB,33.00_JPRB,36.00_JPRB,74.00_JPRB/&
-&,(ZERRDZ(I,5),I=JPSLAY,1,-1)&
-     &/ 9.53_JPRB, 8.39_JPRB,13.61_JPRB,20.22_JPRB,33.00_JPRB,36.00_JPRB,74.00_JPRB/&
-&,(ZERRDZ(I,6),I=JPSLAY,1,-1)&
-     &/12.77_JPRB,11.70_JPRB,18.31_JPRB,22.86_JPRB,33.00_JPRB,36.00_JPRB,74.00_JPRB/
+ & (ZERRDZ(I,1),I=JPSLAY,1,-1)&
+ & /27.00_JPRB,17.00_JPRB,25.00_JPRB,53.00_JPRB,33.00_JPRB,36.00_JPRB,74.00_JPRB/&
+ & ,(ZERRDZ(I,2),I=JPSLAY,1,-1)&
+ & /33.00_JPRB,20.00_JPRB,31.00_JPRB,56.00_JPRB,33.00_JPRB,36.00_JPRB,74.00_JPRB/&
+ & ,(ZERRDZ(I,3),I=JPSLAY,1,-1)&
+ & /33.00_JPRB,20.00_JPRB,31.00_JPRB,56.00_JPRB,33.00_JPRB,36.00_JPRB,74.00_JPRB/&
+ & ,(ZERRDZ(I,4),I=JPSLAY,1,-1)&
+ & / 8.81_JPRB, 7.70_JPRB,13.23_JPRB,19.62_JPRB,33.00_JPRB,36.00_JPRB,74.00_JPRB/&
+ & ,(ZERRDZ(I,5),I=JPSLAY,1,-1)&
+ & / 9.53_JPRB, 8.39_JPRB,13.61_JPRB,20.22_JPRB,33.00_JPRB,36.00_JPRB,74.00_JPRB/&
+ & ,(ZERRDZ(I,6),I=JPSLAY,1,-1)&
+ & /12.77_JPRB,11.70_JPRB,18.31_JPRB,22.86_JPRB,33.00_JPRB,36.00_JPRB,74.00_JPRB/  
 
 !*          3.3.1 COPY DZ OBSERVATION ERRORS TO yomtvrad.h
 !*                Convert to geopotential units.
@@ -679,10 +678,10 @@ ENDDO
 WRITE(IU,*) ' NO. OF SATEM PWC LAYERS TO BE USED: '
 DO JGRP = 1,MIN(NSATGRP,IPRT)
   WRITE(IU,'(1x,2(A,I3),A,7(I4,A,I4,A))')&
-   &' NO: ',MNPWCL(JGRP),' SatGroup: ',JGRP &
-   &,' LAYER: ',(MPWCLNH(JLAY,JGRP)/100,'/'&
-   &,MPWCLNL(JLAY,JGRP)/100,','&
-   &,JLAY=1,MNPWCL(JGRP))
+   & ' NO: ',MNPWCL(JGRP),' SatGroup: ',JGRP &
+   & ,' LAYER: ',(MPWCLNH(JLAY,JGRP)/100,'/'&
+   & ,MPWCLNL(JLAY,JGRP)/100,','&
+   & ,JLAY=1,MNPWCL(JGRP))  
 
   IF(MNPWCL(JGRP) > JPSLAY) THEN
     CALL ABOR1('SURAD:TOO MANY PWC LAYERS!')
@@ -693,5 +692,5 @@ ENDDO
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
 900 CONTINUE
-RETURN
+IF (LHOOK) CALL DR_HOOK('SURAD',1,ZHOOK_HANDLE)
 END SUBROUTINE SURAD

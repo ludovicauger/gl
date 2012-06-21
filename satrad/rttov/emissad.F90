@@ -5,7 +5,7 @@ SUBROUTINE EMISSAD &
   (knchpf, kchan, kprof, tausfc, tausfc_d, pems, pref, ksat,nstype_d,&
   xpath,snad2,cnad2,czen,czen2,szen2,surfw,surfw_d,ts,emis,ts_d,emis1_d,&
   PLANDFASTEM)
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
   ! 
   ! Description:
   ! adjoint of:
@@ -63,38 +63,38 @@ use yomlun2 , only : nulout
 
   ! Subroutine arguments
   !       Scalar arguments with intent in:
-  INTEGER_M, INTENT(IN) :: knchpf       ! Number of processed radiances.
-  INTEGER_M, INTENT(IN) :: ksat         ! Satellite index
+  INTEGER(KIND=JPIM), INTENT(IN) :: knchpf       ! Number of processed radiances.
+  INTEGER(KIND=JPIM), INTENT(IN) :: ksat         ! Satellite index
 
   !       Array arguments with intent in:
-  INTEGER_M,INTENT(IN)  :: kchan(knchpf)! Array of channel indices.
-  INTEGER_M,INTENT(IN)  :: kprof(knchpf)! Array of profile indices for each rad
-  REAL_B, INTENT(IN)    :: tausfc_d(knchpf)    ! Transmittances from surface to
+  INTEGER(KIND=JPIM),INTENT(IN)  :: kchan(knchpf)! Array of channel indices.
+  INTEGER(KIND=JPIM),INTENT(IN)  :: kprof(knchpf)! Array of profile indices for each rad
+  REAL(KIND=JPRB), INTENT(IN)    :: tausfc_d(knchpf)    ! Transmittances from surface to
                                               ! space
-  REAL_B, INTENT(INOUT) :: tausfc(knchpf)      ! Transmittances from surface to
+  REAL(KIND=JPRB), INTENT(INOUT) :: tausfc(knchpf)      ! Transmittances from surface to
                                               ! space
-  REAL_B,INTENT(INOUT)     :: pref(knchpf) ! Tangent linear of surface reflectivity
-  REAL_B,INTENT(INOUT)     :: pems(knchpf) ! increment of surface emissivities
+  REAL(KIND=JPRB),INTENT(INOUT)     :: pref(knchpf) ! Tangent linear of surface reflectivity
+  REAL(KIND=JPRB),INTENT(INOUT)     :: pems(knchpf) ! increment of surface emissivities
 
- REAL_B :: xpath(jppf)  ! Secant of viewing path angle at surface
- REAL_B :: snad2(jppf)  ! Sine nadir angle squared
- REAL_B :: cnad2(jppf)  ! Cos nadir angle squared
- REAL_B :: czen(jppf)   ! Cosine zenith angle
- REAL_B :: czen2(jppf)  ! Cos zenith angle squared
- REAL_B :: szen2(jppf)  ! Sine zenith angle squared
- INTEGER_M :: nstype_d(jppf)   ! Surface type index; 1=sea, 2=land.
- REAL_B    :: surfw(jppf)    ! Surface windspeed m/s
- REAL_B    :: surfw_d(jppf)    ! Surface windspeed m/s
- REAL_B :: ts(jppf)          ! Surface skin temperature in K.
- REAL_B :: emis(jpchpf)      ! Surface emissivity
- REAL_B :: ts_d(jppf)          ! Surface skin temperature in K.
- REAL_B :: emis1_d(jpchpf)      ! Surface emissivity
+ REAL(KIND=JPRB) :: xpath(jppf)  ! Secant of viewing path angle at surface
+ REAL(KIND=JPRB) :: snad2(jppf)  ! Sine nadir angle squared
+ REAL(KIND=JPRB) :: cnad2(jppf)  ! Cos nadir angle squared
+ REAL(KIND=JPRB) :: czen(jppf)   ! Cosine zenith angle
+ REAL(KIND=JPRB) :: czen2(jppf)  ! Cos zenith angle squared
+ REAL(KIND=JPRB) :: szen2(jppf)  ! Sine zenith angle squared
+ INTEGER(KIND=JPIM) :: nstype_d(jppf)   ! Surface type index; 1=sea, 2=land.
+ REAL(KIND=JPRB)    :: surfw(jppf)    ! Surface windspeed m/s
+ REAL(KIND=JPRB)    :: surfw_d(jppf)    ! Surface windspeed m/s
+ REAL(KIND=JPRB) :: ts(jppf)          ! Surface skin temperature in K.
+ REAL(KIND=JPRB) :: emis(jpchpf)      ! Surface emissivity
+ REAL(KIND=JPRB) :: ts_d(jppf)          ! Surface skin temperature in K.
+ REAL(KIND=JPRB) :: emis1_d(jpchpf)      ! Surface emissivity
 
-  REAL_B, INTENT(INOUT), DIMENSION(6,jppf) :: plandfastem
+  REAL(KIND=JPRB), INTENT(INOUT), DIMENSION(6,jppf) :: plandfastem
 
   ! Local parameters:
-  REAL_B, DIMENSION(3,5) ::  zvpol      ! zvpol and zhpol tell emiss
-  REAL_B, DIMENSION(3,5) ::  zhpol      ! how much v and h pol to use
+  REAL(KIND=JPRB), DIMENSION(3,5) ::  zvpol      ! zvpol and zhpol tell emiss
+  REAL(KIND=JPRB), DIMENSION(3,5) ::  zhpol      ! how much v and h pol to use
 
   DATA zvpol / 0.5, 0.0, 0.0, &
                0.0, 0.0, 1.0, &
@@ -107,13 +107,13 @@ use yomlun2 , only : nulout
                0.0, 0.0, 0.0, &
                1.0, 0.0, 0.0 /
   ! Local scalars:
-  INTEGER_M   :: j	        ! channel loop indice
-  INTEGER_M   :: jcof	        ! coefficient loop indice
-  INTEGER_M   :: jcofm1	        ! coefficient loop indice - 1
-  INTEGER_M   :: ichan		! channel number
-  INTEGER_M   :: iprof		! profile number
-  INTEGER_M   :: istype		! surface type  (=1 over ocean)
-  INTEGER_M   :: ipol		! polarisation indice for zvpol and zhpol
+  INTEGER(KIND=JPIM)   :: j	        ! channel loop indice
+  INTEGER(KIND=JPIM)   :: jcof	        ! coefficient loop indice
+  INTEGER(KIND=JPIM)   :: jcofm1	        ! coefficient loop indice - 1
+  INTEGER(KIND=JPIM)   :: ichan		! channel number
+  INTEGER(KIND=JPIM)   :: iprof		! profile number
+  INTEGER(KIND=JPIM)   :: istype		! surface type  (=1 over ocean)
+  INTEGER(KIND=JPIM)   :: ipol		! polarisation indice for zvpol and zhpol
 				! == mpol +1
 				!   1 average of vertical and horizontal
   				!   2 nominal vertical at nadir, rotating 
@@ -122,138 +122,138 @@ use yomlun2 , only : nulout
 				!      with view angle
 				!   4 vertical
   				!   5 horizontal
-  INTEGER_M   :: ifastem_version  ! = 0 for fastem v2, 36 for fastem v1.
-  REAL_B      :: wvnmcm1		! central wavenumber of channel
-  REAL_B      :: freqghz2		! square of frequency
-  REAL_B      :: sec		! secant angle (1/pcc)
-  REAL_B      :: sec2		! square of ...
+  INTEGER(KIND=JPIM)   :: ifastem_version  ! = 0 for fastem v2, 36 for fastem v1.
+  REAL(KIND=JPRB)      :: wvnmcm1		! central wavenumber of channel
+  REAL(KIND=JPRB)      :: freqghz2		! square of frequency
+  REAL(KIND=JPRB)      :: sec		! secant angle (1/pcc)
+  REAL(KIND=JPRB)      :: sec2		! square of ...
 
   ! forward model
-  REAL_B      :: pts_d		! surface temp
-  REAL_B      :: u10mps_d		! 10m wind speed
-  REAL_B      :: tc_d		! surface tem. in Celsius
-  REAL_B      :: tc2_d		! tc square
-  REAL_B      :: tc3_d		! tc cubic
-  REAL_B      :: u10mps2_d		! square of 10m wind speed
-  REAL_B      :: usec_d		! u10mps*sec
+  REAL(KIND=JPRB)      :: pts_d		! surface temp
+  REAL(KIND=JPRB)      :: u10mps_d		! 10m wind speed
+  REAL(KIND=JPRB)      :: tc_d		! surface tem. in Celsius
+  REAL(KIND=JPRB)      :: tc2_d		! tc square
+  REAL(KIND=JPRB)      :: tc3_d		! tc cubic
+  REAL(KIND=JPRB)      :: u10mps2_d		! square of 10m wind speed
+  REAL(KIND=JPRB)      :: usec_d		! u10mps*sec
   ! adjoint
-  REAL_B      :: pts		! surface temp
-  REAL_B      :: u10mps		! 10m wind speed
-  REAL_B      :: tc		! surface tem. in Celsius
-  REAL_B      :: tc2		! tc square
-  REAL_B      :: tc3		! tc cubic
-  REAL_B      :: u10mps2		! square of 10m wind speed
+  REAL(KIND=JPRB)      :: pts		! surface temp
+  REAL(KIND=JPRB)      :: u10mps		! 10m wind speed
+  REAL(KIND=JPRB)      :: tc		! surface tem. in Celsius
+  REAL(KIND=JPRB)      :: tc2		! tc square
+  REAL(KIND=JPRB)      :: tc3		! tc cubic
+  REAL(KIND=JPRB)      :: u10mps2		! square of 10m wind speed
 
   ! double Debye formula variables
   ! forward model
-  REAL_B      :: tau1_d		! 1st relaxation frequency
-  REAL_B      :: tau2_d		! 2nd relaxation frequency
-  REAL_B      :: del1_d		! intermediate Debye variable
-  REAL_B      :: del2_d		! intermediate Debye variable
-  REAL_B      :: einf_real_d	! Debye parameter Epsilon infinity
-  REAL_B      :: den1_d		! intermediate Debye variable
-  REAL_B      :: den2_d		! intermediate Debye variable
-  REAL_B      :: den21_d		! intermediate Debye variable
-  REAL_B      :: den22_d		! intermediate Debye variable
-  REAL_B      :: perm_real_d	! permittivity (real part)
-  REAL_B      :: perm_imag_d	! permittivity (imaginary part)
-  REAL_B      :: perm_real1_d	!    .... real part
-  REAL_B      :: perm_real2_d	!    .... real part
-  REAL_B      :: perm_imag1_d	!    .... imaginary part
-  REAL_B      :: perm_imag2_d	!    .... imaginary part
-  REAL_B      :: rverts_d		! flat specular reflectivity (vertical)
-  REAL_B      :: rhorzs_d		! flat specular reflectivity (horizontal)
-  REAL_B      :: rvertsr_d		!    .... real part
-  REAL_B      :: rvertsi_d		!    .... imaginary part
-  REAL_B      :: rhorzsr_d		!    .... real part
-  REAL_B      :: rhorzsi_d		!    .... imaginary part
+  REAL(KIND=JPRB)      :: tau1_d		! 1st relaxation frequency
+  REAL(KIND=JPRB)      :: tau2_d		! 2nd relaxation frequency
+  REAL(KIND=JPRB)      :: del1_d		! intermediate Debye variable
+  REAL(KIND=JPRB)      :: del2_d		! intermediate Debye variable
+  REAL(KIND=JPRB)      :: einf_real_d	! Debye parameter Epsilon infinity
+  REAL(KIND=JPRB)      :: den1_d		! intermediate Debye variable
+  REAL(KIND=JPRB)      :: den2_d		! intermediate Debye variable
+  REAL(KIND=JPRB)      :: den21_d		! intermediate Debye variable
+  REAL(KIND=JPRB)      :: den22_d		! intermediate Debye variable
+  REAL(KIND=JPRB)      :: perm_real_d	! permittivity (real part)
+  REAL(KIND=JPRB)      :: perm_imag_d	! permittivity (imaginary part)
+  REAL(KIND=JPRB)      :: perm_real1_d	!    .... real part
+  REAL(KIND=JPRB)      :: perm_real2_d	!    .... real part
+  REAL(KIND=JPRB)      :: perm_imag1_d	!    .... imaginary part
+  REAL(KIND=JPRB)      :: perm_imag2_d	!    .... imaginary part
+  REAL(KIND=JPRB)      :: rverts_d		! flat specular reflectivity (vertical)
+  REAL(KIND=JPRB)      :: rhorzs_d		! flat specular reflectivity (horizontal)
+  REAL(KIND=JPRB)      :: rvertsr_d		!    .... real part
+  REAL(KIND=JPRB)      :: rvertsi_d		!    .... imaginary part
+  REAL(KIND=JPRB)      :: rhorzsr_d		!    .... real part
+  REAL(KIND=JPRB)      :: rhorzsi_d		!    .... imaginary part
   !
-  REAL_B      :: expu_d           ! wind term for small scale corr.
-  REAL_B      :: xcorr1_d		! correction small scale (Bragg scattering)
-  REAL_B      :: rv_d		! modifyed reflectivity
-  REAL_B      :: rh_d		! modifyed reflectivity
-  REAL_B      :: evert_d		! vertical emissivity
-  REAL_B      :: ehorz_d		! horizontal emissivity
-  REAL_B      :: evertr_d		! effective rough ocean emissivity (vert.)
-  REAL_B      :: ehorzr_d		! effective rough ocean emissivity (horiz.)
-  REAL_B      :: ffoam_d		! fractional foam coverage
-  REAL_B      :: opdpsfc_d        ! surface to space optical depth
-  REAL_B      :: zroughv_d        ! ratio of cos of effective to zenith angles (vert) 
-  REAL_B      :: zroughh_d        ! ratio of cos of effective to zenith angles (horz) 
-  REAL_B      :: rvert_d		! reflectivity (vert.)
-  REAL_B      :: rhorz_d		! reflectivity (horiz.)
-  REAL_B      :: zreflmodv_d	! reflectivity decrease factor (horiz.)
-  REAL_B      :: zreflmodh_d	! reflectivity decrease factor (vert.)
-  REAL_B      :: variance_d       ! wave slope variance
-  REAL_B      :: variance_s       ! stored value of unnormalised variance
-  REAL_B      :: varm_d		! maximum wave slope variance
+  REAL(KIND=JPRB)      :: expu_d           ! wind term for small scale corr.
+  REAL(KIND=JPRB)      :: xcorr1_d		! correction small scale (Bragg scattering)
+  REAL(KIND=JPRB)      :: rv_d		! modifyed reflectivity
+  REAL(KIND=JPRB)      :: rh_d		! modifyed reflectivity
+  REAL(KIND=JPRB)      :: evert_d		! vertical emissivity
+  REAL(KIND=JPRB)      :: ehorz_d		! horizontal emissivity
+  REAL(KIND=JPRB)      :: evertr_d		! effective rough ocean emissivity (vert.)
+  REAL(KIND=JPRB)      :: ehorzr_d		! effective rough ocean emissivity (horiz.)
+  REAL(KIND=JPRB)      :: ffoam_d		! fractional foam coverage
+  REAL(KIND=JPRB)      :: opdpsfc_d        ! surface to space optical depth
+  REAL(KIND=JPRB)      :: zroughv_d        ! ratio of cos of effective to zenith angles (vert) 
+  REAL(KIND=JPRB)      :: zroughh_d        ! ratio of cos of effective to zenith angles (horz) 
+  REAL(KIND=JPRB)      :: rvert_d		! reflectivity (vert.)
+  REAL(KIND=JPRB)      :: rhorz_d		! reflectivity (horiz.)
+  REAL(KIND=JPRB)      :: zreflmodv_d	! reflectivity decrease factor (horiz.)
+  REAL(KIND=JPRB)      :: zreflmodh_d	! reflectivity decrease factor (vert.)
+  REAL(KIND=JPRB)      :: variance_d       ! wave slope variance
+  REAL(KIND=JPRB)      :: variance_s       ! stored value of unnormalised variance
+  REAL(KIND=JPRB)      :: varm_d		! maximum wave slope variance
   ! additional land surface emissivity model parameters
-  REAL_B      :: perm_static_d    ! static land permittivity
-  REAL_B      :: perm_infinite_d  ! infinite frequency land permittivity
-  REAL_B      :: freqr_d          ! relaxation frequency land
-  REAL_B      :: small_rough_d    ! small scale roughness
-  REAL_B      :: large_rough_d    ! large scale roughness
-  REAL_B      :: qdepol_d         ! depolarisation
-  REAL_B      :: delta_d          ! intermediate roughness parameter
-  REAL_B      :: delta2_d         ! intermediate roughness parameter
-  REAL_B      :: frat_d           ! ratio of frequency to relaxation frequency
-  REAL_B      :: frat2_d          ! frat squared
+  REAL(KIND=JPRB)      :: perm_static_d    ! static land permittivity
+  REAL(KIND=JPRB)      :: perm_infinite_d  ! infinite frequency land permittivity
+  REAL(KIND=JPRB)      :: freqr_d          ! relaxation frequency land
+  REAL(KIND=JPRB)      :: small_rough_d    ! small scale roughness
+  REAL(KIND=JPRB)      :: large_rough_d    ! large scale roughness
+  REAL(KIND=JPRB)      :: qdepol_d         ! depolarisation
+  REAL(KIND=JPRB)      :: delta_d          ! intermediate roughness parameter
+  REAL(KIND=JPRB)      :: delta2_d         ! intermediate roughness parameter
+  REAL(KIND=JPRB)      :: frat_d           ! ratio of frequency to relaxation frequency
+  REAL(KIND=JPRB)      :: frat2_d          ! frat squared
 
   ! adjoint
-  REAL_B      :: tau1		! 1st relaxation frequency
-  REAL_B      :: tau2		! 2nd relaxation frequency
-  REAL_B      :: del1		! intermediate Debye variable
-  REAL_B      :: del2		! intermediate Debye variable
-  REAL_B      :: einf_real	! Debye parameter Epsilon infinity
-  REAL_B      :: fen		! intermediate Debye variable
-  REAL_B      :: fen2		! intermediate Debye variable
-  REAL_B      :: perm_real	! permittivity (real part)
-  REAL_B      :: perm_imag	! permittivity (imaginary part)
-  REAL_B      :: perm_real1	!    .... real part
-  REAL_B      :: perm_real2	!    .... real part
-  REAL_B      :: perm_imag1	!    .... imaginary part
-  REAL_B      :: perm_imag2	!    .... imaginary part
-  REAL_B      :: rverts		! flat specular reflectivity (vertical)
-  REAL_B      :: rhorzs		! flat specular reflectivity (horizontal)
-  REAL_B      :: rvertsr		!    .... real part
-  REAL_B      :: rvertsi		!    .... imaginary part
-  REAL_B      :: rhorzsr		!    .... real part
-  REAL_B      :: rhorzsi		!    .... imaginary part
+  REAL(KIND=JPRB)      :: tau1		! 1st relaxation frequency
+  REAL(KIND=JPRB)      :: tau2		! 2nd relaxation frequency
+  REAL(KIND=JPRB)      :: del1		! intermediate Debye variable
+  REAL(KIND=JPRB)      :: del2		! intermediate Debye variable
+  REAL(KIND=JPRB)      :: einf_real	! Debye parameter Epsilon infinity
+  REAL(KIND=JPRB)      :: fen		! intermediate Debye variable
+  REAL(KIND=JPRB)      :: fen2		! intermediate Debye variable
+  REAL(KIND=JPRB)      :: perm_real	! permittivity (real part)
+  REAL(KIND=JPRB)      :: perm_imag	! permittivity (imaginary part)
+  REAL(KIND=JPRB)      :: perm_real1	!    .... real part
+  REAL(KIND=JPRB)      :: perm_real2	!    .... real part
+  REAL(KIND=JPRB)      :: perm_imag1	!    .... imaginary part
+  REAL(KIND=JPRB)      :: perm_imag2	!    .... imaginary part
+  REAL(KIND=JPRB)      :: rverts		! flat specular reflectivity (vertical)
+  REAL(KIND=JPRB)      :: rhorzs		! flat specular reflectivity (horizontal)
+  REAL(KIND=JPRB)      :: rvertsr		!    .... real part
+  REAL(KIND=JPRB)      :: rvertsi		!    .... imaginary part
+  REAL(KIND=JPRB)      :: rhorzsr		!    .... real part
+  REAL(KIND=JPRB)      :: rhorzsi		!    .... imaginary part
   !
-  REAL_B      :: xcorr1		! correction small scale (Bragg scattering)
-  REAL_B      :: rv		! modifyed reflectivity
-  REAL_B      :: rh		! modifyed reflectivity
-  REAL_B      :: evertr		! effective rough ocean emissivity (vert.)
-  REAL_B      :: ehorzr		! effective rough ocean emissivity (horiz.)
-  REAL_B      :: evert		! polarised emissivity (vert.)
-  REAL_B      :: ehorz		! polarised emissivity (horiz.)
-  REAL_B      :: ffoam		! fractional foam coverage
-  REAL_B      :: opdpsfc		! surface to space optical depth
-  REAL_B      :: zroughv          ! ratio of cos of effective to zenith angles (vert) 
-  REAL_B      :: zroughh          ! ratio of cos of effective to zenith angles (horz) 
-  REAL_B      :: rvert		! reflectivity (vert.)
-  REAL_B      :: rhorz		! reflectivity (horiz.)
-  REAL_B      :: zreflmodv	! reflectivity decrease factor (horiz.)
-  REAL_B      :: zreflmodh	! reflectivity decrease factor (vert.)
-  REAL_B      :: variance		! wave slope variance
-  REAL_B      :: varm		! maximum wave slope variance
+  REAL(KIND=JPRB)      :: xcorr1		! correction small scale (Bragg scattering)
+  REAL(KIND=JPRB)      :: rv		! modifyed reflectivity
+  REAL(KIND=JPRB)      :: rh		! modifyed reflectivity
+  REAL(KIND=JPRB)      :: evertr		! effective rough ocean emissivity (vert.)
+  REAL(KIND=JPRB)      :: ehorzr		! effective rough ocean emissivity (horiz.)
+  REAL(KIND=JPRB)      :: evert		! polarised emissivity (vert.)
+  REAL(KIND=JPRB)      :: ehorz		! polarised emissivity (horiz.)
+  REAL(KIND=JPRB)      :: ffoam		! fractional foam coverage
+  REAL(KIND=JPRB)      :: opdpsfc		! surface to space optical depth
+  REAL(KIND=JPRB)      :: zroughv          ! ratio of cos of effective to zenith angles (vert) 
+  REAL(KIND=JPRB)      :: zroughh          ! ratio of cos of effective to zenith angles (horz) 
+  REAL(KIND=JPRB)      :: rvert		! reflectivity (vert.)
+  REAL(KIND=JPRB)      :: rhorz		! reflectivity (horiz.)
+  REAL(KIND=JPRB)      :: zreflmodv	! reflectivity decrease factor (horiz.)
+  REAL(KIND=JPRB)      :: zreflmodh	! reflectivity decrease factor (vert.)
+  REAL(KIND=JPRB)      :: variance		! wave slope variance
+  REAL(KIND=JPRB)      :: varm		! maximum wave slope variance
   ! additional land surface emissivity model parameters
-  REAL_B      :: perm_static      ! static land permittivity
-  REAL_B      :: perm_infinite    ! infinite frequency land permittivity
-  REAL_B      :: freqr            ! relaxation frequency land
-  REAL_B      :: small_rough      ! small scale roughness
-  REAL_B      :: large_rough      ! large scale roughness
-  REAL_B      :: qdepol           ! depolarisation
-  REAL_B      :: den1             ! fen2 plus one
-  REAL_B      :: delta            ! intermediate roughness parameter
-  REAL_B      :: delta2           ! intermediate roughness parameter
-  REAL_B      :: frat             ! ratio of frequency to relaxation frequency
-  REAL_B      :: frat2            ! frat squared
+  REAL(KIND=JPRB)      :: perm_static      ! static land permittivity
+  REAL(KIND=JPRB)      :: perm_infinite    ! infinite frequency land permittivity
+  REAL(KIND=JPRB)      :: freqr            ! relaxation frequency land
+  REAL(KIND=JPRB)      :: small_rough      ! small scale roughness
+  REAL(KIND=JPRB)      :: large_rough      ! large scale roughness
+  REAL(KIND=JPRB)      :: qdepol           ! depolarisation
+  REAL(KIND=JPRB)      :: den1             ! fen2 plus one
+  REAL(KIND=JPRB)      :: delta            ! intermediate roughness parameter
+  REAL(KIND=JPRB)      :: delta2           ! intermediate roughness parameter
+  REAL(KIND=JPRB)      :: frat             ! ratio of frequency to relaxation frequency
+  REAL(KIND=JPRB)      :: frat2            ! frat squared
 
-  REAL_B :: freqghz     ! Observation frequency in ghz
-  REAL_B :: pcc         ! Cosine of zenith angle
-  REAL_B :: pc2         ! Square cosine of zenith angle
-  REAL_B :: ps2         ! Square sine of zenith angle
+  REAL(KIND=JPRB) :: freqghz     ! Observation frequency in ghz
+  REAL(KIND=JPRB) :: pcc         ! Cosine of zenith angle
+  REAL(KIND=JPRB) :: pc2         ! Square cosine of zenith angle
+  REAL(KIND=JPRB) :: ps2         ! Square sine of zenith angle
 
   ! FASTEM complex variables
   ! forward model
@@ -270,26 +270,26 @@ use yomlun2 , only : nulout
   COMPLEX :: rhth		! ..
 
   ! Local arrays:
-  REAL_B, DIMENSION(9)          :: zx_d	!  ..........
-  REAL_B, DIMENSION(9)          :: zx	!  ..........
-  REAL_B, DIMENSION(knchpf) :: zc1	! large scale correction 
-  REAL_B, DIMENSION(knchpf) :: zc2	! intermediate arrays
-  REAL_B, DIMENSION(knchpf) :: zc3	!  .. 1 to 12 ........
-  REAL_B, DIMENSION(knchpf) :: zc4
-  REAL_B, DIMENSION(knchpf) :: zc5
-  REAL_B, DIMENSION(knchpf) :: zc6
-  REAL_B, DIMENSION(knchpf) :: zc7
-  REAL_B, DIMENSION(knchpf) :: zc8
-  REAL_B, DIMENSION(knchpf) :: zc9
-  REAL_B, DIMENSION(knchpf) :: zc10
-  REAL_B, DIMENSION(knchpf) :: zc11
-  REAL_B, DIMENSION(knchpf) :: zc12	!  ..........
+  REAL(KIND=JPRB), DIMENSION(9)          :: zx_d	!  ..........
+  REAL(KIND=JPRB), DIMENSION(9)          :: zx	!  ..........
+  REAL(KIND=JPRB), DIMENSION(knchpf) :: zc1	! large scale correction 
+  REAL(KIND=JPRB), DIMENSION(knchpf) :: zc2	! intermediate arrays
+  REAL(KIND=JPRB), DIMENSION(knchpf) :: zc3	!  .. 1 to 12 ........
+  REAL(KIND=JPRB), DIMENSION(knchpf) :: zc4
+  REAL(KIND=JPRB), DIMENSION(knchpf) :: zc5
+  REAL(KIND=JPRB), DIMENSION(knchpf) :: zc6
+  REAL(KIND=JPRB), DIMENSION(knchpf) :: zc7
+  REAL(KIND=JPRB), DIMENSION(knchpf) :: zc8
+  REAL(KIND=JPRB), DIMENSION(knchpf) :: zc9
+  REAL(KIND=JPRB), DIMENSION(knchpf) :: zc10
+  REAL(KIND=JPRB), DIMENSION(knchpf) :: zc11
+  REAL(KIND=JPRB), DIMENSION(knchpf) :: zc12	!  ..........
   ! forward model
-  REAL_B, DIMENSION(knchpf) :: xcorr21_d	! large scale correction
-  REAL_B, DIMENSION(knchpf) :: xcorr22_d	! large scale correction
+  REAL(KIND=JPRB), DIMENSION(knchpf) :: xcorr21_d	! large scale correction
+  REAL(KIND=JPRB), DIMENSION(knchpf) :: xcorr22_d	! large scale correction
   ! adjoint
-  REAL_B, DIMENSION(knchpf) :: xcorr21	! large scale correction
-  REAL_B, DIMENSION(knchpf) :: xcorr22	! large scale correction
+  REAL(KIND=JPRB), DIMENSION(knchpf) :: xcorr21	! large scale correction
+  REAL(KIND=JPRB), DIMENSION(knchpf) :: xcorr22	! large scale correction
   !- End of header ------------------------------------------------------
   !
 

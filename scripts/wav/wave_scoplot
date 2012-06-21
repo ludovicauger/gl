@@ -65,7 +65,7 @@ fsprefix=""
 if [ $fctype = SF ] ; then
   streamf="STREAMF=SF,"
   diag="DIAGNOSTIC=1,"
-  iter="ITERATION=3,"
+  iter="ITERATION=$SENSITER,"
   fsprefix="/sens"
 fi
 
@@ -177,7 +177,7 @@ set +v
 
 plotname=${expver1}_${expver2}_scores
 
-gksplot -f ps -d ps -p a4 -n -j $plotname -u $OWNER ps || {
+lpr -Pps_oa -C $OWNER -J $plotname ps || {
   echo "ERROR creating hardcopy output ..."
   cd $TROOT
   /bin/rm -rf $TMPDIR || true

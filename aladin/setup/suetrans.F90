@@ -12,7 +12,6 @@ SUBROUTINE SUETRANS
 !     --------------------
 !        Called by SU0YOMB.
 
-
 !     Externals.
 !     ----------
 !        SETUP_TRANS0 - basic initialization
@@ -31,11 +30,11 @@ SUBROUTINE SUETRANS
 !        Original : 01-04-18
 !        02-04-11 A. Bogatchev: Passing of TCDIS to transform package
 !        03-04-25 A. Bogatchev: Introducing LMPOFF and LERADI after CY26
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULERR   ,NULNAM
 USE YOMCT0   , ONLY : NPRGPNS  ,NPRGPEW  ,NPRTRW  ,NPRINTLEV,LMPOFF
@@ -48,7 +47,8 @@ USE YEMDYN   , ONLY   : TCDIS
 USE TPM_GEN  , ONLY   : NMAX_RESOL
 IMPLICIT NONE
 
-INTEGER_M :: IMAX_RESOL,IPROMATR
+INTEGER(KIND=JPIM) :: IMAX_RESOL,IPROMATR
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "namtrans.h"
 
@@ -57,8 +57,11 @@ INTERFACE
 #include "esetup_trans.h"
 END INTERFACE
 
+#include "posnam.intfb.h"
+
 !      -----------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUETRANS',0,ZHOOK_HANDLE)
 IMAX_RESOL = 1
 
 !GM Increase max number of grids if ecmwf radiation
@@ -72,11 +75,12 @@ READ(NULNAM,NAMTRANS)
 WRITE(NULOUT,*)'SUETRANS:IMAX_RESOL=',IMAX_RESOL,' IPROMATR = ',IPROMATR
 
 CALL SETUP_TRANS0(KOUT=NULOUT,KERR=NULERR,KPRGPNS=NPRGPNS,&
-   & KPRGPEW=NPRGPEW,KPRTRW=NPRTRW,KPRINTLEV=NPRINTLEV,KMAX_RESOL=IMAX_RESOL,&
-   & KPROMATR=IPROMATR,KCOMBFLEN=NCOMBFLEN,LDIMP=LIMP,&
-   & LDMPOFF=LMPOFF)
+ & KPRGPEW=NPRGPEW,KPRTRW=NPRTRW,KPRINTLEV=NPRINTLEV,KMAX_RESOL=IMAX_RESOL,&
+ & KPROMATR=IPROMATR,KCOMBFLEN=NCOMBFLEN,LDIMP=LIMP,&
+ & LDMPOFF=LMPOFF)  
 CALL ESETUP_TRANS(KMSMAX=NMSMAX,KSMAX=NSMAX,KDGL=NDGLG,KLOEN=NLOENG(1:NDGLG),&
-   & LDSPLIT=LSPLIT,KAPSETS=NAPSETS,KTMAX=NTMAX,KDGUX=NDGUXG,PEXWN=EXWN,PEYWN=EYWN,PTCDIS=TCDIS)  
+ & LDSPLIT=LSPLIT,KAPSETS=NAPSETS,KTMAX=NTMAX,KDGUX=NDGUXG,PEXWN=EXWN,PEYWN=EYWN,PTCDIS=TCDIS)    
+IF (LHOOK) CALL DR_HOOK('SUETRANS',1,ZHOOK_HANDLE)
 
 !      -----------------------------------------------------------------
 

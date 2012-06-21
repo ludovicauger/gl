@@ -1,0 +1,127 @@
+# monmeans_clim.met
+#
+# metview script called by monmeans_clim to retrieve climate run
+# variables and make monthly means
+#
+# run as: metview3 -b monmeans_clim.met e9va 19871101 pl jun87
+#
+# Martin Koehler
+#--------------------------------------------------------------#
+
+# argument list processing:
+
+args = arguments()
+print("parameters: ", args)
+expv    = args[1]    # experiment ID (e.g. e9va)
+dat     = args[2]    # initial date  (e.g. 19870501 or 19871101)
+levtype = args[3]    # level type (ml=model levels, pl=pressure levels)
+mon     = args[4]    # month (jun87, jul87, aug87, dec87, jan88 or feb88)
+
+# setup
+
+tim     = 12
+fname   = "mmean_"&expv&".grb"
+
+if mon = "jun87" or mon = "dec87" then 
+  stepf = 720
+  stepl = 1440 
+end if
+if mon = "jul87" or mon = "jan88" then 
+  stepf = 1440
+  stepl = 2160
+end if
+if mon = "aug87" or mon = "feb88" then 
+  stepf = 2160
+  stepl = 2880
+end if
+int=24
+
+if levtype = "ml" then
+  variables = ["q", "clwc", "ciwc", "cc", "T", "u", "v", "w"]
+  nvar      = 8
+  levelist  = [1,"to",60]
+  nlev=60
+else
+  variables = ["q", "R", "Z", "T", "u", "v", "w"]
+  nvar      = 7
+# levelist  = [1,2,3,5,7,10,20,30,50,70,100,200,250,300,400,500,600,700,800,850,900,925,950,975,1000] #climate
+# nlev      = 25
+  levelist  = [1,2,3,5,7,10,20,30,50,70,100,200,250,300,400,500,600,700,850,925,1000] #consensus (climate&ERA40)
+  nlev      = 21
+end if
+
+# get steps
+
+steps=[]
+nsteps=((stepl-stepf)/int)+1
+for j=1 to nsteps do
+	a=list(stepf+(j-1)*int)
+	steps=steps&a
+end for
+
+print ("Date ", dat, " TIME ", tim, " Month ", mon, " Steps ", stepf, " to ", stepl)
+print ("Steps ", steps)
+print ("Levels ", levelist)
+
+# retrieve
+
+if levtype = "ml" then
+  print ("retrieving lnsp for exp ", expv)		
+  lnsp = retrieve(
+		class	:	"rd",
+		type	:	"fc",
+		expver	:	expv,
+		levtype	:	levtype,
+		levelist:	[1],
+		repres	:	"sh",
+		param	:	"lnsp",
+		date	:	dat,
+		time    :       tim,
+		step	:	steps,
+                grid    :       [2.5,2.5]
+		)
+end if
+
+print ("retrieving ",variables," on level type ", levtype, " for exp ", expv)
+vardata = retrieve(
+ 		class	:	"rd",
+ 		type	:	"fc",
+ 		expver	:	expv,
+ 		levtype	:	levtype,
+ 		levelist:	levelist,
+ 		param	:	variables,
+ 		date	:	dat,
+         	time    :       tim,
+ 		step	:	steps,
+                grid    :       [2.5,2.5]
+ 		)
+
+# mean & save
+
+nfld = nvar * nlev
+meanvar = average_new(vardata,nfld,nsteps)
+if levtype = "ml" then
+  meanlnsp   = mean(lnsp)
+  meanfields = meanvar&meanlnsp
+else
+  meanfields = meanvar
+end if
+
+print ("Writing Output: ", fname)
+write(fname,meanfields)
+
+#--------------------------------------------------------------#
+
+function average_new(fields,nlev,nsteps)
+	for i=1 to nlev do
+		onelev=fields[i,i+((nsteps-1)*nlev),nlev]
+		meanlev=mean(onelev)
+		if i=1 then
+			meanall=meanlev
+		else
+			meanall=meanall & meanlev
+		end if		
+	end for
+	return meanall
+end average_new
+

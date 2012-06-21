@@ -1,6 +1,7 @@
-SUBROUTINE ESPTRLCZ(PVIN,KWTRMIN,KWTRMAX)
+SUBROUTINE ESPTRLCZ(YD_PVIN,KWTRMIN,KWTRMAX)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMGRB, ONLY: NGRBSP2, NGRBSP3
 USE YOMLAP, ONLY: NVALUE
@@ -12,14 +13,12 @@ USE CONTROL_VECTORS
 
 !**** *ESPTRLCZ*
 
-
 !     Purpose.
 !     --------
 !           Truncate a spectral state vector.
 !       ESPTRLCZ replaces ESPTRLCZTL and ESPTRLCZAD which were identical.
 !       This version is local and does not require global communication
 !       before or after being called...
-!
 
 !**   Interface.
 !     ----------
@@ -52,56 +51,60 @@ USE CONTROL_VECTORS
 !     Modifications.
 !     --------------
 !        Original : 03-03-26
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
-TYPE(control_vector) :: PVIN
-INTEGER_M :: KWTRMIN, KWTRMAX
-TYPE(spectral_field) :: zspec
-INTEGER_M :: jf, jm, im, js, len, jnm, in, ikstar
+TYPE(CONTROL_VECTOR)               :: YD_PVIN ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM),INTENT(IN)    :: KWTRMIN 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KWTRMAX 
+TYPE(spectral_field) :: YL_ZSPEC
+INTEGER(KIND=JPIM) :: jf, im, jnm, in, ikstar
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fkstar.h"
 
 !     ------------------------------------------------------------------
 
-CALL allocate_spec(zspec,pvin%nsmax,pvin%nmsmax,pvin%ns3d,pvin%ns2d,pvin%ns1d,NGRBSP3,NGRBSP2)
-zspec=pvin%initcv(:)
+IF (LHOOK) CALL DR_HOOK('ESPTRLCZ',0,ZHOOK_HANDLE)
+CALL allocate_spec(YL_ZSPEC,YD_PVIN%nsmax,YD_PVIN%nmsmax,YD_PVIN%ns3d,YD_PVIN%ns2d,YD_PVIN%ns1d,NGRBSP3,NGRBSP2)
+YL_ZSPEC=YD_PVIN%initcv(:)
 
 !     ------------------------------------------------------------------
 
-DO jf=1,zspec%ns3d
-  DO jnm=1,zspec%nspec2
+DO jf=1,YL_ZSPEC%ns3d
+  DO jnm=1,YL_ZSPEC%nspec2
     im=MVALUE(jnm)
     in=NVALUE(jnm)
-    ikstar=FKSTAR(in,im,zspec%nsmax,zspec%nmsmax)
+    ikstar=FKSTAR(in,im,YL_ZSPEC%nsmax,YL_ZSPEC%nmsmax)
     IF (ikstar>=KWTRMIN .AND. ikstar<=KWTRMAX) THEN
-      zspec%sp3d(:,jnm,jf) = _ZERO_
+      YL_ZSPEC%sp3d(:,jnm,jf) = 0.0_JPRB
     ENDIF
   ENDDO
 ENDDO
 
-DO jf=1,zspec%ns2d
-  DO jnm=1,zspec%nspec2
+DO jf=1,YL_ZSPEC%ns2d
+  DO jnm=1,YL_ZSPEC%nspec2
     im=MVALUE(jnm)
     in=NVALUE(jnm)
-    ikstar=FKSTAR(in,im,zspec%nsmax,zspec%nmsmax)
+    ikstar=FKSTAR(in,im,YL_ZSPEC%nsmax,YL_ZSPEC%nmsmax)
     IF (ikstar>=KWTRMIN .AND. ikstar<=KWTRMAX) THEN
-      zspec%sp2d(jnm,jf) = _ZERO_
+      YL_ZSPEC%sp2d(jnm,jf) = 0.0_JPRB
     ENDIF
   ENDDO
 ENDDO
 
-pvin%initcv(:)=zspec
+YD_PVIN%initcv(:)=YL_ZSPEC
 
 IF (KWTRMIN > 0) THEN
-  DO jf=1,zspec%ns1d
-    zspec%sp1d(:,jf) = _ZERO_
+  DO jf=1,YL_ZSPEC%ns1d
+    YL_ZSPEC%sp1d(:,jf) = 0.0_JPRB
   ENDDO
-  IF (pvin%lam1d) pvin%lamcv(:) = _ZERO_
+  IF (YD_PVIN%lam1d) YD_PVIN%lamcv(:) = 0.0_JPRB
 ENDIF
 
-CALL DEALLOCATE_SPEC(zspec)
+CALL DEALLOCATE_SPEC(YL_ZSPEC)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('ESPTRLCZ',1,ZHOOK_HANDLE)
 END SUBROUTINE ESPTRLCZ

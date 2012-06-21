@@ -6,9 +6,12 @@ DESCRIPTION
 
 %end
 %include <qsub.h>
-# QSUB -lT 1000
-# QSUB -lt 990
-# QSUB -lM 400Mb 
+# QSUB -lT 3000
+# QSUB -lt 2990
+# QSUB -lM 900Mb 
+# QSUB -lm 900Mb
+# QSUB -ld 900Mb
+# QSUB -lw 900Mb
 
 [[ $ARCH != sgimips ]]  &&  TMPDIR=$MRFSDIR
 cd $TMPDIR

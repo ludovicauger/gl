@@ -33,54 +33,42 @@ SUBROUTINE THIPERR(PLEV1,PLEV2,KOBTYP,KCDTYP,PLAT,PLON,POBTIM,PWEIGHT,PERERR)
 !     METHOD
 !     ------
 
-
 !**   HISTORY
 !     -------
 
-
 !-----------------------------------------------------------------------
 
-
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMANCS  , ONLY : RMDI
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KCDTYP
-INTEGER_M :: KOBTYP
-
-!     DUMMY REAL SCALARS
-REAL_B :: PERERR
-REAL_B :: PLAT
-REAL_B :: PLEV1
-REAL_B :: PLEV2
-REAL_B :: PLON
-REAL_B :: POBTIM
-REAL_B :: PWEIGHT
-
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZPERER2
-
-
+REAL(KIND=JPRB)                  :: PLEV1 ! Argument NOT used
+REAL(KIND=JPRB)                  :: PLEV2 ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KOBTYP ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KCDTYP ! Argument NOT used
+REAL(KIND=JPRB)                  :: PLAT ! Argument NOT used
+REAL(KIND=JPRB)                  :: PLON ! Argument NOT used
+REAL(KIND=JPRB)                  :: POBTIM ! Argument NOT used
+REAL(KIND=JPRB)                  :: PWEIGHT ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PERERR 
+REAL(KIND=JPRB) :: ZPERER2
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*
 
 !        1.       THICKNESS PERSISTENCE ERROR (TERM 2)
 !                 ------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('THIPERR',0,ZHOOK_HANDLE)
 ZPERER2 = RMDI
-
 
 !-----------------------------------------------------------------------
 
 !*       2.       DEFINE WEIGHT (IT IS AN INPUT ARGUMENT NOW)
 !                 ------------------------------------------
-
 
 !*
 !-----------------------------------------------------------------------
@@ -101,5 +89,5 @@ PERERR  =  RMDI
 !        5.       RETURN
 !                 ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('THIPERR',1,ZHOOK_HANDLE)
 END SUBROUTINE THIPERR

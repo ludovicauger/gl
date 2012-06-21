@@ -1,11 +1,11 @@
 SUBROUTINE LATTE_DEF( &
-                 ! --- INPUT --------------------------------------------------
-                 & KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN &
-                 &,PUT0L,PVT0L,PVORT0,PDIVT0 &
-                 ! --- OUTPUT -------------------------------------------------
-                 &,PB1_DEF0,PB2_DEF0 &
-                 ! --- INPUT-TEST ---------------------------------------------
-                 &,CDLOCK)
+ ! --- INPUT --------------------------------------------------
+ & KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,&
+ & PUT0L,PVT0L,PVORT0,PDIVT0,&
+ ! --- OUTPUT -------------------------------------------------
+ & PB1_DEF0,PB2_DEF0,&
+ ! --- INPUT-TEST ---------------------------------------------
+ & CDLOCK)  
 
 #ifdef DOC
 !**** *LATTE_DEF*   Semi-Lagrangian scheme.
@@ -69,9 +69,11 @@ SUBROUTINE LATTE_DEF( &
 !     Modifications.
 !     --------------
 !        Modified 03-08-19 by F. Vana : horizontal flow deformation for SLHD
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0  , ONLY : LTWOTL
 USE YOMDYN  , ONLY : SLHDB    ,SLHDD0
@@ -81,33 +83,33 @@ USE YOMDYN  , ONLY : SLHDB    ,SLHDD0
 IMPLICIT NONE
 
 ! * INPUT:
-INTEGER_M,INTENT(IN) ::  KPROMA
-INTEGER_M,INTENT(IN) ::  KSTART
-INTEGER_M,INTENT(IN) ::  KPROF
-INTEGER_M,INTENT(IN) ::  KFLEV
-INTEGER_M,INTENT(IN) ::  KFLSA
-INTEGER_M,INTENT(IN) ::  KFLEN
-REAL_B,INTENT(IN) ::  PUT0L(KPROMA,KFLEV)
-REAL_B,INTENT(IN) ::  PVT0L(KPROMA,KFLEV)
-REAL_B,INTENT(IN) ::  PVORT0(KPROMA,KFLEV)
-REAL_B,INTENT(IN) ::  PDIVT0(KPROMA,KFLEV)
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLSA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEN 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT0L(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT0L(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVORT0(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIVT0(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB1_DEF0(KPROMA,KFLSA:KFLEN) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB2_DEF0(KPROMA,KFLEV) 
+CHARACTER(LEN=9)  ,INTENT(IN)    :: CDLOCK 
 ! * OUTPUT:
-REAL_B,INTENT(OUT) ::  PB1_DEF0(KPROMA,KFLSA:KFLEN)
-REAL_B,INTENT(OUT) ::  PB2_DEF0(KPROMA,KFLEV)
-
 ! * INPUT-TEST:
-CHARACTER*9,INTENT(IN) :: CDLOCK
-
 !     -------------------------------------------------------
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: JLEV,JROF
+INTEGER(KIND=JPIM) :: JLEV,JROF
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
+IF (LHOOK) CALL DR_HOOK('LATTE_DEF',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'LATTE_DEF') CALL ABOR1('LATTE_DEF: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -117,11 +119,11 @@ IF(CDLOCK /= 'LATTE_DEF') CALL ABOR1('LATTE_DEF: BAD NUMBER OF ARGUMENTS!')
 DO JLEV=1,KFLEV
   DO JROF=KSTART,KPROF
     PB1_DEF0(JROF,JLEV)=  SQRT( &
-     &(_TWO_ * PUT0L(JROF,JLEV) - PDIVT0(JROF,JLEV))**2 + &
-     &(_TWO_ * PVT0L(JROF,JLEV) - PVORT0(JROF,JLEV))**2 &
-     & )
+     & (2.0_JPRB * PUT0L(JROF,JLEV) - PDIVT0(JROF,JLEV))**2 + &
+     & (2.0_JPRB * PVT0L(JROF,JLEV) - PVORT0(JROF,JLEV))**2 &
+     & )  
     PB1_DEF0(JROF,JLEV)= PB1_DEF0(JROF,JLEV)* &
-     & ( MAX(_ONE_,PB1_DEF0(JROF,JLEV)/SLHDD0) )**SLHDB
+     & ( MAX(1.0_JPRB,PB1_DEF0(JROF,JLEV)/SLHDD0) )**SLHDB  
   ENDDO
 ENDDO
 IF (.NOT.LTWOTL) THEN
@@ -130,6 +132,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('LATTE_DEF',1,ZHOOK_HANDLE)
 END SUBROUTINE LATTE_DEF
 

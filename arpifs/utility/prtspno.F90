@@ -41,47 +41,43 @@ SUBROUTINE PRTSPNO(KULOUT,KFLEV,KLEV,KNSMAX,CDVAR,PX)
 !     Modifications.
 !     --------------
 !        Original : 92-12-23
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFLEV
-INTEGER_M :: KLEV
-INTEGER_M :: KNSMAX
-INTEGER_M :: KULOUT
-
-REAL_B :: PX(KFLEV,0:KNSMAX)
-CHARACTER*4 CDVAR
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: I1, I2, J1, JLEV, JN
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNSMAX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+CHARACTER(LEN=4)  ,INTENT(IN)    :: CDVAR 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PX(KFLEV,0:KNSMAX) 
+INTEGER(KIND=JPIM) :: I1, I2, J1, JLEV, JN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1.    Prints.
 !              -------
 
+IF (LHOOK) CALL DR_HOOK('PRTSPNO',0,ZHOOK_HANDLE)
 I1=(KNSMAX+1)/10
 I2=MOD(KNSMAX+1,10)
 DO JLEV=1,KLEV
   DO J1=1,I1
     WRITE(KULOUT,'(1X,A4,I3,10(2X,E10.4))')&
-     &CDVAR,JLEV,(PX(JLEV,(J1-1)*10+JN-1),JN=1,10)
+     & CDVAR,JLEV,(PX(JLEV,(J1-1)*10+JN-1),JN=1,10)  
   ENDDO
   WRITE(KULOUT,'(1X,A4,I3,10(2X,E10.4))')&
-   &CDVAR,JLEV,(PX(JLEV,I1*10+JN-1),JN=1,I2)
+   & CDVAR,JLEV,(PX(JLEV,I1*10+JN-1),JN=1,I2)  
 ENDDO
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('PRTSPNO',1,ZHOOK_HANDLE)
 END SUBROUTINE PRTSPNO
-
-
-
 

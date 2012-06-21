@@ -2,13 +2,13 @@ MODULE EASRE1BAD_MOD
 CONTAINS
 SUBROUTINE EASRE1BAD(KFIELD,KM,KMLOC,PIA)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE TPM_DIM
 USE TPM_TRANS
 USE TPM_GEOMETRY
 USE TPM_DISTR
-
 
 !**** *EASRE1BAD* - Recombine antisymmetric and symmetric parts - adjoint
 
@@ -51,34 +51,34 @@ USE TPM_DISTR
 !     Modifications.
 !     --------------
 !        Original : 00-02-01 From ASRE1BAD in IFS CY22R1
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN)  :: KFIELD,KM,KMLOC
+INTEGER(KIND=JPIM), INTENT(IN)  :: KFIELD,KM,KMLOC
 
-REAL_B, INTENT(OUT)    :: PIA(:,:)
+REAL(KIND=JPRB), INTENT(OUT)    :: PIA(:,:)
 
-!     LOCAL INTEGERS
-INTEGER_M :: ISL, IGLS, JFLD, JGL ,IPROC, IPROCS, IDGNH
-INTEGER_M :: ISTAN(R%NDGNH),ISTAS(R%NDGNH)
-
-INTEGER_M :: IISTAN
+INTEGER(KIND=JPIM) ::   JFLD, JGL ,IPROC
+INTEGER(KIND=JPIM) :: IISTAN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1.    RECOMBINATION  OF SYMMETRIC AND ANTSYMMETRIC PARTS.
 !              ---------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('EASRE1BAD_MOD:EASRE1BAD',0,ZHOOK_HANDLE)
 DO JGL=1,R%NDGL
   IPROC=D%NPROCL(JGL)
-DO JFLD  =1,2*KFIELD
-   IISTAN=(D%NSTAGT0B(IPROC) + D%NPNTGTB1(KMLOC,JGL))*2*KFIELD
-   PIA(JGL,JFLD)=FOUBUF_IN(IISTAN+JFLD)
+  DO JFLD  =1,2*KFIELD
+    IISTAN=(D%NSTAGT0B(IPROC) + D%NPNTGTB1(KMLOC,JGL))*2*KFIELD
+    PIA(JGL,JFLD)=FOUBUF_IN(IISTAN+JFLD)
+  ENDDO
 ENDDO
-ENDDO
+IF (LHOOK) CALL DR_HOOK('EASRE1BAD_MOD:EASRE1BAD',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 

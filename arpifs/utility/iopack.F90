@@ -14,7 +14,6 @@ SUBROUTINE IOPACK(CDCONF)
 !        Explicit arguments :     CDCONF - configuration of call
 !        --------------------
 
-
 !        Implicit arguments :      None.
 !        --------------------
 
@@ -64,9 +63,11 @@ SUBROUTINE IOPACK(CDCONF)
 !         average of transmission coefficients.
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !    R. El Khatib : 03-04-18 Move aladin fullpos computations into stepo.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LARPEGEF ,NCONF   ,NSTOP   ,LFDBOP  ,LELAM ,LWRTCFOU
 USE YOMCT3   , ONLY : NSTEP
@@ -81,20 +82,38 @@ USE YOMVAR   , ONLY : LTRREF
 IMPLICIT NONE
 
 ! * INPUT:
-CHARACTER*1 CDCONF
+CHARACTER(LEN=1)                 :: CDCONF ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM) :: IOUTTYPE
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: IOUTTYPE
-
-! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LL801, LLA, LLB, LLC, LLFDBOP, LLHS,&
-           &LLI, LLJ, LLL, LLR, LLT, LLV
+ & LLI, LLJ, LLL, LLR, LLT, LLV  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "add3to5.intfb.h"
+#include "coptra.intfb.h"
+#include "rd801.intfb.h"
+#include "rdrinc.intfb.h"
+#include "suspe0.intfb.h"
+#include "wrhfp.intfb.h"
+#include "wrinc.intfb.h"
+#include "wrmlfp.intfb.h"
+#include "wrmlpp.intfb.h"
+#include "wrmlppadm.intfb.h"
+#include "wrmlppl.intfb.h"
+#include "wrplfp.intfb.h"
+#include "wrpvlfp.intfb.h"
+#include "wrresf.intfb.h"
+#include "wrsfp.intfb.h"
+#include "wrtcfou.intfb.h"
+#include "wrthlfp.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       1.    WRITE TRAJECTORY.
 !              -----------------
 
+IF (LHOOK) CALL DR_HOOK('IOPACK',0,ZHOOK_HANDLE)
 CALL GSTATS(11,0)
 LLA  = CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'D'
 LLB  = CDCONF == 'B'
@@ -106,7 +125,7 @@ LLT  = CDCONF == 'T'
 LLL  = CDCONF == 'L'
 LLV  = CDCONF == 'V'
 LLHS = CDCONF == 'E'.OR.CDCONF == 'U'.OR.CDCONF == 'Y'.OR.&
-       &CDCONF == 'M'.OR.CDCONF == 'Z'
+ & CDCONF == 'M'.OR.CDCONF == 'Z'  
 LL801=NSTEP == NSTOP.AND.NCONF == 801.AND..NOT.LTLINT
 
 IF(NCONF/100 == 1) THEN
@@ -160,7 +179,6 @@ ENDIF
 !*       3.    WRITE RESTART FILES
 !              -------------------
 
-
 IF (LLR) THEN
   CALL WRRESF
 ENDIF
@@ -170,19 +188,16 @@ ENDIF
 !*       4.    WRITE PRESSURE LEVEL DATA.
 !              --------------------------
 
-
 IF (LLC) THEN
   IF (LELAM) THEN
     CALL ABOR1(" IOPACK: CONFIGURATION C IS NOT IN USE ANY MORE")
   ENDIF
 ENDIF
 
-
 !     ------------------------------------------------------------------
 
 !*       5.    WRITE MODEL LEVEL DATA.
 !              -----------------------
-
 
 IF (LLA) THEN
   IF (LELAM) THEN
@@ -227,10 +242,8 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-
 !*       7.    WRITE INCREMENTS
 !              -------------------
-
 
 IF (LLI) THEN
   CALL WRINC
@@ -238,10 +251,8 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-
 !*       8.    READ INCREMENTS.
 !              ----------------
-
 
 IF (LLJ) THEN
   CALL RDRINC
@@ -258,8 +269,6 @@ ENDIF
 
 !*       9.  WRITE DATA FOR SIMPLIFIED RADIATION SCHEME
 
-
-
 ! * storage in Fourier coefficients.
 IF (LWRTCFOU.AND.NSTEP == NSTOP) THEN
   CALL WRTCFOU
@@ -270,5 +279,5 @@ CALL GSTATS(11,1)
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('IOPACK',1,ZHOOK_HANDLE)
 END SUBROUTINE IOPACK

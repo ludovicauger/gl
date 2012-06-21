@@ -1,7 +1,6 @@
 MODULE YOMTIT
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -16,13 +15,12 @@ SAVE
 !    NSTAIT15B(NDGSAG:NDGENG)     : start adresses for packets within
 !                                   buffer
 
-INTEGER_M :: NLENIT15B
+INTEGER(KIND=JPIM) :: NLENIT15B
 
-REAL_B,ALLOCATABLE:: TRAJIT(:,:)
-INTEGER_M,ALLOCATABLE:: NSTAIT15B(:)
+REAL(KIND=JPRB),ALLOCATABLE:: TRAJIT(:,:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NSTAIT15B(:)
 
 !     containing pointers
-
 
 !   ----------------------------------------------------------------
 END MODULE YOMTIT

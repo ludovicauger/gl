@@ -19,24 +19,24 @@ SUBROUTINE DEALSCR(LDLAST)
 !        Original : 96-05-15
 !     Modified JUN 1997 by K. YESSAD: add missing deallocations.
 !     H. Jarvinen 971021 : LDLAST to indicate last timeslot in 4d-screening
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLEVSE , ONLY : NVCOUN   ,NVPOIN   ,RSTDPL   ,GVDIST
 USE YOMSCREE , ONLY : NRDBRR   ,&
-            &NRDBRD   ,NREVTOT  ,NDEVTOT  ,NDOBVA   ,NDEPEX   ,&
-            &NDEPNE   ,RGLSHI   ,RGLAIR   ,RGLDRI   ,RGLSYN   ,&
-            &RGLTOV   ,RGLGEO   ,RGLSSM   ,RGLSAT   ,RGLSAM   ,&
-            &CAMBPL   ,RDISTR   ,&
-            &NA1DQS   ,CA1DQS   ,CSUPERSONIC
-
+ & NRDBRD   ,NREVTOT  ,NDEVTOT  ,NDOBVA   ,NDEPEX   ,&
+ & NDEPNE   ,RGLSHI   ,RGLAIR   ,RGLDRI   ,RGLSYN   ,&
+ & RGLTOV   ,RGLGEO   ,RGLSSM   ,RGLSAT   ,RGLSAM   ,&
+ & CAMBPL   ,RDISTR   ,&
+ & NA1DQS   ,CA1DQS   ,CSUPERSONIC  
 
 IMPLICIT NONE
-LOGICAL LDLAST
-
+LOGICAL           ,INTENT(IN)    :: LDLAST 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------
 
@@ -45,6 +45,7 @@ LOGICAL LDLAST
 
 !*           1.1    DECLARED IN YOMLEVSE
 
+IF (LHOOK) CALL DR_HOOK('DEALSCR',0,ZHOOK_HANDLE)
 IF(LDLAST) THEN
   IF(ALLOCATED (NVCOUN) )  DEALLOCATE (NVCOUN)
   IF(ALLOCATED (NVPOIN) )  DEALLOCATE (NVPOIN)
@@ -79,11 +80,10 @@ IF(LDLAST) THEN
   IF(ALLOCATED (CA1DQS) )  DEALLOCATE (CA1DQS)
 ENDIF
 
-
 !------------------------------------------------------
 
 !*        2.    RETURN
 !               ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('DEALSCR',1,ZHOOK_HANDLE)
 END SUBROUTINE DEALSCR

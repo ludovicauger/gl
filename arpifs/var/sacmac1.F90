@@ -37,28 +37,31 @@ SUBROUTINE SACMAC1
 !     --------------
 !        Original : 92-11-26
 !        M.Hamrud : 95-09-25 New CMA format
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LOBS
 USE YOMLUN   , ONLY : NULOUT
 
-
 IMPLICIT NONE
 
 
-!     LOCAL INTEGER SCALARS
 
-!     LOCAL REAL SCALARS
+REAL(KIND=JPRB) :: ZF
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-REAL_B :: ZF
+#include "evcost.intfb.h"
+#include "writeoba.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*     1.  EVALUATE COST-FUNCTION.
 !          -----------------------
 
+IF (LHOOK) CALL DR_HOOK('SACMAC1',0,ZHOOK_HANDLE)
 CALL EVCOST(ZF)
 
 !     ------------------------------------------------------------------
@@ -73,5 +76,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SACMAC1',1,ZHOOK_HANDLE)
 END SUBROUTINE SACMAC1

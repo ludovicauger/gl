@@ -1,7 +1,6 @@
 MODULE PTRXFU
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -11,51 +10,51 @@ SAVE
 
 !*    DIAGNOSTICS DE FLUX INSTANTANES
 
-INTEGER_M :: MXTRDU  !   FLUX GWD DE U                                     
-INTEGER_M :: MXTRDV  !               V                                     
-INTEGER_M :: MXTRCU  !   FLUX CONVECTIF DE U                               
-INTEGER_M :: MXTRCV  !                     V                               
-INTEGER_M :: MXDICQ  !                     Q                               
-INTEGER_M :: MXDICS  !                     CP.T                            
-INTEGER_M :: MXTRTU  !   FLUX TURBULENT DE U                               
-INTEGER_M :: MXTRTV  !                     V                               
-INTEGER_M :: MXDITQ  !                     Q                               
-INTEGER_M :: MXDITS  !                     CP.T                            
-INTEGER_M :: MXPLCL  ! PLUIE CONVECTIVE                                    
-INTEGER_M :: MXPLSL  ! PLUIE STRATIFORME                                   
-INTEGER_M :: MXPLCN  ! NEIGE CONVECTIVE                                    
-INTEGER_M :: MXPLSN  ! NEIGE STRATIFORME                                   
-INTEGER_M :: MXRSO   ! FLUX RAYONNEMENT SOLAIRE                            
-INTEGER_M :: MXRTH   ! FLUX RAYONNEMENT TERRESTRE                          
-INTEGER_M :: MXNEB   ! NEBULOSITE DE ARANEB                                
-INTEGER_M :: MXNEBT  ! NEBULOSITE TOTALE                                   
-INTEGER_M :: MXUCLS  ! U 10M
-INTEGER_M :: MXVCLS  ! V 10M
-INTEGER_M :: MXTCLS  ! T 2M
-INTEGER_M :: MXQCLS  ! Q 2M
-INTEGER_M :: MXRHCLS ! HUMIDITE RELATIVE 2M
-INTEGER_M :: MXTN    ! TEMPERATURE MINIMALE A 2M
-INTEGER_M :: MXTX    ! TEMPERATURE MAXIMALE A 2M
-INTEGER_M :: MXHUX   ! HUMIDITE RELATIVE MAXIMALE A 2M
-INTEGER_M :: MXHUN   ! HUMIDITE RELATIVE MINIMALE A 2M
-INTEGER_M :: MXNBCON ! CONVECTIVE CLOUDINESS                               
-INTEGER_M :: MXNBHAU ! HIGH STAGE CLOUDINESS                               
-INTEGER_M :: MXNBMOY ! MEAN STAGE CLOUDINESS                               
-INTEGER_M :: MXNBBAS ! LOW  STAGE CLOUDINESS                               
-INTEGER_M :: MXFONTE ! FLUX DE FONTE DE LA NEIGE                           
-INTEGER_M :: MXFCHSP ! FLUX DE CHALEUR DANS LE SOL                         
-INTEGER_M :: MXFLWSP ! FLUX D'EAU DANS LE SOL                              
-INTEGER_M :: MXFEVL  ! FLUX D'EVAPORATION (EAU)                            
-INTEGER_M :: MXRUISP ! RUISSELLEMENT DU RESERVOIR PROFOND                  
-INTEGER_M :: MXRUISS ! RUISSELLEMENT DU RESERVOIR SUPERFICIEL              
-INTEGER_M :: MXFEVV  ! FLUX D'EVAPOTRANSPIRATION                 (si LSOLV)
-INTEGER_M :: MXFTR   ! FLUX DE TRANSPIRATION                     (si LSOLV)
-INTEGER_M :: MXRUISL ! RUISSELLEMENT DU RESERVOIR D'INTERCEPTION (si LSOLV)
-INTEGER_M :: MXCAPE  ! Convective available potential energy
-INTEGER_M :: MXMOCON ! Moinsture convergence
-INTEGER_M :: MXCLPH  ! Height (in meters) of the PBL out of the model
-INTEGER_M :: MXUGST  ! U-momentum of gusts out of the model
-INTEGER_M :: MXVGST  ! V-momentum of gusts out of the model
+INTEGER(KIND=JPIM) :: MXTRDU  !   FLUX GWD DE U                                     
+INTEGER(KIND=JPIM) :: MXTRDV  !               V                                     
+INTEGER(KIND=JPIM) :: MXTRCU  !   FLUX CONVECTIF DE U                               
+INTEGER(KIND=JPIM) :: MXTRCV  !                     V                               
+INTEGER(KIND=JPIM) :: MXDICQ  !                     Q                               
+INTEGER(KIND=JPIM) :: MXDICS  !                     CP.T                            
+INTEGER(KIND=JPIM) :: MXTRTU  !   FLUX TURBULENT DE U                               
+INTEGER(KIND=JPIM) :: MXTRTV  !                     V                               
+INTEGER(KIND=JPIM) :: MXDITQ  !                     Q                               
+INTEGER(KIND=JPIM) :: MXDITS  !                     CP.T                            
+INTEGER(KIND=JPIM) :: MXPLCL  ! PLUIE CONVECTIVE                                    
+INTEGER(KIND=JPIM) :: MXPLSL  ! PLUIE STRATIFORME                                   
+INTEGER(KIND=JPIM) :: MXPLCN  ! NEIGE CONVECTIVE                                    
+INTEGER(KIND=JPIM) :: MXPLSN  ! NEIGE STRATIFORME                                   
+INTEGER(KIND=JPIM) :: MXRSO   ! FLUX RAYONNEMENT SOLAIRE                            
+INTEGER(KIND=JPIM) :: MXRTH   ! FLUX RAYONNEMENT TERRESTRE                          
+INTEGER(KIND=JPIM) :: MXNEB   ! NEBULOSITE DE ARANEB                                
+INTEGER(KIND=JPIM) :: MXNEBT  ! NEBULOSITE TOTALE                                   
+INTEGER(KIND=JPIM) :: MXUCLS  ! U 10M
+INTEGER(KIND=JPIM) :: MXVCLS  ! V 10M
+INTEGER(KIND=JPIM) :: MXTCLS  ! T 2M
+INTEGER(KIND=JPIM) :: MXQCLS  ! Q 2M
+INTEGER(KIND=JPIM) :: MXRHCLS ! HUMIDITE RELATIVE 2M
+INTEGER(KIND=JPIM) :: MXTN    ! TEMPERATURE MINIMALE A 2M
+INTEGER(KIND=JPIM) :: MXTX    ! TEMPERATURE MAXIMALE A 2M
+INTEGER(KIND=JPIM) :: MXHUX   ! HUMIDITE RELATIVE MAXIMALE A 2M
+INTEGER(KIND=JPIM) :: MXHUN   ! HUMIDITE RELATIVE MINIMALE A 2M
+INTEGER(KIND=JPIM) :: MXNBCON ! CONVECTIVE CLOUDINESS                               
+INTEGER(KIND=JPIM) :: MXNBHAU ! HIGH STAGE CLOUDINESS                               
+INTEGER(KIND=JPIM) :: MXNBMOY ! MEAN STAGE CLOUDINESS                               
+INTEGER(KIND=JPIM) :: MXNBBAS ! LOW  STAGE CLOUDINESS                               
+INTEGER(KIND=JPIM) :: MXFONTE ! FLUX DE FONTE DE LA NEIGE                           
+INTEGER(KIND=JPIM) :: MXFCHSP ! FLUX DE CHALEUR DANS LE SOL                         
+INTEGER(KIND=JPIM) :: MXFLWSP ! FLUX D'EAU DANS LE SOL                              
+INTEGER(KIND=JPIM) :: MXFEVL  ! FLUX D'EVAPORATION (EAU)                            
+INTEGER(KIND=JPIM) :: MXRUISP ! RUISSELLEMENT DU RESERVOIR PROFOND                  
+INTEGER(KIND=JPIM) :: MXRUISS ! RUISSELLEMENT DU RESERVOIR SUPERFICIEL              
+INTEGER(KIND=JPIM) :: MXFEVV  ! FLUX D'EVAPOTRANSPIRATION                 (si LSOLV)
+INTEGER(KIND=JPIM) :: MXFTR   ! FLUX DE TRANSPIRATION                     (si LSOLV)
+INTEGER(KIND=JPIM) :: MXRUISL ! RUISSELLEMENT DU RESERVOIR D'INTERCEPTION (si LSOLV)
+INTEGER(KIND=JPIM) :: MXCAPE  ! Convective available potential energy
+INTEGER(KIND=JPIM) :: MXMOCON ! Moinsture convergence
+INTEGER(KIND=JPIM) :: MXCLPH  ! Height (in meters) of the PBL out of the model
+INTEGER(KIND=JPIM) :: MXUGST  ! U-momentum of gusts out of the model
+INTEGER(KIND=JPIM) :: MXVGST  ! V-momentum of gusts out of the model
 
 !     -----------------------------------------------------------------
 END MODULE PTRXFU

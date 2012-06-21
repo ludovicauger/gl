@@ -4,34 +4,39 @@ SUBROUTINE CASINO
 !   ------   et a leur utilisation dans CANARI
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE QAPABO   , ONLY : JPBLAN   ,JPBLAS   ,JPBLOE   ,JPBLOW   ,&
-                     &NBODLA   ,NBODLO   ,NBONLB   ,NBONLP
+ & NBODLA   ,NBODLO   ,NBONLB   ,NBONLP  
 USE YOMLUN   , ONLY : NULOUT
 USE YOMOBA   , ONLY : MNBOTP
 USE YOMANCS  , ONLY : RADIANS
 USE QAKEKI   , ONLY : NDBCVS   ,NDBCVPR  ,NDBCVF   ,NDBCVCQ  ,&
-                     &NDBCVCQM ,NDBCVACQ ,NDBCVAU  ,NDBPAS   ,NDBPAPR  ,&
-                     &NDBPAF   ,NDBPACQ  ,NDBPACQM ,NDBPAACQ ,NDBPAAU  ,&
-                     &NCQFCO   ,NCQFPC   ,NCQFPI   ,NCQFIN   ,NCQECO   ,&
-                     &NCQEPC   ,NCQEPI   ,NCQEIN   ,NCQKCO   ,NCQKPC   ,&
-                     &NCQKPI   ,NCQKIN   ,NCQVCO   ,NCQVPC   ,NCQVPI   ,&
-                     &NCQVIN   ,NCLNCO   ,NCLNPC   ,NCLNPI   ,NCLNIN   ,&
-                     &NCUPS    ,NCUUVT   ,NCUHU    ,NCUT2M   ,NCUH2M   ,&
-                     &NCUV10   ,NCURR    ,NCUSN    ,NCUSST
+ & NDBCVCQM ,NDBCVACQ ,NDBCVAU  ,NDBPAS   ,NDBPAPR  ,&
+ & NDBPAF   ,NDBPACQ  ,NDBPACQM ,NDBPAACQ ,NDBPAAU  ,&
+ & NCQFCO   ,NCQFPC   ,NCQFPI   ,NCQFIN   ,NCQECO   ,&
+ & NCQEPC   ,NCQEPI   ,NCQEIN   ,NCQKCO   ,NCQKPC   ,&
+ & NCQKPI   ,NCQKIN   ,NCQVCO   ,NCQVPC   ,NCQVPI   ,&
+ & NCQVIN   ,NCLNCO   ,NCLNPC   ,NCLNPI   ,NCLNIN   ,&
+ & NCUPS    ,NCUUVT   ,NCUHU    ,NCUT2M   ,NCUH2M   ,&
+ & NCUV10   ,NCURR    ,NCUSN    ,NCUSST  
 USE QABOIT   , ONLY : MPROBO   ,MNBOBO
 USE QALOLA   , ONLY : RLAB     ,RLOB
 USE QAVARA   , ONLY : NVMXINV
 
 IMPLICIT NONE
 
-INTEGER_M :: ILAR, ILOT, J
+INTEGER(KIND=JPIM) :: ILAR, ILOT, J
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
 
 !----------------------------------------------------------------------
 !  - 1 -  Initialisation partielle du common "YOMOBA"
 !         -------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CASINO',0,ZHOOK_HANDLE)
 MNBOTP(:) = 0
 
 !----------------------------------------------------------------------
@@ -53,12 +58,12 @@ ILAR = MOD( (JPBLAN-JPBLAS) , NBODLA )
 IF ( ILOT /= 0 .OR. ILAR /= 0 ) THEN
   WRITE (NULOUT,311) JPBLAN,JPBLAS,JPBLOE,JPBLOW,NBODLA,NBODLO
   311 FORMAT(/,' ***** CASINO : PB DEFINITION BOITE *****',&
-            &/,10X,'Latitude maximale nord    : ',I5,&
-            &/,10X,'Latitude minimale sud     : ',I5,&
-            &/,10X,'Longitude maximale est    : ',I5,&
-            &/,10X,'Longitude maximale ouest  : ',I5,&
-            &/,10X,'Long. boite sur meridien  : ',I5,&
-            &/,10X,'Long. boite sur parallele : ',I5,/)
+   & /,10X,'Latitude maximale nord    : ',I5,&
+   & /,10X,'Latitude minimale sud     : ',I5,&
+   & /,10X,'Longitude maximale est    : ',I5,&
+   & /,10X,'Longitude maximale ouest  : ',I5,&
+   & /,10X,'Long. boite sur meridien  : ',I5,&
+   & /,10X,'Long. boite sur parallele : ',I5,/)  
   CALL ABOR1 (' ***** CASINO : PROBLEME BOITE ***** ')
 ENDIF
 
@@ -197,5 +202,5 @@ NCUSN    = 28
 NCUSST   = 29
 
 !----------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CASINO',1,ZHOOK_HANDLE)
 END SUBROUTINE CASINO

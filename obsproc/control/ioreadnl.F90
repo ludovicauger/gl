@@ -37,7 +37,7 @@ SUBROUTINE IOREADNL(CDNAMELI,KUNIT,CDUNIT)
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE COMBUFR
 USE YOMCMA
@@ -77,7 +77,7 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KUNIT
+INTEGER(KIND=JPIM) :: KUNIT
 
 CHARACTER*(*)CDNAMELI,CDUNIT
 !*

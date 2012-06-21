@@ -1,6 +1,6 @@
 MODULE stackdb
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE odbshared, only : maxvarlen
 
@@ -15,7 +15,7 @@ PUBLIC :: push_stack
 PUBLIC :: vecpush_stack
 PUBLIC :: pop_stack
 
-INTEGER_M :: stack_size = 0
+INTEGER(KIND=JPIM) :: stack_size = 0
 
 TYPE stackdb_t
   character(len=maxvarlen) name
@@ -30,7 +30,7 @@ CONTAINS
 
 FUNCTION size_stack() RESULT(isize)
 implicit none
-INTEGER_M :: isize
+INTEGER(KIND=JPIM) :: isize
 isize = stack_size
 END FUNCTION size_stack
 
@@ -76,11 +76,11 @@ END SUBROUTINE push_stack
 SUBROUTINE vecpush_stack(name, table, k1, k2)
 implicit none
 character(len=*), intent(in) :: name, table
-INTEGER_M, intent(in) :: k1
-INTEGER_M, intent(in), OPTIONAL :: k2
-INTEGER_M :: i1, i2
+INTEGER(KIND=JPIM), intent(in) :: k1
+INTEGER(KIND=JPIM), intent(in), OPTIONAL :: k2
+INTEGER(KIND=JPIM) :: i1, i2
 character(len=len(name)+len(table)+20) tmp
-INTEGER_M j
+INTEGER(KIND=JPIM) j
 i1 = k1
 if (present(k2)) then
   i2 = k2

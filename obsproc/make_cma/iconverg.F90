@@ -56,7 +56,7 @@ SUBROUTINE ICONVERG(CDRUN   ,&
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMCMA   , ONLY : NMXGICML ,NMXGRCML ,NMXUPD   ,NMXOTP   ,&
             &NMXTOCH  ,NMXCRL
@@ -72,18 +72,18 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KCMAGLE
+INTEGER(KIND=JPIM) :: KCMAGLE
 
 CHARACTER*(*)CDRUN
 
 !-----------------------------------------------------------------------
 
-REAL_B ::PREPORT (NMXCRL  ),PGLOBCMA(NMXGRCML)
+REAL(KIND=JPRB) ::PREPORT (NMXCRL  ),PGLOBCMA(NMXGRCML)
 
 
 !-----------------------------------------------------------------------
 
-INTEGER_M ::&
+INTEGER(KIND=JPIM) ::&
  &KREPORT (NMXCRL                  )&
 
  &,KGLOBCMA(NMXGICML                )&
@@ -96,14 +96,14 @@ INTEGER_M ::&
  &,KCCFAIL (NMXUPD  ,                 NMXTOCH)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IIGLCMAP, IREPLEN, ISLOT, JCH, JLV, JOT,&
+INTEGER(KIND=JPIM) :: IIGLCMAP, IREPLEN, ISLOT, JCH, JLV, JOT,&
              &JSLOT, JUP, JVA, KBP, KVAL, KVAR
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLEND
 
 !     LOCAL REAL SCALARS
-REAL_B :: PCONF, PDD, PFF, PTARG
+REAL(KIND=JPRB) :: PCONF, PDD, PFF, PTARG
 
 
 

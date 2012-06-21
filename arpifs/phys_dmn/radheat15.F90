@@ -1,11 +1,11 @@
 !OPTIONS XOPT(NOEVAL)
 SUBROUTINE RADHEAT15 &
-  &(  KIDIA  , KFDIA  , KLON   , KTDIA  , KLEV , LDZERO &
-  &,  PALB   , PAPHM1 , PAPM1  , PCLC &
-  &,  PDP    , PEMIS  , PEMTED , PEMTEU , PMU0 &
-  &,  PQIWP  , PQLWP  , PQM1   &
-  &,  PTE    , PTM1   , PTRSOL , PTRSOD , PTSM1M , PTSPHY &
-  &,  PFRSO  , PFRTH  , PFRSOD , PFRTHD )
+ & (  KIDIA  , KFDIA  , KLON   , KTDIA  , KLEV , LDZERO,&
+ & PALB   , PAPHM1 , PAPM1  , PCLC,&
+ & PDP    , PEMIS  , PEMTED , PEMTEU , PMU0,&
+ & PQIWP  , PQLWP  , PQM1,&
+ & PTE    , PTM1   , PTRSOL , PTRSOD , PTSM1M , PTSPHY,&
+ & PFRSO  , PFRTH  , PFRSOD , PFRTHD )  
 
 !**** *RADHEAT15* - COMPUTES TEMPERATURE CHANGES DUE TO RADIATION.
 !****               FROZEN VERSION (CYCLE 15) OF RADHEAT
@@ -52,7 +52,6 @@ SUBROUTINE RADHEAT15 &
 !     EXTERNALS.
 !     ----------
 
-
 !     REFERENCE.
 !     ----------
 
@@ -67,115 +66,101 @@ SUBROUTINE RADHEAT15 &
 
 !     MODIFICATIONS.
 !     --------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHY3  , ONLY : RII0
 USE YOMCST   , ONLY : RG       ,RSIGMA   ,R        ,RCPD     ,RCPV
 USE YOMRDI15 , ONLY : RRAE15
 
-
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KLEV
-INTEGER_M :: KLON
-INTEGER_M :: KTDIA
-
-!     DUMMY LOGICAL SCALARS
-LOGICAL LDZERO
-
-!     DUMMY REAL SCALARS
-REAL_B :: PTSPHY
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
+LOGICAL           ,INTENT(IN)    :: LDZERO 
+REAL(KIND=JPRB)                  :: PALB(KLON) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHM1(KLON,KLEV+1) 
+REAL(KIND=JPRB)                  :: PAPM1(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PCLC(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PDP(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIS(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMTED(KLON,KLEV+1) 
+REAL(KIND=JPRB)                  :: PEMTEU(KLON,KLEV+1) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMU0(KLON) 
+REAL(KIND=JPRB)                  :: PQIWP(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PQLWP(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQM1(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTE(KLON,KLEV) 
+REAL(KIND=JPRB)                  :: PTM1(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTRSOL(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTRSOD(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSM1M(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSPHY 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSO(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRTH(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSOD(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRTHD(KLON) 
 !-----------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS
 !              ---------
 
-REAL_B ::&
-     &PALB(KLON) &
-  &,  PAPHM1(KLON,KLEV+1) , PAPM1(KLON,KLEV)&
-  &,  PCLC(KLON,KLEV)     , PDP(KLON,KLEV)      &
-  &,  PEMIS(KLON)&
-  &,  PEMTED (KLON,KLEV+1), PEMTEU (KLON,KLEV+1)&
-  &,  PMU0(KLON)&
-  &,  PTRSOL (KLON,KLEV+1), PTRSOD(KLON)&
-  &,  PQIWP(KLON,KLEV)    , PQLWP(KLON,KLEV)&
-  &,  PQM1(KLON,KLEV)&
-  &,  PTE(KLON,KLEV)&
-  &,  PTM1(KLON,KLEV)     , PTSM1M(KLON)&
-
-  &,  PFRSO(KLON,KLEV+1)  , PFRTH(KLON,KLEV+1)&
-  &,  PFRSOD(KLON)        , PFRTHD(KLON)
-
 !-----------------------------------------------------------------------
 
-!*       0.2   LOCAL ARRAYS
 !              ------------
 
-REAL_B ::&
-     &ZDTDT(KLON)             , ZDT   (KLON,KLEV)&
-  &,  ZFLW   (KLON,KLEV+1)    , ZFLW0  (KLON,KLEV+1)&
-  &,  ZFLB(KLON) , ZFLT(KLON) , ZFSO(KLON) , ZFTE(KLON)&
-  &,  ZFRTHU(KLON)            , ZI0(KLON)  , ZMU0(KLON)&
-  &,  ZTENDH(KLON)           &
-!     R  ,  ZTH(KLON,KLEV+1)
-  &,  ZTH4(KLON)
+REAL(KIND=JPRB) ::&
+ & ZDTDT(KLON)             ,  ZFLB(KLON) , ZFLT(KLON) , ZFSO(KLON) , ZFTE(KLON)&
+ & , ZI0(KLON)  ,  ZTH4(KLON)  
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ILONS, JK, JL
+INTEGER(KIND=JPIM) :: ILONS, JK, JL
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZBUD, ZCONS1, ZCONS3, ZRII0, ZTMST, ZVTMP2
-
+REAL(KIND=JPRB) :: ZBUD, ZCONS1, ZCONS3, ZRII0, ZTMST, ZVTMP2
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*    COMPUTATIONAL CONSTANTS.
 !     ------------- ----------
 
+IF (LHOOK) CALL DR_HOOK('RADHEAT15',0,ZHOOK_HANDLE)
 ZTMST=PTSPHY
-ZCONS1=RRAE15*(RRAE15+_TWO_)
+ZCONS1=RRAE15*(RRAE15+2.0_JPRB)
 ZCONS3=RG/RCPD
 ILONS=KFDIA-KIDIA+1
-ZBUD = _ONE_
+ZBUD = 1.0_JPRB
 ZRII0=RII0
 ! RVTMP2 (in yoethf.h) is not used in the frozen version (PhD)
-ZVTMP2=RCPV/RCPD-_ONE_
+ZVTMP2=RCPV/RCPD-1.0_JPRB
 
 !     ------------------------------------------------------------------
 
 !*         1.     SECURITIES.
 !                 -----------
 
-
-
 !     ------------------------------------------------------------------
 
 !*         2.     INCIDENT SOLAR RADIATION
 !                 ------------------------
 
-
 DO JL=KIDIA,KFDIA
   IF (PMU0(JL) >= 1.E-10_JPRB) THEN
     ZI0(JL)=RRAE15/(SQRT(PMU0(JL)**2+ZCONS1)-PMU0(JL)) * ZRII0
   ELSE
-    ZI0(JL)=_ZERO_
+    ZI0(JL)=0.0_JPRB
   ENDIF
 ENDDO
 !     ------------------------------------------------------------------
 
 !*         3.     TEMPERATURES AT LAYERS' BOUNDARIES.
 !                 -----------------------------------
-
 
 !      DO 312 JK=2,KLEV
 !      DO 311 JL=KIDIA,KFDIA
@@ -192,15 +177,12 @@ ENDDO
 !     S          /(PAPM1(JL,1)-PAPHM1(JL,2))
 ! 313  CONTINUE
 
-
 !     ------------------------------------------------------------------
 
 !*         4.     FLUXES AND THEIR DIVERGENCES.
 !                 ------ --- ----- ------------
 
-
 !*         4.1     TOP FLUX.
-
 
 DO JL=KIDIA,KFDIA
   ZFSO(JL)=ZI0(JL)*PTRSOL(JL,1)
@@ -213,7 +195,6 @@ DO JL=KIDIA,KFDIA
   PFRTH(JL,1)=ZFTE(JL)
   PFRSO(JL,1)=ZFSO(JL)
 ENDDO
-
 
 !*         4.2     VERTICAL LOOP, BOTTOM FLUX AND HEATING RATE.
 
@@ -230,7 +211,7 @@ DO JK=1,KLEV
     ZFLB(JL)=ZFSO(JL)+ZFTE(JL)
     IF(.NOT.LDZERO) THEN
       ZDTDT(JL)=-ZCONS3*(ZFLB(JL)-ZFLT(JL))/((PAPHM1(JL,JK+1)&
-       &-PAPHM1(JL,JK))*(_ONE_+ZVTMP2*PQM1(JL,JK)))
+       & -PAPHM1(JL,JK))*(1.0_JPRB+ZVTMP2*PQM1(JL,JK)))  
       PTE(JL,JK)=PTE(JL,JK)+ZDTDT(JL)
     ENDIF
   ENDDO
@@ -246,9 +227,7 @@ DO JK=1,KLEV
 ENDDO
 !***
 
-
 !*         4.5     SOLAR AND TERRESTRIAL DOWNWARD FLUXES AT SURFACE
-
 
 DO JL=KIDIA,KFDIA
   PFRSOD(JL)=ZI0(JL)*PTRSOD(JL)
@@ -262,5 +241,5 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('RADHEAT15',1,ZHOOK_HANDLE)
 END SUBROUTINE RADHEAT15

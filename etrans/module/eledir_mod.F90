@@ -46,9 +46,11 @@ SUBROUTINE ELEDIR(KM,KFC,KLED2,PFFT)
 !                            for uv formulation
 !        Modified : 93-03-19 D. Giard - NTMAX instead of NSMAX
 !        Modified : 04/06/99 D.Salmond : change order of AIA and SIA
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE TPM_DIM
 USE TPM_GEOMETRY
@@ -57,16 +59,9 @@ USE TPMALD_FFT
 USE TPMALD_DIM
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM), INTENT(IN)  :: KM,KFC,KLED2
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M, INTENT(IN)  :: KM,KFC,KLED2
-
-
-REAL_B ,   INTENT(INOUT)  :: PFFT(:,:)
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IA, IDGLU, IFC, ILA, ILS, IS, ISKIP, ISL
-
-
+REAL(KIND=JPRB) ,   INTENT(INOUT)  :: PFFT(:,:)
 !     ------------------------------------------------------------------
 
 !*       1.       PERFORM FOURIER TRANFORM.

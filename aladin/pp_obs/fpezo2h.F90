@@ -1,6 +1,7 @@
 SUBROUTINE FPEZO2H(CDCONF)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMFPDIM , ONLY : NFPBFOUT
 USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA
@@ -55,29 +56,34 @@ USE YOMPFPB  , ONLY : NELENGFP ,GEFPBUF  ,NESTAGFP
 !                   00-11-03 R. Randriamampianina remove all *IO*... 
 !        R. El Khatib : 01-08-07 Pruning options
 !    R. El Khatib : 03-04-17 Fullpos improvments
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
+CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
+REAL(KIND=JPRB), ALLOCATABLE :: ZBUF(:)       ! biperiodicisation buffer
 
-CHARACTER(LEN=1), INTENT(IN) :: CDCONF
-
-
-REAL_B, ALLOCATABLE :: ZBUF(:)       ! biperiodicisation buffer
-
-INTEGER_M :: ILENBUF                 ! lenghth of biperiodicisation buffer
-INTEGER_M :: JBLOC                   ! Working block index
-INTEGER_M, ALLOCATABLE :: ISTABUF(:) ! start adress of block in buffer
+INTEGER(KIND=JPIM) :: ILENBUF                 ! lenghth of biperiodicisation buffer
+INTEGER(KIND=JPIM) :: JBLOC                   ! Working block index
+INTEGER(KIND=JPIM), ALLOCATABLE :: ISTABUF(:) ! start adress of block in buffer
 
 LOGICAL :: LLBIP(NFPBFOUT)           ! .T. if biperiodicisation must be performed
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "endepos.intfb.h"
+#include "epos.intfb.h"
+#include "fpezone.intfb.h"
+#include "suefpbip.intfb.h"
+#include "sufpsc2b.intfb.h"
 
 !     ------------------------------------------------------------------
 
-
 !        1.   Allocate and setup input buffer
 
+IF (LHOOK) CALL DR_HOOK('FPEZO2H',0,ZHOOK_HANDLE)
 ALLOCATE(ISTABUF(NFPBLOCS))
 CALL SUFPSC2B(NFPBFOUT,ISTABUF,ILENBUF,NFPROMA,NFPBLOCS)
 ALLOCATE(ZBUF(ILENBUF))
@@ -88,30 +94,27 @@ DO JBLOC=1,NFPBLOCS
   CALL EPOS(JBLOC,CDCONF,ZBUF,ILENBUF,ISTABUF(JBLOC))
 ENDDO
 
-
 !        3.   Biperiodicize fields
 
 ! Notice : LLBIP is used to save cpu time. Its usefulness is not sure !
 SELECT CASE (CDCONF)
-  CASE ('A')
-    LLBIP(:)=.TRUE.
-    CALL FPEZONE(LLBIP,ZBUF,ILENBUF,ISTABUF,HEFPBUF,NELENHFP,NESTAHFP)
-  CASE ('G')
-    CALL SUEFPBIP(.FALSE.,LLBIP)
-    CALL FPEZONE(LLBIP,ZBUF,ILENBUF,ISTABUF,GEFPBUF,NELENGFP,NESTAGFP)
-  CASE  ('P')
-    CALL SUEFPBIP(.TRUE.,LLBIP)
-    CALL FPEZONE(LLBIP,ZBUF,ILENBUF,ISTABUF,HEFPBUF,NELENHFP,NESTAHFP)
-  CASE DEFAULT
-    CALL ABOR1('FPEZO2H : UNKNOWN CONFIGURATION')
+CASE ('A')
+  LLBIP(:)=.TRUE.
+  CALL FPEZONE(LLBIP,ZBUF,ILENBUF,ISTABUF,HEFPBUF,NELENHFP,NESTAHFP)
+CASE ('G')
+  CALL SUEFPBIP(.FALSE.,LLBIP)
+  CALL FPEZONE(LLBIP,ZBUF,ILENBUF,ISTABUF,GEFPBUF,NELENGFP,NESTAGFP)
+CASE  ('P')
+  CALL SUEFPBIP(.TRUE.,LLBIP)
+  CALL FPEZONE(LLBIP,ZBUF,ILENBUF,ISTABUF,HEFPBUF,NELENHFP,NESTAHFP)
+CASE DEFAULT
+  CALL ABOR1('FPEZO2H : UNKNOWN CONFIGURATION')
 END SELECT
-
 
 !        4.   Deallocate input buffer
 
 DEALLOCATE(ZBUF)
 DEALLOCATE(ISTABUF)
-
 
 !        5;   Corrections on biperiodicized fields
 
@@ -119,6 +122,5 @@ DO JBLOC=1,NFPEBLKS
   CALL ENDEPOS(JBLOC,CDCONF)
 ENDDO
 
-
-RETURN
+IF (LHOOK) CALL DR_HOOK('FPEZO2H',1,ZHOOK_HANDLE)
 END SUBROUTINE FPEZO2H

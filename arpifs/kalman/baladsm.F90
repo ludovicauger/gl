@@ -18,7 +18,6 @@ SUBROUTINE BALADSM(PNOR,KM,KSMAX,PVOR,PZ)
 !        PVOR(2,KM:KSMAX) input vorticity fields
 !        PZ(2,KM:KSMAX)  output geopotential
 
-
 !     Implicit arguments :
 !     --------------------
 !        None
@@ -56,54 +55,51 @@ SUBROUTINE BALADSM(PNOR,KM,KSMAX,PVOR,PZ)
 !     --------------
 !        Original : 96-03-07 Philippe Courtier
 !        Modified : 96-04-04 L. Isaksen  Initialise PZ to zero
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : ROMEGA   ,RA
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KM 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSMAX 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNOR 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVOR(2,KM:KSMAX) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZ(2,KM:KSMAX) 
+INTEGER(KIND=JPIM) :: IN, IN1, IN2, JN
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KM
-INTEGER_M :: KSMAX
-
-
-REAL_B :: PNOR
-REAL_B :: PVOR(2,KM:KSMAX),PZ(2,KM:KSMAX)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IN, IN1, IN2, JN
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZA, ZB, ZCC
-
+REAL(KIND=JPRB) :: ZA, ZB, ZCC
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     special case of km=ksmax: do nothing
 
-PZ(:,:)=_ZERO_
+IF (LHOOK) CALL DR_HOOK('BALADSM',0,ZHOOK_HANDLE)
+PZ(:,:)=0.0_JPRB
+IF(KM == KSMAX .AND. LHOOK) CALL DR_HOOK('BALADSM',1,ZHOOK_HANDLE)
 IF(KM == KSMAX) RETURN
 
 IN1=MAX(1,ABS(KM))
-ZCC=-_TWO_*ROMEGA*RA**2*PNOR
+ZCC=-2.0_JPRB*ROMEGA*RA**2*PNOR
 
 !     special case of m=0, imaginary part and mean set to 0         
 
 IF(KM == 0)THEN
   DO JN=0,KSMAX
-    PZ(2,JN)=_ZERO_
+    PZ(2,JN)=0.0_JPRB
   ENDDO
-  PZ(1,0)=_ZERO_
+  PZ(1,0)=0.0_JPRB
 ENDIF
 
 !        Last coefficient is not always computed (to ensure bijectivity)
 
 IF(MOD(KSMAX-IN1+1,2) == 1)THEN
   IN2=KSMAX-1
-  PZ(1,KSMAX)=_ZERO_
-  PZ(1,KSMAX)=_ZERO_
+  PZ(1,KSMAX)=0.0_JPRB
+  PZ(1,KSMAX)=0.0_JPRB
 ELSE
   IN2=KSMAX
 ENDIF
@@ -112,7 +108,7 @@ ENDIF
 
 IN=IN1
 ZB=SQRT(REAL((IN+1+KM)*(IN+1-KM),JPRB)/REAL((2*IN+3)*(2*IN+1),JPRB))*&
-   &(_ONE_-_ONE_/REAL(IN+1,JPRB))
+ & (1.0_JPRB-1.0_JPRB/REAL(IN+1,JPRB))  
 PZ(1,IN)=ZCC/REAL(IN*(IN+1),JPRB)*ZB*PVOR(1,IN+1)
 IF(KM /= 0)THEN
   PZ(2,IN)=ZCC/REAL(IN*(IN+1),JPRB)*ZB*PVOR(2,IN+1)
@@ -123,9 +119,9 @@ ENDIF
 DO JN=IN1+1,IN2-1
   IN=JN
   ZA=SQRT(REAL((IN+KM)*(IN-KM),JPRB)/REAL((2*IN+1)*(2*IN-1),JPRB))*&
-   &(_ONE_+_ONE_/REAL(IN,JPRB))
+   & (1.0_JPRB+1.0_JPRB/REAL(IN,JPRB))  
   ZB=SQRT(REAL((IN+1+KM)*(IN+1-KM),JPRB)&
-   &/REAL((2*IN+3)*(2*IN+1),JPRB))*(_ONE_-_ONE_/REAL(IN+1,JPRB))
+   & /REAL((2*IN+3)*(2*IN+1),JPRB))*(1.0_JPRB-1.0_JPRB/REAL(IN+1,JPRB))  
   PZ(1,IN)=ZCC/(IN*(IN+1))*(ZA*PVOR(1,IN-1)+ZB*PVOR(1,IN+1))
   IF(KM /= 0)THEN
     PZ(2,IN)=ZCC/(IN*(IN+1))*(ZA*PVOR(2,IN-1)+ZB*PVOR(2,IN+1))
@@ -136,10 +132,10 @@ ENDDO
 
 IN=IN2
 ZA=SQRT(REAL((IN+KM)*(IN-KM),JPRB)/REAL((2*IN+1)*(2*IN-1),JPRB))*&
-   &(_ONE_+_ONE_/REAL(IN,JPRB))
+ & (1.0_JPRB+1.0_JPRB/REAL(IN,JPRB))  
 PZ(1,IN)=ZCC/(IN*(IN+1))*ZA*PVOR(1,IN-1)
 IF(KM == 0)THEN
   PZ(2,IN)=ZCC/(IN*(IN+1))*ZA*PVOR(2,IN-1)
 ENDIF
-RETURN
+IF (LHOOK) CALL DR_HOOK('BALADSM',1,ZHOOK_HANDLE)
 END SUBROUTINE BALADSM

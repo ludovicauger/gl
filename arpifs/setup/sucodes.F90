@@ -22,34 +22,32 @@ SUBROUTINE SUCODES
 !**   EXTERNALS
 !     ---------
 
-
 !**   MODIFICATIONS
 !     -------------
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMNMCOD , ONLY : NPRESCD  ,NPRESVC  ,NHEIGVC  ,NTOVCVC  ,&
-            &NSCACVC  ,NMXSBI1  ,NSBI1    ,NMXSBI2  ,NSBI2I2  ,&
-            &NMXSMI2  ,NSMI2I2  ,NMXSMVV  ,NSMVV    ,NMXSMWW  ,&
-            &NSMWW    ,NMXSMXX  ,NSMXX    ,NMXSMYY  ,NSMYY    ,&
-            &NMXSMAA  ,NSMAA    ,NMXSMBB  ,NSMBB    ,NMXSMCC  ,&
-            &NSMCC    ,NINTESC  ,NREALSC  ,NCHARSC
+ & NSCACVC  ,NMXSBI1  ,NSBI1    ,NMXSBI2  ,NSBI2I2  ,&
+ & NMXSMI2  ,NSMI2I2  ,NMXSMVV  ,NSMVV    ,NMXSMWW  ,&
+ & NSMWW    ,NMXSMXX  ,NSMXX    ,NMXSMYY  ,NSMYY    ,&
+ & NMXSMAA  ,NSMAA    ,NMXSMBB  ,NSMBB    ,NMXSMCC  ,&
+ & NSMCC    ,NINTESC  ,NREALSC  ,NCHARSC  
 USE YOMCHCOD , ONLY : CIDLEV   ,CPRESCD
 USE YOMINSTP , ONLY : NSYNINTP ,NSHPINTP ,NACFINTP ,NSTBITGO ,&
-            &NSTBITME ,NSTBITIN ,NSTBITJA
-
+ & NSTBITME ,NSTBITIN ,NSTBITJA  
 
 !*       1.         UPPER AIR (TEMP AND PILOT) LEVEL IDENTIFIER
 !                   -------------------------------------------
 
-
 !*          1.1     TEXT EXPLANATION OF LEVEL IDENTIFIER
 
-
 IMPLICIT NONE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SUCODES',0,ZHOOK_HANDLE)
 CIDLEV  ( 1) =   'MAX WIND LEVEL'
 CIDLEV  ( 2) =   'TROPOPAUSE'
 CIDLEV  ( 3) =   'D PART'
@@ -62,10 +60,8 @@ CIDLEV  ( 9) =   'SIGNIFICANT TEMPERATURE LEVEL'
 !*
 !-----------------------------------------------------------------------
 
-
 !        2.         SYNOP PRESSURE CODES
 !                   --------------------
-
 
 !*          2.1     CODES
 
@@ -101,10 +97,8 @@ CPRESCD (13) = '12 - 925MB GEOPOTENTIAL'
 !*
 !-----------------------------------------------------------------------
 
-
 !        3.         VERTICAL COORDINATE CODES
 !                   -------------------------
-
 
 !*          3.1     PRESSURE VERTICAL COORDINATE
 
@@ -123,7 +117,6 @@ NTOVCVC = 3
 NSCACVC = 4
 !*
 !-----------------------------------------------------------------------
-
 
 !        4.         SATOB I1 AND I2I2 CODES
 !                   -----------------------
@@ -144,7 +137,6 @@ NSCACVC = 4
 !                   - STID<200 --> METEOSAT
 !                   - STID<300 --> INDIAN SATOB
 !                   - STID<500 --> JAPAN
-
 
 !*          4.1     I1
 
@@ -196,23 +188,18 @@ NSBI2I2( 5) =  20
 !*
 !-----------------------------------------------------------------------
 
-
 !        5.         PILOT A4 CODES
 !                   --------------
-
 
 !*          5.1     A4
 
 !*
 !-----------------------------------------------------------------------
 
-
 !        6.         SATEM I1, I2I2, I4 AND I3 CODES
 !                   -------------------------------
 
-
 !*          6.1     I1
-
 
 !*          6.2     I2I2
 
@@ -236,16 +223,13 @@ NSMI2I2( 4) =  37
 
 !*          6.3     I4
 
-
 !*          6.4     I3
 
 !*
 !-----------------------------------------------------------------------
 
-
 !        7.         TOVS (PROFILES) V, W, X, Y, Z, A, B AND C CODES
 !                   -----------------------------------------------
-
 
 !*          7.1     V
 
@@ -388,13 +372,11 @@ NSMCC  ( 3) =   2
 !*
 !-----------------------------------------------------------------------
 
-
 !        8.         RETRIEVAL TYPE CODES
 !                   --------------------
 
 !*
 !-----------------------------------------------------------------------
-
 
 !        10.        GEOGRAPHICAL AREA TYPE CODES
 !                   ----------_-----------------
@@ -402,10 +384,8 @@ NSMCC  ( 3) =   2
 !*
 !-----------------------------------------------------------------------
 
-
 !        11.        INSTRUMENT TYPE CODES
 !                   ---------------------
-
 
 !*          11.1    SYNOP
 
@@ -435,7 +415,6 @@ NSTBITJA = 68
 !*
 !-----------------------------------------------------------------------
 
-
 !        12.        CMA DDR INTEGER/REAL/CHARACTER SECTIONS CODES
 !                   ---------------------------------------------
 
@@ -445,7 +424,6 @@ NCHARSC = 3
 !*
 !-----------------------------------------------------------------------
 
-
 !        13.        SETUP DONE
 !                   ----------
 
@@ -453,9 +431,8 @@ NCHARSC = 3
 !*
 !-----------------------------------------------------------------------
 
-
 !        14.        RETURN
 !                   ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUCODES',1,ZHOOK_HANDLE)
 END SUBROUTINE SUCODES

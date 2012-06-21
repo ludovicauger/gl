@@ -75,7 +75,7 @@ SUBROUTINE MKCMASIN(CDRUN,&
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE COMBUFR  , ONLY : NMXBOT   ,NMXBST   ,NMXGIBUL ,NMXGRBUL ,&
             &NMXBR    ,NPBFLI   ,NPSUP    ,NPSEC0   ,NPSEC1   ,&
@@ -117,7 +117,7 @@ CHARACTER*(*)CDVALS (NPCVALS)
 
 !-----------------------------------------------------------------------
 
-REAL_B ::&
+REAL(KIND=JPRB) ::&
  &PVALUES (NPVALS  )  ,  PBUFREP (NPBFLI  )  ,  PBUFSPL(NPBFLI  )&
 
  &,POCMDDR1(NMXDCL  )  ,  POCMDDR2(NMXDCL  )&
@@ -133,7 +133,7 @@ REAL_B ::&
 
 !-----------------------------------------------------------------------
 
-INTEGER_M ::&
+INTEGER(KIND=JPIM) ::&
  &KBUFREP (NPBFLI  )  ,  KBUFSPL (NPBFLI  )&
  &,KSUP    (NPSUP   )  ,  KSEC0   (NPSEC0  )  ,  KSEC1  (NPSEC1  )&
  &,KSEC2   (NPSEC2  )  ,  KSEC3   (NPSEC3  )  ,  KSEC4  (NPSEC4  )&
@@ -164,7 +164,7 @@ INTEGER_M ::&
  &,KOCMPROR(NMXOCT ,NMXOTP )&
  &,KOCMREPE(NMXOCT ,NMXOTP )
 
-INTEGER_M ::&
+INTEGER(KIND=JPIM) ::&
  &KCMPROR (NMXOCT ,NMXOTP )&
  &,KCMREPE (NMXOCT ,NMXOTP )&
  &,KCMREPR (NMXOCT ,NMXOTP )&
@@ -173,7 +173,7 @@ INTEGER_M ::&
  &,KTABLE  (NMXROWS        )
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IABUFMNE, IABUFMNS, IATBUFMNE, IATBUFMNS,&
+INTEGER(KIND=JPIM) :: IABUFMNE, IABUFMNS, IATBUFMNE, IATBUFMNS,&
              &IBUFMEEO, IBUFMESO, IBUMUQNF, IBUMUQNT, ICBUFMNE, &
              &ICBUFMNS, IDDRLEN, idummy, IEBUFMNE, IEBUFMNS, &
              &IFILETYP, IGBUFMNE, IGBUFMNS, IGLCMAP, IIBUFARL, &
@@ -193,7 +193,7 @@ LOGICAL :: LLATOVF, LLAUXBF, LLCONVF, LLGEOSF, LLREO3F, LLSCATF,&
 CHARACTER*8 :: CLFILEN
 
 !     LOCAL REAL SCALARS
-REAL_B :: PCONF, PDD, PFF, PTARG
+REAL(KIND=JPRB) :: PCONF, PDD, PFF, PTARG
 
 
 

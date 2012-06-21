@@ -1,7 +1,6 @@
 MODULE PARPTRS
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARCMA   , ONLY : JPMXOTP
 
@@ -9,22 +8,22 @@ IMPLICIT NONE
 
 SAVE
 
-INTEGER_M,parameter:: max_satellites=6
-INTEGER_M,parameter:: max_ddrs=2
-INTEGER_M,parameter:: max_statid_len=8
-INTEGER_M,parameter:: NSYNOP=1
-INTEGER_M,parameter:: NAIREP=2
-INTEGER_M,parameter:: NSATOB=3
-INTEGER_M,parameter:: NDRIBU=4
-INTEGER_M,parameter:: NTEMP=5
-INTEGER_M,parameter:: NPILOT=6
-INTEGER_M,parameter:: NSATEM=7
-INTEGER_M,parameter:: NPAOB=8
-INTEGER_M,parameter:: NSCATT=9
-INTEGER_M,parameter:: NTOVS=10
+INTEGER(KIND=JPIM),parameter:: max_satellites=6
+INTEGER(KIND=JPIM),parameter:: max_ddrs=2
+INTEGER(KIND=JPIM),parameter:: max_statid_len=8
+INTEGER(KIND=JPIM),parameter:: NSYNOP=1
+INTEGER(KIND=JPIM),parameter:: NAIREP=2
+INTEGER(KIND=JPIM),parameter:: NSATOB=3
+INTEGER(KIND=JPIM),parameter:: NDRIBU=4
+INTEGER(KIND=JPIM),parameter:: NTEMP=5
+INTEGER(KIND=JPIM),parameter:: NPILOT=6
+INTEGER(KIND=JPIM),parameter:: NSATEM=7
+INTEGER(KIND=JPIM),parameter:: NPAOB=8
+INTEGER(KIND=JPIM),parameter:: NSCATT=9
+INTEGER(KIND=JPIM),parameter:: NTOVS=10
 
-CHARACTER*6,PARAMETER :: COBT(JPMXOTP)=(/'SYNOP ','AIREP ','SATOB ','DRIBU ', &
-                                  & 'TEMP  ','PILOT ','TOVS  ','PAOB  ', &
-                                  & 'SCATT ','RAWRAD'/)
+CHARACTER (LEN = 6),PARAMETER :: COBT(JPMXOTP)=(/'SYNOP ','AIREP ','SATOB ','DRIBU ', &
+ & 'TEMP  ','PILOT ','TOVS  ','PAOB  ', &
+ & 'SCATT ','RAWRAD'/)  
 
 END MODULE PARPTRS

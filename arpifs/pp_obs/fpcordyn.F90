@@ -1,7 +1,7 @@
 SUBROUTINE FPCORDYN(KFIELDS,KGPST,KGPEND,PROW,KFPROMA)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMAFN   , ONLY : TFP_HU     ,TFP_SP     ,TFP_PJET   ,TFP_GFL
 USE YOMFPC   , ONLY : LFPLOSP  ,LFPRH100
@@ -63,43 +63,45 @@ USE YOM_YGFL , ONLY : YO3
 !    R. El Khatib : 01-08-07 Pruning options
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFPROMA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGPST 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGPEND 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PROW(KFPROMA,KFIELDS) 
+REAL(KIND=JPRB) :: ZDUM(KFPROMA), ZMIN(KFPROMA), ZMAX(KFPROMA)
 
-INTEGER_M, INTENT(IN) :: KFIELDS, KGPST, KGPEND
-INTEGER_M, INTENT(IN) :: KFPROMA
+INTEGER(KIND=JPIM) :: ICOR, JFLD, JI, IJ, IPTR, INC, JL, IFLD
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-REAL_B,    INTENT(INOUT) :: PROW(KFPROMA,KFIELDS)
-
-REAL_B :: ZDUM(KFPROMA), ZMIN(KFPROMA), ZMAX(KFPROMA)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ICOR, JFLD, JI, IJ, IPTR, INC, JL, IFLD
-
+#include "abor1.intfb.h"
+#include "fphor12.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('FPCORDYN',0,ZHOOK_HANDLE)
 IPTR=1
 DO JFLD=1,NFPOSDYN
   IJ=NFPTRDYN(JFLD)
   INC=QFPTYPE%ILEV(IJ)
   IF (IJ==TFP_HU%ICOD) THEN
-    ZMIN(KGPST:KGPEND)=_ZERO_
+    ZMIN(KGPST:KGPEND)=0.0_JPRB
     IF (LFPRH100) THEN
 !     0. < Relative moisture < 100.
       ZMAX(KGPST:KGPEND)=100.0_JPRB
     ELSE
 !     0. < Relative moisture < 1.
-      ZMAX(KGPST:KGPEND)=_ONE_
+      ZMAX(KGPST:KGPEND)=1.0_JPRB
     ENDIF
     ICOR=6
   ELSEIF(IJ==TFP_GFL(YO3%MP)%ICOD) THEN
 !   Ozone > 0.
-    ZMIN(KGPST:KGPEND)=_ZERO_
+    ZMIN(KGPST:KGPEND)=0.0_JPRB
     ICOR=4
   ELSEIF(IJ==TFP_SP%ICOD) THEN
 !   After interpolation of log(Ps) for better consistency with PHIs,
@@ -114,7 +116,7 @@ DO JFLD=1,NFPOSDYN
     ICOR=0
   ELSEIF(IJ==TFP_PJET%ICOD) THEN
 !   Jet pressure > 0.
-    ZMIN(KGPST:KGPEND)=_ZERO_
+    ZMIN(KGPST:KGPEND)=0.0_JPRB
     ICOR=4
   ELSE
     ICOR=0
@@ -123,7 +125,7 @@ DO JFLD=1,NFPOSDYN
     DO JL=IPTR,IPTR+INC-1
       IFLD=JL
       CALL FPHOR12(IFLD,KGPST,KGPEND,PROW,KFIELDS,KFPROMA,ICOR,ZDUM,ZDUM, &
-       & ZMIN,ZMAX,ZDUM,ZDUM)
+       & ZMIN,ZMAX,ZDUM,ZDUM)  
     ENDDO
   ENDIF
   IPTR=IPTR+INC
@@ -132,5 +134,5 @@ IF (IPTR-1 /= KFIELDS) CALL ABOR1('FPCORDYN : INTERNAL ERROR')
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('FPCORDYN',1,ZHOOK_HANDLE)
 END SUBROUTINE FPCORDYN

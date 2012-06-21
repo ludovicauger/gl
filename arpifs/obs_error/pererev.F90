@@ -1,9 +1,9 @@
 SUBROUTINE PEREREV(KPAR,PLEV1,PLEV2,&
-                   &KOBTYP,KCDTYP,PLAT,PLON,POBTIM,&
-                   &PWEIGHT,&
-                   &KOUT,KVNUMB,KVNUMBL,PLAT20,PP700,PP250,&
-                   &PREDPERR,PMINPHOU,PADIANS,PMDI,&
-                   &PERERR)
+ & KOBTYP,KCDTYP,PLAT,PLON,POBTIM,&
+ & PWEIGHT,&
+ & KOUT,KVNUMB,KVNUMBL,PLAT20,PP700,PP250,&
+ & PREDPERR,PMINPHOU,PADIANS,PMDI,&
+ & PERERR)  
 
 !**** SUBROUTINE PEREREV - PERSISTENCE ERROR EVALUATION (TERM 2,
 !                          AND FINAL)
@@ -75,55 +75,47 @@ SUBROUTINE PEREREV(KPAR,PLEV1,PLEV2,&
 
 !-----------------------------------------------------------------------
 
-
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPERR  , ONLY : UP110070 ,UP169925 ,UP124900 ,VP110070 ,&
-            &VP169925 ,VP124900 ,GP110070 ,GP169925 ,GP124900 ,&
-            &TP110070 ,TP169925 ,TP124900 ,RPERER1
-
+ & VP169925 ,VP124900 ,GP110070 ,GP169925 ,GP124900 ,&
+ & TP110070 ,TP169925 ,TP124900 ,RPERER1  
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVNUMBL 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPAR 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLEV1 
+REAL(KIND=JPRB)                  :: PLEV2 ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KOBTYP ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KCDTYP ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT 
+REAL(KIND=JPRB)                  :: PLON ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POBTIM 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PWEIGHT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOUT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVNUMB(KVNUMBL) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT20 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PP700 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PP250 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PREDPERR 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMINPHOU 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PADIANS 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMDI 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PERERR 
+REAL(KIND=JPRB) :: Z1OMIPHO, ZMX01ERR, ZPERER2
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KCDTYP
-INTEGER_M :: KOBTYP
-INTEGER_M :: KOUT
-INTEGER_M :: KPAR
-INTEGER_M :: KVNUMBL
-
-!     DUMMY REAL SCALARS
-REAL_B :: PADIANS
-REAL_B :: PERERR
-REAL_B :: PLAT
-REAL_B :: PLAT20
-REAL_B :: PLEV1
-REAL_B :: PLEV2
-REAL_B :: PLON
-REAL_B :: PMDI
-REAL_B :: PMINPHOU
-REAL_B :: POBTIM
-REAL_B :: PP250
-REAL_B :: PP700
-REAL_B :: PREDPERR
-REAL_B :: PWEIGHT
-
-INTEGER_M ::KVNUMB(KVNUMBL)
-
-!     LOCAL REAL SCALARS
-REAL_B :: Z1OMIPHO, ZMX01ERR, ZPERER2
-
+#include "abor1.intfb.h"
 
 !-----------------------------------------------------------------------
-
 
 !        1.       PERSISTENCE ERROR (TERM 2)
 !                 --------------------------
 
-ZPERER2 = 1.5_JPRB + (_HALF_*MIN(MAX(PLAT,-PLAT20),PLAT20)/PLAT20)*RPERER1
-
+IF (LHOOK) CALL DR_HOOK('PEREREV',0,ZHOOK_HANDLE)
+ZPERER2 = 1.5_JPRB + (0.5_JPRB*MIN(MAX(PLAT,-PLAT20),PLAT20)/PLAT20)*RPERER1
 
 !-----------------------------------------------------------------------
 
@@ -131,7 +123,6 @@ ZPERER2 = 1.5_JPRB + (_HALF_*MIN(MAX(PLAT,-PLAT20),PLAT20)/PLAT20)*RPERER1
 !                 -----------------------------------------------------
 !                 INPUT ARGUMENT NOW)
 !                 -------------------
-
 
 !*
 !-----------------------------------------------------------------------
@@ -239,18 +230,18 @@ ZMX01ERR = ZMX01ERR / PREDPERR
 !        4.       FINAL PERSISTENCE ERROR
 !                 -----------------------
 
-Z1OMIPHO=  _ONE_ / PMINPHOU
+Z1OMIPHO=  1.0_JPRB / PMINPHOU
 PERERR  =  ZMX01ERR *&
-           &(_ONE_+_TWO_*SIN(_TWO_*ABS(PLAT)*PADIANS)) *&
-           &ZPERER2 *&
-           &ABS(POBTIM) *&
-           &PWEIGHT *&
-           &Z1OMIPHO
+ & (1.0_JPRB+2.0_JPRB*SIN(2.0_JPRB*ABS(PLAT)*PADIANS)) *&
+ & ZPERER2 *&
+ & ABS(POBTIM) *&
+ & PWEIGHT *&
+ & Z1OMIPHO  
 !*
 !-----------------------------------------------------------------------
 
 !        5.       RETURN
 !                 ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('PEREREV',1,ZHOOK_HANDLE)
 END SUBROUTINE PEREREV

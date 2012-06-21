@@ -16,7 +16,7 @@
  LGRIBIN  = ${lgribin},
  LFDBIOOUT = ${lfdbioout},
  MARSTYPE  = 'an',
- YCLASS    =  ${CLASS},
- YEXPVER   =  ${EXPVER},
+ YCLASS    = "${CLASS}",
+ YEXPVER   = "${EXPVER}",
  CFDB2DSP  = "${FDB_ROOT}"
  /

@@ -1,7 +1,7 @@
 !+ K of location given pressures on array of fixed levels.
 !
 SUBROUTINE PRSLEVK (pres, klev, pfrac, knpf, kprof, knchpf)
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 
 ! Description:
 ! K of routine to:
@@ -38,23 +38,23 @@ SUBROUTINE PRSLEVK (pres, klev, pfrac, knpf, kprof, knchpf)
 
   ! Subroutine arguments
   ! Scalar arguments with intent(in):
-  INTEGER_M, INTENT(IN) :: knpf         ! no. of pressures to be processed .
-  INTEGER_M, INTENT(in) :: knchpf       ! Number of radiances (chans * profs).
+  INTEGER(KIND=JPIM), INTENT(IN) :: knpf         ! no. of pressures to be processed .
+  INTEGER(KIND=JPIM), INTENT(in) :: knchpf       ! Number of radiances (chans * profs).
 
   ! Array  arguments with intent(in):
-  INTEGER_M, INTENT(in) :: kprof(knchpf)! Profile indices for each rad
-  INTEGER_M, INTENT(in) :: klev(knpf)   ! Level indices (nearest
+  INTEGER(KIND=JPIM), INTENT(in) :: kprof(knchpf)! Profile indices for each rad
+  INTEGER(KIND=JPIM), INTENT(in) :: klev(knpf)   ! Level indices (nearest
                                       !   levels .ge. given pressures)
-  REAL_B, INTENT(in)    :: pfrac(knchpf)! K of fractions by which given
+  REAL(KIND=JPRB), INTENT(in)    :: pfrac(knchpf)! K of fractions by which given
                                       !  pressures are between level klev and
                                       !  adjacent level of lower pressure
   ! Array  arguments with intent(out):
-  REAL_B, INTENT(out)   :: pres(knchpf) ! K of pressures to be located
+  REAL(KIND=JPRB), INTENT(out)   :: pres(knchpf) ! K of pressures to be located
 
   ! Local scalars:
-  INTEGER_M :: j
-  INTEGER_M :: jpk
-  INTEGER_M :: ilev
+  INTEGER(KIND=JPIM) :: j
+  INTEGER(KIND=JPIM) :: jpk
+  INTEGER(KIND=JPIM) :: ilev
 
 !- End of header ------------------------------------------------------
 !

@@ -1,7 +1,7 @@
 SUBROUTINE FPMODXFU
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMAFN   , ONLY : GFP_XLSP ,GFP_XCP  ,GFP_XLSS ,GFP_XCSF
 USE YOMFPC   , ONLY : C1FPXFU
@@ -49,23 +49,23 @@ USE PTRXFU   , ONLY : MXPLCL   ,MXPLSL   ,MXPLCN   ,MXPLSN
 !        ORIGINAL : 96-08-06
 !        R. El Khatib : 01-08-07 Pruning options
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM) :: IFLDPTR(NFDXFU)
 
-INTEGER_M :: IFLDPTR(NFDXFU)
+INTEGER(KIND=JPIM) :: IFLD
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IFLD
-
-
+#include "fpmodprec.intfb.h"
 
 !*    1. FIND FIELDS TO MODIFY 
 !        ---------------------
 
+IF (LHOOK) CALL DR_HOOK('FPMODXFU',0,ZHOOK_HANDLE)
 IFLD=0
 IF (INDEX(C1FPXFU,GFP_XLSP%CLNAME) /= 0) THEN   ! Large scale rain
   IFLD=IFLD+1
@@ -91,6 +91,5 @@ IF (IFLD > 0) THEN
   CALL FPMODPREC(IFLD,XFUBUF,IFLDPTR)
 ENDIF
 
-
-RETURN
+IF (LHOOK) CALL DR_HOOK('FPMODXFU',1,ZHOOK_HANDLE)
 END SUBROUTINE FPMODXFU

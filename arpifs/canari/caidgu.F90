@@ -5,17 +5,17 @@ SUBROUTINE CAIDGU
 !****   Auteur :    V.Casse   03/93
 !****-------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NTASKS   ,NPROC
 USE YOMMP    , ONLY : MYPROC
-USE YOMMPI   , ONLY : MINTET   ,MREALT
 USE YOMTAG   , ONLY : MTAGGSUM
 USE YOMANCS  , ONLY : RDEGREES
 USE QAPDGU   , ONLY : JPNUMAX  ,NBPOINT  ,RMOY1    ,RMOY2    ,&
-            &RMIN     ,RMAX     ,RPLACE   ,NBNIV    ,CNAME
+ & RMIN     ,RMAX     ,RPLACE   ,NBNIV    ,CNAME  
 USE MPL_MODULE
 
 #ifdef DOC
@@ -43,32 +43,33 @@ USE MPL_MODULE
 !****-------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
-INTEGER_M :: IPOIN(JPNUMAX), IZPOIN(JPNUMAX)
-REAL_B ::    ZMOY1(NFLEVG,JPNUMAX), ZMOY2(NFLEVG,JPNUMAX)
-REAL_B ::    ZMIN(NFLEVG,JPNUMAX), ZMAX(NFLEVG,JPNUMAX)
-REAL_B ::    ZLACE(NFLEVG,4,JPNUMAX), ZZLACE(NFLEVG,4,JPNUMAX)
-REAL_B ::    ZZMOY1(NFLEVG,JPNUMAX), ZZMOY2(NFLEVG,JPNUMAX)
-REAL_B ::    ZZMIN(NFLEVG,JPNUMAX), ZZMAX(NFLEVG,JPNUMAX)
+INTEGER(KIND=JPIM) :: IPOIN(JPNUMAX), IZPOIN(JPNUMAX)
+REAL(KIND=JPRB) ::    ZMOY1(NFLEVG,JPNUMAX), ZMOY2(NFLEVG,JPNUMAX)
+REAL(KIND=JPRB) ::    ZMIN(NFLEVG,JPNUMAX), ZMAX(NFLEVG,JPNUMAX)
+REAL(KIND=JPRB) ::    ZLACE(NFLEVG,4,JPNUMAX), ZZLACE(NFLEVG,4,JPNUMAX)
+REAL(KIND=JPRB) ::    ZZMOY1(NFLEVG,JPNUMAX), ZZMOY2(NFLEVG,JPNUMAX)
+REAL(KIND=JPRB) ::    ZZMIN(NFLEVG,JPNUMAX), ZZMAX(NFLEVG,JPNUMAX)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IBF1, IBF2, IERR, ITAG1,&
-             &ITAG2, ITAG3, ITAG4, ITAG5, ITAG6, &
-             &JNUM, JROC, JTASK, JZ
+INTEGER(KIND=JPIM) :: IBF1, IBF2, IERR, ITAG1,&
+ & ITAG2, ITAG3, ITAG4, ITAG5, ITAG6, &
+ & JNUM, JROC, JTASK, JZ  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
 
 !**---------------------------------------------------------------------
 !**  - 1 - Globalisation des resultats si memoire non distribuee.
 !**        -----------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CAIDGU',0,ZHOOK_HANDLE)
 IF ( NPROC == 1 ) THEN
 
 !*     2.1   initialisations
 
   IPOIN = 0
-  ZMOY1(:,:) = _ZERO_
-  ZMOY2(:,:) = _ZERO_
+  ZMOY1(:,:) = 0.0_JPRB
+  ZMOY2(:,:) = 0.0_JPRB
   ZMIN (:,:) = +1.E+12_JPRB
   ZMAX (:,:) = -1.E+12_JPRB
   ZLACE(:,:,:) = 99.99_JPRB
@@ -125,17 +126,17 @@ ELSE
 
   IF (MYPROC /= 1) THEN
 
-    CALL MPL_SEND(NBPOINT(1:JPNUMAX,1),KDEST=1,KTAG=ITAG1,KERROR=IERR)
+    CALL MPL_SEND(NBPOINT(1:JPNUMAX,1),KDEST=1,KTAG=ITAG1,KERROR=IERR,CDSTRING='CAIDGU:')
     IF (IERR < 0) CALL ABOR1(' CAIDGU: pb envoi NBPOINT')
-    CALL MPL_SEND(RMOY1(1:IBF1,1,1),KDEST=1,KTAG=ITAG2,KERROR=IERR)
+    CALL MPL_SEND(RMOY1(1:IBF1,1,1),KDEST=1,KTAG=ITAG2,KERROR=IERR,CDSTRING='CAIDGU:')
     IF (IERR < 0) CALL ABOR1(' CAIDGU: pb envoi RMOY1')
-    CALL MPL_SEND(RMOY2(1:IBF1,1,1),KDEST=1,KTAG=ITAG3,KERROR=IERR)
+    CALL MPL_SEND(RMOY2(1:IBF1,1,1),KDEST=1,KTAG=ITAG3,KERROR=IERR,CDSTRING='CAIDGU:')
     IF (IERR < 0) CALL ABOR1(' CAIDGU: pb envoi RMOY2')
-    CALL MPL_SEND(RMIN(1:IBF1,1,1),KDEST=1,KTAG=ITAG4,KERROR=IERR)
+    CALL MPL_SEND(RMIN(1:IBF1,1,1),KDEST=1,KTAG=ITAG4,KERROR=IERR,CDSTRING='CAIDGU:')
     IF (IERR < 0) CALL ABOR1(' CAIDGU: pb envoi RMIN')
-    CALL MPL_SEND(RMAX(1:IBF1,1,1),KDEST=1,KTAG=ITAG5,KERROR=IERR)
+    CALL MPL_SEND(RMAX(1:IBF1,1,1),KDEST=1,KTAG=ITAG5,KERROR=IERR,CDSTRING='CAIDGU:')
     IF (IERR < 0) CALL ABOR1(' CAIDGU: pb envoi RMAX')
-    CALL MPL_SEND(RPLACE(1:IBF2,1,1,1),KDEST=1,KTAG=ITAG6,KERROR=IERR)
+    CALL MPL_SEND(RPLACE(1:IBF2,1,1,1),KDEST=1,KTAG=ITAG6,KERROR=IERR,CDSTRING='CAIDGU:')
     IF (IERR < 0) CALL ABOR1(' CAIDGU: pb envoi RPLACE')
 
   ELSE
@@ -150,15 +151,15 @@ ELSE
     ZLACE(:,:,:) = RPLACE(:,:,:,1)
 
     DO JROC = 1 , NPROC-1
-      CALL MPL_RECV(IZPOIN(1:JPNUMAX),KTAG=ITAG1)
+      CALL MPL_RECV(IZPOIN(1:JPNUMAX),KTAG=ITAG1,CDSTRING='CAIDGU:')
       IPOIN(:)=IPOIN(:)+IZPOIN(:)
-      CALL MPL_RECV(ZZMOY1(1:IBF1,1),KTAG=ITAG2)
+      CALL MPL_RECV(ZZMOY1(1:IBF1,1),KTAG=ITAG2,CDSTRING='CAIDGU:')
       ZMOY1(:,:)=ZMOY1(:,:)+ZZMOY1(:,:)
-      CALL MPL_RECV(ZZMOY2(1:IBF1,1),KTAG=ITAG3)
+      CALL MPL_RECV(ZZMOY2(1:IBF1,1),KTAG=ITAG3,CDSTRING='CAIDGU:')
       ZMOY2(:,:)=ZMOY2(:,:)+ZZMOY2(:,:)
-      CALL MPL_RECV(ZZMIN(1:IBF1,1),KTAG=ITAG4)
-      CALL MPL_RECV(ZZMAX(1:IBF1,1),KTAG=ITAG5)
-      CALL MPL_RECV(ZZLACE(1:IBF2,1,1),KTAG=ITAG6)
+      CALL MPL_RECV(ZZMIN(1:IBF1,1),KTAG=ITAG4,CDSTRING='CAIDGU:')
+      CALL MPL_RECV(ZZMAX(1:IBF1,1),KTAG=ITAG5,CDSTRING='CAIDGU:')
+      CALL MPL_RECV(ZZLACE(1:IBF2,1,1),KTAG=ITAG6,CDSTRING='CAIDGU:')
       DO JNUM = 1 , JPNUMAX
         DO JZ = 1 , NBNIV(JNUM)
           IF (ZZMIN(JZ,JNUM)  <  ZMIN(JZ,JNUM)) THEN
@@ -178,7 +179,6 @@ ELSE
 
 ENDIF
 
-
 IF (MYPROC == 1) THEN
 
 !**---------------------------------------------------------------------
@@ -192,7 +192,7 @@ IF (MYPROC == 1) THEN
       DO JZ = 1 , NBNIV(JNUM)
         ZMOY1(JZ,JNUM) = ZMOY1(JZ,JNUM) / IPOIN(JNUM)
         ZMOY2(JZ,JNUM) = SQRT &
-         &(MAX(ZMOY2(JZ,JNUM)/IPOIN(JNUM)-ZMOY1(JZ,JNUM)**2,_ZERO_))
+         & (MAX(ZMOY2(JZ,JNUM)/IPOIN(JNUM)-ZMOY1(JZ,JNUM)**2,0.0_JPRB))  
         ZLACE(JZ,1,JNUM) = ZLACE(JZ,1,JNUM) * RDEGREES
         ZLACE(JZ,2,JNUM) = ZLACE(JZ,2,JNUM) * RDEGREES
         ZLACE(JZ,3,JNUM) = ZLACE(JZ,3,JNUM) * RDEGREES
@@ -215,8 +215,8 @@ IF (MYPROC == 1) THEN
 !DIR$ SHORTLOOP
         DO JZ = 1 , NBNIV(JNUM)
           WRITE(NULOUT,903) JZ, ZMOY1(JZ,JNUM), ZMOY2(JZ,JNUM),&
-           &ZMIN(JZ,JNUM), ZLACE(JZ,1,JNUM), ZLACE(JZ,2,JNUM),&
-           &ZMAX(JZ,JNUM), ZLACE(JZ,3,JNUM), ZLACE(JZ,4,JNUM)
+           & ZMIN(JZ,JNUM), ZLACE(JZ,1,JNUM), ZLACE(JZ,2,JNUM),&
+           & ZMAX(JZ,JNUM), ZLACE(JZ,3,JNUM), ZLACE(JZ,4,JNUM)  
         ENDDO
         WRITE (NULOUT,904)
       ENDIF
@@ -226,18 +226,18 @@ IF (MYPROC == 1) THEN
 ENDIF
 
 901 FORMAT(/,' Renseignements fournis par CAIDGU pour le champ ',&
-       &A16,' sur ',I6, ' points')
+ & A16,' sur ',I6, ' points')  
 902 FORMAT('  ----------------------------------------------',&
-       &'------------------------------------------------',/,&
-       &' | niv.     moyenne    ecart-type     minimum   ',&
-       &'  lat.     lon.      maximum     lat.     lon.  |',/,&
-       &'  ----------------------------------------------',&
-       &'------------------------------------------------')
+ & '------------------------------------------------',/,&
+ & ' | niv.     moyenne    ecart-type     minimum   ',&
+ & '  lat.     lon.      maximum     lat.     lon.  |',/,&
+ & '  ----------------------------------------------',&
+ & '------------------------------------------------')  
 903 FORMAT(' |  ',I2,'  | ',E10.4,' | ',E10.4,' | ',E10.4,' | ',&
-       &F6.2,' | ',F6.2,' | ',E10.4,' | ',F6.2,' | ',F6.2,' |')
+ & F6.2,' | ',F6.2,' | ',E10.4,' | ',F6.2,' | ',F6.2,' |')  
 904 FORMAT('  ----------------------------------------------',&
-       &'------------------------------------------------')
+ & '------------------------------------------------')  
 
 !**---------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CAIDGU',1,ZHOOK_HANDLE)
 END SUBROUTINE CAIDGU

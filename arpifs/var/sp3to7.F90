@@ -32,18 +32,17 @@ SUBROUTINE SP3TO7
 !     Modifications.
 !     --------------
 !        Original : 98-12-02
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFD2D 
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP7A3    ,SP7A2    ,&
-                     &SPA1     ,SP7A1
+ & SPA1     ,SP7A1  
 USE YOMCT0   , ONLY : LELAM
 
-
 IMPLICIT NONE
-
 
 !     ------------------------------------------------------------------
 
@@ -51,6 +50,8 @@ IMPLICIT NONE
 !           --------------------
 
 !     3-D FIELDS
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SP3TO7',0,ZHOOK_HANDLE)
 SP7A3(:,:,:) = SPA3(:,:,:)
 
 !     2-D FIELDS
@@ -63,8 +64,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SP3TO7',1,ZHOOK_HANDLE)
 END SUBROUTINE SP3TO7
-
-
 

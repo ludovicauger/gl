@@ -6,20 +6,21 @@ SUBROUTINE CANACO ( KOPT )
 !****
 !****   auteur : F. Taillefer  12/00
 !****-----------------------------------------------------------------------
-!
+
 !   ABS(KOPT) = 1   - chargement global des observations pour l'analyse
 !                       . KOPT > 0 : analyse elle-meme
 !                       . KOPT < 0 : controle de qualite
 !                   - mise a jour des differents tableaux d'adresses necessaires
-!
+
 !   ABS(KOPT) = 2   - visualisation observations avec statistiques d'utilisation
 !                   - mise a jour base de donnees
 !                       . KOPT > 0 : analyse elle-meme
 !                       . KOPT < 0 : controle de qualite
-!
+
 !****-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIMO  , ONLY : NOBTOTG
 USE YOMOBA   , ONLY : MUTILW
@@ -30,18 +31,15 @@ USE YOMMP    , ONLY : MYPROC
 USE QABOIT   , ONLY : MNBOBO   ,MPROBO
 USE QACTEX   , ONLY : LAECHK
 
-
 IMPLICIT NONE
 
-INTEGER_M :: KOPT
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOPT 
+INTEGER(KIND=JPIM), ALLOCATABLE :: IBUFR(:)
 
-INTEGER_M, ALLOCATABLE :: IBUFR(:)
+INTEGER(KIND=JPIM) :: IBOX, IND, ITYPO, IRET, INFO(1), IVERS, JOBS, JWAG
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IBOX, IND, ITYPO, IRET, INFO(1), IVERS, JOBS, JWAG
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZINFO(1)
+REAL(KIND=JPRB) :: ZINFO(1)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "getdb.h"
@@ -49,10 +47,16 @@ INTERFACE
 #include "abortdb.h"
 END INTERFACE
 
+#include "caapar.intfb.h"
+#include "casnd1.intfb.h"
+#include "caupflg.intfb.h"
+#include "caviar.intfb.h"
+
 #include "openmp_obs.h"
 
 !---------------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CANACO',0,ZHOOK_HANDLE)
 IF (KOPT > 0) THEN
 !  cas de l'analyse en point de grille
   IVERS=1
@@ -172,5 +176,5 @@ ELSEIF ( ABS(KOPT) == 2 ) THEN
 ENDIF
 
 !---------------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CANACO',1,ZHOOK_HANDLE)
 END SUBROUTINE CANACO

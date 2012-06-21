@@ -1,10 +1,10 @@
 MODULE   COMAUXRT
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 
 ! Brett Harris (Jun 97)
 
-      INTEGER_M :: KSURF(1)
-      REAL_B    :: YNCLD, YPCLD, YOZONE, YEMIS, IEMIS,&
+      INTEGER(KIND=JPIM) :: KSURF(1)
+      REAL(KIND=JPRB)    :: YNCLD, YPCLD, YOZONE, YEMIS, IEMIS,&
                 PANGL(1), PANGA(1), PANGS(1),&
                 PANGSA(1), PGRODY(6,1)     
 

@@ -1,14 +1,14 @@
 SUBROUTINE print_wtfuncs(log_io, method)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in)                    :: log_io, method
+INTEGER(KIND=JPIM), intent(in)                    :: log_io, method
 
 ! === END OF INTERFACE BLOCK ===
 character*80 formula(6)
-INTEGER_M :: j
+INTEGER(KIND=JPIM) :: j
 
 write(log_io,*)'    === The formula for weight calculation ==='
 write(log_io,*)'        Method no. ',method

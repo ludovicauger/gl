@@ -4,7 +4,7 @@ SUBROUTINE globe_split(log_io,&
      &split_box, number_of_obs_per_box, &
      &box_weight)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE parconst, ONLY : TEN_THOUSAND, ONE_MILLION,NW_LAT, NW_LON, SE_LAT, SE_LON
 USE yomkeys, ONLY : JP_KEY_WT,  JP_KEY_PROC,&
@@ -23,13 +23,13 @@ IMPLICIT NONE
 
 
 
-INTEGER_M, intent(in)    :: log_io
-INTEGER_M, intent(in)    :: min_obstype_used, max_obstype_used
-INTEGER_M, intent(in)    :: dim1_obs, number_of_obs
-INTEGER_M, intent(inout) :: obs(dim1_obs, number_of_obs)
-INTEGER_M, intent(out)   :: split_box(4, vnprocA, vnprocB)
-INTEGER_M, intent(out)   :: number_of_obs_per_box(vnprocA, vnprocB)
-REAL_B,    intent(out)   :: box_weight(vnprocA, vnprocB)
+INTEGER(KIND=JPIM), intent(in)    :: log_io
+INTEGER(KIND=JPIM), intent(in)    :: min_obstype_used, max_obstype_used
+INTEGER(KIND=JPIM), intent(in)    :: dim1_obs, number_of_obs
+INTEGER(KIND=JPIM), intent(inout) :: obs(dim1_obs, number_of_obs)
+INTEGER(KIND=JPIM), intent(out)   :: split_box(4, vnprocA, vnprocB)
+INTEGER(KIND=JPIM), intent(out)   :: number_of_obs_per_box(vnprocA, vnprocB)
+REAL(KIND=JPRB),    intent(out)   :: box_weight(vnprocA, vnprocB)
 
 
 ! === END OF INTERFACE BLOCK ===
@@ -37,16 +37,16 @@ INTERFACE
 #include "merge_clusters.h"
 END INTERFACE
 
-INTEGER_M :: error_code, i, j, k, kk
-INTEGER_M :: owner_proc, dest_proc, key, k_obs, nobs
-REAL_B :: winc, wsum
-REAL_B :: wstripA, wstripB
-REAL_B :: wtotalA, wtotalB(vnprocA)
-INTEGER_M :: nobsA, nobsB(vnprocA), nobsB_per_lon_box(vnprocB)
-INTEGER_M :: break_even(vnproc)
-INTEGER_M, allocatable :: obstmp(:,:)
-INTEGER_M :: next_proc(vnproc)
-INTEGER_M :: mkey(3)
+INTEGER(KIND=JPIM) :: error_code, i, j, k, kk
+INTEGER(KIND=JPIM) :: owner_proc, dest_proc, key, k_obs, nobs
+REAL(KIND=JPRB) :: winc, wsum
+REAL(KIND=JPRB) :: wstripA, wstripB
+REAL(KIND=JPRB) :: wtotalA, wtotalB(vnprocA)
+INTEGER(KIND=JPIM) :: nobsA, nobsB(vnprocA), nobsB_per_lon_box(vnprocB)
+INTEGER(KIND=JPIM) :: break_even(vnproc)
+INTEGER(KIND=JPIM), allocatable :: obstmp(:,:)
+INTEGER(KIND=JPIM) :: next_proc(vnproc)
+INTEGER(KIND=JPIM) :: mkey(3)
 
 
 !**   A schematic concept of the"split_box":

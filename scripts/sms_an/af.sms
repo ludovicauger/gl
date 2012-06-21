@@ -20,9 +20,11 @@ METAPS
 %include <qsub.h>
 # QSUB -lT 100
 # QSUB -lM 250Mb 
-# QSUB -lV 100Mb
+# @ user_priority = %PRIORITY%
 
-[[ $ARCH != sgimips ]]  &&  TMPDIR=$MRFSDIR
+%include <step1.h>
+
+[[ $ARCH = rs6000 ]]   &&  TMPDIR=$SCRATCHDIR
 cd $TMPDIR
 
 %include <config.h>
@@ -41,6 +43,20 @@ _eof_archive_obs
 
 chmod u+x $TMPDIR/*
 
+set -a
+PERIOD_4D=%PERIOD_4D%
+WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+set +a
+
+if [[ $IFSMODE = hybrid_4d3d ]] ; then
+  if [[ $STREAM = SCDA ]] ; then
+    IFSMODE=$HY_MODE
+  else
+    IFSMODE=4d_inc
+  fi
+fi
+
 #========================================================================
 #  Save feedback files in MARS
 #========================================================================
@@ -51,3 +67,4 @@ export FDB_COMPLETE=
 archive_obs  -t af
 
 %include <endt.h>
+%include <step2.h>

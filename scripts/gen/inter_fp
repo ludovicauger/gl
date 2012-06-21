@@ -1,5 +1,5 @@
 :
-#inter_fp          version:  20000713
+#inter_fp          version:  20030806
 #=============================================
 #
 #    Script inter_fp                                                
@@ -216,8 +216,8 @@ set +v
   timeint  -d $BASETIME  -c 174  -o alb_int  \
      -i $XDATA/$IFS_CYCLE/climate/${output_resol}${output_grid}/month_alb
 
-  fcat  alb_int  $XDATA/$IFS_CYCLE/climate/${output_resol}${output_grid}/sfc \
-        $XDATA/$IFS_CYCLE/climate/${output_resol}${output_grid}/lsmoro ICMGC${EXPVER}+000000
+  cat  alb_int  $XDATA/$IFS_CYCLE/climate/${output_resol}${output_grid}/sfc \
+       $XDATA/$IFS_CYCLE/climate/${output_resol}${output_grid}/lsmoro > ICMGC${EXPVER}+000000
 
 set -v
 #=============================================

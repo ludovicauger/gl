@@ -30,7 +30,7 @@ SUBROUTINE SUCMABDF
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMCMBDY , ONLY : NCMFBL   ,NCMFIBL  ,NCMFRBL  ,NCMVNM   ,&
             &NCMVCO   ,NCMRDFL  ,NCMFLG   ,NCMDSTA  ,NCMDEV1  ,&

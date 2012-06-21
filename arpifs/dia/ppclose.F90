@@ -30,42 +30,40 @@ SUBROUTINE PPCLOSE
 !     --------------
 !       Original : 97-10-15 
 !       Modified : 00-12-08 G.Mozdzynski: MPE to MPL conversion
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP    , ONLY : MYPROC
 USE YOMIO    , ONLY : NPPFILES ,NPPBUFL  ,NPPBUFH  ,NPPBUFS  ,&
-            &NPPBUF2  ,NPPBUFA  ,RPPBUFWAT,CPPLFN   ,NPPOUTTYPE
+ & NPPBUF2  ,NPPBUFA  ,RPPBUFWAT,CPPLFN   ,NPPOUTTYPE  
 USE YOMLUN   , ONLY : NULOUT
 USE MPL_MODULE
 
-
 IMPLICIT NONE
 
+CHARACTER (LEN = 24) ::  CLFN
+INTEGER(KIND=JPIM) :: IDUM(1)
 
-CHARACTER*24 CLFN
-INTEGER_M :: IDUM(1)
+INTEGER(KIND=JPIM) :: IBUF, IERR, IOP, IREQ, IU, J, JA
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IBUF, IERR, IOP, IREQ, IU, J, JA
-
-!     LOCAL REAL SCALARS
-REAL_B :: Z0, Z1
-
+REAL(KIND=JPRB) :: Z0, Z1
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "user_clock.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
+
 !     ------------------------------------------------------------------
-
-
-
 
 !     LOOP OVER OPEN FILES
 
+IF (LHOOK) CALL DR_HOOK('PPCLOSE',0,ZHOOK_HANDLE)
 DO J=1,NPPFILES
   IF( NPPBUFS(J) == 1 )THEN
     IBUF=J
@@ -76,7 +74,7 @@ DO J=1,NPPFILES
         CALL PBCLOSE(IU,IERR)
         IF( IERR < 0 )THEN
           WRITE(NULOUT,'("PPCLOSE: ERROR ON PBCLOSE, IERR=",I6,&
-           &" FILE=",A)')IERR,CLFN
+           & " FILE=",A)')IERR,CLFN  
           CALL ABOR1('PPCLOSE: ERROR ON PBCLOSE')
         ENDIF
       ENDIF
@@ -84,7 +82,7 @@ DO J=1,NPPFILES
       CALL MPL_CLOSE(IU,IERR)
       IF( IERR /= 0 )THEN
         WRITE(NULOUT,'("PPCLOSE: PROBLEM ON MPL_CLOSE OF FILE - ",&
-         &A," IERR=",I6)')CLFN,IERR
+         & A," IERR=",I6)')CLFN,IERR  
         CALL ABOR1('PPCLOSE: PROBLEM ON MPL_CLOSE')
       ENDIF
     ELSEIF( NPPOUTTYPE(IBUF) == 5.OR. NPPOUTTYPE(IBUF) == 6 )THEN
@@ -100,7 +98,7 @@ DO J=1,NPPFILES
           CALL MPL_WRITE(IU,IOP,IDUM,0,IREQ,IERR)
           IF( IERR /= 0 )THEN
             WRITE(NULOUT,'("PPCLOSE: PROBLEM ON MPL_WRITE ",&
-             &"FILE=",A," IOP=",I1," IERR=",I6)')CLFN,IOP,IERR
+             & "FILE=",A," IOP=",I1," IERR=",I6)')CLFN,IOP,IERR  
             CALL ABOR1('PPCLOSE: PROBLEM ON MPL_WRITE')
           ENDIF
           NPPBUFA(1,JA,IBUF)=0
@@ -118,7 +116,7 @@ DO J=1,NPPFILES
       CALL MPL_CLOSE(IU,IERR)
       IF( IERR /= 0 )THEN
         WRITE(NULOUT,'("PPCLOSE: PROBLEM ON MPL_CLOSE OF FILE - ",&
-         &A," IERR=",I6)')CLFN,IERR
+         & A," IERR=",I6)')CLFN,IERR  
         CALL ABOR1('PPCLOSE: PROBLEM ON MPL_CLOSE')
       ENDIF
     ELSE
@@ -137,5 +135,5 @@ DO J=1,NPPFILES
   ENDIF
 ENDDO
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('PPCLOSE',1,ZHOOK_HANDLE)
 END SUBROUTINE PPCLOSE

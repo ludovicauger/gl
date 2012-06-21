@@ -1,6 +1,6 @@
 SUBROUTINE INTRADOV    &
   ( knchpf, knpf, kprof, klevi, klevf, presi, presf, radovi, radovf)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 !
 ! Description:
@@ -22,23 +22,23 @@ SUBROUTINE INTRADOV    &
 !
 ! Subroutine arguments
 !
- INTEGER_M, INTENT(in) :: knchpf     ! number of output radiances
- INTEGER_M, INTENT(in) :: knpf       ! number of profiles
- INTEGER_M, INTENT(in) :: klevi      ! number of levels of the initial grid
- INTEGER_M, INTENT(in) :: klevf      ! number of levels of the final grid
+ INTEGER(KIND=JPIM), INTENT(in) :: knchpf     ! number of output radiances
+ INTEGER(KIND=JPIM), INTENT(in) :: knpf       ! number of profiles
+ INTEGER(KIND=JPIM), INTENT(in) :: klevi      ! number of levels of the initial grid
+ INTEGER(KIND=JPIM), INTENT(in) :: klevf      ! number of levels of the final grid
 !
- INTEGER_M, INTENT(in), DIMENSION(knchpf)         :: kprof  ! profile indices
+ INTEGER(KIND=JPIM), INTENT(in), DIMENSION(knchpf)         :: kprof  ! profile indices
 !
- REAL_B, INTENT(in), DIMENSION(klevi)             :: presi  ! initial grid
- REAL_B, INTENT(in), DIMENSION(knpf,klevf)        :: presf  ! final grid
+ REAL(KIND=JPRB), INTENT(in), DIMENSION(klevi)             :: presi  ! initial grid
+ REAL(KIND=JPRB), INTENT(in), DIMENSION(knpf,klevf)        :: presf  ! final grid
 !
- REAL_B, INTENT(in), DIMENSION(knchpf,2*klevi+2) :: radovi ! initial radov array
- REAL_B, INTENT(out), DIMENSION(knchpf,2*klevf+2) :: radovf ! final radov array
+ REAL(KIND=JPRB), INTENT(in), DIMENSION(knchpf,2*klevi+2) :: radovi ! initial radov array
+ REAL(KIND=JPRB), INTENT(out), DIMENSION(knchpf,2*klevf+2) :: radovf ! final radov array
 !
 ! Local scalars :
 !
- INTEGER_M :: jki, jkf, jl, idp
- REAL_B    :: slope, t1, t2, p1, p2, lp1, lp2, lpresf
+ INTEGER(KIND=JPIM) :: jki, jkf, jl, idp
+ REAL(KIND=JPRB)    :: slope, t1, t2, p1, p2, lp1, lp2, lpresf
 !
  radovf(1:knchpf,1:2*klevf) = -1000.
  radovf(1:knchpf,2*klevf+1) = radovi(1:knchpf,2*klevi+1)

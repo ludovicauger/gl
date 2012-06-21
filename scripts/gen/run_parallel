@@ -1,4 +1,5 @@
-#run_parallel         version:  20010919
+#!/bin/ksh
+#run_parallel         version:  20031105
 
 #=======================================================================
 #
@@ -11,8 +12,8 @@
 #     Usage       : run_parallel <cmd> <args>
 #     -----
 #
-#     Parameters  : the command to be run, and its arguments.
-#     ----------
+#     Parameters  : [ -F ]  (to force use of OMP_NUM_THREADS)
+#     ----------    the command to be run, and its arguments.
 #
 #     Environment : RUN_PARALLEL   -   if "true" and $ARCH is not
 #     -----------                      fujitsu then the executable is
@@ -22,23 +23,50 @@
 #                                      path deleted, then the executable
 #                                      is run under totalview.
 #
+#    Externals    : datediff -s    -   to get elapsed time in seconds
+#    ---------
+#
+#
+#     *** Will exit with non-zero return code if totalview gets invoked ***
+#
 #=======================================================================
 set  -eu
 
+force_ompthreads=false
 if [[ $# -lt 1 ]] ; then
   echo "run_parallel must be invoked with at least one argument"
   exit 1
 elif [[ $# -eq 1 ]] ; then
   cmd=$1
   args=""
+  if [[ $cmd = "-F" ]] ; then
+    echo "run_parallel must be invoked with the name of a command to run"
+    exit 1
+  fi
 else
   cmd=$1
-  args=$*
+  args="$@"
   args=${args#$cmd }
+  if [[ $cmd = "-F" ]] ; then
+    force_ompthreads=true
+    cmd=$2
+    if [[ $# -eq 2 ]] ; then
+      args=""
+    else
+      args=${args#$cmd }
+    fi
+  fi
 fi
 
-view=${VIEW_IFS:-none}
-[[ $view = none ]] && view=ifs_CY$(echo $IFS_CYCLE | tr "r" "R")
+if [[ "$(basename $cmd)" = "mpi_scheduler.x" ]] ; then
+#-- remove backslashes on machines that do NOT use mpirun (reason: w/o backlashes eats [;<>] ;-)
+#   removal currently needed perhaps only on all, but sgimips (uses mpirun)
+  [[ $ARCH = sgimips ]] || args=$(echo "$args" | perl -pe 's/\\([;<>])/\1/g;')
+fi
+
+echo "==> args=$args"
+
+view=rdx_BUILD_$EXPVER
 
 npes=${NPES:-1}
 [[ $npes > 1 ]] || npes=1
@@ -72,7 +100,8 @@ searchpath="${searchpath},\
 #-- ODB
 searchpath="${searchpath},\
 /cc/rd/odb/cma2odb/,/cc/rd/odb/module/,/cc/rd/odb/include/,\
-/cc/rd/odb/lib/,/cc/rd/odb/aux/,/cc/rd/odb/y2k/,/cc/rd/odb/tools/,/cc/rd/odb/preodb/"
+/cc/rd/odb/lib/,/cc/rd/odb/aux/,/cc/rd/odb/tools/,/cc/rd/odb/preodb/,\
+/cc/rd/odb/bufr2odb/"
 
 #-- TRANS
 searchpath="${searchpath},\
@@ -83,78 +112,163 @@ searchpath="${searchpath},\
 /cc/rd/satrad/bias/,/cc/rd/satrad/emiss/,/cc/rd/satrad/module/,\
 /cc/rd/satrad/rttov/"
 
+#-- SSA
+searchpath="${searchpath},\
+/cc/rd/satrad/ssa/common/,/cc/rd/satrad/ssa/module/,/cc/rd/satrad/ssa/plot/,\
+/cc/rd/satrad/ssa/sub/,/cc/rd/satrad/ssa/util/"
+
 echo "=== Starting $cmd on $npes PEs at `date` ==="
+start_date=$(date +%%Y%%m%%d%%H%%M%%S)
 echo "=== Command-line arguments are: \"$args\" ==="
+echo "=== Execution commences from directory $(hostname):$(pwd) ==="
 
-if [[ $ARCH = fujitsu ]] ; then
-  if [[ $DEBUG = ${cmd##*/} ]] ; then
-    export ODB_ERRTRA=0
-    echo "YOU NEED TO GET A NEW PROGRAM WINDOW (character \'n\') in totalview."
-    echo "ENTER THE USER DEFINED ID WHICH IS YOUR EXPERIMENT IDENTIFIER $EXPVER."
-    echo "PRESS ok, if you want source code access you need to put it into $SCRATCH/$EXPVER."
-    chmod 775 $SCRATCH/$EXPVER || true
-    if [[ $SCHOST = vpp5000 ]] ; then
-       totalview -searchPath=$SCRATCH/$EXPVER &
-       jdebug -i $EXPVER -q 1800 $cmd $args
-       exit 1
-    else
-       ttv -searchPath=$SCRATCH/$EXPVER &
-       jdebug -i $EXPVER -q 1800 $cmd $args
-    fi
-  else
-    eval $cmd $args
-  fi
-
-else
-
-  if [[ $RUN_PARALLEL = true || $cmd = mrfs2disk || $cmd = disk2mrfs ]] ; then
+export MPL_MBX_SIZE=$MBX_SIZE
+if [[ $RUN_PARALLEL = true || $cmd = mrfs2disk || $cmd = disk2mrfs ]] ; then
+  if [[ $ARCH = sgimips ]] ; then
     ulimit -m 1000000
     ulimit -s 1000000
     ulimit -d 1000000
     ulimit -v 1000000
-    export MPI_BUFS_PER_PROC=256
-    export MPI_NAP=yes
-    export OMP_NUM_THREADS=${OMP_NUM_THREADS:=1}
-    echo "System load: $(uptime)"
+  fi
+  export MPI_BUFS_PER_PROC=256
+  [[ $ARCH = sgimips ]] && export MPL_MBX_SIZE=$(((MPI_BUFS_PER_PROC+16)*16*1024))
+  export MPI_NAP=yes
+  export TRAP_FPE="INT_OVERFL=ABORT;OVERFL=ABORT;UNDERFL=ZERO;DIVZERO=ABORT;INVALID=ABORT;DEBUG"
+  ulimit -a
+  echo "System load: $(uptime)"
 
-    if [[ $DEBUG = ${cmd##*/} ]] ; then
-      export ODB_ERRTRA=0
-      export TRAP_FPE="INT_OVERFL=ABORT;OVERFL=ABORT;UNDERFL=ZERO;DIVZERO=ABORT;INVALID=ABORT;DEBUG"
-      export F90_CONFORM_CHECK_ABORT=YES
+  if [[ $ARCH = @(ibm_power4|rs6000) ]];then
+    [[ $npes -eq 1 ]] || export MP_LABELIO=${MP_LABELIO:=yes}
+    export MP_PROCS=$npes
+    export MP_SHARED_MEMORY=yes
+    export MP_WAIT_MODE=poll
+    # openMP instructions
+    if [[ $force_ompthreads = true ]] ; then
+      export OMP_NUM_THREADS=${OMP_NUM_THREADS:=1}
+    else
+      export OMP_NUM_THREADS=%THREADS:1%
+    fi
+    echo 'OMP_NUM_THREADS = '$OMP_NUM_THREADS
+    export OMP_SCHEDULE=dynamic,$OMP_NUM_THREADS
+    if [[ $OMP_NUM_THREADS = 1 ]] ; then
+      export XLSMPOPTS="parthds=1:stack=268435456 : spins=500000 : yields=50000"
+    else
+      export XLSMPOPTS="parthds=$OMP_NUM_THREADS:stack=268435456"
+    fi
+    export _RLD_ARGS="-log /dev/null"
+    export MP_COREFILE_FORMAT=STDERR
+  fi
+
+  if [[ $DEBUG = ${cmd##*/} ]] ; then
+    export ODB_ERRTRA=0
+    export F90_CONFORM_CHECK_ABORT=YES
 
 #=== Uncomment the following to abort on a bounds check.
 #=== You should also set NUNDEFLD=1 in NAMDIM to avoid trivial bounds checks.
 #     export F90_BOUNDS_CHECK_ABORT=YES
 
-      set +u ; use totalview ; set -u
 
+    if [[ $ARCH = ibm_power4 ]];then
+
+      project_list="ifsaux ifs wam obsproc obsort satrad ssa scat trans bl95 obstat"
+      searchpath=
+
+      for project in ${project_list} ; do
+
+        exptpath=$LIBS/$project
+        if [[ -d $exptpath ]]; then
+          ls -1 $exptpath >dirfile
+          exec 0<dirfile
+          while read directory
+          do
+            fullpath=$exptpath/$directory
+            [[ -d $fullpath ]] && searchpath="${searchpath},$fullpath"
+          done
+        fi
+        
+        projectpath=/rd_source/${IFS_CYCLE}_noopt_ibmp690/$project
+        echo $projectpath
+        if [[ -d $projectpath ]]; then
+          ls -1 $projectpath >dirfile
+          exec 0<dirfile
+          while read directory
+          do
+            fullpath=$projectpath/$directory
+            [[ -d $fullpath ]] && searchpath="${searchpath},$fullpath"
+          done
+        fi
+        
+      done
+
+      totalview poe -searchPath=$searchpath -a $(whence $cmd) $args
+
+    elif [[ $ARCH = rs6000 ]];then
+      export PATH=$PATH:/usr/local/bin
+      set +u ; use totalview ; set -u        
       eval cleartool setview \
-               -exec \"totalview mpirun -searchPath=$searchpath \
-                           -signalHandlingMode="Resend=SIGFPE" \
-                           -a -np $npes $(whence $cmd) $args\"  $view
+             -exec \"totalview poe -searchPath=$searchpath \
+             -a $(whence $cmd) $args\"  $view
+
+    elif [[ $ARCH = sgimips ]];then
+
+      set +u ; use totalview ; set -u
+      eval cleartool setview \
+             -exec \"totalview mpirun -searchPath=$searchpath \
+                         -signalHandlingMode="Resend=SIGFPE" \
+                         -a -np $npes $(whence $cmd) $args\"  $view
+    fi
+
+    exit 1
+
+  else
+# not DEBUG
+    set -x
+    if [[ $ARCH = @(ibm_power4|rs6000) ]];then
+      eval poe $(whence $cmd) $args
     else
       eval mpirun -np $npes $(whence $cmd) $args
     fi
-  else
-    if [[ $DEBUG = ${cmd##*/} ]] ; then
-      export ODB_ERRTRA=0
-      export TRAP_FPE="INT_OVERFL=ABORT;OVERFL=ABORT;UNDERFL=ZERO;DIVZERO=ABORT;INVALID=ABORT;DEBUG"
-      export F90_CONFORM_CHECK_ABORT=YES
+  fi
+
+else
+# not parallel
+  if [[ $DEBUG = ${cmd##*/} ]] ; then
+    export ODB_ERRTRA=0
+    export TRAP_FPE="INT_OVERFL=ABORT;OVERFL=ABORT;UNDERFL=ZERO;DIVZERO=ABORT;INVALID=ABORT;DEBUG"
+    export F90_CONFORM_CHECK_ABORT=YES
 
 #=== Uncomment the following to abort on bounds a check.
 #=== You should also set NUNDEFLD=1 in NAMDIM to avoid trivial bounds checks.
 #     export F90_BOUNDS_CHECK_ABORT=YES
 
-      set +u ; use totalview ; set -u
+    set +u ; use totalview ; set -u
 
+    if [[ $ARCH = rs6000 ]];then
+      export MP_COREFILE_FORMAT=STDERR
+      eval cleartool setview -exec \"totalview $cmd -searchPath=$searchpath \
+                                         -a $args\" $view
+    elif [[ $ARCH = ibm_power4 ]];then
+      export MP_COREFILE_FORMAT=STDERR
+      eval totalview $cmd -searchPath=$SCRATCH/$EXPVER -a $args
+    elif [[ $ARCH = sgimips ]];then
       eval cleartool setview -exec \"totalview $cmd -searchPath=$searchpath \
                                          -signalHandlingMode="Resend=SIGFPE" \
                                          -a $args\" $view
-    else
-      eval $cmd $args
     fi
+
+    exit 1
+
+  else
+# not DEBUG
+    set -x
+    eval $(whence $cmd) $args
   fi
+
 fi
 
+set +x
+end_date=$(date +%%Y%%m%%d%%H%%M%%S)
+secs=$(datediff -s $end_date $start_date)
+echo "=== Elapsed time : $secs seconds ==="
 echo "=== Ending $cmd at `date` ==="
 exit

@@ -31,7 +31,6 @@ SUBROUTINE precv (cdpname, kiter)
 !     Externals:
 !     ---------
 
-
 !     Reference:
 !     ---------
 !     See OASIS manual (1995)
@@ -46,32 +45,26 @@ SUBROUTINE precv (cdpname, kiter)
 
 !* ---------------------------- Argument declarations -------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: kiter
-
-CHARACTER*8 cdpname
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: iter
-
+CHARACTER(LEN=8)  ,INTENT(IN)    :: CDPNAME 
+INTEGER(KIND=JPIM)               :: KITER ! Argument NOT used
+INTEGER(KIND=JPIM) :: iter
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 !*    1. Receive message
 !        ---------------
 
+IF (LHOOK) CALL DR_HOOK('PRECV',0,ZHOOK_HANDLE)
 READ (cdpname,*) iter
 
 !*    4. End of routine
 !        --------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('PRECV',1,ZHOOK_HANDLE)
 END SUBROUTINE precv
-
-
 

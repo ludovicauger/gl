@@ -1,7 +1,7 @@
 MODULE PARNUMC
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -17,7 +17,7 @@ IMPLICIT NONE
 !     JPMXBIT     MAX. NO. BITS PER COMPUTER WORD
 
 
-INTEGER_M :: JPMXBIT
+INTEGER(KIND=JPIM) :: JPMXBIT
 PARAMETER (JPMXBIT=32)
 
 !-----------------------------------------------------------------------

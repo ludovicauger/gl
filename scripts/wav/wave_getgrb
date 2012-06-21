@@ -1,5 +1,5 @@
 :
-#wave_getgrb version:  20001011
+#wave_getgrb version:  20030221
 set -exuv
 ########################################################################
 #                                                                      #
@@ -72,8 +72,10 @@ fi
 #  Re Initialization needed for BC-project
 #=======================================================================
 
-expver=$EXPVER
-[[ $type != an && $REINITIALIZE = true ]] && expver=$REINIEXPVER
+if [[ $type != an && $REINITIALIZE = true ]] ; then
+  expver=$REINIEXPVER
+  stream=$REINISTREAM
+fi
 
 origin=off
 if [[ "$stream" = "MAED" ]] ; then

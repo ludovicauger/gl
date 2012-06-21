@@ -1,20 +1,21 @@
 SUBROUTINE SURFPBUF
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMFPC   , ONLY : NFPCLI
 USE YOMFPG   , ONLY : RFPGM    ,RFPNORX  ,RFPNORY  ,NFPRGPG  ,NFPRGPL  ,&
-          & NFPRGPLX ,LFPEZO
+ & NFPRGPLX ,LFPEZO  
 USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA  ,NFPSTART ,NFPEND   ,NFPSORT
 USE YOMRFPDS , ONLY : MFPVSO   ,NFPVSO   ,NRFPOS   ,MFPGMO   ,MFPGNXO  ,&
-          & MFPGNYO
+ & MFPGNYO  
 USE YOMRFPB  , ONLY : NLENRFPB ,RFPBUF   ,NSTARFPB ,NELENRFP ,REFPBUF  , &
-          & NESTARFP
+ & NESTARFP  
 USE YOMCT0   , ONLY : NPROC    ,LARPEGEF ,LALLOPR
 USE YOMMP    , ONLY : MYPROC   ,NSTRIN
 USE YOMFPEZO , ONLY : NFPEL    ,NFPROMEL ,NSTREFP  ,NFPEG    ,EFPGM    , &
-          & EFPNORX  ,EFPNORY  ,NFPEX    ,NFPEBLKS
+ & EFPNORX  ,EFPNORY  ,NFPEX    ,NFPEBLKS  
 #ifdef DOC
 
 !**** *SURFPBUF*  - INITIALIZE BUFFER RFPBUF, WHICH CONTAINS THE THE OUTPUT
@@ -77,35 +78,41 @@ USE YOMFPEZO , ONLY : NFPEL    ,NFPROMEL ,NSTREFP  ,NFPEG    ,EFPGM    , &
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !      R. El Khatib : 03-01-29 Remove SM aspects.
 !    R. El Khatib : 03-04-17 Fullpos improvments
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
+REAL(KIND=JPRB) :: ZFIELD(NFPRGPLX,NRFPOS)
+REAL(KIND=JPRB) :: ZFIELDE(NFPEX,NRFPOS)
+REAL(KIND=JPRB) :: ZFIELDG(NFPRGPG,NRFPOS)
+REAL(KIND=JPRB) :: ZFIELDEG(NFPEG,NRFPOS)
+REAL(KIND=JPRB) :: ZFP(NFPROMA,NRFPOS)
+REAL(KIND=JPRB) :: ZFPE(NFPROMEL,NRFPOS)
+INTEGER(KIND=JPIM) :: IAFPIO(NFPVSO)
+LOGICAL :: LLMASK(NFPVSO)
 
-REAL_B :: ZFIELD(NFPRGPLX,NRFPOS)
-REAL_B :: ZFIELDE(NFPEX,NRFPOS)
-REAL_B :: ZFIELDG(NFPRGPG,NRFPOS)
-REAL_B :: ZFIELDEG(NFPEG,NRFPOS)
-REAL_B :: ZFP(NFPROMA,NRFPOS)
-REAL_B :: ZFPE(NFPROMEL,NRFPOS)
-INTEGER_M :: IAFPIO(NFPVSO)
-LOGICAL LLMASK(NFPVSO)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IEND, JBLOC, ILAST, IOFF, IPARAM, &
-             &IST, ISTRIN, JEPCT, JFIELD, JFLD, JFP
+INTEGER(KIND=JPIM) :: IEND, JBLOC, ILAST, IOFF, IPARAM, &
+ & IST, ISTRIN, JEPCT, JFIELD, JFLD, JFP  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "sc2wrgfp.h"
 END INTERFACE
+
+#include "ircvgpffp.intfb.h"
+#include "isndgpffp.intfb.h"
+#include "rdclimo.intfb.h"
+#include "rdecclimo.intfb.h"
+#include "sufpsc2b.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       1. READ OR COMPUTE OUTPUT CLIMATOLOGY
 !           ----------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SURFPBUF',0,ZHOOK_HANDLE)
 IF (NFPCLI <= 1) THEN
 !       so few fields
   ISTRIN=1
@@ -133,7 +140,7 @@ IF (NFPVSO > 0) THEN
       CALL RDECCLIMO(ZFIELDG,NFPRGPG,NFPVSO,MFPVSO,NFPCLI,LLMASK)
     ELSE
       CALL RDCLIMO(LFPEZO,ZFIELDEG,NFPEG,ZFIELDG,NFPRGPG,NFPVSO,&
-       &MFPVSO,NFPCLI,LLMASK)
+       & MFPVSO,NFPCLI,LLMASK)  
     ENDIF
   ENDIF
 
@@ -160,7 +167,7 @@ IF (NFPVSO > 0) THEN
       IPARAM=JFIELD+250
 !           Recieve fields from "input" processors :  
       CALL IRCVGPFFP(ZFIELD(1,JFIELD),ZFIELDG(1,JFIELD),&
-       &IPARAM,0,IAFPIO(JFIELD))
+       & IPARAM,0,IAFPIO(JFIELD))  
     ENDDO
 
 !   The two loops above will be replaced soon by the use of disgridfp : 
@@ -181,7 +188,7 @@ IF (NFPVSO > 0) THEN
         IPARAM=JFIELD+250
 !             Processors #1 to #NSTREFP recieve fields from "input" processors :
         CALL IRCVEZON(ZFIELDE(1,JFIELD),ZFIELDEG(1,JFIELD),&
-         &IPARAM,0,IAFPIO(JFIELD))
+         & IPARAM,0,IAFPIO(JFIELD))  
       ENDDO
     ENDIF
   ENDIF
@@ -209,7 +216,6 @@ ENDIF
 
 !*       3. INITIALIZE BUFFER/WORKFILE
 !           --------------------------
-
 
 !*       3.2 ALLOCATE BUFFER
 
@@ -242,7 +248,7 @@ DO JBLOC=1,NFPBLOCS
       ZFP(JFP,JFLD)=ZFIELD(NFPSORT(JFP,JBLOC),JFLD)
     ENDDO
     DO JFP=IEND+1,NFPROMA
-      ZFP(JFP,JFLD)=_ZERO_
+      ZFP(JFP,JFLD)=0.0_JPRB
     ENDDO
   ENDDO
 
@@ -265,7 +271,7 @@ IF (LFPEZO) THEN
           ZFPE(JFP,JFLD)=ZFIELDE(IOFF+JFP,JFLD)
         ENDDO
         DO JFP=IEND+1,NFPROMEL
-          ZFPE(JFP,JFLD)=_ZERO_
+          ZFPE(JFP,JFLD)=0.0_JPRB
         ENDDO
       ENDDO
       CALL SC2WRGFP(NFPROMEL,NRFPOS,REFPBUF,NESTARFP(JEPCT),IST,IEND,ZFPE)
@@ -276,5 +282,5 @@ ENDIF
 ! ---------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SURFPBUF',1,ZHOOK_HANDLE)
 END SUBROUTINE SURFPBUF

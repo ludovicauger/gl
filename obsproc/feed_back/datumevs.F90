@@ -157,7 +157,7 @@ SUBROUTINE DATUMEVS(PCENTRE,&
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMCMA   , ONLY : NMXCRL
 USE YOMCMHDR , ONLY : NCMOTP   ,NCMOCH   ,NCDTBP   ,NCDTOC
@@ -177,14 +177,14 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KAVAR
-INTEGER_M :: KDLEN
-INTEGER_M :: KDPOS
-INTEGER_M :: KPPOS
-INTEGER_M :: KTDLEN
-INTEGER_M :: KTDPOS
-INTEGER_M :: KVLEN
-INTEGER_M :: KVPOS
+INTEGER(KIND=JPIM) :: KAVAR
+INTEGER(KIND=JPIM) :: KDLEN
+INTEGER(KIND=JPIM) :: KDPOS
+INTEGER(KIND=JPIM) :: KPPOS
+INTEGER(KIND=JPIM) :: KTDLEN
+INTEGER(KIND=JPIM) :: KTDPOS
+INTEGER(KIND=JPIM) :: KVLEN
+INTEGER(KIND=JPIM) :: KVPOS
 
 !     DUMMY LOGICAL SCALARS
 LOGICAL LDDELAY
@@ -193,24 +193,24 @@ LOGICAL LDPSPRE
 LOGICAL LDPSVAR
 
 !     DUMMY REAL SCALARS
-REAL_B :: PAPLBLEV
-REAL_B :: PAPLEVE1
-REAL_B :: PAPLEVE2
-REAL_B :: PAPLIC
-REAL_B :: PCENTRE
+REAL(KIND=JPRB) :: PAPLBLEV
+REAL(KIND=JPRB) :: PAPLEVE1
+REAL(KIND=JPRB) :: PAPLEVE2
+REAL(KIND=JPRB) :: PAPLIC
+REAL(KIND=JPRB) :: PCENTRE
 
-REAL_B ::PVALO  (KVLEN ),PCMAREP(NMXCRL)
+REAL(KIND=JPRB) ::PVALO  (KVLEN ),PCMAREP(NMXCRL)
 
 
 !-----------------------------------------------------------------------
 
-INTEGER_M ::&
+INTEGER(KIND=JPIM) ::&
  &KTDLSTO(KTDLEN)   ,   KAPOS(KAVAR)   ,   KDATA(KDLEN)&
 
  &,KCMAREP(NMXCRL)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IAUXDES, IAUXDPR, IAVAR, IBUFRTB, ICDSQNO,&
+INTEGER(KIND=JPIM) :: IAUXDES, IAUXDPR, IAVAR, IBUFRTB, ICDSQNO,&
              &ICDTYP, IDABLEP, IDAEV1P, IDATBLEI, IDATBLEO, &
              &IDATE2P, IDATEV1I, IDATEV1O, IDATEV2I, IDATEV2O, &
              &IDPR, IOBTYP, IOFF, IOTSQNO, J, JVAR, KBP, &
@@ -223,7 +223,7 @@ LOGICAL :: LLNWBITM
 CHARACTER*8 :: CLDESC
 
 !     LOCAL REAL SCALARS
-REAL_B :: PCONF, PDD, PFF, PTARG
+REAL(KIND=JPRB) :: PCONF, PDD, PFF, PTARG
 
 
 
@@ -333,14 +333,14 @@ IF(LLNWBITM)                             THEN
     IF(LDPSVAR)                      THEN
       IF(LDPSPRE.AND.KPPOS /= 0)       THEN
         KVPOS        = KVPOS + 1
-        PVALO(KVPOS) = _ZERO_
+        PVALO(KVPOS) = 0.0_JPRB
       ENDIF
     ENDIF
     DO JVAR=1,KAVAR
       IF(KAPOS(JVAR) == 0)             THEN
-        PVALO(KVPOS+JVAR)=_ONE_
+        PVALO(KVPOS+JVAR)=1.0_JPRB
       ELSE
-        PVALO(KVPOS+JVAR)=_ZERO_
+        PVALO(KVPOS+JVAR)=0.0_JPRB
       ENDIF
     ENDDO
     KVPOS = KVPOS + KAVAR
@@ -387,14 +387,14 @@ IF(LLNWBITM)                             THEN
     IF(LDPSVAR)                      THEN
       IF(LDPSPRE.AND.KPPOS /= 0)       THEN
         KVPOS        = KVPOS + 1
-        PVALO(KVPOS) = _ZERO_
+        PVALO(KVPOS) = 0.0_JPRB
       ENDIF
     ENDIF
     DO JVAR=1,KAVAR
       IF(KAPOS(JVAR) == 0)             THEN
-        PVALO(KVPOS+JVAR)=_ONE_
+        PVALO(KVPOS+JVAR)=1.0_JPRB
       ELSE
-        PVALO(KVPOS+JVAR)=_ZERO_
+        PVALO(KVPOS+JVAR)=0.0_JPRB
       ENDIF
     ENDDO
     KVPOS = KVPOS + KAVAR
@@ -616,14 +616,14 @@ IF(LLNWBITM)                             THEN
     IF(LDPSVAR)                      THEN
       IF(LDPSPRE.AND.KPPOS /= 0)       THEN
         KVPOS        = KVPOS + 1
-        PVALO(KVPOS) = _ZERO_
+        PVALO(KVPOS) = 0.0_JPRB
       ENDIF
     ENDIF
     DO JVAR=1,KAVAR
       IF(KAPOS(JVAR) == 0)             THEN
-        PVALO(KVPOS+JVAR)=_ONE_
+        PVALO(KVPOS+JVAR)=1.0_JPRB
       ELSE
-        PVALO(KVPOS+JVAR)=_ZERO_
+        PVALO(KVPOS+JVAR)=0.0_JPRB
       ENDIF
     ENDDO
     KVPOS = KVPOS + KAVAR
@@ -670,14 +670,14 @@ IF(LLNWBITM)                             THEN
     IF(LDPSVAR)                      THEN
       IF(LDPSPRE.AND.KPPOS /= 0)       THEN
         KVPOS        = KVPOS + 1
-        PVALO(KVPOS) = _ZERO_
+        PVALO(KVPOS) = 0.0_JPRB
       ENDIF
     ENDIF
     DO JVAR=1,KAVAR
       IF(KAPOS(JVAR) == 0)             THEN
-        PVALO(KVPOS+JVAR)=_ONE_
+        PVALO(KVPOS+JVAR)=1.0_JPRB
       ELSE
-        PVALO(KVPOS+JVAR)=_ZERO_
+        PVALO(KVPOS+JVAR)=0.0_JPRB
       ENDIF
     ENDDO
     KVPOS = KVPOS + KAVAR
@@ -924,14 +924,14 @@ IF(LLNWBITM)                             THEN
     IF(LDPSVAR)                      THEN
       IF(LDPSPRE.AND.KPPOS /= 0)       THEN
         KVPOS        = KVPOS + 1
-        PVALO(KVPOS) = _ZERO_
+        PVALO(KVPOS) = 0.0_JPRB
       ENDIF
     ENDIF
     DO JVAR=1,KAVAR
       IF(KAPOS(JVAR) == 0)             THEN
-        PVALO(KVPOS+JVAR)=_ONE_
+        PVALO(KVPOS+JVAR)=1.0_JPRB
       ELSE
-        PVALO(KVPOS+JVAR)=_ZERO_
+        PVALO(KVPOS+JVAR)=0.0_JPRB
       ENDIF
     ENDDO
     KVPOS = KVPOS + KAVAR
@@ -978,14 +978,14 @@ IF(LLNWBITM)                             THEN
     IF(LDPSVAR)                      THEN
       IF(LDPSPRE.AND.KPPOS /= 0)       THEN
         KVPOS        = KVPOS + 1
-        PVALO(KVPOS) = _ZERO_
+        PVALO(KVPOS) = 0.0_JPRB
       ENDIF
     ENDIF
     DO JVAR=1,KAVAR
       IF(KAPOS(JVAR) == 0)             THEN
-        PVALO(KVPOS+JVAR)=_ONE_
+        PVALO(KVPOS+JVAR)=1.0_JPRB
       ELSE
-        PVALO(KVPOS+JVAR)=_ZERO_
+        PVALO(KVPOS+JVAR)=0.0_JPRB
       ENDIF
     ENDDO
     KVPOS = KVPOS + KAVAR

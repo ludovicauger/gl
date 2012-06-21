@@ -6,7 +6,6 @@
 %include <qsub.h>
 # QSUB -lT 2000 -lt 1990
 # QSUB -lM 100Mb
-# QSUB -lV 8Mb
 #=========================================================================
 ##.AUTHOR  N WEDI
 ##.DATE    15/03/96
@@ -15,13 +14,13 @@
 #  Define environment variables and export them.
 #==========================================================================
 
-[[ $ARCH != sgimips ]]  &&  TMPDIR=$MRFSDIR
 cd $TMPDIR
 
 %include <config.h>
 %include <rcp.h>
 %include <trap.h>
 %include <setup.h>
+%include <tmpdir.h>
 
 #=========================================================================
 # Save model output

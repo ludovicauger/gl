@@ -1,7 +1,7 @@
 SUBROUTINE FPLAKE(KST,KEND,KFPROMA,KICLAC,PIVG,PCLI,PROW)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCLI   , ONLY : NTPLAC   ,NTPMER
 
@@ -60,25 +60,28 @@ USE YOMCLI   , ONLY : NTPLAC   ,NTPMER
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 2000-03-01
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN)  :: KST, KEND, KFPROMA
-INTEGER_M, INTENT(IN)  :: KICLAC(KFPROMA)
-REAL_B,    INTENT(IN)  :: PIVG(KFPROMA), PCLI(KFPROMA)
-REAL_B,    INTENT(OUT) :: PROW(KFPROMA)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JI
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFPROMA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KICLAC(KFPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PIVG(KFPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLI(KFPROMA) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PROW(KFPROMA) 
+INTEGER(KIND=JPIM) :: JI
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1. CORRECTION FOR LAKE & ISLANDS
 !           -----------------------------
 
+IF (LHOOK) CALL DR_HOOK('FPLAKE',0,ZHOOK_HANDLE)
 DO JI=KST,KEND
 ! lakes created and identified in climatology :
   IF ( KICLAC(JI) == 1 .AND. NINT(PIVG(JI)) == NTPLAC ) THEN
@@ -98,5 +101,5 @@ DO JI=KST,KEND
   ENDIF
 ENDDO
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('FPLAKE',1,ZHOOK_HANDLE)
 END SUBROUTINE FPLAKE

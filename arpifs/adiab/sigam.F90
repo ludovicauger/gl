@@ -48,9 +48,11 @@ SUBROUTINE SIGAM(KLEV,KLON,PD,PT,PSP,KNLON)
 !        Original : 87-10-15
 !        Modified 95-10-01 Adapted for Message Passing
 !        Modified 2000-05  Modifications for vertical finite elements
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMCST   , ONLY : RD
@@ -58,28 +60,26 @@ USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIRPRG
 USE YOMGEM   , ONLY : VRDETAH
 USE YOMCVER  , ONLY : LVERTFE
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNLON 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP(KNLON) 
+REAL(KIND=JPRB) :: ZSPHI(KNLON,0:NFLEVG), ZOUT(KNLON,0:NFLEVG)
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KLEV
-INTEGER_M :: KLON
-INTEGER_M :: KNLON
+INTEGER(KIND=JPIM) :: IDT, JLEV, JLON
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
-REAL_B :: PD(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
-REAL_B :: PT(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
-REAL_B :: PSP(KNLON)
-REAL_B :: ZSPHI(KNLON,0:NFLEVG), ZOUT(KNLON,0:NFLEVG)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IDT, JLEV, JLON
+#include "verint.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       1.    SUM GEOPOTENTIAL, COMPUTES P AND PUT IT IN PD.
 !              ----------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SIGAM',0,ZHOOK_HANDLE)
 IF(LVERTFE) THEN
   DO JLEV=1,NFLEVG
     DO JLON=1,KNLON
@@ -95,7 +95,7 @@ IF(LVERTFE) THEN
     ENDDO
   ENDDO
 ELSE
-  ZSPHI(:,NFLEVG)=_ZERO_
+  ZSPHI(:,NFLEVG)=0.0_JPRB
 
   DO JLEV=NFLEVG,1,-1
     DO JLON=1,KNLON
@@ -108,5 +108,5 @@ ENDIF
 
 !      -----------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SIGAM',1,ZHOOK_HANDLE)
 END SUBROUTINE SIGAM

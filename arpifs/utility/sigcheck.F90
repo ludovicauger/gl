@@ -2,7 +2,6 @@ SUBROUTINE SIGCHECK(LDSIGSTOP,LDSIGREST)
 
 !**** *SIGCHECK* - Signal check
 
-
 !     Purpose.
 !     --------
 !        Check for external signals requesting creation of restart files
@@ -40,13 +39,14 @@ SUBROUTINE SIGCHECK(LDSIGSTOP,LDSIGREST)
 !     --------------
 !        Original : 96-07-29
 !        D.Dent     00-09-01 : convert from MPE to MPL
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP    , ONLY : NPRCIDS  ,MYPROC
-USE YOMMPI   , ONLY : MINTET
 USE YOMCT0   , ONLY : NPROC
 USE YOMTAG   , ONLY : MTAGSIG
 USE YOMRES   , ONLY : NFLSTOP  ,NFLREST
@@ -56,24 +56,18 @@ USE YOMGSTATS, ONLY : LSYNCSTATS
 
 IMPLICIT NONE
 
+LOGICAL           ,INTENT(OUT)   :: LDSIGSTOP 
+LOGICAL           ,INTENT(OUT)   :: LDSIGREST 
+INTEGER(KIND=JPIM) :: IBUF(2)
 
-!     DUMMY LOGICAL SCALARS
-LOGICAL LDSIGREST
-LOGICAL LDSIGSTOP
-
-
-INTEGER_M :: IBUF(2)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IERR, IPROC, ITAG, JROC, IFLSTOP, IFLREST
-
-
-
+INTEGER(KIND=JPIM) ::  IPROC, ITAG, JROC
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !         unblock signals
 
+IF (LHOOK) CALL DR_HOOK('SIGCHECK',0,ZHOOK_HANDLE)
 CALL IFSSIGB
 
 !         check for arrival of signals
@@ -96,13 +90,13 @@ IF(MYPROC == 1) THEN
     IBUF(1)=NFLSTOP
     IBUF(2)=NFLREST
     CALL MPL_SEND(IBUF,KDEST=NPRCIDS(JROC),KTAG=ITAG, &
-             &   CDSTRING='SIGCHECK:')
+     & CDSTRING='SIGCHECK:')  
   ENDDO
 ELSE
   ITAG=MTAGSIG
   IPROC=1
   CALL MPL_RECV(IBUF,KSOURCE=NPRCIDS(IPROC),KTAG=ITAG, &
-   & CDSTRING='SIGCHECK:')
+   & CDSTRING='SIGCHECK:')  
   NFLSTOP=IBUF(1)
   NFLREST=IBUF(2)
   IF(NFLREST == 1) THEN
@@ -121,5 +115,5 @@ IF(NPROC > 1) THEN
   IF (.NOT.LSYNCSTATS) CALL GSTATS(718,1)
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SIGCHECK',1,ZHOOK_HANDLE)
 END SUBROUTINE SIGCHECK

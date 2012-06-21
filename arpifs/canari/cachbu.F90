@@ -26,7 +26,8 @@ SUBROUTINE CACHBU( PLAT , PLON , PDIST , KNUMB , KLNBB )
 !*** ----------
 !***---------------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RPI      ,RA
 USE QAPABO   , ONLY : NBONLA   ,NBONLO   ,NBONBT   ,NBONBU
@@ -34,17 +35,17 @@ USE QALOLA   , ONLY : RLAB     ,RLOB
 
 IMPLICIT NONE
 
-INTEGER_M :: KLNBB
-REAL_B ::    PLAT, PLON, PDIST
-INTEGER_M :: KNUMB(NBONBT)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIST 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KNUMB(NBONBT) 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KLNBB 
+INTEGER(KIND=JPIM) :: ILA, ILO, ILAD, ILAF, ILOD, ILOF
+REAL(KIND=JPRB) ::    ZDLAT, ZDLON, ZDISLA, ZLABO, ZDISLO, ZLOBO, ZDLALO
+INTEGER(KIND=JPIM) :: JBO, JLA, JLO
 
-INTEGER_M :: ILA, ILO, ILAD, ILAF, ILOD, ILOF
-REAL_B ::    ZDLAT, ZDLON, ZDISLA, ZLABO, ZDISLO, ZLOBO, ZDLALO
-INTEGER_M :: JBO, JLA, JLO
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IKLO
-
+INTEGER(KIND=JPIM) :: IKLO
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "qadits.h"
 
@@ -52,13 +53,14 @@ INTEGER_M :: IKLO
 !**  - 1 - Determination des boites distantes de moins de PDIST de (PLAT,PLON)
 !**        -------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CACHBU',0,ZHOOK_HANDLE)
 ZDLAT  = REAL(NBONLA,JPRB) / RPI
-ZDLON  = REAL(NBONLO,JPRB) / RPI * _HALF_
+ZDLON  = REAL(NBONLO,JPRB) / RPI * 0.5_JPRB
 ZDISLA = PDIST / RA
-ILA    = NBONLA/2 - NINT((PLAT         ) * ZDLAT - _HALF_)
-ILO    = 1 + NINT(PLON * ZDLON - _HALF_)
-ILAD   = NBONLA/2 - NINT((PLAT + ZDISLA) * ZDLAT - _HALF_)
-ILAF   = NBONLA/2 - NINT((PLAT - ZDISLA) * ZDLAT - _HALF_)
+ILA    = NBONLA/2 - NINT((PLAT         ) * ZDLAT - 0.5_JPRB)
+ILO    = 1 + NINT(PLON * ZDLON - 0.5_JPRB)
+ILAD   = NBONLA/2 - NINT((PLAT + ZDISLA) * ZDLAT - 0.5_JPRB)
+ILAF   = NBONLA/2 - NINT((PLAT - ZDISLA) * ZDLAT - 0.5_JPRB)
 
 ! si on va au dessus d'un pole ...
 
@@ -95,8 +97,8 @@ DO JLA = ILAD , ILAF
 ! calcul des limites en longitudes
 
   ZDISLO = ZDISLA / COS(ZLABO)
-  ILOD   = 1 + NINT((PLON - ZDISLO) * ZDLON - _HALF_)
-  ILOF   = 1 + NINT((PLON + ZDISLO) * ZDLON - _HALF_)
+  ILOD   = 1 + NINT((PLON - ZDISLO) * ZDLON - 0.5_JPRB)
+  ILOF   = 1 + NINT((PLON + ZDISLO) * ZDLON - 0.5_JPRB)
 
 ! on boucle sur les longitudes
 
@@ -133,5 +135,5 @@ DO JLA = ILAD , ILAF
 ENDDO
 
 !**----------------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CACHBU',1,ZHOOK_HANDLE)
 END SUBROUTINE CACHBU

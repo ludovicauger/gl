@@ -1,6 +1,5 @@
 SUBROUTINE SCREEN
 
-
 !**** SUBROUTINE SCREEN - CONTROL THE IFS OBSERVATION SCREENING
 
 !          HEIKKI JARVINEN   ECMWF          15/MAR/1995
@@ -47,12 +46,12 @@ SUBROUTINE SCREEN
 
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIMO  , ONLY : NOBTOT   ,NACTIM
-USE YOMOBS   , ONLY : LMFSCREEN,LMKCMARPL
-USE YOMLUN   , ONLY : NULOUT   ,NULERR
+USE YOMOBS   , ONLY : LMFSCREEN
+USE YOMLUN   , ONLY : NULOUT   
 USE YOMSCC   , ONLY : LSCRE4D  ,LSCDPR
 USE YOMECTAB , ONLY : NTSLTOB  ,NTSLTOBOFF
 USE YOMDB  !xx
@@ -60,25 +59,39 @@ USE YOMOBS
 
 IMPLICIT NONE
 
-INTEGER_M :: IRET, INFO(1)
+INTEGER(KIND=JPIM) :: IRET, INFO(1)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IACTIM, IOBTOT, IOFFTOT, JSLOT, ITSLOT, &
-        &    ILEN
+INTEGER(KIND=JPIM) :: IACTIM, IOBTOT, IOFFTOT, JSLOT, ITSLOT, &
+ & ILEN  
 
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLLAST, LLFIRST
 LOGICAL :: LLUPECMA
 LOGICAL :: LL_F_SCR_WORK_TS
 
-REAL_B :: ZINFO(1)
+REAL(KIND=JPRB) :: ZINFO(1)
 
-character(len=20) cltsl
+character(len=20) ::  cltsl
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 END INTERFACE
+
+#include "blinit.intfb.h"
+#include "dealmod.intfb.h"
+#include "dealscr.intfb.h"
+#include "decis.intfb.h"
+#include "ecset.intfb.h"
+#include "flago2n.intfb.h"
+#include "inifger.intfb.h"
+#include "post_prsta.intfb.h"
+#include "pre_prsta.intfb.h"
+#include "prsta.intfb.h"
+#include "sufger.intfb.h"
+#include "sufglim.intfb.h"
+#include "suscre1.intfb.h"
+#include "upecma.intfb.h"
 
 !*
 !     ------------------------------------------------------------------
@@ -88,6 +101,7 @@ END INTERFACE
 
 !*          1.0   INFORM
 
+IF (LHOOK) CALL DR_HOOK('SCREEN',0,ZHOOK_HANDLE)
 WRITE(NULOUT,'('' *** START SCREENING OF OBSERVATIONS '')')
 WRITE(NULOUT,'(''     ------------------------------- '')')
 LLUPECMA= .TRUE.
@@ -113,7 +127,6 @@ IF ( .NOT.LMFSCREEN ) CALL BLINIT
 !*          1.5   FLAG CONVERSION FOR METEO-FRANCE
 
 IF ( LMFSCREEN ) CALL FLAGO2N(1)
-
 
 !*          1.6   Read in FG error
 
@@ -153,7 +166,6 @@ TIMESLOT_LOOP: DO JSLOT = 1, IACTIM
   ELSE
     ITSLOT = 1
   ENDIF
-!
 
 !*          2.3   SETUP FIRST GUESS ERRORS INTO OBSERVATIONS
 
@@ -161,7 +173,6 @@ TIMESLOT_LOOP: DO JSLOT = 1, IACTIM
   CALL HELBER('End CALL SUFGER')
 
 !*          2.4   MAKE SCREENING DECISIONS
-
 
   CALL DECIS(ITSLOT)
 
@@ -179,7 +190,7 @@ TIMESLOT_LOOP: DO JSLOT = 1, IACTIM
 
       CALL GSTATS(1707,0)
       CALL GETDB('SCREEN',1,IRET,INFO,0,ZINFO,0, &
-                  -1, ITSLOT, -1, -1, -1, -1)
+       & -1, ITSLOT, -1, -1, -1, -1)  
       CALL GSTATS(1707,1)
       IF(IRET == 0) THEN
         WRITE(NULOUT,'(''     NO (ANY) REPORTS AVAILABLE '')')
@@ -216,7 +227,7 @@ TIMESLOT_LOOP: DO JSLOT = 1, IACTIM
 !           2.7.1 INITIALIZE DB (LOCAL; ALL REPS)
 
   CALL GETDB('SCREEN',2,IRET,INFO,0,ZINFO,0,&
-            -1, ITSLOT, -1, -1, -1, -1)
+   & -1, ITSLOT, -1, -1, -1, -1)  
   IF(IRET == 0) THEN
     WRITE(NULOUT,'(''     NO (ANY) REPORTS AVAILABLE '')')
   ELSE
@@ -246,7 +257,7 @@ TIMESLOT_LOOP: DO JSLOT = 1, IACTIM
 !           2.8.1 INITIALIZE DB (LOCAL; ALL REPS)
 
   CALL GETDB('SCREEN',3,IRET,INFO,0,ZINFO,0,&
-            -1, ITSLOT, -1, -1, -1, -1)
+   & -1, ITSLOT, -1, -1, -1, -1)  
   IF(IRET == 0) THEN
     WRITE(NULOUT,'(''     NO (ANY) REPORTS AVAILABLE '')')
   ELSE
@@ -292,7 +303,7 @@ IF(.NOT.L_F_SCR_WORK_TS) THEN
 !           3.1.1 INITIALIZE DB (LOCAL; ALL REPS)
 
   CALL GETDB('SCREEN',2,IRET,INFO,0,ZINFO,0,&
-              -1, -1, -1, -1, -1, -1)
+   & -1, -1, -1, -1, -1, -1)  
   IF(IRET == 0) THEN
     WRITE(NULOUT,'(''     NO (ANY) REPORTS AVAILABLE '')')
   ELSE
@@ -325,7 +336,7 @@ IF(.NOT.L_F_SCR_WORK_TS) THEN
 !           3.2.1 INITIALIZE DB (LOCAL; ALL REPS)
 
   CALL GETDB('SCREEN',3,IRET,INFO,0,ZINFO,0,&
-              -1, -1, -1, -1, -1, -1)
+   & -1, -1, -1, -1, -1, -1)  
   IF(IRET == 0) THEN
     WRITE(NULOUT,'(''     NO (ANY) REPORTS AVAILABLE '')')
   ELSE
@@ -376,5 +387,5 @@ WRITE(NULOUT,'(''     -------------------------------- '')')
 
 CALL HELBER('FINISH SCREENING OF OBSERVATIONS')
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SCREEN',1,ZHOOK_HANDLE)
 END SUBROUTINE SCREEN

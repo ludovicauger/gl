@@ -7,25 +7,29 @@ SUBROUTINE CADAVR
 !   BUT   : ROUTINE DE CONTROLE DES RESIDUS OBSERVES DE NIVEAU 4
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE QALBAR   , ONLY : LRESCPL
 
-
 IMPLICIT NONE
 
+CHARACTER :: CLCONF*9
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-CHARACTER CLCONF*9
+#include "cancer.intfb.h"
+#include "stepo.intfb.h"
 
 !-----------------------------------------------------------------------
 !  - 1 -  Impressions suivant le type des residus calcules
 !         ------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CADAVR',0,ZHOOK_HANDLE)
 WRITE (NULOUT,101)
 101 FORMAT(//,5X,' ************************************** ',/,&
-          &5X,' *      Initialisation de NCMxxx      * ',/,&
-          &5X,' ************************************** ',/)
+ & 5X,' *      Initialisation de NCMxxx      * ',/,&
+ & 5X,' ************************************** ',/)  
 
 !-----------------------------------------------------------------------
 !  - 2 -  Appel a STEPO dans la configuration 'OBS'
@@ -49,5 +53,5 @@ WRITE(NULOUT,'(/,'' Verification des residus (s/p CANCER)'')')
 CALL CANCER
 
 !-----------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CADAVR',1,ZHOOK_HANDLE)
 END SUBROUTINE CADAVR

@@ -1,6 +1,6 @@
 SUBROUTINE gen_timeslot_data(log_io)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMSTDIN , ONLY : NUM_TIME_SLOTS,TIME_INIT_YYYYMMDD,&
             &TIME_INIT_HHMMSS,TIME_DELTA_4DVAR
@@ -9,7 +9,7 @@ USE YOMPER   , ONLY : TIME_SLOT_YYYYMMDD,TIME_SLOT_HHMMSS
 
 IMPLICIT NONE
 
-INTEGER_M,       intent(in)  :: log_io
+INTEGER(KIND=JPIM),       intent(in)  :: log_io
 
 
 ! === END OF INTERFACE BLOCK ===
@@ -21,12 +21,12 @@ INTERFACE SETPARAM_OBSORT
 #include "intarr_setparam_obsort.h"
 END INTERFACE
 
-INTEGER_M :: tslot, iret
-INTEGER_M :: yyyymmdd(NUM_TIME_SLOTS), hhmmss(NUM_TIME_SLOTS)
-INTEGER_M :: end_offset(NUM_TIME_SLOTS) ! In minutes
-INTEGER_M :: year, month, day
-INTEGER_M :: hour, minute, sec
-INTEGER_M :: dayinc
+INTEGER(KIND=JPIM) :: tslot, iret
+INTEGER(KIND=JPIM) :: yyyymmdd(NUM_TIME_SLOTS), hhmmss(NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM) :: end_offset(NUM_TIME_SLOTS) ! In minutes
+INTEGER(KIND=JPIM) :: year, month, day
+INTEGER(KIND=JPIM) :: hour, minute, sec
+INTEGER(KIND=JPIM) :: dayinc
 
 !-----------------------------------------------------------------------
 !..   This routine will create timeslots' end dates and times in format

@@ -1,7 +1,7 @@
 MODULE EFSCAD_MOD
 CONTAINS
 SUBROUTINE EFSCAD(KGL,KF_UV,KF_SCALARS,KF_SCDERS,&
- & PUV,PSCALAR,PNSDERS,PEWDERS,PUVDERS)
+ & PUV,PSCALAR,PNSDERS,PEWDERS,PUVDERS)  
 
 !**** *EFSCAD - Division by a*cos(theta), east-west derivatives - adjoint
 
@@ -33,10 +33,12 @@ SUBROUTINE EFSCAD(KGL,KF_UV,KF_SCALARS,KF_SCDERS,&
 !     Modifications.
 !     --------------
 !        Original : 00-03-03 (From SC2FSC)
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE TPM_TRANS
 USE TPM_DISTR
@@ -47,26 +49,26 @@ USE TPMALD_GEO
 
 IMPLICIT NONE
  
-INTEGER_M , INTENT(IN) :: KGL,KF_UV,KF_SCALARS,KF_SCDERS 
-REAL_B , INTENT(INOUT) :: PUV(:,:)
-REAL_B , INTENT(INOUT) :: PSCALAR(:,:)
-REAL_B , INTENT(INOUT) :: PNSDERS(:,:)
-REAL_B , INTENT(INOUT) :: PEWDERS(:,:)
-REAL_B , INTENT(INOUT) :: PUVDERS(:,:)
+INTEGER(KIND=JPIM) , INTENT(IN) :: KGL,KF_UV,KF_SCALARS,KF_SCDERS 
+REAL(KIND=JPRB) , INTENT(INOUT) :: PUV(:,:)
+REAL(KIND=JPRB) , INTENT(INOUT) :: PSCALAR(:,:)
+REAL(KIND=JPRB) , INTENT(INOUT) :: PNSDERS(:,:)
+REAL(KIND=JPRB) , INTENT(INOUT) :: PEWDERS(:,:)
+REAL(KIND=JPRB) , INTENT(INOUT) :: PUVDERS(:,:)
 
-INTEGER_M :: IMEN,ISTAGTF
+INTEGER(KIND=JPIM) :: IMEN,ISTAGTF
 
+INTEGER(KIND=JPIM) :: JF,IGLG,II,IR,JM
 
-INTEGER_M :: JF,IGLG,II,IR,JM
-
-REAL_B :: ZIM
+REAL(KIND=JPRB) :: ZIM
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('EFSCAD_MOD:EFSCAD',0,ZHOOK_HANDLE)
 IGLG = D%NPTRLS(MYSETW)+KGL-1
 IMEN    = G%NMEN(IGLG)
 ISTAGTF = D%NSTAGTF(KGL)
-
 
 !     ------------------------------------------------------------------
 
@@ -75,43 +77,44 @@ ISTAGTF = D%NSTAGTF(KGL)
 
 !*       2.1      U AND V.
 
-  IF(LUVDER)THEN
-    DO JM=0,IMEN
+IF(LUVDER)THEN
+  DO JM=0,IMEN
 
-      ZIM=REAL(JM,JPRB)*GALD%EXWN
+    ZIM=REAL(JM,JPRB)*GALD%EXWN
 
-      IR = ISTAGTF+2*JM+1
-      II = IR+1
-      DO JF=1,2*KF_UV
+    IR = ISTAGTF+2*JM+1
+    II = IR+1
+    DO JF=1,2*KF_UV
 
-          PUV(JF,II) = PUV(JF,II) - ZIM*PUVDERS(JF,IR)
-          PUV(JF,IR) = PUV(JF,IR) + ZIM*PUVDERS(JF,II)
+      PUV(JF,II) = PUV(JF,II) - ZIM*PUVDERS(JF,IR)
+      PUV(JF,IR) = PUV(JF,IR) + ZIM*PUVDERS(JF,II)
 
-          PUVDERS(JF,IR) = _ZERO_
-          PUVDERS(JF,II) = _ZERO_
-      ENDDO
+      PUVDERS(JF,IR) = 0.0_JPRB
+      PUVDERS(JF,II) = 0.0_JPRB
     ENDDO
-  ENDIF
+  ENDDO
+ENDIF
 
 !*       2.2     SCALAR VARIABLES
 
-  IF(KF_SCDERS > 0)THEN
-    DO JM=0,IMEN
+IF(KF_SCDERS > 0)THEN
+  DO JM=0,IMEN
 
-      ZIM=REAL(JM,JPRB)*GALD%EXWN
+    ZIM=REAL(JM,JPRB)*GALD%EXWN
 
-      IR = ISTAGTF+2*JM+1
-      II = IR+1
-      DO JF=1,KF_SCALARS
+    IR = ISTAGTF+2*JM+1
+    II = IR+1
+    DO JF=1,KF_SCALARS
 
-          PSCALAR(JF,II) = PSCALAR(JF,II) - ZIM* PEWDERS(JF,IR)
-          PSCALAR(JF,IR) = PSCALAR(JF,IR) + ZIM* PEWDERS(JF,II)
+      PSCALAR(JF,II) = PSCALAR(JF,II) - ZIM* PEWDERS(JF,IR)
+      PSCALAR(JF,IR) = PSCALAR(JF,IR) + ZIM* PEWDERS(JF,II)
 
-          PEWDERS(JF,IR) = _ZERO_
-          PEWDERS(JF,II) = _ZERO_
-      ENDDO
+      PEWDERS(JF,IR) = 0.0_JPRB
+      PEWDERS(JF,II) = 0.0_JPRB
     ENDDO
-  ENDIF
+  ENDDO
+ENDIF
+IF (LHOOK) CALL DR_HOOK('EFSCAD_MOD:EFSCAD',1,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 END SUBROUTINE EFSCAD

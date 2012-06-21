@@ -55,15 +55,17 @@ subroutine bgvecs
 !     M.Fisher     02-09-30 : RANDOM_NUMBERS module
 !     G.Desroziers 02-09-16 : also treat Aladin mean wind trajectory
 !     Y.Tremolet   02-08-05 : Use control_vectors.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMCT0   , ONLY : LFDBOP   ,LOBS
-USE YOMCVA   , ONLY : RSCALPSQRT_DV
+USE YOMCVA   , ONLY : YRSCALPSQRT
 USE YOMVAR   , ONLY : NBGVECS  ,MBGVEC   ,NOANEF    ,LTWBGV   ,LWRIBVEC ,&
-            &LBGTRUNC ,LBGM     ,LBGOBS
+ & LBGTRUNC ,LBGM       
 USE YOMJG    , ONLY : LSUBBG    ,NOFCEF
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMFCEB  , ONLY : NFCEBVO  ,NFCEBQ   ,FCEBUF
@@ -79,42 +81,53 @@ USE CONTROL_VECTORS
 IMPLICIT NONE
 
 !    DUMMY REAL
-REAL_B :: ZDUM(1,1)
-REAL_B :: zane(NPROMA,NOANEF),zfce(NPROMA,NOFCEF)
-REAL_B, ALLOCATABLE :: zchi(:)
+REAL(KIND=JPRB) :: ZDUM(1,1)
+REAL(KIND=JPRB) :: zane(NPROMA,NOANEF),zfce(NPROMA,NOFCEF)
+REAL(KIND=JPRB), ALLOCATABLE :: zchi(:)
 
-type(control_vector) :: zchi_dv
+type(control_vector) :: YL_ZCHI_DV
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: iendc, IOUTTYPE, ipct, istc, jk, jkglo, jlev, jn
+INTEGER(KIND=JPIM) :: iendc, IOUTTYPE, ipct, istc, jk, jkglo, jlev, jn
 
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LL131TL, llfdbop, LLOBS, LLPPTSF
 
-!     LOCAL REAL SCALARS
-REAL_B :: zrnbg
+REAL(KIND=JPRB) :: zrnbg
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "sc2rdg.h"
 #include "sc2wrg.h"
 END INTERFACE
 
+#include "chavarin.intfb.h"
+#include "cnt3tl.intfb.h"
+#include "estsiga.intfb.h"
+#include "fltbgerr.intfb.h"
+#include "ppclose.intfb.h"
+#include "ppflush.intfb.h"
+#include "scaleae.intfb.h"
+#include "setran.intfb.h"
+#include "stepo.intfb.h"
+#include "stepotl.intfb.h"
+#include "supp.intfb.h"
+#include "wrmlpp.intfb.h"
+
 !              1. Randomization Estimate
 !              -------------------------
 
 ! Preset anebuf to 0
 
+IF (LHOOK) CALL DR_HOOK('BGVECS',0,ZHOOK_HANDLE)
 CALL GSTATS(1955,0)
 ipct=1
 do jkglo=1,NGPTOT,NPROMA
   istc=1
   iendc=min(NPROMA,NGPTOT-jkglo+1)
-  zane(istc:iendc,:) = _ZERO_
+  zane(istc:iendc,:) = 0.0_JPRB
 
   call SC2WRG (ANEBUF,ipct,jkglo,istc,iendc,zane)
 enddo
 CALL GSTATS(1955,1)
-
 
 IF (NBGVECS > 0) THEN
 
@@ -138,8 +151,8 @@ IF (NBGVECS > 0) THEN
   ENDIF
 
 !--- loop over random vectors
-  call allocate_ctlvec(zchi_dv)
-  ALLOCATE(zchi(zchi_dv%nsizeg))
+  call allocate_ctlvec(YL_ZCHI_DV)
+  ALLOCATE(zchi(YL_ZCHI_DV%nsizeg))
 
   LL131TL=L131TL
   LLOBS=LOBS
@@ -153,14 +166,14 @@ IF (NBGVECS > 0) THEN
     CALL GSTATS(1955,0)
     CALL SETRAN (jn)
     call gaussian_distribution (zchi)
-    zchi_dv = zchi
-    zchi_dv%data = zchi_dv%data * RSCALPSQRT_DV%data
+    YL_ZCHI_DV = zchi
+    YL_ZCHI_DV%data = YL_ZCHI_DV%data * YRSCALPSQRT%data
 
 !--- transform to model variable space
 
     LSUBBG = .false.
     CALL GSTATS(1955,1)
-    call CHAVARIN (zchi_dv)
+    call CHAVARIN (YL_ZCHI_DV)
     LSUBBG = .true.
 
 !--- Integrate TL model
@@ -182,7 +195,7 @@ IF (NBGVECS > 0) THEN
     endif
   enddo
 
-  call deallocate_ctlvec(zchi_dv)
+  call deallocate_ctlvec(YL_ZCHI_DV)
   DEALLOCATE(zchi)
   L131TL=LL131TL
   LOBS=LLOBS
@@ -197,7 +210,7 @@ IF (NBGVECS > 0) THEN
 
 !--- Divide sum of squares by the number of vectors
 
-  zrnbg = _ONE_/real(NBGVECS,JPRB)
+  zrnbg = 1.0_JPRB/real(NBGVECS,JPRB)
   call scaleae (zrnbg)
 ENDIF
 
@@ -214,7 +227,7 @@ IF(NBGVECS == 0) THEN
     iendc=min(NPROMA,NGPTOT-jkglo+1)
     call SC2RDG (FCEBUF,ipct,jkglo,istc,iendc,zfce)
 
-    zane(istc:iendc,:) = _ZERO_
+    zane(istc:iendc,:) = 0.0_JPRB
 
     do jk=istc,iendc
       do jlev=1,NFLEVG
@@ -226,7 +239,6 @@ IF(NBGVECS == 0) THEN
     call SC2WRG (ANEBUF,ipct,jkglo,istc,iendc,zane)
   enddo
 
-
 !--- Estimate variances for variables implicit in Jb
 
   call ESTSIGA ('bg')
@@ -236,5 +248,5 @@ ENDIF
 
 if (LBGTRUNC) call FLTBGERR
 
-return
+IF (LHOOK) CALL DR_HOOK('BGVECS',1,ZHOOK_HANDLE)
 end

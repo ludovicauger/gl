@@ -19,11 +19,9 @@ SUBROUTINE CVARU2
 !     METHOD.
 !     -------
 
-
 !     EXTERNALS.
 !     ----------
 !             *CVARU2* - convert T, ln(Ps) to mass field P
-
 
 !     REFERENCE.
 !     ----------
@@ -41,55 +39,58 @@ SUBROUTINE CVARU2
 !      L Isaksen  06:06:95  - Reordering of spectral arrays
 !      L Isaksen  05:05:96  - Adapted for Message Passing
 !      E Holm     20:08:97  - Call to trmtos/trstom includes ozone
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2
 USE YOMSP    , ONLY : SPT      ,SPSP
 USE YOMMP    , ONLY : NSPEC2V
 
-
 IMPLICIT NONE
 
-
-!     LOCAL INTEGER SCALARS
 
 INTERFACE
 #include "trmtos.h"
 #include "trstom.h"
 END INTERFACE
 
-REAL_B :: ZSPTG(NFLEVG,NSPEC2V), ZSPSPG(NSPEC2V)
-REAL_B :: ZSPG(NFLEVG,NSPEC2V)
-REAL_B :: ZDUMG(NFLEVG,NSPEC2V), ZDUML(NFLSUR,NSPEC2)
-REAL_B :: ZDUMG3(NFLEVG,NSPEC2V,1), ZDUML3(NFLSUR,NSPEC2,1)
+#include "sigam.intfb.h"
+
+REAL(KIND=JPRB) :: ZSPTG(NFLEVG,NSPEC2V), ZSPSPG(NSPEC2V)
+REAL(KIND=JPRB) :: ZSPG(NFLEVG,NSPEC2V)
+REAL(KIND=JPRB) :: ZDUMG(NFLEVG,NSPEC2V), ZDUML(NFLSUR,NSPEC2)
+REAL(KIND=JPRB) :: ZDUMG3(NFLEVG,NSPEC2V,1), ZDUML3(NFLSUR,NSPEC2,1)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*    1.    TRANSPOSE SPECTRAL DATA TO VERTICAL COLUMNS
 !           -------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CVARU2',0,ZHOOK_HANDLE)
 CALL TRMTOS(ZDUML,ZDUML,SPT,ZDUML3,SPSP,&
-            &ZDUMG,ZDUMG,ZSPTG,ZDUMG3,ZSPSPG,&
-            &2,.FALSE.)
+ & ZDUMG,ZDUMG,ZSPTG,ZDUMG3,ZSPSPG,&
+ & 2,.FALSE.)  
 
 !*    2.    CONVERT FROM TEMPERATURE AND ln(Ps) TO P
 !           ----------------------------------------
 
 CALL SIGAM(1,NFLEVG,ZSPG,ZSPTG,ZSPSPG,NSPEC2V)
 ZSPTG(:,:) = ZSPG(:,:)
-ZSPSPG(:) = _ZERO_
+ZSPSPG(:) = 0.0_JPRB
 
 !*    3.    TRANSPOSE SPECTRAL DATA BACK TO LEVEL STRUCTURE
 !           -----------------------------------------------
 
 CALL TRSTOM(ZDUMG,ZDUMG,ZSPTG,ZDUMG3,ZSPSPG,&
-            &ZDUML,ZDUML,SPT,ZDUML3,SPSP,&
-            &2,.FALSE.,.FALSE.)
+ & ZDUML,ZDUML,SPT,ZDUML3,SPSP,&
+ & 2,.FALSE.,.FALSE.)  
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CVARU2',1,ZHOOK_HANDLE)
 END SUBROUTINE CVARU2

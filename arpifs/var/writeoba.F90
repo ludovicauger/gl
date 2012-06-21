@@ -19,10 +19,8 @@ SUBROUTINE WRITEOBA
 !     METHOD
 !     ------
 
-
 !     EXTERNALS
 !     ---------
-
 
 !**   MODIFICATIONS
 !     -------------
@@ -36,12 +34,12 @@ SUBROUTINE WRITEOBA
 
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMOBA   , ONLY : ROBDD1   ,ROBDD2   ,MOBDD1   ,&
-            &MOBDD2   ,COBDD1   ,COBDD2
+ & MOBDD2   ,COBDD1   ,COBDD2  
 USE YOMCMDDR
 USE YOMCT0   , ONLY : NPROC    ,LSCREEN
 USE YOMDB
@@ -52,26 +50,24 @@ USE YOMMP    , ONLY : MYPROC
 
 IMPLICIT NONE
 
-
-REAL_B :: ZDDRS (NLENCD1+NLENCD2)
-INTEGER_M :: IOLDSTAT, INUMBINS
-INTEGER_M :: INFO(0)
-INTEGER_M :: IERR,ILENDDRS,ILENROBS,IPKMETHOD,ILENPKCMA,IOFF
-INTEGER_M :: ITAG,ILREC,IRET,IRETLOCK,IWHAT,IMAXLEN
-INTEGER_M :: IMAXPKCMA,ICHUNKS,INEXT,IPT,ILEN,IEND,ILENBUF,ILENWRITE,II
-INTEGER_M :: JROC,JCHUNK,J
-INTEGER_M :: ioldebug, idummy, mpe_myrank
-INTEGER_M :: imxupd
-INTEGER_M :: inf, itiny, inan, iflag, ienv
-INTEGER_M :: itslots, ileft_margin, iright_margin, ignore_tsl
-character(len=20) clenv
+REAL(KIND=JPRB) :: ZDDRS (NLENCD1+NLENCD2)
+INTEGER(KIND=JPIM) :: INFO(0)
+INTEGER(KIND=JPIM) :: ILENDDRS
+INTEGER(KIND=JPIM) :: IRET
+INTEGER(KIND=JPIM) :: ICHUNKS,IPT
+INTEGER(KIND=JPIM) :: JCHUNK,J
+INTEGER(KIND=JPIM) :: imxupd
+INTEGER(KIND=JPIM) ::   ienv
+INTEGER(KIND=JPIM) :: itslots, ileft_margin, iright_margin, ignore_tsl
+character(len=20) ::  clenv
 logical, save :: LLflpcheck = .FALSE.
 logical, save :: LLfirst_time = .TRUE.
 LOGICAL   :: LLSAVE, LLSWAPOUT
-REAL_B :: ZINFO(0)
-character(len=1) CL_print_ddrs
-INTEGER_M :: inproca, inprocb, iWTMETHOD
+REAL(KIND=JPRB) :: ZINFO(0)
+character(len=1) ::  CL_print_ddrs
+INTEGER(KIND=JPIM) :: inproca, inprocb, iWTMETHOD
 logical :: LLWTINDEP, LLWTREMAP
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "getdb.h"
@@ -83,20 +79,22 @@ INTERFACE
 #include "storedb.h"
 END INTERFACE
 
+#include "convddr.intfb.h"
+
 #include "openmp_obs.h"
 
 !     ------------------------------------------------------------------
 
-
 !*       1.       INITIAL DEFINITIONS
 
+IF (LHOOK) CALL DR_HOOK('WRITEOBA',0,ZHOOK_HANDLE)
 CALL GSTATS(1714,0)
 
 ILENDDRS = NLENCD1+NLENCD2
 
 CALL CONVDDR(-1,ZDDRS,&
-            &MOBDD1(1),ROBDD1(1),COBDD1,&
-            &MOBDD2(1),ROBDD2(1),COBDD2)
+ & MOBDD1(1),ROBDD1(1),COBDD1,&
+ & MOBDD2(1),ROBDD2(1),COBDD2)  
 
 CALL getenv('ODB_PRINT_DDRS', CL_print_ddrs)
 if (CL_print_ddrs == '1') then
@@ -117,9 +115,9 @@ endif
 !--ODB
 IRET = 0
 CALL GETDB('DDRS', 1, IRET, INFO, 0, ZINFO, 0, &
-          & -1, -1, -1, -1, -1, -1)
+ & -1, -1, -1, -1, -1, -1)  
 IF((IRET >= ILENDDRS .and. mod(IRET,ILENDDRS) /= 0) .or. &
-    IRET <  ILENDDRS) THEN
+   & IRET <  ILENDDRS) THEN  
   WRITE(NULERR,*) 'WRITEOBA: IRET=',IRET ,' ILENDDRS=',ILENDDRS
   CALL ABORTDB('WRITEOBA','PROBLEM READING DDRS FROM ODB',IRET)
 ENDIF
@@ -201,12 +199,12 @@ if (LSCREEN) then
     imxupd = NRESUPD
     LLWTINDEP = (mod(iwtmethod,100) == 7) ! "7" stands for NSATEM number (hist.reasons)
     CALL SHUFFLE_ODB(NULOUT, 'ECMA', 'CCMA', &
-                     LLSAVE, LLSWAPOUT, &
-                     NANDAT, NANTIM, imxupd, &
-                     ileft_margin, iright_margin, &
-                     itslots, &
-                     inproca, inprocb, &
-                     iWTMETHOD, LLWTINDEP, LLWTREMAP)
+     & LLSAVE, LLSWAPOUT, &
+     & NANDAT, NANTIM, imxupd, &
+     & ileft_margin, iright_margin, &
+     & itslots, &
+     & inproca, inprocb, &
+     & iWTMETHOD, LLWTINDEP, LLWTREMAP)  
   endif
 endif! if (LSCREEN) then ...
 
@@ -220,6 +218,6 @@ CALL FLUSH(NULOUT)
 CALL GSTATS(1714,1)
 
 !     ------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('WRITEOBA',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITEOBA
 

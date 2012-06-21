@@ -1,13 +1,13 @@
 SUBROUTINE SULEG
 
-
-#include "tsmbkind.h"
-#include "hugekind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND2  ,ONLY : JPRH
 
 USE YOMCST   , ONLY : RPI      ,RA
 USE YOMDIM   , ONLY : NDGLG    ,NDGSUR
 USE YOMLEG   , ONLY : RW       ,RMU      ,R1MU2    ,R1MUI    ,R1MUA    ,&
-           &RSQM2    ,R1QM2    ,RACTHE   ,RLATIG
+ & RSQM2    ,R1QM2    ,RACTHE   ,RLATIG  
 
 #ifdef DOC
 
@@ -81,14 +81,15 @@ USE YOMLEG   , ONLY : RW       ,RMU      ,R1MU2    ,R1MUI    ,R1MUA    ,&
 !         - 'ndgsa' becomes 'ndgsag'.
 !         - 'ndgen' becomes 'ndgeng'.
 !    R. El Khatib : 01-08-07 Pruning options
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 #endif
 
 IMPLICIT NONE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JGL
+INTEGER(KIND=JPIM) :: JGL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE 
 #include "trans_inq.h" 
@@ -97,20 +98,21 @@ END INTERFACE
 !*       1.    Gaussian latitudes and weights 
 !              ------------------------------ 
 
+IF (LHOOK) CALL DR_HOOK('SULEG',0,ZHOOK_HANDLE)
 CALL TRANS_INQ(PMU=RMU(1:),PGW=RW)
 
 !*       2.    Computes related arrays
 !              -----------------------
 
-  DO JGL=1,NDGLG
-    R1MU2(JGL) = _ONE_ - RMU(JGL)*RMU(JGL)
-    R1MUI(JGL) = _ONE_/(_ONE_ - RMU(JGL)*RMU(JGL))
-    R1MUA(JGL) = _ONE_/(_ONE_ - RMU(JGL)*RMU(JGL))/RA
-    RSQM2(JGL) = SQRT(_ONE_ - RMU(JGL)*RMU(JGL))
-    R1QM2(JGL) = _ONE_/SQRT(_ONE_ - RMU(JGL)*RMU(JGL))
-    RACTHE(JGL) = _ONE_/SQRT(_ONE_ - RMU(JGL)*RMU(JGL))/RA
-    RLATIG(JGL) = ASIN(RMU(JGL))
-  ENDDO
+DO JGL=1,NDGLG
+  R1MU2(JGL) = 1.0_JPRB - RMU(JGL)*RMU(JGL)
+  R1MUI(JGL) = 1.0_JPRB/(1.0_JPRB - RMU(JGL)*RMU(JGL))
+  R1MUA(JGL) = 1.0_JPRB/(1.0_JPRB - RMU(JGL)*RMU(JGL))/RA
+  RSQM2(JGL) = SQRT(1.0_JPRB - RMU(JGL)*RMU(JGL))
+  R1QM2(JGL) = 1.0_JPRB/SQRT(1.0_JPRB - RMU(JGL)*RMU(JGL))
+  RACTHE(JGL) = 1.0_JPRB/SQRT(1.0_JPRB - RMU(JGL)*RMU(JGL))/RA
+  RLATIG(JGL) = ASIN(RMU(JGL))
+ENDDO
 
 !*       3.    Computes poles values.
 !              ---------------------
@@ -147,5 +149,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SULEG',1,ZHOOK_HANDLE)
 END SUBROUTINE SULEG

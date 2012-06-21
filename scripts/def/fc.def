@@ -3,6 +3,9 @@
 #  Define aliases for general data handling
 #========================================================================
 
+set fetch_priority 40
+set store_priority 45
+
 set hour $INIHOUR
 if (hour lt 10) then  set hour 0$hour ; endif
 
@@ -118,6 +121,7 @@ if( !CYCBIAS ) then alias BIASOK defstatus complete ; endif
           edit MEM $MEM_FC
           edit MRF $MRF_FC
           edit NPES $NPES_FC
+          edit THREADS $THREADS_FC
           edit CPUTIME $CPUTIME_FC
           edit STACK $STACK_FC
         }
@@ -151,7 +155,7 @@ if( !CYCBIAS ) then alias BIASOK defstatus complete ; endif
       endfamily
 
       task logfiles
-        onws
+        onlog
         trigger bins == complete and const == complete and setup == complete
     endfamily
 
@@ -168,11 +172,13 @@ if( !CYCBIAS ) then alias BIASOK defstatus complete ; endif
                       /$OWNER/$EXPVER/an/lag == complete )
 
             task getini ; trigger ../make/setup==complete ; DATAOK ; QNORM
+              edit PRIORITY $fetch_priority
             task inidata ; trigger ../make/bins/ifs==complete and getini==complete and \
                            ../make/const/getsst == complete; DATAOK ; IFRFOK
               interpol
             task wavini ; trigger ../make/const/wconst==complete ; DATAOK ; QNORM
 	      if ( !WAVE ) then defstatus complete; endif
+              edit PRIORITY $fetch_priority
               wavsc_ini
             task wcold ; DATAOK ; PARALLEL ; WAVEOK
 	      if ( INIWAVE ) then defstatus complete; endif
@@ -181,7 +187,7 @@ if( !CYCBIAS ) then alias BIASOK defstatus complete ; endif
             task getfcdata ; trigger inidata == complete and getini == complete and \
                                      wavini == complete and wcold == complete ; DATAOK ; QNORM ; IFRFOK
             task logfiles
-              onws
+              onlog
               trigger wcold == complete and \
                       wavini == complete and inidata == complete and \
                       getini == complete and getfcdata == complete
@@ -196,6 +202,7 @@ if( !CYCBIAS ) then alias BIASOK defstatus complete ; endif
                        inigroup$set == complete ) )
 
             task model ; PARALLEL
+              label info ""
               joblimfc
               edit FCLENGTH $FCLENGTH
               meter step $BRF $FCLENGTH
@@ -204,7 +211,7 @@ if( !CYCBIAS ) then alias BIASOK defstatus complete ; endif
               edit SMSTRIES 2
               trigger model == complete
             task logfiles
-              onws
+              onlog
               trigger save == complete and model == complete
     endfamily
 
@@ -216,25 +223,7 @@ if( !CYCBIAS ) then alias BIASOK defstatus complete ; endif
       edit FCLENGTH $FCLENGTH
       family mmeans
         onws
-	task mmeans_ml ; MEANOK
-          defstatus complete
-        task mmeans_pl ; MEANOK
-          trigger ./mmeans_ml == complete
-          defstatus complete
-        task mmeans_sfc ; MEANOK
-          trigger ./mmeans_pl == complete
-          defstatus complete
-        task mmeans_mg ; MEANOK
-          trigger ./mmeans_sfc == complete
-          defstatus complete
-        task mmeans_pg ; MEANOK
-          trigger ./mmeans_mg == complete
-          defstatus complete
-        task save_means ; MEANOK
-          trigger mmeans_pl == complete and mmeans_ml == complete and \
-                  mmeans_sfc == complete and mmeans_mg == complete and \
-                  mmeans_pg == complete
-          defstatus complete
+        task mmeans ; MEANOK
         task verify
           if( !SCOR ) then defstatus complete; endif
         task wamverify ; WAVEOK
@@ -244,6 +233,7 @@ if( !CYCBIAS ) then alias BIASOK defstatus complete ; endif
       family archive ; ARCHOK
         joblimarch 
         edit ARCHTYPE fc
+        edit PRIORITY $store_priority
 	 task ml ; event fdb ; MLOK
      	 task pl ; event fdb ; PLOK
 	   trigger ./ml == complete
@@ -263,11 +253,12 @@ if( !CYCBIAS ) then alias BIASOK defstatus complete ; endif
          task flush ; ARCHOK
            onws
          task clean
+          edit DELTA_DAY -1
 	   joblimarch ; QNORM
        endfamily
     
        task logfiles
-         onws
+         onlog
          trigger clean == complete
 
     endfamily # lag

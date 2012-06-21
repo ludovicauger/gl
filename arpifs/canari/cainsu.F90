@@ -17,46 +17,55 @@ SUBROUTINE CAINSU (PLAT, PRESS, PSTRET, KLEV, KTASK)
 !*** -----     LG 11/00 param. for the vert.part of the stat.model of SN anal. added
 !****---------------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RPI
 USE QAPASS   , ONLY : JPNVS    ,JPBLS
 USE QACOSS   , ONLY : XPPRS    ,XPLRS    ,XPOHZ    ,XPOHUD   ,&
-                     &XPOHHU   ,XRMU     ,XRNU     ,XPOSST   ,XPOVZ    ,&
-                     &XPOVH    ,XPOHT2   ,XPOHH2   ,XPOVORBL ,XPODIVBL ,&
-                     &XNUBL    ,XKPBL    ,XPOHSN   ,XPOHPSN
+ & XPOHHU   ,XRMU     ,XRNU     ,XPOSST   ,XPOVZ    ,&
+ & XPOVH    ,XPOHT2   ,XPOHH2   ,XPOVORBL ,XPODIVBL ,&
+ & XNUBL    ,XKPBL    ,XPOHSN   ,XPOHPSN  
   
 USE QACOST   , ONLY : QPOHZ    ,QPOHUD   ,QPOHHU   ,QRMU     ,&
-                     &QRNU     ,QPOSST   ,QPOVZ    ,QPOVH    ,QPOHT2   ,&
-                     &QPOHH2   ,QPOVORBL ,QPODIVBL ,QNUBL    ,QKPBL    ,&
-                     &QPOHSN   ,QPOHPSN
+ & QRNU     ,QPOSST   ,QPOVZ    ,QPOVH    ,QPOHT2   ,&
+ & QPOHH2   ,QPOVORBL ,QPODIVBL ,QNUBL    ,QKPBL    ,&
+ & QPOHSN   ,QPOHPSN  
 
 IMPLICIT NONE
 
-INTEGER_M :: KLEV, KTASK, ILEV(0:KLEV), ILATS, ILATN
-REAL_B ::    PLAT, PRESS(KLEV), PSTRET(2), ZTPRESPS(KLEV)
-REAL_B ::    ZPINF(0:KLEV), ZPSUP(0:KLEV), ZPDLP(0:KLEV), ZMPRESPS
-REAL_B ::    ZLAT, ZPOS, ZPON
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESS(KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTRET(2) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTASK 
+INTEGER(KIND=JPIM) :: ILEV(0:KLEV), ILATS, ILATN
+REAL(KIND=JPRB) :: ZTPRESPS(KLEV)
+REAL(KIND=JPRB) ::    ZPINF(0:KLEV), ZPSUP(0:KLEV), ZPDLP(0:KLEV), ZMPRESPS
+REAL(KIND=JPRB) ::    ZLAT, ZPOS, ZPON
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ILATR, JLEV, JNIV
+INTEGER(KIND=JPIM) :: ILATR, JLEV, JNIV
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
 
 !**---------------------------------------------------------------------
 !**  - 1 - Recherche de la localisation verticale.
 !**        --------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CAINSU',0,ZHOOK_HANDLE)
 DO JLEV = 1 , KLEV
   ZTPRESPS(JLEV) = EXP(PRESS(JLEV))
   IF (PRESS(JLEV)  <  XPLRS(1)) THEN
     ILEV(JLEV) = 2
-    ZPINF(JLEV) = _ONE_
-    ZPSUP(JLEV) = _ZERO_
-    ZPDLP(JLEV) = _ONE_
+    ZPINF(JLEV) = 1.0_JPRB
+    ZPSUP(JLEV) = 0.0_JPRB
+    ZPDLP(JLEV) = 1.0_JPRB
   ELSEIF (PRESS(JLEV)  >=  XPLRS(JPNVS)) THEN
     ILEV(JLEV) = JPNVS
-    ZPINF(JLEV) = _ZERO_
-    ZPSUP(JLEV) = _ONE_
-    ZPDLP(JLEV) = _ONE_
+    ZPINF(JLEV) = 0.0_JPRB
+    ZPSUP(JLEV) = 1.0_JPRB
+    ZPDLP(JLEV) = 1.0_JPRB
   ELSE
     DO JNIV = 2 , JPNVS
       IF (PRESS(JLEV)  <  XPLRS(JNIV)) GOTO 112
@@ -66,7 +75,7 @@ DO JLEV = 1 , KLEV
     ILEV(JLEV) = JNIV
     ZPINF(JLEV) = XPPRS(JNIV) - ZTPRESPS(JLEV)
     ZPSUP(JLEV) = ZTPRESPS(JLEV) - XPPRS(JNIV-1)
-    ZPDLP(JLEV) = _ONE_/ (XPPRS(JNIV) - XPPRS(JNIV-1))
+    ZPDLP(JLEV) = 1.0_JPRB/ (XPPRS(JNIV) - XPPRS(JNIV-1))
   ENDIF
 ENDDO
 
@@ -83,17 +92,17 @@ ILEV(0) = ILEV(0) / KLEV
 
 ZPINF(0) = XPPRS(ILEV(0)) - ZMPRESPS
 ZPSUP(0) = ZMPRESPS - XPPRS(ILEV(0)-1)
-ZPDLP(0) = _ONE_/ (ZPINF(0) + ZPSUP(0))
+ZPDLP(0) = 1.0_JPRB/ (ZPINF(0) + ZPSUP(0))
 
 !**---------------------------------------------------------------------
 !**  - 2 - Recherche de la localisation horizontale.
 !**        ----------------------------------------
 
-ZLAT  = PLAT / RPI * _TWO_ * REAL(JPBLS+1,JPRB)
+ZLAT  = PLAT / RPI * 2.0_JPRB * REAL(JPBLS+1,JPRB)
 ILATS = NINT ( ZLAT )
 ILATN = ILATS + 1
-ZPON  = ZLAT + _HALF_ - REAL(ILATS,JPRB)
-ZPOS  = _ONE_ - ZPON
+ZPON  = ZLAT + 0.5_JPRB - REAL(ILATS,JPRB)
+ZPOS  = 1.0_JPRB - ZPON
 
 !**---------------------------------------------------------------------
 !**  - 3 - Traitement des points aux poles et des autres.
@@ -105,23 +114,23 @@ IF ( ILATS  ==  -JPBLS-1.OR. ILATS  ==  JPBLS+1) THEN
 
   DO JLEV = 0 , KLEV
     QPOHZ(JLEV,KTASK)  = ( XPOHZ(ILATR,ILEV(JLEV))*ZPSUP(JLEV)+&
-                          &XPOHZ(ILATR,ILEV(JLEV)-1)*ZPINF(JLEV) ) &
-                       & * ZPDLP(JLEV) * PSTRET(2)
+     & XPOHZ(ILATR,ILEV(JLEV)-1)*ZPINF(JLEV) ) &
+     & * ZPDLP(JLEV) * PSTRET(2)  
     QPOHUD(JLEV,KTASK) = ( XPOHUD(ILATR,ILEV(JLEV))*ZPSUP(JLEV)+&
-                          &XPOHUD(ILATR,ILEV(JLEV)-1)*ZPINF(JLEV) ) &
-                       & * ZPDLP(JLEV) * PSTRET(2)
+     & XPOHUD(ILATR,ILEV(JLEV)-1)*ZPINF(JLEV) ) &
+     & * ZPDLP(JLEV) * PSTRET(2)  
     QRMU(JLEV,KTASK)   = ( XRMU(ILATR,ILEV(JLEV))*ZPSUP(JLEV)+&
-                          &XRMU(ILATR,ILEV(JLEV)-1)*ZPINF(JLEV) ) * ZPDLP(JLEV)
+     & XRMU(ILATR,ILEV(JLEV)-1)*ZPINF(JLEV) ) * ZPDLP(JLEV)  
     QRNU(JLEV,KTASK)   = ( XRNU(ILATR,ILEV(JLEV))*ZPSUP(JLEV)+&
-                          &XRNU(ILATR,ILEV(JLEV)-1)*ZPINF(JLEV) ) &
-                       & * ZPDLP(JLEV) / PSTRET(1)
+     & XRNU(ILATR,ILEV(JLEV)-1)*ZPINF(JLEV) ) &
+     & * ZPDLP(JLEV) / PSTRET(1)  
     QPOHHU(JLEV,KTASK) = ( XPOHHU(ILATR,ILEV(JLEV))*ZPSUP(JLEV)+&
-                          &XPOHHU(ILATR,ILEV(JLEV)-1)*ZPINF(JLEV) ) &
-                       & * ZPDLP(JLEV) * PSTRET(2)
+     & XPOHHU(ILATR,ILEV(JLEV)-1)*ZPINF(JLEV) ) &
+     & * ZPDLP(JLEV) * PSTRET(2)  
     QPOVZ(JLEV,KTASK)  = ( XPOVZ(ILATR,ILEV(JLEV))*ZPSUP(JLEV)+&
-                          &XPOVZ(ILATR,ILEV(JLEV)-1)*ZPINF(JLEV) ) * ZPDLP(JLEV)
+     & XPOVZ(ILATR,ILEV(JLEV)-1)*ZPINF(JLEV) ) * ZPDLP(JLEV)  
     QPOVH(JLEV,KTASK)  = ( XPOVH(ILATR,ILEV(JLEV))*ZPSUP(JLEV)+&
-                          &XPOVH(ILATR,ILEV(JLEV)-1)*ZPINF(JLEV) ) * ZPDLP(JLEV)
+     & XPOVH(ILATR,ILEV(JLEV)-1)*ZPINF(JLEV) ) * ZPDLP(JLEV)  
   ENDDO
   QPOSST(KTASK)   = XPOSST(ILATR) * PSTRET(2)
   QPOHT2(KTASK)   = XPOHT2(ILATR) * PSTRET(2)
@@ -135,40 +144,40 @@ IF ( ILATS  ==  -JPBLS-1.OR. ILATS  ==  JPBLS+1) THEN
 ELSE
   DO JLEV = 0 , KLEV
     QPOHZ(JLEV,KTASK)  =(( (XPOHZ(ILATS,ILEV(JLEV)  )*ZPSUP(JLEV)+&
-     &XPOHZ(ILATS,ILEV(JLEV)-1)*ZPINF(JLEV))) * ZPOS &
-     &+ ( (XPOHZ(ILATN,ILEV(JLEV)  )*ZPSUP(JLEV)+&
-     &XPOHZ(ILATN,ILEV(JLEV)-1)*ZPINF(JLEV))&
-     &) * ZPON ) * ZPDLP(JLEV) * PSTRET(2)
+     & XPOHZ(ILATS,ILEV(JLEV)-1)*ZPINF(JLEV))) * ZPOS &
+     & + ( (XPOHZ(ILATN,ILEV(JLEV)  )*ZPSUP(JLEV)+&
+     & XPOHZ(ILATN,ILEV(JLEV)-1)*ZPINF(JLEV))&
+     & ) * ZPON ) * ZPDLP(JLEV) * PSTRET(2)  
     QPOHUD(JLEV,KTASK) =(( (XPOHUD(ILATS,ILEV(JLEV) )*ZPSUP(JLEV)+&
-     &XPOHUD(ILATS,ILEV(JLEV)-1)*ZPINF(JLEV))) * ZPOS &
-     &+ ( (XPOHUD(ILATN,ILEV(JLEV)  )*ZPSUP(JLEV)+&
-     &XPOHUD(ILATN,ILEV(JLEV)-1)*ZPINF(JLEV))&
-     &) * ZPON ) * ZPDLP(JLEV) * PSTRET(2)
+     & XPOHUD(ILATS,ILEV(JLEV)-1)*ZPINF(JLEV))) * ZPOS &
+     & + ( (XPOHUD(ILATN,ILEV(JLEV)  )*ZPSUP(JLEV)+&
+     & XPOHUD(ILATN,ILEV(JLEV)-1)*ZPINF(JLEV))&
+     & ) * ZPON ) * ZPDLP(JLEV) * PSTRET(2)  
     QRMU(JLEV,KTASK)   =(( (XRMU(ILATS,ILEV(JLEV)  )*ZPSUP(JLEV)+&
-     &XRMU(ILATS,ILEV(JLEV)-1)*ZPINF(JLEV))) * ZPOS &
-     &+ ( (XRMU(ILATN,ILEV(JLEV)  )*ZPSUP(JLEV)+&
-     &XRMU(ILATN,ILEV(JLEV)-1)*ZPINF(JLEV))&
-     &) * ZPON ) * ZPDLP(JLEV)
+     & XRMU(ILATS,ILEV(JLEV)-1)*ZPINF(JLEV))) * ZPOS &
+     & + ( (XRMU(ILATN,ILEV(JLEV)  )*ZPSUP(JLEV)+&
+     & XRMU(ILATN,ILEV(JLEV)-1)*ZPINF(JLEV))&
+     & ) * ZPON ) * ZPDLP(JLEV)  
     QRNU(JLEV,KTASK)   =(( (XRNU(ILATS,ILEV(JLEV)  )*ZPSUP(JLEV)+&
-     &XRNU(ILATS,ILEV(JLEV)-1)*ZPINF(JLEV))) * ZPOS &
-     &+ ( (XRNU(ILATN,ILEV(JLEV)  )*ZPSUP(JLEV)+&
-     &XRNU(ILATN,ILEV(JLEV)-1)*ZPINF(JLEV))&
-     &) * ZPON ) * ZPDLP(JLEV) / PSTRET(1)
+     & XRNU(ILATS,ILEV(JLEV)-1)*ZPINF(JLEV))) * ZPOS &
+     & + ( (XRNU(ILATN,ILEV(JLEV)  )*ZPSUP(JLEV)+&
+     & XRNU(ILATN,ILEV(JLEV)-1)*ZPINF(JLEV))&
+     & ) * ZPON ) * ZPDLP(JLEV) / PSTRET(1)  
     QPOHHU(JLEV,KTASK) =(( (XPOHHU(ILATS,ILEV(JLEV) )*ZPSUP(JLEV)+&
-     &XPOHHU(ILATS,ILEV(JLEV)-1)*ZPINF(JLEV))) * ZPOS &
-     &+ ( (XPOHHU(ILATN,ILEV(JLEV)  )*ZPSUP(JLEV)+&
-     &XPOHHU(ILATN,ILEV(JLEV)-1)*ZPINF(JLEV))&
-     &) * ZPON ) * ZPDLP(JLEV) * PSTRET(2)
+     & XPOHHU(ILATS,ILEV(JLEV)-1)*ZPINF(JLEV))) * ZPOS &
+     & + ( (XPOHHU(ILATN,ILEV(JLEV)  )*ZPSUP(JLEV)+&
+     & XPOHHU(ILATN,ILEV(JLEV)-1)*ZPINF(JLEV))&
+     & ) * ZPON ) * ZPDLP(JLEV) * PSTRET(2)  
     QPOVZ(JLEV,KTASK)  =(( (XPOVZ(ILATS,ILEV(JLEV)  )*ZPSUP(JLEV)+&
-     &XPOVZ(ILATS,ILEV(JLEV)-1)*ZPINF(JLEV))) * ZPOS &
-     &+ ( (XPOVZ(ILATN,ILEV(JLEV)  )*ZPSUP(JLEV)+&
-     &XPOVZ(ILATN,ILEV(JLEV)-1)*ZPINF(JLEV))&
-     &) * ZPON ) * ZPDLP(JLEV)
+     & XPOVZ(ILATS,ILEV(JLEV)-1)*ZPINF(JLEV))) * ZPOS &
+     & + ( (XPOVZ(ILATN,ILEV(JLEV)  )*ZPSUP(JLEV)+&
+     & XPOVZ(ILATN,ILEV(JLEV)-1)*ZPINF(JLEV))&
+     & ) * ZPON ) * ZPDLP(JLEV)  
     QPOVH(JLEV,KTASK)  =(( (XPOVH(ILATS,ILEV(JLEV)  )*ZPSUP(JLEV)+&
-     &XPOVH(ILATS,ILEV(JLEV)-1)*ZPINF(JLEV))) * ZPOS &
-     &+ ( (XPOVH(ILATN,ILEV(JLEV)  )*ZPSUP(JLEV)+&
-     &XPOVH(ILATN,ILEV(JLEV)-1)*ZPINF(JLEV))&
-     &) * ZPON ) * ZPDLP(JLEV)
+     & XPOVH(ILATS,ILEV(JLEV)-1)*ZPINF(JLEV))) * ZPOS &
+     & + ( (XPOVH(ILATN,ILEV(JLEV)  )*ZPSUP(JLEV)+&
+     & XPOVH(ILATN,ILEV(JLEV)-1)*ZPINF(JLEV))&
+     & ) * ZPON ) * ZPDLP(JLEV)  
   ENDDO
   QPOSST(KTASK)   = ( XPOSST(ILATS)*ZPOS + XPOSST(ILATN)*ZPON ) * PSTRET(2)
   QPOHT2(KTASK)   = ( XPOHT2(ILATS)*ZPOS + XPOHT2(ILATN)*ZPON ) * PSTRET(2) 
@@ -182,5 +191,5 @@ ELSE
 ENDIF
 
 !**------------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CAINSU',1,ZHOOK_HANDLE)
 END SUBROUTINE CAINSU

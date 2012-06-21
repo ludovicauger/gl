@@ -1,5 +1,5 @@
 :
-#scoplot        version:  960702
+#scoplot        version:  20030306
 #================================================================
 #
 #    Script scoplot   
@@ -9,8 +9,8 @@
 #          against oper (default) or expver2
 #                                                 
 #    Usage  :    scoplot  -x expver1 [-y expver2] -d yyyymmdd -t hh -l fclen 
-#                         [-v verfclass] [-e verfexpver2] [-s step] [-f fctype]"
-#    -----      
+#    -----                [-v verfclass] [-e verfexpver2] [-s step]
+#                         [-f fctype] [-D idiag]
 #
 #
 #
@@ -28,9 +28,11 @@ errflg=0
 step=12
 yyyymmdd=
 fctype=fc
-USAGE1="Usage: $0 -x expver1 [-y expver2] -d yyyymmdd -t hh -l fclen [-v verfclass] [-s step] [-f fctype]"
+idiag=1
 
-while getopts x:y:d:t:l:v:s:h:f:e: option
+USAGE1="Usage: $0 -x expver1 [-y expver2] -d yyyymmdd -t hh -l fclen [-v verfclass] [-s step] [-f fctype] [-D idiag]"
+
+while getopts x:y:d:t:l:v:s:h:f:e:D: option
 do
    case $option in
    x)  expver1=$OPTARG;;
@@ -42,6 +44,7 @@ do
    v)  verfclass=$OPTARG;;
    e)  verfexpver2=$OPTARG;;
    f)  fctype=$OPTARG;;
+   D)  idiag=$OPTARG;;
    \?) errflg=1;;
    esac
 done
@@ -58,15 +61,15 @@ if [ $errflg -ne 0 ] ; then
 fi
 
 fctype=`echo $fctype | tr "[a-z]" "[A-Z]"`
-streamf=""
 diag=""
 iter=""
-fsprefix=""
+fsprefix="/"
+[[ $STREAM = SCDA ]]  &&  fsprefix="/scda/"
 if [ $fctype = SF ] ; then
-  streamf="STREAMF=SF,"
-  diag="DIAGNOSTIC=1,"
-  iter="ITERATION=3,"
-  fsprefix="/sens"
+  diag="DIAGNOSTIC="${idiag}","
+  iter="ITERATION=$SENSITER,"
+  fsprefix="/sens/${idiag}_"
+  fsprefix_oper="/sens"
 fi
 
 text1="MYTEXT1=\"EXP ${expver1}\","
@@ -83,6 +86,7 @@ fi
 yymmdd=`echo $yyyymmdd | cut -c 3-8`
 year=`echo $yyyymmdd | cut -c 1-4`
 FSSCORES=${FSSCORES:-/RDX/SCORES/$year}
+FSSCORES_OPER=$FSSCORES$fsprefix_oper
 FSSCORES=$FSSCORES$fsprefix
 
 set -v
@@ -90,31 +94,31 @@ set -v
 # 2. Check scores for experiments exist
 #================================================================
 set +v
-if [ ! -f $SCOROOT$FSSCORES/${expver1}${yyyymmdd}${time} ] ; then
-  ecp -o ec:$FSSCORES/${expver1}${yyyymmdd}${time} $SCOROOT$FSSCORES/${expver1}${yyyymmdd}${time} || true
-  chmod 664 $SCOROOT$FSSCORES/${expver1}${yyyymmdd}${time} || true
-  chgrp ecmwf $SCOROOT$FSSCORES/${expver1}${yyyymmdd}${time} || true
+if [ ! -f $SCOROOT$FSSCORES${expver1}${yyyymmdd}${time} ] ; then
+  ecp -o ec:$FSSCORES${expver1}${yyyymmdd}${time} $SCOROOT$FSSCORES${expver1}${yyyymmdd}${time} || true
+  chmod 664 $SCOROOT$FSSCORES${expver1}${yyyymmdd}${time} || true
+  chgrp ecmwf $SCOROOT$FSSCORES${expver1}${yyyymmdd}${time} || true
 fi
-if [ ! -f $SCOROOT$FSSCORES/$expver1$yyyymmdd$time ] ; then
-  echo "Scores $fsprefix/$expver1$yyyymmdd$time not found"
-  echo "Scores not plotted, $fsprefix/$expver1$yyyymmdd$time does not exist !" | mail $OWNER
+if [ ! -f $SCOROOT$FSSCORES$expver1$yyyymmdd$time ] ; then
+  echo "Scores $fsprefix$expver1$yyyymmdd$time not found"
+  echo "Scores not plotted, $fsprefix$expver1$yyyymmdd$time does not exist !" | mail $OWNER
   cd $TROOT
   /bin/rm -rf $TMPDIR || true
   exit 1
 fi
 
-if [ ! -f $SCOROOT$FSSCORES/${expver2}${yyyymmdd}${time} ] ; then
-  ecp -o ec:$FSSCORES/${expver2}${yyyymmdd}${time} $SCOROOT$FSSCORES/${expver2}${yyyymmdd}${time} || true
-  chmod 664 $SCOROOT$FSSCORES/${expver2}${yyyymmdd}${time} || true
-  chgrp ecmwf $SCOROOT$FSSCORES/${expver2}${yyyymmdd}${time} || true
+if [ ! -f $SCOROOT$FSSCORES${expver2}${yyyymmdd}${time} ] ; then
+  ecp -o ec:$FSSCORES${expver2}${yyyymmdd}${time} $SCOROOT$FSSCORES${expver2}${yyyymmdd}${time} || true
+  chmod 664 $SCOROOT$FSSCORES${expver2}${yyyymmdd}${time} || true
+  chgrp ecmwf $SCOROOT$FSSCORES${expver2}${yyyymmdd}${time} || true
 fi
-if [ ! -f $SCOROOT$FSSCORES/$expver2$yyyymmdd$time ] ; then
-  echo "WARNING: Scores $FSSCORES/$expver2$yyyymmdd$time not found, trying $FSSCORES/$stream$yyyymmdd$time"
-  ecp -o ec:$FSSCORES/$stream$yyyymmdd$time $SCOROOT$FSSCORES/${expver2}${yyyymmdd}${time} || true
-  chmod 664 $SCOROOT$FSSCORES/${expver2}${yyyymmdd}${time} || true
-  chgrp ecmwf $SCOROOT$FSSCORES/${expver2}${yyyymmdd}${time} || true
-  if [ ! -f $SCOROOT$FSSCORES/${expver2}${yyyymmdd}${time} ] ; then
-    echo "Scores not plotted, $FSSCORES/$expver2$yyyymmdd$time and $FSSCORES/$stream$yyyymmdd$time do not exist !" | mail $OWNER
+if [ ! -f $SCOROOT$FSSCORES$expver2$yyyymmdd$time ] ; then
+  echo "WARNING: Scores $FSSCORES$expver2$yyyymmdd$time not found, trying $FSSCORES$stream$yyyymmdd$time"
+  ecp -o ec:$FSSCORES$stream$yyyymmdd$time $SCOROOT$FSSCORES${expver2}${yyyymmdd}${time} || true
+  chmod 664 $SCOROOT$FSSCORES${expver2}${yyyymmdd}${time} || true
+  chgrp ecmwf $SCOROOT$FSSCORES${expver2}${yyyymmdd}${time} || true
+  if [ ! -f $SCOROOT$FSSCORES${expver2}${yyyymmdd}${time} ] ; then
+    echo "Scores not plotted, $FSSCORES$expver2$yyyymmdd$time and $FSSCORES$stream$yyyymmdd$time do not exist !" | mail $OWNER
     cd $TROOT
     /bin/rm -rf $TMPDIR || true
     exit 1
@@ -173,7 +177,7 @@ set +v
 
 plotname=${expver1}_${expver2}_scores
 
-gksplot -f ps -d ps -p a4 -n -j $plotname -u $OWNER ps || {
+lpr -Pps_oa -C $OWNER -J $plotname ps || {
   echo "ERROR creating hardcopy output ..."
   cd $TROOT
   /bin/rm -rf $TMPDIR || true

@@ -1,5 +1,5 @@
 SUBROUTINE preodb_xcheck(h, andate, antime, nmsgs, source, version, iret)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE odb, ONLY : ODB_addview, ODB_select, &
                 ODB_get, ODB_cancel, ODB_swapout
@@ -8,20 +8,20 @@ USE odbutil, ONLY : ODB_varindex
 USE odbshared, ONLY : ODB_abort
 USE str, only : sadjustl, sadjustr
 implicit none
-INTEGER_M, intent(in) :: h
+INTEGER(KIND=JPIM), intent(in) :: h
 character(len=*), intent(in) :: source
-INTEGER_M, intent(in) :: andate, antime
-INTEGER_M, intent(in) :: nmsgs, version
-INTEGER_M, intent(out):: iret
+INTEGER(KIND=JPIM), intent(in) :: andate, antime
+INTEGER(KIND=JPIM), intent(in) :: nmsgs, version
+INTEGER(KIND=JPIM), intent(out):: iret
 
 character(len=*), parameter :: view = 'xcheck'
-INTEGER_M, parameter :: n = 5
+INTEGER(KIND=JPIM), parameter :: n = 5
 character(len=32) expect(n)
 character(len= 8) cltmp
-INTEGER_M :: idx(n)
-INTEGER_M :: j, nra, nr, nc, rc
+INTEGER(KIND=JPIM) :: idx(n)
+INTEGER(KIND=JPIM) :: j, nra, nr, nc, rc
 logical match
-REAL_B, allocatable :: d(:,:)
+REAL(KIND=JPRB), allocatable :: d(:,:)
 
 iret = 0
 

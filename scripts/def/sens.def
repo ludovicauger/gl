@@ -77,6 +77,9 @@ alias IOPED     edit QUEUE $IOPE
 extern /$OWNER/$EXPVER/an/main:YMD
 extern /$OWNER/$EXPVER/an/main
 
+set fetch_priority 40
+set store_priority 45
+
 edit FSFAMILY sens
 edit HOUR     ""
 edit VERSION  1
@@ -86,10 +89,9 @@ edit NPROCB   $NPROCB
 
         define joblimfc {
           edit MEM $MEM_FC
-          edit MRF $MRF_FC
           edit NPES $NPES_FC
           edit CPUTIME $CPUTIME_FC
-          edit STACK $STACK_FC
+          edit THREADS $THREADS_FC
         }
 
 	define joblimarch {
@@ -101,10 +103,9 @@ edit NPROCB   $NPROCB
 
         define joblimadj {
           edit MEM $MEM_ADJ
-          edit MRF $MRF_ADJ
           edit NPES $NPES_ADJ
           edit CPUTIME $CPUTIME_ADJ
-          edit STACK $STACK_ADJ
+          edit THREADS $THREADS_ADJ
         }
 
 
@@ -117,8 +118,10 @@ edit NPROCB   $NPROCB
 
     trigger ../make == complete
     task setup   ; QDEFAULT
+    task datalinks
+      trigger setup==complete
     family bins
-      trigger ../../make/links==complete and ./setup==complete
+      trigger datalinks==complete
       task ifs     ; IOPED
       task wamabs  ; QDEFAULT ; WAVEOK
     endfamily
@@ -126,7 +129,7 @@ edit NPROCB   $NPROCB
       task wconst ; trigger ../bins/wamabs==complete ; WAVEOK
     endfamily
     task logfiles
-      onws
+      onlog
       trigger bins == complete
   endfamily
 
@@ -138,10 +141,18 @@ edit NPROCB   $NPROCB
                /$OWNER/$EXPVER/an/main == unknown or \
                /$OWNER/$EXPVER/an/main == complete )
 
-      task getini_adj ; trigger ../make/setup==complete ; DATAOK ; QNORM
+      task getini_adj ; trigger ../make/datalinks==complete ; DATAOK ; QNORM
+        edit PRIORITY $fetch_priority
         edit DELTA_DAY $SENSDELTA_DAY
+      if (SENSODTEST) then
+        task getini_adj3 ; trigger ../make/datalinks==complete ; DATAOK
+          edit PRIORITY $fetch_priority
+          edit DELTA_DAY -1
+        task getini_adj5 ; trigger ../make/datalinks==complete ; DATAOK
+          edit PRIORITY $fetch_priority
+      endif
       task logfiles
-        onws
+        onlog
         trigger getini_adj == complete
   endfamily
 
@@ -154,22 +165,80 @@ edit NPROCB   $NPROCB
                  inigroup == complete ) and make == complete )
 
     family adjoint
+      edit SENSADJSTEP $SENSADJSTEP
       task inidata_adj ; edit DELTA_DAY $SENSDELTA_DAY
         interpol
+      if (SENSODTEST) then
+        task inidata_adj3
+          edit DELTA_DAY -1
+          interpol
+        task inidata_adj5
+          interpol
+      endif
       task m1 ; IOPED
-        edit SENSADJSTEP $SENSADJSTEP
         edit SENSFCSTEP  $SENSFCSTEP
         edit RFTYPE $SENSREFTYPE
         edit RFSTEP $SENSREFSTEP
         trigger inidata_adj == complete
         edit DELTA_DAY $SENSDELTA_DAY
-      task J1 ; PARALLEL
-        edit SENSADJSTEP $SENSADJSTEP
-        edit RFTYPE $SENSREFTYPE
-        edit RFSTEP $SENSREFSTEP
-        joblimadj
-        trigger m1==complete and inidata_adj == complete
-        edit DELTA_DAY $SENSDELTA_DAY
+      if (SENSODTEST) then
+        task m3
+          edit SENSFCSTEP  24
+          edit RFTYPE      fc
+          edit RFSTEP      24
+          edit DELTA_DAY   -1
+          trigger inidata_adj3==complete
+        task m5
+          edit SENSFCSTEP  12
+          edit RFTYPE      fc
+          edit RFSTEP      36
+          trigger inidata_adj5==complete
+      endif
+      if (SENSTOTALE) then
+        task J1 ; PARALLEL
+          edit RFTYPE $SENSREFTYPE
+          edit RFSTEP $SENSREFSTEP
+          joblimadj
+          trigger m1==complete and inidata_adj == complete 
+          edit DELTA_DAY $SENSDELTA_DAY
+      else
+        task J1 ; defstatus complete
+      endif
+      if (SENSODTEST) then
+        task J3
+          edit SENSFCSTEP 24
+          edit RFTYPE     fc
+          edit RFSTEP     24
+          joblimadj
+          edit DELTA_DAY  -1
+          trigger m3==complete
+        task J5
+          edit SENSFCSTEP 12
+          edit RFTYPE     fc
+          edit RFSTEP     36
+          joblimadj
+          trigger m5==complete
+      endif
+      if (SENSBMATRIX) then
+        task J7 ; PARALLEL
+          edit RFTYPE $SENSREFTYPE
+          edit RFSTEP $SENSREFSTEP
+          joblimadj
+          trigger m1==complete and inidata_adj == complete and J1 == complete
+          edit DELTA_DAY $SENSDELTA_DAY
+      else
+        task J7 ; defstatus complete
+      endif
+      if (SENSFORCE) then
+        task J9 ; PARALLEL
+          edit RFTYPE $SENSREFTYPE
+          edit RFSTEP $SENSREFSTEP
+          joblimadj
+          trigger m1==complete and inidata_adj == complete and J1 == complete and J7 == complete
+          edit DELTA_DAY $SENSDELTA_DAY
+      else
+        task J9 ; defstatus complete
+      endif
     endfamily
 
     family forecast
@@ -177,6 +246,7 @@ edit NPROCB   $NPROCB
         interpol
       task wavini ; trigger ../../make/const/wconst==complete ; DATAOK ; QNORM
         if ( !WAVE ) then defstatus complete; endif
+        edit PRIORITY $fetch_priority
         wavsc_ini
       task wcold ; DATAOK ; PARALLEL ; WAVEOK
         if ( INIWAVE ) then defstatus complete; endif
@@ -184,18 +254,51 @@ edit NPROCB   $NPROCB
         trigger inidata==complete and wavini==complete
       task wavfcdata ; WAVEOK
         trigger ./wcold == complete and ../../make == complete and wavini == complete
-      task transJ1   
-        trigger ../adjoint/J1==complete and ../../make == complete and inidata == complete
-        edit DELTA_DAY $SENSDELTA_DAY
-      task fcJ1      ; PARALLEL
-        trigger transJ1==complete       
-        edit DELTA_DAY $SENSDELTA_DAY
-        joblimfc
-        edit FCLENGTH $FCLENGTH
-        meter step -1 $FCLENGTH $FCLENGTH
+      if (SENSTOTALE) then
+        task transJ1   
+          trigger ../adjoint/J1==complete and ../../make == complete and inidata == complete
+          edit DELTA_DAY $SENSDELTA_DAY
+        task fcJ1      ; PARALLEL
+          trigger transJ1==complete       
+          edit DELTA_DAY $SENSDELTA_DAY
+          joblimfc
+          edit FCLENGTH $FCLENGTH
+          meter step -1 $FCLENGTH $FCLENGTH
+      else
+        task transJ1 ; defstatus complete
+        task fcJ1 ; defstatus complete
+      endif
+      if (SENSBMATRIX) then
+        task transJ7
+          trigger ../adjoint/J7==complete and ../../make == complete and inidata == complete
+          edit DELTA_DAY $SENSDELTA_DAY
+        task fcJ7      ; PARALLEL
+          trigger transJ7==complete
+          edit DELTA_DAY $SENSDELTA_DAY
+          joblimfc
+          edit FCLENGTH $FCLENGTH
+          meter step -1 $FCLENGTH $FCLENGTH
+      else
+        task transJ7 ; defstatus complete
+        task fcJ7 ; defstatus complete
+      endif
+      if (SENSFORCE) then
+        task transJ9
+          trigger ../adjoint/J9==complete and ../../make == complete and inidata == complete
+          edit DELTA_DAY $SENSDELTA_DAY
+        task fcJ9      ; PARALLEL
+          trigger transJ9==complete
+          edit DELTA_DAY $SENSDELTA_DAY
+          joblimfc
+          edit FCLENGTH $FCLENGTH
+          meter step -1 $FCLENGTH $FCLENGTH
+      else
+        task transJ9 ; defstatus complete
+        task fcJ9 ; defstatus complete
+      endif
     endfamily
     task logfiles
-      onws
+      onlog
       trigger adjoint == complete and forecast == complete
   endfamily
 
@@ -207,6 +310,7 @@ edit NPROCB   $NPROCB
 
     family archive ; ARCHOK
       joblimarch
+      edit PRIORITY $store_priority
       edit ARCHTYPE sf
       edit DELTA_DAY $SENSDELTA_DAY
       edit STEPS "0/12/24/36/48/60/72/84/96/108/120/132/144/156/168/180/192/204/216/228/240"
@@ -226,7 +330,7 @@ edit NPROCB   $NPROCB
     endfamily
 
     family plot
-      onhades
+      onws
       task j1s0 ; edit DELTA_DAY $SENSDELTA_DAY ; PLOTOK
       task j1s3 ; edit DELTA_DAY $SENSDELTA_DAY ; PLOTOK
       task verify ; edit DELTA_DAY $SENSDELTA_DAY
@@ -248,7 +352,7 @@ edit NPROCB   $NPROCB
     endfamily
     
     task logfiles
-      onws
+      onlog
       trigger ./clean == complete
   endfamily # lag
 

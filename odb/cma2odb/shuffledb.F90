@@ -1,6 +1,7 @@
 SUBROUTINE shuffledb(cdname_in, cdname_out, kall, kandat, kantim, knmxupd)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE odbmp, only : ODBMP_myproc
 USE odb, only : ODB_swapout, ODB_pack
@@ -18,25 +19,27 @@ INTERFACE
 END INTERFACE
 
 character(len=*), intent(in) :: cdname_in, cdname_out
-INTEGER_M,        intent(in) :: kall, kandat, kantim, knmxupd
+INTEGER(KIND=JPIM),        intent(in) :: kall, kandat, kantim, knmxupd
 
-INTEGER_M, parameter :: imult = 100
-INTEGER_M :: info(6), n, ntables, j, j2, jloop, j2loop, imyproc
-INTEGER_M :: ihandle_in, ihandle_out, itype, iobt, icdt, iret
-character(len=80) target, body(2 + knmxupd)
-INTEGER_M :: nsatparent, nsatchild
-character(len=80) satparent(7), satchild(4)
-INTEGER_M :: nsatobt(size(satparent)), nsatcdt(size(satparent))
+INTEGER(KIND=JPIM), parameter :: imult = 100
+INTEGER(KIND=JPIM) :: info(6), n, ntables, j, j2, jloop, j2loop, imyproc
+INTEGER(KIND=JPIM) :: ihandle_in, ihandle_out, itype, iobt, icdt, iret
+character(len=80) ::  target, body(2 + knmxupd)
+INTEGER(KIND=JPIM) :: nsatparent, nsatchild
+character(len=80) ::  satparent(7), satchild(4)
+INTEGER(KIND=JPIM) :: nsatobt(size(satparent)), nsatcdt(size(satparent))
 character(len=80), allocatable :: ctables(:)
-INTEGER_M, allocatable :: mypoolids(:)
-INTEGER_M :: nidxin, nidxout, nmypools
-logical LLRET, LLeCMA, LLCCMA
+INTEGER(KIND=JPIM), allocatable :: mypoolids(:)
+INTEGER(KIND=JPIM) :: nidxin, nidxout, nmypools
+logical :: LLRET, LLeCMA, LLCCMA
 logical, allocatable :: LLdone(:)
-INTEGER_M, external :: isopendb
-character*9 obsort_
+INTEGER(KIND=JPIM), external :: isopendb
+CHARACTER (LEN = 9) ::  obsort_
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !== Initialize
 
+IF (LHOOK) CALL DR_HOOK('SHUFFLEDB',0,ZHOOK_HANDLE)
 nsatparent = size(satparent)
 satparent(1) = 'atovs' ; nsatobt(1) = NSATEM ; nsatcdt(1) = NGTHRB
 satparent(2) = 'rtovs' ; nsatobt(2) = NSATEM ; nsatcdt(2) = NGTHR1  ! NGTHR2 goes implicitly
@@ -68,7 +71,7 @@ if (j > 0) then
   ihandle_in = NHANDLEDB(j)
 else
   CALL abortdb('SHUFFLEDB','Incoming database "'//&
-               trim(cdname_in)//'" is not opened',1)
+   & trim(cdname_in)//'" is not opened',1) 
 endif
 
 j = isopendb(cdname_out)
@@ -76,7 +79,7 @@ if (j > 0) then
   ihandle_out = NHANDLEDB(j)
 else
   CALL abortdb('SHUFFLEDB','Outgoing database "'//&
-               trim(cdname_out)//'" is not opened',2)
+   & trim(cdname_out)//'" is not opened',2) 
 endif
 
 !== How many and which are my pools ?
@@ -118,9 +121,9 @@ j = table_lookup(target)
 if (j > 0) then
   itype = 0
   CALL xchangedatadb(target, '@'//target, trim(obsort_)//target, &
-                     cdname_in, cdname_out, &
-                     ihandle_in, ihandle_out, &
-                     kall, itype, nmypools, mypoolids)
+   & cdname_in, cdname_out, &
+   & ihandle_in, ihandle_out, &
+   & kall, itype, nmypools, mypoolids) 
   LLdone(j) = .true.
 endif
 
@@ -131,9 +134,9 @@ j = table_lookup(target)
 if (j > 0) then
   itype = 0
   CALL xchangedatadb(target, '@'//target, trim(obsort_)//target, &
-                     cdname_in, cdname_out, &
-                     ihandle_in, ihandle_out, &
-                     kall, itype, nmypools, mypoolids)
+   & cdname_in, cdname_out, &
+   & ihandle_in, ihandle_out, &
+   & kall, itype, nmypools, mypoolids) 
   LLdone(j) = .true.
 endif
 
@@ -153,9 +156,9 @@ do jloop=1,n
   if (j > 0) then
     itype = 0
     CALL xchangedatadb(target, '@'//target, trim(obsort_)//target, &
-                       cdname_in, cdname_out, &
-                       ihandle_in, ihandle_out, &
-                       kall, itype, nmypools, mypoolids)
+     & cdname_in, cdname_out, &
+     & ihandle_in, ihandle_out, &
+     & kall, itype, nmypools, mypoolids) 
     LLdone(j) = .true.
     if (L_swapout) iret = ODB_swapout(ihandle_in, ctables(j), poolno=-1)
   endif
@@ -170,9 +173,9 @@ j = table_lookup(target)
 if (j > 0) then
   itype = 0
   CALL xchangedatadb(target, '@'//target, trim(obsort_)//target, &
-                     cdname_in, cdname_out, &
-                     ihandle_in, ihandle_out, &
-                     kall, itype, nmypools, mypoolids)
+   & cdname_in, cdname_out, &
+   & ihandle_in, ihandle_out, &
+   & kall, itype, nmypools, mypoolids) 
   LLdone(j) = .true.
 endif
 
@@ -186,24 +189,24 @@ do jloop=1,nsatparent
     icdt = nsatcdt(jloop)
     itype = max(0,icdt) * imult + iobt
 
-    CALL xchangedatadb('sathdr',             & ! cdwhat
-                        '@'//target,         & ! cdtable
-                        trim(obsort_)//target,   & ! cdview
-                        cdname_in, cdname_out, &
-                        ihandle_in, ihandle_out, &
-                        kall, itype, nmypools, mypoolids)
+    CALL xchangedatadb('sathdr',              &! cdwhat
+     & '@'//target,          &! cdtable
+     & trim(obsort_)//target,    &! cdview
+     & cdname_in, cdname_out, &
+     & ihandle_in, ihandle_out, &
+     & kall, itype, nmypools, mypoolids) 
     LLdone(j) = .true.
 
     do j2loop=1,nsatchild
       target = trim(satparent(jloop))//'_'//satchild(j2loop)
       j2 = table_lookup(target)
       if (j2 > 0) then
-        CALL xchangedatadb('sat'//satchild(j2loop),   & ! cdwhat
-                           '@'//target,               & ! cdtable
-                           trim(obsort_)//target,         & ! cdview
-                          cdname_in, cdname_out, &
-                          ihandle_in, ihandle_out, &
-                          kall, itype, nmypools, mypoolids)
+        CALL xchangedatadb('sat'//satchild(j2loop),    &! cdwhat
+         & '@'//target,                &! cdtable
+         & trim(obsort_)//target,          &! cdview
+         & cdname_in, cdname_out, &
+         & ihandle_in, ihandle_out, &
+         & kall, itype, nmypools, mypoolids) 
         LLdone(j2) = .true.
         if (L_swapout) then
           iret = ODB_swapout(ihandle_in, ctables(j2), poolno=-1)
@@ -235,22 +238,27 @@ deallocate(mypoolids)
 
 if (ODBMP_myproc == 1) then
   write(0,*) ODBMP_myproc,': SHUFFLEDB from '//trim(cdname_in)// &
-           ' to '//trim(cdname_out)//' completed.'
+   & ' to '//trim(cdname_out)//' completed.' 
 endif
+IF (LHOOK) CALL DR_HOOK('SHUFFLEDB',1,ZHOOK_HANDLE)
 
 CONTAINS
 
 FUNCTION table_lookup(cdtable)
 implicit none
 character(len=*), intent(in) :: cdtable
-INTEGER_M table_lookup, jj
+INTEGER(KIND=JPIM) :: table_lookup, jj
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('TABLE_LOOKUP',0,ZHOOK_HANDLE)
 table_lookup = 0
 do jj=1,ntables
   if (cdtable == ctables(jj)(2:)) then
     table_lookup = jj
+    IF (LHOOK) CALL DR_HOOK('TABLE_LOOKUP',1,ZHOOK_HANDLE)
     return
   endif
 enddo
+IF (LHOOK) CALL DR_HOOK('TABLE_LOOKUP',1,ZHOOK_HANDLE)
 END FUNCTION table_lookup
 
 END SUBROUTINE shuffledb

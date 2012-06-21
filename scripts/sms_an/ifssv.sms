@@ -24,18 +24,23 @@ METAPS
 %include <trap.h>
 %include <setup.h>
 
-[[ $ARCH != fujitsu ]] && export NPES=%NPES%
-
-NPROC=%NPES%
-NPROCA=%NPES%
-NPROCB=1
-VNPROC=%NPES%
-VNPROCA=%NPES%
-VNPROCB=1
+export NPES=%NPES%
 
 #========================================================================
 #  Define scripts
 #========================================================================
+
+cat  >$TMPDIR/create_audit  <<\_eof_create_audit
+%include <create_audit>
+_eof_create_audit
+
+cat  >$TMPDIR/create_ccma  <<\_eof_create_ccma
+%include <create_ccma>
+_eof_create_ccma
+
+cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign
+%include <create_ioassign>
+_eof_create_ioassign
 
 cat  >$TMPDIR/getbias  <<\_eof_getbias
 %include <getbias>
@@ -45,9 +50,13 @@ cat  >$TMPDIR/ifsmin  <<\_eof_ifsmin
 %include <ifsmin>
 _eof_ifsmin
 
-cat  >$TMPDIR/ifssv  <<\_eof_ifsvar
+cat  >$TMPDIR/ifssv  <<\_eof_ifssv
 %include <ifssv>
-_eof_ifsvar
+_eof_ifssv
+
+cat  >$TMPDIR/kproctoab  <<\_eof_kproctoab
+%include <kproctoab>
+_eof_kproctoab
 
 cat  >$TMPDIR/odbshuffle  <<\_eof_odbshuffle
 %include <odbshuffle>

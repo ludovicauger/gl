@@ -65,10 +65,12 @@ SUBROUTINE SUAFN2
 !        D. Dent      : 02-05-15 Extend extra field options
 !        JJMorcrette  : 02-10-29 PAR, UVB, CAPE
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARFPOS  , ONLY : JPOSSCVA ,JPOSVX2  ,JPOSFSU
 USE YOMAFN
@@ -76,16 +78,16 @@ USE YOMCT0   , ONLY : LNHDYN   ,LFPART2
 USE FULLPOS_TYPES, ONLY : TFP_SU   ,CTRL_TFP
 USE TYPE_FPDSPHYS, ONLY : GFP_SU   ,CTRL_GFP
 
-
 IMPLICIT NONE
 
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: I, JJ, JVAR, IMAX
+INTEGER(KIND=JPIM) :: I, JJ, IMAX
 CHARACTER(LEN=2) :: CLW
 CHARACTER(LEN=5) :: CLWS
 LOGICAL :: LLSF
-REAL_B :: Z0
+REAL(KIND=JPRB) :: Z0
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -115,7 +117,8 @@ REAL_B :: Z0
 !  'H' = pp. on height levels in the horizontal model geometry 
 !  'S' = pp. on eta    levels in the horizontal model geometry 
 
-Z0=_ZERO_
+IF (LHOOK) CALL DR_HOOK('SUAFN2',0,ZHOOK_HANDLE)
+Z0=0.0_JPRB
 
 IF (LNHDYN) THEN
   CLW=' '
@@ -485,6 +488,6 @@ ELSE
   ENDDO
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUAFN2',1,ZHOOK_HANDLE)
 
 END SUBROUTINE SUAFN2

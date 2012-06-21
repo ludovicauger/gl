@@ -1,7 +1,6 @@
 MODULE YOMTIM
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -15,9 +14,9 @@ SAVE
 ! RVSTART : vector CPU time between the start of the job and last call to the
 ! RTIMEF : wallclock time between the last two calls to the timer
 
-REAL_B :: RSTART
-REAL_B :: RVSTART
-REAL_B :: RTIMEF
+REAL(KIND=JPRB) :: RSTART
+REAL(KIND=JPRB) :: RVSTART
+REAL(KIND=JPRB) :: RTIMEF
 
 !     ------------------------------------------------------------------
 END MODULE YOMTIM

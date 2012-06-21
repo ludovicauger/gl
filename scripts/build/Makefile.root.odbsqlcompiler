@@ -1,0 +1,10 @@
+YACCLEX       := yes
+
+CCPATHODB     := $(CCRD)/odb
+
+CCEXCLUDE     := compiler/__saved_c_codes__
+CCINCLUDE     := compiler
+
+VPATH := $(CCPATHODB)/compiler $(CCPATHODB)/include
+
+PRECOMVPATH = 

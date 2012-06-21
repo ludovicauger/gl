@@ -17,22 +17,23 @@ DESCRIPTION
 #  Clean endofmonth files
 #======================================================================
 
-DaD=$ERAPRODUCTS/$EXPVER/endmonth/da
+MoD=$ERAPRODUCTS/$EXPVER/endmonth/da
+DaD=/era/epos/$EXPVER
 YYYY=$( substring  $BASETIME  1  4 )
   MM=$( substring  $BASETIME  5  6 )
 
-rm -f ${DaD}/*.key
-rm -f ${DaD}/${EXPVER}_??ml_${YYYY}${MM}_??Z+??
-rm -f ${DaD}/${EXPVER}_??pl_${YYYY}${MM}+??
-rm -f ${DaD}/${EXPVER}_an??_${YYYY}${MM}+00
-rm -f ${DaD}/${EXPVER}_fcsf_${YYYY}${MM}+06
-rm -f ${DaD}/${EXPVER}_flux_${YYYY}${MM}
-rm -f ${DaD}/${EXPVER}_????_v???_${YYYY}${MM}+??
-rm -f ${DaD}/${EXPVER}_an??_??43_${YYYY}${MM}+??
-rm -f ${DaD}/${EXPVER}_fc??_??43_${YYYY}${MM}+??
-rm -f ${DaD}/${EXPVER}_fc??_mm71_${YYYY}${MM}+??
-rm -f ${DaD}/${EXPVER}_????_ai71_${YYYY}${MM}
-rm -f ${DaD}/${EXPVER}_anis_mm??_${YYYY}${MM}+??
-rm -f ${DaD}/${EXPVER}_flux_mm43_${YYYY}${MM}
+
+rm -f $MoD/*.key
+rm -f $MoD/${EXPVER}_????_$YYYY${MM}*
+rm -f $MoD/${EXPVER}_????_ai??_$YYYY${MM}* 
+rm -f $MoD/${EXPVER}_????_v???_$YYYY${MM}*
+rm -f $MoD/${EXPVER}_????_??43_$YYYY${MM}*
+rm -f $MoD/${EXPVER}_fc??_????_$YYYY${MM}*
+rm -f $MoD/${EXPVER}_anis_????_$YYYY${MM}*
+rm -f $MoD/${EXPVER}_anpv_????_$YYYY${MM}*
+rm -f $MoD/${EXPVER}_vint_????_$YYYY${MM}*
+
+rm -f $DaD/${EXPVER}_????_$YYYY${MM}*
+rm -f $DaD/${EXPVER}_ansf_vi25_$YYYY${MM}*
 
 %include <endt.h>

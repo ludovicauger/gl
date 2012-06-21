@@ -1,10 +1,10 @@
 SUBROUTINE GETSETE(KP,&
-                  &PREF1,PREF2,PVAL,&
-                  &PFGERR,PFGCC1,PFGCC2,&
-                  &PPERR,POERR,PFERR,PRERR,&
-                  &PFGDEP,PANDEP,&
-                  &KSTAT,KEVEN1,KEVEN2,KRDBFL,KANFL,&
-                  &KVFLAG,KPFLAG)
+ & PREF1,PREF2,PVAL,&
+ & PFGERR,PFGCC1,PFGCC2,&
+ & PPERR,POERR,PFERR,PRERR,&
+ & PFGDEP,PANDEP,&
+ & KSTAT,KEVEN1,KEVEN2,KRDBFL,KANFL,&
+ & KVFLAG,KPFLAG)  
 
 !**** SUBROUTINE GETSETE - GET/SET BODY ENTRY VALUES
 
@@ -47,60 +47,57 @@ SUBROUTINE GETSETE(KP,&
 !            KVFLAG  = VARIABLE FLAG
 !            KPFLAG  = VERTICAL COORIDINATE FLAG
 
-
 !        GETSETE IS CALLED BY SUBROUTINE ????????
 
 !     METHOD
 !     ------
 
-
-
 !     EXTERNALS
 !     ---------
 
-
 !     MODIFICATIONS
 !     -------------
-
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDB
 USE YOMCMBDY , ONLY : NCMBPFBP ,NCMBVFBP ,NCMBFLBP ,NCMBFLOC
-USE YOMANCS  , ONLY : NMDI     ,RMDI     ,RDEGREES ,RADIANS  ,&
-            &         RNLATLIM ,RSLATLIM ,RELONLIM ,RWLONLIM ,&
-            &         RMINPHOU ,RREDPERR ,EPSMAC   ,RPAPM    ,&
-            &         RKELVN   ,RREDPEW1 ,RREDPEW2 ,&
-            &         RTICE    ,RTWAT    ,R2ES     ,R3IES    ,&
-            &         R3LES    ,R4IES    ,R4LES    ,RTT
-USE YOMLUN   , ONLY : NULOUT
-
-
+USE YOMANCS  , ONLY :      RMDI     ,RADIANS  ,EPSMAC   ,&
+ & RTICE    ,RTWAT    ,R2ES     ,R3IES    ,&
+ & R3LES    ,R4IES    ,R4LES    ,RTT  
 !-----------------------------------------------------------------------
-
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KSTAT,KEVEN1,KEVEN2,KRDBFL,KANFL
-INTEGER_M :: KVFLAG,KPFLAG
-INTEGER_M :: KP
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KP 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PREF1 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PREF2 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVAL 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFGERR 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFGCC1 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFGCC2 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPERR 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: POERR 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFERR 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRERR 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFGDEP 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PANDEP 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KSTAT 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KEVEN1 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KEVEN2 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KRDBFL 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KANFL 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KVFLAG 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KPFLAG 
 !-----------------------------------------------------------------------
 
-!     DUMMY REAL SCALARS
-REAL_B :: PDD, PFF, PCONF, PTARG
+REAL(KIND=JPRB) :: Z_PDD, Z_PFF, Z_PCONF, Z_PTARG
 
-!     DUMMY REAL SCALARS
-REAL_B :: PVAL, PREF1, PREF2, &
-          &PPERR, POERR, PFERR, PRERR, &
-          &PFGERR, PFGCC1, PFGCC2, &
-          &PFGDEP, PANDEP
-
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
@@ -112,14 +109,13 @@ REAL_B :: PVAL, PREF1, PREF2, &
 !        1.             PRESET
 !                       ------
 
-
 !*
 !-----------------------------------------------------------------------
 
 !        2.             GET/SET VALUES
 !                       -------------------------
 
-
+IF (LHOOK) CALL DR_HOOK('GETSETE',0,ZHOOK_HANDLE)
 PREF1  = RMDI
 PREF2  = RMDI
 PVAL   = RMDI
@@ -151,5 +147,5 @@ KPFLAG = IBITS(MOBODY(KP,MDBRDFL),NCMBPFBP+NCMBFLBP,NCMBFLOC)
 !        3.             RETURN
 !                       ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('GETSETE',1,ZHOOK_HANDLE)
 END SUBROUTINE GETSETE

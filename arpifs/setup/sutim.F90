@@ -38,50 +38,46 @@ SUBROUTINE SUTIM(KULOUT)
 !     Modifications.
 !     --------------
 !        Original : 87-10-15
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KULOUT
-
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: J
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+INTEGER(KIND=JPIM) :: J
 
 INTERFACE
 #include "user_clock.h"
 END INTERFACE
 
-INTEGER_M :: IVALUES(8)
-CHARACTER*10 CLDAT(3)
+INTEGER(KIND=JPIM) :: IVALUES(8)
+CHARACTER (LEN = 10) ::  CLDAT(3)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1. INITIALIZE CLOCKS.
 !           ------------------
 
-
+IF (LHOOK) CALL DR_HOOK('SUTIM',0,ZHOOK_HANDLE)
 CALL USER_CLOCK(PELAPSED_TIME=RTIMEF,PVECTOR_CP=RVSTART,PTOTAL_CP=RSTART)
 
 CALL DATE_AND_TIME(CLDAT(1),CLDAT(2),CLDAT(3),IVALUES)
 
 WRITE(UNIT=KULOUT,FMT='('' ***   Real world time    ***'')')
 WRITE(UNIT=KULOUT,&
- &FMT='('' Date : '',I4.4,''-'',I2.2,''-'',I2.2,'' Time : ''&
-      &,I2.2,'':'',I2.2,'':'',I2.2)')&
-      &(IVALUES(J),J=1,3),(IVALUES(J),J=5,7)
+ & FMT='('' Date : '',I4.4,''-'',I2.2,''-'',I2.2,'' Time : ''&
+ & ,I2.2,'':'',I2.2,'':'',I2.2)')&
+ & (IVALUES(J),J=1,3),(IVALUES(J),J=5,7)  
 WRITE(KULOUT,'(1X,F17.10,'' s since start of run'')')RSTART
 WRITE(KULOUT,'(1X,F17.10,'' s from last call  '')')RTIMEF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUTIM',1,ZHOOK_HANDLE)
 END SUBROUTINE SUTIM

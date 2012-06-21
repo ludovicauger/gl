@@ -1,13 +1,13 @@
 SUBROUTINE EINCLI7
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMGEM   , ONLY : NTSTAGP
 USE YOMCLI   , ONLY : LIEEE    ,NDATX    ,NDATY    ,NTPMER   ,&
-           &NTPLAC   ,NPINT    ,ELONSW   ,ELATSW   ,EDLON    ,&
-           &EDLAT    ,SMASK    ,SMANQ    ,SALBB    ,SALBM    ,&
-           &SEMIB    ,SEMIM    ,SDEPN    ,SDEPX
+ & NTPLAC   ,NPINT    ,ELONSW   ,ELATSW   ,EDLON    ,&
+ & EDLAT    ,SMASK    ,SMANQ    ,SALBB    ,SALBM    ,&
+ & SEMIB    ,SEMIM    ,SDEPN    ,SDEPX  
 USE YOMCST   , ONLY : RPI      ,RG
 USE YOMDIM   , ONLY : NDGLG     ,NDLON    ,NDGUNG    ,NDGUXG    ,NDLUNG    ,NDLUXG
 USE YOMGC    , ONLY : GELAM    ,GELAT
@@ -90,60 +90,63 @@ USE YOMSTA   , ONLY : RDTDZ1
 !     D. Giard    00-09-15 message passing
 !     S. Kertesz  00-04-26 bug in height correction
 !    R. El Khatib : 01-12-06 Cleaning sm variables
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 #endif
 
 IMPLICIT NONE
 
-!     LOCAL INTEGER PARAMETERS
-INTEGER_M :: JPTYVE
+INTEGER(KIND=JPIM) :: JPTYVE
 
-!     LOCAL REAL PARAMETERS
-REAL_B :: PONDER
+REAL(KIND=JPRB) :: Z_PONDER
 
-PARAMETER (PONDER=.25_JPRB,JPTYVE=5)
+PARAMETER (Z_PONDER=.25_JPRB,JPTYVE=5)
 
 !     LOCALS
 
 ! Input grid arrays:
-REAL_B :: ZDPS0(NDATX,NDATY),ZITP0(NDATX,NDATY),ZMSK0(NDATX,NDATY)&
-        &,ZREL0(NDATX,NDATY),ZTPL0(NDATX,NDATY),ZTSL0(NDATX,NDATY) 
-REAL_B ,ALLOCATABLE :: ZAUX(:)
+REAL(KIND=JPRB) :: ZDPS0(NDATX,NDATY),ZITP0(NDATX,NDATY),ZMSK0(NDATX,NDATY)&
+ & ,ZREL0(NDATX,NDATY),ZTPL0(NDATX,NDATY),ZTSL0(NDATX,NDATY)   
+REAL(KIND=JPRB) ,ALLOCATABLE :: ZAUX(:)
 ! Output grid arrays (C+I):
-REAL_B :: ZALB1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&    
-        &,ZDEP1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
-        &,ZDPS1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
-        &,ZEMI1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&    
-        &,ZITM1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
-        &,ZITP1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
-        &,ZLND1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
-        &,ZREL1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
-        &,ZTPL1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
-        &,ZTSL1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))
+REAL(KIND=JPRB) :: ZALB1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))    &
+ & ,ZDEP1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
+ & ,ZDPS1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
+ & ,ZEMI1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))    &
+ & ,ZITM1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
+ & ,ZITP1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
+ & ,ZLND1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
+ & ,ZREL1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
+ & ,ZTPL1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
+ & ,ZTSL1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))  
 ! Writing arrays (C+I+E)
-REAL_B :: ZEXT(NDGLG*NDLON,0:7)
-REAL_B :: ZITP(JPTYVE)
+REAL(KIND=JPRB) :: ZEXT(NDGLG*NDLON,0:7)
+REAL(KIND=JPRB) :: ZITP(JPTYVE)
 
-CHARACTER CLFORM*12,CLNOMC*16,CLNOMF*10
-CHARACTER CLPREF(0:7)*8,CLSUFF(0:7)*12
-LOGICAL LLBIP(0:7),LLWRI(0:7)
-INTEGER_M :: INIVL(0:7)
-INTEGER_M :: IADL(NDGLG)
+CHARACTER :: CLFORM*12,CLNOMC*16,CLNOMF*10
+CHARACTER :: CLPREF(0:7)*8,CLSUFF(0:7)*12
+LOGICAL :: LLBIP(0:7),LLWRI(0:7)
+INTEGER(KIND=JPIM) :: INIVL(0:7)
+INTEGER(KIND=JPIM) :: IADL(NDGLG)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: I, I1LA, I1LO, I2LA, I2LO, IARI, IARP, IC, IDLA,&
-             &IDLO, IDPS, IFLD, IINF, IITP, ILAT, ILON, IM,&
-             &IMES, INDEX1, INDEX2, INIV, INUM, IOS, IPTL, IREP,&
-             &IT, ITFING, ITPL, ITSL, IXFING, IYFING, IZ,&
-             &J, JC, JJ, JLA, JLO, JT, JX, JY
+INTEGER(KIND=JPIM) :: I, I1LA, I1LO, I2LA, I2LO, IARI, IARP, IC, IDLA,&
+ & IDLO, IDPS, IFLD, IINF, IITP, ILAT, ILON, IM,&
+ & IMES, INDEX1, INDEX2, INIV, INUM, IOS, IPTL, IREP,&
+ & IT, ITFING, ITPL, ITSL, IXFING, IYFING, IZ,&
+ & J, JC, JJ, JLA, JLO, JT, JX, JY  
 
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLCOSP, LLDPS, LLIMST, LLITP, LLMSK, LLOPEN,&
-           &LLREL, LLTPL, LLTSL
+ & LLREL, LLTPL, LLTSL  
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZCV, ZD, ZDLA, ZDLO, ZDPS, ZEPS, ZITPM, ZITPN, ZLAT, ZLON,&
-          &ZMSK, ZPTL, ZSUM, ZTPL, ZTSL, ZW1, ZW2, ZZDL, ZLIS, ZGST
+REAL(KIND=JPRB) :: ZCV, ZD, ZDLA, ZDLO, ZDPS, ZEPS, ZITPM, ZITPN, ZLAT, ZLON,&
+ & ZMSK, ZPTL, ZTPL, ZTSL, ZW1, ZW2, ZZDL, ZLIS, ZGST  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "cchien.intfb.h"
+#include "ebicli.intfb.h"
+#include "echk923.intfb.h"
+#include "eleci.intfb.h"
 
 !------------------------------------------------------------------------
 
@@ -152,9 +155,9 @@ REAL_B :: ZCV, ZD, ZDLA, ZDLO, ZDPS, ZEPS, ZITPM, ZITPN, ZLAT, ZLON,&
 
 !     1.1 Miscellaneous
 
-
 ! Final grid geometry:
 
+IF (LHOOK) CALL DR_HOOK('EINCLI7',0,ZHOOK_HANDLE)
 IXFING=NDLUXG-NDLUNG+1
 IYFING=NDGUXG-NDGUNG+1
 ITFING=IXFING*IYFING
@@ -162,7 +165,7 @@ ITFING=IXFING*IYFING
 ZCV= 180._JPRB/RPI
 ZEPS= 1.E-10_JPRB
 ZGST= RDTDZ1/RG
-ZLIS= _ONE_/REAL(NPINT,JPRB)
+ZLIS= 1.0_JPRB/REAL(NPINT,JPRB)
 
 IADL(1:NDGLG)=NTSTAGP(1:NDGLG)-1
 
@@ -189,12 +192,12 @@ ITPL= 0
 ITSL= 0
 DO JJ=1,NDATY
   DO J=1,NDATX
-    ZMSK0(J,JJ)= SMANQ - _ONE_
-    ZDPS0(J,JJ)= SMANQ - _ONE_
-    ZITP0(J,JJ)= SMANQ - _ONE_
-    ZREL0(J,JJ)= SMANQ - _ONE_
-    ZTPL0(J,JJ)= SMANQ - _ONE_
-    ZTSL0(J,JJ)= SMANQ - _ONE_
+    ZMSK0(J,JJ)= SMANQ - 1.0_JPRB
+    ZDPS0(J,JJ)= SMANQ - 1.0_JPRB
+    ZITP0(J,JJ)= SMANQ - 1.0_JPRB
+    ZREL0(J,JJ)= SMANQ - 1.0_JPRB
+    ZTPL0(J,JJ)= SMANQ - 1.0_JPRB
+    ZTSL0(J,JJ)= SMANQ - 1.0_JPRB
   ENDDO
 ENDDO
 
@@ -213,7 +216,7 @@ INIVL(7)=1
 
 DO JC=0,7
   DO J=1,NDGLG*NDLON
-    ZEXT(J,JC)=_ZERO_
+    ZEXT(J,JC)=0.0_JPRB
   ENDDO
 ENDDO
 
@@ -245,8 +248,8 @@ INQUIRE(FILE='msk_HR',IOSTAT=IOS,EXIST=LLMSK,OPENED=LLOPEN)
 LLMSK= LLMSK .AND. (IOS == 0) .AND. .NOT.LLOPEN
 IF (.NOT.LLMSK) THEN
   WRITE(NULOUT,'('' ERROR IN EINCLI7 :'',&
-   &'' THE COMMON MASK (DEFINING MISSING DATA) IS NOT GIVEN !'')')
-  CALL ABOR1
+   & '' THE COMMON MASK (DEFINING MISSING DATA) IS NOT GIVEN !'')')  
+  CALL ABOR1('EINCLI7 : THE COMMON MASK (DEFINING MISSING DATA) IS NOT GIVEN !')
 ENDIF
 
 !  Land use type
@@ -265,17 +268,15 @@ LLTPL= LLTPL .AND. (IOS == 0) .AND. .NOT.LLOPEN
 INQUIRE(FILE='dps_HR',IOSTAT=IOS,EXIST=LLDPS,OPENED=LLOPEN)
 LLDPS= LLDPS .AND. (IOS == 0) .AND. .NOT.LLOPEN
 
-
 !     2.2 Check which fields will be modified
 
-IF (.NOT.(LLDPS.OR.LLITP.OR.LLTSL.OR.LLTPL))&        
-  &CALL ABOR1('ERROR IN EINCLI7 : NO FIELDS TO MODIFY !')
+IF (.NOT.(LLDPS.OR.LLITP.OR.LLTSL.OR.LLTPL))        &
+ & CALL ABOR1('ERROR IN EINCLI7 : NO FIELDS TO MODIFY !')  
 
 IF ((LLTSL.OR.LLTPL) .AND. .NOT.LLREL)&
-  &CALL ABOR1(' ERROR IN EINCLI7 : NO HEIGHT CORR. FOR TEMPERATURE !')
+ & CALL ABOR1(' ERROR IN EINCLI7 : NO HEIGHT CORR. FOR TEMPERATURE !')  
 
 LLREL= LLREL.AND.(LLTSL.OR.LLTPL)
-
 
 !     2.3 Read and check the mask (missing)
 
@@ -298,8 +299,8 @@ ENDIF
 CLOSE(10)
 DO JJ=1,NDATY
   DO J=1,NDATX
-    IF ((ZMSK0(J,JJ) > SMANQ) .AND. (ABS(ZMSK0(J,JJ)-_ONE_) > ZEPS))&
-     &CALL ABOR1(' ERROR IN EINCLI7 : UNEXPECTED MASK VALUE !')
+    IF ((ZMSK0(J,JJ) > SMANQ) .AND. (ABS(ZMSK0(J,JJ)-1.0_JPRB) > ZEPS))&
+     & CALL ABOR1(' ERROR IN EINCLI7 : UNEXPECTED MASK VALUE !')  
   ENDDO
 ENDDO
 
@@ -404,14 +405,12 @@ IF (LLDPS) THEN
   IDPS= 1
 ENDIF
 
-
 !  Deallocate temporary space
 IF (LIEEE) THEN
   DEALLOCATE (ZAUX)
 ENDIF
 
 IC= IDPS + IITP + ITPL + ITSL
-
 
 !     ------------------------------------------------------------------
 
@@ -431,7 +430,7 @@ IINF=-1
 LLCOSP=.FALSE.
 
 CALL FAITOU(IREP,INUM,.TRUE.,CLNOMF,'OLD',.TRUE.,LLIMST,&
-            &IMES,IARP,IARI,CLNOMC)
+ & IMES,IARP,IARI,CLNOMC)  
 CALL CCHIEN(CLNOMC,INUM,IINF)
 
 INIV=0
@@ -448,7 +447,6 @@ CALL FACILE(IREP,INUM,CLPREF(0),INIV,CLSUFF(0),ZEXT(1,0),LLCOSP)
 INIV=1
 CALL ELECI(IREP,INUM,'SURF',INIV,'TEMPERATURE ',ZTSL1,NULOUT)
 CALL ELECI(IREP,INUM,'PROF',INIV,'TEMPERATURE ',ZTPL1,NULOUT)
-
 
 !     ------------------------------------------------------------------
 
@@ -483,10 +481,10 @@ DO JJ=1,IYFING
 
 !  Check the latitude
     ZLAT= GELAT(J+IADL(JJ))*ZCV
-    ILAT= NINT(_HALF_+(ZLAT-ELATSW)/EDLAT)
+    ILAT= NINT(0.5_JPRB+(ZLAT-ELATSW)/EDLAT)
 !  Latitude mesh size evaluation (including projected grids) (in degrees):
     IF (JJ < IYFING.AND.JJ > 1) THEN
-      ZZDL= (GELAT(J+IADL(JJ+1))-GELAT(J+IADL(JJ-1)))*ZCV/_TWO_
+      ZZDL= (GELAT(J+IADL(JJ+1))-GELAT(J+IADL(JJ-1)))*ZCV/2.0_JPRB
     ELSEIF(JJ < IYFING) THEN
       ZZDL= (GELAT(J+IADL(JJ+1))-GELAT(J+IADL(JJ  )))*ZCV
     ELSE
@@ -501,13 +499,13 @@ DO JJ=1,IYFING
     ZLON= GELAM(J+IADL(JJ))*ZCV
     ZZDL=MOD(ZLON-ELONSW,360._JPRB)
     IF (ZZDL < 0) ZZDL=ZZDL+360._JPRB
-    ILON= NINT(_HALF_+(ZZDL)/EDLON)
+    ILON= NINT(0.5_JPRB+(ZZDL)/EDLON)
 
-    IF (ILON <= _ZERO_.OR.ILON > NDATX) GOTO 410
+    IF (ILON <= 0.0_JPRB.OR.ILON > NDATX) GOTO 410
 ! Longitude mesh size evaluation (including projected grids) (in degrees):
     IF (J < IXFING.AND.J > 1) THEN
-      ZZDL= (GELAM(J+1+IADL(JJ))-GELAM(J-1+IADL(JJ)))*ZCV/_TWO_
-      IF (ZZDL < _ZERO_) ZZDL=ZZDL+180._JPRB
+      ZZDL= (GELAM(J+1+IADL(JJ))-GELAM(J-1+IADL(JJ)))*ZCV/2.0_JPRB
+      IF (ZZDL < 0.0_JPRB) ZZDL=ZZDL+180._JPRB
     ELSE
       IF(J < IXFING) THEN
         ZZDL= (GELAM(J+1+IADL(JJ))-GELAM(  J+IADL(JJ)))*ZCV
@@ -516,7 +514,7 @@ DO JJ=1,IYFING
       ENDIF
 ! ZZDL MUST be >0:
       ZZDL=MOD(ZZDL,360._JPRB)
-      IF (ZZDL < _ZERO_) ZZDL=ZZDL+360._JPRB
+      IF (ZZDL < 0.0_JPRB) ZZDL=ZZDL+360._JPRB
     ENDIF
     ZDLO= ZLIS*ZZDL/EDLON
     IDLO= MIN(INT(ZDLO),NDATX/4)
@@ -524,12 +522,12 @@ DO JJ=1,IYFING
     I2LO=MIN(ILON+IDLO,NDATX)
 
 !  Initialize new fields
-    ZMSK= _ZERO_
-    ZDPS= _ZERO_
-    ZTSL= _ZERO_
-    ZTPL= _ZERO_
+    ZMSK= 0.0_JPRB
+    ZDPS= 0.0_JPRB
+    ZTSL= 0.0_JPRB
+    ZTPL= 0.0_JPRB
     DO JT=1,JPTYVE
-      ZITP(JT)= _ZERO_
+      ZITP(JT)= 0.0_JPRB
     ENDDO
 
 !  Compute new values
@@ -537,17 +535,17 @@ DO JJ=1,IYFING
     DO JLA=I1LA,I2LA
       DO JLO=I1LO,I2LO
 !  Mask
-        ZMSK= ZMSK + MAX(_ZERO_,ZMSK0(JLO,JLA))
+        ZMSK= ZMSK + MAX(0.0_JPRB,ZMSK0(JLO,JLA))
 !  Land use type
         DO JT=1,JPTYVE
-          IF (NINT(ZITP0(JLO,JLA)) == JT) ZITP(JT)= ZITP(JT) + _ONE_
+          IF (NINT(ZITP0(JLO,JLA)) == JT) ZITP(JT)= ZITP(JT) + 1.0_JPRB
         ENDDO
 !  Soil depth        
-        ZDPS= ZDPS + MAX(_ZERO_,ZDPS0(JLO,JLA))        
+        ZDPS= ZDPS + MAX(0.0_JPRB,ZDPS0(JLO,JLA))        
 !  Superficial temperature 
-        ZTSL= ZTSL + MAX(_ZERO_,ZTSL0(JLO,JLA))
+        ZTSL= ZTSL + MAX(0.0_JPRB,ZTSL0(JLO,JLA))
 !  Mean temperature               
-        ZTPL= ZTPL + MAX(_ZERO_,ZTPL0(JLO,JLA))
+        ZTPL= ZTPL + MAX(0.0_JPRB,ZTPL0(JLO,JLA))
 ! Number of points in the box:
         IPTL=IPTL+1
       ENDDO
@@ -560,14 +558,14 @@ DO JJ=1,IYFING
     IM=IM+1
 !c This cannot work with the borders' cut
 !c      ZPTL=REAL((2*IDLA+1)*(2*IDLO+1),KIND(ZPTL))*ZLND1(I)
-    ZPTL=IPTL*(_ONE_-ZLND1(I))
+    ZPTL=IPTL*(1.0_JPRB-ZLND1(I))
     ZPTL=MAX(ZMSK,ZPTL)
 
 !  Compute new fields
 !  Choice of the dominant type of vegetation. The dominant vegetation must
 !  exceed 25% x, otherwise, the old type is kept.
     ZITPN= ZITP1(I)
-    ZITPM= PONDER*ZPTL
+    ZITPM= Z_PONDER*ZPTL
     DO JT=1,JPTYVE
       IF ((JT == NTPMER.OR.JT == NTPLAC) .AND. (ZITP(JT) >= ZITPM)) THEN      
         ZITPN= REAL(JT,JPRB)
@@ -578,8 +576,8 @@ DO JJ=1,IYFING
 !  For the other parameters, a linear combination is done with the weights
 !  ZW1 for the input data and ZW2 for the initial data, provided data are not
 !  missing (Ixxx=1). Else (Ixxx=0), the previous value is kept.
-    ZW1=_ONE_/ZPTL
-    ZW2=_ONE_-ZMSK*ZW1
+    ZW1=1.0_JPRB/ZPTL
+    ZW2=1.0_JPRB-ZMSK*ZW1
 !  Superficial and mean temperature (with height correction)
     IF (LLTPL.AND..NOT.LLTSL) ZTSL=ZTPL
     IF (LLTSL.AND..NOT.LLTPL) ZTPL=ZTSL
@@ -592,12 +590,12 @@ DO JJ=1,IYFING
     ZDPS1(I)= MIN(SDEPX,MAX(SDEPN,ZDPS1(I)))
     ZDEP1(I)= ZDPS1(I)
 !  Correction of albedo and emissivity
-    IF (ZTSL1(I).LE.TMERGL) THEN            
-       ZALB1(I)= SALBB                        
-       ZEMI1(I)= SEMIB
+    IF (ZTSL1(I) <= TMERGL) THEN            
+      ZALB1(I)= SALBB                        
+      ZEMI1(I)= SEMIB
     ELSE              
-       ZALB1(I)= SALBM
-       ZEMI1(I)= SEMIM
+      ZALB1(I)= SALBM
+      ZEMI1(I)= SEMIM
     ENDIF   
         
     410 continue
@@ -616,14 +614,14 @@ WRITE(NULOUT,'(I2,'' FIELDS MODIFIED BY EINCLI7'')') IC
 ! Special case for land-use type: no biperiodization
 ! Find out the Globally dominant type:
 DO JT=1,JPTYVE
-  ZITP(JT)=_ZERO_
+  ZITP(JT)=0.0_JPRB
 ENDDO
 DO JJ=1,ITFING
   IT=NINT(ZITP1(JJ))
   ZITP(IT)=ZITP(IT)+1
 ENDDO
 IT=0
-ZD=_ZERO_
+ZD=0.0_JPRB
 DO JT=1,JPTYVE
   IF (ZD < ZITP(JT))THEN
     IT=JT
@@ -670,5 +668,5 @@ CALL FAIRME(IREP,INUM,'KEEP')
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('EINCLI7',1,ZHOOK_HANDLE)
 END SUBROUTINE EINCLI7

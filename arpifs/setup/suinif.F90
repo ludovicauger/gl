@@ -34,12 +34,10 @@ SUBROUTINE SUINIF(KFILE)
 !                    SUGRCFU - initialize cum. fluxes from input file
 !                    SUGRXFU - initialize inst. fluxes from input file
 
-
 !     Reference.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
 !        Note de travail ARPEGE Nr 12 et 17
-
 
 !     Author.
 !     -------
@@ -64,55 +62,55 @@ SUBROUTINE SUINIF(KFILE)
 !        P.Smolikova 02-09-30 : Interface to SUSPEC for d4 in NH
 !        R. El Khatib : 02-02-19 SPECFITADM rewritten
 !        G. Hello : 03-09-19 : call to gnhpdvdconv (case NH)
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     -----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG
 USE YOMDPHY  , ONLY : NGP
 USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,LARPEGEF ,LSPRT    ,&
-            &LFBDAP   ,LELAM, LNHDYN
+ & LFBDAP   ,LELAM, LNHDYN  
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPGFL     ,&
-            &SPSPD    ,SPSVD    ,&
-            &SPSP     ,SPOR     ,SPUB     ,SPVB
+ & SPSPD    ,SPSVD    ,&
+ & SPSP     ,SPOR     ,SPUB     ,SPVB  
 USE YOMPHY   , ONLY : LREASUR
 USE YOMCFU   , ONLY : LCUMFU   ,LREACFU
 USE YOMXFU   , ONLY : LXFU     ,LREAXFU
 USE YOMAUX   , ONLY : SPVDAUX
 USE YOM_YGFL , ONLY : YGFL
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFILE 
+INTEGER(KIND=JPIM) :: IFILE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFILE
-
-
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IFILE
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLFIRST, LLINOR, LLSPOR
-
-
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "suspec.h"
 #include "sugridf.h"
 END INTERFACE
 
-!     ------------------------------------------------------------------
+#include "specfitadm.intfb.h"
+#include "specfitg.intfb.h"
+#include "specrtdm.intfb.h"
+#include "sugrcfu.intfb.h"
+#include "sugridu.intfb.h"
+#include "sugrxfu.intfb.h"
 
+!     ------------------------------------------------------------------
 
 !*       0.    PRELIMINARY SPECTRAL FIT OF PRE-PROCESSED DATA
 !              ----------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUINIF',0,ZHOOK_HANDLE)
 CALL GSTATS(14,0)
 IF (LFPART2) THEN
   IF(LARPEGEF) THEN
     CALL SPECFITADM
+    IF (LHOOK) CALL DR_HOOK('SUINIF',1,ZHOOK_HANDLE)
     RETURN
   ELSE
     CALL SPECFITG
@@ -125,13 +123,12 @@ ENDIF
 LLINOR=(NCONF /= 131.OR. LFPART2) .AND.(KFILE /= 6.AND. KFILE /= 7)
 LLFIRST=.TRUE.
 CALL SUSPEC(LLFIRST,KFILE,SPVOR,SPDIV,SPT,SPGFL,&
-            &SPSPD,SPSVD,SPVDAUX,SPSP,SPOR,SPUB,SPVB,LLINOR,LLSPOR)
+ & SPSPD,SPSVD,SPVDAUX,SPSP,SPOR,SPUB,SPVB,LLINOR,LLSPOR)  
 
 !     ------------------------------------------------------------------
 
 !*       2.    INITIALIZE GRID POINT FIELDS
 !              ----------------------------
-
 
 !*       2.1   SURFACE
 IF(LREASUR.AND.NGP>0) THEN
@@ -154,11 +151,11 @@ ENDIF
 
 !*      2.4 COMPUTE PD VD for NH case
 IF (LNHDYN) THEN
-         IF (.NOT.LFPART2) THEN
+  IF (.NOT.LFPART2) THEN
 !     Inside the post-processing the variables are not scaled
 !     in order to remain independent from the model SI scheme.
-         CALL GNHPDVDCONV(.FALSE.)
-         ENDIF
+    CALL GNHPDVDCONV(.FALSE.)
+  ENDIF
 ENDIF
 !     ------------------------------------------------------------------
 
@@ -190,7 +187,6 @@ ENDIF
 CALL GSTATS(14,1)
 
 !     ------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUINIF',1,ZHOOK_HANDLE)
 END SUBROUTINE SUINIF
-
 

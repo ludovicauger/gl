@@ -13,7 +13,6 @@ SUBROUTINE LWTT ( KIDIA, KFDIA, KLON, PGA  , PGB, PUU  , PTT             )
 !     ----------
 !          *LWTT* IS CALLED FROM *LWVN*, *LWVD*, *LWVB*
 
-
 !        EXPLICIT ARGUMENTS :
 !        --------------------
 !     ==== INPUTS ===
@@ -53,47 +52,42 @@ SUBROUTINE LWTT ( KIDIA, KFDIA, KLON, PGA  , PGB, PUU  , PTT             )
 !     --------------
 !        ORIGINAL : 88-12-15
 !        97-04-18  JJ Morcrette        Revised continuum
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
     
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOELW    , ONLY : NTRA     ,NUA      ,RPTYPE   ,RETYPE   ,&
-            &RO1H     ,RO2H     ,RPIALF0
-
+ & RO1H     ,RO2H     ,RPIALF0  
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KLON
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGA(KLON,8,2) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGB(KLON,8,2) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUU(KLON,NUA) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTT(KLON,NTRA) 
 !     ------------------------------------------------------------------
 
 !*        0.1   ARGUMENTS
 !               ---------
 
-REAL_B :: PUU(KLON,NUA), PTT(KLON,NTRA),  PGA(KLON,8,2), PGB(KLON,8,2)
+INTEGER(KIND=JPIM) :: JA, JL
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JA, JL
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZA11, ZA12, ZAERCN, ZEU10, ZEU11, ZEU12,&
-          &ZEU13, ZODH41, ZODH42, ZODN21, ZODN22, ZPU10, &
-          &ZPU11, ZPU12, ZPU13, ZSQ1, ZSQ2, ZSQH41, &
-          &ZSQH42, ZSQN21, ZSQN22, ZTO1, ZTO2, ZTTF11, &
-          &ZTTF12, ZUU11, ZUU12, ZUXY, ZVXY, ZX, ZXCH4, &
-          &ZXD, ZXN, ZXN2O, ZY, ZYCH4, ZYN2O, ZZ
-
+REAL(KIND=JPRB) :: ZA11, ZA12, ZAERCN, ZEU10, ZEU11, ZEU12,&
+ & ZEU13, ZODH41, ZODH42, ZODN21, ZODN22, ZPU10, &
+ & ZPU11, ZPU12, ZPU13, ZSQ1, ZSQ2, ZSQH41, &
+ & ZSQH42, ZSQN21, ZSQN22, ZTO1, ZTO2, ZTTF11, &
+ & ZTTF12, ZUU11, ZUU12, ZUXY, ZVXY, ZX, ZXCH4, &
+ & ZXD, ZXN, ZXN2O, ZY, ZYCH4, ZYN2O, ZZ  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-!*        0.2   LOCAL ARRAYS
 !               ------------
 
 !     ------------------------------------------------------------------
@@ -102,6 +96,7 @@ REAL_B :: ZA11, ZA12, ZAERCN, ZEU10, ZEU11, ZEU12,&
 !*         1.     HORNER'S ALGORITHM FOR H2O AND CO2 TRANSMISSION
 !                 -----------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LWTT',0,ZHOOK_HANDLE)
 DO JA = 1 , 8
   DO JL = KIDIA,KFDIA
     ZZ  = SQRT(PUU(JL,JA))
@@ -112,7 +107,7 @@ DO JA = 1 , 8
 ENDDO
 
 DO JL = KIDIA,KFDIA
-  PTT(JL,3)=MAX(PTT(JL,3),_ZERO_)
+  PTT(JL,3)=MAX(PTT(JL,3),0.0_JPRB)
 ENDDO
 !     ------------------------------------------------------------------
 
@@ -138,9 +133,9 @@ DO JL = KIDIA,KFDIA
   ZX = PUU(JL,12)
   ZY = PUU(JL,13)
   ZUXY = 4._JPRB * ZX * ZX / (RPIALF0 * ZY)
-  ZSQ1 = SQRT(_ONE_ + RO1H * ZUXY ) - _ONE_
-  ZSQ2 = SQRT(_ONE_ + RO2H * ZUXY ) - _ONE_
-  ZVXY = RPIALF0 * ZY / (_TWO_ * ZX)
+  ZSQ1 = SQRT(1.0_JPRB + RO1H * ZUXY ) - 1.0_JPRB
+  ZSQ2 = SQRT(1.0_JPRB + RO2H * ZUXY ) - 1.0_JPRB
+  ZVXY = RPIALF0 * ZY / (2.0_JPRB * ZX)
   ZAERCN = PUU(JL,17) + ZEU12 + ZPU12
   ZTO1 = EXP( - ZVXY * ZSQ1 - ZAERCN )
   ZTO2 = EXP( - ZVXY * ZSQ2 - ZAERCN )
@@ -152,8 +147,8 @@ DO JL = KIDIA,KFDIA
   ZXCH4 = PUU(JL,19)
   ZYCH4 = PUU(JL,20)
   ZUXY = 4._JPRB * ZXCH4*ZXCH4/(0.103_JPRB*ZYCH4)
-  ZSQH41 = SQRT(_ONE_ + 33.7_JPRB * ZUXY) - _ONE_
-  ZVXY = 0.103_JPRB * ZYCH4 / (_TWO_ * ZXCH4)
+  ZSQH41 = SQRT(1.0_JPRB + 33.7_JPRB * ZUXY) - 1.0_JPRB
+  ZVXY = 0.103_JPRB * ZYCH4 / (2.0_JPRB * ZXCH4)
   ZODH41 = ZVXY * ZSQH41
 
 !* N2O IN INTERVAL 800-970 + 1110-1250 CM-1
@@ -161,33 +156,33 @@ DO JL = KIDIA,KFDIA
   ZXN2O = PUU(JL,21)
   ZYN2O = PUU(JL,22)
   ZUXY = 4._JPRB * ZXN2O*ZXN2O/(0.416_JPRB*ZYN2O)
-  ZSQN21 = SQRT(_ONE_ + 21.3_JPRB * ZUXY) - _ONE_
-  ZVXY = 0.416_JPRB * ZYN2O / (_TWO_ * ZXN2O)
+  ZSQN21 = SQRT(1.0_JPRB + 21.3_JPRB * ZUXY) - 1.0_JPRB
+  ZVXY = 0.416_JPRB * ZYN2O / (2.0_JPRB * ZXN2O)
   ZODN21 = ZVXY * ZSQN21
 
 !* CH4 IN INTERVAL 1250-1450 + 1880-2820 CM-1
 
   ZUXY = 4._JPRB * ZXCH4*ZXCH4/(0.113_JPRB*ZYCH4)
-  ZSQH42 = SQRT(_ONE_ + 400._JPRB * ZUXY) - _ONE_
-  ZVXY = 0.113_JPRB * ZYCH4 / (_TWO_ * ZXCH4)
+  ZSQH42 = SQRT(1.0_JPRB + 400._JPRB * ZUXY) - 1.0_JPRB
+  ZVXY = 0.113_JPRB * ZYCH4 / (2.0_JPRB * ZXCH4)
   ZODH42 = ZVXY * ZSQH42
 
 !* N2O IN INTERVAL 1250-1450 + 1880-2820 CM-1
 
   ZUXY = 4._JPRB * ZXN2O*ZXN2O/(0.197_JPRB*ZYN2O)
-  ZSQN22 = SQRT(_ONE_ + 2000._JPRB * ZUXY) - _ONE_
-  ZVXY = 0.197_JPRB * ZYN2O / (_TWO_ * ZXN2O)
+  ZSQN22 = SQRT(1.0_JPRB + 2000._JPRB * ZUXY) - 1.0_JPRB
+  ZVXY = 0.197_JPRB * ZYN2O / (2.0_JPRB * ZXN2O)
   ZODN22 = ZVXY * ZSQN22
 
 !* CFC-11 IN INTERVAL 800-970 + 1110-1250 CM-1
 
-  ZA11 = _TWO_ * PUU(JL,23) * 4.404E+05_JPRB
-  ZTTF11 = _ONE_ - ZA11 * 0.003225_JPRB
+  ZA11 = 2.0_JPRB * PUU(JL,23) * 4.404E+05_JPRB
+  ZTTF11 = 1.0_JPRB - ZA11 * 0.003225_JPRB
 
 !* CFC-12 IN INTERVAL 800-970 + 1110-1250 CM-1
 
-  ZA12 = _TWO_ * PUU(JL,24) * 6.7435E+05_JPRB
-  ZTTF12 = _ONE_ - ZA12 * 0.003225_JPRB
+  ZA12 = 2.0_JPRB * PUU(JL,24) * 6.7435E+05_JPRB
+  ZTTF12 = 1.0_JPRB - ZA12 * 0.003225_JPRB
 
   ZUU11 = - PUU(JL,15) - ZEU10 - ZPU10
   ZUU12 = - PUU(JL,16) - ZEU11 - ZPU11 - ZODH41 - ZODN21
@@ -200,5 +195,5 @@ DO JL = KIDIA,KFDIA
 
 ENDDO
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('LWTT',1,ZHOOK_HANDLE)
 END SUBROUTINE LWTT

@@ -107,36 +107,29 @@ SUBROUTINE REDUN(KTSLOT)
 !        PUTDB        - PUT DATA BASE AWAY
 !        REDPROF - FIND REDUNDANT PROFILER REPORTS
 
-
 !**   MODIFICATIONS
 !     -------------
 !     98082900 : J-N Thepaut : allow for the use of french SYNOR stations
 !     27/11/2001 A. Deckmyn  : added profiler redundancy check (3.)
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC
-USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,NSETOT
-USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NSHSCD   ,&
-            &         NABSCD   ,NSHRED   ,NATSHS   ,NDRIBU   ,&
-            &         NTEMP    ,NSYRCD   ,NPILOT   ,NPAOB
-USE YOMNMEV  , ONLY : NR1EVENT
+USE YOMLUN   , ONLY : NULOUT   
 USE YOMDB
 USE YOMOBS
 USE YOMCT0B  , ONLY : LECMWF
 
 IMPLICIT NONE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KTSLOT
-
-INTEGER_M :: INFO(1), IRET
-INTEGER_M :: ILEN
+INTEGER(KIND=JPIM)               :: KTSLOT ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM) :: INFO(1), IRET
+INTEGER(KIND=JPIM) :: ILEN
 
 LOGICAL :: LLSHIP
-REAL_B :: ZINFO(1)
+REAL(KIND=JPRB) :: ZINFO(1)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcobs.h"
 
@@ -144,6 +137,21 @@ INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 END INTERFACE
+
+#include "movpl.intfb.h"
+#include "movpl_no_sq.intfb.h"
+#include "redgl.intfb.h"
+#include "redgl_no_sq.intfb.h"
+#include "redml.intfb.h"
+#include "redml_no_sq.intfb.h"
+#include "redmo.intfb.h"
+#include "redprof.intfb.h"
+#include "redrp.intfb.h"
+#include "redrp1.intfb.h"
+#include "redrp1_no_sq.intfb.h"
+#include "redrp_no_sq.intfb.h"
+#include "redsm.intfb.h"
+#include "redsm_no_sq.intfb.h"
 
 #include "openmp_obs.h"
 !*
@@ -154,6 +162,7 @@ END INTERFACE
 
 !*          1.0   INFORM
 
+IF (LHOOK) CALL DR_HOOK('REDUN',0,ZHOOK_HANDLE)
 WRITE(NULOUT,'('' *** REDUNDANCY CHECK '')')
 !*
 !     ------------------------------------------------------------------
@@ -167,7 +176,7 @@ WRITE(NULOUT,'(''     REDUN_1; LAND SYNOP AND PAOB REDUNDANCY '')')
 
 IRET = 0
 CALL GETDB('REDUN',1,IRET,INFO,0,ZINFO,0,&
-            -1, KTSLOT, -1, -1, -1, -1)
+ & -1, KTSLOT, -1, -1, -1, -1)  
 
 IF(IRET /= 0) THEN
   ILEN = IRET
@@ -189,14 +198,13 @@ IF(IRET /= 0) THEN
   CALL PUTDB('REDUN',1,IRET,INFO,0,ZINFO,0)
 ENDIF
 
-
 !           2.2   REDUNDANCY CHECK FOR SURFACE Z/PS OBSERVATIONS
 
 WRITE(NULOUT,'(''     REDUN_2; Z/PS REDUNDANCY CHECK'')')
 
 IRET = 0
 CALL GETDB('REDUN',2,IRET,INFO,0,ZINFO,0,&
-            -1, KTSLOT, -1, -1, -1, -1)
+ & -1, KTSLOT, -1, -1, -1, -1)  
 
 IF(IRET /= 0) THEN
   ILEN = IRET
@@ -210,7 +218,7 @@ WRITE(NULOUT,'(''     REDUN_3; SHIP SYNOPS REDUNDANCY CHECK'')')
 
 IRET = 0
 CALL GETDB('REDUN',3,IRET,INFO,0,ZINFO,0,&
-            -1, KTSLOT, -1, -1, -1, -1)
+ & -1, KTSLOT, -1, -1, -1, -1)  
 
 IF(IRET /= 0) THEN
   ILEN   = IRET
@@ -229,7 +237,7 @@ WRITE(NULOUT,'(''     REDUN_4; AIREPS REDUNDANCY CHECK'')')
 
 IRET = 0
 CALL GETDB('REDUN',4,IRET,INFO,0,ZINFO,0,&
-            -1, KTSLOT, -1, -1, -1, -1)
+ & -1, KTSLOT, -1, -1, -1, -1)  
 
 IF(IRET /= 0) THEN
   ILEN = IRET
@@ -247,7 +255,7 @@ WRITE(NULOUT,'(''     REDUN_5; DRIBUS REDUNDANCY CHECK'')')
 
 IRET = 0
 CALL GETDB('REDUN',5,IRET,INFO,0,ZINFO,0,&
-            -1, KTSLOT, -1, -1, -1, -1)
+ & -1, KTSLOT, -1, -1, -1, -1)  
 
 IF(IRET /= 0) THEN
   ILEN   = IRET
@@ -271,7 +279,7 @@ WRITE(NULOUT,'(''     REDUN_6; TEMP/PILOT REDUNDANCY CHECK'')')
 
 IRET = 0
 CALL GETDB('REDUN',6,IRET,INFO,0,ZINFO,0,&
-            -1, KTSLOT, -1, -1, -1, -1)
+ & -1, KTSLOT, -1, -1, -1, -1)  
 
 IF(IRET /= 0) THEN
   IF (.NOT.LECMWF) THEN
@@ -300,7 +308,7 @@ WRITE(NULOUT,'(''     REDUN_7; TEMP/SYNOP REDUNDANCY CHECK'')')
 
 IRET = 0
 CALL GETDB('REDUN',7,IRET,INFO,0,ZINFO,0,&
-            -1, KTSLOT, -1, -1, -1, -1)
+ & -1, KTSLOT, -1, -1, -1, -1)  
 
 IF(IRET /= 0) THEN
   ILEN = IRET
@@ -312,5 +320,5 @@ IF(IRET /= 0) THEN
   CALL PUTDB('REDUN',7,IRET,INFO,0,ZINFO,0)
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('REDUN',1,ZHOOK_HANDLE)
 END SUBROUTINE REDUN

@@ -1,7 +1,7 @@
 MODULE YOMERR
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -30,7 +30,7 @@ LOGICAL LHEAREAD
 LOGICAL LRHERRMO
 LOGICAL LPERERCO
 LOGICAL LFINERCO
-REAL_B :: ERR_PAOB
+REAL(KIND=JPRB) :: ERR_PAOB
 
 !-----------------------------------------------------------------------
 

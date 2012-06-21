@@ -1,5 +1,5 @@
 :
-#obstat           version:  20011003
+#obstat           version:  20030724
 set -euxv
 
 #=======================================================================
@@ -26,6 +26,7 @@ set -euxv
 # 98-10-23 FBouttier e609 : one-analysis A3 plot
 # 98-11-12 FBouttier e609 : cleaned for cy19r2 SMS prepan and offline use
 #=================================================
+
 set +v
 
 #    check the technical setup
@@ -36,72 +37,39 @@ ulimit -c 0 # prevent huge core file dumps.
                { echo "ERROR - cannot create $EXEDIR" ; exit 1 ;}
 [[ -d $EXEDIR   ]] || { echo "ERROR - exe dir $EXEDIR  not found" ; exit 1 ;}
 [[ -d $DATADIR  ]] || { echo "ERROR - data dir $DATADIR  not found" ; exit 1 ;}
-[[ -d $STOREDIR ]] || { echo "ERROR - store dir $STOREDIR not found" ; exit 1 ;}
+if [[ $STACALC = yes ]] ; then
+  [[ -d $STOREDIR ]] || { echo "ERROR - store dir $STOREDIR not found" ; exit 1 ;}
+fi
+
 cd $EXEDIR
 
-USEODB=${USEODB:-no}
-if [[ $USEODB = yes ]] ; then
-  # setup ODB environment
-  set +eu
-  . ~mps/odb/.initrc_ksh
-  set -eu
-  # prepare the ODB files
-  # cp /scratch/rd/mps/dbtest/ccma_cat .
-  # cma2odb ccma_cat
-  # replace BUFR code mapping by CMA/ODB codes
-  codefile="odbcodes.cfg"    # def of CMA/ODB codes
-else
-  codefile="bufrcodes.cfg"   # def of BUFR codes
-fi
+OBSFORMAT=${OBSFORMAT:-ODB}
+ODBFILETYPE=${ODBFILETYPE:-ECMA}
 
-# make the library
-if [[ "$MEMBERSTATE" = no ]]; then
-  if [[ "$MAKELIB" = yes ]] ; then
-    (cd $SRCDIR ; make -f $DATADIR/Makefile libobstat.a ) || exit 1
-    mv -f $SRCDIR/libobstat.a $OBSTAT_LIB
-    ###do this to remove the intermediate objects:
-    ##(cd $SRCDIR ; make -f $DATADIR/Makefile clean )
-    if [[ $USEODB = no ]] ; then
-      # ensure dummy odb routines are used
-      (cd $SRCDIR ; make -f $DATADIR/Makefile dummyodb.o ) || exit 1
-      ar cr $OBSTAT_LIB $SRCDIR/dummyodb.o
-    else
-      # ensure dummy odb routines are used
-      (cd $SRCDIR ; make -f $DATADIR/Makefile iniodb.o ) || exit 1
-      (cd $SRCDIR ; make -f $DATADIR/Makefile odbread.o ) || exit 1
-      ar cr $OBSTAT_LIB $SRCDIR/iniodb.o
-      ar cr $OBSTAT_LIB $SRCDIR/odbread.o
-    fi
-  fi
+codefile="bufrodbcodes.cfg"   # def of BUFR codes
 
-  # make the absolute binary
-  [[ -s $OBSTAT_LIB ]] || { echo "ERROR-library $OBSTAT_LIB not found" ; exit 1 ;}
-  ar x $OBSTAT_LIB obstat.o
-  EMOSGILIB=/home/ma/emos/lib/sgimips_n32/${EMOS_CYCLE}/libemos.R32.D64.I32.a
-  if [[ $USEODB = yes ]] ; then
-    odbf90 -o obstat.x obstat.o $OBSTAT_LIB $MAGLIB $EMOSGILIB \
-                 $ODB_DYNLIBS -L /home/rd/mps/lib/SGIN32/21r2 -lifsaux -lec
-  else
-    f90 -o obstat.x obstat.o $OBSTAT_LIB $MAGLIB $EMOSGILIB
-  fi
-  rm -f obstat.o
-else
-  
-  # For Member state users, copy the executable directly.
+# check the required files. Make local copies of the input files
 
-  cp -f $XROOT/bin/$ARCH/obstat.x . || { echo "ERROR - cannot access file obstat.x" ; exit 1 ;}
-
-fi
-
-# check the required files
-# local copy of the input files
-cp -f $DATADIR/general.cfg . || \
-   { echo "ERROR - cannot access file $DATADIR/general.cfg" ; exit 1 ;}
 cp -f $DATADIR/${codefile} . || \
-   { echo "ERROR - cannot access file $DATADIR/${codefile}" ; exit 1 ;}
+  { echo "ERROR - cannot access file $DATADIR/${codefile}" ; exit 1 ;}
+cp -f $DATADIR/general.cfg . || \
+  { echo "ERROR - cannot access file $DATADIR/general.cfg" ; exit 1 ;}
 cp -f $STATDEF stat.ref || \
-   { echo "ERROR - cannot access file $STATDEF" ; exit 1 ;}
+  { echo "ERROR - cannot access file $STATDEF" ; exit 1 ;}
 chmod 755 general.cfg ${codefile} stat.ref
+cp -f $DATADIR/airs_channels . || \
+  { echo "ERROR - cannot access file $DATADIR/airs_channels" ; exit 1 ;}
+chmod 755 airs_channels
+
+if [[ $OBSFORMAT = BUFR ]] ; then
+  :
+elif [[ $OBSFORMAT = ODB ]] ; then
+  fbfirst=$(echo $datalist | awk '{print $1;}')
+  fbrest=$(echo $datalist | awk '{for(j=2;j<=NF;j++) print $j;}')
+else
+  echo " Only OBSFORMAT = BUFR and OBSFORMAT = ODB implemented"
+  exit 1
+fi
 
 STATFILE=${STATFILE:-stat$EXPVER.txt}
 OVERFILE=${OVERFILE:-none}
@@ -111,9 +79,10 @@ IVERB=${IVERB:-0}
 LAYOUT=${LAYOUT:-A3}
 STDEV=${STDEV:-no}
 PLOT_RMS=${PLOT_RMS:-true}
+HUMMINLEV=${HUMMINLEV:-300.}
 
 DUPLICHECK=".false."  #option to check duplicates in used obs
-lodb=".false." ; [[ $USEODB = yes ]] && lodb=".true."
+humminlev="$HUMMINLEV"
 fixaxes=".true." ; [[ $CLASS = e4 ]] && fixaxes=".false."
 
 ########################################################################
@@ -123,83 +92,193 @@ fixaxes=".true." ; [[ $CLASS = e4 ]] && fixaxes=".false."
 #      Feedback files are prefetched, and deleted after processing.
 
 if [[ $STACALC = yes ]] ; then
+  rm -f stat.txt
   curdate=$STARTDATE
   while [[ $curdate -le $ENDDATE ]] ; do
     echo "############################################################"
-    echo "###"`date`"### processing date="${curdate}
+    echo "### $(date) ### processing date=${curdate}"
     echo "############################################################"
-    yyyymmdd=$( echo $curdate | cut -c1-8)
-    yyyymm=$( echo $curdate | cut -c1-6)
-    ddhh=$( echo $curdate | cut -c7-10)
-    hh=$( echo $curdate | cut -c9-10)
-    if [[ $CLASS = od ]] ; then
-      fspath=ec:$FSBASE/${yyyymm}/${ddhh}
-    else
-      fspath=ec:$FSBASE/${curdate}
-    fi
+    yyyymmdd=$(echo $curdate | cut -c1-8)
+    yyyymm=$(echo $curdate | cut -c1-6)
+    ddhh=$(echo $curdate | cut -c7-10)
+    hh=$(echo $curdate | cut -c9-10)
 
-    #      a. Fetch feedback files from MARS for the analysis on date
-    #         $curdate
+#-- Activate the following if you want looping over 6hourly slots in ODB-version, too
+#    export OBSTAT_YYYYMMDDHH=$yyyymmdd$hh
+#    export OBSTAT_TWINDOW=$TSTEP
 
-    for fbname in ${fbklist} ; do
-      # fetch feedback file if not already there.
-      # ensure filename does not contain Mars slashes.
-      fbfile=$STOREDIR/$( echo $fbname | tr '/' '_' )$EXPVER${curdate}
-      if [[ ! -s $fbfile ]] ; then
-        mars  <<EOF
-          retrieve,
-            class=$CLASS,expver=$EXPVER,type=af,expect=any,
-            date=$yyyymmdd,time=$hh,stream=$STREAM,
-            obstype=$fbname,target="$fbfile".
+    #      a. Fetch feedback files from ECFS for the analysis on date $curdate
+    #         or fetch ODB files from ECFS 
+  
+    for fbname in ${datalist} ; do
+
+      if [[ $OBSFORMAT = BUFR ]] ; then
+        [[ "$CLASS" = "rd" ]] && fspath=ec:/$FSBASE/${curdate}
+        [[ "$CLASS" = "od" ]] && fspath=ec:/$FSBASE/${yyyymm}/${ddhh}
+        [[ "$CLASS" = "e4" ]] && fspath=ec:/$FSBASE/${curdate}
+  
+        # fetch feedback file if not already there.
+        # ensure filename does not contain Mars slashes.
+        fbfile=$STOREDIR/$(echo $fbname | tr '/' '_' )$EXPVER${curdate}
+        if [[ ! -s $fbfile ]] ; then
+          cat <<EOF >_marsreq
+            retrieve,
+              class=$CLASS,expver=$EXPVER,type=af,expect=any,
+              date=$yyyymmdd,time=$hh,stream=$STREAM,
+              obstype=$fbname,target="$fbfile".
 EOF
-      fi
-      # try ECFS if no luck with Mars
-      if [[ ! -s $fbfile ]] ; then
-        Ecp -o ${fspath}/${fbname} $fbfile || :
-      fi
-    done
+          mars <_marsreq
+        fi
+        # try ECFS if no luck with Mars
+        if [[ ! -s $fbfile ]] ; then
+          ecp -o ${fspath}/${fbname} $fbfile || :
+        fi
+    
+      elif [[ $OBSFORMAT = ODB ]] ; then
 
-    #      b. Run obstat in stat update mode.
-    #         Start with a blank stat-file, and update it sequentially.
+        if [[ $fbname = oneodb ]] ; then
+          odbsuffix=''
+        else
+          odbsuffix='.'$fbname
+        fi
 
-    recycle=".false."      # ensures stats are initialized to zero in first run.
-    cp stat.ref stat.txt   # virgin stat-file.
-    for fbname in ${fbklist} ; do
-      fbfile=$STOREDIR/${fbname}$EXPVER${curdate}
-      if [[ -s $fbfile ]] ; then
+        if [[ $RETRIEVEODB = yes ]] ; then
+          cd $STOREDIR
+          expver=$EXPVER
+          if [[ $ODBFILETYPE = CCMA ]] ; then
+            tarfile=CCMA.tar
+            ecp -o ec:$FODBDIR/$tarfile $tarfile
+            export DBDIR=$STOREDIR/CCMA
+          else
+            if [[ $fbname = oneodb ]] ; then
+              tarfile=ECMA.tar
+              ecp -o ec:$FODBDIR/$tarfile $tarfile || :
+              if [[ ! -f $tarfile ]] ; then
+                ecp -o ec:$FODBDIR/ECMA.tar.aa ECMA.tar.aa 
+                ecp -o ec:$FODBDIR/ECMA.tar.ab ECMA.tar.ab
+                cat ECMA.tar.aa ECMA.tar.ab > $tarfile
+                rm -f ECMA.tar.aa ECMA.tar.ab
+              fi
+              export DBDIR=$STOREDIR/ECMA
+            else
+              tarfile=ECMA.${fbname}.tar
+              ecp -o ec:$FODBDIR/ECMA.${fbname}.tar $tarfile || {
+                echo "***Warning: Could locate ec:$FODBDIR/ECMA.${fbname}.tar"
+                echo "   Removing directory $EXEDIR ..."
+                (cd ; rm -rf $EXEDIR)
+                exit 0
+              }
+              export DBDIR=$STOREDIR/ECMA.${fbname}
+            fi
+          fi
+          tar -xvf $tarfile
+          rm -f $tarfile
+        else
+          if [[ $fbname = oneodb ]] ; then
+            export DBDIR=$STOREDIR/$ODBFILETYPE
+          else
+            export DBDIR=$STOREDIR/$ODBFILETYPE.${fbname}
+          fi
+        fi
+      else
+        echo "CMA format $OBSFORMAT not implemented at ECMWF"
+        exit 1
+      fi
+
+      #      b. Run obstat in stat update mode.
+      #         Start with a blank stat-file, and update it sequentially.
+
+      cd $EXEDIR
+
+      if [[ -f stat.txt ]] ; then
+        recycle=".true."      # ensures stats are initialized to zero in first run.
+      else
+        recycle=".false."      # ensures stats are initialized to zero in first run.
+        cp stat.ref stat.txt   # virgin stat-file.
+      fi
+
+      if [[ $OBSFORMAT = ODB ]] ; then
+        fbfile='cfbFname not used by ODB'
+      else
+        fbfile=$STOREDIR/${fbname}$EXPVER${curdate}
+      fi
+      if [[ -s $fbfile || $OBSFORMAT = ODB ]] ; then
         cat <<EONAM | cut -f1 -d'#' >_namelist
-&NAMOBSTAT
-   cfbFname='${fbfile}',                       # input bufr feedback file
-   cstatinFname='stat.txt'                     # input ascii stat-file
-   cstatoutFname='stat.txt'                    # output ascii stat-file
-   cgenecfgFname='general.cfg'                 # general definitions file
-   ccodecfgFname='${codefile}'                 # obs codes def file
-   lrecycle=${recycle}                         # to reuse existing stats
-   lprthard=.true.                             # to print hard statistics
-   lplot=.false.                               # to generate plots
-   iverb=${IVERB}                              # verbosity level in printouts
-   imaxread=${IMAXREAD} # to stop bufr scanning after that many reads
-   lasciidump=$DUPLICHECK                      # to check for duplicates
-   lodb=${lodb}                                # to activate the ODB
+        &NAMOBSTAT
+           cfbFname='${fbfile}',          # input bufr feedback file
+           cstatinFname='stat.txt'        # input ascii stat-file
+           cstatoutFname='stat.txt'       # output ascii stat-file
+           cgenecfgFname='general.cfg'    # general definitions file
+           ccodecfgFname='${codefile}'    # obs codes def file
+           lrecycle=${recycle}            # to reuse existing stats
+           lprthard=.true.                # to print hard statistics
+           lplot=.false.                  # to generate plots
+           iverb=${IVERB}                 # verbosity level in printouts
+           imaxread=${IMAXREAD}           # to stop bufr scanning after that many reads
+           lasciidump=$DUPLICHECK         # to check for duplicates
+           cobsformat='${OBSFORMAT}'      # BUFR, ODB or CMA 
+           odbfiletype='${ODBFILETYPE}'   # CCMA or ECMA 
+           lwrbufrtypes=.true.
+           humminlev=${humminlev}         # limit vertical scaling for TEMP humidity to humminlev hPa
 /
 EONAM
-        # run the obstat program
-        ./obstat.x || { echo "ERROR - obstat calcstat run failed " ; exit 1 ;}
-        rm -f stat.out stat.ps _namelist core
-        echo 'obstat has done '${fbfile}
-        recycle=".true."    # ensures stats are remembered by next obstat run.
 
+        if [[ $OBSFORMAT = ODB ]] ; then
+          export ODB_STATIC_LINKING=1
+          export ODB_DATAPATH_${ODBFILETYPE}=$DBDIR
+          export ODB_SRCPATH_${ODBFILETYPE}=$DBDIR
+          export IOASSIGN=$DBDIR/IOASSIGN
+          export ODB_CATCH_SIGNALS=1
+          #=======================================================================
+          # In case of $ODB_IO_METHOD=4, consider only the following tables
+          # They are based on obstat-related SQL: odb/ddl/obstat.sql
+          #=======================================================================
+          tables="/desc/hdr/body/errstat/"
+
+          #-- Include only minimal amount of update tables
+          #   Note: can't use MXUP_TRAJ, since $NMXUPD in data layout may have larger value
+
+          ddfile=$DBDIR/${ODBFILETYPE}.dd
+          if [[ -s $ddfile ]] ; then
+            jpmxup=$(egrep -i '^\$nmxupd ' $ddfile | awk '{print $2}' | sort -nru | head -1)
+          else
+            jpmxup=10 # from source code of IFS ; see ifs/module/parcma.F90
+          fi
+
+          uptraj=0
+          while [[ $uptraj -lt $jpmxup ]]
+          do
+            ((uptraj += 1))
+            tables="${tables}update_${uptraj}/"
+          done
+
+          export ODB_CONSIDER_TABLES="$tables"
+        fi
+  
+        # run the obstat program
+        pwd; run_parallel $BINS/obstat_calc.x >log.calc.$hh 2>&1 || \
+          { echo "ERROR - obstat calcstat run failed " ; cat log.calc.$hh ; exit 1 ;}
+        cat log.calc.$hh
+
+        rm -f stat.out stat.ps _namelist core
+        if [[ $OBSFORMAT = ODB ]] ; then
+          mv stat.txt stat$EXPVER${curdate}$odbsuffix
+          echo 'obstat has done 'EXPVER=$EXPVER for database under $STOREDIR/${ODBFILETYPE}.$fbname
+        else
+          echo 'obstat has done '$STOREDIR/${fbname}$EXPVER${curdate}
+        fi
+  
         # duplicate checking feature
         if [[ $DUPLICHECK = ".true." ]] ; then
-          echo "number of dumped observations: "`wc -l dump.txt`
+          echo "number of dumped observations: $(wc -l dump.txt)"
           #
           cat dump.txt | sort | uniq -d > dupexact.txt
-          nexact=`cat dupexact.txt | wc -l`
+          nexact=$(cat dupexact.txt | wc -l)
           echo "number of exact duplicates found: "$nexact
           [[ -s dupexact.txt ]] && head -200 dupexact.txt
           #
           cat dump.txt | cut -f1 -d'|' | sort | uniq -d > duploose.txt
-          nloose=`cat duploose.txt | wc -l`
+          nloose=$(cat duploose.txt | wc -l)
           echo "number of loose duplicates found: "$nloose
           #
           # archive the full lines with the loose duplicates
@@ -211,30 +290,36 @@ EONAM
               grep ".*$pat" dump.txt >>_listloose
             done <duploose.txt
             head -200 _listloose
-            mv _listloose `basename ${fbfile}`.dup
+            mv _listloose $(basename ${fbfile}).dup
           fi
         fi
         #rm dump.txt
         # save all listing files.
         [[ -f stat.list ]] && mv stat.list ${fbname}$EXPVER${curdate}.list
       fi
-    done
-
+  
+      #      d. Erase feedback or odb files to conserve disk space
+  
+      if [[ $FBKCLEAN = yes ]] ; then
+        if [[ $OBSFORMAT = BUFR ]] ; then
+          fbfile=$STOREDIR/${fbname}$EXPVER${curdate}
+          rm -f $fbfile
+        elif [[ $OBSFORMAT = ODB ]] ; then
+          odbdir=$STOREDIR/$ODBFILETYPE$odbsuffix
+          rm -rf $odbdir
+        fi
+      fi
+  
+    done   # loop over feedback files or ODB directories for current cycle
+      
     #      c. Save the stat-file with the analysis timestamp.
 
-    mv stat.txt stat$EXPVER${curdate}
-    echo "obstat has done the whole analysis on date $curdate \07"
-
-    #      d. Erase feedback files to conserve disk space
-
-    if [[ $FBKCLEAN = yes ]] ; then
-      for fbname in ${fbklist} ; do
-        fbfile=$STOREDIR/${fbname}$EXPVER${curdate}
-        rm -f $fbfile
-      done
+    if [[ $OBSFORMAT = BUFR ]] ; then
+      mv stat.txt stat$EXPVER${curdate}
     fi
+    echo "obstat has done the whole analysis on date $curdate"
 
-    curdate=`newdate $curdate +$TSTEP`   # update current date and loop
+    curdate=$(newdate $curdate +$TSTEP)   # update current date and loop
   done
 fi
 
@@ -243,41 +328,97 @@ fi
 
 #     2. Merge all stat files by running obstat in merge mode.
 #        (if only one date is needed the stat-file will simply be renamed)
-
+echo STAMERGE $STAMERGE
 if [[ $STAMERGE = yes ]] ; then
-  cp stat$EXPVER$STARTDATE $STATFILE
-  curdate=`newdate $STARTDATE +$TSTEP`   # update initial date
+  cd $EXEDIR
+  pwd ; ls -ltrR
+  if [[ $OBSFORMAT = ODB ]] ; then
+    if [[ $datalist = oneodb ]] ; then
+      odbsuffix=''
+    else
+      odbsuffix='.'$fbfirst
+    fi
+  fi
 
   cat <<EONAM | cut -f1 -d'#' >_namelist
 &NAMOBSTAT
    cstatinFname='$STATFILE'                    # input stat-file
    cstat2Fname='statnew.txt'                   # other input stat-file
    cstatoutFname='$STATFILE'                   # resulting stat-file
-   cgenecfgFname='general.cfg'                 # general definitions file
-   ccodecfgFname='${codefile}'                 # obs codes def file
+   cgenecfgFname='general.cfg'        # general definitions file
+   ccodecfgFname='${codefile}'      # obs codes def file    
    lrecycle=.true.                             # to reuse existing stats
    lmerge=.true.                               # to merge stats
    lupdstat=.false.                            # to update the statistics
    lprthard=.false.                            # to print hard statistics
    lplot=.false.                               # to generate plots
    iverb=${IVERB}                              # verbosity level in printouts
-   lodb=${lodb}                                # to activate the ODB
+   cobsformat='${OBSFORMAT}'             # BUFR, ODB or CMA 
+   odbfiletype='${ODBFILETYPE}'                  # CCMA or ECMA 
+           lwrbufrtypes=.true.
+   humminlev=${humminlev}              # limit vertical scaling for TEMP humidity to humminlev hPa
 /
 EONAM
 
+  if [[ $OBSFORMAT = BUFR || $datalist = oneodb ]] ; then
+    cp stat$EXPVER$STARTDATE $STATFILE
+  else
+    cp $fbfirst/stat$EXPVER${STARTDATE}.$fbfirst $STATFILE
+    cat /dev/null > log.merge
+    for fbname in $fbrest ; do
+
+      cp $fbname/stat$EXPVER${STARTDATE}.${fbname} statnew.txt
+
+#      export ODB_STATIC_LINKING=1
+#      export ODB_DATAPATH_${ODBFILETYPE}=$DBDIR
+#      export ODB_SRCPATH_${ODBFILETYPE}=$DBDIR
+#      export IOASSIGN=$DBDIR/IOASSIGN
+
+      # run the obstat program for diffent odb sub types
+      pwd
+      $BINS/obstat_merge.x >>log.merge 2>&1 || \
+        { echo "ERROR - obstat merge run failed" ; cat log.merge ; exit 1 ;}
+    done
+    cat log.merge
+
+    chmod 664 $STATFILE
+    cp -f $STATFILE ${PSDIR}/${EXPVER}${BASETIME}${STREAM}obstat.txt$PSDIR_SUFFIX
+    chmod 664 ${PSDIR}/${EXPVER}${BASETIME}${STREAM}obstat.txt$PSDIR_SUFFIX
+
+    if [[ $CLASS = od && $STREAM = DA ]] ; then
+      ecp -o ${PSDIR}/${EXPVER}${BASETIME}${STREAM}obstat.txt$PSDIR_SUFFIX \
+       ec:${FSROOT}/obstat/${EXPVER}/$(substring $BASETIME 1 6)/${EXPVER}${BASETIME}${STREAM}obstat.txt$PSDIR_SUFFIX
+    fi
+  fi
+
+  curdate=$(newdate $STARTDATE +$TSTEP)   # update initial date
+
   # fetch the precomputed stat-files and merge them.
-  while [ $curdate -le $ENDDATE ] ; do
-    echo `date`" ### processing merge on date="${curdate}
-    cp stat$EXPVER${curdate} statnew.txt
-    # run the obstat program
-    ./obstat.x || { echo "ERROR - obstat merge run failed" ; exit 1 ;}
-    rm -f stat.out statnew.txt stat.ps core
-    [[ $STACLEAN = yes ]] && rm stat$EXPVER${curdate}
+
+  while [[ $curdate -le $ENDDATE ]] ; do
+    echo "$(date) ### processing merge on date=${curdate}"
+
+    if [[ $OBSFORMAT = BUFR || $datalist = oneodb ]] ; then
+      cp stat$EXPVER${curdate} statnew.txt
+      # run the obstat program
+      pwd; $BINS/obstat_merge.x || { echo "ERROR - obstat merge run failed" ; exit 1 ;}
+      rm -f stat.out statnew.txt stat.ps core
+      [[ $STACLEAN = yes ]] && rm stat$EXPVER${curdate}
+    else
+      for fbname in ${datalist} ; do
+        cp stat$EXPVER${curdate}.${fbname} statnew.txt
+        # run the obstat program
+        pwd; $BINS/obstat_merge.x || { echo "ERROR - obstat merge run failed" ; exit 1 ;}
+        rm -f stat.out statnew.txt stat.ps core
+        [[ $STACLEAN = yes ]] && rm stat$EXPVER${curdate}.${fbname}
+      done
+    fi
     echo "obstat has done the stat merging on date $curdate"
-    curdate=`newdate $curdate +$TSTEP`   # update current date and loop
+
+    curdate=$(newdate $curdate +$TSTEP)   # update current date and loop
   done
   rm -f _namelist
-  ls -lrt stat*.txt $STATFILE
+  pwd; ls -lrt stat*.txt $STATFILE
   echo "obstat has finished the stat merging"
 fi
 
@@ -289,6 +430,12 @@ fi
 if [[ $STAPLOT = yes ]] ; then
   strdate=$STARTDATE
   [[ $STARTDATE -lt $ENDDATE ]] && strdate="$STARTDATE-$ENDDATE($TSTEP)"
+  [[ -s $STATFILE ]] || {
+    echo "***Warning: STATFILE=$STATFILE not found; ..."
+    echo "            trying STATFILE from ${PSDIR}/${EXPVER}${BASETIME}${STREAM}obstat.txt$PSDIR_SUFFIX"
+    cp ${PSDIR}/${EXPVER}${BASETIME}${STREAM}obstat.txt$PSDIR_SUFFIX $STATFILE || :
+    chmod 664 $STATFILE || :
+  }
   [[ -s $STATFILE ]] || \
        { echo "ERROR - file to plot not found: $STATFILE" ; exit 1 ;}
   if [[ $OVERFILE != "none" ]] ; then
@@ -299,7 +446,6 @@ if [[ $STAPLOT = yes ]] ; then
     overlay=".false."
   fi
   lstdev=".false." ; [[ $STDEV = yes ]] && lstdev=".true."
-  PLOTTYPE=${PLOTTYPE:-rms} ; [[ $PLOTTYPE != rms ]] && lstdev=true
 
   cat <<EONAM | cut -f1 -d'#' >_namelist
 &NAMOBSTAT
@@ -307,7 +453,7 @@ if [[ $STAPLOT = yes ]] ; then
    cstatinFname='$STATFILE'                    # input ascii stat-file
    cstat2Fname='$OVERFILE'                     # input stat-file to overlay if any
    cgenecfgFname='general.cfg'                 # general definitions file
-   ccodecfgFname='${codefile}'                 # obs codes def file
+   ccodecfgFname='${codefile}'                 # obs codes def file   
    lupdstat=.false.                            # to update the statistics
    lrecycle=.true.                             # to reuse existing stats
    lprthard=.false.                            # to print hard statistics
@@ -318,56 +464,48 @@ if [[ $STAPLOT = yes ]] ; then
    clayout='$LAYOUT'                           # plot layout (A4,A3 or EPS)
    minpop=5                                    # min pop for rms/bias plotting
    iverb=${IVERB}                              # verbosity level in printouts
-   lodb=${lodb}                                # to activate the ODB
-   lplotisol=.true.                            # set to false if MAGICS fails on memory error
+   cobsformat='${OBSFORMAT}'                   # BUFR, ODB or CMA 
+   odbfiletype='${ODBFILETYPE}'                # database type : CCMA or ECMA 
+           lwrbufrtypes=.true.
+   humminlev=${humminlev}              # limit vertical scaling for TEMP humidity to humminlev hPa
 /
 EONAM
   # Have MAGICS set Postscript orientation properly in structuring comments
   export MAG_PS_ORIENTATION=1
+  pwd
   # run the obstat program
-  ./obstat.x || { echo "ERROR - obstat plot run failed" ; exit 1 ;}
+  obstat_plot.x || { echo "ERROR - obstat plot run failed" ; exit 1 ;}
   rm -f stat.out stat.ps _namelist core
   [[ -s ps ]] || { echo "ERROR - obstat did not produce a plot" ; exit 1 ;}
 
   # if TASK=prms then we assume we are under SMS -> print & save plot.
   if [[ "${TASK}" = "none" ]] ; then
     mv ps stat${EXPVER}.ps
-    [[ "$LAYOUT" = "A3" ]] && \
-              ghostview -landscape -a3 -magstep -1 stat$EXPVER.ps || true
-    [[ "$LAYOUT" = "A4" ]] && \
-              ghostview -a4 -magstep -1 stat$EXPVER.ps || true
+    if [[ "${SHOWPLOT}" != "no" ]] ; then
+      [[ "$LAYOUT" = "A3" ]] && \
+
+                ghostview -landscape -a3 -magstep -1 stat$EXPVER.ps || true
+      [[ "$LAYOUT" = "A4" ]] && \
+                ghostview -a4 -magstep -1 stat$EXPVER.ps || true
+    fi
   else
     chmod 664 ps $STATFILE
     if [[ $PLOT_RMS = true ]] ; then
       cp ps ps.gksplot  # gksplot erases the file after printing it !!!
       gksplot -u $OWNER -p A3 -j obstat ps.gksplot
     fi
-    [[ -d $PSDIR ]] || mkdir -p ${PSDIR}
-    mv -f ps ${PSDIR}/${EXPVER}${BASETIME}${STREAM}obstat.ps
+    cp -f ps ${PSDIR}/${EXPVER}${BASETIME}${STREAM}obstat.ps$PSDIR_SUFFIX
     set +vx
     echo "BEGIN OBS STATISTICS"
-    cat stat${EXPVER}.txt
+    cat $STATFILE
     echo "END OBS STATISTICS"
     set -vx
-    mv -f stat${EXPVER}.txt ${PSDIR}/${EXPVER}${BASETIME}${STREAM}obstat.txt
+    cp -f $STATFILE ${PSDIR}/${EXPVER}${BASETIME}${STREAM}obstat.txt$PSDIR_SUFFIX
+    rm -f ps $STATFILE
+    chmod 664 \
+      ${PSDIR}/${EXPVER}${BASETIME}${STREAM}obstat.ps$PSDIR_SUFFIX \
+      ${PSDIR}/${EXPVER}${BASETIME}${STREAM}obstat.txt$PSDIR_SUFFIX
   fi
-fi
-rm obstat.x
-
-#=======================================================================
-#  ERA40 - data coverage maps
-#=======================================================================
-
-if [[ $CLASS = e4 ]] ; then
-  xhour=$( substring  $BASETIME  9 10 )
-  if [[ $xhour -eq 18 ]] ; then
-    /home/ma/eras/Web_status_updates
-  fi
-
-  /era/data/mor/DataCoverageMaps
-  /home/ma/eras/O3monitor/plot_era_sbuv.job
-  /home/ma/eras/O3monitor/plot_era_toms.job
-  /home/ma/eras/O3monitor/plot_ts_zmtocol_o3.job
 fi
 
 echo "obstat script finished ok."

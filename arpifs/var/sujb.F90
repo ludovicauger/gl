@@ -51,44 +51,48 @@ SUBROUTINE SUJB
 !        F. Rabier      98-01-06 : set switches to false when LGUESS=false
 !        G. Gregoric and S. Issara 97-05   3DVAR ALADIN
 !        Y.Tremolet     05-01-01 : Remove NEINI
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NCMAX
-USE YOMCT0   , ONLY : NCONF    ,NCNTVAR  ,LGUESS   ,LOBSC1   ,LELAM,&
-            &LBACKG
+USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    
+USE YOMCT0   , ONLY : NCONF    ,NCNTVAR  ,LGUESS   ,LOBSC1   ,&
+ & LBACKG  
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMJG    , ONLY : &
-            &L3DBGERR ,LCFCE    ,&
-            &LSUBBG   ,&
-            &LRDQERR  ,&
-            &LJBTEST  ,LSPFCE   ,LJBENER  ,LFACHRO  ,&
-            &LCLMSFCE ,LCORCOSU ,&
-            &LJB_OMEGA_BALANCE  ,LJB_NONLINEAR_BALANCE ,&
-            &LJB_NONLINEAR_CVHUM,NGEOBAL  ,NGEOCOR  ,NJBVERB  ,&
-            &REDNMC   ,&
-            &RAMENER  ,&
-            &RSCENER  ,NOFCEF   ,&
-            &LJGNRSGP ,L_JBVCOORD
+ & L3DBGERR ,LCFCE    ,&
+ & LSUBBG   ,&
+ & LRDQERR  ,&
+ & LJBTEST  ,LSPFCE   ,LJBENER  ,LFACHRO  ,&
+ & LCLMSFCE ,LCORCOSU ,&
+ & LJB_OMEGA_BALANCE  ,LJB_NONLINEAR_BALANCE ,&
+ & LJB_NONLINEAR_CVHUM,NGEOBAL  ,NGEOCOR  ,NJBVERB  ,&
+ & REDNMC   ,&
+ & RAMENER  ,&
+ & RSCENER  ,NOFCEF   ,&
+ & LJGNRSGP ,L_JBVCOORD  
 USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMODF   ,NVMODF1  ,&
-            &NVMODF2  ,NVMODM   ,NVMOD    ,NVMODJB  ,LNMIRQ   ,&
-            &LRPIMP   ,LNPROJ   ,LCONMO   ,LCOIMP
+ & NVMODF2  ,NVMODM   ,NVMOD    ,NVMODJB  ,LNMIRQ   ,&
+ & LRPIMP   ,LCONMO   ,LCOIMP  
 USE YOMWAVELET,ONLY : LJBWAVELET, LJBWSTATS, CINFCDF, CINREF,&
-            &N_FCDIFFS, N_DIFFS_PER_REF, LJBWFDMEM, N_WAVELET_CUTOFFS,&
-            &N_WAVELET_SCALES, NSMIN_WAVELET
+ & N_FCDIFFS, N_DIFFS_PER_REF, LJBWFDMEM, N_WAVELET_CUTOFFS,&
+ & N_WAVELET_SCALES, NSMIN_WAVELET  
 USE YOM_YGFL , ONLY : YO3
-
 
 IMPLICIT NONE
 
-INTEGER_M, PARAMETER :: JPNSCALES=16
-INTEGER_M :: ICUTOFFS(JPNSCALES)= &
-      & (/319, 255, 213, 159, 95, 63, 42, 30, 21, 15, 10, 7, 5, 3, 2, 1/)
+INTEGER(KIND=JPIM), PARAMETER :: JPNSCALES=16
+INTEGER(KIND=JPIM) :: ICUTOFFS(JPNSCALES)= &
+ & (/319, 255, 213, 159, 95, 63, 42, 30, 21, 15, 10, 7, 5, 3, 2, 1/)  
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IITNMI
+INTEGER(KIND=JPIM) :: IITNMI
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "posnam.intfb.h"
 
 #include "namjg.h"
 !      -----------------------------------------------------------
@@ -96,14 +100,14 @@ INTEGER_M :: IITNMI
 !*       1.    Set default values.
 !              -------------------
 
-
 !        1.1 Set implicit default values
 
+IF (LHOOK) CALL DR_HOOK('SUJB',0,ZHOOK_HANDLE)
 NGEOBAL = 1
 NGEOCOR = 1
 NJBVERB = 1
 REDNMC  =  0.7_JPRB
-RAMENER = -_ONE_
+RAMENER = -1.0_JPRB
 RSCENER = 0.1_JPRB
 LCFCE   = .FALSE.
 LSPFCE  = .FALSE.
@@ -125,7 +129,6 @@ CINREF     = 'rstate'
 N_FCDIFFS  = 0
 N_DIFFS_PER_REF = 0
 NSMIN_WAVELET = MIN(30_JPIM, NSMAX)
-
 
 !        1.2 Modify default values according to LECMWF
 
@@ -153,7 +156,6 @@ ELSE
   LCORCOSU= .FALSE.
 ENDIF
 
-
 !      -----------------------------------------------------------
 
 !*       2.    Read NAMELIST
@@ -166,7 +168,6 @@ READ(NULNAM,NAMJG)
 
 !*       3.    Processing of namelist parameters
 !              ---------------------------------
-
 
 !           3.1 Modify default settings for treatment of forecast errors
 !               --------------------------------------------------------
@@ -182,7 +183,7 @@ L3DBGERR = L3DBGERR .AND. .NOT.LCFCE
 !              --------------------------------
 
 WRITE(NULOUT,'('' *** Warning NMI settings possibly '',&
-          &''changed by SUJB ***'')')
+ & ''changed by SUJB ***'')')  
 !     NITNMI MUST BE SET TO CORRECT VALUE TO ALLOW
 !     APPROPRIATE SPACE FOR TRAJECTORY (*SUALLT*)
 IITNMI = NITNMI
@@ -204,7 +205,7 @@ IF (NCONF/100 == 1.AND. LGUESS) THEN
   NVMODM = MAX(NVMOD,NVMODF)
   WRITE(NULOUT,'('' LCONMO='',L1,'', NVMODM='',I3)')LCONMO,NVMODM
   WRITE(NULOUT,'('' NVMODF ='',I3,'' NVMODF1='',I3,'' NVMODF2='',&
-   &I3)') NVMODF,NVMODF1,NVMODF2
+   & I3)') NVMODF,NVMODF1,NVMODF2  
 ENDIF
 NVMODJB=NVMODF2-1
 WRITE(NULOUT,FMT='('' NVMODJB ='',I3)') NVMODJB
@@ -219,10 +220,9 @@ ENDIF
 
 !        3.4 Namelist checking
 
-
 IF (LJBWAVELET) THEN
   IF (LJBWSTATS.AND.N_FCDIFFS <= 0)&
-   &CALL ABOR1 ('Wavelet Jb: LJBWSTATS.AND.N_FCDIFFS <= 0')
+   & CALL ABOR1 ('Wavelet Jb: LJBWSTATS.AND.N_FCDIFFS <= 0')  
 
 !       Do some dimensioning
 
@@ -234,7 +234,7 @@ IF (LJBWAVELET) THEN
   ALLOCATE (N_WAVELET_CUTOFFS(1:N_WAVELET_SCALES+1))
 
   N_WAVELET_CUTOFFS(1:N_WAVELET_SCALES) =&
-   &ICUTOFFS(1+JPNSCALES-N_WAVELET_SCALES:JPNSCALES)
+   & ICUTOFFS(1+JPNSCALES-N_WAVELET_SCALES:JPNSCALES)  
 
   N_WAVELET_CUTOFFS(N_WAVELET_SCALES+1) = 0
 
@@ -253,40 +253,39 @@ IF (LJBWAVELET) THEN
   WRITE (NULOUT,'('' -----------------------------''/)')
   WRITE (NULOUT,*) 'Number of wavelet scales: ',N_WAVELET_SCALES
   WRITE (NULOUT,*) 'Wavelet filter cutoffs: ',&
-   &N_WAVELET_CUTOFFS(1:N_WAVELET_SCALES)
+   & N_WAVELET_CUTOFFS(1:N_WAVELET_SCALES)  
 ELSE
   WRITE(NULOUT,*)&
-   &' Jb is using a statistical balance formulation (J. Derber)'
+   & ' Jb is using a statistical balance formulation (J. Derber)'  
 ENDIF
 
 IF (LJBWAVELET .AND. LJBWSTATS) &
-  & WRITE(NULOUT,'('' Wavelet Jb statistics file will be recalculated'')')
+ & WRITE(NULOUT,'('' Wavelet Jb statistics file will be recalculated'')')  
 
 IF (L_JBVCOORD) &
-  & WRITE(NULOUT,'('' Jb vertical coordinate will be used'')')
+ & WRITE(NULOUT,'('' Jb vertical coordinate will be used'')')  
 
 IF (LCFCE) &
-  & WRITE(NULOUT,'('' Background errors will be horizontally averaged'')')
+ & WRITE(NULOUT,'('' Background errors will be horizontally averaged'')')  
 
 IF (LSPFCE) &
-  & WRITE(NULOUT,'('' Background error normalization in spectral space'')')
+ & WRITE(NULOUT,'('' Background error normalization in spectral space'')')  
 
 IF (.NOT. LJBENER) &
-  & WRITE(NULOUT,'('' Non-Separable Structure Functions will be used'')')
+ & WRITE(NULOUT,'('' Non-Separable Structure Functions will be used'')')  
 
 IF (LJB_OMEGA_BALANCE) &
-  &  WRITE(NULOUT,'('' The balance operator includes an omega equation'')')
+ & WRITE(NULOUT,'('' The balance operator includes an omega equation'')')  
 
 IF (LJB_NONLINEAR_BALANCE) &
-  &  WRITE(NULOUT,'('' Mass-wind balance is linearized nonlinear balance'')')
+ & WRITE(NULOUT,'('' Mass-wind balance is linearized nonlinear balance'')')  
 
 IF (LJB_NONLINEAR_CVHUM) &
-  &  WRITE(NULOUT,'('' Nonlinear normalized relative humidity control variable'')')
+ & WRITE(NULOUT,'('' Nonlinear normalized relative humidity control variable'')')  
 
 WRITE (NULOUT,'(/)')
 !      -----------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUJB',1,ZHOOK_HANDLE)
 END SUBROUTINE SUJB
-
 

@@ -1,6 +1,6 @@
 SUBROUTINE OBSERR(KVAR,KOBTYP,KSQOBTYP,KCDTYP,KSQCDTYP,PLAT,PLON,&
-                  &PRES1,PRES2, &
-                  &POBSERR                                        )
+ & PRES1,PRES2, &
+ & POBSERR                                        )  
 
 !****  SUBROUTINE OBSERR - RETRIEVE OBSERVATION ERROR
 
@@ -48,8 +48,8 @@ SUBROUTINE OBSERR(KVAR,KOBTYP,KSQOBTYP,KCDTYP,KSQCDTYP,PLAT,PLON,&
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMANCS  , ONLY : RMDI
 USE YOMOERR  , ONLY : OEWIND   ,OETEMP   ,OEHEIG
@@ -60,40 +60,35 @@ USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVAR 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOBTYP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSQOBTYP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCDTYP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSQCDTYP 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES1 
+REAL(KIND=JPRB)                  :: PRES2 ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: POBSERR 
+INTEGER(KIND=JPIM) :: IAREA
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KCDTYP
-INTEGER_M :: KOBTYP
-INTEGER_M :: KSQCDTYP
-INTEGER_M :: KSQOBTYP
-INTEGER_M :: KVAR
+REAL(KIND=JPRB) :: ZERROR, ZLATA11, ZLATA12, ZLATA13, ZLATA14,&
+ & ZLATA31, ZLATA32, ZLATA33, ZLATA34, ZLONA11, &
+ & ZLONA12, ZLONA13, ZLONA14, ZLONA31, ZLONA32, &
+ & ZLONA33, ZLONA34  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY REAL SCALARS
-REAL_B :: PLAT
-REAL_B :: PLON
-REAL_B :: POBSERR
-REAL_B :: PRES1
-REAL_B :: PRES2
-
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IAREA
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZERROR, ZLATA11, ZLATA12, ZLATA13, ZLATA14,&
-          &ZLATA31, ZLATA32, ZLATA33, ZLATA34, ZLONA11, &
-          &ZLONA12, ZLONA13, ZLONA14, ZLONA31, ZLONA32, &
-          &ZLONA33, ZLONA34
-
+#include "abor1.intfb.h"
+#include "fixerr.intfb.h"
 
 !*
 
 !        0.       PRESET
 !                 ------
 
-
 !*          0.1   MISSING IND. FOR OBS. ERROR
 
+IF (LHOOK) CALL DR_HOOK('OBSERR',0,ZHOOK_HANDLE)
 ZERROR = RMDI
 
 !*          0.2   GEOGRAPHICAL AREA TO AREA 1
@@ -126,21 +121,19 @@ ZLONA34  = -20._JPRB
 !*
 !-----------------------------------------------------------------------
 
-
 !        1.       WIND ERRORS
 !                 -----------
 
 IF(KVAR == NVNUMB( 1).OR.&
-   &KVAR == NVNUMB( 2).OR.&
-   &KVAR == NVNUMB(56).OR.&
-   &KVAR == NVNUMB(57)    ) THEN
+   & KVAR == NVNUMB( 2).OR.&
+   & KVAR == NVNUMB(56).OR.&
+   & KVAR == NVNUMB(57)    ) THEN  
 
 !*          1.1   INTERPOLATE WIND ERRORS
 
   CALL FIXERR(OEWIND,IAREA,KSQOBTYP,KSQCDTYP,PRES1,PRES2,ZERROR)
 !*
 !-----------------------------------------------------------------------
-
 
 !        2.       HEIGHT ERRORS
 !                 -------------
@@ -153,7 +146,6 @@ ELSEIF(KVAR == NVNUMB( 3))                       THEN
 
 !*          2.1.1 ERRORS DEPENDENT ON AREA
 
-
 !*          2.1.1.1 TEMP/PILOT
 
     IF(KOBTYP == NTEMP .OR.KOBTYP == NPILOT    )            THEN
@@ -163,18 +155,18 @@ ELSEIF(KVAR == NVNUMB( 3))                       THEN
 !    2            PLON.LE. -50..AND.
 !    3            PLON.GE.-170.    )               THEN
       IF(PLAT <= ZLATA11.AND.&
-       &PLAT >= ZLATA12.AND.&
-       &PLON <= ZLONA11.AND.&
-       &PLON >= ZLONA12     )            THEN
+         & PLAT >= ZLATA12.AND.&
+         & PLON <= ZLONA11.AND.&
+         & PLON >= ZLONA12     )            THEN  
         IAREA = 1
 !              ELSE IF(PLAT.LE.  70..AND.
 !    1                 PLAT.GE.  45..AND.
 !    2                 PLON.GE. -30..AND.
 !    3                 PLON.LE.  20.     )         THEN
       ELSEIF(PLAT <= ZLATA13.AND.&
-       &PLAT >= ZLATA14.AND.&
-       &PLON >= ZLONA13.AND.&
-       &PLON <= ZLONA14     )       THEN
+         & PLAT >= ZLATA14.AND.&
+         & PLON >= ZLONA13.AND.&
+         & PLON <= ZLONA14     )       THEN  
         IAREA = 1
 !              ELSE IF(PLAT.LE.  10..AND.
 !    1                 PLAT.GE. -60..AND.
@@ -185,13 +177,13 @@ ELSEIF(KVAR == NVNUMB( 3))                       THEN
 !    6                 PLON.LE.  60..AND.
 !    7                 PLON.GE. -20.         )     THEN
       ELSEIF((PLAT <= ZLATA31.AND.&
-       &PLAT >= ZLATA32.AND.&
-       &PLON <= ZLONA31.AND.&
-       &PLON >= ZLONA32     ).OR.&
-       &(PLAT <= ZLATA33.AND.&
-       &PLAT >= ZLATA34.AND.&
-       &PLON <= ZLONA33.AND.&
-       &PLON >= ZLONA34     )    ) THEN
+         & PLAT >= ZLATA32.AND.&
+         & PLON <= ZLONA31.AND.&
+         & PLON >= ZLONA32     ).OR.&
+         & (PLAT <= ZLATA33.AND.&
+         & PLAT >= ZLATA34.AND.&
+         & PLON <= ZLONA33.AND.&
+         & PLON >= ZLONA34     )    ) THEN  
         IAREA = 3
       ENDIF
 
@@ -213,7 +205,6 @@ ELSEIF(KVAR == NVNUMB( 3))                       THEN
 !*
 !-----------------------------------------------------------------------
 
-
 !        3.       TEMPERATURE ERRORS
 !                 ------------------
 
@@ -224,7 +215,6 @@ ELSEIF(KVAR == NVNUMB( 8).OR.KVAR == NVNUMB(10)    )                    THEN
   CALL FIXERR(OETEMP,IAREA,KSQOBTYP,KSQCDTYP,PRES1,PRES2,ZERROR)
 !*
 !-----------------------------------------------------------------------
-
 
 !        4.       UNKNOWN TYPE OF ERROR
 !                 ---------------------
@@ -250,5 +240,5 @@ POBSERR = ZERROR
 !        6.       RETURN
 !                 ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('OBSERR',1,ZHOOK_HANDLE)
 END SUBROUTINE OBSERR

@@ -43,6 +43,7 @@ SUBROUTINE JGCORI(LDTOUQ,KSPSTA,KSPEND,KDIM,PCV)
 
 !     MODIFICATIONS.
 !     --------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !        ORIGINAL     94-10-07
 !        L. Isaksen   95-06-06 Reordering of spectral arrays
@@ -56,12 +57,13 @@ SUBROUTINE JGCORI(LDTOUQ,KSPSTA,KSPEND,KDIM,PCV)
 !        C.Fischer    03-09-30 GFL introduction for Aladin
 !     -----------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFLSUR   ,NSMAX    ,&
-            &NSPEC2   ,NUMP     ,NS3D     ,NS2D
+ & NSPEC2   ,NUMP     ,NS3D     ,NS2D  
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPGFL    ,&
-            &SPSP     ,SPA3     ,SPA2     ,SPA1
+ & SPSP     ,SPA3     ,SPA2     ,SPA1  
 USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS
 USE YOMJG    , ONLY : NGEOCOR
 USE YOMCT0   , ONLY : NCONF     ,NPRTRV   ,LELAM
@@ -71,18 +73,19 @@ USE YOM_YGFL , ONLY : YGFL      ,YQ       ,YO3
 
 IMPLICIT NONE
 
-LOGICAL, INTENT(IN) :: LDTOUQ
-INTEGER_M, INTENT(IN) :: KSPSTA, KSPEND, KDIM
-REAL_B, INTENT(IN) :: PCV(KDIM)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM 
+LOGICAL           ,INTENT(IN)    :: LDTOUQ 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSPSTA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSPEND 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCV(KDIM) 
+REAL(KIND=JPRB) :: ZSPVORG(NFLEVG,NSPEC2V), ZSPDIVG(NFLEVG,NSPEC2V)
+REAL(KIND=JPRB) :: ZSPTG(NFLEVG,NSPEC2V),   ZSPGFLG(NFLEVG,NSPEC2V,YGFL%NUMSPFLDS)
+REAL(KIND=JPRB) :: ZSPSP(NSPEC2V)
 
-REAL_B :: ZSPVORG(NFLEVG,NSPEC2V), ZSPDIVG(NFLEVG,NSPEC2V)
-REAL_B :: ZSPTG(NFLEVG,NSPEC2V),   ZSPGFLG(NFLEVG,NSPEC2V,YGFL%NUMSPFLDS)
-REAL_B :: ZSPSP(NSPEC2V)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSPA3(:,:,:),ZSPA2(:,:)
 
-
-REAL_B, ALLOCATABLE :: ZSPA3(:,:,:),ZSPA2(:,:)
-
-INTEGER_M :: JMLOC, IDIM, IM, ISP2END, ISP2STA, ISURDIM, JSCALE
+INTEGER(KIND=JPIM) :: JMLOC, IDIM, IM, ISP2END, ISP2STA, ISURDIM, JSCALE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "jghcori.h"
@@ -93,15 +96,23 @@ INTERFACE
 #include "trstom.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
+#include "cv2spa.intfb.h"
+#include "jbvcor_wavelet.intfb.h"
+#include "jbvcorg_sp.intfb.h"
+#include "jghcosi.intfb.h"
+#include "wavxform.intfb.h"
+
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('JGCORI',0,ZHOOK_HANDLE)
 IF (LJBWAVELET .AND. NGEOCOR == 1) THEN
 
   ALLOCATE (ZSPA3(NFLSUR,NSPEC2,NS3D))
   ALLOCATE (ZSPA2(NSPEC2,NS2D))
 
-  ZSPA3(:,:,:) = _ZERO_
-  ZSPA2(:,:)   = _ZERO_
+  ZSPA3(:,:,:) = 0.0_JPRB
+  ZSPA2(:,:)   = 0.0_JPRB
 
   DO JSCALE=1,N_WAVELET_SCALES+1
     CALL CV2SPA(KDIM,PCV,SPA3,SPA2,JSCALE)
@@ -130,15 +141,15 @@ ELSEIF(NGEOCOR == 1)THEN
 
   CALL CV2SPA(KDIM,PCV,SPA3,SPA2,0)
 
-  IF (LELAM .AND. NCONF/100 == 1) SPA1(:,:) = _ZERO_
+  IF (LELAM .AND. NCONF/100 == 1) SPA1(:,:) = 0.0_JPRB
 
   IF (NPRTRV > 1) THEN
 
 !         1.1  Transpose spectral data to vertical columns
 
     CALL TRMTOS(SPVOR,SPDIV,SPT,SPGFL,SPSP,&
-     &ZSPVORG,ZSPDIVG,ZSPTG,ZSPGFLG,ZSPSP,&
-     &1,.FALSE.)
+     & ZSPVORG,ZSPDIVG,ZSPTG,ZSPGFLG,ZSPSP,&
+     & 1,.FALSE.)  
 
 !         1.2  Multiply by vertical correlations
 
@@ -151,8 +162,8 @@ ELSEIF(NGEOCOR == 1)THEN
 !         1.3  Transpose spectral data back to level structure
 
     CALL TRSTOM(ZSPVORG,ZSPDIVG,ZSPTG,ZSPGFLG,ZSPSP,&
-     &SPVOR,SPDIV,SPT,SPGFL,SPSP,&
-     &1,.FALSE.,.FALSE.)
+     & SPVOR,SPDIV,SPT,SPGFL,SPSP,&
+     & 1,.FALSE.,.FALSE.)  
   ELSE
     IF (LELAM) THEN
       CALL EJGVCORI(SPVOR,SPDIV,SPT,SPGFL,SPSP,KSPSTA,KSPEND)
@@ -162,7 +173,6 @@ ELSEIF(NGEOCOR == 1)THEN
   ENDIF
 
 !         1.4  Multiply by horizontal correlations
-
 
   IF (LELAM) THEN
     CALL EJGHCORI(LDTOUQ,SPVOR,SPDIV,SPT,SPGFL,SPSP,KSPSTA,KSPEND,NVALUE)
@@ -205,5 +215,5 @@ ELSE
   CALL ABOR1('UNAUTHORIZED NGEOCOR IN JGCOR')
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('JGCORI',1,ZHOOK_HANDLE)
 END SUBROUTINE JGCORI

@@ -44,7 +44,7 @@
 !---------------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE odb_module, only : ODB_tdiff
 USE bufr_module
@@ -52,7 +52,7 @@ USE bufr_module
 implicit none
 
 
-INTEGER_M, parameter :: maxtsl = 1000
+INTEGER(KIND=JPIM), parameter :: maxtsl = 1000
 
 character(len=256)                :: inputfile
 character(len=256)                :: timefile
@@ -61,26 +61,26 @@ character(len=256)                :: remfile
 character(len=256), dimension(10) :: carg
 character(len=12)                 :: cdigit
 
-INTEGER_M, DIMENSION(maxtsl)          :: timeslotno
-INTEGER_M, DIMENSION(maxtsl)          :: date1
-INTEGER_M, DIMENSION(maxtsl)          :: date2
-INTEGER_M, DIMENSION(maxtsl)          :: time1
-INTEGER_M, DIMENSION(maxtsl)          :: time2
-INTEGER_M, DIMENSION(maxtsl)          :: tperiod
-INTEGER_M, allocatable                :: tdiff1(:), tdiff2(:), icnt(:,:)
-INTEGER_M                           :: n
-INTEGER_M                           :: narg,iargc
-INTEGER_M                           :: iunit,iunitout
-INTEGER_M                           :: i
-INTEGER_M                           :: number_of_timeslots
-INTEGER_M                           :: ierr
-INTEGER_M, dimension(maxtsl+1)      :: units ! +1 for remfile !!
-INTEGER_M                           :: obsdate, obstime, j, ios, kbufl1
+INTEGER(KIND=JPIM), DIMENSION(maxtsl)          :: timeslotno
+INTEGER(KIND=JPIM), DIMENSION(maxtsl)          :: date1
+INTEGER(KIND=JPIM), DIMENSION(maxtsl)          :: date2
+INTEGER(KIND=JPIM), DIMENSION(maxtsl)          :: time1
+INTEGER(KIND=JPIM), DIMENSION(maxtsl)          :: time2
+INTEGER(KIND=JPIM), DIMENSION(maxtsl)          :: tperiod
+INTEGER(KIND=JPIM), allocatable                :: tdiff1(:), tdiff2(:), icnt(:,:)
+INTEGER(KIND=JPIM)                           :: n
+INTEGER(KIND=JPIM)                           :: narg,iargc
+INTEGER(KIND=JPIM)                           :: iunit,iunitout
+INTEGER(KIND=JPIM)                           :: i
+INTEGER(KIND=JPIM)                           :: number_of_timeslots
+INTEGER(KIND=JPIM)                           :: ierr
+INTEGER(KIND=JPIM), dimension(maxtsl+1)      :: units ! +1 for remfile !!
+INTEGER(KIND=JPIM)                           :: obsdate, obstime, j, ios, kbufl1
 logical                             :: LLwritten, LLopen_okay
 
-REAL_B    :: refmin, value
-INTEGER_M :: iref_date, iref_time, tdiffobs, subtype, itmp
-INTEGER_M, parameter      :: nmax_stype = 255
+REAL(KIND=JPRB)    :: refmin, value
+INTEGER(KIND=JPIM) :: iref_date, iref_time, tdiffobs, subtype, itmp
+INTEGER(KIND=JPIM), parameter      :: nmax_stype = 255
 
 !---------------------------------------------------------------------------
 
@@ -352,8 +352,8 @@ CONTAINS
 
 SUBROUTINE bstop(kret,cdmsg,kintmsg)
 implicit none
-INTEGER_M, intent(in)          :: kret
-INTEGER_M, intent(in),optional :: kintmsg
+INTEGER(KIND=JPIM), intent(in)          :: kret
+INTEGER(KIND=JPIM), intent(in),optional :: kintmsg
 character(len=*), intent(in)   :: cdmsg
  1000 format(1x,a,a,:,2x,i12)
 if (present(kintmsg)) then

@@ -6,7 +6,7 @@ SUBROUTINE SUOVLP ( KLEV )
 !     ----------
 !        CALL *SUOVLP* FROM *SUECRAD*
 !              ------        -------
-!
+
 !     REFERENCE.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
@@ -14,13 +14,15 @@ SUBROUTINE SUOVLP ( KLEV )
 !     AUTHOR.
 !     -------
 !        JEAN-JACQUES MORCRETTE  *ECMWF*
-!
+
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 01-02-16
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOERAD   , ONLY : RAOVLP, RBOVLP
 USE YOEOVLP  , ONLY : RA1OVLP
@@ -32,16 +34,16 @@ IMPLICIT NONE
 
 !     DUMMY PARAMETERS
 
-INTEGER_M :: KLEV
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 
-!     LOCAL INTEGER PARAMETERS
+INTEGER(KIND=JPIM) :: JK
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTEGER_M :: JK
-
+IF (LHOOK) CALL DR_HOOK('SUOVLP',0,ZHOOK_HANDLE)
 DO JK=1,KLEV
   RA1OVLP(JK)=RAOVLP*STZ(JK)+RBOVLP
-END DO  
+ENDDO  
 
 !     ------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUOVLP',1,ZHOOK_HANDLE)
 END SUBROUTINE SUOVLP

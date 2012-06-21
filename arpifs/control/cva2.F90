@@ -33,22 +33,24 @@ SUBROUTINE CVA2
 !          Split from CVA1.
 !        2001-10-17 M. Fisher: added CONGRAD minimization algorithm
 !        2002-08-07 Y.Tremolet: use control_vectors
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMVAR   , ONLY : NITER    ,NSIMU    ,NINFRA   ,NMIMP    ,&
-           &NSIM4D   ,NDIAG    ,NSIM4DL  ,NUPTRA   ,RDX      ,&
-           &RXMIN    ,RCVGE    ,R_NORM_REDUCTION_ABORT_LEVEL ,&
-           &L_CHECK_CONVERGENCE,LTEST    ,LCONGRAD ,NPCVECS  ,&
-           &L3DFGAT  ,ZEPSNEG  ,LN1CG1   ,N1IMP    ,NSELECT  ,&
-           &NPRECO   ,NBFGSB   ,LWRIEVEC ,LSKIPMIN           ,&
-           &L_INFO_CONTENT     ,N_INFO_CONTENT_METHOD        ,&
-           &N_INFO_CONTENT_SEED          ,LTOVSCV  ,EVBCGL
-USE YOMCVA   , ONLY : VAZX     ,VAZG, SCALPSQRT_DV ,RSCALPSQRT_DV
-USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LBACKG   ,LOBS     ,&
-           &NSTOP ,LELAM
+ & NSIM4D   ,NDIAG    ,NSIM4DL  ,NUPTRA   ,RDX      ,&
+ & RXMIN    ,RCVGE    ,R_NORM_REDUCTION_ABORT_LEVEL ,&
+ & L_CHECK_CONVERGENCE,LTEST    ,LCONGRAD ,NPCVECS  ,&
+ & L3DFGAT  ,ZEPSNEG  ,LN1CG1   ,N1IMP    ,NSELECT  ,&
+ & NPRECO   ,NBFGSB   ,LWRIEVEC ,LSKIPMIN           ,&
+ & L_INFO_CONTENT     ,N_INFO_CONTENT_METHOD        ,&
+ & N_INFO_CONTENT_SEED          ,LTOVSCV  ,EVBCGL  
+USE YOMCVA   , ONLY : YVAZX     ,YVAZG, YSCALPSQRT ,YRSCALPSQRT
+USE YOMCT0   , ONLY : NCONF    ,LOBS     ,&
+ & NSTOP ,LELAM  
 USE YOMCT1   , ONLY : N1POS    ,N1GDI    ,N1SDI
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMIOMI  , ONLY : NMUPD    ,LWARM_RD ,LWARM_WR
@@ -60,7 +62,7 @@ USE YOMDIM   , ONLY : NFD2D
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP7A3    ,SP7A2    ,SPA1     ,SP7A1
 USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVBG
 USE YOMANCS  , ONLY : RMDI
-USE YOMVCGL  , ONLY : VCGLEV, RCGLEV, NVCGLEV
+USE YOMVCGL  , ONLY : YVCGLEV, RCGLEV, NVCGLEV
 USE CONTROL_VECTORS
 USE RANDOM_NUMBERS
 
@@ -69,33 +71,28 @@ USE RANDOM_NUMBERS
 IMPLICIT NONE
 
 ! * LOCAL EXTERNAL FUNCTIONS:
-EXTERNAL SIM4D,CTONB,CTCAB,PROSCA
-
+EXTERNAL CTONB,CTCAB
 ! * LOCAL TYPE "control_vector" VARIABLES:
-TYPE(control_vector) :: ZYBAR0(NMUPD),ZSBAR0(NMUPD)
-TYPE(control_vector) :: ZYBAR1(NMUPD),ZSBAR1(NMUPD)
-TYPE(control_vector) :: ZYBAR(NMUPD),ZSBAR(NMUPD)
-TYPE(control_vector) :: ZDIAG, ZLANCZOS, ZVAZXAN, ZVAZGAN
+TYPE(control_vector) :: YL_ZYBAR0(NMUPD),YL_ZSBAR0(NMUPD)
+TYPE(control_vector) :: YL_ZYBAR1(NMUPD),YL_ZSBAR1(NMUPD)
+TYPE(control_vector) :: YL_ZYBAR(NMUPD),YL_ZSBAR(NMUPD)
+TYPE(control_vector) :: YL_ZDIAG, YL_ZLANCZOS, YL_ZVAZXAN, YL_ZVAZGAN
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: IMP, INDIC, INFO, INMUPD, IIO, ISIM, ITER, JUPD, &
-           & IDUM, IVADIM
-INTEGER_M :: IADDRC, ISTORE0,ISTORE1,IILM0,IILM1,INEVECS,J
+INTEGER(KIND=JPIM) :: IMP, INDIC, INFO, INMUPD, IIO, ISIM, ITER, JUPD, &
+ & IDUM, IVADIM  
+INTEGER(KIND=JPIM) ::  ISTORE0,ISTORE1,IILM0,IILM1,INEVECS,J
 
-! * LOCAL INTEGER ARRAYS:
-INTEGER_M :: ITBMIN(5),ILM0(NMUPD+3),ILM1(NMUPD+3)
+INTEGER(KIND=JPIM) :: ITBMIN(5),ILM0(NMUPD+3),ILM1(NMUPD+3)
 
-! * LOCAL REAL SCALARS:
-REAL_B :: ZDF1, ZDX, ZEPS, ZF, ZFE, ZFI, ZGE, ZGI, ZVAZGNO, ZGOLUBL_INV, ZGOLUBU_INV, &
-        & ZGOLUBL_LOG, ZGOLUBU_LOG
-REAL_B :: ZSIZE0,ZSIZE1
-REAL_B :: zzb, zzq, zzt, zzl, zzp
+REAL(KIND=JPRB) :: ZDF1, ZDX, ZEPS, ZF, ZFE, ZFI, ZGE, ZGI, ZVAZGNO, ZGOLUBL_INV, ZGOLUBU_INV, &
+ & ZGOLUBL_LOG, ZGOLUBU_LOG  
+REAL(KIND=JPRB) :: ZSIZE0,ZSIZE1
+REAL(KIND=JPRB) :: zzb, zzq, zzt, zzl, zzp
 
-! * LOCAL REAL ARRAYS:
-REAL_B, ALLOCATABLE :: ZRAND(:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZRAND(:)
 
-! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLGOLUB
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
@@ -103,35 +100,51 @@ INTERFACE
 #include "savmini.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
+#include "chavarin.intfb.h"
+#include "congrad.intfb.h"
+#include "grtest.intfb.h"
+#include "n1cg1.intfb.h"
+#include "prosca.intfb.h"
+#include "savhess.intfb.h"
+#include "setran.intfb.h"
+#include "sim4d.intfb.h"
+#include "suhess.intfb.h"
+#include "writeoba.intfb.h"
+#include "wrmoderr.intfb.h"
+#include "wrvaparam.intfb.h"
+#include "xformev.intfb.h"
+
 !     ------------------------------------------------------------------
 
 !        1.  Compute initial cost-function and gradient.
 !            -------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CVA2',0,ZHOOK_HANDLE)
 WRITE(NULOUT,*) '--- Variational job : initial call to ',&
-                &'simulator ----------------------------'
+ & 'simulator ----------------------------'  
 
 IF (L3DFGAT) THEN
   LIDMODEL=.TRUE.
 ENDIF
 
 IDUM=-999
-ZF=_ZERO_
+ZF=0.0_JPRB
 NSIM4D=0
 N1POS=1
 N1SDI=1
 N1GDI=1
-CALL SIM4D(4,IDUM,VAZX,ZF,VAZG,NSIM4D)
-ZVAZGNO=_ZERO_
+CALL SIM4D(4,IDUM,YVAZX,ZF,YVAZG,NSIM4D)
+ZVAZGNO=0.0_JPRB
 ZFI=ZF
-CALL PROSCA(IDUM,VAZG,VAZG,ZVAZGNO)
+CALL PROSCA(IDUM,YVAZG,YVAZG,ZVAZGNO)
 ZGI=ZVAZGNO
 WRITE(UNIT=NULOUT,FMT='('' INITIAL GRADIENT NORM SQUARED : ''&
-    &,E14.7,'' COST FUNCTION : '',E14.7)')&
-     &ZGI,ZFI
+ & ,E14.7,'' COST FUNCTION : '',E14.7)')&
+ & ZGI,ZFI  
 
-IF (VAZX%LMODERR) THEN
-  CALL CTLVEC_SQNORM(VAZX,zzb,zzq,zzt,zzl,zzp)
+IF (YVAZX%LMODERR) THEN
+  CALL CTLVEC_SQNORM(YVAZX,zzb,zzq,zzt,zzl,zzp)
   WRITE(NULOUT,*)'CVA2 NORM INIT, NORM MODERR=',SQRT(zzb),SQRT(zzq),SQRT(zzp)
 ENDIF
 
@@ -139,13 +152,13 @@ ENDIF
 
 IF(LTEST) THEN
   WRITE(NULOUT,*) '--- Variational job : test gradient before ',&
-   &'minimization ----------------------'
+   & 'minimization ----------------------'  
   NDIAG=0
   N1POS=0
   N1SDI=0
   N1GDI=0
   NSIM4D=0
-  CALL GRTEST(SIM4D,PROSCA,VAZX,RDX,8,NULOUT)
+  CALL GRTEST(SIM4D,PROSCA,YVAZX,RDX,8,NULOUT)
   NSIM4D=1
   NDIAG=1
 ENDIF
@@ -168,7 +181,7 @@ N1POS=0
 N1GDI=0
 INFO=0
 IF ( LWARM_RD .AND. NCONF==131 )INFO=2
-IVADIM=VAZX%NSIZEG
+IVADIM=YVAZX%NSIZEG
 
 !        2.2   Initialization for N1CG1
 
@@ -180,41 +193,41 @@ IILM1=ISTORE1+3
 !        2.3   Minimize.
 
 WRITE(NULOUT,*) ' '
-IF (ZFI.LT.SQRT(TINY(ZFI))) THEN
+IF (ZFI < SQRT(TINY(ZFI))) THEN
   WRITE(NULOUT,*) '--- Initial cost is tiny: Skipping the minimization ---'
 ELSEIF (LSKIPMIN) THEN
   WRITE(NULOUT,*) '--- Force skipping the minimization ---'
 ELSEIF (LN1CG1) THEN
   WRITE(NULOUT,*) '--- Variational job : minimization ',&
-   &'(Preconditioned  CG  method)-----------'
+   & '(Preconditioned  CG  method)-----------'  
   IF (NPRECO == 2) THEN
     DO JUPD = 1,ISTORE0
-      CALL ALLOCATE_CTLVEC(ZYBAR0(JUPD))
-      CALL ALLOCATE_CTLVEC(ZSBAR0(JUPD))
+      CALL ALLOCATE_CTLVEC(YL_ZYBAR0(JUPD))
+      CALL ALLOCATE_CTLVEC(YL_ZSBAR0(JUPD))
     ENDDO
 
 !---- Read the BFGS approximation to the Hessian (for N1CG1 warm start)
 
-    CALL SUHESS (ISTORE0,ZDIAG,ZYBAR0,ZSBAR0,&
-               & ITBMIN,ILM0,IILM0,ZSIZE0,LWARM_RD)
+    CALL SUHESS (ISTORE0,YL_ZDIAG,YL_ZYBAR0,YL_ZSBAR0,&
+     & ITBMIN,ILM0,IILM0,ZSIZE0,LWARM_RD)  
   ENDIF
 
   IF (NBFGSB == 2) THEN
     DO JUPD = 1,ISTORE1
-      CALL ALLOCATE_CTLVEC(ZYBAR1(JUPD))
-      CALL ALLOCATE_CTLVEC(ZSBAR1(JUPD))
+      CALL ALLOCATE_CTLVEC(YL_ZYBAR1(JUPD))
+      CALL ALLOCATE_CTLVEC(YL_ZSBAR1(JUPD))
     ENDDO
   ENDIF
 
-  CALL N1CG1 (SIM4D,IVADIM,VAZX,ZEPSNEG,ZEPS,ITER,N1IMP,IIO,INFO,&
-   &NPRECO,ISTORE0,ILM0,IILM0,ZYBAR0,ZSBAR0,ZSIZE0,&
-   &NBFGSB,ISTORE1,ILM1,IILM1,ZYBAR1,ZSBAR1,ZSIZE1,&
-   &NSELECT,NUPTRA,ZF,VAZG)
+  CALL N1CG1 (SIM4D,IVADIM,YVAZX,ZEPSNEG,ZEPS,ITER,N1IMP,IIO,INFO,&
+   & NPRECO,ISTORE0,ILM0,IILM0,YL_ZYBAR0,YL_ZSBAR0,ZSIZE0,&
+   & NBFGSB,ISTORE1,ILM1,IILM1,YL_ZYBAR1,YL_ZSBAR1,ZSIZE1,&
+   & NSELECT,NUPTRA,ZF,YVAZG)  
 
   IF (NPRECO == 2) THEN
     DO JUPD = 1,ISTORE0
-      CALL DEALLOCATE_CTLVEC(ZYBAR0(JUPD))
-      CALL DEALLOCATE_CTLVEC(ZSBAR0(JUPD))
+      CALL DEALLOCATE_CTLVEC(YL_ZYBAR0(JUPD))
+      CALL DEALLOCATE_CTLVEC(YL_ZSBAR0(JUPD))
     ENDDO
   ENDIF
 
@@ -222,16 +235,16 @@ ELSEIF (LN1CG1) THEN
 
   IF (NBFGSB == 2) THEN
     IF( LWARM_WR )THEN
-      CALL SAVHESS(ITBMIN,ZDIAG,ZYBAR1,ZSBAR1,ISTORE1,&
-       &ILM1,IILM1,ZSIZE1)
+      CALL SAVHESS(ITBMIN,YL_ZDIAG,YL_ZYBAR1,YL_ZSBAR1,ISTORE1,&
+       & ILM1,IILM1,ZSIZE1)  
     ENDIF
     DO JUPD = 1,ISTORE1
-      CALL DEALLOCATE_CTLVEC(ZYBAR1(JUPD))
-      CALL DEALLOCATE_CTLVEC(ZSBAR1(JUPD))
+      CALL DEALLOCATE_CTLVEC(YL_ZYBAR1(JUPD))
+      CALL DEALLOCATE_CTLVEC(YL_ZSBAR1(JUPD))
     ENDDO
   ENDIF
-ELSE IF (LCONGRAD) THEN
-  CALL ALLOCATE_CTLVEC(ZLANCZOS)
+ELSEIF (LCONGRAD) THEN
+  CALL ALLOCATE_CTLVEC(YL_ZLANCZOS)
 
   IF (L_INFO_CONTENT) THEN
 
@@ -240,39 +253,39 @@ ELSE IF (LCONGRAD) THEN
     IF (N_INFO_CONTENT_METHOD==2) THEN
       ITER=NITER/2
       INEVECS=ITER+1
-      CALL CONGRAD (VAZX,VAZG,ZLANCZOS,ZEPS,EVBCGL,ITER,INEVECS, &
-                  & ZGOLUBU_INV, ZGOLUBL_INV, ZGOLUBU_LOG, ZGOLUBL_LOG, &
-                  & .FALSE., .TRUE., .FALSE.)
-      CALL ALLOCATE_CTLVEC(ZVAZXAN)
-      ZVAZXAN=VAZX
+      CALL CONGRAD (YVAZX,YVAZG,YL_ZLANCZOS,ZEPS,EVBCGL,ITER,INEVECS, &
+       & ZGOLUBU_INV, ZGOLUBL_INV, ZGOLUBU_LOG, ZGOLUBL_LOG, &
+       & .FALSE., .TRUE., .FALSE.)  
+      CALL ALLOCATE_CTLVEC(YL_ZVAZXAN)
+      YL_ZVAZXAN=YVAZX
     ENDIF
 
 !== generate a random vector in the Euclidean inner-prouct space
 
-    ALLOCATE (ZRAND(ZLANCZOS%nsizeg))
+    ALLOCATE (ZRAND(YL_ZLANCZOS%nsizeg))
     CALL SETRAN (N_INFO_CONTENT_SEED)
     CALL UNIFORM_DISTRIBUTION (ZRAND)
     WHERE (ZRAND(:)>0.5_JPRB)
       ZRAND(:)=1.0_JPRB
     ELSEWHERE
       ZRAND(:)=-1.0_JPRB
-    END WHERE
-    ZLANCZOS = ZRAND(:)
+    ENDWHERE
+    YL_ZLANCZOS = ZRAND(:)
     DEALLOCATE (ZRAND)
-    ZLANCZOS%data = ZLANCZOS%data * RSCALPSQRT_DV%data
+    YL_ZLANCZOS%data = YL_ZLANCZOS%data * YRSCALPSQRT%data
 
     IF (N_INFO_CONTENT_METHOD==1) THEN
       LLGOLUB = .TRUE.
-    ELSE IF (N_INFO_CONTENT_METHOD==2) THEN
+    ELSEIF (N_INFO_CONTENT_METHOD==2) THEN
       ITER = NITER/2
 
 !== save the perturbation
-      CALL ALLOCATE_CTLVEC(ZVAZGAN)
-      ZVAZGAN=ZLANCZOS
+      CALL ALLOCATE_CTLVEC(YL_ZVAZGAN)
+      YL_ZVAZGAN=YL_ZLANCZOS
 
 !== take the perturbation to model space and perturb the background
-      ZLANCZOS%data = -ZLANCZOS%data * RSCALPSQRT_DV%data
-      CALL CHAVARIN (ZLANCZOS)
+      YL_ZLANCZOS%data = -YL_ZLANCZOS%data * YRSCALPSQRT%data
+      CALL CHAVARIN (YL_ZLANCZOS)
       SP7A3(:,:,:) = SPA3(:,:,:)
       IF(NPSP == 1) SP7A2(:,1:NFD2D) = SPA2(:,1:NFD2D)
       IF (LELAM) SP7A1(:,:) = SPA1(:,:)
@@ -281,24 +294,24 @@ ELSE IF (LCONGRAD) THEN
       ENDIF
 
 !== calculate starting gradient for the perturbed analysis
-      VAZX=0.0_JPRB
-      CALL SIM4D(4,IDUM,VAZX,ZF,VAZG,NSIM4D)
-      ZLANCZOS = VAZG
+      YVAZX=0.0_JPRB
+      CALL SIM4D(4,IDUM,YVAZX,ZF,YVAZG,NSIM4D)
+      YL_ZLANCZOS = YVAZG
       LLGOLUB = .FALSE.
     ENDIF
   ELSE
-    ZLANCZOS = VAZG
+    YL_ZLANCZOS = YVAZG
     LLGOLUB = .FALSE.
   ENDIF
 
   WRITE(NULOUT,*) '--- Variational job : minimization ',&
-   &'(Lanczos method)------------------'
+   & '(Lanczos method)------------------'  
 
   INEVECS=ITER+1
-  CALL CONGRAD (VAZX,VAZG,ZLANCZOS,ZEPS,EVBCGL,ITER,INEVECS, &
-              & ZGOLUBU_INV,ZGOLUBL_INV, ZGOLUBU_LOG, ZGOLUBL_LOG, &
-              & LWRIEVEC, .TRUE.,LLGOLUB)
-  CALL DEALLOCATE_CTLVEC(ZLANCZOS)
+  CALL CONGRAD (YVAZX,YVAZG,YL_ZLANCZOS,ZEPS,EVBCGL,ITER,INEVECS, &
+   & ZGOLUBU_INV,ZGOLUBL_INV, ZGOLUBU_LOG, ZGOLUBL_LOG, &
+   & LWRIEVEC, .TRUE.,LLGOLUB)  
+  CALL DEALLOCATE_CTLVEC(YL_ZLANCZOS)
 
   IF (L_INFO_CONTENT) THEN
     IF (N_INFO_CONTENT_METHOD==1) THEN
@@ -307,11 +320,11 @@ ELSE IF (LCONGRAD) THEN
       WRITE (NULOUT,*) 'Degrees of freedom for signal (upper bound) =',ZGOLUBU_INV
       WRITE (NULOUT,*) 'Degrees of freedom for signal (lower bound) =',ZGOLUBL_INV
     ELSE
-      VAZX%data=(VAZX%data-ZVAZXAN%data) * SCALPSQRT_DV%data
-      ZVAZGNO = -DOT_PRODUCT (ZVAZGAN,VAZX)
+      YVAZX%data=(YVAZX%data-YL_ZVAZXAN%data) * YSCALPSQRT%data
+      ZVAZGNO = -DOT_PRODUCT (YL_ZVAZGAN,YVAZX)
       WRITE (NULOUT,*) 'Degrees of freedom for signal = ',ZVAZGNO
-      CALL DEALLOCATE_CTLVEC(ZVAZXAN)
-      CALL DEALLOCATE_CTLVEC(ZVAZGAN)
+      CALL DEALLOCATE_CTLVEC(YL_ZVAZXAN)
+      CALL DEALLOCATE_CTLVEC(YL_ZVAZGAN)
     ENDIF
   ENDIF
 
@@ -324,64 +337,64 @@ ELSE IF (LCONGRAD) THEN
 
 !--- deallocate the eigenvector arrays
 
-  IF (ALLOCATED(VCGLEV)) THEN
-    DO J=1,SIZE(VCGLEV)
-      CALL deallocate_ctlvec(VCGLEV(J))
+  IF (ALLOCATED(YVCGLEV)) THEN
+    DO J=1,SIZE(YVCGLEV)
+      CALL deallocate_ctlvec(YVCGLEV(J))
     ENDDO
-    DEALLOCATE (VCGLEV)
+    DEALLOCATE (YVCGLEV)
   ENDIF
   IF (ALLOCATED(RCGLEV)) DEALLOCATE (RCGLEV)
 ELSE
 
-    WRITE(NULOUT,*) '--- Variational job : minimization ',&
-     &'(quasi-Newton method)------------------'
-    CALL ALLOCATE_CTLVEC(ZDIAG)
-    INMUPD=NMUPD
-    DO JUPD=1,INMUPD
-      CALL ALLOCATE_CTLVEC(ZYBAR(JUPD))
-      CALL ALLOCATE_CTLVEC(ZSBAR(JUPD))
-    ENDDO
+  WRITE(NULOUT,*) '--- Variational job : minimization ',&
+   & '(quasi-Newton method)------------------'  
+  CALL ALLOCATE_CTLVEC(YL_ZDIAG)
+  INMUPD=NMUPD
+  DO JUPD=1,INMUPD
+    CALL ALLOCATE_CTLVEC(YL_ZYBAR(JUPD))
+    CALL ALLOCATE_CTLVEC(YL_ZSBAR(JUPD))
+  ENDDO
 
 !---- Read the BFGS approximation to the Hessian (for m1qn3 warm start)
 
-    CALL SUHESS (NMUPD,ZDIAG,ZYBAR,ZSBAR,ITBMIN,&
-               & ILM0,IILM0,ZSIZE0,LWARM_RD)
+  CALL SUHESS (NMUPD,YL_ZDIAG,YL_ZYBAR,YL_ZSBAR,ITBMIN,&
+   & ILM0,IILM0,ZSIZE0,LWARM_RD)  
 
-    CALL M1QN3(SIM4D,PROSCA,CTONB,CTCAB,IVADIM,VAZX,ZF,VAZG,ZDX &
-     &,ZDF1,ZEPS,IMP,IIO,INFO &
-     &,ITER,ISIM,ITBMIN,NMUPD,INMUPD,ZDIAG,ZYBAR,ZSBAR)
+  CALL M1QN3(SIM4D,PROSCA,CTONB,CTCAB,IVADIM,YVAZX,ZF,YVAZG,ZDX,&
+   & ZDF1,ZEPS,IMP,IIO,INFO,&
+   & ITER,ISIM,ITBMIN,NMUPD,INMUPD,YL_ZDIAG,YL_ZYBAR,YL_ZSBAR)  
 
-    WRITE(NULOUT,*) 'Output mode of m1qn3=',INFO,' which means :'
-    IF(INFO<0)  WRITE(NULOUT,*) ' simulator returned indic<0'
-    IF(INFO==0) WRITE(NULOUT,*) ' simulator returned indic=0'
-    IF(INFO==1) WRITE(NULOUT,*) ' gradient test is satisfied'
-    IF(INFO==2) WRITE(NULOUT,*) ' error in m1qn3 input arguments'
-    IF(INFO==3) WRITE(NULOUT,*) ' line-search blocked on tmax'
-    IF(INFO==4) WRITE(NULOUT,*) ' max number of iterations reached'
-    IF(INFO==5) WRITE(NULOUT,*) ' max number of simulations reached'
-    IF(INFO==6) WRITE(NULOUT,*) ' line-search blocked on dxmin'
-    IF(INFO==7) WRITE(NULOUT,*) ' bad gradient, line-search failed'
-    IF(INFO>7)  WRITE(NULOUT,*) '   (unknown output mode ???)'
+  WRITE(NULOUT,*) 'Output mode of m1qn3=',INFO,' which means :'
+  IF(INFO<0)  WRITE(NULOUT,*) ' simulator returned indic<0'
+  IF(INFO==0) WRITE(NULOUT,*) ' simulator returned indic=0'
+  IF(INFO==1) WRITE(NULOUT,*) ' gradient test is satisfied'
+  IF(INFO==2) WRITE(NULOUT,*) ' error in m1qn3 input arguments'
+  IF(INFO==3) WRITE(NULOUT,*) ' line-search blocked on tmax'
+  IF(INFO==4) WRITE(NULOUT,*) ' max number of iterations reached'
+  IF(INFO==5) WRITE(NULOUT,*) ' max number of simulations reached'
+  IF(INFO==6) WRITE(NULOUT,*) ' line-search blocked on dxmin'
+  IF(INFO==7) WRITE(NULOUT,*) ' bad gradient, line-search failed'
+  IF(INFO>7)  WRITE(NULOUT,*) '   (unknown output mode ???)'
 
-    IF (MYPROC == 1) THEN
-      IF (INFO<0.OR. INFO==2.OR. INFO==3.OR. INFO>6) THEN
+  IF (MYPROC == 1) THEN
+    IF (INFO<0.OR. INFO==2.OR. INFO==3.OR. INFO>6) THEN
 
-        WRITE (NULERR,*) 'CONVERGENCE CHECK FAILS: '//&
-         &'OUTPUT MODE OF M1QN3 UNACCEPTABLE ',INFO
-        IF (L_CHECK_CONVERGENCE .OR. INFO==2) THEN
-          CALL ABOR1 ('CVA2: CONVERGENCE CHECK FAILS')
-        ELSE
-          WRITE (NULOUT,*)'ABORT DISABLED BECAUSE L_CHECK_CONVERGENCE==.FALSE.'
-        ENDIF
+      WRITE (NULERR,*) 'CONVERGENCE CHECK FAILS: '//&
+       & 'OUTPUT MODE OF M1QN3 UNACCEPTABLE ',INFO  
+      IF (L_CHECK_CONVERGENCE .OR. INFO==2) THEN
+        CALL ABOR1 ('CVA2: CONVERGENCE CHECK FAILS')
+      ELSE
+        WRITE (NULOUT,*)'ABORT DISABLED BECAUSE L_CHECK_CONVERGENCE==.FALSE.'
       ENDIF
     ENDIF
+  ENDIF
 
 !--- Save the BFGS approximation to the Hessian (for m1qn3 warm start)
 
-    IF( LWARM_WR )THEN
-      CALL SAVHESS(ITBMIN,ZDIAG,ZYBAR,ZSBAR,INMUPD,&
-       &ILM0,IILM0,ZSIZE0)
-    ENDIF
+  IF( LWARM_WR )THEN
+    CALL SAVHESS(ITBMIN,YL_ZDIAG,YL_ZYBAR,YL_ZSBAR,INMUPD,&
+     & ILM0,IILM0,ZSIZE0)  
+  ENDIF
 
 ENDIF
 
@@ -400,36 +413,36 @@ WRITE(NULOUT,*) ' '
 !        3.1   Diagnose decrease of cost-function and gradient norm.
 
 WRITE(NULOUT,*) '--- Variational job : final call to simulator ',&
-                &'-----------------------------'
+ & '-----------------------------'  
 N1SDI=1
 N1GDI=1
 N1POS=1
 INDIC=4
-ZF=_ZERO_
+ZF=0.0_JPRB
 NSIM4D=NSIM4DL
-CALL SIM4D(INDIC,IDUM,VAZX,ZF,VAZG,NSIM4D)
-ZVAZGNO=_ZERO_
-CALL PROSCA(IDUM,VAZG,VAZG,ZVAZGNO)
+CALL SIM4D(INDIC,IDUM,YVAZX,ZF,YVAZG,NSIM4D)
+ZVAZGNO=0.0_JPRB
+CALL PROSCA(IDUM,YVAZG,YVAZG,ZVAZGNO)
 ZFE=ZF
 ZGE=ZVAZGNO
 WRITE(UNIT=NULOUT,FMT='(''   FINAL GRADIENT NORM SQUARED : ''&
-    &,E14.7,'' COST FUNCTION : '',E14.7)')&
-     &ZGE,ZFE
+ & ,E14.7,'' COST FUNCTION : '',E14.7)')&
+ & ZGE,ZFE  
 WRITE(NULOUT,*) '--- Variational job : diagnose quality of the ',&
-                &'minimization ----------------'
-IF(ZFI <= _ZERO_) ZFI=_ONE_
-IF(ZGI <= _ZERO_) ZGI=_ONE_
+ & 'minimization ----------------'  
+IF(ZFI <= 0.0_JPRB) ZFI=1.0_JPRB
+IF(ZGI <= 0.0_JPRB) ZGI=1.0_JPRB
 
 WRITE(UNIT=NULOUT,FMT='('' RATIO FINAL/INITIAL  GRADIENT : ''&
-    &,E14.7,'' COST FUNCTION : '',E14.7)')&
-     &ZGE/ZGI,ZFE/ZFI
+ & ,E14.7,'' COST FUNCTION : '',E14.7)')&
+ & ZGE/ZGI,ZFE/ZFI  
 
 IF (ZGE/ZGI  >  R_NORM_REDUCTION_ABORT_LEVEL .AND. &
-  & .NOT. LSKIPMIN .AND. &
-  & .NOT.(L_INFO_CONTENT .AND. N_INFO_CONTENT_METHOD==1)) THEN
+   & .NOT. LSKIPMIN .AND. &
+   & .NOT.(L_INFO_CONTENT .AND. N_INFO_CONTENT_METHOD==1)) THEN  
   WRITE (NULERR,*) 'CONVERGENCE CHECK FAILS:'
   WRITE (NULERR,*) 'REDUCTION IN GRADIENT NORM SQUARED EXCEEDS',&
-   &R_NORM_REDUCTION_ABORT_LEVEL
+   & R_NORM_REDUCTION_ABORT_LEVEL  
   IF (L_CHECK_CONVERGENCE) THEN
     CALL ABOR1 ('CVA2: CONVERGENCE CHECK FAILS')
   ELSE
@@ -440,8 +453,8 @@ ENDIF
 N1SDI=0
 N1GDI=0
 
-IF (VAZX%LMODERR) THEN
-  CALL CTLVEC_SQNORM(VAZX,zzb,zzq,zzt,zzl,zzp)
+IF (YVAZX%LMODERR) THEN
+  CALL CTLVEC_SQNORM(YVAZX,zzb,zzq,zzt,zzl,zzp)
   WRITE(NULOUT,*)'CVA2 NORM INIT, NORM MODERR=',SQRT(zzb),SQRT(zzq),SQRT(zzp)
 ENDIF
 
@@ -459,11 +472,11 @@ ENDIF
 IF (NCONF==131) THEN
   IF(NSTOP > 0.AND.NUPTRA /= NRESUPD-1) THEN
     WRITE(NULOUT,*) '--- Variational job : write the control',&
-     &' vector ----------------------------'
-    CALL SAVMINI (VAZX)
+     & ' vector ----------------------------'  
+    CALL SAVMINI (YVAZX)
   ENDIF
-  IF (VAZX%LMODERR) CALL WRMODERR(VAZX)
-  IF (VAZX%NPARA>0) CALL WRVAPARAM(VAZX)
+  IF (YVAZX%LMODERR) CALL WRMODERR(YVAZX)
+  IF (YVAZX%NPARA>0) CALL WRVAPARAM(YVAZX)
 ENDIF
 
 !      4.2 Save observation files with feed-back diagnostics.
@@ -471,12 +484,12 @@ ENDIF
 IF (LOBS ) THEN
   CALL GSTATS(47,0)
   WRITE(NULOUT,*) '--- Variational job : write final obs ',&
-   &'files -------------------------------'
+   & 'files -------------------------------'  
   WRITE(NULOUT,'('' ** WRITE-OUT OBS.  '')')
   CALL WRITEOBA
   CALL GSTATS(47,1)
 ENDIF
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CVA2',1,ZHOOK_HANDLE)
 END SUBROUTINE CVA2

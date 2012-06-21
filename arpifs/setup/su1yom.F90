@@ -54,20 +54,22 @@ SUBROUTINE SU1YOM
 !        M.Hamrud   :  98-03-08 - Remove call to SUCNTVVA
 !        Y.Tremolet :  00-08-09 - Remove NTRAJE, use module TRAJECTORY
 !        P.Smolikova 02-09-30 -  Interface to SUSPEC for d4 in NH
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMCT0   , ONLY : NCONF    ,LSIMOB
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT1   , ONLY : N1POS    ,N1HIS    ,N1GDI    ,&
-            &N1SDI    ,N1DHP    ,N1ISP    ,N1RES    ,N1XFU    ,&
-            &N1MASS   ,N1DHFG   ,N1DHFZ   ,N1DHFD   ,N1CFU    ,&
-            &LRFILAF
+ & N1SDI    ,N1DHP    ,N1ISP    ,N1RES    ,N1XFU    ,&
+ & N1MASS   ,N1DHFG   ,N1DHFZ   ,N1DHFD   ,N1CFU    ,&
+ & LRFILAF  
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPGFL      ,&
-            &SPSPD    ,SPSVD    ,&
-            &SPSP     ,SPOR     ,SPUB     ,SPVB
+ & SPSPD    ,SPSVD    ,&
+ & SPSP     ,SPOR     ,SPUB     ,SPVB  
 USE YOMLDDH  , ONLY : LSDDH    ,LHDPR    ,LHDEFG   ,LHDEFZ   ,LHDEFD
 USE YOMVRTL  , ONLY : L801TL
 USE YOMAUX   , ONLY : SPVDAUX
@@ -75,11 +77,10 @@ USE YOM_YGFL , ONLY : YGFL
 
 IMPLICIT NONE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ICONF
+INTEGER(KIND=JPIM) :: ICONF
 
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLFIRST, LLINOR, LLSPOR
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "namct1.h"
 
@@ -88,11 +89,18 @@ INTERFACE
 #include "sugridf.h"
 END INTERFACE
 
+#include "posnam.intfb.h"
+#include "sucos.intfb.h"
+#include "sugridu.intfb.h"
+#include "suinif.intfb.h"
+#include "suvazx.intfb.h"
+
 !      -----------------------------------------------------------------
 
 !*       1.    Initialize control variable (first step of the descent)
 !              -------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SU1YOM',0,ZHOOK_HANDLE)
 ICONF=NCONF/100
 IF(ANY(SPREAD(ICONF,1,5) == (/1,4,5,6,8/))) THEN
 
@@ -109,8 +117,8 @@ IF(ANY(SPREAD(ICONF,1,5) == (/1,4,5,6,8/))) THEN
     IF (.NOT.L801TL) THEN
       LLFIRST=.TRUE.
       CALL SUSPEC(LLFIRST,0,SPVOR,SPDIV,SPT,SPGFL,&
-       &SPSPD,SPSVD,SPVDAUX,SPSP,SPOR,SPUB,SPVB,LLINOR,&
-       &LLSPOR)
+       & SPSPD,SPSVD,SPVDAUX,SPSP,SPOR,SPUB,SPVB,LLINOR,&
+       & LLSPOR)  
       LLINOR=.FALSE.
       IF(.NOT.LLSPOR) THEN
         CALL SUGRIDF(LLFIRST,0,SPOR,LLINOR,LLSPOR)
@@ -145,7 +153,6 @@ LRFILAF=.TRUE.
 
 !        2.2 Modify default values according to LECMWF
 
-
 IF (LECMWF) THEN
   LRFILAF=.FALSE.
   N1ISP=0
@@ -175,12 +182,12 @@ ENDIF
 !*       2.5   PRINT VALUES
 
 WRITE(UNIT=NULOUT,FMT='('' N1POS = '',I1,'' N1HIS = '',I1,&
-       &'' N1GDI = '',I1,'' N1SDI = '',I1,'' N1DHP = '',I1,&
-       &'' N1DHFG= '',I1,'' N1DHFZ= '',I1,'' N1DHFD= '',I1,&
-       &'' N1CFU = '',I1,'' N1XFU = '',I1,'' N1ISP = '',I1,&
-       &'' N1MASS= '',I1,'' N1RES = '',I1)') &
-  &N1POS,N1HIS,N1GDI,N1SDI,N1DHP,N1DHFG,N1DHFZ,N1DHFD,N1CFU,N1XFU,&
-  &N1ISP,N1MASS,N1RES
+ & '' N1GDI = '',I1,'' N1SDI = '',I1,'' N1DHP = '',I1,&
+ & '' N1DHFG= '',I1,'' N1DHFZ= '',I1,'' N1DHFD= '',I1,&
+ & '' N1CFU = '',I1,'' N1XFU = '',I1,'' N1ISP = '',I1,&
+ & '' N1MASS= '',I1,'' N1RES = '',I1)') &
+ & N1POS,N1HIS,N1GDI,N1SDI,N1DHP,N1DHFG,N1DHFZ,N1DHFD,N1CFU,N1XFU,&
+ & N1ISP,N1MASS,N1RES  
 WRITE(UNIT=NULOUT,FMT='('' LRFILAF = '',L2)') LRFILAF
 
 !     ------------------------------------------------------------------
@@ -194,5 +201,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SU1YOM',1,ZHOOK_HANDLE)
 END SUBROUTINE SU1YOM

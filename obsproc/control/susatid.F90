@@ -29,7 +29,7 @@ SUBROUTINE SUSATID
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMSTID  , ONLY : NNOAA10T ,NNOAA10S ,NNOAA11T ,NNOAA11S ,&
             &NNOAA12T ,NNOAA12S ,NNOAA14T ,NNOAA14S ,NNDMSP8  ,&

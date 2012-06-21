@@ -7,7 +7,6 @@ SUBROUTINE MXTURS(KLX,KVX,KVXS,KIX,PA,PB,PC,PY,PX)
 !     Purpose.    Resolution of a set of pentadiagonal symmetric systems,
 !     --------    once known the LU decomposition of these symmetric matrixes.
 
-
 !    Example, for KLX=4:
 
 !    PY is known, PX is unknown. We want to find PX, solution of the
@@ -31,7 +30,6 @@ SUBROUTINE MXTURS(KLX,KVX,KVXS,KIX,PA,PB,PC,PY,PX)
 !    S(l)=L(l)*U(l)
 
 !    We call routine MXTURE to inverse L, then U.
-
 
 !**   Interface.
 !     ----------
@@ -74,44 +72,41 @@ SUBROUTINE MXTURS(KLX,KVX,KVXS,KIX,PA,PB,PC,PY,PX)
 
 !     Modifications.
 !     --------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 #endif
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KIX
-INTEGER_M :: KLX
-INTEGER_M :: KVX
-INTEGER_M :: KVXS
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVXS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIX 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PA(KVX,KLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PB(KVX,KLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PC(KVX,KLX) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PY(KVXS,KLX,KIX) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PX(KVXS,KLX,KIX) 
 !     INPUT:
-REAL_B :: PA(KVX,KLX)
-REAL_B :: PB(KVX,KLX)
-REAL_B :: PC(KVX,KLX)
-REAL_B :: PY(KVXS,KLX,KIX)
 !     OUTPUT:
-REAL_B :: PX(KVXS,KLX,KIX)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "mxture.intfb.h"
 !      ----------------------------------------------------------------
 
 !*       1.    INVERSION OF THE TWO TRIANGULAR TRIDIAGONAL MATRIXES.
 !              -----------------------------------------------------
 
-
+IF (LHOOK) CALL DR_HOOK('MXTURS',0,ZHOOK_HANDLE)
 CALL MXTURE(KLX,KVX,KVXS,KIX,-2,.TRUE. ,PA,PB,PC,PY,PX)
 CALL MXTURE(KLX,KVX,KVXS,KIX, 1,.FALSE.,PA,PB,PC,PY,PX)
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('MXTURS',1,ZHOOK_HANDLE)
 END SUBROUTINE MXTURS
-
-
 

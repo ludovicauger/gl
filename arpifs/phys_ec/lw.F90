@@ -1,11 +1,11 @@
 SUBROUTINE LW &
- &( KIDIA, KFDIA , KLON  , KLEV  , KMODE &
- &, PCCO2, PCLDLD, PCLDLU &
- &, PDP  , PDT0  , PEMIS , PEMIW &
- &, PPMB , PQOF  , PTL &
- &, PAER , PTAVE , PVIEW , PWV &
- &, PEMIT, PFLUX , PFLUC &
- &)
+ & ( KIDIA, KFDIA , KLON  , KLEV  , KMODE,&
+ & PCCO2, PCLDLD, PCLDLU,&
+ & PDP  , PDT0  , PEMIS , PEMIW,&
+ & PPMB , PQOF  , PTL,&
+ & PAER , PTAVE , PVIEW , PWV,&
+ & PEMIT, PFLUX , PFLUC &
+ & )  
 
 !**** *LW*   - ORGANIZES THE LONGWAVE CALCULATIONS
 
@@ -78,61 +78,55 @@ SUBROUTINE LW &
 !     --------------
 !        ORIGINAL : 89-07-14
 !        99-05-25   JJMorcrette    Revised aerosols
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOELW    , ONLY : NUA
-USE YOERDU   , ONLY : RCDAY
-
-
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KLEV
-INTEGER_M :: KLON
-INTEGER_M :: KMODE
-
-!     DUMMY REAL SCALARS
-REAL_B :: PCCO2
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMODE 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCCO2 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLDLD(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLDLU(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDP(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT0(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIS(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIW(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PPMB(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQOF(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTL(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAER(KLON,6,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAVE(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVIEW(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PWV(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEMIT(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLUX(KLON,2,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFLUC(KLON,2,KLEV+1) 
 !-----------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS
 !              ---------
 
-REAL_B :: PAER(KLON,6,KLEV)&
-  &,  PCLDLD(KLON,KLEV)   , PCLDLU(KLON,KLEV)&
-  &,  PDP(KLON,KLEV)      , PDT0(KLON)       &
-  &,  PEMIS(KLON)         , PEMIW(KLON)&
-  &,  PPMB(KLON,KLEV+1)&
-  &,  PQOF(KLON,KLEV)  &
-  &,  PTL(KLON,KLEV+1)    , PTAVE(KLON,KLEV) &
-  &,  PVIEW(KLON)         , PWV(KLON,KLEV)
-
-REAL_B :: PEMIT(KLON) &
-  &,  PFLUX(KLON,2,KLEV+1), PFLUC(KLON,2,KLEV+1)
-
 !-------------------------------------------------------------------------
 
-!*       0.2   LOCAL ARRAYS
 !              ------------
-REAL_B :: ZABCU(KLON,NUA,3*KLEV+1)&
-  &,  ZBINT(KLON,KLEV+1)        , ZBSUI(KLON)&
-  &,  ZCNTRB(KLON,KLEV+1,KLEV+1)
+REAL(KIND=JPRB) :: ZABCU(KLON,NUA,3*KLEV+1)&
+ & ,  ZBINT(KLON,KLEV+1)        , ZBSUI(KLON)&
+ & ,  ZCNTRB(KLON,KLEV+1,KLEV+1)  
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JK, JKL, JL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZDCNET, ZDFNET
-
+#include "lwbv.intfb.h"
+#include "lwc.intfb.h"
+#include "lwu.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -146,11 +140,12 @@ REAL_B :: ZDCNET, ZDFNET
 !*         1.1   COMPUTES ABSORBER AMOUNTS
 !                -------------------------
 
+IF (LHOOK) CALL DR_HOOK('LW',0,ZHOOK_HANDLE)
 CALL LWU &
-  &(  KIDIA, KFDIA, KLON, KLEV &
-  &,  PAER , PCCO2, PDP , PPMB, PQOF , PTAVE, PVIEW, PWV &
-  &,  ZABCU &
-  &)
+ & (  KIDIA, KFDIA, KLON, KLEV,&
+ & PAER , PCCO2, PDP , PPMB, PQOF , PTAVE, PVIEW, PWV,&
+ & ZABCU &
+ & )  
 
 !     ------------------------------------------------------------------
 
@@ -160,11 +155,11 @@ CALL LWU &
 !                ---------------------------------
 
 CALL LWBV &
-   &( KIDIA, KFDIA, KLON , KLEV  , KMODE &
-   &, PDT0 , PEMIS, PEMIW, PTL   , PTAVE &
-   &, PEMIT, PFLUC &
-   &, ZABCU, ZBINT, ZBSUI, ZCNTRB &
-   &)
+ & ( KIDIA, KFDIA, KLON , KLEV  , KMODE,&
+ & PDT0 , PEMIS, PEMIW, PTL   , PTAVE,&
+ & PEMIT, PFLUC,&
+ & ZABCU, ZBINT, ZBSUI, ZCNTRB &
+ & )  
 
 !     ------------------------------------------------------------------
 
@@ -172,13 +167,13 @@ CALL LWBV &
 !                --------------------------------
 
 CALL LWC &
-  &( KIDIA , KFDIA, KLON  , KLEV &
-  &, ZBINT , ZBSUI, PCLDLD, PCLDLU &
-  &, ZCNTRB, PEMIT, PFLUC &
-  &, PFLUX    &
-  &)
+ & ( KIDIA , KFDIA, KLON  , KLEV,&
+ & ZBINT , ZBSUI, PCLDLD, PCLDLU,&
+ & ZCNTRB, PEMIT, PFLUC,&
+ & PFLUX    &
+ & )  
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('LW',1,ZHOOK_HANDLE)
 END SUBROUTINE LW

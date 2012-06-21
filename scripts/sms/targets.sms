@@ -5,6 +5,7 @@
 %end
 
 %include <qsub.h>
+%include <step1.h>
 %include <config.h>
 %include <rcp.h>
 %include <trap.h>
@@ -13,33 +14,53 @@
 
 YYYYMM=`echo ${BASETIME} | cut -c 1-6`
 DDHH=`echo ${BASETIME} | cut -c 7-10`
-ecp -o ec:/emos/0001/$YYYYMM/$DDHH/storm BUFRFILE
-if [ -s BUFRFILE ] ; then
+
+if [[ -s $ODIR/an/storm ]] ; then
+  cp $ODIR/an/storm BUFRFILE
+elif [[ $CLASS != od  &&  $BASETIME -gt 2001070300 ]] ; then
+  ecp -o ec:/emos/0001/$YYYYMM/$DDHH/storm BUFRFILE
+fi
+
+if [[ -s BUFRFILE ]] ; then
   bufr_nt1 -i BUFRFILE -o BUFRFILE_SPLIT
   # creates ts_list
   bufrpr.exe
   numrep=1
-  PUT ts_list
+  [[ $CLASS != od ]]  &&  PUT ts_list
 else
   numrep=0
+fi
+
+if [[ $BASETIME -le 2001070300 ]] ; then
+  ecp -o ec:/nec/TSTORM/storm_list.${YYYYMM} storm_list.${YYYYMM}
+  tar xvf storm_list.${YYYYMM}
+  cp storm_list.${YYYYMM}${DDHH} ts_list
+  \rm storm_list*
+  if [ -s ts_list ] ; then
+    numrep=1
+  else
+    numrep=0
+  fi
 fi
 
 # creates target_areas, uses file ts_list
 find_target_area -i $numrep
 
-PUT target_areas
+[[ $CLASS != od ]]  &&  PUT target_areas
+
 split -1 target_areas target
 arealist=`cat target_areas`
 jsv=0
 for TARGET in $arealist
 do
   jsv=$((jsv + 1))
-  [ $jsv -eq 1 ] && mv targetaa $SCRATCH/target${EXPVER}${BASETIME}1
-  [ $jsv -eq 2 ] && mv targetab $SCRATCH/target${EXPVER}${BASETIME}2
-  [ $jsv -eq 3 ] && mv targetac $SCRATCH/target${EXPVER}${BASETIME}3
-  [ $jsv -eq 4 ] && mv targetad $SCRATCH/target${EXPVER}${BASETIME}4
+  [[ $jsv -eq 1 ]] && mv targetaa $WDIR/target${EXPVER}${BASETIME}1
+  [[ $jsv -eq 2 ]] && mv targetab $WDIR/target${EXPVER}${BASETIME}2
+  [[ $jsv -eq 3 ]] && mv targetac $WDIR/target${EXPVER}${BASETIME}3
+  [[ $jsv -eq 4 ]] && mv targetad $WDIR/target${EXPVER}${BASETIME}4
 done
 
+#signal missing target areas to sms
 missing=""
 while [[ $jsv -lt 4 ]] ; do 
   jsv=$((jsv + 1))
@@ -65,4 +86,15 @@ exit
 
 EOF
 
+if [[ $CLASS = od ]] ; then
+  smsevent sv
+  if [[ "%SAVE_ECFS:true%" = "true" ]] ; then
+    if [[ -s BUFRFILE ]] ; then
+      ecp ts_list ec:$FSBASE/$DHSTIME/ts_list
+    fi
+    ecp target_areas ec:$FSBASE/$DHSTIME/target_areas
+  fi
+fi
+
 %include <endt.h>
+%include <step2.h>

@@ -6,6 +6,7 @@
 %include <qsub.h>
 # QSUB -lt %CPUTIME_ARCH%
 # QSUB -lM %MEM_ARCH%Mb
+# @ user_priority = %PRIORITY%
 #=========================================================================
 ##.AUTHOR  N. Wedi 
 ##.DATE    21/11/98
@@ -16,6 +17,7 @@
 %include <trap.h>
 %include <setup.h>
 %include <mars.h>
+%include <tmpdir.h>
 
 #========================================================================
 #  Define scripts
@@ -26,6 +28,7 @@ cat  >$TMPDIR/archive_wave  <<\_eof_archive_wave
 _eof_archive_wave
 chmod u+x $TMPDIR/*
 
+FCLENGTH=%FCLENGTH%
 inidate=`echo $BASETIME | cut -c 1-8`
 inihour=`echo $BASETIME | cut -c 9-10`
 type=%ARCHTYPE%
@@ -42,8 +45,34 @@ elif [ $type = pf ] ; then
   stream=enfo
 elif [ $type = sf ] ; then
   stream=sf
-  iter="iter=3,"
-  diag="diag=1,"
+  iter="iter=$SENSITER,"
+  diag="diag="
+
+  if [[ $SENSTOTALE = true ]] ; then
+    diag=${diag}1
+    if [[ $SENSBMATRIX = true || $SENSFORCE = true ]] ; then
+      diag=${diag}/
+    fi
+  fi
+
+  if [[ $SENSBMATRIX = true ]] ; then
+    diag=${diag}7
+    if [[ $SENSFORCE = true ]] ; then
+      diag=${diag}/
+    fi
+  fi
+
+  if [[ $SENSFORCE = true ]] ; then
+    diag=${diag}9
+  fi
+
+  diag=${diag},
+fi
+
+if [[ $ARCH = rs6000 ]] ; then
+  fdbprefix="$SCHOST"
+else
+  fdbprefix=""
 fi
 
 #========================================================================= 
@@ -103,7 +132,7 @@ verb,
         date    = ${inidate},
         level   = off,
         param   = ${ggparam},
-        fdb_retrieve@database=fdb,
+        fdb_retrieve@database=${fdbprefix} fdb,
         archive@disp    = old,
         pass    = "${USER}xxx"
 

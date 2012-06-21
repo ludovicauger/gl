@@ -41,24 +41,28 @@ SUBROUTINE MUPDTS (LDSCALE,LDMEMO,KDPROB,KMUPD,KMTRA)
 !     --------------
 !        Original : 92-02-26
 !        95-12-22 F. Bouttier : remove Hessian MIO reading (done before M1QN3)
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMIOMI  , ONLY : NMUPD
 
-
 IMPLICIT NONE
 
-LOGICAL, INTENT(IN)  :: LDSCALE
-LOGICAL, INTENT(OUT) :: LDMEMO
-INTEGER_M, INTENT(IN)  :: KDPROB,KMTRA
-INTEGER_M, INTENT(OUT) :: KMUPD
+LOGICAL           ,INTENT(IN)    :: LDSCALE 
+LOGICAL           ,INTENT(OUT)   :: LDMEMO 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDPROB 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KMUPD 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMTRA 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*    1.  DEFINE NUMBER OF UPDATES AND INITIALIZE LDMEMO.
 !     ---------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('MUPDTS',0,ZHOOK_HANDLE)
 LDMEMO=.TRUE.
 IF(LDSCALE) THEN
   KMUPD=(KMTRA-3*KDPROB)/(2*KDPROB+1)
@@ -66,7 +70,7 @@ ELSE
   KMUPD=(KMTRA-4*KDPROB)/(2*KDPROB+1)
 ENDIF
 IF(KMUPD /= NMUPD)&
- &WRITE(NULOUT,*) 'MUPDTS WARNING: Update number inconsistency'
+ & WRITE(NULOUT,*) 'MUPDTS WARNING: Update number inconsistency'  
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('MUPDTS',1,ZHOOK_HANDLE)
 END SUBROUTINE MUPDTS

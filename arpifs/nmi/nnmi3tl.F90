@@ -1,15 +1,15 @@
 SUBROUTINE NNMI3TL
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NSPEC2   ,NCPEC    ,&
-            &NCPEC2   ,NTMAX    ,NTPEC2
+ & NCPEC2   ,NTMAX    ,NTPEC2  
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPSP,&
-            &SP5A3, SP5A2
+ & SP5A3, SP5A2  
 USE YOMDYN   , ONLY : TSTEP    ,TDT
 USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMODM   ,NVMOD    ,&
-            &NVMODPP  ,LRPIMP   ,LSPNDG   ,LRSPSL
+ & NVMODPP  ,LRPIMP   ,LSPNDG   ,LRSPSL  
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NSTART   ,LSLAG    ,LTWOTL
 USE YOMCT1   , ONLY : N1SDI
@@ -21,17 +21,14 @@ USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_SPEC
 
 IMPLICIT NONE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: I, IMODE, IMODES, ISPACE, J, JITER, JK, JN
+INTEGER(KIND=JPIM) :: I, IMODE, IMODES, ISPACE, J, JITER, JK, JN
 
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLRSPSL, LLSLAGX, LLTWOTLX
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZT1, ZT2
+REAL(KIND=JPRB) :: ZT1, ZT2
 
 !    DUMMY REAL
-REAL_B :: ZDUM(1,1)
+REAL(KIND=JPRB) :: ZDUM(1,1)
 
 #ifdef DOC
 
@@ -96,31 +93,42 @@ REAL_B :: ZDUM(1,1)
 !        G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
 !***************************************************************************
 #endif
-
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 INTERFACE
 #include "user_clock.h"
 END INTERFACE
 
+#include "mo3dprj.intfb.h"
+#include "mvtend.intfb.h"
+#include "rdpinmi.intfb.h"
+#include "spnorm.intfb.h"
+#include "stepo.intfb.h"
+#include "stepotl.intfb.h"
+#include "sualltt.intfb.h"
+#include "suunltt.intfb.h"
+#include "updtim.intfb.h"
+
 !*******************************************************
 !**  ARRAYS ON THE T"NSMAX" OF THE TRANSFORMED SPHERE **
 !*******************************************************
-REAL_B :: ZVOR(NFLEVL,NSPEC2),ZDIV(NFLEVL,NSPEC2),ZT(NFLEVL,NSPEC2)
-REAL_B :: ZSP(NSPEC2),ZQ(NFLEVL,NSPEC2)
+REAL(KIND=JPRB) :: ZVOR(NFLEVL,NSPEC2),ZDIV(NFLEVL,NSPEC2),ZT(NFLEVL,NSPEC2)
+REAL(KIND=JPRB) :: ZSP(NSPEC2),ZQ(NFLEVL,NSPEC2)
 !*******************************************************
 !**  ARRAYS ON THE T"NTMAX" OF THE TRANSFORMED SPHERE **
 !*******************************************************
-REAL_B :: ZVORDI(NFLEVL,NTPEC2),ZDIVDI(NFLEVL,NTPEC2)
-REAL_B :: ZTDI(NFLEVL,NTPEC2),ZSPDI(NTPEC2)
+REAL(KIND=JPRB) :: ZVORDI(NFLEVL,NTPEC2),ZDIVDI(NFLEVL,NTPEC2)
+REAL(KIND=JPRB) :: ZTDI(NFLEVL,NTPEC2),ZSPDI(NTPEC2)
 !***********************************************************
 !**  ARRAYS ON THE T"NCMAX" OF THE REAL GEOGRAPHIC SPHERE **
 !***********************************************************
-REAL_B :: ZC(NCPEC2,NVMODM),ZDIAG(NCPEC2,NVMODM)
-REAL_B :: ZFP(NCPEC),ZFQ(NCPEC),ZB(NCPEC2),ZLOW(NCPEC2),ZUP(NCPEC2)
+REAL(KIND=JPRB) :: ZC(NCPEC2,NVMODM),ZDIAG(NCPEC2,NVMODM)
+REAL(KIND=JPRB) :: ZFP(NCPEC),ZFQ(NCPEC),ZB(NCPEC2),ZLOW(NCPEC2),ZUP(NCPEC2)
 
-CHARACTER*9 CLCONF,CLCONA
-CHARACTER*39 CLMARK,CLTIME
-CHARACTER*10 CLTIMEOD
+CHARACTER (LEN = 9) ::  CLCONF,CLCONA
+CHARACTER (LEN = 39) ::  CLMARK,CLTIME
+CHARACTER (LEN = 10) ::  CLTIMEOD
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
@@ -133,6 +141,7 @@ CHARACTER*10 CLTIMEOD
 !          - a time step of 1 second for dynamics (ZDT=1)
 !          - a time step of 0 second for physics  (ZDTPHY=0)
 
+IF (LHOOK) CALL DR_HOOK('NNMI3TL',0,ZHOOK_HANDLE)
 CLCONA(1:9)='0AAE00A?0'
 IF (NTMAX == NSMAX) THEN
   CLCONA(8:8)='A'
@@ -195,8 +204,8 @@ ITERATION_LOOP: DO JITER=1,NITNMI
 !              ---------------------
 
   IF (MYSETW == NPROCM(0)) THEN
-    SPVOR(1:NFLEVL,NASM0(0))= _ZERO_
-    SPDIV(1:NFLEVL,NASM0(0))= _ZERO_
+    SPVOR(1:NFLEVL,NASM0(0))= 0.0_JPRB
+    SPDIV(1:NFLEVL,NASM0(0))= 0.0_JPRB
   ENDIF
   ZVOR(1:NFLEVL,:)= SPVOR(1:NFLEVL,:)
   ZDIV(1:NFLEVL,:)= SPDIV(1:NFLEVL,:)
@@ -206,7 +215,7 @@ ITERATION_LOOP: DO JITER=1,NITNMI
   IF (NPSP == 1) THEN
     IF (MYSETW == NPROCM(0)) THEN
       DO JN=0,NSMAX
-        SPSP(NSPZERO(JN))=_ZERO_
+        SPSP(NSPZERO(JN))=0.0_JPRB
       ENDDO
     ENDIF
     ZSP(:)= SPSP(:)
@@ -218,7 +227,7 @@ ITERATION_LOOP: DO JITER=1,NITNMI
 !              -------------------
 
   NSTEP= NSTART-NITNMI-1+JITER
-  CALL UPDTIM(0,_ONE_,_ONE_,.FALSE.)
+  CALL UPDTIM(0,1.0_JPRB,1.0_JPRB,.FALSE.)
 
   IF (.NOT.LTRAJGP) THEN
     IF (LTRREF) THEN
@@ -237,8 +246,8 @@ ITERATION_LOOP: DO JITER=1,NITNMI
 
   IF (NTMAX == NSMAX) THEN
     IF (MYSETW == NPROCM(0)) THEN
-      SPVOR(1:NFLEVL,NASM0(0))= _ZERO_
-      SPDIV(1:NFLEVL,NASM0(0))= _ZERO_
+      SPVOR(1:NFLEVL,NASM0(0))= 0.0_JPRB
+      SPDIV(1:NFLEVL,NASM0(0))= 0.0_JPRB
     ENDIF
     ZVORDI(1:NFLEVL,:)= SPVOR(1:NFLEVL,:)
     ZDIVDI(1:NFLEVL,:)= SPDIV(1:NFLEVL,:)
@@ -264,8 +273,7 @@ ITERATION_LOOP: DO JITER=1,NITNMI
   IMODE=3
   ISPACE=1
   CALL MO3DPRJ(IMODE,ISPACE,NVMOD,NVMODPP,NUMVMO,ZVORDI,ZDIVDI,&
-   &ZTDI,ZSPDI,ZC,ZB,ZUP,ZDIAG,ZLOW,ZFQ,ZFP)
-
+   & ZTDI,ZSPDI,ZC,ZB,ZUP,ZDIAG,ZLOW,ZFQ,ZFP)  
 
 !     ------------------------------------------------------------------
 
@@ -306,21 +314,21 @@ ITERATION_LOOP: DO JITER=1,NITNMI
     ENDIF
   ENDIF
   IF (MYSETW == NPROCM(0)) THEN
-    SPVOR(1:NFLEVL,NASM0(0))= _ZERO_
-    SPDIV(1:NFLEVL,NASM0(0))= _ZERO_
+    SPVOR(1:NFLEVL,NASM0(0))= 0.0_JPRB
+    SPDIV(1:NFLEVL,NASM0(0))= 0.0_JPRB
   ENDIF
 
   WRITE(NULOUT,'('' NON-LINEAR NMI, ITERATION='',I2)') JITER
   IF (N1SDI == 1.AND.LSPNDG) THEN
     WRITE(NULOUT,FMT=&
-     &'('' SPECTRUM DIAGNOSTICS AFTER'',I2,'' NMI ITERATION(S)'')')&
-     &JITER
+     & '('' SPECTRUM DIAGNOSTICS AFTER'',I2,'' NMI ITERATION(S)'')')&
+     & JITER  
     CALL SPNORM(0)
   ENDIF
   CALL USER_CLOCK(PTOTAL_CP=ZT2)
   CALL DATE_AND_TIME(TIME=CLTIMEOD)
   WRITE (UNIT=CLTIME,FMT=997)&
-   &CLTIMEOD(1:2),CLTIMEOD(3:4),CLTIMEOD(5:6),ZT2-ZT1
+   & CLTIMEOD(1:2),CLTIMEOD(3:4),CLTIMEOD(5:6),ZT2-ZT1  
   WRITE (UNIT=CLMARK,FMT=998) JITER,NITNMI
   WRITE(NULOUT,*) CLTIME
   WRITE(NULOUT,*) CLMARK
@@ -341,5 +349,5 @@ LTWOTL = LLTWOTLX
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('NNMI3TL',1,ZHOOK_HANDLE)
 END SUBROUTINE NNMI3TL

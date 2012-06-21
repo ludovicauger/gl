@@ -1,5 +1,5 @@
 SUBROUTINE GETPRED(NX,KNPF,PAV,PSSV,PRED)
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 
 ! ROUTINE.
 ! --------
@@ -43,20 +43,20 @@ SUBROUTINE GETPRED(NX,KNPF,PAV,PSSV,PRED)
 !  Dummy Variables
       IMPLICIT NONE
 
-      INTEGER_M, INTENT(IN)  :: NX, KNPF
-      REAL_B,    INTENT(IN)  :: PAV(JPRTLEV,JPRTAV,KNPF)
-      REAL_B,    INTENT(IN)  :: PSSV(JPRTSSV,KNPF)
-      REAL_B,    INTENT(OUT) :: PRED(JPRED,KNPF)
+      INTEGER(KIND=JPIM), INTENT(IN)  :: NX, KNPF
+      REAL(KIND=JPRB),    INTENT(IN)  :: PAV(JPRTLEV,JPRTAV,KNPF)
+      REAL(KIND=JPRB),    INTENT(IN)  :: PSSV(JPRTSSV,KNPF)
+      REAL(KIND=JPRB),    INTENT(OUT) :: PRED(JPRED,KNPF)
 
 !  Common Blocks
 
 
 !  Local Variables
 
-      REAL_B, ALLOCATABLE :: temp(:,:), T_skin(:)
-      REAL_B, ALLOCATABLE :: tv(:,:), hum(:,:)
+      REAL(KIND=JPRB), ALLOCATABLE :: temp(:,:), T_skin(:)
+      REAL(KIND=JPRB), ALLOCATABLE :: tv(:,:), hum(:,:)
 
-      INTEGER_M :: JPF
+      INTEGER(KIND=JPIM) :: JPF
 
 ! Start of Routine
 ! ----------------

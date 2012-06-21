@@ -11,27 +11,31 @@ SUBROUTINE SCALMERR
 ! Modifications.
 ! --------------
 !   Original : 03-01-30
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 ! ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP , ONLY: MYSETW, NPROCM
 USE MODEL_ERROR, ONLY: SPMODERR
 
 IMPLICIT NONE
 
-REAL_B, ALLOCATABLE :: ZMFACTA(:)
-INTEGER_M :: jn, js, jl, jf
+REAL(KIND=JPRB), ALLOCATABLE :: ZMFACTA(:)
+INTEGER(KIND=JPIM) :: jn, js, jl, jf
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !    -------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SCALMERR',0,ZHOOK_HANDLE)
 ALLOCATE(ZMFACTA(SPMODERR%NSPEC2))
 
-ZMFACTA(:)=_TWO_
+ZMFACTA(:)=2.0_JPRB
 IF (MYSETW == NPROCM(0)) THEN
   DO jn=0,SPMODERR%NSMAX
-    ZMFACTA(2*jn+1)=_ONE_   ! Real part
-    ZMFACTA(2*jn+2)=_ZERO_  ! Imaginary part
+    ZMFACTA(2*jn+1)=1.0_JPRB   ! Real part
+    ZMFACTA(2*jn+2)=0.0_JPRB  ! Imaginary part
   ENDDO
 ENDIF
 
@@ -51,5 +55,5 @@ ENDDO
 
 DEALLOCATE(ZMFACTA)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SCALMERR',1,ZHOOK_HANDLE)
 END SUBROUTINE SCALMERR

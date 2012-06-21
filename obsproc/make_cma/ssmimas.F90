@@ -35,16 +35,16 @@ SUBROUTINE SSMIMAS(KSKIP ,KMXLIN,LDLIMA,KMXELE,LDELMA,KERR                 )
 
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
-INTEGER_M :: KSKIP,KMXLIN,KMXELE
+INTEGER(KIND=JPIM) :: KSKIP,KMXLIN,KMXELE
 LOGICAL LDLIMA(KMXLIN),LDELMA(KMXELE)
-INTEGER_M :: KERR
+INTEGER(KIND=JPIM) :: KERR
 
 !     Local
-INTEGER_M :: J
+INTEGER(KIND=JPIM) :: J
 
 !....................................................................
 

@@ -76,37 +76,40 @@ SUBROUTINE SUPHY0(KULOUT)
 !        R. El Khatib : 2001-08-07 Pruning options
 !        J.M. Piriou  : 2002-01-10 set default values to operational ones.
 !        03-06, move rnlcurv rnegat into yomphy0 (F. Bouyssel, C. Fischer)
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMSIMPHL, ONLY : LSIMPH   ,LSMOOTHD ,LSMOOTHA
 USE YOMPHY   , ONLY : LCVCAS   ,LCVLIS   ,LCVRA    ,LMPHYS
 USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,AERCS1   ,AERCS3   ,&
-           &AERCS5   ,ALMAV    ,BEDIFV   ,ECMNP    ,EDB      ,EDC      ,&
-           &EDD      ,EVAP     ,FONT     ,GALP     ,GCCSV    ,GCOMOD   ,&
-           &GCVADS   ,GCVALFA  ,GCVBETA  ,GCVPSI   ,GDDEVA   ,GDDSDE   ,&
-           &GRCVPP   ,GWDAMP   ,GWDBC    ,GWDCCO   ,GWDCD    ,GWDLT    ,&
-           &AHCLPV   ,GWDSE    ,HOBST    ,HUCOE    ,HUCOE2   ,HUTIL    ,&
-           &QSSC     ,QSMIN    ,QSNEBC   ,QSNEBS   ,QSSUSC   ,QSSUSS   ,&
-           &QXRAL    ,QXRDEL   ,QXRR     ,REVGSL   ,RTCAPE   ,SCO      ,&
-           &SENSL    ,SNNBCO   ,SPNBCO   ,SXNBCO   ,TCA      ,TCT      ,&
-           &TCW      ,TENTR    ,TENTRX   ,TDDGP    ,TUDGP    ,TURB     ,&
-           &TVF      ,UHDIFV   ,USDMLT   ,USUPRC   ,USURIC   ,USURID   ,&
-           &USURIDE  ,USURICE  ,USURICL  ,VCHRNK   ,VKARMN   ,VZ0CM    ,&
-           &XNBMAX   ,RICRLM   ,XBLM     ,XMINLM   ,XMAXLM   ,XWSALM   ,&
-           &XWSBLM   ,GCVNU    ,GCVMLT   ,RCVEVAP  ,GPBLHK0  ,GPBLHRA  ,&
-           &UTILGUST ,RRGAMMA  ,RRSCALE  ,GCVPSIE  ,QSUSXC   ,QSUSXS   ,&
-           &ETACUT   ,RNEGAT   ,RNLCURV
+ & AERCS5   ,ALMAV    ,BEDIFV   ,ECMNP    ,EDB      ,EDC      ,&
+ & EDD      ,EVAP     ,FONT     ,GALP     ,GCCSV    ,GCOMOD   ,&
+ & GCVADS   ,GCVALFA  ,GCVBETA  ,GCVPSI   ,GDDEVA   ,GDDSDE   ,&
+ & GRCVPP   ,GWDAMP   ,GWDBC    ,GWDCCO   ,GWDCD    ,GWDLT    ,&
+ & AHCLPV   ,GWDSE    ,HOBST    ,HUCOE    ,HUCOE2   ,HUTIL    ,&
+ & QSSC     ,QSMIN    ,QSNEBC   ,QSNEBS   ,QSSUSC   ,QSSUSS   ,&
+ & QXRAL    ,QXRDEL   ,QXRR     ,REVGSL   ,RTCAPE   ,SCO      ,&
+ & SENSL    ,SNNBCO   ,SPNBCO   ,SXNBCO   ,TCA      ,TCT      ,&
+ & TCW      ,TENTR    ,TENTRX   ,TDDGP    ,TUDGP    ,TURB     ,&
+ & TVF      ,UHDIFV   ,USDMLT   ,USUPRC   ,USURIC   ,USURID   ,&
+ & USURIDE  ,USURICE  ,USURICL  ,VCHRNK   ,VKARMN   ,VZ0CM    ,&
+ & XNBMAX   ,RICRLM   ,XBLM     ,XMINLM   ,XMAXLM   ,XWSALM   ,&
+ & XWSBLM   ,GCVNU    ,GCVMLT   ,RCVEVAP  ,GPBLHK0  ,GPBLHRA  ,&
+ & UTILGUST ,RRGAMMA  ,RRSCALE  ,GCVPSIE  ,QSUSXC   ,QSUSXS   ,&
+ & ETACUT   ,RNEGAT   ,RNLCURV  
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KULOUT
-
+#include "abor1.intfb.h"
+#include "posnam.intfb.h"
 
 #include "namphy0.h"
 !     ------------------------------------------------------------------
@@ -114,9 +117,9 @@ INTEGER_M :: KULOUT
 !*       1.    Set default values.
 !              -------------------
 
-
 !        1.1 Set implicit default values
 
+IF (LHOOK) CALL DR_HOOK('SUPHY0',0,ZHOOK_HANDLE)
 AERCS1=0.2726_JPRB
 AERCS3=-0.4239_JPRB
 AERCS5=0.3595_JPRB
@@ -126,7 +129,7 @@ ECMNP=3000._JPRB
 EDB=5._JPRB
 EDC=5._JPRB
 EDD=5._JPRB
-ETACUT=_ONE_
+ETACUT=1.0_JPRB
 EVAP=4.8E+06_JPRB
 FONT=2.4E+04_JPRB
 GALP=0.53_JPRB
@@ -138,7 +141,7 @@ GCVBETA=0.2_JPRB
 GCVMLT=0.00016_JPRB
 GCVNU=2.5E-05_JPRB
 GCVPSI=0.5_JPRB
-GCVPSIE=_ZERO_
+GCVPSIE=0.0_JPRB
 GDDEVA=0.25_JPRB
 GDDSDE=0.5_JPRB
 GPBLHK0=0.25_JPRB
@@ -191,10 +194,10 @@ TYM(4)=10.1_JPRB
 TYM(5)=0.08_JPRB
 UHDIFV=8.E-04_JPRB
 USDMLT=1.25E+04_JPRB
-USUPRC=_ZERO_
-USURIC=_ONE_
+USUPRC=0.0_JPRB
+USURIC=1.0_JPRB
 USURID=0.035_JPRB
-USURIDE=_ONE_
+USURIDE=1.0_JPRB
 USURICE=0.5_JPRB
 USURICL=4._JPRB
 UTILGUST=0.125_JPRB
@@ -216,7 +219,6 @@ RNLCURV = 7.E+04_JPRB
 
 !        1.2 Modify default values according to LECMWF
 
-
 IF (LECMWF) THEN
 ELSE
 ENDIF
@@ -235,67 +237,67 @@ READ(NULNAM,NAMPHY0)
 
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOMPHY0 '')')
 WRITE(UNIT=KULOUT,FMT='('' AERCS1 = '',E10.4,'' AERCS3 = '',E10.4 &
- &,'' AERCS5 = '',E10.4,'' ALMAV = '',E10.4,'' ECMNP = '',E10.4 &
- &,'' EDB = '',E10.4,/,'' EDC = '',E10.4,'' EDD = '',E10.4 &
- &,'' ETACUT = '',E10.4 &
- &,'' EVAP = '',E10.4,'' FONT = '',E10.4,'' GWDAMP = '',E10.4 &
- &,'' GWDSE = '',E10.4,'' GWDBC = '',E10.4,/&
- &,'' GWDCD = '',E10.4,/&
- &,'' HUCOE = '',E10.4,'' HUTIL = '',E10.4 &
- &,'' VCHRNK = '',E10.4,'' VKARMN = '',E10.4 &
- &,'' SNNBCO = '',E10.4,/,'' SPNBCO = '',E10.4 &
- &,'' SXNBCO = '',E10.4,'' HOBST = '',E10.4,'' NPCLO1 = '',I4 &
- &,'' NPCLO2 = '',I4,'' RCVEVAP = '',E10.4,'' REVGSL = '',E10.4,/&
- &,'' RTCAPE= '',E10.4,'' GCOMOD= '',E10.4,/&
- &,'' UHDIFV = '',E10.4,'' VZ0CM = '',E10.4 &
- &,'' XNBMAX = '',E10.4,'' GALP = '',E10.4,'' SENSL = '',E10.4 &
- &,'' TCA = '',E10.4,/,'' TCT = '',E10.4,'' TCW = '',E10.4 &
- &,'' TURB = '',E10.4,'' TVF = '',E10.4,/&
- &,'' TYM = '',5E11.4,'' QSMIN = '',E10.4,/&
- &,'' QSSC = '',E10.4 &
- &,'' BEDIFV = '',E10.4,'' SCO = '',E10.4 &
- &,'' USDMLT = '',E10.4,/&
- &,'' GDDEVA = '',E10.4,'' GDDSDE = '',E10.4,/&
- &,'' GWDCCO = '',E10.4 &
- &,'' HUCOE2 = '',E10.4,/&
- &,E10.4,'' TENTR = '',E10.4,'' TENTRX = '',E10.4 &
- &,'' TUDGP = '',E10.4,'' TDDGP = '',E10.4 &
- &,'' GRCVPP = '',E10.4 &
- &)')&
- &AERCS1,AERCS3,AERCS5,ALMAV,ECMNP,EDB,EDC,EDD,ETACUT,EVAP,FONT,&
- &GWDAMP,GWDSE,GWDBC,GWDCD,&
- &HUCOE,HUTIL,VCHRNK,VKARMN,SNNBCO,SPNBCO,SXNBCO,HOBST,&
- &NPCLO1,NPCLO2,RCVEVAP,REVGSL,RTCAPE,GCOMOD,&
- &UHDIFV,VZ0CM,XNBMAX,GALP,SENSL,TCA,TCT,TCW,&
- &TURB,TVF,TYM,QSMIN,QSSC,BEDIFV,SCO,USDMLT,&
- &GDDEVA,GDDSDE,GWDCCO,&
- &HUCOE2,&
- &TENTR,TENTRX,TUDGP,TDDGP,GRCVPP
+ & ,'' AERCS5 = '',E10.4,'' ALMAV = '',E10.4,'' ECMNP = '',E10.4 &
+ & ,'' EDB = '',E10.4,/,'' EDC = '',E10.4,'' EDD = '',E10.4 &
+ & ,'' ETACUT = '',E10.4 &
+ & ,'' EVAP = '',E10.4,'' FONT = '',E10.4,'' GWDAMP = '',E10.4 &
+ & ,'' GWDSE = '',E10.4,'' GWDBC = '',E10.4,/&
+ & ,'' GWDCD = '',E10.4,/&
+ & ,'' HUCOE = '',E10.4,'' HUTIL = '',E10.4 &
+ & ,'' VCHRNK = '',E10.4,'' VKARMN = '',E10.4 &
+ & ,'' SNNBCO = '',E10.4,/,'' SPNBCO = '',E10.4 &
+ & ,'' SXNBCO = '',E10.4,'' HOBST = '',E10.4,'' NPCLO1 = '',I4 &
+ & ,'' NPCLO2 = '',I4,'' RCVEVAP = '',E10.4,'' REVGSL = '',E10.4,/&
+ & ,'' RTCAPE= '',E10.4,'' GCOMOD= '',E10.4,/&
+ & ,'' UHDIFV = '',E10.4,'' VZ0CM = '',E10.4 &
+ & ,'' XNBMAX = '',E10.4,'' GALP = '',E10.4,'' SENSL = '',E10.4 &
+ & ,'' TCA = '',E10.4,/,'' TCT = '',E10.4,'' TCW = '',E10.4 &
+ & ,'' TURB = '',E10.4,'' TVF = '',E10.4,/&
+ & ,'' TYM = '',5E11.4,'' QSMIN = '',E10.4,/&
+ & ,'' QSSC = '',E10.4 &
+ & ,'' BEDIFV = '',E10.4,'' SCO = '',E10.4 &
+ & ,'' USDMLT = '',E10.4,/&
+ & ,'' GDDEVA = '',E10.4,'' GDDSDE = '',E10.4,/&
+ & ,'' GWDCCO = '',E10.4 &
+ & ,'' HUCOE2 = '',E10.4,/&
+ & ,E10.4,'' TENTR = '',E10.4,'' TENTRX = '',E10.4 &
+ & ,'' TUDGP = '',E10.4,'' TDDGP = '',E10.4 &
+ & ,'' GRCVPP = '',E10.4 &
+ & )')&
+ & AERCS1,AERCS3,AERCS5,ALMAV,ECMNP,EDB,EDC,EDD,ETACUT,EVAP,FONT,&
+ & GWDAMP,GWDSE,GWDBC,GWDCD,&
+ & HUCOE,HUTIL,VCHRNK,VKARMN,SNNBCO,SPNBCO,SXNBCO,HOBST,&
+ & NPCLO1,NPCLO2,RCVEVAP,REVGSL,RTCAPE,GCOMOD,&
+ & UHDIFV,VZ0CM,XNBMAX,GALP,SENSL,TCA,TCT,TCW,&
+ & TURB,TVF,TYM,QSMIN,QSSC,BEDIFV,SCO,USDMLT,&
+ & GDDEVA,GDDSDE,GWDCCO,&
+ & HUCOE2,&
+ & TENTR,TENTRX,TUDGP,TDDGP,GRCVPP  
 WRITE(UNIT=KULOUT,FMT='('' USUPRC = '',E10.4,'' USURIC = '',E10.4 &
- &,'' QSNEBC = '',E10.4,'' QSNEBS = '',E10.4 &
- &,'' QSSUSC = '',E10.4,'' QSSUSS = '',E10.4 &
- &,'' QSUSXC = '',E10.4,'' QSUSXS = '',E10.4 &
- &,'' GCCSV  = '',E10.4,/&
- &,'' QXRAL  = '',E10.4 &
- &,'' QXRDEL = '',E10.4,'' QXRR   = '',E10.4,/&
- &,'' GWDLT  = '',E10.4,'' AHCLPV = '',E10.4,/&
- &,'' GCVADS = '',E10.4,'' GCVBETA= '',E10.4 &
- &,'' RICRLM = '',E10.4,'' XBLM   = '',E10.4 &
- &,'' XMINLM = '',E10.4,'' XMAXLM = '',E10.4 &
-     &)')&
- &USUPRC,USURIC,QSNEBC,QSNEBS,QSSUSC,QSSUSS,QSUSXC,QSUSXS,GCCSV,QXRAL &
- &,QXRDEL,QXRR,GWDLT,AHCLPV,GCVADS,GCVBETA,RICRLM,XBLM,XMINLM,XMAXLM
+ & ,'' QSNEBC = '',E10.4,'' QSNEBS = '',E10.4 &
+ & ,'' QSSUSC = '',E10.4,'' QSSUSS = '',E10.4 &
+ & ,'' QSUSXC = '',E10.4,'' QSUSXS = '',E10.4 &
+ & ,'' GCCSV  = '',E10.4,/&
+ & ,'' QXRAL  = '',E10.4 &
+ & ,'' QXRDEL = '',E10.4,'' QXRR   = '',E10.4,/&
+ & ,'' GWDLT  = '',E10.4,'' AHCLPV = '',E10.4,/&
+ & ,'' GCVADS = '',E10.4,'' GCVBETA= '',E10.4 &
+ & ,'' RICRLM = '',E10.4,'' XBLM   = '',E10.4 &
+ & ,'' XMINLM = '',E10.4,'' XMAXLM = '',E10.4 &
+ & )')&
+ & USUPRC,USURIC,QSNEBC,QSNEBS,QSSUSC,QSSUSS,QSUSXC,QSUSXS,GCCSV,QXRAL &
+ & ,QXRDEL,QXRR,GWDLT,AHCLPV,GCVADS,GCVBETA,RICRLM,XBLM,XMINLM,XMAXLM  
 WRITE(UNIT=KULOUT,FMT='('' XWSALM = '',E10.4,'' XWSBLM = '',E10.4 &
- &,'' GCVALFA= '',E10.4,'' GCVPSI = '',E10.4,'' GCVPSIE = '',E10.4 &
- &,'' USURICL= '',E10.4,'' USURICE= '',E10.4,/ &
- &,'' USURID= '',E10.4,'' USURIDE= '',E10.4,'' GCVNU= '',E10.4 &
- &,'' GCVMLT= '',E10.4,'' GPBLHK0= '',E10.4,'' GPBLHRA = '',E10.4 &
- &,'' UTILGUST= '',E10.4,'' RRGAMMA= '',E10.4,'' RRSCALE = '',E10.4 &
-     &)')&
- &XWSALM,XWSBLM,GCVALFA,GCVPSI,GCVPSIE,USURICL,USURICE,USURID,USURIDE,GCVNU,GCVMLT,GPBLHK0 &
- &,GPBLHRA,UTILGUST,RRGAMMA,RRSCALE
+ & ,'' GCVALFA= '',E10.4,'' GCVPSI = '',E10.4,'' GCVPSIE = '',E10.4 &
+ & ,'' USURICL= '',E10.4,'' USURICE= '',E10.4,/ &
+ & ,'' USURID= '',E10.4,'' USURIDE= '',E10.4,'' GCVNU= '',E10.4 &
+ & ,'' GCVMLT= '',E10.4,'' GPBLHK0= '',E10.4,'' GPBLHRA = '',E10.4 &
+ & ,'' UTILGUST= '',E10.4,'' RRGAMMA= '',E10.4,'' RRSCALE = '',E10.4 &
+ & )')&
+ & XWSALM,XWSBLM,GCVALFA,GCVPSI,GCVPSIE,USURICL,USURICE,USURID,USURIDE,GCVNU,GCVMLT,GPBLHK0 &
+ & ,GPBLHRA,UTILGUST,RRGAMMA,RRSCALE  
 WRITE(UNIT=KULOUT,FMT='('' RNEGAT == '',E10.4,'' RNLCURV = '',E10.4 &
-     &)') RNEGAT,RNLCURV
+ & )') RNEGAT,RNLCURV  
 
 !     ------------------------------------------------------------------
 
@@ -304,30 +306,29 @@ WRITE(UNIT=KULOUT,FMT='('' RNEGAT == '',E10.4,'' RNLCURV = '',E10.4 &
 
 IF (LMPHYS) THEN
 
-  IF(LCVRA.AND.((TUDGP /= _ZERO_.OR.TDDGP /= _ZERO_).AND..NOT.LCVCAS)) THEN
+  IF(LCVRA.AND.((TUDGP /= 0.0_JPRB.OR.TDDGP /= 0.0_JPRB).AND..NOT.LCVCAS)) THEN
     WRITE(UNIT=KULOUT,FMT='(A)') &
-     & 'INCONSISTENCY BETWEEN TUDGP, TDDGP AND LCVCAS!...'
+     & 'INCONSISTENCY BETWEEN TUDGP, TDDGP AND LCVCAS!...'  
     CALL ABOR1('TUDP<>0. OR TDDGP<>0. IMPLIES LCVCAS=T!...')
   ENDIF
 
-  IF(.NOT.LCVLIS.AND.GCVPSI /= _ZERO_) THEN
+  IF(.NOT.LCVLIS.AND.GCVPSI /= 0.0_JPRB) THEN
     WRITE(UNIT=KULOUT,FMT='(A)') 'INCONSISTENCY BETWEEN LCVLIS AND GCVPSI!...'
     CALL ABOR1('LCVLIS=F IMPLIES GCVPSI=0.!...')
   ENDIF
 
 ENDIF
 
-
 !*  Consistency check for simplified physics keys
 
 IF ((LMPHYS.OR.LSIMPH).AND.(LSMOOTHD.OR.LSMOOTHA)) THEN
 
-  IF(RNLCURV == _ZERO_) THEN
+  IF(RNLCURV == 0.0_JPRB) THEN
     WRITE(UNIT=KULOUT,FMT='(A)') 'SMOOTHING IN SIM. PH. BUT RNLCURV = ZERO'
     CALL ABOR1('PHYSICS AND SMOOTHING IMPLY RNLCURV /= ZERO')
   ENDIF
 
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUPHY0',1,ZHOOK_HANDLE)
 END SUBROUTINE SUPHY0

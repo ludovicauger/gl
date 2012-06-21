@@ -1,76 +1,17 @@
 SUBROUTINE GATHEREIGMD(PFGEGVNS,PFGEDVNS,PFGEGVND,PFGEDVND,&
-                       &PFGEGVNQ,PFGEDVNQ,PFGEGVNU,PFGEDVNU,&
-                       &PFGEGVNO3,PFGEDVNO3,LDOZJB)
-
-
-!**** *GATHEREIGMD*  - Gather partitioned eigenvectors to global form
-
-!     Purpose.
-!     --------
-!           Gather global versions of FGExxxx on each PE. Global
-!           versions are required to perform Jb calculations.
-
-!**   Interface.
-!     ----------
-!        *CALL* *GATHEREIGMD(...)
-
-!        Explicit arguments :
-!        --------------------
-!        PFGExxxx        : Local Eigenvector arrays  (input)
-
-!        Implicit arguments :
-!        --------------------
-!        None
-
-!     Method.
-!     -------
-!        See documentation
-
-!     Externals.
-!     ----------
-!        MPL_SEND, MPL_RECV  -  communication interface
-
-!     Reference.
-!     ----------
-!        ECMWF Research Department documentation of the IFS
-
-!     Author.
-!     -------
-!        Lars Isaksen *ECMWF*
-
-!     Modifications.
-!     --------------
-!        Original  : 98-01-01
-!        E. Holm   : 98-03-15 Ozone included (in call only).
-!        E. Holm   : 98-03-25 Ozone included in program.
-!        M.Hamrud   : 00-02-02  Removal of MYSENDV etc.
-!        D.Dent     : 00-09-01  MPE to MPL conversion
-!     ------------------------------------------------------------------
-
-
-
-#include "tsmbkind.h"
-
-USE YOMDIM   , ONLY : NSMAX    ,NUMP
-USE YOMCT0   , ONLY : NPRTRW
-USE YOMLAP   , ONLY : MYMS
-USE YOMMP    , ONLY : NPRCIDS  ,NUMPP    ,NPTRMS   ,NALLMS   ,&
-            &NCOMBFLEN,MYSETV,MYSETW
-USE YOMMPI   , ONLY : MREALT
-USE YOMTAG   , ONLY : MTAGEIGMD
-USE YOMJG    , ONLY : FGEDVNS  ,FGEGVNS  ,FGEDVNU  ,FGEGVNU  ,&
-            &FGEDVND  ,FGEGVND  ,FGEDVNQ  ,FGEGVNQ  ,FGEDVNO3 , &
-            &FGEGVNO3
+                        & PFGEGVNQ,PFGEDVNQ,PFGEGVNU,PFGEDVNU,&
+                        & PFGEGVNO3,PFGEDVNO3,LDOZJB)  
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE MPL_MODULE
-
-
-IMPLICIT NONE
-
-REAL_B,INTENT(IN)    :: PFGEGVNS (:,:), PFGEDVNS (:,:,:),&
-                      &PFGEGVND (:,:), PFGEDVND (:,:,:),&
-                      &PFGEGVNQ (:,:), PFGEDVNQ (:,:,:),&
-                      &PFGEGVNU (:,:), PFGEDVNU (:,:,:),&
-                      &PFGEGVNO3(:,:), PFGEDVNO3(:,:,:)
-
-LOGICAL,INTENT(IN)    :: LDOZJB 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFGEGVNS(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFGEDVNS(:,:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFGEGVND(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFGEDVND(:,:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFGEGVNQ(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFGEDVNQ(:,:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFGEGVNU(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFGEDVNU(:,:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFGEGVNO3(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFGEDVNO3(:,:,:) 
+LOGICAL           ,INTENT(IN)    :: LDOZJB 
 END SUBROUTINE GATHEREIGMD

@@ -22,6 +22,8 @@ METAPS
 # QSUB -lT 200
 # QSUB -lM 10Mw
 
+%include <step1.h>
+
 %include <config.h>
 %include <rcp.h>
 %include <trap.h>
@@ -36,11 +38,13 @@ oldwdir=$(NEWWDIR -$PERIOD_4D)
 if [[ -d $oldwdir ]] ; then
   cd $oldwdir
   ls -la
-  rm -f NAMLIS CONVIO* SCATIO* TOVSIO* bufr_cat ccma_cat ecma_cat \
+  rm -rf NAMLIS CONVIO* SCATIO* TOVSIO* bufr_cat ccma_cat ecma_cat \
         background* bl* fb* obs* reftraj*
-  rm -f ATOVIO* span* spfg*
+  rm -f ATOVIO* GEOSIO* REO3IO* span* spfg*
   rm -f ESF IOASS* NAMOB* OBSMAP RFL* RRE* SGS* SSMIIO* errgrib is_v*
+  rm -f WAMINPUT_* BNV* INV* SAR* SMC*
   rm -rf ECMA CCMA ecma_cat.fb
+  rm -rf Blacklist ECMA*
   cd ..
   rm -rf snow sst
 fi
@@ -70,3 +74,4 @@ while [[ $i -le $PERIOD_4D ]] ; do
 done
 
 %include <endt.h>
+%include <step2.h>

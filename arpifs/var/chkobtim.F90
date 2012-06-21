@@ -1,6 +1,5 @@
 SUBROUTINE CHKOBTIM(LDSLOT,KACTIM)
 
-
 !**** *CHKOBTIM* - Controls if an observation time slot is available.
 !                  (3D/4D VAR)
 
@@ -40,11 +39,13 @@ SUBROUTINE CHKOBTIM(LDSLOT,KACTIM)
 !        Original : 92-07-20
 !        Modified : 98-01-21 F.Veerse Remove RSTATI which is exclusively
 !                                     dedicated to the radiation scheme
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIMO  , ONLY : NOBTOTG, NACTIM
+USE YOMDIMO  , ONLY : NOBTOTG
 USE YOMCT0   , ONLY : LOBS
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : TSTEP
@@ -52,27 +53,23 @@ USE YOMECTAB , ONLY : NTSLOTNO, NTSLOTNOS, NTSLOTNOE, NTSLVSTST
 USE YOMVAR   , ONLY : NITER4D
 USE YOMLUN   , ONLY : NULOUT
 
-
 IMPLICIT NONE
 
+LOGICAL           ,INTENT(OUT)   :: LDSLOT 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KACTIM 
+LOGICAL :: LLFIRST
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KACTIM
+REAL(KIND=JPRB) :: ZSTATI
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY LOGICAL SCALARS
-LOGICAL LDSLOT
-
-!     LOCAL LOGICAL SCALARS
-LOGICAL LLFIRST
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZSTATI
+#include "obsprep.intfb.h"
 
 !      -----------------------------------------------------------
 
 !*       0.    Check if OBS run
 !              ----------------
 
+IF (LHOOK) CALL DR_HOOK('CHKOBTIM',0,ZHOOK_HANDLE)
 IF(.NOT.LOBS)      GO TO 200
 
 !*       1.    Check if timeslot(s) to be used with this timestep
@@ -91,9 +88,9 @@ IF(NTSLVSTST(KACTIM) == NSTEP ) THEN
   KACTIM    = KACTIM + 1
   IF (NITER4D == 0 ) THEN
     WRITE(UNIT=NULOUT,FMT='('' CHKOBTIM;'','' TIME SLOT NO. : '',I3 &
-     &,'' TO BE USED WITH TIME STEP (NSTEP) : '',I3 &
-     &,'' ; MODEL TIME (SINCE START) : '',F6.0)')&
-     &NTSLOTNO,NSTEP,ZSTATI
+     & ,'' TO BE USED WITH TIME STEP (NSTEP) : '',I3 &
+     & ,'' ; MODEL TIME (SINCE START) : '',F6.0)')&
+     & NTSLOTNO,NSTEP,ZSTATI  
   ENDIF
   IF(LOBS)      THEN
     CALL OBSPREP('V')
@@ -104,7 +101,6 @@ IF(NTSLVSTST(KACTIM) == NSTEP ) THEN
   ENDIF
 ENDIF
 
-
 !     ------------------------------------------------------------------
 
 !*       2.    End
@@ -112,5 +108,5 @@ ENDIF
 
 200 CONTINUE
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CHKOBTIM',1,ZHOOK_HANDLE)
 END SUBROUTINE CHKOBTIM

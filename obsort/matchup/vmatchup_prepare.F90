@@ -4,7 +4,7 @@ SUBROUTINE vmatchup_prepare(&
      &CMA_INPUT_ARRAY, CMA_INPUT_PTR,&
      &obs_vcma, dim1_obs, global_nobs)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMKEYS  , ONLY : JP_KEY_PTR,JP_KEY_LEN,JP_KEY_SEQNO,&
             &JP_KEY_OWNER_PROC, JP_KEY_PROC
@@ -18,11 +18,11 @@ USE YOMNUMC  , ONLY : NMDI
 IMPLICIT NONE
 
 
-INTEGER_M, intent(in) ::log_io,cmanobs,dim1_obs, global_nobs
+INTEGER(KIND=JPIM), intent(in) ::log_io,cmanobs,dim1_obs, global_nobs
 
-REAL_B,    intent(in) ::  CMA_INPUT_ARRAY(:)
-INTEGER_M, intent(in) ::  CMA_INPUT_PTR(:)
-INTEGER_M, intent(out)::  obs_vcma(dim1_obs, global_nobs)
+REAL(KIND=JPRB),    intent(in) ::  CMA_INPUT_ARRAY(:)
+INTEGER(KIND=JPIM), intent(in) ::  CMA_INPUT_PTR(:)
+INTEGER(KIND=JPIM), intent(out)::  obs_vcma(dim1_obs, global_nobs)
 
 ! === END OF INTERFACE BLOCK ===
 
@@ -30,8 +30,8 @@ INTERFACE
 #include "print_obs.h"
 END INTERFACE
 
-INTEGER_M :: j, i_ptrcma, report_len, seqno
-INTEGER_M :: number_of_obs, k_obs, root
+INTEGER(KIND=JPIM) :: j, i_ptrcma, report_len, seqno
+INTEGER(KIND=JPIM) :: number_of_obs, k_obs, root
 character(len=11) title(5)
 
 title(:) = ' '

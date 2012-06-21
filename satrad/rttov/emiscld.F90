@@ -1,7 +1,7 @@
 SUBROUTINE EMISCLD  & 
  ( knchpf, knpf, klev, ksat, kchan, kprof, ilsm, pangle,  &
    pt, pclfr, pqlwp, pqiwp, pap, paph, pcldemis )
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 !
 ! Description:
@@ -31,52 +31,52 @@ SUBROUTINE EMISCLD  &
 !
 ! Subroutine arguments
 !
- INTEGER_M, INTENT(in) :: knchpf         ! number of output radiances
- INTEGER_M, INTENT(in) :: knpf           ! number of profiles
- INTEGER_M, INTENT(in) :: klev           ! number of vertical levels
- INTEGER_M, INTENT(in) :: ksat           ! satellite index (see RTTVI)
- INTEGER_M, INTENT(in), DIMENSION(knpf)   :: ilsm    ! land-sea mask (1 == sea)
- INTEGER_M, INTENT(in), DIMENSION(knchpf) :: kchan   ! channel indices 
- INTEGER_M, INTENT(in), DIMENSION(knchpf) :: kprof   ! profile indices
- REAL_B, INTENT(in), DIMENSION(knpf)      :: pangle  ! satellite zenith angle (deg)
- REAL_B, INTENT(in), DIMENSION(knpf,klev) :: pt      ! temperature profile
- REAL_B, INTENT(in), DIMENSION(knpf,klev) :: pclfr   ! cloud cover profile
- REAL_B, INTENT(in), DIMENSION(knpf,klev) :: pqlwp   ! liquid cloud content profile
- REAL_B, INTENT(in), DIMENSION(knpf,klev) :: pqiwp   ! ice cloud content profile
- REAL_B, INTENT(in), DIMENSION(knpf,klev) :: pap     ! level pressures (hPa) 
- REAL_B, INTENT(in), DIMENSION(knpf,klev+1) :: paph  ! half-level pressures (hPa) 
+ INTEGER(KIND=JPIM), INTENT(in) :: knchpf         ! number of output radiances
+ INTEGER(KIND=JPIM), INTENT(in) :: knpf           ! number of profiles
+ INTEGER(KIND=JPIM), INTENT(in) :: klev           ! number of vertical levels
+ INTEGER(KIND=JPIM), INTENT(in) :: ksat           ! satellite index (see RTTVI)
+ INTEGER(KIND=JPIM), INTENT(in), DIMENSION(knpf)   :: ilsm    ! land-sea mask (1 == sea)
+ INTEGER(KIND=JPIM), INTENT(in), DIMENSION(knchpf) :: kchan   ! channel indices 
+ INTEGER(KIND=JPIM), INTENT(in), DIMENSION(knchpf) :: kprof   ! profile indices
+ REAL(KIND=JPRB), INTENT(in), DIMENSION(knpf)      :: pangle  ! satellite zenith angle (deg)
+ REAL(KIND=JPRB), INTENT(in), DIMENSION(knpf,klev) :: pt      ! temperature profile
+ REAL(KIND=JPRB), INTENT(in), DIMENSION(knpf,klev) :: pclfr   ! cloud cover profile
+ REAL(KIND=JPRB), INTENT(in), DIMENSION(knpf,klev) :: pqlwp   ! liquid cloud content profile
+ REAL(KIND=JPRB), INTENT(in), DIMENSION(knpf,klev) :: pqiwp   ! ice cloud content profile
+ REAL(KIND=JPRB), INTENT(in), DIMENSION(knpf,klev) :: pap     ! level pressures (hPa) 
+ REAL(KIND=JPRB), INTENT(in), DIMENSION(knpf,klev+1) :: paph  ! half-level pressures (hPa) 
                                                    !  1 == top-of-the-atmos.
 !
- REAL_B, INTENT(out), DIMENSION(knchpf,klev) :: pcldemis ! cloud emissivity
+ REAL(KIND=JPRB), INTENT(out), DIMENSION(knchpf,klev) :: pcldemis ! cloud emissivity
 !
 ! Local parameters:
 !
- INTEGER_M, PARAMETER            :: nvalebcu = 20
- REAL_B, PARAMETER               :: rtt=273.16
- REAL_B, PARAMETER               :: rgp = 8.314510, rm = .0289644
- REAL_B, PARAMETER               :: repsc=1.e-12
- REAL_B, PARAMETER               :: rtice=rtt-23.
+ INTEGER(KIND=JPIM), PARAMETER            :: nvalebcu = 20
+ REAL(KIND=JPRB), PARAMETER               :: rtt=273.16
+ REAL(KIND=JPRB), PARAMETER               :: rgp = 8.314510, rm = .0289644
+ REAL(KIND=JPRB), PARAMETER               :: repsc=1.e-12
+ REAL(KIND=JPRB), PARAMETER               :: rtice=rtt-23.
 !
 ! Local scalars:
 !
- INTEGER_M                       :: jc, jk, jl, jo, ido, idp, idq
- REAL_B                          :: zomega, zfreq
- REAL_B                          :: zlwgkg, ziwgkg, ztempc, zdp, p1, p2
- REAL_B                          :: zmsaiu, zdom, zmin, zmultl
- REAL_B                          :: zdz, zodw, zodi, zhelp, zbeta
- REAL_B                          :: fac1, fac2, fac3, fac4, fac5, fac6
- REAL_B                          :: eps0, eps1, eps2, fp, fs, theta
- REAL_B                          :: a, b, tk
- REAL_B                          :: zeps_r, zeps_i
+ INTEGER(KIND=JPIM)                       :: jc, jk, jl, jo, ido, idp, idq
+ REAL(KIND=JPRB)                          :: zomega, zfreq
+ REAL(KIND=JPRB)                          :: zlwgkg, ziwgkg, ztempc, zdp, p1, p2
+ REAL(KIND=JPRB)                          :: zmsaiu, zdom, zmin, zmultl
+ REAL(KIND=JPRB)                          :: zdz, zodw, zodi, zhelp, zbeta
+ REAL(KIND=JPRB)                          :: fac1, fac2, fac3, fac4, fac5, fac6
+ REAL(KIND=JPRB)                          :: eps0, eps1, eps2, fp, fs, theta
+ REAL(KIND=JPRB)                          :: a, b, tk
+ REAL(KIND=JPRB)                          :: zeps_r, zeps_i
 !
 ! Local arrays:
 !
- INTEGER_M, DIMENSION(knchpf)     :: ind
- REAL_B, DIMENSION(knpf)         :: zradlp, zradip
- REAL_B, DIMENSION(knpf,klev)    :: zdzst
- REAL_B, DIMENSION(knpf)         :: zflwp, zfiwp, zlwc, ziwc
- REAL_B, DIMENSION(knpf)         :: zmsalu, zview 
- REAL_B, DIMENSION(nvalebcu)     :: zebcuom, zebcual, zebcuga
+ INTEGER(KIND=JPIM), DIMENSION(knchpf)     :: ind
+ REAL(KIND=JPRB), DIMENSION(knpf)         :: zradlp, zradip
+ REAL(KIND=JPRB), DIMENSION(knpf,klev)    :: zdzst
+ REAL(KIND=JPRB), DIMENSION(knpf)         :: zflwp, zfiwp, zlwc, ziwc
+ REAL(KIND=JPRB), DIMENSION(knpf)         :: zmsalu, zview 
+ REAL(KIND=JPRB), DIMENSION(nvalebcu)     :: zebcuom, zebcual, zebcuga
  LOGICAL, DIMENSION(knchpf)     :: lir, lmw
 
 !

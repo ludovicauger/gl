@@ -3,12 +3,12 @@ SUBROUTINE cma2cma(log_io,&
     &ddrlength,&
     &error_code)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in) :: log_io
-INTEGER_M, intent(in) :: input, output
-INTEGER_M, intent(in) :: ddrlength
-INTEGER_M, intent(out):: error_code
+INTEGER(KIND=JPIM), intent(in) :: log_io
+INTEGER(KIND=JPIM), intent(in) :: input, output
+INTEGER(KIND=JPIM), intent(in) :: ddrlength
+INTEGER(KIND=JPIM), intent(out):: error_code
 END SUBROUTINE cma2cma

@@ -1,11 +1,11 @@
 SUBROUTINE CPREP4(CDCONF,LDOVER)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULFPOS  ,NPPPSH
-USE YOMCT0   , ONLY : CFPNCF   ,LFPART2  ,LFDBOP   ,LELAM    ,LARPEGEF ,NPROC
-USE YOMFPC   , ONLY : CFPFMT   ,NFPINCR
+USE YOMCT0   , ONLY : CFPNCF   ,LFPART2  ,LFDBOP   ,LARPEGEF ,NPROC
+USE YOMFPC   , ONLY :    NFPINCR
 USE YOMCT3   , ONLY : NSTEP
 USE YOMOP    , ONLY : LINC     ,NFDBREF  ,CFNPL
 USE YOMDYN   , ONLY : TSTEP
@@ -57,29 +57,35 @@ USE MPL_MODULE
 !        R. El Khatib : 01-08-07 Pruning options
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
-
 
 IMPLICIT NONE
 
 ! * DUMMY:
-CHARACTER*9,INTENT(INOUT) :: CDCONF
-LOGICAL,INTENT(OUT)       :: LDOVER
-
+CHARACTER(LEN=9)  ,INTENT(INOUT) :: CDCONF 
+LOGICAL           ,INTENT(OUT)   :: LDOVER 
 !     ------------------------------------------------------------------
 
 ! * EXTERNAL INTEGER FUNCTIONS:
-INTEGER_M, EXTERNAL :: ICLOSEFDB
+INTEGER(KIND=JPIM), EXTERNAL :: ICLOSEFDB
 
-! * LOCAL CHARACTER SCALARS:
-CHARACTER*16 CLLEC
+CHARACTER (LEN = 16) ::  CLLEC
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: IFILE, IINC, INFILE, IOS, ISTAT, ISTEP, IREP, INBARI
+INTEGER(KIND=JPIM) :: IFILE, IINC, INFILE, IOS, ISTAT, ISTEP, IREP, INBARI
 
-! * LOCAL LOGICAL SCALARS:
-LOGICAL LLEXIST
+LOGICAL :: LLEXIST
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "cnt0.intfb.h"
+#include "dynfpos.intfb.h"
+#include "freemem.intfb.h"
+#include "gridfpos.intfb.h"
+#include "stepo.intfb.h"
+#include "sualspa.intfb.h"
+#include "suinif.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -88,6 +94,7 @@ LOGICAL LLEXIST
 
 !       1.0  CONTROL IF POST-PROCESSING IS OVER
 
+IF (LHOOK) CALL DR_HOOK('CPREP4',0,ZHOOK_HANDLE)
 ISTEP=NSTEP
 IF (LINC) THEN
   IINC=NINT(REAL(ISTEP,JPRB)*TSTEP/3600._JPRB)
@@ -99,7 +106,7 @@ IF(MYPROC == 1) THEN
   REWIND(NULFPOS)
   INFILE=-9999999
   READ(NULFPOS,'(I4.4)',ERR=101,END=101,IOSTAT=IOS) INFILE
-101 CONTINUE
+  101 CONTINUE
   IF (IOS > 0) THEN
     CALL ABOR1 ('INTERNAL ERROR ON FILE')
   ELSEIF(IOS < 0) THEN
@@ -128,11 +135,11 @@ IF (NFPCT0 /= 0) THEN
     ENDIF
     IF (LARPEGEF) THEN
       INQUIRE(FILE=CFNPL,EXIST=LLEXIST)
-        IF (LLEXIST) THEN
+      IF (LLEXIST) THEN
 !       Remove file properly
         CLLEC='CADRE.INTERIM'
         CALL FAITOU(IREP,NPPPSH,.TRUE.,CFNPL,'OLD',.TRUE.,.TRUE.,1,1,INBARI,&
-         &CLLEC)
+         & CLLEC)  
         CALL LFIMST(IREP,NPPPSH,.FALSE.)
         CALL FAIRME(IREP,NPPPSH,'DELETE')
       ENDIF
@@ -142,9 +149,9 @@ IF (NFPCT0 /= 0) THEN
 
     IF (NFPINCR == 1) THEN
 !           1st horizontal interpolation with bogussed state (increment=+1.)
-      FPINCR=+_ONE_
+      FPINCR=+1.0_JPRB
       WRITE(NULOUT,FMT='('' NFPCT0 = '',I2,'' FPINCR = '',F4.1)')&
-       &NFPCT0, FPINCR
+       & NFPCT0, FPINCR  
     ENDIF
     CALL GRIDFPOS(.TRUE.,.TRUE.,.FALSE.)
     CALL DYNFPOS(CDCONF,.FALSE.)
@@ -154,9 +161,9 @@ IF (NFPCT0 /= 0) THEN
 !           2nd horizontal interpolation with boundary conditions (increment=-1.)
       NFPCT0=NFPCT0+1
       IF (NFPCT0 == -1) THEN
-        FPINCR=-_ONE_
+        FPINCR=-1.0_JPRB
         WRITE(NULOUT,FMT='('' NFPCT0 = '',I2,'' FPINCR = '',&
-         &F4.1)') NFPCT0, FPINCR
+         & F4.1)') NFPCT0, FPINCR  
         IF (.NOT.ALLOCATED(SPA3)) THEN
           CALL SUALSPA
         ENDIF
@@ -187,6 +194,7 @@ IF (NFPCT0 /= 0) THEN
     LFPART2=NFPCT0 == 0
   ELSE
     CDCONF(1:1)='0'
+    IF (LHOOK) CALL DR_HOOK('CPREP4',1,ZHOOK_HANDLE)
     RETURN
   ENDIF
 ELSE
@@ -223,5 +231,5 @@ ELSE
 ENDIF
 
 !     ------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CPREP4',1,ZHOOK_HANDLE)
 END SUBROUTINE CPREP4

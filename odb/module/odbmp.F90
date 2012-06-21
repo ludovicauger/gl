@@ -1,5 +1,5 @@
 MODULE odbmp
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE str, only : sadjustl, sadjustr
 
@@ -12,17 +12,17 @@ PRIVATE
 #define CTRIM(x) x
 #endif
 
-INTEGER_M, parameter :: ntree = 2
+INTEGER(KIND=JPIM), parameter :: ntree = 2
 
-INTEGER_M, parameter :: Success = 0
+INTEGER(KIND=JPIM), parameter :: Success = 0
 
-INTEGER_M, parameter :: rootPE = 1
-INTEGER_M, parameter :: comm = 0
-INTEGER_M, parameter :: sync = 0
-INTEGER_M, parameter :: block = 0
+INTEGER(KIND=JPIM), parameter :: rootPE = 1
+INTEGER(KIND=JPIM), parameter :: comm = 0
+INTEGER(KIND=JPIM), parameter :: sync = 0
+INTEGER(KIND=JPIM), parameter :: block = 0
 
-INTEGER_M :: ODBMP_nproc  = 0
-INTEGER_M :: ODBMP_myproc = 0
+INTEGER(KIND=JPIM) :: ODBMP_nproc  = 0
+INTEGER(KIND=JPIM) :: ODBMP_myproc = 0
 logical :: mp_trace = .FALSE.
 
 INTERFACE ODBMP_global
@@ -80,11 +80,11 @@ CHARACTER(LEN=*),INTENT(IN) :: C
 CHARACTER*10 CTIME
 LOGICAL, SAVE :: FIRST_CALL = .TRUE.
 LOGICAL, SAVE :: FIRST_TIME = .TRUE.
-INTEGER_M, SAVE :: HELBER_ON = 0
-REAL_B, SAVE :: LAST = 0
-INTEGER_M, SAVE :: MONITOR = 999
-REAL_B THIS, DELTA
-INTEGER_M HH, MM
+INTEGER(KIND=JPIM), SAVE :: HELBER_ON = 0
+REAL(KIND=JPRB), SAVE :: LAST = 0
+INTEGER(KIND=JPIM), SAVE :: MONITOR = 999
+REAL(KIND=JPRB) THIS, DELTA
+INTEGER(KIND=JPIM) HH, MM
 IF (FIRST_CALL) THEN
   CALL ODBMP_init(LDsync=.FALSE.)
   CALL UTIL_IGETENV('ODB_HELBER', 0, HELBER_ON)
@@ -115,8 +115,8 @@ ENDIF
 END SUBROUTINE ODBMP_HELBER
 
 FUNCTION ODBMP_physproc(x) RESULT(physproc)
-INTEGER_M, intent(in) :: x
-INTEGER_M :: physproc
+INTEGER(KIND=JPIM), intent(in) :: x
+INTEGER(KIND=JPIM) :: physproc
 !physproc = min(max(1,mod(x-1,ODBMP_nproc)+1),ODBMP_nproc)
 physproc = mod(x-1,ODBMP_nproc)+1
 END FUNCTION ODBMP_physproc
@@ -128,9 +128,9 @@ FUNCTION ODBMP_setup_exchange(opponent, start_proc) &
 !   messages with pairs of processors simultaneously
 USE MPL_MODULE
 implicit none
-INTEGER_M, intent(out) :: opponent(:)
-INTEGER_M, intent(in), OPTIONAL :: start_proc
-INTEGER_M :: k, n, istart_proc
+INTEGER(KIND=JPIM), intent(out) :: opponent(:)
+INTEGER(KIND=JPIM), intent(in), OPTIONAL :: start_proc
+INTEGER(KIND=JPIM) :: k, n, istart_proc
 
 CALL MPL_TOUR_TABLE(opponent,KEVEN=n)
 
@@ -159,11 +159,11 @@ END SUBROUTINE ODBMP_trace
 FUNCTION ODBMP_locking(lockid, onoff) RESULT(rc)
 USE MPL_MODULE
 implicit none
-INTEGER_M, intent(in) :: lockid, onoff
-INTEGER_M rc, info(2), i
-INTEGER_M, parameter :: maxlocks = 64
+INTEGER(KIND=JPIM), intent(in) :: lockid, onoff
+INTEGER(KIND=JPIM) rc, info(2), i
+INTEGER(KIND=JPIM), parameter :: maxlocks = 64
 logical, save :: locks(0:maxlocks) = (/(.FALSE., i=0,maxlocks)/)
-INTEGER_M id
+INTEGER(KIND=JPIM) id
 rc = 0
 if (onoff /= -1) then
   id = lockid
@@ -207,11 +207,11 @@ USE MPL_MODULE
 implicit none
 character(len=*), intent(in) :: routine
 character(len=*), intent(in), optional :: s
-INTEGER_M,          intent(in), optional :: code
+INTEGER(KIND=JPIM),          intent(in), optional :: code
 logical,          intent(in), optional :: really_abort
 logical do_abort
 character(len=20) errwarn
-INTEGER_M :: idummy
+INTEGER(KIND=JPIM) :: idummy
 
 errwarn = '*** Error'
 do_abort = .TRUE.
@@ -255,7 +255,7 @@ SUBROUTINE ODBMP_init(LDsync)
 USE MPL_MODULE
 implicit none
 logical, intent(in), optional :: LDsync
-INTEGER_M :: rc
+INTEGER(KIND=JPIM) :: rc
 logical, save :: first_time = .TRUE.
 if (first_time) then
   CALL mpl_init
@@ -275,8 +275,8 @@ END SUBROUTINE ODBMP_init
 FUNCTION ODBMP_end() RESULT(rc)
 USE MPL_MODULE
 implicit none
-INTEGER_M :: rc
-INTEGER_M, parameter :: iperform = 1
+INTEGER(KIND=JPIM) :: rc
+INTEGER(KIND=JPIM), parameter :: iperform = 1
 if (mp_trace) then
   CALL cODB_trace(-1, 2,'ODBMP_end',iperform, 1)
 endif
@@ -288,8 +288,8 @@ END FUNCTION ODBMP_end
 SUBROUTINE ODBMP_sync(where)
 USE MPL_MODULE
 implicit none
-INTEGER_M, intent(in), optional :: where
-INTEGER_M :: rc, trace_data(2), trace_len
+INTEGER(KIND=JPIM), intent(in), optional :: where
+INTEGER(KIND=JPIM) :: rc, trace_data(2), trace_len
 !      write(0,*)'ODBMP_sync: On PE#',ODBMP_myproc
 if (ODBMP_nproc > 1) then
   if (mp_trace) then
@@ -311,12 +311,12 @@ END SUBROUTINE ODBMP_sync
 FUNCTION ODBMP_testready(with) RESULT(is_ready)
 USE MPL_MODULE
 implicit none
-INTEGER_M, intent(in) :: with
-INTEGER_M :: rc
-INTEGER_M, parameter :: msgtag = 1996
-INTEGER_M, parameter :: msglen = 1
-INTEGER_M :: target, msg, info(4)
-INTEGER_M :: recv_count, recv_from, recv_tag
+INTEGER(KIND=JPIM), intent(in) :: with
+INTEGER(KIND=JPIM) :: rc
+INTEGER(KIND=JPIM), parameter :: msgtag = 1996
+INTEGER(KIND=JPIM), parameter :: msglen = 1
+INTEGER(KIND=JPIM) :: target, msg, info(4)
+INTEGER(KIND=JPIM) :: recv_count, recv_from, recv_tag
 logical is_ready
 
 is_ready = .TRUE.

@@ -1,12 +1,13 @@
 SUBROUTINE SPCHAD(CDCONF)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NCONF
 USE YOMDYN   , ONLY : TDT
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCT2   , ONLY : NSTOP2
-USE YOMLCZ   , ONLY : LFORCE   ,RSPFORCE
+USE YOMLCZ   , ONLY : LFORCE   ,YSPFORCE
 USE CONTROL_VECTORS
 
 #ifdef DOC
@@ -36,7 +37,6 @@ USE CONTROL_VECTORS
 !     ----------  
 !                  SPC2MAD         - spectral space computations - 2D
 
-
 !                  Called by STEPOAD.
 
 !     Reference.
@@ -59,21 +59,25 @@ USE CONTROL_VECTORS
 !        D. Paradis : 96-10-17 Splitting spcdm in spcdmsi and spcdmhd
 !        L. Isaksen : 96-12-12 Merge Message Passing with SH-memory
 !        D. Dent    : 97-10-02 - replace SECOND by USER_CLOCK
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 ! * DUMMY:
-CHARACTER*1,INTENT(IN) :: CDCONF
-
+CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 !     ------------------------------------------------------------------
 
 ! * LOCAL TYPE "control vector" VARIABLES:
-TYPE(control_vector) :: ZVAGR
+TYPE(control_vector) :: YL_ZVAGR
 
-! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LL2D
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "cainin.intfb.h"
+#include "spc2mad.intfb.h"
+#include "spcmad.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -82,6 +86,7 @@ LOGICAL :: LL2D
 
 !        1.1  Spectral computations multitasked on M (SPCMAD or SPC2MAD).
 
+IF (LHOOK) CALL DR_HOOK('SPCHAD',0,ZHOOK_HANDLE)
 LL2D= NCONF/100 == 2 .OR. NCONF/10 == 42 .OR. NCONF/10 == 52
 
 IF (LL2D) THEN
@@ -90,14 +95,14 @@ ELSE
   CALL SPCMAD(CDCONF)
 ENDIF
 IF(LFORCE) THEN
-  IF(NSTEP==NSTOP2-1) RSPFORCE=_ZERO_
-  CALL ALLOCATE_CTLVEC(ZVAGR)
-  CALL CAININ(ZVAGR)
-  RSPFORCE%data = TDT * ZVAGR%data + RSPFORCE%data
-  CALL DEALLOCATE_CTLVEC(ZVAGR)
+  IF(NSTEP==NSTOP2-1) YSPFORCE=0.0_JPRB
+  CALL ALLOCATE_CTLVEC(YL_ZVAGR)
+  CALL CAININ(YL_ZVAGR)
+  YSPFORCE%data = TDT * YL_ZVAGR%data + YSPFORCE%data
+  CALL DEALLOCATE_CTLVEC(YL_ZVAGR)
 ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SPCHAD',1,ZHOOK_HANDLE)
 END SUBROUTINE SPCHAD

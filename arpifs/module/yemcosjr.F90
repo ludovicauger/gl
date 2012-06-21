@@ -1,7 +1,6 @@
 MODULE YEMCOSJR
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -15,8 +14,7 @@ SAVE
 ! FUVB(2,.,.)  :  1 IF VALUE TO BE CONSIDERED FOR THE MINIMIZATION
 !                 0 IF NOT
 
-REAL_B,ALLOCATABLE:: FUVB(:,:,:)
-
+REAL(KIND=JPRB),ALLOCATABLE:: FUVB(:,:,:)
 
 !     ------------------------------------------------------------------
 END MODULE YEMCOSJR

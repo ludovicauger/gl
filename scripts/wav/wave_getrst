@@ -1,5 +1,5 @@
 :
-#wave_getrst version:  20010703
+#wave_getrst version:  20020111
 set -euxv
 ########################################################################
 #                                                                      #
@@ -51,6 +51,12 @@ lprocspec=no
 lfdbioout=F
 stream=$INISTREAM
 
+oc_stream=${OC_STREAM:=none}
+if [[ $oc_stream = @('seas'|'mofc') ]] ;then
+ stream=$oc_stream
+fi
+
+
 while getopts c:x:t:d:h:p:r:if option
 do
   case $option in
@@ -95,6 +101,19 @@ wnstream=1045
 [[ $STREAM = SCDA ]] && wnstream=1027
 [[ $STREAM = MAED ]] && wnstream=1083
 
+
+if [[ $oc_stream = 'seas' ]] ;then 
+ wstream=wasf
+ nstream=1090
+ wnstream=1082
+fi
+
+if [[ $oc_stream = 'mofc' ]] ;then
+ wstream=wamf
+ nstream=1093
+ wnstream=1095
+fi
+
 if [[ $WAMRESOL = medite25 ]] ; then
   if [[ $class = od && $expver = 0001 && \
                        ${date}${hour} -le $date_medite25 ]] ; then
@@ -104,7 +123,11 @@ if [[ $WAMRESOL = medite25 ]] ; then
     echo ' Please restart your experiment with the cold start option on' 
     echo ' ' 
     set -vx
-    exit 1
+    if [[ $oc_stream = @('seas'|'mofc') ]] ;then
+     old_ops=no
+    else
+     exit 1
+    fi
   else
     old_ops=no
   fi
@@ -115,7 +138,11 @@ else
     echo ' initial spectra will be of the old type. It must be converted'
     echo ' to the new type. convert_grbspec will be called for that purpose'
     set -vx
-    old_ops=yes
+    if [[ $oc_stream = @('seas'|'mofc') ]] ;then
+     old_ops=no
+    else
+     old_ops=yes
+    fi
   else
     old_ops=no
   fi
@@ -141,6 +168,19 @@ if [[ $wave_type = fg ]] ; then
 fi
 
 fnamedate=$validtime
+#=======================================================================
+# Make some additional request statements for stream SEAS:
+#=======================================================================
+
+if [[ $oc_stream = @('seas'|'mofc') ]] ; then
+  mars_system="SYSTEM=$OCSYSTEM,"
+  mars_method="METHOD=$OCMETHOD,"
+  mars_number="NUMBER=0,"
+else
+  mars_system=""
+  mars_method=""
+  mars_number=""
+fi
 
 #=======================================================================
 # Date and type in GRIB header : always reset to type=an and to validity time .
@@ -161,7 +201,28 @@ else
   cltype=$GRIBCLASS
 fi
 # (16)=0 means step=0, (39)=2 means type=an
+if [[ $oc_stream = @('seas'|'mofc') ]] ; then
 cat  >nam_chhea  <<EOF
+    &USHEAD
+      IUSEC1(10)=$year,
+      IUSEC1(11)=$month,
+      IUSEC1(12)=$day,
+      IUSEC1(13)=$vhour,
+      IUSEC1(21)=$cent,
+      IUSEC1(16)=0,
+      IUSEC1(37)=15,
+      IUSEC1(38)=$cltype,
+      IUSEC1(39)=2,
+      IUSEC1(40)=$nstream,
+      CNMEXP='$EXPVER',
+      IUSEC1(42)=0,
+      IUSEC1(43)=0,
+      IUSEC1(44)=$OCSYSTEM
+      IUSEC1(45)=$OCMETHOD,
+    /
+EOF
+else
+ cat  >nam_chhea  <<EOF
     &USHEAD
       IUSEC1(10)=$year,
       IUSEC1(11)=$month,
@@ -172,10 +233,11 @@ cat  >nam_chhea  <<EOF
       IUSEC1(38)=$cltype,
       IUSEC1(39)=2,
       IUSEC1(40)=$nstream,
-      IUSEC1(41)=$EXPVER,
+      CNMEXP='$EXPVER',
     /
 EOF
 
+fi
 cat  >nam_chhea_w  <<EOF
     &USHEAD
       IUSEC1(10)=$year,
@@ -187,7 +249,7 @@ cat  >nam_chhea_w  <<EOF
       IUSEC1(38)=$cltype,
       IUSEC1(39)=2,
       IUSEC1(40)=$wnstream,
-      IUSEC1(41)=$EXPVER,
+      CNMEXP='$EXPVER',
     /
 EOF
 
@@ -386,6 +448,9 @@ EOF
       TIME=$wave_hour,
       DATE=$wave_date,
       DOMAIN=${domain},
+      $mars_system
+      $mars_method
+      $mars_number
       TARGET="grib_in"
 EOF
 
@@ -409,14 +474,17 @@ fi
 #   Change grib headers from type 'fc' to type 'an'
 
 if [[ $wave_type = fc ]] ; then
-  changeGrib  nam_chhea_w  grib_in  $WDIR/${sfilename}
+  modify_grib  -n nam_chhea_w  -i grib_in  -o $WDIR/${sfilename}
   rm -f grib_in
 elif [[ $lprocspec = yes ]] ; then
-  changeGrib  nam_chhea_w  grib_in  grib_out
+  modify_grib  -n nam_chhea_w  -i grib_in  -o $WDIR/${sfilename}
   if [[ $lfdbioout = T ]] ; then 
-    makedb  -v $EXPVER  -c $CLASS  grib_out
+    if [[ $oc_stream = @('seas'|'mofc') ]] ; then
+      makedb  -s seas -v $EXPVER  -c $CLASS  $WDIR/${sfilename}
+    else
+      makedb  -v $EXPVER  -c $CLASS  $WDIR/${sfilename}
+    fi
   fi
-  mv grib_out $WDIR/${sfilename}
   rm -f grib_in
 else
   mv grib_in $WDIR/${sfilename}
@@ -444,6 +512,9 @@ mars <<EOF
   DOMAIN=${domain},
   $grid_par
   $ar_par
+  $mars_system
+  $mars_method
+  $mars_number
   TARGET="cdwavein"
 EOF
 
@@ -466,18 +537,20 @@ fi
 
 #   Change grib headers from type 'fc' to type 'an'
 if [[ $wave_type = fc ]] ; then
-  changeGrib  nam_chhea_w  cdwavein  grib_out
-  mv grib_out cdwavein 
+  modify_grib  -n nam_chhea_w  -i cdwavein  -o $ADIR/$cdfilename
 #   Change grib headers to EXPVER and CLASS 
 elif [[ $lprocspec = yes ]] ; then
-  changeGrib  nam_chhea_w  cdwavein  grib_out
+  modify_grib  -n nam_chhea_w  -i cdwavein  -o $ADIR/$cdfilename
   if [[ $lfdbioout = T ]] ; then 
-    makedb  -v $EXPVER  -c $CLASS  grib_out
+    if [[ $oc_stream = @('seas'|'mofc') ]] ; then
+      makedb  -s seas -v $EXPVER  -c $CLASS  $ADIR/$cdfilename
+    else
+      makedb  -v $EXPVER  -c $CLASS  $ADIR/$cdfilename
+    fi
   fi
-  mv grib_out cdwavein 
+else
+  mv cdwavein $ADIR/$cdfilename
 fi
-
-mv cdwavein $ADIR/$cdfilename
 
 #
 # forcing wind speed as modified by the wave model analysis
@@ -502,6 +575,9 @@ if [[ $old_ops = no ]] ; then
       DOMAIN=${domain},
       $grid_par
       $ar_par
+      $mars_system
+      $mars_method
+      $mars_number
       TARGET="grib_in"
 EOF
 
@@ -525,13 +601,16 @@ EOF
   #   Change grib headers to EXPVER and CLASS
 
   if [[ $wave_type = fc ]] ; then
-    changeGrib  nam_chhea_w  grib_in  $ADIR/$ufilename
+    modify_grib  -n nam_chhea_w  -i grib_in  -o $ADIR/$ufilename
   elif [[ $lprocspec = yes ]] ; then
-    changeGrib  nam_chhea_w  grib_in  grib_out
+    modify_grib  -n nam_chhea_w  -i grib_in  -o $ADIR/$ufilename
     if [[ $lfdbioout = T ]] ; then 
-      makedb  -v $EXPVER  -c $CLASS  grib_out
+     if [[ $oc_stream = @('seas'|'mofc') ]] ; then
+      makedb  -s seas -v $EXPVER  -c $CLASS  $ADIR/$ufilename
+     else
+      makedb  -v $EXPVER  -c $CLASS  $ADIR/$ufilename
+     fi
     fi
-    mv grib_out $ADIR/$ufilename
   else
     mv grib_in $ADIR/$ufilename
   fi
@@ -571,19 +650,26 @@ mars <<EOF
     TIME=$hour,
     DATE=$date,
     DOMAIN=${domain},
+    $mars_system
+    $mars_method
+    $mars_number
     TARGET="grib_in"
 EOF
 
 #   Change grib headers from type 'fg' to type 'an'
 if [[ $type = fg ]] ; then
-  changeGrib  nam_chhea  grib_in  $ADIR/$windfilename
+  modify_grib  -n nam_chhea  -i grib_in  -o $ADIR/$windfilename
 #   Change grib headers to EXPVER and CLASS 
 elif [[ $lprocspec = yes ]] ; then
-  changeGrib  nam_chhea  grib_in  grib_out
+  modify_grib  -n nam_chhea  -i grib_in  -o $ADIR/$windfilename
+
   if [[ $lfdbioout = T ]] ; then 
-    makedb  -v $EXPVER  -c $CLASS  grib_out
-  fi
-  mv grib_out $ADIR/$windfilename
+   if [[ $oc_stream = @('seas'|'mofc') ]] ; then
+      makedb  -s seas -v $EXPVER  -c $CLASS  $ADIR/$windfilename
+    else
+      makedb  -v $EXPVER  -c $CLASS  $ADIR/$windfilename
+    fi
+  fi 
 else
   mv grib_in $ADIR/$windfilename
 fi

@@ -1,6 +1,6 @@
       SUBROUTINE AMSU_SFC (CTHETA, ID_LS, T_S, TB_OBS, ID_SFC, F_ICE, LWP, E_RET, TB_DEP)
 
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 
 !* AMSU surface identification from R. Ferraro et al.
 !* (http://psbsgi1.nesdis.noaa.gov:8080/PSB/IMAGES/mspps/mspps.html)
@@ -32,10 +32,10 @@
       
       IMPLICIT NONE
       
-      REAL_B CTHETA, T_S, TB_OBS (NFREQ), E_RET (NFREQ), F_ICE, LWP
-      REAL_B TB_DEP (NFREQ), E_MOD (NFREQ,NSFC)
+      REAL(KIND=JPRB) CTHETA, T_S, TB_OBS (NFREQ), E_RET (NFREQ), F_ICE, LWP
+      REAL(KIND=JPRB) TB_DEP (NFREQ), E_MOD (NFREQ,NSFC)
 
-      INTEGER_M ID_LS, ID_SFC
+      INTEGER(KIND=JPIM) ID_LS, ID_SFC
 
 !* reset output      
       F_ICE      = 0.0_JPRB

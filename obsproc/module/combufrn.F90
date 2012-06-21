@@ -1,6 +1,6 @@
 MODULE COMBUFRN
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARBUFR
 
@@ -20,7 +20,7 @@ IMPLICIT NONE
 !     NBDESCR()         I      EXPANDED BUFR DESCRIPTORS
 
 
-INTEGER_M :: NBDESCR(JPMXBEL,JPMXBST,JPMXBOT)
+INTEGER(KIND=JPIM) :: NBDESCR(JPMXBEL,JPMXBST,JPMXBOT)
 
 !-----------------------------------------------------------------------
 

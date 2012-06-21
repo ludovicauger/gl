@@ -1,7 +1,7 @@
 SUBROUTINE ECHIEN(CDNAMC,KNUM,KTYPTR,LDMAP,&
-            &KTRONC,KDGL,KNXLON,KNLOPA,KNOZPA,PSINLA,&
-            &KFLEV,PREF,PVALH,PVBH,KINF,&
-            &PEPS,KULOUT)
+ & KTRONC,KDGL,KNXLON,KNLOPA,KNOZPA,PSINLA,&
+ & KFLEV,PREF,PVALH,PVBH,KINF,&
+ & PEPS,KULOUT)  
 
 !**** *ECHIEN*  - CHeck Input ENvironment:   LAM case
 
@@ -109,111 +109,99 @@ SUBROUTINE ECHIEN(CDNAMC,KNUM,KTYPTR,LDMAP,&
 !        Modified 01-04-09 by M. Janousek: New geographic parameters
 !        Modified 03-02-27 by S. Petitcol: Correct ZLONC for latlon domains
 !        Modified 12-10-2002 by J. Masek : Bugfix for 2D model (LMAP=.F.).
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RPI , RA
-USE YOMDIM   , ONLY : NDGSAG   ,NDGENG   ,NDLSUR   ,NDGUNG    ,&
-                     &NDGUXG   ,NDLUNG   ,NDLUXG   ,NDGLG
-
+USE YOMDIM   , ONLY :       NDGUNG    ,&
+ & NDGUXG   ,NDLUNG   ,NDLUXG     
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KDGL
-INTEGER_M :: KFLEV
-INTEGER_M :: KINF
-INTEGER_M :: KNUM
-INTEGER_M :: KNXLON
-INTEGER_M :: KTRONC
-INTEGER_M :: KTYPTR
-INTEGER_M :: KULOUT
-
-!     DUMMY LOGICAL SCALARS
-LOGICAL LDMAP
-
-!     DUMMY REAL SCALARS
-REAL_B :: PEPS
-REAL_B :: PREF
-
-
 !     ------------------------------------------------------------------
 
-
-
-
-
-!     LOCAL INTEGER PARAMETERS
-INTEGER_M :: JPMXXLAT
-INTEGER_M :: JPMXXLEV
-INTEGER_M :: JPXGEO
-INTEGER_M :: JPXIND
-INTEGER_M :: JPXPAH
+INTEGER(KIND=JPIM) :: JPMXXLAT
+INTEGER(KIND=JPIM) :: JPMXXLEV
+INTEGER(KIND=JPIM) :: JPXGEO
+INTEGER(KIND=JPIM) :: JPXIND
+INTEGER(KIND=JPIM) :: JPXPAH
 
 PARAMETER(JPMXXLEV=100,JPMXXLAT=322)
 PARAMETER(JPXGEO=18, JPXPAH=8,JPXIND=1)
-CHARACTER*16 CDNAMC*16
-
-INTEGER_M :: KNLOPA(JPXPAH),KNOZPA(JPXIND)
-REAL_B :: PVALH(0:KFLEV),PVBH(0:KFLEV),PSINLA(JPXGEO)
-
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KFLEV 
+CHARACTER(LEN=16)                :: CDNAMC*16 ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM)               :: KNUM ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KTYPTR 
+LOGICAL           ,INTENT(INOUT) :: LDMAP 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KTRONC 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KDGL 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KNXLON 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KNLOPA(JPXPAH) 
+INTEGER(KIND=JPIM)               :: KNOZPA(JPXIND) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINLA(JPXGEO) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PREF 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVALH(0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVBH(0:KFLEV) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KINF 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEPS 
+INTEGER(KIND=JPIM)               :: KULOUT ! UNDETERMINED INTENT
 !* Local arrays:
 
-INTEGER_M :: INLOPA(JPMXXLAT),INOZPA(JPMXXLAT)
-REAL_B ::    ZVALH(0:JPMXXLEV),ZVBH(0:JPMXXLEV)
-REAL_B ::    ZSINLA(JPMXXLAT)
+INTEGER(KIND=JPIM) :: INLOPA(JPMXXLAT),INOZPA(JPMXXLAT)
+REAL(KIND=JPRB) ::    ZVALH(0:JPMXXLEV),ZVBH(0:JPMXXLEV)
+REAL(KIND=JPRB) ::    ZSINLA(JPMXXLAT)
 
 ! Work files for EGGX only
-REAL_B, ALLOCATABLE :: ZGELAM(:,:), ZGELAT(:,:), ZGM(:,:),&
-                      &ZGENORX(:,:),ZGENORY(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZGELAM(:,:), ZGELAT(:,:), ZGM(:,:),&
+ & ZGENORX(:,:),ZGENORY(:,:)  
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IERR, IERRA, II, INIVER, INLATI, INXLON,&
-             &ITRONC, ITYPTR, JFLEV, JL, JLEV
+INTEGER(KIND=JPIM) :: IERR, IERRA, II, INIVER, INLATI, INXLON,&
+ & ITRONC, ITYPTR, JFLEV, JL, JLEV  
 
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLMAP
 
-!     LOCAL REAL SCALARS
-REAL_B :: Z2PI, ZCLOPO, ZCODIL, ZDIFF, ZREF, ZSLAPO, ZSLOPO, ZEPS
-REAL_B :: ZRPK, ZLON0, ZLAT0, ZLONC, ZLATC, ZDELX, ZDELY, ZELX, ZELY
-REAL_B :: ZEXWN,ZEYWN, ZLON1, ZLAT1, ZLON2, ZLAT2
+REAL(KIND=JPRB) :: Z2PI, ZCLOPO, ZCODIL, ZDIFF, ZREF, ZSLAPO, ZSLOPO, ZEPS
+REAL(KIND=JPRB) :: ZRPK, ZLON0, ZLAT0, ZLONC, ZLATC, ZDELX, ZDELY, ZELX, ZELY
+REAL(KIND=JPRB) :: ZEXWN,ZEYWN, ZLON1, ZLAT1, ZLON2, ZLAT2
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
-
 
 !*       1.    Read file characteristics
 !              -------------------------
 
+IF (LHOOK) CALL DR_HOOK('ECHIEN',0,ZHOOK_HANDLE)
 WRITE(KULOUT,*) ' HAF, HAF : CADRE : ',CDNAMC
 CALL FACIES(CDNAMC,ITYPTR,ZSLAPO,ZCLOPO,ZSLOPO,ZCODIL,ITRONC,&
-            &INLATI,INXLON,INLOPA,INOZPA,ZSINLA,INIVER,ZREF,ZVALH,&
-            &ZVBH,.FALSE.)
+ & INLATI,INXLON,INLOPA,INOZPA,ZSINLA,INIVER,ZREF,ZVALH,&
+ & ZVBH,.FALSE.)  
 
 !     ------------------------------------------------------------------
 
-
 !*       2.    Preliminary test
 !              ----------------
-! 
+
 IF(ITYPTR > 0) THEN
   WRITE(KULOUT,*) 'YOU ARE USING A FILE ARPEGE ',&
-   &'WHILE THE MODEL EXPECTS A FILE ALADIN'
+   & 'WHILE THE MODEL EXPECTS A FILE ALADIN'  
   CALL ABOR1('ECHIEN: ABOR1 CALLED')
 ELSE
   ITYPTR = - ITYPTR
-  LLMAP=ZCODIL >= _ZERO_
+  LLMAP=ZCODIL >= 0.0_JPRB
 ENDIF
 
-Z2PI = _TWO_*RPI
+Z2PI = 2.0_JPRB*RPI
 
-IF(ZSINLA(1) >= _ZERO_) THEN
+IF(ZSINLA(1) >= 0.0_JPRB) THEN
   ! Echien smells the old EGGX (i.e. the old format of the cadre)
   WRITE(KULOUT,*) ' the cadre >>',CDNAMC,'<< has the old EGGX format'
   WRITE(KULOUT,*) ' => consistency check of the geometry in the cadre&
-                   & will be more forgiving'
+   & will be more forgiving'  
 
   ZEPS=PEPS*1000._JPRB
 
@@ -233,14 +221,14 @@ IF(ZSINLA(1) >= _ZERO_) THEN
   ZLONC=ZSINLA(2)
   ZLATC=ZSINLA(3)
 
-  IF (ZRPK < _ZERO_) THEN
+  IF (ZRPK < 0.0_JPRB) THEN
 !   latlon case :
     IF (ZLON1 <= ZLON2) THEN 
-      ZLONC=MOD(_HALF_*(ZLON1+ZLON2),Z2PI)
+      ZLONC=MOD(0.5_JPRB*(ZLON1+ZLON2),Z2PI)
     ELSE
-      ZLONC=MOD(_HALF_*(ZLON1-Z2PI+ZLON2),Z2PI)
+      ZLONC=MOD(0.5_JPRB*(ZLON1-Z2PI+ZLON2),Z2PI)
     ENDIF
-    ZLATC=_HALF_*(ZLAT1+ZLAT2)
+    ZLATC=0.5_JPRB*(ZLAT1+ZLAT2)
     ZDELX=ZSINLA(15)
     ZDELY=ZSINLA(16)
   ELSEIF(LLMAP) THEN
@@ -254,12 +242,12 @@ IF(ZSINLA(1) >= _ZERO_) THEN
     WRITE(KULOUT,*) 'Call EGGX_N by ECHIEN'
 
     CALL EGGX_N(RPI,RA,INT(ZSINLA(1)),ZSINLA(2),ZSINLA(3),ZSLAPO,&
-               &ZSINLA(4),ZSINLA(5),ZSINLA(6),ZSINLA(7),ZLON0,ZLAT0,&
-               &ZSINLA(10),KULOUT,INT(ZSINLA(11)),INT(ZSINLA(12)),&
-               &ZGELAM,ZGELAT,ZGM,ZGENORX,ZGENORY,&
-               &INLOPA(3),INLOPA(4),INLOPA(5),INLOPA(6),&
-               &INLOPA(3),INLOPA(4),INLOPA(5),INLOPA(6),&
-               &ZDELX,ZDELY,ZLONC,ZLATC)
+     & ZSINLA(4),ZSINLA(5),ZSINLA(6),ZSINLA(7),ZLON0,ZLAT0,&
+     & ZSINLA(10),KULOUT,INT(ZSINLA(11)),INT(ZSINLA(12)),&
+     & ZGELAM,ZGELAT,ZGM,ZGENORX,ZGENORY,&
+     & INLOPA(3),INLOPA(4),INLOPA(5),INLOPA(6),&
+     & INLOPA(3),INLOPA(4),INLOPA(5),INLOPA(6),&
+     & ZDELX,ZDELY,ZLONC,ZLATC)  
     DEALLOCATE(ZGELAM)
     DEALLOCATE(ZGELAT)
     DEALLOCATE(ZGM)
@@ -289,9 +277,7 @@ ELSE
 
 ENDIF
 
-
 IF((KINF == 0).OR.(KINF == -1).OR.(KINF == -2).OR.(KINF == -3)) THEN
-
 
 !*       3.    Checklist
 !              ---------
@@ -303,82 +289,81 @@ IF((KINF == 0).OR.(KINF == -1).OR.(KINF == -2).OR.(KINF == -3)) THEN
   IF(INLOPA(2) == 1.AND.KNLOPA(2) == 1) THEN
     IF(ITRONC /= KTRONC) THEN
       WRITE(KULOUT,*) ' TRUNCATION NSMAX MISMATCH : '&
-       &,'FILE = ',ITRONC, ' ; ARGUMENT = ',KTRONC
+       & ,'FILE = ',ITRONC, ' ; ARGUMENT = ',KTRONC  
       IERR=1
     ENDIF
     IF(ITYPTR /= KTYPTR) THEN
       WRITE(KULOUT,*) ' TRUNCATION NMSMAX MISMATCH : '&
-       &,'FILE = ',ITYPTR, ' ; ARGUMENT = ',KTYPTR
+       & ,'FILE = ',ITYPTR, ' ; ARGUMENT = ',KTYPTR  
       IERR=1
     ENDIF
   ENDIF
   IF ((INLOPA(2) /= 0.AND.KNLOPA(2) /= 0).OR.&
-   &(.NOT.LLMAP.AND..NOT.LDMAP)) THEN
+     & (.NOT.LLMAP.AND..NOT.LDMAP)) THEN  
     IF(INXLON /= KNXLON) THEN
       WRITE(KULOUT,*) ' NUMBER OF LONGITUDES MISMATCH : '&
-       &,'FILE = ',INXLON, ' ; ARGUMENT = ',KNXLON
+       & ,'FILE = ',INXLON, ' ; ARGUMENT = ',KNXLON  
       IERR=1
     ENDIF
     IF(INLATI /= KDGL) THEN
       WRITE(KULOUT,*) ' NUMBER OF LATITUDES MISMATCH : '&
-       &,'FILE = ',INLATI, ' ; ARGUMENT = ',KDGL
+       & ,'FILE = ',INLATI, ' ; ARGUMENT = ',KDGL  
       IERR=1
     ENDIF
   ENDIF
-
 
 !*      3.3  Horizontal geometry
 
   IF((LDMAP.AND..NOT.LLMAP).OR.(LLMAP.AND..NOT.LDMAP)) THEN
 
     WRITE(KULOUT,*) ' HORIZONTAL REPRESENTATION LMAP MISMATCH : '&
-     &,'FILE = ',LLMAP, ' ; ARGUMENT = ',LDMAP
+     & ,'FILE = ',LLMAP, ' ; ARGUMENT = ',LDMAP  
     IERR=1
 
   ELSEIF(LLMAP.AND.LDMAP) THEN
 
-    IF((ZRPK >= _ZERO_ .AND. PSINLA(2) < _ZERO_) .OR.&
-      &(ZRPK < _ZERO_ .AND. PSINLA(2) >= _ZERO_)) THEN
+    IF((ZRPK >= 0.0_JPRB .AND. PSINLA(2) < 0.0_JPRB) .OR.&
+       & (ZRPK < 0.0_JPRB .AND. PSINLA(2) >= 0.0_JPRB)) THEN  
       WRITE(KULOUT,*) ' PROJECTION TYPE MISMATCH : '&
-       &,'FILE = ',ZRPK, ' ; ARGUMENT = ',PSINLA(2)
+       & ,'FILE = ',ZRPK, ' ; ARGUMENT = ',PSINLA(2)  
       IERR=1
     ENDIF
 
     ZDIFF=ABS(MOD(ZLON0-PSINLA(3),Z2PI))
     IF(ZDIFF > ZEPS.AND.(Z2PI-ZDIFF) > ZEPS) THEN
       WRITE(KULOUT,*) ' REFERENCE LONGITUDE MISMATCH : '&
-       &,'FILE = ',ZLON0, ' ; ARGUMENT = ',PSINLA(3)
+       & ,'FILE = ',ZLON0, ' ; ARGUMENT = ',PSINLA(3)  
       IERR=1
     ENDIF
 
     IF(ABS(ZLAT0-PSINLA(4)) > ZEPS) THEN
       WRITE(KULOUT,*) ' REFERENCE LATITUDE MISMATCH : '&
-       &,'FILE = ',ZLAT0, ' ; ARGUMENT = ',PSINLA(4)
+       & ,'FILE = ',ZLAT0, ' ; ARGUMENT = ',PSINLA(4)  
       IERR=1
     ENDIF
 
     ZDIFF=ABS(MOD(ZLONC-PSINLA(5),Z2PI))
     IF(ZDIFF > ZEPS.AND.(Z2PI-ZDIFF) > ZEPS) THEN
       WRITE(KULOUT,*) ' DOMAIN CENTRE LONGITUDE MISMATCH : '&
-       &,'FILE = ',ZLONC, ' ; ARGUMENT = ',PSINLA(5)
+       & ,'FILE = ',ZLONC, ' ; ARGUMENT = ',PSINLA(5)  
       IERR=1
     ENDIF
 
     IF(ABS(ZLATC-PSINLA(6)) > ZEPS) THEN
       WRITE(KULOUT,*) ' DOMAIN CENTRE LATITUDE MISMATCH : '&
-       &,'FILE = ',ZLATC, ' ; ARGUMENT = ',PSINLA(6)
+       & ,'FILE = ',ZLATC, ' ; ARGUMENT = ',PSINLA(6)  
       IERR=1
     ENDIF
 
     IF(ABS(ZDELX-PSINLA(7)) > ZEPS*10000.) THEN
       WRITE(KULOUT,*) ' RESOLUTION IN X MISMATCH : '&
-       &,'FILE = ',ZDELX, ' ; ARGUMENT = ',PSINLA(7)
+       & ,'FILE = ',ZDELX, ' ; ARGUMENT = ',PSINLA(7)  
       IERR=1
     ENDIF
 
     IF(ABS(ZDELY-PSINLA(8)) > ZEPS*10000.) THEN
       WRITE(KULOUT,*) ' RESOLUTION IN Y MISMATCH : '&
-       &,'FILE = ',ZDELY, ' ; ARGUMENT = ',PSINLA(8)
+       & ,'FILE = ',ZDELY, ' ; ARGUMENT = ',PSINLA(8)  
       IERR=1
     ENDIF
 
@@ -386,21 +371,21 @@ IF((KINF == 0).OR.(KINF == -1).OR.(KINF == -2).OR.(KINF == -3)) THEN
       IF(KNLOPA(2) /= 0) THEN
 !             Abort when extension zone in argument is NOT null
         IF ((KNLOPA(4)-KNLOPA(3)+1 /= KNXLON).OR.&
-         &(KNLOPA(6)-KNLOPA(5)+1 /= KDGL)) THEN
+           & (KNLOPA(6)-KNLOPA(5)+1 /= KDGL)) THEN  
           IF(KINF == 0.OR.KINF == -1) THEN
             WRITE(KULOUT,*) 'HORIZONTAL DOMAIN INDICATOR (NDOM) ',&
-             &'MISMATCH : ',&
-             &'FILE = ',INLOPA(2), ' (C+I) ; ARGUMENT = ',KNLOPA(2),&
-             &' (C+I+E)'
+             & 'MISMATCH : ',&
+             & 'FILE = ',INLOPA(2), ' (C+I) ; ARGUMENT = ',KNLOPA(2),&
+             & ' (C+I+E)'  
             WRITE(KULOUT,*) ' PROPER INITIALIZATION OF (E) '&
-             &,'IS EXPECTED IN THE CALLING SUBROUTINE'
+             & ,'IS EXPECTED IN THE CALLING SUBROUTINE'  
             IF(KINF == 0) THEN
               II=-2
             ELSE
               II=-3
             ENDIF
             WRITE(KULOUT,*) ' WHEN THIS IS OK, SET KINF=',II,&
-             &' IN THE CALLING SUBROUTINE TO ANIHILATE THIS ABORT'
+             & ' IN THE CALLING SUBROUTINE TO ANIHILATE THIS ABORT'  
             IERR=1
           ENDIF
         ENDIF
@@ -409,21 +394,21 @@ IF((KINF == 0).OR.(KINF == -1).OR.(KINF == -2).OR.(KINF == -3)) THEN
       IF(KNLOPA(2) == 0) THEN
 !             Warning when extension zone in file is NOT null
         IF ((INLOPA(4)-INLOPA(3)+1 /= INXLON).OR.&
-         &(INLOPA(6)-INLOPA(5)+1 /= INLATI)) THEN
+           & (INLOPA(6)-INLOPA(5)+1 /= INLATI)) THEN  
           IF(KINF == 0.OR.KINF == -1) THEN
             WRITE(KULOUT,*) 'HORIZONTAL DOMAIN INDICATOR (NDOM) ',&
-             &'MISMATCH : ',&
-             &'FILE = ',INLOPA(2), ' (C+I+E) ; ARGUMENT = ',&
-             &KNLOPA(2),' (C+I)'
+             & 'MISMATCH : ',&
+             & 'FILE = ',INLOPA(2), ' (C+I+E) ; ARGUMENT = ',&
+             & KNLOPA(2),' (C+I)'  
             WRITE(KULOUT,*) ' PROPER INITIALIZATION OF (E) '&
-             &,'IS EXPECTED IN THE CALLING SUBROUTINE'
+             & ,'IS EXPECTED IN THE CALLING SUBROUTINE'  
             IF(KINF == 0) THEN
               II=-2
             ELSE
               II=-3
             ENDIF
             WRITE(KULOUT,*) ' WHEN THIS IS OK, SET KINF=',II,&
-             &' IN THE CALLING SUBROUTINE TO ANIHILATE THIS ABORT'
+             & ' IN THE CALLING SUBROUTINE TO ANIHILATE THIS ABORT'  
             IERR=1
           ENDIF
         ENDIF
@@ -436,120 +421,114 @@ IF((KINF == 0).OR.(KINF == -1).OR.(KINF == -2).OR.(KINF == -3)) THEN
 
     IF(INLOPA(3) /= KNLOPA(3)) THEN
       WRITE(KULOUT,*) ' START INDEX FOR C+I IN X DIRECTION '&
-       &,'(NDLUNG) MISMATCH : '&
-       &,' FILE = ',INLOPA(3), ' ; ARGUMENT = ',KNLOPA(3)
+       & ,'(NDLUNG) MISMATCH : '&
+       & ,' FILE = ',INLOPA(3), ' ; ARGUMENT = ',KNLOPA(3)  
       IERR=1
     ENDIF
 
     IF(INLOPA(4) /= KNLOPA(4)) THEN
       WRITE(KULOUT,*) ' END INDEX FOR C+I IN X DIRECTION '&
-       &,'(NDLUXG) MISMATCH : '&
-       &,' FILE = ',INLOPA(4), ' ; ARGUMENT = ',KNLOPA(4)
+       & ,'(NDLUXG) MISMATCH : '&
+       & ,' FILE = ',INLOPA(4), ' ; ARGUMENT = ',KNLOPA(4)  
       IERR=1
     ENDIF
 
     IF(INLOPA(5) /= KNLOPA(5)) THEN
       WRITE(KULOUT,*) ' START INDEX FOR C+I IN Y DIRECTION '&
-       &,'(NDGUNG) MISMATCH : '&
-       &,' FILE = ',INLOPA(5), ' ; ARGUMENT = ',KNLOPA(5)
+       & ,'(NDGUNG) MISMATCH : '&
+       & ,' FILE = ',INLOPA(5), ' ; ARGUMENT = ',KNLOPA(5)  
       IERR=1
     ENDIF
 
     IF(INLOPA(6) /= KNLOPA(6)) THEN
       WRITE(KULOUT,*) ' END INDEX FOR C+I IN Y DIRECTION '&
-       &,'(NDGUXG) MISMATCH : '&
-       &,' FILE = ',INLOPA(6), ' ; ARGUMENT = ',KNLOPA(6)
+       & ,'(NDGUXG) MISMATCH : '&
+       & ,' FILE = ',INLOPA(6), ' ; ARGUMENT = ',KNLOPA(6)  
       IERR=1
     ENDIF
 
     IF(INLOPA(7) /= KNLOPA(7)) THEN
       WRITE(KULOUT,*) 'CAUTION : LENGTH OF I ZONE IN X DIRECTION '&
-       &,'(NBZONL) MISMATCH : '&
-       &,' FILE = ',INLOPA(7), ' ; ARGUMENT = ',KNLOPA(7)
+       & ,'(NBZONL) MISMATCH : '&
+       & ,' FILE = ',INLOPA(7), ' ; ARGUMENT = ',KNLOPA(7)  
     ENDIF
 
     IF(INLOPA(8) /= KNLOPA(8)) THEN
       WRITE(KULOUT,*) 'CAUTION : LENGTH OF I ZONE IN Y DIRECTION '&
-       &,'(NBZONG) MISMATCH : '&
-       &,' FILE = ',INLOPA(8), ' ; ARGUMENT = ',KNLOPA(8)
+       & ,'(NBZONG) MISMATCH : '&
+       & ,' FILE = ',INLOPA(8), ' ; ARGUMENT = ',KNLOPA(8)  
     ENDIF
 
   ELSE
 
     IF(ABS(ZELX-PSINLA(9)) > ZEPS) THEN
       WRITE(KULOUT,*) ' WAVE LENGTH IN X DIRECTION  MISMATCH : '&
-       &,'FILE = ',ZELX, ' ; ARGUMENT = ',PSINLA(9)
+       & ,'FILE = ',ZELX, ' ; ARGUMENT = ',PSINLA(9)  
       IERR=1
     ENDIF
 
     IF(ABS(ZELY-PSINLA(10)) > ZEPS) THEN
       WRITE(KULOUT,*) ' WAVE LENGTH IN Y DIRECTION  MISMATCH : '&
-       &,'FILE = ',ZELY, ' ; ARGUMENT = ',PSINLA(10)
+       & ,'FILE = ',ZELY, ' ; ARGUMENT = ',PSINLA(10)  
       IERR=1
     ENDIF
 
   ENDIF
-
 
 !*      3.4  Vertical levels
 
   IF (KINF == 0.OR.KINF == -2) THEN
     IF(INIVER /= KFLEV) THEN
       WRITE(KULOUT,*) ' NUMBER OF LEVELS MISMATCH : '&
-       &,'FILE = ',INIVER, ' ; ARGUMENT = ',KFLEV
+       & ,'FILE = ',INIVER, ' ; ARGUMENT = ',KFLEV  
       IERR=1
     ELSE
       IERRA=0
       DO JFLEV = 0,KFLEV
         IF(ABS(ZVALH(JFLEV)*ZREF-PVALH(JFLEV)*PREF) > PEPS) THEN
           WRITE(KULOUT,*) ' VERTICAL FUNCTION *A* MISMATCH ON ',&
-           &'LEVEL ',JFLEV,' : ',&
-           &'FILE = ',ZVALH(JFLEV), ' ; ARGUMENT = ',PVALH(JFLEV)
+           & 'LEVEL ',JFLEV,' : ',&
+           & 'FILE = ',ZVALH(JFLEV), ' ; ARGUMENT = ',PVALH(JFLEV)  
           IERRA=1
           IERR=1
         ENDIF
         IF(ABS(ZVBH(JFLEV)-PVBH(JFLEV)) > PEPS) THEN
           WRITE(KULOUT,*) ' VERTICAL FUNCTION *B* MISMATCH ON ',&
-           &'LEVEL ',JFLEV,' : ',&
-           &'FILE = ',ZVBH(JFLEV), ' ; ARGUMENT = ',PVBH(JFLEV)
+           & 'LEVEL ',JFLEV,' : ',&
+           & 'FILE = ',ZVBH(JFLEV), ' ; ARGUMENT = ',PVBH(JFLEV)  
           IERR=1
         ENDIF
       ENDDO
       IF (IERRA /= 0) THEN
         WRITE(KULOUT,*) ' REFERENCE PRESSURE : ',&
-         &'FILE = ',ZREF, ' ; ARGUMENT = ',PREF
+         & 'FILE = ',ZREF, ' ; ARGUMENT = ',PREF  
       ENDIF
     ENDIF
   ENDIF
-
 
 !*      3.5  Packing characteristics (fatal ???)
 
   IF(INLOPA(1) /= KNLOPA(1)) THEN
     WRITE(KULOUT,*) ' PACKING PARAMETER MISMATCH : '&
-     &,'FILE = ',INLOPA(1), ' ; ARGUMENT = ',KNLOPA(1)
+     & ,'FILE = ',INLOPA(1), ' ; ARGUMENT = ',KNLOPA(1)  
     IERR=1
   ENDIF
-
-
 
   IF(IERR /= 0) THEN
     CALL ABOR1('ECHIEN: ABOR1 CALLED')
   ENDIF
-
 
 !     ------------------------------------------------------------------
 
 !*       4.    Bring back information on file
 !              ------------------------------
 
-
 ELSEIF(KINF == 1) THEN
 
 !*       4.1  Truncation, number of levels, ref. pressure, coef. A, B
 
   KTYPTR = ITYPTR
-  LDMAP  = ZCODIL >= _ZERO_
+  LDMAP  = ZCODIL >= 0.0_JPRB
   KTRONC = ITRONC
   KFLEV  = INIVER
   PREF   = ZREF
@@ -562,7 +541,7 @@ ELSEIF(KINF == 1) THEN
 
   KNXLON = INXLON
   KDGL   = INLATI
-  PSINLA(1) = -_ONE_
+  PSINLA(1) = -1.0_JPRB
   PSINLA(2) = ZRPK
   PSINLA(3) = ZLON0
   PSINLA(4) = ZLAT0
@@ -587,5 +566,5 @@ ELSE
   CALL ABOR1('ECHIEN: ABOR1 CALLED')
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('ECHIEN',1,ZHOOK_HANDLE)
 END SUBROUTINE ECHIEN

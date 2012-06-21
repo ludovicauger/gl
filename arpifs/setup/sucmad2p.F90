@@ -31,10 +31,7 @@ SUBROUTINE SUCMAD2P
 
 !-----------------------------------------------------------------------
 
-
-
 !*
-
 
 !        1.       BIT MAP INDICATING ADDITIONAL DEPARTURES SAVED
 !                 ----------------------------------------------
@@ -47,8 +44,8 @@ SUBROUTINE SUCMAD2P
 !        2.       RETURN
 !                 ------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 RETURN

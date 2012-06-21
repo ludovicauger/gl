@@ -6,25 +6,25 @@ MODULE yomvirt
 
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
 
-INTEGER_M :: vnproc
-INTEGER_M :: vnprocA
-INTEGER_M :: vnprocB
+INTEGER(KIND=JPIM) :: vnproc
+INTEGER(KIND=JPIM) :: vnprocA
+INTEGER(KIND=JPIM) :: vnprocB
 
 logical :: is_virtual
 logical :: forced_virtual
 
-INTEGER_M :: nrrpes         ! No. of "round-robin" virtual PEs
+INTEGER(KIND=JPIM) :: nrrpes         ! No. of "round-robin" virtual PEs
 
 !--   My round robin (virtual) PEs
-INTEGER_M, allocatable :: myrrpe(:)  ! Length = nrrpes
+INTEGER(KIND=JPIM), allocatable :: myrrpe(:)  ! Length = nrrpes
 
 !--   Direct access to a myrrpe() element
-INTEGER_M, allocatable :: nrridx(:)  ! Length = vnproc
+INTEGER(KIND=JPIM), allocatable :: nrridx(:)  ! Length = vnproc
 
 !--   A truth table to tell whether particular virtual-PE# is mine
 logical, allocatable :: is_myrrpe(:) ! Length = vnproc + 1

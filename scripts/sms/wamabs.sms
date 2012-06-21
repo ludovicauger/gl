@@ -15,9 +15,8 @@ DESCRIPTION
 %include <qsub.h>
 # QSUB -lT 400
 # QSUB -lM 200Mb 
-# QSUB -lV 50Mb
+%include <step1.h>
 
-[[ $ARCH = FUJITSU ]]  &&  TMPDIR=$MRFSDIR
 cd $TMPDIR
 
 %include <config.h>
@@ -48,3 +47,4 @@ ls -l
 #=======================================================================
 
 %include <endt.h>
+%include <step2.h>

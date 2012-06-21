@@ -1,15 +1,14 @@
 module suemplat_mod
 contains
 SUBROUTINE SUEMPLAT(KDGL,KPROCA,KMYSETA,LDSPLIT,&
-                   &KFRSTLAT,KLSTLAT,KFRSTLOFF,KPTRLAT,&
-                   &KPTRFRSTLAT,KPTRLSTLAT,KPTRFLOFF,&
-                   &KMEDIAP,KRESTM,LDSPLITLAT)
+ & KFRSTLAT,KLSTLAT,KFRSTLOFF,KPTRLAT,&
+ & KPTRFRSTLAT,KPTRLSTLAT,KPTRFLOFF,&
+ & KMEDIAP,KRESTM,LDSPLITLAT)  
 
 !**** *SUEMPLAT * - Initialize gridpoint distrbution in N-S direction
 
 !     Purpose.
 !     --------
-
 
 !**   Interface.
 !     ----------
@@ -37,7 +36,6 @@ SUBROUTINE SUEMPLAT(KDGL,KPROCA,KMYSETA,LDSPLIT,&
 
 !        Implicit arguments :
 !        --------------------
-
 
 !     Method.
 !     -------
@@ -69,42 +67,40 @@ SUBROUTINE SUEMPLAT(KDGL,KPROCA,KMYSETA,LDSPLIT,&
 !         - remodularise according to lelam/not lelam
 !           -> lelam features in new routine suemplatb.F,
 !              not lelam features in new routine sumplatb.F
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 use tpm_geometry
-
 
 use suemplatb_mod
 use tpmald_dim
 
 IMPLICIT NONE
 
-
 !     * DUMMY:
-INTEGER_M,INTENT(OUT) :: KMEDIAP
-INTEGER_M,INTENT(OUT) :: KRESTM
-INTEGER_M,INTENT(IN)  :: KDGL
-INTEGER_M,INTENT(IN)  :: KPROCA
-INTEGER_M,INTENT(IN)  :: KMYSETA
-INTEGER_M,INTENT(OUT) :: KFRSTLAT(:)
-INTEGER_M,INTENT(OUT) :: KLSTLAT(:)
-INTEGER_M,INTENT(OUT) :: KFRSTLOFF
-INTEGER_M,INTENT(OUT) :: KPTRLAT(:)
-INTEGER_M,INTENT(OUT) :: KPTRFRSTLAT(:)
-INTEGER_M,INTENT(OUT) :: KPTRLSTLAT(:)
-INTEGER_M,INTENT(OUT) :: KPTRFLOFF
+INTEGER(KIND=JPIM),INTENT(OUT) :: KMEDIAP
+INTEGER(KIND=JPIM),INTENT(OUT) :: KRESTM
+INTEGER(KIND=JPIM),INTENT(IN)  :: KDGL
+INTEGER(KIND=JPIM),INTENT(IN)  :: KPROCA
+INTEGER(KIND=JPIM),INTENT(IN)  :: KMYSETA
+INTEGER(KIND=JPIM),INTENT(OUT) :: KFRSTLAT(:)
+INTEGER(KIND=JPIM),INTENT(OUT) :: KLSTLAT(:)
+INTEGER(KIND=JPIM),INTENT(OUT) :: KFRSTLOFF
+INTEGER(KIND=JPIM),INTENT(OUT) :: KPTRLAT(:)
+INTEGER(KIND=JPIM),INTENT(OUT) :: KPTRFRSTLAT(:)
+INTEGER(KIND=JPIM),INTENT(OUT) :: KPTRLSTLAT(:)
+INTEGER(KIND=JPIM),INTENT(OUT) :: KPTRFLOFF
 LOGICAL,INTENT(IN)  :: LDSPLIT
 LOGICAL,INTENT(OUT) :: LDSPLITLAT(:)
 
-!     * LOCAL:
 ! === END OF INTERFACE BLOCK ===
-INTEGER_M :: INDIC(KPROCA),ILAST(KPROCA)
+INTEGER(KIND=JPIM) :: INDIC(KPROCA),ILAST(KPROCA)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IA, ILAT, IPTRLATITUDE, ISTART, JA, JGL, JGLSUR, JLTLOC
-
+INTEGER(KIND=JPIM) ::  IPTRLATITUDE, JA, JGL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------------
 
@@ -112,16 +108,15 @@ INTEGER_M :: IA, ILAT, IPTRLATITUDE, ISTART, JA, JGL, JGLSUR, JLTLOC
 !              KMEDIAP, KRESTM, INDIC, ILAST.
 !              -----------------------------------------
 
-
+IF (LHOOK) CALL DR_HOOK('SUEMPLAT_MOD:SUEMPLAT',0,ZHOOK_HANDLE)
 CALL SUEMPLATB(1,KDGL,KPROCA,G%NLOEN,LDSPLIT,&
- &KMEDIAP,KRESTM,INDIC,ILAST,RALD%NDGUX)
+ & KMEDIAP,KRESTM,INDIC,ILAST,RALD%NDGUX)  
 
 !      -----------------------------------------------------------------
 
 !*       2.    CODE NOT DEPENDING ON 'LELAM': COMPUTATION OF
 !              KFRSTLAT TO LDSPLITLAT.
 !              ---------------------------------------------
-
 
 !     * Computation of first and last latitude of processor sets
 !       -----------  in grid-point-space -----------------------
@@ -170,6 +165,6 @@ DO JA=1,KPROCA
 ENDDO
 KPTRFLOFF=KPTRFRSTLAT(KMYSETA)-1
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUEMPLAT_MOD:SUEMPLAT',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEMPLAT
 end module suemplat_mod

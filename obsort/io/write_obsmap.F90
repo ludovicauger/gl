@@ -1,6 +1,6 @@
 SUBROUTINE write_obsmap(log_io, obs, dim1_obs, max_number_of_obs,ddr)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE yomvirt, only : vnproc, vnprocA, vnprocB
 USE yomparallel, only : myproc
@@ -14,17 +14,17 @@ USE yomkeys, only : jp_key_seqno, jp_key_owner_proc,&
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in)  :: log_io
-INTEGER_M, intent(in)  :: dim1_obs, max_number_of_obs
-INTEGER_M, intent(in)  :: obs(dim1_obs, max_number_of_obs)
-REAL_B, intent(in)     :: ddr(:)
+INTEGER(KIND=JPIM), intent(in)  :: log_io
+INTEGER(KIND=JPIM), intent(in)  :: dim1_obs, max_number_of_obs
+INTEGER(KIND=JPIM), intent(in)  :: obs(dim1_obs, max_number_of_obs)
+REAL(KIND=JPRB), intent(in)     :: ddr(:)
 ! === END OF INTERFACE BLOCK ===
-INTEGER_M :: io, rc, lenddr
-INTEGER_M :: NANDAT, NANTIM
-INTEGER_M :: Creation_Time, Creation_Date
-INTEGER_M :: itime(8)
-INTEGER_M :: tmp(max_number_of_obs)
-INTEGER_M :: icols
+INTEGER(KIND=JPIM) :: io, rc, lenddr
+INTEGER(KIND=JPIM) :: NANDAT, NANTIM
+INTEGER(KIND=JPIM) :: Creation_Time, Creation_Date
+INTEGER(KIND=JPIM) :: itime(8)
+INTEGER(KIND=JPIM) :: tmp(max_number_of_obs)
+INTEGER(KIND=JPIM) :: icols
 
 if (.not. obsmap_write .or. myproc /= 1) return
 

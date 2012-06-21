@@ -1,5 +1,5 @@
 :
-#ifsvar               version:  20010605
+#ifsvar               version:  20030820
 set  -euxv
 
 #=======================================================================
@@ -10,16 +10,104 @@ set  -euxv
 #     Purpose     : Control incremental variational analysis
 #     -------
 #
-#     Usage       : ifsvar
+#     Usage       : ifsvar  -u uptraj  -m mode
 #     -----
 #
-#     Parameters  : none
-#     ----------
+#     Parameters  : -u uptraj  - trajectory update number
+#     ----------    -m mode    - traj (trajectory) or min (minimization)
 #
 #=======================================================================
 set  +v
 
-[[ $SCHOST = vpp700e ]]  &&  export PBIO_BUFSIZE=4000000
+USAGE="$0 -u uptraj -m mode"
+
+uptraj=
+mode=
+errflg=0
+
+while getopts u:m:  option
+do
+  case $option in
+    u) uptraj=$OPTARG;;
+    m) mode=$OPTARG;;
+   \?) errflg=1;;
+  esac
+done
+
+#=======================================================================
+#   Check parameters
+#=======================================================================
+
+if [[ $errflg -ne 0 ]] ; then
+  echo $USAGE >&2
+  exit 1
+fi
+
+if [[ "$uptraj" = "" ]] ; then
+  echo $USAGE >&2
+  echo "-u uptraj, trajectory update number, must be supplied"
+  exit 2
+fi
+
+if [[ "$mode" != @(traj|min) ]] ; then
+  echo $USAGE >&2
+  echo "Invalid mode = $mode"
+  echo "Valid values are traj or min"
+  exit 3
+fi
+
+#=======================================================================
+# Switch off FDB signals. Clean FDB.
+#=======================================================================
+
+export FDB_SIGNALS=no
+if [[ $uptraj -eq 0  &&  $mode = traj ]] ; then
+  window_end_4d=$((WINDOW_LENGTH_4D - WINDOW_OFFSET_4D))
+  hour_inc=0
+  while [[ $((hour_inc-PERIOD)) -ge $((window_end_4d-PERIOD_4D)) ]] ; do
+    hour_inc=$((hour_inc-PERIOD))
+  done
+
+  while [[ $hour_inc -lt $window_end_4d ]] ; do
+    an_cycle=$(newdate $BASETIME $hour_inc)
+    an_date=$(substring $an_cycle 1 8)
+    an_hour=$(substring $an_cycle 9 10)
+
+    rmfdb  -f 0  -c $CLASS  -s $FDB_STREAM  -v $EXPVER \
+           -D $an_date  -T ${an_hour}00  -t an
+    if [[ $WAVE = yes ]] ; then
+      rmfdb  -f 0  -c $CLASS  -s $FDB_WSTREAM  -v $EXPVER  \
+             -D $an_date  -T ${an_hour}00  -t an
+    fi
+    hour_inc=$(( hour_inc + PERIOD ))
+  done
+
+  base_4v=$(newdate $BASETIME -$WINDOW_OFFSET_4D)
+  date_4v=$(substring $base_4v 1 8)
+  hour_4v=$(substring $base_4v 9 10)
+
+  rmfdb  -f 0  -c $CLASS  -s $FDB_STREAM  -v $EXPVER \
+         -D $date_4v  -T ${hour_4v}00  -t ea
+
+  rmfdb  -f 0  -c $CLASS  -s $FDB_STREAM  -v $EXPVER \
+         -D $date_4v  -T ${hour_4v}00  -t ef
+
+  if [[ $IFSMODE = 4d_* ]] ; then
+    rmfdb  -f 0  -c $CLASS  -s $FDB_STREAM  -v $EXPVER \
+           -D $date_4v  -T ${hour_4v}00  -t 4v
+    if [[ $WAVE = yes ]] ; then
+      rmfdb  -f 0  -c $CLASS  -s $FDB_WSTREAM  -v $EXPVER \
+             -D $date_4v  -T ${hour_4v}00  -t 4v
+    fi
+  fi
+fi
+
+#=======================================================================
+# Enable/Disable heap allocation profiling
+#=======================================================================
+
+export EC_PROFILE_HEAP=1  # Enabled
+#export EC_PROFILE_HEAP=0  # Disabled
 
 #=======================================================================
 #   Link constant files
@@ -28,112 +116,196 @@ set  +v
 varconsts
 
 #=======================================================================
-# CCMA in memory ? 
+# Calculate NPROCA and NPROCB from NPROC
 #=======================================================================
 
-[[ ${MRFSDIR:-no} = no ]] && export ODB_CCMA_IN_MEMORY=0
+export NPROC=$NPES
+kproc=$NPROC
+. kproctoab
+export NPROCA=$ka
+export NPROCB=$kb
 
 #=======================================================================
-#   Loop over updates of the trajectory
-#=======================================================================
-
-uptraj=0   
 
 export ODB_IO_LOCK=1 # ODB's I/O-locking turned *ON* for r/w
 
-while [[ $uptraj -lt $MXUP_TRAJ ]]
-do
+#-- a bit more debugging from ODB's getdb/putdb ...
+#   the value if > 0 indicates proc id [1..$NPES]
+#   if == -1, then all procs output!
+#export ODB_CTX_DEBUG=1
 
 #=======================================================================
-#   Trajectory
+# In case of $ODB_IO_METHOD=4, consider only non-BUFR related tables
 #=======================================================================
+
+tables="* except /bufr/bufr_tables/bufr_tables_desc/"
+export ODB_CONSIDER_TABLES="$tables"
+
+#=======================================================================
+#   Trajectory (but not final trajectory)
+#=======================================================================
+
+if [[ $mode = traj  &&  $uptraj -lt $MXUP_TRAJ ]] ; then
+  export ODB_MERGEODB_DIRECT=${ODB_MERGEODB_DIRECT:=1}
+
+  if [[ $uptraj -eq 0 && $ODB_MERGEODB_DIRECT -eq 1 ]] ; then
+    export ODB_ECMA_CREATE_POOLMASK=1
+    export ODB_ECMA_POOLMASK_FILE=$WDIR/poolmask.ECMA
+    [[ -f $ODB_ECMA_POOLMASK_FILE ]] && rm -f $ODB_ECMA_POOLMASK_FILE
+  fi
+
+  if [[ $uptraj -eq 0 ]] ; then
+    rm -f $WDIR/create_ccma_done
+  fi
+
+  if [[ $LTESTVAR = true && $uptraj -eq 0 ]] ; then
+    [[ -d TESTVAR ]] && rm -rf TESTVAR
+    mkdir TESTVAR
+  fi
+
+  if [[ $uptraj -eq 0 && $MKCMARPL = true ]] ; then
+    mergeodb
+    if [[ -f $WDIR/mergeodb_done ]] ; then
+      ODB_MERGEODB_DIRECT=0
+    fi
+  fi
+
+  if [[ $uptraj -eq 0 && $ODB_CCMA_CREATE_DIRECT -eq 1 ]] ; then
+    export ODB_CCMA_CREATE_POOLMASK=1
+    export ODB_CCMA_POOLMASK_FILE=$WDIR/poolmask.CCMA
+    [[ -f $ODB_CCMA_POOLMASK_FILE ]] && rm -f $ODB_CCMA_POOLMASK_FILE
+  fi
 
   ifstraj  -u $uptraj
 
-#=======================================================================
-#   Create CCMA-database from ECMA-database using odbshuffle-procedure
-#=======================================================================
-
-  if [[ $uptraj -eq 0 && $ODB_CCMA_CREATE_DIRECT -eq 0 ]] ; then
-    odbshuffle -iECMA -oCCMA  || {
-	echo "*** ERROR: odbshuffle failed while creating CCMA from ECMA"
-	exit 1
-    }
+  if [[ $uptraj -eq 0 ]] ; then
+    if [[ $ODB_MERGEODB_DIRECT -eq 1 && $MKCMARPL = true ]] ; then
+      echo "MERGEODB via IFSTRAJ_0 finished at $(date)" > $WDIR/mergeodb_done
+    fi
+    if [[ $ODB_CCMA_CREATE_DIRECT -eq 1 ]] ; then
+      echo "CREATE/CCMA via IFSTRAJ_0 finished at $(date)" > $WDIR/create_ccma_done
+    fi
   fi
 
-  export ODB_IO_LOCK=0 # ODB's I/O-locking turned *OFF* for r/w
-
 #=======================================================================
-#   Forecast Error Calculation
+#   Create CCMA-database from ECMA-database 
 #=======================================================================
 
   if [[ $uptraj -eq 0 ]] ; then
-    [[ $SCHOST = vpp700e ]]  &&  unset PBIO_BUFSIZE
-    ifsmin  -m fce -u $uptraj
-    [[ $SCHOST = vpp700e ]]  &&  export PBIO_BUFSIZE=4000000
+    create_ccma $NPES_AN
+
+    #-- Get latest Blacklist-file into CCMA-dir
+    if [[ -f $WDIR/Blacklist ]] ; then
+      rm -f $WDIR/CCMA/CCMA.blacklist
+      cp $WDIR/Blacklist $WDIR/CCMA/CCMA.blacklist
+    fi
+
+    #-- Get poolmask-file (text-file) into CCMA-dir
+    if [[ -f $WDIR/poolmask.CCMA ]] ; then
+      rm -f $WDIR/CCMA/CCMA.poolmask
+      cp $WDIR/poolmask.CCMA $WDIR/CCMA/CCMA.poolmask
+    fi
   fi
 
 #=======================================================================
-#   Minimisation
+# Update observational audit information for ECMA & CCMA from poolmask
 #=======================================================================
 
-  ifsmin  -m min  -u $uptraj
+  if [[ $uptraj -eq 0 ]] ; then
+    perlfile=perlaudit.$$
+    cat > $perlfile <<'EOF'
+BEGIN { 
+  print "bufrtype:subtype:wmo_satinst:obstype:codetype:sensor:statid:hdr_count:body_count:max_bodies:timeslot:poolno\n"; 
+}
+for (<>) {
+  if (m/^\s+\d+\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+\d+\s+(\d+)\s+(\d+)\s+(\d+)\s*/) {
+    $key = "$4:$5:$6:$1:$2:$3"; # bufrtype:subtype:wmo_satinst:obstype:codetype:sensor
+    $h{"$key"} += $7;           # hdr_count
+    $b{"$key"} += $8;           # body_count
+    if ($9 > $mx{"$key"}) { $mx{"$key"} = $9; } # max_bodies (per hdr-entry)
+  } 
+}
+END { 
+  foreach(sort keys %%h) { print "$_:-1:$h{$_}:$b{$_}:$mx{$_}:-1:-1\n"; }
+}
+EOF
+    for dbname in ECMA CCMA
+    do
+      if [[ -f $WDIR/poolmask.$dbname ]] ; then
+        create_audit -f $WDIR/$dbname/$dbname.audit \
+                     -n "$dbname:${IFSMODE}:${mode}:${uptraj}" \
+                     -t OBSCOUNTS \
+                     -c "perl $perlfile < $WDIR/poolmask.$dbname"
+      fi
+    done
+    rm -f $perlfile || :
+  fi
 
-  uptraj=$(( uptraj + 1 ))
-done
+fi
 
 #=======================================================================
-#   Optional late trajectory restart runs
+#   Minimization
 #=======================================================================
 
-if [[ $LATE4DSTART = true  &&  $IFSMODE = 4d_* ]] ; then
-  hh=$(( PERIOD_4D - PERIOD / 2 ))
-  while [[ $hh -gt 0 ]] ; do
-    ifstraj -u 999 -s $hh
-    hh=$((hh-PERIOD))
-  done
-  smsevent  finaltraj
-  late4d=true
-else
-  late4d=false
+if [[ $mode = min ]] ; then
+  export ODB_IO_LOCK=0 # ODB's I/O-locking turned *OFF* for r/w
+  if [[ $uptraj -eq $UPTRAJ_FCE ]] ; then
+    mode="fce"
+  else
+    mode="min"
+  fi
+
+  ifsmin  -m $mode -u $uptraj
+
+  if [[ $uptraj -eq 0  &&  $IFSMODE = 3d_fgat ]] ; then
+    ifsmin  -m min  -u $uptraj
+  fi
+
 fi
 
 #=======================================================================
 #   Final trajectory
+#
+#   Late trajectory restart runs
 #=======================================================================
 
-ifstraj  -u ${MXUP_TRAJ}
-[[ $late4d = false ]]  &&  smsevent  finaltraj
-smsevent  finalwave
+if [[ $mode = traj  &&  $uptraj -eq $MXUP_TRAJ ]] ; then
+  if [[ $IFSMODE = 4d_* ]] ; then
+    hh=0
+    while [[ $hh -lt $((PERIOD_4D-WINDOW_LENGTH_4D+WINDOW_OFFSET_4D)) ]] ; do
+      ifstraj -u 999 -s $((WINDOW_OFFSET_4D-hh))
+      hh=$((hh+PERIOD))
+    done
 
-#=======================================================================
-# Copy memory resident CCMA-database files into the disk for feedback
-#=======================================================================
+    hh=$PERIOD
+    while [[ $hh -lt $((WINDOW_LENGTH_4D-WINDOW_OFFSET_4D)) ]] ; do
+      ifstraj -u 999 -s $((WINDOW_OFFSET_4D+hh))
+      hh=$((hh+PERIOD))
+    done
+  
+    smsevent  finaltraj
+    late4d=true
+  else
+    late4d=false
+  fi
 
-if [[ $ODB_CCMA_IN_MEMORY -eq 1 ]] ; then
-  iodir=$MRFSDIR
-  iodef="-r 4m -w 4m -p 4m -e 4m"
+  ifstraj  -u ${MXUP_TRAJ}
+  [[ $late4d = false ]]  &&  smsevent  finaltraj
+  smsevent  finalwave
 
-  dirfile=$iodir/dirfile
-  cat /dev/null > $dirfile
+  if [[ $LTESTVAR = true ]] ; then
+    rm -f $WDIR/testvar.tar
+    tar -cf $WDIR/testvar.tar TESTVAR/*
+  fi
 
-  tables=$(cd $iodir/CCMA ; ls 1)
-  for tbl in $tables
-  do
-    echo "$iodef -i $iodir/CCMA/%%d/$tbl -o $WDIR/CCMA/%%d/$tbl" >> $dirfile
-  done
+  if [[ $LMODERR = true ]] ; then
+    rm -f $WDIR/moderr.tar $WDIR/spmoderror
+    tar -cf $WDIR/moderr.tar spmoderr0*
+    typeset -RZ2 um1
+    um1=$(( MXUP_TRAJ - 1 ))
+    cp spmoderr$um1 $WDIR/spmoderror
+  fi
 
-  mkdir_cmd="mkdir -p"
-  n=1
-  while [[ $n -le $NPES ]] 
-  do
-    mkdir_cmd="$mkdir_cmd $n"
-    n=$((n + 1))
-  done
-  (cd $WDIR/CCMA ; eval $mkdir_cmd || :)
-
-  cat $dirfile
-  run_parallel mrfs2disk -D $dirfile
 fi
 
 exit

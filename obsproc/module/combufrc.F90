@@ -1,6 +1,6 @@
 MODULE COMBUFRC
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARBUFR
 

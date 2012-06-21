@@ -1,0 +1,110 @@
+%manual
+  - produces monthly means of the current experiment
+  - plots zonal means and maps 
+  - saves the results to ec:/RDX/prepIFS/${EXPVER}/${BASETIME}
+                   (e.g. ec:/RDX/prepIFS/e9wo/19871103 - last date!)
+%end
+
+%include <qsub.h>
+#=========================================================================
+##.AUTHOR  Martin Koehler 1. August 2002
+#=========================================================================
+#  Define environment variables and export them.
+#==========================================================================
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <tmpdir.h>
+#==========================================================================
+
+cat > ./monmeans_clim.met << \++end++
+%include <monmeans_clim.met>
+++end++
+
+cat > ./zondia_seas_icon_batch << \++end++
+%include <zondia_seas_icon_batch>
+++end++
+
+cat > ./zondia_seas_icon_batch.met << \++end++
+%include <zondia_seas_icon_batch.met>
+++end++
+
+cat > ./verifydata_ens.met << \++end++
+%include <verifydata_ens.met>
+++end++
+
+chmod u+x zondia_seas_icon_batch
+metview=metview3
+
+  inidate=`echo $BASETIME | cut -c 1-8`
+  inimonth=`echo $BASETIME | cut -c 1-6`
+  firstdate=`echo $INIBEGINDATE | cut -c 1-8`
+
+  case $inimonth in
+    198705) #summer climate run
+            set -A months jun87 jul87 aug87
+            set -A season jja87
+            ;;
+    198711) #winter climate run
+            set -A months dec87 jan88 feb88
+            set -A season djf87-88
+            ;;
+    *)      echo "Season Not Supported!"
+            exit 1 ;;
+  esac
+
+  # Generate monthly means
+
+  for month in ${months[*]}
+  do
+    \rm -rf ${DATA}/means_??_${EXPVER}_${inidate}_${month}
+    ln -sf ${DATA}/means_pl_${EXPVER}_${inidate}_${month} mmean_${EXPVER}.grb
+    $metview -b monmeans_clim.met $EXPVER $inidate pl $month
+    ln -sf ${DATA}/means_ml_${EXPVER}_${inidate}_${month} mmean_${EXPVER}.grb
+    $metview -b monmeans_clim.met $EXPVER $inidate ml $month
+  done
+
+  if [ $BASETIME -eq $INIENDDATE ] ; then
+
+    # Maps
+
+    nens=$(( (INIENDDATE - INIBEGINDATE + 100) * 24 / (100*INIBY) ))
+    $metview -b verifydata_ens.met $EXPVER $firstdate $nens
+
+    # Save or read monthly means
+
+    currdir=`pwd`
+    cd $DATA
+    tar -cvf monmeans_${EXPVER}.grb.tar means_*${EXPVER}*
+    PUT monmeans_${EXPVER}.grb.tar
+    \rm monmeans_${EXPVER}.grb.tar
+    cd $currdir
+
+    # Read ERA40 data
+
+    ecp -o ec:/pao/means/means_pl_ERA40_${season} ${DATA}
+
+    # Zonal mean plots
+    
+    cat ${DATA}/means_pl_${EXPVER}_${inimonth}* \
+      > ${DATA}/means_pl_${EXPVER}_alldates_${season}
+    cat ${DATA}/means_ml_${EXPVER}_${inimonth}* \
+      > ${DATA}/means_ml_${EXPVER}_alldates_${season}
+    zondia_seas_icon_batch -a ERA40   -b $EXPVER -l pl -d $inidate
+    zondia_seas_icon_batch -a $EXPVER -b $EXPVER -l pl -d $inidate
+    zondia_seas_icon_batch -a $EXPVER -b $EXPVER -l ml -d $inidate
+
+    # Save plots
+
+    currdir=`pwd`
+    cd $DATA
+    tar -cvf plots_${EXPVER}.ps.tar ${DATA}/*${EXPVER}*.ps
+    PUT plots_${EXPVER}.ps.tar
+    cd $currdir
+
+  fi
+
+%include <endt.h>
+

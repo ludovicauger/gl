@@ -12,7 +12,6 @@ SUBROUTINE TRANSINVHAD(CDCONF)
 !     --------------------
 !        Called by STEPOAD
 
-
 !     Externals.
 !     ----------
 !     TRANSINV_MDLAD - transforms for thr model   
@@ -29,10 +28,12 @@ SUBROUTINE TRANSINVHAD(CDCONF)
 !     --------------
 !        Original : 00-10-25
 !        Y.Tremolet: 01-02-28 cleanup
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPHV     ,SPSP   ,SPGFL
 USE YOMDIM     , ONLY : LADER
@@ -59,24 +60,28 @@ IMPLICIT NONE
 
 !     ------------------------------------------------------------------
 
-CHARACTER*9 CDCONF
+CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF 
 LOGICAL :: LLDERR,LLADGJ,LLFSCOMP
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "transinv_mdlad.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
+
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('TRANSINVHAD',0,ZHOOK_HANDLE)
 LLDERR = LLE(CDCONF(2:2),'F') .AND. LADER 
 LLADGJ = CDCONF(2:2) == 'A'.OR.CDCONF(2:2) == 'D'.OR.CDCONF(2:2) == 'G'.OR.&
-       & CDCONF(2:2) == 'J'.OR.CDCONF(2:2) == 'M'
+ & CDCONF(2:2) == 'J'.OR.CDCONF(2:2) == 'M'  
 LLFSCOMP = .FALSE.
 
 IF(LLADGJ) THEN
   IF (CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B') THEN
     CALL TRANSINV_MDLAD(SPVOR,SPDIV,SPSP,SPHV,SPGFL,&
-     &GMV,GMVS,GFL,LLDERR,LLFSCOMP)
+     & GMV,GMVS,GFL,LLDERR,LLFSCOMP)  
   ELSE
     CALL ABOR1(' TRANSINVHAD - CONFIGURATION NOT SUPPORTED 1')
   ENDIF
@@ -86,5 +91,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('TRANSINVHAD',1,ZHOOK_HANDLE)
 END SUBROUTINE TRANSINVHAD

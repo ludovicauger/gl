@@ -1,5 +1,5 @@
 :
-#getgrb        version:  20010703
+#getgrb        version:  20030806
 set -euxv
  
 #=======================================================================
@@ -14,6 +14,7 @@ set -euxv
 #     -----                 [-d date]   [-h hour]    [-p step]
 #                           [-s shml]   [-g ggsfc]   [-u ggml]
 #                           [-q qtype]  [-o o3type]  [-r stream]
+#                           [-a gptosp4 ]
 #
 #     Parameters  : -c class   - default $CLASS
 #     ----------    -x expver  - default $EXPVER
@@ -34,13 +35,15 @@ set -euxv
 #                                ozone on both upper air gridpoint and 
 #                                spectral files
 #                   -r stream  - default $STREAM
+#                   -a gptosp4 - force gptosp to 4 processors in ifstraj
+#                                on ibm_power4 (default false)
 #
 #=======================================================================
 set +v
 
 USAGE1="$0  [-c class]  [-x expver]  [-t type]  [-d date]  [-h hour]"
 USAGE2="    [-p step]   [-s shml]    [-g ggsfc] [-u ggml]  [-q qtype]"
-USAGE3="    [-o o3type] [-r stream]"
+USAGE3="    [-o o3type] [-r stream]  [-a gptosp4]"
 
 errflg=0
 class=$CLASS
@@ -59,8 +62,9 @@ else
   o3type=none
 fi
 stream=$STREAM
+gptosp4=false
 
-while getopts c:x:t:d:h:p:s:g:u:q:o:r: option
+while getopts c:x:t:d:h:p:s:g:u:q:o:r:a: option
 do
   case $option in
     c) class=$OPTARG;;
@@ -75,6 +79,7 @@ do
     q) qtype=$OPTARG;;
     o) o3type=$OPTARG;;
     r) stream=$OPTARG;;
+    a) gptosp4=$OPTARG;;
    \?) errflg=1;;
   esac
 done
@@ -133,7 +138,10 @@ fi
 #=======================================================================
 
 if [[ $REINITIALIZE = true ]] ; then
-  [[ $type != an && $type != 4v ]] && expver=$REINIEXPVER
+  if [[ $type != @(an|4v) ]] ; then
+    expver=$REINIEXPVER
+    stream=$REINISTREAM
+  fi
 fi
 
 origin=off
@@ -181,10 +189,11 @@ mars  <<EOF
     target="_ggsfc_inv".
 EOF
 
+rm  -f _spec_oro
 ln  -s ${XDATA}/${IFS_CYCLE}/climate/${RESOL}${GTYPE}/sporog  _spec_oro
 
-fcat  _ggsfc _ggsfc_inv    $ggsfc
-fcat  _ggqo3 _ggml_cloud   $ggml
+cat  _ggsfc _ggsfc_inv   > $ggsfc
+cat  _ggqo3 _ggml_cloud  > $ggml
 
 if [[ $GTYPE = l* ]] ; then
   lflag="-l"
@@ -193,15 +202,33 @@ else
 fi
 
 if [[ $qtype = both || $o3type = both ]] ; then
-  gptosp -g _ggqo3 -S _spqo3 $lflag >gptosp_out 2>&1 || {
+  if [[ $gptosp4 = true ]] ; then
+#      On ibm_power4, from ifstraj, force gptosp to use 4 processors
+    export MPL_MBX_SIZE=200000000
+    export MP_WAIT_MODE=poll
+    export MP_LABELIO=yes
+    export MP_SHARED_MEMORY=yes
+    export MP_ADAPTER_USE=shared
+    export MP_PROCS=4
+    export MP_HOSTFILE=$XDATA/hosts.getgrb
+    export LOADLBATCH=no
+    export MP_EUILIB=ip
+    gptosp -g _ggqo3 -S _spqo3 $lflag -P 4 >gptosp_out 2>&1 || {
       cat gptosp_out
       exit 1
     }
+    export LOADLBATCH=yes
+  else
+    gptosp -g _ggqo3 -S _spqo3 $lflag >gptosp_out 2>&1 || {
+        cat gptosp_out
+        exit 1
+      }
+  fi
 
   rm -f gptosp_out
-  fcat _shml _spec_oro _spqo3 $shml
+  cat _shml _spec_oro _spqo3 > $shml
 else
-  fcat _shml _spec_oro $shml
+  cat _shml _spec_oro > $shml
 fi
 
 rm -f _ggsfc _shml _ggqo3 _ggml_cloud _ggsfc_inv _spec_oro _spqo3

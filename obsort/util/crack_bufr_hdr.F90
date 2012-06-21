@@ -5,7 +5,7 @@ SUBROUTINE crack_bufr_hdr(&
 
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE COMBUFR  , ONLY : NPSUP    ,NPSEC0   ,NPSEC1   ,NPSEC2
 USE COMSEC1  , ONLY : NS1006   ,NS1007
@@ -16,20 +16,20 @@ USE COMSUP   , ONLY : NSP006
 IMPLICIT NONE
 
 
-INTEGER_M, intent(in)  :: log_io, n, offset
-INTEGER_M, intent(in)  :: BUFR_LEN(:), BUFR_PTR(:), BUFR_ARRAY(:)
-INTEGER_M, intent(out) :: obs_type(:), obs_subtype(:), nbodies(:)
+INTEGER(KIND=JPIM), intent(in)  :: log_io, n, offset
+INTEGER(KIND=JPIM), intent(in)  :: BUFR_LEN(:), BUFR_PTR(:), BUFR_ARRAY(:)
+INTEGER(KIND=JPIM), intent(out) :: obs_type(:), obs_subtype(:), nbodies(:)
 
 
 
 ! === END OF INTERFACE BLOCK ===
-INTEGER_M ::&
+INTEGER(KIND=JPIM) ::&
      &KSUP   (NPSUP ) , &
      &KSEC0  (NPSEC0) , &
      &KSEC1  (NPSEC1) ,&
      &KSEC2  (NPSEC2)
 
-INTEGER_M :: j, error_code
+INTEGER(KIND=JPIM) :: j, error_code
 
 do j=1,n
   CALL BUS012(BUFR_LEN(j), BUFR_ARRAY(BUFR_PTR(j)+1),&

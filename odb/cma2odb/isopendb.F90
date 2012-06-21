@@ -1,10 +1,13 @@
 FUNCTION isopendb(cdname)
 !*** Returns index > 0, if database is already opened, otherwise =0
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE yomdb
 implicit none
 character(len=*), intent(in) :: cdname
-INTEGER_M :: isopendb, j
+INTEGER(KIND=JPIM) :: isopendb, j
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ISOPENDB',0,ZHOOK_HANDLE)
 isopendb = 0
 if (NUMSIMDB > 0 .AND. NACTIVEDB >= 1 .AND. NACTIVEDB <= JPMAXSIMDB) then
   LOOP: do j=1,JPMAXSIMDB
@@ -14,4 +17,5 @@ if (NUMSIMDB > 0 .AND. NACTIVEDB >= 1 .AND. NACTIVEDB <= JPMAXSIMDB) then
     endif
   enddo LOOP
 endif
+IF (LHOOK) CALL DR_HOOK('ISOPENDB',1,ZHOOK_HANDLE)
 END FUNCTION isopendb

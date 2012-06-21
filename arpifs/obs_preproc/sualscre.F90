@@ -18,36 +18,34 @@ SUBROUTINE SUALSCRE
 !     M.Hamrud 98-06-04 Suppress prints
 !     E.Holm 2000-10-09 Use maximum variable number NVNUMAX for
 !                       dimensioning NDOBVA, NDEPEX, and NDEPNE
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR
 USE YOMLUN   , ONLY : NULOUT
 USE YOMSCREE , ONLY : NRDBRR   ,NRDBRD   ,NREVTOT  ,NDEVTOT  ,&
-            &NDOBVA   ,NDEPEX   ,NDEPNE
+ & NDOBVA   ,NDEPEX   ,NDEPNE  
 USE YOMLEVSE , ONLY : NSTDPL   ,NLLNVA   ,NLLNDA   ,NVCOUN   ,&
-            &NVPOIN   ,RSTDPL   ,GVDIST
+ & NVPOIN   ,RSTDPL   ,GVDIST  
 USE YOMVNMB  , ONLY : NVNUMAX
-
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM) :: IU
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IU
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLP
-
-
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*          1.   LEVEL SELECTION TABLES AND COUNTERS
 !                -----------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUALSCRE',0,ZHOOK_HANDLE)
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 IU = NULOUT
 
@@ -97,5 +95,5 @@ IF(LLP)WRITE(IU,9990) 'NDEPNE   ',SIZE(NDEPNE   ),SHAPE(NDEPNE   )
 !                ------
 
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUALSCRE',1,ZHOOK_HANDLE)
 END SUBROUTINE SUALSCRE

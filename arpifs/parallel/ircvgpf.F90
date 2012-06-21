@@ -20,9 +20,11 @@ SUBROUTINE IRCVGPF(PRCV,PFLD,KRCV)
 !        Original : 96-03-19
 !        Modified : 00-09-01 by D.Dent : MPE to MPL conversion
 !                   01-01-19 Y.Tremolet: cleaning
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP    , ONLY : NPRCIDS
 USE YOMTAG   , ONLY : MTAGDISTGP
@@ -32,20 +34,22 @@ USE MPL_MODULE
 
 IMPLICIT NONE
 
-REAL_B,INTENT(OUT)    :: PRCV (NGPTOT)
-REAL_B,INTENT(IN)     :: PFLD (NGPTOTMX)
-INTEGER_M,INTENT(IN)  :: KRCV
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRCV(NGPTOT) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFLD(NGPTOTMX) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KRCV 
+INTEGER(KIND=JPIM) :: ILEN, ITAG, J
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ILEN, ITAG, J
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('IRCVGPF',0,ZHOOK_HANDLE)
 IF( NGPTOT > 0 )THEN
   ITAG=MTAGDISTGP
   IF( NPROC > 1 )THEN
     CALL MPL_RECV(PRCV(1:NGPTOT),KSOURCE=NPRCIDS(KRCV),KTAG=ITAG, &
-     & KOUNT=ILEN,CDSTRING='IRCVGPF:')
+     & KOUNT=ILEN,CDSTRING='IRCVGPF:')  
   ELSE
     ILEN=NGPTOT
     DO J=1,ILEN
@@ -57,5 +61,5 @@ IF( NGPTOT > 0 )THEN
   ENDIF
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('IRCVGPF',1,ZHOOK_HANDLE)
 END SUBROUTINE IRCVGPF

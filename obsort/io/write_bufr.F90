@@ -1,7 +1,7 @@
 SUBROUTINE write_bufr(log_io, bufrlength, BUFR_OUTPUT_ARRAY)
 
-#include "tsmbkind.h"
-#include "hugekind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND2  ,ONLY : JPRH
 
 USE PARCONST , ONLY : MAXFILENAME_LEN
 USE YOMSTDIN , ONLY : NULOUT   ,NUM_OUTPUT_FILES,BUFR_OUTPUT,SYNC_WRITE
@@ -11,14 +11,14 @@ USE YOMSIZEOF, ONLY : SIZEOF_INT
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in) :: log_io, bufrlength
-INTEGER_M, intent(in) :: BUFR_OUTPUT_ARRAY(:)
+INTEGER(KIND=JPIM), intent(in) :: log_io, bufrlength
+INTEGER(KIND=JPIM), intent(in) :: BUFR_OUTPUT_ARRAY(:)
 
 
 ! === END OF INTERFACE BLOCK ===
 character(len=MAXFILENAME_LEN) filename
-INTEGER_M :: output, error_code, iretlock
-INTEGER_M :: j, info(0)
+INTEGER(KIND=JPIM) :: output, error_code, iretlock
+INTEGER(KIND=JPIM) :: j, info(0)
 logical io_error
 
 #include "timerdefs.h"

@@ -50,47 +50,48 @@ SUBROUTINE SITNUAD(KLEV,KLON,PD,PT,PSP,KNLON)
 !        L. Isaksen  96-02-20 Adapted for Message Passing
 !        E.Andersson 96-07-25 Fujitsu vectorisation
 !        A. Untch    2000-12  Vertical finite element scheme
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMCST   , ONLY : RKAPPA
 USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIDELP   ,SIRDEL   ,&
-            &SITR     ,SIRPRN   ,SITLAF
+ & SITR     ,SIRPRN   ,SITLAF  
 USE YOMGEM   , ONLY : VRDETAH
 USE YOMCVER  , ONLY : LVERTFE
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNLON 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PD(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSP(KNLON) 
+REAL(KIND=JPRB) :: ZSDIV(KNLON,0:NFLEVG), ZOUT(KNLON,0:NFLEVG)
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KLEV
-INTEGER_M :: KLON
-INTEGER_M :: KNLON
+INTEGER(KIND=JPIM) :: IDT, JLEV, JLON
+REAL(KIND=JPRB) :: ZREC
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
-REAL_B :: PD(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
-REAL_B :: PT(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
-REAL_B :: PSP(KNLON)
-REAL_B :: ZSDIV(KNLON,0:NFLEVG), ZOUT(KNLON,0:NFLEVG)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IDT, JLEV, JLON
-REAL_B :: ZREC
+#include "verintad.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       2.    COMPUTES SURFACE PRESSURE.
 !              --------------------------
 
+IF (LHOOK) CALL DR_HOOK('SITNUAD',0,ZHOOK_HANDLE)
 DO JLON=1,KNLON
   IF(LVERTFE) THEN
     ZOUT(JLON,NFLEVG)=SIRPRN*PSP(JLON)
   ELSE
     ZSDIV(JLON,NFLEVG)=SIRPRN*PSP(JLON)
   ENDIF
-  PSP(JLON)=_ZERO_
+  PSP(JLON)=0.0_JPRB
 ENDDO
 !     ------------------------------------------------------------------
 
@@ -100,7 +101,7 @@ ENDDO
 IF(LVERTFE) THEN
 
   DO JLEV=1,NFLEVG
-    ZREC=_ONE_/SITLAF(JLEV)
+    ZREC=1.0_JPRB/SITLAF(JLEV)
     DO JLON=1,KNLON
       IDT=1+(JLEV-1)*KLEV+(JLON-1)*KLON
       ZOUT(JLON,JLEV-1)=RKAPPA*SITR*PT(IDT)*ZREC
@@ -111,7 +112,7 @@ IF(LVERTFE) THEN
     DO JLON=1,KNLON
       IDT=1+(JLEV-1)*KLEV+(JLON-1)*KLON
       PD(IDT)=PD(IDT)+ZSDIV(JLON,JLEV)*SIDELP(JLEV)*VRDETAH(JLEV)
-      PT(IDT)=_ZERO_
+      PT(IDT)=0.0_JPRB
     ENDDO
   ENDDO
 
@@ -122,18 +123,17 @@ ELSE
     DO JLON=1,KNLON
       IDT=1+(JLEV-1)*KLEV+(JLON-1)*KLON
       PD(IDT)=PD(IDT)+RKAPPA*SITR*SIALPH(JLEV)*PT(IDT)&
-       &+SIDELP(JLEV)*ZSDIV(JLON,JLEV)
+       & +SIDELP(JLEV)*ZSDIV(JLON,JLEV)  
       ZSDIV(JLON,JLEV-1)=RKAPPA*SITR*&
-       &SIRDEL(JLEV)*SILNPR(JLEV)*PT(IDT)&
-       &+ZSDIV(JLON,JLEV)
-      PT(IDT)=_ZERO_
+       & SIRDEL(JLEV)*SILNPR(JLEV)*PT(IDT)&
+       & +ZSDIV(JLON,JLEV)  
+      PT(IDT)=0.0_JPRB
     ENDDO
   ENDDO
 ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SITNUAD',1,ZHOOK_HANDLE)
 END SUBROUTINE SITNUAD
-
 

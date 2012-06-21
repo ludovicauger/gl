@@ -3,7 +3,7 @@
 SUBROUTINE  DEBYE &
      !
   (debyeprof, debyesv, knpf,temp,ts)
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 
   ! Description:
   !   To calculate individual debye terms for temperature
@@ -44,27 +44,27 @@ SUBROUTINE  DEBYE &
   IMPLICIT NONE
   ! Subroutine arguments
   ! Scalar arguments with intent(in):
-  INTEGER_M, INTENT(in):: knpf                     !  Number of profiles
+  INTEGER(KIND=JPIM), INTENT(in):: knpf                     !  Number of profiles
 
   ! Array  arguments with intent(out):
-  REAL_B, INTENT(out)  :: debyeprof(5,njplev,knpf) ! Functions of debye terms 
+  REAL(KIND=JPRB), INTENT(out)  :: debyeprof(5,njplev,knpf) ! Functions of debye terms 
                                                  !  of  profile for cloud calc
-  REAL_B, INTENT(out)  :: debyesv(5,njplev,knpf)   ! Functions of debye terms 
+  REAL(KIND=JPRB), INTENT(out)  :: debyesv(5,njplev,knpf)   ! Functions of debye terms 
                                                  !  of surface t for emiss calc
 
   ! Local parameters:
-  REAL_B , DIMENSION(8), PARAMETER :: dcoeff =    &
+  REAL(KIND=JPRB) , DIMENSION(8), PARAMETER :: dcoeff =    &
        (/ 17.1252, 134.2450, 310.2125, 5.667,   &
          188.7979,  80.5419, 0.1157,   4.8417/)
 
-  REAL_B :: temp(jplev,jppf)  ! Temperature profile in K.
-  REAL_B :: ts(jppf)          ! Surface skin temperature in K.
+  REAL(KIND=JPRB) :: temp(jplev,jppf)  ! Temperature profile in K.
+  REAL(KIND=JPRB) :: ts(jppf)          ! Surface skin temperature in K.
 
   ! Local scalars:
-  INTEGER_M    :: j		! profile indice
-  INTEGER_M    :: jl		! level indice
-  REAL_B       :: v		! temperature ratio
-  REAL_B       :: vs		! surface temperature ratio
+  INTEGER(KIND=JPIM)    :: j		! profile indice
+  INTEGER(KIND=JPIM)    :: jl		! level indice
+  REAL(KIND=JPRB)       :: v		! temperature ratio
+  REAL(KIND=JPRB)       :: vs		! surface temperature ratio
 
   !- End of header ------------------------------------------------------
   DO j = 1, knpf

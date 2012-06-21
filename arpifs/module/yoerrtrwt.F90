@@ -1,9 +1,8 @@
 MODULE YOERRTRWT
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARRRTM
-
 
 IMPLICIT NONE
 
@@ -13,11 +12,11 @@ SAVE
 
 !    -------------------------------------------------------------------
 
-REAL_B :: FREFA  (JPGPT,13)
-REAL_B :: FREFB  (JPGPT,6)
-REAL_B :: FREFADF(JPGPT,13)
-REAL_B :: FREFBDF(JPGPT,6)
-REAL_B :: RWGT   (JPG*JPBAND)
+REAL(KIND=JPRB) :: FREFA  (JPGPT,13)
+REAL(KIND=JPRB) :: FREFB  (JPGPT,6)
+REAL(KIND=JPRB) :: FREFADF(JPGPT,13)
+REAL(KIND=JPRB) :: FREFBDF(JPGPT,6)
+REAL(KIND=JPRB) :: RWGT   (JPG*JPBAND)
 
 !     -----------------------------------------------------------------
 !        * E.C.M.W.F. PHYSICS PACKAGE ** RRTM LW RADIATION **

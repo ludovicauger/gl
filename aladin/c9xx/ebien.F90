@@ -1,10 +1,10 @@
 SUBROUTINE EBIEN (KREP,KNUM,CDPREF,KNIVAU,CDSUFF,PS,KULOUT)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NDGLG     ,NDGSAG    ,NDGENG    ,NDLON    ,&
-            &NDLSM    ,NDGUNG    ,NDGUXG    ,NDLUNG    ,NDLUXG
+ & NDLSM    ,NDGUNG    ,NDGUXG    ,NDLUNG    ,NDLUXG  
 
 #ifdef DOC
 !**** *EBIEN*
@@ -30,7 +30,6 @@ USE YOMDIM   , ONLY : NDGLG     ,NDGSAG    ,NDGENG    ,NDLON    ,&
 !     METHOD
 !     ------
 
-
 !     EXTERNALS
 !     ---------
 !     ETIBIHI
@@ -40,12 +39,12 @@ USE YOMDIM   , ONLY : NDGLG     ,NDGSAG    ,NDGENG    ,NDLON    ,&
 !     -------
 !     L. Gerard 4/06/1997
 
-
 !     MODIFICATIONS
 !     A. Bogatchev 02-03-21: cleaning of lbipx,lbpy
 !     A. Bogatchev 02-04-09: introducing NDGLG, NDSAG, NDEGENG et c.
 !     -------------
 #endif
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !---------------------------------------------------------------------
 ! INCLUDES
 !---------------------------------------------------------------------
@@ -55,41 +54,41 @@ USE YOMDIM   , ONLY : NDGLG     ,NDGSAG    ,NDGENG    ,NDLON    ,&
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KNIVAU
-INTEGER_M :: KNUM
-INTEGER_M :: KREP
-INTEGER_M :: KULOUT
-
-REAL_B :: PS((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))
-CHARACTER CDPREF*(*), CDSUFF*(*)
+INTEGER(KIND=JPIM)               :: KREP ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM)               :: KNUM ! UNDETERMINED INTENT
+CHARACTER                        :: CDPREF*(*) ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM)               :: KNIVAU ! UNDETERMINED INTENT
+CHARACTER                        :: CDSUFF*(*) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PS((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1)) 
+INTEGER(KIND=JPIM)               :: KULOUT ! UNDETERMINED INTENT
 !---------------------------------------------------------------------
 ! LOCALS
 !---------------------------------------------------------------------
-REAL_B :: ZWR(NDLON*NDGLG),ZWP(0:NDLSM,NDGSAG:NDGENG)
-LOGICAL LLCOSP
+REAL(KIND=JPRB) :: ZWR(NDLON*NDGLG),ZWP(0:NDLSM,NDGSAG:NDGENG)
+LOGICAL :: LLCOSP
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: INDEX, INX, INY, J, JJ, JX, JY
+INTEGER(KIND=JPIM) :: INDEX, INX, INY, J, JJ, JX, JY
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZMAXI, ZMINI
+REAL(KIND=JPRB) :: ZMAXI, ZMINI
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "etibihi.intfb.h"
 
 !---------------------------------------------------------------------
 !* Initializations
 
+IF (LHOOK) CALL DR_HOOK('EBIEN',0,ZHOOK_HANDLE)
 LLCOSP=.FALSE.
 ZMAXI= -1E30_JPRB
 ZMINI=  1E30_JPRB
 
 DO J=1,NDGLG*NDLON
-  ZWR(J)= _ZERO_
+  ZWR(J)= 0.0_JPRB
 ENDDO
 
 DO JJ=NDGSAG,NDGENG
   DO J=0,NDLSM
-    ZWP(J,JJ)= _ZERO_
+    ZWP(J,JJ)= 0.0_JPRB
   ENDDO
 ENDDO
 
@@ -113,7 +112,7 @@ WRITE(KULOUT,*) ' => MAXIMUM VALUE: ',ZMAXI,' MINIMUM VALUE: ',ZMINI
 !* Biperiodicization.
 
 CALL ETIBIHI(NDLUNG,NDLON,NDGUNG,NDGLG,1,NDLUXG,NDGUXG,0,NDLSM,&
-             &NDGSAG,NDGENG,ZWP,.TRUE.,.TRUE.,KULOUT)
+ & NDGSAG,NDGENG,ZWP,.TRUE.,.TRUE.,KULOUT)  
 
 INDEX=0
 DO JY=1,NDGLG
@@ -127,5 +126,5 @@ ENDDO
 
 CALL FAIENC(KREP,KNUM,CDPREF,KNIVAU,CDSUFF,ZWR,LLCOSP)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('EBIEN',1,ZHOOK_HANDLE)
 END SUBROUTINE EBIEN

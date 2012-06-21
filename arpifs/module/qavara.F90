@@ -1,9 +1,8 @@
 MODULE QAVARA
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE QAPAVU
-
 
 IMPLICIT NONE
 
@@ -15,7 +14,7 @@ SAVE
 !****
 !****  Auteurs : V.Casse 08/94
 !****----------------------------------------------------------------
-INTEGER_M :: NVXINV(JPNINV)
-INTEGER_M :: NVMXINV(JPNINV)
+INTEGER(KIND=JPIM) :: NVXINV(JPNINV)
+INTEGER(KIND=JPIM) :: NVMXINV(JPNINV)
 !****----------------------------------------------------------------
 END MODULE QAVARA

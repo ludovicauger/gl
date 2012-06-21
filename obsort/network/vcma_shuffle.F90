@@ -13,8 +13,8 @@ SUBROUTINE vcma_shuffle(&
 !***  Date: 20/3/98
 
 
-#include "tsmbkind.h"
-#include "hugekind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND2  ,ONLY : JPRH
 
 USE PARCONST , ONLY : JP_BIGNUM
 USE YOMPARALLEL, ONLY : MYPROC   ,NPROC    ,MAX_MSGLAG,LBARRIER
@@ -28,22 +28,22 @@ USE MPL_MODULE
 IMPLICIT NONE
 
 
-INTEGER_M, intent(in)  :: log_io
-INTEGER_M, intent(in)  :: kmax_msglen
-INTEGER_M, intent(in)  :: tslot1, tslot2
-INTEGER_M, intent(in)  :: dim1_obs, max_number_of_obs
-INTEGER_M, intent(in)  :: obs(dim1_obs, max_number_of_obs)
+INTEGER(KIND=JPIM), intent(in)  :: log_io
+INTEGER(KIND=JPIM), intent(in)  :: kmax_msglen
+INTEGER(KIND=JPIM), intent(in)  :: tslot1, tslot2
+INTEGER(KIND=JPIM), intent(in)  :: dim1_obs, max_number_of_obs
+INTEGER(KIND=JPIM), intent(in)  :: obs(dim1_obs, max_number_of_obs)
 
-INTEGER_M, intent(in)  :: cmalength, cmanobs
-REAL_B, intent(in)     :: CMA_INPUT_ARRAY(:)
+INTEGER(KIND=JPIM), intent(in)  :: cmalength, cmanobs
+REAL(KIND=JPRB), intent(in)     :: CMA_INPUT_ARRAY(:)
 
-INTEGER_M, intent(in)  :: SEND_TRAFFIC(2,vnproc,NUM_TIME_SLOTS)
-INTEGER_M, intent(in)  :: RECV_TRAFFIC(2, nproc,nrrpes,NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM), intent(in)  :: SEND_TRAFFIC(2,vnproc,NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM), intent(in)  :: RECV_TRAFFIC(2, nproc,nrrpes,NUM_TIME_SLOTS)
 
-INTEGER_M, intent(in)  :: new_cmalength, new_cmanobs
-REAL_B, intent(out)    :: CMA_OUTPUT_ARRAY(:)
-INTEGER_M, intent(in)  :: cmaptr(nrrpes)
-INTEGER_M, intent(in)  :: cmalen(nrrpes)
+INTEGER(KIND=JPIM), intent(in)  :: new_cmalength, new_cmanobs
+REAL(KIND=JPRB), intent(out)    :: CMA_OUTPUT_ARRAY(:)
+INTEGER(KIND=JPIM), intent(in)  :: cmaptr(nrrpes)
+INTEGER(KIND=JPIM), intent(in)  :: cmalen(nrrpes)
 
 ! === END OF INTERFACE BLOCK ===
 INTERFACE
@@ -51,29 +51,29 @@ INTERFACE
 #include "cma_copy_buffer.h"
 END INTERFACE
 
-INTEGER_M, parameter :: real_datatype = 2  ! REAL in the MPL-lib
+INTEGER(KIND=JPIM), parameter :: real_datatype = 2  ! REAL in the MPL-lib
 
-INTEGER_M :: kmax_msglag
-INTEGER_M :: msgtag, mypair, offset, sb, rb, klag, msglen
-INTEGER_M :: actual_len, total_to_send, total_to_recv
-INTEGER_M :: nsend_len, nsend_nobs, nsend_blocks
-INTEGER_M :: nrecv_len, nrecv_nobs, nrecv_blocks
-INTEGER_M :: error_code, nproc_even, vnproc_even
-INTEGER_M :: vpe_my, vpe_to, idx, ncom1, ncom2, ncom
-INTEGER_M :: recv_count
-INTEGER_M :: i, j, k, t, i_ptrcma, k_obs, k_obsptr, number_of_obs
-INTEGER_M :: j_ptrcma(nrrpes)
-INTEGER_M :: casclen(nrrpes)
-REAL_H :: grand_total
+INTEGER(KIND=JPIM) :: kmax_msglag
+INTEGER(KIND=JPIM) :: msgtag, mypair, offset, sb, rb, klag, msglen
+INTEGER(KIND=JPIM) :: actual_len, total_to_send, total_to_recv
+INTEGER(KIND=JPIM) :: nsend_len, nsend_nobs, nsend_blocks
+INTEGER(KIND=JPIM) :: nrecv_len, nrecv_nobs, nrecv_blocks
+INTEGER(KIND=JPIM) :: error_code, nproc_even, vnproc_even
+INTEGER(KIND=JPIM) :: vpe_my, vpe_to, idx, ncom1, ncom2, ncom
+INTEGER(KIND=JPIM) :: recv_count
+INTEGER(KIND=JPIM) :: i, j, k, t, i_ptrcma, k_obs, k_obsptr, number_of_obs
+INTEGER(KIND=JPIM) :: j_ptrcma(nrrpes)
+INTEGER(KIND=JPIM) :: casclen(nrrpes)
+REAL(KIND=JPRH) :: grand_total
 logical len_okay, valid_vpe_my
 
 !-----------------------------------------------------------------------
 !**   Automatic arrays
-INTEGER_M :: opponent(nproc+1)
-INTEGER_M :: mypetable(vnproc+1,nproc)
-INTEGER_M :: vpe_my_cache(vnproc+1)
-INTEGER_M :: vpe_to_cache(vnproc+1)
-REAL_B ::    send_buffer(kmax_msglen)
+INTEGER(KIND=JPIM) :: opponent(nproc+1)
+INTEGER(KIND=JPIM) :: mypetable(vnproc+1,nproc)
+INTEGER(KIND=JPIM) :: vpe_my_cache(vnproc+1)
+INTEGER(KIND=JPIM) :: vpe_to_cache(vnproc+1)
+REAL(KIND=JPRB) ::    send_buffer(kmax_msglen)
 
 #include "timerdefs.h"
 #include "physproc.h"
@@ -482,7 +482,7 @@ if (myproc == 1)&
 CONTAINS
 
 SUBROUTINE DUMP_INFO
-INTEGER_M :: ii, missing, mype
+INTEGER(KIND=JPIM) :: ii, missing, mype
 write(log_io,*)'nrrpes=',nrrpes
 do ii=1,nrrpes
   mype = myrrpe(ii)

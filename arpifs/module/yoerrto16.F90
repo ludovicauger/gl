@@ -1,7 +1,6 @@
 MODULE YOERRTO16
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -12,12 +11,12 @@ SAVE
 !     BAND 16:  2600-3000 cm-1 (low - H2O,CH4; high - nothing)
 !     -----------------------------------------------------------------
 
-INTEGER_M, PARAMETER :: NO16 = 16
+INTEGER(KIND=JPIM), PARAMETER :: NO16 = 16
 
-REAL_B :: FRACREFAO(NO16,9)
+REAL(KIND=JPRB) :: FRACREFAO(NO16,9)
 
-REAL_B :: KAO(9,5,13,NO16)
-REAL_B :: SELFREFO(10,NO16)
+REAL(KIND=JPRB) :: KAO(9,5,13,NO16)
+REAL(KIND=JPRB) :: SELFREFO(10,NO16)
 
 !     -----------------------------------------------------------------
 !        * E.C.M.W.F. PHYSICS PACKAGE ** RRTM LW RADIATION **

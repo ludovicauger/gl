@@ -1,12 +1,12 @@
 SUBROUTINE DIAGRAD &
- &( KIDIA, KFDIA , KLON  , KLEV &
- &, PAP  , PAPH  , PCLFR , PQIWP, PQLWP, PQ  , PT &
- &, PLSM , PNBAS , PNTOP &
- &, PRADI, PCFUDG &
- &)
+ & ( KIDIA, KFDIA , KLON  , KLEV,&
+ & PAP  , PAPH  , PCLFR , PQIWP, PQLWP, PQ  , PT,&
+ & PLSM , PNBAS , PNTOP,&
+ & PRADI, PCFUDG &
+ & )  
  
 !**** *DIAGRAD* -DIAGNOSTICS OF INPUTS TO RADIATION SCHEME
-!
+
 !     AUTHORS.
 !     --------
 !        J.-J. MORCRETTE         *ECMWF*
@@ -14,10 +14,12 @@ SUBROUTINE DIAGRAD &
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 99-09-21
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       ,RD       ,RTT      ,RPI
 USE YOERAD   , ONLY : LINHOM   ,NRADIP   ,NRADLP
@@ -27,50 +29,52 @@ USE YOETHF   , ONLY : RTICE
 
 IMPLICIT NONE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KLEV
-INTEGER_M :: KLON
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAP(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLFR(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQIWP(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQLWP(KLON,KLEV) 
+REAL(KIND=JPRB)                  :: PQ(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSM(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNBAS(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNTOP(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRADI(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCFUDG(KLON,KLEV) 
 !     -----------------------------------------------------------------
 
 !*       0.1   ARGUMENTS.
 !              ----------
-REAL_B :: PAP(KLON,KLEV)  , PT (KLON,KLEV)  , PAPH(KLON,KLEV+1)
-REAL_B :: PCLFR(KLON,KLEV)
-REAL_B :: PQ (KLON,KLEV)  , PQIWP(KLON,KLEV), PQLWP(KLON,KLEV)
-REAL_B :: PLSM(KLON)      , PNBAS(KLON)     , PNTOP(KLON)
-
-REAL_B :: PRADI(KLON,KLEV), PCFUDG(KLON,KLEV)
-
 !     -----------------------------------------------------------------
 
 !*       0.2   LOCAL ARRAYS.
 !              -------------
 
-INTEGER_M :: IBAS(KLON)     , ITOP(KLON)
+INTEGER(KIND=JPIM) :: IBAS(KLON)     , ITOP(KLON)
 
-REAL_B ::&
+REAL(KIND=JPRB) ::&
  & ZCFUDG(KLON), ZCLFR(KLON,KLEV), ZDESR(KLON), &
  & ZFIWP(KLON) , ZFLWP(KLON)     , ZIWC(KLON)  , &
- & ZLWC(KLON)  , ZRADIP(KLON)    , ZRADLP(KLON)
+ & ZLWC(KLON)  , ZRADIP(KLON)    , ZRADLP(KLON)  
  
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JL,  JK
+INTEGER(KIND=JPIM) :: JL,  JK
 
-!     LOCAL LOGICAL SCALARS
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZIWGKG, ZLWGKG, ZMTCONV, ZMTFUDG, ZTEMPC, ZPAVE
-REAL_B :: ZALND, ZASEA, ZD, ZDEN, ZDP, ZNTOT, ZNUM, ZTCELS
-REAL_B :: ZAIWC, ZBIWC, ZFSR
+REAL(KIND=JPRB) :: ZIWGKG, ZLWGKG, ZMTCONV, ZMTFUDG, ZTEMPC, ZPAVE
+REAL(KIND=JPRB) :: ZALND, ZASEA, ZD, ZDEN, ZDP, ZNTOT, ZNUM, ZTCELS
+REAL(KIND=JPRB) :: ZAIWC, ZBIWC, ZFSR
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -----------------------------------------------------------------
 
 !*         1.     SET-UP INPUT QUANTITIES FOR RADIATION
 !                 -------------------------------------
 
- 
+IF (LHOOK) CALL DR_HOOK('DIAGRAD',0,ZHOOK_HANDLE)
 IF (LINHOM) THEN
   ZMTFUDG=0.7_JPRB
   ZMTCONV=0.4_JPRB
@@ -87,17 +91,17 @@ ENDDO
 DO JK = 1 , KLEV
   DO JL = KIDIA,KFDIA
   
-    ZCLFR(JL,JK)=MAX(REPSC,MIN(PCLFR(JL,JK),_ONE_-REPSC))
+    ZCLFR(JL,JK)=MAX(REPSC,MIN(PCLFR(JL,JK),1.0_JPRB-REPSC))
 
 ! --- LIQUID WATER CONTENT (g.m-3) AND LIQUID WATER PATH (g.m-2)
-    ZLWGKG=MAX(PQLWP(JL,JK)*1000._JPRB,_ZERO_)
-    ZIWGKG=MAX(PQIWP(JL,JK)*1000._JPRB,_ZERO_)
-    IF (PCLFR(JL,JK) > (_TWO_*REPCLC)) THEN
+    ZLWGKG=MAX(PQLWP(JL,JK)*1000._JPRB,0.0_JPRB)
+    ZIWGKG=MAX(PQIWP(JL,JK)*1000._JPRB,0.0_JPRB)
+    IF (PCLFR(JL,JK) > (2.0_JPRB*REPCLC)) THEN
       ZLWGKG=ZLWGKG/PCLFR(JL,JK)
       ZIWGKG=ZIWGKG/PCLFR(JL,JK)
     ELSE
-      ZLWGKG=_ZERO_
-      ZIWGKG=_ZERO_
+      ZLWGKG=0.0_JPRB
+      ZIWGKG=0.0_JPRB
     ENDIF
     
     IF (IBAS(JL) /= 1.AND. ITOP(JL) /= 1 ) THEN
@@ -113,21 +117,21 @@ DO JK = 1 , KLEV
     ZLWC(JL)=ZLWGKG*ZPAVE/(RD*PT(JL,JK))
     ZIWC(JL)=ZIWGKG*ZPAVE/(RD*PT(JL,JK))
     
-    IF (NRADLP.EQ.0) THEN
+    IF (NRADLP == 0) THEN
 !-- very old parametrization as f(pressure) ERA-15
       ZRADLP(JL)=10._JPRB + (100000._JPRB-PAP(JL,JK))*3.5_JPRB
 
-    ELSE IF (NRADLP.EQ.1) THEN
+    ELSEIF (NRADLP == 1) THEN
 ! old simple distinction between land (10) and ocean (13)
-      IF (PLSM(JL) < _HALF_) THEN
+      IF (PLSM(JL) < 0.5_JPRB) THEN
         ZRADLP(JL)=13._JPRB
       ELSE
         ZRADLP(JL)=10._JPRB
       ENDIF
       
-    ELSE IF (NRADLP.EQ.2) THEN
+    ELSEIF (NRADLP == 2) THEN
 !--  based on Martin et al., 1994, JAS
-      IF (PLSM(JL) < _HALF_) THEN
+      IF (PLSM(JL) < 0.5_JPRB) THEN
         ZASEA=150._JPRB
         ZD=0.33_JPRB
         ZNTOT=-1.15E-03_JPRB*ZASEA*ZASEA+0.963_JPRB*ZASEA+5.30_JPRB
@@ -141,9 +145,8 @@ DO JK = 1 , KLEV
       ZRADLP(JL)=100.*(ZNUM/ZDEN)**0.333_JPRB
       ZRADLP(JL)=MAX(ZRADLP(JL), 4._JPRB)
       ZRADLP(JL)=MIN(ZRADLP(JL),16._JPRB)
-    END IF  
+    ENDIF  
 
-    
     IF (PT(JL,JK) < RTICE) THEN
       ZTEMPC=PT(JL,JK)-RTT
     ELSE
@@ -151,25 +154,25 @@ DO JK = 1 , KLEV
     ENDIF
 
     ZRADIP(JL)=326.3_JPRB+ZTEMPC*(12.42_JPRB + ZTEMPC*(0.197_JPRB + ZTEMPC*&
-     &0.0012_JPRB))
+     & 0.0012_JPRB))  
     
-    IF (NRADIP.EQ. 0) THEN
+    IF (NRADIP == 0) THEN
 !-- fixed 40 micron effective radius
       ZRADIP(JL)= 40._JPRB
       
-    ELSE IF (NRADIP.EQ. 1) THEN 
+    ELSEIF (NRADIP == 1) THEN 
 !-- old formulation based on Liou & Ou (1994) temperature (40-130microns)    
       ZRADIP(JL)=MAX(ZRADIP(JL),40._JPRB)
       
-    ELSE IF (NRADIP.EQ. 2) THEN  
+    ELSEIF (NRADIP == 2) THEN  
 !-- formulation following Jakob, Klein modifications to ice content    
       ZRADIP(JL)=MAX(ZRADIP(JL),30._JPRB)
       ZRADIP(JL)=MIN(ZRADIP(JL),60._JPRB)
  
-    ELSE IF (NRADIP.EQ. 3 .AND. ZIWC(JL).GT. _ZERO_ ) THEN
+    ELSEIF (NRADIP == 3 .AND. ZIWC(JL) > 0.0_JPRB ) THEN
 !- ice particle effective radius =f(T,IWC) from Sun and Rikus (1999)
 ! revised by Sun (2001)
-      IF (ZIWC(JL) > _ZERO_ ) THEN
+      IF (ZIWC(JL) > 0.0_JPRB ) THEN
         ZTEMPC = PT(JL,JK)-83.15_JPRB
         ZTCELS = PT(JL,JK)-RTT
         ZFSR = 1.2351_JPRB +0.0105_JPRB * ZTCELS
@@ -183,29 +186,29 @@ DO JK = 1 , KLEV
         ZDESR(JL) = ZFSR * (ZAIWC + ZBIWC*ZTEMPC)
         ZDESR(JL) = MIN ( MAX( ZDESR(JL), 3._JPRB), 350._JPRB)
         ZRADIP(JL)= 0.5 * ZDESR(JL)
-      END IF  
+      ENDIF  
       
-    END IF  
+    ENDIF  
 
-    IF (PCLFR(JL,JK) > (_TWO_*REPCLC)) THEN     
+    IF (PCLFR(JL,JK) > (2.0_JPRB*REPCLC)) THEN     
       IF (PT(JL,JK) < RTICE) THEN
         PRADI(JL,JK)=ZRADIP(JL)
-      ELSE IF (PT(JL,JK) > RTT) THEN
+      ELSEIF (PT(JL,JK) > RTT) THEN
         PRADI(JL,JK)=ZRADLP(JL)
       ELSE
 !        PRADI(JL,JK)=(ZRADIP(JL)*ZIWGKG+ZRADLP(JL)*ZLWGKG)/(ZIWGKG+ZLWGKG)
-         PRADI(JL,JK)=33.33333
-      END IF
+        PRADI(JL,JK)=33.33333
+      ENDIF
       PCFUDG(JL,JK)=ZCFUDG(JL)
     ELSE
-      PRADI(JL,JK)=_ZERO_
-      PCFUDG(JL,JK)=_ZERO_
-    END IF    
+      PRADI(JL,JK)=0.0_JPRB
+      PCFUDG(JL,JK)=0.0_JPRB
+    ENDIF    
     
   ENDDO
 ENDDO
 
 !     --------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('DIAGRAD',1,ZHOOK_HANDLE)
 END SUBROUTINE DIAGRAD

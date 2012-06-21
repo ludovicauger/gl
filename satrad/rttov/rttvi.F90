@@ -8,7 +8,7 @@ SUBROUTINE RTTVI(                                          &
      jptsatid_used, jptsubtype_used,                       &
      preslev, otmin, otmax, oqmin, oqmax, oozmin, oozmax,  &
      ivch, kiu1)
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 !
 ! Description:
 ! Initialisation for tovs rt routine, rttov.
@@ -97,55 +97,55 @@ SUBROUTINE RTTVI(                                          &
   IMPLICIT NONE
   ! Subroutine arguments
   ! scalar arguments with intent(in):
-  INTEGER_M, INTENT(in) :: kiu1    ! optional unit number to read rt_coef.... files.
-  INTEGER_M, INTENT(in) :: nseries ! number of satellite series requested
-  INTEGER_M, INTENT(in) :: jptseries_used  !maximum number of series
-  INTEGER_M, INTENT(in) :: jptsatid_used   !maximum number of satellites per series
-  INTEGER_M, INTENT(in) :: jptsubtype_used !maximum number of subtypes for each series
+  INTEGER(KIND=JPIM), INTENT(in) :: kiu1    ! optional unit number to read rt_coef.... files.
+  INTEGER(KIND=JPIM), INTENT(in) :: nseries ! number of satellite series requested
+  INTEGER(KIND=JPIM), INTENT(in) :: jptseries_used  !maximum number of series
+  INTEGER(KIND=JPIM), INTENT(in) :: jptsatid_used   !maximum number of satellites per series
+  INTEGER(KIND=JPIM), INTENT(in) :: jptsubtype_used !maximum number of subtypes for each series
 
   ! Array  arguments with intent(in):
-  INTEGER_M, INTENT(in) :: kseries(jptseries_used) ! requested series
+  INTEGER(KIND=JPIM), INTENT(in) :: kseries(jptseries_used) ! requested series
   ! ............. for each series
-  INTEGER_M, INTENT(in) :: nsatid(jptseries_used)                   ! number of sat. id's
-  INTEGER_M, INTENT(in) :: nsubtype(jptseries_used)                 ! number of subtypes
-  INTEGER_M, INTENT(in) :: ksatid(jptseries_used,jptsatid_used)     ! requested satid's 
-  INTEGER_M, INTENT(in) :: ksubtype(jptseries_used,jptsubtype_used) ! required subtypes 
+  INTEGER(KIND=JPIM), INTENT(in) :: nsatid(jptseries_used)                   ! number of sat. id's
+  INTEGER(KIND=JPIM), INTENT(in) :: nsubtype(jptseries_used)                 ! number of subtypes
+  INTEGER(KIND=JPIM), INTENT(in) :: ksatid(jptseries_used,jptsatid_used)     ! requested satid's 
+  INTEGER(KIND=JPIM), INTENT(in) :: ksubtype(jptseries_used,jptsubtype_used) ! required subtypes 
                                                  ! ........ not used
   ! Scalar arguments with intent(out):
-  INTEGER_M, INTENT(out) :: kerr   ! error flag, returns kerr /= 0 if error
-  INTEGER_M, INTENT(out) :: kppf   ! max no. profiles processed in parallel
-  INTEGER_M, INTENT(out) :: kpnsat ! max no. of satellites
-  INTEGER_M, INTENT(out) :: kplev  ! no of rt levels
-  INTEGER_M, INTENT(out) :: kpch   ! max no. of channels  
-  INTEGER_M, INTENT(out) :: kpchus ! max no. of channels used 
-  INTEGER_M, INTENT(out) :: kpnav  ! max no of profile variables 
-  INTEGER_M, INTENT(out) :: kpnsav ! max no of surface variables 
-  INTEGER_M, INTENT(out) :: kpnssv ! max no of skin variables 
-  INTEGER_M, INTENT(out) :: kpncv  ! max no of cloud variables 
+  INTEGER(KIND=JPIM), INTENT(out) :: kerr   ! error flag, returns kerr /= 0 if error
+  INTEGER(KIND=JPIM), INTENT(out) :: kppf   ! max no. profiles processed in parallel
+  INTEGER(KIND=JPIM), INTENT(out) :: kpnsat ! max no. of satellites
+  INTEGER(KIND=JPIM), INTENT(out) :: kplev  ! no of rt levels
+  INTEGER(KIND=JPIM), INTENT(out) :: kpch   ! max no. of channels  
+  INTEGER(KIND=JPIM), INTENT(out) :: kpchus ! max no. of channels used 
+  INTEGER(KIND=JPIM), INTENT(out) :: kpnav  ! max no of profile variables 
+  INTEGER(KIND=JPIM), INTENT(out) :: kpnsav ! max no of surface variables 
+  INTEGER(KIND=JPIM), INTENT(out) :: kpnssv ! max no of skin variables 
+  INTEGER(KIND=JPIM), INTENT(out) :: kpncv  ! max no of cloud variables 
 
   ! Array  arguments with intent(out):
-  REAL_B, INTENT(out) ::    preslev(jplev)     ! 43 pressure levels for rttov
-  REAL_B, INTENT(out) ::    otmin(jplev)       ! min temp array
-  REAL_B, INTENT(out) ::    otmax(jplev)       ! max temp array
-  REAL_B, INTENT(out) ::    oqmin(jplev)       ! min q array
-  REAL_B, INTENT(out) ::    oqmax(jplev)       ! max q array
-  REAL_B, INTENT(out) ::    oozmin(jplev)      ! min ozone array
-  REAL_B, INTENT(out) ::    oozmax(jplev)      ! max ozone array
-  INTEGER_M, INTENT(out) :: ivch(jpch,jpnsat)  ! array per sat. of valid channel numbers
+  REAL(KIND=JPRB), INTENT(out) ::    preslev(jplev)     ! 43 pressure levels for rttov
+  REAL(KIND=JPRB), INTENT(out) ::    otmin(jplev)       ! min temp array
+  REAL(KIND=JPRB), INTENT(out) ::    otmax(jplev)       ! max temp array
+  REAL(KIND=JPRB), INTENT(out) ::    oqmin(jplev)       ! min q array
+  REAL(KIND=JPRB), INTENT(out) ::    oqmax(jplev)       ! max q array
+  REAL(KIND=JPRB), INTENT(out) ::    oozmin(jplev)      ! min ozone array
+  REAL(KIND=JPRB), INTENT(out) ::    oozmax(jplev)      ! max ozone array
+  INTEGER(KIND=JPIM), INTENT(out) :: ivch(jpch,jpnsat)  ! array per sat. of valid channel numbers
   !
   ! Local scalars:
-  INTEGER_M :: iseries
-  INTEGER_M :: isubtype
-  INTEGER_M :: no_id
-  INTEGER_M :: iplev
-  INTEGER_M :: isat
-  INTEGER_M :: msat
-  INTEGER_M :: j
-  INTEGER_M :: jl
-  INTEGER_M :: ref_ind
-  INTEGER_M :: ilevw  = 1
-  REAL_B    :: zwmin  = 0.002       ! min stratospheric mixing ratio in g/kg
-  REAL_B    :: zozmin = 0.001       ! min ozone mixing ratio in ppmv
+  INTEGER(KIND=JPIM) :: iseries
+  INTEGER(KIND=JPIM) :: isubtype
+  INTEGER(KIND=JPIM) :: no_id
+  INTEGER(KIND=JPIM) :: iplev
+  INTEGER(KIND=JPIM) :: isat
+  INTEGER(KIND=JPIM) :: msat
+  INTEGER(KIND=JPIM) :: j
+  INTEGER(KIND=JPIM) :: jl
+  INTEGER(KIND=JPIM) :: ref_ind
+  INTEGER(KIND=JPIM) :: ilevw  = 1
+  REAL(KIND=JPRB)    :: zwmin  = 0.002       ! min stratospheric mixing ratio in g/kg
+  REAL(KIND=JPRB)    :: zozmin = 0.001       ! min ozone mixing ratio in ppmv
 !- End of header ------------------------------------------------------
       
   !

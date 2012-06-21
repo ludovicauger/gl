@@ -6,7 +6,7 @@ SUBROUTINE getinfo_obsort(&
      &bufrfile, cmafile)
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARCONST , ONLY : MAXFILENAME_LEN
 USE YOMSIZEOF, ONLY : SIZEOF_INT
@@ -18,8 +18,8 @@ USE strhandler, only : expand_string
 IMPLICIT NONE
 
 
-INTEGER_M, intent(in)  :: klog_io, kinfo_len
-INTEGER_M, intent(out) :: kinfo(kinfo_len)
+INTEGER(KIND=JPIM), intent(in)  :: klog_io, kinfo_len
+INTEGER(KIND=JPIM), intent(out) :: kinfo(kinfo_len)
 ! Contents of the information vector upon return:
 ! Contents of the information vector upon return:
 ! (1) = Flag used upon supplying the output data
@@ -47,16 +47,16 @@ INTEGER_M, intent(out) :: kinfo(kinfo_len)
 ! (8) = max. CMA-report length found
 ! (8) = max. CMA-report length found
 
-INTEGER_M, intent(out) :: kerror_code
+INTEGER(KIND=JPIM), intent(out) :: kerror_code
 character*(*), intent(inout), optional :: bufrfile
 character*(*), intent(inout), optional :: cmafile
 
 
 
 ! === END OF INTERFACE BLOCK ===
-INTEGER_M :: log_io, info(8), iflag, error_code, n, j
-INTEGER_M :: input, numbins, iretlock
-INTEGER_M :: tmp_info(32)
+INTEGER(KIND=JPIM) :: log_io, info(8), iflag, error_code, n, j
+INTEGER(KIND=JPIM) :: input, numbins, iretlock
+INTEGER(KIND=JPIM) :: tmp_info(32)
 character(len=MAXFILENAME_LEN) filename(1)
 logical okay
 

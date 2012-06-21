@@ -40,7 +40,7 @@ SUBROUTINE BUFRSTA(CDRUN,KBUSTA1,KBUSTA2,KBUSTA3)
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE COMRUN   , ONLY : LMPP     ,LCOLLECT
 USE COMBUFR  , ONLY : NMXBOT   ,NMXBST
@@ -56,12 +56,12 @@ CHARACTER*(*)CDRUN
 
 !-----------------------------------------------------------------------
 
-INTEGER_M ::&
+INTEGER(KIND=JPIM) ::&
  &KBUSTA1(NMXBST,NMXBOT)   ,   KBUSTA2(NMXBST,NMXBOT)&
  &,KBUSTA3(NMXBST,NMXBOT)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ICDTYP, IOBTYP, ISTA1, ISTA2, ISTA3, ISUM1,&
+INTEGER(KIND=JPIM) :: ICDTYP, IOBTYP, ISTA1, ISTA2, ISTA3, ISUM1,&
              &ISUM2, ISUM3, ISUMT1, ISUMT2, ISUMT3, JBOT, &
              &JBST, JSUM
 

@@ -23,37 +23,29 @@ SUBROUTINE TADJUST(KOBS,KSET,POROG,KSAVE)
 
 !     Modifications:
 !     --------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     Heikki Jarvinen 95/09/15 - New CMA- file format
 
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG
 USE YOMVNMB  , ONLY : NVNUMB
-USE YOMANCS  , ONLY : RMDI
 USE YOMDB
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOBS 
+INTEGER(KIND=JPIM)               :: KSET ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSAVE 
+INTEGER(KIND=JPIM) ::  IVNM, J
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KOBS
-INTEGER_M :: KSAVE
-INTEGER_M :: KSET
-
-!     DUMMY REAL SCALARS
-REAL_B :: POROG
-
-
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IBODLN, ICMHLN, IRLN, IVNM, J
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZDIF, ZOROG, ZSTHE
+REAL(KIND=JPRB) :: ZDIF, ZOROG, ZSTHE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*
 #include "fcobs.h"
@@ -62,9 +54,9 @@ REAL_B :: ZDIF, ZOROG, ZSTHE
 
 !     ------------------------------------------------------------------
 
-
 !*       1.       CALCULATION OF THE MISMATCH
 
+IF (LHOOK) CALL DR_HOOK('TADJUST',0,ZHOOK_HANDLE)
 ZSTHE  = ROBHDR(KOBS,MDBALT)
 ZOROG  = POROG / RG
 ZDIF   = ZSTHE-ZOROG
@@ -86,5 +78,5 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('TADJUST',1,ZHOOK_HANDLE)
 END SUBROUTINE TADJUST

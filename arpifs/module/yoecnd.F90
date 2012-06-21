@@ -1,19 +1,17 @@
 MODULE YOECND
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
 SAVE
 
 !     -----------------------------------------------------------------
-REAL_B,ALLOCATABLE:: CEVAPCU(:)
+REAL(KIND=JPRB),ALLOCATABLE:: CEVAPCU(:)
 
-REAL_B :: REPFLM
-REAL_B :: REPFLS
-REAL_B :: REPQMI
-
+REAL(KIND=JPRB) :: REPFLM
+REAL(KIND=JPRB) :: REPFLS
+REAL(KIND=JPRB) :: REPQMI
 
 !     -----------------------------------------------------------------
 !*    CONTROL PARAMETERS FOR MOIST PROCESSES

@@ -44,29 +44,31 @@ SUBROUTINE SUEOPH
 !        M. Szczech   : 01-03-14 : Phasing ->AL15 ( + no more lmessp)
 !        R. El Khatib : 01-08-07 Pruning options
 !        M. Janousek  : 01-04-16 : NCADFORM, read NAMOPH before call SUEFRAME
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARDIM   , ONLY : JPMXLE
 USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NFLEVG   ,NMSMAX   ,&
-            &NSMAX    ,NS3D     ,NS2D     ,NDGUNG   ,NDGUXG   ,&
-            &NDLUNG   ,NDLUXG 
+ & NSMAX    ,NS3D     ,NS2D     ,NDGUNG   ,NDGUXG   ,&
+ & NDLUNG   ,NDLUXG   
 USE YEMDIM   , ONLY : NBZONG   ,NBZONL   ,NEDOM
 USE YOMCT0   , ONLY : CNMEXP   ,LARPEGEF ,NCONF 
 USE YOMCST   , ONLY : RDAY
 USE YOMOP    , ONLY : CFNSH    ,CFNTLSH  ,CFNGG    ,CFNISH   ,&
-            &CFNIGG   ,CFNPL    ,CNMCA    ,CFNRF    ,CFNAN    ,&
-            &CFNGR    ,CFNFUN   ,CFNSNC   ,CFNIT0   ,CFNPT0   ,&
-            &CFNHWF   ,CFNOPA   ,CFNDEP   ,CFNGSH   ,CFNGGG   ,&
-            &CFNDDH   ,CFPATH   ,CFNBS    ,LINC     ,NLPATH   ,&
-            &MAXFIELD ,LTIMEP0  ,NCADFORM
+ & CFNIGG   ,CFNPL    ,CNMCA    ,CFNRF    ,CFNAN    ,&
+ & CFNGR    ,CFNFUN   ,CFNSNC   ,CFNIT0   ,CFNPT0   ,&
+ & CFNHWF   ,CFNOPA   ,CFNDEP   ,CFNGSH   ,CFNGGG   ,&
+ & CFNDDH   ,CFPATH   ,CFNBS    ,LINC     ,NLPATH   ,&
+ & MAXFIELD ,LTIMEP0  ,NCADFORM  
 USE YEMOP    , ONLY : CEFLS    ,CEFNLSH
 USE YOMGEM   , ONLY : VALH     ,VBH      ,VP00
 USE YEMGEO   , ONLY : ERPK     ,&
-            &ELONC    ,ELATC    ,ELON1    ,ELAT1    ,ELON2    ,&
-            &ELAT2    ,ELON0    ,ELAT0    ,EDELX    ,EDELY    ,&
-            &ELX      ,ELY      ,EXWN     ,EYWN     ,LMAP
+ & ELONC    ,ELATC    ,ELON1    ,ELAT1    ,ELON2    ,&
+ & ELAT2    ,ELON0    ,ELAT0    ,EDELX    ,EDELY    ,&
+ & ELX      ,ELY      ,EXWN     ,EYWN     ,LMAP  
 USE YOMLUN   , ONLY : NULNAM   ,NULOUT 
 USE YOMDPHY  , ONLY : NGP
 USE YOMCFU   , ONLY : NFDCFU
@@ -76,12 +78,14 @@ USE YOM_YGFL , ONLY : YGFL
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM) :: ISTRON
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ISTRON
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLGARD
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "posnam.intfb.h"
+#include "suarpio.intfb.h"
+#include "sueframe.intfb.h"
 
 #include "namoph.h"
 
@@ -92,10 +96,11 @@ LOGICAL :: LLGARD
 !*       1.    SET FILE NAME FORMATS
 !              ---------------------
 
+IF (LHOOK) CALL DR_HOOK('SUEOPH',0,ZHOOK_HANDLE)
 IF(LARPEGEF) THEN
   MAXFIELD=MAX(NS3D+(YGFL%NUMFLDS-YGFL%NUMSPFLDS),NFP3DF)*JPMXLE&
-   &+MAX(NS2D,NFP2DF)  +MAX(NGP,NFPPHY)&
-   &+MAX(NFDCFU,NFPCFU)+MAX(NFDXFU,NFPXFU)
+   & +MAX(NS2D,NFP2DF)  +MAX(NGP,NFPPHY)&
+   & +MAX(NFDCFU,NFPCFU)+MAX(NFDXFU,NFPXFU)  
   CALL SUARPIO(1)
 ENDIF
 
@@ -152,7 +157,7 @@ CALL POSNAM(NULNAM,'NAMOPH')
 READ(NULNAM,NAMOPH)
 
 WRITE(NULOUT,'('' LINC = '',L2,'' CFNHWF = '',A12,'' LTIMEP0 = '',L2)') &
- &LINC, CFNHWF, LTIMEP0
+ & LINC, CFNHWF, LTIMEP0  
 WRITE(NULOUT,'('' NCADFORM = '',I2)') NCADFORM
 
 !     ------------------------------------------------------------------
@@ -165,11 +170,11 @@ LLGARD = .TRUE.
 ISTRON=MAX(0,MIN(11,NMSMAX,NSMAX)-1)
 
 CALL SUEFRAME(CNMCA,LMAP,NMSMAX,NSMAX,NDGLG,NDLON,&
-                    &LLGARD,ELON0,ELAT0,ELONC,ELATC,EDELX,EDELY,&
-                    &ELON1,ELAT1,ELON2,ELAT2,ERPK,&
-                    &ELX,ELY,EXWN,EYWN,&
-                    &NDLUNG,NDLUXG,NDGUNG,NDGUXG,NBZONL,NBZONG,&
-                    &NFLEVG,VP00,VALH,VBH,NEDOM,ISTRON)
+ & LLGARD,ELON0,ELAT0,ELONC,ELATC,EDELX,EDELY,&
+ & ELON1,ELAT1,ELON2,ELAT2,ERPK,&
+ & ELX,ELY,EXWN,EYWN,&
+ & NDLUNG,NDLUXG,NDGUNG,NDGUXG,NBZONL,NBZONG,&
+ & NFLEVG,VP00,VALH,VBH,NEDOM,ISTRON)  
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUEOPH',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEOPH

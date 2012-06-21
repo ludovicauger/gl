@@ -1,5 +1,5 @@
 FUNCTION getactivedb()
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 implicit none
-INTEGER_M :: getactivedb
+INTEGER(KIND=JPIM) :: getactivedb
 END FUNCTION getactivedb

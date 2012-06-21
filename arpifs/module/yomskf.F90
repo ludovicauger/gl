@@ -15,9 +15,9 @@ MODULE YOMSKF
 !         NSKFVECS = number of vectors defining the unstable subspace
 !         NWRISKF  = timestep at which to write the SKF vector
 !         MSKFVEC  = internal counter to tell wrmlppg what to write
-!         SKFROT   = vectors defining the rotation matrix
-!         SKFMAT   = inverse background error matrix for the subspace
-!         SKFSUBMAT= Copy of first NSKFVECS elements of SKFMAT
+!         YSKFROT   = vectors defining the rotation matrix
+!         YSKFMAT   = inverse background error matrix for the subspace
+!         SKFSUBMAT= Copy of first NSKFVECS elements of YSKFMAT
 !         CINSKFY  = Name of INPUT 'y' vector
 !         CINSKFZ  = Name of INPUT 'z' vector
 !         NCOVARVECS = Number of input pairs of vectors for COVAR
@@ -27,7 +27,7 @@ MODULE YOMSKF
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE CONTROL_VECTORS, ONLY: control_vector
 
@@ -35,23 +35,23 @@ IMPLICIT NONE
 
 SAVE
 
-LOGICAL LSKF
-LOGICAL L_SCALE_Y
-LOGICAL LROKF
-LOGICAL LWRISKF
-INTEGER_M :: NSKFVECS
-INTEGER_M :: NWRISKF
-INTEGER_M :: MSKFVEC
-INTEGER_M :: NCOVARVECS
-TYPE(control_vector), ALLOCATABLE, SAVE :: SKFROT(:)
-TYPE(control_vector), ALLOCATABLE, SAVE :: SKFMAT(:)
-REAL_B, ALLOCATABLE:: SKFSUBMAT(:,:)
-CHARACTER*16 CINSKFY
-CHARACTER*16 CINSKFZ
-CHARACTER*16 CINCOVARX
-CHARACTER*16 CINCOVARY
-CHARACTER*16 COUTCOVARZ
+LOGICAL :: LSKF
+LOGICAL :: L_SCALE_Y
+LOGICAL :: LROKF
+LOGICAL :: LWRISKF
+INTEGER(KIND=JPIM) :: NSKFVECS
+INTEGER(KIND=JPIM) :: NWRISKF
+INTEGER(KIND=JPIM) :: MSKFVEC
+INTEGER(KIND=JPIM) :: NCOVARVECS
+TYPE(control_vector), ALLOCATABLE, SAVE :: YSKFROT(:)
+TYPE(control_vector), ALLOCATABLE, SAVE :: YSKFMAT(:)
+REAL(KIND=JPRB), ALLOCATABLE:: SKFSUBMAT(:,:)
+CHARACTER (LEN = 16) ::  CINSKFY
+CHARACTER (LEN = 16) ::  CINSKFZ
+CHARACTER (LEN = 16) ::  CINCOVARX
+CHARACTER (LEN = 16) ::  CINCOVARY
+CHARACTER (LEN = 16) ::  COUTCOVARZ
 
-LOGICAL LTWSKFY
-LOGICAL LTWSKFZ
+LOGICAL :: LTWSKFY
+LOGICAL :: LTWSKFZ
 END MODULE YOMSKF

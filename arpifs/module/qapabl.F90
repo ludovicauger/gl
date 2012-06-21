@@ -1,7 +1,6 @@
 MODULE QAPABL
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -19,11 +18,11 @@ SAVE
 !***  JP3KSE : nombre maximum d'obs. pour la selection geographique
 !***  JPKZMA : nombre maximum de predicteurs pour la selection statistique
 !****-------------------------------------------------------------------
-INTEGER_M, PARAMETER :: JPTASM=8
-INTEGER_M, PARAMETER :: JPNPM=1100
-INTEGER_M, PARAMETER :: JP3KSE=3000
-INTEGER_M, PARAMETER :: JPKZMA=950
-INTEGER_M, PARAMETER :: JPNPM2=50
-INTEGER_M, PARAMETER :: JPNIV=150
+INTEGER(KIND=JPIM), PARAMETER :: JPTASM=8
+INTEGER(KIND=JPIM), PARAMETER :: JPNPM=1100
+INTEGER(KIND=JPIM), PARAMETER :: JP3KSE=3000
+INTEGER(KIND=JPIM), PARAMETER :: JPKZMA=950
+INTEGER(KIND=JPIM), PARAMETER :: JPNPM2=50
+INTEGER(KIND=JPIM), PARAMETER :: JPNIV=150
 !****-------------------------------------------------------------------
 END MODULE QAPABL

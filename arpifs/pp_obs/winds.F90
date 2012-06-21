@@ -14,17 +14,18 @@ subroutine WINDS(kN, pVelmin,pU, pV,pVEL, pDIR)
 
 !**   INTERFACE
 
-
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
-INTEGER_M :: kN
-REAL_B :: pVelmin, pU(kN), pV(kN), pVEL(kN), pDIR(kN)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: j
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KN 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVELMIN 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PU(KN) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PV(KN) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVEL(KN) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIR(KN) 
+INTEGER(KIND=JPIM) :: j
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     kN        Number of data locations              (Input-Constant)
 !     pVelmin   Minimum non-zero velocity magnitude   (Input-Constant)
@@ -50,6 +51,7 @@ INTEGER_M :: j
 
 !**   1. Convert to speed and direction.
 
+IF (LHOOK) CALL DR_HOOK('WINDS',0,ZHOOK_HANDLE)
 do j = 1, kN
   pVEL(j) = sqrt(pU(j)**2 + pV(j)**2)
   if (pVEL(j)  >=  pVelmin) then
@@ -60,8 +62,6 @@ do j = 1, kN
   endif
 ENDDO
 
-return
+IF (LHOOK) CALL DR_HOOK('WINDS',1,ZHOOK_HANDLE)
 end
-
-
 

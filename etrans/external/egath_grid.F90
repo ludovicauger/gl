@@ -19,7 +19,7 @@ SUBROUTINE EGATH_GRID(PGPG,KPROMA,KFGATHG,KTO,KRESOL,PGP)
 !     KRESOL      - resolution tag  which is required ,default is the
 !                   first defined resulution (input)
 !     PGP(:,:,:)  - Local spectral array
-!
+
 !     Method.
 !     -------
 
@@ -33,10 +33,12 @@ SUBROUTINE EGATH_GRID(PGPG,KPROMA,KFGATHG,KTO,KRESOL,PGP)
 !     Modifications.
 !     --------------
 !        Original : 00-03-03
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !ifndef INTERFACE
 
@@ -54,20 +56,21 @@ IMPLICIT NONE
 
 ! Declaration of arguments
 
-REAL_B    ,OPTIONAL, INTENT(OUT) :: PGPG(:,:)
-INTEGER_M ,OPTIONAL, INTENT(IN)  :: KPROMA
-INTEGER_M          , INTENT(IN)  :: KFGATHG
-INTEGER_M          , INTENT(IN)  :: KTO(:)
-INTEGER_M ,OPTIONAL, INTENT(IN)  :: KRESOL
-REAL_B             , INTENT(IN)  :: PGP(:,:,:)
-
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(OUT)   :: PGPG(:,:) 
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KPROMA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFGATHG 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTO(:) 
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KRESOL 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGP(:,:,:) 
 !ifndef INTERFACE
 
-INTEGER_M :: IFRECV,J,IUBOUND(3),IPROMA,IGPBLKS
+INTEGER(KIND=JPIM) :: IFRECV,J,IUBOUND(3),IPROMA,IGPBLKS
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 ! Set current resolution
+IF (LHOOK) CALL DR_HOOK('EGATH_GRID',0,ZHOOK_HANDLE)
 CALL ESET_RESOL(KRESOL)
 
 IPROMA = D%NGPTOT
@@ -76,9 +79,8 @@ IF(PRESENT(KPROMA)) THEN
 ENDIF
 IGPBLKS = (D%NGPTOT-1)/IPROMA+1
 
-
 IF(UBOUND(KTO,1) < KFGATHG) THEN
- CALL ABORT_TRANS('GATH_GRID: KTO TOO SHORT!')
+  CALL ABORT_TRANS('GATH_GRID: KTO TOO SHORT!')
 ENDIF
  
 IFRECV = 0
@@ -111,12 +113,13 @@ IF(IFRECV > 0) THEN
   IF(UBOUND(PGPG,1) < D%NGPTOTG) THEN
     CALL ABORT_TRANS('GATH_GRID:FIRST DIMENSION OF PGPG TOO SMALL')
   ENDIF 
- IF(UBOUND(PGPG,2) < IFRECV) THEN
+  IF(UBOUND(PGPG,2) < IFRECV) THEN
     CALL ABORT_TRANS('GATH_GRID:SECOND DIMENSION OF PGPG TOO SMALL')
   ENDIF
 ENDIF
 
 CALL GATH_GRID_CTL(PGPG,KFGATHG,IPROMA,KTO,PGP)
+IF (LHOOK) CALL DR_HOOK('EGATH_GRID',1,ZHOOK_HANDLE)
 
 !endif INTERFACE
 

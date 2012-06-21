@@ -1,7 +1,7 @@
 SUBROUTINE FREEMEM
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LELAM
 
@@ -48,9 +48,9 @@ USE YOMCT0   , ONLY : LELAM
 !        Modified : 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
 !        Modified : 00-10-25 M Hamrud (transform package)
 !                   01-04-18 G Radnoti (ald transform package)
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
-
 
 IMPLICIT NONE
 
@@ -59,6 +59,22 @@ IMPLICIT NONE
 !*       1.    RELEASE ARRAYS ALLOCATED IN SUALLO
 !              -----------------------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "dealcan.intfb.h"
+#include "dealcos.intfb.h"
+#include "dealctv.intfb.h"
+#include "dealddh.intfb.h"
+#include "dealfpos.intfb.h"
+#include "dealges.intfb.h"
+#include "deallo.intfb.h"
+#include "dealmod.intfb.h"
+#include "dealnmi.intfb.h"
+#include "dealsc2.intfb.h"
+#include "dealscr.intfb.h"
+#include "dealspa.intfb.h"
+#include "dealtc.intfb.h"
+IF (LHOOK) CALL DR_HOOK('FREEMEM',0,ZHOOK_HANDLE)
 CALL DEALLO
 
 !*       2.    RELEASE FULLPOS-RELATED ARRAYS 
@@ -136,5 +152,5 @@ ELSE
 ENDIF
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('FREEMEM',1,ZHOOK_HANDLE)
 END SUBROUTINE FREEMEM

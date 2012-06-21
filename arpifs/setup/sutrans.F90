@@ -12,7 +12,6 @@ SUBROUTINE SUTRANS
 !     --------------------
 !        Called by SU0YOMB.
 
-
 !     Externals.
 !     ----------
 !        SETUP_TRANS0 - basic initialization
@@ -30,11 +29,11 @@ SUBROUTINE SUTRANS
 !     --------------
 !        Original : 00-10-25
 !        R. El Khatib 03-01-24 LMPOFF
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULERR   ,NULNAM
 USE YOMCT0   , ONLY : NPRGPNS  ,NPRGPEW  ,NPRTRW  ,NPRINTLEV ,LMPOFF
@@ -45,7 +44,8 @@ USE YOEPHY   , ONLY : LERADI
 USE YOMWAVELET , ONLY : LJBWAVELET, NMAX_RESOL
 IMPLICIT NONE
 
-INTEGER_M :: IRESOL,IPROMATR
+INTEGER(KIND=JPIM) :: IRESOL,IPROMATR
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "namtrans.h"
 
@@ -54,8 +54,12 @@ INTERFACE
 #include "setup_trans.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
+#include "posnam.intfb.h"
+
 !      -----------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUTRANS',0,ZHOOK_HANDLE)
 CALL GSTATS(1918,0)
 IF (LJBWAVELET) THEN
   NMAX_RESOL = 20
@@ -77,15 +81,16 @@ CALL GSTATS(1918,1)
 CALL SETUP_TRANS0(KOUT=NULOUT,KERR=NULERR,KPRGPNS=NPRGPNS,&
  & KPRGPEW=NPRGPEW,KPRTRW=NPRTRW,KPRINTLEV=NPRINTLEV,KMAX_RESOL=NMAX_RESOL,&
  & KPROMATR=IPROMATR,KCOMBFLEN=NCOMBFLEN,LDIMP=LIMP,&
- & LDIMP_NOOLAP=LIMP_NOOLAP,LDMPOFF=LMPOFF)
+ & LDIMP_NOOLAP=LIMP_NOOLAP,LDMPOFF=LMPOFF)  
 
 CALL SETUP_TRANS(KSMAX=NSMAX,KDGL=NDGLG,KLOEN=NLOENG(1:NDGLG),&
- & LDSPLIT=LSPLIT,KAPSETS=NAPSETS,KTMAX=NTMAX,KRESOL=IRESOL)
+ & LDSPLIT=LSPLIT,KAPSETS=NAPSETS,KTMAX=NTMAX,KRESOL=IRESOL)  
 
 !  The main transforms do not specify KRESOL. I.e. they default to KRESOL=1.
 IF (IRESOL/=1) THEN
   CALL ABOR1 ('SUTRANS: MODEL RESOLUTION MUST HAVE KRESOL==1')
 ENDIF
+IF (LHOOK) CALL DR_HOOK('SUTRANS',1,ZHOOK_HANDLE)
 
 !      -----------------------------------------------------------------
 

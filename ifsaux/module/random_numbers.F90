@@ -86,22 +86,22 @@ MODULE random_numbers
 !        Original : 2002-09-25
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
 PRIVATE
 PUBLIC initialize_random_numbers, uniform_distribution, gaussian_distribution
 
-INTEGER_M, PARAMETER      :: jpp=273, jpq=607
-INTEGER_M, PARAMETER      :: jpmm=30
-INTEGER_M, PARAMETER      :: jpm=2**jpmm
-INTEGER_M, PARAMETER      :: jpnumsplit=(jpq-2)/(jpp-1)
-INTEGER_M, PARAMETER      :: jplensplit=(jpq-jpp+jpnumsplit-1)/jpnumsplit
-INTEGER_M                 :: iused
-INTEGER_M, DIMENSION(jpq) :: ix
+INTEGER(KIND=JPIM), PARAMETER      :: jpp=273, jpq=607
+INTEGER(KIND=JPIM), PARAMETER      :: jpmm=30
+INTEGER(KIND=JPIM), PARAMETER      :: jpm=2**jpmm
+INTEGER(KIND=JPIM), PARAMETER      :: jpnumsplit=(jpq-2)/(jpp-1)
+INTEGER(KIND=JPIM), PARAMETER      :: jplensplit=(jpq-jpp+jpnumsplit-1)/jpnumsplit
+INTEGER(KIND=JPIM)                 :: iused
+INTEGER(KIND=JPIM), DIMENSION(jpq) :: ix
 LOGICAL                   :: l_initialized
-REAL_B                    :: zrm
+REAL(KIND=JPRB)                    :: zrm
 
 DATA l_initialized /.false./
 
@@ -113,10 +113,10 @@ SUBROUTINE initialize_random_numbers (iseed)
 ! Initialize fibgen
 !-------------------------------------------------------------------------------
 
-INTEGER_M, PARAMETER :: jpa=16807, jpb=2147483647, jpc=127773, jpr=2836, jpmask=123459876
-INTEGER_M, INTENT(IN) :: iseed
-INTEGER_M :: idum,jk,jj
-REAL_B, DIMENSION(9999) :: zwarmup
+INTEGER(KIND=JPIM), PARAMETER :: jpa=16807, jpb=2147483647, jpc=127773, jpr=2836, jpmask=123459876
+INTEGER(KIND=JPIM), INTENT(IN) :: iseed
+INTEGER(KIND=JPIM) :: idum,jk,jj
+REAL(KIND=JPRB), DIMENSION(9999) :: zwarmup
 
 !-------------------------------------------------------------------------------
 ! Initialize the buffer using a linear congruential generator
@@ -181,8 +181,8 @@ SUBROUTINE uniform_distribution (px)
 ! Generate uniformly distributed random numbers in the range 0.0<= px < 1.0
 !--------------------------------------------------------------------------------
 
-REAL_B, DIMENSION(:), INTENT(OUT)  :: px
-INTEGER_M :: jj, jk, in, ifilled
+REAL(KIND=JPRB), DIMENSION(:), INTENT(OUT)  :: px
+INTEGER(KIND=JPIM) :: jj, jk, in, ifilled
 
 IF (.NOT.l_initialized) THEN
   CALL abor1 ('uniform_distribution called before initialize_random_numbers')
@@ -249,10 +249,10 @@ SUBROUTINE gaussian_distribution (px)
 !     call gaussian_distribution (zx(1:n))
 !--------------------------------------------------------------------------------
 
-REAL_B, INTENT(OUT) :: px(:)
-INTEGER_M :: ilen, j
-REAL_B :: zfac, ztwopi
-REAL_B :: zx(SIZE(px)+1)
+REAL(KIND=JPRB), INTENT(OUT) :: px(:)
+INTEGER(KIND=JPIM) :: ilen, j
+REAL(KIND=JPRB) :: zfac, ztwopi
+REAL(KIND=JPRB) :: zx(SIZE(px)+1)
 
 !--------------------------------------------------------------------------------
 ! Generate uniform random points in the range [0,1)

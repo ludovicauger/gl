@@ -1,4 +1,4 @@
-SUBROUTINE CVAR2 (PVAZX)
+SUBROUTINE CVAR2 (YDVAZX)
 
 !     CVAR2 : Transformation of model fields
 
@@ -29,13 +29,15 @@ SUBROUTINE CVAR2 (PVAZX)
 !        Mike Fisher 2000-10-26   Jb vertical coordinate
 !        Mike Fisher 2001-12-03   Omega-equation balance operator
 !        Y.Tremolet  2002-08-05   Use control_vectors.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMJG    , ONLY : LSUBBG
-USE YOMCVA   , ONLY : NVAPARAM, SCALPSQRT_DV, RSCALPSQRT_DV
-USE YOMSKF   , ONLY : LSKF, NSKFVECS, SKFROT, SKFMAT, SKFSUBMAT
+USE YOMCVA   , ONLY : NVAPARAM, YSCALPSQRT, YRSCALPSQRT
+USE YOMSKF   , ONLY : LSKF, NSKFVECS, YSKFROT, YSKFMAT, SKFSUBMAT
 USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVER
 USE YOMANCS  , ONLY : RMDI
 USE YOMVAR   , ONLY : LTOVSCV, LMODERR
@@ -46,19 +48,24 @@ USE CONTROL_VECTORS_COMM
 
 IMPLICIT NONE
 
-TYPE(control_vector), INTENT(INOUT) :: PVAZX
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDVAZX 
+REAL(KIND=JPRB) :: ZWORK1(NSKFVECS), ZWORK2(NSKFVECS)
 
-REAL_B :: ZWORK1(NSKFVECS), ZWORK2(NSKFVECS)
+INTEGER(KIND=JPIM) :: ii, JI, JJ, idim
+REAL(KIND=JPRB) :: ZPS
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTEGER_M :: ii, JI, JJ, idim
-INTEGER_M, ALLOCATABLE :: indx(:)
-REAL_B :: ZPS
+#include "cainin.intfb.h"
+#include "cvarmerr.intfb.h"
+#include "sqrtb.intfb.h"
+#include "subbgs.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !     1.    Convert X into X-Xb : subtract background
 !           ------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CVAR2',0,ZHOOK_HANDLE)
 IF (LSUBBG) CALL SUBBGS
 
 !     3.    Apply B matrix
@@ -73,56 +80,56 @@ ENDDO
 
 IF (LMODERR) CALL CVARMERR(SPMODERR)
 
-CALL CAININ(PVAZX)
+CALL CAININ(YDVAZX)
 
-idim=SIZE(PVAZX%initcv)
-CALL SQRTB(idim,PVAZX%initcv)
+idim=SIZE(YDVAZX%initcv)
+CALL SQRTB(idim,YDVAZX%initcv)
 
 IF (LMODERR.AND.LQEQB) THEN
-  idim=SIZE(PVAZX%moderr)
-  CALL SQRTB(idim,PVAZX%moderr)
+  idim=SIZE(YDVAZX%moderr)
+  CALL SQRTB(idim,YDVAZX%moderr)
 ENDIF
 
 !     4.    Simplified Kalman Filter
 !           ------------------------
 IF (LSKF) THEN
-  PVAZX%data = PVAZX%data * SCALPSQRT_DV%data
+  YDVAZX%data = YDVAZX%data * YSCALPSQRT%data
 
 !*     Apply the rotation matrix
 
   DO JJ=1,NSKFVECS
-    ZPS = DOT_PRODUCT(PVAZX,SKFROT(JJ))
-    PVAZX%data = PVAZX%data - ZPS*SKFROT(JJ)%data
+    ZPS = DOT_PRODUCT(YDVAZX,YSKFROT(JJ))
+    YDVAZX%data = YDVAZX%data - ZPS*YSKFROT(JJ)%data
   ENDDO
 
 !*     Apply the square root inverse covariance matrix
 
-  CALL ALLGATHER_CVSECTION(PVAZX,ZWORK1,1,NSKFVECS)
+  CALL ALLGATHER_CVSECTION(YDVAZX,ZWORK1,1,NSKFVECS)
 
   DO jj=1,NSKFVECS
-    PVAZX%data(:) = PVAZX%data(:) + SKFMAT(jj)%data(:)*ZWORK1(jj)
+    YDVAZX%data(:) = YDVAZX%data(:) + YSKFMAT(jj)%data(:)*ZWORK1(jj)
   ENDDO
 
-  ZWORK2(:)=_ZERO_
+  ZWORK2(:)=0.0_JPRB
   DO ji=1,NSKFVECS
     DO jj=ji,NSKFVECS
       ZWORK2(ji) = ZWORK2(ji) + SKFSUBMAT(ji,jj)*ZWORK1(jj)
     ENDDO
   ENDDO
 
-  CALL SET_CVSECTION(ZWORK2,PVAZX,1,NSKFVECS)
+  CALL SET_CVSECTION(ZWORK2,YDVAZX,1,NSKFVECS)
 
 !*     Apply the inverse of the rotation matrix
 
   DO JJ=NSKFVECS,1,-1
-    ZPS = DOT_PRODUCT(PVAZX,SKFROT(JJ))
-    PVAZX%data = PVAZX%data - ZPS*SKFROT(JJ)%data
+    ZPS = DOT_PRODUCT(YDVAZX,YSKFROT(JJ))
+    YDVAZX%data = YDVAZX%data - ZPS*YSKFROT(JJ)%data
   ENDDO
 
-  PVAZX%data = PVAZX%data * RSCALPSQRT_DV%data
+  YDVAZX%data = YDVAZX%data * YRSCALPSQRT%data
 ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CVAR2',1,ZHOOK_HANDLE)
 END SUBROUTINE CVAR2

@@ -1,6 +1,6 @@
 SUBROUTINE duplchk_ps
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 !== Various duplicate checks for PRESCREEN purposes only ==
 
@@ -10,21 +10,21 @@ USE odbmp, only : ODBMP_sync, ODBMP_myproc, ODBMP_nproc
 
 implicit none
 
-INTEGER_M :: nrows, nra, ncols, nsize, ndupl, j, iseqno
-INTEGER_M :: ip_date, ip_time, ip_msec, icount
-INTEGER_M :: ip_sensor, ip_satid, ip_seqno, ip_dupl, ip_lat, ip_lon
-INTEGER_M :: iret, ihandle, myproc, nproc
-INTEGER_M, parameter :: nmax = 20
-INTEGER_M :: itol(nmax)
-REAL_B    :: dtol(nmax), eps
-INTEGER_M :: idx(nmax)
+INTEGER(KIND=JPIM) :: nrows, nra, ncols, nsize, ndupl, j, iseqno
+INTEGER(KIND=JPIM) :: ip_date, ip_time, ip_msec, icount
+INTEGER(KIND=JPIM) :: ip_sensor, ip_satid, ip_seqno, ip_dupl, ip_lat, ip_lon
+INTEGER(KIND=JPIM) :: iret, ihandle, myproc, nproc
+INTEGER(KIND=JPIM), parameter :: nmax = 20
+INTEGER(KIND=JPIM) :: itol(nmax)
+REAL(KIND=JPRB)    :: dtol(nmax), eps
+INTEGER(KIND=JPIM) :: idx(nmax)
 character(len=64) :: cnames(nmax), cview
 logical LLenforce
-INTEGER_M, allocatable :: dupidx(:)
-INTEGER_M, allocatable :: ivec(:,:)
-REAL_B, allocatable :: dvec(:,:)
+INTEGER(KIND=JPIM), allocatable :: dupidx(:)
+INTEGER(KIND=JPIM), allocatable :: ivec(:,:)
+REAL(KIND=JPRB), allocatable :: dvec(:,:)
 logical, allocatable :: LLcolput(:)
-INTEGER_M,external :: getactivedb
+INTEGER(KIND=JPIM),external :: getactivedb
 !==INTEGER_M,external :: getpid
 ihandle = getactivedb()
 

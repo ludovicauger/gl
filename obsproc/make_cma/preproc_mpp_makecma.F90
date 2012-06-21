@@ -1,6 +1,6 @@
 SUBROUTINE PREPROC_MPP_MAKECMA
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARIOD   , ONLY : JPMXBF6H
 USE YOMCIOD  , ONLY : CCONVIO  ,CTOVSIO  ,CATOVIO  ,CSCATIO  ,&
@@ -36,17 +36,17 @@ END INTERFACE
 character*14 CL_bufrfile_in((JPXBFPTS+1) * NO6HTSL)
 character*14 CL_bufrfile_out
 logical LL_file_exist
-INTEGER_M :: i_nfiles, i_collect_node, iret
-INTEGER_M :: info(8), j, increment, jslot
-INTEGER_M :: ICONV_OFFSET, ITOVS_OFFSET, ISCAT_OFFSET
-INTEGER_M :: ISSMI_OFFSET, IA1BU_OFFSET, ISIMU_OFFSET
-INTEGER_M :: IATOV_OFFSET, IGEOS_OFFSET, IREO3_OFFSET
-INTEGER_M :: i_max_bufr_array_len, i_max_cma_reports
+INTEGER(KIND=JPIM) :: i_nfiles, i_collect_node, iret
+INTEGER(KIND=JPIM) :: info(8), j, increment, jslot
+INTEGER(KIND=JPIM) :: ICONV_OFFSET, ITOVS_OFFSET, ISCAT_OFFSET
+INTEGER(KIND=JPIM) :: ISSMI_OFFSET, IA1BU_OFFSET, ISIMU_OFFSET
+INTEGER(KIND=JPIM) :: IATOV_OFFSET, IGEOS_OFFSET, IREO3_OFFSET
+INTEGER(KIND=JPIM) :: i_max_bufr_array_len, i_max_cma_reports
 !     integer i_seqno_offset(JPMXBF6H)
 !     integer i_seqno_offset(JPMXBF6H+1)
 !     integer i_cross_check(JPMXBF6H+1)
-INTEGER_M :: i_seqno_offset(JPXBFPTS+1)
-INTEGER_M :: i_cross_check(JPXBFPTS+1)
+INTEGER(KIND=JPIM) :: i_seqno_offset(JPXBFPTS+1)
+INTEGER(KIND=JPIM) :: i_cross_check(JPXBFPTS+1)
 !     logical LL_file_failure, LL_which_fails(JPMXBF6H+1)
 logical LL_file_failure, LL_which_fails(JPXBFPTS+1)
 

@@ -20,10 +20,8 @@ SUBROUTINE UPDOBS(KSLOT)
 !     METHOD
 !     ------
 
-
 !     EXTERNALS
 !     ---------
-
 
 !**   MODIFICATIONS
 !     -------------
@@ -33,29 +31,21 @@ SUBROUTINE UPDOBS(KSLOT)
 
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : CNMEXP   ,NCONF    ,NSTOP    ,LOBSC1   ,LOBSREF
 USE YOMVAR   , ONLY : NSIM4D   ,NDIAG    ,NSIM4DL  ,NUPTRA
 USE YOMOBA   , ONLY : MOBDD1   ,MOBDD2   ,COBDD1
 USE YOMCMDDR , ONLY : NCD1NUP  ,NCD1CON  ,NCD1NST  ,NCD1EN1  ,&
-            &NCD1EN16 ,NCD2NS
+ & NCD1EN16 ,NCD2NS  
 USE YOMANCS  , ONLY : NMDI
-
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KSLOT
-
-
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IBIT, IMAXB, ISLOT, IWORD, JBIT
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSLOT 
+INTEGER(KIND=JPIM) :: IBIT, ISLOT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcobs.h"
 !     ------------------------------------------------------------------
@@ -63,6 +53,7 @@ INTEGER_M :: IBIT, IMAXB, ISLOT, IWORD, JBIT
 !        1.       FIRST DDR.
 !                 ----------
 
+IF (LHOOK) CALL DR_HOOK('UPDOBS',0,ZHOOK_HANDLE)
 ISLOT=KSLOT
 !*          1.1  NO. OF UPDATES 
 
@@ -71,7 +62,6 @@ MOBDD1(NCD1NUP) = NUPTRA
 !*          1.2  EXP. NAME
 
 COBDD1(NCD1EN1:NCD1EN16) = CNMEXP
-
 
 !*          1.3  IFS CONFIGURATION
 
@@ -86,7 +76,6 @@ MOBDD1(NCD1NST) = NSTOP
 !        2.       SECOND DDR.
 !                 -----------
 
-
 !*          2.1  NO OF SIMULATIONS PERFORMED
 
 IF(MOBDD2(NCD2NS) /= NMDI)                  THEN
@@ -99,10 +88,6 @@ IF(MOBDD2(NCD2NS) /= NMDI)                  THEN
   ENDIF
 ENDIF
 
-
-RETURN
+IF (LHOOK) CALL DR_HOOK('UPDOBS',1,ZHOOK_HANDLE)
 END SUBROUTINE UPDOBS
-
-
-
 

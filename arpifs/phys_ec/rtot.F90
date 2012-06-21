@@ -1,7 +1,6 @@
-FUNCTION RTOT(THETA)
+FUNCTION RTOT(P_THETA)
 
 !***  DETERMINE FRESNEL REFLECTION COEFFICIENTS
-
 
 !     VARIABLE       TYPE         PURPOSE
 !     --------       ----         -------
@@ -10,36 +9,34 @@ FUNCTION RTOT(THETA)
 
 !----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
+REAL(KIND=JPRB) :: P_THETA
 
-!     DUMMY REAL SCALARS
-REAL_B :: THETA
+REAL(KIND=JPRB) :: RTOT
 
-REAL_B :: RTOT
-
-!     LOCAL REAL SCALARS
-REAL_B :: C, R, R2, RPARR, RPERP, S, SQ
-
+REAL(KIND=JPRB) :: Z_C, Z_R, Z_R2, Z_RPARR, Z_RPERP, Z_S, Z_SQ
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*    1.0  DETERMINE FRESNEL REFLECTION COEFFICIENTS
 !          -----------------------------------------
 
-R  = 1.334_JPRB
-R2 = R**2
+IF (LHOOK) CALL DR_HOOK('RTOT',0,ZHOOK_HANDLE)
+Z_R  = 1.334_JPRB
+Z_R2 = Z_R**2
 
-S = SIN(THETA)
-C = COS(THETA)
+Z_S = SIN(P_THETA)
+Z_C = COS(P_THETA)
 
-SQ = SQRT(R2-S**2)
+Z_SQ = SQRT(Z_R2-Z_S**2)
 
-RPERP = ( (SQ-R2*C)/(SQ+R2*C) )**2
-RPARR = ( (SQ-C)/(SQ+C) )**2
+Z_RPERP = ( (Z_SQ-Z_R2*Z_C)/(Z_SQ+Z_R2*Z_C) )**2
+Z_RPARR = ( (Z_SQ-Z_C)/(Z_SQ+Z_C) )**2
 
-RTOT = _HALF_*(RPERP+RPARR)
+RTOT = 0.5_JPRB*(Z_RPERP+Z_RPARR)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('RTOT',1,ZHOOK_HANDLE)
 END FUNCTION RTOT

@@ -1,15 +1,15 @@
 !OCL  SCALAR
 SUBROUTINE SUDYNA(KULOUT)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0 , ONLY : LVSLWBC  ,LFULLIMP ,LELAM    ,LRUBC    ,&
-       & LPC_FULL ,LPC_NESC ,LPC_XIDT ,LPC_NOTR ,LPC_OLD ,LSLAG    ,LNHDYN
+ & LPC_FULL ,LPC_NESC ,LPC_XIDT ,LPC_NOTR ,LPC_OLD ,LSLAG    ,LNHDYN  
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMLUN , ONLY : NULNAM
 USE YOMDYNA, ONLY : LGWADV   ,LRDBBC   ,LNEWHDU  ,NPDVAR   ,NVDVAR   ,&
-       &ND4SYS   ,LSLHD
+ & ND4SYS   ,LSLHD  
 
 #ifdef DOC
 
@@ -66,6 +66,7 @@ USE YOMDYNA, ONLY : LGWADV   ,LRDBBC   ,LNEWHDU  ,NPDVAR   ,NVDVAR   ,&
 !        Original : September 2002
 !        Modified 03-08-20 by F. Vana: option LSLHD
 !        Modified August 2003: option LRDBBC.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 #endif
@@ -73,10 +74,13 @@ USE YOMDYNA, ONLY : LGWADV   ,LRDBBC   ,LNEWHDU  ,NPDVAR   ,NVDVAR   ,&
 IMPLICIT NONE
 
 ! * DUMMY:
-INTEGER_M :: KULOUT
-
+INTEGER(KIND=JPIM)               :: KULOUT ! UNDETERMINED INTENT
 ! * LOCAL SCALAR INTEGERS:
-INTEGER_M :: IERR
+INTEGER(KIND=JPIM) :: IERR
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "posnam.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -87,6 +91,7 @@ INTEGER_M :: IERR
 !*       1.    Set default values.
 !              -------------------
 
+IF (LHOOK) CALL DR_HOOK('SUDYNA',0,ZHOOK_HANDLE)
 LGWADV=.FALSE.
 LRDBBC=.FALSE.
 LNEWHDU=.FALSE.
@@ -149,11 +154,11 @@ ENDIF
 !* --- Tests on ND4SYS ---
 
 IF ( NVDVAR == 4 .AND. &
-  & .NOT.(ND4SYS == 1 .OR. ND4SYS == 2 .OR. ND4SYS == 3 .OR. ND4SYS == 4) ) THEN
+   & .NOT.(ND4SYS == 1 .OR. ND4SYS == 2 .OR. ND4SYS == 3 .OR. ND4SYS == 4) ) THEN  
   ! * ND4SYS not between 1 and 4 used with NVDVAR=4?
   ND4SYS=2
   WRITE(KULOUT,*) &
-  & ' SUDYNA (warning!): NVDVAR=4 and wrong value for ND4SYS => ND4SYS is set to 2'
+   & ' SUDYNA (warning!): NVDVAR=4 and wrong value for ND4SYS => ND4SYS is set to 2'  
 ENDIF
 
 !* --- Tests on LGWADV ---
@@ -161,50 +166,50 @@ ENDIF
 IF (LGWADV.AND.(.NOT.LELAM)) THEN
   ! * Use "not yet coded" LVSLWBC=true for spherical geometry?
   IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' !!! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
   WRITE(KULOUT,*) ' LGWADV=true is not coded for spherical geometry.'
 ENDIF
 IF (LGWADV.AND.(.NOT.LSLAG)) THEN
   ! * Use Eulerian scheme when LGWADV=true?
   IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' !!! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
   WRITE(KULOUT,*) ' LGWADV=true is not coded in the Eulerian dynamics.'
 ENDIF
 
 IF (LGWADV.AND.LVSLWBC) THEN
   ! * Use "not yet coded" LVSLWBC=true when LGWADV=true?
   IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' !!! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
   WRITE(KULOUT,*) ' LVSLWBC=true is not yet coded for LGWADV=true.'
 ENDIF
 IF (LGWADV.AND.LFULLIMP) THEN
   ! * Use "not yet coded" LFULLIMP=true when LGWADV=true?
   IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' !!! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
   WRITE(KULOUT,*) ' LFULLIMP=true is not yet coded for LGWADV=true.'
 ENDIF
 IF (LGWADV.AND.LPC_FULL) THEN
   ! * Use "not yet coded" LPC_FULL=true when LGWADV=true?
   IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' !!! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
   WRITE(KULOUT,*) ' LPC_FULL=true is not yet coded for LGWADV=true.'
 ENDIF
 IF (LGWADV.AND.LPC_NESC) THEN
   ! * Use "not yet coded" LPC_NESC=true when LGWADV=true?
   IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' !!! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
   WRITE(KULOUT,*) ' LPC_NESC=true is not yet coded for LGWADV=true.'
 ENDIF
 IF (LGWADV.AND.LPC_XIDT) THEN
   ! * Use "not yet coded" LPC_XIDT=true when LGWADV=true?
   IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' !!! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
   WRITE(KULOUT,*) ' LPC_XIDT=true is not yet coded for LGWADV=true.'
 ENDIF
 IF (LGWADV.AND.LPC_NOTR) THEN
   ! * Use "not yet coded" LPC_NOTR=true when LGWADV=true?
   IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' !!! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
   WRITE(KULOUT,*) ' LPC_NOTR=true is not yet coded for LGWADV=true.'
 ENDIF
 
@@ -219,7 +224,7 @@ IF(LGWADV .AND. LRUBC) THEN
   !   So one forbids combination "LGWADV .AND. LRUBC" which leads
   !   to inconsistencies in the model at the top of the atmosphere.
   IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' !!! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
   WRITE(KULOUT,*) ' LRUBC=true and LGWADV=true are inconsistent.'
 ENDIF
 
@@ -238,7 +243,7 @@ ENDIF
 IF (LRDBBC.AND.(.NOT.LSLAG)) THEN
   ! * Use Eulerian scheme when LRDBBC=true?
   IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' !!! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
   WRITE(KULOUT,*) ' LRDBBC=true is the S.-L. discretization of BBC'
 ENDIF
 
@@ -272,7 +277,7 @@ ENDIF
 !* --- Tests on LSLHD ---
 
 IF (LSLHD.AND.(.NOT.LELAM)) THEN
-  WRITE (KULOUT,*) ' SUDYNA: caution!!!:'
+  WRITE (KULOUT,*) ' SUDYNA: caution!:'
   WRITE (KULOUT,*) '         the setup of SLHD has not yet completely been'
   WRITE (KULOUT,*) '         updated for spherical geometry.'
 ENDIF
@@ -294,5 +299,5 @@ WRITE(UNIT=KULOUT,FMT='('' LSLHD = '',L2)') LSLHD
 !     ------------------------------------------------------------------
 
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUDYNA',1,ZHOOK_HANDLE)
 END SUBROUTINE SUDYNA

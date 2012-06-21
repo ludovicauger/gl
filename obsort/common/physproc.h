@@ -11,5 +11,5 @@
 !     The use requires nproc i.e. at least "USE yomparallel, only : nproc"
 
 
-INTEGER_M :: physproc, pe
+INTEGER(KIND=JPIM) :: physproc, pe
 physproc(pe) = mod(pe-1,nproc) + 1

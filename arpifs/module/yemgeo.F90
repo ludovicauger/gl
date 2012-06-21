@@ -1,6 +1,6 @@
 MODULE YEMGEO
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -65,7 +65,7 @@ SAVE
 !   ELY                      : wavelenght of the domain in y direction
 !   EXWN                     : wavenumber in x direction
 !   EYWN                     : wavenumber in y direction
-!
+
 !   RCORI_ACAD               : Coriolis parameter for academic experiments
 !                              (LMAP=.F.)
 
@@ -74,33 +74,30 @@ SAVE
 !                                (ELONC,ELATC,ELON0,ELAT0,EDELX,EDELY)
 !                  .F.   all new files will have cadres in the old format
 
-
-
-INTEGER_M :: NROTEQ
-INTEGER_M :: NSOTRP
-INTEGER_M :: NGIV0
-REAL_B :: ERPK
-REAL_B :: ELONR
-REAL_B :: ELATR
-REAL_B :: ELON1
-REAL_B :: ELAT1
-REAL_B :: ELON2
-REAL_B :: ELAT2
-REAL_B :: ELON0
-REAL_B :: ELAT0
-REAL_B :: ELONC
-REAL_B :: ELATC
-REAL_B :: EDELX
-REAL_B :: EDELY
-REAL_B :: ELX
-REAL_B :: ELY
-REAL_B :: EXWN
-REAL_B :: EYWN
-REAL_B :: EBETA
-REAL_B :: RCORI_ACAD
-LOGICAL LMAP
-LOGICAL LEGGNEWC
-
+INTEGER(KIND=JPIM) :: NROTEQ
+INTEGER(KIND=JPIM) :: NSOTRP
+INTEGER(KIND=JPIM) :: NGIV0
+REAL(KIND=JPRB) :: ERPK
+REAL(KIND=JPRB) :: ELONR
+REAL(KIND=JPRB) :: ELATR
+REAL(KIND=JPRB) :: ELON1
+REAL(KIND=JPRB) :: ELAT1
+REAL(KIND=JPRB) :: ELON2
+REAL(KIND=JPRB) :: ELAT2
+REAL(KIND=JPRB) :: ELON0
+REAL(KIND=JPRB) :: ELAT0
+REAL(KIND=JPRB) :: ELONC
+REAL(KIND=JPRB) :: ELATC
+REAL(KIND=JPRB) :: EDELX
+REAL(KIND=JPRB) :: EDELY
+REAL(KIND=JPRB) :: ELX
+REAL(KIND=JPRB) :: ELY
+REAL(KIND=JPRB) :: EXWN
+REAL(KIND=JPRB) :: EYWN
+REAL(KIND=JPRB) :: EBETA
+REAL(KIND=JPRB) :: RCORI_ACAD
+LOGICAL :: LMAP
+LOGICAL :: LEGGNEWC
 
 !     ------------------------------------------------------------------
 END MODULE YEMGEO

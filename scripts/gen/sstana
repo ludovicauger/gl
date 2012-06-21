@@ -1,5 +1,5 @@
 :
-#sstana               version:  20010627
+#sstana               version:  20030806
 set  -euxv
 
 #=======================================================================
@@ -19,8 +19,7 @@ set  -euxv
 #=======================================================================
 set  +v
 
-if [[ $CLASS = od  &&  \
-     ($EXPVER = 0001  ||  $EXPVER = 0002  ||  parallel = run) ]] ; then
+if [[ $CLASS = od  &&  $EXPVER = @(0001|0002) ]] ; then
   operational_run=true
 else
   operational_run=false
@@ -42,8 +41,12 @@ satid[2]=246
 
 if [[ $REINITIALIZE = true ]] ; then
   expver=$REINIEXPVER
+  stream=$REINISTREAM
+  fclength=$REINIOFFSET
 else
   expver=$EXPVER
+  stream=$STREAM
+  fclength=$PERIOD_4D
 fi
 
 if [[ $STREAM = SCDA ]] ; then
@@ -56,33 +59,48 @@ fi
 #  Loop over 6 hour time slots
 #========================================================================
 
+fcbase=$( newdate  $BASETIME  -$fclength )
+datefg=$( substring  $fcbase  1  8 )
+hourfg=$( substring  $fcbase  9 10 )
+
 ifstype=$( echo $IFSMODE  |  cut -c1-2 )
 if [[ $ifstype = 4d || $IFSMODE = 3d_fgat ]] ; then
-  no6htsl=$(( PERIOD_4D / PERIOD ))
-  hinc=$(( PERIOD_4D - PERIOD ))
-  antime=$( newdate  $BASETIME  -$hinc )
+  time_slots=0
+  first_step=$((PERIOD_4D+PERIOD))
+  hh=0
+  while [[ $hh -lt $((PERIOD_4D - WINDOW_LENGTH_4D + WINDOW_OFFSET_4D)) ]] ; do
+    time_slots=$((time_slots+1))
+    first_step=$((first_step-PERIOD))
+    hh=$((hh+PERIOD))
+  done
+
+  hh=$PERIOD
+  while [[ $hh -le $((WINDOW_LENGTH_4D - WINDOW_OFFSET_4D)) ]] ; do
+    hh=$((hh+PERIOD))
+    time_slots=$((time_slots+1))
+  done
 else
-  no6htsl=1
-  hinc=0
-  antime=$BASETIME
+  time_slots=1
+  first_step=$PERIOD
 fi
 
-perstime=$( newdate  $antime  -$PERIOD )
-fcbase=$perstime
-fgstep=$PERIOD
+if [[ $REINITIALIZE = true ]] ; then
+  first_step=$(( first_step + REINIOFFSET - PERIOD_4D ))
+fi
 
-typeset -Z2 slot=01
-while [[ $slot  -le  $no6htsl ]] ; do
-  wdir=$( NEWWDIR  -$hinc )
+slot=1
+while [[ $slot  -le  $time_slots ]] ; do
+  stepfc=$(( first_step + PERIOD*(slot-1) ))
+  antime=$( newdate  $fcbase  $stepfc )
+  hinc=$(datediff -h $antime $BASETIME)
+  wdir=$( NEWWDIR  $hinc )
 
 #========================================================================
 # Retrieve Gaussian Grid SST First Guess and persistence analysis.
 # For re-analysis, fetch persistence analysis orography and land/sea mask.
 #========================================================================
 
-  datefg=$( substring  $fcbase  1  8 )
-  hourfg=$( substring  $fcbase  9 10 )
-
+  perstime=$( newdate  $antime -$PERIOD )
   pdate=$( substring  $perstime  1  8 )
   phour=$( substring  $perstime  9 10 )
   if [[ $OBPATH = era15 ]] ; then
@@ -91,21 +109,14 @@ while [[ $slot  -le  $no6htsl ]] ; do
     pers_list=sst
   fi
 
-  # 12 hour 4dvar, bc, needs its own analysis second time through loop.
-  if [[ $slot -gt 1 ]] ; then
-   anexpver=$EXPVER
-  else
-   anexpver=$expver
-  fi
-
   mars << EOF
     retrieve,
-      class=$CLASS,expver=$expver,stream=$STREAM,
+      class=$CLASS,expver=$expver,stream=$stream,
       levtype=sfc,repres=gg,
-      date=$datefg,time=$hourfg,step=$fgstep,type=fc,
+      date=$datefg,time=$hourfg,step=$stepfc,type=fc,
       param=ci/sst,target="fgsst".
     retrieve,
-      date=$pdate,time=$phour,step=0,type=an,expver=$anexpver,
+      date=$pdate,time=$phour,step=0,type=an,
       param=$pers_list,target="previous".
 EOF
 
@@ -139,7 +150,7 @@ EOF
         if [[ $operational_run = true ]] ; then
           odir=$OROOT/0001/${xdat}00/an
           if [[ -s $odir/ssmi ]] ; then
-            fcp  $odir/ssmi  b$i
+            cp  $odir/ssmi  b$i
           fi
         elif [[ $loop_date  -ge  $date_mars ]] ; then
           set +e
@@ -162,7 +173,7 @@ EOF
         fi
   
         if [[ -s b$i ]] ; then
-          size=$( stat  -qs  b$i )
+          size=$( ls -l b$i | awk '{print $5}' )
           if [[ $size -gt $min_file ]] ; then
             ssmi_size=$(( ssmi_size + size ))
             echo  $xdat  >>day_list
@@ -180,7 +191,7 @@ EOF
 
       if [[ $operational_run = true  &&  $ssmi_size -ge $min_ssmi_size ]] ; then
         tar -cf _ssmi.tar b* day_list
-        fcp  _ssmi.tar  $wdir/ssmi.tar
+        cp  _ssmi.tar  $wdir/ssmi.tar
       fi
 
     elif [[ $antime -ge $date_tar ]] ; then
@@ -332,15 +343,11 @@ EOF
    /
 EOF
 
-  changeGrib nam_chhea FDB_OUTPUT new_output
+  modify_grib -n nam_chhea -i FDB_OUTPUT -o new_output
 
   makedb -t an -v $EXPVER -c $CLASS new_output
 
   slot=$(( slot + 1 ))
-  hinc=$(( hinc - PERIOD ))
-  fgstep=$(( fgstep + PERIOD ))
-  perstime=$antime
-  antime=$( newdate  $antime  $PERIOD )
 done
 
 exit

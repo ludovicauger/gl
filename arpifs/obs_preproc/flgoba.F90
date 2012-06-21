@@ -20,7 +20,6 @@ SUBROUTINE FLGOBA(KWAG,LDOK)
 !**   METHOD
 !     ------
 
-
 !**   MODIFICATIONS
 !     -------------
 !        HEIKKI JARVINEN 95-09-20 : NEW CMA- FILE FORMAT
@@ -28,27 +27,17 @@ SUBROUTINE FLGOBA(KWAG,LDOK)
 
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDB
 
-
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KWAG
-
-!     DUMMY LOGICAL SCALARS
-LOGICAL LDOK
-
-
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ICQFCO, IFLG
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KWAG 
+LOGICAL           ,INTENT(OUT)   :: LDOK 
+INTEGER(KIND=JPIM) :: ICQFCO, IFLG
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcobs.h"
 #include "qabitu.h"
@@ -56,6 +45,7 @@ INTEGER_M :: ICQFCO, IFLG
 #include "openmp_obs.h"
 !-----------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('FLGOBA',0,ZHOOK_HANDLE)
 LDOK   = .TRUE.
 IFLG   = MOBODY(KWAG,MDBFLG)
 ICQFCO = KBITLU(IFLG,1,1)
@@ -63,7 +53,6 @@ IF ( ICQFCO /= 1 ) LDOK=.FALSE.
 
 !-----------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('FLGOBA',1,ZHOOK_HANDLE)
 END SUBROUTINE FLGOBA
-
 

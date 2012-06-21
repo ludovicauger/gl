@@ -1,5 +1,6 @@
 SUBROUTINE INITMDB(KNMXUPD)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDB
 USE PARCMA
 USE odbmp   , ONLY : ODBMP_myproc
@@ -7,16 +8,19 @@ IMPLICIT NONE
 INTERFACE
 #include "append_num.h"
 END INTERFACE
-INTEGER_M, intent(in) :: KNMXUPD
-INTEGER_M,save :: IMXUPD_saved = 0
+INTEGER(KIND=JPIM), intent(in) :: KNMXUPD
+INTEGER(KIND=JPIM),save :: IMXUPD_saved = 0
 logical, save :: LL_called = .FALSE.
-INTEGER_M :: rc, jup
+INTEGER(KIND=JPIM) :: rc, jup
 character(len=64) :: CLvarname, CLmdbname
 character(len=256) :: clinfo1, clinfo2
-character(len=10) env
+character(len=10) ::  env
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "yomdb_defs.h"
 #include "inumtdef.h"
+IF (LHOOK) CALL DR_HOOK('INITMDB',0,ZHOOK_HANDLE)
 IF (IMXUPD_saved /= KNMXUPD) LL_called = .FALSE.
+IF (LL_called .AND. LHOOK) CALL DR_HOOK('INITMDB',1,ZHOOK_HANDLE)
 IF (LL_called) RETURN
 do it = 1, inumt
 !!  CALL cmdb_REG('@', 'MDB_AT_', MDB_AT_, it, rc)
@@ -472,4 +476,5 @@ if (ODBMP_myproc == 1) then
     call cmdb_print(6, 'INITMDB: After regs', 0, -1, rc)
   endif
 endif
+IF (LHOOK) CALL DR_HOOK('INITMDB',1,ZHOOK_HANDLE)
 END SUBROUTINE INITMDB

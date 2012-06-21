@@ -48,20 +48,21 @@ SUBROUTINE TESTLIEVOL
 !        Y.Tremolet : 02-10-01 Use control_vectors.
 !        M.Janiskova: 03-05    lphylin=false for NL computation
 !        C. Fischer : 03-09-30 remove call to suellt
-!
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NFLSUR   ,NSEFRE   , NFLEVG
-USE YOMCT0   , ONLY : LELAM
+USE YOMDIM   , ONLY :        NFLEVG
 USE YOMCT1   , ONLY : N1HIS
-USE YOMCVA   , ONLY : VAZX
+USE YOMCVA   , ONLY : YVAZX
 USE YOMVAR   , ONLY : NSIM4D
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPGFL      ,&
-            &SPSPD    ,SPSVD    ,&
-            &SPSP     ,SPOR     ,SPUB     ,SPVB
+ & SPSPD    ,SPSVD    ,&
+ & SPSP     ,SPOR     ,SPUB     ,SPVB  
 USE YOEPHY   , ONLY : LEPCLD
 USE YOPHNC   , ONLY : LERADSW2
 USE YOERAD   , ONLY : NSW      ,NTSW
@@ -75,17 +76,15 @@ USE GFL_SUBS ,ONLY  : DEACT_CLOUD_GFL,REACT_CLOUD_GFL
 IMPLICIT NONE
 
 ! * LOCAL TYPE "control_vector" VARIABLES:
-TYPE(control_vector) :: ZVATRA(8)
+TYPE(control_vector) :: YL_ZVATRA(8)
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: INMAS, IPARA, JJ, JLAMDA, JNME
-INTEGER_M :: INFGPUA, ISW
+INTEGER(KIND=JPIM) ::  JJ, JLAMDA
+INTEGER(KIND=JPIM) ::  ISW
 
-! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLFIRST, LLINOR, LLSPOR, LLPCLD, LLSWR2
 
-! * LOCAL REAL SCALARS:
-REAL_B :: ZVALU
+REAL(KIND=JPRB) :: ZVALU
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
@@ -94,16 +93,30 @@ INTERFACE
 #include "sugridf.h"
 END INTERFACE
 
+#include "cain.intfb.h"
+#include "cainin.intfb.h"
+#include "cnt3.intfb.h"
+#include "cnt3tl.intfb.h"
+#include "spnorm.intfb.h"
+#include "su2yom.intfb.h"
+#include "suaersn.intfb.h"
+#include "suallt.intfb.h"
+#include "suclopn.intfb.h"
+#include "sugridu.intfb.h"
+#include "supert.intfb.h"
+#include "suswn.intfb.h"
+
 !     ------------------------------------------------------------------
 
 !*       1.    INITIALIZATIONS.
 !              ----------------
  
+IF (LHOOK) CALL DR_HOOK('TESTLIEVOL',0,ZHOOK_HANDLE)
 LLPCLD=.FALSE.
 LLSWR2=.FALSE.
 
 DO JJ=1,8
-  CALL ALLOCATE_CTLVEC(ZVATRA(JJ))
+  CALL ALLOCATE_CTLVEC(YL_ZVATRA(JJ))
 ENDDO
 
 !*       1.1   INITIALIZE YOMCT2
@@ -116,16 +129,16 @@ CALL SUALLT
 
 !*       1.3   INITIALIZATION OF THE BASIC PERTURBATION
 
-ZVALU=_ONE_
-CALL SUPERT(VAZX,ZVALU)
+ZVALU=1.0_JPRB
+CALL SUPERT(YVAZX,ZVALU)
 
 !*       1.4   STORAGE OF THE BASIC STATE
 
-CALL CAININ(ZVATRA(5))
+CALL CAININ(YL_ZVATRA(5))
 
 !*       1.5   COMPUTATION OF THE TRAJECTORY
 
-CALL CAIN(ZVATRA(5))
+CALL CAIN(YL_ZVATRA(5))
 
 N1HIS=1
 NSIM4D=10
@@ -137,22 +150,21 @@ IF (LEPCLD) THEN
 ENDIF
 
 CALL CNT3
-CALL CAININ(ZVATRA(1))
-
+CALL CAININ(YL_ZVATRA(1))
 
 !*       1.6   COMPUTATION OF THE PERTURBATION
 
 LLINOR=.FALSE.
 LLSPOR=.FALSE.
 CALL SUSPEC(LLFIRST,2,SPVOR,SPDIV,SPT,SPGFL,&
-     &SPSPD,SPSVD,SPVDAUX,SPSP,SPOR,SPUB,SPVB,LLINOR,&
-     &LLSPOR)
+ & SPSPD,SPSVD,SPVDAUX,SPSP,SPOR,SPUB,SPVB,LLINOR,&
+ & LLSPOR)  
 
 WRITE (NULOUT,*) 'NORM AFTER SUSPEC - ANALYSIS'
 WRITE(0,*) 'NORM AFTER SUSPEC - ANALYSIS -mj'
 CALL SPNORM(0)
-CALL CAININ(VAZX)
-ZVATRA(2)%data = VAZX%data - ZVATRA(5)%data
+CALL CAININ(YVAZX)
+YL_ZVATRA(2)%data = YVAZX%data - YL_ZVATRA(5)%data
 
 !     ------------------------------------------------------------------
 
@@ -183,7 +195,7 @@ ENDIF
 
 !*       2.2  COMPUTATION OF CNT3TL * PERT
 
-CALL CAIN(ZVATRA(2))
+CALL CAIN(YL_ZVATRA(2))
 
 N1HIS=0
 NSIM4D=40
@@ -192,7 +204,7 @@ WRITE(0,*) 'NORM BEFORE CNT3TL- PERTURB -mj'
 CALL SPNORM(0)
 CALL CNT3TL
 N1HIS=1
-CALL CAININ(ZVATRA(3))
+CALL CAININ(YL_ZVATRA(3))
 
 !     ------------------------------------------------------------------
 
@@ -228,11 +240,11 @@ IF (LEPCLD) THEN
   CALL SUGRIDU(0)
 ENDIF
 
-ZVATRA(4)%data = ZVATRA(5)%data + ZVATRA(2)%data * 10._JPRB**(-JLAMDA)
+YL_ZVATRA(4)%data = YL_ZVATRA(5)%data + YL_ZVATRA(2)%data * 10._JPRB**(-JLAMDA)
 
 !*       3.3   COMPUTATION OF CNT3 ( STATE + PERT )
 
-CALL CAIN(ZVATRA(4))
+CALL CAIN(YL_ZVATRA(4))
 
 N1HIS=0
 NSIM4D=20+JLAMDA
@@ -241,13 +253,13 @@ CALL SPNORM(0)
 CALL SUGRIDF(LLFIRST,1,SPOR,LLINOR,LLSPOR)
 CALL CNT3
 N1HIS=1
-CALL CAININ(ZVATRA(6))
+CALL CAININ(YL_ZVATRA(6))
 
 DO JJ=1,8
-  CALL DEALLOCATE_CTLVEC(ZVATRA(JJ))
+  CALL DEALLOCATE_CTLVEC(YL_ZVATRA(JJ))
 ENDDO
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('TESTLIEVOL',1,ZHOOK_HANDLE)
 END SUBROUTINE TESTLIEVOL

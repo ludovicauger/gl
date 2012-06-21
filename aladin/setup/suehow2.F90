@@ -1,15 +1,14 @@
 SUBROUTINE SUEHOW2(KDGLG,&
-                  &KDGSA,KDGEN,KFRSTLOFF,&
-                  &KBINL,KLEN,KLA,&
-                  &PDLAT,PDLO,PDLO1,PDLO2,PDLO3,&
-                  &PDELY,&
-                  &PWXX)
+ & KDGSA,KDGEN,KFRSTLOFF,&
+ & KBINL,KLEN,KLA,&
+ & PDLAT,PDLO,PDLO1,PDLO2,PDLO3,&
+ & PDELY,&
+ & PWXX)  
 
 #ifdef DOC
 !**** *SUEHOW2* - Compute the weights of nearest points.
 !****
 !****            No land/sea/ice mask is involved here.
-
 
 !     Purpose.
 !     -------
@@ -95,7 +94,6 @@ SUBROUTINE SUEHOW2(KDGLG,&
 !     Reference.
 !     ----------
 
-
 !     Author.
 !     -------
 !     Author : C. FISCHER after the two routines:
@@ -105,61 +103,63 @@ SUBROUTINE SUEHOW2(KDGLG,&
 
 !     Modifications
 !     -------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !--------------------------------------------------------------------
 #endif
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-
 !     DUMMY:
-INTEGER_M,INTENT(IN) :: KDGSA,KDGEN,KFRSTLOFF,KBINL,KLEN
-INTEGER_M,INTENT(IN) :: KDGLG
-INTEGER_M,INTENT(IN) :: KLA(KLEN)
-REAL_B,INTENT(IN) :: PDLAT(KLEN)
-REAL_B,INTENT(IN) :: PDLO (KLEN)
-REAL_B,INTENT(IN) :: PDLO1(KLEN)
-REAL_B,INTENT(IN) :: PDLO2(KLEN)
-REAL_B,INTENT(IN) :: PDLO3(KLEN)
-REAL_B,INTENT(IN) :: PDELY
-REAL_B,INTENT(OUT) :: PWXX(KLEN,1:12)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
+INTEGER(KIND=JPIM)               :: KDGLG ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KDGSA ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KDGEN ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KFRSTLOFF ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KBINL 
+INTEGER(KIND=JPIM)               :: KLA(KLEN) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLAT(KLEN) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO(KLEN) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO1(KLEN) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO2(KLEN) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO3(KLEN) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELY 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWXX(KLEN,1:12) 
+INTEGER(KIND=JPIM) :: JLEN
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JLEN
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZCXN, ZCXNN, ZCXS, ZCXSS, ZCY, ZDLO1, ZDLO2,&
-          &ZDY, ZDY10, ZDY21, ZDY32, ZWXN, ZWXN0, ZWXN1, &
-          &ZWXN2, ZWXN3, ZWXNN, ZWXS, ZWXS0, ZWXS1, &
-          &ZWXS2, ZWXS3, ZWXSS, ZWY, ZWY0, ZWY1, ZWY2, &
-          &ZWY3
-
+REAL(KIND=JPRB) :: ZCXN, ZCXNN, ZCXS, ZCXSS, ZCY, ZDLO1, ZDLO2,&
+ & ZDY, ZDY10, ZDY21, ZDY32, ZWXN, ZWXN0, ZWXN1, &
+ & ZWXN2, ZWXN3, ZWXNN, ZWXS, ZWXS0, ZWXS1, &
+ & ZWXS2, ZWXS3, ZWXSS, ZWY, ZWY0, ZWY1, ZWY2, &
+ & ZWY3  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ---------------------------------------------------------------------
 
 !*       0. MISCELLANEOUS.
 !           --------------
 
-
 !     ---------------------------------------------------------------------
 
 !*       1. WEIGHTS FOR BILINEAR INTERPOLATION.
 !           -----------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUEHOW2',0,ZHOOK_HANDLE)
 IF (KBINL == 1) THEN
 
   DO JLEN = 1,KLEN
 
     ZWY=PDLAT(JLEN)/PDELY
-    ZCY=_ONE_-PDLAT(JLEN)
+    ZCY=1.0_JPRB-PDLAT(JLEN)
 
     ZWXN=PDLO1(JLEN)
-    ZCXN=_ONE_-PDLO1(JLEN)
+    ZCXN=1.0_JPRB-PDLO1(JLEN)
 
     ZWXS=PDLO2(JLEN)
-    ZCXS=_ONE_-PDLO2(JLEN)
+    ZCXS=1.0_JPRB-PDLO2(JLEN)
 
     PWXX(JLEN,1) = ZCXN*ZCY
     PWXX(JLEN,2) = ZWXN*ZCY
@@ -189,36 +189,36 @@ IF (KBINL == 0) THEN
 !*        -- L - polynom in x- direction; northern parallel
 
     ZDLO1 = PDLO1(JLEN)
-    ZWXN3 = ((_ONE_+ZDLO1)*(ZDLO1)*(ZDLO1-_ONE_))/6._JPRB
-    ZWXN2 = - ((_ONE_+ZDLO1)*(ZDLO1)*(ZDLO1-_TWO_))/_TWO_
-    ZWXN1 = ((_ONE_+ZDLO1)*(ZDLO1-_ONE_)*(ZDLO1-_TWO_))/_TWO_
-    ZWXN0 = _ONE_-ZWXN1-ZWXN2-ZWXN3
+    ZWXN3 = ((1.0_JPRB+ZDLO1)*(ZDLO1)*(ZDLO1-1.0_JPRB))/6._JPRB
+    ZWXN2 = - ((1.0_JPRB+ZDLO1)*(ZDLO1)*(ZDLO1-2.0_JPRB))/2.0_JPRB
+    ZWXN1 = ((1.0_JPRB+ZDLO1)*(ZDLO1-1.0_JPRB)*(ZDLO1-2.0_JPRB))/2.0_JPRB
+    ZWXN0 = 1.0_JPRB-ZWXN1-ZWXN2-ZWXN3
 
 !*        -- L - polynom in x- direction; southern parallel
 
     ZDLO2 = PDLO2(JLEN)
-    ZWXS3 = ((_ONE_+ZDLO2)*(ZDLO2)*(ZDLO2-_ONE_))/6._JPRB
-    ZWXS2 = - ((_ONE_+ZDLO2)*(ZDLO2)*(ZDLO2-_TWO_))/_TWO_
-    ZWXS1 = ((_ONE_+ZDLO2)*(ZDLO2-_ONE_)*(ZDLO2-_TWO_))/_TWO_
-    ZWXS0 = _ONE_-ZWXS1-ZWXS2-ZWXS3
+    ZWXS3 = ((1.0_JPRB+ZDLO2)*(ZDLO2)*(ZDLO2-1.0_JPRB))/6._JPRB
+    ZWXS2 = - ((1.0_JPRB+ZDLO2)*(ZDLO2)*(ZDLO2-2.0_JPRB))/2.0_JPRB
+    ZWXS1 = ((1.0_JPRB+ZDLO2)*(ZDLO2-1.0_JPRB)*(ZDLO2-2.0_JPRB))/2.0_JPRB
+    ZWXS0 = 1.0_JPRB-ZWXS1-ZWXS2-ZWXS3
 
 !*        -- L - polynom in y- direction
 
     ZWY3 = ((ZDY+ZDY10)*(ZDY)*(ZDY-ZDY21))&
-     &/((ZDY10+ZDY21+ZDY32)*(ZDY21+ZDY32)*(ZDY32))
+     & /((ZDY10+ZDY21+ZDY32)*(ZDY21+ZDY32)*(ZDY32))  
     ZWY2 = ((ZDY+ZDY10)*(ZDY)*(ZDY-ZDY21-ZDY32))&
-     &/((ZDY10+ZDY21)*(ZDY21)*(-ZDY32))
+     & /((ZDY10+ZDY21)*(ZDY21)*(-ZDY32))  
     ZWY1 = ((ZDY+ZDY10)*(ZDY-ZDY21)*(ZDY-ZDY21-ZDY32))&
-     &/((ZDY10)*(-ZDY21)*(-ZDY21-ZDY32))
-    ZWY0 = _ONE_-ZWY1-ZWY2-ZWY3
+     & /((ZDY10)*(-ZDY21)*(-ZDY21-ZDY32))  
+    ZWY0 = 1.0_JPRB-ZWY1-ZWY2-ZWY3
 
 !*         -- linear parts for extreme rows
 
     ZWXNN=PDLO(JLEN)
-    ZCXNN=_ONE_-PDLO(JLEN)
+    ZCXNN=1.0_JPRB-PDLO(JLEN)
 
     ZWXSS=PDLO3(JLEN)
-    ZCXSS=_ONE_-PDLO3(JLEN)
+    ZCXSS=1.0_JPRB-PDLO3(JLEN)
 
 !*         -- Weights for 12 points interpolation.
 
@@ -241,5 +241,5 @@ ENDIF
 
 !     ---------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUEHOW2',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEHOW2

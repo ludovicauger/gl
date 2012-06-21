@@ -36,36 +36,34 @@ SUBROUTINE SUESPE0
 !     Modifications.
 !     --------------
 !        Original : 95-07-25
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !      -----------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMSP    , ONLY : SPA1
 
-
 IMPLICIT NONE
 
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JLEV, JVAR
-
+INTEGER(KIND=JPIM) :: JLEV, JVAR
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------------
 
 !*       1.    Initialize spectral mean fields
 !              --------------------------------
 
-
+IF (LHOOK) CALL DR_HOOK('SUESPE0',0,ZHOOK_HANDLE)
 DO JVAR=1,2
   DO JLEV=1,NFLEVG
-    SPA1(JLEV,JVAR)=_ZERO_
+    SPA1(JLEV,JVAR)=0.0_JPRB
   ENDDO
 ENDDO
 
-
 !      -----------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUESPE0',1,ZHOOK_HANDLE)
 END SUBROUTINE SUESPE0

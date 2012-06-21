@@ -1,18 +1,19 @@
 SUBROUTINE FORECAST_ERROR
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARDIMO  , ONLY : JPNOTP   ,JPXVAR
 USE YOMVAR   , ONLY : CFNSIGF  ,NSIM4D   ,NBGVECS  ,NITER    ,&
-           &CFNSIGA  ,LWRISIGA ,CFNSIGB  ,LWRISIGB ,NSIM4DL  ,&
-           &LWRISIGF ,LGCV     ,LGCVJO   ,LJC      ,LJCDFI   ,&
-           &NITERGCV ,GCVJO    ,RCVGE    ,L3DFGAT  ,NPCVECS  ,&
-           &R_NORM_REDUCTION_ABORT_LEVEL ,L_CHECK_CONVERGENCE,&
-           &NUPTRA   ,LSKIPMIN, NDIAG, LTEST, RDX, LTOVSCV   ,&
-           &L_INFO_CONTENT, N_INFO_CONTENT_METHOD, N_INFO_CONTENT_SEED ,&
-           &EVBCGL
+ & CFNSIGA  ,LWRISIGA ,CFNSIGB  ,LWRISIGB ,NSIM4DL  ,&
+ & LWRISIGF ,LGCV     ,LGCVJO   ,LJC      ,LJCDFI   ,&
+ & NITERGCV ,GCVJO    ,RCVGE    ,L3DFGAT  ,NPCVECS  ,&
+ & R_NORM_REDUCTION_ABORT_LEVEL ,L_CHECK_CONVERGENCE,&
+ & NUPTRA   ,LSKIPMIN, NDIAG, LTEST, RDX, LTOVSCV   ,&
+ & L_INFO_CONTENT, N_INFO_CONTENT_METHOD, N_INFO_CONTENT_SEED ,&
+ & EVBCGL  
 USE YOMCMA   , ONLY : NRESUPD
-USE YOMCVA   , ONLY : VAZX     ,VAZG     ,SCALPSQRT_DV ,RSCALPSQRT_DV
+USE YOMCVA   , ONLY : YVAZX     ,YVAZG     ,YSCALPSQRT ,YRSCALPSQRT
 USE YOMCT0   , ONLY : LBACKG   ,LOBS     ,LSIMOB   ,LELAM
 USE YOMCT1   , ONLY : N1POS    ,N1GDI    ,N1SDI
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
@@ -24,9 +25,8 @@ USE YOMMP    , ONLY : NPSP
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP7A3    ,SP7A2    ,SPA1     ,SP7A1
 USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVBG
 USE YOMANCS  , ONLY : RMDI
-USE YOMVCGL  , ONLY : VCGLEV   ,RCGLEV, NVCGLEV
+USE YOMVCGL  , ONLY : YVCGLEV   ,RCGLEV, NVCGLEV
 USE RANDOM_NUMBERS
-
 
 #ifdef DOC
 
@@ -60,32 +60,29 @@ USE RANDOM_NUMBERS
 !     --------------
 !        Original : 00-06-16
 !        02-08-07 Y.Tremolet   Use control_vectors.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 ! * LOCAL EXTERNAL FUNCTIONS:
-EXTERNAL SIM4D,PROSCA
+EXTERNAL PROSCA
 
-! * LOCAL INTEGER ARRAYS:
-INTEGER_M , ALLOCATABLE, DIMENSION(:,:) :: IGCVVAR
+INTEGER(KIND=JPIM) , ALLOCATABLE, DIMENSION(:,:) :: IGCVVAR
 
 ! * LOCAL TYPE "control_vector" VARIABLES:
-TYPE(control_vector) :: ZLANCZOS, ZVAZXAN, ZVAZGAN
+TYPE(control_vector) :: YL_ZLANCZOS, YL_ZVAZXAN, YL_ZVAZGAN
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: INOBS, ITER, INDIC, IDUM, INVECS, J
+INTEGER(KIND=JPIM) :: INOBS, ITER, INDIC, IDUM, INVECS, J
 
-! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLJC, LLJCDFI, LLGOLUB
 
-! * LOCAL REAL SCALARS:
-REAL_B :: ZEPS, ZF, ZFI, ZGI, ZFE, ZGE, ZGCV, ZGOLUBL_INV, ZGOLUBU_INV, &
-        & ZGOLUBL_LOG, ZGOLUBU_LOG, ZVAZGNO
+REAL(KIND=JPRB) :: ZEPS, ZF, ZFI, ZGI, ZFE, ZGE, ZGCV, ZGOLUBL_INV, ZGOLUBU_INV, &
+ & ZGOLUBL_LOG, ZGOLUBU_LOG, ZVAZGNO  
 
-! * LOCAL REAL ARRAYS:
-REAL_B, ALLOCATABLE :: ZRAND(:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZRAND(:)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
@@ -93,14 +90,31 @@ INTERFACE
 #include "savmini.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
+#include "bgvecs.intfb.h"
+#include "chavarin.intfb.h"
+#include "congrad.intfb.h"
+#include "estsig.intfb.h"
+#include "estsiga.intfb.h"
+#include "grtest.intfb.h"
+#include "scaas.intfb.h"
+#include "setran.intfb.h"
+#include "sim4d.intfb.h"
+#include "writeoba.intfb.h"
+#include "writesd.intfb.h"
+#include "wrmoderr.intfb.h"
+#include "wrvaparam.intfb.h"
+#include "xformev.intfb.h"
+
 !     ------------------------------------------------------------------
 
 !        1.2 Diagnose background error setup
 !            -------------------------------
 
+IF (LHOOK) CALL DR_HOOK('FORECAST_ERROR',0,ZHOOK_HANDLE)
 IF (LBACKG) THEN
   WRITE(NULOUT,*) '--- Variational job : Diagnose background ',&
-   &'error setup ----------------------------'
+   & 'error setup ----------------------------'  
   CALL BGVECS
   IF(LWRISIGB)  CALL WRITESD(CFNSIGB,'eb')
 ENDIF
@@ -111,36 +125,36 @@ ENDIF
 !            -------------------------------------------
 
 WRITE(NULOUT,*) '--- Variational job : initial call to ',&
-                &'simulator ----------------------------'
+ & 'simulator ----------------------------'  
 
 IF (L3DFGAT) THEN
   LIDMODEL=.TRUE.
 ENDIF
 
 IDUM=-999
-ZF=_ZERO_
+ZF=0.0_JPRB
 NSIM4D=0
 N1POS=1
 N1SDI=1
 N1GDI=1
-CALL SIM4D(4,IDUM,VAZX,ZF,VAZG,NSIM4D)
-ZVAZGNO=_ZERO_
+CALL SIM4D(4,IDUM,YVAZX,ZF,YVAZG,NSIM4D)
+ZVAZGNO=0.0_JPRB
 ZFI=ZF
-CALL SCAAS(IDUM,VAZG,VAZG,ZVAZGNO)
+CALL SCAAS(IDUM,YVAZG,YVAZG,ZVAZGNO)
 ZGI=ZVAZGNO
 WRITE(UNIT=NULOUT,FMT='('' INITIAL GRADIENT NORM SQUARED : ''&
-    &,E14.7,'' COST FUNCTION : '',E14.7)')&
-     &ZGI,ZFI
+ & ,E14.7,'' COST FUNCTION : '',E14.7)')&
+ & ZGI,ZFI  
 
 IF(LTEST) THEN
   WRITE(NULOUT,*) '--- Variational job : test gradient before ',&
-   &'minimization ----------------------'
+   & 'minimization ----------------------'  
   NDIAG=0
   N1POS=0
   N1SDI=0
   N1GDI=0
   NSIM4D=0
-  CALL GRTEST(SIM4D,PROSCA,VAZX,RDX,8,NULOUT)
+  CALL GRTEST(SIM4D,PROSCA,YVAZX,RDX,8,NULOUT)
   NSIM4D=1
   NDIAG=1
 ENDIF
@@ -158,7 +172,7 @@ N1POS=0
 N1SDI=0
 N1GDI=0
 
-CALL ALLOCATE_CTLVEC(ZLANCZOS)
+CALL ALLOCATE_CTLVEC(YL_ZLANCZOS)
 
 IF (L_INFO_CONTENT) THEN
 
@@ -167,38 +181,38 @@ IF (L_INFO_CONTENT) THEN
   IF (N_INFO_CONTENT_METHOD==2) THEN
     ITER=NITER/2
     INVECS=ITER+1
-    CALL CONGRAD (VAZX,VAZG,ZLANCZOS,ZEPS,EVBCGL,ITER,INVECS, &
-            & ZGOLUBU_INV,ZGOLUBL_INV, ZGOLUBU_LOG,ZGOLUBL_LOG, &
-            & .FALSE., .TRUE., .FALSE.)
-    CALL ALLOCATE_CTLVEC(ZVAZXAN)
-    ZVAZXAN=VAZX
+    CALL CONGRAD (YVAZX,YVAZG,YL_ZLANCZOS,ZEPS,EVBCGL,ITER,INVECS, &
+     & ZGOLUBU_INV,ZGOLUBL_INV, ZGOLUBU_LOG,ZGOLUBL_LOG, &
+     & .FALSE., .TRUE., .FALSE.)  
+    CALL ALLOCATE_CTLVEC(YL_ZVAZXAN)
+    YL_ZVAZXAN=YVAZX
   ENDIF
 
 !== generate random vector in the Euclidean inner-prouct space
-  ALLOCATE (ZRAND(ZLANCZOS%nsizeg))
+  ALLOCATE (ZRAND(YL_ZLANCZOS%nsizeg))
   CALL SETRAN (N_INFO_CONTENT_SEED)
   CALL UNIFORM_DISTRIBUTION (ZRAND)
   WHERE (ZRAND(:)>0.5_JPRB)
     ZRAND(:)=1.0_JPRB
   ELSEWHERE
     ZRAND(:)=-1.0_JPRB
-  END WHERE
-  ZLANCZOS = ZRAND(:)
+  ENDWHERE
+  YL_ZLANCZOS = ZRAND(:)
   DEALLOCATE (ZRAND)
-  ZLANCZOS%data = ZLANCZOS%data * RSCALPSQRT_DV%data
+  YL_ZLANCZOS%data = YL_ZLANCZOS%data * YRSCALPSQRT%data
 
   IF (N_INFO_CONTENT_METHOD==1) THEN
     LLGOLUB = .TRUE.
-  ELSE IF (N_INFO_CONTENT_METHOD==2) THEN
+  ELSEIF (N_INFO_CONTENT_METHOD==2) THEN
     ITER = NITER/2
 
 !== save the perturbation
-    CALL ALLOCATE_CTLVEC(ZVAZGAN)
-    ZVAZGAN=ZLANCZOS
+    CALL ALLOCATE_CTLVEC(YL_ZVAZGAN)
+    YL_ZVAZGAN=YL_ZLANCZOS
 
 !== take the perturbation to model space and perturb the background
-    ZLANCZOS%data = -ZLANCZOS%data * RSCALPSQRT_DV%data
-    CALL CHAVARIN (ZLANCZOS)
+    YL_ZLANCZOS%data = -YL_ZLANCZOS%data * YRSCALPSQRT%data
+    CALL CHAVARIN (YL_ZLANCZOS)
     SP7A3(:,:,:) = SPA3(:,:,:)
     IF(NPSP == 1) SP7A2(:,1:NFD2D) = SPA2(:,1:NFD2D)
     IF (LELAM) SP7A1(:,:) = SPA1(:,:)
@@ -207,26 +221,26 @@ IF (L_INFO_CONTENT) THEN
     ENDIF
 
 !== calculate starting gradient for the perturbed analysis
-    VAZX=0.0_JPRB
-    CALL SIM4D(4,IDUM,VAZX,ZF,VAZG,NSIM4D)
-    ZLANCZOS = VAZG
+    YVAZX=0.0_JPRB
+    CALL SIM4D(4,IDUM,YVAZX,ZF,YVAZG,NSIM4D)
+    YL_ZLANCZOS = YVAZG
     LLGOLUB = .FALSE.
   ENDIF
 ELSE
-  ZLANCZOS = VAZG
+  YL_ZLANCZOS = YVAZG
   LLGOLUB = .FALSE.
 ENDIF
 
 !        3.3   Minimize.
 
 WRITE(NULOUT,*) '--- Variational job : minimization ',&
- &'(Lanczos method)-----------'
+ & '(Lanczos method)-----------'  
 
 INVECS=ITER+1
-CALL CONGRAD (VAZX,VAZG,ZLANCZOS,ZEPS,EVBCGL,ITER,INVECS, &
-            & ZGOLUBU_INV,ZGOLUBL_INV, ZGOLUBU_LOG,ZGOLUBL_LOG, &
-            & .TRUE., .TRUE., LLGOLUB)
-CALL DEALLOCATE_CTLVEC(ZLANCZOS)
+CALL CONGRAD (YVAZX,YVAZG,YL_ZLANCZOS,ZEPS,EVBCGL,ITER,INVECS, &
+ & ZGOLUBU_INV,ZGOLUBL_INV, ZGOLUBU_LOG,ZGOLUBL_LOG, &
+ & .TRUE., .TRUE., LLGOLUB)  
+CALL DEALLOCATE_CTLVEC(YL_ZLANCZOS)
 
 IF (L_INFO_CONTENT) THEN
   IF (N_INFO_CONTENT_METHOD==1) THEN
@@ -234,12 +248,12 @@ IF (L_INFO_CONTENT) THEN
     WRITE (NULOUT,*) 'Entropy reduction (lower bound) =',ZGOLUBL_LOG
     WRITE (NULOUT,*) 'Degrees of freedom for signal (upper bound) =',ZGOLUBU_INV
     WRITE (NULOUT,*) 'Degrees of freedom for signal (lower bound) =',ZGOLUBL_INV
-  ELSE IF (N_INFO_CONTENT_METHOD==2) THEN
-    VAZX%data=(VAZX%data-ZVAZXAN%data) * SCALPSQRT_DV%data
-    ZVAZGNO = -DOT_PRODUCT (ZVAZGAN,VAZX)
+  ELSEIF (N_INFO_CONTENT_METHOD==2) THEN
+    YVAZX%data=(YVAZX%data-YL_ZVAZXAN%data) * YSCALPSQRT%data
+    ZVAZGNO = -DOT_PRODUCT (YL_ZVAZGAN,YVAZX)
     WRITE (NULOUT,*) 'Degrees of freedom for signal = ',ZVAZGNO
-    CALL DEALLOCATE_CTLVEC(ZVAZXAN)
-    CALL DEALLOCATE_CTLVEC(ZVAZGAN)
+    CALL DEALLOCATE_CTLVEC(YL_ZVAZXAN)
+    CALL DEALLOCATE_CTLVEC(YL_ZVAZGAN)
   ENDIF
 ENDIF
 
@@ -248,11 +262,11 @@ ENDIF
 INVECS = NPCVECS + NVCGLEV
 IF (INVECS>0) CALL XFORMEV (INVECS,.TRUE.)
 
-if (ALLOCATED(VCGLEV)) then
-  DO j=1,SIZE(VCGLEV)
-    call deallocate_ctlvec(VCGLEV(j))
+if (ALLOCATED(YVCGLEV)) then
+  DO j=1,SIZE(YVCGLEV)
+    call deallocate_ctlvec(YVCGLEV(j))
   ENDDO
-  DEALLOCATE (VCGLEV)
+  DEALLOCATE (YVCGLEV)
 endif
 if (ALLOCATED(RCGLEV)) DEALLOCATE (RCGLEV)
 
@@ -264,36 +278,36 @@ if (ALLOCATED(RCGLEV)) DEALLOCATE (RCGLEV)
 !        4.1   Diagnose decrease of cost-function and gradient norm.
 
 WRITE(NULOUT,*) '--- Variational job : final call to simulator ',&
-                &'-----------------------------'
+ & '-----------------------------'  
 N1SDI=1
 N1GDI=1
 N1POS=1
 INDIC=4
-ZF=_ZERO_
+ZF=0.0_JPRB
 NSIM4D=NSIM4DL
-CALL SIM4D(INDIC,IDUM,VAZX,ZF,VAZG,NSIM4D)
-ZVAZGNO=_ZERO_
-CALL SCAAS(IDUM,VAZG,VAZG,ZVAZGNO)
+CALL SIM4D(INDIC,IDUM,YVAZX,ZF,YVAZG,NSIM4D)
+ZVAZGNO=0.0_JPRB
+CALL SCAAS(IDUM,YVAZG,YVAZG,ZVAZGNO)
 ZFE=ZF
 ZGE=ZVAZGNO
 WRITE(UNIT=NULOUT,FMT='(''   FINAL GRADIENT NORM SQUARED : ''&
-    &,E14.7,'' COST FUNCTION : '',E14.7)')&
-     &ZGE,ZFE
+ & ,E14.7,'' COST FUNCTION : '',E14.7)')&
+ & ZGE,ZFE  
 WRITE(NULOUT,*) '--- Variational job : diagnose quality of the ',&
-                &'minimization ----------------'
-IF(ZFI <= _ZERO_) ZFI=_ONE_
-IF(ZGI <= _ZERO_) ZGI=_ONE_
+ & 'minimization ----------------'  
+IF(ZFI <= 0.0_JPRB) ZFI=1.0_JPRB
+IF(ZGI <= 0.0_JPRB) ZGI=1.0_JPRB
 
 WRITE(UNIT=NULOUT,FMT='('' RATIO FINAL/INITIAL  GRADIENT : ''&
-    &,E14.7,'' COST FUNCTION : '',E14.7)')&
-     &ZGE/ZGI,ZFE/ZFI
+ & ,E14.7,'' COST FUNCTION : '',E14.7)')&
+ & ZGE/ZGI,ZFE/ZFI  
 
 IF (ZGE/ZGI  >  R_NORM_REDUCTION_ABORT_LEVEL .AND. &
-  &  .NOT. LSKIPMIN .AND. &
-  &  .NOT.(L_INFO_CONTENT .AND. N_INFO_CONTENT_METHOD==1)) THEN
+   & .NOT. LSKIPMIN .AND. &
+   & .NOT.(L_INFO_CONTENT .AND. N_INFO_CONTENT_METHOD==1)) THEN  
   WRITE (NULERR,*) 'CONVERGENCE CHECK FAILS:'
   WRITE (NULERR,*) 'REDUCTION IN GRADIENT NORM SQUARED EXCEEDS',&
-   &R_NORM_REDUCTION_ABORT_LEVEL
+   & R_NORM_REDUCTION_ABORT_LEVEL  
   IF (L_CHECK_CONVERGENCE) THEN
     CALL ABOR1 ('FORECAST_ERROR: CONVERGENCE CHECK FAILS')
   ELSE
@@ -309,16 +323,15 @@ N1GDI=0
 !        5.0 Write the control vector
 !        (Note: CVA2 does not call SAVMINI if NSTOP is zero. Why not?)
 
-IF (NUPTRA /= NRESUPD-1) CALL SAVMINI(VAZX)
-IF (VAZX%LMODERR) CALL WRMODERR(VAZX)
-IF (VAZX%NPARA>0) CALL WRVAPARAM(VAZX)
+IF (NUPTRA /= NRESUPD-1) CALL SAVMINI(YVAZX)
+IF (YVAZX%LMODERR) CALL WRMODERR(YVAZX)
+IF (YVAZX%NPARA>0) CALL WRVAPARAM(YVAZX)
 
 !        5.1 Estimate and write out standard dev of an/fc errors.
 
 IF (LWRISIGA .OR. LWRISIGF) THEN
   WRITE(NULOUT,*) '--- Variational job : write estimates of ',&
-   &'analysis/forecast errors-----------------'
-
+   & 'analysis/forecast errors-----------------'  
 
   IF (NBGVECS==0) CALL ESTSIGA ('an')
   IF (LWRISIGA) CALL WRITESD (CFNSIGA,'ea')
@@ -334,10 +347,10 @@ ENDIF
 IF (LGCV) THEN
 
 !   Save the analysis and gradient for the GCV calculation
-  CALL ALLOCATE_CTLVEC(ZVAZXAN)
-  CALL ALLOCATE_CTLVEC(ZVAZGAN)
-  ZVAZXAN = VAZX
-  ZVAZGAN = VAZG
+  CALL ALLOCATE_CTLVEC(YL_ZVAZXAN)
+  CALL ALLOCATE_CTLVEC(YL_ZVAZGAN)
+  YL_ZVAZXAN = YVAZX
+  YL_ZVAZGAN = YVAZG
 
 !         Calculate the numerator (the contribution to Jo at the
 !         analysis point from the selected observations). Store in ZGCV.
@@ -350,12 +363,12 @@ IF (LGCV) THEN
   ALLOCATE (IGCVVAR(JPXVAR,JPNOTP))
   IGCVVAR(:,:) = NOTVAR (:,:)
   NOTVAR (:,:) = NGCVVAR(:,:)
-  ZF=_ZERO_
+  ZF=0.0_JPRB
   N1POS=1
   N1SDI=1
   N1GDI=1
 
-  CALL SIM4D(4,IDUM,VAZX,ZF,VAZG,NSIM4D)
+  CALL SIM4D(4,IDUM,YVAZX,ZF,YVAZG,NSIM4D)
 
   ZGCV = GCVJO
   LJC=LLJC
@@ -363,20 +376,20 @@ IF (LGCV) THEN
 
 !         Calculate the denominator (trace(I-A))
 
-  VAZX = _ZERO_
+  YVAZX = 0.0_JPRB
   LGCVJO=.TRUE.
   NSIM4D=0
   N1POS=1
   N1SDI=1
   N1GDI=1
-  CALL ALLOCATE_CTLVEC(ZLANCZOS)
+  CALL ALLOCATE_CTLVEC(YL_ZLANCZOS)
 
-  CALL SIM4D(4,IDUM,VAZX,ZF,ZLANCZOS,NSIM4D)
+  CALL SIM4D(4,IDUM,YVAZX,ZF,YL_ZLANCZOS,NSIM4D)
 
-  IF (ZLANCZOS%lmoderr) ZLANCZOS%moderr(:) = _ZERO_
-  IF (ZLANCZOS%ltovscv) ZLANCZOS%tovscv(:) = _ZERO_
-  IF (ZLANCZOS%lam1d  ) ZLANCZOS%lamcv(:)  = _ZERO_
-  IF (ZLANCZOS%npara>0) ZLANCZOS%params(:) = _ZERO_
+  IF (YL_ZLANCZOS%lmoderr) YL_ZLANCZOS%moderr(:) = 0.0_JPRB
+  IF (YL_ZLANCZOS%ltovscv) YL_ZLANCZOS%tovscv(:) = 0.0_JPRB
+  IF (YL_ZLANCZOS%lam1d  ) YL_ZLANCZOS%lamcv(:)  = 0.0_JPRB
+  IF (YL_ZLANCZOS%npara>0) YL_ZLANCZOS%params(:) = 0.0_JPRB
 
   INOBS = NINT(ZF)
 
@@ -388,18 +401,18 @@ IF (LGCV) THEN
   NOTVAR(:,:) = IGCVVAR(:,:)
   DEALLOCATE (IGCVVAR)
 
-  VAZX = ZVAZXAN
-  VAZG = ZVAZGAN
-  CALL DEALLOCATE_CTLVEC(ZVAZXAN)
-  CALL DEALLOCATE_CTLVEC(ZVAZGAN)
+  YVAZX = YL_ZVAZXAN
+  YVAZG = YL_ZVAZGAN
+  CALL DEALLOCATE_CTLVEC(YL_ZVAZXAN)
+  CALL DEALLOCATE_CTLVEC(YL_ZVAZGAN)
 
   ITER = NITERGCV
   INVECS=ITER+1
 
-  CALL CONGRAD (VAZX,VAZG,ZLANCZOS,EVBCGL,ZEPS,ITER,INVECS, &
-              & ZGOLUBU_INV, ZGOLUBL_INV, ZGOLUBU_LOG, ZGOLUBL_LOG, &
-              & .FALSE., .FALSE., .TRUE.)
-  CALL DEALLOCATE_CTLVEC(ZLANCZOS)
+  CALL CONGRAD (YVAZX,YVAZG,YL_ZLANCZOS,EVBCGL,ZEPS,ITER,INVECS, &
+   & ZGOLUBU_INV, ZGOLUBL_INV, ZGOLUBU_LOG, ZGOLUBL_LOG, &
+   & .FALSE., .FALSE., .TRUE.)  
+  CALL DEALLOCATE_CTLVEC(YL_ZLANCZOS)
 
   WRITE (NULOUT,'(''---- Summary of GCV calculation ----''/)')
   WRITE (NULOUT,*) 'Jo at analysis point        =',ZGCV
@@ -427,14 +440,13 @@ ENDIF
 IF (LOBS .AND. (.NOT.LSIMOB) ) THEN
   CALL GSTATS(47,0)
   WRITE(NULOUT,*) '--- Variational job : write final obs ',&
-   &'files -------------------------------'
+   & 'files -------------------------------'  
   WRITE(NULOUT,'('' ** WRITE-OUT OBS. '')')
   CALL WRITEOBA
   CALL GSTATS(47,1)
 ENDIF
 
-
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('FORECAST_ERROR',1,ZHOOK_HANDLE)
 END SUBROUTINE FORECAST_ERROR

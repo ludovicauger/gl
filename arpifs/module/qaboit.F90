@@ -1,11 +1,10 @@
 MODULE QABOIT
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARDIMO
 
 USE QAPABO
-
 
 IMPLICIT NONE
 
@@ -25,8 +24,8 @@ SAVE
 !     MBOX   : numero de la boite traitee (multitache CQ)
 !     MBOX   : move to MBOXK
 !***-----------------------------------------------------------------
-INTEGER_M :: MBOXK
-INTEGER_M,ALLOCATABLE :: MPROBO(:,:)
-INTEGER_M,ALLOCATABLE :: MNBOBO(:,:)
+INTEGER(KIND=JPIM) :: MBOXK
+INTEGER(KIND=JPIM),ALLOCATABLE :: MPROBO(:,:)
+INTEGER(KIND=JPIM),ALLOCATABLE :: MNBOBO(:,:)
 
 END MODULE QABOIT

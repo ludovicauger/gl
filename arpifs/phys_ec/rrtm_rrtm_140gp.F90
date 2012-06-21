@@ -33,14 +33,14 @@
 !          - to implement generalized maximum/random cloud overlap
 
 SUBROUTINE RRTM_RRTM_140GP &
- &( KIDIA , KFDIA , KLON , KLEV &
- &, PAER  , PAPH  , PAP &
- &, PTS   , PTH   , PT &
- &, ZEMIS , ZEMIW &
- &, PQ    , PCCO2 , POZN &
- &, PCLDF , PTAUCLD &
- &, PEMIT , PFLUX , PFLUC, PTCLEAR &
- &)
+ & ( KIDIA , KFDIA , KLON , KLEV,&
+ & PAER  , PAPH  , PAP,&
+ & PTS   , PTH   , PT,&
+ & P_ZEMIS , P_ZEMIW,&
+ & PQ    , PCCO2 , POZN,&
+ & PCLDF , PTAUCLD,&
+ & PEMIT , PFLUX , PFLUC, PTCLEAR &
+ & )  
 
 ! *** This program is the driver for RRTM, the AER rapid model.  
 !     For each atmosphere the user wishes to analyze, this routine
@@ -52,132 +52,127 @@ SUBROUTINE RRTM_RRTM_140GP &
 !     d) writes out the upward, downward, and net flux for each
 !        level and the heating rate for each layer
 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-#include "tsmbkind.h"
-
-USE PARRRTM  , ONLY : JPBAND   ,JPG      ,JPXSEC   ,JPGPT    ,JPLAY    ,&
-            &JPINPX
-USE YOERRTWN , ONLY : WAVENUM1 ,WAVENUM2 ,DELWAVE  ,NG       ,NSPA     ,NSPB
-
+USE PARRRTM  , ONLY : JPBAND   ,JPXSEC   ,JPGPT    ,JPLAY    ,&
+ & JPINPX  
 !------------------------------Arguments--------------------------------
 
 ! Input arguments
 
-
 IMPLICIT NONE
-INTEGER_M :: kidia                 ! First atmosphere index
-INTEGER_M :: kfdia                 ! Last atmosphere index
-INTEGER_M :: klon                  ! Number of atmospheres (longitudes)
-INTEGER_M :: klev                  ! Number of atmospheric layers
-REAL_B :: paer(klon,6,klev)        ! Aerosol optical thickness
-REAL_B :: pap(klon,klev)           ! Layer pressures (Pa)
-REAL_B :: paph(klon,klev+1)        ! Interface pressures (Pa)
-REAL_B :: pts(klon)                ! Surface temperature (K)
-REAL_B :: pt(klon,klev)            ! Layer temperature (K)
-REAL_B :: zemis(klon)              ! Non-window surface emissivity
-REAL_B :: zemiw(klon)              ! Window surface emissivity
-REAL_B :: pth(klon,klev+1)         ! Interface temperatures (K)
-REAL_B :: pq(klon,klev)            ! H2O specific humidity (mmr)
-REAL_B :: pozn(klon,klev)          ! O3 mass mixing ratio
-REAL_B :: pcco2                    ! CO2 mass mixing ratio
-REAL_B :: rch4                     ! CH4 mass mixing ratio
-REAL_B :: rn2o                     ! N2O mass mixing ratio
-REAL_B :: rcfc11                   ! CFC11 mass mixing ratio
-REAL_B :: rcfc12                   ! CFC12 mass mixing ratio
-REAL_B :: pcldf(klon,klev)         ! Cloud fraction
-REAL_B :: ptaucld(klon,klev,JPBAND)! Cloud optical depth
-REAL_B :: PFLUX(klon,2,klev+1)     ! LW total sky flux (1=up, 2=down)
-REAL_B :: PFLUC(klon,2,klev+1)     ! LW clear sky flux (1=up, 2=down)
-REAL_B :: PEMIT(klon)              ! Surface LW emissivity
-REAL_B :: PTCLEAR(klon)            ! clear-sky fraction of column
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON! Number of atmospheres (longitudes) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV! Number of atmospheric layers 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA ! First atmosphere index
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA ! Last atmosphere index
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAER(KLON,6,KLEV) ! Aerosol optical thickness
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH(KLON,KLEV+1) ! Interface pressures (Pa)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAP(KLON,KLEV) ! Layer pressures (Pa)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS(KLON) ! Surface temperature (I_K)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTH(KLON,KLEV+1) ! Interface temperatures (I_K)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT(KLON,KLEV) ! Layer temperature (I_K)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_ZEMIS(KLON) ! Non-window surface emissivity
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_ZEMIW(KLON) ! Window surface emissivity
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(KLON,KLEV) ! H2O specific humidity (mmr)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCCO2 ! CO2 mass mixing ratio
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POZN(KLON,KLEV) ! O3 mass mixing ratio
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLDF(KLON,KLEV) ! Cloud fraction
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAUCLD(KLON,KLEV,JPBAND) ! Cloud optical depth
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEMIT(KLON) ! Surface LW emissivity
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLUX(KLON,2,KLEV+1) ! LW total sky flux (1=up, 2=down)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLUC(KLON,2,KLEV+1) ! LW clear sky flux (1=up, 2=down)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTCLEAR(KLON) ! clear-sky fraction of column
+INTEGER(KIND=JPIM) :: ICLDLYR(JPLAY)        ! Cloud indicator
+REAL(KIND=JPRB) :: Z_CLDFRAC(JPLAY)           ! Cloud fraction
+REAL(KIND=JPRB) :: Z_TAUCLD(JPLAY,JPBAND)     ! Spectral optical thickness
 
-INTEGER_M :: ICLDLYR(JPLAY)        ! Cloud indicator
-REAL_B :: CLDFRAC(JPLAY)           ! Cloud fraction
-REAL_B :: TAUCLD(JPLAY,JPBAND)     ! Spectral optical thickness
+REAL(KIND=JPRB) :: Z_ABSS1 (JPGPT*JPLAY)
+REAL(KIND=JPRB) :: Z_ATR1  (JPGPT,JPLAY)
+EQUIVALENCE (Z_ABSS1(1),Z_ATR1(1,1))
 
-REAL_B :: ABSS1 (JPGPT*JPLAY)
-REAL_B :: ATR1  (JPGPT,JPLAY)
-EQUIVALENCE (ABSS1(1),ATR1(1,1))
+REAL(KIND=JPRB) :: Z_OD    (JPGPT,JPLAY)
 
-REAL_B :: OD    (JPGPT,JPLAY)
+REAL(KIND=JPRB) :: Z_TAUSF1(JPGPT*JPLAY)
+REAL(KIND=JPRB) :: Z_TF1   (JPGPT,JPLAY)
+EQUIVALENCE (Z_TAUSF1(1),Z_TF1(1,1))
 
-REAL_B :: TAUSF1(JPGPT*JPLAY)
-REAL_B :: TF1   (JPGPT,JPLAY)
-EQUIVALENCE (TAUSF1(1),TF1(1,1))
+REAL(KIND=JPRB) :: Z_COLDRY(JPLAY)
+REAL(KIND=JPRB) :: Z_WKL(JPINPX,JPLAY)
 
-REAL_B :: COLDRY(JPLAY)
-REAL_B :: WKL(JPINPX,JPLAY)
+REAL(KIND=JPRB) :: Z_WX(JPXSEC,JPLAY)         ! Amount of trace gases
 
-REAL_B :: WX(JPXSEC,JPLAY)         ! Amount of trace gases
+REAL(KIND=JPRB) :: Z_CLFNET  (0:JPLAY)
+REAL(KIND=JPRB) :: Z_CLHTR   (0:JPLAY)
+REAL(KIND=JPRB) :: Z_FNET    (0:JPLAY)
+REAL(KIND=JPRB) :: Z_HTR     (0:JPLAY)
+REAL(KIND=JPRB) :: Z_TOTDFLUC(0:JPLAY)
+REAL(KIND=JPRB) :: Z_TOTDFLUX(0:JPLAY)
+REAL(KIND=JPRB) :: Z_TOTUFLUC(0:JPLAY)
+REAL(KIND=JPRB) :: Z_TOTUFLUX(0:JPLAY)
 
-REAL_B :: CLFNET  (0:JPLAY)
-REAL_B :: CLHTR   (0:JPLAY)
-REAL_B :: FNET    (0:JPLAY)
-REAL_B :: HTR     (0:JPLAY)
-REAL_B :: TOTDFLUC(0:JPLAY)
-REAL_B :: TOTDFLUX(0:JPLAY)
-REAL_B :: TOTUFLUC(0:JPLAY)
-REAL_B :: TOTUFLUX(0:JPLAY)
+INTEGER(KIND=JPIM) :: i, icld, iplon, I_K
+INTEGER(KIND=JPIM) :: ISTART
+INTEGER(KIND=JPIM) :: IEND
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: i, icld, iplon, K
-INTEGER_M :: ISTART
-INTEGER_M :: IEND
-
-!     LOCAL REAL SCALARS
-REAL_B :: FLUXFAC, HEATFAC, PI, ZEPSEC, ZTCLEAR
+REAL(KIND=JPRB) :: Z_FLUXFAC, Z_HEATFAC, Z_PI, ZEPSEC, ZTCLEAR
 
 !- from AER
-REAL_B :: TAUAERL(JPLAY,JPBAND)
+REAL(KIND=JPRB) :: Z_TAUAERL(JPLAY,JPBAND)
 
 !- from INTFAC      
-REAL_B :: FAC00(JPLAY)
-REAL_B :: FAC01(JPLAY)
-REAL_B :: FAC10(JPLAY)
-REAL_B :: FAC11(JPLAY)
-REAL_B :: FORFAC(JPLAY)
+REAL(KIND=JPRB) :: Z_FAC00(JPLAY)
+REAL(KIND=JPRB) :: Z_FAC01(JPLAY)
+REAL(KIND=JPRB) :: Z_FAC10(JPLAY)
+REAL(KIND=JPRB) :: Z_FAC11(JPLAY)
+REAL(KIND=JPRB) :: Z_FORFAC(JPLAY)
 
 !- from INTIND
-INTEGER_M :: JP(JPLAY)
-INTEGER_M :: JT(JPLAY)
-INTEGER_M :: JT1(JPLAY)
+INTEGER(KIND=JPIM) :: JP(JPLAY)
+INTEGER(KIND=JPIM) :: JT(JPLAY)
+INTEGER(KIND=JPIM) :: JT1(JPLAY)
 
 !- from PRECISE             
-REAL_B :: ONEMINUS
+REAL(KIND=JPRB) :: Z_ONEMINUS
 
 !- from PROFDATA             
-REAL_B :: COLH2O(JPLAY)
-REAL_B :: COLCO2(JPLAY)
-REAL_B :: COLO3 (JPLAY)
-REAL_B :: COLN2O(JPLAY)
-REAL_B :: COLCH4(JPLAY)
-REAL_B :: COLO2 (JPLAY)
-REAL_B :: CO2MULT(JPLAY)
-INTEGER_M :: LAYTROP
-INTEGER_M :: LAYSWTCH
-INTEGER_M :: LAYLOW
+REAL(KIND=JPRB) :: Z_COLH2O(JPLAY)
+REAL(KIND=JPRB) :: Z_COLCO2(JPLAY)
+REAL(KIND=JPRB) :: Z_COLO3 (JPLAY)
+REAL(KIND=JPRB) :: Z_COLN2O(JPLAY)
+REAL(KIND=JPRB) :: Z_COLCH4(JPLAY)
+REAL(KIND=JPRB) :: Z_COLO2 (JPLAY)
+REAL(KIND=JPRB) :: Z_CO2MULT(JPLAY)
+INTEGER(KIND=JPIM) :: I_LAYTROP
+INTEGER(KIND=JPIM) :: I_LAYSWTCH
+INTEGER(KIND=JPIM) :: I_LAYLOW
 
 !- from PROFILE             
-REAL_B :: PAVEL(JPLAY)
-REAL_B :: TAVEL(JPLAY)
-REAL_B :: PZ(0:JPLAY)
-REAL_B :: TZ(0:JPLAY)
-REAL_B :: TBOUND
-INTEGER_M :: NLAYERS
+REAL(KIND=JPRB) :: Z_PAVEL(JPLAY)
+REAL(KIND=JPRB) :: Z_TAVEL(JPLAY)
+REAL(KIND=JPRB) :: Z_PZ(0:JPLAY)
+REAL(KIND=JPRB) :: Z_TZ(0:JPLAY)
+REAL(KIND=JPRB) :: Z_TBOUND
+INTEGER(KIND=JPIM) :: I_NLAYERS
 
 !- from SELF             
-REAL_B :: SELFFAC(JPLAY)
-REAL_B :: SELFFRAC(JPLAY)
-INTEGER_M :: INDSELF(JPLAY)
+REAL(KIND=JPRB) :: Z_SELFFAC(JPLAY)
+REAL(KIND=JPRB) :: Z_SELFFRAC(JPLAY)
+INTEGER(KIND=JPIM) :: INDSELF(JPLAY)
 
 !- from SP             
-REAL_B :: PFRAC(JPGPT,JPLAY)
+REAL(KIND=JPRB) :: Z_PFRAC(JPGPT,JPLAY)
 
 !- from SURFACE             
-REAL_B :: SEMISS(JPBAND)
-REAL_B :: SEMISLW
-INTEGER_M :: IREFLECT
+REAL(KIND=JPRB) :: Z_SEMISS(JPBAND)
+REAL(KIND=JPRB) :: Z_SEMISLW
+INTEGER(KIND=JPIM) :: IREFLECT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "rrtm_ecrt_140gp.intfb.h"
+#include "rrtm_gasabs1a_140gp.intfb.h"
+#include "rrtm_rtrn1a_140gp.intfb.h"
+#include "rrtm_setcoef_140gp.intfb.h"
 
 !     HEATFAC is the factor by which one must multiply delta-flux/ 
 !     delta-pressure, with flux in w/m-2 and pressure in mbar, to get 
@@ -185,11 +180,12 @@ INTEGER_M :: IREFLECT
 !           (g)x(#sec/day)x(1e-5)/(specific heat of air at const. p)
 !        =  (9.8066)(86400)(1e-5)/(1.004)
 
+IF (LHOOK) CALL DR_HOOK('RRTM_RRTM_140GP',0,ZHOOK_HANDLE)
 ZEPSEC = 1.E-06_JPRB
-ONEMINUS = _ONE_ - ZEPSEC
-PI = _TWO_*ASIN(_ONE_)
-FLUXFAC = PI * 2.D4
-HEATFAC = 8.4391_JPRB
+Z_ONEMINUS = 1.0_JPRB - ZEPSEC
+Z_PI = 2.0_JPRB*ASIN(1.0_JPRB)
+Z_FLUXFAC = Z_PI * 2.D4
+Z_HEATFAC = 8.4391_JPRB
 
 ! *** mji ***
 ! For use with ECRT, this loop is over atmospheres (or longitudes)
@@ -199,16 +195,16 @@ DO iplon = kidia,kfdia
 !- Prepare atmospheric profile from ECRT for use in RRTM, and define
 !  other RRTM input parameters.  Arrays are passed back through the
 !  existing RRTM commons and arrays.
-  ZTCLEAR=_ONE_
+  ZTCLEAR=1.0_JPRB
 
   CALL RRTM_ECRT_140GP &
-   &( iplon, klon , klev, icld &
-   &, paer , paph , pap &
-   &, pts  , pth  , pt &
-   &, zemis, zemiw &
-   &, pq   , pcco2, pozn, pcldf, ptaucld, ztclear &
-   &, CLDFRAC,TAUCLD,COLDRY,WKL,WX &
-   &, TAUAERL,PAVEL,TAVEL,PZ,TZ,TBOUND,NLAYERS,SEMISS,IREFLECT)
+   & ( iplon, klon , klev, icld,&
+   & paer , paph , pap,&
+   & pts  , pth  , pt,&
+   & P_ZEMIS, P_ZEMIW,&
+   & pq   , pcco2, pozn, pcldf, ptaucld, ztclear,&
+   & Z_CLDFRAC,Z_TAUCLD,Z_COLDRY,Z_WKL,Z_WX,&
+   & Z_TAUAERL,Z_PAVEL,Z_TAVEL,Z_PZ,Z_TZ,Z_TBOUND,I_NLAYERS,Z_SEMISS,IREFLECT)  
 
   PTCLEAR(iplon)=ztclear
 
@@ -220,15 +216,15 @@ DO iplon = kidia,kfdia
 !  coefficients and indices needed to compute the optical depths
 !  by interpolating data from stored reference atmospheres. 
 
-  CALL RRTM_SETCOEF_140GP (KLEV,COLDRY,WKL &
-   &, FAC00,FAC01,FAC10,FAC11,FORFAC,JP,JT,JT1 &
-   &, COLH2O,COLCO2,COLO3,COLN2O,COLCH4,COLO2,CO2MULT &
-   &, LAYTROP,LAYSWTCH,LAYLOW,PAVEL,TAVEL,SELFFAC,SELFFRAC,INDSELF)
+  CALL RRTM_SETCOEF_140GP (KLEV,Z_COLDRY,Z_WKL,&
+   & Z_FAC00,Z_FAC01,Z_FAC10,Z_FAC11,Z_FORFAC,JP,JT,JT1,&
+   & Z_COLH2O,Z_COLCO2,Z_COLO3,Z_COLN2O,Z_COLCH4,Z_COLO2,Z_CO2MULT,&
+   & I_LAYTROP,I_LAYSWTCH,I_LAYLOW,Z_PAVEL,Z_TAVEL,Z_SELFFAC,Z_SELFFRAC,INDSELF)  
 
-  CALL RRTM_GASABS1A_140GP (KLEV,ATR1,OD,TF1,COLDRY,WX &
-   &, TAUAERL,FAC00,FAC01,FAC10,FAC11,FORFAC,JP,JT,JT1,ONEMINUS &
-   &, COLH2O,COLCO2,COLO3,COLN2O,COLCH4,COLO2,CO2MULT &
-   &, LAYTROP,LAYSWTCH,LAYLOW,SELFFAC,SELFFRAC,INDSELF,PFRAC)
+  CALL RRTM_GASABS1A_140GP (KLEV,Z_ATR1,Z_OD,Z_TF1,Z_COLDRY,Z_WX,&
+   & Z_TAUAERL,Z_FAC00,Z_FAC01,Z_FAC10,Z_FAC11,Z_FORFAC,JP,JT,JT1,Z_ONEMINUS,&
+   & Z_COLH2O,Z_COLCO2,Z_COLO3,Z_COLN2O,Z_COLCH4,Z_COLO2,Z_CO2MULT,&
+   & I_LAYTROP,I_LAYSWTCH,I_LAYLOW,Z_SELFFAC,Z_SELFFRAC,INDSELF,Z_PFRAC)  
 
 !- Call the radiative transfer routine.
 
@@ -239,11 +235,11 @@ DO iplon = kidia,kfdia
 !  transfer.  Set icldlyr to one for each layer with non-zero cloud
 !  fraction.
 
-  DO K = 1, KLEV
-    IF (ICLD == 1.AND.CLDFRAC(K) > ZEPSEC) THEN
-      ICLDLYR(K) = 1
+  DO I_K = 1, KLEV
+    IF (ICLD == 1.AND.Z_CLDFRAC(I_K) > ZEPSEC) THEN
+      ICLDLYR(I_K) = 1
     ELSE
-      ICLDLYR(K) = 0
+      ICLDLYR(I_K) = 0
     ENDIF
   ENDDO
 
@@ -251,23 +247,23 @@ DO iplon = kidia,kfdia
 !  Clear radiative transfer is done for clear layers and cloudy radiative
 !  transfer is done for cloudy layers as identified by icldlyr.
 
-  CALL RRTM_RTRN1A_140GP (KLEV,ISTART,IEND,ICLDLYR,CLDFRAC,TAUCLD,ABSS1 &
-   &, OD,TAUSF1,CLFNET,CLHTR,FNET,HTR,TOTDFLUC,TOTDFLUX,TOTUFLUC,TOTUFLUX &
-   &, TAVEL,PZ,TZ,TBOUND,PFRAC,SEMISS,SEMISLW,IREFLECT)
+  CALL RRTM_RTRN1A_140GP (KLEV,ISTART,IEND,ICLDLYR,Z_CLDFRAC,Z_TAUCLD,Z_ABSS1,&
+   & Z_OD,Z_TAUSF1,Z_CLFNET,Z_CLHTR,Z_FNET,Z_HTR,Z_TOTDFLUC,Z_TOTDFLUX,Z_TOTUFLUC,Z_TOTUFLUX,&
+   & Z_TAVEL,Z_PZ,Z_TZ,Z_TBOUND,Z_PFRAC,Z_SEMISS,Z_SEMISLW,IREFLECT)  
 
 ! ***   Pass clear sky and total sky up and down flux profiles to ECRT
 !       output arrays (zflux, zfluc). Array indexing from bottom to top 
 !       is preserved for ECRT.
 !       Invert down flux arrays for consistency with ECRT sign conventions.
 
-  pemit(iplon) = SEMISLW
+  pemit(iplon) = Z_SEMISLW
   DO i = 0, KLEV
-    pfluc(iplon,1,i+1) =  TOTUFLUC(i)*FLUXFAC
-    pfluc(iplon,2,i+1) = -TOTDFLUC(i)*FLUXFAC
-    pflux(iplon,1,i+1) =  TOTUFLUX(i)*FLUXFAC
-    pflux(iplon,2,i+1) = -TOTDFLUX(i)*FLUXFAC
+    pfluc(iplon,1,i+1) =  Z_TOTUFLUC(i)*Z_FLUXFAC
+    pfluc(iplon,2,i+1) = -Z_TOTDFLUC(i)*Z_FLUXFAC
+    pflux(iplon,1,i+1) =  Z_TOTUFLUX(i)*Z_FLUXFAC
+    pflux(iplon,2,i+1) = -Z_TOTDFLUX(i)*Z_FLUXFAC
   ENDDO
 ENDDO
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('RRTM_RRTM_140GP',1,ZHOOK_HANDLE)
 END SUBROUTINE RRTM_RRTM_140GP

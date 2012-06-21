@@ -1,12 +1,12 @@
 subroutine src_init()
 !-- Common ERA40 subroutine to assign source-id number w.r.t. source names
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE str
 implicit none
 #include "srcs.h"
 character(len=256) srcsfile
 character(len=8) chsrc
-INTEGER_M :: srcid, srcprec, j
+INTEGER(KIND=JPIM) :: srcid, srcprec, j
 src_count(-1:maxsrcs) = 0
 src_actual(-1:maxsrcs) = 0
 nsrcs = 54            ! Increase this when more sources added; must be <= maxsrcs

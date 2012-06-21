@@ -1,7 +1,6 @@
 MODULE YOMWFPB
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -16,13 +15,12 @@ SAVE
 ! NSTAWFPB              : start adresses for post-processed packets
 !                         of points within buffer. (DM-LOCAL)
 
-INTEGER_M :: NLENWFPBL
+INTEGER(KIND=JPIM) :: NLENWFPBL
 
-REAL_B,ALLOCATABLE:: WFPBUF(:)
-INTEGER_M,ALLOCATABLE:: NSTAWFPB(:)
+REAL(KIND=JPRB),ALLOCATABLE:: WFPBUF(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NSTAWFPB(:)
 
 !      containing pointers
-
 
 !     ------------------------------------------------------------------
 END MODULE YOMWFPB

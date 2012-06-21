@@ -1,6 +1,7 @@
-SUBROUTINE CHNORM(PVIN,PVOUT)
+SUBROUTINE CHNORM(YD_PVIN,YD_PVOUT)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NUMP
 USE YOMDYN   , ONLY : SIDELP   ,SITR     ,SIRPRG   ,SIRPRN
@@ -8,8 +9,8 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMCST   , ONLY : RCPD     ,RLVTT
 USE YOMLAP   , ONLY : NASM0    ,MYMS     ,RLAPIN
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,&
-            &SPT      ,SPQ      ,SPSP
-USE YOMCVA   , ONLY : SCALP_DV
+ & SPT      ,SPQ      ,SPSP  
+USE YOMCVA   , ONLY : YSCALP
 USE YOMLCZ   , ONLY : NEWNORMT0,COENEWQTERM
 USE YOMMP    , ONLY : MYLEVS
 USE CONTROL_VECTORS
@@ -52,19 +53,24 @@ USE CONTROL_VECTORS
 !        Original : 96-03-07
 !        L. Isaksen 96-05-05  Adapted for Message Passing
 !        Y.Tremolet 02-08-09  Use control_vectors.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 !     ------------------------------------------------------------
-TYPE(control_vector) :: PVIN, PVOUT, ZNEWSCALP
+TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PVIN 
+TYPE(CONTROL_VECTOR),INTENT(OUT)   :: YD_PVOUT 
+TYPE(control_vector) :: YL_ZNEWSCALP
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ILEV, IM, INM, JIR, JLEV, JMLOC, JN
+INTEGER(KIND=JPIM) :: ILEV, IM, INM, JIR, JLEV, JMLOC, JN
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZMFACT
+REAL(KIND=JPRB) :: ZMFACT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "cainin.intfb.h"
 
 !     ------------------------------------------------------------
 
@@ -73,8 +79,9 @@ REAL_B :: ZMFACT
 
 !*    1.0  Default values.
 
-SPA3(:,:,:) = _ONE_
-SPA2(:,:)   = _ONE_
+IF (LHOOK) CALL DR_HOOK('CHNORM',0,ZHOOK_HANDLE)
+SPA3(:,:,:) = 1.0_JPRB
+SPA2(:,:)   = 1.0_JPRB
 
 !     - if NEWNORMT0=1 norm=total energy with q-term
 !     - if NEWNORMT0=2 norm=kinetic energy
@@ -87,44 +94,44 @@ SPA2(:,:)   = _ONE_
 
 DO JMLOC=1,NUMP
   IM=MYMS(JMLOC)
-  ZMFACT=_ONE_+REAL(MIN(1,IM),JPRB)
+  ZMFACT=1.0_JPRB+REAL(MIN(1,IM),JPRB)
   DO JIR=0,MIN(1,IM)
     DO JN=IM,NSMAX
       INM=NASM0(IM)+(JN-IM)*2+JIR
       DO JLEV=1,NFLEVL
         ILEV=MYLEVS(JLEV)
         IF(NEWNORMT0 == 1) THEN
-          SPVOR(JLEV,INM)=-ZMFACT*RLAPIN(JN)*SIDELP(ILEV)/_TWO_
-          SPDIV(JLEV,INM)=-ZMFACT*RLAPIN(JN)*SIDELP(ILEV)/_TWO_
-          SPT(JLEV,INM)=ZMFACT*RCPD*SIDELP(ILEV)/SITR/_TWO_
+          SPVOR(JLEV,INM)=-ZMFACT*RLAPIN(JN)*SIDELP(ILEV)/2.0_JPRB
+          SPDIV(JLEV,INM)=-ZMFACT*RLAPIN(JN)*SIDELP(ILEV)/2.0_JPRB
+          SPT(JLEV,INM)=ZMFACT*RCPD*SIDELP(ILEV)/SITR/2.0_JPRB
           SPQ(JLEV,INM)=COENEWQTERM*ZMFACT &
-           &*( (RLVTT**2)/(RCPD*SITR) )&
-           &*SIDELP(ILEV)/_TWO_
+           & *( (RLVTT**2)/(RCPD*SITR) )&
+           & *SIDELP(ILEV)/2.0_JPRB  
         ELSEIF(NEWNORMT0 == 2) THEN
-          SPVOR(JLEV,INM)=-ZMFACT*RLAPIN(JN)*SIDELP(ILEV)/_TWO_
-          SPDIV(JLEV,INM)=-ZMFACT*RLAPIN(JN)*SIDELP(ILEV)/_TWO_
-          SPT(JLEV,INM)=_ZERO_
-          SPQ(JLEV,INM)=_ZERO_
+          SPVOR(JLEV,INM)=-ZMFACT*RLAPIN(JN)*SIDELP(ILEV)/2.0_JPRB
+          SPDIV(JLEV,INM)=-ZMFACT*RLAPIN(JN)*SIDELP(ILEV)/2.0_JPRB
+          SPT(JLEV,INM)=0.0_JPRB
+          SPQ(JLEV,INM)=0.0_JPRB
         ELSEIF(NEWNORMT0 == 3) THEN
-          SPVOR(JLEV,INM)=-ZMFACT*SIDELP(ILEV)/_TWO_
-          SPDIV(JLEV,INM)=_ZERO_
-          SPT(JLEV,INM)=_ZERO_
-          SPQ(JLEV,INM)=_ZERO_
+          SPVOR(JLEV,INM)=-ZMFACT*SIDELP(ILEV)/2.0_JPRB
+          SPDIV(JLEV,INM)=0.0_JPRB
+          SPT(JLEV,INM)=0.0_JPRB
+          SPQ(JLEV,INM)=0.0_JPRB
         ELSEIF(NEWNORMT0 == 4) THEN
-          SPVOR(JLEV,INM)=+ZMFACT*(RLAPIN(JN)**2)*SIDELP(ILEV)/_TWO_
-          SPDIV(JLEV,INM)=_ZERO_
-          SPT(JLEV,INM)=_ZERO_
-          SPQ(JLEV,INM)=_ZERO_
+          SPVOR(JLEV,INM)=+ZMFACT*(RLAPIN(JN)**2)*SIDELP(ILEV)/2.0_JPRB
+          SPDIV(JLEV,INM)=0.0_JPRB
+          SPT(JLEV,INM)=0.0_JPRB
+          SPQ(JLEV,INM)=0.0_JPRB
         ELSEIF(NEWNORMT0 == 5) THEN
-          SPVOR(JLEV,INM)=-ZMFACT*RLAPIN(JN)*SIDELP(ILEV)/_TWO_
-          SPDIV(JLEV,INM)=_ZERO_
-          SPT(JLEV,INM)=_ZERO_
-          SPQ(JLEV,INM)=_ZERO_
+          SPVOR(JLEV,INM)=-ZMFACT*RLAPIN(JN)*SIDELP(ILEV)/2.0_JPRB
+          SPDIV(JLEV,INM)=0.0_JPRB
+          SPT(JLEV,INM)=0.0_JPRB
+          SPQ(JLEV,INM)=0.0_JPRB
         ELSEIF(NEWNORMT0 == 6) THEN
-          SPVOR(JLEV,INM)=_ONE_
-          SPDIV(JLEV,INM)=_ONE_
-          SPT(JLEV,INM)=_ONE_
-          SPQ(JLEV,INM)=_ONE_
+          SPVOR(JLEV,INM)=1.0_JPRB
+          SPDIV(JLEV,INM)=1.0_JPRB
+          SPT(JLEV,INM)=1.0_JPRB
+          SPQ(JLEV,INM)=1.0_JPRB
         ENDIF
       ENDDO
     ENDDO
@@ -133,16 +140,16 @@ ENDDO
 
 DO JMLOC=1,NUMP
   IM=MYMS(JMLOC)
-  ZMFACT=_ONE_+REAL(MIN(1,IM),JPRB)
+  ZMFACT=1.0_JPRB+REAL(MIN(1,IM),JPRB)
   DO JIR=0,MIN(1,IM)
     DO JN=IM,NSMAX
       INM=NASM0(IM)+(JN-IM)*2+JIR
       IF(NEWNORMT0 == 1) THEN
-        SPSP(INM)=ZMFACT*SIRPRG/SIRPRN/_TWO_
+        SPSP(INM)=ZMFACT*SIRPRG/SIRPRN/2.0_JPRB
       ELSEIF(NEWNORMT0 > 1.AND.NEWNORMT0 <= 5) THEN
-        SPSP(INM)=_ZERO_
+        SPSP(INM)=0.0_JPRB
       ELSEIF(NEWNORMT0 == 6) THEN
-        SPSP(INM)=_ONE_
+        SPSP(INM)=1.0_JPRB
       ENDIF
     ENDDO
   ENDDO
@@ -152,13 +159,13 @@ ENDDO
 !*    2. Initialize scalar product array.
 !     -----------------------------------
 
-CALL ALLOCATE_CTLVEC(ZNEWSCALP)
-CALL CAININ(ZNEWSCALP)
+CALL ALLOCATE_CTLVEC(YL_ZNEWSCALP)
+CALL CAININ(YL_ZNEWSCALP)
 
 !*    2.1 Check positivness.
 
-IF (MINVAL(SCALP_DV%data)<_ZERO_) THEN
-  WRITE(UNIT=NULOUT,FMT='('' SCALP_DV NEGATIVE '')')
+IF (MINVAL(YSCALP%data)<0.0_JPRB) THEN
+  WRITE(UNIT=NULOUT,FMT='('' YSCALP NEGATIVE '')')
   CALL ABOR1('CHNORM')
 ENDIF
 !     ------------------------------------------------------------
@@ -167,12 +174,12 @@ ENDIF
 !            PVOUT=E_NEW(-1/2)*E(1/2)*PVIN
 !        where E represents the SCALP weights.
 
-ZNEWSCALP%data = SQRT(ABS(ZNEWSCALP%data))
-CALL INVERSE(ZNEWSCALP)
+YL_ZNEWSCALP%data = SQRT(ABS(YL_ZNEWSCALP%data))
+CALL INVERSE(YL_ZNEWSCALP)
 
-PVOUT%data = SQRT(SCALP_DV%data) * ZNEWSCALP%data *PVIN%data
+YD_PVOUT%data = SQRT(YSCALP%data) * YL_ZNEWSCALP%data *YD_PVIN%data
 
-CALL DEALLOCATE_CTLVEC(ZNEWSCALP)
+CALL DEALLOCATE_CTLVEC(YL_ZNEWSCALP)
 !     ------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CHNORM',1,ZHOOK_HANDLE)
 END SUBROUTINE CHNORM

@@ -25,13 +25,14 @@ METAPS
 
 %end
 %include <qsub.h>
-# QSUB -lT 1500
-# QSUB -lt 1490
-# QSUB -lM 400Mb 
-# QSUB -lV 250Mb
-# QSUB -ls 20Mb
+# QSUB -lT 4000
+# QSUB -lt 3990
+# QSUB -lM 1000Mb 
+# QSUB -lPv 1
 
-[[ $ARCH != sgimips ]]  &&  TMPDIR=$MRFSDIR
+%include <step1.h>
+
+[[ $ARCH = rs6000 ]]   &&  TMPDIR=$SCRATCHDIR
 cd $TMPDIR
 
 %include <config.h>
@@ -49,6 +50,12 @@ _eof_prescat
 
 chmod u+x $TMPDIR/*
 
+set -a
+PERIOD_4D=%PERIOD_4D%
+WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+set +a
+
 #========================================================================
 #  Single processor part of observation preparation
 #========================================================================
@@ -56,3 +63,4 @@ chmod u+x $TMPDIR/*
 prescat
 
 %include <endt.h>
+%include <step2.h>

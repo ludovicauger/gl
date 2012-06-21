@@ -1,5 +1,5 @@
 :
-#fetchERA40obs         version:  20011016
+#fetchERA40obs         version:  20020618
 set -euxv
 
 #=======================================================================
@@ -57,7 +57,7 @@ else
   ecfstgz=0
 fi
 outmode=1
-perl=$(which perl)
+perl=$(whence perl)
 
 #
 # Additional SQL to filter out incorrect or unwanted BUFR-messages
@@ -80,7 +80,15 @@ source NOT IN ( \
 'rusu', 'on20acft', 'navyraob', 'afsf', 'auac', \
 'navy', 'on29', 'twer', 'usaf', 'gate', 'o124')"
 
-add="AND ( $add_bad_toga ) AND ( $add_ncep_redone )"
+add_bad_mars2="(NOT (subtype = 106 AND source = 'mars2'))"
+
+add_satob87="(subtype <> 87) OR (subtype = 87 AND andate >= 19971210 AND source = 'mars2')"
+
+add=""
+add="$add AND ( $add_bad_mars2 )"
+add="$add AND ( $add_satob87 )"
+add="$add AND ( $add_bad_toga )"
+add="$add AND ( $add_ncep_redone )"
 
 while getopts m:y:s:a:c:d:DMl:S:E  option
 do
@@ -251,7 +259,7 @@ CREATE VIEW $viewname AS
       WHERE $source
             $notsource
             andate = \$andate AND antime = \$antime AND duplseqno[1] == 0
-            $(echo $add | $perl -e 'for (<>) { s/AND /AND\n/g; s/,/,\n/g; print; }')
+            $(echo $add | $perl -pe 's/AND /AND\n/g; s/,/,\n/g;')
 ;
 //
 //== Secondary view to remember the sources and BUFR lengths
@@ -263,7 +271,7 @@ CREATE VIEW s$viewname AS
       WHERE $source
             $notsource
             andate = \$andate AND antime = \$antime AND duplseqno[1] == 0
-            $(echo $add | $perl -e 'for (<>) { s/AND /AND\n/g; s/,/,\n/g; print; }')
+            $(echo $add | $perl -pe 's/AND /AND\n/g; s/,/,\n/g;')
 ;
 EOF
     #-- echo SQL-file

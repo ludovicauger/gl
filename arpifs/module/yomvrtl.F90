@@ -1,7 +1,6 @@
 MODULE YOMVRTL
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -16,19 +15,19 @@ SAVE
 !                 of the model (incremental)
 ! LOBSTL  : .T. = we use the tangent linear of the observation operators
 !                 (otherwise a finite-difference approximation is used)
-LOGICAL L131TL
-LOGICAL L801TL
-LOGICAL LTLINT
-LOGICAL LOBSTL
+LOGICAL :: L131TL
+LOGICAL :: L801TL
+LOGICAL :: LTLINT
+LOGICAL :: LOBSTL
 
 !*    Alterations of the TL and AD models
-LOGICAL LDRYTL       ! .T. = remove the coupling of q and T in the dynamics
+LOGICAL :: LDRYTL       ! .T. = remove the coupling of q and T in the dynamics
 
 !*    Switches for variational assimilation: incremental convergence filter
-LOGICAL LINCV        ! .T.= reject obs with bad incremental convergence
-LOGICAL LINCVDBG     ! .T.= print debugging diagnostics
-REAL_B :: RINCVLIM   ! rejection threshold for incremental convergence ratio
-REAL_B :: RINCVSLOP  ! stiffness of the rejection
+LOGICAL :: LINCV        ! .T.= reject obs with bad incremental convergence
+LOGICAL :: LINCVDBG     ! .T.= print debugging diagnostics
+REAL(KIND=JPRB) :: RINCVLIM   ! rejection threshold for incremental convergence ratio
+REAL(KIND=JPRB) :: RINCVSLOP  ! stiffness of the rejection
 
 !     ------------------------------------------------------------------
 END MODULE YOMVRTL

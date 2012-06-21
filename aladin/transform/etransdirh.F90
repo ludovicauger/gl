@@ -12,7 +12,6 @@ SUBROUTINE ETRANSDIRH(CDCONF)
 !     --------------------
 !        Called by STEPO/STEPOTL.
 
-
 !     Externals.
 !     ----------
 !     ETRANSDIR_MDL - transforms for thr model   
@@ -31,31 +30,38 @@ SUBROUTINE ETRANSDIRH(CDCONF)
 !        Original : 00-10-25
 !        Modified : 02-09-30 P. Smolikova (GPPAUX for d4 in NH)
 !                   03-09-30 Y. Seity (phasing for AL27)
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMOMPDIST , ONLY : LOMPDIST, GPP
 
 IMPLICIT NONE
-CHARACTER*9 CDCONF
+CHARACTER(LEN=9)                 :: CDCONF ! UNDETERMINED INTENT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "etransdir_fp.h"
 #include "etransdir_mdl.h"
 END INTERFACE
+
+#include "abor1.intfb.h"
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('ETRANSDIRH',0,ZHOOK_HANDLE)
 IF(CDCONF(8:8) == 'T') THEN
   CALL ABOR1('TRANSDIRH:CDCONF=T NOT CATERDE FOR YET')
 ENDIF
 IF(CDCONF(8:8) /= 'P') THEN
-    CALL ETRANSDIR_MDL(CDCONF=CDCONF(8:8))
+  CALL ETRANSDIR_MDL(CDCONF=CDCONF(8:8))
 ELSE
   CALL ETRANSDIR_FP(GPP)
 ENDIF
 
 IF (ALLOCATED(GPP).AND..NOT.LOMPDIST) DEALLOCATE(GPP)
+IF (LHOOK) CALL DR_HOOK('ETRANSDIRH',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 

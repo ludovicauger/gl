@@ -1,5 +1,5 @@
 :
-#varconsts            version:  20010913
+#varconsts            version:  20030624
 set  -euxv
 
 #=======================================================================
@@ -36,7 +36,8 @@ ln  -s  $DATA/sat/correl   correl.dat
 # Binary coefficient files (meteosat still ascii)
 # ------------------------
 
-rm  -f  rt_coef_atovs_newpred* rt_coef_meteosat_newpred.dat
+rm  -f  rt_coef_atovs_newpred* rt_coef_airs_newpred_ieee_nag2.dat  
+rm  -f  rt_coef_meteosat_newpred.dat rt_coef_goesimg_newpred.dat
 rm  -f  rt_coef_ssmi_newpred.dat
 if [[ $OBPATH = era40 ]] ; then
   ln  -s  $DATA/sat/rt_coef_atovs_newpred_fmt  rt_coef_atovs_newpred_fmt.dat
@@ -45,27 +46,26 @@ else
 fi
 ln  -s  $DATA/sat/rt_coef_ssmi_newpred        rt_coef_ssmi_newpred.dat
 ln  -s  $DATA/sat/rt_coef_meteosat_newpred    rt_coef_meteosat_newpred.dat
+ln  -s  $DATA/sat/rt_coef_goesimg_newpred     rt_coef_goesimg_newpred.dat
+ln  -s  $DATA/sat/rt_coef_airs_newpred_ieee   rt_coef_airs_newpred_ieee_nag2.dat
 
 # Cost limit files
 # ----------------
 
-rm  -f  cstlim_noaa.dat  cstlim_meto.dat
+rm  -f  cstlim_noaa.dat  
 ln  -s  $DATA/sat/cstlim_noaa cstlim_noaa.dat
-ln  -s  $DATA/sat/cstlim_meto cstlim_meto.dat
 
 # Channel specification files
 # ---------------------------
 
-rm  -f  chanspec_noaa.dat  chanspec_meto.dat
+rm  -f  chanspec_noaa.dat
 ln  -s  $DATA/sat/chanspec_noaa chanspec_noaa.dat
-ln  -s  $DATA/sat/chanspec_meto chanspec_meto.dat
 
 # Measurement error files
 # -----------------------
 
-rm  -f  rmtberr_noaa.dat  rmtberr_meto.dat
+rm  -f  rmtberr_noaa.dat
 ln  -s  $DATA/sat/rmtberr_noaa rmtberr_noaa.dat
-ln  -s  $DATA/sat/rmtberr_meto rmtberr_meto.dat
 
 # Bias files
 # ----------
@@ -80,15 +80,27 @@ else
   ln  -s  $DATA/sat/bcor_noaa  bcor_noaa.dat
 fi
 
-if [[ $LMETEOSAT = true ]] ; then
+if [[ $LAIRS = true ]] ; then
+  if [[ ${BIAS_PATH_AIRS} = ops ]] ; then
+    [[ -f bcor_airs.dat ]]  ||  getbias  -m airs  -o bcor_airs.dat
+  else
+    rm  -f  bcor_airs.dat
+    ln  -s  $DATA/sat/bcor_airs bcor_airs.dat
+  fi
+fi
+
+if [[ $LGEOS = true ]] ; then
   if [[ ${BIAS_PATH_GEOS} = ops ]] ; then
     [[ -f bcor_meto.dat ]]  ||  getbias  -m meteosat  -o bcor_meto.dat
+    [[ -f bcor_goes.dat ]]  ||  getbias  -m goesimg   -o bcor_goes.dat
   elif [[ ${BIAS_PATH_GEOS} = cycle ]] ; then
     echo "Cycling bias correction not yet implemented"
     exit 1
   else
-    rm  -f  bcor_meto.dat
-    ln  -s  $DATA/sat/bcor_meto  bcor_meto.dat
+    rm  -f  bcor_meto.dat  
+    rm  -f  bcor_goes.dat
+    ln  -s  $DATA/sat/bcor_meto     bcor_meto.dat
+    ln  -s  $DATA/sat/bcor_goesimg  bcor_goes.dat
   fi
 fi
 
@@ -104,42 +116,11 @@ if [[ $LSSMI = .true. ]] ; then
   fi
 fi
 
-#=======================================================================
-#   If memory resident file system exists, copy constant files to it,
-#   remove existing file links in TMP directory and 
-#   relink to files in memory resident file system
-#=======================================================================
+rm -f amv_bias_info
+ln -s $DATA/sat/amv_bias_info amv_bias_info
 
-if [[ ${MRFSDIR:-no} = no ]] ; then
-  echo "*NOT* running in MRFS"
-else
-  echo "Running in MRFS"
-  iodef="-r 10m -w 10m"
-  dirfile=$MRFSDIR/dirfile
-  echo "$iodef -i correl.dat        -o $MRFSDIR/correl.dat"        >> $dirfile
-  echo "$iodef -i sigmab.dat        -o $MRFSDIR/sigmab.dat"        >> $dirfile
-  if [[ $OBPATH = era40 ]] ; then
-    echo "$iodef -i rt_coef_atovs_newpred_fmt.dat -o $MRFSDIR/rt_coef_atovs_newpred_fmt.dat"  >> $dirfile
-  else
-    echo "$iodef -i rt_coef_atovs_newpred_ieee.dat -o $MRFSDIR/rt_coef_atovs_newpred_ieee.dat"  >> $dirfile
-  fi
-  echo "$iodef -i cstlim_noaa.dat   -o $MRFSDIR/cstlim_noaa.dat"   >> $dirfile
-  echo "$iodef -i chanspec_noaa.dat -o $MRFSDIR/chanspec_noaa.dat" >> $dirfile
-  echo "$iodef -i rmtberr_noaa.dat  -o $MRFSDIR/rmtberr_noaa.dat"  >> $dirfile
-  echo "$iodef -i bcor_noaa.dat     -o $MRFSDIR/bcor_noaa.dat"     >> $dirfile
-  if [[ $LSSMI = .true. ]] ; then
-    echo "$iodef -i bcor_ssmi.dat   -o $MRFSDIR/bcor_ssmi.dat"     >> $dirfile
-  fi
-  if [[ $LMETEOSAT = true ]] ; then
-    echo "$iodef -i rt_coef_meteosat_newpred.dat  -o $MRFSDIR/rt_coef_meteosat_newpred.dat"  >> $dirfile
-    echo "$iodef -i cstlim_meto.dat   -o $MRFSDIR/cstlim_meto.dat"   >> $dirfile
-    echo "$iodef -i chanspec_meto.dat -o $MRFSDIR/chanspec_meto.dat" >> $dirfile
-    echo "$iodef -i rmtberr_meto.dat  -o $MRFSDIR/rmtberr_meto.dat"  >> $dirfile
-    echo "$iodef -i bcor_meto.dat     -o $MRFSDIR/bcor_meto.dat"     >> $dirfile
-  fi
-   echo "$iodef -i rt_coef_ssmi_newpred.dat  -o $MRFSDIR/rt_coef_ssmi_newpred.dat"  >> $dirfile
-  run_parallel disk2mrfs  -D $dirfile
-fi
+rm -f bcor_reo3
+ln -s $DATA/sat/bcor_reo3 bcor_reo3
 
 #=======================================================================
 #   SSMI 1DVAR coefficients files.
@@ -198,13 +179,35 @@ month=$( echo $BASETIME | cut -c5-6 )
 ln -s $XDATA/an/stdev_of_climate/m$month stdev_of_climate
 
 #=======================================================================
+#   NeuroFlux and Jacobians for the linearized longwave radiation
+#=======================================================================
+
+rm  -f  dataneur$LEVELS.bin  datadfsdx$LEVELS.bin
+ln  -s $DATA/an/neuroflux_l$LEVELS    dataneur$LEVELS.bin
+ln  -s $DATA/an/radjacobian_l$LEVELS  datadfsdx$LEVELS.bin
+
+rm  -f rtable*
+ln  -s $DATA/ifs/rtable* .
+
+#=======================================================================
 #   wave model setup
 #=======================================================================
 
 if [[ "$WAVE" = "yes" ]] ; then
-  if [[ $IFSMODE = 4d_inc || $IFSMODE = 4d_skf || $IFSMODE = 3d_fgat ]] ; then
+  if [[ $IFSMODE = @(4d_inc|4d_skf|3d_fgat) ]] ; then
     wave_setup_4v
   fi
+fi
+
+#=======================================================================
+#   Fetch date-dependent ERA40 radiosonde temperature bias correction
+#   file and ERS bias files
+#=======================================================================
+
+if [[ $OBPATH = era40 ]] ; then
+  getbias  -m rst    -o $WDIR/rs_bias_T_table2
+  getbias  -m erss0  -o $WDIR/ers_sigma0.cor
+  getbias  -m erssp  -o $WDIR/ers_speed.cor
 fi
 
 exit

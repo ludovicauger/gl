@@ -32,31 +32,29 @@ SUBROUTINE SUFGER(KTSLOT)
 
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 
-
 IMPLICIT NONE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KTSLOT
+INTEGER(KIND=JPIM)               :: KTSLOT ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM) :: INFO(1), IRET
 
-INTEGER_M :: INFO(1), IRET
+INTEGER(KIND=JPIM) :: ILEN
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ILEN
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLGEFGER
 
-REAL_B :: ZINFO(1)
+REAL(KIND=JPRB) :: ZINFO(1)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 END INTERFACE
+
+#include "gefger.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -65,6 +63,7 @@ END INTERFACE
 
 !*          1.0   INFORM
 
+IF (LHOOK) CALL DR_HOOK('SUFGER',0,ZHOOK_HANDLE)
 WRITE(NULOUT,'('' *** SUFGER; FIRST GUESS ERRORS'')')
 WRITE(NULOUT,'(''     ALL SETS'')')
 LLGEFGER= .TRUE.
@@ -74,7 +73,7 @@ LLGEFGER= .TRUE.
 IRET = 0
 CALL GSTATS(1774,0)
 CALL GETDB('SUFGER',1,IRET,INFO,0,ZINFO,0,&
-            -1, KTSLOT, -1, -1, -1, -1)
+ & -1, KTSLOT, -1, -1, -1, -1)  
 CALL GSTATS(1774,1)
 
 IF(IRET == 0) THEN
@@ -104,5 +103,5 @@ CALL GSTATS(1775,1)
 !        2.       RETURN
 !                 ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUFGER',1,ZHOOK_HANDLE)
 END SUBROUTINE SUFGER

@@ -1,13 +1,12 @@
 MODULE YOMDGC5
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
 SAVE
 
 !     -----------------------------------------------------
-INTEGER_M :: NG52C
+INTEGER(KIND=JPIM) :: NG52C
 !     -----------------------------------------------------
 END MODULE YOMDGC5

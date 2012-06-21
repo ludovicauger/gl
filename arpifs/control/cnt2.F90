@@ -40,11 +40,13 @@ SUBROUTINE CNT2
 !        Modified : 96-09-25 Florence Rabier. allocation for nconf=801
 !        Modified : 98-08    Thierry Bergot. allocation for nconf=601 
 !        Modified : 03-09-30 C. Fischer remove call to suellt
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0, ONLY : NCONF, LELAM, LIFSTRAJ, LIFSMIN
+USE YOMCT0, ONLY : NCONF, LIFSTRAJ, LIFSMIN
 USE TRAJECTORY, ONLY: LTRAJHR, LTRAJSAVE, LTRAJSAVE_CST, allocate_trajectory
 
 IMPLICIT NONE
@@ -56,6 +58,12 @@ IMPLICIT NONE
 
 !*       1.1   Initialize YOMCT2.
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "cnt3.intfb.h"
+#include "su2yom.intfb.h"
+#include "suallt.intfb.h"
+IF (LHOOK) CALL DR_HOOK('CNT2',0,ZHOOK_HANDLE)
 CALL GSTATS(1973,0)
 CALL SU2YOM
 
@@ -86,5 +94,5 @@ CALL CNT3
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CNT2',1,ZHOOK_HANDLE)
 END SUBROUTINE CNT2

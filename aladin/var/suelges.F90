@@ -15,25 +15,27 @@ SUBROUTINE SUELGES
 !     Modifications:
 !     -------------
 !     M. Siroka        98/05/12  - Original
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF    ,LSIMOB
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NSPEC2
 USE YOMJG    , ONLY : SHUM     ,BFACT
 
-
 IMPLICIT NONE
-
 
 !     ------------------------------------------------------------------
 !     1. Allocate arrays for variational background constraint Jb
 !        --------------------------------------------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SUELGES',0,ZHOOK_HANDLE)
 IF( (ABS(NCONF)/100 == 1.AND..NOT.LSIMOB).OR.NCONF/100 == 6&
-&                                        .OR.NCONF/100 == 8 )  THEN
+   & .OR.NCONF/100 == 8 )  THEN  
 
 !         1.1 Definition of the balance constraint
 
@@ -47,7 +49,6 @@ ENDIF
 !     ------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 !     ------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUELGES',1,ZHOOK_HANDLE)
 END SUBROUTINE SUELGES
-
 

@@ -1,11 +1,11 @@
 SUBROUTINE wtfunc_obsort(&
     &klog_io, cd_namelist_file, kerror_code)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in)        :: klog_io
+INTEGER(KIND=JPIM), intent(in)        :: klog_io
 character*(*), intent(in)  :: cd_namelist_file
-INTEGER_M, intent(out)       :: kerror_code
+INTEGER(KIND=JPIM), intent(out)       :: kerror_code
 END SUBROUTINE wtfunc_obsort

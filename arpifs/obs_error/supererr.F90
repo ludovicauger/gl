@@ -30,31 +30,33 @@ SUBROUTINE SUPERERR
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMKODB , ONLY : NANCDY
 USE YOMCST   , ONLY : RPI      ,RG
 USE YOMANCS  , ONLY : RDAYPYEA ,RHOUPDAY
 USE YOMERR   , ONLY : LPERERCO
 USE YOMPERR  , ONLY : UPM10070 ,UPM69925 ,UPM24900 ,VPM10070 ,&
-            &VPM69925 ,VPM24900 ,GPM10070 ,GPM69925 ,GPM24900 ,&
-            &TPM10070 ,TPM69925 ,TPM24900 ,UP110070 ,UP169925 ,&
-            &UP124900 ,VP110070 ,VP169925 ,VP124900 ,GP110070 ,&
-            &GP169925 ,GP124900 ,TP110070 ,TP169925 ,TP124900 ,&
-            &RPERER1
+ & VPM69925 ,VPM24900 ,GPM10070 ,GPM69925 ,GPM24900 ,&
+ & TPM10070 ,TPM69925 ,TPM24900 ,UP110070 ,UP169925 ,&
+ & UP124900 ,VP110070 ,VP169925 ,VP124900 ,GP110070 ,&
+ & GP169925 ,GP124900 ,TP110070 ,TP169925 ,TP124900 ,&
+ & RPERER1  
 
 IMPLICIT NONE
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZTERM1, ZTERM2
+REAL(KIND=JPRB) :: ZTERM1, ZTERM2
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "depererr.intfb.h"
 
 !*
 
 !        0.       DEFINE IT HRERE OR CALL IFS COMMON ROUTINE
 !                 ------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUPERERR',0,ZHOOK_HANDLE)
 IF(LPERERCO)       THEN
   CALL DEPERERR(RHOUPDAY,RPI,NANCDY,RDAYPYEA,RG)
   GO TO 4
@@ -69,7 +71,6 @@ ENDIF
 !                  V      6.4       12.7     19.1    (M/S)
 !                  Z     48.        60.      72.      (M)
 !                  T      6.         7.       8.     (DEGREES) 
-
 
 !*          1.1   U COMPONENT
 
@@ -97,10 +98,8 @@ TPM24900=  8._JPRB
 !*
 !-----------------------------------------------------------------------
 
-
 !        2.       MAX. PERSIST. ERROR (OVER 1HR)
 !                 ------------------------------
-
 
 !*          2.1   U COMPONENT
 
@@ -131,8 +130,8 @@ TP124900=  TPM24900 / RHOUPDAY
 !        3.       PERSISTENCE ERROR (TERM 1)
 !                 --------------------------
 
-ZTERM1  = _TWO_*RPI*MOD(REAL(NANCDY,JPRB),RDAYPYEA) / RDAYPYEA
-ZTERM2  = ZTERM1 + RPI/_TWO_
+ZTERM1  = 2.0_JPRB*RPI*MOD(REAL(NANCDY,JPRB),RDAYPYEA) / RDAYPYEA
+ZTERM2  = ZTERM1 + RPI/2.0_JPRB
 RPERER1 = SIN(ZTERM2)
 !*
 !-----------------------------------------------------------------------
@@ -141,5 +140,5 @@ RPERER1 = SIN(ZTERM2)
 !                 ------
 
 4 CONTINUE
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUPERERR',1,ZHOOK_HANDLE)
 END SUBROUTINE SUPERERR

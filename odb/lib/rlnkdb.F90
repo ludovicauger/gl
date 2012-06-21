@@ -1,19 +1,22 @@
 SUBROUTINE rlnkdb(parent, kpa, pchild, kch, klink, kret)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 implicit none
 
-INTEGER_M, intent(in)  :: kpa, kch
-REAL_B,    intent(in)  :: parent(kpa), pchild(kch)
-INTEGER_M, intent(out) :: klink(kpa+1), kret
+INTEGER(KIND=JPIM), intent(in)  :: kpa, kch
+REAL(KIND=JPRB),    intent(in)  :: parent(kpa), pchild(kch)
+INTEGER(KIND=JPIM), intent(out) :: klink(kpa+1), kret
 
 
 !-- Correct code (even if some parents have no childs)
-INTEGER_M actlen(kpa) ! automatic array
-INTEGER_M jpa, icount, target
-INTEGER_M jchstart, jchend, jch
+INTEGER(KIND=JPIM) :: actlen(kpa) ! automatic array
+INTEGER(KIND=JPIM) :: jpa, icount, target
+INTEGER(KIND=JPIM) :: jchstart, jchend, jch
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+IF (LHOOK) CALL DR_HOOK('RLNKDB',0,ZHOOK_HANDLE)
 kret = 0
 if (kpa > 0) then
   jchend = 0
@@ -34,5 +37,6 @@ if (kpa > 0) then
   enddo
   kret = kpa+1
 endif
+IF (LHOOK) CALL DR_HOOK('RLNKDB',1,ZHOOK_HANDLE)
 
 END SUBROUTINE rlnkdb

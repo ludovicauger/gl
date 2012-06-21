@@ -35,29 +35,30 @@ SUBROUTINE SUOBAREA(KTSLOTNO,KOBTOT)
 !     R.Randriamampianina: 970417 : 3DVAR ALADIN
 !     E.Andersson 001013 : Area concept redundant, except for SATEM data
 !     E.Holm      000508 : Add retrieved ozone layers NSTRO3
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC   ,NINSTBP  ,NINSTOC  ,&
-            &         NRETTBP  ,NRETTOC  ,NARETBP  ,NARETOC
+ & NRETTBP  ,NRETTOC  ,NARETBP    
 USE YOMTVRAD , ONLY : NSATGRP  ,SATGRP_TABLE   ,NSATOBGRP  ,SATOBGRP_TABLE
 USE YOMDB
 USE YOMDIMO  , ONLY : NOBTOT
-USE YOMECTAB , ONLY : NTSLOTNO
 USE YOMLUN   , ONLY : NULERR   ,NULOUT
 
 IMPLICIT NONE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KOBTOT,KTSLOTNO
+INTEGER(KIND=JPIM)               :: KTSLOTNO ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOBTOT 
+INTEGER(KIND=JPIM) :: ICDTYP,IOBSCHAR,ISATID,ISENSOR,II4,IIC,IOBSCHAR_OUT
+INTEGER(KIND=JPIM) :: IRET,IRET_SAT,IRET_SATOB,INFO(1),IOBTOT,JGRP,JOBS,IAREA1,IMETHOD
+INTEGER(KIND=JPIM), ALLOCATABLE :: IAREA(:)
 
-INTEGER_M :: ICDTYP,IOBSCHAR,ISATID,ISENSOR,II4,IIC,IOBSCHAR_OUT
-INTEGER_M :: IRET,IRET_SAT,IRET_SATOB,INFO(1),IOBTOT,JGRP,JOBS,IAREA1,IMETHOD
-INTEGER_M, ALLOCATABLE :: IAREA(:)
-
-REAL_B :: ZINFO(1)
+REAL(KIND=JPRB) :: ZINFO(1)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcobs.h"
 
@@ -67,11 +68,14 @@ INTERFACE
 #include "abortdb.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
+
 #include "openmp_obs.h"
 !     -------------------------------------------------------------
 !*       1. INITIALIZE
 !*          ----------
 
+IF (LHOOK) CALL DR_HOOK('SUOBAREA',0,ZHOOK_HANDLE)
 IF (KTSLOTNO >= 1) THEN
   IOBTOT = KOBTOT
 ELSE
@@ -83,7 +87,7 @@ ENDIF
 !*          ----------------------
 IRET = 0
 CALL GETDB('SUOBAREA', 0, IRET, INFO, 0,ZINFO,0, &
-            -1, KTSLOTNO, -1, -1, -1, -1)
+ & -1, KTSLOTNO, -1, -1, -1, -1)  
 WRITE(NULOUT,*) ' SUOBAREA: ',IRET
 
 !*          2.1   Set AREA=1
@@ -112,7 +116,7 @@ CALL PUTDB('SUOBAREA', 0, IRET, INFO, 0,ZINFO, 0)
 
 IRET_SAT = 0
 CALL GETDB('SUOBAREA_SAT', 0, IRET_SAT, INFO, 0, ZINFO,0,&
-            -1, KTSLOTNO, -1, -1, -1, -1)
+ & -1, KTSLOTNO, -1, -1, -1, -1)  
 WRITE(NULOUT,*) ' SUOBAREA_SAT: ',IRET_SAT
 
 !*       4. Loop CMA observation array
@@ -133,8 +137,8 @@ DO JGRP=1,NSATGRP
 ! Satellite data groups are defined by their (bufrid,codetype,sensor)-triplet.
 
     IF(ISATID   == SATGRP_TABLE(JGRP)%bufrid   .AND. &
-     & ICDTYP   == SATGRP_TABLE(JGRP)%codetype .AND. &
-     & ISENSOR  == SATGRP_TABLE(JGRP)%sensor           ) THEN
+       & ICDTYP   == SATGRP_TABLE(JGRP)%codetype .AND. &
+       & ISENSOR  == SATGRP_TABLE(JGRP)%sensor           ) THEN  
       IAREA(JOBS)=JGRP
     ENDIF
 
@@ -167,13 +171,13 @@ CALL PUTDB('SUOBAREA_SAT', 0, IRET_SAT, INFO, 0, ZINFO, 0)
 
 IRET_SATOB = 0
 CALL GETDB('SUOBAREA_SATOB', 0, IRET_SATOB, INFO, 0, ZINFO, 0,&
-            -1, KTSLOTNO, -1, -1, -1, -1)
+ & -1, KTSLOTNO, -1, -1, -1, -1)  
 WRITE(NULOUT,*) ' SUOBAREA_SATOB: ',IRET_SATOB
 
 IF (IRET+IRET_SAT+IRET_SATOB /= IOBTOT) THEN
   WRITE(NULERR,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM GETDB'')')
   WRITE(NULERR,*)'Expecting IOBTOT=',IOBTOT,&
-            &    ' but got =',IRET,IRET_SAT,IRET_SATOB
+   & ' but got =',IRET,IRET_SAT,IRET_SATOB  
   CALL ABORTDB('SUOBAREA','INCONSISTENCIES FROM GETDB',IRET+IRET_SAT+IRET_SATOB)
 ENDIF
 
@@ -195,8 +199,8 @@ DO JGRP=1,NSATOBGRP
 ! SATOB data groups are defined by their (bufrid,codetype,method)-triplet.
 
     IF(ISATID   == SATOBGRP_TABLE(JGRP)%bufrid   .AND. &
-     & ICDTYP   == SATOBGRP_TABLE(JGRP)%codetype .AND. &
-     & IMETHOD  == SATOBGRP_TABLE(JGRP)%method           ) THEN
+       & ICDTYP   == SATOBGRP_TABLE(JGRP)%codetype .AND. &
+       & IMETHOD  == SATOBGRP_TABLE(JGRP)%method           ) THEN  
       IAREA(JOBS)=JGRP
     ENDIF
 
@@ -223,5 +227,5 @@ ENDDO
 DEALLOCATE(IAREA)
 CALL PUTDB('SUOBAREA_SATOB', 0, IRET_SATOB, INFO, 0, ZINFO, 0)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUOBAREA',1,ZHOOK_HANDLE)
 END SUBROUTINE SUOBAREA

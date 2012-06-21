@@ -1,5 +1,5 @@
 :
-#blcomp         version:  20010329
+#blcomp         version:  20030411
 set -euxv
 
 #=======================================================================
@@ -22,10 +22,10 @@ set -euxv
 #=======================================================================
 set +v
 
-CMD=`basename $0`
+CMD=$(basename $0)
 PARAMS="$@"
 FLAGS=a:AcC:dD:f:I:Lm:Mn:NOp8
-PRINT_FLAGS=`echo $FLAGS | sed 's/://g'`
+PRINT_FLAGS=$(echo $FLAGS | sed 's/://g')
 
 usage="Usage: $CMD [-${PRINT_FLAGS}] blacklist_file.b (or blacklist_file.B)"
 
@@ -68,29 +68,30 @@ do
   esac
 done
 
-#
-# Define some environment variables (if not set)
-#
+#=======================================================================
+# Filter leading zeros from ANTIME (eg: ANTIME=060000) to eliminate
+# possibility of ANTIME becoming interpreted as an octal number.
+#=======================================================================
 
-if [ "$ARCH" = "sgimips" ] ; then
-   BL_CFLAGS="-DSGI=Sgi $include $cflags $debug_flags"
-elif [ "$ARCH" = "fujitsu" ] ; then
-   BL_CFLAGS="-K novp -DVPP=vpp -DFUJITSU=fujitsu $include $cflags $debug_flags"
-   BL_CC=vcc
+cflags=$(echo "$cflags" | sed 's/\(ANTIME=\)0*\([1-9][0-9]\)/\1\2/g')
+
+#=======================================================================
+# Define some environment variables
+#=======================================================================
+
+export BL_CPP="/lib/cpp"
+
+if [[ $ARCH = @(ibm_power4|rs6000|RS6K) ]] ; then
+   export BL_CFLAGS="$include $cflags $debug_flags"
+   export BL_CC=xlc_r
 else
    echo "$CMD: Unsupported computer system architecture '$ARCH'"
    exit 1
 fi
 
-export BL_CFLAGS
-
-: ${BL_CC:="cc"}
-export BL_CC
-
-
 shift `expr $OPTIND - 1`
 
-if [ $# -ne 1 -o "$abort" = "yes" ] ; then
+if [[ $# -ne 1 ]] || [[ "$abort" = "yes" ]] ; then
 	echo "$usage"
 	echo "Flags:"
 	echo '  -a "arguments"     : Arguments to be passed to the BL-compiler'
@@ -122,22 +123,19 @@ echo "$BLACKLIST_FILE" | egrep '\.B$' 1>/dev/null 2>&1
 has_B=$?
 set -e
 
-if [ $has_b -ne 0 -a $has_B -ne 0 ] ; then
+if [[ $has_b -ne 0 ]] && [[ $has_B -ne 0 ]] ; then
   echo "*** Error: Suffix .b or .B is missing from the BLACKLIST filename"
   echo "$usage"
   exit 1
 fi
 
-if [ ! -f $BLACKLIST_FILE ] ; then
+if [[ ! -f $BLACKLIST_FILE ]] ; then
   echo "*** Error: BLACKLIST-file '$BLACKLIST_FILE' not found"
   echo "$usage"
   exit 1
 fi
 
-: ${BL_CPP:="/lib/cpp"}
-export BL_CPP
-
-if [ $has_B = 0 ] ; then
+if [[ $has_B = 0 ]] ; then
   $BL_CPP $include $BLACKLIST_FILE $BLACKLIST_FILE.$$ 2>/dev/null
 else
   cp $BLACKLIST_FILE $BLACKLIST_FILE.$$
@@ -145,11 +143,11 @@ fi
 
 STDMSG=blstdmsg.$$
 abort=no
-bl95.x $args $BLACKLIST_FILE.$$ 1>$STDMSG 2>&1 || abort=yes
+$BINS/bl95.x $args $BLACKLIST_FILE.$$ 1>$STDMSG 2>&1 || abort=yes
 cat $STDMSG
 rm -f $BLACKLIST_FILE.$$ $STDMSG
 
-if [ "$abort" = "yes" ] ; then
+if [[ "$abort" = "yes" ]] ; then
   echo "$CMD: There were error(s) found"
   exit 1
 fi

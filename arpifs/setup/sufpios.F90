@@ -1,7 +1,7 @@
 SUBROUTINE SUFPIOS
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMFPIOS , ONLY : NFPXFLD
@@ -54,6 +54,7 @@ USE YOMFPIOS , ONLY : NFPXFLD
 !        D.Dent       : 00-01-10 Control printouts with LTRACEFP 
 !        R. El Khatib : 01-08-07 Pruning options
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
@@ -62,12 +63,15 @@ IMPLICIT NONE
 #include "namfpios.h"
 !     ------------------------------------------------------------------
 
-
 !*       1.    I/O PARAMETERS UNDER USER CONTROL.
 !              ----------------------------------
 
 !*       1.1   SET DEFAULT VALUE (< 0 <=> max value)
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "posnam.intfb.h"
+IF (LHOOK) CALL DR_HOOK('SUFPIOS',0,ZHOOK_HANDLE)
 NFPXFLD=-999
 
 !*       1.2   READ NAMELIST.
@@ -81,5 +85,5 @@ WRITE(UNIT=NULOUT,FMT='(A)') ' '
 WRITE(NULOUT,'('' SUFPIOS PRINTS OUT'')')
 WRITE(NULOUT,'('' NFPXFLD = '',I6)') NFPXFLD
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUFPIOS',1,ZHOOK_HANDLE)
 END SUBROUTINE SUFPIOS

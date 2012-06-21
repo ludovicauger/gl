@@ -1,11 +1,12 @@
 SUBROUTINE SUMPFPOS(LDFPBUF,PLA,PLO,PGM,PNORX,PNORY,KNUMD)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NPROC    ,NPRTRV   ,LALLOPR
+USE YOMCT0   , ONLY : NPROC    ,LALLOPR
 USE YOMFPG   , ONLY : RFPLA    ,RFPLO    ,RFPGM    ,RFPNORX  ,&
-            &RFPNORY  ,NFPRGPL  ,NFPRGPLX ,NFPRGPG  ,NFPNUMD
+ & RFPNORY  ,NFPRGPL  ,NFPRGPLX ,NFPRGPG  ,NFPNUMD  
 USE YOMFPGIND, ONLY : NFPRGPNUM,NFPRGPIND
 USE YOMMP    , ONLY : MYPROC   ,NUMPROCFP
 USE YOMFPC   , ONLY : LTRACEFP
@@ -61,31 +62,31 @@ USE YOMFPC   , ONLY : LTRACEFP
 !        D.Dent       00-01-10 test on NPRTRV /= 1
 !        R. El Khatib 00-10-20 map factor distributed unconditionnaly for vertical calculations
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
-
 IMPLICIT NONE
 
+LOGICAL           ,INTENT(IN)    :: LDFPBUF 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLA(NFPRGPG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLO(NFPRGPG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NFPRGPG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNORX(NFPRGPG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNORY(NFPRGPG) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMD(NFPRGPG) 
+INTEGER(KIND=JPIM) :: IPL, JJPG, JROC
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-LOGICAL, INTENT(IN) :: LDFPBUF
-REAL_B,    INTENT(IN) :: PLA(NFPRGPG), PLO(NFPRGPG), PGM(NFPRGPG)
-REAL_B,    INTENT(IN) :: PNORX(NFPRGPG), PNORY(NFPRGPG)
-INTEGER_M, INTENT(IN) :: KNUMD(NFPRGPG)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IPL, JJPG, JROC
-
+#include "suprocfp.intfb.h"
 
 !-----------------------------------------------------------------------
-
 
 !*     0. WARNING
 !         -------
 
+IF (LHOOK) CALL DR_HOOK('SUMPFPOS',0,ZHOOK_HANDLE)
 IF(LTRACEFP) WRITE(NULOUT,'('' SUMPFPOS PRINTS OUT : '')')
-
 
 !*     1. COMPUTE CONTROL ARRAY FOR DISTRIBUTION
 !         --------------------------------------
@@ -146,8 +147,6 @@ IF (NFPRGPLX > 0) THEN
   ENDIF
 ENDIF
 
-
-
 !*     2. DISTRIBUTE FIELDS
 !         -----------------
 
@@ -199,15 +198,14 @@ IF (NFPRGPL > 0) THEN
   ENDIF
 ENDIF
 
-
 !*     3. FINAL PRINTS OUT
 !         ----------------
 
 IF(LTRACEFP) WRITE(UNIT=NULOUT,FMT='('' NFPRGPL = '',I6,'' NFPRGPLX = '',I6)')&
- &NFPRGPL, NFPRGPLX
+ & NFPRGPL, NFPRGPLX  
 
 ! ---------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUMPFPOS',1,ZHOOK_HANDLE)
 END SUBROUTINE SUMPFPOS

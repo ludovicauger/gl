@@ -86,41 +86,36 @@ SUBROUTINE SUDLUY(KLX,KVX,KVXS,KDIA,KS0,KLUX,PD,KNOSYM,PLU)
 
 !     Modifications.
 !     --------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 #endif
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KDIA
-INTEGER_M :: KLUX
-INTEGER_M :: KLX
-INTEGER_M :: KNOSYM
-INTEGER_M :: KS0
-INTEGER_M :: KVX
-INTEGER_M :: KVXS
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVXS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KS0 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLUX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNOSYM 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVX 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PD(KVXS,KLX,-KDIA:(KNOSYM*KDIA)) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLU(KVXS,(1-KS0):(KLUX-KS0),-KDIA:(KNOSYM*KDIA)) 
 !     INPUT:
-REAL_B :: PD(KVXS,KLX,-KDIA:(KNOSYM*KDIA))
 !     OUTPUT:
-REAL_B :: PLU(KVXS,(1-KS0):(KLUX-KS0),-KDIA:(KNOSYM*KDIA))
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IDIA, JDIA, JIT, JL, JV
+INTEGER(KIND=JPIM) :: IDIA, JDIA, JIT, JL, JV
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
 
 !*       1.    COMPUTATION OF PLU.
 !              -------------------
 
-
+IF (LHOOK) CALL DR_HOOK('SUDLUY',0,ZHOOK_HANDLE)
 DO JDIA=-KDIA,KNOSYM*KDIA
   DO JL=1,KLX
     DO JV=1,KVX
@@ -139,7 +134,7 @@ IF (KNOSYM == 1) THEN
       DO JIT=1,MIN(JL-1,KDIA+JDIA)
         DO JV=1,KVX
           PLU(JV,JL,JDIA)=PLU(JV,JL,JDIA)&
-           &-PLU(JV,JL-JIT,JDIA-JIT)*PLU(JV,JL-JIT,JIT)
+           & -PLU(JV,JL-JIT,JDIA-JIT)*PLU(JV,JL-JIT,JIT)  
         ENDDO
       ENDDO
     ENDDO
@@ -149,7 +144,7 @@ IF (KNOSYM == 1) THEN
       DO JIT=1,MIN(JL-1,KDIA-JDIA)
         DO JV=1,KVX
           PLU(JV,JL,JDIA)=PLU(JV,JL,JDIA)&
-           &-PLU(JV,JL-JIT,-JIT)*PLU(JV,JL-JIT,JDIA+JIT)
+           & -PLU(JV,JL-JIT,-JIT)*PLU(JV,JL-JIT,JDIA+JIT)  
         ENDDO
       ENDDO
       DO JV=1,KVX
@@ -170,8 +165,8 @@ ELSEIF (KNOSYM == 0) THEN
       DO JIT=1,MIN(JL-1,KDIA+JDIA)
         DO JV=1,KVX
           PLU(JV,JL,JDIA)=PLU(JV,JL,JDIA)&
-           &-PLU(JV,JL-JIT,JDIA-JIT)*PLU(JV,JL-JIT,-JIT)/PLU(JV,JL-&
-           &JIT,0)
+           & -PLU(JV,JL-JIT,JDIA-JIT)*PLU(JV,JL-JIT,-JIT)/PLU(JV,JL-&
+           & JIT,0)  
         ENDDO
       ENDDO
     ENDDO
@@ -182,8 +177,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUDLUY',1,ZHOOK_HANDLE)
 END SUBROUTINE SUDLUY
-
-
 

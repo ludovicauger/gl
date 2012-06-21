@@ -42,37 +42,29 @@ SUBROUTINE STORE (KN,KFLAG,KREC,PFIELD)
 !     Modifications.
 !     --------------
 !        Original : 94-08-24
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMLCZ   , ONLY : RLANBUF  ,NITERL
 
-
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFLAG
-INTEGER_M :: KN
-INTEGER_M :: KREC
-
-
-
-!     LOCAL INTEGER PARAMETERS
-INTEGER_M :: JPMAXLL
+INTEGER(KIND=JPIM),INTENT(IN)    :: KN 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLAG 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KREC 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFIELD(KN) 
+INTEGER(KIND=JPIM) :: JPMAXLL
 
 PARAMETER (JPMAXLL=2)
-REAL_B :: PFIELD(KN)
+INTEGER(KIND=JPIM) ::   IREC, J
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ILEN,  IREC, J
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLSTORE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL REAL SCALARS
+#include "abor1.intfb.h"
 
 
 !     --------------------------------------------------
@@ -80,6 +72,7 @@ LOGICAL :: LLSTORE
 !*    1.  PREPARE IO BUFFERS.
 !     -----------------------
 
+IF (LHOOK) CALL DR_HOOK('STORE',0,ZHOOK_HANDLE)
 IF(KFLAG <= 2) THEN
   IREC=JPMAXLL+KREC
 ELSE
@@ -99,7 +92,6 @@ ENDIF
 !*    2.  ACTUAL STORE/RESTORE OF THE PAIR OF VECTORS.
 !     ------------------------------------------------
 
-
 LLSTORE=KFLAG == 1.OR.KFLAG == 3
 IF (LLSTORE) THEN
   DO J=1,KN
@@ -113,5 +105,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('STORE',1,ZHOOK_HANDLE)
 END SUBROUTINE STORE

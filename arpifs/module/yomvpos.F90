@@ -1,7 +1,6 @@
 MODULE YOMVPOS
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE TYPE_FPRQDYNS, ONLY : TYPE_FPRQDYN
 
@@ -20,15 +19,14 @@ SAVE
 !     NFPTRDYN  : internal codes of the requested fields for the current scan
 !     MYSFSET   : Index of my spectral fields set
 
-INTEGER_M :: NXFPLEV
-INTEGER_M :: NFPOSDYN
-INTEGER_M :: MYSFSET
+INTEGER(KIND=JPIM) :: NXFPLEV
+INTEGER(KIND=JPIM) :: NFPOSDYN
+INTEGER(KIND=JPIM) :: MYSFSET
 
-INTEGER_M, ALLOCATABLE :: NFPTRDYN(:)
-REAL_B, ALLOCATABLE:: XFPLEV(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: NFPTRDYN(:)
+REAL(KIND=JPRB), ALLOCATABLE:: XFPLEV(:)
 
 TYPE(TYPE_FPRQDYN) :: QFPTYPE
-
 
 !     ------------------------------------------------------------------
 END MODULE YOMVPOS

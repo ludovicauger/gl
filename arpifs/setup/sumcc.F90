@@ -1,13 +1,13 @@
 SUBROUTINE SUMCC(KULOUT)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMMCC   , ONLY : N923     ,NCLIMTOT ,NCLIMR   ,NCLIGC   ,&
-           &NDIFC    ,NJDCR    ,NP1      ,NP2      ,CLIMR    ,&
-           &NOACOMM  ,LMCC01   ,LMCC02   ,LMCC03   ,LMCC04   ,&
-           &LMCCEC   ,LMCCIEC  ,LMCC12   ,LMCC19   ,LN923
+ & NDIFC    ,NJDCR    ,NP1      ,NP2      ,CLIMR    ,&
+ & NOACOMM  ,LMCC01   ,LMCC02   ,LMCC03   ,LMCC04   ,&
+ & LMCCEC   ,LMCCIEC  ,LMCC12   ,LMCC19   ,LN923  
 USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,NFRCO    ,NPRINTLEV,LALLOPR
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMDYN   , ONLY : TSTEP
@@ -26,7 +26,6 @@ USE YOMGEM   , ONLY : NGPTOT
 
 !     EXPLICIT ARGUMENTS :  KULOUT
 !     --------------------
-
 
 !     IMPLICIT ARGUMENTS :
 !     --------------------
@@ -60,19 +59,18 @@ USE YOMGEM   , ONLY : NGPTOT
 !        Modified by T. Stockdale : 98-07-16 New updcliedm for OASIS coupling
 !        Modified by S. Kertesz   : 99-12-16 N923=7 allowed
 !        Modified by D. Giard     : 00-09-12 cleaning of old 923
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+INTEGER(KIND=JPIM) :: ISTEP, ITIM
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KULOUT
-
-
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ISTEP, ITIM
+#include "inicou.intfb.h"
+#include "posnam.intfb.h"
 
 #include "nammcc.h"
 !      ----------------------------------------------------------------
@@ -80,9 +78,9 @@ INTEGER_M :: ISTEP, ITIM
 !*       1.    SET DEFAULT VALUES.
 !              -------------------
 
-
 !        1.1 Set implicit default values
 
+IF (LHOOK) CALL DR_HOOK('SUMCC',0,ZHOOK_HANDLE)
 LMCC01 = .FALSE.
 LMCC02 = .FALSE.
 LMCC03 = .FALSE.
@@ -97,7 +95,6 @@ NCLIGC=-999
 NOACOMM=2
 
 !     1.2 Modify default values according to LECMWF
-
 
 IF (LECMWF) THEN
 ELSE
@@ -152,8 +149,8 @@ IF (LMCCEC) THEN
 
   ALLOCATE(CLIMR(NGPTOT,ITIM,NCLIMTOT))
   IF(NPRINTLEV >= 1.OR. LALLOPR)&
-   &WRITE(NULOUT,"(1X,'ARRAY ',A10,' ALLOCATED ',8I8)")&
-   &'CLIMR     ',SIZE(CLIMR   ),SHAPE(CLIMR    )
+   & WRITE(NULOUT,"(1X,'ARRAY ',A10,' ALLOCATED ',8I8)")&
+   & 'CLIMR     ',SIZE(CLIMR   ),SHAPE(CLIMR    )  
 ENDIF
 
 !      -----------------------------------------------------------
@@ -163,11 +160,11 @@ ENDIF
 
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOMMCC '')')
 WRITE(UNIT=KULOUT,FMT='(&
-     &'' LMCC01 = '',L2,'' LMCC02 = '',L2,'' LMCC03 = '',L2, &
-     &'' LMCC04 = '',L2,'' LMCCEC = '',L2,'' LMCCIEC= '',L2/ &
-     &'' LMCC12 = '',L2,'' LMCC19 = '',L2/ &
-     &'' LN923 = '',L2,'' N923 ='',I2)')&
-  &LMCC01,LMCC02,LMCC03,LMCC04,LMCCEC,LMCCIEC,LMCC12,LMCC19,LN923,N923
+ & '' LMCC01 = '',L2,'' LMCC02 = '',L2,'' LMCC03 = '',L2, &
+ & '' LMCC04 = '',L2,'' LMCCEC = '',L2,'' LMCCIEC= '',L2/ &
+ & '' LMCC12 = '',L2,'' LMCC19 = '',L2/ &
+ & '' LN923 = '',L2,'' N923 ='',I2)')&
+ & LMCC01,LMCC02,LMCC03,LMCC04,LMCCEC,LMCCIEC,LMCC12,LMCC19,LN923,N923  
 !      ----------------------------------------------------------------
 
 !*       4.    PREPARES SIGNAL FOR OCEAN COUPLER.
@@ -180,5 +177,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUMCC',1,ZHOOK_HANDLE)
 END SUBROUTINE SUMCC

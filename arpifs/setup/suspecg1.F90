@@ -1,11 +1,11 @@
 SUBROUTINE SUSPECG1(PSPVOR,PSPDIV,PSPT,PSPGFL,&
- &PSPSP,PSPOR,LDINOR,LDSPOR)
+ & PSPSP,PSPOR,LDINOR,LDSPOR)  
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX    ,&
-           &NSPEC2   ,NUMP     ,NFLSUR
+ & NSPEC2   ,NUMP       
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMLAP   , ONLY : NASM0    ,MYMS
 USE YOMCST   , ONLY : ROMEGA   ,RA
@@ -39,7 +39,6 @@ USE YOM_YGFL, ONLY : YQ
 !     ----------
 !        ECMWF Research Department documentation of the IFS
 
-
 !     Author.
 !     -------
 !        George Mozdzynski *ECMWF*
@@ -51,51 +50,52 @@ USE YOM_YGFL, ONLY : YQ
 !          - removal of argument .FALSE. in 'CALL SPEREE'.
 !        Modified 00-02-23 by M. SZCZECH: added initialization of ozone. 
 !        R. El Khatib : 01-08-07 Pruning options
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 ! * INPUT:
-LOGICAL,   INTENT(IN)  :: LDINOR
-
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPVOR(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPDIV(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPT(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPGFL(:,:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPSP(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPOR(:) 
+LOGICAL           ,INTENT(IN)    :: LDINOR 
+LOGICAL           ,INTENT(OUT)   :: LDSPOR 
 ! * OUTPUT:
-LOGICAL,   INTENT(OUT) :: LDSPOR
-REAL_B,    INTENT(OUT) :: PSPVOR(:,:),PSPDIV(:,:)
-REAL_B,    INTENT(OUT) :: PSPT  (:,:),PSPGFL(:,:,:)
-REAL_B,    INTENT(OUT) :: PSPSP (:),PSPOR(:)
-
-
 ! === END OF INTERFACE BLOCK ===
 
-! * LOCAL REAL ARRAYS:
-REAL_B :: ZREEL(NGPTOT)
+REAL(KIND=JPRB) :: ZREEL(NGPTOT)
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: IM, IMHW, IN, INST, ISP, ISPI, J, JLEV,&
-             &JMLOC, JN, JNM
+INTEGER(KIND=JPIM) :: IM, IMHW, IN, INST, ISP, ISPI, J, JLEV,&
+ & JMLOC, JN  
 
-! * LOCAL REAL SCALARS:
-REAL_B :: ZCC, ZQMAX, ZQMIN, ZSPFACTOR, ZSPVORM1
+REAL(KIND=JPRB) :: ZCC, ZQMAX, ZQMIN, ZSPFACTOR, ZSPVORM1
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "reespe.intfb.h"
+#include "speree.intfb.h"
 
 !     ------------------------------------------------------------------
 
 ! CALCULATE 3D INPUT DATA (ROSSBY HAURWITZ WAVE)
 
-
-
 ! DEFINE WAVE
+IF (LHOOK) CALL DR_HOOK('SUSPECG1',0,ZHOOK_HANDLE)
 DO JLEV=1,NFLEVL
   DO JMLOC=1,NUMP
     IM = MYMS(JMLOC)
     DO JN=IM,NSMAX
       ISP = NASM0(IM)+(JN-IM)*2
       PSPVOR(JLEV,ISP)=1.E-8_JPRB * IM * JN * MYLEVS(JLEV)&
-       &/ ( REAL(NSMAX*NSMAX,JPRB) * REAL(NFLEVG,JPRB) )
-      PSPDIV(JLEV,ISP)=_ZERO_
+       & / ( REAL(NSMAX*NSMAX,JPRB) * REAL(NFLEVG,JPRB) )  
+      PSPDIV(JLEV,ISP)=0.0_JPRB
       IF (IM  /=  0) THEN
-        PSPVOR(JLEV,ISP+1)=_ZERO_
-        PSPDIV(JLEV,ISP+1)=_ZERO_
+        PSPVOR(JLEV,ISP+1)=0.0_JPRB
+        PSPDIV(JLEV,ISP+1)=0.0_JPRB
       ENDIF
     ENDDO
   ENDDO
@@ -116,18 +116,18 @@ ENDDO
 
 IF (NPSP == 1) THEN
   DO J=1,NSPEC2
-    PSPSP(J)=_ZERO_
+    PSPSP(J)=0.0_JPRB
   ENDDO
 
 ! SOLVE LINEAR BALANCE EQUATION.
 
-  ZCC=-_TWO_*ROMEGA*RA**2
+  ZCC=-2.0_JPRB*ROMEGA*RA**2
   DO JMLOC=1,NUMP
     IM = MYMS(JMLOC)
     IF ( IM < NSMAX .AND. IM  /=  0) THEN
       DO JN=IM,NSMAX-1
         ISPI = NASM0(IM)+(JN-IM)*2+1
-        PSPSP(ISPI)=_ZERO_
+        PSPSP(ISPI)=0.0_JPRB
       ENDDO
     ENDIF
   ENDDO
@@ -139,7 +139,7 @@ IF (NPSP == 1) THEN
         ISP=NASM0(IM)+(JN-IM)*2
         IF(JN > IM) THEN
           ZSPVORM1=1.E-8_JPRB * IM * (JN-1) / (REAL(NSMAX*NSMAX,JPRB)*&
-           &REAL(NFLEVG,JPRB))
+           & REAL(NFLEVG,JPRB))  
           IF ((IM == IMHW).AND.(JN-1) == IN) ZSPVORM1=2.E-6_JPRB
         ELSE
           ZSPVORM1=0._JPRB
@@ -148,15 +148,15 @@ IF (NPSP == 1) THEN
           ZSPFACTOR=2.E-6_JPRB
         ELSE
           ZSPFACTOR=1.E-8_JPRB*IM*(JN+1)/(REAL(NSMAX*NSMAX,JPRB)*&
-           &REAL(NFLEVG,JPRB))
+           & REAL(NFLEVG,JPRB))  
         ENDIF
         PSPSP(ISP)=ZCC/(JN*(JN+1))*(&
-         &SQRT(REAL((2*JN-1)*(JN+IM)*(JN-IM),JPRB)/REAL(2*JN+1,JPRB))*&
-         &(_ONE_+_ONE_/REAL(JN,JPRB))*_ONE_/REAL(2*JN-1,JPRB)*ZSPVORM1+&
-         &SQRT(REAL((2*JN+3)*(JN-IM+1),JPRB)/&
-         &REAL((2*JN+1)*(JN+IM+1),JPRB))*&
-         &REAL(JN+IM+1,JPRB)/REAL(2*JN+3,JPRB)*ZSPFACTOR)&
-         &*(_ONE_-_ONE_/REAL(JN+1,JPRB))
+         & SQRT(REAL((2*JN-1)*(JN+IM)*(JN-IM),JPRB)/REAL(2*JN+1,JPRB))*&
+         & (1.0_JPRB+1.0_JPRB/REAL(JN,JPRB))*1.0_JPRB/REAL(2*JN-1,JPRB)*ZSPVORM1+&
+         & SQRT(REAL((2*JN+3)*(JN-IM+1),JPRB)/&
+         & REAL((2*JN+1)*(JN+IM+1),JPRB))*&
+         & REAL(JN+IM+1,JPRB)/REAL(2*JN+3,JPRB)*ZSPFACTOR)&
+         & *(1.0_JPRB-1.0_JPRB/REAL(JN+1,JPRB))  
       ENDDO
     ENDIF
   ENDDO
@@ -175,7 +175,7 @@ ENDIF
 
 ! CONVERT TO LN(PS)
 
-ZREEL(:)=_ZERO_
+ZREEL(:)=0.0_JPRB
 CALL SPEREE(1,1,PSPSP,ZREEL)
 DO J=1,NGPTOT
   ZREEL(J)=LOG(ZREEL(J))
@@ -184,22 +184,22 @@ CALL REESPE(1,1,PSPSP,ZREEL)
 
 ! DEFINE TEMPERATURE AND HUMIDITY
 
-PSPGFL(:,:,:) = _ZERO_
+PSPGFL(:,:,:) = 0.0_JPRB
 DO JLEV=1,NFLEVL
   DO JMLOC=1,NUMP
     IM = MYMS(JMLOC)
     DO JN=IM,NSMAX
       ISP = NASM0(IM)+(JN-IM)*2
       PSPT(JLEV,ISP)=1.E-05_JPRB * IM * JN * MYLEVS(JLEV)&
-       &/ ( REAL(NSMAX*NSMAX,JPRB) * REAL(NFLEVG,JPRB) )
+       & / ( REAL(NSMAX*NSMAX,JPRB) * REAL(NFLEVG,JPRB) )  
       IF( YQ%LSP )THEN
         PSPGFL(JLEV,ISP,YQ%MPSP)=1.E-09_JPRB * IM * JN * MYLEVS(JLEV)&
-         &/ ( REAL(NSMAX*NSMAX,JPRB) * REAL(NFLEVG,JPRB) )
+         & / ( REAL(NSMAX*NSMAX,JPRB) * REAL(NFLEVG,JPRB) )  
       ENDIF
       IF (IM  /=  0) THEN
-        PSPT(JLEV,ISP+1)=_ZERO_
+        PSPT(JLEV,ISP+1)=0.0_JPRB
         IF( YQ%LSP )THEN
-          PSPGFL(JLEV,ISP+1,YQ%MPSP)=_ZERO_
+          PSPGFL(JLEV,ISP+1,YQ%MPSP)=0.0_JPRB
         ENDIF
       ENDIF
     ENDDO
@@ -212,7 +212,7 @@ IF (NUMP > 0.AND. MYMS(1) == 0) THEN
     PSPT(JLEV,NASM0(0))=STTEM(MYLEVS(JLEV))
     IF( YQ%LSP )THEN
       PSPGFL(JLEV,NASM0(0),YQ%MPSP)=ZQMIN+ (ZQMAX-ZQMIN)*&
-       &MAX(_ZERO_,REAL(2*MYLEVS(JLEV),JPRB)/REAL(NFLEVG,JPRB)-_ONE_)
+       & MAX(0.0_JPRB,REAL(2*MYLEVS(JLEV),JPRB)/REAL(NFLEVG,JPRB)-1.0_JPRB)  
     ENDIF
   ENDDO
 ENDIF
@@ -220,14 +220,14 @@ ENDIF
 ! DEFINE OROGRAPHY
 
 IF( LDINOR )THEN
-  PSPOR(:)=_ZERO_
+  PSPOR(:)=0.0_JPRB
   DO JMLOC=1,NUMP
     IM = MYMS(JMLOC)
     DO JN=IM,NSMAX
       ISP = NASM0(IM)+(JN-IM)*2
       PSPOR(ISP)=1.E-05_JPRB * IM * JN  /  REAL(NSMAX*NSMAX,JPRB)
       IF (IM  /=  0) THEN
-        PSPOR(ISP+1)=_ZERO_
+        PSPOR(ISP+1)=0.0_JPRB
       ENDIF
     ENDDO
   ENDDO
@@ -237,9 +237,7 @@ IF( LDINOR )THEN
   LDSPOR=.TRUE.
 ENDIF
 
-
-
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUSPECG1',1,ZHOOK_HANDLE)
 END SUBROUTINE SUSPECG1

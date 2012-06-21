@@ -5,12 +5,12 @@ SUBROUTINE CAVODK
 !****   auteur : Ph.Caille 02/92
 !****-------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIMO  , ONLY : NOBTOT
 USE YOMDB
 USE YOMCOCTP , ONLY : NSATEM
-
 
 #ifdef DOC
 !*** But : controle de la qualite des observations
@@ -37,8 +37,7 @@ USE YOMCOCTP , ONLY : NSATEM
 
 IMPLICIT NONE
 
-!     LOCAL INTEGER PARAMETERS
-INTEGER_M :: JPOB1,JPOB2,JPOB3
+INTEGER(KIND=JPIM) :: JPOB1,JPOB2,JPOB3
 
 PARAMETER ( JPOB1 = 3 , JPOB2 = 2 , JPOB3 = 8 )
 
@@ -48,22 +47,24 @@ PARAMETER ( JPOB1 = 3 , JPOB2 = 2 , JPOB3 = 8 )
 !   pour IOBODY: numero de variable VNM, flag d'analyse FLG;
 !   pour ZOBODY: FGE, RBPIO, PRL, RBOE, OER, RER, OMF, FGC2.
 
-REAL_B,ALLOCATABLE :: ZOBHDR(:,:),ZOBODY(:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZOBHDR(:,:),ZOBODY(:,:)
 
-INTEGER_M,ALLOCATABLE :: ILNKH2B(:),IOBODY(:,:)
+INTEGER(KIND=JPIM),ALLOCATABLE :: ILNKH2B(:),IOBODY(:,:)
 
-INTEGER_M :: ITYP(NOBTOT)
-INTEGER_M :: INDSIZ(3)
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IRET,INFO(1),IPRE,IWAG,JOBS
+INTEGER(KIND=JPIM) :: ITYP(NOBTOT)
+INTEGER(KIND=JPIM) :: INDSIZ(3)
+INTEGER(KIND=JPIM) :: IRET,INFO(1),IPRE,IWAG,JOBS
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZINFO(1) 
+REAL(KIND=JPRB) :: ZINFO(1) 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 END INTERFACE
+
+#include "caratk.intfb.h"
+#include "carnak.intfb.h"
 
 #include "openmp_obs.h"
 
@@ -71,6 +72,7 @@ END INTERFACE
 !**  - 1 -  INITIALISATIONS DIVERSES
 !**         ------------------------
 
+IF (LHOOK) CALL DR_HOOK('CAVODK',0,ZHOOK_HANDLE)
 CALL CARATK
 
 !**---------------------------------------------------------------------
@@ -137,5 +139,5 @@ DEALLOCATE(IOBODY)
 DEALLOCATE(ZOBODY)
 
 !**---------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CAVODK',1,ZHOOK_HANDLE)
 END SUBROUTINE CAVODK

@@ -1,7 +1,8 @@
 SUBROUTINE putdb(cdretr, kversion, kret, &
-                  kinfo, kinfolen, pinfo, kpinfolen)
+ & kinfo, kinfolen, pinfo, kpinfolen) 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE yomdb
 USE odbshared, only : db_trace
@@ -16,28 +17,30 @@ INTERFACE
 END INTERFACE
 
 character(len=*),   intent(in) :: cdretr
-INTEGER_M      ,    intent(in) :: kversion
-INTEGER_M      , intent(inout) :: kret
-INTEGER_M         , intent(in) :: kinfolen, kpinfolen
-INTEGER_M      , intent(inout) :: kinfo(kinfolen)
-REAL_B         , intent(inout) :: pinfo(kpinfolen)
+INTEGER(KIND=JPIM)      ,    intent(in) :: kversion
+INTEGER(KIND=JPIM)      , intent(inout) :: kret
+INTEGER(KIND=JPIM)         , intent(in) :: kinfolen, kpinfolen
+INTEGER(KIND=JPIM)      , intent(inout) :: kinfo(kinfolen)
+REAL(KIND=JPRB)         , intent(inout) :: pinfo(kpinfolen)
 
-character(len=80) clinfo
-INTEGER_M :: ihandle
-INTEGER_M :: infotrace(10)
-INTEGER_M :: rc, idctx
+character(len=80) ::  clinfo
+INTEGER(KIND=JPIM) :: ihandle
+INTEGER(KIND=JPIM) :: infotrace(10)
+INTEGER(KIND=JPIM) :: rc, idctx
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 
 !$OMP CRITICAL
 
+IF (LHOOK) CALL DR_HOOK('PUTDB',0,ZHOOK_HANDLE)
 ihandle = getactivedb()
 
 if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
   write(0,'(i4,a,i2,a,i5,a,i12)') &
-      ODBMP_myproc, &
-      '> PUTDB[it#',it,'](retr='//trim(cdretr)//', vers=',kversion, &
-      ', db='//trim(COPENDB(NACTIVEDB))//')::retcode=',kret
+   & ODBMP_myproc, &
+   & '> PUTDB[it#',it,'](retr='//trim(cdretr)//', vers=',kversion, &
+   & ', db='//trim(COPENDB(NACTIVEDB))//')::retcode=',kret 
 endif
 
 idctx = -1
@@ -57,8 +60,8 @@ endif
 
 if (CACTIVERETR /= cdretr) then
   CALL abortdb('PUTDB', &
-       'Wrong retrieval "'//trim(cdretr)//'". Expecting "'//&
-       trim(CACTIVERETR)//'"',-1)
+   & 'Wrong retrieval "'//trim(cdretr)//'". Expecting "'//&
+   & trim(CACTIVERETR)//'"',-1) 
 endif
 
 !-- Get context id for the current (database,retrieval,version)-triplet
@@ -66,10 +69,10 @@ CALL ctxid(COPENDB(NACTIVEDB), cdretr, kversion, idctx, rc)
 
 if (rc < 0) then
   CALL abortdb('PUTDB', &
-               'Unable to obtain context id for '// &
-               'retrieval="'//trim(cdretr)//'",'// &
-               'database="'//trim(COPENDB(NACTIVEDB))//'"', &
-               kversion)
+   & 'Unable to obtain context id for '// &
+   & 'retrieval="'//trim(cdretr)//'",'// &
+   & 'database="'//trim(COPENDB(NACTIVEDB))//'"', &
+   & kversion) 
 endif
 
 CALL ctxputdb(ihandle, idctx, kret)
@@ -86,16 +89,17 @@ if (db_trace) then
   CALL codb_trace(ihandle,0,clinfo,infotrace,3)
 endif
 
- 9999 continue
+9999 continue
 
 CALL unsetpoolmaskdb(ihandle, idctx)
 
 if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
   write(0,'(i4,a,i2,a,i5,a,i8)') &
-      ODBMP_myproc, &
-      '< PUTDB[it#',it,'](retr='//trim(cdretr)//', vers=',kversion, &
-      ', db='//trim(COPENDB(NACTIVEDB))//')::retcode=',kret
+   & ODBMP_myproc, &
+   & '< PUTDB[it#',it,'](retr='//trim(cdretr)//', vers=',kversion, &
+   & ', db='//trim(COPENDB(NACTIVEDB))//')::retcode=',kret 
 endif
+IF (LHOOK) CALL DR_HOOK('PUTDB',1,ZHOOK_HANDLE)
 
 !$OMP END CRITICAL
 

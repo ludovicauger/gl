@@ -34,37 +34,44 @@ SUBROUTINE OBSV(CDOBJOB)
 !     D.   Dent  :     97-10-02 replace SECOND and TIMEF with USER_CLOCK
 !     F. Veerse :      97-12-04 No call to SUOBAREA at low-resolution
 !                               for DMN 4D-Var
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !----------------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE PARDIMO  , ONLY : JPXVAR
 USE YOMDIMO  , ONLY : NACTIM   ,NOBTOT
-USE YOMLUN   , ONLY : NULOUT   ,NULUSR2  ,NULERR
-USE YOMCT0   , ONLY : NCONF    ,LCANARI  ,LSCREEN  ,LOBSC1   ,LOBSREF  ,NSTOP
+USE YOMLUN   , ONLY : NULOUT   
+USE YOMCT0   , ONLY : NCONF    ,LCANARI  ,LSCREEN  ,LOBSC1   ,LOBSREF  
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCOSJO , ONLY : LTC
-USE YOMECTAB , ONLY : NOOPOT   ,NTSLTOB  ,NTSLOTNO ,NTSLTOBOFF
+USE YOMECTAB , ONLY :    NTSLTOB  ,NTSLOTNO ,NTSLTOBOFF
 USE YOMOBSET , ONLY : NSETOT
 USE YOMVAR   , ONLY : NSIM4D   ,NDIAG    ,NSIM4DL
 USE YOMOBS   , ONLY : LOBCLN
-USE YOMMP    , ONLY : MYPROC
-
 IMPLICIT NONE
 
 INTERFACE
 #include "user_clock.h"
 END INTERFACE
 
-CHARACTER*2,INTENT(IN) :: CDOBJOB
-EXTERNAL TASKOB
-INTEGER_M :: JSET,IOBTOT,IOFFTOT
+#include "blackcln.intfb.h"
+#include "castor.intfb.h"
+#include "comtc.intfb.h"
+#include "ecset.intfb.h"
+#include "prtgom.intfb.h"
+#include "taskob.intfb.h"
+
+CHARACTER(LEN=2)  ,INTENT(IN)    :: CDOBJOB 
+INTEGER(KIND=JPIM) :: JSET,IOBTOT,IOFFTOT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*    ------------------------------------------------------------------
 !*    0. SET UP TO 0. THE LOCAL ARRAY CONTAINING THE COST FUNCTION
 !*       FOR EACH SEPARATE TASK AND SOME ADDITONAL POINTERS
 !        ---------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('OBSV',0,ZHOOK_HANDLE)
 WRITE(NULOUT,*) ' START JO COMPUTATIONS   config=',CDOBJOB
 
 CALL GSTATS(40,0)
@@ -131,10 +138,10 @@ ENDIF
 !!mf &         ,MYPROC,ZTIME,(NOOPOT(J),J=1,10)
 
 IF((NCONF/100 == 1 .OR. LSCREEN) .AND. NDIAG /= 0 .AND. &
- & (NSIM4D == 0 .OR. NSIM4D == NSIM4DL) ) THEN
+   & (NSIM4D == 0 .OR. NSIM4D == NSIM4DL) ) THEN  
   CALL PRTGOM(1,NSETOT)
 ENDIF
 
 !     ------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('OBSV',1,ZHOOK_HANDLE)
 END SUBROUTINE OBSV

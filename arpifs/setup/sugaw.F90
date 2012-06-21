@@ -1,7 +1,8 @@
-SUBROUTINE SUGAW(KULOUT,KN,PL,DDL,PW)
+SUBROUTINE SUGAW(KULOUT,KN,PL,P_DDL,PW)
 
-#include "tsmbkind.h"
-#include "hugekind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND2  ,ONLY : JPRH
 
 USE YOMCST   , ONLY : RPI
 USE YOMCT0   , ONLY : NPRINTLEV
@@ -63,44 +64,42 @@ USE YOMCT0   , ONLY : NPRINTLEV
 !        Philippe Courtier : 92-12-19 Multitasking
 !        Ryad El Khatib    : 94-04-20 Remove unused comdecks pardim and yomdim
 !        Mats Hamrud       : 94-08-12 Printing level
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KN 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PL(KN) 
+REAL(KIND=JPRH)   ,INTENT(INOUT) :: P_DDL(KN) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PW(KN) 
+REAL(KIND=JPRB) :: ZLI(KN),ZT(KN)
+REAL(KIND=JPRB) :: ZREG(KN),ZMOD(KN),ZM(KN),ZR(KN)
+INTEGER(KIND=JPIM) :: ITER(KN)
+INTEGER(KIND=JPIM) :: IALLOW, INS2, ISYM, JGL
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KN
-INTEGER_M :: KULOUT
+REAL(KIND=JPRB) :: Z, ZEPS, ZPI
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
-REAL_B :: PL(KN),PW(KN)
-REAL_B :: ZLI(KN),ZT(KN)
-REAL_H :: DDL(KN)
-REAL_B :: ZREG(KN),ZMOD(KN),ZM(KN),ZR(KN)
-INTEGER_M :: ITER(KN)
-REAL_B :: ZD(KN),ZE(KN),ZZ(KN,KN)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IALLOW, INS2, ISYM, JGL, JROC
-
-!     LOCAL REAL SCALARS
-REAL_B :: Z, ZEPS, ZPI
+#include "abor1.intfb.h"
+#include "gawlm.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       1. Initialization.
 !           ---------------
 
+IF (LHOOK) CALL DR_HOOK('SUGAW',0,ZHOOK_HANDLE)
 ZPI=RPI
 INS2=KN/2+MOD(KN,2)
-
 
 !*       1.1 Find first approximation of the roots of the
 !           Legendre polynomial of degree KN.
 DO JGL=1,INS2
   Z=REAL(4*JGL-1,JPRB)*ZPI/REAL(4*KN+2,JPRB)
-  PL(JGL)=COS(Z+_ONE_/(TAN(Z)*REAL(8*KN**2,JPRB)))
+  PL(JGL)=COS(Z+1.0_JPRB/(TAN(Z)*REAL(8*KN**2,JPRB)))
   ZREG(JGL)=COS(Z)
   ZLI(JGL)=PL(JGL)
 ENDDO
@@ -138,16 +137,15 @@ ENDDO
 !*      2. Computes roots and weights.
 !          ---------------------------
 
-
 ZEPS=EPSILON(Z)
-CALL GAWLM(PL,DDL,PW,ZEPS,KN,ITER,ZMOD)
+CALL GAWLM(PL,P_DDL,PW,ZEPS,KN,ITER,ZMOD)
 
 !DIR$ IVDEP
 !OCL NOVREC
 DO JGL=1,KN/2
   ISYM=KN-JGL+1
   PL(ISYM)=-PL(JGL)
-  DDL(ISYM)=-DDL(JGL)
+  P_DDL(ISYM)=-P_DDL(JGL)
   PW(ISYM)=PW(JGL)
 ENDDO
 
@@ -170,25 +168,25 @@ DO JGL=1,INS2
     IF(KULOUT /= -999)THEN
       WRITE(UNIT=KULOUT,FMT='('' CONVERGENCE FAILED IN SUGAW '')')
       WRITE(UNIT=KULOUT,FMT='('' ALLOWED : '',I4,''&
-       &NECESSARY : '',&
-       &I4)')IALLOW,ITER(JGL)
+       & NECESSARY : '',&
+       & I4)')IALLOW,ITER(JGL)  
     ENDIF
     CALL ABOR1(' FAILURE IN SUGAW ')
   ENDIF
 
   IF(KULOUT /= -999.AND.NPRINTLEV >= 1)THEN
     WRITE(UNIT=KULOUT,FMT=&
-     &'('' ROW ='',I4,'' ITERATIONS='',I4,'' ROOT='',F30.20,&
-     &'' WEIGHT='',F30.20,'' MODIF :'',E8.2)')JGL,ITER(JGL),PL(JGL)&
-     &,PW(JGL),PL(JGL)-ZLI(JGL)
+     & '('' ROW ='',I4,'' ITERATIONS='',I4,'' ROOT='',F30.20,&
+     & '' WEIGHT='',F30.20,'' MODIF :'',E8.2)')JGL,ITER(JGL),PL(JGL)&
+     & ,PW(JGL),PL(JGL)-ZLI(JGL)  
     WRITE(UNIT=KULOUT,FMT=&
-     &'(10X,'' LAST INC. : '',E8.2,'' MODIF IN M : '',F10.3,&
-     &'' FROM THE REGULAR GRID : '',F10.3,'' COLAT '',F10.3)')&
-     &ZMOD(JGL),ZM(JGL),ZR(JGL),ZT(JGL)
+     & '(10X,'' LAST INC. : '',E8.2,'' MODIF IN M : '',F10.3,&
+     & '' FROM THE REGULAR GRID : '',F10.3,'' COLAT '',F10.3)')&
+     & ZMOD(JGL),ZM(JGL),ZR(JGL),ZT(JGL)  
   ENDIF
 ENDDO
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUGAW',1,ZHOOK_HANDLE)
 END SUBROUTINE SUGAW

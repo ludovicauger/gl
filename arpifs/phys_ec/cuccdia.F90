@@ -1,9 +1,8 @@
 SUBROUTINE CUCCDIA &
-  &(  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
-  &,  KSTEP,    KCBOT,    KCTOP &
-  &,  LDCUM,    PQU,      PLU,      PMFU,     PRAIN &
-  &,  PARPRC,   KTOPC,    KBASEC                   )
-
+ & (  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+ & KSTEP,    KCBOT,    KCTOP,&
+ & LDCUM,    PQU,      PLU,      PMFU,     PRAIN,&
+ & PARPRC,   KTOPC,    KBASEC                   )  
 
 !**** *CUCCDIA*- UPDATES PRECIPITAION, CLOUD BASE AND CLOUD TOP
 !                FOR DIAGNOSTIC SCHEME FOR CONVECTIVE CLOUDS
@@ -47,60 +46,49 @@ SUBROUTINE CUCCDIA &
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOEPHY   , ONLY : LECUMF   ,LERADI
 USE YOERAD   , ONLY : NRADFR
 USE YOEPHLI  , ONLY : LPHYLIN
 
-
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KLEV
-INTEGER_M :: KLON
-INTEGER_M :: KSTEP
-INTEGER_M :: KTDIA
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCBOT(KLON) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCTOP(KLON) 
+LOGICAL           ,INTENT(IN)    :: LDCUM(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQU(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLU(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMFU(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRAIN(KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PARPRC(KLON) 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KTOPC(KLON) 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KBASEC(KLON) 
 !     ------------------------------------------------------------------
 
+INTEGER(KIND=JPIM) :: IKB, IKT, JL
 
-REAL_B ::     PQU(KLON,KLEV),         PLU(KLON,KLEV),&
-         &PMFU(KLON,KLEV),        PRAIN(KLON)   
-INTEGER_M ::  KCBOT(KLON),            KCTOP(KLON)
-LOGICAL  LDCUM(KLON)
-
-REAL_B ::     PARPRC(KLON)
-INTEGER_M ::  KTOPC(KLON),            KBASEC(KLON)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IKB, IKT, JL
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZDMFQ, ZNORMR
-
-
-
-
+REAL(KIND=JPRB) :: ZDMFQ, ZNORMR
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !---------------------------------------------------------------------
 
 !*    1.0          STORE CLOUD PARAMETERS FOR RADIATION CALCULATION
 !                  -----------------------------------------------
 
-
-
 !********************************
+IF (LHOOK) CALL DR_HOOK('CUCCDIA',0,ZHOOK_HANDLE)
 IF (.NOT.LPHYLIN.AND.NRADFR /= 1) THEN
 !********************************      
   IF(LECUMF.AND.LERADI.AND.MOD(KSTEP+1,NRADFR) /= 0) THEN
-    ZNORMR=_ONE_/REAL(MAX(NRADFR-1,1),JPRB)
+    ZNORMR=1.0_JPRB/REAL(MAX(NRADFR-1,1),JPRB)
 !DIR$ IVDEP
 !OCL NOVREC
     DO JL=KIDIA,KFDIA
@@ -111,8 +99,8 @@ IF (.NOT.LPHYLIN.AND.NRADFR /= 1) THEN
         IKB=KCBOT(JL)
         IKT=KCTOP(JL)
         ZDMFQ=PMFU(JL,IKB)*MAX(PQU(JL,IKB)+PLU(JL,IKB)-PQU(JL,&
-         &IKT),&
-         &PQU(JL,IKB)*0.05_JPRB)
+         & IKT),&
+         & PQU(JL,IKB)*0.05_JPRB)  
         PARPRC(JL)=PARPRC(JL)+MAX(ZDMFQ,PRAIN(JL))*ZNORMR
       ENDIF
     ENDDO
@@ -131,8 +119,8 @@ ELSE
         IKB=KCBOT(JL)
         IKT=KCTOP(JL)
         ZDMFQ=PMFU(JL,IKB)*MAX(PQU(JL,IKB)+PLU(JL,IKB)-PQU(JL,&
-         &IKT),&
-         &PQU(JL,IKB)*0.05_JPRB)
+         & IKT),&
+         & PQU(JL,IKB)*0.05_JPRB)  
         PARPRC(JL)=MAX(ZDMFQ,PRAIN(JL))
       ENDIF
     ENDDO
@@ -141,5 +129,5 @@ ELSE
 ENDIF
 !********************************      
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CUCCDIA',1,ZHOOK_HANDLE)
 END SUBROUTINE CUCCDIA

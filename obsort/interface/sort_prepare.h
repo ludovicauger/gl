@@ -4,16 +4,16 @@ SUBROUTINE sort_prepare(     &
     &cmanobs,&
     &obs, dim1_obs, k_obs, global_nobs)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in) ::&
+INTEGER(KIND=JPIM), intent(in) ::&
     &log_io,&
     &cmalength, cmanobs,&
     &dim1_obs, global_nobs
-REAL_B,    intent(in) ::  CMA_INPUT_ARRAY(:)
-INTEGER_M, intent(in) ::  CMA_INPUT_PTR(:)
-INTEGER_M, intent(out)::  obs(dim1_obs, global_nobs)
-INTEGER_M, intent(in) ::  k_obs
+REAL(KIND=JPRB),    intent(in) ::  CMA_INPUT_ARRAY(:)
+INTEGER(KIND=JPIM), intent(in) ::  CMA_INPUT_PTR(:)
+INTEGER(KIND=JPIM), intent(out)::  obs(dim1_obs, global_nobs)
+INTEGER(KIND=JPIM), intent(in) ::  k_obs
 END SUBROUTINE sort_prepare

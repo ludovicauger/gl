@@ -25,7 +25,7 @@ SUBROUTINE SUINOUT
 !-----------------------------------------------------------------------        
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMIOD   , ONLY : NIN      ,NOUT     ,NAMLIS   ,NSTDERR
 USE YOMCIOD  , ONLY : CIN      ,COUT     ,CNAMLIS  ,CSTDERR
@@ -34,7 +34,7 @@ USE YOMMPP   , ONLY : nonparallel
 IMPLICIT NONE
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ilen
+INTEGER(KIND=JPIM) :: ilen
 
 
 !*

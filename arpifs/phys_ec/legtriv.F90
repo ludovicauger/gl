@@ -41,56 +41,50 @@ SUBROUTINE LEGTRIV (PSIN,KCP,KDIM,PALP,KLON)
 !     --------------
 !     J.HAGUE      01/07/03   Vector version of LEGTRI created for bit
 !                             reproducibility
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSIN(KLON) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCP 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PALP(KDIM,KLON) 
+INTEGER(KIND=JPIM) :: IC, ICP, II, IM, IM2, JM1, JN, JL
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KCP
-INTEGER_M :: KDIM
-INTEGER_M :: KLON
-
-!     DUMMY REAL SCALARS
-REAL_B :: PSIN(KLON)
-
-REAL_B :: PALP(KDIM,KLON)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IC, ICP, II, IM, IM2, JM1, JN, JL
-
-!     LOCAL REAL ARRAYS
 !REAL_B :: ZE1
- REAL_B :: ZE1(KCP,KCP)
+REAL(KIND=JPRB) :: ZE1(KCP,KCP)
 !REAL_B :: ZE2
- REAL_B :: ZE2(KCP,KCP)
+REAL(KIND=JPRB) :: ZE2(KCP,KCP)
 
-!     LOCAL REAL SCALARS
-REAL_B :: Z2M, ZCOS, ZF1M, ZF2M, ZM, ZN, ZN2, ZRE1, ZSIN
+REAL(KIND=JPRB) :: Z2M, ZCOS, ZF1M, ZF2M, ZM, ZN, ZN2, ZRE1, ZSIN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*         1.     PRELIMINARY SETTING.
 !                 ----------- --------
 
- ICP=KCP
- IC=ICP-1
- DO JM1=1,ICP
-   IM=JM1-1
-   ZM=IM
-   Z2M=ZM+ZM
-   ZRE1=SQRT(Z2M+3._JPRB)
-   IM2=IM+2
-   ZE1(IM2-1,JM1)=_ONE_/ZRE1
-   DO JN=IM2,IC
-     ZN=JN
-     ZN2=ZN**2
-     ZE2(JN,JM1)=SQRT((4._JPRB*ZN2-_ONE_)/(ZN2-ZM**2))
-     ZE1(JN,JM1)=_ONE_/ZE2(JN,JM1)
-   ENDDO
- ENDDO
+IF (LHOOK) CALL DR_HOOK('LEGTRIV',0,ZHOOK_HANDLE)
+ICP=KCP
+IC=ICP-1
+DO JM1=1,ICP
+  IM=JM1-1
+  ZM=IM
+  Z2M=ZM+ZM
+  ZRE1=SQRT(Z2M+3._JPRB)
+  IM2=IM+2
+  ZE1(IM2-1,JM1)=1.0_JPRB/ZRE1
+  DO JN=IM2,IC
+    ZN=JN
+    ZN2=ZN**2
+    ZE2(JN,JM1)=SQRT((4._JPRB*ZN2-1.0_JPRB)/(ZN2-ZM**2))
+    ZE1(JN,JM1)=1.0_JPRB/ZE2(JN,JM1)
+  ENDDO
+ENDDO
 
 DO JL=1,KLON
 
@@ -102,11 +96,10 @@ DO JL=1,KLON
 !*         2.     COMPUTATIONS.
 !                 -------------
 
-
   IC=ICP-1
-  ZCOS=SQRT(_ONE_-ZSIN**2)
+  ZCOS=SQRT(1.0_JPRB-ZSIN**2)
   II=2
-  PALP(1,JL)=_ONE_
+  PALP(1,JL)=1.0_JPRB
   ZF1M=SQRT(3._JPRB)
   PALP(2,JL)=ZF1M*ZSIN
   DO JM1=1,ICP
@@ -145,9 +138,6 @@ ENDDO
 !*         3.     RETURN.
 !                 -------
 
-
-RETURN
+IF (LHOOK) CALL DR_HOOK('LEGTRIV',1,ZHOOK_HANDLE)
 END SUBROUTINE LEGTRIV
-
-
 

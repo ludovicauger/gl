@@ -1,7 +1,6 @@
 MODULE YOERRTO11
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -12,14 +11,14 @@ SAVE
 !     BAND 11:  1480-1800 cm-1 (low - H2O; high - H2O)
 !     -----------------------------------------------------------------
 
-INTEGER_M, PARAMETER :: NO11 = 16
+INTEGER(KIND=JPIM), PARAMETER :: NO11 = 16
 
-REAL_B , DIMENSION(NO11) :: FRACREFAO
-REAL_B , DIMENSION(NO11) :: FRACREFBO
+REAL(KIND=JPRB) , DIMENSION(NO11) :: FRACREFAO
+REAL(KIND=JPRB) , DIMENSION(NO11) :: FRACREFBO
 
-REAL_B :: KAO(5,13,NO11)
-REAL_B :: KBO(5,13:59,NO11)
-REAL_B :: SELFREFO(10,NO11)
+REAL(KIND=JPRB) :: KAO(5,13,NO11)
+REAL(KIND=JPRB) :: KBO(5,13:59,NO11)
+REAL(KIND=JPRB) :: SELFREFO(10,NO11)
 
 !     -----------------------------------------------------------------
 !        * E.C.M.W.F. PHYSICS PACKAGE *

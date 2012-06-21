@@ -51,33 +51,30 @@ SUBROUTINE EDFI1(KDFITYP,KSTDFI,PSTEP,KSTDFIA,PSTEPA,LDIFH)
 !        Modified 95-06-06 by L.Isaksen : Reordering of spectral arrays
 !        D.Giard, J.Latour : 96-09-20 spectral arrays are no longer arguments 
 !        D. Giard : 98-01-29 LDIFH as argument
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KDFITYP
-INTEGER_M :: KSTDFI
-INTEGER_M :: KSTDFIA
-
-!     DUMMY LOGICAL SCALARS
-LOGICAL LDIFH
-
-!     DUMMY REAL SCALARS
-REAL_B :: PSTEP
-REAL_B :: PSTEPA
-
-
-
-!     LOCAL LOGICAL SCALARS
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDFITYP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTDFI 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTEP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTDFIA 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTEPA 
+LOGICAL           ,INTENT(IN)    :: LDIFH 
 LOGICAL :: LLDCOR, LLDIAB
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "edfi2.intfb.h"
+#include "edfi2mod.intfb.h"
 
 !  First 3 DFI options: (KDFITYP=1...3)
 
+IF (LHOOK) CALL DR_HOOK('EDFI1',0,ZHOOK_HANDLE)
 IF (KDFITYP <= 3) THEN
   LLDIAB=.TRUE.
   IF (KDFITYP == 1) LLDIAB=.FALSE.
@@ -108,8 +105,6 @@ IF (KDFITYP >= 6) THEN
   CALL EDFI2(KDFITYP,LLDIAB,LLDCOR,KSTDFI,PSTEP,KSTDFIA,PSTEPA,LDIFH)
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('EDFI1',1,ZHOOK_HANDLE)
 END SUBROUTINE EDFI1
-
-
 

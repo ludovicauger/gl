@@ -1,6 +1,6 @@
 MODULE YOEOVLP
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -10,7 +10,7 @@ SAVE
 !*     *YOEOVLP* VERTICAL DISTRIBUTION OF CLOUD OVERLAP PARAMETER
 !     ------------------------------------------------------------------
 
-REAL_B,ALLOCATABLE:: RA1OVLP(:)
+REAL(KIND=JPRB),ALLOCATABLE:: RA1OVLP(:)
 
 !     J.-J. MORCRETTE    E.C.M.W.F.     01/02/16
 

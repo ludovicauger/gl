@@ -1,5 +1,5 @@
 :
-#model                version:  20011018
+#model                version:  20031105
 set  -exv
 
 #=======================================================================
@@ -23,19 +23,24 @@ set  -exv
 set  +v
 
 #=======================================================================
+#  Turn off FDB signal handling
+#=======================================================================
+
+export FDB_SIGNALS=no
+
+#=======================================================================
 #  Default values for the script
 #=======================================================================
 
 lsmssig=true
 betavalue=""
 timestep=$TSTEP
+date=$(substring $BASETIME 1  8)
 hour=$(substring $BASETIME 9 10)
 
 run_gfc=${RUN_GFC:-no}
-
-# For VPP we will not write restart files
-# restarts="-4,-48,-96,-144,-192"
 restarts="-1,-9999"
+LMODERR=${LMODERR:=false}
 
 #=======================================================================
 # set up all necessary links to run the wave model  
@@ -69,7 +74,7 @@ if [[ $CLASS = od ]] || [[ $FSFAMILY = @("/fc"|"/sens") ]] ; then
     chnk=""
   fi
 
-  if [[ $CLASS = @(od|e4) ]] ; then
+  if [[ $CLASS = @(od|e4)  ||  $LMAPSOP = true ]] ; then
     nqpl=1
     qpl="133,"
     if [[ $LOZONE = true ]] ; then
@@ -90,9 +95,9 @@ if [[ $CLASS = od ]] || [[ $FSFAMILY = @("/fc"|"/sens") ]] ; then
     npvpl=0
   fi
 
-  if [[ $CLASS = e4 ]] ; then
+  if [[ $CLASS = e4  ||  $LMAPSOP = true ]] ; then
     ERA_extras=true
-    LISENTRPP=false
+    [[ $CLASS = e4 ]]  &&  LISENTRPP=false
     nextra=14
     extras="100,101,102,103,104,105,106,107,108,109,110,111,112,113,"
     neraps=1
@@ -137,7 +142,7 @@ if [[ $CLASS = od ]] || [[ $FSFAMILY = @("/fc"|"/sens") ]] ; then
     mfp3dfv_eps=""
   fi
 
-  nfpphy=$(( 68 + o3gg + wavegg + nerasfc ))
+  nfpphy=$(( 71 + o3gg + wavegg + nerasfc ))
   nfp3dfs=$(( 8 + o3gg + nextra ))
   nfp3dfp=$(( 6 + nqpl + no3pl + npvpl ))
   nfp2df=$((  2 + neraps ))
@@ -151,7 +156,6 @@ if [[ $CLASS = od ]] || [[ $FSFAMILY = @("/fc"|"/sens") ]] ; then
   cat > full_data << EOF
     &NAMFPC
       CFPFMT='MODEL',
-      LFITS=true,
       NFP3DFS=$nfp3dfs,
       MFP3DFS=${extras}130,133,135,138,155,${o3ml}246,247,248,
       NRFP3S=-99,
@@ -164,11 +168,10 @@ if [[ $CLASS = od ]] || [[ $FSFAMILY = @("/fc"|"/sens") ]] ; then
              40000., 30000., 25000., 20000., 15000.,
              10000.,  7000.,  5000.,  3000.,  2000.,
               1000.,${stratlev}
-      LFIT2D=true,
       NFPPHY=$nfpphy,
       MFPPHY  =  31,  32,  33,  34,  35,  
                  36,  37,  38,  39,  40, 
-                 41,  42,  44,  45,  49,  50,
+                 41,  42,  44,  45,  49,  50,  57, 58, 59,
                 128, 129, 136, 137, 139,
                 141, 142, 143, 144, 145,
                 146, 147, ${chnk}
@@ -191,6 +194,48 @@ if [[ $CLASS = od ]] || [[ $FSFAMILY = @("/fc"|"/sens") ]] ; then
       $rfp3th
   /
 EOF
+
+  #no model level pp
+
+  cat > reduced_data << EOF
+    &NAMFPC
+      CFPFMT='MODEL',
+      NFP2DF=$nfp2df,
+      MFP2DF=129,${eraps}152,
+      LFITP=true,
+      NFP3DFP=$nfp3dfp,
+      MFP3DFP=${pvpl}129,130,${qpl}135,138,155,157,${o3pl}
+      RFP3P=100000., 92500., 85000., ${p76list}, 50000.,
+             40000., 30000., 25000., 20000., 15000.,
+             10000.,  7000.,  5000.,  3000.,  2000.,
+              1000.,${stratlev}
+      NFPPHY=$nfpphy,
+      MFPPHY  =  31,  32,  33,  34,  35,
+                 36,  37,  38,  39,  40,
+                 41,  42,  44,  45,  49,  50,  57, 58, 59,
+                128, 129, 136, 137, 139,
+                141, 142, 143, 144, 145,
+                146, 147, ${chnk}
+                151, 159, 164, 165, 166, 167,
+                168, 169, 170, 172, 175,
+                176, 177,
+                178, 179, 180, 181, 182,
+                183, 186, 187,
+                188, 189, 195, 196, 197, 198,
+                201, 202, 205, ${o3sfc}
+                208, 209, 210, 211, ${eraix}
+                235, 236, 238, ${erasn}  243, 244, 245,
+      LFITV=false,
+      NFP3DFV=$nfp3dfv,
+      $mfp3dfv
+      RFP3PV=2E-6,
+      LFITT=$LISENTRPP,
+      NFP3DFT=$nfp3dft,
+      $mfp3dft
+      $rfp3th
+  /
+EOF
+
 fi
 
 #=======================================================================
@@ -205,12 +250,35 @@ if [[ $CLASS = od ]] ; then
   cat > full_data_eps << EOF
    &NAMFPC
     CFPFMT='MODEL',
-    LFITS=false,
+    NFP3DFS=7,
+    MFP3DFS=130,133,135,138,155,246,247,
+    NRFP3S=-99,
+    NFP2DF=2,
+    MFP2DF=129,152,
     LFITP=true,
     NFP3DFP=7,
     MFP3DFP=129,130,133,135,138,155,157,
-    RFP3P=100000., 85000., 70000., 50000., 20000.,
-    LFIT2D=true,
+    RFP3P=100000., 92500., 85000., 70000., 50000., 20000.,
+    NFPPHY=38,
+    MFPPHY = 39,40,41,42,49,129,139,141,142,143,
+             144,145,146,147,151,159,
+             164,165,166,167,168,170,172,
+             176,177,178,179,180,181,183,189,197,198,
+             201,202,235,236,238,
+    LFITV=false,
+    NFP3DFV=$nfp3dfv_eps,
+    $mfp3dfv_eps
+    RFP3PV=2E-6,
+   /
+EOF
+
+  cat > reduced_data_eps << EOF
+   &NAMFPC
+    CFPFMT='MODEL',
+    LFITP=true,
+    NFP3DFP=7,
+    MFP3DFP=129,130,133,135,138,155,157,
+    RFP3P=100000., 92500., 85000., 70000., 50000., 20000.,
     NFPPHY=25,
     MFPPHY = 39,  49,139,141,142,143,
              144,145,146,147,151,159,
@@ -224,42 +292,34 @@ if [[ $CLASS = od ]] ; then
    /
 EOF
 
-  cat > reduced_data_eps << EOF
-   &NAMFPC
-    CFPFMT='MODEL',
-    LFITS =false,
-    LFITP =true,
-    NFP3DFP=3,
-    MFP3DFP=129,130,133,
-    RFP3P  = 85000.,50000.,
-    NFPPHY  = 11,
-    MFPPHY  = 142, 143, 144, 151, 164,
-              165, 166, 167, 168, 201, 202,
-    LFITV=false,
-    NFP3DFV=$nfp3dfv_eps,
-    $mfp3dfv_eps
-    RFP3PV=2E-6,
-   /
-EOF
-
   #---------------------------------------------------------------------
+
+  if [[ $FSFAMILY = "/sens"  ||  $STREAM = MAED ]] ; then
+    dname=reduced_data
+  else
+    dname=full_data
+  fi
 
   if [[ $EPSTYPE = fc && $EPSMEMBER = 0 && $FSFAMILY = @("/mc"|"/assim") ]] || \
      [[ $FSFAMILY = @("/fc"|"/sens") ]] ; then
 
     for Day in 0 1 2 3 4 ; do
       for Hour in 00 03 06 09 12 15 18 21 ; do
-        ln full_data postins/ppt000${Day}${Hour}00
+        if [[ $STREAM = MAED  &&  $Day -eq 0  &&  $Hour -eq 0 ]] ; then
+          ln full_data postins/ppt000${Day}${Hour}00
+        else
+          ln $dname postins/ppt000${Day}${Hour}00
+        fi
       done
     done
 
     for Day in 5 6 7 8 9 ; do
       for Hour in 00 06 12 18 ; do
-        ln full_data postins/ppt000${Day}${Hour}00
+        ln $dname postins/ppt000${Day}${Hour}00
       done
     done
 
-    ln full_data postins/ppt00100000
+    ln $dname postins/ppt00100000
 
     if [[ $EPSMEMBER = 0 && $FSFAMILY = @("/mc"|"/assim") ]] ; then 
       ln full_data postins/ppt00101200
@@ -271,12 +331,33 @@ EOF
   fi
 
   if [[ $EPSMEMBER != 0 && $FSFAMILY = @("/mc"|"/assim") ]] ; then 
-    for Day in 00 01 02 03 04 05 06 07 08 09 10 ; do
-      ln full_data_eps postins/ppt00${Day}1200
-      ln full_data_eps postins/ppt00${Day}0000
-      ln reduced_data_eps postins/ppt00${Day}0600
-      ln reduced_data_eps postins/ppt00${Day}1800
-    done
+    if [[ %PRODUCE_EPS_ML:1% = 1 ]] ; then
+      for Day in 00 01 02 03 04 05 06 ; do
+        ln full_data_eps postins/ppt00${Day}0000
+        ln full_data_eps postins/ppt00${Day}0600
+        ln full_data_eps postins/ppt00${Day}1200
+        ln full_data_eps postins/ppt00${Day}1800
+      done
+      for Day in 07 ; do
+        ln full_data_eps postins/ppt00${Day}0000
+        ln reduced_data_eps postins/ppt00${Day}0600
+        ln reduced_data_eps postins/ppt00${Day}1200
+        ln reduced_data_eps postins/ppt00${Day}1800
+      done
+      for Day in 08 09 10 ; do
+        ln reduced_data_eps postins/ppt00${Day}1200
+        ln reduced_data_eps postins/ppt00${Day}0000
+        ln reduced_data_eps postins/ppt00${Day}0600
+        ln reduced_data_eps postins/ppt00${Day}1800
+      done
+    else
+      for Day in 00 01 02 03 04 05 06 07 08 09 10 ; do
+        ln reduced_data_eps postins/ppt00${Day}0000
+        ln reduced_data_eps postins/ppt00${Day}0600
+        ln reduced_data_eps postins/ppt00${Day}1200
+        ln reduced_data_eps postins/ppt00${Day}1800
+      done
+    fi
   fi
 
   if [[ $EPSTYPE = "fc"   && $FSFAMILY = @("/mc"|"/assim") ]] || \
@@ -319,17 +400,9 @@ EOF
     cat full_data >> namelistfc
   fi
 
-  if [[ $FSFAMILY = "/fc" ]] ; then
+  if [[ $STREAM != "MAED" && $FSFAMILY = "/fc" ]] ; then
     getddh -o nmlsdh
     cat >> namelistfc <nmlsdh
-  fi
-
-  if [[ $STREAM = SCDA ]] ; then
-    cat >> namelistfc << EOF
-      &NAMGRIB
-        NSTREAM=1026,
-      /
-EOF
   fi
 
   if [[ $FSFAMILY = @("/fc"|"/sens") ]] ; then
@@ -380,21 +453,29 @@ if [[ $FSFAMILY = @("/fc"|"/sens") ]] && [[ $CLASS != od ]] ; then
 
 # fixed namelist setup ...
 
-  if [[ $CLASS = e4 ]] ; then
+  if [[ $CLASS = e4  ||  $LMAPSOP = true ]] ; then
     post0="-28,"
     post1="    -3,   -6,   -9,  -12,  -15,  -18,  -21,  -24,  -30,  -36,  -42," 
   elif [[ $IFSMODE = @(3d_inc|3d_skf) ]] ; then
     post0="-23,"
     post1="  -6, -12, -18, -24, -30, -36,"
+  elif [[ $FSFAMILY = "/sens" ]] ; then
+    post0="-26,"
+    post1="  -0,  -3,  -6,  -9, -12, -18, -24, -30, -36,"
   else
-    post0="-25,"
+    post0=-25
     post1="  -3,  -6,  -9, -12, -18, -24, -30, -36,"
+    if [[ $FSFAMILY = "/fc" ]] && [[ $((WINDOW_OFFSET_4D %% 3)) -ne 0 ]]; then
+      post0="$(( post0 - 1))"
+      post1="  -$(( 3*(1 + WINDOW_OFFSET_4D/3) - WINDOW_OFFSET_4D)),$post1"
+    fi
+    post0="$post0,"
   fi
   post2="   -48, -60, -72, -84, -96,-108,-120,-132,"
   post3="  -144,-156,-168,-180,-192,-204,-216,"
   post4="  -228,-240,"
 
-  if [[ $CLASS = e4 ]] ; then
+  if [[ $CLASS = e4  ||  $LMAPSOP = true ]] ; then
     nfrdhfd=1
     ndhfdts="-36,-1,-2,-3,-4,-5,-6,-7,-8,-9,-10,-11,-12,-13,-14,-15,-16,-17,-18,-19,-20,-21,-22,-23,-24,-25,-26,-27,-28,-29,-30,-31,-32,-33,-34,-35,-36"
     nfrdhfz=1
@@ -405,7 +486,7 @@ if [[ $FSFAMILY = @("/fc"|"/sens") ]] && [[ $CLASS != od ]] ; then
     nfrdhfz=1
     ndhfzts=0
   fi
-
+  
   cat > namelistfc << EOF
   &NAMCT0
     LFPOS = true,
@@ -439,34 +520,44 @@ EOF
 # Copy post-processing namelist
 #=======================================================================
 
-  cat >>namelistfc  <full_data
+  if [[ $FSFAMILY = "/sens" ]] ; then
+    cat >>namelistfc  <reduced_data
+  else
+    cat >>namelistfc  <full_data
+  fi
 
-  if [[ $CLASS = e4 && $FSFAMILY = "/fc" ]] ; then
+  if [[ ($CLASS = e4 && $FSFAMILY = "/fc")  ||  $LMAPSOP = true ]] ; then
     cat >> namelistfc <$DATA/an/namddh${hour}
   fi
 
 fi # not od
 
 #=======================================================================
+# Short cut-off stream
+#=======================================================================
+
+if [[ $STREAM = SCDA ]] ; then
+  cat >> namelistfc << EOF
+    &NAMGRIB
+      NSTREAM=1026,
+    /
+EOF
+fi
+
+#=======================================================================
 # Check the initialisation
 #=======================================================================
 
+sensforce=false
+lgpqin=""
 if [[ $FSFAMILY = @("/fc"|"/sens") ]] ; then
-  if [[ -f $WDIR/nmi_required ]] ; then
+  if [[ -f $WDIR/nmi_required ]] || [[ $STREAM = MAED ]] ; then
     cat >> namelistfc << EOF
       &NAMINI
         NEINI=1,
       /
 EOF
 
-    if [[ -f $WDIR/oldtide ]] ; then
-      cat >> namelistfc << EOF
-        &NAMNMI
-          LASSI=.false.,
-          LNMIDB=.true.,
-        /
-EOF
-    fi
   else
     cat >> namelistfc << EOF
     &NAMINI
@@ -477,41 +568,42 @@ EOF
   fi # nmi
 
   if [[ $FSFAMILY = "/sens" ]] ; then
-     cat >> namelistfc << EOF
+    ndiag=$( echo $TASK | cut -c 4-4 )
+    [[ $TASK = fcJ9 ]] && sensforce=true
+    lgpqin="YQ_NL%%LGPINGP=$sensforce,"
+
+    cat >>namelistfc << EOF
       &NAMGRIB
         NLOCGRB=7,
-        NJDIAG=1,
-        NJITER=3,
+        NJDIAG=$ndiag,
+        NJITER=$SENSITER,
         NJDOMAI=2,
       /
+      &NAMSTOPH
+        LFORCENL=$sensforce,
+        NFORCESTART=0,
+        NFORCEEND=48,
+      /
 EOF
-
   fi
 
   if [[ $STREAM = "MAED" ]] ; then
-   cat >> namelistfc << EOF
-   &NAMGRIB
-    NLOCGRB=18,
-    NCONSENSUS = $INIMACONS,
-    NNCEP = $MANNCEP,
-    NMFR = $MANMFR,
-    NDWD = $MANDWD,
-    NUKM = $MANUKM,
-   /
+    cat >> namelistfc << EOF
+      &NAMGRIB
+        NLOCGRB=18,
+        NCONSENSUS = $INIMACONS,
+        NNCEP = $MANNCEP,
+        NMFR = $MANMFR,
+        NDWD = $MANDWD,
+        NUKM = $MANUKM,
+      /
 EOF
-   fi
+  fi
 
 #-----------------------------------------------------------------------
 
-  if [[ $ARCH = fujitsu ]] ; then
-    nproma_m=2047
-    nproma_r=1023
-    mp_type=1
-  else
-    nproma_m=40
-    nproma_r=40
-    mp_type=2
-  fi
+  nproma_m=-24
+  nproma_r=-24
   lsplit=true
 
   nfldout=0
@@ -530,11 +622,13 @@ EOF
 
   if [[ $OBPATH = era40 ]] ; then
     radpar="NRADFR=-1,"
+  elif [[ $STREAM = "MAED" ]] ; then
+    radpar=""
   else
     radpar="LERAD1H=true,NLNGR1H=$PERIOD_4D,"
   fi
 
-  if [[ $CLASS = e4 ]] ; then
+  if [[ $CLASS = e4  ||  $LMAPSOP = true ]] ; then
     cat >> namelistfc << EOF
       &NAMDPHY
         NVEXTR=$nextra,
@@ -557,6 +651,7 @@ EOF
        ciosurf='$WDIR/surf',
        cioddhrf='$WDIR/ddhrf',
        cioguarf='$WDIR/guarf',
+       ciogxtrarf='$WDIR/gxtrarf',
     /
     &NAMRES
        NFRRES=1,
@@ -564,9 +659,12 @@ EOF
     /
     &NAMDIM
       NPROMA=$nproma_m,
-      LGPO3=$LOZONE,
-      LSPO3=false,
     /
+    &NAMGFL
+      $lgpqin
+      YO3_NL%%LGP=$LOZONE,
+      YO3_NL%%LSP=false,
+    /    
     &NAERAD
       NRPROMA=$nproma_r,
       LECO2VAR=$leco2var,
@@ -575,9 +673,10 @@ EOF
     &NAMPAR0
       NPROC=$NPES,
       NOUTPUT=1,
-      MP_TYPE=$mp_type,
-      MBX_SIZE=$VPP_MBX_SIZE,
+      MP_TYPE=$MPP_TYPE,
+      MBX_SIZE=$MBX_SIZE,
       LSTATS=true,
+      LSYNCSTATS=.false.,
     /
     &NAMPAR1
       LSPLIT=$lsplit,
@@ -644,12 +743,21 @@ EOF
 
 fi # fsfamily = /fc or /sens
 
+eps_nrproma=48
+eps_nproma=48
+
 #################general forecast################
 if [[ $FSFAMILY = "/gfc" ]] || \
    [[ $FSFAMILY = "/fc" && $run_gfc = yes ]] ; then
-  cat > namelistfc << \++end++
+  if [[ $STREAM = MAED ]] ; then
+    cat > namelistfc << ++end++
+%include <ifsnam.eps_fc.h>
+++end++
+  else
+    cat > namelistfc << ++end++
 %include <ifsnam.fc.h>
 ++end++
+  fi
 
 fi
 
@@ -662,8 +770,9 @@ if [[ $FSFAMILY = "/mc" ]] || [[ $FSFAMILY = "/assim" ]] ; then
 %include <ifsnam.eps_sv.h>
 ++end++
 
-    if [ -f $SCRATCH/target${EXPVER}${BASETIME}${EPSSVNUM} ] ; then
-      cp $SCRATCH/target${EXPVER}${BASETIME}${EPSSVNUM} target
+    if [ -f $WDIR/target${EXPVER}${BASETIME}${EPSSVNUM} ] ; then
+      /bin/rm -f target
+      cp $WDIR/target${EXPVER}${BASETIME}${EPSSVNUM} target
       target=`cat target`
       echo $target
       zalat1=`echo $target | cut -c 1-6`
@@ -681,8 +790,7 @@ if [[ $FSFAMILY = "/mc" ]] || [[ $FSFAMILY = "/assim" ]] ; then
       cat namelistfc | sed -e 's/ALON3=360./'ALON3=$zalon3'/' > new
       mv new namelistfc
     else
-      echo "WARNING: SV target files on $SCRATCH not found"
-      [[ -d $SCRATCH ]] || { echo "$SCRATCH not visible" ; exit 1 ; }
+      echo "WARNING: SV target files on $WDIR not found"
     fi
 
     if [ $EPSSVDIAB = true ] || [ $EPSTROP = 1 ] ; then
@@ -718,7 +826,7 @@ if [[ $FSFAMILY = "/mc" ]] || [[ $FSFAMILY = "/assim" ]] ; then
           NITERL=70,
           LEVOLC=${levo},
           NEIGEVO=35,
-          XKAPA=0.05,
+          XKAPA=0.05, XMIN_RITZ=1.0,
           LOCNORM=true,
           ALAT1=90.,
           ALON1=0.,
@@ -738,7 +846,7 @@ if [[ $FSFAMILY = "/mc" ]] || [[ $FSFAMILY = "/assim" ]] ; then
           NITERL=60,
           LEVOLC=${levo},
           NEIGEVO=25,
-          XKAPA=0.10,
+          XKAPA=0.10, XMIN_RITZ=1.0,
           LOCNORM=true,
           ALAT1=-30.,
           ALON1=0.,
@@ -758,7 +866,7 @@ if [[ $FSFAMILY = "/mc" ]] || [[ $FSFAMILY = "/assim" ]] ; then
           NITERL=20,
           LEVOLC=${levo},
           NEIGEVO=0,
-          XKAPA=0.20,
+          XKAPA=0.20,XMIN_RITZ=0.1,
           LOCNORM=true,
           ALAT1=${zalat1},
           ALON1=${zalon1},
@@ -819,12 +927,28 @@ if [[ $FSFAMILY = "/sens" ]] ; then
   mv new namelistfc
 fi
 
-cat $XDATA/ifs/namelist_$IFS_CYCLE >> namelistfc
+#=======================================================================
+# Model error calculated in analysis
+#=======================================================================
+
+if [[ $LMODERR = true && $FAMILY != */make/* ]] ; then
+  eval res_inc='$'RESOLINC_$((MXUP_TRAJ - 1))
+  cat >> namelistfc << ++end++
+  &NAMVAR
+    LMODERR=.true.,
+  /
+  &NAMMODERR
+    NSERR=$res_inc,
+  /
+++end++
+fi
+
+cat $DATA/ifs/namelist_$IFS_CYCLE >> namelistfc
 if [[ $CLASS = od ]] ; then
-  cat $XDATA/ifs/namelist_$IFS_CYCLE >> full_data
-  cat $XDATA/ifs/namelist_$IFS_CYCLE >> reduced_data
-  cat $XDATA/ifs/namelist_$IFS_CYCLE >> full_data_eps
-  cat $XDATA/ifs/namelist_$IFS_CYCLE >> reduced_data_eps
+  cat $DATA/ifs/namelist_$IFS_CYCLE >> full_data
+  cat $DATA/ifs/namelist_$IFS_CYCLE >> reduced_data
+  cat $DATA/ifs/namelist_$IFS_CYCLE >> full_data_eps
+  cat $DATA/ifs/namelist_$IFS_CYCLE >> reduced_data_eps
 fi
 
 ln -s namelistfc fort.4
@@ -847,18 +971,6 @@ if [ $FSFAMILY = "/mc" ] || [ $FSFAMILY = "/assim" ] ; then
     ln -s  $WDIR/ggsfc$ext ICMGG${EXPVER}IMIN
     ln -s $WDIR/ggml$ext   ICMGG${EXPVER}INIUA
 
-    if [[ $CLASS = od ]] ; then 
-      i=1
-      while [[ $i -le $NPES ]] ; do
-        num=$i
-        [[ $i -lt 100 ]] && num=0$i
-        [[ $i -lt 10 ]] && num=00$i
-        ln -s $MRFSDIR/lczwrk$num lczwrk$num
-        # prealloc $alloc:5Mb lczwrk$num || :
-        i=$((i + 1))
-      done
-    fi
-
   else
     set -A name ICMSH${EXPVER}INIT ICMGG${EXPVER}INIT ICMGG${EXPVER}INIUA
     set -A orig pua${EXPVER}$EPSMEMBER psu${EXPVER}$EPSMEMBER ggml${EPSFCRES}
@@ -868,7 +980,13 @@ if [ $FSFAMILY = "/mc" ] || [ $FSFAMILY = "/assim" ] ; then
   fi
 elif [ $FSFAMILY = "/sens" ] ; then
   set -A name ICMSH${EXPVER}INIT ICMGG${EXPVER}INIT ICMGG${EXPVER}INIUA 
-  set -A origin shJ1 ICMGG${EXPVER}INIT ICMGG${EXPVER}INIUA 
+  [[ $TASK = fcJ9 ]] && sensforce=true
+  if [ $sensforce = true ] ; then
+    set -A origin ICMSH${EXPVER}INIT ICMGG${EXPVER}INIT ICMGG${EXPVER}INIUA
+    ln -s $WDIR/sh${TASK}_f perturb
+  else
+    set -A origin sh$TASK ICMGG${EXPVER}INIT ICMGG${EXPVER}INIUA
+  fi
   for i in 0 1 2 ; do
     ln -s $WDIR/${origin[$i]} ${name[$i]}
   done
@@ -879,13 +997,14 @@ else
   done
 fi
 
-[ -f $WDIR/oldtide ] && ln -s $WDIR/oldtide .
 
 if [[ $LOZONECH = true ]] ; then
   rm -f O3CHEM* 
   ln -s $DATA/climate/$RESOL$GTYPE/O3CHEM* .
 fi
 
+rm -f rtable*
+ln  -s $DATA/ifs/rtable* .
 ulimit -c 0
 
 #-----------------------------------------------------------------------
@@ -909,6 +1028,13 @@ else
   ln -s $WDIR/DHFDL${EXPVER}               DHFDL${EXPVER}
 fi
 
+if [[ $LMODERR = true && $FAMILY != */make/* ]] ; then
+  andir=$(dirname $WDIR)/an
+  rm -f spmoderror
+  [[ -f $andir/spmoderror ]] || exit 1
+  ln -s $andir/spmoderror spmoderror
+fi
+
 #-----------------------------------------------------------------------
 #  Link the IFS output
 #-----------------------------------------------------------------------
@@ -923,29 +1049,48 @@ ln -s $LOGS/NODE.001_01.%TASK%.$SMSTRYNO NODE.001_01
 #  Remove existing references to fdb or touch them if still needed 
 #-----------------------------------------------------------------------
 
-stream1=$FDB_STREAM
-stream2=$FDB_WSTREAM
+if [[ $ARCH = ibm_power4 ]] ; then
+  if [[ ! -f $WDIR/rcf ]] ; then
+    fdb_type=fc
+    fdb_number=off
+    diagn=""
+    if [[ $FDB_STREAM = enfo ]] ; then
+      if [[ $EPSMEMBER = 0 ]] ; then
+        fdb_type=cf
+      else
+        fdb_type=pf
+        fdb_number=$EPSMEMBER
+      fi
+    elif [[ $FDB_STREAM = sens ]] ; then
+      fdb_type=sf
+      diagn="-diagnostic $ndiag"
+    fi
 
-hour=$(substring $BASETIME 9 10)
-fdbdir=${FDB_ROOT}/${CLASS}${stream1}g${EXPVER}$(substring $BASETIME 1 8)
-fdbindex=${FDB_IROOT}/${CLASS}${stream1}g${EXPVER}$(substring $BASETIME 1 8)
-fdbwavedir=${FDB_ROOT}/${CLASS}${stream2}g${EXPVER}$(substring $BASETIME 1 8)
-fdbwaveindex=${FDB_IROOT}/${CLASS}${stream2}g${EXPVER}$(substring $BASETIME 1 8)
+    if [[ $STREAM = MAED ]] ; then
+      orig="-origin $INIORIGIN"
+    else
+      orig=""
+    fi
 
-if [[ $CLASS != od ]] ; then
-  if [[ ! -f $WDIR/rcf ]] && [[ $FSFAMILY = "/gfc" ]] ; then
-    /bin/rm -rf $fdbdir/fc${hour}*
-    /bin/rm -rf $fdbindex/fc${hour}*
-    /bin/rm -rf $fdbwavedir/fc${hour}*
-    /bin/rm -rf $fdbwaveindex/fc${hour}*
-  else
-# fix to avoid fdb cleaning while ensemble is running
-    [ -d $fdbdir ] && touch $fdbdir/* || true
-    [ -d $fdbindex ] && touch $fdbindex/* || true
-    [ -d $fdbwavedir ] && touch $fdbwavedir/* || true
-    [ -d $fdbwaveindex ] && touch $fdbwaveindex/* || true 
+    epstype=${EPSTYPE:=none}
+    if [[ $epstype != sv ]] ; then
+      rmfdb  -f 0  -c $CLASS  -s $FDB_STREAM  -v $EXPVER  $orig \
+             -D $date  -T ${hour}00  -t $fdb_type  $diagn \
+             -N $fdb_number
+
+      if [[ $WAVE = yes ]] ; then
+        rmfdb  -f 0  -c $CLASS  -s $FDB_WSTREAM  -v $EXPVER  $orig \
+               -D $date  -T ${hour}00  -t $fdb_type  -N $fdb_number
+      fi
+    fi
   fi
 fi
+
+#-----------------------------------------------------------------------
+# Enable/Disable heap allocation profiling
+#-----------------------------------------------------------------------
+export EC_PROFILE_HEAP=1  # Enabled
+#export EC_PROFILE_HEAP=0  # Disabled
 
 #-----------------------------------------------------------------------
 #  Run the model
@@ -956,9 +1101,20 @@ fu20bf=4;export fu20bf
 touch core
 chmod -w core
 
-run_parallel $BINS/ifsMASTER -f h%FCLENGTH% -t $timestep -v ecmwf -e $EXPVER \
-            2\>ifs.err \>ifs.log || {
-  banner "FC failed"
+if [[ $STREAM = SCDA ]] ; then
+  bpath=$(dirname $BINS)/$STREAM/bin
+else
+  bpath=$BINS
+fi
+
+run_parallel $bpath/ifsMASTER -f h%FCLENGTH% -t $timestep -v ecmwf -e $EXPVER \
+            2>ifs.err >ifs.log || {
+  xxx=$?
+  if [ $xxx = 30 ]; then
+    banner "FC checkpointed and suspended"
+  else 
+    banner "FC failed"
+  fi
   ls -l
   set +e
   cat NODE.*
@@ -969,7 +1125,11 @@ run_parallel $BINS/ifsMASTER -f h%FCLENGTH% -t $timestep -v ecmwf -e $EXPVER \
   cat ifs.log
   cat ifs.err
   set -e
-  exit 1
+  if [ $xxx = 30 ]; then
+    SMSSTOP
+  else 
+    exit 1
+  fi
 }
 set +x
 echo '                *************************** '
@@ -980,7 +1140,9 @@ echo '                *************************** '
 set -x
 
 typeset -RZ3 node=0
-while [[ $(( node += 1 )) -lt 17 ]] ; do
+count=0
+while [[ $(( count += 1 )) -lt 17 ]] ; do
+  node=$count
   [ -f NODE.${node}_01 ] && cat NODE.${node}_01 
 done
 

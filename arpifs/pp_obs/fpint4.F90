@@ -1,5 +1,5 @@
 SUBROUTINE FPINT4(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDSIZB,KFLDBUF,KFLDOFF,KDER, &
- & KDMP,LDNRST,KBOX,KL0,PW,LDMASK,PBUF,PROW)
+ & KDMP,LDNRST,KBOX,KL0,PW,LDMASK,PBUF,PROW)  
 
 #ifdef DOC
 
@@ -12,11 +12,9 @@ SUBROUTINE FPINT4(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDSIZB,KFLDBUF,KFLDOFF,KDER, &
 !        of fields.
 !        Numbering of the points (I is the interpolation point):
 
-
 !                              1       2        
 !                                 (I)
 !                              3       4        
-
 
 !**   INTERFACE.
 !     ----------
@@ -78,41 +76,51 @@ SUBROUTINE FPINT4(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDSIZB,KFLDBUF,KFLDOFF,KDER, &
 !        ORIGINAL : 98-09-07 from FPINT12
 !       Modified  : 2000-03-01 by  Jaouad Boutahar (Debug bilinear interpolation) 
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     -----------------------------------------------------------------------
-!
+
 #endif
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMSC2   , ONLY : NFPWIDE
 
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN) :: KFIELDS, KFLDSIZB
-INTEGER_M, INTENT(IN) :: KGPST, KGPEND, KFPROMA, KDER(KFIELDS)
-INTEGER_M, INTENT(IN) :: KFLDBUF, KFLDOFF, KBOX(KFPROMA)
-INTEGER_M, INTENT(IN) :: KDMP(KFLDBUF)
-INTEGER_M, INTENT(IN) :: KL0(KFPROMA,NFPWIDE+1)
-LOGICAL,   INTENT(IN) :: LDNRST(KFIELDS), LDMASK(KFIELDS)
-REAL_B,    INTENT(IN) :: PW(KFPROMA,4), PBUF(KFLDSIZB*KFLDBUF)
-
-REAL_B,    INTENT(OUT) :: PROW(KFPROMA,KFIELDS)
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFPROMA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDSIZB 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDBUF 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGPST 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGPEND 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDOFF 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDER(KFIELDS) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDMP(KFLDBUF) 
+LOGICAL           ,INTENT(IN)    :: LDNRST(KFIELDS) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KBOX(KFPROMA) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KFPROMA,NFPWIDE+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PW(KFPROMA,4) 
+LOGICAL           ,INTENT(IN)    :: LDMASK(KFIELDS) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBUF(KFLDSIZB*KFLDBUF) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PROW(KFPROMA,KFIELDS) 
 !     IADD : field index in input buffer.
 !     INRST: location in input buffer of the points with highest weight 
 
-INTEGER_M :: IADD(KFPROMA), INRST(KFPROMA)
-INTEGER_M :: IADDFLD, IMAX0(KFPROMA,1)
+INTEGER(KIND=JPIM) :: IADD(KFPROMA), INRST(KFPROMA)
+INTEGER(KIND=JPIM) :: IADDFLD, IMAX0(KFPROMA,1)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JDER, JF, JI, IPW, IFLDBUF
+INTEGER(KIND=JPIM) :: JDER, JF, JI, IPW, IFLDBUF
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*    1. CHECK DIMENSIONS
 !        ----------------
 
+IF (LHOOK) CALL DR_HOOK('FPINT4',0,ZHOOK_HANDLE)
 IF (NFPWIDE == 3) THEN
   IPW=4
 ELSE
@@ -129,14 +137,14 @@ IF (ANY(LDNRST)) THEN
   ENDDO
   DO JI=KGPST,KGPEND
     SELECT CASE (IMAX0(JI,1))
-      CASE (1)
-        INRST(JI)=KL0(JI,2)+1
-      CASE (2)
-        INRST(JI)=KL0(JI,2)+2
-      CASE (3)
-        INRST(JI)=KL0(JI,3)+1
-      CASE (4)
-        INRST(JI)=KL0(JI,3)+2
+    CASE (1)
+      INRST(JI)=KL0(JI,2)+1
+    CASE (2)
+      INRST(JI)=KL0(JI,2)+2
+    CASE (3)
+      INRST(JI)=KL0(JI,3)+1
+    CASE (4)
+      INRST(JI)=KL0(JI,3)+2
     END SELECT
   ENDDO
 ENDIF
@@ -171,10 +179,10 @@ DO JF = 1, KFIELDS
     IF (.NOT.LDNRST(JF)) THEN
       DO JI=KGPST,KGPEND
         PROW(JI,JF)=&
-         &( PW(JI, 1)*PBUF(IADD(JI)+KL0(JI,2)+1)&
-         &+ PW(JI, 2)*PBUF(IADD(JI)+KL0(JI,2)+2)&
-         &+ PW(JI, 3)*PBUF(IADD(JI)+KL0(JI,3)+1)&
-         &+ PW(JI, 4)*PBUF(IADD(JI)+KL0(JI,3)+2) )
+         & ( PW(JI, 1)*PBUF(IADD(JI)+KL0(JI,2)+1)&
+         & + PW(JI, 2)*PBUF(IADD(JI)+KL0(JI,2)+2)&
+         & + PW(JI, 3)*PBUF(IADD(JI)+KL0(JI,3)+1)&
+         & + PW(JI, 4)*PBUF(IADD(JI)+KL0(JI,3)+2) )  
       ENDDO
     ELSE
       DO JI=KGPST,KGPEND
@@ -192,5 +200,5 @@ DO JF = 1, KFIELDS
 ENDDO
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('FPINT4',1,ZHOOK_HANDLE)
 END SUBROUTINE FPINT4

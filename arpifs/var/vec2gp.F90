@@ -1,6 +1,6 @@
-subroutine vec2gp (cdconf,knumb,kstglo &
-                  &,pu ,pv ,pt ,pq ,pvor ,po3 ,psp &
-                  &,pu5,pv5,pt5,pq5,pvor5,po35,psp5,porog,ppertts)
+subroutine vec2gp (cdconf,knumb,kstglo,&
+ & pu ,pv ,pt ,pq ,pvor ,po3 ,psp,&
+ & pu5,pv5,pt5,pq5,pvor5,po35,psp5,porog,ppertts)  
 
 !*** *VEC2GP*
 
@@ -52,25 +52,26 @@ subroutine vec2gp (cdconf,knumb,kstglo &
 !      E. Andersson  98/06/04 - Radiance and tcw Bg Errors and BgQC
 !      P.Viterbo     99/09/01 - Surface tiles
 !      Y.Tremolet    00/08/15 - Module TRAJECTORY
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMVAR   , ONLY : NOANEF   ,NPCKFANE ,NEXPBANE ,&
-            &LBGOBS
+USE YOMVAR   , ONLY : NOANEF   ,&
+ & LBGOBS  
 USE YOMANEB  , ONLY : NANEBU   ,NANEBV   ,NANEBZ   ,NANEBR ,&
-            &NANEBQ   ,NANEBT   ,NANEBVO  ,NANEBSP  ,ANEBUF   ,&
-            &NANEBRAD ,NANEBTCW ,NANEBO3  ,NANEBTO3 ,&
-            &NANEBRH2 ,NANEBU10 ,NANEBV10 ,NANEBT2  ,NANERADS ,&
-            &NANERADL
+ & NANEBQ   ,NANEBT   ,NANEBVO  ,NANEBSP  ,ANEBUF   ,&
+ & NANEBRAD ,NANEBTCW ,NANEBO3  ,NANEBTO3 ,&
+ & NANEBRH2 ,NANEBU10 ,NANEBV10 ,NANEBT2  ,NANERADS ,&
+ & NANERADL  
 USE YOMDIMO  , ONLY : NMXTCHU
 USE PTRGP5   , ONLY : MTRENU5  ,MFSNNU5  ,MQLINU5
 USE TRAJ_CONST, ONLY: MVFITM5  ,MVFVEG5  ,MVFZ0F5  ,&
-           &MVFTVH5  ,MVFCVH5  ,MVFCVL5  ,MVFTVL5  ,MVFCI5
+ & MVFTVH5  ,MVFCVH5  ,MVFCVL5  ,MVFTVL5  ,MVFCI5  
 USE YOESOIL  , ONLY : RTFREEZSICE
 USE YOEVEG   , ONLY : RVCOV
 USE YOMCT3   , ONLY : NSTEP
@@ -82,50 +83,67 @@ IMPLICIT NONE
 
 !--- arguments
 
-CHARACTER*1, INTENT(IN) :: cdconf
-INTEGER_M, INTENT(IN) :: knumb,kstglo
-REAL_B, INTENT(IN), DIMENSION(NPROMA,NFLEVG) ::&
-      &pu ,pv ,pt ,pq ,pvor ,po3 &
-     &,pu5,pv5,pt5,pq5,pvor5,po35
-REAL_B, INTENT(IN), DIMENSION(NPROMA)        :: psp5,porog
-REAL_B, INTENT(INOUT), DIMENSION(NPROMA)     :: psp,ppertts
-
+CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PU(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PV(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVOR(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PO3(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PU5(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PV5(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PT5(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ5(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)                  :: PVOR5(NPROMA,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PO35(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP5(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PPERTTS(NPROMA) 
 !--- locals
 
-REAL_B, DIMENSION(NPROMA,NFLEVG)  ::ZUPP,ZVPP,ZTPP,ZRPP,ZQPP,ZZPP,ZO3PP
-REAL_B, DIMENSION(NPROMA)         ::ZTCW,ZRH2M,ZU10M,ZV10M,ZT2M,ZTO3,ZCI,ZVEG
-REAL_B, DIMENSION(NPROMA,NANERADS) :: ZRADM
-INTEGER_M :: ICH(NANERADS)
-REAL_B,TARGET  :: zane   (NPROMA,NOANEF)
-REAL_B,POINTER :: zaneu  (:,:)
-REAL_B,POINTER :: zanev  (:,:)
-REAL_B,POINTER :: zanez  (:,:)
-REAL_B,POINTER :: zaner  (:,:)
-REAL_B,POINTER :: zaneq  (:,:)
-REAL_B,POINTER :: zanet  (:,:)
-REAL_B,POINTER :: zanevor(:,:)
-REAL_B,POINTER :: zaneo3 (:,:)
-REAL_B,POINTER :: zanerad(:,:)
-REAL_B,POINTER :: zanetcw(:)
-REAL_B,POINTER :: zaneto3(:)
-REAL_B,POINTER :: zanerh2(:)
-REAL_B,POINTER :: zaneu10(:)
-REAL_B,POINTER :: zanev10(:)
-REAL_B,POINTER :: zanet2 (:)
-REAL_B,POINTER :: zanesp (:)
-REAL_B :: ZGP5(NPROMA,NGP5),ZGP5CST(NPROMA,NTRAJ_CST)
+REAL(KIND=JPRB), DIMENSION(NPROMA,NFLEVG)  ::ZUPP,ZVPP,ZTPP,ZRPP,ZQPP,ZZPP,ZO3PP
+REAL(KIND=JPRB), DIMENSION(NPROMA)         ::ZTCW,ZRH2M,ZU10M,ZV10M,ZT2M,ZTO3,ZCI,ZVEG
+REAL(KIND=JPRB), DIMENSION(NPROMA,NANERADS) :: ZRADM
+INTEGER(KIND=JPIM) :: ICH(NANERADS)
+REAL(KIND=JPRB),TARGET  :: zane   (NPROMA,NOANEF)
+REAL(KIND=JPRB),POINTER :: zaneu  (:,:)
+REAL(KIND=JPRB),POINTER :: zanev  (:,:)
+REAL(KIND=JPRB),POINTER :: zanez  (:,:)
+REAL(KIND=JPRB),POINTER :: zaner  (:,:)
+REAL(KIND=JPRB),POINTER :: zaneq  (:,:)
+REAL(KIND=JPRB),POINTER :: zanet  (:,:)
+REAL(KIND=JPRB),POINTER :: zanevor(:,:)
+REAL(KIND=JPRB),POINTER :: zaneo3 (:,:)
+REAL(KIND=JPRB),POINTER :: zanerad(:,:)
+REAL(KIND=JPRB),POINTER :: zanetcw(:)
+REAL(KIND=JPRB),POINTER :: zaneto3(:)
+REAL(KIND=JPRB),POINTER :: zanerh2(:)
+REAL(KIND=JPRB),POINTER :: zaneu10(:)
+REAL(KIND=JPRB),POINTER :: zanev10(:)
+REAL(KIND=JPRB),POINTER :: zanet2 (:)
+REAL(KIND=JPRB),POINTER :: zanesp (:)
+REAL(KIND=JPRB) :: ZGP5(NPROMA,NGP5),ZGP5CST(NPROMA,NTRAJ_CST)
 
-INTEGER_M :: ist,iend,istc,iendc,ipct,ILEN,IAREA,ISOBT,ISAT,INRCH &
-       &,jlev,jrof,jch,iblk
-REAL_B :: zsign
+INTEGER(KIND=JPIM) :: ist,iend,istc,iendc,ipct,ILEN,IAREA,ISOBT,ISAT,INRCH &
+ & ,jlev,jrof,jch,iblk  
+REAL(KIND=JPRB) :: zsign
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "sc2rdg.h"
 #include "sc2wrg.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
+#include "bgobs.intfb.h"
+#include "sigam.intfb.h"
+
 !--- point pointers at zane
 
+IF (LHOOK) CALL DR_HOOK('VEC2GP',0,ZHOOK_HANDLE)
 zaneu  => zane(:,NANEBU +1 : NANEBU +NFLEVG)
 zanev  => zane(:,NANEBV +1 : NANEBV +NFLEVG)
 zanez  => zane(:,NANEBZ +1 : NANEBZ +NFLEVG)
@@ -146,16 +164,16 @@ IF(YO3%LSP) zaneo3 => zane(:,NANEBO3+1 : NANEBO3+NFLEVG)
 IF(YO3%LSP.AND. LBGOBS)  zaneto3=> zane(:,NANEBTO3+1)
 
 IF(MBGE_RTCOEF_TOVS > 0 .OR. MBGE_RTCOEF_ATOVS > 0 &
-                      & .OR. MBGE_RTCOEF_SSMI  > 0) THEN
+   & .OR. MBGE_RTCOEF_SSMI  > 0) THEN  
   IF(NANERADS > NMXTCHU) CALL ABOR1('BGOBS: NANERADS > NMXTCHU')
 ENDIF
 
 !--- decide whether to add or subtract squares
 
 if (cdconf == 'A') then
-  zsign =  _ONE_
+  zsign =  1.0_JPRB
 else
-  zsign = -_ONE_
+  zsign = -1.0_JPRB
 endif
 
 !--- read analysis error buffer
@@ -189,8 +207,8 @@ IF(LBGOBS) THEN
     IF (LECMWF) THEN
       ZCI(JROF)=ZGP5CST(JROF,MVFCI5)
       ZVEG(JROF)=&
-       &ZGP5CST(JROF,MVFCVH5)*RVCOV(NINT(ZGP5CST(JROF,MVFTVH5)))+&
-       &ZGP5CST(JROF,MVFCVL5)*RVCOV(NINT(ZGP5CST(JROF,MVFTVL5)))
+       & ZGP5CST(JROF,MVFCVH5)*RVCOV(NINT(ZGP5CST(JROF,MVFTVH5)))+&
+       & ZGP5CST(JROF,MVFCVL5)*RVCOV(NINT(ZGP5CST(JROF,MVFTVL5)))  
     ELSE
       ZVEG(JROF)=ZGP5CST(JROF,MVFVEG5)
       IF (ZGP5(JROF,MTRENU5) < RTFREEZSICE) THEN
@@ -200,18 +218,18 @@ IF(LBGOBS) THEN
       ENDIF
     ENDIF
   ENDDO
-  ZRADM(:,:)=_ZERO_              ! BGOBS might not perform Radiance calc.
-  call BGOBS(cdconf,ILEN,ISAT,ICH,INRCH,porog &
-   &,ZGP5CST(ist,MVFITM5),ZGP5(ist,MTRENU5),ZGP5(ist,MQLINU5)&
-   &,ZGP5(ist,MFSNNU5),ZGP5CST(ist,MVFZ0F5),ZVEG ,ZCI&
-   &,PU(ist,1),PV(ist,1),PT(ist,1) &
-   &,PQ(ist,1) ,PO3(ist,1),PSP(ist),PPERTTS(ist)&
-   &,PU5(ist,1),PV5(ist,1),PT5(ist,1)&
-   &,PQ5(ist,1),PO35(ist,1),PSP5(ist)&
-   &,ZUPP(ist,1),ZVPP(ist,1),ZTPP(ist,1)&
-   &,ZRPP(ist,1),ZQPP(ist,1),ZO3PP(ist,1)&
-   &,ZRADM(ist,1),ZZPP(ist,1),ZTCW(ist),ZTO3(ist)&
-   &,ZRH2M(ist),ZU10M(ist),ZV10M(ist),ZT2M(ist))
+  ZRADM(:,:)=0.0_JPRB              ! BGOBS might not perform Radiance calc.
+  call BGOBS(cdconf,ILEN,ISAT,ICH,INRCH,porog,&
+   & ZGP5CST(ist,MVFITM5),ZGP5(ist,MTRENU5),ZGP5(ist,MQLINU5),&
+   & ZGP5(ist,MFSNNU5),ZGP5CST(ist,MVFZ0F5),ZVEG ,ZCI,&
+   & PU(ist,1),PV(ist,1),PT(ist,1),&
+   & PQ(ist,1) ,PO3(ist,1),PSP(ist),PPERTTS(ist),&
+   & PU5(ist,1),PV5(ist,1),PT5(ist,1),&
+   & PQ5(ist,1),PO35(ist,1),PSP5(ist),&
+   & ZUPP(ist,1),ZVPP(ist,1),ZTPP(ist,1),&
+   & ZRPP(ist,1),ZQPP(ist,1),ZO3PP(ist,1),&
+   & ZRADM(ist,1),ZZPP(ist,1),ZTCW(ist),ZTO3(ist),&
+   & ZRH2M(ist),ZU10M(ist),ZV10M(ist),ZT2M(ist))  
 ELSE
 !--- calculate linearized geopotential
   call SIGAM(NPROMA,1,ZZPP(ist,1),pt(ist,1),psp(ist),ILEN)
@@ -272,5 +290,5 @@ enddo
 
 call SC2WRG (ANEBUF,ipct,kstglo,istc,iendc,zane)
 
-return
+IF (LHOOK) CALL DR_HOOK('VEC2GP',1,ZHOOK_HANDLE)
 end

@@ -1,5 +1,5 @@
 SUBROUTINE msgpass_obsdata(khandle, cdmode, kpoolno, cdtables, kret)
-!
+
 ! A routine to exchange ODB-data between processors
 ! Called from module ODB: ODB_open():open_db & ODB_close()
 ! ... and could also be called from 
@@ -9,82 +9,90 @@ SUBROUTINE msgpass_obsdata(khandle, cdmode, kpoolno, cdtables, kret)
 !     or
 !          - NPES/NPROC/ODBMP_NPROC == 1 (sync doesn't matter)
 !          - pool accessed in ascending order 1 .. npools
-!
 
-#include "tsmbkind.h"
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE odb_module
 USE mpl_module
 
 implicit none
 
-INTEGER_M, intent(in)  :: khandle ! database handle
+INTEGER(KIND=JPIM), intent(in)  :: khandle ! database handle
 character(len=*), intent(in) :: cdmode  ! "r" or "read"  --> load database into incore
                                         ! "w" or "write" --> store database into diskmedia
                                         ! "a" or "append" --> same as "w"
                                         ! ; all case insensitive e.q. "R" == "r"
-INTEGER_M, intent(in)  :: kpoolno ! -1 means all pools; particular pool = 1 .. npools
+INTEGER(KIND=JPIM), intent(in)  :: kpoolno ! -1 means all pools; particular pool = 1 .. npools
 character(len=*), intent(in) :: cdtables ! tables in concern; '*' -> ALL; ' ' -> check environment
-INTEGER_M, intent(out) :: kret    ! return code
-INTEGER_M io_method, jt, j, jj, ntables, iret, j1, j2, maxbytes, iwrite_empty
-INTEGER_M nw, nwmax, nbytes, nrows, ncols, npad, igrpsize, ipoolno, npools
-INTEGER_M itag, itag_offset, pe, destPE, io, isendreq, max_iope, iprev
-INTEGER_M, allocatable :: iope_map(:,:)
+INTEGER(KIND=JPIM), intent(out) :: kret    ! return code
+INTEGER(KIND=JPIM) :: io_method, jt, j, jj, ntables, iret, j1, j2, maxbytes, iwrite_empty
+INTEGER(KIND=JPIM) :: nw, nwmax, nbytes, nrows, ncols, npad, igrpsize, ipoolno, npools
+INTEGER(KIND=JPIM) :: itag, itag_offset, pe, destPE, io, isendreq, max_iope, iprev
+INTEGER(KIND=JPIM), allocatable :: iope_map(:,:)
 character(len=maxvarlen), allocatable :: cltable(:)
 logical, allocatable :: LL_mypool(:), LL_include_tbl(:), LL_has_backup(:,:)
-logical LL_load, LL_store, LL_allpools
+logical :: LL_load, LL_store, LL_allpools
 logical, save :: LL_first_time = .TRUE.
 logical, save :: LL_write_empty = .FALSE.
-INTEGER_M, parameter :: io_filesize_default = 32 ! in megabytes; see ../aux/newio.c, too
-INTEGER_M, save :: io_filesize = 1
-INTEGER_M, save :: io_grpsize = -1
-INTEGER_M, parameter :: io_trace_default = 0
-INTEGER_M, save :: io_trace = 0
+INTEGER(KIND=JPIM), parameter :: io_filesize_default = 32 ! in megabytes; see ../aux/newio.c, too
+INTEGER(KIND=JPIM), save :: io_filesize = 1
+INTEGER(KIND=JPIM), save :: io_grpsize = -1
+INTEGER(KIND=JPIM), parameter :: io_trace_default = 0
+INTEGER(KIND=JPIM), save :: io_trace = 0
 logical, save :: LLiotrace = .FALSE.
-character(len=1) CLmode
-character(len=maxvarlen) dbname, CLtbl, CLbytes
-character(len=4096) clenv, filename, CLdirname, CLbasename
+character(len=1) ::  CLmode
+character(len=maxvarlen) ::  dbname, CLtbl, CLbytes
+character(len=4096) ::  clenv, filename, CLdirname, CLbasename
 character(len=4096), save :: consider_tables = '*'
-INTEGER_M, parameter   :: sizeof_int = ODB_SIZEOF_INT
-INTEGER_M, parameter   :: maxsize_mb = 1000 ! Maximum filesize in megabytes for HC32-file
-INTEGER_M  nwrite, nread, nfileno
-INTEGER_M, parameter   :: nstat = 4
-INTEGER_M, parameter   :: ISTAT_NBYTES  = 1
-INTEGER_M, parameter   :: ISTAT_NROWS   = 2
-INTEGER_M, parameter   :: ISTAT_NCOLS   = 3
-INTEGER_M, parameter   :: ISTAT_UPDATED = 4
-INTEGER_M, allocatable :: istat(:,:,:) ! nstat x npools x nactive_tables
-INTEGER_M, parameter   :: NHDR = 6
-INTEGER_M :: ihdr(NHDR), idum(1), this_io_grpsize, itables, ilen, cur_io_grpsize
-INTEGER_M :: nactive_tables, jtact, iope, iscale, icnt_not_active
-INTEGER_M :: itime(8),imsgpass_Time,imsgpass_Date,i_consider,jsta
-INTEGER_M, allocatable :: incore(:)
-INTEGER_M, parameter   :: reset_updated_flag = 1
-INTEGER_M, POINTER :: ioaid(:,:,:) ! Shorthand
-REAL_B, allocatable :: data_bytes(:) ! nactive_tables
-REAL_B datavolume(0:ODBMP_nproc), waltim(2), sum_datavolume
-INTEGER_M nfiles
-REAL_B, external    :: util_walltime  ! from ../aux/util_ccode.c
-INTEGER_M :: fast_physproc, xfast
+INTEGER(KIND=JPIM), parameter   :: sizeof_int = ODB_SIZEOF_INT
+INTEGER(KIND=JPIM), parameter   :: maxsize_mb = 1000 ! Maximum filesize in megabytes for HC32-file
+INTEGER(KIND=JPIM) ::  nwrite, nread, nfileno
+INTEGER(KIND=JPIM), parameter   :: nstat = 4
+INTEGER(KIND=JPIM), parameter   :: ISTAT_NBYTES  = 1
+INTEGER(KIND=JPIM), parameter   :: ISTAT_NROWS   = 2
+INTEGER(KIND=JPIM), parameter   :: ISTAT_NCOLS   = 3
+INTEGER(KIND=JPIM), parameter   :: ISTAT_UPDATED = 4
+INTEGER(KIND=JPIM), allocatable :: istat(:,:,:) ! nstat x npools x nactive_tables
+INTEGER(KIND=JPIM), parameter   :: NHDR = 6
+INTEGER(KIND=JPIM) :: ihdr(NHDR), idum(1), this_io_grpsize, itables, ilen, cur_io_grpsize
+INTEGER(KIND=JPIM) :: nactive_tables, jtact, iope, iscale, icnt_not_active
+INTEGER(KIND=JPIM) :: itime(8),imsgpass_Time,imsgpass_Date,i_consider,jsta
+INTEGER(KIND=JPIM), allocatable :: incore(:)
+INTEGER(KIND=JPIM), parameter   :: reset_updated_flag = 1
+INTEGER(KIND=JPIM), POINTER :: ioaid(:,:,:) ! Shorthand
+REAL(KIND=JPRB), allocatable :: data_bytes(:) ! nactive_tables
+REAL(KIND=JPRB) :: datavolume(0:ODBMP_nproc), waltim(2), sum_datavolume
+INTEGER(KIND=JPIM) :: nfiles
+REAL(KIND=JPRB), external    :: util_walltime  ! from ../aux/util_ccode.c
+INTEGER(KIND=JPIM) :: fast_physproc, xfast
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 fast_physproc(xfast) = mod(xfast-1,ODBMP_nproc)+1
 
+IF (LHOOK) CALL DR_HOOK('MSGPASS_OBSDATA',0,ZHOOK_HANDLE)
 kret = 0
 itables = 0
 
+if (.NOT.db(khandle)%inuse .AND. LHOOK) CALL DR_HOOK('MSGPASS_OBSDATA',1,ZHOOK_HANDLE)
 if (.NOT.db(khandle)%inuse) return
 
 io_method = db(khandle)%io_method
+if (io_method /= 4 .AND. LHOOK) CALL DR_HOOK('MSGPASS_OBSDATA',1,ZHOOK_HANDLE)
 if (io_method /= 4) return ! only applicable for ODB_IO_METHOD=4
 
+if (len(cdmode) < 1 .AND. LHOOK) CALL DR_HOOK('MSGPASS_OBSDATA',1,ZHOOK_HANDLE)
 if (len(cdmode) < 1) return ! ... or error ?? 
 
 CLmode = cdmode(1:1)
 LL_load  = (CLmode == 'r' .OR. CLmode == 'R')
 LL_store = (CLmode == 'w' .OR. CLmode == 'W' &
-       .OR. CLmode == 'a' .OR. CLmode == 'A')
+ & .OR. CLmode == 'a' .OR. CLmode == 'A') 
 
+if (.not.LL_load .AND. .not.LL_store .AND. LHOOK) CALL DR_HOOK('MSGPASS_OBSDATA',1,ZHOOK_HANDLE)
 if (.not.LL_load .AND. .not.LL_store) return
 
+if (db(khandle)%readonly .AND. LL_store .AND. LHOOK) CALL DR_HOOK('MSGPASS_OBSDATA',1,ZHOOK_HANDLE)
 if (db(khandle)%readonly .AND. LL_store) return
 
 dbname = db(khandle)%name
@@ -98,8 +106,8 @@ if (ODBMP_myproc == 1) then
   imsgpass_time=itime(5)*10000+itime(6)*100+itime(7)
   imsgpass_date=itime(1)*10000+itime(2)*100+itime(3)
   write(0,'(1x,a,i8.8,2x,i6.6)') &
-  '=== MSGPASS_OBSDATA of db="'//trim(dbname)// &
-  '" for mode='//CLmode//' started on ',imsgpass_date,imsgpass_time
+   & '=== MSGPASS_OBSDATA of db="'//trim(dbname)// &
+   & '" for mode='//CLmode//' started on ',imsgpass_date,imsgpass_time 
 endif
 
 datavolume(:) = 0
@@ -135,9 +143,9 @@ if (LL_first_time) then
 endif
 
 if (ODBMP_myproc == 1) then
- write(0,*) ODBMP_myproc,&
-            ': MSGPASS_OBSDATA() khandle, cdmode, kpoolno, cdtables=',&
-                                 khandle, trim(cdmode), kpoolno, trim(cdtables)
+  write(0,*) ODBMP_myproc,&
+   & ': MSGPASS_OBSDATA() khandle, cdmode, kpoolno, cdtables=',&
+   & khandle, trim(cdmode), kpoolno, trim(cdtables) 
 endif
 
 npools = db(khandle)%glbNpools
@@ -189,7 +197,7 @@ if (len(cdtables) == 0 .OR. cdtables == '*' .OR. cdtables == ' ') then
   else
     do jt=1,ntables
       LL_include_tbl(jt) = &
-        (index(consider_tables(1:ilen), '/'//trim(cltable(jt)(2:))//'/') > 0)
+       & (index(consider_tables(1:ilen), '/'//trim(cltable(jt)(2:))//'/') > 0) 
     enddo
   endif
 else 
@@ -197,8 +205,8 @@ else
   ilen = len_trim(cdtables)
   do jt=1,ntables
     LL_include_tbl(jt) = ( &
-      (cdtables(1:ilen) == cltable(jt)(2:)) .OR. &
-      (index(cdtables(1:ilen), '/'//trim(cltable(jt)(2:))//'/') > 0))
+     & (cdtables(1:ilen) == cltable(jt)(2:)) .OR. &
+     & (index(cdtables(1:ilen), '/'//trim(cltable(jt)(2:))//'/') > 0)) 
   enddo
 endif
 
@@ -206,7 +214,7 @@ icnt_not_active = COUNT(.not.LL_include_tbl(:))
 nactive_tables = ntables - icnt_not_active
 if (ODBMP_myproc == 1) then
   write(0,*)'***WARNING: Considering the following ',&
-            nactive_tables,' tables for database="'//trim(dbname)//'" :'
+   & nactive_tables,' tables for database="'//trim(dbname)//'" :' 
   do jt=1,ntables
     if (LL_include_tbl(jt)) write(0,*)'  '//trim(cltable(jt))
   enddo
@@ -283,7 +291,7 @@ if (LL_store) then
 !-- No updates found ==> bail out & continue with the next table
     if (MAXVAL(istat(ISTAT_UPDATED,j1:j2,jtact)) <= 0) then
       if (ODBMP_myproc == 1) write(0,*) &
-        '***Warning: STOREing table="'//trim(CLtbl)//'" skipped since not updated'
+       & '***Warning: STOREing table="'//trim(CLtbl)//'" skipped since not updated' 
       cycle STORE_TABLE
     endif
 
@@ -311,7 +319,7 @@ if (LL_store) then
     maxbytes = MAXVAL(istat(ISTAT_NBYTES,j1:j2,jtact))
     if (.not. LL_write_empty .AND. maxbytes <= 0) then
       if (ODBMP_myproc == 1) write(0,*) &
-        '***Warning: STOREing table="'//trim(CLtbl)//'" skipped since empty'
+       & '***Warning: STOREing table="'//trim(CLtbl)//'" skipped since empty' 
       cycle STORE_TABLE
     endif
 
@@ -335,8 +343,8 @@ if (LL_store) then
         nw = NHDR + (nbytes + sizeof_int - 1)/sizeof_int
       endif
       if (iope_map(j,1) /= iope_map(j+1,1) .OR. &
-          mod(j, cur_io_grpsize) == 0      .OR. &
-          j == j2) then
+         & mod(j, cur_io_grpsize) == 0      .OR. &
+         & j == j2) then 
         !-- Account for yet another file ending and allocate space for "HC32" 
         !   i.e. 4 bytes which was so far unaccounted for when file was "opened"
         nw = nw + 1
@@ -349,7 +357,7 @@ if (LL_store) then
       jj = index(CLbytes,'.')
       if (jj > 0) CLbytes(jj:) = ' '
       write(0,'(1x,a)')'STOREing table="'//trim(CLtbl)//'" total = '//&
-                       trim(CLbytes)//' bytes'
+       & trim(CLbytes)//' bytes' 
     endif
 
 !-- Worker-loop: send/recv data and perform write-I/O
@@ -381,10 +389,10 @@ if (LL_store) then
           incore(5) = ncols
           incore(6) = npad ! Data padded to the nearest INTEGER*4 word boundary
           CALL newio_get_incore32(khandle, j, incore(NHDR + 1), maxbytes, &
-                                  reset_updated_flag, CLtbl, iret)
+           & reset_updated_flag, CLtbl, iret) 
           if (iret /= nbytes) then
             CALL io_error('Unable to get_incore() correct no. of bytes', iret, nbytes, j, &
-                          kdata=incore(1:NHDR))
+             & kdata=incore(1:NHDR)) 
           endif
 
           nw = NHDR + (nbytes + sizeof_int - 1)/sizeof_int
@@ -392,14 +400,14 @@ if (LL_store) then
           if (iope /= ODBMP_myproc) then ! I am *not* an I/O-PE ==> send to the I/O-PE
             destPE = iope
             CALL mpl_send(incore(1:nw), KDEST=destPE, KTAG=itag, &
-                          KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=ISENDREQ, &
-                          CDSTRING='STORE: Send data to I/O-PE; table=@'//trim(CLtbl))
+             & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=ISENDREQ, &
+             & CDSTRING='STORE: Send data to I/O-PE; table=@'//trim(CLtbl)) 
             CALL mpl_wait(incore, KREQUEST=ISENDREQ)
           endif
         else                   ! Other PE owns this pool
           if (iope == ODBMP_myproc) then
             CALL mpl_recv(incore, KSOURCE=pe, KTAG=itag, KOUNT=nw, &
-                          CDSTRING='STORE: Recv data for I/O-PE; table=@'//trim(CLtbl))
+             & CDSTRING='STORE: Recv data for I/O-PE; table=@'//trim(CLtbl)) 
           endif
         endif
       endif ! if (nbytes > 0 .OR. (nbytes <= 0 .AND. ...
@@ -415,7 +423,7 @@ if (LL_store) then
 
         CALL cma_writei(io, incore(1), NHDR, iret) ! writeI; prepare for be2le conversion
         if (iret /= NHDR) CALL io_error('Unable to write data header', iret, NHDR, j, &
-                                        kdata=incore(1:NHDR))
+         & kdata=incore(1:NHDR)) 
 
         CALL cma_writeb(io, incore(NHDR+1), (nw - NHDR) * sizeof_int, iret) ! writeB; raw data xfer
         if (iret /= (nw - NHDR) * sizeof_int) then
@@ -432,7 +440,7 @@ if (LL_store) then
       endif
 
       if (io /= -1 .AND. &
-          (iope_map(j,1) /= iope_map(j+1,1) .OR. mod(j, cur_io_grpsize) == 0)) then
+         & (iope_map(j,1) /= iope_map(j+1,1) .OR. mod(j, cur_io_grpsize) == 0)) then 
         CALL io_close(io, nwrite, j)
       endif
     enddo STORE_LOOP
@@ -492,7 +500,7 @@ if (LL_load) then
     max_iope = MAXVAL(iope_map(j1:j2,jtact))
     if (max_iope == -1) then
       if (ODBMP_myproc == 1) write(0,*) &
-        '***Warning: LOADing table="'//trim(CLtbl)//'" skipped since empty (or already loaded)'
+       & '***Warning: LOADing table="'//trim(CLtbl)//'" skipped since empty (or already loaded)' 
       cycle LOAD_TABLE
     endif
 
@@ -501,7 +509,7 @@ if (LL_load) then
       jj = index(CLbytes,'.')
       if (jj > 0) CLbytes(jj:) = ' '
       write(0,'(1x,a)')'LOADing table="'//trim(CLtbl)//'" total = '//&
-                       trim(CLbytes)//' bytes'
+       & trim(CLbytes)//' bytes' 
     endif
 
 !-- Worker-loop: perform read-I/O & send/recv data
@@ -534,11 +542,11 @@ if (LL_load) then
             CALL cma_readi(io, ihdr(1), NHDR, iret) ! readI ==> prepare for be2le conversion
             if (iret == -1) then ! Unexpected EOF encountered
               CALL io_error('Unexpected EOF encountered while reading file', &
-                            iret, NHDR, j, kdata=ioaid(jsta:j,jt,IOAID_OFFSET))
+               & iret, NHDR, j, kdata=ioaid(jsta:j,jt,IOAID_OFFSET)) 
             endif          
 
             if (iret /= NHDR) CALL io_error('Unable to read header data', iret, NHDR, j, &
-                                            kdata=ihdr(1:NHDR))
+             & kdata=ihdr(1:NHDR)) 
           
             ipoolno = ihdr(1)
             igrpsize = ihdr(2)
@@ -550,14 +558,14 @@ if (LL_load) then
 
             if (ioaid(j,jt,IOAID_LENGTH) /= nw * sizeof_int) then
               CALL io_error('Inconsistent no. of bytes', &
-                            nw * sizeof_int, ioaid(j,jt,IOAID_LENGTH), j, &
-                            kdata=ioaid(jsta:j,jt,IOAID_LENGTH))
+               & nw * sizeof_int, ioaid(j,jt,IOAID_LENGTH), j, &
+               & kdata=ioaid(jsta:j,jt,IOAID_LENGTH)) 
             endif
 
             if (ioaid(j,jt,IOAID_OFFSET) /= nread) then
               CALL io_error('Data expected from different byte-offset', &
-                            nread, ioaid(j,jt,IOAID_OFFSET), j, &
-                            kdata=ioaid(jsta:j,jt,IOAID_OFFSET))
+               & nread, ioaid(j,jt,IOAID_OFFSET), j, &
+               & kdata=ioaid(jsta:j,jt,IOAID_OFFSET)) 
             endif
 
             nread = nread + iret * sizeof_int
@@ -574,15 +582,15 @@ if (LL_load) then
 
             if (LL_mypool(j)) then ! Copy-to-myself
               CALL newio_put_incore32(khandle, j, incore(NHDR+1), nbytes, &
-                                      nrows, ncols, CLtbl, iret)
+               & nrows, ncols, CLtbl, iret) 
               if (iret /= nbytes) then
                 CALL io_error('Unable to [1]put_incore() correct no. of bytes', &
-                              iret, nbytes, j)
+                 & iret, nbytes, j) 
               endif
             else
               CALL mpl_send(incore(1:nw), KDEST=destPE, KTAG=itag, &
-                            KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=ISENDREQ, &
-                            CDSTRING='LOAD: Send data to data-owner PE; table=@'//trim(CLtbl))
+               & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=ISENDREQ, &
+               & CDSTRING='LOAD: Send data to data-owner PE; table=@'//trim(CLtbl)) 
               CALL mpl_wait(incore, KREQUEST=ISENDREQ)
             endif
             iprev = ioaid(j,jt,IOAID_OFFSET)
@@ -595,13 +603,13 @@ if (LL_load) then
           if (ioaid(j,jt,IOAID_FBLOCK) /= ioaid(j-1,jt,IOAID_FBLOCK)) exit IO_LOOP
 
           if (ioaid(j,jt,IOAID_LENGTH) > 0 .AND. &
-              ioaid(j,jt,IOAID_OFFSET) <= iprev) exit IO_LOOP
+           & ioaid(j,jt,IOAID_OFFSET) <= iprev) exit IO_LOOP 
         ENDDO IO_LOOP
 
         CALL io_close(io, nread, j-1)
         cycle LOAD_LOOP
 
-      else if (LL_mypool(jj)) then
+      ELSEIF (LL_mypool(jj)) then
         j = jj
         pe = iope_map(j,jtact)
         nw = ioaid(j,jt,IOAID_LENGTH)/sizeof_int
@@ -610,23 +618,23 @@ if (LL_load) then
           CALL allocate_incore(nw + 1, iret)
           if (pe == -1) then ! "ANY"-source : at present KSOURCE-parameter must be left out
             CALL mpl_recv(incore(1:nw), KTAG=itag, KOUNT=iret, &
-                          KFROM=pe, &  ! Upon return the "pe" contains the actual "from-PE"
-                          CDSTRING='LOAD: Recv data from I/O-PE; table=@'//trim(CLtbl))
+             & KFROM=pe,   &! Upon return the "pe" contains the actual "from-PE"
+             & CDSTRING='LOAD: Recv data from I/O-PE; table=@'//trim(CLtbl)) 
           else
             CALL mpl_recv(incore(1:nw), KSOURCE=pe, KTAG=itag, KOUNT=iret, &
-                          CDSTRING='LOAD: Recv data from I/O-PE; table=@'//trim(CLtbl))
+             & CDSTRING='LOAD: Recv data from I/O-PE; table=@'//trim(CLtbl)) 
           endif
 
           if (iret /= nw) then
             CALL io_error('Unable to receive correct amount of data from I/O-PE', &
-                          iret, nw, j)
+             & iret, nw, j) 
           endif
 
           nbytes = incore(3)
           nrows = incore(4)
           ncols = incore(5)
           CALL newio_put_incore32(khandle, j, incore(NHDR+1), nbytes, &
-                                  nrows, ncols, CLtbl, iret)
+           & nrows, ncols, CLtbl, iret) 
           if (iret /= nbytes) then
             CALL io_error('Unable to [2]put_incore() correct no. of bytes', iret, nbytes, j)
           endif
@@ -679,16 +687,16 @@ if (ODBMP_myproc == 1) then
   sum_datavolume = sum(datavolume(:))/(1024 * 1024)
 
   write(0,'(1x,a,i8.8,2x,i6.6)') &
-  '=== MSGPASS_OBSDATA of db="'//trim(dbname)// &
-  '" for mode='//CLmode//'   ended on ',imsgpass_date,imsgpass_time
+   & '=== MSGPASS_OBSDATA of db="'//trim(dbname)// &
+   & '" for mode='//CLmode//'   ended on ',imsgpass_date,imsgpass_time 
   write(0,'(1x,a,f8.1,a,i5,a,f7.2,a,f8.1,a)') &
-  '=== MSGPASS_OBSDATA : ',sum_datavolume,' MBytes (',&
-  nfiles,' files) in ',waltim(2) - waltim(1),&
-  ' secs (',sum_datavolume/(waltim(2) - waltim(1) + epsilon(waltim(1))),&
-  ' MB/s)'
+   & '=== MSGPASS_OBSDATA : ',sum_datavolume,' MBytes (',&
+   & nfiles,' files) in ',waltim(2) - waltim(1),&
+   & ' secs (',sum_datavolume/(waltim(2) - waltim(1) + epsilon(waltim(1))),&
+   & ' MB/s)' 
 endif
 
- 9999 continue
+9999 continue
 
 if (allocated(iope_map))        deallocate(iope_map)
 if (allocated(LL_has_backup))   deallocate(LL_has_backup)
@@ -700,15 +708,18 @@ if (allocated(data_bytes))      deallocate(data_bytes)
 if (allocated(cltable))         deallocate(cltable)
 
 nullify(ioaid)
+IF (LHOOK) CALL DR_HOOK('MSGPASS_OBSDATA',1,ZHOOK_HANDLE)
 
 CONTAINS
 
 SUBROUTINE io_error(cdmsg, krc, kexpected, kpoolno, kdata)
 implicit none
 character(len=*), intent(in) :: cdmsg
-INTEGER_M, intent(in)  :: krc, kexpected, kpoolno
-INTEGER_M, intent(in),optional :: kdata(:)
-INTEGER_M isize
+INTEGER(KIND=JPIM), intent(in)  :: krc, kexpected, kpoolno
+INTEGER(KIND=JPIM), intent(in),optional :: kdata(:)
+INTEGER(KIND=JPIM) :: isize
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('IO_ERROR',0,ZHOOK_HANDLE)
 write(0,*) ODBMP_myproc,': ***MSGPASS_OBSDATA(io_error): '//cdmsg
 ilen = len_trim(filename)
 if (ilen > 0) write(0,*) ODBMP_myproc,': filename="'//filename(1:ilen)//'"'
@@ -720,13 +731,16 @@ if (present(kdata)) then
   endif
 endif
 CALL ODB_abort('MSGPASS_OBSDATA(io_error)', cdmsg, krc)
+IF (LHOOK) CALL DR_HOOK('IO_ERROR',1,ZHOOK_HANDLE)
 END SUBROUTINE io_error
 
 SUBROUTINE allocate_incore(kw, kretcode)
 implicit none
-INTEGER_M, intent(in)  :: kw
-INTEGER_M, intent(out) :: kretcode
-INTEGER_M isize
+INTEGER(KIND=JPIM), intent(in)  :: kw
+INTEGER(KIND=JPIM), intent(out) :: kretcode
+INTEGER(KIND=JPIM) :: isize
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ALLOCATE_INCORE',0,ZHOOK_HANDLE)
 isize = 0
 if (allocated(incore)) isize = size(incore)
 if (isize == 0 .OR. isize < kw) then
@@ -735,41 +749,48 @@ if (isize == 0 .OR. isize < kw) then
   isize = size(incore)
 endif
 kretcode = isize
+IF (LHOOK) CALL DR_HOOK('ALLOCATE_INCORE',1,ZHOOK_HANDLE)
 END SUBROUTINE allocate_incore
 
 SUBROUTINE make_iopes(kfilesize, kgrpsize)
 implicit none
-INTEGER_M, intent(in) :: kfilesize  ! suggested max filesize ; in megabytes
-INTEGER_M, intent(in) :: kgrpsize   ! max. no. of consecutive PEs' data, that
+INTEGER(KIND=JPIM), intent(in) :: kfilesize  ! suggested max filesize ; in megabytes
+INTEGER(KIND=JPIM), intent(in) :: kgrpsize   ! max. no. of consecutive PEs' data, that
                                     ! can be concatenated into one file
-INTEGER_M :: pe, jm
-REAL_B :: rfsize, rsum
+INTEGER(KIND=JPIM) :: pe, jm
+REAL(KIND=JPRB) :: rfsize, rsum
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-- threshold filesize in bytes
+IF (LHOOK) CALL DR_HOOK('MAKE_IOPES',0,ZHOOK_HANDLE)
 rfsize = kfilesize
 rfsize = rfsize * (1024 * 1024)
 iope_map(:,1) = 0
 pe = j1
-rsum = _ZERO_
+rsum = 0.0_JPRB
 do jm=j1,j2
   rsum = rsum + istat(ISTAT_NBYTES,jm,jtact)
-  if (mod(jm,kgrpsize) == 1 .OR. & ! groupsize limit exceeded
-      rsum > rfsize) then         ! total filesize reached threshold
+  if (mod(jm,kgrpsize) == 1 .OR.  &! groupsize limit exceeded
+     & rsum > rfsize) then         ! total filesize reached threshold 
     pe = jm
     rsum = istat(ISTAT_NBYTES,jm,jtact)
   endif
   iope_map(jm,1) = pe  ! ... actually the poolno, where the I/O starts / switches over ;
                        ! before use the iope_map(jm,1) is converted to iope via fastphysproc()
 enddo
+IF (LHOOK) CALL DR_HOOK('MAKE_IOPES',1,ZHOOK_HANDLE)
 END SUBROUTINE make_iopes
 
 SUBROUTINE makefilename(CD_dbname, CD_table, kpool, CD_filename)
 implicit none
 character(len=*), intent(in)  :: CD_dbname, CD_table
-INTEGER_M, intent(in)         :: kpool
+INTEGER(KIND=JPIM), intent(in)         :: kpool
 character(len=*), intent(out) :: CD_filename
-character(len=20) CLpool
+character(len=20) ::  CLpool
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MAKEFILENAME',0,ZHOOK_HANDLE)
 write(CLpool,*) kpool
 CD_filename = trim(CD_dbname)//'.'//trim(CD_table)//'.'//trim(adjustl(CLpool))
+IF (LHOOK) CALL DR_HOOK('MAKEFILENAME',1,ZHOOK_HANDLE)
 END SUBROUTINE makefilename
 
 SUBROUTINE true_dirname_and_basename(CD_filein, CD_dirname, CD_basename)
@@ -777,7 +798,9 @@ implicit none
 character(len=*), intent(in)  :: CD_filein
 character(len=*), intent(out) :: CD_dirname, CD_basename
 character(len=len(CD_dirname) + len(CD_basename)) CLname
-INTEGER_M :: ipos, iretcode
+INTEGER(KIND=JPIM) :: ipos, iretcode
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('TRUE_DIRNAME_AND_BASENAME',0,ZHOOK_HANDLE)
 CALL codb_truename(CD_filein, CLname, iretcode)
 ipos = SCAN(CLname(1:iretcode),'/',back=.TRUE.) ! Get the last '/' (if any)
 if (ipos <= 0) then
@@ -787,16 +810,19 @@ else
   CD_dirname = CLname(1:ipos-1)
   CD_basename = CLname(ipos+1:iretcode)
 endif
+IF (LHOOK) CALL DR_HOOK('TRUE_DIRNAME_AND_BASENAME',1,ZHOOK_HANDLE)
 END SUBROUTINE true_dirname_and_basename
 
 SUBROUTINE io_checkopen(kio, kpool, kupdval, kgrpsize, LDread)
 implicit none
-INTEGER_M, parameter     :: hcat = 1212363570 ! Big-endian string "HC32"
-INTEGER_M, intent(inout) :: kio, kupdval
-INTEGER_M, intent(in)    :: kpool, kgrpsize
+INTEGER(KIND=JPIM), parameter     :: hcat = 1212363570 ! Big-endian string "HC32"
+INTEGER(KIND=JPIM), intent(inout) :: kio, kupdval
+INTEGER(KIND=JPIM), intent(in)    :: kpool, kgrpsize
 logical, intent(in)      :: LDread
-character(len=maxvarlen) CLpool
-INTEGER_M icat
+character(len=maxvarlen) ::  CLpool
+INTEGER(KIND=JPIM) :: icat
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('IO_CHECKOPEN',0,ZHOOK_HANDLE)
 if (kio == -1) then
   CALL makefilename(dbname, CLtbl, kpool, filename)
   if (LDread) then
@@ -818,24 +844,28 @@ if (kio == -1) then
     kupdval = kupdval + iret * sizeof_int
   endif
 endif
+IF (LHOOK) CALL DR_HOOK('IO_CHECKOPEN',1,ZHOOK_HANDLE)
 END SUBROUTINE io_checkopen
 
 SUBROUTINE io_close(kio, kupdval, kpool)
 implicit none
-INTEGER_M, intent(inout) :: kio, kupdval
-INTEGER_M, intent(in) :: kpool
+INTEGER(KIND=JPIM), intent(inout) :: kio, kupdval
+INTEGER(KIND=JPIM), intent(in) :: kpool
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('IO_CLOSE',0,ZHOOK_HANDLE)
 if (kio /= -1) then
   datavolume(ODBMP_myproc) = datavolume(ODBMP_myproc) + kupdval
   nfiles = nfiles + 1
   if (LLiotrace) then
     write(0,*) ODBMP_myproc,': Closing file="'//trim(filename)//'" at position ',&
-               kupdval,' bytes @ pool#',kpool
+     & kupdval,' bytes @ pool#',kpool 
   endif
   CALL cma_close(kio, iret)
   kio = -1
   kupdval = 0
   CALL codb_strblank(filename)
 endif
+IF (LHOOK) CALL DR_HOOK('IO_CLOSE',1,ZHOOK_HANDLE)
 END SUBROUTINE io_close
       
 END SUBROUTINE msgpass_obsdata

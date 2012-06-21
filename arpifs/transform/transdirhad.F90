@@ -12,7 +12,6 @@ SUBROUTINE TRANSDIRHAD(CDCONF)
 !     --------------------
 !        Called by STEPOAD
 
-
 !     Externals.
 !     ----------
 !     TRANSDIR_MDLAD - transforms for the model   
@@ -28,16 +27,17 @@ SUBROUTINE TRANSDIRHAD(CDCONF)
 !     Modifications.
 !     --------------
 !        Original : 00-10-25
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
-
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
-CHARACTER*9 CDCONF
+CHARACTER(LEN=9)                 :: CDCONF ! Argument NOT used
 
-
+#include "transdir_mdlad.intfb.h"
 !     ------------------------------------------------------------------
 
 CALL TRANSDIR_MDLAD(CDCONF(8:8))

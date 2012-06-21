@@ -1,0 +1,186 @@
+:
+#pregeos        version:  20030806
+set -euxv
+
+#=======================================================================
+#
+#     Script pregeos
+#     --------------    
+#                         
+#     Purpose     : Preprocess geostationary clear-sky radiances
+#     -------              
+#                               
+#     Usage       : pregeos
+#     -----                    
+#                                            
+#     Parameters  : none
+#     ---------- 
+#
+#     Externals   : geos_prescreen : do basic screening and thinning of
+#     ---------                      geostationary radiance data
+#                   bufr_filter    : do filtering of geographic area
+#                                                                
+#=======================================================================
+set +v 
+
+
+#=======================================================================
+#   Define the geographical area for which observations are required
+#=======================================================================
+
+if [[ $(echo "$OBNLAT - 90.00"  |bc) != 0 ]] || \
+   [[ $(echo "$OBSLAT + 90.00"  |bc) != 0 ]] || \
+   [[ $(echo "$OBWLON + 180.00" |bc) != 0 ]] || \
+   [[ $(echo "$OBELON - 180.00" |bc) != 0 ]] ; then
+  area="${OBNLAT}/${OBWLON}/${OBSLAT}/${OBELON}"
+  printf "AREA    4 %%14s %%14s %%14s %%14s\n" \
+         $OBNLAT $OBWLON $OBSLAT $OBELON         >filter_request
+else
+  area=G
+fi
+
+#=======================================================================
+#   Remove any files left by a previous run
+#=======================================================================
+
+rm  -f  $WDIR/GEOSIO*
+
+#=======================================================================
+#   Set date from which GOES 12 data are used
+#=======================================================================
+
+date_goes12=2003040718
+date_goes09=2003051200
+
+#=======================================================================
+# pre-screening control parameters
+# --------------------------------
+#
+# The following parameters control the pre-screening of the geos CSR
+# satellite data. Checks on location (lat/lon) and time (hour/min/sec)
+# of observation, and obvious data errors are done. Optionally,
+# a thinning is performed (selection of one valid data point per thinning box).
+#
+# INPUT file :            example
+#   file_in              BUFR input file
+#   file_out             BUFR output file (screened observations)
+#   nsat                 Number of satellites in input file
+#   isat(1:nsat)         Satellites identifications in input file
+#   thinbox(1:nsat)      > 0.  : thinning box size in degrees
+#                        = -1. : no thinning, keep all valid data
+#                        = -9. : delete all data from this satellite
+#=======================================================================
+
+if [[ $OBPATH = era40 ]] ; then
+  thingoes=2.               # use less data for monitoring in ERA40
+  thinmeteo=-1.             # use less data for monitoring in ERA40
+elif [[ $LREDUCOB = true ]] ; then
+  thingoes=-9.
+  thinmeteo=1.
+else
+  thingoes=0.5
+  thinmeteo=-1.
+fi
+
+if [[ $BASETIME -ge $date_goes12 ]] ; then
+  goeseast=256
+else
+  goeseast=252
+fi
+
+goesjapan=253
+goeswest=254
+metindia=52
+meteuro=54
+
+if [[ $BASETIME -ge $date_goes09 ]] ; then
+
+cat  > geos_prescreen_input  <<EOF
+bufr.full
+bufr.screened
+5
+$goesjapan $goeseast $goeswest $metindia  $meteuro
+$thingoes  $thingoes $thingoes $thinmeteo $thinmeteo
+EOF
+
+else
+
+cat  > geos_prescreen_input  <<EOF
+bufr.full
+bufr.screened
+4
+$goeseast $goeswest $metindia  $meteuro
+$thingoes $thingoes $thinmeteo $thinmeteo
+EOF
+
+fi
+
+#=======================================================================
+#   Loop over 6 hour time slots
+#=======================================================================
+
+obs_end=$(( WINDOW_LENGTH_4D - WINDOW_OFFSET_4D ))
+obs_start=$(( obs_end-PERIOD_4D ))
+
+half_period=$(( PERIOD / 2 ))
+slots_end=$half_period
+slots_start=$(( -half_period ))
+
+no6htsl=1
+while [[ $obs_end -gt $slots_end ]] ; do
+  no6htsl=$(( no6htsl + 1 ))
+  slots_end=$(( slots_end + PERIOD ))
+done
+
+while [[ $obs_start -lt $slots_start ]] ; do
+  no6htsl=$(( no6htsl + 1 ))
+  slots_start=$(( slots_start - PERIOD ))
+done
+
+if [[ $no6htsl = 1 ]] ; then
+  hinc=0
+  yyyymmddhh=$BASETIME
+else
+  yyyymmddhh=`newdate $BASETIME $((slots_start + half_period ))`
+  hinc=$(datediff -h $yyyymmddhh $BASETIME)
+fi
+
+i=1
+while [[ $i -le $no6htsl ]]
+do
+  wdir=$( NEWWDIR  $hinc )
+
+#=======================================================================
+#  Geostationary Radiances BUFR Data
+#=======================================================================
+
+  if [[ -s $wdir/grad ]] ; then
+    if [[ $area != G ]] ; then
+      cp  $wdir/grad  grad_globe
+      bufr_filter  -i grad_globe  -o bufr.full  -r filter_request
+    else
+      cp  $wdir/grad  bufr.full
+    fi
+
+    run_parallel geos_prescreen < geos_prescreen_input
+    cp  bufr.screened  $WDIR/GEOSIO0${i}
+  else
+    set +x
+    echo  '********************************************************'
+    echo  '***                                                  ***'
+    echo  '***     NO INPUT GEOSTATIONARY RADIANCE DATA         ***'
+    echo  '***                                                  ***'
+    echo  '********************************************************'
+    set -x
+  fi
+
+#=======================================================================
+#   End of loop over time slots
+#=======================================================================
+
+  i=$(( i+1 ))
+  yyyymmddhh=`newdate  $yyyymmddhh  $PERIOD`
+  hinc=$(( hinc + PERIOD ))
+done
+
+exit

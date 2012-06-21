@@ -1,17 +1,17 @@
 SUBROUTINE FLTMODEAD(KVMOD,KVMODPP,KUMVMO)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NSPEC2   ,NCPEC    ,&
-            &NCPEC2   ,NTMAX    ,NTPEC2
+ & NCPEC2   ,NTMAX    ,NTPEC2  
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NPRTRV
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSP
 USE YOMLAP   , ONLY : NSTREL
 USE YOMINI   , ONLY : LINITER
 USE YOMNMIA  , ONLY : NVMODF   ,NVMODM   ,LRPIMP   ,&
-            &LNPROJ   ,LRPROJ   ,LGPROJ
+ & LNPROJ   ,LRPROJ   ,LGPROJ  
 USE YOMMP    , ONLY : NPSP
 
 #ifdef DOC
@@ -67,27 +67,26 @@ USE YOMMP    , ONLY : NPSP
 !     L. Isaksen  : 96-05-05  More flexible handling of vertical modes
 !     E.Andersson : 96-07-08  Fujitsu vectorisation
 !     D. Giard    : 99-07-19  LINITER moved from YOMNMIA to YOMINI
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVMOD 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVMODPP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KUMVMO(NPRTRV) 
+REAL(KIND=JPRB) :: ZVORDI(NFLEVL,NTPEC2),ZDIVDI(NFLEVL,NTPEC2)
+REAL(KIND=JPRB) :: ZTDI(NFLEVL,NTPEC2),ZSPDI(NTPEC2)
+REAL(KIND=JPRB) :: ZC(NCPEC2,NVMODM),ZDIAG(NCPEC2,NVMODM)
+REAL(KIND=JPRB) :: ZFP(NCPEC),ZFQ(NCPEC),ZB(NCPEC2),ZLOW(NCPEC2),ZUP(NCPEC2)
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KVMOD
-INTEGER_M :: KVMODPP
+INTEGER(KIND=JPIM) :: I, IMODE, IMODES, ISPACE, J, JK
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
-
-INTEGER_M :: KUMVMO(NPRTRV)
-
-REAL_B :: ZVORDI(NFLEVL,NTPEC2),ZDIVDI(NFLEVL,NTPEC2)
-REAL_B :: ZTDI(NFLEVL,NTPEC2),ZSPDI(NTPEC2)
-REAL_B :: ZC(NCPEC2,NVMODM),ZDIAG(NCPEC2,NVMODM)
-REAL_B :: ZFP(NCPEC),ZFQ(NCPEC),ZB(NCPEC2),ZLOW(NCPEC2),ZUP(NCPEC2)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: I, IMODE, IMODES, ISPACE, J, JK
+#include "abor1.intfb.h"
+#include "mo3dprjad.intfb.h"
+#include "rdpinmi.intfb.h"
 
 !      -----------------------------------------------------------------
 
@@ -96,12 +95,12 @@ INTEGER_M :: I, IMODE, IMODES, ISPACE, J, JK
 
 !         1.0   SET LOCAL ARRAYS TO 0.
 
-ZVORDI(:,:)= _ZERO_
-ZDIVDI(:,:)= _ZERO_
-ZTDI  (:,:)= _ZERO_
+IF (LHOOK) CALL DR_HOOK('FLTMODEAD',0,ZHOOK_HANDLE)
+ZVORDI(:,:)= 0.0_JPRB
+ZDIVDI(:,:)= 0.0_JPRB
+ZTDI  (:,:)= 0.0_JPRB
 
-ZSPDI(:)= _ZERO_
-
+ZSPDI(:)= 0.0_JPRB
 
 !         1.1   READ OF HELP ARRAYS FOR IMPLICIT NMI SCHEME
 
@@ -136,7 +135,7 @@ ELSE  IF (LNPROJ) THEN
     IMODE = 2
   ELSE
     WRITE(NULOUT,'('' *** PROJECTION REQUESTED BUT, BOTH '',&
-     &''LRPROJ AND LGPROJ SET FALSE ***'')')
+     & ''LRPROJ AND LGPROJ SET FALSE ***'')')  
     CALL ABOR1('FLTMODEAD: ABOR1 CALLED')
   ENDIF
 ELSE
@@ -156,11 +155,11 @@ IF (NSMAX < NTMAX) THEN
     DO J=1,NSPEC2
       I=NSTREL(J)
       ZVORDI(JK,I)= ZVORDI(JK,I) + SPVOR(JK,J)
-      SPVOR (JK,J)= _ZERO_
+      SPVOR (JK,J)= 0.0_JPRB
       ZDIVDI(JK,I)= ZDIVDI(JK,I) + SPDIV(JK,J)
-      SPDIV (JK,J)= _ZERO_
+      SPDIV (JK,J)= 0.0_JPRB
       ZTDI  (JK,I)= ZTDI  (JK,I) + SPT  (JK,J)
-      SPT   (JK,J)= _ZERO_
+      SPT   (JK,J)= 0.0_JPRB
     ENDDO
   ENDDO
   IF (NPSP == 1) THEN
@@ -169,20 +168,20 @@ IF (NSMAX < NTMAX) THEN
     DO J=1,NSPEC2
       I=NSTREL(J)
       ZSPDI(I)= ZSPDI(I) + SPSP(J)
-      SPSP (J)= _ZERO_
+      SPSP (J)= 0.0_JPRB
     ENDDO
   ENDIF
 ELSE
   ZVORDI(1:NFLEVL,:)= ZVORDI(1:NFLEVL,:) + SPVOR(1:NFLEVL,:)
-  SPVOR (1:NFLEVL,:)= _ZERO_
+  SPVOR (1:NFLEVL,:)= 0.0_JPRB
   ZDIVDI(1:NFLEVL,:)= ZDIVDI(1:NFLEVL,:) + SPDIV(1:NFLEVL,:)
-  SPDIV (1:NFLEVL,:)= _ZERO_
+  SPDIV (1:NFLEVL,:)= 0.0_JPRB
   ZTDI  (1:NFLEVL,:)= ZTDI  (1:NFLEVL,:) + SPT  (1:NFLEVL,:)
-  SPT   (1:NFLEVL,:)= _ZERO_
+  SPT   (1:NFLEVL,:)= 0.0_JPRB
 
   IF (NPSP == 1) THEN
     ZSPDI(:)= ZSPDI(:) + SPSP(:)
-    SPSP (:)= _ZERO_
+    SPSP (:)= 0.0_JPRB
   ENDIF
 ENDIF
 
@@ -192,7 +191,7 @@ ENDIF
 !              -------------------
 
 CALL MO3DPRJAD(IMODE,ISPACE,KVMOD,KVMODPP,KUMVMO,ZVORDI,ZDIVDI,&
-               &ZTDI,ZSPDI,ZC,ZB,ZUP,ZDIAG,ZLOW,ZFQ,ZFP)
+ & ZTDI,ZSPDI,ZC,ZB,ZUP,ZDIAG,ZLOW,ZFQ,ZFP)  
 
 !      -----------------------------------------------------------------
 
@@ -227,13 +226,13 @@ ELSE
   ENDIF
 ENDIF
 
-ZVORDI(:,:)= _ZERO_
-ZDIVDI(:,:)= _ZERO_
-ZTDI  (:,:)= _ZERO_
+ZVORDI(:,:)= 0.0_JPRB
+ZDIVDI(:,:)= 0.0_JPRB
+ZTDI  (:,:)= 0.0_JPRB
 
-IF (NPSP == 1) ZSPDI(:)= _ZERO_
+IF (NPSP == 1) ZSPDI(:)= 0.0_JPRB
 
 !      -----------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('FLTMODEAD',1,ZHOOK_HANDLE)
 END SUBROUTINE FLTMODEAD

@@ -5,7 +5,6 @@ SUBROUTINE CDSTA
 !     Purpose.
 !     --------
 
-
 !**   Interface.
 !     ----------
 !        *CALL* *CDSTA
@@ -38,9 +37,11 @@ SUBROUTINE CDSTA
 !        Original : 87-10-15
 !        Modified :  91-08-29 P.Courtier IO scheme
 !        Modified :  95-07-25 A. Horanyi for ALADIN
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NCONF    ,LELAM
 USE YOMVRTL  , ONLY : L801TL
@@ -57,14 +58,18 @@ IMPLICIT NONE
 
 !      -----------------------------------------------------------------
 
-! * LOCAL:
-INTEGER_M :: JI
+INTEGER(KIND=JPIM) :: JI
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "suspe0.intfb.h"
 
 !      -----------------------------------------------------------------
 
 !*       1.    SET TO 0  Spectral array.
 !              -------------------------
 
+IF (LHOOK) CALL DR_HOOK('CDSTA',0,ZHOOK_HANDLE)
 IF(NCONF/100 /= 4 .AND. NCONF/100 /= 6 .AND. .NOT. L801TL)THEN
   CALL SUSPE0
   IF (LELAM) CALL SUESPE0
@@ -72,18 +77,18 @@ ENDIF
 
 IF (LIDMODEL) THEN
   IF(.NOT.ALLOCATED(GMV_DEPART)) CALL ABOR1('CDSTA:GMV_DEPART NOT ALLOCATED')
-  GMV_DEPART (:,:,:,:) = _ZERO_
-  GMVS_DEPART(:,:,:)   = _ZERO_
-  GFL_DEPART (:,:,:,:) = _ZERO_
+  GMV_DEPART (:,:,:,:) = 0.0_JPRB
+  GMVS_DEPART(:,:,:)   = 0.0_JPRB
+  GFL_DEPART (:,:,:,:) = 0.0_JPRB
 ENDIF
 
-IF (LMODERR) SPMODERR=_ZERO_
+IF (LMODERR) SPMODERR=0.0_JPRB
 
 DO JI=1,NVAPARAM
-  ESTPARAM(JI)=_ZERO_
+  ESTPARAM(JI)=0.0_JPRB
 ENDDO
 
 !      -----------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CDSTA',1,ZHOOK_HANDLE)
 END SUBROUTINE CDSTA

@@ -1,7 +1,6 @@
 MODULE YOMFPCT0
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -18,7 +17,7 @@ SAVE
 !          =-2: last but one call to CNT0 in first part of so-called config. 927
 ! FPINCR : increment value while bogussing
 
-INTEGER_M :: NFPCT0=1
-REAL_B    :: FPINCR
+INTEGER(KIND=JPIM) :: NFPCT0=1
+REAL(KIND=JPRB)    :: FPINCR
 !     ------------------------------------------------------------------
 END MODULE YOMFPCT0

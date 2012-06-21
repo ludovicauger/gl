@@ -12,7 +12,7 @@ SUBROUTINE PRFIN &
   ts,temp,wmix,ozon,cldw, &
   emis,ta,wmixs,surfp,cldp,cldf,&
   plandfastem,ierr)
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
   !
   ! Description:
   ! To set up profile-dependent variables for subsequent
@@ -91,100 +91,100 @@ SUBROUTINE PRFIN &
 
   ! Subroutine arguments
   ! Scalar arguments with intent(in):
-  INTEGER_M, INTENT(in) :: knpf         ! number of profiles
-  INTEGER_M, INTENT(in) :: klenpf       ! length of atmospheric profile vectors 
-  INTEGER_M, INTENT(in) :: knav         ! no of atmospheric profile variables 
+  INTEGER(KIND=JPIM), INTENT(in) :: knpf         ! number of profiles
+  INTEGER(KIND=JPIM), INTENT(in) :: klenpf       ! length of atmospheric profile vectors 
+  INTEGER(KIND=JPIM), INTENT(in) :: knav         ! no of atmospheric profile variables 
                                       ! ......never used
-  INTEGER_M, INTENT(in) :: knsav        ! number of surface air variables 
+  INTEGER(KIND=JPIM), INTENT(in) :: knsav        ! number of surface air variables 
                                       ! ......never used
-  INTEGER_M, INTENT(in) :: knssv        ! number of surface skin variables
+  INTEGER(KIND=JPIM), INTENT(in) :: knssv        ! number of surface skin variables
                                       ! ......never used
-  INTEGER_M, INTENT(in) :: kncv         ! number of cloud variables 
+  INTEGER(KIND=JPIM), INTENT(in) :: kncv         ! number of cloud variables 
                                       ! ......never used
-  INTEGER_M, INTENT(in) :: knchpf       ! number of channels*profiles
-  INTEGER_M, INTENT(in) :: ksat         ! satellite index (see RTTVI)
+  INTEGER(KIND=JPIM), INTENT(in) :: knchpf       ! number of channels*profiles
+  INTEGER(KIND=JPIM), INTENT(in) :: ksat         ! satellite index (see RTTVI)
 
   ! Array  arguments with intent(in):
-  INTEGER_M, INTENT(in) :: ksurf(knpf)  ! surface type index
-  REAL_B, INTENT(in)    :: ppres(klenpf)! pressure levels (hpa) of 
+  INTEGER(KIND=JPIM), INTENT(in) :: ksurf(knpf)  ! surface type index
+  REAL(KIND=JPRB), INTENT(in)    :: ppres(klenpf)! pressure levels (hpa) of 
                                       !   atmospheric profile vectors
-  REAL_B, INTENT(in)    :: pav(klenpf,njpnav,knpf)! atmospheric profile variables
-  REAL_B, INTENT(in)    :: psav(njpnsav,knpf)     ! surface air variables
-  REAL_B, INTENT(in)    :: pssv(njpnssv,knpf)     ! surface skin variables
-  REAL_B, INTENT(in)    :: pcv(njpncv,knpf)       ! cloud variables 
-  REAL_B, INTENT(in)    :: pemis(knchpf)        ! surface emissivities
-  REAL_B, INTENT(in)    :: pangl(knpf)  ! satellite local zenith angle (deg)
-  REAL_B, INTENT(in)    :: panga(knpf)  ! satellite local azimuth angle (deg)
+  REAL(KIND=JPRB), INTENT(in)    :: pav(klenpf,njpnav,knpf)! atmospheric profile variables
+  REAL(KIND=JPRB), INTENT(in)    :: psav(njpnsav,knpf)     ! surface air variables
+  REAL(KIND=JPRB), INTENT(in)    :: pssv(njpnssv,knpf)     ! surface skin variables
+  REAL(KIND=JPRB), INTENT(in)    :: pcv(njpncv,knpf)       ! cloud variables 
+  REAL(KIND=JPRB), INTENT(in)    :: pemis(knchpf)        ! surface emissivities
+  REAL(KIND=JPRB), INTENT(in)    :: pangl(knpf)  ! satellite local zenith angle (deg)
+  REAL(KIND=JPRB), INTENT(in)    :: panga(knpf)  ! satellite local azimuth angle (deg)
                                       ! ......never used
-  REAL_B, INTENT(in)    :: pangs(knpf)  ! solar zenith angle at surface (deg) 
-  REAL_B, INTENT(in)    :: pangsa(knpf) ! relative satellite solar azimuth angle.
+  REAL(KIND=JPRB), INTENT(in)    :: pangs(knpf)  ! solar zenith angle at surface (deg) 
+  REAL(KIND=JPRB), INTENT(in)    :: pangsa(knpf) ! relative satellite solar azimuth angle.
                                       ! ......never used
-  REAL_B, INTENT(in)    :: pgrody(6,knpf)    ! grody type microwave emissivity coeffs
+  REAL(KIND=JPRB), INTENT(in)    :: pgrody(6,knpf)    ! grody type microwave emissivity coeffs
 
   ! Scalar arguments with intent(out):
-  INTEGER_M, INTENT(out) ::   ierr(knpf,njpnsat)
+  INTEGER(KIND=JPIM), INTENT(out) ::   ierr(knpf,njpnsat)
                                       ! set to 10-19 if profile outside limits
                                       ! set to 20-29 if profile is unphysical
 
   ! Array  arguments with intent(out):
-  REAL_B, INTENT(out) :: sqwvap(njplev,knpf)  ! sqrt(total column wv above each level)
-  REAL_B, INTENT(out) :: sqozon(njplev,knpf)  ! sqrt(total column oz above each level)
-  REAL_B, INTENT(out) :: sqq(njplev,knpf)     ! sqrt(sec(view path at surface))*sqwvap
-  REAL_B, INTENT(out) :: sqqa(njplev,knpf)    ! sqwvap*path
-  REAL_B, INTENT(out) :: sqqo(njplev,knpf)    ! sqrt(sec(view path at surface))*sqoozn
-  REAL_B, INTENT(out) :: xxm(njplev,knpf,njpcofm) ! funcs of profile for mixed gas calc.
-  REAL_B, INTENT(out) :: xxw(njplev,knpf,njpcofw) ! funcs of profile for water vap calc.
-  REAL_B, INTENT(out) :: xxo(njplev,knpf,njpcofo) ! funcs of profile for ozone calc.
-  REAL_B, INTENT(out) :: xxc(njplev,knpf,1)       ! funcs of profile for cloud liquid calc.
-  REAL_B, INTENT(out) :: debyeprof(5,njplev,knpf) ! water debye terms for each prof. level.
-  REAL_B, INTENT(out) :: debyesv(5,njplev,knpf)   ! water debye terms for surf. skin temp.
-  REAL_B, INTENT(out)    :: plandfastem(6,jppf)
+  REAL(KIND=JPRB), INTENT(out) :: sqwvap(njplev,knpf)  ! sqrt(total column wv above each level)
+  REAL(KIND=JPRB), INTENT(out) :: sqozon(njplev,knpf)  ! sqrt(total column oz above each level)
+  REAL(KIND=JPRB), INTENT(out) :: sqq(njplev,knpf)     ! sqrt(sec(view path at surface))*sqwvap
+  REAL(KIND=JPRB), INTENT(out) :: sqqa(njplev,knpf)    ! sqwvap*path
+  REAL(KIND=JPRB), INTENT(out) :: sqqo(njplev,knpf)    ! sqrt(sec(view path at surface))*sqoozn
+  REAL(KIND=JPRB), INTENT(out) :: xxm(njplev,knpf,njpcofm) ! funcs of profile for mixed gas calc.
+  REAL(KIND=JPRB), INTENT(out) :: xxw(njplev,knpf,njpcofw) ! funcs of profile for water vap calc.
+  REAL(KIND=JPRB), INTENT(out) :: xxo(njplev,knpf,njpcofo) ! funcs of profile for ozone calc.
+  REAL(KIND=JPRB), INTENT(out) :: xxc(njplev,knpf,1)       ! funcs of profile for cloud liquid calc.
+  REAL(KIND=JPRB), INTENT(out) :: debyeprof(5,njplev,knpf) ! water debye terms for each prof. level.
+  REAL(KIND=JPRB), INTENT(out) :: debyesv(5,njplev,knpf)   ! water debye terms for surf. skin temp.
+  REAL(KIND=JPRB), INTENT(out)    :: plandfastem(6,jppf)
 
- INTEGER_M :: nstype(jppf)   ! Surface type index; 1=sea, 2=land.
- REAL_B :: xpath(jppf)  ! Secant of viewing path angle at surface
- REAL_B :: xpath1(jppf) ! XPATH - 1
- REAL_B :: sqtpth(jppf) ! Sqrt of XPATH
- REAL_B :: xpaths(jppf) ! Secant of solar zenith angle at surface
- REAL_B :: snad2(jppf)  ! Sine nadir angle squared
- REAL_B :: cnad2(jppf)  ! Cos nadir angle squared
- REAL_B :: czen(jppf)   ! Cosine zenith angle
- REAL_B :: czen2(jppf)  ! Cos zenith angle squared
- REAL_B :: szen2(jppf)  ! Sine zenith angle squared
- INTEGER_M :: nlevsf(jppf)   ! Index of nearest std press level at/below surface
- REAL_B    :: fracps(jppf)   ! Fraction of std press level interval by which
+ INTEGER(KIND=JPIM) :: nstype(jppf)   ! Surface type index; 1=sea, 2=land.
+ REAL(KIND=JPRB) :: xpath(jppf)  ! Secant of viewing path angle at surface
+ REAL(KIND=JPRB) :: xpath1(jppf) ! XPATH - 1
+ REAL(KIND=JPRB) :: sqtpth(jppf) ! Sqrt of XPATH
+ REAL(KIND=JPRB) :: xpaths(jppf) ! Secant of solar zenith angle at surface
+ REAL(KIND=JPRB) :: snad2(jppf)  ! Sine nadir angle squared
+ REAL(KIND=JPRB) :: cnad2(jppf)  ! Cos nadir angle squared
+ REAL(KIND=JPRB) :: czen(jppf)   ! Cosine zenith angle
+ REAL(KIND=JPRB) :: czen2(jppf)  ! Cos zenith angle squared
+ REAL(KIND=JPRB) :: szen2(jppf)  ! Sine zenith angle squared
+ INTEGER(KIND=JPIM) :: nlevsf(jppf)   ! Index of nearest std press level at/below surface
+ REAL(KIND=JPRB)    :: fracps(jppf)   ! Fraction of std press level interval by which
                                 ! surface is above level NLEVSF.
- REAL_B    :: surfw(jppf)    ! Surface windspeed m/s
- INTEGER_M :: nlevcd(jppf)   ! Index of nearest std press level at/below
+ REAL(KIND=JPRB)    :: surfw(jppf)    ! Surface windspeed m/s
+ INTEGER(KIND=JPIM) :: nlevcd(jppf)   ! Index of nearest std press level at/below
                             ! cloud top.
- REAL_B    :: fracpc(jppf)   ! Fraction of std press level interval by which
+ REAL(KIND=JPRB)    :: fracpc(jppf)   ! Fraction of std press level interval by which
                             ! cloud is above level NLEVCD.
- REAL_B :: ts(jppf)          ! Surface skin temperature in K.
- REAL_B :: temp(jplev,jppf)  ! Temperature profile in K.
- REAL_B :: wmix(jplev,jppf)  ! Specific humidity profile in g/kg
- REAL_B :: ozon(jplev,jppf)  ! Ozone profile in ppmv
- REAL_B :: cldw(jplev,jppf)  ! Cloud liquid water in kg/kg
- REAL_B :: ta(jppf)          ! Surface air temperature in K.
- REAL_B :: wmixs(jppf)       ! Surface specific humidity in g/kg
- REAL_B :: surfp(jppf)       ! Surface pressure in mb=hPa.
- REAL_B :: cldp(jppf)        ! Cloud-top pressure in mb=hPa.
- REAL_B :: cldf(jppf)        ! Fractional (ir) cloud cover.
- REAL_B :: emis(jpchpf)      ! Surface emissivity
+ REAL(KIND=JPRB) :: ts(jppf)          ! Surface skin temperature in K.
+ REAL(KIND=JPRB) :: temp(jplev,jppf)  ! Temperature profile in K.
+ REAL(KIND=JPRB) :: wmix(jplev,jppf)  ! Specific humidity profile in g/kg
+ REAL(KIND=JPRB) :: ozon(jplev,jppf)  ! Ozone profile in ppmv
+ REAL(KIND=JPRB) :: cldw(jplev,jppf)  ! Cloud liquid water in kg/kg
+ REAL(KIND=JPRB) :: ta(jppf)          ! Surface air temperature in K.
+ REAL(KIND=JPRB) :: wmixs(jppf)       ! Surface specific humidity in g/kg
+ REAL(KIND=JPRB) :: surfp(jppf)       ! Surface pressure in mb=hPa.
+ REAL(KIND=JPRB) :: cldp(jppf)        ! Cloud-top pressure in mb=hPa.
+ REAL(KIND=JPRB) :: cldf(jppf)        ! Fractional (ir) cloud cover.
+ REAL(KIND=JPRB) :: emis(jpchpf)      ! Surface emissivity
 
   ! Local parameters:
-  REAL_B, PARAMETER :: zangmx = 89.     ! maximum solar zenith angle (Deg)
-  REAL_B, PARAMETER :: zpthmx = 1.0E6   ! xpaths default value for "night"
-  REAL_B, PARAMETER :: d_360   = 360.    ! deg in circle                        
+  REAL(KIND=JPRB), PARAMETER :: zangmx = 89.     ! maximum solar zenith angle (Deg)
+  REAL(KIND=JPRB), PARAMETER :: zpthmx = 1.0E6   ! xpaths default value for "night"
+  REAL(KIND=JPRB), PARAMETER :: d_360   = 360.    ! deg in circle                        
 
   ! Local scalars:
-  INTEGER_M :: j        ! profile indice or channel indice
-  INTEGER_M :: jl       ! level indice
-  INTEGER_M :: jn       ! Grody indice
-  REAL_B    :: theta    ! surface wind direction from East (rad)
-  REAL_B    :: d        ! surface wind direction from North (deg)
+  INTEGER(KIND=JPIM) :: j        ! profile indice or channel indice
+  INTEGER(KIND=JPIM) :: jl       ! level indice
+  INTEGER(KIND=JPIM) :: jn       ! Grody indice
+  REAL(KIND=JPRB)    :: theta    ! surface wind direction from East (rad)
+  REAL(KIND=JPRB)    :: d        ! surface wind direction from North (deg)
 
   ! Local arrays:
-  REAL_B    :: za(knpf)       ! sine zenith ang
-  REAL_B    :: snada(knpf)    ! sine nadir angle
+  REAL(KIND=JPRB)    :: za(knpf)       ! sine zenith ang
+  REAL(KIND=JPRB)    :: snada(knpf)    ! sine nadir angle
 
 !- End of header ------------------------------------------------------
 

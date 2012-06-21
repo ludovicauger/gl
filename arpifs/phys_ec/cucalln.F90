@@ -1,18 +1,18 @@
 SUBROUTINE CUCALLN &
-  &(  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV &
-  &,  KSTEP,    KSTART,   LDLAND, LDSLPHY &
-  &,  PTSPHY &
-  &,  PTM1,     PQM1,     PUM1,     PVM1,    PLITOT &
-  &,  PVERVEL,  PQHFL,    PAHFS,    psstru &
-  &,  psstrv,   PAPHM1 &
-  &,  PAP,      PAPH,     PGEO,     PGEOH &
-  &,  PTENT,    PTENQ,    PTENU,    PTENV,   PARPRC &
-  &,  KTOPC,    KBASEC,   KTYPE &
-  &,  KCBOT,    KCTOP,    KBOTSC,   LDCUM,   LDSC &
-  &,  PLU,      PLUDE,    PMFU,     PMFD &
-  &,  PDIFCQ,   PDIFCS,   PFHPCL,   PFHPCN &
-  &,  PFPLCL,   PFPLCN,   PSTRCU,   PSTRCV,  PFCQLF ,PFCQIF &
-  &,  pmfude_rate ,       pmfdde_rate ,      pcape )
+ & (  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV,&
+ & KSTEP,    KSTART,   LDLAND, LDSLPHY,&
+ & PTSPHY,&
+ & PTM1,     PQM1,     PUM1,     PVM1,    PLITOT,&
+ & PVERVEL,  PQHFL,    PAHFS,    psstru,&
+ & psstrv,   PAPHM1,&
+ & PAP,      PAPH,     PGEO,     PGEOH,&
+ & PTENT,    PTENQ,    PTENU,    PTENV,   PARPRC,&
+ & KTOPC,    KBASEC,   KTYPE,&
+ & KCBOT,    KCTOP,    KBOTSC,   LDCUM,   LDSC,&
+ & PLU,      PLUDE,    PMFU,     PMFD,&
+ & PDIFCQ,   PDIFCS,   PFHPCL,   PFHPCN,&
+ & PFPLCL,   PFPLCN,   PSTRCU,   PSTRCV,  PFCQLF ,PFCQIF,&
+ & pmfude_rate ,       pmfdde_rate ,      pcape )  
 
 !          *CUCALL* - MASTER ROUTINE - PROVIDES INTERFACE FOR:
 !                     *CUMASTR* (CUMULUS PARAMETERIZATION)
@@ -98,7 +98,6 @@ SUBROUTINE CUCALLN &
 !    *LDCUM*        FLAG: .TRUE. FOR CONVECTIVE POINTS 
 !    *LDSC*         FLAG: .TRUE. FOR SC-POINTS
 
-
 !    OUTPUT PARAMETERS (REAL):
 
 !    *PLU*          LIQUID WATER CONTENT IN UPDRAFTS            KG/KG
@@ -121,8 +120,6 @@ SUBROUTINE CUCALLN &
 !    *PMFDDE_RATE* DOWNDRAFT DETRAINMENT RATE                   KG/(M3*S)
 !    *PCAPE*       MAXIMUM pseudoadiabat CAPE                   (J/KG) 
 
-
-
 !     EXTERNALS.
 !     ----------
 
@@ -136,96 +133,106 @@ SUBROUTINE CUCALLN &
 !             96-09-20 : Modified to work with diagnostic
 !                        cloud scheme D.GREGORY
 !             15-10-01 : FULLIMP mods D.Salmond 
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       ,RV       ,RCPD     ,RCPV     ,&
-            &RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,&
-            &RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,&
-            &RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD
+ & RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,&
+ & RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,&
+ & RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD  
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
-            &R4IES    ,R5LES    ,R5IES    ,RVTMP2   ,R5ALVCP  ,&
-            &R5ALSCP  ,RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,&
-            &RTICECU, RTWAT_RTICECU_R, RTWAT_RTICE_R
+ & R4IES    ,R5LES    ,R5IES    ,RVTMP2   ,R5ALVCP  ,&
+ & R5ALSCP  ,RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,&
+ & RTICECU, RTWAT_RTICECU_R, RTWAT_RTICE_R  
 USE YOEPHY   , ONLY : LEPCLD
 USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
 
-
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KLEV
-INTEGER_M :: KLON
-INTEGER_M :: KSTART
-INTEGER_M :: KSTEP
-INTEGER_M :: KTDIA
-
-!     DUMMY LOGICAL SCALARS
-
-!     DUMMY REAL SCALARS
-REAL_B :: PTSPHY
-
-
-
-
-REAL_B ::     PTM1(KLON,KLEV),        PQM1(KLON,KLEV)&
-  &,      PUM1(KLON,KLEV),        PVM1(KLON,KLEV)&
-  &,      PLITOT(KLON,KLEV)&
-  &,      PTENT(KLON,KLEV),       PTENQ(KLON,KLEV)&
-  &,      PTENU(KLON,KLEV),       PTENV(KLON,KLEV)&
-  &,      PVERVEL(KLON,KLEV),     PGEO(KLON,KLEV)&
-  &,      PAP(KLON,KLEV),         PAPH(KLON,KLEV+1)&
-  &,      PQHFL(KLON,KLEV+1),     PGEOH(KLON,KLEV+1)&
-  &,      PAPHM1(KLON,KLEV+1),    PLU(KLON,KLEV)&
-  &,      PLUDE(KLON,KLEV),       PMFU(KLON,KLEV)&
-  &,      PMFD(KLON,KLEV),        PAHFS(KLON,KLEV+1)
-REAL_B ::     PARPRC(KLON),       psstru(klon)&
-  &,      psstrv(klon)
-
-REAL_B ::     PDIFCQ(KLON,KLEV+1),    PDIFCS(KLON,KLEV+1)&
-  &,      PFHPCL(KLON,KLEV+1),    PFHPCN(KLON,KLEV+1)&
-  &,      PFPLCL(KLON,KLEV+1),    PFPLCN(KLON,KLEV+1)&
-  &,      PSTRCU(KLON,KLEV+1),    PSTRCV(KLON,KLEV+1)&
-  &,      PFCQLF(KLON,KLEV+1),    PFCQIF(KLON,KLEV+1)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
+INTEGER(KIND=JPIM)               :: KSTART ! Argument NOT used
+LOGICAL           ,INTENT(IN)    :: LDLAND(KLON) 
+LOGICAL           ,INTENT(IN)    :: LDSLPHY 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSPHY 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTM1(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQM1(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUM1(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVM1(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLITOT(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVERVEL(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQHFL(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAHFS(KLON,KLEV+1) 
+REAL(KIND=JPRB)                  :: PSSTRU(KLON) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PSSTRV(KLON) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHM1(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAP(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEO(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOH(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENT(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENQ(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENU(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENV(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PARPRC(KLON) 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KTOPC(KLON) 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KBASEC(KLON) 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KTYPE(KLON) 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KCBOT(KLON) 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KCTOP(KLON) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KBOTSC(KLON) 
+LOGICAL           ,INTENT(INOUT) :: LDCUM(KLON) 
+LOGICAL           ,INTENT(OUT)   :: LDSC(KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLU(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLUDE(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMFU(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMFD(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIFCQ(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIFCS(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFHPCL(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFHPCN(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPLCL(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPLCN(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTRCU(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTRCV(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFCQLF(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFCQIF(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFUDE_RATE(KLON,KLEV) ! UD detrainmnet rate 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMFDDE_RATE(KLON,KLEV) ! DD detrainmnet rate
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCAPE(KLON) ! pseudoadiabatique CAPE (J/KG)
 
 !       3D DIAGNOSTICS FOR ERA40
-REAL_B :: pmfude_rate(klon,klev)     ! UD detrainmnet rate 
-REAL_B :: pmfdde_rate(klon,klev)     ! DD detrainmnet rate
-
 !       OTHER CONVECTION DIAGNOSTICS
-REAL_B :: PCAPE(KLON)                ! pseudoadiabatique CAPE (J/KG)
-
-INTEGER_M ::  KTOPC(KLON),            KBASEC(KLON),KTYPE(KLON)
-LOGICAL  LDLAND(KLON)
-LOGICAL  LDSLPHY
-
-REAL_B ::     ZTP1(KLON,KLEV),        ZQP1(KLON,KLEV),&
-         &ZUP1(KLON,KLEV),        ZVP1(KLON,KLEV),&
-         &ZTU(KLON,KLEV),         ZQU(KLON,KLEV),&
-         &ZQSAT(KLON,KLEV),       ZRAIN(KLON)       
-INTEGER_M ::  KCBOT(KLON),            KCTOP(KLON),KBOTSC(KLON)
-LOGICAL  LDCUM(KLON),            LDSC(KLON)
+REAL(KIND=JPRB) ::     ZTP1(KLON,KLEV),        ZQP1(KLON,KLEV),&
+ & ZUP1(KLON,KLEV),        ZVP1(KLON,KLEV),&
+ & ZTU(KLON,KLEV),         ZQU(KLON,KLEV),&
+ & ZQSAT(KLON,KLEV),       ZRAIN(KLON)         
 !-----------------------------------------------------------------------
 
-REAL_B :: ZQEA(KLON,KLEV)&
-  &,  ZTEA(KLON,KLEV)&
-  &,  ZVEA(KLON,KLEV)&
-  &,  ZUEA(KLON,KLEV)&
-  &,  ZENTHD(KLON,KLEV),ZENTHS(KLON,KLEV)
-REAL_B :: ZCONDFLL(KLON),ZCONDFLN(KLON)
+REAL(KIND=JPRB) :: ZQEA(KLON,KLEV)&
+ & ,  ZTEA(KLON,KLEV)&
+ & ,  ZVEA(KLON,KLEV)&
+ & ,  ZUEA(KLON,KLEV)&
+ & ,  ZENTHD(KLON,KLEV),ZENTHS(KLON,KLEV)  
+REAL(KIND=JPRB) :: ZCONDFLL(KLON),ZCONDFLN(KLON)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IFLAG, JK, JL
+INTEGER(KIND=JPIM) :: IFLAG, JK, JL
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZALFAW, ZCP, ZGDPH
+REAL(KIND=JPRB) :: ZALFAW, ZCP, ZGDPH
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "cuccdia.intfb.h"
+#include "cumastrn.intfb.h"
+#include "custrat.intfb.h"
+#include "satur.intfb.h"
 
 !DIR$ VFUNCTION EXPHF
 #include "fcttre.h"
@@ -236,26 +243,23 @@ REAL_B :: ZALFAW, ZCP, ZGDPH
 !*    0.1          STORE T,Q,X,Y TENDENCIES FOR FLUX COMPUTATIONS
 !*                 ----------------------------------------------
 
-
+IF (LHOOK) CALL DR_HOOK('CUCALLN',0,ZHOOK_HANDLE)
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
     ZQEA(JL,JK)=PTENQ(JL,JK)
     ZTEA(JL,JK)=PTENT(JL,JK)
     ZVEA(JL,JK)=PTENV(JL,JK)
     ZUEA(JL,JK)=PTENU(JL,JK)
-    ZENTHD(JL,JK)=_ZERO_
-    ZENTHS(JL,JK)=_ZERO_
+    ZENTHD(JL,JK)=0.0_JPRB
+    ZENTHS(JL,JK)=0.0_JPRB
   ENDDO
 ENDDO
 DO JK=1,KLEV+1
   DO JL=KIDIA,KFDIA
-    PFPLCL(JL,JK)=_ZERO_
-    PFPLCN(JL,JK)=_ZERO_
+    PFPLCL(JL,JK)=0.0_JPRB
+    PFPLCN(JL,JK)=0.0_JPRB
   ENDDO
 ENDDO
-
-
-
 
 !-----------------------------------------------------------------------
 
@@ -284,34 +288,32 @@ ENDIF
 
 IFLAG=1
 CALL SATUR (KIDIA , KFDIA , KLON  , KTDIA , KLEV,&
-            &PAP   , ZTP1  , ZQSAT , IFLAG  )
+ & PAP   , ZTP1  , ZQSAT , IFLAG  )  
 
 DO JL=KIDIA,KFDIA
-  ZRAIN(JL)=_ZERO_
+  ZRAIN(JL)=0.0_JPRB
   LDCUM(JL)=.FALSE.
 ENDDO
-
 
 !-----------------------------------------------------------------------
 
 !*    2.     CALL 'CUMASTR'(MASTER-ROUTINE FOR CUMULUS PARAMETERIZATION) 
 !*           ----------------------------------------------------------- 
 
-
 CALL CUMASTRN &
-  &(  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
-  &,  KSTEP,    KSTART,   LDLAND,   PTSPHY &
-  &,  ZTP1,     ZQP1,     ZUP1,     ZVP1,     PLITOT &
-  &,  PVERVEL,  ZQSAT,    PQHFL,    PAHFS &
-  &,  psstru,   psstrv &
-  &,  PAP,      PAPH,     PGEO,     PGEOH &
-  &,  PTENT,    PTENQ,    PTENU,    PTENV &
-  &,  LDCUM,    KTYPE,    KCBOT,    KCTOP &
-  &,  KBOTSC,   LDSC &
-  &,  ZTU,      ZQU,      PLU,      PLUDE &
-  &,  ZENTHD,   PFPLCL,   PFPLCN,   ZRAIN &
-  &,  PMFU,     PMFD  &
-  &,  pmfude_rate,        pmfdde_rate,    pcape )
+ & (  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+ & KSTEP,    KSTART,   LDLAND,   PTSPHY,&
+ & ZTP1,     ZQP1,     ZUP1,     ZVP1,     PLITOT,&
+ & PVERVEL,  ZQSAT,    PQHFL,    PAHFS,&
+ & psstru,   psstrv,&
+ & PAP,      PAPH,     PGEO,     PGEOH,&
+ & PTENT,    PTENQ,    PTENU,    PTENV,&
+ & LDCUM,    KTYPE,    KCBOT,    KCTOP,&
+ & KBOTSC,   LDSC,&
+ & ZTU,      ZQU,      PLU,      PLUDE,&
+ & ZENTHD,   PFPLCL,   PFPLCN,   ZRAIN,&
+ & PMFU,     PMFD,&
+ & pmfude_rate,        pmfdde_rate,    pcape )  
 
 !----------------------------------------------------------------------
 !-----------------------------------------------------------------------
@@ -320,11 +322,10 @@ CALL CUMASTRN &
 !               -------------------------------------------------------
 
 CALL CUCCDIA &
-   &(  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV &
-   &,  KSTEP,    kcbot,    kctop &
-   &,  ldcum,    ZQU,      PLU,      PMFU,    ZRAIN &
-   &,  PARPRC,   KTOPC,    KBASEC                   )
-
+ & (  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV,&
+ & KSTEP,    kcbot,    kctop,&
+ & ldcum,    ZQU,      PLU,      PMFU,    ZRAIN,&
+ & PARPRC,   KTOPC,    KBASEC                   )  
 
 !----------------------------------------------------------------------
 ! SECTION 4 IS ONLY REQUIRED IF THE DIAGNOSTIC CLOUD SCHEME IS USED :
@@ -337,13 +338,13 @@ if (.not.lepcld.or.lphylin) then
 !                  -------------------------------------------------
 
   CALL CUSTRAT &
-   &(  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV &
-   &,  Ldcum,    PTSPHY &
-   &,  PAP,      PAPH,     PGEO &
-   &,  ZTP1,     ZQP1,     ZQSAT,   ZENTHS &
-   &,  PTENT,    PTENQ)
+   & (  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV,&
+   & Ldcum,    PTSPHY,&
+   & PAP,      PAPH,     PGEO,&
+   & ZTP1,     ZQP1,     ZQSAT,   ZENTHS,&
+   & PTENT,    PTENQ)  
 
-end if
+ENDIF
 
 !-----------------------------------------------------------------------
 
@@ -352,20 +353,19 @@ end if
 !*    5.           FLUX COMPUTATIONS
 !                  -----------------
 
-
 DO JL=KIDIA,KFDIA
-  PDIFCQ(JL,1)=_ZERO_
-  PDIFCS(JL,1)=_ZERO_
-  PSTRCU(JL,1)=_ZERO_
-  PSTRCV(JL,1)=_ZERO_
-  PFCQLF(JL,1)=_ZERO_
-  PFCQIF(JL,1)=_ZERO_
-  PFHPCL(JL,1)=_ZERO_
-  PFHPCN(JL,1)=_ZERO_
-  PDIFCS(JL,1)=_ZERO_
-  PDIFCQ(JL,1)=_ZERO_
-  ZCONDFLL(JL)=_ZERO_
-  ZCONDFLN(JL)=_ZERO_
+  PDIFCQ(JL,1)=0.0_JPRB
+  PDIFCS(JL,1)=0.0_JPRB
+  PSTRCU(JL,1)=0.0_JPRB
+  PSTRCV(JL,1)=0.0_JPRB
+  PFCQLF(JL,1)=0.0_JPRB
+  PFCQIF(JL,1)=0.0_JPRB
+  PFHPCL(JL,1)=0.0_JPRB
+  PFHPCN(JL,1)=0.0_JPRB
+  PDIFCS(JL,1)=0.0_JPRB
+  PDIFCQ(JL,1)=0.0_JPRB
+  ZCONDFLL(JL)=0.0_JPRB
+  ZCONDFLN(JL)=0.0_JPRB
 ENDDO
 
 DO JK=1,KLEV
@@ -392,25 +392,24 @@ DO JK=1,KLEV
     PFHPCL(JL,JK+1)=-PFPLCL(JL,JK+1)*RLVTT
     PFHPCN(JL,JK+1)=-PFPLCN(JL,JK+1)*RLSTT
     IF (LPHYLIN) THEN
-      ZALFAW=_HALF_*(TANH(RLPAL1*(ZTP1(JL,JK)-RLPTRC))+_ONE_)
+      ZALFAW=0.5_JPRB*(TANH(RLPAL1*(ZTP1(JL,JK)-RLPTRC))+1.0_JPRB)
     ELSE
       ZALFAW=FOEALFCU(ZTP1(JL,JK))
     ENDIF
     ZCONDFLL(JL)=ZCONDFLL(JL) + ZALFAW     *PLUDE(JL,JK)
-    ZCONDFLN(JL)=ZCONDFLN(JL) + (_ONE_-ZALFAW)*PLUDE(JL,JK)
+    ZCONDFLN(JL)=ZCONDFLN(JL) + (1.0_JPRB-ZALFAW)*PLUDE(JL,JK)
     PDIFCS(JL,JK+1)=PDIFCS(JL,JK+1)-PFHPCL(JL,JK+1)-PFHPCN(JL,JK+&
-     &1)&
-     &+ RLVTT * ZCONDFLL(JL) + RLSTT * ZCONDFLN(JL)
+     & 1)&
+     & + RLVTT * ZCONDFLL(JL) + RLSTT * ZCONDFLN(JL)  
     PDIFCQ(JL,JK+1)=PDIFCQ(JL,JK+1)-PFPLCL(JL,JK+1)-PFPLCN(JL,JK+&
-     &1)&
-     &- ZCONDFLL(JL) - ZCONDFLN(JL)
+     & 1)&
+     & - ZCONDFLL(JL) - ZCONDFLN(JL)  
     PFCQLF(JL,JK+1)=ZCONDFLL(JL)
     PFCQIF(JL,JK+1)=ZCONDFLN(JL)
   ENDDO
 ENDDO
 
-
 !---------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CUCALLN',1,ZHOOK_HANDLE)
 END SUBROUTINE CUCALLN

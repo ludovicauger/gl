@@ -1,8 +1,8 @@
 SUBROUTINE precheck_cma(log_io)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in) :: log_io
+INTEGER(KIND=JPIM), intent(in) :: log_io
 END SUBROUTINE precheck_cma

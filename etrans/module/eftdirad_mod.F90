@@ -2,7 +2,6 @@ MODULE EFTDIRAD_MOD
 CONTAINS
 SUBROUTINE EFTDIRAD(PREEL,KFIELDS,KGL)
 
-
 !**** *EFTDIRAD - Direct Fourier transform
 
 !     Purpose. Routine for Grid-point to Fourier transform - adjoint
@@ -20,7 +19,6 @@ SUBROUTINE EFTDIRAD(PREEL,KFIELDS,KGL)
 
 !     Externals.  FFT992 - FFT routine
 !     ----------  
-!                 
 
 !     Author.
 !     -------
@@ -29,10 +27,12 @@ SUBROUTINE EFTDIRAD(PREEL,KFIELDS,KGL)
 !     Modifications.
 !     --------------
 !        Original : 00-03-03
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE TPM_DISTR
 USE TPM_TRANS
@@ -41,13 +41,15 @@ USE TPM_FFT
 
 IMPLICIT NONE
 
-INTEGER_M,INTENT(IN)  :: KFIELDS,KGL
-REAL_B, INTENT(INOUT) :: PREEL(:,:)
+INTEGER(KIND=JPIM),INTENT(IN)  :: KFIELDS,KGL
+REAL(KIND=JPRB), INTENT(INOUT) :: PREEL(:,:)
 
-INTEGER_M :: IGLG,IST,ILEN,IJUMP,JJ,JF,ILOEN,IOFF
-REAL_B :: ZNORM
+INTEGER(KIND=JPIM) :: IGLG,IST,ILEN,IJUMP,JJ,JF,ILOEN,IOFF
+REAL(KIND=JPRB) :: ZNORM
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('EFTDIRAD_MOD:EFTDIRAD',0,ZHOOK_HANDLE)
 IJUMP = 1
 
 IGLG = D%NPTRLS(MYSETW)+KGL-1
@@ -58,27 +60,26 @@ IOFF  = D%NSTAGTF(KGL)
 
 DO JJ=1,ILEN
   DO JF=1,KFIELDS
-    PREEL(JF,IST+IOFF+JJ-1) = _ZERO_
+    PREEL(JF,IST+IOFF+JJ-1) = 0.0_JPRB
   ENDDO
 ENDDO
 DO JJ=1,1
   DO JF=1,KFIELDS
-    PREEL(JF,IOFF+JJ) = _TWO_ * PREEL(JF,IOFF+JJ)
+    PREEL(JF,IOFF+JJ) = 2.0_JPRB * PREEL(JF,IOFF+JJ)
   ENDDO
 ENDDO
 
 CALL FFT992(PREEL(1,IOFF+1),T%TRIGS(1,KGL),&
- &T%NFAX(1,KGL),KFIELDS,IJUMP,ILOEN,KFIELDS,1)
+ & T%NFAX(1,KGL),KFIELDS,IJUMP,ILOEN,KFIELDS,1)  
 
   ! Change of metric (not in forward routine)
-ZNORM=_ONE_/(_TWO_*REAL(ILOEN,JPRB))
+ZNORM=1.0_JPRB/(2.0_JPRB*REAL(ILOEN,JPRB))
 DO JJ=1,ILOEN
   DO JF=1,KFIELDS
     PREEL(JF,IOFF+JJ) = ZNORM * PREEL(JF,IOFF+JJ)
   ENDDO
 ENDDO
-
-
+IF (LHOOK) CALL DR_HOOK('EFTDIRAD_MOD:EFTDIRAD',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 

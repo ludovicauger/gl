@@ -1,5 +1,6 @@
 SUBROUTINE helber(cdstr)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 use odbmp, only : ODBMP_helber
 implicit none
 character(len=*), intent(in) :: cdstr

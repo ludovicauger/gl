@@ -1,6 +1,6 @@
 SUBROUTINE precheck(log_io, DDR_IN, BUFR_IN)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMPARALLEL, ONLY : MYPROC
 USE YOMSTDIN , ONLY : NULOUT   ,RUN_TYPE ,CMA_DATALEN,CMA_NOBS ,&
@@ -9,9 +9,9 @@ USE YOMSTDIN , ONLY : NULOUT   ,RUN_TYPE ,CMA_DATALEN,CMA_NOBS ,&
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in) :: log_io
-REAL_B,    intent(in), OPTIONAL :: DDR_IN(:)
-INTEGER_M, intent(in), OPTIONAL :: BUFR_IN(:)
+INTEGER(KIND=JPIM), intent(in) :: log_io
+REAL(KIND=JPRB),    intent(in), OPTIONAL :: DDR_IN(:)
+INTEGER(KIND=JPIM), intent(in), OPTIONAL :: BUFR_IN(:)
 
 
 ! === END OF INTERFACE BLOCK ===
@@ -22,7 +22,7 @@ INTERFACE
 #include "precheck_bufr_array.h"
 END INTERFACE
 
-INTEGER_M, parameter :: j = 0
+INTEGER(KIND=JPIM), parameter :: j = 0
 
 if (myproc == 1) write(NULOUT,*)'=== PRECHECK ==='
 

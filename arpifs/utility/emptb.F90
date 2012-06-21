@@ -47,31 +47,34 @@ SUBROUTINE EMPTB(KWRDS,POUT,PBUF,KBLEN,KSTA,KEXPAND,KEXPB)
 !        Modification : 93-06-01 M.Hamrud (comments added)
 !        Modification : 94-09-12 M.Hamrud (temp. fix for bug in EXPAND21)
 !        Modification : 95-11-01 D.Dent   (remove fix for bug in EXPAND21)
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN)    :: KWRDS,KBLEN,KEXPAND,KEXPB
-REAL_B,    INTENT(IN)    :: PBUF(:)
-REAL_B,    INTENT(OUT)   :: POUT(KWRDS)
-INTEGER_M, INTENT(INOUT) :: KSTA
+INTEGER(KIND=JPIM),INTENT(IN)    :: KWRDS 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: POUT(KWRDS) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBUF(:) 
+INTEGER(KIND=JPIM)               :: KBLEN ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KSTA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KEXPAND 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KEXPB 
 ! === END OF INTERFACE BLOCK ===
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: J
-
+INTEGER(KIND=JPIM) :: J
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-
 
 !*       1.    UNPACK DATA.
 !              ------------
 
-
 !*       1.1   NO PACKING
+IF (LHOOK) CALL DR_HOOK('EMPTB',0,ZHOOK_HANDLE)
 IF(KEXPAND == 1) THEN
   DO J=1,KWRDS
     POUT(J)=PBUF(KSTA+J-1)
@@ -97,8 +100,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('EMPTB',1,ZHOOK_HANDLE)
 END SUBROUTINE EMPTB
-
-
 

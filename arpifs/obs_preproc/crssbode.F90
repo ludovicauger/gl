@@ -1,7 +1,7 @@
 SUBROUTINE CRSSBODE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
-                   &KPOINT  ,&
-                   &KDATEV2 ,&
-                   &PCHCEFR ,PCHBAWI ,PANTPO             )
+ & KPOINT  ,&
+ & KDATEV2 ,&
+ & PCHCEFR ,PCHBAWI ,PANTPO             )  
 
 !**** SUBROUTINE CRSSBODE - BODY ENTRY (SSMI DEPENDENT PART)
 
@@ -37,7 +37,6 @@ SUBROUTINE CRSSBODE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
 
 !        SOME CMA BODY ENTRY INFO. ARE STORED AT THEIR PLACES.
 
-
 !     EXTERNALS
 !     ---------
 
@@ -45,37 +44,33 @@ SUBROUTINE CRSSBODE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
 
 !     MODIFICATIONS
 !     -------------
-
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCOCTP , ONLY : NSATEM   ,NSSMI
 USE YOMDB
 USE YOMLUN   , ONLY : NULOUT
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOBTYP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCDTYP 
+INTEGER(KIND=JPIM)               :: KOBSQNO ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KCDSQNO ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPOINT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDATEV2 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCHCEFR 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCHBAWI 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PANTPO 
+INTEGER(KIND=JPIM) :: IPOS
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KCDSQNO
-INTEGER_M :: KCDTYP
-INTEGER_M :: KDATEV2
-INTEGER_M :: KOBSQNO
-INTEGER_M :: KOBTYP
-INTEGER_M :: KPOINT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IPOS
-
-
-!     DUMMY REAL SCALARS
-REAL_B :: PCHCEFR
-REAL_B :: PCHBAWI
-REAL_B :: PANTPO
+#include "abor1.intfb.h"
 
 !-----------------------------------------------------------------------
 #include "openmp_obs.h"
@@ -85,12 +80,10 @@ REAL_B :: PANTPO
 !        1.             CREATE A BODY ENTRY (SSMI DEPENDENT PART)
 !                       ------------------------------------------
 
-
 !*          1.1         GET A BODY ENTRY POSITION
  
+IF (LHOOK) CALL DR_HOOK('CRSSBODE',0,ZHOOK_HANDLE)
 IPOS = KPOINT
-
-
 
 !*          1.2         SSMI
 
@@ -117,7 +110,7 @@ IF(KOBTYP == NSATEM .AND. KCDTYP == NSSMI )      THEN
 ELSE
   WRITE(NULOUT,'(''0ERROR IN SUBROUTINE CRSSBODE'')')
   WRITE(NULOUT,'('' OBS. OR CODE TYPE NOT SSMI:'',2(I10,1x))') &
-       &KOBTYP,KCDTYP
+   & KOBTYP,KCDTYP  
   CALL ABOR1('SUBROUTINE CRSSBODE')
 ENDIF
 !*
@@ -126,5 +119,5 @@ ENDIF
 !        3.             RETURN
 !                       ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CRSSBODE',1,ZHOOK_HANDLE)
 END SUBROUTINE CRSSBODE

@@ -70,43 +70,40 @@ SUBROUTINE SUHER(KLX,KVX,KVXS,PD,PEI,PES,PFI,PFS,PA,PB,PC,PG,PH)
 
 !     Modifications.
 !     --------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 #endif
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KLX
-INTEGER_M :: KVX
-INTEGER_M :: KVXS
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVXS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVX 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PD(KVXS,KLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEI(KVXS,KLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PES(KVXS,KLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFI(KVXS,KLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFS(KVXS,KLX) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PA(KVXS,KLX) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB(KVXS,KLX) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PC(KVXS,KLX) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PG(KVXS,KLX) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PH(KVXS,KLX) 
 !     INPUT:
-REAL_B :: PD(KVXS,KLX)
-REAL_B :: PEI(KVXS,KLX),PES(KVXS,KLX)
-REAL_B :: PFI(KVXS,KLX),PFS(KVXS,KLX)
 !     OUTPUT:
-REAL_B :: PA(KVXS,KLX)
-REAL_B :: PB(KVXS,KLX)
-REAL_B :: PC(KVXS,KLX)
-REAL_B :: PG(KVXS,KLX)
-REAL_B :: PH(KVXS,KLX)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IL, JL, JV
+INTEGER(KIND=JPIM) :: IL, JL, JV
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
 
 !*       1.    COMPUTATION OF PA,PB,PC,PG,PH.
 !              ------------------------------
 
-
+IF (LHOOK) CALL DR_HOOK('SUHER',0,ZHOOK_HANDLE)
 IF (KLX >= 4) THEN
 
   DO JV=1,KVX
@@ -182,8 +179,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUHER',1,ZHOOK_HANDLE)
 END SUBROUTINE SUHER
-
-
 

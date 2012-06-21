@@ -10,7 +10,6 @@ SUBROUTINE AVARCAD(KEVENT)
 !     ----------
 !        *CALL* *AVARCAD
 
-
 !        Implicit arguments :      The state variables of the model
 !        --------------------
 
@@ -31,23 +30,24 @@ SUBROUTINE AVARCAD(KEVENT)
 !     Modifications.
 !     --------------
 !        Original : 01-06-26
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
-USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NSPEC2   ,NFLSUR   ,NFD2D   ,NS3D, NFLEVL,&
-                      NUMP     ,NSMAX
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMSP    , ONLY : SPVOR   ,SPDIV   , SPT      ,SPQ, SPSP
 USE YOMMP    , ONLY : NPSP   
 USE YOMJR    , ONLY : AGRASP, AGRAVOR, AGRADIV, AGRAT    ,AGRAQ
 
 IMPLICIT NONE
 
-INTEGER_M :: KEVENT
+INTEGER(KIND=JPIM),INTENT(IN)    :: KEVENT 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 !*       1.    Add  the gradient
 !              ------------------
+IF (LHOOK) CALL DR_HOOK('AVARCAD',0,ZHOOK_HANDLE)
 SPVOR(:,:) = SPVOR(:,:) + AGRAVOR(:,:,KEVENT)
 SPDIV(:,:) = SPDIV(:,:) + AGRADIV(:,:,KEVENT)
 SPT  (:,:) = SPT(:,:)   + AGRAT(:,:,KEVENT)
@@ -56,5 +56,5 @@ SPQ  (:,:) = SPQ(:,:)   + AGRAQ(:,:,KEVENT)
 IF(NPSP == 1) THEN
   SPSP(:) = SPSP(:) + AGRASP(:,KEVENT)
 ENDIF
-RETURN
+IF (LHOOK) CALL DR_HOOK('AVARCAD',1,ZHOOK_HANDLE)
 END SUBROUTINE AVARCAD

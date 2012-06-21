@@ -1,7 +1,7 @@
 SUBROUTINE REORDAD(PVOR,PDIV,PHGT,PVORA,PDIVA,PHGTA,KM,KDIR)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NCMAX    ,NCPEC2
 USE YOMLAP   , ONLY : NACM0
@@ -30,7 +30,6 @@ USE YOMLAP   , ONLY : NACM0
 !       IF KDIR=+1 THEN PXXXA IS OUTPUT AND PXXX INPUT (EXTRACTION) 
 !       IF KDIR=-1 THEN PXXXA IS INPUT AND PXXX OUTPUT (FILLING)
 
-
 !     METHOD.
 !     -------
 
@@ -49,31 +48,29 @@ USE YOMLAP   , ONLY : NACM0
 !     --------------
 !        ORIGINAL : 95-01-11
 !        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KDIR
-INTEGER_M :: KM
-
-
-REAL_B :: PVOR(NCPEC2),PDIV(NCPEC2),PHGT(NCPEC2)
-REAL_B :: PVORA(2*(NCMAX+1-KM)),PDIVA(2*(NCMAX+1-KM))
-REAL_B :: PHGTA(2*(NCMAX+1-KM))
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IMPVAL, INM, IREVAL, JN
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KM 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVOR(NCPEC2) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDIV(NCPEC2) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PHGT(NCPEC2) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVORA(2*(NCMAX+1-KM)) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDIVA(2*(NCMAX+1-KM)) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PHGTA(2*(NCMAX+1-KM)) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDIR 
+INTEGER(KIND=JPIM) :: IMPVAL, INM, IREVAL, JN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1.    COPY FROM SPECTRAL ARRAYS TO "NMI" ARRAY.
 !              -----------------------------------------
 
-
+IF (LHOOK) CALL DR_HOOK('REORDAD',0,ZHOOK_HANDLE)
 IF (KDIR == 1) THEN
   IF(KM /= 0) THEN
 !DIR$ IVDEP
@@ -104,7 +101,6 @@ IF (KDIR == 1) THEN
 !*          2.    COPY FROM "NMI" ARRAY TO SPECTRAL ARRAY.
 !                 ----------------------------------------
 
-
 ELSEIF (KDIR == -1) THEN
   IF(KM /= 0) THEN
     DO JN=KM,NCMAX
@@ -131,7 +127,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('REORDAD',1,ZHOOK_HANDLE)
 END SUBROUTINE REORDAD
-
 

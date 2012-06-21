@@ -1,6 +1,6 @@
 MODULE TPMALD_GEO
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -10,8 +10,8 @@ TYPE ALDGEO_TYPE
 
 ! GEOGRAPHY 
   
-  REAL_B :: EYWN       ! Y-reso 
-  REAL_B :: EXWN       ! X-reso
+REAL(KIND=JPRB) :: EYWN       ! Y-reso 
+REAL(KIND=JPRB) :: EXWN       ! X-reso
 END TYPE ALDGEO_TYPE
 
 TYPE(ALDGEO_TYPE),ALLOCATABLE,TARGET :: ALDGEO_RESOL(:)

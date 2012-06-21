@@ -1,6 +1,7 @@
 SUBROUTINE SPACONVERT(LDMODEL_TO_FILE)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LELAM    ,LNHDYN
 
@@ -24,7 +25,6 @@ USE YOMCT0   , ONLY : LELAM    ,LNHDYN
 !        --------------------
 !           LDMODEL_TO_FILE : .TRUE. to convert from model to file
 
-
 !        Implicit arguments :
 !        --------------------
 !        None
@@ -47,17 +47,20 @@ USE YOMCT0   , ONLY : LELAM    ,LNHDYN
 !     Modifications.
 !     --------------
 !        Original : 98-03-30
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
-LOGICAL,     INTENT(IN) :: LDMODEL_TO_FILE
+LOGICAL           ,INTENT(IN)    :: LDMODEL_TO_FILE 
 LOGICAL                 :: LLUNSCALE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "spconvert.intfb.h"
 
 !      -----------------------------------------------------------
 
-
+IF (LHOOK) CALL DR_HOOK('SPACONVERT',0,ZHOOK_HANDLE)
 IF (LELAM) THEN
   CALL ESPCONVERT(LDMODEL_TO_FILE)
 ELSE
@@ -71,5 +74,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SPACONVERT',1,ZHOOK_HANDLE)
 END SUBROUTINE SPACONVERT

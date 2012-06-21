@@ -1,6 +1,6 @@
 MODULE yomstdin
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE parconst
 
@@ -13,10 +13,10 @@ IMPLICIT NONE
 
 !--   The following are in NAMELIST /namstdin/
 
-INTEGER_M ::    NULOUT         ! stderr
-INTEGER_M ::    NIN5           ! stdin
-INTEGER_M ::    NOUT6          ! stdout
-INTEGER_M ::    RUN_TYPE       ! 0 = BUFR-sort, 1 = Sort#1 , 2 = Sort#2, 3 = Matchup
+INTEGER(KIND=JPIM) ::    NULOUT         ! stderr
+INTEGER(KIND=JPIM) ::    NIN5           ! stdin
+INTEGER(KIND=JPIM) ::    NOUT6          ! stdout
+INTEGER(KIND=JPIM) ::    RUN_TYPE       ! 0 = BUFR-sort, 1 = Sort#1 , 2 = Sort#2, 3 = Matchup
 
 logical    VERIFY_RUN      ! .FALSE. [def.] if verify run of RUN_TYPE 1 or 2
 logical    DUPLICATE_CHECK ! .FALSE.[def.] checks for duplicate obs. seqnos
@@ -55,44 +55,44 @@ logical    obsmap_read       ! .FALSE. [def.] if reading OBS-table from the file
 
 logical    WRITE_ZERO_BUFR   ! .TRUE. [def.] if writing zero length BUFR-files in BUFRSORT
 
-INTEGER_M ::    MAX_IOBUFLEN       ! Max I/O buffer length for out-of-core runs
-INTEGER_M ::    NUM_INPUT_FILES    ! # of input file sets (CMA+BUFR or CMA)
-INTEGER_M ::    NUM_OUTPUT_FILES   ! # of output file sets (CMA+BUFR or CMA)
-INTEGER_M ::    NUM_TIME_SLOTS     ! # of time slots
-INTEGER_M ::    TIME_INIT_YYYYMMDD ! Initial YYYYMMDD
-INTEGER_M ::    TIME_INIT_HHMMSS   ! Initial HHMMSS
-INTEGER_M ::    TIME_DELTA_4DVAR   ! Time delta
+INTEGER(KIND=JPIM) ::    MAX_IOBUFLEN       ! Max I/O buffer length for out-of-core runs
+INTEGER(KIND=JPIM) ::    NUM_INPUT_FILES    ! # of input file sets (CMA+BUFR or CMA)
+INTEGER(KIND=JPIM) ::    NUM_OUTPUT_FILES   ! # of output file sets (CMA+BUFR or CMA)
+INTEGER(KIND=JPIM) ::    NUM_TIME_SLOTS     ! # of time slots
+INTEGER(KIND=JPIM) ::    TIME_INIT_YYYYMMDD ! Initial YYYYMMDD
+INTEGER(KIND=JPIM) ::    TIME_INIT_HHMMSS   ! Initial HHMMSS
+INTEGER(KIND=JPIM) ::    TIME_DELTA_4DVAR   ! Time delta
 logical    WRITE_IFS          ! .FALSE. [def.] if IFS-file ('obs_boxes') is to be written
 logical    WRITE_MAP          ! .FALSE. [def.] if obs distr. coast map written
-INTEGER_M ::    CLUSTER_TOL        ! Tolerance for cluster checking
-INTEGER_M ::    PRINT_NFIRST_OBS   ! Print N first obs. [0 is def.] to STDOUT;
+INTEGER(KIND=JPIM) ::    CLUSTER_TOL        ! Tolerance for cluster checking
+INTEGER(KIND=JPIM) ::    PRINT_NFIRST_OBS   ! Print N first obs. [0 is def.] to STDOUT;
 !      -1 means print them all
 !      -1 means print them all
-INTEGER_M ::    BACKWARD_TIME      ! Backward margin (toward init time from ANTIME; usually negative)
-INTEGER_M ::    FORWARD_TIME       ! Forward margin (toward end time from ANTIME; usually positive)
+INTEGER(KIND=JPIM) ::    BACKWARD_TIME      ! Backward margin (toward init time from ANTIME; usually negative)
+INTEGER(KIND=JPIM) ::    FORWARD_TIME       ! Forward margin (toward end time from ANTIME; usually positive)
 
 !--   The following are **NOT** in NAMELIST /namstdin/
 
-INTEGER_M ::    CMA_DDRLEN(MAXFILES,2)    ! Total DDR-len per file (1=input, 2=output)
-INTEGER_M ::    CMA_DATALEN(0:MAXFILES,2) ! DATA/CMA-array len per file
-INTEGER_M ::    CMA_NOBS(0:MAXFILES,2)    ! # of obs. reports in CMA-file
-INTEGER_M ::    CMA_TOTAL_LEN(2)          ! Total length of CMA-array (1=input, 2=output)
-INTEGER_M ::    CMA_TOTAL_NOBS(2)         ! Total number of CMA-obs. (1=input, 2=output)
-INTEGER_M ::    CMA_GLOBAL_LEN            ! Global length of CMA-array
-INTEGER_M ::    CMA_GLOBAL_NOBS           ! Global number of CMA-obs.
+INTEGER(KIND=JPIM) ::    CMA_DDRLEN(MAXFILES,2)    ! Total DDR-len per file (1=input, 2=output)
+INTEGER(KIND=JPIM) ::    CMA_DATALEN(0:MAXFILES,2) ! DATA/CMA-array len per file
+INTEGER(KIND=JPIM) ::    CMA_NOBS(0:MAXFILES,2)    ! # of obs. reports in CMA-file
+INTEGER(KIND=JPIM) ::    CMA_TOTAL_LEN(2)          ! Total length of CMA-array (1=input, 2=output)
+INTEGER(KIND=JPIM) ::    CMA_TOTAL_NOBS(2)         ! Total number of CMA-obs. (1=input, 2=output)
+INTEGER(KIND=JPIM) ::    CMA_GLOBAL_LEN            ! Global length of CMA-array
+INTEGER(KIND=JPIM) ::    CMA_GLOBAL_NOBS           ! Global number of CMA-obs.
 
-INTEGER_M ::    BUFR_DATALEN(0:MAXFILES,2)  ! BUFR-file length in sizeof_int INTEGER words + 1
-INTEGER_M ::    BUFR_NOBS(0:MAXFILES,2)     ! # of BUFR-messages per file
-INTEGER_M ::    BUFR_TOTAL_LEN(2)         ! Total length of BUFR-array (1=input, 2=output)
-INTEGER_M ::    BUFR_TOTAL_NOBS(2)        ! Total number of BUFR-obs. (1=input, 2=output)
-INTEGER_M ::    BUFR_GLOBAL_LEN           ! Global length of BUFR-array
-INTEGER_M ::    BUFR_GLOBAL_NOBS          ! Global number of CMA-obs.
+INTEGER(KIND=JPIM) ::    BUFR_DATALEN(0:MAXFILES,2)  ! BUFR-file length in sizeof_int INTEGER words + 1
+INTEGER(KIND=JPIM) ::    BUFR_NOBS(0:MAXFILES,2)     ! # of BUFR-messages per file
+INTEGER(KIND=JPIM) ::    BUFR_TOTAL_LEN(2)         ! Total length of BUFR-array (1=input, 2=output)
+INTEGER(KIND=JPIM) ::    BUFR_TOTAL_NOBS(2)        ! Total number of BUFR-obs. (1=input, 2=output)
+INTEGER(KIND=JPIM) ::    BUFR_GLOBAL_LEN           ! Global length of BUFR-array
+INTEGER(KIND=JPIM) ::    BUFR_GLOBAL_NOBS          ! Global number of CMA-obs.
 
-INTEGER_M ::    TSCALE                    ! Time slot scaling: the next highest power of ten
-INTEGER_M ::    maxreplen                 ! Maximum individual report length (local)
-INTEGER_M ::    update_count              ! # of obs. after SHUFFLE from "obs_matchup()"
-INTEGER_M ::    min_year                  ! Smallest year in format YYYY; f.ex. 1995
-INTEGER_M ::    nobs_from_bufr            ! # of CMA-obs. calculated after BUFR-shuffle
+INTEGER(KIND=JPIM) ::    TSCALE                    ! Time slot scaling: the next highest power of ten
+INTEGER(KIND=JPIM) ::    maxreplen                 ! Maximum individual report length (local)
+INTEGER(KIND=JPIM) ::    update_count              ! # of obs. after SHUFFLE from "obs_matchup()"
+INTEGER(KIND=JPIM) ::    min_year                  ! Smallest year in format YYYY; f.ex. 1995
+INTEGER(KIND=JPIM) ::    nobs_from_bufr            ! # of CMA-obs. calculated after BUFR-shuffle
 
 logical  SYNC_TIMESLOTS ! Syncronize time slots across procs (TRUE, except V(irtual)MATCHUP)
 

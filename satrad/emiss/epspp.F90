@@ -1,6 +1,6 @@
 FUNCTION EPSPP (T1, S, F) 
 
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 !
 !-------------------------------------------------------------------
 !
@@ -13,9 +13,9 @@ FUNCTION EPSPP (T1, S, F)
 
 IMPLICIT NONE
 
-REAL_B :: EPSPP
-REAL_B :: T1, S, F
-REAL_B :: T, T2, ESWI, EO, PI, ESWO, ESW, B, TSW, SSWO, D, FI, SSW, A, TSWO
+REAL(KIND=JPRB) :: EPSPP
+REAL(KIND=JPRB) :: T1, S, F
+REAL(KIND=JPRB) :: T, T2, ESWI, EO, PI, ESWO, ESW, B, TSW, SSWO, D, FI, SSW, A, TSWO
 
 T  = T1 - 273.0
 T2 = T - 25.0

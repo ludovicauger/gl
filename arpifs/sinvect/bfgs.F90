@@ -1,4 +1,4 @@
-subroutine bfgs (pin,pout,psy,kpdim,kp,kip)
+subroutine bfgs (YD_PIN,YD_POUT,YD_PSY,kpdim,kp,kip)
 
 !-----------------------------------------------------------------------
 
@@ -48,44 +48,51 @@ subroutine bfgs (pin,pout,psy,kpdim,kp,kip)
 !     --------------
 !        Original : 97-11-14
 !        02-08-08 Y.Tremolet   Use control_vectors.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE CONTROL_VECTORS
 USE YOMVAR, ONLY : LMPCGL
 
 IMPLICIT NONE
 
-INTEGER_M,            INTENT(in)  :: kp,kip,kpdim
-TYPE(control_vector), INTENT(in)  :: pin
-TYPE(control_vector), INTENT(in), DIMENSION(kpdim,2) :: psy
-TYPE(control_vector), INTENT(inout) :: pout
+TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PIN 
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_POUT 
+TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PSY(KPDIM,2) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPDIM 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIP 
+REAL(KIND=JPRB)    :: zr
+INTEGER(KIND=JPIM) :: i,j
+REAL(KIND=JPRB), DIMENSION(kp) :: zalpha
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-REAL_B    :: zr
-INTEGER_M :: i,j
-REAL_B, DIMENSION(kp) :: zalpha
+#include "precond.intfb.h"
 
-pout = pin
+IF (LHOOK) CALL DR_HOOK('BFGS',0,ZHOOK_HANDLE)
+YD_POUT = YD_PIN
 
 i=kip
 do j=kp,1,-1
-  zr = DOT_PRODUCT(psy(i,1),pout)
-  pout%data = pout%data - zr * psy(i,2)%data
+  zr = DOT_PRODUCT(YD_PSY(i,1),YD_POUT)
+  YD_POUT%data = YD_POUT%data - zr * YD_PSY(i,2)%data
   zalpha(j) = zr
   i=i-1
   if (i == 0) i=kpdim
 enddo
 
 if (lmpcgl) then
-  call precond(pout,-1)
+  call precond(YD_POUT,-1)
 endif
 
 do j=1,kp
   i = 1+mod(i,kpdim)
-  zr = zalpha(j)-DOT_PRODUCT(pout,psy(i,2))
-  pout%data = pout%data + zr * psy(i,1)%data
+  zr = zalpha(j)-DOT_PRODUCT(YD_POUT,YD_PSY(i,2))
+  YD_POUT%data = YD_POUT%data + zr * YD_PSY(i,1)%data
 enddo
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('BFGS',1,ZHOOK_HANDLE)
 END SUBROUTINE bfgs

@@ -1,5 +1,5 @@
 :
-#anpl                 version:  20010612
+#anpl                 version:  20030522
 set  -euxv
 
 #=======================================================================
@@ -34,13 +34,13 @@ else
   stratlevpl="/7/5/3/2/1"
 fi
 
-if [[ $CLASS = e4 ]] ; then
+if [[ $CLASS = e4  ||  $LMAPSOP = true ]] ; then
   p76list="/775/700/600"
 else
   p76list="/700"
 fi
 
-if [[ $CLASS = @(od|e4)  &&  $LOZONE = true ]] ; then
+if [[ ($CLASS = @(od|e4) || $LMAPSOP = true)  &&  $LOZONE = true ]] ; then
   o3pl="/203"
 else
   o3pl=""
@@ -53,7 +53,7 @@ while [[ $step -lt $PERIOD_4D ]] ; do
   fstep=$fstep/$step
 done
 
-if [[ $CLASS = @(od|e4) || $FAMILY = */make/* || \
+if [[ $CLASS = @(od|e4) || $LMAPSOP = true || $FAMILY = */make/* || \
       $FCLENGTH -le $PERIOD_4D ]] ; then
   cat  > gen_file  << EOF
     verb,
@@ -61,6 +61,7 @@ if [[ $CLASS = @(od|e4) || $FAMILY = */make/* || \
       archive@disp=$MARS_DISP,
       archive@resol=$RESOL,
       class=$CLASS,
+      stream=$STREAM,
       repres=sh,
       levtype=pressure levels,
       expver=$EXPVER,
@@ -74,7 +75,7 @@ if [[ $CLASS = @(od|e4) || $FAMILY = */make/* || \
       step=$fstep
 EOF
 
-  if [[ $CLASS = @(od|e4) ]] ; then
+  if [[ $CLASS = @(od|e4) || $LMAPSOP = true ]] ; then
     cat >>gen_file  << EOF
       verb,
         param=060/133${o3pl},
@@ -88,9 +89,15 @@ fi
 #========================================================================
 
 if [[ $FAMILY != */make/* ]] ; then
-  hour_inc=$(( PERIOD_4D - PERIOD ))
-  while [[ $hour_inc -ge 0 ]] ; do
-    an_cycle=$( newdate $BASETIME -$hour_inc )
+  window_end_4d=$((WINDOW_LENGTH_4D - WINDOW_OFFSET_4D))
+  hour_inc=0
+  while [[ $((hour_inc-PERIOD)) -ge $((window_end_4d-PERIOD_4D)) ]] ; do
+      hour_inc=$((hour_inc-PERIOD))
+  done
+
+
+  while [[ $hour_inc -lt $window_end_4d ]] ; do
+    an_cycle=$( newdate $BASETIME $hour_inc )
     an_date=$( substring $an_cycle 1 8 )
     an_time=$( substring $an_cycle 9 10 )
 
@@ -104,6 +111,7 @@ if [[ $FAMILY != */make/* ]] ; then
         archive@resol=$RESOL,
         class=$CLASS,
         expver=$EXPVER,
+        stream=$STREAM,
         levtype=pressure levels,
         level=1000/925/850${p76list}/500/400/300/250/200/150/100/70/50/30/
               20/10${stratlevpl},
@@ -116,7 +124,7 @@ if [[ $FAMILY != */make/* ]] ; then
         step=00
 EOF
 
-    if [[ $CLASS = @(od|e4) ]] ; then
+    if [[ $CLASS = @(od|e4) || $LMAPSOP = true ]] ; then
       cat >>gen_file  << EOF
         verb,
           param=060/133${o3pl},
@@ -124,25 +132,24 @@ EOF
 EOF
     fi
 
-    hour_inc=$(( hour_inc - PERIOD ))
+    hour_inc=$(( hour_inc + PERIOD ))
   done
 fi
 
 #========================================================================
-# Type = 4v, OD: every 3 hours, RD: only archive step 0
+# Type = 4v, OD: every PERIOD/2 hours, RD: only archive step 0
 #========================================================================
 
-if [[ $ifstype = 4d  &&  $FAMILY != */make/* ]] ; then
-  hour_inc=$(( PERIOD_4D - PERIOD/2 ))
-  base_4v=$( newdate $BASETIME -$hour_inc )
+if [[ $ifstype = @(4d|hy)  &&  $FAMILY != */make/* ]] ; then
+  base_4v=$( newdate $BASETIME -$WINDOW_OFFSET_4D )
   date_4v=$( substring $base_4v 1 8 )
   time_4v=$( substring $base_4v 9 10 )
   step_4v=0
 
-  if [[ $CLASS = od ]] ; then
+  if [[ $CLASS = od  ||  $LMAPSOP = true ]] ; then
     half_period=$(( PERIOD /2 ))
     step_slot=$half_period
-    while [[ $step_slot -lt $PERIOD_4D ]] ; do
+    while [[ $step_slot -lt $WINDOW_LENGTH_4D ]] ; do
       step_4v=${step_4v}/${step_slot}
       step_slot=$(( step_slot + half_period ))
     done
@@ -161,7 +168,7 @@ if [[ $ifstype = 4d  &&  $FAMILY != */make/* ]] ; then
       step=$step_4v
 EOF
 
-  if [[ $CLASS = od ]] ; then
+  if [[ $CLASS = od  ||  $LMAPSOP = true ]] ; then
     cat  >>gen_file  << EOF
       verb,
         repres=gg,

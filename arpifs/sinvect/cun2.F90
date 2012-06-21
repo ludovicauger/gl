@@ -1,6 +1,7 @@
 SUBROUTINE CUN2
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LELAM    ,NCONF, LOPDIS
@@ -8,13 +9,13 @@ USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT1   , ONLY : N1POS    ,N1HIS    ,N1GDI    ,N1SDI
 USE YOMVAR   , ONLY : NSIM4D   ,NSIM4DL
 USE YOMLCZ   , ONLY : NITERL   ,NEIGEVO  ,XKAPA    ,LANCZOS  ,LEVOLC,&
-                     &LFORCE   ,LFORCEWR ,LOCNORM  ,LSPTRLC1 ,NWTRMAX1, LSYMCHECK, &
-                     &NWTRMIN1 ,NLANTYPE, NSEC1STORE, LRAIN    ,LSELSP, L_USE_CONGRAD, &
-                     &NWEIGL
+ & LFORCE   ,LFORCEWR ,LOCNORM  ,LSPTRLC1 ,NWTRMAX1, LSYMCHECK, &
+ & NWTRMIN1 ,NLANTYPE, NSEC1STORE, LRAIN    ,LSELSP, L_USE_CONGRAD, &
+ & NWEIGL  
 USE YOMGRB   , ONLY : NSEC1
 USE YOMMP    , ONLY : MYPROC
 USE YOMSP    , ONLY : SPSP
-USE YOMVCGL  , ONLY : VCGLEV, RCGLEV, NVCGLEV
+USE YOMVCGL  , ONLY : YVCGLEV, RCGLEV
 USE CONTROL_VECTORS_COMM
 USE CONTROL_VECTORS
 USE GFL_SUBS ,ONLY  : DEACT_CLOUD_GFL
@@ -22,7 +23,6 @@ USE GFL_SUBS ,ONLY  : DEACT_CLOUD_GFL
 #ifdef DOC
 
 !**** *CUN2*  - Level 2 control for unstable mode computation
-
 
 !     Purpose.
 !     --------
@@ -84,32 +84,53 @@ USE GFL_SUBS ,ONLY  : DEACT_CLOUD_GFL
 !        R. El Khatib 99-02-05 ESPNORMSM => SPNORM
 !                      Y Tremolet 02-08-08 Use control_vectors.
 !        C. Fischer 03-09-30 remove call to suellt
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 !     ------------------------------------------------------------------
-REAL_B, ALLOCATABLE :: ZVATRA(:)
-TYPE(control_vector) :: ZVEIG
-TYPE(control_vector) :: ZVAZX, ZVAZG
-TYPE(control_vector) :: ZWORK1, ZWORK2, ZWORK3
-REAL_B :: ZNORM,ZNORM1,ZNORM2
+REAL(KIND=JPRB), ALLOCATABLE :: ZVATRA(:)
+TYPE(control_vector) :: YL_ZVEIG
+TYPE(control_vector) :: YL_ZVAZX, YL_ZVAZG
+TYPE(control_vector) :: YL_ZWORK1, YL_ZWORK2, YL_ZWORK3
+REAL(KIND=JPRB) :: ZNORM,ZNORM1,ZNORM2
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IDIM, IINSV, IITER, IMTRA, IOMASTER,&
-             &IOUSV, IRET, IRITZREAD, IWEIG, IWRKDIM, JEIG,I, idum
+INTEGER(KIND=JPIM) :: IDIM, IINSV, IITER, IMTRA, IOMASTER,&
+ & IOUSV, IRET, IRITZREAD, IWEIG, IWRKDIM, JEIG, idum  
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZKAPA, ZPS01, ZPS03, ZRITZ, ZVALU
-REAL_B, ALLOCATABLE :: zzz(:)
-INTEGER_M :: ii
+REAL(KIND=JPRB) :: ZKAPA, ZPS01, ZPS03, ZRITZ, ZVALU
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "cain.intfb.h"
+#include "cainad.intfb.h"
+#include "cainin.intfb.h"
+#include "caininad.intfb.h"
+#include "cnt3.intfb.h"
+#include "cnt3ad.intfb.h"
+#include "cnt3tl.intfb.h"
+#include "lcnorad.intfb.h"
+#include "lcnortl.intfb.h"
+#include "nalan1.intfb.h"
+#include "opk.intfb.h"
+#include "rdtllcz.intfb.h"
+#include "scaas.intfb.h"
+#include "spnorm.intfb.h"
+#include "sptrlcz.intfb.h"
+#include "su2yom.intfb.h"
+#include "suallt.intfb.h"
+#include "supert.intfb.h"
+#include "suslb.intfb.h"
+#include "wrtllcz.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*    1. Initializations.
 !     -------------------
 
+IF (LHOOK) CALL DR_HOOK('CUN2',0,ZHOOK_HANDLE)
 idum=-999
 
 !     1.1 Initialize YOMCT2
@@ -124,10 +145,10 @@ ENDIF
 
 !     1.3 Initialization of the perturbation
 
-CALL ALLOCATE_CTLVEC(ZVAZX)
+CALL ALLOCATE_CTLVEC(YL_ZVAZX)
 
 ZVALU=.000001_JPRB
-CALL SUPERT(ZVAZX,ZVALU)
+CALL SUPERT(YL_ZVAZX,ZVALU)
 
 !     1.4 Trajectory computation (if LECMWF else -> cun1 : TB)
 
@@ -159,39 +180,38 @@ WRITE(NULOUT,'('' >> Sub CUN2 '')')
 CALL DEACT_CLOUD_GFL
 CALL SUSLB
 
-
 IF (LSYMCHECK) THEN
   WRITE(NULOUT,*)'OPK SYMMETRIC?'
 
-  CALL ALLOCATE_CTLVEC(ZWORK1)
-  CALL ALLOCATE_CTLVEC(ZWORK2)
-  CALL ALLOCATE_CTLVEC(ZWORK3)
+  CALL ALLOCATE_CTLVEC(YL_ZWORK1)
+  CALL ALLOCATE_CTLVEC(YL_ZWORK2)
+  CALL ALLOCATE_CTLVEC(YL_ZWORK3)
 
-  ZVALU=_ONE_
-  CALL SUPERT(ZWORK1,ZVALU)
-  ZNORM=DOT_PRODUCT(ZWORK1,ZWORK1)
-  ZWORK1%data = ZWORK1%data / SQRT(ZNORM)
+  ZVALU=1.0_JPRB
+  CALL SUPERT(YL_ZWORK1,ZVALU)
+  ZNORM=DOT_PRODUCT(YL_ZWORK1,YL_ZWORK1)
+  YL_ZWORK1%data = YL_ZWORK1%data / SQRT(ZNORM)
 
-  CALL SUPERT(ZWORK2,ZVALU)
-  ZNORM=DOT_PRODUCT(ZWORK2,ZWORK2)
-  ZWORK2%data = ZWORK2%data / SQRT(ZNORM)
+  CALL SUPERT(YL_ZWORK2,ZVALU)
+  ZNORM=DOT_PRODUCT(YL_ZWORK2,YL_ZWORK2)
+  YL_ZWORK2%data = YL_ZWORK2%data / SQRT(ZNORM)
 
 ! [OPK w1,w2] = [w1,OPK w2]
 
-  CALL OPK(ZWORK1,ZWORK3)
+  CALL OPK(YL_ZWORK1,YL_ZWORK3)
 
-  ZNORM1=DOT_PRODUCT(ZWORK3,ZWORK2)
+  ZNORM1=DOT_PRODUCT(YL_ZWORK3,YL_ZWORK2)
 
-  CALL OPK(ZWORK2,ZWORK3)
+  CALL OPK(YL_ZWORK2,YL_ZWORK3)
 
-  ZNORM2=DOT_PRODUCT(ZWORK1,ZWORK3)
+  ZNORM2=DOT_PRODUCT(YL_ZWORK1,YL_ZWORK3)
 
-  CALL DEALLOCATE_CTLVEC(ZWORK1)
-  CALL DEALLOCATE_CTLVEC(ZWORK2)
-  CALL DEALLOCATE_CTLVEC(ZWORK3)
+  CALL DEALLOCATE_CTLVEC(YL_ZWORK1)
+  CALL DEALLOCATE_CTLVEC(YL_ZWORK2)
+  CALL DEALLOCATE_CTLVEC(YL_ZWORK3)
 
-  ZNORM=_HALF_*(ZNORM1+ZNORM2)
-  IF (ZNORM/=_ZERO_) ZNORM=ABS((ZNORM1-ZNORM2)/ZNORM)
+  ZNORM=0.5_JPRB*(ZNORM1+ZNORM2)
+  IF (ZNORM/=0.0_JPRB) ZNORM=ABS((ZNORM1-ZNORM2)/ZNORM)
   WRITE(NULOUT,*)'SYMMETRIC OPK?: ',ZNORM1,ZNORM2,ZNORM
 ENDIF
 
@@ -209,7 +229,7 @@ IF(LANCZOS) THEN
 !             (see LANNAG documentation for further details)
 !         - call routine at level 1 NALAN1
 
-  IDIM=ZVAZX%nsizeg
+  IDIM=YL_ZVAZX%nsizeg
   IITER=NITERL
 
 !     To avoid the possibility of memory overwriting the maximum 
@@ -230,7 +250,7 @@ IF(LANCZOS) THEN
   IMTRA=IWRKDIM+2*NITERL+1
   WRITE(NULOUT,*) ' Work array size (ex-NMTRA) = ',IMTRA
   ALLOCATE(ZVATRA(IMTRA))
-  CALL ALLGATHER_CTLVEC(ZVAZX, ZVATRA(1:idim))
+  CALL ALLGATHER_CTLVEC(YL_ZVAZX, ZVATRA(1:idim))
 
   CALL NALAN1 (IDIM,IWRKDIM,IITER,IWEIG,ZKAPA,ZVATRA,IMTRA)
 
@@ -269,8 +289,8 @@ IF(LEVOLC .AND. LECMWF) THEN
 !       (local sector NSEC1(44)
 
   IRITZREAD=1
-  CALL ALLOCATE_CTLVEC(ZVEIG)
-  CALL ALLOCATE_CTLVEC(ZVAZG)
+  CALL ALLOCATE_CTLVEC(YL_ZVEIG)
+  CALL ALLOCATE_CTLVEC(YL_ZVAZG)
 
 !       ---------------------------------------------------------------
   DO JEIG=1,NEIGEVO
@@ -280,12 +300,12 @@ IF(LEVOLC .AND. LECMWF) THEN
 !     3.2 Read a perturbation from file / memory
       IF (.NOT.LANCZOS) THEN
         IF (LELAM) THEN
-          CALL ERDTLLCZ(IINSV,ZVEIG)
+          CALL ERDTLLCZ(IINSV,YL_ZVEIG)
         ELSE
-          CALL RDTLLCZ(IINSV,ZVEIG)
+          CALL RDTLLCZ(IINSV,YL_ZVEIG)
         ENDIF
       ELSE
-        ZVEIG = VCGLEV(JEIG)
+        YL_ZVEIG = YVCGLEV(JEIG)
         NSEC1(:) = NSEC1STORE(:,JEIG)
       ENDIF
 !     - control
@@ -308,19 +328,19 @@ IF(LEVOLC .AND. LECMWF) THEN
 
 !     3.3 Linear model integration
 
-      CALL SCAAS(idum,ZVEIG,ZVEIG,ZPS01)
-      CALL CAIN(ZVEIG)
+      CALL SCAAS(idum,YL_ZVEIG,YL_ZVEIG,ZPS01)
+      CALL CAIN(YL_ZVEIG)
       NSIM4D=NSIM4DL
 
 !     - tendency forcing
 
       IF (LFORCE) THEN
-        SPSP(:)=_ZERO_
+        SPSP(:)=0.0_JPRB
         LFORCEWR=.TRUE.
         CALL LCNORTL
         LFORCEWR=.FALSE.
-        ZVAZX=_ZERO_
-        CALL CAIN(ZVAZX)
+        YL_ZVAZX=0.0_JPRB
+        CALL CAIN(YL_ZVAZX)
       ENDIF
 
 !     3.3.1 TL integration
@@ -329,30 +349,30 @@ IF(LEVOLC .AND. LECMWF) THEN
       IF (NLANTYPE==10) THEN
         CALL CNT3TL
         CALL CNT3TL
-      ELSE IF (NLANTYPE==11) THEN
+      ELSEIF (NLANTYPE==11) THEN
         CALL CNT3TL
         IF (LOCNORM) CALL LCNORTL
         IF (LSPTRLC1) THEN
-          CALL CAININ (ZVAZX)
-          ZVAZG=ZVAZX
-          CALL SPTRLCZ(ZVAZG,NWTRMIN1,NWTRMAX1)
-          CALL CAIN (ZVAZG)
+          CALL CAININ (YL_ZVAZX)
+          YL_ZVAZG=YL_ZVAZX
+          CALL SPTRLCZ(YL_ZVAZG,NWTRMIN1,NWTRMAX1)
+          CALL CAIN (YL_ZVAZG)
         ENDIF
-        CALL CAININ (ZVAZG)
-        CALL CAININAD (ZVAZG)
-          IF(LSPTRLC1) THEN
-          CALL CAINAD (ZVAZX)
-          ZVAZG=ZVAZX
-          CALL SPTRLCZ(ZVAZG,NWTRMIN1,NWTRMAX1)
-          CALL CAININAD (ZVAZG)
+        CALL CAININ (YL_ZVAZG)
+        CALL CAININAD (YL_ZVAZG)
+        IF(LSPTRLC1) THEN
+          CALL CAINAD (YL_ZVAZX)
+          YL_ZVAZG=YL_ZVAZX
+          CALL SPTRLCZ(YL_ZVAZG,NWTRMIN1,NWTRMAX1)
+          CALL CAININAD (YL_ZVAZG)
         ENDIF
         IF(LOCNORM) CALL LCNORAD
         CALL CNT3AD
-        ZVAZG%data(:) = 0.0_JPRB
-        CALL CAINAD (ZVAZG)
+        YL_ZVAZG%data(:) = 0.0_JPRB
+        CALL CAINAD (YL_ZVAZG)
         ZRITZ = RCGLEV(JEIG)
-        ZVAZG%data(:) = ZVAZG%data(:)/SQRT(ZRITZ)
-        CALL CAIN   (ZVAZG)
+        YL_ZVAZG%data(:) = YL_ZVAZG%data(:)/SQRT(ZRITZ)
+        CALL CAIN   (YL_ZVAZG)
       ELSE
         CALL CNT3TL
       ENDIF
@@ -367,30 +387,30 @@ IF(LEVOLC .AND. LECMWF) THEN
       IF(LRAIN) THEN
         WRITE(NULOUT,*) 'PUT RAIN IN SP FIELD'
         SPSP(:)=0.0
-        CALL CAININ(ZVAZX)
+        CALL CAININ(YL_ZVAZX)
         LSELSP=.TRUE.
         CALL LCNORTL
-        CALL CAININ(ZVAZG)
-        ZVAZG%data = ZVAZX%data + ZVAZG%data
+        CALL CAININ(YL_ZVAZG)
+        YL_ZVAZG%data = YL_ZVAZX%data + YL_ZVAZG%data
         NCONF=131
-        CALL CAIN (ZVAZG)
+        CALL CAIN (YL_ZVAZG)
         NCONF=601
       ENDIF
 
 !     3.3.3 Ouput the finale state in unit IEV98
 
-      CALL CAININ(ZVAZG)
+      CALL CAININ(YL_ZVAZG)
       IF (LELAM) THEN
-        CALL EWRTLLCZ(IOUSV,ZVAZG)
+        CALL EWRTLLCZ(IOUSV,YL_ZVAZG)
       ELSE
-        CALL WRTLLCZ (IOUSV,ZVAZG)
+        CALL WRTLLCZ (IOUSV,YL_ZVAZG)
       ENDIF
 
       IF (NLANTYPE==11) THEN
-        CALL SCAAS(idum,ZVEIG,ZVAZG,ZPS03)
+        CALL SCAAS(idum,YL_ZVEIG,YL_ZVAZG,ZPS03)
         WRITE(NULOUT,*) 'Inner product of Y and X (should be one)=',ZPS03
       ELSE
-        CALL SCAAS(idum,ZVAZG,ZVAZG,ZPS03)
+        CALL SCAAS(idum,YL_ZVAZG,YL_ZVAZG,ZPS03)
         WRITE(NULOUT,'('' Growth rate test '')')
         WRITE(NULOUT,'('' <x;M*x>       = '',E26.19)') ZPS01
         WRITE(NULOUT,'('' <TL*x;M*TL*x> = '',E26.19)') ZPS03
@@ -400,9 +420,9 @@ IF(LEVOLC .AND. LECMWF) THEN
 !       --------------------------------------------------------------
   ENDDO
 !     -----------------------------------------------------------------
-  CALL DEALLOCATE_CTLVEC(ZVEIG)
-  CALL DEALLOCATE_CTLVEC(ZVAZX)
-  CALL DEALLOCATE_CTLVEC(ZVAZG)
+  CALL DEALLOCATE_CTLVEC(YL_ZVEIG)
+  CALL DEALLOCATE_CTLVEC(YL_ZVAZX)
+  CALL DEALLOCATE_CTLVEC(YL_ZVAZG)
 
 !     Close files svifs and svevo
 
@@ -425,18 +445,18 @@ IF(LEVOLC .AND. LECMWF) THEN
     ENDIF
   ENDIF
   
-  IF (ALLOCATED(VCGLEV) ) THEN
-    DO JEIG=1,SIZE(VCGLEV)
-      CALL DEALLOCATE_CTLVEC(VCGLEV(JEIG))
+  IF (ALLOCATED(YVCGLEV) ) THEN
+    DO JEIG=1,SIZE(YVCGLEV)
+      CALL DEALLOCATE_CTLVEC(YVCGLEV(JEIG))
     ENDDO
-    DEALLOCATE (VCGLEV)
+    DEALLOCATE (YVCGLEV)
   ENDIF
   IF (ALLOCATED(RCGLEV) )   DEALLOCATE (RCGLEV)
   IF (ALLOCATED(NSEC1STORE))DEALLOCATE (NSEC1STORE)
 !       --------------------------------------------------------------
 ENDIF
 !     -----------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CUN2',1,ZHOOK_HANDLE)
 END SUBROUTINE CUN2
 !     -----------------------------------------------------------------
 

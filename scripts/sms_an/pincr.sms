@@ -546,7 +546,7 @@ EOF
 
 metview -b dirs
 PSFILE
-gksplot -j $TASK -u $OWNER -c -p a3 -f ps -d ps ps
+lpr -Pps_oa_a3_c -C $OWNER -J $TASK ps
 
 #==================================================================
 #  End of loop over timeslots

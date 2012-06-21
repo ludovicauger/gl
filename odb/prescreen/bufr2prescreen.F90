@@ -1,6 +1,6 @@
 SUBROUTINE BUFR2PRESCREEN(KPOOLNO,lcmsgs,KFILES)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM
 
 USE YOMDB
 USE YOMVNMB , ONLY : NVNUMB
@@ -19,60 +19,60 @@ USE odbmp, only : ODBMP_myproc, ODBMP_nproc
 
 IMPLICIT NONE
 TYPE :: bufrmsgs_t
-   INTEGER_M :: nmsgs, lenbufr
-   INTEGER_M, POINTER :: bufr(:)
-   INTEGER_M, POINTER :: bufrlen(:)
-   INTEGER_M, POINTER :: bufrptr(:)
-   INTEGER_M, POINTER :: msgno(:)
+   INTEGER(KIND=JPIM) :: nmsgs, lenbufr
+   INTEGER(KIND=JPIM), POINTER :: bufr(:)
+   INTEGER(KIND=JPIM), POINTER :: bufrlen(:)
+   INTEGER(KIND=JPIM), POINTER :: bufrptr(:)
+   INTEGER(KIND=JPIM), POINTER :: msgno(:)
 END TYPE bufrmsgs_t
 
-INTEGER_M ndigits
-INTEGER_M, intent(in) :: KPOOLNO, KFILES
+INTEGER(KIND=JPIM) ndigits
+INTEGER(KIND=JPIM), intent(in) :: KPOOLNO, KFILES
 TYPE(bufrmsgs_t) :: lcmsgs(KFILES)
 
-INTEGER_M X, Y
-INTEGER_M :: info(32)
-INTEGER_M :: ISUP(NPSUP)
-INTEGER_M :: ISEC0(NPSEC0), ISEC1(NPSEC1), ISEC2(NPSEC2)
-INTEGER_M :: ISEC3(NPSEC3), ISEC4(NPSEC4)
-INTEGER_M :: IOFF, ILEN, jf, jmsg, jsou, jb, nmsgs, iret
-INTEGER_M :: irdbtype, isubtype, nsoundings, imsgno
-INTEGER_M :: ivals, ielem, isensor, maxsoundings
-INTEGER_M :: IADDR, ihdrlen, ibodylen, jbody
+INTEGER(KIND=JPIM) X, Y
+INTEGER(KIND=JPIM) :: info(32)
+INTEGER(KIND=JPIM) :: ISUP(NPSUP)
+INTEGER(KIND=JPIM) :: ISEC0(NPSEC0), ISEC1(NPSEC1), ISEC2(NPSEC2)
+INTEGER(KIND=JPIM) :: ISEC3(NPSEC3), ISEC4(NPSEC4)
+INTEGER(KIND=JPIM) :: IOFF, ILEN, jf, jmsg, jsou, jb, nmsgs, iret
+INTEGER(KIND=JPIM) :: irdbtype, isubtype, nsoundings, imsgno
+INTEGER(KIND=JPIM) :: ivals, ielem, isensor, maxsoundings
+INTEGER(KIND=JPIM) :: IADDR, ihdrlen, ibodylen, jbody
 
-INTEGER_M :: maxmsgno, ibufraddr, ibufrlen, ibufrlentot
-INTEGER_M :: myproc, nproc
+INTEGER(KIND=JPIM) :: maxmsgno, ibufraddr, ibufrlen, ibufrlentot
+INTEGER(KIND=JPIM) :: myproc, nproc
 
 character(len=64) CLNAMES(NPELEM)
 character(len=24) CLUNITS(NPELEM)
 character(len=80) CLVALS(NPVALS)
-REAL_B :: ZVALUES(NPVALS)
-REAL_M, allocatable :: brtemp(:)
+REAL(KIND=JPRB) :: ZVALUES(NPVALS)
+REAL(KIND=JPRM), allocatable :: brtemp(:)
 
-INTEGER_M, save :: exp_rdbtypes(3) = (/ 3,   3,  5/)
-INTEGER_M, save :: exp_subtypes(3) = (/ 55, 56, 54/)
+INTEGER(KIND=JPIM), save :: exp_rdbtypes(3) = (/ 3,   3,  5/)
+INTEGER(KIND=JPIM), save :: exp_subtypes(3) = (/ 55, 56, 54/)
 
-INTEGER_M, parameter :: ndimchan = 5
-INTEGER_M, save :: numchan(0:ndimchan) = (/19,  4,  3, 15,  5,  7/)
-INTEGER_M ichan, maxchan
+INTEGER(KIND=JPIM), parameter :: ndimchan = 5
+INTEGER(KIND=JPIM), save :: numchan(0:ndimchan) = (/19,  4,  3, 15,  5,  7/)
+INTEGER(KIND=JPIM) ichan, maxchan
 
-INTEGER_M, parameter :: ip_year  = 16
-INTEGER_M, parameter :: ip_month = 17
-INTEGER_M, parameter :: ip_day   = 18
-INTEGER_M, parameter :: ip_hour  = 19
-INTEGER_M, parameter :: ip_min   = 20
-INTEGER_M, parameter :: ip_sec   = 21
-INTEGER_M, parameter :: ip_satid =  7
-INTEGER_M, parameter :: ip_lat   = 22
-INTEGER_M, parameter :: ip_lon   = 23
-INTEGER_M, parameter :: ip_sensor =  8
-INTEGER_M, parameter :: ip_orbit  =  9
-INTEGER_M, parameter :: ip_fov    = 12
-INTEGER_M, parameter :: ip_scanline = 11
-INTEGER_M, parameter :: ip_stalt  = 24
-INTEGER_M, parameter :: ip_zenith = 25
-INTEGER_M, parameter :: ip_brtemp_offset = 42
-INTEGER_M, parameter :: ip_brtemp_inc    =  6
+INTEGER(KIND=JPIM), parameter :: ip_year  = 16
+INTEGER(KIND=JPIM), parameter :: ip_month = 17
+INTEGER(KIND=JPIM), parameter :: ip_day   = 18
+INTEGER(KIND=JPIM), parameter :: ip_hour  = 19
+INTEGER(KIND=JPIM), parameter :: ip_min   = 20
+INTEGER(KIND=JPIM), parameter :: ip_sec   = 21
+INTEGER(KIND=JPIM), parameter :: ip_satid =  7
+INTEGER(KIND=JPIM), parameter :: ip_lat   = 22
+INTEGER(KIND=JPIM), parameter :: ip_lon   = 23
+INTEGER(KIND=JPIM), parameter :: ip_sensor =  8
+INTEGER(KIND=JPIM), parameter :: ip_orbit  =  9
+INTEGER(KIND=JPIM), parameter :: ip_fov    = 12
+INTEGER(KIND=JPIM), parameter :: ip_scanline = 11
+INTEGER(KIND=JPIM), parameter :: ip_stalt  = 24
+INTEGER(KIND=JPIM), parameter :: ip_zenith = 25
+INTEGER(KIND=JPIM), parameter :: ip_brtemp_offset = 42
+INTEGER(KIND=JPIM), parameter :: ip_brtemp_inc    =  6
 !INTEGER_M, parameter :: ip_ =
 
 LOGICAL :: LLokay

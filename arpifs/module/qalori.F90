@@ -1,6 +1,6 @@
 MODULE QALORI
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -25,13 +25,13 @@ SAVE
 !     NCAMNS   : Amplitude vers le bas du sus-dit lissage
 !     NCAPLS   : Amplitude vers le haut du sus-dit lissage
 
-REAL_B,ALLOCATABLE:: QCAGUE(:,:)
-REAL_B,ALLOCATABLE:: QCAOBS(:,:), QCAOBSET(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: QCAGUE(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: QCAOBS(:,:), QCAOBSET(:,:)
 
-REAL_B :: RCALPH
-REAL_B :: RCAPRP
-INTEGER_M :: NCAMNS
-INTEGER_M :: NCAPLS
+REAL(KIND=JPRB) :: RCALPH
+REAL(KIND=JPRB) :: RCAPRP
+INTEGER(KIND=JPIM) :: NCAMNS
+INTEGER(KIND=JPIM) :: NCAPLS
 
 !****-------------------------------------------------------------------
 END MODULE QALORI

@@ -1,0 +1,52 @@
+%manual
+NAME
+
+  satmon.sms - Build the absolute for observation statistics and satellite monitoring
+
+DEPENDS ON
+
+  linksws + compilews
+
+DESCRIPTION
+
+  Make the absolute for observation statistics and satellite monitoring
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+# QSUB -lT 200
+# QSUB -lM 200Mb 
+
+%include <step1.h>
+
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/mkabs_satmon  <<\_eof_mkabs_satmon
+%include <mkabs_satmon>
+_eof_mkabs_satmon
+
+chmod u+x $TMPDIR/mkabs_satmon
+
+#========================================================================
+#  Link the absolute for observation statistics and satellite monitoring
+#========================================================================
+
+mkabs_satmon
+
+%include <endt.h>
+%include <step2.h>

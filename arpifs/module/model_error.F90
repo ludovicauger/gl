@@ -1,27 +1,27 @@
 MODULE MODEL_ERROR
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE SPECTRAL_FIELDS
 
 IMPLICIT NONE
 SAVE
 
-INTEGER_M :: NSERR    ! Spectral truncation for model error variable
-REAL_B :: ALPHAQ      ! Coefficient for model error term of cost function
-REAL_B :: FJQCOST     ! Model error term of cost function
+INTEGER(KIND=JPIM) :: NSERR    ! Spectral truncation for model error variable
+REAL(KIND=JPRB) :: ALPHAQ      ! Coefficient for model error term of cost function
+REAL(KIND=JPRB) :: FJQCOST     ! Model error term of cost function
 LOGICAL :: LERREVOL   ! Model error evolves with time
 LOGICAL :: LCTLEVOL   ! Rate of model error evolution is part of ctl var.
-REAL_B :: TAUERR      ! Model error evolves with factor exp(-tauerr*t).
+REAL(KIND=JPRB) :: TAUERR      ! Model error evolves with factor exp(-tauerr*t).
 LOGICAL :: LQEQB      ! Model error covariance matrix Q equals B.
 
 TYPE(SPECTRAL_FIELD) :: SPMODERR        ! Spectral model error control var.
-REAL_B, ALLOCATABLE  :: GPMODERR(:,:,:) ! Grid pt  model error control var.
+REAL(KIND=JPRB), ALLOCATABLE  :: GPMODERR(:,:,:) ! Grid pt  model error control var.
 
 TYPE(SPECTRAL_FIELD) :: SPMODER5        ! Spectral model error trajectory.
-REAL_B, ALLOCATABLE  :: GPMODER5(:,:,:) ! Grid pt  model error trajectory.
+REAL(KIND=JPRB), ALLOCATABLE  :: GPMODER5(:,:,:) ! Grid pt  model error trajectory.
 
-REAL_B, ALLOCATABLE  :: ERRMMN3D(:,:)   ! Model error mean value 3D
-REAL_B, ALLOCATABLE  :: ERRMMN2D(:)     ! Model error mean value 2D
+REAL(KIND=JPRB), ALLOCATABLE  :: ERRMMN3D(:,:)   ! Model error mean value 3D
+REAL(KIND=JPRB), ALLOCATABLE  :: ERRMMN2D(:)     ! Model error mean value 2D
 
 END MODULE MODEL_ERROR

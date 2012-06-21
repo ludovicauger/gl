@@ -107,7 +107,7 @@ SUBROUTINE INCNSDEV(PCENTRE,PAPLIC,PAPLDEPT,LDNWBITM,&
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMCMA   , ONLY : NMXCRL   ,NDEPLISL ,NDEPLIST ,NODEPT   ,NRESUPD
 USE YOMCMBDY , ONLY : NCMFBL   ,NCMVNM   ,NCMVAR   ,NCMOMN   ,&
@@ -126,14 +126,14 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KAVAR
-INTEGER_M :: KDLEN
-INTEGER_M :: KDPOS
-INTEGER_M :: KPPOS
-INTEGER_M :: KTDLEN
-INTEGER_M :: KTDPOS
-INTEGER_M :: KVLEN
-INTEGER_M :: KVPOS
+INTEGER(KIND=JPIM) :: KAVAR
+INTEGER(KIND=JPIM) :: KDLEN
+INTEGER(KIND=JPIM) :: KDPOS
+INTEGER(KIND=JPIM) :: KPPOS
+INTEGER(KIND=JPIM) :: KTDLEN
+INTEGER(KIND=JPIM) :: KTDPOS
+INTEGER(KIND=JPIM) :: KVLEN
+INTEGER(KIND=JPIM) :: KVPOS
 
 !     DUMMY LOGICAL SCALARS
 LOGICAL LDDELAY
@@ -142,22 +142,22 @@ LOGICAL LDPSPRE
 LOGICAL LDPSVAR
 
 !     DUMMY REAL SCALARS
-REAL_B :: PAPLDEPT
-REAL_B :: PAPLIC
-REAL_B :: PCENTRE
+REAL(KIND=JPRB) :: PAPLDEPT
+REAL(KIND=JPRB) :: PAPLIC
+REAL(KIND=JPRB) :: PCENTRE
 
-REAL_B ::PVALO  (KVLEN ),PCMAREP(NMXCRL)
+REAL(KIND=JPRB) ::PVALO  (KVLEN ),PCMAREP(NMXCRL)
 
 
 !-----------------------------------------------------------------------
 
-INTEGER_M ::&
+INTEGER(KIND=JPIM) ::&
  &KTDLSTO(KTDLEN)   ,   KAPOS(KAVAR)   ,   KDATA(KDLEN)&
 
  &,KCMAREP(NMXCRL)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IAUXDES, IAUXDPR, IAVAR, ICMDIF, IDPR, IENDDF,&
+INTEGER(KIND=JPIM) :: IAUXDES, IAUXDPR, IAVAR, ICMDIF, IDPR, IENDDF,&
              &IENUPD, INOUPD, ISTADF, ISTART, ISTUPD, J, &
              &JDEP, JDIF, JUPD, JVAR, KBP, KVAL, KVAR
 
@@ -168,7 +168,7 @@ LOGICAL :: LLNWBITM
 CHARACTER*8 :: CLDESC
 
 !     LOCAL REAL SCALARS
-REAL_B :: PCONF, PDD, PFF, PTARG, ZDFTYP, ZHTMAX, ZRHDMAX,&
+REAL(KIND=JPRB) :: PCONF, PDD, PFF, PTARG, ZDFTYP, ZHTMAX, ZRHDMAX,&
           &ZRHDMIN, ZRHVMAX, ZUPTYP, ZVALO
 
 
@@ -261,7 +261,7 @@ DO JUPD = ISTUPD , IENUPD
         IF(JDIF == -3)        THEN
           IF(LFBDUIDE)          THEN
             ICMDIF = NCMFBL + NCMIOM0 (JUPD)
-            ZDFTYP = _ZERO_
+            ZDFTYP = 0.0_JPRB
           ELSE
             GO TO 410
           ENDIF
@@ -382,14 +382,14 @@ DO JUPD = ISTUPD , IENUPD
         IF(LDPSVAR)                      THEN
           IF(LDPSPRE.AND.KPPOS /= 0)       THEN
             KVPOS        = KVPOS + 1
-            PVALO(KVPOS) = _ZERO_
+            PVALO(KVPOS) = 0.0_JPRB
           ENDIF
         ENDIF
         DO JVAR=1,KAVAR
           IF(KAPOS(JVAR) == 0)               THEN
-            PVALO(KVPOS+JVAR)=_ONE_
+            PVALO(KVPOS+JVAR)=1.0_JPRB
           ELSE
-            PVALO(KVPOS+JVAR)=_ZERO_
+            PVALO(KVPOS+JVAR)=0.0_JPRB
           ENDIF
         ENDDO
         KVPOS = KVPOS + KAVAR
@@ -439,14 +439,14 @@ DO JUPD = ISTUPD , IENUPD
         IF(LDPSVAR)                      THEN
           IF(LDPSPRE.AND.KPPOS /= 0)       THEN
             KVPOS        = KVPOS + 1
-            PVALO(KVPOS) = _ZERO_
+            PVALO(KVPOS) = 0.0_JPRB
           ENDIF
         ENDIF
         DO JVAR=1,KAVAR
           IF(KAPOS(JVAR) == 0)             THEN
-            PVALO(KVPOS+JVAR)=_ONE_
+            PVALO(KVPOS+JVAR)=1.0_JPRB
           ELSE
-            PVALO(KVPOS+JVAR)=_ZERO_
+            PVALO(KVPOS+JVAR)=0.0_JPRB
           ENDIF
         ENDDO
         KVPOS = KVPOS + KAVAR
@@ -626,7 +626,7 @@ DO JUPD = ISTUPD , IENUPD
           ENDIF
           IF(ZVALO /= RMDI)                                 THEN
             ZVALO = ZVALO / RG
-            ZVALO = MIN(ZVALO,ZHTMAX/_TWO_)
+            ZVALO = MIN(ZVALO,ZHTMAX/2.0_JPRB)
           ENDIF
           GO TO 35231
         ENDIF

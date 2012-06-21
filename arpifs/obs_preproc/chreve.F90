@@ -30,27 +30,20 @@ SUBROUTINE CHREVE(PREPORT,KRLN,KEVENT)
 !        H. Jarvinen 12 Dec 1996 : A modified subroutine call
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCMHDR , ONLY : NCMREV1
 
-
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KEVENT
-INTEGER_M :: KRLN
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KRLN 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PREPORT(KRLN) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KEVENT 
 #include "fcobs.h"
 
-REAL_B :: PREPORT(KRLN)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ICMREV1
+INTEGER(KIND=JPIM) :: ICMREV1
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*
 !     ------------------------------------------------------------------
@@ -63,6 +56,7 @@ INTEGER_M :: ICMREV1
 !        2.       CHANGE REPORT EVENT
 !                 -------------------
 
+IF (LHOOK) CALL DR_HOOK('CHREVE',0,ZHOOK_HANDLE)
 ICMREV1 = INTREA(PREPORT(NCMREV1))
 INVAL   = 1
 ICMREV1 = INSERT(ICMREV1, INVAL, KEVENT-1)
@@ -72,7 +66,6 @@ PREPORT(NCMREV1) = REAINT(ICMREV1)
 
 !        3.       RETURN
 !                 ------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CHREVE',1,ZHOOK_HANDLE)
 END SUBROUTINE CHREVE
-
 

@@ -1,19 +1,32 @@
-subroutine dysave (n,y,s,ys,m,nys,jmin,jmax,ybar,sbar,select,&
-                   &iiter,ol,jol,eps,size,mode,plev,io)
+subroutine dysave (K_N,YD_Y,YD_S,P_YS,K_M,K_NYS,K_JMIN,K_JMAX,YD_YBAR,YD_SBAR,K_SELECT,&
+ & K_IITER,P_OL,K_JOL,P_EPS,P_SIZE,K_MODE,K_PLEV,K_IO)  
 
-#include "tsmbkind.h"
-#include "hugekind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND2  ,ONLY : JPRH
 
 use CONTROL_VECTORS
 
 IMPLICIT NONE
-INTEGER_M :: n,m,select,nys,jmin,jmax,iiter,jol(m),mode,plev,io
-REAL_B :: ol(m),eps,size
-REAL_H :: ys
-
-type(control_vector) :: y, s
-type(control_vector),dimension(m) :: ybar, sbar
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_M 
+INTEGER(KIND=JPIM)               :: K_N ! Argument NOT used
+TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_Y 
+TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_S 
+REAL(KIND=JPRH)   ,INTENT(IN)    :: P_YS 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: K_NYS 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: K_JMIN 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: K_JMAX 
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_YBAR(K_M) 
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_SBAR(K_M) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_SELECT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_IITER 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: P_OL(K_M) 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: K_JOL(K_M) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_EPS 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_SIZE 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: K_MODE 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_PLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_IO 
 !----
 
 !     Save a pair (y,s)/sqrt(ys) in YBAR and SBAR and update the
@@ -56,31 +69,37 @@ type(control_vector),dimension(m) :: ybar, sbar
 
 ! --- local variables
 
-INTEGER_M :: i,i2,j,jcour,odiff
-REAL_B :: rmin,r,olmed,oldq,newq,ol0,ol1,ol2,ol3,olx,olvar,olvar1,olvar2,expo
-REAL_H :: olf
+INTEGER(KIND=JPIM) :: i,i2,j,jcour,I_ODIFF
+REAL(KIND=JPRB) :: Z_RMIN,Z_R,Z_OLMED,Z_OLDQ,Z_NEWQ,Z_OL0,Z_OL1,Z_OL2,Z_OL3,Z_OLX,Z_OLVAR,Z_OLVAR1,Z_OLVAR2,Z_EXPO
+REAL(KIND=JPRH) :: Z_OLF
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "dpseuclid.intfb.h"
 
 ! --- check the input
 
-if (m <= 0) then
-  mode=1
-  if (plev >= 1) write (io,900) m
+IF (LHOOK) CALL DR_HOOK('DYSAVE',0,ZHOOK_HANDLE)
+if (K_M <= 0) then
+  K_MODE=1
+  if (K_PLEV >= 1) write (K_IO,900) K_M
+  IF (LHOOK) CALL DR_HOOK('DYSAVE',1,ZHOOK_HANDLE)
   return
 endif
-900 format (/" dysave-ERROR: non positive number of updates m = ",i5)
+900 format (/" dysave-ERROR: non positive number of updates K_M = ",i5)
 
-if (ys <= _ZERO_) then
-  mode=2
-  if (plev >= 1) write (io,901) ys
+if (P_YS <= 0.0_JPRB) then
+  K_MODE=2
+  if (K_PLEV >= 1) write (K_IO,901) P_YS
   901 format (/" dysave-ERROR: non positive scalar product",&
-   &" (y,s) = ",1pd12.5)
+   & " (YD_Y,YD_S) = ",1pd12.5)  
+  IF (LHOOK) CALL DR_HOOK('DYSAVE',1,ZHOOK_HANDLE)
   return
 endif
 
 ! --- initialization
 
-mode=0
-rmin=1.e-20_JPRB
+K_MODE=0
+Z_RMIN=1.e-20_JPRB
 
 ! --- Oren-Luenberger factor
 
@@ -89,76 +108,78 @@ rmin=1.e-20_JPRB
 
 !     for a quadratic function, I prefer
 
-call dpseuclid (n,s,s,olf)
-olf=olf/ys
+call dpseuclid (K_N,YD_S,YD_S,Z_OLF)
+Z_OLF=Z_OLF/P_YS
 !>          print *,"olf=",olf
-if (plev >= 5) write (io,902) olf
+if (K_PLEV >= 5) write (K_IO,902) Z_OLF
 902 format (/4x,"dysave: inverse Oren-Luenberger factor: ",&
-        &"|s|^2/(y,s) = ",1pe10.3)
+ & "|YD_S|^2/(YD_Y,YD_S) = ",1pe10.3)  
 
 ! --- select the pair to discard if any and update the pointers
 
 !     --- is this a good pair to save ?
 
-if (select >= 0.and. olf < sqrt(eps)) then
-  mode=-1
+if (K_SELECT >= 0.and. Z_OLF < sqrt(P_EPS)) then
+  K_MODE=-1
+  IF (LHOOK) CALL DR_HOOK('DYSAVE',1,ZHOOK_HANDLE)
   return
 endif
 
 !     --- accept any pair, discard the oldest one
 
-if (select == 0) then
-  if (nys == 0) then
-    jmin=1
-    jmax=0
+if (K_SELECT == 0) then
+  if (K_NYS == 0) then
+    K_JMIN=1
+    K_JMAX=0
   endif
-  nys=nys+1
-  jmax=jmax+1
-  if (jmax > m) jmax=jmax-m
-  if (nys > m) then
-    jmin=jmin+1
-    if (jmin > m) jmin=jmin-m
+  K_NYS=K_NYS+1
+  K_JMAX=K_JMAX+1
+  if (K_JMAX > K_M) K_JMAX=K_JMAX-K_M
+  if (K_NYS > K_M) then
+    K_JMIN=K_JMIN+1
+    if (K_JMIN > K_M) K_JMIN=K_JMIN-K_M
   endif
-  jcour=jmax
-  ol(jcour)=olf
+  jcour=K_JMAX
+  P_OL(jcour)=Z_OLF
 
 !     --- mexican selection
 
-elseif (select == 1) then
-  if (iiter == 1) nys=0
-  if (nys == 0) then
-    jmin=1
-    jmax=0
-    do i=1,m
-      jol(i)=0
+elseif (K_SELECT == 1) then
+  if (K_IITER == 1) K_NYS=0
+  if (K_NYS == 0) then
+    K_JMIN=1
+    K_JMAX=0
+    do i=1,K_M
+      K_JOL(i)=0
     enddo
   endif
-  nys=nys+1
-  if (nys <= m) then
-    jmax=jmax+1
-    jol(jmax)=iiter
-    jcour=jmax
-  elseif (m == 2) then
-    jol(2)=iiter
+  K_NYS=K_NYS+1
+  if (K_NYS <= K_M) then
+    K_JMAX=K_JMAX+1
+    K_JOL(K_JMAX)=K_IITER
+    jcour=K_JMAX
+  elseif (K_M == 2) then
+    K_JOL(2)=K_IITER
     jcour=2
-  elseif (m > 2) then
+  elseif (K_M > 2) then
 
 !         --- reject current pair if iiter is too close to jol(m-1)
 !             jol gives the iteration number of the selected pairs
 !             they are supposed to be in order of iteration
 !             here jmin=1 and jmax=m (always)
 
-    odiff=jol(m)-jol(m-1)
-    if (iiter-jol(m)  <  odiff) then
-      mode=-1
+    I_ODIFF=K_JOL(K_M)-K_JOL(K_M-1)
+    if (K_IITER-K_JOL(K_M)  <  I_ODIFF) then
+      K_MODE=-1
+      IF (LHOOK) CALL DR_HOOK('DYSAVE',1,ZHOOK_HANDLE)
       return
     endif
 
 !         --- select the pair jcour to discard
 
-    do j=1,m-1
+    do j=1,K_M-1
       jcour=j+1
-      if (jol(jcour)-jol(j)  ==  odiff) goto 10
+      if (K_JOL(jcour)-K_JOL(j)  ==  I_ODIFF) goto 10
     enddo
     10 continue
 
@@ -167,55 +188,55 @@ elseif (select == 1) then
 !             would yield a saving in time (TO DO if the selection is
 !             efficient)
 
-    do j=jcour+1,m
-      jol(j-1)=jol(j)
-      ybar(j-1) = ybar(j)
-      sbar(j-1) = sbar(j)
+    do j=jcour+1,K_M
+      K_JOL(j-1)=K_JOL(j)
+      YD_YBAR(j-1) = YD_YBAR(j)
+      YD_SBAR(j-1) = YD_SBAR(j)
     enddo
-    jol(m)=iiter
-    jcour=m
+    K_JOL(K_M)=K_IITER
+    jcour=K_M
   endif
-  ol(jcour)=olf
+  P_OL(jcour)=Z_OLF
 !         print *,"jol=",(jol(i),i=1,m)
 
 !     --- selection by the Rayleigh quotient
 
-elseif (select == 2) then
+elseif (K_SELECT == 2) then
 
 !>>>>>>>> the following should be changed in the futur so that a
 !         matrix build in a previous CG run could be updated (TO DO)
 
-  if (iiter == 1) nys=0
-  if (nys == 0) then
-    jmin=1
-    jmax=0
-    do i=1,m
-      jol(i)=0
+  if (K_IITER == 1) K_NYS=0
+  if (K_NYS == 0) then
+    K_JMIN=1
+    K_JMAX=0
+    do i=1,K_M
+      K_JOL(i)=0
     enddo
   endif
 
 !         --- it remains to set nys, jmax, jcour, ol(), and jol()
 
-  if (m == 1) then
-    nys=1
-    jmax=1
+  if (K_M == 1) then
+    K_NYS=1
+    K_JMAX=1
     jcour=1
-    ol(1)=olf
-    jol(1)=1
-  elseif (nys < m) then
+    P_OL(1)=Z_OLF
+    K_JOL(1)=1
+  elseif (K_NYS < K_M) then
 
 !             --- select the current pair, since there is enough space
 !                 to save it
 
-    jmax=jmax+1
-    jcour=jmax
-    ol(jcour)=olf
+    K_JMAX=K_JMAX+1
+    jcour=K_JMAX
+    P_OL(jcour)=Z_OLF
 
 !             --- it remains to set jol(); for this, sort the saved
 !                 pairs according to their OL factor
 
-    if (nys == 0) then
-      jol(1)=1
+    if (K_NYS == 0) then
+      K_JOL(1)=1
     else
 
 !                 --- find the smallest index i2 such that
@@ -224,21 +245,21 @@ elseif (select == 2) then
 
       i2=1
       101 continue
-      if (ol(jol(i2)) >= olf) goto 102
+      if (P_OL(K_JOL(i2)) >= Z_OLF) goto 102
       i2=i2+1
-      if (i2 <= nys) goto 101
+      if (i2 <= K_NYS) goto 101
       102 continue
 
 !                 --- shift jol(i), for i>=i2
 
-      if (i2 <= nys) then
-        do i=nys,i2,-1
-          jol(i+1)=jol(i)
+      if (i2 <= K_NYS) then
+        do i=K_NYS,i2,-1
+          K_JOL(i+1)=K_JOL(i)
         enddo
       endif
-      jol(i2)=jcour
+      K_JOL(i2)=jcour
     endif
-    nys=nys+1
+    K_NYS=K_NYS+1
 
   else
 
@@ -256,59 +277,62 @@ elseif (select == 2) then
 
     i2=1
     103 continue
-    if (ol(jol(i2)) >= olf) goto 104
+    if (P_OL(K_JOL(i2)) >= Z_OLF) goto 104
     i2=i2+1
-    if (i2 <= m) goto 103
+    if (i2 <= K_M) goto 103
     104 continue
     if (i2 == 1) then
 
 !                 --- olf is smaller than all the other OL factors
 !                     ==> save the (y,s) pair
 
-      jcour=jol(1)
-    elseif (i2 > m) then
+      jcour=K_JOL(1)
+    elseif (i2 > K_M) then
 
 !                 --- olf is greater than all the other OL factors
 !                     ==> save the (y,s) pair
 
-      jcour=jol(m)
-    elseif (m == 2) then
+      jcour=K_JOL(K_M)
+    elseif (K_M == 2) then
 
 !                 --- reject the (y,s) pair, since when m=2, we want to
 !                     save the pairs with the extreme OL factors
 
-      mode=-1
+      K_MODE=-1
+      IF (LHOOK) CALL DR_HOOK('DYSAVE',1,ZHOOK_HANDLE)
       return
     elseif (i2 == 2) then
 
 !                 --- check whether to replace the pair jol(2), by
 !                     looking at jol(1), jol(2), and jol(3)
 
-      olmed=sqrt(ol(jol(1))*ol(jol(3)))
-      oldq=ol(jol(2))/olmed
-      if (oldq < 1.e0_JPRB) oldq=1.e0_JPRB/oldq
-      newq=olf/olmed
-      if (newq < 1.e0_JPRB) newq=1.e0_JPRB/newq
-      if (newq >= oldq) then
-        mode=-1
+      Z_OLMED=sqrt(P_OL(K_JOL(1))*P_OL(K_JOL(3)))
+      Z_OLDQ=P_OL(K_JOL(2))/Z_OLMED
+      if (Z_OLDQ < 1.e0_JPRB) Z_OLDQ=1.e0_JPRB/Z_OLDQ
+      Z_NEWQ=Z_OLF/Z_OLMED
+      if (Z_NEWQ < 1.e0_JPRB) Z_NEWQ=1.e0_JPRB/Z_NEWQ
+      if (Z_NEWQ >= Z_OLDQ) then
+        K_MODE=-1
+        IF (LHOOK) CALL DR_HOOK('DYSAVE',1,ZHOOK_HANDLE)
         return
       endif
-      jcour=jol(2)
-    elseif (i2 == m) then
+      jcour=K_JOL(2)
+    elseif (i2 == K_M) then
 
 !                 --- check whether to replace the pair jol(m-1), by
 !                     looking at jol(m-2), jol(m-1), and jol(m)
 
-      olmed=sqrt(ol(jol(m-2))*ol(jol(m)))
-      oldq=ol(jol(m-1))/olmed
-      if (oldq < 1.e0_JPRB) oldq=1.e0_JPRB/oldq
-      newq=olf/olmed
-      if (newq < 1.e0_JPRB) newq=1.e0_JPRB/newq
-      if (newq >= oldq) then
-        mode=-1
+      Z_OLMED=sqrt(P_OL(K_JOL(K_M-2))*P_OL(K_JOL(K_M)))
+      Z_OLDQ=P_OL(K_JOL(K_M-1))/Z_OLMED
+      if (Z_OLDQ < 1.e0_JPRB) Z_OLDQ=1.e0_JPRB/Z_OLDQ
+      Z_NEWQ=Z_OLF/Z_OLMED
+      if (Z_NEWQ < 1.e0_JPRB) Z_NEWQ=1.e0_JPRB/Z_NEWQ
+      if (Z_NEWQ >= Z_OLDQ) then
+        K_MODE=-1
+        IF (LHOOK) CALL DR_HOOK('DYSAVE',1,ZHOOK_HANDLE)
         return
       endif
-      jcour=jol(m-1)
+      jcour=K_JOL(K_M-1)
     else
 
 !                 --- here m>=4;
@@ -316,28 +340,29 @@ elseif (select == 2) then
 !                     jol(i2), by looking at jol(i2-2), jol(i2-1),
 !                     jol(i2), and jol(i2+1)
 
-      ol0=log(ol(jol(i2-2)))
-      ol1=log(ol(jol(i2-1)))
-      ol2=log(ol(jol(i2)))
-      ol3=log(ol(jol(i2+1)))
-      olx=log(olf)
-      olvar =max(ol1-ol0,ol2-ol1,ol3-ol2)
-      olvar1=max(olx-ol0,ol2-olx,ol3-ol2)
-      olvar2=max(ol1-ol0,olx-ol1,ol3-olx)
-      if (olvar <= min(olvar1,olvar2)) then
-        mode=-1
+      Z_OL0=log(P_OL(K_JOL(i2-2)))
+      Z_OL1=log(P_OL(K_JOL(i2-1)))
+      Z_OL2=log(P_OL(K_JOL(i2)))
+      Z_OL3=log(P_OL(K_JOL(i2+1)))
+      Z_OLX=log(Z_OLF)
+      Z_OLVAR =max(Z_OL1-Z_OL0,Z_OL2-Z_OL1,Z_OL3-Z_OL2)
+      Z_OLVAR1=max(Z_OLX-Z_OL0,Z_OL2-Z_OLX,Z_OL3-Z_OL2)
+      Z_OLVAR2=max(Z_OL1-Z_OL0,Z_OLX-Z_OL1,Z_OL3-Z_OLX)
+      if (Z_OLVAR <= min(Z_OLVAR1,Z_OLVAR2)) then
+        K_MODE=-1
+        IF (LHOOK) CALL DR_HOOK('DYSAVE',1,ZHOOK_HANDLE)
         return
-      elseif (olvar1 < olvar2) then
-        jcour=jol(i2-1)
+      elseif (Z_OLVAR1 < Z_OLVAR2) then
+        jcour=K_JOL(i2-1)
       else
-        jcour=jol(i2)
+        jcour=K_JOL(i2)
       endif
     endif
 
 !             --- save the pair
 
-    nys=nys+1
-    ol(jcour)=olf
+    K_NYS=K_NYS+1
+    P_OL(jcour)=Z_OLF
   endif
 !>          print *," "
 !>          print *,(ol(i),i=1,min(nys,m))
@@ -348,17 +373,18 @@ else
 
 !     --- unknown value of select
 
-  mode=3
-  if (plev >= 1) write (io,903) select
-  903 format (/" dysave-ERROR: unknown selection procedure,"" select = ",i5)
+  K_MODE=3
+  if (K_PLEV >= 1) write (K_IO,903) K_SELECT
+  903 format (/" dysave-ERROR: unknown selection procedure,"" K_SELECT = ",i5)
+  IF (LHOOK) CALL DR_HOOK('DYSAVE',1,ZHOOK_HANDLE)
   return
 endif
 
 ! --- store ybar et sbar
 
-r=sqrt(1.e0_JPRB/ys)
-ybar(jcour)%data = r*y%data
-sbar(jcour)%data = r*s%data
+Z_R=sqrt(1.e0_JPRB/P_YS)
+YD_YBAR(jcour)%data = Z_R*YD_Y%data
+YD_SBAR(jcour)%data = Z_R*YD_S%data
 
 ! --- save the OL factor
 
@@ -366,21 +392,21 @@ sbar(jcour)%data = r*s%data
 !         first CG iteration (the function is supposed to be
 !         quadratic)
 
-if (nys == 1) size=olf
+if (K_NYS == 1) P_SIZE=Z_OLF
 
 !     --- another strategy is to take the geometric means of the
 !         previous OL factors (taking the d'OL factor, the closest
 !         in the logarithmic scale to this geometric means give
 !         approximately the same results)
 
-olmed=1.e0_JPRB
-expo=1.e0_JPRB/real(min(nys,m),JPRB)
-do j=1,min(nys,m)
-  olmed=olmed*(ol(j)**expo)
+Z_OLMED=1.e0_JPRB
+Z_EXPO=1.e0_JPRB/real(min(K_NYS,K_M),JPRB)
+do j=1,min(K_NYS,K_M)
+  Z_OLMED=Z_OLMED*(P_OL(j)**Z_EXPO)
 enddo
-size = olmed
+P_SIZE = Z_OLMED
+IF (LHOOK) CALL DR_HOOK('DYSAVE',1,ZHOOK_HANDLE)
 !      print *,"ol=",(ol(j),j=1,min(nys,m))
 !      print *,"olmed=",olmed
-
 
 end

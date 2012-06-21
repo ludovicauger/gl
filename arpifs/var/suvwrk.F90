@@ -38,21 +38,22 @@ SUBROUTINE SUVWRK(KULOUT)
 !        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
 !        Modified by F. Rabier    : 98-01-06 change default value for NPCKFTR
 !        Modified by C. Temperton : 00-07-10 NTRSLTYPE, NPCKSLTRAJ
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMTRSL  , ONLY : NTRSLTYPE, NPCKSLTRAJ
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KULOUT
-
+#include "posnam.intfb.h"
 
 #include "namvwrk.h"
 !      ----------------------------------------------------------------
@@ -62,6 +63,7 @@ INTEGER_M :: KULOUT
 
 !        1.1 Set implicit default values
 
+IF (LHOOK) CALL DR_HOOK('SUVWRK',0,ZHOOK_HANDLE)
 NTRSLTYPE=2
 NPCKSLTRAJ=1
 
@@ -92,11 +94,10 @@ NPCKSLTRAJ=MIN(2,NPCKSLTRAJ)
 
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOMTRSL '')')
 WRITE(UNIT=KULOUT,FMT='('' NTRSLTYPE ='',I2,'' NPCKSLTRAJ= '',I2)')&
-  &NTRSLTYPE,NPCKSLTRAJ
+ & NTRSLTYPE,NPCKSLTRAJ  
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUVWRK',1,ZHOOK_HANDLE)
 END SUBROUTINE SUVWRK
-
 

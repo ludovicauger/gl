@@ -35,45 +35,32 @@ SUBROUTINE MKCMARPL(KTSLOT, KPOOLNO)
 
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDB
-USE YOMOBSET , ONLY : MLNSET   ,NSETOT
-USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,NTEMP    ,&
-            &         NPILOT   ,NSATEM   ,NPAOB    ,NSCATT   ,&
-            &         NSTBCD   ,NSTB86   ,NSTB87   ,&
-            &         NLDPCD   ,NSHPCD   ,NWPPCD   ,NEWPPCD  ,&
-            &         NSSMI    ,NSTRO3   ,NGTHR2   ,NGTHR1   ,NGTHRB   ,&
-            &         NSTOVS   ,NSTMCD   ,&
-            &         NSCAT1   ,NSCAT2   ,NSCAT4   ,NSCAT5
-USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC
-USE YOMLUN   , ONLY : NULOUT   ,NULERR
-
+USE YOMLUN   , ONLY : NULOUT   
 
 IMPLICIT NONE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KTSLOT, KPOOLNO
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTSLOT 
+INTEGER(KIND=JPIM)               :: KPOOLNO ! Argument NOT used
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
-INTEGER_M :: INFO, IRET
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ILEN, IABNOB, IOBTYP, ICDTYPE, ICMOCH, IPREVSL, IOBS
-INTEGER_M :: IOBSQNO,ICDSQNO
-INTEGER_M :: JSET, JOBS
-
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LLMESAGE, LLTAKEN
-
-REAL_B :: ZINFO
+#include "conventional_ob.intfb.h"
+#include "level1cgeos_ob.intfb.h"
+#include "ozone_ob.intfb.h"
+#include "satob_ob.intfb.h"
+#include "scat_ob.intfb.h"
+#include "ssmitrmm_ob.intfb.h"
+#include "tovsrtovs_ob.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       0.       INFORMU
 !                 -------
 
+IF (LHOOK) CALL DR_HOOK('MKCMARPL',0,ZHOOK_HANDLE)
 WRITE(NULOUT,'('' * MKCMARPL; MKCMA FUNCTIONS'')')
 WRITE(NULOUT,'(''   TIME SLOT: '',I10)') KTSLOT
 WRITE(NULOUT,'(''   ALL SETS'')')
@@ -148,5 +135,5 @@ CALL SSMITRMM_OB    (KTSLOT, KPOOLNO)
 !        8.       RETURN
 !                 ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('MKCMARPL',1,ZHOOK_HANDLE)
 END SUBROUTINE MKCMARPL

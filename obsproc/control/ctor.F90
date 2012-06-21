@@ -20,16 +20,16 @@ SUBROUTINE ctor(cDChar_v, Preal_v, Kl)
 !-----------------------------------------------------------------------        
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
-INTEGER_M :: Kl
+INTEGER(KIND=JPIM) :: Kl
 !-- The following MUST be 64-bit REALs [i.e. REAL(8) on Fortran-90]
-REAL_B ::    Preal_v(Kl)
+REAL(KIND=JPRB) ::    Preal_v(Kl)
 character(len=*) cDChar_v
 
-INTEGER_M :: j
+INTEGER(KIND=JPIM) :: j
 do j=1,Kl
   Preal_v(j) = ichar(cdChar_v(j:j))
 enddo

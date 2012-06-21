@@ -13,7 +13,6 @@ SUBROUTINE FSPGLHLAG
 !        Explicit arguments :
 !        --------------------
 
-
 !        Implicit arguments :
 !        --------------------
 
@@ -36,31 +35,17 @@ SUBROUTINE FSPGLHLAG
 !     --------------
 !       Original : 02-03-18
 !      02-11-27  JM Audoin modification suite appel a SC2CGAP
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
-
-USE YOMCT0   , ONLY : NCONF    ,LRUBC    , LNHDYN
-USE YOMFHD   , ONLY : LFGPHD
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NGPBLKS  ,NFPASS   ,LADER
-USE YOMGEM   , ONLY : NGPTOT
-USE YOMOMPDIST , ONLY : GPP
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-CHARACTER(LEN=9) :: CLCONF
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTEGER_M :: IVORT0,IDIVT0,IUT0,IVT0,IUT0L,IVT0L,IHVT0,ITT0,IQT0,IO3T0,ILT0,&
-            &IIT0,ISPD0,ISVD0,IHVT0L,ITT0L,IQT0L,IO3T0L,ILT0L,IIT0L,ISPD0L,&
-            &ISVD0L,IHVT0M,ITT0M,IQT0M,IO3T0M,ILT0M,IIT0M,ISPD0M,ISVD0M,ISVT0,&
-            &ISVT0L,ISVT0M,ISPT0,ISPT0L,ISPT0M,IEVT0,IAT0,INUL,IFLDSGT0,&
-            &IFLDSFLT,IGT1,IUT1,IVT1,ISPT1,ITT1,IQT1,IO3T1,ILT1,IIT1,IAT1,&
-            &ISPD1,ISVD1,ISVT1,IVVELPP,ITPP,IGPUA,IFLDSGT1
-INTEGER_M :: JKGLO, IBL, IST, IEND, JLEV, JVAR, IOFF
-
-LOGICAL :: LLDERR, LL2D, LLVFP, LLHFP, LLJGNR, LLOROG
-
-REAL_B, ALLOCATABLE :: ZGT1(:,:,:)
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -68,8 +53,8 @@ REAL_B, ALLOCATABLE :: ZGT1(:,:,:)
 ! gone, the switches LSPQ etc. are gone and GPP now only has a specialized
 ! used with Full-Pos. To be revived if neccessary. Mats Hamrud
 
+IF (LHOOK) CALL DR_HOOK('FSPGLHLAG',0,ZHOOK_HANDLE)
 CALL ABOR1('FSPGLHLAG: THIS ROUTINE IS BROKEN/GFL')
-
 
 !!$CLCONF='0AA000GG0'
 !!$LFGPHD=.TRUE.
@@ -126,5 +111,5 @@ CALL ABOR1('FSPGLHLAG: THIS ROUTINE IS BROKEN/GFL')
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('FSPGLHLAG',1,ZHOOK_HANDLE)
 END SUBROUTINE FSPGLHLAG

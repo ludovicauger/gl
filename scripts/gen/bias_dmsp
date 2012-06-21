@@ -1,5 +1,5 @@
 :
-#bias_dmsp       version:  20010926
+#bias_dmsp       version:  20030113
 set -euxv
 
 #=======================================================================
@@ -57,8 +57,8 @@ MON_SIG_FAC=3.5  # if MON_QC: eliminate data with |dev| > MON_SIG_FAC*sigma
 
 if [[ $OBPATH = era40 ]] ; then
   NUM_SAT=1                         # Number of satellites to treat
-  set -A SATID      241   0   0   0   0   0   0   0   0   0  # List of satellites to extract
-  set -A NOAAID       8   0   0   0   0   0   0   0   0   0  # METEOSAT/NOAA/DMSP numbers
+  set -A SATID      244   0   0   0   0   0   0   0   0   0  # List of satellites to extract
+  set -A NOAAID      11   0   0   0   0   0   0   0   0   0  # METEOSAT/NOAA/DMSP numbers
   set -A NY           7   7   7   0   0   0   0   0   0   0  # channels used and land/sea channel mask
   set -A USE_SAT      1   0   0   0   0   0   0   0   0   0  # Set to 1 to process satellite, 0 to skip
 else
@@ -73,7 +73,7 @@ set -A SENSOR       6   6   6   0   0   0   0   0   0   0  # 0=HIRS/MET,1=MSU,2=
 set -A HOURLY       0   0   0   0   0   0   0   0   0   0  # 0/1 : evaluations in 6h/1h slots
 set -A MONITORING   1   1   1   0   0   0   0   0   0   0  # 0/1 : do monitoring
 set -A SCANNUM     13  13  13   0   0   0   0   0   0   0  # Number of scan positions
-set -A RMASK        1   1   1   0   0   0   0   0   0   0  # Use of radiosonde mask  1 yes,  0 no
+set -A RMASK        0   0   0   0   0   0   0   0   0   0  # Use of radiosonde mask  1 yes,  0 no
 set -A SCORR        1   1   1   0   0   0   0   0   0   0  # Use of scan correction  1 yes,  0 no
 set -A NEIGN        3   3   3   0   0   0   0   0   0   0  # Number of eigenvectors  4 tovs 3 ssmi
 set -A NPRED        4   4   4   0   0   0   0   0   0   0  # Number of predictors    6 tovs 4 ssmi
@@ -107,7 +107,7 @@ LAND_THIN="1,1,4,4,5, 1,1,4,4,5, 1,3,12,7,5,"
 MAXCHAN=20       # Fixed : Maximum number of channels (for all sattelites)
 if [[ $OBPATH = era40 ]] ; then
   set -A IYREG \
-  1 2 3 4 5 7 0 0  0  0  0  0  0  0  0 0 0 0 0 0 \
+  1 2 3 4 5 6 7 0  0  0  0  0  0  0  0 0 0 0 0 0 \
   1 2 3 4 5 6 7 0  0  0  0  0  0  0  0 0 0 0 0 0 \
   1 2 3 4 5 6 7 0  0  0  0  0  0  0  0 0 0 0 0 0 
 else
@@ -153,57 +153,62 @@ while [[ $CYDATE -le $BASETIME ]] ; do
 done
 
 #=======================================================================
-# For production ERA40 runs, update the web pages
+# time series plotting
 #=======================================================================
 
-if [[ $CLASS = e4  &&  $EXPVER -lt 100 ]] ; then
-  histdir=$WORK/bias_${SATTYPE}
-  workdir=$histdir/work
+histdir=$WORK/bias_dmsp
+echo  $histdir
+workdir=$histdir/work
+webdir=$histdir/web
+if [[ $BIAS_OFFLINE -eq 0 ]] ; then
   CHECK_DIR $workdir
-  webdir=$histdir/web
   CHECK_DIR $webdir
-  rm -rf $webdir/* $workdir/*
-
-  cd $workdir
-  num_band=6              # Number of lat bands
-  date_start=$( newdate -D $BASETIME -90)00
-  date_end=$BASETIME
-
-  count=0
-  while (( count < NUM_SAT )) ; do
-    if [[ ${USE_SAT[$count]} -eq 1 ]] ; then
-      idn=${SATID[$count]}
-      sens=${SENSOR[$count]}
-
-      rm -f fort.10
-      ln -s $histdir/hist_file_${idn}_${sens}  fort.10
-
-      bcount=1
-      while (( bcount <= num_band )) ; do
-        cat > nml_hist  << EOF
-          &HISTNL
-            expv='${EXPVER}'
-            isat = $idn
-            istart=$date_start
-            iend  =$date_end
-            lmean=.f.
-            lpap='A4'
-            ibsel=$bcount
-            isensor=$sens
-            noaaid=${NOAAID[$count]}
-          /
-EOF
-
-        cycle_history_ssmi < nml_hist > cycle_hist_ps.out
-        mv ps $webdir/cycle_histx_${idn}_${sens}_${bcount}_${EXPVER}.ps   
-        bcount=$(($bcount + 1))
-      done
-    fi
-    count=$(($count + 1))
-  done
-
-  rsh eras@hades /home/ma/eras/bin/era40_www_pics_updates.sh \
-      $webdir $EXPVER || { echo "ERROR - Updating of web repository failed " ; exit 1 ;}
+else
+  [[ ! -d $workdir    ]]    && mkdir -p -m 755 $workdir
+  [[ ! -d $webdir ]]     && mkdir -p -m 755 $webdir
 fi
+
+rm -rf $webdir/* $workdir/*
+
+cd $workdir
+num_band=6              # Number of lat bands
+date_start=$( newdate -D $BASETIME -30)00
+date_end=$BASETIME
+
+count=0
+while (( count < NUM_SAT )) ; do
+  if [[ ${USE_SAT[$count]} -eq 1 ]] ; then
+    idn=${SATID[$count]}
+    sens=${SENSOR[$count]}
+
+    rm -f fort.10
+    ln -s $histdir/hist_file_${idn}_${sens}  fort.10
+
+    bcount=1
+    while (( bcount <= num_band )) ; do
+      cat > nml_hist  << EOF
+        &HISTNL
+          expv='${EXPVER}'
+          isat = $idn
+          istart=$date_start
+          iend  =$date_end
+          lmean=.f.
+          lpap='A4'
+          ibsel=$bcount
+          isensor=$sens
+          noaaid=${NOAAID[$count]}
+        /
+EOF
+      if [[ $BIAS_OFFLINE -eq 0 ]] ; then
+        cycle_history < nml_hist > cycle_hist_ps.out
+      else
+        $LPATH/cycle_history < nml_hist > cycle_hist_ps.out
+      fi
+      mv ps $webdir/cycle_histx_${idn}_${sens}_${bcount}_${EXPVER}.ps || :
+      bcount=$(($bcount + 1))
+    done
+  fi
+  count=$(($count + 1))
+done
 
 exit

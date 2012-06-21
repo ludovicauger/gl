@@ -1,15 +1,16 @@
 SUBROUTINE SHUFFLE_ODB(log_io, dbase_in, dbase_out, &
-                       force_writable, force_swapout, &
-                       kandat, kantim, knmxupd, &
-                       ktbmar, ktfmar, &
-                       num_time_slots, &
-                       kprocA, kprocB, &
-                       KWTMETHOD, LdWTINDEP, LdWTREMAP)
+ & force_writable, force_swapout, &
+ & kandat, kantim, knmxupd, &
+ & ktbmar, ktfmar, &
+ & num_time_slots, &
+ & kprocA, kprocB, &
+ & KWTMETHOD, LdWTINDEP, LdWTREMAP) 
 
 !== The main driver to shuffle observational data using ODB software
-!
 
-#include "tsmbkind.h"
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE yomwt, only : NWTMETHOD, LWTINDEP, LWTREMAP
 USE yomdb
@@ -49,25 +50,26 @@ INTERFACE
 #include "wtfunc_obsort.h"
 END INTERFACE
 
-INTEGER_M :: info(6), iversion
-INTEGER_M, external :: isopendb
-INTEGER_M, intent(in) :: log_io, kprocA, kprocB
-INTEGER_M, intent(inout) :: kandat, kantim
-INTEGER_M, intent(in) :: ktbmar, ktfmar, num_time_slots, knmxupd
-INTEGER_M, intent(in) :: KWTMETHOD
+INTEGER(KIND=JPIM) :: info(6), iversion
+INTEGER(KIND=JPIM), external :: isopendb
+INTEGER(KIND=JPIM), intent(in) :: log_io, kprocA, kprocB
+INTEGER(KIND=JPIM), intent(inout) :: kandat, kantim
+INTEGER(KIND=JPIM), intent(in) :: ktbmar, ktfmar, num_time_slots, knmxupd
+INTEGER(KIND=JPIM), intent(in) :: KWTMETHOD
 logical  , intent(in) :: force_writable, force_swapout, LdWTINDEP, LdWTREMAP
 character(len=*), intent(in) :: dbase_in, dbase_out
-INTEGER_M :: iall, iret, npools, j, iuptra, imxupd
-INTEGER_M :: i_hour, i_min, i_sec, npoolmask_len
-INTEGER_M :: i_start_time, i_start_date, i_time_delta
-INTEGER_M :: i_yyyy,     i_mm,     i_day,     i_day_incr
-INTEGER_M :: i_yyyy_new, i_mm_new, i_day_new
-INTEGER_M :: ihandle, imxupd_db, inumtsl
-logical opened_here, is_writable, LLtransform, LLshuffle, LLddr_init, LLmake_tslotindex
-logical LLshuffle_all
-REAL_B :: ZINFO(0)
+INTEGER(KIND=JPIM) :: iall, iret, npools, j, iuptra, imxupd
+INTEGER(KIND=JPIM) :: i_hour, i_min, i_sec, npoolmask_len
+INTEGER(KIND=JPIM) :: i_start_time, i_start_date, i_time_delta
+INTEGER(KIND=JPIM) :: i_yyyy,     i_mm,     i_day,     i_day_incr
+INTEGER(KIND=JPIM) :: i_yyyy_new, i_mm_new, i_day_new
+INTEGER(KIND=JPIM) :: ihandle, imxupd_db, inumtsl
+logical :: opened_here, is_writable, LLtransform, LLshuffle, LLddr_init, LLmake_tslotindex
+logical :: LLshuffle_all
+REAL(KIND=JPRB) :: ZINFO(0)
 character(len=30) :: cltransmode
 character(len=100) :: env
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 
@@ -75,8 +77,9 @@ character(len=100) :: env
 !   Valid for : ECMASCR --> ECMA  (everything will be shuffled)
 !               ECMA    --> CCMA  (only the active ones are shuffled)
 !               ECMA    --> ECMA  (no shuffle performed; ECMA only updated)
-!
 
+
+IF (LHOOK) CALL DR_HOOK('SHUFFLE_ODB',0,ZHOOK_HANDLE)
 cltransmode = trim(dbase_in)//' --> '//trim(dbase_out)
 LLshuffle = (dbase_in /= dbase_out)
 if (LECMWF) then
@@ -138,12 +141,12 @@ WRITE_MAP = .false.
 !==   Calculate start time & date to be supplied for OBSORT
 
 if (kandat == 0) then
- info(1)=-1
- CALL GETATDB('@DESC', -1, INFO, 1)
- kandat=ROBHDR(1,MDB_ANDATE_AT_DESC)
- kantim=ROBHDR(1,MDB_ANTIME_AT_DESC)
- info(1)=-1
- CALL PUTATDB('@DESC', -1, INFO, 1)
+  info(1)=-1
+  CALL GETATDB('@DESC', -1, INFO, 1)
+  kandat=ROBHDR(1,MDB_ANDATE_AT_DESC)
+  kantim=ROBHDR(1,MDB_ANTIME_AT_DESC)
+  info(1)=-1
+  CALL PUTATDB('@DESC', -1, INFO, 1)
 endif
 call getenv("ODB_ANALYSIS_DATE",env)
 if (env == ' ') then
@@ -171,9 +174,9 @@ if (i_hour < 0) then
 
   i_day_incr = -1
   CALL updcal2(&
-   &i_day,     i_mm,     i_yyyy,&
-   &i_day_incr,&
-   &i_day_new, i_mm_new, i_yyyy_new)
+   & i_day,     i_mm,     i_yyyy,&
+   & i_day_incr,&
+   & i_day_new, i_mm_new, i_yyyy_new) 
 
   i_day  = i_day_new
   i_mm   = i_mm_new
@@ -253,9 +256,9 @@ endif
 
 LLtransform = .FALSE.
 if ((dbase_in == 'ECMASCR' .or. dbase_in == 'ECMA') .AND. &
-    (dbase_out /= 'CCMA')) then
+   & (dbase_out /= 'CCMA')) then 
   CALL update_obsdb(log_io, dbase_in, dbase_out, LLtransform, &
-                    kandat, kantim, imxupd, npools, abs(num_time_slots))
+   & kandat, kantim, imxupd, npools, abs(num_time_slots)) 
 endif
 
 !== Perform OBS_SORT if applicable
@@ -271,7 +274,7 @@ info(6) = iall
 
 iret = 0
 CALL GETDB('OBSORT', iversion, iret, info(4), 3, ZINFO, 0, &
-           -1, MDIDB, -1, MDIDB, MDIDB, MDIDB)
+ & -1, MDIDB, -1, MDIDB, MDIDB, MDIDB) 
 
 if (iret > 0) then
   CALL SORT_PREPARE_ODB(log_io, LLtransform)
@@ -305,8 +308,8 @@ CALL SHUFFLEDB(dbase_in, dbase_out, iall, kandat, kantim, imxupd_db)
 LLddr_init = .FALSE.  ! xxx 
 LLmake_tslotindex = .FALSE. ! ... since @index already done in SHUFFLEDB
 CALL UPDATE_DDR_ODB(log_io, dbase_in, dbase_out, &
-                    kandat, kantim, -1, imxupd, &
-                    LLtransform, LLddr_init, LLmake_tslotindex)
+ & kandat, kantim, -1, imxupd, &
+ & LLtransform, LLddr_init, LLmake_tslotindex) 
 
 !== Gather information for poolmask-table & save outgoing DB
 
@@ -341,5 +344,6 @@ NUPTRA = iuptra
 
 if (MYPROC == 1) write(0,*) 'Leaving SHUFFLE_ODB for '//trim(cltransmode)
 call helber('Leaving SHUFFLE_ODB for '//trim(cltransmode))
+IF (LHOOK) CALL DR_HOOK('SHUFFLE_ODB',1,ZHOOK_HANDLE)
 
 END SUBROUTINE SHUFFLE_ODB

@@ -79,8 +79,8 @@ if [ $ifrf = yes ] ; then
   cd $WDIR
   GET indata_r1
   GET indata_r2
-  vfl_cpio -iduv < indata_r1
-  vfl_cpio -iduv < indata_r2
+  cpio -icduv < indata_r1
+  cpio -icduv < indata_r2
   /bin/rm -f indata_r1 indata_r2 || true
   cd $old
 else
@@ -124,7 +124,7 @@ else
 # get tropical SVs
   if [ $EPSTROP -eq 1 ] ; then
     if [[ ! -f target_areas ]] ; then
-      ecp -o ec:$svpath/target_areas target_areas
+      ecp -o ec:$svpath$svadd/target_areas target_areas
     fi
     arealist=`cat target_areas`
     jsv=0
@@ -132,7 +132,7 @@ else
     do
       jsv=`expr ${jsv} + 1`
       if [[ ! -f svifs${jsv} ]] ; then
-        ecp -o ec:$svpath/svifs${jsv} svifs${jsv}
+        ecp -o ec:$svpath$svadd/svifs${jsv} svifs${jsv}
       fi
     done
   fi

@@ -12,7 +12,6 @@ SUBROUTINE NMIJC
 !        EXPLICIT ARGUMENTS :  NONE
 !        --------------------
 
-
 !        IMPLICIT ARGUMENTS :  THE SPECTRAL ARRAYS OF THE MODEL
 !        --------------------
 
@@ -47,35 +46,43 @@ SUBROUTINE NMIJC
 !        Mats Hamrud  :      95-10-30  (removed CLCONF)
 !        Fabrice Veerse :    95-10-13  (NFLEV/NFLSUR bug correction)
 !        Lars Isaksen :      96-02-20  (Adapted for Message Passing)
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2   ,NCPEC    ,NCPEC2
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSP
 USE YOMLAP   , ONLY : NASM0
 USE YOMDYN   , ONLY : TSTEP    ,TDT
 USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMODM   ,NVMOD    ,&
-            &NVMODPP  ,LNMIRQ   ,LRPIMP   ,LCONMO   ,LCOIMP
+ & NVMODPP  ,LNMIRQ   ,LRPIMP   ,LCONMO   ,LCOIMP  
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NSTART
 USE YOMCT3   , ONLY : NSTEP
 USE YOMMP    , ONLY : MYSETW   ,NPROCM   ,NUMVMO   ,NPSP
 
-
 IMPLICIT NONE
 
+REAL(KIND=JPRB) :: ZVORDI(NFLEVL,NSPEC2),ZDIVDI(NFLEVL,NSPEC2),&
+ & ZTDI(NFLEVL,NSPEC2),ZSPDI(NSPEC2)  
+REAL(KIND=JPRB) :: ZC(NCPEC2,NVMODM),ZDIAG(NCPEC2,NVMODM),ZFP(NCPEC)
+REAL(KIND=JPRB) :: ZFQ(NCPEC),ZB(NCPEC2),ZLOW(NCPEC2),ZUP(NCPEC2)
+REAL(KIND=JPRB) :: ZSPVOR(NFLEVL,NSPEC2),ZSPDIV(NFLEVL,NSPEC2),ZSPT(NFLEVL,NSPEC2)
 
-REAL_B :: ZVORDI(NFLEVL,NSPEC2),ZDIVDI(NFLEVL,NSPEC2),&
-     &ZTDI(NFLEVL,NSPEC2),ZSPDI(NSPEC2)
-REAL_B :: ZC(NCPEC2,NVMODM),ZDIAG(NCPEC2,NVMODM),ZFP(NCPEC)
-REAL_B :: ZFQ(NCPEC),ZB(NCPEC2),ZLOW(NCPEC2),ZUP(NCPEC2)
-REAL_B :: ZSPVOR(NFLEVL,NSPEC2),ZSPDIV(NFLEVL,NSPEC2),ZSPT(NFLEVL,NSPEC2)
+INTEGER(KIND=JPIM) :: IMODE, IMODES, ISPACE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IMODE, IMODES, ISPACE
-
+#include "abor1.intfb.h"
+#include "mo3dprj.intfb.h"
+#include "mo3dprjad.intfb.h"
+#include "nmicost.intfb.h"
+#include "rdpinmi.intfb.h"
+#include "stepo.intfb.h"
+#include "stepoad.intfb.h"
+#include "suspe0.intfb.h"
+#include "updtim.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -83,6 +90,7 @@ INTEGER_M :: IMODE, IMODES, ISPACE
 !              ---------
 
 !*    0.2    DIAGNOSTICS.
+IF (LHOOK) CALL DR_HOOK('NMIJC',0,ZHOOK_HANDLE)
 IF (LRPIMP) THEN
   IF (NLEX == 0) THEN
     WRITE(NULOUT,'('' START JC : PURE IMPLICIT SCHEME  '')')
@@ -105,16 +113,14 @@ IF(LRPIMP) THEN
   CALL RDPINMI(IMODES,ZFP,ZFQ,ZB,ZLOW,ZUP,ZC,ZDIAG)
 ENDIF
 
-
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTE TENDENCIES.
 !              -------------------
 
-
 IF (MYSETW == NPROCM(0)) THEN
-  SPVOR(:,NASM0(0))=_ZERO_
-  SPDIV(:,NASM0(0))=_ZERO_
+  SPVOR(:,NASM0(0))=0.0_JPRB
+  SPDIV(:,NASM0(0))=0.0_JPRB
 ENDIF
 IF(LNMIRQ) THEN
   NSTEP=NSTART-NITNMI
@@ -127,8 +133,8 @@ CALL STEPO('0AAF00AAB')
 !*       2.   COPY TENDENCIES
 
 IF (MYSETW == NPROCM(0)) THEN
-  SPVOR(:,NASM0(0))=_ZERO_
-  SPDIV(:,NASM0(0))=_ZERO_
+  SPVOR(:,NASM0(0))=0.0_JPRB
+  SPDIV(:,NASM0(0))=0.0_JPRB
 ENDIF
 
 ZVORDI(:,:)=SPVOR(:,:)
@@ -141,14 +147,13 @@ IF (NPSP == 1) ZSPDI(:)=SPSP(:)
 !*       3.    PROJECT TENDENCIES ON GRAVITY MODES.
 !              -------------------------------------
 
-
 !   IMODE=2: projection on grav. waves
 !   ISPACE=1: working space = spectral space
 
 IMODE=2
 ISPACE=1
 CALL MO3DPRJ(IMODE,ISPACE,NVMOD,NVMODPP,NUMVMO,ZVORDI,ZDIVDI,ZTDI,&
-             &ZSPDI,ZC,ZB,ZUP,ZDIAG,ZLOW,ZFQ,ZFP)
+ & ZSPDI,ZC,ZB,ZUP,ZDIAG,ZLOW,ZFQ,ZFP)  
 
 !     ------------------------------------------------------------------
 
@@ -156,8 +161,8 @@ CALL MO3DPRJ(IMODE,ISPACE,NVMOD,NVMODPP,NUMVMO,ZVORDI,ZDIVDI,ZTDI,&
 !              ------------------------------------------------------
 
 IF (MYSETW == NPROCM(0)) THEN
-  ZVORDI(:,NASM0(0))=_ZERO_
-  ZDIVDI(:,NASM0(0))=_ZERO_
+  ZVORDI(:,NASM0(0))=0.0_JPRB
+  ZDIVDI(:,NASM0(0))=0.0_JPRB
 ENDIF
 CALL SUSPE0
 CALL NMICOST(ZVORDI,ZDIVDI,ZTDI,ZSPDI)
@@ -172,7 +177,6 @@ CALL NMICOST(ZVORDI,ZDIVDI,ZTDI,ZSPDI)
 !*       7.    COMPUTE TRAJECTORY TIME.
 !              ------------------------
 
-
 IF(LNMIRQ) THEN
   NSTEP=NSTART-NITNMI
 ELSE
@@ -185,14 +189,12 @@ CALL UPDTIM(0,TDT,TSTEP,.FALSE.)
 !*       8.    PROJECT TENDENCIES ON GRAVITY MODES (ADJOINT).
 !              -------------------------------------
 
-
 IF (MYSETW == NPROCM(0)) THEN
-  SPVOR(:,NASM0(0))=_ZERO_
-  SPDIV(:,NASM0(0))=_ZERO_
+  SPVOR(:,NASM0(0))=0.0_JPRB
+  SPDIV(:,NASM0(0))=0.0_JPRB
 ENDIF
 
 !*       8.2   PROJECT TENDENCY (ADJOINT).
-
 
 !   IMODE=2: projection on grav. waves
 !   ISPACE=1: working space = spectral space
@@ -206,7 +208,7 @@ ZSPVOR(:,:)=SPVOR(:,:)
 ZSPDIV(:,:)=SPDIV(:,:)
 ZSPT(:,:)=SPT(:,:)
 CALL MO3DPRJAD(IMODE,ISPACE,NVMOD,NVMODPP,NUMVMO,ZSPVOR,ZSPDIV,&
-               &ZSPT,SPSP,ZC,ZB,ZUP,ZDIAG,ZLOW,ZFQ,ZFP)
+ & ZSPT,SPSP,ZC,ZB,ZUP,ZDIAG,ZLOW,ZFQ,ZFP)  
 
 !*       8.3   BACK TO THE FIELD.
 
@@ -216,18 +218,18 @@ SPVOR(:,:)=ZSPVOR(:,:)
 SPDIV(:,:)=ZSPDIV(:,:)
 SPT(:,:)=ZSPT(:,:)
 IF (MYSETW == NPROCM(0)) THEN
-  SPVOR(:,NASM0(0))=_ZERO_
-  SPDIV(:,NASM0(0))=_ZERO_
+  SPVOR(:,NASM0(0))=0.0_JPRB
+  SPDIV(:,NASM0(0))=0.0_JPRB
 ENDIF
 
 CALL STEPOAD('0AAF00AAB')
 
 IF (MYSETW == NPROCM(0)) THEN
-  SPVOR(:,NASM0(0))=_ZERO_
-  SPDIV(:,NASM0(0))=_ZERO_
+  SPVOR(:,NASM0(0))=0.0_JPRB
+  SPDIV(:,NASM0(0))=0.0_JPRB
 ENDIF
 
 !   -----------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('NMIJC',1,ZHOOK_HANDLE)
 END SUBROUTINE NMIJC

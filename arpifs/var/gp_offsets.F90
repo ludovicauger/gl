@@ -22,10 +22,8 @@ SUBROUTINE GP_OFFSETS (KVOR, KDIV, KT, KQ, KO3, KSP)
 !     METHOD.
 !     -------
 
-
 !     EXTERNALS.
 !     ----------
-
 
 !     REFERENCE.
 !     ----------
@@ -40,23 +38,31 @@ SUBROUTINE GP_OFFSETS (KVOR, KDIV, KT, KQ, KO3, KSP)
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL 2001-08-17
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM , ONLY : NUNDEFLD, NFTHER, LSPT, NFD2D, NFLEVG
+USE YOMDIM , ONLY : NUNDEFLD, LSPT, NFD2D, NFLEVG
 USE YOMCVA , ONLY : NVA3SP, NVA2D
 USE YOM_YGFL , ONLY : YQ, YO3
 
 IMPLICIT NONE
 
-INTEGER_M, INTENT(OUT) :: KVOR, KDIV, KT, KQ, KO3, KSP
-
-INTEGER_M :: I, ISPVOR, ISPDIV, ISPT, ISPQ, ISPO3, ISPSP, IUNDEF
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KVOR 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KDIV 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KT 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KQ 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KO3 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KSP 
+INTEGER(KIND=JPIM) :: I, ISPVOR, ISPDIV, ISPT, ISPQ, ISPO3, ISPSP, IUNDEF
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('GP_OFFSETS',0,ZHOOK_HANDLE)
 IUNDEF=-1
 
 !     First locate the fields in SPA3 and SPA2
@@ -85,7 +91,6 @@ IF (YO3%LSP) THEN
 ELSE
   ISPO3   = IUNDEF
 ENDIF
-
 
 IF(NFD2D > 0) THEN
   ISPSP  = 1
@@ -151,7 +156,6 @@ ELSE
   ENDIF
 ENDIF
 
-
 !     Now match up the surface fields with the NVA2D
 
 IF (ISPSP==IUNDEF) THEN
@@ -164,5 +168,6 @@ ELSE
     KSP = NUNDEFLD
   ENDIF
 ENDIF
+IF (LHOOK) CALL DR_HOOK('GP_OFFSETS',1,ZHOOK_HANDLE)
 
 END SUBROUTINE GP_OFFSETS

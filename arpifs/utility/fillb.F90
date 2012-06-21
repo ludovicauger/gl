@@ -45,31 +45,34 @@ SUBROUTINE FILLB(KWRDS,PIN,PBUF,KBLEN,KSTA,KPACK,KEXPB)
 !     --------------
 !        Original : 93-01-01
 !        Modification : 93-06-01 M.Hamrud (comments added)
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN)    :: KWRDS,KBLEN,KPACK,KEXPB
-REAL_B,    INTENT(IN)    :: PIN(KWRDS)
-REAL_B,    INTENT(OUT)   :: PBUF(:)
-INTEGER_M, INTENT(INOUT) :: KSTA
+INTEGER(KIND=JPIM),INTENT(IN)    :: KWRDS 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PIN(KWRDS) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBUF(:) 
+INTEGER(KIND=JPIM)               :: KBLEN ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KSTA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPACK 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KEXPB 
 ! === END OF INTERFACE BLOCK ===
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: J
-
+INTEGER(KIND=JPIM) :: J
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-
 
 !*       1.    PACK DATA.
 !              ----------
 
-
 !*       1.1   NO PACKING (PACKING FACTOR 1)
+IF (LHOOK) CALL DR_HOOK('FILLB',0,ZHOOK_HANDLE)
 IF(KPACK == 1) THEN
   DO J=1,KWRDS
     PBUF(KSTA+J-1)=PIN(J)
@@ -94,9 +97,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('FILLB',1,ZHOOK_HANDLE)
 END SUBROUTINE FILLB
-
-
-
 

@@ -7,7 +7,6 @@ SUBROUTINE OPTFIL(PTAUP,PTAUS,PDT,KLEN,LDPRINT,PHW)
 !     Purpose :  Computes filtering weights used during
 !     -------    digital filter initialization : optimal filter
 
-
 !** Interface :
 !   ----------
 !              *CALL* *OPTFIL(..)*
@@ -43,42 +42,37 @@ SUBROUTINE OPTFIL(PTAUP,PTAUS,PDT,KLEN,LDPRINT,PHW)
 !        Original : 93-01-20
 !        D. Giard : 95-04-07  splitting , doctor form
 !        D. Giard : 96-01-18  deviations are no longer output arguments
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !----------------------------------------------------------------------
 #endif
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAUP 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAUS 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
+LOGICAL           ,INTENT(IN)    :: LDPRINT 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PHW(181) 
+REAL(KIND=JPRB) :: ZF(20),ZFX(10),ZWTX(10),ZDEVIA(10)
+INTEGER(KIND=JPIM) :: IBANDS, IGRID, ILEN, ITYPE, J
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KLEN
+REAL(KIND=JPRB) :: ZCV, ZDF, ZDT, ZDTAU, ZFC, ZSUMH, ZTAUC
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY LOGICAL SCALARS
-LOGICAL LDPRINT
-
-!     DUMMY REAL SCALARS
-REAL_B :: PDT
-REAL_B :: PTAUP
-REAL_B :: PTAUS
-
-
-REAL_B :: ZF(20),ZFX(10),ZWTX(10),ZDEVIA(10)
-REAL_B :: PHW(181)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IBANDS, IGRID, ILEN, ITYPE, J
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZCV, ZDF, ZDT, ZDTAU, ZFC, ZSUMH, ZTAUC
-
+#include "abor1.intfb.h"
+#include "optfilb.intfb.h"
 
 !        1. Fill the control vectors for MCCPAR
 
 ! Length of filter
+IF (LHOOK) CALL DR_HOOK('OPTFIL',0,ZHOOK_HANDLE)
 ILEN = 2*KLEN+1
 IF (ILEN < 3.OR. ILEN > 128)&
-  &CALL ABOR1(' Check number of timesteps for OPTFIL')
+ & CALL ABOR1(' Check number of timesteps for OPTFIL')  
 ! The following three should always be the same :
 ITYPE = 1
 IBANDS = 2
@@ -86,18 +80,18 @@ IGRID = 16
 ! Calculate transition frequencies
 ! (f=Dt/TAU : 1-> f=0  2-> pass-band (TAUP)  3-> stop-band (TAUS)  4-> TAU=2*Dt)
 ZDT = ABS(PDT)
-ZF(1) = _ZERO_
+ZF(1) = 0.0_JPRB
 ZF(2) = ZDT/PTAUP
 ZF(3) = ZDT/PTAUS
-ZF(4) = _HALF_
-IF(ZF(2) < _ZERO_) CALL ABOR1(' TAUP too large in OPTFIL')
-IF(ZF(3) > _HALF_) CALL ABOR1(' TAUS too small in OPTFIL')
+ZF(4) = 0.5_JPRB
+IF(ZF(2) < 0.0_JPRB) CALL ABOR1(' TAUP too large in OPTFIL')
+IF(ZF(3) > 0.5_JPRB) CALL ABOR1(' TAUS too small in OPTFIL')
 ! Slopes
-ZFX(1) = _ONE_
-ZFX(2) = _ZERO_
+ZFX(1) = 1.0_JPRB
+ZFX(2) = 0.0_JPRB
 ! Relative weights in pass(1)- and stop(2)-bands.
-ZWTX(1) = _ONE_
-ZWTX(2) = _ONE_
+ZWTX(1) = 1.0_JPRB
+ZWTX(2) = 1.0_JPRB
 
 !        2. Compute weights
 
@@ -107,7 +101,7 @@ DO J=1,KLEN
   PHW(ILEN+1-J) = PHW(J)
 ENDDO
 ! Normalize the sums to be unity.
-ZSUMH = _ZERO_
+ZSUMH = 0.0_JPRB
 DO J=1,ILEN
   ZSUMH = ZSUMH + PHW(J)
 ENDDO
@@ -116,7 +110,6 @@ DO J=1,ILEN
 ENDDO
 
 !        2. Printings
-
 
 !   TAUP: period of pass-band edge (s)  TAUS: period of stop-band edge (s)
 !   TAUC: cut-off period (s)            DTAU: transition half-width (s)
@@ -128,22 +121,20 @@ ENDDO
 !   TAUC= 2/( (1/TAUS)+(1/TAUP) )       DTAU = 2/( (1/TAUS)-(1/TAUP) )
 
 IF (LDPRINT) THEN
-  ZTAUC = _TWO_/((_ONE_/PTAUS)+(_ONE_/PTAUP))
-  ZDTAU = _TWO_/((_ONE_/PTAUS)-(_ONE_/PTAUP))
+  ZTAUC = 2.0_JPRB/((1.0_JPRB/PTAUS)+(1.0_JPRB/PTAUP))
+  ZDTAU = 2.0_JPRB/((1.0_JPRB/PTAUS)-(1.0_JPRB/PTAUP))
   ZFC = ZDT/ZTAUC
   ZDF = ZDT/ZDTAU
   ZCV = 3600._JPRB
   WRITE(6,'('' Optimal Filter '')')
   WRITE(6,'('' TAUs TAUp TAUc dTAU (h)'',4F8.3)')&
-   &PTAUS/ZCV,PTAUP/ZCV,ZTAUC/ZCV,ZDTAU/ZCV
+   & PTAUS/ZCV,PTAUP/ZCV,ZTAUC/ZCV,ZDTAU/ZCV  
   WRITE(6,'(''  Fs   Fp   Fc   dF     '',4F8.5)')ZF(3),ZF(2),ZFC,ZDF
   WRITE(6,'('' Weights in stop and pass bands    '',2F8.4)')ZWTX(2),ZWTX(1)
   WRITE(6,'('' Deviations in stop and pass bands '',2F8.4)')&
-   &ZDEVIA(2),ZDEVIA(1)
+   & ZDEVIA(2),ZDEVIA(1)  
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('OPTFIL',1,ZHOOK_HANDLE)
 END SUBROUTINE OPTFIL
-
-
 

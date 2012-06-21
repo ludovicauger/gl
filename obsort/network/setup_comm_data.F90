@@ -1,6 +1,6 @@
 SUBROUTINE setup_comm_data(log_io, myproc, nproc, opponent)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARCONST , ONLY : JP_BIGNUM
 
@@ -8,12 +8,12 @@ USE PARCONST , ONLY : JP_BIGNUM
 IMPLICIT NONE
 
 !***  Date: 11/7/95; Revised: 17/7/95 and 17/3/98
-INTEGER_M, intent(in) :: log_io, myproc, nproc
-INTEGER_M, intent(out):: opponent(:)
+INTEGER(KIND=JPIM), intent(in) :: log_io, myproc, nproc
+INTEGER(KIND=JPIM), intent(out):: opponent(:)
 
 ! === END OF INTERFACE BLOCK ===
-INTEGER_M, allocatable :: circular_table(:)
-INTEGER_M :: n, k, i, mypos, tmp
+INTEGER(KIND=JPIM), allocatable :: circular_table(:)
+INTEGER(KIND=JPIM) :: n, k, i, mypos, tmp
 
 n = ((nproc+1)/2) * 2
 allocate(circular_table(n))

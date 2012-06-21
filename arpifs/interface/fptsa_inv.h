@@ -1,50 +1,11 @@
 SUBROUTINE FPTSA_INV(PSCA,PVOR,PDIV,PUMEAN,PVMEAN)
-
-!**** *FPTSA_INV * - Full-Pos Transfer Spectral Array - Inverse
-
-!     Purpose
-!     -------
-!       To transfer the post-processing spectral array into the spectral
-!       transforms arrays.
-
-!**   Interface.  CALL FPTSA_INV(...)
-!     ---------- 
-
-!     Explicit arguments : 
-!     --------------------
-!        PSCA   : scalar fields
-!        PVOR   : vorticity fields
-!        PDIV   : divergence fields
-!        PUMEAN : U - mean wind (for LAM)
-!        PVMEAN : V - mean wind (for LAM)
-
-!     Externals.
-!     ----------
-!        None.
-
-!     Reference.
-!     ----------
-!        Fullpos technical & users guide.
-
-!     Author.
-!     -------
-!        Ryad El Khatib *METEO-FRANCE*
-
-
-!     Modifications.
-!     --------------
-!        Original : 03-02-11 From TRANSINV_FP
-!     ------------------------------------------------------------------
-
-#include "tsmbkind.h"
-
-
-IMPLICIT NONE
-
-REAL_B, INTENT (IN) :: PSCA(:,:)
-REAL_B, INTENT (IN) :: PVOR(:,:)
-REAL_B, INTENT (IN) :: PDIV(:,:)
-
-REAL_B, INTENT (IN), OPTIONAL :: PUMEAN(:), PVMEAN(:)
-
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSCA(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVOR(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIV(:,:) 
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(INOUT) :: PUMEAN(:) 
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(INOUT) :: PVMEAN(:) 
+INTEGER(KIND=JPIM) :: IVOR     ! last pointer of vorticity fields in PVOR
+INTEGER(KIND=JPIM) :: IDIV     ! last pointer of divergence fields in PDIV
+INTEGER(KIND=JPIM) :: ISCA     ! last pointer of scalar fields in PSCA
 END SUBROUTINE FPTSA_INV

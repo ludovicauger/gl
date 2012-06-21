@@ -1,7 +1,6 @@
 MODULE YOMTRSL
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -23,12 +22,12 @@ SAVE
 !    NSTAGTSLB(NDGSAG:NDGENG)     : start adresses for packets within buffer
 !                                   for 3D fields
 
-INTEGER_M :: NLENGTSLB
-INTEGER_M :: NTRSLTYPE
-INTEGER_M :: NPCKSLTRAJ
+INTEGER(KIND=JPIM) :: NLENGTSLB
+INTEGER(KIND=JPIM) :: NTRSLTYPE
+INTEGER(KIND=JPIM) :: NPCKSLTRAJ
 
-REAL_B,ALLOCATABLE:: TRAJSL(:,:)
-INTEGER_M,ALLOCATABLE:: NSTAGTSLB(:)
+REAL(KIND=JPRB),ALLOCATABLE:: TRAJSL(:,:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NSTAGTSLB(:)
 
 !   ----------------------------------------------------------------
 END MODULE YOMTRSL

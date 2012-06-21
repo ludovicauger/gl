@@ -3,18 +3,19 @@ SUBROUTINE CAUPFLG(KBUFR,KDIM)
 !-----------------------------------------------------------------------
 !   CAUPFLG : Mise a jour du flag d'utilisation des observations dans 
 !   -------   les differentes analyses en memoire distribuee
-!
+
 !    auteur : F. Taillefer  12/00
 !-----------------------------------------------------------------------
-!
+
 !  ENTREES/SORTIES :
 !  ------- -------
 !    KBUFR : tableau des flags pour tous les parametres
 !    KDIM  : dimension de KBUFR
-!
+
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP    , ONLY : NPRCIDS  ,MYPROC
 USE YOMTAG   , ONLY : MTAGGSUM
@@ -23,14 +24,14 @@ USE MPL_MODULE
 
 IMPLICIT NONE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KDIM
-INTEGER_M :: KBUFR(KDIM)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM 
+INTEGER(KIND=JPIM)               :: KBUFR(KDIM) ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM) :: IFLG,IFLGF,ILREC,ITAG,JP,JO,JBIT
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IFLG,IFLGF,ILREC,ITAG,JP,JO,JBIT
+INTEGER(KIND=JPIM) :: IBUFGL(KDIM,NPROC),IBUFL(KDIM),IBIT(NPROC)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTEGER_M :: IBUFGL(KDIM,NPROC),IBUFL(KDIM),IBIT(NPROC)
+#include "abor1.intfb.h"
 
 #include "qabitu.h"
 
@@ -38,6 +39,7 @@ INTEGER_M :: IBUFGL(KDIM,NPROC),IBUFL(KDIM),IBIT(NPROC)
 !  - 1 -  Recuperation de tous les flags par le processeur 1
 !         --------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CAUPFLG',0,ZHOOK_HANDLE)
 ITAG=MTAGGSUM
 
 IF (MYPROC == 1) THEN
@@ -84,11 +86,11 @@ IF (MYPROC == 1) THEN
 ELSE
   ITAG=MTAGGSUM+MYPROC
   CALL MPL_RECV(IBUFL(1:KDIM),KSOURCE=NPRCIDS(1),KTAG=ITAG,KOUNT=ILREC, &
-              & CDSTRING='CAUPFLG :')
+   & CDSTRING='CAUPFLG :')  
   IF (ILREC /= KDIM) CALL ABOR1('CAUPFLG 2: MESSAGE LENGTH OF WRONG SIZE')
   KBUFR(:)=IBUFL(:)
 ENDIF
 
 !-----------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CAUPFLG',1,ZHOOK_HANDLE)
 END SUBROUTINE CAUPFLG

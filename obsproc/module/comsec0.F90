@@ -1,7 +1,7 @@
 MODULE COMSEC0
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -18,9 +18,9 @@ IMPLICIT NONE
 !      NS0003           I   BUFR EDITION NO.
 
 
-INTEGER_M :: NS0001
-INTEGER_M :: NS0002
-INTEGER_M :: NS0003
+INTEGER(KIND=JPIM) :: NS0001
+INTEGER(KIND=JPIM) :: NS0002
+INTEGER(KIND=JPIM) :: NS0003
 
 !-----------------------------------------------------------------------
 

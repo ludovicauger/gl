@@ -1,12 +1,12 @@
 SUBROUTINE SUGRIDVADM(KDEB,KFIN,KGP,KFIRST,PFIELD)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDPHY  , ONLY : NVSF     ,NVCLIP   ,NVCLIV   ,NVO3ABC
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG
 USE YOMPHYDS , ONLY : CVARSF   ,CVCLIP   ,CVCLIV   ,CVO3ABC   ,NFLDPTP
-USE YOMMCC   , ONLY : LMCC01
 USE YOMOP    , ONLY : NAGDIO   ,MAXFIELD
 USE YOMMP    , ONLY : MYPROC   ,NSTRIN
 
@@ -62,27 +62,34 @@ USE YOMMP    , ONLY : MYPROC   ,NSTRIN
 !     --------------
 !        ORIGINAL : 97-12-03
 !        Y. Bouteloup : 02-09-11 xxO3ABC => Climatological ozone profiles
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGP 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KDEB 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KFIN 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFIRST 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFIELD(NGPTOT,KGP) 
+REAL(KIND=JPRB) :: ZFIELDBUF(NGPTOTG)
+INTEGER(KIND=JPIM) :: IDATEF(11), IFLD(MAXFIELD)
 
-INTEGER_M, INTENT(IN) :: KGP,KFIRST
-INTEGER_M, INTENT(OUT) :: KDEB,KFIN
-REAL_B,INTENT(OUT) :: PFIELD(NGPTOT,KGP)
+INTEGER(KIND=JPIM) :: IFIELD, IFILE, IINDEX, IND, INDEX, INUM, IREP, IUNTIN, JNUM, JV
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-REAL_B :: ZFIELDBUF(NGPTOTG)
-INTEGER_M :: IDATEF(11), IFLD(MAXFIELD)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IFIELD, IFILE, IINDEX, IND, INDEX, INUM, IREP, IUNTIN, JNUM, JV
-
+#include "abor1.intfb.h"
+#include "disgrid.intfb.h"
+#include "openfa.intfb.h"
+#include "rdgpfa.intfb.h"
+#include "suarpio.intfb.h"
 
 !     ------------------------------------------------------------------
 !*       1.    PREPARATIONS.
 !              ------------
 
+IF (LHOOK) CALL DR_HOOK('SUGRIDVADM',0,ZHOOK_HANDLE)
 CALL SUARPIO(1)
 
 !     ------------------------------------------------------------------
@@ -114,8 +121,8 @@ DO JV=1,NVSF
       IF (NAGDIO(1,INUM) == MYPROC) THEN
         INDEX=IINDEX
         CALL RDGPFA(IUNTIN,CVARSF(JV),KDEB,KFIN,INDEX,ZFIELDBUF,&
-         &JV,0,NFLDPTP(IFIELD),'CLIMATE','VARSF',&
-         &.FALSE.)           
+         & JV,0,NFLDPTP(IFIELD),'CLIMATE','VARSF',&
+         & .FALSE.)             
         CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
 ! for myself (I/O)
         PFIELD(1:NGPTOT,IND)=ZFIELDBUF(1:NGPTOT)
@@ -139,8 +146,8 @@ DO JV=1,NVCLIP
       IF (NAGDIO(1,INUM) == MYPROC) THEN
         INDEX=IINDEX
         CALL RDGPFA(IUNTIN,CVCLIP(JV),KDEB,KFIN,INDEX,ZFIELDBUF,&
-         &JV,0,NFLDPTP(IFIELD),'CLIMATE','VCLIP',&
-         &.FALSE.)           
+         & JV,0,NFLDPTP(IFIELD),'CLIMATE','VCLIP',&
+         & .FALSE.)             
         CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
 ! for myself (I/O)
         PFIELD(1:NGPTOT,IND)=ZFIELDBUF(1:NGPTOT)
@@ -164,8 +171,8 @@ DO JV=1,NVCLIV
       IF (NAGDIO(1,INUM) == MYPROC) THEN
         INDEX=IINDEX
         CALL RDGPFA(IUNTIN,CVCLIV(JV),KDEB,KFIN,INDEX,ZFIELDBUF,&
-         &JV,0,NFLDPTP(IFIELD),'CLIMATE','VCLIV',&
-         &.FALSE.)           
+         & JV,0,NFLDPTP(IFIELD),'CLIMATE','VCLIV',&
+         & .FALSE.)             
         CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
 ! for myself (I/O)
         PFIELD(1:NGPTOT,IND)=ZFIELDBUF(1:NGPTOT)
@@ -189,8 +196,8 @@ DO JV=1,NVO3ABC
       IF (NAGDIO(1,INUM) == MYPROC) THEN
         INDEX=IINDEX
         CALL RDGPFA(IUNTIN,CVO3ABC(JV),KDEB,KFIN,INDEX,ZFIELDBUF,&
-         &JV,0,NFLDPTP(IFIELD),'CLIMATE','VO3ABC',&
-         &.FALSE.)           
+         & JV,0,NFLDPTP(IFIELD),'CLIMATE','VO3ABC',&
+         & .FALSE.)             
         CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
 ! for myself (I/O)
         PFIELD(1:NGPTOT,IND)=ZFIELDBUF(1:NGPTOT)
@@ -222,5 +229,5 @@ DO JNUM=1,INUM
 ENDDO
 
 !     ------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUGRIDVADM',1,ZHOOK_HANDLE)
 END SUBROUTINE SUGRIDVADM

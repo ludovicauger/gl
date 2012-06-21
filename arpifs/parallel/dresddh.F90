@@ -2,11 +2,8 @@ SUBROUTINE DRESDDH(PRESULT,KTID,KMASK)
 
 !**** *DRESDDH* Communicate intermediate results to master
 
-
-
 !     Purpose.
 !     --------
-
 
 !**   Interface.
 !     ----------
@@ -18,7 +15,6 @@ SUBROUTINE DRESDDH(PRESULT,KTID,KMASK)
 !                                        global (0), bands (1) and
 !                                        domaines/points (-1)
 !                             KMASK    - domain number
-
 
 !        Implicit arguments :
 !        --------------------
@@ -42,43 +38,39 @@ SUBROUTINE DRESDDH(PRESULT,KTID,KMASK)
 !     --------------
 !        Original: 95-10-01 
 !        Modified: 00-09-01 by D.Dent : MPE to MPL conversion
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NPROC
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMMP    , ONLY : NPRCIDS  ,MYPROC
 USE YOMTAG   , ONLY : MTAGDDH4
-USE YOMMPI   , ONLY : MREALT
 USE YOMMDDH  , ONLY : NDHCVSU  ,NDHCSSU  ,NDHVV    ,NDHVS
 USE YOMPADDH , ONLY : NGLALIST ,NGPUMASK
 USE MPL_MODULE
 USE YOMGSTATS, ONLY : LSYNCSTATS
 
-
 IMPLICIT NONE
 
+REAL(KIND=JPRB)                  :: PRESULT((NFLEVG+1)*(NDHCVSU+NDHVV)+NDHCSSU+NDHVS+1) ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTID 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMASK 
+REAL(KIND=JPRB) :: ZBUFFER  ((NFLEVG+1)*(NDHCVSU+NDHVV)+NDHCSSU+NDHVS+1)
+REAL(KIND=JPRB) :: ZRESULTS ((NFLEVG+1)*(NDHCVSU+NDHVV)+NDHCSSU+NDHVS+1)
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KMASK
-INTEGER_M :: KTID
+INTEGER(KIND=JPIM) :: I, IBFLEN, IMSGLEN, IRCV, ISIZE,&
+ & ISND, ITAG1, ITAG11, J, JROC  
 
-
-
-REAL_B :: ZBUFFER  ((NFLEVG+1)*(NDHCVSU+NDHVV)+NDHCSSU+NDHVS+1)
-REAL_B :: PRESULT  ((NFLEVG+1)*(NDHCVSU+NDHVV)+NDHCSSU+NDHVS+1)
-REAL_B :: ZRESULTS ((NFLEVG+1)*(NDHCVSU+NDHVV)+NDHCSSU+NDHVS+1)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: I, IBFLEN, IERR, IMSGLEN, IRCV, ISIZE,&
-             &ISND, ITAG1, ITAG11, J, JROC
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLFLAG
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
 
+IF (LHOOK) CALL DR_HOOK('DRESDDH',0,ZHOOK_HANDLE)
+IF(NPROC == 1 .AND. LHOOK) CALL DR_HOOK('DRESDDH',1,ZHOOK_HANDLE)
 IF(NPROC == 1) RETURN
 
 !     domaines and points
@@ -94,22 +86,20 @@ IF( KTID == -1 )THEN
 
   CALL GSTATS(1876,0)
   IF( MYPROC == 1)THEN
-    ZRESULTS(:)=_ZERO_
+    ZRESULTS(:)=0.0_JPRB
   ENDIF
   CALL GSTATS(1876,1)
-
 
   ITAG1=MTAGDDH4+10*KMASK
 
 !    send local results to master 
-
 
   CALL GSTATS(520,0)
   IF( NGPUMASK(KMASK,MYPROC) == 1 )THEN
     ITAG11=ITAG1+MYPROC
     ISND=NPRCIDS(1)
     CALL MPL_SEND(PRESULT(1:IBFLEN),KDEST=NPRCIDS(ISND),KTAG=ITAG11, &
-             &   CDSTRING='DRESDDH:')
+     & CDSTRING='DRESDDH:')  
   ENDIF
 
 !    if master receive local result and derive global results
@@ -120,7 +110,7 @@ IF( KTID == -1 )THEN
         ITAG11=ITAG1+JROC
         IRCV=NPRCIDS(JROC)
         CALL MPL_RECV(ZBUFFER(1:IBFLEN),KSOURCE=NPRCIDS(IRCV),KTAG=ITAG11, &
-         & KOUNT=IMSGLEN,CDSTRING='DRESDDH:')
+         & KOUNT=IMSGLEN,CDSTRING='DRESDDH:')  
         IF( IMSGLEN /= IBFLEN )THEN
           CALL ABOR1('DRESDDH: ERROR IN RECEIVED MESSAGE LENGTH')
         ENDIF
@@ -135,7 +125,6 @@ IF( KTID == -1 )THEN
   CALL GSTATS(520,1)
 
 ELSE
-
 
 !     global domain or latitude bands
 
@@ -154,7 +143,7 @@ ELSE
       ENDDO
     ENDIF
     IF(.NOT.LLFLAG) THEN
-      ZRESULTS(:)=_ZERO_
+      ZRESULTS(:)=0.0_JPRB
     ENDIF
   ENDIF
 
@@ -172,7 +161,7 @@ ELSE
       ENDIF
       IF(LLFLAG) THEN
         CALL MPL_RECV(PRESULT(1:IBFLEN),KTAG=ITAG1, &
-         & KOUNT=IMSGLEN,CDSTRING='DRESDDH:')
+         & KOUNT=IMSGLEN,CDSTRING='DRESDDH:')  
         ZRESULTS(:)=ZRESULTS(:)+PRESULT(:)
       ENDIF
     ENDDO
@@ -191,7 +180,7 @@ ELSE
     ENDIF
     IF( LLFLAG )THEN
       CALL MPL_SEND(PRESULT(1:IBFLEN),KDEST=NPRCIDS(1),KTAG=ITAG1, &
-             &   CDSTRING='DRESDDH:')
+       & CDSTRING='DRESDDH:')  
     ENDIF
   ENDIF
   CALL GSTATS(520,1)
@@ -204,5 +193,5 @@ IF( NPROC > 1 )THEN
   IF (.NOT.LSYNCSTATS) CALL GSTATS(747,1)
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('DRESDDH',1,ZHOOK_HANDLE)
 END SUBROUTINE DRESDDH

@@ -12,6 +12,12 @@
 
 %include <tmpdir.h>
 
+cat  >run_parallel <<\_eof_run_parallel
+%include <run_parallel>
+_eof_run_parallel
+
+chmod u+x run_parallel
+
 cat > ./wave_run <<\++end_wave++
 %include <wave_run>
 ++end_wave++

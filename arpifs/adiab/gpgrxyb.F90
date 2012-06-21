@@ -1,14 +1,15 @@
-SUBROUTINE GPGRXYB(KPROMA,KD,KF,KFLEV,PVC,PVBH &
-                  &,PREL,PREM,PRDELP,PRPRE,PRPP,PLNPR,PALPH,PRTGR &
-                  &,PLNPRL,PLNPRM,PALPHL,PALPHM,PALPHPLL,PALPHPLM &
-                  &,CDLOCK &
-                  &)
+SUBROUTINE GPGRXYB(KPROMA,KD,KF,KFLEV,PVC,PVBH,&
+ & PREL,PREM,PRDELP,PRPRE,PRPP,PLNPR,PALPH,PRTGR,&
+ & PLNPRL,PLNPRM,PALPHL,PALPHM,PALPHPLL,PALPHPLM,&
+ & CDLOCK &
+ & )  
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDYN   , ONLY : NDLNPR
 USE YOMCVER  , ONLY : LVERTFE
-USE YOMGEM   , ONLY : VBF    ,VDELB
+USE YOMGEM   , ONLY :     VDELB
 
 #ifdef DOC
 !**** *GPGRXYB* - Complement to routine "GPXYB".
@@ -17,7 +18,7 @@ USE YOMGEM   , ONLY : VBF    ,VDELB
 
 !     Purpose.
 !     --------
-!
+
 !     "alpha" and "delta" are computed on model layers in routine "GPXYB",
 !     but not their horizontal gradient. So this routine provides the
 !     horizontal gradients on layers. Quantity
@@ -26,56 +27,54 @@ USE YOMGEM   , ONLY : VBF    ,VDELB
 !     its "NDLNPR=0" expression is simpler than the expressions
 !     of "rssavnabla(alpha)" and "rssavnabla(prehyd)/prehyd").
 !     Discretisation depends on variables "NDLNPR" and "LVERTFE".
-!
+
 !     For LVERTFE=.F., NDLNPR=0, discretisations are:
-!
+
 !      (rssavnabla(delta))[l] =
 !      - (A[lbar]*B[lbar-1]-A[lbar-1]*B[lbar])/(prehyd[lbar]*prehyd[lbar-1])
 !      * (rssavnabla prehyds)
-!
+
 !      (rssavnabla(alpha))[l] + (rssavnabla(prehyd)/prehyd)[l] =
 !      B[lbar]/prehyd[lbar] * (rssavnabla prehyds)
-!
+
 !      Quantity "(rssavnabla(alpha))[l]" is computed by substracting
 !      "(rssavnabla(prehyd)/prehyd)[l]" from
 !      "(rssavnabla(alpha))[l] + (rssavnabla(prehyd)/prehyd)[l]"
-!
+
 !     For LVERTFE=.F., NDLNPR=1, discretisations are:
-!
+
 !      (rssavnabla(delta))[l] =
 !      - delta[l] * (A[lbar]*B[lbar-1]-A[lbar-1]*B[lbar])
 !      * (1/sqrt(prehyd[lbar]*prehyd[lbar-1])) * (1/(delta prehyd[l]))
 !      * (rssavnabla prehyds)
-!
+
 !      (rssavnabla(alpha))[l] =
 !      - alpha[l] * (A[lbar]*B[lbar-1]-A[lbar-1]*B[lbar])
 !      * (1/sqrt(prehyd[lbar]*prehyd[lbar-1])) * (1/(delta prehyd[l]))
 !      * (rssavnabla prehyds)
-!
+
 !      (rssavnabla(prehyd)/prehyd)[l] = prtgr[l] * (rssavnabla prehyds)
 !      where "prtgr[l]" is computed in routine "gpxyb" as:
 !      prtgr[l] = { (delta B)[l]
 !      + delta[l] * (A[lbar]*B[lbar-1]-A[lbar-1]*B[lbar])/(delta prehyd[l]) }
 !      * { 1/(delta prehyd[l]) }
-!
+
 !      In this case "(rssavnabla(alpha))[l]" is computed prior to
 !      "(rssavnabla(alpha))[l] + (rssavnabla(prehyd)/prehyd)[l]"
-!
+
 !     For LVERTFE=.T., NDLNPR=0, discretisations are:
-!
+
 !      (rssavnabla(delta))[l] =
 !      delta[l] * ((Delta B)[l]/(Delta prehyd)[l] - B[l]/prehyd[l])
 !      * (rssavnabla prehyds)
-!
+
 !      rssavnabla(alpha) is useless in this case.
 
-!
 !     Notations:
 !      - "rssavnabla" is the semi-reduced horizontal gradient operator.
 !        (rssavnabla X = (rs/a) vnabla X = M vnabla' X)
 !      - "prehyd" is the hydrostatic pressure.
 !      - "prehyds" is the surface hydrostatic pressure.
-!
 
 !**   Interface.
 !     ----------
@@ -100,7 +99,7 @@ USE YOMGEM   , ONLY : VBF    ,VDELB
 !           PALPH        : "alpha" on layers
 !           PRTGR        : scalar ratio of vectors "(rssavnabla prehyd)/prehyd"
 !                          and "rssavnabla prehyds" (computed in GPXYB).
-!
+
 !         * OUTPUT:
 !           PLNPRL       : zonal component of "rssavnabla(delta)" on layers
 !           PLNPRM       : meridian component of "rssavnabla(delta)" on layers
@@ -110,7 +109,7 @@ USE YOMGEM   , ONLY : VBF    ,VDELB
 !                          on layers
 !           PALPHPLM     : meridian component "rssavnabla (alpha + log prehyd)"
 !                          on layers
-!
+
 !         * INPUT-TEST:
 !           CDLOCK       : contains the name of the current subroutine;
 !                          is used to check the number of dummy arguments.
@@ -136,51 +135,50 @@ USE YOMGEM   , ONLY : VBF    ,VDELB
 !     --------------
 !        Original : 00-08-11
 !        K. YESSAD: May 2002: bugs and comments correction for LVERTFE=T
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-
 ! * INPUT
-INTEGER_M,INTENT(IN)  :: KPROMA
-INTEGER_M,INTENT(IN)  :: KD
-INTEGER_M,INTENT(IN)  :: KF
-INTEGER_M,INTENT(IN)  :: KFLEV
-REAL_B,INTENT(IN)     :: PVC(KFLEV)
-REAL_B,INTENT(IN)     :: PVBH(0:KFLEV)
-REAL_B,INTENT(IN)     :: PREL(KPROMA)
-REAL_B,INTENT(IN)     :: PREM(KPROMA)
-REAL_B,INTENT(IN)     :: PRDELP(KPROMA,KFLEV)
-REAL_B,INTENT(IN)     :: PRPRE(KPROMA,KFLEV)
-REAL_B,INTENT(IN)     :: PRPP(KPROMA,KFLEV)
-REAL_B,INTENT(IN)     :: PLNPR(KPROMA,KFLEV)
-REAL_B,INTENT(IN)     :: PALPH(KPROMA,KFLEV)
-REAL_B,INTENT(IN)     :: PRTGR(KPROMA,KFLEV)
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KD 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KF 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVC(KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVBH(0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PREL(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PREM(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPRE(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPP(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRTGR(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLNPRL(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLNPRM(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PALPHL(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PALPHM(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PALPHPLL(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PALPHPLM(KPROMA,KFLEV) 
+CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 ! * OUTPUT
-REAL_B,INTENT(OUT)    :: PLNPRL(KPROMA,KFLEV)
-REAL_B,INTENT(OUT)    :: PLNPRM(KPROMA,KFLEV)
-REAL_B,INTENT(OUT)    :: PALPHL(KPROMA,KFLEV)
-REAL_B,INTENT(OUT)    :: PALPHM(KPROMA,KFLEV)
-REAL_B,INTENT(OUT)    :: PALPHPLL(KPROMA,KFLEV)
-REAL_B,INTENT(OUT)    :: PALPHPLM(KPROMA,KFLEV)
-
 ! * INPUT-TEST
-CHARACTER*7,INTENT(IN) :: CDLOCK
-
 !     ------------------------------------------------------------------
 
-! * LOCAL REAL ARRAYS
-REAL_B :: ZCOEFA(KPROMA), ZCOEFAPL(KPROMA), ZCOEFD(KPROMA)
+REAL(KIND=JPRB) :: ZCOEFA(KPROMA), ZCOEFAPL(KPROMA), ZCOEFD(KPROMA)
 
-! * LOCAL INTEGER SCALARS
-INTEGER_M :: JLEV
+INTEGER(KIND=JPIM) :: JLEV
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
+IF (LHOOK) CALL DR_HOOK('GPGRXYB',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'GPGRXYB') CALL ABOR1('GPGRXYB: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -191,7 +189,7 @@ IF(NDLNPR == 0) THEN
   DO JLEV=1,KFLEV
     IF(LVERTFE) THEN
       ZCOEFD(KD:KF)=(VDELB(JLEV)*PRDELP(KD:KF,JLEV)-PRTGR(KD:KF,JLEV))&
-       & *PLNPR(KD:KF,JLEV)
+       & *PLNPR(KD:KF,JLEV)  
     ELSE
       ZCOEFD(KD:KF)=-PVC(JLEV)*PRPP(KD:KF,JLEV)
     ENDIF
@@ -202,7 +200,7 @@ ELSEIF(NDLNPR == 1) THEN
   IF(LVERTFE) CALL ABOR1(' GPGRXYB: NDLNPR = 1 NOT IMPLEMENTED WITH LVERTFE')
   DO JLEV=1,KFLEV
     ZCOEFD(KD:KF)=-PVC(JLEV)*PLNPR(KD:KF,JLEV)*PRPRE(KD:KF,JLEV)&
-     & *PRDELP(KD:KF,JLEV)
+     & *PRDELP(KD:KF,JLEV)  
     PLNPRL(KD:KF,JLEV)=ZCOEFD(KD:KF)*PREL(KD:KF)
     PLNPRM(KD:KF,JLEV)=ZCOEFD(KD:KF)*PREM(KD:KF)
   ENDDO
@@ -226,7 +224,7 @@ IF(NDLNPR == 0) THEN
 ELSEIF(NDLNPR == 1) THEN
   DO JLEV=1,KFLEV
     ZCOEFA(KD:KF)=-PVC(JLEV)*PALPH(KD:KF,JLEV)*PRPRE(KD:KF,JLEV)&
-     & *PRDELP(KD:KF,JLEV)
+     & *PRDELP(KD:KF,JLEV)  
     PALPHL(KD:KF,JLEV)=ZCOEFA(KD:KF)*PREL(KD:KF)
     PALPHM(KD:KF,JLEV)=ZCOEFA(KD:KF)*PREM(KD:KF)
     ZCOEFAPL(KD:KF)=ZCOEFA(KD:KF)+PRTGR(KD:KF,JLEV)
@@ -237,5 +235,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('GPGRXYB',1,ZHOOK_HANDLE)
 END SUBROUTINE GPGRXYB

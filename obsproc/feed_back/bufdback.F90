@@ -49,7 +49,7 @@ SUBROUTINE BUFDBACK
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE COMRUN   , ONLY : LMPP     ,LADJMER
 USE PARBUFR  , ONLY : JPMXGRBL ,JPMXBOT  ,JPMXBST
@@ -87,7 +87,7 @@ CHARACTER*80, allocatable :: CLPLVAL(:,:,:)
 
 !-----------------------------------------------------------------------
 
-REAL_B ::&
+REAL(KIND=JPRB) ::&
  &ZBUFREP (NPBFLI  )&
 
  &,ZVALUES (NPVALS  )&
@@ -102,11 +102,11 @@ REAL_B ::&
 !-----------------------------------------------------------------------
 
 !REAL_B :: ZPLVAL  (NPVALS,NPPLPFM,NOBF)
-REAL_B, allocatable :: ZPLVAL  (:,:,:)
+REAL(KIND=JPRB), allocatable :: ZPLVAL  (:,:,:)
 
 !-----------------------------------------------------------------------
 
-INTEGER_M ::&
+INTEGER(KIND=JPIM) ::&
  &IBUFREP (NPBFLI  )&
 
  &,ISUP    (NPSUP   )  ,  ISEC0   (NPSEC0  )  ,  ISEC1  (NPSEC1  )&
@@ -138,7 +138,7 @@ INTEGER_M ::&
 ! &,IPLSEC1 (NPSEC1,NPPLPFM ,NOBF),IPLSEC2 (NPSEC2,NPPLPFM ,NOBF)&
 ! &,IPLSEC3 (NPSEC3,NPPLPFM ,NOBF),IPLSEC4 (NPSEC4,NPPLPFM ,NOBF)&
 ! &,IPLKEY  (NPKEY ,NPPLPFM ,NOBF)
-INTEGER_M, allocatable ::&
+INTEGER(KIND=JPIM), allocatable ::&
  &IPLSUP  (:,:,:),IPLSEC0 (:,:,:)&
  &,IPLSEC1 (:,:,:),IPLSEC2 (:,:,:)&
  &,IPLSEC3 (:,:,:),IPLSEC4 (:,:,:)&
@@ -150,21 +150,21 @@ INTEGER_M, allocatable ::&
 ! &,IPLTDLST (NPELEM,NPPLPFM ,NOBF),IPLTDEXP (NPELEM,NPPLPFM ,NOBF)&
 ! &,IPLPAKET (NPPLPFM ,NOBF),IPLTYP (NPPLPFM ,NOBF)&
 ! &,IPLSTP   (NPPLPFM ,NOBF)
-INTEGER_M, allocatable ::&
+INTEGER(KIND=JPIM), allocatable ::&
  &IPLTDLEN (:,:),IPLTDEXL (:,:)&
  &,IPLTDLST (:,:,:),IPLTDEXP (:,:,:)&
  &,IPLPAKET (:,:),IPLTYP (:,:)&
  &,IPLSTP   (:,:)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IBIGVALU, IBIGVALUE, IDUMMY1, IDUMMY2, IDUMMY3,&
+INTEGER(KIND=JPIM) :: IBIGVALU, IBIGVALUE, IDUMMY1, IDUMMY2, IDUMMY3,&
              &IDUMMY4, INEWKEY, ISPEEDUP, KBP, KVAL, KVAR
 
 !     LOCAL CHARACTER SCALARS
 CHARACTER*8 :: CLRUN
 
 !     LOCAL REAL SCALARS
-REAL_B :: PCONF, PDD, PFF, PTARG
+REAL(KIND=JPRB) :: PCONF, PDD, PFF, PTARG
 
 
 

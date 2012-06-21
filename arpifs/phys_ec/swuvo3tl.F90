@@ -1,7 +1,7 @@
 SUBROUTINE SWUVO3TL &
-  &( KIDIA,KFDIA,KLON,KNU,KABS &
-  &, PU5, PTR5 &
-  &, PU , PTR  )
+ & ( KIDIA,KFDIA,KLON,KNU,KABS,&
+ & PU5, PTR5,&
+ & PU , PTR  )  
   
 !**** *SWUVO3TL* - COMPUTES THE SHORTWAVE TRANSMISSION FUNCTIONS
 !                -> TANGENT LINEAR <-
@@ -14,7 +14,6 @@ SUBROUTINE SWUVO3TL &
 !**   INTERFACE.
 !     ----------
 !          *SWUVO3TL* IS CALLED FROM *SW1STL*.
-
 
 !        EXPLICIT ARGUMENTS :
 !        --------------------
@@ -49,54 +48,49 @@ SUBROUTINE SWUVO3TL &
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 2002-05-09
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
    
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOESW    , ONLY : NEXPO3, REXPO3
 
-
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KABS
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KLON
-INTEGER_M :: KNU
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KABS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNU 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PU5(KLON,KABS) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTR5(KLON,KABS) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PU(KLON,KABS) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTR(KLON,KABS) 
 !-----------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS
 !              ---------
 
-REAL_B :: PU5(KLON,KABS)
-REAL_B :: PTR5(KLON,KABS)
-
-REAL_B :: PU(KLON,KABS)
-REAL_B :: PTR(KLON,KABS)
-
 !-----------------------------------------------------------------------
 
-!*       0.2   LOCAL ARRAYS
 !              ------------
 
-REAL_B :: ZU5(KLON)
-REAL_B :: ZU(KLON)
+REAL(KIND=JPRB) :: ZU5(KLON)
+REAL(KIND=JPRB) :: ZU(KLON)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IA, JA, JL, IEXP, JX
+INTEGER(KIND=JPIM) ::  JA, JL, IEXP, JX
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
+IF (LHOOK) CALL DR_HOOK('SWUVO3TL',0,ZHOOK_HANDLE)
 IEXP=NEXPO3(KNU)
 
 DO JA = 1,KABS
   DO JL=KIDIA,KFDIA
-    PTR(JL,JA) =_ZERO_
-    PTR5(JL,JA)=_ZERO_
-  END DO
+    PTR(JL,JA) =0.0_JPRB
+    PTR5(JL,JA)=0.0_JPRB
+  ENDDO
     
   DO JX=1,IEXP
     DO JL = KIDIA,KFDIA
@@ -104,12 +98,12 @@ DO JA = 1,KABS
       ZU5(JL) = PU5(JL,JA)
       
       PTR(JL,JA) = PTR(JL,JA)-REXPO3(KNU,1,JX)*REXPO3(KNU,2,JX) &
-       &         * EXP(-REXPO3(KNU,2,JX)*ZU5(JL)) * ZU(JL) 
+       & * EXP(-REXPO3(KNU,2,JX)*ZU5(JL)) * ZU(JL)   
       PTR5(JL,JA) = PTR5(JL,JA)+REXPO3(KNU,1,JX) &
-       &          * EXP(-REXPO3(KNU,2,JX)*ZU5(JL))
-    END DO
-  END DO    
+       & * EXP(-REXPO3(KNU,2,JX)*ZU5(JL))  
+    ENDDO
+  ENDDO    
 ENDDO
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SWUVO3TL',1,ZHOOK_HANDLE)
 END SUBROUTINE SWUVO3TL

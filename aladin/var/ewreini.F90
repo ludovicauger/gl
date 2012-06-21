@@ -1,4 +1,4 @@
-SUBROUTINE EWREINI(SIMUL,PX,PG,PDX)
+SUBROUTINE EWREINI(SIMUL,YD_PX,YD_PG,PDX)
 
 #ifdef DOC
 !********  EWREINI
@@ -25,10 +25,12 @@ SUBROUTINE EWREINI(SIMUL,PX,PG,PDX)
 !          Original : 98-09-30
 !          Modified 02-03-13 by C. Fischer: merge ecain* into cain*
 !          C. Fischer 03-04-07: implement control_vector type
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT3   , ONLY : NSTEP
 USE YOMVAR   , ONLY : LTWGRA, LGRASCAL
@@ -40,22 +42,27 @@ USE CONTROL_VECTORS
 
 IMPLICIT NONE
 EXTERNAL SIMUL
-REAL_B, INTENT(IN) :: PDX
-TYPE(control_vector), INTENT(IN) :: PX,PG
-
+TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PX 
+TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PG 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDX 
 !        Main local variables
-TYPE(control_vector) :: ZX
-TYPE(control_vector) :: ZG
+TYPE(control_vector) :: YL_ZX
+TYPE(control_vector) :: YL_ZG
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "cain.intfb.h"
+#include "stepo.intfb.h"
 
 !        1. Initialization
 
-CALL ALLOCATE_CTLVEC(ZX)
-CALL ALLOCATE_CTLVEC(ZG)
+IF (LHOOK) CALL DR_HOOK('EWREINI',0,ZHOOK_HANDLE)
+CALL ALLOCATE_CTLVEC(YL_ZX)
+CALL ALLOCATE_CTLVEC(YL_ZG)
 
 !        2. Compute f at the new point X=Xini-alpha.Grad(J)
 
-ZG%data(:)=-PG%data(:)
-ZX%data(:)=PX%data(:)+PDX*ZG%data(:)
+YL_ZG%data(:)=-YD_PG%data(:)
+YL_ZX%data(:)=YD_PX%data(:)+PDX*YL_ZG%data(:)
 
 !        3. Write perturbed initial file
 
@@ -63,13 +70,13 @@ LTWGRA=.FALSE.
 LGRASCAL=.FALSE.
 NSTEP=0
 
-CALL CAIN(ZX)
+CALL CAIN(YL_ZX)
 CALL STEPO('A00000000')
 
 !        4. Deallocate
 
-CALL DEALLOCATE_CTLVEC(ZX)
-CALL DEALLOCATE_CTLVEC(ZG)
+CALL DEALLOCATE_CTLVEC(YL_ZX)
+CALL DEALLOCATE_CTLVEC(YL_ZG)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('EWREINI',1,ZHOOK_HANDLE)
 END SUBROUTINE EWREINI

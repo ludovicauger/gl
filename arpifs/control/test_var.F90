@@ -1,14 +1,12 @@
 SUBROUTINE TEST_VAR
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMVAR   , ONLY : NITER    ,NSIMU    ,NSIM4D   ,NUPTRA   ,RDX, NDIAG
-USE YOMCVA   , ONLY : VAZX     ,VAZG
-USE YOMCT0   , ONLY : NSTOP    ,LGUESS   ,LOBS     ,&
-            &LOBSREF ,LSIMOB   ,LOBSC1
+USE YOMVAR   , ONLY :     NSIM4D   ,RDX, NDIAG
+USE YOMCVA   , ONLY : YVAZX     
 USE YOMCT1   , ONLY : N1POS    ,N1GDI    ,N1SDI
 USE YOMLUN   , ONLY : NULOUT
-USE YOPHNC   , ONLY : LETRAJP
 USE YOM_DISTRIBUTED_VECTORS
 
 !     Purpose.
@@ -32,6 +30,7 @@ USE YOM_DISTRIBUTED_VECTORS
 !     Modifications.
 !     --------------
 !        Original : 00-06-16
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -40,11 +39,13 @@ EXTERNAL SIM4D, PROSCA
 
 !     LOCAL VARIABLES
 LOGICAL :: LLTESTGR
-LOGICAL :: LL1,LL2,LL3,LL4
-REAL_B :: ZF
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "grtest.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('TEST_VAR',0,ZHOOK_HANDLE)
 WRITE(NULOUT,*)'BEGIN TESTVAR'
 
 LLTESTGR=.TRUE.
@@ -61,7 +62,7 @@ IF(LLTESTGR) THEN
   N1SDI=0
   N1GDI=0
   NSIM4D=0
-  CALL GRTEST(SIM4D,PROSCA,VAZX,RDX,8,NULOUT)
+  CALL GRTEST(SIM4D,PROSCA,YVAZX,RDX,8,NULOUT)
   NSIM4D=1
   NDIAG=1
 ENDIF
@@ -70,5 +71,5 @@ ENDIF
 
 WRITE(NULOUT,*)'END TESTVAR'
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('TEST_VAR',1,ZHOOK_HANDLE)
 END SUBROUTINE TEST_VAR

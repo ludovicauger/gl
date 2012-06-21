@@ -1,7 +1,7 @@
 SUBROUTINE SUMODE3(KVIMOD)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NSMAX    ,NXMAX
 USE YOMLUN   , ONLY : NULOUT
@@ -87,27 +87,31 @@ USE YOMGEM   , ONLY : RSTRET
 !                                    choice of diabatic forcing with NOPTDIA
 !        L.Isaksen      : 95-06-06 : Reordering of spectral arrays
 !        L.Isaksen      : 97-05-05 : Split into sumode3{e,l,i}
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ---------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVIMOD 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KVIMOD
-
+#include "sumode3e.intfb.h"
+#include "sumode3i.intfb.h"
+#include "sumode3l.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       1.    PREAMBLE.
 !              ---------
 
+IF (LHOOK) CALL DR_HOOK('SUMODE3',0,ZHOOK_HANDLE)
 WRITE(NULOUT,'('' DETERMINATION OF THE NORMAL MODES'')')
 WRITE(NULOUT,&
- &'('' TRUNCATION T'',I3.3,'' STRETCHING C ='',F6.2)') NSMAX,RSTRET
+ & '('' TRUNCATION T'',I3.3,'' STRETCHING C ='',F6.2)') NSMAX,RSTRET  
 IF (LRPIMP) THEN
   WRITE(NULOUT,'('' EXPLICIT NMI TRUNCATION T'',I3.3,&
-   &''  CUT-OFF TOTAL WAVENUMBER '',I3.3)') NXMAX,NLEX
+   & ''  CUT-OFF TOTAL WAVENUMBER '',I3.3)') NXMAX,NLEX  
 ELSE
   WRITE(NULOUT,'('' EXPLICIT NMI TRUNCATION T'',I3.3)') NXMAX
 ENDIF
@@ -139,10 +143,9 @@ IF (LCOIMP) THEN
   CALL SUMODE3I(KVIMOD)
 ENDIF
 
-
 WRITE(UNIT=NULOUT,FMT='('' ********************************'',/)')
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUMODE3',1,ZHOOK_HANDLE)
 END SUBROUTINE SUMODE3

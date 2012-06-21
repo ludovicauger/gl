@@ -6,17 +6,17 @@ SUBROUTINE matchup_prepare(     &
     &obs, dim1_obs, k_obs, global_nobs,&
     &input)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in) ::&
+INTEGER(KIND=JPIM), intent(in) ::&
     &log_io,&
     &cmalength, cmanobs,&
     &dim1_obs, global_nobs
 logical, intent(in) ::  CCMA_FLAG
-REAL_B,    intent(in) ::  CMA_INPUT_ARRAY(:)
-INTEGER_M, intent(out)::  obs(dim1_obs, global_nobs)
-INTEGER_M, intent(in) ::  k_obs
-INTEGER_M, intent(in), OPTIONAL :: input
+REAL(KIND=JPRB),    intent(in) ::  CMA_INPUT_ARRAY(:)
+INTEGER(KIND=JPIM), intent(out)::  obs(dim1_obs, global_nobs)
+INTEGER(KIND=JPIM), intent(in) ::  k_obs
+INTEGER(KIND=JPIM), intent(in), OPTIONAL :: input
 END SUBROUTINE matchup_prepare

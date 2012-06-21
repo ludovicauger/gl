@@ -1,21 +1,21 @@
 subroutine sutag
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMTAG   , ONLY : MTAGLM   ,&
-            &MTAGMS   ,MTAGSM   ,MTAGMV   ,MTAGVH   ,&
-            &MTAGSPNO ,MTAGSLAG ,MTAGTIDE ,&
-            &MTAGRAD  ,MTAGRCBDY,MTAGRCLB ,MTAGRCLBI,&
-            &MTAGPART ,MTAGDISTSP,&
-            &MTAGDISTGP,MTAGMN   ,MTAGNM   ,MTAGDISTSTDC,&
-            &MTAGDISTSTRO,MTAGCAIN ,MTAGCOST ,MTAGGSUM ,MTAGGLOBSI,&
-            &MTAGGLOBSR,MTAGOBSEQ,MTAGOBSEQAD,MTAGNORMS,MTAGFCE  ,&
-            &MTAGBDY  ,MTAGDDHRES,MTAGSIG  ,MTAGBRPR ,&
-            &MTAGGPNORM,MTAGDDH1 ,MTAGDDH2 ,MTAGDDH3 ,MTAGDDH4 ,&
-            &MTAGOZON ,MTAGREADVEC,&
-            &MT_DISTRIBUTED_VECTOR, MTAGLCZ  ,&
-            &MTAGGOM  ,MTAGFREQ ,MTAGEIGMD, MTAGKE, MTAGDISTFO
+ & MTAGMS   ,MTAGSM   ,MTAGMV   ,MTAGVH   ,&
+ & MTAGSPNO ,MTAGSLAG ,MTAGTIDE ,&
+ & MTAGRAD  ,MTAGRCBDY,MTAGRCLB ,MTAGRCLBI,&
+ & MTAGPART ,MTAGDISTSP,&
+ & MTAGDISTGP,MTAGMN   ,MTAGNM   ,MTAGDISTSTDC,&
+ & MTAGDISTSTRO,MTAGCAIN ,MTAGCOST ,MTAGGSUM ,MTAGGLOBSI,&
+ & MTAGGLOBSR,MTAGOBSEQ,MTAGOBSEQAD,MTAGNORMS,MTAGFCE  ,&
+ & MTAGBDY  ,MTAGDDHRES,MTAGSIG  ,MTAGBRPR ,&
+ & MTAGGPNORM,MTAGDDH1 ,MTAGDDH2 ,MTAGDDH3 ,MTAGDDH4 ,&
+ & MTAGOZON ,MTAGREADVEC,&
+ & MT_DISTRIBUTED_VECTOR, MTAGLCZ  ,&
+ & MTAGGOM  ,MTAGFREQ ,MTAGEIGMD, MTAGKE, MTAGDISTFO  
 
 #ifdef DOC
 
@@ -55,11 +55,11 @@ USE YOMTAG   , ONLY : MTAGLM   ,&
 !        D. Paradis : 96-11-06 Addition of tag MTAGBRPR
 !        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
 !        Modified 00-09-01 by D. Dent  : tags restricted to less than 32767
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 IMPLICIT NONE
 !     ------------------------------------------------------------------
 #endif
-
 
 !     ------------------------------------------------------------------
 
@@ -67,8 +67,8 @@ IMPLICIT NONE
 !              ----------------------------------------
 !  Tag identifier range 1-1999 are reserved for diagnostics
 
-
-
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SUTAG',0,ZHOOK_HANDLE)
 mtaglm =  600
 
 ! Transpositions between horizontal and vertical distribution of spectral coefficients
@@ -109,7 +109,6 @@ mtagrclb  = 3000
 
 mtagrclbi = 3200
 
-
 ! Exchange of partitioning info for global view
 
 mtagpart  = 3600
@@ -146,7 +145,6 @@ mtagbdy   = 5200
 ! Communication required for grid point norm calculation
 
 mtaggpnorm = 5400
-
 
 ! Broadcasting of Pressure to Bset processor in spectral space
 
@@ -229,5 +227,5 @@ mt_distributed_vector = 32000
 
 MTAGDISTFO=32300
 
-return
+IF (LHOOK) CALL DR_HOOK('SUTAG',1,ZHOOK_HANDLE)
 end subroutine sutag

@@ -1,7 +1,7 @@
 !+	microwave ocean surface emissivity model fastem
 !
 MODULE EMISMW
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
   !
   ! Description:
   ! Owner:
@@ -30,7 +30,7 @@ MODULE EMISMW
   ! Module arguments:
 
   ! Global arrays:
-  REAL_B :: emc(140)		! Emissivity model data
+  REAL(KIND=JPRB) :: emc(140)		! Emissivity model data
   !		 permittivity model data (lamkaouchi model)
 !    [1-3]: Temperature polynomial coefficients for Tau1 - Lamkaouchi (1997)
 !    [4-7]: Temperature polynomial coefficients for Tau2 - Lamkaouchi (1997)
@@ -53,7 +53,7 @@ MODULE EMISMW
 !    [139]: Gradient of slope variance with frequency
 !    [140]: Slope variance at Frequency=zero
 
-  INTEGER_M :: mpol(jpch,jpnsat) ! Polarisation of each channel
+  INTEGER(KIND=JPIM) :: mpol(jpch,jpnsat) ! Polarisation of each channel
   ! 		MPOL=0:  0.5*(V+H)
   ! 		MPOL=1: polarisation angle=90-incidence angle
   ! 		MPOL=2: polarisation angle=incidence angle

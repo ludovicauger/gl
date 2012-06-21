@@ -1,7 +1,6 @@
 MODULE YOMFA
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE TYPE_FADS, ONLY : FAD
 
@@ -24,11 +23,11 @@ SAVE
 !     NPULAP  :  Laplacian power
 !                Puissance de Laplacien
 
-INTEGER_M :: NVGRIB
-INTEGER_M :: NBITPG
-INTEGER_M :: NBITCS
-INTEGER_M :: NSTRON
-INTEGER_M :: NPULAP
+INTEGER(KIND=JPIM) :: NVGRIB
+INTEGER(KIND=JPIM) :: NBITPG
+INTEGER(KIND=JPIM) :: NBITCS
+INTEGER(KIND=JPIM) :: NSTRON
+INTEGER(KIND=JPIM) :: NPULAP
 
 !     Fields descriptors
 

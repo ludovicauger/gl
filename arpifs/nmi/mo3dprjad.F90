@@ -1,19 +1,19 @@
 SUBROUTINE MO3DPRJAD(KMODE,KSPACE,KVMOD,KVMODPP,KUMVMO,PVORDI,&
-                     &PDIVDI,PTDI,PSPDI,PC,PB,PUP,PDIAG,PLOW,PFQ,&
-                     &PFP)
+ & PDIVDI,PTDI,PSPDI,PC,PB,PUP,PDIAG,PLOW,PFQ,&
+ & PFP)  
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX    ,NCMAX    ,&
-            &NCPEC    ,NCPEC2   ,NXMAX    ,NTMAX    ,NTPEC2   ,&
-            &NUMCP
+ & NCPEC    ,NCPEC2   ,NTMAX    ,NTPEC2   ,&
+ & NUMCP  
 USE YOMGEM   , ONLY : NSTTYP   ,RLOCEN
-USE YOMLUN   , ONLY : NULOUT   ,NULDILA  ,NULCONT  ,NULROTC
+USE YOMLUN   , ONLY : NULOUT   ,NULCONT  ,NULROTC
 USE YOMLAP   , ONLY : NACM0    ,NATM0    ,NCVALUE  ,NTVALUE  ,&
-            &MYMS     ,RCAPDI   ,RCAPIN   ,RTAPDI   ,RTAPIN
+ & MYMS     ,RCAPDI   ,RCAPIN   ,RTAPDI   ,RTAPIN  
 USE YOMNMIA  , ONLY : NVMODM   ,NVMODJB  ,LNMIRQ   ,LFLTBAL  ,&
-            &LTRANS
+ & LTRANS  
 USE YOMCT0   , ONLY : NPRTRV
 USE YOMMUL   , ONLY : N
 USE YOMMP    , ONLY : NPTRCV   ,NCPEC2V
@@ -87,52 +87,53 @@ USE YOMMP    , ONLY : NPTRCV   ,NCPEC2V
 !        Modified : D. Giard   95-09-06 corrections 
 !        Modified : L. Isaksen 96-02-20 Adapted for Message Passing
 !        R. El Khatib : 01-08-07 Pruning options
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KMODE
-INTEGER_M :: KSPACE
-INTEGER_M :: KVMOD
-INTEGER_M :: KVMODPP
-
-
-
-INTEGER_M :: KUMVMO(NPRTRV)
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMODE 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSPACE 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVMOD 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVMODPP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KUMVMO(NPRTRV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVORDI(NFLEVL,NTPEC2) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDIVDI(NFLEVL,NTPEC2) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTDI(NFLEVL,NTPEC2) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDI(NTPEC2) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PC(NCPEC2,NVMODM) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PB(NCPEC2) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUP(NCPEC2) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIAG(NCPEC2,NVMODM) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLOW(NCPEC2) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFQ(NCPEC) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFP(NCPEC) 
 !*******************************************************
 !**  ARRAYS ON THE T"NTMAX" OF THE TRANSFORMED SPHERE **
 !*******************************************************
-REAL_B :: PVORDI(NFLEVL,NTPEC2),PDIVDI(NFLEVL,NTPEC2)
-REAL_B :: PTDI(NFLEVL,NTPEC2),PSPDI(NTPEC2)
-REAL_B :: ZVDTT(NTPEC2,KVMODPP,3)
-REAL_B :: ZVORDIG(NFLEVG,NCPEC2V),ZDIVDIG(NFLEVG,NCPEC2V)
-REAL_B :: ZTDIG(NFLEVG,NCPEC2V),ZSPDIG(NCPEC2V)
+REAL(KIND=JPRB) :: ZVDTT(NTPEC2,KVMODPP,3)
+REAL(KIND=JPRB) :: ZVORDIG(NFLEVG,NCPEC2V),ZDIVDIG(NFLEVG,NCPEC2V)
+REAL(KIND=JPRB) :: ZTDIG(NFLEVG,NCPEC2V),ZSPDIG(NCPEC2V)
 !***********************************************************
 !**  ARRAYS ON THE T"NCMAX" OF THE REAL GEOGRAPHIC SPHERE **
 !***********************************************************
-REAL_B :: ZVDTR(NCPEC2,KVMODPP,3)
-REAL_B :: ZVDTR1(NCPEC2V,KVMOD,3)
-REAL_B :: PC(NCPEC2,NVMODM),PDIAG(NCPEC2,NVMODM)
-REAL_B :: PFP(NCPEC),PFQ(NCPEC)
-REAL_B :: PB(NCPEC2),PLOW(NCPEC2),PUP(NCPEC2)
+REAL(KIND=JPRB) :: ZVDTR(NCPEC2,KVMODPP,3)
+REAL(KIND=JPRB) :: ZVDTR1(NCPEC2V,KVMOD,3)
 
-EXTERNAL MOPRJMAD
+INTEGER(KIND=JPIM) :: IBUFLEN, IDIRTR, IFIELD, IFLAG, IFLDSUR, IMODE, ISPORTS, ITYPFLD, &
+ & IVMOD2, J, JK  
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IBUFLEN, IDIRTR, IFIELD, IFLAG, IFLDSUR,&
-             &IMAXRECS, IMODE, IREADS, ISPORTS, ITYPFLD, &
-             &IVMOD2, J, JK, JROC
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLTRAGEO
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZDUM
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
+#include "moprjmad.intfb.h"
+#include "trageoad.intfb.h"
+#include "trmtov.intfb.h"
+#include "trvtoh.intfb.h"
+#include "vtranmad.intfb.h"
 
 !      -----------------------------------------------------------------
 !        The subroutine TRAGEO is likely to be used if LLTRAGEO=TRUE :
@@ -141,6 +142,7 @@ REAL_B :: ZDUM
 
 !     LTRANS : NNMI is required and possible on the transformed sphere
 !     LLTRAGEO : FALSE if already on the geographic sphere
+IF (LHOOK) CALL DR_HOOK('MO3DPRJAD',0,ZHOOK_HANDLE)
 LLTRAGEO = (NSMAX /= NCMAX) .OR. (NSTTYP /= 1)
 
 !      -----------------------------------------------------------------
@@ -149,13 +151,13 @@ LLTRAGEO = (NSMAX /= NCMAX) .OR. (NSTTYP /= 1)
 !          ------------------------------
 
 IF (NPRTRV > 1) THEN
-  ZVDTR1(:,:,:)=_ZERO_
+  ZVDTR1(:,:,:)=0.0_JPRB
 ELSE
-  ZVDTR(:,:,:)=_ZERO_
+  ZVDTR(:,:,:)=0.0_JPRB
 ENDIF
 
 IF (LLTRAGEO.AND.(.NOT.LTRANS)) THEN
-  ZVDTT(:,:,:)=_ZERO_
+  ZVDTT(:,:,:)=0.0_JPRB
 ENDIF
 
 IF (LFLTBAL) THEN
@@ -178,36 +180,36 @@ IF (KSPACE /= 2) THEN
 
       IBUFLEN=MAX((3*NFLEVL+1)*NCPEC2,(3*NFLEVG+1)*NCPEC2V)
       CALL TRMTOV(NCPEC2,NCPEC2V,NPTRCV,PVORDI,PDIVDI,PTDI,PSPDI,&
-       &ZVORDIG,ZDIVDIG,ZTDIG,ZSPDIG,IBUFLEN,-1,IMODE)
+       & ZVORDIG,ZDIVDIG,ZTDIG,ZSPDIG,IBUFLEN,-1,IMODE)  
 
 !         Vertical transform (on the current sphere)     :ZxxDIG-->ZVDTR1
 
       CALL VTRANMAD(NCPEC2V,ZVORDIG,ZDIVDIG,ZTDIG,ZSPDIG,&
-       &ZVDTR1(1,1,1),ZVDTR1(1,1,2),ZVDTR1(1,1,3),&
-       &KVMOD,+1,IMODE)
+       & ZVDTR1(1,1,1),ZVDTR1(1,1,2),ZVDTR1(1,1,3),&
+       & KVMOD,+1,IMODE)  
 
 !         Transposition from subset of normal modes      :ZVDTR1-->ZVDTR
 
       IBUFLEN=MAX(3*NCPEC2*KVMODPP,3*NCPEC2V*KVMOD)
       CALL TRVTOH(NCPEC2,NCPEC2V,NPTRCV,KVMOD,KVMODPP,KUMVMO,&
-       &ZVDTR(1,1,1),ZVDTR(1,1,2),ZVDTR(1,1,3),&
-       &ZVDTR1(1,1,1),ZVDTR1(1,1,2),ZVDTR1(1,1,3),&
-       &IBUFLEN,-1)
+       & ZVDTR(1,1,1),ZVDTR(1,1,2),ZVDTR(1,1,3),&
+       & ZVDTR1(1,1,1),ZVDTR1(1,1,2),ZVDTR1(1,1,3),&
+       & IBUFLEN,-1)  
     ELSE
 
 !           Vertical transform (on the current sphere)     :PxxDI-->ZVDTR
 
       CALL VTRANMAD(NCPEC2,PVORDI,PDIVDI,PTDI,PSPDI,&
-       &ZVDTR(1,1,1),ZVDTR(1,1,2),ZVDTR(1,1,3),&
-       &KVMOD,+1,IMODE)
+       & ZVDTR(1,1,1),ZVDTR(1,1,2),ZVDTR(1,1,3),&
+       & KVMOD,+1,IMODE)  
     ENDIF
   ELSE
 
 !       Vertical transform (on the transformed sphere) :PxxDI-->ZVDTR
 
     CALL VTRANMAD(NTPEC2,PVORDI,PDIVDI,PTDI,PSPDI,&
-     &ZVDTT(1,1,1),ZVDTT(1,1,2),ZVDTT(1,1,3),&
-     &KVMOD,+1,IMODE)
+     & ZVDTT(1,1,1),ZVDTT(1,1,2),ZVDTT(1,1,3),&
+     & KVMOD,+1,IMODE)  
 
 !      -----------------------------------------------------------------
 
@@ -220,7 +222,7 @@ IF (KSPACE /= 2) THEN
 !*          Stream Fct and the Velocity Potential after TRAGEO.
 
     WRITE(NULOUT,'(''   COMPUTE VORTICITY AND DIVERGENCE'',&
-     &'' ON THE TRANSFORMED SPHERE'' )')
+     & '' ON THE TRANSFORMED SPHERE'' )')  
     DO JK=1,KVMODPP
       DO J=1,NTPEC2
         ZVDTT(J,JK,1)=RTAPDI(NTVALUE(J))*ZVDTT(J,JK,1)
@@ -237,15 +239,15 @@ IF (KSPACE /= 2) THEN
     ITYPFLD = 2
     IDIRTR = -1
     CALL TRAGEOAD(NULROTC,NULCONT,NULOUT,&
-     &IFIELD,IFLDSUR,NTMAX,NATM0,NTPEC2,NUMCP,MYMS,&
-     &NCMAX,NACM0,NCPEC2,&
-     &ISPORTS,ITYPFLD,IDIRTR,RLOCEN,_ZERO_,ZVDTT,ZVDTR)
+     & IFIELD,IFLDSUR,NTMAX,NATM0,NTPEC2,NUMCP,MYMS,&
+     & NCMAX,NACM0,NCPEC2,&
+     & ISPORTS,ITYPFLD,IDIRTR,RLOCEN,0.0_JPRB,ZVDTT,ZVDTR)  
 
 !*    4.1   Vort. and Div. on the real sphere are transformed into
 !*          Stream Fct and Velocity Potential before the call to TRAGEO.
 
     WRITE(NULOUT,'(''  COMPUTE STREAM FUNCTION AND VELOCITY'',&
-     &'' POTENTIAL ON THE REAL SPHERE'' )')
+     & '' POTENTIAL ON THE REAL SPHERE'' )')  
     DO JK=1,KVMODPP
       DO J=1,NCPEC2
         ZVDTR(J,JK,1)=RCAPIN(NCVALUE(J))*ZVDTR(J,JK,1)
@@ -278,7 +280,7 @@ N=-1
 IFLAG=2
 
 CALL MOPRJMAD(ZVDTR,PC,PB,PUP,PDIAG,PLOW,PFQ,PFP,KVMOD,KVMODPP,&
- &KMODE,KSPACE)
+ & KMODE,KSPACE)  
 
 !      -----------------------------------------------------------------
 
@@ -293,7 +295,7 @@ IF (LLTRAGEO.AND.(.NOT.LTRANS)) THEN
 !*          Stream Fct and the Velocity Potential after  TRAGEO.
 
   WRITE(NULOUT,'(''   COMPUTE VORTICITY AND DIVERGENCE'',&
-   &'' ON THE REAL SPHERE'' )')
+   & '' ON THE REAL SPHERE'' )')  
   DO JK=1,KVMODPP
     DO J=1,NCPEC2
       ZVDTR(J,JK,1)=RCAPDI(NCVALUE(J))*ZVDTR(J,JK,1)
@@ -317,7 +319,7 @@ IF (LLTRAGEO.AND.(.NOT.LTRANS)) THEN
 !*          Stream Fct and Velocity Potential before the call to TRAGEO.
 
   WRITE(NULOUT,'(''   COMPUTE STREAM FUNCTION AND VELOCITY'',&
-   &'' POTENTIAL ON THE TRANSFORMED SPHERE'' )')
+   & '' POTENTIAL ON THE TRANSFORMED SPHERE'' )')  
   DO JK=1,KVMODPP
     DO J=1,NTPEC2
       ZVDTT(J,JK,1)=RTAPIN(NTVALUE(J))*ZVDTT(J,JK,1)
@@ -333,8 +335,8 @@ IF (LLTRAGEO.AND.(.NOT.LTRANS)) THEN
 !  vertical transform (on the transformed sphere)    :PxxDI-->ZVDTT
 
   CALL VTRANMAD(NTPEC2,PVORDI,PDIVDI,PTDI,PSPDI,&
-   &ZVDTT(1,1,1),ZVDTT(1,1,2),ZVDTT(1,1,3),&
-   &KVMOD,-1,IMODE)
+   & ZVDTT(1,1,1),ZVDTT(1,1,2),ZVDTT(1,1,3),&
+   & KVMOD,-1,IMODE)  
 ELSE
   IF (NPRTRV > 1) THEN
 
@@ -342,32 +344,32 @@ ELSE
 
     IBUFLEN=MAX(3*NCPEC2*KVMODPP,3*NCPEC2V*KVMOD)
     CALL TRVTOH(NCPEC2,NCPEC2V,NPTRCV,KVMOD,KVMODPP,KUMVMO,&
-     &ZVDTR(1,1,1),ZVDTR(1,1,2),ZVDTR(1,1,3),&
-     &ZVDTR1(1,1,1),ZVDTR1(1,1,2),ZVDTR1(1,1,3),&
-     &IBUFLEN,+1)
+     & ZVDTR(1,1,1),ZVDTR(1,1,2),ZVDTR(1,1,3),&
+     & ZVDTR1(1,1,1),ZVDTR1(1,1,2),ZVDTR1(1,1,3),&
+     & IBUFLEN,+1)  
 
 !         Vertical transform (on the current sphere)    :ZxxDIG-->ZVDTR1
 
     CALL VTRANMAD(NCPEC2V,ZVORDIG,ZDIVDIG,ZTDIG,ZSPDIG,&
-     &ZVDTR1(1,1,1),ZVDTR1(1,1,2),ZVDTR1(1,1,3),&
-     &KVMOD,-1,IMODE)
+     & ZVDTR1(1,1,1),ZVDTR1(1,1,2),ZVDTR1(1,1,3),&
+     & KVMOD,-1,IMODE)  
 
 !         Transposition to vertical spectral columns   :PxxxDI-->ZxxxDIG
 
     IBUFLEN=MAX((3*NFLEVL+1)*NCPEC2,(3*NFLEVG+1)*NCPEC2V)
     CALL TRMTOV(NCPEC2,NCPEC2V,NPTRCV,PVORDI,PDIVDI,PTDI,PSPDI,&
-     &ZVORDIG,ZDIVDIG,ZTDIG,ZSPDIG,IBUFLEN,+1,IMODE)
+     & ZVORDIG,ZDIVDIG,ZTDIG,ZSPDIG,IBUFLEN,+1,IMODE)  
   ELSE
 
 !         Vertical transform (on the current sphere)     :PxxDI-->ZVDTR
 
     CALL VTRANMAD(NCPEC2,PVORDI,PDIVDI,PTDI,PSPDI,&
-     &ZVDTR(1,1,1),ZVDTR(1,1,2),ZVDTR(1,1,3),&
-     &KVMOD,-1,IMODE)
+     & ZVDTR(1,1,1),ZVDTR(1,1,2),ZVDTR(1,1,3),&
+     & KVMOD,-1,IMODE)  
   ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('MO3DPRJAD',1,ZHOOK_HANDLE)
 END SUBROUTINE MO3DPRJAD

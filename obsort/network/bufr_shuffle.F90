@@ -13,8 +13,8 @@ SUBROUTINE bufr_shuffle(&
 !***  Date: 10/7/95; Rewritten 23/10/95
 
 
-#include "tsmbkind.h"
-#include "hugekind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND2  ,ONLY : JPRH
 
 USE YOMPARALLEL, ONLY : MYPROC   ,NPROC    ,MAX_MSGLAG,LBARRIER
 USE YOMSTDIN , ONLY : NULOUT   ,NUM_TIME_SLOTS
@@ -27,23 +27,23 @@ IMPLICIT NONE
 
 
 
-INTEGER_M, intent(in)  :: log_io
-INTEGER_M, intent(in)  :: kmax_msglen
-INTEGER_M, intent(in)  :: tslot1, tslot2
-INTEGER_M, intent(in)  :: dim1_obs, max_number_of_obs
-INTEGER_M, intent(in)  :: obs(dim1_obs, max_number_of_obs)
+INTEGER(KIND=JPIM), intent(in)  :: log_io
+INTEGER(KIND=JPIM), intent(in)  :: kmax_msglen
+INTEGER(KIND=JPIM), intent(in)  :: tslot1, tslot2
+INTEGER(KIND=JPIM), intent(in)  :: dim1_obs, max_number_of_obs
+INTEGER(KIND=JPIM), intent(in)  :: obs(dim1_obs, max_number_of_obs)
 
-INTEGER_M, intent(in)  :: num_items
-INTEGER_M, intent(in)  :: bufrlength, bufrnobs
-INTEGER_M, intent(in), TARGET  :: BUFR_INPUT_ARRAY(:)
-INTEGER_M, intent(in), TARGET  :: BUFR_INPUT_LEN(num_items * bufrnobs)
+INTEGER(KIND=JPIM), intent(in)  :: num_items
+INTEGER(KIND=JPIM), intent(in)  :: bufrlength, bufrnobs
+INTEGER(KIND=JPIM), intent(in), TARGET  :: BUFR_INPUT_ARRAY(:)
+INTEGER(KIND=JPIM), intent(in), TARGET  :: BUFR_INPUT_LEN(num_items * bufrnobs)
 
-INTEGER_M, intent(in)  :: SEND_TRAFFIC(2,nproc,NUM_TIME_SLOTS)
-INTEGER_M, intent(in)  :: RECV_TRAFFIC(2,nproc,NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM), intent(in)  :: SEND_TRAFFIC(2,nproc,NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM), intent(in)  :: RECV_TRAFFIC(2,nproc,NUM_TIME_SLOTS)
 
-INTEGER_M, intent(in)  :: new_bufrlength, new_bufrnobs
-INTEGER_M, intent(out), TARGET :: BUFR_OUTPUT_ARRAY(:)
-INTEGER_M, intent(out), TARGET :: BUFR_OUTPUT_LEN(num_items * new_bufrnobs)
+INTEGER(KIND=JPIM), intent(in)  :: new_bufrlength, new_bufrnobs
+INTEGER(KIND=JPIM), intent(out), TARGET :: BUFR_OUTPUT_ARRAY(:)
+INTEGER(KIND=JPIM), intent(out), TARGET :: BUFR_OUTPUT_LEN(num_items * new_bufrnobs)
 
 
 ! === END OF INTERFACE BLOCK ===
@@ -52,27 +52,27 @@ INTERFACE
 #include "bufr_copy_buffer.h"
 END INTERFACE
 
-INTEGER_M, parameter :: int_datatype = 1 ! INTEGER in the MPL-lib
+INTEGER(KIND=JPIM), parameter :: int_datatype = 1 ! INTEGER in the MPL-lib
 
-INTEGER_M :: kmax_msglag
-INTEGER_M :: msgtag, mypair, offset, sb, rb, klag, msglen
-INTEGER_M :: actual_len, total_to_send, total_to_recv
-INTEGER_M :: nsend_len, nsend_nobs, nsend_blocks
-INTEGER_M :: nrecv_len, nrecv_nobs, nrecv_blocks
-INTEGER_M :: error_code
-INTEGER_M :: recv_count, recv_from, recv_tag
-INTEGER_M :: k, i_ptrbufr, t, k_obs, k_obsptr, number_of_obs
-INTEGER_M :: stage, length, new_length
-INTEGER_M :: j, k_items
-REAL_H :: grand_total
+INTEGER(KIND=JPIM) :: kmax_msglag
+INTEGER(KIND=JPIM) :: msgtag, mypair, offset, sb, rb, klag, msglen
+INTEGER(KIND=JPIM) :: actual_len, total_to_send, total_to_recv
+INTEGER(KIND=JPIM) :: nsend_len, nsend_nobs, nsend_blocks
+INTEGER(KIND=JPIM) :: nrecv_len, nrecv_nobs, nrecv_blocks
+INTEGER(KIND=JPIM) :: error_code
+INTEGER(KIND=JPIM) :: recv_count, recv_from, recv_tag
+INTEGER(KIND=JPIM) :: k, i_ptrbufr, t, k_obs, k_obsptr, number_of_obs
+INTEGER(KIND=JPIM) :: stage, length, new_length
+INTEGER(KIND=JPIM) :: j, k_items
+REAL(KIND=JPRH) :: grand_total
 
-INTEGER_M, POINTER :: BUFR_IN(:)
-INTEGER_M, POINTER :: BUFR_OUT(:)
+INTEGER(KIND=JPIM), POINTER :: BUFR_IN(:)
+INTEGER(KIND=JPIM), POINTER :: BUFR_OUT(:)
 
 !-----------------------------------------------------------------------
 !**   Automatic arrays
-INTEGER_M :: opponent(nproc+1)
-INTEGER_M :: send_buffer(kmax_msglen)
+INTEGER(KIND=JPIM) :: opponent(nproc+1)
+INTEGER(KIND=JPIM) :: send_buffer(kmax_msglen)
 
 #include "timerdefs.h"
 

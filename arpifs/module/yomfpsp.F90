@@ -1,7 +1,6 @@
 MODULE YOMFPSP
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -14,9 +13,9 @@ SAVE
 !     UMEAN : Mean wind - first component (for LAM)
 !     VMEAN : Mean wind - second component (for LAM)
 
-REAL_B,ALLOCATABLE :: SPBFP(:,:)
-REAL_B,ALLOCATABLE :: UMEAN(:)
-REAL_B,ALLOCATABLE :: VMEAN(:)
+REAL(KIND=JPRB),ALLOCATABLE :: SPBFP(:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: UMEAN(:)
+REAL(KIND=JPRB),ALLOCATABLE :: VMEAN(:)
 
 !     ------------------------------------------------------------------
 END MODULE YOMFPSP

@@ -32,7 +32,7 @@ SUBROUTINE INIOOCMF(CDRUN,KSLOT)
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PAROCMA  , ONLY : JPXOCMDL
 USE YOMCIOD  , ONLY : COCMAIO
@@ -43,22 +43,22 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KSLOT
+INTEGER(KIND=JPIM) :: KSLOT
 
 CHARACTER*14 CLUNIT
 CHARACTER*(*)CDRUN
 
 !-----------------------------------------------------------------------
 
-REAL_B ::ZOCMADDR(JPXOCMDL)
+REAL(KIND=JPRB) ::ZOCMADDR(JPXOCMDL)
 
 !-----------------------------------------------------------------------
 
-INTEGER_M ::IOCMADDR(JPXOCMDL),IDUMMY  (       1)
+INTEGER(KIND=JPIM) ::IOCMADDR(JPXOCMDL),IDUMMY  (       1)
 
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IAUNIT, IFILETYP, ILENIN, ILENOUT, IORQTYP, IUNIT
+INTEGER(KIND=JPIM) :: IAUNIT, IFILETYP, ILENIN, ILENOUT, IORQTYP, IUNIT
 
 !     LOCAL CHARACTER SCALARS
 CHARACTER*8 :: CLFILEN

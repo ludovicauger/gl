@@ -1,14 +1,12 @@
 MODULE PARDIM
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
 SAVE
 
 !     ------------------------------------------------------------------
-
 
 !     JPMXLE : MAXIMUM NUMBER OF LEVELS
 !     JPMXGL : MAXIMUM NUMBER OF GAUSSIAN LATITUDES 
@@ -17,10 +15,10 @@ SAVE
 
 !     JPNULNAM : Fortran unit number used for namelist reading
 
-INTEGER_M, PARAMETER :: JPMXLE=200
-INTEGER_M, PARAMETER :: JPMXGL=1026
-INTEGER_M, PARAMETER :: JPFPPYX=17
-INTEGER_M, PARAMETER :: JPNULNAM=4
+INTEGER(KIND=JPIM), PARAMETER :: JPMXLE=200
+INTEGER(KIND=JPIM), PARAMETER :: JPMXGL=1026
+INTEGER(KIND=JPIM), PARAMETER :: JPFPPYX=17
+INTEGER(KIND=JPIM), PARAMETER :: JPNULNAM=4
 
 !     ------------------------------------------------------------------
 END MODULE PARDIM

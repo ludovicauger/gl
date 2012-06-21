@@ -15,7 +15,6 @@ SUBROUTINE BRPTOBL(KLEN,PPSP)
 !               all processors within a B-set. (and NPRTRV broadcasts
 !               occur simultaneously)
 
-
 !**   Interface.
 !     ----------
 !        *call* *brptobl
@@ -37,7 +36,6 @@ SUBROUTINE BRPTOBL(KLEN,PPSP)
 !     Reference.
 !     ----------
 
-
 !     Author.
 !     -------
 !        M.Tolstykh after BRPTOB,
@@ -48,37 +46,40 @@ SUBROUTINE BRPTOBL(KLEN,PPSP)
 !        Original   : 96-10-23 
 !        M.Hamrud   : 00-02-02  Removal of MYSENDV etc.
 !        D.Dent     : 00-09-01  MPE to MPL conversion
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NPRTRV
 USE YOMMP    , ONLY : NPRCIDS  ,MYSETV   ,NPSP, MYSETW
 USE YOMTAG   , ONLY : MTAGLM
-USE YOMMPI   , ONLY : MREALT
 USE YOMLUN   , ONLY : NULOUT
 USE MPL_MODULE
 
 IMPLICIT NONE
 
 !     DUMMY ARGUMENTS
-INTEGER_M,INTENT(IN) :: KLEN
-REAL_B,INTENT(INOUT) :: PPSP (KLEN)
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PPSP(KLEN) 
 ! === END OF INTERFACE BLOCK ===
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IERR, ILRECV, IRECV, IRECVD, ISEND, ITAGBR, ITAGR, JROCB
-INTEGER_M :: ISENDSET,IRECVSET
+INTEGER(KIND=JPIM) ::  ILRECV, IRECV, ISEND, ITAGBR, JROCB
+INTEGER(KIND=JPIM) :: ISENDSET,IRECVSET
 
 !    INTEGER FUNCTIONS
-INTEGER_M :: MYSENDSET,MYRECVSET
-!
-!     ------------------------------------------------------------------
+INTEGER(KIND=JPIM) :: MYSENDSET
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
+#include "set2pe.intfb.h"
+
+!     ------------------------------------------------------------------
 
 !  The tag value used here is between MTAGLM and MTAGML (see sutag)
 
+IF (LHOOK) CALL DR_HOOK('BRPTOBL',0,ZHOOK_HANDLE)
 ITAGBR=MTAGLM + 1000
 
 !   The processor "owner" of spsp sends it to others in its B-set
@@ -93,7 +94,7 @@ IF(NPSP == 1) THEN
     CALL SET2PE(ISEND,0,0,MYSETW,ISENDSET)
 
     CALL MPL_SEND(PPSP(1:KLEN),KDEST=NPRCIDS(ISEND),KTAG=ITAGBR, &
-             &   CDSTRING='BRPTOBL:')
+     & CDSTRING='BRPTOBL:')  
 
   ENDDO
 
@@ -109,7 +110,7 @@ ELSE
   ILRECV=0
 
   CALL MPL_RECV(PPSP(1:KLEN),KSOURCE=NPRCIDS(IRECV),KTAG=ITAGBR, &
-   & KOUNT=ILRECV,CDSTRING='BRPTOBL:')
+   & KOUNT=ILRECV,CDSTRING='BRPTOBL:')  
 
   IF (ILRECV /= KLEN) THEN
     WRITE(NULOUT,*) MYSETV,'receiving',ILRECV,'expected',KLEN
@@ -118,9 +119,6 @@ ELSE
 
 ENDIF
 
-
-RETURN
+IF (LHOOK) CALL DR_HOOK('BRPTOBL',1,ZHOOK_HANDLE)
 END SUBROUTINE BRPTOBL
-
-
 

@@ -1,6 +1,6 @@
 #if INT_VERSION == 4
 
-#define GEN_TYPE          INTEGER_M
+#define GEN_TYPE          INTEGER(KIND=JPIM)
 #define GEN_MSGTYPE       1
 #define GEN_SIZEOF_DATA   4
 #define GEN_XCHANGE2       ODBMP_iexchange2
@@ -8,7 +8,7 @@
 
 #elif REAL_VERSION == 8
 
-#define GEN_TYPE          REAL_B
+#define GEN_TYPE          REAL(KIND=JPRB)
 #define GEN_MSGTYPE       8
 #define GEN_SIZEOF_DATA   8
 #define GEN_XCHANGE2       ODBMP_dexchange2
@@ -29,23 +29,23 @@ SUBROUTINE GEN_XCHANGE2 &
 USE MPL_MODULE
 implicit none
 
-INTEGER_M, intent(in)  :: nrows(:), ncols
-INTEGER_M, intent(out) :: nlastrow
+INTEGER(KIND=JPIM), intent(in)  :: nrows(:), ncols
+INTEGER(KIND=JPIM), intent(out) :: nlastrow
 GEN_TYPE, intent(out)  :: to(:,0:)
 GEN_TYPE, intent(in)   :: from(:,0:)
 logical , intent(in)   :: takethis(0:)
 
-INTEGER_M :: ldimto, ldimfrom
-INTEGER_M :: i, ii, j, jcol, jroc
-INTEGER_M :: icols, icolumn(ncols+1)
-INTEGER_M :: istat_from, ilen_from
-INTEGER_M :: istat_to  , ilen_to
-INTEGER_M :: nrows_tmp(size(nrows))
+INTEGER(KIND=JPIM) :: ldimto, ldimfrom
+INTEGER(KIND=JPIM) :: i, ii, j, jcol, jroc
+INTEGER(KIND=JPIM) :: icols, icolumn(ncols+1)
+INTEGER(KIND=JPIM) :: istat_from, ilen_from
+INTEGER(KIND=JPIM) :: istat_to  , ilen_to
+INTEGER(KIND=JPIM) :: nrows_tmp(size(nrows))
 GEN_TYPE, allocatable :: tmp_from(:), tmp_to(:)
 character(len=256) CLtmp
 character(len=20) CLenv
 logical, save :: first_time = .TRUE.
-INTEGER_M, save :: imax = 0
+INTEGER(KIND=JPIM), save :: imax = 0
 
 ldimto   = size(to, dim=1)
 ldimfrom = size(from, dim=1)

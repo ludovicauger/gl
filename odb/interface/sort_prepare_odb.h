@@ -1,5 +1,5 @@
 SUBROUTINE sort_prepare_odb(log_io)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 IMPLICIT NONE
-INTEGER_M, intent(in) :: log_io
+INTEGER(KIND=JPIM), intent(in) :: log_io
 END SUBROUTINE sort_prepare_odb

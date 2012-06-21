@@ -1,9 +1,8 @@
 MODULE YOERRTBG2
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARRRTM
-
 
 IMPLICIT NONE
 
@@ -13,8 +12,8 @@ SAVE
 
 !    -------------------------------------------------------------------
 
-REAL_B :: CORR1(0:200)
-REAL_B :: CORR2(0:200)
+REAL(KIND=JPRB) :: CORR1(0:200)
+REAL(KIND=JPRB) :: CORR2(0:200)
 
 !     -----------------------------------------------------------------
 !        * E.C.M.W.F. PHYSICS PACKAGE ** RRTM LW RADIATION **
@@ -27,5 +26,4 @@ REAL_B :: CORR2(0:200)
 ! CORR2  :  REAL   :
 !    -------------------------------------------------------------------
 END MODULE YOERRTBG2
-
 

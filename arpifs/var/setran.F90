@@ -45,11 +45,12 @@ subroutine setran (KCONSEED)
 !      R. Buizza     15/12/98  -  add input integer KCONSEED
 !      Jan Haseler   10/04/02  -  fix for too large numbers on p690
 !      M. Fisher     25/09/02  -  adapt for RANDOM_NUMBERS module
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RDAY
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
@@ -57,16 +58,15 @@ USE RANDOM_NUMBERS
 
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN) :: KCONSEED
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCONSEED 
+INTEGER(KIND=JPIM) :: idigits, iradix, is, jdigit, iscale, iseed
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: idigits, iradix, is, isize, jdigit, iscale, iseed
-
-!     LOCAL REAL SCALARS
-REAL_B :: zirr1, zs, zt, ztim
+REAL(KIND=JPRB) :: zirr1, zs, zt, ztim
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcttim.h"
 
+IF (LHOOK) CALL DR_HOOK('SETRAN',0,ZHOOK_HANDLE)
 iradix  = RADIX(ztim)
 idigits = DIGITS(ztim)
 zirr1 = 0.5_JPRB*(SQRT(5._JPRB)-1.0_JPRB)
@@ -74,8 +74,8 @@ zirr1 = 0.5_JPRB*(SQRT(5._JPRB)-1.0_JPRB)
 !--- generate a unique number from the date and the input KCONSEED
 
 ztim = RJUDAT(NCCAA(NINDAT),NMM(NINDAT),NDD(NINDAT))&
-      &-1720994.5_JPRB + real(NSSSSS,JPRB)/86400._JPRB &
-      &-2581470.3_JPRB*KCONSEED
+ & -1720994.5_JPRB + real(NSSSSS,JPRB)/86400._JPRB &
+ & -2581470.3_JPRB*KCONSEED  
 
 !--- multiply by an irrational number to randomize the bits and scale
 !--- to between 0 and 1.
@@ -86,7 +86,7 @@ ztim = FRACTION(zirr1*ABS(ztim))
 
 !--- reverse the bits and scale to between 0 and HUGE
 
-zs = _ZERO_
+zs = 0.0_JPRB
 zt = ztim
 DO jdigit=1,idigits
   zt = zt*iradix
@@ -102,5 +102,5 @@ iseed = 1 + 2*INT( iscale*zs )
 
 call initialize_random_numbers (iseed)
 
-return
+IF (LHOOK) CALL DR_HOOK('SETRAN',1,ZHOOK_HANDLE)
 end

@@ -1,7 +1,6 @@
 MODULE YOMCT2
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -15,9 +14,9 @@ SAVE
 ! NSTOP2  : last timestep of model
 ! NSTP    : length of an elementary covariance transport (Kalman filter)
 
-INTEGER_M :: NSTAR2
-INTEGER_M :: NSTOP2
-INTEGER_M :: NSTP
+INTEGER(KIND=JPIM) :: NSTAR2
+INTEGER(KIND=JPIM) :: NSTOP2
+INTEGER(KIND=JPIM) :: NSTP
 
 !     ------------------------------------------------------------------
 END MODULE YOMCT2

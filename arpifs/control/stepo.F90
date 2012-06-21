@@ -1,33 +1,31 @@
 SUBROUTINE STEPO(CDCONF)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPIB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDYN   , ONLY : NSITER   ,NCURRENT_ITER
-USE YOMDIM   , ONLY : NFLSUR   ,NSPEC2
 USE YOMFPDIM , ONLY : NFPAUXB  ,NFPDYNB
 USE YOMFPSC2 , ONLY : NFPROMA  ,NFPBLOCS
 USE YOMLUN   , ONLY : NULOUT
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LALLOPR  ,&
-            &LFPOS    ,LOPDIS  ,LCANARI  ,LOBS     ,LRPLANE  ,&
-            &LOBSC1   ,LOBSREF  ,LNHDYN   ,LFULLIMP ,&
-            &LELAM    ,LRUBC    ,LPC_OLD  , LPC_NOTR
+ & LFPOS    ,LOPDIS  ,LCANARI  ,LOBS     ,LRPLANE  ,&
+ & LOBSC1   ,LOBSREF  ,LNHDYN   ,LFULLIMP ,&
+ & LELAM    ,LRUBC    ,LPC_OLD  , LPC_NOTR  
 USE YEMDIM   , ONLY : LECOBI
 USE YEMCT0   , ONLY : NECRIPL  ,NECOTL
-USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT3   , ONLY : NSTEP
 USE YOMLDDH  , ONLY : LHDOUFG  ,LHDOUFZ  ,&
-            &LHDOUFD  ,LHDOUP
-USE YOMECTAB , ONLY : NTSLPT   ,NTSLOTNO
+ & LHDOUFD  ,LHDOUP  
+USE YOMECTAB , ONLY :    NTSLOTNO
 USE YOMDFPB  , ONLY : HFPBUF   ,NSTAHFPB ,HEFPBUF  ,NESTAHFP ,NELENHFP
 USE YOMAFPB  , ONLY : NLENAFPBL,AFPBUF   ,NSTAAFPB
 USE YOMAUXB  , ONLY : GAUXBUF
 USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
 USE YOMIOS   , ONLY : NPCKFGX
 USE GRIDPOINT_BUFFERS , ONLY : ALLOCATED_GRIDPOINT_BUFFER, &
-                             & ALLOCATE_GRIDPOINT_BUFFER,  &
-                             & DEALLOCATE_GRIDPOINT_BUFFER
+ & ALLOCATE_GRIDPOINT_BUFFER,  &
+ & DEALLOCATE_GRIDPOINT_BUFFER  
 USE YOMFPC   , ONLY : CFPFMT
 USE YOMFPG   , ONLY : LFPEZO
 USE YOMFPEZO , ONLY : NFPROMEL ,NFPEBLKS
@@ -62,7 +60,6 @@ USE YOMFPEZO , ONLY : NFPROMEL ,NFPEBLKS
 !   9 : configuration of SPC        spectral space computations
 !   9 : configuration of ESPCH      spectral space computations (LAM)
 !   9 : configuration of ESPAY/ESPAWR spectral space computations (LAM/NHS)
-
 
 !        Implicit arguments :
 !        --------------------
@@ -146,32 +143,28 @@ USE YOMFPEZO , ONLY : NFPROMEL ,NFPEBLKS
 !        P.Termonia   : 03-04-15 call ecoupl1 out of transform package
 !        R. El Khatib : 03-04-17 Fullpos improvemnts
 !        R. El Khatib : 03-04-18 Phasing aladin with improved fullpos
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
-
 
 IMPLICIT NONE
 
 ! * DUMMY:
-CHARACTER*9,INTENT(IN) :: CDCONF
-
+CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF 
 !      -----------------------------------------------------------
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: IJUM
+INTEGER(KIND=JPIM) :: IJUM
 
-! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLFGAT, LLHFP, LLVPP, LLCPL
 LOGICAL,SAVE :: LLRESP=.FALSE.
 
-! * LOCAL REAL SCALARS:
-REAL_B :: ZCT, ZJUM, ZVT, ZWT
+REAL(KIND=JPRB) :: ZCT, ZJUM, ZVT, ZWT
 
 ! * LOCAL EXTERNAL FUNCTIONS:
-INTEGER_B, EXTERNAL :: GETHWM
+INTEGER(KIND=JPIB), EXTERNAL :: GETHWM
 
-! * LOCAL CHARACTER SCALARS:
 CHARACTER(LEN=1) :: CLCONF
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------
 
@@ -179,11 +172,26 @@ INTERFACE
 #include "user_clock.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
+#include "iopack.intfb.h"
+#include "obsv.intfb.h"
+#include "obsvad.intfb.h"
+#include "opdis.intfb.h"
+#include "posddh.intfb.h"
+#include "prespfpos.intfb.h"
+#include "scan2h.intfb.h"
+#include "spch.intfb.h"
+#include "sufpsc2b.intfb.h"
+#include "transdirh.intfb.h"
+#include "transinvh.intfb.h"
+#include "updobs.intfb.h"
+
 !      -----------------------------------------------------------
 
 !*       0.    VARIOUS INITIALIZATION
 !              ----------------------
 
+IF (LHOOK) CALL DR_HOOK('STEPO',0,ZHOOK_HANDLE)
 CALL GSTATS(1980,0)
 CALL USER_CLOCK(PELAPSED_TIME=ZWT,PTOTAL_CP=ZCT,PVECTOR_CP=ZVT)
 ZCT=ZCT-RSTART
@@ -193,10 +201,10 @@ RSTART=RSTART+ZCT
 RVSTART=RVSTART+ZVT
 RTIMEF=RTIMEF+ZWT
 ZJUM=10._JPRB**(INT(LOG10(REAL(MAX(NSTOP-NSTART,1),JPRB)))+1)
-IJUM=NINT(MAX(ZJUM/100._JPRB,_ONE_))
+IJUM=NINT(MAX(ZJUM/100._JPRB,1.0_JPRB))
 IF(NSTEP-NSTART <= 10.OR.MOD(NSTEP,IJUM) == 0.OR.NCONF == 1)THEN
   WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPO   '',A9,3F8.3,I15)')&
-   &NSTEP,CDCONF,ZVT,ZCT,ZWT,GETHWM()
+   & NSTEP,CDCONF,ZVT,ZCT,ZWT,GETHWM()  
 ENDIF
 CALL GSTATS(1980,1)
 
@@ -205,23 +213,23 @@ IF (LOPDIS) THEN
 ENDIF
 
 LLVPP=(CDCONF(5:5) == 'B').OR.(CDCONF(5:5) == 'H')&
-  &.OR.(CDCONF(5:5) == 'V').OR.(CDCONF(5:5) == 'T')&
-  &.OR.(CDCONF(5:5) == 'S').OR.(CDCONF(5:5) == 'M')&
-  &.OR.(CDCONF(5:5) == 'Z').OR.(CDCONF(5:5) == 'E')
+ & .OR.(CDCONF(5:5) == 'V').OR.(CDCONF(5:5) == 'T')&
+ & .OR.(CDCONF(5:5) == 'S').OR.(CDCONF(5:5) == 'M')&
+ & .OR.(CDCONF(5:5) == 'Z').OR.(CDCONF(5:5) == 'E')  
 LLHFP=(CDCONF(5:5) == 'A').OR.(CDCONF(5:5) == 'I')
 LLFGAT=(NCONF == 1).AND.(NSTOP <= 1).AND.(NTSLOTNO > 1).AND.LOBSC1
 
 !        0.1   Define configurations for coupling LBC in LAM
 
 LLCPL = (LELAM.AND.LECOBI.AND.NECRIPL == 1.AND.&
-        &.NOT.(LRUBC.AND.CDCONF(9:9) /= 'T')) .AND.&
-        &((CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.&
-        &CDCONF(6:6) == '1').AND.CDCONF(5:5) == '0') .AND.&
-        &(NCONF/100 == 0.OR.NCONF/100 == 2.OR.&
-         &NCONF/100 == 7.OR.NCONF == 801.OR.&
-         &((NCONF/100==1).AND.(NSTOP>0)).OR.&
-         &(NECOTL < 0.AND.(NCONF == 401.OR.&
-         &NCONF == 501.OR.NCONF == 601)))
+ & .NOT.(LRUBC.AND.CDCONF(9:9) /= 'T')) .AND.&
+ & ((CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.&
+ & CDCONF(6:6) == '1').AND.CDCONF(5:5) == '0') .AND.&
+ & (NCONF/100 == 0.OR.NCONF/100 == 2.OR.&
+ & NCONF/100 == 7.OR.NCONF == 801.OR.&
+ & ((NCONF/100==1).AND.(NSTOP>0)).OR.&
+ & (NECOTL < 0.AND.(NCONF == 401.OR.&
+ & NCONF == 501.OR.NCONF == 601)))  
 
 !     ------------------------------------------------------------------
 
@@ -318,8 +326,8 @@ ENDIF
 !              --------------
 
 IF(LOBS.AND.(CDCONF(6:6) == 'C'.OR.CDCONF(6:6) == 'V')&
-       &.AND..NOT.(LOBSREF.AND.L131TL.AND.LOBSTL)&
-       &.AND..NOT.((LOBSC1.OR.((NCONF == 131).AND.(LOBSREF))))) THEN
+   & .AND..NOT.(LOBSREF.AND.L131TL.AND.LOBSTL)&
+   & .AND..NOT.((LOBSC1.OR.((NCONF == 131).AND.(LOBSREF))))) THEN  
 
 !       Decide on whether to do direct and/or adjoint Jo computations
   IF (LCANARI) THEN
@@ -353,8 +361,8 @@ ENDIF
 IF (CDCONF(4:4) /= '0') THEN
   IF (.NOT.LFULLIMP) THEN
     IF (NCONF == 1.AND.CDCONF(4:4) /= 'E'.AND.CDCONF(4:4) /= 'M'&
-     &.AND.CDCONF(4:4) /= 'X')&
-     &THEN
+       & .AND.CDCONF(4:4) /= 'X')&
+       & THEN  
       IF (LHDOUFG.OR.LHDOUFZ.OR.LHDOUFD.OR.LHDOUP) THEN
         CALL POSDDH
       ENDIF
@@ -432,23 +440,22 @@ IF (LFPOS .AND. CDCONF(5:5) /= '0') THEN
     ENDIF
   ELSE
     SELECT CASE (CDCONF(5:5))
-      CASE ('A','Z','E')
-        IF (LFPEZO) THEN
-          ALLOCATE(NESTAHFP(NFPEBLKS))
-          CALL SUFPSC2B(NFPDYNB,NESTAHFP,NELENHFP,NFPROMEL,NFPEBLKS)
-          ALLOCATE(HEFPBUF(NELENHFP))
-          CLCONF='A'
-          CALL FPEZO2H(CLCONF)
-        ENDIF
+    CASE ('A','Z','E')
+      IF (LFPEZO) THEN
+        ALLOCATE(NESTAHFP(NFPEBLKS))
+        CALL SUFPSC2B(NFPDYNB,NESTAHFP,NELENHFP,NFPROMEL,NFPEBLKS)
+        ALLOCATE(HEFPBUF(NELENHFP))
+        CLCONF='A'
+        CALL FPEZO2H(CLCONF)
+      ENDIF
     END SELECT
   ENDIF
 ENDIF
-
 
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 9991 FORMAT(1X,'ARRAY ',A10,' DEALLOCATED ')
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('STEPO',1,ZHOOK_HANDLE)
 END SUBROUTINE STEPO

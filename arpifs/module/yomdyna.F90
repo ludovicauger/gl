@@ -1,6 +1,6 @@
 MODULE YOMDYNA
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -41,9 +41,9 @@ SAVE
 
 ! ----------------------------------------------------------------------
 
-INTEGER_M :: NPDVAR
-INTEGER_M :: NVDVAR
-INTEGER_M :: ND4SYS
+INTEGER(KIND=JPIM) :: NPDVAR
+INTEGER(KIND=JPIM) :: NVDVAR
+INTEGER(KIND=JPIM) :: ND4SYS
 LOGICAL :: LGWADV
 LOGICAL :: LRDBBC
 LOGICAL :: LNEWHDU

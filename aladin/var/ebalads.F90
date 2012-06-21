@@ -1,13 +1,12 @@
 SUBROUTINE EBALADS(LDADD,PNOR,KFIELD,KFLSUR,KUMP,KMSMAX,KESM0,KSPEC2,PVOR,PZ)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : ROMEGA
 USE YOMLAP   , ONLY : MYMS
 USE YEMLAP   , ONLY : NCPL4M  ,NPME   ,RLEPINM
 USE YEMGEO   , ONLY : ERPK
-
 
 !**** *BALADS*  - Selfadjoint linear balance equation (constant f)
 !                              for ALADIN
@@ -54,8 +53,6 @@ USE YEMGEO   , ONLY : ERPK
 !    Remark:   Is it OK in ALADIN to overwrite mean wind??????
 !    -------
 
-
-
 !     Externals.
 !     ----------
 !        None
@@ -75,61 +72,55 @@ USE YEMGEO   , ONLY : ERPK
 !        Original : 97-06-27
 !        Modified : 97-11-13 A. Horanyi  phasing with ARPEGE
 !        Modified : 98-11-21 R. El Khatib set BACK NCPLM, NPME as global adresses
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLSUR 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMSMAX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSPEC2 
+LOGICAL           ,INTENT(IN)    :: LDADD 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNOR 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELD 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KUMP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KESM0(0:KMSMAX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVOR(KFLSUR,KSPEC2) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZ(KFLSUR,KSPEC2) 
+INTEGER(KIND=JPIM) :: IM, INM, JF, JMLOC, JN, JNM
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFIELD
-INTEGER_M :: KFLSUR
-INTEGER_M :: KMSMAX
-INTEGER_M :: KSPEC2
-INTEGER_M :: KUMP
-
-
-LOGICAL LDADD
-REAL_B :: PNOR
-REAL_B :: PVOR(KFLSUR,KSPEC2),PZ(KFLSUR,KSPEC2)
-INTEGER_M :: KESM0(0:KMSMAX)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IM, INM, JF, JMLOC, JN, JNM
-
-!     LOCAL REAL SCALARS
-REAL_B :: RCCOR
+REAL(KIND=JPRB) :: Z_RCCOR
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -----------------------------------------------------------------
 
 !*    1. SOLVE LINEAR BALANCE EQUATION.
 !        ------------------------------
 
+IF (LHOOK) CALL DR_HOOK('EBALADS',0,ZHOOK_HANDLE)
 DO JF=1,KFIELD
   IF (.NOT.LDADD) THEN
     DO JNM=1,KSPEC2
-      PZ(JF,JNM)=_ZERO_
+      PZ(JF,JNM)=0.0_JPRB
     ENDDO
   ENDIF
 
 !      The mean is always zero
 
-
-  PZ(JF,KESM0(0))=_ZERO_
+  PZ(JF,KESM0(0))=0.0_JPRB
 
 !      Balance vorticity (s-1) ---> geopotential height (m)
 
-
-  RCCOR=_TWO_*ROMEGA*ERPK
+  Z_RCCOR=2.0_JPRB*ROMEGA*ERPK
 
   DO JMLOC=1,KUMP
     IM=MYMS(JMLOC)
     DO JN=0,NCPL4M(IM)-1
       INM=KESM0(IM)+JN
-      PZ(JF,INM)=PZ(JF,INM)+RCCOR*RLEPINM(NPME(IM)+JN/4)*PVOR(JF,INM)*PNOR
+      PZ(JF,INM)=PZ(JF,INM)+Z_RCCOR*RLEPINM(NPME(IM)+JN/4)*PVOR(JF,INM)*PNOR
     ENDDO
   ENDDO
 
 ENDDO
-RETURN
+IF (LHOOK) CALL DR_HOOK('EBALADS',1,ZHOOK_HANDLE)
 END SUBROUTINE EBALADS

@@ -1,5 +1,5 @@
 MODULE DATA_FILES
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 ! Rose Munro (July 97) Filename declaration for all satellite series 
        USE PARAM_1DVAR, ONLY :JPTSERIES 
 

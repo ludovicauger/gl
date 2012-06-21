@@ -1,14 +1,15 @@
 SUBROUTINE GRIDFPOS(LDCFU,LDXFU,LDLAG)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LFPART2  ,NSTOP    ,LARPEGEF ,LALLOPR  ,NPRINTLEV
 USE YOMFPC   , ONLY : WSXI     ,WDXI     ,WSXO     ,WDXO     ,NFPDOM
 USE YOMDFPB  , ONLY : NLENHFPB ,HFPBUF   ,NSTAHFPB ,NELENHFP ,HEFPBUF  , &
-          & NESTAHFP
+ & NESTAHFP  
 USE YOMPFPB  , ONLY : NLENGFPB ,GFPBUF   ,NSTAGFPB ,NELENGFP ,GEFPBUF  , &
-          & NESTAGFP
+ & NESTAGFP  
 USE YOMPHY   , ONLY : LMPHYS
 USE PTRGP0   , ONLY : MQLINU0  ,MWRENU0
 USE YOMFPG   , ONLY : LFPOSHOR, LFPEZO
@@ -80,32 +81,43 @@ USE YOMFPDIM , ONLY : NFPBFIN  ,NFPBFOUT
 !    R. El Khatib : 01-08-07 Pruning options
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
-LOGICAL, INTENT(IN) :: LDLAG, LDCFU, LDXFU
+LOGICAL           ,INTENT(IN)    :: LDCFU 
+LOGICAL           ,INTENT(IN)    :: LDXFU 
+LOGICAL           ,INTENT(IN)    :: LDLAG 
+CHARACTER (LEN = 9) ::  CLCONF
+CHARACTER (LEN = 1) ::  CLIOCONF
 
-CHARACTER*9 CLCONF
-CHARACTER*1 CLIOCONF
+INTEGER(KIND=JPIM) :: JF, JD, JU, JV, IUCOD, IVCOD
 
-INTEGER_M :: JF, JD, JU, JV, IUCOD, IVCOD
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLBEFORE              ! =.T. before in-line post-processing
 LOGICAL :: LLXFU, LLPHY          ! To save model data before post-processing
 LOGICAL :: LLTRAJSAVE, LLTRAJSAVE_CST, LLTRAJSAVE_SLAG, LLTRAJSAVE_PHYS
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "fpmodcfu.intfb.h"
+#include "fpmodxfu.intfb.h"
+#include "maxgpfv.intfb.h"
+#include "pregpfpos.intfb.h"
+#include "scan2h.intfb.h"
+#include "sufpsc2b.intfb.h"
+#include "wrhfp.intfb.h"
+#include "wrmlfp.intfb.h"
+#include "wrmlfpl.intfb.h"
 
 !-----------------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('GRIDFPOS',0,ZHOOK_HANDLE)
 IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
 
   LLPHY=.TRUE.
 ! Auxilary buffer can contain physical surface fields or instantaneous fluxes :
   LLXFU=LDXFU.OR.(NFPVT0 > 0)
-
 
 !*       1. SAVE MODEL GRID-POINT DATA AND PACK CURRENT DATA
 !           ------------------------------------------------
@@ -123,7 +135,6 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
     CALL PREGPFPOS(LLBEFORE,LLPHY,LLXFU,LDCFU)
   ENDIF
 
-
 !*       2. MODIFY PRECIPITATIONS FIELDS
 !           ----------------------------
 
@@ -136,14 +147,13 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
     ENDIF
   ENDIF
 
-
 !*       3. COMPUTE MAX. VALUES RELATED TO SOIL MOISTURE
 !           --------------------------------------------
 
 !*       3.1 COMPUTE INPUT MAX. VALUES RELATED TO SOIL MOISTURE
 
-  WSXI=_ONE_
-  WDXI=_ONE_
+  WSXI=1.0_JPRB
+  WDXI=1.0_JPRB
   IF (LMPHYS) THEN
     CALL MAXGPFV(MWRENU0,WSXI)
     CALL MAXGPFV(MQLINU0,WDXI)
@@ -208,7 +218,6 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
     WRITE(NULOUT,'('' NSTEP ='',I6,'' SCAN2H  '',A5)') NSTEP,CLCONF(3:7)
     CALL SCAN2H(CLCONF)
 
-
 !*       4.3 Biperiodicizations
 
     IF (LFPEZO) THEN
@@ -226,7 +235,6 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
     CALL GSTATS(1938,1)
 
   ENDIF
-
 
 !*       5. PERFORM POST-PROCESSING ON MAIN FIELDS
 !           --------------------------------------
@@ -357,5 +365,5 @@ ENDIF
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 9991 FORMAT(1X,'ARRAY ',A10,' DEALLOCATED ')
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('GRIDFPOS',1,ZHOOK_HANDLE)
 END SUBROUTINE GRIDFPOS

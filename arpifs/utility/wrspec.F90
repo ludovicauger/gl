@@ -12,7 +12,6 @@ SUBROUTINE WRSPEC
 !        Explicit arguments :      None.
 !        --------------------
 
-
 !        Implicit arguments :      None.
 !        --------------------
 
@@ -36,31 +35,29 @@ SUBROUTINE WRSPEC
 !        Original : 93-11-18
 !        Modified : 95-06-06 L. Isaksen - Reordering of spectral arrays
 !        Modified : 98-30-30 R. El Khatib save aladin mean wind
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LALLOPR  ,LELAM
 USE YOMDIM   , ONLY : NFLSUR   ,NSPEC2   ,NS3D     ,NS2D
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPA3SAVE ,SPA2SAVE
-USE YOMMP , ONLY : MYPROC
-
 IMPLICIT NONE
 
-!     LOCAL INTEGER SCALARS
 
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLFIRST
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 DATA LLFIRST /.TRUE./
 
 !     ------------------------------------------------------------------
 
-
 !*       3.    COPY SPECTRAL DATA
 !              ------------------
+IF (LHOOK) CALL DR_HOOK('WRSPEC',0,ZHOOK_HANDLE)
 IF (.NOT.ALLOCATED(SPA3SAVE)) THEN
   ALLOCATE (SPA3SAVE(NFLSUR,NSPEC2,NS3D))
   IF (LLFIRST.OR.LALLOPR) THEN
@@ -90,5 +87,5 @@ ENDIF
 
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('WRSPEC',1,ZHOOK_HANDLE)
 END SUBROUTINE WRSPEC

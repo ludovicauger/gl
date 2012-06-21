@@ -29,13 +29,15 @@ SUBROUTINE SQRTBAD(KDIM,PCV)
 !        Mike Fisher 2000-10-26   Jb vertical coordinate
 !        Mike Fisher 2001-12-03   Omega-equation balance operator
 !        Y.Tremolet  2002-08-05   Use control_vectors.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMJG    , ONLY : LJBENER  ,L_JBVCOORD, &
-                      &RAMENER  ,BFACT1   ,BFACT2   ,BFACT, &
-                      &LJB_NONLINEAR_BALANCE, LJB_OMEGA_BALANCE
+ & RAMENER  ,BFACT1   ,BFACT2   ,BFACT, &
+ & LJB_NONLINEAR_BALANCE, LJB_OMEGA_BALANCE  
 USE YOMSP    , ONLY : SPA3, SPA2, SPVOR, SPDIV, SPT, SP7VOR, SP7T
 USE YOMCT0   , ONLY : LELAM
 USE YEMLAP   , ONLY : NESM0
@@ -44,17 +46,25 @@ USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSMAX    ,NMSMAX   ,NSPEC2
 
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN) :: KDIM
-REAL_B, INTENT(INOUT) :: PCV(KDIM)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCV(KDIM) 
+REAL(KIND=JPRB) :: ZZP(NFLSUR,NSPEC2), ZDIV(NFLEVL,NSPEC2)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-REAL_B :: ZZP(NFLSUR,NSPEC2), ZDIV(NFLEVL,NSPEC2)
-INTEGER_M :: JI, JJ
+#include "balnonlinad.intfb.h"
+#include "balomegaad.intfb.h"
+#include "balstatad.intfb.h"
+#include "balvertiad.intfb.h"
+#include "cvaru3ad.intfb.h"
+#include "spa2cv.intfb.h"
+#include "stepoad.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !     3.    Square root of correlation operator
 !           -----------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SQRTBAD',0,ZHOOK_HANDLE)
 CALL CVARU3AD(KDIM,PCV)
 
 !     2.5   Interpolate from model levels to Jb vertical coordinate
@@ -87,5 +97,5 @@ ENDIF
 
 CALL SPA2CV(SPA3,SPA2,KDIM,PCV,0)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SQRTBAD',1,ZHOOK_HANDLE)
 END SUBROUTINE SQRTBAD

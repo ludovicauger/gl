@@ -1,7 +1,7 @@
 SUBROUTINE CASSVA (KTASK,  KANTY,  KH,     LDFLAI, LDFLAJ,&
-                  &KNLX,   KNM,    PDELTA, PDELPI, PCORMIN,&
-                  &PLAT,   PLON,   PRESS,  PSIG,   KNBPV,  KIV,&
-                  &KASELS, KOSELS, PDSELS, KNSELS, PDXMB,  KNOUT)
+ & KNLX,   KNM,    PDELTA, PDELPI, PCORMIN,&
+ & PLAT,   PLON,   PRESS,  PSIG,   KNBPV,  KIV,&
+ & KASELS, KOSELS, PDSELS, KNSELS, PDXMB,  KNOUT)  
 !----------------------------------------------------------------------------
 !  CASSVA : Selection statistique des predicteurs sur une verticale
 !  ------
@@ -80,47 +80,62 @@ SUBROUTINE CASSVA (KTASK,  KANTY,  KH,     LDFLAI, LDFLAJ,&
 
 !  MODIFICATIONS:   VC 03/92, PM 01/93, VC 10/93, Ph.C 04/96
 !  -------------    FT 11/00  CMAFOC --> ODB
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !---------------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE QAPAVU   , ONLY : JPNVX    ,JPNVY    ,JPNINV
 USE QAPABL   , ONLY : JPNPM    ,JPKZMA
 USE PARDIMO  , ONLY : JPNOTP
 
-
 IMPLICIT NONE
 
 !     EXTERNAL INTEGER FUNCTIONS
-INTEGER_M, EXTERNAL :: ISMAX
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNLX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNBPV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTASK 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KANTY 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KH 
+LOGICAL           ,INTENT(IN)    :: LDFLAI(0:JPNVX) 
+LOGICAL           ,INTENT(IN)    :: LDFLAJ(0:JPNINV) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNM(KNLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELTA(JPNOTP) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELPI 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCORMIN 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESS(KNBPV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSIG(JPNVX,KNBPV) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIV 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KASELS(JPNVY,JPKZMA) 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KOSELS(JPNVY,JPKZMA) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDSELS(JPNVY,JPKZMA) 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KNSELS(JPNVY) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDXMB(JPNPM,KNLX,KNBPV) 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KNOUT 
+INTEGER(KIND=JPIM), EXTERNAL :: ISMAX
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KIV, KNOUT
+LOGICAL :: LLVERT
 
-INTEGER_M ::   KTASK, KANTY, KH, KNBPV, KNLX, KNM(KNLX)
-LOGICAL   LDFLAI(0:JPNVX), LDFLAJ(0:JPNINV)
-REAL_B ::      PDELTA(JPNOTP), PDELPI, PCORMIN
-REAL_B ::      PLAT, PLON, PRESS(KNBPV), PSIG(JPNVX,KNBPV)
+INTEGER(KIND=JPIM) :: IN
 
-INTEGER_M :: KASELS(JPNVY,JPKZMA), KOSELS(JPNVY,JPKZMA), KNSELS(JPNVY)
-REAL_B ::    PDSELS(JPNVY,JPKZMA), PDXMB(JPNPM,KNLX,KNBPV)
+REAL(KIND=JPRB) :: ZPRES
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-LOGICAL LLVERT
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IN
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZPRES
+#include "casela.intfb.h"
+#include "caspia.intfb.h"
 
 !---------------------------------------------------------------------------
 !  - 1 -  Selection des predicteurs dans une couche de pression donnee
 !         ------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CASSVA',0,ZHOOK_HANDLE)
 ZPRES  = PRESS(ISMAX(KNBPV,PRESS,1))
 LLVERT = KNBPV  /=  1
 CALL CASPIA (KANTY , LLVERT, LDFLAJ, PDELTA, PDELPI, ZPRES,&
-            &KH, KTASK, KASELS, KOSELS, PDSELS, KNSELS, IN)
+ & KH, KTASK, KASELS, KOSELS, PDSELS, KNSELS, IN)  
 
 !---------------------------------------------------------------------------
 !  - 2 -  Selection statistique des predicteurs et recuperation du second
@@ -131,11 +146,11 @@ IF ( IN == 0 ) THEN
   KNOUT = 0
 ELSE
   CALL CASELA (KTASK,  LDFLAI, KNLX,   KNM,    PCORMIN,&
-              &PLAT,   PLON,   PRESS,  PSIG,   KNBPV,  KIV ,&
-              &KASELS, KOSELS, PDSELS, KNSELS,&
-              &PDXMB,  IN,     KNOUT)
+   & PLAT,   PLON,   PRESS,  PSIG,   KNBPV,  KIV ,&
+   & KASELS, KOSELS, PDSELS, KNSELS,&
+   & PDXMB,  IN,     KNOUT)  
 ENDIF
 
 !---------------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CASSVA',1,ZHOOK_HANDLE)
 END SUBROUTINE CASSVA

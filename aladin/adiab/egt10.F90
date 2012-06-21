@@ -33,42 +33,34 @@ SUBROUTINE EGT10(KPROMA,KGT1,KFGPUA,PGT1)
 !        Original : June 1996
 !     ------------------------------------------------------------------
 
-
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFGPUA
-INTEGER_M :: KGT1
-INTEGER_M :: KPROMA
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGT1 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFGPUA 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGT1(KPROMA,KGT1+KFGPUA) 
 !     DUMMY REAL ARRAY
-REAL_B :: PGT1(KPROMA,KGT1+KFGPUA)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IGT1D, JLEV, JROF
-
+INTEGER(KIND=JPIM) :: IGT1D, JLEV, JROF
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-
 
 !     1. Fill by zero.
 !     ----------------
 
+IF (LHOOK) CALL DR_HOOK('EGT10',0,ZHOOK_HANDLE)
 IGT1D = KGT1 + KFGPUA
 DO JROF = 1, KPROMA
   DO JLEV = 1, IGT1D
-    PGT1(JROF,JLEV) = _ZERO_
+    PGT1(JROF,JLEV) = 0.0_JPRB
   ENDDO
 ENDDO
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('EGT10',1,ZHOOK_HANDLE)
 END SUBROUTINE EGT10
-
-
 

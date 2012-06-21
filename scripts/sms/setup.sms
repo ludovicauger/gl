@@ -23,6 +23,7 @@ METAPS
 %include <qsub.h>
 # QSUB -lT 200
 # QSUB -lM 50Mb
+%include <step1.h>
 
 %include <config.h>
 %include <rcp.h>
@@ -47,12 +48,12 @@ METAPS
 [[ -d $LOGS ]] || (umask 022 ; mkdir -p -m 755 $LOGS)
 [[ -d $WORK ]] || (umask 022 ; mkdir -p -m 755 $WORK)
 
+[[ -d $DATA/ifs ]] || (umask 022 ; mkdir -p -m 755 $DATA/ifs)
 if [[ $FSFAMILY = /an ]] ; then
   [[ -d $DATA/an  ]] || (umask 022 ; mkdir -p -m 755 $DATA/an )
   [[ -d $DATA/sat ]] || (umask 022 ; mkdir -p -m 755 $DATA/sat)
   [[ -d $DATA/scat ]] || (umask 022 ; mkdir -p -m 755 $DATA/scat)
   [[ -d $DATA/sst ]] || (umask 022 ; mkdir -p -m 755 $DATA/sst)
-  [[ -d $DATA/ifs ]] || (umask 022 ; mkdir -p -m 755 $DATA/ifs)
 fi
 
 WAMRESOL=${WAMRESOL:-""}
@@ -74,3 +75,4 @@ fi
 [[ -d $BINS/$FSFAMILY ]] || (umask 022 ; mkdir -p -m 755 $BINS/$FSFAMILY)
 
 %include <endt.h>
+%include <step2.h>

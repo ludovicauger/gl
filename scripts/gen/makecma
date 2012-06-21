@@ -1,5 +1,5 @@
 :
-#makecma        version:  20010911
+#makecma        version:  20030806
 set -euxv
 
 #=======================================================================
@@ -80,14 +80,18 @@ fi
 
 #=======================================================================
 #   Virtual PE settings 
+#   VNPROC = no. of PEs of analysis job
+#   NPROC  = no. of PEs of makecma job
 #=======================================================================
 
 set -a
 
 IS_VIRTUAL=0
 FORCED_VIRTUAL=0
+NPROC=$NPES
+NPROCA=$NPES
+NPROCB=1
 
-VNPROCB=$NPROCB
 if [[ $mode = full ]] ; then
   FORCED_VIRTUAL=1
   VNPROC=$NPES_AN
@@ -95,21 +99,21 @@ elif [[ $mode = sv ]] ; then
   FORCED_VIRTUAL=1
   VNPROC=$NPES_SV
 else
-  NPROCA=$NPES
-  NPROCB=1
-  VNPROC=$((NPROCA*NPROCB))
-  NPROC=$((NPROCA*NPROCB))
+  VNPROC=$NPES
 fi
 
 if [[ $FORCED_VIRTUAL = 1 || $VNPROC -gt $NPROC ]] ; then
   IS_VIRTUAL=1
   FORCED_VIRTUAL=1
 fi
-
 set +a
 
+kproc=$VNPROC
+. kproctoab
+export VNPROCA=$ka
+export VNPROCB=$kb
+
 if [[ $IS_VIRTUAL = 1  &&  $mode != snow ]] ; then
-  VNPROCA=$((VNPROC / VNPROCB))
   cat > $WDIR/is_virtual <<EOF
     set -a
     IS_VIRTUAL=$IS_VIRTUAL
@@ -120,14 +124,6 @@ if [[ $IS_VIRTUAL = 1  &&  $mode != snow ]] ; then
     set +a
 EOF
   . $WDIR/is_virtual
-fi
-
-if [[ $IS_VIRTUAL = 1 ]] ; then
-  set -a
-  NPROCA=$NPES
-  NPROCB=1
-  NPROC=$((NPROCA * NPROCB))
-  set +a
 fi
 
 #=======================================================================
@@ -141,7 +137,7 @@ iodef="-r 4m -w 4m -p 4m -e 4m"
 
 if [[ ${MRFSDIR:-no} = no ]] ; then
   mkdir scr.$$
-  iodir=${PWD}/scr.$$
+  iodir=$(pwd)/scr.$$
   echo "*NOT* running in MRFS"
 else
   export PARALLEL_SYNCREAD=0
@@ -195,11 +191,7 @@ fi
 
 #-- CMA floating point checks (from cy19r2)
 export CMAFLP_CHECK=2             # Check CMA, but only when writing out
-if [[ $SCHOST = vpp5000 ]] ; then
-  export CMAFLP_CHECK_TINY=0
-else
-  export CMAFLP_CHECK_TINY=1
-fi
+export CMAFLP_CHECK_TINY=1
 export CMAFLP_CHECK_NAN=1
 export CMAFLP_CHECK_INF=1
 
@@ -216,7 +208,7 @@ fi
 abort=no
 run_parallel ${BINS}/an/abobsproc 2\>stderr.lst  ||  abort=yes
 
-cat stderr.lst
+[[ -f stderr.lst ]] && cat stderr.lst
 
 procid=1
 while [[ $procid -le $NPES ]]
@@ -241,6 +233,14 @@ else
   ls -RLltra ${MRFSDIR}
   df -k ${MRFSDIR}
 fi
+
+#-- due to a "feature" introduced semi-accidentally, you actually need
+#   if you don't want to get stuck in feedback 
+#   (the ODB_REPRODUCIBLE_SEQNO=2 is only needed to enforce the same
+#    sequence numbers in control (MKCMARPL=false) and MKCMARPL=true,
+#    but experience has now shown that feedback would then (in MKCMARPL=false)
+#    get stuck .. so a bit catch-22 ;-)
+export ODB_REPRODUCIBLE_SEQNO=0
 
 if [[ $abort = no ]] ; then
   if [[ $mode = full || $mode = sv ]] ; then
@@ -269,9 +269,9 @@ if [[ $abort = no ]] ; then
      else
        # We need to copy the result from the master-PE only
        if [[ $mode = full ]] ; then
-         fcp $iodir/tmpbufr.1   $WDIR/bufr.1
+         cp $iodir/tmpbufr.1   $WDIR/bufr.1
        fi
-       fcp $iodir/tmpecma.1,1 $WDIR/ecma.1
+       cp $iodir/tmpecma.1,1 $WDIR/ecma.1
 
        cma2odb -m ECMA -n 1
      fi
@@ -283,11 +283,11 @@ fi
 if [[ $abort = yes ]] ; then
   set +e
   if [[ $CLASS = od ]] ; then
-    fcp bufr $WDIR/bufr.backup.$SMSTRYNO
-    fcp tovh $WDIR/tovh.backup.$SMSTRYNO
-    fcp scat $WDIR/scat.backup.$SMSTRYNO
-    fcp ssbt $WDIR/ssbt.backup.$SMSTRYNO
-    fcp reo3 $WDIR/reo3.backup.$SMSTRYNO
+    cp bufr $WDIR/bufr.backup.$SMSTRYNO
+    cp tovh $WDIR/tovh.backup.$SMSTRYNO
+    cp scat $WDIR/scat.backup.$SMSTRYNO
+    cp ssbt $WDIR/ssbt.backup.$SMSTRYNO
+    cp reo3 $WDIR/reo3.backup.$SMSTRYNO
   fi
 fi
 

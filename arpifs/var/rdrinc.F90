@@ -13,7 +13,6 @@ SUBROUTINE RDRINC
 !        Explicit arguments :      none
 !        --------------------
 
-
 !        Implicit arguments :      The state variables of the model
 !        --------------------
 
@@ -23,7 +22,6 @@ SUBROUTINE RDRINC
 
 !     Externals.
 !     ----------
-
 
 !     Reference.
 !     ----------
@@ -39,27 +37,29 @@ SUBROUTINE RDRINC
 !        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
 !                   96-08-01 M.Fisher    Make I/O optional
 !                   99-07-15 M.Hamrud    Remove LIORINC=true
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMSP    , ONLY : SPA3     ,SPA2
 USE YOMRINC  , ONLY : SPA3I    ,SPA2I
-
 
 IMPLICIT NONE
 
 !     ------------------------------------------------------------------
 
-
 !*       1.    COPY INCREMENT
 !              --------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('RDRINC',0,ZHOOK_HANDLE)
 SPA3(:,:,:) = SPA3I(:,:,:)
 SPA2(:,:)   = SPA2I(:,:)
 DEALLOCATE (SPA3I,SPA2I)
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('RDRINC',1,ZHOOK_HANDLE)
 END SUBROUTINE RDRINC

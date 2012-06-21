@@ -1,7 +1,7 @@
 !OPTIONS NOOPT
 SUBROUTINE allocate_msg(log_io,array_name,its_bytelen,its_size,its_shape)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMPARALLEL, ONLY : MYPROC
 USE YOMSTDIN , ONLY : NULOUT
@@ -10,11 +10,11 @@ USE YOMSTDIN , ONLY : NULOUT
 IMPLICIT NONE
 
 
-INTEGER_M, intent(in)       :: log_io
+INTEGER(KIND=JPIM), intent(in)       :: log_io
 character*(*), intent(in) :: array_name
-INTEGER_M      , intent(in) :: its_bytelen
-INTEGER_M      , intent(in) :: its_size
-INTEGER_M      , intent(in) :: its_shape(:)
+INTEGER(KIND=JPIM)      , intent(in) :: its_bytelen
+INTEGER(KIND=JPIM)      , intent(in) :: its_size
+INTEGER(KIND=JPIM)      , intent(in) :: its_shape(:)
 
 ! === END OF INTERFACE BLOCK ===
 INTERFACE
@@ -22,7 +22,7 @@ INTERFACE
 END INTERFACE
 
 character(len=1 + size(its_shape) * (12 + 3)) s
-INTEGER_M :: n, j, lt, k
+INTEGER(KIND=JPIM) :: n, j, lt, k
 character(len=8) fmt
 
 n = size(its_shape)

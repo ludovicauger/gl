@@ -33,7 +33,6 @@ SUBROUTINE SUCMA(LDINCREM,LDCANARI,KMDI)
 !**   MODIFICATIONS
 !     -------------
 
-
 !-----------------------------------------------------------------------
 
 !*
@@ -41,22 +40,21 @@ SUBROUTINE SUCMA(LDINCREM,LDCANARI,KMDI)
 !        1.             CMA DEFINITION
 !                       --------------
 
-
 !*          1.1         NEW CMA FORMAT
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
+LOGICAL                          :: LDINCREM ! Argument NOT used
+LOGICAL                          :: LDCANARI ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMDI 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KMDI
+#include "sucmaf.intfb.h"
 
-!     DUMMY LOGICAL SCALARS
-LOGICAL LDCANARI
-LOGICAL LDINCREM
-
+IF (LHOOK) CALL DR_HOOK('SUCMA',0,ZHOOK_HANDLE)
 CALL SUCMAF(LDINCREM,LDCANARI,KMDI)
 !*
 !-----------------------------------------------------------------------
@@ -64,8 +62,6 @@ CALL SUCMAF(LDINCREM,LDCANARI,KMDI)
 !        2.             RETURN
 !                       ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUCMA',1,ZHOOK_HANDLE)
 END SUBROUTINE SUCMA
-
-
 

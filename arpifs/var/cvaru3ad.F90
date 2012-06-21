@@ -15,14 +15,12 @@ SUBROUTINE CVARU3AD(KDIM,PCV)
 !     METHOD.
 !     -------
 
-
 !     EXTERNALS.
 !     ----------
 !             *STEPOAD* - div by fc errors grid-point space-adjoint
 !             *JGNRSAD* - div by fc errors spectral space-adjoint
 !             *JGCORAD* - multiplication by sqrt of correlations (multitasked)
 !             *USER_CLOCK* - timing
-
 
 !     REFERENCE.
 !     ----------
@@ -50,9 +48,11 @@ SUBROUTINE CVARU3AD(KDIM,PCV)
 !        00-01-13 C. Fischer   Gridpoint normalization in LAM
 !        00-05-15 F.Bouttier   spectral q and o3 normalization
 !        02-08-05 Y.Tremolet   Use control_vectors.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NSMAX    ,NSPEC2   ,NFLEVL   ,NUMP
 USE YOMLAP   , ONLY : MYMS     ,NASM0
@@ -67,24 +67,29 @@ USE YOM_YGFL , ONLY : YO3
 
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN) :: KDIM
-REAL_B, INTENT(IN) :: PCV(KDIM)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCV(KDIM) 
+INTEGER(KIND=JPIM) :: IDUM,IBIDON,IREP,IM,JMLOC,ILV,JLV
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTEGER_M :: IDUM,IBIDON,IREP,IM,JMLOC,ILV,JLV,ii
+#include "jgcorad.intfb.h"
+#include "jgnrs.intfb.h"
+#include "stepoad.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*    2.    SPECTRAL JG CALCULATIONS : CORRELATIONS MULTITASKED OVER M
 !           ----------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CVARU3AD',0,ZHOOK_HANDLE)
 IF(NGEOCOR == 1) THEN
   CALL JGCORAD(.TRUE.,1,NSPEC2,KDIM,PCV)
 ELSEIF(NGEOCOR == 2)THEN
   IDUM=-99
   CALL LFIOUV(IREP,NULDILA,.TRUE.,'MATDILA','UNKNOWN',.TRUE.,&
-   &.FALSE.,1,NSMAX+1,IBIDON)
+   & .FALSE.,1,NSMAX+1,IBIDON)  
   CALL LFIOUV(IREP,NULCONT,.TRUE.,'MATCONT','UNKNOWN',.TRUE.,&
-   &.FALSE.,1,NSMAX+1,IBIDON)
+   & .FALSE.,1,NSMAX+1,IBIDON)  
   CALL JGCORAD(.TRUE.,IDUM,IDUM,KDIM,PCV)
   CALL LFIFER(IREP,NULDILA,'UNKNOWN')
   CALL LFIFER(IREP,NULCONT,'UNKNOWN')
@@ -120,16 +125,16 @@ DO JMLOC=1,NUMP
   IM = MYMS(JMLOC)
   IF (IM == 0) then
     IF (LELAM) THEN
-      SPVOR (1:NFLEVL,NESM0(0)) = _ZERO_
-      SPDIV (1:NFLEVL,NESM0(0)) = _ZERO_
+      SPVOR (1:NFLEVL,NESM0(0)) = 0.0_JPRB
+      SPDIV (1:NFLEVL,NESM0(0)) = 0.0_JPRB
     ELSE
-      SPVOR (1:NFLEVL,NASM0(0)) = _ZERO_
-      SPDIV (1:NFLEVL,NASM0(0)) = _ZERO_
+      SPVOR (1:NFLEVL,NASM0(0)) = 0.0_JPRB
+      SPDIV (1:NFLEVL,NASM0(0)) = 0.0_JPRB
     ENDIF
   ENDIF
 ENDDO
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CVARU3AD',1,ZHOOK_HANDLE)
 END SUBROUTINE CVARU3AD

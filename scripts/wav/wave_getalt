@@ -1,5 +1,5 @@
 :
-#wave_getalt version:  20011016
+#wave_getalt version:  20030919
 set -euxv
 ########################################################################
 #                                                                      #
@@ -56,7 +56,7 @@ if [[ "$begindate" = "" ]] ; then
 fi
 
 period=${PERIOD:=6}
-oroot=${OROOT:=/vpp700/emos_data}
+oroot=${OROOT:=/hpcb/emos_data}
 fsoroot=${FSOROOT:=/emos}
 basever=${BASEVER:=0001}
 
@@ -69,31 +69,6 @@ elif [[ $begindate -eq $BASETIME ]] ; then
 else
   hinc=$(datediff  -h  $begindate  $BASETIME)
   wdir=$(NEWWDIR  $hinc)
-fi
-
-#=======================================================================
-#   Define dates when observation types become available in ECFS
-#=======================================================================
-
-# date when ers2 altimeter data were used in the operational analysis
-date_ers2_wave=1996050100
-# date when ers1 altimeter data can be used, as in ERA40
-date_ers1_wave=1994010100
-
-if [[ $begindate -lt  $date_ers1_wave ]] ; then
-
-  set +x
-  echo "There are no altimeter data available for this date: "${begindate}
-  set -x
-  exit 0
-fi
-
-# date of availability of unblocked bufr files for altimeter data
-date_block_wave=1996090100
-
-if [[ $begindate -lt $date_block_wave  &&  ! -f $wdir/ralt ]] ; then
-  echo "No altimeter data available for date ${begindate}"
-  exit 0
 fi
 
 #======================================================================
@@ -113,15 +88,49 @@ ln -s $DATA/$WAMRESOL/ubufglou UBUF
 ln -s $DATA/$WAMRESOL/ubufglou fort.8
 ln -s $DATA/$WAMRESOL/PARWAM   PARWAM
 
-# ====================================================================
+#=======================================================================
+#    GET STATISTICS FILE.  (If not available we will create it)
+#=======================================================================
+
+wamanlen=${WAMANLEN:=-1}
+wamfclen=${WAMFCLEN:=-1}
+
+if [[ $wamanlen -eq -1 || $wamfclen -eq -1 ]] ; then
+# coupled run
+  if [[ $BASETIME -gt $INITIME ]] ; then
+    [[ -f $WDIR/ESF ]] || cp $(NEWWDIR -$PERIOD_4D)/ESF $WDIR/ESF || :
+
+    if [[ $CLASS = od ]] ; then
+      if [[ ! -f $WDIR/ESF ]] ; then
+        ecp ec:$DHSWAVE/ESF $WDIR/ESF || true
+      fi
+    fi
+    rm -f ESF
+    ln -s $WDIR/ESF .
+  fi
+fi
+
+#=======================================================================
+# PROCESS ALTIMETER DATA
+#=======================================================================
+
+# file needed for the bufr coding of the RAV files
+cat > nl_mvn <<- EOF
+ &nl_mvn idm=4, cld='19970514000000', in_mvn=203, 106, 161, 99, 106, 161 /
+ &nl_mvn idm=4, cld='19970513180000', in_mvn=203, 106, 152, 99, 106, 152 /
+ &nl_mvn idm=4, cld='19961205180000', in_mvn=203, 105, 152, 99, 105, 152 /
+ &nl_mvn idm=4, cld='19960101180000', in_mvn=203, 104, 152, 99, 104, 152 /
+EOF
+
+#========================================================================
+#  COPY PARAMETER NAMELIST FOR PREURA TO 'PARQC' - ERS 1&2
 #
-#  COPY PARAMETER NAMELIST FOR PREURA TO 'PARQC'
-#
-cat > PARQC << EOF
+[[ -f PARQC ]] && \rm PARQC
+cat > PARQC <<- EOF
 C ----------------------------------------------------------------------
 C
-C     Quality control parameters.
-C     ---------------------------
+C     Quality control parameters (ERS-1/2).
+C     -------------------------------------
 C
   &parqc
     zroz     =   0.5,
@@ -159,63 +168,130 @@ C       zlamax    :  northern boundary
 C ----------------------------------------------------------------------
 EOF
 
-#=======================================================================
-#    GET STATISTICS FILE.  (If not available we will create it)
-#=======================================================================
+# ERS-1
+if [[ -s $wdir/ralt1 ]] ; then
+  # link to raw altimeter data
+  rm -f URA${anadate}
+  ln -s $wdir/ralt1 URA${anadate}
 
-wamanlen=${WAMANLEN:=-1}
-wamfclen=${WAMFCLEN:=-1}
+  urapre  -a uraqwf -f URA$anadate
 
-if [[ $wamanlen -eq -1 || $wamfclen -eq -1 ]] ; then
-# coupled run
-  if [[ $BASETIME -gt $INITIME ]] ; then
-    [[ -f $WDIR/ESF ]] || cp $(NEWWDIR -$PERIOD_4D)/ESF $WDIR/ESF || :
+  if [[ $CLASS = od ]] ; then
+    enderac -i RFL${anadate} -b BFL${anadate}
+    mv BFL${anadate} BFL${anadate}_1
 
-    if [[ $CLASS = od ]] ; then
-      if [[ ! -f $WDIR/ESF ]] ; then
-        ecp ec:$DHSWAVE/ESF $WDIR/ESF || true
-      fi
-    fi
-    rm -f ESF
-    ln -s $WDIR/ESF .
+    enderac -i RAV${anadate} -b BAV${anadate}
+    mv BAV${anadate} BAV${anadate}_1
   fi
+  \rm -f RAV${anadate}
+  mv RFL${anadate} RFL${anadate}_1
+  mv QCP${anadate} QCP${anadate}_1
 fi
+touch RFL${anadate}_1
+touch QCP${anadate}_1
+touch BFL${anadate}_1
+touch BAV${anadate}_1
 
-#=======================================================================
-# LINK TO RAW ALTIMETER DATA
-#=======================================================================
+# ERS-2
+if [[ -s $wdir/ralt2 ]] ; then
+  # link to raw altimeter data
+  rm -f URA${anadate}
+  ln -s $wdir/ralt2 URA${anadate}
 
-rm -f URA${anadate}
+  urapre  -a uraqwf -f URA$anadate
 
-if [[ $begindate -lt $date_block_wave ]] ; then
-  unblock $wdir/ralt URA${anadate}
-else
-  ln -s $wdir/ralt URA${anadate}
+  if [[ $CLASS = od ]] ; then
+    enderac -i RFL${anadate} -b BFL${anadate}
+    mv BFL${anadate} BFL${anadate}_2
+
+    enderac -i RAV${anadate} -b BAV${anadate}
+    mv BAV${anadate} BAV${anadate}_2
+  fi
+  \rm -f RAV${anadate}
+  mv RFL${anadate} RFL${anadate}_2
+  mv QCP${anadate} QCP${anadate}_2
 fi
+touch RFL${anadate}_2
+touch QCP${anadate}_2
+touch BFL${anadate}_2
+touch BAV${anadate}_2
 
-
-#=======================================================================
-# PROCESS ALTIMETER DATA
-#=======================================================================
-
-urapre  -a uraqwf -f URA$anadate
-
-cat > nl_mvn <<- EOF
- &nl_mvn idm=4, cld='19970514000000', in_mvn=203, 106, 161, 99, 106, 161 /
- &nl_mvn idm=4, cld='19970513180000', in_mvn=203, 106, 152, 99, 106, 152 /
- &nl_mvn idm=4, cld='19961205180000', in_mvn=203, 105, 152, 99, 105, 152 /
- &nl_mvn idm=4, cld='19960101180000', in_mvn=203, 104, 152, 99, 104, 152 /
+# ENVISAT
+#========================================================================
+#  COPY PARAMETER NAMELIST FOR PREURA TO 'PARQC' - ENVISAT
+#
+[[ -f PARQC ]] && \rm PARQC
+cat > PARQC <<- EOF
+C ----------------------------------------------------------------------
+C
+C     Quality control parameters (ENVISAT).
+C     -------------------------------------
+C
+  &parqc
+    zroz     =   0.5,
+    zspi     =   3.0,
+    zrmsf    =   2.0,
+    zrmsm    =   0.5,
+    zhsdifm  =   2.0,
+    ztmax    =   3.0,
+    zhsmin   =   0.1,
+    zhsmax   =  19.0,
+    ztp      =   0.2,
+    inmax    =  11,
+    imin     =   7,
+    zlamin   = -90.0,
+    zlamax   =  90.0
+  /
+C
+C ----------------------------------------------------------------------
+C Note that zhsmax, ztp, inmax, imin are changed for ENVISAT.
+C ----------------------------------------------------------------------
+C       zroz      :  factor for variance test
+C       zspi      :  factor for spike test
+C       zrmsf     :  factor for rmsh
+C       zrmsm     :  maximum value for rms of hs
+C       zhsdifm   :  maximum difference between two wave
+C                 :     heights before and behind a gap
+C       ztmax     :  maximum time difference in seconds.
+C       zhsmin    :  minimum waveheight
+C       zhsmax    :  maximum waveheight
+C       ztp       :  maximum peakiness allowed / or max. SD of 18Hz range
+C       inmax     :  maximum number of records taken for
+C                 :     averaging
+C       imin      :  minimum number of records taken for
+C                 :     averaging
+C       zlamin    :  southern boundary
+C       zlamax    :  northern boundary
+C ----------------------------------------------------------------------
 EOF
 
+if [[ -s $wdir/WWV ]] ; then
+  # link to raw altimeter data
+  rm -f WWV${anadate}
+  ln -s $wdir/WWV WWV${anadate}
+  urapre  -a uraqwf -f WWV${anadate}
+  \rm -f RAV${anadate}
+  mv RFL${anadate} RFL${anadate}_3
+  mv QCP${anadate} QCP${anadate}_3
+fi
+touch RFL${anadate}_3
+touch QCP${anadate}_3
+
+
+cat QCP${anadate}_1 QCP${anadate}_2 QCP${anadate}_3 > QCP${anadate}
 if [[ $CLASS = od ]] ; then
-  enderac -i RFL${anadate} -b BFL${anadate}
-  enderac -i RAV${anadate} -b BAV${anadate}
+  cat BFL${anadate}_1 BFL${anadate}_2 > BFL${anadate}
   mv BFL${anadate} $WDIR
+  cat BAV${anadate}_1 BAV${anadate}_2 > BAV${anadate}
   mv BAV${anadate} $WDIR
 fi
 
+rm  -f wave_data_blacklist
+ln  -s $XDATA/wave/blackwave  wave_data_blacklist
+[[ -f wave_data_blacklist ]]  ||  exit 1
+
 rfl4wam -d ${anadate}
-mv rfl${anadate} $WDIR/RFL$anadate
+mv rfl${anadate} $WDIR/RFL${anadate}
 
 #======================================================================
 #

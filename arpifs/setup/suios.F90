@@ -1,14 +1,15 @@
 SUBROUTINE SUIOS
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY :  CNMEXP
 USE YOMCT0B  , ONLY :  LECMWF
 USE YOMIOS   , ONLY :  CIOSPRF  ,CIOTMRF  ,CIOGUARF ,&
-            &CIOISPRF ,CIOGXTRARF, &
-            &CIOSURF  ,CIOFURF  ,CIODDHRF ,CIOXURF  ,CFRCF    ,&
-            &NPCKFGP  ,NPCKFGP5 ,NPCKFCF  ,&
-            &NPCKFXF  ,NPCKFGX
+ & CIOISPRF ,CIOGXTRARF, &
+ & CIOSURF  ,CIOFURF  ,CIODDHRF ,CIOXURF  ,CFRCF    ,&
+ & NPCKFGP  ,NPCKFGP5 ,NPCKFCF  ,&
+ & NPCKFXF  ,NPCKFGX  
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 
 #ifdef DOC
@@ -73,6 +74,7 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 !        Modified : 01-06-13 R. El Khatib Restart file name for ISP
 !        Modified : 02-06-10 D.Dent   Restart file name for fields
 !                                     which are not part of the surface workfile
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
@@ -89,6 +91,10 @@ IMPLICIT NONE
 
 !        1.1.1 Set implicit default values
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "posnam.intfb.h"
+IF (LHOOK) CALL DR_HOOK('SUIOS',0,ZHOOK_HANDLE)
 CFRCF    = 'rcf'
 CIOTMRF  = 'tmrf'
 CIOGUARF = 'guarf'
@@ -108,7 +114,6 @@ NPCKFGX  = 1
 
 !        1.1.2 Modify default values according to LECMWF
 
-
 IF (LECMWF) THEN
 ELSE
   CFRCF   = 'RFILE'//CNMEXP(1:4)
@@ -120,21 +125,20 @@ ELSE
   CIOISPRF= 'RFISP'//CNMEXP(1:4)
 ENDIF
 
-
 !*       1.2   READ NAMELIST.
 CALL POSNAM(NULNAM,'NAMIOS')
 READ(NULNAM,NAMIOS)
 
 WRITE(NULOUT,'('' SUIOS PRINTS '')')
 WRITE(NULOUT,'('' NPCKFGP = '',I2,&
-              &'' NPCKFGP5= '',I2 )')&
-   &NPCKFGP,NPCKFGP5
+ & '' NPCKFGP5= '',I2 )')&
+ & NPCKFGP,NPCKFGP5  
 WRITE(NULOUT,'('' NPCKFCF = '',I2,&
-              &'' NPCKFXF = '',I2,&
-              &'' NPCKFGX = '',I2 )')&
-   &NPCKFCF,NPCKFXF,NPCKFGX
+ & '' NPCKFXF = '',I2,&
+ & '' NPCKFGX = '',I2 )')&
+ & NPCKFCF,NPCKFXF,NPCKFGX  
 
 ! -------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUIOS',1,ZHOOK_HANDLE)
 END SUBROUTINE SUIOS

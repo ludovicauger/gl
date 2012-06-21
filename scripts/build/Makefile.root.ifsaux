@@ -1,0 +1,15 @@
+CCPATHIFS     := $(CCRD)/ifs
+CCPATHIFSAUX  := $(CCRD)/ifsaux
+
+CCEXCLUDE     := arpege build mpe ddh export fa grib_mf ioassign lfi \
+memory_manager misc model_io mrfstools newbufrio not_used pcma svipc newcmaio minim/not_used
+
+CCEXCLUDE_FILES := ctcab.F ctonb.F expand21.s expand31.s expand41.s pack21.s \
+pack31.s pack41.s getcwd.c n_precision.c
+
+VPATH         := $(CCPATHIFSAUX)/module $(CCPATHIFSAUX)/include \
+$(CCPATHIFSAUX)/support $(CCPATHIFSAUX)/utilities $(CCPATHIFS)/common \
+$(CCPATHIFSAUX)/grib_io/include $(CCPATHIFSAUX)/utilities/include 
+
+PRECOMVPATH = $(FMODROOT)/$(CYCLE)/ifsaux
+

@@ -1,7 +1,7 @@
 SUBROUTINE swapoutdb(cdname, kpoolno, LLsave)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 implicit none
-INTEGER_M, intent(in) :: kpoolno
+INTEGER(KIND=JPIM), intent(in) :: kpoolno
 character(len=*), intent(in) :: cdname
 logical, intent(in) :: LLsave
 END SUBROUTINE swapoutdb

@@ -1,7 +1,7 @@
 SUBROUTINE SUCACLIADM(KDEB2,KFIN,KGP,KFIRST,PFIELD)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NDGLG    ,NDLON
@@ -61,37 +61,35 @@ USE YOMRIP   , ONLY : NINDAT
 !        Modified : R. El Khatib 95-09-12 (LELAM case)
 !        Modified : B. Urban 97-02-20 (merging with CALCLI)
 !        Modified : R. El Khatib 97-12-02 (from SUGRCLIASM)
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGP 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KDEB2 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KFIN 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFIRST 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFIELD(NGPTOT,KGP) 
+REAL(KIND=JPRB) :: ZFIELDBUF(NGPTOTG)
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KDEB2
-INTEGER_M :: KFIN
-INTEGER_M :: KFIRST
-INTEGER_M :: KGP
+INTEGER(KIND=JPIM) :: IDATE(11,2),ILONMOI(12),IFILE(2), IDENT(2)
+REAL(KIND=JPRB) :: ZRREF(NDLON*(NDGLG+2),NVCLIX),ZRREF2(NDLON*(NDGLG+2),NVCLIX)
+LOGICAL :: LLEX(2)
+CHARACTER (LEN = 13) ::  CLCLIM(2)
 
+INTEGER(KIND=JPIM) :: IAN, ICL, ID, IDATEX, IFIELD, IFILEX, IINDEX,&
+ & IJOU, IL, IMIL, IMOI, IMOI2, INDEX, INUM, &
+ & IREP, IROF, J, JF, JGL, JLON, JV  
 
+REAL(KIND=JPRB) :: ZRSIL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-REAL_B,INTENT(OUT) :: PFIELD(NGPTOT,KGP)
-
-REAL_B :: ZFIELDBUF(NGPTOTG)
-
-INTEGER_M :: IDATE(11,2),ILONMOI(12),IFILE(2), IDENT(2)
-REAL_B :: ZRREF(NDLON*(NDGLG+2),NVCLIX),ZRREF2(NDLON*(NDGLG+2),NVCLIX)
-LOGICAL LLEX(2)
-CHARACTER*13 CLCLIM(2)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IAN, ICL, ID, IDATEX, IFIELD, IFILEX, IINDEX,&
-             &IJOU, IL, IMIL, IMOI, IMOI2, INDEX, INUM, &
-             &IREP, IROF, J, JF, JGL, JLON, JV
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZRSIL
-
+#include "abor1.intfb.h"
+#include "disgrid.intfb.h"
+#include "openfa.intfb.h"
+#include "rdgpfa.intfb.h"
 
 #include "fcttim.h"
 
@@ -99,6 +97,7 @@ REAL_B :: ZRSIL
 !*      1.  INITIALISATIIONS.
 !           ----------------
 
+IF (LHOOK) CALL DR_HOOK('SUCACLIADM',0,ZHOOK_HANDLE)
 INUM=0
 IFIELD=KFIRST-1
 
@@ -204,8 +203,8 @@ IF (LLEX(1).OR.LLEX(2)) THEN   ! LLEX(1).OR.LLEX(2)
         IDATE(J,2)=IDATEX
       ENDDO
       WRITE(NULOUT,&
-       &'(''   --> INTERPOLATION TEMPORELLE CLIMATOLOGIES;'',&
-       &'' ATTENTION FICHIERS CLIM INVERSES'',/)')
+       & '(''   --> INTERPOLATION TEMPORELLE CLIMATOLOGIES;'',&
+       & '' ATTENTION FICHIERS CLIM INVERSES'',/)')  
 
       ICL=2
     ELSE
@@ -233,9 +232,9 @@ IF (LLEX(1).OR.LLEX(2)) THEN   ! LLEX(1).OR.LLEX(2)
           INUM=INUM+1
           IF (INUM <= MAXFIELD) THEN
             IF (NAGDIO(1,INUM) == MYPROC) THEN
-              CALL RDGPFA(IFILE(1),CVCLIX(JV),KDEB2,KFIN,INDEX &
-               &,ZFIELDBUF,JV,0,NFLDPTP(IFIELD),'CLIMATE'&
-               &,'VCLIX',.TRUE.)           
+              CALL RDGPFA(IFILE(1),CVCLIX(JV),KDEB2,KFIN,INDEX,&
+               & ZFIELDBUF,JV,0,NFLDPTP(IFIELD),'CLIMATE',&
+               & 'VCLIX',.TRUE.)             
               CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
               PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
             ENDIF
@@ -253,7 +252,7 @@ IF (LLEX(1).OR.LLEX(2)) THEN   ! LLEX(1).OR.LLEX(2)
       ELSE
         IL=ILONMOI(IDATE(2,2))
       ENDIF
-      ZRSIL=_ONE_/REAL(IL,JPRB)
+      ZRSIL=1.0_JPRB/REAL(IL,JPRB)
 
       DO JV=1,NVCLIX
         IFIELD=IFIELD+1
@@ -263,22 +262,22 @@ IF (LLEX(1).OR.LLEX(2)) THEN   ! LLEX(1).OR.LLEX(2)
           IF (INUM <= MAXFIELD) THEN
             IF (NAGDIO(1,INUM) == MYPROC) THEN
               CALL FACILE(IREP,IFILE(1),CVCLIX(JV)(1:4),0,&
-               &CVCLIX(JV)(5:),ZRREF (1,JV),.FALSE.)
+               & CVCLIX(JV)(5:),ZRREF (1,JV),.FALSE.)  
               CALL FACILE(IREP,IFILE(2),CVCLIX(JV)(1:4),0,&
-               &CVCLIX(JV)(5:),ZRREF2(1,JV),.FALSE.)
+               & CVCLIX(JV)(5:),ZRREF2(1,JV),.FALSE.)  
               IROF=1
               DO JGL=KDEB2,KFIN
                 DO JLON=1,NLOENG(JGL)
                   ZFIELDBUF(IROF)=&
-                   &(REAL(IL-ID,JPRB)*ZRREF(INDEX+JLON,JV)+&
-                   &REAL(ID,JPRB)*ZRREF2(INDEX+JLON,JV))*ZRSIL
+                   & (REAL(IL-ID,JPRB)*ZRREF(INDEX+JLON,JV)+&
+                   & REAL(ID,JPRB)*ZRREF2(INDEX+JLON,JV))*ZRSIL  
                   IROF=IROF+1
                 ENDDO
                 INDEX=INDEX+NLOENG(JGL)
               ENDDO
               WRITE(NULOUT,'(2X,A,'' READ FROM CLIMATE FILE'',&
-               &'' INTO VCLIX '',I2.2,1X,I3.3)')&
-               &CVCLIX(JV),JV,NFLDPTP(IFIELD)
+               & '' INTO VCLIX '',I2.2,1X,I3.3)')&
+               & CVCLIX(JV),JV,NFLDPTP(IFIELD)  
               CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
               PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
             ENDIF
@@ -300,7 +299,7 @@ IF (LLEX(1).OR.LLEX(2)) THEN   ! LLEX(1).OR.LLEX(2)
         INUM=INUM+1
         IF (INUM <= MAXFIELD) THEN
           IF (NAGDIO(1,INUM) == MYPROC) THEN
-            ZFIELDBUF(:)=_ZERO_
+            ZFIELDBUF(:)=0.0_JPRB
             CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
             PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
           ENDIF
@@ -348,12 +347,12 @@ IF (LLEX(1).OR.LLEX(2)) THEN   ! LLEX(1).OR.LLEX(2)
 ELSE
 
 !   pas de fichier clim present
-  WRITE(NULOUT,'(''   ATTENTION: PAS DE CLIM DE SURFACE !!!'',/)')
+  WRITE(NULOUT,'(''   ATTENTION: PAS DE CLIM DE SURFACE !'',/)')
   ICL=0
   LCLIM=.FALSE.
 
 ENDIF   ! LLEX(1).OR.LLEX(2)
 
 !     ------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUCACLIADM',1,ZHOOK_HANDLE)
 END SUBROUTINE SUCACLIADM

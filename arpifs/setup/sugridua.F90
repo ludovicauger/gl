@@ -1,6 +1,7 @@
 SUBROUTINE SUGRIDUA(KFILE)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMGEM   , ONLY : NGPTOT
@@ -55,31 +56,34 @@ USE YOMGFL   , ONLY : GFL
 !        R. El Khatib 98-12-15 Fully rewritten
 !        P.Smolikova 02-09-30 : Interface to INI2SCAN2M for d4 in NH
 !        R. El Khatib 03-08-06 gfl.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !------------------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFILE 
+INTEGER(KIND=JPIM) :: JGFL, IGFL, JLEV, IOFF, JKGLO, IBL, IST, IEND, IGGP, JROF
 
-INTEGER_M, INTENT(IN) :: KFILE
+INTEGER(KIND=JPIM) :: IGPFIELDS  ! max number of fields*levels to read from file
 
-INTEGER_M :: JGFL, IGFL, JLEV, IOFF, JKGLO, IBL, IST, IEND, IGGP, JROF
-
-INTEGER_M :: IGPFIELDS  ! max number of fields*levels to read from file
-
-INTEGER_M, ALLOCATABLE :: ILEV(:)           ! fields levels
+INTEGER(KIND=JPIM), ALLOCATABLE :: ILEV(:)           ! fields levels
 
 CHARACTER(LEN=4),  ALLOCATABLE :: CLPREF(:) ! fields name prefix
 CHARACTER(LEN=12), ALLOCATABLE :: CLSUFF(:) ! fields name suffix
 
-REAL_B, ALLOCATABLE :: ZGPFIELDS(:,:)       ! data fields to be read from file
+REAL(KIND=JPRB), ALLOCATABLE :: ZGPFIELDS(:,:)       ! data fields to be read from file
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "rdpxfa.intfb.h"
 
 !------------------------------------------------------------------------------
 
 !        1.    SETUP DESCRIPTORS ARRAYS
 !              ------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUGRIDUA',0,ZHOOK_HANDLE)
 IGPFIELDS=YGFL%NUMGPFLDS*NFLEVG
 ALLOCATE(CLPREF(IGPFIELDS),ILEV(IGPFIELDS),CLSUFF(IGPFIELDS))
 
@@ -87,23 +91,22 @@ IGFL=0
 IGGP=0
 DO JGFL=1,YGFL%NUMFLDS
   SELECT CASE (YGFLC(JGFL)%LGP)
+  CASE(.TRUE.)
+    IGGP=IGGP+1
+    SELECT CASE (YGFLC(JGFL)%LREQIN)
     CASE(.TRUE.)
-      IGGP=IGGP+1
-      SELECT CASE (YGFLC(JGFL)%LREQIN)
-        CASE(.TRUE.)
-          IGFL=IGFL+1
-          IF (IGFL > YGFL%NUMGPFLDS) CALL ABOR1('SUGRIDUA : ERROR IGFL')
-          IOFF=(IGFL-1)*NFLEVG 
-          DO JLEV=1,NFLEVG
-            CLPREF(IOFF+JLEV)='S   '
-            ILEV(IOFF+JLEV)=JLEV
-            CLSUFF(IOFF+JLEV)=YGFLC(JGFL)%CNAME(1:12)
-          ENDDO
-      END SELECT
+      IGFL=IGFL+1
+      IF (IGFL > YGFL%NUMGPFLDS) CALL ABOR1('SUGRIDUA : ERROR IGFL')
+      IOFF=(IGFL-1)*NFLEVG 
+      DO JLEV=1,NFLEVG
+        CLPREF(IOFF+JLEV)='S   '
+        ILEV(IOFF+JLEV)=JLEV
+        CLSUFF(IOFF+JLEV)=YGFLC(JGFL)%CNAME(1:12)
+      ENDDO
+    END SELECT
   END SELECT
 ENDDO
 IF (IGGP /= YGFL%NUMGPFLDS) CALL ABOR1('SUGRIDUA : ERROR IGGP')
-
 
 !        2.    READ AND DISTRIBUTE GRID-POINT FIELDS
 !              -------------------------------------
@@ -112,7 +115,6 @@ IGGP=IGFL*NFLEVG
 ALLOCATE(ZGPFIELDS(NGPTOT,IGGP))
 CALL RDPXFA(ZGPFIELDS,CLPREF,ILEV,CLSUFF,IGGP,KFILE)
 DEALLOCATE(CLPREF,ILEV,CLSUFF)
-
 
 !        3.    COPY GRIDPOINT FIELDS TO BUFFER
 !              -------------------------------
@@ -124,28 +126,29 @@ DO JKGLO=1,NGPTOT,NPROMA
   IGFL=0
   DO JGFL=1,YGFL%NUMFLDS
     SELECT CASE (YGFLC(JGFL)%LGP)
+    CASE(.TRUE.)
+      SELECT CASE (YGFLC(JGFL)%LREQIN)
       CASE(.TRUE.)
-        SELECT CASE (YGFLC(JGFL)%LREQIN)
-          CASE(.TRUE.)
-            IGFL=IGFL+1
-            IOFF=(IGFL-1)*NFLEVG 
-            DO JLEV=1,NFLEVG
-              DO JROF=IST,IEND
-                GFL(JROF,JLEV,YGFLC(JGFL)%MP,IBL)=ZGPFIELDS(JROF+JKGLO-1,IOFF+JLEV)
-              ENDDO
-            ENDDO
-          CASE DEFAULT
-            DO JLEV=1,NFLEVG
-              DO JROF=IST,IEND
-                GFL(JROF,JLEV,YGFLC(JGFL)%MP,IBL)=_ZERO_
-              ENDDO
-            ENDDO
-        END SELECT
+        IGFL=IGFL+1
+        IOFF=(IGFL-1)*NFLEVG 
+        DO JLEV=1,NFLEVG
+          DO JROF=IST,IEND
+            GFL(JROF,JLEV,YGFLC(JGFL)%MP,IBL)=ZGPFIELDS(JROF+JKGLO-1,IOFF+JLEV)
+          ENDDO
+        ENDDO
+      CASE DEFAULT
+        DO JLEV=1,NFLEVG
+          DO JROF=IST,IEND
+            GFL(JROF,JLEV,YGFLC(JGFL)%MP,IBL)=0.0_JPRB
+          ENDDO
+        ENDDO
+      END SELECT
     END SELECT
   ENDDO
 ENDDO
 
 DEALLOCATE(ZGPFIELDS)
+IF (LHOOK) CALL DR_HOOK('SUGRIDUA',1,ZHOOK_HANDLE)
 
 !------------------------------------------------------------------------------
 

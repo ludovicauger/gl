@@ -1,7 +1,6 @@
 MODULE YOMTLEVOL
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -14,7 +13,7 @@ SAVE
 
 !    LTLEVOL  : switch for TL evolution run
 
-LOGICAL LTLEVOL
+LOGICAL :: LTLEVOL
 
 !   ----------------------------------------------------------------
 END MODULE YOMTLEVOL

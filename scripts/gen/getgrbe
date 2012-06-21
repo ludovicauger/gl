@@ -1,5 +1,5 @@
 :
-#getgrbe       version:  20001012
+#getgrbe       version:  20031120
 set -euxv
 
 #=======================================================================
@@ -24,7 +24,7 @@ set -euxv
 #                   -l ltype   - default 'ml'
 #                   -v lev     - default $LEVELS
 #                   -s step    - default $PERIOD
-#                   -p params  - default "u/v/gh/t/vo/q/o3/lnsp"
+#                   -p params  - default "u/v/gh/t/vo/q/r/o3/lnsp"
 #                   -m missing - default "fail" (fail if fields are missing)
 #                                or "allowed" (continue if fields are missing)
 #                   -o outfile - output error file (default errgrib)
@@ -47,9 +47,9 @@ ltype=ml
 lev=$LEVELS
 step=$PERIOD
 if [[ $LOZONE = true ]] ; then
-  params="u/v/gh/t/vo/q/o3/lnsp"
+  params="u/v/gh/t/vo/q/r/o3/lnsp"
 else
-  params="u/v/gh/t/vo/q/lnsp"
+  params="u/v/gh/t/vo/q/r/lnsp"
 fi
 missing=fail
 outfile=errgrib
@@ -104,7 +104,10 @@ fi
 #  Re Initialization needed for BC-project
 #=======================================================================
 
-[[ $REINITIALIZE = true ]] && expver=$REINIEXPVER
+if [[ $REINITIALIZE = true ]] ; then
+  expver=$REINIEXPVER
+  stream=$REINISTREAM
+fi
 
 #=======================================================================
 #   Extract error fields from MARS
@@ -130,10 +133,34 @@ mars  <<EOF
     target="out_ua".
 EOF
 
+if [[ $FAMILY = */make*  &&  $ltype = ml ]] ; then
+  mars  <<EOF
+    read,
+      source="out_ua",param=r,level=1,expect=any,target="_rh1".
+EOF
+
+  [[ -s _rh1 ]]  &&  touch  $WDIR/ini_rh
+fi
+
 if [[ $LATOVS = true ]] ; then
   channelt="1/2/3/4/5/6/7/8/9/10/11/12/13/14/15/22/23/24/25/26/27"
   channelat="/28/29/30/31/32/33/34/35/36/37/38/39/40/41/42/43/44/45/46/47"
-  channels=$channelt$channelat
+  slash='/'
+else
+  channelt=""
+  channelat=""
+  slash=""
+fi
+
+if [[ $LSSMI = .true. ]] ; then
+  channelssmi="48/49/50/51/52/53/54"
+else
+  channelssmi=""
+  slash=""
+fi
+
+if [[ $LATOVS = true  ||  $LSSMI = .true. ]] ; then
+  channels=${channelt}${channelat}${slash}${channelssmi}
 
   mars  <<EOF
     retrieve,
@@ -146,16 +173,15 @@ EOF
  
   cat out_ua out_rad > $outfile
 
-  if [[ $FAMILY = */make/* ]] ; then
+  if [[ $FAMILY = */make* ]] ; then
     mars  <<EOF
-      retrieve,
-        stream=$stream,
-        class=$class,expver=$expver,date=$date,time=$hour,step=$step,
-        levtype=sfc,channel=9,level=off,repres=gg,type=$type,
-        param=194,expect=any,target="channel9".
+      read,
+        source="out_rad",param=194,channel=9,expect=any,
+        target="channel9".
 EOF
 
     [[ -s channel9 ]]  &&  touch  $WDIR/ini_channel9
+    echo "after channel9"
   fi
 else
   mv out_ua $outfile

@@ -23,12 +23,12 @@ SUBROUTINE SETCOMOD(KOUT)
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCMA   , ONLY : NMXNVO   ,&
-            &NMXTOCH  ,NMXATOCH ,NMXSSMCH ,NMXMSUCH ,&
-            &NMXSSUCH ,NMXAMSUCH,NMXASSUCH,NMXTRMCH
+ & NMXTOCH  ,NMXATOCH ,NMXSSMCH ,NMXMSUCH ,&
+ & NMXSSUCH ,NMXAMSUCH,NMXASSUCH,NMXTRMCH  
 
 !*
 !-----------------------------------------------------------------------
@@ -36,24 +36,21 @@ USE YOMCMA   , ONLY : NMXNVO   ,&
 !        1.       SHARED ODB GENERAL COMMON VARIABLES
 !                 -----------------------------------
 
-
 !*          1.1   MAX. NO. OF ADDITIONAL OBS. DEPARTURES
-
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KOUT
+INTEGER(KIND=JPIM)               :: KOUT ! Argument NOT used
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*          1.2   MAX. NO. OF UPDATES
 
 !*          1.3   MAX. NO. OF LEVELS
 
+IF (LHOOK) CALL DR_HOOK('SETCOMOD',0,ZHOOK_HANDLE)
 NMXNVO  =      300
 
 !*          1.4   MAX. NO. OF VARIABLES (JPMXVAR)
-
 
 !*          1.4.1 MAX. NO. OF VARIABLES PER LEVEL
 
@@ -63,9 +60,7 @@ NMXNVO  =      300
 
 !*          1.7   MAX. NO. TOVS/ATOVS(LEVEL 1C/GEOS)/SSMI/TRMM CHANNELS
 
-
 !*          1.7.1   TOVS CHANNELS
-
 
 !*          1.7.1.1 MAX. NO. TOVS CHANNELS
 
@@ -80,7 +75,6 @@ NMXMSUCH=        4
 NMXSSUCH=        3
 
 !*          1.7.2   ATOVS (LEVEL 1C/GEOS) CHANNELS
-
 
 !*          1.7.2.1 MAX. NO. TOVS CHANNELS
 
@@ -104,7 +98,6 @@ NMXTRMCH=        9
 
 !*          1.8   MAX. LENGTH OF ODB REPORT BODY ENTRY
 
-
 !*          1.8.1 MAX. LENGTH OF ODB FIXED PART OF A BODY ENTRY
 
 !*
@@ -113,5 +106,5 @@ NMXTRMCH=        9
 !        2.       RETURN
 !                 ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SETCOMOD',1,ZHOOK_HANDLE)
 END SUBROUTINE SETCOMOD

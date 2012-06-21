@@ -20,27 +20,22 @@ SUBROUTINE PREAMB
 
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIMO  , ONLY : NOBTOT   ,NOBTOV   ,NOBSCA   ,NOBNTV   ,NACTIM
 USE YOMCMA   , ONLY : NRESUPD
 USE YOMLUN   , ONLY : NULOUT
 USE YOMANA   , ONLY : NANDAT   ,NANTIM
-USE YOMVAR   , ONLY : NSIMU
 USE YOMOBS   , ONLY : LINCREM
 USE YOMECTAB , ONLY : NTSLVSTST
 
-
 IMPLICIT NONE
 
+CHARACTER ::    CLDATE*8,CLTIME*10
 
-CHARACTER    CLDATE*8,CLTIME*10
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: J, JTSL
-
-!     LOCAL LOGICAL SCALARS
+INTEGER(KIND=JPIM) ::  JTSL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
 !     ------------------------------------------------------------------
@@ -49,11 +44,11 @@ INTEGER_M :: J, JTSL
 
 !*          1.1   EXECUTION DATE AND TIME
 
+IF (LHOOK) CALL DR_HOOK('PREAMB',0,ZHOOK_HANDLE)
 WRITE(NULOUT,'(''1'',40X,''ECMWF DATA ASSIMILATION'',/,&
-                     &41X,''-----------------------'',/,&
-                     &41X,''VARIATIONAL JOB (OBS. PART)'',/,&
-                     &41X,''---------------------------'',/)')
-
+ & 41X,''-----------------------'',/,&
+ & 41X,''VARIATIONAL JOB (OBS. PART)'',/,&
+ & 41X,''---------------------------'',/)')  
 
 !*          1.3.2 INCREMENTAL/NON-INCREMENTAL
 
@@ -67,22 +62,20 @@ ENDIF
 WRITE(CLDATE,'(I6)') NANDAT
 WRITE(CLTIME,'(I6)') NANTIM
 WRITE(NULOUT,'(''0ANALYSIS DATE: '',A)')&
-               &CLDATE(5:6)//'/'//CLDATE(3:4)//'/'//CLDATE(1:2)
+ & CLDATE(5:6)//'/'//CLDATE(3:4)//'/'//CLDATE(1:2)  
 WRITE(NULOUT,'('' ANALYSIS TIME: '',A)')&
-               &CLTIME(1:2)//':'//CLTIME(3:4)//':'//CLTIME(5:6)
-
+ & CLTIME(1:2)//':'//CLTIME(3:4)//':'//CLTIME(5:6)  
 
 !*          1.5   TIMESLOT VS TIMESTEP
 
 DO JTSL = 1 , NACTIM
   WRITE(NULOUT,'('' TIMESLOT:'',I3,&
-                &'' TO BE USED WITH TIMESTEP:'',I3)') &
-                & JTSL,NTSLVSTST(JTSL)
+   & '' TO BE USED WITH TIMESTEP:'',I3)') &
+   & JTSL,NTSLVSTST(JTSL)  
 ENDDO
 !     ------------------------------------------------------------------
 !*       2.       DIAGNOSTICS
 !                 -----------
-
 
 WRITE(NULOUT,'(1X,'' NO. OF OBS. PRESENT IN MEMORY: '',I10)')NOBTOT
 WRITE(NULOUT,'(1X,'' NO. OF TOVS PRESENT IN MEMORY: '',I10)')NOBTOV
@@ -90,5 +83,5 @@ WRITE(NULOUT,'(1X,'' NO. OF NON-TOVS PRESENT IN MEMORY : '',I10)')NOBNTV
 WRITE(NULOUT,'(1X,'' NO. OF SCA OBS. PRESENT IN MEMORY : '',I10)')NOBSCA
 
 !     ------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('PREAMB',1,ZHOOK_HANDLE)
 END SUBROUTINE PREAMB

@@ -32,14 +32,14 @@ SUBROUTINE MDLDDR
 
 #ifdef OCMA
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
-REAL_B ::ZMDR    (JPXSDDRL)
+REAL(KIND=JPRB) ::ZMDR    (JPXSDDRL)
 
 !-----------------------------------------------------------------------
 
-INTEGER_M ::IMDR    (JPXSDDRL)
+INTEGER(KIND=JPIM) ::IMDR    (JPXSDDRL)
 
 !-----------------------------------------------------------------------
 

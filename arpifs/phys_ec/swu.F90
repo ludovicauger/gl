@@ -1,9 +1,9 @@
 !OPTIONS XOPT(HSFUN)
 SUBROUTINE SWU &
-  &( KIDIA, KFDIA , KLON  , KLEV &
-  &, PSCT , PCARDI, PCLDSW, PPMB , PPSOL, PRMU0, PTAVE, PWV &
-  &, PAKI , PCLD  , PCLEAR, PDSIG, PFACT, PRMU , PSEC , PUD &
-  &)
+ & ( KIDIA, KFDIA , KLON  , KLEV,&
+ & PSCT , PCARDI, PCLDSW, PPMB , PPSOL, PRMU0, PTAVE, PWV,&
+ & PAKI , PCLD  , PCLEAR, PDSIG, PFACT, PRMU , PSEC , PUD &
+ & )  
 
 !**** *SWU* - SHORTWAVE RADIATION, ABSORBER AMOUNTS
 
@@ -15,7 +15,6 @@ SUBROUTINE SWU &
 !**   INTERFACE.
 !     ----------
 !          *SWU* IS CALLED BY *SW*
-
 
 !        IMPLICIT ARGUMENTS :
 !        --------------------
@@ -48,110 +47,103 @@ SUBROUTINE SWU &
 !     --------------
 !        ORIGINAL : 89-07-14
 !        03-03-18   JJMorcrette  security on normalized cloud cover
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOECLD   , ONLY : REPSEC
-USE YOERAD   , ONLY : NRPROMA  ,NOVLP    ,NSW
+USE YOERAD   , ONLY :   NOVLP    ,NSW
 USE YOERDU   , ONLY : REPSCQ
 USE YOESW    , ONLY : RPDH1    ,RPDU1    ,RPNH     ,RPNU     ,&
-            &RTDH2O   ,RTDUMG   ,RTH2O    ,RTUMG
+ & RTDH2O   ,RTDUMG   ,RTH2O    ,RTUMG  
 USE YOEOVLP  , ONLY : RA1OVLP
-
-USE YOMMP    , ONLY : MYPROC
-USE YOMCT3   , ONLY : NSTEP
-
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KLEV
-INTEGER_M :: KLON
-
-!     DUMMY REAL SCALARS
-REAL_B :: PCARDI
-REAL_B :: PSCT
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSCT 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCARDI 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLDSW(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PPMB(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PPSOL(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRMU0(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAVE(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PWV(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAKI(KLON,2,NSW) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLD(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLEAR(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDSIG(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFACT(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRMU(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSEC(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUD(KLON,5,KLEV+1) 
 !     ------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS
 !              ---------
 
-REAL_B :: PCLDSW(KLON,KLEV), PPMB(KLON,KLEV+1), PPSOL(KLON)&
-  &,  PRMU0(KLON)      , PTAVE(KLON,KLEV) , PWV(KLON,KLEV)
-
-REAL_B :: PAKI(KLON,2,NSW)&
-  &,  PCLD(KLON,KLEV)  , PCLEAR(KLON)&
-  &,  PDSIG(KLON,KLEV) , PFACT(KLON)      , PRMU(KLON)&
-  &,  PSEC(KLON)       , PUD(KLON,5,KLEV+1)
-  
-INTEGER_M :: INUIR  
+INTEGER(KIND=JPIM) :: INUIR  
 
 !     ------------------------------------------------------------------
 
-!*       0.2   LOCAL ARRAYS
 !              ------------
 
-INTEGER_M :: IIND(2)
-REAL_B :: ZC1J(KLON,KLEV+1),ZCLEAR(KLON),ZCLOUD(KLON)&
-  &,  ZN175(KLON), ZN190(KLON), ZO175(KLON)&
-  &,  ZO190(KLON), ZSIGN(KLON)&
-  &,  ZR(KLON,2) , ZSIGO(KLON), ZUD(KLON,2)
+INTEGER(KIND=JPIM) :: IIND(2)
+REAL(KIND=JPRB) :: ZC1J(KLON,KLEV+1),ZCLEAR(KLON),ZCLOUD(KLON)&
+ & ,  ZN175(KLON), ZN190(KLON), ZO175(KLON)&
+ & ,  ZO190(KLON), ZSIGN(KLON)&
+ & ,  ZR(KLON,2) , ZSIGO(KLON), ZUD(KLON,2)  
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JA, JK, JKL, JKLP1, JKP1, JL, JNU
+INTEGER(KIND=JPIM) :: JA, JK, JKL, JKLP1, JKP1, JL, JNU
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZDSCO2, ZDSH2O, ZFPPW, ZRTH, ZRTU, ZWH2O, ZALPHA1
+REAL(KIND=JPRB) :: ZDSCO2, ZDSH2O, ZFPPW, ZRTH, ZRTU, ZWH2O, ZALPHA1
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "swtt1.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*         1.     COMPUTES AMOUNTS OF ABSORBERS
 !                 -----------------------------
 
-
+IF (LHOOK) CALL DR_HOOK('SWU',0,ZHOOK_HANDLE)
 IIND(1)=1
 IIND(2)=2
-
 
 !*         1.1    INITIALIZES QUANTITIES
 !                 ----------------------
 
 DO JL = KIDIA,KFDIA
-  PUD(JL,1,KLEV+1)=_ZERO_
-  PUD(JL,2,KLEV+1)=_ZERO_
-  PUD(JL,3,KLEV+1)=_ZERO_
-  PUD(JL,4,KLEV+1)=_ZERO_
-  PUD(JL,5,KLEV+1)=_ZERO_
+  PUD(JL,1,KLEV+1)=0.0_JPRB
+  PUD(JL,2,KLEV+1)=0.0_JPRB
+  PUD(JL,3,KLEV+1)=0.0_JPRB
+  PUD(JL,4,KLEV+1)=0.0_JPRB
+  PUD(JL,5,KLEV+1)=0.0_JPRB
   PFACT(JL)= PRMU0(JL) * PSCT
 !- already accounted for in RADINT      
 !      PRMU(JL)=SQRT(1224.* PRMU0(JL) * PRMU0(JL) + 1.) / 35.
   PRMU(JL)=PRMU0(JL)
-  PSEC(JL)=_ONE_/PRMU(JL)
-  ZC1J(JL,KLEV+1)=_ZERO_
+  PSEC(JL)=1.0_JPRB/PRMU(JL)
+  ZC1J(JL,KLEV+1)=0.0_JPRB
 ENDDO
 
 !*          1.3    AMOUNTS OF ABSORBERS
 !                  --------------------
 
-
 DO JL= KIDIA,KFDIA
-  ZUD(JL,1) = _ZERO_
-  ZUD(JL,2) = _ZERO_
+  ZUD(JL,1) = 0.0_JPRB
+  ZUD(JL,2) = 0.0_JPRB
   ZO175(JL) = PPSOL(JL)** RPDU1
   ZO190(JL) = PPSOL(JL)** RPDH1
   ZSIGO(JL) = PPSOL(JL)
-  ZCLEAR(JL)=_ONE_
-  ZCLOUD(JL)=_ZERO_
+  ZCLEAR(JL)=1.0_JPRB
+  ZCLOUD(JL)=0.0_JPRB
 ENDDO
 
 DO JK = 1 , KLEV
@@ -174,9 +166,9 @@ DO JK = 1 , KLEV
     PUD(JL,1,JK) = RPNH * ZDSH2O * ZWH2O  * ZRTH
     PUD(JL,2,JK) = RPNU * ZDSCO2 * PCARDI * ZRTU
     
-    ZFPPW=1.6078_JPRB*ZWH2O/(_ONE_+0.608_JPRB*ZWH2O)
+    ZFPPW=1.6078_JPRB*ZWH2O/(1.0_JPRB+0.608_JPRB*ZWH2O)
     PUD(JL,4,JK)=PUD(JL,1,JK)*ZFPPW
-    PUD(JL,5,JK)=PUD(JL,1,JK)*(_ONE_-ZFPPW)
+    PUD(JL,5,JK)=PUD(JL,1,JK)*(1.0_JPRB-ZFPPW)
     ZUD(JL,1) = ZUD(JL,1) + PUD(JL,1,JK)
     ZUD(JL,2) = ZUD(JL,2) + PUD(JL,2,JK)
     ZSIGO(JL) = ZSIGN(JL)
@@ -185,47 +177,45 @@ DO JK = 1 , KLEV
 
     IF (NOVLP == 1) THEN
       ZCLEAR(JL)=ZCLEAR(JL)&
-       &*(_ONE_-MAX(PCLDSW(JL,JKL),ZCLOUD(JL)))&
-       &/(_ONE_-MIN(ZCLOUD(JL),_ONE_-REPSEC))
-      ZC1J(JL,JKL)= _ONE_ - ZCLEAR(JL)
+       & *(1.0_JPRB-MAX(PCLDSW(JL,JKL),ZCLOUD(JL)))&
+       & /(1.0_JPRB-MIN(ZCLOUD(JL),1.0_JPRB-REPSEC))  
+      ZC1J(JL,JKL)= 1.0_JPRB - ZCLEAR(JL)
       ZCLOUD(JL) = PCLDSW(JL,JKL)
     ELSEIF (NOVLP == 2) THEN
       ZCLOUD(JL) = MAX(PCLDSW(JL,JKL),ZCLOUD(JL))
       ZC1J(JL,JKL) = ZCLOUD(JL)
     ELSEIF (NOVLP == 3) THEN
-      ZCLEAR(JL) = ZCLEAR(JL)*(_ONE_-PCLDSW(JL,JKL))
-      ZCLOUD(JL) = _ONE_ - ZCLEAR(JL)
+      ZCLEAR(JL) = ZCLEAR(JL)*(1.0_JPRB-PCLDSW(JL,JKL))
+      ZCLOUD(JL) = 1.0_JPRB - ZCLEAR(JL)
       ZC1J(JL,JKL) = ZCLOUD(JL)
     ELSEIF (NOVLP == 4) THEN
 !** Hogan & Illingworth (2001)      
       ZCLEAR(JL)=ZCLEAR(JL)*( &
-        & ZALPHA1*(_ONE_-MAX(PCLDSW(JL,JKL),ZCLOUD(JL))) &
-        &        /(_ONE_-MIN(ZCLOUD(JL),_ONE_-REPSEC)) &
-        & +(_ONE_-ZALPHA1)*(_ONE_-PCLDSW(JL,JKL)) )
-      ZC1J(JL,JKL) = _ONE_ - ZCLEAR(JL) 
+       & ZALPHA1*(1.0_JPRB-MAX(PCLDSW(JL,JKL),ZCLOUD(JL))) &
+       & /(1.0_JPRB-MIN(ZCLOUD(JL),1.0_JPRB-REPSEC)) &
+       & +(1.0_JPRB-ZALPHA1)*(1.0_JPRB-PCLDSW(JL,JKL)) )  
+      ZC1J(JL,JKL) = 1.0_JPRB - ZCLEAR(JL) 
       ZCLOUD(JL) = PCLDSW(JL,JKL)
     ENDIF
   ENDDO
 ENDDO
 
 DO JL=KIDIA,KFDIA
-  PCLEAR(JL)=_ONE_-ZC1J(JL,1)
+  PCLEAR(JL)=1.0_JPRB-ZC1J(JL,1)
 ENDDO
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
-    IF (PCLEAR(JL) < _ONE_) THEN
-      PCLD(JL,JK)=PCLDSW(JL,JK)/(_ONE_-PCLEAR(JL))
+    IF (PCLEAR(JL) < 1.0_JPRB) THEN
+      PCLD(JL,JK)=PCLDSW(JL,JK)/(1.0_JPRB-PCLEAR(JL))
     ELSE
-      PCLD(JL,JK)=_ZERO_
+      PCLD(JL,JK)=0.0_JPRB
     ENDIF
-    PCLD(JL,JK)=MAX(_ZERO_,MIN(_ONE_,PCLD(JL,JK)))
+    PCLD(JL,JK)=MAX(0.0_JPRB,MIN(1.0_JPRB,PCLD(JL,JK)))
   ENDDO
 ENDDO
 
-
 !*         1.4    COMPUTES CLEAR-SKY GREY ABSORPTION COEFFICIENTS
 !                 -----------------------------------------------
-
 
 DO JA = 1,2
   DO JL = KIDIA,KFDIA
@@ -233,18 +223,17 @@ DO JA = 1,2
   ENDDO
 ENDDO
 
-IF (NSW.LE.4) THEN
+IF (NSW <= 4) THEN
   INUIR=2
-ELSE IF (NSW.EQ.6) THEN
+ELSEIF (NSW == 6) THEN
   INUIR=4
-END IF     
-
+ENDIF     
 
 DO JNU= INUIR,NSW
 
-  CALL SWTT1 ( KIDIA,KFDIA,KLON, JNU, 2, IIND &
-   &, ZUD &
-   &, ZR                            )
+  CALL SWTT1 ( KIDIA,KFDIA,KLON, JNU, 2, IIND,&
+   & ZUD,&
+   & ZR                            )  
 
   DO JA = 1,2
     DO JL = KIDIA,KFDIA
@@ -253,8 +242,7 @@ DO JNU= INUIR,NSW
   ENDDO
 ENDDO
 
-
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SWU',1,ZHOOK_HANDLE)
 END SUBROUTINE SWU

@@ -4,10 +4,10 @@ SUBROUTINE LADIFF(KSTART,KPROF,KPROMA,KFLEV,PALFA,POUTM,POUT)
 !**** *LADIFF- combination of two interpolations according
 !              function kappa. It acts similarly as horizontal
 !              diffusion.
-!
+
 !     Purpose.
 !     --------
-!  
+
 !      Combination of two interpolated amounts with
 !      different level of damping according function kappa.
 !      It is equivalent to a non-linear gridpoint diffusion.
@@ -18,7 +18,7 @@ SUBROUTINE LADIFF(KSTART,KPROF,KPROMA,KFLEV,PALFA,POUTM,POUT)
    
 !        Explicit arguments :
 !        --------------------
-!
+
 !     INPUT:
 !       KSTART  - first element of arrays where computations are performed.
 !       KPROF   - depth of work.
@@ -31,7 +31,6 @@ SUBROUTINE LADIFF(KSTART,KPROF,KPROMA,KFLEV,PALFA,POUTM,POUT)
 !       POUT    - interpolated amount by less diffusive interpolation
 !                 corrected by diffusion.
       
-!
 !        Implicit arguments :
 !        --------------------
  
@@ -52,39 +51,40 @@ SUBROUTINE LADIFF(KSTART,KPROF,KPROMA,KFLEV,PALFA,POUTM,POUT)
     
 !     Modifications.
 !     --------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
  
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   
 IMPLICIT NONE
 
 ! * INPUT:
-INTEGER_M,INTENT(IN) :: KSTART
-INTEGER_M,INTENT(IN) :: KPROF
-INTEGER_M,INTENT(IN) :: KPROMA
-INTEGER_M,INTENT(IN) :: KFLEV
-REAL_B,INTENT(IN) :: PALFA(KPROMA,KFLEV)
-REAL_B,INTENT(IN) :: POUTM(KPROMA,KFLEV)
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALFA(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POUTM(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: POUT(KPROMA,KFLEV) 
 ! * INPUT/OUTPUT:
-REAL_B,INTENT(INOUT) :: POUT(KPROMA,KFLEV)
+!     ------------------------------------------------------------------
+
+INTEGER(KIND=JPIM) :: JLEV, JROF
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: JLEV, JROF
-
-!     ------------------------------------------------------------------
-
+IF (LHOOK) CALL DR_HOOK('LADIFF',0,ZHOOK_HANDLE)
 DO JLEV=1,KFLEV
   DO JROF=KSTART,KPROF
     POUT(JROF,JLEV)=POUT(JROF,JLEV)&
-     &+PALFA(JROF,JLEV)*(POUTM(JROF,JLEV)-POUT(JROF,JLEV))
+     & +PALFA(JROF,JLEV)*(POUTM(JROF,JLEV)-POUT(JROF,JLEV))  
   ENDDO
 ENDDO
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('LADIFF',1,ZHOOK_HANDLE)
 END SUBROUTINE LADIFF

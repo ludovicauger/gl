@@ -1,10 +1,9 @@
 SUBROUTINE OBINSTP(PLAT   ,PLON   ,KSTID  ,&
-                  &KOBTYP ,KCDTYP ,KOTMAP ,KOCMAP ,&
-                  &KCHAN  ,KINS   ,KDPT   ,&
-                  &KINSTP                           )
+ & KOBTYP ,KCDTYP ,KOTMAP ,KOCMAP ,&
+ & KCHAN  ,KINS   ,KDPT   ,&
+ & KINSTP                           )  
 
 !**** SUBROUTINE  OBINSTP - OBS. INSTRUMENT TYPE SPECIFICATIONS
-
 
 !        D. VASILJEVIC     ECMWF     04/07/94
 
@@ -41,7 +40,6 @@ SUBROUTINE OBINSTP(PLAT   ,PLON   ,KSTID  ,&
 !        THE OBS. INSTRUMENT SPECIFICATIONS ARE STORED AT AN
 !     APPROPIRIATE PLACE.
 
-
 !     EXTERNALS
 !     ---------
 
@@ -52,47 +50,39 @@ SUBROUTINE OBINSTP(PLAT   ,PLON   ,KSTID  ,&
 
 !     MODIFICATIONS
 !     -------------
-
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMANCS  , ONLY : NMDI
 USE YOMINSTP , ONLY : NSYNINTP ,NSHPINTP ,NACFINTP ,NSTBITGO ,&
-            &NSTBITME ,NSTBITIN ,NSTBITJA
+ & NSTBITME ,NSTBITIN ,NSTBITJA  
 USE YOMLIM   , ONLY : NSTBSID1 ,NSTBSID2 ,NSTBSID3 ,NSTBSID4 ,NSTBSID5
 USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NAIREP   ,&
-            &NSATOB   ,NDRIBU   ,NTEMP    ,NPILOT   ,NSATEM   ,&
-            &NSTMCD   ,NSTOVS   ,NSTRO3   ,NGTHRB   ,NGTHR1   ,&
-            &NGTHR2   ,NSSMI    ,NPAOB    ,NSCATT   ,NRARAD
+ & NSATOB   ,NDRIBU   ,NTEMP    ,NPILOT   ,NSATEM   ,&
+ & NSTMCD   ,NSTOVS   ,NGTHRB   ,NGTHR1   ,&
+ & NGTHR2   ,NPAOB    ,NSCATT   ,NRARAD  
 USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTID 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOBTYP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCDTYP 
+INTEGER(KIND=JPIM)               :: KOTMAP ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KOCMAP ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KCHAN ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KINS ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KDPT ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KINSTP 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KCDTYP
-INTEGER_M :: KINS
-INTEGER_M :: KINSTP
-INTEGER_M :: KOBTYP
-INTEGER_M :: KOCMAP
-INTEGER_M :: KOTMAP
-INTEGER_M :: KSTID
-INTEGER_M :: KDPT
-INTEGER_M :: KCHAN
-
-!     DUMMY REAL SCALARS
-REAL_B :: PLAT
-REAL_B :: PLON
-
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: KBP, KVAL, KVAR
-
-!     LOCAL REAL SCALARS
-REAL_B :: PCONF, PDD, PFF, PTARG
+#include "abor1.intfb.h"
 
 !*
 !-----------------------------------------------------------------------
@@ -100,12 +90,11 @@ REAL_B :: PCONF, PDD, PFF, PTARG
 !        0.             PRESET
 !                       ------
 
-
 !*          0.1         MAP OBS. CODE TYPE INTO SQ. NO. (ALREADY DONE)
-
 
 !*          0.2         INSTRUMENT TYPE
 
+IF (LHOOK) CALL DR_HOOK('OBINSTP',0,ZHOOK_HANDLE)
 KINSTP = NMDI
 
 !*          0.3         LOGICAL SWITCHES
@@ -119,7 +108,6 @@ KINSTP = NMDI
 IF(KOBTYP == NSYNOP)          THEN
 
 !*          1.1         DEFINE INS. TYPE
-
 
 !*          1.1.1       LAND STATIONS
 
@@ -211,13 +199,11 @@ ELSEIF(KOBTYP == NSATEM)     THEN
 
 !*          7.2.1       INST. TYPE
 
-
 !*          7.3         HIGH RESOLUTION TOVS/RTOVS
 
   ELSEIF(KCDTYP == NGTHR2.OR.KCDTYP == NGTHR1    ) THEN
 
 !*          7.3.1       INST. TYPE
-
 
 !*          7.4         HIGH RESOLUTION ATOVS (LEVEL 1C/GEOS)
 
@@ -277,5 +263,5 @@ ENDIF
 !        13.            RETURN
 !                       ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('OBINSTP',1,ZHOOK_HANDLE)
 END SUBROUTINE OBINSTP

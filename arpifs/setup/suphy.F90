@@ -1,6 +1,7 @@
 SUBROUTINE SUPHY(KULOUT)
 
 USE YOMCT0   , ONLY : NCONF
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !**** *SUPHY*   - Calls physic specific set-up routines
 
@@ -58,26 +59,27 @@ USE YOMCT0   , ONLY : NCONF
 !        Modified by K. YESSAD (MAY 2000): remove call to EC physics setup
 !         in a 2D model because some dimensionings are inconsistent and
 !         generate aborts, and because 2D models are purely adiabatic ones.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KULOUT
-
-!     LOCAL LOGICAL
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
 LOGICAL :: LLSHW, LLVEQ, LL2D
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "suphec.intfb.h"
+#include "suphmf.intfb.h"
+#include "suphyfl.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       0.    Set-up LL2D (2D model switch).
 !              ------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUPHY',0,ZHOOK_HANDLE)
 LLSHW=NCONF == 201.OR.NCONF == 421.OR.NCONF == 521
 LLVEQ=NCONF == 202.OR.NCONF == 422.OR.NCONF == 522
 LL2D=LLSHW.OR.LLVEQ
@@ -87,17 +89,13 @@ LL2D=LLSHW.OR.LLVEQ
 !*       1.    Call initialization of specific physics' commons.
 !              -------------------------------------------------
 
-
 !*       1.1   Meteo-France Physics
 !              --------------------
 
-
 CALL SUPHMF(KULOUT)
-
 
 !*       1.2   ECMWF Physics
 !              -------------
-
 
 IF (.NOT.LL2D) THEN
   CALL SUPHEC(KULOUT)
@@ -112,5 +110,5 @@ CALL SUPHYFL
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUPHY',1,ZHOOK_HANDLE)
 END SUBROUTINE SUPHY

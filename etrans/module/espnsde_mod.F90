@@ -2,7 +2,8 @@ MODULE ESPNSDE_MOD
 CONTAINS
 SUBROUTINE ESPNSDE(KM,KF_SCALARS,PF,PNSD)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE TPM_GEN
 USE TPM_DIM
@@ -62,38 +63,38 @@ USE TPMALD_GEO
 !     Modifications.
 !     --------------
 !        Original : 00-02-01 From SPNSDE in IFS CY22R1
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN)  :: KM,KF_SCALARS
-REAL_B,    INTENT(IN)  :: PF(:,:)
-REAL_B,    INTENT(OUT) :: PNSD(:,:)
+INTEGER(KIND=JPIM), INTENT(IN)  :: KM,KF_SCALARS
+REAL(KIND=JPRB),    INTENT(IN)  :: PF(:,:)
+REAL(KIND=JPRB),    INTENT(OUT) :: PNSD(:,:)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IJ, ISKIP, J, JN,II,IN
-REAL_B    :: ZIN
+INTEGER(KIND=JPIM) ::   J, JN,IN
+REAL(KIND=JPRB)    :: ZIN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTE NORTH SOUTH DERIVATIVE.
 !              -------------------------------
 
-
 !*       1.1      COMPUTE
 
-
-
+IF (LHOOK) CALL DR_HOOK('ESPNSDE_MOD:ESPNSDE',0,ZHOOK_HANDLE)
 DO JN=1,DALD%NCPL2M(KM),2
   IN =(JN-1)/2
   ZIN = REAL(IN,JPRB)*GALD%EYWN 
   DO J=1,2*KF_SCALARS
-      PNSD(JN  ,J) = -ZIN*PF(JN+1,J)
-      PNSD(JN+1,J) =  ZIN*PF(JN,J)
+    PNSD(JN  ,J) = -ZIN*PF(JN+1,J)
+    PNSD(JN+1,J) =  ZIN*PF(JN,J)
   ENDDO
 ENDDO
+IF (LHOOK) CALL DR_HOOK('ESPNSDE_MOD:ESPNSDE',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 

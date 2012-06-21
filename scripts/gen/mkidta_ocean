@@ -1,5 +1,5 @@
 :
-#mkidta_ocean         version:  20010703
+#mkidta_ocean         version:  20030806
 set  -euxv
 
 #=======================================================================
@@ -87,6 +87,9 @@ if [[ $NPES -gt 1 ]] ; then
   pe_flag="-p $NPES"
 fi
 
+rm -f rtable*
+ln -s $DATA/ifs/rtable* .
+
 inter_fp -r $iniresol -l $inilevels -R $OCFCRESOL -L $OCFCLEVELS \
          -t $inigtype -T $OCFCGTYPE -p $NPES $env_flag  $gpq_flag  $cloud_flag \
          -s $WDIR/inishml  -g $WDIR/iniggsfc  -u $WDIR/iniggml  \
@@ -103,7 +106,7 @@ else
 #=======================================================================
 #   Copy surface orography from climate file
 #=======================================================================
-  fcat _outggsfc_1  $XDATA/$IFS_CYCLE/climate/${OCFCRESOL}${OCFCGTYPE}/lsmoro _outggsfc_2
+  cat _outggsfc_1  $XDATA/$IFS_CYCLE/climate/${OCFCRESOL}${OCFCGTYPE}/lsmoro > _outggsfc_2
 fi
 
 #=======================================================================
@@ -169,10 +172,7 @@ cat  >nam_chhea  <<EOF
  /
 EOF
 
-ln  -s _outggsfc_2  grib_in
-fix_local_grib  
-mv  grib_out  _outggsfc
-rm  grib_in
+modify_grib -i _outggsfc_2 -o _outggsfc -n nam_chhea -d
 
 #=======================================================================
 #   Change class and EXPVER in the GRIB headers of the model level
@@ -182,12 +182,12 @@ rm  grib_in
 cat > nam_chhea <<EOF
  &USHEAD
    IUSEC1(38)=$cltype,
-   IUSEC1(41)=$EXPVER,
+   CNMEXP="$EXPVER",
  /
 EOF
 
-changeGrib  nam_chhea  _outshml_1  _outshml
-changeGrib  nam_chhea  _outggml_1  _outggml
+modify_grib  -n nam_chhea  -i _outshml_1  -o _outshml
+modify_grib  -n nam_chhea  -i _outggml_1  -o _outggml
 
 #=======================================================================
 #   Create initial state for ozone from climatology.
@@ -208,15 +208,28 @@ if [ -f _outggml ] && [ "$INISPQ" = "yes" ] ; then
   if [ $OCFCGTYPE = l_2 ] ; then
     gopt="-l"
   fi
+  gptosp4=""
+  if [[ $ARCH = ibm_power4 ]] ; then
+    gptosp4="-P 4"
+    export MPL_MBX_SIZE=200000000
+    export MP_WAIT_MODE=poll
+    export MP_LABELIO=yes
+    export MP_SHARED_MEMORY=yes
+    export MP_ADAPTER_USE=shared
+    export MP_PROCS=4
+    export MP_HOSTFILE=$XDATA/hosts.getgrb
+    export LOADLBATCH=no
+    export MP_EUILIB=ip
+  fi
   gptosp -g _outggml -G ./upp_gg_unchanged \
-         -S ./upp_spq -f 133 $gopt
+         -S ./upp_spq -f 133 $gptosp4 $gopt
   mv ./upp_gg_unchanged $WDIR/ggml$OCFCRESOL
-  fcat ./upp_spq _outshml $WDIR/shml$OCFCRESOL
+  cat ./upp_spq _outshml > $WDIR/shml$OCFCRESOL
 else
-  fcp _outshml $WDIR/shml$OCFCRESOL
-  fcp _outggml $WDIR/ggml$OCFCRESOL
+  cp _outshml $WDIR/shml$OCFCRESOL
+  cp _outggml $WDIR/ggml$OCFCRESOL
 fi
 
-fcp _outggsfc $WDIR/ggsfc$OCFCRESOL
+cp _outggsfc $WDIR/ggsfc$OCFCRESOL
 
 exit

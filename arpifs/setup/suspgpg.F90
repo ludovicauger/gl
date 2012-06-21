@@ -29,7 +29,6 @@ SUBROUTINE SUSPGPG(PFPDAT,KPARAM)
 !     ----------
 !        ECMWF Research Department documentation of the IFS
 
-
 !     Author.
 !     -------
 !        Mats Hamrud *ECMWF*
@@ -44,32 +43,26 @@ SUBROUTINE SUSPGPG(PFPDAT,KPARAM)
 !          - removal of LLPOLE and code under LRPOLE, LLPOLE.
 !          - removal of argument LLPOLE in 'CALL SPEREE'.
 !        Modified : 98-11-06 E.Holm      Ozone included
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : &
-            &NFLEVG   ,NPROMA   ,NSPEC2    ,&
-            &NGPBLKS  ,NFLEVL
-USE YOMGEM   , ONLY : NGPTOT
+ & NPROMA   ,NSPEC2    ,NFLEVL  
 USE YOMCT3   , ONLY : LGPQINSP
-USE YOMGRB   , ONLY : NGRBQ    ,NGRBO3
+USE YOMGRB   , ONLY : NGRBQ    
 USE YOMGFL , ONLY : GFL
 USE YOMMP    , ONLY : NBSETLEV
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC
-USE YOMLUN , ONLY : NULOUT
-
 IMPLICIT NONE
 
-
 ! * DUMMY:
-INTEGER_M :: KPARAM
-REAL_B :: PFPDAT(NFLEVL,NSPEC2)
-
-! * LOCAL 
-INTEGER_M :: IEND, IPT, IST, JKGLO, JL, JLEV,IBLK,JGFL
-LOGICAL :: LLREAD, LLWRITE
-
+REAL(KIND=JPRB)                  :: PFPDAT(NFLEVL,NSPEC2) ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPARAM 
+INTEGER(KIND=JPIM) ::  IPT,JGFL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "inv_trans.h"
@@ -79,6 +72,7 @@ END INTERFACE
 
 !*       1.  CONVERT TO GRIDPOINT SPACE.
 !            ---------------------------
+IF (LHOOK) CALL DR_HOOK('SUSPGPG',0,ZHOOK_HANDLE)
 DO JGFL=1,YGFL%NUMFLDS
   IF(KPARAM == YGFLC(JGFL)%IGRBCODE) THEN
     IPT=YGFLC(JGFL)%MP
@@ -86,7 +80,7 @@ DO JGFL=1,YGFL%NUMFLDS
   ENDIF
 ENDDO
 CALL INV_TRANS(PSPSCALAR=PFPDAT,KPROMA=NPROMA,KVSETSC=NBSETLEV,&
- &PGP=GFL(:,:,IPT,:))
+ & PGP=GFL(:,:,IPT,:))  
 
 IF(KPARAM == NGRBQ) THEN
   LGPQINSP = .TRUE.
@@ -94,7 +88,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUSPGPG',1,ZHOOK_HANDLE)
 END SUBROUTINE SUSPGPG
-
 

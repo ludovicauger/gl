@@ -40,8 +40,8 @@ SUBROUTINE FLGDCO(KOBS,KBODY,KRDBMX,KDFLMX,KFLAGS)
 !        H. Jarvinen 12 Dec 1996 : A modified subroutine call
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMANCS  , ONLY : RDEGREES
@@ -53,24 +53,25 @@ USE YOMDB
 
 IMPLICIT NONE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KOBS
-INTEGER_M :: KDFLMX
-INTEGER_M :: KBODY
-INTEGER_M :: KRDBMX
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOBS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KBODY 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KRDBMX 
+INTEGER(KIND=JPIM)               :: KDFLMX ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLAGS(5) 
+INTEGER(KIND=JPIM) :: IDSTA(4), IFLAGS(5) 
 
-INTEGER_M :: IDSTA(4), IFLAGS(5), KFLAGS(5)
+INTEGER(KIND=JPIM) :: IDFLMX, IHUM, INSTA, IOTP,&
+ & IVCO, IVNM, IVRF, &
+ & JBODY  
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IDFLMX, IHUM, INSTA, IOTP,&
-             &IVCO, IVNM, IVRF, &
-             &JBODY
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLPRINT
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZLAT, ZLON, ZPPP, ZPRF
+REAL(KIND=JPRB) :: ZLAT, ZLON, ZPPP, ZPRF
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "flgdmx.intfb.h"
+#include "nflgdse.intfb.h"
+#include "ngedsta.intfb.h"
 
 #include "fcobs.h"
 
@@ -83,6 +84,7 @@ REAL_B :: ZLAT, ZLON, ZPPP, ZPRF
 
 !*          1.1   COMBINED FLAGGING ONLY FOR VARIABLES T/T2M
 
+IF (LHOOK) CALL DR_HOOK('FLGDCO',0,ZHOOK_HANDLE)
 IVNM = MOBODY(KBODY,MDBVNM)
 IF(IVNM /= NVNUMB( 8) .AND. IVNM /= NVNUMB(10)) GOTO 3
 
@@ -90,10 +92,9 @@ IF(IVNM /= NVNUMB( 8) .AND. IVNM /= NVNUMB(10)) GOTO 3
 !                 - CONSIDER RDB-, FIRST GUESS AND DEPARTURE FLAGS
 
 IF(KRDBMX == NFLLIM(0) .AND. KFLAGS(2) == NFLLIM(0) .AND.&
-                             &KFLAGS(3) == NFLLIM(0)) GOTO 3
+ & KFLAGS(3) == NFLLIM(0)) GOTO 3  
 
 !*          1.3   CHECK FOR THE POINTERS
-
 
 !*
 !     ------------------------------------------------------------------
@@ -120,7 +121,6 @@ DAT_LOOP: DO JBODY = KBODY+1,MLNKH2B(KOBS+1)-1
   IF(IHUM == NVNUMB( 5) .OR. IHUM == NVNUMB( 7) .OR.IHUM == NVNUMB(63)) THEN
 !*
 !           2.6   REJECT HUMIDITY IF TEMPERATURE REJECTED
-
 
     CALL NGEDSTA(MOBODY(KBODY,MDBDSTA),INSTA,IDSTA)
     IF(IDSTA(3) == 1) THEN
@@ -155,10 +155,10 @@ DAT_LOOP: DO JBODY = KBODY+1,MLNKH2B(KOBS+1)-1
       ZLAT = ROBHDR(KOBS,MDBLAT)*RDEGREES
       ZLON = ROBHDR(KOBS,MDBLON)*RDEGREES
       WRITE(NULOUT,&
-       &'('' T-FLAGS ('',I2,1X,I2,'' ) OVERRIDE RH/Q-FLAGS ('',&
-       &I2,1X,I2,'' ) FOR OBSTYP '',I2,'' AT LAT/LON '',&
-       &2(F7.2,1X))') KFLAGS(2),KFLAGS(3),IFLAGS(2),IFLAGS(3),&
-       &IOTP,ZLAT,ZLON
+       & '('' T-FLAGS ('',I2,1X,I2,'' ) OVERRIDE RH/Q-FLAGS ('',&
+       & I2,1X,I2,'' ) FOR OBSTYP '',I2,'' AT LAT/LON '',&
+       & 2(F7.2,1X))') KFLAGS(2),KFLAGS(3),IFLAGS(2),IFLAGS(3),&
+       & IOTP,ZLAT,ZLON  
     ENDIF
   ENDIF
 !*
@@ -169,5 +169,5 @@ ENDDO DAT_LOOP
 !     ------------------------------------------------------------------
 
 3 CONTINUE
-RETURN
+IF (LHOOK) CALL DR_HOOK('FLGDCO',1,ZHOOK_HANDLE)
 END SUBROUTINE FLGDCO

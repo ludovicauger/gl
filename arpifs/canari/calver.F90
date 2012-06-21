@@ -8,7 +8,8 @@ SUBROUTINE CALVER(KDLEN,KDBDY,KSET,KMXCOUNT,KPNLV,PRES,KCOUNT,PRESF5,KCMXXX)
 !     F. Taillefer    00/09/10 : CMAFOC --> ODB
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULOUT
@@ -21,36 +22,41 @@ USE YOMDB
 USE QALBAR   , ONLY : LRESCPL
 USE QALORI   , ONLY : QCAOBS   ,QCAOBSET
 USE QARBUR   , ONLY : EMMZ     ,EMMH     ,EMMST    ,&
-                     &EMMT2    ,EMMH2    ,EMMSN    ,EMMV1
+ & EMMT2    ,EMMH2    ,EMMSN    ,EMMV1  
 USE QACOST   , ONLY : QPOHZ    ,QRNU     ,QPOVZ
-
 
 IMPLICIT NONE
 
-INTEGER_M :: KCMXXX
-INTEGER_M :: KSET,KDLEN,KDBDY,KMXCOUNT
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMXCOUNT 
+INTEGER(KIND=JPIM)               :: KDBDY ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSET 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPNLV(KDLEN,KDBDY) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES(KDLEN,KMXCOUNT) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCOUNT(KDLEN) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KDLEN,NFLEVG) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCMXXX 
 !   PRESF5 :  FULL LEVEL PRESSURE VALUES AT OBS POINTS OF SET KSET
 !   PRES   :  PRESSURE LEVELS OF OBS
 
-REAL_B :: PRESF5(KDLEN,NFLEVG) , PRES(KDLEN,KMXCOUNT)
-
 !   KCOUNT :  NUMBER OF OBS TO TREAT IN A GIVEN SET
 
-INTEGER_M, DIMENSION(KDLEN,KDBDY) :: KPNLV
-INTEGER_M :: KCOUNT(KDLEN)
+REAL(KIND=JPRB) :: ZPHI(0:NFLEVG) , ZHUM(0:NFLEVG) , ZSTRET(2)
 
-REAL_B :: ZPHI(0:NFLEVG) , ZHUM(0:NFLEVG) , ZSTRET(2)
+INTEGER(KIND=JPIM) :: IABNOB, IBODY, ICMXXX, IGPTSK, IPOS, &
+ & INUMB, IPB, JJPB, JLEV, JOBS, JWAG  
 
-INTEGER_M :: IABNOB, IBODY, ICMXXX, IGPTSK, IPOS, &
-            &INUMB, IPB, JJPB, JLEV, JOBS, JWAG
+REAL(KIND=JPRB) :: Z_PRESLOG(1), ZA, ZA2, ZB, ZKZ, ZLAT, ZNU2, ZQVAL, ZRCORI
+REAL(KIND=JPRB) :: ZSST, ZT2, ZSN, ZH2, ZV1
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-REAL_B :: PRESLOG(1), ZA, ZA2, ZB, ZKZ, ZLAT, ZNU2, ZQVAL, ZRCORI
-REAL_B :: ZSST, ZT2, ZSN, ZH2, ZV1
+#include "abor1.intfb.h"
+#include "cainsu.intfb.h"
 
 #include "qavari.h"
 #include "openmp_obs.h"
 
+IF (LHOOK) CALL DR_HOOK('CALVER',0,ZHOOK_HANDLE)
 IGPTSK = 1
 ZQVAL  = RMDI
 ICMXXX = KCMXXX
@@ -59,6 +65,7 @@ ICMXXX = KCMXXX
 !  - 1 -  Interpolation verticale du guess aux points d'obs.
 !         --------------------------------------------------
 
+IF ( .NOT. LRESCPL  .AND. LHOOK) CALL DR_HOOK('CALVER',1,ZHOOK_HANDLE)
 IF ( .NOT. LRESCPL ) RETURN
 
 !  - 1.1 -  boucle sur les obs.
@@ -75,8 +82,8 @@ DO JOBS = 1 , MLNSET(KSET)
 
   DO JWAG = 1 , KCOUNT(JOBS)
     IBODY = MLNKH2B(JOBS)+KPNLV(JOBS,JWAG)-1
-    PRESLOG(1) = LOG(PRES(JOBS,JWAG))
-    CALL CAINSU(ZLAT,PRESLOG,ZSTRET,1,IGPTSK)
+    Z_PRESLOG(1) = LOG(PRES(JOBS,JWAG))
+    CALL CAINSU(ZLAT,Z_PRESLOG,ZSTRET,1,IGPTSK)
     ZKZ  = QPOVZ(1,IGPTSK)
     ZA2  = QPOHZ(0,IGPTSK)**2
     ZNU2 = QRNU(0,IGPTSK)**2
@@ -114,7 +121,9 @@ DO JOBS = 1 , MLNSET(KSET)
 
 !   on ne veut pas de Q et de pwc pour le moment
 
+    IF ( INUMB == NVNUMB( 6)   .AND. LHOOK) CALL DR_HOOK('CALVER',1,ZHOOK_HANDLE)
     IF ( INUMB == NVNUMB( 6)  ) RETURN
+    IF ( INUMB == NVNUMB( 63)  .AND. LHOOK) CALL DR_HOOK('CALVER',1,ZHOOK_HANDLE)
     IF ( INUMB == NVNUMB( 63) ) RETURN
 
     IF ( INUMB == NVNUMB( 5) ) THEN
@@ -131,14 +140,14 @@ DO JOBS = 1 , MLNSET(KSET)
       ELSE
 !  cas normal : on interpole l'humidite lineairement en log(p)
         ZA    = (ZHUM(IPB-1)-ZHUM(IPB))/&
-                            &LOG(PRESF5(JOBS,IPB-1)/PRESF5(JOBS,IPB))
+         & LOG(PRESF5(JOBS,IPB-1)/PRESF5(JOBS,IPB))  
         ZB    = ZHUM(IPB)-ZA*LOG(PRESF5(JOBS,IPB))
         ZQVAL = ZA*LOG(PRES(JOBS,JWAG)) + ZB
       ENDIF
 
     ELSEIF ( INUMB == NVNUMB(1) .OR. INUMB == NVNUMB(2) .OR.&
-            &INUMB == NVNUMB(3) .OR. INUMB == NVNUMB(4) .OR.&
-            &INUMB == NVNUMB(8)                         ) THEN
+       & INUMB == NVNUMB(3) .OR. INUMB == NVNUMB(4) .OR.&
+       & INUMB == NVNUMB(8)                         ) THEN  
 
 !  interpolation du champ de geopotentiel
 !  ---------------------------------------
@@ -152,7 +161,7 @@ DO JOBS = 1 , MLNSET(KSET)
       ELSE
 ! cas normal : on interpole le geopotentiel lineairement en log(p)
         ZA    = (ZPHI(IPB-1)-ZPHI(IPB))/&
-                            &LOG(PRESF5(JOBS,IPB-1)/PRESF5(JOBS,IPB))
+         & LOG(PRESF5(JOBS,IPB-1)/PRESF5(JOBS,IPB))  
         ZB    = ZPHI(IPB)-ZA*LOG(PRESF5(JOBS,IPB))
         ZQVAL = ZA*LOG(PRES(JOBS,JWAG)) + ZB
       ENDIF
@@ -173,7 +182,7 @@ DO JOBS = 1 , MLNSET(KSET)
     ELSEIF ( INUMB == NVNUMB(12)) THEN
       ROBODY(IBODY,ICMXXX) = ZSST
     ELSEIF ( INUMB == NVNUMB(25) .OR. INUMB == NVNUMB(34) .OR.&
-            &INUMB == NVNUMB(46)                          ) THEN
+       & INUMB == NVNUMB(46)                          ) THEN  
       ROBODY(IBODY,ICMXXX) = ZSN
     ELSEIF ( INUMB == NVNUMB( 7)) THEN
       ROBODY(IBODY,ICMXXX) = ZH2
@@ -199,5 +208,5 @@ DO JOBS = 1 , MLNSET(KSET)
 ENDDO
 
 !-----------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CALVER',1,ZHOOK_HANDLE)
 END SUBROUTINE CALVER

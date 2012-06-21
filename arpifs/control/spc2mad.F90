@@ -1,7 +1,7 @@
 SUBROUTINE SPC2MAD(CDCONF)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NUMP
 USE YOMLAP   , ONLY : MYMS
@@ -42,25 +42,27 @@ USE YOMLAP   , ONLY : MYMS
 !     --------------
 !        Original : 87-11-24
 !        Modified by K. YESSAD (MAR 1994): multitasking on zonal wave number.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
-
 
 IMPLICIT NONE
 
 ! * DUMMY:
-CHARACTER*1,INTENT(IN) :: CDCONF
-
+CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 !     ------------------------------------------------------------------
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: JM, IM
+INTEGER(KIND=JPIM) :: JM, IM
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "spc2ad.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       1.    LOOP OVER ZONAL WAVENUMBER M.
 !              -----------------------------
 
+IF (LHOOK) CALL DR_HOOK('SPC2MAD',0,ZHOOK_HANDLE)
 DO JM=1,NUMP
   IM=MYMS(JM)
   CALL SPC2AD(CDCONF,IM)
@@ -68,5 +70,5 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SPC2MAD',1,ZHOOK_HANDLE)
 END SUBROUTINE SPC2MAD

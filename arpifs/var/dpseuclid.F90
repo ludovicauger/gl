@@ -1,16 +1,20 @@
-subroutine dpseuclid (n,x,y,sp)
+subroutine dpseuclid (K_N,YD_X,YD_Y,P_SP)
 
-#include "tsmbkind.h"
-#include "hugekind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND2  ,ONLY : JPRH
 
 use CONTROL_VECTORS
 
 IMPLICIT NONE
-INTEGER_M :: n
-REAL_H :: sp
-type(control_vector)  :: x, y
+INTEGER(KIND=JPIM)               :: K_N ! Argument NOT used
+TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_X 
+TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_Y 
+REAL(KIND=JPRH)   ,INTENT(OUT)   :: P_SP 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-sp = dot_product (x,y)
+IF (LHOOK) CALL DR_HOOK('DPSEUCLID',0,ZHOOK_HANDLE)
+P_SP = dot_product (YD_X,YD_Y)
 
-return
+IF (LHOOK) CALL DR_HOOK('DPSEUCLID',1,ZHOOK_HANDLE)
 end

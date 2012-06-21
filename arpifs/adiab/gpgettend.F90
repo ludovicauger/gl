@@ -1,12 +1,10 @@
-SUBROUTINE GPGETTEND(LDFIRST,KST,KEND,PEXTRA,KLEVX,KFLDX &
- &,PUP9,PVP9,PTP9)
+SUBROUTINE GPGETTEND(LDFIRST,KST,KEND,PEXTRA,KLEVX,KFLDX,&
+ & PUP9,PVP9,PTP9)  
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA 
-USE YOMPHY2  , ONLY : TSPHY
-
 #ifdef DOC
 !**** *GPGETTEND - get dynam. tendencies from extra fields buffer
 
@@ -40,31 +38,33 @@ USE YOMPHY2  , ONLY : TSPHY
 
 !     Modifications.
 !     --------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 ! * INPUT:
-LOGICAL,INTENT(IN)   :: LDFIRST
-INTEGER_M,INTENT(IN) :: KST
-INTEGER_M,INTENT(IN) :: KEND
-REAL_B,INTENT(IN)    :: PEXTRA(NPROMA,KLEVX,KFLDX)
-INTEGER_M,INTENT(IN) :: KLEVX
-INTEGER_M,INTENT(IN) :: KFLDX
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDX 
+LOGICAL           ,INTENT(IN)    :: LDFIRST 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEXTRA(NPROMA,KLEVX,KFLDX) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUP9(NPROMA,KLEVX) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVP9(NPROMA,KLEVX) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTP9(NPROMA,KLEVX) 
 ! * OUTPUT:
-REAL_B,INTENT(OUT) :: PUP9(NPROMA,KLEVX)
-REAL_B,INTENT(OUT) :: PVP9(NPROMA,KLEVX)
-REAL_B,INTENT(OUT) :: PTP9(NPROMA,KLEVX)
+!     ------------------------------------------------------------------
+
+INTEGER(KIND=JPIM) ::  IFLD
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: JLEV, JROF,IFLD
-
-!     ------------------------------------------------------------------
-
+IF (LHOOK) CALL DR_HOOK('GPGETTEND',0,ZHOOK_HANDLE)
 IF( KLEVX /= NFLEVG ) THEN
   CALL ABOR1('GPGETTEND: KLEVX /= NFLEVG')
 ENDIF
@@ -81,5 +81,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('GPGETTEND',1,ZHOOK_HANDLE)
 END SUBROUTINE GPGETTEND

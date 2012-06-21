@@ -1,7 +1,6 @@
 MODULE YOMMUL
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -11,7 +10,7 @@ SAVE
 
 !     N      : TOTAL WAVE NUMBER
 
-INTEGER_M :: N
+INTEGER(KIND=JPIM) :: N
 
 !     ------------------------------------------------------------------
 END MODULE YOMMUL

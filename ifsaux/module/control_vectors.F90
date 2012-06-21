@@ -42,7 +42,7 @@ MODULE CONTROL_VECTORS
 !             term since it belongs to the state vector.
 ! ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE CONTROL_VECTORS_DATA, ONLY: nsmax, nmsmax, nserr, nobtov, nobtovg, nvatovv, nparam, &
                               & nflevl, nflevg, mytovoff, nctl3, nctl2, nctl1, &
@@ -60,16 +60,16 @@ PUBLIC control_vector, setup_ctlvec, allocate_ctlvec, deallocate_ctlvec, &
 ! ------------------------------------------------------------------
 
 TYPE CONTROL_VECTOR
-  REAL_B, POINTER :: data(:) => NULL()
+  REAL(KIND=JPRB), POINTER :: data(:) => NULL()
   LOGICAL :: lalloc = .false.
-  INTEGER_M :: nsizel, nsizeg
+  INTEGER(KIND=JPIM) :: nsizel, nsizeg
   LOGICAL :: lmoderr, ltovscv, lam1d
-  INTEGER_M :: nsmax, nmsmax, nserr, ns3d, ns2d, ns1d, npara
-  REAL_B, POINTER :: initcv(:) => NULL()
-  REAL_B, POINTER :: moderr(:) => NULL()
-  REAL_B, POINTER :: tovscv(:) => NULL()
-  REAL_B, POINTER :: lamcv (:) => NULL()
-  REAL_B, POINTER :: params(:) => NULL()
+  INTEGER(KIND=JPIM) :: nsmax, nmsmax, nserr, ns3d, ns2d, ns1d, npara
+  REAL(KIND=JPRB), POINTER :: initcv(:) => NULL()
+  REAL(KIND=JPRB), POINTER :: moderr(:) => NULL()
+  REAL(KIND=JPRB), POINTER :: tovscv(:) => NULL()
+  REAL(KIND=JPRB), POINTER :: lamcv (:) => NULL()
+  REAL(KIND=JPRB), POINTER :: params(:) => NULL()
 END TYPE CONTROL_VECTOR
 
 ! ------------------------------------------------------------------
@@ -128,13 +128,13 @@ SUBROUTINE setup_ctlvec(kctl3,kctl2,kctl1,kgrb3,kgrb2,ksmax,kmsmax,ldmerr,kserr,
 
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN) :: kctl3,kctl2,kctl1,ksmax,kmsmax,kserr,kparam
-INTEGER_M, INTENT(IN) :: kgrb3(kctl3),kgrb2(kctl2)
+INTEGER(KIND=JPIM), INTENT(IN) :: kctl3,kctl2,kctl1,ksmax,kmsmax,kserr,kparam
+INTEGER(KIND=JPIM), INTENT(IN) :: kgrb3(kctl3),kgrb2(kctl2)
 LOGICAL, INTENT(IN) :: ldmerr, ldtovs
-INTEGER_M, INTENT(IN) :: kobtov, kobtovg, kvatovv
+INTEGER(KIND=JPIM), INTENT(IN) :: kobtov, kobtovg, kvatovv
 LOGICAL, INTENT(IN) :: ldlam
-INTEGER_M, INTENT(IN) :: kflevl, kflevg, kvatovoff
-INTEGER_M, INTENT(IN) :: kylevs(kflevl)
+INTEGER(KIND=JPIM), INTENT(IN) :: kflevl, kflevg, kvatovoff
+INTEGER(KIND=JPIM), INTENT(IN) :: kylevs(kflevl)
 
 nctl2=kctl2
 nctl3=kctl3
@@ -171,11 +171,11 @@ END SUBROUTINE setup_ctlvec
 SUBROUTINE allocate_cv(cv,ksmax,kmsmax,kserr,kparam,ldmerr,ldtovs,ldlam,ks3d,ks2d,ks1d)
 
 TYPE(control_vector), INTENT(OUT) :: cv
-INTEGER_M, OPTIONAL, INTENT(IN) :: ksmax,kmsmax,kserr,kparam
+INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN) :: ksmax,kmsmax,kserr,kparam
 LOGICAL, OPTIONAL, INTENT(IN) :: ldmerr,ldtovs,ldlam
-INTEGER_M, OPTIONAL, INTENT(IN) :: ks3d, ks2d, ks1d
+INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN) :: ks3d, ks2d, ks1d
 
-INTEGER_M :: ilen,bgn_ic,end_ic,bgn_me,end_me,bgn_tv,end_tv,bgn_la,end_la,bgn_pa,end_pa
+INTEGER(KIND=JPIM) :: ilen,bgn_ic,end_ic,bgn_me,end_me,bgn_tv,end_tv,bgn_la,end_la,bgn_pa,end_pa
 TYPE(SPECTRAL_FIELD) :: zfld
 
 ! Default values
@@ -353,7 +353,7 @@ END SUBROUTINE assign_cv_cv
 
 SUBROUTINE assign_scalar_cv(cv,scalar)
 TYPE(control_vector), INTENT(INOUT) :: cv
-REAL_B, INTENT(IN) :: scalar
+REAL(KIND=JPRB), INTENT(IN) :: scalar
 
 CALL check(cv)
 cv%data = scalar
@@ -365,8 +365,8 @@ END SUBROUTINE assign_scalar_cv
 
 SUBROUTINE assign_ar_cv(cv,pvec)
 TYPE(control_vector), INTENT(INOUT) :: cv
-REAL_B, INTENT(IN) :: pvec(:)
-INTEGER_M :: ilen, ioff, jf, jj, jl, il
+REAL(KIND=JPRB), INTENT(IN) :: pvec(:)
+INTEGER(KIND=JPIM) :: ilen, ioff, jf, jj, jl, il
 TYPE(SPECTRAL_FIELD) :: zfld
 
 CALL check(cv)
@@ -425,7 +425,7 @@ END SUBROUTINE assign_ar_cv
 ! ------------------------------------------------------------------
 
 SUBROUTINE assign_cv_ar(pvec,cv)
-REAL_B, INTENT(OUT) :: pvec(:)
+REAL(KIND=JPRB), INTENT(OUT) :: pvec(:)
 TYPE(control_vector), INTENT(IN) :: cv
 
 CALL check(cv)
@@ -449,8 +449,8 @@ TYPE(control_vector), INTENT(INOUT) :: cv
 
 ! divide_cv fails on zero, inverse sets output to zero.
 CALL check(cv)
-WHERE (cv%data /= _ZERO_)
- cv%data = _ONE_/cv%data
+WHERE (cv%data /= 0.0_JPRB)
+ cv%data = 1.0_JPRB/cv%data
 ENDWHERE
 
 RETURN
@@ -465,10 +465,10 @@ TYPE(control_vector), INTENT(INOUT) :: cvout
 ! divide_cv fails on zero, inverse sets output to zero.
 CALL check(cvin,cvout)
 
-WHERE (cvin%data == _ZERO_)
- cvout%data = _ZERO_
+WHERE (cvin%data == 0.0_JPRB)
+ cvout%data = 0.0_JPRB
 ELSEWHERE
- cvout%data = _ONE_/cvin%data
+ cvout%data = 1.0_JPRB/cvin%data
 ENDWHERE
 
 RETURN
@@ -546,9 +546,9 @@ END FUNCTION nequiv_cv
     
 ! ------------------------------------------------------------------
 
-REAL_B FUNCTION dot_product_cv_cv(cv1,cv2)
+REAL(KIND=JPRB) FUNCTION dot_product_cv_cv(cv1,cv2)
 TYPE (control_vector), INTENT(IN) :: cv1,cv2
-REAL_B :: zz1,zz2,zz3,zz4,zz5
+REAL(KIND=JPRB) :: zz1,zz2,zz3,zz4,zz5
 
 CALL check(cv1,cv2)
 CALL dot_product_ctlvec(cv1,cv2,zz1,zz2,zz3,zz4,zz5,.false.)
@@ -559,9 +559,9 @@ END FUNCTION dot_product_cv_cv
 
 ! ------------------------------------------------------------------
 
-REAL_B FUNCTION dot_product_weight(cv1,cv2,cvw)
+REAL(KIND=JPRB) FUNCTION dot_product_weight(cv1,cv2,cvw)
 TYPE (control_vector), INTENT(IN) :: cv1,cv2,cvw
-REAL_B :: zz1,zz2,zz3,zz4,zz5
+REAL(KIND=JPRB) :: zz1,zz2,zz3,zz4,zz5
 TYPE (control_vector) :: zcv
 
 IF (.NOT.LSYNCSTATS) CALL GSTATS(1933,0)
@@ -584,8 +584,8 @@ END FUNCTION dot_product_weight
 
 SUBROUTINE cv_sqnorm1(cv,pnorm)
 TYPE (control_vector), INTENT(IN) :: cv
-REAL_B, INTENT(OUT) :: pnorm
-REAL_B :: zz1,zz2,zz3,zz4,zz5
+REAL(KIND=JPRB), INTENT(OUT) :: pnorm
+REAL(KIND=JPRB) :: zz1,zz2,zz3,zz4,zz5
 
 IF (.NOT.LSYNCSTATS) CALL GSTATS(1827,0)
 CALL check(cv)
@@ -600,7 +600,7 @@ END SUBROUTINE cv_sqnorm1
 
 SUBROUTINE cv_sqnorm4(cv,pnorm1,pnorm2,pnorm3,pnorm4,pnorm5)
 TYPE (control_vector), INTENT(IN) :: cv
-REAL_B, INTENT(OUT) :: pnorm1,pnorm2,pnorm3,pnorm4,pnorm5
+REAL(KIND=JPRB), INTENT(OUT) :: pnorm1,pnorm2,pnorm3,pnorm4,pnorm5
 
 IF (.NOT.LSYNCSTATS) CALL GSTATS(1827,0)
 CALL check(cv)
@@ -611,9 +611,9 @@ END SUBROUTINE cv_sqnorm4
 
 ! ------------------------------------------------------------------
 
-REAL_B FUNCTION maxval_cv(cv)
+REAL(KIND=JPRB) FUNCTION maxval_cv(cv)
 TYPE (control_vector), INTENT(IN) :: cv
-REAL_B :: zz
+REAL(KIND=JPRB) :: zz
 
 IF (.NOT.LSYNCSTATS) CALL GSTATS(256,0)
 zz = MAXVAL(cv%data)
@@ -625,9 +625,9 @@ END FUNCTION maxval_cv
 
 ! ------------------------------------------------------------------
 
-REAL_B FUNCTION minval_cv(cv)
+REAL(KIND=JPRB) FUNCTION minval_cv(cv)
 TYPE (control_vector), INTENT(IN) :: cv
-REAL_B :: zz
+REAL(KIND=JPRB) :: zz
 
 IF (.NOT.LSYNCSTATS) CALL GSTATS(256,0)
 zz = MINVAL(cv%data)
@@ -639,9 +639,9 @@ END FUNCTION minval_cv
 
 ! ------------------------------------------------------------------
 
-REAL_B FUNCTION sum_cv(cv)
+REAL(KIND=JPRB) FUNCTION sum_cv(cv)
 TYPE (control_vector), INTENT(IN) :: cv
-REAL_B :: zz
+REAL(KIND=JPRB) :: zz
 
 ! At the moment, this function is only used to print diagnostics in
 ! m1qn3 if impres>=5 which is not the case in the IFS by default.

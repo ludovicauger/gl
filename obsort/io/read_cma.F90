@@ -8,8 +8,8 @@ SUBROUTINE read_cma(&
      &global_nobs, k_obs)
 
 
-#include "tsmbkind.h"
-#include "hugekind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND2  ,ONLY : JPRH
 
 USE PARCONST , ONLY : MAXFILENAME_LEN,JP_BIGNUM
 USE YOMSTDIN , ONLY : NULOUT   ,CMA_DATALEN,CMA_GLOBAL_LEN,&
@@ -26,14 +26,14 @@ USE MPL_MODULE
 IMPLICIT NONE
 
 
-INTEGER_M, intent(in)  ::log_io,ddrlength,cmalength, cmanobs
+INTEGER(KIND=JPIM), intent(in)  ::log_io,ddrlength,cmalength, cmanobs
 logical, intent(in)  :: LD_INPUT_PTR, LD_PER_PROC, LD_PRINT_REFTIMES
-INTEGER_M, intent(in)  :: first_file, last_file
-REAL_B, intent(out)    :: CMA_DDRS(:, 0:)
-REAL_B, intent(out)    :: CMA_INPUT_ARRAY(:)
-INTEGER_M, intent(out) :: CMA_INPUT_PTR(cmanobs)
+INTEGER(KIND=JPIM), intent(in)  :: first_file, last_file
+REAL(KIND=JPRB), intent(out)    :: CMA_DDRS(:, 0:)
+REAL(KIND=JPRB), intent(out)    :: CMA_INPUT_ARRAY(:)
+INTEGER(KIND=JPIM), intent(out) :: CMA_INPUT_PTR(cmanobs)
 
-INTEGER_M, intent(out) :: global_nobs, k_obs
+INTEGER(KIND=JPIM), intent(out) :: global_nobs, k_obs
 
 
 
@@ -43,13 +43,13 @@ INTERFACE
 END INTERFACE
 
 character(len=MAXFILENAME_LEN) filename
-INTEGER_M :: error_code, input, anal_ref_time
-INTEGER_M :: j, i_ptrcma, report_len
+INTEGER(KIND=JPIM) :: error_code, input, anal_ref_time
+INTEGER(KIND=JPIM) :: j, i_ptrcma, report_len
 logical io_error
-INTEGER_M :: numbins, binfactor, iretlock
-INTEGER_M :: NANDAT, NANTIM
+INTEGER(KIND=JPIM) :: numbins, binfactor, iretlock
+INTEGER(KIND=JPIM) :: NANDAT, NANTIM
 
-INTEGER_M :: msg(2*vnproc), info(0)
+INTEGER(KIND=JPIM) :: msg(2*vnproc), info(0)
 
 #include "timerdefs.h"
 

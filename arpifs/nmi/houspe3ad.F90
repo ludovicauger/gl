@@ -1,7 +1,7 @@
 SUBROUTINE HOUSPE3AD(PFI,PVORO,PDIVO,PHGTO,KVMO,KM)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NCMAX    ,NXMAX
 USE YOMHOUB  , ONLY : HOUBUF   ,NSTAHOUB
@@ -32,7 +32,6 @@ USE YOMHOUB  , ONLY : HOUBUF   ,NSTAHOUB
 !               THIS MATRIX HAS BEEN PREVIOUSLY COMPUTED BY SUMODE3. THE
 !               FIELDS ARE PUT INTO PVOR-PHGT.
 
-
 !     EXTERNALS.  REORDO3AD - REORDER AND NORMALIZE FIELDS
 !     ----------  MIO...  - IO ROUTINES
 !                 MXMAOP  - MATRIX MULTIPLY ( SGEMMX )
@@ -50,38 +49,38 @@ USE YOMHOUB  , ONLY : HOUBUF   ,NSTAHOUB
 !        ORIGINAL : 90-03-15
 !        MATS  HAMRUD    : 93-02-08 : MULTITASKING, IO-SCHEME
 !        LARS  ISAKSEN   : 95-01-10 : MULTITASKING MOVED TO HIGHER LEVEL
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 #endif
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KM 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFI(6*(NXMAX+1-KM)) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVORO(2*(NCMAX+1-KM)) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDIVO(2*(NCMAX+1-KM)) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PHGTO(2*(NCMAX+1-KM)) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVMO 
+REAL(KIND=JPRB) ::ZF2(6*(NXMAX+1-KM))
+INTEGER(KIND=JPIM) ::  IORDR, IREC, JJ
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KM
-INTEGER_M :: KVMO
-
-
-REAL_B :: PVORO(2*(NCMAX+1-KM)),PDIVO(2*(NCMAX+1-KM)),PHGTO(2*(NCMAX+1-KM))
-REAL_B :: PFI(6*(NXMAX+1-KM)),ZF2(6*(NXMAX+1-KM))
-REAL_B :: ZVHOU(((3*(NXMAX+1)*3*(NXMAX+1)-1)/512+1)*512)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IBUF, IORDR, IREC, IRLEN, JJ
-
+#include "mxmaop.intfb.h"
+#include "reordo3ad.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       0.    INITIALIZE LOCAL ARRAY TO 0.
 !              -----------------------------
+IF (LHOOK) CALL DR_HOOK('HOUSPE3AD',0,ZHOOK_HANDLE)
 DO JJ=1,6*(NXMAX+1-KM)
-  ZF2(JJ)=_ZERO_
+  ZF2(JJ)=0.0_JPRB
 ENDDO
 !     ------------------------------------------------------------------
 
 !*       2.    REPLACE STATE VARIABLES.
 !              ------------------------
-
 
 CALL REORDO3AD(ZF2,PVORO,PDIVO,PHGTO,KVMO,KM,-1)
 
@@ -90,15 +89,12 @@ CALL REORDO3AD(ZF2,PVORO,PDIVO,PHGTO,KVMO,KM,-1)
 !*       1.    GO BACK TO SPECTRAL SPACE.
 !              --------------------------
 
-
 IREC=(KVMO-1)*(NXMAX+1)+KM+1
 IORDR=3*(NXMAX-KM+1)
 CALL MXMAOP(HOUBUF(NSTAHOUB(IREC)+1),IORDR,1,ZF2,2,1,PFI,2,1,IORDR,IORDR,2)
 
-
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('HOUSPE3AD',1,ZHOOK_HANDLE)
 END SUBROUTINE HOUSPE3AD
-
 

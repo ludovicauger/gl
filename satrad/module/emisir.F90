@@ -1,6 +1,6 @@
 !+	INFRA RED OCEAN SURFACE EMISSIVITY MODEL SSIREM 
 MODULE EMISIR
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 !
 !     Description:
 !     INFRA RED OCEAN SURFACE EMISSIVITY MODEL SSIREM 
@@ -43,7 +43,7 @@ MODULE EMISIR
   !     Module arguments:
   
   !       Global arrays:
-  REAL_B :: emcir(jpnsat,jphir+jpmsu+jpssu,5) ! Satellite and IR channel for
+  REAL(KIND=JPRB) :: emcir(jpnsat,jphir+jpmsu+jpssu,5) ! Satellite and IR channel for
                                             ! surf. emissivity model ssirem
   !     End of module arguments
 

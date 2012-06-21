@@ -6,7 +6,6 @@ SUBROUTINE GPNORM3(PGP,KDIM3,KRET)
 !     PURPOSE.
 !     --------
 
-
 !**   INTERFACE.
 !     ----------
 
@@ -16,7 +15,6 @@ SUBROUTINE GPNORM3(PGP,KDIM3,KRET)
 
 !        KRET      - field number whose norm is to be computed
 !        PGP       - Input array
-
 
 !     METHOD.
 !     -------
@@ -37,36 +35,35 @@ SUBROUTINE GPNORM3(PGP,KDIM3,KRET)
 !     MODIFICATIONS.
 !     --------------
 !       Original : 02-03-19  
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     -----------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NPROMA, NFLEVG, NGPBLKS
 USE YOMGEM   , ONLY : NGPTOT
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM3 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGP(NPROMA,NFLEVG,KDIM3,NGPBLKS) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KRET 
+REAL(KIND=JPRB) :: ZFIELD(NGPTOT,NFLEVG)
 
+INTEGER(KIND=JPIM) :: IEND, IST, JF, JK, JKGLO, IBL, ISTGLO, ITYPE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTEGER_M,INTENT(IN)  :: KDIM3,KRET
-REAL_B,INTENT(IN)  :: PGP(NPROMA,NFLEVG,KDIM3,NGPBLKS)
-
-
-REAL_B :: ZFIELD(NGPTOT,NFLEVG)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IEND, IST, JF, JK, JKGLO, IBL, ISTGLO, ITYPE
-
-!     LOCAL REAL SCALARS
+#include "abor1.intfb.h"
+#include "gpnorm1.intfb.h"
 
 
 !     -----------------------------------------------------------------
 
 !--- LOOP OVER NPROMA PACKETS
 
+IF (LHOOK) CALL DR_HOOK('GPNORM3',0,ZHOOK_HANDLE)
 IF(KRET > KDIM3) THEN
   CALL ABOR1(' KRET > KDIM3 in GPNORM3')
 ENDIF
@@ -87,7 +84,6 @@ DO JKGLO=1,NGPTOT,NPROMA
 ENDDO
 !$OMP END PARALLEL DO
 
-
 !--- Now we have all the points in an NGPTOT data structure form
 !    and we can calculate grid point norms
 
@@ -97,5 +93,5 @@ CALL GPNORM1(ZFIELD,NGPTOT,NFLEVG,ISTGLO,ITYPE)
 
 !     -----------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('GPNORM3',1,ZHOOK_HANDLE)
 END SUBROUTINE GPNORM3

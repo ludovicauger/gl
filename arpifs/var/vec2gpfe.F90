@@ -39,39 +39,43 @@ subroutine vec2gpfe (knumb,kstglo,pvor,pdiv,pt,pq,po3,psp)
 !   Modifications.
 !   --------------
 !      Original:     98/06/23 (Based on VEC2GP)
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMJG    , ONLY : NOFCEF
 USE YOMFCEB  , ONLY : NFCEBVO  ,NFCEBD   ,NFCEBTU  ,&
-            &NFCEBQ   ,NFCEBO3  ,NFCEBSPU ,FCEBUF
+ & NFCEBQ   ,NFCEBO3  ,NFCEBSPU ,FCEBUF  
 USE YOM_YGFL , ONLY : YO3
-
 
 IMPLICIT NONE
 
-
 !--- arguments
 
-INTEGER_M, INTENT(IN) :: knumb,kstglo
-REAL_B, INTENT(IN), DIMENSION(NPROMA,NFLEVG) :: pvor,pdiv,pt,pq,po3
-REAL_B, INTENT(IN), DIMENSION(NPROMA)        :: psp
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVOR(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIV(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PO3(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP(NPROMA) 
 !--- locals
 
-REAL_B,TARGET  :: zfce   (NPROMA,NOFCEF)
-REAL_B,POINTER :: zfcevor(:,:)
-REAL_B,POINTER :: zfcediv(:,:)
-REAL_B,POINTER :: zfceq  (:,:)
-REAL_B,POINTER :: zfcet  (:,:)
-REAL_B,POINTER :: zfceo3 (:,:)
-REAL_B,POINTER :: zfcesp (:)
+REAL(KIND=JPRB),TARGET  :: zfce   (NPROMA,NOFCEF)
+REAL(KIND=JPRB),POINTER :: zfcevor(:,:)
+REAL(KIND=JPRB),POINTER :: zfcediv(:,:)
+REAL(KIND=JPRB),POINTER :: zfceq  (:,:)
+REAL(KIND=JPRB),POINTER :: zfcet  (:,:)
+REAL(KIND=JPRB),POINTER :: zfceo3 (:,:)
+REAL(KIND=JPRB),POINTER :: zfcesp (:)
 
-INTEGER_M :: ist, iend, istc, iendc, ipct, jlev, jrof, idum
+INTEGER(KIND=JPIM) :: ist, iend, istc, iendc, ipct, jlev, jrof
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "sc2rdg.h"
@@ -80,6 +84,7 @@ END INTERFACE
 
 !--- point pointers at zfce
 
+IF (LHOOK) CALL DR_HOOK('VEC2GPFE',0,ZHOOK_HANDLE)
 zfcevor=> zfce(:,NFCEBVO+1 : NFCEBVO+NFLEVG)
 zfcediv=> zfce(:,NFCEBD +1 : NFCEBD +NFLEVG)
 zfcet  => zfce(:,NFCEBTU+1 : NFCEBTU+NFLEVG)
@@ -121,5 +126,5 @@ enddo
 
 call SC2WRG (FCEBUF,ipct,kstglo,istc,iendc,zfce)
 
-return
+IF (LHOOK) CALL DR_HOOK('VEC2GPFE',1,ZHOOK_HANDLE)
 end

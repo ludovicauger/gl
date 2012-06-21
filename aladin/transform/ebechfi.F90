@@ -31,8 +31,10 @@ SUBROUTINE EBECHFI(PPEPHI,PEPHI)
 !     98-12-04: phasing calls esperee/ereespe - L. Gerard
 !    R. El Khatib : 01-12-06 Cleaning sm variables
 !****--------------------------------------------------------------------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NMSMAX   ,NSMAX    ,NSEFRE   ,NUMP
 USE YOMGEM   , ONLY : NGPTOT
@@ -40,21 +42,18 @@ USE YEMLAP   , ONLY : NCPLM    ,NESM0
 USE QASSET   , ONLY : ESIG
 USE YOMLAP   , ONLY : MYMS
 
-
 IMPLICIT NONE
 
+REAL(KIND=JPRB)                  :: PPEPHI(NGPTOT,NFLEVG) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEPHI(NGPTOT,NFLEVG) 
+REAL(KIND=JPRB) :: ZZSPEC (NFLSUR,NSEFRE)
+INTEGER(KIND=JPIM) :: IEND, IM, INDEX, ISTART, JLEV, JMLOC, JN, JPG
 
+REAL(KIND=JPRB) :: ZARG, ZRBELL, ZTLUM
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-REAL_B :: ZZSPEC (NFLSUR,NSEFRE)
-REAL_B :: PPEPHI(NGPTOT,NFLEVG)
-REAL_B :: PEPHI(NGPTOT,NFLEVG)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IEND, IM, INDEX, ISTART, JLEV, JMLOC, JN, JPG
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZARG, ZRBELL, ZTLUM
-
+#include "ereespe.intfb.h"
+#include "esperee.intfb.h"
 
 !**----------------------------------------------------------------------------
 !**   1.    Quelques petits lissages sur SIGMA P.
@@ -64,6 +63,7 @@ REAL_B :: ZARG, ZRBELL, ZTLUM
 
 !******  passing from grid point space to spectral space
 
+IF (LHOOK) CALL DR_HOOK('EBECHFI',0,ZHOOK_HANDLE)
 CALL EREESPE(NFLSUR,NFLEVG,ZZSPEC,PPEPHI)
 
 !******  Multiply by gaussian fonction to tronc the spectre
@@ -74,7 +74,7 @@ DO JMLOC = 1 , NUMP
   IM = MYMS(JMLOC)
   DO JN = 0 , NCPLM(IM)-1
     ZARG = (REAL(JN,JPRB)/REAL(NSMAX,JPRB))**2 +&
-     &(REAL(IM,JPRB)/REAL(NMSMAX,JPRB))**2
+     & (REAL(IM,JPRB)/REAL(NMSMAX,JPRB))**2  
     ZTLUM = EXP(-ZRBELL*ZARG)
     ISTART = NESM0(IM)+4*JN
     IEND   = ISTART + 3
@@ -98,5 +98,5 @@ DO JN = 1 , NFLEVG
 ENDDO
 
 !-------------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('EBECHFI',1,ZHOOK_HANDLE)
 END SUBROUTINE EBECHFI

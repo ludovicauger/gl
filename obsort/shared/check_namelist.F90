@@ -1,7 +1,7 @@
 SUBROUTINE check_namelist(log_io, ret_code)
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARCONST , ONLY : MIN_MSGLEN,MAXTIME_SLOTS,MAXFILES ,MAXWT    ,MAXWTMETH
 USE YOMPARALLEL, ONLY : NPROC    ,COLLECT_NODE,NPROCA   ,&
@@ -19,18 +19,18 @@ USE yomvirt  , only : vnproc, vnprocA, vnprocB
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in)  :: log_io
-INTEGER_M, intent(out) :: ret_code
+INTEGER(KIND=JPIM), intent(in)  :: log_io
+INTEGER(KIND=JPIM), intent(out) :: ret_code
 
 ! === END OF INTERFACE BLOCK ===
 INTERFACE
 #include "print_wtfuncs.h"
 END INTERFACE
 
-INTEGER_M :: YYYY, MM, DD, HH, SS, j
+INTEGER(KIND=JPIM) :: YYYY, MM, DD, HH, SS, j
 logical is_leap_year
 
-INTEGER_M :: days_per_month(12)
+INTEGER(KIND=JPIM) :: days_per_month(12)
 data days_per_month/31,28,31,30,31,30,31,31,30,31,30,31/
 
 !-----------------------------------------------------------------------

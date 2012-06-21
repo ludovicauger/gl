@@ -13,7 +13,6 @@ SUBROUTINE SUELLT7
 !     Explicit arguments :  None
 !     --------------------
 
-
 !     Implicit arguments :
 !     --------------------
 !        Common  YEMDIM
@@ -40,30 +39,28 @@ SUBROUTINE SUELLT7
 !     --------------
 !        Original : 98-11-05
 !        C. Fischer:01-03-16 remove ntraje
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
-
-USE YOMCT0   , ONLY : NSTART   ,NSTOP
-USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NFLEVL
-USE YOMNMIA  , ONLY : NITNMI
-USE YOMSPT7  , ONLY : SPA1T7
-
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
-
 
 !     ------------------------------------------------------------------
 
 !*       1.    ALLOCATE SPACE FOR ARRAYS.
 !              --------------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+IF (LHOOK) CALL DR_HOOK('SUELLT7',0,ZHOOK_HANDLE)
 CALL ABOR1('SUELLT7 IS OBSOLETE')
 
 !     ------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUELLT7',1,ZHOOK_HANDLE)
 END SUBROUTINE SUELLT7

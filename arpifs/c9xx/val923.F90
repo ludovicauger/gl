@@ -1,16 +1,16 @@
 SUBROUTINE VAL923(LDNEW)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCLI   , ONLY : NTPMER   ,NTPGLA   ,NTPDES   ,NTPLAC   ,&
-           &SMASK    ,SMANQ    ,STHER    ,SALBN    ,SALBX    ,&
-           &SALBM    ,SALBG    ,SALBB    ,SALBD    ,SEMIN    ,&
-           &SEMIX    ,SEMIM    ,SEMIG    ,SEMIB    ,SEMID    ,&
-           &SDEPN    ,SDEPX    ,SDEPD    ,SARGN    ,SARGX    ,&
-           &SARGD    ,SSABN    ,SSABX    ,SSABD    ,SRSMN    ,&
-           &SRSMX    ,SRSMD    ,SZZ0N    ,SZZ0M    ,SZZ0B    ,&
-           &SZZ0U    ,SZZ0D
+ & SMASK    ,SMANQ    ,STHER    ,SALBN    ,SALBX    ,&
+ & SALBM    ,SALBG    ,SALBB    ,SALBD    ,SEMIN    ,&
+ & SEMIX    ,SEMIM    ,SEMIG    ,SEMIB    ,SEMID    ,&
+ & SDEPN    ,SDEPX    ,SDEPD    ,SARGN    ,SARGX    ,&
+ & SARGD    ,SSABN    ,SSABX    ,SSABD    ,SRSMN    ,&
+ & SRSMX    ,SRSMD    ,SZZ0N    ,SZZ0M    ,SZZ0B    ,&
+ & SZZ0U    ,SZZ0D  
 USE YOMLUN   , ONLY : NULOUT
 
 #ifdef DOC
@@ -34,18 +34,18 @@ USE YOMLUN   , ONLY : NULOUT
 !     --------------
 !      D. Giard   99-07-02 add values for desert and prints
 !      S. Kertesz 99-12-16 new type for lakes
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 #endif
 
 IMPLICIT NONE
 
-
-!     DUMMY LOGICAL SCALARS
-LOGICAL LDNEW
-
+LOGICAL           ,INTENT(IN)    :: LDNEW 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !  Threshold defining the mask
-SMASK= _HALF_
+IF (LHOOK) CALL DR_HOOK('VAL923',0,ZHOOK_HANDLE)
+SMASK= 0.5_JPRB
 !  Value for missing data + 1
 SMANQ=-9998._JPRB
 !  Land-use types for sea, ice-cap, desert, lakes
@@ -94,28 +94,28 @@ SSABX= 92._JPRB
 SSABD= 92._JPRB
 !  Minimum surface resistance : minimum, maximum, desert
 SRSMX=5000._JPRB
-SRSMN=   _ONE_
+SRSMN=   1.0_JPRB
 SRSMD=5000._JPRB
 
 WRITE(UNIT=NULOUT,FMT=111) SMASK,SMANQ,STHER,&
-                          &NTPMER,NTPGLA,NTPDES,NTPLAC
+ & NTPMER,NTPGLA,NTPDES,NTPLAC  
 WRITE(UNIT=NULOUT,FMT=112) SZZ0N,SZZ0M,SZZ0B,SZZ0U,SZZ0D
 WRITE(UNIT=NULOUT,FMT=113) SALBN,SALBX,SALBM,SALBG,SALBB,SALBD,&
-                          &SEMIN,SEMIX,SEMIM,SEMIG,SEMIB,SEMID
+ & SEMIN,SEMIX,SEMIM,SEMIG,SEMIB,SEMID  
 WRITE(UNIT=NULOUT,FMT=114) SDEPN,SDEPX,SDEPD,SARGN,SARGX,SARGD,&
-                          &SSABN,SSABX,SSABD,SRSMN,SRSMX,SRSMD
+ & SSABN,SSABX,SSABD,SRSMN,SRSMX,SRSMD  
 111 FORMAT(' COMMON YOMCLI',/,&
-          &' SMASK=',F4.2,' SMANQ=',F6.0,' STHER=',F4.2,/&
-          &' NTPMER=',I2,' NTPGLA=',I2,' NTPDES=',I2,' NTPLAC=',I2)
+ & ' SMASK=',F4.2,' SMANQ=',F6.0,' STHER=',F4.2,/&
+ & ' NTPMER=',I2,' NTPGLA=',I2,' NTPDES=',I2,' NTPLAC=',I2)  
 112 FORMAT(' LONGUEUR DE RUGOSITE :',/,&
-          &' minimum    mer    banquise  villes   desert ',&
-          &/,5F9.3)
+ & ' minimum    mer    banquise  villes   desert ',&
+ & /,5F9.3)  
 113 FORMAT(' ALBEDO ET EMISSIVITE :',/,&
-          &' minimum  maximum    mer    glacier  banquise  desert ',&
-          &2(/,6F9.3))
+ & ' minimum  maximum    mer    glacier  banquise  desert ',&
+ & 2(/,6F9.3))  
 114 FORMAT(' PROFONDEUR, % ARGILE, % SABLE, RESIS. MIN. :',/,&
-          &' minimum  maximum   desert ',&
-          &4(/,3F9.3))
+ & ' minimum  maximum   desert ',&
+ & 4(/,3F9.3))  
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('VAL923',1,ZHOOK_HANDLE)
 END SUBROUTINE VAL923

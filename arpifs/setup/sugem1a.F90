@@ -1,16 +1,16 @@
 SUBROUTINE SUGEM1A
 
-
-#include "tsmbkind.h"
-#include "hugekind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND2  ,ONLY : JPRH
 
 USE YOMARG   , ONLY : NULOEN   ,NUMEN    ,NARGS    ,NUHTYP   ,NUSTTYP  ,&
-           &USTRET   ,UMUCEN   ,ULOCEN
+ & USTRET   ,UMUCEN   ,ULOCEN  
 USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDGSUR   ,NDGSAG   ,&
-            &NDGENG   ,NDLON    ,NSMAX    ,NCMAX    ,NTMAX
+ & NDGENG   ,NDLON    ,NSMAX    ,NCMAX    ,NTMAX  
 USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,NSTTYP   ,NHTYP    ,&
-            &REFLCAPE ,REFLKUO ,NDGLU ,&
-            &RMUCEN   ,RLOCEN   ,RSTRET   ,RNLGINC
+ & REFLCAPE ,REFLKUO ,NDGLU ,&
+ & RMUCEN   ,RLOCEN   ,RSTRET   ,RNLGINC  
 USE YOMCT0   , ONLY : LFPART2  ,NCONF     ,NPRINTLEV,LOUTPUT
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
@@ -91,39 +91,41 @@ USE YOMFPG   , ONLY : FPNLGINC
 !        Modified 98-11-27 by L. Gerard: TEQREF replaced by REFLKUO
 !          and REFLCAPE.
 !        Modified : 00-03-13 Ryad El Khatib Setup for RNLGINC modified for MF
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-
 #include "namgem.h"
 !     ------------------------------------------------------------------
 !     IFFTP0(J) : 0 ===> possible to use J for the FFT 's
 !                 1 ===> not possible
-INTEGER_M :: IFFTP0(NDLON)
+INTEGER(KIND=JPIM) :: IDGLU(0:NSMAX,NDGSAG:NDGNH)
+REAL(KIND=JPRH) :: Z_DLMU(NDGLG)
+REAL(KIND=JPRB) :: ZSQM2(NDGSAG:NDGENG),ZW(NDGLG),ZNLGINC
 
-INTEGER_M :: IDGLU(0:NSMAX,NDGSAG:NDGNH)
-REAL_H :: DLMU(NDGLG)
-REAL_B :: ZSQM2(NDGSAG:NDGENG),ZW(NDGLG),ZNLGINC
+INTEGER(KIND=JPIM), PARAMETER :: JPKS=KIND(ZW)
 
-INTEGER_M, PARAMETER :: JPKS=KIND(ZW)
+INTEGER(KIND=JPIM) ::  J, JGL, JGLSUR, JM,IDNLGINC
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ILOEN, J, JGL, JGLSUR, JM,IDNLGINC
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLGRID
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
+#include "posnam.intfb.h"
+#include "sugaw.intfb.h"
+#include "sunmen.intfb.h"
+#include "surgri.intfb.h"
 
 #include "fcdble.h"
 !     ------------------------------------------------------------------
 !*       1.    Initialize YOMGEM.
 !              ------------------
 
-
 !*    1.1   SET DEFAULT VALUES.
 
+IF (LHOOK) CALL DR_HOOK('SUGEM1A',0,ZHOOK_HANDLE)
 REFLKUO=17558._JPRB
 REFLCAPE=89558._JPRB
 
@@ -150,7 +152,6 @@ ENDIF
 
 !        1.1.2 Modify default values according to LECMWF
 
-
 IF (LECMWF) THEN
   LLGRID=NSMAX > (NDLON+3)/3
   IF (LLGRID) THEN
@@ -162,7 +163,6 @@ ELSE
   IF ((NCONF == 911).OR.(NCONF == 912)) NHTYP=0
   IF (NCONF == 951) NHTYP=0
 ENDIF
-
 
 !*    1.2 MODIFY VALUES
 
@@ -214,35 +214,35 @@ IF ((NCONF == 911).OR.(NCONF == 912)) NHTYP=0
 IF (LFPART2) THEN
   RNLGINC=FPNLGINC
 ENDIF
-RNLGINC=MIN(_ONE_,MAX(_ZERO_,RNLGINC))
+RNLGINC=MIN(1.0_JPRB,MAX(0.0_JPRB,RNLGINC))
 
 WRITE(NULOUT,FMT='('' NSTTYP = '',I6,&
-      &'' RMUCEN = '',E13.7,'' RLOCEN = '',E13.7,&
-      &'' RSTRET = '',E13.7)')NSTTYP,RMUCEN,RLOCEN,RSTRET
+ & '' RMUCEN = '',E13.7,'' RLOCEN = '',E13.7,&
+ & '' RSTRET = '',E13.7)')NSTTYP,RMUCEN,RLOCEN,RSTRET  
 WRITE(NULOUT,FMT='('' NHTYP  = '',I6)') NHTYP
 
 !*    1.3   CHECK LOGICAL SWITCHES IN YOMNMIA
 
 ! RSTRET < 1. not allowed
-IF ((RSTRET-_ONE_) < -1.E-14_JPRB)&
- &CALL ABOR1( ' RSTRET < 1. NOT ALLOWED, CHANGE THE POLE !')
+IF ((RSTRET-1.0_JPRB) < -1.E-14_JPRB)&
+ & CALL ABOR1( ' RSTRET < 1. NOT ALLOWED, CHANGE THE POLE !')  
 ! No stretching or rotation : normal modes on transformed sphere not allowed
-IF (ABS(RSTRET-_ONE_) < 1.E-14_JPRB .OR. NSTTYP /= 1.OR. LRPIMP) THEN
+IF (ABS(RSTRET-1.0_JPRB) < 1.E-14_JPRB .OR. NSTTYP /= 1.OR. LRPIMP) THEN
   IF (.NOT.LNOINI .AND. LTRANS)CALL ABOR1(' LTRANS=.T. NOT ALLOWED !')
 ENDIF
 ! Normal modes are to be used in config. 1
 IF (NCONF == 1.AND. .NOT.LNOINI) THEN
 ! No stretching
-  IF (ABS(RSTRET-_ONE_) < 1.E-14_JPRB) THEN
+  IF (ABS(RSTRET-1.0_JPRB) < 1.E-14_JPRB) THEN
     IF (NTMAX /= NSMAX)CALL ABOR1(' IF NO STRETCHING NTMAX=NSMAX !')
     IF (NCMAX /= NSMAX)CALL ABOR1(' IF NO STRETCHING NCMAX=NSMAX !')
   ELSE
 ! Stretching
     IF (NTMAX > NSMAX+10) CALL ABOR1(' CHECK NTMAX !')
     IF (LTRANS .AND. NTMAX /= NCMAX)&
-     &CALL ABOR1(' NNMI ON TRANSF. SPHERE REQUIRES NTMAX=NCMAX !')
+     & CALL ABOR1(' NNMI ON TRANSF. SPHERE REQUIRES NTMAX=NCMAX !')  
     IF (.NOT.LTRANS.AND.NCMAX < NINT(RSTRET*NSMAX))&
-     &WRITE(NULOUT,FMT='('' WARNING : NCMAX < RSTRET*NSMAX !'')')
+     & WRITE(NULOUT,FMT='('' WARNING : NCMAX < RSTRET*NSMAX !'')')  
   ENDIF
 ENDIF
 
@@ -250,12 +250,11 @@ ENDIF
 !*       3.    Initialize NLOENG and NMENG.
 !              --------------------------
 
-
 !*    3.1   Preparations
 
-CALL SUGAW(-999,NDGLG,ZSQM2(1),DLMU,ZW)
+CALL SUGAW(-999,NDGLG,ZSQM2(1),Z_DLMU,ZW)
 DO JGL = 1, NDGLG
-  ZSQM2(JGL)=REAL(SQRT(_ONE_-DLMU(JGL)*DLMU(JGL)),JPKS)
+  ZSQM2(JGL)=REAL(SQRT(1.0_JPRB-Z_DLMU(JGL)*Z_DLMU(JGL)),JPKS)
 ENDDO
 IF (NDGSAG <= -1) THEN
 !DIR$ IVDEP
@@ -280,7 +279,6 @@ IF (NHTYP == 0) THEN
 ELSEIF (NHTYP == 1) THEN
 
   CALL ABOR1('SUGEM2 : NHTYP=1 HAS BEEN REMOVED') 
-
 
 !*    3.4   Initialize NLOENG from namelist namgem1, NHTYP = 2
 ELSEIF (NHTYP == 2) THEN
@@ -326,7 +324,7 @@ IF (.NOT.LECMWF .AND. (NARGS /= 0) .AND. .NOT.LFPART2) THEN
   DO JGL = 1, NDGLG 
     IF ( NMENG(JGL) /= NUMEN(JGL) ) THEN
       WRITE(NULOUT,'(''NMENG IN FILE AND RNLGINC IN NAMELIST OR COMMAND'', &
-       &'' LINE MISMATCH'')')
+       & '' LINE MISMATCH'')')  
       RNLGINC=999._JPRB
       WRITE(NULOUT,FMT='('' RNLGINC RESET TO '',E13.7)') RNLGINC
       DO J = 1, (NDGLG+1)/2
@@ -354,15 +352,13 @@ ENDIF
 
 !*    3.6   Prints NLOENG, NMENG
 
-
 IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
   WRITE(NULOUT,FMT='('' (JGL,NLOENG,NMENG) '')')
   WRITE(NULOUT,FMT='(8(1X,''('',I4,I4,I4,'')''))')&
-   &(JGL,NLOENG(JGL),NMENG(JGL),JGL=NDGSAG,NDGENG)
+   & (JGL,NLOENG(JGL),NMENG(JGL),JGL=NDGSAG,NDGENG)  
 ENDIF
 
 !*       3.7    Initialize NDGLU.
-
 
 CALL GSTATS(1918,0)
 DO JGL=NDGSAG,NDGNH
@@ -384,10 +380,10 @@ ENDDO
 IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
   WRITE(NULOUT,FMT='('' (JM,NDGLU) '')')
   WRITE(NULOUT,FMT='(10(1X,''('',I4,I4,'')''))')&
-   &(JM,NDGLU(JM),JM=0,NSMAX)
+   & (JM,NDGLU(JM),JM=0,NSMAX)  
 ENDIF
 CALL GSTATS(1918,1)
 
 !!     ------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUGEM1A',1,ZHOOK_HANDLE)
 END SUBROUTINE SUGEM1A

@@ -14,12 +14,12 @@ SUBROUTINE SUVAZX
 !     -------
 !        We need to set up :
 !       * all the model fields to define the trajectory, 
-!       * and VAZX as initial control variable for the minimizer.
+!       * and YVAZX as initial control variable for the minimizer.
 
-!        We can reconstruct the model fields from a VAZX file, or the
+!        We can reconstruct the model fields from a YVAZX file, or the
 !        other way around, or read both.
 
-!        There is no longer a simple correspondence between VAZX (which may 
+!        There is no longer a simple correspondence between YVAZX (which may 
 !        contain more than model fields) and the model fields (which may
 !        require surface fields, clouds, etc, that are not in the control
 !        variable).
@@ -45,25 +45,26 @@ SUBROUTINE SUVAZX
 !        M. Fisher  : 01-02-07 - Combine GETMINC and GETMINI
 !        Y.Tremolet   02-08-06 - Use control_vectors.
 !        P.Smolikova: 02-09-30 - Interface to SUSPEC for d4 in NH
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFD2D    ,NSPEC2
+USE YOMDIM   , ONLY : NFD2D    
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,&
-            &SPT      ,SPGFL   ,&
-            &SPSPD    ,SPSVD    ,SPSP     ,SPOR    ,&
-            &SPA1     ,SPUB     ,SPVB
+ & SPT      ,SPGFL   ,&
+ & SPSPD    ,SPSVD    ,SPSP     ,SPOR    ,&
+ & SPA1     ,SPUB     ,SPVB  
 USE YOMCT0   , ONLY : NCONF    ,LGUESS   ,LSIMOB   ,LELAM
-USE YOMVAR   , ONLY : NUPTRA   ,LAVCGL   ,LTOVSCV  ,LMODERR
+USE YOMVAR   , ONLY : NUPTRA   ,LTOVSCV  ,LMODERR
 USE YOMPHY   , ONLY : LREASUR
-USE YOMCVA   , ONLY : NVAPARAM, VAZX
+USE YOMCVA   , ONLY : NVAPARAM, YVAZX
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : NPSP
 USE YOMVRTL  , ONLY : L801TL
 USE YOMJG    , ONLY : LJGNRSGP
 USE YOMIOMI  , ONLY : LREADVAZX, LREADSP
-USE YOMWAVELET,ONLY : LJBWAVELET, N_WAVELET_SCALES
 USE YOMTVRAD , ONLY : TOVSCVX
 USE YOMAUX   , ONLY : SPVDAUX
 USE ESTIM_PARAM, ONLY: ESTPARAM, EPARAMMN
@@ -79,32 +80,41 @@ INTERFACE
 #include "getmini.h"
 END INTERFACE
 
-LOGICAL LLINOR,LLSPOR,LLJGNRSGP
-INTEGER_M :: ii
+#include "abor1.intfb.h"
+#include "chavar.intfb.h"
+#include "chavarin.intfb.h"
+#include "cvarmerrin.intfb.h"
+#include "sp7to3.intfb.h"
+#include "sugridu.intfb.h"
+
+LOGICAL :: LLINOR,LLSPOR,LLJGNRSGP
+INTEGER(KIND=JPIM) :: ii
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !      ----------------------------------------------------------------
 
 !*       1.    Preinitializations.
 !              -------------------
 
+IF (LHOOK) CALL DR_HOOK('SUVAZX',0,ZHOOK_HANDLE)
 IF (LMODERR .AND. NUPTRA>0 .AND. .NOT.LREADVAZX) &
-  & CALL ABOR1('LMODERR requires LREADVAZX for NUPTRA>0')
+ & CALL ABOR1('LMODERR requires LREADVAZX for NUPTRA>0')  
 
 ! Spectral arrays are preset to zero.
 IF(NPSP == 1) THEN       ! I have surface pressure on my processor
-  SPA2(:,1:NFD2D)=_ZERO_
+  SPA2(:,1:NFD2D)=0.0_JPRB
 ELSE
   SPA2(:,:)=-99999._JPRB
 ENDIF
-SPA3(:,:,:)=_ZERO_
-IF (LMODERR) SPMODERR=_ZERO_
-IF (LELAM) SPA1(:,:)=_ZERO_
-IF (LTOVSCV) TOVSCVX(:,:)=_ZERO_
+SPA3(:,:,:)=0.0_JPRB
+IF (LMODERR) SPMODERR=0.0_JPRB
+IF (LELAM) SPA1(:,:)=0.0_JPRB
+IF (LTOVSCV) TOVSCVX(:,:)=0.0_JPRB
 DO ii=1,NVAPARAM
-  ESTPARAM(ii)=_ZERO_
+  ESTPARAM(ii)=0.0_JPRB
 ENDDO
 
 ! The control variable is preset to zero.
-VAZX=_ZERO_
+YVAZX=0.0_JPRB
 
 ! Decide on orography setup.
 LLINOR=.FALSE.
@@ -130,9 +140,9 @@ ENDIF
 IF (NCONF /= 131) THEN
   WRITE(NULOUT,*) 'SUVAZX: read ICMSH file into SPA3'
   CALL SUSPEC(.TRUE.,1,SPVOR,SPDIV,SPT,SPGFL,&
-   &SPSPD,SPSVD,SPVDAUX,SPSP,SPOR,SPUB,SPVB,LLINOR,LLSPOR)
-  WRITE(NULOUT,*) 'SUVAZX: call CHAVAR to fill vazx using spa3'
-  CALL CHAVAR (VAZX)
+   & SPSPD,SPSVD,SPVDAUX,SPSP,SPOR,SPUB,SPVB,LLINOR,LLSPOR)  
+  WRITE(NULOUT,*) 'SUVAZX: call CHAVAR to fill YVAZX using spa3'
+  CALL CHAVAR (YVAZX)
 
 !      ----------------------------------------------------------------
 
@@ -148,8 +158,8 @@ ELSE
     ELSE
       WRITE(NULOUT,*) 'SUVAZX: read ICMSH file into SPA3'
       CALL SUSPEC(.TRUE.,1,SPVOR,SPDIV,SPT,SPGFL,&
-       &SPSPD,SPSVD,SPVDAUX,SPSP,SPOR,SPUB,SPVB,LLINOR,&
-       &LLSPOR)
+       & SPSPD,SPSVD,SPVDAUX,SPSP,SPOR,SPUB,SPVB,LLINOR,&
+       & LLSPOR)  
     ENDIF
 
 !      ----------------------------------------------------------------
@@ -159,18 +169,18 @@ ELSE
   ELSE
 
     IF (LREADVAZX) THEN
-      WRITE(NULOUT,*) 'SUVAZX: set up vazx from binary files'
-      CALL GETMINI(VAZX)
+      WRITE(NULOUT,*) 'SUVAZX: set up YVAZX from binary files'
+      CALL GETMINI(YVAZX)
       IF (.NOT.LREADSP) THEN
-        WRITE(NULOUT,*) 'SUVAZX: set up spa3 from vazx using CHAVARIN'
-        CALL CHAVARIN(VAZX)
+        WRITE(NULOUT,*) 'SUVAZX: set up spa3 from YVAZX using CHAVARIN'
+        CALL CHAVARIN(YVAZX)
       ELSE
         IF (LMODERR) THEN
-          IF (.NOT.LQEQB) SPMODERR=VAZX%moderr
+          IF (.NOT.LQEQB) SPMODERR=YVAZX%moderr
           CALL cvarmerrin(SPMODERR)
         ENDIF
         DO ii=1,NVAPARAM
-          ESTPARAM(ii)=VAZX%PARAMS(ii)*EPARAMMN(ii)
+          ESTPARAM(ii)=YVAZX%PARAMS(ii)*EPARAMMN(ii)
         ENDDO
       ENDIF
     ENDIF
@@ -178,21 +188,21 @@ ELSE
     IF (LREADSP) THEN
       WRITE(NULOUT,*) 'SUVAZX: set up spa3 from ICMSH file'
       CALL SUSPEC(.TRUE.,1,SPVOR,SPDIV,SPT,SPGFL,&
-       &SPSPD,SPSVD,SPVDAUX,SPSP,SPOR,SPUB,SPVB,LLINOR,LLSPOR)
+       & SPSPD,SPSVD,SPVDAUX,SPSP,SPOR,SPUB,SPVB,LLINOR,LLSPOR)  
       IF (.NOT.LREADVAZX) THEN
-        WRITE(NULOUT,*) 'SUVAZX: set up vazx from spa3 using CHAVAR'
+        WRITE(NULOUT,*) 'SUVAZX: set up YVAZX from spa3 using CHAVAR'
         LLJGNRSGP=LJGNRSGP
         LJGNRSGP=.TRUE.      ! safer on q and o3 fields.
-        CALL CHAVAR (VAZX)  ! this call corrupts spa3.
+        CALL CHAVAR (YVAZX)  ! this call corrupts spa3.
         LJGNRSGP=LLJGNRSGP
         WRITE(NULOUT,*) 'SUVAZX: restore spa3 from ICMSH file'
         CALL SUSPEC(.TRUE.,1,SPVOR,SPDIV,SPT,SPGFL,&
-           &SPSPD,SPSVD,SPVDAUX,SPSP,SPOR,SPUB,SPVB,LLINOR,LLSPOR)
+         & SPSPD,SPSVD,SPVDAUX,SPSP,SPOR,SPUB,SPVB,LLINOR,LLSPOR)  
       ENDIF
     ENDIF
   ENDIF
 
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUVAZX',1,ZHOOK_HANDLE)
 END SUBROUTINE SUVAZX

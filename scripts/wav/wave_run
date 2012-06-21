@@ -1,5 +1,5 @@
 :
-#wave_run    version:  20011016
+#wave_run    version:  20030610
 set -exuv
 #======================================================================
 #                                                               
@@ -22,6 +22,15 @@ set -exuv
 set +v
 pwd
 
+#=======================================================================
+#  0.  Model variables that depend on configuration
+#      Temporary solution to match variable MPL_MBX_SIZE from
+#      MPL_init with environment variable MPL_MBX_SIZE
+#=======================================================================
+
+MPL_MBX_SIZE=200000000
+export MPL_MBX_SIZE
+
 #======================================================================
 #   1.  Define local variables
 #======================================================================
@@ -33,28 +42,53 @@ end_an_date=$BASETIME
 
 cdatef=${end_an_date}00
 sstdate=$cdatef
-cdates=$cdatef
+
+if [[ $CLASS = od ]] ; then
+  cdates=$(newdate $end_an_date 120)
+  cdates=${cdates}00
+else
+  cdates=$cdatef
+fi
 
 end_date=$(newdate $end_an_date +$WAMFCLEN)
 enddate=${end_date}00
 
+#======================================================================
+# Remove files and FDBs from previous runs 
+#======================================================================
+
 ls -asl
-
-# remove files from previous runs 
-
 rm -f fort.3 fort.7 fort.8
 rm -f sfctempin sfcwindin cdwavein uwavein specwavein
 rm -f logfile.* stdo* stderr*
 
-#=======================================================================
-#   Define dates when observation types become available in ECFS
-#=======================================================================
+if [[ $ARCH = ibm_power4 ]] ; then
+  stream=wave
+  if [[ $WAMRESOL = medite25 ]] ; then
+    domain=m
+  else
+    domain=g
+  fi
 
-# date when ers2 altimeter data were used in the operational analysis
-date_ers2_wave=1996050100
-# date when ers1 altimeter data can be used, as in ERA40
-date_ers1_wave=1994010100
+  hinc=0
+  while [[ $hinc -lt $WAMANLEN ]] ; do
+    yyyymmddhh=$(newdate $BASETIME -$hinc)
+    yyyymmdd=$(substring $yyyymmddhh 1 8)
+    hh=$(substring $yyyymmddhh 9 10)
 
+    rmfdb -f 0 -c $CLASS -s $stream -v $EXPVER -d $domain \
+          -D $yyyymmdd -T ${hh}00 -t an
+    rmfdb -f 0 -c $CLASS -s $stream -v $EXPVER -d $domain \
+          -D $yyyymmdd -T ${hh}00 -t fg
+
+    hinc=$(( hinc + PPFRQ ))
+  done
+
+  yyyymmdd=$(substring $BASETIME 1 8)
+  hh=$(substring $BASETIME 9 10)
+  rmfdb -f 0 -c $CLASS -s $stream -v $EXPVER -d $domain \
+        -D $yyyymmdd -T ${hh}00 -t fc
+fi
 
 #======================================================================
 #
@@ -70,6 +104,9 @@ ln -s ${ADIR}/SSTDATA${sstdate} sfctempin
 #
 #======================================================================
 
+%include <wave_setgflag>
+set -fx wave_setgflag
+
 if [[ "$WAMALT" = "yes" || "$WAMSARASS" = "true" ]] ; then
   iassi=1
 else
@@ -82,32 +119,28 @@ else
   laltas=F
 fi
 
+if [[ "$WAMSAR" = "yes" || "$WAMSARASS" = "true" ]] ; then
+  lsarinv=T
+else
+  lsarinv=F
+fi
+
 if [[ "$WAMSARASS" = "true" ]] ; then
   lsaras=T
 else
   lsaras=F
 fi
 
-if [[ $start_date -lt $date_ers1_wave ]] ; then
-  laltlrgr=F
-  hscoefcor=1.
-  hsconscor=0.
-  laltcor=F
-  xkappa2=0.
-elif [[ $start_date -lt $date_ers2_wave ]] ; then
-# correct ers1 data using a linear regression
-  laltlrgr=T
-  hscoefcor=1.11
-  hsconscor=0.09
-  laltcor=T
-  xkappa2=0.084
-else
-  laltlrgr=F
-  hscoefcor=1.
-  hsconscor=0.
-  laltcor=T
-  xkappa2=0.07
-fi
+# Flags for Gustiness and Air Density
+lgust=F
+laden=F
+
+# number of chunks for the grid point index or number of threads if openMP
+nwam_blks=32
+
+# model decomposition
+ll1d=T
+
 
 xidw=$EXPVER
 typeset -Z7 ppfreq=$PPFRQ
@@ -122,31 +155,29 @@ if [[ "$INIWAVE" = "yes" ]] ; then
 else
   lfrstfld=F
 fi
-ncall=1
 storage_path=$WDIR
 
 typeset -Z3 nensfnb=0
 typeset -Z3 ntotens=0
 irest=1
-if [[ $CLASS = od ]] ; then
-  idelres=6
-else
-#!!! needs some tuning !!!!
-  idelres=$WAMANLEN
-fi
+
+idelres=$WAMIDELRES
 
 cfdbsf=$FDB_ROOT
 cfdb2dsp=$FDB_ROOT
 idelwo=21600
 idelwi=21600
 
-if [[ $CLASS = od ]] ; then
-  gflag_fc="T"
-  gflag_an="T"
-else
-  gflag_fc="T"
-  gflag_an="F"
-fi
+param=${WAMANPARAM}/${WAMFCPARAM}
+typeset -i iflg
+iflg=0
+set +x
+for ldum in $(wave_setgflag $param)
+do
+  ((iflg=iflg+1))
+  gflag[iflg]=$ldum
+done
+set -x
 
 nsysnb=-1
 nmetnb=-1
@@ -179,8 +210,8 @@ elif [[ $WAMRESOL = global150 ]] ; then
   idelt=900
   ishallow=1
 elif [[ $WAMRESOL = global300 ]] ; then
-  idelpro=3600
-  idelt=1200
+  idelpro=1800
+  idelt=900
   ishallow=1
 elif [[ $WAMRESOL = medite25 ]] ; then
   idelpro=900
@@ -196,8 +227,7 @@ cat > ${ADIR}/WAMINPUT <<EOF
 %include <wam_input>
 EOF
 
-# chmod g+w ${ADIR}/WAMINPUT || true
-# chgrp ifs_users ${ADIR}/WAMINPUT || true
+chmod g+w ${ADIR}/WAMINPUT || true
 
 ln -s  ${ADIR}/WAMINPUT fort.3
 
@@ -274,7 +304,15 @@ ls -lsa
 #   9. Get SAR data
 #=====================================================================
 
-if [[ "$WAMSARASS" = "true" ]] ; then
+if [[ "$WAMSAR" = "yes" || "$WAMSARASS" = "true" ]] ; then
+
+# parameter for SAR inversion
+  cat > ${ADIR}/SARINPUT <<EOF
+%include <sar_input>
+EOF
+  chmod g+w ${ADIR}/SARINPUT || true
+  ln -s  ${ADIR}/SARINPUT sarpar
+
 
   sar_period=6
 
@@ -290,17 +328,17 @@ if [[ "$WAMSARASS" = "true" ]] ; then
 
   until [ $current_date -gt $end_an_date ]
   do
-    if [[ !  -r ${WDIR}/INV${current_date}00 ]] ; then
+    if [[ !  -r ${WDIR}/SMC${current_date}00 ]] ; then
       set +vx
       echo ' '
       echo '!!!!! no SAR wave data were provided !!!!!'
-      echo '!!!!! the wave model analysis will abort!!!!'
+      echo '!!!!! the wave model analysis will be carried out !!!!'
+      echo '!!!!! without it. !!!!'
       echo ' '
       set -xv
-      exit 1
     else
-      rm -f INV${current_date}00
-      ln -s ${WDIR}/INV${current_date}00 INV${current_date}00
+      rm -f SMC${current_date}00
+      ln -s ${WDIR}/SMC${current_date}00 SMC${current_date}00
     fi
     current_date=$(newdate $current_date $sar_period )
   done
@@ -313,7 +351,7 @@ fi
 # ===================================================================
 
 failed=false
-${BINS}/chief > stdo.lst 2>stderr.lst || failed=true
+run_parallel ${BINS}/chief > stdo.lst 2>stderr.lst || failed=true
 
 ls -ltr
 
@@ -331,9 +369,36 @@ if [[ "${failed}" = "true" ]] ; then
   echo "\n\n\t\t JOB  ABORTS \n\n"
   exit 6
 else
+
   cat stdo.lst || true
   cat stderr.lst || true
   cat logfile.1  || true
+
+# save file(s) produced by the SAR inversion.
+
+  if [[ "$WAMSAR" = "yes" || "$WAMSARASS" = "true" ]] ; then
+
+    sar_period=6
+
+    if [[ $start_date -eq $end_an_date && $start_date -lt $end_date ]] ; then
+#     it is effectively a forecast. Set the date to avoid SAR data retrieval
+      current_date=$end_date
+    elif [[ $start_date -eq $end_an_date ]] ; then
+#     it is an analysis with no forward time integration.
+      current_date=$start_date
+    else
+      current_date=$(newdate $start_date $sar_period )
+    fi
+
+    until [ $current_date -gt $end_an_date ]
+    do
+
+      mv INV${current_date}00 ${WDIR}/INV${current_date}00 || true
+
+      current_date=$(newdate $current_date $sar_period )
+    done
+  fi
+
 fi
 
 #======================================================================

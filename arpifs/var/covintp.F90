@@ -29,7 +29,6 @@ SUBROUTINE COVINTP(KULOUT,PCV1,KN1,P1,PCV2,KN2,P2,PEPS,PBLH)
 !         ZCWK(KN1+KN2,KN1+KN2) = intermediate matrix with covs interpolated
 !                       on all OLD P1(KN1) and new P2(KN2) values  )
 
-
 !     Method :
 !     --------
 !          We follow the first diagonal and we preserve the positive
@@ -58,31 +57,41 @@ SUBROUTINE COVINTP(KULOUT,PCV1,KN1,P1,PCV2,KN2,P2,PEPS,PBLH)
 
 !     Modifications :
 !     ---------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KN1 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KN2 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCV1(KN1,KN1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P1(KN1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCV2(KN2,KN2) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P2(KN2) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEPS 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBLH 
+INTEGER(KIND=JPIM) :: IOLD(KN2),IFLG(KN1+KN2),IDX(KN1+KN2)
+INTEGER(KIND=JPIM) :: J1,J2,JI,JJ,JL,JJJ
+INTEGER(KIND=JPIM) :: INBNEW,IMATCH,ILEVOLD,IP1,IP2,IPI,IPJ
+INTEGER(KIND=JPIM) :: IUP,IDWN,ILFT,IRGT,ILOW
+REAL(KIND=JPRB) :: ZCWK(KN1+KN2,KN1+KN2),ZPWK(KN1+KN2)
+REAL(KIND=JPRB) :: ZLAST,ZP1,ZP2,ZL,ZPLFT,ZPRGT,ZPUP,ZPDWN,ZNW,ZSE,ZNE,ZSW
+REAL(KIND=JPRB) :: ZDXR,ZDYR,ZDXM,ZDYM,ZSIN,ZCC,ZALP,ZBET,ZRED,ZLAMB
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTEGER_M,INTENT(IN) :: KN1,KN2,KULOUT
-REAL_B,INTENT(IN)    :: PCV1(KN1,KN1),P1(KN1),P2(KN2),PEPS,PBLH
-REAL_B,INTENT(OUT)   :: PCV2(KN2,KN2)
-
-INTEGER_M :: IOLD(KN2),IFLG(KN1+KN2),IDX(KN1+KN2)
-INTEGER_M :: J1,J2,JI,JJ,JL,JJJ
-INTEGER_M :: INBNEW,IMATCH,ILEVOLD,IP1,IP2,IPI,IPJ
-INTEGER_M :: IUP,IDWN,ILFT,IRGT,ILOW
-REAL_B :: ZCWK(KN1+KN2,KN1+KN2),ZPWK(KN1+KN2)
-REAL_B :: ZLAST,ZP1,ZP2,ZL,ZPLFT,ZPRGT,ZPUP,ZPDWN,ZNW,ZSE,ZNE,ZSW
-REAL_B :: ZDXR,ZDYR,ZDXM,ZDYM,ZSIN,ZCC,ZALP,ZBET,ZRED,ZLAMB
+#include "abor1.intfb.h"
 !-----------------------------------------------------------
 
 !          1. Check parameters, P ordering, novelness of P2
 
 !       WARNING: It is up to the user to check for PCV1 positiveness
 !                and symmetry (this routine does not care)
+IF (LHOOK) CALL DR_HOOK('COVINTP',0,ZHOOK_HANDLE)
 IF (PEPS < 1.E-20_JPRB)THEN
   WRITE(KULOUT,*)'ERROR COVINTP - Too small PEPS=',PEPS
   CALL ABOR1('COVINTP')
@@ -94,14 +103,14 @@ ENDIF
 DO JL=1,KN1-1
   IF(P1(JL+1) <= P1(JL))THEN
     WRITE(KULOUT,*)'ERROR COVINTP - Invalid P1(',JL,')=',P1(JL),&
-     &' vs. P1(',JL+1,')=',P1(JL+1)
+     & ' vs. P1(',JL+1,')=',P1(JL+1)  
     CALL ABOR1('COVINTP')
   ENDIF
 ENDDO
 DO J2=1,KN2-1
   IF(P2(J2+1) <= P2(J2))THEN
     WRITE(KULOUT,*)'ERROR COVINTP - Invalid P2(',J2,')=',P2(J2),&
-     &' vs. P2(',J2+1,')=',P2(J2+1)
+     & ' vs. P2(',J2+1,')=',P2(J2+1)  
     CALL ABOR1('COVINTP')
   ENDIF
 ENDDO
@@ -120,18 +129,18 @@ DO J2=1,KN2
   INBNEW=INBNEW+IMATCH
   IF(IMATCH > 1)THEN
     WRITE(KULOUT,*)&
-     &'ERROR COVINTP-Levels too close or PEPS too big:',&
-     &' PEPS=',PEPS,' P1=',(P1(J1),J1=1,KN1)
+     & 'ERROR COVINTP-Levels too close or PEPS too big:',&
+     & ' PEPS=',PEPS,' P1=',(P1(J1),J1=1,KN1)  
     CALL ABOR1('COVINTP')
   ENDIF
 ENDDO
 
 WRITE(KULOUT,*)'COVINTP input ok. There are ',INBNEW,&
-       &' old levels out of ',KN2
+ & ' old levels out of ',KN2  
 IF((P2(1) < P1(1)-PEPS).OR.(P2(KN2) > P1(KN1)+PEPS))THEN
   WRITE(KULOUT,*)&
-   &'There will be some extrapolation: correls go to ',&
-   &'zero, first diagonal is preserved.'
+   & 'There will be some extrapolation: correls go to ',&
+   & 'zero, first diagonal is preserved.'  
 ELSE
   WRITE(KULOUT,*)'There is no extrapolation to do.'
 ENDIF
@@ -143,7 +152,7 @@ ENDIF
 
 DO JI=1,KN1+KN2
   DO JJ=1,KN1+KN2
-    ZCWK(JI,JJ)=_ZERO_
+    ZCWK(JI,JJ)=0.0_JPRB
   ENDDO
 ENDDO
 
@@ -244,7 +253,7 @@ LINES_LOOP : DO JI=1,KN1+KN2
 
     IF((IFLG(JI) /= 2).AND.(IFLG(JJ) == 2))THEN
       IF((ILFT >= JJ).OR.(IRGT <= JJ))&
-       &WRITE(KULOUT,*)'COVINTP ERROR horiz I=',ILFT,JI,IRGT
+       & WRITE(KULOUT,*)'COVINTP ERROR horiz I=',ILFT,JI,IRGT  
       IF(ILFT == 0)THEN
 !             Leftwards extrapolation towards zero
         ZCWK(JI,JJ)=ZCWK(JI,IRGT)*P2(IDX(JJ))/P1(IDX(IRGT))
@@ -254,17 +263,17 @@ LINES_LOOP : DO JI=1,KN1+KN2
       ELSE
 !             True interpolation
         ZL=(P2(IDX(JJ))-P1(IDX(ILFT)))/(P1(IDX(IRGT))-P1(IDX(ILFT)))
-        IF((ZL < _ZERO_).OR.(ZL > _ONE_))&
-         &WRITE(KULOUT,*)&
-         &'COVINTP horiz int.err JI=',JI,' JJ=',JJ,' ZL=',ZL
-        ZCWK(JI,JJ)=(_ONE_-ZL)*ZCWK(JI,ILFT)+ZL*ZCWK(JI,IRGT)
+        IF((ZL < 0.0_JPRB).OR.(ZL > 1.0_JPRB))&
+         & WRITE(KULOUT,*)&
+         & 'COVINTP horiz int.err JI=',JI,' JJ=',JJ,' ZL=',ZL  
+        ZCWK(JI,JJ)=(1.0_JPRB-ZL)*ZCWK(JI,ILFT)+ZL*ZCWK(JI,IRGT)
       ENDIF
 
 !            3.2 Vertical interpolation
 
     ELSEIF((IFLG(JI) == 2).AND.(IFLG(JJ) /= 2))THEN
       IF((IUP >= JI).OR.(IDWN <= JI))&
-       &WRITE(KULOUT,*)'COVINTP ERROR vert j=',IUP,JJ,IDWN
+       & WRITE(KULOUT,*)'COVINTP ERROR vert j=',IUP,JJ,IDWN  
       IF(IUP == 0)THEN
 !             Upwards extrapolation towards zero
         ZCWK(JI,JJ)=ZCWK(IDWN,JJ)*P2(IDX(JI))/P1(IDX(IDWN))
@@ -274,9 +283,9 @@ LINES_LOOP : DO JI=1,KN1+KN2
       ELSE
 !             True interpolation
         ZL=(ZPWK(JI)-ZPWK(IUP))/(ZPWK(IDWN)-ZPWK(IUP))
-        IF((ZL < _ZERO_).OR.(ZL > _ONE_))  WRITE(KULOUT,*)&
-         &'COVINTP vert int.error JI=',JI,' JJ=',JJ,' ZL=',ZL
-        ZCWK(JI,JJ)=(_ONE_-ZL)*ZCWK(IUP,JJ)+ZL*ZCWK(IDWN,JJ)
+        IF((ZL < 0.0_JPRB).OR.(ZL > 1.0_JPRB))  WRITE(KULOUT,*)&
+         & 'COVINTP vert int.error JI=',JI,' JJ=',JJ,' ZL=',ZL  
+        ZCWK(JI,JJ)=(1.0_JPRB-ZL)*ZCWK(IUP,JJ)+ZL*ZCWK(IDWN,JJ)
       ENDIF
 
 !           3.3 Triangular interpolation
@@ -303,24 +312,24 @@ LINES_LOOP : DO JI=1,KN1+KN2
           ZPDWN=ZPWK(IDWN)
           ZNW=ZCWK(IRGT,IDWN)
           ZSE=ZCWK(IRGT,IDWN)
-          ZNE=_ZERO_
-          ZSW=_ZERO_
+          ZNE=0.0_JPRB
+          ZSW=0.0_JPRB
         ELSEIF(IDWN == KN1+KN2+1)THEN
 !               Downleft corner
           ZPUP=ZPWK(IUP)
           ZPDWN=ZPWK(KN1+KN2)
-          ZNW=_ZERO_
-          ZSE=_ZERO_
+          ZNW=0.0_JPRB
+          ZSE=0.0_JPRB
           ZNE=ZCWK(IRGT,IUP)
-          ZSW=_ZERO_
+          ZSW=0.0_JPRB
         ELSE
 !               Generic left margin
           ZPUP=ZPWK(IUP)
           ZPDWN=ZPWK(IDWN)
-          ZNW=_ZERO_
+          ZNW=0.0_JPRB
           ZSE=ZCWK(IRGT,IDWN)
           ZNE=ZCWK(IRGT,IUP)
-          ZSW=_ZERO_
+          ZSW=0.0_JPRB
         ENDIF
       ELSEIF(IRGT == KN1+KN2+1)THEN
 !             Right extrapolation
@@ -328,11 +337,11 @@ LINES_LOOP : DO JI=1,KN1+KN2
         ZPLFT=ZPWK(ILFT)
         IF(IUP == 0)THEN
 !               Topright corner
-          ZPUP=ZPWK(IDWN)-_ONE_
+          ZPUP=ZPWK(IDWN)-1.0_JPRB
           ZPDWN=ZPWK(IDWN)
-          ZNW=_ZERO_
-          ZSE=_ZERO_
-          ZNE=_ZERO_
+          ZNW=0.0_JPRB
+          ZSE=0.0_JPRB
+          ZNE=0.0_JPRB
           ZSW=ZCWK(ILFT,IDWN)
         ELSEIF(IDWN == KN1+KN2+1)THEN
 !               Downrightcorner - note SE special treatment
@@ -340,15 +349,15 @@ LINES_LOOP : DO JI=1,KN1+KN2
           ZPDWN=ZPWK(KN1+KN2)
           ZNW=ZCWK(ILFT,IUP)
           ZSE=ZCWK(ILFT,IUP)
-          ZNE=_ZERO_
-          ZSW=_ZERO_
+          ZNE=0.0_JPRB
+          ZSW=0.0_JPRB
         ELSE
 !               Generic right margin
           ZPUP=ZPWK(IUP)
           ZPDWN=ZPWK(IDWN)
           ZNW=ZCWK(ILFT,IUP)
-          ZSE=_ZERO_
-          ZNE=_ZERO_
+          ZSE=0.0_JPRB
+          ZNE=0.0_JPRB
           ZSW=ZCWK(ILFT,IDWN)
         ENDIF
       ELSE
@@ -359,18 +368,18 @@ LINES_LOOP : DO JI=1,KN1+KN2
 !               Generic top margin
           ZPUP=ZPWK(1)
           ZPDWN=ZPWK(IDWN)
-          ZNW=_ZERO_
+          ZNW=0.0_JPRB
           ZSE=ZCWK(IRGT,IDWN)
-          ZNE=_ZERO_
+          ZNE=0.0_JPRB
           ZSW=ZCWK(ILFT,IDWN)
         ELSEIF(IDWN == KN1+KN2+1)THEN
 !               Generic bottom margin
           ZPUP=ZPWK(IUP)
           ZPDWN=ZPWK(KN1+KN2)
           ZNW=ZCWK(ILFT,IUP)
-          ZSE=_ZERO_
+          ZSE=0.0_JPRB
           ZNE=ZCWK(IRGT,IUP)
-          ZSW=_ZERO_
+          ZSW=0.0_JPRB
         ELSE
 !               Interior rectangle
           ZPUP=ZPWK(IUP)
@@ -390,7 +399,7 @@ LINES_LOOP : DO JI=1,KN1+KN2
       ZDXM=ZPWK(JJ)-ZPLFT
       ZDYM=ZPWK(JI)-ZPUP
       ZSIN=-ZDXR*ZDYM+ZDYR*ZDXM
-      IF(ZSIN >= _ZERO_)THEN
+      IF(ZSIN >= 0.0_JPRB)THEN
 !             We are in northeastern triangle
         ZCC=ZNE
         ZALP=(ZPRGT-ZPWK(JJ))/(ZPRGT-ZPLFT)
@@ -405,7 +414,7 @@ LINES_LOOP : DO JI=1,KN1+KN2
 !           3.3.3 Interpolate using barycentric coords
 !                  M=ZALP.A+ZBET.B+(1-ZALP-ZBET).C
 
-      ZCWK(JI,JJ)=ZALP*ZNW+ZBET*ZSE+(_ONE_-ZALP-ZBET)*ZCC
+      ZCWK(JI,JJ)=ZALP*ZNW+ZBET*ZSE+(1.0_JPRB-ZALP-ZBET)*ZCC
 !        ----These lines are left for debugging----
 !        ZCWK(JI,JJ)=0.
 !        IF((JI.EQ.12).AND.(JJ.EQ.41))THEN
@@ -417,10 +426,10 @@ LINES_LOOP : DO JI=1,KN1+KN2
 !        ENDIF
 !        CALL ABOR1('COVINTP')
 !        ------------------------------------------
-      IF((ZALP < _ZERO_).OR.(ZALP > _ONE_)&
-       &.OR.(ZBET < _ZERO_).OR.(ZBET > _ONE_))THEN
+      IF((ZALP < 0.0_JPRB).OR.(ZALP > 1.0_JPRB)&
+         & .OR.(ZBET < 0.0_JPRB).OR.(ZBET > 1.0_JPRB))THEN  
         WRITE(KULOUT,*)'ERROR COVINTP alpha=',ZALP,' beta=',ZBET,&
-         &', JI=',JI,' JJ=',JJ
+         & ', JI=',JI,' JJ=',JJ  
         CALL ABOR1('COVINTP')
       ENDIF
     ELSE
@@ -456,8 +465,8 @@ IF((IFLG(KN1+KN2) == 2).AND.((P2(KN2)-P1(KN1)) < PBLH))THEN
 !           Cater for small triangle near diagonal
       DO JI=ILOW+1,JJ-1
         ZLAMB=(ZPWK(JI)-ZPWK(ILOW))/(ZPWK(JJ)-ZPWK(ILOW))
-        ZCWK(JJ,JI)=(_ONE_-ZLAMB)*ZCWK(JJ,ILOW)+ZLAMB*_ONE_
-        ZCWK(JI,JJ)=(_ONE_-ZLAMB)*ZCWK(ILOW,JJ)+ZLAMB*_ONE_
+        ZCWK(JJ,JI)=(1.0_JPRB-ZLAMB)*ZCWK(JJ,ILOW)+ZLAMB*1.0_JPRB
+        ZCWK(JI,JJ)=(1.0_JPRB-ZLAMB)*ZCWK(ILOW,JJ)+ZLAMB*1.0_JPRB
       ENDDO
     ENDIF
   ENDDO
@@ -487,8 +496,6 @@ IF((IPI /= KN2+1).OR.(IPJ /= KN2+1))THEN
 ENDIF
 !-----------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('COVINTP',1,ZHOOK_HANDLE)
 END SUBROUTINE COVINTP
-
-
 

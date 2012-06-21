@@ -1,7 +1,7 @@
 !+ Atmospheric temps to planck functions in many channels.
 !
 SUBROUTINE PLNCX (prad, kchan, ptemp, knchpf, ksat)
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
   !
   ! Description
   ! To convert an array of atmospheric temperatures
@@ -39,20 +39,20 @@ SUBROUTINE PLNCX (prad, kchan, ptemp, knchpf, ksat)
 
   ! Subroutine arguments
   !       Scalar arguments with intent in:
-  INTEGER_M, INTENT(IN) :: knchpf       ! Number of processed radiances.
-  INTEGER_M, INTENT(IN) :: ksat         ! Satellite index
+  INTEGER(KIND=JPIM), INTENT(IN) :: knchpf       ! Number of processed radiances.
+  INTEGER(KIND=JPIM), INTENT(IN) :: ksat         ! Satellite index
 
   !       Array arguments with intent in:
-  INTEGER_M,INTENT(IN)  :: kchan(knchpf)! Array of channel indices.
-  REAL_B,INTENT(IN)     :: ptemp(knchpf)! Brightness temperatures.
+  INTEGER(KIND=JPIM),INTENT(IN)  :: kchan(knchpf)! Array of channel indices.
+  REAL(KIND=JPRB),INTENT(IN)     :: ptemp(knchpf)! Brightness temperatures.
 
   !       Array arguments with intent out:
-  REAL_B,INTENT(OUT)    :: prad(knchpf) ! Radiances.
+  REAL(KIND=JPRB),INTENT(OUT)    :: prad(knchpf) ! Radiances.
 
   ! Local scalars:
-  INTEGER_M             :: j            ! channel indice
-  INTEGER_M             :: ichan        ! channel number
-  REAL_B                :: zteff        ! effective temperature
+  INTEGER(KIND=JPIM)             :: j            ! channel indice
+  INTEGER(KIND=JPIM)             :: ichan        ! channel number
+  REAL(KIND=JPRB)                :: zteff        ! effective temperature
   !
   !- End of header ------------------------------------------------------
   !

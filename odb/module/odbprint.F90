@@ -4,7 +4,7 @@
 
 MODULE odbprint
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE odbshared
 USE odbmp
@@ -28,25 +28,25 @@ FUNCTION ODB_print(handle, dtname,&
      &setvars, values,&
      &PEvar, replicate_PE,&
      &show_DB_index) RESULT(rc)
-INTEGER_M, intent(in)           :: handle
+INTEGER(KIND=JPIM), intent(in)           :: handle
 character(len=*), intent(in)  :: dtname
 character(len=*), intent(in), optional :: file
 character(len=*), intent(in), optional :: setvars(:)
-REAL_B            , intent(in), optional :: values(:)
-INTEGER_M, intent(in), optional :: poolno, replicate_PE
+REAL(KIND=JPRB)            , intent(in), optional :: values(:)
+INTEGER(KIND=JPIM), intent(in), optional :: poolno, replicate_PE
 logical, intent(in), optional :: show_DB_index
 character(len=*), intent(in), optional :: PEvar
 
-INTEGER_M :: nrows, ncols, nalloc, ilow
-INTEGER_M :: iret, ilen, j, pe, ipoolno
-INTEGER_M :: rc, pemin, pemax
-INTEGER_M :: nglb_rows(ODBMP_nproc)
+INTEGER(KIND=JPIM) :: nrows, ncols, nalloc, ilow
+INTEGER(KIND=JPIM) :: iret, ilen, j, pe, ipoolno
+INTEGER(KIND=JPIM) :: rc, pemin, pemax
+INTEGER(KIND=JPIM) :: nglb_rows(ODBMP_nproc)
 logical is_table
-REAL_B, allocatable :: d(:,:)
-INTEGER_M, allocatable :: itype(:)
+REAL(KIND=JPRB), allocatable :: d(:,:)
+INTEGER(KIND=JPIM), allocatable :: itype(:)
 character(len=maxvarlen), allocatable :: names(:), types(:), ftntypes(:)
 character(len=maxstrlen)     CL_file
-INTEGER_M :: idummy, idummy_arr(0)
+INTEGER(KIND=JPIM) :: idummy, idummy_arr(0)
 
 is_table = .FALSE.
 if (len(dtname) >= 1) then
@@ -237,21 +237,21 @@ SUBROUTINE prtdata(&
      &nglb_rows,&
      &open_file, close_file)
 implicit none
-INTEGER_M, intent(in)          :: handle, nrows, ncols, ilow
-INTEGER_M, intent(in)          :: ilen
-INTEGER_M, intent(in)          :: itype(ilow:), target
+INTEGER(KIND=JPIM), intent(in)          :: handle, nrows, ncols, ilow
+INTEGER(KIND=JPIM), intent(in)          :: ilen
+INTEGER(KIND=JPIM), intent(in)          :: itype(ilow:), target
 character(len=*), intent(in) :: dtname, filename, names(ilow:)
-REAL_B, intent(in)             :: d(:,0:)
-INTEGER_M, intent(in)          :: nglb_rows(:)
+REAL(KIND=JPRB), intent(in)             :: d(:,0:)
+INTEGER(KIND=JPIM), intent(in)          :: nglb_rows(:)
 logical, intent(in)            :: open_file, close_file
 character(len=40) buf
-INTEGER_M, parameter :: idata_col_def = 7 ! Bits == 111
-INTEGER_M :: idata_col
-INTEGER_M, parameter :: rootPE = 1
-INTEGER_M :: i, j, jj, idot, iret, iexp, ipar, iat, tmp
-INTEGER_M :: jc, jsta, jend, recip
-INTEGER_M :: k, kinc(ilow:ncols), ib, ich, iline
-INTEGER_M :: idate, itime
+INTEGER(KIND=JPIM), parameter :: idata_col_def = 7 ! Bits == 111
+INTEGER(KIND=JPIM) :: idata_col
+INTEGER(KIND=JPIM), parameter :: rootPE = 1
+INTEGER(KIND=JPIM) :: i, j, jj, idot, iret, iexp, ipar, iat, tmp
+INTEGER(KIND=JPIM) :: jc, jsta, jend, recip
+INTEGER(KIND=JPIM) :: k, kinc(ilow:ncols), ib, ich, iline
+INTEGER(KIND=JPIM) :: idate, itime
 logical is_table, has_members, ok
 logical LLio, LLsend, LLrecv, LLfill
 character(len= 6) cmyproc
@@ -265,11 +265,11 @@ character(len=*), parameter :: space   = ' '
 character(len=*), parameter :: null    = char(0)
 character(len=*), parameter :: newline = char(10)
 character(len=ilen) cline(6+nrows)
-INTEGER_M :: nlines, trace_info(6)
+INTEGER(KIND=JPIM) :: nlines, trace_info(6)
 logical, allocatable :: LLskip_this(:)
-INTEGER_M, allocatable :: ctrlw(:), intd(:)
-INTEGER_M, parameter :: iprint_mdi_def = 0 ! print NULL=1, print value=0
-INTEGER_M iprint_mdi
+INTEGER(KIND=JPIM), allocatable :: ctrlw(:), intd(:)
+INTEGER(KIND=JPIM), parameter :: iprint_mdi_def = 0 ! print NULL=1, print value=0
+INTEGER(KIND=JPIM) iprint_mdi
 logical LLprint_mdi
 
 !--   (a) Only PE#1 does I/O

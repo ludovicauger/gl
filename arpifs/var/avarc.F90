@@ -12,7 +12,6 @@ SUBROUTINE AVARC(KEVENT)
 !        *CALL* *AVARC(KEVENT)
 !                KEVENT : the number of the correction event/slot
 
-
 !        Implicit arguments :      The state variables of the model
 !        --------------------
 
@@ -34,60 +33,49 @@ SUBROUTINE AVARC(KEVENT)
 !     Modifications.
 !     --------------
 !        Original : 01-06-01
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT3   , ONLY : NSTEP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NSPEC2   ,NFLSUR   ,NFD2D   ,NS3D, NFLEVL,&
-                      NUMP     ,NSMAX    ,NFPASS  ,NS2D
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT     ,SPQ     ,SPSP, SPOR
+ & NUMP     ,NSMAX      
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT     ,SPQ     ,SPSP
 USE YOMCOSJR , ONLY : FALTSEL  ,FSURSEL  ,FSPALT   ,FSPSUR
-USE YOMLAP   , ONLY : NASM0, RLAPIN, MYMS
+USE YOMLAP   , ONLY : NASM0, MYMS
 USE YOMMP    , ONLY : MYSETB   ,NBSETSP  ,NPSP
-USE YOMJR    , ONLY : AVNORM1  ,AVNORM2  ,AVNORM3  ,AGRASP, AGRAVOR, &
-            &AGRADIV, AGRAT    ,AGRAQ    ,ATRAVOR  ,ATRADIV, ATRAT , &
-            &ATRAQ  , ATRASP
+USE YOMJR    , ONLY :   AVNORM2  ,AVNORM3  ,AGRASP, AGRAVOR, &
+ & AGRADIV, AGRAT    ,AGRAQ    ,ATRAVOR  ,ATRADIV, ATRAT , &
+ & ATRAQ  , ATRASP  
 USE YOMVAR   , ONLY : ALPHAV
-USE YOMLCZ   , ONLY : LOCNORM
-
-
 IMPLICIT NONE
 
-INTEGER_M :: KEVENT                                 
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KEVENT 
 ! actual departure = trajectory + perturbation - reference
-REAL_B :: ZSPOR(NSPEC2)      , ZSP (NSPEC2)
-REAL_B :: ZVOR(NFLSUR,NSPEC2), ZDIV(NFLSUR,NSPEC2)
-REAL_B :: ZT  (NFLSUR,NSPEC2), ZQ  (NFLSUR,NSPEC2)
-!
+REAL(KIND=JPRB) :: ZSPOR(NSPEC2)      , ZSP (NSPEC2)
+REAL(KIND=JPRB) :: ZVOR(NFLSUR,NSPEC2), ZDIV(NFLSUR,NSPEC2)
+REAL(KIND=JPRB) :: ZT  (NFLSUR,NSPEC2), ZQ  (NFLSUR,NSPEC2)
+
 ! save the perturbation
-REAL_B :: Z3SPOR(NSPEC2)      , Z3SP (NSPEC2)
-REAL_B :: Z3VOR(NFLSUR,NSPEC2), Z3DIV(NFLSUR,NSPEC2)
-REAL_B :: Z3T  (NFLSUR,NSPEC2), Z3Q  (NFLSUR,NSPEC2)
-!
+REAL(KIND=JPRB) :: ZJR2(NFD2D), ZJR1(NFLEVL)
+REAL(KIND=JPRB) :: ZJR3(NFLEVL,NS3D)
+REAL(KIND=JPRB) :: ZSUMJR(NUMP)
 
-REAL_B :: ZJR2(NFD2D), ZJR1(NFLEVL)
-REAL_B :: ZJR3(NFLEVL,NS3D)
-REAL_B :: ZSUMJR(NUMP)
+REAL(KIND=JPRB) ::  ZFM, ZTOTALJR
 
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LLFIRST, LLINOR, LLSPOR
-
-!     LOCAL REAL    SCALARS
-REAL_B ::  ZFM, ZTOTALJR
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ISTA, JLEV, JS, IX, J, JF, JK, JMLOC, IM, JN, INM, JIR, JM
+INTEGER(KIND=JPIM) ::  J, JK, JMLOC, IM, JN, INM, JIR
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-ZVOR = _ZERO_
-ZDIV = _ZERO_
-ZT   = _ZERO_
-ZQ   = _ZERO_
-ZSP  = _ZERO_
-ZSPOR= _ZERO_
+IF (LHOOK) CALL DR_HOOK('AVARC',0,ZHOOK_HANDLE)
+ZVOR = 0.0_JPRB
+ZDIV = 0.0_JPRB
+ZT   = 0.0_JPRB
+ZQ   = 0.0_JPRB
+ZSP  = 0.0_JPRB
+ZSPOR= 0.0_JPRB
 
 !     ------------------------------------------------------------------
 
@@ -122,7 +110,7 @@ ENDDO
 
 !remain dry
 
-ZQ= _ZERO_
+ZQ= 0.0_JPRB
 
 !                  Mask Operator
 !IF(LOCNORM) THEN
@@ -138,44 +126,44 @@ ZQ= _ZERO_
 
 !     3D/2D contributions
 
-ZSUMJR(:) = _ZERO_
+ZSUMJR(:) = 0.0_JPRB
 DO JMLOC = 1, NUMP
-  ZJR3 (:,:) = _ZERO_
-  ZJR2 (:)   = _ZERO_
-  ZJR1 (:)   = _ZERO_
+  ZJR3 (:,:) = 0.0_JPRB
+  ZJR2 (:)   = 0.0_JPRB
+  ZJR1 (:)   = 0.0_JPRB
   IM = MYMS(JMLOC)
-  ZFM = _ONE_ + REAL(MIN(1,IM),JPRB)
+  ZFM = 1.0_JPRB + REAL(MIN(1,IM),JPRB)
   DO JN = IM, NSMAX
     DO JIR = 0, MIN(1,IM)
       INM = NASM0(IM) + (JN-IM)*2 + JIR
-        DO JK = 1, NFLEVL
+      DO JK = 1, NFLEVL
 ! vorticity
-          ZJR3(JK,1) = ZJR3(JK,1)&
-           &+ ZFM*AVNORM3(JK,JN,1)*ZVOR(JK,INM)**2
-    AGRAVOR(JK,INM,KEVENT) = AVNORM3(JK,JN,1)*ZVOR(JK,INM)*_TWO_ * &
-           &                FALTSEL(JK,1)
+        ZJR3(JK,1) = ZJR3(JK,1)&
+         & + ZFM*AVNORM3(JK,JN,1)*ZVOR(JK,INM)**2  
+        AGRAVOR(JK,INM,KEVENT) = AVNORM3(JK,JN,1)*ZVOR(JK,INM)*2.0_JPRB * &
+         & FALTSEL(JK,1)  
 ! divergence
-          ZJR3(JK,2) = ZJR3(JK,2)&
-           &+ ZFM*AVNORM3(JK,JN,2)*ZDIV(JK,INM)**2
-    AGRADIV(JK,INM,KEVENT) = AVNORM3(JK,JN,2)*ZDIV(JK,INM)*_TWO_ * &
-           &                FALTSEL(JK,2)
+        ZJR3(JK,2) = ZJR3(JK,2)&
+         & + ZFM*AVNORM3(JK,JN,2)*ZDIV(JK,INM)**2  
+        AGRADIV(JK,INM,KEVENT) = AVNORM3(JK,JN,2)*ZDIV(JK,INM)*2.0_JPRB * &
+         & FALTSEL(JK,2)  
 ! temperature
-          ZJR3(JK,3) = ZJR3(JK,3)&
-           &+ ZFM*AVNORM3(JK,JN,3)*ZT(JK,INM)**2
-    AGRAT(JK,INM,KEVENT) = AVNORM3(JK,JN,3)*ZT(JK,INM)*_TWO_ * &
-           &                FALTSEL(JK,3)
+        ZJR3(JK,3) = ZJR3(JK,3)&
+         & + ZFM*AVNORM3(JK,JN,3)*ZT(JK,INM)**2  
+        AGRAT(JK,INM,KEVENT) = AVNORM3(JK,JN,3)*ZT(JK,INM)*2.0_JPRB * &
+         & FALTSEL(JK,3)  
 ! humidity  
-          ZJR3(JK,4) = ZJR3(JK,4)&
-           &+ ZFM*AVNORM3(JK,JN,4)*ZQ(JK,INM)**2
-    AGRAQ(JK,INM,KEVENT) = AVNORM3(JK,JN,4)*ZQ(JK,INM)*_TWO_ * &
-           &                FALTSEL(JK,4)
-        ENDDO
+        ZJR3(JK,4) = ZJR3(JK,4)&
+         & + ZFM*AVNORM3(JK,JN,4)*ZQ(JK,INM)**2  
+        AGRAQ(JK,INM,KEVENT) = AVNORM3(JK,JN,4)*ZQ(JK,INM)*2.0_JPRB * &
+         & FALTSEL(JK,4)  
+      ENDDO
 ! surface pressure
-  IF (MYSETB  ==  NBSETSP) THEN
+      IF (MYSETB  ==  NBSETSP) THEN
         ZJR2(1) = ZJR2(1)&
-           &+ ZFM*AVNORM2(JN,1)*ZSP(INM)**2
-    AGRASP(INM,KEVENT) = AVNORM2(JN,1)*ZSP(INM)*_TWO_ * FSURSEL(1)
-  ENDIF
+         & + ZFM*AVNORM2(JN,1)*ZSP(INM)**2  
+        AGRASP(INM,KEVENT) = AVNORM2(JN,1)*ZSP(INM)*2.0_JPRB * FSURSEL(1)
+      ENDIF
     ENDDO
   ENDDO
 
@@ -192,7 +180,7 @@ ENDDO
 ZTOTALJR = SUM(ZSUMJR(:))
 
 WRITE(NULOUT,*) 'FOR EVENT = ',KEVENT,' On this CPU: Value of the '&
-     &,'JR cost function = ',ZTOTALJR
+ & ,'JR cost function = ',ZTOTALJR  
 
 !               Adjoint Mask operator
 !IF(LOCNORM)  THEN
@@ -224,5 +212,5 @@ WRITE(NULOUT,*) 'FOR EVENT = ',KEVENT,' On this CPU: Value of the '&
 !SPT(:,:)   = Z3T  (:,:)
 !SPQ(:,:)   = Z3Q  (:,:)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('AVARC',1,ZHOOK_HANDLE)
 END SUBROUTINE AVARC

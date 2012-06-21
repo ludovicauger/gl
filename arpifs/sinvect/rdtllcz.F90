@@ -1,6 +1,7 @@
-SUBROUTINE RDTLLCZ(KUNIT,PCV)
+SUBROUTINE RDTLLCZ(KUNIT,YD_PCV)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NSPEC2G  ,NS3D     ,NS2D
 USE YOMLUN   , ONLY : NULOUT
@@ -8,7 +9,7 @@ USE YOMCT0   , ONLY : NPROC
 USE YOMCVA   , ONLY : NVA3D    ,NVA2D
 USE YOMMP    , ONLY : MYPROC
 USE YOMGRB   , ONLY : NSEC0    ,NSEC1    ,NSEC2SPM ,NSEC3    ,&
-            &NSEC4    ,RSEC3    ,RSEC2
+ & NSEC4    ,RSEC3    ,RSEC2  
 USE YOMMSC   , ONLY : NINTLEN
 USE YOMTAG   , ONLY : MTAGLCZ
 USE CONTROL_VECTORS
@@ -18,7 +19,6 @@ USE MPL_MODULE
 #ifdef DOC
 
 !**** *RDTLLCZ*
-
 
 !     Purpose.
 !     --------
@@ -57,35 +57,37 @@ USE MPL_MODULE
 !        L Isaksen: 95-06-06 Reordering of spectral arrays
 !        L Isaksen: 96-05-05 Adapted for Message Passing
 !        R Buizza : 96-06-05 Read file in GRIB format   
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN) :: KUNIT
-TYPE(control_vector), INTENT(INOUT) :: PCV
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KUNIT 
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PCV 
 !     ------------------------------------------------------------------
-INTEGER_M :: IGRIB(NSPEC2G)
+INTEGER(KIND=JPIM) :: IGRIB(NSPEC2G)
 
-REAL_B :: ZSPA3D(NFLEVG,NSPEC2G,NS3D), ZSPA2D(NSPEC2G,NS2D)
-REAL_B :: ZSPVORG(NSPEC2G,NFLEVG)&
-    &,ZSPDIVG(NSPEC2G,NFLEVG)&
-    &,ZSPTG(NSPEC2G,NFLEVG)&
-    &,ZSPQG(NSPEC2G,NFLEVG)&
-    &,ZSPP0G(NSPEC2G)&
-    &,ZFPDAT(NSPEC2G)
-REAL_B, ALLOCATABLE :: ZBUF(:)
+REAL(KIND=JPRB) :: ZSPA3D(NFLEVG,NSPEC2G,NS3D), ZSPA2D(NSPEC2G,NS2D)
+REAL(KIND=JPRB) :: ZSPVORG(NSPEC2G,NFLEVG)&
+ & ,ZSPDIVG(NSPEC2G,NFLEVG)&
+ & ,ZSPTG(NSPEC2G,NFLEVG)&
+ & ,ZSPQG(NSPEC2G,NFLEVG)&
+ & ,ZSPP0G(NSPEC2G)&
+ & ,ZFPDAT(NSPEC2G)  
+REAL(KIND=JPRB), ALLOCATABLE :: ZBUF(:)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IDIME, IERR, IOMASTER, IRET, ISIZE, ITAG,&
-             &ITAG1, IWORD, JFIE, JLEV, JNM, JSP
+INTEGER(KIND=JPIM) :: IDIME, IERR, IOMASTER, IRET, ISIZE, ITAG, IWORD, JFIE, JLEV, JNM, JSP
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !     1. Read from file KUNIT written by NALAN1
 !     -------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('RDTLLCZ',0,ZHOOK_HANDLE)
 IOMASTER=1
 
 !     1.1 Read record with informations
@@ -106,7 +108,7 @@ IF (MYPROC == IOMASTER) THEN
 !           CALL GRSVCK(0)
       CALL GSTATS(1703,0)
       CALL GRIBEX(NSEC0,NSEC1,NSEC2SPM,RSEC2,NSEC3,RSEC3,NSEC4,&
-       &ZFPDAT,NSPEC2G,IGRIB,NSPEC2G,IWORD,'D',IERR)
+       & ZFPDAT,NSPEC2G,IGRIB,NSPEC2G,IWORD,'D',IERR)  
       CALL GSTATS(1703,1)
       DO JSP=1,NSPEC2G
         ZSPVORG(JSP,JLEV)=ZFPDAT(JSP)
@@ -128,7 +130,7 @@ IF (MYPROC == IOMASTER) THEN
 !           CALL GRSVCK(0)
       CALL GSTATS(1703,0)
       CALL GRIBEX(NSEC0,NSEC1,NSEC2SPM,RSEC2,NSEC3,RSEC3,NSEC4,&
-       &ZFPDAT,NSPEC2G,IGRIB,NSPEC2G,IWORD,'D',IERR)
+       & ZFPDAT,NSPEC2G,IGRIB,NSPEC2G,IWORD,'D',IERR)  
       CALL GSTATS(1703,1)
       DO JSP=1,NSPEC2G
         ZSPDIVG(JSP,JLEV)=ZFPDAT(JSP)
@@ -150,7 +152,7 @@ IF (MYPROC == IOMASTER) THEN
 !           CALL GRSVCK(0)
       CALL GSTATS(1703,0)
       CALL GRIBEX(NSEC0,NSEC1,NSEC2SPM,RSEC2,NSEC3,RSEC3,NSEC4,&
-       &ZFPDAT,NSPEC2G,IGRIB,NSPEC2G,IWORD,'D',IERR)
+       & ZFPDAT,NSPEC2G,IGRIB,NSPEC2G,IWORD,'D',IERR)  
       CALL GSTATS(1703,1)
       DO JSP=1,NSPEC2G
         ZSPTG(JSP,JLEV)=ZFPDAT(JSP)
@@ -171,7 +173,7 @@ IF (MYPROC == IOMASTER) THEN
 !         CALL GRSVCK(0)
     CALL GSTATS(1703,0)
     CALL GRIBEX(NSEC0,NSEC1,NSEC2SPM,RSEC2,NSEC3,RSEC3,NSEC4,&
-     &ZFPDAT,NSPEC2G,IGRIB,NSPEC2G,IWORD,'D',IERR)
+     & ZFPDAT,NSPEC2G,IGRIB,NSPEC2G,IWORD,'D',IERR)  
     CALL GSTATS(1703,1)
     DO JSP=1,NSPEC2G
       ZSPP0G(JSP)=ZFPDAT(JSP)
@@ -192,7 +194,7 @@ IF (MYPROC == IOMASTER) THEN
 !           CALL GRSVCK(0)
       CALL GSTATS(1703,0)
       CALL GRIBEX(NSEC0,NSEC1,NSEC2SPM,RSEC2,NSEC3,RSEC3,NSEC4,&
-       &ZFPDAT,NSPEC2G,IGRIB,NSPEC2G,IWORD,'D',IERR)
+       & ZFPDAT,NSPEC2G,IGRIB,NSPEC2G,IWORD,'D',IERR)  
       CALL GSTATS(1703,1)
       DO JSP=1,NSPEC2G
         ZSPQG(JSP,JLEV)=ZFPDAT(JSP)
@@ -231,7 +233,7 @@ IF (MYPROC == IOMASTER) THEN
 !     3. Inverse of the decomposition of the state vector PVEIG into 
 !        3D fields (ZSPA3D) and 2D field (ZSPA2D)
 
-  ALLOCATE(ZBUF(PCV%NSIZEG))
+  ALLOCATE(ZBUF(YD_PCV%NSIZEG))
 
   IDIME=0
   DO JFIE=1,NVA2D
@@ -255,7 +257,7 @@ ELSE
 ENDIF
 
 !     -----------------------------------------------------------------
-!     
+
 !     4. Communicate NSEC1 to other PE's. 
 !        AT the moment only NSEC1 is
 !        used, and it has the hard coded dimension of 100 !!!
@@ -263,18 +265,17 @@ ENDIF
 IF (NPROC>1) THEN
   ITAG=MTAGLCZ
   CALL MPL_BROADCAST(NSEC1(1:100),KROOT=IOMASTER,KTAG=ITAG,&
-   & CDSTRING='RDTLLCZ:')
+   & CDSTRING='RDTLLCZ:')  
 ENDIF
-
 
 !     -----------------------------------------------------------------
 
 !*    5.    Message pass PVEIG
 
-CALL SCATTER_CTLVEC(PCV,IOMASTER,ZBUF)
+CALL SCATTER_CTLVEC(YD_PCV,IOMASTER,ZBUF)
 
 DEALLOCATE(ZBUF)
 
 !     -----------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('RDTLLCZ',1,ZHOOK_HANDLE)
 END SUBROUTINE RDTLLCZ

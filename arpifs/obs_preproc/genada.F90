@@ -34,28 +34,20 @@ SUBROUTINE GENADA(PREPORT,KRLN,KNADA)
 !        H. Jarvinen 12 Dec 1996 : Renew the subroutine call
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCMHDR , ONLY : NCMNLV
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM)               :: KRLN! UNDETERMINED INTENT 
+REAL(KIND=JPRB)                  :: PREPORT(KRLN) ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KNADA 
+INTEGER(KIND=JPIM) :: IDSTA(4)
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KNADA
-INTEGER_M :: KRLN
-
-
-
-
-REAL_B :: PREPORT(KRLN)
-INTEGER_M :: IDSTA(4)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: INLV, INUMB, JNLV
-
+INTEGER(KIND=JPIM) :: INLV, INUMB, JNLV
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcobs.h"
 !*
@@ -63,6 +55,7 @@ INTEGER_M :: INLV, INUMB, JNLV
 
 !        1.       INITIALIZE
 !                 ----------
+IF (LHOOK) CALL DR_HOOK('GENADA',0,ZHOOK_HANDLE)
 KNADA = 0
 !*
 !     ------------------------------------------------------------------
@@ -80,7 +73,7 @@ DO JNLV = 1, INLV
 !           2.2   CHECK WHETHER THE REPORT STATUS IS PAS/REJ/BLA
 
   IF((IDSTA(2) == 1.OR. IDSTA(3) == 1.OR. IDSTA(4) == 1) .AND.&
-   &(IDSTA(1) /= 1)) CYCLE
+   & (IDSTA(1) /= 1)) CYCLE  
 !*
 !           2.3   INCREASE THE NUMBER OF ACTIVE DATA
 
@@ -94,7 +87,6 @@ ENDDO
 
 !        3.       RETURN
 !                 ------
-RETURN
+IF (LHOOK) CALL DR_HOOK('GENADA',1,ZHOOK_HANDLE)
 END SUBROUTINE GENADA
-
 

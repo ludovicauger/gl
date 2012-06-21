@@ -1,7 +1,6 @@
 MODULE YOMTNH
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -16,13 +15,12 @@ SAVE
 !    NSTANH95B(NDGSAG:NDGENG)     : start adresses for packets within 
 !                                   buffer
 
-INTEGER_M :: NLENNH95B
+INTEGER(KIND=JPIM) :: NLENNH95B
 
-REAL_B,ALLOCATABLE:: TRAJNH(:,:)
-INTEGER_M,ALLOCATABLE:: NSTANH95B(:)
+REAL(KIND=JPRB),ALLOCATABLE:: TRAJNH(:,:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NSTANH95B(:)
 
 !     containing pointers
-
 
 !   ----------------------------------------------------------------
 END MODULE YOMTNH

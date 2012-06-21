@@ -1,17 +1,14 @@
 MODULE YOMINSTP
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
 SAVE
 
-
 !*     YOMINSTP - INSTRUMENT TYPES
 
 !        D. VASILJEVIC   ECMWF     15/9/94
-
 
 !     NAME      TYPE                  MEANING
 !     ----      ----                  -------
@@ -25,15 +22,13 @@ SAVE
 !     NSTBITIN    I    INDIAN
 !     NSTBITJA    I    JAPAN
 
-INTEGER_M :: NSYNINTP
-INTEGER_M :: NSHPINTP
-INTEGER_M :: NACFINTP
-INTEGER_M :: NSTBITGO
-INTEGER_M :: NSTBITME
-INTEGER_M :: NSTBITIN
-INTEGER_M :: NSTBITJA
-
-
+INTEGER(KIND=JPIM) :: NSYNINTP
+INTEGER(KIND=JPIM) :: NSHPINTP
+INTEGER(KIND=JPIM) :: NACFINTP
+INTEGER(KIND=JPIM) :: NSTBITGO
+INTEGER(KIND=JPIM) :: NSTBITME
+INTEGER(KIND=JPIM) :: NSTBITIN
+INTEGER(KIND=JPIM) :: NSTBITJA
 
 !-----------------------------------------------------------------------
 

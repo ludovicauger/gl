@@ -19,13 +19,11 @@ SUBROUTINE SUDEALLAV(KULOUT)
 !     Method.
 !     -------
 
-
 !     Externals.
 !     ----------
 
 !     Reference.
 !     ----------
-
 
 !     Author.
 !     -------
@@ -34,17 +32,20 @@ SUBROUTINE SUDEALLAV(KULOUT)
 !     Modifications.
 !     --------------
 !        Original : 01-06-25
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM  , ONLY:  NFD2D, NFLSUR, NFLEVL,NSPEC2, NS3D, NSMAX
 USE YOMJR   , ONLY:  AGRAVOR, AGRADIV, AGRAT, AGRAQ, AGRASP
 
 IMPLICIT NONE
 
-INTEGER_M :: KULOUT, ILEN
-LOGICAL LLALLOC
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+LOGICAL :: LLALLOC
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+IF (LHOOK) CALL DR_HOOK('SUDEALLAV',0,ZHOOK_HANDLE)
 LLALLOC = ALLOCATED(AGRAVOR )
 IF(LLALLOC) THEN
   WRITE(KULOUT,*)'  SUDEALLAV-  deallocating AGRAVOR. '
@@ -75,5 +76,5 @@ IF(LLALLOC) THEN
   DEALLOCATE(AGRASP)
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUDEALLAV',1,ZHOOK_HANDLE)
 END SUBROUTINE SUDEALLAV 

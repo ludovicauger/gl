@@ -1,6 +1,7 @@
 SUBROUTINE to_odb(myproc, nproc, pid)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE yomdb
 USE yomcmddr
@@ -19,25 +20,27 @@ INTERFACE
 #include "swapoutdb.h"
 #include "closedb.h"
 END INTERFACE
-INTEGER_M, intent(in) :: myproc, nproc, pid
+INTEGER(KIND=JPIM), intent(in) :: myproc, nproc, pid
 character(len=20) :: dbname = 'ECMA'
 character(len=256) :: cmafile, arg, env
 character(len=256), allocatable :: cfiles(:)
-INTEGER_M :: npools, iret, poolno, nargs, ihandle, ifiles
-REAL_B, allocatable :: ddrs(:), robsar(:)
-INTEGER_M, allocatable :: chunks(:,:)
-INTEGER_M :: iargc, io, j, info(32), i, imax, jj, jsta, jend
-INTEGER_M :: lenddrs, lenrobsar
-logical LL_readnamelist
-logical LL_increm
-logical LL_catfile, LL_ngiven
-logical LLtransform, LLsave
-INTEGER_M :: numtsl, stepsize, t, tslot, ioffset, numtsl_saved
-INTEGER_M, allocatable :: tsl(:,:) ! numtsl x 2
-INTEGER_M :: ITOVSOH, ITOPASS, ITO1DVA, ITO1DSL, ITO1DUL, ITOBICO, &
-    ISSMIOH, ISSPASS, ISS1DVA, ISS1DSL, ISS1DUL, IATOVOH, IATPASS, &
-    IAT1DVA, IAT1DSL, IAT1DUL, IATBICO
+INTEGER(KIND=JPIM) :: npools, iret, poolno, nargs, ihandle, ifiles
+REAL(KIND=JPRB), allocatable :: ddrs(:), robsar(:)
+INTEGER(KIND=JPIM), allocatable :: chunks(:,:)
+INTEGER(KIND=JPIM) :: iargc, io, j, info(32), i, imax, jj, jsta, jend
+INTEGER(KIND=JPIM) :: lenddrs, lenrobsar
+logical :: LL_readnamelist
+logical :: LL_increm
+logical :: LL_catfile, LL_ngiven
+logical :: LLtransform, LLsave
+INTEGER(KIND=JPIM) :: numtsl, stepsize, t, tslot, ioffset, numtsl_saved
+INTEGER(KIND=JPIM), allocatable :: tsl(:,:) ! numtsl x 2
+INTEGER(KIND=JPIM) :: ITOVSOH, ITOPASS, ITO1DVA, ITO1DSL, ITO1DUL, ITOBICO, &
+ & ISSMIOH, ISSPASS, ISS1DVA, ISS1DSL, ISS1DUL, IATOVOH, IATPASS, &
+ & IAT1DVA, IAT1DSL, IAT1DUL, IATBICO 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+IF (LHOOK) CALL DR_HOOK('TO_ODB',0,ZHOOK_HANDLE)
 L_swapout = .TRUE.
 call codb_getenv('TO_ODB_SWAPOUT',env)
 if (env /= ' ') L_swapout = (trim(env) == '1')
@@ -95,7 +98,7 @@ do j=1,nargs
   if (arg(1:2) == '-c') then
     LL_catfile = .TRUE.
     if (len_trim(arg(3:)) > 0) cmafile = arg(3:)
-  else if (arg(1:2) == '-n') then
+  ELSEIF (arg(1:2) == '-n') then
     ifiles = 0
     LL_ngiven  = .FALSE.
     read(arg(3:),*,err=99,end=99) ifiles
@@ -104,19 +107,19 @@ do j=1,nargs
   else
     if (LL_catfile) then
       cmafile = arg(1:)
-    else if (LL_ngiven) then
+    ELSEIF (LL_ngiven) then
       if (allocated(cfiles)) deallocate(cfiles)
       allocate(cfiles(ifiles))
       cmafile = arg(1:)
       do jj=1,ifiles
         CALL codb_pc_filter(trim(cmafile), cfiles(jj), jj, iret)
       enddo
-    else if (.not. LL_ngiven) then
+    ELSEIF (.not. LL_ngiven) then
       ifiles = ifiles + 1
       cfiles(ifiles) = arg(1:)
     endif
   endif
- 99   continue
+  99   continue
 enddo
 
 if (.not.LL_catfile) then
@@ -167,7 +170,7 @@ do jj=jsta,jend
     NANTIM = ddrs(NCD1OT)
     if (L_debug) then
       write(0,'(i3,a,i8.8,2x,i6.6)')&
-       &myproc,': Analysis date/time : ',NANDAT,NANTIM
+       & myproc,': Analysis date/time : ',NANDAT,NANTIM 
     endif
     ihandle = getactivedb()
     CALL ODB_analysis_datetime(ihandle, NANDAT, NANTIM)
@@ -258,16 +261,16 @@ do jj=jsta,jend
     if (L_debug) then
       write(0,*)myproc,': NMXUPD, NRESUPD=',NMXUPD, NRESUPD
       write(0,*)myproc,&
-       &': NO1DVSLV, NO1DSLVS, NO1DVSLVA=',&
-       &NO1DVSLV, NO1DSLVS, NO1DVSLVA
+       & ': NO1DVSLV, NO1DSLVS, NO1DVSLVA=',&
+       & NO1DVSLV, NO1DSLVS, NO1DVSLVA 
       write(0,*)myproc,&
-       &': NO1DVLV, NO1DVLVS, NO1DVLVA=',&
-       &NO1DVLV, NO1DVLVS, NO1DVLVA
+       & ': NO1DVLV, NO1DVLVS, NO1DVLVA=',&
+       & NO1DVLV, NO1DVLVS, NO1DVLVA 
       write(0,*)myproc,&
-       &': NO1DVVA, NO1DVVAA, NO1DVVAS=',&
-       &NO1DVVA, NO1DVVAA, NO1DVVAS
+       & ': NO1DVVA, NO1DVVAA, NO1DVVAS=',&
+       & NO1DVVA, NO1DVVAA, NO1DVVAS 
       write(0,'(i3,a,2x,b32.32)')myproc,&
-       &': ddrs(NCD1SOH) =',int(ddrs(NCD1SOH))
+       & ': ddrs(NCD1SOH) =',int(ddrs(NCD1SOH)) 
     endif
 
     if (NRESUPD > NMXUPD) then
@@ -284,7 +287,7 @@ do jj=jsta,jend
 
     if (dbname == 'ECMA' .or. dbname == 'ECMASCR') then      
       CALL Ecma2odb(poolno, robsar, lenrobsar)
-    else if (dbname == 'CCMA') then
+    ELSEIF (dbname == 'CCMA') then
       CALL Ccma2odb(poolno, robsar, lenrobsar)
     endif
 
@@ -294,7 +297,7 @@ do jj=jsta,jend
     !-- Do the rest
     LLtransform = .FALSE.
     CALL shuffle_rest(poolno,NANDAT,NANTIM,&
-                      lenddrs,ddrs,LLtransform,numtsl,NRESUPD)
+     & lenddrs,ddrs,LLtransform,numtsl,NRESUPD) 
 
     deallocate(robsar)
     deallocate(tsl)
@@ -329,5 +332,6 @@ endif
 CALL closedb(.TRUE.)
 
 write(0,*)myproc,': Finished.'
+IF (LHOOK) CALL DR_HOOK('TO_ODB',1,ZHOOK_HANDLE)
 
 END SUBROUTINE to_odb

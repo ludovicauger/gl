@@ -1,0 +1,46 @@
+%manual
+NAME
+
+  user - Build the absolute for user application(s)
+
+DEPENDS ON
+
+  links
+
+DESCRIPTION
+
+  Make the user
+
+%end
+%include <qsub.h>
+# QSUB -lT 300
+# QSUB -lM 200Mb 
+
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/mkabs_user  <<\_eof_mkabs_user
+%include <mkabs_user>
+_eof_mkabs_user
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Link the user absolute
+#========================================================================
+
+mkabs_user
+
+#=======================================================================
+#  End task.
+#=======================================================================
+
+%include <endt.h>

@@ -13,7 +13,6 @@ SUBROUTINE SUUNLTT
 !     Explicit arguments :  None
 !     --------------------
 
-
 !     Implicit arguments :
 !     --------------------
 
@@ -35,28 +34,28 @@ SUBROUTINE SUUNLTT
 !     Modifications.
 !     --------------
 !        Original : 93-03-19
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMSPTT  , ONLY : SPTVOR   ,SPTDIV   ,SPTT     ,SPTSP
 
-
 IMPLICIT NONE
-
 
 !     ------------------------------------------------------------------
 
 !*       1.    PREAMBLE.
 !              ---------
 
-
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SUUNLTT',0,ZHOOK_HANDLE)
 WRITE(UNIT=NULOUT,FMT='(''  RELEASE SPACE FOR SPECTRAL TENDENCIES'')')
 
 !*       2.    DESALLOCATION.
 !              --------------
-
 
 !** VORTICITY
 DEALLOCATE(SPTVOR)
@@ -72,5 +71,5 @@ DEALLOCATE(SPTSP)
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUUNLTT',1,ZHOOK_HANDLE)
 END SUBROUTINE SUUNLTT

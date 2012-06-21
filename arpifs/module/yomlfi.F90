@@ -1,7 +1,6 @@
 MODULE YOMLFI
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -21,8 +20,8 @@ SAVE
 !            Facteur de granularite attribue a la matrice de rotation
 !            (pour accelerer les E/S)
 
-INTEGER_M :: NIMES
-INTEGER_M :: NFACTD
-INTEGER_M :: NFACTR
+INTEGER(KIND=JPIM) :: NIMES
+INTEGER(KIND=JPIM) :: NFACTD
+INTEGER(KIND=JPIM) :: NFACTR
 !     ------------------------------------------------------------------
 END MODULE YOMLFI

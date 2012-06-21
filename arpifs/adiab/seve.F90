@@ -47,39 +47,36 @@ SUBROUTINE SEVE(KLEV,KLON,PV1,PV2,KNLON)
 !     --------------
 !        Original : 93-03-21
 !        L. Isaksen 96-05-05  Adapted for Message Passing
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMDYN   , ONLY : SILNPR   ,SIDELP
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNLON 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PV1(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PV2(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
+REAL(KIND=JPRB) :: ZA (NFLEVG), ZC(NFLEVG)
+REAL(KIND=JPRB) :: ZPRF(NFLEVG)
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KLEV
-INTEGER_M :: KLON
-INTEGER_M :: KNLON
+INTEGER(KIND=JPIM) :: IBOT1, IBOT2, ILEV1, ILEV2, ILEV3, ITOP1, ITOP2, JLEV, JLON
 
-
-REAL_B :: PV1(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
-REAL_B :: PV2(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
-REAL_B :: ZA (NFLEVG), ZC(NFLEVG)
-REAL_B :: ZPRF(NFLEVG)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IBOT1, IBOT2, ILEV1, ILEV2, ILEV3, ITOP1, ITOP2, JLEV, JLON
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZB1, ZBN
+REAL(KIND=JPRB) :: ZB1, ZBN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1.    INITIATE COEFFICIENTS OF OPERATOR L
 !              -----------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SEVE',0,ZHOOK_HANDLE)
 DO JLEV = 1, NFLEVG
   ZPRF(JLEV) = SIDELP(JLEV)/SILNPR(JLEV)
 ENDDO
@@ -97,7 +94,6 @@ ENDDO
 
 !*       2.    DERIVATE PV1 AND PUT IT IN PV2
 !              ------------------------------
-
 
 !*                    Top and Bottom
 
@@ -120,9 +116,9 @@ DO JLEV = 2, NFLEVG-1
     ILEV3 = ILEV2 + KLEV
 
     PV2(ILEV2) = ZA(JLEV)*(PV1(ILEV1)-PV1(ILEV2))&
-     &+ ZC(JLEV)*(PV1(ILEV3)-PV1(ILEV2))
+     & + ZC(JLEV)*(PV1(ILEV3)-PV1(ILEV2))  
   ENDDO
 ENDDO
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SEVE',1,ZHOOK_HANDLE)
 END SUBROUTINE SEVE

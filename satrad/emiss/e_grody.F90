@@ -1,6 +1,6 @@
       SUBROUTINE E_GRODY (E_MOD)
       
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 
 !* Grody (IEEE TGARS, 26, 850-859, 1988), Eq. 5 for snow, 2nd and multi-yr. sea ice, Eq. 6 for others
 
@@ -9,9 +9,9 @@
 
       IMPLICIT NONE
 
-      REAL_B E_MOD (NFREQ,NSFC)
+      REAL(KIND=JPRB) E_MOD (NFREQ,NSFC)
       
-      INTEGER_M ISFC, IFREQ
+      INTEGER(KIND=JPIM) ISFC, IFREQ
             
       E_MOD (:,:) = 0.0_JPRB
 

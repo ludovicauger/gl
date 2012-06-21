@@ -54,46 +54,36 @@ SUBROUTINE RH2Q(PRH,PRHERR,PT,PTERR,PP,PPERR,PQ,PQERRFRH,PQERRFP,PQERRFT  )
 
 !            Rd    = 287.05 
 
-
 !     Author: D. VASILJEVIC
 !     Date  : 94-02-16
 
-
 !--------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMKODB , ONLY : LQERRFRH ,LQERRFT  ,LQERRFP
 USE YOMANCS  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,&
-            &R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,&
-            &RRD      ,RRV      ,RMDI     ,EPSMAC
+ & R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,&
+ & RRD      ,RRV      ,RMDI     ,EPSMAC  
 
 IMPLICIT NONE
 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRH 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRHERR 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PT 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTERR 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PP 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PPERR 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQ 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQERRFRH 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQERRFP 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQERRFT 
+INTEGER(KIND=JPIM) :: I_KBP, I_KVAL, I_KVAR
 
-!     DUMMY REAL SCALARS
-REAL_B :: PP
-REAL_B :: PPERR
-REAL_B :: PQ
-REAL_B :: PQERRFP
-REAL_B :: PQERRFRH
-REAL_B :: PQERRFT
-REAL_B :: PRH
-REAL_B :: PRHERR
-REAL_B :: PT
-REAL_B :: PTERR
-
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: KBP, KVAL, KVAR
-
-!     LOCAL REAL SCALARS
-REAL_B :: PCONF, PDD, PFF, PTARG, ZDENOM, ZDENOM2,&
-          &ZEPESRP, ZEPS, ZQERRFTL, ZQS, ZRETV
-
-
-
+REAL(KIND=JPRB) :: Z_PCONF, Z_PDD, Z_PFF, Z_PTARG, ZDENOM, ZDENOM2,&
+ & ZEPESRP, ZEPS, ZQERRFTL, ZQS, ZRETV  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "stmfun_ifs.h"
 !*
@@ -107,15 +97,15 @@ REAL_B :: PCONF, PDD, PFF, PTARG, ZDENOM, ZDENOM2,&
 !        2.       CONVERT RH TO Q
 !                 ---------------
 
-
 !*          2.1    CALCULATE eps*Es(T)/p  AND qs
 
+IF (LHOOK) CALL DR_HOOK('RH2Q',0,ZHOOK_HANDLE)
 ZEPS=RRD/RRV
-ZRETV=_ONE_/ZEPS-_ONE_
+ZRETV=1.0_JPRB/ZEPS-1.0_JPRB
 ZEPESRP=FOEEWMO(PT)/PP
-ZEPESRP=MIN(_HALF_,ZEPESRP)
-ZQS=ZEPESRP/(_ONE_-ZRETV*ZEPESRP)
-ZDENOM=( _ONE_ - PRH*ZRETV*ZEPESRP )
+ZEPESRP=MIN(0.5_JPRB,ZEPESRP)
+ZQS=ZEPESRP/(1.0_JPRB-ZRETV*ZEPESRP)
+ZDENOM=( 1.0_JPRB - PRH*ZRETV*ZEPESRP )
 
 !*          2.3    CALCULATE Q
 
@@ -125,7 +115,6 @@ PQ     =  PRH * ZEPESRP / ZDENOM
 
 !        3.        Q ERROR (DEPENDS ON RH, P AND T ERRORS)
 !                  ---------------------------------------
-
 
 !*          3.1    Q ERROR DEPENDENT ON RH ERROR
 
@@ -148,8 +137,8 @@ ELSE
 
   IF(LQERRFP)                    THEN
     PQERRFP =-(ZEPESRP*(ZDENOM/PP+ ZRETV*ZEPESRP/PP)/&
-     &ZDENOM**2                                     ) *&
-     &PPERR 
+     & ZDENOM**2                                     ) *&
+     & PPERR   
     PQERRFP = PRH * PQERRFP
   ELSE
     PQERRFP = RMDI
@@ -159,9 +148,9 @@ ELSE
 
   IF(LQERRFT)                    THEN
     ZQERRFTL = (ZEPESRP*R3LES*(RTT-R4LES)/(PT-R4LES)**2*&
-     &(ZDENOM+PRH*ZEPESRP*ZRETV)    /&
-     &ZDENOM**2                               ) *&
-     &PTERR
+     & (ZDENOM+PRH*ZEPESRP*ZRETV)    /&
+     & ZDENOM**2                               ) *&
+     & PTERR  
     PQERRFT = PRH * ZQERRFTL
   ELSE
     PQERRFT = RMDI
@@ -173,5 +162,5 @@ ENDIF
 !        4.        RETURN
 !                  ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('RH2Q',1,ZHOOK_HANDLE)
 END SUBROUTINE RH2Q

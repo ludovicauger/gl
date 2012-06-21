@@ -1,17 +1,18 @@
 SUBROUTINE CPG5(CDCONF,KNUMB,KSTGLO,KSLB2,PB15,PB2)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NPROMA   ,NFLEVG
 USE YOMSC2   , ONLY : NFLDSLB15 ,NFLDSLB2
 USE YOMCT3   , ONLY : NSTEP
 USE YOMTRSL  , ONLY : NTRSLTYPE
 USE PTRSLB15  , ONLY : MSLB1U95 ,MSLB1V95 ,MSLB1SP95,&
-           &MSLB1U05 ,MSLB1V05 ,MSLB1UR05,MSLB1VR05,&
-           &MSLB1T95 ,MSLB1GFL95 ,MSLB1C95 ,MSLB1T05 ,&
-           &MSLB1C05 ,MSLB1WR05
+ & MSLB1U05 ,MSLB1V05 ,MSLB1UR05,MSLB1VR05,&
+ & MSLB1T95 ,MSLB1GFL95 ,MSLB1C95 ,MSLB1T05 ,&
+ & MSLB1C05 ,MSLB1WR05  
 USE PTRSLB2  , ONLY : MSLB2U15 ,MSLB2V15 ,MSLB2URL5,&
-           &MSLB2VRL5,MSLB2WRL5
+ & MSLB2VRL5,MSLB2WRL5  
 USE TRAJECTORY, ONLY : GET_TRAJ_SLAG
 
 #ifdef DOC
@@ -68,6 +69,7 @@ USE TRAJECTORY, ONLY : GET_TRAJ_SLAG
 !         (for improved vectorization in the "update loop" in LARCINAD)
 !        Y.Tremolet: 01-03-29: New module for trajectory
 !        K. YESSAD 04-JAN-2002: pruning (rm obsolete NVLAG=1, PCL05, PX05)
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
@@ -76,26 +78,27 @@ IMPLICIT NONE
 !     ------------------------------------------------------------------
 
 ! * INPUT:
-CHARACTER*1,INTENT(IN) ::  CDCONF
-INTEGER_M,INTENT(IN) ::  KNUMB
-INTEGER_M,INTENT(IN) ::  KSTGLO
-INTEGER_M,INTENT(IN) ::  KSLB2 
-
+CHARACTER(LEN=1)                 :: CDCONF ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
+INTEGER(KIND=JPIM)               :: KSLB2 ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB15(NPROMA,NFLDSLB15) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB2(NPROMA,NFLDSLB2) 
 ! * OUTPUT:
-REAL_B,INTENT(OUT) ::  PB15(NPROMA,NFLDSLB15)
-REAL_B,INTENT(OUT) ::  PB2(NPROMA,NFLDSLB2)
+INTEGER(KIND=JPIM) :: IST, IEND, JLEV, IBLK
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: IST, IEND, JLEV, IBLK
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !       * Preliminary fill buffers with zero.
 
+IF (LHOOK) CALL DR_HOOK('CPG5',0,ZHOOK_HANDLE)
 IST =1
 IEND=KNUMB
-PB15(IST:IEND,:)=_ZERO_
-PB2(IST:IEND,:)=_ZERO_
+PB15(IST:IEND,:)=0.0_JPRB
+PB2(IST:IEND,:)=0.0_JPRB
 
 IF (NTRSLTYPE == 1) THEN
 
@@ -105,16 +108,16 @@ ELSEIF (NTRSLTYPE == 2) THEN
 
   IBLK=(KSTGLO-1)/NPROMA+1
   CALL GET_TRAJ_SLAG(PB15(1,MSLB1U95+1) , PB15(1,MSLB1V95+1) ,&
-                   & PB15(1,MSLB1T95+1) , PB15(1,MSLB1GFL95) ,&
-                   & PB15(1,MSLB1C95+1) ,&
-                   & PB15(1,MSLB1U05+1) , PB15(1,MSLB1V05+1) ,&
-                   & PB15(1,MSLB1T05+1) , &
-                   & PB2 (1,MSLB2U15)   , PB2(1,MSLB2V15)   ,&
-                   & PB15(1,MSLB1UR05+1), PB15(1,MSLB1VR05+1),&
-                   & PB15(1,MSLB1WR05+1), PB2(1,MSLB2URL5)  ,&
-                   & PB2 (1,MSLB2VRL5)  , PB2(1,MSLB2WRL5)  ,&
-                   & PB15(1,MSLB1SP95)  , &
-                   & NSTEP,IBLK,IST,IEND)
+   & PB15(1,MSLB1T95+1) , PB15(1,MSLB1GFL95) ,&
+   & PB15(1,MSLB1C95+1) ,&
+   & PB15(1,MSLB1U05+1) , PB15(1,MSLB1V05+1) ,&
+   & PB15(1,MSLB1T05+1) , &
+   & PB2 (1,MSLB2U15)   , PB2(1,MSLB2V15)   ,&
+   & PB15(1,MSLB1UR05+1), PB15(1,MSLB1VR05+1),&
+   & PB15(1,MSLB1WR05+1), PB2(1,MSLB2URL5)  ,&
+   & PB2 (1,MSLB2VRL5)  , PB2(1,MSLB2WRL5)  ,&
+   & PB15(1,MSLB1SP95)  , &
+   & NSTEP,IBLK,IST,IEND)  
 
 ! Copy SP95 to C05 (multiple copies):
   DO JLEV=1,NFLEVG
@@ -125,5 +128,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CPG5',1,ZHOOK_HANDLE)
 END SUBROUTINE CPG5

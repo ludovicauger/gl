@@ -1,7 +1,7 @@
 !OPTIONS NOOPT
 MODULE distio
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE MPL_MODULE
 
@@ -20,24 +20,24 @@ PUBLIC ::&
      &GET_NEXT_UNIT, GET_MRFSDIR, GET_DIST_MAXFILESIZE,&
      &MRFSFILE
 
-INTEGER_M :: myproc, nproc
-INTEGER_M :: iret, ilen, iroot, itag, icomm, iwords
+INTEGER(KIND=JPIM) :: myproc, nproc
+INTEGER(KIND=JPIM) :: iret, ilen, iroot, itag, icomm, iwords
 
-INTEGER_M, parameter :: jpe_byte    = 0
-INTEGER_M, parameter :: jpe_integer = 1
-INTEGER_M, parameter :: jpe_real    = 2
-INTEGER_M, parameter :: jpintbyt    = 4
-INTEGER_M, parameter :: jpreabyt    = 8
+INTEGER(KIND=JPIM), parameter :: jpe_byte    = 0
+INTEGER(KIND=JPIM), parameter :: jpe_integer = 1
+INTEGER(KIND=JPIM), parameter :: jpe_real    = 2
+INTEGER(KIND=JPIM), parameter :: jpintbyt    = 4
+INTEGER(KIND=JPIM), parameter :: jpreabyt    = 8
 
 character(len=*), parameter :: notdef = 'NOT DEFINED'
 character(len=255), save :: MRFSDIR          = notdef
 character(len=12),  save :: DIST_MAXFILESIZE = notdef
 
 logical, save :: LL_has_MRFSDIR = .FALSE.
-INTEGER_M, save :: maxfilesize    = 8 * 1024 * 1024 ! 8MB
+INTEGER(KIND=JPIM), save :: maxfilesize    = 8 * 1024 * 1024 ! 8MB
 
-INTEGER_M, parameter :: jp_maxunit = 99
-INTEGER_M, parameter :: jp_minunit =  0
+INTEGER(KIND=JPIM), parameter :: jp_maxunit = 99
+INTEGER(KIND=JPIM), parameter :: jp_minunit =  0
 
 CONTAINS
 
@@ -47,11 +47,11 @@ CONTAINS
 
 SUBROUTINE DIST_CLOSE(unit, file, status, iostat)
 
-INTEGER_M, intent(in)                    :: unit
+INTEGER(KIND=JPIM), intent(in)                    :: unit
 character(len=*), intent(in), optional :: file, status
-INTEGER_M, intent(out),         optional :: iostat
+INTEGER(KIND=JPIM), intent(out),         optional :: iostat
 
-INTEGER_M :: ierr, i
+INTEGER(KIND=JPIM) :: ierr, i
 logical opened
 character(len=255) cl_file
 character(len=80)  cl_status
@@ -92,11 +92,11 @@ END SUBROUTINE DIST_CLOSE
 
 SUBROUTINE DIST_PBCLOSE(unit, file, status, iostat)
 
-INTEGER_M, intent(inout)                 :: unit
+INTEGER(KIND=JPIM), intent(inout)                 :: unit
 character(len=*), intent(in), optional :: file, status
-INTEGER_M, intent(out),         optional :: iostat
+INTEGER(KIND=JPIM), intent(out),         optional :: iostat
 
-INTEGER_M :: ierr, i
+INTEGER(KIND=JPIM) :: ierr, i
 character(len=255) cl_file
 character(len=80)  cl_status
 
@@ -139,7 +139,7 @@ SUBROUTINE DIST_INQUIRE(file, exist)
 
 character(len=*), intent(in)   :: file
 logical,          intent(out)  :: exist
-INTEGER_M :: i_exist
+INTEGER(KIND=JPIM) :: i_exist
 
 i_exist = 0
 nproc  = MPL_NUMPROC
@@ -218,7 +218,7 @@ SUBROUTINE DIST_OPEN(&
 
 
 !--   unit : I/O-channel
-INTEGER_M, intent(in), optional       :: unit
+INTEGER(KIND=JPIM), intent(in), optional       :: unit
 
 !--   file: Target file, that processor#1 reads
 character(len=*), intent(in), optional :: file
@@ -233,20 +233,20 @@ character(len=*), intent(in), optional :: file
 !     -10032 : Format error
 !     or combination of internal errors; find out via "mod(-ierr,10000)"
 
-INTEGER_M, intent(out), optional :: iostat
+INTEGER(KIND=JPIM), intent(out), optional :: iostat
 
 !--   status, form, action, access, recl: FORTRAN-OPEN's keywords
 character(len=*), intent(in), optional :: status, form, action, access
-INTEGER_M, intent(in), optional :: recl
+INTEGER(KIND=JPIM), intent(in), optional :: recl
 
 !--   fmt: The possible format to be used when reading an ARRAY/IARRAY
 character(len=*), intent(in), optional :: fmt
 
 !--   ARRAY: Real array
-REAL_B, intent(out), optional :: ARRAY(:)
+REAL(KIND=JPRB), intent(out), optional :: ARRAY(:)
 
 !--   IARRAY: Integer array
-INTEGER_M, intent(out), optional :: IARRAY(:)
+INTEGER(KIND=JPIM), intent(out), optional :: IARRAY(:)
 
 !--   localfile: The actual file name where the handle 'unit' (possibly)  refers to
 !              An output parameter that (usually) has a value $MRFSDIR/file
@@ -254,8 +254,8 @@ character(len=*), intent(out), optional :: localfile
 
 
 ! === END OF INTERFACE BLOCK ===
-INTEGER_M :: ierr, itmp
-INTEGER_M :: i_unit, i_recl
+INTEGER(KIND=JPIM) :: ierr, itmp
+INTEGER(KIND=JPIM) :: i_unit, i_recl
 logical LL_open, LL_close, LL_has_been_communicated
 logical LL_read_only, LL_formatted, LL_direct_access
 logical LL_real_array, LL_has_ARRAY
@@ -541,7 +541,7 @@ SUBROUTINE DIST_PBOPEN(unit, file, iostat,ARRAY, IARRAY,localfile)
 
 
 !--   unit : I/O-channel
-INTEGER_M, intent(inout) , optional      :: unit
+INTEGER(KIND=JPIM), intent(inout) , optional      :: unit
 
 !--   file: Target file, that processor#1 reads
 character(len=*), intent(in) , optional:: file
@@ -552,13 +552,13 @@ character(len=*), intent(in) , optional:: file
 !     -10064 : File name was not given
 !     or combination of internal errors; find out via "mod(-ierr,10000)"
 
-INTEGER_M, intent(out), optional :: iostat
+INTEGER(KIND=JPIM), intent(out), optional :: iostat
 
 !--   ARRAY: Real array
-REAL_B, intent(out), optional :: ARRAY(:)
+REAL(KIND=JPRB), intent(out), optional :: ARRAY(:)
 
 !--   IARRAY: Integer array
-INTEGER_M, intent(out), optional :: IARRAY(:)
+INTEGER(KIND=JPIM), intent(out), optional :: IARRAY(:)
 
 !--   localfile: The actual file name where the handle 'unit' (possibly)  refers to
 !              An output parameter that (usually) has a value $MRFSDIR/file
@@ -566,7 +566,7 @@ character(len=*), intent(out), optional :: localfile
 
 
 ! === END OF INTERFACE BLOCK ===
-INTEGER_M :: ierr, i_unit
+INTEGER(KIND=JPIM) :: ierr, i_unit
 logical LL_open, LL_close, LL_has_been_communicated
 logical LL_real_array, LL_has_ARRAY
 character(len=255) cl_file, cl_tmpname
@@ -677,8 +677,8 @@ END SUBROUTINE dist_pbopen
 
 SUBROUTINE GET_NEXT_UNIT(kunit)
 
-INTEGER_M, intent(out) :: kunit
-INTEGER_M :: j
+INTEGER(KIND=JPIM), intent(out) :: kunit
+INTEGER(KIND=JPIM) :: j
 logical Lopened
 kunit = -1
 do j=jp_maxunit, jp_minunit, -1
@@ -693,9 +693,9 @@ END SUBROUTINE GET_NEXT_UNIT
 SUBROUTINE GET_MRFSDIR(kout, cdout)
 !--   Look for MRFSDIR (memory resident file system) environment variable
 
-INTEGER_M, intent(in)          , optional :: kout
+INTEGER(KIND=JPIM), intent(in)          , optional :: kout
 character(len=*), intent(out), optional :: cdout
-INTEGER_M :: i
+INTEGER(KIND=JPIM) :: i
 if (MRFSDIR == notdef) then
   call GETENV('MRFSDIR', MRFSDIR)
   MRFSDIR = adjustl(MRFSDIR)
@@ -730,8 +730,8 @@ SUBROUTINE GET_DIST_MAXFILESIZE(kout, kmaxsize)
 !     This option is to avoid excessively large files dealt
 !     with this concept
 
-INTEGER_M, intent(in) , optional :: kout
-INTEGER_M, intent(out), optional :: kmaxsize
+INTEGER(KIND=JPIM), intent(in) , optional :: kout
+INTEGER(KIND=JPIM), intent(out), optional :: kmaxsize
 if (DIST_MAXFILESIZE == notdef) then
   call GETENV('DIST_MAXFILESIZE', DIST_MAXFILESIZE)
   if (DIST_MAXFILESIZE /= ' ') then
@@ -764,10 +764,10 @@ SUBROUTINE toupper(cds)
 
 !--   Converts lowercase letters to uppercase
 character(len=*), intent(inout) :: cds
-INTEGER_M, parameter :: ich_A = ichar('A')
-INTEGER_M, parameter :: icha  = ichar('a')
-INTEGER_M, parameter :: ichz  = ichar('z')
-INTEGER_M :: i, ich, new_ich, ilen
+INTEGER(KIND=JPIM), parameter :: ich_A = ichar('A')
+INTEGER(KIND=JPIM), parameter :: icha  = ichar('a')
+INTEGER(KIND=JPIM), parameter :: ichz  = ichar('z')
+INTEGER(KIND=JPIM) :: i, ich, new_ich, ilen
 character(len=1) ch
 ilen = len_trim(cds)
 do i=1,ilen
@@ -787,7 +787,7 @@ SUBROUTINE strip(cds,cdwhat)
 character(len=*), intent(inout) :: cds
 character(len=1), intent(in)    :: cdwhat
 character(len=len(cds)) cls
-INTEGER_M :: i, j, ilen
+INTEGER(KIND=JPIM) :: i, j, ilen
 character(len=1) ch
 cls = ' '
 j = 0
@@ -807,7 +807,7 @@ SUBROUTINE make_local_filename(clfile, cdfile)
 character(len=*), intent(out) :: clfile
 character(len=*), intent(in)  :: cdfile
 logical, parameter :: LL_reverse = .TRUE.
-INTEGER_M :: i
+INTEGER(KIND=JPIM) :: i
 clfile = adjustl(cdfile)
 i = scan(clfile,'/',LL_reverse) ! The basename after the path
 if (i > 0) clfile(1:i) = ' '
@@ -822,8 +822,8 @@ SUBROUTINE COMM_FILE(cdfile, ldstatus)
 character(len=*), intent(in) :: cdfile
 logical, intent(out)         :: ldstatus
 
-INTEGER_M :: ifilesize
-INTEGER_M, allocatable :: file_contents(:)
+INTEGER(KIND=JPIM) :: ifilesize
+INTEGER(KIND=JPIM), allocatable :: file_contents(:)
 logical LL_has_been_communicated
 character(len=255) cl_tmpname
 character(len=4)   cl_procid
@@ -897,14 +897,14 @@ SUBROUTINE real_COMM_ARRAY(i_unit, ARRAY,&
            &cdfmt, ierr,&
            &LL_direct_access, LL_formatted)
 
-INTEGER_M, intent(in) :: i_unit
-REAL_B, intent(inout) :: ARRAY(:)
+INTEGER(KIND=JPIM), intent(in) :: i_unit
+REAL(KIND=JPRB), intent(inout) :: ARRAY(:)
 logical, intent(in), optional ::LL_direct_access, LL_formatted
 character(len=*), intent(in) :: cdfmt
-INTEGER_M, intent(out) :: ierr
+INTEGER(KIND=JPIM), intent(out) :: ierr
 
 logical LL_free_format, LL_pbio
-INTEGER_M :: i_size
+INTEGER(KIND=JPIM) :: i_size
 
 LL_free_format = (cdfmt == '*')
 LL_pbio        = (cdfmt == 'PBIO')
@@ -965,14 +965,14 @@ SUBROUTINE int_COMM_ARRAY(i_unit, IARRAY,&
            &cdfmt, ierr,&
            &LL_direct_access, LL_formatted)
 
-INTEGER_M, intent(in) :: i_unit
-INTEGER_M, intent(inout) :: IARRAY(:)
+INTEGER(KIND=JPIM), intent(in) :: i_unit
+INTEGER(KIND=JPIM), intent(inout) :: IARRAY(:)
 logical, intent(in), optional :: LL_direct_access, LL_formatted
 character(len=*), intent(in) :: cdfmt
-INTEGER_M, intent(out) :: ierr
+INTEGER(KIND=JPIM), intent(out) :: ierr
 
 logical LL_free_format, LL_pbio
-INTEGER_M :: i_size
+INTEGER(KIND=JPIM) :: i_size
 
 LL_free_format = (cdfmt == '*')
 LL_pbio        = (cdfmt == 'PBIO')

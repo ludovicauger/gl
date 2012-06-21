@@ -42,30 +42,31 @@ SUBROUTINE SUSCRE1
 !     Per Unden      971030 : Add 925 standard level
 !     Elias Holm   20001009 : Use maximum variable number NVNUMAX for
 !                             dimensioning NDOBVA, NDEPEX, and NDEPNE
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMSCREE , ONLY : NGLSYN   ,NGLSHI   ,NGLAIR   ,&
-            &NGLDRI   ,NGLTOV   ,NGLGEO   ,NGLSSM   ,NGLSAT   ,&
-            &NGLSAM   ,NCDYTL   ,NCDSTL   ,NCDATL   ,NCDDTL   ,&
-            &NCDTTL   ,NCDGTL   ,NCDITL   ,NCDWTL   ,NCDMTL   ,&
-            &NRDBRR   ,NRDBRD   ,NREVTOT  ,NDEVTOT  ,NDOBVA   ,&
-            &NDEPEX   ,NDEPNE
+ & NGLDRI   ,NGLTOV   ,NGLGEO   ,NGLSSM   ,NGLSAT   ,&
+ & NGLSAM   ,NCDYTL   ,NCDSTL   ,NCDATL   ,NCDDTL   ,&
+ & NCDTTL   ,NCDGTL   ,NCDITL   ,NCDWTL   ,NCDMTL   ,&
+ & NRDBRR   ,NRDBRD   ,NREVTOT  ,NDEVTOT  ,NDOBVA   ,&
+ & NDEPEX   ,NDEPNE  
 
 USE YOMLEVSE , ONLY : NLLNVA   ,NLLNDA   ,N2MUPNT  ,N2MVPNT  ,&
-            &N2MTPNT  ,N2MRPNT  ,NUPNT    ,NVPNT    ,NZPNT    ,&
-            &NTPNT    ,NRPNT    ,RSTDPL
+ & N2MTPNT  ,N2MRPNT  ,NUPNT    ,NVPNT    ,NZPNT    ,&
+ & NTPNT    ,NRPNT    ,RSTDPL  
 
 USE YOMVNMB  , ONLY : NVNUMAX
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM) :: J1, J2
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: J1, J2
-
+#include "sualscre.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -74,6 +75,7 @@ INTEGER_M :: J1, J2
 
 !           1.1   LEVEL SELECTION TABLES
 
+IF (LHOOK) CALL DR_HOOK('SUSCRE1',0,ZHOOK_HANDLE)
 NLLNVA  =   9
 NLLNDA  = 200
 
@@ -218,5 +220,5 @@ ENDDO
 !*       7.    RETURN
 !              ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUSCRE1',1,ZHOOK_HANDLE)
 END SUBROUTINE SUSCRE1

@@ -1,14 +1,15 @@
 SUBROUTINE DEALTC
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR
 USE YOMLUN   , ONLY : NULOUT
 USE YOMFFTTC , ONLY : RBASCOTC ,RBASSITC
 USE YOMFOUTC , ONLY : RFORAB3C ,RFORAB4C ,RFORAB6C ,RFORAB3N &
-          &,RFORAB4N ,RFORAB6N ,RFORAT1C ,RFORAT2C ,RFORAT3C &
-          &,RFORAT4C ,RFORAT5C ,RFORAT1N ,RFORAT2N ,RFORAT3N &
-          &,RFORAT4N ,RFORAT5N ,RFOCOR   ,RFOAC
+ & ,RFORAB4N ,RFORAB6N ,RFORAT1C ,RFORAT2C ,RFORAT3C &
+ & ,RFORAT4C ,RFORAT5C ,RFORAT1N ,RFORAT2N ,RFORAT3N &
+ & ,RFORAT4N ,RFORAT5N ,RFOCOR   ,RFOAC  
 
 #ifdef DOC
 !**** *DEALTC - Desallocations of arrays used for transmission coefficients
@@ -45,22 +46,23 @@ USE YOMFOUTC , ONLY : RFORAB3C ,RFORAB4C ,RFORAB6C ,RFORAB3N &
 !     Modifications.
 !     --------------
 !        Original : FEB 1999
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-! * LOCAL INTEGER:
-INTEGER_M :: IU
+INTEGER(KIND=JPIM) :: IU
 
-! * LOCAL LOGICAL:
 LOGICAL :: LLP
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ------------------------------------------------------------------
 
 !*  1. DEALLOCATIONS.
 !   -----------------
 
+IF (LHOOK) CALL DR_HOOK('DEALTC',0,ZHOOK_HANDLE)
 LLP = NPRINTLEV >= 1 .OR. LALLOPR
 IU = NULOUT
 
@@ -172,5 +174,5 @@ ENDIF
 
 ! ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('DEALTC',1,ZHOOK_HANDLE)
 END SUBROUTINE DEALTC

@@ -8,7 +8,7 @@ NRESTS=-1,-32767,
 &NAERAD
 NRADFR=-3,
 NRINT=4,
-NRPROMA=3000,
+NRPROMA=${eps_nrproma},
 NOZOCL=1,
 LEPO3RA=false,
 /
@@ -42,13 +42,12 @@ NSTRIN=1,
 /
 &NAMPAR0
 NPROC=$NPES,
+MP_TYPE=$MPP_TYPE,
+MBX_SIZE=$MBX_SIZE,
 NOUTPUT=1,
 /
 &NAMNMI
 LNMIRQ=true,
-LASSI=true,
-LNMIDB=false,
-LEXTIDE=false,
 /
 &NAMINI
 NEINI=1,
@@ -57,12 +56,6 @@ NEINI=1,
 NLOCGRB=1,
 NENSFNB=$EPSMEMBER,
 NTOTENS=$EPSMEMBERS,
-/
-&NAMFPSC2
-NFPROMAG=2047,
-/
-&NAMFPIOS
-NFPXFLD=10,
 /
 &NAMFPG
 NFPHTYP=2,
@@ -82,7 +75,6 @@ LSPRT=true,
 LSLAG=true,
 LTWOTL=true,
 LSLPHY=true,
-LVENIN=false,
 LRFRIC=false,
 NFRDHP=12,
 NFRDHFD=4,
@@ -108,7 +100,6 @@ NHISTS =  $post0
 CFCLASS = '$CLASS',
 CFDIRLST = 'dirlist',
 CNPPATH  = 'postins',
-CNDISPP  = './',
 /
 &NAMDDH
 NDHKD=120,
@@ -121,13 +112,14 @@ LHDPRG=false,
 LHDHKS=false,
 /
 &NAMDIM
-NPROMA=8930,
-LGPQ=true,
-LSPQ=false,
-LGPL=true,
-LGPI=true,
-LGPA=true,
-LGPO3=false,
-LGPQIN=true,
+NPROMA=${eps_nproma},
 LCLDPIN=true,
+/
+&NAMGFL
+YQ_NL%%LGP=true,
+YQ_NL%%LSP=false,
+YL_NL%%LGP=true,
+YI_NL%%LGP=true,
+YA_NL%%LGP=true,
+YO3_NL%%LGP=false,
 /

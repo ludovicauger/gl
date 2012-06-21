@@ -1,5 +1,5 @@
 :
-#ifsverify        version:  20011101
+#ifsverify        version:  20030306
 #================================================================
 #
 #    Script ifsverify
@@ -23,6 +23,7 @@
 #                  -a   =  type of verifying analysis of experiment to compare with (an)
 #                  -c   =  class of verifying analysis of experiment to compare with (od)
 #                  -f   =  fc type (default fc)
+#                  -D   =  diagnostic type (default 1)
 #
 #
 #    Externals : None.
@@ -56,13 +57,16 @@ verfexpver2=0001
 class2="od"
 type2="an"
 fctype=FC
+idiag=1
+streamf=${STREAM:=DA}
+stream2=DA
 
 errflg=0
 USAGE1="Usage: $0 [-x expver] [-d yyyymmdd] [-t time] [-s step] [-h fclen] [-f fctype]\
              [-V expver of verifying analysis(1) ] [-C class of verifying analysis (od)]\
-             [-T type of verifying analysis(an)] [-e exp2 ] [-a type2 ] [-c class2 ] [-v verexp2]"
+             [-T type of verifying analysis(an)] [-e exp2 ] [-a type2 ] [-c class2 ] [-v verexp2] [-D idiag]"
 
-while getopts x:d:t:h:s:f:V:C:T:e:a:c:v: option
+while getopts x:d:t:h:s:f:V:C:T:e:a:c:v:D: option
 do
    case $option in
    x)  expver=$OPTARG;;
@@ -78,6 +82,7 @@ do
    v)  verfexpver2=$OPTARG;;
    a)  type2=$OPTARG;;
    c)  class2=$OPTARG;;
+   D)  idiag=$OPTARG;;
    \?) errflg=1;;
    esac
 done
@@ -130,16 +135,17 @@ fi
 
 # sensitivity
 fctype=`echo $fctype | tr "[a-z]" "[A-Z]"`
-streamf=""
 diag=""
 iter=""
 fsprefix=""
+[[ $STREAM = SCDA ]]  &&  fsprefix="scda/"
 typeof=$type2
 if [ $fctype = SF ] ; then
-  streamf="STREAMF=SF,"
-  diag="DIAGNOSTIC=1,"
-  iter="ITERATION=3,"
-  fsprefix="sens/"
+  streamf=SF
+  stream2=SF
+  diag="DIAGNOSTIC="${idiag}","
+  iter="ITERATION=$SENSITER,"
+  fsprefix="sens/${idiag}_"
   typeof=SF
 fi
 
@@ -205,7 +211,7 @@ LIMAR,
  RESOLF=63,
  EXPVERF="${expver}",
  TYPEF=${typev},
- $streamf
+ STREAMF=$streamf,
  $diag
  $iter
  CLASSV=${verfclass},
@@ -276,7 +282,7 @@ LIMAR,
  RESOLF=63,
  EXPVERF="${expver}",
  TYPEF=${fctype},
- $streamf
+ STREAMF=$streamf,
  $diag
  $iter
  CLASSV=${verfclass},
@@ -358,7 +364,7 @@ LIMAR,
  CLASSF=$class2,
  TYPEF=$typeof,
  RESOLF=63,
- $streamf
+ STREAMF=$stream2,
  $diag
  $iter
  EXPVERV=${expverv2},
@@ -415,11 +421,11 @@ LIMAR,
  LEVELIST=1000/850/700/500/300/200/100/50/30/10,
  GRID=2.5/2.5,
  DATE1=$yyyymmdd,
- STEP1=12/TO/240/BY/12,
+ STEP1=12/TO/${fclen}/BY/12,
  EXPVERF=$expverf2,
  CLASSF=$class2,
  TYPEF=${fctype},
- $streamf
+ STREAMF=$stream2,
  $diag
  $iter
  RESOLF=63,
@@ -493,10 +499,10 @@ verify uedirectives || {
 #   exit 0
 #fi
 
-if [[ $VERFCREATE = true ]] ; then
+if [[ $VERFCREATE = true ]] && [[ $fclen = 240 || "$stream" != "oper" ]] ; then
   if [ $yyyymmdd -lt 19850701 ] ; then
      echo "Date requested is not in MARS for operational forecast data"
-     exit 1
+     exit 0
   fi
 
   ecp -o ec:$FSSCORES/${fsprefix}$stream$yymmdd$time $SCOROOT$FSSCORES/${fsprefix}$expver2$yyyymmdd$time || true
@@ -504,7 +510,8 @@ if [[ $VERFCREATE = true ]] ; then
   chmod 664 $SCOROOT$FSSCORES/${fsprefix}$expver2$yyyymmdd$time || true
   chgrp ecmwf $SCOROOT$FSSCORES/${fsprefix}$expver2$yyyymmdd$time || true
   
-  if [ ! -f $SCOROOT$FSSCORES/${fsprefix}$expver2$yyyymmdd$time ] ; then
+  if [[ ! -f $SCOROOT$FSSCORES/${fsprefix}$expver2$yyyymmdd$time ]] \
+     && [[ $FSFAMILY != "/sens" ]] ; then
 
 set -v 
 #================================================================

@@ -3,20 +3,20 @@ subroutine select_scatt_wind(io, &
                           jp_seqno, jp_varno, jp_depar, &
                           ref_varno, &
                           boxid)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 use odb_module
 
 implicit none
 
-INTEGER_M, intent(in)    :: io, jp_seqno, jp_varno, jp_depar, ref_varno
-INTEGER_M, intent(in)    :: nra_a, nrows_a, ncols_a
-REAL_B, intent(in)    :: a(nra_a, 0:ncols_a)
-INTEGER_M, intent(inout) :: boxid(nrows_a)
-REAL_B :: DEP1, DUDEP1, DVDEP1
-REAL_B :: DEP2, DUDEP2, DVDEP2
+INTEGER(KIND=JPIM), intent(in)    :: io, jp_seqno, jp_varno, jp_depar, ref_varno
+INTEGER(KIND=JPIM), intent(in)    :: nra_a, nrows_a, ncols_a
+REAL(KIND=JPRB), intent(in)    :: a(nra_a, 0:ncols_a)
+INTEGER(KIND=JPIM), intent(inout) :: boxid(nrows_a)
+REAL(KIND=JPRB) :: DEP1, DUDEP1, DVDEP1
+REAL(KIND=JPRB) :: DEP2, DUDEP2, DVDEP2
 logical :: select_first_pair
-INTEGER_M :: j, prev_seqno, seqno, varno
+INTEGER(KIND=JPIM) :: j, prev_seqno, seqno, varno
 
 if (mod(nrows_a,4) /= 0) then
   CALL ODB_abort('SELECT_SCATT_WIND', &

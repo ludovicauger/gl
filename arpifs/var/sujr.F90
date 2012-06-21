@@ -42,17 +42,17 @@ SUBROUTINE SUJR
 !        Modified by L.Isaksen : 96-04-04  Adapted for Message Passing
 !        Modified by E.Holm    : 97-12-03  Ozone included
 !        Modified by L.Dragulanescu: 97-05-24 ALADIN 3DVAR
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LELAM
 USE YOMCOSJR , ONLY : FALTSEL  ,FSURSEL  ,FSPALT   ,FSPSUR
 USE YEMCOSJR , ONLY : FUVB
 USE YOMMP    , ONLY : NPSP
 USE YOM_YGFL , ONLY : YO3
-
 
 IMPLICIT NONE
 
@@ -61,10 +61,12 @@ IMPLICIT NONE
 !*       1.    RESET REFERENCE COST FUNCTION TO 0.
 !              -----------------------------------
 
-FSPALT(:,:,:)=_ZERO_
-IF (NPSP == 1) FSPSUR(:,:)=_ZERO_
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SUJR',0,ZHOOK_HANDLE)
+FSPALT(:,:,:)=0.0_JPRB
+IF (NPSP == 1) FSPSUR(:,:)=0.0_JPRB
 
-IF (LELAM) FUVB(:,:,:)=_ZERO_
+IF (LELAM) FUVB(:,:,:)=0.0_JPRB
 
 !      -----------------------------------------------------------
 
@@ -73,31 +75,30 @@ IF (LELAM) FUVB(:,:,:)=_ZERO_
 
 !*          2.35  U AND V
 
-FALTSEL(:,1:2)=_ONE_
+FALTSEL(:,1:2)=1.0_JPRB
 
 !*          2.37  T
 
-FALTSEL(:,3)=_ONE_
+FALTSEL(:,3)=1.0_JPRB
 
 !*          2.38  Q
 
-FALTSEL(:,4)=_ONE_
+FALTSEL(:,4)=1.0_JPRB
 
 !*          2.39  O3
 
-IF (YO3%LSP) FALTSEL(:,5)=_ONE_
+IF (YO3%LSP) FALTSEL(:,5)=1.0_JPRB
 
 !*          2.40 Mean wind in case of ALADIN
 
-IF (LELAM) FUVB(2,:,:)=_ONE_
+IF (LELAM) FUVB(2,:,:)=1.0_JPRB
 
 !*          2.41  PS
 
-IF (NPSP == 1) FSURSEL(:)=_ONE_
+IF (NPSP == 1) FSURSEL(:)=1.0_JPRB
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUJR',1,ZHOOK_HANDLE)
 END SUBROUTINE SUJR
-
 

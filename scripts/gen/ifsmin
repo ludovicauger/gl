@@ -1,5 +1,5 @@
 :
-#ifsmin               version:  20011108
+#ifsmin               version:  20031105
 set  -euxv
 
 #=======================================================================
@@ -7,14 +7,14 @@ set  -euxv
 #     Script ifsmin
 #     -------------
 #
-#     Purpose     : Minimisation or forecast error calculation
+#     Purpose     : Minimization or forecast error calculation
 #     -------
 #
 #     Usage       : ifsmin  [-m mode]  -u uptraj
 #     -----
 #
-#     Parameters  : -m - mode = 'min' for minimisation (default),
-#     ----------         mode = 'fce' for forecast error calculation
+#     Parameters  : -m - mode = 'min' for minimization (default),
+#     ----------         mode = 'fce' for forecast error minimization
 #                        mode = 'hsv' for Hessian singular vectors
 #                   -u - uptraj = trajectory update number
 #
@@ -59,105 +59,152 @@ if [[ "$mode" != "fce"  &&  "$mode" != "min" &&  "$mode" != "hsv" ]] ; then
 fi
 
 #=======================================================================
+#   Basic parameters
+#=======================================================================
+
+if [[ $mode = hsv ]] ; then
+  resjob=$RESOLSV
+elif [[ $mode = fce  &&  $IFSMODE = 3d_fgat ]] ; then
+  resjob=$RESOLFCE
+else
+  eval resjob='$'RESOLINC_$uptraj
+fi
+
+if [[ $mode = min  &&  $IFSMODE = 3d_fgat ]] ; then
+  resjob_prev=$RESOLFCE
+elif [[ $uptraj -gt 0 ]] ; then
+  eval resjob_prev='$'RESOLINC_$((uptraj-1))
+else
+  resjob_prev=$resjob
+fi
+
+if [[ $IFSMODE = 3d_fgat  &&  $mode = min ]] ; then
+  typeset  -RZ2  uptraj2=$uptraj
+  cnmexp=VA${uptraj2}
+else
+  cnmexp=$EXPVER
+fi
+
+#=======================================================================
 #   Input data
 #=======================================================================
 
-typeset  -RZ2  uptraj2
-uptraj2=$uptraj
-
-if [[ $mode = fce ]] ; then
-  cnmexp=$EXPVER
-else
-  cnmexp=VA${uptraj2}
-fi
-
 if [[ $FPOSINC = true ]] ; then
   readclouds=true
-  cldparm="LGPL=true,LGPI=true,LGPA=true,LCLDPIN=true"
+  cldparm="LCLDPIN=true"
+  cldparmgfl="YL_NL%%LGP=true,YI_NL%%LGP=true,YA_NL%%LGP=true,"
 else
   readclouds=false
   cldparm="LCLDPIN=false"
+  cldparmgfl=""
 fi
 
-if [[ $mode = fce ]] ; then
-  backgroundshml=backgroundshml_fce
-  backgroundggsfc=backgroundggsfc_fce
-  backgroundggml=backgroundggml_fce
-else
-  backgroundshml=backgroundshml
-  backgroundggsfc=backgroundggsfc
-  backgroundggml=backgroundggml
-fi
+backgroundshml=backgroundshml_$resjob
+backgroundggsfc=backgroundggsfc_$resjob
+backgroundggml=backgroundggml_$resjob
 
 rm  -f errgrib
 ln  -s $WDIR/errgrib  errgrib
 
 #=======================================================================
 #   Decide on cold or warm minimization start:
-#     lfrombg is true if the minimization starts from the background
 #     lwarm_rd is true if the Hessian should be read
 #     lwarm_wr is true if the Hessian should be written
 #=======================================================================
 
-if [[ $uptraj -eq 0 ]] ; then
-  lfrombg=.true.
-else
-  lfrombg=.false.
-fi
-
-if [[ $uptraj -gt 0 && $RESOLINC -lt 255 ]] ; then
+if [[ $uptraj -gt $((UPTRAJ_FCE+1)) && $resjob -lt 255 ]] ; then
   lwarm_rd=.true.
 else
   lwarm_rd=.false.
 fi
 
-if [[ $uptraj -lt $(( MXUP_TRAJ - 1 )) && $RESOLINC -lt 255 ]]  ; then
-  lwarm_wr=.true.
+lwarm_wr=.false.
+
+if [[ $uptraj -lt $(( MXUP_TRAJ - 1 )) ]] ; then
+  eval resjob_next='$'RESOLINC_$((uptraj + 1))
+  if [[ $resjob_next -lt 255 ]] ; then
+    lwarm_wr=.true.
+  fi
+  lwrievec=.true.
 else
-  lwarm_wr=.false.
+  if [[ $IFSMODE = 3d_fgat  &&  $mode = fce ]] ; then
+    lwrievec=.true.
+  else
+    lwrievec=.false.
+  fi
 fi
 
 #=======================================================================
 #   Link background and initial point of the minimization
 #=======================================================================
 
-rm  -f  ICMSH${cnmexp}INIT  ICMGG${cnmexp}IMIN  ICMRF${cnmexp}0000  \
-        ICMGG${cnmexp}INIT  ICMGG${cnmexp}IMIUA
+rm  -f  ICMSH${cnmexp}INIT  ICMSH${cnmexp}IMIN  ICMRF${cnmexp}0000  \
+        ICMGG${cnmexp}INIT  ICMGG${cnmexp}IMIN  ICMGG${cnmexp}IMIUA  
+
 ln  -s $WDIR/${backgroundshml}   ICMSH${cnmexp}INIT   #for suarg only
 ln  -s $WDIR/${backgroundggsfc}  ICMGG${cnmexp}INIT   #for suarg only
-
-if [[ $lfrombg = .true. ]] ; then
-  # start everything from background
-  ln  -s $WDIR/${backgroundshml}   ICMRF${cnmexp}0000   #for Jb and suvazx
-  ln  -s $WDIR/${backgroundggsfc}  ICMGG${cnmexp}IMIN
-else
-  # start from the previous incremental low-res analysis, but Jb stays the same
-  typeset  -RZ2  um1 ; um1=$(( uptraj - 1 ))
-  ln  -s $WDIR/${backgroundshml}   ICMRF${cnmexp}0000   #for Jb
-  ln  -s $WDIR/spanlr${um1}        ICMSH${cnmexp}IMIN   #for suvazx
-  ln  -s $WDIR/${backgroundggsfc}  ICMGG${cnmexp}IMIN
-fi
+ln  -s $WDIR/${backgroundshml}   ICMRF${cnmexp}0000   #for Jb
+ln  -s $WDIR/${backgroundggsfc}  ICMGG${cnmexp}IMIN   #for low-res trajectory
 
 if [[ $readclouds = true ]] ; then
-  ln  -s $WDIR/${backgroundggml}   ICMGG${cnmexp}IMIUA
+  ln  -s $WDIR/${backgroundggml}   ICMGG${cnmexp}IMIUA #for low-res trajectory
+fi
+
+if [[ $uptraj -gt 0 ]] ; then
+# calculate low-res trajectory by truncating the previous high-res trajectory
+  rm -f ICMSH${EXPVER}IMIN
+
+  startdate=$( newdate  $BASETIME  -$WINDOW_OFFSET_4D )
+  date=$( echo $startdate | cut -c1-8 )
+  hour=$( echo $startdate | cut -c9-10 )
+  if [[ $LOZONE = true ]] ; then
+    o3type="both"
+  else
+    o3type="none"
+  fi
+
+  if [[ $ARCH = ibm_power4 ]] ; then
+    gptosp4=true
+  else
+    gptosp4=false
+  fi
+
+  getgrb  -t 4v -d $date  -h $hour  -p 0 -a $gptosp4 \
+      -s ICMSH${EXPVER}INIT_hires  -g ICMGG${EXPVER}INIT_hires  \
+      -u ICMGG${EXPVER}INIUA_hires -o ${o3type} -q both
+  rm -f ICMGG${EXPVER}INIT_hires ICMGG${EXPVER}INIUA_hires
+
+  spint -i ICMSH${EXPVER}INIT_hires -o ICMSH${EXPVER}IMIN -r $resjob
+  rm -f ICMSH${EXPVER}INIT_hires
+fi
+
+#=======================================================================
+#   Low resolution GRIB files for headers
+#=======================================================================
+
+if [[ $LTRAJHR = true || $LTESTVAR = true ]] ; then
+  rm -f lowres_gg 
+  if [[ $uptraj -le $MXUP_TRAJ ]] ; then
+    ln -s $WDIR/backgroundggsfc_$resjob lowres_gg
+  fi
 fi
 
 #=======================================================================
 #   Link vectors for Simplified Kalman Filter
 #=======================================================================
 
-if [[ $IFSMODE != 3d_skf && $IFSMODE != 4d_skf ]] ; then
+if [[ $IFSMODE != @(3d_skf|4d_skf) ]] ; then
   nskfvecs=0
   lskf=.false.
 else
   svdir=$WDIR/skf_vectors
   nskfvecs=1
-  typeset  -RZ3  nnn=001
-  while [[ -f $svdir/MYVA00$nnn ]] && [[ -f $svdir/MZVA00$nnn ]] ; do
-    rm -f IY$cnmexp$nnn
-    ln -s $svdir/MYVA00$nnn IY$cnmexp$nnn
-    rm -f IZ$cnmexp$nnn
-    ln -s $svdir/MZVA00$nnn IZ$cnmexp$nnn
+  typeset  -RZ3  nnn=$nskfvecs
+  while [[ -f $svdir/MY$EXPVER$nnn ]] && [[ -f $svdir/MZ$EXPVER$nnn ]] ; do
+    rm -f IY$EXPVER$nnn
+    ln -s $svdir/MY$EXPVER$nnn IY$EXPVER$nnn
+    rm -f IZ$EXPVER$nnn
+    ln -s $svdir/MZ$EXPVER$nnn IZ$EXPVER$nnn
     nskfvecs=$((nskfvecs +1))
     nnn=$nskfvecs
   done
@@ -178,17 +225,19 @@ fi
 #   Count the preconditioner vectors
 #=======================================================================
 
-  typeset  -RZ3  nnn=001
-  while [[ -f ME${EXPVER}$nnn ]] ; do
-    nnn=$((nnn + 1))
-  done
-  npcvecs=$((nnn - 1))
+npcvecs=1
+typeset  -RZ3  nnn=$npcvecs
+while [[ -f ME${EXPVER}${nnn}${uptraj} ]] ; do
+  npcvecs=$((npcvecs + 1))
+  nnn=$npcvecs
+done
+npcvecs=$((npcvecs - 1))
 
-  if [[ $npcvecs -eq 0 ]] ; then
-    lmpcgl=.false.
-  else
-    lmpcgl=.true.
-  fi
+if [[ $npcvecs -eq 0 ]] ; then
+  lmpcgl=.false.
+else
+  lmpcgl=.true.
+fi
 
 #=======================================================================
 #   Setup ODB-variables and re-create the $IOASSIGN-file
@@ -204,14 +253,9 @@ dbdir=$WDIR/$dbname
 
 export ODB_CMA=$dbname
 export ODB_SRCPATH_$dbname=$dbdir
-if [[ ${MRFSDIR:-no} = no ]] || [[ $ODB_CCMA_IN_MEMORY -eq 0 ]] ; then
-  export ODB_DATAPATH_CCMA=$dbdir
-else
-  #-- CCMA-database's datafiles are held in $MRFSDIR
-  export ODB_DATAPATH_CCMA=$MRFSDIR/CCMA
-fi
+export ODB_DATAPATH_CCMA=$dbdir
 
-fcp $dbdir/IOASSIGN.$dbname $IOASSIGN
+cp $dbdir/$dbname.IOASSIGN $IOASSIGN
 
 export ODB_TRACE_PROC=0     # Tracing off
 #export ODB_TRACE_PROC=1    # Tracing on for PE#1 only (huge output)
@@ -224,9 +268,9 @@ if [[ $ODB_TRACE_PROC =  -1 ]] || \
    #export ODB_TRACE_FLUSH_FREQ=10000             # Flush frequency every 10000 lines
     export ODB_TRACE_FLUSH_FREQ=1                 # Flushed after every written line
     echo "$ODB_TRACE_FILE $WDIR/$ODB_TRACE_FILE 1 $mb $mb 0 0 0 0 0 $NPES" >> $IOASSIGN
-else
-  rm -f $WDIR/${mode}_${uptraj}.* || :
 fi
+
+rm -f $WDIR/${mode}_${uptraj}.* || :
 
 cat $IOASSIGN
 
@@ -238,11 +282,7 @@ printenv | sort | grep ODB
 if [[ $CLASS = rd ]] ; then
   # Other variables than CMAFLP_CHECK are not presently checked for
   export CMAFLP_CHECK=3         # Check CMA upon read AND write
-  if [[ $SCHOST = vpp5000 ]] ; then
-    export CMAFLP_CHECK_TINY=0
-  else
-    export CMAFLP_CHECK_TINY=1
-  fi
+  export CMAFLP_CHECK_TINY=1
   export CMAFLP_CHECK_NAN=1
   export CMAFLP_CHECK_INF=1
 fi
@@ -251,86 +291,94 @@ fi
 #   Resolution-sensitive settings
 #=======================================================================
 
-if [[ $mode = fce ]] ; then
-  resjob=$RESOLFCE
-elif [[ $mode = hsv ]] ; then
-  resjob=$RESOLSV
-else
-  resjob=$RESOLINC
-fi
-
 if [[ $IFSMODE = 3d_* ]] ; then
   advscheme="eul"
   lvertfe=.false.
   nvsch=""
 else
-  advscheme="sli"
-  lvertfe=.true.
-  nvsch="NVSCH=3,"
+  if [[ $mode = hsv && $RESOLSV -le 63 ]] ; then
+    advscheme="eul"
+    lvertfe=.false.
+    nvsch=""
+  else
+    advscheme="sli"
+    lvertfe=.true.
+    nvsch="NVSCH=3,"
+  fi
 fi
 
 if [[ $mode = hsv ]] ; then
   tstep=$TSTEP_SV
-elif [[ $mode = fce  &&  $TSTEP_INC -ne 0 ]] ; then
-  if [[ $advscheme = "eul" ]] ; then
-    if [[ $RESOLFCE -eq 42 ]] ; then
-      tstep=900
-    elif [[ $RESOLFCE -eq 21 ]] ; then
-      tstep=3600
-    else
-      echo "ifsmin does not know what timestep to use for RESOLFCE=$RESOLFCE"
-      exit 1
-    fi
+elif [[ $mode = fce  &&  $IFSMODE = 3d_* ]] ; then
+  if [[ $RESOLFCE -eq 42 ]] ; then
+    tstep=900
+  elif [[ $RESOLFCE -eq 21 ]] ; then
+    tstep=3600
   else
-    #   Timestep for forecast error calculation can be scaled up from
-    #   minimisation value, but it must be an exact fraction of
-    #   $((PERIOD/2)) hours.
-    #   Timesteps longer than 5400s are probably not a good idea.
-
-    t1=$(( TSTEP_INC * RESOLINC / RESOLFCE ))
-    [[ $t1 -gt 5400 ]] && t1=5400
-    t2=1
-    tstep=$((3600*PERIOD/2))
-    while [[ $tstep -gt $t1 ]] ; do
-      t2=$(( t2 + 1 ))
-      tstep=$(( (3600*PERIOD/2) / t2 ))
-    done
+    echo "ifsmin does not know what timestep to use for RESOLFCE=$RESOLFCE"
+    exit 1
   fi
 else
-  tstep=$TSTEP_INC
+  eval tstep='$'TSTEP_INC_$uptraj
 fi
 [[ $tstep -eq 0 ]] && tstep=1   # security for 3dvar
 
-tstep_tra=$tstep
+if [[ $LTRAJHR = true ]] ; then
+  ltrajhr="LTRAJHR=.true.,"
+  tstep_tra=3600
+else
+  ltrajhr=""
+  tstep_tra=$(( 2*tstep ))
+fi
+[[ $tstep -ge 3600.0 ]] && tstep_tra=$tstep
 
 if [[ $resjob -ge 106 || $mode = hsv ]] ; then
-  npckgptraj="NPCKGPTRAJ=2,"
   npcksltraj="NPCKSLTRAJ=2,"
   npckft95="NPCKFT95=2,"
 else
-  npckgptraj=""
   npcksltraj=""
   npckft95=""
+fi
+
+if [[ $LTESTVAR = true && $uptraj = $(( MXUP_TRAJ - 1 )) ]] ; then
+  ltestvar="LTESTVAR=.true.,"
+else
+  ltestvar=""
+fi
+
+if [[ $LMODERR = true ]] ; then
+  lmoderr="LMODERR=.true.,"
+else
+  lmoderr=""
 fi
 
 #=======================================================================
 #   Generate namelist
 #=======================================================================
 
-if [[ $IFSMODE = 4d_inc || $IFSMODE = 3d_fgat || $IFSMODE = 4d_skf ]] && \
+if [[ $mode = fce  &&  $IFSMODE = 3d_fgat ]] ; then
+  niter=$ITER_FCE
+else
+  eval niter='$'ITER_MIN_$uptraj
+fi
+
+if [[ $mode = min  &&  $IFSMODE = 3d_fgat ]] ; then
+  nsimu=$(( niter + 10 ))
+else
+  nsimu=$niter
+fi
+
+if [[ $niter -gt 25 ]] ; then
+  norm_reduction_abort_level="0.05"
+else
+  norm_reduction_abort_level="1.0"
+fi
+
+if [[ $IFSMODE = @(4d_inc|3d_fgat|4d_skf) ]] && \
    [[ $mode != hsv || $HESSTYPE = 4d ]] ; then
   ctype=4v
-  nstop=$(( PERIOD_4D * 3600 / tstep ))
+  nstop=$(( WINDOW_LENGTH_4D * 3600 / tstep ))
   lagphy=.true.
-  if [[ $uptraj -eq 0 ]] ; then
-    if [[ $ITER_MIN -lt 50 ]] ; then
-      niterqc="NITERQC=$(((ITER_MIN+1)/2)),"
-    else
-      niterqc=""
-    fi
-  else
-    niterqc="NITERQC=0,"
-  fi
   nobshor="NOBSHOR=201,"
 else
   ctype=an
@@ -340,7 +388,6 @@ else
     nstop=1
   fi
   lagphy=.false.
-  niterqc=""
   nobshor=""
 fi
 
@@ -365,26 +412,14 @@ else
 fi
 
 if [[ $mode = fce ]] ; then
-  niter=$ITER_FCE
-  nbgvecs=""
-  [[ $niter -lt 50 ]] && nbgvecs="NBGVECS=$(( (1+niter)/2 )),"
+  if [[ $niter -lt 50 ]] ; then
+    nbgvecs="NBGVECS=$(( (1+niter)/2 )),"
+  else
+    nbgvecs=""
+  fi
 fi
 
 if [[ $mode = min ]] ; then
-  if [[ $uptraj -eq 0 ]] ; then
-    niter=$ITER_MIN
-    nsimu=$SIMUL_MIN
-  else
-    max_iternum=3
-    if [[ $uptraj -le $max_iternum ]] ; then
-      upnum=$uptraj
-    else
-      upnum=$max_iternum
-    fi
-    eval  niter='$'ITER_MIN_${upnum}
-    eval  nsimu='$'SIMUL_MIN_${upnum}
-  fi
-
   nmupd=$(( niter - 1 ))
 
   max_nmupd=5
@@ -396,30 +431,44 @@ fi
 if [[ $mode = hsv ]] ; then
   if [[ $HESSTYPE = 4d ]] ; then
     ctype=4v
-    nstop=$(( PERIOD_4D * 3600 / TSTEP_SV ))
+    nstop=$(( WINDOW_LENGTH_4D * 3600 / TSTEP_SV ))
   else
     ctype=an
     nstop=0
   fi
-  niterqc=""
   nobshor="NOBSHOR=201,"
   lagphy=.true.
-  nfrsdi=$(( NJDSTOP * 3600 / TSTEP_SV )),
+  nfrsdi=$(( NJDSTOP * 3600 / TSTEP_SV ))
 else
   nfrsdi=1
 fi
 
-
-if [[ $mode = min ]] ; then
-  lvarqcg=.true. 
-  lqscatt=.false.
+if [[ $IFSMODE = 3d_fgat ]] ; then
+  lcongrad=.false.
+  lqvarqc=.false.
+  if [[ $mode = fce ]] ; then
+    lqscatt=.true.
+    lvarqcg=.false.
+  else
+    lqscatt=.false.
+    lvarqcg=.true.
+  fi
 else
-  lvarqcg=.false. 
+  lcongrad=.true.
   lqscatt=.true.
+  if [[ $uptraj -gt 0 ]] ; then
+    lvarqcg=.true. 
+    lqvarqc=.true.
+  else
+    lvarqcg=.false. 
+    lqvarqc=.false.
+  fi
+fi
+if [[ $mode = hsv ]] ; then
+  lvarqcg=.false. 
 fi
 
-if [[ $mode = fce  || $mode = hsv || \
-      $IFSMODE = 4d_inc || $IFSMODE = 3d_fgat || $IFSMODE = 4d_skf ]] ; then
+if [[ $mode = @(fce|hsv)  ||  $IFSMODE = @(4d_inc|3d_fgat|4d_skf) ]] ; then
   l131tl=.true.
   lobstl=.true.
 else
@@ -430,16 +479,10 @@ fi
 noutput=1
 [[ ${SMSTRYNO:-0} -gt 1  &&  $CLASS = od ]]  &&  noutput=2
 
-if [[ $CLASS = od || $uptraj -gt 0 ]] ; then
+if [[ $CLASS = od ]] ; then
   check_convergence=.false.
 else
   check_convergence=.true.
-fi
-
-if [[ $uptraj = 0 ]] ; then
-  norm_reduction_abort_level=$( echo "scale=7 \n 0.912 ^ $niter" | bc )
-else
-  norm_reduction_abort_level=1.0
 fi
 
 if [[ $mode = fce && $IFSMODE  = 3d_inc || $IFSMODE = 3d_skf ]] ; then
@@ -451,12 +494,26 @@ else
 fi
 
 #=======================================================================
+#   Extended linearized longwave radiation
+#=======================================================================
+
+if [[ $LINRADEX = true ]] ; then
+  leradsw2=".true."
+  leradn2=".true."
+  ledcld2=".true."
+else
+  leradsw2=".false."
+  leradn2=".false."
+  ledcld2=".false."
+fi
+
+#=======================================================================
 #   Post-processing:
 #
-#     minimisation:
-#       step 0 
+#     minimization:
+#       step 0 and analysis times
 #
-#     forecast error mode:
+#     Hessian singular vectors:
 #       no post-processing
 #
 #   (NB In order to avoid doing post-processing, set
@@ -466,24 +523,31 @@ fi
 #=======================================================================
 
 bigstep=100000
-if [[ $mode = min ]] ; then
-  if [[ $LATE4DSTART = true  &&  $uptraj -eq $((MXUP_TRAJ - 1)) ]] ; then
-    hinc=$((PERIOD/2))
-    nbposts=1
-    ppsteplist="0"
-    while [[ $hinc -le $PERIOD_4D ]] ; do
-      ppsteplist="${ppsteplist},$(( hinc * 3600 / tstep ))"
+if [[ $mode = hsv ]] || [[ $IFSMODE = 3d_fgat && $mode = fce ]] ; then
+  # disable postprocessing
+  nbposts=1
+  ppsteplist="${bigstep},"
+else
+  if [[ $IFSMODE != 3d_fgat && $uptraj -eq $((MXUP_TRAJ - 1)) ]] ; then
+    ppfirst=$((WINDOW_OFFSET_4D - (WINDOW_OFFSET_4D/3)*3))
+    if [[ $ppfirst -eq 0 ]] ; then
+      nbposts=0
+      ppsteplist=""
+      hinc=0
+    else
+      nbposts=1
+      ppsteplist="0,"
+      hinc=$ppfirst
+    fi
+    while [[ $hinc -le $WINDOW_LENGTH_4D ]] ; do
+      ppsteplist="${ppsteplist}$(( hinc * 3600 / tstep )),"
       nbposts=$((nbposts+1))
-      hinc=$((hinc+PERIOD))
+      hinc=$((hinc+PERIOD/2))
     done
   else
     nbposts=1
-    ppsteplist=0
+    ppsteplist="0,"
   fi
-else
-  # disable postprocessing
-  nbposts=1
-  ppsteplist=${bigstep}
 fi
 
 if [[ $LOZONE = true ]] ; then
@@ -513,18 +577,15 @@ if [[ $((nxmax+5)) -gt $RESOL ]] ; then
   nlex="NLEX=$nlex,"
 fi
 
-if [[ $ARCH != fujitsu ]] ; then
-  nproma=40
-  mp_type=2
-elif [[ $mode = min ]] ; then
-  nproma=1023
-  mp_type=1
-else
-  nproma=1053
-  mp_type=1
-fi
+#=======================================================================
+#  Architecture-dependent parameters
+#=======================================================================
 
-if [[ $RESOLFCE -gt 21 ]] ; then
+nproma=-24
+nprtrw=$NPROCA
+nprtrv=$NPROCB
+
+if [[ $mode = fce  && $resjob -gt 21 ]] ; then
   lclmsfce=.true.
 else
   lclmsfce=.false.
@@ -540,7 +601,7 @@ cat  >namlistmin  <<EOF
    NHISTS(1)=$bigstep,
    NFRPOS=1,
    NPOSTS(0)=$nbposts,
-   NPOSTS(1)=${ppsteplist},
+   NPOSTS(1)=${ppsteplist}
    LFDBOP=.false.,
    LSPRT=.false.,
    NFRSDI=$nfrsdi,
@@ -548,40 +609,53 @@ cat  >namlistmin  <<EOF
    NFRMASSCON=$bigstep,
    NMASSCONS=0,
    LVERTFE=$lvertfe,
-   $nvsch,
+   $nvsch
  /
- &NAMCT1
-   $ltrajgp
+ &NAMDIM
+   NPROMA=$nproma,
+   $cldparm,
+   LGSMO3=$LOZONE,
+   NXMAX=$nxmax,
+ /
+ &NAMGFL
+   YO3_NL%%LGP=false,
+   YO3_NL%%LSP=$LOZONE,
+   $cldparmgfl
  /
  &NAMINI
    NEINI=$neini,
  /
  &NAMJO
    LVARQCG=$lvarqcg,
+   LQVARQC=$lqvarqc,
    LQSCATT=$lqscatt,
-   $niterqc
+ /
+ &NAMMKODB
+   LMKCMARPLRUN=.${MKCMARPL}.,
+   LODBDDRMOD=.${MKCMARPL}.,
+   LODBDDRMODF=.false.,
+   LODBDDRMODS=.true.,
  /
  &NAMNMI
-   LNMIDB=.false.,
-   LEXTIDE=.false.,
    LRSPSL=.false.,
    $nlex
    $nfiltm
    $nfiltn
  /
  &NAMOBS
+   LMKCMARPL=.false.,
    $nobshor
  /
  &NAMPAR0
    NOUTPUT=$noutput,
    NPRGPNS=$NPROCA,
    NPRGPEW=$NPROCB,
-   NPRTRW=$NPROC,
-   NPRTRV=1,
+   NPRTRW=$nprtrw,
+   NPRTRV=$nprtrv,
    LSTATS=.true.,
    LSYNCSTATS=.false.,
-   MP_TYPE=$mp_type,
-   MBX_SIZE=$VPP_MBX_SIZE,
+   MP_TYPE=$MPP_TYPE,
+   MBX_SIZE=$MBX_SIZE,
  /
  &NAMPPC
    M3DSPM=130,133,${o3ml}138,152,155,
@@ -592,16 +666,18 @@ cat  >namlistmin  <<EOF
    LOBSTL=$lobstl,
  /
  &NAMVWRK
-   $npckgptraj
    $npcksltraj
  /
 EOF
 
-if [[ $uptraj -lt $NMINSIMPHY || $mode != min ]] ; then
+ncombflen=$(echo "($MBX_SIZE * 0.9)/8" | bc)
+
+if [[ $uptraj -lt $NMINSIMPHY || $mode = hsv ]] ; then
  cat  >>namlistmin  <<EOF
  &NAMPAR1
    NSTROUT=1,
    LSPLIT=.true.,
+   NCOMBFLEN=$ncombflen,
  /
  &NAPHLC
    LSDRDS=.true.,
@@ -617,9 +693,14 @@ else
  &NAMPAR1
    NSTROUT=1,
    LSPLIT=.true.,
+   NCOMBFLEN=$ncombflen,
  /
  &NAMTRAJP
    LETRAJP=.true.,
+   LERADSW2=$leradsw2,
+   LERADN2=$leradn2,
+   LERADFL2=.false.,
+   LEDCLD2=$ledcld2,
    $npckft95
  /
 EOF
@@ -628,15 +709,15 @@ fi
 if [[ $OBPATH = era40 ]] ; then
  cat  >> namlistmin  <<EOF
    &NAMTOVS
-    ISATTV(1,1)=702,703,704,705,708,706,707,200,201,202,203,204,205,206,207, 0
-    ISATTV(1,2)=  1,  2,  3,  4,  5,  6,  7,  8,  9, 10, 11, 12, 14, 15, 16, 0
+    ISATTV(1,1)=702,703,704,705,708,706,707,200,201,202,203,204,205,206,207,0,0,0,0,0,0,
+    ISATTV(1,2)=1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,0,0,0,0,0,0,
    /
 EOF
 else
  cat  >> namlistmin  <<EOF
    &NAMTOVS
-    ISATTV(1,1)=902,903,904,905,906,907,908,909,910,911,208,201,202,206,205,207
-    ISATTV(1,2)=  6,  7,  8,  9, 10, 11, 12, 13, 14, 15, 10, 11, 12, 14, 15, 16
+    ISATTV(1,1)=902,903,904,905,906,907,908,909,910,911,201,202,206,205,207,208,209,210,222,0,0,
+    ISATTV(1,2)=6,7,8,9,10,11,12,13,14,15,11,12,14,15,16,17,18,19,20,0,0,
    /
 EOF
 fi
@@ -657,6 +738,14 @@ fi
 # 205 NOAA14 (NB 205 = NOAA15 for ops)
 # 206 NOAA15 (NB 206 = NOAA14 for ops)
 # 207 NOAA16
+
+#=======================================================================
+# Mods for 3d_fgat or short cut-off 'bc' suites
+#=======================================================================
+
+# Solved failure in radiation in 3dvar bc suite by switching it off
+leradi=".true." 
+# [[ $STREAM = "SCDA" ]] && leradi=".false."
 
 #=======================================================================
 # Modify namelist NAEPHY if coupled wave model is run
@@ -716,14 +805,11 @@ fi
 if [[ $OBPATH = era40 ]] ; then
   rednmc=0.9
 else
-  rednmc=0.7
+  rednmc=1.0
 fi
 
-if [[ $mode = min ]] ; then
+if [[ $mode = @(min|fce) ]] ; then
   cat  >>namlistmin  <<EOF
- &NAMJG
-   REDNMC=$rednmc,
- /
  &NAEPHY
    LEPCLD=$readclouds,
    LAGPHY=$lagphy,
@@ -733,20 +819,36 @@ if [[ $mode = min ]] ; then
    RSOUTW=${rsoutw},
    RNORTW=${rnortw},
    RDEGREW=${rdegrew},
- /
- &NAMDIM
-   NPROMA=$nproma,
-   $cldparm,
-   LGPO3=false,
-   LSPO3=$LOZONE,
-   LGSMO3=$LOZONE,
-   NXMAX=$nxmax,
+   LERADI=${leradi},
  /
  &NAMDYN
    TSTEP_TRAJ=$tstep_tra,
+   NSMAX_TRAJ=$resjob,
  /
  &NAMGRIB
    NSTREAM=$nstream,
+ /
+ &NAMSKF
+   LSKF=$lskf,
+   NSKFVECS=$nskfvecs,
+   CINSKFY='IY${EXPVER}xxx',
+   CINSKFZ='IZ${EXPVER}xxx',
+ /
+ &NAMTESTVAR
+   LTESTSPEC=.false.,
+   NSMAX_TESTVAR=$resjob,
+   TIME_TESTVAR=3.,
+ /
+ &NAMMODERR
+   ALPHAQ=1000.0,
+ /
+EOF
+fi
+
+if [[ $mode = min ]] ; then
+  cat  >>namlistmin  <<EOF
+ &NAMJG
+   REDNMC=$rednmc,
  /
  &NAMIOMI
    NMUPD=$nmupd,
@@ -755,19 +857,11 @@ if [[ $mode = min ]] ; then
    LREADVAZX=.true.,
    LREADSP=.true.,
  /
- &NAMRINC
-   NTLMAX=$RESOLFCE,
- /
- &NAMSKF
-   LSKF=$lskf,
-   NSKFVECS=$nskfvecs,
-   CINSKFY='IY${cnmexp}xxx',
-   CINSKFZ='IZ${cnmexp}xxx',
- /
  &NAMVAR
+   LCONGRAD=$lcongrad,
    L_CHECK_CONVERGENCE=$check_convergence,
    R_NORM_REDUCTION_ABORT_LEVEL=$norm_reduction_abort_level,
-   RCVGE=0.001,
+   RCVGE=0.05,
    NITER=$niter,
    NSIMU=$nsimu,
    NFRGRA=1,
@@ -775,7 +869,14 @@ if [[ $mode = min ]] ; then
    NGRATS(1)=$bigstep,
    NFRANA=$bigstep,
    NUPTRA=$uptraj,
+   MUPTRA=$MXUP_TRAJ,
    LBGOBS=.false.,
+   LAMV_REASSIGN_PASSIVE=.${LAMV_REASSIGN}.,
+   LREO3_BCOR=.${LREO3_BCOR}.,
+   $lmoderr
+   $ltrajhr
+   $ltrajgp
+   $ltestvar
    $l3dfgat
    $ljc
    $ljcnmtl
@@ -785,7 +886,9 @@ if [[ $mode = min ]] ; then
    $alphag
    LMPCGL=$lmpcgl,
    NPCVECS=$npcvecs,
-   CFNPCV='ME${EXPVER}',
+   CFNPCV='ME${EXPVER}000${uptraj}',
+   LWRIEVEC=$lwrievec,
+   NWRIEVEC=$NWRIEVEC,
  /
 EOF
 elif [[ $mode = fce ]] ; then
@@ -794,55 +897,42 @@ elif [[ $mode = fce ]] ; then
    LCLMSFCE=$lclmsfce,
    REDNMC=$rednmc,
  /
- &NAEPHY
-   LEPCLD=$readclouds,
-   LAGPHY=$lagphy,
-   LWCOU=${lwcou},
-   LWCOU2W=${lwcou2w},
-   NSTPW=${nstpw},
-   RSOUTW=${rsoutw},
-   RNORTW=${rnortw},
-   RDEGREW=${rdegrew},
- /
- &NAMDIM
-   NPROMA=$nproma,
-   $cldparm,
-   LGPO3=false,
-   LSPO3=$LOZONE,
-   LGSMO3=$LOZONE,
-   NXMAX=$nxmax,
- /
- &NAMDYN
-   TSTEP_TRAJ=$tstep_tra,
- /
- &NAMGRIB
-   NSTREAM=$nstream,
- /
- &NAMSKF
-   LSKF=$lskf,
-   NSKFVECS=$nskfvecs,
-   CINSKFY='IY${cnmexp}xxx',
-   CINSKFZ='IZ${cnmexp}xxx',
+ &NAMIOMI
+   LREADVAZX=.true.,
+   LREADSP=.true.,
  /
  &NAMVAR
    L_CHECK_CONVERGENCE=$check_convergence,
    R_NORM_REDUCTION_ABORT_LEVEL=$norm_reduction_abort_level,
    NFGFCLEN=$PERIOD_4D,
-   NITER=${ITER_FCE},
+   NITER=$niter,
    NFRGRA=1,
    NGRATS(0)=1,
    NGRATS(1)=$bigstep,
    NFRANA=$bigstep,
    NUPTRA=$uptraj,
+   MUPTRA=$MXUP_TRAJ,
    LWRISIGA=.true.,
    LWRISIGB=.true.,
    LWRISIGF=.true.,
    LAVCGL=.true.,
    RCVGE=1.0E-6,
-   LJC=.false.,
    $nbgvecs
+   $lmoderr
+   $ltrajhr
+   $ltrajgp
+   $ltestvar
    $l3dfgat
-   LWRIEVEC=.true.,
+   $ljc
+   $ljcnmtl
+   $lusejcnmi
+   $ljcdfi
+   $lusejcdfi
+   $alphag
+   LMPCGL=$lmpcgl,
+   NPCVECS=$npcvecs,
+   CFNPCV='ME${EXPVER}000${uptraj}',
+   LWRIEVEC=$lwrievec,
    NWRIEVEC=$NWRIEVEC,
  /
 EOF
@@ -862,17 +952,11 @@ else
    RSOUTW=${rsoutw},
    RNORTW=${rnortw},
    RDEGREW=${rdegrew},
- /
- &NAMDIM
-   NPROMA=$nproma,
-   $cldparm,
-   LGPO3=false,
-   LSPO3=$LOZONE,
-   LGSMO3=$LOZONE,
-   NXMAX=$nxmax,
+   LERADI=${leradi},
  /
  &NAMDYN
    TSTEP_TRAJ=$tstep_tra,
+   NSMAX_TRAJ=$resjob,
    NVLAG=3,
    NWLAG=3,
    NTLAG=3,
@@ -890,14 +974,20 @@ else
   XKAPA=0.1,
   NEIGEVO=$NEIGEVO,
   MEMBFGS=200,
+  ALAT1=$ALAT1,
+  ALON1=$ALON1,
+  ALAT3=$ALAT3,
+  ALON3=$ALON3,
+  NLEVMIN=$NLEVMIN,
+  NLEVMAX=$NLEVMAX,
  /
  &NAMSKF
    LSKF=$lskf,
    NSKFVECS=$nskfvecs,
    LWRISKF=.true.,
    NWRISKF=$(( PERIOD_4D * 3600 / tstep )),
-   CINSKFY='IY${cnmexp}xxx',
-   CINSKFZ='IZ${cnmexp}xxx',
+   CINSKFY='IY${EXPVER}xxx',
+   CINSKFZ='IZ${EXPVER}xxx',
  /
  &NAMVAR
    NFRGRA=1,
@@ -905,16 +995,19 @@ else
    NGRATS(1)=$bigstep,
    NFRANA=$bigstep,
    NUPTRA=$uptraj,
+   MUPTRA=$MXUP_TRAJ,
    LJC=.false.
    LJCDFI=.false.,
    LUSEJCDFI=.false.,
    LBGOBS=.false.,
    LTOVSCV=.false.
+   $ltrajgp
  /
 EOF
 fi
 
 cat $XDATA/ifs/namelist_$IFS_CYCLE >>namlistmin
+rm  -f fort.4
 ln  -s namlistmin  fort.4
 
 #=======================================================================
@@ -928,12 +1021,20 @@ if [[ ${MRFSDIR:-no} != no ]] ; then
 fi
 
 #=======================================================================
-#   Execute minimisation
+#   Execute minimization
 #=======================================================================
 
-rm  -f  NODE* stdo.lst stderr.lst
-run_parallel ${BINS}/ifsMASTER  -ft$nstop  -t $tstep  -v ecmwf  \
-             -e $cnmexp -c 131 -a $advscheme 2\>stderr.lst \>stdo.lst ||  {
+banner ${mode}_${uptraj}
+
+if [[ $STREAM = SCDA ]] ; then
+  bpath=$(dirname $BINS)/$STREAM/bin
+else
+  bpath=$BINS
+fi
+
+rm  -f  NODE* stdo.lst stderr.lst MI${EXPVER}999*
+run_parallel $bpath/ifsMASTER  -ft$nstop  -t $tstep  -v ecmwf  \
+             -e $cnmexp -c 131 -a $advscheme 2>stderr.lst >stdo.lst ||  {
   ls  -ltr
   set +e
   cat  NODE*  
@@ -953,6 +1054,17 @@ cat  ifs.stat
 cat  $WDIR/${mode}_${uptraj}.*
 set -e
 ls  -ltr
+
+#=======================================================================
+# Update observational audit information
+#=======================================================================
+
+if [[ -f NODE.001_01 && -d $WDIR/$dbname ]] ; then
+  create_audit -f $WDIR/$dbname/$dbname.audit \
+               -n "$dbname:${IFSMODE}:${mode}:${uptraj}" \
+               -t JOTABLE \
+               -c "awk '/Diagnostic JO-table/,/End of JO/' < NODE.001_01"
+fi
 
 #=======================================================================
 #   Send an Email if the minimization failed the convergence check
@@ -979,11 +1091,19 @@ EOF
 fi
 
 #=======================================================================
-#   Tidy up
+#   Tidy up, link preconditioner vectors
 #=======================================================================
 
 rm  errgrib  fort.4
-
 [[ -f $IOASSIGN ]]  &&  mv $IOASSIGN $WDIR/.
+
+npcvecs=1
+typeset  -RZ3  nnn=$npcvecs 
+while [[ -f ME${EXPVER}${nnn} ]] ; do
+  rm -f ME${EXPVER}${nnn}$((uptraj+1))
+  ln -s ME${EXPVER}${nnn} ME${EXPVER}${nnn}$((uptraj+1))
+  npcvecs=$((npcvecs + 1))
+  nnn=$npcvecs
+done
 
 exit

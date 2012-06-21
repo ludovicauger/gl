@@ -41,21 +41,21 @@ SUBROUTINE BLINIT
 !     01/08/14  A. Dethof  : ADD CLOUD COVER, CLOUD TOP PRESSURE AND PRODUCT TYPE FOR REO3
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMBLINIT, ONLY : NBHEAD   ,NBBODY   ,NBDATA   ,NFEEDBACK
 USE YOMANCS  , ONLY : NMDI
 
-
 IMPLICIT NONE
 
+CHARACTER (LEN = 30), ALLOCATABLE :: CLDATA_NAME(:)
 
+INTEGER(KIND=JPIM) :: IANDAT_BL, IANTIM_BL, ICOMPDAT, ICOMPTIM, IRET
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-CHARACTER*30, ALLOCATABLE :: CLDATA_NAME(:)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IANDAT_BL, IANTIM_BL, ICOMPDAT, ICOMPTIM, IRET
+#include "abor1.intfb.h"
 
 !*
 !     ------------------------------------------------------------------
@@ -65,6 +65,7 @@ INTEGER_M :: IANDAT_BL, IANTIM_BL, ICOMPDAT, ICOMPTIM, IRET
 
 !*          1.1   NUMBER OF HEADER AND BODY VARIABLES IN THE INTERFACE
 
+IF (LHOOK) CALL DR_HOOK('BLINIT',0,ZHOOK_HANDLE)
 NBHEAD = 31
 NBBODY = 11
 NBDATA = NBHEAD + NBBODY
@@ -132,11 +133,11 @@ CLDATA_NAME(NBHEAD+11) = 'OBS_T'          ! observed temperature
 
 !*          1.4   INITIALIZE
 
-CALL BLACKBOX_INIT(NULOUT,CLDATA_NAME,NBDATA &
-                  &,NMDI                 &!Pass in the M.D.I.
-                  &,IANDAT_BL, IANTIM_BL  &!Analysis date and time for BL
-                  &,ICOMPDAT, ICOMPTIM    &!Compilation date and time for BL
-                  &,NFEEDBACK,IRET)
+CALL BLACKBOX_INIT(NULOUT,CLDATA_NAME,NBDATA,&
+ & NMDI,                 &!Pass in the M.D.I.
+ & IANDAT_BL, IANTIM_BL,  &!Analysis date and time for BL
+ & ICOMPDAT, ICOMPTIM,    &!Compilation date and time for BL
+ & NFEEDBACK,IRET)  
 
 !*          1.4.1 PRINT DATE & TIME INFO
 
@@ -165,5 +166,5 @@ WRITE(NULOUT,9991) 'CLDATA_NAME'
 !        2.       RETURN
 !                 ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('BLINIT',1,ZHOOK_HANDLE)
 END SUBROUTINE BLINIT

@@ -1,5 +1,5 @@
 :
-#archive_obs         version:  20001129
+#archive_obs         version:  20030327
 set -euxv
 
 #=======================================================================
@@ -55,6 +55,8 @@ if [[ $type != ai  &&  $type != af &&  $type != fb ]] ; then
   exit 2
 fi
 
+savetype=$type
+
 #=======================================================================
 #   For OD only, allow the MARS data base to be specified
 #=======================================================================
@@ -79,6 +81,13 @@ fi
 #   feedback file and MARS obtype
 #=======================================================================
 
+#-- fbairs produced only with the new-style
+if [[ $MKCMARPL = true ]] ; then
+  fbairs=fbairs
+else
+  fbairs=-
+fi
+
 cat  >list  <<EOF
 bufr      fbconv    1
 tovh      fbtovs    53
@@ -89,6 +98,9 @@ scat      fbscat    122
 ralt      -         123
 ssbt      fbssmi    127
 reo3      fbreo3    206
+storm     -         31
+qscat     -         138
+airs     $fbairs    57
 EOF
 
 #=======================================================================
@@ -101,26 +113,57 @@ bufr      fbconv    1
 EOF
 fi
 
+cat list
+
 #=======================================================================
 #   Loop over analysis timeslots
 #=======================================================================
 
-if [[ $IFSMODE = 4d_inc || $IFSMODE = 4d_skf || $IFSMODE = 3d_fgat ]]
-then
-  no6htsl=$(( PERIOD_4D / PERIOD ))
+obs_end=$(( WINDOW_LENGTH_4D - WINDOW_OFFSET_4D ))
+obs_start=$(( obs_end-PERIOD_4D ))
+
+slot_length=6
+
+half_slot=$(( slot_length / 2 ))
+slots_end=$half_slot
+slots_start=$(( -half_slot ))
+
+no6htsl=1
+while [[ $obs_end -gt $slots_end ]] ; do
+  no6htsl=$(( no6htsl + 1 ))
+  slots_end=$(( slots_end + slot_length ))
+done
+
+while [[ $obs_start -lt $slots_start ]] ; do
+  no6htsl=$(( no6htsl + 1 ))
+  slots_start=$(( slots_start - slot_length ))
+done
+
+if [[ $no6htsl = 1 ]] ; then
+  hinc=0
+  yyyymmddhh=$BASETIME
 else
-  no6htsl=1
+  yyyymmddhh=`newdate $BASETIME $((slots_start + half_slot ))`
+  hinc=$(datediff -h $yyyymmddhh $BASETIME)
 fi
 
-hour_inc=$(( (no6htsl - 1)*PERIOD ))
+yyyymmdd=$( substring  $yyyymmddhh  1  8 )
+yyyymm=$( substring  $yyyymmddhh  1  6 )
+yyyy=$( substring  $yyyymmddhh  1  4 )
+mm=$( substring  $yyyymmddhh  5  6 )
+ddhh=$( substring  $yyyymmddhh  7  10 )
+hh=$( substring  $yyyymmddhh  9  10 )
 
-while [[ $hour_inc -ge 0 ]] ; do
-  if [[ $hour_inc -eq 0 ]] ; then
+i=1
+while [[ $i -le $no6htsl ]]
+do
+  if [[ $hinc -eq 0 ]] ; then
     wdir=$WDIR
   else
-    wdir=$( NEWWDIR -$hour_inc )
+    wdir=$( NEWWDIR $hinc )
   fi
-  marstime=`newdate $BASETIME -$hour_inc`
+  fsdir=$( NEWFDIR $hinc )
+  marstime=`newdate $BASETIME $hinc`
   MARS_DATE=`substring $marstime 1 8`
   MARS_HOUR=`substring $marstime 9 10`
 
@@ -135,16 +178,18 @@ while [[ $hour_inc -ge 0 ]] ; do
 #   Find file name
 #=======================================================================
 
+    type=$savetype
     read  ai  af  ot  ||  break
-    set +x
-    echo  "ai = $ai, af = $af, ot = $ot"
-    set -x
   
     case  $type  in
       ai)  fname=$ai;;
       af)  fname=$af;;
       fb)  fname=$af;;
     esac
+
+    set +x
+    echo  "ai = $ai, af = $af, ot = $ot, fname = $fname, marstime = $marstime"
+    set -x
 
     [[ $fname = "-" ]]  &&  continue
 
@@ -165,9 +210,9 @@ while [[ $hour_inc -ge 0 ]] ; do
 #   Filter out bad, corrupted and unrecognised BUFR messages
 #=======================================================================
   
-    rm  -f  marsblk.0  marsubk.0  marsret.0
-    filterbufr  -e  $wdir/$fname marsblk.0 badbufr
-    [[ -f badbufr ]]  &&  exit 4
+    rm  -f  marsblk.0  marsubk.0  marsret.0 badbufr
+    filterbufr  -e  $wdir/$fname marsblk.0 badbufr || touch badbufr
+    [[ -f badbufr ]] && exit 4
 
 #=======================================================================
 #   Archive type=ai or type=af files
@@ -196,7 +241,7 @@ EOF
 #   date, split the archive requests into separate days.
 #=======================================================================
 
-    else
+    elif [[ $type = fb ]] ; then
       cat  >req1  <<EOF
         archive,
           class=$CLASS,
@@ -216,11 +261,12 @@ EOF
       mars  req2
       rm  -f  req1 req2
     fi
-    rm  -f  marsblk.0 marsubk.0 marsret.0 marsubk.0.*
+    rm  -f  marsblk.0 marsubk.0 marsret.0 marsubk.0.* badbufr
 
   done  <list
 
-  hour_inc=$(( hour_inc - PERIOD ))
+  i=$(( i+1 ))
+  hinc=$(( hinc + slot_length ))
 done  # end loop on timeslots
 
 exit

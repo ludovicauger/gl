@@ -36,7 +36,7 @@ SUBROUTINE SUCMAHOP(KMDI)
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMCMA   , ONLY : NMXOTP   ,NMXOCT
 USE YOMCMHDR , ONLY : NCMITBP  ,NCMITOC  ,NPHFLBP  ,NPHFLOC  ,&
@@ -58,11 +58,11 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KMDI
+INTEGER(KIND=JPIM) :: KMDI
 
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: JSCT, JSET, JSOT
+INTEGER(KIND=JPIM) :: JSCT, JSET, JSOT
 
 
 !*

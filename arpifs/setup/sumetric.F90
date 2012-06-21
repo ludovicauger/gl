@@ -1,6 +1,7 @@
 SUBROUTINE SUMETRIC(KSMAX,PMET,PMETDER,PMETKE)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NSMAX
 USE YOMLAP   , ONLY : RLAPDI   ,RLAPIN
@@ -25,7 +26,6 @@ USE YOMLAP   , ONLY : RLAPDI   ,RLAPIN
 !          PMETDER : metric for derivatives
 !          PMETKE  : metric for kinetic energy
 
-
 !        Implicit arguments :  See modules above
 !        --------------------
 
@@ -47,34 +47,34 @@ USE YOMLAP   , ONLY : RLAPDI   ,RLAPIN
 !     Modifications.
 !     --------
 !        Original : 99-02-08 from SPNORM
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
-INTEGER_M, INTENT(OUT) :: KSMAX
-REAL_B,    INTENT(OUT) :: PMET(0:NSMAX)
-REAL_B,    INTENT(OUT) :: PMETDER(0:NSMAX), PMETKE(0:NSMAX)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JM
-
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KSMAX 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMET(0:NSMAX) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMETDER(0:NSMAX) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMETKE(0:NSMAX) 
+INTEGER(KIND=JPIM) :: JM
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1.    ZONAL TRUNCATION
 !              ----------------
 
+IF (LHOOK) CALL DR_HOOK('SUMETRIC',0,ZHOOK_HANDLE)
 KSMAX=NSMAX
 
 !*       2.    METRIC
 !              ------
 
 DO JM=0,NSMAX
-  PMET   (JM) = _ONE_
+  PMET   (JM) = 1.0_JPRB
   PMETDER(JM) = -RLAPDI(JM)
   PMETKE (JM) = -RLAPIN(JM)
 ENDDO
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUMETRIC',1,ZHOOK_HANDLE)
 END SUBROUTINE SUMETRIC

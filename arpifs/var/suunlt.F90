@@ -13,7 +13,6 @@ SUBROUTINE SUUNLT
 !     Explicit arguments :  None
 !     --------------------
 
-
 !     Implicit arguments :
 !     --------------------
 
@@ -40,13 +39,15 @@ SUBROUTINE SUUNLT
 !        Modified : 98-27-10 G. Mozdzynski - grid-point trajectory added
 !        Modified : 00-02-15 C.Temperton - semi-Lag. trajectory added
 !        Modified : 00-08-11 Y.Tremolet  - removed SPECTRAJ and GPTRAJ
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMSP    , ONLY : SP5A3    ,SP5A2    ,SP5VOR   ,SP5DIV   ,&
-           &SP5HV    ,SP5T     ,SP5Q     ,SP5O3    ,SP5W     ,&
-           &SP5S     ,SP5SP    ,SP5GFL
+ & SP5HV    ,SP5T     ,SP5Q     ,SP5O3    ,SP5W     ,&
+ & SP5S     ,SP5SP    ,SP5GFL  
 USE YOMTRSL  , ONLY : TRAJSL
 USE MODEL_ERROR, ONLY: SPMODER5, GPMODER5
 USE ESTIM_PARAM, ONLY: ESTPARA5
@@ -60,6 +61,8 @@ IMPLICIT NONE
 !*       1.    RELEASE SPACE FOR ARRAYS.
 !              -------------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SUUNLT',0,ZHOOK_HANDLE)
 CALL DEALLOCATE_TRAJECTORY
 
 !*       1.1   ALL FIELDS.
@@ -89,5 +92,5 @@ IF (ALLOCATED(ESTPARA5)) DEALLOCATE(ESTPARA5)
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUUNLT',1,ZHOOK_HANDLE)
 END SUBROUTINE SUUNLT

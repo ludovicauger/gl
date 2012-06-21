@@ -1,7 +1,7 @@
 MODULE COMSEC4
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -16,8 +16,8 @@ IMPLICIT NONE
 !      NS4001           I   LEN. OF SECTION 4 IN BYTES
 !      NS4002           I   RESERVED
 
-INTEGER_M :: NS4001
-INTEGER_M :: NS4002
+INTEGER(KIND=JPIM) :: NS4001
+INTEGER(KIND=JPIM) :: NS4002
 
 !-----------------------------------------------------------------------
 

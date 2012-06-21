@@ -6,18 +6,18 @@ SUBROUTINE DEALGES
 !**** called by FREEMEM
 !****-------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMJG    , ONLY : SIBI     ,FP2TPS   ,FGSCNM   ,&
-                     &FGEDVNS  ,FGEGVNS  ,FGEDVNU  ,FGEGVNU  ,FGEDVND  ,&
-                     &FGEGVND  ,FGEDVNQ  ,FGEGVNQ  ,FGEGVNO3 ,FGEDVNO3 ,&
-                     &EPSBALM  ,EPSBALW  ,FCEMN    ,FCEIMN   ,&
-                     &FGMWNE   ,STPS     ,SDIV     ,SO3      ,SHUM     ,&
-                     &BFACT1   ,BFACT2   ,BFACT
+ & FGEDVNS  ,FGEGVNS  ,FGEDVNU  ,FGEGVNU  ,FGEDVND  ,&
+ & FGEGVND  ,FGEDVNQ  ,FGEGVNQ  ,FGEGVNO3 ,FGEDVNO3 ,&
+ & EPSBALM  ,EPSBALW  ,FCEMN    ,FCEIMN   ,&
+ & FGMWNE   ,STPS     ,SDIV     ,SO3      ,SHUM     ,&
+ & BFACT1   ,BFACT2   ,BFACT  
 USE QARBUR   , ONLY : EMMZ     ,EMMH     ,EMMST    ,EMMSN    ,&
-                     &EMMT2    ,EMMH2    ,EMMV1
+ & EMMT2    ,EMMH2    ,EMMV1  
 USE QASSET   , ONLY : ESIG
-
 
 IMPLICIT NONE
 
@@ -25,6 +25,8 @@ IMPLICIT NONE
 !*        1.    DEALLOCATE
 !               ----------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DEALGES',0,ZHOOK_HANDLE)
 IF (ALLOCATED(SIBI    )) DEALLOCATE(SIBI    )
 IF (ALLOCATED(FP2TPS  )) DEALLOCATE(FP2TPS  )
 IF (ASSOCIATED(FGSCNM%VOR )) DEALLOCATE(FGSCNM%VOR  )
@@ -74,5 +76,5 @@ IF (ALLOCATED(EMMV1   )) DEALLOCATE(EMMV1   )
 IF (ALLOCATED(ESIG    )) DEALLOCATE(ESIG    )
 
 !-----------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('DEALGES',1,ZHOOK_HANDLE)
 END SUBROUTINE DEALGES

@@ -1,5 +1,5 @@
 :
-#wave_const           version:  990517
+#wave_const           version:  20020225
 set  -euxv
 
 #=======================================================================
@@ -54,7 +54,8 @@ else
   ln  -s $XDATA/wave/topoglo fort.1
 fi
 
-preproc  <procin  >stdo.lst  2>stderr.lst  ||  {
+ln -s procin fort.4
+run_parallel preproc  >stdo.lst  2>stderr.lst  ||  {
   set  +e
   cat  stdo.lst
   cat  stderr.lst

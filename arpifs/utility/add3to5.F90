@@ -33,17 +33,17 @@ SUBROUTINE ADD3TO5
 !        Modified 95-12-12 by M.Hamrud  : Array syntax for vect. 
 !        Modified 97-12-01 by E.Holm    : Ozone included
 !        Modified 97-05-23 by L. Dragulanescu: Mean wind for ALADIN
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFD2D
 USE YOMMP    , ONLY : NPSP
 USE YOMSP    , ONLY : SPA2     ,SP5A2    ,SPVOR    ,SPDIV    ,&
-            &SP5VOR   ,SP5DIV   ,SPT     ,SPGFL     ,&
-            &SP5T     ,SP5GFL   ,SPA1    ,SP5A1
+ & SP5VOR   ,SP5DIV   ,SPT     ,SPGFL     ,&
+ & SP5T     ,SP5GFL   ,SPA1    ,SP5A1  
 USE YOMCT0   , ONLY : LELAM
-
 
 IMPLICIT NONE
 
@@ -52,6 +52,8 @@ IMPLICIT NONE
 !*    1.    ADD SP5Ax to SPAx.
 !           ------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ADD3TO5',0,ZHOOK_HANDLE)
 SP5VOR(:,:) = SPVOR(:,:) + SP5VOR(:,:)
 SP5DIV(:,:) = SPDIV(:,:) + SP5DIV(:,:)
 SP5T(:,:)   = SPT(:,:)   + SP5T(:,:)
@@ -65,5 +67,5 @@ IF (LELAM) SP5A1(:,:) = SPA1(:,:) + SP5A1(:,:)
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('ADD3TO5',1,ZHOOK_HANDLE)
 END SUBROUTINE ADD3TO5

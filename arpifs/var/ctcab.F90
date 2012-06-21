@@ -1,4 +1,4 @@
-SUBROUTINE CTCAB (KDUM,PU,PV)
+SUBROUTINE CTCAB (KDUM,YD_PU,YD_PV)
 
 !***  *CTCAB* change back to initial basis
 
@@ -45,34 +45,38 @@ SUBROUTINE CTCAB (KDUM,PU,PV)
 !        M.Hamrud    : 98-01-10 - Minimisation parallelized
 !        M.Fisher    : 02-07-15 - Don't call PRECOND if LAVCGL.OR.LCONGRAD
 !        Y.Tremolet  : 02-08-05 - Use control_vectors.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCVA   , ONLY : RSCALPSQRT_DV
+USE YOMCVA   , ONLY : YRSCALPSQRT
 USE YOMVAR   , ONLY : LMPCGL, LAVCGL, LCONGRAD
 USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M, INTENT(IN) :: KDUM
+INTEGER(KIND=JPIM)               :: KDUM ! Argument NOT used
+TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PU 
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PV 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-TYPE(control_vector), INTENT(IN)    :: PU
-TYPE(control_vector), INTENT(INOUT) :: PV
+#include "precond.intfb.h"
 
 !     --------------------------------------------------
 
 !*    1.  CHANGE BASIS (WITH SPECIAL TREATMENT FOR SCALP=0.)
 !     ------------------------------------------------------
 
-PV=PU
+IF (LHOOK) CALL DR_HOOK('CTCAB',0,ZHOOK_HANDLE)
+YD_PV=YD_PU
 
-IF (LMPCGL .AND. .NOT.(LAVCGL .OR. LCONGRAD)) CALL PRECOND(PV,-2)
+IF (LMPCGL .AND. .NOT.(LAVCGL .OR. LCONGRAD)) CALL PRECOND(YD_PV,-2)
 
-PV%data=PV%data*RSCALPSQRT_DV%data
+YD_PV%data=YD_PV%data*YRSCALPSQRT%data
 
 !     --------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CTCAB',1,ZHOOK_HANDLE)
 END SUBROUTINE CTCAB

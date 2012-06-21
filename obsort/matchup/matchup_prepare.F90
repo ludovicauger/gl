@@ -8,7 +8,7 @@ SUBROUTINE matchup_prepare(&
 
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARCONST , ONLY : MIN_OBSTYPE,JP_BIGNUM
 USE YOMKEYS  , ONLY : JP_KEY_PTR,JP_KEY_LEN,JP_KEY_SEQNO,&
@@ -23,27 +23,27 @@ USE YOMCMHDR , ONLY : NCMRLN   ,NCMHLN   ,NCMBLN   ,NCMONM   ,&
 IMPLICIT NONE
 
 
-INTEGER_M, intent(in) ::log_io,cmalength, cmanobs,dim1_obs, global_nobs
+INTEGER(KIND=JPIM), intent(in) ::log_io,cmalength, cmanobs,dim1_obs, global_nobs
 
 logical, intent(in) ::  CCMA_FLAG
-REAL_B,    intent(in) ::  CMA_INPUT_ARRAY(:)
-INTEGER_M, intent(out)::  obs(dim1_obs, global_nobs)
-INTEGER_M, intent(in) ::  k_obs
-INTEGER_M, intent(in), OPTIONAL :: input
+REAL(KIND=JPRB),    intent(in) ::  CMA_INPUT_ARRAY(:)
+INTEGER(KIND=JPIM), intent(out)::  obs(dim1_obs, global_nobs)
+INTEGER(KIND=JPIM), intent(in) ::  k_obs
+INTEGER(KIND=JPIM), intent(in), OPTIONAL :: input
 
 
 ! === END OF INTERFACE BLOCK ===
-INTEGER_M, parameter :: max_obstype    = JPMXOTP
+INTEGER(KIND=JPIM), parameter :: max_obstype    = JPMXOTP
 
-INTEGER_M :: min_report_len, max_report_len, avg_report_len
-INTEGER_M :: min_seqno, max_seqno
-INTEGER_M :: min_body_len, max_body_len
-INTEGER_M :: j, jj, i_ptrcma, report_len, body_len, nbodies
-INTEGER_M :: header_len, cumul_report_len, total_nbodies
-INTEGER_M :: obs_seqno, obs_type
+INTEGER(KIND=JPIM) :: min_report_len, max_report_len, avg_report_len
+INTEGER(KIND=JPIM) :: min_seqno, max_seqno
+INTEGER(KIND=JPIM) :: min_body_len, max_body_len
+INTEGER(KIND=JPIM) :: j, jj, i_ptrcma, report_len, body_len, nbodies
+INTEGER(KIND=JPIM) :: header_len, cumul_report_len, total_nbodies
+INTEGER(KIND=JPIM) :: obs_seqno, obs_type
 logical single_report_mode
-INTEGER_M :: error_code
-INTEGER_M :: obs_count(min_obstype:max_obstype)
+INTEGER(KIND=JPIM) :: error_code
+INTEGER(KIND=JPIM) :: obs_count(min_obstype:max_obstype)
 
 if (myproc == 1) write(NULOUT,*)'=== MATCHUP_PREPARE ==='
 

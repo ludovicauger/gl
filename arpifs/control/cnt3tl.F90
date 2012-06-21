@@ -5,7 +5,6 @@ SUBROUTINE CNT3TL
 !     Purpose.
 !     --------
 
-
 !**   Interface.
 !     ----------
 !        *CALL* *CNT3TL
@@ -41,9 +40,11 @@ SUBROUTINE CNT3TL
 !        Modified : 94-03-09 L. Labbe - Use of NMI after the run (821)
 !        Modified : 94-08-05 J.N. Thepaut - Filter for the variational jobs.
 !        Bouttier : 00-06-12 protect against clouds
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LNMIRQ   ,LNPROJ
@@ -53,14 +54,22 @@ USE YOEPHLI , ONLY  : LPHYLIN
 
 IMPLICIT NONE
 
-! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLPHYLIN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "cnmitl.intfb.h"
+#include "cnt4tl.intfb.h"
+#include "csta.intfb.h"
+#include "fltmode.intfb.h"
+#include "su3yom.intfb.h"
 
 !      -----------------------------------------------------------
 
 !*       1.    Initialize LEVEL 3 COMMONS, check and start.
 !              --------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CNT3TL',0,ZHOOK_HANDLE)
 WRITE(UNIT=NULOUT,FMT='('' START CNT3TL'')')
 CALL SU3YOM
 
@@ -75,7 +84,6 @@ LPHYLIN=.TRUE.
 
 !*       4.    FILTERING. 
 !              ----------
-
 
 !*       4.1   NORMAL MODE INITIALIZATION.
 !              ---------------------------
@@ -97,5 +105,5 @@ CALL CNT4TL
 LPHYLIN=LLPHYLIN
 WRITE(UNIT=NULOUT,FMT='('' END CNT3TL'')')
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CNT3TL',1,ZHOOK_HANDLE)
 END SUBROUTINE CNT3TL

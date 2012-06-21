@@ -1,19 +1,18 @@
 SUBROUTINE WRSFP(CDCONF)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NPROC    ,NPOSTS   ,NFRPOS   ,N3DINI    ,JPNPST
-USE YOMDIM   , ONLY : NSPEC2G  ,NSPEC2
+USE YOMDIM   , ONLY : NSPEC2G  
 USE PARFPOS  , ONLY : JPOSLEN  ,JPOSDIR
 USE YOMFPC   , ONLY : CFPIDEN  ,NFPGRIB
 USE YOMFP4L  , ONLY : NDYNFPL  ,NFPSPBL, NFPSSETG ,NFPSLOCG
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMFPOP  , ONLY : CFPCA
 USE YOMFPSP  , ONLY : SPBFP
-USE YOMMP    , ONLY : MYPROC   ,MYSETW   ,NSTROUT
-USE YOMMPG   , ONLY : NPOSSP
+USE YOMMP    , ONLY : MYPROC   ,NSTROUT
 USE YOMFPCT0 , ONLY : NFPCT0
 
 #ifdef DOC
@@ -65,15 +64,13 @@ USE YOMFPCT0 , ONLY : NFPCT0
 !    R. El Khatib : 01-04-10 Enable post-processing of filtered spectra
 !    R. El Khatib : 01-08-07 Pruning options
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     --------------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
-
-CHARACTER*1,INTENT(IN) :: CDCONF
-
+CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 !     CLP     : prefix of field names
 !     CLSUFF  : suffix of field names
 !     ILEV    : field level to be written out on file
@@ -113,41 +110,52 @@ CHARACTER*1,INTENT(IN) :: CDCONF
 
 !     ZAVEG  : global norms of the fields
 
-INTEGER_M :: IPTR(1), IREC(1), ISIZEG(1), ISIZPK(1)
+INTEGER(KIND=JPIM) :: IPTR(1), IREC(1), ISIZEG(1), ISIZPK(1)
 
 CHARACTER*(JPOSDIR+4+JPOSLEN+5) CLFPFN(1)
-CHARACTER*16 CLPRINT, CLFPCA(1)
-INTEGER_M :: IULFP(1), IDATEF(11)
+CHARACTER (LEN = 16) ::  CLPRINT, CLFPCA(1)
+INTEGER(KIND=JPIM) :: IULFP(1), IDATEF(11)
 
-INTEGER_M :: INFD(NPROC), IFLDOFF(NPROC)
+INTEGER(KIND=JPIM) :: INFD(NPROC), IFLDOFF(NPROC)
 
-REAL_B,     ALLOCATABLE :: ZSPECFL(:,:), ZDATAFL(:,:), ZDATAFD(:,:)
-REAL_B,     ALLOCATABLE :: ZAVEG(:)
-INTEGER_M,  ALLOCATABLE :: INOMAL(:), ILOGAL(:,:)
-INTEGER_M,  ALLOCATABLE :: INOMAD(:), ILOGAD(:,:)
-INTEGER_M,  ALLOCATABLE :: IMASKL(:,:), IMASKD(:,:)
-INTEGER_M,  ALLOCATABLE :: ILEV(:), INBIT(:)
+REAL(KIND=JPRB),     ALLOCATABLE :: ZSPECFL(:,:), ZDATAFL(:,:), ZDATAFD(:,:)
+REAL(KIND=JPRB),     ALLOCATABLE :: ZAVEG(:)
+INTEGER(KIND=JPIM),  ALLOCATABLE :: INOMAL(:), ILOGAL(:,:)
+INTEGER(KIND=JPIM),  ALLOCATABLE :: INOMAD(:), ILOGAD(:,:)
+INTEGER(KIND=JPIM),  ALLOCATABLE :: IMASKL(:,:), IMASKD(:,:)
+INTEGER(KIND=JPIM),  ALLOCATABLE :: ILEV(:), INBIT(:)
 CHARACTER(LEN=16),ALLOCATABLE :: CLNMAL(:), CLNMAD(:)
 CHARACTER(LEN=8),ALLOCATABLE :: CLP(:)
 CHARACTER(LEN=12),ALLOCATABLE :: CLSUFF(:)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IDOM, INBARP, INFG, INFL,&
-             &INIMES, IOFFL, IOUTPROC, IREP, ITAG, JFLD, &
-             &JROC, IDTIME, IFILE, ILEN
+INTEGER(KIND=JPIM) :: IDOM, INBARP, INFG, INFL,&
+ & INIMES, IOFFL, IOUTPROC, IREP, ITAG, JFLD, &
+ & JROC, IDTIME, IFILE, ILEN  
 
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLCOSP, LLDYN, LLIMST, LLNORM, LLEXIST, LLFICP
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZAVED, ZAVEL, ZMAXD, ZMAXL, ZMIND, ZMINL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
+#include "fpspnorm.intfb.h"
+#include "ini1wrfp.intfb.h"
+#include "ini2wrfp.intfb.h"
+#include "ini3wrfp.intfb.h"
+#include "newfa.intfb.h"
+#include "openfpfa.intfb.h"
+#include "prepacka.intfb.h"
+#include "spreord.intfb.h"
+#include "sumpioh.intfb.h"
+#include "suppdate.intfb.h"
+#include "trwvtof.intfb.h"
+#include "wrhfp.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*    1. PREPARATIONS
 !        ------------
 
+IF (LHOOK) CALL DR_HOOK('WRSFP',0,ZHOOK_HANDLE)
 LLCOSP=.TRUE.
 CALL INI1WRFP(CDCONF,LLCOSP,INFG,IPTR,IREC,LLDYN,ISIZEG,ISIZPK)
 
@@ -197,7 +205,7 @@ IF (INFG > 0) THEN
 
     IOFFL=IFLDOFF(MYPROC)
     CALL INI2WRFP(CDCONF,LLDYN,LLCOSP,INFL,IDOM,IOFFL,CLP,CLSUFF,&
-     &ILEV,INBIT,IMASKL)
+     & ILEV,INBIT,IMASKL)  
 
 !         2.5.4 Pack data & buid field names
 
@@ -206,7 +214,7 @@ IF (INFG > 0) THEN
     ALLOCATE(INOMAL(INFL))
 
     CALL PREPACKA(1,ZDATAFL,CLP,ILEV,CLSUFF,INFL,ISIZPK(1),IMASKL,LLCOSP,&
-     &NFPGRIB,INBIT,CFPCA,INOMAL,ILOGAL,CLNMAL,IPTR,ISIZEG,ISIZPK)
+     & NFPGRIB,INBIT,CFPCA,INOMAL,ILOGAL,CLNMAL,IPTR,ISIZEG,ISIZPK)  
 
 !*        2.5.5 Send packed data & names in a single message
 
@@ -234,7 +242,6 @@ IF (INFG > 0) THEN
 
   DEALLOCATE(ZSPECFL)
 
-
 !*      2.6 OUTPUT PROCESSOR COLLECTS DATA AND WRITE OUT TO FILES
 
   IF (MYPROC == IOUTPROC) THEN
@@ -251,10 +258,10 @@ IF (INFG > 0) THEN
     IF (LLEXIST) THEN
       IFILE=0
       CALL OPENFPFA(1,IULFP(1),CLFPFN(1),IFILE,IDATEF,&
-       &ILEN,ILEN,LLFICP,.FALSE.)
+       & ILEN,ILEN,LLFICP,.FALSE.)  
     ELSE
       CALL NEWFA(INBARP,CLFPCA(1),IULFP(1),CLFPFN(1),LLIMST,INIMES,&
-       &CFPIDEN,IDATEF)
+       & CFPIDEN,IDATEF)  
     ENDIF
 
 !   Print title the first time : 
@@ -269,11 +276,11 @@ IF (INFG > 0) THEN
 !               use my own data
           DO JFLD=1,INFL
             CALL FAISAN(IREP,IULFP(1),&
-             &CLNMAL(JFLD)(1:INOMAL(JFLD)),ZDATAFL(1,JFLD),&
-             &ILOGAL(JFLD,1))
+             & CLNMAL(JFLD)(1:INOMAL(JFLD)),ZDATAFL(1,JFLD),&
+             & ILOGAL(JFLD,1))  
             CLPRINT=CLNMAL(JFLD)(1:INOMAL(JFLD))//' '
             WRITE(NULOUT,FMT='(1X, A16,'' : '',E21.15)')&
-             &CLPRINT,ZAVEG(IFLDOFF(JROC)+JFLD)
+             & CLPRINT,ZAVEG(IFLDOFF(JROC)+JFLD)  
           ENDDO
           DEALLOCATE(ZDATAFL)
           DEALLOCATE(CLNMAL)
@@ -295,11 +302,11 @@ IF (INFG > 0) THEN
 !           &LLNORM,IPTR)
           DO JFLD=1,INFD(JROC)
             CALL FAISAN(IREP,IULFP(1),&
-             &CLNMAD(JFLD)(1:INOMAD(JFLD)),ZDATAFD(1,JFLD),&
-             &ILOGAD(JFLD,1))
+             & CLNMAD(JFLD)(1:INOMAD(JFLD)),ZDATAFD(1,JFLD),&
+             & ILOGAD(JFLD,1))  
             CLPRINT=CLNMAD(JFLD)(1:INOMAD(JFLD))//' '
             WRITE(NULOUT,FMT='(1X, A16,'' : '',E21.15)')&
-             &CLPRINT,ZAVEG(IFLDOFF(JROC)+JFLD)
+             & CLPRINT,ZAVEG(IFLDOFF(JROC)+JFLD)  
           ENDDO
           DEALLOCATE(ZDATAFD)
           DEALLOCATE(CLNMAD)
@@ -321,13 +328,11 @@ IF (INFG > 0) THEN
 
   ENDIF
 
-
 !*      2.7 RELEASE ARRAYS
 
   DEALLOCATE(ZAVEG)
 
 ENDIF ! INFG
-
 
 !*    3. EXTRACT AND COPY GRID POINT UNFITTED FIELDS
 !        -------------------------------------------
@@ -336,8 +341,7 @@ IF (NDYNFPL > 0) THEN
   CALL WRHFP(CDCONF)
 ENDIF
 
-
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('WRSFP',1,ZHOOK_HANDLE)
 END SUBROUTINE WRSFP

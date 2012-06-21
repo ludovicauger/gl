@@ -32,21 +32,21 @@ SUBROUTINE CANAMI
 !     modif  :   LG 03/00  redefinition of snow predictors - temporary solution
 !****------------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE QACTEX   , ONLY : LAEICS
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMANCS  , ONLY : NMDI
 USE YOMLUN   , ONLY : NULNAM
 USE QAPAVU   , ONLY : JPNINV   ,JPPXZ    ,JPPXT    ,JPPXDZ   ,&
-            &JPPXHU  ,JPPXST   ,JPPXSN   ,JPPXT2   ,JPPXH2   ,&
-            &JPPXU1  ,JPPXQ    ,JPPXU    ,JPPXV    ,JPPXV1 
+ & JPPXHU  ,JPPXST   ,JPPXSN   ,JPPXT2   ,JPPXH2   ,&
+ & JPPXU1  ,JPPXQ    ,JPPXU    ,JPPXV    ,JPPXV1   
 USE QAPREX   , ONLY : JPNPRE   ,JPCHEK   ,JPANAL   ,NJPP     ,&
-            &NPREK   ,NBPREK   ,NPREA    ,NBPREA   ,NKZV     ,&
-            &NKTT    ,NKHU     ,NKDZ     ,NKST     ,NKSN     ,&
-            &NAPS    ,NATT     ,NAUV     ,NAHU     ,NAT2     ,&
-            &NAH2    ,NAV1     ,NASN     ,NAST     ,NKQQ     ,&
-            &NAQQ    ,NKT2     ,NKH2     ,NKV1  
+ & NPREK   ,NBPREK   ,NPREA    ,NBPREA   ,NKZV     ,&
+ & NKTT    ,NKHU     ,NKDZ     ,NKST     ,NKSN     ,&
+ & NAPS    ,NATT     ,NAUV     ,NAHU     ,NAT2     ,&
+ & NAH2    ,NAV1     ,NASN     ,NAST     ,NKQQ     ,&
+ & NAQQ    ,NKT2     ,NKH2     ,NKV1    
 USE QAVARA  , ONLY : NVXINV
 
 IMPLICIT NONE
@@ -54,12 +54,15 @@ IMPLICIT NONE
 !     IPRPx : CODE PREDICTEURS POSSIBLES.
 !     IPRSx : CODE PREDICTEURS SOUHAITES PUIS SELECTIONNES.
 
-INTEGER_M :: IPRPK(JPNPRE,JPCHEK), INBK(JPCHEK)
-INTEGER_M :: IPRPA(JPNPRE,JPANAL), INBA(JPANAL)
+INTEGER(KIND=JPIM) :: IPRPK(JPNPRE,JPCHEK), INBK(JPCHEK)
+INTEGER(KIND=JPIM) :: IPRPA(JPNPRE,JPANAL), INBA(JPANAL)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JJ
+INTEGER(KIND=JPIM) :: JJ
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
+#include "capredi.intfb.h"
+#include "posnam.intfb.h"
 
 #include "nampre.h"
 
@@ -68,6 +71,7 @@ INTEGER_M :: JJ
 !**          -----------------------------------------------------------
 !**
 
+IF (LHOOK) CALL DR_HOOK('CANAMI',0,ZHOOK_HANDLE)
 INBK = 0
 INBA = 0
 
@@ -125,7 +129,6 @@ INBK(NKST) = 1
 IPRPK(1,NKSN) = NVNUMB(46)  !quantity of snow
 INBK(NKSN) = 1
 
-
 IPRPK(1,NKQQ) = NVNUMB(63) !QQ
 INBK(NKQQ) = 1
  
@@ -138,7 +141,6 @@ INBK(NKH2) = 1
 IPRPK(1,NKV1) = NVNUMB(56) !u10
 IPRPK(2,NKV1) = NVNUMB(57) !v10
 INBK(NKV1) = 2
-
 
 IPRPA(1,NAPS) = NVNUMB( 1) !u
 IPRPA(2,NAPS) = NVNUMB( 2) !v
@@ -248,9 +250,11 @@ DO JJ = 1 , JPANAL
 ENDDO
 
 !**--------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CANAMI',1,ZHOOK_HANDLE)
 RETURN
 310 CONTINUE
 CALL ABOR1 (' ROUTINE *CANAMI*: ERREUR LECTURE ')
 390 CONTINUE
 CALL ABOR1 (' ROUTINE *CANAMI*: FIN DE FICHIER SUR *NULNAM* ')
+IF (LHOOK) CALL DR_HOOK('CANAMI',1,ZHOOK_HANDLE)
 END SUBROUTINE CANAMI

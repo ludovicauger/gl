@@ -80,8 +80,22 @@ set -v
 #=======================================================================
 set +v
 
+#      On ibm_power4, from ifstraj, force gptosp to use 4 processors
+if [ $ARCH = ibm_power4 ] ; then
+    export MPL_MBX_SIZE=200000000
+    export MP_WAIT_MODE=poll
+    export MP_LABELIO=yes
+    export MP_SHARED_MEMORY=yes
+    export MP_ADAPTER_USE=shared
+    export MP_PROCS=4
+    export MP_HOSTFILE=$XDATA/hosts.getgrb
+    export LOADLBATCH=no
+    export MP_EUILIB=ip
+    proc_opt="-P 4"
+fi
+
 getclimo3 -s file_sh_o3 -g file_sfc_o3  -f $mon1 -F $mon2 \
-          -c $cent -y $year -m $month -d $day -h $hour
+          -c $cent -y $year -m $month -d $day -h $hour $proc_opt
 
 rm  -f  fort.11 fort.12
 

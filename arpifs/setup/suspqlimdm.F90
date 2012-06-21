@@ -1,5 +1,5 @@
 SUBROUTINE SUSPQLIMDM(PFTDAT,PFQDAT,PSPGP,PDQREF,&
-                      &PDTREF,PQOLD,KLEVEL,KLEVI,PTMIN)
+ & PDTREF,PQOLD,KLEVEL,KLEVI,PTMIN)  
 
 !**** *SUSPQLIMDM*  - Limit gridpoint Q to within 0-1 in relative humidity
 !                     after correction above 300 hPa.
@@ -21,52 +21,55 @@ SUBROUTINE SUSPQLIMDM(PFTDAT,PFQDAT,PSPGP,PDQREF,&
 !          - removal of argument LLPOLE in 'CALL SPEREE'.
 !        R. El Khatib : 01-08-07 Pruning options
 !        K.YESSAD     : 2003-05-16 Allow LSPLIT=T.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NSPEC2   ,NPROMA
 USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
-            &RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
-            &RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
-            &RALPD    ,RBETD    ,RGAMD
+ & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
+ & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
+ & RALPD    ,RBETD    ,RGAMD  
 USE YOMGEM   , ONLY : VBH      ,VAH      ,NGPTOT
 USE YOMPHY   , ONLY : LNEIGE
 USE YOMCT0   , ONLY : NPRGPEW
 IMPLICIT NONE
 
-
 ! * DUMMY:
-INTEGER_M,INTENT(IN) :: KLEVEL
-INTEGER_M,INTENT(IN) :: KLEVI
-REAL_B,INTENT(IN)    :: PFTDAT(NSPEC2)
-REAL_B,INTENT(INOUT) :: PFQDAT(NSPEC2)
-REAL_B,INTENT(IN)    :: PSPGP(NGPTOT)
-REAL_B,INTENT(IN)    :: PDQREF(NGPTOT)
-REAL_B,INTENT(IN)    :: PDTREF(NGPTOT)
-REAL_B,INTENT(IN)    :: PQOLD(NSPEC2)
-REAL_B,INTENT(OUT)   :: PTMIN(NGPTOT)
-
+REAL(KIND=JPRB)                  :: PFTDAT(NSPEC2) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PFQDAT(NSPEC2) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPGP(NGPTOT) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDQREF(NGPTOT) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTREF(NGPTOT) 
+REAL(KIND=JPRB)                  :: PQOLD(NSPEC2) ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVEL 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVI 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTMIN(NGPTOT) 
 !     ------------------------------------------------------------------
 
-! * LOCAL REAL ARRAYS:
-REAL_B :: ZREET(NGPTOT), ZREEQ(NGPTOT), ZRQOLD(NGPTOT)
-REAL_B :: ZPRSHO(NPROMA,0:NFLEVG)
-REAL_B :: ZPRSFO(NPROMA,NFLEVG)
-REAL_B :: ZFULLP(NPROMA)
+REAL(KIND=JPRB) :: ZREET(NGPTOT), ZREEQ(NGPTOT), ZRQOLD(NGPTOT)
+REAL(KIND=JPRB) :: ZPRSHO(NPROMA,0:NFLEVG)
+REAL(KIND=JPRB) :: ZPRSFO(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZFULLP(NPROMA)
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: IIND,IST,IEND,IPROF,JROF,JST
+INTEGER(KIND=JPIM) :: IIND,IST,IEND,IPROF,JROF,JST
 
-! * LOCAL REAL SCALARS:
-REAL_B :: ZDELTA, ZDELTA1, ZDELTA2, ZESLEV, ZPRESS, ZQSAT, ZT, ZTMINI, ZTREF
+REAL(KIND=JPRB) :: ZDELTA, ZDELTA1, ZDELTA2, ZESLEV, ZPRESS, ZQSAT, ZT, ZTMINI, ZTREF
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
+#include "gppre.intfb.h"
+#include "reespe.intfb.h"
+#include "speree.intfb.h"
 
 #include "fcttrm.h"
 
 !     ------------------------------------------------------------------
 !*       1.  RE-ORDER AND CONVERT TO GRIDPOINT SPACE.
 !            ---------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUSPQLIMDM',0,ZHOOK_HANDLE)
 IF(NPRGPEW > 1 ) THEN
   ! NPRGPEW > 1 has to be validated.
   CALL ABOR1 ('SUSPQLIMDM:(NPRGPEW > 1')
@@ -114,9 +117,9 @@ DO JST=1,NGPTOT,NPROMA
     ZT=ZREET(IIND)
     ZPRESS=ZFULLP(JROF)
     IF (LNEIGE) THEN
-      ZDELTA=MAX(_ZERO_,SIGN(_ONE_,RTT-ZT))
+      ZDELTA=MAX(0.0_JPRB,SIGN(1.0_JPRB,RTT-ZT))
     ELSE
-      ZDELTA=_ZERO_
+      ZDELTA=0.0_JPRB
     ENDIF
     ZESLEV=FOEW(ZT,ZDELTA)
     ZQSAT=FOQS(ZESLEV/ZPRESS)
@@ -125,20 +128,20 @@ DO JST=1,NGPTOT,NPROMA
       ZTMINI = PTMIN(IIND)
       ZTREF = PDTREF(IIND)
       IF (LNEIGE) THEN
-        ZDELTA1=MAX(_ZERO_,SIGN(_ONE_,RTT-ZTMINI))
-        ZDELTA2=MAX(_ZERO_,SIGN(_ONE_,RTT-ZTREF))
+        ZDELTA1=MAX(0.0_JPRB,SIGN(1.0_JPRB,RTT-ZTMINI))
+        ZDELTA2=MAX(0.0_JPRB,SIGN(1.0_JPRB,RTT-ZTREF))
       ELSE
-        ZDELTA1=_ZERO_
-        ZDELTA2=_ZERO_
+        ZDELTA1=0.0_JPRB
+        ZDELTA2=0.0_JPRB
       ENDIF
 
       ZREEQ(IIND)=ZRQOLD(IIND) + FOEW(ZTMINI,ZDELTA1) /&
-       &FOEW(ZTREF,ZDELTA2) * PDQREF(IIND)
+       & FOEW(ZTREF,ZDELTA2) * PDQREF(IIND)  
     ENDIF
 
 !*            LIMIT VALUES
 
-    ZREEQ(IIND)=MAX(_ZERO_,MIN(ZREEQ(IIND),ZQSAT))
+    ZREEQ(IIND)=MAX(0.0_JPRB,MIN(ZREEQ(IIND),ZQSAT))
   ENDDO
 
 ENDDO
@@ -148,5 +151,5 @@ ENDDO
 CALL REESPE(1,1,PFQDAT,ZREEQ)
 
 !     ------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUSPQLIMDM',1,ZHOOK_HANDLE)
 END SUBROUTINE SUSPQLIMDM

@@ -57,52 +57,51 @@ SUBROUTINE SUPHY1(KULOUT)
 !        Modified by E. Bazile   : 00-12-12 Default value for soil freezing.
 !        Modified by E. Bazile   : 02-10-29 Defaults for the snow scheme LVGSN.
 !        Modified by F. Bouyssel : 03-10-09 RZHZ0M,RZHZ0G replace RZHMER,RZHGLA.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCST   , ONLY : RPI      ,RDAY     ,RG       ,RCS
 USE YOMDPHY  , ONLY : NCSS     ,NVCLIV
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMPHY1  , ONLY : GF3      ,GF4      ,TREF4    ,RCTVEG   ,&
-            &RGL      ,SODELX   ,GCZ0H    ,ALBGLA   ,ALBMAX   ,&
-            &ALBMER   ,ALBMIN   ,ALCRIN   ,ALRCN1   ,ALRCN2   ,&
-            &EA       ,EC2REF   ,EMCRIN   ,EMMGLA   ,EMMMER   ,&
-            &EWFC     ,EWWILT   ,GA       ,GC1      ,GC1S1    ,&
-            &GC1S2    ,GC1S3    ,GC1S4    ,GC1Y1    ,GTSVAP   ,&
-            &GVEGMX   ,GLAIMX   ,GNEIMX   ,GWPIMX   ,GCGEL    ,&
-            &GC2      ,GC2REF   ,GC3      ,GC31     ,GC32     ,&
-            &GCONV    ,GF1      ,GWFC     ,GWLEX    ,GWLMX    ,&
-            &GWWILT   ,G1B      ,G1CGSAT  ,G1C1SAT  ,G1P      ,&
-            &G1WSAT   ,G2B      ,G2CGSAT  ,G2C1SAT  ,G2P      ,&
-            &G2WSAT   ,G3CGSAT  ,GSNC1    ,GSNC2    ,HSOL     ,&
-            &HSOLIWR  ,HSOLIT0  ,OMTPRO   ,OMWPRO   ,RC1MAX   ,&
-            &RCTGLA   ,RCGMAX   ,RD1      ,RD2GLA   ,RD2MER   ,&
-            &RHOMAX   ,RHOMIN   ,RSMAX    ,RTINER   ,RZ0GLA   ,&
-            &RZ0MER   ,RZHZ0G   ,RZHZ0M   ,TMERGL   ,TOEXP    ,&
-            &TOLIN    ,WCRIN    ,WCRINC   ,WCRING   ,WNEW     ,&
-            &WPMX     ,WSMX     ,XCRINR   ,XCRINV   ,LIMC     ,&
-            &LIMW     ,LC1VAP   ,NTVGLA   ,NTVMER   ,GCGELS   ,&
-            &GVEGMXS  ,GLAIMXS  ,GNEIMXS  ,ALB1     ,ALB2     ,&
-            &RLAIMX   ,RLAI
+ & RGL      ,SODELX   ,GCZ0H    ,ALBGLA   ,ALBMAX   ,&
+ & ALBMER   ,ALBMIN   ,ALCRIN   ,ALRCN1   ,ALRCN2   ,&
+ & EA       ,EC2REF   ,EMCRIN   ,EMMGLA   ,EMMMER   ,&
+ & EWFC     ,EWWILT   ,GA       ,GC1      ,GC1S1    ,&
+ & GC1S2    ,GC1S3    ,GC1S4    ,GC1Y1    ,GTSVAP   ,&
+ & GVEGMX   ,GLAIMX   ,GNEIMX   ,GWPIMX   ,GCGEL    ,&
+ & GC2      ,GC2REF   ,GC3      ,GC31     ,GC32     ,&
+ & GCONV    ,GF1      ,GWFC     ,GWLEX    ,GWLMX    ,&
+ & GWWILT   ,G1B      ,G1CGSAT  ,G1C1SAT  ,G1P      ,&
+ & G1WSAT   ,G2B      ,G2CGSAT  ,G2C1SAT  ,G2P      ,&
+ & G2WSAT   ,G3CGSAT  ,GSNC1    ,GSNC2    ,HSOL     ,&
+ & HSOLIWR  ,HSOLIT0  ,OMTPRO   ,OMWPRO   ,RC1MAX   ,&
+ & RCTGLA   ,RCGMAX   ,RD1      ,RD2GLA   ,RD2MER   ,&
+ & RHOMAX   ,RHOMIN   ,RSMAX    ,RTINER   ,RZ0GLA   ,&
+ & RZ0MER   ,RZHZ0G   ,RZHZ0M   ,TMERGL   ,TOEXP    ,&
+ & TOLIN    ,WCRIN    ,WCRINC   ,WCRING   ,WNEW     ,&
+ & WPMX     ,WSMX     ,XCRINR   ,XCRINV   ,LIMC     ,&
+ & LIMW     ,LC1VAP   ,NTVGLA   ,NTVMER   ,GCGELS   ,&
+ & GVEGMXS  ,GLAIMXS  ,GNEIMXS  ,ALB1     ,ALB2     ,&
+ & RLAIMX   ,RLAI  
 USE YOMVDOZ  , ONLY : VDHJS    ,VDHJH    ,VDHNS    ,VDHNH    ,&
-            &VDPJS    ,VDPJH    ,VDPNS    ,VDPNH    ,VDEJS    ,&
-            &VDEJH    ,VDENS    ,VDENH    ,VDAJS    ,VDAJH    ,&
-            &VDANS    ,VDANH    ,VDNJS    ,VDNJH    ,VDNNS    ,&
-            &VDNNH    ,VOZNJ    ,VOZHS    ,LRDIFOZ  ,LRDEPOZ
-
+ & VDPJS    ,VDPJH    ,VDPNS    ,VDPNH    ,VDEJS    ,&
+ & VDEJH    ,VDENS    ,VDENH    ,VDAJS    ,VDAJH    ,&
+ & VDANS    ,VDANH    ,VDNJS    ,VDNJH    ,VDNNS    ,&
+ & VDNNH    ,VOZNJ    ,VOZHS    ,LRDIFOZ  ,LRDEPOZ  
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+INTEGER(KIND=JPIM) :: IVEG, J
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KULOUT
-
-
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IVEG, J
+#include "abor1.intfb.h"
+#include "posnam.intfb.h"
 
 #include "namphy1.h"
 #include "namvdoz.h"
@@ -111,10 +110,10 @@ INTEGER_M :: IVEG, J
 !*       1.    Set default values.
 !              -------------------
 
-
 !        1.1 Set implicit default values
 
 !  Snow , Sea-Ice
+IF (LHOOK) CALL DR_HOOK('SUPHY1',0,ZHOOK_HANDLE)
 ALCRIN=0.7_JPRB
 ALRCN1=1.E-03_JPRB
 ALRCN2=2.5E-03_JPRB
@@ -132,8 +131,8 @@ EMMGLA=.97_JPRB
 EMMMER=.96_JPRB
 RZ0GLA=.001_JPRB
 RZ0MER=.001_JPRB
-RZHZ0G=_ONE_
-RZHZ0M=_ONE_
+RZHZ0G=1.0_JPRB
+RZHZ0M=1.0_JPRB
 !  Usual - soil
 HSOL=1.0E-05_JPRB
 HSOLIT0=0.35_JPRB
@@ -141,9 +140,9 @@ HSOLIWR=6._JPRB
 RTINER=5._JPRB
 WPMX=100._JPRB
 WSMX=20._JPRB
-SODELX(0)=_ONE_/SQRT(_ONE_+_TWO_*RPI)
+SODELX(0)=1.0_JPRB/SQRT(1.0_JPRB+2.0_JPRB*RPI)
 DO J=1,9
-  SODELX(J)=SODELX(J-1)*_TWO_*RPI
+  SODELX(J)=SODELX(J-1)*2.0_JPRB*RPI
 ENDDO
 !  Relaxation
 OMTPRO=0._JPRB
@@ -184,11 +183,11 @@ LIMC=.TRUE.
 LIMW=.TRUE.
 !  ISBA - vegetation
 GF1=0.55_JPRB
-GWLEX=_TWO_/3._JPRB
+GWLEX=2.0_JPRB/3._JPRB
 GWLMX=0.2_JPRB
 RSMAX=5000._JPRB
 DO J=1,18
-  GF3(J)=_ZERO_
+  GF3(J)=0.0_JPRB
   GF4(J)=0.0016_JPRB
   RCTVEG(J)=0.8E-5_JPRB
   RGL(J)=100._JPRB
@@ -223,7 +222,7 @@ TOLIN=0.008_JPRB/86400._JPRB
 WCRINC=70._JPRB
 WCRING=10._JPRB
 WNEW=10._JPRB
-XCRINR=_ONE_/RG
+XCRINR=1.0_JPRB/RG
 XCRINV=10000._JPRB
 GSNC1=RPI/(2.22_JPRB*RCS*RDAY*1000._JPRB)
 GSNC2=2.885_JPRB
@@ -250,7 +249,7 @@ GNEIMXS=1.8_JPRB
 LRDIFOZ=.FALSE.
 LRDEPOZ=.FALSE.
 VOZNJ=1._JPRB
-VOZHS=_ONE_/86400._JPRB
+VOZHS=1.0_JPRB/86400._JPRB
 DO J=1,99
   VDHJS(J)=-999._JPRB
   VDHJH(J)=-999._JPRB
@@ -281,7 +280,6 @@ RLAI=3._JPRB
 
 !        1.2 Modify default values according to LECMWF
 
-
 IF (LECMWF) THEN
 ELSE
 ENDIF
@@ -296,15 +294,14 @@ READ(NULNAM,NAMPHY1)
 CALL POSNAM(NULNAM,'NAMVDOZ')
 READ(NULNAM,NAMVDOZ)
 
-
 !        2.5   Check consistency
 !              -----------------
 IF (GC1Y1 > 60._JPRB) THEN
   CALL ABOR1 ('GC1Y1 FOR C1-VAPOUR PHASE IS BIGGER THAN 60.')
 ENDIF
 
-IF ((NVCLIV < 8).AND.(RZHZ0M /= _ONE_)) THEN
-  CALL ABOR1('NVCLIV<8 IMPLIES RZHZ0M=_ONE_ !...')
+IF ((NVCLIV < 8).AND.(RZHZ0M /= 1.0_JPRB)) THEN
+  CALL ABOR1('NVCLIV<8 IMPLIES RZHZ0M=1.0_JPRB !...')
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -315,86 +312,86 @@ ENDIF
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOMPHY1 '')')
 
 WRITE(UNIT=KULOUT,FMT='(&
-    &'' ALCRIN ='',E10.4,'' ALRCN1 ='',E10.4,'' ALRCN2 ='',E10.4 &
-   &,'' EMCRIN ='',E10.4,'' WCRIN ='',E10.4,'' TMERGL ='',E10.4)')&
- &ALCRIN,ALRCN1,ALRCN2,EMCRIN,WCRIN,TMERGL
+ & '' ALCRIN ='',E10.4,'' ALRCN1 ='',E10.4,'' ALRCN2 ='',E10.4 &
+ & ,'' EMCRIN ='',E10.4,'' WCRIN ='',E10.4,'' TMERGL ='',E10.4)')&
+ & ALCRIN,ALRCN1,ALRCN2,EMCRIN,WCRIN,TMERGL  
 
 WRITE(UNIT=KULOUT,FMT='(&
-    &'' NTVMER ='',I3,'' NTVGLA ='',I3 &
-   &,'' RD2MER ='',E10.4,'' ALBMER='',E10.4,'' EMMMER ='',E10.4,/&
-   &,'' RD2GLA ='',E10.4,'' ALBGLA='',E10.4,'' EMMGLA ='',E10.4,/&
-   &,'' RZ0MER ='',E10.4,'' RZHZ0M='',E10.4 &
-   &,'' RZ0GLA ='',E10.4,'' RZHZ0G='',E10.4)')&
- &NTVMER,NTVGLA,RD2MER,ALBMER,EMMMER &
-&,RD2GLA,ALBGLA,EMMGLA,RZ0MER,RZHZ0M,RZ0GLA,RZHZ0G
+ & '' NTVMER ='',I3,'' NTVGLA ='',I3 &
+ & ,'' RD2MER ='',E10.4,'' ALBMER='',E10.4,'' EMMMER ='',E10.4,/&
+ & ,'' RD2GLA ='',E10.4,'' ALBGLA='',E10.4,'' EMMGLA ='',E10.4,/&
+ & ,'' RZ0MER ='',E10.4,'' RZHZ0M='',E10.4 &
+ & ,'' RZ0GLA ='',E10.4,'' RZHZ0G='',E10.4)')&
+ & NTVMER,NTVGLA,RD2MER,ALBMER,EMMMER &
+ & ,RD2GLA,ALBGLA,EMMGLA,RZ0MER,RZHZ0M,RZ0GLA,RZHZ0G  
 
 WRITE(UNIT=KULOUT,FMT='(&
-    &'' RTINER ='',E10.4,'' HSOL ='',E10.4,'' HSOLIT0 ='',E10.4 &
-   &,'' HSOLIWR ='',E10.4,'' WPMX ='',E10.4 &
-   &,'' WSMX ='',E10.4,'' OMTPRO ='',E10.4,'' OMWPRO ='',E10.4)')&
- &RTINER,HSOL,HSOLIT0,HSOLIWR,WPMX,WSMX,OMTPRO,OMWPRO
+ & '' RTINER ='',E10.4,'' HSOL ='',E10.4,'' HSOLIT0 ='',E10.4 &
+ & ,'' HSOLIWR ='',E10.4,'' WPMX ='',E10.4 &
+ & ,'' WSMX ='',E10.4,'' OMTPRO ='',E10.4,'' OMWPRO ='',E10.4)')&
+ & RTINER,HSOL,HSOLIT0,HSOLIWR,WPMX,WSMX,OMTPRO,OMWPRO  
 
 WRITE(UNIT=KULOUT,FMT='(&
-    &'' EA ='',E10.4,'' GA ='',E10.4,'' G1B ='',E10.4 &
-   &,'' G2B ='',E10.4,'' G1P ='',E10.4,'' G2P = '',E10.4,/&
-   &,'' GC1 ='',E10.4,'' GC2 ='',E10.4,'' GC3 ='',E10.4 &
-   &,'' GCONV ='',E10.4)')&
- &EA,GA,G1B,G2B,G1P,G2P,GC1,GC2,GC3,GCONV
+ & '' EA ='',E10.4,'' GA ='',E10.4,'' G1B ='',E10.4 &
+ & ,'' G2B ='',E10.4,'' G1P ='',E10.4,'' G2P = '',E10.4,/&
+ & ,'' GC1 ='',E10.4,'' GC2 ='',E10.4,'' GC3 ='',E10.4 &
+ & ,'' GCONV ='',E10.4)')&
+ & EA,GA,G1B,G2B,G1P,G2P,GC1,GC2,GC3,GCONV  
 
 WRITE(UNIT=KULOUT,FMT='(&
-    &'' G1WSAT ='',E10.4,'' G2WSAT ='',E10.4,'' EWFC ='',E10.4 &
-   &,'' GWFC ='',E10.4,/,'' EWWILT ='',E10.4,'' GWWILT ='',E10.4 &
-   &,'' EC2REF ='',E10.4,'' GC2REF ='',E10.4,/&
-   &,'' G1CGSAT ='',E10.4,'' G2CGSAT ='',E10.4,'' G3CGSAT =''&
-   &,E10.4,'' G1C1SAT ='',E10.4,'' G2C1SAT ='',E10.4)')&
- &G1WSAT,G2WSAT,EWFC,GWFC,EWWILT,GWWILT,EC2REF,GC2REF,&
- &G1CGSAT,G2CGSAT,G3CGSAT,G1C1SAT,G2C1SAT
+ & '' G1WSAT ='',E10.4,'' G2WSAT ='',E10.4,'' EWFC ='',E10.4 &
+ & ,'' GWFC ='',E10.4,/,'' EWWILT ='',E10.4,'' GWWILT ='',E10.4 &
+ & ,'' EC2REF ='',E10.4,'' GC2REF ='',E10.4,/&
+ & ,'' G1CGSAT ='',E10.4,'' G2CGSAT ='',E10.4,'' G3CGSAT =''&
+ & ,E10.4,'' G1C1SAT ='',E10.4,'' G2C1SAT ='',E10.4)')&
+ & G1WSAT,G2WSAT,EWFC,GWFC,EWWILT,GWWILT,EC2REF,GC2REF,&
+ & G1CGSAT,G2CGSAT,G3CGSAT,G1C1SAT,G2C1SAT  
 
 WRITE(UNIT=KULOUT,FMT='(&
-    &'' RD1 ='',E10.4,'' RC1MAX ='',E10.4,'' RCTGLA ='',E10.4 &
-   &,'' RCGMAX ='',E10.4,''  LIMC ='',L2,'' LIMW ='',L2)')&
- &RD1,RC1MAX,RCTGLA,RCGMAX,LIMC,LIMW
+ & '' RD1 ='',E10.4,'' RC1MAX ='',E10.4,'' RCTGLA ='',E10.4 &
+ & ,'' RCGMAX ='',E10.4,''  LIMC ='',L2,'' LIMW ='',L2)')&
+ & RD1,RC1MAX,RCTGLA,RCGMAX,LIMC,LIMW  
 
 WRITE(UNIT=KULOUT,FMT='(&
-    &'' GC1S1 ='',E10.4,'' GC1S2 ='',E10.4,'' GC1S3 ='',E10.4 &
-   &,'' GC1S4 ='',E10.4,''  GC1Y1 ='',E10.4,'' LC1VAP ='',L2 &
-   &,'' GTSVAP ='',E10.4)')&
- &GC1S1,GC1S2,GC1S3,GC1S4,GC1Y1,LC1VAP,GTSVAP
+ & '' GC1S1 ='',E10.4,'' GC1S2 ='',E10.4,'' GC1S3 ='',E10.4 &
+ & ,'' GC1S4 ='',E10.4,''  GC1Y1 ='',E10.4,'' LC1VAP ='',L2 &
+ & ,'' GTSVAP ='',E10.4)')&
+ & GC1S1,GC1S2,GC1S3,GC1S4,GC1Y1,LC1VAP,GTSVAP  
 
 WRITE(UNIT=KULOUT,FMT='(&
-    &'' GCGEL ='',E10.4,'' GVEGMX ='',E10.4,'' GLAIMX ='',E10.4 &
-   &,'' GWPIMX ='',E10.4,'' GNEIMX  ='',E10.4)')&
- &GCGEL,GVEGMX,GLAIMX,GWPIMX,GNEIMX
+ & '' GCGEL ='',E10.4,'' GVEGMX ='',E10.4,'' GLAIMX ='',E10.4 &
+ & ,'' GWPIMX ='',E10.4,'' GNEIMX  ='',E10.4)')&
+ & GCGEL,GVEGMX,GLAIMX,GWPIMX,GNEIMX  
 
 WRITE(UNIT=KULOUT,FMT='(&
-    &'' GCGELS  ='',E10.4,'' GVEGMXS ='',E10.4 &
-   &,'' GLAIMXS ='',E10.4,'' GNEIMXS ='',E10.4)')&
- &GCGELS,GVEGMXS,GLAIMXS,GNEIMXS
+ & '' GCGELS  ='',E10.4,'' GVEGMXS ='',E10.4 &
+ & ,'' GLAIMXS ='',E10.4,'' GNEIMXS ='',E10.4)')&
+ & GCGELS,GVEGMXS,GLAIMXS,GNEIMXS  
 
 WRITE(UNIT=KULOUT,FMT='(&
-    &'' ALB1  ='',E10.4,'' ALB2 ='',E10.4 &
-   &,'' RLAIMX ='',E10.4,'' RLAI ='',E10.4)')&
- &ALB1,ALB2,RLAIMX,RLAI
+ & '' ALB1  ='',E10.4,'' ALB2 ='',E10.4 &
+ & ,'' RLAIMX ='',E10.4,'' RLAI ='',E10.4)')&
+ & ALB1,ALB2,RLAIMX,RLAI  
 
 WRITE(UNIT=KULOUT,FMT='('' GCZ0H ='',/,4(1X,4E11.4,/))')GCZ0H
 
 WRITE(UNIT=KULOUT,FMT='(&
-    &'' GF1 ='',E10.4,'' GWLEX ='',E10.4,'' GWLMX ='',E10.4 &
-   &,'' RSMAX ='',E10.4,/&
-   &,'' GF3 ='',/,2(1X,9E11.4,/),'' GF4 ='',/,2(1X,9E11.4,/)&
-   &,'' RCTVEG ='',/,2(1X,9E11.4,/),'' RGL ='',/,2(1X,9E11.4,/)&
-   &,'' TREF4 ='',/,2(1X,9E11.4,/))')&
- &GF1,GWLEX,GWLMX,RSMAX,GF3,GF4,RCTVEG,RGL,TREF4
+ & '' GF1 ='',E10.4,'' GWLEX ='',E10.4,'' GWLMX ='',E10.4 &
+ & ,'' RSMAX ='',E10.4,/&
+ & ,'' GF3 ='',/,2(1X,9E11.4,/),'' GF4 ='',/,2(1X,9E11.4,/)&
+ & ,'' RCTVEG ='',/,2(1X,9E11.4,/),'' RGL ='',/,2(1X,9E11.4,/)&
+ & ,'' TREF4 ='',/,2(1X,9E11.4,/))')&
+ & GF1,GWLEX,GWLMX,RSMAX,GF3,GF4,RCTVEG,RGL,TREF4  
 
 WRITE(UNIT=KULOUT,FMT='(&
-      &'' ALBMAX = '',E10.4,'' ALBMIN = '',E10.4 &
-     &,'' RHOMAX = '',E10.4,'' RHOMIN = '',E10.4,/&
-     &,'' TOEXP = '',E10.4,'' TOLIN = '',E10.4 &
-     &,'' WCRINC = '',E10.4,'' WCRING = '',E10.4,/&
-     &,'' WNEW = '',E10.4 &
-     &,'' XCRINR = '',E10.4,'' XCRINV = '',E10.4)')&
- &ALBMAX,ALBMIN,RHOMAX,RHOMIN,TOEXP,TOLIN,WCRINC,WCRING,WNEW,&
- &XCRINR,XCRINV
+ & '' ALBMAX = '',E10.4,'' ALBMIN = '',E10.4 &
+ & ,'' RHOMAX = '',E10.4,'' RHOMIN = '',E10.4,/&
+ & ,'' TOEXP = '',E10.4,'' TOLIN = '',E10.4 &
+ & ,'' WCRINC = '',E10.4,'' WCRING = '',E10.4,/&
+ & ,'' WNEW = '',E10.4 &
+ & ,'' XCRINR = '',E10.4,'' XCRINV = '',E10.4)')&
+ & ALBMAX,ALBMIN,RHOMAX,RHOMIN,TOEXP,TOLIN,WCRINC,WCRING,WNEW,&
+ & XCRINR,XCRINV  
 
 WRITE(UNIT=KULOUT,FMT='('' SODELX = ''/5E11.4/5E11.4)') SODELX
 IF(NCSS > 9)  CALL ABOR1(' TOO MANY SOIL LAYERS !')
@@ -407,40 +404,40 @@ IF (LRDIFOZ.AND.LRDEPOZ) THEN
   WRITE(UNIT=KULOUT,FMT='('' VOZNJ ='',F10.5,'' VOZHS ='',F10.5)')VOZNJ,VOZHS
   DO IVEG=1,99
     IF((VDHJS(IVEG) /= -999._JPRB).OR.(VDHJH(IVEG) /= -999._JPRB).OR.&
-     &(VDHNS(IVEG) /= -999._JPRB).OR.(VDHNH(IVEG) /= -999._JPRB).OR.&
-     &(VDPJS(IVEG) /= -999._JPRB).OR.(VDPJH(IVEG) /= -999._JPRB).OR.&
-     &(VDPNS(IVEG) /= -999._JPRB).OR.(VDPNH(IVEG) /= -999._JPRB).OR.&
-     &(VDEJS(IVEG) /= -999._JPRB).OR.(VDEJH(IVEG) /= -999._JPRB).OR.&
-     &(VDENS(IVEG) /= -999._JPRB).OR.(VDENH(IVEG) /= -999._JPRB).OR.&
-     &(VDAJS(IVEG) /= -999._JPRB).OR.(VDAJH(IVEG) /= -999._JPRB).OR.&
-     &(VDANS(IVEG) /= -999._JPRB).OR.(VDANH(IVEG) /= -999._JPRB).OR.&
-     &(VDNJS(IVEG) /= -999._JPRB).OR.(VDNJH(IVEG) /= -999._JPRB).OR.&
-     &(VDNNS(IVEG) /= -999._JPRB).OR.(VDNNH(IVEG) /= -999._JPRB))THEN
+       & (VDHNS(IVEG) /= -999._JPRB).OR.(VDHNH(IVEG) /= -999._JPRB).OR.&
+       & (VDPJS(IVEG) /= -999._JPRB).OR.(VDPJH(IVEG) /= -999._JPRB).OR.&
+       & (VDPNS(IVEG) /= -999._JPRB).OR.(VDPNH(IVEG) /= -999._JPRB).OR.&
+       & (VDEJS(IVEG) /= -999._JPRB).OR.(VDEJH(IVEG) /= -999._JPRB).OR.&
+       & (VDENS(IVEG) /= -999._JPRB).OR.(VDENH(IVEG) /= -999._JPRB).OR.&
+       & (VDAJS(IVEG) /= -999._JPRB).OR.(VDAJH(IVEG) /= -999._JPRB).OR.&
+       & (VDANS(IVEG) /= -999._JPRB).OR.(VDANH(IVEG) /= -999._JPRB).OR.&
+       & (VDNJS(IVEG) /= -999._JPRB).OR.(VDNJH(IVEG) /= -999._JPRB).OR.&
+       & (VDNNS(IVEG) /= -999._JPRB).OR.(VDNNH(IVEG) /= -999._JPRB))THEN  
       WRITE(UNIT=KULOUT,FMT='('' IVEJ ='',I2 &
-       &,'' VDHJS ='',E9.3,'' VDHJH ='',E9.3,'' VDHNS ='',E9.3 &
-       &,'' VDHNH ='',E9.3)')&
-       &IVEG,VDHJS(IVEG),VDHJH(IVEG),VDHNS(IVEG),VDHNH(IVEG)
+       & ,'' VDHJS ='',E9.3,'' VDHJH ='',E9.3,'' VDHNS ='',E9.3 &
+       & ,'' VDHNH ='',E9.3)')&
+       & IVEG,VDHJS(IVEG),VDHJH(IVEG),VDHNS(IVEG),VDHNH(IVEG)  
       WRITE(UNIT=KULOUT,FMT='('' IVEJ ='',I2 &
-       &,'' VDPJS ='',E9.3,'' VDPJH ='',E9.3,'' VDPNS ='',E9.3 &
-       &,'' VDPNH ='',E9.3)')&
-       &IVEG,VDPJS(IVEG),VDPJH(IVEG),VDPNS(IVEG),VDPNH(IVEG)
+       & ,'' VDPJS ='',E9.3,'' VDPJH ='',E9.3,'' VDPNS ='',E9.3 &
+       & ,'' VDPNH ='',E9.3)')&
+       & IVEG,VDPJS(IVEG),VDPJH(IVEG),VDPNS(IVEG),VDPNH(IVEG)  
       WRITE(UNIT=KULOUT,FMT='('' IVEJ ='',I2 &
-       &,'' VDEJS ='',E9.3,'' VDEJH ='',E9.3,'' VDENS ='',E9.3 &
-       &,'' VDENH ='',E9.3)')&
-       &IVEG,VDEJS(IVEG),VDEJH(IVEG),VDENS(IVEG),VDENH(IVEG)
+       & ,'' VDEJS ='',E9.3,'' VDEJH ='',E9.3,'' VDENS ='',E9.3 &
+       & ,'' VDENH ='',E9.3)')&
+       & IVEG,VDEJS(IVEG),VDEJH(IVEG),VDENS(IVEG),VDENH(IVEG)  
       WRITE(UNIT=KULOUT,FMT='('' IVEJ ='',I2 &
-       &,'' VDAJS ='',E9.3,'' VDAJH ='',E9.3,'' VDANS ='',E9.3 &
-       &,'' VDANH ='',E9.3)')&
-       &IVEG,VDAJS(IVEG),VDAJH(IVEG),VDANS(IVEG),VDANH(IVEG)
+       & ,'' VDAJS ='',E9.3,'' VDAJH ='',E9.3,'' VDANS ='',E9.3 &
+       & ,'' VDANH ='',E9.3)')&
+       & IVEG,VDAJS(IVEG),VDAJH(IVEG),VDANS(IVEG),VDANH(IVEG)  
       WRITE(UNIT=KULOUT,FMT='('' IVEJ ='',I2 &
-       &,'' VDNJS ='',E9.3,'' VDNJH ='',E9.3,'' VDNNS ='',E9.3 &
-       &,'' VDNNH ='',E9.3)')&
-       &IVEG,VDNJS(IVEG),VDNJH(IVEG),VDNNS(IVEG),VDNNH(IVEG)
+       & ,'' VDNJS ='',E9.3,'' VDNJH ='',E9.3,'' VDNNS ='',E9.3 &
+       & ,'' VDNNH ='',E9.3)')&
+       & IVEG,VDNJS(IVEG),VDNJH(IVEG),VDNNS(IVEG),VDNNH(IVEG)  
     ENDIF
   ENDDO
 ENDIF
 !*
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUPHY1',1,ZHOOK_HANDLE)
 END SUBROUTINE SUPHY1

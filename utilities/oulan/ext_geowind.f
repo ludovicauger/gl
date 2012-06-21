@@ -85,12 +85,22 @@
       CL_WHERE(1:22) = ' AND LLTBUFR_VAL IN ('''
       ID = 22
       DO J=1,MNBSATSEL(N_GEOWIND)
-        WRITE (CL_WHERE(ID+1:ID+3),'(I3)') MNOSATSEL(N_GEOWIND,J)
-        IF ( J.LT.MNBSATSEL(N_GEOWIND) ) THEN
-          CL_WHERE(ID+4:ID+6) = ''','''
-          ID = ID + 6
+        IF ( MNOSATSEL(N_GEOWIND,J).GE.100 ) THEN
+          WRITE (CL_WHERE(ID+1:ID+3),'(I3)') MNOSATSEL(N_GEOWIND,J)
+          IF ( J.LT.MNBSATSEL(N_GEOWIND) ) THEN
+            CL_WHERE(ID+4:ID+6) = ''','''
+            ID = ID + 6
+          ELSE
+            CL_WHERE(ID+4:ID+5) = ''')'
+          ENDIF
         ELSE
-          CL_WHERE(ID+4:ID+5) = ''')'
+          WRITE (CL_WHERE(ID+1:ID+2),'(I2)') MNOSATSEL(N_GEOWIND,J)
+          IF ( J.LT.MNBSATSEL(N_GEOWIND) ) THEN
+            CL_WHERE(ID+3:ID+5) = ''','''
+            ID = ID + 5
+          ELSE
+            CL_WHERE(ID+3:ID+4) = ''')'
+          ENDIF
         ENDIF
       ENDDO
 
@@ -118,14 +128,24 @@
       PRINT *,' Extraction des ',CDTYPM
       PRINT *,' '
 
-      CALL RDLLTDOMAINDECOD( CL_TYPE_MESS , CL_VERS_MESS , CL_MIN_DATE ,
-     &                       CL_MAX_DATE , CL_AUTORISATION ,
-     &                       CL_LAST_ARRIVED , I_PAS_DE_TPS ,
-     &                       CL_NULL , I_NB_PARAM , Z_DONNEES ,
-     &                       CL_DONNEES , CL_NULL , I_TYPE_SORTIE ,
-     &                       I_NB_MESS , DL_MIN_LAT , DL_MAX_LAT ,
-     &                       DL_MIN_LON , DL_MAX_LON , CL_NULL ,
-     &                       I_NBRE_STAT , I_CODE_RETOUR_EXT )
+!     CALL RDLLTDOMAINDECOD( CL_TYPE_MESS , CL_VERS_MESS , CL_MIN_DATE ,
+!    &                       CL_MAX_DATE , CL_AUTORISATION ,
+!    &                       CL_LAST_ARRIVED , I_PAS_DE_TPS ,
+!    &                       CL_NULL , I_NB_PARAM , Z_DONNEES ,
+!    &                       CL_DONNEES , CL_NULL , I_TYPE_SORTIE ,
+!    &                       I_NB_MESS , DL_MIN_LAT , DL_MAX_LAT ,
+!    &                       DL_MIN_LON , DL_MAX_LON , CL_NULL ,
+!    &                       I_NBRE_STAT , I_CODE_RETOUR_EXT )
+
+      CALL RDLLTDOMCLAUSE( CL_TYPE_MESS , CL_VERS_MESS , CL_MIN_DATE ,
+     &                     CL_MAX_DATE , CL_AUTORISATION ,
+     &                     CL_LAST_ARRIVED , I_PAS_DE_TPS ,
+     &                     CL_NULL , I_NB_PARAM , Z_DONNEES ,
+     &                     CL_DONNEES , CL_NULL , I_TYPE_SORTIE ,
+     &                     I_NB_MESS , DL_MIN_LAT , DL_MAX_LAT ,
+     &                     DL_MIN_LON , DL_MAX_LON , CL_NULL ,
+     &                     I_NBRE_STAT , CL_FROM , CL_WHERE ,
+     &                     CL_ORDER , CL_BASE , I_CODE_RETOUR_EXT )
 
       PRINT *,' '
       PRINT *,' Fin de l''extraction '

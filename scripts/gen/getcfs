@@ -1,5 +1,5 @@
 :
-#getcfs         version:  930101
+#getcfs         version:  20031105
 #=============================================
 #    Script getcfs:                                   
 #    -------------                                    
@@ -55,7 +55,6 @@ if [[  "$info" = "tar" ]] ; then
   tar -xvf inidata
 else
   cpio -icduv < inidata || true
-  vfl_cpio -iduv < inidata || true
 fi
 
 NOSH=`ls ICMSH* | wc -w`
@@ -83,5 +82,5 @@ if [ $NOCL -eq 1 ] ; then
 fi
 
 chmod 664 `dirname $outspec`/ICMCL${EXPVER}INIT \
-          $outupp $outsfc $outspec oldtide || true
+          $outupp $outsfc $outspec || true
 ls -ltr

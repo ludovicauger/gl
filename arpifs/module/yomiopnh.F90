@@ -1,7 +1,6 @@
 MODULE YOMIOPNH
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -15,9 +14,9 @@ SAVE
 ! LTRAJNH   : .T. IF NHS TRAJECTORY IS WRITTEN INTO BUFFER
 !             NEEDED FOR TL AND AD MODELS (TRAJNH AND TRAJIT)
 
-INTEGER_M :: NG3NH95
+INTEGER(KIND=JPIM) :: NG3NH95
 
-LOGICAL LTRAJNH
+LOGICAL :: LTRAJNH
 
 !     ------------------------------------------------------------------
 END MODULE YOMIOPNH

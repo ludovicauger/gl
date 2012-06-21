@@ -1,6 +1,7 @@
 SUBROUTINE sort_prepare_odb(log_io, LDtransform)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !== This routine assumes that ROBHDR & MOBHDR are present
 
@@ -8,8 +9,8 @@ USE yomdb
 USE YOMPARALLEL, ONLY : MYPROC
 USE PARCONST , ONLY : ONE_MILLION
 USE YOMKEYS  , ONLY : JP_KEY_LAT,JP_KEY_LON,JP_KEY_SEQNO,&
-            &JP_KEY_TIME,JP_KEY_OBSTYPE,JP_KEY_OBS_SUBTYPE,&
-            &JP_KEY_DEST_PROC, JP_KEY_WT
+ & JP_KEY_TIME,JP_KEY_OBSTYPE,JP_KEY_OBS_SUBTYPE,&
+ & JP_KEY_DEST_PROC, JP_KEY_WT 
 USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC
 USE YOMSTDIN , ONLY : TIME_INIT_YYYYMMDD,TIME_INIT_HHMMSS
 USE YOMWT    , ONLY : NWTMETHOD
@@ -17,7 +18,7 @@ USE yomcoctp, only : NSATEM, NSCATT
 USE YOMNUMC, ONLY  : RDEGREE, RADIANS
 IMPLICIT NONE
 
-INTEGER_M, intent(in) :: log_io
+INTEGER(KIND=JPIM), intent(in) :: log_io
 logical,   intent(in) :: LDtransform
 
 ! === END OF INTERFACE BLOCK ===
@@ -26,15 +27,16 @@ INTERFACE
 #include "ref_time.h"
 END INTERFACE
 
-INTEGER_M :: weight
-INTEGER_M :: j, number_of_obs, nbodies1, nbodies2
-INTEGER_M :: iodate, iotime, obs_type, code_type
-INTEGER_M :: latitude, longitude, isensor
-INTEGER_M :: i_reftime, init_ref_time, itmp1, itmp2
-REAL_B    :: rlat, rlon
+INTEGER(KIND=JPIM) :: weight
+INTEGER(KIND=JPIM) :: j, number_of_obs, nbodies1, nbodies2
+INTEGER(KIND=JPIM) :: iodate, iotime, obs_type, code_type
+INTEGER(KIND=JPIM) :: latitude, longitude, isensor
+INTEGER(KIND=JPIM) :: i_reftime, init_ref_time, itmp1, itmp2
+REAL(KIND=JPRB)    :: rlat, rlon
 
 !**   From radians to degrees & degrees to radians
-REAL_B :: RAD2DEG, DEG2RAD, ZARG
+REAL(KIND=JPRB) :: RAD2DEG, DEG2RAD, ZARG
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 DEG2RAD(ZARG) = RADIANS * ZARG
 RAD2DEG(ZARG) = RDEGREE * ZARG
 
@@ -43,6 +45,7 @@ RAD2DEG(ZARG) = RDEGREE * ZARG
 !-----------------------------------------------------------------------
 !**   Get reference time
 
+IF (LHOOK) CALL DR_HOOK('SORT_PREPARE_ODB',0,ZHOOK_HANDLE)
 CALL ref_time(TIME_INIT_YYYYMMDD,TIME_INIT_HHMMSS, init_ref_time)
 
 !-----------------------------------------------------------------------
@@ -128,6 +131,7 @@ do j=1,number_of_obs
   MOBHDR(j,jp_key_lat)  = latitude
   MOBHDR(j,jp_key_lon)  = longitude
 enddo
+IF (LHOOK) CALL DR_HOOK('SORT_PREPARE_ODB',1,ZHOOK_HANDLE)
 
 !call dbg_print('At end', NCOLS_MOBHDR + 2)
 
@@ -137,8 +141,10 @@ contains
 subroutine dbg_print(msg, maxcol)
 implicit none
 character(len=*),intent(in) :: msg
-INTEGER_M, intent(in) :: maxcol
-character(len=80) fmt
+INTEGER(KIND=JPIM), intent(in) :: maxcol
+character(len=80) ::  fmt
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DBG_PRINT',0,ZHOOK_HANDLE)
 write(log_io,*)'Start SORT_PREPARE_ODB(DBG_PRINT) : '//msg
 fmt=' '
 if (maxcol < 10 ) then
@@ -150,6 +156,7 @@ do j=1,number_of_obs
   write(log_io,fmt=fmt) MOBHDR(j,1:maxcol)
 enddo
 write(log_io,*)'End   SORT_PREPARE_ODB(DBG_PRINT)'
+IF (LHOOK) CALL DR_HOOK('DBG_PRINT',1,ZHOOK_HANDLE)
 end subroutine dbg_print
 #endif
 

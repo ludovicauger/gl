@@ -68,38 +68,39 @@ SUBROUTINE BALADS(LDADD,PNOR,KFIELD,KFLSUR,KUMP,KSMAX,KASM0,KSPEC2,PVOR,PZ)
 !                   95-10-12 F.Veerse add KFLSUR dummy argument
 !                   96-03-07 P.Courtier  call BALADSM
 !                   96-04-04 L.Isaksen   Adapted for message passing
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLAP   , ONLY : MYMS
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLSUR 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSMAX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSPEC2 
+LOGICAL           ,INTENT(IN)    :: LDADD 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNOR 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELD 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KUMP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KASM0(0:KSMAX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVOR(KFLSUR,KSPEC2) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PZ(KFLSUR,KSPEC2) 
+REAL(KIND=JPRB) :: ZVOR(2,0:KSMAX),ZZ(2,0:KSMAX)
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFIELD
-INTEGER_M :: KFLSUR
-INTEGER_M :: KSMAX
-INTEGER_M :: KSPEC2
-INTEGER_M :: KUMP
+INTEGER(KIND=JPIM) :: IM, JF, JI, JMLOC, JN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
-LOGICAL LDADD
-REAL_B :: PNOR
-REAL_B :: PVOR(KFLSUR,KSPEC2),PZ(KFLSUR,KSPEC2)
-INTEGER_M :: KASM0(0:KSMAX)
-REAL_B :: ZVOR(2,0:KSMAX),ZZ(2,0:KSMAX)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IM, JF, JI, JMLOC, JN
+#include "baladsm.intfb.h"
 
 !     -----------------------------------------------------------------
 
 !*    1. SOLVE LINEAR BALANCE EQUATION.
 !        ------------------------------
 
+IF (LHOOK) CALL DR_HOOK('BALADS',0,ZHOOK_HANDLE)
 DO JF=1,KFIELD
   DO JMLOC=1,KUMP
     IM=MYMS(JMLOC)
@@ -122,7 +123,7 @@ DO JF=1,KFIELD
       DO JI=1,2
         DO JN=IM,KSMAX
           PZ(JF,KASM0(IM)+(JN-IM)*2+JI-1)=&
-           &PZ(JF,KASM0(IM)+(JN-IM)*2+JI-1)+ZZ(JI,JN)
+           & PZ(JF,KASM0(IM)+(JN-IM)*2+JI-1)+ZZ(JI,JN)  
         ENDDO
       ENDDO
     ELSE
@@ -134,5 +135,5 @@ DO JF=1,KFIELD
     ENDIF
   ENDDO
 ENDDO
-RETURN
+IF (LHOOK) CALL DR_HOOK('BALADS',1,ZHOOK_HANDLE)
 END SUBROUTINE BALADS

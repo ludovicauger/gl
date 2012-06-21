@@ -31,7 +31,7 @@ SUBROUTINE SULIM
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMLIM   , ONLY : NLAT90   ,NLAT20   ,NCENYEAL ,NSTBSID1 ,&
             &NSTBSID2 ,NSTBSID3 ,NSTBSID4 ,NSTBSID5 ,NFLLIMOP ,&
@@ -54,11 +54,11 @@ RLAT90 =   90._JPRB
 NLAT20 = 2000
 RLAT20 =   20._JPRB
 RLON360=  360._JPRB
-RLON0  =    _ZERO_
+RLON0  =    0.0_JPRB
 
 !*          1.2   CONVERGENCE LIMIT
 
-RCONLIM=_ONE_
+RCONLIM=1.0_JPRB
 
 !*          1.3   TIME LIMITS
 

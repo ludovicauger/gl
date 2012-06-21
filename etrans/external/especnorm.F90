@@ -19,7 +19,7 @@ SUBROUTINE ESPECNORM(PSPEC,KVSET,KMASTER,KRESOL,PMET,PNORM)
 !                   first defined resulution (input)
 !     PMET(:)     - metric
 !     PNORM(:)    - Norms (output for processor KMASTER)
-!
+
 !     Method.
 !     -------
 
@@ -33,10 +33,12 @@ SUBROUTINE ESPECNORM(PSPEC,KVSET,KMASTER,KRESOL,PMET,PNORM)
 !     Modifications.
 !     --------------
 !        Original : 00-03-03
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !ifndef INTERFACE
 
@@ -54,26 +56,26 @@ IMPLICIT NONE
 
 ! Declaration of arguments
 
-
-REAL_B    ,OPTIONAL, INTENT(IN)  :: PSPEC(:,:)
-INTEGER_M ,OPTIONAL, INTENT(IN)  :: KVSET(:)
-INTEGER_M ,OPTIONAL, INTENT(IN)  :: KMASTER
-REAL_B    ,OPTIONAL, INTENT(IN)  :: PMET(:)
-REAL_B    ,OPTIONAL, INTENT(OUT) :: PNORM(:)
-INTEGER_M ,OPTIONAL, INTENT(IN)  :: KRESOL
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PSPEC(:,:) 
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KVSET(:) 
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KMASTER 
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KRESOL 
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PMET(:) 
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(OUT)   :: PNORM(:) 
 !ifndef INTERFACE
 
-INTEGER_M :: IMASTER,IFLD,IFLD_G,J
+INTEGER(KIND=JPIM) :: IMASTER,IFLD,IFLD_G,J
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 ! Set current resolution
+IF (LHOOK) CALL DR_HOOK('ESPECNORM',0,ZHOOK_HANDLE)
 CALL ESET_RESOL(KRESOL)
 
 ! Set defaults
 IMASTER = 1
 IFLD    = 0
-
 
 IF(PRESENT(KMASTER)) THEN
   IMASTER = KMASTER
@@ -100,7 +102,7 @@ ENDIF
 IF(NPRTRV >1) THEN
   IF(IFLD > 0 .AND. .NOT. PRESENT(KVSET)) THEN
     WRITE(NERR,*)'NPRTRV >1 AND IFLD > 0 AND NOT PRESENT(KVSET)',&
-                 &NPRTRV,IFLD
+     & NPRTRV,IFLD  
     CALL ABORT_TRANS('ESPECNORM: SPECIFY VERTICAL SPECTRAL DISTRIBUTION!')
   ENDIF
 ENDIF
@@ -125,6 +127,7 @@ IF(IFLD > 0 ) THEN
 ENDIF  
 
 CALL ESPNORM_CTL(PSPEC,IFLD,IFLD_G,KVSET,IMASTER,PMET,PNORM)
+IF (LHOOK) CALL DR_HOOK('ESPECNORM',1,ZHOOK_HANDLE)
 
 !endif INTERFACE
 

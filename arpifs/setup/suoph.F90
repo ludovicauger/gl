@@ -1,26 +1,26 @@
 SUBROUTINE SUOPH
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARDIM   , ONLY : JPMXLE
 USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NFLEVG   ,NSMAX    ,&
-            &NS3D     ,NS2D     ,NTCMAX
+ & NS3D     ,NS2D       
 USE YOMCT0   , ONLY : CNMEXP   ,CFCLASS  ,CTYPE    ,NCONF    ,&
-            &NSTOP    ,LFDBOP   ,LARPEGEF 
+ & NSTOP    ,LFDBOP   ,LARPEGEF   
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCST   , ONLY : RDAY
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMOP    , ONLY : CFNSH    ,CFNTLSH  ,CFNGG    ,CFNISH   ,&
-            &CFNIGG   ,CFNPL    ,CNMCA    ,CFNRF    ,CFNAN    ,&
-            &CFNGR    ,CFNIN    ,CFNFUN   ,CFNSNC   ,CFNIT0   ,&
-            &CFNPT0   ,CFNHWF   ,CFNOPA   ,CFNDEP   ,CFNGSH   ,&
-            &CFNGGG   ,CFNDDH   ,CFPATH   ,CFNBS    ,CFNBGV   ,&
-            &CFNCGL   ,CFNFGI   ,CFNANI   ,CFNFGIG  ,CFNANIG  ,&
-            &CFNSKFY  ,CFNSKFZ  ,CFNTC    ,LINC     ,&
-            &NFDBREF  ,NLPATH   ,MAXFIELD ,CFANS    ,LTIMEP0  ,NCADFORM
-USE YOMGEM   , ONLY : NLOENG   ,NMENTC   ,NMENG    ,VALH     ,&
-            &VBH      ,NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00
+ & CFNIGG   ,CFNPL    ,CNMCA    ,CFNRF    ,CFNAN    ,&
+ & CFNGR    ,CFNIN    ,CFNFUN   ,CFNSNC   ,CFNIT0   ,&
+ & CFNPT0   ,CFNHWF   ,CFNOPA   ,CFNDEP   ,CFNGSH   ,&
+ & CFNGGG   ,CFNDDH   ,CFPATH   ,CFNBS    ,CFNBGV   ,&
+ & CFNCGL   ,CFNFGI   ,CFNANI   ,CFNFGIG  ,CFNANIG  ,&
+ & CFNSKFY  ,CFNSKFZ  ,CFNTC    ,LINC     ,&
+ & NFDBREF  ,NLPATH   ,MAXFIELD ,CFANS    ,LTIMEP0  ,NCADFORM  
+USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,&
+ & VBH      ,NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00  
 USE YOMLEG   , ONLY : RMU
 USE YOMLUN   , ONLY : NULNAM   ,NULERR   ,NULOUT
 USE YOMGRB   , ONLY : NTOTENS  ,NSTREAM
@@ -88,31 +88,34 @@ USE YOM_YGFL , ONLY : YGFL
 !         - removal of LLPOLE, LLPOLE1 and these variables in CALL SUFRAME.
 !        R. El Khatib : 00-06-05 : LTIMEP0
 !        M. Janousek: 01-11-26 : NCADFORM - format of FA file frame
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 !     EXTERNAL INTEGER FUNCTIONS
-INTEGER_M, EXTERNAL :: IINITFDB
-INTEGER_M, EXTERNAL :: IOPENFDB
-INTEGER_M, EXTERNAL :: ISETVALFDB
-
+INTEGER(KIND=JPIM), EXTERNAL :: IINITFDB
+INTEGER(KIND=JPIM), EXTERNAL :: IOPENFDB
+INTEGER(KIND=JPIM), EXTERNAL :: ISETVALFDB
 
 #include "namoph.h"
 
-CHARACTER CLDATE*8,CLTIME*2,CLFDB*4
-INTEGER_M :: ILMO(12)
+CHARACTER :: CLDATE*8,CLTIME*2,CLFDB*4
+INTEGER(KIND=JPIM) :: ILMO(12)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ID1, IDAYINC, IDD, IDMOPL, IIDMOPL, IINBCSP,&
-             &IINBPDG, IINDAT, IINGRIB, IIPUILA, IISTRON, &
-             &IM1, IMM, INBCSP, INBPDG, INGRIB, IPUILA, &
-             &ISECRUN, ISSSSS, ISTAT, ISTRON, IYYYY, IYYYY1
+INTEGER(KIND=JPIM) :: ID1, IDAYINC, IDD, IDMOPL, IINDAT, &
+ & IM1, IMM, INBCSP, INBPDG, INGRIB, IPUILA, &
+ & ISECRUN, ISSSSS, ISTAT, ISTRON, IYYYY, IYYYY1  
 
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLGARD
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
+#include "posnam.intfb.h"
+#include "suarpio.intfb.h"
+#include "suframe.intfb.h"
+#include "updcal.intfb.h"
 
 #include "fcttim.h"
 
@@ -121,10 +124,11 @@ LOGICAL :: LLGARD
 !*       1.    SET FILE NAME FORMATS
 !              ---------------------
 
+IF (LHOOK) CALL DR_HOOK('SUOPH',0,ZHOOK_HANDLE)
 IF(LARPEGEF) THEN
   MAXFIELD=MAX(NS3D+(YGFL%NUMFLDS-YGFL%NUMSPFLDS),NFP3DF)*JPMXLE&
-   &+MAX(NS2D,NFP2DF)  +MAX(NGP,NFPPHY)&
-   &+MAX(NFDCFU,NFPCFU)+MAX(NFDXFU,NFPXFU)
+   & +MAX(NS2D,NFP2DF)  +MAX(NGP,NFPPHY)&
+   & +MAX(NFDCFU,NFPCFU)+MAX(NFDXFU,NFPXFU)  
   CALL SUARPIO(1)
 ENDIF
 
@@ -199,12 +203,10 @@ IF(LARPEGEF) THEN
   CNMCA = 'CADRE.STANDARD  '
   LLGARD = .TRUE.
   CALL SUFRAME(CNMCA,RMUCEN,RLOCEN,RSTRET,NSTTYP,NSMAX,&
-   &NDGLG,NDLON,NLOENG(1),NMENG(1),RMU(1),LLGARD,NFLEVG,&
-   &VP00,VALH,VBH)
-
+   & NDGLG,NDLON,NLOENG(1),NMENG(1),RMU(1),LLGARD,NFLEVG,&
+   & VP00,VALH,VBH)  
 
 ENDIF
-
 
 !     ------------------------------------------------------------------
 
@@ -220,7 +222,6 @@ NCADFORM=0
 
 !        4.2 Modify default values according to LECMWF
 
-
 IF (LECMWF) THEN
 ELSE
 ENDIF
@@ -229,7 +230,7 @@ CALL POSNAM(NULNAM,'NAMOPH')
 READ(NULNAM,NAMOPH)
 
 WRITE(NULOUT,'('' LINC = '',L2,'' CFNHWF = '',A12,'' LTIMEP0 = '',L2)') &
- &LINC, CFNHWF, LTIMEP0
+ & LINC, CFNHWF, LTIMEP0  
 WRITE(NULOUT,'('' NCADFORM = '',I2)') NCADFORM
 
 ! -------------------------------------------------------------------
@@ -294,5 +295,5 @@ ENDIF
 
 ! -------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUOPH',1,ZHOOK_HANDLE)
 END SUBROUTINE SUOPH

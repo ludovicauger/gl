@@ -8,6 +8,7 @@ archive height levels
 %include <qsub.h>
 # QSUB -lt %CPUTIME_ARCH%
 # QSUB -lM %MEM_ARCH%Mb
+# @ user_priority = %PRIORITY%
 #=========================================================================
 ##.AUTHOR  N. Wedi 
 ##.DATE    21/11/98
@@ -35,8 +36,28 @@ elif [ $type = pf ] ; then
   stream=enfo
 elif [ $type = sf ] ; then
   stream=sf
-  iter="iter=3,"
-  diag="diag=1,"
+  iter="iter=$SENSITER,"
+  diag="diag="
+
+  if [[ $SENSTOTALE = true ]] ; then
+    diag=${diag}1
+    if [[ $SENSBMATRIX = true || $SENSFORCE = true ]] ; then
+      diag=${diag}/
+    fi
+  fi
+
+  if [[ $SENSBMATRIX = true ]] ; then
+    diag=${diag}7
+    if [[ $SENSFORCE = true ]] ; then
+      diag=${diag}/
+    fi
+  fi
+
+  if [[ $SENSFORCE = true ]] ; then
+    diag=${diag}9
+  fi
+
+  diag=${diag},
 fi
 
 #========================================================================= 
@@ -62,6 +83,12 @@ shparam="${d2shfields}$extr1/$d3shfields$extr2"
 
 ggparam=`echo $ggparam | sed -e 's/^\///g'`
 shparam=`echo $shparam | sed -e 's/^\///g'`
+
+if [[ $ARCH = rs6000 ]] ; then
+  fdbprefix="$SCHOST"
+else
+  fdbprefix=""
+fi
 
 i=1
 begin=$BRF
@@ -94,7 +121,7 @@ verb,
         level   = ${HEIGHT},
         param   = ${shparam},
         resol   = ${RESOL},
-        fdb_retrieve@database=fdb,
+        fdb_retrieve@database=$fdbprefix fdb,
         archive@disp    = old,
         pass    = "${USER}xxx"
 verb,
@@ -110,7 +137,7 @@ verb,
         date    = ${inidate},
         level   = ${HEIGHT},
         param   = ${ggparam},
-        fdb_retrieve@database=fdb,
+        fdb_retrieve@database=$fdbprefix fdb,
         archive@disp    = old,
         pass    = "${USER}xxx"
 

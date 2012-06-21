@@ -26,11 +26,12 @@ subroutine sqrtfe
 !   Modifications.
 !   --------------
 !      Original   98-06-23
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NPROMA
 USE YOMGEM   , ONLY : NGPTOT
@@ -41,12 +42,10 @@ USE YOMFCEB  , ONLY : FCEBUF
 
 IMPLICIT NONE
 
-! * LOCAL REAL ARRAYS:
-REAL_B :: zfce(NPROMA,NOFCEF)
+REAL(KIND=JPRB) :: zfce(NPROMA,NOFCEF)
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: iendc, ipct, istc, jk, jkglo,jf
-
+INTEGER(KIND=JPIM) :: iendc, ipct, istc, jk, jkglo,jf
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "sc2rdg.h"
@@ -55,6 +54,7 @@ END INTERFACE
 
 !-----------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SQRTFE',0,ZHOOK_HANDLE)
 ipct=1
 do jkglo=1,NGPTOT,NPROMA
   istc=1
@@ -68,6 +68,5 @@ do jkglo=1,NGPTOT,NPROMA
   call SC2WRG (FCEBUF,ipct,jkglo,istc,iendc,zfce)
 enddo
 
-
-return
+IF (LHOOK) CALL DR_HOOK('SQRTFE',1,ZHOOK_HANDLE)
 end

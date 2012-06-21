@@ -1,15 +1,18 @@
 !OPTIONS XOPT(NOEVAL)
 subroutine posct(knoir,ptimtr,plon,plat)
 
-!     LOCAL INTEGER SCALARS
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-INTEGER_M :: iok, j, jbouc
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNOIR 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTIMTR 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLON 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLAT 
+INTEGER(KIND=JPIM) :: iok, jbouc
 
-!     LOCAL REAL SCALARS
-REAL_B :: zcondr, zelapsed, zfrac
+REAL(KIND=JPRB) :: zcondr, zelapsed, zfrac
 
 ! --------------------------------------------------------------
 ! --------------------------------------------------------------
@@ -31,6 +34,7 @@ REAL_B :: zcondr, zelapsed, zfrac
 ! Auteur:   1999-07, J.M. Piriou.
 ! Modifications:
 ! Modifications:
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 ! --------------------------------------------------------------
 ! --------------------------------------------------------------
 ! Input:
@@ -46,33 +50,23 @@ REAL_B :: zcondr, zelapsed, zfrac
 ! --------------------------------------------------------------
 ! --------------------------------------------------------------
 
+REAL(KIND=JPRB) :: zhutc(36)
+REAL(KIND=JPRB) :: zlat_deg(36)
+REAL(KIND=JPRB) :: zlon_deg(36)
+REAL(KIND=JPRB) :: zh1c(36)
+REAL(KIND=JPRB) :: zh2c(36)
+REAL(KIND=JPRB) :: zh3c(36)
+REAL(KIND=JPRB) :: zh4c(36)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: knoir
-
-!     DUMMY REAL SCALARS
-REAL_B :: plat
-REAL_B :: plon
-REAL_B :: ptimtr
-
-REAL_B :: zhutc(36)
-REAL_B :: zlat_deg(36)
-REAL_B :: zlon_deg(36)
-REAL_B :: zh1c(36)
-REAL_B :: zh2c(36)
-REAL_B :: zh3c(36)
-REAL_B :: zh4c(36)
-!
-!
 !-------------------------------------------------
 !-------------------------------------------------
 ! "Hard-data" got from french "Bureau des Longitudes".
 ! "Hard-data" got from french "Bureau des Longitudes".
 !-------------------------------------------------
 !-------------------------------------------------
-!
-!
+
+IF (LHOOK) CALL DR_HOOK('POSCT',0,ZHOOK_HANDLE)
 zhutc(01)=   9.58333_JPRB
 zlat_deg(01)=  45.98000_JPRB
 zlon_deg(01)= -44.36167_JPRB
@@ -360,8 +354,7 @@ zh1c(36)=  11.39925_JPRB
 zh2c(36)=  12.49017_JPRB
 zh3c(36)=  12.50978_JPRB
 zh4c(36)=  13.48347_JPRB
-!
-!
+
 !-------------------------------------------------
 !-------------------------------------------------
 ! Convert the elapsed time since 1.1.200012 UTC
@@ -372,8 +365,7 @@ zh4c(36)=  13.48347_JPRB
 ! -12398400. is the value of ptimtr at 11.8.19990 UTC.
 !-------------------------------------------------
 !-------------------------------------------------
-!
-!
+
 if(knoir == 1) then
   !
   !
@@ -399,20 +391,18 @@ elseif(knoir == -999) then
   !
   zelapsed=(ptimtr+12398400._JPRB)/3600._JPRB
   zfrac=zelapsed/24._JPRB
-  zelapsed=24._JPRB*(zfrac-nint(zfrac-_HALF_))
+  zelapsed=24._JPRB*(zfrac-nint(zfrac-0.5_JPRB))
 else
-  zelapsed=_ZERO_
+  zelapsed=0.0_JPRB
 endif
-!
-!
+
 !-------------------------------------------------
 !-------------------------------------------------
 ! Look for closest hard data to current time.
 ! Look for closest hard data to current time.
 !-------------------------------------------------
 !-------------------------------------------------
-!
-!
+
 iok=0
 do jbouc=1,35
   if(zelapsed >= zhutc(jbouc).and.zelapsed <= zhutc(jbouc+1)) iok=jbouc
@@ -430,11 +420,11 @@ if(iok /= 0) then
   !-------------------------------------------------
   !
   !
-  zcondr=atan(_ONE_)/45._JPRB
+  zcondr=atan(1.0_JPRB)/45._JPRB
   plon=zcondr*(zlon_deg(iok)+(zlon_deg(iok+1)-zlon_deg(iok))*(zelapsed- &
-   &zhutc(iok))/(zhutc(iok+1)-zhutc(iok)))
+   & zhutc(iok))/(zhutc(iok+1)-zhutc(iok)))  
   plat=zcondr*(zlat_deg(iok)+(zlat_deg(iok+1)-zlat_deg(iok))*(zelapsed- &
-   &zhutc(iok))/(zhutc(iok+1)-zhutc(iok)))
+   & zhutc(iok))/(zhutc(iok+1)-zhutc(iok)))  
 else
   !
   !
@@ -446,7 +436,8 @@ else
   !-------------------------------------------------
   !
   !
-  plon=_ZERO_
-  plat=_ZERO_
+  plon=0.0_JPRB
+  plat=0.0_JPRB
 endif
+IF (LHOOK) CALL DR_HOOK('POSCT',1,ZHOOK_HANDLE)
 end

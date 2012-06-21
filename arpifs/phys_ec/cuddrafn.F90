@@ -1,11 +1,11 @@
 SUBROUTINE CUDDRAFN &
-   &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
-   &, LDDRAF &
-   &, PTENH,    PQENH,    PUEN,     PVEN &
-   &, PGEO,     PGEOH,    PAPH,     PRFL &
-   &, PTD,      PQD,      PUD,      PVD,      PMFU &
-   &, PMFD,     PMFDS,    PMFDQ,    PDMFDP &
-   &, PDMFDE,   pmfdde_rate )
+ & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+ & LDDRAF,&
+ & PTENH,    PQENH,    PUEN,     PVEN,&
+ & PGEO,     PGEOH,    PAPH,     PRFL,&
+ & PTD,      PQD,      PUD,      PVD,      PMFU,&
+ & PMFD,     PMFDS,    PMFDQ,    PDMFDP,&
+ & PDMFDE,   pmfdde_rate )  
 
 !          THIS ROUTINE CALCULATES CUMULUS DOWNDRAFT DESCENT
 
@@ -82,63 +82,62 @@ SUBROUTINE CUDDRAFN &
 !          MODIFICATIONS
 !          -------------
 !             92-09-21 : Update to Cy44      J.-J. MORCRETTE
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV
 USE YOECUMF  , ONLY : ENTRDD   ,RMFCMIN  ,LMFDUDV  ,NJKT3
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
+LOGICAL           ,INTENT(IN)    :: LDDRAF(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENH(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQENH(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUEN(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVEN(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEO(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOH(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRFL(KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTD(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQD(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUD(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVD(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMFU(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMFD(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMFDS(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMFDQ(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDMFDP(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDMFDE(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFDDE_RATE(KLON,KLEV) ! DD detrainmnet rate
+REAL(KIND=JPRB) ::     ZDMFEN(KLON),           ZDMFDE(KLON),&
+ & ZCOND(KLON),            ZOENTR(KLON),&
+ & ZBUOY(KLON)  
+REAL(KIND=JPRB) ::     ZPH(KLON)
+LOGICAL ::  LLO2(KLON)
+INTEGER(KIND=JPIM) :: ICALL, IK, IS, ITOPDE, JK, JL
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KLEV
-INTEGER_M :: KLON
-INTEGER_M :: KTDIA
-
-
-
-
-REAL_B ::     PTENH(KLON,KLEV),       PQENH(KLON,KLEV),&
-         &PUEN(KLON,KLEV),        PVEN(KLON,KLEV),&
-         &PGEOH(KLON,KLEV+1),     PAPH(KLON,KLEV+1),&
-         &PGEO(KLON,KLEV),        PMFU(KLON,KLEV)
-REAL_B ::     PDMFDE(KLON,KLEV)
-
-REAL_B ::     PTD(KLON,KLEV),         PQD(KLON,KLEV),&
-         &PUD(KLON,KLEV),         PVD(KLON,KLEV),&
-         &PMFD(KLON,KLEV),        PMFDS(KLON,KLEV),&
-         &PMFDQ(KLON,KLEV),       PDMFDP(KLON,KLEV),&
-         &PRFL(KLON)
-LOGICAL  LDDRAF(KLON)
-
-REAL_B ::     ZDMFEN(KLON),           ZDMFDE(KLON),&
-         &ZCOND(KLON),            ZOENTR(KLON),&
-         &ZBUOY(KLON)
-REAL_B ::     ZPH(KLON)
-LOGICAL  LLO2(KLON)
-LOGICAL  LLO1
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ICALL, IK, IS, ITOPDE, JK, JL
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZBUO, ZBUOYZ, ZDMFDP, ZDZ, ZENTR, ZMFDQK,&
-          &ZMFDSK, ZMFDUK, ZMFDVK, ZQDDE, ZQEEN, ZRAIN, &
-          &ZSDDE, ZSEEN, ZZENTR
+REAL(KIND=JPRB) :: ZBUO, ZBUOYZ, ZDMFDP, ZDZ, ZENTR, ZMFDQK,&
+ & ZMFDSK, ZMFDUK, ZMFDVK, ZQDDE, ZQEEN, ZRAIN, &
+ & ZSDDE, ZSEEN, ZZENTR  
 
 !     LOCAL 3D DIAGNOSTICS FOR ERA40
-REAL_B :: pmfdde_rate(klon,klev)     ! DD detrainmnet rate
-REAL_B :: zrho                       ! density
-REAL_B :: zdelz                      ! layer thickness
+REAL(KIND=JPRB) :: zrho                       ! density
+REAL(KIND=JPRB) :: zdelz                      ! layer thickness
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "cuadjtq.intfb.h"
 
+IF (LHOOK) CALL DR_HOOK('CUDDRAFN',0,ZHOOK_HANDLE)
 ITOPDE=NJKT3
 !----------------------------------------------------------------------
 
@@ -154,18 +153,18 @@ ITOPDE=NJKT3
 !                    -------------------------------------------------
 
 DO JL=KIDIA,KFDIA
-  ZOENTR(JL)=_ZERO_
-  ZBUOY(JL)=_ZERO_
-  ZDMFEN(JL)=_ZERO_
-  ZDMFDE(JL)=_ZERO_
-  PDMFDE(JL,:)=_ZERO_
+  ZOENTR(JL)=0.0_JPRB
+  ZBUOY(JL)=0.0_JPRB
+  ZDMFEN(JL)=0.0_JPRB
+  ZDMFDE(JL)=0.0_JPRB
+  PDMFDE(JL,:)=0.0_JPRB
 ENDDO
 
 DO JK=3,KLEV
   IS=0
   DO JL=KIDIA,KFDIA
     ZPH(JL)=PAPH(JL,JK)
-    LLO2(JL)=LDDRAF(JL).AND.PMFD(JL,JK-1) < _ZERO_
+    LLO2(JL)=LDDRAF(JL).AND.PMFD(JL,JK-1) < 0.0_JPRB
     IF(LLO2(JL)) THEN
       IS=IS+1
     ENDIF
@@ -175,7 +174,7 @@ DO JK=3,KLEV
   DO JL=KIDIA,KFDIA
     IF(LLO2(JL)) THEN
       ZENTR=ENTRDD*PMFD(JL,JK-1)*RD*PTENH(JL,JK-1)/&
-       &(RG*PAPH(JL,JK-1))*(PAPH(JL,JK)-PAPH(JL,JK-1))
+       & (RG*PAPH(JL,JK-1))*(PAPH(JL,JK)-PAPH(JL,JK-1))  
       ZDMFEN(JL)=ZENTR
       ZDMFDE(JL)=ZENTR
     ENDIF
@@ -190,10 +189,10 @@ DO JK=3,KLEV
   IF(JK > ITOPDE) THEN
     DO JL=KIDIA,KFDIA
       IF(LLO2(JL)) THEN
-        ZDMFEN(JL)=_ZERO_
+        ZDMFEN(JL)=0.0_JPRB
         ZDMFDE(JL)=PMFD(JL,ITOPDE)*&
-         &(PAPH(JL,JK)-PAPH(JL,JK-1))/&
-         &(PAPH(JL,KLEV+1)-PAPH(JL,ITOPDE))
+         & (PAPH(JL,JK)-PAPH(JL,JK-1))/&
+         & (PAPH(JL,KLEV+1)-PAPH(JL,ITOPDE))  
       ENDIF
     ENDDO
   ENDIF
@@ -206,8 +205,8 @@ DO JK=3,KLEV
         ZDMFEN(JL)=ZDMFEN(JL)+ZZENTR
         ZDMFEN(JL)=MAX(ZDMFEN(JL),0.3_JPRB*PMFD(JL,JK-1))
         ZDMFEN(JL)=MAX(ZDMFEN(JL),-0.75_JPRB*PMFU(JL,JK)-&
-         &(PMFD(JL,JK-1)-ZDMFDE(JL)))
-        ZDMFEN(JL)=MIN(ZDMFEN(JL),_ZERO_)
+         & (PMFD(JL,JK-1)-ZDMFDE(JL)))  
+        ZDMFEN(JL)=MIN(ZDMFEN(JL),0.0_JPRB)
       ENDIF
 
       PDMFDE(JL,JK)=ZDMFEN(JL)-ZDMFDE(JL)
@@ -223,8 +222,8 @@ DO JK=3,KLEV
       ZQDDE=PQD(JL,JK-1)*ZDMFDE(JL)
       ZMFDSK=PMFDS(JL,JK-1)+ZSEEN-ZSDDE
       ZMFDQK=PMFDQ(JL,JK-1)+ZQEEN-ZQDDE
-      PQD(JL,JK)=ZMFDQK*(_ONE_/MIN(-RMFCMIN,PMFD(JL,JK)))
-      PTD(JL,JK)=(ZMFDSK*(_ONE_/MIN(-RMFCMIN,PMFD(JL,JK)))-PGEOH(JL,JK))/RCPD
+      PQD(JL,JK)=ZMFDQK*(1.0_JPRB/MIN(-RMFCMIN,PMFD(JL,JK)))
+      PTD(JL,JK)=(ZMFDSK*(1.0_JPRB/MIN(-RMFCMIN,PMFD(JL,JK)))-PGEOH(JL,JK))/RCPD
       PTD(JL,JK)=MIN(400._JPRB,PTD(JL,JK))
       PTD(JL,JK)=MAX(100._JPRB,PTD(JL,JK))
       ZCOND(JL)=PQD(JL,JK)
@@ -234,22 +233,22 @@ DO JK=3,KLEV
   IK=JK
   ICALL=2
   CALL CUADJTQ &
-   &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
-   &, IK &
-   &, ZPH,      PTD,      PQD,      LLO2,     ICALL )
+   & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+   & IK,&
+   & ZPH,      PTD,      PQD,      LLO2,     ICALL )  
 
   DO JL=KIDIA,KFDIA
     IF(LLO2(JL)) THEN
       ZCOND(JL)=ZCOND(JL)-PQD(JL,JK)
-      ZBUO=PTD(JL,JK)*(_ONE_+RETV  *PQD(JL,JK))-&
-       &PTENH(JL,JK)*(_ONE_+RETV  *PQENH(JL,JK))
-      IF(PRFL(JL) > _ZERO_.AND.PMFU(JL,JK) > _ZERO_) THEN
+      ZBUO=PTD(JL,JK)*(1.0_JPRB+RETV  *PQD(JL,JK))-&
+       & PTENH(JL,JK)*(1.0_JPRB+RETV  *PQENH(JL,JK))  
+      IF(PRFL(JL) > 0.0_JPRB.AND.PMFU(JL,JK) > 0.0_JPRB) THEN
         ZRAIN=PRFL(JL)/PMFU(JL,JK)
         ZBUO=ZBUO-PTD(JL,JK)*ZRAIN
       ENDIF
-      IF(ZBUO >= _ZERO_.OR.PRFL(JL) <= (PMFD(JL,JK)*ZCOND(JL))) THEN
-        PMFD(JL,JK)=_ZERO_
-        ZBUO=_ZERO_
+      IF(ZBUO >= 0.0_JPRB.OR.PRFL(JL) <= (PMFD(JL,JK)*ZCOND(JL))) THEN
+        PMFD(JL,JK)=0.0_JPRB
+        ZBUO=0.0_JPRB
       ENDIF
       PMFDS(JL,JK)=(RCPD*PTD(JL,JK)+PGEOH(JL,JK))*PMFD(JL,JK)
       PMFDQ(JL,JK)=PQD(JL,JK)*PMFD(JL,JK)
@@ -260,60 +259,59 @@ DO JK=3,KLEV
 ! COMPUTE ORGANIZED ENTRAINMENT FOR USE AT NEXT LEVEL
 
       ZBUOYZ=ZBUO/PTENH(JL,JK)
-      ZBUOYZ=MIN(ZBUOYZ,_ZERO_)
+      ZBUOYZ=MIN(ZBUOYZ,0.0_JPRB)
       ZDZ=-(PGEO(JL,JK-1)-PGEO(JL,JK))
       ZBUOY(JL)=ZBUOY(JL)+ZBUOYZ*ZDZ
-      ZOENTR(JL)=RG*ZBUOYZ*_HALF_/(_ONE_+ZBUOY(JL))
+      ZOENTR(JL)=RG*ZBUOYZ*0.5_JPRB/(1.0_JPRB+ZBUOY(JL))
     ENDIF
   
 ! calculate downdraught detrainment rates
 
-  if (jk < klev ) then
+    if (jk < klev ) then
   
 ! calculate downdraught detrainment rate for level jk-1
 
-   if ( abs(pmfd(jl,jk-1)) > _ZERO_ )then
-    zrho=paph(jl,jk-1)/(rd*PTENH(JL,JK-1))
-    zdelz=(PAPH(JL,JK)-PAPH(JL,JK-1))/(rg*zrho)
-    pmfdde_rate(jl,jk-1)=-ZDMFDE(JL)/zdelz
-   end if
+      if ( abs(pmfd(jl,jk-1)) > 0.0_JPRB )then
+        zrho=paph(jl,jk-1)/(rd*PTENH(JL,JK-1))
+        zdelz=(PAPH(JL,JK)-PAPH(JL,JK-1))/(rg*zrho)
+        pmfdde_rate(jl,jk-1)=-ZDMFDE(JL)/zdelz
+      ENDIF
    
-  else
+    else
 
 ! calculate downdraught detrainmnet rate for level jk-1
 ! and level jk (assuming zero mass lfux at surface)
 
-   if ( abs(pmfd(jl,jk-1)) > _ZERO_ )then
-    zrho=paph(jl,jk-1)/(rd*PTENH(JL,JK-1))
-    zdelz=(PAPH(JL,JK)-PAPH(JL,JK-1))/(rg*zrho)
-    pmfdde_rate(jl,jk-1)=-ZDMFDE(JL)/zdelz
-   end if
+      if ( abs(pmfd(jl,jk-1)) > 0.0_JPRB )then
+        zrho=paph(jl,jk-1)/(rd*PTENH(JL,JK-1))
+        zdelz=(PAPH(JL,JK)-PAPH(JL,JK-1))/(rg*zrho)
+        pmfdde_rate(jl,jk-1)=-ZDMFDE(JL)/zdelz
+      ENDIF
    
-   if ( abs(pmfd(jl,jk)) > _ZERO_ )then
-    zrho=paph(jl,jk)/(rd*PTENH(JL,JK))
-    zdelz=(PAPH(JL,JK+1)-PAPH(JL,JK))/(rg*zrho)
-    pmfdde_rate(jl,jk)=-pmfd(jl,jk)/ zdelz
-   end if
+      if ( abs(pmfd(jl,jk)) > 0.0_JPRB )then
+        zrho=paph(jl,jk)/(rd*PTENH(JL,JK))
+        zdelz=(PAPH(JL,JK+1)-PAPH(JL,JK))/(rg*zrho)
+        pmfdde_rate(jl,jk)=-pmfd(jl,jk)/ zdelz
+      ENDIF
    
-  end if
+    ENDIF
   
   ENDDO
   
-  
   IF(LMFDUDV) THEN
     DO JL=KIDIA,KFDIA
-      IF(LLO2(JL).AND.PMFD(JL,JK) < _ZERO_) THEN
+      IF(LLO2(JL).AND.PMFD(JL,JK) < 0.0_JPRB) THEN
         ZMFDUK=PMFD(JL,JK-1)*PUD(JL,JK-1)+&
-         &ZDMFEN(JL)*PUEN(JL,JK-1)-ZDMFDE(JL)*PUD(JL,JK-1)
+         & ZDMFEN(JL)*PUEN(JL,JK-1)-ZDMFDE(JL)*PUD(JL,JK-1)  
         ZMFDVK=PMFD(JL,JK-1)*PVD(JL,JK-1)+&
-         &ZDMFEN(JL)*PVEN(JL,JK-1)-ZDMFDE(JL)*PVD(JL,JK-1)
-        PUD(JL,JK)=ZMFDUK*(_ONE_/MIN(-RMFCMIN,PMFD(JL,JK)))
-        PVD(JL,JK)=ZMFDVK*(_ONE_/MIN(-RMFCMIN,PMFD(JL,JK)))
+         & ZDMFEN(JL)*PVEN(JL,JK-1)-ZDMFDE(JL)*PVD(JL,JK-1)  
+        PUD(JL,JK)=ZMFDUK*(1.0_JPRB/MIN(-RMFCMIN,PMFD(JL,JK)))
+        PVD(JL,JK)=ZMFDVK*(1.0_JPRB/MIN(-RMFCMIN,PMFD(JL,JK)))
       ENDIF
     ENDDO
   ENDIF
 
 ENDDO
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CUDDRAFN',1,ZHOOK_HANDLE)
 END SUBROUTINE CUDDRAFN

@@ -5,22 +5,26 @@ SUBROUTINE CALIFE(KREP1,KREP2)
 !****  Auteurs : YD 11/89, JH 04/90, AAD 93, VC 04/94, FT 10/95
 !****---------------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP    , ONLY : MYPROC   ,NSTRIN
-USE YOMLUN   , ONLY : NULASE
 USE QAPASS   , ONLY : JPNBGU
 USE QACTEX   , ONLY : LAESTU   ,LAESTA
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KREP1 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KREP2 
+INTEGER(KIND=JPIM) :: IGUESS
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KREP1, KREP2
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IGUESS, IREP
-
+#include "cabane.intfb.h"
+#include "cagade.intfb.h"
+#include "caissedm.intfb.h"
+#include "canape.intfb.h"
+#include "canifedm.intfb.h"
+#include "caohis.intfb.h"
 
 #ifdef DOC
 !*  
@@ -48,6 +52,7 @@ INTEGER_M :: IGUESS, IREP
 !**   1.    Test de compatibilite du guess lu.
 !**         ---------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CALIFE',0,ZHOOK_HANDLE)
 IGUESS = JPNBGU
 IF (MYPROC <= NSTRIN) CALL CAGADE (IGUESS)
 
@@ -84,5 +89,5 @@ IF ( LAESTA ) THEN
 ENDIF
 
 !**-----------------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CALIFE',1,ZHOOK_HANDLE)
 END SUBROUTINE CALIFE

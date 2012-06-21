@@ -40,30 +40,38 @@ SUBROUTINE CUN1
 !        Original : 91-10-15
 !        Modified by Roberto Buizza 92-02-25
 !        Modified by T. Bergot 98-08 : traj full physics for MF
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT1   , ONLY : N1POS    ,N1GDI    ,N1SDI
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LCVRA    ,LGWD     ,&
-            &LHMTO    ,LNEBCO   ,LNEBN    ,LNEBT    ,LRAY     ,&
-            &LSFHYD   ,LSTRA    ,LTHERMO  ,LVDIF
+ & LHMTO    ,LNEBCO   ,LNEBN    ,LNEBT    ,LRAY     ,&
+ & LSFHYD   ,LSTRA    ,LTHERMO  ,LVDIF  
 USE YOMDYN   , ONLY : LFREIN
 USE YOMLUN   , ONLY : NULOUT
 USE YOMLCZ   , ONLY : NITERL, NWEIGL, XKAPA, L_BALANCED_REDUCTION
 
-
 IMPLICIT NONE
 
-INTEGER_M :: IITERL, IWEIGL
-REAL_B :: ZKAPA
+INTEGER(KIND=JPIM) :: IITERL, IWEIGL
+REAL(KIND=JPRB) :: ZKAPA
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "balanced_reduction.intfb.h"
+#include "cnt2.intfb.h"
+#include "cun2.intfb.h"
+#include "su1yom.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       1.    Initialize YOMCT1.
 !              ------------------
 
+IF (LHOOK) CALL DR_HOOK('CUN1',0,ZHOOK_HANDLE)
 CALL SU1YOM
 N1POS=0
 N1GDI=0
@@ -106,5 +114,5 @@ ELSE
 ENDIF
 !      ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CUN1',1,ZHOOK_HANDLE)
 END SUBROUTINE CUN1

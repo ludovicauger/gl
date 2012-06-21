@@ -33,7 +33,7 @@ SUBROUTINE REPDATST
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,&
             &R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,&
@@ -42,10 +42,10 @@ USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,&
 IMPLICIT NONE
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: KBP, KVAL, KVAR
+INTEGER(KIND=JPIM) :: KBP, KVAL, KVAR
 
 !     LOCAL REAL SCALARS
-REAL_B :: PCONF, PDD, PFF, PTARG
+REAL(KIND=JPRB) :: PCONF, PDD, PFF, PTARG
 
 
 

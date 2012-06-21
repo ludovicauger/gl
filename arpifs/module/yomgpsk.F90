@@ -1,7 +1,6 @@
 MODULE YOMGPSK
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE GRIDPOINT_BUFFERS , ONLY : gridpoint_buffer
 
@@ -24,7 +23,6 @@ TYPE(gridpoint_buffer) :: GPSCFBUF
 TYPE(gridpoint_buffer) :: GPSXFBUF
 
 !      containing pointers
-
 
 !     ------------------------------------------------------------------
 END MODULE YOMGPSK

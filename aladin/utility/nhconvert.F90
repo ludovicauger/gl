@@ -1,9 +1,9 @@
 SUBROUTINE NHCONVERT(LDMODEL_TO_FILE)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMSP    , ONLY : SPSPD    ,SPSVD
-USE YOMLAP   , ONLY : NVALUE   ,RLAPIN   ,RLAPDI
 USE YOMDYN   , ONLY : SITLAF   ,SIDPHI
 USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2
 
@@ -26,10 +26,8 @@ USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2
 !           LDMODEL_TO_FILE : .TRUE. to convert from model to file
 !                             .FALSE. to convert from file to model
 
-
 !        Implicit arguments :
 !        --------------------
-
 
 !     Method.
 !     -------
@@ -49,20 +47,18 @@ USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2
 !     Modifications.
 !     --------------
 !        Original : 98-03-30
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
-LOGICAL,     INTENT(IN) :: LDMODEL_TO_FILE
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JJ, JLEV
-
+LOGICAL           ,INTENT(IN)    :: LDMODEL_TO_FILE 
+INTEGER(KIND=JPIM) :: JJ, JLEV
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------
 
-
+IF (LHOOK) CALL DR_HOOK('NHCONVERT',0,ZHOOK_HANDLE)
 IF (LDMODEL_TO_FILE) THEN
 
 !*       1.    FROM MODEL FIELDS TO FILE
@@ -91,5 +87,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('NHCONVERT',1,ZHOOK_HANDLE)
 END SUBROUTINE NHCONVERT

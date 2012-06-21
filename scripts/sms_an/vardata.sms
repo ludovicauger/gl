@@ -21,7 +21,8 @@ METAPS
 %include <qsub.h>
 %include <qsub_job.h>
 
-[[ $ARCH != sgimips ]]  &&  TMPDIR=$MRFSDIR
+%include <step1.h>
+
 cd $TMPDIR
 
 %include <config.h>
@@ -53,6 +54,14 @@ cat  >$TMPDIR/mkabs_an  <<\_eof_mkabs_an
 %include <mkabs_an>
 _eof_mkabs_an
 
+cat  >$TMPDIR/mkabs_black    <<\_eof_mkabs_black
+%include <mkabs_black>
+_eof_mkabs_black
+
+cat  >$TMPDIR/mkabs_ssa  <<\_eof_mkabs_ssa
+%include <mkabs_ssa>
+_eof_mkabs_ssa
+
 cat  >$TMPDIR/vardata  <<\_eof_vardata
 %include <vardata>
 _eof_vardata
@@ -69,7 +78,30 @@ cat  >$TMPDIR/wave_getrst  <<\_eof_wave_getrst
 %include <wave_getrst>
 _eof_wave_getrst
 
+cat  >$TMPDIR/fast_sgint  <<\_eof_fast_sgint
+%include <fast_sgint>
+_eof_fast_sgint
+
 chmod u+x $TMPDIR/*
+
+set -a
+REINITIALIZE=%REINITIALIZE:false%
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+if [[ $REINITIALIZE = false ]] ; then
+  PERIOD_4D=%PERIOD_4D%
+  WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
+fi
+set +a
+
+if [[ $IFSMODE = hybrid_4d3d ]] ; then
+  if [[ $STREAM = SCDA ]] ; then
+    IFSMODE=$HY_MODE
+    MXUP_TRAJ=$HY_MXUP_TRAJ
+    RESOLINC_0=$HY_RESOLINC_0
+  else
+    IFSMODE=4d_inc
+  fi
+fi
 
 #========================================================================
 #  Prepare data for assimilation cycle
@@ -80,3 +112,4 @@ vardata
 ls -l
 
 %include <endt.h>
+%include <step2.h>

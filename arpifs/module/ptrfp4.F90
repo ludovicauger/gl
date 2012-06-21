@@ -1,7 +1,6 @@
 MODULE PTRFP4
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE TYPE_FPRQPHYS, ONLY : TYPE_FPRQPHY
 

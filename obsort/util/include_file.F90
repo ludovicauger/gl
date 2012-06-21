@@ -1,13 +1,13 @@
 SUBROUTINE include_file(log_io,io,filename)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in)       :: log_io,io
+INTEGER(KIND=JPIM), intent(in)       :: log_io,io
 character*(*), intent(in) :: filename
 ! === END OF INTERFACE BLOCK ===
-INTEGER_M :: unitno
+INTEGER(KIND=JPIM) :: unitno
 logical file_exist
 character*80 textline
 

@@ -35,15 +35,17 @@ SUBROUTINE TRANSINV_WAVELETAD (KSCALE, PGP, PSPA3, PSPA2)
 !     Modifications.
 !     --------------
 !        Original : 2001-08-16
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN     , ONLY : NULOUT
 USE YOMGEM     , ONLY : NGPTOT
 USE YOMDIM     , ONLY : NPROMA, NSPEC2, NFLEVL, NFLEVG, NS3D, NS2D, NFLSUR, &
-                      & NUMP, NSMAX
+ & NUMP, NSMAX  
 USE YOMLAP     , ONLY : NASM0, MYMS
 USE YOMCVA     , ONLY : NVA3D, NVA2D
 USE YOMMP      , ONLY : NBSETLEV, NBSETSP, MYSETV, NPSP
@@ -53,31 +55,33 @@ IMPLICIT NONE
 
 !     Arguments
 
-INTEGER_M , INTENT(IN)    :: KSCALE
-REAL_B,     INTENT(IN)    :: PGP(:,:,:)
-REAL_B,     INTENT(INOUT) :: PSPA3(NFLSUR,NSPEC2,NS3D), PSPA2(NSPEC2,NS2D)
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSCALE 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGP(:,:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA3(NFLSUR,NSPEC2,NS3D) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA2(NSPEC2,NS2D) 
 ! === END OF INTERFACE BLOCK ===
 
-!     Local arrays
 
-REAL_B, ALLOCATABLE :: ZSP(:,:)
-INTEGER_M, ALLOCATABLE :: IVSETSC(:)
-INTEGER_M, POINTER     :: IMYMS(:), INASM0(:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSP(:,:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: IVSETSC(:)
+INTEGER(KIND=JPIM), POINTER     :: IMYMS(:), INASM0(:)
 
-!     Local scalars
 
-INTEGER_M :: IGPTOT, IRESOL, IG, JFIE, ISPEC2, JF, IL, IOFF, IOFF_SCALE, &
-           & ILEN_SCALE, JMLOC, IM, INUMP, INSMAX
+INTEGER(KIND=JPIM) :: IGPTOT, IRESOL, IG, JFIE, ISPEC2, JF, IL, IOFF, IOFF_SCALE, &
+ & ILEN_SCALE, JMLOC, IM, INUMP, INSMAX  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "inv_transad.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
+
 !     ------------------------------------------------------------------
 
 !     Get the grid definition
 
+IF (LHOOK) CALL DR_HOOK('TRANSINV_WAVELETAD',0,ZHOOK_HANDLE)
 IF (KSCALE==0 .OR. .NOT.LJBWAVELET) THEN
   IGPTOT = NGPTOT 
   IRESOL = 1
@@ -99,11 +103,11 @@ ENDIF
 !     Check the dimensions of PGP
 
 IF (  SIZE(PGP,1) /= NPROMA .OR. &
-    & SIZE(PGP,2) /= NFLEVG*NVA3D+NVA2D .OR. &
-    & SIZE(PGP,3) /= (IGPTOT+NPROMA-1)/NPROMA) THEN
+   & SIZE(PGP,2) /= NFLEVG*NVA3D+NVA2D .OR. &
+   & SIZE(PGP,3) /= (IGPTOT+NPROMA-1)/NPROMA) THEN  
   WRITE (NULOUT,*) 'TRANSINV_WAVELETAD: BAD DIMENSIONS FOR PGP: ',SHAPE(PGP)
   WRITE (NULOUT,*) '  EXPECTED: ',NPROMA, NFLEVG*NVA3D+NVA2D, &
-                  & (IGPTOT+NPROMA-1)/NPROMA, ' FOR SCALE ',KSCALE
+   & (IGPTOT+NPROMA-1)/NPROMA, ' FOR SCALE ',KSCALE  
   CALL ABOR1 ('TRANSINV_WAVELETAD: BAD DIMENSIONS FOR PGP')
 ENDIF
 
@@ -128,7 +132,7 @@ ENDDO
 ZSP(:,:)=0.0_JPRB
 
 CALL INV_TRANSAD (PSPSCALAR=ZSP(:,:), PGP=PGP(:,:,:), KRESOL=IRESOL, &
-                & KPROMA=NPROMA, KVSETSC=IVSETSC(:))
+ & KPROMA=NPROMA, KVSETSC=IVSETSC(:))  
 
 !     Extract spectral components from ZSP and store in PSPA3 and PSPA2
 
@@ -143,47 +147,46 @@ ENDIF
 
 IL=0
 DO JF=1,NVA3D
-    DO JMLOC=1,INUMP
-      IF (IMYMS(JMLOC) /= MYMS(JMLOC)) THEN
-        WRITE (NULOUT,*) 'transinv_waveletad: wavenumber distribution problem '
-        WRITE (NULOUT,*) 'scale=',KSCALE,' JMLOC=',JMLOC,' IMYMS=',IMYMS(:)
-        WRITE (NULOUT,*) 'model MYMS array=',MYMS(:)
-        CALL ABOR1 ('transinv_waveletad: wavenumber distribution problem: MYMS')
-      ENDIF
+  DO JMLOC=1,INUMP
+    IF (IMYMS(JMLOC) /= MYMS(JMLOC)) THEN
+      WRITE (NULOUT,*) 'transinv_waveletad: wavenumber distribution problem '
+      WRITE (NULOUT,*) 'scale=',KSCALE,' JMLOC=',JMLOC,' IMYMS=',IMYMS(:)
+      WRITE (NULOUT,*) 'model MYMS array=',MYMS(:)
+      CALL ABOR1 ('transinv_waveletad: wavenumber distribution problem: MYMS')
+    ENDIF
 
+    IM         = IMYMS(JMLOC)
+    IOFF_SCALE = INASM0(IM)-1
+    ILEN_SCALE = (INSMAX-IM)*2 + 2
+    IOFF       = NASM0(IM)-1
+
+    PSPA3(:,IOFF+1:IOFF+ILEN_SCALE,JF) = &
+     & PSPA3(:,IOFF+1:IOFF+ILEN_SCALE,JF) +&
+     & ZSP(IL+1:IL+NFLEVL,IOFF_SCALE+1:IOFF_SCALE+ILEN_SCALE)  
+  ENDDO
+  IL=IL+NFLEVL
+ENDDO
+
+DO JF=1,NVA2D
+  IF (NBSETSP == MYSETV) THEN
+    DO JMLOC=1,INUMP
       IM         = IMYMS(JMLOC)
       IOFF_SCALE = INASM0(IM)-1
       ILEN_SCALE = (INSMAX-IM)*2 + 2
       IOFF       = NASM0(IM)-1
 
-      PSPA3(:,IOFF+1:IOFF+ILEN_SCALE,JF) = &
-        & PSPA3(:,IOFF+1:IOFF+ILEN_SCALE,JF) +&
-        &   ZSP(IL+1:IL+NFLEVL,IOFF_SCALE+1:IOFF_SCALE+ILEN_SCALE)
+      PSPA2(IOFF+1:IOFF+ILEN_SCALE,JF) = &
+       & PSPA2(IOFF+1:IOFF+ILEN_SCALE,JF) + &
+       & ZSP(IL+1,IOFF_SCALE+1:IOFF_SCALE+ILEN_SCALE)  
     ENDDO
-    IL=IL+NFLEVL
+    IL=IL+1
+  ENDIF
 ENDDO
-
-DO JF=1,NVA2D
-    IF (NBSETSP == MYSETV) THEN
-      DO JMLOC=1,INUMP
-        IM         = IMYMS(JMLOC)
-        IOFF_SCALE = INASM0(IM)-1
-        ILEN_SCALE = (INSMAX-IM)*2 + 2
-        IOFF       = NASM0(IM)-1
-
-        PSPA2(IOFF+1:IOFF+ILEN_SCALE,JF) = &
-          & PSPA2(IOFF+1:IOFF+ILEN_SCALE,JF) + &
-          &   ZSP(IL+1,IOFF_SCALE+1:IOFF_SCALE+ILEN_SCALE)
-      ENDDO
-      IL=IL+1
-    ENDIF
-ENDDO
-
 
 DEALLOCATE (ZSP)
 DEALLOCATE (IVSETSC)
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('TRANSINV_WAVELETAD',1,ZHOOK_HANDLE)
 END SUBROUTINE TRANSINV_WAVELETAD

@@ -1,4 +1,4 @@
-SUBROUTINE SUPERT(PERTURB,PVAL)
+SUBROUTINE SUPERT(YD_PERTURB,PVAL)
 
 !**** *SUPERT*  - INITIALIZATION OF A PERTURBATION
 
@@ -50,31 +50,35 @@ SUBROUTINE SUPERT(PERTURB,PVAL)
 !     Y.Tremolet   02-11-12 : Use control_vectors.
 !     C.Soci       03-05-23 : Provisional switch off of setimzero for LAM
 !                             (zeros produce corrupted TL tests in e501)
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0, ONLY: LELAM
-USE YOMDIM, ONLY: NFLEVG, NSPEC2G, NS3D, NS2D
-USE YOMCVA, ONLY: RSCALPSQRT_DV, NVA3D, NVA2D
+USE YOMDIM, ONLY: NFLEVG, NSPEC2G
+USE YOMCVA, ONLY: YRSCALPSQRT, NVA3D, NVA2D
 USE CONTROL_VECTORS
 USE RANDOM_NUMBERS
 
-
 IMPLICIT NONE
 
-TYPE(control_vector), INTENT(INOUT) :: PERTURB
-REAL_B, INTENT(IN) :: PVAL
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PERTURB 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVAL 
+REAL(KIND=JPRB), ALLOCATABLE :: ZRAND(:)
+REAL(KIND=JPRB) :: ZRAND2(NSPEC2G), ZRAND3(NSPEC2G*NFLEVG)
+INTEGER(KIND=JPIM) :: ii,jj,jf
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-REAL_B, ALLOCATABLE :: ZRAND(:)
-REAL_B :: ZRAND2(NSPEC2G), ZRAND3(NSPEC2G*NFLEVG)
-INTEGER_M :: ii,jj,jf
+#include "setimzero.intfb.h"
 
 !     ------------------------------------------------------------------
 
 ! This part is duplicated on all PEs.
+IF (LHOOK) CALL DR_HOOK('SUPERT',0,ZHOOK_HANDLE)
 ii=0
-ALLOCATE(ZRAND(perturb%nsizeg))
+ALLOCATE(ZRAND(YD_PERTURB%nsizeg))
 CALL INITIALIZE_RANDOM_NUMBERS (1)
 
 ! 2D fields first
@@ -96,17 +100,17 @@ DO jf=1,NVA3D
 ENDDO
 
 ! Remaining part is done at once.
-CALL UNIFORM_DISTRIBUTION(ZRAND(ii+1:perturb%nsizeg))
-perturb=ZRAND
+CALL UNIFORM_DISTRIBUTION(ZRAND(ii+1:YD_PERTURB%nsizeg))
+YD_PERTURB=ZRAND
 DEALLOCATE(ZRAND)
 
 ! Back to distributed computations.
-perturb%data(:) = pval * (_ONE_-_TWO_*perturb%data(:))
-perturb%data(:) = perturb%data(:) * RSCALPSQRT_DV%data(:)
+YD_PERTURB%data(:) = pval * (1.0_JPRB-2.0_JPRB*YD_PERTURB%data(:))
+YD_PERTURB%data(:) = YD_PERTURB%data(:) * YRSCALPSQRT%data(:)
 
-IF (perturb%ltovscv) perturb%tovscv(:) = _ZERO_
-IF (perturb%npara>0) perturb%params(:) = _ZERO_
-IF (.NOT.LELAM) CALL SETIMZERO(perturb)
+IF (YD_PERTURB%ltovscv) YD_PERTURB%tovscv(:) = 0.0_JPRB
+IF (YD_PERTURB%npara>0) YD_PERTURB%params(:) = 0.0_JPRB
+IF (.NOT.LELAM) CALL SETIMZERO(YD_PERTURB)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUPERT',1,ZHOOK_HANDLE)
 END SUBROUTINE SUPERT

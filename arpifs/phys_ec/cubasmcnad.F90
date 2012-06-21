@@ -1,16 +1,16 @@
 SUBROUTINE CUBASMCNAD &
-    &(KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
-     &KK,&
-     &PTEN5,    PQEN5,    PQSEN5,   PUEN5,    PVEN5,&
-     &PVERVEL5, PGEO5,    PGEOH5,   LDCUM,    KTYPE,    KLAB,&
-     &KCBOT,    PMFU5,    PMFUB5,   PENTR5,   PLRAIN5,&
-     &PTU5,     PQU5,     PLU5,     PUU5,     PVU5,&
-     &PMFUS5,   PMFUQ5,   PMFUL5,   PDMFUP5,  PMFUU5,   PMFUV5,&
-     &PTEN,     PQEN,     PQSEN,    PUEN,     PVEN,&
-     &PVERVEL,  PGEO,     PGEOH,  &
-     &PMFU,     PMFUB,    PENTR,    PLRAIN,&
-     &PTU,      PQU,      PLU,      PUU,      PVU,&
-     &PMFUS,    PMFUQ,    PMFUL,    PDMFUP,   PMFUU,    PMFUV)
+ & (KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+ & KK,&
+ & PTEN5,    PQEN5,    PQSEN5,   PUEN5,    PVEN5,&
+ & PVERVEL5, PGEO5,    PGEOH5,   LDCUM,    KTYPE,    KLAB,&
+ & KCBOT,    PMFU5,    PMFUB5,   PENTR5,   PLRAIN5,&
+ & PTU5,     PQU5,     PLU5,     PUU5,     PVU5,&
+ & PMFUS5,   PMFUQ5,   PMFUL5,   PDMFUP5,  PMFUU5,   PMFUV5,&
+ & PTEN,     PQEN,     PQSEN,    PUEN,     PVEN,&
+ & PVERVEL,  PGEO,     PGEOH,  &
+ & PMFU,     PMFUB,    PENTR,    PLRAIN,&
+ & PTU,      PQU,      PLU,      PUU,      PVU,&
+ & PMFUS,    PMFUQ,    PMFUL,    PDMFUP,   PMFUU,    PMFUV)  
 
 !          J.F. MAHFOUF      E.C.M.W.F.    16/01/97
 
@@ -118,69 +118,76 @@ SUBROUTINE CUBASMCNAD &
 !          ---------
 !          NONE
 
-
 !----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       ,RCPD
 USE YOECUMF  , ONLY : ENTRMID  ,RMFCMAX  ,RMFCMIN  ,LMFMID   ,LMFDUDV
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KK 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTEN5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQEN5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQSEN5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUEN5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVEN5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVERVEL5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEO5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOH5(KLON,KLEV+1) 
+LOGICAL           ,INTENT(IN)    :: LDCUM(KLON) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KTYPE(KLON) 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KLAB(KLON,KLEV) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KCBOT(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFU5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMFUB5(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PENTR5(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLRAIN5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTU5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQU5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLU5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUU5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVU5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFUS5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFUQ5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFUL5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDMFUP5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFUU5(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFUV5(KLON) 
+REAL(KIND=JPRB)                  :: PTEN(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PQEN(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PQSEN(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PUEN(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PVEN(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PVERVEL(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PGEO(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PGEOH(KLON,KLEV+1) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PMFU(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PMFUB(KLON) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PENTR(KLON) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PLRAIN(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PTU(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PQU(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PLU(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PUU(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PVU(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PMFUS(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PMFUQ(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PMFUL(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PDMFUP(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PMFUU(KLON) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PMFUV(KLON) ! Argument NOT used
+INTEGER(KIND=JPIM) :: JL
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KK
-INTEGER_M :: KLEV
-INTEGER_M :: KLON
-INTEGER_M :: KTDIA
-
-
-
-
-REAL_B ::     PTEN5(KLON,KLEV),       PQEN5(KLON,KLEV),&
-         &PUEN5(KLON,KLEV),       PVEN5(KLON,KLEV),&
-         &PQSEN5(KLON,KLEV),      PVERVEL5(KLON,KLEV),&
-         &PGEO5(KLON,KLEV),       PGEOH5(KLON,KLEV+1)
-
-REAL_B ::     PTEN(KLON,KLEV),        PQEN(KLON,KLEV),&
-         &PUEN(KLON,KLEV),        PVEN(KLON,KLEV),&
-         &PQSEN(KLON,KLEV),       PVERVEL(KLON,KLEV),&
-         &PGEO(KLON,KLEV),        PGEOH(KLON,KLEV+1)
-
-REAL_B ::     PTU5(KLON,KLEV),        PQU5(KLON,KLEV),&
-         &PUU5(KLON,KLEV),        PVU5(KLON,KLEV),&
-         &PLU5(KLON,KLEV),        PMFU5(KLON,KLEV),&
-         &PMFUB5(KLON),           PENTR5(KLON),&
-         &PMFUS5(KLON,KLEV),      PMFUQ5(KLON,KLEV),&
-         &PMFUL5(KLON,KLEV),      PDMFUP5(KLON,KLEV),&
-         &PLRAIN5(KLON,KLEV),&
-         &PMFUU5(KLON),           PMFUV5(KLON)
-
-REAL_B ::     PTU(KLON,KLEV),         PQU(KLON,KLEV),&
-         &PUU(KLON,KLEV),         PVU(KLON,KLEV),&
-         &PLU(KLON,KLEV),         PMFU(KLON,KLEV),&
-         &PMFUB(KLON),            PENTR(KLON),&
-         &PMFUS(KLON,KLEV),       PMFUQ(KLON,KLEV),&
-         &PMFUL(KLON,KLEV),       PDMFUP(KLON,KLEV),&
-         &PLRAIN(KLON,KLEV),&
-         &PMFUU(KLON),            PMFUV(KLON)
-INTEGER_M ::  KTYPE(KLON),            KCBOT(KLON),KLAB(KLON,KLEV)
-LOGICAL  LDCUM(KLON)
-
-LOGICAL  LLO2
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JL
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZZZMB5
-
-
+REAL(KIND=JPRB) :: ZZZMB5
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !----------------------------------------------------------------------
 
@@ -189,13 +196,14 @@ REAL_B :: ZZZMB5
 
 !DIR$ IVDEP
 !OCL NOVREC
+IF (LHOOK) CALL DR_HOOK('CUBASMCNAD',0,ZHOOK_HANDLE)
 DO JL=KIDIA,KFDIA
   IF(LMFMID.AND.PGEO5(JL,KK) > 5000.0_JPRB.AND.PGEO5(JL,KK)<1.E5_JPRB) THEN
-    IF(.NOT.LDCUM(JL).AND.KLAB(JL,KK+1) == _ZERO_ &
-     &.AND.PQEN5(JL,KK) > 0.80_JPRB*PQSEN5(JL,KK)) THEN
+    IF(.NOT.LDCUM(JL).AND.KLAB(JL,KK+1) == 0.0_JPRB &
+       & .AND.PQEN5(JL,KK) > 0.80_JPRB*PQSEN5(JL,KK)) THEN  
       PTU5(JL,KK+1)=(RCPD*PTEN5(JL,KK)+PGEO5(JL,KK)-PGEOH5(JL,KK+1))/RCPD
       PQU5(JL,KK+1)=PQEN5(JL,KK)
-      PLU5(JL,KK+1)=_ZERO_
+      PLU5(JL,KK+1)=0.0_JPRB
 !jfm            ZZZMB5=MAX(RMFCMIN,-PVERVEL5(JL,KK)/RG)
 !jfm            ZZZMB5=MIN(ZZZMB5,RMFCMAX)
       IF (RMFCMIN > (-PVERVEL5(JL,KK)/RG)) THEN
@@ -210,9 +218,9 @@ DO JL=KIDIA,KFDIA
       PMFU5(JL,KK+1)=PMFUB5(JL)
       PMFUS5(JL,KK+1)=PMFUB5(JL)*(RCPD*PTU5(JL,KK+1)+PGEOH5(JL,KK+1))
       PMFUQ5(JL,KK+1)=PMFUB5(JL)*PQU5(JL,KK+1)
-      PMFUL5(JL,KK+1)=_ZERO_
-      PDMFUP5(JL,KK+1)=_ZERO_
-      PLRAIN5(JL,KK+1)=_ZERO_
+      PMFUL5(JL,KK+1)=0.0_JPRB
+      PDMFUP5(JL,KK+1)=0.0_JPRB
+      PLRAIN5(JL,KK+1)=0.0_JPRB
       KCBOT(JL)=KK
       KLAB(JL,KK+1)=1
       KTYPE(JL)=3
@@ -227,5 +235,5 @@ DO JL=KIDIA,KFDIA
   ENDIF
 ENDDO
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CUBASMCNAD',1,ZHOOK_HANDLE)
 END SUBROUTINE CUBASMCNAD

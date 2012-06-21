@@ -1,6 +1,7 @@
 SUBROUTINE SPAREORD(KFLEV,PSPFILE,PSPBUF,LD_FILE_TO_MODEL)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NSMAX    ,NSEFRE   ,NSPEC2G
 USE YOMMPG   , ONLY : NDIM0G
@@ -51,61 +52,58 @@ USE YOMMPG   , ONLY : NDIM0G
 !     --------------
 !        Original : 95-06-10
 !        R. El Khatib : 98-02-13 : direct and reverse order ; DM aspect.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-
-LOGICAL, INTENT(IN) :: LD_FILE_TO_MODEL
-INTEGER_M, INTENT(IN) :: KFLEV
-REAL_B, INTENT(INOUT) :: PSPFILE(KFLEV,NSEFRE),PSPBUF(KFLEV,NSPEC2G)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: II, IM, ISP, JLEV, JM, JN, JSP
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPFILE(KFLEV,NSEFRE) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPBUF(KFLEV,NSPEC2G) 
+LOGICAL           ,INTENT(IN)    :: LD_FILE_TO_MODEL 
+INTEGER(KIND=JPIM) :: II, IM, ISP, JLEV, JM, JN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1.   Rearrange spectral data structure 
 !             ---------------------------------
 
-
-  DO JLEV=1,KFLEV
-    II=0
-    DO JN=0,NSMAX
-      IF (LD_FILE_TO_MODEL) THEN
-        DO JM=-JN,JN
-          IM=ABS(JM)
-          IF (JM < 0) THEN
-            ISP=NDIM0G(IM)+(JN-IM)*2 +1
-          ELSE
-            ISP=NDIM0G(IM)+(JN-IM)*2
-          ENDIF
-          II = II + 1
-          PSPBUF(JLEV,ISP)=PSPFILE(JLEV,II)
-          IF (JM == 0) THEN
-            PSPBUF(JLEV,ISP+1)=_ZERO_
-          ENDIF
-        ENDDO
-      ELSE
-        DO JM=-JN,JN
-          IM=ABS(JM)
-          IF (JM < 0) THEN
-            ISP=NDIM0G(IM)+(JN-IM)*2 +1
-          ELSE
-            ISP=NDIM0G(IM)+(JN-IM)*2
-          ENDIF
-          II = II + 1
-          PSPFILE(JLEV,II)=PSPBUF(JLEV,ISP)
-        ENDDO
-      ENDIF
-    ENDDO
+IF (LHOOK) CALL DR_HOOK('SPAREORD',0,ZHOOK_HANDLE)
+DO JLEV=1,KFLEV
+  II=0
+  DO JN=0,NSMAX
+    IF (LD_FILE_TO_MODEL) THEN
+      DO JM=-JN,JN
+        IM=ABS(JM)
+        IF (JM < 0) THEN
+          ISP=NDIM0G(IM)+(JN-IM)*2 +1
+        ELSE
+          ISP=NDIM0G(IM)+(JN-IM)*2
+        ENDIF
+        II = II + 1
+        PSPBUF(JLEV,ISP)=PSPFILE(JLEV,II)
+        IF (JM == 0) THEN
+          PSPBUF(JLEV,ISP+1)=0.0_JPRB
+        ENDIF
+      ENDDO
+    ELSE
+      DO JM=-JN,JN
+        IM=ABS(JM)
+        IF (JM < 0) THEN
+          ISP=NDIM0G(IM)+(JN-IM)*2 +1
+        ELSE
+          ISP=NDIM0G(IM)+(JN-IM)*2
+        ENDIF
+        II = II + 1
+        PSPFILE(JLEV,II)=PSPBUF(JLEV,ISP)
+      ENDDO
+    ENDIF
   ENDDO
-
-
+ENDDO
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SPAREORD',1,ZHOOK_HANDLE)
 END SUBROUTINE SPAREORD

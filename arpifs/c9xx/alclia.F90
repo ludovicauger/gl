@@ -30,26 +30,27 @@ SUBROUTINE ALCLIA
 !     Modified : 99-09-21 V. Ivanovici  Add diagnostic array for ALADIN 
 !     Modified : 01-03-08 S. Alexandru  Add XEXT for the extension zone
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR  ,LELAM
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NSEFRE   ,NSMAX    ,NMSMAX   ,NDLON    ,NDGLG
 USE YOMGEM   , ONLY : NGPTOT
 USE PTRSPOR  , ONLY : XRNM     ,XSNM     ,XREV     ,XPDS     ,&
-           &XENM     ,XPDE     ,XDIA     ,XDIAN    ,XDIAM    ,XEXT
+ & XENM     ,XPDE     ,XDIA     ,XDIAN    ,XDIAM    ,XEXT  
 
 IMPLICIT NONE
 
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLP
-
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 !*
 !     1. PROCESSING.
 !        -----------
 
+IF (LHOOK) CALL DR_HOOK('ALCLIA',0,ZHOOK_HANDLE)
 LLP = NPRINTLEV >= 1 .OR. LALLOPR
 
 ALLOCATE ( XRNM(NSEFRE) )
@@ -82,5 +83,5 @@ ENDIF
 
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('ALCLIA',1,ZHOOK_HANDLE)
 END SUBROUTINE ALCLIA

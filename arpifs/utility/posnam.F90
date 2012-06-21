@@ -15,7 +15,6 @@ SUBROUTINE POSNAM(KULNAM,CDNAML)
 !        Explicit arguments :     KULNAM - file unit number (input)
 !        --------------------     CDNAML - namelist name    (input)
 
-
 !        Implicit arguments :     None
 !        --------------------
 
@@ -37,25 +36,25 @@ SUBROUTINE POSNAM(KULNAM,CDNAML)
 !     Modifications.
 !     --------------
 !        Original : 93-06-22
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     --------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
-INTEGER_M, INTENT(IN)       :: KULNAM
-CHARACTER*(*), INTENT(IN) :: CDNAML
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULNAM 
+CHARACTER(LEN=*)  ,INTENT(IN)    :: CDNAML 
 ! === END OF INTERFACE BLOCK ===
-CHARACTER*40 CLINE
-CHARACTER*1 CLTEST
+CHARACTER (LEN = 40) ::  CLINE
+CHARACTER (LEN = 1) ::  CLTEST
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ILEN, IND1
-
+INTEGER(KIND=JPIM) :: ILEN, IND1
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*       1.    POSITION FILE
 !              -------------
+IF (LHOOK) CALL DR_HOOK('POSNAM',0,ZHOOK_HANDLE)
 CLINE='                                        '
 REWIND(KULNAM)
 ILEN=LEN(CDNAML)
@@ -67,13 +66,11 @@ IND1=INDEX(CLINE,'&'//CDNAML)
 IF(IND1 == 0) GO TO 102
 CLTEST=CLINE(IND1+ILEN+1:IND1+ILEN+1)
 IF((LGE(CLTEST,'0').AND.LLE(CLTEST,'9')).OR.&
-   &(LGE(CLTEST,'A').AND.LLE(CLTEST,'Z'))) GO TO 102
+ & (LGE(CLTEST,'A').AND.LLE(CLTEST,'Z'))) GO TO 102  
 BACKSPACE(KULNAM)
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('POSNAM',1,ZHOOK_HANDLE)
 END SUBROUTINE POSNAM
-
-
 

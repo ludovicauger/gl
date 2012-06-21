@@ -1,24 +1,24 @@
 SUBROUTINE SUALMP1
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NCONF    ,NPROC    ,&
-            &NPRINTLEV,NPRGPNS  ,NPRGPEW  ,NPRTRW   ,NPRTRNS  ,&
-            &NPRTRV   ,NPRTRN   ,LALLOPR
+ & NPRINTLEV,NPRGPNS  ,NPRGPEW  ,NPRTRW   ,NPRTRNS  ,&
+ & NPRTRV   ,LALLOPR  
 USE YOMDIM   , ONLY : NDLUNL   ,NDLUXL   ,NDGLG    ,&
-            &NDGSAG   ,NDGENG   ,NFLEVL   ,NFLEVG   ,&
-            &NMSMAX   ,NSMAX    ,NCMAX
+ & NDGSAG   ,NDGENG   ,NFLEVL   ,NFLEVG   ,&
+ & NMSMAX   ,NSMAX    ,NCMAX  
 USE YOMINI   , ONLY : NEINI
 USE YOMMP    , ONLY : NUMPP    ,NPROCM   ,NPTRMS   ,NALLMS   ,&
-            &NPTRLS   ,NPTRSV   ,&
-            &NPTRCV   ,NPTRTV   ,NPTRSVF  ,NPTRMF   ,NSPSTAF  ,&
-            &NPTRLL   ,NUMVMO   ,NUMVMOJB ,MYLEVS   ,&
-            &MYSENDG  ,MYRECVG  ,&
-            &NSTA     ,NONL     ,NPTRFRSTLAT,&
-            &NPTRLSTLAT,NFRSTLAT ,NLSTLAT  ,NPTRLAT ,&
-            &NBSETLEV ,LSPLITLAT, &
-            &NUMXPP
+ & NPTRLS   ,NPTRSV   ,&
+ & NPTRCV   ,NPTRTV   ,NPTRSVF  ,NPTRMF   ,NSPSTAF  ,&
+ & NPTRLL   ,NUMVMO   ,NUMVMOJB ,MYLEVS   ,&
+ & MYSENDG  ,MYRECVG  ,&
+ & NSTA     ,NONL     ,NPTRFRSTLAT,&
+ & NPTRLSTLAT,NFRSTLAT ,NLSTLAT  ,NPTRLAT ,&
+ & NBSETLEV ,LSPLITLAT, &
+ & NUMXPP  
 USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
 USE YOMLUN   , ONLY : NULOUT
 
@@ -36,7 +36,6 @@ USE YOMLUN   , ONLY : NULOUT
 
 !     Explicit arguments :  None
 !     --------------------
-
 
 !     Implicit arguments :
 !     --------------------
@@ -60,20 +59,19 @@ USE YOMLUN   , ONLY : NULOUT
 !        Modified : 96-06-03 L.D. : ->AL06
 !        =99-05-04: Deborah Salmond and Bob Carruthers
 !                  ALLOCATES fixed to enable NPRTRV .gt. NPRTRW
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 #endif
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM) :: ISMAX, IU, JSMAX
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ISMAX, IU, JSMAX
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLP
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
+IF (LHOOK) CALL DR_HOOK('SUALMP1',0,ZHOOK_HANDLE)
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 IU = NULOUT
 ALLOCATE(NUMPP(NPRTRW))
@@ -152,5 +150,5 @@ IF(LLP)WRITE(IU,9) 'NDLUXL   ',SIZE(NDLUXL   ),SHAPE(NDLUXL   )
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUALMP1',1,ZHOOK_HANDLE)
 END SUBROUTINE SUALMP1

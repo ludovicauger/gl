@@ -1,5 +1,6 @@
 SUBROUTINE closedb(ldsave)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE yomdb
 USE odb_module
 USE yomlun, only : NULOUT
@@ -9,17 +10,19 @@ INTERFACE
 #include "getactivedb.h"
 END INTERFACE
 logical         , intent(in)    :: ldsave
-INTEGER_M :: j, iret, ihandle
+INTEGER(KIND=JPIM) :: j, iret, ihandle
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 
+IF (LHOOK) CALL DR_HOOK('CLOSEDB',0,ZHOOK_HANDLE)
 call helber('Begin CLOSEDB')
 
 ihandle = getactivedb()
 if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
   write(0,*) ODBMP_myproc, &
-      ': CLOSEDB(db='//trim(COPENDB(NACTIVEDB))//', save mode=',ldsave, &
-      ', handle=',NHANDLEDB(NACTIVEDB),', activedb#=',NACTIVEDB,')'
+   & ': CLOSEDB(db='//trim(COPENDB(NACTIVEDB))//', save mode=',ldsave, &
+   & ', handle=',NHANDLEDB(NACTIVEDB),', activedb#=',NACTIVEDB,')' 
 endif
 
 if (ldsave) CALL update_desc(-1)
@@ -42,4 +45,5 @@ if (NULOUT == 20) call flush(NULOUT)
 !!call helber('In CLOSEDB, before ODBMP_sync()')
 !!CALL syncdb()
 call ODBMP_helber('End CLOSEDB')
+IF (LHOOK) CALL DR_HOOK('CLOSEDB',1,ZHOOK_HANDLE)
 END SUBROUTINE closedb

@@ -1,16 +1,15 @@
 !OPTIONS XOPT(HSFUN)
-SUBROUTINE GWDRAG( CDCONF &
-                 &, KIDIA,KFDIA,KLON,KTDIA,KLEV &
-                 &, PTSPHY, KSTEP, KSTART &
-                 &, PAPHM1,PAPM1,PGEOM1 &
-                 &, PTM1,PUM1,PVM1 &
-                 &, PT_T,PU_T,PV_T &
-                 &, PHSTD  , PGAMMA, PTHETA, PSIG &
-! OUTPUTS
-                 &, PUSTRGW,PVSTRGW,PVDISGW,PVOL,PVOM,PTE &
-!  FLUX OUTPUTS
-                 &, PSTRDU,PSTRDV                              )
-
+SUBROUTINE GWDRAG( CDCONF,&
+ & KIDIA,KFDIA,KLON,KTDIA,KLEV,&
+ & PTSPHY, KSTEP, KSTART,&
+ & PAPHM1,PAPM1,PGEOM1,&
+ & PTM1,PUM1,PVM1,&
+ & PT_T,PU_T,PV_T,&
+ & PHSTD  , PGAMMA, PTHETA, PSIG,&
+ ! OUTPUTS
+ & PUSTRGW,PVSTRGW,PVDISGW,PVOL,PVOM,PTE,&
+ !  FLUX OUTPUTS
+ & PSTRDU,PSTRDV                              )  
 
 !**** *GWDRAG* - DOES THE GRAVITY WAVE PARAMETRIZATION.
 
@@ -85,7 +84,6 @@ SUBROUTINE GWDRAG( CDCONF &
 !     EXTERNALS.
 !     ----------
 
-
 !     REFERENCE.
 !     ----------
 !         SEE MODEL DOCUMENTATION
@@ -102,117 +100,97 @@ SUBROUTINE GWDRAG( CDCONF &
 !     NEW VERSION MARTIN MILLER  E.C.M.W.F.   1993
 !     CODED FOR IFS BY F.LOTT    E.C.M.W.F.   22/11/93
 !     D.Salmond (15-10-01) FULLIMP mods
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       ,RCPD
 USE YOEGWD   , ONLY : GKDRAG   ,GKWAKE  ,NGWDLIM,GTENLIM
 USE YOEPHLI  , ONLY : LPHYLIN  ,RLPDRAG
 
-
 IMPLICIT NONE
 
-CHARACTER*1 CDCONF
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KLEV
-INTEGER_M :: KLON
-INTEGER_M :: KSTART
-INTEGER_M :: KSTEP
-INTEGER_M :: KTDIA
-
-!     DUMMY LOGICAL SCALARS
-
-!     DUMMY REAL SCALARS
-REAL_B :: PTSPHY
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+CHARACTER(LEN=1)                 :: CDCONF ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSPHY 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHM1(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPM1(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOM1(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTM1(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUM1(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVM1(KLON,KLEV) 
+REAL(KIND=JPRB)                  :: PT_T(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PU_T(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PV_T(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PHSTD(KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGAMMA(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTHETA(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSIG(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUSTRGW(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVSTRGW(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVDISGW(KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVOL(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVOM(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTE(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTRDU(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTRDV(KLON,KLEV+1) 
 
 !-----------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS
 !              ---------
 
-
-REAL_B ::  PTE(KLON,KLEV),PVOL(KLON,KLEV),PVOM(KLON,KLEV)
-REAL_B ::  PUM1(KLON,KLEV),&
-      &PVM1(KLON,KLEV),&
-      &PTM1(KLON,KLEV),&
-      &PU_T(KLON,KLEV),&
-      &PV_T(KLON,KLEV),&
-      &PT_T(KLON,KLEV),&
-      &PUSTRGW(KLON),&
-      &PVSTRGW(KLON),&
-      &PVDISGW(KLON),&
-      &PHSTD(KLON),&
-      &PGAMMA(KLON),&
-      &PTHETA(KLON),&
-      &PSIG(KLON),&
-      &PGEOM1(KLON,KLEV),&
-      &PAPM1(KLON,KLEV),&
-      &PAPHM1(KLON,KLEV+1)
-
-REAL_B ::  PSTRDU(KLON,KLEV+1) , PSTRDV(KLON,KLEV+1)
-
 !-----------------------------------------------------------------------
 
-!*       0.2   LOCAL ARRAYS
 !              ------------
-INTEGER_M ::  ISECT(KLON),&
-         &ICRIT(KLON),&
-         &IKCRITH(KLON),&
-         &IKENVH(KLON),&
-         &IKNU(KLON),&
-         &IKNU2(KLON),&
-         &IKHLIM(KLON)
+INTEGER(KIND=JPIM) ::  &
+ & ICRIT(KLON),&
+ & IKCRITH(KLON),&
+ & IKENVH(KLON),&
+ & IKNU(KLON),&
+ & IKNU2(KLON)  
 
-INTEGER_M :: IDX(KLON)
+LOGICAL :: LLGWD(KLON)
 
-LOGICAL LLGWD(KLON)
+REAL(KIND=JPRB) ::   ZTAU(KLON,KLEV+1),&
+ & ZSTAB(KLON,KLEV+1),&
+ & ZVPH(KLON,KLEV+1),&
+ & ZRHO(KLON,KLEV+1),&
+ & ZRI(KLON,KLEV+1),&
+ & ZPSI(KLON,KLEV+1),&
+ & ZZDEP(KLON,KLEV)  
+REAL(KIND=JPRB) ::   ZDUDT(KLON),&
+ & ZDVDT(KLON),&
+ & ZDTDT(KLON),&
+ & ZDEDT(KLON),&
+ & ZVIDIS(KLON),&
+ & ZULOW(KLON),&
+ & ZVLOW(KLON),&
+ & ZNU(KLON),&
+ & ZD1(KLON),&
+ & ZD2(KLON),&
+ & ZDMOD(KLON)  
 
-REAL_B ::   ZTAU(KLON,KLEV+1),&
-       &ZSTAB(KLON,KLEV+1),&
-       &ZDZ2(KLON,KLEV),&
-       &ZVPH(KLON,KLEV+1),&
-       &ZRHO(KLON,KLEV+1),&
-       &ZRI(KLON,KLEV+1),&
-       &ZPSI(KLON,KLEV+1),&
-       &ZVPF(KLON,KLEV),&
-       &ZHCRIT(KLON,KLEV),&
-       &ZNCRIT(KLON,KLEV),&
-       &ZZDEP(KLON,KLEV),&
-       &ZDP(KLON,KLEV)
-REAL_B ::   ZDUDT(KLON),&
-       &ZDVDT(KLON),&
-       &ZDTDT(KLON),&
-       &ZDEDT(KLON),&
-       &ZVIDIS(KLON),&
-       &ZULOW(KLON),&
-       &ZVLOW(KLON),&
-       &ZNORM(KLON),&
-       &ZNU(KLON),&
-       &ZD1(KLON),&
-       &ZD2(KLON),&
-       &ZDMOD(KLON)
+REAL(KIND=JPRB) :: ZUEA(KLON,KLEV),ZVEA(KLON,KLEV)
 
-REAL_B :: ZUEA(KLON,KLEV),ZVEA(KLON,KLEV)
+INTEGER(KIND=JPIM) :: ILEVP1, ILONS, JK, JL
 
-REAL_B :: ZDUT(KLEV+1),ZDVT(KLEV+1),ZDTT(KLEV+1)
+REAL(KIND=JPRB) :: ZABSV, ZB, ZBET, ZBLOCK, ZC, ZCONB, ZCONS1,&
+ & ZCS, ZDELP, ZDIAGT, ZDIS, ZEFF, ZGDPH, ZKDRAG, &
+ & ZRATIO, ZRTMST, ZSS, ZSTD, ZTEMP, ZTMST, &
+ & ZUST, ZVST, ZZD1  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ILEVP1, ILONS, JK, JL
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZABSV, ZB, ZBET, ZBLOCK, ZC, ZCONB, ZCONS1,&
-          &ZCS, ZDELP, ZDIAGT, ZDIS, ZEFF, ZGDPH, ZKDRAG, &
-          &ZRATIO, ZRTMST, ZSS, ZSTD, ZTEMP, ZTMST, &
-          &ZUST, ZVST, ZZD1
-
-
+#include "gwprofil.intfb.h"
+#include "gwsetup.intfb.h"
 
 !*************************************************************
 
@@ -221,24 +199,23 @@ REAL_B :: ZABSV, ZB, ZBET, ZBLOCK, ZC, ZCONB, ZCONS1,&
 !*         1.    INITIALIZATION
 !                --------------
 
-
+IF (LHOOK) CALL DR_HOOK('GWDRAG',0,ZHOOK_HANDLE)
 ILONS=KFDIA-KIDIA+1
 !     ------------------------------------------------------------------
 
 !*         1.1   COMPUTATIONAL CONSTANTS
 !                -----------------------
 
-
 ZTMST=PTSPHY
-ZRTMST=_ONE_/ZTMST
+ZRTMST=1.0_JPRB/ZTMST
 IF(KSTEP == KSTART) THEN
   ZDIAGT=ZTMST
 ELSE
-  ZDIAGT=_HALF_*ZTMST
+  ZDIAGT=0.5_JPRB*ZTMST
 ENDIF
-ZCONS1=_ONE_/(RG*ZTMST)
+ZCONS1=1.0_JPRB/(RG*ZTMST)
 
-ZBLOCK=_ZERO_
+ZBLOCK=0.0_JPRB
 
 !       SELECT POINTS FOR SCHEME TO OPERATE(SGS OROG >50METRES)  ****
 
@@ -260,7 +237,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-
 !     ------------------------------------------------------------------
 
 !*         1.4   SAVING PROGNOSTIC VARIABLES
@@ -273,68 +249,54 @@ DO JK=1,KLEV
   ENDDO
 ENDDO
 
-
 !     ------------------------------------------------------------------
 
 !*         2.     PRECOMPUTE BASIC STATE VARIABLES.
 !*                ---------- ----- ----- ----------
 
-
-
-
 CALL GWSETUP &
-     &( KIDIA , KFDIA , KLON   , KTDIA, KLEV , LLGWD &
-     &, IKCRITH, ICRIT &
-     &, IKENVH,IKNU,IKNU2 &
-     &, PAPHM1, PAPM1 , PUM1   , PVM1 , PTM1 , PGEOM1, PHSTD &
-     &, ZRHO  , ZRI   , ZSTAB  , ZTAU , ZVPH , ZPSI , ZZDEP &
-     &, ZULOW , ZVLOW &
-     &, PTHETA , PGAMMA,ZNU  ,ZD1  , ZD2, ZDMOD )
-
-
+ & ( KIDIA , KFDIA , KLON   , KTDIA, KLEV , LLGWD,&
+ & IKCRITH, ICRIT,&
+ & IKENVH,IKNU,IKNU2,&
+ & PAPHM1, PAPM1 , PUM1   , PVM1 , PTM1 , PGEOM1, PHSTD,&
+ & ZRHO  , ZRI   , ZSTAB  , ZTAU , ZVPH , ZPSI , ZZDEP,&
+ & ZULOW , ZVLOW,&
+ & PTHETA , PGAMMA,ZNU  ,ZD1  , ZD2, ZDMOD )  
 
 !***********************************************************
 
-
 !*         3.      COMPUTE THE SURFACE GRAVITY WAVE STRESS
-
 
 DO JL=KIDIA,KFDIA
   IF(LLGWD(JL)) THEN
     ZSTD=PHSTD(JL)
-    ZEFF=MAX(_ZERO_,_TWO_*ZSTD-ZBLOCK)
+    ZEFF=MAX(0.0_JPRB,2.0_JPRB*ZSTD-ZBLOCK)
     ZTAU(JL,KLEV+1)=ZKDRAG*ZRHO(JL,KLEV+1)*PSIG(JL)*ZEFF**2 &
-     &/4._JPRB/ZSTD*ZVPH(JL,KLEV+1)*ZDMOD(JL)*SQRT(ZSTAB(JL,KLEV+1))
+     & /4._JPRB/ZSTD*ZVPH(JL,KLEV+1)*ZDMOD(JL)*SQRT(ZSTAB(JL,KLEV+1))  
   ELSE
-    ZTAU(JL,KLEV+1)=_ZERO_
+    ZTAU(JL,KLEV+1)=0.0_JPRB
   ENDIF
 
 ENDDO
 
-
 !*         4.      COMPUTE STRESS PROFILE.
 !*                 ------- ------ --------
 
-
-
 CALL GWPROFIL &
-       &( KIDIA ,  KFDIA , KLON  , KTDIA , KLEV &
-       &, LLGWD &
-       &, IKCRITH, ICRIT , IKENVH, IKNU &
-       &, IKNU2  , PAPHM1, ZRHO  , ZSTAB , ZVPH &
-       &, ZRI    , ZTAU  , ZDMOD , PSIG  , PHSTD)
-
+ & ( KIDIA ,  KFDIA , KLON  , KTDIA , KLEV,&
+ & LLGWD,&
+ & IKCRITH, ICRIT , IKENVH, IKNU,&
+ & IKNU2  , PAPHM1, ZRHO  , ZSTAB , ZVPH,&
+ & ZRI    , ZTAU  , ZDMOD , PSIG  , PHSTD)  
 
 !*         5.      COMPUTE TENDENCIES.
 !*                 -------------------
 
-
-
 DO JL=KIDIA,KFDIA
-  ZVIDIS(JL)=_ZERO_
-  ZDUDT(JL)=_ZERO_
-  ZDVDT(JL)=_ZERO_
-  ZDTDT(JL)=_ZERO_
+  ZVIDIS(JL)=0.0_JPRB
+  ZDUDT(JL)=0.0_JPRB
+  ZDVDT(JL)=0.0_JPRB
+  ZDTDT(JL)=0.0_JPRB
 ENDDO
 
 ILEVP1=KLEV+1
@@ -343,8 +305,6 @@ ILEVP1=KLEV+1
 !     LOWLEVEL CALCULATION IN PARTLY IMPLICIT FORM
 
 DO JK=1,KLEV
-
-
 
 !OCL  VCT(CEX)
   DO JL=KIDIA,KFDIA
@@ -361,26 +321,26 @@ DO JK=1,KLEV
       ENDIF
 
       IF(JK >= IKENVH(JL)) THEN
-        ZB    =_ONE_-0.18_JPRB*PGAMMA(JL)-0.04_JPRB*PGAMMA(JL)**2
+        ZB    =1.0_JPRB-0.18_JPRB*PGAMMA(JL)-0.04_JPRB*PGAMMA(JL)**2
         ZC    =0.48_JPRB*PGAMMA(JL)+0.3_JPRB*PGAMMA(JL)**2
         ZCS   =COS(ZPSI(JL,JK))**2
-        ZSS   =_ONE_-ZCS
-        ZCONB =ZTMST*GKWAKE*PSIG(JL)/(_TWO_*PHSTD(JL))
-        ZABSV =_HALF_*SQRT(PUM1(JL,JK)**2+PVM1(JL,JK)**2)
+        ZSS   =1.0_JPRB-ZCS
+        ZCONB =ZTMST*GKWAKE*PSIG(JL)/(2.0_JPRB*PHSTD(JL))
+        ZABSV =0.5_JPRB*SQRT(PUM1(JL,JK)**2+PVM1(JL,JK)**2)
         ZZD1  =ZB*ZCS+ZC*ZSS
         ZRATIO=(ZCS+PGAMMA(JL)*ZSS)/(PGAMMA(JL)*ZCS+ZSS)
-        ZBET  =MAX(_ZERO_,_TWO_-_ONE_/ZRATIO)*ZCONB*ZZDEP(JL,JK)*ZZD1*ZABSV
+        ZBET  =MAX(0.0_JPRB,2.0_JPRB-1.0_JPRB/ZRATIO)*ZCONB*ZZDEP(JL,JK)*ZZD1*ZABSV
         ZDUDT(JL)=-PUM1(JL,JK)/ZTMST-PVOM(JL,JK)
         ZDVDT(JL)=-PVM1(JL,JK)/ZTMST-PVOL(JL,JK)
-        ZDUDT(JL)=ZDUDT(JL)*(ZBET/(_ONE_+ZBET))
-        ZDVDT(JL)=ZDVDT(JL)*(ZBET/(_ONE_+ZBET))
+        ZDUDT(JL)=ZDUDT(JL)*(ZBET/(1.0_JPRB+ZBET))
+        ZDVDT(JL)=ZDVDT(JL)*(ZBET/(1.0_JPRB+ZBET))
       ENDIF
 
       PVOM(JL,JK)=PVOM(JL,JK)+ZDUDT(JL)
       PVOL(JL,JK)=PVOL(JL,JK)+ZDVDT(JL)
       ZUST=PUM1(JL,JK)+ZTMST*ZDUDT(JL)
       ZVST=PVM1(JL,JK)+ZTMST*ZDVDT(JL)
-      ZDIS=_HALF_*(PUM1(JL,JK)**2+PVM1(JL,JK)**2-ZUST**2-ZVST**2)
+      ZDIS=0.5_JPRB*(PUM1(JL,JK)**2+PVM1(JL,JK)**2-ZUST**2-ZVST**2)
       ZDEDT(JL) =ZDIS/ZTMST
       ZVIDIS(JL)=ZVIDIS(JL)+ZDIS*ZDELP
       ZDTDT(JL) =ZDEDT(JL)/RCPD
@@ -393,9 +353,9 @@ ENDDO
 !**     5.3     UPDATE STRESS COMPONENTS AND DISSIPATION
 !**
 DO JL=KIDIA,KFDIA
-  PUSTRGW(JL)=_ZERO_
-  PVSTRGW(JL)=_ZERO_
-  PVDISGW(JL)=_ZERO_
+  PUSTRGW(JL)=0.0_JPRB
+  PVSTRGW(JL)=0.0_JPRB
+  PVDISGW(JL)=0.0_JPRB
 ENDDO
 
 DO JL=KIDIA,KFDIA
@@ -404,20 +364,16 @@ DO JL=KIDIA,KFDIA
   ENDIF
 ENDDO
 
-
-
 !*******************************************************************
-
 
 !     ------------------------------------------------------------------
 
 !*         5.5    FLUX COMPUTATIONS
 !                 --------- -------
 
-
 DO JL=KIDIA,KFDIA
-  PSTRDU(JL,1)=_ZERO_
-  PSTRDV(JL,1)=_ZERO_
+  PSTRDU(JL,1)=0.0_JPRB
+  PSTRDV(JL,1)=0.0_JPRB
 ENDDO
 
 DO JK=1,KLEV
@@ -433,12 +389,10 @@ DO JL=KIDIA,KFDIA
   PVSTRGW(JL)=PSTRDV(JL,KLEV+1)
 ENDDO
 
-
-
 !     ------------------------------------------------------------------
 
 !     Possible problem: dT/dt does not appear anymore in the GWD code,
 !       but is accounted for in new CPTEND, CPUTQY
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('GWDRAG',1,ZHOOK_HANDLE)
 END SUBROUTINE GWDRAG

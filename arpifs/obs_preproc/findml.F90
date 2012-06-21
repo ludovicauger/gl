@@ -33,29 +33,21 @@ SUBROUTINE FINDML(PCMPPP,KMODLE,PDIFF)
 
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMSTA   , ONLY : STPRE
 
 IMPLICIT NONE
 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCMPPP 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KMODLE 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIFF 
+INTEGER(KIND=JPIM) :: J
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KMODLE
-
-!     DUMMY REAL SCALARS
-REAL_B :: PCMPPP
-REAL_B :: PDIFF
-
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: J
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZDIFF
-
+REAL(KIND=JPRB) :: ZDIFF
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*
 !     ------------------------------------------------------------------
@@ -68,6 +60,7 @@ REAL_B :: ZDIFF
 !        2.       FIND CLOSEST QUASI MODEL LEVEL AND DISTANCE TO IT
 !                 -------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('FINDML',0,ZHOOK_HANDLE)
 KMODLE = 1
 PDIFF  = ABS(PCMPPP - STPRE(1))
 DO J = 2, NFLEVG
@@ -82,7 +75,6 @@ ENDDO
 
 !        3.       RETURN
 !                 ------
-RETURN
+IF (LHOOK) CALL DR_HOOK('FINDML',1,ZHOOK_HANDLE)
 END SUBROUTINE FINDML
-
 

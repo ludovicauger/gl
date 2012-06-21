@@ -55,7 +55,7 @@ SUBROUTINE TOOLS
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARBUFR  , ONLY : JPMXGRBL ,JPMXBOT  ,JPMXBST
 USE COMBUFR  , ONLY : NMXBOT   ,NMXBST   ,NMXGIBUL ,NMXBR    ,&
@@ -96,7 +96,7 @@ CHARACTER*80 CLVALS (NPCVALS)
 
 !-----------------------------------------------------------------------
 
-REAL_B ::&
+REAL(KIND=JPRB) ::&
 !    1 ZVALUES (JPVALS  )  ,   ZBUFREP (JPBFLI  )
  &ZVALUES (NPVALS  )  ,   ZBUFREP (NPBFLI  )&
 
@@ -114,7 +114,7 @@ REAL_B ::&
 
 !-----------------------------------------------------------------------
 
-REAL_B ::ZIGLOSIM(NMXGRSML),ZSIMREP (NMXSRL  ) , ZSIMREPO(NMXSRLB)
+REAL(KIND=JPRB) ::ZIGLOSIM(NMXGRSML),ZSIMREP (NMXSRL  ) , ZSIMREPO(NMXSRLB)
 
 !    1 ZIGLOSIM(JPMXGRSL)
 !--   Modified to be an automatic array with JPMXGRSL => NMXGRSML
@@ -124,7 +124,7 @@ REAL_B ::ZIGLOSIM(NMXGRSML),ZSIMREP (NMXSRL  ) , ZSIMREPO(NMXSRLB)
 
 !-----------------------------------------------------------------------
 
-INTEGER_M ::&
+INTEGER(KIND=JPIM) ::&
 !    1 IBUFREP (JPBFLI  )
 !    2,ISUP    (JPSUP   ) , ISEC0  (JPSEC0  ) , ISEC1 (JPSEC1  )
 !    3,ISEC2   (JPSEC2  ) , ISEC3  (JPSEC3  ) , ISEC4 (JPSEC4  )
@@ -161,7 +161,7 @@ INTEGER_M ::&
 !--   Modified to be an automatic array with JPMXBR => NMXBR@combufr.h
  &,IIBUFMEL(NMXBR          ) , IOBUFMEL(NMXBR          )
 
-INTEGER_M ::&
+INTEGER(KIND=JPIM) ::&
  &ICOIN   (JPMXUP,JPMXOTP                  )&
  &,ICOFAIL (JPMXUP,JPMXOTP                  )&
  &,ICVLIN  (JPMXUP,JPMXOTP ,JPMXVAR,JPMXSTLV)&
@@ -171,7 +171,7 @@ INTEGER_M ::&
 
 !-----------------------------------------------------------------------
 
-INTEGER_M ::&
+INTEGER(KIND=JPIM) ::&
 !    1 IIGLOSIM(JPMXGISL)
 !--   Modified to be an automatic array with JPMXGRSL => NMXGISML
  &IIGLOSIM(NMXGISML)&
@@ -184,7 +184,7 @@ INTEGER_M ::&
  &,ISIREPE (JPMXOCT,JPMXOTP)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IABUFMNE, IABUFMNS, IATBUFMNE, IATBUFMNS,&
+INTEGER(KIND=JPIM) :: IABUFMNE, IABUFMNS, IATBUFMNE, IATBUFMNS,&
              &IBIGVALU, IBIGVALUE, IBUFMEEO, IBUFMESO, &
              &IBUMUQNF, IBUMUQNT, ICBUFMNE, ICBUFMNS, IDUMMY1, &
              &IDUMMY2, IDUMMY3, IDUMMY4, IEBUFMNE, IEBUFMNS, &
@@ -199,7 +199,7 @@ INTEGER_M :: IABUFMNE, IABUFMNS, IATBUFMNE, IATBUFMNS,&
 CHARACTER*8 :: CLRUN
 
 !     LOCAL REAL SCALARS
-REAL_B :: PCONF, PDD, PFF, PTARG
+REAL(KIND=JPRB) :: PCONF, PDD, PFF, PTARG
 
 
 

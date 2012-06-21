@@ -66,26 +66,23 @@ SUBROUTINE RDFPINC
 !                                transform from control variables to
 !                                increments in SYMTRANSIN (only q so far).
 !     M.Hamrud       : 03-08-01  GFL introduction
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     -------------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMCT0   , ONLY : LSPRT    ,LCANARI, LFULLIMP
+USE YOMLUN   , ONLY : NULOUT   
+USE YOMCT0   , ONLY : LSPRT    ,LCANARI
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NPROMA   ,NGPBLKS   ,&
-            &NFLSUR   ,NSPEC2   ,NS3D     ,NS2D
-USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPT      ,SPQ      ,SPSP, &
-            &SPVOR    ,SPDIV
+ & NFLSUR   ,NSPEC2   ,NS3D     ,NS2D  
+USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPT      ,SPQ      ,SPSP
 USE YOMPHY   , ONLY : LREASUR
 USE YOMGFL   , ONLY : GFL
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ       ,YO3
 USE YOMGEM   , ONLY : VBH      ,VAH      ,NGPTOT
 USE YOMMP    , ONLY : NPSP
-USE GRIDPOINT_BUFFERS , ONLY : ALLOCATED_GRIDPOINT_BUFFER, &
-                             & ALLOCATE_GRIDPOINT_BUFFER,  &
-                             & DEALLOCATE_GRIDPOINT_BUFFER, &
-                             & gridpoint_buffer
 USE YOMCMA   , ONLY : NRESUPD  
 USE YOMVAR   , ONLY : NUPTRA, LMODERR
 USE YOMCVA   , ONLY : NVAPARAM
@@ -94,30 +91,38 @@ USE YOMJG    , ONLY : LJB_NONLINEAR_CVHUM
 !   ---------------------------------------------------------------------------
 IMPLICIT NONE
 
-! * LOCAL REAL ARRAYS:
-REAL_B :: ZPA3(NFLSUR,NSPEC2,NS3D)
-REAL_B :: ZPA2(NSPEC2,NS2D)
-REAL_B :: ZFTDAT(NSPEC2)
-REAL_B :: ZGFL(NPROMA,NFLEVG,YGFL%NDIM0,NGPBLKS)
-REAL_B, ALLOCATABLE :: ZSQOLD(:,:), ZZSQOLD(:)
-REAL_B, ALLOCATABLE :: ZSTOLD(:,:), ZSPSPOLD(:)
-REAL_B, ALLOCATABLE :: ZSTREF(:), ZSQREF(:), ZFQDAT(:)
-REAL_B, ALLOCATABLE :: ZDTREF(:), ZDQREF(:)
-REAL_B, ALLOCATABLE :: ZSPGP0(:), ZTMIN(:)
+REAL(KIND=JPRB) :: ZPA3(NFLSUR,NSPEC2,NS3D)
+REAL(KIND=JPRB) :: ZPA2(NSPEC2,NS2D)
+REAL(KIND=JPRB) :: ZFTDAT(NSPEC2)
+REAL(KIND=JPRB) :: ZGFL(NPROMA,NFLEVG,YGFL%NDIM0,NGPBLKS)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSQOLD(:,:), ZZSQOLD(:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSTOLD(:,:), ZSPSPOLD(:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSTREF(:), ZSQREF(:), ZFQDAT(:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZDTREF(:), ZDQREF(:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSPGP0(:), ZTMIN(:)
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: IFLDS, ILEVI, JFLD, JJLEV, JLEV, KFIRST, KLAST
-INTEGER_M :: JLOCLV, J,JGFL
+INTEGER(KIND=JPIM) ::  ILEVI, JJLEV, JLEV
+INTEGER(KIND=JPIM) :: JGFL
 
-! * LOCAL LOGICAL SCALARS:
-LOGICAL :: LLCOR, LLIMDRYQ,  LLREASUR, LLSPRT
+LOGICAL :: LLCOR,  LLREASUR, LLSPRT
 LOGICAL :: LLREQIN(YGFL%NUMFLDS)
-! * LOCAL REAL SCALARS:
-REAL_B :: ZPREF, ZPTEST
+REAL(KIND=JPRB) :: ZPREF, ZPTEST
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "gpnorm3.intfb.h"
+#include "rdmoderr.intfb.h"
+#include "rdvaparam.intfb.h"
+#include "specrtdm.intfb.h"
+#include "speree.intfb.h"
+#include "spnorm.intfb.h"
+#include "sugpqlimdm.intfb.h"
+#include "suinif.intfb.h"
+#include "suspqlimdm.intfb.h"
+#include "symtransin.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('RDFPINC',0,ZHOOK_HANDLE)
 LLCOR=.NOT.YQ%LGP .AND..NOT.LECMWF.AND..NOT.(LCANARI.AND.NRESUPD>1)
 
 !*    1.    OLD SPECTRAL ARRAY (FG-HR)
@@ -186,7 +191,7 @@ IF (NUPTRA>0) THEN
   DO JGFL=1,YGFL%NUMFLDS
     IF(YGFLC(JGFL)%LGP) THEN
       ZGFL(1:NPROMA,1:NFLEVG,YGFLC(JGFL)%MP,1:NGPBLKS)=&
-       &GFL(1:NPROMA,1:NFLEVG,YGFLC(JGFL)%MP,1:NGPBLKS)
+       & GFL(1:NPROMA,1:NFLEVG,YGFLC(JGFL)%MP,1:NGPBLKS)  
     ENDIF
   ENDDO
 
@@ -231,8 +236,8 @@ IF (NUPTRA>0) THEN
     IF(YGFLC(JGFL)%MP == YQ%MP .OR. YGFLC(JGFL)%MP == YO3%MP) THEN
       IF(YGFLC(JGFL)%LGP) THEN
         GFL(1:NPROMA,1:NFLEVG,YGFLC(JGFL)%MP,1:NGPBLKS)= &
-         &GFL(1:NPROMA,1:NFLEVG,YGFLC(JGFL)%MP,1:NGPBLKS)+&
-         &ZGFL(1:NPROMA,1:NFLEVG,YGFLC(JGFL)%MP,1:NGPBLKS)
+         & GFL(1:NPROMA,1:NFLEVG,YGFLC(JGFL)%MP,1:NGPBLKS)+&
+         & ZGFL(1:NPROMA,1:NFLEVG,YGFLC(JGFL)%MP,1:NGPBLKS)  
       ENDIF
     ENDIF
   ENDDO
@@ -275,7 +280,6 @@ IF (.NOT. LJB_NONLINEAR_CVHUM) THEN
     CALL SUGPQLIMDM
   ELSE
 
-
   !*    4.2   OVERWRITE ZSQREF BY THE HUMIDITY INCREMENT AT LEVEL I.
   !*          ZSQREF CONTAINS NOW THE CORRECTION TERM
   !*          ZSTREF CONTAINS THE REFERENCE LEVEL TEMPERATURE
@@ -311,7 +315,7 @@ IF (.NOT. LJB_NONLINEAR_CVHUM) THEN
   !*    4.3   Modify spectral q so that RH is between 0 and 1 (+ smoothing above 375).
   
         CALL SUSPQLIMDM(ZFTDAT,ZFQDAT,ZSPGP0,ZDQREF,&
-         &ZDTREF,ZZSQOLD,JLEV,ILEVI,ZTMIN)
+         & ZDTREF,ZZSQOLD,JLEV,ILEVI,ZTMIN)  
         SPQ(JLEV,:)=ZFQDAT(:)
       ENDDO
 
@@ -360,5 +364,5 @@ IF (NVAPARAM>0) THEN
 ENDIF
 
 !     ------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('RDFPINC',1,ZHOOK_HANDLE)
 END SUBROUTINE RDFPINC

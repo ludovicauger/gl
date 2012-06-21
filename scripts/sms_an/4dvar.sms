@@ -19,6 +19,10 @@ METAPS
 %end
 %include <qsub.h>
 %include <qsub_job.h>
+# @ user_priority = %PRIORITY%
+
+%include <step1.h>
+
 %include <config.h>
 %include <rcp.h>
 %include <trap.h>
@@ -27,6 +31,18 @@ METAPS
 #========================================================================
 #  Define scripts
 #========================================================================
+
+cat  >$TMPDIR/create_audit  <<\_eof_create_audit
+%include <create_audit>
+_eof_create_audit
+
+cat  >$TMPDIR/create_ccma  <<\_eof_create_ccma
+%include <create_ccma>
+_eof_create_ccma
+
+cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign
+%include <create_ioassign>
+_eof_create_ioassign
 
 cat  >$TMPDIR/getbias  <<\_eof_getbias
 %include <getbias>
@@ -48,9 +64,21 @@ cat  >$TMPDIR/ifsvar  <<\_eof_ifsvar
 %include <ifsvar>
 _eof_ifsvar
 
+cat  >$TMPDIR/kproctoab  <<\_eof_kproctoab
+%include <kproctoab>
+_eof_kproctoab
+
+cat  >$TMPDIR/mergeodb  <<\_eof_mergeodb
+%include <mergeodb>
+_eof_mergeodb
+
 cat  >$TMPDIR/odbshuffle  <<\_eof_odbshuffle
 %include <odbshuffle>
 _eof_odbshuffle
+
+cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
+%include <run_parallel>
+_eof_run_parallel
 
 cat  >$TMPDIR/varconsts  <<\_eof_varconsts
 %include <varconsts>
@@ -60,11 +88,29 @@ cat  >$TMPDIR/wave_setup_4v  <<\_eof_wave_setup_4v
 %include <wave_setup_4v>
 _eof_wave_setup_4v
 
-cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
-%include <run_parallel>
-_eof_run_parallel
-
 chmod u+x $TMPDIR/*
+
+set -a
+PERIOD_4D=%PERIOD_4D%
+WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+set +a
+
+if [[ $IFSMODE = hybrid_4d3d ]] ; then
+  if [[ $STREAM = SCDA ]] ; then
+    IFSMODE=$HY_MODE
+    MXUP_TRAJ=$HY_MXUP_TRAJ
+    RESOLINC_0=$HY_RESOLINC_0
+    TSTEP_INC_0=$HY_TSTEP_INC_0
+    UPTRAJ_FCE=$HY_UPTRAJ_FCE
+    NMINSIMPHY=$HY_MINSIMPHY
+    ITER_MIN_0=$HY_ITER_MIN_0
+    LTRAJHR=$HY_LTRAJHR
+    LVERIFY_SCREEN=$HY_VERIFY_SCREEN
+  else
+    IFSMODE=4d_inc
+  fi
+fi
 
 CHECK_DIR $DATA/an
 CHECK_DIR $DATA/sat
@@ -75,22 +121,25 @@ CHECK_DIR $OLDADIR
 rm -f $DATA/ifs/*
 ln -sf $XDATA/ifs/*  $DATA/ifs
 
-%include <tmpdir.h>
+CHECK_DIR $WDIR/vardir
+cd $WDIR/vardir
 
 #========================================================================
 #  Variational analysis
 #========================================================================
 
-[[ $ARCH != fujitsu ]] && export NPES=%NPES%
+export NPES=%NPES%
 
-ifsvar
+uptraj=%uptraj%
+ifsvar  -m %mode%  -u $uptraj
 
 ls -l 
-cd ..
-if [[ $ARCH = fujitsu ]] ; then
-  proxy -n %LOGDIR%%SMSNAME%.%SMSTRYNO%.proxy.rm  rm -r $TMPDIR
-else
-  rm -r $TMPDIR
+if [[ $uptraj -eq $MXUP_TRAJ ]] ; then
+  cd ..
+  rm -rf $WDIR/vardir
 fi
 
 %include <endt.h>
+
+sleep %VAR_DELAY:0%
+%include <step2.h>

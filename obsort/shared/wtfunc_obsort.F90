@@ -1,6 +1,6 @@
 SUBROUTINE wtfunc_obsort(klog_io, cd_namelist_file, kerror_code)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARCONST , ONLY : MAXWT
 USE YOMPARALLEL, ONLY : NPROCA   ,NPROCB   ,MAX_MSGLEN,MAX_MSGLAG,&
@@ -15,9 +15,9 @@ USE yomvirt  , only : vnprocA, vnprocB, forced_virtual
 IMPLICIT NONE
 
 
-INTEGER_M, intent(in)        :: klog_io
+INTEGER(KIND=JPIM), intent(in)        :: klog_io
 character*(*), intent(in)  :: cd_namelist_file
-INTEGER_M, intent(out)       :: kerror_code
+INTEGER(KIND=JPIM), intent(out)       :: kerror_code
 
 #include "namstdin.h"
 
@@ -29,7 +29,7 @@ INTERFACE
 #include "init_common.h"
 END INTERFACE
 
-INTEGER_M :: log_io, nml_in, error_code
+INTEGER(KIND=JPIM) :: log_io, nml_in, error_code
 logical LL_file_exist
 
 log_io = klog_io

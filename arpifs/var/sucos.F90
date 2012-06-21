@@ -30,12 +30,13 @@ SUBROUTINE SUCOS
 !        Modified by W. Heckley    : 91-09-17
 !        Modified by L. Labbe      : 93-04-15 - Jref for S.W.
 !        Modified by L. Isaksen    : 96-04-04 - SUCOSJG --> SUCOSJB
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NCONF    ,LSIMOB
-USE YOMVRTL  , ONLY : LTLINT
 USE YOMCOSJB , ONLY : FJBCOST
 USE YOMCOSJO , ONLY : JOT      ,FJOS
 USE YOMCMA   , ONLY : NMXOTP
@@ -43,26 +44,31 @@ USE MODEL_ERROR, ONLY: FJQCOST
 USE YOMVAR   , ONLY : LAVARC
 
 IMPLICIT NONE
-INTEGER_M JOTP,JCTP
+INTEGER(KIND=JPIM) :: JOTP,JCTP
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "sujc.intfb.h"
+#include "sujr.intfb.h"
 
 !      -----------------------------------------------------------
 
 !*       1.    SETUP OF JC
+IF (LHOOK) CALL DR_HOOK('SUCOS',0,ZHOOK_HANDLE)
 IF(NCONF/100 == 1) CALL SUJC
 
 !*       2.    SETUP OF JB
-FJBCOST=_ZERO_
+FJBCOST=0.0_JPRB
 
 !*       3.    SETUP OF JO
 IF(.NOT.LSIMOB) THEN
-  FJOS(:) = _ZERO_
+  FJOS(:) = 0.0_JPRB
 
   DO JOTP=1,NMXOTP
     DO JCTP=1,JOT(JOTP)%size
-      JOT(JOTP)%jost(JCTP)%cost(:)=_ZERO_
+      JOT(JOTP)%jost(JCTP)%cost(:)=0.0_JPRB
       JOT(JOTP)%jost(JCTP)%count(:)=0
-      JOT(JOTP)%jost(JCTP)%obserr(:)=_ZERO_
-      JOT(JOTP)%jost(JCTP)%bgerr(:)=_ZERO_
+      JOT(JOTP)%jost(JCTP)%obserr(:)=0.0_JPRB
+      JOT(JOTP)%jost(JCTP)%bgerr(:)=0.0_JPRB
     ENDDO
   ENDDO
 
@@ -74,9 +80,9 @@ IF(LSIMOB.OR.LAVARC)THEN
 ENDIF
 
 !*       5.    SETUP OF JQ
-FJQCOST=_ZERO_
+FJQCOST=0.0_JPRB
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUCOS',1,ZHOOK_HANDLE)
 END SUBROUTINE SUCOS

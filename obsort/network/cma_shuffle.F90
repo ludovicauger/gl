@@ -12,8 +12,8 @@ SUBROUTINE cma_shuffle(&
 !***  Date: 10/7/95; Rewritten 23/10/95
 
 
-#include "tsmbkind.h"
-#include "hugekind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND2  ,ONLY : JPRH
 
 USE YOMPARALLEL, ONLY : MYPROC   ,NPROC    ,MAX_MSGLAG,LBARRIER
 USE YOMSTDIN , ONLY : NULOUT   ,NUM_TIME_SLOTS
@@ -26,20 +26,20 @@ IMPLICIT NONE
 
 
 
-INTEGER_M, intent(in)  :: log_io
-INTEGER_M, intent(in)  :: kmax_msglen
-INTEGER_M, intent(in)  :: tslot1, tslot2
-INTEGER_M, intent(in)  :: dim1_obs, max_number_of_obs
-INTEGER_M, intent(in)  :: obs(dim1_obs, max_number_of_obs)
+INTEGER(KIND=JPIM), intent(in)  :: log_io
+INTEGER(KIND=JPIM), intent(in)  :: kmax_msglen
+INTEGER(KIND=JPIM), intent(in)  :: tslot1, tslot2
+INTEGER(KIND=JPIM), intent(in)  :: dim1_obs, max_number_of_obs
+INTEGER(KIND=JPIM), intent(in)  :: obs(dim1_obs, max_number_of_obs)
 
-INTEGER_M, intent(in)  :: cmalength, cmanobs
-REAL_B, intent(in)     :: CMA_INPUT_ARRAY(:)
+INTEGER(KIND=JPIM), intent(in)  :: cmalength, cmanobs
+REAL(KIND=JPRB), intent(in)     :: CMA_INPUT_ARRAY(:)
 
-INTEGER_M, intent(in)  :: SEND_TRAFFIC(2,nproc,NUM_TIME_SLOTS)
-INTEGER_M, intent(in)  :: RECV_TRAFFIC(2,nproc,NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM), intent(in)  :: SEND_TRAFFIC(2,nproc,NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM), intent(in)  :: RECV_TRAFFIC(2,nproc,NUM_TIME_SLOTS)
 
-INTEGER_M, intent(in)  :: new_cmalength, new_cmanobs
-REAL_B, intent(out)    :: CMA_OUTPUT_ARRAY(:)
+INTEGER(KIND=JPIM), intent(in)  :: new_cmalength, new_cmanobs
+REAL(KIND=JPRB), intent(out)    :: CMA_OUTPUT_ARRAY(:)
 
 
 ! === END OF INTERFACE BLOCK ===
@@ -48,22 +48,22 @@ INTERFACE
 #include "cma_copy_buffer.h"
 END INTERFACE
 
-INTEGER_M, parameter :: real_datatype = 2  ! REAL in the MPL-lib
+INTEGER(KIND=JPIM), parameter :: real_datatype = 2  ! REAL in the MPL-lib
 
-INTEGER_M :: kmax_msglag
-INTEGER_M :: msgtag, mypair, offset, sb, rb, klag, msglen
-INTEGER_M :: actual_len, total_to_send, total_to_recv
-INTEGER_M :: nsend_len, nsend_nobs, nsend_blocks
-INTEGER_M :: nrecv_len, nrecv_nobs, nrecv_blocks
-INTEGER_M :: error_code
-INTEGER_M :: recv_count, recv_from, recv_tag
-INTEGER_M :: k, i_ptrcma, t, k_obs, k_obsptr, number_of_obs
-REAL_H :: grand_total
+INTEGER(KIND=JPIM) :: kmax_msglag
+INTEGER(KIND=JPIM) :: msgtag, mypair, offset, sb, rb, klag, msglen
+INTEGER(KIND=JPIM) :: actual_len, total_to_send, total_to_recv
+INTEGER(KIND=JPIM) :: nsend_len, nsend_nobs, nsend_blocks
+INTEGER(KIND=JPIM) :: nrecv_len, nrecv_nobs, nrecv_blocks
+INTEGER(KIND=JPIM) :: error_code
+INTEGER(KIND=JPIM) :: recv_count, recv_from, recv_tag
+INTEGER(KIND=JPIM) :: k, i_ptrcma, t, k_obs, k_obsptr, number_of_obs
+REAL(KIND=JPRH) :: grand_total
 
 !-----------------------------------------------------------------------
 !**   Automatic arrays
-INTEGER_M :: opponent(nproc+1)
-REAL_B ::    send_buffer(kmax_msglen)
+INTEGER(KIND=JPIM) :: opponent(nproc+1)
+REAL(KIND=JPRB) ::    send_buffer(kmax_msglen)
 
 #include "timerdefs.h"
 

@@ -10,23 +10,24 @@ SUBROUTINE CA0DGU
 
 !****------------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMCT0   , ONLY : NTASKS
 USE QAPDGU   , ONLY : JPNUMAX  ,NBPOINT  ,RMOY1    ,RMOY2    ,&
-            &RMIN     ,RMAX     ,RPLACE   ,NBNIV
+ & RMIN     ,RMAX     ,RPLACE   ,NBNIV  
 
 IMPLICIT NONE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JIP
-
+INTEGER(KIND=JPIM) :: JIP
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !**--------------------------------------------------------------------------
 !**  1.  Allocation et initialisations diverses.
 !**      --------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CA0DGU',0,ZHOOK_HANDLE)
 ALLOCATE(NBPOINT(JPNUMAX,NTASKS))
 ALLOCATE(RMOY1  (NFLEVG,JPNUMAX,NTASKS))
 ALLOCATE(RMOY2  (NFLEVG,JPNUMAX,NTASKS))
@@ -35,8 +36,8 @@ ALLOCATE(RMAX   (NFLEVG,JPNUMAX,NTASKS))
 ALLOCATE(RPLACE (NFLEVG,4,JPNUMAX,NTASKS))
 
 NBPOINT = 0
-RMOY1   = _ZERO_
-RMOY2   = _ZERO_
+RMOY1   = 0.0_JPRB
+RMOY2   = 0.0_JPRB
 RMIN    = +1.E+12_JPRB
 RMAX    = -1.E+12_JPRB
 
@@ -49,5 +50,5 @@ DO JIP = 6 , 19
 ENDDO
 
 !**---------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CA0DGU',1,ZHOOK_HANDLE)
 END SUBROUTINE CA0DGU

@@ -1,17 +1,17 @@
 SUBROUTINE EC_PHYS_LSLPHY(&
-!---------------------------------------------------------------------
-! - INPUT .
+ !---------------------------------------------------------------------
+ ! - INPUT .
  & KST,KEND,LDLFSTEP,PDTPHY, &
-!---------------------------------------------------------------------
-! - INPUT/OUTPUT .
+ !---------------------------------------------------------------------
+ ! - INPUT/OUTPUT .
  & PULP9,PVLP9,PTLP9,PGFLLP9, &
  & PSAVTEND,PGFLSLP, &
-!---------------------------------------------------------------------
-! - INPUT-TEST .
- &CDLOCK)
+ !---------------------------------------------------------------------
+ ! - INPUT-TEST .
+ & CDLOCK)  
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NFLSA    ,NFLEN 
 USE YOMDYN   , ONLY : TDT
@@ -79,46 +79,50 @@ USE YOM_YGFL , ONLY : YGFL
 !     Modifications.
 !     --------------
 !      Original : 01-08-13
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 ! * INPUT:
-INTEGER_M,INTENT(IN)  :: KST
-INTEGER_M,INTENT(IN)  :: KEND
-LOGICAL,INTENT(IN)    :: LDLFSTEP
-REAL_B,INTENT(IN)     :: PDTPHY
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
+LOGICAL           ,INTENT(IN)    :: LDLFSTEP 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTPHY 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PULP9(NPROMA,NFLSA:NFLEN) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVLP9(NPROMA,NFLSA:NFLEN) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTLP9(NPROMA,NFLSA:NFLEN) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLLP9(NPROMA,NFLSA:NFLEN) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSAVTEND(NPROMA,NFLEVG,NVTEND) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFLSLP(NPROMA,NFLEVG,YGFL%NDIMSLP) 
+CHARACTER(LEN=14) ,INTENT(IN)    :: CDLOCK 
 ! * INPUT/OUTPUT:
-REAL_B,INTENT(INOUT)  :: PULP9(NPROMA,NFLSA:NFLEN)
-REAL_B,INTENT(INOUT)  :: PVLP9(NPROMA,NFLSA:NFLEN)
-REAL_B,INTENT(INOUT)  :: PTLP9(NPROMA,NFLSA:NFLEN)
-REAL_B,INTENT(INOUT)  :: PGFLLP9(NPROMA,NFLSA:NFLEN)
-REAL_B,INTENT(INOUT)  :: PSAVTEND(NPROMA,NFLEVG,NVTEND)
-REAL_B,INTENT(INOUT)  :: PGFLSLP(NPROMA,NFLEVG,YGFL%NDIMSLP)
-
 ! * INPUT-TEST:
-CHARACTER*14,INTENT(IN) :: CDLOCK
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "gpaddslphy.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
+IF (LHOOK) CALL DR_HOOK('EC_PHYS_LSLPHY',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'EC_PHYS_LSLPHY')&
- & CALL ABOR1('EC_PHYS_LSLPHY: BAD NUMBER OF ARGUMENTS!')
+ & CALL ABOR1('EC_PHYS_LSLPHY: BAD NUMBER OF ARGUMENTS!')  
 
 !     ------------------------------------------------------------------
 
 IF(PDTPHY /= TDT) THEN
-  TSPHY = MAX(PDTPHY,_ONE_)
+  TSPHY = MAX(PDTPHY,1.0_JPRB)
 ENDIF
 
-CALL GPADDSLPHY(LDLFSTEP,KST,KEND,TSPHY &
- &,PSAVTEND,PGFLSLP &
- &,PULP9(1,1),PVLP9(1,1),PTLP9(1,1),PGFLLP9(1,1))
+CALL GPADDSLPHY(LDLFSTEP,KST,KEND,TSPHY,&
+ & PSAVTEND,PGFLSLP,&
+ & PULP9(1,1),PVLP9(1,1),PTLP9(1,1),PGFLLP9(1,1))  
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('EC_PHYS_LSLPHY',1,ZHOOK_HANDLE)
 END SUBROUTINE EC_PHYS_LSLPHY

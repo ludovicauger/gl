@@ -39,24 +39,24 @@ SUBROUTINE CHAR2INT(CDSTRING,KSTRING,KSTART,KEND,KNO)
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KEND
-INTEGER_M :: KNO
-INTEGER_M :: KSTART
+INTEGER(KIND=JPIM) :: KEND
+INTEGER(KIND=JPIM) :: KNO
+INTEGER(KIND=JPIM) :: KSTART
 
 CHARACTER*(*)CDSTRING
 
 !-----------------------------------------------------------------------
 
-INTEGER_M ::KSTRING(      KNO)
+INTEGER(KIND=JPIM) ::KSTRING(      KNO)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ISTO, JSTO
+INTEGER(KIND=JPIM) :: ISTO, JSTO
 
 !*
 !-----------------------------------------------------------------------

@@ -4,8 +4,8 @@ SUBROUTINE finish_obsort(&
      &kerror_code)
 
 
-#include "tsmbkind.h"
-#include "hugekind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND2  ,ONLY : JPRH
 
 USE YOMPARALLEL, ONLY : MYPROC
 USE YOMSTDIN , ONLY : NULOUT, use_newcmaio
@@ -15,10 +15,10 @@ USE MPL_MODULE
 IMPLICIT NONE
 
 
-INTEGER_M, intent(in)  :: klog_io
+INTEGER(KIND=JPIM), intent(in)  :: klog_io
 logical, intent(in)  :: LD_close_logfile
 logical, intent(in)  :: LD_lib_option, LD_parallel_proc
-INTEGER_M, intent(out) :: kerror_code
+INTEGER(KIND=JPIM), intent(out) :: kerror_code
 
 
 
@@ -28,11 +28,11 @@ INTERFACE
 #include "freemem_obsort.h"
 END INTERFACE
 
-INTEGER_M :: iret
-INTEGER_M :: t1, t2, iusrcl
+INTEGER(KIND=JPIM) :: iret
+INTEGER(KIND=JPIM) :: t1, t2, iusrcl
 common/yom_obsort_timer/ t1, t2
 external iusrcl
-REAL_H :: timediff
+REAL(KIND=JPRH) :: timediff
 timediff(t1,t2) = dble(t2-t1)/1000.0_JPRB
 
 !-----------------------------------------------------------------------

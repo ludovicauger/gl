@@ -1,5 +1,5 @@
 SUBROUTINE dump_namelist(log_io, CDNAME)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARCONST , ONLY : MAXFILES
 USE YOMSTDIN
@@ -10,7 +10,7 @@ USE yomvirt
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in)                 :: log_io
+INTEGER(KIND=JPIM), intent(in)                 :: log_io
 character*(*), intent(in), optional :: CDNAME
 
 #include "namstdin.h"
@@ -19,7 +19,7 @@ character*(*), intent(in), optional :: CDNAME
 #include "namwt.h"
 
 ! === END OF INTERFACE BLOCK ===
-INTEGER_M :: max_name_list, j, j1, j2, i
+INTEGER(KIND=JPIM) :: max_name_list, j, j1, j2, i
 parameter (max_name_list = 4)
 character*32 name_list(max_name_list)
 character*64 fmt4002

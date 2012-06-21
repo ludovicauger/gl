@@ -15,7 +15,6 @@ SUBROUTINE INCVFILT(KDOBS,KLEN,KDBDY,KMXBDY,KCMBDY,KVNM)
 !           KCMBDY= Number of data in each report
 !           KVNM  = ROBSAR variable numbers
 
-
 !     Method: At a selected incremental outer loop update, diagnose the
 !             ratio of increments at high vs low resolution whenever possible
 !             from the observation array. If the badness exceeds a given ratio,
@@ -25,16 +24,17 @@ SUBROUTINE INCVFILT(KDOBS,KLEN,KDBDY,KMXBDY,KCMBDY,KVNM)
 !     Modifications:
 !      F.Bouttier      26/03/2000  : original
 !      S.Saarinen      12/04/2000  : ODB-zation
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIMO  , ONLY : NOBTOT
 USE YOMVAR   , ONLY : NUPTRA
 USE YOMLUN   , ONLY : NULOUT
-USE YOMVRTL  , ONLY : LINCV    ,LINCVDBG ,RINCVLIM ,&
-            &         RINCVSLOP
+USE YOMVRTL  , ONLY :     LINCVDBG ,RINCVLIM ,&
+ & RINCVSLOP  
 USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC
 USE YOMNMEV  , ONLY : ND1EVENT
 USE YOMANCS  , ONLY : RMDI
@@ -42,12 +42,17 @@ USE YOMDB
 
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN) :: KDOBS,KLEN,KDBDY,KMXBDY
-INTEGER_M, INTENT(IN) :: KCMBDY(KDOBS)
-INTEGER_M, INTENT(IN) :: KVNM(KDOBS,KDBDY)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDOBS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDBDY 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMXBDY 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCMBDY(KDOBS) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVNM(KDOBS,KDBDY) 
+REAL(KIND=JPRB) :: ZHRCUR,ZHRPRE,ZLRPRE,ZHRINC,ZLRINC,ZRATIO,ZOBSE,ZINFL
+INTEGER(KIND=JPIM) :: JBODY,JOBS,IIVNM,IBODY,ICMOCH,ICDTYPE,ITYPE,IFLAG
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-REAL_B :: ZHRCUR,ZHRPRE,ZLRPRE,ZHRINC,ZLRINC,ZRATIO,ZOBSE,ZINFL
-INTEGER_M :: JBODY,JOBS,IIVNM,IBODY,ICMOCH,ICDTYPE,ITYPE,IFLAG
+#include "nflgdse.intfb.h"
 
 #include "fcobs.h"
 
@@ -55,6 +60,7 @@ INTEGER_M :: JBODY,JOBS,IIVNM,IBODY,ICMOCH,ICDTYPE,ITYPE,IFLAG
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('INCVFILT',0,ZHOOK_HANDLE)
 WRITE(NULOUT,*) 'Filtering observations with bad incremental convergence'
 
 ! 0. Process all data in CMA array
@@ -79,23 +85,23 @@ DO JBODY=1,KMXBDY
     ! 2. Compute convergence ratio using paranoid security checks
     ZRATIO=0.
     IF ( (ZHRCUR/=RMDI).AND.(ZHRPRE/=RMDI).AND. &
-         (ZLRPRE/=RMDI).AND.(ZOBSE/=RMDI)        ) THEN
+       & (ZLRPRE/=RMDI).AND.(ZOBSE/=RMDI)        ) THEN  
       ZHRINC=ZHRPRE-ZHRCUR
       ZLRINC=ZHRPRE-ZLRPRE
       IF ( (ZOBSE>100.*TINY(ZOBSE)).AND.(ABS(ZLRINC)>ZOBSE/2.) ) &
-        ZRATIO=ABS(ZHRINC/ZLRINC-_ONE_)   ! Measures the lack of convergence
+       & ZRATIO=ABS(ZHRINC/ZLRINC-1.0_JPRB)   ! Measures the lack of convergence  
     ENDIF
 
     ! 3. Inflate obs error
-    ZINFL=_ONE_+RINCVSLOP*(ZRATIO-RINCVLIM)
-    ZOBSE=ZOBSE*MAX(_ONE_,ZINFL)
+    ZINFL=1.0_JPRB+RINCVSLOP*(ZRATIO-RINCVLIM)
+    ZOBSE=ZOBSE*MAX(1.0_JPRB,ZINFL)
 
     ! 4. Put obs error, flags, events etc back into CMA
     ROBODY(IBODY,MDBFOE)=ZOBSE
     IF (ZRATIO>RINCVLIM) THEN
       IF (LINCVDBG) THEN
         WRITE(NULOUT,*) 'INCV:type=',ITYPE,'/',ICDTYPE, &
-         & 'hrinc=',ZHRINC,'lrinc=',ZLRINC,'ratio=',ZRATIO,'infl=',ZINFL
+         & 'hrinc=',ZHRINC,'lrinc=',ZLRINC,'ratio=',ZRATIO,'infl=',ZINFL  
       ENDIF
       IFLAG=MAX(0,MIN(3,NINT( ZINFL )))
 
@@ -110,6 +116,6 @@ DO JBODY=1,KMXBDY
 ENDDO
 
 !     ------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('INCVFILT',1,ZHOOK_HANDLE)
 END SUBROUTINE INCVFILT
 

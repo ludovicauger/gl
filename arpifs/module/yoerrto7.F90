@@ -1,7 +1,6 @@
 MODULE YOERRTO7
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -12,15 +11,15 @@ SAVE
 !     BAND 7:  980-1080 cm-1 (low - H2O,O3; high - O3)
 !     -----------------------------------------------------------------
 
-INTEGER_M, PARAMETER :: NO7  = 16
+INTEGER(KIND=JPIM), PARAMETER :: NO7  = 16
 
-REAL_B :: FRACREFAO(NO7,9)
+REAL(KIND=JPRB) :: FRACREFAO(NO7,9)
 
-REAL_B , DIMENSION(NO7) :: FRACREFBO
-REAL_B , DIMENSION(NO7) :: ABSCO2O
-REAL_B :: KAO(9,5,13,NO7)
-REAL_B :: KBO(5,13:59,NO7)
-REAL_B :: SELFREFO(10,NO7)
+REAL(KIND=JPRB) , DIMENSION(NO7) :: FRACREFBO
+REAL(KIND=JPRB) , DIMENSION(NO7) :: ABSCO2O
+REAL(KIND=JPRB) :: KAO(9,5,13,NO7)
+REAL(KIND=JPRB) :: KBO(5,13:59,NO7)
+REAL(KIND=JPRB) :: SELFREFO(10,NO7)
 
 !     -----------------------------------------------------------------
 !        * E.C.M.W.F. PHYSICS PACKAGE *

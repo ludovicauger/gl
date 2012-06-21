@@ -51,35 +51,33 @@ SUBROUTINE SUPHY2(KULOUT)
 !        J.M. Piriou  : 2002-01-10 set default values to operational ones.
 !        Modified by R. EL Khatib : 02-03-29 Control XMULAF<0 ; add LMULAF
 !        Modified by D. Banciu    : 02-12-09 Introduction of XDAMP
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMGEM   , ONLY : VALH     ,VBH
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMPHY2  , ONLY : NTSHM    ,NTSML    ,XMUCVPP  ,LMULAF   ,&
-                      &XMULAF   ,XDAMP    ,HCLP     ,HTCLS    ,&
-                      &RIPBLC   ,&
-                      &LRAFTUR  ,GZ0RAF   ,FACRAF   ,&
-                      &HVCLS    ,HTSHM    ,HTSML    ,&
-                      &TSPHY
-
+ & XMULAF   ,XDAMP    ,HCLP     ,HTCLS    ,&
+ & RIPBLC   ,&
+ & LRAFTUR  ,GZ0RAF   ,FACRAF   ,&
+ & HVCLS    ,HTSHM    ,HTSML    ,&
+ & TSPHY  
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+INTEGER(KIND=JPIM) :: JLEV
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KULOUT
+REAL(KIND=JPRB) :: ZVETAF
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JLEV
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZVETAF
+#include "abor1.intfb.h"
+#include "posnam.intfb.h"
 
 #include "namphy2.h"
 !     ------------------------------------------------------------------
@@ -87,10 +85,9 @@ REAL_B :: ZVETAF
 !*       1.    Set default values.
 !              -------------------
 
-
 !        1.1 Set implicit default values
 
-
+IF (LHOOK) CALL DR_HOOK('SUPHY2',0,ZHOOK_HANDLE)
 XMULAF=-1.75_JPRB
 XMUCVPP=0._JPRB
 XDAMP=0._JPRB
@@ -108,12 +105,10 @@ LMULAF=.FALSE.
 
 !        1.2 Modify default values according to LECMWF
 
-
 IF (LECMWF) THEN
 ELSE
   LRAFTUR=.TRUE.
 ENDIF
-
 
 !     Remark : values for TSPHY, NTSHM/ML are calculated and not set up.
 
@@ -129,11 +124,10 @@ READ(NULNAM,NAMPHY2)
 !*       3.    Compute cloud transition indexes.
 !              ---------------------------------
 
-
 NTSHM=0
 NTSML=0
 DO JLEV=1,NFLEVG
-  ZVETAF=(VALH(JLEV)+VBH(JLEV)+VALH(JLEV-1)+VBH(JLEV-1))*_HALF_
+  ZVETAF=(VALH(JLEV)+VBH(JLEV)+VALH(JLEV-1)+VBH(JLEV-1))*0.5_JPRB
   IF (ZVETAF <= HTSHM) THEN
     NTSHM=JLEV
   ENDIF
@@ -149,34 +143,34 @@ ENDDO
 
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOMPHY2 '')')
 WRITE(UNIT=KULOUT,FMT='('' XMUCVPP = '',E10.4,'' XMULAF = '',E10.4 &
-     &,'' XDAMP = '',E10.4 &
-     &,'' LMULAF = '',L2,/,'' HTCLS = '',E10.4 &
-     &,'' HVCLS = '',E10.4,'' HCLP = '',E10.4,/&
-     &,'' RIPBLC  = '',F8.4 &
-     &,'' LRAFTUR = '',L2,'' GZ0RAF = '',E10.4,'' FACRAF = '',E10.4 &
-     &,'' HTSHM = '',F8.4,'' NTSHM = '',I3,'' HTSML = '',F8.4 &
-     &,'' NTSML = '',I3 &
-     &)')&
- &XMUCVPP,XMULAF,XDAMP,LMULAF,&
- &HTCLS,HVCLS,HCLP,&
- &RIPBLC,&
- &LRAFTUR,GZ0RAF,FACRAF,&
- &HTSHM,NTSHM,HTSML,NTSML
+ & ,'' XDAMP = '',E10.4 &
+ & ,'' LMULAF = '',L2,/,'' HTCLS = '',E10.4 &
+ & ,'' HVCLS = '',E10.4,'' HCLP = '',E10.4,/&
+ & ,'' RIPBLC  = '',F8.4 &
+ & ,'' LRAFTUR = '',L2,'' GZ0RAF = '',E10.4,'' FACRAF = '',E10.4 &
+ & ,'' HTSHM = '',F8.4,'' NTSHM = '',I3,'' HTSML = '',F8.4 &
+ & ,'' NTSML = '',I3 &
+ & )')&
+ & XMUCVPP,XMULAF,XDAMP,LMULAF,&
+ & HTCLS,HVCLS,HCLP,&
+ & RIPBLC,&
+ & LRAFTUR,GZ0RAF,FACRAF,&
+ & HTSHM,NTSHM,HTSML,NTSML  
 
 !*       5.    Control
 !              -------
 
-IF (XMULAF > _ZERO_) THEN
+IF (XMULAF > 0.0_JPRB) THEN
   WRITE(KULOUT,*) 'XMULAF SHOULD BE NEGATIVE'
   CALL ABOR1('SUPHY2 : ABOR1 CALLED')
 ENDIF
 
-IF ((XDAMP /= _ZERO_).AND.(XMUCVPP /= _ZERO_)) THEN
-   WRITE(UNIT=KULOUT,FMT='(A)') 'INCONSISTENCY BETWEEN XDAMP AND XMUCVPP !'
-   CALL ABOR1('XDAMP/=0. IMPLIES XMUCVPP=0.!...')
+IF ((XDAMP /= 0.0_JPRB).AND.(XMUCVPP /= 0.0_JPRB)) THEN
+  WRITE(UNIT=KULOUT,FMT='(A)') 'INCONSISTENCY BETWEEN XDAMP AND XMUCVPP !'
+  CALL ABOR1('XDAMP/=0. IMPLIES XMUCVPP=0.!...')
 ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUPHY2',1,ZHOOK_HANDLE)
 END SUBROUTINE SUPHY2

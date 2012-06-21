@@ -25,7 +25,7 @@ SUBROUTINE CCSETBU(KOUT)
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARBUFR  , ONLY : JPMXGIBL ,JPMXGRBL ,JPBFLI   ,JPMXBR   ,&
             &JPSUP    ,JPSEC0   ,JPSEC1   ,JPSEC2   ,JPSEC3   ,&
@@ -44,11 +44,11 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KOUT
+INTEGER(KIND=JPIM) :: KOUT
 
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: JC
+INTEGER(KIND=JPIM) :: JC
 
 
 !*

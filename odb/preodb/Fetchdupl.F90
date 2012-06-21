@@ -1,5 +1,5 @@
 program fetchdupl
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 use odb_module
 implicit none
 !
@@ -9,21 +9,21 @@ implicit none
 !
 character(len=*), parameter :: nl = char(10)
 character(len=6) :: dbname = 'PREODB'
-INTEGER_M npools, h, rc, poolno, io, numargs, j
+INTEGER(KIND=JPIM) npools, h, rc, poolno, io, numargs, j
 character(len=255) a_out, param, sqlfile, bufrfile, argfile
 character(len=255) viewname, tstamp, sviewname
 character(len=255) srcstr, notsrcstr, add
-INTEGER_M nrows, ncols, nra, errflg
-INTEGER_M iodbg, iptr
-INTEGER_M nsrows, nscols, nsra, slen
-INTEGER_M, allocatable :: msg(:,:)
-INTEGER_M maxmsglen, outmode
-INTEGER_M iargc, andate, antime
+INTEGER(KIND=JPIM) nrows, ncols, nra, errflg
+INTEGER(KIND=JPIM) iodbg, iptr
+INTEGER(KIND=JPIM) nsrows, nscols, nsra, slen
+INTEGER(KIND=JPIM), allocatable :: msg(:,:)
+INTEGER(KIND=JPIM) maxmsglen, outmode
+INTEGER(KIND=JPIM) iargc, andate, antime
 logical recompile, mangle_id, chkdupl
-REAL_B, allocatable :: source(:,:)
-REAL_B, allocatable :: array(:,:)
+REAL(KIND=JPRB), allocatable :: source(:,:)
+REAL(KIND=JPRB), allocatable :: array(:,:)
 character(len=30) cvar(2)
-REAL_B zvar(size(cvar))
+REAL(KIND=JPRB) zvar(size(cvar))
 character(len=1) perplot
 logical read_argfile
 
@@ -271,12 +271,12 @@ end program fetchdupl
 #include "src_init.h"
 
 subroutine mangle_stat(io)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 implicit none
-INTEGER_M, intent(in) :: io
+INTEGER(KIND=JPIM), intent(in) :: io
 #include "srcs.h"
-INTEGER_M i,j,k
-REAL_B pc
+INTEGER(KIND=JPIM) i,j,k
+REAL(KIND=JPRB) pc
 write(io,*)'*** Breakdown per source per BUFR-message :'
 if (any(sum_subtype_count(:) > 0)) then
   do i=0,nsubtypes
@@ -329,32 +329,32 @@ end subroutine mangle_stat
 
 subroutine mangle(&
       io, outmode, inmsg, msglen, source)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 implicit none
-INTEGER_M, intent(in) :: io, outmode, msglen
-REAL_B, intent(in) :: source
+INTEGER(KIND=JPIM), intent(in) :: io, outmode, msglen
+REAL(KIND=JPRB), intent(in) :: source
 #include "srcs.h"
-INTEGER_M , intent(in) :: inmsg(msglen)
-INTEGER_M, PARAMETER  :: kdlen = 200000
-INTEGER_M outmsg(kdlen)
-INTEGER_M truelen, rc, j, isubtype
-INTEGER_M, save :: lastlen = kdlen
-INTEGER_M KK, IPOS, ICHAR, I, N, IN
-INTEGER_M, save :: isrc = -1
+INTEGER(KIND=JPIM) , intent(in) :: inmsg(msglen)
+INTEGER(KIND=JPIM), PARAMETER  :: kdlen = 200000
+INTEGER(KIND=JPIM) outmsg(kdlen)
+INTEGER(KIND=JPIM) truelen, rc, j, isubtype
+INTEGER(KIND=JPIM), save :: lastlen = kdlen
+INTEGER(KIND=JPIM) KK, IPOS, ICHAR, I, N, IN
+INTEGER(KIND=JPIM), save :: isrc = -1
 logical, save :: printed(-1:maxsrcs) = .FALSE.
-INTEGER_M, PARAMETER  :: kelem = 20000
-INTEGER_M, PARAMETER  :: kvals = 80000
-INTEGER_M, PARAMETER  :: kwork = 80000
-INTEGER_M :: ksup(9), ksec0(3), ksec1(40), ksec2(64), ksec3(4), ksec4(2)
-INTEGER_M :: ktdlst(kelem), ktdexp(kelem), kdata(kdlen)
-INTEGER_M :: ktdexl, ktdlen, idlen
-INTEGER_M :: KEL, ICOMPRESS
+INTEGER(KIND=JPIM), PARAMETER  :: kelem = 20000
+INTEGER(KIND=JPIM), PARAMETER  :: kvals = 80000
+INTEGER(KIND=JPIM), PARAMETER  :: kwork = 80000
+INTEGER(KIND=JPIM) :: ksup(9), ksec0(3), ksec1(40), ksec2(64), ksec3(4), ksec4(2)
+INTEGER(KIND=JPIM) :: ktdlst(kelem), ktdexp(kelem), kdata(kdlen)
+INTEGER(KIND=JPIM) :: ktdexl, ktdlen, idlen
+INTEGER(KIND=JPIM) :: KEL, ICOMPRESS
 CHARACTER(LEN=64)   :: cnames (kelem)
 CHARACTER(LEN=24)   :: cunits (kelem)
-REAL_B             :: zvalues (kvals), value(kvals)
+REAL(KIND=JPRB)             :: zvalues (kvals), value(kvals)
 CHARACTER(LEN=80)   :: cvals (kvals), cval(kvals)
 character(len=8) csource
-INTEGER_M, external :: source_index
+INTEGER(KIND=JPIM), external :: source_index
 
 csource = transfer(source, csource)
 if (srcs(isrc) /= csource) then
@@ -505,7 +505,7 @@ end subroutine mangle
 !--------------------------------------------------------------------------
 
 subroutine duplchk(io, outmode, h, npools, recompile, srcstr, notsrcstr, add)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 use odb_module
 implicit none
 !
@@ -517,12 +517,12 @@ implicit none
 
 #define physproc(x) mod(x-1,ODBMP_nproc)+1
 
-INTEGER_M, intent(in) :: io, outmode, h, npools
+INTEGER(KIND=JPIM), intent(in) :: io, outmode, h, npools
 logical, intent(in) :: recompile
 character(len=*), intent(in) :: srcstr, notsrcstr, add
 
 character(len=6) :: dbname = 'PREODB'
-INTEGER_M rc, j, poolno
+INTEGER(KIND=JPIM) rc, j, poolno
 character(len=20) :: outfile
 
 ! Add view only
@@ -542,66 +542,66 @@ end subroutine duplchk
 !--------------------------------------------------------------------------
 
 subroutine duplobs(io,outmode,addview,recompile,srcstr,notsrcstr,add,h,poolno)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 use odb_module
 implicit none
 #include "srcs.h"
-INTEGER_M, parameter :: mdi = 2147483647
+INTEGER(KIND=JPIM), parameter :: mdi = 2147483647
 logical, intent(in) :: addview,recompile
-INTEGER_M, intent(in) :: io,outmode,h, poolno
+INTEGER(KIND=JPIM), intent(in) :: io,outmode,h, poolno
 character(len=*), intent(in) :: srcstr,notsrcstr,add
-INTEGER_M rc, nrows, ncols, nra, i, j, k, ndupl, master, kk, jj, ii
-INTEGER_M seqno, idate, itime, numlev, iobt, icdt, nbodies
-INTEGER_M subtype, bufrtype, rdbtype, subclass, nbufr, prec
-INTEGER_M duplseqno, nbra, nbrows, nbcols, varno, isrc, isrcmaster
-REAL_B zlat, zlon, stalt, press
-REAL_B aux1, obsvalue, tol_press(2)
-INTEGER_M ppcode, vertco, kdupl, ref_seqno, ref_master
-INTEGER_M jjlen, numlev_count, nbodies_count
-REAL_B, allocatable :: ref_press(:)
-INTEGER_M, allocatable :: ref_varno(:), ref_ppcode(:), ref_vertco(:)
-REAL_B, allocatable :: d(:,:), b(:,:)
-INTEGER_M, allocatable :: dupl_with(:), idx(:), index_tp(:), jjsave(:)
-INTEGER_M, parameter :: ntypes = 7
-INTEGER_M            :: obstype(2,ntypes)
+INTEGER(KIND=JPIM) rc, nrows, ncols, nra, i, j, k, ndupl, master, kk, jj, ii
+INTEGER(KIND=JPIM) seqno, idate, itime, numlev, iobt, icdt, nbodies
+INTEGER(KIND=JPIM) subtype, bufrtype, rdbtype, subclass, nbufr, prec
+INTEGER(KIND=JPIM) duplseqno, nbra, nbrows, nbcols, varno, isrc, isrcmaster
+REAL(KIND=JPRB) zlat, zlon, stalt, press
+REAL(KIND=JPRB) aux1, obsvalue, tol_press(2)
+INTEGER(KIND=JPIM) ppcode, vertco, kdupl, ref_seqno, ref_master
+INTEGER(KIND=JPIM) jjlen, numlev_count, nbodies_count
+REAL(KIND=JPRB), allocatable :: ref_press(:)
+INTEGER(KIND=JPIM), allocatable :: ref_varno(:), ref_ppcode(:), ref_vertco(:)
+REAL(KIND=JPRB), allocatable :: d(:,:), b(:,:)
+INTEGER(KIND=JPIM), allocatable :: dupl_with(:), idx(:), index_tp(:), jjsave(:)
+INTEGER(KIND=JPIM), parameter :: ntypes = 7
+INTEGER(KIND=JPIM)            :: obstype(2,ntypes)
 logical            :: temp_pilot_case, change, different, use_statid, use_wmo
 logical            :: takethis_mask(ntypes), update_d, reactivate, synop_case
 logical            :: same_source, same_statid, warning, reprint
-REAL_B            :: tol_time(ntypes), tol_latlon(ntypes), tol_stalt(ntypes)
+REAL(KIND=JPRB)            :: tol_time(ntypes), tol_latlon(ntypes), tol_stalt(ntypes)
 character(len=10)  :: cnames(ntypes)
 character(len=32)  :: cvars(2)
-REAL_B            :: zvalues(size(cvars))
-INTEGER_M, parameter :: npkcols = 9
-INTEGER_M, parameter :: jpcol_statid    = 1
-INTEGER_M, parameter :: jpcol_codetype  = 2
-INTEGER_M, parameter :: jpcol_lat       = 3
-INTEGER_M, parameter :: jpcol_lon       = 4
-INTEGER_M, parameter :: jpcol_time      = 5
-INTEGER_M, parameter :: jpcol_stalt     = 6
-INTEGER_M, parameter :: jpcol_date      = 7
-INTEGER_M, parameter :: jpcol_subtype   = 8
-INTEGER_M, parameter :: jpcol_duplseqno = 9
+REAL(KIND=JPRB)            :: zvalues(size(cvars))
+INTEGER(KIND=JPIM), parameter :: npkcols = 9
+INTEGER(KIND=JPIM), parameter :: jpcol_statid    = 1
+INTEGER(KIND=JPIM), parameter :: jpcol_codetype  = 2
+INTEGER(KIND=JPIM), parameter :: jpcol_lat       = 3
+INTEGER(KIND=JPIM), parameter :: jpcol_lon       = 4
+INTEGER(KIND=JPIM), parameter :: jpcol_time      = 5
+INTEGER(KIND=JPIM), parameter :: jpcol_stalt     = 6
+INTEGER(KIND=JPIM), parameter :: jpcol_date      = 7
+INTEGER(KIND=JPIM), parameter :: jpcol_subtype   = 8
+INTEGER(KIND=JPIM), parameter :: jpcol_duplseqno = 9
 character(len=32)  :: colname(npkcols), units(npkcols)
-INTEGER_M            :: colidx(npkcols)
-REAL_B            :: tol(npkcols)
+INTEGER(KIND=JPIM)            :: colidx(npkcols)
+REAL(KIND=JPRB)            :: tol(npkcols)
 logical, allocatable   :: lcolput(:)
 character(len=8) source, statid, new_statid
 character(len=8) ref_source, ref_statid
 character(len=6) cstr
 character(len=2) env
 character(len=*), parameter :: nl = char(10)
-INTEGER_M ncols_duplchk
-INTEGER_M mkey(8), ienv, version, creadate, creatime
-INTEGER_M ref_numlev, ref_nbodies, ref_version
-INTEGER_M ref_creadate, ref_creatime, ref_iobt
-INTEGER_M ipkcols_start, ipkcols_end
-INTEGER_M andate, antime, target_date, target_time
+INTEGER(KIND=JPIM) ncols_duplchk
+INTEGER(KIND=JPIM) mkey(8), ienv, version, creadate, creatime
+INTEGER(KIND=JPIM) ref_numlev, ref_nbodies, ref_version
+INTEGER(KIND=JPIM) ref_creadate, ref_creatime, ref_iobt
+INTEGER(KIND=JPIM) ipkcols_start, ipkcols_end
+INTEGER(KIND=JPIM) andate, antime, target_date, target_time
 type set_t
   SEQUENCE
   logical :: special
   logical :: temp_pilot
-  INTEGER_M :: size
-  INTEGER_M :: next
+  INTEGER(KIND=JPIM) :: size
+  INTEGER(KIND=JPIM) :: next
 ! col=1 : index
 ! col=2 : prec(edence)
 ! col=3 : number of distinct pressure levels
@@ -614,25 +614,25 @@ type set_t
 !-- The following 2 are important/used for TEMP/PILOT -cases only:
 ! col=10 : obstype
 ! col=11 : source
-  INTEGER_M, pointer :: items(:,:) 
+  INTEGER(KIND=JPIM), pointer :: items(:,:) 
 end type set_t
-INTEGER_M, parameter :: set_t_size = 11
+INTEGER(KIND=JPIM), parameter :: set_t_size = 11
 type(set_t), allocatable :: set(:)
-REAL_B ::  PLAT,  PLON
-INTEGER_M :: IPLAT, IPLON
+REAL(KIND=JPRB) ::  PLAT,  PLON
+INTEGER(KIND=JPIM) :: IPLAT, IPLON
 character(len=1) star
 logical check_regions, in_region
 character(len=255) wmo_regions
-INTEGER_M, external :: source_index
-INTEGER_M ioreg, iblk, ishared, ireg, ident
-INTEGER_M, save :: numreg = 0
-INTEGER_M, save :: blkreg_lo = 0
-INTEGER_M, save :: blkreg_hi = -1
-INTEGER_M, save :: maxreg_shared = 0
-INTEGER_M, allocatable, save :: wmoreg(:,:)
-INTEGER_M, allocatable, save :: wmoreg_count(:)
+INTEGER(KIND=JPIM), external :: source_index
+INTEGER(KIND=JPIM) ioreg, iblk, ishared, ireg, ident
+INTEGER(KIND=JPIM), save :: numreg = 0
+INTEGER(KIND=JPIM), save :: blkreg_lo = 0
+INTEGER(KIND=JPIM), save :: blkreg_hi = -1
+INTEGER(KIND=JPIM), save :: maxreg_shared = 0
+INTEGER(KIND=JPIM), allocatable, save :: wmoreg(:,:)
+INTEGER(KIND=JPIM), allocatable, save :: wmoreg_count(:)
 character(len=30), allocatable, save :: wmoreg_name(:)
-REAL_B, allocatable, save :: latreg1(:), lonreg1(:), latreg2(:), lonreg2(:)
+REAL(KIND=JPRB), allocatable, save :: latreg1(:), lonreg1(:), latreg2(:), lonreg2(:)
 logical inreg
 inreg(ireg, zlat, zlon) = ( &
    zlat <= latreg1(ireg) .AND. zlat >= latreg2(ireg) .AND. ( &
@@ -1623,12 +1623,12 @@ end subroutine duplobs
 !--------------------------------------------------------------------------
 
 subroutine get_prec(source, prec)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 implicit none
 character(len=*), intent(in) :: source
-INTEGER_M, intent(out) :: prec
+INTEGER(KIND=JPIM), intent(out) :: prec
 #include "srcs.h"
-INTEGER_M j
+INTEGER(KIND=JPIM) j
 prec = big
 do j=0,nsrcs
   if (srcs(j) == source) then
@@ -1641,11 +1641,11 @@ end subroutine get_prec
 !--------------------------------------------------------------------------
 
 function source_index(source) result(isrc)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 implicit none
 character(len=*), intent(in) :: source
 #include "srcs.h"
-INTEGER_M isrc, j
+INTEGER(KIND=JPIM) isrc, j
 isrc = -1
 do j=0,nsrcs
   if (srcs(j) == source) then
@@ -1658,12 +1658,12 @@ end function source_index
 !--------------------------------------------------------------------------
 
 subroutine parse_arg(io, param, j, numargs, errflg, rc)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 implicit none
 character(len=*), intent(inout) :: param
-INTEGER_M, intent(inout) :: j, errflg
-INTEGER_M, intent(in)    :: io, numargs
-INTEGER_M, intent(out)   :: rc
+INTEGER(KIND=JPIM), intent(inout) :: j, errflg
+INTEGER(KIND=JPIM), intent(in)    :: io, numargs
+INTEGER(KIND=JPIM), intent(out)   :: rc
 rc = 0
 if (len_trim(param) > 2 .or. j == -1) then
   param = param(3:)

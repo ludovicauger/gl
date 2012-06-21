@@ -1,12 +1,10 @@
 SUBROUTINE GSTATS_OUTPUT_IFS
 
-
 !**** *GSTATS_OUTPUT_IFS* - print timing statistics
 
 !     PURPOSE.
 !     --------
 !       To print out timings gathered by GSTATS
-
 
 !**   INTERFACE.
 !     ----------
@@ -15,13 +13,11 @@ SUBROUTINE GSTATS_OUTPUT_IFS
 !        EXPLICIT ARGUMENTS     None
 !        --------------------
 
-
 !        IMPLICIT ARGUMENTS
 !        --------------------
 
 !     METHOD.
 !     -------
-
 
 !     EXTERNALS.   
 !     ----------   
@@ -38,8 +34,10 @@ SUBROUTINE GSTATS_OUTPUT_IFS
 !     --------------
 !        ORIGINAL : 98-11-15
 !        D.Salmond: 99-09-21 : Timer for SLCOMM2
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NPROC    ,NCONF   ,NSTOP
@@ -47,18 +45,20 @@ USE YOMDYN   , ONLY : TSTEP
 
 IMPLICIT NONE
 
-REAL_B :: ZAVEAVE(0:100),ZMEAN,ZFDPD
-INTEGER_M :: JP,IB
+REAL(KIND=JPRB) :: ZAVEAVE(0:100),ZMEAN,ZFDPD
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('GSTATS_OUTPUT_IFS',0,ZHOOK_HANDLE)
 CALL GSTATS_PRINT(NULOUT,ZAVEAVE,100)
 
 ZMEAN = ZAVEAVE(1)/(1000._JPRB*NPROC)
-IF( NCONF == 1 .AND. ZMEAN > _ZERO_ )THEN
-  ZFDPD=FLOAT(NSTOP)*TSTEP/ZMEAN
+IF( NCONF == 1 .AND. ZMEAN > 0.0_JPRB )THEN
+  ZFDPD=REAL(NSTOP)*TSTEP/ZMEAN
   WRITE(NULOUT,'(A,F10.1)')'FORECAST DAYS PER DAY ',ZFDPD
 ENDIF
+IF (LHOOK) CALL DR_HOOK('GSTATS_OUTPUT_IFS',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 

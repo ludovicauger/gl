@@ -1,7 +1,6 @@
 MODULE QACLIM
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -14,7 +13,7 @@ SAVE
 !****-------------------------------------------------------------------
 !     LCLIM      : .TRUE. SI ON A PU LIRE LA CLIM DANS *SUGRCLIA*
 
-LOGICAL LCLIM
+LOGICAL :: LCLIM
 
 !****-------------------------------------------------------------------
 END MODULE QACLIM

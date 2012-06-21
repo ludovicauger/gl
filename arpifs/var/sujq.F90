@@ -11,9 +11,11 @@ SUBROUTINE SUJQ
 !     Modifications.
 !     --------------
 !       Original  : 30-01-03
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 ! ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM, ONLY: NFLEVL
 USE YOMDYN, ONLY: TSTEP
@@ -23,14 +25,18 @@ USE MODEL_ERROR, ONLY: ALPHAQ, ERRMMN2D, ERRMMN3D, LQEQB
 USE YOM_YGFL , ONLY : YO3
 
 IMPLICIT NONE
-INTEGER_M :: jl, il
-REAL_B :: zz, zh
+INTEGER(KIND=JPIM) :: jl, il
+REAL(KIND=JPRB) :: zz, zh
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
 
 ! -----------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUJQ',0,ZHOOK_HANDLE)
 IF (LQEQB) THEN
-  ERRMMN2D(:)=_ONE_
-  ERRMMN3D(:,:)=_ONE_
+  ERRMMN2D(:)=1.0_JPRB
+  ERRMMN3D(:,:)=1.0_JPRB
 ELSE
   DO jl=1,NFLEVL
     il=MYLEVS(jl)
@@ -45,8 +51,8 @@ ELSE
   ERRMMN2D(1)=FCEMN%PSU
 ENDIF
 
-IF (ALPHAQ>_ZERO_) THEN
-  zz=_ONE_/SQRT(ALPHAQ)
+IF (ALPHAQ>0.0_JPRB) THEN
+  zz=1.0_JPRB/SQRT(ALPHAQ)
   ERRMMN3D(:,:) = zz * ERRMMN3D(:,:)
   ERRMMN2D(:)   = zz * ERRMMN2D(:)
 ELSE
@@ -58,5 +64,5 @@ zh = TSTEP/3600.0
 ERRMMN3D(:,:) = zh * ERRMMN3D(:,:)
 ERRMMN2D(:)   = zh * ERRMMN2D(:)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUJQ',1,ZHOOK_HANDLE)
 END SUBROUTINE SUJQ

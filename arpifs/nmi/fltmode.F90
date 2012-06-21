@@ -1,17 +1,17 @@
 SUBROUTINE FLTMODE(KVMOD,KVMODPP,KUMVMO)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NSPEC2   ,NCPEC    ,&
-            &NCPEC2   ,NTMAX    ,NTPEC2
+ & NCPEC2   ,NTMAX    ,NTPEC2  
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCT0   , ONLY : NPRTRV
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSP
 USE YOMLAP   , ONLY : NSTREL
 USE YOMINI   , ONLY : LINITER
 USE YOMNMIA  , ONLY : NVMODF   ,NVMODM   ,LRPIMP   ,&
-            &LNPROJ   ,LRPROJ   ,LGPROJ
+ & LNPROJ   ,LRPROJ   ,LGPROJ  
 USE YOMMP    , ONLY : NPSP
 
 #ifdef DOC
@@ -71,36 +71,34 @@ USE YOMMP    , ONLY : NPSP
 !     L Isaksen   : 96-05-05  more flexible handling of normal modes
 !     E.Andersson : 96-07-08  Fujitsu vectorisation
 !     D. Giard    : 99-07-19  LINITER moved from YOMNMIA to YOMINI
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KVMOD
-INTEGER_M :: KVMODPP
-
-
-
-INTEGER_M :: KUMVMO(NPRTRV)
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVMOD 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVMODPP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KUMVMO(NPRTRV) 
 !*******************************************************
 !**  ARRAYS ON THE T"NTMAX" OF THE TRANSFORMED SPHERE **
 !*******************************************************
-REAL_B :: ZVORDI(NFLEVL,NTPEC2),ZDIVDI(NFLEVL,NTPEC2)
-REAL_B :: ZTDI(NFLEVL,NTPEC2),ZSPDI(NTPEC2)
+REAL(KIND=JPRB) :: ZVORDI(NFLEVL,NTPEC2),ZDIVDI(NFLEVL,NTPEC2)
+REAL(KIND=JPRB) :: ZTDI(NFLEVL,NTPEC2),ZSPDI(NTPEC2)
 !***********************************************************
 !**  ARRAYS ON THE T"NCMAX" OF THE REAL GEOGRAPHIC SPHERE **
 !***********************************************************
-REAL_B :: ZC(NCPEC2,NVMODM),ZDIAG(NCPEC2,NVMODM)
-REAL_B :: ZFP(NCPEC),ZFQ(NCPEC),ZB(NCPEC2),ZLOW(NCPEC2),ZUP(NCPEC2)
+REAL(KIND=JPRB) :: ZC(NCPEC2,NVMODM),ZDIAG(NCPEC2,NVMODM)
+REAL(KIND=JPRB) :: ZFP(NCPEC),ZFQ(NCPEC),ZB(NCPEC2),ZLOW(NCPEC2),ZUP(NCPEC2)
 
-CHARACTER*39 CLMARK
+CHARACTER (LEN = 39) ::  CLMARK
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: I, IMODE, IMODES, ISPACE, J, JK
+INTEGER(KIND=JPIM) :: I, IMODE, IMODES, ISPACE, J, JK
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
+#include "mo3dprj.intfb.h"
+#include "rdpinmi.intfb.h"
 
 !      -----------------------------------------------------------------
 
@@ -109,6 +107,7 @@ INTEGER_M :: I, IMODE, IMODES, ISPACE, J, JK
 
 !         1.1   READ OF HELP ARRAYS FOR IMPLICIT NMI SCHEME
 
+IF (LHOOK) CALL DR_HOOK('FLTMODE',0,ZHOOK_HANDLE)
 IF (LRPIMP) THEN
   IMODES = NVMODF
   CALL RDPINMI(IMODES,ZFP,ZFQ,ZB,ZLOW,ZUP,ZC,ZDIAG)
@@ -140,7 +139,7 @@ ELSE  IF (LNPROJ) THEN
     IMODE = 2
   ELSE
     WRITE(NULOUT,'('' *** PROJECTION REQUESTED BUT, BOTH '',&
-     &''LRPROJ AND LGPROJ SET TO FALSE ***'')')
+     & ''LRPROJ AND LGPROJ SET TO FALSE ***'')')  
     CALL ABOR1('FLTMODE: ABOR1 CALLED')
   ENDIF
 ELSE
@@ -153,17 +152,15 @@ ENDIF
 !*       2.    INITIALISATION OF FIELDS TO BE PROJECTED
 !              ----------------------------------------
 
-
 !         2.1  FIRST FILLING ARRAYS WITH 0. IF NSMAX < NTMAX (CAUTION)
 
 !         2.2  COPYING SPECTRAL ARRAYS UP TO m=n=NSMAX
 
-
 IF (NSMAX < NTMAX) THEN
-  ZVORDI(:,:) = _ZERO_
-  ZDIVDI(:,:) = _ZERO_
-  ZTDI  (:,:) = _ZERO_
-  ZSPDI (:)   = _ZERO_
+  ZVORDI(:,:) = 0.0_JPRB
+  ZDIVDI(:,:) = 0.0_JPRB
+  ZTDI  (:,:) = 0.0_JPRB
+  ZSPDI (:)   = 0.0_JPRB
 
   DO JK=1,NFLEVL
     DO J=1,NSPEC2
@@ -199,9 +196,8 @@ ENDIF
 !*       3.    PROJECTION ON MODES
 !              -------------------
 
-
 CALL MO3DPRJ(IMODE,ISPACE,KVMOD,KVMODPP,KUMVMO,ZVORDI,ZDIVDI,ZTDI,&
-             &ZSPDI,ZC,ZB,ZUP,ZDIAG,ZLOW,ZFQ,ZFP)
+ & ZSPDI,ZC,ZB,ZUP,ZDIAG,ZLOW,ZFQ,ZFP)  
 
 !      -----------------------------------------------------------------
 
@@ -243,5 +239,5 @@ ENDIF
 
 !      -----------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('FLTMODE',1,ZHOOK_HANDLE)
 END SUBROUTINE FLTMODE

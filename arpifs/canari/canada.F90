@@ -1,12 +1,12 @@
 SUBROUTINE CANADA (KQUOI,  KANTY,  KTASK,  PDISTR, PDELTA, PDELPI,&
-                  &KMXGSL, KMXGQ,  PCORMIN,PSTRET,&
-                  &PLATA,  PLONA,  PRESSS, KNBPH, KNBPV,&
-                  &KNX,    KNLX,   LDFLAI, LDFLAJ, KNM,&
-                  &PSIGPS, PRESIA, PSIGA,  KNPR)
+ & KMXGSL, KMXGQ,  PCORMIN,PSTRET,&
+ & PLATA,  PLONA,  PRESSS, KNBPH, KNBPV,&
+ & KNX,    KNLX,   LDFLAI, LDFLAJ, KNM,&
+ & PSIGPS, PRESIA, PSIGA,  KNPR)  
 !-----------------------------------------------------------------------
 !   CANADA : Pour une liste de variables en un ensemble de points,
 !   ------   selection geographique, statistique et/ou analyse
-!
+
 !   auteur : YD 09/89
 !-----------------------------------------------------------------------
 !  ENTREES:
@@ -44,6 +44,7 @@ SUBROUTINE CANADA (KQUOI,  KANTY,  KTASK,  PDISTR, PDELTA, PDELPI,&
 
 !  MODIFICATIONS: MCP 02/90, VC 03/92, 08/92, 08/94, PM 01/93, Ph.C 03/96
 !  -------------  FT  11/00  CMAFOC --> ODB
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !  REMARQUES:
 !  ---------
@@ -52,38 +53,54 @@ SUBROUTINE CANADA (KQUOI,  KANTY,  KTASK,  PDISTR, PDELTA, PDELPI,&
 !   statistique.
 !-------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE QAPABL   , ONLY : JPNPM    ,JPKZMA   ,JPNPM2
 USE QAPAVU   , ONLY : JPNVX    ,JPNVY    ,JPNINV   ,JPPXZ   ,&
-                     &JPPXT    ,JPPXU    ,JPPXV    ,JPPXHU  ,JPPXT2   ,&
-                     &JPPXH2   ,JPPXU1   ,JPPXV1   ,JPPXST  ,JPPXSN
+ & JPPXT    ,JPPXU    ,JPPXV    ,JPPXHU  ,JPPXT2   ,&
+ & JPPXH2   ,JPPXU1   ,JPPXV1   ,JPPXST  ,JPPXSN  
 USE PARDIMO  , ONLY : JPNOTP
 USE YOMDB
 USE YOMOBA   , ONLY : MUTILW
 USE YOMLUN   , ONLY : NULOUT
 USE QACOST   , ONLY : QPOHZ    ,QRNU     ,QPOVZ
 USE QAKEKI   , ONLY : NCUPS    ,NCUUVT   ,NCUHU    ,NCUT2M   ,&
-                     &NCUH2M   ,NCUV10   ,NCUSST   ,NCUSN
+ & NCUH2M   ,NCUV10   ,NCUSST   ,NCUSN  
 
 IMPLICIT NONE
 
 !     EXTERNAL REAL FUNCTIONS
-REAL_B, EXTERNAL :: RDOT
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNBPH 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNBPV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNLX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KQUOI 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KANTY 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTASK 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDISTR(JPNOTP) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELTA(JPNOTP) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELPI 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMXGSL(JPNOTP) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMXGQ(JPNOTP) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCORMIN 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTRET(2,KNBPH) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLATA(KNBPH) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLONA(KNBPH) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESSS(KNBPH,KNBPV) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNX(KNLX) 
+LOGICAL           ,INTENT(IN)    :: LDFLAI(0:JPNVX) 
+LOGICAL           ,INTENT(IN)    :: LDFLAJ(0:JPNINV) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNM(KNLX) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSIGPS(KNBPH,KNLX,KNBPV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRESIA(KNBPH,KNLX,KNBPV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSIGA(KNBPH,KNLX,KNBPV) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KNPR(KNBPH,KNBPV) 
+REAL(KIND=JPRB), EXTERNAL :: RDOT
 
-INTEGER_M :: KQUOI, KANTY, KTASK, KNBPH, KNBPV, KNLX
-REAL_B ::    PDISTR(JPNOTP), PDELTA(JPNOTP), PDELPI
-INTEGER_M :: KMXGSL(JPNOTP), KMXGQ(JPNOTP), KNX(KNLX)
-REAL_B ::    PCORMIN, PSTRET(2,KNBPH), PLATA(KNBPH), PLONA(KNBPH)
-REAL_B ::    PRESSS(KNBPH,KNBPV)
-LOGICAL LDFLAI(0:JPNVX), LDFLAJ(0:JPNINV)
-INTEGER_M :: KNM(KNLX), IZNM(KNLX)
-REAL_B ::    PSIGPS(KNBPH,KNLX,KNBPV)
-REAL_B ::    PRESIA(KNBPH,KNLX,KNBPV), PSIGA(KNBPH,KNLX,KNBPV)
-INTEGER_M :: KNPR(KNBPH,KNBPV)
-REAL_B ::    ZPRESS(KNBPV), ZSIGP(JPNVX,KNBPV)
-REAL_B ::    ZDXMB(JPNPM,KNLX,KNBPV*2), ZPOIDS(JPNPM2,KNLX,KNBPV)
-REAL_B ::    ZDXMBV(JPNPM,KNLX,KNBPV*2)
+INTEGER(KIND=JPIM) :: IZNM(KNLX)
+REAL(KIND=JPRB) ::    ZPRESS(KNBPV), ZSIGP(JPNVX,KNBPV)
+REAL(KIND=JPRB) ::    ZDXMB(JPNPM,KNLX,KNBPV*2), ZPOIDS(JPNPM2,KNLX,KNBPV)
+REAL(KIND=JPRB) ::    ZDXMBV(JPNPM,KNLX,KNBPV*2)
 
 !  Variables statiques sauvegardees
 !     1) resultats de la selection statistique
@@ -91,23 +108,31 @@ REAL_B ::    ZDXMBV(JPNPM,KNLX,KNBPV*2)
 !     3) matrice du systeme lineaire et residus observes
 !     4) indicateur de sortie de message sur le listing
 ! 1)
-INTEGER_M :: IASELV(JPNVY, JPKZMA), INSELV(JPNVY)
-INTEGER_M :: IOSELV(JPNVY, JPKZMA), INPRV
-REAL_B ::    ZDSELV(JPNVY ,JPKZMA)
+INTEGER(KIND=JPIM) :: IASELV(JPNVY, JPKZMA), INSELV(JPNVY)
+INTEGER(KIND=JPIM) :: IOSELV(JPNVY, JPKZMA), INPRV
+REAL(KIND=JPRB) ::    ZDSELV(JPNVY ,JPKZMA)
 ! 2)
-INTEGER_M :: IASELS(JPNVY, JPKZMA), INSELS(JPNVY)
-INTEGER_M :: IOSELS(JPNVY, JPKZMA), INPRS
-REAL_B ::    ZDSELS(JPNVY ,JPKZMA)
+INTEGER(KIND=JPIM) :: IASELS(JPNVY, JPKZMA), INSELS(JPNVY)
+INTEGER(KIND=JPIM) :: IOSELS(JPNVY, JPKZMA), INPRS
+REAL(KIND=JPRB) ::    ZDSELS(JPNVY ,JPKZMA)
 ! 3)
-REAL_B ::    ZMATBI(JPNPM2,JPNPM2), ZRESID(JPNPM2)
+REAL(KIND=JPRB) ::    ZMATBI(JPNPM2,JPNPM2), ZRESID(JPNPM2)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IAD, IBP, IFLAG, IFLG, IITER, IIV, INUW,&
-            &JH, JO, JSEL, JV, JVAR, JX
+INTEGER(KIND=JPIM) :: IAD, IBP, IFLAG, IFLG, IITER, IIV, INUW,&
+ & JH, JO, JSEL, JV, JVAR, JX  
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZA2, ZKZ, ZNU2, ZVAR
+REAL(KIND=JPRB) :: ZA2, ZKZ, ZNU2, ZVAR
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
+#include "caimma.intfb.h"
+#include "cainsu.intfb.h"
+#include "calina.intfb.h"
+#include "camera.intfb.h"
+#include "casgva.intfb.h"
+#include "cassva.intfb.h"
+#include "catrma.intfb.h"
+#include "mxmaop.intfb.h"
 
 #include "qabitu.h"
 #include "qavari.h"
@@ -119,6 +144,7 @@ REAL_B :: ZA2, ZKZ, ZNU2, ZVAR
 
 ! attention : si 1.5 change, il convient de le changer dans CANEVA
 
+IF (LHOOK) CALL DR_HOOK('CANADA',0,ZHOOK_HANDLE)
 IF ( IABS(KQUOI) == 2 ) THEN
 
   DO JX = 1 , KNLX
@@ -145,7 +171,7 @@ DO JH = 1 , KNBPH
 
   IF ( KQUOI >= 0 ) THEN
     CALL CASGVA (KANTY, PDISTR, KMXGSL, KMXGQ, PLATA(JH),&
-     &PLONA(JH), JH, KTASK)
+     & PLONA(JH), JH, KTASK)  
   ENDIF
 
 !  - 2.2 - initialisation du tableau ZPRESS (pressions predictants)
@@ -195,10 +221,10 @@ DO JH = 1 , KNBPH
 !  et les valeurs absolues des correlations
 
     CALL CASSVA (KTASK, KANTY, JH, LDFLAI, LDFLAJ,&
-                &KNLX, KNM, PDELTA, PDELPI, PCORMIN,&
-                &PLATA(JH), PLONA(JH), ZPRESS, ZSIGP,&
-                &KNBPV, 0, IASELV(1,1), IOSELV(1,1),&
-                &ZDSELV(1,1), INSELV, ZDXMBV, INPRV)
+     & KNLX, KNM, PDELTA, PDELPI, PCORMIN,&
+     & PLATA(JH), PLONA(JH), ZPRESS, ZSIGP,&
+     & KNBPV, 0, IASELV(1,1), IOSELV(1,1),&
+     & ZDSELV(1,1), INSELV, ZDXMBV, INPRV)  
 
 !  initialisation du code d'utilisation et fabrication de la matrice 
 !  du systeme lineaire par verticale
@@ -243,7 +269,7 @@ DO JH = 1 , KNBPH
       ENDIF
 
       CALL CATRMA (KTASK, IASELV(1,1), IOSELV(1,1), INSELV(1),&
-                  &INPRV, ZMATBI(1,1), ZRESID(1), 0)
+       & INPRV, ZMATBI(1,1), ZRESID(1), 0)  
     ENDIF
 
   ENDIF
@@ -264,7 +290,7 @@ DO JH = 1 , KNBPH
 
       DO JX = 1 , KNLX
         DO JV = 1 , KNBPV
-          PRESIA(JH,JX,JV) = _ZERO_
+          PRESIA(JH,JX,JV) = 0.0_JPRB
           PSIGA(JH,JX,JV) = PSIGPS(JH,JX,JV)
         ENDDO
       ENDDO
@@ -272,7 +298,7 @@ DO JH = 1 , KNBPH
     ELSE
       IITER = 0
       CALL CALINA (ZMATBI(1,1), ZDXMBV, ZPOIDS, JPNPM2,&
-                  &JPNPM, JPNPM2, INPRV, KNLX*KNBPV, IITER)
+       & JPNPM, JPNPM2, INPRV, KNLX*KNBPV, IITER)  
 
       IF ( IITER < 1 ) THEN
         WRITE (NULOUT,501)
@@ -293,10 +319,10 @@ DO JH = 1 , KNBPH
       DO JV = 1 , KNBPV
         DO JX = 1 , KNLX
           ZVAR = PSIGPS(JH,JX,JV)**2 &
-               &- RDOT(INPRV,ZPOIDS(1,JX,JV),1,ZDXMBV(1,JX,JV),1)
-          IF ( ZVAR  <  _ZERO_ ) THEN
+           & - RDOT(INPRV,ZPOIDS(1,JX,JV),1,ZDXMBV(1,JX,JV),1)  
+          IF ( ZVAR  <  0.0_JPRB ) THEN
             WRITE (NULOUT,*) ' CANADA: variance analysee <0 ',&
-                            &ZVAR,PLATA(JH),PLONA(JH),KNX(JX),INPRV
+             & ZVAR,PLATA(JH),PLONA(JH),KNX(JX),INPRV  
             PSIGA(JH,JX,JV) = PSIGPS(JH,JX,JV)
           ELSE
             PSIGA(JH,JX,JV) = SQRT(ZVAR)
@@ -307,7 +333,7 @@ DO JH = 1 , KNBPH
 !  calcul des residus analyses
 
       CALL MXMAOP(ZPOIDS, JPNPM2, 1, ZRESID(1), 1, 1,&
-                 &PRESIA(JH,1,1), KNBPH, 1, KNLX*KNBPV, INPRV, 1)
+       & PRESIA(JH,1,1), KNBPH, 1, KNLX*KNBPV, INPRV, 1)  
     ENDIF
 
   ELSEIF ( IABS(KQUOI) == 1 .OR. IABS(KQUOI) == 2 ) THEN
@@ -332,10 +358,10 @@ DO JH = 1 , KNBPH
 !  et les valeurs absolues des correlations
 
         CALL CASSVA (KTASK, KANTY, JH, LDFLAI, LDFLAJ, KNLX,&
-                    &KNM, PDELTA, PDELPI, PCORMIN, PLATA(JH),&
-                    &PLONA(JH), ZPRESS(JV), ZSIGP(1,JV), 1,JV,&
-                    &IASELS(1,1), IOSELS(1,1), ZDSELS(1,1),&
-                    &INSELS(1), ZDXMB(1,1,JV), INPRS)
+         & KNM, PDELTA, PDELPI, PCORMIN, PLATA(JH),&
+         & PLONA(JH), ZPRESS(JV), ZSIGP(1,JV), 1,JV,&
+         & IASELS(1,1), IOSELS(1,1), ZDSELS(1,1),&
+         & INSELS(1), ZDXMB(1,1,JV), INPRS)  
 
       ELSEIF ( IABS(KQUOI) == 2 ) THEN
         IIV = -JV
@@ -356,9 +382,9 @@ DO JH = 1 , KNBPH
 !  extraction parmis les predicteurs retenus des meilleurs pour le point donne
 
           CALL CAMERA (IASELS(1,1),IOSELS(1,1),ZDSELS(1,1),&
-                      &INSELS(1),ZDXMBV(1,1,JV),&
-                      &ZDXMBV(1,1,JV+KNBPV),&
-                      &PCORMIN,IZNM,JPNPM,KNLX,1,INPRS)
+           & INSELS(1),ZDXMBV(1,1,JV),&
+           & ZDXMBV(1,1,JV+KNBPV),&
+           & PCORMIN,IZNM,JPNPM,KNLX,1,INPRS)  
 
           DO JX = 1 , KNLX
             DO JO = 1 , INPRS
@@ -413,7 +439,7 @@ DO JH = 1 , KNBPH
         ENDIF
 
         CALL CATRMA (KTASK,IASELS(1,1),IOSELS(1,1),INSELS(1),&
-                    &INPRS,ZMATBI(1,1),ZRESID(1),IIV)
+         & INPRS,ZMATBI(1,1),ZRESID(1),IIV)  
       ENDIF
 
 !  - 3.2 - analyse point par point
@@ -427,14 +453,14 @@ DO JH = 1 , KNBPH
       IF ( INPRS == 0 ) THEN
 
         DO JX = 1,KNLX
-          PRESIA(JH,JX,JV) = _ZERO_
+          PRESIA(JH,JX,JV) = 0.0_JPRB
           PSIGA(JH,JX,JV) = PSIGPS(JH,JX,JV)
         ENDDO
 
       ELSE
         IITER = 0
         CALL CALINA (ZMATBI(1,1), ZDXMB(1,1,JV), ZPOIDS(1,1,JV),&
-                    &JPNPM2, JPNPM, JPNPM2, INPRS, KNLX, IITER)
+         & JPNPM2, JPNPM, JPNPM2, INPRS, KNLX, IITER)  
 
         IF ( IITER < 1 ) THEN
           WRITE (NULOUT,501)
@@ -452,11 +478,11 @@ DO JH = 1 , KNBPH
 
         DO JX = 1 , KNLX
           ZVAR = PSIGPS(JH,JX,JV) **2 &
-           &- RDOT(INPRS,ZPOIDS(1,JX,JV),1,ZDXMB(1,JX,JV),1)
-          IF ( ZVAR < _ZERO_ ) THEN
+           & - RDOT(INPRS,ZPOIDS(1,JX,JV),1,ZDXMB(1,JX,JV),1)  
+          IF ( ZVAR < 0.0_JPRB ) THEN
             WRITE(NULOUT,*) 'CANADA: variance analysee <0 ',&
-             &ZVAR,PLATA(JH),PLONA(JH),&
-             &PRESSS(JH,JV),KNX(JX),INPRS
+             & ZVAR,PLATA(JH),PLONA(JH),&
+             & PRESSS(JH,JV),KNX(JX),INPRS  
             PSIGA(JH,JX,JV) = PSIGPS(JH,JX,JV)
           ELSE
             PSIGA(JH,JX,JV) = SQRT(ZVAR)
@@ -466,7 +492,7 @@ DO JH = 1 , KNBPH
 !  calcul des residus analyses
 
         CALL MXMAOP(ZPOIDS(1,1,JV), JPNPM2, 1, ZRESID(1), 1, 1,&
-                   &PRESIA(JH,1,JV), KNBPH, 1, KNLX, INPRS, 1)
+         & PRESIA(JH,1,JV), KNBPH, 1, KNLX, INPRS, 1)  
       ENDIF
 
 !-----------------------------------------------------------------------
@@ -483,14 +509,14 @@ ENDDO
 !  - 5 -  Formats
 !         -------
 
-501 FORMAT(' !!! CANADA: divergence de l''algorithme de resolution ',&
-       &'du systeme lineaire')
+501 FORMAT(' ! CANADA: divergence de l''algorithme de resolution ',&
+ & 'du systeme lineaire')  
 502 FORMAT(' lat:',F7.2,' lon:',F7.2,I3,' mod.stat:',10I4)
 503 FORMAT(' verticale a analyser:',I3,' niveaux de pressions:')
 504 FORMAT(' pression du point:',F10.2)
-505 FORMAT(' !!! CANADA: il a fallu',I2,' iterations pour resoudre ',&
-       &'le systeme lineaire')
+505 FORMAT(' ! CANADA: il a fallu',I2,' iterations pour resoudre ',&
+ & 'le systeme lineaire')  
 
 !-----------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CANADA',1,ZHOOK_HANDLE)
 END SUBROUTINE CANADA

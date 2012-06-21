@@ -1,5 +1,5 @@
 SUBROUTINE GRIBORG(fname,arrout,iop)
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 
       IMPLICIT NONE
 !
@@ -54,16 +54,16 @@ SUBROUTINE GRIBORG(fname,arrout,iop)
 !     Arrays are dimensioned to accommodate T213/N160 data volumes.
 !
 
-      REAL_B      arrout(*)  
+      REAL(KIND=JPRB)      arrout(*)  
       character*10 fname
-      INTEGER_M i
-      INTEGER_M JPACK, JPBYTES
+      INTEGER(KIND=JPIM) i
+      INTEGER(KIND=JPIM) JPACK, JPBYTES
       PARAMETER (JPACK=900000)
       PARAMETER (JPBYTES=4)
 !                        `---> The number of bytes in an INTEGER_M
 !
 !     INTEGER_M arguments for GRIBEX call
-      INTEGER_M KSEC0, KSEC1, KSEC2, KSEC3, KSEC4
+      INTEGER(KIND=JPIM) KSEC0, KSEC1, KSEC2, KSEC3, KSEC4
       DIMENSION KSEC0(2)
       DIMENSION KSEC1(1024)
       DIMENSION KSEC2(1024)
@@ -71,18 +71,18 @@ SUBROUTINE GRIBORG(fname,arrout,iop)
       DIMENSION KSEC4(512)
 !
 !     Floating point arguments for GRIBEX call
-      REAL_B PSEC2, PSEC3, PSEC4
+      REAL(KIND=JPRB) PSEC2, PSEC3, PSEC4
       DIMENSION PSEC2(512)
       DIMENSION PSEC3(2)
 !
       DIMENSION PSEC4(JPACK*5)
 !
 !     Array for the GRIB product
-      INTEGER_M KGRIB
+      INTEGER(KIND=JPIM) KGRIB
       DIMENSION KGRIB(JPACK)
 !
-      INTEGER_M FILE, JCOUNT, NUMERR, KLENG, LENOUT,KUNIT
-      INTEGER_M KLENP, KRET, KWORD, LOOP
+      INTEGER(KIND=JPIM) FILE, JCOUNT, NUMERR, KLENG, LENOUT,KUNIT
+      INTEGER(KIND=JPIM) KLENP, KRET, KWORD, LOOP
       CHARACTER *3 IOP
 !
 !     Open the data file

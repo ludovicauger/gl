@@ -41,15 +41,17 @@ SUBROUTINE SUBFGS
 !        Modified : 00-08-04 Y.Tremolet - use module TRAJECTORY
 !        Modified : 01-08-20 C. Fischer - get mean wind for LAM/Var
 !        G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LELAM
 USE YOMDIM   , ONLY : NFD2D
 USE YOMMP    , ONLY : NPSP
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP5A3    ,SP5A2    ,&
-                     &SPA1     ,SP5A1
+ & SPA1     ,SP5A1  
 USE YOMVAR   , ONLY : LTOVSCV
 USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVX5
 USE YOMANCS  , ONLY : RMDI
@@ -62,6 +64,8 @@ IMPLICIT NONE
 !*    1.    SUBSTRACT THE TRAJECTORY at initial time FROM THE SP3 ARRAYS
 !           ------------------------------------------------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SUBFGS',0,ZHOOK_HANDLE)
 CALL GSTATS(15,0)
 CALL GET_TRAJ_SPEC(SP5A3,SP5A2,SP5A1)
 CALL GSTATS(15,1)
@@ -91,6 +95,6 @@ CALL GSTATS(1863,1)
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUBFGS',1,ZHOOK_HANDLE)
 END SUBROUTINE SUBFGS
 

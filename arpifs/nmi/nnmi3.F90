@@ -1,21 +1,21 @@
 SUBROUTINE NNMI3
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NSPEC2   ,NCPEC    ,&
-            &NCPEC2   ,NTMAX    ,NTPEC2
+ & NCPEC2   ,NTMAX    ,NTPEC2  
 USE YOMGEM   , ONLY : RSTRET
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSP
 USE YOMLAP   , ONLY : NASM0    ,NSTREL   ,NSPINDX  ,NSPZERO  ,NSPNSUM
 USE YOMDYN   , ONLY : TSTEP    ,TDT
 USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMODM   ,NVMOD    ,&
-            &NFILTM   ,NVMODPP  ,&
-            &LRPIMP   ,LSPNDG   ,&
-            &LRSPSL   ,LICONV   ,LASSI
+ & NFILTM   ,NVMODPP  ,&
+ & LRPIMP   ,LSPNDG   ,&
+ & LRSPSL   ,LICONV   ,LASSI  
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NPROC    ,LSLAG    ,&
-            &LTWOTL   ,LFPOS   ,LFULLIMP
+ & LTWOTL   ,LFPOS   ,LFULLIMP  
 USE YOMCT1   , ONLY : N1SDI
 USE YOMCT3   , ONLY : NSTEP
 USE YOMMP    , ONLY : MYPROC   ,MYSETW   ,NPROCM   ,NUMVMO   ,NPSP
@@ -101,40 +101,49 @@ USE GMV_SUBS  , ONLY : SETUP_GMV
 !        D.Salmond (15-10-01) FULLIMP mods
 !******************************************************************************************
 #endif
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM) :: I, ICONF, IMODE, IMODES, IOMASTER, ISEFRE,&
+ & ISP, ISPACE, ITERMAX, J, JITER, JK, JN  
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: I, ICONF, IMODE, IMODES, IOMASTER, ISEFRE,&
-             &ISP, ISPACE, ITERMAX, J, JITER, JK, JN
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLPRINT, LLRSPSL, LLSLAGX, LLTWOTLX, LLFULLIMPX
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZT1, ZT2
-
+REAL(KIND=JPRB) :: ZT1, ZT2
 
 INTERFACE
 #include "user_clock.h"
 END INTERFACE
 
+#include "mo3dprj.intfb.h"
+#include "mvtend.intfb.h"
+#include "rdpinmi.intfb.h"
+#include "rdspec.intfb.h"
+#include "spnorm.intfb.h"
+#include "stepo.intfb.h"
+#include "sualltt.intfb.h"
+#include "suunltt.intfb.h"
+#include "updtim.intfb.h"
+#include "wrspec.intfb.h"
+
 !*******************************************************
 !**  ARRAYS ON THE T"NTMAX" OF THE TRANSFORMED SPHERE **
 !*******************************************************
-REAL_B :: ZVORDI(NFLEVL,NTPEC2),ZDIVDI(NFLEVL,NTPEC2)
-REAL_B :: ZTDI(NFLEVL,NTPEC2),ZSPDI(NTPEC2)
+REAL(KIND=JPRB) :: ZVORDI(NFLEVL,NTPEC2),ZDIVDI(NFLEVL,NTPEC2)
+REAL(KIND=JPRB) :: ZTDI(NFLEVL,NTPEC2),ZSPDI(NTPEC2)
 !***********************************************************
 !**  ARRAYS ON THE T"NCMAX" OF THE REAL GEOGRAPHIC SPHERE **
 !***********************************************************
-REAL_B :: ZC(NCPEC2,NVMODM),ZDIAG(NCPEC2,NVMODM)
-REAL_B :: ZFP(NCPEC),ZFQ(NCPEC),ZB(NCPEC2),ZLOW(NCPEC2),ZUP(NCPEC2)
+REAL(KIND=JPRB) :: ZC(NCPEC2,NVMODM),ZDIAG(NCPEC2,NVMODM)
+REAL(KIND=JPRB) :: ZFP(NCPEC),ZFQ(NCPEC),ZB(NCPEC2),ZLOW(NCPEC2),ZUP(NCPEC2)
 
-CHARACTER*9 CLCONF
-CHARACTER*40 CLMARK,CLTIME
-CHARACTER*10 CLTIMEOD
+CHARACTER (LEN = 9) ::  CLCONF
+CHARACTER (LEN = 40) ::  CLMARK,CLTIME
+CHARACTER (LEN = 10) ::  CLTIMEOD
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+IF (LHOOK) CALL DR_HOOK('NNMI3',0,ZHOOK_HANDLE)
 IOMASTER=MIN(NPROC,1)
 LLPRINT=MYPROC == IOMASTER
 !     ------------------------------------------------------------------
@@ -155,7 +164,7 @@ LLPRINT=MYPROC == IOMASTER
 CLCONF(1:9)='?AAE00A?0'
 ICONF=NCONF/100
 IF(ICONF == 1.OR.ICONF == 4.OR.&
-  &ICONF == 5.OR.ICONF == 6.OR.ICONF == 8) THEN
+   & ICONF == 5.OR.ICONF == 6.OR.ICONF == 8) THEN  
   CLCONF(1:1)= 'T'
 ELSE
   CLCONF(1:1)= '0'
@@ -237,8 +246,8 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
 !              ---------------------
 
   IF (MYSETW == NPROCM(0)) THEN
-    SPVOR(1:NFLEVL,NASM0(0))= _ZERO_
-    SPDIV(1:NFLEVL,NASM0(0))= _ZERO_
+    SPVOR(1:NFLEVL,NASM0(0))= 0.0_JPRB
+    SPDIV(1:NFLEVL,NASM0(0))= 0.0_JPRB
   ENDIF
 
   CALL WRSPEC
@@ -259,8 +268,8 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
   IF (NTMAX == NSMAX) THEN
 ! Spectral tendencies are in SPxxx arrays
     IF (MYSETW == NPROCM(0)) THEN
-      SPVOR(1:NFLEVL,NASM0(0))= _ZERO_
-      SPDIV(1:NFLEVL,NASM0(0))= _ZERO_
+      SPVOR(1:NFLEVL,NASM0(0))= 0.0_JPRB
+      SPDIV(1:NFLEVL,NASM0(0))= 0.0_JPRB
     ENDIF
     ZVORDI(1:NFLEVL,:)= SPVOR(1:NFLEVL,:)
     ZDIVDI(1:NFLEVL,:)= SPDIV(1:NFLEVL,:)
@@ -302,7 +311,7 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
 
   ISPACE= 1
   CALL MO3DPRJ(IMODE,ISPACE,NVMOD,NVMODPP,NUMVMO,ZVORDI,ZDIVDI,&
-   &ZTDI,ZSPDI,ZC,ZB,ZUP,ZDIAG,ZLOW,ZFQ,ZFP)
+   & ZTDI,ZSPDI,ZC,ZB,ZUP,ZDIAG,ZLOW,ZFQ,ZFP)  
 
 !     ------------------------------------------------------------------
 
@@ -319,7 +328,7 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
 ! Modify spectral arrays
     IF (.NOT.LLRSPSL.AND.NPSP == 1.AND.MYSETW == NPROCM(0)) THEN
       DO JN=0,NSMAX
-        SPSP(NSPZERO(JN))=_ZERO_
+        SPSP(NSPZERO(JN))=0.0_JPRB
       ENDDO
     ENDIF
     IF (NSMAX < NTMAX) THEN
@@ -346,8 +355,8 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
       ENDIF
     ENDIF
     IF (MYSETW == NPROCM(0)) THEN
-      SPVOR(1:NFLEVL,NASM0(0))= _ZERO_
-      SPDIV(1:NFLEVL,NASM0(0))= _ZERO_
+      SPVOR(1:NFLEVL,NASM0(0))= 0.0_JPRB
+      SPDIV(1:NFLEVL,NASM0(0))= 0.0_JPRB
     ENDIF
 
 !* SPECIAL TREATMENT FOR THE INITIALISATION OF THE INCREMENTS IN THE INCREMENTAL
@@ -357,7 +366,7 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
 ! -- same code is used to initialize a [3DVAR] analysis after interpolation
 !    to lower resolution.
 
-    IF (ABS(RSTRET-_ONE_)  <=  0.01_JPRB) THEN
+    IF (ABS(RSTRET-1.0_JPRB)  <=  0.01_JPRB) THEN
       IF ((NCONF == 1.AND.LASSI)) THEN
         ISEFRE=NSPNSUM(NFILTM)
         DO JK=1,NFLEVL
@@ -368,8 +377,8 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
             SPT(JK,ISP)=SPT(JK,ISP)+ZTDI(JK,ISP)
           ENDDO
           IF (MYSETW == NPROCM(0)) THEN
-            SPVOR(JK,NASM0(0))=_ZERO_
-            SPDIV(JK,NASM0(0))=_ZERO_
+            SPVOR(JK,NASM0(0))=0.0_JPRB
+            SPDIV(JK,NASM0(0))=0.0_JPRB
           ENDIF
         ENDDO
         IF (.NOT.LLRSPSL.AND.NPSP == 1) THEN
@@ -386,7 +395,7 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
     IF (LLPRINT) WRITE(NULOUT,'('' NON-LINEAR NMI, ITERATION='',I2)') JITER
     IF (N1SDI == 1.AND.LSPNDG) THEN
       WRITE(NULOUT,FMT='('' SPECTRUM DIAGNOSTICS AFTER'',&
-       &I2,'' NMI ITERATION(S)'')') JITER
+       & I2,'' NMI ITERATION(S)'')') JITER  
       CALL SPNORM(0)
     ENDIF
 
@@ -400,7 +409,7 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
   CALL USER_CLOCK(PTOTAL_CP=ZT2)
   CALL DATE_AND_TIME(TIME=CLTIMEOD)
   WRITE (UNIT=CLTIME,FMT=997)&
-   &CLTIMEOD(1:2),CLTIMEOD(3:4),CLTIMEOD(5:6),ZT2-ZT1
+   & CLTIMEOD(1:2),CLTIMEOD(3:4),CLTIMEOD(5:6),ZT2-ZT1  
   IF (JITER <= NITNMI) THEN
     WRITE (UNIT=CLMARK,FMT=998) JITER,NITNMI
   ELSE
@@ -433,5 +442,5 @@ CALL SETUP_GMV
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('NNMI3',1,ZHOOK_HANDLE)
 END SUBROUTINE NNMI3

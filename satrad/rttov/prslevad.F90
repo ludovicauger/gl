@@ -1,7 +1,7 @@
 !+ adjoint of location given pressures on array of fixed levels.
 !
 SUBROUTINE PRSLEVAD (pres, klev, pfrac, knpf)
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 
 ! Description:
 ! adjoint of routine to:
@@ -38,19 +38,19 @@ SUBROUTINE PRSLEVAD (pres, klev, pfrac, knpf)
 
   ! Subroutine arguments
   ! Scalar arguments with intent(in):
-  INTEGER_M, INTENT(IN) :: knpf         ! no. of pressures to be processed .
+  INTEGER(KIND=JPIM), INTENT(IN) :: knpf         ! no. of pressures to be processed .
   ! Array  arguments with intent(in):
-  INTEGER_M, INTENT(in) :: klev(knpf)  ! Level indices (nearest
+  INTEGER(KIND=JPIM), INTENT(in) :: klev(knpf)  ! Level indices (nearest
                                      !   levels .ge. given pressures)
-  REAL_B, INTENT(in)    :: pfrac(knpf) ! AD of fractions by which given
+  REAL(KIND=JPRB), INTENT(in)    :: pfrac(knpf) ! AD of fractions by which given
                                      !  pressures are between level klev and
                                      !  adjacent level of lower pressure
   ! Array  arguments with intent(out):
-  REAL_B, INTENT(out)   :: pres(knpf)  ! AD of pressures to be located
+  REAL(KIND=JPRB), INTENT(out)   :: pres(knpf)  ! AD of pressures to be located
 
   ! Local scalars:
-  INTEGER_M :: j
-  INTEGER_M :: ilev
+  INTEGER(KIND=JPIM) :: j
+  INTEGER(KIND=JPIM) :: ilev
 
 !- End of header ------------------------------------------------------
 !

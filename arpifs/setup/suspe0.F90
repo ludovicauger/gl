@@ -42,34 +42,36 @@ SUBROUTINE SUSPE0
 !        Modified : 97-01-17 M.Janiskova - Iniatlize transmission coef.
 !                                          for simplified radiation scheme
 !        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      -------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFD2D    ,NS2D
+USE YOMDIM   , ONLY : NFD2D    
 USE YOMSP    , ONLY : SPA3     ,SPA2
 USE YOMMP    , ONLY : NPSP
 USE YOMCT0   , ONLY : LRETCFOU
 
-
 IMPLICIT NONE
-
 
 !      -----------------------------------------------------------------
 
 !*       1.    Initialize spectral fields
 !              ---------------------------
 
-SPA3(:,:,:)=_ZERO_
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "suspectcfou.intfb.h"
+IF (LHOOK) CALL DR_HOOK('SUSPE0',0,ZHOOK_HANDLE)
+SPA3(:,:,:)=0.0_JPRB
 
 IF(NPSP == 1)THEN
-  SPA2(:,1:NFD2D)=_ZERO_
+  SPA2(:,1:NFD2D)=0.0_JPRB
 ENDIF
-
 
 !*       2.  Initialize transmission coefficients for simlpified
 !            radiation scheme
-
 
 ! * storage in Fourier coefficients.
 IF (LRETCFOU) THEN
@@ -78,5 +80,5 @@ ENDIF
 
 !      -----------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUSPE0',1,ZHOOK_HANDLE)
 END SUBROUTINE SUSPE0

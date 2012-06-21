@@ -7,22 +7,22 @@
 !   the grid and 0. at the points with the distance from
 !   model grid bigger or equal than ZEPSILON
 
-REAL_B :: GAMMAPROF1
-REAL_B :: ZZLALO1
+REAL(KIND=JPRB) :: GAMMAPROF1
+REAL(KIND=JPRB) :: ZZLALO1
 GAMMAPROF1(ZZLALO1) = &
-   & MAX(_ZERO_,(ZEPSILON*(ALPHINT-ZZLALO1))**3._JPRB)
+   & MAX(0.0_JPRB,(ZEPSILON*(ALPHINT-ZZLALO1))**3._JPRB)
 
 !     ------------------------------------------------------------------
 
-REAL_B :: GAMMAPROF2
-REAL_B :: ZZLALO2
+REAL(KIND=JPRB) :: GAMMAPROF2
+REAL(KIND=JPRB) :: ZZLALO2
 GAMMAPROF2(ZZLALO2) = &
-   & MAX(_ZERO_,(ZEPSILON*(ZZLALO2-_ONE_+ALPHINT))**3._JPRB)
+   & MAX(0.0_JPRB,(ZEPSILON*(ZZLALO2-1.0_JPRB+ALPHINT))**3._JPRB)
 
 !     ------------------------------------------------------------------
 
-REAL_B :: GAMMAPROF
-REAL_B :: ZZLALO
+REAL(KIND=JPRB) :: GAMMAPROF
+REAL(KIND=JPRB) :: ZZLALO
 GAMMAPROF(ZZLALO) = &
-   & ANINT(_ONE_ - ZZLALO) * GAMMAPROF1(ZZLALO) + &
+   & ANINT(1.0_JPRB - ZZLALO) * GAMMAPROF1(ZZLALO) + &
    & ANINT(        ZZLALO) * GAMMAPROF2(ZZLALO)

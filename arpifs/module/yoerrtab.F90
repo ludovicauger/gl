@@ -1,7 +1,6 @@
 MODULE YOERRTAB
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -11,8 +10,8 @@ SAVE
 
 !    -------------------------------------------------------------------
 
-REAL_B , DIMENSION(0:5000) :: TRANS
-REAL_B :: BPADE
+REAL(KIND=JPRB) , DIMENSION(0:5000) :: TRANS
+REAL(KIND=JPRB) :: BPADE
 
 !     -----------------------------------------------------------------
 !        * E.C.M.W.F. PHYSICS PACKAGE ** RRTM LW RADIATION **
@@ -25,5 +24,4 @@ REAL_B :: BPADE
 ! BPADE  :  REAL     
 !     -----------------------------------------------------------------
 END MODULE YOERRTAB
-
 

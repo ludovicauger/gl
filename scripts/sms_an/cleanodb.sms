@@ -1,0 +1,70 @@
+%manual
+DESCRIPTION
+
+  cleanodb - Remove any ODB databases (all *CMA*/) around $WDIR
+
+DEPENDS ON
+
+  ?
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+# QSUB -lT 100
+# QSUB -lt 100
+# QSUB -lM 200Mb 
+
+[[ $ARCH = rs6000 ]]   &&  TMPDIR=$SCRATCHDIR
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/cleanodb  <<\_eof_cleanodb
+%include <cleanodb>
+_eof_cleanodb
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Link the absolute for model (IFS configuration 1)
+#========================================================================
+
+CHECK_DIR $WDIR
+
+%include <tmpdir.h>
+
+set -a
+PERIOD_4D=%PERIOD_4D%
+WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+set +a
+
+if [[ $IFSMODE = hybrid_4d3d ]] ; then
+  if [[ $STREAM = SCDA ]] ; then
+    IFSMODE=$HY_MODE
+  else
+    IFSMODE=4d_inc
+  fi
+fi
+
+cleanodb
+
+cd $TMPDIR
+ls -l 
+cd ..
+rm -r $TMPDIR
+
+%include <endt.h>

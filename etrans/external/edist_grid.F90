@@ -19,7 +19,7 @@ SUBROUTINE EDIST_GRID(PGPG,KPROMA,KFDISTG,KFROM,KRESOL,PGP)
 !     KRESOL      - resolution tag  which is required ,default is the
 !                   first defined resulution (input)
 !     PGP(:,:)  - Local spectral array
-!
+
 !     Method.
 !     -------
 
@@ -33,10 +33,12 @@ SUBROUTINE EDIST_GRID(PGPG,KPROMA,KFDISTG,KFROM,KRESOL,PGP)
 !     Modifications.
 !     --------------
 !        Original : 00-03-03
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !ifndef INTERFACE
 
@@ -54,20 +56,21 @@ IMPLICIT NONE
 
 ! Declaration of arguments
 
-REAL_B    ,OPTIONAL, INTENT(IN)  :: PGPG(:,:)
-INTEGER_M ,OPTIONAL, INTENT(IN)  :: KPROMA
-INTEGER_M          , INTENT(IN)  :: KFDISTG
-INTEGER_M          , INTENT(IN)  :: KFROM(:)
-INTEGER_M ,OPTIONAL, INTENT(IN)  :: KRESOL
-REAL_B             , INTENT(OUT) :: PGP(:,:,:)
-
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PGPG(:,:) 
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KPROMA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDISTG 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFROM(:) 
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KRESOL 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGP(:,:,:) 
 !ifndef INTERFACE
 
-INTEGER_M :: IFSEND,J,IUBOUND(3),IPROMA,IGPBLKS
+INTEGER(KIND=JPIM) :: IFSEND,J,IUBOUND(3),IPROMA,IGPBLKS
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 ! Set current resolution
+IF (LHOOK) CALL DR_HOOK('EDIST_GRID',0,ZHOOK_HANDLE)
 CALL ESET_RESOL(KRESOL)
 
 IPROMA = D%NGPTOT
@@ -77,7 +80,7 @@ ENDIF
 IGPBLKS = (D%NGPTOT-1)/IPROMA+1
 
 IF(UBOUND(KFROM,1) < KFDISTG) THEN
- CALL ABORT_TRANS('DIST_GRID: KFROM TOO SHORT!')
+  CALL ABORT_TRANS('DIST_GRID: KFROM TOO SHORT!')
 ENDIF
  
 IFSEND = 0
@@ -110,13 +113,13 @@ IF(IFSEND > 0) THEN
   IF(UBOUND(PGPG,1) < D%NGPTOTG) THEN
     CALL ABORT_TRANS('DIST_GRID:FIRST DIMENSION OF PGPG TOO SMALL')
   ENDIF 
- IF(UBOUND(PGPG,2) < IFSEND) THEN
+  IF(UBOUND(PGPG,2) < IFSEND) THEN
     CALL ABORT_TRANS('DIST_GRID:FIRST DIMENSION OF PGPG TOO SMALL')
   ENDIF
 ENDIF
 
-
 CALL DIST_GRID_CTL(PGPG,KFDISTG,IPROMA,KFROM,PGP)
+IF (LHOOK) CALL DR_HOOK('EDIST_GRID',1,ZHOOK_HANDLE)
 
 !endif INTERFACE
 

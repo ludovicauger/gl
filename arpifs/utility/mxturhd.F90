@@ -101,38 +101,33 @@ SUBROUTINE MXTURHD(KLX,KVX,KVXS,KT,LDMT,PA,PB,PC,PY,PX)
 !     Modifications.
 !     --------------
 !     L.Isaksen 96-12-12 : More MXTURE options added, cleaned
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 #endif
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KLX
-INTEGER_M :: KT
-INTEGER_M :: KVX
-INTEGER_M :: KVXS
-
-!     DUMMY LOGICAL SCALARS
-LOGICAL LDMT
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVXS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KT 
+LOGICAL           ,INTENT(IN)    :: LDMT 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PA(KVX,KLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PB(KVX,KLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PC(KVX,KLX) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PY(KVXS,KLX) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PX(KVXS,KLX) 
 !     INPUT:
-REAL_B,INTENT(IN)    :: PA(KVX,KLX), PB(KVX,KLX), PC(KVX,KLX)
-REAL_B,INTENT(INOUT) :: PY(KVXS,KLX)
-REAL_B,INTENT(OUT)   :: PX(KVXS,KLX)
+INTEGER(KIND=JPIM) :: JL, JV
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JL, JV
+REAL(KIND=JPRB) :: ZBB, ZCC
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZBB, ZCC
-
+#include "abor1.intfb.h"
 
 ! If LDMT=.F. PY is an input array only, otherwise it is updated at the end
 
@@ -141,6 +136,7 @@ REAL_B :: ZBB, ZCC
 !*       1.    COMPUTATION OF PX.
 !              ------------------
 
+IF (LHOOK) CALL DR_HOOK('MXTURHD',0,ZHOOK_HANDLE)
 IF (KT == -3) THEN
 
   PX(:,1)=PY(:,1)
@@ -178,7 +174,7 @@ ELSEIF (KT == -2) THEN
     DO JL=3,KLX
       DO JV=1,KVX
         PX(JV,JL)=(PY(JV,JL)-PC(JV,JL-2)*PX(JV,JL-2)&
-         &-PB(JV,JL-1)*PX(JV,JL-1))/PA(JV,JL)
+         & -PB(JV,JL-1)*PX(JV,JL-1))/PA(JV,JL)  
       ENDDO
     ENDDO
   ENDIF
@@ -220,7 +216,7 @@ ELSEIF (KT == 2) THEN
     DO JL=KLX-2,1,-1
       DO JV=1,KVX
         PX(JV,JL)=(PY(JV,JL)-PB(JV,JL)*PX(JV,JL+1)&
-         &-PC(JV,JL)*PX(JV,JL+2))/PA(JV,JL)
+         & -PC(JV,JL)*PX(JV,JL+2))/PA(JV,JL)  
       ENDDO
     ENDDO
   ENDIF
@@ -260,8 +256,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('MXTURHD',1,ZHOOK_HANDLE)
 END SUBROUTINE MXTURHD
-
-
 

@@ -10,7 +10,7 @@ DEPENDS ON
 CONSOLE
 
   Do NOT set the task complete.
-  Check if the IMB is ok, if no clue, leave untill next morning,
+  Check if the IBM is ok, if no clue, leave until next morning,
   Then call the analyst.
  
 METAPS 
@@ -18,13 +18,13 @@ METAPS
   ?
 %end
 %include <qsub.h>
-# QSUB -lT 200
-# QSUB -lM 50Mb 
-# QSUB -lV 10Mb
+# QSUB -lT 1500
+# QSUB -lM 200Mb 
+# @ user_priority = %PRIORITY%
 
-[[ $ARCH != sgimips ]]  &&  TMPDIR=$MRFSDIR
 cd $TMPDIR
 
+%include <step1.h>
 %include <config.h>
 %include <rcp.h>
 %include <trap.h>
@@ -34,9 +34,25 @@ cd $TMPDIR
 #  Define scripts
 #========================================================================
 
+cat  >$TMPDIR/create_audit  <<\_eof_create_audit
+%include <create_audit>
+_eof_create_audit
+
+cat  >$TMPDIR/create_flist  <<\_eof_create_flist
+%include <create_flist>
+_eof_create_flist
+
+cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign
+%include <create_ioassign>
+_eof_create_ioassign
+
 cat  >$TMPDIR/fdbksave  <<\_eof_fdbksave
 %include <fdbksave>
 _eof_fdbksave
+
+cat  >$TMPDIR/packodb  <<\_eof_packodb
+%include <packodb>
+_eof_packodb
 
 chmod u+x $TMPDIR/*
 
@@ -47,3 +63,4 @@ chmod u+x $TMPDIR/*
 fdbksave
 
 %include <endt.h>
+%include <step2.h>

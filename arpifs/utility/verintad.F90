@@ -33,7 +33,6 @@ SUBROUTINE VERINTAD(KPROMA,KSTART,KPROF,KFLEV,PIN,POUT,KTYPE)
 !                   _|
 !                 KTYPE
 
-
 !        Implicit arguments :
 !        --------------------
 
@@ -56,11 +55,13 @@ SUBROUTINE VERINTAD(KPROMA,KSTART,KPROF,KFLEV,PIN,POUT,KTYPE)
 !     --------------
 !        Original : Dec. 2000
 !        D.SALMOND : APRIL 2002 FORTRAN Matrix multiply replace by BLAS routine
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCVER  , ONLY : LVERTFE  ,NVSCH  ,RINTE
+USE YOMCVER  , ONLY : LVERTFE  ,RINTE
 USE YOMLUN   , ONLY : NULERR
 
 !     ------------------------------------------------------------------
@@ -68,33 +69,33 @@ USE YOMLUN   , ONLY : NULERR
 IMPLICIT NONE
 
 ! * INPUT:
-INTEGER_M,INTENT(IN) :: KPROMA
-INTEGER_M,INTENT(IN) :: KSTART
-INTEGER_M,INTENT(IN) :: KPROF
-INTEGER_M,INTENT(IN) :: KFLEV
-INTEGER_M,INTENT(IN) :: KTYPE
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PIN(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: POUT(KPROMA,KFLEV+1) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTYPE 
 ! * Matches with INPUT data in the direct code.
-REAL_B,INTENT(INOUT) :: PIN(KPROMA,KFLEV)
-
 ! * Matches with OUTPUT data in the direct code:
-REAL_B,INTENT(INOUT) :: POUT(KPROMA,KFLEV+1)
+!     ------------------------------------------------------------------
+
+INTEGER(KIND=JPIM) ::  JLEV, JROF, IDB
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: JLE, JLEV, JROF, IDB
-
-!     ------------------------------------------------------------------
-
-IF(.NOT.LVERTFE) CALL ABOR1(' !!! LVERTFE=.F. IN VERINTAD !!!')
+IF (LHOOK) CALL DR_HOOK('VERINTAD',0,ZHOOK_HANDLE)
+IF(.NOT.LVERTFE) CALL ABOR1(' ! LVERTFE=.F. IN VERINTAD !!!')
 IF(KTYPE /= 0.AND.KTYPE /= 1) THEN
   WRITE(NULERR,*) ' INVALID KTYPE IN VERINTAD =',KTYPE
   CALL ABOR1(' VERINTAD: ABOR1 CALLED')
 ENDIF
 
 IF(KTYPE == 1) THEN
-  POUT(:,KFLEV+1)=_ZERO_
+  POUT(:,KFLEV+1)=0.0_JPRB
   DO JLEV=1,KFLEV
     DO JROF=KSTART,KPROF
       POUT(JROF,KFLEV+1)=POUT(JROF,KFLEV+1)-POUT(JROF,JLEV)
@@ -115,11 +116,11 @@ ENDIF
 
 IDB=SIZE(RINTE,DIM=1)
 CALL DGEMM('N','N',KPROF-KSTART+1,KFLEV,KFLEV+1, &
-&           _ONE_,POUT,KPROMA,RINTE,IDB,_ZERO_,PIN,KPROMA)
+ & 1.0_JPRB,POUT,KPROMA,RINTE,IDB,0.0_JPRB,PIN,KPROMA)  
 
-POUT(:,:)=_ZERO_
+POUT(:,:)=0.0_JPRB
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('VERINTAD',1,ZHOOK_HANDLE)
 END SUBROUTINE VERINTAD

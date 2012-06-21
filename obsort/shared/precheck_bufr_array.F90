@@ -1,6 +1,6 @@
 SUBROUTINE precheck_bufr_array(log_io, BUFR_IN)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMSTDIN , ONLY : BUFR_DATALEN,BUFR_NOBS
 USE YOMSIZEOF, ONLY : SIZEOF_INT
@@ -8,14 +8,14 @@ USE YOMSIZEOF, ONLY : SIZEOF_INT
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in) :: log_io
-INTEGER_M, intent(in) :: BUFR_IN(:)
+INTEGER(KIND=JPIM), intent(in) :: log_io
+INTEGER(KIND=JPIM), intent(in) :: BUFR_IN(:)
 !-----------------------------------------------------------------------
 !**   Get some crucial information from BUFR-array for memory allocation
 
 
 ! === END OF INTERFACE BLOCK ===
-INTEGER_M :: nobs, j, error_code
+INTEGER(KIND=JPIM) :: nobs, j, error_code
 
 write(log_io,*)'PRECHECK_BUFR_ARRAY:'
 

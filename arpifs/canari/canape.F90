@@ -10,30 +10,35 @@ SUBROUTINE CANAPE
 !            - NIVEAUX PRESSIONS DE REFERENCE.
 !****------------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : ROMEGA   ,RG       ,RD
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE QAPASS   , ONLY : JPNVS
 USE QAREF    , ONLY : REF_STAT ,&
-                     &REF_S_SST,REF_S_SN ,REF_S_T2 ,REF_S_H2 ,REF_S_V1  ,&
-                     &REF_A_SST,REF_A_SN ,REF_A_T2 ,REF_A_H2 ,REF_A_VOR1,&
-                     &REF_A_DIV1,REF_NU_BL,REF_KP_BL,&
-                     &REF_MU1  ,REF_MU2  ,REF_MU3  ,REF_NU1  ,&
-                     &REF_NU2  ,REF_NU3  ,REF_PHUD ,REF_PHHU ,&
-                     &REF_PVH  ,REF_COEFN,REF_COEFT,REF_COEFS,REF_AP_SN
+ & REF_S_SST,REF_S_SN ,REF_S_T2 ,REF_S_H2 ,REF_S_V1  ,&
+ & REF_A_SST,REF_A_SN ,REF_A_T2 ,REF_A_H2 ,REF_A_VOR1,&
+ & REF_A_DIV1,REF_NU_BL,REF_KP_BL,&
+ & REF_MU1  ,REF_MU2  ,REF_MU3  ,REF_NU1  ,&
+ & REF_NU2  ,REF_NU3  ,REF_PHUD ,REF_PHHU ,&
+ & REF_PVH  ,REF_COEFN,REF_COEFT,REF_COEFS,REF_AP_SN  
 
 IMPLICIT NONE
 
 #include "nam_canape.h"
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JI, JJ
+INTEGER(KIND=JPIM) :: JI, JJ
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "posnam.intfb.h"
 
 !**--------------------------------------------------------------------------
 !**  - 1 - Initialisation des valeurs de reference.
 !**        ---------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CANAPE',0,ZHOOK_HANDLE)
 REF_STAT( 1,1) = 100000._JPRB
 REF_STAT( 2,1) =  95000._JPRB
 REF_STAT( 3,1) =  90000._JPRB
@@ -169,9 +174,9 @@ CALL POSNAM(NULNAM, 'NAM_CANAPE')
 READ (NULNAM, NAM_CANAPE)
 
 IF ((REF_MU3<REF_STAT(19,1)).OR.(REF_MU3>=REF_STAT(1,1))) &
-   & CALL ABOR1('CANAPE: UNAUTHORISED VALUE OF REF_MU3')
+ & CALL ABOR1('CANAPE: UNAUTHORISED VALUE OF REF_MU3')  
 IF ((REF_NU3<REF_STAT(19,1)).OR.(REF_NU3>=REF_STAT(1,1))) &
-   & CALL ABOR1('CANAPE: UNAUTHORISED VALUE OF REF_NU3')
+ & CALL ABOR1('CANAPE: UNAUTHORISED VALUE OF REF_NU3')  
 
 !**--------------------------------------------------------------------------
 !**  - 2 - Normalisation de ces valeurs de reference.
@@ -179,7 +184,7 @@ IF ((REF_NU3<REF_STAT(19,1)).OR.(REF_NU3>=REF_STAT(1,1))) &
 
 DO JI = 1 , JPNVS
   REF_STAT(JI,2) = RG * REF_STAT(JI,2)
-  REF_STAT(JI,6) = _HALF_ * (RD*REF_STAT(JI,3)/REF_STAT(JI,2))**2
+  REF_STAT(JI,6) = 0.5_JPRB * (RD*REF_STAT(JI,3)/REF_STAT(JI,2))**2
   REF_STAT(JI,6) = REAL(NINT( REF_STAT(JI,6) * 100._JPRB ),JPRB) * 0.01_JPRB
   REF_STAT(JI,7) = REF_STAT(JI,2) / (REF_STAT(JI,4) * ROMEGA)
   REF_STAT(JI,7) = REAL(NINT(REF_STAT(JI,7)*0.0001_JPRB),JPRB) * 10000._JPRB
@@ -191,12 +196,12 @@ ENDDO
 
 WRITE(NULOUT,'('' CANAPE : definition du modele statistique '')')
 WRITE(NULOUT,'(/,A73,/,(6F10.2),3X,F10.2)')&
-     &' pression   sigmaphi   sigmattt  sigmavuv  sigmahhu     kp      portee   ',&
-     &((REF_STAT(JJ,JI),JI=1,7),JJ=1,JPNVS)
+ & ' pression   sigmaphi   sigmattt  sigmavuv  sigmahhu     kp      portee   ',&
+ & ((REF_STAT(JJ,JI),JI=1,7),JJ=1,JPNVS)  
 WRITE(NULOUT,'(/,A63,/,A15,F6.2,(4F10.2),/,A12,(5F10.0),/)')&
-     &'                 SST      neige       T2        H2       vent  ',&
-     &'  ecart-type   ',REF_S_SST, REF_S_SN, REF_S_T2, REF_S_H2, REF_S_V1,&
-     &'  portee (m)',REF_A_SST, REF_A_SN, REF_A_T2, REF_A_H2, REF_A_VOR1
+ & '                 SST      neige       T2        H2       vent  ',&
+ & '  ecart-type   ',REF_S_SST, REF_S_SN, REF_S_T2, REF_S_H2, REF_S_V1,&
+ & '  portee (m)',REF_A_SST, REF_A_SN, REF_A_T2, REF_A_H2, REF_A_VOR1  
 WRITE(NULOUT,'(A12,F7.2)') '  ref_ap_sn = ', REF_AP_SN
 WRITE(NULOUT,'(A12,F7.2)') '  ref_nu_bl = ', REF_NU_BL
 WRITE(NULOUT,'(A12,F7.2)') '  ref_kp_bl = ', REF_KP_BL
@@ -214,5 +219,5 @@ WRITE(NULOUT,'(A12,F7.2)') '  ref_coeft = ', REF_COEFT
 WRITE(NULOUT,'(A12,F7.2)') '  ref_coefs = ', REF_COEFS
 
 !**--------------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CANAPE',1,ZHOOK_HANDLE)
 END SUBROUTINE CANAPE

@@ -1,6 +1,5 @@
 SUBROUTINE SUPHEC(KULOUT)
 
-
 !**** *SUPHEC - INITIALISES PHYSICAL CONSTANTS OF UNCERTAIN VALUE.
 !               WITHIN THE E.C.M.W.F. PHYSICS PACKAGE
 
@@ -45,46 +44,58 @@ SUBROUTINE SUPHEC(KULOUT)
 !     -------------
 !          MAY 1997 : M. Deque  - Frozen FMR
 !          APRIL 1998: C. JAKOB - ADD METHANE OXIDATION
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VP00
 USE YOMCST   , ONLY : RD       ,RV       ,RCPD     ,RCPV     ,&
-            &RLVTT    ,RLSTT    ,RLMLT    ,RTT      ,RATM
+ & RLVTT    ,RLSTT    ,RLMLT    ,RTT      ,RATM  
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
-            &R4IES    ,R5LES    ,R5IES    ,RVTMP2   ,RHOH2O   ,&
-            &R5ALVCP  ,R5ALSCP  ,RALVDCP  ,RALSDCP  ,RALFDCP  ,&
-            &RTWAT    ,RTBER    ,RTBERCU  ,RTICE    ,RTICECU  ,&
-            &RTWAT_RTICE_R      ,RTWAT_RTICECU_R
+ & R4IES    ,R5LES    ,R5IES    ,RVTMP2   ,RHOH2O   ,&
+ & R5ALVCP  ,R5ALSCP  ,RALVDCP  ,RALSDCP  ,RALFDCP  ,&
+ & RTWAT    ,RTBER    ,RTBERCU  ,RTICE    ,RTICECU  ,&
+ & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
 USE YOMPHY   , ONLY : LRAYFM15
-
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KULOUT
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
 !     ------------------------------------------------------------------
 
-REAL_B :: ZPRES(0:NFLEVG),ZPRESF(NFLEVG), ZETA(NFLEVG),ZETAH(0:NFLEVG)
+REAL(KIND=JPRB) :: ZPRES(0:NFLEVG),ZPRESF(NFLEVG), ZETA(NFLEVG),ZETAH(0:NFLEVG)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JK
+INTEGER(KIND=JPIM) :: JK
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
+#include "gppre.intfb.h"
+#include "sucld.intfb.h"
+#include "sucldp.intfb.h"
+#include "suclop.intfb.h"
+#include "suclop15.intfb.h"
+#include "sucond.intfb.h"
+#include "sucumf.intfb.h"
+#include "suecrad.intfb.h"
+#include "suecrad15.intfb.h"
+#include "sugwd.intfb.h"
+#include "sumethox.intfb.h"
+#include "suphli.intfb.h"
+#include "susoil.intfb.h"
+#include "suvdf.intfb.h"
+#include "suvdfs.intfb.h"
+#include "suveg.intfb.h"
+#include "suwcou.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*         0.2    DEFINING DERIVED CONSTANTS FROM UNIVERSAL CONSTANTS
 !                 ---------------------------------------------------
 
-
-RVTMP2=RCPV/RCPD-_ONE_
+IF (LHOOK) CALL DR_HOOK('SUPHEC',0,ZHOOK_HANDLE)
+RVTMP2=RCPV/RCPD-1.0_JPRB
 RHOH2O=RATM/100._JPRB
 R2ES=611.21_JPRB*RD/RV
 R3LES=17.502_JPRB
@@ -107,12 +118,9 @@ RTICECU=RTT-23._JPRB
 RTWAT_RTICE_R=1.0_JPRB/(RTWAT-RTICE)
 RTWAT_RTICECU_R=1.0_JPRB/(RTWAT-RTICECU)
 
-
-
 !     ------------------------------------------------------------------
 !*         0.5    DEFINE STANDARD ATMOSPHERE VERTICAL CONFIGURATION
 !                 -------------------------------------------------
-
 
 ZPRES(NFLEVG)=VP00
 
@@ -130,14 +138,12 @@ ENDDO
 !*         1.     SETTING CONSTANTS FOR DIAGNOSTIC CLOUD SCHEME
 !                 ---------------------------------------------
 
-
 CALL SUCLD ( NFLEVG , ZETA )
 
 !     ------------------------------------------------------------------
 
 !*         2.     SETTING CONSTANTS FOR LARGE-SCALE CONDENSATION SCHEME
 !                 -----------------------------------------------------
-
 
 CALL SUCOND ( KULOUT , NFLEVG , ZETA )
 
@@ -146,7 +152,6 @@ CALL SUCOND ( KULOUT , NFLEVG , ZETA )
 !*         3.     SETTING CONSTANTS FOR CONVECTION SCHEME
 !                 ---------------------------------------
 
-
 CALL SUCUMF
 
 !     ------------------------------------------------------------------
@@ -154,14 +159,12 @@ CALL SUCUMF
 !*         4.     SETTING CONSTANTS FOR GRAVITY WAVE DRAG SCHEME
 !                 ----------------------------------------------
 
-
 CALL SUGWD (KULOUT, NFLEVG, VAH, VBH )
 
 !     ------------------------------------------------------------------
 
 !*         5.     SETTING CONSTANTS FOR VERTICAL DIFFUSION
 !                 ----------------------------------------
-
 
 CALL SUVDFS
 
@@ -174,7 +177,6 @@ CALL SUVDF
 !*         6.     SETTING CONSTANTS FOR SURFACE SCHEME
 !                 ------------------------------------
 
-
 CALL SUSOIL
 
 CALL SUVEG
@@ -183,7 +185,6 @@ CALL SUVEG
 
 !*         7.     SETTING CONSTANTS FOR RADIATION SCHEME
 !                 --------------------------------------
-
 
 IF (LRAYFM15) THEN
   CALL SUECRAD15 (KULOUT, NFLEVG, ZETAH )
@@ -196,7 +197,6 @@ ENDIF
 !*         8.     SETTING CONSTANTS FOR CLOUD OPTICAL PROPERTIES
 !                 ----------------------------------------------
 
-
 IF (LRAYFM15) THEN
   CALL SUCLOP15
 ELSE
@@ -208,7 +208,6 @@ ENDIF
 !*         9.     SETTING CONSTANTS FOR PROGNOSTIC CLOUD SCHEME
 !                 ----------------------------------------------
 
-
 CALL SUCLDP
 
 !     ------------------------------------------------------------------
@@ -216,20 +215,17 @@ CALL SUCLDP
 !*        10.     SETTING CONSTANTS FOR WAVE COUPLING
 !                 -----------------------------------
 
-
 CALL SUWCOU
 
 !     ------------------------------------------------------------------
 !*         11.   SETTING CONSTANTS FOR LINEARIZED PHYSICS
 !                ----------------------------------------
 
-
 CALL SUPHLI
 
 !     ------------------------------------------------------------------
 !*         12.   SETTING CONSTANTS FOR METHANE OXIDATION
 !                ---------------------------------------
-
 
 CALL SUMETHOX
 
@@ -239,5 +235,5 @@ WRITE(UNIT=KULOUT,FMT='('' SUPHEC IS OVER '')')
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUPHEC',1,ZHOOK_HANDLE)
 END SUBROUTINE SUPHEC

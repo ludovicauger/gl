@@ -1,9 +1,8 @@
 SUBROUTINE SUBFPOS
 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-#include "tsmbkind.h"
-
-USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LFPOS
 USE YOMDYN   , ONLY : NDLNPR
 USE YOMFPC   , ONLY : LFPNHPD  ,LFPNHVD  ,LFPNHVW
@@ -70,12 +69,26 @@ USE YOMFPDIM , ONLY : NFPAUXB
 !        R. El Khatib  : 00-07-31 Remove SUAFPDS
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
+#include "sualfpos.intfb.h"
+#include "sufpf.intfb.h"
+#include "sufpg.intfb.h"
+#include "sufpios.intfb.h"
+#include "sufpoph.intfb.h"
+#include "sufpsc2.intfb.h"
+#include "sufptr2.intfb.h"
+#include "sufpwide.intfb.h"
+#include "surfpds.intfb.h"
+#include "suwfpds.intfb.h"
+IF (LHOOK) CALL DR_HOOK('SUBFPOS',0,ZHOOK_HANDLE)
 IF (LFPOS) THEN
 
 !*       1. MISCELLANEOUS ALLOCATIONS
@@ -122,7 +135,7 @@ IF (LFPOS) THEN
 
 ! Temporary : 
   IF ((LFPNHPD.OR.LFPNHVD.OR.LFPNHVW).AND.(NDLNPR /= 1)) THEN
-    CALL ABOR1('POST-PROCESSING OF NH FIELDS NEEDS NDLNPR=1 !!')
+    CALL ABOR1('POST-PROCESSING OF NH FIELDS NEEDS NDLNPR=1 !')
   ENDIF
 
 ELSE
@@ -133,5 +146,5 @@ ELSE
 
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUBFPOS',1,ZHOOK_HANDLE)
 END SUBROUTINE SUBFPOS

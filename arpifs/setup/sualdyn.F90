@@ -1,27 +1,27 @@
 SUBROUTINE SUALDYN
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NOPGMR   ,NPRINTLEV,LNHDYN   ,&
-            &LSIDG    ,LRFRIC   ,LALLOPR  ,LSITRIC
+ & LSIDG    ,LRFRIC   ,LALLOPR  ,LSITRIC  
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NDGLG  ,NFLEVL   ,NFLEVG   , &
-            &NFTHER  ,NFPASS  ,NSMAX    ,NF3D
+ & NFTHER  ,NFPASS  ,NSMAX    ,NF3D  
 USE YOMDYN   , ONLY : RDIVOR  ,RDIDIV   ,RDITG    ,RDIGFL   ,&
-            &RDIPD   ,RDIVD    ,RDISV    ,RDISP    ,&
-            &RCORDIT ,RCORDIH ,RCORDIF  ,GMR      ,RDUVOR   ,&
-            &RDUDIV  ,RDUT    ,RDUQ     ,RDUO3    ,RDUPD    ,&
-            &RDUVD   ,RDUSV   ,&
-            &RDUSP   ,RDHU     ,RKRF     ,SCGMAP   ,SIALPH   ,&
-            &SILNPR  ,SIDELP   ,SIRDEL   ,SITLAH   ,SITLAF   ,&
-            &SIDPHI  ,SIB      ,SIMO     ,SIMI     ,SIVP     ,&
-            &SIHEG   ,SIHEG2   ,SITRICA  ,SITRICB  ,SITRICC  ,&
-            &SIRUB   ,S2ETA
+ & RDIPD   ,RDIVD    ,RDISV    ,RDISP    ,&
+ & RCORDIT ,RCORDIH ,RCORDIF  ,GMR      ,RDUVOR   ,&
+ & RDUDIV  ,RDUT    ,RDUQ     ,RDUO3    ,RDUPD    ,&
+ & RDUVD   ,RDUSV   ,&
+ & RDUSP   ,RDHU     ,RKRF     ,SCGMAP   ,SIALPH   ,&
+ & SILNPR  ,SIDELP   ,SIRDEL   ,SITLAH   ,SITLAF   ,&
+ & SIDPHI  ,SIB      ,SIMO     ,SIMI     ,SIVP     ,&
+ & SIHEG   ,SIHEG2   ,SITRICA  ,SITRICB  ,SITRICC  ,&
+ & SIRUB   ,S2ETA  
 USE YOMFHD   , ONLY : RFHDVR   ,RFHDDV   ,RFHDT    ,RFHDQ    ,&
-            &RFHDO3  ,RFHDSV   ,RSCR     ,RSCRV    ,RSCRT    ,&
-            &RSCRQ   ,RSCRO3   ,RSCRS    ,RFDAL    ,RFVAL    ,&
-            &RFTAL   ,RFQAL    ,RFO3AL   ,RFSAL    ,RFDAAM
+ & RFHDO3  ,RFHDSV   ,RSCR     ,RSCRV    ,RSCRT    ,&
+ & RSCRQ   ,RSCRO3   ,RSCRS    ,RFDAL    ,RFVAL    ,&
+ & RFTAL   ,RFQAL    ,RFO3AL   ,RFSAL    ,RFDAAM  
 USE YOMJG    , ONLY : SIBI
 USE YOM_YGFL , ONLY : YGFL     ,YQ       ,YO3
 
@@ -71,25 +71,24 @@ USE YOM_YGFL , ONLY : YGFL     ,YQ       ,YO3
 !        M. TOLSTYKH (December 2000):  Vert. dependency for Fourier diffusion
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        M. TOLSTYKH (Feb 2002): Some optimization for Fourier diffusion
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 #endif
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM) :: IU
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: IU
-
-! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLP
-
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1.    ALLOCATE SPACE FOR ARRAYS.
 !              --------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUALDYN',0,ZHOOK_HANDLE)
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 IU = NULOUT
 
@@ -249,5 +248,5 @@ ENDIF
 !     ------------------------------------------------------------------
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUALDYN',1,ZHOOK_HANDLE)
 END SUBROUTINE SUALDYN

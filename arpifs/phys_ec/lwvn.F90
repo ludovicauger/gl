@@ -1,8 +1,8 @@
 SUBROUTINE LWVN &
- &( KIDIA, KFDIA, KLON  , KLEV , KUAER &
- &, PABCU, PDBSL, PGA   , PGB &
- &, PADJD, PADJU, PCNTRB, PDBDT, PDWFSU &
- &)
+ & ( KIDIA, KFDIA, KLON  , KLEV , KUAER,&
+ & PABCU, PDBSL, PGA   , PGB,&
+ & PADJD, PADJU, PCNTRB, PDBDT, PDWFSU &
+ & )  
 
 !**** *LWVN*   - L.W., VERTICAL INTEGRATION, NEARBY LAYERS
 
@@ -54,54 +54,49 @@ SUBROUTINE LWVN &
 !     --------------
 !        ORIGINAL : 89-07-14
 !        JJ Morcrette 97-04-18 Revised Continuum + Surf.Emissiv.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOELW    , ONLY : NSIL     ,NIPD     ,NTRA     ,NUA      ,&
-            &NG1      ,NG1P1    ,WG1
-
+ & NG1      ,NG1P1    ,WG1  
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KLEV
-INTEGER_M :: KLON
-INTEGER_M :: KUAER
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KUAER 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PABCU(KLON,NUA,3*KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDBSL(KLON,NSIL,KLEV*2) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGA(KLON,NIPD,2,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGB(KLON,NIPD,2,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PADJD(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PADJU(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCNTRB(KLON,KLEV+1,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDBDT(KLON,NSIL,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDWFSU(KLON,NSIL) 
 !-----------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS
 !              ---------
 
-
-REAL_B :: PABCU(KLON,NUA,3*KLEV+1)&
-  &,  PDBSL(KLON,NSIL,KLEV*2)&
-  &,  PGA(KLON,NIPD,2,KLEV)   , PGB(KLON,NIPD,2,KLEV)
-
-REAL_B :: PADJD(KLON,KLEV+1)      , PADJU(KLON,KLEV+1)&
-  &,  PCNTRB(KLON,KLEV+1,KLEV+1)&
-  &,  PDBDT(KLON,NSIL,KLEV)   , PDWFSU(KLON,NSIL)
-
 !-----------------------------------------------------------------------
 
-!*       0.2   LOCAL ARRAYS
 !              ------------
 
-REAL_B :: ZTT(KLON,NTRA), ZTT1(KLON,NTRA), ZTT2(KLON,NTRA),  ZUU(KLON,NUA)
+REAL(KIND=JPRB) :: ZTT(KLON,NTRA), ZTT1(KLON,NTRA), ZTT2(KLON,NTRA),  ZUU(KLON,NUA)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IBS, IDD, IM12, IMU, IND, INU, IXD, IXU,&
-             &JA, JG, JK, JK1, JK2, JL, JNU
+INTEGER(KIND=JPIM) :: IBS, IDD, IM12, IMU, IND, INU, IXD, IXU,&
+ & JA, JG, JK, JK1, JK2, JL, JNU  
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZWTR, ZWTR1, ZWTR2, ZWTR3, ZWTR4, ZWTR5, ZWTR6
+REAL(KIND=JPRB) :: ZWTR, ZWTR1, ZWTR2, ZWTR3, ZWTR4, ZWTR5, ZWTR6
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "lwtt.intfb.h"
 
 !-----------------------------------------------------------------------
 
@@ -111,10 +106,11 @@ REAL_B :: ZWTR, ZWTR1, ZWTR2, ZWTR3, ZWTR4, ZWTR5, ZWTR6
 !*         1.1     INITIALIZE LAYER CONTRIBUTIONS
 !                  ------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LWVN',0,ZHOOK_HANDLE)
 DO JK = 1 , KLEV+1
   DO JL = KIDIA,KFDIA
-    PADJD(JL,JK) = _ZERO_
-    PADJU(JL,JK) = _ZERO_
+    PADJD(JL,JK) = 0.0_JPRB
+    PADJU(JL,JK) = 0.0_JPRB
   ENDDO
 ENDDO
 
@@ -123,15 +119,15 @@ ENDDO
 
 DO JA = 1 , NTRA
   DO JL = KIDIA,KFDIA
-    ZTT (JL,JA) = _ONE_
-    ZTT1(JL,JA) = _ONE_
-    ZTT2(JL,JA) = _ONE_
+    ZTT (JL,JA) = 1.0_JPRB
+    ZTT1(JL,JA) = 1.0_JPRB
+    ZTT2(JL,JA) = 1.0_JPRB
   ENDDO
 ENDDO
 
 DO JA = 1 , NUA
   DO JL = KIDIA,KFDIA
-    ZUU(JL,JA) = _ZERO_
+    ZUU(JL,JA) = 0.0_JPRB
   ENDDO
 ENDDO
 
@@ -139,7 +135,6 @@ ENDDO
 
 !*         2.      VERTICAL INTEGRATION
 !                  --------------------
-
 
 !*         2.1     CONTRIBUTION FROM ADJACENT LAYERS
 !                  ---------------------------------
@@ -165,12 +160,11 @@ DO JK = 1 , KLEV
       ENDDO
     ENDDO
 
-
     CALL LWTT &
-     &( KIDIA        , KFDIA        , KLON &
-     &, PGA(1,1,1,JK), PGB(1,1,1,JK)&
-     &, ZUU          , ZTT &
-     &)
+     & ( KIDIA        , KFDIA        , KLON,&
+     & PGA(1,1,1,JK), PGB(1,1,1,JK),&
+     & ZUU          , ZTT &
+     & )  
 
     DO JL = KIDIA,KFDIA
       ZWTR1=PDBSL(JL,1,IBS)*ZTT(JL,1)          *ZTT(JL,10)
@@ -201,20 +195,19 @@ DO JK = 1 , KLEV
       ENDDO
     ENDDO
 
-
     CALL LWTT &
-     &( KIDIA        , KFDIA        , KLON &
-     &, PGA(1,1,1,JK), PGB(1,1,1,JK)&
-     &, ZUU          , ZTT &
-     &)
+     & ( KIDIA        , KFDIA        , KLON,&
+     & PGA(1,1,1,JK), PGB(1,1,1,JK),&
+     & ZUU          , ZTT &
+     & )  
 
     DO JL = KIDIA,KFDIA
       ZWTR=PDBSL(JL,1,IBS)*ZTT(JL,1)          *ZTT(JL,10)&
-       &+PDBSL(JL,2,IBS)*ZTT(JL,2)*ZTT(JL,7)*ZTT(JL,11)&
-       &+PDBSL(JL,3,IBS)*ZTT(JL,4)*ZTT(JL,8)*ZTT(JL,12)&
-       &+PDBSL(JL,4,IBS)*ZTT(JL,5)*ZTT(JL,9)*ZTT(JL,13)&
-       &+PDBSL(JL,5,IBS)*ZTT(JL,3)          *ZTT(JL,14)&
-       &+PDBSL(JL,6,IBS)*ZTT(JL,6)          *ZTT(JL,15)
+       & +PDBSL(JL,2,IBS)*ZTT(JL,2)*ZTT(JL,7)*ZTT(JL,11)&
+       & +PDBSL(JL,3,IBS)*ZTT(JL,4)*ZTT(JL,8)*ZTT(JL,12)&
+       & +PDBSL(JL,4,IBS)*ZTT(JL,5)*ZTT(JL,9)*ZTT(JL,13)&
+       & +PDBSL(JL,5,IBS)*ZTT(JL,3)          *ZTT(JL,14)&
+       & +PDBSL(JL,6,IBS)*ZTT(JL,6)          *ZTT(JL,15)  
       PADJU(JL,JK+1) = PADJU(JL,JK+1) + ZWTR * WG1(JG)
     ENDDO
 
@@ -223,7 +216,7 @@ DO JK = 1 , KLEV
   DO JL = KIDIA,KFDIA
     PCNTRB(JL,JK,JK+1) = PADJD(JL,JK)
     PCNTRB(JL,JK+1,JK) = PADJU(JL,JK+1)
-    PCNTRB(JL,JK  ,JK) = _ZERO_
+    PCNTRB(JL,JK  ,JK) = 0.0_JPRB
   ENDDO
 
 ENDDO
@@ -241,5 +234,5 @@ ENDDO
 
 !-----------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('LWVN',1,ZHOOK_HANDLE)
 END SUBROUTINE LWVN

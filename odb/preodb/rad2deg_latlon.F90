@@ -2,15 +2,15 @@ subroutine rad2deg_latlon(io, &
                           a, nra_a, nrows_a, ncols_a, &
                           jp_lat, jp_lon)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 implicit none
 
-INTEGER_M, intent(in) :: io, nra_a, nrows_a, ncols_a, jp_lat, jp_lon
-REAL_B, intent(inout) :: a(nra_a, 0:ncols_a)
+INTEGER(KIND=JPIM), intent(in) :: io, nra_a, nrows_a, ncols_a, jp_lat, jp_lon
+REAL(KIND=JPRB), intent(inout) :: a(nra_a, 0:ncols_a)
 
-INTEGER_M j
-REAL_B ZARG, rad2deg
+INTEGER(KIND=JPIM) j
+REAL(KIND=JPRB) ZARG, rad2deg
 rad2deg(ZARG) =  57.295779513082323d0 * ZARG
 
 do j=1,nrows_a

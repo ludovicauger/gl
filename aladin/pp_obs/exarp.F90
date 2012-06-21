@@ -1,6 +1,7 @@
 SUBROUTINE EXARP(PREAL,CDPREF,KLEV,CDSUFF,KFLDS,KDIMG,KLENPACK,LDOPEN,LDCLOSE)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARFPOS  , ONLY : JPOSLEN  ,JPOSDIR
 USE YOMLUN   , ONLY : NULOUT
@@ -9,7 +10,7 @@ USE YOMCT1   , ONLY : LRFILAF
 USE YOMFPCT0 , ONLY : FPINCR
 USE YEMFPG   , ONLY : NFPLOC
 USE YOMFPG   , ONLY : NFPRGPG
-USE YOMCT0   , ONLY : NPOSTS   ,NFRPOS
+USE YOMCT0   , ONLY : NPOSTS   ,NFRPOS  ,JPNPST
 
 !**** *EXARP*  - extraction of arpege background data to which post-processed
 !                data are to be added/substracted
@@ -54,7 +55,6 @@ USE YOMCT0   , ONLY : NPOSTS   ,NFRPOS
 !     ----------
 !        ECMWF Research Department documentation of the IFS
 
-
 !     Author.
 !     -------
 !         RYAD EL KHATIB *METEO-FRANCE*
@@ -65,53 +65,58 @@ USE YOMCT0   , ONLY : NPOSTS   ,NFRPOS
 !    R. El Khatib : 00-08-18 derived type
 !    R. El Khatib : 01-03-16 IDATEF(10)=time of previous event
 !    R. El Khatib : 03-05-16 merge with cy26 => use Ln(Ps), no more Ps.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        R.Zaaboul     12-Dec-2003 CY28 phasing call to SUPPDATE
 !     ------------------------------------------------------------------
-
 
 IMPLICIT NONE
 
 !     EXTERNAL REAL FUNCTIONS
-REAL_B, EXTERNAL :: RSUM
-
-INTEGER_M,     INTENT(IN)    :: KFLDS, KLENPACK
-INTEGER_M,     INTENT(IN)    :: KDIMG(NFPDOM)
-CHARACTER*(*), INTENT(IN)    :: CDPREF(KFLDS), CDSUFF(KFLDS)
-INTEGER_M,     INTENT(IN)    :: KLEV(KFLDS)
-LOGICAL,       INTENT(IN)    :: LDOPEN, LDCLOSE
-REAL_B,        INTENT(INOUT) :: PREAL(KLENPACK,KFLDS)
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLENPACK 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PREAL(KLENPACK,KFLDS) 
+CHARACTER(LEN=*)  ,INTENT(IN)    :: CDPREF(KFLDS) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV(KFLDS) 
+CHARACTER(LEN=*)  ,INTENT(IN)    :: CDSUFF(KFLDS) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDIMG(NFPDOM) 
+LOGICAL           ,INTENT(IN)    :: LDOPEN 
+LOGICAL           ,INTENT(IN)    :: LDCLOSE 
 ! CLFPFN : complete filename
 ! IULFP  : logical unit number of files
 ! IFPCT0 : Kind of file to setup : "Background" file <=> Abs(IFPCT0)=2
 ! IDTIME : time indicator to build the date
 ! IFILE  : kind of file to open
 
-
 CHARACTER*(JPOSDIR+4+JPOSLEN+5) CLFPFN(NFPDOM), CLSTTU*7
-CHARACTER*16 CLLEC(NFPDOM)
+CHARACTER (LEN = 16) ::  CLLEC(NFPDOM)
 
-INTEGER_M :: IULFP(NFPDOM), IDATEF(11)
-INTEGER_M :: IFILE
+INTEGER(KIND=JPIM) :: IULFP(NFPDOM), IDATEF(11)
+INTEGER(KIND=JPIM) :: IFILE
 
-REAL_B :: ZFIELD(KLENPACK,KFLDS)
+REAL(KIND=JPRB) :: ZFIELD(KLENPACK,KFLDS)
 
 LOGICAL :: LLCOSP, LLFICP
 
-INTEGER_M :: ILEN, INBARP, INDEX, IREP, ILENZ, JD, JFLD, JFP, IDTIME, IFPCT0
+INTEGER(KIND=JPIM) :: ILEN, INBARP, INDEX, IREP, ILENZ, JD, JFLD, JFP, IDTIME, IFPCT0
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "ini3wrfp.intfb.h"
+#include "openfpfa.intfb.h"
+#include "suppdate.intfb.h"
 
 !      -----------------------------------------------------------
-
 
 !*    1.    PREPARATIONS
 !           ------------
 
+IF (LHOOK) CALL DR_HOOK('EXARP',0,ZHOOK_HANDLE)
 IFPCT0=2
 CALL INI3WRFP(CLFPFN,CLLEC,IULFP,INBARP,IFPCT0)
 IDTIME=1
-CALL SUPPDATE(IDTIME,NPOSTS,NFRPOS,IDATEF)
+CALL SUPPDATE(IDTIME,NPOSTS,JPNPST,NFRPOS,IDATEF)
 LLCOSP=.FALSE.
 IFILE=0
-
 
 !*    2.    OPEN "BACKGROUND" FILES AND CONTROL THEM
 !           ----------------------------------------
@@ -119,9 +124,9 @@ IFILE=0
 IF (LDOPEN) THEN
   DO JD=1,NFPDOM
     CALL OPENFPFA(JD,IULFP(JD),CLFPFN(JD),IFILE,IDATEF,ILENZ,ILENZ,&
-     &LLFICP,.TRUE.)
+     & LLFICP,.TRUE.)  
     IF (LLFICP) THEN
-      WRITE(NULOUT,*)'BACKGROUND FILE MUST NOT CONTAIN POLES !!'
+      WRITE(NULOUT,*)'BACKGROUND FILE MUST NOT CONTAIN POLES !'
       CALL ABOR1('EXARP : ABOR1 CALLED')
     ENDIF
     IF (LRFILAF) THEN
@@ -137,12 +142,11 @@ INDEX=1
 DO JD=1,NFPDOM
   DO JFLD=1,KFLDS
     CALL FACILE(IREP,IULFP(JD),CDPREF(JFLD),KLEV(JFLD),&
-     &CDSUFF(JFLD),ZFIELD(INDEX,JFLD),LLCOSP)
+     & CDSUFF(JFLD),ZFIELD(INDEX,JFLD),LLCOSP)  
   ENDDO
   INDEX=INDEX+KDIMG(JD)
 ENDDO
 ILEN=INDEX-1
-
 
 !*    4.    ADD INCREMENTS
 !           --------------
@@ -166,5 +170,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('EXARP',1,ZHOOK_HANDLE)
 END SUBROUTINE EXARP

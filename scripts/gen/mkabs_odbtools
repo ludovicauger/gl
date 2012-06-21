@@ -1,5 +1,5 @@
 :
-#mkabs_odbtools        version:  20010607
+#mkabs_odbtools        version:  20030624
 set  -euxv
 
 #=======================================================================
@@ -19,56 +19,92 @@ set  -euxv
 #=======================================================================
 set  +v
 
-libselect -r64
 CHECK_DIR $LOGS
 
+if [[ $MKCMARPL = false ]] ; then
+  dblibs="-lCCMA -lECMA -lECMASCR"
+else
+  dblibs="-lCCMA -lECMA"
+fi
 #-- Create odbtools-executable (covers to_odb, to_ecma & shuffle executables)
 
-ar -xv $LIBS/libodbmain.a Odbtools.o
+ar -xv $LIBS/libodbmain.a Odbtools.o Mrfscopy.o xldummy.o
 
-if [[ $ARCH = fujitsu ]] ; then
-  if [[ $SCHOST = vpp5000 ]] ; then
-    $FRT -Wl,-m,-P  -X9 -o ${BINS}/odbtools.x Odbtools.o \
-      -L$LIBS -lodbport -lodb -lCCMA -lECMA -lECMASCR \
-      -lobsort -lobsproc -lifs -lifsaux -lodb -lifsaux \
-      -lec -lemos -ldummy -lblas -lmpi \
-      -Wl,-dy -lmpvp -lssl2vp -llang0 -ldl \
-      -lodbdummy -lgen \
-      > ${LOGS}/load.map.odbtools
+if [[ $ARCH = @(ibm_power4|rs6000) ]] ; then
+
+  if [[ $ARCH = ibm_power4 ]] ; then
+    LDRFLG="-b64 -bbigtoc -bmaxstack:0x8000000000 -qsmp=omp"
   else
-    $FRT -Wl,-m,-P -X9 -o ${BINS}/odbtools.x Odbtools.o \
-      -L$LIBS -lodbport -lodb -lCCMA -lECMA -lECMASCR \
-      -lobsort -lobsproc -lifs -lifsaux -lodb -lifsaux \
-      -lec -lemos -lmpi \
-      -Wl,-dy /usr/lang/lib/libcvp.a -ldl \
-      -L/opt/tools/lib -lmp2.2.1x -lssl2vp \
-      -lodbdummy -lgen \
-      >${LOGS}/load.map.odbtools
+    LDRFLG="-bmaxdata:0x70000000 -qsmp=noauto"
   fi
+
+  $LD $LDRFLG -o ${BINS}/odbtools.x Odbtools.o \
+      -L$LIBS -lodbport -lodb $dblibs \
+              -lobsort -lobsproc -lifs -lifsaux -lodb -lifsaux \
+              -lec -lemos -lessl -lblas -ldummy -lodbdummy \
+      -bloadmap:${LOGS}/load.map.odbtools \
+      -bmap:${LOGS}/load.map.odbtools || exit 1
+
+  $LD $LDRFLG -o ${BINS}/mrfs2disk Mrfscopy.o \
+      -L$LIBS -lodb -lifs -lifsaux -lodbdummy \
+              -lec -lemos -lessl -lblas -ldummy -lodbdummy \
+      -bloadmap:${LOGS}/load.map.mrfs2disk \
+      -bmap:${LOGS}/load.map.mrfs2disk || exit 1
+
 else
-  $FRT -mp -o ${BINS}/odbtools.x Odbtools.o -mips4 -Wl,-m \
-    -L$LIBS -lodbport -lodb -lCCMA -lECMA -lECMASCR \
-    -lobsort -lobsproc -lifs -lifsaux -lodb -lifsaux \
-    -lec -lemos -lblas \
-    -lmpi -ldummy -ldl \
-    -lodbdummy -lgen \
-    > ${LOGS}/load.map.odbtools
+  echo "invalid architecture $ARCH"
+  exit 1
 fi
 
-cat ${LOGS}/load.map.odbtools
+(cd ${BINS}; ln -s mrfs2disk disk2mrfs 2>/dev/null || :)
 
-cd ${BINS}
+cat ${LOGS}/load.map.odbtools
+cat ${LOGS}/load.map.mrfs2disk
+
 for x in to_odb to_ecma shuffle
 do
-  ln -s odbtools.x ${x}.x 2>/dev/null || :
+  (cd ${BINS} ; ln -s odbtools.x ${x}.x 2>/dev/null || :)
 done
+
+#=======================================================================
+# Other tools line ioassign, dd2ddl, ... (C main programs)
+#=======================================================================
+
+odbutils="hcat qtar numproducts conv_le2be dd2ddl ioassign mr2d_create mr2d_split pcma_main"
+objs=$(echo $odbutils | perl -pe 's/(\w+)/$1.o/g;')
+
+ar -xv $LIBS/libodbmain.a $objs
+ls -ltr $objs
+
+for t in $odbutils
+do
+  if [[ $t = dd2ddl ]] ; then
+    aout=dd2ddl.x
+  elif [[ $t = pcma_main ]] ; then
+    aout=pcma
+  else
+    aout=$t
+  fi
+
+  $LDCC -o $BINS/$aout $t.o xldummy.o -L$LIBS -lodb -lifsaux -lodbdummy -lm \
+        -bloadmap:${LOGS}/load.map.$t \
+        -bmap:${LOGS}/load.map.$t || exit 1
+
+  if [[ $t = conv_le2be ]] ; then
+    (cd $BINS ; ln -s conv_le2be conv_be2le 2>/dev/null || :)
+  elif [[ $t = pcma_main ]] ; then
+    (cd $BINS ; ln -s pcma upcma 2>/dev/null || :)
+  fi
+done
+
+(cd $BINS ; pwd ; ls -ltr)
 
 #=======================================================================
 #  Specific for ERA40 project only (serial executables)
 #=======================================================================
 
 if [[ $OBPATH = era40 ]] ; then
-  if [[ $ARCH = fujitsu ]] ; then # Both flavors of VPP
+  if [[ $ARCH = $SCHOST ]] ; then 
     objs="Sourcelist.o"
   else
     objs="Fetchdupl.o Excludebufr.o Sourcelist.o"
@@ -76,24 +112,14 @@ if [[ $OBPATH = era40 ]] ; then
 
   ar -xv $LIBS/libodbmain.a $objs
 
-  for o in $objs
-  do
+  for o in $objs ; do
     obj=$(basename $o .o)
-    if [[ $ARCH = fujitsu ]] ; then
-      if [[ $SCHOST = vpp5000 ]] ; then # VPP5000
-        $FRT -X9 -o ${BINS}/$obj.x $o -L$LIBS -lodb -lemos \
-             -Wl,-dy -llang0 -lifsaux -lodb -lmpi \
-	      -ldl -lodbdummy -lgen 
-      else
-        $FRT -X9 -o ${BINS}/$obj.x $o -L$LIBS -lodb -lemos \
-             -Wl,-dy /usr/lang/lib/libcvp.a -lifsaux -lodb -lmpi \
-	      -ldl -lodbdummy -lgen 
-      fi
-    else
-      $FRT -mips4 -o ${BINS}/$obj.x $o -L$LIBS -lodb -lemos \
-           -lifsaux -lodb -lmpi \
-	   -ldl -lodbdummy -lgen
-    fi
+    $LD $LDRFLG -o ${BINS}/$obj.x $o \
+        -L$LIBS -lodbport -lodb $dblibs \
+                -lobsort -lobsproc -lifs -lifsaux -lodb -lifsaux \
+                -lec -lemos -lessl -lblas -ldummy -lodbdummy \
+        -bloadmap:${LOGS}/load.map.odbtools.$o \
+        -bmap:${LOGS}/load.map.odbtools.$o || exit 1
   done
 fi
 

@@ -4,13 +4,13 @@ SUBROUTINE merge_clusters_odb(&
     &obs, break_even, &
     &nobs)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
 character*(*), intent(in) :: along_what
-INTEGER_M, intent(in)       :: log_io, key, np, proc_pos
-INTEGER_M, intent(inout)    :: obs(:,0:)
-INTEGER_M, intent(inout)    :: break_even(np)
-INTEGER_M, intent(inout)    :: nobs(np)
+INTEGER(KIND=JPIM), intent(in)       :: log_io, key, np, proc_pos
+INTEGER(KIND=JPIM), intent(inout)    :: obs(:,0:)
+INTEGER(KIND=JPIM), intent(inout)    :: break_even(np)
+INTEGER(KIND=JPIM), intent(inout)    :: nobs(np)
 END SUBROUTINE merge_clusters_odb

@@ -49,50 +49,44 @@ SUBROUTINE SULAP
 !        L. Isaksen : 96-05-05 : Change definitions of NVALUE, NxVALUE
 !        Modified SEPT 1996 by K. YESSAD:
 !          - Spectral transforms for transmission coefficients.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
-#include "hugekind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND2  ,ONLY : JPRH
 
 USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,LOUTPUT  ,LALLOPR  ,&
-            &LELAM    ,NPROC
+ & LELAM      
 USE YOMCST   , ONLY : RA
 USE YOMDIM   , ONLY : NSMAX    ,NSEFRE   ,NCMAX    ,&
-            &NTMAX    ,NUMP     ,NUMCP    ,NUMTP    ,NMSMAX  ,&
-            &NSPEC2MX ,NSPEC2G
+ & NTMAX    ,NUMP     ,NUMCP    ,NUMTP    ,NMSMAX  ,&
+ & NSPEC2MX ,NSPEC2G  
 USE YOMLAP   , ONLY : NLSCM    ,NLACM    ,NLCM     ,NLSCN    ,&
-            &NLACN    ,NLCN     ,NASN0    ,NASM0    ,&
-            &NASM0G   ,NASRN    ,NATM0    ,NVALUE   ,NCVALUE  ,&
-            &NTVALUE  ,NSTREL   ,MYMS     ,NSPINDX  ,NSPINDXG ,&
-            &NSPZERO  ,NSE0     ,NSPNSUM  ,&
-            &RLAPDI   ,RLAPIN   ,RCAPDI   ,&
-            &RCAPIN   ,RTAPDI   ,RTAPIN   ,RLGRIDFAC
-USE YOMMP    , ONLY : MYSETW   ,NPROCM    ,NALLMS   ,NUMPP    ,&
-            &NPTRMS  ,NPRCIDS
+ & NLACN    ,NLCN     ,NASN0    ,NASM0    ,&
+ & NASM0G   ,NASRN    ,NATM0    ,NVALUE   ,NCVALUE  ,&
+ & NTVALUE  ,NSTREL   ,MYMS     ,NSPINDX  ,NSPINDXG ,&
+ & NSPZERO  ,NSE0     ,NSPNSUM  ,&
+ & RLAPDI   ,RLAPIN   ,RCAPDI   ,&
+ & RCAPIN   ,RTAPDI   ,RTAPIN   ,RLGRIDFAC  
+USE YOMMP    , ONLY : MYSETW   ,NPROCM    
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : NSTTYP   ,RSTRET
-USE YOMNUD   , ONLY : LNUDG
 USE YOMJG    , ONLY : NGEOBAL  ,NGEOCOR
 
 !     ------------------------------------------------------------------
 IMPLICIT NONE
 
-INTEGER_M, PARAMETER :: JPKS=KIND(RLAPDI)
-INTEGER_M, PARAMETER :: JPKD=KIND(_ONE_)
+INTEGER(KIND=JPIM), PARAMETER :: JPKS=KIND(RLAPDI)
+INTEGER(KIND=JPIM), PARAMETER :: JPKD=KIND(1.0_JPRB)
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: I, IC, ICONF, IM, INSM, ISEFRE,&
-             &IU, JIR, JM, JMLOC, JN, JROC, ISETA, ISETB, IA, IB,&
-             &JNM, JSP, ISPEC2
+INTEGER(KIND=JPIM) :: I, IC, ICONF, IM, INSM, ISEFRE,&
+ & IU, JIR, JM, JMLOC, JN  
 
-! * LOCAL INTEGER ARRAYS:
-INTEGER_M :: IKNTMP(0:NMSMAX),IKMTMP(0:NSMAX)
-INTEGER_M :: ISPINDX(NSEFRE)
-INTEGER_M :: IVAINDX(NSPEC2MX)
-INTEGER_M :: ISPINDXG(NSPEC2G)
-
-! * LOCAL LOGICAL SCALARS:
+INTEGER(KIND=JPIM) :: IKNTMP(0:NMSMAX),IKMTMP(0:NSMAX)
+INTEGER(KIND=JPIM) :: ISPINDX(NSEFRE)
 LOGICAL :: LLP
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcdble.h"
 !      -----------------------------------------------------------------
@@ -100,6 +94,7 @@ LOGICAL :: LLP
 !*       1.    Initialize Laplace space positioning.
 !              -------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SULAP',0,ZHOOK_HANDLE)
 ICONF=NCONF/100
 
 DO JM=0,NSMAX
@@ -152,8 +147,8 @@ DO JN=1,NSMAX+2
 ENDDO
 RLAPDI(0)=0._JPRB
 RLAPIN(0)=0._JPRB
-RLAPDI(-1)=_ZERO_
-RLAPIN(-1)=_ZERO_
+RLAPDI(-1)=0.0_JPRB
+RLAPIN(-1)=0.0_JPRB
 DO JN=1,NCMAX
   RCAPDI(JN)=REAL(-REAL(JN*(JN+1),JPKD)/(REAL(RA,JPKD)*REAL(RA,JPKD)),JPKS)
   RCAPIN(JN)=REAL(-(REAL(RA,JPKD)*REAL(RA,JPKD))/REAL(JN*(JN+1),JPKD),JPKS)
@@ -192,7 +187,7 @@ IF (.NOT.LELAM) THEN
     ENDDO
   ENDDO
 
-  IF (NGEOCOR == 2.OR.NSTTYP /= 1.OR.ABS(RSTRET-_ONE_) >= 1.E-14_JPRB) THEN
+  IF (NGEOCOR == 2.OR.NSTTYP /= 1.OR.ABS(RSTRET-1.0_JPRB) >= 1.E-14_JPRB) THEN
     IC=1
     DO JMLOC=1,NUMCP
       IM=MYMS(JMLOC)
@@ -295,7 +290,7 @@ ENDIF
 
 IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
   WRITE(NULOUT,'('' NSPNSUM : SPECTRAL COEFFICIENTS UP TO''&
-   &,'' TOTAL WAVE NUMBER N (INCL.)'')')
+   & ,'' TOTAL WAVE NUMBER N (INCL.)'')')  
   WRITE(UNIT=NULOUT,FMT='(14(1X,I6))')NSPNSUM
 ENDIF
 
@@ -313,7 +308,7 @@ IF (.NOT.LELAM) NSPINDX(1:ISEFRE)=ISPINDX(1:ISEFRE)
 ! Filter for spectral geopotential fields in the linear grid case
 
 DO JN=0,NSMAX
-  RLGRIDFAC(JN)=_ONE_/(_ONE_+10._JPRB*(REAL(JN,JPRB)/NSMAX)**6)
+  RLGRIDFAC(JN)=1.0_JPRB/(1.0_JPRB+10._JPRB*(REAL(JN,JPRB)/NSMAX)**6)
 ENDDO
 IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
   WRITE(UNIT=NULOUT,FMT='('' Linear grid spectral filter'')')
@@ -322,5 +317,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SULAP',1,ZHOOK_HANDLE)
 END SUBROUTINE SULAP

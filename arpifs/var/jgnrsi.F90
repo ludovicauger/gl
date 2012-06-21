@@ -30,6 +30,7 @@ SUBROUTINE JGNRSI
 
 !     MODIFICATIONS.
 !     --------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !        ORIGINAL    93-01-06.
 !        F. Bouttier 94-10-10  Split JGNRS->JGNRS/JGNRSI,
@@ -42,9 +43,10 @@ SUBROUTINE JGNRSI
 !        E. Holm     97-08-20  Ozone included
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2
+USE YOMDIM   , ONLY : NFLEVL   
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPO3     ,SPSP
 USE YOMJG    , ONLY : FCEMN
 USE YOMMP    , ONLY : MYLEVS   ,NPSP
@@ -52,14 +54,15 @@ USE YOM_YGFL , ONLY : YO3
 
 IMPLICIT NONE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ILV, JLV
+INTEGER(KIND=JPIM) :: ILV, JLV
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*    1.    DE-NORMALISATION BY BACKGROUND ERRORS
 !           -------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('JGNRSI',0,ZHOOK_HANDLE)
 DO JLV=1,NFLEVL
   ILV=MYLEVS(JLV)
   SPVOR(JLV,:) = SPVOR(JLV,:)*FCEMN%VO(ILV)
@@ -74,5 +77,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('JGNRSI',1,ZHOOK_HANDLE)
 END SUBROUTINE JGNRSI

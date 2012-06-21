@@ -38,7 +38,6 @@ SUBROUTINE GPPREF(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,PALPH,PRESH,PRESF)
 !     Full level P: ln(PFk) = [ ------------------------------- - 1. ]
 !                                        PHk - PHk-1
 
-
 !     which simplifies to:  PFk = Pk+1/2 * exp(-ALPHA)
 
 !     In case of NDLNPR=1 it becomes even simpler (no need of LAPRXP any
@@ -58,10 +57,11 @@ SUBROUTINE GPPREF(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,PALPH,PRESH,PRESF)
 !                            of the other approximation of d (ln p).
 !        Modified : 00-11-22 by Agathe Untch: modifications for vertical
 !                            finite elements
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LAPRXPK
 USE YOMDYN   , ONLY : NDLNPR
@@ -69,30 +69,22 @@ USE YOMCST   , ONLY : RD       ,RCVD
 USE YOMCVER  , ONLY : LVERTFE
 USE YOMGEM   , ONLY : VAF      ,VBF
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
+REAL(KIND=JPRB)                  :: PVAH(0:KFLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PVBH(0:KFLEV) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESH(KPROMA,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRESF(KPROMA,KFLEV) 
+INTEGER(KIND=JPIM) :: IFIRST, JLEV, JLON
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFLEV
-INTEGER_M :: KPROF
-INTEGER_M :: KPROMA
-INTEGER_M :: KSTART
+REAL(KIND=JPRB) :: ZMUL, ZTOPPRES
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
-
-REAL_B :: PRESH(KPROMA,0:KFLEV)
-REAL_B :: PRESF(KPROMA,KFLEV)
-REAL_B :: PVAH(0:KFLEV),PVBH(0:KFLEV)
-REAL_B :: PALPH (KPROMA,KFLEV)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IFIRST, JLEV, JLON
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZMUL, ZTOPPRES
-
-!     LOCAL REAL ARRAYS
 
 !     ------------------------------------------------------------------
 
@@ -103,6 +95,7 @@ REAL_B :: ZMUL, ZTOPPRES
 ! assumption that the top level input for pressure is 0 hPa.
 ! This restriction is only necessary in the case of use of NDLNPR=1.
 
+IF (LHOOK) CALL DR_HOOK('GPPREF',0,ZHOOK_HANDLE)
 IF (NDLNPR == 1) THEN
   ZTOPPRES=0.1_JPRB
   IF(PRESH(KSTART,0) <= ZTOPPRES)THEN
@@ -133,10 +126,10 @@ IF (.NOT.LAPRXPK) THEN
   ELSEIF (NDLNPR == 1) THEN
     DO JLEV=IFIRST,KFLEV
       DO JLON=KSTART,KPROF
-        PRESF(JLON,JLEV)=(_ONE_-PALPH(JLON,JLEV))*PRESH(JLON,JLEV)
+        PRESF(JLON,JLEV)=(1.0_JPRB-PALPH(JLON,JLEV))*PRESH(JLON,JLEV)
       ENDDO
     ENDDO
-    ZMUL=_ONE_/(_TWO_+RCVD/RD)
+    ZMUL=1.0_JPRB/(2.0_JPRB+RCVD/RD)
     DO JLEV=1,IFIRST-1
       DO JLON=KSTART,KPROF
         PRESF(JLON,JLEV)=PRESH(JLON,JLEV)*ZMUL
@@ -147,12 +140,12 @@ ELSE
   IF(LVERTFE) THEN
     DO JLEV=1,KFLEV
       PRESF(KSTART:KPROF,JLEV)=VAF(JLEV)&
-              & + VBF(JLEV)*PRESH(KSTART:KPROF,KFLEV)
+       & + VBF(JLEV)*PRESH(KSTART:KPROF,KFLEV)  
     ENDDO
   ELSE
     DO JLEV=1,KFLEV
       DO JLON=KSTART,KPROF
-        PRESF(JLON,JLEV)=(PRESH(JLON,JLEV-1)+PRESH(JLON,JLEV))*_HALF_
+        PRESF(JLON,JLEV)=(PRESH(JLON,JLEV-1)+PRESH(JLON,JLEV))*0.5_JPRB
       ENDDO
     ENDDO
   ENDIF
@@ -160,5 +153,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('GPPREF',1,ZHOOK_HANDLE)
 END SUBROUTINE GPPREF

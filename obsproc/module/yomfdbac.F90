@@ -1,7 +1,7 @@
 MODULE YOMFDBAC
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 

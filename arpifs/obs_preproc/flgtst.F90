@@ -45,13 +45,13 @@ SUBROUTINE FLGTST(KSET)
 
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC
 USE YOMCMBDY , ONLY : NTLIDBP  ,NTCPABP  ,NTCPAOC  ,NTAPABP  ,&
-            &         NTAPAOC  ,NPLIDBP  ,NPCPABP  ,NPCPAOC  ,&
-            &         NPAPABP  ,NPAPAOC
+ & NTAPAOC  ,NPLIDBP  ,NPCPABP  ,NPCPAOC  ,&
+ & NPAPABP  ,NPAPAOC  
 USE YOMOBSET , ONLY : MLNSET
 USE YOMCOCTP , ONLY : NTEMP    ,NPILOT
 USE YOMALIM  , ONLY : NFLLIM
@@ -63,17 +63,21 @@ USE YOMSCC   , ONLY : LSCDPR
 
 IMPLICIT NONE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KSET
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSET 
+INTEGER(KIND=JPIM) :: IFLAGS(5)
 
-INTEGER_M :: IFLAGS(5)
+INTEGER(KIND=JPIM) :: IAPART, ICDTYP,&
+ & ICMOCH, ICPART, IDFLMX, IFDPRE, IFDVAR, &
+ & IFRALT, IFRDAT, IFRLAT, IFRLON, IFRTIM, &
+ & ILEVID, INACD, INLV, IOBTYP, IPOS, IRDBMXD, &
+ & IRDBMXR, IVNM, JNLV, JOBS  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IAPART, ICDTYP,&
-             &ICMOCH, ICPART, IDFLMX, IFDPRE, IFDVAR, &
-             &IFRALT, IFRDAT, IFRLAT, IFRLON, IFRTIM, &
-             &ILEVID, INACD, INLV, IOBTYP, IPOS, IRDBMXD, &
-             &IRDBMXR, IVNM, JNLV, JOBS
+#include "flgdco.intfb.h"
+#include "flgdmx.intfb.h"
+#include "ngenada.intfb.h"
+#include "rdbfld.intfb.h"
+#include "rdbflr.intfb.h"
 
 #include "fcobs.h"
 
@@ -83,6 +87,7 @@ INTEGER_M :: IAPART, ICDTYP,&
 !        1.       INITIALIZE
 !                 ----------
 
+IF (LHOOK) CALL DR_HOOK('FLGTST',0,ZHOOK_HANDLE)
 IF(LSCDPR) WRITE(NULOUT,'(''     TRANSFORM DATUM/REPORT FLAG TO STATUS'')')
 
 !     ------------------------------------------------------------------
@@ -99,7 +104,6 @@ OBS_LOOP: DO JOBS = 1, MLNSET(KSET)
   IOBTYP = MOBHDR(JOBS,MDBOTP)
   ICMOCH = MOBHDR(JOBS,MDBOCH)
   ICDTYP = IBITS(ICMOCH, NCDTBP, NCDTOC)
-
 
 !     ------------------------------------------------------------------
 
@@ -139,7 +143,6 @@ OBS_LOOP: DO JOBS = 1, MLNSET(KSET)
   ENDIF
 
 !*             3.1.5   RDB-FLAG FOR ALTITUDE IS NOT CONSIDERED
-
 
 !*          3.2   NUMBER OF BODY ENTRIES (IF EMPTY REPORT)
 
@@ -206,8 +209,8 @@ OBS_LOOP: DO JOBS = 1, MLNSET(KSET)
 
     IF(IFDPRE >= NFLLIM(1)) THEN
       IF(IVNM /= NVNUMB(12) .AND.&
-       &IVNM /= NVNUMB(25) .AND.&
-       &IVNM /= NVNUMB(46)      ) THEN
+         & IVNM /= NVNUMB(25) .AND.&
+         & IVNM /= NVNUMB(46)      ) THEN  
         MOBODY(IPOS,MDBDSTA) = ICHSTAT_REJECT( MOBODY(IPOS,MDBDSTA))
         MOBODY(IPOS,MDBDEV1) = ICHEV1( MOBODY(IPOS,MDBDEV1),ND1EVENT(4))
       ENDIF
@@ -220,7 +223,7 @@ OBS_LOOP: DO JOBS = 1, MLNSET(KSET)
 
     IF(IFLAGS(2) == NFLLIM(3) .OR. IFLAGS(3) == NFLLIM(3)) THEN
       MOBODY(IPOS,MDBDSTA) = ICHSTAT_REJECT( MOBODY(IPOS,MDBDSTA))
-!
+
 !              4.7.2   DATUM FLAG 2 :: ALL NON-STANDARD-LEVEL DATA REJECTED
 
     ELSEIF(IFLAGS(2) == NFLLIM(2) .OR.IFLAGS(3) == NFLLIM(2)    ) THEN
@@ -255,5 +258,5 @@ ENDDO OBS_LOOP
 !        6.       RETURN
 !                 ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('FLGTST',1,ZHOOK_HANDLE)
 END SUBROUTINE FLGTST

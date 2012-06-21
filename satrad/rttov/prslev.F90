@@ -1,7 +1,7 @@
 !+ Locate given pressures on array of fixed levels.
 !
 SUBROUTINE PRSLEV (pres, klev, pfrac, knpf)
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 
 ! Description:
 ! Finds the indices and fractional levels locating
@@ -40,19 +40,19 @@ SUBROUTINE PRSLEV (pres, klev, pfrac, knpf)
 
   ! Subroutine arguments
   ! Scalar arguments with intent(in):
-  INTEGER_M, INTENT(IN) :: knpf  ! no. of pressures to be processed .
+  INTEGER(KIND=JPIM), INTENT(IN) :: knpf  ! no. of pressures to be processed .
   ! Array  arguments with intent(in):
-  REAL_B, INTENT(in)    :: pres(knpf) ! Pressures to be located
+  REAL(KIND=JPRB), INTENT(in)    :: pres(knpf) ! Pressures to be located
   ! Array  arguments with intent(out):
-  INTEGER_M, INTENT(out):: klev(knpf)  ! Level indices (nearest
+  INTEGER(KIND=JPIM), INTENT(out):: klev(knpf)  ! Level indices (nearest
                                      !   levels .ge. given pressures)
-  REAL_B, INTENT(out)   :: pfrac(knpf) ! Fractions by which given
+  REAL(KIND=JPRB), INTENT(out)   :: pfrac(knpf) ! Fractions by which given
                                      !  pressures are between level klev and
                                      !  adjacent level of lower pressure
   ! Local scalars:
-  INTEGER_M :: j                       ! profile indice
-  INTEGER_M :: jl                      ! level indice
-  INTEGER_M :: ilev                    ! nearest level
+  INTEGER(KIND=JPIM) :: j                       ! profile indice
+  INTEGER(KIND=JPIM) :: jl                      ! level indice
+  INTEGER(KIND=JPIM) :: ilev                    ! nearest level
 
 !- End of header ------------------------------------------------------
 !

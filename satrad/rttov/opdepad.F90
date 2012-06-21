@@ -5,7 +5,7 @@ SUBROUTINE OPDEPAD &
      opdp,  sqq, sqqa, sqqo, xxm, xxw, xxo, xxc, debyeprof ,         &
      opdp_d, opdpref_d, sqq_d, sqqa_d, sqqo_d,                       &
      xxm_d, xxw_d, xxo_d, xxc_d, debyeprof_d ,sqtpth)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
   !
   ! Description:
@@ -78,80 +78,80 @@ SUBROUTINE OPDEPAD &
   
   ! Subroutine arguments
   ! Scalar arguments with intent(in):
-  INTEGER_M , INTENT(in) :: knpf   ! Number of profiles
-  INTEGER_M , INTENT(in) :: knchpf ! Number of radiances (chans * profs).
-  INTEGER_M , INTENT(in) :: ksat   ! Satellite index.
+  INTEGER(KIND=JPIM) , INTENT(in) :: knpf   ! Number of profiles
+  INTEGER(KIND=JPIM) , INTENT(in) :: knchpf ! Number of radiances (chans * profs).
+  INTEGER(KIND=JPIM) , INTENT(in) :: ksat   ! Satellite index.
 
   ! Array  arguments with intent(in):
-  INTEGER_M , INTENT(in) :: kchan(knchpf) ! Channel indices for each rad
-  INTEGER_M , INTENT(in) :: kprof(knchpf) ! Profile indices for each rad
+  INTEGER(KIND=JPIM) , INTENT(in) :: kchan(knchpf) ! Channel indices for each rad
+  INTEGER(KIND=JPIM) , INTENT(in) :: kprof(knchpf) ! Profile indices for each rad
   ! Forward model
-  REAL_B, INTENT(in) :: sqq_d(njplev,knpf)  ! SQRT of secant
-  REAL_B, INTENT(in) :: sqqa_d(njplev,knpf) ! SQWVAP*PATH 
-  REAL_B, INTENT(in) :: sqqo_d(njplev,knpf) ! SQOZON * SQRT of secant
-  REAL_B, INTENT(in) :: xxm_d(njplev,knpf,njpcofm) ! Func. of profile for MxG
+  REAL(KIND=JPRB), INTENT(in) :: sqq_d(njplev,knpf)  ! SQRT of secant
+  REAL(KIND=JPRB), INTENT(in) :: sqqa_d(njplev,knpf) ! SQWVAP*PATH 
+  REAL(KIND=JPRB), INTENT(in) :: sqqo_d(njplev,knpf) ! SQOZON * SQRT of secant
+  REAL(KIND=JPRB), INTENT(in) :: xxm_d(njplev,knpf,njpcofm) ! Func. of profile for MxG
         !xxm_d is not used but kept for similarity with other variables
-  REAL_B, INTENT(in) :: xxw_d(njplev,knpf,njpcofw) ! ..... for water vapour
-  REAL_B, INTENT(in) :: xxo_d(njplev,knpf,njpcofo) ! ..... for ozone 
-  REAL_B, INTENT(in) :: xxc_d(njplev,knpf,1)       ! ..... for cloud liquid water
-  REAL_B, INTENT(in) :: debyeprof_d(5,njplev,knpf) ! Functions of debye terms of 
+  REAL(KIND=JPRB), INTENT(in) :: xxw_d(njplev,knpf,njpcofw) ! ..... for water vapour
+  REAL(KIND=JPRB), INTENT(in) :: xxo_d(njplev,knpf,njpcofo) ! ..... for ozone 
+  REAL(KIND=JPRB), INTENT(in) :: xxc_d(njplev,knpf,1)       ! ..... for cloud liquid water
+  REAL(KIND=JPRB), INTENT(in) :: debyeprof_d(5,njplev,knpf) ! Functions of debye terms of 
                                                  !   profile for cloud calc
-  REAL_B, INTENT(inout) :: opdp_d(knchpf,njplev)   ! Optical depth from press 
+  REAL(KIND=JPRB), INTENT(inout) :: opdp_d(knchpf,njplev)   ! Optical depth from press 
                                                  !    level to space
-  REAL_B, INTENT(in) :: opdpref_d(knchpf,njplev)   ! same as OPDP but without 
+  REAL(KIND=JPRB), INTENT(in) :: opdpref_d(knchpf,njplev)   ! same as OPDP but without 
                                                  !   control check
 
   ! Array  arguments with intent(inout):
   ! adjoint
-  REAL_B, INTENT(inout) :: opdp(knchpf,njplev)    ! Optical depth from press 
+  REAL(KIND=JPRB), INTENT(inout) :: opdp(knchpf,njplev)    ! Optical depth from press 
                                               !    level to space
-  REAL_B, INTENT(inout) :: sqq(njplev,knpf)  ! SQRT of secant
-  REAL_B, INTENT(inout) :: sqqa(njplev,knpf) ! SQWVAP*PATH  
-  REAL_B, INTENT(inout) :: sqqo(njplev,knpf) ! SQOZON * SQRT of secant
-  REAL_B, INTENT(inout) :: xxm(njplev,knpf,njpcofm) ! Func. of profile for MxG
-  REAL_B, INTENT(inout) :: xxw(njplev,knpf,njpcofw) ! .... for water vapour
-  REAL_B, INTENT(inout) :: xxo(njplev,knpf,njpcofo) ! .... for ozone 
-  REAL_B, INTENT(inout) :: xxc(njplev,knpf,1)       ! .... for cloud liquid water
-  REAL_B, INTENT(inout) :: debyeprof(5,njplev,knpf) ! Functions of debye terms of 
+  REAL(KIND=JPRB), INTENT(inout) :: sqq(njplev,knpf)  ! SQRT of secant
+  REAL(KIND=JPRB), INTENT(inout) :: sqqa(njplev,knpf) ! SQWVAP*PATH  
+  REAL(KIND=JPRB), INTENT(inout) :: sqqo(njplev,knpf) ! SQOZON * SQRT of secant
+  REAL(KIND=JPRB), INTENT(inout) :: xxm(njplev,knpf,njpcofm) ! Func. of profile for MxG
+  REAL(KIND=JPRB), INTENT(inout) :: xxw(njplev,knpf,njpcofw) ! .... for water vapour
+  REAL(KIND=JPRB), INTENT(inout) :: xxo(njplev,knpf,njpcofo) ! .... for ozone 
+  REAL(KIND=JPRB), INTENT(inout) :: xxc(njplev,knpf,1)       ! .... for cloud liquid water
+  REAL(KIND=JPRB), INTENT(inout) :: debyeprof(5,njplev,knpf) ! Functions of debye terms of 
 
-  REAL_B :: sqtpth(jppf) ! Sqrt of XPATH
+  REAL(KIND=JPRB) :: sqtpth(jppf) ! Sqrt of XPATH
 
   ! Local parameters:
-  INTEGER_M, PARAMETER :: j183ghz = 45
+  INTEGER(KIND=JPIM), PARAMETER :: j183ghz = 45
 
   ! Local scalars:
-  INTEGER_M :: j
-  INTEGER_M :: jl
-  INTEGER_M :: ich
-  INTEGER_M :: ipf
+  INTEGER(KIND=JPIM) :: j
+  INTEGER(KIND=JPIM) :: jl
+  INTEGER(KIND=JPIM) :: ich
+  INTEGER(KIND=JPIM) :: ipf
 
   ! forward model
-  REAL_B  :: zdivsqr_d
-  REAL_B  :: z34dif_d, z45dif_d, z1sq_d, z2sq_d, z1div_d, z2div_d
-  REAL_B  :: z1den_d, z2den_d, zastar_d, z1prod_d, z2prod_d, z3prod_d, z4prod_d
-  REAL_B  :: zbstar_d, zbstarsq_d, za2star_d, za2starsq_d, zdiv_d, zgstar_d
-  REAL_B  :: z1fsqz1sq_d, z2fsqz2sq_d
+  REAL(KIND=JPRB)  :: zdivsqr_d
+  REAL(KIND=JPRB)  :: z34dif_d, z45dif_d, z1sq_d, z2sq_d, z1div_d, z2div_d
+  REAL(KIND=JPRB)  :: z1den_d, z2den_d, zastar_d, z1prod_d, z2prod_d, z3prod_d, z4prod_d
+  REAL(KIND=JPRB)  :: zbstar_d, zbstarsq_d, za2star_d, za2starsq_d, zdiv_d, zgstar_d
+  REAL(KIND=JPRB)  :: z1fsqz1sq_d, z2fsqz2sq_d
 
   ! adjoint
-  REAL_B  :: zcl
-  REAL_B  :: zf, zfsq, z34dif, z45dif, z1sq, z2sq, z1div, z2div
-  REAL_B  :: z1den, z2den, zastar, z1prod, z2prod, z3prod, z4prod
-  REAL_B  :: zbstar, zbstarsq, za2star, za2starsq, zdiv, zgstar
-  REAL_B  :: z1fsqz1sq, z2fsqz2sq
-  REAL_B  :: recip
+  REAL(KIND=JPRB)  :: zcl
+  REAL(KIND=JPRB)  :: zf, zfsq, z34dif, z45dif, z1sq, z2sq, z1div, z2div
+  REAL(KIND=JPRB)  :: z1den, z2den, zastar, z1prod, z2prod, z3prod, z4prod
+  REAL(KIND=JPRB)  :: zbstar, zbstarsq, za2star, za2starsq, zdiv, zgstar
+  REAL(KIND=JPRB)  :: z1fsqz1sq, z2fsqz2sq
+  REAL(KIND=JPRB)  :: recip
 
-  REAL_B  :: zxxw8, zxxw9
-  REAL_B  :: zok, zok8, zok9
-  REAL_B  :: zook
-  REAL_B  :: zwk, zwk8, zwk9
-  REAL_B  :: zwwk, zwwk1, zwwk2
-  REAL_B  :: zmk
+  REAL(KIND=JPRB)  :: zxxw8, zxxw9
+  REAL(KIND=JPRB)  :: zok, zok8, zok9
+  REAL(KIND=JPRB)  :: zook
+  REAL(KIND=JPRB)  :: zwk, zwk8, zwk9
+  REAL(KIND=JPRB)  :: zwwk, zwwk1, zwwk2
+  REAL(KIND=JPRB)  :: zmk
   LOGICAL :: linfrd
   LOGICAL :: l183ghz
   
   ! Local arrays:
-  REAL_B  :: opdpa(knchpf)      ! Workspace used in calculating opdp
-  REAL_B  :: zopdp(njplev,knchpf)
+  REAL(KIND=JPRB)  :: opdpa(knchpf)      ! Workspace used in calculating opdp
+  REAL(KIND=JPRB)  :: zopdp(njplev,knchpf)
   !- End of header ------------------------------------------------------
   !
 

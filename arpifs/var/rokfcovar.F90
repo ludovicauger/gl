@@ -1,16 +1,15 @@
 SUBROUTINE ROKFCOVAR
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCVA   , ONLY : VAZX     ,VAZG     ,SCALPSQRT_DV, SCALP_DV
+USE YOMCVA   , ONLY :           YSCALPSQRT, YSCALP
 USE YOMVAR   , ONLY : LJCDFI
 USE YOMCT0   , ONLY : NCONF    ,LOBS, LFDBOP
 USE YOMMP    , ONLY : NOUTTYPE
 USE YOMIO    , ONLY : LPPTSF
-USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMDIM   , ONLY : NSEFRE
+USE YOMLUN   , ONLY : NULOUT   
 USE YOMSP    , ONLY : SPA3, SPA2, SPO3
-USE YOMLAP   , ONLY : NSPINDX
 USE YOMJG    , ONLY : LSUBBG
 USE YOMVRTL  , ONLY : L131TL
 USE YOMGRB   , ONLY : NSEC1
@@ -45,43 +44,53 @@ USE YOM_YGFL , ONLY : YO3
 !     Modifications.
 !     --------------
 !        Original : 02-07-01
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
-TYPE (CONTROL_VECTOR) :: ZSQRT_ENERGY_WEIGHTS, ZXVEC(NCOVARVECS), ZYVEC(NCOVARVECS), &
-                       &  ZGRAD0, ZX, ZGRAD, ZXHAT(NCOVARVECS)
+TYPE (CONTROL_VECTOR) :: YL_ZSQRT_ENERGY_WEIGHTS, YL_ZXVEC(NCOVARVECS), YL_ZYVEC(NCOVARVECS), &
+ & YL_ZGRAD0, YL_ZX, YL_ZGRAD, YL_ZXHAT(NCOVARVECS)  
 
-!     LOCAL INTEGER SCALARS
 
-INTEGER_M :: ji,jj,jk,jl,jvec,indic,iter,ivadim,info
+INTEGER(KIND=JPIM) :: ji,jj,jk,jl,jvec,indic,iter,ivadim,info
 
-!     LOCAL LOGICAL SCALARS
 
-!     LOCAL REAL SCALARS
-REAL_B :: zdots(NCOVARVECS,NCOVARVECS), zdummy, ZPA(NCOVARVECS,NCOVARVECS), ztrace, &
-          ZMODL(NCOVARVECS,NCOVARVECS),ZWORK(10*NCOVARVECS),ZWKMAT(NCOVARVECS,NCOVARVECS), &
-          ZU(1),ZVT(1),ZSVALS(NCOVARVECS),ZPF(NCOVARVECS,NCOVARVECS)
+REAL(KIND=JPRB) :: zdots(NCOVARVECS,NCOVARVECS), zdummy, ZPA(NCOVARVECS,NCOVARVECS), ztrace, &
+ & ZMODL(NCOVARVECS,NCOVARVECS),ZWORK(10*NCOVARVECS),ZWKMAT(NCOVARVECS,NCOVARVECS), &
+ & ZU(1),ZVT(1),ZSVALS(NCOVARVECS),ZPF(NCOVARVECS,NCOVARVECS)  
 
 CHARACTER(LEN=16) :: clfile
-
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "readvec.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
+#include "cain.intfb.h"
+#include "cainin.intfb.h"
+#include "chavar.intfb.h"
+#include "cnt3tl.intfb.h"
+#include "ppclose.intfb.h"
+#include "ppflush.intfb.h"
+#include "sim4d.intfb.h"
+#include "supp.intfb.h"
+#include "suscal.intfb.h"
+#include "wrmlpp.intfb.h"
+
 !     ------------------------------------------------------------------
 
-CALL ALLOCATE_CTLVEC (ZSQRT_ENERGY_WEIGHTS)
-CALL ALLOCATE_CTLVEC (ZGRAD0)
-CALL ALLOCATE_CTLVEC (ZGRAD)
-CALL ALLOCATE_CTLVEC (ZX)
+IF (LHOOK) CALL DR_HOOK('ROKFCOVAR',0,ZHOOK_HANDLE)
+CALL ALLOCATE_CTLVEC (YL_ZSQRT_ENERGY_WEIGHTS)
+CALL ALLOCATE_CTLVEC (YL_ZGRAD0)
+CALL ALLOCATE_CTLVEC (YL_ZGRAD)
+CALL ALLOCATE_CTLVEC (YL_ZX)
 DO jvec=1,NCOVARVECS  
-  CALL ALLOCATE_CTLVEC (ZXVEC(jvec))
-  CALL ALLOCATE_CTLVEC (ZYVEC(jvec))
-  CALL ALLOCATE_CTLVEC (ZXHAT(jvec))
+  CALL ALLOCATE_CTLVEC (YL_ZXVEC(jvec))
+  CALL ALLOCATE_CTLVEC (YL_ZYVEC(jvec))
+  CALL ALLOCATE_CTLVEC (YL_ZXHAT(jvec))
 ENDDO
 
 !        1.  Compute weights for the energy inner product
@@ -89,7 +98,7 @@ ENDDO
 
 NCONF=601
 CALL SUSCAL
-ZSQRT_ENERGY_WEIGHTS = SCALPSQRT_DV
+YL_ZSQRT_ENERGY_WEIGHTS = YSCALPSQRT
 NCONF=131
 CALL SUSCAL
 
@@ -105,15 +114,15 @@ DO jvec=1,NCOVARVECS
   WRITE(clfile(7:9),'(I3.3)') jvec
   CALL readvec (clfile)
   IF (YO3%LSP) SPO3(:,:)=0.0_JPRB
-  CALL CAININ (ZXVEC(jvec))
-  ZXVEC(jvec)%data=ZXVEC(jvec)%data*ZSQRT_ENERGY_WEIGHTS%data
+  CALL CAININ (YL_ZXVEC(jvec))
+  YL_ZXVEC(jvec)%data=YL_ZXVEC(jvec)%data*YL_ZSQRT_ENERGY_WEIGHTS%data
 
   clfile = CINCOVARY
   WRITE(clfile(7:9),'(I3.3)') jvec
   CALL readvec (clfile)
   IF (YO3%LSP) SPO3(:,:)=0.0_JPRB
-  CALL CAININ (ZYVEC(jvec))
-  ZYVEC(jvec)%data=ZYVEC(jvec)%data*ZSQRT_ENERGY_WEIGHTS%data
+  CALL CAININ (YL_ZYVEC(jvec))
+  YL_ZYVEC(jvec)%data=YL_ZYVEC(jvec)%data*YL_ZSQRT_ENERGY_WEIGHTS%data
 ENDDO
 LSKF   = .false.
 
@@ -122,7 +131,7 @@ LSKF   = .false.
 
 DO jvec=1,NCOVARVECS  
   DO jj=1,NCOVARVECS
-    Zdots(jj,jvec)=DOT_PRODUCT(ZYVEC(jj),ZXVEC(jvec))
+    Zdots(jj,jvec)=DOT_PRODUCT(YL_ZYVEC(jj),YL_ZXVEC(jvec))
   ENDDO
   Zdots(jvec,jvec)=Zdots(jvec,jvec)-1.0_JPRB
 ENDDO
@@ -142,37 +151,37 @@ ENDIF
 
 LSUBBG = .false.
 DO jvec=1,NCOVARVECS
-  WHERE (ZSQRT_ENERGY_WEIGHTS%data(:) /= 0.0_JPRB)
-    ZX%data(:)=ZXVEC(jvec)%data(:)/ZSQRT_ENERGY_WEIGHTS%data(:)
+  WHERE (YL_ZSQRT_ENERGY_WEIGHTS%data(:) /= 0.0_JPRB)
+    YL_ZX%data(:)=YL_ZXVEC(jvec)%data(:)/YL_ZSQRT_ENERGY_WEIGHTS%data(:)
   ELSEWHERE
-    ZX%data(:)=0.0_JPRB
+    YL_ZX%data(:)=0.0_JPRB
   ENDWHERE
-  CALL CAIN   (ZX)
-  CALL CHAVAR (ZXHAT(jvec))
+  CALL CAIN   (YL_ZX)
+  CALL CHAVAR (YL_ZXHAT(jvec))
 ENDDO
 
 !        3.  Calculate the projection of the Hessian
 !            ---------------------------------------
 
 indic=4
-ivadim=ZX%nsizeg
+ivadim=YL_ZX%nsizeg
 
 iter=0
-ZX=0.0_JPRB
+YL_ZX=0.0_JPRB
 LSUBBG = .true.
-CALL SIM4D (indic,ivadim,ZX,zdummy,ZGRAD0,iter)
+CALL SIM4D (indic,ivadim,YL_ZX,zdummy,YL_ZGRAD0,iter)
 LSUBBG = .false.
-ZGRAD0%data(:) = 0.5_JPRB*ZGRAD0%data(:)*SCALP_DV%data(:)
+YL_ZGRAD0%data(:) = 0.5_JPRB*YL_ZGRAD0%data(:)*YSCALP%data(:)
 
 DO jvec=1,NCOVARVECS
   iter=jvec
   LSUBBG = .true.
-  CALL SIM4D (indic,ivadim,ZXHAT(jvec),zdummy,ZGRAD,iter)
+  CALL SIM4D (indic,ivadim,YL_ZXHAT(jvec),zdummy,YL_ZGRAD,iter)
   LSUBBG = .false.
-  ZGRAD%data(:) = 0.5_JPRB*ZGRAD%data(:)*SCALP_DV%data(:) - ZGRAD0%data(:)
+  YL_ZGRAD%data(:) = 0.5_JPRB*YL_ZGRAD%data(:)*YSCALP%data(:) - YL_ZGRAD0%data(:)
 
   DO jj=1,NCOVARVECS
-    ZPA(jj,jvec) = DOT_PRODUCT(ZXHAT(jj),ZGRAD)
+    ZPA(jj,jvec) = DOT_PRODUCT(YL_ZXHAT(jj),YL_ZGRAD)
   ENDDO
   WRITE (NULOUT,*) 'ROKFCOVAR: Projected Hessian row ',jvec,' is ',ZPA(:,jvec)
 ENDDO
@@ -188,8 +197,8 @@ ENDDO
 DO jvec=1,NCOVARVECS
   DO jj=1,jvec-1
     IF (ABS(ZPA(jj,jvec)-ZPA(jvec,jj)) > &
-      & 1E-4_JPRB *MAX(SQRT(ZPA(jj,jj))*SQRT(ZPA(jvec,jvec)),    &
-      &                ABS(ZPA(jj,jvec)+ZPA(jvec,jj))        ) ) THEN
+       & 1E-4_JPRB *MAX(SQRT(ZPA(jj,jj))*SQRT(ZPA(jvec,jvec)),    &
+       & ABS(ZPA(jj,jvec)+ZPA(jvec,jj))        ) ) THEN  
       WRITE (NULOUT,*) 'ROKFCOVAR: Projected Hessian is not symmetric for row ',jj,' column ',jvec
       WRITE (NULOUT,*) 'ROKFCOVAR: ZPA(',jj,',',jvec,')=',ZPA(jj,jvec)
       WRITE (NULOUT,*) 'ROKFCOVAR: ZPA(',jvec,',',jj,')=',ZPA(jvec,jj)
@@ -222,19 +231,19 @@ L131TL=.FALSE.
 LJCDFI=.FALSE.
 
 DO jvec=1,NCOVARVECS
-  WHERE (ZSQRT_ENERGY_WEIGHTS%data(:) /= 0.0_JPRB)
-    ZX%data(:)=ZXVEC(jvec)%data(:)/ZSQRT_ENERGY_WEIGHTS%data(:)
+  WHERE (YL_ZSQRT_ENERGY_WEIGHTS%data(:) /= 0.0_JPRB)
+    YL_ZX%data(:)=YL_ZXVEC(jvec)%data(:)/YL_ZSQRT_ENERGY_WEIGHTS%data(:)
   ELSEWHERE
-    ZX%data(:)=0.0_JPRB
+    YL_ZX%data(:)=0.0_JPRB
   ENDWHERE
 
-  CALL CAIN (ZX)
+  CALL CAIN (YL_ZX)
   CALL CNT3TL
-  CALL CAININ (ZGRAD)
-  ZGRAD%data = ZGRAD%data*ZSQRT_ENERGY_WEIGHTS%data
+  CALL CAININ (YL_ZGRAD)
+  YL_ZGRAD%data = YL_ZGRAD%data*YL_ZSQRT_ENERGY_WEIGHTS%data
 
   DO jj=1,NCOVARVECS
-    ZMODL(jj,jvec) = DOT_PRODUCT(ZYVEC(jj),ZGRAD)
+    ZMODL(jj,jvec) = DOT_PRODUCT(YL_ZYVEC(jj),YL_ZGRAD)
   ENDDO
   WRITE (NULOUT,*) 'ROKFCOVAR: Reduced dynamics row ',jvec,' is ',ZMODL(:,jvec)
 ENDDO
@@ -243,20 +252,20 @@ ZWKMAT(:,:) = ZMODL(:,:)
 
 IF (JPRB == N_DEFAULT_REAL_KIND) THEN
   call SGESVD ('N','N',NCOVARVECS,NCOVARVECS,ZWKMAT,NCOVARVECS,ZSVALS,ZU,1,ZVT,1, &
-      &        ZWORK,SIZE(ZWORK),info)
+   & ZWORK,SIZE(ZWORK),info)  
   IF (INFO /= 0) THEN
     WRITE (NULOUT,*) 'ROKFCOVAR: SGESVD failed. INFO=',info
     CALL ABOR1 ('SPOTRI failed')
   ENDIF
-ELSE IF (JPRB == N_DOUBLE_KIND) THEN
+ELSEIF (JPRB == N_DOUBLE_KIND) THEN
   call DGESVD ('N','N',NCOVARVECS,NCOVARVECS,ZWKMAT,NCOVARVECS,ZSVALS,ZU,1,ZVT,1, &
-      &        ZWORK,SIZE(ZWORK),info)
+   & ZWORK,SIZE(ZWORK),info)  
   IF (INFO /= 0) THEN
     WRITE (NULOUT,*) 'ROKFCOVAR: DGESVD failed. INFO=',info
     CALL ABOR1 ('SPOTRI failed')
   ENDIF
 ELSE
-  call ABOR1 ('REAL_B is neither default real nor double precision')
+  call ABOR1 ('REAL(KIND=JPRB) is neither default real nor double precision')
 ENDIF
 
 WRITE (NULOUT,*) 'ROKFCOVAR: The singular values of the reduced dynamics are: ',ZSVALS
@@ -316,13 +325,13 @@ NSEC1(54)=1
 NSEC1(50)=1
 
 DO jvec=1,NCOVARVECS
-  ZGRAD = 0.0_JPRB
+  YL_ZGRAD = 0.0_JPRB
   DO jj=1,NCOVARVECS
-    ZGRAD%data = ZGRAD%data + ZYVEC(jj)%data*ZPF(jj,jvec)
+    YL_ZGRAD%data = YL_ZGRAD%data + YL_ZYVEC(jj)%data*ZPF(jj,jvec)
   ENDDO
-  ZGRAD%data = ZGRAD%data*ZSQRT_ENERGY_WEIGHTS%data
+  YL_ZGRAD%data = YL_ZGRAD%data*YL_ZSQRT_ENERGY_WEIGHTS%data
 
-  CALL CAIN (ZGRAD)
+  CALL CAIN (YL_ZGRAD)
   MSKFVEC=jvec
   LTWSKFZ=.true.
   CALL WRMLPP ('?')
@@ -334,60 +343,62 @@ ENDDO
 !       99.  Deallocate allocated arrays
 !            ---------------------------
 
-CALL DEALLOCATE_CTLVEC (ZSQRT_ENERGY_WEIGHTS)
-CALL DEALLOCATE_CTLVEC (ZGRAD0)
-CALL DEALLOCATE_CTLVEC (ZGRAD)
-CALL DEALLOCATE_CTLVEC (ZX)
+CALL DEALLOCATE_CTLVEC (YL_ZSQRT_ENERGY_WEIGHTS)
+CALL DEALLOCATE_CTLVEC (YL_ZGRAD0)
+CALL DEALLOCATE_CTLVEC (YL_ZGRAD)
+CALL DEALLOCATE_CTLVEC (YL_ZX)
 DO jvec=1,NCOVARVECS  
-  CALL DEALLOCATE_CTLVEC (ZXVEC(jvec))
-  CALL DEALLOCATE_CTLVEC (ZYVEC(jvec))
-  CALL DEALLOCATE_CTLVEC (ZXHAT(jvec))
+  CALL DEALLOCATE_CTLVEC (YL_ZXVEC(jvec))
+  CALL DEALLOCATE_CTLVEC (YL_ZYVEC(jvec))
+  CALL DEALLOCATE_CTLVEC (YL_ZXHAT(jvec))
 ENDDO
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('ROKFCOVAR',1,ZHOOK_HANDLE)
 
 CONTAINS
-  SUBROUTINE INVERT (ZMAT)
+SUBROUTINE INVERT (P_ZMAT)
 
-  REAL_B :: ZMAT(:,:)
-  INTEGER_M :: idim,jrow,jcol
+REAL(KIND=JPRB) :: P_ZMAT(:,:)
+INTEGER(KIND=JPIM) :: idim,jrow,jcol
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-  idim = SIZE(ZMAT,1)
+IF (LHOOK) CALL DR_HOOK('INVERT',0,ZHOOK_HANDLE)
+idim = SIZE(P_ZMAT,1)
 
-  IF (JPRB == N_DEFAULT_REAL_KIND) THEN
-    CALL SPOTRF ('U',idim,ZMAT,idim,info)
-    IF (INFO /= 0) THEN
-      WRITE (NULOUT,*) 'ROKFCOVAR: SPOTRF failed. INFO=',info
-      CALL ABOR1 ('SPOTRF failed')
-    ENDIF
-
-    call SPOTRI ('U',idim,ZMAT,idim,info)
-    IF (INFO /= 0) THEN
-      WRITE (NULOUT,*) 'ROKFCOVAR: SPOTRI failed. INFO=',info
-      CALL ABOR1 ('SPOTRI failed')
-    ENDIF
-  ELSE IF (JPRB == N_DOUBLE_KIND) THEN
-    CALL DPOTRF ('U',idim,ZMAT,idim,info)
-    IF (INFO /= 0) THEN
-      WRITE (NULOUT,*) 'ROKFCOVAR: DPOTRF failed. INFO=',info
-      CALL ABOR1 ('DPOTRF failed')
-    ENDIF
-
-    CALL DPOTRI ('U',idim,ZMAT,idim,info)
-    IF (INFO /= 0) THEN
-      WRITE (NULOUT,*) 'ROKFCOVAR: DPOTRI failed. INFO=',info
-      CALL ABOR1 ('DPOTRI failed')
-    ENDIF
-  ELSE
-    call ABOR1 ('REAL_B is neither default real nor double precision')
+IF (JPRB == N_DEFAULT_REAL_KIND) THEN
+  CALL SPOTRF ('U',idim,P_ZMAT,idim,info)
+  IF (INFO /= 0) THEN
+    WRITE (NULOUT,*) 'ROKFCOVAR: SPOTRF failed. INFO=',info
+    CALL ABOR1 ('SPOTRF failed')
   ENDIF
 
-  DO jrow=1,idim
-    DO jcol=1,jrow-1
-      ZMAT(jrow,jcol) = ZMAT(jcol,jrow)
-    ENDDO
-  ENDDO
+  call SPOTRI ('U',idim,P_ZMAT,idim,info)
+  IF (INFO /= 0) THEN
+    WRITE (NULOUT,*) 'ROKFCOVAR: SPOTRI failed. INFO=',info
+    CALL ABOR1 ('SPOTRI failed')
+  ENDIF
+ELSEIF (JPRB == N_DOUBLE_KIND) THEN
+  CALL DPOTRF ('U',idim,P_ZMAT,idim,info)
+  IF (INFO /= 0) THEN
+    WRITE (NULOUT,*) 'ROKFCOVAR: DPOTRF failed. INFO=',info
+    CALL ABOR1 ('DPOTRF failed')
+  ENDIF
 
-  RETURN
-  END SUBROUTINE INVERT
+  CALL DPOTRI ('U',idim,P_ZMAT,idim,info)
+  IF (INFO /= 0) THEN
+    WRITE (NULOUT,*) 'ROKFCOVAR: DPOTRI failed. INFO=',info
+    CALL ABOR1 ('DPOTRI failed')
+  ENDIF
+ELSE
+  call ABOR1 ('REAL(KIND=JPRB) is neither default real nor double precision')
+ENDIF
+
+DO jrow=1,idim
+  DO jcol=1,jrow-1
+    P_ZMAT(jrow,jcol) = P_ZMAT(jcol,jrow)
+  ENDDO
+ENDDO
+
+IF (LHOOK) CALL DR_HOOK('INVERT',1,ZHOOK_HANDLE)
+END SUBROUTINE INVERT
 END SUBROUTINE ROKFCOVAR

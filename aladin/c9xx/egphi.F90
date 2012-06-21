@@ -1,11 +1,11 @@
-SUBROUTINE EGPHI  (KPROMA,KSTART,KPROF ,KFLEV,PVC   ,PVBH &
-                  &,PRT   ,PRTL  ,PRTM  ,PREL ,PREM &
-                  &,PRPRE ,PRPP  ,PLNPR ,PALPH,POROGL,POROGM &
-                  &,PGPHL ,PGPHM &
-                  &)
+SUBROUTINE EGPHI  (KPROMA,KSTART,KPROF ,KFLEV,PVC   ,PVBH,&
+ & PRT   ,PRTL  ,PRTM  ,PREL ,PREM,&
+ & PRPRE ,PRPP  ,PLNPR ,PALPH,POROGL,POROGM,&
+ & PGPHL ,PGPHM &
+ & )  
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDYN   , ONLY : NDLNPR
 
@@ -55,7 +55,6 @@ USE YOMDYN   , ONLY : NDLNPR
 !     Local variables :
 !     -----------------
 
-
 !     Reference.
 !     ----------
 !        See  documentation Arpege ALGORITHME CHAPITRE 6 paragraphe 6
@@ -69,43 +68,42 @@ USE YOMDYN   , ONLY : NDLNPR
 !        Original : 91-11-01
 !        Modified : 94-10-11 by Radmila Bubnova: correction in the case
 !                            of the other approximation of d (ln p).
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVC(KFLEV) 
+REAL(KIND=JPRB)                  :: PVBH(0:KFLEV) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRT(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRTL(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRTM(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PREL(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PREM(KPROMA) 
+REAL(KIND=JPRB)                  :: PRPRE(KPROMA,KFLEV) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPP(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPHL(KPROMA,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPHM(KPROMA,0:KFLEV) 
+INTEGER(KIND=JPIM) :: JLEV, JROF
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFLEV
-INTEGER_M :: KPROF
-INTEGER_M :: KPROMA
-INTEGER_M :: KSTART
-
-
-
-
-REAL_B :: PVC          (KFLEV)  , PVBH         (0:KFLEV)
-REAL_B :: PRT   (KPROMA,KFLEV)
-REAL_B :: PRTL  (KPROMA,KFLEV)  , PRTM  (KPROMA,  KFLEV)
-REAL_B :: PREL  (KPROMA)        , PREM  (KPROMA)
-REAL_B :: PRPRE (KPROMA,KFLEV)  , PRPP  (KPROMA,  KFLEV)
-REAL_B :: PLNPR (KPROMA,KFLEV)  , PALPH (KPROMA,  KFLEV)
-REAL_B :: POROGL(KPROMA)        , POROGM(KPROMA)
-
-REAL_B :: PGPHL (KPROMA,0:KFLEV), PGPHM(KPROMA,0:KFLEV)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JLEV, JROF
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZGT
-
+REAL(KIND=JPRB) :: ZGT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1.    SUMMATION OF GRAD(PHI)
 !              ----------------------
 
+IF (LHOOK) CALL DR_HOOK('EGPHI',0,ZHOOK_HANDLE)
 DO JROF=KSTART,KPROF
   PGPHL(JROF,KFLEV)=POROGL(JROF)
   PGPHM(JROF,KFLEV)=POROGM(JROF)
@@ -117,11 +115,11 @@ IF(NDLNPR == 0) THEN
     DO JROF=KSTART,KPROF
       ZGT=PRT(JROF,JLEV)*PVC(JLEV)*PRPP(JROF,JLEV)
       PGPHL(JROF,JLEV-1)= PGPHL(JROF,JLEV)&
-       &+PLNPR(JROF,JLEV)*PRTL(JROF,JLEV)&
-       &-ZGT*PREL(JROF)
+       & +PLNPR(JROF,JLEV)*PRTL(JROF,JLEV)&
+       & -ZGT*PREL(JROF)  
       PGPHM(JROF,JLEV-1)= PGPHM(JROF,JLEV)&
-       &+PLNPR(JROF,JLEV)*PRTM(JROF,JLEV)&
-       &-ZGT*PREM(JROF)
+       & +PLNPR(JROF,JLEV)*PRTM(JROF,JLEV)&
+       & -ZGT*PREM(JROF)  
     ENDDO
   ENDDO
 
@@ -129,14 +127,14 @@ ELSEIF(NDLNPR == 1) THEN
 
   DO JLEV=KFLEV,2,-1
     DO JROF=KSTART,KPROF
-      ZGT=PRT(JROF,JLEV)*PVC(JLEV)*PRPP(JROF,JLEV)*(_ONE_+_HALF_*&
-       &PLNPR(JROF,JLEV)-PALPH(JROF,JLEV))
+      ZGT=PRT(JROF,JLEV)*PVC(JLEV)*PRPP(JROF,JLEV)*(1.0_JPRB+0.5_JPRB*&
+       & PLNPR(JROF,JLEV)-PALPH(JROF,JLEV))  
       PGPHL(JROF,JLEV-1)= PGPHL(JROF,JLEV)&
-       &+PLNPR(JROF,JLEV)*PRTL(JROF,JLEV)&
-       &-ZGT*PREL(JROF)
+       & +PLNPR(JROF,JLEV)*PRTL(JROF,JLEV)&
+       & -ZGT*PREL(JROF)  
       PGPHM(JROF,JLEV-1)= PGPHM(JROF,JLEV)&
-       &+PLNPR(JROF,JLEV)*PRTM(JROF,JLEV)&
-       &-ZGT*PREM(JROF)
+       & +PLNPR(JROF,JLEV)*PRTM(JROF,JLEV)&
+       & -ZGT*PREM(JROF)  
     ENDDO
   ENDDO
 
@@ -149,5 +147,5 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('EGPHI',1,ZHOOK_HANDLE)
 END SUBROUTINE EGPHI

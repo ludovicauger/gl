@@ -1,9 +1,9 @@
 SUBROUTINE MOPRJAD(PVORI,PDIVI,PHGTI,PVORO,PDIVO,PHGTO,&
-                   &PCL,PBL,PUPL,PDIAGL,PLOWL,PFQ,PFP,&
-                   &KMO,KVMO,KM,KSPACE)
+ & PCL,PBL,PUPL,PDIAGL,PLOWL,PFQ,PFP,&
+ & KMO,KVMO,KM,KSPACE)  
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NCMAX    ,NCPEC2   ,NXMAX
 USE YOMCST   , ONLY : ROMEGA
@@ -48,7 +48,6 @@ USE YOMNMIB  , ONLY : LTYPGR   ,FREQ
 !                                     (results : PVOPO, PDIVO and PHGTO arrays)
 !                                 2 - Results left in HOUGH space (diab. tend.)
 !                                     (result  : the array FILT in YOMNMI)
-
 
 !        IMPLICIT ARGUMENTS :  LRPIMP (YOMNMI) : .TRUE. if IMPLICIT NMI req.
 !        --------------------                    (otherwise EXPLICIT)
@@ -95,52 +94,61 @@ USE YOMNMIB  , ONLY : LTYPGR   ,FREQ
 !        L. ISAKSEN   : 95-01-11   Move MACROTASKING TO A HIGHER LEVEL
 !        L. ISAKSEN   : 95-06-06   Change interface to PFQ and PFP
 !        E.Andersson  : 96-07-08   Fujitsu vectorisation
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 #endif
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KM
-INTEGER_M :: KMO
-INTEGER_M :: KSPACE
-INTEGER_M :: KVMO
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KM 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVORI(2*(NCMAX+1-KM)) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDIVI(2*(NCMAX+1-KM)) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PHGTI(2*(NCMAX+1-KM)) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVORO(2*(NCMAX+1-KM)) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDIVO(2*(NCMAX+1-KM)) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PHGTO(2*(NCMAX+1-KM)) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCL(2*(NCMAX+1-KM)) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBL(2*(NCMAX+1-KM)) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUPL(NCPEC2) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIAGL(2*(NCMAX+1-KM)) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLOWL(NCPEC2) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFQ(KM:NCMAX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFP(KM:NCMAX) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMO 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVMO 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSPACE 
 !***************************************************************
 !**   LARGE IMPLICIT TRUNCATION ON THE REAL GEOGRAPHIC SPHERE **
 !***************************************************************
-REAL_B :: PVORI(2*(NCMAX+1-KM)),PDIVI(2*(NCMAX+1-KM)),PHGTI(2*(NCMAX+1-KM))
-REAL_B :: PVORO(2*(NCMAX+1-KM)),PDIVO(2*(NCMAX+1-KM)),PHGTO(2*(NCMAX+1-KM))
-REAL_B :: PCL(2*(NCMAX+1-KM)),PBL(2*(NCMAX+1-KM)),PUPL(NCPEC2),&
-     &PDIAGL(2*(NCMAX+1-KM)),PLOWL(NCPEC2)
-REAL_B :: PFQ(KM:NCMAX),PFP(KM:NCMAX)
-
-REAL_B :: ZVORM(2*(NCMAX+1-KM)),ZDIVM(2*(NCMAX+1-KM)),ZHGTM(2*(NCMAX+1-KM))
-REAL_B :: ZVOR(2*(NCMAX+1-KM)),ZDIV(2*(NCMAX+1-KM)),ZHGT(2*(NCMAX+1-KM))
-REAL_B :: ZLOW(2*(NCMAX+1-KM)+1),ZDIAG(2*(NCMAX+1-KM)),&
-     &ZUP(0:2*(NCMAX+1-KM)),ZW(2*(NCMAX+1-KM))
+REAL(KIND=JPRB) :: ZVORM(2*(NCMAX+1-KM)),ZDIVM(2*(NCMAX+1-KM)),ZHGTM(2*(NCMAX+1-KM))
+REAL(KIND=JPRB) :: ZVOR(2*(NCMAX+1-KM)),ZDIV(2*(NCMAX+1-KM)),ZHGT(2*(NCMAX+1-KM))
+REAL(KIND=JPRB) :: ZLOW(2*(NCMAX+1-KM)+1),ZDIAG(2*(NCMAX+1-KM)),&
+ & ZUP(0:2*(NCMAX+1-KM)),ZW(2*(NCMAX+1-KM))  
 !***************************************************************
 !**   SMALL EXPLICIT TRUNCATION ON THE REAL GEOGRAPHIC SPHERE **
 !***************************************************************
-REAL_B :: ZVORO(2*(NCMAX+1-KM)),ZDIVO(2*(NCMAX+1-KM)),ZHGTO(2*(NCMAX+1-KM))
-REAL_B :: ZF1(6*(NXMAX+1)),ZF2(6*(NXMAX+1))
+REAL(KIND=JPRB) :: ZVORO(2*(NCMAX+1-KM)),ZDIVO(2*(NCMAX+1-KM)),ZHGTO(2*(NCMAX+1-KM))
+REAL(KIND=JPRB) :: ZF1(6*(NXMAX+1)),ZF2(6*(NXMAX+1))
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ICMVAL, ICPEC, IJ, IMPVAL, INFO, IREVAL,&
-             &IS, IXMVAL, IXPEC, J, JJ, JN, JSPEC
+INTEGER(KIND=JPIM) :: ICMVAL, ICPEC, IJ, IMPVAL, INFO, IREVAL,&
+ & IS, IXMVAL, IXPEC, J, JJ, JN, JSPEC  
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZOME2
+REAL(KIND=JPRB) :: ZOME2
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "houspe3ad.intfb.h"
+#include "multfad.intfb.h"
+#include "spehou3ad.intfb.h"
+#include "speimpad.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       0.    RESET LOCAL ARRAYS TO ZERO.
 !              ---------------------------
 
-
+IF (LHOOK) CALL DR_HOOK('MOPRJAD',0,ZHOOK_HANDLE)
 IJ=MIN(1,KM)
 ICPEC=(NCMAX+1-KM)*(IJ+1)
 ICMVAL=NACM0(KM)-1
@@ -148,29 +156,28 @@ IXPEC=NXMAX+1-KM
 
 INFO=0
 DO JSPEC=1,ICPEC
-  ZVORO(JSPEC)=_ZERO_
-  ZDIVO(JSPEC)=_ZERO_
-  ZHGTO(JSPEC)=_ZERO_
+  ZVORO(JSPEC)=0.0_JPRB
+  ZDIVO(JSPEC)=0.0_JPRB
+  ZHGTO(JSPEC)=0.0_JPRB
 ENDDO
 DO JSPEC=1,6*IXPEC
-  ZF1(JSPEC)=_ZERO_
-  ZF2(JSPEC)=_ZERO_
+  ZF1(JSPEC)=0.0_JPRB
+  ZF2(JSPEC)=0.0_JPRB
 ENDDO
 DO JSPEC=1,ICPEC
-  ZVORM(JSPEC)=_ZERO_
-  ZDIVM(JSPEC)=_ZERO_
-  ZHGTM(JSPEC)=_ZERO_
-  ZW   (JSPEC)=_ZERO_
-  ZVOR (JSPEC)=_ZERO_
-  ZDIV (JSPEC)=_ZERO_
-  ZHGT (JSPEC)=_ZERO_
+  ZVORM(JSPEC)=0.0_JPRB
+  ZDIVM(JSPEC)=0.0_JPRB
+  ZHGTM(JSPEC)=0.0_JPRB
+  ZW   (JSPEC)=0.0_JPRB
+  ZVOR (JSPEC)=0.0_JPRB
+  ZDIV (JSPEC)=0.0_JPRB
+  ZHGT (JSPEC)=0.0_JPRB
 ENDDO
 
 !     ------------------------------------------------------------------
 
 !*    3.  MIXING OF IMPLICIT (N > NLEX) AND  EXPLICIT (N = or < NLEX).
 !         ------------------------------------------------------------
-
 
 !     --------------------
 IF(KSPACE /= 2) THEN
@@ -186,28 +193,28 @@ IF(KSPACE /= 2) THEN
       IF (KM == 0) THEN
         DO JJ=1,NLEX+1
           ZHGTO(JJ) = ZHGTO(JJ) + PHGTO(JJ)
-          PHGTO(JJ) = _ZERO_
+          PHGTO(JJ) = 0.0_JPRB
           ZDIVO(JJ) = ZDIVO(JJ) + PDIVO(JJ)
-          PDIVO(JJ) = _ZERO_
+          PDIVO(JJ) = 0.0_JPRB
           ZVORO(JJ) = ZVORO(JJ) + PVORO(JJ)
-          PVORO(JJ) = _ZERO_
+          PVORO(JJ) = 0.0_JPRB
         ENDDO
       ELSE
 !OCL NOVREC
         DO JJ=1,NLEX+1-KM
           IJ=JJ+NCMAX+1-KM
           ZHGTO(JJ) = ZHGTO(JJ) + PHGTO(JJ)
-          PHGTO(JJ) = _ZERO_
+          PHGTO(JJ) = 0.0_JPRB
           ZHGTO(IJ) = ZHGTO(IJ) + PHGTO(IJ)
-          PHGTO(IJ) = _ZERO_
+          PHGTO(IJ) = 0.0_JPRB
           ZDIVO(JJ) = ZDIVO(JJ) + PDIVO(JJ)
-          PDIVO(JJ) = _ZERO_
+          PDIVO(JJ) = 0.0_JPRB
           ZDIVO(IJ) = ZDIVO(IJ) + PDIVO(IJ)
-          PDIVO(IJ) = _ZERO_
+          PDIVO(IJ) = 0.0_JPRB
           ZVORO(JJ) = ZVORO(JJ) + PVORO(JJ)
-          PVORO(JJ) = _ZERO_
+          PVORO(JJ) = 0.0_JPRB
           ZVORO(IJ) = ZVORO(IJ) + PVORO(IJ)
-          PVORO(IJ) = _ZERO_
+          PVORO(IJ) = 0.0_JPRB
         ENDDO
       ENDIF
 
@@ -217,18 +224,17 @@ IF(KSPACE /= 2) THEN
 !*       PVORO, PDIVO and PHGTO replaced by pure EXPLICIT increments.
     DO JJ=1,ICPEC
       ZHGTO(JJ) = ZHGTO(JJ) + PHGTO(JJ)
-      PHGTO(JJ) = _ZERO_
+      PHGTO(JJ) = 0.0_JPRB
       ZDIVO(JJ) = ZDIVO(JJ) + PDIVO(JJ)
-      PDIVO(JJ) = _ZERO_
+      PDIVO(JJ) = 0.0_JPRB
       ZVORO(JJ) = ZVORO(JJ) + PVORO(JJ)
-      PVORO(JJ) = _ZERO_
+      PVORO(JJ) = 0.0_JPRB
     ENDDO
   ENDIF
 
 !     -----
 ENDIF
 !     -----
-
 
 !     ------------------------------------------------------------------
 
@@ -252,24 +258,24 @@ IF(LRPIMP) THEN
   IF(KMO == 3) THEN
 !*       computation of opposite of increments to
 !*       update state variables in NNMI3 :
-    ZOME2 = _ONE_/(_TWO_*ROMEGA)
+    ZOME2 = 1.0_JPRB/(2.0_JPRB*ROMEGA)
     DO JJ=1,ICPEC
       ZHGTM(JJ) = ZHGTM(JJ) - ZOME2*PHGTO(JJ)
-      PHGTO(JJ) = _ZERO_
+      PHGTO(JJ) = 0.0_JPRB
       ZDIVM(JJ) = ZDIVM(JJ) - ZOME2*PDIVO(JJ)
-      PDIVO(JJ) = _ZERO_
+      PDIVO(JJ) = 0.0_JPRB
       ZVORM(JJ) = ZVORM(JJ) - ZOME2*PVORO(JJ)
-      PVORO(JJ) = _ZERO_
+      PVORO(JJ) = 0.0_JPRB
     ENDDO
     IF (KM == 0) THEN
       DO JN=0,NCMAX
         IREVAL=JN+1
         PHGTO(IREVAL) = PHGTO(IREVAL) + ZHGTM(IREVAL)
-        ZHGTM(IREVAL) = _ZERO_
+        ZHGTM(IREVAL) = 0.0_JPRB
         PDIVO(IREVAL) = PDIVO(IREVAL) - ZDIVM(IREVAL)
-        ZDIVM(IREVAL) = _ZERO_
+        ZDIVM(IREVAL) = 0.0_JPRB
         PVORO(IREVAL) = PVORO(IREVAL) + ZVORM(IREVAL)
-        ZVORM(IREVAL) = _ZERO_
+        ZVORM(IREVAL) = 0.0_JPRB
       ENDDO
     ELSE
 !OCL NOVREC
@@ -277,17 +283,17 @@ IF(LRPIMP) THEN
         IREVAL=JN+1-KM
         IMPVAL=NCMAX+1-KM+IREVAL
         PHGTO(IREVAL)= PHGTO(IREVAL) + ZHGTM(IMPVAL)
-        ZHGTM(IMPVAL)= _ZERO_
+        ZHGTM(IMPVAL)= 0.0_JPRB
         PHGTO(IMPVAL)= PHGTO(IMPVAL) - ZHGTM(IREVAL)
-        ZHGTM(IREVAL)= _ZERO_
+        ZHGTM(IREVAL)= 0.0_JPRB
         PDIVO(IREVAL)= PDIVO(IREVAL) + ZDIVM(IMPVAL)
-        ZDIVM(IMPVAL)= _ZERO_
+        ZDIVM(IMPVAL)= 0.0_JPRB
         PDIVO(IMPVAL)= PDIVO(IMPVAL) - ZDIVM(IREVAL)
-        ZDIVM(IREVAL)= _ZERO_
+        ZDIVM(IREVAL)= 0.0_JPRB
         PVORO(IREVAL)= PVORO(IREVAL) + ZVORM(IMPVAL)
-        ZVORM(IMPVAL)= _ZERO_
+        ZVORM(IMPVAL)= 0.0_JPRB
         PVORO(IMPVAL)= PVORO(IMPVAL) - ZVORM(IREVAL)
-        ZVORM(IREVAL)= _ZERO_
+        ZVORM(IREVAL)= 0.0_JPRB
       ENDDO
     ENDIF
   ENDIF
@@ -302,7 +308,7 @@ IF(LRPIMP) THEN
     DO JJ=1,ICPEC
       ZHGTM(JJ) = ZHGTM(JJ) + ZHGT(JJ)
       ZHGT (JJ) = -ZHGT(JJ)
-      ZDIV(JJ) = _ZERO_
+      ZDIV(JJ) = 0.0_JPRB
       ZVORM(JJ) = ZVORM(JJ) + ZVOR(JJ)
       ZVOR (JJ) = -ZVOR(JJ)
     ENDDO
@@ -312,11 +318,11 @@ IF(LRPIMP) THEN
 !        WRITE(UNIT=NULOUT,FMT='('' PROJECTION ON GRAVITY MODES ''
 !    1   ,'' (IMPLICIT CASE)''
 !    2   ,'', VERTICAL MODE NUMBER :'', I4 )') KVMO
-    IF (KM == 0) ZDIV(1) = _ZERO_
+    IF (KM == 0) ZDIV(1) = 0.0_JPRB
     DO JJ=IS,ICPEC
 !        ZVOR(JJ) : computed in loop 232
       ZDIVM(JJ) = ZDIVM(JJ) + ZDIV(JJ)
-      ZDIV (JJ) = _ZERO_
+      ZDIV (JJ) = 0.0_JPRB
 !        ZHGT(JJ) : computed in loop 232
     ENDDO
 
@@ -324,25 +330,25 @@ IF(LRPIMP) THEN
 !*            " (F*F + C*C)(ZW) = - B(INC.DIV) - TEND.DIV "
   ELSEIF (KMO == 3) THEN
     IF (KM == 1.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
-     &'' PROJ. ON GRAVITY MODES, DIVISION BY -i*FREQUENCY'',&
-     &'' (IMPLICIT CASE), VERTICAL MODE NUMBER'',I4)') KVMO
+     & '' PROJ. ON GRAVITY MODES, DIVISION BY -i*FREQUENCY'',&
+     & '' (IMPLICIT CASE), VERTICAL MODE NUMBER'',I4)') KVMO  
 
 !*    -- 2.7   COMPUTATION OF IMPLICIT INCREMENTS :
 !*             " INC.VOR = F(ZW) "  and  " INC.HGT = C(ZW) ".
     DO JJ=1,ICPEC
 !        ZDIV(JJ) : computed in loop 224
       ZW  (JJ) = ZW  (JJ) +PCL(JJ)*ZHGT(JJ)
-      ZHGT(JJ) = _ZERO_
+      ZHGT(JJ) = 0.0_JPRB
     ENDDO
     CALL MULTFAD(ZW,PFP,PFQ,ZVOR,KM)
-    IF (KM == 0) ZW(1) = _ZERO_
+    IF (KM == 0) ZW(1) = 0.0_JPRB
     DO JJ=1,ICPEC
       ZUP  (JJ) = PUPL  (JJ+ICMVAL)
       ZDIAG(JJ) = PDIAGL(JJ)
       ZLOW (JJ) = PLOWL (JJ+ICMVAL)
     ENDDO
-    IF (KM > 0) ZUP(0) = _ZERO_
-    ZLOW(ICPEC+1)=_ZERO_
+    IF (KM > 0) ZUP(0) = 0.0_JPRB
+    ZLOW(ICPEC+1)=0.0_JPRB
     CALL SGTSL(ICPEC-IS+1,ZUP(IS-1),ZDIAG(IS),ZLOW(IS+1),ZW(IS),INFO)
 !        (before SGTSL : ZW is the right hand side of tridiag. system)
 !        (after  SGTSL : ZW is the worked array " C-1(INC.HGT) ")
@@ -355,7 +361,7 @@ IF(LRPIMP) THEN
     DO JJ=IS,ICPEC
       ZDIV (JJ) = ZDIV (JJ) - PBL(JJ)* ZW(JJ)
       ZDIVM(JJ) = ZDIVM(JJ) -ZW(JJ)
-      ZW   (JJ) = _ZERO_
+      ZW   (JJ) = 0.0_JPRB
     ENDDO
   ENDIF
 
@@ -365,25 +371,24 @@ IF(LRPIMP) THEN
   IF (KMO == 1.OR.KMO == 2) THEN
     DO JJ=1,ICPEC
       ZDIV(JJ) = ZDIV(JJ) - PCL(JJ)*ZHGT(JJ)
-      ZHGT(JJ) = _ZERO_
+      ZHGT(JJ) = 0.0_JPRB
       ZVOR(JJ) = - ZVOR(JJ)
     ENDDO
     CALL MULTFAD(ZDIV,PFP,PFQ,ZVOR,KM)
   ENDIF
 
-
 !*    -- 2.1   NO PROJECTION.
   IF(KMO == 0)THEN
     IF (KM == 1.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
-     &'' NO PROJECTION REQUESTED (IMPLICIT CASE)'',&
-     &'', VERTICAL MODE NUMBER'',I4)') KVMO
+     & '' NO PROJECTION REQUESTED (IMPLICIT CASE)'',&
+     & '', VERTICAL MODE NUMBER'',I4)') KVMO  
     DO JJ=1,ICPEC
       ZHGTM(JJ) = ZHGTM(JJ) + ZHGT(JJ)
-      ZHGT (JJ) = _ZERO_
+      ZHGT (JJ) = 0.0_JPRB
       ZDIVM(JJ) = ZDIVM(JJ) + ZDIV(JJ)
-      ZDIV (JJ) = _ZERO_
+      ZDIV (JJ) = 0.0_JPRB
       ZVORM(JJ) = ZVORM(JJ) + ZVOR(JJ)
-      ZVOR (JJ) = _ZERO_
+      ZVOR (JJ) = 0.0_JPRB
     ENDDO
   ELSE
 
@@ -396,8 +401,8 @@ IF(LRPIMP) THEN
       ZDIAG(JJ) = PDIAGL(JJ)
       ZLOW (JJ) = PLOWL (JJ+ICMVAL)
     ENDDO
-    IF (KM > 0) ZUP(0)=_ZERO_
-    ZLOW(ICPEC+1)=_ZERO_
+    IF (KM > 0) ZUP(0)=0.0_JPRB
+    ZLOW(ICPEC+1)=0.0_JPRB
     CALL SGTSL(ICPEC-IS+1,ZUP(IS-1),ZDIAG(IS),ZLOW(IS+1),ZDIV(IS),INFO)
 !        (before SGTSL : ZDIV is the right hand side of tridiag. system)
 !        (after  SGTSL : ZDIV is the array of increments of divergence)
@@ -411,7 +416,6 @@ IF(LRPIMP) THEN
       ZDIV (JJ) = - ZDIV(JJ)
     ENDDO
     CALL MULTFAD(ZVORM,PFP,PFQ,ZDIV,KM)
-
 
   ENDIF
 
@@ -432,17 +436,15 @@ IF ( ((.NOT.LRPIMP) .OR. (LRPIMP.AND.NLEX /= 0)).AND.KM <= NXMAX) THEN
     CALL HOUSPE3AD(ZF1,ZVORO,ZDIVO,ZHGTO,KVMO,KM)
   ENDIF
 
-
 !*    -- 1.3   NO PROJECTION.
   IF(KMO == 0)THEN
     IF(KM == 1.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
-     &'' NO PROJECTION REQUESTED (EXPLICIT CASE)'',&
-     &'', VERTICAL MODE NUMBER'',I4)') KVMO
+     & '' NO PROJECTION REQUESTED (EXPLICIT CASE)'',&
+     & '', VERTICAL MODE NUMBER'',I4)') KVMO  
     DO J=1,6*IXPEC
       ZF2(J)=ZF2(J)+ZF1(J)
-      ZF1(J)=_ZERO_
+      ZF1(J)=0.0_JPRB
     ENDDO
-
 
 !*    -- 1.4   PROJECTION ON ROSSBY MODES.
   ELSEIF(KMO == 1)THEN
@@ -451,18 +453,16 @@ IF ( ((.NOT.LRPIMP) .OR. (LRPIMP.AND.NLEX /= 0)).AND.KM <= NXMAX) THEN
 !    2   ,'', VERTICAL MODE NUMBER :'', I4 )') KVMO
     DO J=1,6*IXPEC
       IF ( LTYPGR(IXMVAL+J,KVMO) ) THEN
-        ZF1(J) = _ZERO_
+        ZF1(J) = 0.0_JPRB
       ELSE
         ZF2(J)=ZF2(J)+ZF1(J)
-        ZF1(J)=_ZERO_
+        ZF1(J)=0.0_JPRB
       ENDIF
     ENDDO
-
 
 !*    -- 1.5   PROJECTION ON GRAVITY MODES.
 
   ELSEIF(KMO == 2) THEN
-
 
 !*       --> 1.5.3 PROJECTION ONTO THE GRAVITY MODES SUBSET OF THE TENDENCIES
 !        WRITE(UNIT=NULOUT,FMT='('' PROJECTION ON GRAVITY MODES ''
@@ -471,46 +471,41 @@ IF ( ((.NOT.LRPIMP) .OR. (LRPIMP.AND.NLEX /= 0)).AND.KM <= NXMAX) THEN
     DO J=1,6*IXPEC
       IF ( LTYPGR(IXMVAL+J,KVMO) ) THEN
         ZF2(J)=ZF2(J)+ZF1(J)
-        ZF1(J)=_ZERO_
+        ZF1(J)=0.0_JPRB
       ELSE
-        ZF1(J) = _ZERO_
+        ZF1(J) = 0.0_JPRB
       ENDIF
     ENDDO
-
 
 !*    -- 1.6 PROJECTION ON GRAVITY MODES, DIVISION BY
 !*           "2*OMEGA*FREQUENCY" AND MULTIPLICATION BY "i".
   ELSEIF(KMO == 3) THEN
 
-
 !*       --> 1.6.3 RETAIN ONLY GRAVITY MODES AND DIVIDE BY "-i*FREQUENCY"
 !*                 (Machenhauer step of the NMI sheme)
     IF (KM == 1.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
-     &'' PROJ. ON GRAVITY MODES, DIVISION BY -i*FREQUENCY'',&
-     &'' (EXPLICIT CASE), VERTICAL MODE NUMBER'',I4)') KVMO
+     & '' PROJ. ON GRAVITY MODES, DIVISION BY -i*FREQUENCY'',&
+     & '' (EXPLICIT CASE), VERTICAL MODE NUMBER'',I4)') KVMO  
 
-    ZOME2=_TWO_*ROMEGA
+    ZOME2=2.0_JPRB*ROMEGA
 !DIR$ IVDEP
 !OCL NOVREC
     DO J=1,3*IXPEC
       IF ( LTYPGR(IXMVAL+2*J,KVMO) ) THEN
         ZF2(2*(J-1)+1) = ZF2(2*(J-1)+1)&
-         &+ ZF1(2*(J-1)+2)/ZOME2/FREQ(J+IXMVAL/2,KVMO)
-        ZF1(2*(J-1)+2) = _ZERO_
+         & + ZF1(2*(J-1)+2)/ZOME2/FREQ(J+IXMVAL/2,KVMO)  
+        ZF1(2*(J-1)+2) = 0.0_JPRB
         ZF2(2*(J-1)+2) = ZF2(2*(J-1)+2)&
-         &- ZF1(2*(J-1)+1)/ZOME2/FREQ(J+IXMVAL/2,KVMO)
-        ZF1(2*(J-1)+1) = _ZERO_
+         & - ZF1(2*(J-1)+1)/ZOME2/FREQ(J+IXMVAL/2,KVMO)  
+        ZF1(2*(J-1)+1) = 0.0_JPRB
       ELSE
-        ZF1(2*(J-1)+1) = _ZERO_
-        ZF1(2*(J-1)+2) = _ZERO_
+        ZF1(2*(J-1)+1) = 0.0_JPRB
+        ZF1(2*(J-1)+2) = 0.0_JPRB
       ENDIF
     ENDDO
 
 !*    *** END OF "KMO=0,1,2 or 3" ***
   ENDIF
-
-
-
 
 !*    -- 1.0  TRANSFORM FROM SPECTRAL SPACE TO "HOUGH" SPACE
   CALL SPEHOU3AD(PVORI,PDIVI,PHGTI,ZF2,KVMO,KM)
@@ -520,5 +515,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('MOPRJAD',1,ZHOOK_HANDLE)
 END SUBROUTINE MOPRJAD

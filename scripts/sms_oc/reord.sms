@@ -1,0 +1,65 @@
+%manual
+
+  reord - write ensemble median, maximum, minimum and quartiles  into MARS.
+
+  F. Vitart     20.05.01
+
+EXTERNALS 
+
+  $OCUTILS/reord
+
+%end
+%include <qsub.h>
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <ocean.h>
+%include <setup_oc.h>
+
+MOFC_PROCESS=$WROOT/data/%SUITE%_process
+
+[[ -d "$MOFC_PROCESS" ]] || mkdir -p $MOFC_PROCESS
+cd $MOFC_PROCESS
+
+if [[ %FAMILY1% = process ]] ; then
+[[ -d "%TASK%_%OCGROUP%" ]] && /bin/rm -rf %TASK%_%OCGROUP% || true
+mofc_process="${MOFC_PROCESS}/%TASK%_%OCGROUP%"
+else
+[[ -d "%FAMILY1%_%OCGROUP%" ]] && /bin/rm -rf %FAMILY1%_%OCGROUP% || true
+mofc_process="${MOFC_PROCESS}/%FAMILY1%_%OCGROUP%"
+fi
+
+[[ -d "$mofc_process" ]] || mkdir -p $mofc_process
+
+cd $mofc_process
+
+#reset TMPDIR
+
+rmdir $TMPDIR || true
+export TMPDIR=${mofc_process}/tmp
+[[ -d $TMPDIR ]] || mkdir -p $TMPDIR
+
+cat > reord_create <<\EOF_reord_create
+%include <reord_create>
+EOF_reord_create
+
+chmod u+x reord_create
+if (( $FCTOTAL < 3 )) ;then
+  echo " nothing to do for such small ensemble size"
+else
+ reord_create
+fi
+
+cd ..
+/bin/rm -rf %TASK%.%SMSTRYNO%
+
+cd ..
+/bin/rm -rf $mofc_process
+
+%include <endt.h>
+
+%include <step2.h>

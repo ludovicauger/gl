@@ -1,0 +1,226 @@
+:
+#pre1crad_screen         version:  20030806
+set -euxv
+
+#=======================================================================
+#
+#     Script preobs
+#     -------------    
+#                         
+#     Purpose     : Preprocess pre1crad observations in MKCMARPL-mode 
+#     -------              
+#                               
+#     Usage       : preobs
+#     -----                    
+#                                            
+#     Parameters  : -i instrument_name or 'prepare'
+#     ----------                      
+#                                     
+
+#     Externals   : newdate   - calculate new date $2 hours
+#     ---------                 before/after $1           
+#                                                                
+#=======================================================================
+set +v 
+
+USAGE="$0  [-i instr]"
+
+errflg=0
+instr=
+mode=instrument
+
+while getopts i:  option
+do
+  case $option in
+    i) instr=$OPTARG;;
+   \?) errflg=1;;
+  esac
+done
+[[ $instr = prepare ]]  &&  mode=prepare
+
+#=======================================================================
+#   Check parameters
+#=======================================================================
+
+if [[ $errflg -ne 0 ]] ; then
+  echo $USAGE >&2
+  exit 1
+fi
+
+if [[ "$instr" != @(airs|hirs|msu|ssu|amsua|amsub|vtpr1|vtpr2|prepare) ]]
+then
+  echo $USAGE >&2
+  echo "***Error: Instrument name has to be one of [airs|hirs|msu|ssu|amsua|amsub|vtpr1|vtpr2|prepare]"
+  exit 2
+fi
+
+#=======================================================================
+#   In 'prepare' mode, define the geographical area for which 
+#   observations are required
+#=======================================================================
+
+if [[ $mode = prepare ]] ; then
+  if [[ $(echo "$OBNLAT - 90.00"  |bc) != 0 ]] || \
+     [[ $(echo "$OBSLAT + 90.00"  |bc) != 0 ]] || \
+     [[ $(echo "$OBWLON + 180.00" |bc) != 0 ]] || \
+     [[ $(echo "$OBELON - 180.00" |bc) != 0 ]] ; then
+    area="${OBNLAT}/${OBWLON}/${OBSLAT}/${OBELON}"
+    printf "AREA    4 %%14s %%14s %%14s %%14s\n" \
+           $OBNLAT $OBWLON $OBSLAT $OBELON         >filter_request
+  else
+    area=G
+  fi
+
+#=======================================================================
+# Filter definition: 1=include this instrument, 0=do not
+#=======================================================================
+
+else
+  filter_hirs=$([[ $instr = hirs ]] && echo 1 || echo 0)
+  filter_msu=$([[ $instr = msu ]] && echo 1 || echo 0)
+  filter_ssu=$([[ $instr = ssu ]] && echo 1 || echo 0)
+  filter_amsua=$([[ $instr = amsua ]] && echo 1 || echo 0)
+  filter_amsub=$([[ $instr = amsub ]] && echo 1 || echo 0)
+  filter_vtpr1=$([[ $instr = vtpr1 ]] && echo 1 || echo 0)
+  filter_vtpr2=$([[ $instr = vtpr2 ]] && echo 1 || echo 0)
+  filter_airs=$([[ $instr = airs ]] && echo 1 || echo 0)
+fi
+
+#=======================================================================
+#   Remove any files left by a previous run
+#=======================================================================
+
+rm  -f  $WDIR/ATOVIO*.$instr
+
+#=======================================================================
+#   Loop over 6 hour time slots
+#=======================================================================
+
+obs_end=$(( WINDOW_LENGTH_4D - WINDOW_OFFSET_4D ))
+obs_start=$(( obs_end-PERIOD_4D ))
+
+half_period=$(( PERIOD / 2 ))
+slots_end=$half_period
+slots_start=$(( -half_period ))
+
+no6htsl=1
+while [[ $obs_end -gt $slots_end ]] ; do
+  no6htsl=$(( no6htsl + 1 ))
+  slots_end=$(( slots_end + PERIOD ))
+done
+
+while [[ $obs_start -lt $slots_start ]] ; do
+  no6htsl=$(( no6htsl + 1 ))
+  slots_start=$(( slots_start - PERIOD ))
+done
+
+if [[ $no6htsl = 1 ]] ; then
+  hinc=0
+  yyyymmddhh=$BASETIME
+else
+  yyyymmddhh=`newdate $BASETIME $((slots_start + half_period ))`
+  hinc=$(datediff -h $yyyymmddhh $BASETIME)
+fi
+
+i=1
+while [[ $i -le $no6htsl ]] 
+do
+  wdir=$( NEWWDIR  $hinc )
+  bufrfull=$WDIR/bufr.full.${i}
+
+#=======================================================================
+#   Geographical filter in 'prepare' mode
+#=======================================================================
+
+  if [[ $mode = prepare ]] ; then
+    rm -f $bufrfull
+    if [[ -s $wdir/atovairs ]] ; then
+      if [[ $area = G ]] ; then
+        ln -s $wdir/atovairs $bufrfull
+      else
+        bufr_filter -i $wdir/atovairs -o $bufrfull -r filter_request
+      fi
+    else
+      set +x
+      echo  '******************************************'
+      echo  '***                                    ***'
+      echo  '***     NO INPUT LEVEL-1C DATA         ***'
+      echo  '***                                    ***'
+      echo  '******************************************'
+      set -x
+    fi
+
+#=======================================================================
+#   In instrument mode, perform pre-screening to reduce data volume.
+#   Thin NOAA14 (206) HIRS after introduction of NOAA16, always thin 
+#   NOAA15 (205) HIRS.
+#=======================================================================
+
+  else
+    if [[ -s $bufrfull ]] ; then
+      if [[ $LREDUCOB = true ]] ; then
+        hirslthin=3
+        amsuathin=3
+      else
+        hirslthin=2
+        amsuathin=1
+      fi
+
+      dtnoaa16=2000090100
+      if [[ $BASETIME -lt $dtnoaa16 ]] ; then
+        numpass=1
+        passlist="205"
+      else
+        numpass=2
+        passlist="205 206"
+      fi
+
+# pre-screening control parameters
+# --------------------------------
+# The following parameters control the pre-screening of the level-1c 
+# satellite data. For each instrument there are 4 numbers:
+#
+#   1) on/off switch, setting to 0 will exclude the instrument completely
+#   2) line thinning parameter, to take every nth scan line
+#   3) spot thinning parameter, to take every nth field of view           
+#   4) window channel departure threshold (only currently applicable to HIRS)
+#
+
+
+      cat  > $WDIR/pre_screen_input.$instr  <<EOF
+$filter_hirs  $hirslthin $hirslthin 100 ! parameters for HIRS instrument
+$filter_msu   1 1 0                     ! parameters for MSU instrument
+$filter_ssu   1 1 0                     ! parameters for SSU instrument
+$filter_amsua $amsuathin $amsuathin 0   ! parameters for AMSU-A instrument
+$filter_amsub 6 3 0                     ! parameters for AMSU-B instrument
+$filter_vtpr1 1 1 0                     ! parameters for vtpr1  instrument
+$filter_vtpr2 1 1 0                     ! parameters for vtpr2  instrument
+$filter_airs  1 1 0                     ! parameters for AIRS  instrument
+$numpass 1 5 $passlist      ! no. of pass sats/ extra thin AMSUA /
+                            !   ex. thin HIRS / sat ids
+EOF
+
+      workpath=$WDIR/pre1crad_screen.$instr.$i.tmp$$
+      rm -rf $workpath
+      mkdir -p $workpath
+        thisdir=$(pwd)
+        cd $workpath
+        ln -s $bufrfull bufr.full
+        screen_1c  < $WDIR/pre_screen_input.$instr
+        cp  bufr.psc  $wdir/atov_prescreen.$instr
+        cp  bufr.psc  $WDIR/ATOVIO0${i}.$instr
+        cd $thisdir
+      rm -rf $workpath
+    fi
+  fi
+
+#=======================================================================
+#   End of loop over time slots
+#=======================================================================
+
+  i=$(( i+1 ))
+  yyyymmddhh=`newdate  $yyyymmddhh  $PERIOD`
+  hinc=$(( hinc + PERIOD ))
+done
+
+exit

@@ -1,26 +1,27 @@
 SUBROUTINE SUGRIDF(LDFIRST,KFILE,PSPOR,LDINOR,LDSPOR,PBLH)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NDGLG    ,NPROMA
 USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVOC     ,NVSO     ,&
-           &NVEG     ,NVSC     ,NVSG     ,NVRS     ,NVWV     ,&
-           &NVXP     ,NVXP2    ,NCOC     ,NCSS     ,NCSV     ,&
-           &NCSN     ,NCWV     ,NCXP     ,NVSF     ,NVCLIP   ,&
-           &NVCLIV   ,NVCLIX   ,NVCAN    ,NVO3ABC
-USE YOMGEM   , ONLY : NGPTOT   ,NSTAGP
+ & NVEG     ,NVSC     ,NVSG     ,NVRS     ,NVWV     ,&
+ & NVXP     ,NVXP2    ,NCOC     ,NCSS     ,NCSV     ,&
+ & NCSN     ,NCWV     ,NCXP     ,NVSF     ,NVCLIP   ,&
+ & NVCLIV   ,NVCLIX   ,NVCAN    ,NVO3ABC  
+USE YOMGEM   , ONLY : NGPTOT   
 USE YOMCT0   , ONLY : N3DINI   ,LARPEGEF ,LCANARI
 USE YOMGPPB  , ONLY : GPPBUF
 USE YOMPHY   , ONLY : LSOLV    ,LO3ABC
 USE YOMPHYDS , ONLY : OCEANDF  ,SOILBDF  ,VEGETDF  ,SNOWCDF  ,&
-           &SNOWGDF  ,RESVRDF  ,WAVESDF  ,EXTRPDF  ,XTRP2DF  ,&
-           &VARSFDF  ,VCLIPDF  ,VCLIVDF  ,VCLIXDF  ,FCANRIDF ,&
-           &NFLDPTP  ,VO3ABCDF
+ & SNOWGDF  ,RESVRDF  ,WAVESDF  ,EXTRPDF  ,XTRP2DF  ,&
+ & VARSFDF  ,VCLIPDF  ,VCLIVDF  ,VCLIXDF  ,FCANRIDF ,&
+ & NFLDPTP  ,VO3ABCDF  
 USE PTRGPD   , ONLY : MVARSF   ,MVFZ0F   ,MVFALBF  ,&
-           &MVFEMISF ,MVFVEG   ,MVCLIV   ,MVVRSMIN ,MVVLAI   ,&
-           &MVVHV    ,MVVZ0H   ,MVVALV   ,MVO3A    ,MVO3B    ,&
-           &MVO3C    ,MVO3ABC
+ & MVFEMISF ,MVFVEG   ,MVCLIV   ,MVVRSMIN ,MVVLAI   ,&
+ & MVVHV    ,MVVZ0H   ,MVVALV   ,MVO3A    ,MVO3B    ,&
+ & MVO3C    ,MVO3ABC  
 
 #ifdef DOC
 
@@ -102,35 +103,33 @@ USE PTRGPD   , ONLY : MVARSF   ,MVFZ0F   ,MVFALBF  ,&
 !                   00-10-26  M.Fisher : added optional argument PBLH
 !                   00-10-25  DG (albedo of vegetation)
 !                   02-03-29  Y. Bouteloup : Climatological ozone profiles
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ----------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 ! * DUMMY:
-LOGICAL,INTENT(IN)   :: LDFIRST
-INTEGER_M,INTENT(IN) :: KFILE
-REAL_B,INTENT(IN)    :: PSPOR(:)
-LOGICAL,INTENT(IN)   :: LDINOR !! currently useless (in sugridg also)
-LOGICAL,INTENT(OUT)  :: LDSPOR
-REAL_B, INTENT(OUT), OPTIONAL :: PBLH(NGPTOT)
-
+LOGICAL           ,INTENT(IN)    :: LDFIRST 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFILE 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPOR(:) 
+LOGICAL                          :: LDINOR ! Argument NOT used
+LOGICAL           ,INTENT(OUT)   :: LDSPOR 
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(INOUT) :: PBLH(NGPTOT) 
 ! === END OF INTERFACE BLOCK ===
 
 !     ----------------------------------------------------------------------
 
-! * LOCAL REAL ARRAYS:
-REAL_B :: ZFIELD(NGPTOT,NGPP+NVSF+NVCLIP+NVCLIV+NVCLIX+NVO3ABC)
-REAL_B :: ZGPP(NPROMA,NGP)
+REAL(KIND=JPRB) :: ZFIELD(NGPTOT,NGPP+NVSF+NVCLIP+NVCLIV+NVCLIX+NVO3ABC)
+REAL(KIND=JPRB) :: ZGPP(NPROMA,NGP)
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: IDEB, IEND, IFIELD, IFIELDS, IFIN, IFIRST,&
-             &IGLN, IGLS, &
-             &IPCT, IST, JC, JF, JFLD, &
-             &JGP, JL, JROF, JSTGLO, JV, ICLI
+INTEGER(KIND=JPIM) :: IDEB, IEND, IFIELD, IFIELDS, IFIN, IFIRST,&
+ & IGLN, IGLS, &
+ & IPCT, IST, JC, JF, JFLD, &
+ & JGP, JL, JROF, JSTGLO, JV, ICLI  
 
-! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLINT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ----------------------------------------------------------------------
 
@@ -141,17 +140,24 @@ INTERFACE
 #include "gpnorm2.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
+#include "sucacliadm.intfb.h"
+#include "sugrclia.intfb.h"
+#include "sugridadm.intfb.h"
+#include "sugridvadm.intfb.h"
+
 !     ------------------------------------------------------------------
 !*       1.    SET DEFAULT VALUES FOR PROGNOSTIC FIELDS.
 !              ----------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUGRIDF',0,ZHOOK_HANDLE)
 CALL GSTATS(26,0)
 IFIELDS=NGPP+NVSF+NVCLIP+NVCLIV+NVCLIX+NVO3ABC
 CALL GSTATS(1407,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JFLD,JROF)
 DO JROF=1,NGPTOT
   DO JFLD=1,IFIELDS
-    ZFIELD(JROF,JFLD)=_ZERO_
+    ZFIELD(JROF,JFLD)=0.0_JPRB
   ENDDO
 ENDDO
 !$OMP END PARALLEL DO
@@ -333,11 +339,11 @@ IF (LARPEGEF) THEN
       IF (LCANARI) THEN
         CALL SUCACLIADM(IDEB,IFIN,IFIELDS,IFIRST,ZFIELD)
       ELSE
-      CALL SUGRCLIA(LLINT,IFIELDS,IFIRST,ZFIELD,ICLI)
+        CALL SUGRCLIA(LLINT,IFIELDS,IFIRST,ZFIELD,ICLI)
       ENDIF
       IF ((LLINT .AND. ICLI /=2).AND..NOT.LCANARI) THEN
         WRITE(NULOUT,'('' LLINT = '',L2, '' ICLI = '',I2,&
-         &'' LCANARI = '',L2)')  LLINT,ICLI,LCANARI
+         & '' LCANARI = '',L2)')  LLINT,ICLI,LCANARI  
         CALL ABOR1('SUGRIDF : SUGRCLIA FAILED')
       ENDIF
     ENDIF
@@ -362,68 +368,67 @@ ENDIF
 CALL GSTATS(1408,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC)&
 !$OMP&PRIVATE(JSTGLO,IEND,IST,IPCT,JROF,JGP,JF,JL,ZGPP)
-  DO JSTGLO=1,NGPTOT,NPROMA
-    IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
-    IST=1
-    IPCT=1
+DO JSTGLO=1,NGPTOT,NPROMA
+  IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+  IST=1
+  IPCT=1
 
 !*       6.4   FILL BUFFER - USUAL CASE
 
-    IF (KFILE /= 6) THEN
+  IF (KFILE /= 6) THEN
+    DO JROF=1,NPROMA
+      DO JGP= 1,NGP
+        ZGPP(JROF,JGP)=0.0_JPRB
+      ENDDO
+    ENDDO
+    IF (LSOLV) THEN
       DO JROF=1,NPROMA
-        DO JGP= 1,NGP
-          ZGPP(JROF,JGP)=_ZERO_
-        ENDDO
+        ZGPP(JROF,MVVHV)=1.0_JPRB
       ENDDO
-      IF (LSOLV) THEN
-        DO JROF=1,NPROMA
-          ZGPP(JROF,MVVHV)=_ONE_
-        ENDDO
-      ENDIF
-      DO JF=1,IFIELD
-        DO JL=1,IEND
-          ZGPP(JL,NFLDPTP(JF))=ZFIELD(JSTGLO+JL-1,JF)
-        ENDDO
+    ENDIF
+    DO JF=1,IFIELD
+      DO JL=1,IEND
+        ZGPP(JL,NFLDPTP(JF))=ZFIELD(JSTGLO+JL-1,JF)
       ENDDO
+    ENDDO
 
 !*       6.5   READ AND MODIFY BUFFER - KFILE=6
 
-    ELSE
-      CALL SC2RDG(GPPBUF,IPCT,JSTGLO,IST,IEND,ZGPP)
-      DO JL=1,IEND
+  ELSE
+    CALL SC2RDG(GPPBUF,IPCT,JSTGLO,IST,IEND,ZGPP)
+    DO JL=1,IEND
 !       * VARSF : VFZ0F   g*surface roughness length
-        ZGPP(JL,MVFZ0F  ) = ZFIELD(JSTGLO+JL-1,MVFZ0F  -MVARSF+1)
+      ZGPP(JL,MVFZ0F  ) = ZFIELD(JSTGLO+JL-1,MVFZ0F  -MVARSF+1)
 !       * VARSF : VFALBF  albedo
-        ZGPP(JL,MVFALBF ) = ZFIELD(JSTGLO+JL-1,MVFALBF -MVARSF+1)
+      ZGPP(JL,MVFALBF ) = ZFIELD(JSTGLO+JL-1,MVFALBF -MVARSF+1)
 !       * VARSF : VFEMISF emissivity
-        ZGPP(JL,MVFEMISF) = ZFIELD(JSTGLO+JL-1,MVFEMISF-MVARSF+1)
+      ZGPP(JL,MVFEMISF) = ZFIELD(JSTGLO+JL-1,MVFEMISF-MVARSF+1)
 !       * VARSF : VFVEG   fraction of vegetation
-        ZGPP(JL,MVFVEG  ) = ZFIELD(JSTGLO+JL-1,MVFVEG  -MVARSF+1)
+      ZGPP(JL,MVFVEG  ) = ZFIELD(JSTGLO+JL-1,MVFVEG  -MVARSF+1)
 !       * VCLIV : VVRSMIN minimum surface resistance
-        ZGPP(JL,MVVRSMIN) = ZFIELD(JSTGLO+JL-1,MVVRSMIN-MVARSF+1)
+      ZGPP(JL,MVVRSMIN) = ZFIELD(JSTGLO+JL-1,MVVRSMIN-MVARSF+1)
 !       * VCLIV : VVLAI   leaf area index
-        ZGPP(JL,MVVLAI  ) = ZFIELD(JSTGLO+JL-1,MVVLAI  -MVARSF+1)
+      ZGPP(JL,MVVLAI  ) = ZFIELD(JSTGLO+JL-1,MVVLAI  -MVARSF+1)
 !       * VCLIV : VVZ0H   g*thermal roughness length
-        IF (NVCLIV >= 8)&
-         &ZGPP(JL,MVVZ0H) = ZFIELD(JSTGLO+JL-1,MVVZ0H  -MVARSF+1) 
+      IF (NVCLIV >= 8)&
+       & ZGPP(JL,MVVZ0H) = ZFIELD(JSTGLO+JL-1,MVVZ0H  -MVARSF+1)   
 !       * VCLIV : VVALV   albedo of vegetation
-        IF (NVCLIV >= 10)&
-         &ZGPP(JL,MVVALV) = ZFIELD(JSTGLO+JL-1,MVVALV  -MVARSF+1) 
-        IF (LO3ABC) THEN
-          ZGPP(JL,MVO3A) = ZFIELD(JSTGLO+JL-1,MVO3A -MVARSF+1)
-          ZGPP(JL,MVO3B) = ZFIELD(JSTGLO+JL-1,MVO3B -MVARSF+1)
-          ZGPP(JL,MVO3C) = ZFIELD(JSTGLO+JL-1,MVO3C -MVARSF+1)
-        ENDIF  
-      ENDDO
-    ENDIF
+      IF (NVCLIV >= 10)&
+       & ZGPP(JL,MVVALV) = ZFIELD(JSTGLO+JL-1,MVVALV  -MVARSF+1)   
+      IF (LO3ABC) THEN
+        ZGPP(JL,MVO3A) = ZFIELD(JSTGLO+JL-1,MVO3A -MVARSF+1)
+        ZGPP(JL,MVO3B) = ZFIELD(JSTGLO+JL-1,MVO3B -MVARSF+1)
+        ZGPP(JL,MVO3C) = ZFIELD(JSTGLO+JL-1,MVO3C -MVARSF+1)
+      ENDIF  
+    ENDDO
+  ENDIF
 
 !*       6.6   WRITE RECORD
 
-    CALL SC2WRG(GPPBUF,IPCT,JSTGLO,IST,IEND,ZGPP)
-  ENDDO
+  CALL SC2WRG(GPPBUF,IPCT,JSTGLO,IST,IEND,ZGPP)
+ENDDO
 !$OMP END PARALLEL DO
 CALL GSTATS(1408,1)
-
 
 !     ------------------------------------------------------------------
 !*       7.    GRID-POINT NORMS
@@ -450,5 +455,5 @@ ENDIF
 CALL GSTATS(26,1)
 
 !     ------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUGRIDF',1,ZHOOK_HANDLE)
 END SUBROUTINE SUGRIDF

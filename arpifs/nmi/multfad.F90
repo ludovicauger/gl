@@ -1,7 +1,7 @@
 SUBROUTINE MULTFAD(PVEC,PFP,PFQ,PROD,KM)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NCMAX
 
@@ -43,34 +43,32 @@ USE YOMDIM   , ONLY : NCMAX
 !     --------------
 !        ORIGINAL : 90-12-15
 !        LARS ISAKSEN : 95-06-06 Reordering of spectral arrays
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 #endif
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KM 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVEC(2*(NCMAX+1-KM)) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFP(KM:NCMAX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFQ(KM:NCMAX) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PROD(2*(NCMAX+1-KM)) 
+REAL(KIND=JPRB) ::  ZW1(2*(NCMAX+1-KM)),ZW2(2*(NCMAX+1-KM))
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KM
+INTEGER(KIND=JPIM) :: IJ, JJ, JN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
-REAL_B :: PVEC(2*(NCMAX+1-KM)),PFP(KM:NCMAX),PFQ(KM:NCMAX),&
-     &PROD(2*(NCMAX+1-KM))
-REAL_B ::  ZW1(2*(NCMAX+1-KM)),ZW2(2*(NCMAX+1-KM))
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IJ, JJ, JN
-
-
+IF (LHOOK) CALL DR_HOOK('MULTFAD',0,ZHOOK_HANDLE)
 DO JJ=1,2*(NCMAX+1-KM)
-  ZW1(JJ)=_ZERO_
-  ZW2(JJ)=_ZERO_
+  ZW1(JJ)=0.0_JPRB
+  ZW2(JJ)=0.0_JPRB
 ENDDO
 !     ------------------------------------------------------------------
 
 !*       3.    COPY FROM "SPECTRAL" TO "IMPLICIT NMI"
 !              ---------------------------------------
-
 
 IJ= 0
 
@@ -80,13 +78,13 @@ IF(KM /= 0) THEN
   DO JN=KM,NCMAX,2
     IJ=IJ+1
     ZW2(JN+1-KM) = ZW2(JN+1-KM) + PROD(IJ)
-    PROD(IJ) = _ZERO_
+    PROD(IJ) = 0.0_JPRB
   ENDDO
   IF(KM /= NCMAX) THEN
     DO JN=KM+1,NCMAX,2
       IJ=IJ+1
       ZW2(JN+1-KM) = ZW2(JN+1-KM) + PROD(IJ)
-      PROD(IJ) = _ZERO_
+      PROD(IJ) = 0.0_JPRB
     ENDDO
   ENDIF
 
@@ -95,13 +93,13 @@ IF(KM /= 0) THEN
   DO JN=KM,NCMAX,2
     IJ=IJ+1
     ZW2(NCMAX+1-KM+JN+1-KM) = ZW2(NCMAX+1-KM+JN+1-KM) + PROD(IJ)
-    PROD(IJ) = _ZERO_
+    PROD(IJ) = 0.0_JPRB
   ENDDO
   IF(KM /= NCMAX) THEN
     DO JN=KM+1,NCMAX,2
       IJ=IJ+1
       ZW2(NCMAX+1-KM+JN+1-KM) = ZW2(NCMAX+1-KM+JN+1-KM) + PROD(IJ)
-      PROD(IJ) = _ZERO_
+      PROD(IJ) = 0.0_JPRB
     ENDDO
   ENDIF
 ELSE
@@ -111,12 +109,12 @@ ELSE
   DO JN=0,NCMAX,2
     IJ=IJ+1
     ZW2(JN+1) = ZW2(JN+1) + PROD(IJ)
-    PROD(IJ) = _ZERO_
+    PROD(IJ) = 0.0_JPRB
   ENDDO
   DO JN=1,NCMAX,2
     IJ=IJ+1
     ZW2(JN+1) = ZW2(JN+1) + PROD(IJ)
-    PROD(IJ) = _ZERO_
+    PROD(IJ) = 0.0_JPRB
   ENDDO
 ENDIF
 
@@ -125,33 +123,31 @@ ENDIF
 !*       2.    MULTIPLY BY "F" = "PFP,PFQ"
 !              -------------------------
 
-
 !*    2.1  SPECIAL CASES "JN=0" AND "JN=ABS(KM)=NCMAX" :
-IF (KM == 0) ZW2(1) = _ZERO_
+IF (KM == 0) ZW2(1) = 0.0_JPRB
 IF (KM == NCMAX) THEN
-  ZW2(1) = _ZERO_
-  ZW2(2) = _ZERO_
+  ZW2(1) = 0.0_JPRB
+  ZW2(2) = 0.0_JPRB
 ENDIF
 
 !*    2.2  OTHER CASES "JN=NCMAX" :
 IF (KM == 0) THEN
   ZW1(NCMAX) = ZW1(NCMAX) + PFP(NCMAX) * ZW2(NCMAX+1)
-  ZW2(NCMAX+1) = _ZERO_
+  ZW2(NCMAX+1) = 0.0_JPRB
 ELSEIF (KM >= 1.AND.KM <= NCMAX-1) THEN
   ZW1(NCMAX-KM) = ZW1(NCMAX-KM)+ PFP(NCMAX) * ZW2(NCMAX+1-KM)
-  ZW2(NCMAX+1-KM) = _ZERO_
+  ZW2(NCMAX+1-KM) = 0.0_JPRB
   ZW1(2*(NCMAX+1-KM)-1) = ZW1(2*(NCMAX+1-KM)-1)&
-   &+ PFP(NCMAX) * ZW2(2*(NCMAX+1-KM))
-  ZW2(2*(NCMAX+1-KM)) = _ZERO_
+   & + PFP(NCMAX) * ZW2(2*(NCMAX+1-KM))  
+  ZW2(2*(NCMAX+1-KM)) = 0.0_JPRB
 ENDIF
-
 
 !*    2.3  CASES "KM=JN" OR "KM=-JN" :
 IF (KM >= 1.AND.KM <= NCMAX-1) THEN
   ZW1(2) = ZW1(2) + PFQ(KM) * ZW2(1)
-  ZW2(1) = _ZERO_
+  ZW2(1) = 0.0_JPRB
   ZW1(NCMAX+1-KM+2) = ZW1(NCMAX+1-KM+2)+ PFQ(KM) * ZW2(NCMAX-KM+2)
-  ZW2(NCMAX-KM+2) = _ZERO_
+  ZW2(NCMAX-KM+2) = 0.0_JPRB
 ENDIF
 
 !*    2.4  GENERAL CASE :
@@ -159,19 +155,19 @@ IF (KM == 0) THEN
   DO JN=1,NCMAX-1
     ZW1(JN) = ZW1(JN) + PFP(JN) * ZW2(JN+1)
     ZW1(JN+2)  = ZW1(JN+2) + PFQ(JN) * ZW2(JN+1)
-    ZW2(JN+1) = _ZERO_
+    ZW2(JN+1) = 0.0_JPRB
   ENDDO
 ELSE
   DO JN=KM+1,NCMAX-1
     ZW1(JN-KM) = ZW1(JN-KM) + PFP(JN) * ZW2(JN+1-KM)
     ZW1(JN+2-KM) = ZW1(JN+2-KM) + PFQ(JN) * ZW2(JN+1-KM)
-    ZW2(JN+1-KM) = _ZERO_
+    ZW2(JN+1-KM) = 0.0_JPRB
 
     ZW1(NCMAX+1-KM+JN+1-KM-1) = ZW1(NCMAX+1-KM+JN+1-KM-1)&
-     &+ PFP(JN) * ZW2(NCMAX+1-KM+JN+1-KM)
+     & + PFP(JN) * ZW2(NCMAX+1-KM+JN+1-KM)  
     ZW1(NCMAX+1-KM+JN+1-KM+1) = ZW1(NCMAX+1-KM+JN+1-KM+1)&
-     &+ PFQ(JN) * ZW2(NCMAX+1-KM+JN+1-KM)
-    ZW2(NCMAX+1-KM+JN+1-KM) = _ZERO_
+     & + PFQ(JN) * ZW2(NCMAX+1-KM+JN+1-KM)  
+    ZW2(NCMAX+1-KM+JN+1-KM) = 0.0_JPRB
   ENDDO
 ENDIF
 
@@ -179,7 +175,6 @@ ENDIF
 
 !*       1.    COPY FROM "IMPLICIT NMI" TO "SPECTRAL"
 !              ---------------------------------------
-
 
 IJ= 0
 
@@ -189,13 +184,13 @@ IF(KM /= 0) THEN
   DO JN=KM,NCMAX,2
     IJ=IJ+1
     PVEC(IJ) = PVEC(IJ) + ZW1(JN+1-KM)
-    ZW1(JN+1-KM) = _ZERO_
+    ZW1(JN+1-KM) = 0.0_JPRB
   ENDDO
   IF(KM /= NCMAX) THEN
     DO JN=KM+1,NCMAX,2
       IJ=IJ+1
       PVEC(IJ) = PVEC(IJ) + ZW1(JN+1-KM)
-      ZW1(JN+1-KM) = _ZERO_
+      ZW1(JN+1-KM) = 0.0_JPRB
     ENDDO
   ENDIF
 
@@ -204,13 +199,13 @@ IF(KM /= 0) THEN
   DO JN=KM,NCMAX,2
     IJ=IJ+1
     PVEC(IJ) = PVEC(IJ) + ZW1(NCMAX+1-KM+JN+1-KM)
-    ZW1(NCMAX+1-KM+JN+1-KM) = _ZERO_
+    ZW1(NCMAX+1-KM+JN+1-KM) = 0.0_JPRB
   ENDDO
   IF(KM /= NCMAX) THEN
     DO JN=KM+1,NCMAX,2
       IJ=IJ+1
       PVEC(IJ) = PVEC(IJ) + ZW1(NCMAX+1-KM+JN+1-KM)
-      ZW1(NCMAX+1-KM+JN+1-KM) = _ZERO_
+      ZW1(NCMAX+1-KM+JN+1-KM) = 0.0_JPRB
     ENDDO
   ENDIF
 ELSE
@@ -220,19 +215,17 @@ ELSE
   DO JN=0,NCMAX,2
     IJ=IJ+1
     PVEC(IJ) = PVEC(IJ) + ZW1(JN+1-KM)
-    ZW1(JN+1-KM) = _ZERO_
+    ZW1(JN+1-KM) = 0.0_JPRB
   ENDDO
   DO JN=1,NCMAX,2
     IJ=IJ+1
     PVEC(IJ) = PVEC(IJ) + ZW1(JN+1-KM)
-    ZW1(JN+1-KM) = _ZERO_
+    ZW1(JN+1-KM) = 0.0_JPRB
   ENDDO
 ENDIF
 
-
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('MULTFAD',1,ZHOOK_HANDLE)
 END SUBROUTINE MULTFAD
-
 

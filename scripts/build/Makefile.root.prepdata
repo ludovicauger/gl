@@ -1,0 +1,11 @@
+CCPATHIFS     := $(CCRD)/ifs
+CCPATHIFSAUX  := $(CCRD)/ifsaux
+CCPATHTRANS   := $(CCRD)/trans
+
+CCEXCLUDE     := odds
+
+VPATH         := $(CCPATHIFS)/module $(CCPATHIFSAUX)/module \
+$(CCPATHIFSAUX)/include $(CCPATHTRANS)/interface
+
+PRECOMVPATH = $(FMODROOT)/$(CYCLE)/ifsaux $(FMODROOT)/$(CYCLE)/ifs
+

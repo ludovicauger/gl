@@ -37,37 +37,34 @@ SUBROUTINE ADDPGRI(CDRECNM,KBLOCK,KDATA,KLEN)
 !     Modifications.
 !     --------------
 !        Original : 93-03-01
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMPGO   , ONLY : NPTCH    ,NPTIN    ,NPTIND   ,NLENNAM  ,&
-            &NLENIND  ,NLENINT  ,NLENCHA
+ & NLENIND  ,NLENINT  ,NLENCHA  
 USE YOMPGOM  , ONLY : CHAPG    ,NINDPG   ,NINTPG
-
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
+CHARACTER         ,INTENT(IN)    :: CDRECNM*(*) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KBLOCK 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDATA(KLEN) 
+INTEGER(KIND=JPIM) :: ILEN, IPTCHB, IPTCHE, J
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KBLOCK
-INTEGER_M :: KLEN
-
-
-CHARACTER CDRECNM*(*)
-INTEGER_M ::   KDATA(KLEN)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ILEN, IPTCHB, IPTCHE, J
-
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
-
 
 !*       1.  ADD RECORD NAME AND CORRESPONDING ENTRY IN INDEX.
 !            -------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('ADDPGRI',0,ZHOOK_HANDLE)
 IF(KBLOCK == 1) THEN
   IPTCHB=NPTCH
   IPTCHE=NPTCH+NLENNAM-1
@@ -93,7 +90,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-
 !*       2.  ADD DATA INTO INTEGER PART, UPDATE POINTER.
 !            -------------------------------------------
 
@@ -109,7 +105,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('ADDPGRI',1,ZHOOK_HANDLE)
 END SUBROUTINE ADDPGRI
-
 

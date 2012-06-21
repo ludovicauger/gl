@@ -45,38 +45,34 @@ SUBROUTINE SUCST(KULOUT,KDAT,KSSS,KPRINTLEV)
 !        Additions : 90-07-30 (J.-F. Geleyn)
 !                    91-11-15 (M. Deque)
 !                    96-08-12 M.Hamrud - Reduce printing
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RPI      ,RCLUM    ,RHPLA    ,RKBOL    ,&
-            &RNAVO    ,RDAY     ,REA      ,REPSM    ,RSIYEA   ,&
-            &RSIDAY   ,ROMEGA   ,RA       ,RG       ,R1SA     ,&
-            &RSIGMA   ,RI0      ,R        ,RMD      ,RMV      ,&
-            &RMO3     ,RD       ,RV       ,RCPD     ,RCPV     ,&
-            &RCVD     ,RCVV     ,RKAPPA   ,RETV     ,RCW      ,&
-            &RCS      ,RLVTT    ,RLSTT    ,RLVZER   ,RLSZER   ,&
-            &RLMLT    ,RTT      ,RATM     ,RDT      ,RESTT    ,&
-            &RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,&
-            &RGAMS    ,RALPD    ,RBETD    ,RGAMD
+ & RNAVO    ,RDAY     ,REA      ,REPSM    ,RSIYEA   ,&
+ & RSIDAY   ,ROMEGA   ,RA       ,RG       ,R1SA     ,&
+ & RSIGMA   ,RI0      ,R        ,RMD      ,RMV      ,&
+ & RMO3     ,RD       ,RV       ,RCPD     ,RCPV     ,&
+ & RCVD     ,RCVV     ,RKAPPA   ,RETV     ,RCW      ,&
+ & RCS      ,RLVTT    ,RLSTT    ,RLVZER   ,RLSZER   ,&
+ & RLMLT    ,RTT      ,RATM     ,RDT      ,RESTT    ,&
+ & RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,&
+ & RGAMS    ,RALPD    ,RBETD    ,RGAMD  
 USE YOMRIP   , ONLY : RTIMST   ,RTIMTR
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDAT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSSS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPRINTLEV 
+INTEGER(KIND=JPIM) :: IA, ID, IDAT, IM, ISSS, J
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KDAT
-INTEGER_M :: KPRINTLEV
-INTEGER_M :: KSSS
-INTEGER_M :: KULOUT
-
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IA, ID, IDAT, IM, ISSS, J
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZDE, ZET, ZJU, ZRS, ZRSREL, ZTETA, ZTI
-
+REAL(KIND=JPRB) :: ZDE, ZET, ZJU, ZRS, ZRSREL, ZTETA, ZTI
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fctast.h"
 #include "fcttrm.h"
@@ -86,8 +82,8 @@ REAL_B :: ZDE, ZET, ZJU, ZRS, ZRSREL, ZTETA, ZTI
 !*       1.    DEFINE FUNDAMENTAL CONSTANTS.
 !              -----------------------------
 
-
-RPI=_TWO_*ASIN(_ONE_)
+IF (LHOOK) CALL DR_HOOK('SUCST',0,ZHOOK_HANDLE)
+RPI=2.0_JPRB*ASIN(1.0_JPRB)
 RCLUM=299792458._JPRB
 RHPLA=6.6260755E-34_JPRB
 RKBOL=1.380658E-23_JPRB
@@ -102,9 +98,9 @@ RDAY=86400._JPRB
 REA=149597870000._JPRB
 REPSM=0.409093_JPRB
 
-RSIYEA=365.25_JPRB*RDAY*_TWO_*RPI/6.283076_JPRB
-RSIDAY=RDAY/(_ONE_+RDAY/RSIYEA)
-ROMEGA=_TWO_*RPI/RSIDAY
+RSIYEA=365.25_JPRB*RDAY*2.0_JPRB*RPI/6.283076_JPRB
+RSIDAY=RDAY/(1.0_JPRB+RDAY/RSIYEA)
+ROMEGA=2.0_JPRB*RPI/RSIDAY
 
 IDAT=KDAT
 ISSS=KSSS
@@ -128,14 +124,14 @@ ZRSREL=ZRS/REA
 
 RG=9.80665_JPRB
 RA=6371229._JPRB
-R1SA=REAL(_ONE_/REAL(RA,KIND(_ONE_)),KIND(R1SA))
+R1SA=REAL(1.0_JPRB/REAL(RA,KIND(1.0_JPRB)),KIND(R1SA))
 
 !     ------------------------------------------------------------------
 
 !*       4.    DEFINE RADIATION CONSTANTS.
 !              ---------------------------
 
-RSIGMA=_TWO_ * RPI**5 * RKBOL**4 /(15._JPRB* RCLUM**2 * RHPLA**3)
+RSIGMA=2.0_JPRB * RPI**5 * RKBOL**4 /(15._JPRB* RCLUM**2 * RHPLA**3)
 RI0=1370._JPRB
 
 !     ------------------------------------------------------------------
@@ -154,7 +150,7 @@ RCVD=RCPD-RD
 RCPV=4._JPRB *RV
 RCVV=RCPV-RV
 RKAPPA=RD/RCPD
-RETV=RV/RD-_ONE_
+RETV=RV/RD-1.0_JPRB
 
 !     ------------------------------------------------------------------
 
@@ -277,11 +273,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUCST',1,ZHOOK_HANDLE)
 END SUBROUTINE SUCST
-
-
-
-
-
 

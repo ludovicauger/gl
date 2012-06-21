@@ -1,6 +1,7 @@
 SUBROUTINE gather4poolmask(LDswapout)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE yomdb
 USE odb_module
@@ -28,45 +29,47 @@ TYPE g4p_t
   ! Entries# 2 + 3xnrows + (1..nrows)   :        Data set#4: body count per set#1 & set#2
   ! Entries# 2 + 4xnrows + (1..nrows)   :        Data set#5: max bodylen in set#1 & set#2
   ! Entries# 2 + 5xnrows + (1..nrows)   :        Data set#6: satinst (i.e. BUFR/WMO "sensor")
-  INTEGER_M, pointer :: packbuf(:) 
-  TYPE(g4p_t), pointer :: next
+INTEGER(KIND=JPIM), pointer :: packbuf(:) 
+TYPE(g4p_t), pointer :: next
 END TYPE g4p_t
 
 TYPE(g4p_t), pointer :: g4p, new, next
 
-INTEGER_M, parameter :: ioffset = 1
-INTEGER_M, parameter :: ilength = 2
-INTEGER_M :: iversion, info(2), iret
-INTEGER_M :: isensor, iobstype, icodetype, itslot, ibufrtype, isubtype, isatinst
-INTEGER_M :: locnlist, glbnlist, locrows, glbrows, j, jj, jjj, nrows
-INTEGER_M :: shared_info(ODBMP_nproc + 2), mkey(8)
-REAL_B :: zinfo(0)
-INTEGER_M, pointer :: send_buffer(:)
-logical avoid_copying
-INTEGER_M, allocatable :: recv_buffer(:)
-INTEGER_M :: send_buflen, recv_buflen
-INTEGER_M :: recv_count(ODBMP_nproc)
-INTEGER_M, allocatable :: mypools(:), poolno_refcount(:), empty_poolnos(:)
-INTEGER_M :: ihandle, jpool, nmypools, ipoolno, maxpools, ip, empty_poolnos_len
+INTEGER(KIND=JPIM), parameter :: ioffset = 1
+INTEGER(KIND=JPIM), parameter :: ilength = 2
+INTEGER(KIND=JPIM) :: iversion, info(2), iret
+INTEGER(KIND=JPIM) :: isensor, iobstype, icodetype, itslot, ibufrtype, isubtype, isatinst
+INTEGER(KIND=JPIM) :: locnlist, glbnlist, locrows, glbrows, j, jj, jjj, nrows
+INTEGER(KIND=JPIM) :: shared_info(ODBMP_nproc + 2), mkey(8)
+REAL(KIND=JPRB) :: zinfo(0)
+INTEGER(KIND=JPIM), pointer :: send_buffer(:)
+logical :: avoid_copying
+INTEGER(KIND=JPIM), allocatable :: recv_buffer(:)
+INTEGER(KIND=JPIM) :: send_buflen, recv_buflen
+INTEGER(KIND=JPIM) :: recv_count(ODBMP_nproc)
+INTEGER(KIND=JPIM), allocatable :: mypools(:), poolno_refcount(:), empty_poolnos(:)
+INTEGER(KIND=JPIM) :: ihandle, jpool, nmypools, ipoolno, maxpools, ip, empty_poolnos_len
 character(len=8), allocatable :: CLHDR(:)
-INTEGER_M, allocatable :: icache(:,:)
-INTEGER_M, parameter :: def_create_poolmask = 1 ! Changed from don't create=0 to create=1 on 5/3/2003/SS
-INTEGER_M do_create_poolmask
-INTEGER_M, allocatable :: numhdr(:), numbody(:) ! count information about # of hdr's & # of bodies
-INTEGER_M, allocatable :: maxbody(:) ! max bodylen
-INTEGER_M offset, jb, nrows_body, jset
-logical LL_create_poolmask
+INTEGER(KIND=JPIM), allocatable :: icache(:,:)
+INTEGER(KIND=JPIM), parameter :: def_create_poolmask = 1 ! Changed from don't create=0 to create=1 on 5/3/2003/SS
+INTEGER(KIND=JPIM) :: do_create_poolmask
+INTEGER(KIND=JPIM), allocatable :: numhdr(:), numbody(:) ! count information about # of hdr's & # of bodies
+INTEGER(KIND=JPIM), allocatable :: maxbody(:) ! max bodylen
+INTEGER(KIND=JPIM) :: offset, jb, nrows_body, jset
+logical :: LL_create_poolmask
 logical, allocatable :: LLmask(:)
 character(len=64) :: ENVNAME
 character(len=256) :: poolmask_file
 character(len=64) :: fmt
-INTEGER_M :: iu(2), iulen, ju
+INTEGER(KIND=JPIM) :: iu(2), iulen, ju
 
-INTEGER_M, parameter :: nhead = 2
-INTEGER_M, parameter :: nsets = 6
+INTEGER(KIND=JPIM), parameter :: nhead = 2
+INTEGER(KIND=JPIM), parameter :: nsets = 6
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 
+IF (LHOOK) CALL DR_HOOK('GATHER4POOLMASK',0,ZHOOK_HANDLE)
 ihandle = getactivedb()
 
 ENVNAME = 'ODB_'//trim(COPENDB(NACTIVEDB))//'_CREATE_POOLMASK'
@@ -75,9 +78,10 @@ LL_create_poolmask = (do_create_poolmask >= 1)
 
 if (.not.LL_create_poolmask) then
   if (ODBMP_myproc == 1) then
-     write(0,*)'***GATHER4POOLMASK: Poolmask will NOT created for db='//trim(COPENDB(NACTIVEDB))
-     write(0,*)'   To activate creation : export '//trim(ENVNAME)//'=1'
+    write(0,*)'***GATHER4POOLMASK: Poolmask will NOT created for db='//trim(COPENDB(NACTIVEDB))
+    write(0,*)'   To activate creation : export '//trim(ENVNAME)//'=1'
   endif
+  IF (LHOOK) CALL DR_HOOK('GATHER4POOLMASK',1,ZHOOK_HANDLE)
   return
 endif
 
@@ -91,11 +95,11 @@ if (poolmask_file /= ' ') then
     open(ju, file=trim(poolmask_file), status='unknown', err=99)
     rewind(ju)
     write(0,*)'***GATHER4POOLMASK: Poolmask-info for db='//&
-              trim(COPENDB(NACTIVEDB))// &
-              ' will be written to file='//trim(poolmask_file)
+     & trim(COPENDB(NACTIVEDB))// &
+     & ' will be written to file='//trim(poolmask_file) 
     iulen = iulen + 1
     iu(iulen) = ju
- 99 continue
+    99 continue
   endif
 endif
 
@@ -123,8 +127,8 @@ do jpool=1,nmypools
   iversion = 0
   iret = 0
   CALL getdb('GATHER4POOLMASK', iversion, iret, &
-             info, size(info), zinfo, size(zinfo), &
-             -1, -1, ipoolno, -1, -1, -1) !-- allocates MOBHDR & MOBODY
+   & info, size(info), zinfo, size(zinfo), &
+   & -1, -1, ipoolno, -1, -1, -1) !-- allocates MOBHDR & MOBODY 
 
   if (iret > 0) then
     nrows = NROWS_MOBHDR
@@ -156,8 +160,8 @@ do jpool=1,nmypools
       !                      4 digits in sensor  [0000..9999]
       !                  ca. 4 digits in codetype [0000..1023]
       new%packbuf(offset+j) = min(99,max(0,iobstype))  + &
-                        100 * min(9999,max(0,isensor)) + &
-                    1000000 * min(1023,max(0,icodetype))
+       & 100 * min(9999,max(0,isensor)) + &
+       & 1000000 * min(1023,max(0,icodetype)) 
     enddo
 
 !   #-- set#2
@@ -177,8 +181,8 @@ do jpool=1,nmypools
       !                      3 digits in subtype  [000..999]
       !                  ca. 4 digits in tslot    [0000..1023]
       new%packbuf(offset+j) =  min(999,max(0,ibufrtype)) + &
-                        1000 * min(999,max(0,isubtype))  + &
-                     1000000 * min(1023,max(0,itslot))
+       & 1000 * min(999,max(0,isubtype))  + &
+       & 1000000 * min(1023,max(0,itslot)) 
     enddo
 
 !   #-- Prepare for sets 3 .. 6
@@ -207,25 +211,25 @@ do jpool=1,nmypools
       isensor = MOBHDR(j, MDBSSIA)
 
       LLmask(1:nrows_body) = &
-       (MOBODY(1:nrows_body, MDB_TSLOT_AT_INDEX) == itslot)               .AND. &
-       (MOBODY(1:nrows_body, MDBOTP) == iobstype)                         .AND. &
-       (MOBODY(1:nrows_body, MDB_OBSCHAR_D_CODETYPE_AT_HDR) == icodetype) .AND. &
-       (MOBODY(1:nrows_body, MDBSSIA) == isensor)
+       & (MOBODY(1:nrows_body, MDB_TSLOT_AT_INDEX) == itslot)               .AND. &
+       & (MOBODY(1:nrows_body, MDBOTP) == iobstype)                         .AND. &
+       & (MOBODY(1:nrows_body, MDB_OBSCHAR_D_CODETYPE_AT_HDR) == icodetype) .AND. &
+       & (MOBODY(1:nrows_body, MDBSSIA) == isensor) 
 
       isubtype = MOBHDR(j, MDB_SUBTYPE_AT_HDR)
       ibufrtype = MOBHDR(j, MDB_BUFRTYPE_AT_HDR)
       isatinst = MOBHDR(j, MDB_SATINST_AT_HDR)
-      LLmask(1:nrows_body) = LLmask(1:nrows_body) .AND. & 
-        (MOBODY(1:nrows_body, MDB_SUBTYPE_AT_HDR)  == isubtype) .AND. &
-        (MOBODY(1:nrows_body, MDB_BUFRTYPE_AT_HDR) == ibufrtype).AND. &
-        (MOBODY(1:nrows_body, MDB_SATINST_AT_HDR) == isatinst)
+      LLmask(1:nrows_body) = LLmask(1:nrows_body) .AND.  &
+       & (MOBODY(1:nrows_body, MDB_SUBTYPE_AT_HDR)  == isubtype) .AND. &
+       & (MOBODY(1:nrows_body, MDB_BUFRTYPE_AT_HDR) == ibufrtype).AND. &
+       & (MOBODY(1:nrows_body, MDB_SATINST_AT_HDR) == isatinst) 
 
       numhdr(j)  = count(LLmask(1:nrows_body))
       numbody(j) = sum(MOBODY(1:nrows_body, MLNK_HDR2BODY(2)), &
-                       mask=LLmask(1:nrows_body))
+       & mask=LLmask(1:nrows_body)) 
       if (numbody(j) > 0) then
         maxbody(j) = my_maxval(MOBODY(1:nrows_body, MLNK_HDR2BODY(2)), &
-                               mask=LLmask(1:nrows_body))
+         & mask=LLmask(1:nrows_body)) 
         maxbody(j) = max(0,maxbody(j))
       else
         maxbody(j) = 0
@@ -274,11 +278,11 @@ do jpool=1,nmypools
     g4p => new
   else
     write(0,*)'***Warning in GATHER4POOLMASK: Pool#',ipoolno,&
-              ' on PE#',ODBMP_myproc,' is empty: iret=',iret
+     & ' on PE#',ODBMP_myproc,' is empty: iret=',iret 
   endif
 
   CALL putdb('GATHER4POOLMASK', iversion, iret, &
-             info, size(info), zinfo, size(zinfo))  !-- deallocates MOBHDR & MOBODY
+   & info, size(info), zinfo, size(zinfo))  !-- deallocates MOBHDR & MOBODY 
 
 !!  if (LDswapout) then
 !!    iret = ODB_swapout(ihandle, '@index', poolno=ipoolno, save=.TRUE.)
@@ -293,9 +297,9 @@ shared_info(ODBMP_myproc) = send_buflen
 shared_info(ODBMP_nproc + 1) = locrows
 shared_info(ODBMP_nproc + 2) = locnlist
 
-!
+
 !-- Fill in send buffer
-!
+
 
 avoid_copying = (locnlist == 1)
 
@@ -318,9 +322,9 @@ else
   nullify(g4p)
 endif
 
-!
+
 ! Message passing
-!
+
 
 CALL ODBMP_global('SUM', shared_info)
 
@@ -343,9 +347,9 @@ else
 endif
 nullify(send_buffer)
 
-!
+
 !-- Take data out from recv buffer and pass it to EVERY pool
-!
+
 
 do jpool=1,nmypools
   ipoolno = mypools(jpool)
@@ -409,7 +413,7 @@ do jpool=1,nmypools
 
   CALL keysort(iret, MOBSU(:, 1:), glbrows, multikey=mkey(1:jj))
 
- 100  continue
+  100  continue
 
   if (jpool == 1) then
     if (nmypools > 1) then
@@ -429,7 +433,7 @@ do jpool=1,nmypools
     do jjj=1,iulen
       ju = iu(jjj)
       write(ju,*)'=== Summary of observations and global poolmask for db='//&
-                 trim(COPENDB(NACTIVEDB))//' ==='
+       & trim(COPENDB(NACTIVEDB))//' ===' 
       CLHDR(MDB_TSLOT_AT_POOLMASK)      = '   TSLOT'
       CLHDR(MDB_OBSTYPE_AT_POOLMASK)    = ' OBSTYPE'
       CLHDR(MDB_CODETYPE_AT_POOLMASK)   = 'CODETYPE'
@@ -475,56 +479,56 @@ do jpool=1,nmypools
 
       if (glbrows > 0) then
         write(ju,'(1x,a,2i10)')'> Min & max pool number referred  :',&
-              minval(MOBSU(1:glbrows,MDB_POOLNO_AT_POOLMASK)), &
-              maxval(MOBSU(1:glbrows,MDB_POOLNO_AT_POOLMASK))
+         & minval(MOBSU(1:glbrows,MDB_POOLNO_AT_POOLMASK)), &
+         & maxval(MOBSU(1:glbrows,MDB_POOLNO_AT_POOLMASK)) 
       else
         write(ju,'(1x,a,2i10)')'> Min & max pool number referred  :',0,0
       endif
 
       write(ju,'(1x,a, i10)')'> Max. no. of pools in allocated  :',&
-              maxpools
+       & maxpools 
 
       if (empty_poolnos_len > 0) then
         write(ju,'(1x,a, i10)')'> No. of pools without obs. data  :',&
-              empty_poolnos_len
+         & empty_poolnos_len 
         write(ju,'(1x,a,10i5,:,/,(1x,10i5))')&
-                             '> List of empty pools             :',&
-              empty_poolnos(1:empty_poolnos_len)
+         & '> List of empty pools             :',&
+         & empty_poolnos(1:empty_poolnos_len) 
       endif
 
       if (glbrows > 0) then
         write(ju,'(1x,a,2i10)')'> Minimum and maximum time slot   :',&
-              minval(MOBSU(1:glbrows,MDB_TSLOT_AT_POOLMASK)), &
-              maxval(MOBSU(1:glbrows,MDB_TSLOT_AT_POOLMASK))
+         & minval(MOBSU(1:glbrows,MDB_TSLOT_AT_POOLMASK)), &
+         & maxval(MOBSU(1:glbrows,MDB_TSLOT_AT_POOLMASK)) 
       else
         write(ju,'(1x,a,2i10)')'> Minimum and maximum time slot   :',0,0
       endif
 
       if (glbrows > 0) then
         write(ju,'(1x,a,2i10)')'> Minimum and maximum hdr-count   :',&
-              minval(MOBSU(1:glbrows,MDB_HDR_COUNT_AT_POOLMASK)), &
-              maxval(MOBSU(1:glbrows,MDB_HDR_COUNT_AT_POOLMASK))
+         & minval(MOBSU(1:glbrows,MDB_HDR_COUNT_AT_POOLMASK)), &
+         & maxval(MOBSU(1:glbrows,MDB_HDR_COUNT_AT_POOLMASK)) 
       else
         write(ju,'(1x,a,2i10)')'> Minimum and maximum hdr-count   :',0,0
       endif
 
       if (glbrows > 0) then
         write(ju,'(1x,a,2i10)')'> Minimum and maximum body-count  :',&
-              minval(MOBSU(1:glbrows,MDB_BODY_COUNT_AT_POOLMASK)), &
-              maxval(MOBSU(1:glbrows,MDB_BODY_COUNT_AT_POOLMASK))
+         & minval(MOBSU(1:glbrows,MDB_BODY_COUNT_AT_POOLMASK)), &
+         & maxval(MOBSU(1:glbrows,MDB_BODY_COUNT_AT_POOLMASK)) 
       else
         write(ju,'(1x,a,2i10)')'> Minimum and maximum body-count  :',0,0
       endif
 
       write(ju,'(1x,a, i10)')'> Grand total no. of  hdr-entries :',&
-              sum(MOBSU(1:glbrows,MDB_HDR_COUNT_AT_POOLMASK))
+       & sum(MOBSU(1:glbrows,MDB_HDR_COUNT_AT_POOLMASK)) 
 
       write(ju,'(1x,a, i10)')'> Grand total no. of body-entries :',&
-              sum(MOBSU(1:glbrows,MDB_BODY_COUNT_AT_POOLMASK))
+       & sum(MOBSU(1:glbrows,MDB_BODY_COUNT_AT_POOLMASK)) 
 
       if (glbrows > 0) then
         write(ju,'(1x,a, i10)')'> Grand total maximum body-length :',&
-              maxval(MOBSU(1:glbrows,MDB_MAX_BODYLEN_AT_POOLMASK))
+         & maxval(MOBSU(1:glbrows,MDB_MAX_BODYLEN_AT_POOLMASK)) 
       else
         write(ju,'(1x,a, i10)')'> Grand total maximum body-length :',0
       endif
@@ -548,22 +552,22 @@ enddo
 if (allocated(icache)) deallocate(icache)
 if (allocated(recv_buffer)) deallocate(recv_buffer)
 
-!
+
 !-- Update LINKLEN in @desc (all pools in one go)
-!
+
 
 ipoolno = -1
 iversion = 1
 iret = 0
 CALL getdb('UPDATE_DESC', iversion, iret, &
-            info, 0, zinfo, 0, &
-            -1, -1, ipoolno, -1, -1, -1) !-- Get into MOBSU
+ & info, 0, zinfo, 0, &
+ & -1, -1, ipoolno, -1, -1, -1) !-- Get into MOBSU 
 
 MOBSU(1:NROWS_MOBSU,MLNK_DESC2POOLMASK(ioffset)) = 0
 MOBSU(1:NROWS_MOBSU,MLNK_DESC2POOLMASK(ilength)) = glbrows
 
 CALL putdb('UPDATE_DESC', iversion, iret, &
-           info, 0, zinfo, 0)
+ & info, 0, zinfo, 0) 
 
 !!iret = ODB_swapout(ihandle, '@desc', poolno=ipoolno, save=.TRUE.)
 
@@ -572,14 +576,17 @@ deallocate(poolno_refcount)
 deallocate(empty_poolnos)
 
 call helber('End GATHER4POOLMASK')
+IF (LHOOK) CALL DR_HOOK('GATHER4POOLMASK',1,ZHOOK_HANDLE)
 
 contains
 
 !-- 14/10/2002 by SS: maxval on IBM RS6K didn't sometimes work with mask-vector and iarr-length == 1
 FUNCTION my_maxval(iarr,mask) RESULT(ival)
-INTEGER_M, intent(in) :: iarr(:)
+INTEGER(KIND=JPIM), intent(in) :: iarr(:)
 logical, intent(in)   :: mask(:)
-INTEGER_M ival, jes
+INTEGER(KIND=JPIM) :: ival, jes
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MY_MAXVAL',0,ZHOOK_HANDLE)
 ival = 0
 ival = -huge(ival)
 do jes=1,size(iarr)
@@ -587,6 +594,7 @@ do jes=1,size(iarr)
     if (iarr(jes) > ival) ival = iarr(jes)
   endif
 enddo
+IF (LHOOK) CALL DR_HOOK('MY_MAXVAL',1,ZHOOK_HANDLE)
 end function my_maxval
 
 END SUBROUTINE gather4poolmask

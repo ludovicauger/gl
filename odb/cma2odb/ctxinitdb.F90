@@ -1,14 +1,15 @@
 SUBROUTINE ctxinitdb(cdname, cdretr, kversion, knmxupd)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE odbmp
 USE yomdb
 USE context, only : ctx, NMAXCTX, NMAXCTX_ALLOC, &
-  JPCASE_ROBHDR,  JPCASE_MOBHDR,  JPCASE_ROBODY, &
-  JPCASE_MOBODY,  JPCASE_SATHDR,  JPCASE_SATBODY, &
-  JPCASE_SATPRED, JPCASE_SATSLEV, JPCASE_SATMLEV, &
-  JPCASE_ROBSU,   JPCASE_MOBSU,   JPCASE_ROBDDR
+ & JPCASE_ROBHDR,  JPCASE_MOBHDR,  JPCASE_ROBODY, &
+ & JPCASE_MOBODY,  JPCASE_SATHDR,  JPCASE_SATBODY, &
+ & JPCASE_SATPRED, JPCASE_SATSLEV, JPCASE_SATMLEV, &
+ & JPCASE_ROBSU,   JPCASE_MOBSU,   JPCASE_ROBDDR 
 USE str, only : tolower, toupper
 USE odbshared , only : maxvarlen
 USE YOMCOCTP, only : NGTHRB, NGTHR1, NGTHR2, NSTRO3
@@ -18,7 +19,7 @@ USE yomct0, only : LSCREEN, NCONF
 USE yomvar, only : NUPTRA, LTOVSCV
 USE yomcma, only : NRESUPD
 USE stackdb, only : init_stack, size_stack, push_stack, pop_stack, &
-                    vecpush_stack
+ & vecpush_stack 
 USE YOMCT0B, ONLY : LECMWF
 
 implicit none
@@ -27,20 +28,20 @@ INTERFACE
 #include "abortdb.h"
 END INTERFACE
 character(len=*), intent(in) :: cdname, cdretr
-INTEGER_M, intent(in) :: kversion, knmxupd
+INTEGER(KIND=JPIM), intent(in) :: kversion, knmxupd
 
 TYPE nameid_t
-  SEQUENCE
-  CHARACTER(len=maxvarlen) :: name
-  INTEGER_M                :: id
-  INTEGER_M                :: version
-  character(len=maxvarlen) :: viewname
-  logical                  :: obsort_mask
+SEQUENCE
+CHARACTER(len=maxvarlen) :: name
+INTEGER(KIND=JPIM)                :: id
+INTEGER(KIND=JPIM)                :: version
+character(len=maxvarlen) :: viewname
+logical                  :: obsort_mask
 END TYPE nameid_t
 
-INTEGER_M, parameter :: imult = 100
+INTEGER(KIND=JPIM), parameter :: imult = 100
 
-INTEGER_M :: idctx, j, jj, jjssa
+INTEGER(KIND=JPIM) :: idctx, j, jj, jjssa
 
 TYPE(nameid_t) :: tables(28 + knmxupd)
 logical :: LLretr
@@ -50,19 +51,22 @@ logical :: LLminim, LLtraj
 
 character(len=*), parameter ::    obsort_ = 'OBSORT_'
 character(len=*), parameter ::    obsortca_ = 'OBSORTCA_'
-character(len=4) ssa_case(2)
-character(len=5) ssa_retr(2)
-logical ssa_putdb(size(ssa_retr))
+character(len=4) ::  ssa_case(2)
+character(len=5) ::  ssa_retr(2)
+logical :: ssa_putdb(size(ssa_retr))
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "inumtdef.h"
 
+IF (LHOOK) CALL DR_HOOK('CTXINITDB',0,ZHOOK_HANDLE)
 LLCCMA    = (cdname == 'CCMA')
 LLECMA    = (cdname == 'ECMA')
 LLECMASCR = (cdname == 'ECMASCR')
 
 if (.not. LLCCMA .and. &
-    .not. LLECMA .and. &
-    .not. LLECMASCR ) THEN
+   & .not. LLECMA .and. &
+   & .not. LLECMASCR ) THEN 
+  IF (LHOOK) CALL DR_HOOK('CTXINITDB',1,ZHOOK_HANDLE)
   return
 ENDIF
 
@@ -161,16 +165,16 @@ enddo
 
 if (ODBMP_myproc == 1) then
   write(0,*) ODBMP_myproc,' : "'//trim(cdname)//'" : '//&
-            'LSCREEN, LTOVSCV, NUPTRA, NRESUPD, NCONF, $nmxupd=',&
-             LSCREEN, LTOVSCV, NUPTRA, NRESUPD, NCONF, knmxupd
+   & 'LSCREEN, LTOVSCV, NUPTRA, NRESUPD, NCONF, $nmxupd=',&
+   & LSCREEN, LTOVSCV, NUPTRA, NRESUPD, NCONF, knmxupd 
 endif
 
 LLminim = (NCONF == 131)
 LLtraj  = (NCONF ==   1)
 
-!
+
 !== Initialize retrievals i.e. map them to view(s)
-!
+
 
 LLtranslator = (NUPTRA == -9999) ! Set to this number in odbtools.F90 to indicate a kind of translator
 LLssa        = (NUPTRA == -8888) ! Set to this number in control_ssa.F90 of SSA-vob to indicated SSA
@@ -838,7 +842,7 @@ if (LLtranslator .and. LLCCMA) then
     enddo
   enddo
 
-else if (LLtranslator .and. LLECMA) then
+ELSEIF (LLtranslator .and. LLECMA) then
   CALL next_context('MATCHUP_HDR')
   do it=1,inumt
 !!    ctx(idctx,it)%PEvar = '$pe'
@@ -979,7 +983,7 @@ if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
         ctx(idctx,it)%view(2)%ncase = JPCASE_MOBSU
         ctx(idctx,it)%view(1:2)%putdb = .FALSE.
       enddo
-    else if (tables(j)%name == 'DDRS') then
+    ELSEIF (tables(j)%name == 'DDRS') then
       CALL next_context(obsort_//trim(tables(j)%name), version=tables(j)%version)
       do it=1,inumt
         ctx(idctx,it)%replicate_PE = -1
@@ -1030,7 +1034,7 @@ if (LLtranslator .and. (LLECMA .or. LLECMASCR) .and. (.not.LECMWF)) then
         ctx(idctx,it)%view(2)%ncase = JPCASE_MOBSU
         ctx(idctx,it)%view(1:2)%putdb = .FALSE.
       enddo
-    else if (tables(j)%name == 'DDRS') then
+    ELSEIF (tables(j)%name == 'DDRS') then
       CALL next_context(obsortca_//tables(j)%name, version=tables(j)%version)
       do it=1,inumt
         ctx(idctx,it)%replicate_PE = -1
@@ -1091,16 +1095,18 @@ if ((LLdbifs).and.(.not.LECMWF)) then
   enddo
 endif
 
- 9999 continue
+9999 continue
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CTXINITDB',1,ZHOOK_HANDLE)
 
 CONTAINS
 
 SUBROUTINE init_views()
 !-- Initialize the retrieval view elements into reasonable defaults
 implicit none
-INTEGER_M jj
+INTEGER(KIND=JPIM) :: jj
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INIT_VIEWS',0,ZHOOK_HANDLE)
 do it=1,inumt
   allocate(ctx(idctx,it)%view(ctx(idctx,it)%numview))
   do jj=1,ctx(idctx,it)%numview
@@ -1144,16 +1150,19 @@ do it=1,inumt
     nullify(ctx(idctx,it)%view(jj)%saveidx%ncols)
     nullify(ctx(idctx,it)%view(jj)%saveidx%nstart_pos)
     nullify(ctx(idctx,it)%view(jj)%saveidx%indices)
- enddo
+  enddo
 enddo
+IF (LHOOK) CALL DR_HOOK('INIT_VIEWS',1,ZHOOK_HANDLE)
 END SUBROUTINE init_views
 
 SUBROUTINE next_context(retrieval, version, nviews)
 implicit none
 character(len=*), intent(in) :: retrieval
-INTEGER_M       , intent(in), OPTIONAL :: version, nviews
-INTEGER_M rc, iversion, icurctx
+INTEGER(KIND=JPIM)       , intent(in), OPTIONAL :: version, nviews
+INTEGER(KIND=JPIM) :: rc, iversion, icurctx
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+IF (LHOOK) CALL DR_HOOK('NEXT_CONTEXT',0,ZHOOK_HANDLE)
 if (present(version)) then
   iversion = version
 else
@@ -1172,13 +1181,14 @@ if (rc < 0 .OR. icurctx <= 0) then
   idctx = idctx + 1
 else
   idctx = icurctx ! re-use
+  IF (LHOOK) CALL DR_HOOK('NEXT_CONTEXT',1,ZHOOK_HANDLE)
   return
 endif
 
 if (idctx > NMAXCTX_ALLOC) then
   CALL abortdb('CTXINITDB', &
-               'Context id out of bounds for retr="'//trim(retrieval)// &
-               '". Allocated NMAXCTX in retcode.', NMAXCTX_ALLOC)
+   & 'Context id out of bounds for retr="'//trim(retrieval)// &
+   & '". Allocated NMAXCTX in retcode.', NMAXCTX_ALLOC) 
 endif
 
 !== Registration of the new context
@@ -1186,7 +1196,7 @@ endif
 CALL ctxreg(cdname, retrieval, iversion, idctx, rc)
 if (rc < 0) then
   CALL abortdb('CTXINITDB', &
-               'Registration failed for retr="'//trim(retrieval)//'"', rc)
+   & 'Registration failed for retr="'//trim(retrieval)//'"', rc) 
 endif
 
 do it=1,inumt
@@ -1201,42 +1211,45 @@ do it=1,inumt
   endif
   if (ctx(idctx,it)%numview > JPMAXSIMVIEWS) then
     CALL abortdb('CTXINITDB','Too many views for retrieval "'&
-                 //trim(retrieval)//'". Current maximum in return code.',&
-                 JPMAXSIMVIEWS)
+     & //trim(retrieval)//'". Current maximum in return code.',&
+     & JPMAXSIMVIEWS) 
   endif
 enddo
 
 CALL init_views()
 
 if (idctx > NMAXCTX) NMAXCTX = idctx
+IF (LHOOK) CALL DR_HOOK('NEXT_CONTEXT',1,ZHOOK_HANDLE)
 
 END SUBROUTINE next_context
 
 
 SUBROUTINE delayed_init()
-!
+
 !-- We need this routine to handle retrievals that depend on NUPTRA or LSCREEN etc.
 !   variables that were NOT initially set
-!
-implicit none
-INTEGER_M, save :: black_nviews(7)  = (/7,7,7,7,7,7,7/)
-INTEGER_M, save :: screen_nviews(3) = (/4,4,4/)
-INTEGER_M, save :: decis_nviews(4) = (/4,4,4,4/)
-INTEGER_M, save :: redun_nviews(7) = (/4,4,4,4,4,4,4/)
-INTEGER_M, save :: sufger_nviews(1) = (/4/)
-INTEGER_M, save :: thinn_nviews(7) = (/4,4,4,4,4,4,4/)
-INTEGER_M, save :: pre_thinn_nviews(7) = (/4,4,4,4,4,4,4/)
-INTEGER_M, save :: new_thinn_nviews(7) = (/2,2,2,2,2,2,2/)
-INTEGER_M, save :: post_thinn_nviews(7) = (/4,4,4,4,4,4,4/)
-INTEGER_M, save :: conventional_nviews(1) = (/4/)
-INTEGER_M, save :: satem_nviews(1) = (/5/)
-INTEGER_M, save :: satob_nviews(1) = (/5/)
-INTEGER_M, save :: ssmitrmm_nviews(1) = (/8/)
-INTEGER_M, save :: level1cgeos_nviews(1) = (/6/)
-INTEGER_M, save :: scat_nviews(1) = (/6/)
-INTEGER_M, save :: tovsrtovs_nviews(1) = (/9/)
-INTEGER_M, save :: ozone_nviews(1) = (/5/)
 
+implicit none
+INTEGER(KIND=JPIM), save :: black_nviews(7)  = (/7,7,7,7,7,7,7/)
+INTEGER(KIND=JPIM), save :: screen_nviews(3) = (/4,4,4/)
+INTEGER(KIND=JPIM), save :: decis_nviews(4) = (/4,4,4,4/)
+INTEGER(KIND=JPIM), save :: redun_nviews(7) = (/4,4,4,4,4,4,4/)
+INTEGER(KIND=JPIM), save :: sufger_nviews(1) = (/4/)
+INTEGER(KIND=JPIM), save :: thinn_nviews(7) = (/4,4,4,4,4,4,4/)
+INTEGER(KIND=JPIM), save :: pre_thinn_nviews(7) = (/4,4,4,4,4,4,4/)
+INTEGER(KIND=JPIM), save :: new_thinn_nviews(7) = (/2,2,2,2,2,2,2/)
+INTEGER(KIND=JPIM), save :: post_thinn_nviews(7) = (/4,4,4,4,4,4,4/)
+INTEGER(KIND=JPIM), save :: conventional_nviews(1) = (/4/)
+INTEGER(KIND=JPIM), save :: satem_nviews(1) = (/5/)
+INTEGER(KIND=JPIM), save :: satob_nviews(1) = (/5/)
+INTEGER(KIND=JPIM), save :: ssmitrmm_nviews(1) = (/8/)
+INTEGER(KIND=JPIM), save :: level1cgeos_nviews(1) = (/6/)
+INTEGER(KIND=JPIM), save :: scat_nviews(1) = (/6/)
+INTEGER(KIND=JPIM), save :: tovsrtovs_nviews(1) = (/9/)
+INTEGER(KIND=JPIM), save :: ozone_nviews(1) = (/5/)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('DELAYED_INIT',0,ZHOOK_HANDLE)
 if (ODBMP_myproc == 1) then
   write(0,*) ODBMP_myproc,': DELAYED_INIT() : "'//trim(cdretr)//'", version=',kversion
 endif
@@ -1271,7 +1284,7 @@ if (cdretr == 'COMTC') then
     enddo ! do it=1,inumt
   endif
 
-else if (cdretr == 'HOP' .or. cdretr == 'HOPTL' .or. cdretr == 'HOPAD') then
+ELSEIF (cdretr == 'HOP' .or. cdretr == 'HOPTL' .or. cdretr == 'HOPAD') then
 
   if (LLdbifs) then
     CALL next_context(cdretr, version=kversion, nviews=8) ! *** Note: kversion means NUPTRA
@@ -1289,7 +1302,7 @@ else if (cdretr == 'HOP' .or. cdretr == 'HOPTL' .or. cdretr == 'HOPAD') then
 
       if (LLminim) then
         write(ctx(idctx,it)%view(3)%name,'(a)') 'robody'
-      else if (LLtraj) then
+      ELSEIF (LLtraj) then
         write(ctx(idctx,it)%view(3)%name,'(a)') 'robody_traj'
       else
         ctx(idctx,it)%view(3)%name = '?robody?'   ! Will cause a blow-up
@@ -1317,7 +1330,7 @@ else if (cdretr == 'HOP' .or. cdretr == 'HOPTL' .or. cdretr == 'HOPAD') then
     enddo ! do it=1,inumt
   endif
 
-else if (cdretr == 'HRETR') then
+ELSEIF (cdretr == 'HRETR') then
 
   if (LLdbifs) then
     CALL next_context(cdretr, version=kversion, nviews=13) ! *** Note: kversion means NUPTRA
@@ -1367,7 +1380,7 @@ else if (cdretr == 'HRETR') then
   endif
 
 
-else if (cdretr == 'BLACK') then
+ELSEIF (cdretr == 'BLACK') then
 
 !== Retrievals for "BLACK" (only ECMA related [screening])
 
@@ -1393,17 +1406,17 @@ else if (cdretr == 'BLACK') then
         ctx(idctx,it)%view(4)%shared_index = 3      ! ..., but use/share data from view#3
 
 !       if (j == 1) then
-          ctx(idctx,it)%view(5)%name = 'black_atovs'
-          ctx(idctx,it)%view(6)%name = 'black_rtovs'
-          ctx(idctx,it)%view(7)%name = 'black_satob'
-          ctx(idctx,it)%view(5:7)%ncase = JPCASE_SATHDR
-          ctx(idctx,it)%view(5:7)%putdb = .FALSE.
+        ctx(idctx,it)%view(5)%name = 'black_atovs'
+        ctx(idctx,it)%view(6)%name = 'black_rtovs'
+        ctx(idctx,it)%view(7)%name = 'black_satob'
+        ctx(idctx,it)%view(5:7)%ncase = JPCASE_SATHDR
+        ctx(idctx,it)%view(5:7)%putdb = .FALSE.
 !       endif
       enddo !do it=1,inumt
     enddo
   endif
 
-else if (cdretr == 'SCREEN') then
+ELSEIF (cdretr == 'SCREEN') then
 
 !== Retrievals for "SCREEN" (only ECMA related [screening])
 
@@ -1431,7 +1444,7 @@ else if (cdretr == 'SCREEN') then
     enddo
   endif
 
-else if (cdretr == 'DECIS') then
+ELSEIF (cdretr == 'DECIS') then
 
 !== Retrievals for "DECIS" (only ECMA related [screening])
 
@@ -1463,7 +1476,7 @@ else if (cdretr == 'DECIS') then
     enddo
   endif
 
-else if (cdretr == 'REDUN') then
+ELSEIF (cdretr == 'REDUN') then
 
 !== Retrievals for "REDUN" (only ECMA related [screening])
 
@@ -1472,11 +1485,11 @@ else if (cdretr == 'REDUN') then
       CALL next_context('REDUN', version=j, nviews=redun_nviews(j))
       do it=1,inumt
         if (j == 1 .or. &
-           &j == 3 .or. &
-           &j == 4 .or. &
-           &j == 5 .or. &
-           &j == 6 .or. &
-           &j == 7       ) then
+           & j == 3 .or. &
+           & j == 4 .or. &
+           & j == 5 .or. &
+           & j == 6 .or. &
+           & j == 7       ) then 
           ctx(idctx,it)%replicate_PE = -1
         endif
         write(ctx(idctx,it)%view(1)%name,'(a,i1)') 'redun_robhdr_',j
@@ -1500,7 +1513,7 @@ else if (cdretr == 'REDUN') then
     enddo
   endif
 
-else if (cdretr == 'SUFGER') then
+ELSEIF (cdretr == 'SUFGER') then
 
 !== Retrievals for "SUFGER" (only ECMA related [screening])
 
@@ -1528,7 +1541,7 @@ else if (cdretr == 'SUFGER') then
     enddo
   endif
 
-else if (cdretr == 'THINN') then
+ELSEIF (cdretr == 'THINN') then
 
 !== Retrievals for "THINN" (only ECMA related [screening])
 
@@ -1559,7 +1572,7 @@ else if (cdretr == 'THINN') then
     enddo
   endif
 
-else if (cdretr == 'PRE_THINN') then
+ELSEIF (cdretr == 'PRE_THINN') then
 
 !== Retrievals for "PRE_THINN" (only ECMA related [screening])
 
@@ -1591,7 +1604,7 @@ else if (cdretr == 'PRE_THINN') then
     enddo
   endif
 
-else if (cdretr == 'NEW_THINN') then
+ELSEIF (cdretr == 'NEW_THINN') then
 
 !== Retrievals for "NEW_THINN" (only ECMA related [screening])
 
@@ -1622,7 +1635,7 @@ else if (cdretr == 'NEW_THINN') then
     enddo
   endif
 
-else if (cdretr == 'POST_THINN') then
+ELSEIF (cdretr == 'POST_THINN') then
 
 !== Retrievals for "POST_THINN" (only ECMA related [screening])
 
@@ -1653,7 +1666,7 @@ else if (cdretr == 'POST_THINN') then
     enddo
   endif
 
-else if (cdretr == 'REINI') then
+ELSEIF (cdretr == 'REINI') then
 
   if (LSCREEN .and. LLECMA) then
     CALL next_context('REINI', nviews=2)
@@ -1667,7 +1680,7 @@ else if (cdretr == 'REINI') then
     enddo ! do it=1,inumt
   endif
 
-else if (cdretr == 'UPDATE_DESC' .and. kversion == 2) then
+ELSEIF (cdretr == 'UPDATE_DESC' .and. kversion == 2) then
 
 !== Update modification times to @desc table upon CLOSEDB()-time
 
@@ -1677,7 +1690,7 @@ else if (cdretr == 'UPDATE_DESC' .and. kversion == 2) then
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
   enddo
 
-else if (cdretr == 'CONVENTIONAL') then
+ELSEIF (cdretr == 'CONVENTIONAL') then
 
 !== Retrievals for "CONVENTIONAL" (only ECMA related [screening])
 
@@ -1705,7 +1718,7 @@ else if (cdretr == 'CONVENTIONAL') then
     enddo
   endif
 
-else if (cdretr == 'SATEM') then
+ELSEIF (cdretr == 'SATEM') then
 
 !== Retrievals for "SATEM" (only ECMA related [screening])
 
@@ -1736,7 +1749,7 @@ else if (cdretr == 'SATEM') then
     enddo
   endif
 
-else if (cdretr == 'SATOB') then
+ELSEIF (cdretr == 'SATOB') then
 
 !== Retrievals for "SATOB" (only ECMA related [screening])
 
@@ -1767,7 +1780,7 @@ else if (cdretr == 'SATOB') then
     enddo
   endif
 
-else if (cdretr == 'SSMITRMM') then
+ELSEIF (cdretr == 'SSMITRMM') then
 
 !== Retrievals for "SSMITRMM" (only ECMA related [screening])
 
@@ -1806,7 +1819,7 @@ else if (cdretr == 'SSMITRMM') then
     enddo
   endif
 
-else if (cdretr == 'LEVEL1CGEOS') then
+ELSEIF (cdretr == 'LEVEL1CGEOS') then
 
 !== Retrievals for "LEVEL1CGEOS" (only ECMA related [screening])
 
@@ -1839,7 +1852,7 @@ else if (cdretr == 'LEVEL1CGEOS') then
     enddo
   endif
 
-else if (cdretr == 'SCAT') then
+ELSEIF (cdretr == 'SCAT') then
 
 !== Retrievals for "SCAT" (only ECMA related [screening])
 
@@ -1872,7 +1885,7 @@ else if (cdretr == 'SCAT') then
     enddo
   endif
 
-else if (cdretr == 'TOVSRTOVS') then
+ELSEIF (cdretr == 'TOVSRTOVS') then
 
 !== Retrievals for "TOVSRTOVS" (only ECMA related [screening])
 
@@ -1913,7 +1926,7 @@ else if (cdretr == 'TOVSRTOVS') then
     enddo
   endif
 
-else if (cdretr == 'OZONE') then
+ELSEIF (cdretr == 'OZONE') then
 
 !== Retrievals for "OZONE" (only ECMA related [screening])
 
@@ -1946,7 +1959,7 @@ else if (cdretr == 'OZONE') then
 
 !== cdretr METEO_FRANCE
 
-else if (cdretr == 'FCQ') then
+ELSEIF (cdretr == 'FCQ') then
   CALL next_context('FCQ',version=kversion, nviews=4)  
   do it=1,inumt
     write(ctx(idctx,it)%view(1)%name,'(a,i1)') 'fcq_robhdr_',kversion
@@ -1968,6 +1981,7 @@ else if (cdretr == 'FCQ') then
 !--else if (cdretr == 'xxx') then
 
 endif  
+IF (LHOOK) CALL DR_HOOK('DELAYED_INIT',1,ZHOOK_HANDLE)
 
 END SUBROUTINE delayed_init
 

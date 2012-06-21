@@ -8,14 +8,15 @@ SUBROUTINE CABIYO
 !   Mofif  :      LG            03/00, rms error for snow initialized 
 !--------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE QAPASS   , ONLY : JPNVS
 USE QAREF    , ONLY : REF_STAT
 USE QAETEO   , ONLY : ECTERO   ,ETEOST   ,ETEOHU
 USE YOMCST   , ONLY : RG
 USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
-                     &NTEMP    ,NPILOT
+ & NTEMP    ,NPILOT  
 
 #ifdef DOC
 !  But : initialisation des tableaux contenant les ecart-types
@@ -99,14 +100,12 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
 !--------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
-REAL_B ::  ZCOEF(5), ZEPST
+REAL(KIND=JPRB) ::  ZCOEF(5), ZEPST
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IJ, J1, JB, JH, JI
-
+INTEGER(KIND=JPIM) :: IJ, J1, JB, JH, JI
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "qastat.h"
 
@@ -114,6 +113,7 @@ INTEGER_M :: IJ, J1, JB, JH, JI
 !  - 1 -  Initialisation par defaut
 !         -------------------------
 
+IF (LHOOK) CALL DR_HOOK('CABIYO',0,ZHOOK_HANDLE)
 ECTERO = 9999.99_JPRB
 ETEOST = 9999.99_JPRB
 
@@ -132,7 +132,7 @@ ETEOST = 9999.99_JPRB
 !  -----
 ECTERO(NSYNOP,1,1,1) = 8.0_JPRB * RG
 ECTERO(NSYNOP,1,2,1) = 1.4_JPRB
-ECTERO(NSYNOP,1,3,1) = _TWO_
+ECTERO(NSYNOP,1,3,1) = 2.0_JPRB
 ECTERO(NSYNOP,1,4,1) = 0.10_JPRB
 ECTERO(NSYNOP,1,5,1) = 1.5_JPRB
 ECTERO(NSYNOP,1,6,1) = 5.0_JPRB
@@ -256,7 +256,7 @@ ECTERO(NTEMP,1,2,15)=1.6_JPRB
 ECTERO(NTEMP,1,2,16)=1.7_JPRB
 ECTERO(NTEMP,1,2,17)=1.8_JPRB
 ECTERO(NTEMP,1,2,18)=1.9_JPRB
-ECTERO(NTEMP,1,2,19)=_TWO_
+ECTERO(NTEMP,1,2,19)=2.0_JPRB
 
 !         Geopotentiel
 
@@ -299,7 +299,7 @@ DO JB = 1 , JPNVS-1
   DO JH = JB+1 , JPNVS
     IJ = IJ + 1
     ETEOST(IJ) = ZEPST * FSIGDZ(REF_STAT(JB,2),REF_STAT(JH,2),&
-               & LOG(REF_STAT(JB,1)),LOG(REF_STAT(JH,1)),REF_STAT(JH,6))
+     & LOG(REF_STAT(JB,1)),LOG(REF_STAT(JH,1)),REF_STAT(JH,6))  
   ENDDO
 ENDDO
 
@@ -316,5 +316,5 @@ ETEOST(6) = 16._JPRB * RG
 ETEOST(7) = 18._JPRB * RG
 
 !-----------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CABIYO',1,ZHOOK_HANDLE)
 END SUBROUTINE CABIYO

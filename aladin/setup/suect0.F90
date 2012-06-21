@@ -47,24 +47,27 @@ SUBROUTINE SUECT0(KULOUT)
 !        Modified : 02-03-22 M. Jerczynski: removal of NGRSP
 !        R. El Khatib : 01-08-07 Pruning options
 !        O.Spaniel    : 03-04-15 cleaning - syntax expression
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0   , ONLY : NCONF    ,LNHDYN
 USE YEMCT0   , ONLY : NLAM     ,NBICOU   ,NBICOT   ,NBICOQ   ,NBICOP   ,&
-           &NBICPD   ,NBICVD   ,NECRIPL  ,LQCPL    ,NECOAD   ,NECOTL   ,&
-           &LE0COTA  ,LEREADINI,JPLSGT   ,NFRLSG   ,NLSGTS   ,N1LSG    ,&
-           &RLSDX    ,NECRILSG ,LRDLSG
-
+ & NBICPD   ,NBICVD   ,NECRIPL  ,LQCPL    ,NECOAD   ,NECOTL   ,&
+ & LE0COTA  ,LEREADINI,JPLSGT   ,NFRLSG   ,NLSGTS   ,N1LSG    ,&
+ & RLSDX    ,NECRILSG ,LRDLSG  
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+INTEGER(KIND=JPIM) :: J
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KULOUT, J
-
+#include "abor1.intfb.h"
+#include "posnam.intfb.h"
 
 #include "nemct0.h"
 !      ----------------------------------------------------------------
@@ -72,7 +75,7 @@ INTEGER_M :: KULOUT, J
 !*       2.    SET DEFAULT VALUES.
 !              -------------------
 
-
+IF (LHOOK) CALL DR_HOOK('SUECT0',0,ZHOOK_HANDLE)
 NLAM=1
 NBICOU = 1
 NBICOT = 1
@@ -94,7 +97,7 @@ NECRILSG=0
 DO J=0,JPLSGT
   NLSGTS(J)=0
 ENDDO
-RLSDX=_ZERO_
+RLSDX=0.0_JPRB
 
 IF (LNHDYN) THEN
   NBICPD = 1
@@ -105,7 +108,6 @@ ENDIF
 !*       3.    Modifies default values.
 !              ------------------------
 
-
 CALL POSNAM(NULNAM,'NEMCT0')
 READ(NULNAM,NEMCT0)
 !      -----------------------------------------------------------
@@ -113,12 +115,11 @@ READ(NULNAM,NEMCT0)
 !*       4.    Print final values.
 !              -------------------
 
-
 WRITE(UNIT=KULOUT,FMT='('' COMMON YEMCT0 '')')
 WRITE(UNIT=KULOUT,FMT='('' NLAM   = '',I6)') NLAM
 WRITE(KULOUT,*) ' == COUPLING SWITCHES == '
 WRITE(KULOUT,*) ' NBICOU = ',NBICOU,' NBICOT = ',NBICOT,&
- &' NBICOQ = ',NBICOQ,' NBICOP = ',NBICOP
+ & ' NBICOQ = ',NBICOQ,' NBICOP = ',NBICOP  
 WRITE(KULOUT,*) ' NBICPD = ',NBICPD,' NBICVD = ',NBICVD,' LQCPL = ',LQCPL
 IF (NECRIPL /= 0.AND.NECRIPL /= 1.AND.NECRIPL /= 2) THEN
   WRITE(KULOUT,*) ' WRONG COUPLING OPTION ***NECRIPL***'
@@ -126,17 +127,17 @@ IF (NECRIPL /= 0.AND.NECRIPL /= 1.AND.NECRIPL /= 2) THEN
 ENDIF
 IF ((LQCPL).AND.NCONF == 701) THEN
   WRITE(KULOUT,*) 'LQCPL=.T. NOT PREPARED FOR NCONF=701'
-  CALL ABOR1
+  CALL ABOR1('SUECT0 : LQCPL=.T. NOT PREPARED FOR NCONF=701')
 ENDIF
 WRITE(UNIT=KULOUT,FMT='('' NECRIPL = '',I2)') NECRIPL
 WRITE(KULOUT,*) ' == COUPLING SWITCHES IN TL/AD MODELS == '
 WRITE(KULOUT,*) ' NECOAD = ',NECOAD,' NECOTL = ',NECOTL,&
- &' LE0COTA = ',LE0COTA
+ & ' LE0COTA = ',LE0COTA  
 WRITE(UNIT=KULOUT,FMT='('' NFRLSG = '',I2,'' N1LSG = '',I2)') NFRLSG,N1LSG
 WRITE(KULOUT,*) ' NLSGTS =  ',NLSGTS(0),(NLSGTS(J),J=1,ABS(NLSGTS(0)))
 WRITE(UNIT=KULOUT,FMT='('' LRDLSG = '',L2)') LRDLSG
 WRITE(UNIT=KULOUT,FMT='('' RLSDX  = '',E12.5,'' NECRILSG = '',I2)') RLSDX,NECRILSG
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUECT0',1,ZHOOK_HANDLE)
 END SUBROUTINE SUECT0

@@ -1,4 +1,4 @@
-SUBROUTINE READ_GRID_GRIB(cfile,kfld,pgrid)
+SUBROUTINE READ_GRID_GRIB(CD_CFILE,kfld,pgrid)
 
 !     Purpose.
 !     --------
@@ -11,14 +11,16 @@ SUBROUTINE READ_GRID_GRIB(cfile,kfld,pgrid)
 !     Modifications.
 !     --------------
 !       Original : 12-02-01
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 ! ----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0, ONLY : NPROC
 USE YOMLUN, ONLY : NULERR, nulout
 USE YOMMP , ONLY : MYPROC
-USE YOMDIM, ONLY : NPROMA, NGPBLKS, NFLEVG
+USE YOMDIM, ONLY : NPROMA, NGPBLKS
 USE YOMGEM, ONLY : NGPTOTG
 USE YOMMSC, ONLY : nintlen
 USE MPL_MODULE
@@ -27,27 +29,32 @@ USE GRIB_HEADER_DEF
 
 IMPLICIT NONE
 
-INTEGER_M,INTENT(IN) :: kfld
-REAL_B,INTENT(OUT) :: pgrid(nproma,kfld,ngpblks)
-CHARACTER(LEN=*), INTENT(IN) :: cfile
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLD 
+CHARACTER(LEN=*)  ,INTENT(IN)    :: CD_CFILE 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGRID(NPROMA,KFLD,NGPBLKS) 
+INTEGER(KIND=JPIM) :: ii,jb,jj,jf,ioproc,iunit,ierr,iword,ibyte,ilen
+REAL(KIND=JPRB) :: zbuf(nproma*ngpblks)
+REAL(KIND=JPRB),ALLOCATABLE :: zgrid(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: igrib(:)
+TYPE(grib_header) :: YL_GRIBH
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTEGER_M :: ii,jb,jj,jf,ioproc,iunit,ierr,iword,ibyte,ilen
-REAL_B :: zbuf(nproma*ngpblks)
-REAL_B,ALLOCATABLE :: zgrid(:)
-INTEGER_M, ALLOCATABLE :: igrib(:)
-TYPE(grib_header) :: gribh
+#include "abor1.intfb.h"
+#include "ircvgpf.intfb.h"
+#include "isndgpf.intfb.h"
 
 ! ----------------------------------------------------------------------
 
-WRITE(nulout,*)'READ_GRID_GRIB: reading file ',cfile
+IF (LHOOK) CALL DR_HOOK('READ_GRID_GRIB',0,ZHOOK_HANDLE)
+WRITE(nulout,*)'READ_GRID_GRIB: reading file ',CD_CFILE
 
 ioproc=1
 IF (MYPROC==ioproc) THEN
   ALLOCATE(zgrid(NGPTOTG))
   ALLOCATE(igrib(NGPTOTG))
-  CALL allocate_grib_header(gribh)
+  CALL allocate_grib_header(YL_GRIBH)
   IF (.NOT.LSYNCSTATS) CALL GSTATS(1754,0)
-  CALL PBOPEN(iunit,cfile,'r',ierr)
+  CALL PBOPEN(iunit,CD_CFILE,'r',ierr)
   IF (.NOT.LSYNCSTATS) CALL GSTATS(1754,1)
   IF(ierr /= 0) THEN
     WRITE(nulerr,*)'READ_GRID_GRIB: PBOPEN returned error code',ierr
@@ -56,7 +63,7 @@ IF (MYPROC==ioproc) THEN
 ENDIF
 
 DO jf=1,kfld
-  zbuf=_ZERO_
+  zbuf=0.0_JPRB
   IF (MYPROC==ioproc) THEN
     ibyte=nintlen*NGPTOTG
     IF (.NOT.LSYNCSTATS) CALL GSTATS(1755,0)
@@ -64,15 +71,15 @@ DO jf=1,kfld
     IF (.NOT.LSYNCSTATS) CALL GSTATS(1755,1)
     IF(ierr /= 0) THEN
       WRITE(nulerr,*)'READ_GRID_GRIB: PBGRIB returned error code',ierr
-      WRITE(nulerr,*)'READ_GRID_GRIB: file,jf,kfld=',cfile,jf,kfld
+      WRITE(nulerr,*)'READ_GRID_GRIB: file,jf,kfld=',CD_CFILE,jf,kfld
       CALL ABOR1('READ_GRID_GRIB: error in PBGRIB')
     ENDIF
 
     ilen = ilen/nintlen
     IF (.NOT.LSYNCSTATS) CALL GSTATS(1703,0)
-    CALL GRIBEX(gribh%nsec0,gribh%nsec1,gribh%nsec2gg, &
-              & gribh%rsec2,gribh%nsec3,gribh%rsec3,gribh%nsec4gg, &
-              & zgrid,NGPTOTG,igrib,ilen,iword,'D',ierr)
+    CALL GRIBEX(YL_GRIBH%nsec0,YL_GRIBH%nsec1,YL_GRIBH%nsec2gg, &
+     & YL_GRIBH%rsec2,YL_GRIBH%nsec3,YL_GRIBH%rsec3,YL_GRIBH%nsec4gg, &
+     & zgrid,NGPTOTG,igrib,ilen,iword,'D',ierr)  
     IF (ierr /= 0) THEN
       write(nulerr,*) 'READ_GRID_GRIB: GRIBEX returned error code ',ierr
       CALL ABOR1 ('READ_GRID_GRIB: error in GRIBEX')
@@ -111,8 +118,8 @@ IF (MYPROC==ioproc) THEN
     CALL ABOR1 ('READ_GRID_GRIB: error in PBCLOSE')
   ENDIF
   DEALLOCATE(zgrid)
-  CALL deallocate_grib_header(gribh)
+  CALL deallocate_grib_header(YL_GRIBH)
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('READ_GRID_GRIB',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_GRID_GRIB

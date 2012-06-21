@@ -6,7 +6,6 @@ FUNCTION MYSENDSET(KSETS,KMYSET,KSET)
 
 !     Purpose.
 !     --------
-!       
 
 !**   Interface.
 !     ----------
@@ -15,17 +14,11 @@ FUNCTION MYSENDSET(KSETS,KMYSET,KSET)
 !        Explicit arguments :  
 !        --------------------
 !                  input:   KSETS
-!                
-!                
-!                
-!                
 
 !        Implicit arguments :  NONE
 !        --------------------
 !     Method.
 !     -------
-
-!        
 
 !     Externals.
 !     ----------
@@ -42,23 +35,27 @@ FUNCTION MYSENDSET(KSETS,KMYSET,KSET)
 !     Modifications.
 !     --------------
 !        Original : 00-02-03
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 #endif
 
-#include "tsmbkind.h"
-
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
-INTEGER_M :: MYSENDSET
-INTEGER_M,INTENT(IN)  :: KSETS,KMYSET,KSET
+INTEGER(KIND=JPIM) :: MYSENDSET
+INTEGER(KIND=JPIM),INTENT(IN)  :: KSETS,KMYSET,KSET
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       1.    Check input argument for validity 
 !              ---------------------------------
 
+IF (LHOOK) CALL DR_HOOK('MYSENDSET',0,ZHOOK_HANDLE)
 IF(KSETS < 1 .OR. KMYSET > KSETS .OR. KSET > KSETS-1) THEN
 
   CALL ABOR1(' MYSENDSET: INVALID ARGUMENT ')
@@ -68,9 +65,9 @@ ELSE
 !*       2.    Compute output parameters
 !              -------------------------
 
-MYSENDSET = MOD(KMYSET+KSET-1,KSETS)+1
+  MYSENDSET = MOD(KMYSET+KSET-1,KSETS)+1
 
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('MYSENDSET',1,ZHOOK_HANDLE)
 END FUNCTION MYSENDSET

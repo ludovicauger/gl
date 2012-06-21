@@ -28,11 +28,12 @@ subroutine scaleae (pscale)
 !   --------------
 !      Original   96-03-28
 !      L. Isaksen 96-05-05  Adapted for Message Passing
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NPROMA
 USE YOMGEM   , ONLY : NGPTOT
@@ -44,13 +45,11 @@ USE YOMANEB  , ONLY : ANEBUF
 IMPLICIT NONE
 
 ! * DUMMY:
-REAL_B :: pscale
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSCALE 
+REAL(KIND=JPRB) :: zane(NPROMA,NOANEF)
 
-! * LOCAL REAL ARRAYS:
-REAL_B :: zane(NPROMA,NOANEF)
-
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: iendc, ipct, istc, jk, jkglo, jf
+INTEGER(KIND=JPIM) :: iendc, ipct, istc, jk, jkglo, jf
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "sc2rdg.h"
@@ -59,6 +58,7 @@ END INTERFACE
 
 !-----------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SCALEAE',0,ZHOOK_HANDLE)
 ipct=1
 do jkglo=1,NGPTOT,NPROMA
   istc=1
@@ -72,6 +72,5 @@ do jkglo=1,NGPTOT,NPROMA
   call SC2WRG (ANEBUF,ipct,jkglo,istc,iendc,zane)
 enddo
 
-
-return
+IF (LHOOK) CALL DR_HOOK('SCALEAE',1,ZHOOK_HANDLE)
 end

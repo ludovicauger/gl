@@ -5,17 +5,12 @@ SUBROUTINE SUELLO
 !     Purpose.
 !     --------
 
-
-
-
-
 !**   Interface.
 !     ----------
 !        *CALL* *SUELLO*
 
 !     Explicit arguments :  None
 !     --------------------
-
 
 !     Implicit arguments :
 !     --------------------
@@ -59,30 +54,31 @@ SUBROUTINE SUELLO
 !        C. Fischer:03-04-07 Modified dimensioning for nespzero (control_vector)
 !        C. Fischer:03-09-30 moved spa1 from suello to sualspa
 !        C. Moussy :03-10-15 removed NG3D3, NG2D3 
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NPRGPNS  ,LFPOS    ,LNHDYN   ,LRUBC
-USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,&
-            &NFLEVG   ,NPROMA   ,NMSMAX   ,NSMAX    ,&
-            &NSPEC2G
+USE YOMCT0   , ONLY :   LNHDYN   ,LRUBC
+USE YOMDIM   , ONLY :     &
+ & NFLEVG   ,NMSMAX   ,NSMAX    ,&
+ & NSPEC2G  
 USE YEMDIM   , ONLY : NSECPLG  ,NGALFU   ,NGALEF
 USE YEMDYN   , ONLY : SIEHEL   ,RDIVORE  ,RDIDIVE  ,RDITE    ,&
-            &RDIEGFL   ,RDIPDE   ,RDIVDE   ,RDISVE   ,RDISPE   ,&
-            &XKCOEF
+ & RDIEGFL   ,RDIPDE   ,RDIVDE   ,RDISVE   ,RDISPE   ,&
+ & XKCOEF  
 USE YEMLAP   , ONLY : NCPL2M   ,NCPL4M   ,&
-            &NCPLM    ,NCPL2N   ,NCPL4N   ,NCPLN    ,RLEPDIN  ,&
-            &RLEPINN  ,RLEPDIM  ,RLEPINM  ,NESM0    ,NESRN    ,&
-            &NESM0G   ,NPME     ,NPNE     ,MVALUE   ,NESPZERO
+ & NCPLM    ,NCPL2N   ,NCPL4N   ,NCPLN    ,RLEPDIN  ,&
+ & RLEPINN  ,RLEPDIM  ,RLEPINM  ,NESM0    ,NESRN    ,&
+ & NESM0G   ,NPME     ,NPNE     ,MVALUE   ,NESPZERO  
 USE YEMBICU  , ONLY : REPA     ,NFALFA   ,NEAL     ,NNAL     ,NMAL
 USE YOM_YGFL , ONLY : YGFL
 
 IMPLICIT NONE
 
-!        LOCAL INTEGER SCALARS
-INTEGER_M :: JL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
@@ -91,6 +87,7 @@ INTEGER_M :: JL
 
 !*       1.2   LAPLACE SPACE ARRAYS - YEMLAP.
 
+IF (LHOOK) CALL DR_HOOK('SUELLO',0,ZHOOK_HANDLE)
 ALLOCATE(NCPL2M  (0:NMSMAX))
 WRITE(NULOUT,9990) 'NCPL2M   ',SIZE(NCPL2M   ),SHAPE(NCPL2M   )
 ALLOCATE(NCPL4M  (0:NMSMAX))
@@ -125,7 +122,6 @@ ALLOCATE(NPNE   (0:NSMAX ))
 WRITE(NULOUT,9990) 'NPNE    ',SIZE(NPNE    ),SHAPE(NPNE    )
 ALLOCATE(MVALUE   (NSPEC2G))
 WRITE(NULOUT,9990) 'MVALUE    ',SIZE(MVALUE    ),SHAPE(MVALUE    )
-
 
 !*       1.5   DYNAMICS - YEMDYN
 
@@ -172,15 +168,12 @@ WRITE(NULOUT,9990) 'NMAL     ',SIZE(NMAL     ),SHAPE(NMAL     )
 ALLOCATE(REPA   (NGALEF))
 WRITE(NULOUT,9990) 'REPA     ',SIZE(REPA     ),SHAPE(REPA     )
 
-
 !     ------------------------------------------------------------------
 
 !*       2.    COMPUTES ABSOLUTE ADDRESS
 !              --------------------------
 
-
-
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUELLO',1,ZHOOK_HANDLE)
 END SUBROUTINE SUELLO

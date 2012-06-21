@@ -39,31 +39,26 @@ SUBROUTINE THINUP(KOBS,KVNO)
 
 !-----------------------------------------------------------------------
 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-#include "tsmbkind.h"
-
-USE YOMLUN   , ONLY : NULOUT
-USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC
 USE YOMANCS  , ONLY : RMDI
 USE YOMDB
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOBS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVNO 
+INTEGER(KIND=JPIM) :: IAFLA1, IAFLA2, IBFLA1, IBFLA2, IBLEVEN1,&
+ & IBLEVEN2, IEVEN11, &
+ & IEVEN12, IEVEN21, IEVEN22, IEVNO,  &
+ & IPODEV2, IPOINT1, IPOINT2, &
+ & ISTAT1, ISTAT2, JBREAK, JCAL  
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KOBS,KVNO
+REAL(KIND=JPRB) :: ZDZ, ZDZ1, ZDZ2, ZPPP1, ZPPP2, ZPPRL1, ZPPRL2
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IAFLA1, IAFLA2, IBFLA1, IBFLA2, IBLEVEN1,&
-             &IBLEVEN2, IEVEN11, &
-             &IEVEN12, IEVEN21, IEVEN22, IEVNO,  &
-             &IPODEV2, IPOINT1, IPOINT2, &
-             &ISTAT1, ISTAT2, JBREAK, JCAL
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZDZ, ZDZ1, ZDZ2, ZPPP1, ZPPP2, ZPPRL1, ZPPRL2
-
+#include "nchdeve2.intfb.h"
 
 #include "fcobs.h"
 
@@ -72,12 +67,12 @@ REAL_B :: ZDZ, ZDZ1, ZDZ2, ZPPP1, ZPPP2, ZPPRL1, ZPPRL2
 !*
 !-----------------------------------------------------------------------
 
-
 !        1.       BREAK UP REPORTED THICKNESS/PWC LAYERS
 !                 --------------------------------------
 
 !*          1.0   PRESET
 
+IF (LHOOK) CALL DR_HOOK('THINUP',0,ZHOOK_HANDLE)
 IPODEV2= MDBDEV2
 
 !*          1.1   LOOP OVER CMA REPORT
@@ -176,5 +171,5 @@ ENDDO BREAK_LOOP
 !        2.       RETURN
 !                 ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('THINUP',1,ZHOOK_HANDLE)
 END SUBROUTINE THINUP

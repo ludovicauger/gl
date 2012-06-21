@@ -1,26 +1,26 @@
 SUBROUTINE ref_time(iodate, iotime, reftime)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMSTDIN , ONLY : MIN_YEAR
 
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in)  :: iodate ! Date in format YYYYMMDD
-INTEGER_M, intent(in)  :: iotime ! Time in format HHMMSS
-INTEGER_M, intent(out) ::&
+INTEGER(KIND=JPIM), intent(in)  :: iodate ! Date in format YYYYMMDD
+INTEGER(KIND=JPIM), intent(in)  :: iotime ! Time in format HHMMSS
+INTEGER(KIND=JPIM), intent(out) ::&
      &reftime              ! Reference time since NREFYYYYMMDD in minutes
 
 
 ! === END OF INTERFACE BLOCK ===
-INTEGER_M, parameter :: NHOUPDAY =   24
-INTEGER_M, parameter :: NMINPHOU =   60
-INTEGER_M :: NREFYYYYMMDD
-INTEGER_M, save      :: NREFMINUTES   = -1
-INTEGER_M, save      :: prev_min_year = -1
-INTEGER_M :: HH, MM, SS, iret
-INTEGER_M ::  IYMD2CD
+INTEGER(KIND=JPIM), parameter :: NHOUPDAY =   24
+INTEGER(KIND=JPIM), parameter :: NMINPHOU =   60
+INTEGER(KIND=JPIM) :: NREFYYYYMMDD
+INTEGER(KIND=JPIM), save      :: NREFMINUTES   = -1
+INTEGER(KIND=JPIM), save      :: prev_min_year = -1
+INTEGER(KIND=JPIM) :: HH, MM, SS, iret
+INTEGER(KIND=JPIM) ::  IYMD2CD
 external IYMD2CD          ! ECLIB-routine
 
 HH = iotime/10000         ! Hours

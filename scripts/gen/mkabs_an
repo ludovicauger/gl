@@ -1,5 +1,5 @@
 :
-#mkabs_an             version:  20010604
+#mkabs_an             version:  20031105
 set  -euxv
 
 #=======================================================================
@@ -19,70 +19,6 @@ set  -euxv
 #=======================================================================
 set  +v
 
-libselect -r64
-
-#=======================================================================
-#   Fetch data selection, monthly monitoring and external specification
-#   blacklist files
-#=======================================================================
-
-if [[ ${BLACK_DS} = ops ]] ; then
-  get_ds_black  -d $BASETIME  -f $WDIR/bl_data_sel
-else
-  Ecp  -o  ec:${BLACK_DS}  $WDIR/bl_data_sel
-fi
-ln  -s $WDIR/bl_data_sel  bl_data_sel
-
-if [[ ${BLACK_MM} = ops ]] ; then
-  get_mm_black  -d $BASETIME  -f $WDIR/monthly_bl_mon_monit.b
-  ln  -s $WDIR/monthly_bl_mon_monit.b  monthly_bl_mon_monit.b
-else
-  Ecp  -o  ec:${BLACK_MM}  $DATA/an/monthly_bl_mon_monit.b
-  ln  -s $DATA/an/monthly_bl_mon_monit.b  monthly_bl_mon_monit.b
-fi
- 
-if [[ ${BLACK_EX} = ops ]] ; then
-  cp  $XDATA/${IFS_CYCLE}/an/external_bl_mon_monit.b  \
-                             external_bl_mon_monit.b
-else
-  Ecp  -o  ec:${BLACK_EX}  $DATA/an/external_bl_mon_monit.b
-  cp  $DATA/an/external_bl_mon_monit.b  external_bl_mon_monit.b
-fi
-
-#=======================================================================
-#   Generate blacklist C code
-#=======================================================================
-
-cat  >BLACKLIST.B  <<EOF
-#include "external_bl_mon_monit.b"
-#include "bl_data_sel"
-#include "monthly_bl_mon_monit.b"
-EOF
-#
-cat  external_bl_mon_monit.b
-cat  bl_data_sel
-cat  monthly_bl_mon_monit.b
-#
-date=$( echo $BASETIME | cut -c1-8 )
-hour=$( echo $BASETIME | cut -c9-10 )
-#
-if [[ $ARCH = sgimips ]] ; then
-  ccflags="-f\"-mips4\""
-else
-  ccflags=""
-fi
-
-blcomp -DANDATE=$date -DANTIME=${hour}0000 $ccflags -c BLACKLIST.B ||  {
-  set  +x
-  echo "*************************************"
-  echo "***                               ***"
-  echo "***    Invalid blacklist file     ***"
-  echo "***                               ***"
-  echo "*************************************"
-  set  -x
-  exit 1
-}
-
 #=======================================================================
 #   Compile code and make absolute binary
 #=======================================================================
@@ -93,49 +29,42 @@ else
   wavelib=""
 fi
 
+if [[ $STREAM = SCDA ]] ; then
+  bpath=$(dirname $BINS)/$STREAM/bin
+  CHECK_DIR $bpath
+else
+  bpath=$BINS
+fi
+
 if [[ $CLASS = od ]] ; then
-  mv ${BINS}/ifsMASTER ${BINS}/ifsMASTER.$BASETIME || :
+  mv $bpath/ifsMASTER $bpath/ifsMASTER.$BASETIME || :
 fi
 
 ar -xv $LIBS/libifs.a master.o
 
-if [[ $SCHOST = vpp5000 ]] ; then
-  $FRT -Wl,-m,-P -X9 -o ${BINS}/ifsMASTER master.o C_code.o \
-       -L$LIBS -lifs -ltrans ${wavelib} -lbl95 \
-               -lodbport -lodb -lCCMA -lECMA \
-               -lobsort -lobsproc \
-               -lsatrad -lssmicode -lifs -lifsaux -lifs -lodb \
-               -lec -lemos -lnag -llapack -lifsio -ldummy -lblas -lmpi \
-       -Wl,-dy -lmpvp -lssl2vp -llang0 -ldl \
-               -lodbdummy -lgen \
-       >${LOGS}/load.map.ifs
-elif [[ $ARCH = fujitsu ]] ; then
-  $FRT -Wl,-m,-P  -X9 -o ${BINS}/ifsMASTER master.o C_code.o \
-       -L$LIBS -lifs -ltrans ${wavelib} -lbl95 \
-               -lodbport -lodb -lCCMA -lECMA \
-               -lobsort -lobsproc \
-               -lsatrad -lssmicode -lifs -lifsaux -lifs -lodb \
-               -lec -lemos -lnag.MISSING_LAPACK_ROUTINES -llapack \
-               -lifsio -lmpi -ldummy -lblas \
-       -Wl,-dy /usr/lang/lib/libcvp.a \
-       -L/opt/tools/lib -lmp2.2.1x -lssl2vp -ldl \
-               -lodbdummy -lgen \
-       >${LOGS}/load.map.ifs
+if [[ $ARCH = @(ibm_power4|rs6000) ]] ; then
+  if [[ $ARCH = ibm_power4 ]] ; then
+    LDRFLG="-b64 -bbigtoc -bmaxstack:0x8000000000 -qsmp=omp"
+  else
+    LDRFLG="-bmaxdata:0x70000000 -qsmp=noauto"
+  fi
+  
+  $LD $LDRFLG -o $bpath/ifsMASTER master.o ${BINS}/C_code.o \
+      -L$LIBS -lifs -ltrans ${wavelib} -lbl95 \
+              -lodbport -lodb -lCCMA -lECMA \
+              -lobsort -lobsproc \
+              -lsatrad -lifs -lifsaux -lifs -lodb \
+              -L /usr/local/lib/mass -lmass -lmassvp4 \
+              -lec -lemos -lessl -lnag -llapack \
+              -lifsio -lmpi -ldummy -lblas -lodbdummy \
+      -bloadmap:${LOGS}/load.map.ifs.$STREAM \
+      -bmap:${LOGS}/load.map.ifs.$STREAM
 else
-  $FRT -o ${BINS}/ifsMASTER  master.o C_code.o -mips4 -Wl,-m \
-       -L$LIBS -lifs -ltrans ${wavelib} -lbl95 \
-               -lodbport -lodb -lCCMA -lECMA \
-               -lobsort -lobsproc \
-               -lsatrad -lssmicode -lifs -lifsaux -lifs -lodb \
-               -lec -lemos -lnag /cc/rd/lib/lapack.a -lifsio -lmpi \
-               -ldummy -lffio -lblas \
-               -lodbdummy -lgen -lfpe \
-       >${LOGS}/load.map.ifs
+  echo "unknown architecture $ARCH"
+  exit 1
 fi
 
-cat  ${LOGS}/load.map.ifs
- 
-rm  *.h *.c *.o *.b *.B bl_data_sel 
+cat  ${LOGS}/load.map.ifs*
 
 cd ${BINS}
 ls -ltr

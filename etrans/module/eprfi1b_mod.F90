@@ -2,7 +2,8 @@ MODULE EPRFI1B_MOD
 CONTAINS
 SUBROUTINE EPRFI1B(KM,PIA,PSPEC,KFIELDS,KFLDPTR)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE TPM_DIM
 USE TPM_DISTR
@@ -28,7 +29,6 @@ USE TPMALD_DISTR
 !                              PSPEC  - spectral array
 !                              KFIELDS  - number of fields
 
-
 !        Implicit arguments :  None.
 !        --------------------
 
@@ -49,27 +49,27 @@ USE TPMALD_DISTR
 !     Modifications.
 !     --------------
 !        Original : 00-02-01 From PRFI1B in IFS CY22R1
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-INTEGER_M,INTENT(IN)   :: KM,KFIELDS
-REAL_B   ,INTENT(IN)   :: PSPEC(:,:)
-REAL_B   ,INTENT(OUT)  :: PIA(:,:)
-INTEGER_M,INTENT(IN),OPTIONAL :: KFLDPTR(:)
+INTEGER(KIND=JPIM),INTENT(IN)   :: KM,KFIELDS
+REAL(KIND=JPRB)   ,INTENT(IN)   :: PSPEC(:,:)
+REAL(KIND=JPRB)   ,INTENT(OUT)  :: PIA(:,:)
+INTEGER(KIND=JPIM),INTENT(IN),OPTIONAL :: KFLDPTR(:)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: II, INM, IR, J, JFLD, ILCM, IOFF,IFLD
-
+INTEGER(KIND=JPIM) :: II, INM, IR, J, JFLD, ILCM, IOFF,IFLD
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1.    EXTRACT FIELDS FROM SPECTRAL ARRAYS.
 !              --------------------------------------------------
 
-
+IF (LHOOK) CALL DR_HOOK('EPRFI1B_MOD:EPRFI1B',0,ZHOOK_HANDLE)
 ILCM = DALD%NCPL2M(KM) 
 IOFF = DALD%NESM0(KM)
 
@@ -103,6 +103,7 @@ ELSE
   ENDDO
 
 ENDIF
+IF (LHOOK) CALL DR_HOOK('EPRFI1B_MOD:EPRFI1B',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 

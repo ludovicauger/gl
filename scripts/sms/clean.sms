@@ -23,6 +23,8 @@ METAPS / RDX
 # QSUB -lT 500
 # QSUB -lM 100Mb
 
+%include <step1.h>
+
 %include <config.h>
 %include <rcp.h>
 %include <trap.h>
@@ -32,40 +34,6 @@ inidate=`echo $BASETIME | cut -c 1-8`
 inihour=`echo $BASETIME | cut -c 9-10`
 exp_part=`echo %FAMILY% | cut -d"/" -f2`
 
-if [[ $exp_part != @(an|eps_sv|wam) ]] && [[ $ARCH = FUJITSU ]] ; then
-
-#=======================================================================
-#  Update archive-index
-#=======================================================================
-type=%ARCHTYPE%
-ens=""
-oce=""
-wav=""
-kindx=""
-
-  if [ -n "$GETLIB" ] || \
-     [ -n "$VIEW_IFS" ] || [ -n "$VIEW_WAM" ] ; then
-    kindx="-m"
-  fi
-
-  [ $FSFAMILY = "/mc" ] && ens="-e $EPSNENS"
-  [ $FSFAMILY = "/ocean" ] && oce="-o"
-  [ "$WAVE" = "yes" ] && wav="-w"
-#=======================================================================
-#                   Write current date in archiveindex
-#=======================================================================
-  if [ "$ARCHIVE_ALL" != "no" ] ; then
-    command="updarcindex -d $BASETIME -c $IFS_CYCLE -f $FCLENGTH -l $LEVELS -r $RESOL \
-             -x $EXPVER -u $OWNER -t $type $kindx $ens $oce $wav -a -h %SCHOST%"
-  else
-    command="updarcindex -d $BASETIME -c $IFS_CYCLE -f $FCLENGTH -l $LEVELS -r $RESOL \
-             -x $EXPVER -u $OWNER -t $type $kindx $ens $oce $wav -h %SCHOST%"
-  fi
-
-  lockfl_name=$XROOT/prepifs/lock_file_archindex
-  funlock -c "$command" -l $lockfl_name
-
-fi
 #=======================================================================
 # Delete contents of WDIR if possible
 #=======================================================================
@@ -112,43 +80,14 @@ if [[ -d $FDBDIR ]] ; then
 fi
 
 #=======================================================================
-# Submits job to delete experiment data base :
+# delete experiment data base :
 #=======================================================================
 if [ $exp_part != eps_sv ] && [ $exp_part != an ] && [ $exp_part != wam ] ; then
-set `date`
-tim=`echo $4 | cut -c 1-2`
-echo $tim
-if [ $tim -ge 00 -a $tim -le 08 ] ; then
-    deltim=\""today 17:00 "\"
-elif [ $tim -gt 08 -a $tim -le 12 ] ; then
-    deltim=\""today 20:00 "\"
-elif [ $tim -gt 12 -a $tim -le 16 ] ; then
-    deltim=\""tomorrow 08:00 "\"
-elif [ $tim -gt 16 -a $tim -le 24 ] ; then
-    deltim=\""tomorrow 15:00 "\"
-fi
-echo $deltim
-if [ $IFRF = yes ] || [ $SCHOST = vpp5000 ] || [ $SCHOST = vpp700 ] ; then
-  qs=""
-else
-  qs="# QSUB -a $deltim"
-fi
+  wr=`dirname $WDIR`
+  if [ "$wr" != "" ] ; then
+    /bin/rm -rf $wr
+  fi
 
-rqname=ddb_$EXPVER$BASETIME
-
-vp=vppqsub
-[ $ARCH = sgimips ] && vp=qsub
-
-$vp << EOF
-%include <qsub_admin.h>
-# QSUB -lt 300
-$qs
-#=================================================================
-#------------------------------------------------------------------
-#             Delete data base
-#             ----------------
-
-set -vx
 cd ${FDB_ROOT}
 str=oper
 
@@ -160,94 +99,101 @@ CLASS=${CLASS:-rd}
 if [[ $FDB_ROOT != NULL ]] ; then
   if [ $ARCHIVE_ALL = yes ] ; then
 
+    if [[ $ARCH = ibm_power4 ]] ; then
+
+      if [ $FSFAMILY = "/gfc" ] ; then
+        rmfdb -R $FDB_ROOT -c $CLASS -s oper -v ${EXPVER} -D ${inidate} -t fc -T ${inihour}00 -f 0
+        rmfdb -R $FDB_ROOT -c $CLASS -s wave -v ${EXPVER} -D ${inidate} -t fc -T ${inihour}00 -f 0
+      elif [ $FSFAMILY = "/sens" ] ; then
+	rmfdb -R $FDB_ROOT -c $CLASS -s sens -v ${EXPVER} -D ${inidate} -t sf -T ${inihour}00 -f 0
+      elif [ $FSFAMILY = "/mc" ] ; then
+        rmfdb -R $FDB_ROOT -c $CLASS -s enfo -v ${EXPVER} -D ${inidate} -t pf -N "*" -T ${inihour}00 -f 0
+        rmfdb -R $FDB_ROOT -c $CLASS -s waef -v ${EXPVER} -D ${inidate} -t pf -N "*" -T ${inihour}00 -f 0
+        rmfdb -R $FDB_ROOT -c $CLASS -s enfo -v ${EXPVER} -D ${inidate} -t cf -N 0 -T ${inihour}00 -f 0
+        rmfdb -R $FDB_ROOT -c $CLASS -s waef -v ${EXPVER} -D ${inidate} -t cf -N 0 -T ${inihour}00 -f 0
+      fi
+
+    else
+
     if [ $FSFAMILY = "/gfc" ] ; then
-      for name in ${FDB_ROOT}/$CLASS\${str}g${EXPVER}${inidate}/fc${inihour}*
+      for name in ${FDB_ROOT}/$CLASS${str}g${EXPVER}${inidate}/fc${inihour}*
       do 
-        /bin/rm -f \$name 
+        /bin/rm -f $name 
       done
 
-      for name in ${FDB_IROOT}/$CLASS\${str}g${EXPVER}${inidate}/fc${inihour}*.
+      for name in ${FDB_IROOT}/$CLASS${str}g${EXPVER}${inidate}/fc${inihour}*.
       do 
-        /bin/rm -f \$name 
+        /bin/rm -f $name 
       done
 
       if [ "$WAVE" = "yes" ] ; then 
         str=wave
-        for name in ${FDB_ROOT}/$CLASS\${str}g${EXPVER}${inidate}/fc${inihour}*
+        for name in ${FDB_ROOT}/$CLASS${str}g${EXPVER}${inidate}/fc${inihour}*
         do 
-          /bin/rm -f \$name 
+          /bin/rm -f $name 
         done
-        for name in ${FDB_IROOT}/$CLASS\${str}g${EXPVER}${inidate}/fc${inihour}*.
+        for name in ${FDB_IROOT}/$CLASS${str}g${EXPVER}${inidate}/fc${inihour}*.
         do 
-          /bin/rm -f \$name 
+          /bin/rm -f $name 
         done
       fi
     fi
 
     if [ $FSFAMILY = "/sens" ] ; then
       str="sens"
-      for name in ${FDB_ROOT}/$CLASS\${str}g${EXPVER}${inidate}/sf${inihour}*
+      for name in ${FDB_ROOT}/$CLASS${str}g${EXPVER}${inidate}/sf${inihour}*
       do 
-        /bin/rm -f \$name 
+        /bin/rm -f $name 
       done
 
-      for name in ${FDB_IROOT}/$CLASS\${str}g${EXPVER}${inidate}/sf${inihour}*.
+      for name in ${FDB_IROOT}/$CLASS${str}g${EXPVER}${inidate}/sf${inihour}*.
       do 
-        /bin/rm -f \$name 
+        /bin/rm -f $name 
       done
-    fi
-
-    if [ $FSFAMILY = "/an" ] ; then
-      for name in ${FDB_ROOT}/$CLASS\${str}g${EXPVER}????????/[a]*
-      do 
-        /bin/rm -f \$name 
-      done
-
-      for name in ${FDB_IROOT}/$CLASS\${str}g${EXPVER}????????/[a]*
-      do 
-        /bin/rm -f \$name 
-      done
-
-      if [ "$WAVE" = "yes" ] ; then 
-        str=wave
-        for name in ${FDB_ROOT}/$CLASS\${str}g${EXPVER}????????/[a]*
-        do 
-          /bin/rm -f \$name 
-        done
-        for name in ${FDB_IROOT}/$CLASS\${str}g${EXPVER}????????/[a]*
-        do 
-          /bin/rm -f \$name 
-        done
-      fi
     fi
 
     if [ $FSFAMILY = "/mc" ] ; then 
       str=enfo
-      for name in ${FDB_ROOT}/$CLASS\${str}g${EXPVER}${inidate}/+(p|c)f${inihour}*
+      for name in ${FDB_ROOT}/$CLASS${str}g${EXPVER}${inidate}/+(p|c)f${inihour}*
       do 
-        /bin/rm -f \$name 
+        /bin/rm -f $name 
       done
-      for name in ${FDB_IROOT}/$CLASS\${str}g${EXPVER}${inidate}/+(p|c)f${inihour}*.
+      for name in ${FDB_IROOT}/$CLASS${str}g${EXPVER}${inidate}/+(p|c)f${inihour}*.
       do 
-        /bin/rm -f \$name 
+        /bin/rm -f $name 
       done
 
       if [ "$WAVE" = "yes" ] ; then 
         str=waef
-        for name in ${FDB_ROOT}/$CLASS\${str}g${EXPVER}${inidate}/+(p|c)f${inihour}*
+        for name in ${FDB_ROOT}/$CLASS${str}g${EXPVER}${inidate}/+(p|c)f${inihour}*
         do 
-          /bin/rm -f \$name 
+          /bin/rm -f $name 
         done
-        for name in ${FDB_IROOT}/$CLASS\${str}g${EXPVER}${inidate}/+(p|c)f${inihour}*.
+        for name in ${FDB_IROOT}/$CLASS${str}g${EXPVER}${inidate}/+(p|c)f${inihour}*.
         do 
-          /bin/rm -f \$name 
+          /bin/rm -f $name 
         done
       fi
     fi
+  
+  fi
+
   fi
 fi
-EOF
 
+fi
+
+if [ %DELTA_DAY% -lt -1 ] ; then
+  xx=`echo $BASETIME | cut -c1-8`
+  /bin/rm -rf ${FDB_ROOT}/:${CLASS}????????${EXPVER}:${xx}*
+fi
+
+INIBY=${INIBY:-0}
+if [ $INIBY -ge 24 ] ; then
+  incr=$((-1*%DELTA_DAY%*24-INIBY))
+  xx=`newdate $BASETIME $incr | cut -c1-8`
+  /bin/rm -rf ${FDB_ROOT}/:${CLASS}????????${EXPVER}:${xx}*
 fi
 
 %include <endt.h>
+%include <step2.h>

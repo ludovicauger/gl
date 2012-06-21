@@ -1,6 +1,6 @@
 #if INT_VERSION == 4
 
-#define GEN_TYPE             INTEGER_M
+#define GEN_TYPE             INTEGER(KIND=JPIM)
 #define GEN_TOLSEARCH        ODB_itolsearch
 #define GEN_TOLSEARCH_NAME  'ODB_itolsearch'
 #define GEN_DUPL0            iduplchk0
@@ -16,7 +16,7 @@
 
 #elif REAL_VERSION == 8
 
-#define GEN_TYPE             REAL_B
+#define GEN_TYPE             REAL(KIND=JPRB)
 #define GEN_TOLSEARCH        ODB_dtolsearch
 #define GEN_TOLSEARCH_NAME  'ODB_dtolsearch'
 #define GEN_DUPL0            dduplchk0
@@ -44,18 +44,18 @@ FUNCTION GEN_DUPL0(&
     &RESULT(ndupl)
 
 implicit none
-INTEGER_M, intent(in)     :: nrows, ncols, npkcols
-INTEGER_M, intent(out)    :: dupl_with(:)
+INTEGER(KIND=JPIM), intent(in)     :: nrows, ncols, npkcols
+INTEGER(KIND=JPIM), intent(out)    :: dupl_with(:)
 GEN_TYPE, intent(in)      :: a(:,:)
-INTEGER_M,  intent(in)    :: colidx(npkcols)
-INTEGER_M,intent(in),optional :: idx(:)
+INTEGER(KIND=JPIM),  intent(in)    :: colidx(npkcols)
+INTEGER(KIND=JPIM),intent(in),optional :: idx(:)
 
-INTEGER_M :: cnt(nrows), info(5 + npkcols)
-INTEGER_M :: ndupl, kpkcols
-INTEGER_M :: i, j, jj, kk, nldx, itag, ihash
-INTEGER_M :: is_unique, n
+INTEGER(KIND=JPIM) :: cnt(nrows), info(5 + npkcols)
+INTEGER(KIND=JPIM) :: ndupl, kpkcols
+INTEGER(KIND=JPIM) :: i, j, jj, kk, nldx, itag, ihash
+INTEGER(KIND=JPIM) :: is_unique, n
 GEN_TYPE, allocatable :: x(:,:)
-INTEGER_M , allocatable :: hash(:)
+INTEGER(KIND=JPIM) , allocatable :: hash(:)
 
 ndupl = 0
 dupl_with(:) = 0
@@ -157,10 +157,10 @@ FUNCTION GEN_TOLSEARCH(&
     &RESULT(loc)
 implicit none
 
-INTEGER_M, intent(in)  :: ksta, kend
+INTEGER(KIND=JPIM), intent(in)  :: ksta, kend
 GEN_TYPE, intent(in) :: tol, v(:)
-INTEGER_M, intent(in), OPTIONAL :: idx(:)
-INTEGER_M :: n, k, low, high, loc
+INTEGER(KIND=JPIM), intent(in), OPTIONAL :: idx(:)
+INTEGER(KIND=JPIM) :: n, k, low, high, loc
 GEN_TYPE refval, value, delta, ztol
 
 n = size(v)
@@ -209,19 +209,19 @@ FUNCTION GEN_DUPL(&
     &RESULT(ndupl)
 USE odbshared, only : db_trace
 implicit none
-INTEGER_M, intent(in)     :: nrows, ncols, npkcols
-INTEGER_M, intent(out)    :: dupl_with(:)
+INTEGER(KIND=JPIM), intent(in)     :: nrows, ncols, npkcols
+INTEGER(KIND=JPIM), intent(out)    :: dupl_with(:)
 GEN_TYPE, intent(inout) :: a(:,:)  ! Not actually updated (indexed sort)
-INTEGER_M,  intent(in)    :: colidx(npkcols)
+INTEGER(KIND=JPIM),  intent(in)    :: colidx(npkcols)
 GEN_TYPE, intent(in)    :: tol(npkcols)
-INTEGER_M,intent(in),optional :: idx(:)
+INTEGER(KIND=JPIM),intent(in),optional :: idx(:)
 
-INTEGER_M :: cnt(nrows), info(5 + npkcols), index(nrows)
-INTEGER_M :: icnt, iloc, inc, maxsweep, n, nra
-INTEGER_M :: ndupl, kpkcols, isweep, rc, nhigh
-INTEGER_M :: i,j,k,ii,jj,kk,iend,iii,jjarr(1)
+INTEGER(KIND=JPIM) :: cnt(nrows), info(5 + npkcols), index(nrows)
+INTEGER(KIND=JPIM) :: icnt, iloc, inc, maxsweep, n, nra
+INTEGER(KIND=JPIM) :: ndupl, kpkcols, isweep, rc, nhigh
+INTEGER(KIND=JPIM) :: i,j,k,ii,jj,kk,iend,iii,jjarr(1)
 GEN_TYPE, allocatable :: atemp(:,:)
-INTEGER_M, allocatable :: mkeys(:)
+INTEGER(KIND=JPIM), allocatable :: mkeys(:)
 GEN_TYPE toler
 logical zerotol
 
@@ -438,13 +438,13 @@ FUNCTION GEN_GROUP(&
     &idx, off, cnt, grplist) RESULT(ngrp)
 implicit none
 GEN_TYPE, intent(in) :: a(:)
-INTEGER_M, intent(in) , optional :: idx(:)
-INTEGER_M, intent(out), optional :: off(:), cnt(:)
+INTEGER(KIND=JPIM), intent(in) , optional :: idx(:)
+INTEGER(KIND=JPIM), intent(out), optional :: off(:), cnt(:)
 GEN_TYPE,intent(out), optional :: grplist(:)
-INTEGER_M :: j, jj, n, k, nminsz, iret
-INTEGER_M, allocatable :: nidx(:)
+INTEGER(KIND=JPIM) :: j, jj, n, k, nminsz, iret
+INTEGER(KIND=JPIM), allocatable :: nidx(:)
 GEN_TYPE refval
-INTEGER_M ngrp
+INTEGER(KIND=JPIM) ngrp
 
 ngrp = 0
 n = size(a)
@@ -527,16 +527,16 @@ FUNCTION GEN_AGGR(&
 
 implicit none
 CHARACTER(len=*), intent(in) :: oper
-INTEGER_M, intent(in) :: nrows, target
+INTEGER(KIND=JPIM), intent(in) :: nrows, target
 GEN_TYPE, intent(inout) :: a(:,:)  ! Not actually updated
-INTEGER_M, intent(in) , optional :: group_by(:), idx(:)
+INTEGER(KIND=JPIM), intent(in) , optional :: group_by(:), idx(:)
 GEN_TYPE,intent(out), optional :: grplist(:,:)
-REAL_B,  intent(out), optional :: result(:)
-INTEGER_M, allocatable :: nidx(:)
-INTEGER_M n, ngrp, ncols, rc, j, nkeys, i, i1, ndupl
+REAL(KIND=JPRB),  intent(out), optional :: result(:)
+INTEGER(KIND=JPIM), allocatable :: nidx(:)
+INTEGER(KIND=JPIM) n, ngrp, ncols, rc, j, nkeys, i, i1, ndupl
 logical LL_count, LL_sum, LL_avg, LL_max, LL_min
 logical LL_absmax, LL_absmin
-INTEGER_M, allocatable :: off(:), cnt(:), mkeys(:), dupl_with(:)
+INTEGER(KIND=JPIM), allocatable :: off(:), cnt(:), mkeys(:), dupl_with(:)
 
 
 ngrp = 0

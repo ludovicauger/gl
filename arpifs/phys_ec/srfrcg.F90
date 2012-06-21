@@ -1,8 +1,8 @@
 SUBROUTINE SRFRCG(&
-  &KIDIA  , KFDIA  , KLON     , KLEVS ,&
-  &LDLAND , LDSICE ,&
-  &PTSAM1M, PCVL   , PCVH     ,&
-  &PCTSA)
+ & KIDIA  , KFDIA  , KLON     , KLEVS ,&
+ & LDLAND , LDSICE ,&
+ & PTSAM1M, PCVL   , PCVH     ,&
+ & PCTSA)  
 
 !**** *SRFT* - COMPUTES SOIL VOLUMETRIC HEAT CAPACITY.
 
@@ -21,7 +21,6 @@ SUBROUTINE SRFRCG(&
 !     ----------
 
 !          *SRFRCG* IS CALLED FROM *SRFT* AND DIAGNOSTIC (DDH) ROUTINES.
-
 
 !     PARAMETER   DESCRIPTION                                    UNITS
 !     ---------   -----------                                    -----
@@ -44,11 +43,9 @@ SUBROUTINE SRFRCG(&
 !    *PCVL*       LOW VEGETATION COVER  (CORRECTED)              (0-1)
 !    *PCVH*       HIGH VEGETATION COVER (CORRECTED)              (0-1)
 
-
 !     OUTPUT PARAMETERS:
 
 !    *PCTSA*      VOLUMETRIC HEAT CAPACITY                      J/K/M**3
-
 
 !     METHOD.
 !     -------
@@ -66,59 +63,51 @@ SUBROUTINE SRFRCG(&
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RLMLT
 USE YOETHF   , ONLY : RHOH2O
 USE YOESOIL  , ONLY : RRCSOIL  ,RWCAP    ,RGH2O    ,RTF1     ,&
-            &RTF2     ,RTF3     ,RTF4     ,RRCSICE  ,RDAT     ,RDAW
-
+ & RTF2     ,RTF3     ,RTF4     ,RRCSICE  ,RDAT     ,RDAW  
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KLEVS
-INTEGER_M :: KLON
-
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+LOGICAL           ,INTENT(IN)    :: LDLAND(KLON) 
+LOGICAL           ,INTENT(IN)    :: LDSICE(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSAM1M(KLON,KLEVS) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVL(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCTSA(KLON,KLEVS) 
 !*         0.1    DECLARATION OF GLOBAL VARIABLES.
 !                 ----------- -- ------ ----------
 
+REAL(KIND=JPRB) :: ZDFDT(KLON,KLEVS)
 
-LOGICAL LDLAND(KLON),LDSICE(KLON)
-REAL_B :: PTSAM1M(KLON,KLEVS)
-REAL_B :: PCVL(KLON),PCVH(KLON)
-REAL_B :: PCTSA(KLON,KLEVS)
+INTEGER(KIND=JPIM) :: JK, JL
 
-REAL_B :: ZDFDT(KLON,KLEVS)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JK, JL
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZD1, ZD2, ZD3, ZD4, ZGICE, ZRCSICE, ZSNOWI, ZWA
-
+REAL(KIND=JPRB) :: ZD1, ZD2, ZD3, ZD4, ZGICE, ZRCSICE, ZSNOWI, ZWA
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*         1.    SET UP SOME CONSTANTS.
 !                --- -- ---- ----------
 
-
 !*               PHYSICAL CONSTANTS.
 !                -------- ----------
 
+IF (LHOOK) CALL DR_HOOK('SRFRCG',0,ZHOOK_HANDLE)
 ZD1=RDAT(1)
 ZD2=RDAT(2)
 ZD3=RDAT(3)
 ZD4=RDAT(4)
-ZGICE=_HALF_*RGH2O
-ZSNOWI=_ONE_/ZD1
+ZGICE=0.5_JPRB*RGH2O
+ZSNOWI=1.0_JPRB/ZD1
 ZRCSICE=RRCSICE
 
 !     ------------------------------------------------------------------
@@ -129,7 +118,6 @@ ZRCSICE=RRCSICE
 !          CONTRIBUTION TO APPARENT HEAT CAPACITY, TAKING INTO ACCOUNT
 !          FREEZING/MELTING OF SOIL WATER.
 
-
 DO JK=1,KLEVS
   DO JL=KIDIA,KFDIA
     IF (LDLAND(JL)) THEN
@@ -138,9 +126,9 @@ DO JK=1,KLEVS
 !           ROUTINE SRFENE
 
       IF(PTSAM1M(JL,JK) < RTF1.AND.PTSAM1M(JL,JK) > RTF2) THEN
-        ZDFDT(JL,JK)=-_HALF_*RTF4*COS(RTF4*(PTSAM1M(JL,JK)-RTF3))
+        ZDFDT(JL,JK)=-0.5_JPRB*RTF4*COS(RTF4*(PTSAM1M(JL,JK)-RTF3))
       ELSE
-        ZDFDT(JL,JK)=_ZERO_
+        ZDFDT(JL,JK)=0.0_JPRB
       ENDIF
     ENDIF
   ENDDO
@@ -168,19 +156,19 @@ DO JL=KIDIA,KFDIA
 
   ELSEIF (LDSICE(JL)) THEN
     PCTSA(JL,1)=ZRCSICE
-    PCTSA(JL,2)=_ZERO_
-    PCTSA(JL,3)=_ZERO_
-    PCTSA(JL,4)=_ZERO_
+    PCTSA(JL,2)=0.0_JPRB
+    PCTSA(JL,3)=0.0_JPRB
+    PCTSA(JL,4)=0.0_JPRB
 
 !          SEA POINTS
 
   ELSE
-    PCTSA(JL,1)=_ZERO_
-    PCTSA(JL,2)=_ZERO_
-    PCTSA(JL,3)=_ZERO_
-    PCTSA(JL,4)=_ZERO_
+    PCTSA(JL,1)=0.0_JPRB
+    PCTSA(JL,2)=0.0_JPRB
+    PCTSA(JL,3)=0.0_JPRB
+    PCTSA(JL,4)=0.0_JPRB
   ENDIF
 ENDDO
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SRFRCG',1,ZHOOK_HANDLE)
 END SUBROUTINE SRFRCG

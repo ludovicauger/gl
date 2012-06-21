@@ -1,5 +1,5 @@
 SUBROUTINE TOVSHRIS(KBCDTYP,KCHAN,KINS,KDPT,KSTID,&
-                    &KA,KB,KC,KV,KW,KX,KY,KZ       )
+ & KA,KB,KC,KV,KW,KX,KY,KZ       )  
 
 !**** SUBROUTINE TOVSHRIS - CONSTRUCT HIGH RES. TOVS INSTRUMENT
 !                           SPECIFICATION
@@ -49,46 +49,35 @@ SUBROUTINE TOVSHRIS(KBCDTYP,KCHAN,KINS,KDPT,KSTID,&
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMANCS  , ONLY : NMDI     ,NBITS    ,RADIANS  ,RTT      ,&
-            &R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES    ,&
-            &RTWAT    ,RTICE    ,EPSMAC
+ & R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES    ,&
+ & RTWAT    ,RTICE    ,EPSMAC  
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM)               :: KBCDTYP ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCHAN 
+INTEGER(KIND=JPIM)               :: KINS ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDPT 
+INTEGER(KIND=JPIM)               :: KSTID ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KA 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KB 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KC 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KV 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KW 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KX 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KY 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KZ 
+INTEGER(KIND=JPIM) :: IA, IB, IC, ICLD, ICLR, IG1H, IG1M, IG2H,&
+ & IG2M, IG3H1, IG3H2, IG3M, IG4H1, IG4H2, IG4M, &
+ & IG4S, IG5H, IG5M, IG5S, IPCLD, IS, IV, IW, &
+ & IX, IY, IZ, I_KBP, I_KVAL, I_KVAR  
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KA
-INTEGER_M :: KB
-INTEGER_M :: KBCDTYP
-INTEGER_M :: KC
-INTEGER_M :: KCHAN
-INTEGER_M :: KDPT
-INTEGER_M :: KINS
-INTEGER_M :: KSTID
-INTEGER_M :: KV
-INTEGER_M :: KW
-INTEGER_M :: KX
-INTEGER_M :: KY
-INTEGER_M :: KZ
-
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IA, IB, IC, ICLD, ICLR, IG1H, IG1M, IG2H,&
-             &IG2M, IG3H1, IG3H2, IG3M, IG4H1, IG4H2, IG4M, &
-             &IG4S, IG5H, IG5M, IG5S, IPCLD, IS, IV, IW, &
-             &IX, IY, IZ, KBP, KVAL, KVAR
-
-!     LOCAL REAL SCALARS
-REAL_B :: PCONF, PDD, PFF, PTARG
-
-
-
-
-
-
+REAL(KIND=JPRB) :: Z_PCONF, Z_PDD, Z_PFF, Z_PTARG
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
@@ -99,9 +88,9 @@ REAL_B :: PCONF, PDD, PFF, PTARG
 !        1.             CHANNEL COMBINATIONS
 !                       --------------------
 
-
 !*          1.1         MISSING VALUE FOR CHANNEL WORD
 
+IF (LHOOK) CALL DR_HOOK('TOVSHRIS',0,ZHOOK_HANDLE)
 IF(KCHAN == NBITS (25).OR.KCHAN ==       NMDI    ) THEN
   IV=0
   IW=0
@@ -272,5 +261,5 @@ KZ = IZ
 !        4.             RETURN
 !                       ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('TOVSHRIS',1,ZHOOK_HANDLE)
 END SUBROUTINE TOVSHRIS

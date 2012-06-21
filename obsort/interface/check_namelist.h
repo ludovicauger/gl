@@ -1,9 +1,9 @@
 SUBROUTINE check_namelist(log_io, ret_code)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in)  :: log_io
-INTEGER_M, intent(out) :: ret_code
+INTEGER(KIND=JPIM), intent(in)  :: log_io
+INTEGER(KIND=JPIM), intent(out) :: ret_code
 END SUBROUTINE check_namelist

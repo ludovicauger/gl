@@ -1,6 +1,6 @@
 PROGRAM to_preodb
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE str, only : toupper, sadjustl, sadjustr
 USE yomdb
@@ -11,18 +11,18 @@ USE odbutil, only : ODB_analysis_datetime
 
 implicit none
 
-INTEGER_M, parameter :: sizeof_int = 4
+INTEGER(KIND=JPIM), parameter :: sizeof_int = 4
 
-INTEGER_M :: rc, npools, io, iobufr
-INTEGER_M :: poolno, lenrobsar, lenddrs, ihandle
-INTEGER_M :: nmsgs, lenbufr_max, lenbufr_actual
-INTEGER_M :: filesize
+INTEGER(KIND=JPIM) :: rc, npools, io, iobufr
+INTEGER(KIND=JPIM) :: poolno, lenrobsar, lenddrs, ihandle
+INTEGER(KIND=JPIM) :: nmsgs, lenbufr_max, lenbufr_actual
+INTEGER(KIND=JPIM) :: filesize
 
-INTEGER_M, allocatable :: bufr(:)
-INTEGER_M, allocatable :: bufrlen(:)
-REAL_B, allocatable :: ddrs(:), robsar(:)
+INTEGER(KIND=JPIM), allocatable :: bufr(:)
+INTEGER(KIND=JPIM), allocatable :: bufrlen(:)
+REAL(KIND=JPRB), allocatable :: ddrs(:), robsar(:)
 
-INTEGER_M :: iargc, numargs
+INTEGER(KIND=JPIM) :: iargc, numargs
 character(len=20) cversion, cacl
 character(len=256) env
 character(len=256) :: dbname = 'PREODB'
@@ -30,16 +30,16 @@ character(len=jp_maxdesc * 8)  fulldesc
 ! Access Control List -bits (up to 32)
 !   0 = no restrictions applied
 !   <bitpattern>: where bit==1 then restrict
-INTEGER_M :: version, acl
+INTEGER(KIND=JPIM) :: version, acl
 
-INTEGER_M :: info(32)
+INTEGER(KIND=JPIM) :: info(32)
 character(len=256) cmafile
 character(len=256) bufrfile
 character(len=20) status
 
 character(len=8) source, bywhom
 
-INTEGER_M, external :: getactivedb
+INTEGER(KIND=JPIM), external :: getactivedb
 
 INTERFACE
 #include "opendb.h"
@@ -293,7 +293,7 @@ SUBROUTINE CMABUFR2PREODB(KPOOLNO,&
   KVERSION, KACL, &
   CDBYWHOM, CDSOURCE, CDFULLDESC)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMDB
 USE YOMVNMB , ONLY : NVNUMB
@@ -311,38 +311,38 @@ USE MPL_MODULE
 
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN)  :: KPOOLNO, KSIZE, KANDAT, KANTIM
-INTEGER_M, INTENT(IN)  :: KVERSION, KACL
-REAL_B,    INTENT(IN)  :: POBSAR(KSIZE)
-INTEGER_M, INTENT(IN)  :: KBUFRSIZE, KBUFRMSGS
-INTEGER_M, INTENT(IN)  :: KBUFR(KBUFRSIZE), KBUFRLEN(KBUFRMSGS)
+INTEGER(KIND=JPIM), INTENT(IN)  :: KPOOLNO, KSIZE, KANDAT, KANTIM
+INTEGER(KIND=JPIM), INTENT(IN)  :: KVERSION, KACL
+REAL(KIND=JPRB),    INTENT(IN)  :: POBSAR(KSIZE)
+INTEGER(KIND=JPIM), INTENT(IN)  :: KBUFRSIZE, KBUFRMSGS
+INTEGER(KIND=JPIM), INTENT(IN)  :: KBUFR(KBUFRSIZE), KBUFRLEN(KBUFRMSGS)
 CHARACTER(len=*), INTENT(IN) :: CDBYWHOM, CDSOURCE, CDFULLDESC
 
-INTEGER_M, parameter :: jplatform = 19 ! = 17 on BUFR edition 2
+INTEGER(KIND=JPIM), parameter :: jplatform = 19 ! = 17 on BUFR edition 2
 
-INTEGER_M :: ISUP(NPSUP), IKEY(NPKEY),&
+INTEGER(KIND=JPIM) :: ISUP(NPSUP), IKEY(NPKEY),&
              ISEC0(NPSEC0), ISEC1(NPSEC1), ISEC2(NPSEC2)
-INTEGER_M, DIMENSION(KBUFRMSGS) :: IPTR, IPTRBUFR, ILEV
-INTEGER_M, DIMENSION(KBUFRMSGS) :: IOBSTYPE, ICODETYPE
-INTEGER_M, DIMENSION(KBUFRMSGS) :: IRDBTYPE, ISUBTYPE, IBUFRTYPE
-INTEGER_M, DIMENSION(KBUFRMSGS) :: IDATE, ITIME, I2NDSRC
-INTEGER_M :: I, J, JLEV, JS, ITYPE, IADDR, IOFF, IOFFBUFR
-INTEGER_M :: IRLEN, IHLEN, IBLEN, IREP, ILEN, IVARNO, IRET
-INTEGER_M :: IMYPROC, IVERTCO
-INTEGER_M :: INFO(2), maxlev, numlev, icnt
-INTEGER_M :: ICMRLN, ICMFHL, ICMRBLN, ICMFBL
-INTEGER_M :: IHH, IMM, ISS
-INTEGER_M :: iidate, iitime
-REAL_B, allocatable :: press(:,:)
+INTEGER(KIND=JPIM), DIMENSION(KBUFRMSGS) :: IPTR, IPTRBUFR, ILEV
+INTEGER(KIND=JPIM), DIMENSION(KBUFRMSGS) :: IOBSTYPE, ICODETYPE
+INTEGER(KIND=JPIM), DIMENSION(KBUFRMSGS) :: IRDBTYPE, ISUBTYPE, IBUFRTYPE
+INTEGER(KIND=JPIM), DIMENSION(KBUFRMSGS) :: IDATE, ITIME, I2NDSRC
+INTEGER(KIND=JPIM) :: I, J, JLEV, JS, ITYPE, IADDR, IOFF, IOFFBUFR
+INTEGER(KIND=JPIM) :: IRLEN, IHLEN, IBLEN, IREP, ILEN, IVARNO, IRET
+INTEGER(KIND=JPIM) :: IMYPROC, IVERTCO
+INTEGER(KIND=JPIM) :: INFO(2), maxlev, numlev, icnt
+INTEGER(KIND=JPIM) :: ICMRLN, ICMFHL, ICMRBLN, ICMFBL
+INTEGER(KIND=JPIM) :: IHH, IMM, ISS
+INTEGER(KIND=JPIM) :: iidate, iitime
+REAL(KIND=JPRB), allocatable :: press(:,:)
 character(len= 8) cltmp
 character(len= 8) cldate
 character(len=10) cltime
 character(len=JP_MAXDESC*8) clfulldesc
-REAL_B :: ztmp, zvalue
+REAL(KIND=JPRB) :: ztmp, zvalue
 CHARACTER(LEN=8) :: CLSTATID
-INTEGER_M :: boxid
-REAL_B :: zlat, zlon
-REAL_B :: RAD2DEG, ZARG, ZU, ZV, ZFORCE, ZDIR
+INTEGER(KIND=JPIM) :: boxid
+REAL(KIND=JPRB) :: zlat, zlon
+REAL(KIND=JPRB) :: RAD2DEG, ZARG, ZU, ZV, ZFORCE, ZDIR
 LOGICAL :: LL_has_sec2
 ! RAD2DEG(ZARG) = 57.295779513082323_JPRB * ZARG
   RAD2DEG(ZARG) = RDEGREE * ZARG

@@ -1,5 +1,5 @@
 :
-#mknam_fp          version:  20011002
+#mknam_fp          version:  20031105
 #=============================================
 #
 #    Script mknam_fp     
@@ -14,6 +14,9 @@
 #                       [ -v if spectral q and o3 on output for variational ]
 #    Parameters: s.a.                                                 
 #    ----------                                                        
+#
+#    Externals:  gaussgr
+#    ---------
 #                                                                      
 #     Author: Nils Wedi
 #
@@ -80,31 +83,9 @@ output_resol=`expr $output_resol + 0`
 #=============================================
 # set variables depending on OUTPUT_RESOLUTION 
 #=============================================
-grid=1
-if [ $output_grid != l_2 ] ; then
-  case $output_resol in
-     21) grid=16;;
-     42) grid=32;;
-     63) grid=48;;
-    106) grid=80;;
-    170) grid=128;;
-    213) grid=160;;
-    341) grid=256;;
-  esac
-else
-  case $output_resol in
-     31) grid=16;;
-     63) grid=32;;
-     95) grid=48;;
-    159) grid=80;;
-    255) grid=128;;
-    319) grid=160;;
-    511) grid=256;;
-    639) grid=320;;
-    799) grid=400;;
-  esac
-fi
-if [ $grid -eq 1 ] ; then
+
+grid=$( gaussgr -r $output_resol -g $output_grid )
+if [[ $grid -eq 0 ]] ; then
   echo "mknam_fp: UNDEFINED RESOLUTION ..... ${output_resol}"
   exit 1
 fi
@@ -112,19 +93,11 @@ fi
 ndgl=$((2 * grid))
 ndlon=$((2 * ndgl))
 
-# disabled, not working anymore lfpsplit=false ; [[ $output_resol -ge 319 ]] && lfpsplit=true
-lfpsplit=false
-
-if [[ $ARCH = fujitsu ]] ; then
-  mp_type=1
-  if [ $output_resol -ge 511 ] ; then 
-    nprom=1023
-  else
-    nprom=2047
-  fi
+nprom=-24
+if [[ $output_resol -ge 511 ]] ; then
+  nppbuflen=1000000
 else
-  mp_type=2
-  nprom=40
+  nppbuflen=100000
 fi
 
 if [ ${output_grid} != _full ] ; then
@@ -136,8 +109,7 @@ if [ ${output_grid} != _full ] ; then
   cat ${XDATA}/ifs/rtable${output_grid}${oresol} | sed -e 's/NRGRI/NFPRGRI/' -e 's/&NAMRGRI//' -e 's/&END//' -e 's/\///' > ./namfpg 
 fi
 
-cat ${XDATA}/ifs/vtable_L${output_levels} | sed -e 's/DVALH/FPVALH/' -e 's/DVBH/FPVBH/' -e 's/&END//' -e 's/&NAMVV1//' -e 's/\///' >> ./namfpg
-
+cat ${XDATA}/ifs/vtable_L${output_levels} | sed -e 's/DVALH/FPVALH/' -e 's/DVBH/FPVBH/' -e 's/&END//' -e '1,1d' -e 's/\///' >> ./namfpg
 i=2
 lev=1
 while [ $i -le ${output_levels} ]
@@ -197,6 +169,12 @@ if [[   $LOZONE  = true    &&  \
   fi
 fi
 
+if [[ $FAMILY = *inigroup* && $LOZONE = true && $INIOZONE = false ]] ; then
+  spo3=false
+  gpo3=false
+  no3df=7
+  o3ml=""
+fi
 #==============================================================
 # settings for humidity
 #==============================================================
@@ -217,120 +195,117 @@ set -v
 set +v
   
 cat > ./ifsnam_fullpos << ***EOF***
-  &NAMCT0
-  NCONF=1,
-  NSTOP=0,
-  CNMEXP="${EXPVER}",
-  NFRPOS=1,
-  NPOSTS(0)=1,
-  NPOSTS(1)=0,
-  NFRHIS=1,
-  NHISTS(0)=1,
-  NHISTS(1)=100,
-  LARPEGEF=false,
-  NFRDHP=1,
-  NDHFZTS(0)=0,
-  NDHFDTS(0)=0,
-  NFRDHFZ=1,
-  LECMWF=true,
-  LFPOS=true,
-  LSLAG=false,
-  LVENIN=false,
-  LFDBOP=false,
-  NFRDHFD=1,
-  NFRSDI=1,
- /
- &NAMDIM
-  NPROMA=${nprom},
-  LSPQ=${spq},
-  LGPQ=${gpq},
-  LSPO3=${spo3},
-  LGPO3=${gpo3},
-  LGPL=true,
-  LGPI=true,
-  LGPA=true,
-  LGPQIN=${lgpqin},
-  LCLDPIN=${lcldpin},
- /
- &NAMPAR0
-  NPROC=${num_pes},
-  NOUTPUT=1,
-  MP_TYPE=$mp_type,
-  MBX_SIZE=$VPP_MBX_SIZE,
-  LSTATS=${lmessp},
- /
- &NAMPAR1
-  LSPLIT=false,
-  NFLDIN=0,
-  NSTRIN=1,
- /
- &NAMDYN
-   NLOSP=0,
- /
- &NAMINI
-   NEINI=0,
- /
- &NAMFPF
- /
- &NAMFPSC2
-   NFPROMAG=${nprom},
- /
- &NAMRES
-   NFRRES=1,
-   NRESTS(0)=1,10,
- /
- &NAMFPIOS
-   NFPXFLD=10,
- /
- &NAMFPG
-   NFPHTYP=${outgrid},
-   NFPLEV=${output_levels},
-   NFPMAX(1)=${output_resol},  
-   `cat ./namfpg`
- /
- &NAMFPD
-   NLAT(1)=${ndgl},
-   NLON(1)=${ndlon},
- /
- &NAMAFN
- /
- &NAMFPC
-   NFP3DFS=$no3df,
-   MFP3DFS=130,133,138,155,${o3ml}246,247,248,
-   NFP2DF=2,
-   MFP2DF=129,152,
-   NFPPHY=${nfpphy},
-   MFPPHY=${mfpphy},
-   NRFP3S=${lev},
-   NFPCLI=${nfpcli},
-   LFPQ=false,
-   ${lasq}
-   LFPSPEC=true,
-   LTRACEFP=false,
-   RFPCORR=60000.,
-   LFPNORM=true,
-   LFPSPLIT=${lfpsplit},
-   NFPSPLIT=2,
- /
- &NAMVAR
-   NBGVECS=0,
-   LBGOBS=false,
- /
+&NAMCT0
+NCONF=1,
+NSTOP=0,
+CNMEXP="${EXPVER}",
+NFRPOS=1,
+NPOSTS=1,0,
+NFRHIS=1,
+NHISTS=1,100,
+LARPEGEF=false,
+NFRDHP=1,
+NDHFZTS=0,
+NDHFDTS=0,
+NFRDHFZ=1,
+LECMWF=true,
+LFPOS=true,
+LSLAG=false,
+LFDBOP=false,
+NFRDHFD=1,
+NFRSDI=1,
+/
+&NAMDIM
+NPROMA=${nprom},
+LCLDPIN=${lcldpin},
+/
+&NAMGFL
+YQ_NL%%LSP=${spq},
+YQ_NL%%LGP=${gpq},
+YO3_NL%%LSP=${spo3},
+YO3_NL%%LGP=${gpo3},
+YI_NL%%LGP=true,
+YL_NL%%LGP=true,
+YA_NL%%LGP=true,
+YQ_NL%%LGPINGP=${lgpqin},
+/
+&NAMPAR0
+NPROC=${num_pes},
+NPRTRW=${num_pes},
+NPRTRV=1,
+NOUTPUT=1,
+MP_TYPE=$MPP_TYPE,
+MBX_SIZE=$MBX_SIZE,
+LSTATS=${lmessp},
+/
+&NAMPAR1
+LSPLIT=false,
+NPPBUFLEN=${nppbuflen},
+NFLDIN=0,
+NSTRIN=1,
+/
+&NAMDYN
+/
+&NAMINI
+NEINI=0,
+/
+&NAMFPF
+/
+&NAMFPSC2
+/
+&NAMRES
+NFRRES=1,
+NRESTS=1,10,
+/
+&NAMFPIOS
+NFPXFLD=10,
+/
+&NAMFPG
+NFPHTYP=${outgrid},
+NFPLEV=${output_levels},
+NFPMAX=${output_resol},
+`cat ./namfpg`
+/
+&NAMFPD
+NLAT=${ndgl},
+NLON=${ndlon},
+/
+&NAMAFN
+/
+&NAMFPC
+NFP3DFS=$no3df,
+MFP3DFS=130,133,138,155,${o3ml}246,247,248,
+NFP2DF=2,
+MFP2DF=129,152,
+NFPPHY=${nfpphy},
+MFPPHY=${mfpphy},
+NRFP3S=${lev},
+NFPCLI=${nfpcli},
+LFPQ=false,
+${lasq}
+LFPSPEC=true,
+LTRACEFP=false,
+RFPCORR=60000.,
+/
+&NAMVAR
+NBGVECS=0,
+LBGOBS=false,
+/
 ***EOF***
 
 if [ $lwcou = true ] ; then
 cat >> ./ifsnam_fullpos << ***EOF***
-  &NAEPHY
-    LWCOU=true,
-    LWCOU2W=true,
-    LEPCLD=true,
-  /
+&NAEPHY
+LWCOU=true,
+LWCOU2W=true,
+LEPCLD=true,
+/
 ***EOF***
 else
 cat >> ./ifsnam_fullpos << ***EOF***
-  &NAEPHY
-   LEPCLD=true,
- /
+&NAEPHY
+LEPCLD=true,
+/
 ***EOF***
 fi
 

@@ -43,42 +43,43 @@ SUBROUTINE REDML(KLEN)
 !        REDOR   - FIND REDUNDANT REPORTS OF OTHER OBS.TYPE
 !        SELEC   - MAKE LEVEL SELECTION
 
-
 !**   MODIFICATIONS
 !     -------------
-!
+
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMSCC   , ONLY : LSCDPR
 USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,NSETOT
-USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NSHSCD   ,&
-            &         NABSCD   ,NSHRED   ,NATSHS   ,NDRIBU   ,&
-            &         NTEMP    ,NSYRCD   ,NPILOT   ,NPAOB
-USE YOMNMEV  , ONLY : NR1EVENT
+USE YOMCOCTP , ONLY :    &
+ & NTEMP    ,NPILOT     
 USE YOMDB
 USE ecsort   , ONLY : keysort
 
 IMPLICIT NONE
 
-REAL_B,allocatable :: ZGLMLR(:,:)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
+REAL(KIND=JPRB),allocatable :: ZGLMLR(:,:)
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KLEN
+INTEGER(KIND=JPIM) :: IRSTA(4)
+INTEGER(KIND=JPIM) :: I_MKEY(2), isize, iret
 
-INTEGER_M :: IRSTA(4)
-INTEGER_M :: mkey(2), isize, iret
+INTEGER(KIND=JPIM) :: ICDTYP, ICMOCH, ICOUNT, IOBS, IOBTYP,&
+ & JOBS, ILEN, IGLMLR, INGLMLR, INADA, ICMONM  
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ICDTYP, ICMOCH, ICOUNT, IOBS, IOBTYP,&
-             &JOBS, ILEN, IGLMLR, INGLMLR, INADA, ICMONM
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLOCAL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "ngenada.intfb.h"
+#include "ngersta.intfb.h"
+#include "redor.intfb.h"
+#include "reset.intfb.h"
+#include "selec.intfb.h"
+#include "stord.intfb.h"
 
 #include "fcobs.h"
 
@@ -89,6 +90,7 @@ LOGICAL :: LLOCAL
 !        0.       INITIALIZE
 !                 ----------
 
+IF (LHOOK) CALL DR_HOOK('REDML',0,ZHOOK_HANDLE)
 IF(LSCDPR) THEN
   WRITE(NULOUT,'(''     TEMP/PILOT REDUNDANCY (LEVEL SELECTION) CHECK '')')
 ENDIF
@@ -136,8 +138,8 @@ ENDDO OBS_LOOP1
 !*          2.0   INFORM
 
 !IF(LSCDPR) THEN
-  WRITE(NULOUT,'('' *** NO. OF ACTIVE TEMP/PILOT REPORTS:'',I10)') IGLMLR
-  CALL FLUSH(NULOUT)
+WRITE(NULOUT,'('' *** NO. OF ACTIVE TEMP/PILOT REPORTS:'',I10)') IGLMLR
+CALL FLUSH(NULOUT)
 !ENDIF
 INGLMLR = IGLMLR
 IF(INGLMLR == 0)  GO TO 7
@@ -148,7 +150,7 @@ ALLOCATE(ZGLMLR(3,INGLMLR))
 IF(LSCDPR) THEN
   WRITE(NULOUT,9990) 'ZGLMLR   ',SIZE(ZGLMLR   ),SHAPE(ZGLMLR   )
 ENDIF
-ZGLMLR(:,:) = _ZERO_
+ZGLMLR(:,:) = 0.0_JPRB
 
 !*          2.5        FORMAT
 
@@ -207,10 +209,10 @@ ENDIF
 !        4.       SORT
 !                 ----
 
-mkey(1) = 2
-mkey(2) = 3
+I_MKEY(1) = 2
+I_MKEY(2) = 3
 isize = INGLMLR
-CALL KEYSORT(iret, ZGLMLR, isize,multikey=mkey, transposed=.TRUE.)
+CALL KEYSORT(iret, ZGLMLR, isize,multikey=I_MKEY, transposed=.TRUE.)
 
 !*
 !     ------------------------------------------------------------------
@@ -235,7 +237,6 @@ OBS_LOOP3: DO JOBS = 1, INGLMLR
   IF(IOBTYP /= NTEMP  .AND. IOBTYP /= NPILOT) CYCLE OBS_LOOP3
 
 !*          5.5   FIND OUT HEADER INFO
-
 
   ICMOCH = MOBHDR(IOBS,MDBOCH)
   ICDTYP = IBITS(ICMOCH,NCDTBP,NCDTOC)
@@ -308,5 +309,5 @@ DEALLOCATE(ZGLMLR)
 !        7.      RETURN
 !                ------
 7 CONTINUE
-RETURN
+IF (LHOOK) CALL DR_HOOK('REDML',1,ZHOOK_HANDLE)
 END SUBROUTINE REDML

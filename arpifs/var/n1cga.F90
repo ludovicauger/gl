@@ -1,29 +1,58 @@
-subroutine n1cga (simul,n,x,b,q,r,v,rm,epsneg,eps2,iter,imp,io,&
-                  &mode,&
-                  &bfgsp,&
-                    &m0,nys0,jmin0,jmax0,ybar0,sbar0,size0,&
-                  &bfgsb,&
-                    &m1,nys1,jmin1,jmax1,jol,ybar1,sbar1,size1,ol,&
-                    &select,&
-                  &rho,aux,f0)
+subroutine n1cga (simul,K_N,YD_X,YD_B,YD_Q,YD_R,YD_V,YD_RM,P_EPSNEG,P_EPS2,K_ITER,K_IMP,K_IO,&
+ & K_MODE,&
+ & K_BFGSP,&
+ & K_M0,K_NYS0,K_JMIN0,K_JMAX0,YD_YBAR0,YD_SBAR0,P_SIZE0,&
+ & K_BFGSB,&
+ & K_M1,K_NYS1,K_JMIN1,K_JMAX1,K_JOL,YD_YBAR1,YD_SBAR1,P_SIZE1,P_OL,&
+ & K_SELECT,&
+ & P_RHO,YD_AUX,P_F0)  
 
-#include "tsmbkind.h"
-#include "hugekind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND2  ,ONLY : JPRH
 
-use yomcva , only : scalpsqrt_dv, rscalpsqrt_dv
+use yomcva , only : YSCALPSQRT, YRSCALPSQRT
 use CONTROL_VECTORS
 
 IMPLICIT NONE
 external simul
-INTEGER_M :: n,iter,imp,io,mode,bfgsb,select,bfgsp,&
-    &m0,nys0,jmin0,jmax0,&
-    &m1,nys1,jmin1,jmax1,&
-    &jol(m1),indic
-REAL_B :: epsneg,eps2,size0,size1,ol(m1),rho(m0),f,f0
-type(control_vector) :: x,b,q,r,v,rm,aux
-type(control_vector),dimension(m0) :: ybar0, sbar0
-type(control_vector),dimension(m1) :: ybar1, sbar1
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_M0 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: K_M1 
+INTEGER(KIND=JPIM)               :: K_N ! UNDETERMINED INTENT
+TYPE(CONTROL_VECTOR)               :: YD_X ! UNDETERMINED INTENT
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_B 
+TYPE(CONTROL_VECTOR)               :: YD_Q ! UNDETERMINED INTENT
+TYPE(CONTROL_VECTOR)               :: YD_R ! UNDETERMINED INTENT
+TYPE(CONTROL_VECTOR)               :: YD_V ! UNDETERMINED INTENT
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_RM 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_EPSNEG 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: P_EPS2 
+INTEGER(KIND=JPIM)               :: K_ITER ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_IMP 
+INTEGER(KIND=JPIM)               :: K_IO ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM),INTENT(OUT)   :: K_MODE 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_BFGSP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_NYS0 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_JMIN0 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_JMAX0 
+TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_YBAR0(K_M0) 
+TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_SBAR0(K_M0) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_SIZE0 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_BFGSB 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: K_NYS1 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: K_JMIN1 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: K_JMAX1 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: K_JOL(K_M1) 
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_YBAR1(K_M1) 
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_SBAR1(K_M1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_SIZE1 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: P_OL(K_M1) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_SELECT 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_RHO(K_M0) 
+TYPE(CONTROL_VECTOR)               :: YD_AUX ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_F0 
+INTEGER(KIND=JPIM) ::indic
+REAL(KIND=JPRB) ::Z_F
 !----
 
 !     This routine solves the linear system (LS) Ax=b, for x,
@@ -84,8 +113,8 @@ type(control_vector),dimension(m1) :: ybar1, sbar1
 
 ! --- parameter
 
-REAL_B :: pi
-parameter (pi=3.1415927e0_JPRB)
+REAL(KIND=JPRB) :: Z_PI
+parameter (Z_PI=3.1415927e0_JPRB)
 
 ! --- local variables
 !     restart=.true.:
@@ -102,11 +131,16 @@ parameter (pi=3.1415927e0_JPRB)
 !     cost = (Ax,x)/2 - (b,x)
 !     x2 = |x|^2
 
-logical restart
-INTEGER_M :: miter,iterr,niter,biter,i,j,ysmode
-character sc
-REAL_B :: a1,dangle,aux1,cost,mcost,cost0,rr,beta
-REAL_H :: r2i,r2,rm2,prr,pprr,v2,avv,x2,btx,rtx,gperp,sp,rayl,alpha,t
+logical :: LL_RESTART
+INTEGER(KIND=JPIM) :: I_MITER,iterr,I_NITER,I_BITER,I_YSMODE
+character :: CL_SC
+REAL(KIND=JPRB) :: Z_A1,Z_DANGLE,Z_AUX1,Z_COST,Z_MCOST,Z_COST0,Z_RR,Z_BETA
+REAL(KIND=JPRH) :: Z_R2I,Z_R2,Z_RM2,Z_PRR,pprr,Z_V2,Z_AVV,Z_X2,Z_BTX,Z_RTX,Z_GPERP,Z_SP,Z_RAYL,Z_ALPHA,Z_T
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "dbfgsl.intfb.h"
+#include "dpseuclid.intfb.h"
+#include "dysave.intfb.h"
 
 ! --- initialisation
 !     miter = max iterations
@@ -114,22 +148,23 @@ REAL_H :: r2i,r2,rm2,prr,pprr,v2,avv,x2,btx,rtx,gperp,sp,rayl,alpha,t
 !     iterr = iteration nbr of the previous restart
 !     biter = bad iteration nbr (will produce failure)
 
-miter=iter
-niter=n
+IF (LHOOK) CALL DR_HOOK('N1CGA',0,ZHOOK_HANDLE)
+I_MITER=K_ITER
+I_NITER=K_N
 iterr=1
-biter=int(sqrt(real(n*n*n,JPRB)))
-iter=0
-rr=_ONE_
-gperp=_ZERO_
-if (select == 0) sc='S'
+I_BITER=int(sqrt(real(K_N*K_N*K_N,JPRB)))
+K_ITER=0
+Z_RR=1.0_JPRB
+Z_GPERP=0.0_JPRB
+if (K_SELECT == 0) CL_SC='S'
 
 !     --- In my experience, it is better no doing restart
 
-restart=.false.
+LL_RESTART=.false.
 
 !     --- force initialize the l-BFGS matrix if appropriate
 
-nys1=0
+K_NYS1=0
 
 !     --- initial residual r = Ax-b
 !         r2i = |initial residual|^2
@@ -139,15 +174,15 @@ nys1=0
 
 !     --- change of variable for x, r and b (RHS)
 
-x%data = x%data * scalpsqrt_dv%data
-r%data = _HALF_ * r%data * scalpsqrt_dv%data
-b%data = _HALF_ * b%data * scalpsqrt_dv%data
-rm = r
-call dpseuclid (n,r,r,r2i)
-r2=r2i
-if (r2i == _ZERO_) then
-  mode=6
-  if (imp > 0) write (io,900)
+YD_X%data = YD_X%data * YSCALPSQRT%data
+YD_R%data = 0.5_JPRB * YD_R%data * YSCALPSQRT%data
+YD_B%data = 0.5_JPRB * YD_B%data * YSCALPSQRT%data
+YD_RM = YD_R
+call dpseuclid (K_N,YD_R,YD_R,Z_R2I)
+Z_R2=Z_R2I
+if (Z_R2I == 0.0_JPRB) then
+  K_MODE=6
+  if (K_IMP > 0) write (K_IO,900)
   goto 1000
 endif
 900 format(/4x,"n1cga-WARNING: zero initial residual")
@@ -157,43 +192,43 @@ endif
 
 !      rm = r     ! Inutile a mon avis
 
-if (bfgsp == 2) then
-  call dbfgsl (n,rm,m0,nys0,jmin0,jmax0,ybar0,sbar0,rho,size0)
+if (K_BFGSP == 2) then
+  call dbfgsl (K_N,YD_RM,K_M0,K_NYS0,K_JMIN0,K_JMAX0,YD_YBAR0,YD_SBAR0,P_RHO,P_SIZE0)
 endif
-call dpseuclid (n,rm,rm,rm2)
-call dpseuclid (n,r,rm,prr)
+call dpseuclid (K_N,YD_RM,YD_RM,Z_RM2)
+call dpseuclid (K_N,YD_R,YD_RM,Z_PRR)
 
 !     --- initial search direction v
 !         v2 = |v|^2
 
-v%data = -rm%data
-v2=rm2
+YD_V%data = -YD_RM%data
+Z_V2=Z_RM2
 
 ! --- cost
 !     cost = current cost
 !     mcost = min cost encountered
 
-cost=0.e0_JPRB
-mcost=0.e0_JPRB
+Z_COST=0.e0_JPRB
+Z_MCOST=0.e0_JPRB
 
 ! --- printings
 
-if (imp >= 2) then
-  write (io,901) sqrt(r2i)
+if (K_IMP >= 2) then
+  write (K_IO,901) sqrt(Z_R2I)
 endif
 901 format (/4x,"n1cga: initial residual |r0| =",1pd13.6)
 
 ! --- start the CG iterations at 100, end at 1000
 
 100 CONTINUE
-iter=iter+1
+K_ITER=K_ITER+1
 
 !     --- check iter (force convergence, however)
 
-if (iter > miter) then
-  mode=4
-  iter=iter-1
-  if (imp > 0) write (io,910)
+if (K_ITER > I_MITER) then
+  K_MODE=4
+  K_ITER=K_ITER-1
+  if (K_IMP > 0) write (K_IO,910)
   goto 1000
 endif
 910 format(/4x,"n1cga: max inner iterations")
@@ -209,37 +244,37 @@ endif
 
 !     --- restart ?
 
-if (restart.and.(gperp > 0.2e0_JPRB.or.iter > niter)) then
-  if (iter > niter) niter=niter*3/2
-  iterr=iter
-  if (imp >= 2) write (io,912)
-  912 format(4x,"n1cga: restart")
+if (LL_RESTART.and.(Z_GPERP > 0.2e0_JPRB.or.K_ITER > I_NITER)) then
+  if (K_ITER > I_NITER) I_NITER=I_NITER*3/2
+  iterr=K_ITER
+  if (K_IMP >= 2) write (K_IO,912)
+  912 format(4x,"n1cga: LL_RESTART")
 
 !         --- recompute the residuals r and rm
 
 !         --- inverse change of variable
 
-  x%data = x%data * rscalpsqrt_dv%data
+  YD_X%data = YD_X%data * YRSCALPSQRT%data
 
-  call simul (indic,n,x,f,r,iter)
+  call simul (indic,K_N,YD_X,Z_F,YD_R,K_ITER)
 
 !         --- change of variable for x and r
 
-  x%data = x%data * scalpsqrt_dv%data
-  r%data = _HALF_ * r%data * scalpsqrt_dv%data
-  rm = r
-  call dpseuclid (n,r,r,r2)
+  YD_X%data = YD_X%data * YSCALPSQRT%data
+  YD_R%data = 0.5_JPRB * YD_R%data * YSCALPSQRT%data
+  YD_RM = YD_R
+  call dpseuclid (K_N,YD_R,YD_R,Z_R2)
 
-  if (bfgsp == 2) then
-    call dbfgsl (n,rm,m0,nys0,jmin0,jmax0,ybar0,sbar0,rho,size0)
+  if (K_BFGSP == 2) then
+    call dbfgsl (K_N,YD_RM,K_M0,K_NYS0,K_JMIN0,K_JMAX0,YD_YBAR0,YD_SBAR0,P_RHO,P_SIZE0)
   endif
-  call dpseuclid (n,rm,rm,rm2)
-  call dpseuclid (n,r,rm,prr)
+  call dpseuclid (K_N,YD_RM,YD_RM,Z_RM2)
+  call dpseuclid (K_N,YD_R,YD_RM,Z_PRR)
 
 !         --- and the search direction v
 
-  v%data = -rm%data
-  v2=rm2
+  YD_V%data = -YD_RM%data
+  Z_V2=Z_RM2
 endif
 
 !     --- q = Av
@@ -247,84 +282,83 @@ endif
 
 !     --- inverse of change of variable for v
 
-v%data = v%data * rscalpsqrt_dv%data
+YD_V%data = YD_V%data * YRSCALPSQRT%data
 
-call simul (indic,n,v,f,q,iter)
+call simul (indic,K_N,YD_V,Z_F,YD_Q,K_ITER)
 
 !     --- change of variable for v and q
 
-v%data = v%data * scalpsqrt_dv%data
-q%data = _HALF_ * scalpsqrt_dv%data * q%data
-q%data = q%data + b%data
+YD_V%data = YD_V%data * YSCALPSQRT%data
+YD_Q%data = 0.5_JPRB * YSCALPSQRT%data * YD_Q%data
+YD_Q%data = YD_Q%data + YD_B%data
 
-call dpseuclid (n,v,q,avv)
+call dpseuclid (K_N,YD_V,YD_Q,Z_AVV)
 
 !     --- check positive definiteness
 
-if (imp > 0.and.v2 /= _ZERO_) rayl=avv/v2
-if (avv <= epsneg*v2) then
-  mode=3
-  if (imp > 0.and.v2 /= _ZERO_) write (io,913) rayl
+if (K_IMP > 0.and.Z_V2 /= 0.0_JPRB) Z_RAYL=Z_AVV/Z_V2
+if (Z_AVV <= P_EPSNEG*Z_V2) then
+  K_MODE=3
+  if (K_IMP > 0.and.Z_V2 /= 0.0_JPRB) write (K_IO,913) Z_RAYL
   goto 1000
 endif
 913 format(/4x,"n1cga-ERROR: non positive definite matrix,",&
-           &" <Av,v>/|v|^2 = ",1pe9.2)
+ & " <Av,YD_V>/|YD_V|^2 = ",1pe9.2)  
 
 !     --- update the preconditioning matrix when appropriate
 !         y=q=Av, s=v, ys=avv
 
-
-if (bfgsb == 2) then
+if (K_BFGSB == 2) then
 
 !         --- limited memory inverse BFGS update
 
-  sc='-'
-  call dysave (n,q,v,avv,m1,nys1,jmin1,jmax1,ybar1,sbar1,select,&
-   &iter,ol,jol,epsneg,size1,ysmode,4,io)
-  if (ysmode == 0) sc='S'
-  if (ysmode > 0) then
-    mode=7
+  CL_SC='-'
+  call dysave (K_N,YD_Q,YD_V,Z_AVV,K_M1,K_NYS1,K_JMIN1,K_JMAX1,YD_YBAR1,YD_SBAR1,K_SELECT,&
+   & K_ITER,P_OL,K_JOL,P_EPSNEG,P_SIZE1,I_YSMODE,4,K_IO)  
+  if (I_YSMODE == 0) CL_SC='S'
+  if (I_YSMODE > 0) then
+    K_MODE=7
+    IF (LHOOK) CALL DR_HOOK('N1CGA',1,ZHOOK_HANDLE)
     return
   endif
 endif
-914 format(4x,"n1cga: initialization of the BFGS matrix with OL",&
-       &" factor =",1pe13.6)
+914 format(4x,"n1cga: initialization of the BFGS matrix with P_OL",&
+ & " factor =",1pe13.6)  
 
 !     --- new iterate x and residual r
 
-alpha=prr/avv
-x%data = x%data + alpha*v%data
-call dpseuclid (n,x,x,x2)
-r%data = r%data + alpha*q%data
+Z_ALPHA=Z_PRR/Z_AVV
+YD_X%data = YD_X%data + Z_ALPHA*YD_V%data
+call dpseuclid (K_N,YD_X,YD_X,Z_X2)
+YD_R%data = YD_R%data + Z_ALPHA*YD_Q%data
 
 ! --- stop if the cost increases
 
-mcost=min(cost,mcost)
-call dpseuclid (n,r,x,rtx)
-call dpseuclid (n,b,x,btx)
-cost = 0.5e0_JPRB*(rtx - btx)
-cost0 = f0 + 2*cost
-if (cost > 0.999999e0_JPRB*mcost) then
-  mode=8
-  if (imp > 0) write (io,915)
+Z_MCOST=min(Z_COST,Z_MCOST)
+call dpseuclid (K_N,YD_R,YD_X,Z_RTX)
+call dpseuclid (K_N,YD_B,YD_X,Z_BTX)
+Z_COST = 0.5e0_JPRB*(Z_RTX - Z_BTX)
+Z_COST0 = P_F0 + 2*Z_COST
+if (Z_COST > 0.999999e0_JPRB*Z_MCOST) then
+  K_MODE=8
+  if (K_IMP > 0) write (K_IO,915)
   goto 1000
 endif
-915 format(/4x,"n1cga-ERROR: cost increase (rounding error)")
-
+915 format(/4x,"n1cga-ERROR: Z_COST increase (rounding error)")
 
 !     --- r2=|r|^2
 
-call dpseuclid (n,r,r,r2)
+call dpseuclid (K_N,YD_R,YD_R,Z_R2)
 
 !     --- prepare to check conjugacy
 !         gperp = (rmo,r)/|rmo|/|r| == 0 ?
 
-call dpseuclid (n,rm,r,gperp)
-t=sqrt(r2*rm2)
-if (t /= _ZERO_) then
-  gperp=gperp/t
+call dpseuclid (K_N,YD_RM,YD_R,Z_GPERP)
+Z_T=sqrt(Z_R2*Z_RM2)
+if (Z_T /= 0.0_JPRB) then
+  Z_GPERP=Z_GPERP/Z_T
 else
-  gperp=_ZERO_
+  Z_GPERP=0.0_JPRB
 endif
 
 !     --- new rm
@@ -332,53 +366,53 @@ endif
 !         new pprr=prr
 !         prr=<Pr,r>
 
-rm = r
+YD_RM = YD_R
 
-if (bfgsp == 2) then
-  call dbfgsl (n,rm,m0,nys0,jmin0,jmax0,ybar0,sbar0,rho,size0)
+if (K_BFGSP == 2) then
+  call dbfgsl (K_N,YD_RM,K_M0,K_NYS0,K_JMIN0,K_JMAX0,YD_YBAR0,YD_SBAR0,P_RHO,P_SIZE0)
 endif
-call dpseuclid (n,rm,rm,rm2)
-pprr=prr
-call dpseuclid (n,r,rm,prr)
+call dpseuclid (K_N,YD_RM,YD_RM,Z_RM2)
+pprr=Z_PRR
+call dpseuclid (K_N,YD_R,YD_RM,Z_PRR)
 
 !     --- some printings
 
-if (imp >= 2) then
-  call dpseuclid (n,rm,rm,sp)
-  dangle=0.e0_JPRB
-  if (sqrt(sp*r2) /= _ZERO_) then
-    aux1 = prr/sqrt(sp*r2)
-    if (aux1 < -1.e0_JPRB) aux1 = -1.e0_JPRB
-    if (aux1 > 1e0_JPRB) aux1 = 1.e0_JPRB
-    dangle=acos(aux1)/pi*180.e0_JPRB
+if (K_IMP >= 2) then
+  call dpseuclid (K_N,YD_RM,YD_RM,Z_SP)
+  Z_DANGLE=0.e0_JPRB
+  if (sqrt(Z_SP*Z_R2) /= 0.0_JPRB) then
+    Z_AUX1 = Z_PRR/sqrt(Z_SP*Z_R2)
+    if (Z_AUX1 < -1.e0_JPRB) Z_AUX1 = -1.e0_JPRB
+    if (Z_AUX1 > 1e0_JPRB) Z_AUX1 = 1.e0_JPRB
+    Z_DANGLE=acos(Z_AUX1)/Z_PI*180.e0_JPRB
   endif
-  if (iter == 1) write (io,905)
-  write (io,902) iter,cost0,sqrt(r2/r2i),dangle,rayl,gperp,&
-   &alpha,sqrt(x2),sc
-  call flush (io)
+  if (K_ITER == 1) write (K_IO,905)
+  write (K_IO,902) K_ITER,Z_COST0,sqrt(Z_R2/Z_R2I),Z_DANGLE,Z_RAYL,Z_GPERP,&
+   & Z_ALPHA,sqrt(Z_X2),CL_SC  
+  call flush (K_IO)
 endif
-905 format (/4x,"n1cga: iter",6x,"cost",7x,"|r|/|r0|",2x,"<(r,Pr)",&
-         &"(Av,v)/|v|^2",4x,"conj",3x,"alpha",4x,"|x|",3x,"S")
+905 format (/4x,"n1cga: K_ITER",6x,"Z_COST",7x,"|YD_R|/|r0|",2x,"<(YD_R,Pr)",&
+ & "(Av,YD_V)/|YD_V|^2",4x,"conj",3x,"Z_ALPHA",4x,"|YD_X|",3x,"S")  
 902 format (4x,"n1cga:",i5,1x,1pe13.6,1x,e12.6,1x,0pf5.2,1x,1pe12.6,&
-        &1x,e9.2,1x,e6.0,1x,e7.1,1x,a1)
+ & 1x,e9.2,1x,e6.0,1x,e7.1,1x,Z_A1)  
 
 !     --- stop on the relative residual (eps2)
 
-rr=r2/r2i
-if (rr <= eps2) then
-  mode=0
-  if (imp > 0) write (io,916) sqrt(rr),sqrt(eps2)
+Z_RR=Z_R2/Z_R2I
+if (Z_RR <= P_EPS2) then
+  K_MODE=0
+  if (K_IMP > 0) write (K_IO,916) sqrt(Z_RR),sqrt(P_EPS2)
   goto 1000
 endif
-916 format(/4x,"n1cga: stopping criterion satisfied, |r|/|r0| = ",&
-    &1pe8.2," <= ",e8.2)
+916 format(/4x,"n1cga: stopping criterion satisfied, |YD_R|/|r0| = ",&
+ & 1pe8.2," <= ",e8.2)  
 
 !     --- FR beta, new v, v2=|v|^2
 
 80 continue 
-beta=prr/pprr
-v%data = -rm%data + beta*v%data
-call dpseuclid (n,v,v,v2)
+Z_BETA=Z_PRR/pprr
+YD_V%data = -YD_RM%data + Z_BETA*YD_V%data
+call dpseuclid (K_N,YD_V,YD_V,Z_V2)
 
 !     --- loop
 
@@ -387,15 +421,14 @@ goto 100
 ! --- terminaison
 
 1000 continue
-eps2=rr
-if (imp == 1) write (io,920) iter,sqrt(r2i),sqrt(r2)
-920 format(4x,"n1cga: niter=",i5,", |r|:",d13.6," -> ",d13.6)
+P_EPS2=Z_RR
+if (K_IMP == 1) write (K_IO,920) K_ITER,sqrt(Z_R2I),sqrt(Z_R2)
+920 format(4x,"n1cga: I_NITER=",i5,", |YD_R|:",d13.6," -> ",d13.6)
 
 !     ---- inverse change of var. for x
 
-x%data = x%data * rscalpsqrt_dv%data
+YD_X%data = YD_X%data * YRSCALPSQRT%data
 
-return
+IF (LHOOK) CALL DR_HOOK('N1CGA',1,ZHOOK_HANDLE)
 end
-
 

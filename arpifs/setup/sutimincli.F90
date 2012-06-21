@@ -1,12 +1,11 @@
 SUBROUTINE SUTIMINCLI(KDAY,KMONTH,KYEAR,KMMCLI,KULOUT,LDFILE,PALFA)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 #ifdef DOC
 
 !**** *SUTIMINCLI*  - SetUp TIMe INterpolation for CLImatology
-
 
 !     Purpose.
 !     --------
@@ -52,21 +51,25 @@ SUBROUTINE SUTIMINCLI(KDAY,KMONTH,KYEAR,KMMCLI,KULOUT,LDFILE,PALFA)
 !     Modifications.
 !     --------------
 !        ORIGINAL : 00-02-15 from SUCACLIASM/DM
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN)    :: KDAY, KMONTH, KYEAR, KMMCLI(2), KULOUT
-LOGICAL,   INTENT(OUT)   :: LDFILE(2)
-REAL_B,    INTENT(OUT)   :: PALFA
-
-
-INTEGER_M :: IMONTHLEN(12) ! Number of days for each month of the year
-INTEGER_M :: IMIDDLE       ! Middle of the target month
-INTEGER_M :: IMONTH(2)     ! Value of the monthes : 1 current one ; 2 = nearest
-INTEGER_M :: IFILE(2)      ! array telling which is file #1 and which is file #2
-INTEGER_M :: ID, IL, JJ
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDAY 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMONTH 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KYEAR 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMMCLI(2) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+LOGICAL           ,INTENT(INOUT) :: LDFILE(2) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PALFA 
+INTEGER(KIND=JPIM) :: IMONTHLEN(12) ! Number of days for each month of the year
+INTEGER(KIND=JPIM) :: IMIDDLE       ! Middle of the target month
+INTEGER(KIND=JPIM) :: IMONTH(2)     ! Value of the monthes : 1 current one ; 2 = nearest
+INTEGER(KIND=JPIM) :: IFILE(2)      ! array telling which is file #1 and which is file #2
+INTEGER(KIND=JPIM) :: ID, IL, JJ
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
@@ -75,6 +78,7 @@ INTEGER_M :: ID, IL, JJ
 
 !*      1.1   Compute the monthes length of the year
 
+IF (LHOOK) CALL DR_HOOK('SUTIMINCLI',0,ZHOOK_HANDLE)
 IMONTHLEN( 1)=31
 
 IMONTHLEN( 2)=28
@@ -98,11 +102,9 @@ IMONTHLEN(10)=31
 IMONTHLEN(11)=30
 IMONTHLEN(12)=31
 
-
 !*      1.2 Compute the middle of the current month
 
 IMIDDLE=(IMONTHLEN(KMONTH)+1)/2
-
 
 !*      1.3 Compute which month is the nearest from the current one
 
@@ -119,9 +121,7 @@ ELSE
   ENDIF
 ENDIF
 WRITE(KULOUT,'('' CURRENT MONTH = '',I2.2,'' NEAREST MONTH = '',I2.2 )') &
- &IMONTH(1),IMONTH(2) 
-
-
+ & IMONTH(1),IMONTH(2)   
 
 !*      2.  TEST THE MONTH OF THE CLIMATOLOGY FILES
 !           ---------------------------------------
@@ -139,7 +139,6 @@ ENDDO
 IF (KMMCLI(2) == KMMCLI(1)) THEN
   LDFILE(2)=.FALSE.
 ENDIF
-
 
 !*      2.2 Analyse the climatology files at disposal
 
@@ -159,7 +158,6 @@ ELSEIF (KMMCLI(2) == IMONTH(1) .AND. KMMCLI(1) == IMONTH(2)) THEN
   IFILE(2)=1
 ENDIF
 
-
 !*      3.  COMPUTE THE INTERPOLATION COEFFICIENT
 !           -------------------------------------
 
@@ -178,5 +176,5 @@ IF (ALL(LDFILE)) THEN
   ENDIF
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUTIMINCLI',1,ZHOOK_HANDLE)
 END SUBROUTINE SUTIMINCLI

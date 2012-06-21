@@ -29,9 +29,8 @@ SUBROUTINE TIMDIF(KDATE,KTIME,PTIM)
 
 !-----------------------------------------------------------------------
 
-
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMKODB , ONLY : NANCDY
 USE YOMANA   , ONLY : NANMIN
@@ -41,26 +40,21 @@ USE YOMLUN   , ONLY : NULOUT
 IMPLICIT NONE
 
 !     EXTERNAL INTEGER FUNCTIONS
-INTEGER_M, EXTERNAL :: IYMD2CD
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDATE 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTIME 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTIM 
+INTEGER(KIND=JPIM), EXTERNAL :: IYMD2CD
 
+INTEGER(KIND=JPIM) :: ICNDAY, ICNDDIF, IDATE, IRET, ITIME, ITIMO100
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KDATE
-INTEGER_M :: KTIME
-
-!     DUMMY REAL SCALARS
-REAL_B :: PTIM
-
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ICNDAY, ICNDDIF, IDATE, IRET, ITIME, ITIMO100
-
+#include "abor1.intfb.h"
 
 !*
 !        1.       FIND OUT TIME DIFFERENCE
 !                 ------------------------
 
+IF (LHOOK) CALL DR_HOOK('TIMDIF',0,ZHOOK_HANDLE)
 IDATE  = KDATE
 ITIME  = KTIME
 
@@ -86,9 +80,9 @@ ENDIF
 ICNDDIF     =     ICNDAY - NANCDY
 ITIMO100    =     ITIME /100
 PTIM        =     REAL(ICNDDIF*NHOUPDAY*NMINPHOU +&
-                        &ITIMO100*NMINPHOU +&
-                        &(ITIME-ITIMO100*100) -&
-                        &NANMIN                     )
+ & ITIMO100*NMINPHOU +&
+ & (ITIME-ITIMO100*100) -&
+ & NANMIN                     )  
 
 !*
 !-----------------------------------------------------------------------
@@ -96,5 +90,5 @@ PTIM        =     REAL(ICNDDIF*NHOUPDAY*NMINPHOU +&
 !        2.       RETURN
 !                 ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('TIMDIF',1,ZHOOK_HANDLE)
 END SUBROUTINE TIMDIF

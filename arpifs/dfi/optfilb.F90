@@ -1,11 +1,11 @@
 SUBROUTINE OPTFILB(KLEN,KTYPE,KBANDS,KGRID,LDPRINT,PF,PFX,PWTX,PDEVIA,PHW)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMOPF   , ONLY : JPNLX    ,NEXT     ,ALPHO    ,GRID     ,&
-            &FS       ,WT       ,R2PI     ,ADEV     ,NLEN     ,&
-            &NGRID
+ & FS       ,WT       ,R2PI     ,ADEV     ,NLEN     ,&
+ & NGRID  
 
 #ifdef DOC
 
@@ -57,50 +57,47 @@ USE YOMOPF   , ONLY : JPNLX    ,NEXT     ,ALPHO    ,GRID     ,&
 !     -------------
 !        G. Radnoti : 93-01-20 copy and adaptation (MCCPAR)
 !        D. Giard   : 95-04-07 splitting, doctor form, single precision
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !----------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTYPE 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KBANDS 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KGRID 
+LOGICAL           ,INTENT(IN)    :: LDPRINT 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PF(20) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFX(10) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PWTX(10) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDEVIA(10) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PHW(181) 
+REAL(KIND=JPRB) :: ZDEVIA(10)
+CHARACTER (LEN = 1) ::  CLSIGN
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KBANDS
-INTEGER_M :: KGRID
-INTEGER_M :: KLEN
-INTEGER_M :: KTYPE
+INTEGER(KIND=JPIM) :: IBAND, IJ, IKP, IL, J, JK
 
-!     DUMMY LOGICAL SCALARS
-LOGICAL LDPRINT
-
-
-
-
-REAL_B :: PF(20),PFX(10),PWTX(10),PDEVIA(10),PHW(181)
-REAL_B :: ZDEVIA(10)
-CHARACTER*1 CLSIGN
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IBAND, IJ, IKP, IL, J, JK
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLCAS, LLODD, LLTP1, LLTP2
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZCHANGE, ZDF, ZF, ZFUP, ZZ
+REAL(KIND=JPRB) :: ZCHANGE, ZDF, ZF, ZFUP, ZZ
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
+#include "remez.intfb.h"
 
 !       1. PROGRAM INPUT SECTION
 !       ------------------------
 
 ! check arguments
+IF (LHOOK) CALL DR_HOOK('OPTFILB',0,ZHOOK_HANDLE)
 IF (KLEN > 2*JPNLX .OR. KLEN < 3) CALL ABOR1('OPTFILB: ABOR1 CALLED')
 IF (KTYPE > 3.OR. KTYPE < 1) CALL ABOR1('OPTFILB: ABOR1 CALLED')
 IF (KGRID <= 0) KGRID = 16
 KBANDS = MIN(10,MAX(1,KBANDS))
 ! constants
-R2PI = 4._JPRB*ASIN(_ONE_)
+R2PI = 4._JPRB*ASIN(1.0_JPRB)
 LLTP1 = KTYPE == 1
 LLTP2 = KTYPE == 2
 LLODD= MOD(KLEN,2) == 1
@@ -109,7 +106,7 @@ IF (LLODD .AND. LLTP1) NLEN = NLEN+1
 
 ! frequency partition , ordering and description of bands
 GRID(1) = PF(1)
-ZDF = _HALF_/REAL(KGRID*NLEN,JPRB)
+ZDF = 0.5_JPRB/REAL(KGRID*NLEN,JPRB)
 IF (.NOT.LLTP1) GRID(1) = MAX(GRID(1),ZDF)
 
 IJ = 1
@@ -144,13 +141,13 @@ ENDIF
 
 NGRID = IJ-1
 IF ( ((LLTP1.AND..NOT.LLODD).OR.(.NOT.LLTP1.AND.LLODD))&
-     &.AND. (GRID(NGRID) > (_HALF_-ZDF)) ) NGRID = NGRID-1
+ & .AND. (GRID(NGRID) > (0.5_JPRB-ZDF)) ) NGRID = NGRID-1  
 
 ! correction of slopes and weights
 IF (LLTP1) THEN
   IF (.NOT.LLODD) THEN
     DO J=1,NGRID
-      ZCHANGE = COS(_HALF_*R2PI*GRID(J))
+      ZCHANGE = COS(0.5_JPRB*R2PI*GRID(J))
       FS(J) = FS(J)/ZCHANGE
       WT(J) = WT(J)*ZCHANGE
     ENDDO
@@ -158,7 +155,7 @@ IF (LLTP1) THEN
 ELSE
   IF (.NOT.LLODD) THEN
     DO J = 1,NGRID
-      ZCHANGE = SIN(_HALF_*R2PI*GRID(J))
+      ZCHANGE = SIN(0.5_JPRB*R2PI*GRID(J))
       FS(J) = FS(J)/ZCHANGE
       WT(J) = WT(J)*ZCHANGE
     ENDDO
@@ -182,13 +179,13 @@ NEXT(NLEN+2) = NGRID+1
 !       ---------------------------------
 
 ! call the Remez exchange algorithm to do the approximation problem
-LLCAS = (PF(1) == _ZERO_ .AND. PF(2*KBANDS) == _HALF_) .OR. (NLEN <= 3)
+LLCAS = (PF(1) == 0.0_JPRB .AND. PF(2*KBANDS) == 0.5_JPRB) .OR. (NLEN <= 3)
 CALL REMEZ(LLCAS)
 ! compute weights (half array)
 IF (LLTP1) THEN
   IF (LLODD) THEN
     DO J=1,NLEN-1
-      PHW(J) = _HALF_*ALPHO(NLEN+1-J)
+      PHW(J) = 0.5_JPRB*ALPHO(NLEN+1-J)
     ENDDO
     PHW(NLEN) = ALPHO(1)
   ELSE
@@ -196,7 +193,7 @@ IF (LLTP1) THEN
     DO J=2,NLEN-1
       PHW(J) = 0.25_JPRB*(ALPHO(NLEN+1-J)+ALPHO(NLEN+2-J))
     ENDDO
-    PHW(NLEN) = _HALF_*ALPHO(1)+0.25_JPRB*ALPHO(2)
+    PHW(NLEN) = 0.5_JPRB*ALPHO(1)+0.25_JPRB*ALPHO(2)
   ENDIF
 ELSE
   IF (LLODD) THEN
@@ -205,14 +202,14 @@ ELSE
     DO J=3,NLEN-1
       PHW(J) = 0.25_JPRB*(ALPHO(NLEN+1-J)-ALPHO(NLEN+3-J))
     ENDDO
-    PHW(NLEN) = _HALF_*ALPHO(1)-0.25_JPRB*ALPHO(3)
-    PHW(NLEN+1) = _ZERO_
+    PHW(NLEN) = 0.5_JPRB*ALPHO(1)-0.25_JPRB*ALPHO(3)
+    PHW(NLEN+1) = 0.0_JPRB
   ELSE
     PHW(1) = 0.25_JPRB*ALPHO(NLEN)
     DO J=2,NLEN-1
       PHW(J) = 0.25_JPRB*(ALPHO(NLEN+1-J)-ALPHO(NLEN+2-J))
     ENDDO
-    PHW(NLEN) = _HALF_*ALPHO(1)-0.25_JPRB*ALPHO(2)
+    PHW(NLEN) = 0.5_JPRB*ALPHO(1)-0.25_JPRB*ALPHO(2)
   ENDIF
 ENDIF
 ! compute deviations
@@ -226,8 +223,8 @@ ENDDO
 IF (LDPRINT) THEN
 
   WRITE(6,'(/,80(''*''),//,5X,''FINITE IMPULSE RESPONSE (FIR)'',&
-   &/,5X,''LINEAR PHASE DIGITAL FILTER DESIGN'',&
-   &/,5X,''REMEZ EXCHANGE ALGORITHM'',/)')
+   & /,5X,''LINEAR PHASE DIGITAL FILTER DESIGN'',&
+   & /,5X,''REMEZ EXCHANGE ALGORITHM'',/)')  
   IF (KTYPE == 1) WRITE(6,'(5X,''BANDPASS FILTER    '',/)')
   IF (KTYPE == 2) WRITE(6,'(5X,''DIFFERENTIATOR     '',/)')
   IF (KTYPE == 3) WRITE(6,'(5X,''HILBERT TRANSFORMER'',/)')
@@ -241,8 +238,8 @@ IF (LDPRINT) THEN
   ENDIF
   DO J=1,NLEN
     WRITE(6,'(5X,''H('',I3,'')='',E15.8,'' ='',A,''H('',&
-     &I3,'')'')')&
-     &J,PHW(J),CLSIGN,KLEN+1-J
+     & I3,'')'')')&
+     & J,PHW(J),CLSIGN,KLEN+1-J  
   ENDDO
   IF (LLODD.AND..NOT.LLTP1)WRITE(6,'(5X,''H('',I3,'')= 0.'')') NLEN+1
 
@@ -266,10 +263,10 @@ IF (LDPRINT) THEN
     ENDIF
   ENDDO
   WRITE(6,'(/,''  EXTREMAL FREQUENCIES'',/,(2X,5F15.7))')&
-   &(GRID(NEXT(J)),J=1,NLEN+1)
+   & (GRID(NEXT(J)),J=1,NLEN+1)  
   WRITE(6,'(/,80(''*''),/)')
 
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('OPTFILB',1,ZHOOK_HANDLE)
 END SUBROUTINE OPTFILB

@@ -1,7 +1,6 @@
 MODULE YOERRTO2
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -12,14 +11,14 @@ SAVE
 !     BAND 2:  250-500 cm-1 (low - H2O; high - H2O)
 !     -----------------------------------------------------------------
 
-INTEGER_M, PARAMETER :: NO2  = 16
+INTEGER(KIND=JPIM), PARAMETER :: NO2  = 16
 
 !     The ith set of reference fractions are from the ith reference
 !     pressure level.
-REAL_B :: FRACREFAO(NO2,13), FRACREFBO(NO2)
-REAL_B :: KAO(5,13,NO2)
-REAL_B :: KBO(5,13:59,NO2)
-REAL_B :: SELFREFO(10,NO2) , FORREFO(NO2)
+REAL(KIND=JPRB) :: FRACREFAO(NO2,13), FRACREFBO(NO2)
+REAL(KIND=JPRB) :: KAO(5,13,NO2)
+REAL(KIND=JPRB) :: KBO(5,13:59,NO2)
+REAL(KIND=JPRB) :: SELFREFO(10,NO2) , FORREFO(NO2)
 
 !     -----------------------------------------------------------------
 !        * E.C.M.W.F. PHYSICS PACKAGE ** RRTM LW RADIATION **

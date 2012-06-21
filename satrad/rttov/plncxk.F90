@@ -1,7 +1,7 @@
 !+ K of atmospheric temps to planck functions in many channels.
 !
 SUBROUTINE PLNCXK (prad, kchan, ptemp, prad_d, ptemp_d, knchpf, ksat)
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
   !
   ! Description
   ! K to
@@ -39,22 +39,22 @@ SUBROUTINE PLNCXK (prad, kchan, ptemp, prad_d, ptemp_d, knchpf, ksat)
 
   ! Subroutine arguments
   !       Scalar arguments with intent in:
-  INTEGER_M, INTENT(IN) :: knchpf       ! Number of processed radiances.
-  INTEGER_M, INTENT(IN) :: ksat         ! Satellite index
+  INTEGER(KIND=JPIM), INTENT(IN) :: knchpf       ! Number of processed radiances.
+  INTEGER(KIND=JPIM), INTENT(IN) :: ksat         ! Satellite index
 
   !       Array arguments with intent in:
-  INTEGER_M,INTENT(IN)  :: kchan(knchpf)  ! Array of channel indices.
-  REAL_B,INTENT(IN)     :: ptemp_d(knchpf)! Forward brightness temperatures.
-  REAL_B,INTENT(IN)     :: prad_d(knchpf) ! Forward radiances.
-  REAL_B,INTENT(IN)     :: prad(knchpf)   ! K radiances.
+  INTEGER(KIND=JPIM),INTENT(IN)  :: kchan(knchpf)  ! Array of channel indices.
+  REAL(KIND=JPRB),INTENT(IN)     :: ptemp_d(knchpf)! Forward brightness temperatures.
+  REAL(KIND=JPRB),INTENT(IN)     :: prad_d(knchpf) ! Forward radiances.
+  REAL(KIND=JPRB),INTENT(IN)     :: prad(knchpf)   ! K radiances.
 
   !       Array arguments with intent inout:
-  REAL_B,INTENT(INOUT)  :: ptemp(knchpf)  ! K brightness temp.
+  REAL(KIND=JPRB),INTENT(INOUT)  :: ptemp(knchpf)  ! K brightness temp.
 
   ! Local scalars:
-  INTEGER_M             :: j		! channel indice
-  INTEGER_M             :: ichan		! channel number
-  REAL_B                :: zt		! Effective temp.
+  INTEGER(KIND=JPIM)             :: j		! channel indice
+  INTEGER(KIND=JPIM)             :: ichan		! channel number
+  REAL(KIND=JPRB)                :: zt		! Effective temp.
   !
   !- End of header ------------------------------------------------------
   !

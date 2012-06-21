@@ -1,7 +1,7 @@
 SUBROUTINE POSTPROC_MPP_BUFDBACK
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMCIOD  , ONLY : CCONVIO  ,CTOVSIO  ,CATOVIO  ,CSCATIO  ,&
             &CSSMIIO  ,CGEOSIO  ,CREO3IO  ,CA1BUIO  ,CA2BUIO  ,&
@@ -27,11 +27,11 @@ INTERFACE SETPARAM_OBSORT
 #include "bool_setparam_obsort.h"
 END INTERFACE
 
-INTEGER_M :: info(8), i_collect_node, iret
+INTEGER(KIND=JPIM) :: info(8), i_collect_node, iret
 !     character*14 CL_bufrfile_in(JPMXBF6H),CL_bufrfile_out 
 !     character*14 CL_bufrfile_in(JPMXBF6H+1),CL_bufrfile_out 
 character*14 CL_bufrfile_in(JPXBFPTS+1),CL_bufrfile_out
-INTEGER_M :: j, jslot, i_nfiles, i_max_loop
+INTEGER(KIND=JPIM) :: j, jslot, i_nfiles, i_max_loop
 
 WRITE(NOUT,'(''0*** POSTPROC_MPP_BUFDBACK'')')
 

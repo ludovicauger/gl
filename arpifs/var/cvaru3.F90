@@ -11,18 +11,16 @@ SUBROUTINE CVARU3(KDIM,PCV)
 !     ----------
 
 !        *CALL* *CVARU3*
-!        OUTPUT: PVAZX
+!        OUTPUT: YDVAZX
 
 !     METHOD.
 !     -------
-
 
 !     EXTERNALS.
 !     ----------
 !             *STEPOTL*- division by forecast errors - grid-point space
 !             *JGNRS*  - division by forecast errors spectral space
 !             *JGCOR*  - multiplication by SQRT of correlations (multitasked)
-
 
 !     REFERENCE.
 !     ----------
@@ -52,12 +50,12 @@ SUBROUTINE CVARU3(KDIM,PCV)
 !        00-01-13 C. Fischer   Gridpoint normalization in LAM
 !        01-09-14 E.Holm       Move forecast error division to STEPOTL
 !        02-08-05 Y.Tremolet   Use control_vectors.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-#include "tsmbkind.h"
-
-USE YOMVAR   , ONLY : LTOVSCV, LMODERR
 USE YOMDIM   , ONLY : NSMAX    ,NSPEC2   ,NFLEVL   ,NUMP
 USE YOMLAP   , ONLY : MYMS     ,NASM0
 USE YEMLAP   , ONLY : NESM0
@@ -65,37 +63,38 @@ USE YOMSP    , ONLY : SPVOR    ,SPDIV, SPQ, SPO3
 USE YOMJG    , ONLY : LSPFCE   ,NGEOCOR  , LJGNRSGP, FCEMN
 USE YOMCT0   , ONLY : LELAM   ,NCONF
 USE YOMLUN   , ONLY : NULDILA  ,NULCONT
-USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVER
-USE YOMANCS  , ONLY : RMDI
 USE YEMVARGP , ONLY : LEVARGP
 USE YOMMP    , ONLY : MYLEVS
-USE YOMCVA   , ONLY : NVAPARAM
-USE ESTIM_PARAM, ONLY: ESTPARAM, EPARAMMN
-USE MODEL_ERROR, ONLY: SPMODERR
 USE CONTROL_VECTORS
 USE YOM_YGFL , ONLY : YO3
 
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN) :: KDIM
-REAL_B, INTENT(OUT) :: PCV(KDIM)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCV(KDIM) 
+INTEGER(KIND=JPIM) :: IM,IDUM,IBIDON,IREP,JMLOC,ILV,JLV
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTEGER_M :: IM,IDUM,IBIDON,IREP,JMLOC,ILV,JLV,ii
+#include "abor1.intfb.h"
+#include "jgcor.intfb.h"
+#include "jgnrs.intfb.h"
+#include "stepotl.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*    1.    DIVIDE BY FORECAST ERRORS
 !           -------------------------
 
+IF (LHOOK) CALL DR_HOOK('CVARU3',0,ZHOOK_HANDLE)
 DO JMLOC=1,NUMP
   IM = MYMS(JMLOC)
   IF (IM == 0) THEN
     IF (LELAM) THEN
-      SPVOR (1:NFLEVL,NESM0(0)) = _ZERO_
-      SPDIV (1:NFLEVL,NESM0(0)) = _ZERO_
+      SPVOR (1:NFLEVL,NESM0(0)) = 0.0_JPRB
+      SPDIV (1:NFLEVL,NESM0(0)) = 0.0_JPRB
     ELSE
-      SPVOR (1:NFLEVL,NASM0(0)) = _ZERO_
-      SPDIV (1:NFLEVL,NASM0(0)) = _ZERO_
+      SPVOR (1:NFLEVL,NASM0(0)) = 0.0_JPRB
+      SPDIV (1:NFLEVL,NASM0(0)) = 0.0_JPRB
     ENDIF
   ENDIF
 ENDDO
@@ -133,9 +132,9 @@ IF(NGEOCOR == 1) THEN
 ELSEIF(NGEOCOR == 2)THEN
   IDUM=-99
   CALL LFIOUV(IREP,NULDILA,.TRUE.,'MATDILA','UNKNOWN',.TRUE.,&
-   &.FALSE.,1,NSMAX+1,IBIDON)
+   & .FALSE.,1,NSMAX+1,IBIDON)  
   CALL LFIOUV(IREP,NULCONT,.TRUE.,'MATCONT','UNKNOWN',.TRUE.,&
-   &.FALSE.,1,NSMAX+1,IBIDON)
+   & .FALSE.,1,NSMAX+1,IBIDON)  
   CALL JGCOR(.TRUE.,IDUM,IDUM,KDIM,PCV)
   CALL LFIFER(IREP,NULDILA,'UNKNOWN')
   CALL LFIFER(IREP,NULCONT,'UNKNOWN')
@@ -145,5 +144,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CVARU3',1,ZHOOK_HANDLE)
 END SUBROUTINE CVARU3

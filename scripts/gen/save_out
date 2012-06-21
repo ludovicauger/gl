@@ -73,10 +73,10 @@ if [ $saver = 'yes' ] ; then
   fi
 
   find ICM* rcf ddhrf* BLS* LAW* -print | \
-       vfl_cpio -oLv > indata_r1 || true
+       cpio -ocv > indata_r1 || true
 
-  find tmrf* srf* surf* guarf* -print | \
-       vfl_cpio -oLv > indata_r2 || true
+  find tmrf* srf* surf* guarf* gxtrarf* -print | \
+       cpio -ocv > indata_r2 || true
 
    PUT indata_r1
    PUT indata_r2

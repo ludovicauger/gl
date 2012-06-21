@@ -1,5 +1,5 @@
 SUBROUTINE JGHCOR(LDTOUQ,PSPVOR,PSPDIV,PSPT,PSPGFL,PSPSP,&
-                  &KSPSTA,KSPEND,KVALUE)
+ & KSPSTA,KSPEND,KVALUE)  
 
 !**** *JGHCOR*    - MULTIPLICATION OF NORMALISED BACKGROUND ERRORS
 !                   IN SPECTRAL SPACE, 
@@ -30,10 +30,8 @@ SUBROUTINE JGHCOR(LDTOUQ,PSPVOR,PSPDIV,PSPT,PSPGFL,PSPSP,&
 !     METHOD.
 !     -------
 
-
 !     EXTERNALS.
 !     ----------
-
 
 !     REFERENCE.
 !     ----------
@@ -47,6 +45,7 @@ SUBROUTINE JGHCOR(LDTOUQ,PSPVOR,PSPDIV,PSPT,PSPGFL,PSPSP,&
 
 !     MODIFICATIONS.
 !     --------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !        ORIGINAL 93-03-04.
 !        94-03-03 E Andersson  Multitasking of spectral JG comp.
@@ -57,31 +56,36 @@ SUBROUTINE JGHCOR(LDTOUQ,PSPVOR,PSPDIV,PSPT,PSPGFL,PSPSP,&
 !        97-08-20 E Holm       Included ozone
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG
+USE YOMDIM   , ONLY : NFLEVL   
 USE YOMJG    , ONLY : FGSCNM
 USE YOMMP    , ONLY : MYLEVS, NPSP
 USE YOM_YGFL , ONLY : YQ,YO3
 
 IMPLICIT NONE
 
-LOGICAL,INTENT(IN) :: LDTOUQ
-INTEGER_M,INTENT(IN) :: KSPSTA,KSPEND,KVALUE(:)
-REAL_B,INTENT(INOUT) :: PSPVOR(:,:),PSPDIV(:,:)
-REAL_B,INTENT(INOUT) :: PSPT(:,:),PSPGFL(:,:,:),PSPSP(:)
+LOGICAL           ,INTENT(IN)    :: LDTOUQ 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPVOR(:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDIV(:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT(:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPGFL(:,:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSP(:) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSPSTA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSPEND 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVALUE(:) 
 ! === END OF INTERFACE BLOCK ===
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ILV, IN, JLV, JNM
-
-
+INTEGER(KIND=JPIM) :: ILV, IN, JLV, JNM
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*    1.    MULTIPLICATION BY SQRT OF HORIZONTAL INVERSE CORRELATIONS
 !           ---------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('JGHCOR',0,ZHOOK_HANDLE)
 DO JLV=1,NFLEVL
   DO JNM=KSPSTA,KSPEND
     IN=KVALUE(JNM)
@@ -107,5 +111,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('JGHCOR',1,ZHOOK_HANDLE)
 END SUBROUTINE JGHCOR

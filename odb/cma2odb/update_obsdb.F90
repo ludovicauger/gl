@@ -1,7 +1,8 @@
 SUBROUTINE update_obsdb(log_io, dbname_in, dbname_out, LDtransform, &
-                        KANDAT, KANTIM, knmxupd, kpools, knumtsl)
+ & KANDAT, KANTIM, knmxupd, kpools, knumtsl) 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARCMA   , ONLY : JPMXOTP, JPMXUP
 USE yomdb
@@ -24,27 +25,29 @@ INTERFACE
 END INTERFACE
 character(len=*), intent(in) :: dbname_in, dbname_out
 logical, intent(out)  :: LDtransform
-INTEGER_M, intent(in) :: log_io, KANDAT, KANTIM, knmxupd, kpools, knumtsl
-INTEGER_M, parameter :: imult = 100
-INTEGER_M :: iret, iversion, i, j, irows, icols, rc, itype
-INTEGER_M :: len_pred, len_slev, len_mlev, len_body
-INTEGER_M :: info(3)
-REAL_B :: zinfo(0)
+INTEGER(KIND=JPIM), intent(in) :: log_io, KANDAT, KANTIM, knmxupd, kpools, knumtsl
+INTEGER(KIND=JPIM), parameter :: imult = 100
+INTEGER(KIND=JPIM) :: iret, iversion, i, j, irows, icols, rc, itype
+INTEGER(KIND=JPIM) :: len_pred, len_slev, len_mlev, len_body
+INTEGER(KIND=JPIM) :: info(3)
+REAL(KIND=JPRB) :: zinfo(0)
 logical :: LLbufrdata_present, LLECMA_update_case, LLddr_init, LLmake_tslotindex
 logical :: LLtransform
-INTEGER_M :: ibufrtype, isubtype, iobstype, icodetype, iseqno_offset, imxupd
-INTEGER_M :: ilast_bufrtype, ilast_subtype, ilast_obstype, ilast_codetype
-INTEGER_M :: istype, ilast_stype ! station_type@hdr
-INTEGER_M, allocatable :: mypools(:)
-INTEGER_M :: ihandle, nmypools, jpool, ipoolno, jup, maxpoolno, itsl, jtsl
-INTEGER_M :: nrows, ncols
-INTEGER_M :: imxupd_db
+INTEGER(KIND=JPIM) :: ibufrtype, isubtype, iobstype, icodetype, iseqno_offset, imxupd
+INTEGER(KIND=JPIM) :: ilast_bufrtype, ilast_subtype, ilast_obstype, ilast_codetype
+INTEGER(KIND=JPIM) :: istype, ilast_stype ! station_type@hdr
+INTEGER(KIND=JPIM), allocatable :: mypools(:)
+INTEGER(KIND=JPIM) :: ihandle, nmypools, jpool, ipoolno, jup, maxpoolno, itsl, jtsl
+INTEGER(KIND=JPIM) :: nrows, ncols
+INTEGER(KIND=JPIM) :: imxupd_db
 character(len=64) :: CLtblname
-INTEGER_M :: INSERT,INVAR,INVAL,INBIT
+INTEGER(KIND=JPIM) :: INSERT,INVAR,INVAL,INBIT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INSERT(INVAR,INVAL,INBIT) = IOR(INVAR,ISHFT(INVAL,INBIT))
 
 #include "openmp_obs.h"
 
+IF (LHOOK) CALL DR_HOOK('UPDATE_OBSDB',0,ZHOOK_HANDLE)
 call helber('Begin UPDATE_OBSDB[0]')
 
 ihandle = getactivedb()
@@ -55,7 +58,7 @@ LLECMA_update_case = (dbname_in == 'ECMA' .and. dbname_in == dbname_out)
 iret = 0
 iversion = 0
 CALL GETDB('BUFRDATA_PRESENCE', iversion, iret, info, 0, ZINFO, 0, &
-           MDIDB, MDIDB, -1, MDIDB, MDIDB, MDIDB)
+ & MDIDB, MDIDB, -1, MDIDB, MDIDB, MDIDB) 
 
 LLbufrdata_present = .FALSE.
 if (iret > 0) then
@@ -68,6 +71,7 @@ CALL PUTDB('BUFRDATA_PRESENCE', iversion, iret, info, 0, ZINFO, 0)
 if (.not. LLbufrdata_present) then
   if (ODBMP_myproc == 1) write(0,*)'***Warning in UPDATE_OBSDB: BUFR-data not present'
   LDtransform = .FALSE.
+  IF (LHOOK) CALL DR_HOOK('UPDATE_OBSDB',1,ZHOOK_HANDLE)
   return
 else
   if (ODBMP_myproc == 1) write(0,*)'***UPDATE_OBSDB: BUFR-data is indeed present'
@@ -99,69 +103,69 @@ imxupd_db = ODB_getval(ihandle, '$nmxupd') ! This is the *TRUE* '$NMXUPD' as def
 if (ODBMP_myproc == 1) write(0,*)'*** No. of reserved updates = ',imxupd,', $NMXUPD=',imxupd_db
 
 !!do jpool=1,nmypools
-  call helber('Begin UPDATE_OBSDB[1]')
+call helber('Begin UPDATE_OBSDB[1]')
 !!  ipoolno = mypools(jpool)
-  ipoolno = -1
+ipoolno = -1
 
-  iret = 0
-  iversion = 1
-  CALL GETDB('UPDATE_HDR', iversion, iret, info, 0, ZINFO, 0, &
-             MDIDB, MDIDB, ipoolno, MDIDB, MDIDB, MDIDB)
+iret = 0
+iversion = 1
+CALL GETDB('UPDATE_HDR', iversion, iret, info, 0, ZINFO, 0, &
+ & MDIDB, MDIDB, ipoolno, MDIDB, MDIDB, MDIDB) 
 
-  irows = iret
-  if (irows <= 0) goto 100
+irows = iret
+if (irows <= 0) goto 100
 
+do j=1,irows
+  MOBHDR(j, MDBOCH) = 0
+  MOBHDR(j, MDBONM) = j * iseqno_offset + ipoolno ! Non-reproducible 'seqno@hdr'; probably even duplicate
+enddo
+
+do jup=1,imxupd
   do j=1,irows
-    MOBHDR(j, MDBOCH) = 0
-    MOBHDR(j, MDBONM) = j * iseqno_offset + ipoolno ! Non-reproducible 'seqno@hdr'; probably even duplicate
+    MOBHDR(j, MLNK_HDR2UPDATE(1,jup)) = MOBHDR(j, MLNK_HDR2BODY(1)) ! offset
+    MOBHDR(j, MLNK_HDR2UPDATE(2,jup)) = MOBHDR(j, MLNK_HDR2BODY(2)) ! length
   enddo
+enddo
 
-  do jup=1,imxupd
-    do j=1,irows
-      MOBHDR(j, MLNK_HDR2UPDATE(1,jup)) = MOBHDR(j, MLNK_HDR2BODY(1)) ! offset
-      MOBHDR(j, MLNK_HDR2UPDATE(2,jup)) = MOBHDR(j, MLNK_HDR2BODY(2)) ! length
-    enddo
-  enddo
-
-  do jup=imxupd+1,imxupd_db
-    do j=1,irows
-      MOBHDR(j, MLNK_HDR2UPDATE(1,jup)) = MOBHDR(j, MLNK_HDR2BODY(1)) ! offset ; for now
-      MOBHDR(j, MLNK_HDR2UPDATE(2,jup)) = MOBHDR(j, MLNK_HDR2BODY(2)) ! length ; for now
-    enddo
-  enddo
-
-  ilast_bufrtype = -1
-  ilast_subtype = -1
-  ilast_obstype = -1
-  ilast_codetype = -1
-  ilast_stype = -1
+do jup=imxupd+1,imxupd_db
   do j=1,irows
-    ibufrtype = MOBHDR(j, MDB_BUFRTYPE_AT_HDR)
-    isubtype  = MOBHDR(j, MDB_SUBTYPE_AT_HDR)
-    istype    = MOBHDR(j, MDB_STATION_TYPE_AT_HDR)
-    if (ilast_bufrtype /= ibufrtype .OR. &
-        ilast_subtype  /= isubtype  .OR. &
-        ilast_stype    /= istype) then
-      CALL buf2cmat4odb(ibufrtype, isubtype, istype, iobstype, icodetype)
-      ilast_bufrtype = ibufrtype
-      ilast_subtype = isubtype
-      ilast_obstype = iobstype
-      ilast_codetype = icodetype
-      ilast_stype = istype
-    endif
-    if ( iobstype < 1 .or. iobstype > JPMXOTP ) then
-      write(0,*)'UPDATE_OBSDB: Invalid iobstype=',iobstype,' found in row#',j
-      CALL abortdb('UPDATE_OBSDB','Invalid iobstype',iobstype)
-    endif
-    MOBHDR(j, MDBOTP) = iobstype
-    MOBHDR(j, MDBOCH) = INSERT(MOBHDR(j, MDBOCH), icodetype, NCDTBP)
+    MOBHDR(j, MLNK_HDR2UPDATE(1,jup)) = MOBHDR(j, MLNK_HDR2BODY(1)) ! offset ; for now
+    MOBHDR(j, MLNK_HDR2UPDATE(2,jup)) = MOBHDR(j, MLNK_HDR2BODY(2)) ! length ; for now
   enddo
+enddo
 
- 100  continue
+ilast_bufrtype = -1
+ilast_subtype = -1
+ilast_obstype = -1
+ilast_codetype = -1
+ilast_stype = -1
+do j=1,irows
+  ibufrtype = MOBHDR(j, MDB_BUFRTYPE_AT_HDR)
+  isubtype  = MOBHDR(j, MDB_SUBTYPE_AT_HDR)
+  istype    = MOBHDR(j, MDB_STATION_TYPE_AT_HDR)
+  if (ilast_bufrtype /= ibufrtype .OR. &
+     & ilast_subtype  /= isubtype  .OR. &
+     & ilast_stype    /= istype) then 
+    CALL buf2cmat4odb(ibufrtype, isubtype, istype, iobstype, icodetype)
+    ilast_bufrtype = ibufrtype
+    ilast_subtype = isubtype
+    ilast_obstype = iobstype
+    ilast_codetype = icodetype
+    ilast_stype = istype
+  endif
+  if ( iobstype < 1 .or. iobstype > JPMXOTP ) then
+    write(0,*)'UPDATE_OBSDB: Invalid iobstype=',iobstype,' found in row#',j
+    CALL abortdb('UPDATE_OBSDB','Invalid iobstype',iobstype)
+  endif
+  MOBHDR(j, MDBOTP) = iobstype
+  MOBHDR(j, MDBOCH) = INSERT(MOBHDR(j, MDBOCH), icodetype, NCDTBP)
+enddo
 
-  iret = irows
-  CALL PUTDB('UPDATE_HDR', iversion, iret, info, 0, ZINFO, 0)
-  call helber('End UPDATE_OBSDB[1]')
+100  continue
+
+iret = irows
+CALL PUTDB('UPDATE_HDR', iversion, iret, info, 0, ZINFO, 0)
+call helber('End UPDATE_OBSDB[1]')
 !!enddo
 
 !== Update the rest (foreach pool of 'dbname_out' at a time)
@@ -358,8 +362,8 @@ do jpool=1,nmypools
   LLmake_tslotindex = .TRUE.
   call helber('Before CALL update_ddr_odb')
   CALL update_ddr_odb(log_io, dbname_in, dbname_out, &
-                      kandat, kantim, ipoolno, imxupd, &
-                      LLtransform, LLddr_init, LLmake_tslotindex)
+   & kandat, kantim, ipoolno, imxupd, &
+   & LLtransform, LLddr_init, LLmake_tslotindex) 
 
 !== check integrity of (some) @LINKs
   call helber('Before CALL check_linksdb')
@@ -395,5 +399,6 @@ if (LLECMA_update_case) then
 endif
 
 call helber('End UPDATE_OBSDB[0]')
+IF (LHOOK) CALL DR_HOOK('UPDATE_OBSDB',1,ZHOOK_HANDLE)
 
 END SUBROUTINE update_obsdb

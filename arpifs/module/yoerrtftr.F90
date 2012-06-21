@@ -1,9 +1,8 @@
 MODULE YOERRTFTR
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARRRTM
-
 
 IMPLICIT NONE
 
@@ -13,13 +12,13 @@ SAVE
 
 !    -------------------------------------------------------------------
 
-INTEGER_M :: NGC(JPBAND)
-INTEGER_M :: NGS(JPBAND)
-INTEGER_M :: NGN(JPGPT)
-INTEGER_M :: NGB(JPGPT)
+INTEGER(KIND=JPIM) :: NGC(JPBAND)
+INTEGER(KIND=JPIM) :: NGS(JPBAND)
+INTEGER(KIND=JPIM) :: NGN(JPGPT)
+INTEGER(KIND=JPIM) :: NGB(JPGPT)
 
-INTEGER_M :: NGM(JPG*JPBAND)
-REAL_B ::    WT(JPG)
+INTEGER(KIND=JPIM) :: NGM(JPG*JPBAND)
+REAL(KIND=JPRB) ::    WT(JPG)
 
 !     -----------------------------------------------------------------
 !        * E.C.M.W.F. PHYSICS PACKAGE ** RRTM LW RADIATION **
@@ -36,5 +35,4 @@ REAL_B ::    WT(JPG)
 !  WT    : REAL    :
 !    -------------------------------------------------------------------
 END MODULE YOERRTFTR
-
 

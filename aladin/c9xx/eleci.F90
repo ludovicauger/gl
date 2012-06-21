@@ -1,7 +1,7 @@
 SUBROUTINE ELECI (KREP,KNUM,CDPREF,KNIVAU,CDSUFF,PS,KULOUT)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NDGLG     ,NDLON    ,NDGUNG    ,NDGUXG    ,NDLUNG    ,NDLUXG
 
@@ -31,7 +31,6 @@ USE YOMDIM   , ONLY : NDGLG     ,NDLON    ,NDGUNG    ,NDGUXG    ,NDLUNG    ,NDLU
 !     METHOD
 !     ------
 
-
 !     EXTERNALS
 !     ---------
 !     FACILE
@@ -41,10 +40,10 @@ USE YOMDIM   , ONLY : NDGLG     ,NDLON    ,NDGUNG    ,NDGUXG    ,NDLUNG    ,NDLU
 !     L. Gerard 4/06/1997
 !    R. El Khatib : 01-12-06 Cleaning sm variables
 
-
 !     MODIFICATIONS
 !     -------------
 #endif
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !---------------------------------------------------------------------
 ! INCLUDES
 !---------------------------------------------------------------------
@@ -54,27 +53,27 @@ USE YOMDIM   , ONLY : NDGLG     ,NDLON    ,NDGUNG    ,NDGUXG    ,NDLUNG    ,NDLU
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KNIVAU
-INTEGER_M :: KNUM
-INTEGER_M :: KREP
-INTEGER_M :: KULOUT
-
-REAL_B :: PS((NDLUXG-NDLUNG+1)*(NDGUXG-NDGUNG+1))
-CHARACTER CDPREF*(*), CDSUFF*(*)
+INTEGER(KIND=JPIM)               :: KREP ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM)               :: KNUM ! UNDETERMINED INTENT
+CHARACTER                        :: CDPREF*(*) ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM)               :: KNIVAU ! UNDETERMINED INTENT
+CHARACTER                        :: CDSUFF*(*) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PS((NDLUXG-NDLUNG+1)*(NDGUXG-NDGUNG+1)) 
+INTEGER(KIND=JPIM)               :: KULOUT ! Argument NOT used
 !---------------------------------------------------------------------
 ! LOCALS
 !---------------------------------------------------------------------
-REAL_B :: ZEXT(NDGLG*NDLON)
-LOGICAL LLCOSP
+REAL(KIND=JPRB) :: ZEXT(NDGLG*NDLON)
+LOGICAL :: LLCOSP
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: INC, INDEX1, INDEX2, INX, INY, ISHFT, JX, JY
+INTEGER(KIND=JPIM) :: INC, INDEX1, INDEX2, INX, INY, ISHFT, JX, JY
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !---------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ELECI',0,ZHOOK_HANDLE)
 LLCOSP=.FALSE.
 CALL FACILE(KREP,KNUM,CDPREF,KNIVAU,CDSUFF,ZEXT,LLCOSP)
+if (KREP /= 0 .AND. LHOOK) CALL DR_HOOK('ELECI',1,ZHOOK_HANDLE)
 if (KREP /= 0) RETURN
 !c
 !c maybe check that the original field is in C+I+E:
@@ -96,5 +95,5 @@ DO JY= 1, INY
   INDEX1= INDEX1+INX
   INDEX2= INDEX2+INC
 ENDDO
-RETURN
+IF (LHOOK) CALL DR_HOOK('ELECI',1,ZHOOK_HANDLE)
 END SUBROUTINE ELECI

@@ -13,7 +13,6 @@ SUBROUTINE SUALLT7
 !     Explicit arguments :  None
 !     --------------------
 
-
 !     Implicit arguments :
 !     --------------------
 !        Common  YOMLUN
@@ -41,10 +40,12 @@ SUBROUTINE SUALLT7
 !        Modified : 95-06-06 L. Isaksen - Reordering of spectral arrays
 !        Modified : 00-08-09 Y. Tremolet - Removed NTRAJE
 !        Modified : 03-09-30 C. Fischer - introduce Aladin mean wind
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NSTART   ,NSTOP    ,LELAM
 USE YOMDIM   , ONLY : NFLSUR   ,NSPEC2   ,NS3D     ,NS2D     ,NFLEVL
@@ -59,6 +60,8 @@ IMPLICIT NONE
 !*       1.    ALLOCATE SPACE FOR ARRAYS.
 !              --------------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SUALLT7',0,ZHOOK_HANDLE)
 WRITE(NULOUT,'('' SUALLT7 PRINTOUTS '')')
 
 ALLOCATE(SPA3T7(NFLSUR,NSPEC2,NS3D,(NSTART-NITNMI):NSTOP))
@@ -76,5 +79,5 @@ WRITE(NULOUT,9990) 'SPA1T7   ',SIZE(SPA1T7   ),SHAPE(SPA1T7   )
 !     ------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUALLT7',1,ZHOOK_HANDLE)
 END SUBROUTINE SUALLT7

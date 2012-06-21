@@ -1,5 +1,5 @@
 SUBROUTINE EGGDIR (PRPI, PRA, PDELX, PDELY, KPROF,&
- &KBEG, KEND, KULOUT, PGX, PGY)
+ & KBEG, KEND, KULOUT, PGX, PGY)  
 !****
 !---------------------------------------------------------------------
 
@@ -59,50 +59,38 @@ SUBROUTINE EGGDIR (PRPI, PRA, PDELX, PDELY, KPROF,&
 
 !-------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YEMGGCM  , ONLY : NYMGGI   ,NYMGGR   ,NYMGGWH  ,XLATR    ,&
-            &XLONR    ,XGGPK    ,XLAT0R   ,XLON0U   ,XIPORE   ,&
-            &XJPORE   ,XLON1R   ,XLON1U   ,XLAT1R   ,XLON2R   ,&
-            &HSUD     ,XBETA
-
+ & XLONR    ,XGGPK    ,XLAT0R   ,XLON0U   ,XIPORE   ,&
+ & XJPORE   ,XLON1R   ,XLON1U   ,XLAT1R   ,XLON2R   ,&
+ & HSUD     ,XBETA  
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPI 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRA 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELX 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELY 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KBEG 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGX(KPROF) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGY(KPROF) 
+INTEGER(KIND=JPIM) :: JJ
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KBEG
-INTEGER_M :: KEND
-INTEGER_M :: KPROF
-INTEGER_M :: KULOUT
-
-!     DUMMY REAL SCALARS
-REAL_B :: PDELX
-REAL_B :: PDELY
-REAL_B :: PRA
-REAL_B :: PRPI
-
-
-
-REAL_B :: PGX(KPROF)
-REAL_B :: PGY(KPROF)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JJ
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLGWH
 
-!     LOCAL REAL SCALARS
-REAL_B :: Z2PI, Z2PIPK, ZCOBETA, ZCOS, ZCOSO, ZGAM,&
-          &ZLAT, ZLIMIT, ZLON, ZPIS2, ZPIS4, ZRC, ZRR, &
-          &ZSECAN, ZSECUR, ZSIBETA, ZSIN, ZSINO, ZXE, &
-          &ZXP, ZYE, ZYP
+REAL(KIND=JPRB) :: Z2PI, Z2PIPK, ZCOBETA, ZCOS, ZCOSO, ZGAM,&
+ & ZLAT, ZLIMIT, ZLON, ZPIS2, ZPIS4, ZRC, ZRR, &
+ & ZSECAN, ZSECUR, ZSIBETA, ZSIN, ZSINO, ZXE, &
+ & ZXP, ZYE, ZYP  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
-
-ZRC=_ZERO_
+IF (LHOOK) CALL DR_HOOK('EGGDIR',0,ZHOOK_HANDLE)
+ZRC=0.0_JPRB
 
 IF ( NYMGGI /= 10 ) THEN
 !        METTRE UN CALL ABOR1
@@ -110,7 +98,7 @@ IF ( NYMGGI /= 10 ) THEN
   STOP
 ENDIF
 
-IF ( HSUD < _ZERO_ ) THEN
+IF ( HSUD < 0.0_JPRB ) THEN
   DO JJ = KBEG, KEND
     PGY(JJ) = ABS( PGY(JJ) )
   ENDDO
@@ -118,7 +106,7 @@ ENDIF
 
 !     INITIALISE ROTATION ANGLE AND OTHER CONSTANTS
 !     ---------------------------------------------
-ZPIS2 = PRPI*_HALF_
+ZPIS2 = PRPI*0.5_JPRB
 ZPIS4 = PRPI*0.25_JPRB
 ZSECUR = 1.E-12_JPRB
 ZSECAN = 1.E-05_JPRB
@@ -126,8 +114,8 @@ LLGWH = .FALSE.
 IF ( NYMGGWH == 1 ) LLGWH = .TRUE.
 !     CHECK LONGITUDES
 DO JJ = KBEG, KEND
-  IF ( PGX(JJ) < _ZERO_ ) THEN
-    PGX(JJ) = PGX(JJ) + _TWO_*PRPI
+  IF ( PGX(JJ) < 0.0_JPRB ) THEN
+    PGX(JJ) = PGX(JJ) + 2.0_JPRB*PRPI
   ENDIF
 ENDDO
 
@@ -138,19 +126,19 @@ ENDDO
 IF ( NYMGGR /= 0 ) THEN
   DO JJ = KBEG, KEND
     ZSIN = COS( XLATR )*SIN( PGY(JJ) ) -&
-     &SIN( XLATR )*COS( PGY(JJ) )*COS( PGX(JJ)-XLONR )
+     & SIN( XLATR )*COS( PGY(JJ) )*COS( PGX(JJ)-XLONR )  
     ZLAT = ASIN( ZSIN )
     IF ( ABS(ZLAT) >= ZPIS2 ) THEN
-      ZLON = _ZERO_
+      ZLON = 0.0_JPRB
     ELSE
       ZCOS = COS( ZLAT )
       ZCOSO = ( SIN( XLATR )*SIN( PGY(JJ) ) +&
-       &COS( XLATR )*COS( PGY(JJ) )*COS( PGX(JJ)-XLONR ) )/ZCOS
-      ZCOSO = MIN(_ONE_,MAX(-_ONE_,ZCOSO))
+       & COS( XLATR )*COS( PGY(JJ) )*COS( PGX(JJ)-XLONR ) )/ZCOS  
+      ZCOSO = MIN(1.0_JPRB,MAX(-1.0_JPRB,ZCOSO))
       ZSINO = ( COS( PGY(JJ) )*SIN( PGX(JJ)-XLONR ) )/ZCOS
-      ZSINO = MIN(_ONE_,MAX(-_ONE_,ZSINO))
+      ZSINO = MIN(1.0_JPRB,MAX(-1.0_JPRB,ZSINO))
       ZLON = ACOS( ZCOSO )
-      IF ( ASIN( ZSINO ) < _ZERO_ ) ZLON = _TWO_*PRPI - ZLON
+      IF ( ASIN( ZSINO ) < 0.0_JPRB ) ZLON = 2.0_JPRB*PRPI - ZLON
     ENDIF
     PGX(JJ) = ZLON
     PGY(JJ) = ZLAT
@@ -161,15 +149,15 @@ ENDIF
 !     --------------------------------------------------
 IF ( LLGWH ) THEN
   DO JJ = KBEG, KEND
-    ZLIMIT=_HALF_*(XLON2R+XLON1R-ZPIS2)
+    ZLIMIT=0.5_JPRB*(XLON2R+XLON1R-ZPIS2)
     IF ( PGX(JJ) < XLON1R .AND. PGX(JJ) < ZLIMIT )&
-     &PGX(JJ) = PGX(JJ) + _TWO_*PRPI
+     & PGX(JJ) = PGX(JJ) + 2.0_JPRB*PRPI  
   ENDDO
 ENDIF
 
 !     FINAL RESULT IN THE ABSENCE OF PROJECTION
 !     -----------------------------------------
-IF ( XGGPK < _ZERO_ ) THEN
+IF ( XGGPK < 0.0_JPRB ) THEN
   DO JJ = KBEG, KEND
     PGX(JJ) = PGX(JJ) - XLON1U
     PGY(JJ) = PGY(JJ) - XLAT1R
@@ -180,19 +168,19 @@ ENDIF
 !------------------------------------------------------------------
 !     2.- DIRECT STEREO-LAMBERT PROJECTION
 !     ------------------------------------
-IF ( XGGPK > _ZERO_ ) THEN
-  IF ( XGGPK < _ONE_ ) THEN
-    ZRC = PRA*( COS( XLAT0R )**(_ONE_-XGGPK) )*&
-     &( (_ONE_+SIN( XLAT0R ))**XGGPK )/XGGPK
-    Z2PI = _TWO_*PRPI
-    Z2PIPK = _TWO_*PRPI*XGGPK
+IF ( XGGPK > 0.0_JPRB ) THEN
+  IF ( XGGPK < 1.0_JPRB ) THEN
+    ZRC = PRA*( COS( XLAT0R )**(1.0_JPRB-XGGPK) )*&
+     & ( (1.0_JPRB+SIN( XLAT0R ))**XGGPK )/XGGPK  
+    Z2PI = 2.0_JPRB*PRPI
+    Z2PIPK = 2.0_JPRB*PRPI*XGGPK
     DO JJ = KBEG, KEND
       IF ( (PGX(JJ)-XLON0U)  >  Z2PIPK ) THEN
         PGX(JJ) = PGX(JJ) - Z2PI
       ENDIF
     ENDDO
-  ELSEIF ( XGGPK == _ONE_ ) THEN
-    ZRC = PRA*( _ONE_ + SIN( XLAT0R ) )
+  ELSEIF ( XGGPK == 1.0_JPRB ) THEN
+    ZRC = PRA*( 1.0_JPRB + SIN( XLAT0R ) )
   ELSE
     WRITE (KULOUT,*) ' *** EGGDIR *** UNKNOWN PROJECTION '
   ENDIF
@@ -201,7 +189,7 @@ IF ( XGGPK > _ZERO_ ) THEN
 
   DO JJ = KBEG, KEND
     ZRR = ZRC*( COS(PGY(JJ)) /&
-     &( _ONE_+ SQRT(_ONE_-COS(PGY(JJ))**2 ))  )**XGGPK    
+     & ( 1.0_JPRB+ SQRT(1.0_JPRB-COS(PGY(JJ))**2 ))  )**XGGPK      
     ZGAM = XGGPK*( PGX(JJ)-XLON0U ) - XBETA
     PGX(JJ) = ZXP + ZRR*SIN( ZGAM )
     PGY(JJ) = ZYP - HSUD*ZRR*COS( ZGAM )
@@ -212,7 +200,7 @@ ENDIF
 !----------------------------------------------------------------------
 !     3.- DIRECT MERCATOR PROJECTION
 !     ------------------------------
-IF ( XGGPK == _ZERO_ ) THEN
+IF ( XGGPK == 0.0_JPRB ) THEN
   ZRC = PRA*COS( XLAT0R )
   ZXE = XIPORE*PDELX
   ZYE = XJPORE*PDELY
@@ -220,11 +208,11 @@ IF ( XGGPK == _ZERO_ ) THEN
   ZCOBETA = COS( XBETA )
   DO JJ = KBEG, KEND
     ZXP = ZXE + ZRC*( PGX(JJ)-XLON0U )
-    ZYP = ZYE - ZRC*LOG( TAN(ZPIS4 - _HALF_*PGY(JJ)) )
+    ZYP = ZYE - ZRC*LOG( TAN(ZPIS4 - 0.5_JPRB*PGY(JJ)) )
     PGX(JJ) = ZXP*ZCOBETA + ZYP*ZSIBETA
     PGY(JJ) = -ZXP*ZSIBETA + ZYP*ZCOBETA
   ENDDO
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('EGGDIR',1,ZHOOK_HANDLE)
 END SUBROUTINE EGGDIR

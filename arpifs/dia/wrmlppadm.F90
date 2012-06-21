@@ -1,19 +1,19 @@
 SUBROUTINE WRMLPPADM(CDCONF)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCFU   , ONLY : LCUMFU
 USE YOMCT0   , ONLY : LCANARI  ,LELAM    ,LFBDAP   ,LNHDYN, &
-                    & LOBSC1   ,LOUTPUT  ,LRPLANE  ,LSPRT    ,NCONF
+ & LOBSC1   ,LOUTPUT  ,LRPLANE  ,LSPRT    ,NCONF  
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NFLSUR   ,NPROMA   ,NSPEC2
 USE YOMDPHY  , ONLY : NCOC     ,NCSN     ,NCSS     ,NCSV     ,NCWV     ,&
-                    & NCXP     ,NGP      ,NGPP     ,NVCAN    ,NVCLIP   ,&
-                    & NVCLIV   ,NVDIAG   ,NVEG     ,NVOC     ,NVRS     ,&
-                    & NVSC     ,NVSF     ,NVSG     ,NVSO     ,NVWV     ,&
-                    & NVXP     ,NVXP2    ,NVO3ABC
+ & NCXP     ,NGP      ,NGPP     ,NVCAN    ,NVCLIP   ,&
+ & NVCLIV   ,NVDIAG   ,NVEG     ,NVOC     ,NVRS     ,&
+ & NVSC     ,NVSF     ,NVSG     ,NVSO     ,NVWV     ,&
+ & NVXP     ,NVXP2    ,NVO3ABC  
 USE YOMGC    , ONLY : GM
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG
 USE YOMGPPB  , ONLY : GPPBUF
@@ -23,15 +23,12 @@ USE YOMMP    , ONLY : MYPROC   ,NSTROUT
 USE YOMOP    , ONLY : CFNHWF   ,MAXFIELD ,NAGDIO   ,NBGOUT
 USE YOMPHY   , ONLY : LMPHYS   ,LSOLV
 USE YOMPHYDS , ONLY : CCANRI   ,CEXTRP   ,COCEAN   ,CRESVR   ,CSNOWC   ,&
-                    & CSNOWG   ,CSOILB   ,CVARSF   ,CVCLIP   ,CVCLIV   ,&
-                    & CVDIAG   ,CVEGET   ,CWAVES   ,CXTRP2   ,NFLDPTP  ,&
-                    & CVO3ABC
+ & CSNOWG   ,CSOILB   ,CVARSF   ,CVCLIP   ,CVCLIV   ,&
+ & CVDIAG   ,CVEGET   ,CWAVES   ,CXTRP2   ,NFLDPTP  ,&
+ & CVO3ABC  
 USE YOMPPC   , ONLY : LRSUP
-USE YOMSENS  , ONLY : LGRVOL
-USE YOMSP    , ONLY : SP5SP    ,SPDIV    ,SPGFL    ,SPOR     ,SPSP     ,&
-                    & SPSPD    ,SPSVD    ,SPVOR    ,SPT      ,SPUB     ,&
-                    & SPVB
-USE YOMVAR   , ONLY : LTWGRA
+USE YOMSP    , ONLY :     &
+ & SPSPD    ,SPSVD    ,SPT        
 USE YOMXFU   , ONLY : LXFU
 USE YOMAUX   , ONLY : SPVDAUX
 USE YOM_YGFL , ONLY : YGFL
@@ -101,16 +98,14 @@ USE YOM_YGFL , ONLY : YGFL
 !        R. El Khatib : 03-08-08 : gfl+get rid of wrspeca dummies since it is called one here
 !        R. El Khatib : 03-08-18 Roughness lengths not packed
 !        G. Hello : 03-09-19 rescaling of NH var
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     -------------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-
 ! * DUMMY:
-CHARACTER(LEN=1):: CDCONF
-
-! * LOCAL:
+CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 CHARACTER(LEN=4):: CLINC
 CHARACTER(LEN=8):: CLTYP(MAXFIELD)
 CHARACTER(LEN=16):: CLLNOM
@@ -118,62 +113,71 @@ CHARACTER(LEN=16):: CLPARA(MAXFIELD)
 
 CHARACTER(LEN=16), ALLOCATABLE :: CLNOMA(:)
 
-INTEGER_M:: ILEV(MAXFIELD)
+INTEGER(KIND=JPIM):: ILEV(MAXFIELD)
 
-INTEGER_M, ALLOCATABLE :: ILNOMA(:)
-INTEGER_M, ALLOCATABLE :: ILONGD(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: ILNOMA(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: ILONGD(:)
 
+REAL(KIND=JPRB), ALLOCATABLE :: ZSPT(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZREALBUF(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZREALG(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZVALCO(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZZVALCO(:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSPSPD(:,:),ZSPSVD(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSPVDAUX(:,:)
 
-REAL_B, ALLOCATABLE :: ZSPT(:,:)
-REAL_B, ALLOCATABLE :: ZREALBUF(:,:)
-REAL_B, ALLOCATABLE :: ZREALG(:,:)
-REAL_B, ALLOCATABLE :: ZVALCO(:,:)
-REAL_B, ALLOCATABLE :: ZZVALCO(:)
-REAL_B, ALLOCATABLE :: ZSPSPD(:,:),ZSPSVD(:,:)
-REAL_B, ALLOCATABLE :: ZSPVDAUX(:,:)
+INTEGER(KIND=JPIM):: IBF, IDIMG, IEF, IEND, IFCAN,&
+ & IFIELD, IFIELDST, IFIELM, IFIELM1, IFISBA, &
+ & IFL, JFLD, IREK, II, IINC, IINDEX, &
+ & IJUMP, IMAXFL, &
+ & INUMG, &
+ & IOPROC, IREP, ISKIP, &
+ & IST, IVALCO, &
+ & J, JC, JCH, JDIM, JF, &
+ & IJNUMG, JV  
 
+INTEGER(KIND=JPIM) :: INGRIG,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M:: IBF, IDIMG, IEF, IEND, IFCAN,&
-             &IFIELD, IFIELDST, IFIELM, IFIELM1, IFISBA, &
-             &IFL, JFLD, IREK, II, IINC, IINDEX, &
-             &IJUMP, IMAXFL, &
-             &INUMG, &
-             &IOPROC, IREP, ISKIP, &
-             &IST, IVALCO, &
-             &J, JC, JCH, JDIM, JF, &
-             &IJNUMG, JV
-
-INTEGER_M :: INGRIG,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL
+#include "dicomout.intfb.h"
+#include "diwrgrid.intfb.h"
+#include "inifaout.intfb.h"
+#include "specrtdm.intfb.h"
+#include "suarpio.intfb.h"
+#include "wrfudm.intfb.h"
+#include "wrgridua.intfb.h"
+#include "wrspeca.intfb.h"
+#include "wrxfudm.intfb.h"
 
 !     ------------------------------------------------------------------
 !*       1.   PREPARATIONS.
 !             -------------
 
- INUMG=0
- IMAXFL=NGPP+NVSF+NVCLIP+NVCLIV+NVDIAG+NVO3ABC
- IVALCO = NGPTOTG+2
- JDIM=2+NGPTOTG
+IF (LHOOK) CALL DR_HOOK('WRMLPPADM',0,ZHOOK_HANDLE)
+INUMG=0
+IMAXFL=NGPP+NVSF+NVCLIP+NVCLIV+NVDIAG+NVO3ABC
+IVALCO = NGPTOTG+2
+JDIM=2+NGPTOTG
 
- ALLOCATE (CLNOMA(IMAXFL))
- ALLOCATE (ILNOMA(IMAXFL))
- ALLOCATE (ILONGD(IMAXFL))
- ALLOCATE (ZREALBUF(NGPTOT,IMAXFL))
+ALLOCATE (CLNOMA(IMAXFL))
+ALLOCATE (ILNOMA(IMAXFL))
+ALLOCATE (ILONGD(IMAXFL))
+ALLOCATE (ZREALBUF(NGPTOT,IMAXFL))
 
- IF(LOUTPUT) WRITE(NULOUT,*) 'WRMLPPADM NSTEP=',NSTEP
+IF(LOUTPUT) WRITE(NULOUT,*) 'WRMLPPADM NSTEP=',NSTEP
 
- CALL SUARPIO(2)
+CALL SUARPIO(2)
 
- CALL INIFAOUT(IINC,CDCONF)
+CALL INIFAOUT(IINC,CDCONF)
 
- ALLOCATE (ZREALG(NGPTOTG,IMAXFL))
- ALLOCATE (ZVALCO(IVALCO,IMAXFL))
- ALLOCATE (ZZVALCO(IVALCO))
+ALLOCATE (ZREALG(NGPTOTG,IMAXFL))
+ALLOCATE (ZVALCO(IVALCO,IMAXFL))
+ALLOCATE (ZZVALCO(IVALCO))
 
- CLNOMA=""
- ZREALG(:,:)=_ZERO_
- ZREALBUF(:,:)=_ZERO_
- ZVALCO=_ZERO_
+CLNOMA=""
+ZREALG(:,:)=0.0_JPRB
+ZREALBUF(:,:)=0.0_JPRB
+ZVALCO=0.0_JPRB
 
 !     ------------------------------------------------------------
 
@@ -183,31 +187,31 @@ INTEGER_M :: INGRIG,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL
 ! * "Tv" is saved in ZSPT;
 !   one then computes "T" from "Tv" and "q" and fills SPT with "T".
 SELECT CASE (LSPRT)
-  CASE (.TRUE.)
+CASE (.TRUE.)
   ALLOCATE(ZSPT(NFLSUR,NSPEC2))
   ZSPT(1:NFLSUR,1:NSPEC2)=SPT(1:NFLSUR,1:NSPEC2)
   SELECT CASE (LELAM)
-    CASE (.TRUE.)
-      CALL ESPECRT(1)
-    CASE DEFAULT
-      CALL SPECRTDM(1)
+  CASE (.TRUE.)
+    CALL ESPECRT(1)
+  CASE DEFAULT
+    CALL SPECRTDM(1)
   END SELECT
 END SELECT
 
 !       1.3     COMPUTE PD,VD
 !               -------------
 IF (LNHDYN) THEN
-    ALLOCATE(ZSPSPD(NFLSUR,NSPEC2))
-    ALLOCATE(ZSPSVD(NFLSUR,NSPEC2))
-    ALLOCATE(ZSPVDAUX(NFLSUR,NSPEC2))
+  ALLOCATE(ZSPSPD(NFLSUR,NSPEC2))
+  ALLOCATE(ZSPSVD(NFLSUR,NSPEC2))
+  ALLOCATE(ZSPVDAUX(NFLSUR,NSPEC2))
     
 !copy to avoid overwriting
-    ZSPSPD(:,:)=SPSPD(:,:)
-    ZSPSVD(:,:)=SPSVD(:,:)
-    ZSPVDAUX(:,:)=SPVDAUX(:,:)
+  ZSPSPD(:,:)=SPSPD(:,:)
+  ZSPSVD(:,:)=SPSVD(:,:)
+  ZSPVDAUX(:,:)=SPVDAUX(:,:)
     
 !scaling
-    CALL GNHPDVDCONV(.TRUE.)
+  CALL GNHPDVDCONV(.TRUE.)
 ENDIF
 
 !     ------------------------------------------------------------
@@ -215,13 +219,13 @@ ENDIF
 !               -----------------------------------
 
 IF ((CDCONF == 'A').OR.(CDCONF == 'F').OR.(CDCONF == 'D').OR.&
- &(CDCONF == 'J')) THEN
+   & (CDCONF == 'J')) THEN  
   CALL WRSPECA
 ENDIF
 
 ! * One now restores "Tv" in SPT.
 SELECT CASE (LSPRT)
-  CASE (.TRUE.)
+CASE (.TRUE.)
   SPT(1:NFLSUR,1:NSPEC2)=ZSPT(1:NFLSUR,1:NSPEC2)
   DEALLOCATE(ZSPT)
 END SELECT
@@ -236,15 +240,14 @@ IF (LNHDYN) THEN
   DEALLOCATE(ZSPVDAUX)
 ENDIF
 
-
 !     ------------------------------------------------------------
 !*       3.    SEND OUT GRID POINT FIELDS.
 !              ---------------------------
 
 IF( (LRSUP.AND.LMPHYS.AND.(CDCONF == 'A'.OR.&
- &CDCONF == 'F'.OR.CDCONF == 'P'.OR.CDCONF == 'X').OR.&
- &LOBSC1.OR.NCONF == 131).OR.&
- &(LELAM.AND.NCONF /= 601) ) THEN
+   & CDCONF == 'F'.OR.CDCONF == 'P'.OR.CDCONF == 'X').OR.&
+   & LOBSC1.OR.NCONF == 131).OR.&
+   & (LELAM.AND.NCONF /= 601) ) THEN  
 
 !*       3.1    COPY FROM NPROMA FORMAT TO FIELD FORMAT
 
@@ -257,7 +260,7 @@ IF( (LRSUP.AND.LMPHYS.AND.(CDCONF == 'A'.OR.&
 
     IBF=(JCH-1)*IREK+1
     IEF=MIN(JCH*IREK,IFIELDST)
-    ZREALBUF=_ZERO_
+    ZREALBUF=0.0_JPRB
 
     IFIELM=0
     DO JF=IBF,IEF
@@ -509,7 +512,7 @@ IF( (LRSUP.AND.LMPHYS.AND.(CDCONF == 'A'.OR.&
       IF(IFIELD >= IBF.AND.IFIELD <= IEF) THEN
         IF(CCANRI(JC) /= '                ') THEN
           IF(CCANRI(JC) /= 'SURFANALYSISMASK'.AND. &
-           &CCANRI(JC) /= 'SURFSST.CLIM.   '     ) THEN
+             & CCANRI(JC) /= 'SURFSST.CLIM.   '     ) THEN  
             INUMG=INUMG+1
             IFIELD=IFIELD+1
             IFIELM=IFIELD-IBF+1+IFIELM1
@@ -520,7 +523,7 @@ IF( (LRSUP.AND.LMPHYS.AND.(CDCONF == 'A'.OR.&
             IF (LRPLANE) THEN
               IF (CCANRI(JC) == 'CLSVENT.ZONAL   '.OR. &
                & CCANRI(JC) == 'CLSVENT.MERIDIEN'    ) &
-               & ZREALBUF(:,IFIELM)=ZREALBUF(:,IFIELM)*GM(:)
+               & ZREALBUF(:,IFIELM)=ZREALBUF(:,IFIELM)*GM(:)  
             ENDIF
 !  Send grid point field
             IF (NAGDIO(1,IJNUMG) /= MYPROC) THEN
@@ -661,10 +664,9 @@ IF( (LRSUP.AND.LMPHYS.AND.(CDCONF == 'A'.OR.&
 ELSE
 
   IJNUMG=0
-  WRITE(UNIT=NULOUT,FMT='(A)')'!!!! SURFACE FIELDS NOT WRITTEN'
+  WRITE(UNIT=NULOUT,FMT='(A)')'! SURFACE FIELDS NOT WRITTEN'
 
 ENDIF   ! IF(LRSUP.AND.LMPHYS ...
-
 
 NBGOUT=IJNUMG   ! used in diwrgrid and wrdisfa
 
@@ -674,38 +676,38 @@ DO JFLD=1,NBGOUT
     IOPROC=NAGDIO(1,JFLD)
     CALL DIWRGRID(IOPROC,JFLD,1,IDIMG,ZREALG(1,JFLD))
     IF (TRIM(CLTYP(JFLD))//CLPARA(JFLD) == 'SURFZ0.FOIS.G' .OR. &
-     &  TRIM(CLTYP(JFLD))//CLPARA(JFLD) == 'SURFZ0REL.FOIS.G' .OR. &
-     &  TRIM(CLTYP(JFLD))//CLPARA(JFLD) == 'SURFGZ0.THERM') THEN
+       & TRIM(CLTYP(JFLD))//CLPARA(JFLD) == 'SURFZ0REL.FOIS.G' .OR. &
+       & TRIM(CLTYP(JFLD))//CLPARA(JFLD) == 'SURFGZ0.THERM') THEN  
 !     Do not pack roughness lengths
       CALL FAVEUR(IREP,NTRJSH,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
       INGRIG=0
       CALL FAGOTE(IREP,NTRJSH,INGRIG,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
     ENDIF
     CALL FACOND (IREP,NTRJSH,CLTYP(JFLD),1,CLPARA(JFLD),&
-     &ZREALG(1,JFLD),.FALSE.,CLNOMA(JFLD),ILNOMA(JFLD),&
-     &ZVALCO(1,JFLD),ILONGD(JFLD))
+     & ZREALG(1,JFLD),.FALSE.,CLNOMA(JFLD),ILNOMA(JFLD),&
+     & ZVALCO(1,JFLD),ILONGD(JFLD))  
     IF (TRIM(CLTYP(JFLD))//CLPARA(JFLD) == 'SURFZ0.FOIS.G' .OR. &
-     &  TRIM(CLTYP(JFLD))//CLPARA(JFLD) == 'SURFZ0REL.FOIS.G' .OR. &
-     &  TRIM(CLTYP(JFLD))//CLPARA(JFLD) == 'SURFGZ0.THERM') THEN
+       & TRIM(CLTYP(JFLD))//CLPARA(JFLD) == 'SURFZ0REL.FOIS.G' .OR. &
+       & TRIM(CLTYP(JFLD))//CLPARA(JFLD) == 'SURFGZ0.THERM') THEN  
 !     Reset packing after the treatment of roughness lengths
       CALL FAGOTE(IREP,NTRJSH,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
     ENDIF
     IF (MYPROC /= 1)&
-     &CALL DICOMOUT(CLNOMA(JFLD),ILNOMA(JFLD),ZVALCO(1,JFLD),&
-     &ILONGD(JFLD),JDIM,JFLD+3000,NBGOUT)
+     & CALL DICOMOUT(CLNOMA(JFLD),ILNOMA(JFLD),ZVALCO(1,JFLD),&
+     & ILONGD(JFLD),JDIM,JFLD+3000,NBGOUT)  
     IF(LOUTPUT)&
-     &WRITE(NULOUT,'(2X,A,A,I3.3,'' WRITTEN TO ARPEGE FILE '')')&
-     &CLTYP(JFLD),CLPARA(JFLD),ILEV(JFLD)
+     & WRITE(NULOUT,'(2X,A,A,I3.3,'' WRITTEN TO ARPEGE FILE '')')&
+     & CLTYP(JFLD),CLPARA(JFLD),ILEV(JFLD)  
   ENDIF
 ENDDO
 
 IF (MYPROC == 1) THEN
   DO IFL=1,NBGOUT
     IF (NAGDIO(1,IFL) /= 1)&
-     &CALL DICOMOUT(CLNOMA(IFL),ILNOMA(IFL),ZVALCO(1,IFL),&
-     &ILONGD(IFL),JDIM,IFL+3000,NBGOUT)
+     & CALL DICOMOUT(CLNOMA(IFL),ILNOMA(IFL),ZVALCO(1,IFL),&
+     & ILONGD(IFL),JDIM,IFL+3000,NBGOUT)  
     CLLNOM=CLNOMA(IFL)
-    ZZVALCO=_ZERO_
+    ZZVALCO=0.0_JPRB
     ZZVALCO(1:ILONGD(IFL))=ZVALCO(1:ILONGD(IFL),IFL)
     CALL FAISAN (IREP,NTRJSH,CLLNOM(1:ILNOMA(IFL)),ZZVALCO,ILONGD(IFL))
   ENDDO
@@ -724,31 +726,28 @@ IF (ALLOCATED(ZREALG)) DEALLOCATE(ZREALG)
 !*       4.    WRITE OUT UPPER AIR GRID POINT FIELDS.
 !              --------------------------------------
 
- IF (YGFL%NUMGPFLDS>0) THEN
-   CALL WRGRIDUA(NTRJSH)
- ENDIF
+IF (YGFL%NUMGPFLDS>0) THEN
+  CALL WRGRIDUA(NTRJSH)
+ENDIF
 
- 
 !     ------------------------------------------------------------------
 !*       5.    WRITE INSTANTANEOUS DIAGNOSTICS.
 !              --------------------------------
 
 IF (LXFU.AND.LFBDAP.AND.&
-    &(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'X')) THEN
+   & (CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'X')) THEN  
   CALL WRXFUDM(NTRJSH)
 ENDIF
-
 
 !     ------------------------------------------------------------------
 !*       6.    WRITE CUMULATED DIAGNOSTICS.
 !              ----------------------------
 
 IF (LCUMFU.AND.LFBDAP.AND.&
-    &(((CDCONF == 'A'.OR.CDCONF == 'F').AND.(NSTEP > 0)).OR.&
-    &(CDCONF == 'G'))) THEN
+   & (((CDCONF == 'A'.OR.CDCONF == 'F').AND.(NSTEP > 0)).OR.&
+   & (CDCONF == 'G'))) THEN  
   CALL WRFUDM(NTRJSH)
 ENDIF
-
 
 !     ------------------------------------------------------------------
 !*       7.    CLOSE FILES.
@@ -761,7 +760,7 @@ IF (MYPROC <= NSTROUT) THEN
     ENDIF
     CALL FAIRME(IREP,NTRJSH,'KEEP')
     IF ((NSTEP >= 0).AND.(CDCONF == 'A'.OR.CDCONF == 'F'.OR.&
-     &CDCONF == 'P'.OR.CDCONF == 'X')) THEN
+       & CDCONF == 'P'.OR.CDCONF == 'X')) THEN  
       OPEN (UNIT=NULHWF,FILE=CFNHWF,FORM='FORMATTED')
       REWIND(NULHWF)
       WRITE(CLINC,'(I4.4)') IINC
@@ -775,5 +774,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('WRMLPPADM',1,ZHOOK_HANDLE)
 END SUBROUTINE WRMLPPADM

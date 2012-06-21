@@ -1,5 +1,5 @@
 :
-#fetcherr              version:  20010209
+#fetcherr              version:  20030805
 set  -euxv
 
 #=======================================================================
@@ -24,10 +24,13 @@ set  +v
 #   cycle, fetch the first guess errors instead. 
 #=======================================================================
 
+if [[ $REINITIALIZE = true ]] ; then
+  PERIOD_4D=$REINIPERIOD_4D
+fi
+
 if [[ $IFSMODE = 4d_inc  || $IFSMODE = 4d_skf || $IFSMODE = 3d_fgat ]] ; then
   step=$PERIOD_4D
-  hinc=$(( PERIOD_4D - PERIOD / 2 ))
-  startdate=$( newdate  $BASETIME  -$hinc )
+  startdate=$( newdate  $BASETIME  -$WINDOW_OFFSET_4D )
 else
   step=$PERIOD
   startdate=$BASETIME
@@ -64,8 +67,13 @@ else
 fi 
 
 getgrbe  -l ml  -d $date  -h $hour  -v $elevels  -s $step  \
-         -p "u/v/gh/t/vo/q${o3ml}/lnsp"  -m $missing  -o $WDIR/errgrib
-if [[ ! -s $WDIR/errgrib  &&  $missing = allowed ]] ; then
+         -p "u/v/gh/t/vo/q/r${o3ml}/lnsp"  -m $missing  -o $WDIR/errgrib
+# Try without RelHum
+if [[ ! -s $WDIR/errgrib ]] ; then
+  getgrbe  -l ml  -d $date  -h $hour  -v $elevels  -s $step  \
+           -p "u/v/gh/t/vo/q${o3ml}/lnsp"  -m $missing  -o $WDIR/errgrib
+fi
+if [[ ! -s $WDIR/errgrib ]] ; then
   getgrbe  -l pl  -d $date  -h $hour  -s $step  \
            -p $plist  -m fail  -o $WDIR/errgrib
 fi

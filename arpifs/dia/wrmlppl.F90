@@ -14,7 +14,6 @@ SUBROUTINE WRMLPPL(CDCONF)
 !        Explicit arguments :     CDCONF - configuration of call
 !        --------------------
 
-
 !        Implicit arguments :      None
 !        --------------------
 
@@ -36,7 +35,6 @@ SUBROUTINE WRMLPPL(CDCONF)
 
 !        MARS users guide
 
-
 !     Author.
 !     -------
 !        Mats Hamrud and Philippe Courtier  *ECMWF*
@@ -46,24 +44,29 @@ SUBROUTINE WRMLPPL(CDCONF)
 !       Original : 88-03-02
 !       Modified  93-10-29 M.Hamrud (split in two routines, one for
 !       writing out in GRIB, one for ARPEGE file output)
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LGRBOP   ,LFPOS
 
-
 IMPLICIT NONE
 
-CHARACTER*1 CDCONF
+CHARACTER(LEN=1)                 :: CDCONF ! Argument NOT used
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "wrmlfpl.intfb.h"
+#include "wrmlpplg.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       1.    CALL APPROPRIATE OUTPUT ROUTINE
 !              -------------------------------
 
-
 !*       1.1   GRIB OUTPUT
+IF (LHOOK) CALL DR_HOOK('WRMLPPL',0,ZHOOK_HANDLE)
 IF(LGRBOP) THEN
   IF (LFPOS) THEN
     CALL WRMLFPL(CDCONF)
@@ -74,5 +77,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('WRMLPPL',1,ZHOOK_HANDLE)
 END SUBROUTINE WRMLPPL

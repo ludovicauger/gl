@@ -1,8 +1,8 @@
 SUBROUTINE CRSCBODE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
-                   &KPOINT  ,&
-                   &KDATEV2 ,&
-                   &PBEAZAN ,PBEINAN ,PKP     ,&
-                   &PINREFS ,PINRESS ,PDIRSKIL           )
+ & KPOINT  ,&
+ & KDATEV2 ,&
+ & PBEAZAN ,PBEINAN ,PKP     ,&
+ & PINREFS ,PINRESS ,PDIRSKIL           )  
 
 !**** SUBROUTINE CRSCBODE - BODY ENTRY (SCAT DEPENDENT PART)
 
@@ -38,7 +38,6 @@ SUBROUTINE CRSCBODE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
 
 !        SOME CMA BODY ENTRY INFO. ARE STORED AT THEIR PLACES.
 
-
 !     EXTERNALS
 !     ---------
 
@@ -46,40 +45,36 @@ SUBROUTINE CRSCBODE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
 
 !     MODIFICATIONS
 !     -------------
-
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCOCTP , ONLY : NSATEM   ,NSCATT
 USE YOMDB
 USE YOMLUN   , ONLY : NULOUT
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOBTYP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCDTYP 
+INTEGER(KIND=JPIM)               :: KOBSQNO ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KCDSQNO ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPOINT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDATEV2 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBEAZAN 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBEINAN 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PKP 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PINREFS 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PINRESS 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIRSKIL 
+INTEGER(KIND=JPIM) :: IPOS
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KCDSQNO
-INTEGER_M :: KCDTYP
-INTEGER_M :: KDATEV2
-INTEGER_M :: KOBSQNO
-INTEGER_M :: KOBTYP
-INTEGER_M :: KPOINT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IPOS
-
-
-!     DUMMY REAL SCALARS
-REAL_B :: PBEAZAN
-REAL_B :: PBEINAN
-REAL_B :: PKP
-REAL_B :: PINREFS
-REAL_B :: PINRESS
-REAL_B :: PDIRSKIL
+#include "abor1.intfb.h"
 
 !-----------------------------------------------------------------------
 #include "openmp_obs.h"
@@ -89,12 +84,10 @@ REAL_B :: PDIRSKIL
 !        1.             CREATE A BODY ENTRY (SCAT DEPENDENT PART)
 !                       ------------------------------------------
 
-
 !*          1.1         GET A BODY ENTRY POSITION
  
+IF (LHOOK) CALL DR_HOOK('CRSCBODE',0,ZHOOK_HANDLE)
 IPOS = KPOINT
-
-
 
 !*          1.2         SCAT
 
@@ -103,7 +96,6 @@ IF(KOBTYP == NSATEM .AND. KCDTYP == NSCATT)      THEN
 !*          1.2.1       DATUM EVENTS (PART 2)
 
   MOBODY(IPOS,MDBDEV2) = KDATEV2
-
 
 !*          1.2.2       BEAM AZIMUTH ANGLE
 
@@ -134,7 +126,7 @@ IF(KOBTYP == NSATEM .AND. KCDTYP == NSCATT)      THEN
 ELSE
   WRITE(NULOUT,'(''0ERROR IN SUBROUTINE CRSCBODE'')')
   WRITE(NULOUT,'('' OBS. OR CODE TYPE NOT SCAT:'',2(I10,1x))') &
-       &KOBTYP,KCDTYP
+   & KOBTYP,KCDTYP  
   CALL ABOR1('SUBROUTINE CRSCBODE')
 ENDIF
 !*
@@ -143,5 +135,5 @@ ENDIF
 !        3.             RETURN
 !                       ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CRSCBODE',1,ZHOOK_HANDLE)
 END SUBROUTINE CRSCBODE

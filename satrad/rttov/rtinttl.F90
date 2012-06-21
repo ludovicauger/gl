@@ -9,7 +9,7 @@ SUBROUTINE RTINTTL &
      xpath,snad2,cnad2,czen,czen2,szen2,surfw,surfw_d,nlevcd_d,fracpc,fracpc_d,&
      temp,temp_d,ta,ta_d,ts,ts_d,cldf,emis,emis1_d,plandfastem)
 
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 
   ! Description:
   ! TL of routine to
@@ -48,134 +48,134 @@ SUBROUTINE RTINTTL &
   IMPLICIT NONE
   ! Subroutine arguments
   ! Scalar arguments with intent(in):
-  INTEGER_M, INTENT(in) :: knpf                 ! Number of profiles used
+  INTEGER(KIND=JPIM), INTENT(in) :: knpf                 ! Number of profiles used
                                               ! ...... never used
-  INTEGER_M, INTENT(in) :: knchpf               ! Number of radiances 
+  INTEGER(KIND=JPIM), INTENT(in) :: knchpf               ! Number of radiances 
                                               !   (chans * profs)
-  INTEGER_M, INTENT(in) :: ksat                 ! Satellite index
+  INTEGER(KIND=JPIM), INTENT(in) :: ksat                 ! Satellite index
                  
 
   ! Array  arguments with intent(in):
-  INTEGER_M, INTENT(in) :: kchan(knchpf)        ! Channel indices for each rad
-  INTEGER_M, INTENT(in) :: kprof(knchpf)        ! Profile indices for each rad
+  INTEGER(KIND=JPIM), INTENT(in) :: kchan(knchpf)        ! Channel indices for each rad
+  INTEGER(KIND=JPIM), INTENT(in) :: kprof(knchpf)        ! Profile indices for each rad
   ! Tangent linear input arrays
-  REAL_B, INTENT(in)    :: tau(knchpf,njplev)  ! Transmittances from each level
+  REAL(KIND=JPRB), INTENT(in)    :: tau(knchpf,njplev)  ! Transmittances from each level
                                               !   to space
-  REAL_B, INTENT(inout)    :: tausfc(knchpf)      ! Transmittances from surface to
+  REAL(KIND=JPRB), INTENT(inout)    :: tausfc(knchpf)      ! Transmittances from surface to
                                               ! space
   ! Forward model
-  REAL_B, INTENT(in)   :: tau_d(knchpf,njplev) ! Transmittances from each level
+  REAL(KIND=JPRB), INTENT(in)   :: tau_d(knchpf,njplev) ! Transmittances from each level
                                               !   to space
-  REAL_B, INTENT(in)   :: tausfc_d(knchpf)     ! Transmittances from surface to
+  REAL(KIND=JPRB), INTENT(in)   :: tausfc_d(knchpf)     ! Transmittances from surface to
                                               ! space
-  REAL_B, INTENT(in)   :: prad_d(knchpf)        ! Input array of radiances
-  REAL_B, INTENT(in)   :: ptb_d(knchpf)         ! Input array of brightness 
+  REAL(KIND=JPRB), INTENT(in)   :: prad_d(knchpf)        ! Input array of radiances
+  REAL(KIND=JPRB), INTENT(in)   :: ptb_d(knchpf)         ! Input array of brightness 
                                               !   temperatures
-  REAL_B, INTENT(in)   :: ems_d(knchpf)         ! Surface emissivities 
-  REAL_B, INTENT(in)   :: refl_d(knchpf)        ! Surface reflectivities
+  REAL(KIND=JPRB), INTENT(in)   :: ems_d(knchpf)         ! Surface emissivities 
+  REAL(KIND=JPRB), INTENT(in)   :: refl_d(knchpf)        ! Surface reflectivities
 
-  REAL_B, INTENT(in)   :: b_d(knchpf,njplev)    ! PLANCK functions for 
+  REAL(KIND=JPRB), INTENT(in)   :: b_d(knchpf,njplev)    ! PLANCK functions for 
                                               !   temperatures profiles
-  REAL_B, INTENT(in)   :: ba_d(knchpf)          ! PLANCK functions for
+  REAL(KIND=JPRB), INTENT(in)   :: ba_d(knchpf)          ! PLANCK functions for
                                               !   surface air temp.
-  REAL_B, INTENT(in)   :: bs_d(knchpf)          ! PLANCK functions for 
+  REAL(KIND=JPRB), INTENT(in)   :: bs_d(knchpf)          ! PLANCK functions for 
                                               !   surface skin temp.
-  REAL_B, INTENT(in)   :: radov_d(knchpf,njplev)! Overcast radiances for cloud
+  REAL(KIND=JPRB), INTENT(in)   :: radov_d(knchpf,njplev)! Overcast radiances for cloud
                                               !   at each standard press. level
-  REAL_B, INTENT(in)   :: rado_d(knchpf)       ! Overcast radiances for given 
+  REAL(KIND=JPRB), INTENT(in)   :: rado_d(knchpf)       ! Overcast radiances for given 
                                               !   cloud-top pressures
-  REAL_B, INTENT(in)   :: bdt_d(knchpf,njplev)  ! Stores upwelling radiation from
+  REAL(KIND=JPRB), INTENT(in)   :: bdt_d(knchpf,njplev)  ! Stores upwelling radiation from
                                               !   atmosphere above each level.
         !bdt_d is not used but kept for similarity with other variables
-  REAL_B, INTENT(in)   :: bdtr_d(knchpf,njplev) ! Stores downwelling radiation at
+  REAL(KIND=JPRB), INTENT(in)   :: bdtr_d(knchpf,njplev) ! Stores downwelling radiation at
                                               !   each level from atmosphere 
                                               !   above
-  REAL_B, INTENT(in)   :: fcld_d(knchpf)        ! Effective fractional cloud 
+  REAL(KIND=JPRB), INTENT(in)   :: fcld_d(knchpf)        ! Effective fractional cloud 
                                               !   cover for each chan * prof
-  REAL_B, INTENT(in)   :: radcl_d(knchpf)       ! Clear column radiances
-  REAL_B, INTENT(in)   :: tbcl_d(knchpf)        ! Clear column brightness 
+  REAL(KIND=JPRB), INTENT(in)   :: radcl_d(knchpf)       ! Clear column radiances
+  REAL(KIND=JPRB), INTENT(in)   :: tbcl_d(knchpf)        ! Clear column brightness 
                                               !   temperatures in K
 
   ! Array  arguments with intent(out):
   ! Tangent linear arrays
-  REAL_B, INTENT(out)   :: prad(knchpf)         ! Output array of radiances
-  REAL_B, INTENT(out)   :: ptb(knchpf)          ! Output array of brightness 
+  REAL(KIND=JPRB), INTENT(out)   :: prad(knchpf)         ! Output array of radiances
+  REAL(KIND=JPRB), INTENT(out)   :: ptb(knchpf)          ! Output array of brightness 
                                               !   temperatures
-  REAL_B, INTENT(out)   :: ems(knchpf)          ! Surface emissivities 
-  REAL_B, INTENT(out)   :: refl(knchpf)         ! Surface reflectivities
+  REAL(KIND=JPRB), INTENT(out)   :: ems(knchpf)          ! Surface emissivities 
+  REAL(KIND=JPRB), INTENT(out)   :: refl(knchpf)         ! Surface reflectivities
 
-  REAL_B, INTENT(out)   :: b(knchpf,njplev)     ! PLANCK functions for 
+  REAL(KIND=JPRB), INTENT(out)   :: b(knchpf,njplev)     ! PLANCK functions for 
                                               !   temperatures profiles
-  REAL_B, INTENT(out)   :: ba(knchpf)           ! PLANCK functions for
+  REAL(KIND=JPRB), INTENT(out)   :: ba(knchpf)           ! PLANCK functions for
                                               !   surface air temp.
-  REAL_B, INTENT(out)   :: bs(knchpf)           ! PLANCK functions for 
+  REAL(KIND=JPRB), INTENT(out)   :: bs(knchpf)           ! PLANCK functions for 
                                               !   surface skin temp.
-  REAL_B, INTENT(out)   :: radov(knchpf,njplev)! Overcast radiances for cloud at
+  REAL(KIND=JPRB), INTENT(out)   :: radov(knchpf,njplev)! Overcast radiances for cloud at
                                               !   each  standard pressure level
-  REAL_B, INTENT(out)   :: rado(knchpf)        ! Overcast radiances for given 
+  REAL(KIND=JPRB), INTENT(out)   :: rado(knchpf)        ! Overcast radiances for given 
                                               !   cloud-top pressures
-  REAL_B, INTENT(out)   :: bdt(knchpf,njplev)   ! Stores upwelling radiation from
+  REAL(KIND=JPRB), INTENT(out)   :: bdt(knchpf,njplev)   ! Stores upwelling radiation from
                                               !   atmosphere above each level.
-  REAL_B, INTENT(out)   :: bdtr(knchpf,njplev)  ! Stores downwelling radiation at
+  REAL(KIND=JPRB), INTENT(out)   :: bdtr(knchpf,njplev)  ! Stores downwelling radiation at
                                               !   each level from atmosphere 
                                               !   above
-  REAL_B, INTENT(out)   :: fcld(knchpf)         ! Effective fractional cloud 
+  REAL(KIND=JPRB), INTENT(out)   :: fcld(knchpf)         ! Effective fractional cloud 
                                               !   cover for each chan * prof
-  REAL_B, INTENT(out)   :: radcl(knchpf)        ! Clear column radiances
-  REAL_B, INTENT(out)   :: tbcl(knchpf)         ! Clear column brightness 
+  REAL(KIND=JPRB), INTENT(out)   :: radcl(knchpf)        ! Clear column radiances
+  REAL(KIND=JPRB), INTENT(out)   :: tbcl(knchpf)         ! Clear column brightness 
                                               !   temperatures in K
 
-  REAL_B, INTENT(inout) :: plandfastem(6,jppf)
+  REAL(KIND=JPRB), INTENT(inout) :: plandfastem(6,jppf)
 
- REAL_B :: xpath(jppf)  ! Secant of viewing path angle at surface
- REAL_B :: snad2(jppf)  ! Sine nadir angle squared
- REAL_B :: cnad2(jppf)  ! Cos nadir angle squared
- REAL_B :: czen(jppf)   ! Cosine zenith angle
- REAL_B :: czen2(jppf)  ! Cos zenith angle squared
- REAL_B :: szen2(jppf)  ! Sine zenith angle squared
- INTEGER_M :: nstype_d(jppf) ! Surface type index; 1=sea, 2=land.
- INTEGER_M :: nlevsf_d(jppf) ! Index of nearest std press level at/below surface
- REAL_B    :: fracps_d(jppf) ! Fraction of std press level interval by which
+ REAL(KIND=JPRB) :: xpath(jppf)  ! Secant of viewing path angle at surface
+ REAL(KIND=JPRB) :: snad2(jppf)  ! Sine nadir angle squared
+ REAL(KIND=JPRB) :: cnad2(jppf)  ! Cos nadir angle squared
+ REAL(KIND=JPRB) :: czen(jppf)   ! Cosine zenith angle
+ REAL(KIND=JPRB) :: czen2(jppf)  ! Cos zenith angle squared
+ REAL(KIND=JPRB) :: szen2(jppf)  ! Sine zenith angle squared
+ INTEGER(KIND=JPIM) :: nstype_d(jppf) ! Surface type index; 1=sea, 2=land.
+ INTEGER(KIND=JPIM) :: nlevsf_d(jppf) ! Index of nearest std press level at/below surface
+ REAL(KIND=JPRB)    :: fracps_d(jppf) ! Fraction of std press level interval by which
                                 ! surface is above level NLEVSF.
- REAL_B    :: surfw(jppf)    ! Surface windspeed m/s
- REAL_B    :: surfw_d(jppf)    ! Surface windspeed m/s
- INTEGER_M :: nlevcd_d(jppf)   ! Index of nearest std press level at/below
+ REAL(KIND=JPRB)    :: surfw(jppf)    ! Surface windspeed m/s
+ REAL(KIND=JPRB)    :: surfw_d(jppf)    ! Surface windspeed m/s
+ INTEGER(KIND=JPIM) :: nlevcd_d(jppf)   ! Index of nearest std press level at/below
                             ! cloud top.
- REAL_B    :: fracpc(jppf)   ! Fraction of std press level interval by which
+ REAL(KIND=JPRB)    :: fracpc(jppf)   ! Fraction of std press level interval by which
                             ! cloud is above level NLEVCD.
- REAL_B    :: fracpc_d(jppf) ! Fraction of std press level interval by which
+ REAL(KIND=JPRB)    :: fracpc_d(jppf) ! Fraction of std press level interval by which
                             ! cloud is above level NLEVCD.
- REAL_B    :: temp(jplev,jppf)  ! Temperature profile in K.
- REAL_B    :: temp_d(jplev,jppf)  ! Temperature profile in K.
- REAL_B    :: ta(jppf)          ! Surface air temperature in K.
- REAL_B    :: ta_d(jppf)          ! Surface air temperature in K.
- REAL_B    :: ts(jppf)          ! Surface skin temperature in K.
- REAL_B    :: ts_d(jppf)          ! Surface skin temperature in K.
- REAL_B    :: cldf(jppf)        ! Fractional (ir) cloud cover.
- REAL_B    :: emis(jpchpf)      ! Surface emissivity
- REAL_B    :: emis1_d(jpchpf)      ! Surface emissivity
+ REAL(KIND=JPRB)    :: temp(jplev,jppf)  ! Temperature profile in K.
+ REAL(KIND=JPRB)    :: temp_d(jplev,jppf)  ! Temperature profile in K.
+ REAL(KIND=JPRB)    :: ta(jppf)          ! Surface air temperature in K.
+ REAL(KIND=JPRB)    :: ta_d(jppf)          ! Surface air temperature in K.
+ REAL(KIND=JPRB)    :: ts(jppf)          ! Surface skin temperature in K.
+ REAL(KIND=JPRB)    :: ts_d(jppf)          ! Surface skin temperature in K.
+ REAL(KIND=JPRB)    :: cldf(jppf)        ! Fractional (ir) cloud cover.
+ REAL(KIND=JPRB)    :: emis(jpchpf)      ! Surface emissivity
+ REAL(KIND=JPRB)    :: emis1_d(jpchpf)      ! Surface emissivity
 
 
   ! Local parameters:
-  REAL_B, PARAMETER :: ztaumn = 1.0E-8
+  REAL(KIND=JPRB), PARAMETER :: ztaumn = 1.0E-8
 
   ! Local scalars:
-  INTEGER_M :: j
-  INTEGER_M :: ilev1
-  INTEGER_M :: jlev
-  INTEGER_M :: jlev1
-  INTEGER_M :: iprof
-  INTEGER_M :: icld
-  REAL_B    :: zic
+  INTEGER(KIND=JPIM) :: j
+  INTEGER(KIND=JPIM) :: ilev1
+  INTEGER(KIND=JPIM) :: jlev
+  INTEGER(KIND=JPIM) :: jlev1
+  INTEGER(KIND=JPIM) :: iprof
+  INTEGER(KIND=JPIM) :: icld
+  REAL(KIND=JPRB)    :: zic
   
   ! Local arrays:
-  REAL_B :: zt(knchpf)
-  REAL_B :: zt_d(knchpf)
-  REAL_B :: zbdt
-  REAL_B :: zbdt_d
-  REAL_B :: zbdtr
-  REAL_B :: zbdtr_d
-  REAL_B :: zfrac_d
+  REAL(KIND=JPRB) :: zt(knchpf)
+  REAL(KIND=JPRB) :: zt_d(knchpf)
+  REAL(KIND=JPRB) :: zbdt
+  REAL(KIND=JPRB) :: zbdt_d
+  REAL(KIND=JPRB) :: zbdtr
+  REAL(KIND=JPRB) :: zbdtr_d
+  REAL(KIND=JPRB) :: zfrac_d
 
 !- End of header ------------------------------------------------------
 

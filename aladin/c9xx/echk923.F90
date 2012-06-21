@@ -1,7 +1,7 @@
 SUBROUTINE ECHK923(KNUM)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NDGUNG    ,NDGUXG    ,NDLUNG    ,NDLUXG
 USE YOMLUN   , ONLY : NULOUT
@@ -42,16 +42,13 @@ USE YOMCLI   , ONLY : SVEG
 !     D. Giard 00-10-20 new name for bare-ground albedo
 !                       albedo of vegetation
 !    R. El Khatib : 01-12-06 Cleaning sm variables
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 #endif
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KNUM
-
-
+INTEGER(KIND=JPIM)               :: KNUM ! UNDETERMINED INTENT
 #ifdef DOC
 ! JPTYVE : number of land-use types, at least 3 :
 !   1 -> sea , 2 -> ice , 3 -> desert or low vegetation
@@ -61,26 +58,27 @@ INTEGER_M :: KNUM
 ! JPNVAR : number of monthly climatological fields (surface characteristics)
 #endif
 
-!     LOCAL INTEGER PARAMETERS
-INTEGER_M :: JPNCLI
-INTEGER_M :: JPNFIX
-INTEGER_M :: JPNTOT
-INTEGER_M :: JPNVAR
-INTEGER_M :: JPTYVE
+INTEGER(KIND=JPIM) :: JPNCLI
+INTEGER(KIND=JPIM) :: JPNFIX
+INTEGER(KIND=JPIM) :: JPNTOT
+INTEGER(KIND=JPIM) :: JPNVAR
+INTEGER(KIND=JPIM) :: JPTYVE
 
 PARAMETER(JPTYVE=5,JPNFIX=9,JPNCLI=7,JPNVAR=8)
 PARAMETER(JPNTOT=JPNFIX+JPNCLI+JPNVAR)
 
-REAL_B :: ZRES((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1),JPNTOT)
-REAL_B :: ZS(JPNTOT,JPTYVE,4)
-INTEGER_M :: IPTS(JPTYVE)
-CHARACTER CLPREF(JPNTOT)*4,CLSUFF(JPNTOT)*12
+REAL(KIND=JPRB) :: ZRES((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1),JPNTOT)
+REAL(KIND=JPRB) :: ZS(JPNTOT,JPTYVE,4)
+INTEGER(KIND=JPIM) :: IPTS(JPTYVE)
+CHARACTER :: CLPREF(JPNTOT)*4,CLSUFF(JPNTOT)*12
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: INIV, IPT, IREP, IV, IVG, IVX, J, JF, JS, JT
+INTEGER(KIND=JPIM) :: INIV, IPT, IREP, IV, IVG, IVX, J, JF, JS, JT
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZEPS, ZLND
+REAL(KIND=JPRB) :: ZEPS, ZLND
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "eleci.intfb.h"
 
 !     CHARACTER CLNOMC*16,CLNOMF*10
 
@@ -89,13 +87,14 @@ REAL_B :: ZEPS, ZLND
 !     1. SET INITIAL VALUES.
 !        -------------------
 
+IF (LHOOK) CALL DR_HOOK('ECHK923',0,ZHOOK_HANDLE)
 DO JT=1,JPTYVE
   IPTS(JT)=0
   DO J=1,JPNTOT
     ZS(J,JT,1)=+1.E+10_JPRB
     ZS(J,JT,2)=-1.E+10_JPRB
-    ZS(J,JT,3)=_ZERO_
-    ZS(J,JT,4)=_ZERO_
+    ZS(J,JT,3)=0.0_JPRB
+    ZS(J,JT,4)=0.0_JPRB
   ENDDO
 ENDDO
 
@@ -175,8 +174,8 @@ DO J=1,(NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1)
 !  fraction of vegetation over land
   IF (IV > 2) THEN
     ZLND=MAX(ZEPS,ZRES(J,1))
-    ZRES(J,IVX)=MIN(_ONE_,ZRES(J,IVX)/ZLND)
-    ZRES(J,IVG)=MIN(_ONE_,ZRES(J,IVG)/ZLND)
+    ZRES(J,IVX)=MIN(1.0_JPRB,ZRES(J,IVX)/ZLND)
+    ZRES(J,IVG)=MIN(1.0_JPRB,ZRES(J,IVG)/ZLND)
   ENDIF
 !  loop over land use type
   DO JT=1,JPTYVE
@@ -190,7 +189,7 @@ DO J=1,(NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1)
         ZS(JF,JT,4)= ZS(JF,JT,4) + ZRES(J,JF)**2
       ENDDO
 !  fraction of desert
-      IF (ZRES(J,JPNFIX+JPNCLI+1) < SVEG) ZS(2,JT,3)=ZS(2,JT,3)+_ONE_
+      IF (ZRES(J,JPNFIX+JPNCLI+1) < SVEG) ZS(2,JT,3)=ZS(2,JT,3)+1.0_JPRB
     ENDIF
   ENDDO
 ENDDO
@@ -202,12 +201,12 @@ DO JT=1,JPTYVE
   DO JF=3,JPNTOT
     ZS(JF,JT,3)= ZS(JF,JT,3)/MAX(1,IPTS(JT))
     ZS(JF,JT,4)=&
-     &SQRT(MAX(_ZERO_,ZS(JF,JT,4)/MAX(1,IPTS(JT)) - ZS(JF,JT,3)**2 ))
+     & SQRT(MAX(0.0_JPRB,ZS(JF,JT,4)/MAX(1,IPTS(JT)) - ZS(JF,JT,3)**2 ))  
   ENDDO
 ENDDO
 IPT=MAX(1,IPT)
 IF (IPT /= (NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
-  &CALL ABOR1(' ECHK923 : UNKNOWN LAND USE TYPES !' )
+ & CALL ABOR1(' ECHK923 : UNKNOWN LAND USE TYPES !' )  
 
 !     ------------------------------------------------------------------
 
@@ -223,15 +222,15 @@ DO JT=1,JPTYVE
 ENDDO
 
 411 FORMAT(/,' NOUVELLE CONFIGURATION 923 ',/,&
-       &' STATISTIQUES SUR LES CHARACTERISTIQUES DE SURFACE ')
+ & ' STATISTIQUES SUR LES CHARACTERISTIQUES DE SURFACE ')  
 412 FORMAT(//,' LAND USE TYPE :',I2,/,' nombre de points :',I6,'/',I6,&
-       &' proportion de desert :',F5.2,/,&
-       &'    champ ',10X,'min.',6X,'max.',6X,'moy.',6X,'ect ',3X)
+ & ' proportion de desert :',F5.2,/,&
+ & '    champ ',10X,'min.',6X,'max.',6X,'moy.',6X,'ect ',3X)  
 413 FORMAT(1X,A4,A12,4G10.3)
 
 !      CALL FAIRME(IREP,KNUM,'KEEP')
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('ECHK923',1,ZHOOK_HANDLE)
 END SUBROUTINE ECHK923

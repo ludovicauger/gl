@@ -39,18 +39,18 @@ SUBROUTINE SUCLOP
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 92-02-29
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOECLOP  , ONLY : RYFWCA   ,RYFWCB   ,RYFWCC   ,RYFWCD   ,&
-            &RYFWCE   ,RYFWCF   ,REBCUA   ,REBCUB   ,REBCUC   ,&
-            &REBCUD   ,REBCUE   ,REBCUF   ,REBCUG   ,REBCUH   ,&
-            &REFFIA   ,REFFIB   ,RTIW     ,RRIW
-
+ & RYFWCE   ,RYFWCF   ,REBCUA   ,REBCUB   ,REBCUC   ,&
+ & REBCUD   ,REBCUE   ,REBCUF   ,REBCUG   ,REBCUH   ,&
+ & REFFIA   ,REFFIB   ,RTIW     ,RRIW  
 
 IMPLICIT NONE
-
 
 !      ----------------------------------------------------------------
 
@@ -58,6 +58,8 @@ IMPLICIT NONE
 
 ! SW : 2 spectral intervals
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SUCLOP',0,ZHOOK_HANDLE)
 REBCUA(1)= 3.448E-03_JPRB
 REBCUA(2)= 3.448E-03_JPRB
 REBCUB(1)= 2.431_JPRB
@@ -102,6 +104,7 @@ RYFWCF(2)= 0.910_JPRB
 
 RTIW= 263._JPRB
 RRIW= 20._JPRB
+IF (LHOOK) CALL DR_HOOK('SUCLOP',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 

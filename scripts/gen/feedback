@@ -1,5 +1,5 @@
 :
-#feedback            version:  20010511
+#feedback            version:  20030411
 set  -euxv
 
 #=======================================================================
@@ -77,14 +77,10 @@ else
 fi
 
 #=======================================================================
-# Turn on|off I/O-locking for ODB database table files
+# Turn on I/O-locking for ODB database table files
 #=======================================================================
 
-if [[ $SCHOST = vpp5000 ]] ; then
-  export ODB_IO_LOCK=0	# Turned off for r/w
-else
-  export ODB_IO_LOCK=1	# Turned on for r/w
-fi
+export ODB_IO_LOCK=1	# Turned on for r/w
 
 #=======================================================================
 # Matchup CCMA --> ECMA (must turn MATCHUP in the actual FEEDBACK off)
@@ -139,7 +135,7 @@ iodef="-r 4m -w 4m -p 4m -e 4m"
 if [[ ${MRFSDIR:-no} = no ]] ; then
   iolock="-L"
   mkdir scr.$$
-  iodir=${PWD}/scr.$$
+  iodir=$(pwd)/scr.$$
   echo "*NOT* running in MRFS"
 else
   iolock=" "
@@ -183,6 +179,14 @@ fi
 
 # OBSMAP-file (if present)
 if [[ -f $WDIR/OBSMAP ]] ; then
+  if [[ $ARCH = rs6000 ]] ; then
+  # -- due to a bug write_obsmap (to be fixed), first 4 bytes "OMAP" were set to zero bytes 
+    filesize=$(echo $WDIR/OBSMAP | perl -ne 'chomp; $a=(-s $_); $a=0 if (!$a); print $a;')
+    ((filesize-=4))
+    dd if=$WDIR/OBSMAP of=$WDIR/OBSMAP.tmp skip=1 ibs=4 obs=$filesize
+    (perl -e 'print "OMAP"' ; cat $WDIR/OBSMAP.tmp) > $WDIR/OBSMAP
+    rm -f $WDIR/OBSMAP.tmp
+  fi
   ioassign $iodef -a $WDIR/OBSMAP OBSMAP_INPUT
 fi
 
@@ -206,13 +210,6 @@ else
   lbufrcom=.false.
 fi
 
-if [[ $ARCH = sgimips ]] ; then
-  npplpfm="NPPLPFM=8,"          # necessary to reduce memory
-  lbufrcom=.false.              # bufr compression fails on workstation at 21r5
-else
-  npplpfm=
-fi
-
 date=`echo  $BASETIME  |  cut  -c1-8`
 time=`echo  $BASETIME  |  cut  -c9-10`
 
@@ -223,9 +220,8 @@ cat  >NAMLIS  <<EOF
    LBIGVALU=.true.,
    LHATBUEN=.true.,
    LBSCOMPR=.false.,
-   NBUFCELM( 82)=1750,NBUFCPKT( 82)=200,NBUFCPFM( 82)=11,
-   NBUFCELM( 87)=1750,NBUFCPKT( 87)=200,NBUFCPFM( 87)= 4,
-   $npplpfm
+   NBUFCELM(82)=1750,NBUFCPKT(82)=200,NBUFCPFM(82)=11,
+   NBUFCELM(87)=1750,NBUFCPKT(87)=200,NBUFCPFM(87)= 4,
  /
  &NAMCMA
    NMXGRCML=200000,
@@ -290,11 +286,7 @@ fi
 
 #-- CMA floating point checks (from cy19r2)
 export CMAFLP_CHECK=1             # Check CMA, but only when reading in
-if [[ $SCHOST = vpp5000 ]] ; then
-  export CMAFLP_CHECK_TINY=0
-else
-  export CMAFLP_CHECK_TINY=1
-fi
+export CMAFLP_CHECK_TINY=1
 export CMAFLP_CHECK_NAN=1
 export CMAFLP_CHECK_INF=1
 
@@ -306,8 +298,8 @@ export CMAFLP_DUMP_ONLY_INVALID=0 # Dump invalid only (=1) or also valids (=0)
 abort=no
 run_parallel ${BINS}/an/abobsproc 2\>stderr.lst \>stdo.lst ||  abort=yes
 
-cat stderr.lst
-cat stdo.lst
+[ -f stderr.lst ] && cat stderr.lst
+[ -f stdo.lst ] && cat stdo.lst
 
 procid=1
 while [[ $procid -le $NPES ]]
@@ -400,21 +392,38 @@ fi
 #  Loop over 6-hour time slots
 #========================================================================
 
-if [[ $IFSMODE = 4d_inc || $IFSMODE = 4d_skf || $IFSMODE = 3d_fgat ]]
-then
-  no6htsl=$(( PERIOD_4D / PERIOD ))
-else
-  no6htsl=1
-fi
+
+obs_end=$(( WINDOW_LENGTH_4D - WINDOW_OFFSET_4D ))
+obs_start=$(( obs_end-PERIOD_4D ))
+
+half_period=$(( PERIOD / 2 ))
+slots_end=$half_period
+slots_start=$(( -half_period ))
+
+no6htsl=1
+while [[ $obs_end -gt $slots_end ]] ; do
+  no6htsl=$(( no6htsl + 1 ))
+  slots_end=$(( slots_end + PERIOD ))
+done
+
+while [[ $obs_start -lt $slots_start ]] ; do
+  no6htsl=$(( no6htsl + 1 ))
+  slots_start=$(( slots_start - PERIOD ))
+done
 
 i=1
-hour_inc=$(( (no6htsl - 1)*PERIOD ))
+if [[ $no6htsl = 1 ]] ; then
+  hinc=0
+else
+  yyyymmddhh=`newdate $BASETIME $((slots_start + half_period ))`
+  hinc=$(datediff -h $yyyymmddhh $BASETIME)
+fi
 
 while [[ $i -le $no6htsl ]] ; do
-  if [[ $hour_inc -eq 0 ]] ; then
+  if [[ $hinc -eq 0 ]] ; then
     wdir=$WDIR
   else
-    wdir=$( NEWWDIR -$hour_inc )
+    wdir=$( NEWWDIR $hinc )
   fi
 
 #=======================================================================
@@ -505,7 +514,7 @@ while [[ $i -le $no6htsl ]] ; do
   fi
 
   i=$(( i + 1 ))
-  hour_inc=$(( hour_inc - PERIOD ))
+  hinc=$(( hinc + PERIOD ))
 done
 
 ls -l

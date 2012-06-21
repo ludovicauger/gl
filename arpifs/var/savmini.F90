@@ -1,4 +1,4 @@
-SUBROUTINE SAVMINI(PVAZX,CDFILE)
+SUBROUTINE SAVMINI(YDVAZX,CDFILE)
 
 !***  *SAVMINI* save minimisation algorithm information.
 
@@ -8,11 +8,11 @@ SUBROUTINE SAVMINI(PVAZX,CDFILE)
 !     for a subsequent minimisation.
 
 !**   Interface.
-!     *CALL* *SAVMINI (VAZX)* from CVA1
+!     *CALL* *SAVMINI (YVAZX)* from CVA1
 
 !        Explicit arguments :
 !        --------------------
-!        PVAZX  : control variable
+!        YDVAZX  : control variable
 !        CDFILE : file name (optional)
 
 !        Implicit arguments :
@@ -47,9 +47,11 @@ SUBROUTINE SAVMINI(PVAZX,CDFILE)
 !        Modified : 00-08-09 Y.Tremolet  Cleaning
 !        Modified : 2001-02-12 M. Fisher Optional argument CDFILE
 !        Modified : 02-08-06 Y.Tremolet  Use control_vectors.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NPROC
 USE YOMNMIA  , ONLY : NITNMI   ,LNMIRQ
@@ -63,26 +65,27 @@ USE YOMGSTATS, ONLY : LSYNCSTATS
 
 IMPLICIT NONE
 
-!     DUMMY INTEGER SCALARS
 
-TYPE(control_vector), INTENT(IN) :: PVAZX
-CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: CDFILE
-
+TYPE(CONTROL_VECTOR),INTENT(IN)    :: YDVAZX 
+CHARACTER(LEN=*)  ,OPTIONAL,INTENT(IN)    :: CDFILE 
 ! === END OF INTERFACE BLOCK ===
 
-CHARACTER CLTIME*8
-CHARACTER CLUPTRA*2
-CHARACTER CLFN*128
-REAL_B, ALLOCATABLE :: ZBUF(:)
+CHARACTER :: CLTIME*8
+CHARACTER :: CLUPTRA*2
+CHARACTER :: CLFN*128
+REAL(KIND=JPRB), ALLOCATABLE :: ZBUF(:)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ICNTV, IDIMR, IOMASTER, IRET, ISTEP, IBUF(3), IDIMI
+INTEGER(KIND=JPIM) :: ICNTV, IDIMR, IOMASTER, IRET, ISTEP, IBUF(3), IDIMI
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       0.1   DEFINE LENGTH OF BUFFER AND FILE NAME.
 !              ---------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SAVMINI',0,ZHOOK_HANDLE)
 IF (PRESENT(CDFILE)) THEN
   CLFN=CDFILE
 ELSE
@@ -126,9 +129,9 @@ IF (MYPROC==IOMASTER) THEN
     CALL ABOR1('SAVMINI: PBOPEN FAILED')
   ENDIF
 
-  IBUF(1)=PVAZX%nsizeg
-  IBUF(2)=PVAZX%nsmax
-  IBUF(3)=PVAZX%nserr
+  IBUF(1)=YDVAZX%nsizeg
+  IBUF(2)=YDVAZX%nsmax
+  IBUF(3)=YDVAZX%nserr
   IDIMI=3*NINTLEN
   IF (.NOT.LSYNCSTATS) CALL GSTATS(1725,0)
   CALL PBWRITE(ICNTV,IBUF,IDIMI,IRET)
@@ -138,17 +141,17 @@ IF (MYPROC==IOMASTER) THEN
     WRITE(NULERR,'(''              IRET='',I10)') IRET
     CALL ABOR1('SAVMINI: PBWRITE 1 FAILED')
   ENDIF
-  idimr=PVAZX%nsizeg
+  idimr=YDVAZX%nsizeg
 ELSE
   idimr=1
 ENDIF
 
 ALLOCATE(ZBUF(idimr))
 
-CALL GATHER_CTLVEC(PVAZX,IOMASTER,ZBUF)
+CALL GATHER_CTLVEC(YDVAZX,IOMASTER,ZBUF)
 
 IF (MYPROC==IOMASTER) THEN
-  IDIMR=PVAZX%nsizeg*NREALEN
+  IDIMR=YDVAZX%nsizeg*NREALEN
   IF (.NOT.LSYNCSTATS) CALL GSTATS(1725,0)
   CALL PBWRITE(ICNTV,ZBUF,IDIMR,IRET)
   IF (.NOT.LSYNCSTATS) CALL GSTATS(1725,1)
@@ -172,5 +175,5 @@ DEALLOCATE(ZBUF)
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SAVMINI',1,ZHOOK_HANDLE)
 END SUBROUTINE SAVMINI

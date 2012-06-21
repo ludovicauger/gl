@@ -1,6 +1,6 @@
 PROGRAM to_prescreen
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE str, only : toupper, sadjustl, sadjustr
 USE yomdb
@@ -11,37 +11,37 @@ USE odbmp, only : ODBMP_sync
 
 implicit none
 
-INTEGER_M, parameter :: root = 1
+INTEGER(KIND=JPIM), parameter :: root = 1
 
-INTEGER_M :: rc, npools, io, iobufr
-INTEGER_M :: poolno, ihandle, nfiles
-INTEGER_M :: nmsgs, lenbufr_max, lenbufr_actual
-INTEGER_M :: filesize, myproc, nproc, pid
-INTEGER_M :: jf, jmsgs
+INTEGER(KIND=JPIM) :: rc, npools, io, iobufr
+INTEGER(KIND=JPIM) :: poolno, ihandle, nfiles
+INTEGER(KIND=JPIM) :: nmsgs, lenbufr_max, lenbufr_actual
+INTEGER(KIND=JPIM) :: filesize, myproc, nproc, pid
+INTEGER(KIND=JPIM) :: jf, jmsgs
 
-INTEGER_M, allocatable :: bufr(:)
-INTEGER_M, allocatable :: bufrlen(:)
+INTEGER(KIND=JPIM), allocatable :: bufr(:)
+INTEGER(KIND=JPIM), allocatable :: bufrlen(:)
 
 TYPE :: bufrmsgs_t
-   INTEGER_M :: nmsgs, lenbufr
-   INTEGER_M, POINTER :: bufr(:)
-   INTEGER_M, POINTER :: bufrlen(:)
-   INTEGER_M, POINTER :: bufrptr(:)
-   INTEGER_M, POINTER :: msgno(:)
+   INTEGER(KIND=JPIM) :: nmsgs, lenbufr
+   INTEGER(KIND=JPIM), POINTER :: bufr(:)
+   INTEGER(KIND=JPIM), POINTER :: bufrlen(:)
+   INTEGER(KIND=JPIM), POINTER :: bufrptr(:)
+   INTEGER(KIND=JPIM), POINTER :: msgno(:)
 END TYPE bufrmsgs_t
 
 TYPE(bufrmsgs_t), allocatable :: lcmsgs(:)
 
-INTEGER_M :: iargc, numargs, iret, jmsg, mynmsgs
-INTEGER_M :: idest, mylenbufr, iptr_in, iptr_out, icount
+INTEGER(KIND=JPIM) :: iargc, numargs, iret, jmsg, mynmsgs
+INTEGER(KIND=JPIM) :: idest, mylenbufr, iptr_in, iptr_out, icount
 character(len=256) env
 character(len=256) :: dbname = 'PRESCREEN'
 
-INTEGER_M :: info(32)
+INTEGER(KIND=JPIM) :: info(32)
 character(len=256), allocatable :: bufrfile(:)
 character(len=20) :: status = 'NEW'
 
-INTEGER_M, external :: getactivedb
+INTEGER(KIND=JPIM), external :: getactivedb
 
 rc = ODB_init(myproc, nproc, pid)
 

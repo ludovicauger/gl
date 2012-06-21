@@ -1,6 +1,6 @@
 MODULE YOMJFH
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -8,7 +8,7 @@ SAVE
 
 !     ------------------------------------------------------------
 
-INTEGER_M :: N_VMASS=0
+INTEGER(KIND=JPIM) :: N_VMASS=0
 
 !    -----------------------------------------------------------------
 

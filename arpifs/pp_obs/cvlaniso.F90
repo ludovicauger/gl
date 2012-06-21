@@ -1,7 +1,8 @@
 SUBROUTINE CVLANISO(KST,KEND,KPROMA,LDCONV,LDGAMA,LDALFA,PGAMA,&
-                    &PALFA,PU,PV,PSDO)
+ & PALFA,PU,PV,PSDO)  
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST, ONLY : RPI
 
@@ -68,36 +69,38 @@ USE YOMCST, ONLY : RPI
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 98-09-10 (from HPOS and FPINTPHY)
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
-
-INTEGER_M, INTENT(IN) :: KST, KEND, KPROMA
-LOGICAL, INTENT(IN) :: LDCONV, LDGAMA, LDALFA
-REAL_B,    INTENT(IN) :: PSDO(KPROMA)
-
-REAL_B,    INTENT(INOUT) :: PGAMA(KPROMA), PALFA(KPROMA)
-REAL_B,    INTENT(INOUT) :: PU(KPROMA), PV(KPROMA)
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
+LOGICAL           ,INTENT(IN)    :: LDCONV 
+LOGICAL           ,INTENT(IN)    :: LDGAMA 
+LOGICAL           ,INTENT(IN)    :: LDALFA 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGAMA(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PALFA(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PU(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PV(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSDO(KPROMA) 
 !     ZMOD : (sigma**2)*(1-gamma)/(1+gamma)
 !     ZSDO2: PSDO**2
 
-REAL_B :: ZMOD(KPROMA), ZSDO2(KPROMA)
+REAL(KIND=JPRB) :: ZMOD(KPROMA), ZSDO2(KPROMA)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JI
+INTEGER(KIND=JPIM) :: JI
 
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLU, LLV
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZEPS
+REAL(KIND=JPRB) :: ZEPS
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CVLANISO',0,ZHOOK_HANDLE)
 IF (LDCONV) THEN
 
 !*       1. CONVOLUTION
@@ -112,16 +115,16 @@ IF (LDCONV) THEN
 !       first component of vector 
   IF (LLU) THEN
     DO JI=KST,KEND
-      PU(JI)=ZSDO2(JI)*((_ONE_-PGAMA(JI))/(_ONE_+PGAMA(JI)))*&
-       &( COS(PALFA(JI))**2 - SIN(PALFA(JI))**2 )
+      PU(JI)=ZSDO2(JI)*((1.0_JPRB-PGAMA(JI))/(1.0_JPRB+PGAMA(JI)))*&
+       & ( COS(PALFA(JI))**2 - SIN(PALFA(JI))**2 )  
     ENDDO
   ENDIF
 
 !       Second component of vector 
   IF (LLV) THEN
     DO JI=KST,KEND
-      PV(JI)=ZSDO2(JI)*((_ONE_-PGAMA(JI))/(_ONE_+PGAMA(JI)))*&
-       &( _TWO_*SIN(PALFA(JI))*COS(PALFA(JI)) )
+      PV(JI)=ZSDO2(JI)*((1.0_JPRB-PGAMA(JI))/(1.0_JPRB+PGAMA(JI)))*&
+       & ( 2.0_JPRB*SIN(PALFA(JI))*COS(PALFA(JI)) )  
     ENDDO
   ENDIF
 
@@ -130,7 +133,7 @@ ELSE
 !*       2. DECONVOLUTION
 !           -------------
 
-  ZEPS=EPSILON(_ONE_)*10000._JPRB
+  ZEPS=EPSILON(1.0_JPRB)*10000._JPRB
   DO JI=KST,KEND
     ZMOD(JI)=SQRT( PU(JI)**2 + PV(JI)**2 )
   ENDDO
@@ -138,12 +141,12 @@ ELSE
 !       Anisotropy of orography :
   IF (LDGAMA) THEN
 !         When the tensor is isotropic, the anisotropy is 1.
-    PGAMA(KST:KEND)=_ONE_
+    PGAMA(KST:KEND)=1.0_JPRB
     ZSDO2(KST:KEND)=PSDO(KST:KEND)*PSDO(KST:KEND)
     DO JI=KST,KEND
       IF (ZMOD(JI) >= ZEPS) THEN
-        PGAMA(JI)=MAX(_ZERO_, (ZSDO2(JI)-ZMOD(JI))&
-         &/MAX(ZEPS,ZSDO2(JI)+ZMOD(JI)))
+        PGAMA(JI)=MAX(0.0_JPRB, (ZSDO2(JI)-ZMOD(JI))&
+         & /MAX(ZEPS,ZSDO2(JI)+ZMOD(JI)))  
       ENDIF
     ENDDO
   ENDIF
@@ -151,7 +154,7 @@ ELSE
 !       Direction of orography :
   IF (LDALFA) THEN
 !         When the tensor is isotropic, the direction is 0.
-    PALFA(KST:KEND)=_ZERO_
+    PALFA(KST:KEND)=0.0_JPRB
     DO JI=KST,KEND
       IF (ZMOD(JI) >= ZEPS) THEN
         IF (ABS(PU(JI)) <= ZEPS) THEN
@@ -162,11 +165,11 @@ ELSE
           ENDIF
         ELSE
           IF (PU(JI) > 0) THEN
-            PALFA(JI)=_HALF_*ATAN(PV(JI)/PU(JI))
+            PALFA(JI)=0.5_JPRB*ATAN(PV(JI)/PU(JI))
           ELSEIF (PV(JI) > 0) THEN
-            PALFA(JI)=_HALF_*(RPI+ATAN(PV(JI)/PU(JI)))
+            PALFA(JI)=0.5_JPRB*(RPI+ATAN(PV(JI)/PU(JI)))
           ELSE
-            PALFA(JI)=_HALF_*(ATAN(PV(JI)/PU(JI))-RPI)
+            PALFA(JI)=0.5_JPRB*(ATAN(PV(JI)/PU(JI))-RPI)
           ENDIF
         ENDIF
       ENDIF
@@ -181,5 +184,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CVLANISO',1,ZHOOK_HANDLE)
 END SUBROUTINE CVLANISO

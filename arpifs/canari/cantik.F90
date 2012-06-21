@@ -1,24 +1,24 @@
 SUBROUTINE CANTIK
 !-----------------------------------------------------------------------
 !  CANTIK : Statistiques sommaires a l'issue du controle de qualite
-!
+
 !      called by CANARI
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARDIMO  , ONLY : JPNOTP
 USE QAPAVU   , ONLY : JPNVX
 USE YOMDIMO  , ONLY : NOBTOT
-USE YOMCOCTP , ONLY : NSYNOP   ,NTEMP
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMOBA   , ONLY : MNBOTP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDB
 USE QAKEKI   , ONLY : NDBPAF   ,NDBPACQ  ,NCQFCO   ,NCQFPC   ,&
-                     &NCQFPI   ,NCQFIN   ,NCQECO   ,NCQEPC   ,NCQEPI   ,&
-                     &NCQEIN   ,NCQKCO   ,NCQKPC   ,NCQKPI   ,NCQKIN   ,&
-                     &NCLNIN
+ & NCQFPI   ,NCQFIN   ,NCQECO   ,NCQEPC   ,NCQEPI   ,&
+ & NCQEIN   ,NCQKCO   ,NCQKPC   ,NCQKPI   ,NCQKIN   ,&
+ & NCLNIN  
 USE QAVARA   , ONLY : NVXINV
 USE YOMCT0   , ONLY : LELAM
 USE YOMANCS  , ONLY : RMDI
@@ -26,43 +26,43 @@ USE YOMMP    , ONLY : MYPROC
 
 IMPLICIT NONE
 
-CHARACTER CLONE(0:JPNVX)*8,CLLINO(JPNOTP,7)*8
-INTEGER_M :: IWTOTL(JPNOTP,0:JPNVX),IWCORL(JPNOTP,0:JPNVX)
-INTEGER_M :: IWCQ1L(JPNOTP,0:JPNVX),IWCQ2L(JPNOTP,0:JPNVX)
-INTEGER_M :: IWCQ3L(JPNOTP,0:JPNVX),IWCQ4L(JPNOTP,0:JPNVX)
-INTEGER_M :: IWCQ5L(JPNOTP,0:JPNVX)
-INTEGER_M :: IWTOTG(JPNOTP,0:JPNVX),IWCORG(JPNOTP,0:JPNVX)
-INTEGER_M :: IWCQ1G(JPNOTP,0:JPNVX),IWCQ2G(JPNOTP,0:JPNVX)
-INTEGER_M :: IWCQ3G(JPNOTP,0:JPNVX),IWCQ4G(JPNOTP,0:JPNVX)
-INTEGER_M :: IWCQ5G(JPNOTP,0:JPNVX)
-INTEGER_M :: IOBSLNL(JPNOTP),IOBSLNG(JPNOTP)
-INTEGER_M :: IOLINOL(JPNOTP,7),IOLINOG(JPNOTP,7)
-INTEGER_M :: ITOTW(0:JPNVX),ICORW(0:JPNVX)
-INTEGER_M :: IINCW1(0:JPNVX),IINCW2(0:JPNVX),IINCW3(0:JPNVX)
-INTEGER_M :: IINCW4(0:JPNVX),IINCW5(0:JPNVX)
-INTEGER_M :: IADWH(500),IADWQ(500),IADWT(500),IADWU(500),IADWV(500)
-REAL_B :: ZPPPH(500),ZPPPQ(500),ZPPPT(500),ZPPPU(500),ZPPPV(500)
-REAL_B :: ZWTOT(JPNOTP,0:JPNVX),ZWCOR(JPNOTP,0:JPNVX)
-REAL_B :: ZWINC1(JPNOTP,0:JPNVX),ZWINC2(JPNOTP,0:JPNVX)
-REAL_B :: ZWINC3(JPNOTP,0:JPNVX),ZWINC4(JPNOTP,0:JPNVX)
-REAL_B :: ZWINC5(JPNOTP,0:JPNVX)
-REAL_B :: ZTOTW(0:JPNVX),ZCORW(0:JPNVX)
-REAL_B :: ZINCW1(0:JPNVX),ZINCW2(0:JPNVX),ZINCW3(0:JPNVX)
-REAL_B :: ZINCW4(0:JPNVX),ZINCW5(0:JPNVX)
-REAL_B :: ZINFO(1)
+CHARACTER :: CLONE(0:JPNVX)*8,CLLINO(JPNOTP,7)*8
+INTEGER(KIND=JPIM) :: IWTOTL(JPNOTP,0:JPNVX),IWCORL(JPNOTP,0:JPNVX)
+INTEGER(KIND=JPIM) :: IWCQ1L(JPNOTP,0:JPNVX),IWCQ2L(JPNOTP,0:JPNVX)
+INTEGER(KIND=JPIM) :: IWCQ3L(JPNOTP,0:JPNVX),IWCQ4L(JPNOTP,0:JPNVX)
+INTEGER(KIND=JPIM) :: IWCQ5L(JPNOTP,0:JPNVX)
+INTEGER(KIND=JPIM) :: IWTOTG(JPNOTP,0:JPNVX),IWCORG(JPNOTP,0:JPNVX)
+INTEGER(KIND=JPIM) :: IWCQ1G(JPNOTP,0:JPNVX),IWCQ2G(JPNOTP,0:JPNVX)
+INTEGER(KIND=JPIM) :: IWCQ3G(JPNOTP,0:JPNVX),IWCQ4G(JPNOTP,0:JPNVX)
+INTEGER(KIND=JPIM) :: IWCQ5G(JPNOTP,0:JPNVX)
+INTEGER(KIND=JPIM) :: IOBSLNL(JPNOTP),IOBSLNG(JPNOTP)
+INTEGER(KIND=JPIM) :: IOLINOL(JPNOTP,7),IOLINOG(JPNOTP,7)
+INTEGER(KIND=JPIM) :: ITOTW(0:JPNVX),ICORW(0:JPNVX)
+INTEGER(KIND=JPIM) :: IINCW1(0:JPNVX),IINCW2(0:JPNVX),IINCW3(0:JPNVX)
+INTEGER(KIND=JPIM) :: IINCW4(0:JPNVX),IINCW5(0:JPNVX)
+INTEGER(KIND=JPIM) :: IADWH(500),IADWQ(500),IADWT(500),IADWU(500),IADWV(500)
+REAL(KIND=JPRB) :: ZPPPH(500),ZPPPQ(500),ZPPPT(500),ZPPPU(500),ZPPPV(500)
+REAL(KIND=JPRB) :: ZWTOT(JPNOTP,0:JPNVX),ZWCOR(JPNOTP,0:JPNVX)
+REAL(KIND=JPRB) :: ZWINC1(JPNOTP,0:JPNVX),ZWINC2(JPNOTP,0:JPNVX)
+REAL(KIND=JPRB) :: ZWINC3(JPNOTP,0:JPNVX),ZWINC4(JPNOTP,0:JPNVX)
+REAL(KIND=JPRB) :: ZWINC5(JPNOTP,0:JPNVX)
+REAL(KIND=JPRB) :: ZTOTW(0:JPNVX),ZCORW(0:JPNVX)
+REAL(KIND=JPRB) :: ZINCW1(0:JPNVX),ZINCW2(0:JPNVX),ZINCW3(0:JPNVX)
+REAL(KIND=JPRB) :: ZINCW4(0:JPNVX),ZINCW5(0:JPNVX)
+REAL(KIND=JPRB) :: ZINFO(1)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IADH, IADQ, IADT, IADU, IADV, IADW,&
-            &IBPF, ICCFCO, ICCK, ICCKCO, ICCKIN, ICCKPC, &
-            &ICCKPI, ICFORC, ICLINO, ICPRET, &
-            &ICRECO, ICREIN, ICREPC, ICREPI, IDIM, IFLAG, &
-            &IFLG, IHFLG, IHQF, ILEBON, INBH, INBQ, &
-            &INBT, INBU, INBV, INBWAG, INFO(1), IOLN, IPAR, IQFLG, &
-            &IRDFL, IRET, ITFLG, ITQF, IUFLG, IUN, IUQF1, &
-            &IUQF2, IUQF3, IUQF4, IUQFL, IVFLG, IVNM, &
-            &IVQF1, IVQF2, IVQF3, IVQF4, IVQFL, IWH, IWT, &
-            &IWU, IWV, IZERO, J1, J2, JO, JT, JW, JWH, &
-            &JWT, JWU, JWV
+INTEGER(KIND=JPIM) :: IADH, IADQ, IADT, IADU, IADV, IADW,&
+ & IBPF, ICCFCO, ICCK, ICCKCO, ICCKIN, ICCKPC, &
+ & ICCKPI, ICFORC, ICLINO, ICPRET, &
+ & ICRECO, ICREIN, ICREPC, ICREPI, IDIM, IFLAG, &
+ & IFLG, IHFLG, IHQF, ILEBON, INBH, INBQ, &
+ & INBT, INBU, INBV, INBWAG, INFO(1), IOLN, IPAR, IQFLG, &
+ & IRDFL, IRET, ITFLG, ITQF, IUFLG, IUN, IUQF1, &
+ & IUQF2, IUQF3, IUQF4, IUQFL, IVFLG, IVNM, &
+ & IVQF1, IVQF2, IVQF3, IVQF4, IVQFL, IWH, IWT, &
+ & IWU, IWV, IZERO, J1, J2, JO, JT, JW, JWH, &
+ & JWT, JWU, JWV  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "qabitu.h"
 INTERFACE
@@ -70,10 +70,13 @@ INTERFACE
 #include "putdb.h"
 END INTERFACE
 
+#include "casnd1.intfb.h"
+
 #include "openmp_obs.h"
 
 !-----------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CANTIK',0,ZHOOK_HANDLE)
 CLONE(0) = ' divers '
 CLONE(1) = ' geopot.'
 CLONE(2) = ' tempe. '
@@ -96,13 +99,13 @@ IWCQ2L  = 0
 IWCQ3L  = 0
 IWCQ4L  = 0
 IWCQ5L  = 0
-ZWTOT   = _ZERO_
-ZWCOR   = _ZERO_
-ZWINC1  = _ZERO_
-ZWINC2  = _ZERO_
-ZWINC3  = _ZERO_
-ZWINC4  = _ZERO_
-ZWINC5  = _ZERO_
+ZWTOT   = 0.0_JPRB
+ZWCOR   = 0.0_JPRB
+ZWINC1  = 0.0_JPRB
+ZWINC2  = 0.0_JPRB
+ZWINC3  = 0.0_JPRB
+ZWINC4  = 0.0_JPRB
+ZWINC5  = 0.0_JPRB
 IOLINOL = 0
 CLLINO  = '        '
 ITOTW   = 0
@@ -112,13 +115,13 @@ IINCW2  = 0
 IINCW3  = 0
 IINCW4  = 0
 IINCW5  = 0
-ZTOTW   = _ZERO_
-ZCORW   = _ZERO_
-ZINCW1  = _ZERO_
-ZINCW2  = _ZERO_
-ZINCW3  = _ZERO_
-ZINCW4  = _ZERO_
-ZINCW5  = _ZERO_
+ZTOTW   = 0.0_JPRB
+ZCORW   = 0.0_JPRB
+ZINCW1  = 0.0_JPRB
+ZINCW2  = 0.0_JPRB
+ZINCW3  = 0.0_JPRB
+ZINCW4  = 0.0_JPRB
+ZINCW5  = 0.0_JPRB
 IZERO   = 0
 IUN     = 1
 
@@ -147,11 +150,11 @@ DO JT = 1 , JPNOTP
     IADWT  = 0
     IADWU  = 0
     IADWV  = 0
-    ZPPPH  = _ZERO_
-    ZPPPQ  = _ZERO_
-    ZPPPT  = _ZERO_
-    ZPPPU  = _ZERO_
-    ZPPPV  = _ZERO_
+    ZPPPH  = 0.0_JPRB
+    ZPPPQ  = 0.0_JPRB
+    ZPPPT  = 0.0_JPRB
+    ZPPPU  = 0.0_JPRB
+    ZPPPV  = 0.0_JPRB
     INBH   = 0
     INBQ   = 0
     INBT   = 0
@@ -267,12 +270,12 @@ DO JT = 1 , JPNOTP
         IADV = MLNKH2B(JO)+IADWV(JW)-1
         IWU  = 0
         IF ( JW <= INBU .AND. &
-           & NINT(ZPPPV(JW)*0.1_JPRB) == NINT(ZPPPU(JW)*0.1_JPRB) ) THEN
+           & NINT(ZPPPV(JW)*0.1_JPRB) == NINT(ZPPPU(JW)*0.1_JPRB) ) THEN  
           IWU = JW
         ELSE
           DO JWU = 1,INBU
             IF ( NINT(ZPPPV(JW)*0.1_JPRB) == NINT(ZPPPU(JWU)*0.1_JPRB) )&
-             &IWU = JWU
+             & IWU = JWU  
           ENDDO
         ENDIF
         IF ( IWU == 0 ) THEN
@@ -296,12 +299,12 @@ DO JT = 1 , JPNOTP
       IUQFL = IUQF1*1000 + IUQF2*100 + IUQF3*10 + IUQF4
       IWV   = 0
       IF ( JW <= INBV .AND. &
-         & NINT(ZPPPU(JW)*0.1_JPRB) == NINT(ZPPPV(JW)*0.1_JPRB) ) THEN
+         & NINT(ZPPPU(JW)*0.1_JPRB) == NINT(ZPPPV(JW)*0.1_JPRB) ) THEN  
         IWV = JW
       ELSE
         DO JWV = 1,INBV
           IF ( NINT(ZPPPU(JW)*0.1_JPRB) == NINT(ZPPPV(JWV)*0.1_JPRB) )&
-           &IWV = JWV
+           & IWV = JWV  
         ENDDO
       ENDIF
       IF ( IWV /= 0 ) THEN
@@ -347,21 +350,21 @@ DO JT = 1 , JPNOTP
       IWT    = 0
       ILEBON = 0
       IF ( JW <= INBH .AND. &
-         & NINT(ZPPPQ(JW)*0.1_JPRB) == NINT(ZPPPH(JW)*0.1_JPRB) ) THEN
+         & NINT(ZPPPQ(JW)*0.1_JPRB) == NINT(ZPPPH(JW)*0.1_JPRB) ) THEN  
         IWH = JW
       ELSE
         DO JWH = 1,INBH
           IF ( NINT(ZPPPQ(JW)*0.1_JPRB) == NINT(ZPPPH(JWH)*0.1_JPRB) )&
-           &IWH = JWH
+           & IWH = JWH  
         ENDDO
       ENDIF
       IF ( JW <= INBT .AND. &
-         & NINT(ZPPPQ(JW)*0.1_JPRB) == NINT(ZPPPT(JW)*0.1_JPRB) ) THEN
+         & NINT(ZPPPQ(JW)*0.1_JPRB) == NINT(ZPPPT(JW)*0.1_JPRB) ) THEN  
         IWT = JW
       ELSE
         DO JWT = 1,INBT
           IF ( NINT(ZPPPQ(JW)*0.1_JPRB) == NINT(ZPPPT(JWT)*0.1_JPRB) )&
-           &IWT = JWT
+           & IWT = JWT  
         ENDDO
       ENDIF
       IF ( IWH /= 0.AND. IWT /= 0 ) THEN
@@ -489,18 +492,18 @@ IF (MYPROC == 1) THEN
       IF ( IWTOTG(JT,J1) /= 0 ) THEN
         ZWTOT(JT,J1)  = 100.0_JPRB
         ZWCOR(JT,J1)  = 100.0_JPRB * REAL( IWCORG(JT,J1) ,JPRB) /&
-         &REAL( IWTOTG(JT,J1) ,JPRB)
+         & REAL( IWTOTG(JT,J1) ,JPRB)  
         ZWINC1(JT,J1) = 100.0_JPRB * REAL( IWCQ1G(JT,J1) ,JPRB) /&
-         &REAL( IWTOTG(JT,J1) ,JPRB)
+         & REAL( IWTOTG(JT,J1) ,JPRB)  
         ZWINC2(JT,J1) = 100.0_JPRB * REAL( IWCQ2G(JT,J1) ,JPRB) /&
-         &REAL( IWTOTG(JT,J1) ,JPRB)
+         & REAL( IWTOTG(JT,J1) ,JPRB)  
         ZWINC4(JT,J1) = 100.0_JPRB * REAL( IWCQ4G(JT,J1) ,JPRB) /&
-         &REAL( IWTOTG(JT,J1) ,JPRB)
+         & REAL( IWTOTG(JT,J1) ,JPRB)  
         ZWINC5(JT,J1) = 100.0_JPRB * REAL( IWCQ5G(JT,J1) ,JPRB) /&
-         &REAL( IWTOTG(JT,J1) ,JPRB)
+         & REAL( IWTOTG(JT,J1) ,JPRB)  
         IF ( IWCQ3G(JT,J1)+IWCQ4G(JT,J1) > 0 )&
-         &ZWINC3(JT,J1) = 100.0_JPRB * REAL( IWCQ3G(JT,J1) ,JPRB) /&
-         &REAL( IWCQ3G(JT,J1)+IWCQ4G(JT,J1) ,JPRB)
+         & ZWINC3(JT,J1) = 100.0_JPRB * REAL( IWCQ3G(JT,J1) ,JPRB) /&
+         & REAL( IWCQ3G(JT,J1)+IWCQ4G(JT,J1) ,JPRB)  
       ENDIF
     ENDDO
 
@@ -521,8 +524,8 @@ IF (MYPROC == 1) THEN
       ZINCW1(J1) = 100.0_JPRB * REAL(IINCW1(J1),JPRB) / REAL(ITOTW(J1),JPRB)
       ZINCW2(J1) = 100.0_JPRB * REAL(IINCW2(J1),JPRB) / REAL(ITOTW(J1),JPRB)
       IF ( IINCW3(J1)+IINCW4(J1) > 0 )&
-       &ZINCW3(J1) = 100.0_JPRB * REAL(IINCW3(J1),JPRB) /&
-       &REAL( IINCW3(J1) + IINCW4(J1) ,JPRB)
+       & ZINCW3(J1) = 100.0_JPRB * REAL(IINCW3(J1),JPRB) /&
+       & REAL( IINCW3(J1) + IINCW4(J1) ,JPRB)  
       ZINCW4(J1) = 100.0_JPRB * REAL(IINCW4(J1),JPRB) / REAL(ITOTW(J1),JPRB)
       ZINCW5(J1) = 100.0_JPRB * REAL(IINCW5(J1),JPRB) / REAL(ITOTW(J1),JPRB)
     ENDIF
@@ -540,20 +543,20 @@ IF (MYPROC == 1) THEN
   WRITE (NULOUT,301)
   DO J1 = 0 , JPNVX
     WRITE (NULOUT,302) CLONE(J1),&
-     &(IWTOTG(JT,J1),ZWTOT(JT,J1),JT = 1,7),&
-     &IWTOTG(9,J1),ZWTOT(9,J1), ITOTW(J1),ZTOTW(J1)
+     & (IWTOTG(JT,J1),ZWTOT(JT,J1),JT = 1,7),&
+     & IWTOTG(9,J1),ZWTOT(9,J1), ITOTW(J1),ZTOTW(J1)  
     WRITE (NULOUT,304) (IWCQ1G(JT,J1),ZWINC1(JT,J1),JT = 1,7),&
-     &IWCQ1G(9,J1),ZWINC1(9,J1), IINCW1(J1),ZINCW1(J1)
+     & IWCQ1G(9,J1),ZWINC1(9,J1), IINCW1(J1),ZINCW1(J1)  
     WRITE (NULOUT,310) (IWCQ4G(JT,J1),ZWINC4(JT,J1),JT = 1,7),&
-     &IWCQ4G(9,J1),ZWINC4(9,J1), IINCW4(J1),ZINCW4(J1)
+     & IWCQ4G(9,J1),ZWINC4(9,J1), IINCW4(J1),ZINCW4(J1)  
     WRITE (NULOUT,305) (IWCQ2G(JT,J1),ZWINC2(JT,J1),JT = 1,7),&
-     &IWCQ2G(9,J1),ZWINC2(9,J1), IINCW2(J1),ZINCW2(J1)
+     & IWCQ2G(9,J1),ZWINC2(9,J1), IINCW2(J1),ZINCW2(J1)  
     WRITE (NULOUT,303) (IWCORG(JT,J1),ZWCOR(JT,J1),JT = 1,7),&
-     &IWCORG(9,J1),ZWCOR(9,J1), ICORW(J1),ZCORW(J1)
+     & IWCORG(9,J1),ZWCOR(9,J1), ICORW(J1),ZCORW(J1)  
     WRITE (NULOUT,309) (IWCQ3G(JT,J1),ZWINC3(JT,J1),JT = 1,7),&
-     &IWCQ3G(9,J1),ZWINC3(9,J1), IINCW3(J1),ZINCW3(J1)
+     & IWCQ3G(9,J1),ZWINC3(9,J1), IINCW3(J1),ZINCW3(J1)  
     WRITE (NULOUT,311) (IWCQ5G(JT,J1),ZWINC5(JT,J1),JT = 1,7),&
-     &IWCQ5G(9,J1),ZWINC5(9,J1), IINCW5(J1),ZINCW5(J1)
+     & IWCQ5G(9,J1),ZWINC5(9,J1), IINCW5(J1),ZINCW5(J1)  
     IF ( J1 /= JPNVX ) WRITE (NULOUT,306)
   ENDDO
 
@@ -567,12 +570,12 @@ ENDIF
 !         -------
 
 301 FORMAT(/,'  **********************************************',&
-       &'******************',/,'  *  Statistiques sur les ob',&
-       &'servations rejetees  ( s/p CANTIK )  *',/,'  ******',&
-       &'***************************************************',&
-       &'*******',/,'              SYNOP        AIREP',&
-       &'        SATOB        DRIBU        TEMP         PILO',&
-       &'T        SATEM        SCATT         total ',/)
+ & '******************',/,'  *  Statistiques sur les ob',&
+ & 'servations rejetees  ( s/p CANTIK )  *',/,'  ******',&
+ & '***************************************************',&
+ & '*******',/,'              SYNOP        AIREP',&
+ & '        SATOB        DRIBU        TEMP         PILO',&
+ & 'T        SATEM        SCATT         total ',/)  
 302 FORMAT(A8,8(I7,F6.1),I8,F6.1,'  total')
 303 FORMAT(8X,8(I7,F6.1),I8,F6.1,'  good')
 304 FORMAT(8X,8(I7,F6.1),I8,F6.1,'  no use')
@@ -582,13 +585,13 @@ ENDIF
 311 FORMAT(8X,8(I7,F6.1),I8,F6.1,'  no control')
 306 FORMAT(1X,130('-'))
 307 FORMAT(//,' LISTE NOIRE       SYNOP        AIREP  ',&
-       &'      SATOB        DRIBU         TEMP        PILOT ',&
-       &'       SATEM        SCATT  ',/' geopotentiel ',8(A9,4X),/,&
-       &' vent         ',8(A9,4X),/,' temperature  ',8(A9,4X),/,&
-       &' humidite     ',8(A9,4X),/,' epaisseur    ',8(A9,4X),/,&
-       &' SST          ',8(A9,4X),/,' autres       ',8(A9,4X))
+ & '      SATOB        DRIBU         TEMP        PILOT ',&
+ & '       SATEM        SCATT  ',/' geopotentiel ',8(A9,4X),/,&
+ & ' vent         ',8(A9,4X),/,' temperature  ',8(A9,4X),/,&
+ & ' humidite     ',8(A9,4X),/,' epaisseur    ',8(A9,4X),/,&
+ & ' SST          ',8(A9,4X),/,' autres       ',8(A9,4X))  
 308 FORMAT(/,' stations     ',8(I9,4X),//)
 
 !--------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CANTIK',1,ZHOOK_HANDLE)
 END SUBROUTINE CANTIK

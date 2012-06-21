@@ -10,7 +10,6 @@ SUBROUTINE SUTRAJP
 !        and options related to the management of the
 !        trajectory at t-dt
 
-
 !**   Interface.
 !     ----------
 !        *CALL* *SUTRAJP*
@@ -30,7 +29,6 @@ SUBROUTINE SUTRAJP
 !     Externals.
 !     ----------
 
-
 !     Reference.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
@@ -49,33 +47,32 @@ SUBROUTINE SUTRAJP
 !                                          tendencies) 
 !                 2000-12-18 M. Janiskova (packing factor for phys.
 !                                          tendencies)         
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMIOP   , ONLY :  NPCKFTS5 ,NEXPBTS5 ,&
-            &NPCKFPH5 ,NEXPBPH5 ,NG3D95   ,NG3P95   ,NG3DT95 ,&
-            &NG3PR95  ,NG3S95   ,NG2D95   ,&
-            &NG2T95   ,NG2DSF5  ,NG2DS5
+ & NPCKFPH5 ,NEXPBPH5 ,NG3D95   ,NG3P95   ,NG3DT95 ,&
+ & NG3PR95  ,NG3S95   ,NG2D95   ,&
+ & NG2T95   ,NG2DSF5  ,NG2DS5  
 USE YOMIOPNH , ONLY : NG3NH95
 USE YOMSIMPHL, ONLY : LTRAJPS  ,LTRAJPST
 USE YOPHNC   , ONLY : LETRAJPT ,LERADSW2 ,LERADN2 
 
-
 IMPLICIT NONE
-
-
 
 !     ------------------------------------------------------------------
 
 !*       1.    Set-default values for trajectory storage at t-dt
 !              --------------------------------------------------
 
-
-
 !*       1.2  Packing parameters
 !        -----------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SUTRAJP',0,ZHOOK_HANDLE)
 NPCKFTS5 = 1
 NEXPBTS5 = 6
 NPCKFPH5 = 1
@@ -85,7 +82,6 @@ NEXPBPH5 = 6
 
 !*       2.    Set-default values for the number of 3D/2D fields to store
 !              ----------------------------------------------------------
-
 
 NG3D95 = 9
 NG3P95 = 2
@@ -121,5 +117,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUTRAJP',1,ZHOOK_HANDLE)
 END SUBROUTINE SUTRAJP

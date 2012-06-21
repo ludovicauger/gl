@@ -1,6 +1,6 @@
 MODULE YOMFFTTC
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 SAVE
@@ -16,8 +16,8 @@ SAVE
 
 ! -------------------------------------------------------------------------
 
-REAL_B,ALLOCATABLE:: RBASCOTC(:,:)
-REAL_B,ALLOCATABLE:: RBASSITC(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: RBASCOTC(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: RBASSITC(:,:)
 
 !     -------------------------------------------------------------------------
 END MODULE YOMFFTTC

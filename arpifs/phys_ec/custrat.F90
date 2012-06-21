@@ -1,15 +1,14 @@
 SUBROUTINE CUSTRAT &
-  &(  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV &
-  &,  LDCUM,    PTSPHY &
-  &,  PAP,      PAPH,     PGEO &
-  &,  PTEN,     PQEN,     PQSAT,    PENTH &
-  &,  PTENT,    PTENQ                              )
+ & (  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV,&
+ & LDCUM,    PTSPHY,&
+ & PAP,      PAPH,     PGEO,&
+ & PTEN,     PQEN,     PQSAT,    PENTH,&
+ & PTENT,    PTENQ                              )  
 
 !**** *CUSTRAT* - COMPUTES T,Q TENDENCIES FOR STRATOCUMULUS
 !                 CONVECTION
 
 !     M.TIEDTKE      E.C.M.W.F.    4/89 MODIF. 12/89
-
 
 !     PURPOSE.
 !     --------
@@ -80,74 +79,64 @@ SUBROUTINE CUSTRAT &
 !     Modifications.
 !     --------------
 !     G. Mozdzynski 2000-11-29: Corrections required for reproducibility
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV
 USE YOEVDF   , ONLY : RVDIFTS
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
+LOGICAL           ,INTENT(IN)    :: LDCUM(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSPHY 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAP(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEO(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTEN(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQEN(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQSAT(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PENTH(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENT(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENQ(KLON,KLEV) 
+REAL(KIND=JPRB) ::     ZTC(KLON,KLEV),         ZQC(KLON,KLEV),&
+ & ZCF(KLON,KLEV),         ZCPTGZ(KLON,KLEV),&
+ & ZTDIF(KLON,KLEV),       ZQDIF(KLON,KLEV),&
+ & ZCPTS(KLON),            ZQS(KLON),&
+ & ZEBS(KLON,KLEV),        ZTCOE(KLON),&
+ & ZAP(KLON,KLEV+1),       ZQOLD(KLON)  
+REAL(KIND=JPRB) ::     ZPP(KLON)
+INTEGER(KIND=JPIM) ::  ILAB(KLON,KLEV)
+LOGICAL ::  LLFLAG(KLON),           LLO2(KLON),            LLBL(KLON)
+INTEGER(KIND=JPIM) :: ICALL, IK, ILEVH, JK, JL
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KLEV
-INTEGER_M :: KLON
-INTEGER_M :: KTDIA
+REAL(KIND=JPRB) :: ZBUO, ZCONS1, ZCONS2, ZCONS3, ZDISC,&
+ & ZDQDT, ZDTDT, ZFAC, ZKDIFF1, ZKDIFF2, ZQDP, ZTMST, ZTPFAC1, ZTPFAC2  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY REAL SCALARS
-REAL_B :: PTSPHY
-
-
-
-
-
-REAL_B ::     PTEN(KLON,KLEV),        PQEN(KLON,KLEV),&
-         &PTENT(KLON,KLEV),       PTENQ(KLON,KLEV),&
-         &PQSAT(KLON,KLEV),       PGEO(KLON,KLEV),&
-         &PAP(KLON,KLEV),         PAPH(KLON,KLEV+1)&
-  &,      PENTH(KLON,KLEV)
-
-REAL_B ::     ZTC(KLON,KLEV),         ZQC(KLON,KLEV),&
-         &ZCF(KLON,KLEV),         ZCPTGZ(KLON,KLEV),&
-         &ZTDIF(KLON,KLEV),       ZQDIF(KLON,KLEV),&
-         &ZCPTS(KLON),            ZQS(KLON),&
-         &ZEBS(KLON,KLEV),        ZTCOE(KLON),&
-         &ZAP(KLON,KLEV+1),       ZQOLD(KLON)
-REAL_B ::     ZPP(KLON)
-INTEGER_M ::  ILAB(KLON,KLEV)
-LOGICAL  LLFLAG(KLON),           LLO2(KLON),&
-         &LDCUM(KLON),            LLBL(KLON)
-LOGICAL  LLO1
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ICALL, IK, ILEVH, JK, JL
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZBUO, ZCONS1, ZCONS2, ZCONS3, ZCONS4, ZDISC,&
-          &ZDQDT, ZDTDT, ZFAC, ZKDIFF1, ZKDIFF2, ZQDP, &
-          &ZSUM, ZTMST, ZTPFAC1, ZTPFAC2
-
-
+#include "cuadjtq.intfb.h"
 
 !-----------------------------------------------------------------------
 
 !     2.           PHYSICAL CONSTANTS AND PARAMETERS.
 !                  ---------------------------------
 
-
+IF (LHOOK) CALL DR_HOOK('CUSTRAT',0,ZHOOK_HANDLE)
 ZTPFAC1=RVDIFTS
-ZTPFAC2=_ONE_/ZTPFAC1
+ZTPFAC2=1.0_JPRB/ZTPFAC1
 ZKDIFF1=10._JPRB
 ZKDIFF2=2.5_JPRB
 ZTMST=PTSPHY
-ZCONS1=ZTPFAC1*ZTMST*RG**2/(_HALF_*RD)
-ZCONS2=_ONE_/ZTMST
+ZCONS1=ZTPFAC1*ZTMST*RG**2/(0.5_JPRB*RD)
+ZCONS2=1.0_JPRB/ZTMST
 ZCONS3=ZTMST*RCPD
 ILEVH=KLEV/2
 
@@ -156,15 +145,13 @@ ILEVH=KLEV/2
 !*    3.           PRELIMINARY COMPUTATIONS.
 !                  ------------------------
 
-
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
     ZCPTGZ(JL,JK)=PGEO(JL,JK)+PTEN(JL,JK)*RCPD
-    ZCF(JL,JK)=_ZERO_
+    ZCF(JL,JK)=0.0_JPRB
     ILAB(JL,JK)=0
   ENDDO
 ENDDO
-
 
 !-----------------------------------------------------------------
 
@@ -174,7 +161,6 @@ ENDDO
 !                       K=C1 FOR CLOUD LAYER
 !                       K=C1*F(RH) FOR CLOUD TOP (TOP ENTRAINMENT)
 !                   ----------------------------------------------------
-
 
 DO JL=KIDIA,KFDIA
   ZTC(JL,KLEV)=PTEN(JL,KLEV)+0.25_JPRB
@@ -216,9 +202,9 @@ DO JK=KLEV-1,ILEVH,-1
   IK=JK
   ICALL=1
   CALL CUADJTQ &
-   &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
-   &, IK &
-   &, ZPP,      ZTC,      ZQC,      LLFLAG,   ICALL)
+   & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+   & IK,&
+   & ZPP,      ZTC,      ZQC,      LLFLAG,   ICALL)  
 
   DO JL=KIDIA,KFDIA
     IF(LLBL(JL)) THEN
@@ -232,11 +218,11 @@ DO JK=KLEV-1,ILEVH,-1
 !OCL NOVREC
   DO JL=KIDIA,KFDIA
     IF(LLBL(JL)) THEN
-      ZBUO=ZTC(JL,JK)*(_ONE_+RETV  *ZQC(JL,JK))-&
-       &PTEN(JL,JK)*(_ONE_+RETV  *PQEN(JL,JK))
-      IF(ZBUO < _ZERO_) ILAB(JL,JK)=0
-      IF(ZBUO > _ZERO_.AND.ILAB(JL,JK) == 0.AND.ILAB(JL,JK+1) == 1)&
-       &ILAB(JL,JK)=1
+      ZBUO=ZTC(JL,JK)*(1.0_JPRB+RETV  *ZQC(JL,JK))-&
+       & PTEN(JL,JK)*(1.0_JPRB+RETV  *PQEN(JL,JK))  
+      IF(ZBUO < 0.0_JPRB) ILAB(JL,JK)=0
+      IF(ZBUO > 0.0_JPRB.AND.ILAB(JL,JK) == 0.AND.ILAB(JL,JK+1) == 1)&
+       & ILAB(JL,JK)=1  
       IF(ILAB(JL,JK) == 2) LLO2(JL)=.TRUE.
     ENDIF
   ENDDO
@@ -261,13 +247,13 @@ DO JK=KLEV-1,ILEVH,-1
           ZCF(JL,JK)=ZKDIFF2
         ENDIF
       ELSE
-        ZCF(JL,JK)=_ZERO_
+        ZCF(JL,JK)=0.0_JPRB
       ENDIF
-      IF(ZCF(JL,JK+1) > _ZERO_.AND.ILAB(JL,JK) == 0) THEN
+      IF(ZCF(JL,JK+1) > 0.0_JPRB.AND.ILAB(JL,JK) == 0) THEN
         ZCF(JL,JK)=ZCF(JL,JK+1)*5._JPRB*&
-         &MAX(PQEN(JL,JK+1)/PQSAT(JL,JK+1)-0.8_JPRB,_ZERO_)*&
-         &MAX(PQEN(JL,JK+1)/PQSAT(JL,JK+1)-PQEN(JL,JK)/&
-         &PQSAT(JL,JK),_ZERO_)
+         & MAX(PQEN(JL,JK+1)/PQSAT(JL,JK+1)-0.8_JPRB,0.0_JPRB)*&
+         & MAX(PQEN(JL,JK+1)/PQSAT(JL,JK+1)-PQEN(JL,JK)/&
+         & PQSAT(JL,JK),0.0_JPRB)  
         LLBL(JL)=.FALSE.
       ENDIF
     ENDIF
@@ -277,12 +263,11 @@ ENDDO
 
 !*    4.7          EXCHANGE COEFFICIENTS.
 
-
 DO JK=ILEVH,KLEV-1
   DO JL=KIDIA,KFDIA
     ZCF(JL,JK)=ZCF(JL,JK)*ZCONS1*PAPH(JL,JK+1)/&
-     &((PGEO(JL,JK)-PGEO(JL,JK+1))*&
-     &(PTEN(JL,JK)+PTEN(JL,JK+1)))
+     & ((PGEO(JL,JK)-PGEO(JL,JK+1))*&
+     & (PTEN(JL,JK)+PTEN(JL,JK+1)))  
   ENDDO
 ENDDO
 
@@ -293,15 +278,12 @@ DO JL=KIDIA,KFDIA
   ZQS(JL)=ZTPFAC2*PQEN(JL,KLEV)
 ENDDO
 
-
 !----------------------------------------------------------------------
 
 !     5.           SOLUTION OF THE VERTICAL DIFFUSION EQUATION.
 !                  --------------------------------------------
 
-
 !*    5.1          SETTING OF RIGHT HAND SIDES.
-
 
 DO JK=ILEVH,KLEV
   DO JL=KIDIA,KFDIA
@@ -312,11 +294,10 @@ ENDDO
 
 !*    5.2          TOP LAYER ELIMINATION.
 
-
 DO JL=KIDIA,KFDIA
   ZTCOE(JL)=ZCF(JL,ILEVH)
-  ZQDP=_ONE_/(PAPH(JL,ILEVH+1)-PAPH(JL,ILEVH))
-  ZDISC=_ONE_/(_ONE_+ZCF(JL,ILEVH)*ZQDP)
+  ZQDP=1.0_JPRB/(PAPH(JL,ILEVH+1)-PAPH(JL,ILEVH))
+  ZDISC=1.0_JPRB/(1.0_JPRB+ZCF(JL,ILEVH)*ZQDP)
   ZEBS(JL,ILEVH)=ZDISC*(ZCF(JL,ILEVH)*ZQDP)
   ZQDIF(JL,ILEVH)=ZDISC*ZQDIF(JL,ILEVH)
   ZTDIF(JL,ILEVH)=ZDISC*ZTDIF(JL,ILEVH)
@@ -324,14 +305,12 @@ ENDDO
 
 !*    5.3          ELIMINATION FOR LAYERS BELOW
 
-
-
 DO JK=ILEVH+1,KLEV
   DO JL=KIDIA,KFDIA
-    ZQDP=_ONE_/(PAPH(JL,JK+1)-PAPH(JL,JK))
+    ZQDP=1.0_JPRB/(PAPH(JL,JK+1)-PAPH(JL,JK))
     ZFAC=ZTCOE(JL)*ZQDP
     ZTCOE(JL)=ZCF(JL,JK)
-    ZDISC=_ONE_/(_ONE_+ZFAC*(_ONE_-ZEBS(JL,JK-1))+ZCF(JL,JK)*ZQDP)
+    ZDISC=1.0_JPRB/(1.0_JPRB+ZFAC*(1.0_JPRB-ZEBS(JL,JK-1))+ZCF(JL,JK)*ZQDP)
     ZEBS(JL,JK)=ZDISC*(ZCF(JL,JK)*ZQDP)
     ZQDIF(JL,JK)=ZDISC*(ZQDIF(JL,JK)+ZFAC*ZQDIF(JL,JK-1))
     ZTDIF(JL,JK)=ZDISC*(ZTDIF(JL,JK)+ZFAC*ZTDIF(JL,JK-1))
@@ -345,7 +324,6 @@ ENDDO
 
 !*    5.5          BACK-SUBSTITUTION.
 
-
 DO JK=KLEV-1,ILEVH,-1
   DO JL=KIDIA,KFDIA
     ZQDIF(JL,JK)=ZQDIF(JL,JK)+(ZEBS(JL,JK)*ZQDIF(JL,JK+1))
@@ -353,12 +331,10 @@ DO JK=KLEV-1,ILEVH,-1
   ENDDO
 ENDDO
 
-
 !---------------------------------------------------------------------
 
 !*    6.           INCREMENTATION OF T AND Q TENDENCIES.
 !                  -------------------------------------
-
 
 DO JK=ILEVH,KLEV
   DO JL=KIDIA,KFDIA
@@ -372,6 +348,5 @@ ENDDO
 
 700 CONTINUE
 
-
-RETURN
+IF (LHOOK) CALL DR_HOOK('CUSTRAT',1,ZHOOK_HANDLE)
 END SUBROUTINE CUSTRAT

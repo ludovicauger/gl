@@ -23,41 +23,42 @@ SUBROUTINE SUDIMO(KULOUT)
 !        Erik Andersson: 98-08-18  TOVS control variable
 !        D.Dent        : 99-05-06  allow re-ALLOCATE
 !        V. Casse      : 99-08     Cleaning
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE PARCMA   , ONLY : JPMXDEPL ,JPMXOTP  ,JPMXOCT
-USE PARDIMO  , ONLY : JPXDEP   ,JPXTIM   ,JPXSOBT  ,JPXVAR   ,JPXAREA
-USE YOMDIMO  , ONLY : NOBTOT   ,NOBSLN   ,&
-            &NOBTOTG  ,NACTIM   ,NMXSOBT  ,NMXAREA  ,&
-            &NOBTOTM  ,&
-            &NMXSET   ,NMXLEN   ,&
-            &NOBTOV   ,NOBSCA   ,NOBNTV   ,&
-            &NOBTOVG  ,NOBTOVBP ,NOBTOVMX
-USE YOMVAR   , ONLY : NSIMU    ,NUPTRA
-USE YOMCT0   , ONLY : NCONF    ,LCANARI  ,LOBS     ,LSIMOB   ,&
-            &NPROC
+USE PARCMA   , ONLY :  JPMXOTP  ,JPMXOCT
+USE PARDIMO  , ONLY :       JPXSOBT  ,JPXVAR   ,JPXAREA
+USE YOMDIMO  , ONLY : NOBTOT   ,NOBSLN   ,NACTIM   ,NMXSOBT  ,NMXAREA  ,&
+ & NMXSET   ,NMXLEN   ,&
+ & NOBTOV   ,NOBSCA   ,NOBNTV   ,&
+ & NOBTOVG  ,NOBTOVBP ,NOBTOVMX  
+USE YOMCT0   , ONLY :     LCANARI  ,LOBS     ,LSIMOB   ,&
+ & NPROC  
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMPHY   , ONLY : LSOLV
 USE YOMCMA   , ONLY : NMXNVO   ,NMXVAR   ,NMXOTP   ,&
-           &NMXOCT   ,NMXDCL   ,NODEPT   ,NRESUPD
+ & NMXOCT   ,NMXDCL   ,NODEPT   ,NRESUPD  
 
 IMPLICIT NONE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KULOUT
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+INTEGER(KIND=JPIM) :: imxlen
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: imxlen
+character(len=20) ::  CL_ENV
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
-character(len=20) env
+#include "obadat.intfb.h"
+#include "sucmad1.intfb.h"
+#include "sucmad2.intfb.h"
+#include "sucmoctp.intfb.h"
 !*    ------------------------------------------------------------------
 !        1. Set up the dimensions of the obs cost-function tables, i.e.
 !           number of obs types,sub-ob types,variable types, areas.
 !           -------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUDIMO',0,ZHOOK_HANDLE)
 IF(.NOT.ALLOCATED(NOBTOVBP)) THEN
   ALLOCATE(NOBTOVBP(NPROC))
   WRITE(KULOUT,9) 'NOBTOVBP',SIZE(NOBTOVBP),SHAPE(NOBTOVBP)
@@ -69,11 +70,9 @@ NMXSOBT = JPXSOBT   ! MAX. NO. OF SUB-OBS. TYPES (3)
 NMXVAR  = JPXVAR    ! MAX. NO. OF VARIABLES (25)
 NMXAREA = JPXAREA   ! MAX. NO. OF AREAS (20)
 
-
 !*    ------------------------------------------------------------------
 !        2. Prescribe some max value
 !           ------------------------
-
 
 IF ( .NOT.LSIMOB .AND. LOBS ) THEN
   IF (LECMWF) THEN
@@ -133,14 +132,14 @@ IF (LSIMOB .OR. .NOT.LOBS) THEN
 ELSE
   NMXLEN = 511
   imxlen=0
-  call getenv('NMXLEN',env)
-  if (env /= ' ') then
-    read(env,*,err=9999) imxlen
+  call getenv('NMXLEN',CL_ENV)
+  if (CL_ENV /= ' ') then
+    read(CL_ENV,*,err=9999) imxlen
     if (imxlen > 0) NMXLEN = imxlen
   endif
-9999 continue
+  9999 continue
   write(KULOUT,*)'SUDIMO: imxlen, NMXLEN = ',&
-                       imxlen, NMXLEN
+   & imxlen, NMXLEN  
   NMXSET = NOBTOT/NMXLEN + 80*NACTIM
 ENDIF
 
@@ -150,20 +149,20 @@ ENDIF
 
 WRITE(UNIT=KULOUT,FMT='('' SUDIMO SETUP:'')')
 WRITE(UNIT=KULOUT,FMT='('' NMXOTP  ='',I7,'' NMXSOBT ='',I7,&
-                       &'' NMXVAR  ='',I7,'' NMXAREA ='',I7)')&
-                       &NMXOTP,NMXSOBT,NMXVAR,NMXAREA
+ & '' NMXVAR  ='',I7,'' NMXAREA ='',I7)')&
+ & NMXOTP,NMXSOBT,NMXVAR,NMXAREA  
 WRITE(UNIT=KULOUT,FMT='('' NMXNVO  ='',I7)')NMXNVO
 WRITE(UNIT=KULOUT,FMT='('' NOBTOT  ='',I7,'' NOBTOV  ='',I7,&
-                        &'' NOBNTV  ='',I7,'' NOBSCA  ='',I7,/,&
-                        &'' NACTIM  ='',I7,&
-                        &'' NOBSLN  ='',I8,&
-                        &'' NOBTOVG ='',I7,'' NOBTOVMX='',I7,/,&
-                        &'' NOBTOVBP='',50(2X,10I8,/))')&
-        &NOBTOT,NOBTOV,NOBNTV,NOBSCA,NACTIM,NOBSLN &
-       &,NOBTOVG,NOBTOVMX,NOBTOVBP
+ & '' NOBNTV  ='',I7,'' NOBSCA  ='',I7,/,&
+ & '' NACTIM  ='',I7,&
+ & '' NOBSLN  ='',I8,&
+ & '' NOBTOVG ='',I7,'' NOBTOVMX='',I7,/,&
+ & '' NOBTOVBP='',50(2X,10I8,/))')&
+ & NOBTOT,NOBTOV,NOBNTV,NOBSCA,NACTIM,NOBSLN &
+ & ,NOBTOVG,NOBTOVMX,NOBTOVBP  
 WRITE(UNIT=KULOUT,FMT='('' NMXSET  ='',I7,'' NMXLEN  ='',I7)')NMXSET,NMXLEN
 
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 !----------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUDIMO',1,ZHOOK_HANDLE)
 END SUBROUTINE SUDIMO

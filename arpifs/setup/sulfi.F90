@@ -1,7 +1,7 @@
 SUBROUTINE SULFI(KULNAM,KULOUT,KNMAX,KNCMAX,PSTRET,LDIMST,KNIMES,KFACTD,KFACTR)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLFI   , ONLY : NIMES    ,NFACTD   ,NFACTR
 
@@ -65,21 +65,25 @@ USE YOMLFI   , ONLY : NIMES    ,NFACTD   ,NFACTR
 !                                one or several OPEN/CLOSE of matrix files
 !        K. YESSAD   : 99-04-13  adequate defaults for NFACTD and NFACTR
 !        R. El Khatib : 01-08-07 Pruning options
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 ! * DUMMY:
-INTEGER_M,INTENT(IN)  :: KULNAM
-INTEGER_M,INTENT(IN)  :: KULOUT
-INTEGER_M,INTENT(IN)  :: KNMAX
-INTEGER_M,INTENT(IN)  :: KNCMAX
-REAL_B,INTENT(IN)     :: PSTRET
-LOGICAL,INTENT(OUT)   :: LDIMST
-INTEGER_M,INTENT(OUT) :: KNIMES
-INTEGER_M,INTENT(OUT) :: KFACTD
-INTEGER_M,INTENT(OUT) :: KFACTR
+INTEGER(KIND=JPIM)               :: KULNAM ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNMAX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNCMAX 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTRET 
+LOGICAL           ,INTENT(OUT)   :: LDIMST 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KNIMES 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KFACTD 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KFACTR 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "sufrag.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -87,8 +91,8 @@ INTEGER_M,INTENT(OUT) :: KFACTR
 ! some prints when opening or closing
 ! (0 : erreurs fatales/fatal errors  ; 2 : bavardages/chatch)
 
+IF (LHOOK) CALL DR_HOOK('SULFI',0,ZHOOK_HANDLE)
 NIMES = 1
-
 
 ! Facteur de granularite/Granularity factor
 
@@ -104,8 +108,8 @@ NFACTR=MIN(MAX(NFACTR,1),120)
 
 WRITE(UNIT=KULOUT,FMT='(/,'' NAMELIST NAMLFI'')')
 WRITE(UNIT=KULOUT,FMT=&
- &'(''   NFACTD ='',I3,''   NFACTR ='',I3,''   NIMES ='',I3,/)')&
-  &NFACTD,NFACTR,NIMES
+ & '(''   NFACTD ='',I3,''   NFACTR ='',I3,''   NIMES ='',I3,/)')&
+ & NFACTD,NFACTR,NIMES  
 
 ! ------------------------------------------------------------------
 
@@ -119,5 +123,5 @@ KFACTR = NFACTR
 
 ! ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SULFI',1,ZHOOK_HANDLE)
 END SUBROUTINE SULFI

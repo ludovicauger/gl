@@ -1,20 +1,19 @@
 SUBROUTINE SUALSPA
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LNHDYN   ,NPRINTLEV,LALLOPR  ,LELAM
 USE YOMDIM   , ONLY : NFTHER   ,NFPASS   ,NFLSUR   ,NSPEC2   ,&
-            &NS3D     ,LSPT    ,NFLEVG
+ & NS3D     ,LSPT    ,NFLEVG  
 USE YOMSP    , ONLY : SPA3     ,SPVOR    ,SPDIV    ,SPHV     ,&
-            &SPT      ,SPQ      ,SPO3     ,SPW      ,SPS      ,&
-            &SPA1     ,SPUB     ,SPVB     ,&
-            &SPSPD    ,SPSVD    ,SPSV     ,SPGFL
+ & SPT      ,SPQ      ,SPO3     ,SPW      ,SPS      ,&
+ & SPA1     ,SPUB     ,SPVB     ,&
+ & SPSPD    ,SPSVD    ,SPSV     ,SPGFL  
 USE YOMLUN   , ONLY : NULOUT
 USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI, YO3
 USE YOMAUX   , ONLY : LVDAUX   ,NSVDAUX  ,SPA3AUX  ,SPVDAUX
-USE YOMGRB, ONLY: NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBO3, &
-                & NGRBCLWC, NGRBCIWC, NGRB149, NGRBSP3
+USE YOMGRB, ONLY: NGRBVO, NGRBD, NGRBT, NGRB149, NGRBSP3
 
 #ifdef DOC
 
@@ -30,7 +29,6 @@ USE YOMGRB, ONLY: NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBO3, &
 
 !     Explicit arguments :  None
 !     --------------------
-
 
 !     Implicit arguments :
 !     --------------------
@@ -60,20 +58,19 @@ USE YOMGRB, ONLY: NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBO3, &
 !        P.Smolikova 02-09-30 SPA3AUX allocation for d4 in NH
 !        M.Hamrud   03-08-01 GFL introduction
 !        C.Fischer  03-09-30 Aladin mean wind profiles spa1
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 #endif
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM) :: IPT, JF,JN,JV,IOFF
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IPT, JF,JN,JV,IOFF
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLP
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
+IF (LHOOK) CALL DR_HOOK('SUALSPA',0,ZHOOK_HANDLE)
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 IF (.NOT.ALLOCATED(SPA3)) ALLOCATE(SPA3(NFLSUR,NSPEC2,NS3D))
 CALL GSTATS(1217,0)
@@ -81,7 +78,7 @@ CALL GSTATS(1217,0)
 DO JN=1,NSPEC2
   DO JV=1,NS3D
     DO JF=1,NFLSUR
-      SPA3(JF,JN,JV)=_ZERO_
+      SPA3(JF,JN,JV)=0.0_JPRB
     ENDDO
   ENDDO
 ENDDO
@@ -133,7 +130,7 @@ IF (LVDAUX) THEN
   DO JN=1,NSPEC2
     DO JV=1,NSVDAUX
       DO JF=1,NFLSUR
-        SPA3AUX(JF,JN,JV)=_ZERO_
+        SPA3AUX(JF,JN,JV)=0.0_JPRB
       ENDDO
     ENDDO
   ENDDO
@@ -182,8 +179,8 @@ IF(.NOT.ALLOCATED(SPA1)) THEN
     ALLOCATE(SPA1(1,2))
   ENDIF
 ENDIF
-SPA1(:,1)=_ZERO_
-SPA1(:,2)=_ZERO_
+SPA1(:,1)=0.0_JPRB
+SPA1(:,2)=0.0_JPRB
 IF(LLP) THEN
   WRITE(NULOUT,9990) 'SPA1     ',SIZE(SPA1     ),SHAPE(SPA1     )
 ENDIF
@@ -195,10 +192,10 @@ ELSE
   IF(ASSOCIATED(SPUB)) NULLIFY(SPUB)
   IF(ASSOCIATED(SPVB)) NULLIFY(SPVB)
 ENDIF
+IF (LHOOK) CALL DR_HOOK('SUALSPA',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
 END SUBROUTINE SUALSPA
-
 

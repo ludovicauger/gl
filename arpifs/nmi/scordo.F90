@@ -5,11 +5,9 @@ SUBROUTINE SCORDO(KORDR,PFREQR,PFREQI,PWHOU,PWORK)
 !     Purpose.   To sort the frequencies and corresponding normal modes
 !     --------   in ascending order.
 
-
 !**   Interface.
 !     ----------
 !        *CALL* *SCORDO(KORDR,PFREQR,PFREQI,PWHOU,PWORK)*
-
 
 !        Explicit arguments :  KORDR - number of modes (input)
 !        --------------------  PFREQR - real part of frequencies (I-O)
@@ -40,31 +38,33 @@ SUBROUTINE SCORDO(KORDR,PFREQR,PFREQI,PWHOU,PWORK)
 !     Modifications.
 !     --------------
 !        Original : 88-05-25
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KORDR 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFREQR(KORDR) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFREQI(KORDR) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWHOU(KORDR,KORDR) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWORK(KORDR,KORDR) 
+REAL(KIND=JPRB) :: ZONER(KORDR),ZONEI(KORDR)
+INTEGER(KIND=JPIM) :: INDEX(KORDR)
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KORDR
+INTEGER(KIND=JPIM) :: J1, J2
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-REAL_B :: PFREQR(KORDR), PFREQI(KORDR),PWHOU(KORDR,KORDR)
-REAL_B :: PWORK(KORDR,KORDR)
-
-REAL_B :: ZONER(KORDR),ZONEI(KORDR)
-INTEGER_M :: INDEX(KORDR)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: J1, J2
-
+#include "xutrii.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       1.    SORT FREQUENCIES.
 !              ----------------
 
+IF (LHOOK) CALL DR_HOOK('SCORDO',0,ZHOOK_HANDLE)
 CALL XUTRII(KORDR,PFREQR,INDEX)
 
 !     ------------------------------------------------------------------
@@ -96,8 +96,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SCORDO',1,ZHOOK_HANDLE)
 END SUBROUTINE SCORDO
-
-
 

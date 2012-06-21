@@ -1,6 +1,6 @@
 SUBROUTINE SYNOPIN(KSYNP,&
-                  &KOBTYP,KCDTYP,KOBSQNO,KCDSQNO,&
-                  &LDMESAGE,LDTAKEN)
+ & KOBTYP,KCDTYP,KOBSQNO,KCDSQNO,&
+ & LDMESAGE,LDTAKEN)  
 
 !**** SUBROUTINE SYNOPIN - PROCESS INPUT SYNOP
 
@@ -31,7 +31,6 @@ SUBROUTINE SYNOPIN(KSYNP,&
 !     METHOD
 !     ------
 
-
 !     EXTERNALS
 !     ---------
 
@@ -45,70 +44,37 @@ SUBROUTINE SYNOPIN(KSYNP,&
 
 !     MODIFICATIONS
 !     -------------
-
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-#include "tsmbkind.h"
-
-USE PARCMA   , ONLY : JPMXVAR
 USE YOMDB
-USE YOMCMHDR , ONLY : NALFLBP  ,NFLGBP   ,NFLGOC
-USE YOMCMBDY , ONLY : NCMBPFBP ,NCMBVFBP ,NCMBFLBP ,NCMBFLOC
-USE YOMANCS  , ONLY : NMDI     ,RMDI     ,RDEGREES ,RADIANS  ,&
-            &         RNLATLIM ,RSLATLIM ,RELONLIM ,RWLONLIM ,&
-            &         RMINPHOU ,RREDPERR ,EPSMAC   ,RPAPM    ,&
-            &         RKELVN   ,RREDPEW1 ,RREDPEW2 ,&
-            &         RTICE    ,RTWAT    ,R2ES     ,R3IES    ,&
-            &         R3LES    ,R4IES    ,R4LES    ,RTT      ,&
-            &         RSYNANMH ,RSYNBARH ,&
-            &         RSHIPDH  ,RSANMOMH ,RSBAROMH ,&
-            &         RDRIBUDH ,RDANMOMH ,RDBAROMH ,&
-            &         RMDB     ,RUPMLIM  ,RDWMLIM  ,EPSBUFR
-USE YOMVNMB  , ONLY : NVNUMB
-USE YOMNMCOD , ONLY : NPRESVC  ,NHEIGVC  ,NPRESCD
-USE YOMMKODB , ONLY : LERRPERS ,NMKCMVSE ,NTBMAR   ,NTFMAR   ,&
-            &         LTENDCOR ,&
-            &         LCHSHIP  ,LCHDRIBU,LSHDRCHO ,LSHDRCHOC
-USE YOMLIM   , ONLY : RLAT20   ,RP700    ,RP250   ,NFLLIMOP  ,&
-            &         RRHLIM   ,RRHTLIM
-USE YOMOERR  , ONLY : RHERR1   ,RHERR2   ,RHERR3
-USE YOMERR   , ONLY : LRHERRMO
-USE YOMCST   , ONLY : RG
+USE YOMANCS  , ONLY :           RADIANS  ,EPSMAC   ,&
+ & RTICE    ,RTWAT    ,R2ES     ,R3IES    ,&
+ & R3LES    ,R4IES    ,R4LES    ,RTT        
 USE YOMCOCTP , ONLY : NSHSCD   ,NABSCD   ,NSHRED   ,NATSHS
-USE YOMLUN   , ONLY : NULOUT   ,NULERR
-
-
 !-----------------------------------------------------------------------
-
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KCDSQNO
-INTEGER_M :: KCDTYP
-INTEGER_M :: KOBSQNO
-INTEGER_M :: KOBTYP
-INTEGER_M :: KSYNP
-
-!     DUMMY LOGICAL SCALARS
-LOGICAL LDMESAGE
-LOGICAL LDTAKEN
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSYNP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOBTYP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCDTYP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOBSQNO 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCDSQNO 
+LOGICAL           ,INTENT(INOUT) :: LDMESAGE 
+LOGICAL           ,INTENT(OUT)   :: LDTAKEN 
 !-----------------------------------------------------------------------
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IOBDATE
 
-!     LOCAL LOGICAL SCALARS
+REAL(KIND=JPRB) :: Z_PDD, Z_PFF, Z_PCONF, Z_PTARG
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL CHARACTER SCALARS
-CHARACTER*8 :: CLSTID
-
-!     LOCAL REAL SCALARS
-REAL_B :: PDD, PFF, PCONF, PTARG
+#include "lansyin.intfb.h"
+#include "shipin.intfb.h"
 
 !-----------------------------------------------------------------------
 
@@ -119,17 +85,18 @@ REAL_B :: PDD, PFF, PCONF, PTARG
 !        1.             BRANCH OFF
 !                       ----------
 
+IF (LHOOK) CALL DR_HOOK('SYNOPIN',0,ZHOOK_HANDLE)
 IF(KCDTYP == NSHSCD .OR. &
-  &KCDTYP == NABSCD .OR. &
-  &KCDTYP == NSHRED .OR. &
-  &KCDTYP == NATSHS       ) THEN
+   & KCDTYP == NABSCD .OR. &
+   & KCDTYP == NSHRED .OR. &
+   & KCDTYP == NATSHS       ) THEN  
   CALL SHIPIN (KSYNP,&
-               &KOBTYP,KCDTYP,KOBSQNO,KCDSQNO,&
-               &LDMESAGE,LDTAKEN)
+   & KOBTYP,KCDTYP,KOBSQNO,KCDSQNO,&
+   & LDMESAGE,LDTAKEN)  
 ELSE
   CALL LANSYIN(KSYNP,&
-               &KOBTYP,KCDTYP,KOBSQNO,KCDSQNO,&
-               &LDMESAGE,LDTAKEN)
+   & KOBTYP,KCDTYP,KOBSQNO,KCDSQNO,&
+   & LDMESAGE,LDTAKEN)  
 ENDIF
 !*
 !-----------------------------------------------------------------------
@@ -138,5 +105,5 @@ ENDIF
 !                       ------
 
 2 CONTINUE
-RETURN
+IF (LHOOK) CALL DR_HOOK('SYNOPIN',1,ZHOOK_HANDLE)
 END SUBROUTINE SYNOPIN

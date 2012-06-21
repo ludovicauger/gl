@@ -1,7 +1,8 @@
 SUBROUTINE initddrs(log_io, KPOOLNO, KANDAT, KANTIM, knmxupd, kpools, &
-                    tsl, knumtsl, pddr, kddr, LDddr_init)
+ & tsl, knumtsl, pddr, kddr, LDddr_init) 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARCMA   , ONLY : JPMXOTP
 USE YOMCMDDR
 USE YOMDB
@@ -19,33 +20,35 @@ INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 END INTERFACE
-INTEGER_M, intent(in) :: log_io, KPOOLNO, KANDAT, KANTIM
-INTEGER_M, intent(in) :: knmxupd, kpools, knumtsl, kddr
-INTEGER_M, intent(in) :: tsl(0:knumtsl,2)
-INTEGER_M :: iddr1(NLENCD1),iddr2(NLENCD2)
-REAL_B ::    zddr1(NLENCD1),zddr2(NLENCD2)
-REAL_B, intent(inout) :: pddr(kddr)
+INTEGER(KIND=JPIM), intent(in) :: log_io, KPOOLNO, KANDAT, KANTIM
+INTEGER(KIND=JPIM), intent(in) :: knmxupd, kpools, knumtsl, kddr
+INTEGER(KIND=JPIM), intent(in) :: tsl(0:knumtsl,2)
+INTEGER(KIND=JPIM) :: iddr1(NLENCD1),iddr2(NLENCD2)
+REAL(KIND=JPRB) ::    zddr1(NLENCD1),zddr2(NLENCD2)
+REAL(KIND=JPRB), intent(inout) :: pddr(kddr)
 logical, intent(in)   :: LDddr_init
-INTEGER_M :: j, obs_type, max_obstype, code_type, t
-INTEGER_M :: max_report_len, report_len
-INTEGER_M :: SATEM_NONRAD, SATEM_RAD, SATEM_ARAD,SATEM_SSMI, SATEM_REO3
-INTEGER_M :: Creation_Time, Creation_Date
-INTEGER_M :: itime(8), ilev, cmalength, info(2), ireps, iversion
-INTEGER_M :: nobs(JPMXOTP), iret
-INTEGER_M :: IREPLEN, ICOBSQNO, ICCDSQNO, IOFF
-INTEGER_M :: IHEADFL, IHEADOL, IHEADERL
-INTEGER_M :: IBODYEFL, IBODYERL, IBODYETL, IBODYEL
-INTEGER_M :: iintSTA, iintend, ichrsta, ichrend, jpr
-REAL_B    :: ZREPORT(NMXCRL), ZINFO(0)
-INTEGER_M :: IREPORT(NMXCRL)
+INTEGER(KIND=JPIM) :: j, obs_type, max_obstype, code_type, t
+INTEGER(KIND=JPIM) :: max_report_len, report_len
+INTEGER(KIND=JPIM) :: SATEM_NONRAD, SATEM_RAD, SATEM_ARAD,SATEM_SSMI, SATEM_REO3
+INTEGER(KIND=JPIM) :: Creation_Time, Creation_Date
+INTEGER(KIND=JPIM) :: itime(8), ilev, cmalength, info(2), ireps, iversion
+INTEGER(KIND=JPIM) :: nobs(JPMXOTP), iret
+INTEGER(KIND=JPIM) :: IREPLEN, ICOBSQNO, ICCDSQNO, IOFF
+INTEGER(KIND=JPIM) :: IHEADFL, IHEADOL, IHEADERL
+INTEGER(KIND=JPIM) :: IBODYEFL, IBODYERL, IBODYETL, IBODYEL
+INTEGER(KIND=JPIM) :: iintSTA, iintend, ichrsta, ichrend, jpr
+REAL(KIND=JPRB)    :: ZREPORT(NMXCRL), ZINFO(0)
+INTEGER(KIND=JPIM) :: IREPORT(NMXCRL)
 LOGICAL   :: LLNEWDDRSTY
 LOGICAL,save :: LLfirst_time = .true.
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 
 !write(log_io,*)'=== INITDDRS : KPOOLNO,NMXCRL,KDDR,NLENCD1,NLENCD2=',&
 !                               KPOOLNO,NMXCRL,KDDR,NLENCD1,NLENCD2
 
+IF (LHOOK) CALL DR_HOOK('INITDDRS',0,ZHOOK_HANDLE)
 if (kddr /= NLENCD1 + NLENCD2) then
   CALL abortdb('INITDDRS','Invalid DDR-length',kddr)
 endif
@@ -61,8 +64,8 @@ endif
 iret = 0
 iversion = 0
 CALL GETDB('UPDATE_DDRS', iversion, iret, &
-            info, 0, ZINFO, 0, &
-            MDIDB, MDIDB, kpoolno, MDIDB, MDIDB, MDIDB)
+ & info, 0, ZINFO, 0, &
+ & MDIDB, MDIDB, kpoolno, MDIDB, MDIDB, MDIDB) 
 
 ireps = iret
 
@@ -153,31 +156,31 @@ do j=1,NROWS_MOBHDR
   if (obs_type == NSATEM) then
     if (code_type == NSTMCD .or. code_type == NSTOVS) then
       SATEM_NONRAD = SATEM_NONRAD + 1
-    else if (code_type == NGTHR2.or. code_type == NGTHR1) then
+    ELSEIF (code_type == NGTHR2.or. code_type == NGTHR1) then
       SATEM_RAD    = SATEM_RAD + 1
-    else if (code_type == NGTHRB)                     then
+    ELSEIF (code_type == NGTHRB)                     then
       SATEM_ARAD   = SATEM_ARAD + 1
-    else if (code_type == NSSMI )                     then
+    ELSEIF (code_type == NSSMI )                     then
       SATEM_SSMI   = SATEM_SSMI + 1
-    else if (code_type == NSTRO3 )                    then
+    ELSEIF (code_type == NSTRO3 )                    then
       SATEM_REO3   = SATEM_REO3 + 1
     else
       write(0,*)'INITDDRS: Invalid SATEM code_type=',code_type,&
-                ' found in row#',j
+       & ' found in row#',j 
       CALL abortdb('INITDDRS','Invalid SATEM code_type',code_type)
     endif
   endif
 
   if (LECMWF) then
     CALL ODB2ECMA_LEN(&
-        log_io, &
-        obs_type, code_type, &
-        ICOBSQNO, ICCDSQNO, &
-        IHEADFL, IHEADOL, IHEADERL, &
-        IBODYEFL, IBODYERL, IBODYETL, IBODYEL)
+     & log_io, &
+     & obs_type, code_type, &
+     & ICOBSQNO, ICCDSQNO, &
+     & IHEADFL, IHEADOL, IHEADERL, &
+     & IBODYEFL, IBODYERL, IBODYETL, IBODYEL) 
 
     CALL GETHEAD(obs_type, code_type, ICOBSQNO, ICCDSQNO,&
-                 IREPORT, ZREPORT, IHEADFL, IHEADOL, IHEADERL)
+     & IREPORT, ZREPORT, IHEADFL, IHEADOL, IHEADERL) 
   else
     CALL o2e_initlong(obs_type, code_type, IREPORT, IHEADERL, IBODYEL)
   endif
@@ -256,15 +259,15 @@ if(.not.llnewddrsty) then
 
 else
   CALL ODBDDR1(log_io,MDIDB,&
-              &Creation_Date,Creation_Time,KANDAT,KANTIM,&
-              &knmxupd,kpools,knumtsl,1,max_obstype,&
-              &TIME_INIT_YYYYMMDD,TIME_INIT_HHMMSS,tsl,&
-              &iddr1,zddr1,NLENCD1,&
-              &NROWS_MOBHDR,max_report_len,max_report_len,ireps,&
-              &nobs(NSYNOP),nobs(NAIREP),nobs(NSATOB),nobs(NDRIBU),&
-              &nobs(NTEMP),nobs(NPILOT),SATEM_NONRAD,SATEM_RAD,SATEM_ARAD,&
-              &nobs(NPAOB),nobs(NSCATT),nobs(NRARAD),SATEM_SSMI,SATEM_REO3,&
-              &cmalength)
+   & Creation_Date,Creation_Time,KANDAT,KANTIM,&
+   & knmxupd,kpools,knumtsl,1,max_obstype,&
+   & TIME_INIT_YYYYMMDD,TIME_INIT_HHMMSS,tsl,&
+   & iddr1,zddr1,NLENCD1,&
+   & NROWS_MOBHDR,max_report_len,max_report_len,ireps,&
+   & nobs(NSYNOP),nobs(NAIREP),nobs(NSATOB),nobs(NDRIBU),&
+   & nobs(NTEMP),nobs(NPILOT),SATEM_NONRAD,SATEM_RAD,SATEM_ARAD,&
+   & nobs(NPAOB),nobs(NSCATT),nobs(NRARAD),SATEM_SSMI,SATEM_REO3,&
+   & cmalength) 
   iIntSTA = 1
   iIntEnD = iddr1(NCD1IL)
   ichrsta = iddr1(NCD1IL)+iddr1(NCD1LFS)+1
@@ -273,8 +276,8 @@ else
   zddr1(ichrsta:ichrend) = iddr1(ichrsta:ichrend)
 
   CALL ODBDDR2(log_io,MDIDB,&
-              &iddr2,zddr2,NLENCD2,&
-              &15,15,15)
+   & iddr2,zddr2,NLENCD2,&
+   & 15,15,15) 
   iIntSTA = 1
   iIntEnD = iddr2(NCD2IL)
   ichrsta = iddr2(NCD2IL)+iddr2(NCD2LFS)+1
@@ -296,6 +299,7 @@ endif
 iret = 0
 iversion = 0
 CALL PUTDB('UPDATE_DDRS', iversion, iret, &
-           info, 0, ZINFO, 0)
+ & info, 0, ZINFO, 0) 
+IF (LHOOK) CALL DR_HOOK('INITDDRS',1,ZHOOK_HANDLE)
 
 END SUBROUTINE initddrs

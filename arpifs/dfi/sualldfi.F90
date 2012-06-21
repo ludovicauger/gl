@@ -20,13 +20,11 @@ SUBROUTINE SUALLDFI(KULOUT)
 !     Method.
 !     -------
 
-
 !     Externals.
 !     ----------
 
 !     Reference.
 !     ----------
-
 
 !     Author.
 !     -------
@@ -35,23 +33,30 @@ SUBROUTINE SUALLDFI(KULOUT)
 !     Modifications.
 !     --------------
 !        Original : 98-10-21
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM  , ONLY:  NFD2D, NFLSUR, NFLEVL,NSPEC2, NS3D, NSMAX
+USE YOMDIM  , ONLY:  NFD2D, NFLSUR, NFLEVL,NSPEC2, NS3D
 USE YOMJCDFI  , ONLY: RACCSPA3, RACCSPA2, RACCSPA1 &
-     &,RSTOSPA3, RSTOSPA2, RSTOSPA1
+ & ,RSTOSPA3, RSTOSPA2, RSTOSPA1  
 USE YOMCT0  , ONLY: NPRINTLEV
 
 IMPLICIT NONE
 
-INTEGER_M :: KULOUT, ILEN
-LOGICAL LLALLOC,LLP
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+INTEGER(KIND=JPIM) :: ILEN
+LOGICAL :: LLALLOC,LLP
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "ezeroacu.intfb.h"
+
+IF (LHOOK) CALL DR_HOOK('SUALLDFI',0,ZHOOK_HANDLE)
 LLP = NPRINTLEV >= 1
 
 IF(LLP) WRITE(KULOUT,9000)'SUALLDFI- Initialization of the DFI at level 2'&
-     &,'Memory allocation for the accumulators and the mid-point'
+ & ,'Memory allocation for the accumulators and the mid-point'  
 9000 FORMAT(//,8X,A,/,17X,A)
 
 !     1. Memory allocation
@@ -102,5 +107,5 @@ ENDIF
 
 CALL EZEROACU(RACCSPA3,RACCSPA2,RACCSPA1)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUALLDFI',1,ZHOOK_HANDLE)
 END SUBROUTINE SUALLDFI

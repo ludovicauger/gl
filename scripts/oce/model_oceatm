@@ -1,0 +1,1110 @@
+:
+#model_oceatm            version:  20031105
+set  -exv
+#=======================================================================
+#
+#     Script model_oceatm
+#     -------------------
+#
+#     Purpose     : Run coupled oceatm forecast model
+#     -------
+#
+#     Usage       : model_oceatm
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#     Externals   : none
+#     ---------     
+#
+#=======================================================================
+set  +v
+
+
+#=======================================================================
+#  Default values for the script
+#  (note: the assumption of a 1 hour timestep is built into the script)
+#=======================================================================
+
+lsmssig=true
+betavalue=""
+timestep=${OCFCTSTEP:-3600}
+date=$(substring $BASETIME 1 8)
+hour=$(substring $BASETIME 9 10)
+FCCHUNKTOT=${FCCHUNKTOT:-1}
+inidate=$date
+
+#=======================================================================
+# Sort out details of restarts, if they are needed
+#=======================================================================
+
+if (( FCCHUNKTOT > 1 )) ; then
+  if [[ "$OCSUITE" = "multiyear" ]] ; then
+    chkstart=$(substring $BASETIME 7 10 )
+    if [[ $chkstart != "0100" ]] ; then
+      echo "multiyear must start at beginning of month"
+      exit 1
+    fi
+    end_of_run=$(newdate $BASETIME +$FCLENGTH )
+    yrend=$(substring $end_of_run 1 4 )
+    mnend=$(substring $end_of_run 5 6 )
+    (( mnend = yrend * 12 + mnend ))
+    yrstart=$(substring $BASETIME 1 4 )
+    mnstart=$(substring $BASETIME 5 6 )
+    (( mnstart = yrstart * 12 + mnstart ))
+    (( nmonthtot = mnend - mnstart ))
+    (( nmonthchunk = nmonthtot / FCCHUNKTOT ))
+    (( nmonthrem = nmonthtot - nmonthchunk * FCCHUNKTOT ))
+    dstart=$(substring $BASETIME 1 8)
+    chunk=1
+    chunkstart=0
+    restarts="$FCCHUNKTOT"
+    while ((chunk < FCCHUNKTOT)) ; do
+      (( nmonth = chunk * nmonthchunk ))
+      if [[ $nmonthrem -gt 0 ]] ; then
+         [[ $nmonthrem -gt $chunk ]] && (( nmonth = nmonth + chunk ))
+         [[ $nmonthrem -le $chunk ]] && (( nmonth = nmonth + nmonthrem ))
+      fi
+      stoppoint=$(rundays $dstart 999 $nmonth )
+      (( stoppoint = stoppoint * 24 ))
+      restarts=$restarts","$stoppoint
+      [[ $FCCHUNK = $chunk ]] && chunkstop=$stoppoint
+      (( prevchunk = FCCHUNK - 1 ))
+      [[ $chunk -eq $prevchunk ]] && chunkstart=$stoppoint
+      chunk=`expr $chunk + 1`
+    done
+    laststop=$FCLENGTH
+    restarts=$restarts","$laststop
+    if [[ $FCCHUNK = $FCCHUNKTOT ]] ; then
+      chunkstop=$laststop
+    fi
+  else
+    fcchunklen=$(( FCLENGTH / FCCHUNKTOT ))
+    chunkstop=$FCLENGTH
+    chunk=1
+    restarts="$FCCHUNKTOT"
+    while ((chunk < FCCHUNKTOT)) ; do
+      stoppoint=$((chunk * fcchunklen))
+      restarts=$restarts","$stoppoint
+      [[ $FCCHUNK = $chunk ]] && chunkstop=$stoppoint
+      chunk=`expr $chunk + 1`
+    done
+    laststop=$FCLENGTH
+    restarts=$restarts","$laststop
+    chunkstart=$(( chunkstop - fcchunklen ))
+    if [[ $FCCHUNK = $FCCHUNKTOT ]] ; then
+      chunkstart=$(( (FCCHUNK-1) * fcchunklen ))
+      chunkstop=$laststop
+    fi
+  fi
+else
+  restarts="-1,-9999"
+  chunkstart=0
+  chunkstop=$FCLENGTH
+fi
+
+
+
+
+#=======================================================================
+# set up all necessary links to run the wave model  
+#=======================================================================
+
+if [[ "$WAVE" = "yes" ]] ; then
+. wave_setup_an
+fi
+
+CHECK_DIR  $WDIR
+
+#
+# sort out any files which may be needed for a restart
+# (only planned restarts at the moment ..)
+
+if (( FCCHUNKTOT > 1 )) ; then
+if (( FCCHUNK > 1 )) ; then
+  typeset -Z4 Days
+  Days=$(( chunkstart / 24))
+  if [ ! -s $WDIR/guarf${Days}0000 ] ; then
+    prevchunk=$((FCCHUNK - 1))
+    ecp -o ec:$FSBASE/indata_r1_$prevchunk $WDIR
+    ecp -o ec:$FSBASE/indata_r2_$prevchunk $WDIR
+    ecp -o ec:$FSBASE/indata_r4_$prevchunk $WDIR
+    currentdir=`pwd` ; cd $WDIR
+    vfl_cpio -iv < indata_r1_$prevchunk
+    vfl_cpio -iv < indata_r2_$prevchunk
+    vfl_cpio -iv < indata_r4_$prevchunk
+    cd $currentdir
+    cp $WDIR/rcf $ADIR/rcf
+    cp $WDIR/oasis_rcf $ADIR/oasis_rcf
+  fi
+  for file in guarf surf srf tmrf sstocean ; do
+    ln -s $WDIR/$file${Days}0000 $file${Days}0000
+  done
+  cp sstocean${Days}0000 sstocean
+  cp $ADIR/rcf rcf
+  cp $ADIR/oasis_rcf oasis_rcf
+fi
+fi
+
+#=======================================================================
+# Create namelist for the IFS
+#
+# It is the new style to do this at the script level
+# The control of the content of the namelist is via environment variables
+#=======================================================================
+
+rm -f namelistfc fort.4
+
+# od and rd use the same output
+#
+  #==========================================================================
+  #  Create the postprocessing namelists for the coupled model forecast
+  #
+  #  Post processing is done every 24 hours for most surface fields, every
+  #  12 hours for selected pressure levels and mslp, and every 6 hours for
+  #  a few surface fields.
+  #
+  #  Modified to use full pos post processing. Valid for Cy22r2 onwards.
+  #  For earlier cycles, remove 39-42, and add 140,171,184,237.
+  #
+  #  Surface fields include everything needed for DEMETER,
+  #  plus surface fluxes, snow fall and TOA net solar flux.
+  #==========================================================================
+
+  /bin/rm -rf postins
+  mkdir postins
+  chmod 775 postins
+
+
+
+if [[ $OCSUITE = "monthly" ]] ; then
+
+cat >> 24h_data << EOF
+      &NAMFPC
+        CFPFMT ='MODEL',
+        LFITP   =true,
+        NFP3DFP = 5,
+        MFP3DFP = 129,130,133,138,155,
+        RFP3P   = 100000, 92500, 85000, 70000, 50000, 40000, 30000, 20000,
+        NFPPHY  = 36,
+        MFPPHY  = 39,40,41,42,49,129,139,141,142,143,144,146,147,151,159,164,165,166,167,168,
+                  169,170,172,173,174,175,176,177,178,179,180,181,182,189,201,202,
+        LFITT   =true,
+        NFP3DFT = 1,
+        MFP3DFT = 60,
+        RFP3TH  = 315,330,
+        LFITV   =true,
+        NFP3DFV = 1,
+        MFP3DFV = 3,
+        RFP3PV  = 2E-6,
+      /
+   &NAMFPDY2
+   /
+   &NAMFPDYP
+   /
+   &NAMFPDYH
+   /
+   &NAMFPDYT
+   /
+   &NAMFPDYV
+   /
+   &NAMFPDYS
+   /
+   &NAMFPPHY
+   /
+EOF
+
+    cat >> 12h_data << EOF
+      &NAMFPC
+        CFPFMT ='MODEL',
+        LFITP   =true,
+        NFP3DFP = 5,
+        MFP3DFP = 129,130,133,138,155,
+        RFP3P   = 100000, 92500, 85000, 70000, 50000, 40000, 30000, 20000,
+        NFPPHY  = 15,
+        MFPPHY  = 39,49,139,142,143,144,151,159,164,165,166,167,168,
+        LFITT   =true,
+        NFP3DFT = 1,
+        MFP3DFT = 60,
+        RFP3TH  = 315,330,
+        LFITV   =true,
+        NFP3DFV = 1,
+        MFP3DFV = 3,
+        RFP3PV  = 2E-6,
+      /
+   &NAMFPDY2
+   /
+   &NAMFPDYP
+   /
+   &NAMFPDYH
+   /
+   &NAMFPDYT
+   /
+   &NAMFPDYV
+   /
+   &NAMFPDYS
+   /
+   &NAMFPPHY
+   /
+EOF
+
+    cat >> 6h_data << EOF
+      &NAMFPC
+        CFPFMT ='MODEL',
+        LFITP   =false,
+        NFPPHY  = 14,
+        MFPPHY  = 39,49,139,142,143,144,159,164,165,166,167,168,
+      /
+   &NAMFPDY2
+   /
+   &NAMFPDYP
+   /
+   &NAMFPDYH
+   /
+   &NAMFPDYT
+   /
+   &NAMFPDYV
+   /
+   &NAMFPDYS
+   /
+   &NAMFPPHY
+   /
+EOF
+
+cat >> 3h_data << EOF
+      &NAMFPC
+        CFPFMT ='MODEL',
+        LFITP   =false,
+        NFPPHY  = 1,
+        MFPPHY  = 164,
+      /
+
+   &NAMFPDY2
+   /
+   &NAMFPDYP
+   /
+   &NAMFPDYH
+   /
+   &NAMFPDYT
+   /
+   &NAMFPDYV
+   /
+   &NAMFPDYS
+   /
+   &NAMFPPHY
+   /
+EOF
+
+fi
+
+if [[ $OCSUITE = "seasonal" ]] ; then
+cat >> 24h_data << EOF
+      &NAMFPC
+        CFPFMT ='MODEL',
+        LFITP   =true,
+        NFP3DFP = 5,
+        MFP3DFP = 129,130,133,138,155,
+        RFP3P   = 100000, 92500, 85000, 70000, 50000, 40000, 30000, 20000,
+        NFPPHY  = 31,
+        MFPPHY  = 39,40,41,42,49,139,141,142,143,144,146,147,151,164,165,166,167,168,
+                  169,170,175,176,177,178,179,180,181,182,189,201,202,
+        LFITT   =true,
+        NFP3DFT = 1,
+        MFP3DFT = 60,
+        RFP3TH  = 315,330,
+      /
+   &NAMFPDY2
+   /
+   &NAMFPDYP
+   /
+   &NAMFPDYH
+   /
+   &NAMFPDYT
+   /
+   &NAMFPDYV
+   /
+   &NAMFPDYS
+   /
+   &NAMFPPHY
+   /
+EOF
+
+    cat >> 12h_data << EOF
+      &NAMFPC
+        CFPFMT ='MODEL',
+        LFITP   =true,
+        NFP3DFP = 5,
+        MFP3DFP = 129,130,133,138,155,
+        RFP3P   = 100000, 92500, 85000, 70000, 50000, 40000, 30000, 20000,
+        NFPPHY  = 6,
+        MFPPHY  = 151,164,165,166,167,168,
+        LFITT   =true,
+        NFP3DFT = 1,
+        MFP3DFT = 60,
+        RFP3TH  = 315,330,
+      /
+   &NAMFPDY2
+   /
+   &NAMFPDYP
+   /
+   &NAMFPDYH
+   /
+   &NAMFPDYT
+   /
+   &NAMFPDYV
+   /
+   &NAMFPDYS
+   /
+   &NAMFPPHY
+   /
+EOF
+
+
+    cat >> 6h_data << EOF
+      &NAMFPC
+        CFPFMT ='MODEL',
+        LFITP   =false,
+        NFPPHY  = 5,
+        MFPPHY  = 164,165,166,167,168,
+      /
+   &NAMFPDY2
+   /
+   &NAMFPDYP
+   /
+   &NAMFPDYH
+   /
+   &NAMFPDYT
+   /
+   &NAMFPDYV
+   /
+   &NAMFPDYS
+   /
+   &NAMFPPHY
+   /
+EOF
+
+fi
+if [[ $OCSUITE = "multiyear" ]] ; then
+cat >> 24h_data << EOF
+      &NAMFPC
+        CFPFMT ='MODEL',
+        LFITP   =true,
+        NFP3DFP = 7,
+        MFP3DFP = 129,130,133,135,138,155,157
+        RFP3P   = 100000, 92500, 85000, 70000, 50000, 40000, 30000, 20000, 10000, 5000
+        NFPPHY  = 37,
+        MFPPHY  = 31,39,40,41,42,136,137,139,141,142,143,144,146,147,151,164,165,166,167,168,
+                  169,170,175,176,177,178,179,180,181,182,186,187,188,205,208,209,243
+        LFITT   =true,
+        NFP3DFT = 1,
+        MFP3DFT = 60,
+        RFP3TH  = 315,330,
+      /
+   &NAMFPDY2
+   /
+   &NAMFPDYP
+   /
+   &NAMFPDYH
+   /
+   &NAMFPDYT
+   /
+   &NAMFPDYV
+   /
+   &NAMFPDYS
+   /
+   &NAMFPPHY
+   /
+EOF
+# 6h data will be used for monthly means, but most will not be archived directly
+cat >> 6h_data << EOF
+      &NAMFPC
+        CFPFMT ='MODEL',
+        LFITP   =true,
+        NFP3DFP = 7,
+        MFP3DFP = 129,130,133,135,138,155,157
+        RFP3P   = 100000, 92500, 85000, 70000, 50000, 40000, 30000, 20000, 10000, 5000
+        NFPPHY  = 15,
+        MFPPHY  = 136,137,139,142,143,151,164,165,166,167,168,179,186,187,188,
+        LFITT   =true,
+        NFP3DFT = 1,
+        MFP3DFT = 60,
+        RFP3TH  = 315,330,
+      /
+   &NAMFPDY2
+   /
+   &NAMFPDYP
+   /
+   &NAMFPDYH
+   /
+   &NAMFPDYT
+   /
+   &NAMFPDYV
+   /
+   &NAMFPDYS
+   /
+   &NAMFPPHY
+   /
+EOF
+
+cp 6h_data 12h_data
+fi
+
+cat >> 0h_data << EOF
+   &NAMFPC
+     CFPFMT ='MODEL',
+     LFITP   =false,
+     NFPPHY  = 2,
+     MFPPHY  = 129,172,
+   /
+   &NAMFPDY2
+   /
+   &NAMFPDYP
+   /
+   &NAMFPDYH
+   /
+   &NAMFPDYT
+   /
+   &NAMFPDYV
+   /
+   &NAMFPDYS
+   /
+   &NAMFPPHY
+   /
+EOF
+
+
+  #---------------------------------------------------------------------
+
+nfrco=$(( OCOASISTSTEP / OCFCTSTEP ))
+##fcsecs=$((FCLENGTH * 3600))
+ocnstop=$(( (chunkstop * 3600) / OCDT ))
+
+days=$((chunkstop / 24))
+
+  typeset -Z4 Day
+  Day=$(( chunkstart / 24))
+  while ((Day <= days)) ; do
+           for Hour in 00 ; do
+              ln 24h_data postins/ppt${Day}${Hour}00
+           done
+           for Hour in 12 ; do
+              ln 12h_data postins/ppt${Day}${Hour}00
+           done
+           for Hour in 06 18 ; do
+              ln 6h_data postins/ppt${Day}${Hour}00
+           done
+           Day=`expr $Day + 1`
+  done
+
+
+if [[ $OCSUITE = "monthly" ]] ; then
+  Day=0
+  while ((Day <= days)) ; do
+           for Hour in 03 09 15 21 ; do
+              ln 3h_data postins/ppt${Day}${Hour}00
+           done
+           Day=`expr $Day + 1`
+  done
+else
+  rm postins/ppt00000000
+  ln 0h_data postins/ppt00000000
+fi
+
+
+  set +x
+  /bin/rm -f dirlist || true
+  for i in postins/* ; do
+    echo $i >> dirlist
+  done
+  set -x
+  cat dirlist
+
+  #---------------------------------------------------------------------
+  #  Postprocessing steps
+  #---------------------------------------------------------------------
+rm -f namelistfc fort.4
+
+if [[ $OCSUITE = "monthly" ]] ; then
+cat >> namelistfc << EOF
+  &NAMCT0
+    LFPOS = true,
+    LSLAG=true,
+    CFCLASS = '$CLASS',
+    CTYPE   = "fc",
+    LSMSSIG  = $lsmssig,
+    NSTOP=$chunkstop,
+    NFRDHP =240,
+    NFRCO=$nfrco,
+    NFRSDI = 1,
+    NFRHIS = 3,
+    NHISTS(0) = 0,
+    NFRPOS = 3,
+    NPOSTS(0) = 0,
+    CFDIRLST = 'dirlist',
+    CNPPATH  = 'postins',
+  /
+EOF
+fi
+
+if [[ $OCSUITE = "seasonal" || $OCSUITE = "multiyear" ]] ; then
+cat >> namelistfc << EOF
+  &NAMCT0
+    LFPOS = true,
+    LSLAG=true,
+    CFCLASS = '$CLASS',
+    CTYPE   = "fc",
+    LSMSSIG  = $lsmssig,
+    NSTOP=$chunkstop,
+    NFRDHP =240,
+    NFRCO=$nfrco,
+    NFRMASSCON = 6,
+    NFRSDI = 1,
+    NFRHIS = 6,
+    NHISTS(0) = 0,
+    NFRPOS = 6,
+    NPOSTS(0) = 0,
+    CFDIRLST = 'dirlist',
+    CNPPATH  = 'postins',
+  /
+EOF
+fi
+
+# Info on array sizes for postprocessing
+
+cat >> namelistfc < 24h_data
+#
+#  Force IFS to communicate with oasis, switch on
+#  stochastic physics, and set seasonal output stream
+#  
+
+NSTREAM=1090
+[[ $OCSUITE = "monthly" ]] && NSTREAM=1093
+
+if [[ $OCEPS = "yes" && $OCFCPERT = 0 ]] ; theef
+cat >> namelistfc << EOF
+  &NAMMCC
+    LMCCIEC=true,
+    LMCCEC=true,
+    LMCC04=true,
+    NOACOMM=$OCOASISCOM,
+  /
+  &NAMSTOPH
+    LSTOPH=true
+  /
+  &NAMGRIB
+    NSTREAM=$NSTREAM
+    NLOCGRB=15
+    NENSFNB=$OCFCPERT
+    NSYSTEM=$OCSYSTEM
+    NTOTENS=1
+    NMETHOD=$OCMETHOD
+  /
+EOF
+else
+cat >> namelistfc << EOF
+  &NAMMCC
+    LMCCIEC=true,
+    LMCCEC=true,
+    LMCC04=true,
+    NOACOMM=$OCOASISCOM,
+  /
+  &NAMSTOPH
+    LSTOPH=true
+  /
+  &NAMGRIB
+    NSTREAM=$NSTREAM
+    NLOCGRB=15
+    NENSFNB=$OCFCPERT
+    NSYSTEM=$OCSYSTEM
+    NMETHOD=$OCMETHOD
+  /
+EOF
+fi
+
+nproma=40
+nrproma=40
+mp_type=2
+mbx_size=128000000
+npes_ifs=1
+
+cat >> namelistfc << EOF
+  &NAMDDH
+   NDHKD=120,
+   LHDGLB=false,
+   LHDPRG=false,
+   LHDHKS=false,
+   LHDZON=false,
+   LHDDOP=false,
+  /
+  &NAMDYN
+    VMAX2=140.0,
+    $betavalue
+    TSTEP=$OCFCTSTEP,
+  /
+  &NEMINI
+     NEINI=1,
+  /
+  &NAMNMI
+    LNMIDB=true,
+  /
+  &NAMCT1
+  /
+  &NAMRES
+     NFRRES=1,
+     NRESTS=$restarts,
+  /
+  &NAMDIM
+    NPROMA=$nproma
+  /
+  &NAERAD
+    NRPROMA=$nrproma
+  /
+  &NAMPAR0
+   LSTATS=true,
+   LDETAILED_STATS=false,
+   LSTATSCPU=false,
+   NOUTPUT=1,
+   NPROC=$npes_ifs,
+   MP_TYPE=$mp_type,
+   MBX_SIZE=$mbx_size,
+  /
+  &NAMPAR1
+   LSPLIT=true,
+   NFLDIN=0,
+   NFLDOUT=0,
+   NSTRIN=1,
+  /
+EOF
+
+if [[ $OCEPS = "yes" && $OCFCPERT = 0 ]] ; then
+  sed "s/LSTOPH=true/LSTOPH=false/g" namelistfc > new
+  mv new namelistfc
+  sed 's/CTYPE   = "fc"/CTYPE   = "cf"/g' namelistfc > new
+  mv new namelistfc
+fi
+
+#-----------------------------------------------------------------------
+# Modify namelist NAEPHY if coupled wave model is run + for ozone chemistry
+#-----------------------------------------------------------------------
+LOZONECH=false   # Ozone needs sorting out in this script ...
+
+if [[ "$WAVE" = "yes" ]] ; then
+
+  if [[ $WAMRESOL = global50 ]] ; then
+     rsoutw="-81.00,"
+     rnortw="81.00,"
+     rdegrew="0.5,"
+  elif [[ $WAMRESOL = global100 ]] ; then
+     rsoutw="-78.00"
+     rnortw="81.00"
+     rdegrew="1.0",
+  elif [[ $WAMRESOL = global150 ]] ; then
+     rsoutw="-81.00,"
+     rnortw="81.00,"
+     rdegrew="1.5,"
+  elif [[ $WAMRESOL = global300 ]] ; then
+     rsoutw="-78.00,"
+     rnortw="81.00,"
+     rdegrew="3.0,"
+  else
+     print - "$0: ERROR -  WAMRESOL=$WAMRESOL.  Invalid resolution."
+     print - "$0: ERROR -  EXIT"
+     exit 1
+  fi
+
+  if [[ "$WAM2WAY" = "no" ]] ; then
+    lwcou2w="false"
+  else
+    lwcou2w="true"
+  fi
+
+  cat >> namelistfc << EOF
+  &NAEPHY
+     LWCOU=true,
+     LWCOU2W=${lwcou2w},
+     NSTPW=${WAMNSTPW},
+     RSOUTW=$rsoutw
+     RNORTW=$rnortw
+     RDEGREW=$rdegrew
+     LEO3CH=$LOZONECH,
+  /
+EOF
+else
+  cat >> namelistfc << EOF
+  &NAEPHY
+     LEO3CH=$LOZONECH,
+  /
+EOF
+fi # wave
+
+cat $XDATA/ifs/namelist_$IFS_CYCLE >> namelistfc
+
+ln -s namelistfc fort.4
+cat namelistfc
+
+#=======================================================================
+# End of IFS namelist
+#=======================================================================
+
+
+if [ $OCFCGTYPE = l_2 ] ; then
+  gridopt="-g reduced -l"
+elif [ $OCFCGTYPE = _2 ] ; then
+  gridopt="-g reduced"
+elif [ $OCFCGTYPE = _full ] ; then
+  gridopt="-g full"
+else
+  echo "Atmosphere grid type not known"
+  exit 1
+fi
+
+write_namcouple2r2 -o namcouple -e $EXPVER -r $OCFCRESOL -R $OCRES \
+                   -f $chunkstop -d $date $gridopt -c $OCOASISCOM \
+                   -s $OCOASISTSTEP
+
+cat namcouple
+
+
+# set frequency for ocean hovmueller output
+if [[ $OCSUITE = "monthly" ]] ; then
+  nfrco1=12
+else
+  nfrco1=24
+fi
+
+cat > ocectl << EOF
+%include <ocectl>
+EOF
+sed "s/NEXCO=24/NEXCO=$nfrco/g" ocectl   > toto
+mv toto ocectl
+
+if (( FCCHUNKTOT > 1 )) ; then
+  sed "s/LOUTR=F,F,T,F,F,F,/LOUTR=F,F,T,F,F,T,/g" ocectl   > toto
+  mv toto ocectl
+  sed "s/IAUFW=0/IAUFW=12/"  ocectl > toto
+  mv toto ocectl
+  if (( FCCHUNK > 1 )) ; then
+    ocnstart=$(( (chunkstart * 3600) / OCDT ))
+    sed "s/NSTART=0/NSTART=$ocnstart/"  ocectl > toto
+    mv toto ocectl
+  fi
+fi
+
+#
+# insert option of sst interface if required
+#
+if [[ -n ${OCSST_INTERFACE:=""} ]] ;then
+ sed -e "s/IOUTLST=92/IOUTLST=92,I_FILE_SST=1/g" ocectl >ocectl.tmp
+ mv ocectl.tmp ocectl
+fi
+
+#
+# use dummy ocean of OCGROUP different from zero
+#
+ocdummy=false
+if [[ -n ${OCDUMMY:=""} ]] ;then
+  case $OCDUMMY in
+but_an0) [[ $OCGROUP != an0 ]] && ocdummy=true ;;
+but_fc0) [[ $FCGROUP != fc0 ]] && ocdummy=true ;;
+all) ocdummy=true ;;
+esac
+  if [[ $ocdummy = true ]] ;then
+     OCNPES_OC=1
+     OCNPES_IFS=7
+  fi
+  sed -e "s/IOUTLST=92/IOUTLST=92,L_DUMMY=$ocdummy/g" ocectl >ocectl.tmp
+  mv ocectl.tmp ocectl
+
+fi
+
+#-----------------------------------------------------------------------
+#  Link the input data. Name of the file is fixed less the experiment
+#  id which is command line parameter (-e) to the IFS
+#  This works also for the splitgrib version
+#-----------------------------------------------------------------------
+
+set -A name ICMSH${EXPVER}INIT ICMGG${EXPVER}INIT ICMGG${EXPVER}INIUA \
+            ICMCL${EXPVER}INIT
+
+if [[ $OCEPS = "no" || $OCFCPERT = 0 ]] ; then 
+  set -A orig shml${OCFCRESOL}   ggsfc${OCFCRESOL}  ggml${OCFCRESOL}  \
+              ICMCL${EXPVER}INIT
+else 
+  OCFCEPS=$OCFCPERT
+  set -A orig pua${EXPVER}${OCFCEPS}   psu${EXPVER}${OCFCEPS}  ggml${OCFCRESOL}  \
+              ICMCL${EXPVER}INIT
+fi
+
+
+for i in 0 1 2 3 ; do
+  if [[ -f $WDIR/${orig[$i]} ]] ; then
+    ln -s $WDIR/${orig[$i]} ${name[$i]}
+  else
+    ls -lL $WDIR/${orig[$i]}
+    exit 1
+  fi
+done
+
+if (( FCCHUNKTOT > 1 )) ; then
+if (( FCCHUNK > 1 )) ; then
+ for i in 0 1 2 3 ; do
+   \rm ${name[$i]}
+   cp $WDIR/${name[$i]} ${name[$i]}
+ done
+fi
+fi
+
+ulimit -c 0
+
+#-----------------------------------------------------------------------
+#  Link the IFS output (and remove output from previous fcdate loop)
+#-----------------------------------------------------------------------
+
+rm -f $LOGS/ifs.err.%TASK%.$SMSTRYNO
+rm -f $LOGS/ifs.log.%TASK%.$SMSTRYNO 
+rm -f $LOGS/ifs.stat.%TASK%.$SMSTRYNO
+rm -f $LOGS/ifs.disp.%TASK%.$SMSTRYNO
+rm -f $LOGS/NODE.001_01.%TASK%.$SMSTRYNO
+
+ln -s $LOGS/ifs.err.%TASK%.$SMSTRYNO     ifs.err
+ln -s $LOGS/ifs.log.%TASK%.$SMSTRYNO     ifs.log
+ln -s $LOGS/ifs.stat.%TASK%.$SMSTRYNO    ifs.stat
+ln -s $LOGS/ifs.disp.%TASK%.$SMSTRYNO    ifs.disp
+ln -s $LOGS/NODE.001_01.%TASK%.$SMSTRYNO NODE.001_01
+
+
+#-----------------------------------------------------------------------
+#  Remove existing references to fdb or touch them if still needed
+#-----------------------------------------------------------------------
+
+if [[ ! -f $WDIR/rcf ]] ; then
+  if [[ $FDB_STREAM = mofc ]] ; then
+    if [[ $OCFCPERT = 0 ]] ; then
+      fdb_type=cf
+      fdb_number=off
+    else
+      fdb_type=fc
+      fdb_number=$OCFCPERT
+    fi
+  else
+    fdb_type=fc
+    fdb_number=$OCFCPERT
+  fi
+  if [[ $OCSYSTEM = 0 ]] ; then
+    fdb_system=off
+  else
+    fdb_system=$OCSYSTEM
+  fi
+
+# rmfdb now fixed. must use dbase
+
+  rmfdb  -f 0 -db seas  -c $CLASS  -s $FDB_STREAM  -v $EXPVER  \
+         -D $date  -T ${hour}00  -t $fdb_type  -N $fdb_number \
+         -method $OCMETHOD -system $fdb_system
+
+  rmfdb  -f 0 -db seas  -c $CLASS  -s $FDB_WSTREAM  -v $EXPVER  \
+         -D $date  -T ${hour}00  -t $fdb_type  -N $fdb_number \
+         -method $OCMETHOD -system $fdb_system
+
+  rmfdb  -f 0 -db ocean  -c $CLASS  -s $FDB_STREAM  -v $EXPVER  \
+         -D $date  -T ${hour}00  -t $fdb_type  -N $fdb_number \
+         -method $OCMETHOD -system $fdb_system
+fi
+
+#-----------------------------------------------------------------------
+#  Run the model
+#-----------------------------------------------------------------------
+
+ls -l 
+ls -lL || :
+
+fu06bf=4;export fu06bf
+fu91bf=4;export fu91bf
+fu20bf=4;export fu20bf
+
+ln -s ocectl fort.9
+
+#
+#fort.93 is a generic name for the WWB perturbations
+#
+[[ -n ${OCEC_WWB=""} ]] && ln -s $OCDATA/$(basename $OCEC_WWB) fort.93
+
+#
+#fort.96 is a generic name for the SST interface file
+#
+[[ -n ${OCSST_INTERFACE:=""} ]] && ln -s $OCSST_INTERFACE fort.96
+
+# This section to be moved to getcouple ...
+#
+for i in areas grids maskr masks ; do
+  rm -f $i
+  ln -s $XDATA/ocean/$OCRES/$i .
+done
+
+# %% needed to allow script to be handled by SMS; single percent
+# cannot be used. 
+
+ocresa=${OCRES#h}
+ocres=${ocresa%%l*}
+
+if [ $ocres = 128 ] ; then
+  numpts=4
+elif [ $ocres = 256 ] ; then
+  numpts=16
+else
+  echo "Problem with OCRES"
+  exit 1
+fi
+typeset -Z3 ocfcresol
+ocfcresol=$OCFCRESOL
+ln -s $XDATA/ocean/$OCRES/gw${OCRES}${numpts}_$ocfcresol gweights
+
+rm -f rtable*
+ln -s $DATA/ifs/rtable* .
+
+# Set up links to executables, needed for "launch" of coupled model.
+# Choose non-parallel IFS if available.
+
+[ -f couple ] || ln -s $BINS/couple .
+[ -f ocean  ] || ln -s $BINS/$FSFAMILY/ocean  .
+rm -f ifsMASTER_cp
+if [ -f $BINS/ifsMASTERnp ] ; then
+   ln -s $BINS/ifsMASTERnp ./ifsMASTER_cp
+else
+   ln -s $BINS/ifsMASTER   ./ifsMASTER_cp
+fi
+
+# Tidy up pipe files
+
+/bin/rm -f Preadm01 Pwritm01 Preadm02 Pwritm02
+
+mknod Preadm01 p
+mknod Pwritm01 p
+mknod Preadm02 p
+mknod Pwritm02 p
+
+if [ $OCOASISCOM = 4 ] ; then
+  /bin/rm Preadm01 || true
+  /bin/rm Pwritm01 || true
+  /bin/rm Preadm02 || true
+  /bin/rm Pwritm02 || true
+  touch Preadm01
+  touch Pwritm01
+  touch Preadm02
+  touch Pwritm02
+fi
+
+/bin/rm -f ICEATMOS ICEOCEAN SSTATMOS SSTOCEAN QNET_ATM QNET_OCE \
+           QSOL_ATM QSOL_OCE TAUX_ATM TAUX_OCE TAUY_ATM TAUY_OCE PMEV_ATM PMEV_OCE
+
+#  Tidy up SIPC file and output files
+
+rm -f DUMMY_SIPC  || true
+/bin/rm -f oceout cplout anaisout
+
+#ocean initial conditions is done now in linkoce
+
+#-----------------------------------------------------------------------
+#  Run the coupled model
+#-----------------------------------------------------------------------
+
+touch core
+chmod -w core
+
+ 
+failflag=false
+
+# enable openMP for individual models, setting (maximum) number
+# of threads according to environment variables. The model will
+# only use openMP if it has been compiled to do so; otherwise
+# the OMP_NUM_THREADS env variable is ignored.
+
+
+if [ $OCOASISCOM != 5 ] ; then
+  export OMP_NUM_THREADS=1
+  couple 2> cpl.err || failflag=true &
+  export OMP_NUM_THREADS=$OCNPES_OC
+  export XLSMPOPTS="parthds=$OMP_NUM_THREADS:stack=10000000"
+  ocean 2> oce.err > oceout || failflag=true  &
+fi
+
+export OMP_NUM_THREADS=$OCNPES_IFS
+NPES=1
+
+run_parallel -F ifsMASTER_cp -v ecmwf -e $EXPVER > ifs.log 2> ifs.err || failflag=true
+[ $failflag = true ] || wait
+
+if [[ $failflag = true ]] ; then
+  banner "FC failed"
+  set +e
+    cat NODE.*
+    cat ifs.stat
+    cat ifs.disp
+    cat ifs.log
+    cat cplout
+    cat oceout
+    [ -f outlst ] && tail -100 outlst
+    cat *.err
+    pwd ; ls -l
+  set -e
+  exit 1
+else
+  set +x
+  echo '                *************************** '
+  echo '                                            '
+  echo '                 NORMAL END TO THE FORECAST '
+  echo '                                            '
+  echo '                *************************** '
+  set -x
+fi
+
+echo $WDIR
+ls -la $WDIR
+echo $ADIR
+ls -la $ADIR
+pwd
+ls -la .
+
+set +e
+cat NODE.001_01
+cat ifs.stat
+cat ifs.disp
+cat ifs.log
+cat cplout
+cat oceout
+[ -f outlst ] && tail -100 outlst
+cat *.err
+set -e
+
+#-----------------------------------------------------------------------
+#  Copy any ocean output files out of TMPDIR structure
+#-----------------------------------------------------------------------
+
+[ -f outlst ] && mv outlst $OCDATA/outlst$OCFCDIR.$BASETIME
+for file in *(HACC*|HOPE*|HOPF*) ; do
+  cp $file $WDIR/$file
+done
+
+if (( FCCHUNKTOT > 1 )) ; then
+  typeset -Z4 Days
+  Days=$((chunkstop / 24))
+  cp sstocean sstocean${Days}0000
+  for file in guarf surf srf tmrf sstocean ; do
+    cp $file${Days}0000 $WDIR/$file${Days}0000
+  done
+  cp rcf $ADIR/rcf
+  cp oasis_rcf $ADIR/oasis_rcf
+  cp ICMSH* $WDIR
+  cp ICMGG* $WDIR
+  mv $OCDATA/outlst$OCFCDIR.$BASETIME $OCDATA/outlst$OCFCDIR.$BASETIME.$FCCHUNK
+fi
+
+smsmeter step $chunkstop
+
+exit
+
+
+
+
+

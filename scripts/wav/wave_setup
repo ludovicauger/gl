@@ -1,5 +1,5 @@
 :
-#wave_setup    version:  20010731
+#wave_setup    version:  20030611
 set -exuv
 #======================================================================
 #                                                               
@@ -22,6 +22,7 @@ set -exuv
 #  Jean  Bidlot      ECMWF            August 1997
 #  Jean  Bidlot      ECMWF            November 1997
 #  Jean  Bidlot      ECMWF            February : use namelist 
+#  Saleh Abdalla     ECMWF            Nov 2001: LGUST & LADEN ADDED
 #                                                              
 #======================================================================
 
@@ -31,6 +32,14 @@ pwd
 #======================================================================
 #   1.  Define local variables
 #======================================================================
+
+LOCEAN=${LOCEAN:=false}
+
+if [[ $LOCEAN = true ]] ; then
+  if [[ $OCSUITE = "monthly" ]] ; then
+    WAMSTREAM=1095
+  fi
+fi
 
 xidw=$EXPVER
 
@@ -66,6 +75,8 @@ ln -s ${ADIR}/SSTDATA${BASETIME} sfctempin
 #   3.  Create WAMINPUT file for coupled run.
 #
 #======================================================================
+%include <wave_setgflag>
+typeset -fx wave_setgflag
 
 iassi=0
 idelpro=900
@@ -80,34 +91,47 @@ lwcou=T
 lfdbioout=T
 itest=0
 lnocdin=F
-laltcor=F
-xkappa2=0.07
-laltlrgr=F
-hscoefcor=1
-hsconscor=0
 l4vtype=F
 lfrstfld=F
 laltas=F
+lsarinv=F
 lsaras=F
-ncall=1
 storage_path=$WDIR
 
-if [ $FSFAMILY = "/assim" ] || [ $FSFAMILY ="/control" ] ; then
+# Flags for Gustiness and Air Density
+lgust=T
+laden=T
+
+# number of chunks for the grid point index or number of threads if openMP
+nwam_blks=32
+
+# model decomposition
+ll1d=T
+
+
+param=${WAMFCPARAM}
+typeset -i iflg
+iflg=0
+set +x
+for ldum in $(wave_setgflag $param)
+do
+  ((iflg=iflg+1))
+  gflag[iflg]=$ldum
+done
+set -x
+
+if [[ $FSFAMILY = @("/assim"|"/control") ]] ; then
   nsysnb=$OCSYSTEM
   nmetnb=$OCMETHOD
   typeset -Z3 nensfnb=$OCFCPERT
-  gflag_fc="F"
-  gflag_an="F"
+  if [[ $OCFCPERT -eq 0 && $OCEPS = "yes" ]] ; then
+   typeset -Z3 ntotens=1
+  else
+   typeset -Z3 ntotens=0
+  fi
 else
   nsysnb=-1
   nmetnb=-1
-  if [[ $CLASS = od ]] ; then
-    gflag_fc="T"
-    gflag_an="T"
-  else
-    gflag_fc="T"
-    gflag_an="F"
-  fi
 fi
 
 manncep=0
@@ -116,6 +140,10 @@ mandwd=0
 manukm=0
 inimacons=0
 nlocgrb=1
+oc_stream=${OC_STREAM:=none}
+if [[ $oc_stream = 'seas' || $oc_stream = 'mofc' ]] ; then
+  nlocgrb=15
+fi
 if [[ "$STREAM" = "MAED" || "$STREAM" = "MAWV" ]] ; then
   manncep=$MANNCEP
   manmfr=$MANMFR
@@ -130,7 +158,7 @@ fi
 #
 
 idelres=6
-if [[ $CLASS = od ]] ; then
+if [[ $CLASS = od && $STREAM != SEAS && $STREAM != MOFC ]] ; then
   cdates=$(newdate $BASETIME 120)
   cdates=${cdates}00
   irest=1
@@ -162,7 +190,7 @@ cat > ${ADIR}/WAMINPUT_CPLD_${nensfnb} <<EOF
 EOF
 
 chmod g+w ${ADIR}/WAMINPUT_CPLD_${nensfnb} || true
-chgrp ifs_users ${ADIR}/WAMINPUT_CPLD_${nensfnb} || true
+chgrp ifs ${ADIR}/WAMINPUT_CPLD_${nensfnb} || true
 
 ln -s  ${ADIR}/WAMINPUT_CPLD_${nensfnb} fort.26
 
@@ -189,10 +217,12 @@ ln -s $DATA/$WAMRESOL/ubufglou fort.31
 #======================================================================
 
 ln -s ${WDIR}/SGS${BASETIME} specwavein
-ln -s $ADIR/CD${BASETIME} cdwavein
+ln -s ${ADIR}/CD${BASETIME} cdwavein
+
 if [[ -r $ADIR/UWAVE${BASETIME} ]] ; then
   ln -s $ADIR/UWAVE${BASETIME} uwavein
 fi
+
 ln -s $ADIR/WIND${BASETIME} sfcwindin
 
 #======================================================================

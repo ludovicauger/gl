@@ -1,7 +1,7 @@
 SUBROUTINE SUOAF
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMANCS  , ONLY : NMDI
@@ -51,21 +51,27 @@ USE YOMCT0   , ONLY : LCANARI
 
 !     MODIFICATIONS.
 !     --------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !        ORIGINAL: 95-09-15
 
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
-
-
 
 !*    ------------------------------------------------------------------
 
 !*          1.    SETUP CMA FILE FORMAT IN INCREMENTAL MODE
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "sucma.intfb.h"
+#include "sucmoctp.intfb.h"
+#include "sucodes.intfb.h"
+#include "suevents.intfb.h"
+#include "sufltxt.intfb.h"
+IF (LHOOK) CALL DR_HOOK('SUOAF',0,ZHOOK_HANDLE)
 CALL SUCMOCTP(NULOUT)
 !      LINCREM = .TRUE.
 CALL SUCMA(LINCREM,LCANARI,NMDI)
@@ -90,5 +96,5 @@ CALL SUFLTXT(NULOUT)
 
 !*    ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUOAF',1,ZHOOK_HANDLE)
 END SUBROUTINE SUOAF

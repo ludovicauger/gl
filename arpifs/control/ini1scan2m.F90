@@ -34,54 +34,46 @@ SUBROUTINE INI1SCAN2M(CDCONF,KCONF,LDDERR,LD2D,LDVFP,LDHFP,LDJGNR)
 !     --------------
 !        Original - 97-05-05
 !        R. El Khatib 00-07-31 Reorganize fullpos conf(5:5)
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KCONF
-
-!     DUMMY LOGICAL SCALARS
-LOGICAL LD2D
-LOGICAL LDDERR
-LOGICAL LDHFP
-LOGICAL LDJGNR
-LOGICAL LDVFP
-
-
-
-CHARACTER*9 CDCONF
+CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF 
+INTEGER(KIND=JPIM)               :: KCONF ! Argument NOT used
+LOGICAL           ,INTENT(OUT)   :: LDDERR 
+LOGICAL           ,INTENT(OUT)   :: LD2D 
+LOGICAL           ,INTENT(OUT)   :: LDVFP 
+LOGICAL           ,INTENT(OUT)   :: LDHFP 
+LOGICAL           ,INTENT(OUT)   :: LDJGNR 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 !*       1.1 INITIAL SETUP
 
-
-
+IF (LHOOK) CALL DR_HOOK('INI1SCAN2M',0,ZHOOK_HANDLE)
 LDDERR = CDCONF(3:3) /= 'B' .AND. CDCONF(3:3) /= 'D' .AND.&
-         &CDCONF(3:3) /= 'P' .AND. CDCONF(3:3) /= '1'
+ & CDCONF(3:3) /= 'P' .AND. CDCONF(3:3) /= '1'  
 
 LD2D = KCONF/100 == 2 .OR. KCONF/10 == 42 .OR. KCONF/10 == 52
 
 LDVFP =  (CDCONF(5:5) == 'B').OR.(CDCONF(5:5) == 'H')&
-     &.OR.(CDCONF(5:5) == 'V').OR.(CDCONF(5:5) == 'T')&
-     &.OR.(CDCONF(5:5) == 'S').OR.(CDCONF(5:5) == 'M')&
-     &.OR.(CDCONF(5:5) == 'Z').OR.(CDCONF(5:5) == 'E')
+ & .OR.(CDCONF(5:5) == 'V').OR.(CDCONF(5:5) == 'T')&
+ & .OR.(CDCONF(5:5) == 'S').OR.(CDCONF(5:5) == 'M')&
+ & .OR.(CDCONF(5:5) == 'Z').OR.(CDCONF(5:5) == 'E')  
 
 LDHFP =  (CDCONF(5:5) == 'A').OR.(CDCONF(5:5) == 'I').OR.(CDCONF(5:5) == 'G')&
-    &.OR.(CDCONF(5:5) == 'P').OR.(CDCONF(5:5) == 'C').OR.(CDCONF(5:5) == 'X')
+ & .OR.(CDCONF(5:5) == 'P').OR.(CDCONF(5:5) == 'C').OR.(CDCONF(5:5) == 'X')  
 
 LDJGNR = CDCONF(6:6) == 'A' .OR. CDCONF(6:6) == 'B' .OR.&
-         &CDCONF(6:6) == 'G' .OR. CDCONF(6:6) == 'H' .OR.&
-         &CDCONF(6:6) == 'M' .OR. CDCONF(6:6) == 'N' .OR.&
-         &CDCONF(6:6) == 'S' .OR.&
-         &CDCONF(6:6) == 'W' .OR. CDCONF(6:6) == 'X' .OR.&
-         &CDCONF(6:6) == 'Y' .OR. CDCONF(6:6) == 'Z'
+ & CDCONF(6:6) == 'G' .OR. CDCONF(6:6) == 'H' .OR.&
+ & CDCONF(6:6) == 'M' .OR. CDCONF(6:6) == 'N' .OR.&
+ & CDCONF(6:6) == 'S' .OR.&
+ & CDCONF(6:6) == 'W' .OR. CDCONF(6:6) == 'X' .OR.&
+ & CDCONF(6:6) == 'Y' .OR. CDCONF(6:6) == 'Z'  
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('INI1SCAN2M',1,ZHOOK_HANDLE)
 END SUBROUTINE INI1SCAN2M
-
-
 

@@ -46,42 +46,41 @@ subroutine sumpini(kulnam)
 !        Modified 02-05-21 by Y.Tremolet: Added MPI groups
 !        Modified 03-01-23 by R. El Khatib : Fix for LMPOFF
 !        Modified 03-01-03 by J.Hague: Added MASS VF Option (N_VMASS)
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARDIM   , ONLY : JPNULNAM
 USE YOMOP    , ONLY : CFPATH      !cvj otherwise ca chie dans namct0
-USE YOMCT0   , ONLY : JPNPST,NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,&
-            &NSDITS   ,NDHFGTS  ,NDHFZTS  ,NDHFDTS  ,NDHPTS   ,&
-            &NMASSCONS,CNMEXP   ,CFPNCF   ,CFCLASS  ,CTYPE    ,&
-            &CNPPATH  ,CFDIRLST ,CNDISPP  ,NCONF    ,&
-            &NCYCLE   ,NSTART   ,&
-            &NSTOP    ,N2DINI   ,NSPPR    ,&
-            &NFRPOS   ,NFRISP   ,NFRHIS   ,N3DINI   ,NFRGDI   ,&
-            &NFRSDI   ,NCNTVAR  ,NFRDHFG  ,NFRDHFZ  ,NFRDHFD  ,&
-            &NFRDHP   ,NFRCO    ,NOPGMR   ,NPROC    ,&
-            &NOUTPUT  ,NPRINTLEV,NFRMASSCON,&
-            &NPRGPNS  ,NPRGPEW  ,NPRTRW   ,&
-            &NPRTRNS  ,NPRTRV   ,NPRTRM   ,NPRTRN   ,&
-            &LGRBOP   ,&
-            &LARPEGEF ,LSMSSIG  ,&
-            &LSLAG    ,LAPRXPK  ,&
-            &LTWOTL   ,LFDBOP   ,LFPOS    ,&
-            &LOPDIS   ,LREGETA  ,LSPRT    ,LNHDYN   ,&
-            &LCANARI  ,LOLDPP   ,&
-            &LGUESS   ,LOBS     ,LOBSC1   ,LOBSREF  ,&
-            &LSIMOB   ,LELAM    ,LFULLIMP ,&
-            &LRPLANE  ,LFBDAP   ,LSIDG    ,&
-            &LMPOFF   ,&
-            &LBACKG   ,LMINIM   ,LSCREEN  ,&
-            &LREFOUT  ,LRUBC    ,&
-            &LRFRIC   ,LMPDIAG  ,LALLOPR  ,&
-            &LSITRIC  ,LNOBGON  ,&
-            &LREFGEN  ,LRETCFOU ,LWRTCFOU ,LRFOUTCNORM,LRGPTCNORM,&
-            &LVERCOR  ,LVSLWBC  ,LPC_OLD  ,LPC_NOTR ,&
-            &LPC_NESC ,LPC_XIDT ,LPC_FULL,&
-            &LTENC    ,LALLTC   ,RTENC
+USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,&
+ & NSDITS   ,NDHFGTS  ,NDHFZTS  ,NDHFDTS  ,NDHPTS   ,&
+ & NMASSCONS,CNMEXP   ,CFCLASS  ,CTYPE    ,&
+ & CNPPATH  ,CFDIRLST ,NCONF    ,&
+ & NSTOP    ,N2DINI   ,NSPPR    ,&
+ & NFRPOS   ,NFRISP   ,NFRHIS   ,N3DINI   ,NFRGDI   ,&
+ & NFRSDI   ,NCNTVAR  ,NFRDHFG  ,NFRDHFZ  ,NFRDHFD  ,&
+ & NFRDHP   ,NFRCO    ,NOPGMR   ,NPROC    ,&
+ & NOUTPUT  ,NPRINTLEV,NFRMASSCON,&
+ & NPRGPNS  ,NPRGPEW  ,NPRTRW   ,&
+ & NPRTRNS  ,NPRTRV   ,NPRTRM   ,NPRTRN   ,&
+ & LGRBOP   ,&
+ & LARPEGEF ,LSMSSIG  ,&
+ & LSLAG    ,LAPRXPK  ,&
+ & LTWOTL   ,LFDBOP   ,LFPOS    ,LREGETA  ,LSPRT    ,LNHDYN   ,LOLDPP   ,&
+ & LGUESS   ,LOBS     ,LOBSC1   ,&
+ & LSIMOB   ,LELAM    ,LFULLIMP ,&
+ & LRPLANE  ,LFBDAP   ,LSIDG    ,&
+ & LMPOFF   ,&
+ & LBACKG   ,LSCREEN  ,&
+ & LREFOUT  ,LRUBC    ,&
+ & LRFRIC   ,LMPDIAG  ,LALLOPR  ,&
+ & LSITRIC  ,LNOBGON  ,&
+ & LREFGEN  ,LRETCFOU ,LWRTCFOU ,LRFOUTCNORM,LRGPTCNORM,&
+ & LVERCOR  ,LVSLWBC  ,LPC_OLD  ,LPC_NOTR ,&
+ & LPC_NESC ,LPC_XIDT ,LPC_FULL,&
+ & LTENC    ,LALLTC   ,RTENC  
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMIOPNH , ONLY : LTRAJNH
 USE YOMMP    , ONLY : MYPROC   ,NPRCIDS, MP_TYPE ,MBX_SIZE, LIMP, LIMP_NOOLAP
@@ -99,20 +98,24 @@ USE MPL_MODULE
 
 IMPLICIT NONE
 
-! * DUMMY INTEGER SCALARS:
-INTEGER_M :: kulnam
-
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: IDV_CHUNK_SIZE, isqr, ja, ib
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KULNAM 
+INTEGER(KIND=JPIM) :: IDV_CHUNK_SIZE, isqr, ja, ib
 ! - the following ones are normally in different modules.
 !   (why not "use" the corresponding module???)
-INTEGER_M :: NPROCA,NPROCB,NTRACE_STATS
-INTEGER_M :: NSTATS_MEM
+INTEGER(KIND=JPIM) :: NPROCA,NPROCB,NTRACE_STATS
+INTEGER(KIND=JPIM) :: NSTATS_MEM
 LOGICAL   :: LSTATS_MEM,LSTATS_ALLOC
 
-! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LSTATS,LSTATSCPU,LSYNCSTATS,LDETAILED_STATS,LTRACE_STATS
 LOGICAL :: LSTATS_OMP, LSTATS_COMMS
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "gstats_label_ifs.intfb.h"
+#include "posnam.intfb.h"
+#include "su0dminit.intfb.h"
+#include "sualmp0.intfb.h"
+#include "sutag.intfb.h"
 
 #include "nampar0.h"
 #include "namct0.h"
@@ -120,6 +123,7 @@ LOGICAL :: LSTATS_OMP, LSTATS_COMMS
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUMPINI',0,ZHOOK_HANDLE)
 kulnam = jpnulnam
 !     Open kulnam before going parallel for the benifit of the VPP
 OPEN(KULNAM,ACTION="READ")
@@ -171,7 +175,7 @@ read(kulnam,nam_distributed_vectors)
 
 if (nproca > 0.and.nprocb > 0) then
   if (nproc > 0.and.nproca*nprocb /= nproc) call abor1(&
-   &'sumpini: inconsistency between nproca, nprocb, and nproc')
+   & 'sumpini: inconsistency between nproca, nprocb, and nproc')  
   nproc=nproca*nprocb
   nprgpns=nproca
   nprgpew=nprocb
@@ -179,8 +183,8 @@ else
   if (nprgpns > 0.and.nprgpew > 0) then
     
     if (nproc > 0.and.nprgpns*nprgpew /= nproc) call abor1(&
-     &'sumpini: inconsistency between nprgpns, nprgpew, and &
-     &nproc')
+     & 'sumpini: inconsistency between nprgpns, nprgpew, and &
+     & nproc')  
     nproc=nprgpns*nprgpew
 
   else
@@ -202,7 +206,6 @@ endif
 
 if ( nproc > 1 ) lmpoff=.false.
 
-
 !    init mpl lib according to mp switch
 ! I don't know why we have to close and re-open KULNAM but it fails
 ! otherwise on the vpp5000 /MH
@@ -212,12 +215,11 @@ IF (.NOT.LMPOFF) THEN
 ENDIF
 OPEN(KULNAM,ACTION="READ")
 
-
 !    define dependent processor numbers if necessary
 
 if(nprtrw > 0) then
   if (nproc > 0.and.nprtrw*nprtrv /= nproc) call abor1(&
-   &'sumpini: inconsistency between nprtrw, nprtrv, and nproc')
+   & 'sumpini: inconsistency between nprtrw, nprtrv, and nproc')  
 else
   if(lopt_scalar) then
     isqr=int(sqrt(real(nproc,JPRB)))
@@ -255,18 +257,17 @@ if (.not.lmpoff) then
   call mpl_buffer_method(kmp_type=mp_type,kmbx_size=mbx_size,KPROCIDS=NPRCIDS)
 endif
 
-
 call sutag
 
 call gstats_setup(nproc,myproc,nprcids,&
-&lstats,lstatscpu,lsyncstats,ldetailed_stats,&
-&lstats_omp,lstats_comms,lstats_mem,nstats_mem,lstats_alloc,&
-&ltrace_stats,ntrace_stats)
+ & lstats,lstatscpu,lsyncstats,ldetailed_stats,&
+ & lstats_omp,lstats_comms,lstats_mem,nstats_mem,lstats_alloc,&
+ & ltrace_stats,ntrace_stats)  
 call gstats_psut
 call gstats_label_ifs
 
 call setup_distvec(nproc,myproc,mintet,mrealt,&
-    &mt_distributed_vector,idv_chunk_size,nprcids)
+ & mt_distributed_vector,idv_chunk_size,nprcids)  
 
-return
+IF (LHOOK) CALL DR_HOOK('SUMPINI',1,ZHOOK_HANDLE)
 end

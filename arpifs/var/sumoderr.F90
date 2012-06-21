@@ -3,17 +3,19 @@ SUBROUTINE SUMODERR
 !     Purpose.
 !     --------
 !       Initialise control of model error term in 4D-Var
-!
+
 !     Author.
 !     -------
 !       Yannick Tremolet
-!
+
 !     Modifications.
 !     --------------
 !       Original : 03-01-17
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 ! ---------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0, ONLY: LIFSMIN
 USE YOMCVA, ONLY: NVA3SP, NVA3GP, NVA3D, NVA2D
@@ -28,6 +30,8 @@ IMPLICIT NONE
 
 ! ---------------------------------------------------------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SUMODERR',0,ZHOOK_HANDLE)
 CALL ALLOCATE_SPEC(SPMODERR,NSERR,NSERR,NVA3SP,NVA2D,NVA1D,NGRBSP3,NGRBSP2)
 WRITE(NULOUT,*)'SPMODERR allocated, SIZE=',SPMODERR%nspsizel
 WRITE(NULOUT,*)'SPMODERR fields:',SPMODERR%ngrib3,SPMODERR%ngrib2
@@ -42,5 +46,5 @@ IF (LIFSMIN) THEN
   ALLOCATE(ERRMMN3D(SPMODERR%NFLEVL,NVA3D))
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUMODERR',1,ZHOOK_HANDLE)
 END SUBROUTINE SUMODERR

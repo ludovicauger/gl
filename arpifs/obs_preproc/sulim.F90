@@ -24,41 +24,39 @@ SUBROUTINE SULIM
 !**   EXTERNALS
 !     ---------
 
-
 !**   MODIFICATIONS
 !     -------------
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLIM   , ONLY : NLAT90   ,NLAT20   ,NCENYEAL ,NSTBSID1 ,&
-            &NSTBSID2 ,NSTBSID3 ,NSTBSID4 ,NSTBSID5 ,NFLLIMOP ,&
-            &NSYCCHA  ,RLAT90   ,RLAT20   ,RLON360  ,RLON0    ,&
-            &RCONLIM  ,RP700    ,RP250    ,RERRPP   ,RPPADJ   ,&
-            &RPPLMT   ,RPPDIF   ,RRHLIM   ,RRHTLIM
+ & NSTBSID2 ,NSTBSID3 ,NSTBSID4 ,NSTBSID5 ,NFLLIMOP ,&
+ & NSYCCHA  ,RLAT90   ,RLAT20   ,RLON360  ,RLON0    ,&
+ & RCONLIM  ,RP700    ,RP250    ,RERRPP   ,RPPADJ   ,&
+ & RPPLMT   ,RPPDIF   ,RRHLIM   ,RRHTLIM  
 USE YOMLUN   , ONLY : NULOUT
-
 
 !*       1.       NUMERICAL LIMITS
 !                 ----------------
 
-
 !*          1.1   LAT./LON. LIMITS
 
-
 IMPLICIT NONE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SULIM',0,ZHOOK_HANDLE)
 NLAT90 = 9000
 RLAT90 =   90._JPRB
 NLAT20 = 2000
 RLAT20 =   20._JPRB
 RLON360=  360._JPRB
-RLON0  =    _ZERO_
+RLON0  =    0.0_JPRB
 
 !*          1.2   CONVERGENCE LIMIT
 
-RCONLIM=_ONE_
+RCONLIM=1.0_JPRB
 
 !*          1.3   TIME LIMITS
 
@@ -109,5 +107,5 @@ WRITE(NULOUT,'(''0NUMERICAL LIMITS SETUP'')')
 !        3.       RETURN
 !                 ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SULIM',1,ZHOOK_HANDLE)
 END SUBROUTINE SULIM

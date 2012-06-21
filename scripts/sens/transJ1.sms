@@ -1,0 +1,341 @@
+%manual
+  Permute the initial conditions for forecasts based on the
+  diagnostic functions J1 and J5 and write the initial
+  upper-air file for the sensitivity forecast.
+
+  Origin: ~dim/public/transf_j1_s03_final
+
+DEPENDS ON
+  J1, J5:  The adjoint diagnostic funtions 
+
+CONSOLE
+  This script is only in the test version of suite "sens"
+
+METAPS
+  Under construction
+
+  Leave it with me...
+
+  NOTICE: This task uses the name of the task for decision making
+          (but not suite/family)
+%end
+%include <qsub.h>
+# QSUB -lT 1000
+# QSUB -lM 2000Mb
+# QSUB -lV 100Mb
+# QSUB -ls 800Mb
+# QSUB -lPv 4
+
+%include <step1.h>
+
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <tmpdir.h>
+
+#==========================================================================
+
+date=$(substring $BASETIME 3 8)
+hour=$(substring $BASETIME 9 10)
+task=`echo $TASK | cut -c6-7`
+
+#==========================================================================
+#  We link the absolute only in the first experiment and only if it is
+#  not already there
+#==========================================================================
+
+cat > transf.f90 << EOF
+program transf
+
+!   Read the sensitivity data and add it as perturbation to the analysis
+!
+!    2/10/96 E.Klinker - write original
+!    7/01/98 E.Klinker - modified for T159
+!   16/11/99 F.Bouttier - generalize and clean up
+
+real zz(2);
+integer ii(2),nrealen,nintlen,jbpw;
+real, allocatable :: zpert(:,:),zp(:),zpm(:) ! storage for perturbation fields
+integer, allocatable :: tagpert(:)      ! pert field tag param*1000+lev
+
+! grib arrays
+integer isec0(2),isec1(512),isec2(512),isec3(2),isec4(512)
+real    zsec2(512),zsec3(2)
+real, allocatable :: zsec4(:)              ! storage for GRIB data
+integer, allocatable :: ibuf(:)            ! storage for PB I/O
+logical lsellev,lselpar
+
+!  1. Initialize parameters
+
+integer listparam(10),minlev,maxlev  ! field selectors: param codes, min/max lev
+integer truncg,truncm                ! truncation of gradient perturb and model
+
+namelist /choice/listparam,minlev,maxlev,factor,truncg,truncm
+
+listparam(:)=9999 ; minlev=9999 ; maxlev=-9999 ; factor=1.
+truncg=0 ; truncm=0
+read(5,choice)
+print*,' minlev=',minlev,' maxlev=',maxlev,' factor=',factor
+print*,' listparam=',(listparam(jj),jj=1,size(listparam))
+print*,' truncation of perturbation:',truncg
+print*,' truncation of model:',truncm
+! count the number of parameters
+nbpar=0
+do jj=1,size(listparam)
+  if (listparam(jj)/=9999) nbpar=nbpar+1
+enddo
+print*,' number of requested parameters:',nbpar
+print*,' number of requested levels:',maxlev-minlev+1
+nspecg=(truncg+1)*(truncg+2)
+nspecm=(truncm+1)*(truncm+2)
+
+!  2. Allocate arrays
+
+zz(:) = 1.0
+ii(:) = 1
+nintlen = n_precision(ii)
+jbpw=nintlen
+nrealen = n_precision(zz)
+
+print*,'nintlen=',nintlen,' nrealen=',nrealen
+
+print*,'nspecg=',nspecg,' nspecm=',nspecm,' nbpert=',nbpert
+allocate(zsec4(max(nspecm,nspecg)*jbpw*10))       ! gribex like it big
+print*,'allocation: zsec4 shape=',shape(zsec4)
+allocate(ibuf(max(nspecm,nspecg)*jbpw))        ! gribex likes it big
+print*,'allocation: ibuf shape=',shape(ibuf)
+nbpert=nbpar*max(1,maxlev-minlev+1)         ! max storage of perturbation fields
+allocate(zpert(nbpert,nspecg))
+print*,'allocation: zpert shape=',shape(zpert)
+allocate(zp(nspecg),zpm(nspecm))
+allocate(tagpert(nbpert))
+
+!  3. Open grib files
+
+call pbopen(kun1,'perturb','r',iret)
+if(iret/=0) call abor1('error pbopen perturb')
+call pbopen(kun2,'stateref','r',iret)
+if(iret/=0) call abor1('error pbopen stateref') 
+call pbopen(kun3,'statepert','w',iret)
+if(iret/=0) call abor1('error pbopen statepert')
+
+! -----------------------------------------------------------------------
+!  4.  Read and store perturbation fields 
+!         In order to match perturb with model fields, the perturb fields
+!         Are stored in a hash-table. Each field is identified by (par,lev)
+!         from which an integer hashcode in (1..nbpert) is generated
+!         the field is stored at or shortly after that integer at
+!         index i such that tagpert(i)=par*1000+lev
+
+tagpert(:)=0                        ! initialize index hash-table to empty
+loop_rdpert : do
+  call pbgrib(kun1,ibuf,size(ibuf)*jbpw,inbyt,iret)
+  if (iret==-1) exit loop_rdpert
+  if (iret==-3) call abor1('error pbgrib rdpert, need a bigger buf array')
+  if (iret/=0) call abor1('error pbgrib rdpert')
+  call gribex(isec0,isec1,isec2,zsec2,isec3,zsec3,isec4,zsec4, &
+                   size(zsec4),ibuf,size(ibuf),inbw,'D',iret)
+  if(iret/=0) call abor1('error gribex decoding on perturbation')
+  ipar=isec1(6)
+  ilev=isec1(8)
+  itag=ipar*1000+ilev
+  ihash=1+mod(ipar*ilev,nbpert)
+  print*,'read perturbation par=',ipar,' lev=',ilev,' tag=',itag,' hash=',ihash
+
+  ! check whether param should be changed
+  lsellev=.false.
+  if ((ilev>=minlev).and.(ilev<=maxlev)) lsellev=.true.
+  lselpar=.false.
+  do jj=1,size(listparam(:))
+    if (listparam(jj)==ipar) lselpar=.true.
+  enddo
+  if (lsellev.and.lselpar) then
+
+    ! store field into hash-table
+    idx=ihash
+    loop_store : do
+      if (tagpert(idx)==0) then    ! empty slot, put field there
+        print*,'storing field at index=',idx,' offset=',mod(idx-ihash+1,nbpert)
+        zpert(idx,1:nspecg)=zsec4(1:nspecg)
+        tagpert(idx)=itag
+        exit loop_store
+      else
+        idx=1+mod(idx,nbpert)
+        if (idx==ihash) call abor1('error, overloaded hash-table.')
+      endif
+    enddo loop_store
+  endif
+enddo loop_rdpert
+
+!--------------------------------------------------------------------
+!   5. Read and modify model fields
+!         Each field is decoded. If applicable, it is reencoded
+!         after adding the scaled perturbation at suitable resolution.
+
+loop_rdstate : do
+  call pbgrib(kun2,ibuf,size(ibuf)*jbpw,inbyt,iret)
+  if (iret==-1) exit loop_rdstate
+  if (iret==-3) call abor1('error pbgrib rdstate, need a bigger buf array')
+  if (iret/=0) call abor1('error pbgrib rdstatepert')
+  call gribex(isec0,isec1,isec2,zsec2,isec3,zsec3,isec4,zsec4, &
+               size(zsec4),ibuf,size(ibuf),inbw,'D',iret)
+  if(iret/=0) call abor1('error gribex decoding on state')
+  ipar=isec1(6)
+  ilev=isec1(8)
+  itag=ipar*1000+ilev
+  ihash=1+mod(ipar*ilev,nbpert)
+  print*,'read state par=',ipar,' lev=',ilev,' tag=',itag,' hash=',ihash
+
+  ! check whether param should be changed
+  lsellev=.false.
+  if ((ilev>=minlev).and.(ilev<=maxlev)) lsellev=.true.
+  lselpar=.false.
+  do jj=1,size(listparam(:))
+    if (listparam(jj)==ipar) lselpar=.true.
+  enddo
+  if (lsellev.and.lselpar) then
+
+    ! retrieve field from hash-table
+    idx=ihash
+    loop_find : do
+      if (tagpert(idx)==itag) then      ! found ok
+        print*,'found field at index=',idx,' offset=',mod(idx-ihash+1,nbpert)
+        zp(1:nspecg)=zpert(idx,1:nspecg)
+        exit loop_find
+      else                              ! keep looking
+        idx=1+mod(idx,nbpert)
+        if (idx==ihash) call abor1('error, field not found in hash-table.')
+      endif
+    enddo loop_find
+    print*,' this field is modified'
+    ! increase resolution of spectral perturbation
+    call increase(zp,zpm,nspecg,nspecm,truncg,truncm)
+    ! add it to reference state
+    zsec4(1:nspecm)=zsec4(1:nspecm)+factor*zpm(1:nspecm)
+  else
+    print*,' field not modified lsellev=',lsellev,' lselpar=',lselpar
+  endif
+
+  ! reencode and rewrite
+  call gribex(isec0,isec1,isec2,zsec2,isec3,zsec3,isec4,zsec4, &
+              size(zsec4),ibuf,size(ibuf),inbw,'C',iret)
+  print*,' Encoded ',inbw,' words of grib product'
+  if(iret/=0) print*,'gribex exit code=',iret
+  if(iret/=0) call abor1('error gribex reencoding on perturbed state')
+  call pbwrite(kun3,ibuf,inbw*jbpw,iret)
+  if (iret==-1) call abor1('error pbwrite, iret=-1')
+  print*,iret,' bytes written on output file.'
+enddo loop_rdstate
+call pbclose(kun1,iret) ; if (iret/=0) call abor1('error pbclose kun1')
+call pbclose(kun2,iret) ; if (iret/=0) call abor1('error pbclose kun2')
+call pbclose(kun3,iret) ; if (iret/=0) call abor1('error pbclose kun3')
+stop
+end
+!---------------------------------------------------------------  
+subroutine increase(fin,fout,idimin,idimout,truncin,truncout)
+!
+!   cast low-res array into hi-res array in spectral space
+!   this routine is unreadable, so I won't clean it. [FB]
+!
+integer, intent(in) :: truncin,truncout,idimin,idimout
+real, intent(in) :: fin(idimin)
+real, intent(out) :: fout(idimout)
+io=0
+ii=0
+do j=1,truncout+1
+  jpo=truncout-j+2
+  jpi=truncin-j+2
+  if (jpi>=1) then
+    do i=1,jpi
+      io=io+1
+      ii=ii+1
+      fout(io)=fin(ii)
+      io=io+1
+      ii=ii+1
+      fout(io)=fin(ii)
+    enddo
+    jpm=jpi+1
+  else
+    jpm=1
+  endif
+  do k=jpm,jpo
+    io=io+1
+    fout(io)=0.
+    io=io+1
+    fout(io)=0.
+  enddo
+enddo
+return
+end
+!-----------------------------------------
+subroutine abor1(cdmess)
+character(len=*) :: cdmess
+print*,cdmess
+call abort
+end
+EOF
+
+if [[ $ARCH = @(ibm_power4|rs6000) ]] ; then
+  if [[ $ARCH = ibm_power4 ]] ; then
+    LDRFLG="-q64 -bbigtoc -bmaxstack:0x800000000"
+    ccflags="-qautodbl=dbl4 -qsuffix=cpp=f90 -qextname -q64=largetype -qarch=pwr4 -g -O3 -qstrict -qsource -NS32648"
+  else
+    LDRFLG="-bmaxdata:0x70000000 -qsmp=noauto"
+    ccflags="-qautodbl=dbl4 -qsuffix=cpp=f90 -qextname -q64=largetype -qarch=pwr3 -g -O3 -qstrict -qsource -NS32648"
+  fi
+  $LD $LDRFLG $ccflags -o $BINS/transf transf.f90 -L$LIBS -lemos -lec 
+fi
+
+chmod 750 $BINS/transf
+
+#=========================================================================
+#  Link files
+#==========================================================================
+
+typeset -Z2 niter=$SENSITER
+
+ln -s $WDIR/ICMSH${EXPVER}INIT     stateref_noQ      # input
+ln -s $WDIR/MIs${niter}$task       perturb           # input
+ln -s $WDIR/shfc$task              statepert         # output
+
+if [[ $GTYPE = l* ]] ; then
+  lflag="-l"
+else
+  lflag=""
+fi
+
+gptosp -g $WDIR/ICMGG${EXPVER}INIUA -S stateref_Q $lflag -f 133 >gptosp_out
+2>&1 || {
+      cat gptosp_out
+      exit 1
+    }
+
+rm -f gptosp_out
+cat stateref_noQ stateref_Q > stateref
+rm -f stateref_Q
+
+#==========================================================================
+#  upper-air:
+#
+#    J1:       shJ1       = shan+0000 +     MIs03J1  
+#    J5:       shJ5       = shan+0000 + 3 x MIs03J5
+#==========================================================================
+
+factor=1.0
+
+$BINS/transf << EOF
+  &choice
+      minlev=1,
+      maxlev=$LEVELS,
+      listparam(1)=130,133,138,152,155,
+      factor=$factor,
+      truncg=$SENSADJRES,
+      truncm=$SENSFCRES,
+    /
+EOF
+
+%include <endt.h>
+%include <step2.h>

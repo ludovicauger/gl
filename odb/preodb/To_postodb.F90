@@ -1,6 +1,6 @@
 program to_postodb
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 use odb_module
 use body_module
@@ -10,30 +10,30 @@ implicit none
 type grp_t
   character(len=10) :: dbase
   character(len=8) :: name
-  INTEGER_M :: obstype, codetype, sensor
-  INTEGER_M :: grid_type
-  REAL_B    :: zlatinc, zloninc
-  INTEGER_M :: nvars
+  INTEGER(KIND=JPIM) :: obstype, codetype, sensor
+  INTEGER(KIND=JPIM) :: grid_type
+  REAL(KIND=JPRB)    :: zlatinc, zloninc
+  INTEGER(KIND=JPIM) :: nvars
   character(len=8), pointer :: varname(:,:)
   character(len=32) :: views_in(3)
   character(len=32) :: views_out(3)
-  INTEGER_M :: nplev
-  INTEGER_M, pointer :: plev(:)
+  INTEGER(KIND=JPIM) :: nplev
+  INTEGER(KIND=JPIM), pointer :: plev(:)
 end type grp_t
 
 type(grp_t) :: grp
 character(len=8) :: grpname
 
-REAL_B :: zlatinc, zloninc
+REAL(KIND=JPRB) :: zlatinc, zloninc
 
-INTEGER_M :: j, jp, npools_in, npools_out, hin, hout, rc
-INTEGER_M :: utc, numargs
+INTEGER(KIND=JPIM) :: j, jp, npools_in, npools_out, hin, hout, rc
+INTEGER(KIND=JPIM) :: utc, numargs
 character(len=10) :: dbname_in, dbname_out
 character(len=10) :: dbstatus_in, dbstatus_out
 logical :: all_in_onego
-INTEGER_M :: grid_type
+INTEGER(KIND=JPIM) :: grid_type
 character(len=256) :: arg
-INTEGER_M iargc
+INTEGER(KIND=JPIM) iargc
 
 numargs = iargc()
 

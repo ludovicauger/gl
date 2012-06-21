@@ -1,4 +1,4 @@
-SUBROUTINE GETMINI (PVAZX, CDFILE)
+SUBROUTINE GETMINI (YDVAZX, CDFILE)
 
 !***  *GETMINI* get starting point of minimisation.
 
@@ -11,7 +11,7 @@ SUBROUTINE GETMINI (PVAZX, CDFILE)
 
 !        Explicit arguments :
 !        --------------------
-!        PVAZX  : control variable
+!        YDVAZX  : control variable
 !        CDFILE : file name (optional)
 !        KDIM   : dimension of vector to be read (optional)
 
@@ -45,11 +45,13 @@ SUBROUTINE GETMINI (PVAZX, CDFILE)
 !        Modified 98-01-10 by M.Hamrud  : Minimisation parallelized
 !        Modified 00-08-09 by Y.Tremolet: Cleaning
 !        Modified 01-02-07 by M.Fisher  : Combine GETMINC and GETMINI
-!        Modified 01-02-12 by M.Fisher  : Arguments PVAZX, CDFILE and KDIM
+!        Modified 01-02-12 by M.Fisher  : Arguments YDVAZX, CDFILE and KDIM
 !        Modified 02-08-06 by Y.Tremolet: Use control_vectors, KDIM from file.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0 , ONLY: NCONF    ,NSTART   ,NPROC
 USE YOMNMIA, ONLY: NITNMI   ,LNMIRQ
@@ -57,7 +59,6 @@ USE YOMVAR , ONLY: NUPTRA   ,LTRREF
 USE YOMLUN , ONLY: NULOUT   ,NULERR
 USE YOMMP  , ONLY: MYPROC
 USE YOMMSC , ONLY: NREALEN, NINTLEN
-USE YOMDIM , ONLY: NFLEVG   ,NS3D     ,NS2D
 USE YOMTAG , ONLY: MTAGGETV
 USE CONTROL_VECTORS_COMM
 USE CONTROL_VECTORS
@@ -65,27 +66,29 @@ USE MPL_MODULE
 
 IMPLICIT NONE
 
-TYPE(control_vector), INTENT(INOUT) :: PVAZX
-CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: CDFILE
-
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDVAZX 
+CHARACTER(LEN=*)  ,OPTIONAL,INTENT(IN)    :: CDFILE 
 ! === END OF INTERFACE BLOCK ===
 
-TYPE(control_vector) :: ZVAZXD
+TYPE(control_vector) :: YL_ZVAZXD
 
-CHARACTER CLTIME*8
-CHARACTER CLUPTRA*2
-CHARACTER CLFN*128
-REAL_B,ALLOCATABLE ::  ZVAZX(:)
+CHARACTER :: CLTIME*8
+CHARACTER :: CLUPTRA*2
+CHARACTER :: CLFN*128
+REAL(KIND=JPRB),ALLOCATABLE ::  ZVAZX(:)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ICNTV, IDIMR, IERR, IOMASTER, IRET, ISTEP
-INTEGER_M :: IBUF(3), itlmax, itlerr, idimi, ivadim
+INTEGER(KIND=JPIM) :: ICNTV, IDIMR, IERR, IOMASTER, IRET, ISTEP
+INTEGER(KIND=JPIM) :: IBUF(3), itlmax, itlerr, idimi, ivadim
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       1   DEFINE FILE NAME.
 !           --------------------
 
+IF (LHOOK) CALL DR_HOOK('GETMINI',0,ZHOOK_HANDLE)
 CALL GSTATS(1913,0)
 IF (PRESENT(CDFILE)) THEN
   CLFN=CDFILE
@@ -114,7 +117,6 @@ ENDIF
 WRITE(NULOUT,*)'GETMINI: Read control variable from file ',CLFN
 
 !     ------------------------------------------------------------------
-
 
 !     ------------------------------------------------------------------
 
@@ -170,14 +172,14 @@ CALL GSTATS(1913,1)
 
 !*      MESSAGE-PASS THE CONTROL VARIABLE
 
-IF (ivadim == PVAZX%nsizeg) THEN
-  CALL SCATTER_CTLVEC(PVAZX,IOMASTER,ZVAZX)
+IF (ivadim == YDVAZX%nsizeg) THEN
+  CALL SCATTER_CTLVEC(YDVAZX,IOMASTER,ZVAZX)
 ELSE
-  CALL ALLOCATE_CTLVEC(ZVAZXD,KSMAX=itlmax,KSERR=itlerr)
-  CALL SCATTER_CTLVEC(ZVAZXD,IOMASTER,ZVAZX)
+  CALL ALLOCATE_CTLVEC(YL_ZVAZXD,KSMAX=itlmax,KSERR=itlerr)
+  CALL SCATTER_CTLVEC(YL_ZVAZXD,IOMASTER,ZVAZX)
   CALL GSTATS(1839,0)
-  PVAZX = ZVAZXD ! Change of resolution
-  CALL DEALLOCATE_CTLVEC(ZVAZXD)
+  YDVAZX = YL_ZVAZXD ! Change of resolution
+  CALL DEALLOCATE_CTLVEC(YL_ZVAZXD)
   CALL GSTATS(1839,1)
 ENDIF
 
@@ -185,5 +187,5 @@ DEALLOCATE(ZVAZX)
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('GETMINI',1,ZHOOK_HANDLE)
 END SUBROUTINE GETMINI

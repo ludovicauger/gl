@@ -1,53 +1,53 @@
 MODULE body_module
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 implicit none
 
 public
 save
 
-INTEGER_M, parameter :: mdi = 2147483647
+INTEGER(KIND=JPIM), parameter :: mdi = 2147483647
 
 type in_attr_t
-  INTEGER_M :: andate, antime
+  INTEGER(KIND=JPIM) :: andate, antime
 
-  INTEGER_M :: lat, lon, seqno, modoro
+  INTEGER(KIND=JPIM) :: lat, lon, seqno, modoro
 
-  INTEGER_M :: varno, obsvalue, biascorr
-  INTEGER_M :: fg_depar, an_depar, fg_error, obs_error
+  INTEGER(KIND=JPIM) :: varno, obsvalue, biascorr
+  INTEGER(KIND=JPIM) :: fg_depar, an_depar, fg_error, obs_error
 end type in_attr_t
 
 type out_attr_t
-  INTEGER_M :: utc, month, year, day_mask
-  INTEGER_M :: varname, varno, grid_type, inc_degrees, inc_km
-  INTEGER_M :: grpname, obstype, codetype, sensor
-  INTEGER_M :: press_chan_min, press_chan_max
-  INTEGER_M :: pressure_mask, channel_mask, ozone_pressure_mask
-  INTEGER_M :: total_min_obsvalue, total_max_obsvalue, total_numobs
-  INTEGER_M :: off2hdr, len2hdr
+  INTEGER(KIND=JPIM) :: utc, month, year, day_mask
+  INTEGER(KIND=JPIM) :: varname, varno, grid_type, inc_degrees, inc_km
+  INTEGER(KIND=JPIM) :: grpname, obstype, codetype, sensor
+  INTEGER(KIND=JPIM) :: press_chan_min, press_chan_max
+  INTEGER(KIND=JPIM) :: pressure_mask, channel_mask, ozone_pressure_mask
+  INTEGER(KIND=JPIM) :: total_min_obsvalue, total_max_obsvalue, total_numobs
+  INTEGER(KIND=JPIM) :: off2hdr, len2hdr
 
-  INTEGER_M :: boxid, lat, lon, modoro
-  INTEGER_M :: off2body, len2body
+  INTEGER(KIND=JPIM) :: boxid, lat, lon, modoro
+  INTEGER(KIND=JPIM) :: off2body, len2body
 
-  INTEGER_M :: numobs, press
-  INTEGER_M :: obsvalue
-  INTEGER_M :: biascorr
-  INTEGER_M :: fg_depar, sumsq_fg_depar
-  INTEGER_M :: an_depar, sumsq_an_depar
-  INTEGER_M :: fg_error
-  INTEGER_M :: obs_error
+  INTEGER(KIND=JPIM) :: numobs, press
+  INTEGER(KIND=JPIM) :: obsvalue
+  INTEGER(KIND=JPIM) :: biascorr
+  INTEGER(KIND=JPIM) :: fg_depar, sumsq_fg_depar
+  INTEGER(KIND=JPIM) :: an_depar, sumsq_an_depar
+  INTEGER(KIND=JPIM) :: fg_error
+  INTEGER(KIND=JPIM) :: obs_error
 end type out_attr_t
 
 type body_t
   character(len=8) :: label
 
-  INTEGER_M :: nvars
+  INTEGER(KIND=JPIM) :: nvars
   character(len=32), pointer :: chvar(:,:)    ! nvars x 3
 
   logical, pointer :: is_new(:)               ! nvars
 
-  INTEGER_M :: grid_type                      ! 1=full grid, 2=reduced equidistant grid
+  INTEGER(KIND=JPIM) :: grid_type                      ! 1=full grid, 2=reduced equidistant grid
 
   logical :: only_obsvalue                    ! For data from PREODB
 
@@ -56,72 +56,72 @@ type body_t
   logical :: is_scatt
   logical, pointer :: calc_biascorr(:)        ! nvars
 
-  INTEGER_M, pointer :: day_mask(:)           ! nvars
+  INTEGER(KIND=JPIM), pointer :: day_mask(:)           ! nvars
 
-  INTEGER_M :: obstype
-  INTEGER_M :: codetype
-  INTEGER_M :: sensor
+  INTEGER(KIND=JPIM) :: obstype
+  INTEGER(KIND=JPIM) :: codetype
+  INTEGER(KIND=JPIM) :: sensor
 
-  INTEGER_M :: nx, ny
-  REAL_B :: zlatinc, inc_km
-  REAL_B, pointer :: zloninc(:)               ! grid_type=1:   1
+  INTEGER(KIND=JPIM) :: nx, ny
+  REAL(KIND=JPRB) :: zlatinc, inc_km
+  REAL(KIND=JPRB), pointer :: zloninc(:)               ! grid_type=1:   1
                                               ! grid_type=2:  nx
-  INTEGER_M :: nspots                         ! grid_type=1:  nx * ny
+  INTEGER(KIND=JPIM) :: nspots                         ! grid_type=1:  nx * ny
                                               ! grid_type=2:  nplonsum(nx) + nplon(nx)
 
-  INTEGER_M, pointer :: nplon(:), nplonsum(:) ! nx ; allocated for grid_type=2 only
+  INTEGER(KIND=JPIM), pointer :: nplon(:), nplonsum(:) ! nx ; allocated for grid_type=2 only
 
-  REAL_B, pointer :: lat(:)                   ! nspots
-  REAL_B, pointer :: lon(:)                   ! nspots
-  REAL_B, pointer :: modoro(:)                ! nspots
+  REAL(KIND=JPRB), pointer :: lat(:)                   ! nspots
+  REAL(KIND=JPRB), pointer :: lon(:)                   ! nspots
+  REAL(KIND=JPRB), pointer :: modoro(:)                ! nspots
 
-  INTEGER_M :: nplev
-  INTEGER_M, pointer :: plev(:)               ! nplev
+  INTEGER(KIND=JPIM) :: nplev
+  INTEGER(KIND=JPIM), pointer :: plev(:)               ! nplev
 
-  REAL_B, pointer :: total_min_obsvalue(:)    ! nvars
-  REAL_B, pointer :: total_max_obsvalue(:)    ! nvars
-  INTEGER_M, pointer :: press_chan_mask(:)    ! nvars
-  INTEGER_M, pointer :: press_chan_min(:)     ! nvars
-  INTEGER_M, pointer :: press_chan_max(:)     ! nvars
+  REAL(KIND=JPRB), pointer :: total_min_obsvalue(:)    ! nvars
+  REAL(KIND=JPRB), pointer :: total_max_obsvalue(:)    ! nvars
+  INTEGER(KIND=JPIM), pointer :: press_chan_mask(:)    ! nvars
+  INTEGER(KIND=JPIM), pointer :: press_chan_min(:)     ! nvars
+  INTEGER(KIND=JPIM), pointer :: press_chan_max(:)     ! nvars
 
-  INTEGER_M, pointer :: numobs(:,:,:)         ! nspots x nplev x nvars
-  INTEGER_M, pointer :: numobs_sumlev_new(:,:)! nspots x nvars
-  INTEGER_M, pointer :: numobs_sumlev_old(:,:)! nspots x nvars
+  INTEGER(KIND=JPIM), pointer :: numobs(:,:,:)         ! nspots x nplev x nvars
+  INTEGER(KIND=JPIM), pointer :: numobs_sumlev_new(:,:)! nspots x nvars
+  INTEGER(KIND=JPIM), pointer :: numobs_sumlev_old(:,:)! nspots x nvars
 
-  REAL_B, pointer :: obsvalue(:,:,:)      ! nspots x nplev x nvars
+  REAL(KIND=JPRB), pointer :: obsvalue(:,:,:)      ! nspots x nplev x nvars
 
-  REAL_B, pointer :: biascorr(:,:,:)      ! nspots x nplev x nvars
+  REAL(KIND=JPRB), pointer :: biascorr(:,:,:)      ! nspots x nplev x nvars
 
-  REAL_B, pointer :: fg_depar(:,:,:)      ! nspots x nplev x nvars
-  REAL_B, pointer :: sumsq_fg_depar(:,:,:)    ! nspots x nplev x nvars
+  REAL(KIND=JPRB), pointer :: fg_depar(:,:,:)      ! nspots x nplev x nvars
+  REAL(KIND=JPRB), pointer :: sumsq_fg_depar(:,:,:)    ! nspots x nplev x nvars
 
-  REAL_B, pointer :: an_depar(:,:,:)      ! nspots x nplev x nvars
-  REAL_B, pointer :: sumsq_an_depar(:,:,:)    ! nspots x nplev x nvars
+  REAL(KIND=JPRB), pointer :: an_depar(:,:,:)      ! nspots x nplev x nvars
+  REAL(KIND=JPRB), pointer :: sumsq_an_depar(:,:,:)    ! nspots x nplev x nvars
 
-  REAL_B, pointer :: fg_error(:,:,:)      ! nspots x nplev x nvars
-  REAL_B, pointer :: obs_error(:,:,:)     ! nspots x nplev x nvars
+  REAL(KIND=JPRB), pointer :: fg_error(:,:,:)      ! nspots x nplev x nvars
+  REAL(KIND=JPRB), pointer :: obs_error(:,:,:)     ! nspots x nplev x nvars
 
-  INTEGER_M :: nviewsin
+  INTEGER(KIND=JPIM) :: nviewsin
   character(len=32), pointer :: chviewin(:)   ! nviewsin
 
-  INTEGER_M :: nviewsout
+  INTEGER(KIND=JPIM) :: nviewsout
   character(len=32), pointer :: chviewout(:)  ! nviewsout
 
   type(in_attr_t)  :: in
   type(out_attr_t) :: out
 end type body_t
 
-INTEGER_M :: ndbases
+INTEGER(KIND=JPIM) :: ndbases
 type(body_t), allocatable, target :: b(:)
 
-INTEGER_M, parameter :: nstdpress = 20
-INTEGER_M :: press_hpa(nstdpress)
+INTEGER(KIND=JPIM), parameter :: nstdpress = 20
+INTEGER(KIND=JPIM) :: press_hpa(nstdpress)
 
-INTEGER_M, parameter :: nstdpress_sbuv = 7
-INTEGER_M :: press_hpa_sbuv(nstdpress_sbuv)
+INTEGER(KIND=JPIM), parameter :: nstdpress_sbuv = 7
+INTEGER(KIND=JPIM) :: press_hpa_sbuv(nstdpress_sbuv)
 
-INTEGER_M, parameter :: maxchan = 31
-INTEGER_M :: channel_no(maxchan)
+INTEGER(KIND=JPIM), parameter :: maxchan = 31
+INTEGER(KIND=JPIM) :: channel_no(maxchan)
 
 PUBLIC :: b_alloc
 PUBLIC :: b_init_elem
@@ -133,8 +133,8 @@ CONTAINS
 
 SUBROUTINE b_alloc(ndb)
 implicit none
-INTEGER_M, intent(in) :: ndb
-INTEGER_M :: j
+INTEGER(KIND=JPIM), intent(in) :: ndb
+INTEGER(KIND=JPIM) :: j
 
 allocate(b(ndb))
 ndbases = ndb
@@ -160,23 +160,23 @@ SUBROUTINE b_init_elem(hin, hout, &
                        cdvar, cdviewin, cdviewout)
 use odb_module
 implicit none
-INTEGER_M, intent(in)          :: hin, hout, k
+INTEGER(KIND=JPIM), intent(in)          :: hin, hout, k
 character(len=*), intent(in) :: cdname
-INTEGER_M, intent(in)          :: obstype, codetype, sensor, grid_type 
-REAL_B, intent(in)             :: zlatinc, zloninc
-INTEGER_M, intent(in)          :: plev(:)
+INTEGER(KIND=JPIM), intent(in)          :: obstype, codetype, sensor, grid_type 
+REAL(KIND=JPRB), intent(in)             :: zlatinc, zloninc
+INTEGER(KIND=JPIM), intent(in)          :: plev(:)
 character(len=*), intent(in) :: cdvar(:,:), cdviewin(:), cdviewout(:)
 
-REAL_B, parameter :: radians = 0.01745329251994329576d0
-REAL_B, parameter :: r_earth_km = 6371d0
-REAL_B, parameter :: pi = radians * 180d0
-REAL_B, parameter :: perim_eq_km = (2 * pi) * r_earth_km
-REAL_B :: inc_km, perim_lat_km
-REAL_B :: zlat, zlon
-INTEGER_M :: nattrs, nspots, nvars, nplev, id, nx, ny
-INTEGER_M :: nviewsin, nviewsout
-INTEGER_M :: j, jx, jy, nra, nrows, ncols, rc
-INTEGER_M, allocatable :: idxattr(:)
+REAL(KIND=JPRB), parameter :: radians = 0.01745329251994329576d0
+REAL(KIND=JPRB), parameter :: r_earth_km = 6371d0
+REAL(KIND=JPRB), parameter :: pi = radians * 180d0
+REAL(KIND=JPRB), parameter :: perim_eq_km = (2 * pi) * r_earth_km
+REAL(KIND=JPRB) :: inc_km, perim_lat_km
+REAL(KIND=JPRB) :: zlat, zlon
+INTEGER(KIND=JPIM) :: nattrs, nspots, nvars, nplev, id, nx, ny
+INTEGER(KIND=JPIM) :: nviewsin, nviewsout
+INTEGER(KIND=JPIM) :: j, jx, jy, nra, nrows, ncols, rc
+INTEGER(KIND=JPIM), allocatable :: idxattr(:)
 character(len=32), allocatable :: chattr(:)
 type(body_t), pointer :: p
 
@@ -506,7 +506,7 @@ CONTAINS
 
 SUBROUTINE IDXCHECK(nc, viewname)
 implicit none
-INTEGER_M         , intent(in) :: nc
+INTEGER(KIND=JPIM)         , intent(in) :: nc
 character(len=*), intent(in) :: viewname
 write(0,*) 'View="'//trim(viewname)//'"'
 do j=1,nc
@@ -528,27 +528,27 @@ SUBROUTINE b_initial_state(hin, hout, &
                            k, grpname, obstype, codetype, sensor)
 use odb_module
 implicit none
-INTEGER_M, intent(in) :: hin, hout, k
-INTEGER_M, intent(inout) :: utc
-INTEGER_M, intent(in) :: obstype, codetype, sensor
+INTEGER(KIND=JPIM), intent(in) :: hin, hout, k
+INTEGER(KIND=JPIM), intent(inout) :: utc
+INTEGER(KIND=JPIM), intent(in) :: obstype, codetype, sensor
 character(len=*), intent(in) :: grpname
 character(len=8) :: a8, varname
-REAL_B :: h8
+REAL(KIND=JPRB) :: h8
 logical :: error, day_done
-INTEGER_M :: ivec(8), nvars, nplev, press
-REAL_B    :: dvec(2)
-INTEGER_M :: j, jp, nra, nrows, ncols, rc
-INTEGER_M :: jvar, jlev, jspot, nspots
-INTEGER_M, save :: andate = 0
-INTEGER_M, save :: antime = 0
-INTEGER_M, save :: day_of_month = 0
-INTEGER_M, save :: month = 0
-INTEGER_M, save :: year = 0
-INTEGER_M :: varno(2)
+INTEGER(KIND=JPIM) :: ivec(8), nvars, nplev, press
+REAL(KIND=JPRB)    :: dvec(2)
+INTEGER(KIND=JPIM) :: j, jp, nra, nrows, ncols, rc
+INTEGER(KIND=JPIM) :: jvar, jlev, jspot, nspots
+INTEGER(KIND=JPIM), save :: andate = 0
+INTEGER(KIND=JPIM), save :: antime = 0
+INTEGER(KIND=JPIM), save :: day_of_month = 0
+INTEGER(KIND=JPIM), save :: month = 0
+INTEGER(KIND=JPIM), save :: year = 0
+INTEGER(KIND=JPIM) :: varno(2)
 character(len=32) :: viewname
-REAL_B, allocatable :: desc(:,:)
-REAL_B, allocatable :: hdr(:,:)
-REAL_B, allocatable :: body(:,:)
+REAL(KIND=JPRB), allocatable :: desc(:,:)
+REAL(KIND=JPRB), allocatable :: hdr(:,:)
+REAL(KIND=JPRB), allocatable :: body(:,:)
 type(body_t), pointer :: p
 
 p => b(k)
@@ -762,23 +762,23 @@ SUBROUTINE b_gather(hin, &
                     k, obstype, codetype, sensor)
 use odb_module
 implicit none
-INTEGER_M, intent(in) :: hin, k, kp
-INTEGER_M, intent(in) :: obstype, codetype, sensor
+INTEGER(KIND=JPIM), intent(in) :: hin, k, kp
+INTEGER(KIND=JPIM), intent(in) :: obstype, codetype, sensor
 character(len=8) :: varname
-INTEGER_M :: nvars, nplev, pmax, pmin, channel_no, pref
-INTEGER_M :: j, nra, nrows, ncols, rc
-INTEGER_M :: jvar, jlev, jspot, valid_boxids
-INTEGER_M :: andate, antime
-INTEGER_M :: varno(2)
-INTEGER_M, allocatable :: boxid(:)
-REAL_B, allocatable :: hdr(:,:)
-REAL_B, allocatable :: body(:,:)
+INTEGER(KIND=JPIM) :: nvars, nplev, pmax, pmin, channel_no, pref
+INTEGER(KIND=JPIM) :: j, nra, nrows, ncols, rc
+INTEGER(KIND=JPIM) :: jvar, jlev, jspot, valid_boxids
+INTEGER(KIND=JPIM) :: andate, antime
+INTEGER(KIND=JPIM) :: varno(2)
+INTEGER(KIND=JPIM), allocatable :: boxid(:)
+REAL(KIND=JPRB), allocatable :: hdr(:,:)
+REAL(KIND=JPRB), allocatable :: body(:,:)
 character(len=32) :: viewname
 character(len=128) :: chfmt
 type(body_t), pointer :: p
-INTEGER_M :: numobs, n
-REAL_B :: obsvalue, biascorr, fg_depar, an_depar, fg_error, obs_error, modoro
-REAL_B :: avg, zmean, zvalue, average
+INTEGER(KIND=JPIM) :: numobs, n
+REAL(KIND=JPRB) :: obsvalue, biascorr, fg_depar, an_depar, fg_error, obs_error, modoro
+REAL(KIND=JPRB) :: avg, zmean, zvalue, average
 avg(zmean, zvalue, n) = ((n-1) * zmean + zvalue)/n
 
 write(0,*)'B_GATHER: ECMA poolno = ',kp
@@ -947,16 +947,16 @@ subroutine b_update(hout, &
                     k, obstype, codetype, sensor)
 use odb_module
 implicit none
-INTEGER_M, intent(in) :: hout, k, utc
-INTEGER_M, intent(in) :: obstype, codetype, sensor
+INTEGER(KIND=JPIM), intent(in) :: hout, k, utc
+INTEGER(KIND=JPIM), intent(in) :: obstype, codetype, sensor
 logical, allocatable :: new_spot(:)
 character(len=8) :: varname
 character(len=32) :: viewname, tablename
-INTEGER_M :: nvars, nplev, pref, nrows_body, nrows_hdr, nrows_tmp
-INTEGER_M :: j, jp, nra, nrows, ncols, rc, nloop
-INTEGER_M :: jvar, jlev, jspot, total_numobs, varno_1
-INTEGER_M :: numobs_old, numobs_new, nspots, update_count
-REAL_B, allocatable :: desc(:,:), hdr(:,:), body(:,:)
+INTEGER(KIND=JPIM) :: nvars, nplev, pref, nrows_body, nrows_hdr, nrows_tmp
+INTEGER(KIND=JPIM) :: j, jp, nra, nrows, ncols, rc, nloop
+INTEGER(KIND=JPIM) :: jvar, jlev, jspot, total_numobs, varno_1
+INTEGER(KIND=JPIM) :: numobs_old, numobs_new, nspots, update_count
+REAL(KIND=JPRB), allocatable :: desc(:,:), hdr(:,:), body(:,:)
 type(body_t), pointer :: p
 integer, parameter :: offset = -2
 

@@ -21,7 +21,6 @@ SUBROUTINE MXPTMA(KLX,KVX,KVXS,KIX,PA,PBI,PCI,PBS,PCS,PX,PY)
 !      I PY(1,4) PY(2,4) I
 !      I PY(1,5) PY(2,5) I
 
-
 !**   Interface.
 !     ----------
 !        *CALL* *MXPTMA(KLX,KVX,KVXS,KIX,PA,PBI,PCI,PBS,PCS,PX,PY)
@@ -61,52 +60,47 @@ SUBROUTINE MXPTMA(KLX,KVX,KVXS,KIX,PA,PBI,PCI,PBS,PCS,PX,PY)
 
 !     Modifications.
 !     --------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 #endif
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KIX
-INTEGER_M :: KLX
-INTEGER_M :: KVX
-INTEGER_M :: KVXS
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVXS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVX 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PA(KLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBI(KLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCI(KLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBS(KLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCS(KLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PX(KVXS,KLX,KIX) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PY(KVXS,KLX,KIX) 
 !     INPUT:
-REAL_B :: PA(KLX)
-REAL_B :: PBI(KLX)
-REAL_B :: PCI(KLX)
-REAL_B :: PBS(KLX)
-REAL_B :: PCS(KLX)
-REAL_B :: PX(KVXS,KLX,KIX)
 !     OUTPUT:
-REAL_B :: PY(KVXS,KLX,KIX)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JI, JL, JV
+INTEGER(KIND=JPIM) :: JI, JL, JV
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
 
 !*       1.    COMPUTATION OF PY.
 !              ------------------
 
-
+IF (LHOOK) CALL DR_HOOK('MXPTMA',0,ZHOOK_HANDLE)
 IF (KLX >= 4) THEN
 
   DO JI=1,KIX
     DO JV=1,KVX
       PY(JV,1,JI) = PA (1)*PX(JV,1,JI)+PBS(1)*PX(JV,2,JI)+PCS(1)*PX(JV,3,JI)
       PY(JV,2,JI) = PBI(1)*PX(JV,1,JI)&
-       &+PA (2)*PX(JV,2,JI)&
-       &+PBS(2)*PX(JV,3,JI)&
-       &+PCS(2)*PX(JV,4,JI)
+       & +PA (2)*PX(JV,2,JI)&
+       & +PBS(2)*PX(JV,3,JI)&
+       & +PCS(2)*PX(JV,4,JI)  
     ENDDO
   ENDDO
 
@@ -114,10 +108,10 @@ IF (KLX >= 4) THEN
     DO JV=1,KVX
       DO JL=3,KLX-2
         PY(JV,JL,JI) = PCI(JL-2)*PX(JV,JL-2,JI)&
-         &+PBI(JL-1)*PX(JV,JL-1,JI)&
-         &+PA (JL  )*PX(JV,JL  ,JI)&
-         &+PBS(JL  )*PX(JV,JL+1,JI)&
-         &+PCS(JL  )*PX(JV,JL+2,JI)
+         & +PBI(JL-1)*PX(JV,JL-1,JI)&
+         & +PA (JL  )*PX(JV,JL  ,JI)&
+         & +PBS(JL  )*PX(JV,JL+1,JI)&
+         & +PCS(JL  )*PX(JV,JL+2,JI)  
       ENDDO
     ENDDO
   ENDDO
@@ -125,12 +119,12 @@ IF (KLX >= 4) THEN
   DO JI=1,KIX
     DO JV=1,KVX
       PY(JV,KLX-1,JI) = PCI(KLX-3)*PX(JV,KLX-3,JI)&
-       &+PBI(KLX-2)*PX(JV,KLX-2,JI)&
-       &+PA (KLX-1)*PX(JV,KLX-1,JI)&
-       &+PBS(KLX-1)*PX(JV,KLX  ,JI)
+       & +PBI(KLX-2)*PX(JV,KLX-2,JI)&
+       & +PA (KLX-1)*PX(JV,KLX-1,JI)&
+       & +PBS(KLX-1)*PX(JV,KLX  ,JI)  
       PY(JV,KLX,JI) = PCI(KLX-2)*PX(JV,KLX-2,JI)&
-       &+PBI(KLX-1)*PX(JV,KLX-1,JI)&
-       &+PA (KLX  )*PX(JV,KLX  ,JI)
+       & +PBI(KLX-1)*PX(JV,KLX-1,JI)&
+       & +PA (KLX  )*PX(JV,KLX  ,JI)  
     ENDDO
   ENDDO
 
@@ -165,8 +159,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('MXPTMA',1,ZHOOK_HANDLE)
 END SUBROUTINE MXPTMA
-
-
 

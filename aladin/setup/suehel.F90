@@ -40,13 +40,15 @@ SUBROUTINE SUEHEL(KSTEP)
 !                   96-02-01 A. Horanyi, reordering of spectral arrays
 !                   98-01-13 R. El Khatib no computations if NFLEVG=1
 !        Modified : 98-11-21 R. El Khatib set BACK NCPLM, NPME as global adresses
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NUMP
 USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIB      ,TDT      ,&
-            &BETADT   ,SITR    ,SITRA    ,SITIME   ,VESL     ,XIDT
+ & BETADT   ,SITR    ,SITRA    ,SITIME   ,VESL     ,XIDT  
 USE YEMDYN   , ONLY : SIEHEL
 USE YOMLAP   , ONLY : MYMS
 USE YEMLAP   , ONLY : NCPLM    ,RLEPDIM  ,NPME
@@ -55,34 +57,28 @@ USE YOMGEM   , ONLY : RSTRET
 USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LNHDYN
 USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RCVD
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
+REAL(KIND=JPRB) :: ZWORK(2*NFLEVG)
+REAL(KIND=JPRB) :: Z3D1 (NFLEVG,NFLEVG), Z3D2 (NFLEVG,NFLEVG)
+REAL(KIND=JPRB) :: ZSII (NFLEVG,NFLEVG), ZSIL (NFLEVG,NFLEVG)
+REAL(KIND=JPRB) :: ZSIT (NFLEVG,NFLEVG)
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KSTEP
+INTEGER(KIND=JPIM) :: IM, IN, JL1, JL2, JLEV, JLON, JMLOC, JN
 
+REAL(KIND=JPRB) :: ZBETADT, ZBT2, ZBTC2, ZC2, ZDET, ZDIAG, ZEPS, ZM2, ZN2, ZRH2
+REAL(KIND=JPRB) :: ZAVG
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
-REAL_B :: ZWORK(2*NFLEVG)
-REAL_B :: Z3D1 (NFLEVG,NFLEVG), Z3D2 (NFLEVG,NFLEVG)
-REAL_B :: ZSII (NFLEVG,NFLEVG), ZSIL (NFLEVG,NFLEVG)
-REAL_B :: ZSIT (NFLEVG,NFLEVG)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IM, IN, JL1, JL2, JLEV, JLON, JMLOC, JN
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZBETADT, ZBT2, ZBTC2, ZC2, ZDET, ZDIAG, ZEPS, ZM2, ZN2, ZRH2
-REAL_B :: ZAVG
+#include "seve.intfb.h"
 
 !      ----------------------------------------------------------------
 
 !*       1.    INITIALIZE HELMHOLTZ EQUATION SOLVER.
 !              -------------------------------------
 
-
-
+IF (LHOOK) CALL DR_HOOK('SUEHEL',0,ZHOOK_HANDLE)
 IF(SITIME /= TDT) THEN
   SITIME=TDT
   IF (NFLEVG > 1) THEN
@@ -91,9 +87,9 @@ IF(SITIME /= TDT) THEN
     ZEPS=1.E-50_JPRB
     IF (LSLAG) THEN
       IF (LTWOTL) THEN
-        ZBETADT=(_ONE_+VESL)*(_ONE_+XIDT)
+        ZBETADT=(1.0_JPRB+VESL)*(1.0_JPRB+XIDT)
       ELSE
-        ZBETADT=(_ONE_+VESL)*BETADT
+        ZBETADT=(1.0_JPRB+VESL)*BETADT
       ENDIF
     ELSE
       ZBETADT=BETADT
@@ -105,9 +101,9 @@ IF(SITIME /= TDT) THEN
           IN=NPME(IM)+JN
           DO JL1=1,NFLEVG
             DO JL2=1,NFLEVG
-              ZDIAG=_ONE_-MIN(ABS(REAL(JL1-JL2,JPRB)),_ONE_)
+              ZDIAG=1.0_JPRB-MIN(ABS(REAL(JL1-JL2,JPRB)),1.0_JPRB)
               SIEHEL(JL1,JL2,IN)=ZDIAG-SIB(JL1,JL2)&
-               &*RLEPDIM(IN)*(ZBETADT*RSTRET*SITIME*_HALF_)**2
+               & *RLEPDIM(IN)*(ZBETADT*RSTRET*SITIME*0.5_JPRB)**2  
             ENDDO
           ENDDO
           CALL MINV(SIEHEL(1,1,IN),NFLEVG,NFLEVG,ZWORK,ZDET,ZEPS,0,1)
@@ -118,7 +114,7 @@ IF(SITIME /= TDT) THEN
 
       DO JLEV=1,NFLEVG
         DO JLON=1,NFLEVG
-          ZSII(JLON,JLEV)=_ONE_-MIN(ABS(REAL(JLON-JLEV,JPRB)),_ONE_)
+          ZSII(JLON,JLEV)=1.0_JPRB-MIN(ABS(REAL(JLON-JLEV,JPRB)),1.0_JPRB)
         ENDDO
       ENDDO
 
@@ -126,11 +122,11 @@ IF(SITIME /= TDT) THEN
 
       DO JL1  = 1, NFLEVG
         DO JL2  = 1, NFLEVG
-          Z3D1(JL1,JL2) = _ZERO_
+          Z3D1(JL1,JL2) = 0.0_JPRB
         ENDDO
       ENDDO
       DO JL1  = 2, NFLEVG
-        Z3D1(JL1,JL1) = SILNPR(JL1)-_TWO_*SIALPH(JL1)
+        Z3D1(JL1,JL1) = SILNPR(JL1)-2.0_JPRB*SIALPH(JL1)
       ENDDO
 
 !* Tridiagonal matrix L'(delta-2*alpha)  --->  ZSIT
@@ -140,11 +136,11 @@ IF(SITIME /= TDT) THEN
       DO JL1 = 1, NFLEVG
         DO JL2 = 1, NFLEVG
           ZSIT(JL1,JL2) = Z3D2(JL1,JL2) + ZSII(JL1,JL2)
-          Z3D1(JL1,JL2) = _ZERO_
+          Z3D1(JL1,JL2) = 0.0_JPRB
         ENDDO
       ENDDO
 
-      ZBT2 = (ZBETADT*SITIME*_HALF_)**2
+      ZBT2 = (ZBETADT*SITIME*0.5_JPRB)**2
       ZC2  = RD*SITR*RCPD/RCVD
       ZBTC2= ZBT2*ZC2
       ZN2  = RG*RG/(SITR*RCPD)
@@ -165,41 +161,41 @@ IF(SITIME /= TDT) THEN
               Z3D2(JL1,JL2) = ZSIT(JL1,JL2)*ZBT2*ZBTC2*ZM2*ZN2*RLEPDIM(IN)
             ENDDO
           ENDDO
-!
+
 !* for more than 83 levels it is not possible to pass through MINV 
 !* and therefore matrix has to be rescaled before inversion
 !* and than set back. We use average absolute value on diagonal ZAVG to rescale matrix
-!
-          ZAVG=_ZERO_
+
+          ZAVG=0.0_JPRB
           DO JL1=1,NFLEVG
             DO JL2=1,NFLEVG
               SIEHEL(JL1,JL2,IN) = Z3D1(JL1,JL2) -&
-	     &(SITR/SITRA)*(ZSIL(JL1,JL2)*ZBTC2*ZRH2+Z3D2(JL1,JL2))
+               & (SITR/SITRA)*(ZSIL(JL1,JL2)*ZBTC2*ZRH2+Z3D2(JL1,JL2))  
             ENDDO
-	    ZAVG = ZAVG + ABS(SIEHEL(JL1,JL1,IN))
+            ZAVG = ZAVG + ABS(SIEHEL(JL1,JL1,IN))
           ENDDO
 
           ZAVG = ZAVG/REAL(NFLEVG,JPRB)
-!
+
 !* rescale SIEHEL
-!
-          IF( ZAVG > _ZERO_)THEN
-	    DO JL1=1,NFLEVG
-	      DO JL2=1,NFLEVG
-		SIEHEL(JL1,JL2,IN) = SIEHEL(JL1,JL2,IN)/ZAVG
-	      ENDDO
+
+          IF( ZAVG > 0.0_JPRB)THEN
+            DO JL1=1,NFLEVG
+              DO JL2=1,NFLEVG
+                SIEHEL(JL1,JL2,IN) = SIEHEL(JL1,JL2,IN)/ZAVG
+              ENDDO
             ENDDO
           ENDIF
 
           CALL MINV(SIEHEL(1,1,IN),NFLEVG,NFLEVG,ZWORK,ZDET,ZEPS,0,1)
-!
+
 !* rescale back to original values SIEHEL
-!
-          IF( ZAVG > _ZERO_)THEN
-	    DO JL1=1,NFLEVG
-	      DO JL2=1,NFLEVG
-		SIEHEL(JL1,JL2,IN) = SIEHEL(JL1,JL2,IN)/ZAVG
-	      ENDDO
+
+          IF( ZAVG > 0.0_JPRB)THEN
+            DO JL1=1,NFLEVG
+              DO JL2=1,NFLEVG
+                SIEHEL(JL1,JL2,IN) = SIEHEL(JL1,JL2,IN)/ZAVG
+              ENDDO
             ENDDO
           ENDIF
 
@@ -212,5 +208,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUEHEL',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEHEL

@@ -55,25 +55,34 @@ SUBROUTINE SET2PE(KPE,KPRGPNS,KPRGPEW,KPRTRW,KPRTRV)
 !        Original : 98-08-19
 !        Y.Tremolet: 02-03-13 use groups
 !        R. El Khatib : 03-01-23 Case LMPOFF
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : NPRGPNS  ,NPRGPEW  ,NPRTRW   ,NPRTRV   ,NPROC    ,LMPOFF
+USE YOMCT0   , ONLY : NPRGPNS  ,NPRGPEW  ,NPRTRW   ,NPRTRV   ,LMPOFF
 USE YOMLUN   , ONLY : NULERR
 USE MPL_MODULE
 
 IMPLICIT NONE
-INTEGER_M,INTENT(IN)  :: KPRGPNS,KPRGPEW,KPRTRW,KPRTRV
-INTEGER_M,INTENT(OUT) :: KPE
-INTEGER_M :: IPE
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KPE 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPRGPNS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPRGPEW 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPRTRW 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPRTRV 
+INTEGER(KIND=JPIM) :: IPE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       1.    Choose from input parameters
 !              ----------------------------
 
+IF (LHOOK) CALL DR_HOOK('SET2PE',0,ZHOOK_HANDLE)
 IF(KPRGPNS > 0.AND.KPRGPEW > 0) THEN
 
   IF(KPRGPNS <= NPRGPNS.AND.KPRGPEW <= NPRGPEW) THEN
@@ -93,17 +102,17 @@ ELSE
 
   IF(KPRTRW <= NPRTRW.AND.KPRTRV <= NPRTRV) THEN
     SELECT CASE (LMPOFF)
-      CASE (.TRUE.)
-        KPE=(KPRTRW-1)*NPRTRV + KPRTRV
-      CASE (.FALSE.)
-        KPE = MPL_CART_RANK(KPRTRW,KPRTRV)
+    CASE (.TRUE.)
+      KPE=(KPRTRW-1)*NPRTRV + KPRTRV
+    CASE (.FALSE.)
+      KPE = MPL_CART_RANK(KPRTRW,KPRTRV)
 
 !       Just checking for now...
-        ipe=(KPRTRW-1)*NPRTRV + KPRTRV
-        IF (ipe/=kpe) THEN
-          write(nulerr,*)'SET2PE kpe, ipe=',kpe,ipe
-          CALL ABOR1('SET2PE wrong group values')
-        ENDIF
+      ipe=(KPRTRW-1)*NPRTRV + KPRTRV
+      IF (ipe/=kpe) THEN
+        write(nulerr,*)'SET2PE kpe, ipe=',kpe,ipe
+        CALL ABOR1('SET2PE wrong group values')
+      ENDIF
     END SELECT
 
   ELSE
@@ -113,5 +122,5 @@ ELSE
 
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SET2PE',1,ZHOOK_HANDLE)
 END SUBROUTINE SET2PE

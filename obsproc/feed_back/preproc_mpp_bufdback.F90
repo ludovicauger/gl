@@ -1,7 +1,7 @@
 SUBROUTINE PREPROC_MPP_BUFDBACK
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMCIOD  , ONLY : CCONVIO  ,CTOVSIO  ,CATOVIO  ,CSCATIO  ,&
             &CSSMIIO  ,CGEOSIO  ,CREO3IO  ,CA1BUIO  ,CA2BUIO  ,&
@@ -32,18 +32,18 @@ INTERFACE SETPARAM_OBSORT
 #include "bool_setparam_obsort.h"
 END INTERFACE
 
-INTEGER_M :: info(8), i_collect_node, iret
-INTEGER_M :: i_hour, i_min, i_sec
-INTEGER_M :: i_start_time, i_start_date, i_time_delta
-INTEGER_M :: i_yyyy,     i_mm,     i_day,     i_day_incr
-INTEGER_M :: i_yyyy_new, i_mm_new, i_day_new
-INTEGER_M :: i_max_loop, i_nfiles, jslot
+INTEGER(KIND=JPIM) :: info(8), i_collect_node, iret
+INTEGER(KIND=JPIM) :: i_hour, i_min, i_sec
+INTEGER(KIND=JPIM) :: i_start_time, i_start_date, i_time_delta
+INTEGER(KIND=JPIM) :: i_yyyy,     i_mm,     i_day,     i_day_incr
+INTEGER(KIND=JPIM) :: i_yyyy_new, i_mm_new, i_day_new
+INTEGER(KIND=JPIM) :: i_max_loop, i_nfiles, jslot
 character*14 CL_BUFRfile, CL_ECMAfile, CL_CCMAfile
 character*14 BUFR_in(1), ECMA_in(1)
 character*14 BUFR_out,   ECMA_out
 
-INTEGER_M :: i_self_defined_yyyymmdd(JPXTSL)
-INTEGER_M :: i_self_defined_hhmmss(JPXTSL)
+INTEGER(KIND=JPIM) :: i_self_defined_yyyymmdd(JPXTSL)
+INTEGER(KIND=JPIM) :: i_self_defined_hhmmss(JPXTSL)
 
 WRITE(NOUT,'(''0*** PREPROC_MPP_BUFDBACK'')')
 

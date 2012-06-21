@@ -5,17 +5,17 @@ SUBROUTINE matchup(log_io, info, retcode,&
     &ecma_ddr, ecma,&
     &cmafile_out)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in)  :: log_io
-INTEGER_M, intent(out) :: info(:), retcode
+INTEGER(KIND=JPIM), intent(in)  :: log_io
+INTEGER(KIND=JPIM), intent(out) :: info(:), retcode
 character(len=*), intent(in)           :: ccmafile_in(:)
 character(len=*), intent(in)           :: ecmafile_in(:)
-REAL_B,          intent(in),    optional :: ccma_ddr(:)
-REAL_B,          intent(in),    optional, TARGET :: ccma(:)
-REAL_B,          intent(inout), optional :: ecma_ddr(:)
-REAL_B,          intent(inout), optional, TARGET :: ecma(:)
+REAL(KIND=JPRB),          intent(in),    optional :: ccma_ddr(:)
+REAL(KIND=JPRB),          intent(in),    optional, TARGET :: ccma(:)
+REAL(KIND=JPRB),          intent(inout), optional :: ecma_ddr(:)
+REAL(KIND=JPRB),          intent(inout), optional, TARGET :: ecma(:)
 character*(*), intent(inout), optional :: cmafile_out
 END SUBROUTINE matchup

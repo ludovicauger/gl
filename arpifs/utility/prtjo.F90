@@ -26,15 +26,16 @@ SUBROUTINE PRTJO
 !     Names changed again            :  "     "
 !     Erik Andersson - 980818 : Introduced total ozone
 !     Erik Andersson - 001003 : JOT Jo table
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARDIMO
 USE YOMDIM   , ONLY : NSMAX
 USE YOMANCS  , ONLY : RMDI
 USE YOMCMA   , ONLY : NMXOTP
-USE YOMCOCTP , ONLY : NSATEM   ,MNOCTP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCOSJO , ONLY : JOT      ,CVAR_NAME
 USE YOMCT0   , ONLY : LSCREEN  ,LOBSC1   ,NCONF   ,LGUESS
@@ -42,13 +43,15 @@ USE YOMVAR   , ONLY : NSIM4D   ,NUPTRA
 
 IMPLICIT NONE
 
-REAL_B    :: ZJOSUM,ZCOST,ZRMS_OBSERR,ZRMS_BGERR,ZJOTOT
-INTEGER_M :: JOTP, JCTP, JVAR, IJOSUM,ICOUNT,IJOTOT
-CHARACTER(LEN=16) CLJOB
+REAL(KIND=JPRB)    :: ZJOSUM,ZCOST,ZRMS_OBSERR,ZRMS_BGERR,ZJOTOT
+INTEGER(KIND=JPIM) :: JOTP, JCTP, JVAR, IJOSUM,ICOUNT,IJOTOT
+CHARACTER(LEN=16) ::  CLJOB
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 ! Print the JO table
+IF (LHOOK) CALL DR_HOOK('PRTJO',0,ZHOOK_HANDLE)
 IF(LSCREEN) THEN
   CLJOB='SCREENING JOB   '
 ELSEIF(LOBSC1) THEN
@@ -56,35 +59,35 @@ ELSEIF(LOBSC1) THEN
 ELSE
   CLJOB='MINIMISATION JOB'
 ENDIF
-ZRMS_BGERR=_ZERO_
+ZRMS_BGERR=0.0_JPRB
 
 WRITE(NULOUT,*)
 WRITE(NULOUT,'(A,A,A,I4.4,3(A,I5))') &
-  &' Diagnostic JO-table (JOT) ',CLJOB,' T',NSMAX,&
-  &' NCONF= ',NCONF,' NSIM4D= ',NSIM4D,' NUPTRA= ',NUPTRA
+ & ' Diagnostic JO-table (JOT) ',CLJOB,' T',NSMAX,&
+ & ' NCONF= ',NCONF,' NSIM4D= ',NSIM4D,' NUPTRA= ',NUPTRA  
 WRITE(NULOUT,*) &
-&' ====================================================================='&
-&,'===================='
+ & ' ====================================================================='&
+ & ,'===================='  
 
-ZJOTOT=_ZERO_
+ZJOTOT=0.0_JPRB
 IJOTOT=0
 DO JOTP=1,NMXOTP
-  ZJOSUM=_ZERO_
+  ZJOSUM=0.0_JPRB
   IJOSUM=0
   WRITE(NULOUT,*)
   WRITE(NULOUT,'(8X,A,I5,A,A32)') &
-     & 'Obstype ',JOTP,' === ',JOT(JOTP)%name
+   & 'Obstype ',JOTP,' === ',JOT(JOTP)%name  
   WRITE(NULOUT,'(8X,A)') &
-     & '--------------------------------------------------'
+   & '--------------------------------------------------'  
 
   DO JCTP=1,JOT(JOTP)%size
     IF(ANY(JOT(JOTP)%jost(JCTP)%count(:) /= 0)) THEN
       WRITE(NULOUT,'(13X,A,I5,A,A32)') &
-         & 'Codetype ',JOT(JOTP)%jost(JCTP)%codetype,' === ',&
-         &                 JOT(JOTP)%jost(JCTP)%sname
+       & 'Codetype ',JOT(JOTP)%jost(JCTP)%codetype,' === ',&
+       & JOT(JOTP)%jost(JCTP)%sname  
       WRITE(NULOUT,'(16X,2A)') &
-  & 'Variable      DataCount          Jo_Costfunction'&
-  &,'       JO/n       ObsErr      BgErr'
+       & 'Variable      DataCount          Jo_Costfunction'&
+       & ,'       JO/n       ObsErr      BgErr'  
     ENDIF
     DO JVAR=1,JPXVAR
       ICOUNT      = JOT(JOTP)%jost(JCTP)%count(JVAR)
@@ -95,10 +98,10 @@ DO JOTP=1,NMXOTP
         IF (ZRMS_OBSERR /= 0) THEN
           ZRMS_OBSERR = SQRT(ZRMS_OBSERR/ICOUNT)
         ENDIF
-        IF(LGUESS .AND. ZRMS_BGERR > _ZERO_ .AND. ZRMS_BGERR /= RMDI) &
-       &  ZRMS_BGERR  = SQRT(ZRMS_BGERR /ICOUNT)
+        IF(LGUESS .AND. ZRMS_BGERR > 0.0_JPRB .AND. ZRMS_BGERR /= RMDI) &
+         & ZRMS_BGERR  = SQRT(ZRMS_BGERR /ICOUNT)  
         WRITE(NULOUT,'(19X,A3,3X,I10,3X,G27.13,3X,F8.2,1X,2(2x,E10.3))') &
-           &  CVAR_NAME(JVAR),ICOUNT,ZCOST,ZCOST/ICOUNT,ZRMS_OBSERR,ZRMS_BGERR
+         & CVAR_NAME(JVAR),ICOUNT,ZCOST,ZCOST/ICOUNT,ZRMS_OBSERR,ZRMS_BGERR  
         IJOSUM=IJOSUM + ICOUNT
         ZJOSUM=ZJOSUM + ZCOST
       ENDIF
@@ -108,20 +111,20 @@ DO JOTP=1,NMXOTP
   IJOTOT=IJOTOT+IJOSUM
   IF(IJOSUM /= 0) THEN
     WRITE(NULOUT,'(25X,A)') &
-      &  '----------   ---------------------------   --------'
+     & '----------   ---------------------------   --------'  
     WRITE(NULOUT,'(7X,A,I2,A,I10,3X,G27.13,3X,F8.2)') &
-       &     'ObsType ',JOTP,' Total: ',IJOSUM,ZJOSUM,ZJOSUM/IJOSUM
+     & 'ObsType ',JOTP,' Total: ',IJOSUM,ZJOSUM,ZJOSUM/IJOSUM  
   ENDIF
 ENDDO
 WRITE(NULOUT,*)
 WRITE(NULOUT,*) &
-&' ---------------------------------------------------------------------------'
+ & ' ---------------------------------------------------------------------------'  
 WRITE(NULOUT,'(13X,A,I10,3X,G27.13,3X,F8.2)') &
-   &  'Jo Global : ',IJOTOT,ZJOTOT,ZJOTOT/IJOTOT
+ & 'Jo Global : ',IJOTOT,ZJOTOT,ZJOTOT/IJOTOT  
 WRITE(NULOUT,*) &
-&' ==========================================================================='
+ & ' ==========================================================================='  
 WRITE(NULOUT,*)
 WRITE(NULOUT,*) ' End of JO-table (JOT)'
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('PRTJO',1,ZHOOK_HANDLE)
 END SUBROUTINE PRTJO

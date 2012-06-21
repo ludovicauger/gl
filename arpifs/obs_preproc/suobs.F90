@@ -46,19 +46,19 @@ SUBROUTINE SUOBS
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE PARCMA   , ONLY : JPMXVAR
 USE YOMDIMO  , ONLY : NACTIM   ,NOBTOT
 USE YOMCMA   , ONLY : LECFIO
-USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMCT0   , ONLY : LCANARI  ,NCONF    , LELAM, LSCREEN, NPROC
+USE YOMLUN   , ONLY : NULOUT   
+USE YOMCT0   , ONLY : LCANARI  , LSCREEN, NPROC
 USE YOMANA   , ONLY : NANDAT
 USE YOMCST   , ONLY : RPI      ,RG
-USE YOMVAR   , ONLY : LBGOBS   ,LAVCGL
-USE YOMECTAB , ONLY : NTSLPT   ,NTSLTOB  ,NTSLTOBOFF,NTSLTOV  ,&
-            &NTSLTOVOFF,NTSLNTV  ,NTSLNTVOFF,NTSLSCA  ,NTSLSCAOFF,&
-            &NTSLOTNO
+USE YOMVAR   , ONLY :    LAVCGL
+USE YOMECTAB , ONLY :    NTSLTOB  ,NTSLTOBOFF,NTSLTOV  ,&
+ & NTSLTOVOFF,NTSLNTV  ,NTSLNTVOFF,NTSLSCA  ,NTSLSCAOFF,&
+ & NTSLOTNO  
 USE YOMSCC   , ONLY : LSRERUN
 USE YOMOBS   , ONLY : LMKCMARPL, LMKCMARPLO, LRPLSWAPOUT
 USE YOMMP    , ONLY : MYPROC
@@ -68,23 +68,50 @@ USE MPL_MODULE
 
 IMPLICIT NONE
 
-
-INTEGER_M :: IANCDY &
-       &,ITSLOTNO,IOBTOT,IOFFTOT,IOBTOV,IOFFTOV &
-       &,IOBNTV,IOFFNTV,IOBSCA,IOFFSCA &
-       &,JTSLOT, JSLOT, ITSLOT,JPOOLNO, IPOOLNO
-REAL_B :: ZHOUPDAY,ZDAYPYEA
-INTEGER_M :: IYMD2CD,IRET
-INTEGER_M :: itime(8),imkcmarpl_Time,imkcmarpl_Date
+INTEGER(KIND=JPIM) :: IANCDY &
+ & ,ITSLOTNO,IOBTOT,IOFFTOT,IOBTOV,IOFFTOV &
+ & ,IOBNTV,IOFFNTV,IOBSCA,IOFFSCA &
+ & ,JTSLOT, JSLOT, ITSLOT,JPOOLNO, IPOOLNO  
+REAL(KIND=JPRB) :: ZHOUPDAY,ZDAYPYEA
+INTEGER(KIND=JPIM) :: IYMD2CD,IRET
+INTEGER(KIND=JPIM) :: itime(8),imkcmarpl_Time,imkcmarpl_Date
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "swapoutdb.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
+#include "defrun.intfb.h"
+#include "depererr.intfb.h"
+#include "iniersca.intfb.h"
+#include "inissmip.intfb.h"
+#include "mkcmarpl.intfb.h"
+#include "mkglobstab.intfb.h"
+#include "obatabs.intfb.h"
+#include "preamb.intfb.h"
+#include "readoba.intfb.h"
+#include "reini.intfb.h"
+#include "setcom.intfb.h"
+#include "suamv.intfb.h"
+#include "suanct.intfb.h"
+#include "suerrors.intfb.h"
+#include "sulevlay.intfb.h"
+#include "sulim.intfb.h"
+#include "suobarea.intfb.h"
+#include "suobsort.intfb.h"
+#include "surad.intfb.h"
+#include "sureo3.intfb.h"
+#include "susatret.intfb.h"
+#include "suscre0.intfb.h"
+#include "suvnmb.intfb.h"
+#include "writeoba.intfb.h"
+
 !     ------------------------------------------------------------------
 !*       1.       PRE-SET OBSERVATION PROCESSING
 !                 ------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUOBS',0,ZHOOK_HANDLE)
 CALL GSTATS(1963,0)
 
 !*       1.0  set-up analysis constants
@@ -108,11 +135,9 @@ CALL GSTATS(1963,1)
 
 !*       1.2.1  set-up obs. (cma) array variables' numbers
 
-
 CALL GSTATS(1963,0)
 CALL SUVNMB(NULOUT)
 CALL GSTATS(1963,1)
-
 
 !*       1.2.3  set-up observation flag constants
 
@@ -192,7 +217,7 @@ IF (LECFIO) THEN
 !*                3. SAVE MAKECMA REPLACEMENT PRODUCTS
 !*                4. CLOSE DB
 
-CALL GSTATS(1963,0)
+  CALL GSTATS(1963,0)
   IF(LSCREEN) THEN
     WRITE(NULOUT,'('' ** SCREENING RUN '')')
     CALL FLUSH(NULOUT)
@@ -213,7 +238,7 @@ CALL GSTATS(1963,0)
         imkcmarpl_Time=ITIME(5)*10000+ITIME(6)*100+ITIME(7)
         imkcmarpl_Date=ITIME(1)*10000+ITIME(2)*100+ITIME(3)
         WRITE(NULOUT,'(1X,A,I8.8,2X,I6.6)') &
-             'MAKECMA REPLACEMENT started on ',imkcmarpl_Date,imkcmarpl_Time
+         & 'MAKECMA REPLACEMENT started on ',imkcmarpl_Date,imkcmarpl_Time  
         CALL FLUSH(NULOUT)
         POOLNO_LOOP: DO JPOOLNO = MYPROC, NPOOLS_ECMA, NPROC
           TIMESLOT_LOOP: DO JSLOT = 1, NACTIM
@@ -227,7 +252,7 @@ CALL GSTATS(1963,0)
         imkcmarpl_Time=ITIME(5)*10000+ITIME(6)*100+ITIME(7)
         imkcmarpl_Date=ITIME(1)*10000+ITIME(2)*100+ITIME(3)
         WRITE(NULOUT,'(1X,A,I8.8,2X,I6.6)') &
-             'MAKECMA REPLACEMENT finishd on ',imkcmarpl_Date,imkcmarpl_Time
+         & 'MAKECMA REPLACEMENT finishd on ',imkcmarpl_Date,imkcmarpl_Time  
         CALL FLUSH(NULOUT)
 
 !*          1.3.3    SAVE MAKECMA REPLACEMENT PRODUCTS
@@ -259,9 +284,8 @@ CALL GSTATS(1963,0)
       ENDIF
     ENDIF
   ENDIF
- ENDIF
+ENDIF
 CALL GSTATS(1963,1)
-
 
 !*       2.1   OBSERVATION POINTER TABLES
 !*             WITH LMESSP=.TRUE. (AND NO CMA-I/O) IT SHOULD BE
@@ -283,8 +307,8 @@ DO JTSLOT=1,NACTIM
   IOFFSCA = NTSLSCAOFF(NTSLOTNO)
   IF(IOBTOT /= 0) THEN
     CALL OBATABS(ITSLOTNO,&
-     &IOBTOT ,IOBTOV ,IOBNTV ,IOBSCA ,&
-     &IOFFTOT,IOFFTOV,IOFFNTV,IOFFSCA)
+     & IOBTOT ,IOBTOV ,IOBNTV ,IOBSCA ,&
+     & IOFFTOT,IOFFTOV,IOFFNTV,IOFFSCA)  
   ENDIF
 ENDDO
 CALL GSTATS(1963,1)
@@ -316,5 +340,5 @@ CALL GSTATS(1963,1)
 CALL SUREO3
 
 !     ------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUOBS',1,ZHOOK_HANDLE)
 END SUBROUTINE SUOBS

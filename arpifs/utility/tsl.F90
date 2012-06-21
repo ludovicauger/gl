@@ -5,7 +5,8 @@ SUBROUTINE TSL(KH,KDJ,PGELAT,PGELAM,PGEMU)
 !**** Auteur :   D. Giard 05/94
 !****-------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RPI
 USE YOMRIP   , ONLY : RWSOVR   ,RCODEC   ,RSIDEC
@@ -37,42 +38,37 @@ USE YOMRIP   , ONLY : RWSOVR   ,RCODEC   ,RSIDEC
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KH 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KDJ 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAT 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAM 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU 
+REAL(KIND=JPRB) :: Z2PI, ZCV, ZDJ, ZDN, ZEPS, ZH, ZJ, ZMJ, ZMN, ZMU0, ZN, ZTG
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KDJ
-INTEGER_M :: KH
+#include "abor1.intfb.h"
 
-!     DUMMY REAL SCALARS
-REAL_B :: PGELAM
-REAL_B :: PGELAT
-REAL_B :: PGEMU
-
-
-
-!     LOCAL REAL SCALARS
-REAL_B :: Z2PI, ZCV, ZDJ, ZDN, ZEPS, ZH, ZJ, ZMJ, ZMN, ZMU0, ZN, ZTG
-
-
-Z2PI= _TWO_*RPI
+IF (LHOOK) CALL DR_HOOK('TSL',0,ZHOOK_HANDLE)
+Z2PI= 2.0_JPRB*RPI
 ZEPS= 1.E-10_JPRB
 ! latitude et declinaison differentes de +/- pi/2
-IF (ABS(PGEMU) < _ONE_-ZEPS .AND. ABS(RCODEC) > ZEPS) THEN
+IF (ABS(PGEMU) < 1.0_JPRB-ZEPS .AND. ABS(RCODEC) > ZEPS) THEN
   ZTG= TAN(PGELAT)*RSIDEC/RCODEC
 ! latitudes basses ou moyennes (jour et nuit)
-  IF (ABS(ZTG) < _ONE_-ZEPS) THEN
+  IF (ABS(ZTG) < 1.0_JPRB-ZEPS) THEN
 !C duree de la nuit, duree du jour, milieu de la nuit, milieu du jour (radians)
-    ZDN= _TWO_*ACOS(ZTG)
+    ZDN= 2.0_JPRB*ACOS(ZTG)
     ZDJ= Z2PI - ZDN
     ZMN= Z2PI - RWSOVR
     ZMJ= ZMN - SIGN(RPI,ZMN-RPI)
 !C ecarts par rapport aux milieux de la nuit et du jour (heure reelle, radians)
     ZN= PGELAM -ZMN
-    ZN= ZN +MAX(SIGN(Z2PI,-ZN-RPI),_ZERO_) -MAX(SIGN(Z2PI,ZN-RPI),_ZERO_)
+    ZN= ZN +MAX(SIGN(Z2PI,-ZN-RPI),0.0_JPRB) -MAX(SIGN(Z2PI,ZN-RPI),0.0_JPRB)
     ZJ= PGELAM -ZMJ
-    ZJ= ZJ +MAX(SIGN(Z2PI,-ZJ-RPI),_ZERO_) -MAX(SIGN(Z2PI,ZJ-RPI),_ZERO_)
+    ZJ= ZJ +MAX(SIGN(Z2PI,-ZJ-RPI),0.0_JPRB) -MAX(SIGN(Z2PI,ZJ-RPI),0.0_JPRB)
 !C temps solaire local modifie (radians) : cas de la nuit, du jour
-    IF (ABS(ZN) <= _HALF_*ZDN) THEN
-      ZH= ZN*RPI/ZDN + MAX(SIGN(Z2PI,-ZN),_ZERO_)
+    IF (ABS(ZN) <= 0.5_JPRB*ZDN) THEN
+      ZH= ZN*RPI/ZDN + MAX(SIGN(Z2PI,-ZN),0.0_JPRB)
     ELSE
       ZH= RPI + ZJ*RPI/ZDJ
     ENDIF
@@ -82,7 +78,7 @@ IF (ABS(PGEMU) < _ONE_-ZEPS .AND. ABS(RCODEC) > ZEPS) THEN
     KH= NINT(ZH*ZCV)
     IF (KH == 0) KH= 24
 ! hautes latitudes : jour polaire
-  ELSEIF (ZTG >= _ONE_-ZEPS) THEN
+  ELSEIF (ZTG >= 1.0_JPRB-ZEPS) THEN
     KDJ= 24
     KH= 12
 ! hautes latitudes : nuit polaire
@@ -105,5 +101,5 @@ ENDIF
 IF (KH < 0.OR.KH > 24) CALL ABOR1(' PB TSL : HEURE ERRONEE')
 IF (KDJ < 0.OR.KDJ > 24)CALL ABOR1(' PB TSL : DUREE DU JOUR ERRONEE')
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('TSL',1,ZHOOK_HANDLE)
 END SUBROUTINE TSL

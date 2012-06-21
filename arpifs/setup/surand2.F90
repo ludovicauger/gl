@@ -39,32 +39,31 @@ SUBROUTINE SURAND2
 !     Modifications.
 !     --------------
 !        Original : 97-11-20
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMSTOPH , ONLY : ADLATSTOPH, ADLONSTOPH, RSTOPHU, RSTOPHV,&
-      &RSTOPHT, RSTOPHQ
+ & RSTOPHT, RSTOPHQ  
 USE YOMGC    , ONLY : GELAM     , GELAT
 USE YOMGEM   , ONLY : NGPTOT
 USE RANDOM_NUMBERS
 !     ------------------------------------------------------------------
 
-
 IMPLICIT NONE
 
+REAL(KIND=JPRB),ALLOCATABLE :: ZGLPTSU(:,:), ZGLPTSV(:,:), ZGLPTST(:,:),ZGLPTSQ(:,:)
 
-REAL_B,ALLOCATABLE :: ZGLPTSU(:,:), ZGLPTSV(:,:), ZGLPTST(:,:),ZGLPTSQ(:,:)
+INTEGER(KIND=JPIM) :: ILATBOX, ILONBOX, JROF, J
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ILATBOX, ILONBOX, JROF, J
+REAL(KIND=JPRB) :: Z, ZCONV, ZEPS, ZLAT, ZLON
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL REAL SCALARS
-REAL_B :: Z, ZCONV, ZEPS, ZLAT, ZLON
-
-
-ZCONV = 45._JPRB/ATAN(_ONE_)
+IF (LHOOK) CALL DR_HOOK('SURAND2',0,ZHOOK_HANDLE)
+ZCONV = 45._JPRB/ATAN(1.0_JPRB)
 ZEPS  = 1000._JPRB*TINY(Z)
 
 !*    1.  Generate random numbers for stochastic physics
@@ -112,5 +111,5 @@ DEALLOCATE(ZGLPTSU, ZGLPTSV, ZGLPTST, ZGLPTSQ)
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SURAND2',1,ZHOOK_HANDLE)
 END SUBROUTINE SURAND2

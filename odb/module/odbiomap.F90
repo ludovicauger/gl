@@ -1,6 +1,6 @@
 MODULE odbiomap
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE odbshared
 USE odbmp
@@ -12,23 +12,23 @@ SAVE
 PUBLIC
 
 !-- I/O-aid cases
-INTEGER_M, parameter :: IOAID_FBLOCK  = 1
-INTEGER_M, parameter :: IOAID_GRPSIZE = 2
-INTEGER_M, parameter :: IOAID_POOLNO  = 3
-INTEGER_M, parameter :: IOAID_FILENO  = 4
-INTEGER_M, parameter :: IOAID_OFFSET  = 5
-INTEGER_M, parameter :: IOAID_LENGTH  = 6
-INTEGER_M, parameter :: IOAID_NROWS   = 7
-INTEGER_M, parameter :: IOAID_NCOLS   = 8
-INTEGER_M, parameter :: IONAID = 8 ! Always max. of IOAID_*'s
+INTEGER(KIND=JPIM), parameter :: IOAID_FBLOCK  = 1
+INTEGER(KIND=JPIM), parameter :: IOAID_GRPSIZE = 2
+INTEGER(KIND=JPIM), parameter :: IOAID_POOLNO  = 3
+INTEGER(KIND=JPIM), parameter :: IOAID_FILENO  = 4
+INTEGER(KIND=JPIM), parameter :: IOAID_OFFSET  = 5
+INTEGER(KIND=JPIM), parameter :: IOAID_LENGTH  = 6
+INTEGER(KIND=JPIM), parameter :: IOAID_NROWS   = 7
+INTEGER(KIND=JPIM), parameter :: IOAID_NCOLS   = 8
+INTEGER(KIND=JPIM), parameter :: IONAID = 8 ! Always max. of IOAID_*'s
 
 CONTAINS
 
 SUBROUTINE comm_iomap(khandle, kcase, kret)
 implicit none
-INTEGER_M, intent(in)  :: khandle, kcase
-INTEGER_M, intent(out) :: kret
-INTEGER_M naid, j, jt
+INTEGER(KIND=JPIM), intent(in)  :: khandle, kcase
+INTEGER(KIND=JPIM), intent(out) :: kret
+INTEGER(KIND=JPIM) naid, j, jt
 character(len=1) CLenv
 
 kret = 0
@@ -66,9 +66,9 @@ END SUBROUTINE comm_iomap
 
 SUBROUTINE read_iomap(khandle, kret)
 implicit none
-INTEGER_M, intent(in)    :: khandle
-INTEGER_M, intent(out)   :: kret
-INTEGER_M :: ifblk, ipool_offset
+INTEGER(KIND=JPIM), intent(in)    :: khandle
+INTEGER(KIND=JPIM), intent(out)   :: kret
+INTEGER(KIND=JPIM) :: ifblk, ipool_offset
 character(len=maxfilen) :: CLiomap_file
 kret = 0
 if (db(khandle)%naid > 0) then
@@ -87,8 +87,8 @@ END SUBROUTINE read_iomap
 
 SUBROUTINE write_iomap(khandle, kret)
 implicit none
-INTEGER_M, intent(in)    :: khandle
-INTEGER_M, intent(out)   :: kret
+INTEGER(KIND=JPIM), intent(in)    :: khandle
+INTEGER(KIND=JPIM), intent(out)   :: kret
 CALL fwrite_iomap(khandle, kret)
 END SUBROUTINE write_iomap
 

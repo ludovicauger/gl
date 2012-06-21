@@ -35,28 +35,34 @@ SUBROUTINE TASKOB(CDOBJOB)
 !     Erik Andersson:  96-01-08 Prepare for RTOVS
 !     Erik Andersson:  99-04-01 Merging obs-operators into one routine
 !****-------------------------------------------------------------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : LCANARI  ,LSCREEN
+USE YOMCT0   , ONLY :   LSCREEN
 USE YOMLUN   , ONLY : NULERR
 USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MMXBDY, NSETOT
-USE YOMMP    , ONLY : MYPROC
-USE YOMGSTATS, ONLY : JPOBCOUNT_BASE
 USE YOMOML
 
 IMPLICIT NONE
 
-CHARACTER*2, INTENT(IN) :: CDOBJOB
-LOGICAL LLOBDI,LLOBTL,LLOBAD
+CHARACTER(LEN=2)  ,INTENT(IN)    :: CDOBJOB 
+LOGICAL :: LLOBDI,LLOBTL,LLOBAD
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ICSET,ITYPOB,ILEN,IDLEN,IMXBDY,JSET,IOBCOUNT, &
-           & ITYPOBPREV,ITYPOBNEXT
+INTEGER(KIND=JPIM) :: ICSET,ITYPOB,ILEN,IDLEN,IMXBDY,JSET
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "hop.intfb.h"
+#include "hopad.intfb.h"
+#include "hoptl.intfb.h"
+#include "hretr.intfb.h"
 
 !        0.        Initialize job configuration
 !                  ----------------------------
 
+IF (LHOOK) CALL DR_HOOK('TASKOB',0,ZHOOK_HANDLE)
 LLOBDI = .FALSE.
 LLOBTL = .FALSE.
 LLOBAD = .FALSE.
@@ -73,7 +79,6 @@ ENDIF
 
 !   GET NEXT OBSERVATION SET NUMBER (LOOP START)
 !   COUNTING BACKWARDS IN ORDER TO DO TOVS FIRST
-
 
 !ss: Make sure there is enough stack space per thread
 CALL GSTATS(1060,0)
@@ -112,5 +117,5 @@ ENDDO
 CALL GSTATS(1060,1)
 
 !-----------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('TASKOB',1,ZHOOK_HANDLE)
 END SUBROUTINE TASKOB

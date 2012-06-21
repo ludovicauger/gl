@@ -7,7 +7,6 @@ SUBROUTINE SUPHLI
 
 !     J.F. MAHFOUF         E.C.M.W.F.      96/06/23
 
-
 !     PURPOSE
 !     -------
 
@@ -18,7 +17,6 @@ SUBROUTINE SUPHLI
 !     ----------
 
 !     CALL *SUPHLI* FROM *SUPHEC*
-
 
 !     METHOD.
 !     -------
@@ -36,16 +34,17 @@ SUBROUTINE SUPHLI
 
 !     MODIFICATIONS
 !     -------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOETHF   , ONLY : RTWAT    ,RTICE
 USE YOEPHLI  , ONLY : LPHYLIN   ,LENOPERT ,LRAISANEN,&
-            &RLPTRC   ,RLPAL1   ,RLPAL2   ,RLPBB    ,&
-            &RLPCC    ,RLPDD    ,RLPMIXL  ,RLPBETA  ,&
-            &RLPDRAG  ,RLPEVAP  ,RLPP00
+ & RLPTRC   ,RLPAL1   ,RLPAL2   ,RLPBB    ,&
+ & RLPCC    ,RLPDD    ,RLPMIXL  ,RLPBETA  ,&
+ & RLPDRAG  ,RLPEVAP  ,RLPP00  
 USE YOERAD   , ONLY : LRRTM     , NOVLP
 USE YOMLUN   , ONLY : NULNAM
 USE YOMTLEVOL, ONLY : LTLEVOL
@@ -59,6 +58,10 @@ IMPLICIT NONE
 !*         1.     SET LOGICAL TO SWICH ON LINEARIZED PHYSICS
 !                 ------------------------------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "posnam.intfb.h"
+IF (LHOOK) CALL DR_HOOK('SUPHLI',0,ZHOOK_HANDLE)
 LPHYLIN = .FALSE.
 LTLEVOL = .FALSE.
 
@@ -73,15 +76,12 @@ LENOPERT = .TRUE.
 !*         2.     SET CONSTANTS RELATED TO WATER MIXED PHASE
 !                 ------------------------------------------
 
-
-RLPTRC=RTICE+(RTWAT-RTICE)/SQRT(_TWO_)
+RLPTRC=RTICE+(RTWAT-RTICE)/SQRT(2.0_JPRB)
 RLPAL1=0.15_JPRB
 RLPAL2=20._JPRB
 
-
 !*         3.     SET CONSTANTS RELATED TO VERTICAL DIFFUSION
 !                 -------------------------------------------
-
 
 !     CONSTANTS OF THE LOUIS FORMULATION 
 
@@ -97,18 +97,15 @@ RLPMIXL=4000._JPRB
 
 RLPBETA=0.2_JPRB
 
-
 !*         4.     SET CONSTANTS RELATED TO GRAVITY WAVE DRAG
 !                 ------------------------------------------
 
 RLPDRAG=0._JPRB
 
-
 !*         5.     SET CONSTANTS RELATED TO RAINFALL EVAPORATION 
 !                 ---------------------------------------------
 
-RLPEVAP=_ZERO_
-
+RLPEVAP=0.0_JPRB
 
 !*         6.     SET CONSTANTS RELATED TO RADIATION
 !                 ----------------------------------
@@ -119,7 +116,7 @@ RLPP00=30000._JPRB
 
 !     Using Raisanen overlap scheme
 
-IF (LRRTM .AND. (NOVLP.EQ.1)) THEN
+IF (LRRTM .AND. (NOVLP == 1)) THEN
   LRAISANEN = .TRUE.
 ELSE
   LRAISANEN = .FALSE.
@@ -127,5 +124,5 @@ ENDIF
 
 !     -------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUPHLI',1,ZHOOK_HANDLE)
 END SUBROUTINE SUPHLI

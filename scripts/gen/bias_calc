@@ -1,5 +1,5 @@
 :
-#bias_calc          version:  20010404
+#bias_calc          version:  20021119
 set -eux
 set +v
 
@@ -41,6 +41,7 @@ set +v
 #
 #     Modifications:  
 #
+#     sometime 1999 dak Original script for bias calculations
 #     23/5/2000 stc/CK  Bias calculations in 6h slots
 #                       with additional monitoring possible in hourly slots
 #                       -> introduce switch : HOURLY for each satellite
@@ -56,6 +57,9 @@ set +v
 #     14/09/2000 stc/CK correction in check if all history files found if rerun
 #     23/11/2000 stc/CK for geos: introduce bias_calc_1c using 3 predictors (no Tskin) 
 #                       in hourly monitoring : output of stats for total/land/sea
+#     10/12/2001 stc/CK for geos: change of fb-cracking program to allow for GOES
+#                       data -> biasprep_fbcrack_geos
+#     11/19/2002   dak  cleanup 25r3
 #===============================================================================
 
 
@@ -100,14 +104,18 @@ set +v
     XDATA=${XDATA:=/home/rd/rdx/data}
     FDBASE=${FDBASE:=/${USER}/${EXPVER}}
     OUTDIR=$STOREDIR                    # ASCII program output
-    PATH=$PATH:/home/rd/rdx/bin/bias
+    PATH=$BINS/$ARCH/${IFS_CYCLE}:$PATH    # use rdx binaries
  fi
 
  ECBASE=${FDBASE}/satbias               # archived files of previous dates
  ECDIR=${ECBASE}/${CYDATE}              # for archiving files of results
 
  MASKDIR=$XDATA/bias       # where file mask_asc is kept
- COEFTDIR=$XDATA/bias      # where operational bias correction files are kept
+if [[ $OBPATH = @(era40|vtpr) ]] ; then
+  COEFTDIR=$XDATA/era40/satbias # where era40       bias correction files are kept
+else
+  COEFTDIR=$XDATA/satbias       # where operational bias correction files are kept
+fi
 
 ############################################################################
 #  preparations
@@ -211,6 +219,13 @@ set +v
    icoef=0
    fac=2.0
  fi
+
+# Set switch for quality control of GOES and METEOSAT data
+# (used in bias calculations of cycle_bias and calc_bias) not
+# for monitoring
+ 
+  l_geos_qc=.false.
+  [[ $SATTYPE = geos ]] && l_geos_qc=.true.
 
 # determine where to send mails in case of special failures
 #----------------------------------------------------------
@@ -351,7 +366,7 @@ EOF
 # if any history files are found, replace current ones (a copy is still in STOREDIR)
         mv *hist_file* ${HISTDIR} || :
 #       remove temporary directory
-        cd -
+        cd $DATDIR
         \rm -rf tardat
      fi
   fi
@@ -452,7 +467,7 @@ EOF
   IRTYPES(8)  = ${SENSOR[7]}
   IRTYPES(9)  = ${SENSOR[8]}
   IRTYPES(10) = ${SENSOR[9]}
- &END
+ /
 ENDA
 #
 
@@ -463,26 +478,35 @@ ENDA
 
    if [[ $SATTYPE = geos ]] ; then
      obstype=89
-     exec_biasprep="cycle_biasprep_meteo"
+     exec_biasprep="biasprep_fbcrack_geos"
+
    elif [[ $SATTYPE = noaa ]] ; then
      obstype=54
      exec_biasprep="cycle_biasprep_1c"
+
    elif [[ $SATTYPE = dmsp ]] ; then
-     obstype=127
-     exec_biasprep="cycle_biasprep_ssmi"
+
+      if [[ $DVAR = 1dvar ]] ; then
+         obstype=127
+         exec_biasprep="cycle_biasprep_ssmi"
+        else
+          obstype=54
+          exec_biasprep="cycle_biasprep_1c"
+      fi
+
    fi
 
-   mars  << ENDM
-     retrieve,
-       class=$CLASS,
-       expver=$EXPVER,
-       date=$(echo $CYDATE | cut -c1-8),
-       time=$(echo $CYDATE | cut -c9-10),
-       type=af,
-       obstype=$obstype,
-       duplicates=keep,
-       tar=fb${SATTYPE}${CYDATE},
-       expect=any
+   mars  <<ENDM
+       retrieve,
+         class=$CLASS,
+         expver=$EXPVER,
+         date=$(echo $CYDATE | cut -c1-8),
+         time=$(echo $CYDATE | cut -c9-10),
+         type=af,
+         obstype=$obstype,
+         duplicates=keep,
+         tar=fb${SATTYPE}${CYDATE},
+         expect=any
 ENDM
 
    [[ ! -s fb${SATTYPE}${CYDATE} ]] && {
@@ -594,7 +618,7 @@ echo "Main Satellite Processing Loop"
   ISAT = $idn
   ISURF = $ISURF
   ISEL  = 1,1,4,1,1
- &END
+ /
 ENDB
  
          \rm -f fort.*
@@ -605,7 +629,8 @@ ENDB
             { echo "error in biasselect" >> $DATDIR/mail_txt ; ierr=$(($ierr+1)) ; }
   
        else
-         cp biasprep_${id}.d biassel_${id}
+         ln -s biasprep_${id}.d biassel_${id}
+         touch biassele.out
        fi
      else
        touch biassel_${id}
@@ -629,7 +654,7 @@ ENDB
   ISURF = $ISURF
   QC = 1
   ICH8 = $windch
-  QC_stat = .f. 
+  QC_stat = .false. 
   VDHL8_sea = $VDHL8_sea,
   VDLL8_sea = $VDLL8_sea,
   VDHL8_land = $VDHL8_land,
@@ -638,7 +663,7 @@ ENDB
   VDLL8_ice = $VDLL8_ice,
   FAC=2
   IRADDP= $raddp 
- &END
+ /
 ENDC
  
        \rm -f fort.*
@@ -655,59 +680,54 @@ ENDC
      fi
   
 #------------------------------------------------------------------------------
-# Read back in previous 'scan_core' files until MAXTIME (or iniobtime) is reached.
-# Construct total 'scan_core_total' file for use by calc_scan and write out
-# biaslist file of used dates for the total accumulated scan correction
+# Check presence of scan_core and bias_core files for previous dates (back until
+# MAXTIME (or iniobtime)) and create lists of files needed to add up for
+# average scan_core file. List for bias_core adding is also prepared.
+# Compute added scan_core_total file.
 #------------------------------------------------------------------------------
 
      if [[ $STAT -eq 1 ]] ; then
 
+# first build list of all files that need to be added
        if [[ -s scan_core_${id} ]] ; then
-         cp scan_core_${id} scan_core_total_${id}
-         mv scan_core_${id} scan_core_${id}.current   # backup
+         echo "scan_core_${id}" > scan_core_list_${id}
        else
-         cp $STOREDIR/scan_core_${id} scan_core_total_${id}
+         echo "$STOREDIR/scan_core_${id}" > scan_core_list_${id}
        fi
 
-       exec 3> biaslist_${id}           # Open biaslist file
+       rm -rf bias_core_list_temp
+       touch bias_core_list_temp
 
-       nobs=0
        itime=6
        idate=$( newdate $CYDATE -$itimeinc ) 
        until (( ($itime > $MAXTIME) || ($idate < $iniobtime) )) ; do
-         print "Extracting scan_core file for $idate"
+         print "Check presence of scan_core (and bias_core) file for $idate"
 
          if [[  -s $STOREBASE/${idate}/scan_core_${id} ]] ; then
-           cp $STOREBASE/${idate}/scan_core_${id} .
-
-           \rm -f fort.*
-           ln -s scan_core_${id}            fort.11
-           ln -s scan_core_total_${id}	    fort.12
-           ln -s scan_temp_${id}		    fort.13
-       
-# Add_scan produces number of clear+N*+cloudy so far
-           nobs=$( add_scan_1c )     || \
-                     { echo "error in add_scan_1c" >> $DATDIR/mail_txt ; ierr=$(($ierr+1)) ; }
-
-           rm -f scan_core_total_${id} 
-           rm -f scan_core_${id}
-           mv scan_temp_${id} scan_core_total_${id}
-
-           print -u3 ${idate}              # add date to list
-
+           echo "$STOREBASE/${idate}/scan_core_${id}" >> scan_core_list_${id}
          else
            print "NO scan_core_${id} for date $idate"
+         fi
+         if [[  -s $STOREBASE/${idate}/bias_core_${id} ]] ; then
+           echo "$STOREBASE/${idate}/bias_core_${id}" >> bias_core_list_temp
+         else
+           print "NO bias_core_${id} for date $idate"
          fi
 
          idate=$( newdate $idate -$itimeinc ) 
          itime=$(( $itime + $itimeinc ))
        done
 
-       exec 3<&-                       # Close biaslist file
+# Add_scan produces number of clear+N*+cloudy so far
+       \rm -f fort.*
+       cp scan_core_list_${id} add_scan_core_1c.inp
+       ln -s scan_core_total_${id}         fort.13       # output for added core_files
 
-       cp biaslist_${id} $STOREDIR
+       nobs=$( add_scan_core_1c < add_scan_core_1c.inp )     || \
+            { echo "error in add_scan_core_1c" >> $DATDIR/mail_txt ; ierr=$(($ierr+1)) ; }
 
        print "Scan files extracted, total obs = $nobs, total time = $itime "
+
      else
 #    no accumulation of previous scan_core files, current scan_core file used
        cp scan_core_${id} scan_core_total_${id}
@@ -725,8 +745,8 @@ ENDC
   KSCAN = $nscan
   IYREG = $iyrglst
   ISURF = $ISURF
-  QC_stat = .f.  
- &END
+  QC_stat = .false.  
+ /
 ENDC
 
      \rm -f fort.*
@@ -753,7 +773,6 @@ ENDC
 # ICOEF = int/ext coeffs (0/1) 
 # ISCAN = scan corr: no/yes (0/1)
 # JMASK = raob mask: no/yes (0/1)
-# STHIN = 1,2,3,3,3, 1,2,3,3,3, 1,5,16,4,3
 
        cat > nml_cycle_bias << ENDF
  &INPUTS
@@ -763,8 +782,6 @@ ENDC
   ISCAN = $SCANCOR,
   KSCAN = $nscan
   reuse_clear = .true. 
-  STHIN = $SEA_THIN,
-  LTHIN = $LAND_THIN,
   NX = $npred,
   NXEIG = $neign,
   NY = $nysat
@@ -774,7 +791,8 @@ ENDC
   ISURF = $ISURF,
   QC = 1,
   Calc_Bias = $Calc_Bias
-  QC_stat = .t.   ICH8 = $windch
+  QC_stat = .true.
+  ICH8 = $windch
   JMASK = $rmask
   VDHL8_sea = $VDHL8_sea,
   VDLL8_sea = $VDLL8_sea,
@@ -784,7 +802,8 @@ ENDC
   VDLL8_ice = $VDLL8_ice,
   FAC = 2
   IRADDP= $raddp 
- &END
+  l_geos_qc=${l_geos_qc}
+ /
 ENDF
   
        if [[ $SCANCOR -eq 1 ]] ; then
@@ -808,57 +827,30 @@ ENDF
      fi
 
 #--------------------------------------------------------------------------------
-# Read back in previous 'bias_core' files using 'biaslist' file generated
-# by add_scan section and construct total 'bias_core_total' file for use by calc_bias.
+# Add current date to prepared bias_core_list and then use the list to add
+# all bias_core files to bias_core_total to be used then in calc_bias.
 #--------------------------------------------------------------------------------
 
      if [[ $STAT -eq 1 ]] ; then
 
+# first build list of all files that need to be added (most done at add_scan_core step)
        if [[ -s bias_core_${id} ]] ; then
-         cp bias_core_${id} bias_core_total_${id}
-         mv bias_core_${id} bias_core_${id}.current   # backup
+         echo "bias_core_${id}" > bias_core_list_${id}
        else
-         cp ${STOREDIR}/bias_core_${id} bias_core_total_${id}
+         echo "$STOREDIR/bias_core_${id}" > bias_core_list_${id}
        fi
-
-
-       if [[ -s biaslist_${id} ]] ; then
-         exec 3< biaslist_${id}           # Open biaslist file
-         Status=0
-         read -u3 idate || Status=$?      # Get first date
-
-         until [[ $Status -ne 0 ]]
-         do
-           print "Extracting bias_core file for $idate"
-           if   [[ -s $STOREBASE/${idate}/bias_core_${id} ]] ; then 
-             print " copy bias_core file for $idate from store $STOREBASE/${idate}"
-             cp  $STOREBASE/${idate}/bias_core_${id} .
-
-             \rm -f fort.*
-             ln -s bias_core_${id}			fort.11
-             ln -s bias_core_total_${id}    fort.12
-             ln -s bias_temp_${id}			fort.13
+       cat bias_core_list_temp >> bias_core_list_${id}
+       cp bias_core_list_${id} $STOREDIR
 
 #   Add_bias produces number of clear/N*/cloudy so far 
-             print " exex add_bias_1c #################################  "
-             nobs=$( add_bias_1c )     || \
-                       { echo "error in add_bias_1c" >> $DATDIR/mail_txt ; ierr=$(($ierr+1)) ; }
-             rm -f bias_core_total_${id}
-             rm -f bias_core_${id}
-             mv bias_temp_${id} bias_core_total_${id}
+       \rm -f fort.*
+       cp bias_core_list_${id} add_bias_core_1c.inp
+       ln -s bias_core_total_${id}         fort.13       # output for added core_files
 
-           else
-             print "NO bias_core_${id} for date $idate"
-           fi
+       nobs=$( add_bias_core_1c < add_bias_core_1c.inp )     || \
+            { echo "error in add_bias_core_1c" >> $DATDIR/mail_txt ; ierr=$(($ierr+1)) ; }
 
-           read -u3 idate || Status=$?
-
-         done
-
-         exec 3<&-                       # Close biaslist file
-       fi
-
-       print "Bias files extracted, total obs = $nobs"
+       print "Bias core files added, total obs = $nobs, total time = $itime "
 
      else
 #    no accumulation of previous bias_core files, current bias_core file used
@@ -875,10 +867,6 @@ ENDF
 # ICOEF = int/ext coeffs (0/1) 
 # ISCAN = scan corr: no/yes (0/1)
 # JMASK = raob mask: no/yes (0/1)
-# currently additional thinning is not done in calc_bias_1c.f90
-#    but may easily be activated and then is namelist input
-#    (STHIN = 1,2,3,3,3, 1,2,3,3,3, 1,5,16,4,3)
-#    (LTHIN = 1,1,4,4,5, 1,1,4,4,5, 1,3,12,7,5)
 
        cat > nml_calc_bias << ENDF
  &INPUTS
@@ -910,7 +898,8 @@ ENDF
   VDLL8_ice = $VDLL8_ice,
   NUM_FLAGS=$NUM_FLAGS
   QC_stat = .TRUE. 
- &END
+  l_geos_qc=${l_geos_qc}
+ /
 ENDF
   
        if [[ $SCANCOR -eq 1 ]] ; then
@@ -1000,15 +989,34 @@ ENDF
   SATSID(8)  = ${NOAAID[7]}
   SATSID(9)  = ${NOAAID[8]}
   SATSID(10) = ${NOAAID[9]}
- &END
+ /
 ENDA
 #
 
  if [[ $c_decode -ne 0 ]] ; then
-   cat coeft_*  > coefs_noaa_in
+   if [[ $SATTYPE = geos ]] ; then
+      # treat METEOSAT and GOES data separately (separate bcor_meto,bcor_goesimg)
+      
+      rm -f coefs_noaa_in
+      cat coeft_0??_* coeft_??_* > coefs_noaa_in || :
+      if [[ -s coefs_noaa_in ]] ; then
+         biasconv_1c < nml_biasconv > biasconv.out   || \
+         { echo "error in biasconv METEOSAT" >> $DATDIR/mail_txt ; ierr=$(($ierr+1)) ; }
+      fi
+      rm -f coefs_noaa_in
+      cat coeft_2??_*  > coefs_noaa_in || :
+      if [[ -s coefs_noaa_in ]] ; then
+         biasconv_1c < nml_biasconv > biasconv.out   || \
+         { echo "error in biasconv GOESIMG" >> $DATDIR/mail_txt ; ierr=$(($ierr+1)) ; }
+      fi
+   else
+      rm -f coefs_noaa_in
+      cat coeft_*  > coefs_noaa_in
+      cp  coeft_*  ../            
 
-   biasconv_1c < nml_biasconv > biasconv.out   || \
-        { echo "error in biasconv" >> $DATDIR/mail_txt ; ierr=$(($ierr+1)) ; }
+      biasconv_1c < nml_biasconv > biasconv.out   || \
+           { echo "error in biasconv" >> $DATDIR/mail_txt ; ierr=$(($ierr+1)) ; }
+   fi
 
  fi
 
@@ -1062,12 +1070,12 @@ ENDA
            HIST_1h=hist_file_1h_${id}_WV
            nysat=1
         fi
-        MON_REUSE_CLEAR=.false.,
+        MON_REUSE_CLEAR=.false.
       else
         HIST_6h=hist_file_${id}
         HIST_1h=hist_file_1h_${id}
         ipass=2
-        MON_REUSE_CLEAR=.true.,
+        MON_REUSE_CLEAR=.true.
       fi
 
 # set up channel dependent choices
@@ -1104,10 +1112,6 @@ ENDA
 # ICOEF = int/ext coeffs (0/1) (=1 : read external coeffs from unit 16)
 # ISCAN = scan corr: no/yes (0/1)
 # JMASK = raob mask: no/yes (0/1)
-# currently additional thinning is not done in calc_bias_1c.f90
-#    but may easily be activated and is namelist input then
-#    (STHIN = 1,2,3,3,3, 1,2,3,3,3, 1,5,16,4,3)
-#    (LTHIN = 1,1,4,4,5, 1,1,4,4,5, 1,3,12,7,5)
 
        cat > nml_calc_bias << ENDF
  &INPUTS
@@ -1118,7 +1122,7 @@ ENDA
   IRADDP= 0,     
   ISCAN = $SCANCOR,
   KSCAN = $nscan
-  JMASK = 0
+  JMASK = $rmask
   NX = $npred,
   NXEIG = $neign,
   NY = $nysat
@@ -1139,7 +1143,8 @@ ENDA
   VDLL8_ice = $VDLL8_ice,
   NUM_FLAGS=$NUM_FLAGS
   QC_stat = .false. 
- &END
+  l_geos_qc=${l_geos_qc}
+ /
 ENDF
   
        if [[ $SCANCOR -eq 1 ]] ; then
@@ -1199,10 +1204,6 @@ ENDF
 # ICOEF = int/ext coeffs (0/1) 
 # ISCAN = scan corr: no/yes (0/1)
 # JMASK = raob mask: no/yes (0/1)   # not used at the moment
-# currently additional thinning is not done in calc_bias_1c.f90
-#    but may easily be activated and then is namelist input
-#    (STHIN = 1,2,3,3,3, 1,2,3,3,3, 1,5,16,4,3,)
-#    (LTHIN = 1,1,4,4,5, 1,1,4,4,5, 1,3,12,7,5,)
 
           cat > nml_calc_bias << ENDF
  &INPUTS
@@ -1235,7 +1236,8 @@ ENDF
   NUM_FLAGS=$NUM_FLAGS
   QC_stat = .false. ,
   land_sea=.true.,
- &END
+  l_geos_qc=.false.
+ /
 ENDF
   
        if [[ $SCANCOR -eq 1 ]] ; then
@@ -1325,7 +1327,8 @@ ENDF
 if [[ $c_decode -ne 0 ]] ; then
 
   cp biascor_*.out  $OUTDIR || \
-               { echo "error in saving output" >> $DATDIR/mail_txt ; ierr_save=$(($ierr_save+1)) ; }
+               { echo "error in saving output" >> $DATDIR/mail_txt ; ierr_save=$(($ierr_save+1)) ;
+}
   mv bcor_*     ${HISTDIR}   || :
 
 # bias correction results : saved only if scan_core and bias_core files present
@@ -1335,12 +1338,9 @@ if [[ $c_decode -ne 0 ]] ; then
   if [[ $num -gt 0 ]] ; then
      cp coeft_*                $STOREDIR   || :
      cp ${HISTDIR}/*hist_file* $STOREDIR   || :
-
-     cd $PLTBASE      # change to plotdir to save relative path-name only
-        tar -cf ${SATTYPE}_plot.tar  *
-        cp ${SATTYPE}_plot.tar       $STOREDIR       || :
-     cd -             # change back to working directory
-
+ 
+     cd $DATDIR       # change back to working directory
+ 
      # save to archive
      if [[ $BIAS_ARCHIVE = 1 ]] ; then
         cd $STOREDIR
@@ -1350,23 +1350,26 @@ if [[ $c_decode -ne 0 ]] ; then
         else
           out_list=""
         fi
-
+   
+        rm -f ${SATTYPE}_hist_scan_bias_core.tar
         tar -cf ${SATTYPE}_hist_scan_bias_core.tar scan_core*   \
                                                    bias_core*   \
-                                                   biaslist_*   \
+                                                   bias_core_list_* \
                                                    coeft_*      \
                                                    *hist_file*  \
-                                         ${SATTYPE}_plot.tar ${out_list}
-
+                                                   ${out_list}
+ 
         ecp -t ${SATTYPE}_hist_scan_bias_core.tar  \
                ec:$ECDIR/${SATTYPE}_hist_scan_bias_core.tar || \
-               { echo "error in saving to ECFS" >> $DATDIR/mail_txt
+               { echo "error in saving to ECFS" >> $DATDIR/mail_txt 
                  ierr_save=$(($ierr_save+1)) ; }
+
         if [[ $CLASS = e4 ]] ; then
           echmod 644 ec:$ECDIR/${SATTYPE}_hist_scan_bias_core.tar || :
         fi
-        \rm -f ${SATTYPE}_hist_scan_bias_core.tar ${SATTYPE}_plot.tar
-        cd -
+
+        \rm -f ${SATTYPE}_hist_scan_bias_core.tar 
+        cd $DATDIR
      fi
   fi
 
@@ -1384,22 +1387,22 @@ if [[ $c_decode -ne 0 ]] ; then
   \rm -f ${STOREBASE}/${CYDATE}/*hist_file*    # current copy in HISTDIR
 # of the following files, just the most recent result in STOREDIR is kept
   idate=$( newdate $CYDATE -$PERIOD )
-  \rm -f ${STOREBASE}/${idate}/${SATTYPE}_plot.tar
-  \rm -f ${STOREBASE}/${idate}/biaslist_*
+  \rm -f ${STOREBASE}/${idate}/scan_core_list_*
+  \rm -f ${STOREBASE}/${idate}/bias_core_list_*
   \rm -f ${STOREBASE}/${idate}/coeft_*
 
 fi
 
 # clean working directory to save space
 #--------------------------------------
-if [[ $BIAS_OFFLINE -eq 0 && $ierr_save -eq 0 ]] ; then
-   echo "clean working directory $DATDIR"
-   set +x
-   set -v
-   \rm  -f  $DATDIR/*   || :
-   set +v
-   set -x
-fi
+  if [[ $BIAS_OFFLINE -eq 0 && $ierr_save -eq 0 ]] ; then
+     echo "clean working directory $DATDIR"
+     set +x
+     set -v
+     \rm  -f  $DATDIR/*   || :
+     set +v
+     set -x
+  fi
 
 
 # copy back to 4d var for active cycling
@@ -1408,10 +1411,10 @@ fi
 
 # finished OK ?
 #--------------
-  if [[ $ierr_save -ne 0 ]] ; then
-     mailx -s $mail_title $recipient < $DATDIR/mail_txt
-     exit 1
-  else
-    print "Bias Correction Script Completed OK For Date $CYDATE"
-    exit 0
-  fi
+ if [[ $ierr_save -ne 0 ]] ; then
+    mailx -s $mail_title $recipient < $DATDIR/mail_txt
+    exit 1
+ else
+   print "Bias Correction Script Completed OK For Date $CYDATE"
+   exit 0
+ fi

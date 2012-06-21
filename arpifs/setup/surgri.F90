@@ -52,39 +52,40 @@ SUBROUTINE SURGRI(KULNAM,KULOUT,KDGL,KDGSA,KDGEN,KLOEN)
 !        Modified : 93-06-2  by P. Courtier imposes symmetric grid
 !        Modified : 93-02-07 by R. El Khatib (computation of the reduced grid)
 !        Modified : 00-10-25 by M.hamrud (remove dead code)
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARDIM   , ONLY : JPMXGL
 USE YOMDIM   , ONLY : NDGNH
 USE YOMRGRI  , ONLY : NRGRI
 
-
 IMPLICIT NONE
 
-
 ! * INPUT:
-INTEGER_M,INTENT(IN)  :: KDGEN
-INTEGER_M,INTENT(IN)  :: KDGL
-INTEGER_M,INTENT(IN)  :: KDGSA
-INTEGER_M,INTENT(IN)  :: KULNAM
-INTEGER_M,INTENT(IN)  :: KULOUT
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDGSA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDGEN 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULNAM 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDGL 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KLOEN(KDGSA:KDGEN) 
 ! * OUTPUT:
-INTEGER_M,INTENT(OUT) :: KLOEN(KDGSA:KDGEN)
+INTEGER(KIND=JPIM) :: ILOTOT, J, JGL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: ILOTOT, J, JGL
+#include "abor1.intfb.h"
+#include "posnam.intfb.h"
 
 #include "namrgri.h"
-
 
 !     ------------------------------------------------------------------
 
 !*         0. READ NAMELIST
 !          ----------------
 
+IF (LHOOK) CALL DR_HOOK('SURGRI',0,ZHOOK_HANDLE)
 IF(KDGL >= JPMXGL)THEN
   CALL ABOR1('SURGRI:KDGL >= JPMXGL')
 ENDIF
@@ -93,7 +94,6 @@ CALL POSNAM(KULNAM,'NAMRGRI')
 READ(KULNAM,NAMRGRI)
 WRITE(KULOUT,FMT='('' COMMON YOMRGRI'')')
 !     ------------------------------------------------------------------
-
 
 !*         3. MODIFY REDUCED GRID ACCORDING TO NAMELIST
 !          --------------------------------------------
@@ -122,5 +122,5 @@ ENDDO
 WRITE(KULOUT,FMT='('' NUMBER OF POINTS ON REDUCED GRID = '',I6)') ILOTOT
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SURGRI',1,ZHOOK_HANDLE)
 END SUBROUTINE SURGRI

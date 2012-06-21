@@ -1,16 +1,14 @@
 SUBROUTINE CNT3AD
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NCONF    ,LGUESS   ,LSIMOB   ,LSLAG    ,LTWOTL
+USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL
 USE YOMDIM   , ONLY : LUVDER
-USE YOMINI   , ONLY : LINITER
-USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LNMIRQ   ,&
-            &LNPROJ   ,LRPROJ   ,LGPROJ
+USE YOMNMIA  , ONLY :     LNMIRQ   
 USE YOMVAR   , ONLY : LJC
-USE YOMMP    , ONLY : NUMVMO
-USE YOMLCZ   , ONLY : LFORCE   ,RSPFORCE
+USE YOMLCZ   , ONLY : LFORCE   ,YSPFORCE
 USE YOM_YGFL , ONLY : YGFL
 USE YOEPHLI , ONLY  : LPHYLIN
 
@@ -20,7 +18,6 @@ USE YOEPHLI , ONLY  : LPHYLIN
 
 !     Purpose.
 !     --------
-
 
 !**   Interface.
 !     ----------
@@ -66,26 +63,36 @@ USE YOEPHLI , ONLY  : LPHYLIN
 !        Modified : 95-01-20 Mike Fisher  - don't call COSJG if LBEQLTL
 !        D. Giard : 99-07-19 LINITER moved from YOMNMIA to YOMINI
 !        Bouttier : 00-06-12 protect against clouds
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLSLAG, LLTWOTL, LLUVDER
 LOGICAL :: LLPHYLIN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "cain.intfb.h"
+#include "cdsta.intfb.h"
+#include "cnmiad.intfb.h"
+#include "cnt4ad.intfb.h"
+#include "cosjc.intfb.h"
+#include "su3yom.intfb.h"
 
 !      -----------------------------------------------------------
 
 !*       1.    Initialize LEVEL 3 COMMONS, check and start.
 !              --------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CNT3AD',0,ZHOOK_HANDLE)
 WRITE(UNIT=NULOUT,FMT='('' START CNT3AD'')')
 CALL GSTATS(1855,0)
 CALL SU3YOM
 
 IF (YGFL%NUMGPFLDS>0) &
-  CALL ABOR1('ERROR CNT3AD - upper air GP fields not yet supported by AD model')
+ & CALL ABOR1('ERROR CNT3AD - upper air GP fields not yet supported by AD model')  
 
 CALL CDSTA
 LLPHYLIN=LPHYLIN
@@ -107,7 +114,7 @@ CALL CNT4AD
 !              ---------------
 
 IF(LFORCE) THEN
-  CALL CAIN(RSPFORCE)
+  CALL CAIN(YSPFORCE)
 ENDIF
 
 !*       4.3   Jc COMPUTATION.
@@ -135,7 +142,6 @@ IF (NCONF == 131) THEN
   ENDIF
 ENDIF
 
-
 !*       4.2   HOUGH FILTERING OF INCREMENTS
 !              -----------------------------
 
@@ -152,5 +158,5 @@ ENDIF
 
 LPHYLIN=LLPHYLIN
 WRITE(UNIT=NULOUT,FMT='('' END CNT3AD'')')
-RETURN
+IF (LHOOK) CALL DR_HOOK('CNT3AD',1,ZHOOK_HANDLE)
 END SUBROUTINE CNT3AD

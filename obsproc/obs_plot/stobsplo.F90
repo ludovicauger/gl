@@ -1,6 +1,6 @@
 SUBROUTINE STOBSPLO
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 

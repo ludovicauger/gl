@@ -1,23 +1,19 @@
 SUBROUTINE SUGEM1B
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RPI      ,RA
-USE YOMDIM   , ONLY : NDGLG    ,NDGLL    ,NDGNH    ,&
-            &NDGSUR   ,NDGSAG   ,NDGENG   ,NDGSAL   ,NDGENL   ,&
-            &NSMAX    ,NMSMAX   ,NTCMAX   ,NDSUR1   ,NDLON
+USE YOMDIM   , ONLY : NDGLG    ,NDGLL    ,NDGSAL   ,NDGENL   ,NTCMAX   ,NDLON
 USE YOMGEM   , ONLY : RATATH   ,RATATX   ,NLOEN    ,NLOENG   ,&
-            &NMEN     ,NMENTC   ,NMENG    ,NSTAGP   ,&
-            &NHTYP    ,NGPTOT   ,RMUCEN   ,RLOCEN   ,RSTRET   ,&
-            &R4JP     ,RC2P1    ,RC2M1    ,RCOR0    ,RCOR1    ,&
-            &RCOR2    ,REFLCAPE ,REFLKUO  ,TEQC     ,TEQK
+ & NMEN     ,NMENTC   ,NMENG    ,NSTAGP   ,NGPTOT   ,RMUCEN   ,RSTRET   ,&
+ & R4JP     ,RC2P1    ,RC2M1    ,RCOR0    ,RCOR1    ,&
+ & RCOR2    ,REFLCAPE ,REFLKUO  ,TEQC     ,TEQK  
 USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,&
-            &LOUTPUT  ,LALLOPR  ,LRETCFOU ,LWRTCFOU ,LELAM
+ & LOUTPUT  ,LALLOPR  ,LRETCFOU ,LWRTCFOU   
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : MYSETB   ,MYSETW   ,NPTRLS   ,NSTA     ,&
-            &NONL     ,MYLATS   ,NPTRFLOFF,&
-            &MYSETA   ,NFRSTLAT ,NLSTLAT
+ & NONL     ,MYLATS   ,NPTRFLOFF  
 USE YOMLEG   , ONLY : RMU      ,RSQM2
 
 #ifdef DOC
@@ -84,6 +80,7 @@ USE YOMLEG   , ONLY : RMU      ,RSQM2
 !        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
 !        Modified 02-10-23 by K. YESSAD: make possible the use of
 !         NTCMAX=NDLON/2.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
@@ -91,23 +88,21 @@ IMPLICIT NONE
 
 !     ------------------------------------------------------------------
 
+INTEGER(KIND=JPIM) :: IENDL, IENDLAT, IGL, IGLGLO,&
+ & IROF, ISTAL, ISTALAT, IU, JGL, JGLLOC, JLON, JGLGLO  
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: IENDL, IENDLAT, IGL, IGLGLO, INDGLL,&
-             &IROF, ISTAL, ISTALAT, IU, JGL, JGLLOC, JLON, JGLGLO
-
-! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLP
 
-! * LOCAL REAL SCALARS:
-REAL_B :: ZC, ZX
-
+REAL(KIND=JPRB) :: ZC, ZX
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1.    Return when init. of rotation and stretching matrices.
 !              ------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUGEM1B',0,ZHOOK_HANDLE)
+IF (NCONF == 911.OR.NCONF == 912 .AND. LHOOK) CALL DR_HOOK('SUGEM1B',1,ZHOOK_HANDLE)
 IF (NCONF == 911.OR.NCONF == 912) RETURN
 
 !     ------------------------------------------------------------------
@@ -147,12 +142,12 @@ IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
 
   WRITE(UNIT=NULOUT,FMT='('' (JGL,NLOEN,NMEN) '')')
   WRITE(UNIT=NULOUT,FMT='(8(1X,''('',I4,I4,I4,'')''))')&
-   &(JGL,NLOEN(JGL),NMEN(JGL),JGL=ISTAL,IENDL)
+   & (JGL,NLOEN(JGL),NMEN(JGL),JGL=ISTAL,IENDL)  
   IF (LRETCFOU.OR.LWRTCFOU) THEN
     WRITE(UNIT=NULOUT,FMT='('' (-- print DM-global array NMENTC --) '')')
     WRITE(UNIT=NULOUT,FMT='('' (JGLGLO,NMENTC) '')')
     WRITE(UNIT=NULOUT,FMT='(8(1X,''('',I4,I4,'')''))')&
-     &(JGLGLO,NMENTC(JGLGLO),JGLGLO=1,NDGLG)
+     & (JGLGLO,NMENTC(JGLGLO),JGLGLO=1,NDGLG)  
   ENDIF
 ENDIF
 
@@ -163,8 +158,8 @@ ENDIF
 
 R4JP=(4._JPRB*REAL(NDGLG,JPRB)+2)/(4._JPRB*RPI)
 ZC=RSTRET
-RC2P1=ZC*ZC+_ONE_
-RC2M1=ZC*ZC-_ONE_
+RC2P1=ZC*ZC+1.0_JPRB
+RC2M1=ZC*ZC-1.0_JPRB
 ! f/(2*omega) = sin(latP) *(a*mu+b)/(a+b*mu)
 !             + cos(latP) *cos(lon) *sqrt(1-mu*mu)/(a+b*mu)
 !             # RCOR0 +RCOR1*sqrt(3)*mu +RCOR2*sqrt(3/2)*sqrt(1-mu*mu)*2cos(lon)
@@ -177,20 +172,20 @@ RC2M1=ZC*ZC-_ONE_
 ! RCOR1= sin(latP)/sqrt(3)
 ! RCOR2= cos(latP)/sqrt(3/2)/2
 ! a=(c+1/c)/2 ; b=(c-1/c)/2 ; latP = latitude of the pole on the real sphere
-IF (ABS(RSTRET-_ONE_) < 1.E-14_JPRB) THEN
+IF (ABS(RSTRET-1.0_JPRB) < 1.E-14_JPRB) THEN
   RCOR0=0._JPRB
   RCOR1=RMUCEN/SQRT(3._JPRB)
-  RCOR2=SQRT(_ONE_-RMUCEN*RMUCEN)/SQRT(3._JPRB/_TWO_)/_TWO_
+  RCOR2=SQRT(1.0_JPRB-RMUCEN*RMUCEN)/SQRT(3._JPRB/2.0_JPRB)/2.0_JPRB
 ELSE
   ZX=RC2P1/RC2M1
-  RCOR0=RMUCEN*(ZX+(_ONE_-ZX*ZX)*LOG(ZC))
-  RCOR1=RMUCEN*SQRT(3._JPRB)*(_ONE_-ZX*ZX)*(_ONE_-ZX*LOG(ZC))
-  RCOR2=SQRT(_ONE_-RMUCEN*RMUCEN)*ZC*SQRT(3._JPRB/_TWO_)/RC2M1 &
-   &*(ZX+(_ONE_-ZX*ZX)*LOG(ZC))
+  RCOR0=RMUCEN*(ZX+(1.0_JPRB-ZX*ZX)*LOG(ZC))
+  RCOR1=RMUCEN*SQRT(3._JPRB)*(1.0_JPRB-ZX*ZX)*(1.0_JPRB-ZX*LOG(ZC))
+  RCOR2=SQRT(1.0_JPRB-RMUCEN*RMUCEN)*ZC*SQRT(3._JPRB/2.0_JPRB)/RC2M1 &
+   & *(ZX+(1.0_JPRB-ZX*ZX)*LOG(ZC))  
 ENDIF
 WRITE(UNIT=NULOUT,FMT='('' CORIOLIS EXPANSION : (N,M)= '',&
- &''(0,0) : '',E13.7,''  (1,0) : '',E13.7,''  (1,1) : '',E13.7)')&
- &RCOR0,RCOR1,RCOR2
+ & ''(0,0) : '',E13.7,''  (1,0) : '',E13.7,''  (1,1) : '',E13.7)')&
+ & RCOR0,RCOR1,RCOR2  
 
 !     Constant TEQC, TEQK used as a threshold in the physics for
 !     inhibating convection.
@@ -198,12 +193,12 @@ WRITE(UNIT=NULOUT,FMT='('' CORIOLIS EXPANSION : (N,M)= '',&
 !     PRESENT ROUTINE FOR ARPEGE-IFS AND IN SUEBIG FOR ALADIN.
 !     IN CASE OF MODIFICATION YOU HAVE TO CONTROL CONSISTENCY
 !     BETWEEN THE TWO EXPRESSIONS.
-TEQK=REFLKUO*NDLON/(_TWO_*RPI*RA)
-TEQC=REFLCAPE*NDLON/(_TWO_*RPI*RA)
+TEQK=REFLKUO*NDLON/(2.0_JPRB*RPI*RA)
+TEQC=REFLCAPE*NDLON/(2.0_JPRB*RPI*RA)
 
 WRITE(UNIT=NULOUT,FMT='(4(A,E16.7))')&
-&' REFLKUO= ',REFLKUO,' TEQK= ',TEQK,&
-&' REFLCAPE= ',REFLCAPE,' TEQC= ',TEQC
+ & ' REFLKUO= ',REFLKUO,' TEQK= ',TEQK,&
+ & ' REFLCAPE= ',REFLCAPE,' TEQC= ',TEQC  
 
 !     ------------------------------------------------------------------
 
@@ -256,16 +251,15 @@ DO JGLLOC = ISTALAT,IENDLAT
   IGL=MYLATS(JGLLOC)
   IROF=NSTAGP(JGLLOC)-1
   DO JLON = NSTA(NPTRFLOFF+JGLLOC,MYSETB),&
-   &NSTA(NPTRFLOFF+JGLLOC,MYSETB)+&
-   &NONL(NPTRFLOFF+JGLLOC,MYSETB)-1
+     & NSTA(NPTRFLOFF+JGLLOC,MYSETB)+&
+     & NONL(NPTRFLOFF+JGLLOC,MYSETB)-1  
     IROF=IROF+1
     RATATH(IROF)=(RC2M1+RMU(IGL)*RC2P1)/(RSTRET*RA*RSQM2(IGL))
-    RATATX(IROF) = _ZERO_
+    RATATX(IROF) = 0.0_JPRB
   ENDDO
 ENDDO
 
-
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUGEM1B',1,ZHOOK_HANDLE)
 END SUBROUTINE SUGEM1B

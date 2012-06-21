@@ -1,19 +1,17 @@
 MODULE YOMVV1
 
-#include "tsmbkind.h"
-#include "hugekind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND2  ,ONLY : JPRH
 
 USE PARDIM
-
 
 IMPLICIT NONE
 
 SAVE
 
-
-REAL_B :: VVP00
-REAL_H :: DVALH(0:JPMXLE)
-REAL_H :: DVBH(0:JPMXLE)
+REAL(KIND=JPRB) :: VVP00
+REAL(KIND=JPRH) :: DVALH(0:JPMXLE)
+REAL(KIND=JPRH) :: DVBH(0:JPMXLE)
 
 !-----------------------------------------------------------------------------
 END MODULE YOMVV1

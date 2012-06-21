@@ -31,14 +31,13 @@ SUBROUTINE SUCMAD1P
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCMDDR , ONLY : NCMD1HO  ,NCMD1MIO ,NCMD1SO  ,NCMD1YO  ,&
-            &NCMD1MOO ,NCMD1DO
+ & NCMD1MOO ,NCMD1DO  
 
 !*
-
 
 !        1.       CREATION TIME AND TIME OF THE MIDDLE OF OBS.
 !                 --------------------------------------------
@@ -49,11 +48,11 @@ USE YOMCMDDR , ONLY : NCMD1HO  ,NCMD1MIO ,NCMD1SO  ,NCMD1YO  ,&
 !                 mm - minute
 !                 ss - seconde
 
-
 !*          1.1   HOUR OFFSET
 
-
 IMPLICIT NONE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SUCMAD1P',0,ZHOOK_HANDLE)
 NCMD1HO =  10**4
 
 !*          1.2   MINUTE OFFSET
@@ -73,7 +72,6 @@ NCMD1SO =  10**0
 !                 MM   - MONTH
 !                 DD   - DAY
 
-
 !*          2.1   YEAR OFFSET
 
 NCMD1YO = 10**4
@@ -91,5 +89,5 @@ NCMD1DO = 10**0
 !        3.       RETURN
 !                 ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUCMAD1P',1,ZHOOK_HANDLE)
 END SUBROUTINE SUCMAD1P

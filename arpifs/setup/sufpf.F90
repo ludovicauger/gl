@@ -1,6 +1,5 @@
 SUBROUTINE SUFPF
 
-
 #ifdef DOC
 
 !**** *SUFPF*  - SET UP POST-PROCESSING SPECTRAL FILTER
@@ -44,11 +43,13 @@ SUBROUTINE SUFPF
 !     R. El Khatib : 01-08-07 Pruning options
 !    R. El Khatib : 03-04-17 Fullpos improvments
 !    R. El Khatib : 03-08-26 LFPMAT (bugfix)
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 #endif
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARFPOS  , ONLY : JPOSDOM
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
@@ -56,26 +57,26 @@ USE YOMDIM   , ONLY : NCMAX    ,NSMAX
 USE YOMCT0   , ONLY : LELAM
 USE YOMFPC   , ONLY : CFPFMT   ,NFPDOM   ,LTRACEFP
 USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATN    ,RLATS    ,RLONW    ,&
-          & RLONE
+ & RLONE  
 USE YOMFPG   , ONLY : NFPMAX   ,FPSTRET  ,NMFPMAX
 USE YOMFPF   , ONLY : NFMAX    ,RFPFIL   ,RFPBED   ,RFPLTF   ,LFPFIL   ,&
-          & LFPBED   ,LFPMAT
+ & LFPBED   ,LFPMAT  
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM) :: J, JDOM, JN
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: J, JDOM, JN
+REAL(KIND=JPRB) :: Z1, Z2, ZEPS, ZK, ZNFMAX
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL REAL SCALARS
-REAL_B :: Z1, Z2, ZEPS, ZK, ZNFMAX
+#include "posnam.intfb.h"
 
 #include "namfpf.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUFPF',0,ZHOOK_HANDLE)
 ZEPS=1.E-10_JPRB
-
 
 !*       1.    SET DEFAULT VALUES
 !              ------------------
@@ -83,35 +84,34 @@ ZEPS=1.E-10_JPRB
 LFPBED=.TRUE.
 
 SELECT CASE (LELAM)
-  CASE(.TRUE.)
-    RFPBED=_ZERO_
-    RFPLTF=6._JPRB
-    NFMAX(1:NFPDOM)=MIN(NFPMAX(1),NMFPMAX)
-  CASE DEFAULT
+CASE(.TRUE.)
+  RFPBED=0.0_JPRB
+  RFPLTF=6._JPRB
+  NFMAX(1:NFPDOM)=MIN(NFPMAX(1),NMFPMAX)
+CASE DEFAULT
 !   Default value of RFPBED for continuity with the previous formulation ;
 !   gives roughly RFPBED = 3.08
-    RFPBED=-LOG(LOG(9._JPRB)/48._JPRB)
-    RFPLTF=4._JPRB
-    IF (CFPFMT == 'GAUSS'.OR.CFPFMT == 'MODEL') THEN
-      DO J=1,NFPDOM
-        NFMAX(J)=NINT(REAL(NFPMAX(J),JPRB)*FPSTRET)
-      ENDDO
-    ELSE
-      DO J=1,NFPDOM
-        Z1=(360._JPRB*REAL(NLON(J),JPRB)/MAX(RLONE(J)-RLONW(J),ZEPS)-_ONE_) &
-         & /3._JPRB
-        Z2=(360._JPRB*REAL(NLAT(J),JPRB)/MAX(RLATN(J)-RLATS(J),ZEPS)-_ONE_) &
-         & /3._JPRB
-        ZNFMAX=MIN(Z1,Z2)
-        NFMAX(J)=INT(ZNFMAX)
-      ENDDO
-    ENDIF
+  RFPBED=-LOG(LOG(9._JPRB)/48._JPRB)
+  RFPLTF=4._JPRB
+  IF (CFPFMT == 'GAUSS'.OR.CFPFMT == 'MODEL') THEN
+    DO J=1,NFPDOM
+      NFMAX(J)=NINT(REAL(NFPMAX(J),JPRB)*FPSTRET)
+    ENDDO
+  ELSE
+    DO J=1,NFPDOM
+      Z1=(360._JPRB*REAL(NLON(J),JPRB)/MAX(RLONE(J)-RLONW(J),ZEPS)-1.0_JPRB) &
+       & /3._JPRB  
+      Z2=(360._JPRB*REAL(NLAT(J),JPRB)/MAX(RLATN(J)-RLATS(J),ZEPS)-1.0_JPRB) &
+       & /3._JPRB  
+      ZNFMAX=MIN(Z1,Z2)
+      NFMAX(J)=INT(ZNFMAX)
+    ENDDO
+  ENDIF
 END SELECT
 
 DO J=NFPDOM+1,JPOSDOM
   NFMAX(J)=0
 ENDDO
-
 
 !*       2.    READ NAMELIST
 !              -------------
@@ -119,48 +119,47 @@ ENDDO
 CALL POSNAM(NULNAM,'NAMFPF')
 READ(NULNAM,NAMFPF)
 
-
 !*       3.    CHECK NAMELIST VALUES AND COMPUTE FILTER
 !              ----------------------------------------
 
 ALLOCATE (LFPFIL(NFPDOM))
 
 SELECT CASE (LELAM)
+CASE (.TRUE.)
+  LFPFIL(:)=.TRUE.
+CASE (.FALSE.)
+  LFPFIL(:)=.FALSE.
+  SELECT CASE (LFPBED)
   CASE (.TRUE.)
-    LFPFIL(:)=.TRUE.
-  CASE (.FALSE.)
-    LFPFIL(:)=.FALSE.
-    SELECT CASE (LFPBED)
-      CASE (.TRUE.)
 !       "THX" filters only if the output resolution is coarser than the model :
-        ZK=EXP(-RFPBED)
-        DO JDOM=1,NFPDOM
-          IF (NFMAX(JDOM) > 0 .AND. NFMAX(JDOM) < NCMAX) THEN
-            LFPFIL(JDOM)=.TRUE.
-            DO JN=0,NCMAX
-              RFPFIL(JN,JDOM)=_HALF_*(_ONE_-TANH(ZK*REAL(JN-NFMAX(JDOM),JPRB)))
-            ENDDO
-          ENDIF
+    ZK=EXP(-RFPBED)
+    DO JDOM=1,NFPDOM
+      IF (NFMAX(JDOM) > 0 .AND. NFMAX(JDOM) < NCMAX) THEN
+        LFPFIL(JDOM)=.TRUE.
+        DO JN=0,NCMAX
+          RFPFIL(JN,JDOM)=0.5_JPRB*(1.0_JPRB-TANH(ZK*REAL(JN-NFMAX(JDOM),JPRB)))
         ENDDO
-        IF (.NOT.ANY(LFPFIL)) THEN
-          WRITE(NULOUT,'(2A)') ' THE POST-PROCESSING RESOLUTION IS NEVER COARSER', &
-           & ' THAN THE MODEL RESOLUTION'
-        ENDIF
-      CASE DEFAULT
+      ENDIF
+    ENDDO
+    IF (.NOT.ANY(LFPFIL)) THEN
+      WRITE(NULOUT,'(2A)') ' THE POST-PROCESSING RESOLUTION IS NEVER COARSER', &
+       & ' THAN THE MODEL RESOLUTION'  
+    ENDIF
+  CASE DEFAULT
 !       New gaussian filter applied on all (sub)domains :
-        DO JDOM=1,NFPDOM
-          IF (NFMAX(JDOM) > 0) THEN
-            LFPFIL(JDOM)=.TRUE.
-            ZK=-_HALF_*RFPLTF/REAL(MIN(NCMAX,NFMAX(JDOM))**2,JPRB)
-            DO JN=0,NCMAX
-              RFPFIL(JN,JDOM)=EXP(ZK*REAL(JN,JPRB)**2)
-            ENDDO
-          ENDIF
+    DO JDOM=1,NFPDOM
+      IF (NFMAX(JDOM) > 0) THEN
+        LFPFIL(JDOM)=.TRUE.
+        ZK=-0.5_JPRB*RFPLTF/REAL(MIN(NCMAX,NFMAX(JDOM))**2,JPRB)
+        DO JN=0,NCMAX
+          RFPFIL(JN,JDOM)=EXP(ZK*REAL(JN,JPRB)**2)
         ENDDO
-        IF (.NOT.ANY(LFPFIL)) THEN
-          WRITE(NULOUT,'(2A)') ' GAUSSIAN FILTER ON DERIVATIVES HAS BEEN DISABLED', &
-           & ' BY NEGATIVE OR NULL TRUNCATIONS IN NAMELIST'
-        ENDIF
+      ENDIF
+    ENDDO
+    IF (.NOT.ANY(LFPFIL)) THEN
+      WRITE(NULOUT,'(2A)') ' GAUSSIAN FILTER ON DERIVATIVES HAS BEEN DISABLED', &
+       & ' BY NEGATIVE OR NULL TRUNCATIONS IN NAMELIST'  
+    ENDIF
   END SELECT 
 END SELECT
 
@@ -172,14 +171,13 @@ LFPMAT=(NCMAX > NSMAX)
 IF(LTRACEFP) THEN
   WRITE(UNIT=NULOUT,FMT='('' MODULE YOMFPF'')')
   WRITE(UNIT=NULOUT,FMT='('' LFPMAT = '',L2,'' LFPBED = '',L2,'' RFPBED = '', &
-   & E14.7,'' RFPLTF = '',E14.7)') LFPMAT, LFPBED, RFPBED, RFPLTF
+   & E14.7,'' RFPLTF = '',E14.7)') LFPMAT, LFPBED, RFPBED, RFPLTF  
   IF (NFPDOM > 0) THEN
     WRITE(UNIT=NULOUT,FMT='('' (J, NFMAX, LFPFIL) '')')
     WRITE(UNIT=NULOUT,FMT='(10('' ('',I2,I5,L2,'')''))') &
-     & (J,NFMAX(J),LFPFIL(J), J=1,NFPDOM)
+     & (J,NFMAX(J),LFPFIL(J), J=1,NFPDOM)  
   ENDIF
 ENDIF
 
-
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUFPF',1,ZHOOK_HANDLE)
 END SUBROUTINE SUFPF

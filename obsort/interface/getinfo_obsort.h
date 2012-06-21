@@ -5,12 +5,12 @@ SUBROUTINE getinfo_obsort(&
     &kerror_code,&
     &bufrfile, cmafile)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in)  :: klog_io, kinfo_len
-INTEGER_M, intent(out) :: kinfo(kinfo_len)
+INTEGER(KIND=JPIM), intent(in)  :: klog_io, kinfo_len
+INTEGER(KIND=JPIM), intent(out) :: kinfo(kinfo_len)
 ! Contents of the information vector upon return:
 ! Contents of the information vector upon return:
 ! (1) = Flag used upon supplying the output data
@@ -37,7 +37,7 @@ INTEGER_M, intent(out) :: kinfo(kinfo_len)
 ! (7) = total length of the DDR-blocks
 ! (8) = max. CMA-report length found
 ! (8) = max. CMA-report length found
-INTEGER_M, intent(out) :: kerror_code
+INTEGER(KIND=JPIM), intent(out) :: kerror_code
 character*(*), intent(inout), optional :: bufrfile
 character*(*), intent(inout), optional :: cmafile
 END SUBROUTINE getinfo_obsort

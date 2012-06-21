@@ -19,7 +19,7 @@ SUBROUTINE CONVERG(KREPORT,PREPORT ,&
 
 !--------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMCMA   , ONLY : NMXUPD   ,NMXOTP   ,NMXTOCH  ,NMXCRL   ,NUSDUPD
 USE YOMCMHDR , ONLY : NCMRLN   ,NCMHLN   ,NCMBLN   ,NCMOTP   ,&
@@ -48,11 +48,11 @@ CHARACTER*5 CCOBTYP
 CHARACTER*3 CCVAR
 
 !--------------------------------------------------------------------
-REAL_B ::PREPORT (NMXCRL  )
+REAL(KIND=JPRB) ::PREPORT (NMXCRL  )
 
 !--------------------------------------------------------------------
 
-INTEGER_M ::&
+INTEGER(KIND=JPIM) ::&
  &KREPORT (NMXCRL                  )&
 
  &,KCOIN   (NMXUPD,NMXOTP                  )&
@@ -63,7 +63,7 @@ INTEGER_M ::&
  &,KCCFAIL (NMXUPD,                 NMXTOCH)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IAVARNO, ICDSQNO, ICDTYP, IEND, ILEVEL, INDEX,&
+INTEGER(KIND=JPIM) :: IAVARNO, ICDSQNO, ICDTYP, IEND, ILEVEL, INDEX,&
              &IOBTYP, IOTSQNO, ISKIP, ISTART, IVARNO, IVERCO, &
              &J, JL, JU, JV
 
@@ -71,7 +71,7 @@ INTEGER_M :: IAVARNO, ICDSQNO, ICDTYP, IEND, ILEVEL, INDEX,&
 LOGICAL :: LL1, LL2, LL3, LL4, LL5, LL6, LL7, LL8, LL9, LLACOUN
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZAhOl, ZAhOlM1, ZALPSIG, ZAPRES1, ZD, ZDP1,&
+REAL(KIND=JPRB) :: ZAhOl, ZAhOlM1, ZALPSIG, ZAPRES1, ZD, ZDP1,&
           &Zdsx, Zdsxpdx, Zdx, Zdxpdx, Zh, ZhOl, ZhU, &
           &ZhV, Zl, ZLAT, ZLON, ZlU, ZlV, ZOBERR, ZPDMIDHR, &
           &ZPDMIDLR, ZPRES1, ZPRES2, ZPRESAU, ZSP, ZU, &
@@ -400,7 +400,7 @@ DO JU = 1,NUSDUPD
           ZD      = SQRT((ZhU-ZlU)**2+(ZhV-ZlV)**2) /SQRT(ZlU**2+ZlV**2)
           ZDP1    = ZD + 1
           ZSP= ZhU*ZlU+ZhV*ZlV
-          IF(ZSP < _ZERO_)    THEN
+          IF(ZSP < 0.0_JPRB)    THEN
             ZDP1 = -ZDP1
           ENDIF
           IF(CCVAR ==  'AV'    )        THEN
@@ -410,7 +410,7 @@ DO JU = 1,NUSDUPD
           ENDIF
           ZVAR    = SQRT(ZU**2+ZV**2)
           Zh      = ZDP1
-          Zl      = _ONE_
+          Zl      = 1.0_JPRB
         ENDIF
       ENDIF
       IF(.NOT.LLACOUN)        THEN
@@ -480,7 +480,7 @@ DO JU = 1,NUSDUPD
       ELSE
         IF(Zl <= ZALPSIG)    THEN
           IF(.NOT.LLACOUN)        THEN
-            IF(Zh > _TWO_*ZALPSIG)    THEN
+            IF(Zh > 2.0_JPRB*ZALPSIG)    THEN
               WRITE(NOUT,'('' *** POSSIBLE CONVERGENCE'','' PROBLEM'')')
               WRITE(NOUT,'(''     OBS.,CODE TYPE,LAT,LON: '',&
                &A,1X,2(I3,1X),2(F10.2,1X))')&
@@ -489,7 +489,7 @@ DO JU = 1,NUSDUPD
               LLACOUN = .TRUE.
             ENDIF
           ENDIF
-          IF(Zh > _TWO_*ZALPSIG) THEN
+          IF(Zh > 2.0_JPRB*ZALPSIG) THEN
             WRITE(NOUT,'(''        l <= alpha*sigma'')')
             WRITE(NOUT,'(''         EXCESSIVE REACTION FOR:'')')
             WRITE(NOUT,'(''          VAR='',A,&
@@ -527,10 +527,10 @@ DO JU = 1,NUSDUPD
 !*          2.6.3 l.GT.alpha*sigma
 
         ELSE
-          LL1      = ZhOl      >=  _TWO_
+          LL1      = ZhOl      >=  2.0_JPRB
           LL2      = ZhOl      >  1+RBETA
           LL3      = ZAhOlM1   <  RBETA
-          LL4      = ZhOl      <  _ONE_-RBETA
+          LL4      = ZhOl      <  1.0_JPRB-RBETA
           LL5      = ZhOl      >  RGAMA
           LL6      = ZAhOl     <  RGAMA
           LL7      = ZhOl      <  -RGAMA

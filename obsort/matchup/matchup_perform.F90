@@ -7,7 +7,7 @@ SUBROUTINE matchup_perform(&
      &obs_Ecma, dim1_obs_Ecma,&
      &input, output)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMSTDIN , ONLY : NULOUT   ,OUT_OF_CORE_ECMA,NUM_OUTPUT_FILES,MAXREPLEN
 USE YOMKEYS  , ONLY : JP_KEY_PTR,JP_KEY_SEQNO
@@ -17,14 +17,14 @@ USE YOMCMHDR , ONLY : NCMRLN   ,NCMONM
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in) :: log_io, ddrlength
-INTEGER_M, intent(in) :: cmalength, cmanobs
-REAL_B, intent(in)    :: CCMA_ARRAY(:)
-INTEGER_M, intent(in) :: Ecmalength
-REAL_B, intent(inout) :: ECMA_ARRAY(:)
-INTEGER_M, intent(in) ::          dim1_obs_Ecma, Ecmanobs
-INTEGER_M, intent(in) :: obs_Ecma(dim1_obs_Ecma, Ecmanobs)
-INTEGER_M, intent(in), OPTIONAL :: input, output
+INTEGER(KIND=JPIM), intent(in) :: log_io, ddrlength
+INTEGER(KIND=JPIM), intent(in) :: cmalength, cmanobs
+REAL(KIND=JPRB), intent(in)    :: CCMA_ARRAY(:)
+INTEGER(KIND=JPIM), intent(in) :: Ecmalength
+REAL(KIND=JPRB), intent(inout) :: ECMA_ARRAY(:)
+INTEGER(KIND=JPIM), intent(in) ::          dim1_obs_Ecma, Ecmanobs
+INTEGER(KIND=JPIM), intent(in) :: obs_Ecma(dim1_obs_Ecma, Ecmanobs)
+INTEGER(KIND=JPIM), intent(in), OPTIONAL :: input, output
 
 ! === END OF INTERFACE BLOCK ===
 INTERFACE
@@ -35,10 +35,10 @@ INTERFACE KEYSEARCH
 #include "int_keysearch.h"
 END INTERFACE
 
-INTEGER_M :: j, jj, obs_seqno, location
-INTEGER_M :: i_ptrCcma, report_len_CCMA
-INTEGER_M :: i_ptrEcma, report_len_ECMA, i_ptrEcma_saved
-INTEGER_M :: error_code
+INTEGER(KIND=JPIM) :: j, jj, obs_seqno, location
+INTEGER(KIND=JPIM) :: i_ptrCcma, report_len_CCMA
+INTEGER(KIND=JPIM) :: i_ptrEcma, report_len_ECMA, i_ptrEcma_saved
+INTEGER(KIND=JPIM) :: error_code
 logical single_report_mode
 
 if (myproc == 1) write(NULOUT,*)'=== MATCHUP_PERFORM ==='

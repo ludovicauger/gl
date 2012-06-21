@@ -1,10 +1,10 @@
 SUBROUTINE ELARCHE(KPROMA,KSTART,KPROF ,KFLEV ,&
-                   &PGEMU ,PGSQM2,PGECLO,PGESLO,&
-                   &PIX   ,PJY   ,PO    ,PQ    ,&
-                   &POMVRL,POMVRM )
+ & PGEMU ,PGSQM2,PGECLO,PGESLO,&
+ & PIX   ,PJY   ,PO    ,PQ    ,&
+ & POMVRL,POMVRM )  
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LVERCOR
 USE YOMDIM   , ONLY : NDGUNG   ,NDLUNG
@@ -12,14 +12,13 @@ USE YOMDYN   , ONLY : LADVF    ,LADVFW
 USE YOMCST   , ONLY : ROMEGA   ,RA
 USE YEMGEO   , ONLY : EDELX    ,EDELY    ,LMAP
 USE YEMGSL   , ONLY : RIPORE   ,RJPORE   ,REGPK    ,RNOBILE  ,&
-            &RLON0R   ,REBETA   ,RHSUD    ,RMERCAT  ,RESBETA  ,&
-            &RECBETA
+ & RLON0R   ,REBETA   ,RHSUD    ,RMERCAT  ,RESBETA  ,&
+ & RECBETA  
 USE YOMJFH   , ONLY : N_VMASS
 #ifdef DOC
 !**** *ELARCHE  -  semi-Lagrangian scheme:
 !                  research of (lat,lon) coordinates of the
 !                  origin point
-
 
 !     Purpose.
 !     --------
@@ -30,7 +29,6 @@ USE YOMJFH   , ONLY : N_VMASS
 !        product 2 omega x R (Coriolis contribution) at the
 !        origin point exactly.
 
-
 !**   Interface.
 !     ----------
 
@@ -38,7 +36,6 @@ USE YOMJFH   , ONLY : N_VMASS
 !                     PGEMU ,PGSQM2,PGECLO,PGESLO,
 !                     PIX   ,PJY   ,PO    ,PQ    ,
 !                     POMVRL,POMVRM )
-
 
 !     Explicit arguments:
 !     -------------------
@@ -94,21 +91,17 @@ USE YOMJFH   , ONLY : N_VMASS
 !     Implicit arguments:
 !     -------------------
 
-
 !     Method.
 !     -------
 !       See documentation
-
 
 !     Externals.
 !     ----------
 !       Called by LARCIN
 
-
 !     Author.
 !     -------
 !       Radmila Bubnova
-
 
 !     Modifications.
 !     --------------
@@ -118,56 +111,56 @@ USE YOMJFH   , ONLY : N_VMASS
 !       28 FEB 2002: K. YESSAD: cleaning + pruning + option LVERCOR=T
 !    R. El Khatib : 01-12-06 Cleaning sm variables
 !    A. Bogatchev: 03-09-19 Protection against use of MASS library vector routines
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     -----------------------------------------------------------------
 #endif
-
 
 IMPLICIT NONE
 
 ! * INPUT:
-INTEGER_M,INTENT(IN) :: KPROMA
-INTEGER_M,INTENT(IN) :: KSTART
-INTEGER_M,INTENT(IN) :: KPROF
-INTEGER_M,INTENT(IN) :: KFLEV
-REAL_B,INTENT(IN)    :: PGEMU (KPROMA)
-REAL_B,INTENT(IN)    :: PGSQM2(KPROMA)
-REAL_B,INTENT(IN)    :: PGECLO(KPROMA)
-REAL_B,INTENT(IN)    :: PGESLO(KPROMA)
-REAL_B,INTENT(IN)    :: PIX(KPROMA,KFLEV)
-REAL_B,INTENT(IN)    :: PJY(KPROMA,KFLEV)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PIX(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PJY(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PO(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQ(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: POMVRL(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: POMVRM(KPROMA,KFLEV) 
 ! * INPUT/OUTPUT:
-REAL_B,INTENT(INOUT) :: POMVRL (KPROMA,KFLEV)
-REAL_B,INTENT(INOUT) :: POMVRM (KPROMA,KFLEV)
 ! * OUTPUT:
-REAL_B,INTENT(OUT)   :: PO (KPROMA,KFLEV)
-REAL_B,INTENT(OUT)   :: PQ (KPROMA,KFLEV)
-
-! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLCOMPUTE_OMVAK_O
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: JLEV, JROF
+INTEGER(KIND=JPIM) :: JLEV, JROF
 
-! * LOCAL REAL SCALARS:
-REAL_B :: ZAA, ZCODLAM, ZCOPHI, ZCOSCO, ZCOSLAT, ZCOSLON,&
-          &ZDGUN, ZDLUN, ZLON, ZNORDX, ZNORDY, ZPP, &
-          &ZQQ, ZREGPK, ZRR, ZRR2, ZSIDLAM, ZSINLAT, &
-          &ZSINLON, ZSINSI, ZXP, ZXX, ZYP, ZYY
+REAL(KIND=JPRB) :: ZAA, ZCODLAM, ZCOPHI, ZCOSCO, ZCOSLAT, ZCOSLON,&
+ & ZDGUN, ZDLUN, ZLON, ZNORDX, ZNORDY, ZPP, &
+ & ZQQ, ZREGPK, ZRR, ZRR2, ZSIDLAM, ZSINLAT, &
+ & ZSINLON, ZSINSI, ZXP, ZXX, ZYP, ZYY  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
 
 ! ----------------------------------------------------------------------
 
 !        0. Initialization.
 !        ------------------
 ! Protection against use of MASS library vector routines
+IF (LHOOK) CALL DR_HOOK('ELARCHE',0,ZHOOK_HANDLE)
 IF(N_VMASS > 0) THEN
- CALL ABOR1(' ELARCHE: ALADIN DOES NOT USE THE MASS LIBRARY VECTOR ROUTINES')
+  CALL ABOR1(' ELARCHE: ALADIN DOES NOT USE THE MASS LIBRARY VECTOR ROUTINES')
 ENDIF
-!
+
 ZDLUN   = REAL(NDLUNG,JPRB)
 ZDGUN   = REAL(NDGUNG,JPRB)
 
 LLCOMPUTE_OMVAK_O= &
- & (((.NOT.LVERCOR).AND.LADVF).OR.(LVERCOR.AND.(LADVF.OR.LADVFW)))
+ & (((.NOT.LVERCOR).AND.LADVF).OR.(LVERCOR.AND.(LADVF.OR.LADVFW)))  
 
 ! ----------------------------------------------------------------------
 
@@ -181,7 +174,7 @@ IF (LMAP) THEN
 !        1. Lambert/Stereo case.
 !        -----------------------
 
-    ZREGPK  = _ONE_/REGPK
+    ZREGPK  = 1.0_JPRB/REGPK
     DO JLEV = 1, KFLEV
       DO JROF = KSTART, KPROF
 
@@ -198,8 +191,8 @@ IF (LMAP) THEN
 
 !       * calculation of geographical latitude: sinus and cosinus
 
-        ZSINLAT = (_ONE_-ZAA)/(_ONE_+ZAA)*RHSUD
-        ZCOSLAT = SQRT(MAX(_ZERO_,_ONE_-ZSINLAT*ZSINLAT))
+        ZSINLAT = (1.0_JPRB-ZAA)/(1.0_JPRB+ZAA)*RHSUD
+        ZCOSLAT = SQRT(MAX(0.0_JPRB,1.0_JPRB-ZSINLAT*ZSINLAT))
 
 !       * calculation of geographical longitude
 
@@ -220,8 +213,8 @@ IF (LMAP) THEN
         ZSIDLAM = PGESLO(JROF) * ZCOSLON   -PGECLO(JROF) * ZSINLON
         ZCOPHI  = ZSINSI + ZCOSCO * ZCODLAM
 
-        ZPP     = (ZCOSCO+(_ONE_+ZSINSI)   *ZCODLAM)/(_ONE_+ZCOPHI)
-        ZQQ     = ((PGEMU(JROF)+ZSINLAT)*ZSIDLAM)/(_ONE_+ZCOPHI)
+        ZPP     = (ZCOSCO+(1.0_JPRB+ZSINSI)   *ZCODLAM)/(1.0_JPRB+ZCOPHI)
+        ZQQ     = ((PGEMU(JROF)+ZSINLAT)*ZSIDLAM)/(1.0_JPRB+ZCOPHI)
 
         PO(JROF,JLEV) = ZPP * ZNORDY + ZQQ * ZNORDX
         PQ(JROF,JLEV) =-ZPP * ZNORDX + ZQQ * ZNORDY
@@ -229,8 +222,8 @@ IF (LMAP) THEN
 !       * calculation of the 2 omega x R vector
 
         IF (LLCOMPUTE_OMVAK_O) THEN
-          POMVRL(JROF,JLEV)=  _TWO_*ROMEGA*RA*ZCOSLAT*ZNORDY
-          POMVRM(JROF,JLEV)= -_TWO_*ROMEGA*RA*ZCOSLAT*ZNORDX
+          POMVRL(JROF,JLEV)=  2.0_JPRB*ROMEGA*RA*ZCOSLAT*ZNORDY
+          POMVRM(JROF,JLEV)= -2.0_JPRB*ROMEGA*RA*ZCOSLAT*ZNORDX
         ENDIF
 
       ENDDO
@@ -255,12 +248,12 @@ IF (LMAP) THEN
 
         ZXX = ZXP*RECBETA - ZYP*RESBETA - RIPORE*EDELX
         ZYY = ZXP*RESBETA + ZYP*RECBETA - RJPORE*EDELY
-        ZAA = EXP(-_TWO_* RMERCAT*ZYY)
+        ZAA = EXP(-2.0_JPRB* RMERCAT*ZYY)
 
 !       * calculation of geographical latitude: sinus and cosinus
 
-        ZSINLAT = (_ONE_-ZAA)/(_ONE_+ZAA)
-        ZCOSLAT = SQRT(MAX(_ZERO_,_ONE_-ZSINLAT*ZSINLAT))
+        ZSINLAT = (1.0_JPRB-ZAA)/(1.0_JPRB+ZAA)
+        ZCOSLAT = SQRT(MAX(0.0_JPRB,1.0_JPRB-ZSINLAT*ZSINLAT))
 
 !       * calculation of geographical longitude
 
@@ -276,8 +269,8 @@ IF (LMAP) THEN
         ZSIDLAM = PGESLO(JROF) * ZCOSLON   -PGECLO(JROF) * ZSINLON
         ZCOPHI  = ZSINSI + ZCOSCO * ZCODLAM
 
-        ZPP     = (ZCOSCO+(_ONE_+ZSINSI)   *ZCODLAM)/(_ONE_+ZCOPHI)
-        ZQQ     = ((PGEMU(JROF)+ZSINLAT)*ZSIDLAM)/(_ONE_+ZCOPHI)
+        ZPP     = (ZCOSCO+(1.0_JPRB+ZSINSI)   *ZCODLAM)/(1.0_JPRB+ZCOPHI)
+        ZQQ     = ((PGEMU(JROF)+ZSINLAT)*ZSIDLAM)/(1.0_JPRB+ZCOPHI)
 
         PO(JROF,JLEV) = ZPP * RECBETA+ ZQQ * RESBETA
         PQ(JROF,JLEV) =-ZPP * RESBETA+ ZQQ * RECBETA
@@ -285,8 +278,8 @@ IF (LMAP) THEN
 !       * calculation of the 2 omega x R vector
 
         IF (LLCOMPUTE_OMVAK_O) THEN
-          POMVRL(JROF,JLEV)=  _TWO_*ROMEGA*RA*ZCOSLAT
-          POMVRM(JROF,JLEV)=  _ZERO_
+          POMVRL(JROF,JLEV)=  2.0_JPRB*ROMEGA*RA*ZCOSLAT
+          POMVRM(JROF,JLEV)=  0.0_JPRB
         ENDIF
 
       ENDDO
@@ -303,8 +296,8 @@ ELSE
   DO JLEV = 1, KFLEV
     DO JROF = KSTART, KPROF
 
-      PO(JROF,JLEV) = _ONE_
-      PQ(JROF,JLEV) = _ZERO_
+      PO(JROF,JLEV) = 1.0_JPRB
+      PQ(JROF,JLEV) = 0.0_JPRB
 
     ENDDO
 
@@ -314,5 +307,5 @@ ENDIF
 
 ! ----------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('ELARCHE',1,ZHOOK_HANDLE)
 END SUBROUTINE ELARCHE

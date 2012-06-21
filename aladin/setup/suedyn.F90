@@ -7,15 +7,12 @@ SUBROUTINE SUEDYN
 !           Initialize YEMDYN, the common that controls the
 !           dynamics of the model.
 
-
-
 !**   Interface.
 !     ----------
 !        *CALL* *SUEDYN
 
 !        Explicit arguments :
 !        --------------------
-
 
 !        Implicit arguments :
 !        --------------------
@@ -28,7 +25,6 @@ SUBROUTINE SUEDYN
 !     Externals.
 !     ----------
 !        None
-
 
 !     Reference.
 !     ----------
@@ -50,11 +46,12 @@ SUBROUTINE SUEDYN
 !        R. El Khatib : 01-08-07 Pruning options
 !        Modified : 02-04-11 A. Bogatchev : Adding TCDIS
 !        Modified : 03-10-01 C.Moussy : count the number of coupling fields
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LRUBC    ,NSTOP    ,LFPART2
 USE YOMCST   , ONLY : RD       ,RCVD     ,RKAPPA   ,RPI
@@ -71,22 +68,25 @@ USE YOM_YGFL , ONLY : YGFL,YGFLC
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM) :: JM, JN, ICPL, JFL
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JM, JN, NTRUN, ICPL, JFL
+REAL(KIND=JPRB) :: ZDELTA, ZDIV, ZEPS, ZJM, ZJN, ZPRETP, ZREM, ZXXX
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZDELTA, ZDIV, ZEPS, ZJM, ZJN, ZPRETP, ZREM, ZXXX
-
+#include "abor1.intfb.h"
+#include "posnam.intfb.h"
+#include "suehdf.intfb.h"
+#include "suehel.intfb.h"
 
 #include "nemdyn.h"
 
 !     ------------------------------------------------------------------
 !*    1. Set default values
 !        ------------------
+IF (LHOOK) CALL DR_HOOK('SUEDYN',0,ZHOOK_HANDLE)
 TEFRCL=TSTEP
-HDRUBC=_ZERO_
-TCDIS=_HALF_
+HDRUBC=0.0_JPRB
+TCDIS=0.5_JPRB
 
 !     ------------------------------------------------------------------
 !*    2. Modify default value and print the final one
@@ -94,11 +94,11 @@ TCDIS=_HALF_
 CALL POSNAM(NULNAM,'NEMDYN')
 READ(NULNAM,NEMDYN)
 
-IF(TCDIS>_ONE_.OR.TCDIS<_ZERO_) THEN
- TCDIS = _HALF_
- WRITE(NULOUT,'('' WRONG VALUE FOR TCDIS '',F5.1,'' TCDIS SET TO 0.5'')') TCDIS
+IF(TCDIS>1.0_JPRB.OR.TCDIS<0.0_JPRB) THEN
+  TCDIS = 0.5_JPRB
+  WRITE(NULOUT,'('' WRONG VALUE FOR TCDIS '',F5.1,'' TCDIS SET TO 0.5'')') TCDIS
 ELSE
- WRITE(NULOUT,'('' TCDIS='',F8.2)') TCDIS
+  WRITE(NULOUT,'('' TCDIS='',F8.2)') TCDIS
 ENDIF
 
 ZEPS=1.E-12_JPRB
@@ -109,7 +109,7 @@ IF (TSTEP > ZEPS) THEN
 ! 1 second/coupling-interval error is tolerated 
   IF(ABS(ZREM) >= 1._JPRB/TSTEP) THEN
     WRITE(UNIT=NULOUT,FMT='('' TEFRCL MUST BE A MULTIPLE '',''OF TSTEP'')')
-    CALL ABOR1
+    CALL ABOR1('SUEDYN : TEFRCL MUST BE A MULTIPLE OF TSTEP')
   ELSE
     NEFRCL=NINT(TEFRCL/TSTEP)
   ENDIF
@@ -117,7 +117,7 @@ ELSE
   NEFRCL=1
 ENDIF
 
-HDRUBC=MAX(_ZERO_,HDRUBC)
+HDRUBC=MAX(0.0_JPRB,HDRUBC)
 
 WRITE(UNIT=NULOUT,FMT='(''TEFRCL = '',F15.1)') TEFRCL
 IF (NRUBC == 2) THEN
@@ -128,7 +128,7 @@ ENDIF
 ICPL=0
 DO JFL=1,YGFL%NUMFLDS
   IF (YGFLC(JFL)%LCOUPLING) THEN
-  ICPL=ICPL+1
+    ICPL=ICPL+1
   ENDIF
 ENDDO
 NDIMCPL=ICPL  
@@ -158,20 +158,20 @@ CALL SUEHDF
 IF (LRUBC) THEN
   IF ((ABS(VBH(0)) > ZEPS).OR.(ABS(VBH(1)) > ZEPS)) THEN
     WRITE(NULOUT,*) 'VBH(0) /= 0..OR.VBH(1) /= 0 IS IN ',&
-     &'CONTRADICTION WITH UPPER BOUNDARY CONDITION (LRUBC)'
+     & 'CONTRADICTION WITH UPPER BOUNDARY CONDITION (LRUBC)'  
     CALL ABOR1('SUEDYN : ABOR1 CALLED')
   ENDIF
-  ZDELTA=_TWO_+RCVD/RD
-  ZPRETP=(VAH(1)*(_TWO_+ZDELTA**2)-&
-   &SQRT(VAH(1)**2*(_TWO_+ZDELTA**2)**2-4._JPRB*VAH(1)**2))*_HALF_
-  ZXXX=_TWO_*ZPRETP*RPI      *RSTRET/(RKAPPA *RD    *RTEMRB)**_HALF_
+  ZDELTA=2.0_JPRB+RCVD/RD
+  ZPRETP=(VAH(1)*(2.0_JPRB+ZDELTA**2)-&
+   & SQRT(VAH(1)**2*(2.0_JPRB+ZDELTA**2)**2-4._JPRB*VAH(1)**2))*0.5_JPRB  
+  ZXXX=2.0_JPRB*ZPRETP*RPI      *RSTRET/(RKAPPA *RD    *RTEMRB)**0.5_JPRB
   DO JN=0,NSMAX
     ZJN=REAL(JN,JPRB)/ELY
     DO JM=0,NCPLN(JN)-1
       ZJM=REAL(JM,JPRB)/ELX
-      XKCOEF(NPNE(JN)+JM)=-ZXXX*(ZJM**2+ZJN**2)**_HALF_
+      XKCOEF(NPNE(JN)+JM)=-ZXXX*(ZJM**2+ZJN**2)**0.5_JPRB
     ENDDO
   ENDDO
 ENDIF
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUEDYN',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEDYN

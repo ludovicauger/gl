@@ -37,35 +37,35 @@ SUBROUTINE CTVTOT(KSTART,KPROF,PT,PQ,PL,PI)
 !     Modifications.
 !     --------------
 !        Original : 94-05-16
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMCST   , ONLY : RD
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PL(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PI(NPROMA,NFLEVG) 
+REAL(KIND=JPRB) :: ZCP(NPROMA,NFLEVG), ZR(NPROMA,NFLEVG), ZKAP(NPROMA,NFLEVG)
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KPROF
-INTEGER_M :: KSTART
+INTEGER(KIND=JPIM) :: IEND, IST, JLEV, JROF
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
-
-REAL_B :: PT(NPROMA,NFLEVG), PQ(NPROMA,NFLEVG)
-REAL_B :: PL(NPROMA,NFLEVG), PI(NPROMA,NFLEVG)
-
-REAL_B :: ZCP(NPROMA,NFLEVG), ZR(NPROMA,NFLEVG), ZKAP(NPROMA,NFLEVG)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IEND, IST, JLEV, JROF
+#include "gprcp.intfb.h"
 
 !     ------------------------------------------------------------------
 !*       1.    COMPUTES T FROM 'TV'
 !              --------------------
 
+IF (LHOOK) CALL DR_HOOK('CTVTOT',0,ZHOOK_HANDLE)
 IST =KSTART
 IEND=KPROF
 
@@ -77,5 +77,5 @@ DO JLEV = 1, NFLEVG
   ENDDO
 ENDDO
 !-----------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CTVTOT',1,ZHOOK_HANDLE)
 END SUBROUTINE CTVTOT

@@ -1,20 +1,20 @@
 SUBROUTINE LWPTL &
-  &( KIDIA , KFDIA  , KLON  , KLEV , KMODE &
-!- trajectory inputs
-  &, PCCO25, PCLDLD5, PCLDLU5, PCLFR5 &
-  &, PDP5  , PDT05  , PEMIR5 , PEMIW5 &
-  &, PPMB5 , POZON5 , PTL5 &
-  &, PAER5 , PTAVE5 , PVIEW5 , PQ5 &
-!- trajectory outputs
-  &, PEMIT5 , PFLUX5, PFLUC5 &
-!- perturbation inputs
-  &, PCCO2 , PCLDLD , PCLDLU , PCLFR &
-  &, PDP   , PDT0   , PEMIR  , PEMIW &
-  &, PPMB  , POZON  , PTL &
-  &, PAER  , PTAVE  , PVIEW  , PQ &
-!- perturbation outputs
-  &, PEMIT  , PFLUX , PFLUC &
-  &)
+ & ( KIDIA , KFDIA  , KLON  , KLEV , KMODE,&
+ !- trajectory inputs
+ & PCCO25, PCLDLD5, PCLDLU5, PCLFR5,&
+ & PDP5  , PDT05  , PEMIR5 , PEMIW5,&
+ & PPMB5 , POZON5 , PTL5,&
+ & PAER5 , PTAVE5 , PVIEW5 , PQ5,&
+ !- trajectory outputs
+ & PEMIT5 , PFLUX5, PFLUC5,&
+ !- perturbation inputs
+ & PCCO2 , PCLDLD , PCLDLU , PCLFR,&
+ & PDP   , PDT0   , PEMIR  , PEMIW,&
+ & PPMB  , POZON  , PTL,&
+ & PAER  , PTAVE  , PVIEW  , PQ,&
+ !- perturbation outputs
+ & PEMIT  , PFLUX , PFLUC &
+ & )  
 
 !**** *LWPTL*   - ORGANIZES THE LONGWAVE CALCULATIONS
 !               -> PSEUDO-TANGENT LINEAR <-
@@ -78,11 +78,12 @@ SUBROUTINE LWPTL &
 !        ORIGINAL     : 1999-05
 !        OPTIMISATION : 2003-04  LERADFL2=F  John Hague and Deborah Salmond
 !                       2003-05  LERADFL2=T  M. Janiskova
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOERDI   , ONLY : REPCLC
 USE YOENEUR  , ONLY : PDFSDX
 USE YOPHNC   , ONLY : LERADFL2
 
@@ -94,59 +95,79 @@ IMPLICIT NONE
 !              ---------
 
 !- Inputs Trajectory
-REAL_B :: PAER5(KLON,6,KLEV)&
-  &,  PCLDLD5(KLON,KLEV)   , PCLDLU5(KLON,KLEV), PCLFR5(KLON,KLEV) &
-  &,  PDP5(KLON,KLEV)      , PDT05(KLON)&
-  &,  PEMIR5(KLON)         , PEMIW5(KLON)&
-  &,  PPMB5(KLON,KLEV+1)&
-  &,  POZON5(KLON,KLEV)&
-  &,  PTL5(KLON,KLEV+1)    , PTAVE5(KLON,KLEV)&
-  &,  PVIEW5(KLON)         , PQ5(KLON,KLEV)
-REAL_B :: PCCO25
-REAL_B :: PGEMU(KLON),PCLON(KLON),PSLON(KLON)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM)               :: KMODE ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCCO25 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLDLD5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLDLU5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLFR5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDP5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT05(KLON) 
+REAL(KIND=JPRB)                  :: PEMIR5(KLON) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PEMIW5(KLON) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PPMB5(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POZON5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTL5(KLON,KLEV+1) 
+REAL(KIND=JPRB)                  :: PAER5(KLON,6,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAVE5(KLON,KLEV) 
+REAL(KIND=JPRB)                  :: PVIEW5(KLON) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEMIT5(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLUX5(KLON,2,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLUC5(KLON,2,KLEV+1) 
+REAL(KIND=JPRB)                  :: PCCO2 ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLDLD(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLDLU(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLFR(KLON,KLEV) 
+REAL(KIND=JPRB)                  :: PDP(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT0(KLON) 
+REAL(KIND=JPRB)                  :: PEMIR(KLON) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PEMIW(KLON) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PPMB(KLON,KLEV+1) 
+REAL(KIND=JPRB)                  :: POZON(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTL(KLON,KLEV+1) 
+REAL(KIND=JPRB)                  :: PAER(KLON,6,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAVE(KLON,KLEV) 
+REAL(KIND=JPRB)                  :: PVIEW(KLON) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEMIT(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLUX(KLON,2,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLUC(KLON,2,KLEV+1) 
+REAL(KIND=JPRB) :: Z_PGEMU(KLON),Z_PCLON(KLON),Z_PSLON(KLON)
 
 !- Outputs Trajectory
 
-REAL_B :: PEMIT5(KLON)&
-  &,  PFLUX5(KLON,2,KLEV+1), PFLUC5(KLON,2,KLEV+1)
-
 !- Inputs Perturbations
-REAL_B :: PAER(KLON,6,KLEV)&
-  &,  PCLDLD(KLON,KLEV)   , PCLDLU(KLON,KLEV), PCLFR(KLON,KLEV) &
-  &,  PDP(KLON,KLEV)      , PDT0(KLON)&
-  &,  PEMIR(KLON)         , PEMIW(KLON)&
-  &,  PPMB(KLON,KLEV+1)&
-  &,  POZON(KLON,KLEV)&
-  &,  PTL(KLON,KLEV+1)    , PTAVE(KLON,KLEV)&
-  &,  PVIEW(KLON)         , PQ(KLON,KLEV)
-REAL_B :: PCCO2
-
 !- Outputs Perturbations
-
-REAL_B :: PEMIT(KLON)&
-  &,  PFLUX(KLON,2,KLEV+1), PFLUC(KLON,2,KLEV+1)
 
 !-------------------------------------------------------------------------
 
-!*       0.2   LOCAL ARRAYS
 !              ------------
 
-INTEGER_M :: JL,IPERT,JK1,JK,IKL,IUNIT,KMODE,KLEV,KLON,KIDIA,KFDIA
-REAL_B :: ZDX(KLON,2*KLEV+2)
-REAL_B :: ZAI5(KLON,KLEV+1,KLEV+1,1)      , ZAI(KLON,KLEV+1,KLEV+1,1) 
-REAL_B :: ZAIC5(KLON,KLEV+1)              , ZAIC(KLON,KLEV+1)
-REAL_B :: ZUPF5(KLON,KLEV+1,KLEV+1)       , ZUPF(KLON,KLEV+1,KLEV+1)
-REAL_B :: ZDNF5(KLON,KLEV+1,KLEV+1)       , ZDNF(KLON,KLEV+1,KLEV+1)
-REAL_B :: ZEMIW5(KLON)
-REAL_B :: ZCLDLD(KLON,KLEV)   , ZCLDLU(KLON,KLEV)
-REAL_B :: DF, DA
+INTEGER(KIND=JPIM) :: JL,IPERT,JK1,JK,IKL
+REAL(KIND=JPRB) :: ZDX(KLON,2*KLEV+2)
+REAL(KIND=JPRB) :: ZAI5(KLON,KLEV+1,KLEV+1,1)      , ZAI(KLON,KLEV+1,KLEV+1,1) 
+REAL(KIND=JPRB) :: ZAIC5(KLON,KLEV+1)              , ZAIC(KLON,KLEV+1)
+REAL(KIND=JPRB) :: ZUPF5(KLON,KLEV+1,KLEV+1)       
+REAL(KIND=JPRB) :: ZDNF5(KLON,KLEV+1,KLEV+1)       
+REAL(KIND=JPRB) :: ZEMIW5(KLON)
+REAL(KIND=JPRB) :: Z_DF, Z_DA
 
-LOGICAL LLLEFT,LLRIGHT
+LOGICAL :: LLLEFT,LLRIGHT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "lwai.intfb.h"
+#include "lwaitl.intfb.h"
+#include "lwneur.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !          1.   INITIAL TRAJECTORY
 
+IF (LHOOK) CALL DR_HOOK('LWPTL',0,ZHOOK_HANDLE)
 IF (LERADFL2) THEN
   LLLEFT  = .TRUE.
   LLRIGHT = .TRUE.
@@ -159,9 +180,9 @@ ENDIF
 ! to put correct aerosols, latitude and longitude should
 ! be passed as arguments
 
-PGEMU = _ZERO_
-PCLON = _ONE_
-PSLON = _ZERO_
+Z_PGEMU = 0.0_JPRB
+Z_PCLON = 1.0_JPRB
+Z_PSLON = 0.0_JPRB
 
 ! to put correct emissivity, the treatment of the surface upward
 ! flux should be adapted (would not fit the "ai.Fi" only approach)
@@ -169,34 +190,34 @@ PSLON = _ZERO_
 ZEMIW5 = 0.99_JPRB
 
 IF (LERADFL2) THEN
-  ZUPF5 = _ZERO_
-  ZDNF5 = _ZERO_
+  ZUPF5 = 0.0_JPRB
+  ZDNF5 = 0.0_JPRB
 ENDIF
-PFLUX5 = _ZERO_
-PFLUC5 = _ZERO_
+PFLUX5 = 0.0_JPRB
+PFLUC5 = 0.0_JPRB
 
 IF (LERADFL2) THEN
   CALL LWNEUR &
-    &( KIDIA , KFDIA , KLON  , KLEV , KMODE &
-    &, PCCO25, PCLDLD5, PCLDLU5 &
-    &, PCLDLD, PCLDLU &
-    &, PDP5  , PDT05  , PEMIR5 , ZEMIW5 &
-    &, PPMB5 , POZON5 , PTL5 &
-    &, PAER5 , PTAVE5 , PVIEW5 , PQ5 &
-    &, PGEMU , PCLON  , PSLON &
-    &, ZUPF5 , ZDNF5 &
-    &)
+   & ( KIDIA , KFDIA , KLON  , KLEV , KMODE,&
+   & PCCO25, PCLDLD5, PCLDLU5,&
+   & PCLDLD, PCLDLU,&
+   & PDP5  , PDT05  , PEMIR5 , ZEMIW5,&
+   & PPMB5 , POZON5 , PTL5,&
+   & PAER5 , PTAVE5 , PVIEW5 , PQ5,&
+   & Z_PGEMU , Z_PCLON  , Z_PSLON,&
+   & ZUPF5 , ZDNF5 &
+   & )  
 
-  CALL LWAITL( KIDIA , KFDIA, KLON  , KLEV &
-    &, PCLDLD5, PCLDLU5, PCLFR5, ZAI5, ZAIC5 &  
-    &, PCLDLD , PCLDLU , PCLFR , ZAI , ZAIC )
+  CALL LWAITL( KIDIA , KFDIA, KLON  , KLEV,&
+   & PCLDLD5, PCLDLU5, PCLFR5, ZAI5, ZAIC5,&
+   & PCLDLD , PCLDLU , PCLFR , ZAI , ZAIC )  
     
   DO JK = 1,KLEV+1
 !upward cloudy sky
     DO JK1 = 1,JK  
       DO JL = KIDIA,KFDIA
         PFLUX5(JL,1,JK) =&
-         &PFLUX5(JL,1,JK) + ZAI5(JL,JK1,JK,1) * ZUPF5(JL,JK1,JK)
+         & PFLUX5(JL,1,JK) + ZAI5(JL,JK1,JK,1) * ZUPF5(JL,JK1,JK)  
       ENDDO
     ENDDO
 !downward clear contribution
@@ -207,7 +228,7 @@ IF (LERADFL2) THEN
     DO JK1 = JK+1,KLEV+1   
       DO JL = KIDIA,KFDIA
         PFLUX5(JL,2,JK) =&
-         &PFLUX5(JL,2,JK) + ZAI5(JL,JK1,JK,1) * ZDNF5(JL,JK1,JK)
+         & PFLUX5(JL,2,JK) + ZAI5(JL,JK1,JK,1) * ZDNF5(JL,JK1,JK)  
       ENDDO
     ENDDO
   ENDDO
@@ -222,19 +243,18 @@ IF (LERADFL2) THEN
   ENDDO
     
 ELSE
-  CALL LWAI( KIDIA , KFDIA, KLON  , KLEV &
-    &, PCLDLD5, PCLDLU5, PCLFR5, ZAI5, ZAIC5)
+  CALL LWAI( KIDIA , KFDIA, KLON  , KLEV,&
+   & PCLDLD5, PCLDLU5, PCLFR5, ZAI5, ZAIC5)  
 ENDIF
 
-PEMIT5 = _ONE_
-
+PEMIT5 = 1.0_JPRB
 
 !          2.   FLUX PERTURBATIONS
 
 !          2.1   LEFT MEMBER    ( Fi * dai )
 
-PFLUX = _ZERO_
-PFLUC = _ZERO_
+PFLUX = 0.0_JPRB
+PFLUC = 0.0_JPRB
 
 IF (LLLEFT) THEN
 
@@ -243,20 +263,20 @@ IF (LLLEFT) THEN
 !upward cloudy sky
     DO JK1 = 1,JK                
       DO JL = KIDIA,KFDIA
-        DA = ZAI(JL,JK1,JK,1)
-        PFLUX(JL,1,JK) = PFLUX(JL,1,JK) + DA * ZUPF5(JL,JK1,JK)
+        Z_DA = ZAI(JL,JK1,JK,1)
+        PFLUX(JL,1,JK) = PFLUX(JL,1,JK) + Z_DA * ZUPF5(JL,JK1,JK)
       ENDDO
     ENDDO
 !downward clear contribution
     DO JL = KIDIA,KFDIA          
-      DA = ZAIC(JL,JK) 
-      PFLUX(JL,2,JK) = DA * ZDNF5(JL,1,JK)
+      Z_DA = ZAIC(JL,JK) 
+      PFLUX(JL,2,JK) = Z_DA * ZDNF5(JL,1,JK)
     ENDDO
 !downward cloudy contribution    
     DO JK1 = JK+1,KLEV+1         
       DO JL = KIDIA,KFDIA
-        DA = ZAI(JL,JK1,JK,1) 
-        PFLUX(JL,2,JK) = PFLUX(JL,2,JK) + DA * ZDNF5(JL,JK1,JK)
+        Z_DA = ZAI(JL,JK1,JK,1) 
+        PFLUX(JL,2,JK) = PFLUX(JL,2,JK) + Z_DA * ZDNF5(JL,JK1,JK)
       ENDDO
     ENDDO
   ENDDO
@@ -267,9 +287,7 @@ ENDIF
 
 IF (LLRIGHT) THEN
 
-!
 ! Fill in zdx array
-!
 
   DO JK = 1,KLEV
     IKL = KLEV + 1 - JK
@@ -296,28 +314,28 @@ IF (LLRIGHT) THEN
 !     ENDDO
       DO IPERT = 1, 2*KLEV+2-3,4
         DO JL = KIDIA,KFDIA
-          DF = PDFSDX(IPERT  ,JK1,JK,1) * ZDX(JL,IPERT  ) &
-              +PDFSDX(IPERT+1,JK1,JK,1) * ZDX(JL,IPERT+1) &
-              +PDFSDX(IPERT+2,JK1,JK,1) * ZDX(JL,IPERT+2) &
-              +PDFSDX(IPERT+3,JK1,JK,1) * ZDX(JL,IPERT+3)
-          PFLUX(JL,1,JK) = PFLUX(JL,1,JK) + ZAI5(JL,JK1,JK,1) * DF
+          Z_DF = PDFSDX(IPERT  ,JK1,JK,1) * ZDX(JL,IPERT  ) &
+           & +PDFSDX(IPERT+1,JK1,JK,1) * ZDX(JL,IPERT+1) &
+           & +PDFSDX(IPERT+2,JK1,JK,1) * ZDX(JL,IPERT+2) &
+           & +PDFSDX(IPERT+3,JK1,JK,1) * ZDX(JL,IPERT+3)  
+          PFLUX(JL,1,JK) = PFLUX(JL,1,JK) + ZAI5(JL,JK1,JK,1) * Z_DF
         ENDDO
       ENDDO
-      IF(MOD(KLEV,2).EQ.0) THEN
+      IF(MOD(KLEV,2) == 0) THEN
         IPERT=2*KLEV+1
         DO JL = KIDIA,KFDIA
-          DF = PDFSDX(IPERT  ,JK1,JK,1) * ZDX(JL,IPERT) &
-              +PDFSDX(IPERT+1,JK1,JK,1) * ZDX(JL,IPERT+1)
-          PFLUX(JL,1,JK) = PFLUX(JL,1,JK) + ZAI5(JL,JK1,JK,1) * DF
+          Z_DF = PDFSDX(IPERT  ,JK1,JK,1) * ZDX(JL,IPERT) &
+           & +PDFSDX(IPERT+1,JK1,JK,1) * ZDX(JL,IPERT+1)  
+          PFLUX(JL,1,JK) = PFLUX(JL,1,JK) + ZAI5(JL,JK1,JK,1) * Z_DF
         ENDDO
       ENDIF
     ENDDO
 !downward clear contribution
     DO IPERT = 1, 2*KLEV+2
       DO JL = KIDIA,KFDIA  
-        DF = PDFSDX(IPERT,1,JK,2) * ZDX(JL,IPERT)
+        Z_DF = PDFSDX(IPERT,1,JK,2) * ZDX(JL,IPERT)
 !       PFLUX(JL,2,JK) = PFLUX(JL,2,JK) + ZAI5(JL,1,JK,1) * DF
-        PFLUX(JL,2,JK) = PFLUX(JL,2,JK) + ZAIC5(JL,JK) * DF
+        PFLUX(JL,2,JK) = PFLUX(JL,2,JK) + ZAIC5(JL,JK) * Z_DF
       ENDDO
     ENDDO
 !downward cloudy contribution
@@ -331,29 +349,29 @@ IF (LLRIGHT) THEN
 !     ENDDO
       DO IPERT = 1, 2*KLEV+2-3,4
         DO JL = KIDIA,KFDIA
-          DF = PDFSDX(IPERT  ,JK1,JK,2) * ZDX(JL,IPERT  ) &
-              +PDFSDX(IPERT+1,JK1,JK,2) * ZDX(JL,IPERT+1) &
-              +PDFSDX(IPERT+2,JK1,JK,2) * ZDX(JL,IPERT+2) &
-              +PDFSDX(IPERT+3,JK1,JK,2) * ZDX(JL,IPERT+3)
-          PFLUX(JL,2,JK) = PFLUX(JL,2,JK) + ZAI5(JL,JK1,JK,1) * DF
+          Z_DF = PDFSDX(IPERT  ,JK1,JK,2) * ZDX(JL,IPERT  ) &
+           & +PDFSDX(IPERT+1,JK1,JK,2) * ZDX(JL,IPERT+1) &
+           & +PDFSDX(IPERT+2,JK1,JK,2) * ZDX(JL,IPERT+2) &
+           & +PDFSDX(IPERT+3,JK1,JK,2) * ZDX(JL,IPERT+3)  
+          PFLUX(JL,2,JK) = PFLUX(JL,2,JK) + ZAI5(JL,JK1,JK,1) * Z_DF
         ENDDO
       ENDDO
-      IF(MOD(KLEV,2).EQ.0) THEN
+      IF(MOD(KLEV,2) == 0) THEN
         IPERT=2*KLEV+1
         DO JL = KIDIA,KFDIA
-          DF = PDFSDX(IPERT  ,JK1,JK,2) * ZDX(JL,IPERT  ) &
-              +PDFSDX(IPERT+1,JK1,JK,2) * ZDX(JL,IPERT+1)
-          PFLUX(JL,2,JK) = PFLUX(JL,2,JK) + ZAI5(JL,JK1,JK,1) * DF
+          Z_DF = PDFSDX(IPERT  ,JK1,JK,2) * ZDX(JL,IPERT  ) &
+           & +PDFSDX(IPERT+1,JK1,JK,2) * ZDX(JL,IPERT+1)  
+          PFLUX(JL,2,JK) = PFLUX(JL,2,JK) + ZAI5(JL,JK1,JK,1) * Z_DF
         ENDDO
       ENDIF
     ENDDO
 !clear sky
     DO IPERT = 1, 2*KLEV+2
       DO JL = KIDIA,KFDIA   
-        DF = PDFSDX(IPERT,1,JK,1) * ZDX(JL,IPERT)
-        PFLUC(JL,1,JK) = PFLUC(JL,1,JK) + DF
-        DF = PDFSDX(IPERT,1,JK,2) * ZDX(JL,IPERT)
-        PFLUC(JL,2,JK) = PFLUC(JL,2,JK) + DF
+        Z_DF = PDFSDX(IPERT,1,JK,1) * ZDX(JL,IPERT)
+        PFLUC(JL,1,JK) = PFLUC(JL,1,JK) + Z_DF
+        Z_DF = PDFSDX(IPERT,1,JK,2) * ZDX(JL,IPERT)
+        PFLUC(JL,2,JK) = PFLUC(JL,2,JK) + Z_DF
       ENDDO
     ENDDO
 
@@ -361,9 +379,9 @@ IF (LLRIGHT) THEN
 
 ENDIF
 
-PEMIT = _ZERO_
+PEMIT = 0.0_JPRB
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('LWPTL',1,ZHOOK_HANDLE)
 END SUBROUTINE LWPTL

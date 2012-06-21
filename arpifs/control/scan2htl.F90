@@ -1,10 +1,9 @@
 SUBROUTINE SCAN2HTL(CDCONF)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
-USE YOMLUN   , ONLY : NULOUT
 USE YOMDYN   , ONLY : LFREIN
 USE YOMVX    , ONLY : VMAX
 
@@ -55,32 +54,31 @@ USE YOMVX    , ONLY : VMAX
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !        - removal of LRPOLE in YOMCT0 and code under LRPOLE.
 !        Modified : 99-03-15 C. Temperton (TL of s-L, LMESSP=.T.)
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
+CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF 
+INTEGER(KIND=JPIM) ::     JLEV
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
-CHARACTER*9 CDCONF
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IBLOCKS, IGLN, IGLX, IMAXRECS,  IREADS,&
-             &IWORK, J, JGL, JLEV, JROC
+#include "scan2mtl.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       1.    CALL COMPUTATIONS DONE IN GRID-POINT/FOURIER SPACE.
 !              ---------------------------------------------------
 
-
 !     Provisional protection in order to avoid using an unitialized
 !     value of VMAX in SPC if LFREIN=.T.
 !     To be updated when coding linear tangent code of enhanced diffusion.
 
+IF (LHOOK) CALL DR_HOOK('SCAN2HTL',0,ZHOOK_HANDLE)
 IF (LFREIN.AND.(CDCONF(4:4) /= '0')) THEN
   DO JLEV=1,NFLEVG
-    VMAX(JLEV)=_ZERO_
+    VMAX(JLEV)=0.0_JPRB
   ENDDO
 ENDIF
 
@@ -90,9 +88,6 @@ CALL SCAN2MTL(CDCONF)
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SCAN2HTL',1,ZHOOK_HANDLE)
 END SUBROUTINE SCAN2HTL
-
-
-
 

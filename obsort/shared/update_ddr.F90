@@ -7,7 +7,7 @@ SUBROUTINE update_ddr(&
      &mype)
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARCONST , ONLY : MIN_OBSTYPE,NW_LAT   ,NW_LON   ,SE_LAT   ,SE_LON
 USE YOMSTDIN , ONLY : NULOUT   ,NUM_TIME_SLOTS,TIME_INIT_YYYYMMDD,&
@@ -48,10 +48,10 @@ USE MPL_MODULE
 IMPLICIT NONE
 
 logical, intent(in) :: update_timeslot_section
-INTEGER_M, intent(in) :: log_io, ddrlength, cmalength, cmanobs
-REAL_B,    intent(inout) :: CMA_DDRS(:, 0:)
-REAL_B,    intent(in) :: CMA_ARRAY(:)
-INTEGER_M, intent(in) :: mype
+INTEGER(KIND=JPIM), intent(in) :: log_io, ddrlength, cmalength, cmanobs
+REAL(KIND=JPRB),    intent(inout) :: CMA_DDRS(:, 0:)
+REAL(KIND=JPRB),    intent(in) :: CMA_ARRAY(:)
+INTEGER(KIND=JPIM), intent(in) :: mype
 
 ! === END OF INTERFACE BLOCK ===
 INTERFACE
@@ -59,38 +59,38 @@ INTERFACE
 END INTERFACE
 
 
-INTEGER_M :: max_report_len
-INTEGER_M, parameter :: p_ddr1 = 0
-INTEGER_M :: p_ddr2
-INTEGER_M :: report_len, obs_type, j, tslot, i_ptrcma
-INTEGER_M :: SATEM_NONRAD, SATEM_RAD, SATEM_ARAD, SATEM_SSMI, SATEM_REO3, code_type
-INTEGER_M :: NANDAT, NANTIM
-INTEGER_M :: Creation_Time, Creation_Date
-INTEGER_M :: itime(8)
+INTEGER(KIND=JPIM) :: max_report_len
+INTEGER(KIND=JPIM), parameter :: p_ddr1 = 0
+INTEGER(KIND=JPIM) :: p_ddr2
+INTEGER(KIND=JPIM) :: report_len, obs_type, j, tslot, i_ptrcma
+INTEGER(KIND=JPIM) :: SATEM_NONRAD, SATEM_RAD, SATEM_ARAD, SATEM_SSMI, SATEM_REO3, code_type
+INTEGER(KIND=JPIM) :: NANDAT, NANTIM
+INTEGER(KIND=JPIM) :: Creation_Time, Creation_Date
+INTEGER(KIND=JPIM) :: itime(8)
 
-INTEGER_M, parameter :: max_obstype    = JPMXOTP
+INTEGER(KIND=JPIM), parameter :: max_obstype    = JPMXOTP
 
-INTEGER_M, parameter :: real_datatype = 2  ! REAL in the MPE-lib
+INTEGER(KIND=JPIM), parameter :: real_datatype = 2  ! REAL in the MPE-lib
 
-INTEGER_M :: nobs(max_obstype)
+INTEGER(KIND=JPIM) :: nobs(max_obstype)
 
 
-INTEGER_M :: ICD1TSL_TIMESLOT_NO(NUM_TIME_SLOTS)
-INTEGER_M :: ICD1TSL_END_DATE(NUM_TIME_SLOTS)
-INTEGER_M :: ICD1TSL_END_TIME(NUM_TIME_SLOTS)
-INTEGER_M :: ICD1TSL_DATALEN(NUM_TIME_SLOTS)
-INTEGER_M :: ICD1TSL_NOBS(NUM_TIME_SLOTS)
-INTEGER_M :: ICD1TSL_WEIGHT(NUM_TIME_SLOTS)
-INTEGER_M :: ICD1TSL_NWLAT(NUM_TIME_SLOTS)
-INTEGER_M :: ICD1TSL_NWLON(NUM_TIME_SLOTS)
-INTEGER_M :: ICD1TSL_SELAT(NUM_TIME_SLOTS)
-INTEGER_M :: ICD1TSL_SELON(NUM_TIME_SLOTS)
-INTEGER_M :: ICD1TSL_OBSTYPE(max_obstype, NUM_TIME_SLOTS)
-INTEGER_M :: STEPSIZE
-INTEGER_M :: bck_time, fwd_time
-INTEGER_M :: init_ref_time, nan_ref_time, finish_ref_time
+INTEGER(KIND=JPIM) :: ICD1TSL_TIMESLOT_NO(NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM) :: ICD1TSL_END_DATE(NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM) :: ICD1TSL_END_TIME(NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM) :: ICD1TSL_DATALEN(NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM) :: ICD1TSL_NOBS(NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM) :: ICD1TSL_WEIGHT(NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM) :: ICD1TSL_NWLAT(NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM) :: ICD1TSL_NWLON(NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM) :: ICD1TSL_SELAT(NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM) :: ICD1TSL_SELON(NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM) :: ICD1TSL_OBSTYPE(max_obstype, NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM) :: STEPSIZE
+INTEGER(KIND=JPIM) :: bck_time, fwd_time
+INTEGER(KIND=JPIM) :: init_ref_time, nan_ref_time, finish_ref_time
 
-REAL_B :: local_DDR(size(CMA_DDRS,dim=1))
+REAL(KIND=JPRB) :: local_DDR(size(CMA_DDRS,dim=1))
 
 if (myproc == 1) write(NULOUT,*)'=== UPDATE_DDR ==='
 

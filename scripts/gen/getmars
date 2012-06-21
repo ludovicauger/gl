@@ -1,5 +1,5 @@
 :
-#getmars        version:  20010329
+#getmars        version:  20031105
 #=====================================================
 #                                                                     
 #    Script getmars                                                    
@@ -8,19 +8,18 @@
 #      To retrieve initial data from MARS                             
 #                                                                     
 #    Usage  :        getmars -c class -t type [-x expver] [-s outspec] 
-#    -----                   [-g outsfc] [-u outupp] [-l] [-i] [-S step]
+#    -----                   [-g outsfc] [-u outupp] [-l] [-S step]
 #                            [-v input_levels] [-r stream]
 #                                                                      
 #    Externals:                                                       
 #    ---------     mars                                               
-#                  convert_tide ... convert tidal file for old dates
 #                  read_ifsnam ... read namelist in given path
 #                                                                      
 #=====================================================
 set -eux
 
 USAGE1="$0 -c class [-t type] [-x expver] [-s outspec] [-g outsfc] [-u outupp]"
-USAGE2="  [-l] [-i] [-S step] [-v input_levels] [-r stream]"
+USAGE2="  [-l] [-S step] [-v input_levels] [-r stream]"
 errflg=0
 stream=DA
 class=none
@@ -30,7 +29,6 @@ clouds=false
 outspec=SPECGRIB
 outsfc=SFCGRIB
 outupp=UPPGRIB
-initide=no
 step=0
 levels=$LEVELS
 INIOFFSET=${INIOFFSET:=0}
@@ -41,7 +39,7 @@ dateIFS=19940301
 datesp=19940823
 date48=19930804
 date3D=19960130
-date13=19950403
+dateqq=19950403
 
 if [[ $FAMILY = *make* && $INIOFFSET -ne 0 ]] ; then
   echo "Changing the BASETIME back in time..."
@@ -51,7 +49,7 @@ fi
 inidate=$(echo $BASETIME | cut -c 1-8)
 inihour=$(echo $BASETIME | cut -c 9-10)
 
-while getopts c:x:t:s:g:u:S:v:r:il option
+while getopts c:x:t:s:g:u:S:v:r:l option
 do
    case $option in
     S) step=$OPTARG;;
@@ -61,10 +59,8 @@ do
     s) outspec=$OPTARG;;
     g) outsfc=$OPTARG;;
     u) outupp=$OPTARG;;
-    r) savinmars=$OPTARG;;
     v) levels=$OPTARG;;
     l) clouds=true;;
-    i) initide=yes;;
     r) stream=$OPTARG;;
    \?) errflg=1;;
    esac
@@ -86,20 +82,15 @@ if [ $class = none ] ; then
   exit 2
 fi
 
-if [ $type = none ] ; then
+if [[ $type = none ]] ; then
   echo "TYPE not specified"
-  [ $class = od ] && type=an
-  [ $class = rd ] && type=an
-  [ $class = er ] && type=an
-  [ $class = e4 ] && type=an
+  [[ $class = @(od|rd|e4|er) ]] && type=an
   echo "TYPE set to $type"
 fi
 
-if [ $expver = none ] ; then
+if [[ $expver = none ]] ; then
   echo "EXPVER not specified"
-  [ $class = od ] && expver=1
-  [ $class = er ] && expver=1
-  [ $class = e4 ] && expver=1
+  [[ $class = @(od|e4|er) ]] && expver=1
   if [ $class = rd ] ; then 
     echo $USAGE1 >&2
     exit 3
@@ -111,15 +102,6 @@ fi
 if [[ $class = od  &&  $expver -eq 1 ]] ; then
   [[ $inidate -ge $date4v12h ]] && INIPERIOD_4D=12
 fi
-
-# These lines should be removed - they cause failures for dates in 1994/95.
-# The -l option is used by the calling routine to mean retrieve clouds
-# if they are available, not to *force* the retrieval of clouds. 
-#  Tim S.
-#
-#if [ $clouds = true ] ; then 
-#  date13=10101010
-#fi
 
 if [[ $type = fc ]] ; then
   fcstep=$step
@@ -135,12 +117,11 @@ if [[ $type = fc ]] ; then
   inihour=$fchour
 fi
 
-if [ $class = er ] && [ $inidate -ge 19790101 ] ; then
-  date13=10101010
-fi
-
-if [ $class = e4 ] && [ $inidate -ge 19500101 ] ; then
-  date13=10101010
+date13=10101010
+if [ $class = od ] && [ $inidate -lt $dateqq ] ; then
+  date13=$dateqq
+  echo "!!! WARNING: you should consider retrieving era40 (class=e4) initial-data instead !!!!"
+  echo "!!! Only spectral INITIAL DATA and spectral q ,with NO cloud fields available !!!!"
 fi
 
 if [ $class = rd ] ; then
@@ -229,7 +210,7 @@ set +v
 if [ $inidate -ge $date13 ] ; then 
   echo "GET spectral INITIAL DATA and gridpoint q (and o3) .... "
   orog=""
-  if [ $type != fg ] && [ $LESUITE = false ] ; then
+  if [ $type != fg ] ; then
     echo "GET the spectral orography in INPUT resolution from mars ..."
     orog=z/
   fi
@@ -287,36 +268,6 @@ else
   fi 
 fi
 
-set -v
-#=====================================================
-#
-#        2.3  Retrieve tidal data from MARS
-#
-#=====================================================
-set +v
-
-if [ $initide = yes ] ; then
-
-  datem6=$(newdate $BASETIME -6 | cut -c 1-8)
-  hourm6=$(newdate $BASETIME -6 | cut -c 9-10)
-
-  if [ $class = od ] ; then
-    cat >> dirmars << **EOF**
-       retrieve,param=at,type=an,repres=sh,date=${datem6},
-       time=${hourm6},levtype=ml,levelist=1,step=00,target="oldtide"
-**EOF**
-  elif [ $class = er ] ; then
-    cat >> dirmars << **EOF**
-       retrieve,param=at,type=fc,repres=sh,date=${datem6},
-       time=${hourm6},levtype=ml,levelist=1,step=00,target="oldtide"
-**EOF**
-  elif [ $class = rd ] ; then
-    cat >> dirmars << **EOF**
-       retrieve,param=at,type=ia,repres=sh,date=${datem6},
-       time=${hourm6},levtype=ml,levelist=1,step=00,target="oldtide"
-**EOF**
-  fi
-fi
 
 cat >> dirmars << **EOF**
   end
@@ -363,7 +314,7 @@ EOF
     /
 EOF
 
-  changeGrib  nam_chhea  ci_fudge ci_corrected
+  modify_grib  -n nam_chhea  -i ci_fudge -o ci_corrected
 
   cat >nam_chhea <<EOF
     &USHEAD
@@ -371,9 +322,9 @@ EOF
     /
 EOF
 
-  changeGrib  nam_chhea  sst_fudge sst_corrected
+  modify_grib  -n nam_chhea  -i sst_fudge -o sst_corrected
 
-  fcat ci_corrected  sst_corrected ${outsfc} _outsfc
+  cat ci_corrected  sst_corrected ${outsfc} > _outsfc
   mv _outsfc ${outsfc}
   rm -f ci_fudge ci_corrected sst_fudge sst_corrected
 fi
@@ -387,7 +338,7 @@ if [[ $FAMILY = *make* && $INIOFFSET -ne 0 ]] ; then
   BASETIME=$(newdate $BASETIME $INIOFFSET)
 fi
 
-if [[ $type = fg ]] || [[ $type = fc ]] || \
+if [[ $type = @(fg|fc) ]] || \
    [[ $FAMILY = *make* && $INIOFFSET -ne 0 ]] ; then
   year=`echo  $BASETIME  |  cut  -c3-4`
   cent=`echo  $BASETIME  |  cut  -c1-2`
@@ -401,7 +352,7 @@ if [[ $type = fg ]] || [[ $type = fc ]] || \
     cent=$((cent+1))
   fi
 
-  if [[ $type = fg  ||  $type = fc ]] ; then
+  if [[ $type = @(fg|fc) ]] ; then
     iusec16="IUSEC1(16)=0,"
     iusec17="IUSEC1(17)=0,"
   else
@@ -421,15 +372,12 @@ if [[ $type = fg ]] || [[ $type = fc ]] || \
  /
 EOF
 
-  changeGrib  nam_chhea  $outsfc  grib_out
-  mv  grib_out $outsfc
+  modify_grib  -n nam_chhea  -i $outsfc  -o $outsfc
 
-  changeGrib  nam_chhea  $outspec  grib_out
-  mv  grib_out $outspec
+  modify_grib  -n nam_chhea  -i $outspec  -o $outspec
 
   if [ -f $outupp ] ; then
-    changeGrib  nam_chhea  $outupp  grib_out
-    mv  grib_out $outupp
+    modify_grib  -n nam_chhea  -i $outupp  -o $outupp
   fi
 fi
 

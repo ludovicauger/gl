@@ -1,7 +1,7 @@
 SUBROUTINE ENDVPOS(CDCONF)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMFPDIM , ONLY : NFPDYNB  ,NAFPOS
@@ -13,13 +13,13 @@ USE YOMDFPB  , ONLY : HFPBUF   ,NSTAHFPB
 USE YOMRFPB  , ONLY : RFPBUF   ,NSTARFPB
 USE YOMPFPB  , ONLY : GFPBUF   ,NSTAGFPB
 USE YOMVPOS  , ONLY : NXFPLEV  ,XFPLEV   ,QFPTYPE
-USE YOMAFN   , ONLY : TFP_SP   ,TFP_VW   ,TFP_WWS  ,TFP_LNSP ,TFP_FIS  , &
-          & TFP_U    ,TFP_V    ,TFP_T    ,TFP_Q    ,TFP_W    ,TFP_S    , &
-          & TFP_CLF  ,TFP_O3MX ,TFP_GFL  ,TFP_PD   ,GFP_ST   ,GFP_RDST , &
-          & GFP_INCTX,GFP_INCTN,GFP_SD   ,GFP_SSW  ,GFP_FSSW ,GFP_HV   , &
-          & GFP_IDZ0 ,GFP_X2T  ,GFP_X2RH ,GFP_ITZ0 ,GFP_INCHX,GFP_INCHN, &
-          & GFP_GFIS ,GFP_LSM  ,GFP_VEG  ,GFP_IVEG ,GFP_ARG  ,GFP_D2   , &
-          & GFP_SAB
+USE YOMAFN   , ONLY :    TFP_VW   ,TFP_WWS  ,TFP_LNSP ,TFP_FIS  , &
+ & TFP_U    ,TFP_V    ,TFP_T    ,TFP_Q    ,TFP_W    ,TFP_S    , &
+ & TFP_CLF  ,TFP_O3MX ,TFP_GFL  ,TFP_PD   ,GFP_ST   ,GFP_RDST , &
+ & GFP_INCTX,GFP_INCTN,GFP_SD   ,GFP_SSW  ,GFP_FSSW ,GFP_HV   , &
+ & GFP_IDZ0 ,GFP_X2T  ,GFP_X2RH ,GFP_ITZ0 ,GFP_INCHX,GFP_INCHN, &
+ & GFP_GFIS ,GFP_LSM  ,GFP_VEG  ,GFP_IVEG ,GFP_ARG  ,GFP_D2   , &
+ & GFP_SAB  
 
 #ifdef DOC
 
@@ -71,64 +71,66 @@ USE YOMAFN   , ONLY : TFP_SP   ,TFP_VW   ,TFP_WWS  ,TFP_LNSP ,TFP_FIS  , &
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !    R. El Khatib : 03-08-13 gfl
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
-
-CHARACTER*1, INTENT(IN) :: CDCONF
-
+CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 !     ==== CONTROL VARIABLES ===
 
 !     IDFP    : pointer of GDFP (output data)
 
-REAL_B :: ZDFP(NFPROMA,NFPDYNB)  ! post-processed fields
-REAL_B :: ZGT2(NFPROMA,0:NAFPOS) ! pre-processed fields
-REAL_B :: ZCLI(NFPROMA,0:NRFPOS) ! climatology fields
-REAL_B :: ZAUX(NFPROMA,0:NFPVT0) ! auxilary physical fields
+REAL(KIND=JPRB) :: ZDFP(NFPROMA,NFPDYNB)  ! post-processed fields
+REAL(KIND=JPRB) :: ZGT2(NFPROMA,0:NAFPOS) ! pre-processed fields
+REAL(KIND=JPRB) :: ZCLI(NFPROMA,0:NRFPOS) ! climatology fields
+REAL(KIND=JPRB) :: ZAUX(NFPROMA,0:NFPVT0) ! auxilary physical fields
 
 ! NB : (.,0) = adress of non-requested fields
 
 !     ==== WORKING ARRAYS ===
 
-REAL_B :: ZPST2(NFPROMA)                ! pre-processed surface pressure
-REAL_B :: ZWHT2(NFPROMA,0:NFLEVG)       ! pre-processed half levels true vertical velocity
+REAL(KIND=JPRB) :: ZPST2(NFPROMA)                ! pre-processed surface pressure
+REAL(KIND=JPRB) :: ZWHT2(NFPROMA,0:NFLEVG)       ! pre-processed half levels true vertical velocity
 
 !     LOCAL &INTEGER SCALARS
 
-INTEGER_M :: IUT2   ! U
-INTEGER_M :: IVT2   ! V
-INTEGER_M :: ITT2   ! T
-INTEGER_M :: IQT2   ! Q
-INTEGER_M :: IWT2   ! Liquid water
-INTEGER_M :: IST2   ! Ice
-INTEGER_M :: IAT2   ! Cloud fraction
-INTEGER_M :: IO3T2  ! Ozone mixing ratio
-INTEGER_M :: IWVE2  ! True vertical velocity ON UPPER HALF LEVELS
-INTEGER_M :: IPDE2  ! NH Pressure departure
-INTEGER_M :: ISVT2  ! Passive scalars => pointer on the first one
-INTEGER_M :: ILNPT2 ! Ln(Ps)
-INTEGER_M :: IFIST2 ! Surface geopotential (interpolated)
-INTEGER_M :: IWWST2 ! True vertical velocity ON SURFACE
+INTEGER(KIND=JPIM) :: IUT2   ! U
+INTEGER(KIND=JPIM) :: IVT2   ! V
+INTEGER(KIND=JPIM) :: ITT2   ! T
+INTEGER(KIND=JPIM) :: IQT2   ! Q
+INTEGER(KIND=JPIM) :: IWT2   ! Liquid water
+INTEGER(KIND=JPIM) :: IST2   ! Ice
+INTEGER(KIND=JPIM) :: IAT2   ! Cloud fraction
+INTEGER(KIND=JPIM) :: IO3T2  ! Ozone mixing ratio
+INTEGER(KIND=JPIM) :: IWVE2  ! True vertical velocity ON UPPER HALF LEVELS
+INTEGER(KIND=JPIM) :: IPDE2  ! NH Pressure departure
+INTEGER(KIND=JPIM) :: ISVT2  ! Passive scalars => pointer on the first one
+INTEGER(KIND=JPIM) :: ILNPT2 ! Ln(Ps)
+INTEGER(KIND=JPIM) :: IFIST2 ! Surface geopotential (interpolated)
+INTEGER(KIND=JPIM) :: IWWST2 ! True vertical velocity ON SURFACE
 
-INTEGER_M :: IST, IEND, JBLOC, JLEV
+INTEGER(KIND=JPIM) :: IST, IEND, JBLOC, JLEV
 
-INTEGER_M :: IATS0, IATSI, IATXI, IATNI, IASD0, IASW0, IASF0, IAHV0, IASR0, &
-           & IAT2M, IAQ2M, IATR0, IAHXI, IAHNI
-INTEGER_M :: ICFIS ,ICLSM ,ICVEG ,ICIVG ,ICARG ,ICD2 ,ICSAB
+INTEGER(KIND=JPIM) :: IATS0, IATSI, IATXI, IATNI, IASD0, IASW0, IASF0, IAHV0, IASR0, &
+ & IAT2M, IAQ2M, IATR0, IAHXI, IAHNI  
+INTEGER(KIND=JPIM) :: ICFIS ,ICLSM ,ICVEG ,ICIVG ,ICARG ,ICD2 ,ICSAB
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "sc2rdgfp.h"
 #include "sc2wrgfp.h"
 END INTERFACE
 
+#include "endpos.intfb.h"
+
 !     ------------------------------------------------------------------
 
 !*       0. INITIALIZE LOCAL POINTERS FOR INPUT FIELDS
 !           ------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('ENDVPOS',0,ZHOOK_HANDLE)
 IATS0=MAFPTR(GFP_ST%ICOD)
 IATSI=MAFPTR(GFP_RDST%ICOD)
 IATXI=MAFPTR(GFP_INCTX%ICOD)
@@ -167,7 +169,6 @@ ISVT2 =QFPTYPE%IGPX(TFP_GFL(1)%ICOD)
 IPDE2 =QFPTYPE%IGPX(TFP_PD%ICOD)
 IWVE2 =QFPTYPE%IGPX(TFP_VW%ICOD)
 
-
 !*       1. LOOP ON SUBROWS OF EACH PP. PACKET
 !           ----------------------------------
 
@@ -192,9 +193,8 @@ DO JBLOC=1,NFPBLOCS
 
   IF (NFPVT0 > 0) THEN
     CALL SC2RDGFP(NFPROMA,NFPVT0,GFPBUF,NSTAGFPB(JBLOC),IST,IEND,&
-     &ZAUX(1,1))
+     & ZAUX(1,1))  
   ENDIF
-
 
 !        1.3 COMPUTE OUTPUT FIELDS
 
@@ -209,7 +209,7 @@ DO JBLOC=1,NFPBLOCS
   IF (IWWST2 > 0) THEN
     ZWHT2(IST:IEND,NFLEVG)=ZGT2(IST:IEND,IWWST2)
   ENDIF
-  ZDFP(:,:) = _ZERO_
+  ZDFP(:,:) = 0.0_JPRB
   CALL ENDPOS(NFPROMA,IST,IEND,NFPDYNB,CDCONF,NXFPLEV,XFPLEV, &
    & ZGT2(1,IUT2) ,ZGT2(1,IVT2)  ,ZGT2(1,ITT2) ,ZGT2(1,IQT2) ,ZGT2(1,IWT2) , &
    & ZGT2(1,IST2) ,ZGT2(1,ISVT2) ,ZGT2(1,IAT2) ,ZGT2(1,IO3T2),ZGT2(1,IPDE2), &
@@ -219,14 +219,13 @@ DO JBLOC=1,NFPBLOCS
    & ZAUX(1,IAQ2M),ZAUX(1,IATR0),ZAUX(1,IAHXI),ZAUX(1,IAHNI), &
    & ZCLI(1,ICFIS),ZCLI(1,ICLSM),ZCLI(1,ICVEG),ZCLI(1,ICIVG),ZCLI(1,ICARG), &
    & ZCLI(1,ICD2) ,ZCLI(1,ICSAB),ZCLI(1,MFPGMO), &
-   & ZDFP)
+   & ZDFP)  
 
 !        1.4 WRITE OUT OUTPUT FIELDS IN ARRAY/WORKFILE
 
   CALL SC2WRGFP(NFPROMA,NFPDYNB,HFPBUF,NSTAHFPB(JBLOC),IST,IEND,ZDFP)
 
-
 ENDDO
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('ENDVPOS',1,ZHOOK_HANDLE)
 END SUBROUTINE ENDVPOS

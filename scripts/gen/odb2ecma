@@ -1,5 +1,5 @@
 :
-#odb2ecma                version:  20010511
+#odb2ecma                version:  20030411
 set  -euxv
 
 #=======================================================================
@@ -78,17 +78,7 @@ fi
 iodef="-r 4m -w 4m -p 4m -e 4m"
 
 export OMP_NUM_THREADS=1
-
-if [[ $ARCH = fujitsu ]] ; then
-  # Don't let ODB to catch signals on VPPs
-  export ODB_CATCH_SIGNALS=0
-  # ignore signal handler of mplib
-  export VPP_SIGNAL=4
-else
-  # Let ODB to catch signals
-  export ODB_CATCH_SIGNALS=1
-fi
-
+export ODB_CATCH_SIGNALS=1
 export ODB_STATIC_LINKING=1
 
 #-- Want ODB-tracing ?
@@ -104,63 +94,28 @@ export ODB_DATAPATH_$mode=$dbdir
 #[[ -d $dbdir ]] || mkdir -p $dbdir
 cd $dbdir
 
-export IOASSIGN=$iodir/_IOASSIGN
-IOassign=$IOASSIGN
-[[ -f $IOASSIGN ]] && rm -f $IOASSIGN
+[[ -s $mode.dd ]] && npools=$(head -5 $mode.dd | tail -1)
 
-[[ -f $mode.dd ]] && npools=`head -5 $mode.dd | tail -1`
-
-if [[ $NPES -gt $npools ]] ; then
-  echo "***Error: No. of pools less than the available PEs"
-  echo "          Reduce no. of PEs to no. of pools (or below) in order to run"
-  exit 3
-fi
+#if [[ $NPES -gt $npools ]] ; then
+#  echo "***Error: No. of pools less than the available PEs"
+#  echo "          Reduce no. of PEs to no. of pools (or below) in order to run"
+#  exit 3
+#fi
 
 #=======================================================================
 #   The exec statement allows all the ioassign output to be redirected
 #   with one command.
 #=======================================================================
 
-
-exec && {
-  ioassign -s -a \$ODB_SRCPATH_$mode/$mode.dd $mode
-  ioassign -s -a \$ODB_SRCPATH_$mode/$mode.sch $mode.sch
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/ddrs $mode.ddrs.%%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/desc $mode.desc.%%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/hdr $mode.hdr.%%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/rtovs $mode.rtovs.%%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/rtovs_slev $mode.rtovs_slev.%%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/rtovs_mlev $mode.rtovs_mlev.%%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/rtovs_pred $mode.rtovs_pred.%%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/reo3 $mode.reo3.%%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/atovs $mode.atovs.%%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/atovs_pred $mode.atovs_pred.%%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/index $mode.index.%%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/sat $mode.sat.%%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/body $mode.body.%%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/update $mode.update.%%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/errstat $mode.errstat.%%d
-} >> $IOASSIGN
-
-#if [[ "$mode" = "ECMA" || "$mode" = "ECMASCR" ]] ; then
-  exec && {
-    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/satob $mode.satob.%%d
-    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/scatt $mode.scatt.%%d
-    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/ssmi $mode.ssmi.%%d
-    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/ssmi_slev $mode.ssmi_slev.%%d
-    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/ssmi_mlev $mode.ssmi_mlev.%%d
-    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/rtovs_body $mode.rtovs_body.%%d
-    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/ssmi_body $mode.ssmi_body.%%d
-    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/scatt_body $mode.scatt_body.%%d
-  } >> $IOASSIGN
-#fi
+create_ioassign -l $mode -d $dbdir -n $npools
+export IOASSIGN=$dbdir/$mode.IOASSIGN
 
 if [[ $# -eq 1 ]] ; then
   cma=`echo $1 | sed 's/\(.*\)_cat.*$/\1/' | tr '[A-Z]' '[a-z]'`
 else
-  cma=`echo $mode | tr '[A-Z]' '[a-z]'`
+  cma=$(echo $mode | tr '[A-Z]' '[a-z]')
 fi
-cma=`basename $cma`
+cma=$(basename $cma)
 
 if [[ $concat -eq 1 ]] || [[ ${MRFSDIR:-no} = no ]] ; then
   cma=$WDIR/$cma
@@ -172,10 +127,14 @@ fi
 #-- packing method = 0 in the following
 ioassign -s $iodef -n $npools -m 0 -a $cma.%%d $cma.%%d >> $IOASSIGN
 
-export IOASSIGN=$dbdir/IOASSIGN
-cp $IOassign $IOASSIGN
-rm -f $IOassign
 cat $IOASSIGN
+
+#=======================================================================
+# In case of $ODB_IO_METHOD=4, consider only non-BUFR related tables
+#=======================================================================
+
+tables="* except /bufr/bufr_tables/bufr_tables_desc/"
+export ODB_CONSIDER_TABLES="$tables"
 
 #=======================================================================
 #   Run ODB to ECMA/ECMASCR conversion
@@ -212,6 +171,6 @@ cd $WDIR
 pwd
 ls -ltr ${cma}*
 
-cat $tracefile_prefix.* || true
+cat $tracefile_prefix.* 2>/dev/null || true
 
 exit $rc

@@ -32,21 +32,20 @@ subroutine estsiga (cdtype)
 !   --------------
 !      Original   97-02-24
 !     E. Andersson 98-06-22 : Radiance and tcw Bg errors.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
-USE YOMGEM   , ONLY : NSTAGP   ,NGPTOT
+USE YOMGEM   , ONLY :    NGPTOT
 USE YOMVAR   , ONLY : NOANEF   ,NFGFCLEN
 USE YOMJG    , ONLY : FCEMN    ,NOFCEF
 USE YOMANEB  , ONLY : NANEBU   ,NANEBV   ,NANEBZ   ,&
-            &NANEBQ   ,NANEBT   ,NANEBVO  ,NANEBO3  ,NANEBSP  ,&
-            &NANEVARS ,ANEBUF
+ & NANEBQ   ,NANEBT   ,NANEBVO  ,NANEBO3  ,NANEBSP  ,ANEBUF  
 USE YOMFCEB  , ONLY : FCEBUF
-USE YOMLUN   , ONLY : NULERR
 USE YOMGC    , ONLY : GEMU     ,GM
 
 !-----------------------------------------------------------------------
@@ -54,22 +53,17 @@ USE YOMGC    , ONLY : GEMU     ,GM
 IMPLICIT NONE
 
 ! * PARAMETER INTEGER SCALARS:
-INTEGER_M, PARAMETER :: JPVARS=8
+CHARACTER(LEN=2)  ,INTENT(IN)    :: CDTYPE 
+INTEGER(KIND=JPIM), PARAMETER :: JPVARS=8
 
-! * LOCAL REAL ARRAYS:
-REAL_B :: zane(NPROMA,NOANEF),zfce(NPROMA,NOFCEF)
+REAL(KIND=JPRB) :: zane(NPROMA,NOANEF),zfce(NPROMA,NOFCEF)
 
-! * LOCAL CHARACTER SCALARS:
-CHARACTER*2 CDTYPE
+INTEGER(KIND=JPIM) :: ioff_l(JPVARS)
 
-! * LOCAL INTEGER ARRAYS:
-INTEGER_M :: ioff_l(JPVARS)
+INTEGER(KIND=JPIM) :: ipct,istc,iendc,ioff,jkglo,jk,jvar,jlev
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: ipct,istc,iendc,ioff,jkglo,jk,jvar,jlev
-
-! * LOCAL REAL SCALARS:
-REAL_B :: zgrow,zdt,zreduc
+REAL(KIND=JPRB) :: zgrow,zdt,zreduc
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "sc2rdg.h"
@@ -78,6 +72,7 @@ END INTERFACE
 
 !-----------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('ESTSIGA',0,ZHOOK_HANDLE)
 ioff_l=(/NANEBU,NANEBV,NANEBZ,NANEBSP,NANEBT,NANEBVO,NANEBQ,NANEBO3/)
 
 !--- zgrow   = error growth rate time constant (per day) and
@@ -89,13 +84,10 @@ zdt       =  NFGFCLEN/24.0_JPRB
 if (CDTYPE == 'an') then
   zreduc = exp(-zgrow*zdt)
 else
-  zreduc = _ONE_
+  zreduc = 1.0_JPRB
 endif
 
-
-
 !--- calculate standard deviations of analysis error
-
 
 ipct=1
 MESSP_LOOP : do jkglo=1,NGPTOT,NPROMA
@@ -112,28 +104,28 @@ MESSP_LOOP : do jkglo=1,NGPTOT,NPROMA
       do jk=istc,iendc
         if (ioff == NANEBU .or. ioff == NANEBV) then
           zane(jk,jlev+ioff) = zane(jk,jlev+NANEBVO)&
-           &*( GM(jkglo-1+jk)&
-           &*FCEMN%U(jlev)&
-           &/FCEMN%VO(jlev) )**2
-        else if (ioff == NANEBZ) then
+           & *( GM(jkglo-1+jk)&
+           & *FCEMN%U(jlev)&
+           & /FCEMN%VO(jlev) )**2  
+        ELSEIF (ioff == NANEBZ) then
           zane(jk,jlev+ioff) =&
-           &0.20_JPRB*(zreduc*FCEMN%Z(jlev))**2 &
-           &+0.80_JPRB*_TWO_*zane(jk,jlev+NANEBVO)&
-           &*( GEMU(jkglo-1+jk)&
-           &*FCEMN%Z(jlev)&
-           &/FCEMN%VO(jlev) )**2
-        else if (ioff == NANEBT) then
+           & 0.20_JPRB*(zreduc*FCEMN%Z(jlev))**2 &
+           & +0.80_JPRB*2.0_JPRB*zane(jk,jlev+NANEBVO)&
+           & *( GEMU(jkglo-1+jk)&
+           & *FCEMN%Z(jlev)&
+           & /FCEMN%VO(jlev) )**2  
+        ELSEIF (ioff == NANEBT) then
           zane(jk,jlev+ioff) =&
-           &0.20_JPRB*(zreduc*FCEMN%T(jlev))**2 &
-           &+0.80_JPRB*_TWO_*zane(jk,jlev+NANEBVO)&
-           &*( GEMU(jkglo-1+jk)&
-           &*FCEMN%T(jlev)&
-           &/FCEMN%VO(jlev) )**2
-        else if (ioff == NANEBVO) then
+           & 0.20_JPRB*(zreduc*FCEMN%T(jlev))**2 &
+           & +0.80_JPRB*2.0_JPRB*zane(jk,jlev+NANEBVO)&
+           & *( GEMU(jkglo-1+jk)&
+           & *FCEMN%T(jlev)&
+           & /FCEMN%VO(jlev) )**2  
+        ELSEIF (ioff == NANEBVO) then
           continue
-        else if (ioff == NANEBQ) then
+        ELSEIF (ioff == NANEBQ) then
           continue
-        else if (ioff == NANEBO3) then
+        ELSEIF (ioff == NANEBO3) then
 ! Something is needed here if we are going to cycle O3-errors sensibly
 ! in the case of NBGVECS=0. (=not randomization).
 ! The zane computed here should reflect total o3 (bal+unbal), to be inflated
@@ -147,13 +139,12 @@ MESSP_LOOP : do jkglo=1,NGPTOT,NPROMA
     if (ioff == NANEBSP) then
       do jk=istc,iendc
         zane(jk,1+ioff)=zane(jk,NFLEVG+NANEBZ)&
-         &*(FCEMN%PS/FCEMN%Z(NFLEVG))**2
+         & *(FCEMN%PS/FCEMN%Z(NFLEVG))**2  
       enddo
     endif
   enddo
   call SC2WRG (ANEBUF,ipct,jkglo,istc,iendc,zane)
 enddo MESSP_LOOP
 
-
-return
+IF (LHOOK) CALL DR_HOOK('ESTSIGA',1,ZHOOK_HANDLE)
 end

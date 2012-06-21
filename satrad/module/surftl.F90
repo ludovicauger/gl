@@ -1,7 +1,7 @@
 !+ TL of surface variables
 !
 MODULE SURFTL
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 
   ! Description:
   ! TL of surface variables

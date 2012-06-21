@@ -14,18 +14,22 @@ subroutine WINDSad(kN, pVelmin,pU, pV,pU5, pV5,pVEL5, pDIR5,pVEL, pDIR)
 
 !**   INTERFACE
 
-
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
-INTEGER_M :: kN
-REAL_B :: pVelmin, pU(kN), pV(kN), pVEL(kN), pDIR(kN)
-REAL_B :: pU5(kN), pV5(kN), pVEL5(kN), pDIR5(kN)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: j
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KN 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVELMIN 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PU(KN) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PV(KN) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PU5(KN) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PV5(KN) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVEL5(KN) 
+REAL(KIND=JPRB)                  :: PDIR5(KN) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVEL(KN) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDIR(KN) 
+INTEGER(KIND=JPIM) :: j
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     kN        Number of data locations              (Input-Constant)
 !     pVelmin   Minimum non-zero velocity magnitude   (Input-Constant)
@@ -54,6 +58,7 @@ INTEGER_M :: j
 
 !**   1. Convert to speed and direction.
 
+IF (LHOOK) CALL DR_HOOK('WINDSAD',0,ZHOOK_HANDLE)
 do j = kN, 1,-1
   if (pVEL5(j)  >=  pVelmin) then
     pV(j) = pV(j) -(pU5(j)/pVEL5(j))*(pDIR(j)/pVEL5(j))
@@ -65,8 +70,6 @@ do j = kN, 1,-1
     pDIR(j) = 0
   endif
 ENDDO
-return
+IF (LHOOK) CALL DR_HOOK('WINDSAD',1,ZHOOK_HANDLE)
 end
-
-
 

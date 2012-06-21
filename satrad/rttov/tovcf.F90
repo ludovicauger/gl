@@ -1,7 +1,7 @@
 !+ Initialise satellite-dependent data for tovs.
 !
 SUBROUTINE TOVCF (kerr, msat, kidsat, knsat, ivch)
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 !
 ! Description:
 ! to initialise satellite-dependent data and coefficients
@@ -111,16 +111,16 @@ SUBROUTINE TOVCF (kerr, msat, kidsat, knsat, ivch)
 
   ! subroutine arguments
   ! scalar arguments with intent(in):
-  INTEGER_M, INTENT(in) :: knsat         ! input number of sat. to be processed
+  INTEGER(KIND=JPIM), INTENT(in) :: knsat         ! input number of sat. to be processed
   ! array  arguments with intent(in):
-  INTEGER_M, INTENT(in) :: kidsat(knsat) ! input list of satellites to be proc
+  INTEGER(KIND=JPIM), INTENT(in) :: kidsat(knsat) ! input list of satellites to be proc
   ! scalar arguments with intent(inout):
-  INTEGER_M, INTENT(inout) :: msat       ! in input first satellite index to use
+  INTEGER(KIND=JPIM), INTENT(inout) :: msat       ! in input first satellite index to use
                                        ! in output last satellite index
   ! array  arguments with intent(inout):
-  INTEGER_M, INTENT(inout) :: ivch(jpch,jpnsat) ! output list of valid channels
+  INTEGER(KIND=JPIM), INTENT(inout) :: ivch(jpch,jpnsat) ! output list of valid channels
   ! scalar arguments with intent(out):
-  INTEGER_M, INTENT(out) :: kerr         ! return code (0=ok)
+  INTEGER(KIND=JPIM), INTENT(out) :: kerr         ! return code (0=ok)
   !
   ! local scalars:
   CHARACTER(LEN=6) :: head1
@@ -132,42 +132,42 @@ SUBROUTINE TOVCF (kerr, msat, kidsat, knsat, ivch)
   CHARACTER(LEN=7) :: header4
   CHARACTER(LEN=40) :: header5
   CHARACTER(LEN=255) :: filename
-  INTEGER_M :: jpmax
-  INTEGER_M :: insat
-  INTEGER_M :: satid
-  INTEGER_M :: ifound
-  INTEGER_M :: ios
-  INTEGER_M :: m
-  INTEGER_M :: ilev
-  INTEGER_M :: iilev
-  INTEGER_M :: jsat
-  INTEGER_M :: jjsat
-  INTEGER_M :: i
-  INTEGER_M :: ijpchoz
-  INTEGER_M :: irec
-  INTEGER_M :: jch
-  INTEGER_M :: ji
-  INTEGER_M :: jj
-  INTEGER_M :: jk
-  INTEGER_M :: ijpch
-  INTEGER_M :: mchus
-  INTEGER_M :: numhd
-  INTEGER_M :: numdt
-  INTEGER_M :: nbias
-  REAL_B    :: pp
-  REAL_B    :: rearth = 6371.03
-  REAL_B    :: zpeedl
-  REAL_B    :: zpcon1
-  REAL_B    :: zpcon2
+  INTEGER(KIND=JPIM) :: jpmax
+  INTEGER(KIND=JPIM) :: insat
+  INTEGER(KIND=JPIM) :: satid
+  INTEGER(KIND=JPIM) :: ifound
+  INTEGER(KIND=JPIM) :: ios
+  INTEGER(KIND=JPIM) :: m
+  INTEGER(KIND=JPIM) :: ilev
+  INTEGER(KIND=JPIM) :: iilev
+  INTEGER(KIND=JPIM) :: jsat
+  INTEGER(KIND=JPIM) :: jjsat
+  INTEGER(KIND=JPIM) :: i
+  INTEGER(KIND=JPIM) :: ijpchoz
+  INTEGER(KIND=JPIM) :: irec
+  INTEGER(KIND=JPIM) :: jch
+  INTEGER(KIND=JPIM) :: ji
+  INTEGER(KIND=JPIM) :: jj
+  INTEGER(KIND=JPIM) :: jk
+  INTEGER(KIND=JPIM) :: ijpch
+  INTEGER(KIND=JPIM) :: mchus
+  INTEGER(KIND=JPIM) :: numhd
+  INTEGER(KIND=JPIM) :: numdt
+  INTEGER(KIND=JPIM) :: nbias
+  REAL(KIND=JPRB)    :: pp
+  REAL(KIND=JPRB)    :: rearth = 6371.03
+  REAL(KIND=JPRB)    :: zpeedl
+  REAL(KIND=JPRB)    :: zpcon1
+  REAL(KIND=JPRB)    :: zpcon2
   LOGICAL :: lera40
   LOGICAL :: llget
   LOGICAL :: llieee
 
   ! local arrays:
-  INTEGER_M :: ich(jpnsat)
-  INTEGER_M :: status(jpch,jpnsat)
-  INTEGER_M :: iksat(jptovs)
-  REAL_B    :: zhtsat(jpnsat) 
+  INTEGER(KIND=JPIM) :: ich(jpnsat)
+  INTEGER(KIND=JPIM) :: status(jpch,jpnsat)
+  INTEGER(KIND=JPIM) :: iksat(jptovs)
+  REAL(KIND=JPRB)    :: zhtsat(jpnsat) 
 
 !- end of header ------------------------------------------------------
   

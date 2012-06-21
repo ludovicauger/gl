@@ -41,46 +41,45 @@ SUBROUTINE SUOBSORT
 !        Modified : 
 !     Erik Andersson - 971007 - To be called from 4D-Var with time corr.
 !     Sami Saarinen  - 980803 - Fix the French CANARI problem with OBSORT
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW  ,&
-            &LSCREEN  ,LCANARI
+ & LSCREEN  ,LCANARI  
 USE YOMOBS   , ONLY : LINCREM
 USE YOMMP    , ONLY : MYPROC
 USE YOMCT0B
 
-
 IMPLICIT NONE
 
+CHARACTER (LEN = 80) ::  CLOUT
 
-CHARACTER (LEN = 80) CLOUT
+INTEGER(KIND=JPIM) :: IBYTES, ICOMMUNICATOR, ILAG, IMYPROC, IOUT,&
+ & IPROC, IPROCA, IPROCB, IRET, IRET1, IRET2, &
+ & IRET3, IRET4  
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IBYTES, ICOMMUNICATOR, ILAG, IMYPROC, IOUT,&
-             &IPROC, IPROCA, IPROCB, IRET, IRET1, IRET2, &
-             &IRET3, IRET4
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LL_OPEN_LOGFILE, LL_PARALLEL_PROC, LL_USE_LIB_OPTION
-
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE SETPARAM_OBSORT
 #include "int_setparam_obsort.h"
 #include "bool_setparam_obsort.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
+
 !     ------------------------------------------------------------------
 
 !*       1.    INITIALIZE OBSERVATION SORTING
 !              ------------------------------
 
-
 !           1.1   INITIALIZE
 
+IF (LHOOK) CALL DR_HOOK('SUOBSORT',0,ZHOOK_HANDLE)
 IPROCA = NPRGPNS
 IPROCB = NPRGPEW
 IMYPROC = MYPROC
@@ -104,11 +103,11 @@ CALL setparam_obsort(NULOUT,'VNPROCB',     1, IRET)
 
 IRET = 0
 CALL SETUP_OBSORT(&
-     &LL_OPEN_LOGFILE, LL_USE_LIB_OPTION, LL_PARALLEL_PROC,&
-     &IOUT, CLOUT,&
-     &IPROCA, IPROCB,&
-     &IMYPROC, IPROC, ICOMMUNICATOR,&
-     &IRET)
+ & LL_OPEN_LOGFILE, LL_USE_LIB_OPTION, LL_PARALLEL_PROC,&
+ & IOUT, CLOUT,&
+ & IPROCA, IPROCB,&
+ & IMYPROC, IPROC, ICOMMUNICATOR,&
+ & IRET)  
 
 !           1.2.1 TEST RETURN CODE
 
@@ -149,5 +148,5 @@ ENDIF
 !              ------
 
 2 CONTINUE
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUOBSORT',1,ZHOOK_HANDLE)
 END SUBROUTINE SUOBSORT

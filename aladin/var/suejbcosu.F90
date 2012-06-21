@@ -1,24 +1,23 @@
 SUBROUTINE SUEJBCOSU (KPRT,PCOVTPS,PCOVP,PCOVD,PCOVQ,&
-                     &KLEV,KNUMB)
+ & KLEV,KNUMB)  
 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-#include "tsmbkind.h"
-
-USE YOMDIM   , ONLY : NMSMAX   ,NSMAX    ,NDGUNG   ,NDGUXG   ,&
-            &NDLUNG   ,NDLUXG   ,NSPEC2   ,NDLON    ,NSPEC2G  ,NPROMA  ,&
-            &NGPBLKS
+USE YOMDIM   , ONLY : NMSMAX   ,NSMAX    ,NDGUXG   ,&
+ & NDLUNG   ,NDLUXG   ,NSPEC2   ,NDLON    ,NPROMA  ,&
+ & NGPBLKS  
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMCT0   , ONLY : NPRTRW   ,NPRTRV
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCST   , ONLY : RPI      ,RA
+USE YOMCST   , ONLY : RPI      
 USE YEMGEO   , ONLY : EDELX    ,EDELY
 USE YEMLAP   , ONLY : RLEPINN  ,RLEPDIN  ,NPNE
 USE YEMVARGP , ONLY : ENIL1    ,ENIL2    ,LCORCOSU_AUTO,LCORCOSU_STAT,&
-            &LCORCOSU_HBAL, ENILHBAL1, ENILHBAL2, LSTREAM
-USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETW   ,NPROCM   ,&
-            &MYSETV
+ & LCORCOSU_HBAL, ENILHBAL1, ENILHBAL2, LSTREAM  
+USE YOMMP    , ONLY : NPRCIDS  ,MYSETW   ,NPROCM   ,&
+ & MYSETV  
 USE YOMTAG   , ONLY : MTAGFCE
-USE YOMMPI   , ONLY : MREALT
 USE YOMJG    , ONLY : STPS     ,SDIV     ,SHUM     ,BFACT
 USE MPL_MODULE
 USE YOM_YGFL , ONLY : YO3
@@ -55,7 +54,7 @@ USE YOM_YGFL , ONLY : YO3
 !     the mask.
 !       (it is not possible to mask the correlation function itself because 
 !        this may yield non-positive correlation matrices)
-!
+
 !     The above only applies for compact support level by level. To extend
 !     the code to the whole covariance matrix, compact support is needed for 
 !     the correlation between all pairs of levels. In other words, instead
@@ -65,22 +64,20 @@ USE YOM_YGFL , ONLY : YO3
 !     pairs of levels of the symmetric square root following the approach above, 
 !     and then come back to the covariance matrix. Manipulating the symmetric
 !     square root only guarantees positive definite covariance matrices.
-!
+
 !     Due to the symmetry, only the diagonal elements and below need to be
 !     calculated explicitly, reducing the calculations by a factor of two.
-!     
+
 !     Furthermore, the compact support for the LAM is extended to the
 !     multivariate vertical cross-covariances (statistical balances) and to the
 !     geostrophic-like horizontal balance operator. The composition of several
 !     compactly supported operators (radially symmetric) of respective radii
 !     R1, R2, R3 etc... is again compactly supported, with radius R1+R2+R3+...
 !     (see Gaspari and Cohn, 1999)
-!     
 
 !     Reference. Gaspari & Cohn 1999 (QJRMS), Courtier & al part I 1998
 !     ---------  plus some experimentation at GMAP (V. Guidard, 2003)
 !     The authors are also thankful to L. Berre and F. Bouttier for fruitful discussions
-
 
 !     Authors: Claude Fischer and Vincent Guidard  *CNRM/GMAP*
 !     --------
@@ -88,49 +85,51 @@ USE YOM_YGFL , ONLY : YO3
 !     Modifications :
 !     ---------------
 !     03-01-21 Original
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KLEV
-INTEGER_M :: KNUMB
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPRT 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOVTPS(KLEV+1,KLEV+1,0:KNUMB-1) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOVP(KLEV,KLEV,0:KNUMB-1) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOVD(KLEV,KLEV,0:KNUMB-1) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOVQ(KLEV,KLEV,0:KNUMB-1) 
 !        Arguments
-INTEGER_M, INTENT(IN) :: KPRT
-REAL_B, INTENT(INOUT) :: PCOVTPS(KLEV+1,KLEV+1,0:KNUMB-1),&
-    &PCOVQ (KLEV,KLEV,0:KNUMB-1),&
-    &PCOVP(KLEV,KLEV,0:KNUMB-1),&
-    &PCOVD(KLEV,KLEV,0:KNUMB-1)
+REAL(KIND=JPRB) :: ZCORSP(0:NSMAX),ZDIF(0:NSMAX)
 
-REAL_B :: ZCORSP(0:NSMAX),ZDIF(0:NSMAX)
-
-REAL_B, ALLOCATABLE :: ZCOV(:,:,:), ZMAT(:,:), ZVEC(:,:), ZVAL(:), ZVALSQRT(:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZCOV(:,:,:), ZMAT(:,:), ZVEC(:,:), ZVAL(:), ZVALSQRT(:)
   
+INTEGER(KIND=JPIM) :: JLON, JFIL, JLEV1, JLEV2, JJ, JK, JL, JN, IVARMAX, I_KDIM, JM
+INTEGER(KIND=JPIM) :: INIL1, INIL2, IDUNX, II, IKSTAR, I_KDIM1, I_KDIM2, I_KDIM_3K, I3K
+INTEGER(KIND=JPIM) :: JROC, ISENDSETA, IBFLEN, IMSGLEN, IRECV, ISEND, ITAG
+INTEGER(KIND=JPIM) :: IFLDPP, IREST, JROCB, ILF, ISTG, JBLK, JLEV, JROF
+INTEGER(KIND=JPIM) :: ISHAPES(1), ISHAPER(2), INUMLF(NPRTRV)
+INTEGER(KIND=JPIM), ALLOCATABLE :: IVSETSC(:)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JLON, JFIL, JLEV1, JLEV2, JJ, JK, JL, JN, IVARMAX, KDIM, JM
-INTEGER_M :: INIL1, INIL2, IDUNX, II, IKSTAR, KDIM1, KDIM2, KDIM_3K, I3K
-INTEGER_M :: JROC, ISENDSETA, IBFLEN, IMSGLEN, IRECV, ISEND, ITAG
-INTEGER_M :: IFLDPP, IREST, JROCB, ILF, ISTG, JBLK, JLEV, JROF
-INTEGER_M :: ISHAPES(1), ISHAPER(2), INUMLF(NPRTRV)
-INTEGER_M, ALLOCATABLE :: IVSETSC(:)
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZFACT(NDLON), ZDEL, ZZZ, ZZFACT(NGPTOT), ZZGP(NGPTOT), ZPI, ZMOVERN
-REAL_B :: ZZSPEC(NSPEC2), ZWEIGHT(0:NSMAX)
-REAL_B, ALLOCATABLE :: ZCORSP_3K(:,:), ZZSPEC_3K(:,:), ZZGP_3K(:,:,:)
-REAL_B, ALLOCATABLE :: ZBUFS(:), ZBUFR(:)
+REAL(KIND=JPRB) :: ZFACT(NDLON), ZDEL, ZZZ, ZZFACT(NGPTOT), ZZGP(NGPTOT), ZPI, ZMOVERN
+REAL(KIND=JPRB) :: ZZSPEC(NSPEC2), ZWEIGHT(0:NSMAX)
+REAL(KIND=JPRB), ALLOCATABLE :: ZCORSP_3K(:,:), ZZSPEC_3K(:,:), ZZGP_3K(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZBUFS(:), ZBUFR(:)
 
 !    INTEGER FUNCTIONS
-INTEGER_M :: MYSENDSET
+INTEGER(KIND=JPIM) :: MYSENDSET
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "edir_trans.h"
 #include "einv_trans.h"
 END INTERFACE
+
+#include "abor1.intfb.h"
+#include "efill_isotropic.intfb.h"
+#include "eigenmd.intfb.h"
+#include "ereespe.intfb.h"
+#include "esperee.intfb.h"
+#include "set2pe.intfb.h"
 
 #include "fkstar.h"
 
@@ -158,44 +157,44 @@ END INTERFACE
 
 !        0.1 Masking coefficients for grid point structure
 
+IF (LHOOK) CALL DR_HOOK('SUEJBCOSU',0,ZHOOK_HANDLE)
 ZDEL=SQRT(EDELX*EDELY)
 INIL1=NDLUNG+ENIL1/ZDEL
 INIL2=NDLUNG+ENIL2/ZDEL
 IDUNX=MIN(NDLUXG,NDGUXG)/2
 IF ((INIL1<NDLUNG).OR.(INIL2<NDLUNG).OR.(INIL1>IDUNX).OR.(INIL2>IDUNX)&
-    &.OR.(INIL1>=INIL2)) CALL ABOR1(' SUEJBCOSU : ILLEGAL ENIL1 OR ENIL2')
-ZFACT(:)=_ZERO_
+ & .OR.(INIL1>=INIL2)) CALL ABOR1(' SUEJBCOSU : ILLEGAL ENIL1 OR ENIL2')  
+ZFACT(:)=0.0_JPRB
 DO JLON=1,INIL1
-  ZFACT(JLON)=_ONE_
+  ZFACT(JLON)=1.0_JPRB
 ENDDO
 DO JLON=INIL1+1,INIL2
   ZZZ=(REAL(INIL1,JPRB)-REAL(JLON,JPRB))/(REAL(INIL1,JPRB)-REAL(INIL2,JPRB))
-  ZFACT(JLON)=_HALF_+COS( RPI*ZZZ )/_TWO_
+  ZFACT(JLON)=0.5_JPRB+COS( RPI*ZZZ )/2.0_JPRB
 ENDDO
 
 CALL EFILL_ISOTROPIC(1,1,NDLON,NGPTOT,ZFACT,ZZFACT,'GP')
 
-
 !        0.2 Diffusion coefficients for spectrum to minimize ripples
   
-  ZDIF(:)=_ONE_
-  ZDIF(NSMAX  )=0.1_JPRB
-  ZDIF(NSMAX-1)=0.2_JPRB
-  ZDIF(NSMAX-2)=0.5_JPRB
-  ZDIF(NSMAX-3)=0.8_JPRB
-  ZDIF(NSMAX-4)=0.9_JPRB
+ZDIF(:)=1.0_JPRB
+ZDIF(NSMAX  )=0.1_JPRB
+ZDIF(NSMAX-1)=0.2_JPRB
+ZDIF(NSMAX-2)=0.5_JPRB
+ZDIF(NSMAX-3)=0.8_JPRB
+ZDIF(NSMAX-4)=0.9_JPRB
 
 !cf no diffusion for the time being
-ZDIF=_ONE_
+ZDIF=1.0_JPRB
 
 !        0.3 Normalization for modal variances
 
 ZMOVERN = REAL(NMSMAX,JPRB)/REAL(NSMAX,JPRB)
-ZPI=_TWO_*ASIN(_ONE_)
+ZPI=2.0_JPRB*ASIN(1.0_JPRB)
 
 DO JN=0,NSMAX
   IF (JN /= 0 .AND. JN /= NSMAX) THEN
-    ZWEIGHT(JN)=_TWO_*ZPI*JN*ZMOVERN
+    ZWEIGHT(JN)=2.0_JPRB*ZPI*JN*ZMOVERN
   ELSEIF (JN == 0) THEN
     ZWEIGHT(JN)=ZPI*ZMOVERN/4._JPRB
   ELSEIF (JN == NSMAX) THEN
@@ -203,284 +202,279 @@ DO JN=0,NSMAX
   ENDIF
 ENDDO
 
-
 LCORCOSU_AUTO_TEST : IF (LCORCOSU_AUTO) THEN
 
 !     Loop on variables :
 
-WRITE(NULOUT,*) ' Variables for Jb compact support (Auto-corr):'
-WRITE(NULOUT,*) '     1 : unbalanced temperature and surface pressure'
-WRITE(NULOUT,*) '     2 : vorticity'
-WRITE(NULOUT,*) '     3 : unbalanced divergence'
-WRITE(NULOUT,*) '     4 : specific humidity'
-IVARMAX=4
-IF(YO3%LSP)THEN
-  WRITE(NULOUT,*) '     5 : unbalanced ozone '
-  CALL ABOR1(' SUEJBCOSU : No Ozone implemented in Aladin 3DVAR ')
-  IVARMAX=5
-ENDIF
+  WRITE(NULOUT,*) ' Variables for Jb compact support (Auto-corr):'
+  WRITE(NULOUT,*) '     1 : unbalanced temperature and surface pressure'
+  WRITE(NULOUT,*) '     2 : vorticity'
+  WRITE(NULOUT,*) '     3 : unbalanced divergence'
+  WRITE(NULOUT,*) '     4 : specific humidity'
+  IVARMAX=4
+  IF(YO3%LSP)THEN
+    WRITE(NULOUT,*) '     5 : unbalanced ozone '
+    CALL ABOR1(' SUEJBCOSU : No Ozone implemented in Aladin 3DVAR ')
+    IVARMAX=5
+  ENDIF
 
 !        1. Auto-correlations compactly supported
 !     -----------------------------------------------------------------
 
-VAR_LOOP : DO JFIL=1,IVARMAX
+  VAR_LOOP : DO JFIL=1,IVARMAX
 
-  IF (JFIL==1) THEN
-    KDIM = KLEV + 1
-  ELSE
-    KDIM = KLEV
-  ENDIF
-  IF (KPRT>=1) WRITE(NULOUT,*) 'SUEJBCOSU - masking ',KDIM,'by',KDIM,&
-      &'matrix - JFIL=',JFIL,' d1,d2(km)=',ENIL1/1000._JPRB,ENIL2/1000._JPRB
+    IF (JFIL==1) THEN
+      I_KDIM = KLEV + 1
+    ELSE
+      I_KDIM = KLEV
+    ENDIF
+    IF (KPRT>=1) WRITE(NULOUT,*) 'SUEJBCOSU - masking ',I_KDIM,'by',I_KDIM,&
+     & 'matrix - JFIL=',JFIL,' d1,d2(km)=',ENIL1/1000._JPRB,ENIL2/1000._JPRB  
 
-  ALLOCATE (ZCOV(KDIM,KDIM,0:KNUMB-1))
-  ALLOCATE (ZMAT(KDIM,KDIM))
-  ALLOCATE (ZVEC(KDIM,KDIM))
-  ALLOCATE (ZVAL(KDIM))
-  ALLOCATE (ZVALSQRT(KDIM))
-  ZCOV(:,:,:)=_ZERO_
-  IF (JFIL==1) ZCOV(:,:,:)=PCOVTPS(:,:,:)
-  IF (JFIL==2) ZCOV(:,:,:)=PCOVP  (:,:,:)
-  IF (JFIL==3) ZCOV(:,:,:)=PCOVD  (:,:,:)
-  IF (JFIL==4) ZCOV(:,:,:)=PCOVQ  (:,:,:)
+    ALLOCATE (ZCOV(I_KDIM,I_KDIM,0:KNUMB-1))
+    ALLOCATE (ZMAT(I_KDIM,I_KDIM))
+    ALLOCATE (ZVEC(I_KDIM,I_KDIM))
+    ALLOCATE (ZVAL(I_KDIM))
+    ALLOCATE (ZVALSQRT(I_KDIM))
+    ZCOV(:,:,:)=0.0_JPRB
+    IF (JFIL==1) ZCOV(:,:,:)=PCOVTPS(:,:,:)
+    IF (JFIL==2) ZCOV(:,:,:)=PCOVP  (:,:,:)
+    IF (JFIL==3) ZCOV(:,:,:)=PCOVD  (:,:,:)
+    IF (JFIL==4) ZCOV(:,:,:)=PCOVQ  (:,:,:)
 
 !         1.05. Convert Vorticity into Stream Function.
 
-  IF ((JFIL==2).AND.(LSTREAM)) THEN
-    WRITE(NULOUT,*) 'Warning: Streamfunction compactly supported instead of vorticity'
-    DO JLEV1=1,KDIM
-      DO JLEV2=1,KDIM
-        DO JN = 1,KNUMB-1
-          ZCOV(JLEV1,JLEV2,JN) = ZCOV(JLEV1,JLEV2,JN) &
-             & * RLEPINN(NPNE(0)+JN)**2
-        ENDDO
-        ZCOV(JLEV1,JLEV2,0) = ZCOV(JLEV1,JLEV2,1)*_TWO_ - &
-           & ZCOV(JLEV1,JLEV2,2)*_ONE_
-        IF (KPRT>=2) WRITE(NULOUT,*) 'Extrapolated value : ',ZCOV(JLEV1,JLEV2,0), &
+    IF ((JFIL==2).AND.(LSTREAM)) THEN
+      WRITE(NULOUT,*) 'Warning: Streamfunction compactly supported instead of vorticity'
+      DO JLEV1=1,I_KDIM
+        DO JLEV2=1,I_KDIM
+          DO JN = 1,KNUMB-1
+            ZCOV(JLEV1,JLEV2,JN) = ZCOV(JLEV1,JLEV2,JN) &
+             & * RLEPINN(NPNE(0)+JN)**2  
+          ENDDO
+          ZCOV(JLEV1,JLEV2,0) = ZCOV(JLEV1,JLEV2,1)*2.0_JPRB - &
+           & ZCOV(JLEV1,JLEV2,2)*1.0_JPRB  
+          IF (KPRT>=2) WRITE(NULOUT,*) 'Extrapolated value : ',ZCOV(JLEV1,JLEV2,0), &
            & 'Value 1 : ',ZCOV(JLEV1,JLEV2,1), &
-           & 'Value 2 : ',ZCOV(JLEV1,JLEV2,2)
+           & 'Value 2 : ',ZCOV(JLEV1,JLEV2,2)  
+        ENDDO
       ENDDO
-    ENDDO
-  ENDIF
-
+    ENDIF
 
 !         1.1.  Convert from power spectra to modal variances 
 !               and calculate symmetric square root
       
-  DO JN=0,NSMAX
-    ZMAT(:,:)=ZCOV(:,:,JN) 
-    IF (KPRT>=2) WRITE(NULOUT,*) 'SUEJBCOSU - eigenvalues matrix',JN
-    CALL EIGENMD(ZMAT,ZVEC,ZVAL,KDIM)
-    DO JL=1,KDIM
-      IF ((ZVAL(JL)<=_ZERO_).AND.(ABS(ZVAL(JL))>=1.E-20_JPRB))&
-       & CALL ABOR1(' SUEJBCOSU : Suspicious big negative eigenvalue ')
-    ENDDO
-    ZVALSQRT(:)=SQRT(ABS(ZVAL(:))/ZWEIGHT(JN))
-    DO JJ=1,KDIM
-      DO JK=1,KDIM
-        ZCOV(JJ,JK,JN)=_ZERO_
-        DO JL=1,KDIM
-          ZCOV(JJ,JK,JN)=ZCOV(JJ,JK,JN)+ZVALSQRT(JL)*ZVEC(JJ,JL)*ZVEC(JK,JL)
+    DO JN=0,NSMAX
+      ZMAT(:,:)=ZCOV(:,:,JN) 
+      IF (KPRT>=2) WRITE(NULOUT,*) 'SUEJBCOSU - eigenvalues matrix',JN
+      CALL EIGENMD(ZMAT,ZVEC,ZVAL,I_KDIM)
+      DO JL=1,I_KDIM
+        IF ((ZVAL(JL)<=0.0_JPRB).AND.(ABS(ZVAL(JL))>=1.E-20_JPRB))&
+         & CALL ABOR1(' SUEJBCOSU : Suspicious big negative eigenvalue ')  
+      ENDDO
+      ZVALSQRT(:)=SQRT(ABS(ZVAL(:))/ZWEIGHT(JN))
+      DO JJ=1,I_KDIM
+        DO JK=1,I_KDIM
+          ZCOV(JJ,JK,JN)=0.0_JPRB
+          DO JL=1,I_KDIM
+            ZCOV(JJ,JK,JN)=ZCOV(JJ,JK,JN)+ZVALSQRT(JL)*ZVEC(JJ,JL)*ZVEC(JK,JL)
+          ENDDO
         ENDDO
       ENDDO
     ENDDO
-  ENDDO
 
-
-  ALLOCATE (ZCORSP_3K(KDIM,0:KNUMB-1))
-  ALLOCATE (ZZSPEC_3K(KDIM,NSPEC2))
-  ALLOCATE (ZZGP_3K(NPROMA,KDIM,NGPBLKS))
-  ALLOCATE (IVSETSC(KDIM))
+    ALLOCATE (ZCORSP_3K(I_KDIM,0:KNUMB-1))
+    ALLOCATE (ZZSPEC_3K(I_KDIM,NSPEC2))
+    ALLOCATE (ZZGP_3K(NPROMA,I_KDIM,NGPBLKS))
+    ALLOCATE (IVSETSC(I_KDIM))
 
 !         1.15.  Set the B-level distribution of scalar fields for TAL
 
-  IFLDPP=KDIM/NPRTRV
-  IREST=KDIM-IFLDPP*NPRTRV
-  DO JROCB=1,NPRTRV
-    IF( JROCB <= IREST )THEN
-      INUMLF(JROCB)=IFLDPP+1
-    ELSE
-      INUMLF(JROCB)=IFLDPP
-    ENDIF
-  ENDDO
-  ILF = INUMLF(MYSETV)
-  ISTG = 1
-  DO JROCB=1,NPRTRV
-    IVSETSC(ISTG:ISTG+INUMLF(JROCB)-1) = JROCB
-    ISTG = ISTG+INUMLF(JROCB)
-  ENDDO
+    IFLDPP=I_KDIM/NPRTRV
+    IREST=I_KDIM-IFLDPP*NPRTRV
+    DO JROCB=1,NPRTRV
+      IF( JROCB <= IREST )THEN
+        INUMLF(JROCB)=IFLDPP+1
+      ELSE
+        INUMLF(JROCB)=IFLDPP
+      ENDIF
+    ENDDO
+    ILF = INUMLF(MYSETV)
+    ISTG = 1
+    DO JROCB=1,NPRTRV
+      IVSETSC(ISTG:ISTG+INUMLF(JROCB)-1) = JROCB
+      ISTG = ISTG+INUMLF(JROCB)
+    ENDDO
 
 !         1.2.  Make compact support for all pairs of levels
 
-  LEV1_LOOP_10 : DO JLEV1=1,KDIM
-    II=1
-    ZCORSP_3K=_ZERO_
-    LEV2_LOOP_11 : DO JLEV2=1,JLEV1
+    LEV1_LOOP_10 : DO JLEV1=1,I_KDIM
+      II=1
+      ZCORSP_3K=0.0_JPRB
+      LEV2_LOOP_11 : DO JLEV2=1,JLEV1
 
-      IF (KPRT>=2) WRITE(NULOUT,*) 'SUEJBCOSU - jfil,jlev1,jlev2=',JFIL,JLEV1,JLEV2
+        IF (KPRT>=2) WRITE(NULOUT,*) 'SUEJBCOSU - jfil,jlev1,jlev2=',JFIL,JLEV1,JLEV2
 
 !         1.2.1 Apply diffusion to spectrum of one pair of levels
 
-      ZCORSP_3K(II,:)=ZDIF(:)*ZCOV(JLEV1,JLEV2,:)
+        ZCORSP_3K(II,:)=ZDIF(:)*ZCOV(JLEV1,JLEV2,:)
 
-      II=II+1
-    ENDDO LEV2_LOOP_11
+        II=II+1
+      ENDDO LEV2_LOOP_11
 
 !         1.2.12 Force mean value for Vorticity and Divergence to 0.
 
-    IF (((JFIL==2).AND.(.NOT.(LSTREAM))).OR.(JFIL==3)) ZCORSP_3K(:,0) = _ZERO_
+      IF (((JFIL==2).AND.(.NOT.(LSTREAM))).OR.(JFIL==3)) ZCORSP_3K(:,0) = 0.0_JPRB
 
 !         1.2.15 Fill a 2D spectral array from the 1D power spectrum
 
-    CALL EFILL_ISOTROPIC(KDIM,0,NSMAX,NSPEC2,ZCORSP_3K,ZZSPEC_3K,'SP')
+      CALL EFILL_ISOTROPIC(I_KDIM,0,NSMAX,NSPEC2,ZCORSP_3K,ZZSPEC_3K,'SP')
 
 !         1.2.2  Convert into gridpoint structure with inverse bi-Fourier transform
 
-    CALL EINV_TRANS(PSPSCALAR=ZZSPEC_3K,KPROMA=NPROMA,KVSETSC=IVSETSC,&
-     &PGP=ZZGP_3K)
+      CALL EINV_TRANS(PSPSCALAR=ZZSPEC_3K,KPROMA=NPROMA,KVSETSC=IVSETSC,&
+       & PGP=ZZGP_3K)  
 
 !         1.2.3  Mask the gridpoint structure
 
-    DO JLEV=1,KDIM
-      DO JROF=1,NGPTOT,NPROMA
-        JBLK=(JROF-1)/NPROMA+1
-        II=JROF
-        ZZGP_3K(JROF,JLEV,JBLK) = ZZGP_3K(JROF,JLEV,JBLK) * ZZFACT(II)
+      DO JLEV=1,I_KDIM
+        DO JROF=1,NGPTOT,NPROMA
+          JBLK=(JROF-1)/NPROMA+1
+          II=JROF
+          ZZGP_3K(JROF,JLEV,JBLK) = ZZGP_3K(JROF,JLEV,JBLK) * ZZFACT(II)
+        ENDDO
       ENDDO
-    ENDDO
 
 !         1.2.35  Convert back to spectral repres. with direct bi-Fourier transform
 
-    CALL EDIR_TRANS(PSPSCALAR=ZZSPEC_3K,KPROMA=NPROMA,KVSETSC=IVSETSC,&
-     &PGP=ZZGP_3K)
+      CALL EDIR_TRANS(PSPSCALAR=ZZSPEC_3K,KPROMA=NPROMA,KVSETSC=IVSETSC,&
+       & PGP=ZZGP_3K)  
 
 !         1.2.4  Collect sqrt isotropically (now compactly supported) and send to other procs
 
 ! DM-local: we work with the row m=0 on proc 1 and send the result to the others
 
-    IBFLEN=(NSMAX+1)*KDIM
-    ITAG=MTAGFCE+5
-    IF (MYSETW==NPROCM(0)) THEN
-      ZCORSP_3K(:,:)=_ZERO_
-      I3K=1
-      LEV2_LOOP_12 : DO JLEV2=1,JLEV1
-        II=1
-        DO JN=0,NSMAX
+      IBFLEN=(NSMAX+1)*I_KDIM
+      ITAG=MTAGFCE+5
+      IF (MYSETW==NPROCM(0)) THEN
+        ZCORSP_3K(:,:)=0.0_JPRB
+        I3K=1
+        LEV2_LOOP_12 : DO JLEV2=1,JLEV1
+          II=1
+          DO JN=0,NSMAX
 ! Note that each wave (m=0,n) contributes exactly one time and for the corresponding kstar only
-          JM=0
-          IKSTAR=FKSTAR(JN,JM,NSMAX,NMSMAX)
-          ZCORSP_3K(I3K,IKSTAR)=ZCORSP_3K(I3K,IKSTAR)+ZZSPEC_3K(I3K,II)
-          II=II+4
+            JM=0
+            IKSTAR=FKSTAR(JN,JM,NSMAX,NMSMAX)
+            ZCORSP_3K(I3K,IKSTAR)=ZCORSP_3K(I3K,IKSTAR)+ZZSPEC_3K(I3K,II)
+            II=II+4
+          ENDDO
+          I3K=I3K+1
+        ENDDO LEV2_LOOP_12
+        ALLOCATE(ZBUFS(IBFLEN))
+        ISHAPES(1)=I_KDIM*(NSMAX+1)
+        ZBUFS(1:IBFLEN)=RESHAPE(ZCORSP_3K(:,:),ISHAPES)
+        DO JROC=1,NPRTRW-1
+          ISENDSETA=MYSENDSET(NPRTRW,MYSETW,JROC)
+          CALL SET2PE(ISEND,0,0,ISENDSETA,MYSETV)
+          CALL MPL_SEND(ZBUFS,KDEST=NPRCIDS(ISEND),KTAG=ITAG, &
+           & CDSTRING='SUEJBCOSU:')  
         ENDDO
+        DEALLOCATE(ZBUFS)
+      ELSE
+        ALLOCATE(ZBUFR(IBFLEN))
+        CALL SET2PE(IRECV,0,0,NPROCM(0),MYSETV)
+        CALL MPL_RECV(ZBUFR,KSOURCE=NPRCIDS(IRECV),KTAG=ITAG, &
+         & KOUNT=IMSGLEN,CDSTRING='SUEJBCOSU:')  
+        IF (IMSGLEN/=IBFLEN) CALL ABOR1('SUEJBCOSU : RECEIVED'//&
+         & ' MESSAGE LENGTH OF WRONG SIZE')  
+        ISHAPER(1)=I_KDIM
+        ISHAPER(2)=NSMAX+1
+        ZCORSP_3K(:,:)=RESHAPE(ZBUFR(1:IBFLEN),ISHAPER)
+        DEALLOCATE(ZBUFR)
+      ENDIF
+
+      I3K=1
+      LEV2_LOOP_14 : DO JLEV2=1,JLEV1
+        ZCOV(JLEV1,JLEV2,:)=ZCORSP_3K(I3K,:)
         I3K=I3K+1
-      ENDDO LEV2_LOOP_12
-      ALLOCATE(ZBUFS(IBFLEN))
-      ISHAPES(1)=KDIM*(NSMAX+1)
-      ZBUFS(1:IBFLEN)=RESHAPE(ZCORSP_3K(:,:),ISHAPES)
-      DO JROC=1,NPRTRW-1
-        ISENDSETA=MYSENDSET(NPRTRW,MYSETW,JROC)
-        CALL SET2PE(ISEND,0,0,ISENDSETA,MYSETV)
-        CALL MPL_SEND(ZBUFS,KDEST=NPRCIDS(ISEND),KTAG=ITAG, &
-               &   CDSTRING='SUEJBCOSU:')
-      ENDDO
-      DEALLOCATE(ZBUFS)
-    ELSE
-      ALLOCATE(ZBUFR(IBFLEN))
-      CALL SET2PE(IRECV,0,0,NPROCM(0),MYSETV)
-      CALL MPL_RECV(ZBUFR,KSOURCE=NPRCIDS(IRECV),KTAG=ITAG, &
-       & KOUNT=IMSGLEN,CDSTRING='SUEJBCOSU:')
-      IF (IMSGLEN/=IBFLEN) CALL ABOR1('SUEJBCOSU : RECEIVED'//&
-       &' MESSAGE LENGTH OF WRONG SIZE')
-      ISHAPER(1)=KDIM
-      ISHAPER(2)=NSMAX+1
-      ZCORSP_3K(:,:)=RESHAPE(ZBUFR(1:IBFLEN),ISHAPER)
-      DEALLOCATE(ZBUFR)
-    ENDIF
+      ENDDO LEV2_LOOP_14
 
+    ENDDO LEV1_LOOP_10
 
-    I3K=1
-    LEV2_LOOP_14 : DO JLEV2=1,JLEV1
-      ZCOV(JLEV1,JLEV2,:)=ZCORSP_3K(I3K,:)
-      I3K=I3K+1
-    ENDDO LEV2_LOOP_14
-
-  ENDDO LEV1_LOOP_10
-
-  DEALLOCATE (ZCORSP_3K,ZZSPEC_3K,ZZGP_3K,IVSETSC)
+    DEALLOCATE (ZCORSP_3K,ZZSPEC_3K,ZZGP_3K,IVSETSC)
 
 !         1.3.  Update symmetric square root upper diagonal
 
-  DO JJ=1,KDIM
-    DO JK=JJ+1,KDIM
-      ZCOV(JJ,JK,:)=ZCOV(JK,JJ,:)
+    DO JJ=1,I_KDIM
+      DO JK=JJ+1,I_KDIM
+        ZCOV(JJ,JK,:)=ZCOV(JK,JJ,:)
+      ENDDO
     ENDDO
-  ENDDO
 
 !         1.4.  Go back to covariances, squaring symmetric sqrt
 
-  IF (JFIL==1) THEN 
-    PCOVTPS(:,:,:)=_ZERO_
-    DO JN=0,NSMAX
-      DO JJ=1,KDIM
-        DO JK=1,KDIM
-          DO JL=1,KDIM
-             PCOVTPS(JJ,JK,JN)=PCOVTPS(JJ,JK,JN)+ZCOV(JJ,JL,JN)*ZCOV(JK,JL,JN)*ZWEIGHT(JN)
+    IF (JFIL==1) THEN 
+      PCOVTPS(:,:,:)=0.0_JPRB
+      DO JN=0,NSMAX
+        DO JJ=1,I_KDIM
+          DO JK=1,I_KDIM
+            DO JL=1,I_KDIM
+              PCOVTPS(JJ,JK,JN)=PCOVTPS(JJ,JK,JN)+ZCOV(JJ,JL,JN)*ZCOV(JK,JL,JN)*ZWEIGHT(JN)
+            ENDDO
           ENDDO
         ENDDO
       ENDDO
-    ENDDO
-  ELSEIF (JFIL==2) THEN
-    PCOVP(:,:,:)=_ZERO_
-    DO JN=0,NSMAX
-      DO JJ=1,KDIM
-        DO JK=1,KDIM
-          DO JL=1,KDIM
-             PCOVP(JJ,JK,JN)=PCOVP(JJ,JK,JN)+ZCOV(JJ,JL,JN)*ZCOV(JK,JL,JN)*ZWEIGHT(JN)
+    ELSEIF (JFIL==2) THEN
+      PCOVP(:,:,:)=0.0_JPRB
+      DO JN=0,NSMAX
+        DO JJ=1,I_KDIM
+          DO JK=1,I_KDIM
+            DO JL=1,I_KDIM
+              PCOVP(JJ,JK,JN)=PCOVP(JJ,JK,JN)+ZCOV(JJ,JL,JN)*ZCOV(JK,JL,JN)*ZWEIGHT(JN)
+            ENDDO
           ENDDO
         ENDDO
       ENDDO
-    ENDDO
 !   Convert Compactly Supported Stream Function into modified vorticity
-    IF (LSTREAM) THEN
-      DO JJ=1,KDIM
-        DO JK=1,KDIM
-          DO JN = 1,KNUMB-1
-            PCOVP(JJ,JK,JN) = PCOVP(JJ,JK,JN) &
-               & * RLEPDIN(NPNE(0)+JN)**2
+      IF (LSTREAM) THEN
+        DO JJ=1,I_KDIM
+          DO JK=1,I_KDIM
+            DO JN = 1,KNUMB-1
+              PCOVP(JJ,JK,JN) = PCOVP(JJ,JK,JN) &
+               & * RLEPDIN(NPNE(0)+JN)**2  
+            ENDDO
+          ENDDO
+        ENDDO
+      ENDIF
+    ELSEIF (JFIL==3) THEN
+      PCOVD(:,:,:)=0.0_JPRB
+      DO JN=0,NSMAX
+        DO JJ=1,I_KDIM
+          DO JK=1,I_KDIM
+            DO JL=1,I_KDIM
+              PCOVD(JJ,JK,JN)=PCOVD(JJ,JK,JN)+ZCOV(JJ,JL,JN)*ZCOV(JK,JL,JN)*ZWEIGHT(JN)
+            ENDDO
+          ENDDO
+        ENDDO
+      ENDDO
+    ELSEIF (JFIL==4) THEN
+      PCOVQ(:,:,:)=0.0_JPRB
+      DO JN=0,NSMAX
+        DO JJ=1,I_KDIM
+          DO JK=1,I_KDIM
+            DO JL=1,I_KDIM
+              PCOVQ(JJ,JK,JN)=PCOVQ(JJ,JK,JN)+ZCOV(JJ,JL,JN)*ZCOV(JK,JL,JN)*ZWEIGHT(JN)
+            ENDDO
           ENDDO
         ENDDO
       ENDDO
     ENDIF
-  ELSEIF (JFIL==3) THEN
-    PCOVD(:,:,:)=_ZERO_
-    DO JN=0,NSMAX
-      DO JJ=1,KDIM
-        DO JK=1,KDIM
-          DO JL=1,KDIM
-             PCOVD(JJ,JK,JN)=PCOVD(JJ,JK,JN)+ZCOV(JJ,JL,JN)*ZCOV(JK,JL,JN)*ZWEIGHT(JN)
-          ENDDO
-        ENDDO
-      ENDDO
-    ENDDO
-  ELSEIF (JFIL==4) THEN
-    PCOVQ(:,:,:)=_ZERO_
-    DO JN=0,NSMAX
-      DO JJ=1,KDIM
-        DO JK=1,KDIM
-          DO JL=1,KDIM
-             PCOVQ(JJ,JK,JN)=PCOVQ(JJ,JK,JN)+ZCOV(JJ,JL,JN)*ZCOV(JK,JL,JN)*ZWEIGHT(JN)
-          ENDDO
-        ENDDO
-      ENDDO
-    ENDDO
-  ENDIF
 
-  DEALLOCATE (ZCOV,ZMAT,ZVEC,ZVAL,ZVALSQRT)
+    DEALLOCATE (ZCOV,ZMAT,ZVEC,ZVAL,ZVALSQRT)
 
-ENDDO VAR_LOOP
+  ENDDO VAR_LOOP
 
 ENDIF LCORCOSU_AUTO_TEST
-
 
 LCORCOSU_STAT_TEST : IF (LCORCOSU_STAT) THEN
 
@@ -489,158 +483,157 @@ LCORCOSU_STAT_TEST : IF (LCORCOSU_STAT) THEN
 
 !     Loop on variables :
 
-WRITE(NULOUT,*) ' Variables for Jb compact support (Vert cross-cov):'
-WRITE(NULOUT,*) '     1 : unbalanced temperature and surface pressure'
-WRITE(NULOUT,*) '     2 : unbalanced divergence'
-WRITE(NULOUT,*) '     3 : specific humidity'
-IVARMAX=3
-IF(YO3%LSP)THEN
-  WRITE(NULOUT,*) '     4 : unbalanced ozone '
-  CALL ABOR1(' SUEJBCOSU : No Ozone implemented in Aladin 3DVAR ')
-  IVARMAX=4
-ENDIF
-
-VAR_LOOP_2 : DO JFIL=1,IVARMAX
-
-  IF (JFIL==1) THEN
-    KDIM1 = KLEV + 1
-    KDIM2 = 2 * KLEV
-  ELSEIF (JFIL==2) THEN
-    KDIM1 = KLEV
-    KDIM2 = KLEV
-  ELSEIF (JFIL==3) THEN
-    KDIM1 = KLEV
-    KDIM2 = 3 * KLEV + 1
+  WRITE(NULOUT,*) ' Variables for Jb compact support (Vert cross-cov):'
+  WRITE(NULOUT,*) '     1 : unbalanced temperature and surface pressure'
+  WRITE(NULOUT,*) '     2 : unbalanced divergence'
+  WRITE(NULOUT,*) '     3 : specific humidity'
+  IVARMAX=3
+  IF(YO3%LSP)THEN
+    WRITE(NULOUT,*) '     4 : unbalanced ozone '
+    CALL ABOR1(' SUEJBCOSU : No Ozone implemented in Aladin 3DVAR ')
+    IVARMAX=4
   ENDIF
-  KDIM_3K = KDIM2
-  IF (KPRT>=1) WRITE(NULOUT,*) 'SUEJBCOSU - masking ',KDIM,'by',KDIM,&
-      &'matrix - JFIL=',JFIL,' d1,d2(km)=',ENIL1/1000._JPRB,ENIL2/1000._JPRB
 
-  ALLOCATE (ZCORSP_3K(KDIM_3K,0:KNUMB-1))
-  ALLOCATE (ZZSPEC_3K(KDIM_3K,NSPEC2))
-  ALLOCATE (ZZGP_3K(NPROMA,KDIM_3K,NGPBLKS))
-  ALLOCATE (IVSETSC(KDIM_3K))
+  VAR_LOOP_2 : DO JFIL=1,IVARMAX
+
+    IF (JFIL==1) THEN
+      I_KDIM1 = KLEV + 1
+      I_KDIM2 = 2 * KLEV
+    ELSEIF (JFIL==2) THEN
+      I_KDIM1 = KLEV
+      I_KDIM2 = KLEV
+    ELSEIF (JFIL==3) THEN
+      I_KDIM1 = KLEV
+      I_KDIM2 = 3 * KLEV + 1
+    ENDIF
+    I_KDIM_3K = I_KDIM2
+    IF (KPRT>=1) WRITE(NULOUT,*) 'SUEJBCOSU - masking ',I_KDIM,'by',I_KDIM,&
+     & 'matrix - JFIL=',JFIL,' d1,d2(km)=',ENIL1/1000._JPRB,ENIL2/1000._JPRB  
+
+    ALLOCATE (ZCORSP_3K(I_KDIM_3K,0:KNUMB-1))
+    ALLOCATE (ZZSPEC_3K(I_KDIM_3K,NSPEC2))
+    ALLOCATE (ZZGP_3K(NPROMA,I_KDIM_3K,NGPBLKS))
+    ALLOCATE (IVSETSC(I_KDIM_3K))
 
 !         2.15.  Set the B-level distribution of scalar fields for TAL
 
-  IFLDPP=KDIM_3K/NPRTRV
-  IREST=KDIM_3K-IFLDPP*NPRTRV
-  DO JROCB=1,NPRTRV
-    IF( JROCB <= IREST )THEN
-      INUMLF(JROCB)=IFLDPP+1
-    ELSE
-      INUMLF(JROCB)=IFLDPP
-    ENDIF
-  ENDDO
-  ILF = INUMLF(MYSETV)
-  ISTG = 1
-  DO JROCB=1,NPRTRV
-    IVSETSC(ISTG:ISTG+INUMLF(JROCB)-1) = JROCB
-    ISTG = ISTG+INUMLF(JROCB)
-  ENDDO
+    IFLDPP=I_KDIM_3K/NPRTRV
+    IREST=I_KDIM_3K-IFLDPP*NPRTRV
+    DO JROCB=1,NPRTRV
+      IF( JROCB <= IREST )THEN
+        INUMLF(JROCB)=IFLDPP+1
+      ELSE
+        INUMLF(JROCB)=IFLDPP
+      ENDIF
+    ENDDO
+    ILF = INUMLF(MYSETV)
+    ISTG = 1
+    DO JROCB=1,NPRTRV
+      IVSETSC(ISTG:ISTG+INUMLF(JROCB)-1) = JROCB
+      ISTG = ISTG+INUMLF(JROCB)
+    ENDDO
 
 !         2.2.  Make compact support for all pairs of levels
 
-  LEV1_LOOP_20 : DO JLEV1=1,KDIM1
-    II=1
-    LEV2_LOOP_21 : DO JLEV2=1,KDIM2
+    LEV1_LOOP_20 : DO JLEV1=1,I_KDIM1
+      II=1
+      LEV2_LOOP_21 : DO JLEV2=1,I_KDIM2
 
-      IF (KPRT>=2) WRITE(NULOUT,*) 'SUEJBCOSU - jfil,jlev1,jlev2=',JFIL,JLEV1,JLEV2
+        IF (KPRT>=2) WRITE(NULOUT,*) 'SUEJBCOSU - jfil,jlev1,jlev2=',JFIL,JLEV1,JLEV2
 
 !         2.2.1 Apply diffusion to spectrum of one pair of levels
 
-      IF (JFIL==1) ZCORSP_3K(II,:)=ZDIF(:)*STPS(JLEV1,JLEV2,:)
-      IF (JFIL==2) ZCORSP_3K(II,:)=ZDIF(:)*SDIV(JLEV1,JLEV2,:)
-      IF (JFIL==3) ZCORSP_3K(II,:)=ZDIF(:)*SHUM(JLEV1,JLEV2,:)
+        IF (JFIL==1) ZCORSP_3K(II,:)=ZDIF(:)*STPS(JLEV1,JLEV2,:)
+        IF (JFIL==2) ZCORSP_3K(II,:)=ZDIF(:)*SDIV(JLEV1,JLEV2,:)
+        IF (JFIL==3) ZCORSP_3K(II,:)=ZDIF(:)*SHUM(JLEV1,JLEV2,:)
 
-      II=II+1
-    ENDDO LEV2_LOOP_21
+        II=II+1
+      ENDDO LEV2_LOOP_21
 
 !         2.2.15 Fill a 2D spectral array from the 1D spectrum
 
-    CALL EFILL_ISOTROPIC(KDIM_3K,0,NSMAX,NSPEC2,ZCORSP_3K,ZZSPEC_3K,'SP')
+      CALL EFILL_ISOTROPIC(I_KDIM_3K,0,NSMAX,NSPEC2,ZCORSP_3K,ZZSPEC_3K,'SP')
 
 !         2.2.2  Convert into gridpoint structure with inverse bi-Fourier transform
 
-    CALL EINV_TRANS(PSPSCALAR=ZZSPEC_3K,KPROMA=NPROMA,KVSETSC=IVSETSC,&
-     &PGP=ZZGP_3K)
+      CALL EINV_TRANS(PSPSCALAR=ZZSPEC_3K,KPROMA=NPROMA,KVSETSC=IVSETSC,&
+       & PGP=ZZGP_3K)  
 
 !         2.2.3  Mask the gridpoint structure
 
-    DO JLEV=1,KDIM_3K
-      DO JROF=1,NGPTOT,NPROMA
-        JBLK=(JROF-1)/NPROMA+1
-        II=JROF
-        ZZGP_3K(JROF,JLEV,JBLK) = ZZGP_3K(JROF,JLEV,JBLK) * ZZFACT(II)
+      DO JLEV=1,I_KDIM_3K
+        DO JROF=1,NGPTOT,NPROMA
+          JBLK=(JROF-1)/NPROMA+1
+          II=JROF
+          ZZGP_3K(JROF,JLEV,JBLK) = ZZGP_3K(JROF,JLEV,JBLK) * ZZFACT(II)
+        ENDDO
       ENDDO
-    ENDDO
 
 !         2.2.35  Convert back to spectral repres. with direct bi-Fourier transform
 
-    CALL EDIR_TRANS(PSPSCALAR=ZZSPEC_3K,KPROMA=NPROMA,KVSETSC=IVSETSC,&
-     &PGP=ZZGP_3K)
+      CALL EDIR_TRANS(PSPSCALAR=ZZSPEC_3K,KPROMA=NPROMA,KVSETSC=IVSETSC,&
+       & PGP=ZZGP_3K)  
 
 !         2.2.4  Collect isotropically (now compactly supported) and send to other procs
 
 ! DM-local: we work with the row m=0 on proc 1 and send the result to the others
 
-    IBFLEN=(NSMAX+1)*KDIM_3K
-    ITAG=MTAGFCE+6
-    IF (MYSETW==NPROCM(0)) THEN
-      ZCORSP_3K(:,:)=_ZERO_
-      I3K=1
-      LEV2_LOOP_22 : DO JLEV2=1,KDIM2
-        II=1
-        DO JN=0,NSMAX
+      IBFLEN=(NSMAX+1)*I_KDIM_3K
+      ITAG=MTAGFCE+6
+      IF (MYSETW==NPROCM(0)) THEN
+        ZCORSP_3K(:,:)=0.0_JPRB
+        I3K=1
+        LEV2_LOOP_22 : DO JLEV2=1,I_KDIM2
+          II=1
+          DO JN=0,NSMAX
 ! Note that each wave (m=0,n) contributes exactly one time and for the corresponding kstar only
-          JM=0
-          IKSTAR=FKSTAR(JN,JM,NSMAX,NMSMAX)
-          ZCORSP_3K(I3K,IKSTAR)=ZCORSP_3K(I3K,IKSTAR)+ZZSPEC_3K(I3K,II)
-          II=II+4
+            JM=0
+            IKSTAR=FKSTAR(JN,JM,NSMAX,NMSMAX)
+            ZCORSP_3K(I3K,IKSTAR)=ZCORSP_3K(I3K,IKSTAR)+ZZSPEC_3K(I3K,II)
+            II=II+4
+          ENDDO
+          I3K=I3K+1
+        ENDDO LEV2_LOOP_22
+        ALLOCATE(ZBUFS(IBFLEN))
+        ISHAPES(1)=I_KDIM_3K*(NSMAX+1)
+        ZBUFS(1:IBFLEN)=RESHAPE(ZCORSP_3K(:,:),ISHAPES)
+        DO JROC=1,NPRTRW-1
+          ISENDSETA=MYSENDSET(NPRTRW,MYSETW,JROC)
+          CALL SET2PE(ISEND,0,0,ISENDSETA,MYSETV)
+          CALL MPL_SEND(ZBUFS,KDEST=NPRCIDS(ISEND),KTAG=ITAG, &
+           & CDSTRING='SUEJBCOSU:')  
         ENDDO
-        I3K=I3K+1
-      ENDDO LEV2_LOOP_22
-      ALLOCATE(ZBUFS(IBFLEN))
-      ISHAPES(1)=KDIM_3K*(NSMAX+1)
-      ZBUFS(1:IBFLEN)=RESHAPE(ZCORSP_3K(:,:),ISHAPES)
-      DO JROC=1,NPRTRW-1
-        ISENDSETA=MYSENDSET(NPRTRW,MYSETW,JROC)
-        CALL SET2PE(ISEND,0,0,ISENDSETA,MYSETV)
-        CALL MPL_SEND(ZBUFS,KDEST=NPRCIDS(ISEND),KTAG=ITAG, &
-         &   CDSTRING='SUEJBCOSU:')
-      ENDDO
-      DEALLOCATE(ZBUFS)
-    ELSE
-      ALLOCATE(ZBUFR(IBFLEN))
-      CALL SET2PE(IRECV,0,0,NPROCM(0),MYSETV)
-      CALL MPL_RECV(ZBUFR,KSOURCE=NPRCIDS(IRECV),KTAG=ITAG, &
-       & KOUNT=IMSGLEN,CDSTRING='SUEJBCOSU:')
-      IF (IMSGLEN/=IBFLEN) CALL ABOR1('SUEJBCOSU : RECEIVED'//&
-       &' MESSAGE LENGTH OF WRONG SIZE')
-      ISHAPER(1)=KDIM_3K
-      ISHAPER(2)=NSMAX+1
-      ZCORSP_3K(:,:)=RESHAPE(ZBUFR(1:IBFLEN),ISHAPER)
-      DEALLOCATE(ZBUFR)
-    ENDIF
+        DEALLOCATE(ZBUFS)
+      ELSE
+        ALLOCATE(ZBUFR(IBFLEN))
+        CALL SET2PE(IRECV,0,0,NPROCM(0),MYSETV)
+        CALL MPL_RECV(ZBUFR,KSOURCE=NPRCIDS(IRECV),KTAG=ITAG, &
+         & KOUNT=IMSGLEN,CDSTRING='SUEJBCOSU:')  
+        IF (IMSGLEN/=IBFLEN) CALL ABOR1('SUEJBCOSU : RECEIVED'//&
+         & ' MESSAGE LENGTH OF WRONG SIZE')  
+        ISHAPER(1)=I_KDIM_3K
+        ISHAPER(2)=NSMAX+1
+        ZCORSP_3K(:,:)=RESHAPE(ZBUFR(1:IBFLEN),ISHAPER)
+        DEALLOCATE(ZBUFR)
+      ENDIF
 
 !         2.4.  Go back to covariances
 
-    I3K=1
-    LEV2_LOOP_24 : DO JLEV2=1,KDIM2
-      IF (JFIL==1) STPS(JLEV1,JLEV2,:)=ZCORSP_3K(I3K,:)
-      IF (JFIL==2) SDIV(JLEV1,JLEV2,:)=ZCORSP_3K(I3K,:)
-      IF (JFIL==3) SHUM(JLEV1,JLEV2,:)=ZCORSP_3K(I3K,:)
-      I3K=I3K+1
-    ENDDO LEV2_LOOP_24
+      I3K=1
+      LEV2_LOOP_24 : DO JLEV2=1,I_KDIM2
+        IF (JFIL==1) STPS(JLEV1,JLEV2,:)=ZCORSP_3K(I3K,:)
+        IF (JFIL==2) SDIV(JLEV1,JLEV2,:)=ZCORSP_3K(I3K,:)
+        IF (JFIL==3) SHUM(JLEV1,JLEV2,:)=ZCORSP_3K(I3K,:)
+        I3K=I3K+1
+      ENDDO LEV2_LOOP_24
 
-  ENDDO LEV1_LOOP_20
+    ENDDO LEV1_LOOP_20
 
-  DEALLOCATE (ZCORSP_3K,ZZSPEC_3K,ZZGP_3K,IVSETSC)
+    DEALLOCATE (ZCORSP_3K,ZZSPEC_3K,ZZGP_3K,IVSETSC)
 
-ENDDO VAR_LOOP_2
+  ENDDO VAR_LOOP_2
 
 ENDIF LCORCOSU_STAT_TEST
-
 
 LCORCOSU_HBAL_TEST : IF (LCORCOSU_HBAL) THEN
 
@@ -650,110 +643,109 @@ LCORCOSU_HBAL_TEST : IF (LCORCOSU_HBAL) THEN
 !        3.1 Masking coefficients for grid point structure
 !            Specific masking for horizontal balance
 
+  INIL1=NDLUNG+ENILHBAL1/ZDEL
+  INIL2=NDLUNG+ENILHBAL2/ZDEL
 
-INIL1=NDLUNG+ENILHBAL1/ZDEL
-INIL2=NDLUNG+ENILHBAL2/ZDEL
+  IF ((INIL1<NDLUNG).OR.(INIL2<NDLUNG).OR.(INIL1>IDUNX).OR.(INIL2>IDUNX)&
+   & .OR.(INIL1>=INIL2)) CALL ABOR1(' SUEJBCOSU : ILLEGAL ENILHBAL1 OR ENILHBAL2')  
+  ZFACT(:)=0.0_JPRB
+  DO JLON=1,INIL1
+    ZFACT(JLON)=1.0_JPRB
+  ENDDO
+  DO JLON=INIL1+1,INIL2
+    ZZZ=(REAL(INIL1,JPRB)-REAL(JLON,JPRB))/(REAL(INIL1,JPRB)-REAL(INIL2,JPRB))
+    ZFACT(JLON)=0.5_JPRB+COS( RPI*ZZZ )/2.0_JPRB
+  ENDDO
 
-IF ((INIL1<NDLUNG).OR.(INIL2<NDLUNG).OR.(INIL1>IDUNX).OR.(INIL2>IDUNX)&
-    &.OR.(INIL1>=INIL2)) CALL ABOR1(' SUEJBCOSU : ILLEGAL ENILHBAL1 OR ENILHBAL2')
-ZFACT(:)=_ZERO_
-DO JLON=1,INIL1
-  ZFACT(JLON)=_ONE_
-ENDDO
-DO JLON=INIL1+1,INIL2
-  ZZZ=(REAL(INIL1,JPRB)-REAL(JLON,JPRB))/(REAL(INIL1,JPRB)-REAL(INIL2,JPRB))
-  ZFACT(JLON)=_HALF_+COS( RPI*ZZZ )/_TWO_
-ENDDO
-
-CALL EFILL_ISOTROPIC(1,1,NDLON,NGPTOT,ZFACT,ZZFACT,'GP')
+  CALL EFILL_ISOTROPIC(1,1,NDLON,NGPTOT,ZFACT,ZZFACT,'GP')
 
 !     Loop on variables :
 
-WRITE(NULOUT,*) ' Variables for Jb compact support (Horiz bal):'
-WRITE(NULOUT,*) '     1 : just one - the statistical geostrophic operator'
+  WRITE(NULOUT,*) ' Variables for Jb compact support (Horiz bal):'
+  WRITE(NULOUT,*) '     1 : just one - the statistical geostrophic operator'
 
 ! proc 1 has the full spectrum from 0 to NSMAX locally, so he sends to the others
 
-IBFLEN=NSMAX+1
-ITAG=MTAGFCE+7
-IF (MYSETW==NPROCM(0)) THEN
-  ZCORSP(:)=_ZERO_
-  II=1
-  DO JN=0,NSMAX
+  IBFLEN=NSMAX+1
+  ITAG=MTAGFCE+7
+  IF (MYSETW==NPROCM(0)) THEN
+    ZCORSP(:)=0.0_JPRB
+    II=1
+    DO JN=0,NSMAX
 ! Note that each wave (m=0,n) contributes exactly one time and for the corresponding kstar only
-    JM=0
-    IKSTAR=FKSTAR(JN,JM,NSMAX,NMSMAX)
-    ZCORSP(IKSTAR)=ZCORSP(IKSTAR)+ZDIF(JN)*BFACT(II)
-    II=II+4
-  ENDDO
-  DO JROC=1,NPRTRW-1
-    ISENDSETA=MYSENDSET(NPRTRW,MYSETW,JROC)
-    CALL SET2PE(ISEND,0,0,ISENDSETA,MYSETV)
-    CALL MPL_SEND(ZCORSP(:),KDEST=NPRCIDS(ISEND),KTAG=ITAG, &
-                 &   CDSTRING='SUEJBCOSU:')
-  ENDDO
-ELSE
-  CALL SET2PE(IRECV,0,0,NPROCM(0),MYSETV)
-  CALL MPL_RECV(ZCORSP(:),KSOURCE=NPRCIDS(IRECV),KTAG=ITAG, &
-         & KOUNT=IMSGLEN,CDSTRING='SUEJBCOSU:')
-  IF (IMSGLEN/=IBFLEN) CALL ABOR1('SUEJBCOSU : RECEIVED'//&
-         &' MESSAGE LENGTH OF WRONG SIZE')
-ENDIF
+      JM=0
+      IKSTAR=FKSTAR(JN,JM,NSMAX,NMSMAX)
+      ZCORSP(IKSTAR)=ZCORSP(IKSTAR)+ZDIF(JN)*BFACT(II)
+      II=II+4
+    ENDDO
+    DO JROC=1,NPRTRW-1
+      ISENDSETA=MYSENDSET(NPRTRW,MYSETW,JROC)
+      CALL SET2PE(ISEND,0,0,ISENDSETA,MYSETV)
+      CALL MPL_SEND(ZCORSP(:),KDEST=NPRCIDS(ISEND),KTAG=ITAG, &
+       & CDSTRING='SUEJBCOSU:')  
+    ENDDO
+  ELSE
+    CALL SET2PE(IRECV,0,0,NPROCM(0),MYSETV)
+    CALL MPL_RECV(ZCORSP(:),KSOURCE=NPRCIDS(IRECV),KTAG=ITAG, &
+     & KOUNT=IMSGLEN,CDSTRING='SUEJBCOSU:')  
+    IF (IMSGLEN/=IBFLEN) CALL ABOR1('SUEJBCOSU : RECEIVED'//&
+     & ' MESSAGE LENGTH OF WRONG SIZE')  
+  ENDIF
 
 !         3.2.15 Fill a 2D spectral array from the 1D spectrum
 
-CALL EFILL_ISOTROPIC(1,0,NSMAX,NSPEC2,ZCORSP,ZZSPEC,'SP')
+  CALL EFILL_ISOTROPIC(1,0,NSMAX,NSPEC2,ZCORSP,ZZSPEC,'SP')
 
 !         3.2.2  Convert into gridpoint structure with inverse bi-Fourier transform
 
-CALL ESPEREE(1,1,ZZSPEC,ZZGP)
+  CALL ESPEREE(1,1,ZZSPEC,ZZGP)
 
 !         3.2.3  Mask the gridpoint structure
 
-ZZGP(:)=ZZGP(:)*ZZFACT(:)
+  ZZGP(:)=ZZGP(:)*ZZFACT(:)
 
 !         3.2.35  Convert back to spectral repres. with direct bi-Fourier transform
 
-CALL EREESPE(1,1,ZZSPEC,ZZGP)
+  CALL EREESPE(1,1,ZZSPEC,ZZGP)
 
 !         3.2.4  Collect isotropically (now compactly supported) and send to other procs
 
 ! DM-local: we work with the row m=0 on proc 1 and send the result to the others
 
-IBFLEN=NSMAX+1
-ITAG=MTAGFCE+8
-IF (MYSETW==NPROCM(0)) THEN
-  ZCORSP(:)=_ZERO_
-  II=1
-  DO JN=0,NSMAX
+  IBFLEN=NSMAX+1
+  ITAG=MTAGFCE+8
+  IF (MYSETW==NPROCM(0)) THEN
+    ZCORSP(:)=0.0_JPRB
+    II=1
+    DO JN=0,NSMAX
 ! Note that each wave (m=0,n) contributes exactly one time and for the corresponding kstar only
-    JM=0
-    IKSTAR=FKSTAR(JN,JM,NSMAX,NMSMAX)
-    ZCORSP(IKSTAR)=ZCORSP(IKSTAR)+ZZSPEC(II)
-    II=II+4
-  ENDDO
-  DO JROC=1,NPRTRW-1
-    ISENDSETA=MYSENDSET(NPRTRW,MYSETW,JROC)
-    CALL SET2PE(ISEND,0,0,ISENDSETA,MYSETV)
-    CALL MPL_SEND(ZCORSP(:),KDEST=NPRCIDS(ISEND),KTAG=ITAG, &
-                 &   CDSTRING='SUEJBCOSU:')
-  ENDDO
-ELSE
-  CALL SET2PE(IRECV,0,0,NPROCM(0),MYSETV)
-  CALL MPL_RECV(ZCORSP(:),KSOURCE=NPRCIDS(IRECV),KTAG=ITAG, &
-         & KOUNT=IMSGLEN,CDSTRING='SUEJBCOSU:')
-  IF (IMSGLEN/=IBFLEN) CALL ABOR1('SUEJBCOSU : RECEIVED'//&
-         &' MESSAGE LENGTH OF WRONG SIZE')
-ENDIF
+      JM=0
+      IKSTAR=FKSTAR(JN,JM,NSMAX,NMSMAX)
+      ZCORSP(IKSTAR)=ZCORSP(IKSTAR)+ZZSPEC(II)
+      II=II+4
+    ENDDO
+    DO JROC=1,NPRTRW-1
+      ISENDSETA=MYSENDSET(NPRTRW,MYSETW,JROC)
+      CALL SET2PE(ISEND,0,0,ISENDSETA,MYSETV)
+      CALL MPL_SEND(ZCORSP(:),KDEST=NPRCIDS(ISEND),KTAG=ITAG, &
+       & CDSTRING='SUEJBCOSU:')  
+    ENDDO
+  ELSE
+    CALL SET2PE(IRECV,0,0,NPROCM(0),MYSETV)
+    CALL MPL_RECV(ZCORSP(:),KSOURCE=NPRCIDS(IRECV),KTAG=ITAG, &
+     & KOUNT=IMSGLEN,CDSTRING='SUEJBCOSU:')  
+    IF (IMSGLEN/=IBFLEN) CALL ABOR1('SUEJBCOSU : RECEIVED'//&
+     & ' MESSAGE LENGTH OF WRONG SIZE')  
+  ENDIF
 
 !         3.4.  Go back to Inverse Laplacian on the torus
 
-CALL EFILL_ISOTROPIC(1,0,NSMAX,NSPEC2,ZCORSP,BFACT,'SF')
+  CALL EFILL_ISOTROPIC(1,0,NSMAX,NSPEC2,ZCORSP,BFACT,'SF')
 
 ENDIF LCORCOSU_HBAL_TEST
 
 !     -----------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUEJBCOSU',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEJBCOSU
 

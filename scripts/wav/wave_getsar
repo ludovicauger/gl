@@ -1,5 +1,5 @@
 :
-#wave_getsar version:  20011015
+#wave_getsar version:  20030610
 set -eux
 ########################################################################
 #                                                                      #
@@ -14,7 +14,7 @@ set -eux
 #
 #     Option      : -t date of the sar data
 #     ----------       format: YYYYMMDDHH (default BASETIME)
-#                   -w the raw dar data are located in $WDIR     #
+#                   -w the raw SAR data are located in $WDIR 
 #
 #     Environment : $BASETIME
 #
@@ -57,7 +57,7 @@ if [[ "$begindate" = "" ]] ; then
 fi
 
 period=${PERIOD:=6}
-oroot=${OROOT:=/vpp700/emos_data}
+oroot=${OROOT:=/hpcb/emos_data}
 fsoroot=${FSOROOT:=/emos}
 basever=${BASEVER:=0001}
 
@@ -67,21 +67,9 @@ anadate=${begindate}00
 #   Define dates when observation types become available in ECFS
 #=======================================================================
 
-# date when ers2 altimeter data were used in the operational analysis
-date_ers2_wave=1996050100
-# date when ers1 altimeter data can be used, as in ERA40
-date_ers1_wave=1994010100
-
 # date of availability of unblocked bufr files for altimeter data
 date_block_wave=1996090100
 
-if [[ $begindate -lt  $date_ers1_wave ]] ; then
-
-  set +x
-  echo "There are no SAR data available for this date: "${begindate}
-  set -x
-  exit 0
-fi
 
 #======================================================================
 #  General grid information.
@@ -120,15 +108,20 @@ fi
 #=======================================================================
 
 if [[ $CLASS = od ]] ; then
-  recipient="emos map sth"
+  recipient="emos map wab"
 else
   recipient=$OWNER
 fi
 
-uwapre -f UWA${anadate} -Wl,-g1024 || {
-  rm -f COL* SAR*
+rm  -f wave_data_blacklist
+ln  -s $XDATA/wave/blackwave  wave_data_blacklist
+[[ -f wave_data_blacklist ]]  ||  exit 1
+
+uwapre -f UWA${anadate} || {
+  rm -f COL* SAR* SMC*
   createf -d ${anadate} -f COL
   createf -d ${anadate} -f SAR
+  createf -d ${anadate} -f SMC
 
   mailx -s "wave_getsar failure" $recipient <<EOF
     Look at $SMSNAME
@@ -137,8 +130,22 @@ EOF
 
 }
 
-mv COL${anadate} $WDIR/COL$anadate
 mv SAR${anadate} $WDIR/SAR$anadate
+
+wamanlen=${WAMANLEN:=-1}
+wamfclen=${WAMFCLEN:=-1}
+
+if [[ $wamanlen -eq -1 || $wamfclen -eq -1 ]] ; then
+  if [[ "$WAMSAR" = "yes" && "$WAMSARASS" = "true" ]] ; then
+    mv SMC${anadate} $WDIR/SMC$anadate
+  else
+    mv COL${anadate} $WDIR/COL$anadate
+  fi
+else
+  if [[ "$WAMSAR" = "yes" || "$WAMSARASS" = "true" ]] ; then
+    mv SMC${anadate} $WDIR/SMC$anadate
+  fi
+fi
 
 #======================================================================
 #

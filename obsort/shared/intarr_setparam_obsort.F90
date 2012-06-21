@@ -3,7 +3,7 @@ SUBROUTINE intarr_setparam_obsort(&
      &intarr_value, arrlen,&
      &error_code)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMSTDIN , ONLY : NUM_TIME_SLOTS
 USE YOMPER   , ONLY : TIME_SLOT_YYYYMMDD,TIME_SLOT_HHMMSS
@@ -13,14 +13,14 @@ USE strhandler, only : toupper
 IMPLICIT NONE
 
 
-INTEGER_M,       intent(in)  :: log_io
+INTEGER(KIND=JPIM),       intent(in)  :: log_io
 character(len=*), intent(in)  :: symbol_name
-INTEGER_M,       intent(in)  :: arrlen
-INTEGER_M,       intent(in)  :: intarr_value(arrlen)
-INTEGER_M,       intent(out) :: error_code
+INTEGER(KIND=JPIM),       intent(in)  :: arrlen
+INTEGER(KIND=JPIM),       intent(in)  :: intarr_value(arrlen)
+INTEGER(KIND=JPIM),       intent(out) :: error_code
 ! === END OF INTERFACE BLOCK ===
 character(len=len(symbol_name)) LL_symbol_name
-INTEGER_M :: i(arrlen), j
+INTEGER(KIND=JPIM) :: i(arrlen), j
 
 error_code = 0
 i(:) = intarr_value(:)

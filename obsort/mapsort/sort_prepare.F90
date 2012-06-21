@@ -6,7 +6,7 @@ SUBROUTINE sort_prepare(&
 
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARCONST , ONLY : MIN_OBSTYPE,TEN_THOUSAND,ONE_MILLION,JP_BIGNUM
 USE YOMKEYS  , ONLY : JP_KEY_LAT,JP_KEY_LON,JP_KEY_SEQNO,&
@@ -31,44 +31,44 @@ USE MPL_MODULE
 IMPLICIT NONE
 
 
-INTEGER_M, intent(in) ::log_io,cmalength, cmanobs,dim1_obs, global_nobs
+INTEGER(KIND=JPIM), intent(in) ::log_io,cmalength, cmanobs,dim1_obs, global_nobs
 
-REAL_B,    intent(in) ::  CMA_INPUT_ARRAY(:)
-INTEGER_M, intent(in) ::  CMA_INPUT_PTR(:)
-INTEGER_M, intent(out)::  obs(dim1_obs, global_nobs)
-INTEGER_M, intent(in) ::  k_obs
+REAL(KIND=JPRB),    intent(in) ::  CMA_INPUT_ARRAY(:)
+INTEGER(KIND=JPIM), intent(in) ::  CMA_INPUT_PTR(:)
+INTEGER(KIND=JPIM), intent(out)::  obs(dim1_obs, global_nobs)
+INTEGER(KIND=JPIM), intent(in) ::  k_obs
 
 ! === END OF INTERFACE BLOCK ===
 INTERFACE
 #include "ref_time.h"
 END INTERFACE
 
-INTEGER_M, parameter :: max_obstype    = JPMXOTP
+INTEGER(KIND=JPIM), parameter :: max_obstype    = JPMXOTP
 
-INTEGER_M :: min_report_len, max_report_len, avg_report_len
-INTEGER_M :: min_seqno, max_seqno
-INTEGER_M :: min_body_len, max_body_len
-INTEGER_M :: j, jj, jw, i_ptrcma, report_len, body_len, nbodies
-INTEGER_M :: header_len, total_nbodies
-INTEGER_M :: obs_seqno, obs_type, obs_subtype
-INTEGER_M :: iodate, iotime, code_type
-INTEGER_M :: latitude, longitude, weight
-INTEGER_M :: obs_count(min_obstype:max_obstype)
-INTEGER_M :: global_obs_count(min_obstype:max_obstype), nreps
-INTEGER_M :: i_reftime, init_ref_time1, init_ref_time2
-INTEGER_M :: min_date, min_time, min_ref
-INTEGER_M :: max_date, max_time, max_ref
-REAL_B ::    rlat, rlon
-REAL_B ::    rmin_lat, rmax_lat
-REAL_B ::    rmin_lon, rmax_lon
-REAL_B ::    rweight, wtfactor, a, b, c, p, L
-INTEGER_M :: N
+INTEGER(KIND=JPIM) :: min_report_len, max_report_len, avg_report_len
+INTEGER(KIND=JPIM) :: min_seqno, max_seqno
+INTEGER(KIND=JPIM) :: min_body_len, max_body_len
+INTEGER(KIND=JPIM) :: j, jj, jw, i_ptrcma, report_len, body_len, nbodies
+INTEGER(KIND=JPIM) :: header_len, total_nbodies
+INTEGER(KIND=JPIM) :: obs_seqno, obs_type, obs_subtype
+INTEGER(KIND=JPIM) :: iodate, iotime, code_type
+INTEGER(KIND=JPIM) :: latitude, longitude, weight
+INTEGER(KIND=JPIM) :: obs_count(min_obstype:max_obstype)
+INTEGER(KIND=JPIM) :: global_obs_count(min_obstype:max_obstype), nreps
+INTEGER(KIND=JPIM) :: i_reftime, init_ref_time1, init_ref_time2
+INTEGER(KIND=JPIM) :: min_date, min_time, min_ref
+INTEGER(KIND=JPIM) :: max_date, max_time, max_ref
+REAL(KIND=JPRB) ::    rlat, rlon
+REAL(KIND=JPRB) ::    rmin_lat, rmax_lat
+REAL(KIND=JPRB) ::    rmin_lon, rmax_lon
+REAL(KIND=JPRB) ::    rweight, wtfactor, a, b, c, p, L
+INTEGER(KIND=JPIM) :: N
 logical LL_wtfunc
-INTEGER_M :: statid1, statid2
-INTEGER_M :: replen(cmanobs)
+INTEGER(KIND=JPIM) :: statid1, statid2
+INTEGER(KIND=JPIM) :: replen(cmanobs)
 
 !**   From radians to degrees
-REAL_B :: rad_to_deg, arg
+REAL(KIND=JPRB) :: rad_to_deg, arg
 !     rad_to_deg(arg) = 180.0D0 * arg / acos(-1.0D0)
 rad_to_deg(arg) = 57.295779513082323_JPRB * arg
 

@@ -12,25 +12,22 @@ SUBROUTINE RESET
 
 !        RESET IS CALLED BY SUBROUTINE LEVEL
 
-
 !**   MODIFICATIONS
 !     -------------
 
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMANCS  , ONLY : NMDI     ,RMDI
 USE YOMLEVSE , ONLY : NSTDPL   ,NLLNVA   ,NLLNDA   ,NVCOUN   ,&
-            &NVPOIN   ,GVDIST
+ & NVPOIN   ,GVDIST  
 
 IMPLICIT NONE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: J1, J2, J3
-
-
+INTEGER(KIND=JPIM) :: J1, J2, J3
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
@@ -39,6 +36,7 @@ INTEGER_M :: J1, J2, J3
 
 !           1.1       RESET VARIABLE COUNTERS
 
+IF (LHOOK) CALL DR_HOOK('RESET',0,ZHOOK_HANDLE)
 DO J1 = 1, NSTDPL
   DO J2 = 1, NLLNVA
     NVCOUN(J1,J2) = 0
@@ -73,5 +71,5 @@ ENDDO
 
 !        2.       RETURN
 !                 ------
-RETURN
+IF (LHOOK) CALL DR_HOOK('RESET',1,ZHOOK_HANDLE)
 END SUBROUTINE RESET

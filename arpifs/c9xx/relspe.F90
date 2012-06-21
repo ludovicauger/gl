@@ -57,43 +57,41 @@ SUBROUTINE RELSPE(KPDG,POCE,PREL,PSPCM)
 !         Modified 00-09-15 by D. Giard : message passing
 !         03-04-07: C. Fischer - use control_vector type (phasing for CY26)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NDGLG    ,NSEFRE   ,NSPEC2
 USE PTRSPOR  , ONLY : XRNM     ,XSNM     ,XREV
 USE YOMGEM   , ONLY : NLOENG   ,NSTAGP
-USE YOMLAP   , ONLY : NSPINDX
 USE YOMCLA   , ONLY : LNEWORO3 ,NDIAOR 
 USE CONTROL_VECTORS_COMM
 USE CONTROL_VECTORS
 
-
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KPDG
-
-!     DUMMY REAL SCALARS
-REAL_B :: PSPCM
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPDG 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POCE(KPDG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PREL(KPDG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPCM 
 !     DUMMY ARRAYS
-REAL_B :: POCE(KPDG),PREL(KPDG)
+REAL(KIND=JPRB) :: ZRNM(NSPEC2)
+TYPE(control_vector) :: YL_ZXRNM,YL_ZXSNM
 
+INTEGER(KIND=JPIM) :: IADR, IBID, ID, IMODE, INDC, INDK, IRZ, ITERMAX, &
+ & JI, JK  
 
-!     LOCAL ARRAYS
-REAL_B :: ZRNM(NSPEC2)
-TYPE(control_vector) :: ZXRNM,ZXSNM
+REAL(KIND=JPRB) :: ZDF1, ZRXMIN, ZSJ, ZF
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IADR, IBID, ID, IMODE, INDC, INDK, IRZ, ITERMAX, &
-            &JI, JK, JSP
+#include "aplm1g.intfb.h"
+#include "chkrel.intfb.h"
+#include "inipz.intfb.h"
+#include "reespe.intfb.h"
+#include "simrel.intfb.h"
+#include "speree.intfb.h"
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZDF1, ZRXMIN, ZSJ, ZF
-
-
+IF (LHOOK) CALL DR_HOOK('RELSPE',0,ZHOOK_HANDLE)
 ID= 1
 
 !     ------------------------------------------------------------------
@@ -122,7 +120,6 @@ CALL INIPZ(POCE,PSPCM,KPDG)
 
 !*    3. OPTIMIZING THE SPECTRAL OROGRAPHY
 !        ---------------------------------
-
 
 !     Spectral coefficients
 
@@ -156,23 +153,23 @@ IF (LNEWORO3 .AND. NDIAOR == 2) THEN
 
 !*    Calculation of the function for the initial argument
 
-  ZF  = _ZERO_
+  ZF  = 0.0_JPRB
   IBID= 0
-  CALL ALLOCATE_CTLVEC(ZXRNM, KS3D=0, KS2D=1, KS1D=0, LDMERR=.false., LDTOVS=.false.)
-  CALL ALLOCATE_CTLVEC(ZXSNM, KS3D=0, KS2D=1, KS1D=0, LDMERR=.false., LDTOVS=.false.)
-  ZXRNM=XRNM
-  ZXSNM=XSNM
+  CALL ALLOCATE_CTLVEC(YL_ZXRNM, KS3D=0, KS2D=1, KS1D=0, LDMERR=.false., LDTOVS=.false.)
+  CALL ALLOCATE_CTLVEC(YL_ZXSNM, KS3D=0, KS2D=1, KS1D=0, LDMERR=.false., LDTOVS=.false.)
+  YL_ZXRNM=XRNM
+  YL_ZXSNM=XSNM
   
-  CALL SIMREL(IBID,NSEFRE,ZXRNM,ZF,ZXSNM,0)
+  CALL SIMREL(IBID,NSEFRE,YL_ZXRNM,ZF,YL_ZXSNM,0)
   
 !cf: the simple assignment should be enough, since 923 is monoprocessor,
 ! but there is a call abort in assign_cv_ar for the (global) case ...
 ! Anyhow, I keep the simple way, hoping that SIZE(xrnm)==zxrnm%nsizel here.
 ! The alternative way (via allgather_ctlvec) can be found in aplm1g.
-  XRNM=ZXRNM
-  XSNM=ZXSNM
-  CALL DEALLOCATE_CTLVEC(ZXRNM)
-  CALL DEALLOCATE_CTLVEC(ZXSNM)
+  XRNM=YL_ZXRNM
+  XSNM=YL_ZXSNM
+  CALL DEALLOCATE_CTLVEC(YL_ZXRNM)
+  CALL DEALLOCATE_CTLVEC(YL_ZXSNM)
   
   WRITE(NULOUT,9002 ) ZF
   
@@ -219,18 +216,18 @@ IF (NDIAOR == 1) CALL CHKREL(1)
 
 !     Calculation of the function for the initial argument
 
-ZSJ=_ZERO_
-IBID=_ZERO_
-CALL ALLOCATE_CTLVEC(ZXRNM, KS3D=0, KS2D=1, KS1D=0, LDMERR=.false., LDTOVS=.false.)
-CALL ALLOCATE_CTLVEC(ZXSNM, KS3D=0, KS2D=1, KS1D=0, LDMERR=.false., LDTOVS=.false.)
-ZXRNM=XRNM
-ZXSNM=XSNM
-CALL SIMREL(IBID,NSEFRE,ZXRNM,ZSJ,ZXSNM,0)
+ZSJ=0.0_JPRB
+IBID=0.0_JPRB
+CALL ALLOCATE_CTLVEC(YL_ZXRNM, KS3D=0, KS2D=1, KS1D=0, LDMERR=.false., LDTOVS=.false.)
+CALL ALLOCATE_CTLVEC(YL_ZXSNM, KS3D=0, KS2D=1, KS1D=0, LDMERR=.false., LDTOVS=.false.)
+YL_ZXRNM=XRNM
+YL_ZXSNM=XSNM
+CALL SIMREL(IBID,NSEFRE,YL_ZXRNM,ZSJ,YL_ZXSNM,0)
 !cf: see my comment above concerning the ctl_vec to array assignment
-XRNM=ZXRNM
-XSNM=ZXSNM
-CALL DEALLOCATE_CTLVEC(ZXRNM)
-CALL DEALLOCATE_CTLVEC(ZXSNM)
+XRNM=YL_ZXRNM
+XSNM=YL_ZXSNM
+CALL DEALLOCATE_CTLVEC(YL_ZXRNM)
+CALL DEALLOCATE_CTLVEC(YL_ZXSNM)
 WRITE(NULOUT,9001)ZSJ
 
 !     Minimisation
@@ -268,5 +265,5 @@ IF (NDIAOR >= 1) CALL CHKREL(2)
 9001 FORMAT(' INITIAL VALUE ',E12.5)
 9002 FORMAT(' INITIAL VALUE FOR STD ENVELOPE ',E12.5)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('RELSPE',1,ZHOOK_HANDLE)
 END SUBROUTINE RELSPE

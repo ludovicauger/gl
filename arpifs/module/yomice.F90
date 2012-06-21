@@ -12,14 +12,14 @@ MODULE YOMICE
 !   ROBMASK : masque de presence d'obs pour le champ de glace (1 si obs)
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
-REAL_B :: RIPORT, RIALPHA
-REAL_B,ALLOCATABLE :: RSATLON(:), RSATLAT(:), RSATICE(:)
-REAL_B,ALLOCATABLE :: RFICE(:), ROBMASK(:)
-INTEGER_M :: NREAOBS
+REAL(KIND=JPRB) :: RIPORT, RIALPHA
+REAL(KIND=JPRB),ALLOCATABLE :: RSATLON(:), RSATLAT(:), RSATICE(:)
+REAL(KIND=JPRB),ALLOCATABLE :: RFICE(:), ROBMASK(:)
+INTEGER(KIND=JPIM) :: NREAOBS
 
 !-----------------------------------------------------------------------
 END MODULE YOMICE

@@ -1,12 +1,13 @@
 SUBROUTINE SUOROG(PSPOR)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NSPEC2
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMCT0   , ONLY : LNHDYN   ,LELAM
 USE YOMGC    , ONLY : OROG     ,OROGL    ,OROGM    ,OROGLL   ,&
-            &OROGMM   ,OROGLM
+ & OROGMM   ,OROGLM  
 
 #ifdef DOC
 
@@ -47,7 +48,6 @@ USE YOMGC    , ONLY : OROG     ,OROGL    ,OROGM    ,OROGLL   ,&
 !        ECMWF Research Department documentation of the IFS
 !        Note de travail ARPEGE Nr 12 et 17
 
-
 !     Author.
 !     -------
 !        David Dent *ECMWF*
@@ -71,23 +71,23 @@ USE YOMGC    , ONLY : OROG     ,OROGL    ,OROGM    ,OROGLL   ,&
 !           memory transfers (in practical the extrapolar values of OROG..
 !           arrays are currently not used elsewhere in the code, at least 
 !           in cycle 19).
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
-
 ! * INPUT:
-REAL_B,INTENT(IN)  :: PSPOR(NSPEC2)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPOR(NSPEC2) 
+REAL(KIND=JPRB), ALLOCATABLE :: ZREEL(:), ZU(:), ZV(:), ZDIV(:), ZSWORK(:)
 
-! * LOCAL REAL ARRAYS
-REAL_B, ALLOCATABLE :: ZREEL(:), ZU(:), ZV(:), ZDIV(:), ZSWORK(:)
+INTEGER(KIND=JPIM) :: JROF, JSE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: JROF, JSE
-
+#include "reespe.intfb.h"
+#include "speree.intfb.h"
+#include "speuv.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -96,8 +96,10 @@ INTEGER_M :: JROF, JSE
 
 !*       1.1   PLANE GEOMETRY.
 
+IF (LHOOK) CALL DR_HOOK('SUOROG',0,ZHOOK_HANDLE)
 IF (LELAM) THEN
   CALL SUEOROG(PSPOR)
+  IF (LHOOK) CALL DR_HOOK('SUOROG',1,ZHOOK_HANDLE)
   RETURN
 ENDIF
 
@@ -121,7 +123,7 @@ ENDDO
 !*       1.2.3   COMPUTE FIRST ORDER DERIVATIVES OF OROGRAPHY.
 
 DO JSE=1,NSPEC2
-  ZDIV(JSE)=_ZERO_
+  ZDIV(JSE)=0.0_JPRB
 ENDDO
 
 CALL SPEUV(ZDIV,PSPOR,ZU,ZV,1,1,2)
@@ -134,7 +136,6 @@ ENDDO
 !*       1.2.4   COMPUTE SOME SECOND ORDER DERIVATIVES OF OROGRAPHY FOR NH.
 
 IF(LNHDYN) THEN
-
 
 !       * orogll, oroglm.
   CALL REESPE(1,1,ZSWORK,ZU)
@@ -162,7 +163,6 @@ DEALLOCATE(ZDIV)
 DEALLOCATE(ZSWORK)
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUOROG',1,ZHOOK_HANDLE)
 END SUBROUTINE SUOROG
-
 

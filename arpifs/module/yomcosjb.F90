@@ -1,6 +1,6 @@
 MODULE YOMCOSJB
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -13,7 +13,7 @@ SAVE
 
 ! FJBCOST  :  VALUE OF THE COST-FUNCTION
 
-REAL_B :: FJBCOST
+REAL(KIND=JPRB) :: FJBCOST
 
 !     ------------------------------------------------------------------
 END MODULE YOMCOSJB

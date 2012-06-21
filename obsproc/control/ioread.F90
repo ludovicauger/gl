@@ -52,7 +52,7 @@ SUBROUTINE IOREAD(KFILETYP,CDNAME,KUNIT,CDUNIT,PBUFER,KBUFLIN,&
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE COMRUN   , ONLY : LMPP
 USE YOMNUMC  , ONLY : NOBYTES  ,NCMBYTES
@@ -65,20 +65,20 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KBUFLIN
-INTEGER_M :: KBUFLOUT
-INTEGER_M :: KFILETYP
-INTEGER_M :: KUNIT
-INTEGER_M :: KUNITS
+INTEGER(KIND=JPIM) :: KBUFLIN
+INTEGER(KIND=JPIM) :: KBUFLOUT
+INTEGER(KIND=JPIM) :: KFILETYP
+INTEGER(KIND=JPIM) :: KUNIT
+INTEGER(KIND=JPIM) :: KUNITS
 
 CHARACTER*(*)CDNAME,CDUNIT
 
 !-----------------------------------------------------------------------
 
-REAL_B ::PBUFER(KBUFLIN)
+REAL(KIND=JPRB) ::PBUFER(KBUFLIN)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IBUFLIN, IRET, iretlock, JR
+INTEGER(KIND=JPIM) :: IBUFLIN, IRET, iretlock, JR
 
 
 !-----------------------------------------------------------------------

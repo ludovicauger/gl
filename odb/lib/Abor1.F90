@@ -1,18 +1,26 @@
 SUBROUTINE ABOR1(msg)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 implicit none
 character(len=*),intent(in) :: msg
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ABOR1',0,ZHOOK_HANDLE)
 write(0,*) 'Calling dummy ABOR1 under ODB ...'
 write(0,*) msg
 call abort()
+IF (LHOOK) CALL DR_HOOK('ABOR1',1,ZHOOK_HANDLE)
 END SUBROUTINE ABOR1
 
 SUBROUTINE BEXIT(iret)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 implicit none
-INTEGER_M, intent(in) :: iret
+INTEGER(KIND=JPIM), intent(in) :: iret
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #ifdef RS6K
+IF (LHOOK) CALL DR_HOOK('BEXIT',0,ZHOOK_HANDLE)
 call xl__trbk()
 #endif
 call exit(iret)
+IF (LHOOK) CALL DR_HOOK('BEXIT',1,ZHOOK_HANDLE)
 END SUBROUTINE BEXIT

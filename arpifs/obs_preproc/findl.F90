@@ -31,28 +31,20 @@ SUBROUTINE FINDL(PCMPPP,KSTDLE,PDIFF)
 
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLEVSE , ONLY : NSTDPL   ,RSTDPL
 
 IMPLICIT NONE
 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCMPPP 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KSTDLE 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIFF 
+INTEGER(KIND=JPIM) :: J
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KSTDLE
-
-!     DUMMY REAL SCALARS
-REAL_B :: PCMPPP
-REAL_B :: PDIFF
-
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: J
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZDIFF
-
+REAL(KIND=JPRB) :: ZDIFF
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*
 !     ------------------------------------------------------------------
@@ -65,6 +57,7 @@ REAL_B :: ZDIFF
 !        2.       FIND CLOSEST STD-PRESSURE LEVEL AND DISTANCE TO IT
 !                 --------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('FINDL',0,ZHOOK_HANDLE)
 KSTDLE = 1
 PDIFF  = ABS(PCMPPP - RSTDPL(1))
 DO J = 2, NSTDPL
@@ -79,7 +72,6 @@ ENDDO
 
 !        3.       RETURN
 !                 ------
-RETURN
+IF (LHOOK) CALL DR_HOOK('FINDL',1,ZHOOK_HANDLE)
 END SUBROUTINE FINDL
-
 

@@ -2,11 +2,11 @@ SUBROUTINE read_obsmap(&
     &log_io, retcode,&
     &obs)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in)              :: log_io
-INTEGER_M, intent(out)             :: retcode
-INTEGER_M, intent(inout), optional :: obs(:,:)
+INTEGER(KIND=JPIM), intent(in)              :: log_io
+INTEGER(KIND=JPIM), intent(out)             :: retcode
+INTEGER(KIND=JPIM), intent(inout), optional :: obs(:,:)
 END SUBROUTINE read_obsmap

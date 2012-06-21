@@ -26,26 +26,25 @@ SUBROUTINE SUVNMB(KOUT)
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARCMA   , ONLY : JPMXVAR
 USE YOMVNMB  , ONLY : NOVARIB  ,NVNUMB  ,NVNUMAX
 
-
 !*       1.       CMA VARIABLE'S NUMBERING
 !                 ------------------------
 
-
 !*          1.0   NO. OF VARIABLES
-
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOUT 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KOUT
+#include "abor1.intfb.h"
 
+IF (LHOOK) CALL DR_HOOK('SUVNMB',0,ZHOOK_HANDLE)
 NVNUMB(:)=-1
 NOVARIB     =  69
 NVNUMAX     = 206
@@ -344,5 +343,5 @@ NVNUMB( 69) = 156
 
 !        3.       RETURN
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUVNMB',1,ZHOOK_HANDLE)
 END SUBROUTINE SUVNMB

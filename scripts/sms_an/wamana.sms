@@ -21,9 +21,7 @@ METAPS
 %include <qsub.h>
 # QSUB -lT  500
 # QSUB -lM  1750Mb
-# QSUB -lV  100Mb
 # QSUB -lP  1
-# QSUB -ls  50Mb
 
 [[ $ARCH != sgimips ]] && TMPDIR=$MRFSDIR
 cd $TMPDIR

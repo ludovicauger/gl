@@ -1,8 +1,8 @@
 SUBROUTINE SRFENE(&
-  &KIDIA  , KFDIA  , KLON  , KLEVS,&
-  &LDLAND , LDSICE ,&
-  &PTSAM1M, PCVL , PCVH ,&
-  &PENES)
+ & KIDIA  , KFDIA  , KLON  , KLEVS,&
+ & LDLAND , LDSICE ,&
+ & PTSAM1M, PCVL , PCVH ,&
+ & PENES)  
 
 !**** *SRFENE* - COMPUTES SOIL ENERGY FOR EACH LAYER.
 
@@ -21,7 +21,6 @@ SUBROUTINE SRFENE(&
 !     ----------
 
 !          *SRFENE* IS CALLED FROM DIAGNOSTIC (DDH) ROUTINES.
-
 
 !     PARAMETER   DESCRIPTION                                    UNITS
 !     ---------   -----------                                    -----
@@ -44,11 +43,9 @@ SUBROUTINE SRFENE(&
 !    *PCVL*         LOW VEGETATION COVER  (CORRECTED)              (0-1)
 !    *PCVH*         HIGH VEGETATION COVER (CORRECTED)              (0-1)
 
-
 !     OUTPUT PARAMETERS:
 
 !    *PENES*      SOIL VOLUMETRIC ENERGY                         J/M**3
-
 
 !     METHOD.
 !     -------
@@ -66,53 +63,45 @@ SUBROUTINE SRFENE(&
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RLMLT
 USE YOETHF   , ONLY : RHOH2O
-USE YOESOIL  , ONLY : RRCSOIL  ,RWCAP    ,RGH2O    ,RTF1     ,&
-            &RTF2     ,RTF3     ,RTF4     ,RRCSICE  ,RDAT     ,RDAW
-
+USE YOESOIL  , ONLY : RRCSOIL  ,RWCAP    ,RTF1     ,&
+ & RTF2     ,RTF3     ,RTF4     ,RRCSICE  ,RDAT     ,RDAW  
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KLEVS
-INTEGER_M :: KLON
-
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+LOGICAL           ,INTENT(IN)    :: LDLAND(KLON) 
+LOGICAL           ,INTENT(IN)    :: LDSICE(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSAM1M(KLON,KLEVS) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVL(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PENES(KLON,KLEVS) 
 !*         0.1    DECLARATION OF GLOBAL VARIABLES.
 !                 ----------- -- ------ ----------
 
+REAL(KIND=JPRB) :: ZF(KLON,KLEVS)
 
-LOGICAL LDLAND(KLON)   ,LDSICE(KLON)
-REAL_B :: PTSAM1M(KLON,KLEVS)
-REAL_B :: PCVL(KLON)        ,PCVH(KLON)
-REAL_B :: PENES(KLON,KLEVS)
+INTEGER(KIND=JPIM) :: JK, JL
 
-REAL_B :: ZF(KLON,KLEVS)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JK, JL
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZD1, ZD2, ZD3, ZD4, ZRCSICE, ZWA
-
+REAL(KIND=JPRB) :: ZD1, ZD2, ZD3, ZD4, ZRCSICE, ZWA
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*         1.    SET UP SOME CONSTANTS.
 !                --- -- ---- ----------
 
-
 !*               PHYSICAL CONSTANTS.
 !                -------- ----------
 
+IF (LHOOK) CALL DR_HOOK('SRFENE',0,ZHOOK_HANDLE)
 ZD1=RDAT(1)
 ZD2=RDAT(2)
 ZD3=RDAT(3)
@@ -135,11 +124,11 @@ DO JK=1,KLEVS
 !           TO BE D/DT (F(T))
 
       IF(PTSAM1M(JL,JK) < RTF1.AND.PTSAM1M(JL,JK) > RTF2) THEN
-        ZF(JL,JK)=_HALF_*(_ONE_-SIN(RTF4*(PTSAM1M(JL,JK)-RTF3)))
+        ZF(JL,JK)=0.5_JPRB*(1.0_JPRB-SIN(RTF4*(PTSAM1M(JL,JK)-RTF3)))
       ELSEIF (PTSAM1M(JL,JK) <= RTF2) THEN
-        ZF(JL,JK)=_ONE_
+        ZF(JL,JK)=1.0_JPRB
       ELSE
-        ZF(JL,JK)=_ZERO_
+        ZF(JL,JK)=0.0_JPRB
       ENDIF
     ENDIF
   ENDDO
@@ -149,7 +138,6 @@ ENDDO
 
 !*         3. COMPUTE ENERGY.
 !             ---------------
-
 
 !          APPARENT SOIL ENERGY, TAKING INTO ACCOUNT FREEZING/
 !          MELTING OF SOIL WATER. NOTHING IS DONE TO THE FIRST LAYER
@@ -176,19 +164,19 @@ DO JL=KIDIA,KFDIA
 
   ELSEIF (LDSICE(JL)) THEN
     PENES(JL,1)=ZRCSICE*PTSAM1M(JL,1)
-    PENES(JL,2)=_ZERO_
-    PENES(JL,3)=_ZERO_
-    PENES(JL,4)=_ZERO_
+    PENES(JL,2)=0.0_JPRB
+    PENES(JL,3)=0.0_JPRB
+    PENES(JL,4)=0.0_JPRB
 
 !          SEA POINTS
 
   ELSE
-    PENES(JL,1)=_ZERO_
-    PENES(JL,2)=_ZERO_
-    PENES(JL,3)=_ZERO_
-    PENES(JL,4)=_ZERO_
+    PENES(JL,1)=0.0_JPRB
+    PENES(JL,2)=0.0_JPRB
+    PENES(JL,3)=0.0_JPRB
+    PENES(JL,4)=0.0_JPRB
   ENDIF
 ENDDO
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SRFENE',1,ZHOOK_HANDLE)
 END SUBROUTINE SRFENE

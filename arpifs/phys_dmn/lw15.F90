@@ -1,9 +1,9 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE LW15 ( KIDIA,KFDIA,KLON,KTDIA,KLEV &
-  &, KAER,KMODE,KFLUX,KRAD &
-  &, PCCO2,PCLDLD,PCLDLU,PDP,PDT0,PEMIS,PPMB,PPSOL,PQOF,PTL &
-  &, PAER,PTAVE,PVIEW,PWV &
-  &, PCOLR,PCOLC,PFLUX,PFLUC             )
+SUBROUTINE LW15 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
+ & KAER,KMODE,KFLUX,KRAD,&
+ & PCCO2,PCLDLD,PCLDLU,PDP,PDT0,PEMIS,PPMB,PPSOL,PQOF,PTL,&
+ & PAER,PTAVE,PVIEW,PWV,&
+ & PCOLR,PCOLC,PFLUX,PFLUC             )  
 
 !**** *LW15*   - ORGANIZES THE LONGWAVE CALCULATIONS
 !****            FROZEN VERSION (CYCLE 15) OF LW
@@ -79,82 +79,83 @@ SUBROUTINE LW15 ( KIDIA,KFDIA,KLON,KTDIA,KLEV &
 
 !     MODIFICATIONS.
 !     --------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCST   , ONLY : R
 USE YOMLW15  , ONLY : NUA15
 USE YOMRDU15 , ONLY : RCDAY15
 
-
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KAER
-INTEGER_M :: KFDIA
-INTEGER_M :: KFLUX
-INTEGER_M :: KIDIA
-INTEGER_M :: KLEV
-INTEGER_M :: KLON
-INTEGER_M :: KMODE
-INTEGER_M :: KRAD
-INTEGER_M :: KTDIA
-
-!     DUMMY REAL SCALARS
-REAL_B :: PCCO2
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KAER ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KMODE ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KFLUX ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KRAD ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCCO2 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLDLD(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLDLU(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDP(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT0(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIS(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PPMB(KLON,KLEV+1) 
+REAL(KIND=JPRB)                  :: PPSOL(KLON) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQOF(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTL(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAER(KLON,KLEV,5) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAVE(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVIEW(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PWV(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOLR(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOLC(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFLUX(KLON,2,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFLUC(KLON,2,KLEV+1) 
 !-----------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS
 !              ---------
 
-REAL_B :: PCLDLD(KLON,KLEV),PCLDLU(KLON,KLEV),PDP(KLON,KLEV)&
-  &,  PDT0(KLON)        ,PEMIS(KLON)       ,PPMB(KLON,KLEV+1)&
-  &,  PPSOL(KLON), PQOF(KLON,KLEV), PTL(KLON,KLEV+1)&
-  &,  PAER(KLON,KLEV,5), PTAVE(KLON,KLEV), PVIEW(KLON)&
-  &,  PWV(KLON,KLEV)
-
-REAL_B :: PCOLR(KLON,KLEV)    , PCOLC(KLON,KLEV)&
-  &,  PFLUX(KLON,2,KLEV+1), PFLUC(KLON,2,KLEV+1)
-
 !-----------------------------------------------------------------------
 
-!*       0.2   LOCAL ARRAYS
 !              ------------
-REAL_B :: ZABCU(KLON,NUA15,3*KLEV+1)&
-  &,  ZBINT(KLON,KLEV+1)&
-  &,  ZBSUI(KLON)&
-  &,  ZCTS(KLON,KLEV), ZCNTRB(KLON,KLEV+1,KLEV+1)&
-  &,  ZFDN(KLON,KLEV+1)&
-  &,  ZFUP(KLON,KLEV+1)
+REAL(KIND=JPRB) :: ZABCU(KLON,NUA15,3*KLEV+1)&
+ & ,  ZBINT(KLON,KLEV+1)&
+ & ,  ZBSUI(KLON)&
+ & ,  ZCTS(KLON,KLEV), ZCNTRB(KLON,KLEV+1,KLEV+1)&
+ & ,  ZFDN(KLON,KLEV+1)&
+ & ,  ZFUP(KLON,KLEV+1)  
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ILIM, JK, JKL, JL
+INTEGER(KIND=JPIM) :: ILIM, JK, JKL, JL
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZDFNET
+REAL(KIND=JPRB) :: ZDFNET
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "lwbv15.intfb.h"
+#include "lwc15.intfb.h"
+#include "lwu15.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*         1.    INITIALIZATION
 !                --------------
 
-
 !     ------------------------------------------------------------------
 
 !*         1.1   COMPUTES ABSORBER AMOUNTS
 !                -------------------------
 
-
-CALL LWU15 ( KIDIA,KFDIA,KLON,KLEV,KAER,KMODE,KFLUX,KRAD &
-  &,  PAER,PCCO2,PDP,PPMB,PPSOL,PQOF,PTAVE,PVIEW,PWV &
-  &,  ZABCU   )
+IF (LHOOK) CALL DR_HOOK('LW15',0,ZHOOK_HANDLE)
+CALL LWU15 ( KIDIA,KFDIA,KLON,KLEV,KAER,KMODE,KFLUX,KRAD,&
+ & PAER,PCCO2,PDP,PPMB,PPSOL,PQOF,PTAVE,PVIEW,PWV,&
+ & ZABCU   )  
 
 !     ------------------------------------------------------------------
 
@@ -163,35 +164,33 @@ CALL LWU15 ( KIDIA,KFDIA,KLON,KLEV,KAER,KMODE,KFLUX,KRAD &
 !                PERFORMS THE VERTICAL INTEGRATION
 !                ---------------------------------
 
-
-CALL LWBV15( KIDIA,KFDIA,KLON,KLEV &
- &, KMODE,KFLUX,KRAD,ILIM &
- &, PDP,PDT0,PEMIS,PPMB,PTL &
- &, PTAVE &
- &, PCOLC,PFLUC &
- &, ZABCU,ZBINT,ZBSUI,ZCTS,ZCNTRB,ZFDN,ZFUP)
+CALL LWBV15( KIDIA,KFDIA,KLON,KLEV,&
+ & KMODE,KFLUX,KRAD,ILIM,&
+ & PDP,PDT0,PEMIS,PPMB,PTL,&
+ & PTAVE,&
+ & PCOLC,PFLUC,&
+ & ZABCU,ZBINT,ZBSUI,ZCTS,ZCNTRB,ZFDN,ZFUP)  
 
 !     ------------------------------------------------------------------
 
 !*         4.    INTRODUCES THE EFFECTS OF CLOUDS
 !                --------------------------------
 
-
-CALL LWC15 ( KIDIA,KFDIA,KLON,KLEV &
- &, ILIM &
- &, ZBINT,ZBSUI,PCLDLD,PCLDLU,ZCNTRB,ZCTS,PEMIS,ZFDN,ZFUP &
- &, PFLUX                                                )
+CALL LWC15 ( KIDIA,KFDIA,KLON,KLEV,&
+ & ILIM,&
+ & ZBINT,ZBSUI,PCLDLD,PCLDLU,ZCNTRB,ZCTS,PEMIS,ZFDN,ZFUP,&
+ & PFLUX                                                )  
 
 DO JKL = 1 , KLEV
   JK = KLEV+1 - JKL
   DO JL = KIDIA,KFDIA
     ZDFNET = PFLUX(JL,1,JK+1) + PFLUX(JL,2,JK+1)&
-     &-PFLUX(JL,1,JK  ) - PFLUX(JL,2,JK  )
+     & -PFLUX(JL,1,JK  ) - PFLUX(JL,2,JK  )  
     PCOLR(JL,JK) = RCDAY15 * ZDFNET / PDP(JL,JKL)
   ENDDO
 ENDDO
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('LW15',1,ZHOOK_HANDLE)
 END SUBROUTINE LW15

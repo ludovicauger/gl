@@ -1,7 +1,6 @@
 MODULE QAPCAD
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -15,6 +14,6 @@ SAVE
 !     ATTENTION : si modification, voir la FONCTION KAQUAD 
 !                 dans le common QADITS.
 
-INTEGER_M, PARAMETER :: JPQUAD=4
+INTEGER(KIND=JPIM), PARAMETER :: JPQUAD=4
 !****-------------------------------------------------------------------
 END MODULE QAPCAD

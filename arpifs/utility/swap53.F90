@@ -32,30 +32,31 @@ SUBROUTINE SWAP53
 !        Modified : 95-06-06 L. Isaksen - Reordering of spectral arrays
 !        Modified : 96-05-05 L. Isaksen - Adapted for Message Passing
 !        Modified : 97-05    L. Dragulanescu - mean wind for ALADIN
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2   ,NS3D     ,NS2D
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP5A3    ,SP5A2    ,&
-                     &SPA1     ,SP5A1
+ & SPA1     ,SP5A1  
 USE YOMMP    , ONLY : NPSP
 USE YOMCT0   , ONLY : LELAM
 
-
 IMPLICIT NONE
 
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JLEV, JVAR,JNM
-REAL_B :: ZZ
+INTEGER(KIND=JPIM) :: JLEV, JVAR,JNM
+REAL(KIND=JPRB) :: ZZ
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*    1.    COPY SPAx INTO SP5Ax.
 !           ---------------------
 
+IF (LHOOK) CALL DR_HOOK('SWAP53',0,ZHOOK_HANDLE)
 DO JVAR=1,NS3D
   DO JNM=1,NSPEC2
     DO JLEV=1,NFLEVL
@@ -88,5 +89,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SWAP53',1,ZHOOK_HANDLE)
 END SUBROUTINE SWAP53

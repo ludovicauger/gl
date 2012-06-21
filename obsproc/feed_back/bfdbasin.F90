@@ -57,7 +57,7 @@ SUBROUTINE BFDBASIN(CDRUN,KBUFREP ,PBUFREP ,&
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE COMBUFR  , ONLY : NMXBOT   ,NMXBST   ,NMXGIBUL ,NMXGRBUL ,&
             &NMXBR    ,NPBFLI   ,NPSUP    ,NPSEC0   ,NPSEC1   ,&
@@ -90,7 +90,7 @@ CHARACTER*(*)CDVALS (NPCVALS),CDPLVAL(NPPLELM,NPPLPFM,NOBF)
 
 !-----------------------------------------------------------------------
 
-REAL_B ::&
+REAL(KIND=JPRB) ::&
  &PBUFREP (NPBFLI  )&
 
  &,PVALUES (NPVALS  )&
@@ -104,11 +104,11 @@ REAL_B ::&
 
 !-----------------------------------------------------------------------
 
-REAL_B ::PPLVAL  (NPVALS,NPPLPFM,NOBF)
+REAL(KIND=JPRB) ::PPLVAL  (NPVALS,NPPLPFM,NOBF)
 
 !-----------------------------------------------------------------------
 
-INTEGER_M ::&
+INTEGER(KIND=JPIM) ::&
  &KBUFREP (NPBFLI  )&
 
  &,KSUP    (NPSUP   )  ,  KSEC0   (NPSEC0  )  ,  KSEC1  (NPSEC1  )&
@@ -137,13 +137,13 @@ INTEGER_M ::&
 
 !-----------------------------------------------------------------------
 
-INTEGER_M ::&
+INTEGER(KIND=JPIM) ::&
  &KPLSUP  (NPSUP ,NPPLPFM ,NOBF),KPLSEC0 (NPSEC0,NPPLPFM ,NOBF)&
  &,KPLSEC1 (NPSEC1,NPPLPFM ,NOBF),KPLSEC2 (NPSEC2,NPPLPFM ,NOBF)&
  &,KPLSEC3 (NPSEC3,NPPLPFM ,NOBF),KPLSEC4 (NPSEC4,NPPLPFM ,NOBF)&
  &,KPLKEY  (NPKEY ,NPPLPFM ,NOBF)
 
-INTEGER_M ::&
+INTEGER(KIND=JPIM) ::&
  &KPLTDLEN (       NPPLPFM ,NOBF),KPLTDEXL (       NPPLPFM ,NOBF)&
  &,KPLTDLST (NPELEM,NPPLPFM ,NOBF),KPLTDEXP (NPELEM,NPPLPFM ,NOBF)&
 
@@ -151,14 +151,14 @@ INTEGER_M ::&
  &,KPLSTP   (NPPLPFM ,NOBF)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IABUFMNE, IABUFMNS, IBUFMEEO, IBUFMESO, IBUMUQNF,&
+INTEGER(KIND=JPIM) :: IABUFMNE, IABUFMNS, IBUFMEEO, IBUFMESO, IBUMUQNF,&
              &IBUMUQNT, ICMMUQNF, ICMMUQNT, IIBUFARL, IICMAARL, &
              &IIGLBUFP, IIGLCMAP, ILENDDR, INOIBUFM, INOICMAR, &
              &INOOBUFM, IOBUFARL, IOGLBUFP, ISLOT, JBOT, &
              &JBST, JCCT, JCOT, JSLOT, KBP, KVAL, KVAR
 
 !     LOCAL REAL SCALARS
-REAL_B :: PCONF, PDD, PFF, PTARG
+REAL(KIND=JPRB) :: PCONF, PDD, PFF, PTARG
 
 
 

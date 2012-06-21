@@ -26,11 +26,12 @@ SUBROUTINE ETRANS_END
 !     Modifications.
 !     --------------
 !        Original : 00-03-03
-
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !ifndef INTERFACE
 
@@ -51,9 +52,11 @@ USE ESET_RESOL_MOD
 IMPLICIT NONE
 
 ! Local variables
-INTEGER_M :: JRES
+INTEGER(KIND=JPIM) :: JRES
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('ETRANS_END',0,ZHOOK_HANDLE)
 DO JRES=1,NDEF_RESOL
   CALL ESET_RESOL(JRES)
 
@@ -109,6 +112,7 @@ MSETUP0 = 0
 NMAX_RESOL = 0
 NCUR_RESOL = 0
 NDEF_RESOL = 0
+IF (LHOOK) CALL DR_HOOK('ETRANS_END',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 

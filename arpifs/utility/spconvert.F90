@@ -1,10 +1,11 @@
 SUBROUTINE SPCONVERT(LDMODEL_TO_FILE)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMSP    , ONLY : SPVOR    ,SPDIV
 USE YOMLAP   , ONLY : NVALUE   ,RLAPIN   ,RLAPDI
-USE YOMDIM   , ONLY : NSPEC2   ,NFLEVL   ,NFLSUR
+USE YOMDIM   , ONLY : NSPEC2   ,NFLEVL   
 
 #ifdef DOC
 
@@ -24,10 +25,8 @@ USE YOMDIM   , ONLY : NSPEC2   ,NFLEVL   ,NFLSUR
 !           LDMODEL_TO_FILE : .TRUE. to convert from model to file
 !                             .FALSE. to convert from file to model
 
-
 !        Implicit arguments :
 !        --------------------
-
 
 !     Method.
 !     -------
@@ -47,20 +46,18 @@ USE YOMDIM   , ONLY : NSPEC2   ,NFLEVL   ,NFLSUR
 !     Modifications.
 !     --------------
 !        Original : 98-03-30
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
-LOGICAL,     INTENT(IN) :: LDMODEL_TO_FILE
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JJ, JLEV
-
+LOGICAL           ,INTENT(IN)    :: LDMODEL_TO_FILE 
+INTEGER(KIND=JPIM) :: JJ, JLEV
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------
 
-
+IF (LHOOK) CALL DR_HOOK('SPCONVERT',0,ZHOOK_HANDLE)
 IF (LDMODEL_TO_FILE) THEN
 
 !*       1.    FROM MODEL FIELDS TO FILE
@@ -91,5 +88,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SPCONVERT',1,ZHOOK_HANDLE)
 END SUBROUTINE SPCONVERT

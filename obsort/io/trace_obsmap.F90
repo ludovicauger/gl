@@ -1,5 +1,5 @@
 SUBROUTINE trace_obsmap
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE yomobsmap
 USE yomvirt, only : vnproc, vnprocA, vnprocB
@@ -15,11 +15,11 @@ USE yomkeys, only : jp_key_seqno, jp_key_dest_proc,&
 IMPLICIT NONE
 
 
-INTEGER_M, parameter   :: ncols = 5
-INTEGER_M :: rc, nobs, mkey(3), log_io, j
-INTEGER_M :: ref_obstype, ref_codetype, itrace_obsmap
+INTEGER(KIND=JPIM), parameter   :: ncols = 5
+INTEGER(KIND=JPIM) :: rc, nobs, mkey(3), log_io, j
+INTEGER(KIND=JPIM) :: ref_obstype, ref_codetype, itrace_obsmap
 
-INTEGER_M, allocatable :: obs(:,:)
+INTEGER(KIND=JPIM), allocatable :: obs(:,:)
 
 log_io = 6
 call util_igetenv('TRACE_OBSMAP',0,itrace_obsmap)

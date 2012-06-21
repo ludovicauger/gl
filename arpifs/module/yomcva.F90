@@ -1,6 +1,6 @@
 MODULE YOMCVA
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE CONTROL_VECTORS
 
@@ -21,20 +21,20 @@ SAVE
 ! NVATOVV            : NUMBER OF TOVS CONTOL VARIABLES 
 ! NVAPARAM           : Number of scalar parameters in control variable
 
-INTEGER_M :: NVA3SP
-INTEGER_M :: NVA3GP
-INTEGER_M :: NVA3D
-INTEGER_M :: NVA2D
-INTEGER_M :: NVATOV
-INTEGER_M :: NVATOVV
-INTEGER_M :: NVAPARAM
+INTEGER(KIND=JPIM) :: NVA3SP
+INTEGER(KIND=JPIM) :: NVA3GP
+INTEGER(KIND=JPIM) :: NVA3D
+INTEGER(KIND=JPIM) :: NVA2D
+INTEGER(KIND=JPIM) :: NVATOV
+INTEGER(KIND=JPIM) :: NVATOVV
+INTEGER(KIND=JPIM) :: NVAPARAM
 
-TYPE(control_vector), SAVE :: VAZX  ! SAVE is already the default for the
-TYPE(control_vector), SAVE :: VAZG  ! module but the IBM compiler complains.
-TYPE(control_vector), SAVE :: SCALP_DV
-TYPE(control_vector), SAVE :: RSCALP_DV
-TYPE(control_vector), SAVE :: SCALPSQRT_DV
-TYPE(control_vector), SAVE :: RSCALPSQRT_DV
+TYPE(control_vector), SAVE :: YVAZX  ! SAVE is already the default for the
+TYPE(control_vector), SAVE :: YVAZG  ! module but the IBM compiler complains.
+TYPE(control_vector), SAVE :: YSCALP
+TYPE(control_vector), SAVE :: YRSCALP
+TYPE(control_vector), SAVE :: YSCALPSQRT
+TYPE(control_vector), SAVE :: YRSCALPSQRT
 
 !     ------------------------------------------------------------------
 END MODULE YOMCVA

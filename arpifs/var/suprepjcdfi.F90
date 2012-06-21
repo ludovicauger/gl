@@ -18,23 +18,28 @@ SUBROUTINE SUPREPJCDFI(KULOUT)
 !     Modifications.
 !     --------------
 !        Original : 98-10-21
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM  , ONLY:  NFD2D, NFLSUR, NFLEVL,NSPEC2, NS3D, NSMAX, NUMP ,&
-                   & NVARMAX
+USE YOMDIM  , ONLY:  NFD2D, NFLSUR, NFLEVL, NS3D, NSMAX,&
+ & NVARMAX  
 USE YOMJCDFI  , ONLY: QNORM1, QNORM2, QNORM3 ,RSUMJCDFI
-
 
 IMPLICIT NONE
 
-INTEGER_M :: KULOUT, ILEN
-LOGICAL LLALLOC
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+INTEGER(KIND=JPIM) :: ILEN
+LOGICAL :: LLALLOC
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "suqnorm.intfb.h"
 
 !     1. Allocating space for the QNORM
 
+IF (LHOOK) CALL DR_HOOK('SUPREPJCDFI',0,ZHOOK_HANDLE)
 LLALLOC = ALLOCATED(QNORM1)
 IF(.NOT.LLALLOC) THEN
   ILEN = 2*NFLEVL
@@ -65,10 +70,9 @@ IF(.NOT.LLALLOC) THEN
   ALLOCATE(RSUMJCDFI(0:NVARMAX))
 ENDIF
 
-
 !     2. Defining the norm to be used for Jc when based on DFI
 
 CALL SUQNORM(QNORM1,QNORM2,QNORM3)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUPREPJCDFI',1,ZHOOK_HANDLE)
 END SUBROUTINE SUPREPJCDFI

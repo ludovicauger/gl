@@ -1,7 +1,6 @@
 MODULE YEMIOS
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -12,12 +11,10 @@ SAVE
 ! NPCKFGN  : PACKING FACTOR
 ! NEXPBGN  : NUMBER OF BITS USED FOR EXPONENT WHEN PACKING
 
-
-INTEGER_M :: NPCKFGN
-INTEGER_M :: NEXPBGN
+INTEGER(KIND=JPIM) :: NPCKFGN
+INTEGER(KIND=JPIM) :: NEXPBGN
 
 ! - Common containing pointers
-
 
 ! -------------------------------------------------------------------------
 END MODULE YEMIOS

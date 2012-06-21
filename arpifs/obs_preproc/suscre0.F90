@@ -38,20 +38,19 @@ SUBROUTINE SUSCRE0
 !        Original : 95-03-15
 !     Erik Andersson 971017 : Move setting of CAMBPL to this routine
 !     Per Unden      971030 : Add 925 standard level
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMSCREE , ONLY : NAMBPL ,NDFLMX ,NDFLMN ,CAMBPL,&
-                     &NSUPERSONIC ,CSUPERSONIC 
+ & NSUPERSONIC ,CSUPERSONIC   
 USE YOMLEVSE , ONLY : NSTDPL
 USE YOMALIM  , ONLY : NFLLIM
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LSCREEN
 USE YOMCOSJO , ONLY : LTC
-USE YOMTVRAD , ONLY : NSATGRP  ,SATGRP_TABLE
-
 IMPLICIT NONE
 
 !     ------------------------------------------------------------------
@@ -61,6 +60,8 @@ IMPLICIT NONE
 
 !           1.1   NUMBER OF STANDARD (MANDATORY) PRESSURE LEVELS
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SUSCRE0',0,ZHOOK_HANDLE)
 NSTDPL = 16
 
 !     ------------------------------------------------------------------
@@ -124,5 +125,5 @@ ENDIF
 !              ------
 
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUSCRE0',1,ZHOOK_HANDLE)
 END SUBROUTINE SUSCRE0

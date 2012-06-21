@@ -5,7 +5,6 @@ SUBROUTINE MODMSEC(KGRIBCD,KLEV,CDREPR,CDLTYPE,PSPEC)
 !     Purpose.  To modify the GRIB headers before calling GRIBEX.
 !     --------
 
-
 !**   Interface.
 !     ----------
 !        *CALL* *MODMSEC(...)
@@ -15,7 +14,6 @@ SUBROUTINE MODMSEC(KGRIBCD,KLEV,CDREPR,CDLTYPE,PSPEC)
 !                               CDREPR  - representation type   (input)
 !                               CDLTYPE - level type            (input)
 !                               PSPEC   - data (spectral only)  (input)
-
 
 !        Implicit arguments :  Common YOMGRB
 !        --------------------
@@ -35,7 +33,6 @@ SUBROUTINE MODMSEC(KGRIBCD,KLEV,CDREPR,CDLTYPE,PSPEC)
 !     -------
 !        Mats Hamrud *ECMWF*
 
-
 !     Modifications.
 !     --------------
 !       Original : 93-10-18
@@ -45,65 +42,59 @@ SUBROUTINE MODMSEC(KGRIBCD,KLEV,CDREPR,CDLTYPE,PSPEC)
 ! temporary version valid only for one subdomain 
 !       Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !        - removal of a commented part adding some polar values.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : CFCLASS  ,CTYPE    ,NCONF    ,LOBSC1   ,NSTEPINI
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDIM   , ONLY : NSPEC, NSMAX, NSPEC2G
+USE YOMDIM   , ONLY :  NSMAX, NSPEC2G
 USE YOMDPHY  , ONLY : NCSS
 USE YOMPHYDS , ONLY : NSOILBGB
 USE YOMDYN   , ONLY : TSTEP
 USE YOESOIL  , ONLY : RDAT     ,RDAW
 USE YOMFPC   , ONLY : CFPFMT
 USE YOMGRB   , ONLY : MSEC1    ,MSEC4    ,NSTEPLPP ,MSEC2GG  ,&
-            &NLOCGRB  ,NTOTENS  ,MSMAXNP  ,NBITSSH  ,NGRBZ    ,&
-            &NGRBLNSP ,NGRBMX2T ,NGRBMN2T ,NGRBCLWC ,NGRBCIWC ,&
-            &NGRBCC   ,NGRB10FG
+ & NLOCGRB  ,NTOTENS  ,MSMAXNP  ,NBITSSH  ,NGRBZ    ,&
+ & NGRBLNSP ,NGRBMX2T ,NGRBMN2T ,NGRBCLWC ,NGRBCIWC ,&
+ & NGRBCC   ,NGRB10FG  
 USE YOMVAR   , ONLY : NSIM4D, LTWGRA, LTWINC, LTWBGV, LTWCGL
 USE YOMSKF   , ONLY : LTWSKFY, LTWSKFZ
 
 USE YOMFPD   , ONLY : NLAT
 USE YOMFPG   , ONLY : NFPMAX   ,NFPRGRI  ,NFPLEV
 
-
 IMPLICIT NONE
 
 !     EXTERNAL INTEGER FUNCTIONS
-INTEGER_M, EXTERNAL :: ISRCHEQ
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGRIBCD 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+CHARACTER         ,INTENT(IN)    :: CDREPR*2 
+CHARACTER         ,INTENT(IN)    :: CDLTYPE*3 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPEC((NFPMAX(1)+1)*(NFPMAX(1)+2)) 
+INTEGER(KIND=JPIM), EXTERNAL :: ISRCHEQ
 
+INTEGER(KIND=JPIM) :: IDAY, IDAYLPP, IFPSPEC, IFPSPEC2, IHOUR,&
+ & IHOURLPP, ILSI, ILSQ, ILST, IPTS, ISEC, ISECLPP, &
+ & ISTEPLPP, ISTRUNC, JGL  
 
+REAL(KIND=JPRB) :: ZBETA0, ZBETA1, ZBOT, ZP, ZTOP
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KGRIBCD
-INTEGER_M :: KLEV
-
-
-
-
-
-CHARACTER CDLTYPE*3 ,CDREPR*2
-REAL_B :: PSPEC((NFPMAX(1)+1)*(NFPMAX(1)+2))
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IDAY, IDAYLPP, IFPSPEC, IFPSPEC2, IHOUR,&
-             &IHOURLPP, ILSI, ILSQ, ILST, IPTS, ISEC, ISECLPP, &
-             &ISTEPLPP, ISTRUNC, JGL
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZBETA0, ZBETA1, ZBOT, ZP, ZTOP
-
+#include "abor1.intfb.h"
+#include "fitspec.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       1.    PREPARATIONS.
 !              --------------
 
+IF (LHOOK) CALL DR_HOOK('MODMSEC',0,ZHOOK_HANDLE)
 IFPSPEC = (NFPMAX(1)+1)*(NFPMAX(1)+2)/2
 IFPSPEC2 = IFPSPEC*2
-
 
 !*       1.1   TIME INDICATORS
 ISEC  = NSTEP*TSTEP
@@ -260,8 +251,8 @@ IF(CDREPR == 'SH') THEN
   IF(KGRIBCD == NGRBZ   .AND.CDLTYPE(1:2) == 'ML') THEN
     MSEC4(17) = 500
   ELSEIF (KGRIBCD == NGRBLNSP.AND.CDLTYPE(1:2) == 'ML'&
-   &.AND..NOT.(     LTWGRA .OR. LTWINC .OR. LTWBGV &
-   &.OR. LTWCGL .OR. LTWSKFY .OR. LTWSKFZ)) THEN
+     & .AND..NOT.(     LTWGRA .OR. LTWINC .OR. LTWBGV &
+     & .OR. LTWCGL .OR. LTWSKFY .OR. LTWSKFZ)) THEN  
     MSEC4(17) = 500
   ELSEIF(ISTRUNC < NFPMAX(1) .AND. CFPFMT=="MODEL") THEN
     CALL FITSPEC(NSMAX,NSPEC2G,PSPEC,ISTRUNC,ZBETA0,ZBETA1)
@@ -363,17 +354,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('MODMSEC',1,ZHOOK_HANDLE)
 END SUBROUTINE MODMSEC
-
-
-
-
-
-
-
-
-
-
-
 

@@ -15,7 +15,6 @@ SUBROUTINE COSJC
 !     METHOD.
 !     -------
 
-
 !     EXTERNALS.
 !     ----------
 !           STEPO,SWAP53,JCCOMP,ADD5TO3
@@ -34,32 +33,38 @@ SUBROUTINE COSJC
 !     --------------
 !        M Hamrud    : 98-01-10 - Remove use of CAIN.. for temp. storing
 !        G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-
-
-#include "tsmbkind.h"
-
-USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2   ,NCPEC    ,NCPEC2   ,&
-            &NS3D     ,NS2D     ,NFLSUR
+USE YOMDIM   , ONLY :    NSPEC2   ,&
+ & NS3D     ,NS2D     ,NFLSUR  
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP5A3    ,SP5A2
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVRTL  , ONLY : L131TL
 USE YOMCT3   , ONLY : NSTEP
 USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_SPEC
 
-
 IMPLICIT NONE
 
 !    DUMMY REAL
-REAL_B :: ZDUM(1,1)
+REAL(KIND=JPRB) :: ZDUM(1,1)
 
-REAL_B :: ZSPA3(NFLSUR,NSPEC2,NS3D),ZSPA2(NSPEC2,NS2D)
+REAL(KIND=JPRB) :: ZSPA3(NFLSUR,NSPEC2,NS3D),ZSPA2(NSPEC2,NS2D)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "add3to5.intfb.h"
+#include "add5to3.intfb.h"
+#include "jccomp.intfb.h"
+#include "stepo.intfb.h"
+#include "swap53.intfb.h"
 !     ------------------------------------------------------------------
 
 !*    1.    PRINT.
 !           ------
 
+IF (LHOOK) CALL DR_HOOK('COSJC',0,ZHOOK_HANDLE)
 WRITE(UNIT=NULOUT,FMT='('' START JC COMPUTATIONS '')')
 !     ------------------------------------------------------------------
 
@@ -117,7 +122,6 @@ WRITE(UNIT=NULOUT,FMT='('' END JC COMPUTATIONS '')')
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('COSJC',1,ZHOOK_HANDLE)
 END SUBROUTINE COSJC
-
 

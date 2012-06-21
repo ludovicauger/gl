@@ -35,23 +35,23 @@ SUBROUTINE CACLSST
 !    R. El Khatib : 99-12-28 remove poles rows for extgpf.
 !    R. El Khatib : 00-11-03 Optional communications in extgpf
 !****--------------------------------------------------------------------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NPROMA   ,NDGSAL   ,NSMAX    , &
-                     &NFLEVG   ,NDGSAG   ,NDGENG
-USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG  ,NLOENG   ,NMENG    ,NSTAGP   , &
-                     &VALH     ,VBH      ,NSTTYP   ,NHTYP    ,RMUCEN   , &
-                     &RLOCEN   ,RSTRET   ,VP00
+USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NPROMA   ,NSMAX    , &
+ & NFLEVG   ,NDGSAG   ,NDGENG  
+USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG  ,NLOENG   ,NMENG    , &
+ & VALH     ,VBH      ,NSTTYP   ,NHTYP    ,RMUCEN   , &
+ & RLOCEN   ,RSTRET   ,VP00  
 USE YOMLUN   , ONLY : NULOUT   ,NULCL1   ,NULCL2
 USE YOMMP    , ONLY : MYPROC
 USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LELAM    ,NPROC
 USE YOMDPHY  , ONLY : NGP
 USE YOMPHY1  , ONLY : TMERGL
 USE YOMGPPB  , ONLY : GPPBUF
-USE YOMPHYDS , ONLY : NFLDPTP
 USE YOMRIP   , ONLY : NINDAT
-USE YOMMPI   , ONLY : MINTET
 USE YOMTAG   , ONLY : MTAGGSUM
 USE YOMSTA   , ONLY : RDTDZ1
 USE YOMCST   , ONLY : RG       ,RDAY
@@ -61,22 +61,22 @@ USE QACTEX   , ONLY : NSSTLIS  ,RCLISST  ,NSEAICE
 USE QACLIM   , ONLY : LCLIM
 USE MPL_MODULE
 
-
 IMPLICIT NONE
 
-REAL_B :: ZICE(NGPTOT), ZSST(NGPTOT), ZCLIM(NGPTOT), ZGEO(NGPTOT), &
-         &ZFIELD(NGPTOT), ZHIS(NGPTOTG), ZGAUSS(NDGSAG:NDGENG), ZDATO(3), &
-         &ZMASK(NGPTOT)
-REAL_B,ALLOCATABLE :: ZGPP(:,:)
+REAL(KIND=JPRB) :: ZICE(NGPTOT), ZSST(NGPTOT), ZCLIM(NGPTOT), ZGEO(NGPTOT), &
+ & ZFIELD(NGPTOT), ZHIS(NGPTOTG), ZGAUSS(NDGSAG:NDGENG), ZDATO(3), &
+ & ZMASK(NGPTOT)  
+REAL(KIND=JPRB),ALLOCATABLE :: ZGPP(:,:)
 
-INTEGER_M :: IDATEF(11), ILMO(12)
-CHARACTER *16 CLNOMF
-LOGICAL LLEX
+INTEGER(KIND=JPIM) :: IDATEF(11), ILMO(12)
+CHARACTER (LEN = 16) ::  CLNOMF
+LOGICAL :: LLEX
 
-INTEGER_M :: IBUF, IEND, IHIS, IPCT, INDEX, IA2, IM2, IJ2, ILDAT, ITAG, &
-            &IPROLEC, IREP, IST, JL, JSTGLO, IADAT, IFDAT, IA1, IM1, IJ1
+INTEGER(KIND=JPIM) :: IBUF, IEND, IHIS, IPCT, INDEX, IA2, IM2, IJ2, ILDAT, ITAG, &
+ & IPROLEC, IREP, IST, JL, JSTGLO, IADAT, IFDAT, IA1, IM1, IJ1  
 
-REAL_B :: ZSL1, ZSL2, ZSL3, ZLICE, ZCAL
+REAL(KIND=JPRB) :: ZSL1, ZSL2, ZSL3, ZLICE, ZCAL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcttim.h"
 
@@ -85,16 +85,22 @@ INTERFACE
 #include "sc2wrg.h"
 END INTERFACE
 
+#include "chien.intfb.h"
+#include "disgrid.intfb.h"
+#include "updcal.intfb.h"
+
 !**----------------------------------------------------------------------------
 !**   1.    Recuperation du champ climatologique de SST.
 !**         -------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CACLSST',0,ZHOOK_HANDLE)
 WRITE(NULOUT,'(/,''entree subroutine CACLSST '')')
 
-IF (RCLISST == _ZERO_ ) THEN
+IF (RCLISST == 0.0_JPRB ) THEN
   WRITE(NULOUT,*) '   on ne veut pas faire de rappel climatologique '
   WRITE(NULOUT,*) '     --> inutile d''elaborer le champ ! '
   WRITE(NULOUT,*) '  '
+  IF (LHOOK) CALL DR_HOOK('CACLSST',1,ZHOOK_HANDLE)
   RETURN
 ENDIF
 
@@ -102,6 +108,7 @@ IF (.NOT.LCLIM) THEN
   WRITE(NULOUT,*) '   la lecture des fichiers climatologiques a ete impossible'
   WRITE(NULOUT,*) '     --> aucun rappel ne sera applique !'
   WRITE(NULOUT,*) '  '
+  IF (LHOOK) CALL DR_HOOK('CACLSST',1,ZHOOK_HANDLE)
   RETURN
 ENDIF
 
@@ -137,18 +144,18 @@ ELSE
   INQUIRE(FILE=CLNOMF,EXIST=LLEX)
   IF (.NOT.LLEX) THEN
     WRITE(NULOUT,*)'   fichier limite glace absent'
-    WRITE(NULOUT,*)'    --> pas d''actualisation de la banquise !!! '
+    WRITE(NULOUT,*)'    --> pas d''actualisation de la banquise ! '
     NSEAICE=0
   ELSE
     INDEX=10
     IF (MYPROC == IPROLEC) THEN
       WRITE(NULOUT,*)'   controle fichier fourni '
       CALL FAITOU(IREP,NULCL1,.TRUE.,CLNOMF,'UNKNOWN',.TRUE.,.FALSE.,0, &
-                 &INDEX,IHIS,'CADRE SEAICE')
+       & INDEX,IHIS,'CADRE SEAICE')  
       IF (.NOT.LELAM) THEN
         CALL CHIEN('CADRE SEAICE    ',NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,NDGLG, &
-                  &NDLON,NLOENG,NMENG,ZGAUSS,NHTYP,NFLEVG,VP00,VALH,VBH,NQUAD, &
-                  &-1,NDGSAG,NDGENG,1.0E-7_JPRB,LLEX,NULOUT)
+         & NDLON,NLOENG,NMENG,ZGAUSS,NHTYP,NFLEVG,VP00,VALH,VBH,NQUAD, &
+         & -1,NDGSAG,NDGENG,1.0E-7_JPRB,LLEX,NULOUT)  
       ELSE
         CALL CCHIEN('CADRE SEAICE',NULCL1,0)
         LLEX=.FALSE.
@@ -163,11 +170,11 @@ ELSE
       CALL UPDCAL(IA1,IM1,IJ1,-NSEAICE,IJ2,IM2,IA2,ILMO,99)
       ILDAT=IA2*10000+IM2*100+IJ2
       WRITE(NULOUT,'(''    date ANALYSE : '',I8,/,''    date fichier glace : '', &
-           &            I8,/,'' date donnees glace : '',I8)') NINDAT,IADAT,IFDAT
+       & I8,/,'' date donnees glace : '',I8)') NINDAT,IADAT,IFDAT  
       IF ( IADAT < ILDAT .OR. IADAT > NINDAT ) THEN
         WRITE(NULOUT,'(''  retard autorise : '',I2,'' jours donc '', &
-             &         ''MAUVAISE DATE fichier'',/,''    --> banquise non '',&
-             &         ''actualisee !!!'')') NSEAICE
+         & ''MAUVAISE DATE fichier'',/,''    --> banquise non '',&
+         & ''actualisee !'')') NSEAICE  
         NSEAICE=0
       ELSE
         WRITE(NULOUT,'(''  retard autorise : '',I2,'' jours donc OK '')') NSEAICE
@@ -185,7 +192,7 @@ ELSE
 
     IF (NPROC > 1) THEN
       ITAG=MTAGGSUM+147
-      CALL MPL_BROADCAST(NSEAICE,KROOT=IPROLEC,KTAG=ITAG)
+      CALL MPL_BROADCAST(NSEAICE,KROOT=IPROLEC,KTAG=ITAG,CDSTRING='CACLSST:')
       IF (MYPROC /= IPROLEC .AND. NSEAICE > 0) CALL DISGRID(1,1,NGPTOT,ZICE)
     ENDIF
 
@@ -197,7 +204,7 @@ ENDIF      ! fin NSEAICE > 0
 !**         ----------------------------------
 
 WRITE(NULOUT,*) ' Traitement SST NESDIS '
-ZMASK(:)=_ZERO_
+ZMASK(:)=0.0_JPRB
 
 !**   3.1  on ne veut pas utiliser de SST NESDIS
 
@@ -212,18 +219,18 @@ ELSE
   INQUIRE(FILE=CLNOMF,EXIST=LLEX)
   IF (.NOT.LLEX) THEN
     WRITE(NULOUT,*)'   fichier SST reference (NESDIS) absent'
-    WRITE(NULOUT,*)'     --> pas de rappel vers cette SST en eau libre !!!'
+    WRITE(NULOUT,*)'     --> pas de rappel vers cette SST en eau libre !'
     NSSTLIS=0
   ELSE
     INDEX=10
     IF (MYPROC == IPROLEC) THEN
       WRITE(NULOUT,*)'   controle fichier fourni '
       CALL FAITOU(IREP,NULCL2,.TRUE.,CLNOMF,'UNKNOWN',.TRUE.,.FALSE.,0, &
-                 &INDEX,IHIS,'CADRE SST')
+       & INDEX,IHIS,'CADRE SST')  
       IF (.NOT.LELAM) THEN
         CALL CHIEN('CADRE SST       ',NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,NDGLG,NDLON, &
-                  &NLOENG,NMENG,ZGAUSS,NHTYP,NFLEVG,VP00,VALH,VBH,NQUAD,-1, &
-                  &NDGSAG,NDGENG,1.0E-7_JPRB,LLEX,NULOUT)
+         & NLOENG,NMENG,ZGAUSS,NHTYP,NFLEVG,VP00,VALH,VBH,NQUAD,-1, &
+         & NDGSAG,NDGENG,1.0E-7_JPRB,LLEX,NULOUT)  
       ELSE
         CALL CCHIEN('CADRE SST',NULCL2,0)
         LLEX=.FALSE.
@@ -236,11 +243,11 @@ ELSE
       CALL UPDCAL(IA1,IM1,IJ1,-NSSTLIS,IJ2,IM2,IA2,ILMO,99)
       ILDAT=IA2*10000+IM2*100+IJ2
       WRITE(NULOUT,'(''    date ANALYSE : '',I8,''    date SST NESDIS : '', &
-           &        I8)') NINDAT,IFDAT
+       & I8)') NINDAT,IFDAT  
       IF ( IFDAT < ILDAT .OR. IFDAT > NINDAT ) THEN
         WRITE(NULOUT,'(''  retard autorise : '',I2,'' jours donc '', &
-             &         ''MAUVAISE DATE fichier'',/,''    --> application '', &
-             &         ''rappel climatologique classique !'')') NSSTLIS
+         & ''MAUVAISE DATE fichier'',/,''    --> application '', &
+         & ''rappel climatologique classique !'')') NSSTLIS  
         NSSTLIS=0
       ELSE
         WRITE(NULOUT,'(''  retard autorise : '',I2,'' jours donc OK '')') NSSTLIS
@@ -258,7 +265,7 @@ ELSE
 
     IF (NPROC > 1) THEN
       ITAG=MTAGGSUM+148
-      CALL MPL_BROADCAST(NSSTLIS,KROOT=IPROLEC,KTAG=ITAG)
+      CALL MPL_BROADCAST(NSSTLIS,KROOT=IPROLEC,KTAG=ITAG,CDSTRING='CACLSST:')
       IF (MYPROC /= IPROLEC .AND. NSSTLIS > 0) CALL DISGRID(1,1,NGPTOT,ZSST)
     ENDIF
 
@@ -271,7 +278,7 @@ ENDIF               ! fin NSSTLIS /= 0
 
 ZSL1=271.4_JPRB          ! limite validite SST NESDIS interpolee  (~ -1.75 degC)
 
-ZCAL=_HALF_              ! enveloppe estimee erreurs interpolations
+ZCAL=0.5_JPRB              ! enveloppe estimee erreurs interpolations
 
 ZSL2=TMERGL-ZCAL         ! transformation mer en banquise  (~ -1.97 degC)
 ZSL3=TMERGL+ZCAL         ! transformation mer en eau       (~ -1.87 degC)
@@ -285,7 +292,7 @@ ZLICE=60._JPRB           ! seuil pourcentage occurence glace --> banquise
 
 IF (NSSTLIS > 0) THEN
   DO JL = 1,NGPTOT
-    IF (ZSST(JL) > ZSL1) ZMASK(JL)=_ONE_
+    IF (ZSST(JL) > ZSL1) ZMASK(JL)=1.0_JPRB
     ZHIS(JL)=MAX(ZSL3,ZSST(JL)+RDTDZ1/RG*ZGEO(JL))
   ENDDO
 ENDIF
@@ -295,7 +302,7 @@ ENDIF
 IF (NSEAICE == 0) THEN
   ZFIELD(:)=ZCLIM(:)
   DO JL = 1,NGPTOT
-    IF (ZCLIM(JL) > TMERGL .AND. ZMASK(JL) > _HALF_) ZFIELD(JL)=ZHIS(JL)
+    IF (ZCLIM(JL) > TMERGL .AND. ZMASK(JL) > 0.5_JPRB) ZFIELD(JL)=ZHIS(JL)
   ENDDO
 ELSE
 
@@ -303,7 +310,7 @@ ELSE
 
   DO JL = 1,NGPTOT
     IF (ZICE(JL) < ZLICE) THEN
-      IF (ZMASK(JL) > _HALF_) THEN
+      IF (ZMASK(JL) > 0.5_JPRB) THEN
         ZFIELD(JL)=ZHIS(JL)
       ELSE
         ZFIELD(JL)=MAX(ZCLIM(JL),ZSL3)
@@ -336,5 +343,5 @@ DEALLOCATE(ZGPP)
 WRITE(NULOUT,'('' Ecriture champ de rappel SST terminee'',/)')
 
 !**----------------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CACLSST',1,ZHOOK_HANDLE)
 END SUBROUTINE CACLSST

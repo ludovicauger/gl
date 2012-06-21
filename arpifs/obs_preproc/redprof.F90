@@ -28,7 +28,7 @@ SUBROUTINE REDPROF(KLEN)
 
 !**   EXTERNALS
 !     ---------
-!
+
 !       NGENADA
 !       NGERSTA
 !       REFTIM
@@ -37,8 +37,8 @@ SUBROUTINE REDPROF(KLEN)
 !     -------------
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMSCC   , ONLY : LSCDPR
 USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC   ,NINSTOC  ,NINSTBP
@@ -50,31 +50,33 @@ USE ecsort   , ONLY : keysort
 USE YOMANA   , ONLY : NANDAT   ,NANTIM
 IMPLICIT NONE
 
-REAL_B,allocatable :: ZGLPROF(:,:)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
+REAL(KIND=JPRB),allocatable :: ZGLPROF(:,:)
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KLEN
-!
-INTEGER_M :: IRSTA(4)
-INTEGER_M :: mkey(2), isize, iret
+INTEGER(KIND=JPIM) :: IRSTA(4)
+INTEGER(KIND=JPIM) :: I_MKEY(2), isize, iret
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ICOUNT, ILEN, INADA, &
+INTEGER(KIND=JPIM) :: ICOUNT, ILEN, INADA, &
  & IGLPROF, INGLPROF, &
  & IPR1, IPR2, IAN, &
  & JOBS1, JOBS2, &
  & IREFPO, IRFITP, IRFOCH, IRFONM, IRFOTP, &
  & IRFCTP, IRFDAT, IRFETM, IRF, &
  & IOBS  , IOBITP, ICMOCH, ICMONM, IOBOTP, &
- & IOBCTP, IOBDAT, IOBETM, ICU
-!     LOCAL LOGICAL SCALARS
+ & IOBCTP, IOBDAT, IOBETM, ICU  
 LOGICAL :: LLEXIT_GLOBAL_LOOP, LLPRINT
-!
-REAL_B :: ZREFID
-!
-CHARACTER (LEN=8) CLSTID
-CHARACTER (LEN=7) CLOBCHAR
-!
+
+REAL(KIND=JPRB) :: ZREFID
+
+CHARACTER (LEN=8) ::  CLSTID
+CHARACTER (LEN=7) ::  CLOBCHAR
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "ngenada.intfb.h"
+#include "ngersta.intfb.h"
+#include "reftim.intfb.h"
+
 #include "fcobs.h"
 #include "openmp_obs.h"
 
@@ -84,6 +86,7 @@ CHARACTER (LEN=7) CLOBCHAR
 !        0.       INITIALIZE
 !                 ----------
 
+IF (LHOOK) CALL DR_HOOK('REDPROF',0,ZHOOK_HANDLE)
 IF(LSCDPR) THEN
   WRITE(NULOUT,'(''     PROFILER REDUNDANCY (TIME SELECTION) CHECK '')')
 ENDIF
@@ -144,7 +147,7 @@ ALLOCATE(ZGLPROF(3,INGLPROF))
 IF(LSCDPR) THEN
   WRITE(NULOUT,9990) 'ZGLPROF   ',SIZE(ZGLPROF   ),SHAPE(ZGLPROF   )
 ENDIF
-ZGLPROF(:,:) = _ZERO_
+ZGLPROF(:,:) = 0.0_JPRB
 
 !*          2.5        FORMAT
 
@@ -205,17 +208,16 @@ ENDIF
 !        4.       SORT
 !                 ----
 
-mkey(1) = 2
-mkey(2) = 3
+I_MKEY(1) = 2
+I_MKEY(2) = 3
 isize = INGLPROF
-CALL KEYSORT(iret, ZGLPROF, isize,multikey=mkey, transposed=.TRUE.)
+CALL KEYSORT(iret, ZGLPROF, isize,multikey=I_MKEY, transposed=.TRUE.)
 
 !*
 ! ------------------------------------------------------------------
 
 !         5.          OUTER LOOP
 !                     ----------
-
 
 !*          5.1   LOOP OVER ALL OBS
 
@@ -249,7 +251,6 @@ LOOP_GL1: DO JOBS1 = 1, INGLPROF
   IRFONM = MOBHDR(IREFPO,MDBONM)
   ZREFID = ROBHDR(IREFPO,MDBSID)
   IRFITP = IBITS(IRFOCH,NINSTBP,NINSTOC)
-
 
 ! ------------------------------------------------------------------
 
@@ -310,8 +311,8 @@ LOOP_GL1: DO JOBS1 = 1, INGLPROF
 !*
 !           7.4   COMPOSE THE PRIORITY FIGURES
 
-IPR1 = ABS(IRF-IAN)
-IPR2 = ABS(ICU-IAN)
+    IPR1 = ABS(IRF-IAN)
+    IPR2 = ABS(ICU-IAN)
 
 !*
 !           7.5   SELECT THE ONE WITH LOWER PRIORITY FIGURE
@@ -335,8 +336,8 @@ IPR2 = ABS(ICU-IAN)
       IF(IRFCTP == NEWPPCD) CLOBCHAR='NEWPPCD'
       
       WRITE(NULOUT,'('' REDUNDANT PROFILER REPORT  ID '',A8,'' TYPE '',A7,'' AN-TIME '',I8,1X,I6,'' REF: DT '',&
-       &I4,'' OBS: DT '',I4)')&
-       &CLSTID,CLOBCHAR,NANDAT,NANTIM,(IRF-IAN),(ICU-IAN)
+       & I4,'' OBS: DT '',I4)')&
+       & CLSTID,CLOBCHAR,NANDAT,NANTIM,(IRF-IAN),(ICU-IAN)  
       LLPRINT = .FALSE.
     ENDIF
 !*
@@ -367,5 +368,5 @@ DEALLOCATE(ZGLPROF)
 !        10.      RETURN
 !                ------
 7 CONTINUE
-RETURN
+IF (LHOOK) CALL DR_HOOK('REDPROF',1,ZHOOK_HANDLE)
 END SUBROUTINE REDPROF

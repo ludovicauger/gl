@@ -1,16 +1,16 @@
 SUBROUTINE NNMI2TL(KTYPE)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NSMAX    ,NSPEC2   ,NCMAX    ,NCPEC    ,&
-            &NCPEC2   ,NTMAX    ,NTPEC2   ,NUMCP    ,NUMTP
+ & NCPEC2   ,NTMAX    ,NTPEC2   ,NUMCP    ,NUMTP  
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPSP, SP5A3, SP5A2
 USE YOMLAP   , ONLY : NASM0    ,NACM0    ,NATM0    ,NCVALUE  ,&
-            &NTVALUE  ,NSTREL   ,MYMS     ,RCAPDI   ,RCAPIN   ,&
-            &RTAPDI   ,RTAPIN
+ & NTVALUE  ,NSTREL   ,MYMS     ,RCAPDI   ,RCAPIN   ,&
+ & RTAPDI   ,RTAPIN  
 USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMOD    ,NVMODPP  ,&
-            &LRPIMP   ,LTRANS   ,LSPNDG
+ & LRPIMP   ,LTRANS   ,LSPNDG  
 USE YOMLUN   , ONLY : NULOUT   ,NULDILA  ,NULCONT  ,NULROTC
 USE YOMGEM   , ONLY : NSTTYP   ,RLOCEN
 USE YOMCT0   , ONLY : NSTART
@@ -35,7 +35,6 @@ USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_SPEC
 !        --------------------           (one step with  only MOPRJ(..,KMO=1,..))
 !                              KTYPE=2 : a 2D non-linear NMI is required
 !                                       (NITNMI step of NNMI sheme)
-
 
 !        Implicit arguments :  The spectral arrays of the model
 !        --------------------
@@ -81,43 +80,50 @@ USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_SPEC
 !        G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
 !***************************************************************************
 #endif
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KTYPE
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTYPE 
 !     DUMMY REAL
-REAL_B :: ZDUM(1,1)
+REAL(KIND=JPRB) :: ZDUM(1,1)
 
 !*******************************************************
 !**  ARRAYS ON THE T"NSMAX" OF THE TRANSFORMED SPHERE **
 !*******************************************************
-REAL_B :: ZVOR(1,NSPEC2),ZDIV(1,NSPEC2),ZSP(NSPEC2)
+REAL(KIND=JPRB) :: ZVOR(1,NSPEC2),ZDIV(1,NSPEC2),ZSP(NSPEC2)
 !*******************************************************
 !**  ARRAYS ON THE T"NTMAX" OF THE TRANSFORMED SPHERE **
 !*******************************************************
-REAL_B :: ZVORDI(1,NTPEC2),ZDIVDI(1,NTPEC2),ZSPDI(NTPEC2)
-REAL_B :: ZVDTT(NTPEC2,1,3)
+REAL(KIND=JPRB) :: ZVORDI(1,NTPEC2),ZDIVDI(1,NTPEC2),ZSPDI(NTPEC2)
+REAL(KIND=JPRB) :: ZVDTT(NTPEC2,1,3)
 !***********************************************************
 !**  ARRAYS ON THE T"NCMAX" OF THE REAL GEOGRAPHIC SPHERE **
 !***********************************************************
-REAL_B :: ZVDTR(NCPEC2,1,3)
-REAL_B :: ZC(NCPEC2),ZDIAG(NCPEC2),ZFP(NCPEC),ZFQ(NCPEC)
-REAL_B :: ZB(NCPEC2),ZLOW(NCPEC2),ZUP(NCPEC2)
-REAL_B :: ZENERS(NUMCP)
+REAL(KIND=JPRB) :: ZVDTR(NCPEC2,1,3)
+REAL(KIND=JPRB) :: ZC(NCPEC2),ZDIAG(NCPEC2),ZFP(NCPEC),ZFQ(NCPEC)
+REAL(KIND=JPRB) :: ZB(NCPEC2),ZLOW(NCPEC2),ZUP(NCPEC2)
+REAL(KIND=JPRB) :: ZENERS(NUMCP)
 
-CHARACTER*9 CLCONF,CLCONA
+CHARACTER (LEN = 9) ::  CLCONF,CLCONA
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: I, IDIRTR, IFIELD, IFLAG, IFLDSUR, IK, IMO,&
-             &IMODES, ISPACE, ISPORTS, ITERMAX, ITYPFLD, &
-             &J, JITER
+INTEGER(KIND=JPIM) :: I, IDIRTR, IFIELD, IFLAG, IFLDSUR, IK, IMO,&
+ & IMODES, ISPACE, ISPORTS, ITERMAX, ITYPFLD, &
+ & J, JITER  
 
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLTRAGEO
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
+#include "moprjm.intfb.h"
+#include "mvtend.intfb.h"
+#include "rdpinmi.intfb.h"
+#include "spnorm.intfb.h"
+#include "stepo.intfb.h"
+#include "stepotl.intfb.h"
+#include "sualltt.intfb.h"
+#include "suunltt.intfb.h"
+#include "trageo.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -125,6 +131,7 @@ LOGICAL :: LLTRAGEO
 !              ---------
 
 !*      0.0    SET VERTICAL MODE INDEX
+IF (LHOOK) CALL DR_HOOK('NNMI2TL',0,ZHOOK_HANDLE)
 IK= 1
 
 !*      0.1    WRITE THE KIND OF JOB REQUESTED
@@ -209,8 +216,8 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
 
 !*      1.1   SAVE STATE VARIABLES. (SPxx --> Zxx)
 
-    SPVOR(IK,NASM0(0))= _ZERO_
-    SPDIV(IK,NASM0(0))= _ZERO_
+    SPVOR(IK,NASM0(0))= 0.0_JPRB
+    SPDIV(IK,NASM0(0))= 0.0_JPRB
     DO J=1,NSPEC2
       ZVOR(IK,J)= SPVOR(IK,J)
       ZDIV(IK,J)= SPDIV(IK,J)
@@ -241,8 +248,8 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
 !*      1.3   COPY TENDENCIES (non-linear NMI). (SPxx --> ZxxDI)
 
     IF (NTMAX == NSMAX) THEN
-      SPVOR(IK,NASM0(0))= _ZERO_
-      SPDIV(IK,NASM0(0))= _ZERO_
+      SPVOR(IK,NASM0(0))= 0.0_JPRB
+      SPDIV(IK,NASM0(0))= 0.0_JPRB
       DO J=1,NSPEC2
         ZVORDI(IK,J)= SPVOR(IK,J)
         ZDIVDI(IK,J)= SPDIV(IK,J)
@@ -260,9 +267,9 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
   IF (KTYPE == 1) THEN
     IF (NTMAX > NSMAX) THEN
       DO J=1,NTPEC2
-        ZVORDI(IK,J)= _ZERO_
-        ZDIVDI(IK,J)= _ZERO_
-        ZSPDI (J)   = _ZERO_
+        ZVORDI(IK,J)= 0.0_JPRB
+        ZDIVDI(IK,J)= 0.0_JPRB
+        ZSPDI (J)   = 0.0_JPRB
       ENDDO
       DO J=1,NSPEC2
         I= NSTREL(J)
@@ -303,7 +310,7 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
 ! Vorticity and divergence (transformed sphere) are first transformed into
 ! stream function and velocity potential before the call to TRAGEO.
     WRITE(NULOUT,'(''   COMPUTE STREAM FONCTION AND VELOCITY'',&
-     &'' POTENTIAL ON THE TRANSFORMED SPHERE'' )')
+     & '' POTENTIAL ON THE TRANSFORMED SPHERE'' )')  
     DO J=1,NTPEC2
       ZVDTT(J,IK,1)= RTAPIN(NTVALUE(J))* ZVORDI(IK,J)
       ZVDTT(J,IK,2)= RTAPIN(NTVALUE(J))* ZDIVDI(IK,J)
@@ -320,15 +327,15 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
     WRITE(NULOUT,'(''   CALL TO TRAGEO, IDIR = +1 '' )')
 
     CALL TRAGEO(NULROTC,NULDILA,NULOUT,&
-     &IFIELD,IFLDSUR,NTMAX,NATM0,NTPEC2,NUMTP,NCMAX,&
-     &NACM0,NCPEC2,NUMCP,MYMS,ISPORTS,ITYPFLD,IDIRTR,&
-     &RLOCEN,_ZERO_,ZVDTT,ZVDTR)
+     & IFIELD,IFLDSUR,NTMAX,NATM0,NTPEC2,NUMTP,NCMAX,&
+     & NACM0,NCPEC2,NUMCP,MYMS,ISPORTS,ITYPFLD,IDIRTR,&
+     & RLOCEN,0.0_JPRB,ZVDTT,ZVDTR)  
 
 ! Vorticity and divergence on the real sphere are obtained using the
 ! stream function and the velocity potential : ZVDTR --> ZVDTR
 
     WRITE(NULOUT,'(''   COMPUTE VORTICITY AND DIVERGENCE'',&
-     &'' ON THE REAL SPHERE'' )')
+     & '' ON THE REAL SPHERE'' )')  
     DO J=1,NCPEC2
       ZVDTR(J,IK,1)= RCAPDI(NCVALUE(J))* ZVDTR(J,IK,1)
       ZVDTR(J,IK,2)= RCAPDI(NCVALUE(J))* ZVDTR(J,IK,2)
@@ -355,7 +362,7 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
   IFLAG = 2
   ISPACE = 1
   CALL MOPRJM(ZVDTR,ZC,ZB,ZUP,ZDIAG,ZLOW,ZFQ,ZFP,ZENERS,&
-   &NVMOD,NVMODPP,IMO,ISPACE,IFLAG)
+   & NVMOD,NVMODPP,IMO,ISPACE,IFLAG)  
 
 !     ------------------------------------------------------------------
 
@@ -383,7 +390,7 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
 ! Vorticity and divergence on the real sphere are transformed into
 ! stream function and velocity potential : ZVDTR --> ZVDTR
     WRITE(NULOUT,'(''   COMPUTE STREAM FONCTION AND VELOCITY'',&
-     &'' POTENTIAL ON THE REAL SPHERE'' )')
+     & '' POTENTIAL ON THE REAL SPHERE'' )')  
     DO J=1,NCPEC2
       ZVDTR(J,IK,1)= RCAPIN(NCVALUE(J))* ZVDTR(J,IK,1)
       ZVDTR(J,IK,2)= RCAPIN(NCVALUE(J))* ZVDTR(J,IK,2)
@@ -393,15 +400,15 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
     WRITE(NULOUT,'(''   CALL TO TRAGEO, DIR = -1 '' )')
     IDIRTR = -1
     CALL TRAGEO(NULROTC,NULCONT,NULOUT,&
-     &IFIELD,IFLDSUR,NTMAX,NATM0,NTPEC2,NUMTP,NCMAX,&
-     &NACM0,NCPEC2,NUMCP,MYMS,ISPORTS,ITYPFLD,IDIRTR,&
-     &RLOCEN,_ZERO_,ZVDTT,ZVDTR)
+     & IFIELD,IFLDSUR,NTMAX,NATM0,NTPEC2,NUMTP,NCMAX,&
+     & NACM0,NCPEC2,NUMCP,MYMS,ISPORTS,ITYPFLD,IDIRTR,&
+     & RLOCEN,0.0_JPRB,ZVDTT,ZVDTR)  
 
 ! Vorticity and divergence (transformed sphere) are obtained using the
 ! stream function and the velocity potential :  ZVDTT --> ZxxDI
 
     WRITE(NULOUT,'(''   COMPUTE VORTICITY AND DIVERGENCE'',&
-     &'' ON THE TRANSFORMED SPHERE'' )')
+     & '' ON THE TRANSFORMED SPHERE'' )')  
     DO J=1,NTPEC2
       ZVORDI(IK,J)= RTAPDI(NTVALUE(J))* ZVDTT(J,IK,1)
       ZDIVDI(IK,J)= RTAPDI(NTVALUE(J))* ZVDTT(J,IK,2)
@@ -409,7 +416,6 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
     ENDDO
 
   ENDIF
-
 
 !     ------------------------------------------------------------------
 
@@ -452,8 +458,8 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
     ENDIF
   ENDIF
 
-  SPVOR(IK,NASM0(0))=_ZERO_
-  SPDIV(IK,NASM0(0))=_ZERO_
+  SPVOR(IK,NASM0(0))=0.0_JPRB
+  SPDIV(IK,NASM0(0))=0.0_JPRB
 
 !*      4.3   SPECTRAL DIAGNOSTICS.
 
@@ -476,5 +482,5 @@ ENDDO ITERATION_LOOP
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('NNMI2TL',1,ZHOOK_HANDLE)
 END SUBROUTINE NNMI2TL

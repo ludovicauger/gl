@@ -13,7 +13,6 @@ SUBROUTINE SUELLT
 !     Explicit arguments :  None
 !     --------------------
 
-
 !     Implicit arguments :
 !     --------------------
 !        Common  YEMDIM
@@ -44,30 +43,28 @@ SUBROUTINE SUELLT
 !     Modified: 01-03-16 by C. Fischer - remove ntraje
 !     Modified: 03-09-30 by C. Fischer - remove spa1t
 !     Modified: 03-09-30 by C. Fischer - suellt becomes obsolete in CY27
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
-
-USE YOMCT0   , ONLY : NSTART   ,NSTOP
-USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NFLEVL
-USE YOMSP    , ONLY : SP5A1    ,SP5UB    ,SP5VB
-USE YOMNMIA  , ONLY : NITNMI
-
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
-
 
 !     ------------------------------------------------------------------
 
 !*       1.    ALLOCATE SPACE FOR ARRAYS.
 !              --------------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+IF (LHOOK) CALL DR_HOOK('SUELLT',0,ZHOOK_HANDLE)
 CALL ABOR1('SUELLT IS OBSOLETE')
 
 !     ------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUELLT',1,ZHOOK_HANDLE)
 END SUBROUTINE SUELLT

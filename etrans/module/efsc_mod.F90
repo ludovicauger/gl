@@ -1,7 +1,7 @@
 MODULE EFSC_MOD
 CONTAINS
 SUBROUTINE EFSC(KGL,KF_UV,KF_SCALARS,KF_SCDERS,&
- & PUV,PSCALAR,PNSDERS,PEWDERS,PUVDERS)
+ & PUV,PSCALAR,PNSDERS,PEWDERS,PUVDERS)  
 
 !**** *FSC - Division by a*cos(theta), east-west derivatives
 
@@ -33,10 +33,12 @@ SUBROUTINE EFSC(KGL,KF_UV,KF_SCALARS,KF_SCDERS,&
 !     Modifications.
 !     --------------
 !        Original : 00-03-03 (From SC2FSC)
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE TPM_TRANS
 USE TPM_DISTR
@@ -44,24 +46,24 @@ USE TPM_FIELDS
 USE TPM_GEOMETRY
 USE TPMALD_GEO
 IMPLICIT NONE
-INTEGER_M , INTENT(IN) :: KGL,KF_UV,KF_SCALARS,KF_SCDERS 
-REAL_B , INTENT(INOUT) :: PUV(:,:)
-REAL_B , INTENT(IN   ) :: PSCALAR(:,:)
-REAL_B , INTENT(INOUT) :: PNSDERS(:,:)
-REAL_B , INTENT(  OUT) :: PEWDERS(:,:)
-REAL_B , INTENT(  OUT) :: PUVDERS(:,:)
+INTEGER(KIND=JPIM) , INTENT(IN) :: KGL,KF_UV,KF_SCALARS,KF_SCDERS 
+REAL(KIND=JPRB) , INTENT(INOUT) :: PUV(:,:)
+REAL(KIND=JPRB) , INTENT(IN   ) :: PSCALAR(:,:)
+REAL(KIND=JPRB) , INTENT(INOUT) :: PNSDERS(:,:)
+REAL(KIND=JPRB) , INTENT(  OUT) :: PEWDERS(:,:)
+REAL(KIND=JPRB) , INTENT(  OUT) :: PUVDERS(:,:)
 
-INTEGER_M :: IMEN,ISTAGTF
+INTEGER(KIND=JPIM) :: IMEN,ISTAGTF
 
-
-INTEGER_M :: JLON,JF,IGLG,II,IR,JM
-REAL_B :: ZIM
+INTEGER(KIND=JPIM) :: JF,IGLG,II,IR,JM
+REAL(KIND=JPRB) :: ZIM
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('EFSC_MOD:EFSC',0,ZHOOK_HANDLE)
 IGLG    = D%NPTRLS(MYSETW)+KGL-1
 IMEN    = G%NMEN(IGLG)
 ISTAGTF = D%NSTAGTF(KGL)
-
 
 !     ------------------------------------------------------------------
 
@@ -70,31 +72,32 @@ ISTAGTF = D%NSTAGTF(KGL)
 
 !*       2.1      U AND V.
 
-  IF(LUVDER)THEN
-    DO JM=0,IMEN
-      ZIM=REAL(JM,JPRB)*GALD%EXWN
-      IR = ISTAGTF+2*JM+1
-      II = IR+1
-      DO JF=1,2*KF_UV
-          PUVDERS(JF,IR) = -PUV(JF,II)*ZIM
-          PUVDERS(JF,II) =  PUV(JF,IR)*ZIM
-      ENDDO
+IF(LUVDER)THEN
+  DO JM=0,IMEN
+    ZIM=REAL(JM,JPRB)*GALD%EXWN
+    IR = ISTAGTF+2*JM+1
+    II = IR+1
+    DO JF=1,2*KF_UV
+      PUVDERS(JF,IR) = -PUV(JF,II)*ZIM
+      PUVDERS(JF,II) =  PUV(JF,IR)*ZIM
     ENDDO
-  ENDIF
+  ENDDO
+ENDIF
 
 !*       2.2     SCALAR VARIABLES
 
-  IF(KF_SCDERS > 0)THEN
-    DO JM=0,IMEN
-      ZIM=REAL(JM,JPRB)*GALD%EXWN
-      IR = ISTAGTF+2*JM+1
-      II = IR+1
-      DO JF=1,KF_SCALARS
-          PEWDERS(JF,IR) = -PSCALAR(JF,II)*ZIM
-          PEWDERS(JF,II) =  PSCALAR(JF,IR)*ZIM
-      ENDDO
+IF(KF_SCDERS > 0)THEN
+  DO JM=0,IMEN
+    ZIM=REAL(JM,JPRB)*GALD%EXWN
+    IR = ISTAGTF+2*JM+1
+    II = IR+1
+    DO JF=1,KF_SCALARS
+      PEWDERS(JF,IR) = -PSCALAR(JF,II)*ZIM
+      PEWDERS(JF,II) =  PSCALAR(JF,IR)*ZIM
     ENDDO
-  ENDIF
+  ENDDO
+ENDIF
+IF (LHOOK) CALL DR_HOOK('EFSC_MOD:EFSC',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 

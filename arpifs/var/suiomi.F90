@@ -43,19 +43,24 @@ SUBROUTINE SUIOMI(KULOUT)
 !        F. Rabier    : 98-01-06 add check on NCONF for warm start
 !        E. Andersson : 98-07-06 TOVS control variable
 !        R. Randriamampianina : 97-05  3DVAR ALADIN
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : LELAM    ,NCONF
-USE YOMLUN   , ONLY : NULOUT   ,NULNAM
+USE YOMCT0   , ONLY :     NCONF
+USE YOMLUN   , ONLY :    NULNAM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMIOMI  , ONLY : CFVATRA  ,NMUPD    ,LWARM_RD ,LWARM_WR ,LREADSP  ,LREADVAZX
 USE YOMVAR   , ONLY : NITER    ,NINFRA   ,NUPTRA   ,LAVCGL
 
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN) :: KULOUT
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "posnam.intfb.h"
 #include "namiomi.h"
 
 !      ----------------------------------------------------------------
@@ -65,6 +70,7 @@ INTEGER_M, INTENT(IN) :: KULOUT
 
 !        1.1 Set implicit default values
 
+IF (LHOOK) CALL DR_HOOK('SUIOMI',0,ZHOOK_HANDLE)
 NMUPD=10
 CFVATRA='VATRH'
 
@@ -95,7 +101,6 @@ READ(NULNAM,NAMIOMI)
 
 IF(LWARM_RD) NINFRA=100
 
-
 !     ---------------------------------------------------------------
 
 !*       3.    Print final values.
@@ -106,5 +111,5 @@ WRITE(UNIT=KULOUT,FMT='('' NMUPD = '',I6)')NMUPD
 WRITE(KULOUT,*) ' LWARM_RD=',LWARM_RD,' LWARM_WR=',LWARM_WR,'  ( NUPTRA=',NUPTRA,')'
 WRITE(UNIT=KULOUT,FMT='(''   CFVATRA = '',A35)')CFVATRA
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUIOMI',1,ZHOOK_HANDLE)
 END SUBROUTINE SUIOMI

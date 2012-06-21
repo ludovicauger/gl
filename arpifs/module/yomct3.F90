@@ -1,7 +1,6 @@
 MODULE YOMCT3
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -14,8 +13,8 @@ SAVE
 ! NSTEP   : current timestep of model
 ! LGPQINSP: .TRUE. if grid-point Q initialized from spectral field
 
-INTEGER_M :: NSTEP
-LOGICAL LGPQINSP
+INTEGER(KIND=JPIM) :: NSTEP
+LOGICAL :: LGPQINSP
 
 !     ------------------------------------------------------------------
 END MODULE YOMCT3

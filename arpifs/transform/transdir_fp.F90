@@ -14,7 +14,6 @@ SUBROUTINE TRANSDIR_FP(PGP)
 
 !        Called by TRANSDIRH
 
-
 !     Externals.
 !     ----------
 !     DIR_TRANS - inverse transform (TRANS library)
@@ -27,55 +26,56 @@ SUBROUTINE TRANSDIR_FP(PGP)
 !     -------
 !        Mats Hamrud *ECMWF*
 
-
 !     Modifications.
 !     --------------
 !        Original : 00-10-25
 !    R. El Khatib : 01-03-28 More appropriate ordering
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !    R. El Khatib : 03-04-17 Fullpos improvments
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NSPEC2   ,NPROMA
 USE YOMFPDIM , ONLY : NFPSCA   ,NFPVEC   ,NFPSCAG  ,NFPVECG
 
 IMPLICIT NONE
 
-REAL_B :: PGP(:,:,:)
-
-
+REAL(KIND=JPRB)                  :: PGP(:,:,:) ! UNDETERMINED INTENT
 ! === END OF INTERFACE BLOCK ===
 
+REAL(KIND=JPRB) :: ZSPSCA(NFPSCA,NSPEC2), ZSPVOR(NFPVEC,NSPEC2), ZSPDIV(NFPVEC,NSPEC2)
 
-REAL_B :: ZSPSCA(NFPSCA,NSPEC2), ZSPVOR(NFPVEC,NSPEC2), ZSPDIV(NFPVEC,NSPEC2)
-
-INTEGER_M :: IVSETSC(NFPSCAG), IVSETVD(NFPVECG)
-
+INTEGER(KIND=JPIM) :: IVSETSC(NFPSCAG), IVSETVD(NFPVECG)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "dir_trans.h"
 #include "fptsa_dir.h"
 END INTERFACE
 
+#include "sufpvset_dir.intfb.h"
+
 !     ------------------------------------------------------------------
 
 !    1. Setups
 
+IF (LHOOK) CALL DR_HOOK('TRANSDIR_FP',0,ZHOOK_HANDLE)
 CALL SUFPVSET_DIR(IVSETSC,IVSETVD)
 
 !    2. Spectral transforms
 
 IF (NFPSCAG > 0 .AND. NFPVECG > 0) THEN
   CALL DIR_TRANS(PSPVOR=ZSPVOR(:,:),PSPDIV=ZSPDIV(:,:),PSPSCALAR=ZSPSCA(:,:),&
-   &KPROMA=NPROMA,KVSETUV=IVSETVD(:),KVSETSC=IVSETSC(:),PGP=PGP(:,:,:))
+   & KPROMA=NPROMA,KVSETUV=IVSETVD(:),KVSETSC=IVSETSC(:),PGP=PGP(:,:,:))  
 ELSEIF (NFPSCAG > 0 ) THEN
   CALL DIR_TRANS(PSPSCALAR=ZSPSCA(:,:),KPROMA=NPROMA,KVSETSC=IVSETSC(:),&
-   &PGP=PGP(:,:,:))
+   & PGP=PGP(:,:,:))  
 ELSEIF (NFPVECG > 0) THEN
   CALL DIR_TRANS(PSPVOR=ZSPVOR(:,:),PSPDIV=ZSPDIV(:,:),KPROMA=NPROMA,&
-   &KVSETUV=IVSETVD(:),PGP=PGP(:,:,:))
+   & KVSETUV=IVSETVD(:),PGP=PGP(:,:,:))  
 ENDIF
 
 !    3. Transfer to the post-processing spectral arrays
@@ -84,5 +84,5 @@ CALL FPTSA_DIR(PSCA=ZSPSCA(:,:),PVOR=ZSPVOR(:,:),PDIV=ZSPDIV(:,:))
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('TRANSDIR_FP',1,ZHOOK_HANDLE)
 END SUBROUTINE TRANSDIR_FP

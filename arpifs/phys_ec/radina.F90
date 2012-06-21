@@ -1,19 +1,17 @@
 SUBROUTINE RADINA &
- &( KIDIA , KFDIA , KLON   , KTDIA  , KLEV   , KMODE &
- &, LDLAND &
-
- &, PALBD , PALBP , PAPRS  , PAPRSF &
- &, PCCNL , PCCNO , PCCO2  , PCLFR &
- &, PCLON,  PSLON &
- &, PDP ,   PEMIR , PEMIW  &
- &, PGEMU,  PMU0 ,  PQ     , PQS    , PQRAIN , PRAINT  &
- &, PQIWP , PQLWP  &
- &, PSLM  , PT    , PTS &
-
- &, PEMTD , PTRSO &
- &, PEMIT , PTH   , PCTRSO , PCEMTR , PTRSOD &
- &, PSUDU , PSDUR , PDSRP &
- &)
+ & ( KIDIA , KFDIA , KLON   , KTDIA  , KLEV   , KMODE,&
+ & LDLAND,&
+ & PALBD , PALBP , PAPRS  , PAPRSF,&
+ & PCCNL , PCCNO , PCCO2  , PCLFR,&
+ & PCLON,  PSLON,&
+ & PDP ,   PEMIR , PEMIW,&
+ & PGEMU,  PMU0 ,  PQ     , PQS    , PQRAIN , PRAINT,&
+ & PQIWP , PQLWP,&
+ & PSLM  , PT    , PTS,&
+ & PEMTD , PTRSO,&
+ & PEMIT , PTH   , PCTRSO , PCEMTR , PTRSOD,&
+ & PSUDU , PSDUR , PDSRP &
+ & )  
 
 !**** *RADINA* - RADIATION INTERFACE TO RADIATION SCHEME USED
 !                DURING ASSIMILATION
@@ -21,10 +19,8 @@ SUBROUTINE RADINA &
 !     PURPOSE.
 !     --------
 
-
 !**   INTERFACE.
 !     ----------
-
 
 !        EXPLICIT ARGUMENTS :
 !        --------------------
@@ -89,104 +85,111 @@ SUBROUTINE RADINA &
 !        99-05-25   JJMorcrette  Revised aerosols
 !        01-10-10   JJMorcrette  CCNs
 !        01-11-08   JJMorcrette  Safety checks
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHY3  , ONLY : RII0
 USE YOERAD   , ONLY : NAER     ,NOZOCL   ,LEPO3RA  ,NSW
 USE YOEAERD  , ONLY : RCAEROS
 USE YOERDU   , ONLY : NIMP     ,NOUT
-USE YOERDI   , ONLY : RRAE     ,REPCLC   ,REPH2O , RSUNDUR
+USE YOERDI   , ONLY : RRAE     ,REPH2O , RSUNDUR
 USE YOMPHY   , ONLY : LRAYFM
 USE YOEPHLI  , ONLY : LPHYLIN
 
-
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KLEV
-INTEGER_M :: KLON
-INTEGER_M :: KMODE
-INTEGER_M :: KTDIA
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMODE 
+LOGICAL                          :: LDLAND(KLON) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBD(KLON,NSW) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBP(KLON,NSW) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRS(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRSF(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCCNL(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCCNO(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCCO2 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLFR(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLON(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLON(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDP(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIR(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIW(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMU0(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQS(KLON,KLEV) 
+REAL(KIND=JPRB)                  :: PQRAIN(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PRAINT(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQIWP(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQLWP(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLM(KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEMTD(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTRSO(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEMIT(KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTH(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCTRSO(KLON,2) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCEMTR(KLON,2) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTRSOD(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSUDU(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSDUR(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDSRP(KLON) 
 !-----------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS.
 !              ----------
 
-LOGICAL LDLAND(KLON)
-
-REAL_B :: PALBD(KLON,NSW)   , PALBP(KLON,NSW)
-REAL_B :: PCCNL(KLON)       , PCCNO(KLON)
-REAL_B :: PEMIR(KLON)       , PEMIW(KLON)
-REAL_B :: PGEMU(KLON)       , PMU0(KLON)
-REAL_B :: PCCO2
-REAL_B :: PCLON(KLON)       , PSLON(KLON)
-REAL_B :: PTS(KLON)
-REAL_B :: PT(KLON,KLEV )
-REAL_B :: PDP(KLON,KLEV )
-REAL_B :: PAPRS(KLON,KLEV+1), PAPRSF(KLON,KLEV )
-REAL_B :: PQ(KLON,KLEV )    , PQS   (KLON,KLEV )
-REAL_B :: PQRAIN(KLON,KLEV) , PRAINT(KLON,KLEV )
-REAL_B :: PQIWP(KLON,KLEV)  , PQLWP (KLON,KLEV )
-REAL_B :: PSLM(KLON)
-REAL_B :: PCLFR(KLON,KLEV )
-
 !     ==== COMPUTED IN RADLSW ===
-
-REAL_B :: PEMTD(KLON,KLEV+1)
-REAL_B :: PTRSO(KLON,KLEV+1), PTRSOD(KLON)
-
-REAL_B :: PTH(KLON,KLEV+1)  , PEMIT(KLON)
-REAL_B :: PCTRSO(KLON,2)    , PCEMTR(KLON,2)
-REAL_B :: PSUDU(KLON)       , PSDUR(KLON)       , PDSRP(KLON)
 
 !     ------------------------------------------------------------------
 
 !*       0.2   LOCAL ARRAYS.
 !              -------------
 
-REAL_B :: ZQAER(KLON,6,KLEV) , ZQOZ(KLON,KLEV)
+REAL(KIND=JPRB) :: ZQAER(KLON,6,KLEV) , ZQOZ(KLON,KLEV)
 
-REAL_B :: ZFRTHC(KLON,KLEV+1), ZFRSOC(KLON,KLEV+1), ZFRSOD(KLON)
-REAL_B :: ZFRTH (KLON,KLEV+1), ZFRSO (KLON,KLEV+1)
-REAL_B :: ZTRSO (KLON,KLEV+1), ZSUDU (KLON)
-REAL_B :: ZNBAS(KLON)        , ZNTOP(KLON)
+REAL(KIND=JPRB) :: ZFRTHC(KLON,KLEV+1), ZFRSOC(KLON,KLEV+1), ZFRSOD(KLON)
+REAL(KIND=JPRB) :: ZFRTH (KLON,KLEV+1), ZFRSO (KLON,KLEV+1)
+REAL(KIND=JPRB) ::  ZSUDU (KLON)
+REAL(KIND=JPRB) :: ZNBAS(KLON)        , ZNTOP(KLON)
 
-REAL_B :: ZAMU0(KLON)
+REAL(KIND=JPRB) :: ZAMU0(KLON)
 
-REAL_B :: ZCLFR(KLON,KLEV)
-REAL_B :: ZQ(KLON,KLEV)    , ZQS(KLON,KLEV)
-REAL_B :: ZQIWP(KLON,KLEV) , ZQLWP(KLON,KLEV)
-REAL_B :: ZUVDF(KLON) , ZPARF(KLON)
+REAL(KIND=JPRB) :: ZCLFR(KLON,KLEV)
+REAL(KIND=JPRB) :: ZQ(KLON,KLEV)    , ZQS(KLON,KLEV)
+REAL(KIND=JPRB) :: ZQIWP(KLON,KLEV) , ZQLWP(KLON,KLEV)
+REAL(KIND=JPRB) :: ZUVDF(KLON) , ZPARF(KLON)
 
+INTEGER(KIND=JPIM) :: JAER, JK, JL
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JAER, JK, JL
+REAL(KIND=JPRB) :: Z1S, Z2S, Z3S, ZCRAE, ZRII0
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL REAL SCALARS
-REAL_B :: Z1S, Z2S, Z3S, ZCRAE, ZRII0
-
+#include "radaca.intfb.h"
+#include "radlsw.intfb.h"
+#include "radozc.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       1.    PREPARATORY WORK
 !              ----------------
 
-
+IF (LHOOK) CALL DR_HOOK('RADINA',0,ZHOOK_HANDLE)
 NIMP=0
 NOUT=0
 ZRII0=RII0
 
 !- various constants      
 
-ZCRAE=RRAE*(RRAE+_TWO_)
+ZCRAE=RRAE*(RRAE+2.0_JPRB)
 
 !     ------------------------------------------------------------------
 
@@ -205,15 +208,14 @@ ENDDO
 
 DO JL=KIDIA,KFDIA
   PTH(JL,1) =&
-   &PT(JL,1)-PAPRSF(JL,1)&
-   &*(PT(JL,1)-PTH(JL,2))         &
-   &/(PAPRSF(JL,1)-PAPRS(JL,2))  
+   & PT(JL,1)-PAPRSF(JL,1)&
+   & *(PT(JL,1)-PTH(JL,2))         &
+   & /(PAPRSF(JL,1)-PAPRS(JL,2))    
 
   PTH(JL,KLEV+1)= PTS(JL)
-  ZNBAS(JL) = _ONE_
-  ZNTOP(JL) = _ONE_
+  ZNBAS(JL) = 1.0_JPRB
+  ZNTOP(JL) = 1.0_JPRB
 ENDDO
-
 
 !     ------------------------------------------------------------------
 
@@ -227,7 +229,7 @@ DO JL=KIDIA,KFDIA
     ZAMU0(JL)=RRAE/(SQRT(PMU0(JL)**2+ZCRAE)-PMU0(JL))
   ELSE
     ZAMU0(JL)=RRAE/SQRT(ZCRAE)
-  END IF  
+  ENDIF  
 ENDDO
 
 !*           3.3     SECURITY COMPUTATIONS FOR CRITICAL VARIABLES.
@@ -235,20 +237,20 @@ ENDDO
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
     ZCLFR(JL,JK)=PCLFR(JL,JK)
-    IF (PCLFR(JL,JK) < _ZERO_ ) THEN
-      ZCLFR(JL,JK) = _ZERO_
-    ELSEIF (PCLFR(JL,JK) > _ONE_ ) THEN
-      ZCLFR(JL,JK) = _ONE_
+    IF (PCLFR(JL,JK) < 0.0_JPRB ) THEN
+      ZCLFR(JL,JK) = 0.0_JPRB
+    ELSEIF (PCLFR(JL,JK) > 1.0_JPRB ) THEN
+      ZCLFR(JL,JK) = 1.0_JPRB
     ENDIF
     ZQS(JL,JK)=PQS(JL,JK)
-    IF (PQS(JL,JK) <= _TWO_*REPH2O) THEN
-      ZQS(JL,JK) = _TWO_*REPH2O
+    IF (PQS(JL,JK) <= 2.0_JPRB*REPH2O) THEN
+      ZQS(JL,JK) = 2.0_JPRB*REPH2O
     ENDIF
     ZQ(JL,JK)=PQ(JL,JK)
-    IF (PQ(JL,JK) <= _TWO_*REPH2O) THEN
-      ZQ(JL,JK) = _TWO_*REPH2O
-    ELSEIF (PQ(JL,JK) > PQS(JL,JK)*(_ONE_-REPH2O)) THEN
-      ZQ(JL,JK) = PQS(JL,JK)*(_ONE_-REPH2O)
+    IF (PQ(JL,JK) <= 2.0_JPRB*REPH2O) THEN
+      ZQ(JL,JK) = 2.0_JPRB*REPH2O
+    ELSEIF (PQ(JL,JK) > PQS(JL,JK)*(1.0_JPRB-REPH2O)) THEN
+      ZQ(JL,JK) = PQS(JL,JK)*(1.0_JPRB-REPH2O)
     ENDIF
     ZQLWP(JL,JK)=PQLWP(JL,JK)
     IF (PQLWP(JL,JK) <= REPH2O) THEN
@@ -261,22 +263,20 @@ DO JK=1,KLEV
   ENDDO
 ENDDO
 
-
 !     ------------------------------------------------------------------
 
 !*         4.     OZONE AND AEROSOLS
 
-
 IF(.NOT.LRAYFM) THEN
-  CALL  RADACA ( KIDIA , KFDIA , KLON  , KTDIA , KLEV &
-   &, PAPRS, PGEMU, PCLON, PSLON, PTH &
-   &, ZQAER, ZQOZ )
+  CALL  RADACA ( KIDIA , KFDIA , KLON  , KTDIA , KLEV,&
+   & PAPRS, PGEMU, PCLON, PSLON, PTH,&
+   & ZQAER, ZQOZ )  
 
   IF (NOZOCL == 1.AND..NOT.LEPO3RA .AND..NOT.LPHYLIN) THEN
-    CALL RADOZC ( KIDIA , KFDIA , KLON, KTDIA, KLEV &
-     &, 1     , KLON , 0  &
-     &, PAPRS , PGEMU &
-     &, ZQOZ  )
+    CALL RADOZC ( KIDIA , KFDIA , KLON, KTDIA, KLEV,&
+     & 1     , KLON , 0,&
+     & PAPRS , PGEMU,&
+     & ZQOZ  )  
   ENDIF
 
 ENDIF
@@ -300,23 +300,20 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-
 !*         5.      CALL TO ACTUAL RADIATION SCHEME 
 
-
 CALL RADLSW &
- &( KIDIA , KFDIA , KLON  , KTDIA , KLEV  ,  KMODE , NAER &
- &, ZRII0 &
- &, ZQAER , PALBD , PALBP , PAPRS , PAPRSF   &
- &, PCCNL , PCCNO &
- &, PCCO2 , ZCLFR , PDP   , PEMIR , PEMIW &
- &, PSLM  , ZAMU0 , ZQOZ  &
- &, ZQ    , ZQIWP , ZQLWP , ZQS ,   PQRAIN , PRAINT &
- &, PTH   , PT    , PTS   , ZNBAS , ZNTOP &
-
- &, PEMIT , ZFRTHC , ZFRTH , ZFRSOC , ZFRSO , ZFRSOD &
- &, ZSUDU , ZUVDF  , ZPARF  &
-         &) 
+ & ( KIDIA , KFDIA , KLON  , KTDIA , KLEV  ,  KMODE , NAER,&
+ & ZRII0,&
+ & ZQAER , PALBD , PALBP , PAPRS , PAPRSF,&
+ & PCCNL , PCCNO,&
+ & PCCO2 , ZCLFR , PDP   , PEMIR , PEMIW,&
+ & PSLM  , ZAMU0 , ZQOZ,&
+ & ZQ    , ZQIWP , ZQLWP , ZQS ,   PQRAIN , PRAINT,&
+ & PTH   , PT    , PTS   , ZNBAS , ZNTOP,&
+ & PEMIT , ZFRTHC , ZFRTH , ZFRSOC , ZFRSO , ZFRSOD,&
+ & ZSUDU , ZUVDF  , ZPARF  &
+ & )   
 
 !     ------------------------------------------------------------------
 
@@ -336,9 +333,9 @@ DO JL=KIDIA,KFDIA
   PDSRP(JL) =ZSUDU(JL)
   PSUDU(JL) =ZSUDU(JL)/(ZRII0*ZAMU0(JL))
   IF (PDSRP(JL) >= RSUNDUR) THEN
-    PSDUR(JL)=_ONE_
+    PSDUR(JL)=1.0_JPRB
   ELSE
-    PSDUR(JL)=_ZERO_
+    PSDUR(JL)=0.0_JPRB
   ENDIF
 ENDDO
 
@@ -352,5 +349,5 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('RADINA',1,ZHOOK_HANDLE)
 END SUBROUTINE RADINA

@@ -18,10 +18,10 @@ METAPS
 # QSUB -lT 200
 # QSUB -lt 190
 # QSUB -lM 400Mb
-# QSUB -lV 50Mb
-# QSUB -ls 20Mb
 
-[[ $ARCH != sgimips ]]  &&  TMPDIR=$MRFSDIR
+%include <step1.h>
+
+[[ $ARCH = rs6000 ]]   &&  TMPDIR=$SCRATCHDIR
 cd $TMPDIR
 
 %include <config.h>
@@ -47,6 +47,23 @@ _eof_getskfvecs
 
 chmod u+x $TMPDIR/*
 
+set -a
+REINITIALIZE=%REINITIALIZE:false%
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+if [[ $REINITIALIZE = false ]] ; then
+  PERIOD_4D=%PERIOD_4D%
+  WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
+fi
+set +a
+
+if [[ $IFSMODE = hybrid_4d3d ]] ; then
+  if [[ $STREAM = SCDA ]] ; then
+    IFSMODE=$HY_MODE
+  else
+    IFSMODE=4d_inc
+  fi
+fi
+
 #========================================================================
 #  Fetch error fields
 #========================================================================
@@ -56,3 +73,4 @@ fetcherr
 ls -l
 
 %include <endt.h>
+%include <step2.h>

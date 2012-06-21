@@ -4,37 +4,36 @@ SUBROUTINE GPGEO(KPROMA,KSTART,KPROF,KFLEV,PHI,PHIF,PT,PR,PLNPR,PALPH)
 
 !     Purpose.
 !     --------
-!
+
 !      Computes half and full level geopotential height "gz".
-!
+
 !      Laplace relation writes:
-!
+
 !       d (gz)/d prehyd = - RT/pre = - (RT/prehyd) * (prehyd/pre)
-!
+
 !      where:
 !       - "gz" is the geopotential height.
 !       - "prehyd" is the hydrostatic pressure.
 !       - "pre" is the total pressure including non-hydrostatic effects.
 !       - "R" is the air constant (including moisture effects).
 !       - "T" is the temperature.
-!
+
 !      It is important to note that when relaxing the thin layer hypothesis
 !      the geopotential height "gz" is different from the total geopotential
 !      "Phi" (used in the RHS of the horizontal wind equation), except
 !      at the surface where Phi_s can still be defined by Phi_s = g z[surf].
-!
+
 !      Integrating the Laplace equations yields the following discretisation
 !      for "gz".
-!
+
 !      * "gz" at interlayer "lbar":
-!
+
 !        g z[lbar] = g z[surf]
 !        + sum[k=L to l+1] (prehyd/pre)[k] R[k] T[k] delta[k]
-!
+
 !      * "gz" at layer "l":
-!
+
 !        g z[l] = g z[lbar] + (prehyd/pre)[l] R[l] T[l] alpha[l]
-!
 
 !**   Interface.
 !     ----------
@@ -81,37 +80,40 @@ SUBROUTINE GPGEO(KPROMA,KSTART,KPROF,KFLEV,PHI,PHIF,PT,PR,PLNPR,PALPH)
 !         - relaxation of thin layer hypothesis: no active code changed but
 !           correct ambiguous comments and terminology (replace "geopotential"
 !           by "geopotential height").
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMGEM   , ONLY : VETAH,    VETAF,  VRDETAH
+USE YOMGEM   , ONLY :   VRDETAH
 USE YOMCVER  , ONLY : LVERTFE
 
 IMPLICIT NONE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFLEV
-INTEGER_M :: KPROF
-INTEGER_M :: KPROMA
-INTEGER_M :: KSTART
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PHI(KPROMA,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHIF(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PR(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH(KPROMA,KFLEV) 
+REAL(KIND=JPRB) :: ZOROG(KPROMA), ZPHI(KPROMA,KFLEV)
+REAL(KIND=JPRB) :: ZOUT(KPROMA,0:KFLEV)
 
-REAL_B :: PHI  (KPROMA,0:KFLEV),PHIF (KPROMA,KFLEV)
-REAL_B :: PT   (KPROMA,  KFLEV),PR   (KPROMA,KFLEV)
-REAL_B :: PLNPR(KPROMA,  KFLEV),PALPH(KPROMA,KFLEV)
+INTEGER(KIND=JPIM) :: JLEV, JLON
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-REAL_B :: ZOROG(KPROMA), ZPHI(KPROMA,KFLEV)
-REAL_B :: ZOUT(KPROMA,0:KFLEV)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JLEV, JLON
-
+#include "verint.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTES HALF AND FULL LEVEL GEOPOTENTIAL HEIGHT.
 !              -------------------------------------------------
 
-
+IF (LHOOK) CALL DR_HOOK('GPGEO',0,ZHOOK_HANDLE)
 IF(LVERTFE) THEN
   DO JLON=KSTART,KPROF
     ZOROG(JLON)=PHI(JLON,KFLEV)
@@ -119,7 +121,7 @@ IF(LVERTFE) THEN
   DO JLEV=1,KFLEV
     DO JLON=KSTART,KPROF
       ZPHI(JLON,JLEV)=-PR(JLON,JLEV)*PT(JLON,JLEV)*&
-       &PLNPR(JLON,JLEV)*VRDETAH(JLEV)
+       & PLNPR(JLON,JLEV)*VRDETAH(JLEV)  
     ENDDO
   ENDDO
   CALL VERINT(KPROMA,KSTART,KPROF,KFLEV,ZPHI,ZOUT,1)
@@ -136,25 +138,23 @@ IF(LVERTFE) THEN
   DO JLEV=KFLEV,1,-1
     DO JLON=KSTART,KPROF
       PHI(JLON,JLEV-1)=PHI(JLON,JLEV)&
-       &+PR(JLON,JLEV)*PT(JLON,JLEV)*PLNPR(JLON,JLEV)
+       & +PR(JLON,JLEV)*PT(JLON,JLEV)*PLNPR(JLON,JLEV)  
     ENDDO
   ENDDO
 ELSE
   DO JLEV=KFLEV,1,-1
     DO JLON=KSTART,KPROF
       PHI(JLON,JLEV-1)=PHI(JLON,JLEV)&
-       &+PR(JLON,JLEV)*PT(JLON,JLEV)*PLNPR(JLON,JLEV)
+       & +PR(JLON,JLEV)*PT(JLON,JLEV)*PLNPR(JLON,JLEV)  
 
       PHIF(JLON,JLEV) =PHI(JLON,JLEV)&
-       &+PALPH(JLON,JLEV)*PR(JLON,JLEV)*PT(JLON,JLEV)
+       & +PALPH(JLON,JLEV)*PR(JLON,JLEV)*PT(JLON,JLEV)  
     ENDDO
   ENDDO
 ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('GPGEO',1,ZHOOK_HANDLE)
 END SUBROUTINE GPGEO
-
-
 

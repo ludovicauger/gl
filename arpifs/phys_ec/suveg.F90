@@ -33,34 +33,38 @@ SUBROUTINE SUVEG
 !     J.-J. MORCRETTE  ECMWF      91/07/14
 !     A. BELJAARS      ECMWF      99/01/05    SURFACE TILES
 !     M. HAMRUD        ECMWF      10/11/00    FIX FOR POT. OVERWRITE
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPIB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDPHY  , ONLY : NCSS     ,NTILES
 USE YOESOIL  , ONLY : RDAW
 USE YOMCST   , ONLY : RETV
 
 USE YOEVEG   , ONLY : NVTYPES  ,RCVA     ,RCVB     ,RCVC     ,&
-            &RCVBC    ,&
-            &RVLT     ,RVXPKLT  ,RVXMKLT  ,RVKC     ,RVABC    ,&
-            &RVRAD    ,RVINTER  ,RVZ0SN   ,RCEPSW   ,REPSR    ,&
-            &REPEVAP  ,RVROOTSA ,RVLAMSK  ,RVTRSR   ,RVRSMIN  ,&
-            &RVHSTR   ,RVLAI    ,RVCOV    ,RLHAERO  ,RVLAMSKS ,&
-            &RLHAEROS
+ & RCVBC    ,&
+ & RVLT     ,RVXPKLT  ,RVXMKLT  ,RVKC     ,RVABC    ,&
+ & RVRAD    ,RVINTER  ,RVZ0SN   ,RCEPSW   ,REPSR    ,&
+ & REPEVAP  ,RVROOTSA ,RVLAMSK  ,RVTRSR   ,RVRSMIN  ,&
+ & RVHSTR   ,RVLAI    ,RVCOV    ,RLHAERO  ,RVLAMSKS ,&
+ & RLHAEROS  
 
 IMPLICIT NONE
 
-!     LOCAL REAL SCALARS
-REAL_B :: RCVKLT, ZCONV, ZLARGE, ZSNOW, ZVK
-INTEGER_B :: ITILES
+REAL(KIND=JPRB) :: Z_RCVKLT, ZCONV, ZLARGE, ZSNOW, ZVK
+INTEGER(KIND=JPIB) :: ITILES
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "srfrootfr.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*         1.     SET FIRST SET OF CONSTANTS
 !                 --------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUVEG',0,ZHOOK_HANDLE)
 ITILES = MAX(NTILES,8)
 ALLOCATE (RVLAMSK(ITILES))
 ALLOCATE (RVLAMSKS(ITILES))
@@ -78,8 +82,8 @@ ALLOCATE (RVROOTSA(NCSS,0:NVTYPES))
 CALL SRFROOTFR(NCSS,NVTYPES,RDAW,RVROOTSA(:,1:NVTYPES))
 RVROOTSA(1:NCSS,0)=RVROOTSA(1:NCSS,8)
 
-RVRAD  =_HALF_
-RVINTER=_HALF_
+RVRAD  =0.5_JPRB
+RVINTER=0.5_JPRB
 
 RCVA    =5000._JPRB
 RCVB    =10._JPRB
@@ -88,9 +92,9 @@ ZVK    =0.9_JPRB
 RVLT   =4._JPRB
 
 RCVBC   =RCVB*RCVC
-RCVKLT  =ZVK*RVLT
-RVXPKLT=EXP(RCVKLT)
-RVXMKLT=EXP(-RCVKLT)
+Z_RCVKLT  =ZVK*RVLT
+RVXPKLT=EXP(Z_RCVKLT)
+RVXMKLT=EXP(-Z_RCVKLT)
 RVKC   =ZVK*RCVC
 RVABC  =(RCVA+RCVBC)/RCVC
 
@@ -149,7 +153,7 @@ RVTRSR(8)=0.00_JPRB     ! Bare soil (SSR transmission does not apply)
 
 !*         4.1    MINIMUM STOMATAL RESITANCE FOR EACH VEGETATION TYPE (S/M)
 !                 ---------------------------------------------------------
-!
+
 !                 The additinal correction coefficient (1.30 etc.) accounts
 !                 for the decreased radiation stress function at full 
 !                 light saturation. 
@@ -165,10 +169,10 @@ RVRSMIN(8)=250._JPRB    ! Desert
 RVRSMIN(9)=80._JPRB     ! Tundra
 RVRSMIN(10)=180._JPRB   ! Irrigated Crops
 RVRSMIN(11)=150._JPRB   ! Semidesert
-RVRSMIN(12)=_ZERO_      ! Ice Caps and Glaciers
+RVRSMIN(12)=0.0_JPRB      ! Ice Caps and Glaciers
 RVRSMIN(13)=240._JPRB   ! Bogs and Marshes
-RVRSMIN(14)=_ZERO_      ! Inland Water
-RVRSMIN(15)=_ZERO_      ! Ocean
+RVRSMIN(14)=0.0_JPRB      ! Inland Water
+RVRSMIN(15)=0.0_JPRB      ! Ocean
 RVRSMIN(16)=225._JPRB   ! Evergreen Shrubs
 RVRSMIN(17)=225._JPRB   ! Deciduous Shrubs
 RVRSMIN(18)=250._JPRB   ! Mixed Forest/woodland
@@ -180,26 +184,26 @@ RVRSMIN(0)=RVRSMIN(8)
 !                 converted to M/S kgkg-1)
 !                 ------------------------------------------------
 ZCONV=1013.25_JPRB*(RETV+1)
-RVHSTR(1)=_ZERO_     ! Crops, Mixed Farming
-RVHSTR(2)=_ZERO_     ! Short Grass
+RVHSTR(1)=0.0_JPRB     ! Crops, Mixed Farming
+RVHSTR(2)=0.0_JPRB     ! Short Grass
 RVHSTR(3)=0.03_JPRB  ! Evergreen Needleleaf Trees
 RVHSTR(4)=0.03_JPRB  ! Deciduous Needleleaf Trees
 RVHSTR(5)=0.03_JPRB  ! Deciduous Broadleaf Trees
 RVHSTR(6)=0.03_JPRB  ! Evergreen Broadleaf Trees
-RVHSTR(7)=_ZERO_     ! Tall Grass
-RVHSTR(8)=_ZERO_     ! Desert
-RVHSTR(9)=_ZERO_     ! Tundra
-RVHSTR(10)=_ZERO_    ! Irrigated Crops
-RVHSTR(11)=_ZERO_    ! Semidesert
-RVHSTR(12)=_ZERO_    ! Ice Caps and Glaciers
-RVHSTR(13)=_ZERO_    ! Bogs and Marshes
-RVHSTR(14)=_ZERO_    ! Inland Water
-RVHSTR(15)=_ZERO_    ! Ocean
-RVHSTR(16)=_ZERO_    ! Evergreen Shrubs
-RVHSTR(17)=_ZERO_    ! Deciduous Shrubs
+RVHSTR(7)=0.0_JPRB     ! Tall Grass
+RVHSTR(8)=0.0_JPRB     ! Desert
+RVHSTR(9)=0.0_JPRB     ! Tundra
+RVHSTR(10)=0.0_JPRB    ! Irrigated Crops
+RVHSTR(11)=0.0_JPRB    ! Semidesert
+RVHSTR(12)=0.0_JPRB    ! Ice Caps and Glaciers
+RVHSTR(13)=0.0_JPRB    ! Bogs and Marshes
+RVHSTR(14)=0.0_JPRB    ! Inland Water
+RVHSTR(15)=0.0_JPRB    ! Ocean
+RVHSTR(16)=0.0_JPRB    ! Evergreen Shrubs
+RVHSTR(17)=0.0_JPRB    ! Deciduous Shrubs
 RVHSTR(18)=0.03_JPRB ! Mixed Forest/woodland
 RVHSTR(19)=0.03_JPRB ! Interrupted Forest
-RVHSTR(20)=_ZERO_    ! Water and Land Mixtures
+RVHSTR(20)=0.0_JPRB    ! Water and Land Mixtures
 RVHSTR(0)=RVHSTR(8)
 RVHSTR(:)=ZCONV*RVHSTR(:)
 
@@ -212,14 +216,14 @@ RVLAI(4)=5._JPRB     ! Deciduous Needleleaf Trees
 RVLAI(5)=5._JPRB     ! Deciduous Broadleaf Trees
 RVLAI(6)=6._JPRB     ! Evergreen Broadleaf Trees
 RVLAI(7)=2._JPRB     ! Tall Grass
-RVLAI(8)=_HALF_      ! Desert
-RVLAI(9)=_ONE_       ! Tundra
+RVLAI(8)=0.5_JPRB      ! Desert
+RVLAI(9)=1.0_JPRB       ! Tundra
 RVLAI(10)=3._JPRB    ! Irrigated Crops
-RVLAI(11)=_HALF_     ! Semidesert
-RVLAI(12)=_ZERO_     ! Ice Caps and Glaciers
+RVLAI(11)=0.5_JPRB     ! Semidesert
+RVLAI(12)=0.0_JPRB     ! Ice Caps and Glaciers
 RVLAI(13)=4._JPRB    ! Bogs and Marshes
-RVLAI(14)=_ZERO_     ! Inland Water
-RVLAI(15)=_ZERO_     ! Ocean
+RVLAI(14)=0.0_JPRB     ! Inland Water
+RVLAI(15)=0.0_JPRB     ! Ocean
 RVLAI(16)=3._JPRB    ! Evergreen Shrubs
 RVLAI(17)=1.5_JPRB   ! Deciduous Shrubs
 RVLAI(18)=5._JPRB    ! Mixed Forest/woodland
@@ -236,20 +240,20 @@ RVCOV(4)=0.9_JPRB     ! Deciduous Needleleaf Trees
 RVCOV(5)=0.9_JPRB     ! Deciduous Broadleaf Trees
 RVCOV(6)=0.99_JPRB    ! Evergreen Broadleaf Trees
 RVCOV(7)=0.7_JPRB     ! Tall Grass
-RVCOV(8)=_ZERO_       ! Desert
-RVCOV(9)=_HALF_       ! Tundra
+RVCOV(8)=0.0_JPRB       ! Desert
+RVCOV(9)=0.5_JPRB       ! Tundra
 RVCOV(10)=0.9_JPRB    ! Irrigated Crops
 RVCOV(11)=0.1_JPRB    ! Semidesert
-RVCOV(12)=_ZERO_      ! Ice Caps and Glaciers
+RVCOV(12)=0.0_JPRB      ! Ice Caps and Glaciers
 RVCOV(13)=0.6_JPRB    ! Bogs and Marshes
-RVCOV(14)=_ZERO_      ! Inland Water
-RVCOV(15)=_ZERO_      ! Ocean
-RVCOV(16)=_HALF_      ! Evergreen Shrubs
-RVCOV(17)=_HALF_      ! Deciduous Shrubs
+RVCOV(14)=0.0_JPRB      ! Inland Water
+RVCOV(15)=0.0_JPRB      ! Ocean
+RVCOV(16)=0.5_JPRB      ! Evergreen Shrubs
+RVCOV(17)=0.5_JPRB      ! Deciduous Shrubs
 RVCOV(18)=0.9_JPRB    ! Mixed Forest/woodland
 RVCOV(19)=0.9_JPRB    ! Interrupted Forest
 RVCOV(20)=0.6_JPRB    ! Water and Land Mixtures
 RVCOV(0)=RVCOV(8)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUVEG',1,ZHOOK_HANDLE)
 END SUBROUTINE SUVEG

@@ -1,5 +1,5 @@
       SUBROUTINE SEAICE (E_MOD, CTHETA, T_S, TB_OBS, ID_SFC, F_ICE, LWP, E_RET)
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 
 ! amsu_surf
 
@@ -8,12 +8,12 @@
       
       IMPLICIT NONE 
       
-      REAL_B E_MOD (NFREQ,NSFC), CTHETA, T_S, TB_OBS (NFREQ), F_ICE, LWP, E_RET (NFREQ)
+      REAL(KIND=JPRB) E_MOD (NFREQ,NSFC), CTHETA, T_S, TB_OBS (NFREQ), F_ICE, LWP, E_RET (NFREQ)
 
-      REAL_B E_ACT, DTB, DTB_MIN, TB_DEP (NFREQ)
-      REAL_B A, B, C, D
+      REAL(KIND=JPRB) E_ACT, DTB, DTB_MIN, TB_DEP (NFREQ)
+      REAL(KIND=JPRB) A, B, C, D
       
-      INTEGER_M ID_SFC, IFREQ, ISFC
+      INTEGER(KIND=JPIM) ID_SFC, IFREQ, ISFC
             
 !* sea ice fraction retrieved from local (retrieved) emissivity vs. open water emissivity (at 23.8 GHz)
       A =  1.7340E+00 - 0.6236E+00 * CTHETA                            

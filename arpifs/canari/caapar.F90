@@ -2,7 +2,7 @@ SUBROUTINE CAAPAR
 !--------------------------------------------------------------------
 !   CAAPAR : Statistiques sur l'utilisation des observations
 !   ------   dans l'analyse CANARI  (called by CANACO)
-!
+
 !   auteur : P.Moll  01/93
 !--------------------------------------------------------------------
 
@@ -12,9 +12,11 @@ SUBROUTINE CAAPAR
 !       Ph. Caille  04/96
 !       D. Paradis  03/98  ajout du cas LMESSP=.T.
 !       F.Taillefer 12/00  CMAFOC --> ODB
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !--------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIMO  , ONLY : NOBTOTG
 USE YOMLUN   , ONLY : NULOUT
@@ -25,24 +27,21 @@ USE YOMDB
 USE QAKEKI   , ONLY : NCQFCO
 USE YOMCT0   , ONLY : LELAM
 
-
 IMPLICIT NONE
 
-INTEGER_M ::   ITOT(18,10,16), IACU(18,10,16), IDIS(18,10,16)
-INTEGER_M ::   ITOTT(18,10),   IACUT(18,10),   IDIST(18,10)
-INTEGER_M ::   ITOTTT(10),     IACUTT(10),     IDISTT(10)
-REAL_B ::      ZVARL(18,10,16), ZVARTL(18,10),   ZVARTTL(10)
-REAL_B ::      ZPRESS(15)
-CHARACTER CLNOM(18)*34, CLTYPO(10)*13, CLPRE(16)*34
+INTEGER(KIND=JPIM) ::   ITOT(18,10,16), IACU(18,10,16), IDIS(18,10,16)
+INTEGER(KIND=JPIM) ::   ITOTT(18,10),   IACUT(18,10),   IDIST(18,10)
+INTEGER(KIND=JPIM) ::   ITOTTT(10),     IACUTT(10),     IDISTT(10)
+REAL(KIND=JPRB) ::      ZVARL(18,10,16), ZVARTL(18,10),   ZVARTTL(10)
+REAL(KIND=JPRB) ::      ZPRESS(15)
+CHARACTER :: CLNOM(18)*34, CLTYPO(10)*13, CLPRE(16)*34
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IACUTTT, IADW, ICQFCO, IDIM, IDISTTT, IFLG, &
-            &INLV, INOWU, INUT, IPP, ITOTTTT, ITYP, &
-            &IVNM, IVVNM, JA, JIPP, JJ, JOBS, JT, JW
+INTEGER(KIND=JPIM) :: IACUTTT, IADW, ICQFCO, IDISTTT, IFLG, &
+ & INLV, INOWU, INUT, IPP, ITOTTTT, ITYP, &
+ & IVNM, IVVNM, JA, JIPP, JJ, JOBS, JT, JW  
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZINU2, ZMOY, ZMOYT, ZMOYTT, ZMOYTTT, ZPIO, ZVAR, ZVARTTTL
-
+REAL(KIND=JPRB) :: ZINU2, ZMOY, ZMOYT, ZMOYTT, ZMOYTTT, ZPIO, ZVAR, ZVARTTTL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "qabitu.h"
 #include "openmp_obs.h"
@@ -51,6 +50,7 @@ REAL_B :: ZINU2, ZMOY, ZMOYT, ZMOYTT, ZMOYTTT, ZPIO, ZVAR, ZVARTTTL
 !  - 1 -  Initialisations diverses
 !         ------------------------
 
+IF (LHOOK) CALL DR_HOOK('CAAPAR',0,ZHOOK_HANDLE)
 CLNOM( 1)  =  ' vent zonal                     : '
 CLNOM( 2)  =  ' vent meridien                  : '
 CLNOM( 3)  =  ' geopotentiel                   : '
@@ -118,19 +118,19 @@ ZPRESS(15) = LOG(  1000._JPRB)
 IDISTT  = 0
 ITOTTT  = 0
 IACUTT  = 0
-ZVARTTL = _ZERO_
+ZVARTTL = 0.0_JPRB
 IDIST   = 0
 ITOTT   = 0
 IACUT   = 0
-ZVARTL  = _ZERO_
+ZVARTL  = 0.0_JPRB
 IDIS    = 0
 ITOT    = 0
 IACU    = 0
-ZVARL   = _ZERO_
+ZVARL   = 0.0_JPRB
 IDISTTT = 0
 ITOTTTT = 0
 IACUTTT = 0
-ZVARTTTL= _ZERO_
+ZVARTTTL= 0.0_JPRB
 IPP     = 0
 
 !--------------------------------------------------------------------
@@ -225,14 +225,14 @@ DO JT = 1,10
     ZVAR = ZVARTL(JJ,JT)/REAL(IDIST(JJ,JT),JPRB) - ZMOYT**2
        
     WRITE (NULOUT,403) CLNOM(JJ),IACUT(JJ,JT),IDIST(JJ,JT),ITOTT(JJ,JT),&
-                      &ZMOYT,SQRT(ZVAR)
+     & ZMOYT,SQRT(ZVAR)  
 
     DO JA = 1,16
       IF ( IDIS(JJ,JT,JA) == 0 ) CYCLE
       ZMOY = REAL(IACU(JJ,JT,JA),JPRB)/REAL(IDIS(JJ,JT,JA),JPRB)
       ZVAR = ZVARL(JJ,JT,JA)/REAL(IDIS(JJ,JT,JA),JPRB) - ZMOY**2
       WRITE (NULOUT,403) CLPRE(JA),IACU(JJ,JT,JA),IDIS(JJ,JT,JA),&
-                        &ITOT(JJ,JT,JA),ZMOY,SQRT(ZVAR)
+       & ITOT(JJ,JT,JA),ZMOY,SQRT(ZVAR)  
     ENDDO
 
   ENDDO
@@ -244,20 +244,20 @@ ENDDO
 !         -------
 
 401 FORMAT(//,'    Type d''observations : ',A13,/,&
-       &'    -------------------              ',&
-       &'  util. total  autorises  total     moy.     ec.-type')
+ & '    -------------------              ',&
+ & '  util. total  autorises  total     moy.     ec.-type')  
 402 FORMAT(' tous parametres confondus      :    ',&
-       &I12,3X,I7,2X,I7,3X,F10.2,3X,F10.2)
+ & I12,3X,I7,2X,I7,3X,F10.2,3X,F10.2)  
 403 FORMAT(A34,3X,I12,3X,I7,2X,I7,3X,F10.2,3X,F14.2)
 404 FORMAT(//,'     *********************************************',&
-       &'***********************',/,'     *  Impression des di',&
-       &'agnostics d''utilisation numerique (s/p CAAPAR) *',/,&
-       &'     ************************************************',&
-       &'********************',//)
+ & '***********************',/,'     *  Impression des di',&
+ & 'agnostics d''utilisation numerique (s/p CAAPAR) *',/,&
+ & '     ************************************************',&
+ & '********************',//)  
 408 FORMAT(' tous messages confondus        :    ',&
-       &I12,3X,I7,2X,I7,3X,F10.2,3X,F10.2)
+ & I12,3X,I7,2X,I7,3X,F10.2,3X,F10.2)  
 
 !--------------------------------------------------------------------
 500 CONTINUE
-RETURN
+IF (LHOOK) CALL DR_HOOK('CAAPAR',1,ZHOOK_HANDLE)
 END SUBROUTINE CAAPAR

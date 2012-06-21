@@ -1,10 +1,10 @@
 SUBROUTINE SWTT1TL &
- &( KIDIA, KFDIA, KLON, KNU, KABS, KIND &
- &, PU5 &
- &, PTR5 &
- &, PU &
- &, PTR  &
- &)
+ & ( KIDIA, KFDIA, KLON, KNU, KABS, KIND,&
+ & PU5,&
+ & PTR5,&
+ & PU,&
+ & PTR  &
+ & )  
 
 !**** *SWTT1TL* - COMPUTES THE SHORTWAVE TRANSMISSION FUNCTIONS
 !                 -> TANGENT LINEAR <-
@@ -18,7 +18,6 @@ SUBROUTINE SWTT1TL &
 !**   INTERFACE.
 !     ----------
 !          *SWTT1TL* IS CALLED FROM *SWUTL*, *SW1STL*.
-
 
 !        EXPLICIT ARGUMENTS :
 !        --------------------
@@ -56,50 +55,41 @@ SUBROUTINE SWTT1TL &
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 96-09-26
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOESW    , ONLY : APAD     ,BPAD     ,D
 
-
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KABS
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KLON
-INTEGER_M :: KNU
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KABS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNU 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIND(KABS) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PU5(KLON,KABS) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTR5(KLON,KABS) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PU(KLON,KABS) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTR(KLON,KABS) 
 !-----------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS
 !              ---------
 
-INTEGER_M :: KIND(KABS)
-
-REAL_B :: PU5(KLON,KABS)
-REAL_B :: PTR5(KLON,KABS)
-
-REAL_B :: PU(KLON,KABS)
-REAL_B :: PTR(KLON,KABS)
-
 !-----------------------------------------------------------------------
 
-!*       0.2   LOCAL ARRAYS
 !              ------------
 
-REAL_B :: ZR15(KLON), ZR25(KLON), ZU5(KLON)
-REAL_B :: ZR1(KLON) , ZR2(KLON) , ZU(KLON)
+REAL(KIND=JPRB) :: ZR15(KLON), ZR25(KLON), ZU5(KLON)
+REAL(KIND=JPRB) :: ZR1(KLON) , ZR2(KLON) , ZU(KLON)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IA, JA, JL
-
+INTEGER(KIND=JPIM) :: IA, JA, JL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
@@ -107,43 +97,43 @@ INTEGER_M :: IA, JA, JL
 
 ! 100 CONTINUE
 
+IF (LHOOK) CALL DR_HOOK('SWTT1TL',0,ZHOOK_HANDLE)
 DO JA = 1,KABS
   IA=KIND(JA)
   DO JL = KIDIA,KFDIA
     ZU (JL) = PU (JL,JA)
     ZU5(JL) = PU5(JL,JA)
     ZR1 (JL) = ZU(JL)                   *( 1*APAD(KNU,IA,2) +&
-     &ZU5(JL)&
-     &* ( 2*APAD(KNU,IA,3) + ZU5(JL)*( 3*APAD(KNU,IA,4) + ZU5(JL)&
-     &* ( 4*APAD(KNU,IA,5) + ZU5(JL)*( 5*APAD(KNU,IA,6) + ZU5(JL)&
-     &* ( 6*APAD(KNU,IA,7) ))))))
+     & ZU5(JL)&
+     & * ( 2*APAD(KNU,IA,3) + ZU5(JL)*( 3*APAD(KNU,IA,4) + ZU5(JL)&
+     & * ( 4*APAD(KNU,IA,5) + ZU5(JL)*( 5*APAD(KNU,IA,6) + ZU5(JL)&
+     & * ( 6*APAD(KNU,IA,7) ))))))  
 
     ZR2 (JL) = ZU(JL)                   *( 1*BPAD(KNU,IA,2) +&
-     &ZU5(JL)&
-     &* ( 2*BPAD(KNU,IA,3) + ZU5(JL)*( 3*BPAD(KNU,IA,4) + ZU5(JL)&
-     &* ( 4*BPAD(KNU,IA,5) + ZU5(JL)*( 5*BPAD(KNU,IA,6) + ZU5(JL)&
-     &* ( 6*BPAD(KNU,IA,7) ))))))
+     & ZU5(JL)&
+     & * ( 2*BPAD(KNU,IA,3) + ZU5(JL)*( 3*BPAD(KNU,IA,4) + ZU5(JL)&
+     & * ( 4*BPAD(KNU,IA,5) + ZU5(JL)*( 5*BPAD(KNU,IA,6) + ZU5(JL)&
+     & * ( 6*BPAD(KNU,IA,7) ))))))  
 
     ZR15(JL)= APAD(KNU,IA,1) + ZU5(JL) * (APAD(KNU,IA,2) + ZU5(JL)&
-     &* ( APAD(KNU,IA,3) + ZU5(JL) * (APAD(KNU,IA,4) + ZU5(JL)&
-     &* ( APAD(KNU,IA,5) + ZU5(JL) * (APAD(KNU,IA,6) + ZU5(JL)&
-     &* ( APAD(KNU,IA,7) ))))))
+     & * ( APAD(KNU,IA,3) + ZU5(JL) * (APAD(KNU,IA,4) + ZU5(JL)&
+     & * ( APAD(KNU,IA,5) + ZU5(JL) * (APAD(KNU,IA,6) + ZU5(JL)&
+     & * ( APAD(KNU,IA,7) ))))))  
 
     ZR25(JL)= BPAD(KNU,IA,1) + ZU5(JL) * (BPAD(KNU,IA,2) + ZU5(JL)&
-     &* ( BPAD(KNU,IA,3) + ZU5(JL) * (BPAD(KNU,IA,4) + ZU5(JL)&
-     &* ( BPAD(KNU,IA,5) + ZU5(JL) * (BPAD(KNU,IA,6) + ZU5(JL)&
-     &* ( BPAD(KNU,IA,7) ))))))
-
+     & * ( BPAD(KNU,IA,3) + ZU5(JL) * (BPAD(KNU,IA,4) + ZU5(JL)&
+     & * ( BPAD(KNU,IA,5) + ZU5(JL) * (BPAD(KNU,IA,6) + ZU5(JL)&
+     & * ( BPAD(KNU,IA,7) ))))))  
 
 !*         2.      ADD THE BACKGROUND TRANSMISSION
 
 ! 200 CONTINUE
 
-    PTR (JL,JA) = (_ONE_-D(KNU,IA)) *&
-     &( ZR1 (JL)/ZR25(JL) - ZR15(JL)*ZR2(JL)/(ZR25(JL)**2) )   
-    PTR5(JL,JA) = (ZR15(JL)/ZR25(JL)) * (_ONE_-D(KNU,IA)) + D(KNU,IA)
+    PTR (JL,JA) = (1.0_JPRB-D(KNU,IA)) *&
+     & ( ZR1 (JL)/ZR25(JL) - ZR15(JL)*ZR2(JL)/(ZR25(JL)**2) )     
+    PTR5(JL,JA) = (ZR15(JL)/ZR25(JL)) * (1.0_JPRB-D(KNU,IA)) + D(KNU,IA)
   ENDDO
 ENDDO
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SWTT1TL',1,ZHOOK_HANDLE)
 END SUBROUTINE SWTT1TL

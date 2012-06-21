@@ -5,7 +5,7 @@ SUBROUTINE vmapsort(log_io, info, retcode,&
      &CMA_DDRS,&
      &cmafile_out)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARCONST , ONLY : MAXFILENAME_LEN,MAXFILES ,MIN_OBSTYPE,ten_thousand
 USE YOMKEYS  , ONLY :&
@@ -24,19 +24,19 @@ USE MPL_MODULE
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in)  :: log_io
-INTEGER_M, intent(out) :: info(:), retcode
+INTEGER(KIND=JPIM), intent(in)  :: log_io
+INTEGER(KIND=JPIM), intent(out) :: info(:), retcode
 
-INTEGER_M,       intent(inout)   :: obs(:,:)
-REAL_B,          intent(in)      :: CMA_INPUT_ARRAY(:)
-INTEGER_M,       intent(in)      :: CMA_INPUT_PTR(:)
-INTEGER_M,       intent(in)      ::&
+INTEGER(KIND=JPIM),       intent(inout)   :: obs(:,:)
+REAL(KIND=JPRB),          intent(in)      :: CMA_INPUT_ARRAY(:)
+INTEGER(KIND=JPIM),       intent(in)      :: CMA_INPUT_PTR(:)
+INTEGER(KIND=JPIM),       intent(in)      ::&
      &split_box(4,vnprocA,vnprocB,NUM_TIME_SLOTS)
-INTEGER_M,       intent(in)      ::&
+INTEGER(KIND=JPIM),       intent(in)      ::&
      &number_of_obs_per_box(vnprocA,vnprocB,NUM_TIME_SLOTS)
-REAL_B,          intent(in)      ::&
+REAL(KIND=JPRB),          intent(in)      ::&
      &box_weight(vnprocA,vnprocB,NUM_TIME_SLOTS)
-REAL_B,          intent(inout)   :: CMA_DDRS(:,0:)
+REAL(KIND=JPRB),          intent(inout)   :: CMA_DDRS(:,0:)
 character(len=*), intent(in), optional :: cmafile_out
 
 ! === END OF INTERFACE BLOCK ===
@@ -56,30 +56,30 @@ END INTERFACE
 !-----------------------------------------------------------------------
 !**   Variable declarations
 
-INTEGER_M, parameter :: max_obstype = JPMXOTP
-INTEGER_M :: ddrlength
-INTEGER_M :: cmalength, cmanobs
-INTEGER_M ::  new_cmalength,  new_cmanobs
-INTEGER_M :: inew_cmalength, inew_cmanobs
-INTEGER_M :: dim1_obs, global_nobs
-INTEGER_M :: kmax_msglen, size_per_item, iflag
-INTEGER_M :: max_report_len, max_ddrs
-INTEGER_M :: proposed_len, old_len
-INTEGER_M :: mype, j, k, dest_proc
-INTEGER_M :: nobs, lencma, idx
+INTEGER(KIND=JPIM), parameter :: max_obstype = JPMXOTP
+INTEGER(KIND=JPIM) :: ddrlength
+INTEGER(KIND=JPIM) :: cmalength, cmanobs
+INTEGER(KIND=JPIM) ::  new_cmalength,  new_cmanobs
+INTEGER(KIND=JPIM) :: inew_cmalength, inew_cmanobs
+INTEGER(KIND=JPIM) :: dim1_obs, global_nobs
+INTEGER(KIND=JPIM) :: kmax_msglen, size_per_item, iflag
+INTEGER(KIND=JPIM) :: max_report_len, max_ddrs
+INTEGER(KIND=JPIM) :: proposed_len, old_len
+INTEGER(KIND=JPIM) :: mype, j, k, dest_proc
+INTEGER(KIND=JPIM) :: nobs, lencma, idx
 
 !-----------------------------------------------------------------------
 !**   Allocatable arrays
 
-REAL_B, allocatable :: CMA_OUTPUT_ARRAY(:)
+REAL(KIND=JPRB), allocatable :: CMA_OUTPUT_ARRAY(:)
 
 !-----------------------------------------------------------------------
 !**   Automatic arrays
 
-REAL_B :: local_DDR(size(CMA_DDRS,dim=1))
-INTEGER_M :: CMAPTR(nrrpes), CMALEN(nrrpes), NUMOBS(nrrpes)
-INTEGER_M ::  SEND_TRAFFIC(2,vnproc,NUM_TIME_SLOTS)
-INTEGER_M ::  RECV_TRAFFIC(2, nproc,nrrpes,NUM_TIME_SLOTS)
+REAL(KIND=JPRB) :: local_DDR(size(CMA_DDRS,dim=1))
+INTEGER(KIND=JPIM) :: CMAPTR(nrrpes), CMALEN(nrrpes), NUMOBS(nrrpes)
+INTEGER(KIND=JPIM) ::  SEND_TRAFFIC(2,vnproc,NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM) ::  RECV_TRAFFIC(2, nproc,nrrpes,NUM_TIME_SLOTS)
 character(len=MAXFILENAME_LEN) outfile(vnproc)
 character(len=11) title(11)
 logical is_hollerith(11)

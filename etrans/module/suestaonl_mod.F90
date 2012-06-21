@@ -20,7 +20,6 @@ SUBROUTINE SUESTAONL(KMEDIAP,KRESTM)
 !        Implicit arguments :
 !        --------------------
 
-
 !     Method.
 !     -------
 !        See documentation
@@ -45,9 +44,11 @@ SUBROUTINE SUESTAONL(KMEDIAP,KRESTM)
 !        Modified 98-12-04 C. Fischer: merge with SUESTAONL (Aladin)
 !                 03-03-03 G. Radnoti: no merge: only difference with
 !                                      sustaonl: ezone added to last a-set   
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE MPL_MODULE
 
 USE TPM_GEN
@@ -61,42 +62,34 @@ USE ABORT_TRANS_MOD
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM) :: KMEDIAP
+INTEGER(KIND=JPIM) :: KRESTM
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KMEDIAP
-INTEGER_M :: KRESTM
+INTEGER(KIND=JPIM) :: IXPTLAT(R%NDGL), ILSTPTLAT(R%NDGL)
+INTEGER(KIND=JPIM) :: ICHK(R%NDLON,R%NDGL), ICOMBUF(R%NDGL*NPRGPEW*2)
 
+INTEGER(KIND=JPIM) :: I1, I2, IBUFLEN, IDGLG, IDWIDE, IGL, IGL1, IGL2, IGLOFF, IGPTA, IGPTOT, &
+ & IGPTPRSETS, IGPTS, IGPTSP, ILEN, ILRECV, &
+ & ILSEND, INPLAT, INXLAT, IPART, IPOS, &
+ & IPROCB, IPTSRE, IRECV, &
+ & IREST, ISEND, ITAG, JA, JB, JGL, JL, JNPTSRE  
 
-INTEGER_M :: IXPTLAT(R%NDGL), ILSTPTLAT(R%NDGL), INTOTRE(NPRGPEW)
-INTEGER_M :: ICHK(R%NDLON,R%NDGL), ICOMBUF(R%NDGL*NPRGPEW*2)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: I1, I2, IB, IBS, IBUFLEN, IDGLG, IDWIDE,&
-             &IERR, IGL, IGL1, IGL2, IGLOFF, IGPTA, IGPTOT, &
-             &IGPTPRSETS, IGPTS, IGPTSP, ILEN, ILRECV, &
-             &ILSEND, INPLAT, INXLAT, IPART, IPONL, IPOS, &
-             &IPROCB, IPSTA, IPTSRE, IRCVID, IRCVTG, IRECV, &
-             &IREST, ISEND, ITAG, JA, JB, JGL, JL, JNPTSRE, &
-             &JS
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLABORT, LLALLAT
 LOGICAL :: LLP1,LLP2
 
-!     LOCAL REAL SCALARS
-REAL_B ::  ZLAT, ZLAT1
+REAL(KIND=JPRB) ::  ZLAT, ZLAT1
 
-REAL_B :: ZDIVID(R%NDGL),ZXPTLAT(R%NDGL)
+REAL(KIND=JPRB) :: ZDIVID(R%NDGL),ZXPTLAT(R%NDGL)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !      -----------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUESTAONL_MOD:SUESTAONL',0,ZHOOK_HANDLE)
 LLP1 = NPRINTLEV>0
 LLP2 = NPRINTLEV>1
-
 
 IDWIDE  = R%NDGL/2
 IBUFLEN = R%NDGL*NPRGPEW*2
 IDGLG   = R%NDGL
-
 
 I1 = MAX(   1,D%NFRSTLAT(MYSETNS)-D%NFRSTLOFF)
 I2 = MIN(IDGLG,D%NLSTLAT (MYSETNS)-D%NFRSTLOFF)
@@ -137,7 +130,7 @@ ILSTPTLAT(1) = G%NLOEN(D%NFRSTLAT(MYSETNS))
 INPLAT = G%NLOEN(D%NFRSTLAT(MYSETNS))-IXPTLAT(1)+1
 DO JGL=2,ILEN
   IXPTLAT(JGL) = 1
-  ZXPTLAT(JGL) = _ONE_
+  ZXPTLAT(JGL) = 1.0_JPRB
   ILSTPTLAT(JGL) =  G%NLOEN(D%NFRSTLAT(MYSETNS)+JGL-1)
   INPLAT = INPLAT+G%NLOEN(D%NFRSTLAT(MYSETNS)+JGL-1)
 ENDDO
@@ -149,7 +142,6 @@ DO JB=1,NPRGPEW
     D%NONL(JGL,JB) = 0
   ENDDO
 ENDDO
-
 
 !  grid point decomposition
 !  ---------------------------------------
@@ -172,7 +164,7 @@ DO JB=1,NPRGPEW
     IF (MYSETNS <= D%NAPSETS .AND.(IPART /= 2.OR.LLALLAT)) THEN
       DO JGL=1,ILEN
         IF (IXPTLAT(JGL)  <=  ILSTPTLAT(JGL)) THEN
-          ZLAT1  = (ZXPTLAT(JGL)-_ONE_)/ZDIVID(JGL)
+          ZLAT1  = (ZXPTLAT(JGL)-1.0_JPRB)/ZDIVID(JGL)
           ZLAT   = MIN(ZLAT1,ZLAT)
           INXLAT = JGL
           IPART  = 1
@@ -182,7 +174,7 @@ DO JB=1,NPRGPEW
     ELSEIF (MYSETNS > NPRGPNS-D%NAPSETS.AND.(IPART /= 1.OR.LLALLAT)) THEN
       DO JGL=1,ILEN
         IF (IXPTLAT(JGL)  <=  ILSTPTLAT(JGL)) THEN
-          ZLAT1  = (ZXPTLAT(JGL)-_ONE_)/ZDIVID(JGL)
+          ZLAT1  = (ZXPTLAT(JGL)-1.0_JPRB)/ZDIVID(JGL)
           ZLAT   = MIN(ZLAT1,ZLAT)
           INXLAT = JGL
           IPART  = 2
@@ -192,7 +184,7 @@ DO JB=1,NPRGPEW
     ELSE
       DO JGL=1,ILEN
         IF (IXPTLAT(JGL)  <=  ILSTPTLAT(JGL)) THEN
-          ZLAT1 = (ZXPTLAT(JGL)-_ONE_)/ZDIVID(JGL)
+          ZLAT1 = (ZXPTLAT(JGL)-1.0_JPRB)/ZDIVID(JGL)
           IF (ZLAT1 < ZLAT) THEN
             ZLAT   = ZLAT1
             INXLAT = JGL
@@ -212,9 +204,7 @@ DO JB=1,NPRGPEW
   ENDDO
 ENDDO
 
-
 ! Exchange local partitioning info to produce global view
-!
 
 IF( NPROC > 1 )THEN
   ITAG = MTAGPART
@@ -236,7 +226,7 @@ IF( NPROC > 1 )THEN
     CALL SET2PE(ISEND,JA,MYSETEW,0,0)
     IF(ISEND /= MYPROC) THEN
       CALL MPL_SEND(ICOMBUF(1:ILSEND),KDEST=NPRCIDS(ISEND),KTAG=ITAG, &
-       &   CDSTRING='SUSTAONL:')
+       & CDSTRING='SUSTAONL:')  
     ENDIF
   ENDDO
 
@@ -245,7 +235,7 @@ IF( NPROC > 1 )THEN
     CALL SET2PE(IRECV,JA,MYSETEW,0,0)
     IF(IRECV /= MYPROC) THEN
       CALL MPL_RECV(ICOMBUF(1:ILEN),KSOURCE=NPRCIDS(IRECV),KTAG=ITAG, &
-       & KOUNT=ILRECV,CDSTRING='SUSTAONL:')
+       & KOUNT=ILRECV,CDSTRING='SUSTAONL:')  
       IGL1 = D%NFRSTLAT(JA)
       IGL2 = D%NLSTLAT(JA)
       IPOS = 0
@@ -281,11 +271,11 @@ DO JA=1,NPRGPNS
       DO JL=D%NSTA(IGL,JB),D%NSTA(IGL,JB)+D%NONL(IGL,JB)-1
         IF( ICHK(JL,JGL) /= 1 )THEN
           WRITE(NOUT,'(" SUSTAONL : seta=",i4," setb=",i4,&
-           &" row=",I4," sta=",I4," INVALID GRID POINT")')&
-           &JA,JB,JGL,JL
+           & " row=",I4," sta=",I4," INVALID GRID POINT")')&
+           & JA,JB,JGL,JL  
           WRITE(0,'(" SUSTAONL : seta=",i4," setb=",i4,&
-           &" ROW=",I4," sta=",I4," INVALID GRID POINT")')&
-           &JA,JB,JGL,JL
+           & " ROW=",I4," sta=",I4," INVALID GRID POINT")')&
+           & JA,JB,JGL,JL  
           LLABORT = .TRUE.
         ENDIF
         ICHK(JL,JGL) = 2
@@ -297,7 +287,7 @@ DO JGL=1,R%NDGL
   DO JL=1,G%NLOEN(JGL)
     IF( ICHK(JL,JGL) /= 2 )THEN
       WRITE(NOUT,'(" SUSTAONL : row=",i4," sta=",i4,&
-       &" GRID POINT NOT ASSIGNED")') JGL,JL
+       & " GRID POINT NOT ASSIGNED")') JGL,JL  
       LLABORT = .TRUE.
     ENDIF
   ENDDO
@@ -306,7 +296,6 @@ IF( LLABORT )THEN
   WRITE(NOUT,'(" SUSTAONL : inconsistent partitioning")')
   CALL ABORT_TRANS(' SUSTAONL: inconsistent partitioning')
 ENDIF
-
 
 IF (LLP1) THEN
   WRITE(UNIT=NOUT,FMT='('' OUTPUT FROM ROUTINE SUSTAONL '')')
@@ -323,9 +312,9 @@ IF (LLP1) THEN
     DO JGL=IGL1,IGL2
       IGL=IGLOFF+JGL-IGL1
       WRITE(UNIT=NOUT,FMT='(" SETA=",I3," LAT=",I3," NSTA=",&
-       &32(1X,I3))') JA,JGL,(D%NSTA(IGL,JB),JB=1,IPROCB)
+       & 32(1X,I3))') JA,JGL,(D%NSTA(IGL,JB),JB=1,IPROCB)  
       WRITE(UNIT=NOUT,FMT='(" SETA=",I3," LAT=",I3," D%NONL=",&
-       &32(1X,I3))') JA,JGL,(D%NONL(IGL,JB),JB=1,IPROCB)
+       & 32(1X,I3))') JA,JGL,(D%NONL(IGL,JB),JB=1,IPROCB)  
       WRITE(UNIT=NOUT,FMT='('' '')')
     ENDDO
     WRITE(UNIT=NOUT,FMT='('' '')')
@@ -333,6 +322,7 @@ IF (LLP1) THEN
   WRITE(UNIT=NOUT,FMT='('' '')')
   WRITE(UNIT=NOUT,FMT='('' '')')
 ENDIF
+IF (LHOOK) CALL DR_HOOK('SUESTAONL_MOD:SUESTAONL',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 

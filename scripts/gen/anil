@@ -1,7 +1,6 @@
 :
-#anil                 version:  20010405
-set  -euxv
-
+#anil                 version:  20030303
+set -euxv
 #=======================================================================
 #
 #     Script anil
@@ -49,6 +48,7 @@ if [[ $CLASS != e4 ]] ; then
       $MARS_DIRECTIVES
       class=$CLASS,
       expver=$EXPVER,
+      stream=$STREAM,
       type=forecast,
       repres=sh,
       levtype=pt,
@@ -76,10 +76,14 @@ fi
 # Type = analysis
 #========================================================================
 
-hour_inc=$(( PERIOD_4D - PERIOD ))
+window_end_4d=$((WINDOW_LENGTH_4D - WINDOW_OFFSET_4D))
+hour_inc=0
+while [[ $((hour_inc-PERIOD)) -ge $((window_end_4d-PERIOD_4D)) ]] ; do
+    hour_inc=$((hour_inc-PERIOD))
+done
 
-while [[ $hour_inc -ge 0 ]] ; do
-  an_cycle=$( newdate $BASETIME -$hour_inc )
+while [[ $hour_inc -lt $window_end_4d ]] ; do
+  an_cycle=$( newdate $BASETIME $hour_inc )
   an_date=$( substring $an_cycle 1 8 )
   an_time=$( substring $an_cycle 9 10 )
 
@@ -91,6 +95,7 @@ while [[ $hour_inc -ge 0 ]] ; do
       $MARS_DIRECTIVES
       class=$CLASS,
       expver=$EXPVER,
+      stream=$STREAM,
       type=analysis,
       repres=sh,
       levtype=pt,
@@ -112,7 +117,7 @@ while [[ $hour_inc -ge 0 ]] ; do
       param=3/54/129/131/132/133${o3}
 EOF
 
-  hour_inc=$(( hour_inc - PERIOD ))
+  hour_inc=$(( hour_inc + PERIOD ))
 done
 
 #========================================================================

@@ -38,7 +38,7 @@ SUBROUTINE IOREWIND(KFILETYP,KUNIT,CDUNIT)
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMIOD   , ONLY : LBUFERIO ,NOUT     ,NFILETYP,lnewcmaio, lnewbufrio
 
@@ -47,13 +47,13 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KFILETYP
-INTEGER_M :: KUNIT
+INTEGER(KIND=JPIM) :: KFILETYP
+INTEGER(KIND=JPIM) :: KUNIT
 
 CHARACTER*(*)CDUNIT
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IRET
+INTEGER(KIND=JPIM) :: IRET
 
 !*
 !-----------------------------------------------------------------------

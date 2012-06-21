@@ -1,7 +1,6 @@
 MODULE YOMPINB
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -14,11 +13,10 @@ SAVE
 ! RPINBUF(NLENPINB)    : buffer
 ! NSTAPINB(5+2*NVMODM) : start adresses for packets within buffer
 
-REAL_B,ALLOCATABLE:: RPINBUF(:)
-INTEGER_M,ALLOCATABLE:: NSTAPINB(:)
+REAL(KIND=JPRB),ALLOCATABLE:: RPINBUF(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NSTAPINB(:)
 
 !      containing pointers
-
 
 !     ------------------------------------------------------------------
 END MODULE YOMPINB

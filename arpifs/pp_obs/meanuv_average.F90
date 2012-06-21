@@ -1,15 +1,15 @@
 SUBROUTINE MEANUV_AVERAGE(KDLEN,KLEN,KDCOUNT,KLEV,PUV,PW,PXPP)
 
 !**** *MEANUV_AVERAGE*   Calculate weighted mean for U and V
-!
+
 !  N. Bormann     19/02/2001    ECMWF
-!
+
 !     PURPOSE
 !     -------
-!
+
 !     Calculates weighted mean for U and V for a whole set of
 !     given U & V profiles and the weights to be used.
-!
+
 !**   INTERFACE
 !     ---------
 !     *CALL* *MEANUV_AVERAGE(KDLEN,KLEN,KDCOUNT,KLEV,PUV,PW,PXPP)*
@@ -19,43 +19,49 @@ SUBROUTINE MEANUV_AVERAGE(KDLEN,KLEN,KDCOUNT,KLEV,PUV,PW,PXPP)
 !           KLEV  = Number of levels data is given on
 !           PUV   = U and V on given levels
 !           PXPP  = Result of laywer averaging (output)
-!
+
 !     MEANUV_AVERAGE is called from HOP, HOPTL
-!
+
 !**   METHOD
 !     ------
 !     Weighted average over given levels.
-!
+
 !**   EXTERNALS
 !     --------- 
-!
+
 !**   MODIFICATIONS
 !     -------------
 !     Niels Bormann   2001/02/19: Original
 !----------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT none
 
 ! Arguments
-INTEGER_M, INTENT(IN) :: KDLEN, KLEN       ! 1st dimension, number of obs
-INTEGER_M, INTENT(IN) :: KLEV              ! Number of levels
-INTEGER_M, INTENT(IN) :: KDCOUNT           ! Data per observations
-REAL_B, DIMENSION(KDLEN,KLEV,2), INTENT(IN) :: PUV   ! U and V on given levels
-REAL_B, DIMENSION(KDLEN,KLEV), INTENT(IN)   :: PW    ! Weights for levels
-REAL_B, DIMENSION(KDLEN,KDCOUNT,2), INTENT(OUT)   :: PXPP  ! Averaged values
+INTEGER(KIND=JPIM)               :: KDLEN ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN ! 1st dimension, number of obs
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDCOUNT ! Data per observations
+INTEGER(KIND=JPIM)               :: KLEV ! Argument NOT used
+REAL(KIND=JPRB)                  :: PUV(KDLEN,KLEV,2) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PW(KDLEN,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXPP(KDLEN,KDCOUNT,2) ! Averaged values
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
 
 ! Local variables
 
 !=============================================================
 
-IF(KDCOUNT.GT.1)&
-   &CALL ABOR1('MEANUV_AVERAGE: MULTISPECTRAL WINDS NOT YET IMPLEMENTED')
+IF (LHOOK) CALL DR_HOOK('MEANUV_AVERAGE',0,ZHOOK_HANDLE)
+IF(KDCOUNT > 1)&
+ & CALL ABOR1('MEANUV_AVERAGE: MULTISPECTRAL WINDS NOT YET IMPLEMENTED')  
 
 PXPP(1:KLEN,1,1) = SUM(PW(1:KLEN,:) * PUV(1:KLEN,:,1), DIM=2)
 PXPP(1:KLEN,1,2) = SUM(PW(1:KLEN,:) * PUV(1:KLEN,:,2), DIM=2)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('MEANUV_AVERAGE',1,ZHOOK_HANDLE)
 END SUBROUTINE
 

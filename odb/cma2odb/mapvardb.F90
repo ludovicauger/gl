@@ -1,5 +1,6 @@
 SUBROUTINE mapvardb(kviews, cdname, ksize)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE yomdb
 USE odbutil, only : ODB_getnames
 USE odbmp, only : ODBMP_myproc
@@ -8,11 +9,13 @@ INTERFACE
 #include "getactivedb.h"
 #include "mapdb.h"
 END INTERFACE
-INTEGER_M, intent(in) :: kviews, ksize(kviews)
+INTEGER(KIND=JPIM), intent(in) :: kviews, ksize(kviews)
 character(len=*), intent(in) :: cdname(kviews)
-INTEGER_M :: j, jloop, iret, ihandle, ilen
+INTEGER(KIND=JPIM) :: j, jloop, iret, ihandle, ilen
 character(len=128), allocatable :: clvar(:)
-logical LLDBG
+logical :: LLDBG
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MAPVARDB',0,ZHOOK_HANDLE)
 ihandle = getactivedb()
 
 LLDBG = L_debug
@@ -37,5 +40,6 @@ do jloop=1,kviews
   deallocate(clvar)
 enddo
 L_debug = LLDBG
+IF (LHOOK) CALL DR_HOOK('MAPVARDB',1,ZHOOK_HANDLE)
 
 END SUBROUTINE mapvardb

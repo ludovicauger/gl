@@ -8,13 +8,12 @@ MODULE YOMTNEWT
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
-
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
 SAVE
 
-LOGICAL LIDMODEL
+LOGICAL :: LIDMODEL
 
 END MODULE YOMTNEWT

@@ -53,7 +53,7 @@ SUBROUTINE DEBUGBEN(KBUFI,PBUFI,&
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE COMBUFR  , ONLY : NPBFLI   ,NPSUP    ,NPSEC0   ,NPSEC1   ,&
             &NPSEC2   ,NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM   ,&
@@ -82,7 +82,7 @@ CHARACTER*(*)CDVALS (NPCVALS)
 
 !-----------------------------------------------------------------------
 
-REAL_B ::&
+REAL(KIND=JPRB) ::&
 !    1 PVALUES(NPVALS )  ,   PBUFI  (NPBFLI)    ,    ZBUFO  (JPBFLI)
 !    2,ZDATA  (JPDREP )
 !    3,ZTDLST (JPELEM )  ,   ZTDEXP (JPELEM)
@@ -102,7 +102,7 @@ REAL_B ::&
 
 !-----------------------------------------------------------------------
 
-INTEGER_M ::&
+INTEGER(KIND=JPIM) ::&
 !    1 KBUFI  (NPBFLI)   ,   IBUFO  (JPBFLI)    ,    IDATA (JPDREP)
  &KBUFI  (NPBFLI)   ,   IBUFO  (NPBFLI)    ,    IDATA (NPDREP)&
 
@@ -125,7 +125,7 @@ INTEGER_M ::&
  &,IPDREPA(     1)   ,   IDIM1A (     1)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IBDEUNT, IDIM1, IERR, IFILETYP, ILENIN, ILENO,&
+INTEGER(KIND=JPIM) :: IBDEUNT, IDIM1, IERR, IFILETYP, ILENIN, ILENO,&
              &ILENOUT, IORQTYP, IPASS, IPDREP, IPELEM, &
              &ITDEXL, ITDLEN, IUNIT, IUNITS, JWRI, KBP, &
              &KVAL, KVAR
@@ -137,7 +137,7 @@ LOGICAL :: LLDEBUG, LLPRIN
 CHARACTER*8 :: CLFILEN
 
 !     LOCAL REAL SCALARS
-REAL_B :: PCONF, PDD, PFF, PTARG
+REAL(KIND=JPRB) :: PCONF, PDD, PFF, PTARG
 
 
 

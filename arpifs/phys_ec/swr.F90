@@ -1,9 +1,9 @@
 SUBROUTINE SWR &
- &( KIDIA , KFDIA , KLON , KLEV  , KNU &
- &, PALBD , PCG   , PCLD , POMEGA, PSEC , PTAU &
- &, PCGAZ , PPIZAZ, PRAY1, PRAY2 , PREFZ, PRJ  , PRK , PRMUE &
- &, PTAUAZ, PTRA1 , PTRA2, PTRCLD &
- &)
+ & ( KIDIA , KFDIA , KLON , KLEV  , KNU,&
+ & PALBD , PCG   , PCLD , POMEGA, PSEC , PTAU,&
+ & PCGAZ , PPIZAZ, PRAY1, PRAY2 , PREFZ, PRJ  , PRK , PRMUE,&
+ & PTAUAZ, PTRA1 , PTRA2, PTRCLD &
+ & )  
 
 !**** *SWR* - CONTINUUM SCATTERING COMPUTATIONS
 
@@ -51,99 +51,95 @@ SUBROUTINE SWR &
 !        Ph. DANDIN Meteo-France 05-96 : Effect of cloud layer
 !        JJMorcrette 990128 : sunshine duration
 !        JJMorcrette 001218 : 6 spectral intervals
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOERAD   , ONLY : NOVLP    ,NSW
 USE YOECLD   , ONLY : REPSEC
 USE YOEOVLP  , ONLY : RA1OVLP
 
-
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KLEV
-INTEGER_M :: KLON
-INTEGER_M :: KNU
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNU 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBD(KLON,NSW) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCG(KLON,NSW,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLD(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POMEGA(KLON,NSW,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSEC(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAU(KLON,NSW,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCGAZ(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PPIZAZ(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRAY1(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRAY2(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PREFZ(KLON,2,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRJ(KLON,6,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRK(KLON,6,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRMUE(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAUAZ(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTRA1(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTRA2(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTRCLD(KLON) 
 !     ------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS
 !              ---------
 
-REAL_B :: PALBD(KLON,NSW)      , PCG(KLON,NSW,KLEV)&
-  &,  PCLD(KLON,KLEV)&
-  &,  POMEGA(KLON,NSW,KLEV)&
-  &,  PSEC(KLON)           , PTAU(KLON,NSW,KLEV)
-
-REAL_B :: PRAY1(KLON,KLEV+1)   , PRAY2(KLON,KLEV+1)&
-  &,  PREFZ(KLON,2,KLEV+1) , PRJ(KLON,6,KLEV+1)&
-  &,  PRK(KLON,6,KLEV+1)   , PRMUE(KLON,KLEV+1)&
-  &,  PCGAZ(KLON,KLEV)     , PPIZAZ(KLON,KLEV)&
-  &,  PTAUAZ(KLON,KLEV)&
-  &,  PTRA1(KLON,KLEV+1)   , PTRA2(KLON,KLEV+1)&
-  &,  PTRCLD(KLON)
-
 !     ------------------------------------------------------------------
 
-!*       0.2   LOCAL ARRAYS
 !              ------------
 
-REAL_B :: ZC1I(KLON,KLEV+1)    , ZCLEQ(KLON,KLEV)&
-  &,  ZCLEAR(KLON)         , ZCLOUD(KLON) &
-  &,  ZGG(KLON)            , ZREF(KLON)&
-  &,  ZRE1(KLON)           , ZRE2(KLON)&
-  &,  ZRMUZ(KLON)          , ZRNEB(KLON)&
-  &,  ZR21(KLON)           , ZR22(KLON)&
-  &,  ZR23(KLON)           , ZSS1(KLON)&
-  &,  ZTO1(KLON)           , ZTR(KLON,2,KLEV+1)&
-  &,  ZTR1(KLON)           , ZTR2(KLON)&
-  &,  ZW(KLON)
+REAL(KIND=JPRB) :: ZC1I(KLON,KLEV+1)    , ZCLEQ(KLON,KLEV)&
+ & ,  ZCLEAR(KLON)         , ZCLOUD(KLON) &
+ & ,  ZGG(KLON)            , ZREF(KLON)&
+ & ,  ZRE1(KLON)           , ZRE2(KLON)&
+ & ,  ZRMUZ(KLON)          , ZRNEB(KLON)&
+ & ,  ZR21(KLON)           , ZR22(KLON)&
+ & ,  ZR23(KLON)           , ZSS1(KLON)&
+ & ,  ZTO1(KLON)           , ZTR(KLON,2,KLEV+1)&
+ & ,  ZTR1(KLON)           , ZTR2(KLON)&
+ & ,  ZW(KLON)  
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IKL, IKLP1, JA, JAJ, JK, JKM1, JL, INU1
+INTEGER(KIND=JPIM) :: IKL, IKLP1, JA, JAJ, JK, JKM1, JL, INU1
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZBMU0, ZBMU1, ZCORAE, ZCORCD, ZDEN, ZDEN1,&
-          &ZFACOA, ZFACOC, ZGAP, ZMU1, ZMUE, ZRE11, &
-          &ZTO, ZWW, ZALPHA1, ZCHKAE, ZCHKCD
+REAL(KIND=JPRB) :: ZBMU0, ZBMU1, ZCORAE, ZCORCD, ZDEN, ZDEN1,&
+ & ZFACOA, ZFACOC, ZGAP, ZMU1, ZMUE, ZRE11, &
+ & ZTO, ZWW, ZALPHA1, ZCHKAE, ZCHKCD  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
+#include "swde.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*         1.    INITIALIZATION
 !                --------------
 
-
+IF (LHOOK) CALL DR_HOOK('SWR',0,ZHOOK_HANDLE)
 DO JK = 1 , KLEV+1
   DO JA = 1 , 6
     DO JL = KIDIA,KFDIA
-      PRJ(JL,JA,JK) = _ZERO_
-      PRK(JL,JA,JK) = _ZERO_
+      PRJ(JL,JA,JK) = 0.0_JPRB
+      PRK(JL,JA,JK) = 0.0_JPRB
     ENDDO
   ENDDO
 ENDDO
-
 
 !     ------------------------------------------------------------------
 
 !*         2.    TOTAL EFFECTIVE CLOUDINESS ABOVE A GIVEN LEVEL
 !                ----------------------------------------------
 
-
 DO JL = KIDIA,KFDIA
-  ZR23(JL) = _ZERO_
-  ZC1I(JL,KLEV+1) = _ZERO_
-  ZCLEAR(JL) = _ONE_
-  ZCLOUD(JL) = _ZERO_
+  ZR23(JL) = 0.0_JPRB
+  ZC1I(JL,KLEV+1) = 0.0_JPRB
+  ZCLEAR(JL) = 1.0_JPRB
+  ZCLOUD(JL) = 0.0_JPRB
 ENDDO
 
 JK = 1
@@ -151,8 +147,8 @@ IKL = KLEV+1 - JK
 IKLP1 = IKL + 1
 ZALPHA1=RA1OVLP( IKL )
 DO JL = KIDIA,KFDIA
-  ZFACOA = _ONE_ - PPIZAZ(JL,IKL)*PCGAZ(JL,IKL)*PCGAZ(JL,IKL)
-  ZFACOC = _ONE_ - POMEGA(JL,KNU,IKL) * PCG(JL,KNU,IKL)* PCG(JL,KNU,IKL)
+  ZFACOA = 1.0_JPRB - PPIZAZ(JL,IKL)*PCGAZ(JL,IKL)*PCGAZ(JL,IKL)
+  ZFACOC = 1.0_JPRB - POMEGA(JL,KNU,IKL) * PCG(JL,KNU,IKL)* PCG(JL,KNU,IKL)
   ZCORAE = ZFACOA * PTAUAZ(JL,IKL) * PSEC(JL)
   ZCORCD = ZFACOC * PTAU(JL,KNU,IKL) * PSEC(JL)
   
@@ -161,16 +157,16 @@ DO JL = KIDIA,KFDIA
   ZR21(JL) = EXP( - ZCHKAE )
   ZR22(JL) = EXP( - ZCHKCD )
   
-  ZSS1(JL) = PCLD(JL,IKL)*(_ONE_-ZR21(JL)*ZR22(JL))&
-   &+ (_ONE_-PCLD(JL,IKL))*(_ONE_-ZR21(JL))
+  ZSS1(JL) = PCLD(JL,IKL)*(1.0_JPRB-ZR21(JL)*ZR22(JL))&
+   & + (1.0_JPRB-PCLD(JL,IKL))*(1.0_JPRB-ZR21(JL))  
   ZCLEQ(JL,IKL) = ZSS1(JL)
 
   IF (NOVLP == 1) THEN
 !* maximum-random      
     ZCLEAR(JL) = ZCLEAR(JL)&
-     &*(_ONE_-MAX(ZSS1(JL),ZCLOUD(JL)))&
-     &/(_ONE_-MIN(ZCLOUD(JL),_ONE_-REPSEC))
-    ZC1I(JL,IKL) = _ONE_ - ZCLEAR(JL)
+     & *(1.0_JPRB-MAX(ZSS1(JL),ZCLOUD(JL)))&
+     & /(1.0_JPRB-MIN(ZCLOUD(JL),1.0_JPRB-REPSEC))  
+    ZC1I(JL,IKL) = 1.0_JPRB - ZCLEAR(JL)
     ZCLOUD(JL) = ZSS1(JL)
   ELSEIF (NOVLP == 2) THEN
 !* maximum
@@ -178,16 +174,16 @@ DO JL = KIDIA,KFDIA
     ZC1I(JL,IKL) = ZCLOUD(JL)
   ELSEIF (NOVLP == 3) THEN
 !* random
-    ZCLEAR(JL) = ZCLEAR(JL)*(_ONE_ - ZSS1(JL))
-    ZCLOUD(JL) = _ONE_ - ZCLEAR(JL)
+    ZCLEAR(JL) = ZCLEAR(JL)*(1.0_JPRB - ZSS1(JL))
+    ZCLOUD(JL) = 1.0_JPRB - ZCLEAR(JL)
     ZC1I(JL,IKL) = ZCLOUD(JL)
   ELSEIF (NOVLP == 4) THEN
 !* Hogan & Illingworth, 2001  
     ZCLEAR(JL)=ZCLEAR(JL)*( &
-      & ZALPHA1*(_ONE_-MAX(ZSS1(JL),ZCLOUD(JL))) &
-      &        /(_ONE_-MIN(ZCLOUD(JL),_ONE_-REPSEC)) &
-      & +(_ONE_-ZALPHA1)*(_ONE_-ZSS1(JL)) )
-    ZC1I(JL,IKL) = _ONE_ - ZCLEAR(JL) 
+     & ZALPHA1*(1.0_JPRB-MAX(ZSS1(JL),ZCLOUD(JL))) &
+     & /(1.0_JPRB-MIN(ZCLOUD(JL),1.0_JPRB-REPSEC)) &
+     & +(1.0_JPRB-ZALPHA1)*(1.0_JPRB-ZSS1(JL)) )  
+    ZC1I(JL,IKL) = 1.0_JPRB - ZCLEAR(JL) 
     ZCLOUD(JL) = ZSS1(JL)
   ENDIF
 ENDDO
@@ -197,8 +193,8 @@ DO JK = 2 , KLEV
   IKLP1 = IKL + 1
   ZALPHA1=RA1OVLP( IKL )
   DO JL = KIDIA,KFDIA
-    ZFACOA = _ONE_ - PPIZAZ(JL,IKL)*PCGAZ(JL,IKL)*PCGAZ(JL,IKL)
-    ZFACOC = _ONE_ - POMEGA(JL,KNU,IKL) * PCG(JL,KNU,IKL)* PCG(JL,KNU,IKL)
+    ZFACOA = 1.0_JPRB - PPIZAZ(JL,IKL)*PCGAZ(JL,IKL)*PCGAZ(JL,IKL)
+    ZFACOC = 1.0_JPRB - POMEGA(JL,KNU,IKL) * PCG(JL,KNU,IKL)* PCG(JL,KNU,IKL)
     ZCORAE = ZFACOA * PTAUAZ(JL,IKL) * PSEC(JL)
     ZCORCD = ZFACOC * PTAU(JL,KNU,IKL) * PSEC(JL)
 !    ZR21(JL) = EXP(-ZCORAE   )
@@ -209,16 +205,16 @@ DO JK = 2 , KLEV
     ZR21(JL) = EXP( - ZCHKAE )
     ZR22(JL) = EXP( - ZCHKCD )
   
-    ZSS1(JL) = PCLD(JL,IKL)*(_ONE_-ZR21(JL)*ZR22(JL))&
-     &+ (_ONE_-PCLD(JL,IKL))*(_ONE_-ZR21(JL))
+    ZSS1(JL) = PCLD(JL,IKL)*(1.0_JPRB-ZR21(JL)*ZR22(JL))&
+     & + (1.0_JPRB-PCLD(JL,IKL))*(1.0_JPRB-ZR21(JL))  
     ZCLEQ(JL,IKL) = ZSS1(JL)
 
     IF (NOVLP == 1) THEN
 !* maximum-random      
       ZCLEAR(JL) = ZCLEAR(JL)&
-       &*(_ONE_-MAX(ZSS1(JL),ZCLOUD(JL)))&
-       &/(_ONE_-MIN(ZCLOUD(JL),_ONE_-REPSEC))
-      ZC1I(JL,IKL) = _ONE_ - ZCLEAR(JL)
+       & *(1.0_JPRB-MAX(ZSS1(JL),ZCLOUD(JL)))&
+       & /(1.0_JPRB-MIN(ZCLOUD(JL),1.0_JPRB-REPSEC))  
+      ZC1I(JL,IKL) = 1.0_JPRB - ZCLEAR(JL)
       ZCLOUD(JL) = ZSS1(JL)
     ELSEIF (NOVLP == 2) THEN
 !* maximum
@@ -226,16 +222,16 @@ DO JK = 2 , KLEV
       ZC1I(JL,IKL) = ZCLOUD(JL)
     ELSEIF (NOVLP == 3) THEN
 !* random
-      ZCLEAR(JL) = ZCLEAR(JL)*(_ONE_ - ZSS1(JL))
-      ZCLOUD(JL) = _ONE_ - ZCLEAR(JL)
+      ZCLEAR(JL) = ZCLEAR(JL)*(1.0_JPRB - ZSS1(JL))
+      ZCLOUD(JL) = 1.0_JPRB - ZCLEAR(JL)
       ZC1I(JL,IKL) = ZCLOUD(JL)
     ELSEIF (NOVLP == 4) THEN
 !* Hogan & Illingworth, 2001  
       ZCLEAR(JL)=ZCLEAR(JL)*( &
-        & ZALPHA1*(_ONE_-MAX(ZSS1(JL),ZCLOUD(JL))) &
-        &        /(_ONE_-MIN(ZCLOUD(JL),_ONE_-REPSEC)) &
-        & +(_ONE_-ZALPHA1)*(_ONE_-ZSS1(JL)) )
-      ZC1I(JL,IKL) = _ONE_ - ZCLEAR(JL) 
+       & ZALPHA1*(1.0_JPRB-MAX(ZSS1(JL),ZCLOUD(JL))) &
+       & /(1.0_JPRB-MIN(ZCLOUD(JL),1.0_JPRB-REPSEC)) &
+       & +(1.0_JPRB-ZALPHA1)*(1.0_JPRB-ZSS1(JL)) )  
+      ZC1I(JL,IKL) = 1.0_JPRB - ZCLEAR(JL) 
       ZCLOUD(JL) = ZSS1(JL)
     ENDIF
   ENDDO
@@ -246,73 +242,66 @@ ENDDO
 !*         3.    REFLECTIVITY/TRANSMISSIVITY FOR PURE SCATTERING
 !                -----------------------------------------------
 
-
 DO JL = KIDIA,KFDIA
-  PRAY1(JL,KLEV+1) = _ZERO_
-  PRAY2(JL,KLEV+1) = _ZERO_
+  PRAY1(JL,KLEV+1) = 0.0_JPRB
+  PRAY2(JL,KLEV+1) = 0.0_JPRB
   PREFZ(JL,2,1) = PALBD(JL,KNU)
   PREFZ(JL,1,1) = PALBD(JL,KNU)
-  PTRA1(JL,KLEV+1) = _ONE_
-  PTRA2(JL,KLEV+1) = _ONE_
+  PTRA1(JL,KLEV+1) = 1.0_JPRB
+  PTRA2(JL,KLEV+1) = 1.0_JPRB
 ENDDO
 
 DO JK = 2 , KLEV+1
   JKM1 = JK-1
   DO JL = KIDIA,KFDIA
     ZRNEB(JL)= PCLD(JL,JKM1)
-    ZRE1(JL)=_ZERO_
-    ZTR1(JL)=_ZERO_
-    ZRE2(JL)=_ZERO_
-    ZTR2(JL)=_ZERO_
-
+    ZRE1(JL)=0.0_JPRB
+    ZTR1(JL)=0.0_JPRB
+    ZRE2(JL)=0.0_JPRB
+    ZTR2(JL)=0.0_JPRB
 
 !     ------------------------------------------------------------------
 
 !*         3.1  EQUIVALENT ZENITH ANGLE
 !               -----------------------
 
-
-    ZMUE = (_ONE_-ZC1I(JL,JK)) * PSEC(JL)+ ZC1I(JL,JK) * 1.66_JPRB
-    PRMUE(JL,JK) = _ONE_/ZMUE
-
+    ZMUE = (1.0_JPRB-ZC1I(JL,JK)) * PSEC(JL)+ ZC1I(JL,JK) * 1.66_JPRB
+    PRMUE(JL,JK) = 1.0_JPRB/ZMUE
 
 !     ------------------------------------------------------------------
 
 !*         3.2  REFLECT./TRANSMISSIVITY DUE TO RAYLEIGH AND AEROSOLS
 !               ----------------------------------------------------
 
-
     ZGAP = PCGAZ(JL,JKM1)
-    ZBMU0 = _HALF_ - 0.75_JPRB * ZGAP / ZMUE
+    ZBMU0 = 0.5_JPRB - 0.75_JPRB * ZGAP / ZMUE
     ZWW = PPIZAZ(JL,JKM1)
     ZTO = PTAUAZ(JL,JKM1)
-    ZDEN = _ONE_ + (_ONE_ - ZWW + ZBMU0 * ZWW) * ZTO * ZMUE &
-     &+ (1-ZWW) * (_ONE_ - ZWW +_TWO_*ZBMU0*ZWW)*ZTO*ZTO*ZMUE*ZMUE
+    ZDEN = 1.0_JPRB + (1.0_JPRB - ZWW + ZBMU0 * ZWW) * ZTO * ZMUE &
+     & + (1-ZWW) * (1.0_JPRB - ZWW +2.0_JPRB*ZBMU0*ZWW)*ZTO*ZTO*ZMUE*ZMUE  
     PRAY1(JL,JKM1) = ZBMU0 * ZWW * ZTO * ZMUE / ZDEN
-    PTRA1(JL,JKM1) = _ONE_ / ZDEN
+    PTRA1(JL,JKM1) = 1.0_JPRB / ZDEN
 
-    ZMU1 = _HALF_
-    ZBMU1 = _HALF_ - 0.75_JPRB * ZGAP * ZMU1
-    ZDEN1= _ONE_ + (_ONE_ - ZWW + ZBMU1 * ZWW) * ZTO / ZMU1 &
-     &+ (1-ZWW) * (_ONE_ - ZWW +_TWO_*ZBMU1*ZWW)*ZTO*ZTO/ZMU1/ZMU1
+    ZMU1 = 0.5_JPRB
+    ZBMU1 = 0.5_JPRB - 0.75_JPRB * ZGAP * ZMU1
+    ZDEN1= 1.0_JPRB + (1.0_JPRB - ZWW + ZBMU1 * ZWW) * ZTO / ZMU1 &
+     & + (1-ZWW) * (1.0_JPRB - ZWW +2.0_JPRB*ZBMU1*ZWW)*ZTO*ZTO/ZMU1/ZMU1  
     PRAY2(JL,JKM1) = ZBMU1 * ZWW * ZTO / ZMU1 / ZDEN1
-    PTRA2(JL,JKM1) = _ONE_ / ZDEN1
-
+    PTRA2(JL,JKM1) = 1.0_JPRB / ZDEN1
 
 !     ------------------------------------------------------------------
 
 !*         3.3  EFFECT OF CLOUD LAYER
 !               ---------------------
 
-
     ZW(JL) = POMEGA(JL,KNU,JKM1)
     ZTO1(JL) = PTAU(JL,KNU,JKM1)/ZW(JL)+ PTAUAZ(JL,JKM1)/PPIZAZ(JL,JKM1)
     ZR21(JL) = PTAU(JL,KNU,JKM1) + PTAUAZ(JL,JKM1)
     ZR22(JL) = PTAU(JL,KNU,JKM1) / ZR21(JL)
     ZGG(JL) = ZR22(JL) * PCG(JL,KNU,JKM1)&
-     &+ (_ONE_ - ZR22(JL)) * PCGAZ(JL,JKM1)
-    IF (ZW(JL) == _ONE_ .AND. PPIZAZ(JL,JKM1) == _ONE_) THEN
-      ZW(JL)=_ONE_
+     & + (1.0_JPRB - ZR22(JL)) * PCGAZ(JL,JKM1)  
+    IF (ZW(JL) == 1.0_JPRB .AND. PPIZAZ(JL,JKM1) == 1.0_JPRB) THEN
+      ZW(JL)=1.0_JPRB
     ELSE
       ZW(JL) = ZR21(JL) / ZTO1(JL)
     ENDIF
@@ -320,54 +309,52 @@ DO JK = 2 , KLEV+1
     ZRMUZ(JL) = PRMUE(JL,JK)
   ENDDO
 
-  CALL SWDE ( KIDIA, KFDIA , KLON &
-   &, ZGG  , ZREF  , ZRMUZ , ZTO1 , ZW &
-   &, ZRE1 , ZRE2  , ZTR1  , ZTR2      )
+  CALL SWDE ( KIDIA, KFDIA , KLON,&
+   & ZGG  , ZREF  , ZRMUZ , ZTO1 , ZW,&
+   & ZRE1 , ZRE2  , ZTR1  , ZTR2      )  
 
   DO JL = KIDIA,KFDIA
 
-    PREFZ(JL,1,JK) = (_ONE_-ZRNEB(JL)) * (PRAY1(JL,JKM1)&
-     &+ PREFZ(JL,1,JKM1) * PTRA1(JL,JKM1)&
-     &* PTRA2(JL,JKM1)&
-     &/ (_ONE_-PRAY2(JL,JKM1)*PREFZ(JL,1,JKM1)))&
-     &+ ZRNEB(JL) * ZRE2(JL)
+    PREFZ(JL,1,JK) = (1.0_JPRB-ZRNEB(JL)) * (PRAY1(JL,JKM1)&
+     & + PREFZ(JL,1,JKM1) * PTRA1(JL,JKM1)&
+     & * PTRA2(JL,JKM1)&
+     & / (1.0_JPRB-PRAY2(JL,JKM1)*PREFZ(JL,1,JKM1)))&
+     & + ZRNEB(JL) * ZRE2(JL)  
 
     ZTR(JL,1,JKM1) = ZRNEB(JL) * ZTR2(JL) + (PTRA1(JL,JKM1)&
-     &/ (_ONE_-PRAY2(JL,JKM1)*PREFZ(JL,1,JKM1)))&
-     &* (_ONE_-ZRNEB(JL))
+     & / (1.0_JPRB-PRAY2(JL,JKM1)*PREFZ(JL,1,JKM1)))&
+     & * (1.0_JPRB-ZRNEB(JL))  
 
-    PREFZ(JL,2,JK) = (_ONE_-ZRNEB(JL)) * (PRAY1(JL,JKM1)&
-     &+ PREFZ(JL,2,JKM1) * PTRA1(JL,JKM1)&
-     &* PTRA2(JL,JKM1) )&
-     &+ ZRNEB(JL) * ZRE1(JL)
+    PREFZ(JL,2,JK) = (1.0_JPRB-ZRNEB(JL)) * (PRAY1(JL,JKM1)&
+     & + PREFZ(JL,2,JKM1) * PTRA1(JL,JKM1)&
+     & * PTRA2(JL,JKM1) )&
+     & + ZRNEB(JL) * ZRE1(JL)  
 
-    ZTR(JL,2,JKM1) = ZRNEB(JL) * ZTR1(JL)+ PTRA1(JL,JKM1) * (_ONE_-ZRNEB(JL))
+    ZTR(JL,2,JKM1) = ZRNEB(JL) * ZTR1(JL)+ PTRA1(JL,JKM1) * (1.0_JPRB-ZRNEB(JL))
 
   ENDDO
 ENDDO
 DO JL = KIDIA,KFDIA
-  ZMUE = (_ONE_-ZC1I(JL,1))*PSEC(JL)+ZC1I(JL,1)*1.66_JPRB
-  PRMUE(JL,1)=_ONE_/ZMUE
-  PTRCLD(JL)=_ONE_-ZC1I(JL,1)
+  ZMUE = (1.0_JPRB-ZC1I(JL,1))*PSEC(JL)+ZC1I(JL,1)*1.66_JPRB
+  PRMUE(JL,1)=1.0_JPRB/ZMUE
+  PTRCLD(JL)=1.0_JPRB-ZC1I(JL,1)
 ENDDO
-
 
 !     ------------------------------------------------------------------
 
 !*         3.5    REFLECT./TRANSMISSIVITY BETWEEN SURFACE AND LEVEL
 !                 -------------------------------------------------
 
-
 IF (NSW <= 4) THEN
   INU1=1
-ELSE IF (NSW == 6) THEN
+ELSEIF (NSW == 6) THEN
   INU1=3
-END IF    
+ENDIF    
 
 IF (KNU <= INU1) THEN
   JAJ = 2
   DO JL = KIDIA,KFDIA
-    PRJ(JL,JAJ,KLEV+1) = _ONE_
+    PRJ(JL,JAJ,KLEV+1) = 1.0_JPRB
     PRK(JL,JAJ,KLEV+1) = PREFZ(JL, 1,KLEV+1)
   ENDDO
 
@@ -385,7 +372,7 @@ ELSE
 
   DO JAJ = 1 , 2
     DO JL = KIDIA,KFDIA
-      PRJ(JL,JAJ,KLEV+1) = _ONE_
+      PRJ(JL,JAJ,KLEV+1) = 1.0_JPRB
       PRK(JL,JAJ,KLEV+1) = PREFZ(JL,JAJ,KLEV+1)
     ENDDO
 
@@ -404,5 +391,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SWR',1,ZHOOK_HANDLE)
 END SUBROUTINE SWR

@@ -1,15 +1,15 @@
 SUBROUTINE SUJBTEST(KPRT)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSMAX    ,NSPEC2   ,NS3D     ,NS2D
 USE YOMJG    , ONLY : LSUBBG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,&
-            &SPT      ,SPQ      ,SPO3         ,SPSP
+ & SPT      ,SPQ      ,SPO3         ,SPSP  
 USE YOMLAP   , ONLY : NASM0
-USE YOMCVA   , ONLY : VAZX     ,VAZG
+USE YOMCVA   , ONLY : YVAZX     ,YVAZG
 USE RANDOM_NUMBERS
 
 #ifdef DOC
@@ -44,34 +44,40 @@ USE RANDOM_NUMBERS
 !     96-11-14 F.Bouttier : write original
 !     97-12-15 E.Holm     : ozone included
 !     02-09-30 M.FIsher   : RANDOM_NUMBERS
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 !        Arguments
-INTEGER_M, INTENT(IN) :: KPRT
-REAL_B :: ZRAND(NSPEC2)
-REAL_B ::  ZX3(NFLSUR,NSPEC2,NS3D), ZX2(NSPEC2,NS2D)
-REAL_B :: ZFX3(NFLSUR,NSPEC2,NS3D),ZFX2(NSPEC2,NS2D)
-REAL_B ::  ZY3(NFLSUR,NSPEC2,NS3D), ZY2(NSPEC2,NS2D)
-REAL_B :: ZFY3(NFLSUR,NSPEC2,NS3D),ZFY2(NSPEC2,NS2D)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPRT 
+REAL(KIND=JPRB) :: ZRAND(NSPEC2)
+REAL(KIND=JPRB) ::  ZX3(NFLSUR,NSPEC2,NS3D), ZX2(NSPEC2,NS2D)
+REAL(KIND=JPRB) :: ZFX3(NFLSUR,NSPEC2,NS3D),ZFX2(NSPEC2,NS2D)
+REAL(KIND=JPRB) ::  ZY3(NFLSUR,NSPEC2,NS3D), ZY2(NSPEC2,NS2D)
+REAL(KIND=JPRB) :: ZFY3(NFLSUR,NSPEC2,NS3D),ZFY2(NSPEC2,NS2D)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JL, JXY
+INTEGER(KIND=JPIM) :: JL, JXY
 
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLSUBBG
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZS1, ZS1D, ZS1O3, ZS1P, ZS1Q, ZS1T, ZS1V,&
-          &ZS2, ZS2D, ZS2O3, ZS2P, ZS2Q, ZS2T, ZS2V, &
-          &ZS3D, ZSM
+REAL(KIND=JPRB) :: ZS1, ZS1D, ZS1O3, ZS1P, ZS1Q, ZS1T, ZS1V,&
+ & ZS2, ZS2D, ZS2O3, ZS2P, ZS2Q, ZS2T, ZS2V, &
+ & ZS3D, ZSM  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "cvar2.intfb.h"
+#include "cvar2ad.intfb.h"
+#include "cvar2in.intfb.h"
+#include "cvar2inad.intfb.h"
 
 !     -----------------------------------------------------------------
 
 !        1. Preliminary checks
 
+IF (LHOOK) CALL DR_HOOK('SUJBTEST',0,ZHOOK_HANDLE)
 WRITE(NULOUT,*) 'SUJBTEST - Testing Jb components'
 CALL ABOR1('SUJBTEST cannot do message passing')
 LLSUBBG=LSUBBG
@@ -82,36 +88,35 @@ LSUBBG=.FALSE.
 LOOPXY : DO JXY=1,2
   DO JL=1,NFLEVG
     CALL UNIFORM_DISTRIBUTION (ZRAND)
-    SPVOR(JL,:) = _ONE_-_TWO_*ZRAND(:)
-    SPVOR(JL,NASM0(0)) = _ZERO_
+    SPVOR(JL,:) = 1.0_JPRB-2.0_JPRB*ZRAND(:)
+    SPVOR(JL,NASM0(0)) = 0.0_JPRB
     CALL UNIFORM_DISTRIBUTION (ZRAND)
-    SPDIV(JL,:) = _ONE_-_TWO_*ZRAND(:)
-    SPDIV(JL,NASM0(0)) = _ZERO_
+    SPDIV(JL,:) = 1.0_JPRB-2.0_JPRB*ZRAND(:)
+    SPDIV(JL,NASM0(0)) = 0.0_JPRB
     CALL UNIFORM_DISTRIBUTION (ZRAND)
-    SPT  (JL,:) = _ONE_-_TWO_*ZRAND(:)
+    SPT  (JL,:) = 1.0_JPRB-2.0_JPRB*ZRAND(:)
     CALL UNIFORM_DISTRIBUTION (ZRAND)
-    SPQ  (JL,:) = _ONE_-_TWO_*ZRAND(:)
+    SPQ  (JL,:) = 1.0_JPRB-2.0_JPRB*ZRAND(:)
     CALL UNIFORM_DISTRIBUTION (ZRAND)
-    SPO3 (JL,:) = _ONE_-_TWO_*ZRAND(:)
+    SPO3 (JL,:) = 1.0_JPRB-2.0_JPRB*ZRAND(:)
   ENDDO
 
   CALL UNIFORM_DISTRIBUTION (ZRAND)
-  SPSP(:) = _ONE_-_TWO_*ZRAND(:)
-  SPA3(:,2:2*NSMAX+2:2,:)=_ZERO_
-  SPSP(2:2*NSMAX+2:2)=_ZERO_
+  SPSP(:) = 1.0_JPRB-2.0_JPRB*ZRAND(:)
+  SPA3(:,2:2*NSMAX+2:2,:)=0.0_JPRB
+  SPSP(2:2*NSMAX+2:2)=0.0_JPRB
   IF (JXY==1) THEN
     ZX3(:,:,:)=SPA3(:,:,:)
     ZX2(:,:)  =SPA2(:,:)
     WRITE(NULOUT,*) ' Norm of perturbation X :',&
-     &SUM(ZX3(:,:,:)*ZX3(:,:,:))+SUM(ZX2(:,1)*ZX2(:,1))
+     & SUM(ZX3(:,:,:)*ZX3(:,:,:))+SUM(ZX2(:,1)*ZX2(:,1))  
   ELSE
     ZY3(:,:,:)=SPA3(:,:,:)
     ZY2(:,:)  =SPA2(:,:)
     WRITE(NULOUT,*) ' Norm of perturbation Y :',&
-     &SUM(ZY3(:,:,:)*ZY3(:,:,:))+SUM(ZY2(:,1)*ZY2(:,1))
+     & SUM(ZY3(:,:,:)*ZY3(:,:,:))+SUM(ZY2(:,1)*ZY2(:,1))  
   ENDIF
 ENDDO LOOPXY
-
 
 !        3. Test of the adjoint between CVAR2IN/CVAR2INAD
 
@@ -120,23 +125,23 @@ SPA3(:,:,:)=ZX3(:,:,:)
 SPA2(:,:)  =ZX2(:,:)
 !FB       this tests jgnr only
 !FB       call stepo('0AA00XAG0')
-CALL CVAR2IN(VAZX)
+CALL CVAR2IN(YVAZX)
 ZFX3(:,:,:)=SPA3(:,:,:)
 ZFX2(:,:)  =SPA2(:,:)
 SPA3(:,:,:)=ZY3(:,:,:)
 SPA2(:,:)  =ZY2(:,:)
 !FB      this tests jgnrad only
 !FB      call stepoad('0AA00XAG0')
-CALL CVAR2INAD(VAZG)
+CALL CVAR2INAD(YVAZG)
 ZFY3(:,:,:)=SPA3(:,:,:)
 ZFY2(:,:)  =SPA2(:,:)
 ZS1=SUM(ZFX3(:,:,:)*ZY3(:,:,:))+SUM(ZFX2(:,1)*ZY2(:,1))
 ZS2=SUM(ZX3(:,:,:)*ZFY3(:,:,:))+SUM(ZX2(:,1)*ZFY2(:,1))
 WRITE(NULOUT,*) ' < CVAR2IN.X , Y >   = ',ZS1
 WRITE(NULOUT,*) ' < X , CVAR2INAD Y > = ',ZS2
-ZSM=ABS((ZS1+ZS2)/_TWO_)
+ZSM=ABS((ZS1+ZS2)/2.0_JPRB)
 IF (ZSM >TINY(ZSM)) WRITE(NULOUT,*) ' Relative error =',&
-  &ABS(ZS2-ZS1)/ZSM/EPSILON(ZSM),' times the real epsilon'
+ & ABS(ZS2-ZS1)/ZSM/EPSILON(ZSM),' times the real epsilon'  
 !          this details the scalar product per variable (useful if univariate)
 ZS1V =SUM(ZFX3(:,:,1)*ZY3(:,:,1))
 ZS2V =SUM(ZX3(:,:,1)*ZFY3(:,:,1))
@@ -161,21 +166,19 @@ IF (KPRT>=1) THEN
   WRITE(NULOUT,*) '     SP components : ',ZS1P ,ZS2P
 ENDIF
 
-
 !         4. Test of the inverse between CVAR2/CVAR2IN
 !            (Hopeless with non-uniform background errors or 
 !             with T,ps->P transform !)
-
 
 WRITE(NULOUT,*) ' '
 WRITE(NULOUT,*) '    Testing inverse between CVAR2/CVAR2IN'
 SPA3(:,:,:)=ZX3(:,:,:)
 SPA2(:,:)  =ZX2(:,:)
 !FB      This tests cvaru3 only
-!FB      CALL CVARU3(VAZX)
-!FB      CALL CVARU3I(VAZX)
-CALL CVAR2(VAZX)
-CALL CVAR2IN(VAZX)
+!FB      CALL CVARU3(YVAZX)
+!FB      CALL CVARU3I(YVAZX)
+CALL CVAR2(YVAZX)
+CALL CVAR2IN(YVAZX)
 ZFX3(:,:,:)=SPA3(:,:,:)-ZX3(:,:,:)
 ZFX2(:,:)  =SPA2(:,:)-ZX2(:,:)
 ZS3D=SUM(ZFX3(:,:,:)*ZFX3(:,:,:))
@@ -207,10 +210,10 @@ WRITE(NULOUT,*) ' '
 SPA3(:,:,:)=ZY3(:,:,:)
 SPA2(:,:)  =ZY2(:,:)
 !FB     This tests cvaru3 only
-!FB      CALL CVARU3I(VAZX)
-!FB      CALL CVARU3(VAZX)
-CALL CVAR2IN(VAZX)
-CALL CVAR2(VAZX)
+!FB      CALL CVARU3I(YVAZX)
+!FB      CALL CVARU3(YVAZX)
+CALL CVAR2IN(YVAZX)
+CALL CVAR2(YVAZX)
 ZFY3(:,:,:)=SPA3(:,:,:)-ZY3(:,:,:)
 ZFY2(:,:)  =SPA2(:,:)-ZY2(:,:)
 ZS3D=SUM(ZFY3(:,:,:)*ZFY3(:,:,:))
@@ -247,10 +250,10 @@ WRITE(NULOUT,*) '    Testing inverse between CVAR2AD/CVAR2INAD'
 SPA3(:,:,:)=ZX3(:,:,:)
 SPA2(:,:)  =ZX2(:,:)
 !FB      This tests cvaru3 only
-!FB      CALL CVARU3AD(VAZG)
-!FB      CALL CVARU3IAD(VAZG)
-CALL CVAR2AD(VAZG)
-CALL CVAR2INAD(VAZG)
+!FB      CALL CVARU3AD(YVAZG)
+!FB      CALL CVARU3IAD(YVAZG)
+CALL CVAR2AD(YVAZG)
+CALL CVAR2INAD(YVAZG)
 ZFX3(:,:,:)=SPA3(:,:,:)-ZX3(:,:,:)
 ZFX2(:,:)  =SPA2(:,:)-ZX2(:,:)
 ZS3D=SUM(ZFX3(:,:,:)*ZFX3(:,:,:))
@@ -282,10 +285,10 @@ WRITE(NULOUT,*) ' '
 SPA3(:,:,:)=ZY3(:,:,:)
 SPA2(:,:)  =ZY2(:,:)
 !FB      This tests cvaru3 only
-!FB      CALL CVARU3IAD(VAZG)
-!FB      CALL CVARU3AD(VAZG)
-CALL CVAR2INAD(VAZG)
-CALL CVAR2AD(VAZG)
+!FB      CALL CVARU3IAD(YVAZG)
+!FB      CALL CVARU3AD(YVAZG)
+CALL CVAR2INAD(YVAZG)
+CALL CVAR2AD(YVAZG)
 ZFY3(:,:,:)=SPA3(:,:,:)-ZY3(:,:,:)
 ZFY2(:,:)  =SPA2(:,:)-ZY2(:,:)
 ZS3D=SUM(ZFY3(:,:,:)*ZFY3(:,:,:))
@@ -313,11 +316,10 @@ IF (KPRT>=1) THEN
   WRITE(NULOUT,*) '   SP components : ',ZS1P ,ZS2P
 ENDIF
 
-
 LSUBBG=LLSUBBG
 !       Stop here because SPA3/2 may now be unsuitable for the subsequent job
 WRITE(NULOUT,*) 'End of testing, bye.'
 STOP
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUJBTEST',1,ZHOOK_HANDLE)
 END SUBROUTINE SUJBTEST

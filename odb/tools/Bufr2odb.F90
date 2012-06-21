@@ -1,5 +1,5 @@
        PROGRAM bufr2odb
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !
 !
 !**** *bufr2odb*
@@ -55,42 +55,42 @@
 
 
     character(len=10) :: dbase = 'ECMA'
-    INTEGER_M rc, h, npools, poolno, old_npools
-    REAL_B str_real8
+    INTEGER(KIND=JPIM) rc, h, npools, poolno, old_npools
+    REAL(KIND=JPRB) str_real8
 
 !   Local variable
 
 
-    INTEGER_M                 :: iret,ierr
-    INTEGER_M                 :: iword
-    INTEGER_M                 :: nbytpw
-    INTEGER_M                 :: i,j 
-    INTEGER_M                 :: n
-    INTEGER_M                 :: narg,iargc
-    INTEGER_M                 :: iunit
-    INTEGER_M                 :: idb_len
-    INTEGER_M                 :: pool_size,pool_no
-    INTEGER_M                 :: myproc,nproc,pid
-    INTEGER_M                 :: thinning
-    INTEGER_M                 :: total_pools
-    INTEGER_M                 :: pool_no_default
-    INTEGER_M                 :: excess_pools
-    INTEGER_M                 :: add_pool
+    INTEGER(KIND=JPIM)                 :: iret,ierr
+    INTEGER(KIND=JPIM)                 :: iword
+    INTEGER(KIND=JPIM)                 :: nbytpw
+    INTEGER(KIND=JPIM)                 :: i,j 
+    INTEGER(KIND=JPIM)                 :: n
+    INTEGER(KIND=JPIM)                 :: narg,iargc
+    INTEGER(KIND=JPIM)                 :: iunit
+    INTEGER(KIND=JPIM)                 :: idb_len
+    INTEGER(KIND=JPIM)                 :: pool_size,pool_no
+    INTEGER(KIND=JPIM)                 :: myproc,nproc,pid
+    INTEGER(KIND=JPIM)                 :: thinning
+    INTEGER(KIND=JPIM)                 :: total_pools
+    INTEGER(KIND=JPIM)                 :: pool_no_default
+    INTEGER(KIND=JPIM)                 :: excess_pools
+    INTEGER(KIND=JPIM)                 :: add_pool
 
-    INTEGER_M                 :: IBIGVAL1, ISPEEDUP, INEWKEY, IBIGVAL2
-    INTEGER_M                 :: IDUMMY1, IDUMMY2, IDUMMY3, IDUMMY4
+    INTEGER(KIND=JPIM)                 :: IBIGVAL1, ISPEEDUP, INEWKEY, IBIGVAL2
+    INTEGER(KIND=JPIM)                 :: IDUMMY1, IDUMMY2, IDUMMY3, IDUMMY4
 
     character(len=256), dimension(300) :: carg
     character(len=10)                 :: copen
     character(len=256)                :: file
     character(len=12)                 :: cdigit
    
-    INTEGER_M                 :: no_messages
+    INTEGER(KIND=JPIM)                 :: no_messages
     character(len=6)        :: no_mess
 
-    INTEGER_M, parameter      :: nmax_stype = 255
+    INTEGER(KIND=JPIM), parameter      :: nmax_stype = 255
     logical                   :: lstype(nmax_stype), LL_error
-    INTEGER_M                 :: istype, istype_prev
+    INTEGER(KIND=JPIM)                 :: istype, istype_prev
 
 !----------------------------------------------------------------------------------
 !   Initialize parallel processing

@@ -1,15 +1,15 @@
 SUBROUTINE CPG2LGAD(CDCONF,KNUMB,&
-     &KSTGLO,KSLB2,PGMV,PGMVS,&
-     &PGM,&
-     &PUT1,PVT1,PSPT1)
+ & KSTGLO,KSLB2,PGMV,PGMVS,&
+ & PGM,&
+ & PUT1,PVT1,PSPT1)  
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LTWOTL
 USE YOMDIM   , ONLY : NPROMA
 USE YOMCT2   , ONLY : NSTOP2
 USE YOMCT3   , ONLY : NSTEP
-USE YOMSC2   , ONLY : NFLDSLB2
 USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS,YT0,YT9
 
 #ifdef DOC
@@ -74,37 +74,39 @@ USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS,YT0,YT9
 !      Modified 00-03-06 by C.Temperton: Repairs following optimization
 !                                        of 3-D semi-Lagrangian adjoint.
 !      Modified 00-07-06 by G.Mozdzynski:take out ladinead for reproducibility
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 ! * ASSOCIATED WITH INPUT or INPUT-OUTPUT IN CPG2LAG:
-CHARACTER*1,INTENT(IN) ::  CDCONF
-INTEGER_M,INTENT(IN) ::  KNUMB
-INTEGER_M,INTENT(IN) ::  KSTGLO
-INTEGER_M,INTENT(IN) ::  KSLB2
-REAL_B,INTENT(INOUT)   :: PGMV(NPROMA,1,NDIMGMV)
-REAL_B,INTENT(INOUT)   :: PGMVS(NPROMA,NDIMGMVS)
-REAL_B,INTENT(IN) ::  PGM  (NPROMA)
-
+CHARACTER(LEN=1)                 :: CDCONF ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
+INTEGER(KIND=JPIM)               :: KSTGLO ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KSLB2 ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,1,NDIMGMV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT1(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT1(NPROMA) 
+REAL(KIND=JPRB)                  :: PSPT1(NPROMA) ! Argument NOT used
 ! * ASSOCIATED WITH OUTPUT IN CPG2LAG:
-REAL_B,INTENT(INOUT) ::  PUT1(NPROMA)
-REAL_B,INTENT(INOUT) ::  PVT1(NPROMA)
-REAL_B,INTENT(INOUT) ::  PSPT1(NPROMA)
-
 !------------------------------------------------------------------
 
-! * LOCAL:
-INTEGER_M :: IST, IEND, JROF
+INTEGER(KIND=JPIM) :: IST, IEND, JROF
 LOGICAL ::  LLLSTEP
-REAL_B :: ZDUMARR(1,1,1)
+REAL(KIND=JPRB) :: ZDUMARR(1,1,1)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "gptf1ad.intfb.h"
 
 !------------------------------------------------------------------
 
 !*       1.    PRELIMINARY COMPUTATIONS.
 !              -------------------------
 
+IF (LHOOK) CALL DR_HOOK('CPG2LGAD',0,ZHOOK_HANDLE)
 IST   = 1
 IEND  = KNUMB
 IF(NSTEP < NSTOP2-1) THEN
@@ -112,8 +114,6 @@ IF(NSTEP < NSTOP2-1) THEN
 ELSE
   LLLSTEP=.TRUE.
 ENDIF
-
-
 
 !*       2.   LAGGED PART OF GRIDPOINT COMPUTATIONS
 !             -------------------------------------
@@ -126,23 +126,21 @@ ENDDO
 
 IF(LTWOTL) THEN
   IF(LLLSTEP) THEN
-    PGMV(:,:,YT0%NDIM+1:) = _ZERO_
-    PGMVS(:,YT0%NDIMS+1:) = _ZERO_
+    PGMV(:,:,YT0%NDIM+1:) = 0.0_JPRB
+    PGMVS(:,YT0%NDIMS+1:) = 0.0_JPRB
   ENDIF
   DO JROF=IST,IEND
     PGMV(JROF,1,YT0%MU)=PGMV(JROF,1,YT0%MU)+PGMV(JROF,1,YT9%MU)
-    PGMV(JROF,1,YT9%MU)=_ZERO_
+    PGMV(JROF,1,YT9%MU)=0.0_JPRB
     PGMV(JROF,1,YT0%MV)=PGMV(JROF,1,YT0%MV)+PGMV(JROF,1,YT9%MV)
-    PGMV(JROF,1,YT9%MV)=_ZERO_
+    PGMV(JROF,1,YT9%MV)=0.0_JPRB
   ENDDO
 ELSE
   CALL GPTF1AD(IST,IEND,LLLSTEP,&
-   &PGMV,PGMVS,ZDUMARR,&
-   &'GPTF1AD')
+   & PGMV,PGMVS,ZDUMARR,&
+   & 'GPTF1AD')  
 ENDIF
 
-
-RETURN
+IF (LHOOK) CALL DR_HOOK('CPG2LGAD',1,ZHOOK_HANDLE)
 END SUBROUTINE CPG2LGAD
-
 

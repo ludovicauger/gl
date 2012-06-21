@@ -19,52 +19,55 @@ SUBROUTINE SUJBWAVGEN
 !       D.Dent    : 2000-09-01  Convert from MPE to MPL
 !       M.Fisher  : 2000-10-26  Distributed the matrices over PEs
 !       M.Fisher  : 2001-12-03  Omega-equation balance operator
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN,     ONLY : NULOUT
-USE YOMLAP,     ONLY : NASM0    ,MYMS     ,NSPINDXG ,NVALUE
+USE YOMLAP,     ONLY : NASM0    ,NSPINDXG 
 USE YOMDIMO,    ONLY : NOBTOVG
 USE YOMDIM,     ONLY : NFLEVL   ,NFLSUR   ,NSMAX    ,NSPEC2,&
-                       &NSPEC2G  ,NFLEVG   ,NS3D,&
-                       &NS2D     ,NUMP     ,NPROMA
+ & NSPEC2G  ,NFLEVG   ,NS3D,&
+ & NS2D     ,NPROMA  
 USE YOMGEM,     ONLY : NGPTOT
 USE YOMSP,      ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV,&
-                       &SPT      ,SPQ      ,SPO3     ,SPSP,&
-                       &SP7A3   ,SP7A2    ,SP7VOR   ,SP7T
+ & SPT      ,&
+ & SP7A3   ,SP7A2    ,SP7VOR   ,SP7T  
 USE YOMJG,      ONLY : BFACT1   ,BFACT2   ,FGSCNM    ,FCEIMN ,NOFCEF   ,&
-                     & FCEMN, L_JBVCOORD  ,LJB_OMEGA_BALANCE, &
-                     & LJB_NONLINEAR_BALANCE
+ & FCEMN, L_JBVCOORD  ,LJB_OMEGA_BALANCE, &
+ & LJB_NONLINEAR_BALANCE  
 USE YOMCVA,     ONLY : NVA3D    ,NVA2D    ,NVATOVV
-USE YOMCT0,     ONLY : NPROC    ,NPRTRW
+USE YOMCT0,     ONLY : NPROC    
 USE YOMMPI   , ONLY : MREALT
 USE YOMVAR   , ONLY : LTOVSCV
 USE YOMFCEB  , ONLY : NFCEBVO  ,NFCEBQ   ,NFCEBTU  ,NFCEBD   ,NFCEBO3  ,&
-                    & NFCEBSPU ,FCEBUF   ,BLTOP
+ & NFCEBSPU ,FCEBUF   ,BLTOP  
 USE YOMWAVELET, ONLY : CINFCDF  ,CINREF, N_FCDIFFS, N_DIFFS_PER_REF, &
-                       &N_WAVELET_SCALES, WAVELET_FILTERS,&
-                       &VCORVO, VCORD, VCORTPS, VCORQ, VCORO3,&
-                       &LJBWFDMEM, WAVELET_VCOR_STRUCT
+ & N_WAVELET_SCALES, WAVELET_FILTERS,&
+ & VCORVO, VCORD, VCORTPS, VCORQ, VCORO3,&
+ & LJBWFDMEM, WAVELET_VCOR_STRUCT  
 USE MPL_MODULE
 USE YOMGSTATS, ONLY : LSYNCSTATS
 USE YOM_YGFL , ONLY : YO3
 
 IMPLICIT NONE
 
-INTEGER_M ::      j, jfie, jlev, inm, jn, jm, jscale, ifl, inf3d ,&
-             &    ipct, jkglo, istc, iendc, i_nrefs
-REAL_B ::         zndiffs, zpole, zfilt
-REAL_B ::         zzp(NFLSUR,NSPEC2),ZGSPA3(NFLEVG,NSPEC2G,NS3D),&
-             & ZGSPA2(NSPEC2G,NS2D),ZSPA3(NFLSUR,NSPEC2,NS3D), &
-             & ZSPA2(NSPEC2,NS2D),ZSPAVG3(NFLSUR,NSPEC2,NS3D), &
-             & ZSPAVG2(NSPEC2,NS2D),ZFGSCNM(1+5*NFLEVG,0:NSMAX), &
-             & ZPSPEC(1+5*NFLEVG,0:NSMAX),ZFCE(NPROMA,NOFCEF), &
-             & ZDIV(NFLEVL,NSPEC2)
-REAL_B, ALLOCATABLE :: ZSP3MEM(:,:,:,:),ZSP2MEM(:,:,:),ZGTOVSCV(:,:) ,&
-                     & ZSP3REF(:,:,:,:),ZSP2REF(:,:,:)
-CHARACTER*16 clfile
+INTEGER(KIND=JPIM) ::      j, jfie, jlev, inm, jn, jm, jscale, ifl, inf3d ,&
+ & ipct, jkglo, istc, iendc, i_nrefs  
+REAL(KIND=JPRB) ::         zndiffs, zpole, zfilt
+REAL(KIND=JPRB) ::         zzp(NFLSUR,NSPEC2),ZGSPA3(NFLEVG,NSPEC2G,NS3D),&
+ & ZGSPA2(NSPEC2G,NS2D),ZSPA3(NFLSUR,NSPEC2,NS3D), &
+ & ZSPA2(NSPEC2,NS2D),ZSPAVG3(NFLSUR,NSPEC2,NS3D), &
+ & ZSPAVG2(NSPEC2,NS2D),ZFGSCNM(1+5*NFLEVG,0:NSMAX), &
+ & ZPSPEC(1+5*NFLEVG,0:NSMAX),ZFCE(NPROMA,NOFCEF), &
+ & ZDIV(NFLEVL,NSPEC2)  
+REAL(KIND=JPRB), ALLOCATABLE :: ZSP3MEM(:,:,:,:),ZSP2MEM(:,:,:),ZGTOVSCV(:,:) ,&
+ & ZSP3REF(:,:,:,:),ZSP2REF(:,:,:)  
+CHARACTER (LEN = 16) ::  clfile
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "readvec.h"
@@ -73,10 +76,25 @@ INTERFACE
 #include "sc2wrg.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
+#include "balomegatl.intfb.h"
+#include "balstat.intfb.h"
+#include "balverti.intfb.h"
+#include "gatherspa.intfb.h"
+#include "jbvcor_wavelet.intfb.h"
+#include "scalefe.intfb.h"
+#include "sqrtfe.intfb.h"
+#include "stepo.intfb.h"
+#include "sujbwavvc_sp.intfb.h"
+#include "sujbwavwri.intfb.h"
+#include "suprffce.intfb.h"
+#include "wavxform.intfb.h"
+
 9990 FORMAT (' ALLOCATED MEMORY FOR FORECAST DIFFERENCES',8(1X,I8))
 
 !       Allocate memory to store the vectors to save on I/O
 
+IF (LHOOK) CALL DR_HOOK('SUJBWAVGEN',0,ZHOOK_HANDLE)
 IF (LJBWFDMEM) THEN
   ALLOCATE (ZSP3MEM(NFLSUR,NSPEC2,NS3D,N_FCDIFFS))
   WRITE (NULOUT,9990) SIZE(ZSP3MEM),SHAPE(ZSP3MEM)
@@ -107,10 +125,10 @@ ENDIF
 
 WRITE (NULOUT,*) 'Calculate mean forecast difference'
 
-SPA3(:,:,:)    = _ZERO_
-SPA2(:,:)      = _ZERO_
-ZSPAVG3(:,:,:) = _ZERO_
-ZSPAVG2  (:,:) = _ZERO_
+SPA3(:,:,:)    = 0.0_JPRB
+SPA2(:,:)      = 0.0_JPRB
+ZSPAVG3(:,:,:) = 0.0_JPRB
+ZSPAVG2  (:,:) = 0.0_JPRB
 
 DO j=1,N_FCDIFFS
 
@@ -226,7 +244,7 @@ ENDDO
 
 !       Scale by 1/N_FCDIFFS and take the square root
 
-zndiffs=_ONE_/N_FCDIFFS
+zndiffs=1.0_JPRB/N_FCDIFFS
 CALL SCALEFE (zndiffs)
 CALL SQRTFE
 
@@ -234,7 +252,7 @@ CALL SQRTFE
 
 WRITE (NULOUT,*) 'Calculate Horizontal and Vertical Correlations'
 
-ZFGSCNM(:,:) = _ZERO_
+ZFGSCNM(:,:) = 0.0_JPRB
 
 DO j=1,N_FCDIFFS
 
@@ -301,8 +319,8 @@ DO j=1,N_FCDIFFS
         DO jm=-jn,jn
           inm=inm+1
           ZFGSCNM(ifl,jn) = ZFGSCNM(ifl,jn)&
-           &+ (_ONE_+REAL(MIN(1,ABS(jm)),JPRB) )&
-           &*(ZGSPA3(jlev,NSPINDXG(inm),jfie)**2)
+           & + (1.0_JPRB+REAL(MIN(1,ABS(jm)),JPRB) )&
+           & *(ZGSPA3(jlev,NSPINDXG(inm),jfie)**2)  
         ENDDO
       ENDDO
     ENDDO
@@ -317,8 +335,8 @@ DO j=1,N_FCDIFFS
       DO jm=-jn,jn
         inm=inm+1
         ZFGSCNM(ifl,jn) = ZFGSCNM(ifl,jn)&
-         &+ (_ONE_+REAL(MIN(1,ABS(jm)),JPRB) )&
-         &*(ZGSPA2(NSPINDXG(inm),jfie)**2)
+         & + (1.0_JPRB+REAL(MIN(1,ABS(jm)),JPRB) )&
+         & *(ZGSPA2(NSPINDXG(inm),jfie)**2)  
       ENDDO
     ENDDO
   ENDDO
@@ -338,14 +356,14 @@ DO j=1,N_FCDIFFS
       IF (JSCALE > N_WAVELET_SCALES) THEN
         zfilt = WAVELET_FILTERS(JN,N_WAVELET_SCALES)
       ELSEIF (JSCALE == 1) THEN
-        zfilt = _ONE_-WAVELET_FILTERS(JN,JSCALE)
+        zfilt = 1.0_JPRB-WAVELET_FILTERS(JN,JSCALE)
       ELSE
-        zfilt = (_ONE_-WAVELET_FILTERS(JN,JSCALE))&
-         &*WAVELET_FILTERS(JN,JSCALE-1)
+        zfilt = (1.0_JPRB-WAVELET_FILTERS(JN,JSCALE))&
+         & *WAVELET_FILTERS(JN,JSCALE-1)  
       ENDIF
       zpole = zpole + zfilt*REAL( 2*JN +1, JPRB)
     ENDDO
-    zpole = _ONE_/SQRT(zpole)
+    zpole = 1.0_JPRB/SQRT(zpole)
     SPA3(:,:,:) = SPA3(:,:,:) * zpole
     SPA2(:,:)   = SPA2(:,:)   * zpole
 
@@ -399,7 +417,7 @@ DO jlev=1,NFLEVG
   ZPSPEC(jlev+2*NFLEVG,:) = ZFGSCNM(jlev+2*NFLEVG,:) * FCEMN%TU(jlev)**2
   ZPSPEC(jlev+3*NFLEVG,:) = ZFGSCNM(jlev+3*NFLEVG,:) * FCEMN%Q (jlev)**2
   IF (YO3%LSP) &
-   & ZPSPEC(jlev+4*NFLEVG,:)= ZFGSCNM(jlev+4*NFLEVG,:)*FCEMN%O3(jlev)**2
+   & ZPSPEC(jlev+4*NFLEVG,:)= ZFGSCNM(jlev+4*NFLEVG,:)*FCEMN%O3(jlev)**2  
 ENDDO
 
 ZPSPEC(1+inf3d*NFLEVG,:) = ZFGSCNM(1+inf3d*NFLEVG,:) * FCEMN%PSU**2
@@ -460,7 +478,7 @@ ENDDO
 
 CALL SUJBWAVWRI (ZPSPEC)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUJBWAVGEN',1,ZHOOK_HANDLE)
 CONTAINS
 SUBROUTINE MERGE_VCOR (PVC)
 
@@ -473,11 +491,13 @@ USE YOMTAG,     ONLY : MTAGFCE
 
 TYPE (WAVELET_VCOR_STRUCT), INTENT(INOUT) :: PVC
 
-REAL_B :: ZMSG(1+PVC%NLEVS*(PVC%NLEVS+1))
-INTEGER_M :: J, JPROC, ITAG, IL, INY, INX, JI, JJ
+REAL(KIND=JPRB) :: ZMSG(1+PVC%NLEVS*(PVC%NLEVS+1))
+INTEGER(KIND=JPIM) :: J, JPROC, ITAG, IL, INY, INX, JI, JJ
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !        Loop over all matrices.
 
+IF (LHOOK) CALL DR_HOOK('MERGE_VCOR',0,ZHOOK_HANDLE)
 DO J=1,PVC%NPTOTG
   IF (PVC%LPELIST(J,MYPROC)) THEN
     IF (PVC%MASTERPE(J)/=MYPROC) THEN
@@ -491,7 +511,7 @@ DO J=1,PVC%NPTOTG
       ENDDO
       ZMSG(1+PVC%NLEVS*(PVC%NLEVS+1)) = PVC%NSAMPS(PVC%INDEXG2L(J))
       CALL MPL_SEND (ZMSG(:),KDEST=NPRCIDS(PVC%MASTERPE(J)), &
-             &       KTAG=ITAG, CDSTRING='SUJBWAVGEN:')
+       & KTAG=ITAG, CDSTRING='SUJBWAVGEN:')  
     ELSE
 
 !        Recieve contributions and update the matrix.
@@ -499,7 +519,7 @@ DO J=1,PVC%NPTOTG
       DO JPROC=1,NPROC
         IF (JPROC/=MYPROC .AND. PVC%LPELIST(J,JPROC)) THEN
           CALL MPL_RECV (ZMSG(:),KSOURCE=NPRCIDS(JPROC), KTAG=ITAG, &
-                 &       CDSTRING='SUJBWAVGEN:')
+           & CDSTRING='SUJBWAVGEN:')  
           IL = PVC%INDEXG2L(J)
           INX = PVC%NSAMPS(IL)
           INY = NINT(ZMSG(1+PVC%NLEVS*(PVC%NLEVS+1)))
@@ -507,20 +527,20 @@ DO J=1,PVC%NPTOTG
           DO JJ=1,PVC%NLEVS
             DO JI=1,PVC%NLEVS
               PVC%MATS (JI,JJ,IL) = &
-               &  ( REAL(INX,JPRB)*PVC%MATS (JI,JJ,IL)       &
-               &   +REAL(INY,JPRB)*ZMSG(JI+(JJ-1)*PVC%NLEVS) &
-               &  ) / REAL(INX+INY,JPRB)                     &
+               & ( REAL(INX,JPRB)*PVC%MATS (JI,JJ,IL)       &
+               & +REAL(INY,JPRB)*ZMSG(JI+(JJ-1)*PVC%NLEVS) &
+               & ) / REAL(INX+INY,JPRB)                     &
                & + (REAL(INX*INY,JPRB)/REAL((INX+INY)*(INX+INY),JPRB)) &
-               &  *(PVC%SAMPAV(JI,IL) - ZMSG(JI+PVC%NLEVS*PVC%NLEVS)) &
-               &  *(PVC%SAMPAV(JJ,IL) - ZMSG(JJ+PVC%NLEVS*PVC%NLEVS))
+               & *(PVC%SAMPAV(JI,IL) - ZMSG(JI+PVC%NLEVS*PVC%NLEVS)) &
+               & *(PVC%SAMPAV(JJ,IL) - ZMSG(JJ+PVC%NLEVS*PVC%NLEVS))  
             ENDDO
           ENDDO
 
           DO JJ=1,PVC%NLEVS
             PVC%SAMPAV(JJ,IL) = &
-              & ( REAL(INX,JPRB)*PVC%SAMPAV(JJ,IL)             &
-              &  +REAL(INY,JPRB)*ZMSG(JJ+PVC%NLEVS*PVC%NLEVS)  &
-              & ) / REAL(INX+INY,JPRB)
+             & ( REAL(INX,JPRB)*PVC%SAMPAV(JJ,IL)             &
+             & +REAL(INY,JPRB)*ZMSG(JJ+PVC%NLEVS*PVC%NLEVS)  &
+             & ) / REAL(INX+INY,JPRB)  
           ENDDO
 
           PVC%NSAMPS(IL) = INX + INY
@@ -530,54 +550,56 @@ DO J=1,PVC%NPTOTG
   ENDIF
 ENDDO
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('MERGE_VCOR',1,ZHOOK_HANDLE)
 END SUBROUTINE MERGE_VCOR
 
-SUBROUTINE EIGENDECOMPOSE_VCOR (PVC)
+SUBROUTINE EIGENDECOMPOSE_VCOR (YD_PVC)
 
 !           Calculate the eigendecomposition of the covariance matrices.
 !           Only the master PE for each matrix does this.
 
 USE YOMMP,      ONLY : MYPROC, NPRCIDS
 
-TYPE (WAVELET_VCOR_STRUCT), INTENT(INOUT) :: PVC
+TYPE (WAVELET_VCOR_STRUCT), INTENT(INOUT) :: YD_PVC
 
-INTEGER_M :: JMAT, JJ, JG
+INTEGER(KIND=JPIM) :: JMAT, JJ, JG
 
-REAL_B :: ZMAT(PVC%NLEVS,PVC%NLEVS),ZMODES(PVC%NLEVS,PVC%NLEVS),&
-         &ZEVALS(PVC%NLEVS)
+REAL(KIND=JPRB) :: ZMAT(YD_PVC%NLEVS,YD_PVC%NLEVS),ZMODES(YD_PVC%NLEVS,YD_PVC%NLEVS),&
+ & ZEVALS(YD_PVC%NLEVS)  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-DO JG=1,PVC%NPTOTG
-  IF (PVC%MASTERPE(JG)==MYPROC) THEN
-    JMAT=PVC%INDEXG2L(JG)
+IF (LHOOK) CALL DR_HOOK('EIGENDECOMPOSE_VCOR',0,ZHOOK_HANDLE)
+DO JG=1,YD_PVC%NPTOTG
+  IF (YD_PVC%MASTERPE(JG)==MYPROC) THEN
+    JMAT=YD_PVC%INDEXG2L(JG)
 
-    IF (PVC%NSAMPS(JMAT)<PVC%NLEVS) THEN
+    IF (YD_PVC%NSAMPS(JMAT)<YD_PVC%NLEVS) THEN
       WRITE (NULOUT,*) 'SAMPLE SIZE TOO SMALL. SINGULAR COVARIANCE MATRIX'
       WRITE (NULOUT,*) 'GLOBAL MATRIX NUMBER=',JG, &
-                     & 'SAMPLE SIZE=',PVC%NSAMPS(JMAT)
+       & 'SAMPLE SIZE=',YD_PVC%NSAMPS(JMAT)  
       CALL ABOR1 ('SAMPLE SIZE TOO SMALL. SINGULAR COVARIANCE MATRIX')
     ENDIF
 
-    ZMAT(:,:) = PVC%MATS(:,:,JMAT)
-    CALL EIGENMD(ZMAT,ZMODES,ZEVALS,PVC%NLEVS)
+    ZMAT(:,:) = YD_PVC%MATS(:,:,JMAT)
+    CALL EIGENMD(ZMAT,ZMODES,ZEVALS,YD_PVC%NLEVS)
 
     IF (MINVAL(ZEVALS(:)) <= 0.0_JPRB) THEN
       WRITE (NULOUT,*) 'COVAR. MATRIX NOT POSITIVE DEFINITE'
       WRITE (NULOUT,*) 'SCALE=',JSCALE,' GLOBAL MATRIX NUMBER=',JG, &
-                     & ' SAMPLE SIZE=',PVC%NSAMPS(JMAT), &
-                     & ' EIGENVALUES=',ZEVALS(:)
-      DO JJ=1,PVC%NLEVS
-        WRITE (NULOUT,*) PVC%MATS(JJ,:,JMAT)
+       & ' SAMPLE SIZE=',YD_PVC%NSAMPS(JMAT), &
+       & ' EIGENVALUES=',ZEVALS(:)  
+      DO JJ=1,YD_PVC%NLEVS
+        WRITE (NULOUT,*) YD_PVC%MATS(JJ,:,JMAT)
       ENDDO
       CALL ABOR1 ('COVARIANCE MATRIX NOT POSITIVE DEFINITE')
     ENDIF
 
-    PVC%MATS(:,:,JMAT)=ZMODES(:,:)
-    PVC%EVALS(:,JMAT) =ZEVALS(:)
+    YD_PVC%MATS(:,:,JMAT)=ZMODES(:,:)
+    YD_PVC%EVALS(:,JMAT) =ZEVALS(:)
   ENDIF
 ENDDO
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('EIGENDECOMPOSE_VCOR',1,ZHOOK_HANDLE)
 
 END SUBROUTINE EIGENDECOMPOSE_VCOR
 

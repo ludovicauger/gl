@@ -6,7 +6,8 @@ SUBROUTINE CALICEDM
 !****    Auteurs :      P. MOLL et F. TAILLEFER    16/11/92
 !****--------------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSEFRE   ,NSPEC2   ,NSPEC2G
 USE YOMCT0   , ONLY : LELAM    ,NPRTRW
@@ -15,7 +16,7 @@ USE YOMLUN   , ONLY : NULOUT   ,NULASS
 USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,NBSETLEV
 USE YOMOP    , ONLY : NASPIO
 USE YOMMPG   , ONLY : NPOSSP
-USE QACTEX   , ONLY : LAEUVT   ,LAEHUM
+USE QACTEX   , ONLY : LAEUVT   
 USE QASSET   , ONLY : ESIG
 USE QAGPSF   , ONLY : RSGHUM   ,RSGPHI
 
@@ -59,21 +60,25 @@ USE QAGPSF   , ONLY : RSGHUM   ,RSGPHI
 
 IMPLICIT NONE
 
+CHARACTER (LEN = 8) ::  CLTYP(2*NFLEVG)
+INTEGER(KIND=JPIM) :: ILEV(2*NFLEVG)
+REAL(KIND=JPRB) :: ZCH1(NGPTOT,NFLEVG), ZCH2(NGPTOT,NFLEVG), ZECH(NSPEC2)
+REAL(KIND=JPRB) :: ZICH1(NFLSUR,NSPEC2), ZICH2(NFLSUR,NSPEC2)
+REAL(KIND=JPRB) :: ZSPECG(NSPEC2G,2*NFLEVG), ZDATA(NSEFRE)
 
-CHARACTER *8 CLTYP(2*NFLEVG)
-INTEGER_M :: ILEV(2*NFLEVG)
-REAL_B :: ZCH1(NGPTOT,NFLEVG), ZCH2(NGPTOT,NFLEVG), ZECH(NSPEC2)
-REAL_B :: ZICH1(NFLSUR,NSPEC2), ZICH2(NFLSUR,NSPEC2)
-REAL_B :: ZSPECG(NSPEC2G,2*NFLEVG), ZDATA(NSEFRE)
+INTEGER(KIND=JPIM) :: IND, INUML, IOPROC, IREP, JFLD, JLEV, JN, JPG, JSP, I_KBSOUT, IBSETV
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IND, INUML, IOPROC, IREP, JFLD, JLEV, JN, JPG, JSP, KBSOUT, IBSETV
-
+#include "diwrspe0.intfb.h"
+#include "reespe.intfb.h"
+#include "spreord.intfb.h"
+#include "suarpio.intfb.h"
 
 !**----------------------------------------------------------------------------
 !**   1.    Calcul de sigma PHI.
 !**         -------------------
 
+IF (LHOOK) CALL DR_HOOK('CALICEDM',0,ZHOOK_HANDLE)
 IF ( .NOT. LAEUVT ) THEN
   RSGPHI(:,:)=ESIG(1:NFLEVG,:)
 ENDIF
@@ -142,14 +147,14 @@ DO JLEV = 1 , NFLEVG
   ENDIF
 ENDDO
 
-KBSOUT=INUML
+I_KBSOUT=INUML
 
 !*    3.3.  Alimentation fichier apres reception des champs
 
 WRITE(NULOUT,'(/,'' --> alimentation par ecart-types''&
-                &,'' d erreur d analyse'')')
+ & ,'' d erreur d analyse'')')  
 
-DO JFLD = 1 , KBSOUT
+DO JFLD = 1 , I_KBSOUT
   IF (NASPIO(1,JFLD) == MYPROC) THEN
     IOPROC=NASPIO(1,JFLD)
     IBSETV=NBSETLEV(ILEV(JFLD))
@@ -160,5 +165,5 @@ DO JFLD = 1 , KBSOUT
 ENDDO
 
 !**----------------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CALICEDM',1,ZHOOK_HANDLE)
 END SUBROUTINE CALICEDM

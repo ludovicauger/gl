@@ -12,7 +12,6 @@ SUBROUTINE SUEDIM
 !        Explicit arguments :
 !        --------------------
 
-
 !        Implicit arguments :
 !        --------------------
 !           Common YEMDIM
@@ -22,7 +21,6 @@ SUBROUTINE SUEDIM
 
 !     Externals.
 !     ----------
-
 
 !     Reference.
 !     ----------
@@ -45,33 +43,34 @@ SUBROUTINE SUEDIM
 !        Ryad El Khatib  00-12-20: Remove erroneous prints after reading command line
 !    R. El Khatib : 01-12-06 Cleaning sm variables
 !     C.Moussy    : 03-10-06 Cleaning NG?D? variables after introduction gfl structure
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NDGLG     ,NDLON    ,NDGUXG    ,NDLUXG    ,&
-            &NFLEVG   ,NFTHER   ,NFPASS   ,NF3D     ,LUVDER   ,&
-            &NMSMAX   ,NSMAX    ,NSEFRE   ,NSAUX    ,LVOR     ,&
-            &LADER
+ & NFLEVG   ,NFTHER   ,NFPASS   ,NF3D     ,LUVDER   ,&
+ & NMSMAX   ,NSMAX    ,NSEFRE   ,NSAUX    ,LVOR     ,&
+ & LADER  
 USE PERDIM   , ONLY : JPN1SP
 USE YEMDIM   , ONLY : NS3DFD   ,NS2DFD   ,NS3DFI   ,NS2DFI   ,&
-            &NS3DYX   ,NS2DYX   ,NFTM     ,NDGLSUR  ,NSECPL   ,&
-            &NSECPLG  ,NBZONG   ,NBZONL   , NGALFU   ,NGALEF ,&
-            &NEDOM    ,LECOBI   ,NAS1B    , NAS1E
+ & NS3DYX   ,NS2DYX   ,NFTM     ,NDGLSUR  ,NSECPL   ,&
+ & NSECPLG  ,NBZONG   ,NBZONL   , NGALFU   ,NGALEF ,&
+ & NEDOM    ,LECOBI   ,NAS1B    , NAS1E  
 USE YOMCT0   , ONLY : LNHDYN   ,LFPART2
 USE YEMCT0   , ONLY : NBICOU   ,NBICOT   ,NBICOQ   ,NBICOP   ,&
-            &NBICPD   ,NBICVD   ,NECRIPL
+ & NBICPD   ,NBICVD   ,NECRIPL  
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
 USE YOMARG   , ONLY : NULIM    ,NARGS
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM) :: IAL1, IAL2, IDGLSUR, IDGSUR1, JA
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IAL1, IAL2, IDGLSUR, IDGSUR1, JA
-
+#include "abor1.intfb.h"
+#include "posnam.intfb.h"
 
 #include "nemdim.h"
 !     ------------------------------------------------------------------
@@ -79,9 +78,9 @@ INTEGER_M :: IAL1, IAL2, IDGLSUR, IDGSUR1, JA
 !*       1. SET DEFAULT VALUES AND MODIFY THEM.
 !           -----------------------------------
 
-
 !*       1.1 SET DEFAULT VALUES.
 
+IF (LHOOK) CALL DR_HOOK('SUEDIM',0,ZHOOK_HANDLE)
 IF (NARGS /= 0.OR.LFPART2) THEN
   NBZONL=NULIM(7)
   NBZONG=NULIM(8)
@@ -94,7 +93,6 @@ ENDIF
 NGALEF = 0
 ! Last +1 is for GFL variables that are all coupled as Q variable
 NGALFU = 1 + NFTHER + NFPASS + 1+1
-
 
 !*       1.2 READ NAMELIST.
 
@@ -123,7 +121,6 @@ ENDIF
 !*       2. Initialize dimensioning.
 !           ------------------------
 
-
 NS3DFD =NF3D+NSAUX
 NS2DFD =1
 NS3DFI =2*NF3D
@@ -139,7 +136,7 @@ NSECPL=NSEFRE/4
 NSECPLG=NSECPL
 
 IF((NBZONL /= 0).OR.(NBZONG /= 0).OR.(NDLUXG /= NDLON).OR.&
-  &(NDGUXG /= NDGLG)) THEN
+   & (NDGUXG /= NDGLG)) THEN  
   LECOBI=.TRUE.
 ELSE
   LECOBI=.FALSE.
@@ -151,7 +148,7 @@ ENDIF
 IF ( LECOBI ) THEN
 
   IF ( NBICOU == 1.OR. NBICOT == 1.OR. NBICOQ == 1 &
-   &.OR. NBICOP == 1.OR. NBICPD == 1.OR. NBICVD == 1 ) THEN
+     & .OR. NBICOP == 1.OR. NBICPD == 1.OR. NBICVD == 1 ) THEN  
     NGALEF = 1
   ENDIF
   IF ( NBICOU == 2 ) NGALEF = NGALEF + 1
@@ -164,7 +161,6 @@ IF ( LECOBI ) THEN
     IF ( NBICVD == 2 ) NGALEF = NGALEF + 1
   ENDIF
 
-
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -172,30 +168,28 @@ ENDIF
 !*       3. Check for aliasing
 !           ------------------
 
-
 IAL1=3*NSMAX+1-NDGLG
 IAL2=3*NMSMAX+1-NDLON
 IF(IAL1 > 0.OR.IAL2 > 0) THEN
   WRITE(UNIT=NULOUT,FMT='('' ******** ALIASING IN THE ''&
-   &,'' ALADIN ********** '')')
+   & ,'' ALADIN ********** '')')  
 ENDIF
 
 !*       4. Prints
 !           ------
 
-
 WRITE(NULOUT,*) ' '
 WRITE(NULOUT,*) ' == SUEDIM == '
 WRITE(NULOUT,'('' DIMENSIONING OF ALADIN'')')
 WRITE(NULOUT,'('' NMSMAX ='',I6,&
-               &'' NS3DFD='',I6,'' NS2DFD  ='',I6,&
-               &'' NS3DFI='',I6,'' NS2DFI  ='',I6,&
-               &'' NS3DYX='',I6,'' NS2DYX  ='',I6,&
-               &'' NFTM  ='',I6,'' NDGLSUR= '',I6,&
-               &'' NSECPL='',I6,'' NSEFRE = '',I6,&
-               &'' NSECPLG='',I6)')&
- &NMSMAX ,NS3DFD,NS2DFD,NS3DFI,NS2DFI,NS3DYX,NS2DYX,&
-             &NFTM,NDGLSUR,NSECPL,NSEFRE,NSECPLG
+ & '' NS3DFD='',I6,'' NS2DFD  ='',I6,&
+ & '' NS3DFI='',I6,'' NS2DFI  ='',I6,&
+ & '' NS3DYX='',I6,'' NS2DYX  ='',I6,&
+ & '' NFTM  ='',I6,'' NDGLSUR= '',I6,&
+ & '' NSECPL='',I6,'' NSEFRE = '',I6,&
+ & '' NSECPLG='',I6)')&
+ & NMSMAX ,NS3DFD,NS2DFD,NS3DFI,NS2DFI,NS3DYX,NS2DYX,&
+ & NFTM,NDGLSUR,NSECPL,NSEFRE,NSECPLG  
 WRITE(NULOUT,'('' NBZONG ='',I6,'' NBZONL ='',I6)')NBZONG,NBZONL
 WRITE(UNIT=NULOUT,FMT=' (''LECOBI = '',L2)') LECOBI
 WRITE(NULOUT,*) ' '
@@ -225,5 +219,5 @@ NAS1E(1)=NFLEVG
 NAS1B(2)=NAS1B(1)+NAS1E(1)
 NAS1E(2)=NFLEVG
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUEDIM',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEDIM

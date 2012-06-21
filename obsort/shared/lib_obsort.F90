@@ -12,8 +12,8 @@ SUBROUTINE lib_obsort(&
      &ddr_out, cma_out, cmafile_out)
 
 
-#include "tsmbkind.h"
-#include "hugekind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND2  ,ONLY : JPRH
 
 USE PARCONST , only : MAXFILENAME_LEN
 USE YOMSTDIN , ONLY : NULOUT   ,RUN_TYPE
@@ -28,10 +28,10 @@ IMPLICIT NONE
 
 
 character*(*), intent(in) :: CD_run_id
-INTEGER_M, intent(in)  :: klog_io, kcollect_node
+INTEGER(KIND=JPIM), intent(in)  :: klog_io, kcollect_node
 
-INTEGER_M, intent(in)  :: kinfo_len
-INTEGER_M, intent(out) :: kinfo(kinfo_len)
+INTEGER(KIND=JPIM), intent(in)  :: kinfo_len
+INTEGER(KIND=JPIM), intent(out) :: kinfo(kinfo_len)
 ! Contents of the information vector upon return:
 ! Contents of the information vector upon return:
 ! (1) = Flag used upon supplying the output data
@@ -63,19 +63,19 @@ INTEGER_M, intent(out) :: kinfo(kinfo_len)
 ! (8) = max. CMA-report length found
 ! (8) = max. CMA-report length found
 
-INTEGER_M, intent(out) :: kerror_code
+INTEGER(KIND=JPIM), intent(out) :: kerror_code
 
-INTEGER_M,       intent(inout), optional :: bufr_in(:)
+INTEGER(KIND=JPIM),       intent(inout), optional :: bufr_in(:)
 character*(*), intent(in), optional    :: bufrfile_in(:)
 
-INTEGER_M,       intent(out), optional   :: bufr_out(:)
+INTEGER(KIND=JPIM),       intent(out), optional   :: bufr_out(:)
 character*(*), intent(inout), optional :: bufrfile_out
 
-REAL_B,          intent(in), optional    :: ddr_in(:)
-REAL_B,          intent(inout), optional :: cma_in(:)
+REAL(KIND=JPRB),          intent(in), optional    :: ddr_in(:)
+REAL(KIND=JPRB),          intent(inout), optional :: cma_in(:)
 character*(*), intent(in), optional    :: cmafile_in(:)
 
-REAL_B,          intent(out), optional   :: ddr_out(:), cma_out(:)
+REAL(KIND=JPRB),          intent(out), optional   :: ddr_out(:), cma_out(:)
 character*(*), intent(inout), optional :: cmafile_out
 
 
@@ -91,10 +91,10 @@ INTERFACE
 #include "gen_timeslot_data.h"
 END INTERFACE
 
-INTEGER_M :: j, k, log_io, iflag
-INTEGER_M :: nEcma_files, nCcma_files, idx
-INTEGER_M :: info(8)
-INTEGER_M :: i_vnprocA, i_vnprocB, iret
+INTEGER(KIND=JPIM) :: j, k, log_io, iflag
+INTEGER(KIND=JPIM) :: nEcma_files, nCcma_files, idx
+INTEGER(KIND=JPIM) :: info(8)
+INTEGER(KIND=JPIM) :: i_vnprocA, i_vnprocB, iret
 logical LL_vpehand, LL_FORCED_VIRTUAL
 character(len=len(CD_run_id)) CL_run_id
 character(len=MAXFILENAME_LEN), allocatable :: ccma_file(:)

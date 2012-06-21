@@ -5,7 +5,6 @@ SUBROUTINE MODNSEC(KGRIBCD,KLEV,CDREPR,CDLTYPE,PSPEC)
 !     Purpose.  To modify the GRIB headers before calling GRIBEX.
 !     --------
 
-
 !**   Interface.
 !     ----------
 !        *CALL* *MODNSEC(...)
@@ -15,7 +14,6 @@ SUBROUTINE MODNSEC(KGRIBCD,KLEV,CDREPR,CDLTYPE,PSPEC)
 !                               CDREPR  - representation type   (input)
 !                               CDLTYPE - level type            (input)
 !                               PSPEC   - data (spectral only)  (input)
-
 
 !        Implicit arguments :  Common YOMGRB
 !        --------------------
@@ -39,9 +37,11 @@ SUBROUTINE MODNSEC(KGRIBCD,KLEV,CDREPR,CDLTYPE,PSPEC)
 !     --------------
 !       Original : 93-10-18
 !       Modified : 95-01-25 M.Hamrud (packing factors for clouds etc.)
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : CFCLASS  ,CTYPE    ,NCONF    ,LOBSC1   ,NSTEPINI
@@ -52,47 +52,41 @@ USE YOMPHYDS , ONLY : NSOILBGB
 USE YOMDYN   , ONLY : TSTEP
 USE YOESOIL  , ONLY : RDAT     ,RDAW
 USE YOMGRB   , ONLY : NSEC1    ,NSEC4    ,NSTEPLPP ,NSEC2GG  ,&
-            &NLOCGRB  ,NTOTENS  ,NSMAXNP  ,NBITSSH  ,NGRBZ    ,&
-            &NGRBLNSP ,NGRBMX2T ,NGRBMN2T ,NGRBCLWC ,NGRBCIWC ,&
-            &NGRBCC   ,NGRB10FG
+ & NLOCGRB  ,NTOTENS  ,NSMAXNP  ,NBITSSH  ,NGRBZ    ,&
+ & NGRBLNSP ,NGRBMX2T ,NGRBMN2T ,NGRBCLWC ,NGRBCIWC ,&
+ & NGRBCC   ,NGRB10FG  
 USE YOMGEM   , ONLY : NLOENG
 USE YOMPPC   , ONLY : MPLEV
 USE YOMVAR   , ONLY : NSIM4D, LTWGRA, LTWINC, LTWBGV, LTWCGL
 USE YOMSKF   , ONLY : LTWSKFY, LTWSKFZ
 
-
 IMPLICIT NONE
 
 !     EXTERNAL INTEGER FUNCTIONS
-INTEGER_M, EXTERNAL :: ISRCHEQ
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGRIBCD 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+CHARACTER         ,INTENT(IN)    :: CDREPR*2 
+CHARACTER         ,INTENT(IN)    :: CDLTYPE*3 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPEC(NSPEC2G) 
+INTEGER(KIND=JPIM), EXTERNAL :: ISRCHEQ
 
+INTEGER(KIND=JPIM) :: IDAY, IDAYLPP, IHOUR, IHOURLPP, ILSI, ILSQ,&
+ & ILST, IPTS, ISEC, ISECLPP, ISTEPLPP, ISTRUNC, &
+ & JGL  
 
+REAL(KIND=JPRB) :: ZBETA0, ZBETA1, ZBOT, ZP, ZTOP
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KGRIBCD
-INTEGER_M :: KLEV
-
-
-
-CHARACTER CDLTYPE*3 ,CDREPR*2
-REAL_B :: PSPEC(NSPEC2G)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IDAY, IDAYLPP, IHOUR, IHOURLPP, ILSI, ILSQ,&
-             &ILST, IPTS, ISEC, ISECLPP, ISTEPLPP, ISTRUNC, &
-             &JGL
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZBETA0, ZBETA1, ZBOT, ZP, ZTOP
-
+#include "abor1.intfb.h"
+#include "fitspec.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       1.    PREPARATIONS.
 !              --------------
 
-
 !*       1.1   TIME INDICATORS
+IF (LHOOK) CALL DR_HOOK('MODNSEC',0,ZHOOK_HANDLE)
 ISEC  = NSTEP*TSTEP
 
 IF(CTYPE == 'fc'.AND.LOBSC1) THEN
@@ -112,7 +106,7 @@ IF (ISEC <= 0) THEN
   ENDIF
 ELSE
   IF((KGRIBCD == NGRBMX2T.OR.KGRIBCD == NGRBMN2T.OR.KGRIBCD == NGRB10FG) &
-    &          .AND. IDAY < 255) THEN
+     & .AND. IDAY < 255) THEN  
     ISTEPLPP = NSTEPLPP(KGRIBCD)
     ISECLPP  = ISTEPLPP*TSTEP
     IHOURLPP = ISECLPP/3600
@@ -234,8 +228,8 @@ IF(CDREPR == 'SH') THEN
   IF(KGRIBCD == NGRBZ    .AND. CDLTYPE(1:2) == 'ML') THEN
     NSEC4(17) = 500
   ELSEIF (KGRIBCD == NGRBLNSP .AND. CDLTYPE(1:2) == 'ML'&
-   &.AND..NOT.(     LTWGRA .OR. LTWINC .OR. LTWBGV &
-   &.OR. LTWCGL .OR. LTWSKFY .OR. LTWSKFZ)) THEN
+     & .AND..NOT.(     LTWGRA .OR. LTWINC .OR. LTWBGV &
+     & .OR. LTWCGL .OR. LTWSKFY .OR. LTWSKFZ)) THEN  
     NSEC4(17) = 500
   ELSEIF(ISTRUNC < NSMAX) THEN
     CALL FITSPEC(NSMAX,NSPEC2G,PSPEC,ISTRUNC,ZBETA0,ZBETA1)
@@ -335,5 +329,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('MODNSEC',1,ZHOOK_HANDLE)
 END SUBROUTINE MODNSEC

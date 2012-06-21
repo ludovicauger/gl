@@ -1,61 +1,10 @@
 SUBROUTINE EMPTB(KWRDS,POUT,PBUF,KBLEN,KSTA,KEXPAND,KEXPB)
-#ifdef DOC
-
-!**** *EMPTB  *  - Unpack ot just copy from buffer
-
-!     Purpose.
-!     --------
-!           Unpack or just copy from user supplied buffer into array.
-!           Update buffer pointer.
-
-!**   Interface.
-!     ----------
-!        *CALL* *EMPTB(...)*
-
-!        Explicit arguments : KWRDS   - number of words to unpack (copy)
-!        -------------------- POUT    - array to recieve unpacked data
-!                             PBUF    - buffer containing (packed) data
-!                             KBLEN   - length of PBUF
-!                             KSTA    - start adress in buffer,
-!                                       updated by routine
-!                             KEXPAND - packing factor (1 to 4)
-!                             KEXPB   - number of bits for exponent in
-!                                       packed data
-
-!        Implicit arguments : None
-!        --------------------
-
-!     Method.
-!     -------
-!        See documentation
-
-!     Externals.  EXPAND21 - unpacks data packed 2 to 1 (Cray routine)
-!     ----------  EXPAND31 - unpacks data packed 3 to 1 (Cray routine)
-!                 EXPAND41 - unpacks data packed 4 to 1 (Cray routine)
-
-!     Reference.
-!     ----------
-!        ECMWF Research Department documentation of the IFS
-
-!     Author.
-!     -------
-!        Mats Hamrud  *ECMWF*
-
-!     Modifications.
-!     --------------
-!        Original : 93-01-01
-!        Modification : 93-06-01 M.Hamrud (comments added)
-!        Modification : 94-09-12 M.Hamrud (temp. fix for bug in EXPAND21)
-!        Modification : 95-11-01 D.Dent   (remove fix for bug in EXPAND21)
-!     ------------------------------------------------------------------
-#endif
-
-#include "tsmbkind.h"
-
-IMPLICIT NONE
-
-INTEGER_M, INTENT(IN)    :: KWRDS,KBLEN,KEXPAND,KEXPB
-REAL_B,    INTENT(IN)    :: PBUF(:)
-REAL_B,    INTENT(OUT)   :: POUT(KWRDS)
-INTEGER_M, INTENT(INOUT) :: KSTA
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+INTEGER(KIND=JPIM),INTENT(IN)    :: KWRDS 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: POUT(KWRDS) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBUF(:) 
+INTEGER(KIND=JPIM)               :: KBLEN ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KSTA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KEXPAND 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KEXPB 
 END SUBROUTINE EMPTB

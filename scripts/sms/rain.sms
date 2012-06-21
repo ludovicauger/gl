@@ -22,7 +22,6 @@ METAPPS
 %include <qsub.h>
 # QSUB -lT 2000
 # QSUB -lM 400Mb
-# QSUB -lV 150Mb
 
 %include <config.h>
 %include <rcp.h>
@@ -85,8 +84,8 @@ EOF
 
 if [[ $backup = yes ]] ; then
   if [[ -f $WDIR/$task.lscontrol && -f $WDIR/$task.lsensemble ]] ; then
-    fcp $WDIR/$task.lscontrol  lscontrol
-    fcp $WDIR/$task.lsensemble lsensemble
+    cp $WDIR/$task.lscontrol  lscontrol
+    cp $WDIR/$task.lsensemble lsensemble
   fi
 fi
 
@@ -107,16 +106,16 @@ if [[ ! -f lscontrol || ! -f lsensemble ]] ; then
 EOF
 
   if [[ $backup = yes ]] ; then
-    fcp lscontrol $WDIR/$task.lscontrol
-    fcp lsensemble $WDIR/$task.lsensemble
+    cp lscontrol $WDIR/$task.lscontrol
+    cp lsensemble $WDIR/$task.lsensemble
   fi
 fi
 
 
 if [[ $backup = yes ]] ; then
   if [[ -f $WDIR/$task.cocontrol && -f $WDIR/$task.coensemble ]] ; then
-    fcp $WDIR/$task.cocontrol  cocontrol
-    fcp $WDIR/$task.coensemble coensemble
+    cp $WDIR/$task.cocontrol  cocontrol
+    cp $WDIR/$task.coensemble coensemble
   fi
 fi
 
@@ -137,8 +136,8 @@ if [[ ! -f cocontrol || ! -f coensemble ]] ; then
 EOF
 
   if [[ $backup = yes ]] ; then
-    fcp cocontrol $WDIR/$task.cocontrol
-    fcp coensemble $WDIR/$task.coensemble
+    cp cocontrol $WDIR/$task.cocontrol
+    cp coensemble $WDIR/$task.coensemble
   fi
 fi
 

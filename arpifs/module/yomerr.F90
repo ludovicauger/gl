@@ -1,16 +1,12 @@
 MODULE YOMERR
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
-
-
 
 !*     YOMERR - ERROR PARAMETERS
 
 !        D. VASILJEVIC   ECMWF     15/9/94
-
 
 !     NAME      TYPE                  MEANING
 !     ----      ----                  -------
@@ -24,13 +20,13 @@ IMPLICIT NONE
 !                         ROUTINES SWITCH
 !     ERR_PAOB    R
 
-LOGICAL LERRTHI
-LOGICAL LERRPWC
-LOGICAL LHEAREAD
-LOGICAL LRHERRMO
-LOGICAL LPERERCO
-LOGICAL LFINERCO
-REAL_B :: ERR_PAOB
+LOGICAL :: LERRTHI
+LOGICAL :: LERRPWC
+LOGICAL :: LHEAREAD
+LOGICAL :: LRHERRMO
+LOGICAL :: LPERERCO
+LOGICAL :: LFINERCO
+REAL(KIND=JPRB) :: ERR_PAOB
 
 !-----------------------------------------------------------------------
 

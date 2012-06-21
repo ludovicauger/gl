@@ -1,11 +1,12 @@
 SUBROUTINE SUSC2A
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NDGLL    ,NDGSAL   ,NDGLG    ,NDGENG  ,NDGSAG   , &
-           &NDLUNG   ,NDLUXG   ,NFLEVG   ,NSMAX
+USE YOMDIM   , ONLY : NDGLL    ,NDGSAL   ,NDGLG    , &
+ & NDLUNG   ,NDLUXG     
 USE YOMCT0   , ONLY : LELAM    ,NCONF
-USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,NSTTYP   ,RSTRET
+USE YOMGEM   , ONLY : NLOEN    
 USE YOMSC2   , ONLY : NDIST    ,NDIEND   ,NCIST    ,NCIEND
 USE YOMVRTL  , ONLY : L801TL
 USE YEMCT0   , ONLY : NECOAD   ,NECOTL
@@ -16,7 +17,6 @@ USE YEMCT0   , ONLY : NECOAD   ,NECOTL
 
 !     Purpose.
 !     -------
-
 
 !     Interface.
 !     ---------
@@ -35,7 +35,6 @@ USE YEMCT0   , ONLY : NECOAD   ,NECOTL
 !     Externals.
 !     ----------
 !          None
-
 
 !     Author.
 !     ------
@@ -129,15 +128,16 @@ USE YEMCT0   , ONLY : NECOAD   ,NECOTL
 !        D.Salmond  99-08  Removal of NSLBCT for LMESSP=.TRUE.
 !        J. Jerman & R. El Khatib 99-11-10 SUSC2 => SUSC2A + SUSC2B
 !        Y.Tremolet : 01-02-28 cleaning
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IPROMAG, JL, IGL, IGLSTA, &
-            &IGLEND, IEN, ISP, IDWIDE, ISTA, IEND, JGL, &
-            &IGLLEN, IPROMA, ISUMMEN, JJPCT,ISTABUF
+INTEGER(KIND=JPIM) :: IPROMAG, JL, IGL, IGLSTA, &
+ & IGLEND, IEN, ISP, IDWIDE, ISTA, IEND, JGL, &
+ & IGLLEN, IPROMA,ISTABUF  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !    -------------------------------------------------------------------
 !*     1. INITIALIZE YOMSC2.
@@ -145,6 +145,7 @@ INTEGER_M :: IPROMAG, JL, IGL, IGLSTA, &
 
 !*     1.1   CONTROL FOR SCAN2, START ADRESSES FOR ROWS IN BUFFERS ETC.
 
+IF (LHOOK) CALL DR_HOOK('SUSC2A',0,ZHOOK_HANDLE)
 IPROMAG=0
 DO JL=1,NDGLL
   IPROMAG=IPROMAG+NLOEN(JL)+3
@@ -169,9 +170,9 @@ DO JGL = ISTA,IEND
   ISP = ISP + 1
   ISTABUF = 1
   IF (LELAM .AND. ((NCONF == 401).OR.(NCONF == 501).OR.&
-   &(NCONF == 601).OR.&
-   &(NCONF == 801.AND..NOT.L801TL))&
-   &.AND. (NECOTL == 0.AND.NECOAD == 0)) THEN
+     & (NCONF == 601).OR.&
+     & (NCONF == 801.AND..NOT.L801TL))&
+     & .AND. (NECOTL == 0.AND.NECOAD == 0)) THEN  
     NDIST  (ISP)=ISTABUF + 1
     NDIEND (ISP)=ISTABUF + NLOEN(ISP)
   ELSE
@@ -192,9 +193,9 @@ DO JGL = ISTA,IEND
       ISP = ISP + 1
       ISTABUF = 1 + IGLLEN
       IF (LELAM .AND. ((NCONF == 401).OR.(NCONF == 501).OR.&
-       &(NCONF == 601).OR.&
-       &(NCONF == 801.AND..NOT.L801TL))&
-       &.AND. (NECOTL == 0.AND.NECOAD == 0)) THEN
+         & (NCONF == 601).OR.&
+         & (NCONF == 801.AND..NOT.L801TL))&
+         & .AND. (NECOTL == 0.AND.NECOAD == 0)) THEN  
         NDIST  (ISP)=ISTABUF + 1
         NDIEND (ISP)=ISTABUF + NLOEN(ISP)
       ELSE
@@ -210,7 +211,7 @@ DO JGL = ISTA,IEND
 
   IF (IGLEND == IEN) EXIT
 ENDDO
-
+IF (LHOOK) CALL DR_HOOK('SUSC2A',1,ZHOOK_HANDLE)
 
 !    ------------------------------------------------------------------
 

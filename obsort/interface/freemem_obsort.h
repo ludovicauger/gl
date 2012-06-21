@@ -1,9 +1,9 @@
 SUBROUTINE freemem_obsort(klog_io, cdtable_name)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in)       :: klog_io
+INTEGER(KIND=JPIM), intent(in)       :: klog_io
 character*(*), intent(in) :: cdtable_name
 END SUBROUTINE freemem_obsort

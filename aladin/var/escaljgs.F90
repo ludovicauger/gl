@@ -40,32 +40,33 @@ SUBROUTINE ESCALJGS
 !        Modified : 97-11-10 A. Horanyi adapted to the new environment
 !        Modified : 99-11-05 C. Fischer phase with CY21T2_r5
 !        Modified : 01-03-16 C. Fischer fgscnm now a f90 structure
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX    ,NSPEC2   ,&
-            &NUMP     ,NMSMAX
+USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NSPEC2   ,NMSMAX
 USE YOMLUN   , ONLY : NULERR
 USE YOMCT0   , ONLY : NCNTVAR
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPSP
-USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS
+USE YOMLAP   , ONLY :     NVALUE   
 USE YEMLAP   , ONLY : MVALUE
 USE YOMJG    , ONLY : FGSCNM
 USE YOMMP    , ONLY : MYLEVS   ,NPSP
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM) :: IKSTAR, ILEVO, IM, IN, JLEV, JSP
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IKSTAR, ILEVO, IM, IN, JLEV, JSP
-
+#include "abor1.intfb.h"
 
 #include "fkstar.h"
 
 !    -------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('ESCALJGS',0,ZHOOK_HANDLE)
 IF (NCNTVAR == 1) THEN
 
 !*      1.    CONTROL VARIABLES ARE MODEL VARIABLES
@@ -123,7 +124,6 @@ IF (NCNTVAR == 1) THEN
     ENDDO
   ENDDO
 
-
 !*      1.5   SURFACE PRESSURE FIELD
 !              ----------------------
 
@@ -136,7 +136,6 @@ IF (NCNTVAR == 1) THEN
     ENDDO
   ENDIF
 
-
 !    -------------------------------------------------------------
 
 ELSEIF (NCNTVAR == 2) THEN
@@ -148,10 +147,9 @@ ELSEIF (NCNTVAR == 2) THEN
 !*      2.1   VORTICITY FIELD
 !             ---------------
 
-
   DO JSP=1,NSPEC2
     DO JLEV=1,NFLEVL
-      SPVOR(JLEV,JSP) = _ONE_
+      SPVOR(JLEV,JSP) = 1.0_JPRB
     ENDDO
   ENDDO
 
@@ -160,7 +158,7 @@ ELSEIF (NCNTVAR == 2) THEN
 
   DO JSP=1,NSPEC2
     DO JLEV=1,NFLEVL
-      SPDIV(JLEV,JSP) = _ONE_
+      SPDIV(JLEV,JSP) = 1.0_JPRB
     ENDDO
   ENDDO
 
@@ -169,7 +167,7 @@ ELSEIF (NCNTVAR == 2) THEN
 
   DO JSP=1,NSPEC2
     DO JLEV=1,NFLEVL
-      SPT(JLEV,JSP) = _ONE_
+      SPT(JLEV,JSP) = 1.0_JPRB
     ENDDO
   ENDDO
 
@@ -178,17 +176,16 @@ ELSEIF (NCNTVAR == 2) THEN
 
   DO JSP=1,NSPEC2
     DO JLEV=1,NFLEVL
-      SPQ(JLEV,JSP) = _ONE_
+      SPQ(JLEV,JSP) = 1.0_JPRB
     ENDDO
   ENDDO
-
 
 !*      2.5   SURFACE PRESSURE FIELD
 !             ----------------------
 
   IF(NPSP == 1)THEN
     DO JSP=1,NSPEC2
-      SPSP(JSP) = _ONE_
+      SPSP(JSP) = 1.0_JPRB
     ENDDO
   ENDIF
 
@@ -197,12 +194,12 @@ ELSEIF (NCNTVAR == 2) THEN
 ELSE
 
   WRITE (NULERR,'('' ERROR IN ESCALJGS: ERRONEOUS CHOICE OF'',&
-   &'' CONTROL VARIABLE. NCNTVAR ='',I5)') NCNTVAR
+   & '' CONTROL VARIABLE. NCNTVAR ='',I5)') NCNTVAR  
   CALL ABOR1('ESCALJGS: ABOR1 CALLED')
 
 ENDIF
 
 !    -------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('ESCALJGS',1,ZHOOK_HANDLE)
 END SUBROUTINE ESCALJGS

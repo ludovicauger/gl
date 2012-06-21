@@ -1,5 +1,5 @@
 :
-#bias_geos       version:  20001123
+#bias_geos       version:  20030623
 set -euxv
 
 #=======================================================================
@@ -33,7 +33,7 @@ set -euxv
 #                     $CLASS         $EXPVER      $BASETIME
 #                     $SATSYSTEM     $BIASDAYS    
 #                     $WORK          $SMSJOBOUT
-#                     $LMETEOSAT
+#                     $LGEOS
 #                   uses function :
 #                     CHECK_DIR  (defined in setup.h)
 #                   needs additional files :
@@ -51,11 +51,12 @@ set -euxv
 #                          assumption: FB-file contains data in 
 #                                      window -2/+4h around BASETIME
 #     05/06/2000 stc/CK check for correct execution of steps & error exits
-#     26/07/2000 stc/CK introduction of switches MONITORING, LMETEOSAT
+#     26/07/2000 stc/CK introduction of switches MONITORING, LGEOS
 #                       elimination of MAXOBS
 #     21/08/2000 stc/CK assignment of default values for BIAS_OFFLINE,
 #                       BIAS_ARCHIVE
 #     13/09/2000 stc/CK BIAS_ITXTOUT changed default
+#     21/05/03   stz/MDES altering satellites used (G-9,G-10,G-12,M5,M7)
 #=======================================================================
 set +v
 
@@ -65,7 +66,7 @@ export PROMPT=ON
 # check if meteosat data used 
 ##############################################################################
 
-[[ $LMETEOSAT != true ]] && exit 0
+[[ $LGEOS != true ]] && exit 0
 
 ##############################################################################
 # get necessary variable settings from prepIFS environment
@@ -94,23 +95,47 @@ export  SATTYPE
  MON_QC=0         # do QC/don't do QC during monitoring runs of calc_bias
  MON_SIG_FAC=999. # if MON_QC: eliminate data with |dev| > MON_SIG_FAC*sigma
 
+ date_goes12=2003040800
+
+ if [[ $BASETIME -ge $date_goes12 ]] ; then
+   goeseast_noaa=12
+   goeseast_wmo=256
+ else
+   goeseast_noaa=8
+   goeseast_wmo=252
+ fi
+
+ goeswest_wmo=254
+ goeswest_noaa=10
+
+ japan_wmo=253
+ japan_noaa=9
+
+ metindia_wmo=52
+ metindia_noaa=5
+
+ meteuro_wmo=54
+ meteuro_noaa=7
+
  export BIAS_OFFLINE BIAS_ARCHIVE BIAS_ITXTOUT
  export SELECT ISURF NUM_FLAGS
  export MON_QC MON_SIG_FAC
 
- NUM_SAT=2         # Number of satellites to treat 
- set -A SATID       52  54   0   0   0   0   0   0   0   0  # List of satellites to extract
- set -A NOAAID       5   7   0   0   0   0   0   0   0   0  # METEOSAT/NOAA/DMSP numbers
+ NUM_SAT=5         # Number of satellites to treat 
+ set -A SATID       $metindia_wmo  $meteuro_wmo  $goeseast_wmo  $goeswest_wmo  \
+                 $japan_wmo   0   0   0   0   0  # List of satellites to extract
+ set -A NOAAID      $metindia_noaa $meteuro_noaa $goeseast_noaa $goeswest_noaa \
+                   $japan_noaa   0   0   0   0   0  # METEOSAT/NOAA/DMSP numbers
  set -A SENSOR       0   0   0   0   0   0   0   0   0   0  # 0=HIRS/MET,1=MSU,2=SSU,3=AMSU,6=SSM/I
- set -A NY           2   2   0   0   0   0   0   0   0   0  # channels used and land/sea channel mask
- set -A USE_SAT      1   1   0   0   0   0   0   0   0   0  # Set to 1 to process satellite, 0 to skip
- set -A HOURLY       1   1   0   0   0   0   0   0   0   0  # 0/1 : evaluations in 6h/1h slots
+ set -A NY           2   2   4   4   4   0   0   0   0   0  # channels used and land/sea channel mask
+ set -A USE_SAT      1   1   1   1   1   0   0   0   0   0  # Set to 1 to process satellite, 0 to skip
+ set -A HOURLY       1   1   1   1   1   0   0   0   0   0  # 0/1 : evaluations in 6h/1h slots
  set -A MONITORING   1   1   0   0   0   0   0   0   0   0  # 0/1 : do monitoring 
- set -A SCANNUM     18  18   0   0   0   0   0   0   0   0  # Number of scan positions
- set -A RMASK        0   0   0   0   0   0   0   0   0   0  # Use of radiosonde mask  1 yes,  0 no
+ set -A SCANNUM     18  18  18  18  18   0   0   0   0   0  # Number of scan positions
+ set -A RMASK        1   1   1   1   1   0   0   0   0   0  # Use of radiosonde mask  1 yes,  0 no
  set -A SCORR        0   0   0   0   0   0   0   0   0   0  # Use of scan correction  1 yes,  0 no
- set -A NEIGN        3   3   0   0   0   0   0   0   0   0  # Number of eigenvectors  4 tovs 3 ssmi
- set -A NPRED        4   4   0   0   0   0   0   0   0   0  # Number of predictors    6 tovs 4 ssmi
+ set -A NEIGN        3   3   3   3   3   0   0   0   0   0  # Number of eigenvectors  4 tovs 3 ssmi
+ set -A NPRED        4   4   4   4   4   0   0   0   0   0  # Number of predictors    6 tovs 4 ssmi
 
  export NUM_SAT
  export SATID NOAAID SENSOR NY
@@ -121,17 +146,17 @@ export  SATTYPE
 # Date extraction from an/fg dep feedback using q/c or not
 
  set -A VARQC        0   0   0   0   0   0   0   0   0   0    # 0 no q/c flag 1 use data used in anal
- set -A RADDP        1   1   0   0   0   0   0   0   0   0    # 0 dep fg 1 dep an                     
+ set -A RADDP        1   1   1   1   1   0   0   0   0   0    # 0 dep fg 1 dep an                     
 
  export VARQC RADDP
 
 # Set up thresholds for quality control channel
-
- set -A LT     --   -2  -2   0   0   0   0   0   0   0   0    # Lower threshold (K)
- set -A UT     --    4   4   0   0   0   0   0   0   0   0    # Upper threshold (K)
- set -A WINDOW --    2   2   0   0   0   0   0   0   0   0    # Channel number of window channel
- set -A TLAND  --   -2  -2   0   0   0   0   0   0   0   0    # Extra lower threshold for land
- set -A TICE   --   -2  -2   0   0   0   0   0   0   0   0    # Extra lower threshold for sea ice
+# loose limits here for window channel check -> all data with WV: per cent clear<70 are excluded anyway
+ set -A LT     --   -2  -2  -2  -2  -2   0   0   0   0   0    # Lower threshold (K)
+ set -A UT     --    2   2   2   2   2   0   0   0   0   0    # Upper threshold (K)
+ set -A WINDOW --    2   2   3   3   3   0   0   0   0   0    # Channel number of window channel
+ set -A TLAND  --    0   0   0   0   0   0   0   0   0   0    # Extra lower threshold for land
+ set -A TICE   --    0   0   0   0   0   0   0   0   0   0    # Extra lower threshold for sea ice
 
  export LT UT WINDOW TLAND TICE
                                                               # TLAND,TICE (K) are added to UT
@@ -149,15 +174,24 @@ export  SATTYPE
  MAXCHAN=20       # Fixed : Maximum number of channels (for all sattelites)
  set -A IYREG \
 1 2 0 0 0 0 0 0  0  0  0  0  0  0  0  0 0 0 0 0 \
-1 2 0 0 0 0 0 0  0  0  0  0  0  0  0  0 0 0 0 0  
+1 2 0 0 0 0 0 0  0  0  0  0  0  0  0  0 0 0 0 0 \
+1 2 3 4 0 0 0 0  0  0  0  0  0  0  0  0 0 0 0 0 \
+1 2 3 4 0 0 0 0  0  0  0  0  0  0  0  0 0 0 0 0 \
+1 2 3 4 0 0 0 0  0  0  0  0  0  0  0  0 0 0 0 0  
 
 # set up ICLD,LNDCH : determines which channels are used in cloudy / over land
 # (see function USE_CHAN)
  set -A ICLD   1  0  0  0  0  0  0  0   0   0   0   0   0   0  0  0 0 0 0 0 \
-               1  0  0  0  0  0  0  0   0   0   0   0   0   0  0  0 0 0 0 0  
+               1  0  0  0  0  0  0  0   0   0   0   0   0   0  0  0 0 0 0 0 \
+               0  1  0  0  0  0  0  0   0   0   0   0   0   0  0  0 0 0 0 0 \
+               0  1  0  0  0  0  0  0   0   0   0   0   0   0  0  0 0 0 0 0 \
+               0  1  0  0  0  0  0  0   0   0   0   0   0   0  0  0 0 0 0 0  
 
  set -A LNDCH  1  1  0  0  0  0  0  0   0   0   0   0   0   0  0  0 0 0 0 0 \
-               1  1  0  0  0  0  0  0   0   0   0   0   0   0  0  0 0 0 0 0  
+               1  1  0  0  0  0  0  0   0   0   0   0   0   0  0  0 0 0 0 0 \
+               1  1  1  1  0  0  0  0   0   0   0   0   0   0  0  0 0 0 0 0 \
+               1  1  1  1  0  0  0  0   0   0   0   0   0   0  0  0 0 0 0 0 \
+               1  1  1  1  0  0  0  0   0   0   0   0   0   0  0  0 0 0 0 0  
 
  export MAXCHAN IYREG ICLD LNDCH
 

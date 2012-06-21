@@ -1,4 +1,4 @@
-SUBROUTINE CHAVARAD (PVAZG)
+SUBROUTINE CHAVARAD (YDVAZG)
 
 !**** *CVARAD*    - Change of Variable
 
@@ -14,13 +14,12 @@ SUBROUTINE CHAVARAD (PVAZG)
 
 !        *CALL* *CHAVARAD*
 
-!        INPUT: PVAZG
+!        INPUT: YDVAZG
 
 !        OUTPUT: SPA3 and SPA2 of YOMSP
 
 !     METHOD.
 !     -------
-
 
 !     EXTERNALS.
 !     ----------
@@ -39,27 +38,35 @@ SUBROUTINE CHAVARAD (PVAZG)
 !        Bill Heckley 22:09:92 Additional choice of control variable
 !        M.Hamrud     15:12:95 Remove NCNTVAR=3
 !        Y.Tremolet   05-08-02 Use control_vectors.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0 , ONLY: NCNTVAR
 USE CONTROL_VECTORS
 
 IMPLICIT NONE
-TYPE(control_vector), INTENT(INOUT) :: PVAZG
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDVAZG 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "caininad.intfb.h"
+#include "cvar2ad.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CHAVARAD',0,ZHOOK_HANDLE)
 IF (NCNTVAR == 1) THEN
-  CALL CAININAD(PVAZG)
+  CALL CAININAD(YDVAZG)
 ELSEIF (NCNTVAR == 2) THEN
-  CALL CVAR2AD(PVAZG)
+  CALL CVAR2AD(YDVAZG)
 ELSE
   CALL ABOR1(' BAD LUCK, ERROR NCNTVAR IN CHAVARAD')
 ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CHAVARAD',1,ZHOOK_HANDLE)
 END SUBROUTINE CHAVARAD

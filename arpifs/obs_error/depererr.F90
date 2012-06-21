@@ -32,38 +32,27 @@ SUBROUTINE DEPERERR(PHOUPDAY,PPI,KANCDY,PDAYPYEA,PG)
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPERR  , ONLY : UPM10070 ,UPM69925 ,UPM24900 ,VPM10070 ,&
-            &VPM69925 ,VPM24900 ,GPM10070 ,GPM69925 ,GPM24900 ,&
-            &TPM10070 ,TPM69925 ,TPM24900 ,UP110070 ,UP169925 ,&
-            &UP124900 ,VP110070 ,VP169925 ,VP124900 ,GP110070 ,&
-            &GP169925 ,GP124900 ,TP110070 ,TP169925 ,TP124900 ,&
-            &RPERER1
+ & VPM69925 ,VPM24900 ,GPM10070 ,GPM69925 ,GPM24900 ,&
+ & TPM10070 ,TPM69925 ,TPM24900 ,UP110070 ,UP169925 ,&
+ & UP124900 ,VP110070 ,VP169925 ,VP124900 ,GP110070 ,&
+ & GP169925 ,GP124900 ,TP110070 ,TP169925 ,TP124900 ,&
+ & RPERER1  
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KANCDY
-
-!     DUMMY REAL SCALARS
-REAL_B :: PDAYPYEA
-REAL_B :: PG
-REAL_B :: PHOUPDAY
-REAL_B :: PPI
-
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZTERM1, ZTERM2
-
-
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PHOUPDAY 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PPI 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KANCDY 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDAYPYEA 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PG 
+REAL(KIND=JPRB) :: ZTERM1, ZTERM2
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
-
-
-
 
 !*       1.       MAX. PERSISTENCE ERROR (OVER 24HR)
 !                 ----------------------------------
@@ -73,9 +62,9 @@ REAL_B :: ZTERM1, ZTERM2
 !                  Z     48.        60.      72.      (M)
 !                  T      6.         7.       8.     (DEGREES) 
 
-
 !*          1.1   U COMPONENT
 
+IF (LHOOK) CALL DR_HOOK('DEPERERR',0,ZHOOK_HANDLE)
 UPM10070=  6.4_JPRB
 UPM69925= 12.7_JPRB
 UPM24900= 19.1_JPRB
@@ -100,10 +89,8 @@ TPM24900=  8._JPRB
 !*
 !-----------------------------------------------------------------------
 
-
 !        2.       MAX. PERSIST. ERROR (OVER 1HR)
 !                 ------------------------------
-
 
 !*          2.1   U COMPONENT
 
@@ -134,8 +121,8 @@ TP124900=  TPM24900 / PHOUPDAY
 !        3.       PERSISTENCE ERROR (TERM 1)
 !                 --------------------------
 
-ZTERM1  = _TWO_*PPI*MOD(REAL(KANCDY,JPRB),PDAYPYEA) / PDAYPYEA
-ZTERM2  = ZTERM1 + PPI/_TWO_
+ZTERM1  = 2.0_JPRB*PPI*MOD(REAL(KANCDY,JPRB),PDAYPYEA) / PDAYPYEA
+ZTERM2  = ZTERM1 + PPI/2.0_JPRB
 RPERER1 = SIN(ZTERM2)
 !*
 !-----------------------------------------------------------------------
@@ -143,5 +130,5 @@ RPERER1 = SIN(ZTERM2)
 !        4.       RETURN
 !                 ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('DEPERERR',1,ZHOOK_HANDLE)
 END SUBROUTINE DEPERERR

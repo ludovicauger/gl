@@ -36,7 +36,7 @@ SUBROUTINE read_namelist(log_io, nml_in, whatlist)
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMSTDIN
 USE YOMPARALLEL, ONLY : COLLECT_NODE,NPROCA   ,NPROCB   ,&
@@ -48,7 +48,7 @@ USE yomvirt    , only : vnprocA, vnprocB, forced_virtual
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in)       :: log_io, nml_in
+INTEGER(KIND=JPIM), intent(in)       :: log_io, nml_in
 character*(*), intent(in) :: whatlist
 
 #include "namstdin.h"
@@ -62,7 +62,7 @@ INTERFACE
 #include "dump_namelist.h"
 END INTERFACE
 
-INTEGER_M :: max_name_list, j, ierr
+INTEGER(KIND=JPIM) :: max_name_list, j, ierr
 parameter (max_name_list = 4)
 character*32 name_list(max_name_list)
 character*4  where

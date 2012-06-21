@@ -1,5 +1,5 @@
 :
-#coldstart_tiles        version:  20000726
+#coldstart_tiles        version:  20011221
 ########################################################################
 #
 #    Script coldstart_tiles
@@ -127,7 +127,7 @@ cat > nam_chhea <<EOF
  /
 EOF
 
-changeGrib  nam_chhea  fooci  _outci
+modify_grib  -n nam_chhea  -i fooci  -o _outci
 cat  $gginit_out  _outci  >_tempfile
 mv  _tempfile     $gginit_out
 
@@ -138,7 +138,7 @@ cat > nam_chhea <<EOF
  /
 EOF
 
-changeGrib  nam_chhea  footsn  _outtsn
+modify_grib  -n nam_chhea  -i footsn  -o _outtsn
 cat  $gginit_out  _outtsn  >_tempfile
 mv  _tempfile     $gginit_out
 
@@ -149,7 +149,7 @@ cat > nam_chhea <<EOF
  /
 EOF
 
-changeGrib  nam_chhea  fooasn  _outasn
+modify_grib  -n nam_chhea  -i fooasn  -o _outasn
 cat  $gginit_out  _outasn  >_tempfile
 mv  _tempfile     $gginit_out
 
@@ -160,7 +160,7 @@ cat > nam_chhea <<EOF
  /
 EOF
 
-changeGrib  nam_chhea  foorsn  _outrsn
+modify_grib  -n nam_chhea  -i foorsn  -o _outrsn
 cat  $gginit_out  _outrsn  >_tempfile
 mv  _tempfile     $gginit_out
 
@@ -171,7 +171,7 @@ cat > nam_chhea <<EOF
  /
 EOF
 
-changeGrib  nam_chhea  foosst  _outsst
+modify_grib  -n nam_chhea  -i foosst  -o _outsst
 cat  $gginit_out  _outsst  >_tempfile
 mv  _tempfile     $gginit_out
 
@@ -182,7 +182,7 @@ cat > nam_chhea <<EOF
  /
 EOF
 
-changeGrib  nam_chhea  foostl1  _outstl1
+modify_grib  -n nam_chhea  -i foostl1  -o _outstl1
 cat  $gginit_out  _outstl1  >_tempfile
 mv  _tempfile     $gginit_out
 
@@ -193,7 +193,7 @@ cat > nam_chhea <<EOF
  /
 EOF
 
-changeGrib  nam_chhea  foostl2  _outstl2
+modify_grib  -n nam_chhea  -i foostl2  -o _outstl2
 cat  $gginit_out  _outstl2  >_tempfile
 mv  _tempfile     $gginit_out
 
@@ -204,7 +204,7 @@ cat > nam_chhea <<EOF
  /
 EOF
 
-changeGrib  nam_chhea  foostl3  _outstl3
+modify_grib  -n nam_chhea  -i foostl3  -o _outstl3
 cat  $gginit_out  _outstl3  >_tempfile
 mv  _tempfile     $gginit_out
 
@@ -215,7 +215,7 @@ cat > nam_chhea <<EOF
  /
 EOF
 
-changeGrib  nam_chhea  foostl4  _outstl4
+modify_grib  -n nam_chhea  -i foostl4  -o _outstl4
 cat  $gginit_out  _outstl4  >_tempfile
 mv  _tempfile     $gginit_out
 
@@ -226,7 +226,7 @@ cat > nam_chhea <<EOF
  /
 EOF
 
-changeGrib  nam_chhea  fooswv1  _outswv1
+modify_grib  -n nam_chhea  -i fooswv1  -o _outswv1
 cat  $gginit_out  _outswv1  >_tempfile
 mv  _tempfile     $gginit_out
 
@@ -237,7 +237,7 @@ cat > nam_chhea <<EOF
  /
 EOF
 
-changeGrib  nam_chhea  fooswv2  _outswv2
+modify_grib  -n nam_chhea  -i fooswv2  -o _outswv2
 cat  $gginit_out  _outswv2  >_tempfile
 mv  _tempfile     $gginit_out
 
@@ -248,7 +248,7 @@ cat > nam_chhea <<EOF
  /
 EOF
 
-changeGrib  nam_chhea  fooswv3  _outswv3
+modify_grib  -n nam_chhea  -i fooswv3  -o _outswv3
 cat  $gginit_out  _outswv3  >_tempfile
 mv  _tempfile     $gginit_out
 
@@ -259,7 +259,7 @@ cat > nam_chhea <<EOF
  /
 EOF
 
-changeGrib  nam_chhea  fooswv4  _outswv4
+modify_grib  -n nam_chhea  -i fooswv4  -o _outswv4
 cat  $gginit_out  _outswv4  >_tempfile
 mv  _tempfile     $gginit_out
 

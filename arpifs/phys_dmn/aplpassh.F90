@@ -1,15 +1,14 @@
 !OPTIONS XOPT(NOEVAL)
 ! -------------------------------------------------------------
 SUBROUTINE APLPASSH (KIDIA,KFDIA,KLON,KLEV,&
-! -------------------------------------------------------------
-! - INPUT 
-                     &PAPRS, PQ,&
-                     &PSNS, PTS, PWS, PITM, PVEG, &
-! - OUTPUT
-                     &PQS)
+ ! -------------------------------------------------------------
+ ! - INPUT 
+ & PAPRS, PQ,&
+ & PSNS, PTS, PWS, PITM, PVEG, &
+ ! - OUTPUT
+ & PQS)  
 
 !**** *APLPASSH* - COMPUTATION OF SURFACE SPECIFIC HUMIDITY
-
 
 !    Subject.
 !    --------
@@ -30,7 +29,6 @@ SUBROUTINE APLPASSH (KIDIA,KFDIA,KLON,KLEV,&
 ! KIDIA,KFDIA : START/END OF HORIZONTAL LOOP (IST, IEND IN *CPG*).
 ! KLON  : HORIZONTAL DIMENSION               (NPROMA IN *CPG*).
 
-
 ! - THE NAMES OF THE PHYSICAL VARIABLES.
 
 ! - 2D (0:KLEV)
@@ -42,7 +40,6 @@ SUBROUTINE APLPASSH (KIDIA,KFDIA,KLON,KLEV,&
 ! PQ       : SPECIFIC HUMIDITY OF WATER VAPOUR.
 
 ! - 1D (PROGNOSTIC QUANTITIES).
-
 
 ! PSNS       : MASS OF SNOW PER UNIT SURFACE.
 ! PTS        : SURFACE LAYER TEMPERATURE.
@@ -91,42 +88,39 @@ SUBROUTINE APLPASSH (KIDIA,KFDIA,KLON,KLEV,&
 
 !     Modifications.
 !     --------------
-
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHY   , ONLY : LNEIGE
 USE YOMCST   , ONLY : RPI      ,RV       ,RCPV     ,RETV     ,&
-            &RCW      ,RCS      ,RLVTT    ,RLSTT    ,RTT      ,&
-            &RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,&
-            &RGAMS    ,RALPD    ,RBETD    ,RGAMD
+ & RCW      ,RCS      ,RLVTT    ,RLSTT    ,RTT      ,&
+ & RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,&
+ & RGAMS    ,RALPD    ,RBETD    ,RGAMD  
 USE YOMPHY1  , ONLY : WCRIN    ,WSMX
-
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KLEV
-INTEGER_M :: KLON
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRS(KLON,0:KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSNS(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PWS(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PITM(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVEG(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQS(KLON) 
 !     ------------------------------------------------------------------
-
 
 !*
 !     ------------------------------------------------------------------
 !     DECLARATION OF THE ARGUMENTS
-
-REAL_B :: PAPRS(KLON,0:KLEV)
-REAL_B :: PQ (KLON,KLEV)
-
-REAL_B :: PTS(KLON) ,PSNS(KLON)  ,PQS(KLON),&
-     &PWS(KLON) ,PITM(KLON)  ,PVEG(KLON)
 
 ! - TEMPORARY 1D FIELD
 
@@ -135,23 +129,21 @@ REAL_B :: PTS(KLON) ,PSNS(KLON)  ,PQS(KLON),&
 ! ZQSATS    : SPECIFIC HUMIDITY OF SATURATION AT THE SURFACE.
 ! ZWSMX     : MAXIMUM CONTENT OF THE SURFACE RESERVOIR.
 
-REAL_B :: ZNEIJ(KLON), ZDELT(KLON), ZESP(KLON), ZQSATS(KLON),&
-     &ZHU(KLON) , ZHQ(KLON)  , ZWSMX(KLON)
+REAL(KIND=JPRB) :: ZNEIJ(KLON), ZDELT(KLON), ZESP(KLON), ZQSATS(KLON),&
+ & ZHU(KLON) , ZHQ(KLON)  , ZWSMX(KLON)  
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JLON
+INTEGER(KIND=JPIM) :: JLON
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZDEW, ZEW
-
+REAL(KIND=JPRB) :: ZDEW, ZEW
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 #include "fcttrm.h"
 
-
 !     -------------------------------------------------------------------
 !      - COMPUTATION OF SURFACE SPECIFIC HUMIDITY
 !     -------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('APLPASSH',0,ZHOOK_HANDLE)
 DO JLON=KIDIA,KFDIA
 
 !     SETTING TO A CONSTANT VALUE THE MAXIMUM CONTENT OF THE
@@ -161,15 +153,13 @@ DO JLON=KIDIA,KFDIA
 
 !     COMPUTATIONS CONCERNING THE PRESENCE OR ABSENCE OF SNOW ON GROUND.
 
-
   IF (LNEIGE) THEN
-    ZDELT(JLON)=MAX(_ZERO_,SIGN(_ONE_,RTT-PTS(JLON)))
+    ZDELT(JLON)=MAX(0.0_JPRB,SIGN(1.0_JPRB,RTT-PTS(JLON)))
     ZNEIJ(JLON)=PITM(JLON)*PSNS(JLON)/(PSNS(JLON)+WCRIN)
   ELSE
-    ZDELT(JLON)=_ZERO_
-    ZNEIJ(JLON)=_ZERO_
+    ZDELT(JLON)=0.0_JPRB
+    ZNEIJ(JLON)=0.0_JPRB
   ENDIF
-
 
 !     SATURATION CALCULATION WITH CALL TO DEFINED FUNCTIONS.
 
@@ -178,14 +168,13 @@ DO JLON=KIDIA,KFDIA
 
   ZQSATS(JLON)= FOQS (ZESP(JLON))
 
-
 !     COMPUTATIONS CONCERNING SURFACE HUMIDITY.
 
-  ZHU(JLON)=_ONE_+PITM(JLON)*(_ONE_-ZNEIJ(JLON))*(_HALF_*(_ONE_-COS(RPI &
-   &*PWS(JLON)/ZWSMX(JLON)))-_ONE_)
-  ZHQ(JLON)=(_ONE_-ZHU(JLON))*PVEG(JLON)
+  ZHU(JLON)=1.0_JPRB+PITM(JLON)*(1.0_JPRB-ZNEIJ(JLON))*(0.5_JPRB*(1.0_JPRB-COS(RPI &
+   & *PWS(JLON)/ZWSMX(JLON)))-1.0_JPRB)  
+  ZHQ(JLON)=(1.0_JPRB-ZHU(JLON))*PVEG(JLON)
 
-  ZDEW=MAX(_ZERO_,SIGN(_ONE_,PQ(JLON,KLEV)-ZQSATS(JLON)))
+  ZDEW=MAX(0.0_JPRB,SIGN(1.0_JPRB,PQ(JLON,KLEV)-ZQSATS(JLON)))
 
   ZHU(JLON)=ZHU(JLON)+ZDEW*ZHQ(JLON)
   ZHQ(JLON)=ZHQ(JLON)-ZDEW*ZHQ(JLON)
@@ -194,9 +183,6 @@ DO JLON=KIDIA,KFDIA
 ENDDO
 
 !*
-RETURN
+IF (LHOOK) CALL DR_HOOK('APLPASSH',1,ZHOOK_HANDLE)
 END SUBROUTINE APLPASSH
-
-
-
 

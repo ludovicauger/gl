@@ -18,14 +18,12 @@ SUBROUTINE JBVCOR_WAVELETAD (CDSELECT, KSCALE)
 !     METHOD.
 !     -------
 
-
 !     EXTERNALS.
 !     ----------
 !             *TRANSINV_WAVELETAD* - inverse spherical transform ADJOINT
 !             *TRANSDIR_WAVELETAD* - inverse spherical transform ADJOINT
 !             *GP_OFFSETS*         - calculate offsets into gridpoint array
 !             *JBVCORG*            - apply sqrt vertical covariance matrices
-
 
 !     REFERENCE.
 !     ----------
@@ -40,36 +38,42 @@ SUBROUTINE JBVCOR_WAVELETAD (CDSELECT, KSCALE)
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL 2001-08-23
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCVA   , ONLY : NVA3D    ,NVA2D
 USE YOMDIM   , ONLY : NPROMA, NFLEVG
 USE YOMSP    , ONLY : SPA3, SPA2
-USE YOMJG    , ONLY : MAPMOCV
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMWAVELET , ONLY : LJBWAVELET, GRID_DEFINITION
 
 IMPLICIT NONE
 
-CHARACTER(LEN=*), INTENT(IN) :: CDSELECT
-INTEGER_M,        INTENT(IN) :: KSCALE
+CHARACTER(LEN=*)  ,INTENT(IN)    :: CDSELECT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSCALE 
+REAL(KIND=JPRB), ALLOCATABLE :: ZGP(:,:,:), ZGT(:,:)
 
-REAL_B, ALLOCATABLE :: ZGP(:,:,:), ZGT(:,:)
-
-INTEGER_M :: JKGLO, IVOR, IDIV, IT, IQ, IO3, ISP, ICEND, IBL, IOFF, &
-           & IGPTOT
+INTEGER(KIND=JPIM) :: JKGLO, IVOR, IDIV, IT, IQ, IO3, ISP, ICEND, IBL, IOFF, &
+ & IGPTOT  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "transinv_waveletad.h"
 #include "transdir_waveletad.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
+#include "gp_offsets.intfb.h"
+#include "jbvcorg.intfb.h"
+
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('JBVCOR_WAVELETAD',0,ZHOOK_HANDLE)
 IF (KSCALE==0 .OR. .NOT.LJBWAVELET) THEN
   IGPTOT = NGPTOT
 ELSE
@@ -77,7 +81,7 @@ ELSE
 ENDIF
 
 ALLOCATE (ZGP(NPROMA,NFLEVG*NVA3D+NVA2D, &
-        &     (IGPTOT+NPROMA-1)/NPROMA))
+ & (IGPTOT+NPROMA-1)/NPROMA))  
 ALLOCATE (ZGT(NPROMA,NFLEVG*NVA3D+NVA2D))
 
 ZGP(:,:,:)=0.0_JPRB
@@ -95,24 +99,23 @@ IF (CDSELECT == 'P' .OR. CDSELECT == 'Q') THEN
     IBL=(JKGLO-1)/NPROMA+1
     IOFF=JKGLO
 
-    CALL JBVCORG (CDSELECT(1:1),KSCALE,ICEND &
-               &,GRID_DEFINITION(KSCALE)%GELAM(IOFF:)&
-               &,GRID_DEFINITION(KSCALE)%GELAT(IOFF:)&
-               &,ZGP(1,IVOR,IBL) ,ZGP(1,IDIV,IBL)&
-               &,ZGP(1,IT,IBL)   ,ZGP(1,IQ,IBL)&
-               &,ZGP(1,IO3,IBL)&
-               &,ZGP(1,ISP,IBL)&
-               &,ZGT(1,IVOR)     ,ZGT(1,IDIV)&
-               &,ZGT(1,IT)       ,ZGT(1,IQ)&
-               &,ZGT(1,IO3)&
-               &,ZGT(1,ISP))
+    CALL JBVCORG (CDSELECT(1:1),KSCALE,ICEND,&
+     & GRID_DEFINITION(KSCALE)%GELAM(IOFF:),&
+     & GRID_DEFINITION(KSCALE)%GELAT(IOFF:),&
+     & ZGP(1,IVOR,IBL) ,ZGP(1,IDIV,IBL),&
+     & ZGP(1,IT,IBL)   ,ZGP(1,IQ,IBL),&
+     & ZGP(1,IO3,IBL),&
+     & ZGP(1,ISP,IBL),&
+     & ZGT(1,IVOR)     ,ZGT(1,IDIV),&
+     & ZGT(1,IT)       ,ZGT(1,IQ),&
+     & ZGT(1,IO3),&
+     & ZGT(1,ISP))  
     ZGP(1:ICEND,:,IBL) = ZGT(1:ICEND,:)
   ENDDO
 ELSE
   WRITE (NULOUT,*) 'JBVCOR_WAVELETAD: INVALID VALUE FOR CDSELECT: ',CDSELECT
   CALL ABOR1 ('JBVCOR_WAVELETAD: INVALID VALUE FOR CDSELECT')
 ENDIF
-
 
 SPA3(:,:,:) = 0.0_JPRB
 SPA2  (:,:) = 0.0_JPRB
@@ -123,5 +126,5 @@ DEALLOCATE (ZGP)
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('JBVCOR_WAVELETAD',1,ZHOOK_HANDLE)
 END SUBROUTINE JBVCOR_WAVELETAD

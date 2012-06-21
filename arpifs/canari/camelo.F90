@@ -5,7 +5,8 @@ SUBROUTINE CAMELO
 !    Auteur :    Ph. Caille   27/02/90
 !--------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIMO  , ONLY : NOBTOT
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
@@ -30,13 +31,15 @@ USE YOMLUN   , ONLY : NULOUT   ,NULERR
 !  Modifications : Ph. Caille   05/93  passage du FOC au CMAFOC
 !  -------------   Ph. Caille   03/96  passage du CMAFOC au CMAFOC
 !                  F. Taillefer 08/00  passage du CMAFOC a ODB
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-INTEGER_M :: INFO(1), IRET
-REAL_B :: ZINFO(1)
+INTEGER(KIND=JPIM) :: INFO(1), IRET
+REAL(KIND=JPRB) :: ZINFO(1)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "getdb.h"
@@ -44,6 +47,12 @@ INTERFACE
 #include "abortdb.h"
 END INTERFACE
 
+#include "cabiyo.intfb.h"
+#include "calico.intfb.h"
+#include "capito.intfb.h"
+#include "caraco.intfb.h"
+
+IF (LHOOK) CALL DR_HOOK('CAMELO',0,ZHOOK_HANDLE)
 WRITE (NULOUT,501)
 
 !--------------------------------------------------------------------
@@ -99,23 +108,23 @@ CALL FLUSH( NULOUT )
 !         -------
 
 501 FORMAT(///,'            *******************************',&
-       &'*************************************************',&
-       &'************',/,12X,'*',90(' '),'*',/,'          ',&
-       &'  *      C H A R G E M E N T   D E S   O B S    E',&
-       &' N    M E M O I R E    C E N T R A L E      *',/,&
-       &12X,'*',90(' '),'*',/,'            ***************',&
-       &'*************************************************',&
-       &'****************************',//)
+ & '*************************************************',&
+ & '************',/,12X,'*',90(' '),'*',/,'          ',&
+ & '  *      C H A R G E M E N T   D E S   O B S    E',&
+ & ' N    M E M O I R E    C E N T R A L E      *',/,&
+ & 12X,'*',90(' '),'*',/,'            ***************',&
+ & '*************************************************',&
+ & '****************************',//)  
 
 502 FORMAT(//,'            *******************************',&
-       &'*************************************************',&
-       &'************',/,12X,'*',90(' '),'*',/,'          ',&
-       &'  *                                F I N   D E   ',&
-       &'C A M E L O                                 *',/,&
-       &12X,'*',90(' '),'*',/,'            ***************',&
-       &'*************************************************',&
-       &'****************************',//)
+ & '*************************************************',&
+ & '************',/,12X,'*',90(' '),'*',/,'          ',&
+ & '  *                                F I N   D E   ',&
+ & 'C A M E L O                                 *',/,&
+ & 12X,'*',90(' '),'*',/,'            ***************',&
+ & '*************************************************',&
+ & '****************************',//)  
 
 !--------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CAMELO',1,ZHOOK_HANDLE)
 END SUBROUTINE CAMELO

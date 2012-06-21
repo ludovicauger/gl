@@ -36,7 +36,7 @@ SUBROUTINE PREAMB(CDRUN)
 
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE COMBUFR  , ONLY : LIBUFMER ,LOBUFMER
 USE YOMCMA   , ONLY : LICMAMER ,LOCMAMER
@@ -53,7 +53,7 @@ CHARACTER*(*) CDRUN
 
 CHARACTER*80 CLINE
 
-INTEGER_M :: itime(8), izdate, iztime
+INTEGER(KIND=JPIM) :: itime(8), izdate, iztime
 !*
 !-----------------------------------------------------------------------
 

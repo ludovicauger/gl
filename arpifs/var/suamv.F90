@@ -1,33 +1,33 @@
 SUBROUTINE SUAMV
 !**** *SUAMV - Sets up additional parameters for AMV/SATOBs
 !              AMVs/SATOBs
-!
+
 !     Niels Bormann     ECMWF        22/06/2001
-!
+
 !     PURPOSE
 !     -------
 !     Set up
 !     1) SATOBGRP_TABLE for SATOB/AMV observation sets.
 !     2) Set up other info, e.g., regarding AMV/SATOB bias correction.
-!
+
 !**   INTERFACE
 !     ---------
 !     *CALL* *SUAMV*
-!
+
 !     suamv is called by suobs.
-!
+
 !     METHOD
 !     ------
 !     The SATOBRGP_TABLE is set up based on an ODB request, providing
 !     sets of compuational method, type, and satellite.
-!
+
 !     An AMV/SATOB info file is read (if provided) which allows
 !     the control of the AMV/SATOB height reassignment, the
 !     observation operator, and other parameters, for each
 !     AMV/SATOB group. This info file is an ASCII file,
 !     and it consists of subsequent blocks of the following,
 !     one for each correction model: 
-!
+
 !     A suite of parameters is set between "&amv_pcor_in" and "/",
 !     in the usual FORTRAN-90 namelist way. These parameters are:
 !     isat_id            : The (BUFR) satellite ID of the group affected.
@@ -50,84 +50,87 @@ SUBROUTINE SUAMV
 !     (For testing purposes:)
 !     zrejmod_factor:      FG check limits factor (default: 1.)
 !     zoerr_factor:        Obs error tuning factor (default: 1.)
-!     
+
 !     The regression coefficients for the height reassignment are given 
 !     after the keyword BEGIN REGRESSIONS. The date interval (2 integers 
 !     yyyymmdd) for which the coefficients are valid is given first, 
 !     then the intercept, then the coefficients for the predictors, 
 !     in the order of their names given in clpred_names above.
-!
+
 !     Things outside "&amv_pcor_in" and "/" and before "BEGIN REGRESSIONS"
 !     will be ignored.
-! 
+
 !     EXTERNALS
 !     ---------
 !     getdb - get data from ODB
 !     putdb - put data back to ODB
-!
+
 !     MODIFICATIONS
 !     -------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !---------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE yom_amv_reassign, ONLY : tpc_info, npc_info, jpmax_regfile_len, &
-  &                           jpmax_nam_len, jpmax_npreds, amv_pc_info, &
-  &                           jpmax_regfiles                 
+USE yom_amv_reassign, ONLY : tpc_info, npc_info, &
+ & jpmax_nam_len, jpmax_npreds, amv_pc_info  
 USE yomlun   , ONLY : nulout, nulerr
 USE yomana   , ONLY : nandat
 USE YOMANCS  , ONLY : NMDI
 USE yomvar   , ONLY : lamv_reassign_passive
 USE YOMTVRAD , ONLY : SATOBGRP_TABLE,NSATOBGRP, MXGEOSATN, CHGEOSATN,CHMETHOD,&
-                    & MXMETHOD
+ & MXMETHOD  
 USE YOMCOSJO , ONLY : JOT      ,NJOTTSZ  ,NJOTITEMS
 USE YOMCOCTP , ONLY : NSATOB   ,CCMOOTP
 USE YOMDB
 USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC
 USE YOMDIMO  , ONLY : JPXVAR
 
-
 IMPLICIT NONE
 
 ! Local parameters
 CHARACTER(LEN=13) :: clamv_reassign_info='amv_bias_info'
-INTEGER_M, PARAMETER  :: iutmp=77
+INTEGER(KIND=JPIM), PARAMETER  :: iutmp=77
 
 ! Local variables
-TYPE(amv_pc_info), ALLOCATABLE, DIMENSION(:)   :: tmp_pc_info ! Temporary 
+TYPE(amv_pc_info), ALLOCATABLE, DIMENSION(:)   :: YL_TMP_PC_INFO ! Temporary 
 !                                           storage for reassignment info
-INTEGER_M             :: istat                    ! I/O status
-INTEGER_M             :: idate_st, idate_end      ! YYYYMMDD read in
-INTEGER_M             :: jcor
+INTEGER(KIND=JPIM)             :: istat                    ! I/O status
+INTEGER(KIND=JPIM)             :: idate_st, idate_end      ! YYYYMMDD read in
+INTEGER(KIND=JPIM)             :: jcor
 CHARACTER(LEN=256)     :: cldum
 LOGICAL, ALLOCATABLE, DIMENSION(:)   :: llgood_pc_info
 LOGICAL               :: llfileok
 
-INTEGER_M :: IRET_SATOB,IMETHOD,INFO(1),ILEN,ICDTYP,ICDTYP_LAST,J,IGEOSATN
-REAL_B    :: ZINFO(1)
+INTEGER(KIND=JPIM) :: IRET_SATOB,IMETHOD,INFO(1),ILEN,ICDTYP,ICDTYP_LAST,J,IGEOSATN
+REAL(KIND=JPRB)    :: ZINFO(1)
 
 ! Namelist variables
-INTEGER_M                   :: isat_id          ! SATID for which cor. is valid
-INTEGER_M                   :: icomp_method_number! Comp. method number
-INTEGER_M                   :: ipreds             ! Number of predictors used
+INTEGER(KIND=JPIM)                   :: isat_id          ! SATID for which cor. is valid
+INTEGER(KIND=JPIM)                   :: icomp_method_number! Comp. method number
+INTEGER(KIND=JPIM)                   :: ipreds             ! Number of predictors used
 CHARACTER(LEN=jpmax_nam_len),       &
-  DIMENSION(jpmax_npreds)   :: clpred_names       ! Names of predictors used
-REAL_B                      :: zsat_lon           ! Longitude of satellite
+ & DIMENSION(jpmax_npreds)   :: clpred_names       ! Names of predictors used  
+REAL(KIND=JPRB)                      :: zsat_lon           ! Longitude of satellite
 LOGICAL                     :: lasym_fgcheck      ! Asym check on/off
 CHARACTER(LEN=16)           :: clobs_oper         ! Obs operator method
-REAL_B                      :: zsigma             ! Sigma used for obs operator
-REAL_B                      :: zrejmod_factor     ! Factor for fg check tuning
-REAL_B                      :: zoerr_factor       ! Factor for obs error tuning
+REAL(KIND=JPRB)                      :: zsigma             ! Sigma used for obs operator
+REAL(KIND=JPRB)                      :: zrejmod_factor     ! Factor for fg check tuning
+REAL(KIND=JPRB)                      :: zoerr_factor       ! Factor for obs error tuning
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 NAMELIST  /amv_pcor_in/  isat_id, icomp_method_number, ipreds,&
- &  clpred_names, zsat_lon, clobs_oper, zsigma, lasym_fgcheck,zrejmod_factor,&
- &  zoerr_factor
+ & clpred_names, zsat_lon, clobs_oper, zsigma, lasym_fgcheck,zrejmod_factor,&
+ & zoerr_factor  
 
 INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 #include "abortdb.h"
 END INTERFACE
+
+#include "abor1.intfb.h"
 
 #include "openmp_obs.h"
 
@@ -136,6 +139,7 @@ END INTERFACE
 !*       1. SET UP LOGISTIC PARAMETERS FOR SATOB COMPUTATIONS
 !           -------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUAMV',0,ZHOOK_HANDLE)
 IRET_SATOB = 0
 NSATOBGRP=0
 JOT(NSATOB)%size=0
@@ -155,8 +159,8 @@ ENDIF
 DO J=2,IRET_SATOB
   ICDTYP=IBITS(MOBSU(J,MDBOCH),NCDTBP,NCDTOC)
   IF(MOBSU(J,MDB_SATID_AT_SAT) /= MOBSU(ILEN,MDB_SATID_AT_SAT) .OR. &
-    &ICDTYP                    /= ICDTYP_LAST .OR. &
-    &MOBSU(J,MDBSBCMM)         /= MOBSU(ILEN,MDBSBCMM) ) THEN
+     & ICDTYP                    /= ICDTYP_LAST .OR. &
+     & MOBSU(J,MDBSBCMM)         /= MOBSU(ILEN,MDBSBCMM) ) THEN  
     ILEN=ILEN+1
     MOBSU(ILEN,MDB_SATID_AT_SAT)=MOBSU(J,MDB_SATID_AT_SAT)
     MOBSU(ILEN,MDBOCH)          =MOBSU(J,MDBOCH)
@@ -199,18 +203,18 @@ do J=1,NSATOBGRP
   SATOBGRP_TABLE(J)%rtcoef_pos   = -9
 
   JOT(NSATOB)%jost(J)%codetype    = ICDTYP
-  JOT(NSATOB)%jost(J)%cost(:)     = _ZERO_
-  JOT(NSATOB)%jost(J)%obserr(:)   = _ZERO_
-  JOT(NSATOB)%jost(J)%bgerr(:)    = _ZERO_
+  JOT(NSATOB)%jost(J)%cost(:)     = 0.0_JPRB
+  JOT(NSATOB)%jost(J)%obserr(:)   = 0.0_JPRB
+  JOT(NSATOB)%jost(J)%bgerr(:)    = 0.0_JPRB
   JOT(NSATOB)%jost(J)%count(:)    = 0
   JOT(NSATOB)%jost(J)%sname(1:32) = '                                '
   WRITE(JOT(NSATOB)%jost(J)%sname(12:16),'(I5)') &
-         &    SATOBGRP_TABLE(J)%bufrid
+   & SATOBGRP_TABLE(J)%bufrid  
 
   IGEOSATN=MOD(SATOBGRP_TABLE(J)%bufrid/100,10)
   IF(IGEOSATN >=0 .AND. IGEOSATN <= MXGEOSATN) THEN
     JOT(NSATOB)%jost(J)%sname(1:8)=CHGEOSATN(IGEOSATN)(1:8)
-  ELSE IF (IGEOSATN == 7) THEN      ! MODIS AMVs - hardcoded until ID confirmed
+  ELSEIF (IGEOSATN == 7) THEN      ! MODIS AMVs - hardcoded until ID confirmed
     JOT(NSATOB)%jost(J)%sname(1:8)='MODIS   '
   ENDIF
   JOT(NSATOB)%jost(J)%sname(18:24) = 'METHOD='
@@ -236,6 +240,7 @@ IF(.NOT. lamv_reassign_passive) THEN
   WRITE(nulout,*) 'suamv: No additional info for AMV/SATOBs.'
   WRITE(nulout,*) '  No height reassignment.'
   npc_info = 0
+  IF (LHOOK) CALL DR_HOOK('SUAMV',1,ZHOOK_HANDLE)
   RETURN
 ENDIF
 
@@ -245,15 +250,16 @@ IF(.NOT. llfileok)THEN
   WRITE(nulout,*) 'ERROR suamv: Cannot read file '//TRIM(clamv_reassign_info) 
   WRITE(nulout,*) 'No pressure corrections applied.'
   npc_info = 0
+  IF (LHOOK) CALL DR_HOOK('SUAMV',1,ZHOOK_HANDLE)
   RETURN
 ELSE
   WRITE(nulout,*) 'INFO suamv: Opening '//TRIM(clamv_reassign_info)
   OPEN(iutmp,FORM='FORMATTED',ACTION='READ',STATUS='OLD',   &
-   &     FILE=TRIM(clamv_reassign_info))
+   & FILE=TRIM(clamv_reassign_info))  
 ENDIF
 
 npc_info = 20     ! Maximum number of correction models
-ALLOCATE(tmp_pc_info(npc_info))
+ALLOCATE(YL_TMP_PC_INFO(npc_info))
 ALLOCATE(llgood_pc_info(npc_info))
 llgood_pc_info = .FALSE.
 
@@ -281,7 +287,7 @@ DO jcor = 1,npc_info
 !       2.2.2  Check that this satob group actually exists
   
   llgood_pc_info(jcor) = ANY(icomp_method_number == satobgrp_table%method    &
-   &                         .AND. isat_id       == satobgrp_table%bufrid)
+   & .AND. isat_id       == satobgrp_table%bufrid)  
  
 !       2.2.3 Store values
 
@@ -291,27 +297,27 @@ DO jcor = 1,npc_info
     CALL ABOR1('Check corrections file '//TRIM(clamv_reassign_info))
   ENDIF
   WHERE(icomp_method_number == satobgrp_table%method    &
-   &    .AND. isat_id       == satobgrp_table%bufrid)
+     & .AND. isat_id       == satobgrp_table%bufrid)  
     satobgrp_table%obs_oper     = clobs_oper
     satobgrp_table%sigma        = zsigma
     satobgrp_table%asym_fgcheck = lasym_fgcheck 
     satobgrp_table%zrejmod_factor = zrejmod_factor
     satobgrp_table%oerr_factor    = zoerr_factor
-  END WHERE
+  ENDWHERE
 
-  tmp_pc_info(jcor)%sat_id      = isat_id
-  tmp_pc_info(jcor)%comp_method = icomp_method_number
+  YL_TMP_PC_INFO(jcor)%sat_id      = isat_id
+  YL_TMP_PC_INFO(jcor)%comp_method = icomp_method_number
   IF( ipreds > jpmax_npreds ) THEN
     WRITE(nulout,*) 'ERROR suamv: Too many predictors used: ipreds, max:', &
-     & ipreds, jpmax_npreds
+     & ipreds, jpmax_npreds  
     WRITE(nulout,*) 'No corrections for comp_method, satid',  &
-     &  icomp_method_number,isat_id
+     & icomp_method_number,isat_id  
     llgood_pc_info(jcor) = .FALSE.
     CYCLE
   ENDIF
-  tmp_pc_info(jcor)%npreds       = ipreds
-  tmp_pc_info(jcor)%pred_name(1:ipreds) = clpred_names(1:ipreds)
-  tmp_pc_info(jcor)%sat_lon      = zsat_lon
+  YL_TMP_PC_INFO(jcor)%npreds       = ipreds
+  YL_TMP_PC_INFO(jcor)%pred_name(1:ipreds) = clpred_names(1:ipreds)
+  YL_TMP_PC_INFO(jcor)%sat_lon      = zsat_lon
 
   IF (ipreds > 0) THEN
 !       2.2.4  Search for next "REGRESSIONS" keyword
@@ -321,7 +327,7 @@ DO jcor = 1,npc_info
       IF(istat < 0) THEN
         WRITE(nulout,*) 'ERROR suamv: Missing BEGIN REGRESSIONS.'
         WRITE(nulout,*) 'No corrections for comp_method, satid',  &
-     &    icomp_method_number,isat_id      
+         & icomp_method_number,isat_id        
         llgood_pc_info(jcor) = .FALSE.
         EXIT
       ENDIF
@@ -330,7 +336,7 @@ DO jcor = 1,npc_info
         istat = 1
         EXIT
       ENDIF
-    END DO
+    ENDDO
 
     IF(istat < 0) THEN
       EXIT
@@ -338,7 +344,7 @@ DO jcor = 1,npc_info
     IF(istat == 1) THEN
       WRITE(nulout,*) 'INFO suamv: END REGRESSIONS before BEGIN REGRESSIONS.'
       WRITE(nulout,*) 'No corrections for comp_method, satid',  &
-       &  icomp_method_number,isat_id
+       & icomp_method_number,isat_id  
       llgood_pc_info(jcor) = .FALSE.
       CYCLE
     ENDIF
@@ -350,43 +356,43 @@ DO jcor = 1,npc_info
       IF(TRIM(cldum) == 'END REGRESSIONS' .OR. istat < 0) THEN
         WRITE(nulout,*) 'INFO suamv: No coefficients for ',nandat
         WRITE(nulout,*) 'No corrections for comp_method, satid',  &
-         &  icomp_method_number,isat_id
+         & icomp_method_number,isat_id  
         llgood_pc_info(jcor) = .FALSE.
         EXIT
       ENDIF
       READ(cldum,FMT=*) idate_st, idate_end, &
-       &       tmp_pc_info(jcor)%coef(0:ipreds)
+       & YL_TMP_PC_INFO(jcor)%coef(0:ipreds)  
       IF( idate_st < nandat .AND. idate_end >= nandat) EXIT
-    END DO
-  END IF
-END DO
+    ENDDO
+  ENDIF
+ENDDO
 CLOSE(iutmp)
 
 !       2.3   Throw out unsuccessful or superflous correction models
 !             Store reassignment info in final place
 
-
 npc_info = COUNT(llgood_pc_info)
 
 IF( npc_info == 0 )THEN
   WRITE(nulout,*) 'INFO suamv: No correction models provided'
+  IF (LHOOK) CALL DR_HOOK('SUAMV',1,ZHOOK_HANDLE)
   RETURN
 ENDIF
 
 ALLOCATE(tpc_info(npc_info))
-tpc_info = PACK(tmp_pc_info, MASK = llgood_pc_info)
-DEALLOCATE(tmp_pc_info,llgood_pc_info)
+tpc_info = PACK(YL_TMP_PC_INFO, MASK = llgood_pc_info)
+DEALLOCATE(YL_TMP_PC_INFO,llgood_pc_info)
 
 !       2.4   Match up satobgrp_table and correction models
 
 DO jcor=1,npc_info
   WHERE(tpc_info(jcor)%comp_method == satobgrp_table%method   &
-   &    .AND.tpc_info(jcor)%sat_id == satobgrp_table%bufrid)
+     & .AND.tpc_info(jcor)%sat_id == satobgrp_table%bufrid)  
     satobgrp_table%ipcor = jcor
-  END WHERE
-END DO
+  ENDWHERE
+ENDDO
 IF(ANY( SATOBGRP_TABLE%ipcor <= 0         &
-       & .AND. (.NOT. SATOBGRP_TABLE%asym_fgcheck)))THEN
+   & .AND. (.NOT. SATOBGRP_TABLE%asym_fgcheck)))THEN  
   WRITE(nulout,*) 'WARNING suamv: Asymmetric FG check should only be switched'
   WRITE(nulout,*) '  off for bias corrected winds. Switch has been overwritten'
   WRITE(nulout,*) '  for some wind.'
@@ -403,7 +409,7 @@ WRITE(nulout,*) '==================================='
 DO j=1,nsatobgrp
   WRITE(nulout,*) 'Satellite ID: ', satobgrp_table(j)%bufrid
   WRITE(nulout,*) 'Computational method: '//     &
-   &                 TRIM(chmethod(satobgrp_table(j)%method))
+   & TRIM(chmethod(satobgrp_table(j)%method))  
   WRITE(nulout,*) '  (',satobgrp_table(j)%method,')'
   WRITE(nulout,*) 'Asymmetric check: ',satobgrp_table(j)%asym_fgcheck
   WRITE(nulout,*) 'Obs operator method: ',satobgrp_table(j)%obs_oper
@@ -417,14 +423,14 @@ DO j=1,nsatobgrp
     WRITE(nulout,*) 'Satellite longitude: ', tpc_info(jcor)%sat_lon
     IF(tpc_info(jcor)%npreds > 0)THEN
       WRITE(nulout,FMT='(10(A10,1x))') ' Intercept',     &
-        ADJUSTR(tpc_info(jcor)%pred_name(1:tpc_info(jcor)%npreds))
+       & ADJUSTR(tpc_info(jcor)%pred_name(1:tpc_info(jcor)%npreds))  
       WRITE(nulout,FMT='(10(F10.6,1x))') &
-       &    tpc_info(jcor)%coef(0:tpc_info(jcor)%npreds)
+       & tpc_info(jcor)%coef(0:tpc_info(jcor)%npreds)  
     ENDIF
   ENDIF
   WRITE(nulout,*) '-----------------------------------------------------'
-END DO
+ENDDO
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUAMV',1,ZHOOK_HANDLE)
 
 END SUBROUTINE SUAMV

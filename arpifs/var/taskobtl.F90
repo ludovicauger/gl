@@ -24,18 +24,20 @@ SUBROUTINE TASKOBTL
 !     -------------
 !     E. Gerard     :  99-05-05 If NSSMI call tovclrtl instead if satemtl
 !****-------------------------------------------------------------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MMXBDY   ,NSETOT
-USE YOMGSTATS, ONLY : JPOBCOUNT_BASE
 USE YOMOML
 
 IMPLICIT NONE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ICSET,ITYPOB,ILEN,IDLEN,IMXBDY,JSET,IOBCOUNT, &
-           & ITYPOBPREV,ITYPOBNEXT
+INTEGER(KIND=JPIM) :: ICSET,ITYPOB,ILEN,IDLEN,IMXBDY,JSET
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "hoptl.intfb.h"
 
 !*       1.       CALL THE AD HOC OBS ROUTINE, DEPENDING ON OBS TYPE
 !                 --------------------------------------------------
@@ -46,6 +48,7 @@ INTEGER_M :: ICSET,ITYPOB,ILEN,IDLEN,IMXBDY,JSET,IOBCOUNT, &
 !ss: Lines with "!ss:" have been commented out as 'suspecious' for OPENMP-runs (23r4+).
 !ss: Please remove these comments, when their function under OPENMP is understood properly.
 
+IF (LHOOK) CALL DR_HOOK('TASKOBTL',0,ZHOOK_HANDLE)
 CALL GSTATS(1061,0)
 !$ CALL OML_INIT_LOCK()
 
@@ -98,5 +101,5 @@ CALL GSTATS(1061,1)
 
 !-----------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('TASKOBTL',1,ZHOOK_HANDLE)
 END SUBROUTINE TASKOBTL

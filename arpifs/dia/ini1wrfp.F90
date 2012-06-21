@@ -1,7 +1,7 @@
 SUBROUTINE INI1WRFP(CDCONF,LDCOSP,KFIELDS,KPTR,KREC,LDYN,KSIZEG,KSIZPK)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMFPC   , ONLY : NFPDOM
 USE YOMFPD   , ONLY : NFPSIZEG ,NFPSIZEL
@@ -65,29 +65,29 @@ USE YOMDIM   , ONLY : NSEFRE
 !        ORIGINAL : 98-12-17 from wrhfpsm/dm & wrsfpsm/dm
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
-
-CHARACTER, INTENT(IN)   :: CDCONF*1
-LOGICAL,   INTENT(IN)   :: LDCOSP
-INTEGER_M, INTENT(OUT)  :: KFIELDS
-INTEGER_M, INTENT(OUT)  :: KPTR(NFPDOM), KREC(NFPDOM)
-INTEGER_M, INTENT(OUT)  :: KSIZEG(NFPDOM), KSIZPK(NFPDOM)
-LOGICAL,   INTENT(OUT)  :: LDYN
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JD, JF, JL
-
+CHARACTER         ,INTENT(IN)    :: CDCONF*1 
+LOGICAL           ,INTENT(IN)    :: LDCOSP 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KFIELDS 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KPTR(NFPDOM) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KREC(NFPDOM) 
+LOGICAL           ,INTENT(OUT)   :: LDYN 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KSIZEG(NFPDOM) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KSIZPK(NFPDOM) 
+INTEGER(KIND=JPIM) :: JD, JF, JL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1. COMPUTE GLOBAL SIZE RESERVED FOR EACH SUBDOMAIN AND POINTERS
 !           ------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('INI1WRFP',0,ZHOOK_HANDLE)
 IF (LDCOSP) THEN
   KSIZEG(:)=NSEFRE
   KSIZPK(:)=NSEFRE+2 ! See FACOND for justification
@@ -135,5 +135,5 @@ ENDIF
 
 !-----------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('INI1WRFP',1,ZHOOK_HANDLE)
 END SUBROUTINE INI1WRFP

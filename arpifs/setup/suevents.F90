@@ -30,41 +30,38 @@ SUBROUTINE SUEVENTS(KOUT)
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCMA   , ONLY : NMXOTP
 USE YOMNMEV  , ONLY : NEVBITOC ,NEVUPLIM ,NEVLVLIM ,NMXREV1  ,&
-            &NOREV1   ,NR1EVENT ,NMXREV2  ,NOREV2   ,NR2EVENT ,&
-            &NMXDEV1  ,NODEV1   ,ND1EVENT ,NMXDEV2  ,NODEV2   ,&
-            &ND2EVENT ,NMXRBLE  ,NORBLE   ,NRBLEVEN ,NMXDBLE  ,&
-            &NODBLE   ,NDBLEVEN
+ & NOREV1   ,NR1EVENT ,NMXREV2  ,NOREV2   ,NR2EVENT ,&
+ & NMXDEV1  ,NODEV1   ,ND1EVENT ,NMXDEV2  ,NODEV2   ,&
+ & ND2EVENT ,NMXRBLE  ,NORBLE   ,NRBLEVEN ,NMXDBLE  ,&
+ & NODBLE   ,NDBLEVEN  
 USE YOMCHEV  , ONLY : CR1EVENT ,CR2EVENT ,CRBLEVEN ,CH1EVENT ,&
-            &CH2EVENT ,CHDBLEVE
+ & CH2EVENT ,CHDBLEVE  
 USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NAIREP   ,NAIRCD   ,&
-            &NSATOB   ,NSTBCD   ,NDRIBU   ,NDRBCD   ,NTEMP    ,&
-            &NLDTCD   ,NPILOT   ,NLDPCD   ,NSATEM   ,NSTMCD   ,&
-            &NPAOB    ,NPABCD   ,NSCATT   ,NSCAT1   ,NRARAD   ,&
-            &NRARA1
+ & NSATOB   ,NSTBCD   ,NDRIBU   ,NDRBCD   ,NTEMP    ,&
+ & NLDTCD   ,NPILOT   ,NLDPCD   ,NSATEM   ,NSTMCD   ,&
+ & NPAOB    ,NPABCD   ,NSCATT   ,NSCAT1   ,NRARAD   ,&
+ & NRARA1  
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOUT 
+INTEGER(KIND=JPIM) :: ICDSQN, ICDTYP, IOBTYP, IOTSQN, JDBLE, JDE1,&
+ & JDE2, JER1, JER2, JRBLE, JSET, JTYP  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KOUT
-
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ICDSQN, ICDTYP, IOBTYP, IOTSQN, JDBLE, JDE1,&
-             &JDE2, JER1, JER2, JRBLE, JSET, JTYP
-
-
+#include "cmoctmap.intfb.h"
 
 !*       0.         NO. OF BITS OCC. BY ANY EVENT AND LIMITS
 !                   ----------------------------------------
 !                   ON EVENT VALUES
 !                   ---------------
 
+IF (LHOOK) CALL DR_HOOK('SUEVENTS',0,ZHOOK_HANDLE)
 NEVBITOC = 1
 NEVUPLIM = 1
 NEVLVLIM = 0
@@ -74,9 +71,7 @@ NEVLVLIM = 0
 !        1.         CMA REPORT EVENTS (PART 1)
 !                   --------------------------
 
-
 !*          1.0     PRESET
-
 
 !*          1.0.1   MAX. NO. OF EVENTS IN PART 1
 
@@ -178,10 +173,7 @@ CR1EVENT(16) = '16=FAILED QUALITY CONTROL'
 !        2.         CMA REPORT EVENTS (PART 2)
 !                   --------------------------
 
-
-
 !*          2.0     PRESET
-
 
 !*          2.0.1   MAX. NO. OF EVENTS IN PART 2
 
@@ -203,14 +195,12 @@ NOREV2(IOTSQN)  =  0
 
 !*          2.1.1   NO DEFINED EVENTS
 
-
 !*          2.2     AIREP EVENTS (NO. OF DEFINED EVENTS)
 
 CALL CMOCTMAP('CODETOSQ',KOUT,NAIREP,NAIRCD,IOTSQN,ICDSQN)
 NOREV2(IOTSQN)  =  0
 
 !*          2.2.1   NO DEFINED EVENTS
-
 
 !*          2.3     SATOB EVENTS (NO. OF DEFINED EVENTS)
 
@@ -219,14 +209,12 @@ NOREV2(IOTSQN)  =  0
 
 !*          2.3.1   NO DEFINED EVENTS
 
-
 !*          2.4     DRIBU EVENTS (NO. OF DEFINED EVENTS)
 
 CALL CMOCTMAP('CODETOSQ',KOUT,NDRIBU,NDRBCD,IOTSQN,ICDSQN)
 NOREV2(IOTSQN)  =  0
 
 !*          2.4.1   NO DEFINED EVENTS
-
 
 !*          2.5     TEMP EVENTS (NO. OF DEFINED EVENTS)
 
@@ -262,7 +250,6 @@ CR2EVENT( 1,IOTSQN) = ' 1=AMERICAN WIND PROFILER'
 
 NR2EVENT( 2,IOTSQN) =   2
 CR2EVENT( 2,IOTSQN) = ' 2=EUROPEAN WIND PROFILER'
-
 
 !*          2.7     SATEM EVENTS (NO. OF DEFINED EVENTS)
 
@@ -317,10 +304,7 @@ NOREV2(IOTSQN)  =  0
 !        3.         CMA DATA EVENTS (PART 1)
 !                   ------------------------
 
-
-
 !*          3.0     PRESET
-
 
 !*          3.0.1   MAX. NO. OF EVENTS IN PART 1
 
@@ -477,10 +461,7 @@ CH1EVENT(27) = '27=VARIATIONAL QC PERFORMED'
 !        4.         CMA DATA EVENTS (PART 2)
 !                   ------------------------
 
-
-
 !*          4.0     PRESET
-
 
 !*          4.0.1   MAX. NO. OF EVENTS IN PART 2
 
@@ -502,14 +483,12 @@ NODEV2(IOTSQN)  =  0
 
 !*          4.1.1   NO DEFINED EVENTS
 
-
 !*          4.2     AIREP EVENTS (NO. OF DEFINED EVENTS)
 
 CALL CMOCTMAP('CODETOSQ',KOUT,NAIREP,NAIRCD,IOTSQN,ICDSQN)
 NODEV2(IOTSQN)  =  0
 
 !*          4.2.1   NO DEFINED EVENTS
-
 
 !*          4.3     SATOB EVENTS (NO. OF DEFINED EVENTS)
 
@@ -518,14 +497,12 @@ NODEV2(IOTSQN)  =  0
 
 !*          4.3.1   NO DEFINED EVENTS
 
-
 !*          4.4     DRIBU EVENTS (NO. OF DEFINED EVENTS)
 
 CALL CMOCTMAP('CODETOSQ',KOUT,NDRIBU,NDRBCD,IOTSQN,ICDSQN)
 NODEV2(IOTSQN)  =  0
 
 !*          4.4.1   NO DEFINED EVENTS
-
 
 !*          4.5     TEMP EVENTS (NO. OF DEFINED EVENTS)
 
@@ -543,7 +520,6 @@ CALL CMOCTMAP('CODETOSQ',KOUT,NPILOT,NLDPCD,IOTSQN,ICDSQN)
 NODEV2(IOTSQN)  =  0
 
 !*          4.6.1   NO DEFINED EVENTS
-
 
 !*          4.7     SATEM EVENTS
 
@@ -582,14 +558,12 @@ NODEV2(IOTSQN)  =  0
 
 !*          4.8.1   NO DEFINED EVENTS
 
-
 !*          4.9     SCAT. EVENTS (NO. OF DEFINED EVENTS)
 
 CALL CMOCTMAP('CODETOSQ',KOUT,NSCATT,NSCAT1,IOTSQN,ICDSQN)
 NODEV2(IOTSQN)  =  0
 
 !*          4.9.1   NO DEFINED EVENTS
-
 
 !*          4.10    RAW RADIANCE EVENTS (NO. OF DEFINED EVENTS)
 
@@ -604,9 +578,7 @@ NODEV2(IOTSQN)  =  0
 !        5.         CMA REPORT BLACKLIST EVENTS
 !                   ---------------------------
 
-
 !*          5.0     PRESET
-
 
 !*          5.0.1   MAX. NO. OF REPORT BLACKLIST EVENTS
 
@@ -713,10 +685,7 @@ CRBLEVEN(17) = '17=BLACKLISTED DUE TO DISTANCE FROM REF. POINT'
 !        6.         CMA DATA BLACKLIST EVENTS
 !                   -------------------------
 
-
-
 !*          6.0     PRESET
-
 
 !*          6.0.1   MAX. NO. OF DATA BLACKLIST EVENTS
 
@@ -767,7 +736,6 @@ CRBLEVEN( 6) = ' 6=BLACKLISTED DUE TO FIRST GUESS DEPARTURE'
 
 !        7.         SETUP
 !                   -----
-
 
 WRITE(KOUT,'(''0EVENTS SETUP'')')
 WRITE(KOUT,'('' '')')
@@ -841,6 +809,5 @@ ENDDO
 !        8.         RETURN
 !                   ------
 
-
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUEVENTS',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEVENTS

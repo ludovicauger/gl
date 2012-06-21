@@ -1,13 +1,13 @@
 SUBROUTINE STEPOTL(CDCONF)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDYN   , ONLY : NSITER   ,NCURRENT_ITER
 USE YOMLUN   , ONLY : NULOUT
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LOPDIS&
-                    &,LELAM    ,LNHDYN   ,LRUBC    ,LPC_OLD  , LPC_NOTR
+ & ,LELAM    ,LNHDYN   ,LRUBC    ,LPC_OLD  , LPC_NOTR  
 USE YEMDIM   , ONLY : LECOBI
 USE YEMCT0   , ONLY : NECRIPL  ,NECOTL
 USE YOMCT3   , ONLY : NSTEP
@@ -43,7 +43,6 @@ USE YOMCT3   , ONLY : NSTEP
 !   9 : configuration of ESPCH      spectral space computations (LAM)
 !   9 : configuration of ESPAY/ESPAWR spectral space computations (LAM/NHS)
 
-
 !        Implicit arguments :
 !        --------------------
 !        None
@@ -76,24 +75,22 @@ USE YOMCT3   , ONLY : NSTEP
 !        C. Fischer  : 01-03-14 merge Aladin with Arp/IFS version
 !        G. Radnoti  : 01-03-15 Aladin spectral transform package
 !        J.Vivoda    : 03-2002  PC schemes for NH dynamics (LPC_XXXX keys)
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     --------------------------------------------------- 
 #endif
 
 IMPLICIT NONE
 
 ! * DUMMY:
-CHARACTER*9,INTENT(IN) :: CDCONF
-
+CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF 
 !     ------------------------------------------------------------------
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: IJUM
+INTEGER(KIND=JPIM) :: IJUM
 
-! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLCPL
 
-! * LOCAL REAL SCALARS:
-REAL_B :: ZCT, ZJUM, ZVT, ZWT
+REAL(KIND=JPRB) :: ZCT, ZJUM, ZVT, ZWT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
@@ -101,11 +98,19 @@ INTERFACE
 #include "user_clock.h"
 END INTERFACE
 
+#include "iopack.intfb.h"
+#include "opdis.intfb.h"
+#include "scan2htl.intfb.h"
+#include "spch.intfb.h"
+#include "transdirh.intfb.h"
+#include "transinvh.intfb.h"
+
 !     ------------------------------------------------------------------
 
 !*       0.    VARIOUS INITIALIZATIONS
 !              -----------------------
 
+IF (LHOOK) CALL DR_HOOK('STEPOTL',0,ZHOOK_HANDLE)
 call gstats(1889,0)
 CALL USER_CLOCK(PELAPSED_TIME=ZWT,PVECTOR_CP=ZVT,PTOTAL_CP=ZCT)
 ZCT=ZCT-RSTART
@@ -115,10 +120,10 @@ RSTART=RSTART+ZCT
 RVSTART=RVSTART+ZVT
 RTIMEF=RTIMEF+ZWT
 ZJUM=10._JPRB**(INT(LOG10(REAL(MAX(NSTOP-NSTART,1),JPRB)))+1)
-IJUM=NINT(MAX(ZJUM/100._JPRB,_ONE_))
+IJUM=NINT(MAX(ZJUM/100._JPRB,1.0_JPRB))
 IF(NSTEP-NSTART <= 10.OR.MOD(NSTEP,IJUM) == 0)THEN
   WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPOTL '',A9,3F8.3)')&
-   &NSTEP,CDCONF,ZVT,ZCT,ZWT
+   & NSTEP,CDCONF,ZVT,ZCT,ZWT  
 ENDIF
 call gstats(1889,1)
 
@@ -129,13 +134,13 @@ ENDIF
 !        0.1   Define configurations for coupling LBC in LAM
 
 LLCPL = (LELAM.AND.LECOBI.AND.NECRIPL == 1.AND.&
-        &.NOT.(LRUBC.AND.CDCONF(9:9) /= 'T')) .AND.&
-        &((CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.&
-        &CDCONF(6:6) == '1').AND.CDCONF(5:5) == '0') .AND.&
-        &(NCONF/100 == 0.OR.NCONF/100 == 2.OR.&
-         &NCONF/100 == 7.OR.NCONF == 801.OR.&
-         &(NECOTL < 0.AND.(NCONF == 401.OR.&
-         &NCONF == 501.OR.NCONF == 601)))
+ & .NOT.(LRUBC.AND.CDCONF(9:9) /= 'T')) .AND.&
+ & ((CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.&
+ & CDCONF(6:6) == '1').AND.CDCONF(5:5) == '0') .AND.&
+ & (NCONF/100 == 0.OR.NCONF/100 == 2.OR.&
+ & NCONF/100 == 7.OR.NCONF == 801.OR.&
+ & (NECOTL < 0.AND.(NCONF == 401.OR.&
+ & NCONF == 501.OR.NCONF == 601)))  
 
 !     ------------------------------------------------------------------
 
@@ -221,6 +226,6 @@ IF(CDCONF(9:9) /= '0')THEN
 ENDIF
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('STEPOTL',1,ZHOOK_HANDLE)
 END SUBROUTINE STEPOTL
 

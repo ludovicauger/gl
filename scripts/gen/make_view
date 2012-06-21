@@ -1,0 +1,58 @@
+#!/bin/ksh
+#make_view              version:  20021003
+set  -exv
+#=======================================================================
+#
+#     Script make_view
+#     ----------------
+#
+#     Purpose     : To make a view
+#     -------
+#
+#     Usage       : make_view
+#     -----
+#
+#     Parameters  : 
+#     ----------
+#                  -v view
+#                  -b branch
+#                  -r cycle
+#
+#    History:
+#               20021003 Sami Saarinen
+#=======================================================================
+set  +v
+
+. /home/rd/rdx/bin/ccscripts/includes.h
+
+USAGE1="$0 -v view -b branch -r cycle"
+errflg=0
+view=none
+branch=none
+cycle=`echo $IFS_CYCLE | cut -c3- | awk '{print tolower($0)}'`
+NEWSTREAM=${NEWSTREAM:-none}
+count=0
+
+while getopts v:b:r: option
+do
+   case $option in
+   v)  count=$((count+2));view=$OPTARG;;
+   b)  count=$((count+2));branch=$OPTARG;;
+   r)  count=$((count+2));cycle=$OPTARG;;
+   \?) errflg=1;;
+   esac
+done
+
+if [ $errflg -ne 0 ] ; then
+  echo $USAGE1 >&2
+  exit 1
+fi
+
+if [ "$NEWSTREAM" != "none" ] ; then
+  ifs_cycle=$NEWSTREAM
+else
+  ifs_cycle="CY`echo $cycle| awk '{print toupper($0)}'`"
+fi
+
+makeview -B $branch -r $ifs_cycle -S -v $view
+exit 0

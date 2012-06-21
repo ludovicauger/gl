@@ -14,8 +14,6 @@ SUBROUTINE GATHERGPF(PLOCGP,PGLOBGP,KFLDS,KROOT)
 !        -------------------- PGLOBGP global gridpoint fields (on KROOT)
 !                             KFLDS - number of fields
 !                             KROOT - master process
-!                             
-!                             
 
 !        Implicit arguments :
 !        --------------------
@@ -37,33 +35,38 @@ SUBROUTINE GATHERGPF(PLOCGP,PGLOBGP,KFLDS,KROOT)
 !     Modifications.
 !     --------------
 !       Original : 10-10-02
-!
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NPROC,NPRGPNS  ,NPRGPEW
 USE YOMMP    , ONLY : MYPROC,&
-            &NSTA     ,NONL    ,NPTRFRSTLAT, NFRSTLAT ,NLSTLAT
+ & NSTA     ,NONL    ,NPTRFRSTLAT, NFRSTLAT ,NLSTLAT  
 USE YOMGEM   , ONLY : NLOENG   ,NGPTOT, NGPTOTG, NGPTOTL
 USE MPL_MODULE
 USE YOMGSTATS, ONLY : LSYNCSTATS
 
-
-INTEGER_M,INTENT(IN)  :: KFLDS,KROOT
-REAL_B,INTENT(IN)     :: PLOCGP(NGPTOT*KFLDS)
-REAL_B,INTENT(OUT)    :: PGLOBGP(NGPTOTG,KFLDS)
-
-
-REAL_B    :: ZRECVBUF(NGPTOTG*KFLDS)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDS 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLOCGP(NGPTOT*KFLDS) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGLOBGP(NGPTOTG,KFLDS) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KROOT 
+REAL(KIND=JPRB)    :: ZRECVBUF(NGPTOTG*KFLDS)
  
-INTEGER_M :: IRECVCOUNTS(NPROC),IOFFPROC(NPROC+1)
-INTEGER_M :: JROC,JFLD,JA,JB,JROF,JGL,JLON
-INTEGER_M :: IA,IB,IDUM1,IDUM2,IGLOFF,IGL1,IGL2,IOFF,ILAST
-INTEGER_M :: ILEN,ILOFF,IOFFR
+INTEGER(KIND=JPIM) :: IRECVCOUNTS(NPROC),IOFFPROC(NPROC+1)
+INTEGER(KIND=JPIM) :: JROC,JFLD,JA,JB,JROF,JGL,JLON
+INTEGER(KIND=JPIM) :: IA,IB,IDUM1,IDUM2,IGLOFF,IGL1,IGL2,IOFF,ILAST
+INTEGER(KIND=JPIM) :: ILEN,ILOFF,IOFFR
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "pe2set.intfb.h"
+#include "set2pe.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('GATHERGPF',0,ZHOOK_HANDLE)
 IF(NPROC > 1) THEN
 
 ! Prepare for message passing
@@ -80,11 +83,11 @@ IF(NPROC > 1) THEN
   IF(KROOT == -1) THEN
     CALL MPL_ALLGATHERV(PLOCGP,&
      & PRECVBUF=ZRECVBUF,KRECVCOUNTS=IRECVCOUNTS, &
-     & CDSTRING='GATHERGPF:')
+     & CDSTRING='GATHERGPF:')  
   ELSE
     CALL MPL_GATHERV(PLOCGP,KROOT=KROOT,&
      & PRECVBUF=ZRECVBUF,KRECVCOUNTS=IRECVCOUNTS, &
-     & CDSTRING='GATHERGPF:')
+     & CDSTRING='GATHERGPF:')  
   ENDIF
   IF (.NOT.LSYNCSTATS) CALL GSTATS(604,1)
 
@@ -119,7 +122,7 @@ IF(NPROC > 1) THEN
           DO JGL=IGL1,IGL2
             DO JLON=1,NONL(IGLOFF+JGL-IGL1,JB)
               PGLOBGP(IOFF+ILOFF+NSTA(IGLOFF+JGL-IGL1,JB)+JLON-1,JFLD) &
-               = ZRECVBUF(IOFFR+ILEN+JLON)
+               & = ZRECVBUF(IOFFR+ILEN+JLON)  
             ENDDO
             ILEN = ILEN + NONL(IGLOFF+JGL-IGL1,JB)
             ILOFF = ILOFF + NLOENG(JGL)
@@ -144,6 +147,7 @@ ELSE ! If only one PE copy
 !$OMP END PARALLEL DO
   IF (.NOT.LSYNCSTATS) CALL GSTATS(1428,1)
 ENDIF
+IF (LHOOK) CALL DR_HOOK('GATHERGPF',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 

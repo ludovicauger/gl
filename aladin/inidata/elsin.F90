@@ -4,7 +4,6 @@ SUBROUTINE ELSIN(LDNMI,LDDFI)
 !     Purpose :  Initialize by NMI or Digital filters
 !     -------
 
-
 !** Interface :
 !   ----------
 !              *CALL* *ELSIN( )
@@ -34,29 +33,28 @@ SUBROUTINE ELSIN(LDNMI,LDDFI)
 !        V. Ivanovici : 92-11-13
 !        Modified : 95-06-04  F90-LD
 !        Modified : 97-07-10  Patrick Le Moigne: change call to edfi
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 
-
 IMPLICIT NONE
 
+LOGICAL           ,INTENT(IN)    :: LDNMI 
+LOGICAL           ,INTENT(IN)    :: LDDFI 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY LOGICAL SCALARS
-LOGICAL LDDFI
-LOGICAL LDNMI
-
-
+#include "edfi.intfb.h"
 
 !----------------------------------------------------------------------
 
 !*    1. Normal Mode Initialization call
 !    -----------------------------------
 
-
-
+IF (LHOOK) CALL DR_HOOK('ELSIN',0,ZHOOK_HANDLE)
 IF (LDNMI) THEN
   WRITE(UNIT=NULOUT,FMT='(A)') 'NMI NOT YET IMPLENTED'
 ENDIF
@@ -65,10 +63,8 @@ ENDIF
 !*    2. Digital filters initialization call
 !    -----------------------------------------------------
 
-
-
 IF (LDDFI) THEN
   CALL EDFI
 ENDIF
-RETURN
+IF (LHOOK) CALL DR_HOOK('ELSIN',1,ZHOOK_HANDLE)
 END SUBROUTINE ELSIN

@@ -1,9 +1,9 @@
  MODULE no_var_module
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
   implicit none
 
-    INTEGER_M, parameter      :: no_var_082=5
+    INTEGER(KIND=JPIM), parameter      :: no_var_082=5
     
  
 END MODULE no_var_module

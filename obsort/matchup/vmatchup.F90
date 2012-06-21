@@ -1,6 +1,6 @@
 SUBROUTINE vmatchup(log_io, info, retcode,CMAFILE_IN, CMAFILE_OUT)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE yomparallel, only : myproc, nproc, MAX_MSGLEN
 USE yomvirt, only : vnproc, nrrpes
@@ -23,8 +23,8 @@ USE YOMCMA   , ONLY : NMXDDRS
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in)  :: log_io
-INTEGER_M, intent(out) :: info(:), retcode
+INTEGER(KIND=JPIM), intent(in)  :: log_io
+INTEGER(KIND=JPIM), intent(out) :: info(:), retcode
 character(len=*), intent(in)   , optional :: cmafile_in(:)
 character(len=*), intent(inout), optional :: cmafile_out
 
@@ -45,24 +45,24 @@ INTERFACE
 #include "optimal_msglen.h"
 END INTERFACE
 
-REAL_B :: CMA_DDRS(NLENCD1+NLENCD2, 0:MAXFILES)
-INTEGER_M, allocatable :: obs_vcma(:,:)
-INTEGER_M, allocatable :: obs_cma (:,:)
-INTEGER_M :: SEND_TRAFFIC(2,nproc)
-INTEGER_M :: RECV_TRAFFIC(2,nproc)
-INTEGER_M :: dim1_obs, rc, global_nobs
-REAL_B, allocatable    :: CMA_INPUT_ARRAY(:), CMA_OUTPUT_ARRAY(:)
-INTEGER_M, allocatable :: CMA_INPUT_PTR(:)
-INTEGER_M ::     cmalength,     cmanobs
-INTEGER_M :: new_cmalength, new_cmanobs
-INTEGER_M :: max_ddrs, max_report_len
-INTEGER_M :: j, k, idx, ddrlength, iflag
-INTEGER_M :: js_start, js_end, js
-INTEGER_M :: jr_start, jr_end, jr
-INTEGER_M :: idummy, proposed_len, old_len
-INTEGER_M :: sendmax, recvmax, kmax_msglen
-INTEGER_M :: sendset(2,nproc), recvset(2,nproc)
-INTEGER_M :: mkey(3), nprint
+REAL(KIND=JPRB) :: CMA_DDRS(NLENCD1+NLENCD2, 0:MAXFILES)
+INTEGER(KIND=JPIM), allocatable :: obs_vcma(:,:)
+INTEGER(KIND=JPIM), allocatable :: obs_cma (:,:)
+INTEGER(KIND=JPIM) :: SEND_TRAFFIC(2,nproc)
+INTEGER(KIND=JPIM) :: RECV_TRAFFIC(2,nproc)
+INTEGER(KIND=JPIM) :: dim1_obs, rc, global_nobs
+REAL(KIND=JPRB), allocatable    :: CMA_INPUT_ARRAY(:), CMA_OUTPUT_ARRAY(:)
+INTEGER(KIND=JPIM), allocatable :: CMA_INPUT_PTR(:)
+INTEGER(KIND=JPIM) ::     cmalength,     cmanobs
+INTEGER(KIND=JPIM) :: new_cmalength, new_cmanobs
+INTEGER(KIND=JPIM) :: max_ddrs, max_report_len
+INTEGER(KIND=JPIM) :: j, k, idx, ddrlength, iflag
+INTEGER(KIND=JPIM) :: js_start, js_end, js
+INTEGER(KIND=JPIM) :: jr_start, jr_end, jr
+INTEGER(KIND=JPIM) :: idummy, proposed_len, old_len
+INTEGER(KIND=JPIM) :: sendmax, recvmax, kmax_msglen
+INTEGER(KIND=JPIM) :: sendset(2,nproc), recvset(2,nproc)
+INTEGER(KIND=JPIM) :: mkey(3), nprint
 logical LL_INPUT_PTR, LL_PER_PROC, LL_PRINT_REFTIMES
 logical LL_error
 character(len=MAXFILENAME_LEN) outfile(1)

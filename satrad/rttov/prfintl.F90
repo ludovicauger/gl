@@ -13,7 +13,7 @@ SUBROUTINE PRFINTL &
   ts,ts_d,temp,temp_d,wmix,wmix_d,ozon,ozon_d,cldw, &
   emis,ta,wmixs,surfp,cldp,cldf,plandfastem)
 
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
   !
   ! Description:
   ! Tangent linear to
@@ -71,110 +71,110 @@ SUBROUTINE PRFINTL &
 
   ! Subroutine arguments
   ! Scalar arguments with intent(in):
-  INTEGER_M, INTENT(in) :: knpf         ! number of profiles
-  INTEGER_M, INTENT(in) :: klenpf       ! length of atmospheric profile vectors 
-  INTEGER_M, INTENT(in) :: knav         ! no of atmospheric profile variables 
+  INTEGER(KIND=JPIM), INTENT(in) :: knpf         ! number of profiles
+  INTEGER(KIND=JPIM), INTENT(in) :: klenpf       ! length of atmospheric profile vectors 
+  INTEGER(KIND=JPIM), INTENT(in) :: knav         ! no of atmospheric profile variables 
                                       ! ......never used
-  INTEGER_M, INTENT(in) :: knsav        ! number of surface air variables 
+  INTEGER(KIND=JPIM), INTENT(in) :: knsav        ! number of surface air variables 
                                       ! ......never used
-  INTEGER_M, INTENT(in) :: knssv        ! number of surface skin variables
+  INTEGER(KIND=JPIM), INTENT(in) :: knssv        ! number of surface skin variables
                                       ! ......never used
-  INTEGER_M, INTENT(in) :: kncv         ! number of cloud variables 
+  INTEGER(KIND=JPIM), INTENT(in) :: kncv         ! number of cloud variables 
                                       ! ......never used
-  INTEGER_M, INTENT(in) :: knchpf       ! number of channels*profiles
-  INTEGER_M, INTENT(in) :: ksat         ! satellite index (see RTTVI)
+  INTEGER(KIND=JPIM), INTENT(in) :: knchpf       ! number of channels*profiles
+  INTEGER(KIND=JPIM), INTENT(in) :: ksat         ! satellite index (see RTTVI)
                                       ! ......never used
 
   ! Array  arguments with intent(in):
-  INTEGER_M, INTENT(in) :: ksurf(knpf)  ! surface type index
+  INTEGER(KIND=JPIM), INTENT(in) :: ksurf(knpf)  ! surface type index
                                       ! ......never used
-  REAL_B, INTENT(in)    :: pangl(knpf)  ! satellite local zenith angle (deg)
+  REAL(KIND=JPRB), INTENT(in)    :: pangl(knpf)  ! satellite local zenith angle (deg)
                                       ! ......never used
-  REAL_B, INTENT(in)    :: panga(knpf)  ! satellite local azimuth angle (deg)
+  REAL(KIND=JPRB), INTENT(in)    :: panga(knpf)  ! satellite local azimuth angle (deg)
                                       ! ......never used
-  REAL_B, INTENT(in)    :: pangs(knpf)  ! solar zenith angle at surface (deg) 
+  REAL(KIND=JPRB), INTENT(in)    :: pangs(knpf)  ! solar zenith angle at surface (deg) 
                                       ! ......never used
-  REAL_B, INTENT(in)    :: pangsa(knpf) ! relative satellite solar azimuth angle.
+  REAL(KIND=JPRB), INTENT(in)    :: pangsa(knpf) ! relative satellite solar azimuth angle.
                                       ! ......never used
-  REAL_B, INTENT(in)    :: pgrody(6,knpf)    ! grody type MW emissivity coeffs
+  REAL(KIND=JPRB), INTENT(in)    :: pgrody(6,knpf)    ! grody type MW emissivity coeffs
   ! Tangent linear input variables
-  REAL_B, INTENT(in)    :: pav(klenpf,njpnav,knpf)! atmospheric profile variables
-  REAL_B, INTENT(in)    :: psav(njpnsav,knpf)     ! surface air variables
-  REAL_B, INTENT(in)    :: pssv(njpnssv,knpf)     ! surface skin variables
-  REAL_B, INTENT(in)    :: pcv(njpncv,knpf)       ! cloud variables 
-  REAL_B, INTENT(in)    :: pemis(knchpf)          ! surface emissivities
+  REAL(KIND=JPRB), INTENT(in)    :: pav(klenpf,njpnav,knpf)! atmospheric profile variables
+  REAL(KIND=JPRB), INTENT(in)    :: psav(njpnsav,knpf)     ! surface air variables
+  REAL(KIND=JPRB), INTENT(in)    :: pssv(njpnssv,knpf)     ! surface skin variables
+  REAL(KIND=JPRB), INTENT(in)    :: pcv(njpncv,knpf)       ! cloud variables 
+  REAL(KIND=JPRB), INTENT(in)    :: pemis(knchpf)          ! surface emissivities
 
   ! Forward model arrays
-  REAL_B, INTENT(in) :: psav_d(njpnsav,knpf) ! surface air variables
-  REAL_B, INTENT(in) :: sqwvap_d(njplev,knpf)! SQRT of total column water
+  REAL(KIND=JPRB), INTENT(in) :: psav_d(njpnsav,knpf) ! surface air variables
+  REAL(KIND=JPRB), INTENT(in) :: sqwvap_d(njplev,knpf)! SQRT of total column water
                                            !     vapour above each level
-  REAL_B, INTENT(in) :: sqozon_d(njplev,knpf)! SQRT of total column ozone 
+  REAL(KIND=JPRB), INTENT(in) :: sqozon_d(njplev,knpf)! SQRT of total column ozone 
                                            !     above each level
-  REAL_B, INTENT(in) :: sqq_d(njplev,knpf)   ! SQRT of secant
-  REAL_B, INTENT(in) :: sqqa_d(njplev,knpf)  ! SQWVAP*PATH  (used for amsu)
-  REAL_B, INTENT(in) :: sqqo_d(njplev,knpf)  ! SQOZON * SQRT of secant
-  REAL_B, INTENT(in) :: xxm_d(njplev,knpf,njpcofm) ! Func. of profile for MxG
-  REAL_B, INTENT(in) :: xxw_d(njplev,knpf,njpcofw) ! ...... for water vapour
-  REAL_B, INTENT(in) :: xxo_d(njplev,knpf,njpcofo) ! ...... for ozone 
-  REAL_B, INTENT(in) :: xxc_d(njplev,knpf,1)       ! ...... for cloud liquid water
-  REAL_B, INTENT(out) :: plandfastem(6,jppf)
+  REAL(KIND=JPRB), INTENT(in) :: sqq_d(njplev,knpf)   ! SQRT of secant
+  REAL(KIND=JPRB), INTENT(in) :: sqqa_d(njplev,knpf)  ! SQWVAP*PATH  (used for amsu)
+  REAL(KIND=JPRB), INTENT(in) :: sqqo_d(njplev,knpf)  ! SQOZON * SQRT of secant
+  REAL(KIND=JPRB), INTENT(in) :: xxm_d(njplev,knpf,njpcofm) ! Func. of profile for MxG
+  REAL(KIND=JPRB), INTENT(in) :: xxw_d(njplev,knpf,njpcofw) ! ...... for water vapour
+  REAL(KIND=JPRB), INTENT(in) :: xxo_d(njplev,knpf,njpcofo) ! ...... for ozone 
+  REAL(KIND=JPRB), INTENT(in) :: xxc_d(njplev,knpf,1)       ! ...... for cloud liquid water
+  REAL(KIND=JPRB), INTENT(out) :: plandfastem(6,jppf)
 
-  REAL_B, INTENT(inout) :: debyeprof_d(5,njplev,knpf) ! Functions of debye terms of 
+  REAL(KIND=JPRB), INTENT(inout) :: debyeprof_d(5,njplev,knpf) ! Functions of debye terms of 
                                                  !   profile for cloud calc
-  REAL_B, INTENT(inout) :: debyesv_d(5,njplev,knpf)   ! Functions of debye terms of 
+  REAL(KIND=JPRB), INTENT(inout) :: debyesv_d(5,njplev,knpf)   ! Functions of debye terms of 
                                                  !   profile for cloud calc
 
   ! Array  arguments with intent(out):
   ! Tangent linear arrays
-  REAL_B, INTENT(out) :: sqwvap(njplev,knpf)! SQRT of total column water
+  REAL(KIND=JPRB), INTENT(out) :: sqwvap(njplev,knpf)! SQRT of total column water
                                           !     vapour above each level
-  REAL_B, INTENT(out) :: sqozon(njplev,knpf)! SQRT of total column ozone 
+  REAL(KIND=JPRB), INTENT(out) :: sqozon(njplev,knpf)! SQRT of total column ozone 
                                           !     above each level
-  REAL_B, INTENT(out) :: sqq(njplev,knpf)   ! SQRT of secant(view path at surface)
-  REAL_B, INTENT(out) :: sqqa(njplev,knpf)  ! SQWVAP*PATH  (used for amsu)
-  REAL_B, INTENT(out) :: sqqo(njplev,knpf)  ! SQOZON * SQRT of secant
-  REAL_B, INTENT(out) :: xxm(njplev,knpf,njpcofm) ! Func. of profile for MxG
-  REAL_B, INTENT(out) :: xxw(njplev,knpf,njpcofw) ! ...... for water vapour
-  REAL_B, INTENT(out) :: xxo(njplev,knpf,njpcofo) ! ...... for ozone 
-  REAL_B, INTENT(out) :: xxc(njplev,knpf,1)       ! ...... for cloud liquid water
-  REAL_B, INTENT(out) :: debyeprof(5,njplev,knpf) ! Functions of debye terms of 
+  REAL(KIND=JPRB), INTENT(out) :: sqq(njplev,knpf)   ! SQRT of secant(view path at surface)
+  REAL(KIND=JPRB), INTENT(out) :: sqqa(njplev,knpf)  ! SQWVAP*PATH  (used for amsu)
+  REAL(KIND=JPRB), INTENT(out) :: sqqo(njplev,knpf)  ! SQOZON * SQRT of secant
+  REAL(KIND=JPRB), INTENT(out) :: xxm(njplev,knpf,njpcofm) ! Func. of profile for MxG
+  REAL(KIND=JPRB), INTENT(out) :: xxw(njplev,knpf,njpcofw) ! ...... for water vapour
+  REAL(KIND=JPRB), INTENT(out) :: xxo(njplev,knpf,njpcofo) ! ...... for ozone 
+  REAL(KIND=JPRB), INTENT(out) :: xxc(njplev,knpf,1)       ! ...... for cloud liquid water
+  REAL(KIND=JPRB), INTENT(out) :: debyeprof(5,njplev,knpf) ! Functions of debye terms of 
                                                 !   profile for cloud calc
-  REAL_B, INTENT(out) :: debyesv(5,njplev,knpf)   ! Functions of debye terms of 
+  REAL(KIND=JPRB), INTENT(out) :: debyesv(5,njplev,knpf)   ! Functions of debye terms of 
                                                 !   profile for cloud calc
 
- REAL_B :: xpath(jppf)  ! Secant of viewing path angle at surface
- INTEGER_M :: nlevsf_d(jppf) ! Index of nearest std press level at/below surface
- REAL_B    :: fracps(jppf)   ! Fraction of std press level interval by which
+ REAL(KIND=JPRB) :: xpath(jppf)  ! Secant of viewing path angle at surface
+ INTEGER(KIND=JPIM) :: nlevsf_d(jppf) ! Index of nearest std press level at/below surface
+ REAL(KIND=JPRB)    :: fracps(jppf)   ! Fraction of std press level interval by which
                                 ! surface is above level NLEVSF.
- REAL_B    :: surfw(jppf)    ! Surface windspeed m/s
- REAL_B    :: surfw_d(jppf)    ! Surface windspeed m/s
- INTEGER_M :: nlevcd_d(jppf)   ! Index of nearest std press level at/below
+ REAL(KIND=JPRB)    :: surfw(jppf)    ! Surface windspeed m/s
+ REAL(KIND=JPRB)    :: surfw_d(jppf)    ! Surface windspeed m/s
+ INTEGER(KIND=JPIM) :: nlevcd_d(jppf)   ! Index of nearest std press level at/below
                             ! cloud top.
- REAL_B    :: fracpc(jppf)   ! Fraction of std press level interval by which
+ REAL(KIND=JPRB)    :: fracpc(jppf)   ! Fraction of std press level interval by which
                             ! cloud is above level NLEVCD.
- REAL_B :: ts(jppf)          ! Surface skin temperature in K.
- REAL_B :: ts_d(jppf)          ! Surface skin temperature in K.
- REAL_B :: temp(jplev,jppf)  ! Temperature profile in K.
- REAL_B :: temp_d(jplev,jppf)  ! Temperature profile in K.
- REAL_B :: wmix(jplev,jppf)  ! Specific humidity profile in g/kg
- REAL_B :: wmix_d(jplev,jppf)  ! Specific humidity profile in g/kg
- REAL_B :: ozon(jplev,jppf)  ! Ozone profile in ppmv
- REAL_B :: ozon_d(jplev,jppf)  ! Ozone profile in ppmv
- REAL_B :: cldw(jplev,jppf)  ! Cloud liquid water in kg/kg
- REAL_B :: ta(jppf)          ! Surface air temperature in K.
- REAL_B :: wmixs(jppf)       ! Surface specific humidity in g/kg
- REAL_B :: surfp(jppf)       ! Surface pressure in mb=hPa.
- REAL_B :: cldp(jppf)        ! Cloud-top pressure in mb=hPa.
- REAL_B :: cldf(jppf)        ! Fractional (ir) cloud cover.
- REAL_B :: emis(jpchpf)      ! Surface emissivity
+ REAL(KIND=JPRB) :: ts(jppf)          ! Surface skin temperature in K.
+ REAL(KIND=JPRB) :: ts_d(jppf)          ! Surface skin temperature in K.
+ REAL(KIND=JPRB) :: temp(jplev,jppf)  ! Temperature profile in K.
+ REAL(KIND=JPRB) :: temp_d(jplev,jppf)  ! Temperature profile in K.
+ REAL(KIND=JPRB) :: wmix(jplev,jppf)  ! Specific humidity profile in g/kg
+ REAL(KIND=JPRB) :: wmix_d(jplev,jppf)  ! Specific humidity profile in g/kg
+ REAL(KIND=JPRB) :: ozon(jplev,jppf)  ! Ozone profile in ppmv
+ REAL(KIND=JPRB) :: ozon_d(jplev,jppf)  ! Ozone profile in ppmv
+ REAL(KIND=JPRB) :: cldw(jplev,jppf)  ! Cloud liquid water in kg/kg
+ REAL(KIND=JPRB) :: ta(jppf)          ! Surface air temperature in K.
+ REAL(KIND=JPRB) :: wmixs(jppf)       ! Surface specific humidity in g/kg
+ REAL(KIND=JPRB) :: surfp(jppf)       ! Surface pressure in mb=hPa.
+ REAL(KIND=JPRB) :: cldp(jppf)        ! Cloud-top pressure in mb=hPa.
+ REAL(KIND=JPRB) :: cldf(jppf)        ! Fractional (ir) cloud cover.
+ REAL(KIND=JPRB) :: emis(jpchpf)      ! Surface emissivity
 
 
   ! Local parameters:
-  INTEGER_M   :: j
-  INTEGER_M   :: jl
-  INTEGER_M   :: jn
-  REAL_B, PARAMETER :: zangmx = 89.
-  REAL_B, PARAMETER :: ZPTHMX = 1.0E6
+  INTEGER(KIND=JPIM)   :: j
+  INTEGER(KIND=JPIM)   :: jl
+  INTEGER(KIND=JPIM)   :: jn
+  REAL(KIND=JPRB), PARAMETER :: zangmx = 89.
+  REAL(KIND=JPRB), PARAMETER :: ZPTHMX = 1.0E6
 
   ! Local scalars:
 

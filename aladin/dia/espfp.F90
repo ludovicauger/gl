@@ -1,7 +1,7 @@
 SUBROUTINE ESPFP
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NSPEC2   ,NPROMA   ,NGPBLKS
@@ -57,23 +57,23 @@ USE YOMVPOS  , ONLY : MYSFSET
 !    M. Szczech   : 01-03-15 phasing - moving ESPFPDM into ESPFP (lmessp cleaning)
 !    R. El Khatib : 01-05-04 SPDFP replaced by SPBFP
 !    R. El Khatib : 03-04-17 Fullpos improvments, B-level distribution
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
+REAL(KIND=JPRB), ALLOCATABLE :: ZSPEC(:,:), ZREEL(:,:,:), ZGP(:,:)
 
-REAL_B, ALLOCATABLE :: ZSPEC(:,:), ZREEL(:,:,:), ZGP(:,:)
+INTEGER(KIND=JPIM) :: JI, JKGLO, JSE, JL, J
+INTEGER(KIND=JPIM) :: IST, IEND, IPCT, IJ, IORDER, ISL, IGG, IBL
 
-INTEGER_M :: JI, JKGLO, JSE, JL, J
-INTEGER_M :: IST, IEND, IPCT, IJ, IORDER, ISL, IGG, IBL
+INTEGER(KIND=JPIM) :: IGPG ! (Global) number of gridpoint fields to transform
+INTEGER(KIND=JPIM) :: ISPG ! Global number of spectral fields to transform
+INTEGER(KIND=JPIM) :: ISPL ! Local number of spectral fields to transform
 
-INTEGER_M :: IGPG ! (Global) number of gridpoint fields to transform
-INTEGER_M :: ISPG ! Global number of spectral fields to transform
-INTEGER_M :: ISPL ! Local number of spectral fields to transform
-
-INTEGER_M :: IVSETSC(NFPDYNB), IORDSP(NFPDYNB), ILOCB(NFPSPB), IORDGP(NFPAUXB)
+INTEGER(KIND=JPIM) :: IVSETSC(NFPDYNB), IORDSP(NFPDYNB), ILOCB(NFPSPB), IORDGP(NFPAUXB)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "sc2rdg.h"
@@ -82,11 +82,14 @@ INTERFACE
 #include "einv_trans.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
+
 !     ------------------------------------------------------------------
 
 !*       1. Count fields to transform
 !           -------------------------
 
+IF (LHOOK) CALL DR_HOOK('ESPFP',0,ZHOOK_HANDLE)
 WRITE(NULOUT,FMT='('' ALADIN OUTPUT MAPPING ...'')')
 ISL=0
 IGG=0
@@ -99,32 +102,31 @@ DO J=1,NFPOSDYN
   IF (IORDER > 0) WRITE(NULOUT,*) TFP_DYNDS(IJ)%CLNAME
   DO JL=1,QFPTYPE%ILEV(IJ)
     SELECT CASE (QFPTYPE%ISF(IJ))
-      CASE (1:)
+    CASE (1:)
+      IF (IORDER > 0) THEN
+        ISPG=ISPG+1
+        IF (ISPG > NFPDYNB-NFPAUXB) CALL ABOR1('ESPFP : INTERNAL ERROR ISPG')
+        IVSETSC(ISPG)=QFPTYPE%ISET(JL,IJ)
+        IORDSP(ISPG)=IORDER
+      ENDIF
+      IF (QFPTYPE%ISET(JL,IJ)==MYSFSET) THEN
+        ISL=ISL+1
         IF (IORDER > 0) THEN
-          ISPG=ISPG+1
-          IF (ISPG > NFPDYNB-NFPAUXB) CALL ABOR1('ESPFP : INTERNAL ERROR ISPG')
-          IVSETSC(ISPG)=QFPTYPE%ISET(JL,IJ)
-          IORDSP(ISPG)=IORDER
-        ENDIF
-        IF (QFPTYPE%ISET(JL,IJ)==MYSFSET) THEN
-          ISL=ISL+1
-          IF (IORDER > 0) THEN
-            ISPL=ISPL+1
-            IF (ISPL > NFPSPB) CALL ABOR1('ESPFP : INTERNAL ERROR ISPL')
-            ILOCB(ISPL)=ISL
-          ENDIF 
-        ENDIF
-      CASE DEFAULT
-        IF (IORDER > 0) IGPG=IGPG+1
-        IGG=IGG+1
-        IF (IGG > NFPAUXB) CALL ABOR1('ESPFP : INTERNAL ERROR IGG') 
-        IORDGP(IGG)=IORDER
+          ISPL=ISPL+1
+          IF (ISPL > NFPSPB) CALL ABOR1('ESPFP : INTERNAL ERROR ISPL')
+          ILOCB(ISPL)=ISL
+        ENDIF 
+      ENDIF
+    CASE DEFAULT
+      IF (IORDER > 0) IGPG=IGPG+1
+      IGG=IGG+1
+      IF (IGG > NFPAUXB) CALL ABOR1('ESPFP : INTERNAL ERROR IGG') 
+      IORDGP(IGG)=IORDER
     END SELECT
   ENDDO 
 ENDDO
 IF (ISL /= NFPSPB) CALL ABOR1('ESPFP : INTERNAL ERROR ISL/NFPSPB')
 IF (IGG /= NFPAUXB) CALL ABOR1('ESPFP : INTERNAL ERROR IGG/NFPAUXB')
-
 
 !*       2. Spectral fields
 !           ---------------
@@ -139,7 +141,7 @@ IF (ISPG > 0) THEN
   ENDDO 
   ALLOCATE(ZREEL(NPROMA,ISPG,NGPBLKS))
   CALL EINV_TRANS(PSPSCALAR=ZSPEC,PGP=ZREEL,KPROMA=NPROMA, &
-   & KVSETSC=IVSETSC(1:ISPG))
+   & KVSETSC=IVSETSC(1:ISPG))  
   DO JKGLO=1,NGPTOT,NPROMA
     IST=1
     IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
@@ -151,7 +153,7 @@ IF (ISPG > 0) THEN
     ENDDO
   ENDDO
   CALL EDIR_TRANS(PSPSCALAR=ZSPEC,PGP=ZREEL,KPROMA=NPROMA, &
-   & KVSETSC=IVSETSC(1:ISPG))
+   & KVSETSC=IVSETSC(1:ISPG))  
   DEALLOCATE(ZREEL)
   DO J=1,ISPL
     ISL=ILOCB(J)
@@ -161,7 +163,6 @@ IF (ISPG > 0) THEN
   ENDDO
   DEALLOCATE(ZSPEC)
 ENDIF
-
 
 !*       3. Gridpoint fields
 !           ----------------
@@ -185,8 +186,7 @@ IF (IGPG > 0) THEN
   DEALLOCATE(ZGP)
 ENDIF
 
-
 WRITE(NULOUT,FMT='(''... DONE '')')
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('ESPFP',1,ZHOOK_HANDLE)
 END SUBROUTINE ESPFP

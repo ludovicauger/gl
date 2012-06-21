@@ -11,7 +11,6 @@ SUBROUTINE COPYGOM5T0
 !     Explicit arguments :  None
 !     -------------------- 
 
-
 !     Implicit arguments : 
 !     --------------------
 !         Input : GOMU5, GOMV5, etc arrays in common YOMMVO
@@ -30,41 +29,41 @@ SUBROUTINE COPYGOM5T0
 !     ---------------
 !     97-02-25 Original
 !    ERIK ANDERSSON 97-11-14: GOM-variables more flexible
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !    -------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMVO   , ONLY :&
-            &GOMU     ,GOMV     ,GOMT     ,GOMQ     ,&
-            &GOMO3    ,GOMCLW   ,GOMCIW   ,GOMCC    ,&
-            &GOMU5    ,GOMV5    ,GOMT5    ,GOMQ5    ,&
-            &GOMO35   ,GOMCLW5  ,GOMCIW5  ,GOMCC5   ,&
-            &GOSP     ,GOSTS    ,&
-            &GOSWS    ,GOSSN    ,GOSZ0    ,GOSWL    ,GOSP5    ,&
-            &GOSTS5   ,GOSWS5   ,GOSSN5   ,GOSZ05   ,GOSWL5   ,&
-            &GSMU     ,GSMV     ,GSMT     ,GSMQ     ,&
-            &GSMO3    ,GSMCLW   ,GSMCIW   ,GSMCC    ,&
-            &GSMU5    ,GSMV5    ,GSMT5    ,GSMQ5    ,&
-            &GSMO35   ,GSMCLW5  ,GSMCIW5  ,GSMCC5   ,&
-            &GSSP     ,GSSTS    ,&
-            &GSSWS    ,GSSSN    ,GSSZ0    ,GSSWL    ,GSSUL    ,&
-            &GSSVL    ,GSSP5    ,GSSTS5   ,GSSWS5   ,GSSSN5   ,&
-            &GSSZ05   ,GSSWL5   ,GSSUL5   ,GSSVL5   ,GSCU     ,&
-            &GSCV     ,GSCT     ,GSCQ     ,GSCPS    ,GSCTS    ,&
-            &GSCZ0    ,GSCU5    ,GSCV5    ,GSCT5    ,GSCQ5    ,&
-            &GSCPS5   ,GSCTS5   ,GSCZ05   ,&
-            &LGOMU    ,LGOMV    ,LGOMT    ,LGOMQ    ,&
-            &LGOMO3   ,LGOMCLW  ,LGOMCIW  ,LGOMCC   ,&
-            &LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ    ,&
-            &LGSMO3   ,LGSMCLW  ,LGSMCIW  ,LGSMCC   
-
+ & GOMU     ,GOMV     ,GOMT     ,GOMQ     ,&
+ & GOMO3    ,GOMCLW   ,GOMCIW   ,GOMCC    ,&
+ & GOMU5    ,GOMV5    ,GOMT5    ,GOMQ5    ,&
+ & GOMO35   ,GOMCLW5  ,GOMCIW5  ,GOMCC5   ,&
+ & GOSP     ,GOSTS    ,&
+ & GOSWS    ,GOSSN    ,GOSZ0    ,GOSWL    ,GOSP5    ,&
+ & GOSTS5   ,GOSWS5   ,GOSSN5   ,GOSZ05   ,GOSWL5   ,&
+ & GSMU     ,GSMV     ,GSMT     ,GSMQ     ,&
+ & GSMO3    ,GSMCLW   ,GSMCIW   ,GSMCC    ,&
+ & GSMU5    ,GSMV5    ,GSMT5    ,GSMQ5    ,&
+ & GSMO35   ,GSMCLW5  ,GSMCIW5  ,GSMCC5   ,&
+ & GSSP     ,GSSTS    ,&
+ & GSSWS    ,GSSSN    ,GSSZ0    ,GSSWL    ,GSSUL    ,&
+ & GSSVL    ,GSSP5    ,GSSTS5   ,GSSWS5   ,GSSSN5   ,&
+ & GSSZ05   ,GSSWL5   ,GSSUL5   ,GSSVL5   ,GSCU     ,&
+ & GSCV     ,GSCT     ,GSCQ     ,GSCPS    ,GSCTS    ,&
+ & GSCZ0    ,GSCU5    ,GSCV5    ,GSCT5    ,GSCQ5    ,&
+ & GSCPS5   ,GSCTS5   ,GSCZ05   ,&
+ & LGOMU    ,LGOMV    ,LGOMT    ,LGOMQ    ,&
+ & LGOMO3   ,LGOMCLW  ,LGOMCIW  ,LGOMCC   ,&
+ & LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ    ,&
+ & LGSMO3   ,LGSMCLW  ,LGSMCIW  ,LGSMCC     
 
 IMPLICIT NONE
 
-
-
-
 !           1. Copy model variables for conventional obs operators
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('COPYGOM5T0',0,ZHOOK_HANDLE)
 IF(LGOMU) GOMU(:,:) = GOMU5(:,:)
 IF(LGOMV) GOMV(:,:) = GOMV5(:,:)
 IF(LGOMT) GOMT(:,:) = GOMT5(:,:)
@@ -109,12 +108,6 @@ GSCPS(:) = GSCPS5(:)
 GSCTS(:) = GSCTS5(:)
 GSCZ0(:) = GSCZ05(:)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('COPYGOM5T0',1,ZHOOK_HANDLE)
 END SUBROUTINE COPYGOM5T0
-
-
-
-
-
-
 

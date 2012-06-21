@@ -6,15 +6,15 @@
 
 !  RCxxyy : coef. de rejet pour le parametre "xx" du type d'OBS "yy"
 
-REAL_B ::       RCZSY  , RCZDR  , RCZTP  , RCZST
-REAL_B ::       RCTAI  , RCTTP
-REAL_B ::       RCVAI  , RCVSB  , RCVTP  , RCVPL
-REAL_B ::       RCHTP  , RCHST
-REAL_B ::       RCSTSY , RCSTDR 
-REAL_B ::       RCSNSY
-REAL_B ::       RCT2SY , RCT2DR , RCT2TP
-REAL_B ::       RCV1SY , RCV1DR , RCV1TP , RCV1PL
-REAL_B ::       RCH2SY , RCH2TP
+REAL(KIND=JPRB) ::       RCZSY  , RCZDR  , RCZTP  , RCZST
+REAL(KIND=JPRB) ::       RCTAI  , RCTTP
+REAL(KIND=JPRB) ::       RCVAI  , RCVSB  , RCVTP  , RCVPL
+REAL(KIND=JPRB) ::       RCHTP  , RCHST
+REAL(KIND=JPRB) ::       RCSTSY , RCSTDR 
+REAL(KIND=JPRB) ::       RCSNSY
+REAL(KIND=JPRB) ::       RCT2SY , RCT2DR , RCT2TP
+REAL(KIND=JPRB) ::       RCV1SY , RCV1DR , RCV1TP , RCV1PL
+REAL(KIND=JPRB) ::       RCH2SY , RCH2TP
 
 NAMELIST / NAMCOK / RCZSY,RCZDR,RCZTP,RCZST,&
                   &RCTAI,RCTTP,&

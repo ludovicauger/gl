@@ -5,7 +5,8 @@ SUBROUTINE SUALCAN
 !****           - Compute the absolute address for each field
 !****-------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMDIMO  , ONLY : NOBTOT
@@ -20,6 +21,8 @@ IMPLICIT NONE
 !**      1.    ALLOCATE SPACE FOR ARRAYS.
 !**            -------------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SUALCAN',0,ZHOOK_HANDLE)
 ALLOCATE(QCAOBS(2,NOBTOT))
 ALLOCATE(QCAGUE(2,NGPTOT))
 ALLOCATE(RSGPHI(NFLEVG,NGPTOT))
@@ -33,5 +36,5 @@ WRITE(NULOUT,9990)'RSGHUM    ',SIZE(RSGHUM    ),SHAPE(RSGHUM    )
 !**----------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUALCAN',1,ZHOOK_HANDLE)
 END SUBROUTINE SUALCAN

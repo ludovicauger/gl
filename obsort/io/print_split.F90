@@ -8,7 +8,7 @@ SUBROUTINE print_split(log_io,&
 
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARCONST , ONLY : MAXFILENAME_LEN,TEN_THOUSAND,ONE_MILLION
 USE YOMPARALLEL, ONLY : MYPROC   ,NPROC
@@ -25,12 +25,12 @@ IMPLICIT NONE
 
 
 character,intent(in):: message*(*)
-INTEGER_M, intent(in) :: log_io,timeslot
-INTEGER_M, intent(in) :: dim1_obs, number_of_obs
-INTEGER_M, intent(in) :: obs(dim1_obs, number_of_obs)
-INTEGER_M, intent(in) :: split_box(4, vnprocA, vnprocB)
-INTEGER_M, intent(in) :: number_of_obs_per_box(vnprocA, vnprocB)
-REAL_B, intent(in)    :: box_weight(vnprocA, vnprocB)
+INTEGER(KIND=JPIM), intent(in) :: log_io,timeslot
+INTEGER(KIND=JPIM), intent(in) :: dim1_obs, number_of_obs
+INTEGER(KIND=JPIM), intent(in) :: obs(dim1_obs, number_of_obs)
+INTEGER(KIND=JPIM), intent(in) :: split_box(4, vnprocA, vnprocB)
+INTEGER(KIND=JPIM), intent(in) :: number_of_obs_per_box(vnprocA, vnprocB)
+REAL(KIND=JPRB), intent(in)    :: box_weight(vnprocA, vnprocB)
 
 
 ! === END OF INTERFACE BLOCK ===
@@ -38,16 +38,16 @@ INTERFACE
 #include "include_file.h"
 END INTERFACE
 
-INTEGER_M :: i, j, k
+INTEGER(KIND=JPIM) :: i, j, k
 
 character(len=MAXFILENAME_LEN) filename(1)
-INTEGER_M :: ps_iounit, dest_proc
+INTEGER(KIND=JPIM) :: ps_iounit, dest_proc
 character ch_vnprocA*4, ch_vnprocB*4, ch_nobs*8
 character ch_i*4, ch_j*4, ch_w*11
 character ch_box_nobs*7, ch_timeslot*11
-INTEGER_M :: page, page_offset, last_page
+INTEGER(KIND=JPIM) :: page, page_offset, last_page
 character*80 headers(2 + vnprocA*vnprocB)
-REAL_B :: latswap, arg
+REAL(KIND=JPRB) :: latswap, arg
 latswap(arg) = 180._JPRB*one_million - arg
 
 write(log_io,9009) message, timeslot,&

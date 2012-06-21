@@ -1,4 +1,4 @@
-SUBROUTINE LCZTOIFS(KTYPE,PVIN,PVOUT)
+SUBROUTINE LCZTOIFS(KTYPE,YD_PVIN,YD_PVOUT)
 
 !**** *LCZTOIFS*
 
@@ -43,9 +43,11 @@ SUBROUTINE LCZTOIFS(KTYPE,PVIN,PVOUT)
 !        M.Fisher  : 99-04-15 TOVS control variable
 !        Y.Tremolet: 02-08-13 Use control_vectors.
 !        M.Leutbecher: 03-04-23 Bug fix
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN, ONLY: NULERR
 USE YOMMP , ONLY: MYSETW, NPROCM
@@ -55,79 +57,82 @@ USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
-TYPE(control_vector), INTENT(IN)    :: PVIN
-TYPE(control_vector), INTENT(INOUT) :: PVOUT
-TYPE(spectral_field) :: zspecin,zspecout
-INTEGER_M, INTENT(IN)  :: KTYPE
-REAL_B :: ZZ, ZFACTOR
-INTEGER_M :: jf, jir, js, jn
-INTEGER_M :: nctl3,nctl2,ngrb3,ngrb2
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTYPE 
+TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PVIN 
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PVOUT 
+TYPE(spectral_field) :: YL_ZSPECIN,YL_ZSPECOUT
+REAL(KIND=JPRB) :: ZZ, ZFACTOR
+INTEGER(KIND=JPIM) :: jf, jir, js, jn
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
+
+IF (LHOOK) CALL DR_HOOK('LCZTOIFS',0,ZHOOK_HANDLE)
 IF(KTYPE < 1.OR.KTYPE > 4) THEN
   WRITE(NULERR,'('' >> ERROR IN LCZTOIFS: BAD KTYPE'')')
   CALL ABOR1('LCZTOIFS: ABOR1 CALLED')
 ENDIF
 
 ! Case m/=0
-ZZ=_TWO_
+ZZ=2.0_JPRB
 IF (KTYPE == 1) THEN
-  ZFACTOR=SQRT(_ONE_/ZZ)
+  ZFACTOR=SQRT(1.0_JPRB/ZZ)
 ELSEIF (KTYPE == 2) THEN
   ZFACTOR=SQRT(ZZ)
 ELSEIF (KTYPE == 3) THEN
-  ZFACTOR=_ONE_/ZZ
+  ZFACTOR=1.0_JPRB/ZZ
 ELSEIF (KTYPE == 4) THEN
   ZFACTOR=ZZ
 ENDIF
 
-CALL allocate_spec(zspecin,pvin%nsmax,pvin%nmsmax,pvin%ns3d,pvin%ns2d,pvin%ns1d,NGRBSP3,NGRBSP2)
-CALL allocate_spec(zspecout,pvin%nsmax,pvin%nmsmax,pvin%ns3d,pvin%ns2d,pvin%ns1d,NGRBSP3,NGRBSP2)
-zspecin=pvin%initcv(:)
+CALL allocate_spec(YL_ZSPECIN,YD_PVIN%nsmax,YD_PVIN%nmsmax,YD_PVIN%ns3d,YD_PVIN%ns2d,YD_PVIN%ns1d,NGRBSP3,NGRBSP2)
+CALL allocate_spec(YL_ZSPECOUT,YD_PVIN%nsmax,YD_PVIN%nmsmax,YD_PVIN%ns3d,YD_PVIN%ns2d,YD_PVIN%ns1d,NGRBSP3,NGRBSP2)
+YL_ZSPECIN=YD_PVIN%initcv(:)
 
-zspecout%sp3d = ZFACTOR * zspecin%sp3d
-zspecout%sp2d = ZFACTOR * zspecin%sp2d
+YL_ZSPECOUT%sp3d = ZFACTOR * YL_ZSPECIN%sp3d
+YL_ZSPECOUT%sp2d = ZFACTOR * YL_ZSPECIN%sp2d
 
 ! Special case for M==0
 ! ---------------------
 IF (MYSETW == NPROCM(0)) THEN
-  ZZ=_ONE_
+  ZZ=1.0_JPRB
   IF (KTYPE == 1) THEN
-    ZFACTOR=SQRT(_ONE_/ZZ)
+    ZFACTOR=SQRT(1.0_JPRB/ZZ)
   ELSEIF (KTYPE == 2) THEN
     ZFACTOR=SQRT(ZZ)
   ELSEIF (KTYPE == 3) THEN
-    ZFACTOR=_ONE_/ZZ
+    ZFACTOR=1.0_JPRB/ZZ
   ELSEIF (KTYPE == 4) THEN
     ZFACTOR=ZZ
   ENDIF
 
-  DO jf=1,zspecin%ns3d
-    DO jn=0,zspecin%nsmax
+  DO jf=1,YL_ZSPECIN%ns3d
+    DO jn=0,YL_ZSPECIN%nsmax
       DO jir=0,1
-        js=zspecin%NASM0(0)+jn*2+jir
-        zspecout%sp3d(:,js,jf) = zfactor * zspecin%sp3d(:,js,jf)
+        js=YL_ZSPECIN%NASM0(0)+jn*2+jir
+        YL_ZSPECOUT%sp3d(:,js,jf) = zfactor * YL_ZSPECIN%sp3d(:,js,jf)
       ENDDO
     ENDDO
   ENDDO
 
-  DO jf=1,zspecin%ns2d
-    DO jn=0,zspecin%nsmax
+  DO jf=1,YL_ZSPECIN%ns2d
+    DO jn=0,YL_ZSPECIN%nsmax
       DO jir=0,1
-        js=zspecin%NASM0(0)+jn*2+jir
-        zspecout%sp2d(js,jf) = zfactor * zspecin%sp2d(js,jf)
+        js=YL_ZSPECIN%NASM0(0)+jn*2+jir
+        YL_ZSPECOUT%sp2d(js,jf) = zfactor * YL_ZSPECIN%sp2d(js,jf)
       ENDDO
     ENDDO
   ENDDO
 ENDIF
 
-pvout%initcv(:)=zspecout
-IF (PVIN%lmoderr) PVOUT%moderr(:) = PVIN%moderr(:)
-IF (PVIN%ltovscv) PVOUT%tovscv(:) = PVIN%tovscv(:)
-IF (PVIN%lam1d  ) PVOUT%lamcv (:) = PVIN%lamcv (:)
-IF (PVIN%npara>0) PVOUT%params(:) = PVIN%params(:)
+YD_PVOUT%initcv(:)=YL_ZSPECOUT
+IF (YD_PVIN%lmoderr) YD_PVOUT%moderr(:) = YD_PVIN%moderr(:)
+IF (YD_PVIN%ltovscv) YD_PVOUT%tovscv(:) = YD_PVIN%tovscv(:)
+IF (YD_PVIN%lam1d  ) YD_PVOUT%lamcv (:) = YD_PVIN%lamcv (:)
+IF (YD_PVIN%npara>0) YD_PVOUT%params(:) = YD_PVIN%params(:)
 
-CALL DEALLOCATE_SPEC(zspecin)
-CALL DEALLOCATE_SPEC(zspecout)
+CALL DEALLOCATE_SPEC(YL_ZSPECIN)
+CALL DEALLOCATE_SPEC(YL_ZSPECOUT)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('LCZTOIFS',1,ZHOOK_HANDLE)
 END SUBROUTINE LCZTOIFS

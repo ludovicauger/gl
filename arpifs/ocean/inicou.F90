@@ -44,7 +44,8 @@ SUBROUTINE INICOU(KASTP,KEXCH,KSTEP)
 
 !     -----------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMSC   , ONLY : NINTLEN
 USE YOMCOU   , ONLY : NCULF    ,NPIAT    ,NCULMR   ,NCULMW
@@ -52,32 +53,27 @@ USE YOMMCC   , ONLY : NOACOMM
 USE YOMLUN   , ONLY : NULOUT   ,NCMAFL
 USE YOMMP    , ONLY : MYPROC
 
-
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KASTP
-INTEGER_M :: KEXCH
-INTEGER_M :: KSTEP
-
-!     LOCAL LOGICAL SCALARS
+INTEGER(KIND=JPIM),INTENT(IN)    :: KASTP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KEXCH 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
 LOGICAL :: LLFILE, LLDONE
 
-INTEGER_M :: IMESS(4)
-INTEGER_M :: ICSTEP
+INTEGER(KIND=JPIM) :: IMESS(4)
+INTEGER(KIND=JPIM) :: ICSTEP
 !        SORRY DOCTOR, THE NEXT LINE IS A CRAY/FUJITSU FUNCTION
-INTEGER_M :: GETPID
+INTEGER(KIND=JPIM) :: GETPID
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IA, ICOUNT, IRET, IRET1, IRET2, ISST1, ISST2
+INTEGER(KIND=JPIM) :: IA, ICOUNT, IRET, IRET1, IRET2, ISST1, ISST2
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
 
 !     -----------------------------------------------------------
 
-
+IF (LHOOK) CALL DR_HOOK('INICOU',0,ZHOOK_HANDLE)
 IF(MYPROC == 1) THEN
-
 
 !*    1. Open statements with correct read/write attributes
 !        --------------------------------------------------
@@ -131,7 +127,6 @@ IF(MYPROC == 1) THEN
     CALL ABOR1('ABORT in INICOU')
   ENDIF
 
-
 !*    2. Send timestep and pid info to coupler
 !        -------------------------------------
 
@@ -154,7 +149,6 @@ IF(MYPROC == 1) THEN
     WRITE(NULOUT,*) 'Problems sending timestep to coupler'
     CALL ABOR1('ABORT in INICOU')
   ENDIF
-
 
 !*    3. Read timestep and pid info from coupler
 !        ---------------------------------------
@@ -195,7 +189,6 @@ IF(MYPROC == 1) THEN
   WRITE(NULOUT,FMT='('' OASIS pid is : '',I6)')  IMESS(4)
   CALL FLUSH(NULOUT)
 
-
 !*    4. OPEN PIPES FOR SIGNALLING FIELD TRANSFERS
 !     --------------------------------------------
 
@@ -232,7 +225,6 @@ IF(MYPROC == 1) THEN
     WRITE(NULOUT,*) 'Problems opening field communication'
     CALL ABOR1('ABORT in INICOU')
   ENDIF
-
 
 !*    5. Wait for OASIS2 signal that SST is ready
 !     -------------------------------------------
@@ -272,5 +264,5 @@ IF(MYPROC == 1) THEN
 
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('INICOU',1,ZHOOK_HANDLE)
 END SUBROUTINE INICOU

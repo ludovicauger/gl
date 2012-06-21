@@ -48,7 +48,7 @@ SUBROUTINE SUCMAD2P
 !                 ------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 RETURN

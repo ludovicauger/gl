@@ -4,8 +4,8 @@ SUBROUTINE read_bufr(&
      &BUFR_INPUT_ARRAY, BUFR_INPUT_PTR, BUFR_INPUT_LEN,&
      &global_nobs, k_obs)
 
-#include "tsmbkind.h"
-#include "hugekind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND2  ,ONLY : JPRH
 
 USE PARCONST , ONLY : MAXFILENAME_LEN
 USE YOMSTDIN , ONLY : NULOUT   ,NUM_INPUT_FILES,BUFR_DATALEN,&
@@ -20,22 +20,22 @@ USE MPL_MODULE
 IMPLICIT NONE
 
 
-INTEGER_M, intent(in)  ::log_io,bufrnobs
-INTEGER_M, intent(inout) :: bufrlength
-INTEGER_M, intent(out) :: BUFR_INPUT_ARRAY(:)
-INTEGER_M, intent(out) :: BUFR_INPUT_PTR(bufrnobs)
-INTEGER_M, intent(out) :: BUFR_INPUT_LEN(bufrnobs)
-INTEGER_M, intent(out), OPTIONAL :: global_nobs
-INTEGER_M, intent(out), OPTIONAL :: k_obs
+INTEGER(KIND=JPIM), intent(in)  ::log_io,bufrnobs
+INTEGER(KIND=JPIM), intent(inout) :: bufrlength
+INTEGER(KIND=JPIM), intent(out) :: BUFR_INPUT_ARRAY(:)
+INTEGER(KIND=JPIM), intent(out) :: BUFR_INPUT_PTR(bufrnobs)
+INTEGER(KIND=JPIM), intent(out) :: BUFR_INPUT_LEN(bufrnobs)
+INTEGER(KIND=JPIM), intent(out), OPTIONAL :: global_nobs
+INTEGER(KIND=JPIM), intent(out), OPTIONAL :: k_obs
 
 ! === END OF INTERFACE BLOCK ===
 
 character(len=MAXFILENAME_LEN) filename
-INTEGER_M :: error_code, input, iretlock
-INTEGER_M :: i, j, i_ptrbufr, i_ptrbufr_nobs, report_len
+INTEGER(KIND=JPIM) :: error_code, input, iretlock
+INTEGER(KIND=JPIM) :: i, j, i_ptrbufr, i_ptrbufr_nobs, report_len
 logical io_error
 
-INTEGER_M :: msg(2*vnproc), info(0)
+INTEGER(KIND=JPIM) :: msg(2*vnproc), info(0)
 
 #include "timerdefs.h"
 

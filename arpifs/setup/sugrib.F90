@@ -42,42 +42,46 @@ SUBROUTINE SUGRIB
 !        Modified : 00-01-13 T.Stockdale - optional explicit stream
 !        Modified : 00-02-16 T.Stockdale - ECMWF local use 15
 !        Modified : 01-05-31 D.Richardson - ECMWF local use 18
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDLON    ,NFLEVG   ,NSMAX
 USE YOMLUN   , ONLY : NULNAM   ,NULOUT
 USE YOMCT0   , ONLY : CNMEXP   ,CFCLASS  ,NCONF    ,NCYCLE   ,&
-            &LOBSC1   ,CTYPE    ,NSTEPINI
+ & LOBSC1   ,CTYPE    ,NSTEPINI  
 USE YOMGRB   , ONLY : JPN3SP   ,JPN2SP   ,NSEC1    ,NSEC2SPP ,&
-            &NSEC2SPM ,NSEC3    ,NSEC4    ,NGRBS3   ,NGRBS2   ,&
-            &NSTEPLPP ,RSEC3    ,NSEC2GG  ,RSEC2    ,NLOCGRB  ,&
-            &NTOTENS  ,NENSFNB  ,NSMAXNP  ,NBITSSH  ,NBITSGG  ,&
-            &NJDIAG   ,NJDOMAI  ,NJITER   ,NGRBZ    ,NGRBT    ,&
-            &NGRBQ    ,NGRBVO   ,NGRBLNSP ,NGRBD    ,NSTREAM  ,&
-            &NSYSTEM  ,NMETHOD ,NCONSENSUS  ,NDWD  ,NMFR      ,&
-            &NNCEP    ,NUKM
+ & NSEC2SPM ,NSEC3    ,NSEC4    ,NGRBS3   ,NGRBS2   ,&
+ & NSTEPLPP ,RSEC3    ,NSEC2GG  ,RSEC2    ,NLOCGRB  ,&
+ & NTOTENS  ,NENSFNB  ,NSMAXNP  ,NBITSSH  ,NBITSGG  ,&
+ & NJDIAG   ,NJDOMAI  ,NJITER   ,NGRBZ    ,NGRBT    ,&
+ & NGRBQ    ,NGRBVO   ,NGRBLNSP ,NGRBD    ,NSTREAM  ,&
+ & NSYSTEM  ,NMETHOD ,NCONSENSUS  ,NDWD  ,NMFR      ,&
+ & NNCEP    ,NUKM  
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMGEM   , ONLY : NLOENG   ,VBH      ,VAH      ,NSTTYP   ,&
-            &NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET
+ & NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET  
 USE YOMLEG   , ONLY : RLATIG
-USE YOMCST   , ONLY : RPI      ,RDAY     ,RD
-
+USE YOMCST   , ONLY : RPI      ,RDAY     
 
 IMPLICIT NONE
 
-
-INTEGER_M :: CLASS_GRIB
+INTEGER(KIND=JPIM) :: CLASS_GRIB
 
 #include "namgrib.h"
-CHARACTER*8 CLWORD
-INTEGER_M :: ILMO(12)
+CHARACTER (LEN = 8) ::  CLWORD
+INTEGER(KIND=JPIM) :: ILMO(12)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ICLASS, ID1, IDD, IHOUR, IHOUR1, IINDAT,&
-             &IM1, IMM, ISHOUR, ISSSSS, IYYYY, IYYYY1, &
-             &J, ICENTRE
+INTEGER(KIND=JPIM) :: ICLASS, ID1, IDD, IHOUR, IHOUR1, IINDAT,&
+ & IM1, IMM, ISHOUR, ISSSSS, IYYYY, IYYYY1, &
+ & J, ICENTRE  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "posnam.intfb.h"
+#include "updcal.intfb.h"
 
 #include "fcttim.h"
 
@@ -86,6 +90,7 @@ INTEGER_M :: ICLASS, ID1, IDD, IHOUR, IHOUR1, IINDAT,&
 !*       0.    READ NAMELIST
 !              -------------
 
+IF (LHOOK) CALL DR_HOOK('SUGRIB',0,ZHOOK_HANDLE)
 NLOCGRB=1
 NENSFNB=0
 NTOTENS=0
@@ -133,12 +138,10 @@ IF(NSTREAM /= 0) THEN
   ENDIF
 ENDIF
 
-
 !     ------------------------------------------------------------------
 
 !*       1.    SET DEFAULTS FOR INPUT TO GRIBEX.
 !              ---------------------------------
-
 
 !*       1.0  CHANGE GRIB HEADERS TO WRITE FC IF FIRST 4D-VAR TRAJECTORY
 
@@ -165,7 +168,6 @@ ELSE
   IINDAT=NINDAT
   ISSSSS=NSSSSS
 ENDIF
-
 
 !*       1.1   INTEGER BLOCK 1.
 
@@ -364,7 +366,7 @@ ENDIF
 
 IF(NSTTYP >= 2) THEN
   NSEC2SPP(1)=80
-ELSEIF(ABS(RSTRET-_ONE_) >= 1.E-14_JPRB) THEN
+ELSEIF(ABS(RSTRET-1.0_JPRB) >= 1.E-14_JPRB) THEN
   NSEC2SPP(1)=70
 ELSE
   NSEC2SPP(1)=50
@@ -395,7 +397,7 @@ ENDDO
 
 IF(NSTTYP >= 2) THEN
   NSEC2SPM(1)=80
-ELSEIF(ABS(RSTRET-_ONE_) >= 1.E-14_JPRB) THEN
+ELSEIF(ABS(RSTRET-1.0_JPRB) >= 1.E-14_JPRB) THEN
   NSEC2SPM(1)=70
 ELSE
   NSEC2SPM(1)=50
@@ -426,7 +428,7 @@ ENDDO
 
 IF(NSTTYP >= 2) THEN
   NSEC2GG(1)=34
-ELSEIF(ABS(RSTRET-_ONE_) >= 1.E-14_JPRB) THEN
+ELSEIF(ABS(RSTRET-1.0_JPRB) >= 1.E-14_JPRB) THEN
   NSEC2GG(1)=24
 ELSE
   NSEC2GG(1)=4
@@ -479,7 +481,7 @@ ENDDO
 RSEC2(1)=0._JPRB
 RSEC2(2)=RSTRET
 DO J=3,10
-  RSEC2(J)=_ZERO_
+  RSEC2(J)=0.0_JPRB
 ENDDO
 
 DO J=0,NFLEVG
@@ -492,12 +494,10 @@ ENDDO
 RSEC3(1)=0._JPRB
 RSEC3(2)=0._JPRB
 
-
 !     ------------------------------------------------------------------
 
 !*       2.    SET UP GRIB FIELD CODES.
 !              ------------------------
-
 
 !*       2.1   SPECTRAL FIELDS.
 
@@ -526,5 +526,5 @@ NSTEPLPP(:)=0
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUGRIB',1,ZHOOK_HANDLE)
 END SUBROUTINE SUGRIB

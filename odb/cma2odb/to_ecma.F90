@@ -1,5 +1,6 @@
 SUBROUTINE to_ecma(myproc, nproc, pid, kpools, knmxupd)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE yomdb
 USE yomcmddr
@@ -11,24 +12,26 @@ INTERFACE
 #include "abortdb.h"
 #include "opendb.h"
 END INTERFACE
-INTEGER_M, intent(in) :: myproc, nproc, pid, kpools, knmxupd
+INTEGER(KIND=JPIM), intent(in) :: myproc, nproc, pid, kpools, knmxupd
 logical :: LLchunk_by_chunk = .FALSE.
 character(len=20) :: dbname = 'ECMA'
 character(len=256) :: cmafile, arg, env, cmafile_prefix
-INTEGER_M :: npools, iret, poolno, nargs, ihandle
-REAL_B, allocatable :: ddrs(:), robsar(:)
-INTEGER_M :: iargc, io, j, info(32), i, jsta, jend, ioff
-INTEGER_M :: jrep, jrepchunk, jreplast
-INTEGER_M :: lenddrs, numreps, maxreplen, lenrobsar
-INTEGER_M :: ireps
-logical LL_readnamelist
-logical LL_increm
-logical LL_internal_odb2ecma
-INTEGER_M :: ITOVSOH, ITOPASS, ITO1DVA, ITO1DSL, ITO1DUL, ITOBICO, &
-    ISSMIOH, ISSPASS, ISS1DVA, ISS1DSL, ISS1DUL, IATOVOH, IATPASS, &
-    IAT1DVA, IAT1DSL, IAT1DUL, IATBICO
-REAL_B :: t1,t2,util_walltime
+INTEGER(KIND=JPIM) :: npools, iret, poolno, nargs, ihandle
+REAL(KIND=JPRB), allocatable :: ddrs(:), robsar(:)
+INTEGER(KIND=JPIM) :: iargc, io, j, info(32), i, jsta, jend, ioff
+INTEGER(KIND=JPIM) :: jrep, jrepchunk, jreplast
+INTEGER(KIND=JPIM) :: lenddrs, numreps, maxreplen, lenrobsar
+INTEGER(KIND=JPIM) :: ireps
+logical :: LL_readnamelist
+logical :: LL_increm
+logical :: LL_internal_odb2ecma
+INTEGER(KIND=JPIM) :: ITOVSOH, ITOPASS, ITO1DVA, ITO1DSL, ITO1DUL, ITOBICO, &
+ & ISSMIOH, ISSPASS, ISS1DVA, ISS1DSL, ISS1DUL, IATOVOH, IATPASS, &
+ & IAT1DVA, IAT1DSL, IAT1DUL, IATBICO 
+REAL(KIND=JPRB) :: t1,t2,util_walltime
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+IF (LHOOK) CALL DR_HOOK('TO_ECMA',0,ZHOOK_HANDLE)
 L_swapout = .TRUE.
 call codb_getenv('TO_ODB_SWAPOUT',env)
 if (env /= ' ') L_swapout = (trim(env) == '1')
@@ -46,7 +49,7 @@ if (env == 'ECMASCR') dbname = 'ECMASCR'
 call codb_getenv('TO_ODB_CHUNK', env)
 jrepchunk = 0
 if (env /= ' ') read(env,*,err=88,end=88) jrepchunk
- 88   continue
+88   continue
 LLchunk_by_chunk = (jrepchunk >= 1)
 
 LL_readnamelist = .FALSE.
@@ -175,16 +178,16 @@ do j=jsta,jend
   if (L_debug) then
     write(0,*)myproc,': NMXUPD, NRESUPD=',NMXUPD, NRESUPD
     write(0,*)myproc,&
-     &': NO1DVSLV, NO1DSLVS, NO1DVSLVA=',&
-     &NO1DVSLV, NO1DSLVS, NO1DVSLVA
+     & ': NO1DVSLV, NO1DSLVS, NO1DVSLVA=',&
+     & NO1DVSLV, NO1DSLVS, NO1DVSLVA 
     write(0,*)myproc,&
-     &': NO1DVLV, NO1DVLVS, NO1DVLVA=',&
-     &NO1DVLV, NO1DVLVS, NO1DVLVA
+     & ': NO1DVLV, NO1DVLVS, NO1DVLVA=',&
+     & NO1DVLV, NO1DVLVS, NO1DVLVA 
     write(0,*)myproc,&
-     &': NO1DVVA, NO1DVVAA, NO1DVVAS=',&
-     &NO1DVVA, NO1DVVAA, NO1DVVAS
+     & ': NO1DVVA, NO1DVVAA, NO1DVVAS=',&
+     & NO1DVVA, NO1DVVAA, NO1DVVAS 
     write(0,'(i3,a,2x,b32.32)')myproc,&
-     &': ddrs(NCD1SOH) =',int(ddrs(NCD1SOH))
+     & ': ddrs(NCD1SOH) =',int(ddrs(NCD1SOH)) 
   endif
   
   if (NRESUPD > NMXUPD) then
@@ -203,7 +206,7 @@ do j=jsta,jend
       jreplast = min(jrep + jrepchunk - 1, numreps)
       ireps = jreplast - jrep + 1
       CALL odb2ecma(poolno, jrep, jreplast, ireps, maxreplen, &
-                    robsar(ioff+1), lenrobsar-ioff, iret)
+       & robsar(ioff+1), lenrobsar-ioff, iret) 
       if (L_debug .and. myproc == 1) write(0,*) jrep,numreps,ireps,ioff,lenrobsar,iret
       ioff = ioff + iret
       jrep = jreplast + 1
@@ -227,7 +230,7 @@ do j=jsta,jend
 !-- All in one go
     if (L_debug) t1 = util_walltime()
     CALL odb2ecma(poolno, -1, -1, numreps, maxreplen, &
-                  robsar, lenrobsar, iret)
+     & robsar, lenrobsar, iret) 
     if (L_debug) then
       t2 = util_walltime()
       if (myproc == 1) write(0,*) 'All in one go : ',t2-t1,(t2-t1)/numreps
@@ -254,5 +257,6 @@ enddo                     ! do j=jsta,jend
 if (.not.LL_internal_odb2ecma) CALL closedb(.FALSE.)
 
 write(0,*)myproc,': Finished.'
+IF (LHOOK) CALL DR_HOOK('TO_ECMA',1,ZHOOK_HANDLE)
 
 END SUBROUTINE to_ecma

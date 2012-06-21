@@ -1,16 +1,14 @@
 SUBROUTINE DIWRGRID(KIOPROC,KNUM,KIND,KDIM,PREAL)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : MYPROC   ,NSTA     ,NONL     ,&
-            &NPTRFRSTLAT,NFRSTLAT ,NLSTLAT  ,NPRCIDS
+ & NPTRFRSTLAT,NFRSTLAT ,NLSTLAT  ,NPRCIDS  
 USE YOMTAG   , ONLY : MTAGDISTGP
 USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTG  ,NGPTOTMX
-USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW  ,NPRINTLEV
-USE YOMMPI   , ONLY : MREALT
-USE YOMPPC   , ONLY : LMOVIE
+USE YOMCT0   , ONLY :     NPRGPNS  ,NPRGPEW  ,NPRINTLEV
 USE MPL_MODULE
 
 #ifdef DOC
@@ -51,31 +49,27 @@ USE MPL_MODULE
 !            values are stored from its element 1 in all cases.
 !          - removal of dummy argument LDWRMO.
 !        Modified: 00-09-01 by D.Dent : MPE to MPL conversion
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIOPROC 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNUM 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIND 
+REAL(KIND=JPRB)                  :: PREAL(KDIM) ! UNDETERMINED INTENT
+REAL(KIND=JPRB) :: ZREALTOT(NGPTOTG)
+REAL(KIND=JPRB) :: ZFLD(NGPTOTMX)
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KDIM
-INTEGER_M :: KIND
-INTEGER_M :: KIOPROC
-INTEGER_M :: KNUM
+INTEGER(KIND=JPIM) ::  IGL1, IGL2, IGLOFF, ILAST, ILEN, ILENB, ILOFF, IOFF, IRCV, ISENDER, ITAG, &
+ & ITAGR, J, JA, JB, JGL, JLON  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "set2pe.intfb.h"
 
-
-
-REAL_B :: PREAL(KDIM)
-REAL_B :: ZREALTOT(NGPTOTG)
-REAL_B :: ZFLD(NGPTOTMX)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IERR, IGL1, IGL2, IGLOFF, ILAST, ILEN, ILENB,&
-             &ILENR, ILOFF, IOFF, IRCV, ISENDER, ITAG, &
-             &ITAGR, J, JA, JB, JGL, JLON
-
-
+IF (LHOOK) CALL DR_HOOK('DIWRGRID',0,ZHOOK_HANDLE)
 IF (KIND == 0) THEN
 
 !     send fields to output node  :  KIOPROC
@@ -85,11 +79,11 @@ IF (KIND == 0) THEN
     ITAG=MTAGDISTGP
     IF(KIOPROC /= MYPROC)THEN
       CALL MPL_SEND(PREAL(1:ILEN),KDEST=NPRCIDS(KIOPROC),KTAG=ITAG, &
-             &   CDSTRING='DIWRGRID:')
+       & CDSTRING='DIWRGRID:')  
       IF (NPRINTLEV == 2) THEN
         WRITE(NULOUT,*) 'DIWRGRID : send gridpoint field',&
-         &' num ',KNUM,' from ',MYPROC,' to ',KIOPROC,&
-         &' with tag ',ITAG
+         & ' num ',KNUM,' from ',MYPROC,' to ',KIOPROC,&
+         & ' with tag ',ITAG  
       ENDIF
     ENDIF
   ENDIF
@@ -106,11 +100,11 @@ IF (KIND == 1) THEN
       ILENB=NGPTOTMX
       IF (IRCV /= KIOPROC) THEN
         CALL MPL_RECV(ZFLD(1:ILENB),KSOURCE=NPRCIDS(IRCV),KTAG=ITAG, &
-         & KFROM=ISENDER,KRECVTAG=ITAGR,CDSTRING='DIWRGRID:')
+         & KFROM=ISENDER,KRECVTAG=ITAGR,CDSTRING='DIWRGRID:')  
         IF (NPRINTLEV == 2) THEN
           WRITE(NULOUT,*) 'DIWRGRID : recv gridpoint field',&
-           &' num ',KNUM,' from ',ISENDER,' to ',KIOPROC,&
-           &' with tag ',ITAGR
+           & ' num ',KNUM,' from ',ISENDER,' to ',KIOPROC,&
+           & ' with tag ',ITAGR  
         ENDIF
       ELSE
         DO J=1,NGPTOT
@@ -137,7 +131,7 @@ IF (KIND == 1) THEN
       DO JGL=IGL1,IGL2
         DO JLON=1,NONL(IGLOFF+JGL-IGL1,JB)
           ZREALTOT(IOFF+ILOFF+NSTA(IGLOFF+JGL-IGL1,JB)+JLON-1)=&
-           &ZFLD(ILEN+JLON)
+           & ZFLD(ILEN+JLON)  
         ENDDO
         ILEN=ILEN+NONL(IGLOFF+JGL-IGL1,JB)
         ILOFF=ILOFF + NLOENG(JGL)
@@ -149,5 +143,5 @@ IF (KIND == 1) THEN
 
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('DIWRGRID',1,ZHOOK_HANDLE)
 END SUBROUTINE DIWRGRID

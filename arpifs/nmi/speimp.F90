@@ -1,7 +1,7 @@
 SUBROUTINE SPEIMP(PVOR,PDIV,PHGT,PVORM,PDIVM,PHGTM,KVMO,KM,KDIR)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : ROMEGA   ,RA
 USE YOMDYN   , ONLY : SIVP
@@ -61,36 +61,35 @@ USE YOMDIM   , ONLY : NCMAX
 !     --------------
 !        ORIGINAL : 90-12-15
 !        L. Isaksen 94-11-11 Macro tasking over wavenumbers and modes
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KM 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVOR(2*(NCMAX+1-KM)) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDIV(2*(NCMAX+1-KM)) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PHGT(2*(NCMAX+1-KM)) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVORM(2*(NCMAX+1-KM)) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDIVM(2*(NCMAX+1-KM)) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PHGTM(2*(NCMAX+1-KM)) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVMO 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDIR 
+INTEGER(KIND=JPIM) :: IJ, IMPVAL, IREVAL, JN
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KDIR
-INTEGER_M :: KM
-INTEGER_M :: KVMO
-
-
-REAL_B :: PVOR (2*(NCMAX+1-KM)),PDIV (2*(NCMAX+1-KM)),PHGT (2*(NCMAX+1-KM))
-REAL_B :: PVORM(2*(NCMAX+1-KM)),PDIVM(2*(NCMAX+1-KM)),PHGTM(2*(NCMAX+1-KM))
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IJ, IMPVAL, IREVAL, JN
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZGEO, ZOME4, ZZGEO
-
+REAL(KIND=JPRB) :: ZGEO, ZOME4, ZZGEO
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1.    COPY FROM SPECTRAL ARRAYS TO "IMPLICIT NMI" ARRAYS.
 !              ---------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SPEIMP',0,ZHOOK_HANDLE)
 IF (KDIR == 1) THEN
-  ZOME4=_ONE_/(4._JPRB*ROMEGA*ROMEGA)
-  ZZGEO=_ONE_/(4._JPRB*ROMEGA*ROMEGA*RA*SQRT(SIVP(KVMO)))
+  ZOME4=1.0_JPRB/(4._JPRB*ROMEGA*ROMEGA)
+  ZZGEO=1.0_JPRB/(4._JPRB*ROMEGA*ROMEGA*RA*SQRT(SIVP(KVMO)))
   IJ= 0
 
 !*       1.1  REAL COMPONENTS : SAME PARITY (loop 112) AND
@@ -166,7 +165,6 @@ IF (KDIR == 1) THEN
 
 !*       2.    COPY FROM "IMPLICIT NMI" ARRAYS TO SPECTRAL ARRAYS.
 !              ---------------------------------------------------
-
 
 ELSEIF (KDIR == -1) THEN
   ZOME4=4._JPRB*ROMEGA*ROMEGA
@@ -246,7 +244,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SPEIMP',1,ZHOOK_HANDLE)
 END SUBROUTINE SPEIMP
-
 

@@ -1,6 +1,5 @@
 SUBROUTINE FPSAMPL(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDSIZB,&
- &KFLDOFF,KFLDBUF,PBUF,PROW,PW,KL0,KW,LDONE,LDSAMPL)
-
+ & KFLDOFF,KFLDBUF,PBUF,PROW,PW,KL0,KW,LDONE,LDSAMPL)  
 
 #ifdef DOC
 
@@ -19,7 +18,6 @@ SUBROUTINE FPSAMPL(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDSIZB,&
 !                      9       3       4      10
 
 !                      15     11      12      16
-
 
 !**   INTERFACE.
 !     ----------
@@ -75,44 +73,54 @@ SUBROUTINE FPSAMPL(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDSIZB,&
 !        ORIGINAL : 98-09-09
 !        Modified :2000-03-01 by  Jaouad Boutahar (bilinear interpolation)
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     --------------------------------------------------------------------
-!
+
 #endif
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMSC2   , ONLY : NFPWIDE
 
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN) :: KFIELDS, KFLDOFF, KGPST, KGPEND, KW
-INTEGER_M, INTENT(IN) :: KFPROMA, KFLDBUF, KFLDSIZB
-INTEGER_M, INTENT(IN) :: KL0(KFPROMA,NFPWIDE+1)
-REAL_B,    INTENT(IN) :: PW(KFPROMA,4*KW), PBUF(KFLDSIZB*KFLDBUF)
-LOGICAL, INTENT(IN) :: LDONE(KFIELDS)
-
-REAL_B,    INTENT(OUT) :: PROW(KFPROMA,KFIELDS)
-LOGICAL, INTENT(OUT) :: LDSAMPL(KFIELDS)
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFPROMA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDSIZB 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDBUF 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KW 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGPST 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGPEND 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDOFF 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBUF(KFLDSIZB*KFLDBUF) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PROW(KFPROMA,KFIELDS) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PW(KFPROMA,4*KW) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KFPROMA,NFPWIDE+1) 
+LOGICAL           ,INTENT(IN)    :: LDONE(KFIELDS) 
+LOGICAL           ,INTENT(OUT)   :: LDSAMPL(KFIELDS) 
 !     IDER   : number of "boxes" for each field (for derivatives)
 !     LLMONO : .TRUE. for monotonic interpolations
 !     LLMNMX : .TRUE. to replace interpolations by the search of the 
 !              nearest point
 
-LOGICAL LLMONO(KFIELDS), LLMNMX(KFIELDS)
+LOGICAL :: LLMONO(KFIELDS), LLMNMX(KFIELDS)
 
-INTEGER_M :: IBOX(KFPROMA), IDER(KFIELDS), IDMP(KFLDBUF)
+INTEGER(KIND=JPIM) :: IBOX(KFPROMA), IDER(KFIELDS), IDMP(KFLDBUF)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IADD, JF, JFLD, JI
+INTEGER(KIND=JPIM) :: IADD, JF, JFLD, JI
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
+#include "fpint12.intfb.h"
+#include "fpint4.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*    1. BUFFER TRANSFER OR ACTUAL SAMPLING
 !        ----------------------------------
 
+IF (LHOOK) CALL DR_HOOK('FPSAMPL',0,ZHOOK_HANDLE)
 IF (KW == 0) THEN
 
 !       Buffer copy of all fields
@@ -138,18 +146,17 @@ ELSE
   IF (KW == 3) THEN
 ! temporarily ; later the setup should be so that KW=1
     CALL FPINT12(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDSIZB,&
-     &KFLDBUF,KFLDOFF,IDER,IDMP,LLMNMX,LLMONO,IBOX,KL0,PW,&
-     &LDONE,PBUF,PROW)        
+     & KFLDBUF,KFLDOFF,IDER,IDMP,LLMNMX,LLMONO,IBOX,KL0,PW,&
+     & LDONE,PBUF,PROW)          
   ELSEIF(KW == 1) THEN
     CALL FPINT4(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDSIZB,&
-     &KFLDBUF,KFLDOFF,IDER,IDMP,LLMNMX,IBOX,KL0,PW,LDONE,PBUF,&
-     &PROW)
+     & KFLDBUF,KFLDOFF,IDER,IDMP,LLMNMX,IBOX,KL0,PW,LDONE,PBUF,&
+     & PROW)  
   ELSE
     CALL ABOR1('FPSAMPL : INTERNAL ERROR ON KW')
   ENDIF
 
 ENDIF
-
 
 !*    2. CONTROL
 !        -------
@@ -161,5 +168,5 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('FPSAMPL',1,ZHOOK_HANDLE)
 END SUBROUTINE FPSAMPL

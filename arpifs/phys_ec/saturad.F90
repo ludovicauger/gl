@@ -1,15 +1,13 @@
 SUBROUTINE SATURAD (KIDIA , KFDIA , KLON  , KTDIA , KLEV,&
-                    &PAPRSF5, PT5    , PQSAT5, &
-                    &PAPRSF , PT     , PQSAT   )
+ & PAPRSF5, PT5    , PQSAT5, &
+ & PAPRSF , PT     , PQSAT   )  
 
 !***
 
 ! **   *SATURAD* -  COMPUTES SPECIFIC HUMIDITY AT SATURATION
 !                    (Adjoint)
 
-
 !       J.F. MAHFOUF       E.C.M.W.F.     16/05/96
-
 
 !       PURPOSE.
 !       --------
@@ -23,7 +21,6 @@ SUBROUTINE SATURAD (KIDIA , KFDIA , KLON  , KTDIA , KLEV,&
 
 !       THIS ROUTINE IS CALLED FROM *CALLPARAD*.
 
-
 !       PARAMETER     DESCRIPTION                                 UNITS
 !       ---------     -----------                                 -----
 !       INPUT PARAMETERS (INTEGER):
@@ -34,14 +31,12 @@ SUBROUTINE SATURAD (KIDIA , KFDIA , KLON  , KTDIA , KLEV,&
 !      *KTDIA*        START OF THE VERTICAL LOOP
 !      *KLEV*         NUMBER OF LEVELS
 
-
 !       INPUT PARAMETERS (REAL):
 
 !      *PAPRSF5*       PRESSURE ON FULL LEVELS                (Trajectory)
 !      *PT5*           TEMPERATURE AT T-DT                    (Trajectory)
 !      *PAPRSF*        PRESSURE ON FULL LEVELS                      PA
 !      *PT*            TEMPERATURE AT T-DT                          K
-
 
 !       OUTPUT PARAMETER (REAL):
 
@@ -50,41 +45,33 @@ SUBROUTINE SATURAD (KIDIA , KFDIA , KLON  , KTDIA , KLEV,&
 
 !-------------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : R        ,RETV     ,RLVTT    ,RLSTT    ,RTT
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
-            &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
-            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE   ,RTICECU   ,&
-            &RTWAT_RTICE_R      ,RTWAT_RTICECU_R
-USE YOEPHLI  , ONLY : RLPTRC   ,RLPAL1   ,RLPAL2
-
-
+ & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
+ & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE   ,RTICECU   ,&
+ & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTDIA 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRSF5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PT5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQSAT5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAPRSF(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQSAT(KLON,KLEV) 
+INTEGER(KIND=JPIM) :: JK, JL
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KLEV
-INTEGER_M :: KLON
-INTEGER_M :: KTDIA
-
-
-
-
-REAL_B :: PAPRSF5(KLON,KLEV), PT5(KLON,KLEV) , PQSAT5(KLON,KLEV)
-REAL_B :: PAPRSF (KLON,KLEV), PT (KLON,KLEV) , PQSAT (KLON,KLEV)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JK, JL
-
-!     LOCAL REAL SCALARS
-REAL_B :: Z3ES, Z4ES, ZCOR, ZCOR5, ZFOEEW,&
-          &ZFOEEW5, ZQMAX, ZQS, ZQS5, ZQS55, ZTARG, &
-          &ZTARG5
-
+REAL(KIND=JPRB) :: Z3ES, Z4ES, ZCOR, ZCOR5, ZFOEEW,&
+ & ZFOEEW5, ZQMAX, ZQS, ZQS5, ZQS55, ZTARG, &
+ & ZTARG5  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !DIR$ VFUNCTION EXPHF
 
@@ -95,7 +82,8 @@ REAL_B :: Z3ES, Z4ES, ZCOR, ZCOR5, ZFOEEW,&
 !*    1.           DEFINE CONSTANTS
 !                  ----------------
 
-ZQMAX=_HALF_
+IF (LHOOK) CALL DR_HOOK('SATURAD',0,ZHOOK_HANDLE)
+ZQMAX=0.5_JPRB
 
 !*
 !-----------------------------------------------------------------------
@@ -123,7 +111,7 @@ DO JK=KTDIA,KLEV
     IF (ZQS5 > ZQMAX) THEN
       ZQS5=ZQMAX
     ENDIF
-    ZCOR5 = _ONE_/(_ONE_-RETV*ZQS5)
+    ZCOR5 = 1.0_JPRB/(1.0_JPRB-RETV*ZQS5)
     PQSAT5(JL,JK)=ZQS5*ZCOR5
 
 !----------------------------------------------------------------------
@@ -135,23 +123,20 @@ DO JK=KTDIA,KLEV
 !*                          INITIALIZATIONS
 !                          -----------------
 
-
-    ZQS    = _ZERO_
-    ZCOR   = _ZERO_
-    ZFOEEW = _ZERO_
-    ZTARG  = _ZERO_
-
+    ZQS    = 0.0_JPRB
+    ZCOR   = 0.0_JPRB
+    ZFOEEW = 0.0_JPRB
+    ZTARG  = 0.0_JPRB
 
 !*    2.           CALCULATE SATURATION SPECIFIC HUMIDITY
 !                  --------------------------------------
 
-
     ZQS  = ZQS + ZCOR5*PQSAT (JL,JK)
     ZCOR = ZCOR + ZQS5*PQSAT (JL,JK)
-    PQSAT(JL,JK) = _ZERO_
-    ZQS  = ZQS + ZCOR*RETV/(_ONE_-RETV*ZQS5)**2
+    PQSAT(JL,JK) = 0.0_JPRB
+    ZQS  = ZQS + ZCOR*RETV/(1.0_JPRB-RETV*ZQS5)**2
     IF (ZQS55 > ZQMAX) THEN
-      ZQS = _ZERO_
+      ZQS = 0.0_JPRB
     ENDIF
     ZFOEEW = ZFOEEW + ZQS/PAPRSF5(JL,JK)
     PAPRSF(JL,JK) = PAPRSF(JL,JK) - ZQS*   ZFOEEW5/PAPRSF5(JL,JK)**2
@@ -160,5 +145,5 @@ DO JK=KTDIA,KLEV
   ENDDO
 ENDDO
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SATURAD',1,ZHOOK_HANDLE)
 END SUBROUTINE SATURAD

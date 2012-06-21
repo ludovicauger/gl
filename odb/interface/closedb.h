@@ -1,4 +1,4 @@
 SUBROUTINE closedb(ldsave)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 logical         , intent(in)    :: ldsave
 END SUBROUTINE closedb

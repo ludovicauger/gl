@@ -1,13 +1,13 @@
 !OPTIONS XOPT(HSFUN)
 SUBROUTINE SWSURFSAD &
-  &(  KIDIA   , KFDIA   , KLON   , KTDIA  , KLEV &
-  &,  PAPHM15 , PAPM15  , PTM15  , PQM15 &
-  &,  PCLC5   , PCT5    , PQLWP5 , PQIWP5  &
-  &,  PMU0    , PALB &
-  &,  PAPHM1  , PAPM1   , PTM1   , PQM1 &
-  &,  PCLC    , PCT     , PQLWP  , PQIWP  &
-  &,  PFRSON5 , PFRSOD5 &
-  &,  PFRSON  , PFRSOD                            )
+ & (  KIDIA   , KFDIA   , KLON   , KTDIA  , KLEV,&
+ & PAPHM15 , PAPM15  , PTM15  , PQM15,&
+ & PCLC5   , PCT5    , PQLWP5 , PQIWP5,&
+ & PMU0    , PALB,&
+ & PAPHM1  , PAPM1   , PTM1   , PQM1,&
+ & PCLC    , PCT     , PQLWP  , PQIWP,&
+ & PFRSON5 , PFRSOD5,&
+ & PFRSON  , PFRSOD                            )  
 
 !**** *SWSURFSAD* - SIMPLIFIED SURFACE SOLAR RADIATION 
 !                   (Adjoint)
@@ -18,12 +18,10 @@ SUBROUTINE SWSURFSAD &
 !     COMPUTATION OF THE SOLAR RADIATION AT THE SURFACE
 !     FROM ATWATER AND BALL (1981) FORMULATION (FOR TL/AD PURPOSES)
 
-
 !**   INTERFACE.
 !     ----------
 
 !          *SWSURFSAD* IS CALLED FROM *CALLPARAD*.
-
 
 !     PARAMETER     DESCRIPTION                                   UNITS
 !     ---------     -----------                                   -----
@@ -86,98 +84,96 @@ SUBROUTINE SWSURFSAD &
 
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHY3  , ONLY : RII0
-USE YOMCST   , ONLY : RG       ,R
+USE YOMCST   , ONLY : RG       
 USE YOERDI   , ONLY : RRAE
 USE YOECLOP  , ONLY : RYFWCA   ,RYFWCB   ,RYFWCC   ,RYFWCF   ,&
-            &REBCUA   ,REBCUB   ,REBCUC   ,REBCUD   ,REBCUE   ,&
-            &REBCUF   ,REFFIA
-
+ & REBCUA   ,REBCUB   ,REBCUC   ,REBCUD   ,REBCUE   ,&
+ & REBCUF   ,REFFIA  
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KLEV
-INTEGER_M :: KLON
-INTEGER_M :: KTDIA
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHM15(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPM15(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTM15(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQM15(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLC5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCT5(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQLWP5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQIWP5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMU0(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALB(KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAPHM1(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAPM1(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTM1(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQM1(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLC(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCT(KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQLWP(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQIWP(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSON5(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSOD5(KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFRSON(KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFRSOD(KLON) 
 !-----------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS
 !              ---------
 
-REAL_B :: PAPHM15(KLON,KLEV+1) ,  PAPM15(KLON,KLEV)&
-  &,  PCLC5(KLON,KLEV)    &
-  &,  PQLWP5(KLON,KLEV)    ,  PQIWP5(KLON,KLEV)&
-  &,  PCT5(KLON)           ,  PALB(KLON)&
-  &,  PMU0(KLON)           ,  PFRSON5(KLON)&
-  &,  PFRSOD5(KLON)&
-  &,  PQM15(KLON,KLEV)     ,  PTM15(KLON,KLEV)   
-REAL_B :: PAPHM1(KLON,KLEV+1)  ,  PAPM1(KLON,KLEV)&
-  &,  PCLC(KLON,KLEV)    &
-  &,  PQLWP(KLON,KLEV)     ,  PQIWP(KLON,KLEV)&
-  &,  PCT(KLON)            ,  PFRSON(KLON)&
-  &,  PFRSOD(KLON)&
-  &,  PQM1(KLON,KLEV)      ,  PTM1(KLON,KLEV)   
-
 !-----------------------------------------------------------------------
 
-!*       0.2   LOCAL ARRAYS
 !              ------------
 
-REAL_B :: ZMM    (KLON)       , ZMMM   (KLON,KLEV)&
-  &,  ZPRWV5 (KLON)       , ZTRWV5 (KLON)&
-  &,  ZTRCL5 (KLON)       , ZTRAY5 (KLON) &
-  &,  ZATMR5 (KLON)       , ZI0    (KLON)   , ZMU0(KLON)&
-  &,  ZFLWP5 (KLON)       , ZFIWP5 (KLON)&
-  &,  ZRADLP5(KLON)       , ZRADIP5(KLON)&
-  &,  ZTRC05(KLON,KLEV)   , ZQM15  (KLON,KLEV)
+REAL(KIND=JPRB) :: ZMM    (KLON)       , ZMMM   (KLON,KLEV)&
+ & ,  ZPRWV5 (KLON)       , ZTRWV5 (KLON)&
+ & ,  ZTRCL5 (KLON)       , ZTRAY5 (KLON) &
+ & ,  ZATMR5 (KLON)       , ZI0    (KLON)   ,  ZFLWP5 (KLON)       , ZFIWP5 (KLON)&
+ & ,  ZRADLP5(KLON)       , ZRADIP5(KLON)&
+ & ,  ZTRC05(KLON,KLEV)   , ZQM15  (KLON,KLEV)  
 
-REAL_B :: ZPRWV (KLON)       , ZTRWV (KLON)&
-  &,  ZTRCL (KLON)       , ZTRAY (KLON) &
-  &,  ZATMR (KLON)       &
-  &,  ZFLWP (KLON)       , ZFIWP (KLON)&
-  &,  ZRADLP(KLON)       , ZRADIP(KLON)&
-  &,  ZTRC0(KLON,KLEV)   , ZQM1   (KLON,KLEV)
+REAL(KIND=JPRB) :: ZPRWV (KLON)       , ZTRWV (KLON)&
+ & ,  ZTRCL (KLON)       , ZTRAY (KLON) &
+ & ,  ZATMR (KLON)       &
+ & ,  ZFLWP (KLON)       , ZFIWP (KLON)&
+ & ,  ZRADLP(KLON)       ,  ZTRC0(KLON,KLEV)   , ZQM1   (KLON,KLEV)  
 
-LOGICAL LLFLAG (KLON)
-
+LOGICAL :: LLFLAG (KLON)
 
 !*            EXTRA LOCAL STORAGE FOR TRAJECTORY
 !             ----------------------------------
 
-REAL_B :: ZLWGKG55A (KLON,KLEV)     , ZLWGKG55B (KLON,KLEV)&
-  &,  ZIWGKG55A (KLON,KLEV)     , ZIWGKG55B (KLON,KLEV)&
-  &,  ZFLWP55   (KLON,KLEV)      &
-  &,  ZTAUMX55  (KLON,KLEV)&
-  &,  ZFRSOD55A (KLON,KLEV)&
-  &,  ZFRSOD55B (KLON)          , ZFRSOD55C (KLON)&
-  &,  ZFRSOD55D (KLON)          , ZTRCL55   (KLON,KLEV)
+REAL(KIND=JPRB) :: ZLWGKG55A (KLON,KLEV)     , ZLWGKG55B (KLON,KLEV)&
+ & ,  ZIWGKG55A (KLON,KLEV)     , ZIWGKG55B (KLON,KLEV)&
+ & ,  ZFLWP55   (KLON,KLEV)      &
+ & ,  ZTAUMX55  (KLON,KLEV)&
+ & ,  ZFRSOD55A (KLON,KLEV)&
+ & ,  ZFRSOD55B (KLON)          , ZFRSOD55C (KLON)&
+ & ,  ZFRSOD55D (KLON)          , ZTRCL55   (KLON,KLEV)  
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JK, JL
+INTEGER(KIND=JPIM) :: JK, JL
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZCONS1, ZCONS2, ZDIF, ZEPSI, ZG1I, ZG1L,&
-          &ZG2I, ZG2L, ZGI, ZGL, ZIWGKG, ZIWGKG5, ZLWGKG, &
-          &ZLWGKG5, ZO1I, ZO1L, ZO2I, ZO2L, ZOI, ZOL, &
-          &ZP00, ZPMBM, ZPMBM5, ZRII0, ZT00, ZTAUMX, &
-          &ZTAUMX5, ZTOI, ZTOI5, ZTOL, ZTOL5
-
+REAL(KIND=JPRB) :: ZCONS1, ZCONS2, ZDIF, ZEPSI, ZG1I, ZG1L,&
+ & ZG2I, ZG2L, ZGI, ZGL, ZIWGKG, ZIWGKG5, ZLWGKG, &
+ & ZLWGKG5, ZO1I, ZO1L, ZO2I, ZO2L, ZOI, ZOL, &
+ & ZP00, ZPMBM, ZPMBM5, ZRII0, ZT00, ZTAUMX, &
+ & ZTAUMX5, ZTOI, ZTOI5, ZTOL, ZTOL5  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*    COMPUTATIONAL CONSTANTS.
 !     ------------- ----------
 
-ZCONS1=RRAE*(RRAE+_TWO_)
+IF (LHOOK) CALL DR_HOOK('SWSURFSAD',0,ZHOOK_HANDLE)
+ZCONS1=RRAE*(RRAE+2.0_JPRB)
 ZRII0=RII0
 ZCONS2=949.E-8_JPRB
 
@@ -195,7 +191,6 @@ ZDIF = 5._JPRB/3._JPRB
 !*         1.     SECURITIES.
 !                 -----------
 
-
 ZEPSI = 1.E-10_JPRB
 
 !*
@@ -208,14 +203,13 @@ ZEPSI = 1.E-10_JPRB
 !*         2.     MAGNIFICATION FACTOR AND CORRECTED ZENITH ANGLE
 !                 -----------------------------------------------
 
-
 DO JL=KIDIA,KFDIA
-  ZMM(JL) = 35._JPRB/SQRT(1224._JPRB*PMU0(JL)**2 + _ONE_)
+  ZMM(JL) = 35._JPRB/SQRT(1224._JPRB*PMU0(JL)**2 + 1.0_JPRB)
 
   IF (PMU0(JL) >= 1.E-10_JPRB) THEN
     ZI0(JL)=RRAE/(SQRT(PMU0(JL)**2+ZCONS1)-PMU0(JL)) * ZRII0
   ELSE
-    ZI0(JL)=_ZERO_
+    ZI0(JL)=0.0_JPRB
   ENDIF
 ENDDO
 !     ------------------------------------------------------------------
@@ -223,15 +217,13 @@ ENDDO
 !*          3.     TRANSMITTANCE FUNCTIONS
 !                  -----------------------
 
-
-
 !*          3.1    INITIALIZATION AT THE TOP OF THE ATMOSPHERE
 !                  -------------------------------------------
 
 DO JL=KIDIA,KFDIA
   PFRSOD5(JL) = ZI0 (JL)
   LLFLAG(JL) = .FALSE.
-  ZPRWV5 (JL) = _ZERO_
+  ZPRWV5 (JL) = 0.0_JPRB
 ENDDO
 
 !*          3.2    CLOUD TRANSMITTANCE
@@ -251,24 +243,24 @@ DO JK=1,KLEV
 
 ! --- LIQUID WATER CONTENT (g.m-3) AND LIQUID WATER PATH (g.m-2)     
 
-    IF ((PQLWP5(JL,JK)*1000._JPRB) > _ZERO_) THEN
+    IF ((PQLWP5(JL,JK)*1000._JPRB) > 0.0_JPRB) THEN
       ZLWGKG5=PQLWP5(JL,JK)*1000._JPRB
     ELSE
-      ZLWGKG5=_ZERO_
+      ZLWGKG5=0.0_JPRB
     ENDIF
-    IF ((PQIWP5(JL,JK)*1000._JPRB) > _ZERO_) THEN
+    IF ((PQIWP5(JL,JK)*1000._JPRB) > 0.0_JPRB) THEN
       ZIWGKG5=PQIWP5(JL,JK)*1000._JPRB
     ELSE
-      ZIWGKG5=_ZERO_
+      ZIWGKG5=0.0_JPRB
     ENDIF
     ZLWGKG55A(JL,JK) = ZLWGKG5
     ZIWGKG55A(JL,JK) = ZIWGKG5
-    IF (PCLC5(JL,JK) > (_TWO_*ZEPSI)) THEN
+    IF (PCLC5(JL,JK) > (2.0_JPRB*ZEPSI)) THEN
       ZLWGKG5=ZLWGKG5/PCLC5(JL,JK)
       ZIWGKG5=ZIWGKG5/PCLC5(JL,JK)
     ELSE
-      ZLWGKG5=_ZERO_
-      ZIWGKG5=_ZERO_
+      ZLWGKG5=0.0_JPRB
+      ZIWGKG5=0.0_JPRB
     ENDIF
     ZLWGKG55B(JL,JK) = ZLWGKG5
     ZIWGKG55B(JL,JK) = ZIWGKG5
@@ -285,24 +277,24 @@ DO JK=1,KLEV
 
     ZO1L = RYFWCC(1)
     ZO2L = RYFWCC(2)
-    ZOL  = _HALF_*(ZO1L + ZO2L)
+    ZOL  = 0.5_JPRB*(ZO1L + ZO2L)
     ZO1I = REBCUC(1) - REBCUD(1)*ZRADIP5(JL)
     ZO2I = REBCUC(2) - REBCUD(2)*ZRADIP5(JL)
-    ZOI  = _HALF_*(ZO1I + ZO2I)
+    ZOI  = 0.5_JPRB*(ZO1I + ZO2I)
 
 ! --  ASYMETRY FACTOR
 
     ZG1L = RYFWCF(1)
     ZG2L = RYFWCF(2)
-    ZGL  = _HALF_*(ZG1L + ZG2L)
+    ZGL  = 0.5_JPRB*(ZG1L + ZG2L)
     ZG1I = REBCUE(1) + REBCUF(1)*ZRADIP5(JL)
     ZG2I = REBCUE(2) + REBCUF(2)*ZRADIP5(JL)
-    ZGI  = _HALF_*(ZG1I + ZG2I)
+    ZGI  = 0.5_JPRB*(ZG1I + ZG2I)
 
 ! --- OPTICAL DEPTH
 
-    ZTOL5 = (_ONE_-ZOL*ZGL)*ZFLWP5(JL)*(RYFWCA(1) + RYFWCB(1)/ZRADLP5(JL))
-    ZTOI5 = (_ONE_-ZOI*ZGI)*ZFIWP5(JL)*(REBCUA(1) + REBCUB(1)/ZRADIP5(JL))
+    ZTOL5 = (1.0_JPRB-ZOL*ZGL)*ZFLWP5(JL)*(RYFWCA(1) + RYFWCB(1)/ZRADLP5(JL))
+    ZTOI5 = (1.0_JPRB-ZOI*ZGI)*ZFIWP5(JL)*(REBCUA(1) + REBCUB(1)/ZRADIP5(JL))
 
 ! --- MIXING OF WATER AND ICE CLOUDS
 
@@ -314,7 +306,6 @@ DO JK=1,KLEV
   ENDDO
 ENDDO
 
-
 !*          3.3    VERTICAL LOOP
 !                  -------------   
 
@@ -324,25 +315,25 @@ DO JK=1,KLEV
 !*          PRECIPITABLE WATER
 !           ------------------
 
-    IF (PQM15(JL,JK) < _ZERO_) THEN
-      ZQM15 (JL,JK) = _ZERO_
+    IF (PQM15(JL,JK) < 0.0_JPRB) THEN
+      ZQM15 (JL,JK) = 0.0_JPRB
     ELSE
       ZQM15 (JL,JK) = PQM15(JL,JK)
     ENDIF
 
     ZPRWV5 (JL) =  ZPRWV5 (JL) + ZMMM(JL,JK)*&
-     &ZQM15(JL,JK)*(PAPM15(JL,JK)/ZP00)*&
-     &SQRT(ZT00/PTM15(JL,JK))*(PAPHM15(JL,JK+1)-&
-     &PAPHM15(JL,JK))/RG
+     & ZQM15(JL,JK)*(PAPM15(JL,JK)/ZP00)*&
+     & SQRT(ZT00/PTM15(JL,JK))*(PAPHM15(JL,JK+1)-&
+     & PAPHM15(JL,JK))/RG  
 
 !*          CLOUD TRANSMITTANCE   (MANABE AND STRICKLER 1964)
 !           -------------------   ---------------------------
 
     IF (PCLC5(JL,JK) > ZEPSI) THEN
-      ZTRCL5(JL) = _ONE_-PCLC5(JL,JK)*(_ONE_-ZTRC05(JL,JK)**(PCLC5(JL,&
-       &JK)))      
+      ZTRCL5(JL) = 1.0_JPRB-PCLC5(JL,JK)*(1.0_JPRB-ZTRC05(JL,JK)**(PCLC5(JL,&
+       & JK)))        
     ELSE
-      ZTRCL5(JL) = _ONE_
+      ZTRCL5(JL) = 1.0_JPRB
     ENDIF
     ZTRCL55(JL,JK) = ZTRCL5(JL)
 
@@ -352,13 +343,12 @@ DO JK=1,KLEV
   ENDDO
 ENDDO
 
-
 !*          3.4 WATER VAPOUR TRANSMITTANCE  
 !               --------------------------  
 
 DO JL=KIDIA,KFDIA
-  ZTRWV5 (JL) =  _ONE_ - 2.9_JPRB*ZPRWV5(JL)/&
-   &((_ONE_+141.5_JPRB*ZPRWV5(JL))**0.635_JPRB + 5.925_JPRB*ZPRWV5(JL))
+  ZTRWV5 (JL) =  1.0_JPRB - 2.9_JPRB*ZPRWV5(JL)/&
+   & ((1.0_JPRB+141.5_JPRB*ZPRWV5(JL))**0.635_JPRB + 5.925_JPRB*ZPRWV5(JL))  
   ZFRSOD55B(JL) = PFRSOD5(JL)
   PFRSOD5(JL) = PFRSOD5(JL)*ZTRWV5(JL)
 ENDDO
@@ -368,10 +358,9 @@ ENDDO
 !*          4. ATTENUATION BY RAYLEIGH SCATTERING AND PERMANENT GASES
 !              ------------------------------------------------------
 
-
 DO JL=KIDIA,KFDIA
   ZTRAY5(JL) = 1.021_JPRB - 0.084_JPRB*&
-   &SQRT(ZMM(JL)*(ZCONS2*PAPHM15(JL,KLEV+1)+0.051_JPRB))
+   & SQRT(ZMM(JL)*(ZCONS2*PAPHM15(JL,KLEV+1)+0.051_JPRB))  
   ZFRSOD55C(JL) = PFRSOD5(JL)
   PFRSOD5(JL) = PFRSOD5(JL)*ZTRAY5(JL)
 ENDDO
@@ -381,14 +370,12 @@ ENDDO
 !*          5. ACCOUNTING FOR ATMOSPHERIC REFLECTANCE
 !              --------------------------------------
 
-
 DO JL=KIDIA,KFDIA
   ZATMR5(JL) = 0.0685_JPRB  + 0.4915_JPRB*PCT5(JL)
   ZFRSOD55D(JL) = PFRSOD5(JL)
-  PFRSOD5(JL) =  PFRSOD5(JL)/(_ONE_- ZATMR5(JL)*PALB(JL))
-  PFRSON5(JL) = (_ONE_-PALB(JL))*PFRSOD5(JL)
+  PFRSOD5(JL) =  PFRSOD5(JL)/(1.0_JPRB- ZATMR5(JL)*PALB(JL))
+  PFRSON5(JL) = (1.0_JPRB-PALB(JL))*PFRSOD5(JL)
 ENDDO
-
 
 !----------------------------------------------------------------------
 
@@ -401,39 +388,38 @@ ENDDO
 
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
-    ZTRC0(JL,JK) = _ZERO_
-    ZQM1 (JL,JK) = _ZERO_
+    ZTRC0(JL,JK) = 0.0_JPRB
+    ZQM1 (JL,JK) = 0.0_JPRB
   ENDDO
 ENDDO
 DO JL=KIDIA,KFDIA
-  ZATMR  (JL) = _ZERO_
-  ZTRAY  (JL) = _ZERO_
-  ZTRWV  (JL) = _ZERO_
-  ZPRWV  (JL) = _ZERO_
-  ZTRCL  (JL) = _ZERO_
-  ZFLWP  (JL) = _ZERO_
-  ZFIWP  (JL) = _ZERO_
-  ZRADLP (JL) = _ZERO_
+  ZATMR  (JL) = 0.0_JPRB
+  ZTRAY  (JL) = 0.0_JPRB
+  ZTRWV  (JL) = 0.0_JPRB
+  ZPRWV  (JL) = 0.0_JPRB
+  ZTRCL  (JL) = 0.0_JPRB
+  ZFLWP  (JL) = 0.0_JPRB
+  ZFIWP  (JL) = 0.0_JPRB
+  ZRADLP (JL) = 0.0_JPRB
 ENDDO
-ZTAUMX = _ZERO_
-ZTOL   = _ZERO_
-ZTOI   = _ZERO_
-ZLWGKG = _ZERO_
-ZIWGKG = _ZERO_
-ZPMBM  = _ZERO_
+ZTAUMX = 0.0_JPRB
+ZTOL   = 0.0_JPRB
+ZTOI   = 0.0_JPRB
+ZLWGKG = 0.0_JPRB
+ZIWGKG = 0.0_JPRB
+ZPMBM  = 0.0_JPRB
 
 !*          5. ACCOUNTING FOR ATMOSPHERIC REFLECTANCE
 !              --------------------------------------
 
-
 DO JL=KIDIA,KFDIA
-  PFRSOD (JL) = PFRSOD (JL) + (_ONE_-PALB(JL))*PFRSON (JL)
-  PFRSON (JL) = _ZERO_
+  PFRSOD (JL) = PFRSOD (JL) + (1.0_JPRB-PALB(JL))*PFRSON (JL)
+  PFRSON (JL) = 0.0_JPRB
   ZATMR(JL) = ZATMR(JL) + ZFRSOD55D(JL)*PALB(JL)*PFRSOD (JL)/&
-   &(_ONE_- ZATMR5(JL)*PALB(JL))**2
-  PFRSOD (JL) = PFRSOD (JL)/(_ONE_- ZATMR5(JL)*PALB(JL))
+   & (1.0_JPRB- ZATMR5(JL)*PALB(JL))**2  
+  PFRSOD (JL) = PFRSOD (JL)/(1.0_JPRB- ZATMR5(JL)*PALB(JL))
   PCT (JL) = PCT (JL) + 0.4915_JPRB*ZATMR (JL)
-  ZATMR (JL) = _ZERO_
+  ZATMR (JL) = 0.0_JPRB
 ENDDO
 
 !     ------------------------------------------------------------------
@@ -441,21 +427,19 @@ ENDDO
 !*          4. ATTENUATION BY RAYLEIGH SCATTERING AND PERMANENT GASES
 !              ------------------------------------------------------
 
-
 DO JL=KIDIA,KFDIA
   ZTRAY (JL) = ZTRAY (JL) + ZFRSOD55C(JL)*PFRSOD (JL)
   PFRSOD (JL) = PFRSOD (JL)*ZTRAY5(JL)
   PAPHM1(JL,KLEV+1) = PAPHM1(JL,KLEV+1)-0.084_JPRB*ZMM(JL)*&
-   &ZCONS2*ZTRAY (JL)/(_TWO_*SQRT(ZMM(JL)*&
-   &(ZCONS2*PAPHM15(JL,KLEV+1)+0.051_JPRB)))
-  ZTRAY (JL) = _ZERO_
+   & ZCONS2*ZTRAY (JL)/(2.0_JPRB*SQRT(ZMM(JL)*&
+   & (ZCONS2*PAPHM15(JL,KLEV+1)+0.051_JPRB)))  
+  ZTRAY (JL) = 0.0_JPRB
 ENDDO
 
 !     ------------------------------------------------------------------
 
 !*          3.     TRANSMITTANCE FUNCTIONS
 !                  -----------------------
-
 
 !*          3.4 WATER VAPOUR TRANSMITTANCE  
 !               --------------------------  
@@ -464,11 +448,11 @@ DO JL=KIDIA,KFDIA
   ZTRWV (JL) = ZTRWV (JL) + ZFRSOD55B(JL)*PFRSOD (JL)
   PFRSOD (JL) = PFRSOD (JL)*ZTRWV5(JL)
   ZPRWV (JL) =  ZPRWV(JL) - 2.9_JPRB*ZTRWV(JL)*&
-   &((_ONE_+141.5_JPRB*ZPRWV5(JL))**0.635_JPRB + 5.925_JPRB*ZPRWV5(JL) -&
-   &ZPRWV5(JL)*(0.635_JPRB*141.5_JPRB*(_ONE_+141.5_JPRB*ZPRWV5(JL))**&
-   &(0.635_JPRB-_ONE_) + 5.925_JPRB))/&
-   &((_ONE_+141.5_JPRB*ZPRWV5(JL))**0.635_JPRB + 5.925_JPRB*ZPRWV5(JL))**2
-  ZTRWV (JL) =  _ZERO_
+   & ((1.0_JPRB+141.5_JPRB*ZPRWV5(JL))**0.635_JPRB + 5.925_JPRB*ZPRWV5(JL) -&
+   & ZPRWV5(JL)*(0.635_JPRB*141.5_JPRB*(1.0_JPRB+141.5_JPRB*ZPRWV5(JL))**&
+   & (0.635_JPRB-1.0_JPRB) + 5.925_JPRB))/&
+   & ((1.0_JPRB+141.5_JPRB*ZPRWV5(JL))**0.635_JPRB + 5.925_JPRB*ZPRWV5(JL))**2  
+  ZTRWV (JL) =  0.0_JPRB
 ENDDO
 
 !*          3.3    VERTICAL LOOP
@@ -477,7 +461,6 @@ ENDDO
 DO JK=KLEV,1,-1
   DO JL=KIDIA,KFDIA
 
-
 !*          CLOUD TRANSMITTANCE   (MANABE AND STRICKLER 1964)
 !           -------------------   ---------------------------
 
@@ -485,49 +468,48 @@ DO JK=KLEV,1,-1
     PFRSOD (JL) = PFRSOD (JL)*ZTRCL55(JL,JK)
     IF (PCLC5(JL,JK) > ZEPSI) THEN
       PCLC (JL,JK) = PCLC (JL,JK) - ZTRCL (JL)*&
-       &(_ONE_-(_ONE_+PCLC5(JL,JK)*LOG(ZTRC05(JL,JK)))*&
-       &ZTRC05(JL,JK)**(PCLC5(JL,JK))) 
+       & (1.0_JPRB-(1.0_JPRB+PCLC5(JL,JK)*LOG(ZTRC05(JL,JK)))*&
+       & ZTRC05(JL,JK)**(PCLC5(JL,JK)))   
       ZTRC0(JL,JK) = ZTRC0(JL,JK) + ZTRCL (JL)*&
-       &PCLC5(JL,JK)**2*&
-       &ZTRC05(JL,JK)**(PCLC5(JL,JK)-_ONE_)  
-      ZTRCL (JL) = _ZERO_
+       & PCLC5(JL,JK)**2*&
+       & ZTRC05(JL,JK)**(PCLC5(JL,JK)-1.0_JPRB)    
+      ZTRCL (JL) = 0.0_JPRB
     ELSE
-      ZTRCL (JL) = _ZERO_
+      ZTRCL (JL) = 0.0_JPRB
     ENDIF
 
 !*          PRECIPITABLE WATER
 !           ------------------
 
     ZQM1 (JL,JK) = ZQM1 (JL,JK) + ZMMM(JL,JK)*&
-     &ZPRWV  (JL)*(PAPM15(JL,JK)/ZP00)*&
-     &SQRT(ZT00/PTM15(JL,JK))*(PAPHM15(JL,JK+1)-&
-     &PAPHM15(JL,JK))/RG 
+     & ZPRWV  (JL)*(PAPM15(JL,JK)/ZP00)*&
+     & SQRT(ZT00/PTM15(JL,JK))*(PAPHM15(JL,JK+1)-&
+     & PAPHM15(JL,JK))/RG   
     PAPM1 (JL,JK) = PAPM1 (JL,JK) + ZMMM(JL,JK)*&
-     &ZQM15(JL,JK)*(ZPRWV  (JL)/ZP00)*&
-     &SQRT(ZT00/PTM15(JL,JK))*(PAPHM15(JL,JK+1)-&
-     &PAPHM15(JL,JK))/RG 
+     & ZQM15(JL,JK)*(ZPRWV  (JL)/ZP00)*&
+     & SQRT(ZT00/PTM15(JL,JK))*(PAPHM15(JL,JK+1)-&
+     & PAPHM15(JL,JK))/RG   
     PTM1 (JL,JK) = PTM1 (JL,JK) - ZMMM(JL,JK)*&
-     &ZPRWV  (JL)/(_TWO_*PTM15(JL,JK))*&
-     &ZQM15(JL,JK)*(PAPM15(JL,JK)/ZP00)*&
-     &SQRT(ZT00/PTM15(JL,JK))*(PAPHM15(JL,JK+1)-&
-     &PAPHM15(JL,JK))/RG 
+     & ZPRWV  (JL)/(2.0_JPRB*PTM15(JL,JK))*&
+     & ZQM15(JL,JK)*(PAPM15(JL,JK)/ZP00)*&
+     & SQRT(ZT00/PTM15(JL,JK))*(PAPHM15(JL,JK+1)-&
+     & PAPHM15(JL,JK))/RG   
     PAPHM1 (JL,JK+1) = PAPHM1 (JL,JK+1) + ZMMM(JL,JK)*&
-     &ZQM15(JL,JK)*(PAPM15(JL,JK)/ZP00)*&
-     &SQRT(ZT00/PTM15(JL,JK))*ZPRWV  (JL)/RG 
+     & ZQM15(JL,JK)*(PAPM15(JL,JK)/ZP00)*&
+     & SQRT(ZT00/PTM15(JL,JK))*ZPRWV  (JL)/RG   
     PAPHM1 (JL,JK  ) = PAPHM1 (JL,JK  ) - ZMMM(JL,JK)*&
-     &ZQM15(JL,JK)*(PAPM15(JL,JK)/ZP00)*&
-     &SQRT(ZT00/PTM15(JL,JK))*ZPRWV  (JL)/RG 
+     & ZQM15(JL,JK)*(PAPM15(JL,JK)/ZP00)*&
+     & SQRT(ZT00/PTM15(JL,JK))*ZPRWV  (JL)/RG   
 
-    IF (PQM15(JL,JK) < _ZERO_) THEN
-      ZQM1  (JL,JK) = _ZERO_
+    IF (PQM15(JL,JK) < 0.0_JPRB) THEN
+      ZQM1  (JL,JK) = 0.0_JPRB
     ELSE
       PQM1  (JL,JK) = PQM1 (JL,JK) + ZQM1 (JL,JK)
-      ZQM1  (JL,JK) = _ZERO_
+      ZQM1  (JL,JK) = 0.0_JPRB
     ENDIF
 
   ENDDO
 ENDDO
-
 
 !*          3.2    CLOUD TRANSMITTANCE
 !                  -------------------
@@ -543,92 +525,91 @@ DO JK=KLEV,1,-1
 
     ZO1L = RYFWCC(1)
     ZO2L = RYFWCC(2)
-    ZOL  = _HALF_*(ZO1L + ZO2L)
+    ZOL  = 0.5_JPRB*(ZO1L + ZO2L)
     ZO1I = REBCUC(1) - REBCUD(1)*ZRADIP5(JL)
     ZO2I = REBCUC(2) - REBCUD(2)*ZRADIP5(JL)
-    ZOI  = _HALF_*(ZO1I + ZO2I)
+    ZOI  = 0.5_JPRB*(ZO1I + ZO2I)
 
 ! --  ASYMETRY FACTOR
 
     ZG1L = RYFWCF(1)
     ZG2L = RYFWCF(2)
-    ZGL  = _HALF_*(ZG1L + ZG2L)
+    ZGL  = 0.5_JPRB*(ZG1L + ZG2L)
     ZG1I = REBCUE(1) + REBCUF(1)*ZRADIP5(JL)
     ZG2I = REBCUE(2) + REBCUF(2)*ZRADIP5(JL)
-    ZGI  = _HALF_*(ZG1I + ZG2I)
+    ZGI  = 0.5_JPRB*(ZG1I + ZG2I)
 
 ! --- MIXING OF WATER AND ICE CLOUDS
 
     ZTAUMX = ZTAUMX - ZMMM(JL,JK)*ZTRC0 (JL,JK)*&
-     &EXP(-ZMMM(JL,JK)*ZTAUMX55(JL,JK))
-    ZTRC0 (JL,JK) = _ZERO_
+     & EXP(-ZMMM(JL,JK)*ZTAUMX55(JL,JK))  
+    ZTRC0 (JL,JK) = 0.0_JPRB
     ZTOL = ZTOL + ZTAUMX
     ZTOI = ZTOI + ZTAUMX
-    ZTAUMX  =  _ZERO_
+    ZTAUMX  =  0.0_JPRB
 
 ! --- OPTICAL DEPTH
 
-    ZFIWP (JL) = ZFIWP (JL) + (_ONE_-ZOI*ZGI)*ZTOI*&
-     &(REBCUA(1) + REBCUB(1)/ZRADIP5(JL))
-    ZTOI = _ZERO_
-    ZFLWP (JL) = ZFLWP (JL) + (_ONE_-ZOL*ZGL)*ZTOL*&
-     &(RYFWCA(1) + RYFWCB(1)/ZRADLP5(JL))
-    ZRADLP(JL) = ZRADLP(JL) - (_ONE_-ZOL*ZGL)*ZFLWP55(JL,JK)*&
-     &RYFWCB(1)*ZTOL/ZRADLP5(JL)**2
-    ZTOL = _ZERO_
+    ZFIWP (JL) = ZFIWP (JL) + (1.0_JPRB-ZOI*ZGI)*ZTOI*&
+     & (REBCUA(1) + REBCUB(1)/ZRADIP5(JL))  
+    ZTOI = 0.0_JPRB
+    ZFLWP (JL) = ZFLWP (JL) + (1.0_JPRB-ZOL*ZGL)*ZTOL*&
+     & (RYFWCA(1) + RYFWCB(1)/ZRADLP5(JL))  
+    ZRADLP(JL) = ZRADLP(JL) - (1.0_JPRB-ZOL*ZGL)*ZFLWP55(JL,JK)*&
+     & RYFWCB(1)*ZTOL/ZRADLP5(JL)**2  
+    ZTOL = 0.0_JPRB
 
 ! --- EFFECTIVE RADIUS FOR ICE AND WATER PARTICLES
 
     ZPMBM = ZPMBM - ZRADLP (JL)*0.035_JPRB
-    ZRADLP (JL) = _ZERO_
+    ZRADLP (JL) = 0.0_JPRB
 
 ! --- LIQUID WATER CONTENT (g.m-3) AND LIQUID WATER PATH (g.m-2)     
 
     ZLWGKG = ZLWGKG + ZFLWP (JL)*(PAPHM15(JL,JK+1)-PAPHM15(JL,JK))/RG
     PAPHM1 (JL,JK+1) = PAPHM1 (JL,JK+1) + ZFLWP (JL)*ZLWGKG55B(JL,JK)/RG
     PAPHM1 (JL,JK  ) = PAPHM1 (JL,JK  ) - ZFLWP (JL)*ZLWGKG55B(JL,JK)/RG
-    ZFLWP (JL) = _ZERO_
+    ZFLWP (JL) = 0.0_JPRB
     ZIWGKG = ZIWGKG + ZFIWP (JL)*(PAPHM15(JL,JK+1)-PAPHM15(JL,JK))/RG
     PAPHM1 (JL,JK+1) = PAPHM1 (JL,JK+1) + ZFIWP (JL)*ZIWGKG55B(JL,JK)/RG
     PAPHM1 (JL,JK  ) = PAPHM1 (JL,JK  ) - ZFIWP (JL)*ZIWGKG55B(JL,JK)/RG
-    ZFIWP (JL) = _ZERO_
-    IF (PCLC5(JL,JK) > (_TWO_*ZEPSI)) THEN
+    ZFIWP (JL) = 0.0_JPRB
+    IF (PCLC5(JL,JK) > (2.0_JPRB*ZEPSI)) THEN
       PCLC(JL,JK) = PCLC(JL,JK) - ZLWGKG*ZLWGKG55A(JL,JK)/PCLC5(JL,JK)**2
       ZLWGKG =ZLWGKG /PCLC5(JL,JK)
       PCLC(JL,JK) = PCLC(JL,JK) - ZIWGKG*ZIWGKG55A(JL,JK)/PCLC5(JL,JK)**2
       ZIWGKG =ZIWGKG /PCLC5(JL,JK)
     ELSE
-      ZLWGKG =_ZERO_
-      ZIWGKG =_ZERO_
+      ZLWGKG =0.0_JPRB
+      ZIWGKG =0.0_JPRB
     ENDIF
-    IF ((PQIWP5(JL,JK)*1000._JPRB) > _ZERO_) THEN
+    IF ((PQIWP5(JL,JK)*1000._JPRB) > 0.0_JPRB) THEN
       PQIWP (JL,JK) = PQIWP (JL,JK) + ZIWGKG*1000._JPRB
-      ZIWGKG = _ZERO_
+      ZIWGKG = 0.0_JPRB
     ELSE
-      ZIWGKG = _ZERO_
+      ZIWGKG = 0.0_JPRB
     ENDIF
-    IF ((PQLWP5(JL,JK)*1000._JPRB) > _ZERO_) THEN
+    IF ((PQLWP5(JL,JK)*1000._JPRB) > 0.0_JPRB) THEN
       PQLWP (JL,JK) = PQLWP (JL,JK) + ZLWGKG*1000._JPRB
-      ZLWGKG = _ZERO_
+      ZLWGKG = 0.0_JPRB
     ELSE
-      ZLWGKG = _ZERO_
+      ZLWGKG = 0.0_JPRB
     ENDIF
 
     PAPHM1 (JL,JK+1) = PAPHM1 (JL,JK+1) + ZPMBM/200._JPRB
     PAPHM1 (JL,JK  ) = PAPHM1 (JL,JK  ) + ZPMBM/200._JPRB
-    ZPMBM = _ZERO_
+    ZPMBM = 0.0_JPRB
 
   ENDDO
 ENDDO
-
 
 !*          3.1    INITIALIZATION AT THE TOP OF THE ATMOSPHERE
 !                  -------------------------------------------
 
 DO JL=KIDIA,KFDIA
-  PFRSOD (JL) = _ZERO_
-  ZPRWV  (JL) = _ZERO_
+  PFRSOD (JL) = 0.0_JPRB
+  ZPRWV  (JL) = 0.0_JPRB
 ENDDO
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SWSURFSAD',1,ZHOOK_HANDLE)
 END SUBROUTINE SWSURFSAD

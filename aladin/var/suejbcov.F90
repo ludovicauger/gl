@@ -1,10 +1,9 @@
 SUBROUTINE SUEJBCOV
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
-USE YOMCT0   , ONLY : LELAM
 USE YOMJG    , ONLY : NJBVERB   ,LJBTEST 
 USE YOMLUN   , ONLY : NULOUT
 
@@ -43,21 +42,27 @@ USE YOMLUN   , ONLY : NULOUT
 !     01-03-16 : C. Fischer: SUEJBBAL and SUJBWAVELET now called directly
 !                           from SU0YOMB.
 !     02-03-26 : M. Jerczynski : removal of LNONSEP
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-
-
 !       Type of Jb setup (use it to maintain self-consistent options !)
 !       Shall depend only on namelist variables
-CHARACTER CLJBTYPE*10
+CHARACTER :: CLJBTYPE*10
 !       Covariance matrices for each parameter :
-REAL_B,ALLOCATABLE :: ZCOVTPS(:,:,:)    ! (T,Ps)
-REAL_B,ALLOCATABLE :: ZCOVP(:,:,:)      ! Vorticity
-REAL_B,ALLOCATABLE :: ZCOVD(:,:,:)      ! Divergence
-REAL_B,ALLOCATABLE :: ZCOVQ(:,:,:)      ! Specific humidity
+REAL(KIND=JPRB),ALLOCATABLE :: ZCOVTPS(:,:,:)    ! (T,Ps)
+REAL(KIND=JPRB),ALLOCATABLE :: ZCOVP(:,:,:)      ! Vorticity
+REAL(KIND=JPRB),ALLOCATABLE :: ZCOVD(:,:,:)      ! Divergence
+REAL(KIND=JPRB),ALLOCATABLE :: ZCOVQ(:,:,:)      ! Specific humidity
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "suejbcor.intfb.h"
+#include "suejbdat96.intfb.h"
+#include "suejbstd.intfb.h"
+#include "suejbtest.intfb.h"
 
 !     -----------------------------------------------------------------
 
@@ -67,12 +72,13 @@ REAL_B,ALLOCATABLE :: ZCOVQ(:,:,:)      ! Specific humidity
 
 !           1.1 Select and describe type of Jb configuration
 
+IF (LHOOK) CALL DR_HOOK('SUEJBCOV',0,ZHOOK_HANDLE)
 CALL GSTATS(1887,0)
 CLJBTYPE='STABAL96'
 WRITE(NULOUT,*) ' Using stat balance formulation ',CLJBTYPE
 WRITE(NULOUT,*) ' developed at ECMWF in 1996 ','by J. Derber'
 WRITE (NULOUT,*)&
-   &' REMARK: THIS IS THE ONLY VALID OPTION FOR Jb IN THE ALADIN'
+ & ' REMARK: THIS IS THE ONLY VALID OPTION FOR Jb IN THE ALADIN'  
 
 !     Insert above your favourite Jb configuration
 
@@ -95,18 +101,17 @@ CALL GSTATS(1887,1)
 
 IF (CLJBTYPE == 'STABAL96') THEN
   CALL SUEJBDAT96(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,ZCOVD,&
-   &ZCOVQ,SIZE(ZCOVP,1),SIZE(ZCOVP,3))
+   & ZCOVQ,SIZE(ZCOVP,1),SIZE(ZCOVP,3))  
 ENDIF
-
 
 !        2. Set up error covariance operator
 
 !     Set up main correlation operator (spectral)
 CALL SUEJBCOR(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,ZCOVD,ZCOVQ,&
-             &SIZE(ZCOVP,1),SIZE(ZCOVP,3))
+ & SIZE(ZCOVP,1),SIZE(ZCOVP,3))  
 !     Set up standard error profiles
 CALL SUEJBSTD(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,ZCOVD,ZCOVQ,&
-             &SIZE(ZCOVP,1),SIZE(ZCOVP,3))
+ & SIZE(ZCOVP,1),SIZE(ZCOVP,3))  
 
 !  4 routines bellow are NOT DEVELOPPED for ALADIN yet !
 !                                  (jun 1998  M. Siroka)
@@ -135,5 +140,5 @@ WRITE(NULOUT,*) ' '
 !     Test the correctness of Jb code (activate by hand)
 IF (LJBTEST) CALL SUEJBTEST(NJBVERB)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUEJBCOV',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEJBCOV

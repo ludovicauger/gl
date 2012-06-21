@@ -1,38 +1,39 @@
 !OCL  SCALAR
 SUBROUTINE SUALLO
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARDIM   , ONLY : JPMXLE
 USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,LSLAG    ,LGUESS   ,LOBS     ,&
-           &LALLOPR  ,LELAM    ,LRETCFOU ,LWRTCFOU ,NPRGPNS  ,NPRGPEW  ,LNHDYN
+ & LALLOPR  ,LELAM    ,LRETCFOU ,LWRTCFOU ,NPRGPNS  ,NPRGPEW  ,LNHDYN  
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,&
-            &NDGENG   ,NDLSM    ,NFLEVL   ,NFLEVG   ,&
-            &NFPASS   ,NFLSUR   ,&
-            &NMSMAX   ,NSMAX    ,NSPEC2G  ,NCMAX    ,&
-            &NXMAX    ,NXPECG   ,NTMAX    ,&
-            &NRLEVX   ,NUNDEFLD
+ & NDGENG   ,NDLSM    ,NFLEVL   ,NFLEVG   ,&
+ & NFPASS   ,&
+ & NMSMAX   ,NSMAX    ,NSPEC2G  ,NCMAX    ,&
+ & NXMAX    ,NXPECG   ,NTMAX    ,&
+ & NRLEVX     
 USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVPD     ,&
-            &NVCLIX   ,NVCLIS   ,NTOZ1D   ,NTOZ2D   ,NTOZ3D   ,&
-            &NTSSG
+ & NVCLIX   ,NVCLIS   ,NTOZ1D   ,NTOZ2D   ,NTOZ3D   ,&
+ & NTSSG  
 USE YOMLAP   , ONLY : NLSCM    ,NLACM    ,NLCM     ,NLSCN    ,&
-            &NLACN    ,NLCN     ,NASN0    ,NASM0    ,&
-            &NASM0G   ,NASRN    ,NACM0    ,NATM0    ,&
-            &NSPZERO  ,NSE0     ,&
-            &RLAPDI   ,RLAPIN   ,RCAPDI   ,RCAPIN   ,RTAPDI   ,&
-            &RTAPIN   ,RLGRIDFAC
+ & NLACN    ,NLCN     ,NASN0    ,NASM0    ,&
+ & NASM0G   ,NASRN    ,NACM0    ,NATM0    ,&
+ & NSPZERO  ,NSE0     ,&
+ & RLAPDI   ,RLAPIN   ,RCAPDI   ,RCAPIN   ,RTAPDI   ,&
+ & RTAPIN   ,RLGRIDFAC  
 USE YOMLEG   , ONLY : RW       ,RMU      ,R1MU2    ,R1MUI    ,&
-            &R1MUA    ,RSQM2    ,R1QM2    ,RACTHE   ,RLATIG
+ & R1MUA    ,RSQM2    ,R1QM2    ,RACTHE   ,RLATIG  
 USE YOMNMIA  , ONLY : NVMODM   ,LNMIRQ   ,LRPIMP   ,&
-            &LNPROJ   ,LCONMO   ,LNOINI
+ & LNPROJ   ,LCONMO   ,LNOINI  
 USE YOMNMIB  , ONLY : LTYPGR   ,FREQ
 USE YOMGEM   , ONLY : NLOEN    ,NLOENG   ,NMEN     ,NMENTC   ,&
-            &NMENG    ,NDGLU    ,VALH     ,VBH      ,VETAH    ,&
-            &VAH      ,VC       ,VDELB    ,VETAF    ,VCUICO   ,VCUICOH  ,&
-            &NVAUTF   ,NVAUTH   ,VAF      ,VBF      ,VDELA    ,&
-            &VRDETAH  ,NGPTOTL
+ & NMENG    ,NDGLU    ,VALH     ,VBH      ,VETAH    ,&
+ & VAH      ,VC       ,VDELB    ,VETAF    ,VCUICO   ,VCUICOH  ,&
+ & NVAUTF   ,NVAUTH   ,VAF      ,VBF      ,VDELA    ,&
+ & VRDETAH  ,NGPTOTL  
 USE YOMSTA   , ONLY : STPRE    ,STPHI    ,STTEM    ,STDEN    ,STZ
 USE YOMGRB   , ONLY : NSEC2GG  ,RSEC2
 USE YOMVAR   , ONLY : LJC
@@ -52,12 +53,12 @@ USE YOMHOUB  , ONLY : NSTAHOUB
 USE YOMPINB  , ONLY : NSTAPINB
 USE YOMSSG   , ONLY : TSSGB
 USE YOMSNU   , ONLY : XPNUDG   ,TNUDTE   ,TNUDSH   ,TNUDDI   ,&
-            &TNUDVO   ,TNUDSV   ,TNUDLP
+ & TNUDVO   ,TNUDSV   ,TNUDLP  
 USE YOMNUD   , ONLY : NFNUDG   ,LNUDG    ,LNUDDI   ,LNUDLP   ,&
-            &LNUDSH   ,LNUDSV   ,LNUDTE   ,LNUDVO
+ & LNUDSH   ,LNUDSV   ,LNUDTE   ,LNUDVO  
 USE YOMCVER  , ONLY : LVERTFE  ,NVSCH    ,RINTE    ,LVSPLIP  ,&
-            &RVSPTRI  ,RVSPC    ,RFAA     ,RFBB    ,RFCC     ,&
-            &RFDD     ,VRDETAR
+ & RVSPTRI  ,RVSPC    ,RFAA     ,RFBB    ,RFCC     ,&
+ & RFDD     ,VRDETAR  
 USE YOMOML
 USE YOMDYNA  , ONLY : LGWADV
 
@@ -192,17 +193,21 @@ USE YOMDYNA  , ONLY : LGWADV
 !       semi-lag advection of vertical divergence in the NH model.
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !      Modified 02-08-14 by Y.Tremolet: moved SUALCTV to SU0YOMB
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 #endif
 
 IMPLICIT NONE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IFLEV, IGP, ISMAX, IU
+INTEGER(KIND=JPIM) :: IFLEV, IGP, ISMAX, IU
 
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LLCON, LLNMI, LLNMIRQ, LLP
+LOGICAL ::  LLNMI, LLP
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "sualdyn.intfb.h"
+#include "sualobs.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -211,6 +216,7 @@ LOGICAL :: LLCON, LLNMI, LLNMIRQ, LLP
 
 !*       1.1   GRID POINT FIELDS.
 
+IF (LHOOK) CALL DR_HOOK('SUALLO',0,ZHOOK_HANDLE)
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 IU = NULOUT
 IF (LLP) WRITE(NULOUT,'('' SUALLO PRINTOUTS '')')
@@ -284,7 +290,7 @@ IF(LLP)WRITE(IU,9) 'RLATIG   ',SIZE(RLATIG   ),SHAPE(RLATIG   )
 !*       1.5   NORMAL MODE INITIALIZATION - YOMNMI.
 
 LLNMI= LNMIRQ .OR. LCONMO .OR. LNPROJ .OR.&
-      &( NCONF == 131 .AND.(LJC.OR.LGUESS) )
+ & ( NCONF == 131 .AND.(LJC.OR.LGUESS) )  
 IF (LLNMI) THEN
   ALLOCATE(LTYPGR(6*NXPECG,NVMODM))
   IF(LLP)WRITE(IU,9) 'LTYPGR   ',SIZE(LTYPGR   ),SHAPE(LTYPGR   )
@@ -360,25 +366,25 @@ ENDIF
 IF(LVSPLIP) THEN
   ALLOCATE(VRDETAR(NFLEVG))
   IF(LLP)WRITE(IU,9) 'VRDETAR ',SIZE(VRDETAR ),SHAPE(VRDETAR )
-     WRITE(IU,*) ' in suallo: VRDETAR ',SIZE(VRDETAR ),SHAPE(VRDETAR )
+  WRITE(IU,*) ' in suallo: VRDETAR ',SIZE(VRDETAR ),SHAPE(VRDETAR )
   ALLOCATE(RVSPTRI (NFLEVG,-1:1))
   IF(LLP)WRITE(IU,9) 'RVSPTRI   ',SIZE(RVSPTRI   ),SHAPE(RVSPTRI   )
-     WRITE(IU,*) ' in suallo: RVSPTRI   ',SIZE(RVSPTRI   ),SHAPE(RVSPTRI   )
+  WRITE(IU,*) ' in suallo: RVSPTRI   ',SIZE(RVSPTRI   ),SHAPE(RVSPTRI   )
   ALLOCATE(RVSPC (10))
   IF(LLP)WRITE(IU,9) 'RVSPC   ',SIZE(RVSPC   ),SHAPE(RVSPC   )
-    WRITE(IU,*) ' in suallo: RVSPC   ',SIZE(RVSPC   ),SHAPE(RVSPC   )
+  WRITE(IU,*) ' in suallo: RVSPC   ',SIZE(RVSPC   ),SHAPE(RVSPC   )
   ALLOCATE(RFAA (4,-1:NFLEVG+2))
   IF(LLP)WRITE(IU,9) 'RFAA   ',SIZE(RFAA   ),SHAPE(RFAA   )
-    WRITE(IU,*) ' in suallo: RFAA   ',SIZE(RFAA   ),SHAPE(RFAA   )
+  WRITE(IU,*) ' in suallo: RFAA   ',SIZE(RFAA   ),SHAPE(RFAA   )
   ALLOCATE(RFBB (4,-1:NFLEVG+2))
   IF(LLP)WRITE(IU,9) 'RFBB   ',SIZE(RFBB   ),SHAPE(RFBB   )
-    WRITE(IU,*) ' in suallo: RFBB   ',SIZE(RFBB   ),SHAPE(RFBB   )
+  WRITE(IU,*) ' in suallo: RFBB   ',SIZE(RFBB   ),SHAPE(RFBB   )
   ALLOCATE(RFCC (4,-1:NFLEVG+2))
   IF(LLP)WRITE(IU,9) 'RFCC   ',SIZE(RFCC   ),SHAPE(RFCC   )
-    WRITE(IU,*) ' in suallo: RFCC   ',SIZE(RFCC   ),SHAPE(RFCC   )
+  WRITE(IU,*) ' in suallo: RFCC   ',SIZE(RFCC   ),SHAPE(RFCC   )
   ALLOCATE(RFDD (4,-1:NFLEVG+2))
   IF(LLP)WRITE(IU,9) 'RFDD   ',SIZE(RFDD   ),SHAPE(RFDD   )
-    WRITE(IU,*) ' in suallo: RFDD   ',SIZE(RFDD   ),SHAPE(RFDD   )
+  WRITE(IU,*) ' in suallo: RFDD   ',SIZE(RFDD   ),SHAPE(RFDD   )
 ENDIF
 
 ALLOCATE(VAH    (0:MAX(JPMXLE,NFLEVG)))
@@ -387,7 +393,6 @@ ALLOCATE(VC     (MAX(JPMXLE,NFLEVG)))
 IF(LLP)WRITE(IU,9) 'VC       ',SIZE(VC       ),SHAPE(VC       )
 ALLOCATE(VDELB  (MAX(JPMXLE,NFLEVG)))
 IF(LLP)WRITE(IU,9) 'VDELB    ',SIZE(VDELB    ),SHAPE(VDELB    )
-
 
 !*       1.9   DYNAMICS
 
@@ -413,7 +418,6 @@ IF(LLP)WRITE(IU,9) 'NSEC2GG  ',SIZE(NSEC2GG),SHAPE(NSEC2GG)
 ALLOCATE(RSEC2  (10+2*(NFLEVG+1)))
 IF(LLP)WRITE(IU,9) 'RSEC2    ',SIZE(RSEC2),SHAPE(RSEC2)
 
-
 !*       1.13  SCAN 2
 
 ALLOCATE(NDIST  (NDGSAG:NDGENG))
@@ -424,8 +428,6 @@ ALLOCATE(NCIST  (NDGSAG:NDGENG))
 IF(LLP)WRITE(IU,9) 'NCIST    ',SIZE(NCIST),SHAPE(NCIST)
 ALLOCATE(NCIEND (NDGSAG:NDGENG))
 IF(LLP)WRITE(IU,9) 'NCIEND   ',SIZE(NCIEND),SHAPE(NCIEND)
-
-
 
 IF(.NOT.LNOINI) THEN
   ALLOCATE(NSTASPHB(NVMODM*(NXMAX+1)))
@@ -438,11 +440,9 @@ IF(.NOT.LNOINI.AND.LRPIMP) THEN
   IF(LLP)WRITE(IU,9) 'NSTAPINB ',SIZE(NSTAPINB),SHAPE(NSTAPINB)
 ENDIF
 
-
 !*       1.14  MASK DIAGNOSTICS (DDH)
 
 !fw   CALL SUALMDH
-
 
 !*       1.16  PHYSICS
 
@@ -482,8 +482,6 @@ ALLOCATE(CVDAED15(NFLEVG+1))
 IF(LLP)WRITE(IU,9) 'CVDAED15 ',SIZE(CVDAED15),SHAPE(CVDAED15)
 ALLOCATE(RA1OVLP(NFLEVG))
 IF(LLP)WRITE(IU,9) 'RA1OVLP  ',SIZE(RA1OVLP),SHAPE(RA1OVLP)
-
-
 
 !*       1.20  CLIMATOLOGICAL PHYSICS FIELDS
 
@@ -539,14 +537,12 @@ IF(LNUDG) THEN
   ENDIF
 ENDIF
 
-
 !     ------------------------------------------------------------------
 
 !*       2.    ALLOCATE SPACE FOR ANALYSIS JOBS: CONT. VAR., COST FUNCTION,
 !              ------------------------------------------------------------
 !              OBSERVATIONS,GUESS.
 !              -------------------
-
 
 IF(LOBS) THEN
   CALL SUALOBS
@@ -558,5 +554,5 @@ CALL OML_INIT_LOCK()
 !     ------------------------------------------------------------------
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUALLO',1,ZHOOK_HANDLE)
 END SUBROUTINE SUALLO

@@ -1,49 +1,49 @@
  MODULE bufr_module
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
        implicit none
 
 !-- BUFR variable
 
 
-    REAL_B   , parameter      :: rvind=1.7E38_JPRB
-    INTEGER_M, parameter      :: nvind=2147483647
+    REAL(KIND=JPRB)   , parameter      :: rvind=1.7E38_JPRB
+    INTEGER(KIND=JPIM), parameter      :: nvind=2147483647
 
-    INTEGER_M, parameter :: jsup =   9
-    INTEGER_M, parameter :: jsec0=   3
-    INTEGER_M, parameter :: jsec1=  40
-    INTEGER_M, parameter :: jsec2=  64
-    INTEGER_M, parameter :: jsec3=   4
-    INTEGER_M, parameter :: jsec4=   2
-    INTEGER_M, parameter :: jelem=80000
-    INTEGER_M, parameter :: jbufl=300000
-    INTEGER_M, parameter :: jbpw =  32
-    INTEGER_M, parameter :: jwork=360000
-    INTEGER_M, parameter :: jkey=46
-    INTEGER_M, parameter :: jbyte=300000
-    INTEGER_M, parameter :: kelem=80000
-    INTEGER_M, parameter :: kvals=360000
+    INTEGER(KIND=JPIM), parameter :: jsup =   9
+    INTEGER(KIND=JPIM), parameter :: jsec0=   3
+    INTEGER(KIND=JPIM), parameter :: jsec1=  40
+    INTEGER(KIND=JPIM), parameter :: jsec2=  64
+    INTEGER(KIND=JPIM), parameter :: jsec3=   4
+    INTEGER(KIND=JPIM), parameter :: jsec4=   2
+    INTEGER(KIND=JPIM), parameter :: jelem=80000
+    INTEGER(KIND=JPIM), parameter :: jbufl=300000
+    INTEGER(KIND=JPIM), parameter :: jbpw =  32
+    INTEGER(KIND=JPIM), parameter :: jwork=360000
+    INTEGER(KIND=JPIM), parameter :: jkey=46
+    INTEGER(KIND=JPIM), parameter :: jbyte=300000
+    INTEGER(KIND=JPIM), parameter :: kelem=80000
+    INTEGER(KIND=JPIM), parameter :: kvals=360000
 
-    INTEGER_M, dimension(jbufl) :: kbuff, kbufr
-    INTEGER_M, dimension(jsup)  :: ksup
-    INTEGER_M, dimension(jsec0) :: ksec0
-    INTEGER_M, dimension(jsec1) :: ksec1
-    INTEGER_M, dimension(jsec2) :: ksec2
-    INTEGER_M, dimension(jsec3) :: ksec3
-    INTEGER_M, dimension(jsec4) :: ksec4
-    INTEGER_M, dimension(jkey)  :: key
-    REAL_B,    dimension(kvals) :: values, vals
-    INTEGER_M, dimension(kelem) :: ktdlst
-    INTEGER_M, dimension(kelem) :: ktdexp
-    INTEGER_M, dimension(kelem) :: kdata
-    INTEGER_M                   :: kbox
+    INTEGER(KIND=JPIM), dimension(jbufl) :: kbuff, kbufr
+    INTEGER(KIND=JPIM), dimension(jsup)  :: ksup
+    INTEGER(KIND=JPIM), dimension(jsec0) :: ksec0
+    INTEGER(KIND=JPIM), dimension(jsec1) :: ksec1
+    INTEGER(KIND=JPIM), dimension(jsec2) :: ksec2
+    INTEGER(KIND=JPIM), dimension(jsec3) :: ksec3
+    INTEGER(KIND=JPIM), dimension(jsec4) :: ksec4
+    INTEGER(KIND=JPIM), dimension(jkey)  :: key
+    REAL(KIND=JPRB),    dimension(kvals) :: values, vals
+    INTEGER(KIND=JPIM), dimension(kelem) :: ktdlst
+    INTEGER(KIND=JPIM), dimension(kelem) :: ktdexp
+    INTEGER(KIND=JPIM), dimension(kelem) :: kdata
+    INTEGER(KIND=JPIM)                   :: kbox
 
-    INTEGER_M                   :: kbufl
-    INTEGER_M                   :: ktdlen
-    INTEGER_M                   :: ktdexl
-    INTEGER_M                   :: kapp
-    INTEGER_M                   :: klen
-    INTEGER_M, dimension(kvals) :: kboxr
+    INTEGER(KIND=JPIM)                   :: kbufl
+    INTEGER(KIND=JPIM)                   :: ktdlen
+    INTEGER(KIND=JPIM)                   :: ktdexl
+    INTEGER(KIND=JPIM)                   :: kapp
+    INTEGER(KIND=JPIM)                   :: klen
+    INTEGER(KIND=JPIM), dimension(kvals) :: kboxr
 
 
     character(len= 64), dimension(kelem) :: cnames, cname
@@ -56,7 +56,7 @@
 
 
        function my_nint(r)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !
 !
 !**** *my_nint*
@@ -103,8 +103,8 @@
 
       implicit none
 
-      REAL_B    :: r
-      INTEGER_M :: my_nint
+      REAL(KIND=JPRB)    :: r
+      INTEGER(KIND=JPIM) :: my_nint
 
       if( r > float(nvind)) then
           my_nint=nvind 

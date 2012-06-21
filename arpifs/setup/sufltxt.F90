@@ -26,30 +26,26 @@ SUBROUTINE SUFLTXT(KOUT)
 !**   EXTERNALS
 !     ---------
 
-
 !**   MODIFICATIONS
 !     -------------
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMFLTXT , ONLY : CRDRPFL  ,CRDDAFL  ,CANDAFL
-
 
 !*       1.         RDB REPORT, PRESSURE AND VARIABLE FLAGS
 !                   ---------------------------------------
 
-
 !*          1.1     REPORT FLAGS ON LAT, LON, DATE, TIME AND ALT.
-
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOUT 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KOUT
-
+IF (LHOOK) CALL DR_HOOK('SUFLTXT',0,ZHOOK_HANDLE)
 CRDRPFL ( 1)  =  'HUMAN MONITOR SUBSTITUTION'
 CRDRPFL ( 2)  =  'QUALITY CONTROL SUBSTITUTION'
 CRDRPFL ( 3)  =  'OVERRIDE BY HUMAN MONITOR'
@@ -124,5 +120,5 @@ WRITE(KOUT,'(''  '',A)') CANDAFL( 7)
 
 !        4.         RETURN
 !                   ------
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUFLTXT',1,ZHOOK_HANDLE)
 END SUBROUTINE SUFLTXT

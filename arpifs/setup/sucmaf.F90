@@ -41,28 +41,29 @@ SUBROUTINE SUCMAF(LDINCREM,LDCANARI,KMDI)
 
 !-----------------------------------------------------------------------
 
-
-
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
+LOGICAL                          :: LDINCREM ! Argument NOT used
+LOGICAL                          :: LDCANARI ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMDI 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KMDI
-
-!     DUMMY LOGICAL SCALARS
-LOGICAL LDCANARI
-LOGICAL LDINCREM
+#include "sucmad1.intfb.h"
+#include "sucmad2.intfb.h"
+#include "sucmahfp.intfb.h"
+#include "sucmahop.intfb.h"
+#include "sucmbdfp.intfb.h"
+#include "sucmbdtp.intfb.h"
 
 !        1.       CMA/ODB DDR FORMAT
 !                 ------------------
 
-
 !*          1.1   FIRST CMA/ODB DDR
 
-
+IF (LHOOK) CALL DR_HOOK('SUCMAF',0,ZHOOK_HANDLE)
 CALL SUCMAD1
 
 !*          1.2   SECOND CMA/ODB DDR
@@ -74,7 +75,6 @@ CALL SUCMAD2
 
 !        2.        CMA HEADER FORMAT
 !                  -----------------
-
 
 !*          2.1    FIXED PART
 
@@ -90,7 +90,6 @@ CALL SUCMAHOP(KMDI)
 
 !        3.        CMA BODY ENTRY FORMAT
 !                  ---------------------
-
 
 !*          3.1    FIXED PART
 
@@ -111,5 +110,5 @@ CALL SUCMBDTP
 !        4.       RETURN
 !                 ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUCMAF',1,ZHOOK_HANDLE)
 END SUBROUTINE SUCMAF

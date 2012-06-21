@@ -27,7 +27,6 @@ SUBROUTINE EUVTVDAD(KM,KMLOC,KFIELD,KFLDPTR,PU,PV,PVOR,PDIV,PSPMEANU,PSPMEANV)
 !                              PDIV - divergence for zonal
 !                                     wavenumber KM
 
-
 !     Method.  See ref.
 !     -------
 
@@ -48,9 +47,11 @@ SUBROUTINE EUVTVDAD(KM,KMLOC,KFIELD,KFLDPTR,PU,PV,PVOR,PDIV,PSPMEANU,PSPMEANV)
 !        D. Giard : NTMAX instead of NSMAX
 !        01-08-27 : R. El Khatib Fix for NPROMATR /= 0
 !        03-03-03   G. Radnoti: b-level conform mean wind distribution
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE TPM_DIM
 USE TPM_FIELDS
@@ -62,74 +63,71 @@ USE MPL_MODULE
 USE SET2PE_MOD
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN) :: KFIELD, KM, KMLOC
-REAL_B, INTENT(IN)    :: PVOR(:,:),PDIV(:,:)
-REAL_B, INTENT(INOUT) :: PU  (:,:),PV  (:,:)
+INTEGER(KIND=JPIM), INTENT(IN) :: KFIELD, KM, KMLOC
+REAL(KIND=JPRB), INTENT(IN)    :: PVOR(:,:),PDIV(:,:)
+REAL(KIND=JPRB), INTENT(INOUT) :: PU  (:,:),PV  (:,:)
 
-INTEGER_M, OPTIONAL, INTENT(IN) :: KFLDPTR(:)
-REAL_B,    OPTIONAL, INTENT(INOUT) :: PSPMEANU(:),PSPMEANV(:)
+INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN) :: KFLDPTR(:)
+REAL(KIND=JPRB),    OPTIONAL, INTENT(INOUT) :: PSPMEANU(:),PSPMEANV(:)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: II, IN, IR, J, JN, ITMAX, IFLD
+INTEGER(KIND=JPIM) :: II, IN, IR, J, JN, IFLD
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZKM
-REAL_B :: ZN(-1:R%NTMAX+3)
-
-REAL_B :: ZSPU(2*KFIELD)
-REAL_B :: ZIN
-INTEGER_M :: JA,ITAG,ILEN,JB,ISND
+REAL(KIND=JPRB) :: ZKM
+REAL(KIND=JPRB) :: ZSPU(2*KFIELD)
+REAL(KIND=JPRB) :: ZIN
+INTEGER(KIND=JPIM) :: JA,ITAG,ILEN,ISND
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
- 
+IF (LHOOK) CALL DR_HOOK('EUVTVDAD_MOD:EUVTVDAD',0,ZHOOK_HANDLE)
 IF (NPRTRW > 1 .AND. KFIELD > 0) THEN
-   IF (KM == 0) THEN
-     IF (PRESENT(KFLDPTR)) THEN
-       DO J=1,KFIELD
-         IFLD=KFLDPTR(J)
-         ZSPU(J)=PSPMEANU(IFLD)
-         ZSPU(KFIELD+J)=PSPMEANV(IFLD)
-       ENDDO
-     ELSE
-       DO J=1,KFIELD
-         ZSPU(J)=PSPMEANU(J)
-         ZSPU(KFIELD+J)=PSPMEANV(J)
-       ENDDO
-     ENDIF 
-     DO JA=1,NPRTRW
-       IF (JA /= MYSETW) THEN
-         CALL SET2PE(ISND,0,0,JA,MYSETV)
-         ISND=NPRCIDS(ISND)
-         ITAG=300000+KFIELD*NPROC+ISND
-         CALL MPL_RECV(ZSPU(1:2*KFIELD),KSOURCE=ISND,KTAG=ITAG,&
-          &KOUNT=ILEN,CDSTRING='EUVTVD:')
-         IF (ILEN /= 2*KFIELD) CALL ABOR1&
-          &('EUVTVD: RECV INVALID RECEIVE MESSAGE LENGTH')
-       ENDIF
-     ENDDO
-   ELSE
-     IF (KMLOC == 1) THEN
-       IF (D%NPROCM(0) /= MYSETW) THEN
-         CALL SET2PE(ISND,0,0,D%NPROCM(0),MYSETV)
-         ITAG=300000+KFIELD*NPROC+MYPROC
-         CALL MPL_SEND(ZSPU(1:2*KFIELD),KDEST=ISND,&
-          &KTAG=ITAG,CDSTRING='EUVTVD:')
-         IF (PRESENT(KFLDPTR)) THEN
-           DO J=1,KFIELD
-             IFLD=KFLDPTR(J)
-             PSPMEANU(IFLD)=ZSPU(J)
-             PSPMEANV(IFLD)=ZSPU(KFIELD+J)
-           ENDDO
-         ELSE
-           DO J=1,KFIELD
-             PSPMEANU(J)=ZSPU(J)
-             PSPMEANV(J)=ZSPU(KFIELD+J)
-           ENDDO
-         ENDIF
-       ENDIF
-     ENDIF
-   ENDIF
+  IF (KM == 0) THEN
+    IF (PRESENT(KFLDPTR)) THEN
+      DO J=1,KFIELD
+        IFLD=KFLDPTR(J)
+        ZSPU(J)=PSPMEANU(IFLD)
+        ZSPU(KFIELD+J)=PSPMEANV(IFLD)
+      ENDDO
+    ELSE
+      DO J=1,KFIELD
+        ZSPU(J)=PSPMEANU(J)
+        ZSPU(KFIELD+J)=PSPMEANV(J)
+      ENDDO
+    ENDIF 
+    DO JA=1,NPRTRW
+      IF (JA /= MYSETW) THEN
+        CALL SET2PE(ISND,0,0,JA,MYSETV)
+        ISND=NPRCIDS(ISND)
+        ITAG=300000+KFIELD*NPROC+ISND
+        CALL MPL_RECV(ZSPU(1:2*KFIELD),KSOURCE=ISND,KTAG=ITAG,&
+         & KOUNT=ILEN,CDSTRING='EUVTVD:')  
+        IF (ILEN /= 2*KFIELD) CALL ABOR1&
+         & ('EUVTVD: RECV INVALID RECEIVE MESSAGE LENGTH')  
+      ENDIF
+    ENDDO
+  ELSE
+    IF (KMLOC == 1) THEN
+      IF (D%NPROCM(0) /= MYSETW) THEN
+        CALL SET2PE(ISND,0,0,D%NPROCM(0),MYSETV)
+        ITAG=300000+KFIELD*NPROC+MYPROC
+        CALL MPL_SEND(ZSPU(1:2*KFIELD),KDEST=ISND,&
+         & KTAG=ITAG,CDSTRING='EUVTVD:')  
+        IF (PRESENT(KFLDPTR)) THEN
+          DO J=1,KFIELD
+            IFLD=KFLDPTR(J)
+            PSPMEANU(IFLD)=ZSPU(J)
+            PSPMEANV(IFLD)=ZSPU(KFIELD+J)
+          ENDDO
+        ELSE
+          DO J=1,KFIELD
+            PSPMEANU(J)=ZSPU(J)
+            PSPMEANV(J)=ZSPU(KFIELD+J)
+          ENDDO
+        ENDIF
+      ENDIF
+    ENDIF
+  ENDIF
 ENDIF
 
 IF (KM == 0) THEN
@@ -151,12 +149,12 @@ ENDIF
 
 DO J=1,2*KFIELD
   DO JN=1,DALD%NCPL2M(KM),2
-   IN=(JN-1)/2
-   ZIN=REAL(IN,JPRB)*GALD%EYWN
-   PU(JN+1,J) =  PU(JN+1,J) + ZIN * PVOR(JN  ,J)
-   PU(JN  ,J) =  PU(JN  ,J) - ZIN * PVOR(JN+1,J)
-   PV(JN+1,J) =  PV(JN+1,J) - ZIN * PDIV(JN  ,J)
-   PV(JN  ,J) =  PV(JN  ,J) + ZIN * PDIV(JN+1,J)
+    IN=(JN-1)/2
+    ZIN=REAL(IN,JPRB)*GALD%EYWN
+    PU(JN+1,J) =  PU(JN+1,J) + ZIN * PVOR(JN  ,J)
+    PU(JN  ,J) =  PU(JN  ,J) - ZIN * PVOR(JN+1,J)
+    PV(JN+1,J) =  PV(JN+1,J) - ZIN * PDIV(JN  ,J)
+    PV(JN  ,J) =  PV(JN  ,J) + ZIN * PDIV(JN+1,J)
   ENDDO
 ENDDO
 
@@ -171,6 +169,7 @@ DO J=1,KFIELD
     PV(JN,IR) = PV(JN,IR) + ZKM * PVOR(JN,II)
   ENDDO
 ENDDO
+IF (LHOOK) CALL DR_HOOK('EUVTVDAD_MOD:EUVTVDAD',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 

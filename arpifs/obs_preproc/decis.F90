@@ -47,11 +47,11 @@ SUBROUTINE DECIS(KTSLOT)
 
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDB
-USE YOMOBSET , ONLY : NSETOT   ,MLNSET   ,MTYPOB
+USE YOMOBSET , ONLY : NSETOT   ,MLNSET   
 USE YOMOBS
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCOCTP , ONLY : NSCATT   ,NAIREP
@@ -59,28 +59,38 @@ USE YOMGSTATS, ONLY : LSYNCSTATS
 
 IMPLICIT NONE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KTSLOT
-
+INTEGER(KIND=JPIM)               :: KTSLOT ! UNDETERMINED INTENT
 !INTEGER_M :: INFO(5)
-INTEGER_M :: infoa(2)
-INTEGER_M :: INFO(1), IRET
+INTEGER(KIND=JPIM) :: INFO(1), IRET
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JSET, ILEN, ISET, IOBTYP
+INTEGER(KIND=JPIM) :: JSET, ILEN, ISET
 
-!     LOCAL LOGICAL SCALARS
 !LOGICAL :: LLRET
 LOGICAL :: LLDUPLI, LLSCAQC, LLREDUN, LLTHINN
 
-REAL_B :: ZINFO(1)
+REAL(KIND=JPRB) :: ZINFO(1)
 
-character(len=20) cltsl, clsets
+character(len=20) ::  cltsl, clsets
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 END INTERFACE
+
+#include "abor1.intfb.h"
+#include "blackhat.intfb.h"
+#include "dupli.intfb.h"
+#include "dupli_no_sq.intfb.h"
+#include "first.intfb.h"
+#include "flgtst.intfb.h"
+#include "misce.intfb.h"
+#include "new_thinn.intfb.h"
+#include "prech.intfb.h"
+#include "redun.intfb.h"
+#include "scaqc.intfb.h"
+#include "thinn.intfb.h"
+#include "verco.intfb.h"
 
 !*
 !     ------------------------------------------------------------------
@@ -88,6 +98,7 @@ END INTERFACE
 !*       1.       START
 !                 -----
 
+IF (LHOOK) CALL DR_HOOK('DECIS',0,ZHOOK_HANDLE)
 write(cltsl,*) KTSLOT
 write(clsets,*) NSETOT
 CALL HELBER('Begin DECIS KTSLOT='//trim(cltsl)//', NSETOT='//trim(clsets))
@@ -112,7 +123,6 @@ ENDIF
 
 !           2.1   PRELIMINARY CHECKS
 
-
 WRITE(NULOUT,'('' *** DECIS_1'')')
 IF (.NOT.LSYNCSTATS) CALL GSTATS(1866,0)
 !cjfe!$OMP PARALLEL PRIVATE(JSET,ISET,IRET,INFO,ZINFO,ILEN)
@@ -124,7 +134,7 @@ ECSET_LOOP1: DO JSET = 1, NSETOT
 
   IRET = 0
   CALL GETDB('DECIS',1,IRET,INFO,0,ZINFO,0,&
-              ISET, KTSLOT, -1, -1, -1, -1)
+   & ISET, KTSLOT, -1, -1, -1, -1)  
   ILEN = IRET
   IF(ILEN /= MLNSET(JSET) ) THEN
     WRITE(NULERR,'('' *** ERROR IN DECIS(_1) '')')
@@ -161,7 +171,7 @@ ECSET_LOOP2: DO JSET = 1, NSETOT
 
 !           2.3.1 BLACKLISTING
 
-CALL BLACKHAT(KTSLOT,ISET)
+  CALL BLACKHAT(KTSLOT,ISET)
 
 !*          2.4   NEXT AVAILABLE SET
 
@@ -183,7 +193,7 @@ ECSET_LOOP3: DO JSET = 1, NSETOT
 
   IRET = 0
   CALL GETDB('DECIS',2,IRET,INFO,0,ZINFO,0,&
-              ISET, KTSLOT, -1, -1, -1, -1)
+   & ISET, KTSLOT, -1, -1, -1, -1)  
   ILEN = IRET
   IF(ILEN /= MLNSET(JSET) ) THEN
     WRITE(NULERR,'('' *** ERROR IN DECIS(_2) '')')
@@ -204,7 +214,6 @@ ECSET_LOOP3: DO JSET = 1, NSETOT
 !           2.5.3 REMAINING INDEPENDENT DECISIONS
 
   CALL MISCE(ISET)
-
 
 !*          2.5.4 TRANSFORM THE FLAG INFORMATION INTO REPORT/DATUM STATUS
 
@@ -237,7 +246,7 @@ CALL FLUSH(NULOUT)
 IRET = 0
 IF (.NOT.LSYNCSTATS) CALL GSTATS(1713,0)
 CALL GETDB('DECIS',3,IRET,INFO,0,ZINFO,0,&
-            -1, KTSLOT, -1,NAIREP, -1, -1)
+ & -1, KTSLOT, -1,NAIREP, -1, -1)  
 IF (.NOT.LSYNCSTATS) CALL GSTATS(1713,1)
 IF(IRET == 0) THEN
   WRITE(NULOUT,'(''     NO REQUIRED (AIREP) REPORTS AVAILABLE '')')
@@ -291,7 +300,7 @@ CALL FLUSH(NULOUT)
 IRET = 0
 IF (.NOT.LSYNCSTATS) CALL GSTATS(1713,0)
 CALL GETDB('DECIS',4,IRET,INFO,0,ZINFO,0,&
-            -1, KTSLOT, -1,NSCATT, -1, -1)
+ & -1, KTSLOT, -1,NSCATT, -1, -1)  
 IF (.NOT.LSYNCSTATS) CALL GSTATS(1713,1)
 
 !           4.2.3 DATA FOUND (OR NOT) PERFORM QC (OTHERWISE AN MP-DEADLOCK)
@@ -342,5 +351,5 @@ ENDIF
 !                 ------
 
 CALL HELBER('End DECIS')
-RETURN
+IF (LHOOK) CALL DR_HOOK('DECIS',1,ZHOOK_HANDLE)
 END SUBROUTINE DECIS

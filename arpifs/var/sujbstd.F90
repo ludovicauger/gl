@@ -1,13 +1,13 @@
 SUBROUTINE SUJBSTD(CDJBTYPE,KPRT,PCOVTPS,PCOVP,PCOVU,PCOVD,PCOVQ,&
-                   &PCOVO3,KLEV,KNUMB)
+ & PCOVO3,KLEV,KNUMB)  
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX 
 USE YOMCT0   , ONLY : NPROC    ,NCONF    ,LBACKG
 USE YOMJG    , ONLY : REDNMC   ,FCEMN
-USE YOMLAP   , ONLY : RLAPDI   ,RLAPIN
+USE YOMLAP   , ONLY :    RLAPIN
 USE YOMGEM   , ONLY : VP00     ,VAH      ,VBH
 USE YOMLUN   , ONLY : NULOUT
 USE MPL_MODULE
@@ -60,46 +60,48 @@ USE YOM_YGFL , ONLY : YO3
 !     00-10-26 M.Fisher   : FCEMN is now a structure. SUECGES is now
 !                           called directly from SU0YOMB.
 !     01-08-07 R. El Khatib : Pruning options 
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KLEV
-INTEGER_M :: KNUMB
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
+CHARACTER(LEN=10) ,INTENT(IN)    :: CDJBTYPE 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPRT 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOVTPS(KLEV+1,KLEV+1,0:KNUMB-1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOVP(KLEV,KLEV,0:KNUMB-1) 
+REAL(KIND=JPRB)                  :: PCOVU(KLEV,KLEV,0:KNUMB-1) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOVD(KLEV,KLEV,0:KNUMB-1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOVQ(KLEV,KLEV,0:KNUMB-1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOVO3(KLEV,KLEV,0:KNUMB-1) 
 !        Arguments
-CHARACTER*10, INTENT(IN) :: CDJBTYPE
-INTEGER_M, INTENT(IN) :: KPRT
-REAL_B, INTENT(IN) :: PCOVTPS(KLEV+1,KLEV+1,0:KNUMB-1),&
-    &PCOVP (KLEV,KLEV,0:KNUMB-1), PCOVU(KLEV,KLEV,0:KNUMB-1),&
-    &PCOVD (KLEV,KLEV,0:KNUMB-1), PCOVQ(KLEV,KLEV,0:KNUMB-1),&
-    &PCOVO3(KLEV,KLEV,0:KNUMB-1)
-!        Local
-REAL_B :: ZVARP(NFLEVG),ZVARD(NFLEVG),ZVARQ(NFLEVG),ZVARO3(NFLEVG),&
-     &ZVART(NFLEVG),ZVARTU(NFLEVG),ZVARSP,ZVARSPU
-REAL_B :: ZVARVO(NFLEVG),ZVARU(NFLEVG)
-REAL_B :: ZPRESF(NFLEVG+1),ZPRESH(0:NFLEVG+1)
-REAL_B :: ZFUDGE
-INTEGER_M, PARAMETER :: JPKZ = KIND(ZFUDGE)
+REAL(KIND=JPRB) :: ZVARP(NFLEVG),ZVARD(NFLEVG),ZVARQ(NFLEVG),ZVARO3(NFLEVG),&
+ & ZVART(NFLEVG),ZVARTU(NFLEVG),ZVARSP,ZVARSPU  
+REAL(KIND=JPRB) :: ZVARVO(NFLEVG),ZVARU(NFLEVG)
+REAL(KIND=JPRB) :: ZPRESF(NFLEVG+1),ZPRESH(0:NFLEVG+1)
+REAL(KIND=JPRB) :: ZFUDGE
+INTEGER(KIND=JPIM), PARAMETER :: JPKZ = KIND(ZFUDGE)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IERR, IL, ILV950, J1, JJ, JLEV
+INTEGER(KIND=JPIM) ::  IL, ILV950, J1, JJ, JLEV
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL REAL SCALARS
+#include "abor1.intfb.h"
+#include "gppre.intfb.h"
+#include "suecges.intfb.h"
+
 
 !     -----------------------------------------------------------------
 
 !        0. Preliminary checks
 
+IF (LHOOK) CALL DR_HOOK('SUJBSTD',0,ZHOOK_HANDLE)
 WRITE(NULOUT,*) 'SUJBSTD: Jb std errors, config=',CDJBTYPE
 IF ((CDJBTYPE=='STABAL96').OR.&
-    &(CDJBTYPE=='TOTENRGY') ) THEN
+   & (CDJBTYPE=='TOTENRGY') ) THEN  
   IF((KLEV /= NFLEVG).OR.(KNUMB-1 /= NSMAX))&
-   &CALL ABOR1('BAD INTERFACE TO SUJBCOR')
+   & CALL ABOR1('BAD INTERFACE TO SUJBCOR')  
 ELSE
   CALL ABOR1('SUJBCOR: Unknown Jb std errors config')
 ENDIF
@@ -107,7 +109,6 @@ ENDIF
 !-----------------------------------------------------------------------
 
 !        2. Standard errors, STABAL96-style (John Derber's balance)
-
 
 IF ((CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY')) THEN
   WRITE(NULOUT,*) ' Setup vertical profiles from covariances'
@@ -146,14 +147,14 @@ IF ((CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY')) THEN
   ZVARSP=ZVARSPU*4._JPRB
 
   WRITE(NULOUT,*) ' Wind profile is given by ',&
-   &' inverse Laplacian of vorticity'
+   & ' inverse Laplacian of vorticity'  
 !       The factor 0.5 is necessary in 2-D.
   DO J1=1,NFLEVG
-    ZVARU(J1)  = SUM(-_HALF_*RLAPIN(0:NSMAX)*PCOVP(J1,J1,0:NSMAX))
+    ZVARU(J1)  = SUM(-0.5_JPRB*RLAPIN(0:NSMAX)*PCOVP(J1,J1,0:NSMAX))
   ENDDO
 
   WRITE(NULOUT,*) ' Total mass profile is given by ',&
-   &' scaled streamfunction above 950hPa'
+   & ' scaled streamfunction above 950hPa'  
 !       Find lowest level above 950hPa in std atm (alt 630m)
   ZPRESH(NFLEVG)=VP00
   CALL GPPRE(1,1,1,NFLEVG,VAH,VBH,ZPRESH,ZPRESF)
@@ -166,9 +167,9 @@ IF ((CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY')) THEN
     IL=MIN(J1,ILV950)
 !         Do not try to understand this formula
     ZFUDGE=(1.6_JPRB+REAL(IL,JPKZ)/REAL(NFLEVG,JPKZ)*(1.3_JPRB-1.6_JPRB))* &
-     &0.00005_JPRB
+     & 0.00005_JPRB  
     ZVARP(J1)  = SUM( (RLAPIN(0:NSMAX)**2)*PCOVP(IL,IL,0:NSMAX) )&
-     &* (ZFUDGE**2)
+     & * (ZFUDGE**2)  
   ENDDO
 
 !         2.3 Load vertical profile arrays:
@@ -200,24 +201,24 @@ IF ((CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY')) THEN
     WRITE(NULOUT,*) ' total ps : ',FCEMN%PS *VP00
     IF(YO3%LSP)THEN
       WRITE(NULOUT,*) '       Vor      unbal Div  '//&
-       &'    Wind        mass    '//&
-       &'     T       unbal T    '//&
-       &'     Q       unbal O3'
+       & '    Wind        mass    '//&
+       & '     T       unbal T    '//&
+       & '     Q       unbal O3'  
       DO JJ=1,NFLEVG
         WRITE(NULOUT,'(I3,8(1X,G11.4))') JJ,FCEMN%VO(JJ),&
-         &FCEMN%D(JJ),FCEMN%U(JJ) ,FCEMN%Z(JJ),&
-         &FCEMN%T(JJ),FCEMN%TU(JJ),FCEMN%Q(JJ),&
-         &FCEMN%O3(JJ)
+         & FCEMN%D(JJ),FCEMN%U(JJ) ,FCEMN%Z(JJ),&
+         & FCEMN%T(JJ),FCEMN%TU(JJ),FCEMN%Q(JJ),&
+         & FCEMN%O3(JJ)  
       ENDDO
     ELSE
       WRITE(NULOUT,*) '       Vor      unbal Div  '//&
-       &'    Wind        mass    '//&
-       &'     T       unbal T    '//&
-       &'     Q'
+       & '    Wind        mass    '//&
+       & '     T       unbal T    '//&
+       & '     Q'  
       DO JJ=1,NFLEVG
         WRITE(NULOUT,'(I3,8(1X,G11.4))') JJ,FCEMN%VO(JJ),&
-         &FCEMN%D(JJ),FCEMN%U(JJ) ,FCEMN%Z(JJ),&
-         &FCEMN%T(JJ),FCEMN%TU(JJ),FCEMN%Q(JJ)
+         & FCEMN%D(JJ),FCEMN%U(JJ) ,FCEMN%Z(JJ),&
+         & FCEMN%T(JJ),FCEMN%TU(JJ),FCEMN%Q(JJ)  
       ENDDO
     ENDIF
   ENDIF
@@ -226,7 +227,6 @@ ENDIF
 !-----------------------------------------------------------------------
 
 !        9. Initialize gridpoint sigma-b's from external file
-
 
 WRITE(NULOUT,*) '2.Read sigma-b fields from GRIB gdpt file'
 CALL FLUSH(NULOUT)
@@ -237,5 +237,5 @@ IF (NPROC>1) THEN
 ENDIF
 IF(NCONF==801.AND. .NOT.LBACKG) CALL SUECGES
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUJBSTD',1,ZHOOK_HANDLE)
 END SUBROUTINE SUJBSTD

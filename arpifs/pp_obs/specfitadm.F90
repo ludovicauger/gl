@@ -1,6 +1,7 @@
 SUBROUTINE SPECFITADM
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG
 USE YOMSTA   , ONLY : RDTDZ1
@@ -13,10 +14,9 @@ USE PTRGP0   , ONLY : MRESVR0  ,MTRENU0  ,MTSLNU0
 USE YOMCT0   , ONLY : LELAM    ,LSPRT
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMAFN   , ONLY : TFP_LNSP   ,TFP_FIS  ,TFP_U    ,TFP_V    ,TFP_T    ,TFP_WWS  ,&
-           &TFP_PD   ,TFP_VW   ,TFP_DYNDS
+ & TFP_PD   ,TFP_VW   ,TFP_DYNDS  
 USE YOMPHY   , ONLY : LMPHYS
-USE YOMGC    , ONLY : GM       ,OROG
-USE YOMOMPDIST , ONLY : GPP
+USE YOMGC    , ONLY :        OROG
 USE YOMGPPB  , ONLY : GPPBUF
 USE YOMXFUB  , ONLY : XFUBUF
 USE PTRXFU   , ONLY : MXTN    ,MXTX     ,MXTCLS
@@ -83,11 +83,11 @@ USE PARFPOS  , ONLY : JPOSDYN
 !        R. El Khatib : 02-02-19 Substantial re-write to escape a MP barrier
 !        R. El Khatib : 03-08-06 gfl
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
-
 
 CHARACTER(LEN=9) :: CLCONF
 CHARACTER(LEN=4),  ALLOCATABLE :: CLPREF(:)
@@ -95,33 +95,33 @@ CHARACTER(LEN=12), ALLOCATABLE :: CLSUFF(:)
 
 LOGICAL :: LLFIRST, LLINOR, LLSPOR
 
-INTEGER_M :: IPT, IFILE, IPCT, JL, JI, JGFL, IEND, IGFL, JF, JBLK, IOFF
-INTEGER_M :: JKGLO, IST ,INTOROG, IINTST0, IORDER, JROF
+INTEGER(KIND=JPIM) :: IPT, IFILE, IPCT, JL, JI, JGFL, IEND, IGFL, JF, JBLK, IOFF
+INTEGER(KIND=JPIM) :: JKGLO, IST ,INTOROG, IINTST0, JROF
 
-INTEGER_M :: IGPSP  ! pointers for gridpoint Ln(Ps)
-INTEGER_M :: IGPU   ! pointers for gridpoint zonal wind
-INTEGER_M :: IGPV   ! pointers for gridpoint meridional wind
-INTEGER_M :: IGPT   ! pointers for gridpoint temperature
-INTEGER_M :: IGPPD  ! pointers for gridpoint NH pressure departure
-INTEGER_M :: IGPVD  ! pointers for gridpoint NH vertical divergence
-INTEGER_M :: IGPWW  ! pointers for gridpoint NH true surface velocity
-INTEGER_M :: IGPOR  ! pointers for gridpoint interpolated orography
-INTEGER_M :: IFLDGP ! number of gridpoint pseudo-spectral fields to read
+INTEGER(KIND=JPIM) :: IGPSP  ! pointers for gridpoint Ln(Ps)
+INTEGER(KIND=JPIM) :: IGPU   ! pointers for gridpoint zonal wind
+INTEGER(KIND=JPIM) :: IGPV   ! pointers for gridpoint meridional wind
+INTEGER(KIND=JPIM) :: IGPT   ! pointers for gridpoint temperature
+INTEGER(KIND=JPIM) :: IGPPD  ! pointers for gridpoint NH pressure departure
+INTEGER(KIND=JPIM) :: IGPVD  ! pointers for gridpoint NH vertical divergence
+INTEGER(KIND=JPIM) :: IGPWW  ! pointers for gridpoint NH true surface velocity
+INTEGER(KIND=JPIM) :: IGPOR  ! pointers for gridpoint interpolated orography
+INTEGER(KIND=JPIM) :: IFLDGP ! number of gridpoint pseudo-spectral fields to read
 
-INTEGER_M :: IPPMP(JPOSDYN) ! pointer of pp fields in gridpoint array
-INTEGER_M, ALLOCATABLE :: ILEV(:)
+INTEGER(KIND=JPIM) :: IPPMP(JPOSDYN) ! pointer of pp fields in gridpoint array
+INTEGER(KIND=JPIM), ALLOCATABLE :: ILEV(:)
 
 ! ZGPOR, ZFTOR : not fitted, fitted interpolated surface geopotential
 ! ZGPFI : not fitted output surface geopotential (fitted one is OROG)
 
-REAL_B :: ZDIFMAX, ZDTSGDZ, ZMAXPHI
-REAL_B :: ZGPOR(NGPTOT), ZFTOR(NGPTOT), ZGPFI(NGPTOT)
-REAL_B :: ZDIFINT(NGPTOT), ZDIFOUT(NGPTOT), ZDIF(NGPTOT)
-REAL_B :: Z1SGM(NGPTOT), ZREEL(NGPTOT), ZSPEC(NSPEC2)
-REAL_B :: ZGPP(NPROMA,GPPBUF%IFIELDS), ZXFU(NPROMA,XFUBUF%IFIELDS)
+REAL(KIND=JPRB) :: ZDIFMAX, ZDTSGDZ, ZMAXPHI
+REAL(KIND=JPRB) :: ZGPOR(NGPTOT), ZFTOR(NGPTOT), ZGPFI(NGPTOT)
+REAL(KIND=JPRB) :: ZDIFINT(NGPTOT), ZDIFOUT(NGPTOT), ZDIF(NGPTOT)
+REAL(KIND=JPRB) ::  ZREEL(NGPTOT), ZSPEC(NSPEC2)
+REAL(KIND=JPRB) :: ZGPP(NPROMA,GPPBUF%IFIELDS), ZXFU(NPROMA,XFUBUF%IFIELDS)
 
-REAL_B, ALLOCATABLE :: ZGPFIELDS(:,:)
-
+REAL(KIND=JPRB), ALLOCATABLE :: ZGPFIELDS(:,:)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "sc2rdg.h"
@@ -129,11 +129,22 @@ INTERFACE
 #include "sugridf.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
+#include "rdpxfa.intfb.h"
+#include "reespe.intfb.h"
+#include "specrtdm.intfb.h"
+#include "speree.intfb.h"
+#include "sugrcfu.intfb.h"
+#include "sugrxfu.intfb.h"
+#include "suorog.intfb.h"
+#include "transdirh.intfb.h"
+
 !      -----------------------------------------------------------
 
 !*       1.    SETUP DIMENSIONS AND ALLOCATE DESCRIPTORS ARRAYS
 !              ------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SPECFITADM',0,ZHOOK_HANDLE)
 IFLDGP=0
 DO JF=1,JPOSDYN
   IFLDGP=IFLDGP+TFP_DYNDS(JF)%ILMOD
@@ -141,31 +152,30 @@ ENDDO
 
 ALLOCATE(CLPREF(IFLDGP),CLSUFF(IFLDGP),ILEV(IFLDGP))
 
-
 !*       1.    SETUP DESCRIPTORS AND POINTERS
 !              ------------------------------
 
 IPT=0
 DO JF=1,JPOSDYN
   SELECT CASE (TFP_DYNDS(JF)%ILMOD)
-    CASE (1) ! 2D primitive field for the post-processing
-      IPPMP(JF)=IPT+1      
+  CASE (1) ! 2D primitive field for the post-processing
+    IPPMP(JF)=IPT+1      
+    IPT=IPT+1
+    IF (IPT > IFLDGP) CALL ABOR1('SPECFITADM : ERROR IPT')
+    CLPREF(IPT)=TFP_DYNDS(JF)%CLNAME(1:4)
+    CLSUFF(IPT)=TFP_DYNDS(JF)%CLNAME(5:)
+    ILEV  (IPT)=1
+  CASE (2:) ! 3D primitive field for the post-processing
+    IPPMP(JF)=IPT+1      
+    DO JL=1,NFLEVG
       IPT=IPT+1
       IF (IPT > IFLDGP) CALL ABOR1('SPECFITADM : ERROR IPT')
-      CLPREF(IPT)=TFP_DYNDS(JF)%CLNAME(1:4)
-      CLSUFF(IPT)=TFP_DYNDS(JF)%CLNAME(5:)
-      ILEV  (IPT)=1
-    CASE (2:) ! 3D primitive field for the post-processing
-      IPPMP(JF)=IPT+1      
-      DO JL=1,NFLEVG
-        IPT=IPT+1
-        IF (IPT > IFLDGP) CALL ABOR1('SPECFITADM : ERROR IPT')
-        CLPREF(IPT)='S   '
-        CLSUFF(IPT)=TFP_DYNDS(JF)%CLNAME(1:12)
-        ILEV  (IPT)=JL
-      ENDDO
-    CASE DEFAULT
-      IPPMP(JF)=0 
+      CLPREF(IPT)='S   '
+      CLSUFF(IPT)=TFP_DYNDS(JF)%CLNAME(1:12)
+      ILEV  (IPT)=JL
+    ENDDO
+  CASE DEFAULT
+    IPPMP(JF)=0 
   END SELECT
 ENDDO
 
@@ -178,7 +188,6 @@ IGPT =IPPMP(TFP_T%ICOD)
 IGPPD=IPPMP(TFP_PD%ICOD)
 IGPVD=IPPMP(TFP_VW%ICOD)
 IGPWW=IPPMP(TFP_WWS%ICOD)
-
 
 !*       2.    READ AND DISTRIBUTE GRID-POINT PRE-PROCESSED FIELDS
 !              ---------------------------------------------------
@@ -217,7 +226,6 @@ IF (LXFU) THEN
   CALL SUGRXFU(IFILE)
 ENDIF
 
-
 !*       3.    PRE-COMPUTATIONS
 !              ----------------
 
@@ -243,8 +251,8 @@ ENDIF
 
 IF(.NOT.ALLOCATED(GMVT1))  ALLOCATE(GMVT1 (NPROMA,NFLEVG,YT1%NDIM,NGPBLKS))
 IF(.NOT.ALLOCATED(GMVT1S)) ALLOCATE(GMVT1S(NPROMA,YT1%NDIMS,NGPBLKS))
-GMVT1 (:,:,:,:)=_ZERO_
-GMVT1S(:,:,:)  =_ZERO_
+GMVT1 (:,:,:,:)=0.0_JPRB
+GMVT1S(:,:,:)  =0.0_JPRB
 
 DO JBLK=1,NGPBLKS
   IOFF=(JBLK-1)*NPROMA
@@ -266,33 +274,33 @@ ENDDO
 
 IF(.NOT.ALLOCATED(GFLT1))  ALLOCATE(GFLT1(NPROMA,NFLEVG,YGFL%NDIM1,NGPBLKS))
 IF(.NOT.ALLOCATED(GFL  ))  ALLOCATE(GFL  (NPROMA,NFLEVG,YGFL%NDIM ,NGPBLKS))
-GFLT1(:,:,:,:)=_ZERO_
-GFL  (:,:,:,:)=_ZERO_
+GFLT1(:,:,:,:)=0.0_JPRB
+GFL  (:,:,:,:)=0.0_JPRB
 
 DO JF=1,JPOSDYN
   SELECT CASE (TFP_DYNDS(JF)%ILMOD)
-    CASE (1:) 
-      DO JGFL=1,YGFL%NUMFLDS
-        IF (TFP_DYNDS(JF)%CLNAME == YGFLC(JGFL)%CNAME) THEN
-          DO JBLK=1,NGPBLKS
-            IOFF=(JBLK-1)*NPROMA
-            DO JL=1,NFLEVG
-              IGFL=IPPMP(JF)+JL-1
-              IF (YGFLC(JGFL)%LSP) THEN
-                DO JI=1,MIN(NPROMA,NGPTOT-IOFF)
-                  GFLT1(JI,JL,YGFLC(JGFL)%MP1,JBLK)=ZGPFIELDS(JI+IOFF,IGFL)
-                ENDDO
-              ELSEIF(YGFLC(JGFL)%LGP) THEN
-                DO JI=1,MIN(NPROMA,NGPTOT-IOFF)
-                  GFL(JI,JL,YGFLC(JGFL)%MP,JBLK)=ZGPFIELDS(JI+IOFF,IGFL)
-                ENDDO
-              ELSE
-                CALL ABOR1('SPECFITADM : GFL NEITHER SP NOR GP')
-              ENDIF
-            ENDDO
+  CASE (1:) 
+    DO JGFL=1,YGFL%NUMFLDS
+      IF (TFP_DYNDS(JF)%CLNAME == YGFLC(JGFL)%CNAME) THEN
+        DO JBLK=1,NGPBLKS
+          IOFF=(JBLK-1)*NPROMA
+          DO JL=1,NFLEVG
+            IGFL=IPPMP(JF)+JL-1
+            IF (YGFLC(JGFL)%LSP) THEN
+              DO JI=1,MIN(NPROMA,NGPTOT-IOFF)
+                GFLT1(JI,JL,YGFLC(JGFL)%MP1,JBLK)=ZGPFIELDS(JI+IOFF,IGFL)
+              ENDDO
+            ELSEIF(YGFLC(JGFL)%LGP) THEN
+              DO JI=1,MIN(NPROMA,NGPTOT-IOFF)
+                GFL(JI,JL,YGFLC(JGFL)%MP,JBLK)=ZGPFIELDS(JI+IOFF,IGFL)
+              ENDDO
+            ELSE
+              CALL ABOR1('SPECFITADM : GFL NEITHER SP NOR GP')
+            ENDIF
           ENDDO
-        ENDIF
-      ENDDO
+        ENDDO
+      ENDIF
+    ENDDO
   END SELECT
 ENDDO
 
@@ -328,12 +336,12 @@ ZDTSGDZ=RDTDZ1/RG
 ZMAXPHI=3000._JPRB*RG
 
 ZDIFINT(:)=ZFTOR(:)-ZGPOR(:)
-ZDIFMAX=_ZERO_
+ZDIFMAX=0.0_JPRB
 DO JI=1,NGPTOT
   ZDIFMAX=MAX(ZDIFMAX,ABS(ZDIFINT(JI)))
 ENDDO
 WRITE (NULOUT,FMT='(''MAXIMUM LOCAL DIFFERENCE BETWEEN FITTED AND '',&
- &''UNFITTED INTERPOLATED OROGRAPHIES : '',F9.2, '' J/kg '')') ZDIFMAX
+ & ''UNFITTED INTERPOLATED OROGRAPHIES : '',F9.2, '' J/kg '')') ZDIFMAX  
 WRITE (NULOUT,FMT='('' ALLOWED DIFFERENCE : '',F9.2,'' J/kg '')') ZMAXPHI
 IF (ZDIFMAX > ZMAXPHI) THEN
   WRITE (NULOUT,FMT='('' TOO MUCH DIFFERENCE '')')
@@ -346,12 +354,12 @@ ENDDO
 DO JROF=1,NGPTOT
   ZDIFOUT(JROF)=OROG(JROF)-ZGPFI(JROF)
 ENDDO
-ZDIFMAX=_ZERO_
+ZDIFMAX=0.0_JPRB
 DO JI=1,NGPTOT
   ZDIFMAX=MAX(ZDIFMAX,ABS(ZDIFOUT(JI)))
 ENDDO
 WRITE (NULOUT,FMT='(''MAXIMUM LOCAL DIFFERENCE BETWEEN FITTED AND '',&
- &''UNFITTED OUTPUT OROGRAPHIES : '',F9.2, '' J/kg '')') ZDIFMAX
+ & ''UNFITTED OUTPUT OROGRAPHIES : '',F9.2, '' J/kg '')') ZDIFMAX  
 WRITE (NULOUT,FMT='('' ALLOWED DIFFERENCE : '',F9.2,'' J/kg '')') ZMAXPHI
 IF (ZDIFMAX > ZMAXPHI) THEN
   WRITE (NULOUT,FMT='('' TOO MUCH DIFFERENCE '')')
@@ -364,12 +372,12 @@ ENDDO
 DO JROF=1,NGPTOT
   ZDIF(JROF)=ZFTOR(JROF)-OROG(JROF)
 ENDDO
-ZDIFMAX=_ZERO_
+ZDIFMAX=0.0_JPRB
 DO JI=1,NGPTOT
   ZDIFMAX=MAX(ZDIFMAX,ABS(ZDIF(JI)))
 ENDDO
 WRITE (NULOUT,FMT='(''MAXIMUM LOCAL DIFFERENCE BETWEEN FITTED OUTPUT'',&
- &'' AND FITTED INTERPOLATED OROGRAPHIES :  '',F9.2, '' J/kg '')') ZDIFMAX
+ & '' AND FITTED INTERPOLATED OROGRAPHIES :  '',F9.2, '' J/kg '')') ZDIFMAX  
 
 !        4.3   Vertical corrections for temperatures and save corrected interpolated orography
 
@@ -405,7 +413,6 @@ DO JKGLO=1,NGPTOT,NPROMA
   ENDIF
 ENDDO
 
-
 !*       5.    COMPUTE RT FROM T AND Q
 !              -----------------------
 
@@ -419,5 +426,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SPECFITADM',1,ZHOOK_HANDLE)
 END SUBROUTINE SPECFITADM

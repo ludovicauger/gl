@@ -1,7 +1,7 @@
 MODULE COMTOOLS
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -40,7 +40,7 @@ LOGICAL LSIMTOOL
 LOGICAL LSIMCONV
 
 
-INTEGER_M :: NOTIBFTL
+INTEGER(KIND=JPIM) :: NOTIBFTL
 
 !-----------------------------------------------------------------------
 

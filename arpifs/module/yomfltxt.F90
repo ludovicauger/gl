@@ -1,19 +1,16 @@
 MODULE YOMFLTXT
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARCMA
-
 
 IMPLICIT NONE
 
 SAVE
 
-
 !*     YOMFLTXT - CMA FLAGS (CHARACTER VERSION)
 
 !        D. VASILJEVIC   ECMWF     15/09/94
-
 
 !     RDB REPORT FLAGS ON LAT, LON, DATE, TIME AND ALT.:
 
@@ -49,9 +46,9 @@ SAVE
 !     CANDAFL ( 6)  C  '  '
 !     CANDAFL ( 7)  C  '  '
 
-CHARACTER*64 CRDRPFL (JPMXRDF)
-CHARACTER*64 CRDDAFL (JPMXDDF)
-CHARACTER*64 CANDAFL (JPMXADF)
+CHARACTER (LEN = 64) ::  CRDRPFL (JPMXRDF)
+CHARACTER (LEN = 64) ::  CRDDAFL (JPMXDDF)
+CHARACTER (LEN = 64) ::  CANDAFL (JPMXADF)
 
 !-----------------------------------------------------------------------
 

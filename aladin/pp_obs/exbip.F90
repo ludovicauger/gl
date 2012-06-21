@@ -1,17 +1,17 @@
 SUBROUTINE EXBIP(KBF,KNFG,PREAL,KDIM,KNFL,KNFD,KFLDOFF,KFIELDS)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMFPC   , ONLY : NFPDOM
 USE YOMFPD   , ONLY : NLAT     ,NLON     ,NFPLUX   ,NFPGUX
-USE YOMFPEZO , ONLY : NFPEG    ,NFPEBLKS
+USE YOMFPEZO , ONLY : NFPEG    
 USE YOMDFPB  , ONLY : HEFPBUF  ,NESTAHFP ,NELENHFP
 USE YOMCT0   , ONLY : NPROC
 
 #ifdef DOC
 
 !**** *EXBIP*  - Extract biperiodicised data
-
 
 !     PURPOSE.
 !     --------
@@ -60,33 +60,37 @@ USE YOMCT0   , ONLY : NPROC
 !       R. Randriamampianina remove all *IO*
 !       R. El Khatib : 01-08-07 Pruning options
 !    R. El Khatib : 03-04-17 Fullpos improvments
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
-
-INTEGER_M, INTENT(IN)    :: KBF, KNFG, KDIM, KNFL, KFIELDS
-INTEGER_M, INTENT(IN)    :: KFLDOFF(NPROC), KNFD(NPROC)
-REAL_B,    INTENT(INOUT) :: PREAL(KDIM,KNFL)
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNFL 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KBF 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNFG 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PREAL(KDIM,KNFL) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNFD(NPROC) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDOFF(NPROC) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
 !     ZEZONE : extracted and field-distributed global extension zone
 !     ZWORK  : working array
-REAL_B :: ZWORK(KDIM), ZEZONE(NFPEG,KNFL)
+REAL(KIND=JPRB) :: ZWORK(KDIM), ZEZONE(NFPEG,KNFL)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ISTART, ISUM, ISUMCI, ISUME, JDOM, JFLD, JLAT, JLON
+INTEGER(KIND=JPIM) :: ISTART, ISUM, ISUMCI, ISUME, JDOM, JFLD, JLAT, JLON
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "extfpezo.intfb.h"
 
 !     ------------------------------------------------------------------
-
 
 !*    1. EXTRACT EXTENSION ZONE FROM BUFFER AND DISTRIBUTE TO "I/O" PROCS
 !        ----------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('EXBIP',0,ZHOOK_HANDLE)
 CALL EXTFPEZO(KNFG,KNFL,KFIELDS,HEFPBUF,NELENHFP,NESTAHFP,KBF,ZEZONE,KNFD, &
- & KFLDOFF)
+ & KFLDOFF)  
 
 !*    2. MOVE C+I+E DATA AT THE RIGHT PLACE IN THE OUTPUT ARRAY
 !        ------------------------------------------------------
@@ -112,5 +116,6 @@ DO JFLD=1,KNFL
   ENDDO
   PREAL(1:ISUM,JFLD)=ZWORK(1:ISUM)
 ENDDO
+IF (LHOOK) CALL DR_HOOK('EXBIP',1,ZHOOK_HANDLE)
 
 END SUBROUTINE EXBIP

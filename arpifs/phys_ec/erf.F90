@@ -1,7 +1,6 @@
-FUNCTION ERF(V)
+FUNCTION ERF(P_V)
 
 !***  DETERMINE ERROR FUNCTION
-
 
 !     VARIABLE       TYPE         PURPOSE
 !     --------       ----         -------
@@ -10,32 +9,30 @@ FUNCTION ERF(V)
 
 !----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
+REAL(KIND=JPRB) :: P_V
 
-!     DUMMY REAL SCALARS
-REAL_B :: V
+REAL(KIND=JPRB) :: ERF
 
-REAL_B :: ERF
-
-!     LOCAL REAL SCALARS
-REAL_B :: A1, A2, A3, P, Z
-
+REAL(KIND=JPRB) :: Z_A1, Z_A2, Z_A3, Z_P, Z
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*    1. DETERMINE SHADOW FACTOR.
 !     ---------------------------
 
-P  = .47047_JPRB
-A1 = .3480242_JPRB
-A2 = -.0958798_JPRB
-A3 = .7478556_JPRB
+IF (LHOOK) CALL DR_HOOK('ERF',0,ZHOOK_HANDLE)
+Z_P  = .47047_JPRB
+Z_A1 = .3480242_JPRB
+Z_A2 = -.0958798_JPRB
+Z_A3 = .7478556_JPRB
 
-Z = _ONE_/(_ONE_+P*V)
+Z = 1.0_JPRB/(1.0_JPRB+Z_P*P_V)
 
-ERF = _ONE_ -(A1*Z+A2*Z**2+A3*Z**3)*EXP(-V**2)
+ERF = 1.0_JPRB -(Z_A1*Z+Z_A2*Z**2+Z_A3*Z**3)*EXP(-P_V**2)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('ERF',1,ZHOOK_HANDLE)
 END FUNCTION ERF

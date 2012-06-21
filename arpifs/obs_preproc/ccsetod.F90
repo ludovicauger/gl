@@ -21,18 +21,17 @@ SUBROUTINE CCSETOD(KOUT)
 !**   METHOD
 !     ------
 
-
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARCMA   , ONLY : JPMXOTP  ,JPMXOCT  ,JPMXUP   ,JPMXAD   ,JPMXVAR
 USE YOMCMA   , ONLY : NMXDEP   ,NMXUPD   ,&
-            &NMXNVO   ,NMXOTP   ,NMXOCT   ,&
-            &NMXTOCH  ,NMXATOCH ,NMXSSMCH ,NMXMSUCH ,&
-            &NMXSSUCH ,NMXAMSUCH,NMXASSUCH,&
-            &NMXTRMCH
+ & NMXNVO   ,NMXOTP   ,NMXOCT   ,&
+ & NMXTOCH  ,NMXATOCH ,NMXSSMCH ,NMXMSUCH ,&
+ & NMXSSUCH ,NMXAMSUCH,NMXASSUCH,&
+ & NMXTRMCH  
 
 !*
 !-----------------------------------------------------------------------
@@ -40,16 +39,14 @@ USE YOMCMA   , ONLY : NMXDEP   ,NMXUPD   ,&
 !        1.       CROSS-CHECK SOME ODB GENERAL COMMON VARIABLES
 !                 ---------------------------------------------
 
-
 !*          1.21  CROSS CHECK VALUES
-
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOUT 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KOUT
-
+IF (LHOOK) CALL DR_HOOK('CCSETOD',0,ZHOOK_HANDLE)
 IF(NMXDEP > JPMXAD)     THEN
   WRITE(KOUT,'(''0ERROR IN SUBROUTINE CCSETOD'')')
   WRITE(KOUT,'(''MAX. NO. OF ADD. DEPART. TOO BIG'')')
@@ -82,7 +79,6 @@ IF(NMXOCT > JPMXOCT)    THEN
 ! CALL ABOR1('SUBROUTINE CCSETOD')
 ENDIF
 
-
 !*          1.22  PRINT VALUES
 
 WRITE(KOUT,'(''0SUBROUTINE CCSETOD; ODB SETUP RELATED'','' VALUES:'')')
@@ -106,5 +102,5 @@ WRITE(KOUT,'('' MAX. NO. OF TRMM CHANNELS      :'',I10)') NMXTRMCH
 !        2.       RETURN
 !                 ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CCSETOD',1,ZHOOK_HANDLE)
 END SUBROUTINE CCSETOD

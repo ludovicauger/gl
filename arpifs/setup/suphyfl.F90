@@ -38,58 +38,59 @@ SUBROUTINE SUPHYFL
 !        Original : 90-11-24
 !        Ajout PHYFLGE and PHYFLGM : 15-06-91
 !        D. Giard : 25-10-00 two more fields
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PHYFLAG  , ONLY : NALPH    ,NCLCC    ,NCLCH    ,NCLCL    ,&
-            &NCLCM    ,NCLCT    ,NCP      ,NCPS     ,NCVGPS   ,&
-            &NCVGQ    ,NCVGT    ,NCVGU    ,NCVGV    ,NDELP    ,&
-            &NDIFCQ   ,NDIFCS   ,NDIFTQ   ,NDIFTS   ,NDPHIT   ,&
-            &NDPHIV   ,NFCHOZ   ,NFCLL    ,NFCLN    ,NFCQNG   ,&
-            &NFCS     ,NFEVL    ,NFEVN    ,NFHPCL   ,NFHPCN   ,&
-            &NFHPSL   ,NFHPSN   ,NFONTE   ,NFPLCL   ,NFPLCN   ,&
-            &NFPLSL   ,NFPLSN   ,NFRMH    ,NFRSO    ,NFRTH    ,&
-            &NLH      ,NLHL     ,NLHN     ,NLHS     ,NLNPR    ,&
-            &NMU0     ,NNEB     ,NOZONE   ,NPHI     ,NPHIF    ,&
-            &NPRS     ,NPRSF    ,NQ       ,NQCLS    ,NQICE    ,&
-            &NQLI     ,NQS      ,NR       ,NRDELP   ,NRH      ,&
-            &NRHCLS   ,NRS      ,NSTRCU   ,NSTRCV   ,NSTRDU   ,&
-            &NSTRDV   ,NSTRMU   ,NSTRMV   ,NSTRTU   ,NSTRTV   ,&
-            &NT       ,NTCLS    ,NU       ,NUCLS    ,NV       ,&
-            &NVCLS    ,NVERVEL
+ & NCLCM    ,NCLCT    ,NCP      ,NCPS     ,NCVGPS   ,&
+ & NCVGQ    ,NCVGT    ,NCVGU    ,NCVGV    ,NDELP    ,&
+ & NDIFCQ   ,NDIFCS   ,NDIFTQ   ,NDIFTS   ,NDPHIT   ,&
+ & NDPHIV   ,NFCHOZ   ,NFCLL    ,NFCLN    ,NFCQNG   ,&
+ & NFCS     ,NFEVL    ,NFEVN    ,NFHPCL   ,NFHPCN   ,&
+ & NFHPSL   ,NFHPSN   ,NFONTE   ,NFPLCL   ,NFPLCN   ,&
+ & NFPLSL   ,NFPLSN   ,NFRMH    ,NFRSO    ,NFRTH    ,&
+ & NLH      ,NLHL     ,NLHN     ,NLHS     ,NLNPR    ,&
+ & NMU0     ,NNEB     ,NOZONE   ,NPHI     ,NPHIF    ,&
+ & NPRS     ,NPRSF    ,NQ       ,NQCLS    ,NQICE    ,&
+ & NQLI     ,NQS      ,NR       ,NRDELP   ,NRH      ,&
+ & NRHCLS   ,NRS      ,NSTRCU   ,NSTRCV   ,NSTRDU   ,&
+ & NSTRDV   ,NSTRMU   ,NSTRMV   ,NSTRTU   ,NSTRTV   ,&
+ & NT       ,NTCLS    ,NU       ,NUCLS    ,NV       ,&
+ & NVCLS    ,NVERVEL  
 USE PHYFLGE  , ONLY : NEAERO   ,NEALBF   ,NEALBM   ,NEALPH   ,&
-            &NEARPR   ,NECFE    ,NECFQ    ,NECFXM   ,NECFYM   ,&
-            &NECPS    ,NECPW    ,NEDQST   ,NEEMIF   ,NEEMIM   ,&
-            &NEFQNG   ,NEGEOH   ,NEGFXM   ,NEGFYM   ,NEGWDS   ,&
-            &NEGZOF   ,NEGZOM   ,NEHFDC   ,NEHFSD   ,NEKBAS   ,&
-            &NEKTOP   ,NELSMK   ,NELWFC   ,NELWFT   ,NEPRSH   ,&
-            &NEQOZO   ,NEQSAT   ,NEQSSU   ,NEQWTH   ,NEROFD   ,&
-            &NEROFS   ,NESDOR   ,NESEEN   ,NESEET   ,NESEEU   ,&
-            &NESNCO   ,NESNMS   ,NESPS    ,NESPW    ,NESTAB   ,&
-            &NESWFC   ,NESWFT   ,NETCLI   ,NETDPL   ,NETFE    ,&
-            &NETFQ    ,NETFXM   ,NETFYM   ,NETSU    ,NETWTH   ,&
-            &NEUMGC   ,NEVEET   ,NEVEEU   ,NEVEGC   ,NEVVEL   ,&
-            &NEWCLI   ,NEWDPL   ,NEWFDC   ,NEWFSD   ,NEWSUR
+ & NEARPR   ,NECFE    ,NECFQ    ,NECFXM   ,NECFYM   ,&
+ & NECPS    ,NECPW    ,NEDQST   ,NEEMIF   ,NEEMIM   ,&
+ & NEFQNG   ,NEGEOH   ,NEGFXM   ,NEGFYM   ,NEGWDS   ,&
+ & NEGZOF   ,NEGZOM   ,NEHFDC   ,NEHFSD   ,NEKBAS   ,&
+ & NEKTOP   ,NELSMK   ,NELWFC   ,NELWFT   ,NEPRSH   ,&
+ & NEQOZO   ,NEQSAT   ,NEQSSU   ,NEQWTH   ,NEROFD   ,&
+ & NEROFS   ,NESDOR   ,NESEEN   ,NESEET   ,NESEEU   ,&
+ & NESNCO   ,NESNMS   ,NESPS    ,NESPW    ,NESTAB   ,&
+ & NESWFC   ,NESWFT   ,NETCLI   ,NETDPL   ,NETFE    ,&
+ & NETFQ    ,NETFXM   ,NETFYM   ,NETSU    ,NETWTH   ,&
+ & NEUMGC   ,NEVEET   ,NEVEEU   ,NEVEGC   ,NEVVEL   ,&
+ & NEWCLI   ,NEWDPL   ,NEWFDC   ,NEWFSD   ,NEWSUR  
 USE PHYFLGM  , ONLY : NAEDES   ,NAELAN   ,NAESEA   ,NAEURB   ,&
-            &NALB     ,NALBF    ,NARG     ,NCD      ,NCDN     ,&
-            &NCDROV   ,NCG      ,NCH      ,NCHROV   ,NCHV     ,&
-            &NCN      ,NCT      ,NC1      ,NC2      ,NC3      ,&
-            &NDQSTS   ,ND1      ,ND2      ,NEMIS    ,NEMISF   ,&
-            &NFCHSP   ,NFEVV    ,NFLWSP   ,NFRSODS  ,NFRSOPS  ,&
-            &NFTR     ,NGETRL   ,NGWDCS   ,NGZZ     ,NGZ0     ,&
-            &NGZ0F    ,NGZ0H    ,NGZ0RLF  ,NHQ      ,NHTR     ,&
-            &NHU      ,NHV      ,NITM     ,NIVEG    ,NKOZO    ,&
-            &NKTROV   ,NKUROV   ,NLAI     ,NLSCPE   ,NNBVNO   ,&
-            &NNBVNOB  ,NNEBH    ,NNEBS    ,NNEIJ    ,NNEIJG   ,&
-            &NNEIJV   ,NNLAB    ,NNND     ,NQCO2    ,NQLIS    ,&
-            &NQO3     ,NQSAT    ,NQSATS   ,NQW      ,NRHONS   ,&
-            &NRSMIN   ,NRUISL   ,NRUISP   ,NRUISS   ,NSAB     ,&
-            &NSGST    ,NSNS     ,NSTAB    ,NTP      ,NTS      ,&
-            &NTW      ,NVEG0    ,NVEGS    ,NVRLAN   ,NVRLDI   ,&
-            &NWFC     ,NWL      ,NWLMX    ,NWP      ,NWPMX    ,&
-            &NWS      ,NWSEQ    ,NWSMX    ,NWWILT   ,NALS     ,NALV
-
+ & NALB     ,NALBF    ,NARG     ,NCD      ,NCDN     ,&
+ & NCDROV   ,NCG      ,NCH      ,NCHROV   ,NCHV     ,&
+ & NCN      ,NCT      ,NC1      ,NC2      ,NC3      ,&
+ & NDQSTS   ,ND1      ,ND2      ,NEMIS    ,NEMISF   ,&
+ & NFCHSP   ,NFEVV    ,NFLWSP   ,NFRSODS  ,NFRSOPS  ,&
+ & NFTR     ,NGETRL   ,NGWDCS   ,NGZZ     ,NGZ0     ,&
+ & NGZ0F    ,NGZ0H    ,NGZ0RLF  ,NHQ      ,NHTR     ,&
+ & NHU      ,NHV      ,NITM     ,NIVEG    ,NKOZO    ,&
+ & NKTROV   ,NKUROV   ,NLAI     ,NLSCPE   ,NNBVNO   ,&
+ & NNBVNOB  ,NNEBH    ,NNEBS    ,NNEIJ    ,NNEIJG   ,&
+ & NNEIJV   ,NNLAB    ,NNND     ,NQCO2    ,NQLIS    ,&
+ & NQO3     ,NQSAT    ,NQSATS   ,NQW      ,NRHONS   ,&
+ & NRSMIN   ,NRUISL   ,NRUISP   ,NRUISS   ,NSAB     ,&
+ & NSGST    ,NSNS     ,NSTAB    ,NTP      ,NTS      ,&
+ & NTW      ,NVEG0    ,NVEGS    ,NVRLAN   ,NVRLDI   ,&
+ & NWFC     ,NWL      ,NWLMX    ,NWP      ,NWPMX    ,&
+ & NWS      ,NWSEQ    ,NWSMX    ,NWWILT   ,NALS     ,NALV  
 
 IMPLICIT NONE
 
@@ -98,9 +99,10 @@ IMPLICIT NONE
 !*       1.    Set default values.
 !              -------------------
 
-
 !     GENERAL INPUT/OUTPUT VALUES (PHYSICS-INDEPENDENT).
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SUPHYFL',0,ZHOOK_HANDLE)
 NALPH=0
 NCLCC=0
 NCLCH=0
@@ -182,7 +184,6 @@ NVERVEL=0
 
 !*       1.1   Set default values to DMN physics flags
 !              ---------------------------------------
-
 
 !     PHYSICS-DEPENDENT OUTPUT AND INTER-ROUTINE COMMUNICATION FOR THE
 !     DMN PHYSICS PACKAGE.
@@ -287,12 +288,10 @@ NWSEQ=0
 NWSMX=0
 NWWILT=0
 
-
 !     ------------------------------------------------------------------
 
 !*       1.2   Set default values to ECMWF physics flags
 !              -----------------------------------------
-
 
 !     PHYSICS-DEPENDENT OUTPUT AND INTER-ROUTINE COMMUNICATION FOR THE
 !     ECMWF PHYSICS PACKAGE.
@@ -364,5 +363,5 @@ NEWSUR=0
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUPHYFL',1,ZHOOK_HANDLE)
 END SUBROUTINE SUPHYFL

@@ -1,14 +1,12 @@
 SUBROUTINE SUJBBAL(CDJBTYPE,KPRT)
 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-#include "tsmbkind.h"
-
-USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NCMAX    ,NUMP
+USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NUMP
 USE YOMCT0   , ONLY : NPROC
-USE YOMCT0B  , ONLY : LECMWF
 USE YOMJG    , ONLY : STPS     ,SDIV     ,SO3      ,BFACT1   ,BFACT2
 USE YOMLUN   , ONLY : NULOUT   ,NULTMP
-USE YOMGEM   , ONLY : RSTRET
 USE YOMLAP   , ONLY : NASM0    ,MYMS
 USE YOMMP    , ONLY : MYPROC
 USE YOMTAG   , ONLY : MTAGFCE
@@ -47,40 +45,39 @@ USE MPL_MODULE
 !     97-09-25 E.Holm     : include ozone
 !     98-01-15 M.Hamrud : changed some reading for efficiency
 !     97-11-13 J-N Thepaut IFLEV initialization
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 ! * INPUT:
-CHARACTER*10, INTENT(IN) :: CDJBTYPE
-INTEGER_M, INTENT(IN) :: KPRT
+CHARACTER(LEN=10) ,INTENT(IN)    :: CDJBTYPE 
+INTEGER(KIND=JPIM)               :: KPRT ! Argument NOT used
+INTEGER(KIND=JPIM),ALLOCATABLE :: IASM0(:)
 
-! * LOCAL INTEGER ARRAYS:
-INTEGER_M,ALLOCATABLE :: IASM0(:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZSTPS(:,:,:),ZSDIV(:,:,:),ZSO3(:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZDMAT(:,:),ZQMAT(:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZQUMAT(:,:),ZO3MAT(:,:),ZOUMAT(:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZBFACT1(:),ZBFACT2(:)
+REAL(KIND=JPRB) :: ZWK1(NFLEVG,NFLEVG),ZWK2(NFLEVG,NFLEVG+1)
+CHARACTER :: CLID*10,CLCOM*70
 
-! * LOCAL REAL ARRAYS:
-REAL_B,ALLOCATABLE :: ZSTPS(:,:,:),ZSDIV(:,:,:),ZSO3(:,:,:)
-REAL_B,ALLOCATABLE :: ZDMAT(:,:),ZQMAT(:,:)
-REAL_B,ALLOCATABLE :: ZQUMAT(:,:),ZO3MAT(:,:),ZOUMAT(:,:)
-REAL_B,ALLOCATABLE :: ZBFACT1(:),ZBFACT2(:)
-REAL_B :: ZWK1(NFLEVG,NFLEVG),ZWK2(NFLEVG,NFLEVG+1)
-REAL_B :: ZWK3(NFLEVG)
+INTEGER(KIND=JPIM) :: ICHKWD, ICOR1, ICOR2, IDATE, IDIM1, IDIM2, ILENDEF, &
+ & IM, INBMAT, INBSET, ININM, INM, INMAXF, &
+ & INSM, IOMASTER, IORIG, IPAR1, IPAR2, IRI, &
+ & ISETDIST, ISPECF, ITIME, ITYPDI1, ITYPDI2, &
+ & ITYPMAT, IWEIGHT, JJ, JK, JM, JMLOC, JN  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-! * LOCAL CHARACTER SCALARS:
-CHARACTER CLID*10,CLCOM*70
-
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: ICHKWD, ICOR1, ICOR2, IDATE, IDIM1, IDIM2, ILENDEF, &
-             &IM, INBMAT, INBSET, ININM, INM, INMAXF, &
-             &INSM, IOMASTER, IORIG, IPAR1, IPAR2, IRI, &
-             &ISETDIST, ISPECF, ITIME, ITYPDI1, ITYPDI2, &
-             &ITYPMAT, IWEIGHT, JJ, JK, JM, JMLOC, JN
+#include "abor1.intfb.h"
+#include "commjbbal.intfb.h"
 
 !     -----------------------------------------------------------------
 
 !        0. Preliminary printouts
 
+IF (LHOOK) CALL DR_HOOK('SUJBBAL',0,ZHOOK_HANDLE)
 WRITE(NULOUT,*) 'SUJBBAL: Jb balance, config=',CDJBTYPE
 IF(CDJBTYPE=='STABAL96') THEN
   WRITE(NULOUT,*) ' Statistical linear balance (BALSTAT)'
@@ -131,12 +128,12 @@ IF(CDJBTYPE=='STABAL96')THEN
     INMAXF=INBMAT-1                 ! matrices go from n=0 to itruncf
     WRITE(NULOUT,*) ' Found on GSA file : nspec2=',ISPECF,' nsmax=',INMAXF
     IF ( ISPECF/=((INMAXF+1)*(INMAXF+2)) )&
-     &CALL ABOR1('Inconsistent dimensions in GSA balance file.')
+     & CALL ABOR1('Inconsistent dimensions in GSA balance file.')  
     REWIND(NULTMP)
   ENDIF
   CALL GSTATS(1811,1)
 !                          Broadcast dimensions if necessary
-  CALL MPL_BROADCAST(INMAXF,MTAGFCE+202,IOMASTER)
+  CALL MPL_BROADCAST(INMAXF,MTAGFCE+202,IOMASTER,CDSTRING='SUJBBAL:')
   ISPECF=(INMAXF+1)*(INMAXF+2)
 
 !         4.2 Allocate input arrays
@@ -144,9 +141,9 @@ IF(CDJBTYPE=='STABAL96')THEN
   CALL GSTATS(1811,0)
   ALLOCATE(IASM0(0:INMAXF))
   ALLOCATE(ZSDIV(NFLEVG,NFLEVG,0:INMAXF),&
-   &ZSO3 (NFLEVG,NFLEVG,0:INMAXF),&
-   &ZSTPS(NFLEVG+1,2*NFLEVG,0:INMAXF),&
-   &ZBFACT1(ISPECF),ZBFACT2(ISPECF)  )
+   & ZSO3 (NFLEVG,NFLEVG,0:INMAXF),&
+   & ZSTPS(NFLEVG+1,2*NFLEVG,0:INMAXF),&
+   & ZBFACT1(ISPECF),ZBFACT2(ISPECF)  )  
   WRITE(NULOUT,9990) 'IASM0   ',SIZE(IASM0)
   WRITE(NULOUT,9990) 'ZSTPS   ',SIZE(ZSTPS),SHAPE(ZSTPS)
   WRITE(NULOUT,9990) 'ZSDIV   ',SIZE(ZSDIV),SHAPE(ZSDIV)
@@ -187,9 +184,9 @@ IF(CDJBTYPE=='STABAL96')THEN
     READ(NULTMP)
     IF(ITYPMAT/=5) CALL ABOR1('Not vert balance in GSA set 2')
     IF((IDIM1/=NFLEVG).OR.(IDIM2/=NFLEVG))&
-     &CALL ABOR1('Bad vertical resolution in GSA set 2')
+     & CALL ABOR1('Bad vertical resolution in GSA set 2')  
     IF((IPAR1/=11).OR.(IPAR2/=15))&
-     &CALL ABOR1('Not Pb->divb operator in GSA set 2')
+     & CALL ABOR1('Not Pb->divb operator in GSA set 2')  
     DO JN=0,INMAXF
       READ(NULTMP)
 !            READ(NULTMP) ((ZSDIV(JJ,JK,JN),JK=1,NFLEVG),JJ=1,NFLEVG),
@@ -210,7 +207,7 @@ IF(CDJBTYPE=='STABAL96')THEN
     READ(NULTMP)
     READ(NULTMP)
     IF((IPAR1/=13).OR.(IPAR2/=15))&
-     &CALL ABOR1('Not Pb->Tpsb operator in GSA set 3')
+     & CALL ABOR1('Not Pb->Tpsb operator in GSA set 3')  
     DO JN=0,INMAXF
       READ(NULTMP)
 !            READ(NULTMP) ((ZSTPS(JJ,JK,JN),JK=1,NFLEVG),JJ=1,NFLEVG+1),
@@ -231,7 +228,7 @@ IF(CDJBTYPE=='STABAL96')THEN
     READ(NULTMP)
     READ(NULTMP)
     IF((IPAR1/=13).OR.(IPAR2/=12))&
-     &CALL ABOR1('Not divu->Tpsb operator in GSA set 4')
+     & CALL ABOR1('Not divu->Tpsb operator in GSA set 4')  
     DO JN=0,INMAXF
       READ(NULTMP)
 !            READ(NULTMP) ((ZSTPS(JJ,NFLEVG+JK,JN)
@@ -254,9 +251,9 @@ IF(CDJBTYPE=='STABAL96')THEN
       READ(NULTMP)
       IF(ITYPMAT/=5) CALL ABOR1('Not vert balance in GSA set 5')
       IF((IDIM1/=NFLEVG).OR.(IDIM2/=NFLEVG))&
-       &CALL ABOR1('Bad vertical resolution in GSA set 5')
+       & CALL ABOR1('Bad vertical resolution in GSA set 5')  
       IF((IPAR1/=17).OR.(IPAR2/=15))&
-       &CALL ABOR1('Not Pb->O3b operator in GSA set 5')
+       & CALL ABOR1('Not Pb->O3b operator in GSA set 5')  
       DO JN=0,INMAXF
         READ(NULTMP)
 !              READ(NULTMP) ((ZSO3(JJ,JK,JN),JK=1,NFLEVG),JJ=1,NFLEVG),
@@ -278,7 +275,7 @@ IF(CDJBTYPE=='STABAL96')THEN
 !                 4.3 Distribute to other processors
 
   IF (NPROC>1) CALL COMMJBBAL(NFLEVG,INMAXF,ISPECF,&
-   &ZBFACT1,ZBFACT2,ZSDIV,ZSTPS,ZSO3)
+   & ZBFACT1,ZBFACT2,ZSDIV,ZSTPS,ZSO3)  
 
 !                 4.4 Convert to model truncation
 
@@ -319,5 +316,5 @@ IF (ALLOCATED(ZOUMAT)) DEALLOCATE(ZOUMAT)
 IF (ALLOCATED(ZBFACT1)) DEALLOCATE(ZBFACT1)
 IF (ALLOCATED(ZBFACT2)) DEALLOCATE(ZBFACT2)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUJBBAL',1,ZHOOK_HANDLE)
 END SUBROUTINE SUJBBAL

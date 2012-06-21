@@ -1,8 +1,8 @@
 SUBROUTINE CUADJTQSAD &
-    &(KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
-     &KK,&
-     &PSP5,     PT5,      PQ5,&
-     &PSP,      PT,       PQ,       LDFLAG,   KCALL)
+ & (KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+ & KK,&
+ & PSP5,     PT5,      PQ5,&
+ & PSP,      PT,       PQ,       LDFLAG,   KCALL)  
 
 !**   *CUADJTQSAD* - SIMPLIFIED VERSION OF MOIST ADJUSTMENT
 !                    (Adjoint)
@@ -57,72 +57,64 @@ SUBROUTINE CUADJTQSAD &
 
 !----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RETV     ,RLVTT    ,RLSTT    ,RTT
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
-            &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
-            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
-            &RTWAT_RTICE_R      ,RTWAT_RTICECU_R
-
+ & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
+ & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
+ & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KK 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP5(KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQ5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSP(KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQ(KLON,KLEV) 
+LOGICAL           ,INTENT(IN)    :: LDFLAG(KLON) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCALL 
+REAL(KIND=JPRB) ::     ZCOND5(KLON),           ZQP5(KLON)
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KCALL
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KK
-INTEGER_M :: KLEV
-INTEGER_M :: KLON
-INTEGER_M :: KTDIA
+REAL(KIND=JPRB) ::     ZCOND(KLON),            ZQP(KLON)
 
+REAL(KIND=JPRB) ::     Z3ES(KLON),             Z4ES(KLON),&
+ & Z5ALCP(KLON),           ZALDCP(KLON)  
 
+REAL(KIND=JPRB) ::     ZTARG5(KLON),           ZFOEEW5(KLON),&
+ & ZQSAT5(KLON),           ZCOR5(KLON),&
+ & Z2S5(KLON),             ZCOND15(KLON)  
 
-
-REAL_B ::     PT5(KLON,KLEV),         PQ5(KLON,KLEV),PSP5(KLON)
-
-REAL_B ::     PT(KLON,KLEV),          PQ(KLON,KLEV),PSP(KLON)
-LOGICAL  LDFLAG(KLON)
-
-REAL_B ::     ZCOND5(KLON),           ZQP5(KLON)
-
-REAL_B ::     ZCOND(KLON),            ZQP(KLON)
-
-REAL_B ::     Z3ES(KLON),             Z4ES(KLON),&
-         &Z5ALCP(KLON),           ZALDCP(KLON)
-
-REAL_B ::     ZTARG5(KLON),           ZFOEEW5(KLON),&
-         &ZQSAT5(KLON),           ZCOR5(KLON),&
-         &Z2S5(KLON),             ZCOND15(KLON)
-
-REAL_B ::     ZTARG(KLON),            ZFOEEW(KLON),&
-         &ZQSAT(KLON),            ZCOR(KLON),&
-         &Z2S(KLON),              ZCOND1(KLON)
+REAL(KIND=JPRB) ::     ZTARG(KLON),            ZFOEEW(KLON),&
+ & ZQSAT(KLON),            ZCOR(KLON),&
+ & Z2S(KLON),              ZCOND1(KLON)  
 
 !*        EXTRA LOCAL STORAGE FOR TRAJECTORY ARRAYS
 
-REAL_B ::     zqsat55c(klon),         zcor55a(klon),&
-         &z2s55a(klon),           ztarg55a(klon),&
-         &zqsat55a(klon),         zfoeew55a(klon),&
-         &zqsat55d(klon),         zcor55b(klon),&
-         &z2s55b(klon),           ztarg55b(klon),&
-         &zqsat55b(klon),         zfoeew55b(klon),&
-         &zq55a(klon),            zq55b(klon)
+REAL(KIND=JPRB) ::     zqsat55c(klon),         zcor55a(klon),&
+ & z2s55a(klon),           ztarg55a(klon),&
+ & zqsat55a(klon),         zfoeew55a(klon),&
+ & zqsat55d(klon),         zcor55b(klon),&
+ & z2s55b(klon),           ztarg55b(klon),&
+ & zqsat55b(klon),         zfoeew55b(klon),&
+ & zq55a(klon),            zq55b(klon)  
 
-LOGICAL  lltest1(klon),          lltest2(klon),&
-         &lltest3(klon),          lltest4(klon),&
-         &lltest5      ,          lltest6 
+LOGICAL ::  lltest1(klon),          lltest2(klon),&
+ & lltest3(klon),          lltest4(klon),&
+ & lltest5      ,          lltest6   
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ISUM, JL
+INTEGER(KIND=JPIM) :: ISUM, JL
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZQMAX
-
-
+REAL(KIND=JPRB) :: ZQMAX
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !DIR$ VFUNCTION EXPHF
 #include "fcttre.h"
@@ -131,8 +123,8 @@ REAL_B :: ZQMAX
 !     1.           DEFINE CONSTANTS
 !                  ----------------
 
-
-ZQMAX=_HALF_
+IF (LHOOK) CALL DR_HOOK('CUADJTQSAD',0,ZHOOK_HANDLE)
+ZQMAX=0.5_JPRB
 
 !----------------------------------------------------------------------
 
@@ -140,10 +132,8 @@ ZQMAX=_HALF_
 
 !----------------------------------------------------------------------
 
-
 !     2.           CALCULATE CONDENSATION AND ADJUST T AND Q ACCORDINGLY
 !                  -----------------------------------------------------
-
 
 !*    ICE-WATER THERMODYNAMICAL FUNCTIONS
 
@@ -168,7 +158,7 @@ IF (KCALL == 1 ) THEN
 !OCL NOVREC
   DO JL=KIDIA,KFDIA
     IF(LDFLAG(JL)) THEN
-      ZQP5(JL)=_ONE_/PSP5(JL)
+      ZQP5(JL)=1.0_JPRB/PSP5(JL)
       ZTARG5(JL)=PT5(JL,KK)
       ZFOEEW5(JL)=R2ES*EXP(Z3ES(JL)*(ZTARG5(JL)-RTT)/(ZTARG5(JL)-Z4ES(JL)))
       zfoeew55b(jl)=zfoeew5(jl)
@@ -177,7 +167,7 @@ IF (KCALL == 1 ) THEN
       IF (ZQSAT5(JL) > ZQMAX) THEN
         ZQSAT5(JL)=ZQMAX
       ENDIF
-      ZCOR5(JL)=_ONE_/(_ONE_-RETV*ZQSAT5(JL))
+      ZCOR5(JL)=1.0_JPRB/(1.0_JPRB-RETV*ZQSAT5(JL))
       zqsat55d(jl)=zqsat5(jl)
       ZQSAT5(JL)=ZQSAT5(JL)*ZCOR5(JL)
       ztarg55b(jl)=ztarg5(jl)
@@ -187,16 +177,16 @@ IF (KCALL == 1 ) THEN
       z2s55b(jl)=z2s5(jl)
       zq55b(jl)=pq5(jl,kk)
       ZCOND5(JL)=(PQ5(JL,KK)-ZQSAT5(JL))/&
-       &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))
-      lltest4(jl)=ZCOND5(JL) < _ZERO_
-      IF (ZCOND5(JL) < _ZERO_) THEN
-        ZCOND5(JL)=_ZERO_
+       & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))  
+      lltest4(jl)=ZCOND5(JL) < 0.0_JPRB
+      IF (ZCOND5(JL) < 0.0_JPRB) THEN
+        ZCOND5(JL)=0.0_JPRB
       ENDIF
       PT5(JL,KK)=PT5(JL,KK)+ZALDCP(JL)*ZCOND5(JL)
       PQ5(JL,KK)=PQ5(JL,KK)-ZCOND5(JL)
-      IF(ZCOND5(JL) /= _ZERO_) ISUM=ISUM+1
+      IF(ZCOND5(JL) /= 0.0_JPRB) ISUM=ISUM+1
     ELSE
-      ZCOND5(JL)=_ZERO_
+      ZCOND5(JL)=0.0_JPRB
     ENDIF
   ENDDO
 
@@ -206,8 +196,8 @@ IF (KCALL == 1 ) THEN
 !DIR$    IVDEP
 !OCL NOVREC
   DO JL=KIDIA,KFDIA
-    lltest3(jl)=LDFLAG(JL).AND.ZCOND5(JL) /= _ZERO_
-    IF(LDFLAG(JL).AND.ZCOND5(JL) /= _ZERO_) THEN
+    lltest3(jl)=LDFLAG(JL).AND.ZCOND5(JL) /= 0.0_JPRB
+    IF(LDFLAG(JL).AND.ZCOND5(JL) /= 0.0_JPRB) THEN
       ZTARG5(JL)=PT5(JL,KK)
       ZFOEEW5(JL)=R2ES*EXP(Z3ES(JL)*(ZTARG5(JL)-RTT)/(ZTARG5(JL)-Z4ES(JL)))
       zfoeew55a(jl)=zfoeew5(jl)
@@ -216,7 +206,7 @@ IF (KCALL == 1 ) THEN
       IF (ZQSAT5(JL) > ZQMAX) THEN
         ZQSAT5(JL)=ZQMAX
       ENDIF
-      ZCOR5(JL)=_ONE_/(_ONE_-RETV*ZQSAT5(JL))
+      ZCOR5(JL)=1.0_JPRB/(1.0_JPRB-RETV*ZQSAT5(JL))
       zqsat55c(jl)=zqsat5(jl)
       ZQSAT5(JL)=ZQSAT5(JL)*ZCOR5(JL)
       ztarg55a(jl)=ztarg5(jl)
@@ -226,7 +216,7 @@ IF (KCALL == 1 ) THEN
       z2s55a(jl)=z2s5(jl)
       zq55a(jl)=pq5(jl,kk)
       ZCOND15(JL)=(PQ5(JL,KK)-ZQSAT5(JL))/&
-       &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))
+       & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))  
       PT5(JL,KK)=PT5(JL,KK)+ZALDCP(JL)*ZCOND15(JL)
       PQ5(JL,KK)=PQ5(JL,KK)-ZCOND15(JL)
     ENDIF
@@ -243,7 +233,7 @@ IF(KCALL == 2) THEN
 !OCL NOVREC
   DO JL=KIDIA,KFDIA
     IF(LDFLAG(JL)) THEN
-      ZQP5(JL)=_ONE_/PSP5(JL)
+      ZQP5(JL)=1.0_JPRB/PSP5(JL)
       ZTARG5(JL)=PT5(JL,KK)
       ZFOEEW5(JL)=R2ES*EXP(Z3ES(JL)*(ZTARG5(JL)-RTT)/(ZTARG5(JL)-Z4ES(JL)))
       zfoeew55b(jl)=zfoeew5(jl)
@@ -252,7 +242,7 @@ IF(KCALL == 2) THEN
       IF (ZQSAT5(JL) > ZQMAX) THEN
         ZQSAT5(JL)=ZQMAX
       ENDIF
-      ZCOR5(JL)=_ONE_/(_ONE_-RETV  *ZQSAT5(JL))
+      ZCOR5(JL)=1.0_JPRB/(1.0_JPRB-RETV  *ZQSAT5(JL))
       zqsat55d(jl)=zqsat5(jl)
       ZQSAT5(JL)=ZQSAT5(JL)*ZCOR5(JL)
       ztarg55b(jl)=ztarg5(jl)
@@ -262,16 +252,16 @@ IF(KCALL == 2) THEN
       z2s55b(jl)=z2s5(jl)
       zq55b(jl)=pq5(jl,kk)
       ZCOND5(JL)=(PQ5(JL,KK)-ZQSAT5(JL))/&
-       &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))
-      lltest4(jl)=ZCOND5(JL) > _ZERO_
-      IF (ZCOND5(JL) > _ZERO_) THEN
-        ZCOND5(JL)=_ZERO_
+       & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))  
+      lltest4(jl)=ZCOND5(JL) > 0.0_JPRB
+      IF (ZCOND5(JL) > 0.0_JPRB) THEN
+        ZCOND5(JL)=0.0_JPRB
       ENDIF
       PT5(JL,KK)=PT5(JL,KK)+ZALDCP(JL)*ZCOND5(JL)
       PQ5(JL,KK)=PQ5(JL,KK)-ZCOND5(JL)
-      IF(ZCOND5(JL) /= _ZERO_) ISUM=ISUM+1
+      IF(ZCOND5(JL) /= 0.0_JPRB) ISUM=ISUM+1
     ELSE
-      ZCOND5(JL)=_ZERO_
+      ZCOND5(JL)=0.0_JPRB
     ENDIF
   ENDDO
 
@@ -281,8 +271,8 @@ IF(KCALL == 2) THEN
 !DIR$    IVDEP
 !OCL NOVREC
   DO JL=KIDIA,KFDIA
-    lltest3(jl)=LDFLAG(JL).AND.ZCOND5(JL) /= _ZERO_
-    IF(LDFLAG(JL).AND.ZCOND5(JL) /= _ZERO_) THEN
+    lltest3(jl)=LDFLAG(JL).AND.ZCOND5(JL) /= 0.0_JPRB
+    IF(LDFLAG(JL).AND.ZCOND5(JL) /= 0.0_JPRB) THEN
       ZTARG5(JL)=PT5(JL,KK)
       ZFOEEW5(JL)=R2ES*EXP(Z3ES(JL)*(ZTARG5(JL)-RTT)/(ZTARG5(JL)-Z4ES(JL)))
       zfoeew55a(jl)=zfoeew5(jl)
@@ -291,7 +281,7 @@ IF(KCALL == 2) THEN
       IF (ZQSAT5(JL) > ZQMAX) THEN
         ZQSAT5(JL)=ZQMAX
       ENDIF
-      ZCOR5(JL)=_ONE_/(_ONE_-RETV  *ZQSAT5(JL))
+      ZCOR5(JL)=1.0_JPRB/(1.0_JPRB-RETV  *ZQSAT5(JL))
       zqsat55c(jl)=zqsat5(jl)
       ZQSAT5(JL)=ZQSAT5(JL)*ZCOR5(JL)
       ztarg55a(jl)=ztarg5(jl)
@@ -301,7 +291,7 @@ IF(KCALL == 2) THEN
       z2s55a(jl)=z2s5(jl)
       zq55a(jl)=pq5(jl,kk)
       ZCOND15(JL)=(PQ5(JL,KK)-ZQSAT5(JL))/&
-       &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))
+       & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))  
       PT5(JL,KK)=PT5(JL,KK)+ZALDCP(JL)*ZCOND15(JL)
       PQ5(JL,KK)=PQ5(JL,KK)-ZCOND15(JL)
     ENDIF
@@ -316,7 +306,7 @@ IF(KCALL == 0) THEN
 !DIR$    IVDEP
 !OCL NOVREC
   DO JL=KIDIA,KFDIA
-    ZQP5(JL)=_ONE_/PSP5(JL)
+    ZQP5(JL)=1.0_JPRB/PSP5(JL)
     ZTARG5(JL)=PT5(JL,KK)
     ZFOEEW5(JL)=R2ES*EXP(Z3ES(JL)*(ZTARG5(JL)-RTT)/(ZTARG5(JL)-Z4ES(JL)))
     zfoeew55b(jl)=zfoeew5(jl)
@@ -325,7 +315,7 @@ IF(KCALL == 0) THEN
     IF (ZQSAT5(JL) > ZQMAX) THEN
       ZQSAT5(JL)=ZQMAX
     ENDIF
-    ZCOR5(JL)=_ONE_/(_ONE_-RETV  *ZQSAT5(JL))
+    ZCOR5(JL)=1.0_JPRB/(1.0_JPRB-RETV  *ZQSAT5(JL))
     zqsat55d(jl)=zqsat5(jl)
     ZQSAT5(JL)=ZQSAT5(JL)*ZCOR5(JL)
     ztarg55b(jl)=ztarg5(jl)
@@ -334,7 +324,7 @@ IF(KCALL == 0) THEN
     zcor55b(jl)=zcor5(jl)
     z2s55b(jl)=z2s5(jl)
     zq55b(jl)=pq5(jl,kk)
-    ZCOND15(JL)=(PQ5(JL,KK)-ZQSAT5(JL))/(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))
+    ZCOND15(JL)=(PQ5(JL,KK)-ZQSAT5(JL))/(1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))
     PT5(JL,KK)=PT5(JL,KK)+ZALDCP(JL)*ZCOND15(JL)
     PQ5(JL,KK)=PQ5(JL,KK)-ZCOND15(JL)
   ENDDO
@@ -350,7 +340,7 @@ IF(KCALL == 0) THEN
     IF (ZQSAT5(JL) > ZQMAX) THEN
       ZQSAT5(JL)=ZQMAX
     ENDIF
-    ZCOR5(JL)=_ONE_/(_ONE_-RETV  *ZQSAT5(JL))
+    ZCOR5(JL)=1.0_JPRB/(1.0_JPRB-RETV  *ZQSAT5(JL))
     zqsat55c(jl)=zqsat5(jl)
     ZQSAT5(JL)=ZQSAT5(JL)*ZCOR5(JL)
     ztarg55a(jl)=ztarg5(jl)
@@ -359,11 +349,10 @@ IF(KCALL == 0) THEN
     zcor55a(jl)=zcor5(jl)
     z2s55a(jl)=z2s5(jl)
     zq55a(jl)=pq5(jl,kk)
-    ZCOND15(JL)=(PQ5(JL,KK)-ZQSAT5(JL))/(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))
+    ZCOND15(JL)=(PQ5(JL,KK)-ZQSAT5(JL))/(1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))
     PT5(JL,KK)=PT5(JL,KK)+ZALDCP(JL)*ZCOND15(JL)
     PQ5(JL,KK)=PQ5(JL,KK)-ZCOND15(JL)
   ENDDO
-
 
 ENDIF
 
@@ -372,7 +361,7 @@ IF(KCALL == 4) THEN
 !DIR$    IVDEP
 !OCL NOVREC
   DO JL=KIDIA,KFDIA
-    ZQP5(JL)=_ONE_/PSP5(JL)
+    ZQP5(JL)=1.0_JPRB/PSP5(JL)
     ZTARG5(JL)=PT5(JL,KK)
     ZFOEEW5(JL)=R2ES*EXP(Z3ES(JL)*(ZTARG5(JL)-RTT)/(ZTARG5(JL)-Z4ES(JL)))
     zfoeew55b(jl)=zfoeew5(jl)
@@ -381,7 +370,7 @@ IF(KCALL == 4) THEN
     IF (ZQSAT5(JL) > ZQMAX) THEN
       ZQSAT5(JL)=ZQMAX
     ENDIF
-    ZCOR5(JL)=_ONE_/(_ONE_-RETV  *ZQSAT5(JL))
+    ZCOR5(JL)=1.0_JPRB/(1.0_JPRB-RETV  *ZQSAT5(JL))
     zqsat55d(jl)=zqsat5(jl)
     ZQSAT5(JL)=ZQSAT5(JL)*ZCOR5(JL)
     ztarg55b(jl)=ztarg5(jl)
@@ -390,7 +379,7 @@ IF(KCALL == 4) THEN
     zcor55b(jl)=zcor5(jl)
     z2s55b(jl)=z2s5(jl)
     zq55b(jl)=pq5(jl,kk)
-    ZCOND5(JL)=(PQ5(JL,KK)-ZQSAT5(JL))/(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))
+    ZCOND5(JL)=(PQ5(JL,KK)-ZQSAT5(JL))/(1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))
     PT5(JL,KK)=PT5(JL,KK)+ZALDCP(JL)*ZCOND5(JL)
     PQ5(JL,KK)=PQ5(JL,KK)-ZCOND5(JL)
   ENDDO
@@ -406,7 +395,7 @@ IF(KCALL == 4) THEN
     IF (ZQSAT5(JL) > ZQMAX) THEN
       ZQSAT5(JL)=ZQMAX
     ENDIF
-    ZCOR5(JL)=_ONE_/(_ONE_-RETV  *ZQSAT5(JL))
+    ZCOR5(JL)=1.0_JPRB/(1.0_JPRB-RETV  *ZQSAT5(JL))
     zqsat55c(jl)=zqsat5(jl)
     ZQSAT5(JL)=ZQSAT5(JL)*ZCOR5(JL)
     ztarg55a(jl)=ztarg5(jl)
@@ -415,7 +404,7 @@ IF(KCALL == 4) THEN
     zcor55a(jl)=zcor5(jl)
     z2s55a(jl)=z2s5(jl)
     zq55a(jl)=pq5(jl,kk)
-    ZCOND15(JL)=(PQ5(JL,KK)-ZQSAT5(JL))/(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))
+    ZCOND15(JL)=(PQ5(JL,KK)-ZQSAT5(JL))/(1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))
     PT5(JL,KK)=PT5(JL,KK)+ZALDCP(JL)*ZCOND15(JL)
     PQ5(JL,KK)=PQ5(JL,KK)-ZCOND15(JL)
   ENDDO
@@ -430,14 +419,14 @@ ENDIF
 
 !*                 INITIALISATION OF LOCAL ARRAYS
 
-ZTARG(:) =_ZERO_
-ZFOEEW(:)=_ZERO_
-ZQSAT(:) =_ZERO_
-ZCOR(:)  =_ZERO_
-Z2S(:)   =_ZERO_
-ZCOND1(:)=_ZERO_
-ZCOND(:) =_ZERO_
-ZQP(:)   =_ZERO_
+ZTARG(:) =0.0_JPRB
+ZFOEEW(:)=0.0_JPRB
+ZQSAT(:) =0.0_JPRB
+ZCOR(:)  =0.0_JPRB
+Z2S(:)   =0.0_JPRB
+ZCOND1(:)=0.0_JPRB
+ZCOND(:) =0.0_JPRB
+ZQP(:)   =0.0_JPRB
 
 IF(KCALL == 4) THEN
 
@@ -450,43 +439,43 @@ IF(KCALL == 4) THEN
     zcor5(jl)=zcor55a(jl)
     z2s5(jl)=z2s55a(jl)
     PQ (JL,KK) = PQ (JL,KK) + ZCOND1 (JL)/&
-     &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))
+     & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))  
     ZQSAT (JL) = ZQSAT (JL) - ZCOND1 (JL)/&
-     &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))
+     & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))  
     ZQSAT (JL) = ZQSAT (JL) - ZCOND1 (JL)*&
-     &(zq55a(jl)-ZQSAT5(JL))*ZCOR5(JL)*Z2S5(JL)/&
-     &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2
+     & (zq55a(jl)-ZQSAT5(JL))*ZCOR5(JL)*Z2S5(JL)/&
+     & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2  
     ZCOR (JL) = ZCOR (JL) - ZCOND1 (JL)*&
-     &(zq55a(jl)-ZQSAT5(JL))*ZQSAT5(JL)*Z2S5(JL)/&
-     &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2
+     & (zq55a(jl)-ZQSAT5(JL))*ZQSAT5(JL)*Z2S5(JL)/&
+     & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2  
     Z2S (JL) = Z2S (JL) - ZCOND1 (JL)*&
-     &(zq55a(jl)-ZQSAT5(JL))*ZQSAT5(JL)*ZCOR5(JL)/&
-     &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2
-    ZCOND1 (JL) = _ZERO_
+     & (zq55a(jl)-ZQSAT5(JL))*ZQSAT5(JL)*ZCOR5(JL)/&
+     & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2  
+    ZCOND1 (JL) = 0.0_JPRB
     ztarg5(jl)=ztarg55a(jl)
-    ZTARG(JL) = ZTARG(JL) - _TWO_*Z2S (JL)*&
-     &Z5ALCP(JL)/(ZTARG5(JL)-Z4ES(JL))**3
-    Z2S (JL) = _ZERO_
+    ZTARG(JL) = ZTARG(JL) - 2.0_JPRB*Z2S (JL)*&
+     & Z5ALCP(JL)/(ZTARG5(JL)-Z4ES(JL))**3  
+    Z2S (JL) = 0.0_JPRB
     zqsat5(jl)=zqsat55c(jl)
     ZCOR (JL) = ZCOR (JL) + ZQSAT (JL)*ZQSAT5(JL)
     ZQSAT (JL) = ZQSAT (JL)*ZCOR5(JL)
-    ZQSAT(JL) = ZQSAT(JL) + ZCOR(JL)*RETV/(_ONE_-RETV*ZQSAT5(JL))**2
-    ZCOR(JL) = _ZERO_
+    ZQSAT(JL) = ZQSAT(JL) + ZCOR(JL)*RETV/(1.0_JPRB-RETV*ZQSAT5(JL))**2
+    ZCOR(JL) = 0.0_JPRB
     IF (lltest1(jl)) THEN
-      ZQSAT (JL)=_ZERO_
+      ZQSAT (JL)=0.0_JPRB
     ENDIF
     ZFOEEW (JL) = ZFOEEW (JL) + ZQSAT (JL)*ZQP5(JL)
     zfoeew5(jl)=zfoeew55a(jl)
     ZQP (JL) = ZQP (JL) + ZQSAT (JL)*ZFOEEW5(JL)
-    ZQSAT (JL) = _ZERO_
+    ZQSAT (JL) = 0.0_JPRB
     ZTARG(JL) = ZTARG(JL) + ZFOEEW (JL)*R2ES*&
-     &Z3ES(JL)*(RTT-Z4ES(JL))*&
-     &EXP(Z3ES(JL)*(ZTARG5(JL)-RTT)/&
-     &(ZTARG5(JL)-Z4ES(JL)))/          &
-     &(ZTARG5(JL)-Z4ES(JL))**2
-    ZFOEEW (JL) = _ZERO_
+     & Z3ES(JL)*(RTT-Z4ES(JL))*&
+     & EXP(Z3ES(JL)*(ZTARG5(JL)-RTT)/&
+     & (ZTARG5(JL)-Z4ES(JL)))/          &
+     & (ZTARG5(JL)-Z4ES(JL))**2  
+    ZFOEEW (JL) = 0.0_JPRB
     PT (JL,KK) = PT (JL,KK) + ZTARG (JL)
-    ZTARG (JL) = _ZERO_
+    ZTARG (JL) = 0.0_JPRB
   ENDDO
 
 !DIR$    IVDEP
@@ -498,45 +487,45 @@ IF(KCALL == 4) THEN
     zcor5(jl)=zcor55b(jl)
     z2s5(jl)=z2s55b(jl)
     PQ (JL,KK) = PQ (JL,KK) + ZCOND (JL)/&
-     &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))
+     & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))  
     ZQSAT (JL) = ZQSAT (JL) - ZCOND (JL)/&
-     &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))
+     & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))  
     ZQSAT (JL) = ZQSAT (JL) - ZCOND (JL)*&
-     &(zq55b(jl)-ZQSAT5(JL))*ZCOR5(JL)*Z2S5(JL)/&
-     &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2
+     & (zq55b(jl)-ZQSAT5(JL))*ZCOR5(JL)*Z2S5(JL)/&
+     & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2  
     ZCOR (JL) = ZCOR (JL) - ZCOND (JL)*&
-     &(zq55b(jl)-ZQSAT5(JL))*ZQSAT5(JL)*Z2S5(JL)/&
-     &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2
+     & (zq55b(jl)-ZQSAT5(JL))*ZQSAT5(JL)*Z2S5(JL)/&
+     & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2  
     Z2S (JL) = Z2S (JL) - ZCOND (JL)*&
-     &(zq55b(jl)-ZQSAT5(JL))*ZQSAT5(JL)*ZCOR5(JL)/&
-     &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2
-    ZCOND (JL) = _ZERO_
+     & (zq55b(jl)-ZQSAT5(JL))*ZQSAT5(JL)*ZCOR5(JL)/&
+     & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2  
+    ZCOND (JL) = 0.0_JPRB
     ztarg5(jl)=ztarg55b(jl)
-    ZTARG(JL) = ZTARG(JL) - _TWO_*Z2S (JL)*&
-     &Z5ALCP(JL)/(ZTARG5(JL)-Z4ES(JL))**3
-    Z2S (JL) = _ZERO_
+    ZTARG(JL) = ZTARG(JL) - 2.0_JPRB*Z2S (JL)*&
+     & Z5ALCP(JL)/(ZTARG5(JL)-Z4ES(JL))**3  
+    Z2S (JL) = 0.0_JPRB
     zqsat5(jl)=zqsat55d(jl)
     ZCOR (JL) = ZCOR (JL) + ZQSAT (JL)*ZQSAT5(JL)
     ZQSAT (JL) = ZQSAT (JL)*ZCOR5(JL)
-    ZQSAT(JL) = ZQSAT(JL) + ZCOR(JL)*RETV/(_ONE_-RETV*ZQSAT5(JL))**2
-    ZCOR(JL) = _ZERO_
+    ZQSAT(JL) = ZQSAT(JL) + ZCOR(JL)*RETV/(1.0_JPRB-RETV*ZQSAT5(JL))**2
+    ZCOR(JL) = 0.0_JPRB
     IF (lltest2(jl)) THEN
-      ZQSAT (JL)=_ZERO_
+      ZQSAT (JL)=0.0_JPRB
     ENDIF
     ZFOEEW (JL) = ZFOEEW (JL) + ZQSAT (JL)*ZQP5(JL)
     zfoeew5(jl)=zfoeew55b(jl)
     ZQP (JL) = ZQP (JL) + ZQSAT (JL)*ZFOEEW5(JL)
-    ZQSAT (JL) = _ZERO_
+    ZQSAT (JL) = 0.0_JPRB
     ZTARG(JL) = ZTARG(JL) + ZFOEEW (JL)*R2ES*&
-     &Z3ES(JL)*(RTT-Z4ES(JL))*&
-     &EXP(Z3ES(JL)*(ZTARG5(JL)-RTT)/&
-     &(ZTARG5(JL)-Z4ES(JL)))/          &
-     &(ZTARG5(JL)-Z4ES(JL))**2
-    ZFOEEW (JL) = _ZERO_
+     & Z3ES(JL)*(RTT-Z4ES(JL))*&
+     & EXP(Z3ES(JL)*(ZTARG5(JL)-RTT)/&
+     & (ZTARG5(JL)-Z4ES(JL)))/          &
+     & (ZTARG5(JL)-Z4ES(JL))**2  
+    ZFOEEW (JL) = 0.0_JPRB
     PT (JL,KK) = PT (JL,KK) + ZTARG (JL)
-    ZTARG (JL) = _ZERO_
+    ZTARG (JL) = 0.0_JPRB
     PSP(JL) = PSP(JL) - ZQP(JL)/PSP5(JL)**2
-    ZQP(JL) = _ZERO_
+    ZQP(JL) = 0.0_JPRB
   ENDDO
 ENDIF
 
@@ -551,43 +540,43 @@ IF(KCALL == 0) THEN
     zcor5(jl)=zcor55a(jl)
     z2s5(jl)=z2s55a(jl)
     PQ (JL,KK) = PQ (JL,KK) + ZCOND1 (JL)/&
-     &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))
+     & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))  
     ZQSAT (JL) = ZQSAT (JL) - ZCOND1 (JL)/&
-     &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))
+     & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))  
     ZQSAT (JL) = ZQSAT (JL) - ZCOND1 (JL)*&
-     &(zq55a(jl)-ZQSAT5(JL))*ZCOR5(JL)*Z2S5(JL)/&
-     &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2
+     & (zq55a(jl)-ZQSAT5(JL))*ZCOR5(JL)*Z2S5(JL)/&
+     & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2  
     ZCOR (JL) = ZCOR (JL) - ZCOND1 (JL)*&
-     &(zq55a(jl)-ZQSAT5(JL))*ZQSAT5(JL)*Z2S5(JL)/&
-     &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2
+     & (zq55a(jl)-ZQSAT5(JL))*ZQSAT5(JL)*Z2S5(JL)/&
+     & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2  
     Z2S (JL) = Z2S (JL) - ZCOND1 (JL)*&
-     &(zq55a(jl)-ZQSAT5(JL))*ZQSAT5(JL)*ZCOR5(JL)/&
-     &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2
-    ZCOND1 (JL) = _ZERO_
+     & (zq55a(jl)-ZQSAT5(JL))*ZQSAT5(JL)*ZCOR5(JL)/&
+     & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2  
+    ZCOND1 (JL) = 0.0_JPRB
     ztarg5(jl)=ztarg55a(jl)
-    ZTARG(JL) = ZTARG(JL) - _TWO_*Z2S (JL)*&
-     &Z5ALCP(JL)/(ZTARG5(JL)-Z4ES(JL))**3
-    Z2S (JL) = _ZERO_
+    ZTARG(JL) = ZTARG(JL) - 2.0_JPRB*Z2S (JL)*&
+     & Z5ALCP(JL)/(ZTARG5(JL)-Z4ES(JL))**3  
+    Z2S (JL) = 0.0_JPRB
     zqsat5(jl)=zqsat55c(jl)
     ZCOR (JL) = ZCOR (JL) + ZQSAT (JL)*ZQSAT5(JL)
     ZQSAT (JL) = ZQSAT (JL)*ZCOR5(JL)
-    ZQSAT(JL) = ZQSAT(JL) + ZCOR(JL)*RETV/(_ONE_-RETV*ZQSAT5(JL))**2
-    ZCOR(JL) = _ZERO_
+    ZQSAT(JL) = ZQSAT(JL) + ZCOR(JL)*RETV/(1.0_JPRB-RETV*ZQSAT5(JL))**2
+    ZCOR(JL) = 0.0_JPRB
     IF (lltest1(jl)) THEN
-      ZQSAT (JL)=_ZERO_
+      ZQSAT (JL)=0.0_JPRB
     ENDIF
     ZFOEEW (JL) = ZFOEEW (JL) + ZQSAT (JL)*ZQP5(JL)
     zfoeew5(jl)=zfoeew55a(jl)
     ZQP (JL) = ZQP (JL) + ZQSAT (JL)*ZFOEEW5(JL)
-    ZQSAT (JL) = _ZERO_
+    ZQSAT (JL) = 0.0_JPRB
     ZTARG(JL) = ZTARG(JL) + ZFOEEW (JL)*R2ES*&
-     &Z3ES(JL)*(RTT-Z4ES(JL))*&
-     &EXP(Z3ES(JL)*(ZTARG5(JL)-RTT)/&
-     &(ZTARG5(JL)-Z4ES(JL)))/          &
-     &(ZTARG5(JL)-Z4ES(JL))**2
-    ZFOEEW (JL) = _ZERO_
+     & Z3ES(JL)*(RTT-Z4ES(JL))*&
+     & EXP(Z3ES(JL)*(ZTARG5(JL)-RTT)/&
+     & (ZTARG5(JL)-Z4ES(JL)))/          &
+     & (ZTARG5(JL)-Z4ES(JL))**2  
+    ZFOEEW (JL) = 0.0_JPRB
     PT (JL,KK) = PT (JL,KK) + ZTARG (JL)
-    ZTARG (JL) = _ZERO_
+    ZTARG (JL) = 0.0_JPRB
   ENDDO
 
 !DIR$    IVDEP
@@ -599,45 +588,45 @@ IF(KCALL == 0) THEN
     zcor5(jl)=zcor55b(jl)
     z2s5(jl)=z2s55b(jl)
     PQ (JL,KK) = PQ (JL,KK) + ZCOND1 (JL)/&
-     &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))
+     & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))  
     ZQSAT (JL) = ZQSAT (JL) - ZCOND1 (JL)/&
-     &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))
+     & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))  
     ZQSAT (JL) = ZQSAT (JL) - ZCOND1 (JL)*&
-     &(zq55b(jl)-ZQSAT5(JL))*ZCOR5(JL)*Z2S5(JL)/&
-     &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2
+     & (zq55b(jl)-ZQSAT5(JL))*ZCOR5(JL)*Z2S5(JL)/&
+     & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2  
     ZCOR (JL) = ZCOR (JL) - ZCOND1 (JL)*&
-     &(zq55b(jl)-ZQSAT5(JL))*ZQSAT5(JL)*Z2S5(JL)/&
-     &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2
+     & (zq55b(jl)-ZQSAT5(JL))*ZQSAT5(JL)*Z2S5(JL)/&
+     & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2  
     Z2S (JL) = Z2S (JL) - ZCOND1 (JL)*&
-     &(zq55b(jl)-ZQSAT5(JL))*ZQSAT5(JL)*ZCOR5(JL)/&
-     &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2
-    ZCOND1 (JL) = _ZERO_
+     & (zq55b(jl)-ZQSAT5(JL))*ZQSAT5(JL)*ZCOR5(JL)/&
+     & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2  
+    ZCOND1 (JL) = 0.0_JPRB
     ztarg5(jl)=ztarg55b(jl)
-    ZTARG(JL) = ZTARG(JL) - _TWO_*Z2S (JL)*&
-     &Z5ALCP(JL)/(ZTARG5(JL)-Z4ES(JL))**3
-    Z2S (JL) = _ZERO_
+    ZTARG(JL) = ZTARG(JL) - 2.0_JPRB*Z2S (JL)*&
+     & Z5ALCP(JL)/(ZTARG5(JL)-Z4ES(JL))**3  
+    Z2S (JL) = 0.0_JPRB
     zqsat5(jl)=zqsat55d(jl)
     ZCOR (JL) = ZCOR (JL) + ZQSAT (JL)*ZQSAT5(JL)
     ZQSAT (JL) = ZQSAT (JL)*ZCOR5(JL)
-    ZQSAT(JL) = ZQSAT(JL) + ZCOR(JL)*RETV/(_ONE_-RETV*ZQSAT5(JL))**2
-    ZCOR(JL) = _ZERO_
+    ZQSAT(JL) = ZQSAT(JL) + ZCOR(JL)*RETV/(1.0_JPRB-RETV*ZQSAT5(JL))**2
+    ZCOR(JL) = 0.0_JPRB
     IF (lltest2(jl)) THEN
-      ZQSAT (JL)=_ZERO_
+      ZQSAT (JL)=0.0_JPRB
     ENDIF
     ZFOEEW (JL) = ZFOEEW (JL) + ZQSAT (JL)*ZQP5(JL)
     zfoeew5(jl)=zfoeew55b(jl)
     ZQP (JL) = ZQP (JL) + ZQSAT (JL)*ZFOEEW5(JL)
-    ZQSAT (JL) = _ZERO_
+    ZQSAT (JL) = 0.0_JPRB
     ZTARG(JL) = ZTARG(JL) + ZFOEEW (JL)*R2ES*&
-     &Z3ES(JL)*(RTT-Z4ES(JL))*&
-     &EXP(Z3ES(JL)*(ZTARG5(JL)-RTT)/&
-     &(ZTARG5(JL)-Z4ES(JL)))/          &
-     &(ZTARG5(JL)-Z4ES(JL))**2
-    ZFOEEW (JL) = _ZERO_
+     & Z3ES(JL)*(RTT-Z4ES(JL))*&
+     & EXP(Z3ES(JL)*(ZTARG5(JL)-RTT)/&
+     & (ZTARG5(JL)-Z4ES(JL)))/          &
+     & (ZTARG5(JL)-Z4ES(JL))**2  
+    ZFOEEW (JL) = 0.0_JPRB
     PT (JL,KK) = PT (JL,KK) + ZTARG (JL)
-    ZTARG (JL) = _ZERO_
+    ZTARG (JL) = 0.0_JPRB
     PSP(JL) = PSP(JL) - ZQP(JL)/PSP5(JL)**2
-    ZQP(JL) = _ZERO_
+    ZQP(JL) = 0.0_JPRB
   ENDDO
 ENDIF
 
@@ -655,43 +644,43 @@ IF(KCALL == 2) THEN
       zcor5(jl)=zcor55a(jl)
       z2s5(jl)=z2s55a(jl)
       PQ (JL,KK) = PQ (JL,KK) + ZCOND1 (JL)/&
-       &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))
+       & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))  
       ZQSAT (JL) = ZQSAT (JL) - ZCOND1 (JL)/&
-       &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))
+       & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))  
       ZQSAT (JL) = ZQSAT (JL) - ZCOND1 (JL)*&
-       &(zq55a(jl)-ZQSAT5(JL))*ZCOR5(JL)*Z2S5(JL)/&
-       &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2
+       & (zq55a(jl)-ZQSAT5(JL))*ZCOR5(JL)*Z2S5(JL)/&
+       & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2  
       ZCOR (JL) = ZCOR (JL) - ZCOND1 (JL)*&
-       &(zq55a(jl)-ZQSAT5(JL))*ZQSAT5(JL)*Z2S5(JL)/&
-       &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2
+       & (zq55a(jl)-ZQSAT5(JL))*ZQSAT5(JL)*Z2S5(JL)/&
+       & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2  
       Z2S (JL) = Z2S (JL) - ZCOND1 (JL)*&
-       &(zq55a(jl)-ZQSAT5(JL))*ZQSAT5(JL)*ZCOR5(JL)/&
-       &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2
-      ZCOND1 (JL) = _ZERO_
+       & (zq55a(jl)-ZQSAT5(JL))*ZQSAT5(JL)*ZCOR5(JL)/&
+       & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2  
+      ZCOND1 (JL) = 0.0_JPRB
       ztarg5(jl)=ztarg55a(jl)
-      ZTARG(JL) = ZTARG(JL) - _TWO_*Z2S (JL)*&
-       &Z5ALCP(JL)/(ZTARG5(JL)-Z4ES(JL))**3
-      Z2S (JL) = _ZERO_
+      ZTARG(JL) = ZTARG(JL) - 2.0_JPRB*Z2S (JL)*&
+       & Z5ALCP(JL)/(ZTARG5(JL)-Z4ES(JL))**3  
+      Z2S (JL) = 0.0_JPRB
       zqsat5(jl)=zqsat55c(jl)
       ZCOR (JL) = ZCOR (JL) + ZQSAT (JL)*ZQSAT5(JL)
       ZQSAT (JL) = ZQSAT (JL)*ZCOR5(JL)
-      ZQSAT(JL) = ZQSAT(JL) + ZCOR(JL)*RETV/(_ONE_-RETV*ZQSAT5(JL))**2
-      ZCOR(JL) = _ZERO_
+      ZQSAT(JL) = ZQSAT(JL) + ZCOR(JL)*RETV/(1.0_JPRB-RETV*ZQSAT5(JL))**2
+      ZCOR(JL) = 0.0_JPRB
       IF (lltest1(jl)) THEN
-        ZQSAT (JL)=_ZERO_
+        ZQSAT (JL)=0.0_JPRB
       ENDIF
       ZFOEEW (JL) = ZFOEEW (JL) + ZQSAT (JL)*ZQP5(JL)
       zfoeew5(jl)=zfoeew55a(jl)
       ZQP (JL) = ZQP (JL) + ZQSAT (JL)*ZFOEEW5(JL)
-      ZQSAT (JL) = _ZERO_
+      ZQSAT (JL) = 0.0_JPRB
       ZTARG(JL) = ZTARG(JL) + ZFOEEW (JL)*R2ES*&
-       &Z3ES(JL)*(RTT-Z4ES(JL))*&
-       &EXP(Z3ES(JL)*(ZTARG5(JL)-RTT)/&
-       &(ZTARG5(JL)-Z4ES(JL)))/          &
-       &(ZTARG5(JL)-Z4ES(JL))**2
-      ZFOEEW (JL) = _ZERO_
+       & Z3ES(JL)*(RTT-Z4ES(JL))*&
+       & EXP(Z3ES(JL)*(ZTARG5(JL)-RTT)/&
+       & (ZTARG5(JL)-Z4ES(JL)))/          &
+       & (ZTARG5(JL)-Z4ES(JL))**2  
+      ZFOEEW (JL) = 0.0_JPRB
       PT (JL,KK) = PT (JL,KK) + ZTARG (JL)
-      ZTARG (JL) = _ZERO_
+      ZTARG (JL) = 0.0_JPRB
     ENDIF
   ENDDO
 !DIR$    IVDEP
@@ -704,50 +693,50 @@ IF(KCALL == 2) THEN
       zcor5(jl)=zcor55b(jl)
       z2s5(jl)=z2s55b(jl)
       IF (lltest4(jl)) THEN
-        ZCOND (JL)=_ZERO_
+        ZCOND (JL)=0.0_JPRB
       ENDIF
       PQ (JL,KK) = PQ (JL,KK) + ZCOND (JL)/&
-       &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))
+       & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))  
       ZQSAT (JL) = ZQSAT (JL) - ZCOND (JL)/&
-       &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))
+       & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))  
       ZQSAT (JL) = ZQSAT (JL) - ZCOND (JL)*&
-       &(zq55b(jl)-ZQSAT5(JL))*ZCOR5(JL)*Z2S5(JL)/&
-       &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2
+       & (zq55b(jl)-ZQSAT5(JL))*ZCOR5(JL)*Z2S5(JL)/&
+       & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2  
       ZCOR (JL) = ZCOR (JL) - ZCOND (JL)*&
-       &(zq55b(jl)-ZQSAT5(JL))*ZQSAT5(JL)*Z2S5(JL)/&
-       &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2
+       & (zq55b(jl)-ZQSAT5(JL))*ZQSAT5(JL)*Z2S5(JL)/&
+       & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2  
       Z2S (JL) = Z2S (JL) - ZCOND (JL)*&
-       &(zq55b(jl)-ZQSAT5(JL))*ZQSAT5(JL)*ZCOR5(JL)/&
-       &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2
-      ZCOND (JL) = _ZERO_
+       & (zq55b(jl)-ZQSAT5(JL))*ZQSAT5(JL)*ZCOR5(JL)/&
+       & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2  
+      ZCOND (JL) = 0.0_JPRB
       ztarg5(jl)=ztarg55b(jl)
-      ZTARG(JL) = ZTARG(JL) - _TWO_*Z2S (JL)*&
-       &Z5ALCP(JL)/(ZTARG5(JL)-Z4ES(JL))**3
-      Z2S (JL) = _ZERO_
+      ZTARG(JL) = ZTARG(JL) - 2.0_JPRB*Z2S (JL)*&
+       & Z5ALCP(JL)/(ZTARG5(JL)-Z4ES(JL))**3  
+      Z2S (JL) = 0.0_JPRB
       zqsat5(jl)=zqsat55d(jl)
       ZCOR (JL) = ZCOR (JL) + ZQSAT (JL)*ZQSAT5(JL)
       ZQSAT (JL) = ZQSAT (JL)*ZCOR5(JL)
-      ZQSAT(JL) = ZQSAT(JL) + ZCOR(JL)*RETV/(_ONE_-RETV*ZQSAT5(JL))**2
-      ZCOR(JL) = _ZERO_
+      ZQSAT(JL) = ZQSAT(JL) + ZCOR(JL)*RETV/(1.0_JPRB-RETV*ZQSAT5(JL))**2
+      ZCOR(JL) = 0.0_JPRB
       IF (lltest2(jl)) THEN
-        ZQSAT (JL)=_ZERO_
+        ZQSAT (JL)=0.0_JPRB
       ENDIF
       ZFOEEW (JL) = ZFOEEW (JL) + ZQSAT (JL)*ZQP5(JL)
       zfoeew5(jl)=zfoeew55b(jl)
       ZQP (JL) = ZQP (JL) + ZQSAT (JL)*ZFOEEW5(JL)
-      ZQSAT (JL) = _ZERO_
+      ZQSAT (JL) = 0.0_JPRB
       ZTARG(JL) = ZTARG(JL) + ZFOEEW (JL)*R2ES*&
-       &Z3ES(JL)*(RTT-Z4ES(JL))*&
-       &EXP(Z3ES(JL)*(ZTARG5(JL)-RTT)/&
-       &(ZTARG5(JL)-Z4ES(JL)))/          &
-       &(ZTARG5(JL)-Z4ES(JL))**2
-      ZFOEEW (JL) = _ZERO_
+       & Z3ES(JL)*(RTT-Z4ES(JL))*&
+       & EXP(Z3ES(JL)*(ZTARG5(JL)-RTT)/&
+       & (ZTARG5(JL)-Z4ES(JL)))/          &
+       & (ZTARG5(JL)-Z4ES(JL))**2  
+      ZFOEEW (JL) = 0.0_JPRB
       PT (JL,KK) = PT (JL,KK) + ZTARG (JL)
-      ZTARG (JL) = _ZERO_
+      ZTARG (JL) = 0.0_JPRB
       PSP(JL) = PSP(JL) - ZQP(JL)/PSP5(JL)**2
-      ZQP(JL) = _ZERO_
+      ZQP(JL) = 0.0_JPRB
     ELSE
-      ZCOND (JL)=_ZERO_
+      ZCOND (JL)=0.0_JPRB
     ENDIF
   ENDDO
   331 CONTINUE
@@ -767,43 +756,43 @@ IF (KCALL == 1 ) THEN
       zcor5(jl)=zcor55a(jl)
       z2s5(jl)=z2s55a(jl)
       PQ (JL,KK) = PQ (JL,KK) + ZCOND1 (JL)/&
-       &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))
+       & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))  
       ZQSAT (JL) = ZQSAT (JL) - ZCOND1 (JL)/&
-       &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))
+       & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))  
       ZQSAT (JL) = ZQSAT (JL) - ZCOND1 (JL)*&
-       &(zq55a(jl)-ZQSAT5(JL))*ZCOR5(JL)*Z2S5(JL)/&
-       &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2
+       & (zq55a(jl)-ZQSAT5(JL))*ZCOR5(JL)*Z2S5(JL)/&
+       & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2  
       ZCOR (JL) = ZCOR (JL) - ZCOND1 (JL)*&
-       &(zq55a(jl)-ZQSAT5(JL))*ZQSAT5(JL)*Z2S5(JL)/&
-       &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2
+       & (zq55a(jl)-ZQSAT5(JL))*ZQSAT5(JL)*Z2S5(JL)/&
+       & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2  
       Z2S (JL) = Z2S (JL) - ZCOND1 (JL)*&
-       &(zq55a(jl)-ZQSAT5(JL))*ZQSAT5(JL)*ZCOR5(JL)/&
-       &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2
-      ZCOND1 (JL) = _ZERO_
+       & (zq55a(jl)-ZQSAT5(JL))*ZQSAT5(JL)*ZCOR5(JL)/&
+       & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2  
+      ZCOND1 (JL) = 0.0_JPRB
       ztarg5(jl)=ztarg55a(jl)
-      ZTARG(JL) = ZTARG(JL) - _TWO_*Z2S (JL)*&
-       &Z5ALCP(JL)/(ZTARG5(JL)-Z4ES(JL))**3
-      Z2S (JL) = _ZERO_
+      ZTARG(JL) = ZTARG(JL) - 2.0_JPRB*Z2S (JL)*&
+       & Z5ALCP(JL)/(ZTARG5(JL)-Z4ES(JL))**3  
+      Z2S (JL) = 0.0_JPRB
       zqsat5(jl)=zqsat55c(jl)
       ZCOR (JL) = ZCOR (JL) + ZQSAT (JL)*ZQSAT5(JL)
       ZQSAT (JL) = ZQSAT (JL)*ZCOR5(JL)
-      ZQSAT(JL) = ZQSAT(JL) + ZCOR(JL)*RETV/(_ONE_-RETV*ZQSAT5(JL))**2
-      ZCOR(JL) = _ZERO_
+      ZQSAT(JL) = ZQSAT(JL) + ZCOR(JL)*RETV/(1.0_JPRB-RETV*ZQSAT5(JL))**2
+      ZCOR(JL) = 0.0_JPRB
       IF (lltest1(jl)) THEN
-        ZQSAT (JL)=_ZERO_
+        ZQSAT (JL)=0.0_JPRB
       ENDIF
       ZFOEEW (JL) = ZFOEEW (JL) + ZQSAT (JL)*ZQP5(JL)
       zfoeew5(jl)=zfoeew55a(jl)
       ZQP (JL) = ZQP (JL) + ZQSAT (JL)*ZFOEEW5(JL)
-      ZQSAT (JL) = _ZERO_
+      ZQSAT (JL) = 0.0_JPRB
       ZTARG(JL) = ZTARG(JL) + ZFOEEW (JL)*R2ES*&
-       &Z3ES(JL)*(RTT-Z4ES(JL))*&
-       &EXP(Z3ES(JL)*(ZTARG5(JL)-RTT)/&
-       &(ZTARG5(JL)-Z4ES(JL)))/          &
-       &(ZTARG5(JL)-Z4ES(JL))**2
-      ZFOEEW (JL) = _ZERO_
+       & Z3ES(JL)*(RTT-Z4ES(JL))*&
+       & EXP(Z3ES(JL)*(ZTARG5(JL)-RTT)/&
+       & (ZTARG5(JL)-Z4ES(JL)))/          &
+       & (ZTARG5(JL)-Z4ES(JL))**2  
+      ZFOEEW (JL) = 0.0_JPRB
       PT (JL,KK) = PT (JL,KK) + ZTARG (JL)
-      ZTARG (JL) = _ZERO_
+      ZTARG (JL) = 0.0_JPRB
     ENDIF
   ENDDO
 
@@ -819,54 +808,54 @@ IF (KCALL == 1 ) THEN
       zcor5(jl)=zcor55b(jl)
       z2s5(jl)=z2s55b(jl)
       IF (lltest4(jl)) THEN
-        ZCOND (JL)=_ZERO_
+        ZCOND (JL)=0.0_JPRB
       ENDIF
       PQ (JL,KK) = PQ (JL,KK) + ZCOND (JL)/&
-       &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))
+       & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))  
       ZQSAT (JL) = ZQSAT (JL) - ZCOND (JL)/&
-       &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))
+       & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))  
       ZQSAT (JL) = ZQSAT (JL) - ZCOND (JL)*&
-       &(zq55b(jl)-ZQSAT5(JL))*ZCOR5(JL)*Z2S5(JL)/&
-       &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2
+       & (zq55b(jl)-ZQSAT5(JL))*ZCOR5(JL)*Z2S5(JL)/&
+       & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2  
       ZCOR (JL) = ZCOR (JL) - ZCOND (JL)*&
-       &(zq55b(jl)-ZQSAT5(JL))*ZQSAT5(JL)*Z2S5(JL)/&
-       &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2
+       & (zq55b(jl)-ZQSAT5(JL))*ZQSAT5(JL)*Z2S5(JL)/&
+       & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2  
       Z2S (JL) = Z2S (JL) - ZCOND (JL)*&
-       &(zq55b(jl)-ZQSAT5(JL))*ZQSAT5(JL)*ZCOR5(JL)/&
-       &(_ONE_+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2
-      ZCOND (JL) = _ZERO_
+       & (zq55b(jl)-ZQSAT5(JL))*ZQSAT5(JL)*ZCOR5(JL)/&
+       & (1.0_JPRB+ZQSAT5(JL)*ZCOR5(JL)*Z2S5(JL))**2  
+      ZCOND (JL) = 0.0_JPRB
       ztarg5(jl)=ztarg55b(jl)
-      ZTARG(JL) = ZTARG(JL) - _TWO_*Z2S (JL)*&
-       &Z5ALCP(JL)/(ZTARG5(JL)-Z4ES(JL))**3
-      Z2S (JL) = _ZERO_
+      ZTARG(JL) = ZTARG(JL) - 2.0_JPRB*Z2S (JL)*&
+       & Z5ALCP(JL)/(ZTARG5(JL)-Z4ES(JL))**3  
+      Z2S (JL) = 0.0_JPRB
       zqsat5(jl)=zqsat55d(jl)
       ZCOR (JL) = ZCOR (JL) + ZQSAT (JL)*ZQSAT5(JL)
       ZQSAT (JL) = ZQSAT (JL)*ZCOR5(JL)
-      ZQSAT(JL) = ZQSAT(JL) + ZCOR(JL)*RETV/(_ONE_-RETV*ZQSAT5(JL))**2
-      ZCOR(JL) = _ZERO_
+      ZQSAT(JL) = ZQSAT(JL) + ZCOR(JL)*RETV/(1.0_JPRB-RETV*ZQSAT5(JL))**2
+      ZCOR(JL) = 0.0_JPRB
       IF (lltest2(jl)) THEN
-        ZQSAT (JL)=_ZERO_
+        ZQSAT (JL)=0.0_JPRB
       ENDIF
       ZFOEEW (JL) = ZFOEEW (JL) + ZQSAT (JL)*ZQP5(JL)
       zfoeew5(jl)=zfoeew55b(jl)
       ZQP (JL) = ZQP (JL) + ZQSAT (JL)*ZFOEEW5(JL)
-      ZQSAT (JL) = _ZERO_
+      ZQSAT (JL) = 0.0_JPRB
       ZTARG(JL) = ZTARG(JL) + ZFOEEW (JL)*R2ES*&
-       &Z3ES(JL)*(RTT-Z4ES(JL))*&
-       &EXP(Z3ES(JL)*(ZTARG5(JL)-RTT)/&
-       &(ZTARG5(JL)-Z4ES(JL)))/          &
-       &(ZTARG5(JL)-Z4ES(JL))**2
-      ZFOEEW (JL) = _ZERO_
+       & Z3ES(JL)*(RTT-Z4ES(JL))*&
+       & EXP(Z3ES(JL)*(ZTARG5(JL)-RTT)/&
+       & (ZTARG5(JL)-Z4ES(JL)))/          &
+       & (ZTARG5(JL)-Z4ES(JL))**2  
+      ZFOEEW (JL) = 0.0_JPRB
       PT (JL,KK) = PT (JL,KK) + ZTARG (JL)
-      ZTARG (JL) = _ZERO_
+      ZTARG (JL) = 0.0_JPRB
       PSP(JL) = PSP(JL) - ZQP(JL)/PSP5(JL)**2
-      ZQP(JL) = _ZERO_
+      ZQP(JL) = 0.0_JPRB
     ELSE
-      ZCOND (JL)=_ZERO_
+      ZCOND (JL)=0.0_JPRB
     ENDIF
   ENDDO
 
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CUADJTQSAD',1,ZHOOK_HANDLE)
 END SUBROUTINE CUADJTQSAD

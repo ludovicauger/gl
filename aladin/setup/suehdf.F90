@@ -6,15 +6,12 @@ SUBROUTINE SUEHDF
 !     Purpose.
 !     --------
 
-
-
 !**   Interface.
 !     ----------
 !        *CALL* *SUEHDF
 
 !        Explicit arguments :
 !        --------------------
-
 
 !        Implicit arguments :
 !        --------------------
@@ -51,39 +48,41 @@ SUBROUTINE SUEHDF
 !        R. El Khatib : 01-08-07 Pruning options
 !        F. Vana      : 03-08-25 new vertical profile of diffusion
 !        G. Radnoti    : 03-09-23 GFL introduction
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NMSMAX   ,NSMAX    ,NUMP
 USE YOMDYNA  , ONLY : LSLHD
 USE YOMDYN   , ONLY : REXPDH   ,HDIRVOR  ,HDIRDIV  ,HDIRT    ,&
-            &HDIRQ    ,HDIRO3   ,HDIRPD   ,HDIRVD   ,HDIRSP   ,&
-            &FRANDH   ,SLEVDH   ,&
-            &HHDDIV   ,HHDVOR   ,HHDT     ,HHDQ     ,HHDO3    ,&
-            &HHDPD    ,HHDVD    ,REXPDHT  ,VPSHDOT
+ & HDIRQ    ,HDIRO3   ,HDIRPD   ,HDIRVD   ,HDIRSP   ,&
+ & FRANDH   ,SLEVDH   ,&
+ & HHDDIV   ,HHDVOR   ,HHDT     ,HHDQ     ,HHDO3    ,&
+ & HHDPD    ,HHDVD    ,REXPDHT  ,VPSHDOT  
 USE YEMDYN   , ONLY : RDIVORE  ,RDIDIVE  ,RDITE    , RDIEGFL    ,&
-            &RDIPDE   ,RDIVDE   ,RDISPE
+ & RDIPDE   ,RDIVDE   ,RDISPE  
 USE YOMLAP   , ONLY : MYMS
 USE YEMLAP   , ONLY : NCPLM    ,NPME
 USE YOMCT0   , ONLY : LNHDYN
 USE YOMGEM   , ONLY : VP00
 USE YOMSTA   , ONLY : STPRE
 USE YOMLUN   , ONLY : NULOUT
-USE YOM_YGFL , ONLY : YGFL     ,YQ       ,YO3
+USE YOM_YGFL , ONLY :      YQ       ,YO3
 
 IMPLICIT NONE
 
 !     ------------------------------------------------------------------
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: IM, IN, JLEV, JMLOC, JN
+INTEGER(KIND=JPIM) :: IM, IN, JLEV, JMLOC, JN
 
-! * LOCAL REAL SCALARS:
-REAL_B :: ZEPS, ZP1DH, ZP1DHCR, ZPKDH, ZPRESCR, &
-         &ZREXPDH, ZHHDDIV, ZHHDVOR, ZHHDT, ZHHDQ, &
-         &ZHHDO3, ZHHDPD, ZHHDVD, ZMIXA
+REAL(KIND=JPRB) :: ZEPS, ZP1DH, ZP1DHCR, ZPKDH, ZPRESCR, &
+ & ZREXPDH, ZHHDDIV, ZHHDVOR, ZHHDT, ZHHDQ, &
+ & ZHHDO3, ZHHDPD, ZHHDVD, ZMIXA  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -95,57 +94,58 @@ REAL_B :: ZEPS, ZP1DH, ZP1DHCR, ZPKDH, ZPRESCR, &
 !*       1.    INITIALIZE HORIZONTAL DIFFUSION.
 !              --------------------------------
 
-IF(ALLOCATED(RDIEGFL)) RDIEGFL(:,:,:) = _ZERO_
+IF (LHOOK) CALL DR_HOOK('SUEHDF',0,ZHOOK_HANDLE)
+IF(ALLOCATED(RDIEGFL)) RDIEGFL(:,:,:) = 0.0_JPRB
 
 IF(NFLEVG == 1) THEN
 
 !ocl noeval, nopreex
   DO JMLOC=1,NUMP
     IM=MYMS(JMLOC)
-#ifdef SX4
+    #ifdef SX4
 !cdir NOVECTOR
-#endif
+    #endif
     DO JN  =0,NCPLM(IM)-1
       IN=NPME(IM)+JN
-      IF (HDIRVOR > _ONE_) THEN
+      IF (HDIRVOR > 1.0_JPRB) THEN
         RDIVORE(1,IN)=BDISPE(IM,JN)/HDIRVOR
       ELSE
-        RDIVORE(1,IN)=_ZERO_
+        RDIVORE(1,IN)=0.0_JPRB
       ENDIF
-      IF (HDIRDIV > _ONE_) THEN
+      IF (HDIRDIV > 1.0_JPRB) THEN
         RDIDIVE(1,IN)=BDISPE(IM,JN)/HDIRDIV
       ELSE
-        RDIDIVE(1,IN)=_ZERO_
+        RDIDIVE(1,IN)=0.0_JPRB
       ENDIF
-      IF (HDIRT > _ONE_) THEN
+      IF (HDIRT > 1.0_JPRB) THEN
         RDITE  (1,IN)=BDISPE(IM,JN)/HDIRT
       ELSE
-        RDITE  (1,IN)=_ZERO_
+        RDITE  (1,IN)=0.0_JPRB
       ENDIF
       IF (YQ%LSP) THEN
-        IF(HDIRQ  > _ONE_) THEN
+        IF(HDIRQ  > 1.0_JPRB) THEN
           RDIEGFL (1,IN,YQ%MPSP)=BDISPE(IM,JN)/HDIRQ
         ELSE
-          RDIEGFL (1,IN,YQ%MPSP)=_ZERO_
+          RDIEGFL (1,IN,YQ%MPSP)=0.0_JPRB
         ENDIF
       ENDIF
       IF (YO3%LSP) THEN
-        IF(HDIRO3 > _ONE_) THEN
+        IF(HDIRO3 > 1.0_JPRB) THEN
           RDIEGFL(1,IN,YO3%MPSP)=BDISPE(IM,JN)/HDIRO3
         ELSE
-          RDIEGFL(1,IN,YO3%MPSP)=_ZERO_
+          RDIEGFL(1,IN,YO3%MPSP)=0.0_JPRB
         ENDIF
       ENDIF
       IF(LNHDYN) THEN
-        IF (HDIRPD > _ONE_) THEN
+        IF (HDIRPD > 1.0_JPRB) THEN
           RDIPDE (1,IN)=BDISPE(IM,JN)/HDIRPD
         ELSE
-          RDIPDE (1,IN)=_ZERO_
+          RDIPDE (1,IN)=0.0_JPRB
         ENDIF
-        IF (HDIRVD > _ONE_) THEN
+        IF (HDIRVD > 1.0_JPRB) THEN
           RDIVDE (1,IN)=BDISPE(IM,JN)/HDIRVD
         ELSE
-          RDIVDE (1,IN)=_ZERO_
+          RDIVDE (1,IN)=0.0_JPRB
         ENDIF
       ENDIF
     ENDDO
@@ -155,44 +155,44 @@ ELSE
 
   ZEPS=1.E-6_JPRB
 
-  ZP1DH=MAX(_TWO_*ZEPS,SLEVDH*VP00)
-  ZPRESCR=_ZERO_
+  ZP1DH=MAX(2.0_JPRB*ZEPS,SLEVDH*VP00)
+  ZPRESCR=0.0_JPRB
   ZP1DHCR=MAX(ZEPS,ZPRESCR)
 
   DO JLEV=1,NFLEVG
 
     IF (LSLHD) THEN
       ZMIXA=PMIX(JLEV)
-      ZREXPDH =ZMIXA*REXPDH+(_ONE_-ZMIXA)*REXPDHT
-      ZHHDDIV =ZMIXA       +(_ONE_-ZMIXA)*HHDDIV
-      ZHHDVOR =ZMIXA       +(_ONE_-ZMIXA)*HHDVOR
-      ZHHDT   =ZMIXA       +(_ONE_-ZMIXA)*HHDT
-      ZHHDQ   =ZMIXA       +(_ONE_-ZMIXA)*HHDQ
-      ZHHDO3  =ZMIXA       +(_ONE_-ZMIXA)*HHDO3
+      ZREXPDH =ZMIXA*REXPDH+(1.0_JPRB-ZMIXA)*REXPDHT
+      ZHHDDIV =ZMIXA       +(1.0_JPRB-ZMIXA)*HHDDIV
+      ZHHDVOR =ZMIXA       +(1.0_JPRB-ZMIXA)*HHDVOR
+      ZHHDT   =ZMIXA       +(1.0_JPRB-ZMIXA)*HHDT
+      ZHHDQ   =ZMIXA       +(1.0_JPRB-ZMIXA)*HHDQ
+      ZHHDO3  =ZMIXA       +(1.0_JPRB-ZMIXA)*HHDO3
       IF(LNHDYN) THEN
-        ZHHDPD=ZMIXA       +(_ONE_-ZMIXA)*HHDPD
-        ZHHDVD=ZMIXA       +(_ONE_-ZMIXA)*HHDVD
+        ZHHDPD=ZMIXA       +(1.0_JPRB-ZMIXA)*HHDPD
+        ZHHDVD=ZMIXA       +(1.0_JPRB-ZMIXA)*HHDVD
       ENDIF
     ELSE
       ZREXPDH =REXPDH
-      ZHHDDIV =_ONE_
-      ZHHDVOR =_ONE_
-      ZHHDT   =_ONE_
-      ZHHDQ   =_ONE_
-      ZHHDO3  =_ONE_
+      ZHHDDIV =1.0_JPRB
+      ZHHDVOR =1.0_JPRB
+      ZHHDT   =1.0_JPRB
+      ZHHDQ   =1.0_JPRB
+      ZHHDO3  =1.0_JPRB
       IF(LNHDYN) THEN
-        ZHHDPD=_ONE_
-        ZHHDVD=_ONE_
+        ZHHDPD=1.0_JPRB
+        ZHHDVD=1.0_JPRB
       ENDIF
     ENDIF
 
     DO JMLOC=1,NUMP
       IM=MYMS(JMLOC)
-#ifdef SX4
+      #ifdef SX4
 !cdir NOVECTOR
-#else
+      #else
 !ocl noeval, nopreex
-#endif
+      #endif
       DO JN  =0,NCPLM(IM)-1
         IN=NPME(IM)+JN
 
@@ -201,45 +201,45 @@ ELSE
           !* Low layer (below SLEVDH) :
           ZPKDH=BDISPE(IM,JN)
 
-          IF (HDIRVOR > _ONE_) THEN
+          IF (HDIRVOR > 1.0_JPRB) THEN
             RDIVORE(JLEV,IN)=ZPKDH/HDIRVOR
           ELSE
-            RDIVORE(JLEV,IN)=_ZERO_
+            RDIVORE(JLEV,IN)=0.0_JPRB
           ENDIF
-          IF (HDIRDIV > _ONE_) THEN
+          IF (HDIRDIV > 1.0_JPRB) THEN
             RDIDIVE(JLEV,IN)=ZPKDH/HDIRDIV
           ELSE
-            RDIDIVE(JLEV,IN)=_ZERO_
+            RDIDIVE(JLEV,IN)=0.0_JPRB
           ENDIF
-          IF (HDIRT > _ONE_) THEN
+          IF (HDIRT > 1.0_JPRB) THEN
             RDITE  (JLEV,IN)=ZPKDH/HDIRT
           ELSE
-            RDITE  (JLEV,IN)=_ZERO_
+            RDITE  (JLEV,IN)=0.0_JPRB
           ENDIF
           IF (YQ%LSP) THEN
-            IF(HDIRQ  > _ONE_) THEN
+            IF(HDIRQ  > 1.0_JPRB) THEN
               RDIEGFL(JLEV,IN,YQ%MPSP)=ZPKDH/HDIRQ
             ELSE
-              RDIEGFL(JLEV,IN,YQ%MPSP)=_ZERO_
+              RDIEGFL(JLEV,IN,YQ%MPSP)=0.0_JPRB
             ENDIF
           ENDIF
           IF (YO3%LSP) THEN
-            IF(HDIRO3 > _ONE_) THEN
+            IF(HDIRO3 > 1.0_JPRB) THEN
               RDIEGFL(JLEV,IN,YO3%MPSP)=ZPKDH/HDIRO3
             ELSE
-              RDIEGFL(JLEV,IN,YO3%MPSP)=_ZERO_ 
+              RDIEGFL(JLEV,IN,YO3%MPSP)=0.0_JPRB 
             ENDIF
           ENDIF
           IF(LNHDYN) THEN
-            IF (HDIRPD > _ONE_) THEN
+            IF (HDIRPD > 1.0_JPRB) THEN
               RDIPDE (JLEV,IN)=ZPKDH/HDIRPD
             ELSE
-              RDIPDE (JLEV,IN)=_ZERO_
+              RDIPDE (JLEV,IN)=0.0_JPRB
             ENDIF
-            IF (HDIRVD > _ONE_) THEN
+            IF (HDIRVD > 1.0_JPRB) THEN
               RDIVDE (JLEV,IN)=ZPKDH/HDIRVD
             ELSE
-              RDIVDE (JLEV,IN)=_ZERO_
+              RDIVDE (JLEV,IN)=0.0_JPRB
             ENDIF
           ENDIF
 
@@ -249,49 +249,49 @@ ELSE
           IF(STPRE(JLEV) >= ZP1DHCR) THEN
             ZPKDH=BDISPE(IM,JN)*ZP1DH/STPRE(JLEV)
           ELSE
-            ZPKDH=BDISPE(IM,JN)*_HALF_*(VP00/ZP1DHCR+ZP1DHCR/VP00 &
-             &*(ZP1DH/STPRE(JLEV))*(ZP1DH/STPRE(JLEV)))
+            ZPKDH=BDISPE(IM,JN)*0.5_JPRB*(VP00/ZP1DHCR+ZP1DHCR/VP00 &
+             & *(ZP1DH/STPRE(JLEV))*(ZP1DH/STPRE(JLEV)))  
           ENDIF
 
-          IF (HDIRVOR > _ONE_) THEN
+          IF (HDIRVOR > 1.0_JPRB) THEN
             RDIVORE(JLEV,IN)=ZPKDH*ZHHDVOR/HDIRVOR
           ELSE
-            RDIVORE(JLEV,IN)=_ZERO_
+            RDIVORE(JLEV,IN)=0.0_JPRB
           ENDIF
-          IF (HDIRDIV > _ONE_) THEN
+          IF (HDIRDIV > 1.0_JPRB) THEN
             RDIDIVE(JLEV,IN)=ZPKDH*ZHHDDIV/HDIRDIV
           ELSE
-            RDIDIVE(JLEV,IN)=_ZERO_
+            RDIDIVE(JLEV,IN)=0.0_JPRB
           ENDIF
-          IF (HDIRT > _ONE_) THEN
+          IF (HDIRT > 1.0_JPRB) THEN
             RDITE  (JLEV,IN)=ZPKDH*ZHHDT/HDIRT
           ELSE
-            RDITE  (JLEV,IN)=_ZERO_
+            RDITE  (JLEV,IN)=0.0_JPRB
           ENDIF
           IF (YQ%LSP) THEN
-            IF(HDIRQ  > _ONE_) THEN
+            IF(HDIRQ  > 1.0_JPRB) THEN
               RDIEGFL(JLEV,IN,YQ%MPSP)=ZPKDH*ZHHDQ/HDIRQ
             ELSE
-              RDIEGFL(JLEV,IN,YQ%MPSP)=_ZERO_
+              RDIEGFL(JLEV,IN,YQ%MPSP)=0.0_JPRB
             ENDIF
           ENDIF
           IF (YO3%LSP) THEN
-            IF(HDIRO3 > _ONE_) THEN
+            IF(HDIRO3 > 1.0_JPRB) THEN
               RDIEGFL(JLEV,IN,YO3%MPSP)=ZPKDH*ZHHDO3/HDIRO3
             ELSE
-              RDIEGFL(JLEV,IN,YO3%MPSP)=_ZERO_ 
+              RDIEGFL(JLEV,IN,YO3%MPSP)=0.0_JPRB 
             ENDIF
           ENDIF
           IF(LNHDYN) THEN
-            IF (HDIRPD > _ONE_) THEN
+            IF (HDIRPD > 1.0_JPRB) THEN
               RDIPDE (JLEV,IN)=ZPKDH*ZHHDPD/HDIRPD
             ELSE
-              RDIPDE (JLEV,IN)=_ZERO_
+              RDIPDE (JLEV,IN)=0.0_JPRB
             ENDIF
-            IF (HDIRVD > _ONE_) THEN
+            IF (HDIRVD > 1.0_JPRB) THEN
               RDIVDE (JLEV,IN)=ZPKDH*ZHHDVD/HDIRVD
             ELSE
-              RDIVDE (JLEV,IN)=_ZERO_
+              RDIVDE (JLEV,IN)=0.0_JPRB
             ENDIF
           ENDIF
         ENDIF
@@ -300,33 +300,33 @@ ELSE
   ENDDO
 ENDIF
 
-IF (HDIRSP > _ONE_) THEN
+IF (HDIRSP > 1.0_JPRB) THEN
   WRITE(NULOUT,*) 'SUEHDF:    ****WARNING****               '
   WRITE(NULOUT,*) 'DIFFUSING SURFACE PRESSURE IS DANGEROUS -'
   WRITE(NULOUT,*) 'IT IS BETTER TO ABORT YOUR TRIAL: IF YOU '
   WRITE(NULOUT,*) 'REALLY WISH IT, MODIFY SUEHDF ON YOUR OWN'
   WRITE(NULOUT,*) 'RISK AND DO NOT COMPLAIN ABOUT RESULTS ! '
-  CALL ABOR1
+  CALL ABOR1('SUEHDF : SOMTHING WRONG WITH SURFACE PRESSURE DIFFUSION')
 ENDIF
 DO JMLOC=1,NUMP
   IM=MYMS(JMLOC)
-#ifdef SX4
+  #ifdef SX4
 !cdir NOVECTOR
-#else
+  #else
 !ocl noeval, nopreex
-#endif
+  #endif
   DO JN  =0,NCPLM(IM)-1
     IN=NPME(IM)+JN
-    IF (HDIRSP > _ONE_) THEN
+    IF (HDIRSP > 1.0_JPRB) THEN
       RDISPE (IN)     =BDISPE(IM,JN)/HDIRSP
     ELSE
-      RDISPE (IN)=_ZERO_
+      RDISPE (IN)=0.0_JPRB
     ENDIF
   ENDDO
 ENDDO
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUEHDF',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEHDF
 

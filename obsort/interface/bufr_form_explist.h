@@ -3,13 +3,13 @@ SUBROUTINE bufr_form_explist(log_io, &
     &BUFR_OUTPUT_CMPLIST,&
     &nobs_from_bufr)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in) :: log_io
-INTEGER_M, intent(in) :: num_cmplist, new_bufrnobs
-INTEGER_M, intent(in) :: &
+INTEGER(KIND=JPIM), intent(in) :: log_io
+INTEGER(KIND=JPIM), intent(in) :: num_cmplist, new_bufrnobs
+INTEGER(KIND=JPIM), intent(in) :: &
     &BUFR_OUTPUT_CMPLIST(num_cmplist, new_bufrnobs)
-INTEGER_M, intent(out):: nobs_from_bufr
+INTEGER(KIND=JPIM), intent(out):: nobs_from_bufr
 END SUBROUTINE bufr_form_explist

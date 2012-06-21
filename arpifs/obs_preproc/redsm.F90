@@ -41,8 +41,8 @@ SUBROUTINE REDSM(KLEN)
 
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCOCTP , ONLY : NSYNOP   ,NTEMP
@@ -54,25 +54,29 @@ USE ecsort   , ONLY : keysort
 
 IMPLICIT NONE
 
-REAL_B,allocatable :: ZGLMAS(:,:)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
+REAL(KIND=JPRB),allocatable :: ZGLMAS(:,:)
 
 !     DUMY INTEGER SCALARS
-INTEGER_M :: KLEN
+CHARACTER (LEN=5) ::  CLRFTYP,CLOBTYP
 
-CHARACTER (LEN=5) CLRFTYP,CLOBTYP
+INTEGER(KIND=JPIM) :: IAN, ICU, IEND, INSQ, IOBDAT, IOBETM, IOBTYP,&
+ & IRF, IRFDAT, IRFETM, IRFTYP, &
+ & ISTA, ISYNPO, ITEMPO, JOBS, IOBS, IREFPO,&
+ & JREF, JSEQ, ILEN, ICOUNT, IGLMAS, INGLMAS, INADA,&
+ & INSTA, INEND, IDIM, ICMONM  
+INTEGER(KIND=JPIM),DIMENSION(:), ALLOCATABLE :: JSTA(:), JEND(:)
+INTEGER(KIND=JPIM) :: IRSTA(4)
+INTEGER(KIND=JPIM) :: iret, isize, I_MKEY(2)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IAN, ICU, IEND, INSQ, IOBDAT, IOBETM, IOBTYP,&
-             &IRF, IRFDAT, IRFETM, IRFTYP, &
-             &ISTA, ISYNPO, ITEMPO, JOBS, IOBS, IREFPO,&
-             &JREF, JSEQ, ILEN, ICOUNT, IGLMAS, INGLMAS, INADA,&
-             &INSTA, INEND, IDIM, ICMONM
-INTEGER_M,DIMENSION(:), ALLOCATABLE :: JSTA(:), JEND(:)
-INTEGER_M :: IRSTA(4)
-INTEGER_M :: iret, isize, mkey(2)
+REAL(KIND=JPRB) :: Z_ST, ZIDOBS, ZIDREF, ZOBLAT, ZOBLON, ZRFLAT, ZRFLON
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL REAL SCALARS
-REAL_B :: ST, ZIDOBS, ZIDREF, ZOBLAT, ZOBLON, ZRFLAT, ZRFLON
+#include "abor1.intfb.h"
+#include "ngenada.intfb.h"
+#include "ngersta.intfb.h"
+#include "redts.intfb.h"
+#include "reftim.intfb.h"
 
 #include "fcobs.h"
 
@@ -83,6 +87,7 @@ REAL_B :: ST, ZIDOBS, ZIDREF, ZOBLAT, ZOBLON, ZRFLAT, ZRFLON
 !        0.       INFORM
 !                 ------
 
+IF (LHOOK) CALL DR_HOOK('REDSM',0,ZHOOK_HANDLE)
 IF(LSCDPR) WRITE(NULOUT,'(''     REDUNDANT SYNOP/TEMP MASS INFO '')')
 ILEN = KLEN
 !*
@@ -156,7 +161,7 @@ ALLOCATE(ZGLMAS(3,INGLMAS))
 IF(LSCDPR) THEN
   WRITE(NULOUT,9990) 'ZGLMAS   ',SIZE(ZGLMAS   ),SHAPE(ZGLMAS   )
 ENDIF
-ZGLMAS(:,:) = _ZERO_
+ZGLMAS(:,:) = 0.0_JPRB
 
 !*          2.5        FORMAT
 
@@ -214,10 +219,10 @@ ENDIF
 !        4.       SORT
 !                 ----
 
-mkey(1) = 2
-mkey(2) = 3
+I_MKEY(1) = 2
+I_MKEY(2) = 3
 isize = INGLMAS
-CALL KEYSORT(iret, ZGLMAS, isize,multikey=mkey, transposed=.TRUE.)
+CALL KEYSORT(iret, ZGLMAS, isize,multikey=I_MKEY, transposed=.TRUE.)
 
 !*
 !     ------------------------------------------------------------------
@@ -231,10 +236,9 @@ INSQ = 0
 ISTA = 1
 IEND = 1
 IOBS = ZGLMAS(1,1)
-ST = ROBHDR(IOBS,MDBSID)
+Z_ST = ROBHDR(IOBS,MDBSID)
 !*
 !           5.1   LOOP OVER THE GLOBAL TEMP/SYNOP ARRAY
-
 
 DO JOBS = 2, INEND
   IOBS = ZGLMAS(1,JOBS)
@@ -242,7 +246,7 @@ DO JOBS = 2, INEND
 !*          5.2   SEARCH FOR A SEQUENCE OF MORE THAN 2 SAME STATION IDS
 !                 AND COMPOSE THE INITIAL ENTRIES FOR DISTRIBUTION
 
-  IF(ROBHDR(IOBS,MDBSID) == ST) THEN
+  IF(ROBHDR(IOBS,MDBSID) == Z_ST) THEN
     IEND = JOBS
   ELSE
     IF(IEND > ISTA) THEN
@@ -250,7 +254,7 @@ DO JOBS = 2, INEND
       JSTA(INSQ) = ISTA
       JEND(INSQ) = IEND
     ENDIF
-    ST = ROBHDR(IOBS,MDBSID)
+    Z_ST = ROBHDR(IOBS,MDBSID)
     ISTA = JOBS
     IEND = JOBS
   ENDIF
@@ -343,11 +347,11 @@ SEQUENCE_LOOP: DO JSEQ = 1, INSQ
         CALL REFTIM(IOBDAT,IOBETM,ICU)
         CALL REFTIM(NANDAT,NANTIM,IAN)
         WRITE(NULOUT,'('' REDUNDANT(2) '',A5,''/'',A5,&
-         &'' AT '',2(F7.2,1X),&
-         &'' AN-TIME '',I8,1X,I6,'' REF: DT '',I4,&
-         &'' OBS: DT '',I4)')&
-         &CLRFTYP,CLOBTYP,ZOBLAT*RDEGREES,&
-         &ZOBLON*RDEGREES,NANDAT,NANTIM,(IRF-IAN),(ICU-IAN)
+         & '' AT '',2(F7.2,1X),&
+         & '' AN-TIME '',I8,1X,I6,'' REF: DT '',I4,&
+         & '' OBS: DT '',I4)')&
+         & CLRFTYP,CLOBTYP,ZOBLAT*RDEGREES,&
+         & ZOBLON*RDEGREES,NANDAT,NANTIM,(IRF-IAN),(ICU-IAN)  
       ENDIF
 
 !     ------------------------------------------------------------------
@@ -383,5 +387,5 @@ DEALLOCATE(ZGLMAS)
 !        10.      RETURN
 !                 ------
 10 CONTINUE
-RETURN
+IF (LHOOK) CALL DR_HOOK('REDSM',1,ZHOOK_HANDLE)
 END SUBROUTINE REDSM

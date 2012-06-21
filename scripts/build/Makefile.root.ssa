@@ -1,0 +1,18 @@
+CCPATHIFS     := $(CCRD)/ifs
+CCPATHSSA     := $(CCRD)/ssa
+CCPATHIFSAUX  := $(CCRD)/ifsaux
+CCPATHOBSPROC := $(CCRD)/obsproc
+CCPATHOBSORT  := $(CCRD)/obsort
+CCPATHODB     := $(CCRD)/odb
+
+VPATH         := $(CCPATHSSA)/module $(CCPATHSSA)/common $(CCPATHSSA)/interface \
+$(CCPATHSSA)/namelist $(CCPATHIFSAUX)/module $(CCPATHIFS)/module \
+$(CCPATHOBSPROC)/module $(CCPATHOBSORT)/interface $(CCPATHOBSORT)/common \
+$(CCPATHOBSPROC)/common $(CCPATHIFS)/common $(CCPATHIFS)/parameter \
+$(CCPATHIFSAUX)/include \
+$(CCPATHODB)/interface
+
+PRECOMVPATH = $(FMODROOT)/$(CYCLE)/ifsaux $(FMODROOT)/$(CYCLE)/ifs \
+$(FMODROOT)/$(CYCLE)/obsproc $(FMODROOT)/$(CYCLE)/obsort \
+$(FMODROOT)/$(CYCLE)/ssa
+

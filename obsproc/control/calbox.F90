@@ -32,7 +32,7 @@ SUBROUTINE CALBOX(PLAT,PLON,KBOX)
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMOCMA  , ONLY : NLATM
 USE YOMMDL   , ONLY : NLON     ,ALAT     ,WLONM    ,ELONM
@@ -42,18 +42,18 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KBOX
+INTEGER(KIND=JPIM) :: KBOX
 
 !     DUMMY REAL SCALARS
-REAL_B :: PLAT
-REAL_B :: PLON
+REAL(KIND=JPRB) :: PLAT
+REAL(KIND=JPRB) :: PLON
 
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IBOX, IROW, JSEAR
+INTEGER(KIND=JPIM) :: IBOX, IROW, JSEAR
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZDIST, ZLAT, ZLON, ZRESOL, ZSUM
+REAL(KIND=JPRB) :: ZDIST, ZLAT, ZLON, ZRESOL, ZSUM
 
 
 
@@ -73,7 +73,7 @@ ENDIF
 ZLAT=MIN(90._JPRB, MAX(-90._JPRB,PLAT))
 ZLON=MIN(180._JPRB, MAX(-180._JPRB,PLON))
 
-IF(ZLON < _ZERO_)     THEN
+IF(ZLON < 0.0_JPRB)     THEN
   ZLON=ZLON+360._JPRB
 ENDIF
 ZLON         =  ZLON + EPSMAC
@@ -81,14 +81,14 @@ ZLON         =  ZLON + EPSMAC
 !*          1.2   MODEL ROW
 
 ZDIST    =     ALAT  (1) - ZLAT
-ZSUM     =     _ZERO_
+ZSUM     =     0.0_JPRB
 DO JSEAR  =     1   ,   NLATM+1
   IROW     =    JSEAR
 !     ZRESOL   =    (ELONM (JSEAR) - WLONM (JSEAR)) /
 !    &              FLOAT(NLON  (JSEAR)-1)
   ZRESOL   =    (ELONM (JSEAR+1) - WLONM (JSEAR+1)) /&
    &REAL(NLON  (JSEAR+1)-1,JPRB)
-  IBOX     =    INT(ZLON  /ZRESOL *(_ONE_+EPSMAC) ) + 1
+  IBOX     =    INT(ZLON  /ZRESOL *(1.0_JPRB+EPSMAC) ) + 1
   ZSUM     =   ZSUM + (ALAT  (JSEAR)-ALAT  (JSEAR+1))
   IF(ZDIST  < ZSUM  )                               GO TO 130
 ENDDO

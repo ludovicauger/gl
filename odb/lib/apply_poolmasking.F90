@@ -1,62 +1,66 @@
 SUBROUTINE apply_poolmasking(khandle, kversion, &
-                             cdlabel, kvlabel, &
-                             ktslot, kobstype, kcodetype, ksensor, &
-                             ksubtype, kbufrtype, ksatinst)
+ & cdlabel, kvlabel, &
+ & ktslot, kobstype, kcodetype, ksensor, &
+ & ksubtype, kbufrtype, ksatinst) 
 
 !-- Please make sure that this routine is called under OpenMP CRITICAL-section
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE odb_module
 
 implicit none
 
-INTEGER_M, intent(in) :: khandle, kversion, kvlabel
+INTEGER(KIND=JPIM), intent(in) :: khandle, kversion, kvlabel
 character(len=*), intent(in) :: cdlabel
-INTEGER_M, intent(in) :: ktslot, kobstype, kcodetype, ksensor
-INTEGER_M, intent(in) :: ksubtype, kbufrtype, ksatinst
+INTEGER(KIND=JPIM), intent(in) :: ktslot, kobstype, kcodetype, ksensor
+INTEGER(KIND=JPIM), intent(in) :: ksubtype, kbufrtype, ksatinst
 
-INTEGER_M, parameter :: OFF = 0
-INTEGER_M :: oldvalue, rc, poolno, nrows, ncols, nra, onoff, npools
-INTEGER_M, allocatable :: pool_list(:,:)
-INTEGER_M :: j, j1, j2
-character(len=9), save :: cvar(7) = (/'$obstype ', & ! 1
-                                      '$codetype', & ! 2
-                                      '$sensor  ', & ! 3
-                                      '$tslot   ', & ! 4
-                                      '$subtype ', & ! 5
-                                      '$bufrtype', & ! 6
-                                      '$satinst '/)  ! 7
-REAL_B :: z(size(cvar))
-INTEGER_M, parameter :: min_version = 1
-INTEGER_M, parameter :: max_version = 3
+INTEGER(KIND=JPIM), parameter :: OFF = 0
+INTEGER(KIND=JPIM) :: oldvalue, rc, poolno, nrows, ncols, nra, onoff, npools
+INTEGER(KIND=JPIM), allocatable :: pool_list(:,:)
+INTEGER(KIND=JPIM) :: j, j1, j2
+character(len=9), save :: cvar(7) = (/'$obstype ',  &! 1
+ & '$codetype',  &! 2
+ & '$sensor  ',  &! 3
+ & '$tslot   ',  &! 4
+ & '$subtype ',  &! 5
+ & '$bufrtype',  &! 6
+ & '$satinst '/)  ! 7 
+REAL(KIND=JPRB) :: z(size(cvar))
+INTEGER(KIND=JPIM), parameter :: min_version = 1
+INTEGER(KIND=JPIM), parameter :: max_version = 3
 logical, save :: view_added(min_version:max_version)
 logical, save :: first_time = .TRUE.
-character(len=20) viewname
+character(len=20) ::  viewname
 
 ! Saved poolmask "image" (pimg) ; save NPMCACHE distinct calls in a circular buffer
 TYPE pimg_t 
-  SEQUENCE
-  logical   :: in_use
-  INTEGER_M :: handle, version
-  INTEGER_M :: tslot, obstype, codetype, sensor
-  INTEGER_M :: subtype, bufrtype, satinst
-  INTEGER_M :: nrows, ncols
-  INTEGER_M :: onoff
-  INTEGER_M, POINTER :: pool_list(:)
-  character(len=80) clabel
+SEQUENCE
+logical   :: in_use
+INTEGER(KIND=JPIM) :: handle, version
+INTEGER(KIND=JPIM) :: tslot, obstype, codetype, sensor
+INTEGER(KIND=JPIM) :: subtype, bufrtype, satinst
+INTEGER(KIND=JPIM) :: nrows, ncols
+INTEGER(KIND=JPIM) :: onoff
+INTEGER(KIND=JPIM), POINTER :: pool_list(:)
+character(len=80) ::  clabel
 END TYPE pimg_t
-INTEGER_M, parameter :: NPMCACHE_MIN = 10
-INTEGER_M, parameter :: NPMCACHE_DEFAULT = 100
-INTEGER_M, save      :: NPMCACHE = NPMCACHE_DEFAULT
-INTEGER_M, save      :: inext   = 1
-INTEGER_M, save      :: maxever = 0
+INTEGER(KIND=JPIM), parameter :: NPMCACHE_MIN = 10
+INTEGER(KIND=JPIM), parameter :: NPMCACHE_DEFAULT = 100
+INTEGER(KIND=JPIM), save      :: NPMCACHE = NPMCACHE_DEFAULT
+INTEGER(KIND=JPIM), save      :: inext   = 1
+INTEGER(KIND=JPIM), save      :: maxever = 0
 TYPE(pimg_t), allocatable, save :: pimg(:)
 logical, allocatable, save :: poolmask_table_exist(:) ! maxhandle from odbshared.F90
 logical, allocatable, save :: existence_tested(:) ! maxhandle from odbshared.F90
-INTEGER_M it, inumt
-INTEGER_M, external :: get_max_threads, get_thread_id
+INTEGER(KIND=JPIM) :: it, inumt
+INTEGER(KIND=JPIM), external :: get_max_threads, get_thread_id
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+IF (LHOOK) CALL DR_HOOK('APPLY_POOLMASKING',0,ZHOOK_HANDLE)
+if (khandle < 0 .OR. khandle > maxhandle .AND. LHOOK) CALL DR_HOOK('APPLY_POOLMASKING',1,ZHOOK_HANDLE)
 if (khandle < 0 .OR. khandle > maxhandle) return ! Security
 
 it = get_thread_id()
@@ -113,36 +117,40 @@ if (kversion ==  0) then
     enddo
   endif
 
+  IF (LHOOK) CALL DR_HOOK('APPLY_POOLMASKING',1,ZHOOK_HANDLE)
   return
 endif
 
 if (kversion < 0) then
 !-- Reset whatever was saved from the previous call
   CALL cODB_reset_poolmask(khandle, it)
+  IF (LHOOK) CALL DR_HOOK('APPLY_POOLMASKING',1,ZHOOK_HANDLE)
   return
 endif
 
+if (kversion < min_version .or. kversion > max_version .AND. LHOOK) CALL DR_HOOK('APPLY_POOLMASKING',1,ZHOOK_HANDLE)
 if (kversion < min_version .or. kversion > max_version) return
 
 !-- Check if we can re-use anything from the most recent call(s) ?
 
 do j=1,maxever
   if (pimg(j)%in_use .AND. &
-      pimg(j)%handle   == khandle   .AND. &
-      pimg(j)%version  == kversion  .AND. &
-      pimg(j)%tslot    == ktslot    .AND. &
-      pimg(j)%obstype  == kobstype  .AND. &
-      pimg(j)%codetype == kcodetype .AND. &
-      pimg(j)%sensor   == ksensor   .AND. &
-      pimg(j)%subtype  == ksubtype  .AND. &
-      pimg(j)%bufrtype == kbufrtype .AND. &
-      pimg(j)%satinst  == ksatinst  .AND. &
-      pimg(j)%nrows > 0 .AND. pimg(j)%ncols > 0 .AND. &
-      associated(pimg(j)%pool_list)) then
+     & pimg(j)%handle   == khandle   .AND. &
+     & pimg(j)%version  == kversion  .AND. &
+     & pimg(j)%tslot    == ktslot    .AND. &
+     & pimg(j)%obstype  == kobstype  .AND. &
+     & pimg(j)%codetype == kcodetype .AND. &
+     & pimg(j)%sensor   == ksensor   .AND. &
+     & pimg(j)%subtype  == ksubtype  .AND. &
+     & pimg(j)%bufrtype == kbufrtype .AND. &
+     & pimg(j)%satinst  == ksatinst  .AND. &
+     & pimg(j)%nrows > 0 .AND. pimg(j)%ncols > 0 .AND. &
+     & associated(pimg(j)%pool_list)) then 
 !!    pimg(j)%clabel = cdlabel
     write(pimg(j)%clabel,'(a,"-",i12)') trim(cdlabel), kvlabel
     CALL cODB_set_poolmask(khandle, pimg(j)%nrows, pimg(j)%pool_list(1), pimg(j)%onoff)
     CALL pm_debug_out()
+    IF (LHOOK) CALL DR_HOOK('APPLY_POOLMASKING',1,ZHOOK_HANDLE)
     return
   endif
 enddo
@@ -160,7 +168,7 @@ if (kversion == 1) then      ! (obstype,codetype,sensor) present
   z(3) = ksensor
   if (abs(ksensor  ) == abs(ODB_NMDI) .or. ksensor   == -1) j2 = 2
 
-else if (kversion == 2) then ! (obstype,codetype,sensor,tslot) present
+ELSEIF (kversion == 2) then ! (obstype,codetype,sensor,tslot) present
 
   j1 = 1
   j2 = 4
@@ -173,7 +181,7 @@ else if (kversion == 2) then ! (obstype,codetype,sensor,tslot) present
   z(4) = ktslot
   if (abs(ktslot   ) == abs(ODB_NMDI) .or. ktslot    == -1) j2 = 3
 
-else if (kversion == 3) then ! (subtype,bufrtype,satinst) present
+ELSEIF (kversion == 3) then ! (subtype,bufrtype,satinst) present
 
   j1 = 5
   j2 = 7
@@ -206,6 +214,7 @@ endif
 
 if (.NOT.poolmask_table_exist(khandle)) then
   CALL cODB_toggle_poolmask(khandle, oldvalue, rc)
+  IF (LHOOK) CALL DR_HOOK('APPLY_POOLMASKING',1,ZHOOK_HANDLE)
   return
 endif
 
@@ -220,7 +229,7 @@ endif
 
 !-- Select data : get poolmasks that satisfy SQL to be executed
 rc = ODB_select(khandle, viewname, nrows, ncols, nra=nra, poolno=poolno, &
-                setvars=cvar(j1:j2), values=z(j1:j2))
+ & setvars=cvar(j1:j2), values=z(j1:j2)) 
 
 if (nrows > 0) then
 !-- ODB_select() found something ==> found pools must be turned ON
@@ -274,15 +283,18 @@ if (allocated(pool_list)) then
 
   CALL pm_debug_out()
 endif
+IF (LHOOK) CALL DR_HOOK('APPLY_POOLMASKING',1,ZHOOK_HANDLE)
 
 CONTAINS
 
 subroutine pm_debug_out()
 implicit none
 logical, save :: first_time_here = .TRUE.
-INTEGER_M, parameter :: ipm_debug_def = 0
-INTEGER_M, save      :: ipm_debug = 0
+INTEGER(KIND=JPIM), parameter :: ipm_debug_def = 0
+INTEGER(KIND=JPIM), save      :: ipm_debug = 0
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+IF (LHOOK) CALL DR_HOOK('PM_DEBUG_OUT',0,ZHOOK_HANDLE)
 if (first_time_here) then
   CALL util_igetenv('ODB_POOLMASK_DEBUG', ipm_debug_def, ipm_debug)
   if (ipm_debug == -1 .OR. ipm_debug == ODBMP_myproc) then
@@ -293,17 +305,18 @@ endif
 
 if (ipm_debug == ODBMP_myproc) then
   write(0,*) ODBMP_myproc,': it=',it,' Using pool_list#',j,&
-      '; poolmask-onoff =',pimg(j)%onoff,&
-      ' for h,ver,t,ot,cdt,sen,sub,bfr,sat=',&
-      pimg(j)%handle, pimg(j)%version, &
-      pimg(j)%tslot, pimg(j)%obstype, pimg(j)%codetype, pimg(j)%sensor, &
-      pimg(j)%subtype, pimg(j)%bufrtype, pimg(j)%satinst
+   & '; poolmask-onoff =',pimg(j)%onoff,&
+   & ' for h,ver,t,ot,cdt,sen,sub,bfr,sat=',&
+   & pimg(j)%handle, pimg(j)%version, &
+   & pimg(j)%tslot, pimg(j)%obstype, pimg(j)%codetype, pimg(j)%sensor, &
+   & pimg(j)%subtype, pimg(j)%bufrtype, pimg(j)%satinst 
   write(0,*) ODBMP_myproc,': pool_list#, list_length, label=',j,pimg(j)%nrows,&
-             ' "'//trim(pimg(j)%clabel)//'"'
+   & ' "'//trim(pimg(j)%clabel)//'"' 
   write(0,'(16i5)') pimg(j)%pool_list(1:pimg(j)%nrows)
   call flush(0)
   CALL cODB_print_poolmask(pimg(j)%handle, it)
 endif
+IF (LHOOK) CALL DR_HOOK('PM_DEBUG_OUT',1,ZHOOK_HANDLE)
 end subroutine pm_debug_out
 
 END SUBROUTINE apply_poolmasking

@@ -33,29 +33,25 @@ SUBROUTINE FLGDMX(KOBS,KMXVAL,KFLAGS)
 !        H. Jarvinen 12 Dec 1996 : A modified subroutine call
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCMBDY , ONLY : NCMAFFBP ,NCMAFFOC ,NCMAGFBP ,NCMAGFOC ,&
-            &         NCMADFBP ,NCMADFOC ,NCMAVFBP ,NCMAVFOC ,&
-            &         NCMABFBP ,NCMABFOC
+ & NCMADFBP ,NCMADFOC ,NCMAVFBP ,NCMAVFOC ,&
+ & NCMABFBP ,NCMABFOC  
 USE YOMLUN   , ONLY : NULERR
 USE YOMSCREE , ONLY : NDFLMX   ,NDFLMN
 USE YOMDB
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOBS 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KMXVAL 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KFLAGS(5) 
+INTEGER(KIND=JPIM) :: ICMFLG
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KMXVAL
-INTEGER_M :: KOBS
-
-INTEGER_M :: KFLAGS(5)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ICMFLG
-
+#include "abor1.intfb.h"
 
 #include "fcobs.h"
 
@@ -68,6 +64,7 @@ INTEGER_M :: ICMFLG
 
 !*          1.1   VALUES
 
+IF (LHOOK) CALL DR_HOOK('FLGDMX',0,ZHOOK_HANDLE)
 KMXVAL = NDFLMN
 KFLAGS(:) = 0
 !*
@@ -115,5 +112,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('FLGDMX',1,ZHOOK_HANDLE)
 END SUBROUTINE FLGDMX

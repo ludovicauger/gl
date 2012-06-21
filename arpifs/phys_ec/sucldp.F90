@@ -1,6 +1,5 @@
 SUBROUTINE SUCLDP
 
-
 !**** *SUCLDP*   - INITIALIZE COMMON YOECLD CONTROLLING *CLOUDSC*
 
 !     PURPOSE.
@@ -40,25 +39,24 @@ SUBROUTINE SUCLDP
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 94-02-07
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG
 USE YOECLDP  , ONLY : RAMID    ,RCLDIFF  ,RCLCRIT  ,RKCONV   ,&
-            &RPRC1    ,RPRC2    ,RCLDMAX  ,RPECONS  ,RTAUMEL  ,&
-            &RENTRTU  ,RENTRRA  ,RAMIN    ,RLMIN    ,RASMICE  ,&
-            &RBSMICE, RSATQ
-
-
+ & RPRC1    ,RPRC2    ,RCLDMAX  ,RPECONS  ,RTAUMEL  ,&
+ & RENTRTU  ,RENTRRA  ,RAMIN    ,RLMIN    ,RASMICE  ,&
+ & RBSMICE, RSATQ  
 
 !*       1.    SET VALUES
 !              ----------
 
-
-
 IMPLICIT NONE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SUCLDP',0,ZHOOK_HANDLE)
 RAMID=0.8_JPRB
 RCLDIFF=2.E-6_JPRB  !1e-6 pre 25r1 default 
 
@@ -84,7 +82,6 @@ RSATQ=1.0E-7_JPRB
 
 !     -----------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUCLDP',1,ZHOOK_HANDLE)
 END SUBROUTINE SUCLDP
-
 

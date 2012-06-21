@@ -1,7 +1,7 @@
 SUBROUTINE init_common(log_io, CDNAME)
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARCONST , ONLY : MIN_MSGLEN,MAXTIME_SLOTS,MIN_OBSTYPE,&
             &MIN_OBSTYPE_BUFR,MAX_OBSTYPE_BUFR,DEFWTMETHOD,&
@@ -23,7 +23,7 @@ USE MPL_MODULE
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in)       :: log_io
+INTEGER(KIND=JPIM), intent(in)       :: log_io
 character*(*), intent(in) :: CDNAME
 
 ! === END OF INTERFACE BLOCK ===
@@ -34,11 +34,11 @@ INTERFACE
 #include "memory_usage.h"
 END INTERFACE
 
-INTEGER_M, parameter :: max_obstype    = JPMXOTP
+INTEGER(KIND=JPIM), parameter :: max_obstype    = JPMXOTP
 
-INTEGER_M :: j, k, ilen, itmp
-INTEGER_M :: IBIGVALU,IBIGVALUE,ISPEEDUP,INEWKEY
-INTEGER_M :: IDUMMY1 ,IDUMMY2  ,IDUMMY3 ,IDUMMY4
+INTEGER(KIND=JPIM) :: j, k, ilen, itmp
+INTEGER(KIND=JPIM) :: IBIGVALU,IBIGVALUE,ISPEEDUP,INEWKEY
+INTEGER(KIND=JPIM) :: IDUMMY1 ,IDUMMY2  ,IDUMMY3 ,IDUMMY4
 logical LL_allocate, LL_read_namelist
 
 character(len=len(CDNAME)) CLNAME
@@ -290,11 +290,11 @@ else if (CLNAME == 'SIZEOF') then
   some_logical = .FALSE.
   inquire(iolength=sizeof_logical) some_logical
 
-  write(log_io,*)'!!! Integer(4)   storage size (in bytes): ',sizeof_int4
-  write(log_io,*)'!!! Integer      storage size (in bytes): ',sizeof_int
-  write(log_io,*)'!!! Real         storage size (in bytes): ',sizeof_real
-  write(log_io,*)'!!! Double prec. storage size (in bytes): ',sizeof_dp
-  write(log_io,*)'!!! Logical      storage size (in bytes): ',sizeof_logical
+  write(log_io,*)'! Integer(4)   storage size (in bytes): ',sizeof_int4
+  write(log_io,*)'! Integer      storage size (in bytes): ',sizeof_int
+  write(log_io,*)'! Real         storage size (in bytes): ',sizeof_real
+  write(log_io,*)'! Double prec. storage size (in bytes): ',sizeof_dp
+  write(log_io,*)'! Logical      storage size (in bytes): ',sizeof_logical
 
 else if (CLNAME == 'OBSPROC') then
 
@@ -363,22 +363,22 @@ else if (CLNAME == 'CMASORT_RUN') then
   jp_key_j          = -1
 
 #ifndef VPP
-  write(log_io,*)'!!! jp_key_maxkey      =',jp_key_maxkey
-  write(log_io,*)'!!! jp_key_lat         =',jp_key_lat
-  write(log_io,*)'!!! jp_key_lon         =',jp_key_lon
-  write(log_io,*)'!!! jp_key_seqno       =',jp_key_seqno
-  write(log_io,*)'!!! jp_key_proc        =',jp_key_proc
-  write(log_io,*)'!!! jp_key_wt          =',jp_key_wt
-  write(log_io,*)'!!! jp_key_owner_proc  =',jp_key_owner_proc
-  write(log_io,*)'!!! jp_key_time        =',jp_key_time
-  write(log_io,*)'!!! jp_key_dest_proc   =',jp_key_dest_proc
-  write(log_io,*)'!!! jp_key_ptr         =',jp_key_ptr
-  write(log_io,*)'!!! jp_key_len         =',jp_key_len
-  write(log_io,*)'!!! jp_key_obstype     =',jp_key_obstype
-  write(log_io,*)'!!! jp_key_obs_subtype =',jp_key_obs_subtype
-  write(log_io,*)'!!! jp_key_statid_part1=',jp_key_statid_part1
-  write(log_io,*)'!!! jp_key_statid_part2=',jp_key_statid_part2
-  write(log_io,*)'!!! jp_key_j           =',jp_key_j
+  write(log_io,*)'! jp_key_maxkey      =',jp_key_maxkey
+  write(log_io,*)'! jp_key_lat         =',jp_key_lat
+  write(log_io,*)'! jp_key_lon         =',jp_key_lon
+  write(log_io,*)'! jp_key_seqno       =',jp_key_seqno
+  write(log_io,*)'! jp_key_proc        =',jp_key_proc
+  write(log_io,*)'! jp_key_wt          =',jp_key_wt
+  write(log_io,*)'! jp_key_owner_proc  =',jp_key_owner_proc
+  write(log_io,*)'! jp_key_time        =',jp_key_time
+  write(log_io,*)'! jp_key_dest_proc   =',jp_key_dest_proc
+  write(log_io,*)'! jp_key_ptr         =',jp_key_ptr
+  write(log_io,*)'! jp_key_len         =',jp_key_len
+  write(log_io,*)'! jp_key_obstype     =',jp_key_obstype
+  write(log_io,*)'! jp_key_obs_subtype =',jp_key_obs_subtype
+  write(log_io,*)'! jp_key_statid_part1=',jp_key_statid_part1
+  write(log_io,*)'! jp_key_statid_part2=',jp_key_statid_part2
+  write(log_io,*)'! jp_key_j           =',jp_key_j
 #endif
 
   LL_allocate = .TRUE.
@@ -414,22 +414,22 @@ else if (CLNAME == 'CMA+BUFRSORT_RUN') then
   endif
 
 #ifndef VPP
-  write(log_io,*)'!!! jp_key_maxkey      =',jp_key_maxkey
-  write(log_io,*)'!!! jp_key_lat         =',jp_key_lat
-  write(log_io,*)'!!! jp_key_lon         =',jp_key_lon
-  write(log_io,*)'!!! jp_key_seqno       =',jp_key_seqno
-  write(log_io,*)'!!! jp_key_proc        =',jp_key_proc
-  write(log_io,*)'!!! jp_key_wt          =',jp_key_wt
-  write(log_io,*)'!!! jp_key_owner_proc  =',jp_key_owner_proc
-  write(log_io,*)'!!! jp_key_time        =',jp_key_time
-  write(log_io,*)'!!! jp_key_dest_proc   =',jp_key_dest_proc
-  write(log_io,*)'!!! jp_key_ptr         =',jp_key_ptr
-  write(log_io,*)'!!! jp_key_len         =',jp_key_len
-  write(log_io,*)'!!! jp_key_obstype     =',jp_key_obstype
-  write(log_io,*)'!!! jp_key_obs_subtype =',jp_key_obs_subtype
-  write(log_io,*)'!!! jp_key_statid_part1=',jp_key_statid_part1
-  write(log_io,*)'!!! jp_key_statid_part2=',jp_key_statid_part2
-  write(log_io,*)'!!! jp_key_j           =',jp_key_j
+  write(log_io,*)'! jp_key_maxkey      =',jp_key_maxkey
+  write(log_io,*)'! jp_key_lat         =',jp_key_lat
+  write(log_io,*)'! jp_key_lon         =',jp_key_lon
+  write(log_io,*)'! jp_key_seqno       =',jp_key_seqno
+  write(log_io,*)'! jp_key_proc        =',jp_key_proc
+  write(log_io,*)'! jp_key_wt          =',jp_key_wt
+  write(log_io,*)'! jp_key_owner_proc  =',jp_key_owner_proc
+  write(log_io,*)'! jp_key_time        =',jp_key_time
+  write(log_io,*)'! jp_key_dest_proc   =',jp_key_dest_proc
+  write(log_io,*)'! jp_key_ptr         =',jp_key_ptr
+  write(log_io,*)'! jp_key_len         =',jp_key_len
+  write(log_io,*)'! jp_key_obstype     =',jp_key_obstype
+  write(log_io,*)'! jp_key_obs_subtype =',jp_key_obs_subtype
+  write(log_io,*)'! jp_key_statid_part1=',jp_key_statid_part1
+  write(log_io,*)'! jp_key_statid_part2=',jp_key_statid_part2
+  write(log_io,*)'! jp_key_j           =',jp_key_j
 #endif
 
   LL_allocate = .TRUE.
@@ -451,12 +451,12 @@ else if (CLNAME == 'MATCHUP_RUN') then
   jp_key_dest_proc  = 5
 
 #ifndef VPP
-  write(log_io,*)'!!! jp_key_maxkey     =',jp_key_maxkey
-  write(log_io,*)'!!! jp_key_seqno      =',jp_key_seqno
-  write(log_io,*)'!!! jp_key_ptr        =',jp_key_ptr
-  write(log_io,*)'!!! jp_key_len        =',jp_key_len
-  write(log_io,*)'!!! jp_key_owner_proc =',jp_key_owner_proc
-  write(log_io,*)'!!! jp_key_dest_proc  =',jp_key_dest_proc
+  write(log_io,*)'! jp_key_maxkey     =',jp_key_maxkey
+  write(log_io,*)'! jp_key_seqno      =',jp_key_seqno
+  write(log_io,*)'! jp_key_ptr        =',jp_key_ptr
+  write(log_io,*)'! jp_key_len        =',jp_key_len
+  write(log_io,*)'! jp_key_owner_proc =',jp_key_owner_proc
+  write(log_io,*)'! jp_key_dest_proc  =',jp_key_dest_proc
 #endif 
 
 !..   The following has to be set to maximum possible value because
@@ -465,7 +465,7 @@ else if (CLNAME == 'MATCHUP_RUN') then
 
   NUM_TIME_SLOTS = MAXTIME_SLOTS
 
-  write(log_io,*)'!!! New NUM_TIME_SLOTS=',NUM_TIME_SLOTS
+  write(log_io,*)'! New NUM_TIME_SLOTS=',NUM_TIME_SLOTS
 
   LL_allocate = .TRUE.
 
@@ -490,14 +490,14 @@ else if (CLNAME == 'VMATCHUP_RUN') then
   bypass_vproc_checking = .FALSE.
 
 #ifndef VPP
-  write(log_io,*)'!!! jp_key_maxkey     =',jp_key_maxkey
-  write(log_io,*)'!!! jp_key_seqno      =',jp_key_seqno
-  write(log_io,*)'!!! jp_key_ptr        =',jp_key_ptr
-  write(log_io,*)'!!! jp_key_len        =',jp_key_len
-  write(log_io,*)'!!! jp_key_owner_proc =',jp_key_owner_proc
-  write(log_io,*)'!!! jp_key_dest_proc  =',jp_key_dest_proc
-  write(log_io,*)'!!! jp_key_proc       =',jp_key_proc
-  write(log_io,*)'!!! jp_key_obstype    =',jp_key_proc
+  write(log_io,*)'! jp_key_maxkey     =',jp_key_maxkey
+  write(log_io,*)'! jp_key_seqno      =',jp_key_seqno
+  write(log_io,*)'! jp_key_ptr        =',jp_key_ptr
+  write(log_io,*)'! jp_key_len        =',jp_key_len
+  write(log_io,*)'! jp_key_owner_proc =',jp_key_owner_proc
+  write(log_io,*)'! jp_key_dest_proc  =',jp_key_dest_proc
+  write(log_io,*)'! jp_key_proc       =',jp_key_proc
+  write(log_io,*)'! jp_key_obstype    =',jp_key_proc
 #endif 
 
 !..   The following has to be set to maximum possible value because
@@ -506,7 +506,7 @@ else if (CLNAME == 'VMATCHUP_RUN') then
 
   NUM_TIME_SLOTS = MAXTIME_SLOTS
 
-  write(log_io,*)'!!! New NUM_TIME_SLOTS=',NUM_TIME_SLOTS
+  write(log_io,*)'! New NUM_TIME_SLOTS=',NUM_TIME_SLOTS
 
   LL_allocate = .TRUE.
 
@@ -532,24 +532,24 @@ else if (CLNAME == 'BUFRSORT_RUN') then
   jp_key_j          = 9
 
 #ifndef VPP
-  write(log_io,*)'!!! jp_key_maxkey     =',jp_key_maxkey
-  write(log_io,*)'!!! jp_key_lat        =',jp_key_lat
-  write(log_io,*)'!!! jp_key_lon        =',jp_key_lon
-  write(log_io,*)'!!! jp_key_seqno      =',jp_key_seqno
-  write(log_io,*)'!!! jp_key_proc       =',jp_key_proc
-  write(log_io,*)'!!! jp_key_wt         =',jp_key_wt
-  write(log_io,*)'!!! jp_key_owner_proc =',jp_key_owner_proc
-  write(log_io,*)'!!! jp_key_time       =',jp_key_time
-  write(log_io,*)'!!! jp_key_dest_proc  =',jp_key_dest_proc
-  write(log_io,*)'!!! jp_key_ptr        =',jp_key_ptr
-  write(log_io,*)'!!! jp_key_len        =',jp_key_len
-  write(log_io,*)'!!! jp_key_obstype    =',jp_key_obstype
-  write(log_io,*)'!!! jp_key_obs_subtype=',jp_key_obs_subtype
-  write(log_io,*)'!!! jp_key_j          =',jp_key_j
+  write(log_io,*)'! jp_key_maxkey     =',jp_key_maxkey
+  write(log_io,*)'! jp_key_lat        =',jp_key_lat
+  write(log_io,*)'! jp_key_lon        =',jp_key_lon
+  write(log_io,*)'! jp_key_seqno      =',jp_key_seqno
+  write(log_io,*)'! jp_key_proc       =',jp_key_proc
+  write(log_io,*)'! jp_key_wt         =',jp_key_wt
+  write(log_io,*)'! jp_key_owner_proc =',jp_key_owner_proc
+  write(log_io,*)'! jp_key_time       =',jp_key_time
+  write(log_io,*)'! jp_key_dest_proc  =',jp_key_dest_proc
+  write(log_io,*)'! jp_key_ptr        =',jp_key_ptr
+  write(log_io,*)'! jp_key_len        =',jp_key_len
+  write(log_io,*)'! jp_key_obstype    =',jp_key_obstype
+  write(log_io,*)'! jp_key_obs_subtype=',jp_key_obs_subtype
+  write(log_io,*)'! jp_key_j          =',jp_key_j
 #endif 
 
   NUM_TIME_SLOTS = 1
-  write(log_io,*)'!!! New NUM_TIME_SLOTS=',NUM_TIME_SLOTS
+  write(log_io,*)'! New NUM_TIME_SLOTS=',NUM_TIME_SLOTS
 
   LL_allocate = .TRUE.
 
@@ -567,7 +567,7 @@ else if (CLNAME == 'WT') then
   NWTPARAM  = 0
   NWT       = 0
   NWTELEMS  = NWT * NWTPARAM
-  WTSCALING = _ONE_
+  WTSCALING = 1.0_JPRB
   WTLIST(:) = 0
   NWT1      = 0
   NWT2      = 0

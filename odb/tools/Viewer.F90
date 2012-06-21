@@ -9,48 +9,48 @@ end subroutine hpbug_getarg
 #endif
 
 PROGRAM viewer
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM
 USE odb_module
 USE MPL_MODULE
 implicit none
 
-REAL_B, allocatable :: A_matrix(:,:)
-REAL_B :: A_buffer(10)
+REAL(KIND=JPRB), allocatable :: A_matrix(:,:)
+REAL(KIND=JPRB) :: A_buffer(10)
 
-INTEGER_M, parameter :: kmaxstrlen = 32
+INTEGER(KIND=JPIM), parameter :: kmaxstrlen = 32
 
 character(len=kmaxstrlen), allocatable ::ctables(:), cviews(:)
-INTEGER_M :: ntables, nviews, nall
-INTEGER_M :: maxcols, offset, jj
+INTEGER(KIND=JPIM) :: ntables, nviews, nall
+INTEGER(KIND=JPIM) :: maxcols, offset, jj
 
-INTEGER_M :: h, npools, poolno, idx_poolno, lenview, idx_view
-INTEGER_M :: i, j, rc, idx_assign
-INTEGER_M :: channel = -1
-INTEGER_M :: k, nrows, ncols, nalloc, idx, tmpsize, jlen
-INTEGER_M :: jrows, jnext, jch, jcol, nchunks, nbytes
+INTEGER(KIND=JPIM) :: h, npools, poolno, idx_poolno, lenview, idx_view
+INTEGER(KIND=JPIM) :: i, j, rc, idx_assign
+INTEGER(KIND=JPIM) :: channel = -1
+INTEGER(KIND=JPIM) :: k, nrows, ncols, nalloc, idx, tmpsize, jlen
+INTEGER(KIND=JPIM) :: jrows, jnext, jch, jcol, nchunks, nbytes
 
-INTEGER_M :: iargc, numargs
+INTEGER(KIND=JPIM) :: iargc, numargs
 character(len=256) dbname, output, viewname, tmpname
 character(len=256) viewname_saved
 character(len=256) viewfile, env, swapname, binary_file
 
 logical is_binary, do_remove
-INTEGER_M :: chunksize
+INTEGER(KIND=JPIM) :: chunksize
 
-INTEGER_M, parameter :: maxsetvar = 100
-INTEGER_M :: numsetvar = 0
+INTEGER(KIND=JPIM), parameter :: maxsetvar = 100
+INTEGER(KIND=JPIM) :: numsetvar = 0
 character(len=40) setvar(maxsetvar), cthis
-REAL_B :: zvalues(maxsetvar)
+REAL(KIND=JPRB) :: zvalues(maxsetvar)
 
 logical file_exist, is_table, has_poolno, has_plotter, has_reporter
 logical sofile, is_pipe, will_pause
 logical is_okay, is_env
 logical :: write_recovery_file
 
-INTEGER_M :: myproc, nproc, pid
-INTEGER_M :: ntid, tid
-INTEGER_M :: pe, who, recv_count, recv_from, recv_tag
-INTEGER_M :: ista,iend
+INTEGER(KIND=JPIM) :: myproc, nproc, pid
+INTEGER(KIND=JPIM) :: ntid, tid
+INTEGER(KIND=JPIM) :: pe, who, recv_count, recv_from, recv_tag
+INTEGER(KIND=JPIM) :: ista,iend
 
 character(len=4096) path, line
 character(len=50) cpid
@@ -724,10 +724,10 @@ END PROGRAM viewer
 
 
 SUBROUTINE apause(myproc,pid)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM
 USE MPL_MODULE
 implicit none
-INTEGER_M :: pause, pid, myproc, rc
+INTEGER(KIND=JPIM) :: pause, pid, myproc, rc
 if (myproc > 1) then
 !         write(0,*) pid,myproc,': Hibernating ...'
   call codb_set_alarm()
@@ -740,12 +740,12 @@ END SUBROUTINE apause
 
 
 SUBROUTINE wakeup(myproc, nproc)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM
 USE MPL_MODULE
 implicit none
-INTEGER_M :: myproc, nproc
-INTEGER_M :: j, rempid, rc
-INTEGER_M :: recv_count, recv_from, recv_tag
+INTEGER(KIND=JPIM) :: myproc, nproc
+INTEGER(KIND=JPIM) :: j, rempid, rc
+INTEGER(KIND=JPIM) :: recv_count, recv_from, recv_tag
 if (myproc == 1 .AND. nproc > 1) then
   do j=2,nproc
     CALL mpl_recv(rempid,ksource=j,ktag=11999,kfrom=recv_from)
@@ -756,11 +756,11 @@ END SUBROUTINE wakeup
 
 
 SUBROUTINE ps(io, pid, myproc, str)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM
 implicit none
-INTEGER_M, intent(in) :: io, pid, myproc
+INTEGER(KIND=JPIM), intent(in) :: io, pid, myproc
 character(len=*), intent(in) :: str
-INTEGER_M, save :: last_pid = -1
+INTEGER(KIND=JPIM), save :: last_pid = -1
 character(len=80), save :: cmd = ' '
 if (myproc == 1) then
   if (pid /= last_pid) then
@@ -776,47 +776,47 @@ END SUBROUTINE ps
 SUBROUTINE trajplot(h, pid, myproc, nproc, poolno,cview, &
                     is_table, is_pipe, output, &
                     numsetvar, setvar, pvalues, has_reporter)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM
 USE odb_module
 USE MPL_MODULE
 implicit none
-INTEGER_M,        intent(in) :: h, pid, myproc, nproc, poolno
-INTEGER_M,        intent(in) :: numsetvar
+INTEGER(KIND=JPIM),        intent(in) :: h, pid, myproc, nproc, poolno
+INTEGER(KIND=JPIM),        intent(in) :: numsetvar
 character(len=*), intent(in) :: setvar(numsetvar)
-REAL_B,           intent(in) :: pvalues(numsetvar)
+REAL(KIND=JPRB),           intent(in) :: pvalues(numsetvar)
 logical,          intent(in) :: is_table, is_pipe, has_reporter
 character(len=*), intent(in) :: cview, output
 character(len=len(cview)+len(output) + 10) :: plotfile
-INTEGER_M, parameter :: root = 1
-INTEGER_M, parameter :: comm = 0
-INTEGER_M, parameter :: sync = 0
-INTEGER_M, parameter :: block = 0
-INTEGER_M :: ncols, nrows, rc, j, nalloc, nrsum, ndupl
-INTEGER_M :: recv_count, recv_from, recv_tag, ofs
+INTEGER(KIND=JPIM), parameter :: root = 1
+INTEGER(KIND=JPIM), parameter :: comm = 0
+INTEGER(KIND=JPIM), parameter :: sync = 0
+INTEGER(KIND=JPIM), parameter :: block = 0
+INTEGER(KIND=JPIM) :: ncols, nrows, rc, j, nalloc, nrsum, ndupl
+INTEGER(KIND=JPIM) :: recv_count, recv_from, recv_tag, ofs
 character(len=32) names(3)
 character(len=256) env, options
 character(len=80) text
 logical :: color_map = .FALSE.
 logical opened
 character(len=256) color_map_file
-REAL_M :: color_default = 4.5_JPRM
-REAL_M, allocatable :: value2color(:)
-REAL_M :: value_min, value_max, value, color
-INTEGER_M :: idx(3), true_nrows, iidx(3), nrows_saved
-INTEGER_M :: nrglb(nproc), nwrap(nproc), nextra, kk
+REAL(KIND=JPRM) :: color_default = 4.5_JPRM
+REAL(KIND=JPRM), allocatable :: value2color(:)
+REAL(KIND=JPRM) :: value_min, value_max, value, color
+INTEGER(KIND=JPIM) :: idx(3), true_nrows, iidx(3), nrows_saved
+INTEGER(KIND=JPIM) :: nrglb(nproc), nwrap(nproc), nextra, kk
 logical has_coord, has_obstype, has_varno, has_codetype
 logical dupl_removal
 logical, allocatable :: colget(:)
-REAL_B :: rvalue, tol(2)
-REAL_B, allocatable :: d(:,:)
-REAL_B, allocatable :: latlon(:,:)
-REAL_M, allocatable :: temp(:)
-INTEGER_M, allocatable :: dupl_with(:), idxvec(:)
-INTEGER_M :: ista,iend
+REAL(KIND=JPRB) :: rvalue, tol(2)
+REAL(KIND=JPRB), allocatable :: d(:,:)
+REAL(KIND=JPRB), allocatable :: latlon(:,:)
+REAL(KIND=JPRM), allocatable :: temp(:)
+INTEGER(KIND=JPIM), allocatable :: dupl_with(:), idxvec(:)
+INTEGER(KIND=JPIM) :: ista,iend
 ! REAL_B rad2deg, deg2rad, x
 ! rad2deg(x) = 0.01745329251994329512D0 * x
 ! deg2rad(x) = 57.295779513082323D0 * x
-REAL_B :: RAD2DEG, x
+REAL(KIND=JPRB) :: RAD2DEG, x
 RAD2DEG(x) = 57.295779513082323_JPRB * x
 
 names(1) = 'lat@hdr'

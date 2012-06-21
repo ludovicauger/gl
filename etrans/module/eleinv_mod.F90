@@ -43,10 +43,12 @@ SUBROUTINE ELEINV(KM,KFC,KF_OUT_LT,PIA)
 !     Modifications.
 !     --------------
 !        Original : 00-02-01 From LEINV in IFS CY22R1
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE TPM_DIM
 USE TPM_GEOMETRY
@@ -55,20 +57,20 @@ USE TPMALD_DIM
 USE TPMALD_FFT
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN)  :: KM,KFC,KF_OUT_LT
-REAL_B,    INTENT(INOUT)  :: PIA(:,:)
+INTEGER(KIND=JPIM), INTENT(IN)  :: KM,KFC,KF_OUT_LT
+REAL(KIND=JPRB),    INTENT(INOUT)  :: PIA(:,:)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IA, IDGLU, IFC, ILA, ILS, IS, ISKIP, ISL, J1, JGL,IOAD1
-
+INTEGER(KIND=JPIM) :: IA
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1.       PERFORM LEGENDRE TRANFORM.
 !                 --------------------------
+IF (LHOOK) CALL DR_HOOK('ELEINV_MOD:ELEINV',0,ZHOOK_HANDLE)
 IA=1
 CALL FFT992(PIA,TALD%TRIGSE,TALD%NFAXE,IA,RALD%NDGLSUR,R%NDGL,KFC,IA)
-
+IF (LHOOK) CALL DR_HOOK('ELEINV_MOD:ELEINV',1,ZHOOK_HANDLE)
 
 END SUBROUTINE ELEINV
 END MODULE ELEINV_MOD

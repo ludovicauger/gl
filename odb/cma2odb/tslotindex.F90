@@ -1,6 +1,7 @@
 SUBROUTINE tslotindex(KPOOLNO,KANDAT,KANTIM,KNUMTSL,KTSL)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE yomdb
 use odb_module
@@ -13,36 +14,38 @@ INTERFACE
 #include "getatdb.h"
 #include "putatdb.h"
 END INTERFACE
-INTEGER_M, INTENT(IN)  :: KPOOLNO
-INTEGER_M, INTENT(IN)  :: KANDAT, KANTIM, KNUMTSL
-INTEGER_M, INTENT(IN)  :: KTSL(0:KNUMTSL,2)
+INTEGER(KIND=JPIM), INTENT(IN)  :: KPOOLNO
+INTEGER(KIND=JPIM), INTENT(IN)  :: KANDAT, KANTIM, KNUMTSL
+INTEGER(KIND=JPIM), INTENT(IN)  :: KTSL(0:KNUMTSL,2)
 
-INTEGER_M, ALLOCATABLE :: IDATOB(:), ITIMOB(:), ITSLOT(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: IDATOB(:), ITIMOB(:), ITSLOT(:)
 logical  , ALLOCATABLE :: flag60sec(:) ! Sigh ...!
-INTEGER_M :: IREP, INFO(2), J
-INTEGER_M :: IHH, IMM, ISS, ilen
-REAL_B :: ZINFO(0)
-INTEGER_M :: iret, ihandle
+INTEGER(KIND=JPIM) :: IREP, INFO(2), J
+INTEGER(KIND=JPIM) :: IHH, IMM, ISS, ilen
+REAL(KIND=JPRB) :: ZINFO(0)
+INTEGER(KIND=JPIM) :: iret, ihandle
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 
 !-- Get time and date records from already stored HDR-table
+IF (LHOOK) CALL DR_HOOK('TSLOTINDEX',0,ZHOOK_HANDLE)
 IREP = 0
 CALL GETDB('DATE_AND_TIME', 0, IREP, &
-            INFO, 0, ZINFO, 0, &
-            -1, -1, KPOOLNO, MDIDB, MDIDB, MDIDB)
+ & INFO, 0, ZINFO, 0, &
+ & -1, -1, KPOOLNO, MDIDB, MDIDB, MDIDB) 
 ALLOCATE(IDATOB(IREP))
 ALLOCATE(ITIMOB(IREP))
 ALLOCATE(ITSLOT(IREP))
 allocate(flag60sec(IREP))
 DO J=1,IREP
-   IDATOB(J)  = MOBHDR(J,MDBDAT)
-   ITIMOB(J)  = MOBHDR(J,MDBETM)
-   ITSLOT(J) = 0
-   flag60sec(J) = .FALSE.
+  IDATOB(J)  = MOBHDR(J,MDBDAT)
+  ITIMOB(J)  = MOBHDR(J,MDBETM)
+  ITSLOT(J) = 0
+  flag60sec(J) = .FALSE.
 ENDDO
 CALL PUTDB('DATE_AND_TIME', 0, IREP, &
-            INFO, 0, ZINFO, 0)
+ & INFO, 0, ZINFO, 0) 
 
 !-- Fix a known problem, when seconds have value of 60 sec (valid range : 0..59)
 !   This the case for some NSATEM (codetype=210) & NSCATT (codetype=122)
@@ -90,5 +93,6 @@ ENDDO
 CALL PUTATDB('@INDEX', -1, INFO, 2) ! Will/must be sorted w.r.t. MDB_TSLOT_AT_INDEX here
 
 DEALLOCATE(ITSLOT)
+IF (LHOOK) CALL DR_HOOK('TSLOTINDEX',1,ZHOOK_HANDLE)
 
 END SUBROUTINE tslotindex

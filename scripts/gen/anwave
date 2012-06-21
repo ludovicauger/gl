@@ -1,5 +1,5 @@
 :
-#anwave               version:  20011016
+#anwave               version:  20030610
 set  -euxv
 
 #=======================================================================
@@ -37,10 +37,6 @@ reftime=$( substring  $BASETIME  9 10 )
 nang=$WAMNANG
 nfre=$WAMNFRE
 
-# date when ers1 altimeter data can be used, as in ERA40
-date_ers1_wave=1994010100
-
-
 # =============================
 # ARCHIVE INTEGRATED PARAMETERS
 # =============================
@@ -57,17 +53,16 @@ fi
 
 if [[ $WAMALT = yes  &&  $FAMILY != */make/* ]] ; then
 
-  param=220/221/222/223/224/225/226/227/228/229/230/231/232/233/234/235/236/237/238/239/244/245
+  param=$WAMFCPARAM
 
   if [[ $PERIOD_4D -gt $PERIOD ]] ; then
     wtype="4v"
-    hour_inc=$(( PERIOD_4D - PERIOD/2 ))
-    base_4v=$( newdate $BASETIME -$hour_inc )
+    base_4v=$( newdate $BASETIME -$WINDOW_OFFSET_4D )
     date4v=$( substring $base_4v 1 8 )
     time4v=$( substring $base_4v 9 10 )
     step_list=0
-    step=3
-    while [[ $step -lt $PERIOD_4D ]] ; do
+    step=$((WINDOW_OFFSET_4D %% PERIOD))
+    while [[ $step -lt $WINDOW_LENGTH_4D ]] ; do
       step_list=$step_list/$step
       step=$((step + PERIOD))
     done
@@ -105,12 +100,22 @@ if [[ $FAMILY = */make/* ]] ; then
   paraman=233/245
   max_offset=1
 else
-  if [[ $BASETIME -lt $date_ers1_wave || $WAMALT != yes ]] ; then
-    paraman=220/221/222/223/224/225/226/227/228/229/230/231/232/233/234/235/236/237/238/239/244/245
+  # parameters 246, 247, 248 are never produced when altimeter data are not used
+  if [[ $WAMALT != "yes"  ]] ; then
+    set +x
+    newparam=""
+    for par in $(print ${WAMANPARAM} | tr "/" " ")
+    do
+      if [[ $par -ne 246 && $par -ne 247 && $par -ne 248 ]] ; then
+        newparam="$newparam $par"
+      fi
+    done
+    set -x
+    paraman=$(print ${newparam}    | tr " " "/")
   else
-    paraman=220/221/222/223/224/225/226/227/228/229/230/231/232/233/234/235/236/237/238/239/244/245/246/247/248
+    paraman=$WAMANPARAM
   fi
-  max_offset=$PERIOD_4D
+  max_offset=$((PERIOD_4D-WINDOW_LENGTH_4D+WINDOW_OFFSET_4D))
 fi
 
 # loop over analysis times for 12h-4DVar
@@ -153,13 +158,13 @@ done
 
 
 if [[ $IFSMODE = 3d_fgat ]] ; then
-  paramfc=229/230/231/232/233/245
+  paramfc=$WAMFCPARAM
 else
   paramfc=233/245
 fi
 
-if [[ $ifstype = 4d || $IFSMODE = 3d_fgat ]] ; then
-  fstep=${half_period}/$PERIOD
+if [[ $ifstype = @(4d|hy) || $IFSMODE = 3d_fgat ]] ; then
+  fstep=$((WINDOW_LENGTH_4D-WINDOW_OFFSET_4D))
 else
   fstep=$PERIOD
 fi
@@ -190,7 +195,7 @@ EOF
 
 # spectra
 if [[ $ifstype = 4d || $IFSMODE = 3d_fgat ]] ; then
-  fstep=${half_period}
+  fstep=$((WINDOW_LENGTH_4D-WINDOW_OFFSET_4D))
 else
   fstep=$PERIOD
 fi

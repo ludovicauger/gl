@@ -2,7 +2,7 @@ SUBROUTINE bufrsort(log_io, info, retcode,&
      &bufr_in,  bufrfile_in,&
      &bufr_out, bufrfile_out)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARCONST , ONLY : MAXFILENAME_LEN,MAXFILES ,MIN_OBSTYPE_BUFR,&
             &MAX_OBSTYPE_BUFR
@@ -21,12 +21,12 @@ USE MPL_MODULE
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in)  :: log_io
-INTEGER_M, intent(out) :: info(:), retcode
-INTEGER_M,       intent(inout), optional, TARGET  :: bufr_in(:)
+INTEGER(KIND=JPIM), intent(in)  :: log_io
+INTEGER(KIND=JPIM), intent(out) :: info(:), retcode
+INTEGER(KIND=JPIM),       intent(inout), optional, TARGET  :: bufr_in(:)
 character*(*), intent(in),    optional  :: bufrfile_in(:)
 
-INTEGER_M,       intent(out),    optional, TARGET :: bufr_out(:)
+INTEGER(KIND=JPIM),       intent(out),    optional, TARGET :: bufr_out(:)
 character*(*), intent(inout),  optional :: bufrfile_out
 
 !**   NOTES
@@ -69,42 +69,42 @@ logical alloc_output_bufr
 
 logical LL_CMP_done_locally
 
-INTEGER_M :: j1, j2
-INTEGER_M :: bufrlength, new_bufrlength, seqno_offset
-INTEGER_M :: i, j
-INTEGER_M :: bufrnobs, new_bufrnobs
-INTEGER_M :: dim1_obs, k_obs, global_nobs_bufr
-INTEGER_M :: kmax_msglen, size_per_item, iflag
-INTEGER_M :: num_cmplist
+INTEGER(KIND=JPIM) :: j1, j2
+INTEGER(KIND=JPIM) :: bufrlength, new_bufrlength, seqno_offset
+INTEGER(KIND=JPIM) :: i, j
+INTEGER(KIND=JPIM) :: bufrnobs, new_bufrnobs
+INTEGER(KIND=JPIM) :: dim1_obs, k_obs, global_nobs_bufr
+INTEGER(KIND=JPIM) :: kmax_msglen, size_per_item, iflag
+INTEGER(KIND=JPIM) :: num_cmplist
 
 !-----------------------------------------------------------------------
 !**   Allocatable arrays
 
-INTEGER_M, allocatable :: BUFR_INPUT_PTR(:)
-INTEGER_M, allocatable :: BUFR_INPUT_LEN(:)
+INTEGER(KIND=JPIM), allocatable :: BUFR_INPUT_PTR(:)
+INTEGER(KIND=JPIM), allocatable :: BUFR_INPUT_LEN(:)
 !--      integer, allocatable :: BUFR_INPUT_ARRAY(:)
-INTEGER_M, POINTER :: BUFR_INPUT_ARRAY(:)
+INTEGER(KIND=JPIM), POINTER :: BUFR_INPUT_ARRAY(:)
 
 !      integer, allocatable :: BUFR_OUTPUT_LEN(:)
 !--      integer, allocatable :: BUFR_OUTPUT_ARRAY(:)
-INTEGER_M, POINTER :: BUFR_OUTPUT_ARRAY(:)
+INTEGER(KIND=JPIM), POINTER :: BUFR_OUTPUT_ARRAY(:)
 
-INTEGER_M, allocatable :: OBS(:,:)
+INTEGER(KIND=JPIM), allocatable :: OBS(:,:)
 
 logical, save :: first_time = .TRUE.
 
-INTEGER_M, allocatable :: BUFR_INPUT_CMPLIST(:,:)
-INTEGER_M, allocatable :: BUFR_OUTPUT_CMPLIST(:,:)
+INTEGER(KIND=JPIM), allocatable :: BUFR_INPUT_CMPLIST(:,:)
+INTEGER(KIND=JPIM), allocatable :: BUFR_OUTPUT_CMPLIST(:,:)
 
 !-----------------------------------------------------------------------
 !**   Automatic arrays
 
-INTEGER_M ::  tmp_table(nproc), no_global_msgs(1)
-INTEGER_M ::  SEND_TRAFFIC(2,nproc,NUM_TIME_SLOTS)
-INTEGER_M ::  RECV_TRAFFIC(2,nproc,NUM_TIME_SLOTS)
-INTEGER_M ::  split_box(4,vnprocA,vnprocB,NUM_TIME_SLOTS)
-INTEGER_M ::  number_of_obs_per_box(vnprocA,vnprocB,NUM_TIME_SLOTS)
-REAL_B ::     box_weight(vnprocA,vnprocB,NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM) ::  tmp_table(nproc), no_global_msgs(1)
+INTEGER(KIND=JPIM) ::  SEND_TRAFFIC(2,nproc,NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM) ::  RECV_TRAFFIC(2,nproc,NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM) ::  split_box(4,vnprocA,vnprocB,NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM) ::  number_of_obs_per_box(vnprocA,vnprocB,NUM_TIME_SLOTS)
+REAL(KIND=JPRB) ::     box_weight(vnprocA,vnprocB,NUM_TIME_SLOTS)
 
 if (myproc == 1) write(NULOUT,*)'=== BUFRSORT ==='
 

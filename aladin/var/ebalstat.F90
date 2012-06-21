@@ -50,32 +50,33 @@ SUBROUTINE EBALSTAT(KSMAX,KESM0,KSPEC2,PVOR,PZZP,PFACT)
 !     Modifications.
 !     --------------
 !        Original : 98-06-24 M. Siroka
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLSUR   ,NUMP
 USE YOMLAP   , ONLY : MYMS
 USE YEMLAP   , ONLY : NCPL4M
 
-
 IMPLICIT NONE
 
-
-INTEGER_M,INTENT(IN) :: KSMAX,KESM0(0:KSMAX),KSPEC2
-REAL_B,INTENT(INOUT) :: PVOR(NFLSUR,KSPEC2)
-REAL_B,INTENT(IN) :: PFACT(KSPEC2)
-REAL_B,INTENT(OUT) ::  PZZP(NFLSUR,KSPEC2)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: INM, JM, JMLOC, JN
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSMAX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSPEC2 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KESM0(0:KSMAX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVOR(NFLSUR,KSPEC2) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZZP(NFLSUR,KSPEC2) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFACT(KSPEC2) 
+INTEGER(KIND=JPIM) :: INM, JM, JMLOC, JN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !      1. Solve balance equation.
 
-PZZP(:,:)=_ZERO_
+IF (LHOOK) CALL DR_HOOK('EBALSTAT',0,ZHOOK_HANDLE)
+PZZP(:,:)=0.0_JPRB
 
 !           1.1 statistical balance, step 1
 
@@ -95,5 +96,5 @@ DO JMLOC=1,NUMP
 ENDDO
 
 !     ----------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('EBALSTAT',1,ZHOOK_HANDLE)
 END SUBROUTINE EBALSTAT

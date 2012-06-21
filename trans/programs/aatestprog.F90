@@ -1,20 +1,20 @@
 program test
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE MPL_MODULE
 implicit none
 
-INTEGER_M :: nsmax,ndgl,nproc,nprgpns,nprgpew,nprtrw,nprtrv
-INTEGER_M :: ierror,nout,myproc,NSPECG,NSPEC2G
-INTEGER_M :: nflev,IUNITSH,NINTLEN,I1SPEC,IGRIBLEN,IPARAM,ILEVEL
-INTEGER_M :: iret,iword,ierr,ilons,jlev,JGL,jl,ii,j,NFLEVG
-INTEGER_M :: ISEC0(2),ISEC1(55),ISEC2(22+96),ISEC3(2),ISEC4(42)
-INTEGER_M :: nspec2,ngptot,nproma,ngpblks,mysetv
-REAL_B :: ZSEC2(10+2*(60+1)),ZSEC3(2),zlev
-INTEGER_M ,allocatable :: nloen(:),igribs(:)
-REAL_B , allocatable :: zspec(:,:),zf(:,:),zvor(:,:),zdiv(:,:),zu(:,:)
-REAL_B , allocatable :: zspecg(:,:),zspec2(:,:),znorm(:)
-REAL_B , allocatable :: ZFPDAT(:),zg(:,:,:),zvorg(:,:),zdivg(:,:)
-INTEGER_M :: ifrom(1000),ivset(1000)
+INTEGER(KIND=JPIM) :: nsmax,ndgl,nproc,nprgpns,nprgpew,nprtrw,nprtrv
+INTEGER(KIND=JPIM) :: ierror,nout,myproc,NSPECG,NSPEC2G
+INTEGER(KIND=JPIM) :: nflev,IUNITSH,NINTLEN,I1SPEC,IGRIBLEN,IPARAM,ILEVEL
+INTEGER(KIND=JPIM) :: iret,iword,ierr,ilons,jlev,JGL,jl,ii,j,NFLEVG
+INTEGER(KIND=JPIM) :: ISEC0(2),ISEC1(55),ISEC2(22+96),ISEC3(2),ISEC4(42)
+INTEGER(KIND=JPIM) :: nspec2,ngptot,nproma,ngpblks,mysetv
+REAL(KIND=JPRB) :: ZSEC2(10+2*(60+1)),ZSEC3(2),zlev
+INTEGER(KIND=JPIM) ,allocatable :: nloen(:),igribs(:)
+REAL(KIND=JPRB) , allocatable :: zspec(:,:),zf(:,:),zvor(:,:),zdiv(:,:),zu(:,:)
+REAL(KIND=JPRB) , allocatable :: zspecg(:,:),zspec2(:,:),znorm(:)
+REAL(KIND=JPRB) , allocatable :: ZFPDAT(:),zg(:,:,:),zvorg(:,:),zdivg(:,:)
+INTEGER(KIND=JPIM) :: ifrom(1000),ivset(1000)
 
 CHARACTER*1 CLDMODE
 CHARACTER*16 CLFN

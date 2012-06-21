@@ -40,47 +40,41 @@ SUBROUTINE SUCOND ( KULOUT , KLEV , PETA )
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 88-12-15
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG
 USE YOEPHY   , ONLY : LEEVAP
 USE YOECND   , ONLY : CEVAPCU  ,REPFLM   ,REPFLS   ,REPQMI
 
-
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KLEV
-INTEGER_M :: KULOUT
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PETA(KLEV) 
 !      ----------------------------------------------------------------
 
 !*       0.    ARRAY DIMENSIONS
 !              ----------------
 
-REAL_B :: PETA(KLEV)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JK
-
+INTEGER(KIND=JPIM) :: JK
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
 
 !*       1.    SET DEFAULT VALUES.
 !              -------------------
 
-
+IF (LHOOK) CALL DR_HOOK('SUCOND',0,ZHOOK_HANDLE)
 DO JK=1,KLEV
   IF(LEEVAP) THEN
     CEVAPCU(JK)=1.93E-6_JPRB*261._JPRB*SQRT(1.E3_JPRB/(38.3_JPRB*0.293_JPRB)&
-     &*SQRT(PETA(JK))) * _HALF_/RG
+     & *SQRT(PETA(JK))) * 0.5_JPRB/RG  
   ELSE
-    CEVAPCU(JK)=_ZERO_
+    CEVAPCU(JK)=0.0_JPRB
   ENDIF
 ENDDO
 
@@ -95,5 +89,5 @@ WRITE(UNIT=KULOUT,FMT='('' COMMON YOECND '')')
 
 !     -----------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUCOND',1,ZHOOK_HANDLE)
 END SUBROUTINE SUCOND

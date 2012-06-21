@@ -1,10 +1,9 @@
 SUBROUTINE OBINSSP(PLAT   ,PLON,&
-                   &KOBTYP ,KCDTYP ,KOTMAP ,KOCMAP ,&
-                   &KSTID  ,KPHASE ,KCHAN  ,KINS   ,KDPT,&
-                   &KINSPEC,KINSTP                        )
+ & KOBTYP ,KCDTYP ,KOTMAP ,KOCMAP ,&
+ & KSTID  ,KPHASE ,KCHAN  ,KINS   ,KDPT,&
+ & KINSPEC,KINSTP                        )  
 
 !**** SUBROUTINE  OBINSSP - OBS. INSTRUMENT SPECIFICATIONS
-
 
 !        D. VASILJEVIC     ECMWF     04/07/94
 
@@ -43,7 +42,6 @@ SUBROUTINE OBINSSP(PLAT   ,PLON,&
 !        THE OBS. INSTRUMENT SPECIFICATIONS ARE STORED AT AN
 !     APPROPIRIATE PLACE.
 
-
 !     EXTERNALS
 !     ---------
 
@@ -53,81 +51,69 @@ SUBROUTINE OBINSSP(PLAT   ,PLON,&
 
 !     MODIFICATIONS
 !     -------------
-
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCMHDR , ONLY : NCMITBP  ,NCMITOC  ,NPHFLBP  ,NPHFLOC  ,&
-            &NSBI1BP  ,NSBI1OC  ,NSBI2BP  ,NSBI2OC  ,NDK2BP   ,&
-            &NDK2OC   ,NDK3BP   ,NDK3OC   ,NDK4BP   ,NDK4OC   ,&
-            &NSMI3BP  ,NSMI3OC  ,NSMI2BP  ,NSMI2OC  ,NSMI4BP  ,&
-            &NSMI4OC  ,NSMI1BP  ,NSMI1OC  ,NTOAABP  ,NTOAAOC  ,&
-            &NTOBBBP  ,NTOBBOC  ,NTOCCBP  ,NTOCCOC  ,NTOVVBP  ,&
-            &NTOVVOC  ,NTOWWBP  ,NTOWWOC  ,NTOXXBP  ,NTOXXOC  ,&
-            &NTOYYBP  ,NTOYYOC  ,NTOZZBP  ,NTOZZOC
+ & NSBI1BP  ,NSBI1OC  ,NSBI2BP  ,NSBI2OC  ,NDK2BP   ,&
+ & NDK2OC   ,NDK3BP   ,NDK3OC   ,NDK4BP   ,NDK4OC   ,&
+ & NSMI3BP  ,NSMI3OC  ,NSMI2BP  ,NSMI2OC  ,NSMI4BP  ,&
+ & NSMI4OC  ,NSMI1BP  ,NSMI1OC  ,NTOAABP  ,NTOAAOC  ,&
+ & NTOBBBP  ,NTOBBOC  ,NTOCCBP  ,NTOCCOC  ,NTOVVBP  ,&
+ & NTOVVOC  ,NTOWWBP  ,NTOWWOC  ,NTOXXBP  ,NTOXXOC  ,&
+ & NTOYYBP  ,NTOYYOC  ,NTOZZBP  ,NTOZZOC  
 USE YOMANCS  , ONLY : NMDI     ,NBITS    ,RADIANS  ,RTT      ,&
-            &R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES    ,&
-            &RTWAT    ,RTICE    ,EPSMAC
+ & R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES    ,&
+ & RTWAT    ,RTICE    ,EPSMAC  
 USE YOMINSTP , ONLY : NSYNINTP ,NSHPINTP ,NACFINTP ,NSTBITGO ,&
-            &NSTBITME ,NSTBITIN ,NSTBITJA
+ & NSTBITME ,NSTBITIN ,NSTBITJA  
 USE YOMLIM   , ONLY : NSTBSID1 ,NSTBSID2 ,NSTBSID3 ,NSTBSID4 ,NSTBSID5
 USE YOMNMCOD , ONLY : NSBI1    ,NSBI2I2
 USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NAIREP   ,&
-            &NSATOB   ,NDRIBU   ,NTEMP    ,NPILOT   ,NSATEM   ,&
-            &NSTMCD   ,NSTOVS   ,NSTRO3   ,NGTHRB   ,NGTHR1   ,&
-            &NGTHR2   ,NSSMI    ,NPAOB    ,NSCATT   ,NRARAD
+ & NSATOB   ,NDRIBU   ,NTEMP    ,NPILOT   ,NSATEM   ,&
+ & NSTMCD   ,NSTOVS   ,NSTRO3   ,NGTHRB   ,NGTHR1   ,&
+ & NGTHR2   ,NSSMI    ,NPAOB    ,NSCATT   ,NRARAD  
 USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOBTYP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCDTYP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOTMAP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOCMAP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTID 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KPHASE 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCHAN 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KINS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDPT 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KINSPEC 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KINSTP 
+INTEGER(KIND=JPIM) :: I_KBCDTYP
+INTEGER(KIND=JPIM) :: I1, I2I2, IA, IABO, IABP, IB, IBBO, IBBP,&
+ & IBOI1, IBOI2I2, IBOINTP, IBOK2, IBOK3, IBOK4, &
+ & IBOPHFL, IBPI1, IBPI2I2, IBPINTP, IBPK2, &
+ & IBPK3, IBPK4, IBPPHFL, IC, ICBO, ICBP, II1, &
+ & II1BO, II1BP, II2I2, II2I2BO, II2I2BP, II3, &
+ & II3BO, II3BP, II4, II4BO, II4BP, IIS, IK2, &
+ & IK3, IK4, IV, IVBO, IVBP, IW, IWBO, IWBP, &
+ & IX, IXBO, IXBP, IY, IYBO, IYBP, IZ, IZBO, &
+ & IZBP, I_KBP, I_KVAL, I_KVAR  
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KBCDTYP
-INTEGER_M :: KBOBTYP
-INTEGER_M :: KBOCMAP
-INTEGER_M :: KBOTMAP
-INTEGER_M :: KCDTYP
-INTEGER_M :: KCHAN
-INTEGER_M :: KDPT
-INTEGER_M :: KINS
-INTEGER_M :: KINSPEC
-INTEGER_M :: KINSTP
-INTEGER_M :: KOBTYP
-INTEGER_M :: KOCMAP
-INTEGER_M :: KOTMAP
-INTEGER_M :: KPHASE
-INTEGER_M :: KSTID
-
-!     DUMMY REAL SCALARS
-REAL_B :: PLAT
-REAL_B :: PLON
-
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: I1, I2I2, IA, IABO, IABP, IB, IBBO, IBBP,&
-             &IBOI1, IBOI2I2, IBOINTP, IBOK2, IBOK3, IBOK4, &
-             &IBOPHFL, IBPI1, IBPI2I2, IBPINTP, IBPK2, &
-             &IBPK3, IBPK4, IBPPHFL, IC, ICBO, ICBP, II1, &
-             &II1BO, II1BP, II2I2, II2I2BO, II2I2BP, II3, &
-             &II3BO, II3BP, II4, II4BO, II4BP, IIS, IK2, &
-             &IK3, IK4, IV, IVBO, IVBP, IW, IWBO, IWBP, &
-             &IX, IXBO, IXBP, IY, IYBO, IYBP, IZ, IZBO, &
-             &IZBP, KBP, KVAL, KVAR
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLMESAGE, LLMESLE1, LLMESLE2
 
-!     LOCAL REAL SCALARS
-REAL_B :: PCONF, PDD, PFF, PTARG
+REAL(KIND=JPRB) :: Z_PCONF, Z_PDD, Z_PFF, Z_PTARG
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
-
-
-
-
+#include "abor1.intfb.h"
+#include "satemis.intfb.h"
+#include "tovshris.intfb.h"
+#include "tovslris.intfb.h"
 
 !-----------------------------------------------------------------------
 
@@ -141,9 +127,9 @@ REAL_B :: PCONF, PDD, PFF, PTARG
 
 !*          0.1         MAP OBS. CODE TYPE INTO SQ. NO. (ALREADY DONE)
 
-
 !*          0.2         INSTRUMENT TYPE
 
+IF (LHOOK) CALL DR_HOOK('OBINSSP',0,ZHOOK_HANDLE)
 KINSTP = NMDI
 
 !*          0.3         LOGICAL SWITCHES
@@ -161,7 +147,6 @@ IF(KOBTYP == NSYNOP)          THEN
 
 !*          1.1         DEFINE INS. TYPE
 
-
 !*          1.1.1       LAND STATIONS
 
   IF(KCDTYP == NSRSCD.OR.KCDTYP == NATSCD    )      THEN
@@ -174,7 +159,6 @@ IF(KOBTYP == NSYNOP)          THEN
   ENDIF
 
 !*          1.2         STORE INS. TYPE
-
 
 !*          1.2.1       CHECK IF BIT STRUCTURE DEFINED
 
@@ -249,7 +233,6 @@ ELSEIF(KOBTYP == NAIREP)     THEN
   ENDIF
 
 !*          2.2         PHASE OF THE FLIGHT
-
 
 !*          2.2.1       CHECK IF BITS DEFINED
 
@@ -331,7 +314,6 @@ ELSEIF(KOBTYP == NSATOB)     THEN
 
 !*          3.2         STORE INST. TYPE
 
-
 !*          3.2.1       CHECK IF BIT STRUCTURE DEFINED
 
   IF(IBPINTP == NMDI.OR.IBOINTP == NMDI    )        THEN
@@ -361,7 +343,6 @@ ELSEIF(KOBTYP == NSATOB)     THEN
 
 !*          3.3         STORE I1 PARAMETER
 
-
 !*          3.3.1       CHECK IF BITS DEFINED
 
   IF(IBPI1   == NMDI.OR.IBOI1   == NMDI    )        THEN
@@ -390,7 +371,6 @@ ELSEIF(KOBTYP == NSATOB)     THEN
   ENDIF
 
 !*          3.4         STORE I2I2 PARAMETER
-
 
 !*          3.4.1       CHECK IF BIT STRUCTURE DEFINED
 
@@ -446,7 +426,6 @@ ELSEIF(KOBTYP == NDRIBU)     THEN
 
 !*          4.2         STORE INST. TYPE
 
-
 !*          4.2.1       CHECK IF BITS DEFINED
 
   IF(IBPINTP == NMDI.OR.IBOINTP == NMDI     )        THEN
@@ -475,7 +454,6 @@ ELSEIF(KOBTYP == NDRIBU)     THEN
   ENDIF
 
 !*          4.3         STORE K2 PARAMETER
-
 
 !*          4.3.1       CHECK IF BITS DEFINED
 
@@ -506,7 +484,6 @@ ELSEIF(KOBTYP == NDRIBU)     THEN
 
 !*          4.4         STORE K3 PARAMETER
 
-
 !*          4.4.1       CHECK IF BITS DEFINED
 
   IF(IBPK3   == NMDI.OR.IBOK3   == NMDI    )        THEN
@@ -535,7 +512,6 @@ ELSEIF(KOBTYP == NDRIBU)     THEN
   ENDIF
 
 !*          4.5         STORE K4 PARAMETER
-
 
 !*          4.5.1       CHECK IF BITS DEFINED
 
@@ -572,7 +548,6 @@ ELSEIF(KOBTYP == NDRIBU)     THEN
 ELSEIF(KOBTYP == NTEMP )     THEN
 
 !*          5.1         INST. TYPE
-
 
 !*          5.1.1       CHECK IF BIT STRUCTURE DEFINED
 
@@ -611,7 +586,6 @@ ELSEIF(KOBTYP == NTEMP )     THEN
 ELSEIF(KOBTYP == NPILOT)     THEN
 
 !*          6.1         INST. TYPE
-
 
 !*          6.1.1       CHECK IF BIT STRUCTURE DEFINED
 
@@ -660,7 +634,7 @@ ELSEIF(KOBTYP == NSATEM)     THEN
     II2I2 = NMDI
     II1   = NMDI
     IIS   = NMDI
-    CALL SATEMIS(KBCDTYP,KINS,KDPT,KSTID,II3,II4,II2I2,II1,IIS   )
+    CALL SATEMIS(I_KBCDTYP,KINS,KDPT,KSTID,II3,II4,II2I2,II1,IIS   )
 
 !*          7.1.1       INST. TYPE
 
@@ -697,7 +671,6 @@ ELSEIF(KOBTYP == NSATEM)     THEN
 
 !*          7.1.2       I3 PARAMETER
 
-
 !*          7.1.2.1     CHECK IF BIT STRUCTURE DEFINED
 
     II3BP   = NSMI3BP(KOCMAP       )
@@ -728,7 +701,6 @@ ELSEIF(KOBTYP == NSATEM)     THEN
     ENDIF
 
 !*          7.1.3       I4 PARAMETER
-
 
 !*          7.1.3.1     CHECK IF BIT STRUCTURE DEFINED
 
@@ -761,7 +733,6 @@ ELSEIF(KOBTYP == NSATEM)     THEN
 
 !*          7.1.4       I2I2 PARAMETER
 
-
 !*          7.1.4.1     CHECK IF BIT STRUCTURE DEFINED
 
     II2I2BP   = NSMI2BP(KOCMAP       )
@@ -781,7 +752,7 @@ ELSEIF(KOBTYP == NSATEM)     THEN
       IF(II2I2 /= NMDI)               THEN
         WRITE(NULOUT,'('' WARNING IN SUBROUTINE OBINSSP'')')
         WRITE(NULOUT,'('' I2I2 PARAM. LONGER THEN NO. OF BITS'',&
-         &'' RESERVED'')')
+         & '' RESERVED'')')  
         WRITE(NULOUT,'('' I2I2       :'',I10)')   II2I2
         WRITE(NULOUT,'('' NO. OF BITS:'',I10)')   II2I2BO
         LLMESAGE = .TRUE.
@@ -793,7 +764,6 @@ ELSEIF(KOBTYP == NSATEM)     THEN
     ENDIF
 
 !*          7.1.5       I1 PARAMETER
-
 
 !*          7.1.5.1     CHECK IF BIT STRUCTURE DEFINED
 
@@ -835,10 +805,9 @@ ELSEIF(KOBTYP == NSATEM)     THEN
     IX = NMDI
     IY = NMDI
     IZ = NMDI
-    CALL TOVSLRIS(KBCDTYP,KINS,KDPT,KSTID,IA,IB,IC,IV,IW,IX,IY,IZ )
+    CALL TOVSLRIS(I_KBCDTYP,KINS,KDPT,KSTID,IA,IB,IC,IV,IW,IX,IY,IZ )
 
 !*          7.2.1       INST. TYPE
-
 
 !*          7.2.1.1     CHECK IF BIT STRUCTURE DEFINED
 
@@ -871,7 +840,6 @@ ELSEIF(KOBTYP == NSATEM)     THEN
 
 !*          7.2.2       A PARAMETER
 
-
 !*          7.2.2.1     CHECK IF BIT STRUCTURE DEFINED
 
     IABP   = NTOAABP(KOCMAP       )
@@ -902,7 +870,6 @@ ELSEIF(KOBTYP == NSATEM)     THEN
     ENDIF
 
 !*          7.2.3       B PARAMETER
-
 
 !*          7.2.3.1     CHECK IF BIT STRUCTURE DEFINED
 
@@ -935,7 +902,6 @@ ELSEIF(KOBTYP == NSATEM)     THEN
 
 !*          7.2.4       C PARAMETER
 
-
 !*          7.2.4.1     CHECK IF BIT STRUCTURE DEFINED
 
     ICBP      = NTOCCBP(KOCMAP       )
@@ -966,7 +932,6 @@ ELSEIF(KOBTYP == NSATEM)     THEN
     ENDIF
 
 !*          7.2.5       V PARAMETER
-
 
 !*          7.2.5.1     CHECK IF BIT STRUCTURE DEFINED
 
@@ -999,7 +964,6 @@ ELSEIF(KOBTYP == NSATEM)     THEN
 
 !*          7.2.6       W PARAMETER
 
-
 !*          7.2.6.1     CHECK IF BIT STRUCTURE DEFINED
 
     IWBP    = NTOWWBP(KOCMAP       )
@@ -1030,7 +994,6 @@ ELSEIF(KOBTYP == NSATEM)     THEN
     ENDIF
 
 !*          7.2.7       X PARAMETER
-
 
 !*          7.2.7.1     CHECK IF BIT STRUCTURE DEFINED
 
@@ -1063,7 +1026,6 @@ ELSEIF(KOBTYP == NSATEM)     THEN
 
 !*          7.2.8       Y PARAMETER
 
-
 !*          7.2.8.1     CHECK IF BIT STRUCTURE DEFINED
 
     IYBP    = NTOYYBP(KOCMAP       )
@@ -1094,7 +1056,6 @@ ELSEIF(KOBTYP == NSATEM)     THEN
     ENDIF
 
 !*          7.2.9       Z PARAMETER
-
 
 !*          7.2.9.1     CHECK IF BIT STRUCTURE DEFINED
 
@@ -1136,11 +1097,10 @@ ELSEIF(KOBTYP == NSATEM)     THEN
     IX = 0
     IY = 0
     IZ = 0
-    CALL TOVSHRIS(KBCDTYP,KCHAN,KINS,KDPT,KSTID,&
-     &IA,IB,IC,IV,IW,IX,IY,IZ       )
+    CALL TOVSHRIS(I_KBCDTYP,KCHAN,KINS,KDPT,KSTID,&
+     & IA,IB,IC,IV,IW,IX,IY,IZ       )  
 
 !*          7.3.1       INST. TYPE
-
 
 !*          7.3.1.1     CHECK IF BIT STRUCTURE DEFINED
 
@@ -1173,7 +1133,6 @@ ELSEIF(KOBTYP == NSATEM)     THEN
 
 !*          7.3.2       A PARAMETER
 
-
 !*          7.3.2.1     CHECK IF BIT STRUCTURE DEFINED
 
     IABP   = NTOAABP(KOCMAP       )
@@ -1204,7 +1163,6 @@ ELSEIF(KOBTYP == NSATEM)     THEN
     ENDIF
 
 !*          7.3.3       B PARAMETER
-
 
 !*          7.3.3.1     CHECK IF BIT STRUCTURE DEFINED
 
@@ -1237,7 +1195,6 @@ ELSEIF(KOBTYP == NSATEM)     THEN
 
 !*          7.3.4       C PARAMETER
 
-
 !*          7.3.4.1     CHECK IF BIT STRUCTURE DEFINED
 
     ICBP      = NTOCCBP(KOCMAP       )
@@ -1268,7 +1225,6 @@ ELSEIF(KOBTYP == NSATEM)     THEN
     ENDIF
 
 !*          7.3.5       V PARAMETER
-
 
 !*          7.3.5.1     CHECK IF BIT STRUCTURE DEFINED
 
@@ -1301,7 +1257,6 @@ ELSEIF(KOBTYP == NSATEM)     THEN
 
 !*          7.3.6       W PARAMETER
 
-
 !*          7.3.6.1     CHECK IF BIT STRUCTURE DEFINED
 
     IWBP    = NTOWWBP(KOCMAP       )
@@ -1332,7 +1287,6 @@ ELSEIF(KOBTYP == NSATEM)     THEN
     ENDIF
 
 !*          7.3.7       X PARAMETER
-
 
 !*          7.3.7.1     CHECK IF BIT STRUCTURE DEFINED
 
@@ -1365,7 +1319,6 @@ ELSEIF(KOBTYP == NSATEM)     THEN
 
 !*          7.3.8       Y PARAMETER
 
-
 !*          7.3.8.1     CHECK IF BIT STRUCTURE DEFINED
 
     IYBP    = NTOYYBP(KOCMAP       )
@@ -1396,7 +1349,6 @@ ELSEIF(KOBTYP == NSATEM)     THEN
     ENDIF
 
 !*          7.3.9       Z PARAMETER
-
 
 !*          7.3.9.1     CHECK IF BIT STRUCTURE DEFINED
 
@@ -1438,11 +1390,10 @@ ELSEIF(KOBTYP == NSATEM)     THEN
     IX = 0
     IY = 0
     IZ = 0
-    CALL TOVSHRIS(KBCDTYP,KCHAN,KINS,KDPT,KSTID,&
-     &IA,IB,IC,IV,IW,IX,IY,IZ       )
+    CALL TOVSHRIS(I_KBCDTYP,KCHAN,KINS,KDPT,KSTID,&
+     & IA,IB,IC,IV,IW,IX,IY,IZ       )  
 
 !*          7.4.1       INST. TYPE
-
 
 !*          7.4.1.1     CHECK IF BIT STRUCTURE DEFINED
 
@@ -1475,7 +1426,6 @@ ELSEIF(KOBTYP == NSATEM)     THEN
 
 !*          7.4.2       A PARAMETER
 
-
 !*          7.4.2.1     CHECK IF BIT STRUCTURE DEFINED
 
     IABP   = NTOAABP(KOCMAP       )
@@ -1506,7 +1456,6 @@ ELSEIF(KOBTYP == NSATEM)     THEN
     ENDIF
 
 !*          7.4.3       B PARAMETER
-
 
 !*          7.4.3.1     CHECK IF BIT STRUCTURE DEFINED
 
@@ -1539,7 +1488,6 @@ ELSEIF(KOBTYP == NSATEM)     THEN
 
 !*          7.4.4       C PARAMETER
 
-
 !*          7.4.4.1     CHECK IF BIT STRUCTURE DEFINED
 
     ICBP      = NTOCCBP(KOCMAP       )
@@ -1570,7 +1518,6 @@ ELSEIF(KOBTYP == NSATEM)     THEN
     ENDIF
 
 !*          7.4.5       V PARAMETER
-
 
 !*          7.4.5.1     CHECK IF BIT STRUCTURE DEFINED
 
@@ -1603,7 +1550,6 @@ ELSEIF(KOBTYP == NSATEM)     THEN
 
 !*          7.4.6       W PARAMETER
 
-
 !*          7.4.6.1     CHECK IF BIT STRUCTURE DEFINED
 
     IWBP    = NTOWWBP(KOCMAP       )
@@ -1634,7 +1580,6 @@ ELSEIF(KOBTYP == NSATEM)     THEN
     ENDIF
 
 !*          7.4.7       X PARAMETER
-
 
 !*          7.4.7.1     CHECK IF BIT STRUCTURE DEFINED
 
@@ -1667,7 +1612,6 @@ ELSEIF(KOBTYP == NSATEM)     THEN
 
 !*          7.4.8       Y PARAMETER
 
-
 !*          7.4.8.1     CHECK IF BIT STRUCTURE DEFINED
 
     IYBP    = NTOYYBP(KOCMAP       )
@@ -1698,7 +1642,6 @@ ELSEIF(KOBTYP == NSATEM)     THEN
     ENDIF
 
 !*          7.4.9       Z PARAMETER
-
 
 !*          7.4.9.1     CHECK IF BIT STRUCTURE DEFINED
 
@@ -1787,7 +1730,6 @@ ELSEIF(KOBTYP == NPAOB )     THEN
 
 !*          8.1         INST. TYPE
 
-
 !*          8.1.1       CHECK IF BIT STRUCTURE DEFINED
 
   IBPINTP = NCMITBP(KOCMAP,KOTMAP)
@@ -1825,7 +1767,6 @@ ELSEIF(KOBTYP == NPAOB )     THEN
 ELSEIF(KOBTYP == NSCATT)     THEN
 
 !*          9.1         INST. TYPE
-
 
 !*          9.1.1       CHECK IF BIT STRUCTURE DEFINED
 
@@ -1901,5 +1842,5 @@ ENDIF
 !        13.            RETURN
 !                       ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('OBINSSP',1,ZHOOK_HANDLE)
 END SUBROUTINE OBINSSP

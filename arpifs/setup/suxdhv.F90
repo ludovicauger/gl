@@ -60,42 +60,36 @@ SUBROUTINE SUXDHV(PNEXPDH,PFRANDH,KULOUT,PNEXPDHV)
 
 !     Modifications.
 !     --------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 #endif
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KULOUT
-
-!     DUMMY REAL SCALARS
-REAL_B :: PFRANDH
-REAL_B :: PNEXPDH
-REAL_B :: PNEXPDHV
-
-
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNEXPDH 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRANDH 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNEXPDHV 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
 
 !*       1.    COMPUTATION OF VIRTUAL HORIZONTAL DIFFUSION ORDER.
 !              --------------------------------------------------
 
-
-PNEXPDHV=PNEXPDH/(_ONE_-PFRANDH)+0.8_JPRB*PFRANDH/(_ONE_-PFRANDH)
+IF (LHOOK) CALL DR_HOOK('SUXDHV',0,ZHOOK_HANDLE)
+PNEXPDHV=PNEXPDH/(1.0_JPRB-PFRANDH)+0.8_JPRB*PFRANDH/(1.0_JPRB-PFRANDH)
 
 WRITE(KULOUT,'(A,F10.5)')&
- &' ROUTINE SUXDHV: VIRTUAL HORIZONTAL DIFFUSION ORDER RNEXPDHV='&
- &,PNEXPDHV
+ & ' ROUTINE SUXDHV: VIRTUAL HORIZONTAL DIFFUSION ORDER RNEXPDHV='&
+ & ,PNEXPDHV  
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUXDHV',1,ZHOOK_HANDLE)
 END SUBROUTINE SUXDHV
-
-
 

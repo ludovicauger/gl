@@ -2,7 +2,7 @@ SUBROUTINE CAVIAR
 !-----------------------------------------------------------------------
 !   CAVIAR : Statistiques sur l'utilisation des observations
 !   ------   dans l'analyse CANARI  (called by CANACO)
-!
+
 !   auteur : P.Moll 01/92
 !-----------------------------------------------------------------------
 
@@ -14,9 +14,11 @@ SUBROUTINE CAVIAR
 !      F.Taillefer 06/00 : cas DM code
 !      F.Taillefer 12/00 : CMAFOC --> ODB
 !      O.Spaniel   04/03 : cleaning-a same named entity from modules
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIMO  , ONLY : NOBTOTG
 USE YOMLUN   , ONLY : NULOUT
@@ -25,25 +27,24 @@ USE YOMVNMB  , ONLY : NVNUMB
 USE YOMCT0   , ONLY : LELAM
 USE YOMANCS  , ONLY : RMDI     ,RDEGREES
 USE QAKEKI   , ONLY : NCQFCO   ,NCUPS    ,NCUUVT   ,NCUHU    ,NCUSN    ,&
-                     &NCUT2M   ,NCUH2M   ,NCUV10   ,NCURR    ,NCUSST
+ & NCUT2M   ,NCUH2M   ,NCUV10   ,NCURR    ,NCUSST  
 
 IMPLICIT NONE
 
-INTEGER_M :: IUTILT(9)
-INTEGER_M :: IUTI(18,10,16,5),ITOT(18,10,16,5),IDIS(18,10,16,5)
-INTEGER_M :: IUTIT(18,10,16),ITOTT(18,10,16),IDIST(18,10,16)
-INTEGER_M :: IUTITT(18,10),ITOTTT(18,10),IDISTT(18,10)
-INTEGER_M :: IUTITTT(10),ITOTTTT(10),IDISTTT(10)
-REAL_B ::    ZPRESS(15)
-CHARACTER CLNOM(18)*34,CLTYPO(10)*13,CLPRE(16)*34,CLZON(5)*34
+INTEGER(KIND=JPIM) :: IUTILT(9)
+INTEGER(KIND=JPIM) :: IUTI(18,10,16,5),ITOT(18,10,16,5),IDIS(18,10,16,5)
+INTEGER(KIND=JPIM) :: IUTIT(18,10,16),ITOTT(18,10,16),IDIST(18,10,16)
+INTEGER(KIND=JPIM) :: IUTITT(18,10),ITOTTT(18,10),IDISTT(18,10)
+INTEGER(KIND=JPIM) :: IUTITTT(10),ITOTTTT(10),IDISTTT(10)
+REAL(KIND=JPRB) ::    ZPRESS(15)
+CHARACTER :: CLNOM(18)*34,CLTYPO(10)*13,CLPRE(16)*34,CLZON(5)*34
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IADW, ICQFCO, ICQUTIL, IDIM, IDISTTTT, IFLG, ILA,&
-            &INLV, IPP, ITOTTTTT, ITYP, IUTITTTT, IVNM, IVVNM,&
-            &JA, JIPP, JJ, JOBS, JT, JW, JZ
+INTEGER(KIND=JPIM) :: IADW, ICQFCO, ICQUTIL, IDISTTTT, IFLG, ILA,&
+ & INLV, IPP, ITOTTTTT, ITYP, IUTITTTT, IVNM, IVVNM,&
+ & JA, JIPP, JJ, JOBS, JT, JW, JZ  
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZLAT, ZPCTD, ZPCTU, ZPIO
+REAL(KIND=JPRB) :: ZLAT, ZPCTD, ZPCTU, ZPIO
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "qabitu.h"
 #include "openmp_obs.h"
@@ -52,6 +53,7 @@ REAL_B :: ZLAT, ZPCTD, ZPCTU, ZPIO
 !  - 1 -  Initialisations diverses
 !         ------------------------
 
+IF (LHOOK) CALL DR_HOOK('CAVIAR',0,ZHOOK_HANDLE)
 CLNOM( 1) = ' vent zonal                     : '
 CLNOM( 2) = ' vent meridien                  : '
 CLNOM( 3) = ' geopotentiel                   : '
@@ -188,7 +190,7 @@ DO JOBS = 1 , NOBTOTG
     IUTILT(8) = KBITLU(IFLG,NCURR,1)
     IUTILT(9) = KBITLU(IFLG,NCUSN,1)
     ICQUTIL   = MAX(IUTILT(1),IUTILT(2),IUTILT(3),IUTILT(4),&
-                   &IUTILT(5),IUTILT(6),IUTILT(7),IUTILT(8),IUTILT(9))
+     & IUTILT(5),IUTILT(6),IUTILT(7),IUTILT(8),IUTILT(9))  
     ICQFCO    = KBITLU(IFLG,NCQFCO,1)
 
     DO JIPP = 1 , 15
@@ -248,26 +250,26 @@ DO JT = 1 , 10
     ZPCTU = 100._JPRB * REAL(IUTITT(JJ,JT),JPRB) / REAL(IDISTT(JJ,JT),JPRB)
     ZPCTD = 100._JPRB * REAL(IDISTT(JJ,JT),JPRB) / REAL(ITOTTT(JJ,JT),JPRB)
     WRITE (NULOUT,403) CLNOM(JJ),IUTITT(JJ,JT),ZPCTU,&
-                      &IDISTT(JJ,JT),ZPCTD,ITOTTT(JJ,JT)
+     & IDISTT(JJ,JT),ZPCTD,ITOTTT(JJ,JT)  
 
     DO JA = 1 , 16
       IF ( IDIST(JJ,JT,JA) == 0 ) CYCLE
       ZPCTU = 100._JPRB * REAL(IUTIT(JJ,JT,JA),JPRB) /&
-                         &REAL(IDIST(JJ,JT,JA),JPRB)
+       & REAL(IDIST(JJ,JT,JA),JPRB)  
       ZPCTD = 100._JPRB * REAL(IDIST(JJ,JT,JA),JPRB) /&
-                         &REAL(ITOTT(JJ,JT,JA),JPRB)
+       & REAL(ITOTT(JJ,JT,JA),JPRB)  
       WRITE (NULOUT,403) CLPRE(JA),IUTIT(JJ,JT,JA),ZPCTU,&
-                        &IDIST(JJ,JT,JA),ZPCTD,ITOTT(JJ,JT,JA)
+       & IDIST(JJ,JT,JA),ZPCTD,ITOTT(JJ,JT,JA)  
 
       DO JZ = 1 , 5
         IF ( IDIS(JJ,JT,JA,JZ) == 0 ) CYCLE
         ZPCTU = 100._JPRB * REAL(IUTI(JJ,JT,JA,JZ),JPRB) /&
-                           &REAL(IDIS(JJ,JT,JA,JZ),JPRB)
+         & REAL(IDIS(JJ,JT,JA,JZ),JPRB)  
         ZPCTD = 100._JPRB * REAL(IDIS(JJ,JT,JA,JZ),JPRB) /&
-                           &REAL(ITOT(JJ,JT,JA,JZ),JPRB)
+         & REAL(ITOT(JJ,JT,JA,JZ),JPRB)  
         WRITE (NULOUT,403) CLZON(JZ),IUTI(JJ,JT,JA,JZ),ZPCTU,&
-                          &IDIS(JJ,JT,JA,JZ),ZPCTD,&
-                          &ITOT(JJ,JT,JA,JZ)
+         & IDIS(JJ,JT,JA,JZ),ZPCTD,&
+         & ITOT(JJ,JT,JA,JZ)  
       ENDDO
 
     ENDDO
@@ -281,23 +283,23 @@ ENDDO
 !         -------
 
 401 FORMAT(//,'    Type d''observations : ',A13,'          nombre',&
-       &' de parametres',/,'    -------------------           ',&
-       &'    utilises    controles corrects  presents',/)
+ & ' de parametres',/,'    -------------------           ',&
+ & '    utilises    controles corrects  presents',/)  
 402 FORMAT(' tous parametres confondus      : ',I5,' (',F5.1,' %)',&
-       &3X,I5,' (',F5.1,' %)',4X,I5,/)
+ & 3X,I5,' (',F5.1,' %)',4X,I5,/)  
 403 FORMAT(A34,I5,' (',F5.1,' %)',3X,I5,' (',F5.1,' %)',4X,I5)
 404 FORMAT(//,'     *********************************************',&
-       &'***************************',/,'     *  Impression de',&
-       &'s diagnostics d''utilisation pour CANARI  (s/p CAVIAR',&
-       &')  *',/,'     ***************************************',&
-       &'*********************************',///,&
-       &'     Analyse complete                            no',&
-       &'mbre de parametres',/,'    ==================        ',&
-       &'        utilises    controles corrects  presents',/)
+ & '***************************',/,'     *  Impression de',&
+ & 's diagnostics d''utilisation pour CANARI  (s/p CAVIAR',&
+ & ')  *',/,'     ***************************************',&
+ & '*********************************',///,&
+ & '     Analyse complete                            no',&
+ & 'mbre de parametres',/,'    ==================        ',&
+ & '        utilises    controles corrects  presents',/)  
 405 FORMAT(' tous messages confondus        :',I6,' (',F5.1,' %)',&
-       &2X,I6,' (',F5.1,' %)',3X,I6)
+ & 2X,I6,' (',F5.1,' %)',3X,I6)  
 
 !--------------------------------------------------------------------
 500 CONTINUE
-RETURN
+IF (LHOOK) CALL DR_HOOK('CAVIAR',1,ZHOOK_HANDLE)
 END SUBROUTINE CAVIAR

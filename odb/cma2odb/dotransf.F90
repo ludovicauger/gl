@@ -3,7 +3,8 @@ SUBROUTINE dotransf(LDfwd, KPOOLNO)
 !-- LDfwd == .TRUE.  i.e. degrees to radians & right shift of statid
 !            .FALSE. i.e. reverse above
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE yomdb
 USE YOMNUMC, ONLY  : RDEGREE, RADIANS
@@ -16,26 +17,28 @@ INTERFACE
 #include "putdb.h"
 END INTERFACE
 
-INTEGER_M, intent(in) :: kpoolno
+INTEGER(KIND=JPIM), intent(in) :: kpoolno
 logical  , intent(in) :: LDfwd
 
-INTEGER_M :: info(0), J, ident
-INTEGER_M :: iversion, iret
-REAL_B    :: zinfo(0)
+INTEGER(KIND=JPIM) :: info(0), J, ident
+INTEGER(KIND=JPIM) :: iversion, iret
+REAL(KIND=JPRB)    :: zinfo(0)
 character(len=8) :: CLstatid
 
 !**   From radians to degrees & degrees to radians
-REAL_B :: RAD2DEG, DEG2RAD, ZARG
+REAL(KIND=JPRB) :: RAD2DEG, DEG2RAD, ZARG
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 DEG2RAD(ZARG) = RADIANS * ZARG
 RAD2DEG(ZARG) = RDEGREE * ZARG
 
 #include "openmp_obs.h"
 
+IF (LHOOK) CALL DR_HOOK('DOTRANSF',0,ZHOOK_HANDLE)
 iret = 0
 iversion = 2
 CALL GETDB('UPDATE_HDR', iversion, iret, &
-           info, 0, ZINFO, 0, &
-           MDIDB, MDIDB, kpoolno, MDIDB, MDIDB, MDIDB)
+ & info, 0, ZINFO, 0, &
+ & MDIDB, MDIDB, kpoolno, MDIDB, MDIDB, MDIDB) 
 
 if (LDfwd) then
 
@@ -74,6 +77,7 @@ else
 endif
 
 CALL PUTDB('UPDATE_HDR', iversion, iret, &
-           info, 0, ZINFO, 0)
+ & info, 0, ZINFO, 0) 
+IF (LHOOK) CALL DR_HOOK('DOTRANSF',1,ZHOOK_HANDLE)
 
 END SUBROUTINE dotransf

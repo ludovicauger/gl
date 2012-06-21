@@ -1,6 +1,6 @@
 PROGRAM GEOS_SCREEN
 !--------------------------------------------------------------------------------
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !
 !**** *BUFR*
 !
@@ -54,7 +54,7 @@ PROGRAM GEOS_SCREEN
  
 ! 1. BUFR related variables
 !---------------------------
-      INTEGER_M, PARAMETER :: JSUP =     9, &
+      INTEGER(KIND=JPIM), PARAMETER :: JSUP =     9, &
                             JSEC0=     3, &
 			    JSEC1=    40, &
 			    JSEC2=    64, &
@@ -73,22 +73,22 @@ PROGRAM GEOS_SCREEN
 			    JKEY=     46, &
 			    JBYTE= 80000
  
-      INTEGER_M, PARAMETER :: KELEM= 40000
-      INTEGER_M, PARAMETER :: KVALS= 360000
-      INTEGER_M, PARAMETER :: KDLEN=     2
+      INTEGER(KIND=JPIM), PARAMETER :: KELEM= 40000
+      INTEGER(KIND=JPIM), PARAMETER :: KVALS= 360000
+      INTEGER(KIND=JPIM), PARAMETER :: KDLEN=     2
   
-      INTEGER_M :: KBUFF(JBUFL)
-      INTEGER_M :: KBUFR(JBUFL)
-      INTEGER_M :: KSUP(JSUP)  ,KSEC0(JSEC0),KSEC1(JSEC1)
-      INTEGER_M :: KSEC2(JSEC2),KSEC3(JSEC3),KSEC4(JSEC4)
-      INTEGER_M :: KEY  (JKEY),KREQ(2)
+      INTEGER(KIND=JPIM) :: KBUFF(JBUFL)
+      INTEGER(KIND=JPIM) :: KBUFR(JBUFL)
+      INTEGER(KIND=JPIM) :: KSUP(JSUP)  ,KSEC0(JSEC0),KSEC1(JSEC1)
+      INTEGER(KIND=JPIM) :: KSEC2(JSEC2),KSEC3(JSEC3),KSEC4(JSEC4)
+      INTEGER(KIND=JPIM) :: KEY  (JKEY),KREQ(2)
  
-      REAL_B :: VALUES(KVALS),XVALUES(KVALS),VALUE(KVALS),VALS(KVALS),RQV(KELEM)
+      REAL(KIND=JPRB) :: VALUES(KVALS),XVALUES(KVALS),VALUE(KVALS),VALS(KVALS),RQV(KELEM)
       
-      INTEGER_M :: KTDLST(JELEM),KTDEXP(JELEM),KRQ(KELEM)
-      INTEGER_M :: KDATA(KDLEN),KBOXR(JELEM*4)
+      INTEGER(KIND=JPIM) :: KTDLST(JELEM),KTDEXP(JELEM),KRQ(KELEM)
+      INTEGER(KIND=JPIM) :: KDATA(KDLEN),KBOXR(JELEM*4)
 
-      INTEGER_M :: IE, IRET, IERR, KBUFL, KERR, KEL, KTDLEN, KTDEXL, IWLEN, &
+      INTEGER(KIND=JPIM) :: IE, IRET, IERR, KBUFL, KERR, KEL, KTDLEN, KTDEXL, IWLEN, &
                  KRET, I , IK
 
 !     INTEGER_M :: NVIND=2147483647
@@ -101,9 +101,9 @@ PROGRAM GEOS_SCREEN
 ! 2. Variables and arrays for thinning/QC
 !----------------------------------------
   CHARACTER(LEN=80)  :: bufr_input,bufr_output    ! input/output files
-  INTEGER_M, PARAMETER :: mdatsat=75000,maxsat=10,mdat=mdatsat*maxsat*24,maxid=260
+  INTEGER(KIND=JPIM), PARAMETER :: mdatsat=75000,maxsat=10,mdat=mdatsat*maxsat*24,maxid=260
 
-  INTEGER_M ::       &
+  INTEGER(KIND=JPIM) ::       &
     nsat=maxsat                ,&! default : 4 satellites to treat
     numsat(1:maxsat)=(/59,50,51,52,53,54,252,253,254,256/)  ,&
                                   ! index for satellites to treat
@@ -112,10 +112,10 @@ PROGRAM GEOS_SCREEN
                                   !       defined for satids of MET-1...7,GOES-6...12
 
   DATA indd_tbwv/49*-9,10*66,190*-9,10*74,1*-9/
-  REAL_B     ::      &
+  REAL(KIND=JPRB)     ::      &
     thinbox(maxsat)=(/0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8/)   ! size of thinning box
 
-  INTEGER_M ::       &
+  INTEGER(KIND=JPIM) ::       &
     IUNIT=10        ,& ! input unit
     OUNIT=20        ,& ! output unit
     ISAT            ,& ! sat id
@@ -129,7 +129,7 @@ PROGRAM GEOS_SCREEN
     maxbox          ,& ! maximal number of boxes
     ind,ialloc,ibox
 
-  REAL_B     ::      &
+  REAL(KIND=JPRB)     ::      &
 !   RVIND=1.7E+38   ,& !
 !   EPS=10.E-10     ,& !
 !   XMISS=1.0E+38   ,& !
@@ -138,14 +138,14 @@ PROGRAM GEOS_SCREEN
     time            ,& ! obs time as decimal (including min, secs)
     TBWV               ! water vapour clear-sky TB
 
-  INTEGER_M, ALLOCATABLE :: &
+  INTEGER(KIND=JPIM), ALLOCATABLE :: &
 !   box(mdat)         ,& ! box number for output into McIDAS file
     indinp(:,:,:)     ,& ! index of input (per data,hour,satellite)
     indbox(:,:,:)     ,& ! index for sorting box (per data,hour,satellite)
     imark(:,:,:)      ,& ! dummy array with 1s to count observations
     ndatsat(:,:)         ! number of obs per satellite, hour
 
-  REAL_B, ALLOCATABLE    :: & ! arrays for keeping selected info of each data point
+  REAL(KIND=JPRB), ALLOCATABLE    :: & ! arrays for keeping selected info of each data point
     olat(:,:,:)       ,& ! lat of all obs
     olon(:,:,:)          ! lon of all obs
 !   qi(:,:,:)         ,& ! quality indicator for (TB-WV) observation
@@ -464,7 +464,7 @@ PROGRAM GEOS_SCREEN
                                      itime,ndatsat(itime,isat),ndata
         ENDDO
      ELSE
-        PRINT *,'WARNING: NO DATA of satellite ',numsat(isat),' are kept !!!! (thinning index=-9)'
+        PRINT *,'WARNING: NO DATA of satellite ',numsat(isat),' are kept ! (thinning index=-9)'
         PRINT *,'         number of excluded data :',SUM(ndatsat(:,isat))
         lsel(:,:,isat) = .false.
      ENDIF
@@ -626,28 +626,28 @@ SUBROUTINE GEOBOX(KLEN,PLAT,PLON,PBSIZE,KBOX)
 !           PBSIZE = BOX SIZE IN DEGREES
 !           KBOX   = BOX INDEX
 !---------------------------------------------------------------------
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
 !     DUMMY INTEGER_M SCALARS
-INTEGER_M, INTENT(IN)  :: KLEN
-INTEGER_M, INTENT(OUT) :: KBOX(KLEN)
+INTEGER(KIND=JPIM), INTENT(IN)  :: KLEN
+INTEGER(KIND=JPIM), INTENT(OUT) :: KBOX(KLEN)
 
 !     DUMMY REAL_B SCALARS
-REAL_B, INTENT(IN) :: PBSIZE
-REAL_B, INTENT(IN) :: PLAT(KLEN),PLON(KLEN)
+REAL(KIND=JPRB), INTENT(IN) :: PBSIZE
+REAL(KIND=JPRB), INTENT(IN) :: PLAT(KLEN),PLON(KLEN)
 
 !     LOCAL SCALARS
-REAL_B, SAVE :: RPI,RADIANS,RDEGREES
-INTEGER_M :: ISCALE, IXC, IYC, J
-REAL_B :: ZLAT, ZLON
+REAL(KIND=JPRB), SAVE :: RPI,RADIANS,RDEGREES
+INTEGER(KIND=JPIM) :: ISCALE, IXC, IYC, J
+REAL(KIND=JPRB) :: ZLAT, ZLON
 
 !---------------------------------------------------------------------
 !    0. Constants
 !-----------------
 
-  RPI=_TWO_*ASIN(_ONE_)
+  RPI=2.0_JPRB*ASIN(1.0_JPRB)
 ! RPI=2. *ASIN(1.)
   RADIANS=RPI/180.
   RDEGREES=180./RPI

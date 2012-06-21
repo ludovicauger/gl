@@ -1,6 +1,6 @@
 MODULE YOMAFN
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARFPOS, ONLY : JPOSDYN, JPOSSCVA, JPOSPHY, JPOSVX2, JPOSFSU
 USE FULLPOS_TYPES, ONLY : FULLPOS_TYPE
@@ -10,11 +10,9 @@ IMPLICIT NONE
 
 SAVE
 
-
 !  All fields for dynamics : 
 
 TYPE(FULLPOS_TYPE) :: TFP_DYNDS(JPOSDYN)
-
 
 !  Individual 3D dynamic :
 
@@ -48,7 +46,6 @@ TYPE(FULLPOS_TYPE) :: TFP_VD    ! Vertical Divergence (NH)
 TYPE(FULLPOS_TYPE) :: TFP_VW    ! true vertical velocity w (NH)
 TYPE(FULLPOS_TYPE) :: TFP_FUA(JPOSVX2)  ! Free upper air fields
 TYPE(FULLPOS_TYPE) :: TFP_GFL(JPOSSCVA) ! Passive scalars
-
 
 ! Individual 2D dynamic :
 
@@ -91,8 +88,6 @@ TYPE(FULLPOS_TYPE) :: TFP_HT1B  ! Altitude of iso-T=-10 Celsius, from bottom
 TYPE(FULLPOS_TYPE) :: TFP_SMC   ! Surface moisture convergence
 TYPE(FULLPOS_TYPE) :: TFP_ASMC  ! Analysed surface moisture convergence
 TYPE(FULLPOS_TYPE) :: TFP_FSU(JPOSFSU) ! Free surface field
-
-
 
 !  All fields for physics :
 

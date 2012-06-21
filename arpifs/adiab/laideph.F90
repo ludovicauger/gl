@@ -1,18 +1,18 @@
 SUBROUTINE LAIDEPH( &
-          ! --- INPUT ---------------------------------------------------------
-          & KASLB1,KPROMA,KSTART,KPROF,KFLEV &
-          &,KGLN,KGLX,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
-          &,KHVI,KSTABUF &
-          &,LDADJO,LDPLANE &
-          &,PVETAF,PVETAH &
-          &,KRLEVX,KVAUTH,PVCUICOH,PVRLEVX &
-          ! --- INPUT/OUTPUT --------------------------------------------------
-          &,PCOSCO,PSINCO,PLEV &
-          ! --- OUTPUT --------------------------------------------------------
-          &,KL0H,PDLOH &
-          &,PDLATH,PCLAH,PDVERH,PVINTWH &
-          ! --- INPUT-TEST ----------------------------------------------------
-          &,CDLOCK)
+ ! --- INPUT ---------------------------------------------------------
+ & KASLB1,KPROMA,KSTART,KPROF,KFLEV,&
+ & KGLN,KGLX,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX,&
+ & KHVI,KSTABUF,&
+ & LDADJO,LDPLANE,&
+ & PVETAF,PVETAH,&
+ & KRLEVX,KVAUTH,PVCUICOH,PVRLEVX,&
+ ! --- INPUT/OUTPUT --------------------------------------------------
+ & PCOSCO,PSINCO,PLEV,&
+ ! --- OUTPUT --------------------------------------------------------
+ & KL0H,PDLOH,&
+ & PDLATH,PCLAH,PDVERH,PVINTWH,&
+ ! --- INPUT-TEST ----------------------------------------------------
+ & CDLOCK)  
 
 #ifdef DOC
 !**** *LAIDEPH - semi-LAgrangian scheme:(Trajectory)
@@ -22,7 +22,6 @@ SUBROUTINE LAIDEPH( &
 !     --------
 
 !      Version of LAIDEP used for interlayer variables.
-
 
 !**   Interface.
 !     ----------
@@ -111,73 +110,72 @@ SUBROUTINE LAIDEPH( &
 !     --------------
 !        Original : AUGUST 2002
 !        Modifications:
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-
 ! * INPUT:
-INTEGER_M,INTENT(IN) ::  KASLB1
-INTEGER_M,INTENT(IN) ::  KPROMA
-INTEGER_M,INTENT(IN) ::  KSTART
-INTEGER_M,INTENT(IN) ::  KPROF
-INTEGER_M,INTENT(IN) ::  KFLEV
-INTEGER_M,INTENT(IN) ::  KGLN
-INTEGER_M,INTENT(IN) ::  KGLX
-INTEGER_M,INTENT(IN) ::  KFLDN
-INTEGER_M,INTENT(IN) ::  KFLDX
-INTEGER_M,INTENT(IN) ::  KDLUN
-INTEGER_M,INTENT(IN) ::  KDLUX
-INTEGER_M,INTENT(IN) ::  KDGUN
-INTEGER_M,INTENT(IN) ::  KDGUX
-INTEGER_M,INTENT(IN) ::  KHVI
-INTEGER_M,INTENT(IN) ::  KSTABUF(KGLN:KGLX)
-LOGICAL,INTENT(IN) ::  LDADJO
-LOGICAL,INTENT(IN) ::  LDPLANE
-REAL_B,INTENT(IN) ::  PVETAF(0:KFLEV+1)
-REAL_B,INTENT(IN) ::  PVETAH(0:KFLEV)
-INTEGER_M,INTENT(IN) ::  KRLEVX
-INTEGER_M,INTENT(IN) ::  KVAUTH(0:KRLEVX)
-REAL_B,INTENT(IN) ::  PVCUICOH(4,0:KFLEV)
-REAL_B,INTENT(IN) ::  PVRLEVX
-REAL_B,INTENT(IN) :: PCOSCO(KPROMA,KFLEV)
-REAL_B,INTENT(IN) :: PSINCO(KPROMA,KFLEV)
-REAL_B,INTENT(IN) :: PLEV(KPROMA,KFLEV)
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGLN 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGLX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KRLEVX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDN 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDLUN 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDLUX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUN 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KHVI 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(KGLN:KGLX) 
+LOGICAL           ,INTENT(IN)    :: LDADJO 
+LOGICAL           ,INTENT(IN)    :: LDPLANE 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAF(0:KFLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAH(0:KFLEV) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVAUTH(0:KRLEVX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCUICOH(4,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRLEVX 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOSCO(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSINCO(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLEV(KPROMA,KFLEV) 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KL0H(KPROMA,0:KFLEV,0:3) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLOH(KPROMA,0:KFLEV,0:3) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLATH(KPROMA,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLAH(KPROMA,0:KFLEV,2:4) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDVERH(KPROMA,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTWH(KPROMA,0:KFLEV,2:4) 
+CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 ! * OUTPUT (declaration INOUT for some output data to avoid some problems):
-INTEGER_M,INTENT(INOUT) :: KL0H(KPROMA,0:KFLEV,0:3)
-REAL_B,INTENT(INOUT)    :: PDLOH(KPROMA,0:KFLEV,0:3)
-REAL_B,INTENT(INOUT)    :: PDLATH(KPROMA,0:KFLEV)
-REAL_B,INTENT(INOUT)    :: PCLAH(KPROMA,0:KFLEV,2:4)
-REAL_B,INTENT(INOUT)    :: PDVERH(KPROMA,0:KFLEV)
-REAL_B,INTENT(INOUT)    :: PVINTWH(KPROMA,0:KFLEV,2:4)
-
 ! * INPUT-TEST:
-CHARACTER*7,INTENT(IN)  :: CDLOCK
-
 !     ------------------------------------------------------------------
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: IROT, ITIP, JLEV, JROF
+INTEGER(KIND=JPIM) :: IROT, ITIP, JLEV, JROF
 
-! * LOCAL REAL SCALARS:
-REAL_B :: ZVETAON, ZVETAOX
+REAL(KIND=JPRB) :: ZVETAON, ZVETAOX
 
-! * LOCAL REAL ARRAYS:
-REAL_B :: ZSINCOH(KPROMA,0:KFLEV)
-REAL_B :: ZCOSCOH(KPROMA,0:KFLEV)
-REAL_B :: ZLEVH(KPROMA,0:KFLEV)
+REAL(KIND=JPRB) :: ZSINCOH(KPROMA,0:KFLEV)
+REAL(KIND=JPRB) :: ZCOSCOH(KPROMA,0:KFLEV)
+REAL(KIND=JPRB) :: ZLEVH(KPROMA,0:KFLEV)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "larcinha.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
+IF (LHOOK) CALL DR_HOOK('LAIDEPH',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'LAIDEPH') CALL ABOR1('LAIDEPH: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -197,7 +195,7 @@ ZVETAOX=PVETAH(KFLEV)
 !    The horizontal displacement within these boundary surfaces is 
 !    obtained by vertical extrapolation of displacements at full-levels.
 !    The safest extrapolation is used: constant extrapolation.
-!
+
 ! b) For interior half-levels, the departure point coordinates are
 !    obtained by averaging of the departure point coordinates on the
 !    two neighbouring full-levels. This averaging could be done using
@@ -215,21 +213,21 @@ IF(LDPLANE) THEN
     ZSINCOH(JROF,KFLEV) = PSINCO(JROF,KFLEV)
     ZCOSCOH(JROF,KFLEV) = PCOSCO(JROF,KFLEV)
     ! Vertical coordinates reflecting zero normal displacement at boundaries
-    ZLEVH(JROF,0) = _ZERO_
-    ZLEVH(JROF,KFLEV) = _ONE_
+    ZLEVH(JROF,0) = 0.0_JPRB
+    ZLEVH(JROF,KFLEV) = 1.0_JPRB
   ENDDO
 
   DO JLEV=1,KFLEV-1
     DO JROF=KSTART,KPROF
 
       ! * computations on horizontal plans.
-      ZSINCOH(JROF,JLEV) = _HALF_ * ( PSINCO(JROF,JLEV) +    &
-       &                              PSINCO(JROF,JLEV+1) )
-      ZCOSCOH(JROF,JLEV) = _HALF_ * ( PCOSCO(JROF,JLEV) +    &
-       &                              PCOSCO(JROF,JLEV+1) )
+      ZSINCOH(JROF,JLEV) = 0.5_JPRB * ( PSINCO(JROF,JLEV) +    &
+       & PSINCO(JROF,JLEV+1) )  
+      ZCOSCOH(JROF,JLEV) = 0.5_JPRB * ( PCOSCO(JROF,JLEV) +    &
+       & PCOSCO(JROF,JLEV+1) )  
 
       ! * computations on a vertical.
-      ZLEVH(JROF,JLEV) = _HALF_ * ( PLEV(JROF,JLEV) + PLEV(JROF,JLEV+1) )
+      ZLEVH(JROF,JLEV) = 0.5_JPRB * ( PLEV(JROF,JLEV) + PLEV(JROF,JLEV+1) )
       ZLEVH(JROF,JLEV)=MAX(ZVETAON,MIN(ZVETAOX,ZLEVH(JROF,JLEV)))
 
     ENDDO
@@ -253,17 +251,17 @@ ELSE
   ITIP=2
 ENDIF
 
-CALL LARCINHA(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX &
-           &,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
-           &,KHVI,KSTABUF &
-           &,ITIP,IROT,LDPLANE &
-           &,ZCOSCOH,ZSINCOH,ZLEVH &
-           &,PVETAF,PVETAH,KRLEVX,KVAUTH,PVCUICOH,PVRLEVX &
-           &,KL0H,PDLOH &
-           &,PDLATH,PCLAH,PDVERH,PVINTWH &
-           &,'LARCINHA')
+CALL LARCINHA(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,&
+ & KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX,&
+ & KHVI,KSTABUF,&
+ & ITIP,IROT,LDPLANE,&
+ & ZCOSCOH,ZSINCOH,ZLEVH,&
+ & PVETAF,PVETAH,KRLEVX,KVAUTH,PVCUICOH,PVRLEVX,&
+ & KL0H,PDLOH,&
+ & PDLATH,PCLAH,PDVERH,PVINTWH,&
+ & 'LARCINHA')  
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('LAIDEPH',1,ZHOOK_HANDLE)
 END SUBROUTINE LAIDEPH

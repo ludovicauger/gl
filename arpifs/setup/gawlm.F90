@@ -1,4 +1,4 @@
-SUBROUTINE GAWLM(PL,DDL,PW,PEPS,KN,KITER,PMOD)
+SUBROUTINE GAWLM(PL,P_DDL,PW,PEPS,KN,KITER,PMOD)
 
 !**** *GAWLM* - Multi tasking interface to GAWL
 
@@ -42,45 +42,43 @@ SUBROUTINE GAWLM(PL,DDL,PW,PEPS,KN,KITER,PMOD)
 !     --------------
 !        Original : 92-12-19
 !        Ryad El Khatib    : 94-04-20 Remove unused comdecks pardim and yomdim
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
-#include "hugekind.h"
-
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND2  ,ONLY : JPRH
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KN 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PL(KN) 
+REAL(KIND=JPRH)   ,INTENT(OUT)   :: P_DDL(KN) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PW(KN) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEPS 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KITER(KN) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMOD(KN) 
+INTEGER(KIND=JPIM) :: JGL, INS2
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KN
-
-!     DUMMY REAL SCALARS
-REAL_B :: PEPS
-
-
-REAL_B :: PL(KN),PW(KN),PMOD(KN)
-INTEGER_M :: KITER(KN)
-REAL_H :: DDL(KN)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JGL, IGL, INS2
+#include "gawl.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       1.    LOOP OVER rows of latitude.
 !              ---------------------------
 
+IF (LHOOK) CALL DR_HOOK('GAWLM',0,ZHOOK_HANDLE)
 INS2=KN/2+MOD(KN,2)
 CALL GSTATS(1401,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JGL)
 DO JGL=1,INS2
-  CALL GAWL(PL(JGL),DDL(JGL),PW(JGL),PEPS,KN,KITER(JGL),PMOD(JGL))
+  CALL GAWL(PL(JGL),P_DDL(JGL),PW(JGL),PEPS,KN,KITER(JGL),PMOD(JGL))
 ENDDO
 !$OMP END PARALLEL DO
 CALL GSTATS(1401,1)
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('GAWLM',1,ZHOOK_HANDLE)
 END SUBROUTINE GAWLM

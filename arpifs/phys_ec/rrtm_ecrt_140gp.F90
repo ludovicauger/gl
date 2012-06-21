@@ -1,13 +1,13 @@
 !****************** SUBROUTINE RRTM_ECRT_140GP **************************
 
 SUBROUTINE RRTM_ECRT_140GP &
- &( iplon, klon , klev, kcld &
- &, paer , paph , pap &
- &, pts  , pth  , pt &
- &, zemis, zemiw &
- &, pq   , pcco2, pozn, pcldf, ptaucld, ptclear &
- &, CLDFRAC,TAUCLD,COLDRY,WKL,WX &
- &, TAUAERL,PAVEL,TAVEL,PZ,TZ,TBOUND,NLAYERS,SEMISS,IREFLECT)
+ & ( K_IPLON, klon , klev, kcld,&
+ & paer , paph , pap,&
+ & pts  , pth  , pt,&
+ & P_ZEMIS, P_ZEMIW,&
+ & pq   , pcco2, pozn, pcldf, ptaucld, ptclear,&
+ & P_CLDFRAC,P_TAUCLD,P_COLDRY,P_WKL,P_WX,&
+ & P_TAUAERL,PAVEL,P_TAVEL,PZ,P_TZ,P_TBOUND,K_NLAYERS,P_SEMISS,K_IREFLECT)  
 
 !     Reformatted for F90 by JJMorcrette, ECMWF, 980714
 
@@ -19,104 +19,89 @@ SUBROUTINE RRTM_ECRT_140GP &
 
 !     2000-05-15 Deborah Salmond  Speed-up
 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-#include "tsmbkind.h"
-
-USE PARRRTM  , ONLY : JPBAND   ,JPG      ,JPXSEC   ,JPGPT    ,JPLAY   ,&
-            &JPINPX
+USE PARRRTM  , ONLY : JPBAND   ,JPXSEC   ,JPLAY   ,&
+ & JPINPX  
 USE YOERAD   , ONLY : NOVLP
-USE YOERDI   , ONLY : RCARDI   ,RCH4     ,RN2O    ,RCFC11  ,RCFC12
+USE YOERDI   , ONLY :    RCH4     ,RN2O    ,RCFC11  ,RCFC12
 USE YOESW    , ONLY : RAER
 
 !------------------------------Arguments--------------------------------
 
-
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: iplon
-INTEGER_M :: kcld
-
-!     DUMMY REAL SCALARS
-REAL_B :: ptclear
-
-INTEGER_M :: kidia                   ! First atmosphere index
-INTEGER_M :: kfdia                   ! Last atmosphere index
-INTEGER_M :: klon                    ! Number of atmospheres (longitudes)
-INTEGER_M :: klev                    ! Number of atmospheric layers
-REAL_B :: paer(klon,6,klev)          ! Aerosol optical thickness
-REAL_B :: pap(klon,klev)             ! Layer pressures (Pa)
-REAL_B :: paph(klon,klev+1)          ! Interface pressures (Pa)
-REAL_B :: pts(klon)                  ! Surface temperature (K)
-REAL_B :: pth(klon,klev+1)           ! Interface temperatures (K)
-REAL_B :: pt(klon,klev)              ! Layer temperature (K)
-REAL_B :: zemis(klon)                ! Non-window surface emissivity
-REAL_B :: zemiw(klon)                ! Window surface emissivity
-REAL_B :: pq(klon,klev)              ! H2O specific humidity (mmr)
-REAL_B :: pozn(klon,klev)            ! O3 mass mixing ratio
-REAL_B :: pcco2                      ! CO2 mass mixing ratio
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON! Number of atmospheres (longitudes) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV! Number of atmospheric layers 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_IPLON 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KCLD 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAER(KLON,6,KLEV) ! Aerosol optical thickness
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH(KLON,KLEV+1) ! Interface pressures (Pa)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAP(KLON,KLEV) ! Layer pressures (Pa)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS(KLON) ! Surface temperature (K)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTH(KLON,KLEV+1) ! Interface temperatures (K)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KLON,KLEV) ! Layer temperature (K)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_ZEMIS(KLON) ! Non-window surface emissivity
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_ZEMIW(KLON) ! Window surface emissivity
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(KLON,KLEV) ! H2O specific humidity (mmr)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCCO2 ! CO2 mass mixing ratio
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POZN(KLON,KLEV) ! O3 mass mixing ratio
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLDF(KLON,KLEV) ! Cloud fraction
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAUCLD(KLON,KLEV,JPBAND) ! Cloud optical depth
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTCLEAR 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_CLDFRAC(JPLAY) ! Cloud fraction
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_TAUCLD(JPLAY,JPBAND) ! Spectral optical thickness
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_COLDRY(JPLAY) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_WKL(JPINPX,JPLAY) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_WX(JPXSEC,JPLAY) ! Amount of trace gases
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_TAUAERL(JPLAY,JPBAND) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAVEL(JPLAY) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_TAVEL(JPLAY) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZ(0:JPLAY) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_TZ(0:JPLAY) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_TBOUND 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: K_NLAYERS 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_SEMISS(JPBAND) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: K_IREFLECT 
 !      real rch4                       ! CH4 mass mixing ratio
 !      real rn2o                       ! N2O mass mixing ratio
 !      real rcfc11                     ! CFC11 mass mixing ratio
 !      real rcfc12                     ! CFC12 mass mixing ratio
-REAL_B :: pcldf(klon,klev)           ! Cloud fraction
-REAL_B :: ptaucld(klon,klev,JPBAND)  ! Cloud optical depth
-REAL_B :: CLDFRAC(JPLAY)             ! Cloud fraction
-REAL_B :: TAUCLD(JPLAY,JPBAND)       ! Spectral optical thickness
-REAL_B :: COLDRY(JPLAY)
-REAL_B :: WKL(JPINPX,JPLAY)
-REAL_B :: WX(JPXSEC,JPLAY)           ! Amount of trace gases
-
 !- from AER
-REAL_B :: TAUAERL(JPLAY,JPBAND)
-
 !- from PROFILE             
-REAL_B :: PAVEL(JPLAY)
-REAL_B :: TAVEL(JPLAY)
-REAL_B :: PZ(0:JPLAY)
-REAL_B :: TZ(0:JPLAY)
-REAL_B :: TBOUND
-INTEGER_M :: NLAYERS
-
 !- from SURFACE             
-REAL_B :: SEMISS(JPBAND)
-INTEGER_M :: IREFLECT
-
-REAL_B :: ztauaer(5)
-REAL_B :: zc1j(0:klev)               ! total cloud from top and level k
-INTEGER_M ::  IXINDX(JPINPX)         ! Indices of trace gases accounted for
-
-REAL_B :: amd                  ! Effective molecular weight of dry air (g/mol)
-REAL_B :: amw                  ! Molecular weight of water vapor (g/mol)
-REAL_B :: amco2                ! Molecular weight of carbon dioxide (g/mol)
-REAL_B :: amo                  ! Molecular weight of ozone (g/mol)
-REAL_B :: amch4                ! Molecular weight of methane (g/mol)
-REAL_B :: amn2o                ! Molecular weight of nitrous oxide (g/mol)
-REAL_B :: amc11                ! Molecular weight of CFC11 (g/mol) - CFCL3
-REAL_B :: amc12                ! Molecular weight of CFC12 (g/mol) - CF2CL2
-REAL_B :: avgdro               ! Avogadro's number (molecules/mole)
-REAL_B :: gravit               ! Gravitational acceleration (cm/sec2)
+REAL(KIND=JPRB) :: ztauaer(5)
+REAL(KIND=JPRB) :: zc1j(0:klev)               ! total cloud from top and level k
+REAL(KIND=JPRB) :: Z_AMD                  ! Effective molecular weight of dry air (g/mol)
+REAL(KIND=JPRB) :: Z_AMW                  ! Molecular weight of water vapor (g/mol)
+REAL(KIND=JPRB) :: Z_AMCO2                ! Molecular weight of carbon dioxide (g/mol)
+REAL(KIND=JPRB) :: Z_AMO                  ! Molecular weight of ozone (g/mol)
+REAL(KIND=JPRB) :: Z_AMCH4                ! Molecular weight of methane (g/mol)
+REAL(KIND=JPRB) :: Z_AMN2O                ! Molecular weight of nitrous oxide (g/mol)
+REAL(KIND=JPRB) :: Z_AMC11                ! Molecular weight of CFC11 (g/mol) - CFCL3
+REAL(KIND=JPRB) :: Z_AMC12                ! Molecular weight of CFC12 (g/mol) - CF2CL2
+REAL(KIND=JPRB) :: Z_AVGDRO               ! Avogadro's number (molecules/mole)
+REAL(KIND=JPRB) :: Z_GRAVIT               ! Gravitational acceleration (cm/sec2)
 
 ! Atomic weights for conversion from mass to volume mixing ratios; these
 !  are the same values used in ECRT to assure accurate conversion to vmr
-data amd   /  28.970_JPRB    /
-data amw   /  18.0154_JPRB   /
-data amco2 /  44.011_JPRB    /
-data amo   /  47.9982_JPRB   /
-data amch4 /  16.043_JPRB    /
-data amn2o /  44.013_JPRB    /
-data amc11 / 137.3686_JPRB   /
-data amc12 / 120.9140_JPRB   /
-data avgdro/ 6.02214E23_JPRB /
-data gravit/ 9.80665E02_JPRB /
+data Z_AMD   /  28.970_JPRB    /
+data Z_AMW   /  18.0154_JPRB   /
+data Z_AMCO2 /  44.011_JPRB    /
+data Z_AMO   /  47.9982_JPRB   /
+data Z_AMCH4 /  16.043_JPRB    /
+data Z_AMN2O /  44.013_JPRB    /
+data Z_AMC11 / 137.3686_JPRB   /
+data Z_AMC12 / 120.9140_JPRB   /
+data Z_AVGDRO/ 6.02214E23_JPRB /
+data Z_GRAVIT/ 9.80665E02_JPRB /
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IATM, IMOL, IX, IXMAX, J1, J2, JAE, JB, JK, JL, L
-INTEGER_M :: NMOL, NXMOL
+INTEGER(KIND=JPIM) :: IATM, IMOL, IXMAX, J1, J2, JAE, JB, JK, JL, I_L
+INTEGER(KIND=JPIM) :: I_NMOL, I_NXMOL
 
-!     LOCAL REAL SCALARS
-REAL_B :: amm, ZCLDLY, ZCLEAR, ZCLOUD, ZEPSEC
+REAL(KIND=JPRB) :: Z_AMM, ZCLDLY, ZCLEAR, ZCLOUD, ZEPSEC
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ***
 
@@ -143,13 +128,14 @@ REAL_B :: amm, ZCLDLY, ZCLEAR, ZCLOUD, ZEPSEC
 !      IREFLECT=KREFLECT
 !      NXMOL=KXMOL
 
-IREFLECT=0
-NXMOL=2
+IF (LHOOK) CALL DR_HOOK('RRTM_ECRT_140GP',0,ZHOOK_HANDLE)
+K_IREFLECT=0
+I_NXMOL=2
 
 DO J1=1,35
 ! IXINDX(J1)=0
   DO J2=1,KLEV
-    WKL(J1,J2)=_ZERO_ 
+    P_WKL(J1,J2)=0.0_JPRB 
   ENDDO
 ENDDO
 !IXINDX(2)=2
@@ -164,26 +150,26 @@ IXMAX   = 4
 
 !     Bands 6,7,8 are considered the 'window' and allowed to have a
 !     different surface emissivity (as in ECMWF).  Eli wrote this part....
-SEMISS(1)  = ZEMIS(IPLON)
-SEMISS(2)  = ZEMIS(IPLON)
-SEMISS(3)  = ZEMIS(IPLON)
-SEMISS(4)  = ZEMIS(IPLON)
-SEMISS(5)  = ZEMIS(IPLON)
-SEMISS(6)  = ZEMIW(IPLON)
-SEMISS(7)  = ZEMIW(IPLON)
-SEMISS(8)  = ZEMIW(IPLON)
-SEMISS(9)  = ZEMIS(IPLON)
-SEMISS(10) = ZEMIS(IPLON)
-SEMISS(11) = ZEMIS(IPLON)
-SEMISS(12) = ZEMIS(IPLON)
-SEMISS(13) = ZEMIS(IPLON)
-SEMISS(14) = ZEMIS(IPLON)
-SEMISS(15) = ZEMIS(IPLON)
-SEMISS(16) = ZEMIS(IPLON)
+P_SEMISS(1)  = P_ZEMIS(K_IPLON)
+P_SEMISS(2)  = P_ZEMIS(K_IPLON)
+P_SEMISS(3)  = P_ZEMIS(K_IPLON)
+P_SEMISS(4)  = P_ZEMIS(K_IPLON)
+P_SEMISS(5)  = P_ZEMIS(K_IPLON)
+P_SEMISS(6)  = P_ZEMIW(K_IPLON)
+P_SEMISS(7)  = P_ZEMIW(K_IPLON)
+P_SEMISS(8)  = P_ZEMIW(K_IPLON)
+P_SEMISS(9)  = P_ZEMIS(K_IPLON)
+P_SEMISS(10) = P_ZEMIS(K_IPLON)
+P_SEMISS(11) = P_ZEMIS(K_IPLON)
+P_SEMISS(12) = P_ZEMIS(K_IPLON)
+P_SEMISS(13) = P_ZEMIS(K_IPLON)
+P_SEMISS(14) = P_ZEMIS(K_IPLON)
+P_SEMISS(15) = P_ZEMIS(K_IPLON)
+P_SEMISS(16) = P_ZEMIS(K_IPLON)
 
 !     Set surface temperature.  
 
-TBOUND = pts(iplon)
+P_TBOUND = pts(K_IPLON)
 
 !     Install ECRT arrays into RRTM arrays for pressure, temperature,
 !     and molecular amounts.  Pressures are converted from Pascals
@@ -198,93 +184,93 @@ TBOUND = pts(iplon)
 !     Note: RRTM levels count from bottom to top, while the ECRT input
 !     variables count from the top down and must be reversed here.
 
-NLAYERS = klev
-NMOL = 6
-PZ(0) = paph(iplon,klev+1)/100._JPRB
-TZ(0) = pth(iplon,klev+1)
-DO L = 1, KLEV
-  PAVEL(L) = pap(iplon,KLEV-L+1)/100._JPRB
-  TAVEL(L) = pt(iplon,KLEV-L+1)
-  PZ(L) = paph(iplon,KLEV-L+1)/100._JPRB
-  TZ(L) = pth(iplon,KLEV-L+1)
-  WKL(1,L) = pq(iplon,KLEV-L+1)*amd/amw
-  WKL(2,L) = pcco2*amd/amco2
-  WKL(3,L) = pozn(iplon,KLEV-L+1)*amd/amo
-  WKL(4,L) = rn2o*amd/amn2o
-  WKL(6,L) = rch4*amd/amch4
-  amm = (1-WKL(1,L))*amd + WKL(1,L)*amw
-  COLDRY(L) = (PZ(L-1)-PZ(L))*1.E3_JPRB*avgdro/(gravit*amm*(1+WKL(1,L)))
+K_NLAYERS = klev
+I_NMOL = 6
+PZ(0) = paph(K_IPLON,klev+1)/100._JPRB
+P_TZ(0) = pth(K_IPLON,klev+1)
+DO I_L = 1, KLEV
+  PAVEL(I_L) = pap(K_IPLON,KLEV-I_L+1)/100._JPRB
+  P_TAVEL(I_L) = pt(K_IPLON,KLEV-I_L+1)
+  PZ(I_L) = paph(K_IPLON,KLEV-I_L+1)/100._JPRB
+  P_TZ(I_L) = pth(K_IPLON,KLEV-I_L+1)
+  P_WKL(1,I_L) = pq(K_IPLON,KLEV-I_L+1)*Z_AMD/Z_AMW
+  P_WKL(2,I_L) = pcco2*Z_AMD/Z_AMCO2
+  P_WKL(3,I_L) = pozn(K_IPLON,KLEV-I_L+1)*Z_AMD/Z_AMO
+  P_WKL(4,I_L) = rn2o*Z_AMD/Z_AMN2O
+  P_WKL(6,I_L) = rch4*Z_AMD/Z_AMCH4
+  Z_AMM = (1-P_WKL(1,I_L))*Z_AMD + P_WKL(1,I_L)*Z_AMW
+  P_COLDRY(I_L) = (PZ(I_L-1)-PZ(I_L))*1.E3_JPRB*Z_AVGDRO/(Z_GRAVIT*Z_AMM*(1+P_WKL(1,I_L)))
 ENDDO
 
 !- Fill RRTM aerosol arrays with operational ECMWF aerosols,
 !  do the mixing and distribute over the 16 spectral intervals
 
-DO L=1,KLEV
-  JK=KLEV-L+1
+DO I_L=1,KLEV
+  JK=KLEV-I_L+1
 !       DO JAE=1,5
   JAE=1
   ZTAUAER(JAE) =&
-   & RAER(JAE,1)*PAER(IPLON,1,JK)+RAER(JAE,2)*PAER(IPLON,2,JK)&
-   &+RAER(JAE,3)*PAER(IPLON,3,JK)+RAER(JAE,4)*PAER(IPLON,4,JK)&
-   &+RAER(JAE,5)*PAER(IPLON,5,JK)+RAER(JAE,6)*PAER(IPLON,6,JK)
-  TAUAERL(L, 1)=ZTAUAER(1)
-  TAUAERL(L, 2)=ZTAUAER(1)
+   & RAER(JAE,1)*PAER(K_IPLON,1,JK)+RAER(JAE,2)*PAER(K_IPLON,2,JK)&
+   & +RAER(JAE,3)*PAER(K_IPLON,3,JK)+RAER(JAE,4)*PAER(K_IPLON,4,JK)&
+   & +RAER(JAE,5)*PAER(K_IPLON,5,JK)+RAER(JAE,6)*PAER(K_IPLON,6,JK)  
+  P_TAUAERL(I_L, 1)=ZTAUAER(1)
+  P_TAUAERL(I_L, 2)=ZTAUAER(1)
   JAE=2
   ZTAUAER(JAE) =&
-   & RAER(JAE,1)*PAER(IPLON,1,JK)+RAER(JAE,2)*PAER(IPLON,2,JK)&
-   &+RAER(JAE,3)*PAER(IPLON,3,JK)+RAER(JAE,4)*PAER(IPLON,4,JK)&
-   &+RAER(JAE,5)*PAER(IPLON,5,JK)+RAER(JAE,6)*PAER(IPLON,6,JK)
-  TAUAERL(L, 3)=ZTAUAER(2)
-  TAUAERL(L, 4)=ZTAUAER(2)
-  TAUAERL(L, 5)=ZTAUAER(2)
+   & RAER(JAE,1)*PAER(K_IPLON,1,JK)+RAER(JAE,2)*PAER(K_IPLON,2,JK)&
+   & +RAER(JAE,3)*PAER(K_IPLON,3,JK)+RAER(JAE,4)*PAER(K_IPLON,4,JK)&
+   & +RAER(JAE,5)*PAER(K_IPLON,5,JK)+RAER(JAE,6)*PAER(K_IPLON,6,JK)  
+  P_TAUAERL(I_L, 3)=ZTAUAER(2)
+  P_TAUAERL(I_L, 4)=ZTAUAER(2)
+  P_TAUAERL(I_L, 5)=ZTAUAER(2)
   JAE=3
   ZTAUAER(JAE) =&
-   & RAER(JAE,1)*PAER(IPLON,1,JK)+RAER(JAE,2)*PAER(IPLON,2,JK)&
-   &+RAER(JAE,3)*PAER(IPLON,3,JK)+RAER(JAE,4)*PAER(IPLON,4,JK)&
-   &+RAER(JAE,5)*PAER(IPLON,5,JK)+RAER(JAE,6)*PAER(IPLON,6,JK)
-  TAUAERL(L, 6)=ZTAUAER(3)
-  TAUAERL(L, 8)=ZTAUAER(3)
-  TAUAERL(L, 9)=ZTAUAER(3)
+   & RAER(JAE,1)*PAER(K_IPLON,1,JK)+RAER(JAE,2)*PAER(K_IPLON,2,JK)&
+   & +RAER(JAE,3)*PAER(K_IPLON,3,JK)+RAER(JAE,4)*PAER(K_IPLON,4,JK)&
+   & +RAER(JAE,5)*PAER(K_IPLON,5,JK)+RAER(JAE,6)*PAER(K_IPLON,6,JK)  
+  P_TAUAERL(I_L, 6)=ZTAUAER(3)
+  P_TAUAERL(I_L, 8)=ZTAUAER(3)
+  P_TAUAERL(I_L, 9)=ZTAUAER(3)
   JAE=4
   ZTAUAER(JAE) =&
-   & RAER(JAE,1)*PAER(IPLON,1,JK)+RAER(JAE,2)*PAER(IPLON,2,JK)&
-   &+RAER(JAE,3)*PAER(IPLON,3,JK)+RAER(JAE,4)*PAER(IPLON,4,JK)&
-   &+RAER(JAE,5)*PAER(IPLON,5,JK)+RAER(JAE,6)*PAER(IPLON,6,JK)
-  TAUAERL(L, 7)=ZTAUAER(4)
+   & RAER(JAE,1)*PAER(K_IPLON,1,JK)+RAER(JAE,2)*PAER(K_IPLON,2,JK)&
+   & +RAER(JAE,3)*PAER(K_IPLON,3,JK)+RAER(JAE,4)*PAER(K_IPLON,4,JK)&
+   & +RAER(JAE,5)*PAER(K_IPLON,5,JK)+RAER(JAE,6)*PAER(K_IPLON,6,JK)  
+  P_TAUAERL(I_L, 7)=ZTAUAER(4)
   JAE=5
   ZTAUAER(JAE) =&
-   & RAER(JAE,1)*PAER(IPLON,1,JK)+RAER(JAE,2)*PAER(IPLON,2,JK)&
-   &+RAER(JAE,3)*PAER(IPLON,3,JK)+RAER(JAE,4)*PAER(IPLON,4,JK)&
-   &+RAER(JAE,5)*PAER(IPLON,5,JK)+RAER(JAE,6)*PAER(IPLON,6,JK)
+   & RAER(JAE,1)*PAER(K_IPLON,1,JK)+RAER(JAE,2)*PAER(K_IPLON,2,JK)&
+   & +RAER(JAE,3)*PAER(K_IPLON,3,JK)+RAER(JAE,4)*PAER(K_IPLON,4,JK)&
+   & +RAER(JAE,5)*PAER(K_IPLON,5,JK)+RAER(JAE,6)*PAER(K_IPLON,6,JK)  
 !       END DO
-  TAUAERL(L,10)=ZTAUAER(5)
-  TAUAERL(L,11)=ZTAUAER(5)
-  TAUAERL(L,12)=ZTAUAER(5)
-  TAUAERL(L,13)=ZTAUAER(5)
-  TAUAERL(L,14)=ZTAUAER(5)
-  TAUAERL(L,15)=ZTAUAER(5)
-  TAUAERL(L,16)=ZTAUAER(5)
+  P_TAUAERL(I_L,10)=ZTAUAER(5)
+  P_TAUAERL(I_L,11)=ZTAUAER(5)
+  P_TAUAERL(I_L,12)=ZTAUAER(5)
+  P_TAUAERL(I_L,13)=ZTAUAER(5)
+  P_TAUAERL(I_L,14)=ZTAUAER(5)
+  P_TAUAERL(I_L,15)=ZTAUAER(5)
+  P_TAUAERL(I_L,16)=ZTAUAER(5)
 ENDDO
 
 DO J2=1,KLEV
   DO J1=1,JPXSEC
-    WX(J1,J2)=_ZERO_
+    P_WX(J1,J2)=0.0_JPRB
   ENDDO
 ENDDO
 
-DO L = 1, KLEV
+DO I_L = 1, KLEV
 !- Set cross section molecule amounts from ECRT; convert to vmr
-  WX(2,L) = rcfc11*amd/amc11
-  WX(3,L) = rcfc12*amd/amc12
-  WX(2,L) = COLDRY(L) * WX(2,L) * 1.E-20_JPRB
-  WX(3,L) = COLDRY(L) * WX(3,L) * 1.E-20_JPRB
+  P_WX(2,I_L) = rcfc11*Z_AMD/Z_AMC11
+  P_WX(3,I_L) = rcfc12*Z_AMD/Z_AMC12
+  P_WX(2,I_L) = P_COLDRY(I_L) * P_WX(2,I_L) * 1.E-20_JPRB
+  P_WX(3,I_L) = P_COLDRY(I_L) * P_WX(3,I_L) * 1.E-20_JPRB
 
 !- Here, all molecules in WKL and WX are in volume mixing ratio; convert to
 !  molec/cm2 based on COLDRY for use in RRTM
 
-  DO IMOL = 1, NMOL
-    WKL(IMOL,L) = COLDRY(L) * WKL(IMOL,L)
-  END DO  
+  DO IMOL = 1, I_NMOL
+    P_WKL(IMOL,I_L) = P_COLDRY(I_L) * P_WKL(IMOL,I_L)
+  ENDDO  
   
 ! DO IX = 1,JPXSEC
 ! IF (IXINDX(IX)  /=  0) THEN
@@ -294,13 +280,12 @@ DO L = 1, KLEV
 
 ENDDO
 
-
 !- Approximate treatment for various cloud overlaps
-ZCLEAR=_ONE_
-ZCLOUD=_ZERO_
-ZC1J(0)=_ZERO_
+ZCLEAR=1.0_JPRB
+ZCLOUD=0.0_JPRB
+ZC1J(0)=0.0_JPRB
 ZEPSEC=1.E-03_JPRB
-JL=IPLON
+JL=K_IPLON
 
 IF (NOVLP == 1) THEN
 
@@ -308,17 +293,17 @@ IF (NOVLP == 1) THEN
     IF (pcldf(JL,JK) > ZEPSEC) THEN
       ZCLDLY=pcldf(JL,JK)
       ZCLEAR=ZCLEAR &
-       &*(_ONE_-MAX( ZCLDLY , ZCLOUD ))&
-       &/(_ONE_-MIN( ZCLOUD , _ONE_-ZEPSEC ))
+       & *(1.0_JPRB-MAX( ZCLDLY , ZCLOUD ))&
+       & /(1.0_JPRB-MIN( ZCLOUD , 1.0_JPRB-ZEPSEC ))  
       ZCLOUD = ZCLDLY
-      ZC1J(JK)= _ONE_ - ZCLEAR
+      ZC1J(JK)= 1.0_JPRB - ZCLEAR
     ELSE
-      ZCLDLY=_ZERO_
+      ZCLDLY=0.0_JPRB
       ZCLEAR=ZCLEAR &
-       &*(_ONE_-MAX( ZCLDLY , ZCLOUD ))&
-       &/(_ONE_-MIN( ZCLOUD , _ONE_-ZEPSEC ))
+       & *(1.0_JPRB-MAX( ZCLDLY , ZCLOUD ))&
+       & /(1.0_JPRB-MIN( ZCLOUD , 1.0_JPRB-ZEPSEC ))  
       ZCLOUD = ZCLDLY
-      ZC1J(JK)= _ONE_ - ZCLEAR
+      ZC1J(JK)= 1.0_JPRB - ZCLEAR
     ENDIF
   ENDDO
 
@@ -330,7 +315,7 @@ ELSEIF (NOVLP == 2) THEN
       ZCLOUD = MAX( ZCLDLY , ZCLOUD )
       ZC1J(JK) = ZCLOUD
     ELSE
-      ZCLDLY=_ZERO_
+      ZCLDLY=0.0_JPRB
       ZCLOUD = MAX( ZCLDLY , ZCLOUD )
       ZC1J(JK) = ZCLOUD
     ENDIF
@@ -341,13 +326,13 @@ ELSEIF (NOVLP == 3) THEN
   DO JK=1,KLEV
     IF (pcldf(JL,JK) > ZEPSEC) THEN
       ZCLDLY=pcldf(JL,JK)
-      ZCLEAR = ZCLEAR * (_ONE_-ZCLDLY)
-      ZCLOUD = _ONE_ - ZCLEAR
+      ZCLEAR = ZCLEAR * (1.0_JPRB-ZCLDLY)
+      ZCLOUD = 1.0_JPRB - ZCLEAR
       ZC1J(JK) = ZCLOUD
     ELSE
-      ZCLDLY=_ZERO_
-      ZCLEAR = ZCLEAR * (_ONE_-ZCLDLY)
-      ZCLOUD = _ONE_ - ZCLEAR
+      ZCLDLY=0.0_JPRB
+      ZCLEAR = ZCLEAR * (1.0_JPRB-ZCLDLY)
+      ZCLOUD = 1.0_JPRB - ZCLEAR
       ZC1J(JK) = ZCLOUD
     ENDIF
   ENDDO
@@ -355,20 +340,20 @@ ELSEIF (NOVLP == 3) THEN
 ELSEIF (NOVLP == 4) THEN
 
 ENDIF
-PTCLEAR=_ONE_-ZC1J(KLEV)
+PTCLEAR=1.0_JPRB-ZC1J(KLEV)
 
 ! Transfer cloud fraction and cloud optical depth to RRTM arrays; 
 ! invert array index for pcldf to go from bottom to top for RRTM
 
 !- clear-sky column
-IF (PTCLEAR  >  _ONE_-ZEPSEC) THEN
+IF (PTCLEAR  >  1.0_JPRB-ZEPSEC) THEN
   KCLD=0
-  DO L = 1, KLEV
-    CLDFRAC(L) = _ZERO_
+  DO I_L = 1, KLEV
+    P_CLDFRAC(I_L) = 0.0_JPRB
   ENDDO
   DO JB=1,JPBAND
-    DO L=1,KLEV
-      TAUCLD(L,JB) = _ZERO_
+    DO I_L=1,KLEV
+      P_TAUCLD(I_L,JB) = 0.0_JPRB
     ENDDO
   ENDDO
 
@@ -379,12 +364,12 @@ ELSE
 !   thickness TAUCLD has already been applied in RADLSW
 
   KCLD=1
-  DO L=1,KLEV
-    CLDFRAC(L) = pcldf(iplon,L)
+  DO I_L=1,KLEV
+    P_CLDFRAC(I_L) = pcldf(K_IPLON,I_L)
   ENDDO
   DO JB=1,JPBAND
-    DO L=1,KLEV
-      TAUCLD(L,JB) = ptaucld(iplon,L,JB)
+    DO I_L=1,KLEV
+      P_TAUCLD(I_L,JB) = ptaucld(K_IPLON,I_L,JB)
     ENDDO
   ENDDO
 
@@ -392,5 +377,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('RRTM_ECRT_140GP',1,ZHOOK_HANDLE)
 END SUBROUTINE RRTM_ECRT_140GP

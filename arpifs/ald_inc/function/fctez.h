@@ -8,15 +8,15 @@
 ! FEZE is the exponent e of z**e=x**e+y**e
 #endif
 
-REAL_B :: FEZBP, FEZBM, FEZE
-REAL_B :: PZ, PEPA, PALP
-INTEGER_M :: KNA, KMA
+REAL(KIND=JPRB) :: FEZBP, FEZBM, FEZE
+REAL(KIND=JPRB) :: PZ, PEPA, PALP
+INTEGER(KIND=JPIM) :: KNA, KMA
 
-FEZBP(PZ,PEPA)=(PEPA+_ONE_)*PZ**PEPA-PEPA*PZ**(PEPA+_ONE_)
+FEZBP(PZ,PEPA)=(PEPA+1.0_JPRB)*PZ**PEPA-PEPA*PZ**(PEPA+1.0_JPRB)
 
-FEZBM(PZ,PEPA)=_ONE_-(PEPA+_ONE_)*(_ONE_-PZ)**PEPA &
-              &+PEPA*(_ONE_-PZ)**(PEPA+_ONE_)
+FEZBM(PZ,PEPA)=1.0_JPRB-(PEPA+1.0_JPRB)*(1.0_JPRB-PZ)**PEPA &
+              &+PEPA*(1.0_JPRB-PZ)**(PEPA+1.0_JPRB)
 
-FEZE(PZ,PALP,KNA,KMA)=_ONE_/(PALP*(PZ**KNA)*((_ONE_-PZ)**KMA))
+FEZE(PZ,PALP,KNA,KMA)=1.0_JPRB/(PALP*(PZ**KNA)*((1.0_JPRB-PZ)**KMA))
 ! ------------------------------------------------------------------
 

@@ -33,7 +33,7 @@ SUBROUTINE DEFTOOLS
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMCMA   , ONLY : NO1DVLV  ,NO1DVVA  ,NO1DVSLV ,NO1DVLVA ,&
             &NO1DVVAA ,NO1DVSLVA,NO1DVLVS ,NO1DVVAS ,NO1DSLVS ,&
@@ -60,10 +60,10 @@ USE YOMIOD   , ONLY : NOUT
 IMPLICIT NONE
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: JBF, JSET
+INTEGER(KIND=JPIM) :: JBF, JSET
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZEPSMAC
+REAL(KIND=JPRB) :: ZEPSMAC
 
 
 !*

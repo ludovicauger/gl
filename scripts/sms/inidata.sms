@@ -25,6 +25,8 @@ METAPS
 %include <qsub.h>
 %include <qsub_job.h>
 
+%include <step1.h>
+
 %include <config.h>
 %include <rcp.h>
 %include <trap.h>
@@ -33,27 +35,34 @@ METAPS
 #========================================================================
 #  Define scripts
 #========================================================================
-if [ %FSFAMILY% = mc ] ; then
-cat  >$TMPDIR/mkidta  <<\_eof_mkidta
+
+export MOFCSV=%MOFCSV:false%
+
+if [[ %FSFAMILY% = mc || $MOFCSV = true ]] ; then
+  cat  >$TMPDIR/mkidta  <<\_eof_mkidta
 %include <mkidta_eps>
 _eof_mkidta
-else
-  if [ %FSFAMILY% = sens ] ; then
-    cat  >$TMPDIR/mkidta  <<\_eof_mkidta
+
+elif [[ %FSFAMILY% = sens ]] ; then
+  cat  >$TMPDIR/mkidta  <<\_eof_mkidta
 %include <mkidta_sens>
 _eof_mkidta
-  else
-    if [ %FSFAMILY% = ocean ] || [ %FSFAMILY% = assim ] || [ %FSFAMILY% = control ] ; then
-      cat  >$TMPDIR/mkidta  <<\_eof_mkidta
+
+elif [[ %FSFAMILY% = @(ocean|assim|control) ]] ; then
+  cat  >$TMPDIR/mkidta  <<\_eof_mkidta
 %include <mkidta_ocean>
 _eof_mkidta
-    else
-      cat  >$TMPDIR/mkidta  <<\_eof_mkidta
+
+else
+  cat  >$TMPDIR/mkidta  <<\_eof_mkidta
 %include <mkidta>
 _eof_mkidta
-    fi
-  fi
+
 fi
+
+cat  >$TMPDIR/gaussgr  <<\_eof_gaussgr
+%include <gaussgr>
+_eof_gaussgr
 
 cat  >$TMPDIR/inter_fp  <<\_eof_inter_fp
 %include <inter_fp>
@@ -87,10 +96,9 @@ chmod u+x $TMPDIR/*
 
 %include <tmpdir.h>
 
-if [[ $ARCH != FUJITSU ]] ; then
-  export NPES=%NPES%
-fi
+export NPES=%NPES%
 
 mkidta
 
 %include <endt.h>
+%include <step1.h>

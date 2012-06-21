@@ -40,7 +40,7 @@ SUBROUTINE THINUP(PREPORT,KREPORT,KREPL,KVNO                  )
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMCMHDR , ONLY : NCMRLN   ,NCMHLN   ,NCMBLN   ,NCMOTP   ,&
             &NCMOCH   ,NCDTBP   ,NCDTOC
@@ -56,17 +56,17 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KREPL
-INTEGER_M :: KVNO
+INTEGER(KIND=JPIM) :: KREPL
+INTEGER(KIND=JPIM) :: KVNO
 
-REAL_B ::PREPORT(KREPL)
+REAL(KIND=JPRB) ::PREPORT(KREPL)
 
 !-----------------------------------------------------------------------
 
-INTEGER_M ::KREPORT(KREPL)
+INTEGER(KIND=JPIM) ::KREPORT(KREPL)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IAFLA1, IAFLA2, IBFLA1, IBFLA2, IBLEVEN1,&
+INTEGER(KIND=JPIM) :: IAFLA1, IAFLA2, IBFLA1, IBFLA2, IBLEVEN1,&
              &IBLEVEN2, ICDSQNO, ICDTYP, ICMAPO, IEND, &
              &IEVEN11, IEVEN12, IEVEN21, IEVEN22, IEVENTNO, &
              &IEVENTVL, IOBTYP, IOTSQNO, IPODEV2, IPOINT1, &
@@ -74,7 +74,7 @@ INTEGER_M :: IAFLA1, IAFLA2, IBFLA1, IBFLA2, IBLEVEN1,&
              &JCAL
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZDZ, ZDZ1, ZDZ2, ZPPP1, ZPPP2, ZPPRL1, ZPPRL2
+REAL(KIND=JPRB) :: ZDZ, ZDZ1, ZDZ2, ZPPP1, ZPPP2, ZPPRL1, ZPPRL2
 
 !*
 !-----------------------------------------------------------------------

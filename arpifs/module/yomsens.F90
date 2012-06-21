@@ -1,7 +1,6 @@
 MODULE YOMSENS
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -19,10 +18,10 @@ SAVE
 !                             2 - LINEAR INTEGRAL OF PARAMETERS
 !     LBSENS        : USE B-matrix in the initial norm
 
-LOGICAL LGRVOL
-INTEGER_M :: NJROPT
-LOGICAL LMINI
-LOGICAL LBSENS
+LOGICAL :: LGRVOL
+INTEGER(KIND=JPIM) :: NJROPT
+LOGICAL :: LMINI
+LOGICAL :: LBSENS
 
 !     --------------------------------------------------
 END MODULE YOMSENS

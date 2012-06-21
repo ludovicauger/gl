@@ -1,11 +1,12 @@
 SUBROUTINE INI2WRFP(CDCONF,LDYN,LDCOSP,KFIELDS,KFPDOM,KOFF,CDPREF,&
-                    &CDSUFF,KLEV,KBITS,KMASK)
+ & CDSUFF,KLEV,KBITS,KMASK)  
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMAFN   , ONLY : TFP_DYNDS,GFP_PHYDS
 USE YOMFP4L  , ONLY : NFLDFPL  ,NFPSFLDG ,NDOMFPL  ,NINDFPL  ,&
-           &LFPSRFL  ,LFPSSRFG ,RLEVFPL  ,RFPSLEVG
+ & LFPSRFL  ,LFPSSRFG ,RLEVFPL  ,RFPSLEVG  
 USE PTRFP4   , ONLY : YRQGFP
 
 #ifdef DOC
@@ -64,25 +65,23 @@ USE PTRFP4   , ONLY : YRQGFP
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
 !    R. El Khatib : 03-05-27 Enable Pressure level below 1000 hPa despite *FA*
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KOFF
-
-
-
-CHARACTER,INTENT(IN)  :: CDCONF*1
-LOGICAL  ,INTENT(IN)  :: LDYN, LDCOSP
-INTEGER_M  ,INTENT(IN)  :: KFIELDS, KFPDOM
-CHARACTER(LEN=*),INTENT(OUT) :: CDPREF(KFIELDS), CDSUFF(KFIELDS)
-INTEGER_M  ,INTENT(OUT) :: KLEV(KFIELDS), KBITS(KFIELDS)
-INTEGER_M  ,INTENT(OUT) :: KMASK(KFIELDS,KFPDOM)
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFPDOM 
+CHARACTER         ,INTENT(IN)    :: CDCONF*1 
+LOGICAL           ,INTENT(IN)    :: LDYN 
+LOGICAL           ,INTENT(IN)    :: LDCOSP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOFF 
+CHARACTER(LEN=*)  ,INTENT(INOUT) :: CDPREF(KFIELDS) 
+CHARACTER(LEN=*)  ,INTENT(OUT)   :: CDSUFF(KFIELDS) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KLEV(KFIELDS) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KBITS(KFIELDS) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KMASK(KFIELDS,KFPDOM) 
 !     ZUNIT   : unit for level value that will be written out on files
 
 !     IFLDR  : relative field pointer 
@@ -92,40 +91,42 @@ INTEGER_M  ,INTENT(OUT) :: KMASK(KFIELDS,KFPDOM)
 !     NFPSFLDG : field pointers for concatenated spectral arrays
 !     RFPSLEVG : level pointers for concatenated spectral arrays
 
-REAL_B :: ZUNIT
+REAL(KIND=JPRB) :: ZUNIT
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ID, IFLDA, IFLDR, JD, JFL
+INTEGER(KIND=JPIM) :: ID, IFLDA, IFLDR, JD, JFL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       1. PREPARATIONS
 !           ------------
 
+IF (LHOOK) CALL DR_HOOK('INI2WRFP',0,ZHOOK_HANDLE)
 IF (LEN(CDPREF) < 7) CALL ABOR1('INI2WRFP : CDPREF TOO SHORT')
 
 IF (LDYN) THEN
   IF (CDCONF == 'E') THEN
     CDPREF(:)='P'
-    ZUNIT=_ONE_
+    ZUNIT=1.0_JPRB
   ELSEIF (CDCONF == 'U') THEN
     CDPREF(:)='H'
-    ZUNIT=_ONE_
+    ZUNIT=1.0_JPRB
   ELSEIF (CDCONF == 'Y') THEN
     CDPREF(:)='V'
 !   Potential vorticity levels are written in deci-PVU :
     ZUNIT=10000000._JPRB
   ELSEIF (CDCONF == 'M') THEN
     CDPREF(:)='T'
-    ZUNIT=_ONE_
+    ZUNIT=1.0_JPRB
   ELSEIF (CDCONF == 'Z') THEN
     CDPREF(:)='S'
-    ZUNIT=_ONE_
+    ZUNIT=1.0_JPRB
   ELSE
     CALL ABOR1(' INI2WRFP : UNKNOWN CONFIGURATION')
   ENDIF
 ENDIF
-
 
 !*       2. SETUP PARAMETERS FOR PACKING AND FIELD NAME CONSTRUCTION
 !           --------------------------------------------------------
@@ -156,13 +157,13 @@ DO JFL=1,KFIELDS
       KLEV(JFL)=NINT(RFPSLEVG(IFLDR)*ZUNIT)
       CDSUFF(JFL)=TFP_DYNDS(IFLDA)%CLNAME(1:12)
       SELECT CASE (CDCONF)
-        CASE ('E')
+      CASE ('E')
 !         This enables pressure level below 1000 hPa in spite of *FA* limit.
 !         level value is then written on 4 digits instead of 3
-          IF (KLEV(JFL) > 100000) THEN
-            CDPREF(JFL)(2:)=' '
-            WRITE(CDPREF(JFL)(2:7),'(I6)') KLEV(JFL)
-          ENDIF 
+        IF (KLEV(JFL) > 100000) THEN
+          CDPREF(JFL)(2:)=' '
+          WRITE(CDPREF(JFL)(2:7),'(I6)') KLEV(JFL)
+        ENDIF 
       END SELECT
     ENDIF
   ELSE
@@ -180,13 +181,13 @@ DO JFL=1,KFIELDS
       KLEV(JFL)=NINT(RLEVFPL(IFLDR)*ZUNIT)
       CDSUFF(JFL)=TFP_DYNDS(IFLDA)%CLNAME(1:12)
       SELECT CASE (CDCONF)
-        CASE ('E')
+      CASE ('E')
 !         This enables pressure level below 1000 hPa in spite of *FA* limit.
 !         level value is then written on 4 digits instead of 3
-          IF (KLEV(JFL) > 100000) THEN
-            CDPREF(JFL)(2:)=' '
-            WRITE(CDPREF(JFL)(2:7),'(I6)') KLEV(JFL)
-          ENDIF
+        IF (KLEV(JFL) > 100000) THEN
+          CDPREF(JFL)(2:)=' '
+          WRITE(CDPREF(JFL)(2:7),'(I6)') KLEV(JFL)
+        ENDIF
       END SELECT
     ENDIF
   ENDIF
@@ -194,5 +195,5 @@ ENDDO
 
 !-----------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('INI2WRFP',1,ZHOOK_HANDLE)
 END SUBROUTINE INI2WRFP

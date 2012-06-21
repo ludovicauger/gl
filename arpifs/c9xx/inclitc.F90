@@ -28,10 +28,12 @@ SUBROUTINE INCLITC
 !     MODIFICATIONS.
 !     --------------
 !       F. Taillefer 11/01 : moving input grid dimensionning from parameter to namelist
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-------------------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIL   , ONLY : NPOTYP   ,SLAPO    ,GLAPO    ,SLOPO    ,GLOPO    ,FACDI
 USE YOMDIM   , ONLY : NDGLG    ,NDLON
@@ -39,31 +41,33 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMOP    , ONLY : CNMCA
 USE YOMCT0   , ONLY : CNMEXP
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-USE YOMLEG   , ONLY : RW       ,RMU
+USE YOMLEG   , ONLY : RW       
 USE YOMGEM   , ONLY : NLOEN    ,RMUCEN   ,RLOCEN   ,RSTRET   ,NSTTYP
 USE YOMCST   , ONLY : RPI
 USE YOMCLTC  , ONLY : NLONTC   ,NLATTC
 
 IMPLICIT NONE
 
-REAL_B :: ZS(NDGLG*NDLON),ZBO(NDGLG+1)
-INTEGER_M :: IDATEF(11)
+REAL(KIND=JPRB) :: ZS(NDGLG*NDLON),ZBO(NDGLG+1)
+INTEGER(KIND=JPIM) :: IDATEF(11)
 
-REAL_B,ALLOCATABLE :: ZFLD(:,:), ZSLAC(:), ZSLOC(:,:), ZCLOC(:,:)
-CHARACTER CLNOMF*12, CLNOMF2*16
+REAL(KIND=JPRB),ALLOCATABLE :: ZFLD(:,:), ZSLAC(:), ZSLOC(:,:), ZCLOC(:,:)
+CHARACTER :: CLNOMF*12, CLNOMF2*16
 
-!     LOCAL INTEGER SCALARS
 !       INTLO : Nb of longitudes (input grid) +4 for interpolation
 !       INTLA : Nb of latitudes (input grid) +4 when INTER2 or INTER3 are used (even NLATTC)
 !                                           +2 when INTER4 or INTER5 (odd NLATTC)
-INTEGER_M :: INTLO, INTLA
+INTEGER(KIND=JPIM) :: INTLO, INTLA
 
-INTEGER_M :: ICO, ILEN, INBARI, INBARP, INDICE, &
-           & INIMES, INIQ, INIV, INJQ, IPNIV, IREP, ITOGOS, &
-           & JI, JJ, JL, IUNIT, IA1, IM1, IJ1, INPNPP
+INTEGER(KIND=JPIM) :: ICO, ILEN, INBARI, INBARP, INDICE, &
+ & INIMES, INIQ, INIV, INJQ, IPNIV, IREP, ITOGOS, &
+ & JI, JJ, JL, IUNIT, IA1, IM1, IJ1, INPNPP  
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZCONOJ, ZCONOR, ZLAPOD, ZLOPOD
+REAL(KIND=JPRB) :: ZCONOJ, ZCONOR, ZLAPOD, ZLOPOD
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "inter2.intfb.h"
+#include "posnam.intfb.h"
 
 #include "namcltc.h"
 
@@ -71,6 +75,7 @@ REAL_B :: ZCONOJ, ZCONOR, ZLAPOD, ZLOPOD
 !     1. READ NAMELIST.
 !        -------------
 
+IF (LHOOK) CALL DR_HOOK('INCLITC',0,ZHOOK_HANDLE)
 NLONTC=360
 NLATTC=180
 
@@ -78,8 +83,8 @@ CALL POSNAM(NULNAM,'NAMCLTC')
 READ (NULNAM,NAMCLTC)
 
 WRITE(UNIT=NULOUT, &
-   &  FMT='(/,'' input BDAP grid : NLONTC = '',I4,''  NLATTC = '',I4)') &
-   &  NLONTC,NLATTC
+ & FMT='(/,'' input BDAP grid : NLONTC = '',I4,''  NLATTC = '',I4)') &
+ & NLONTC,NLATTC  
 
 !-------------------------------------------------------------------------------
 !     2. SET INITIAL VALUES.
@@ -123,7 +128,7 @@ ALLOCATE ( ZCLOC(NDLON*INPNPP,NDGLG) )
 !        ----------------------
 
 CALL FAITOU (IREP,IUNIT,.TRUE.,CLNOMF,'NEW',.TRUE.,.TRUE.,INIMES, &
-            &INBARP,INBARI,CNMCA)
+ & INBARP,INBARI,CNMCA)  
 CALL LFIMST (IREP,IUNIT,.FALSE.)
 CALL FAUTIF (IREP,IUNIT,'ARPEGE SST')
 
@@ -133,12 +138,12 @@ CALL FAUTIF (IREP,IUNIT,'ARPEGE SST')
 
 !     ZBO = Sine of the boundary latitudes of the NDGLG boxes.
 
-ZBO(1)=_ONE_
+ZBO(1)=1.0_JPRB
 DO JJ=1,NDGLG-1
   INDICE=MIN(JJ,NDGLG+1-JJ)
-  ZBO(JJ+1)=ZBO(JJ)-RW(INDICE)*_TWO_
+  ZBO(JJ+1)=ZBO(JJ)-RW(INDICE)*2.0_JPRB
 ENDDO
-ZBO(NDGLG+1)=-_ONE_
+ZBO(NDGLG+1)=-1.0_JPRB
 
 !     ZSLAC = Sine of the latitudes of the subgrid.
 !     ZSLOC = Sine of the longitudes of the subgrid.
@@ -146,19 +151,19 @@ ZBO(NDGLG+1)=-_ONE_
 
 ITOGOS=0
 
-ZCONOR=_ONE_/REAL(INPNPP,JPRB)
+ZCONOR=1.0_JPRB/REAL(INPNPP,JPRB)
 
 DO JJ=1,NDGLG
   DO JL=1,INPNPP
-    ZSLAC((JJ-1)*INPNPP+JL)=ZBO(JJ)+(ZBO(JJ+1)-ZBO(JJ))*(JL-_HALF_)*ZCONOR
+    ZSLAC((JJ-1)*INPNPP+JL)=ZBO(JJ)+(ZBO(JJ+1)-ZBO(JJ))*(JL-0.5_JPRB)*ZCONOR
   ENDDO
 
   ITOGOS=ITOGOS+NLOEN(JJ)
-  ZCONOJ=_TWO_*RPI/REAL(NLOEN(JJ)*INPNPP,JPRB)
+  ZCONOJ=2.0_JPRB*RPI/REAL(NLOEN(JJ)*INPNPP,JPRB)
 
   DO JI=1,NLOEN(JJ)*INPNPP
-    ZSLOC(JI,JJ)=SIN(ZCONOJ*(JI-REAL(1+INPNPP,JPRB)*_HALF_))
-    ZCLOC(JI,JJ)=COS(ZCONOJ*(JI-REAL(1+INPNPP,JPRB)*_HALF_))
+    ZSLOC(JI,JJ)=SIN(ZCONOJ*(JI-REAL(1+INPNPP,JPRB)*0.5_JPRB))
+    ZCLOC(JI,JJ)=COS(ZCONOJ*(JI-REAL(1+INPNPP,JPRB)*0.5_JPRB))
   ENDDO
 ENDDO
 
@@ -178,7 +183,7 @@ CLOSE(3)
 ILEN=NDGLG*NDLON
 IPNIV=1
 CALL INTER2 (NDGLG,NDLON,INTLA,INTLO,IPNIV,INPNPP,ITOGOS,ICO, &
-            &INJQ,INIQ,NLOEN(1),ILEN,ZS,ZFLD,ZSLAC,ZSLOC,ZCLOC)
+ & INJQ,INIQ,NLOEN(1),ILEN,ZS,ZFLD,ZSLAC,ZSLOC,ZCLOC)  
 
 !     5.3  Deallocate temporary space
 
@@ -211,5 +216,5 @@ CALL FAIRME (IREP,IUNIT,'UNKNOWN')
 WRITE(NULOUT,*) '    '
 
 !-------------------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('INCLITC',1,ZHOOK_HANDLE)
 END SUBROUTINE INCLITC

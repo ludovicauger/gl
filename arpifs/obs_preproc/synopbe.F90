@@ -1,11 +1,11 @@
 SUBROUTINE SYNOPBE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
-                  &KPOINT  ,&
-                  &KVNM    ,KVERC   ,PREFV1  ,PREFV2  ,PVAL    ,&
-                  &PVOERR  ,PVPERR  ,PVFERR  ,PVRERR  ,&
-                  &PVFGERR ,PVFGCC1 ,PVFGCC2 ,&
-                  &PVFGDEP ,PVANDEP ,&
-                  &KVSTAT  ,KVEV1   ,KVEV2   ,KVRDBFL ,KVANFL  ,&
-                  &KPRESCD                                       )
+ & KPOINT  ,&
+ & KVNM    ,KVERC   ,PREFV1  ,PREFV2  ,PVAL    ,&
+ & PVOERR  ,PVPERR  ,PVFERR  ,PVRERR  ,&
+ & PVFGERR ,PVFGCC1 ,PVFGCC2 ,&
+ & PVFGDEP ,PVANDEP ,&
+ & KVSTAT  ,KVEV1   ,KVEV2   ,KVRDBFL ,KVANFL  ,&
+ & KPRESCD                                       )  
 
 !**** SUBROUTINE SYNOPBE - CREATE SYNOP BODY ENTRY
 
@@ -62,7 +62,6 @@ SUBROUTINE SYNOPBE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
 
 !        FIRST OPEN UP BODY ENTRY AND THEN FILL UP APPROPRIATE WORDS.
 
-
 !     EXTERNALS
 !     ---------
 
@@ -71,41 +70,47 @@ SUBROUTINE SYNOPBE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
 
 !     MODIFICATIONS
 !     -------------
-
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDB
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM)               :: KOBTYP ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KCDTYP ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KOBSQNO ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KCDSQNO ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPOINT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVNM 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVERC 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PREFV1 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PREFV2 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVAL 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVOERR 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVPERR 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVFERR 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRERR 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVFGERR 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVFGCC1 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVFGCC2 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVFGDEP 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVANDEP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVSTAT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVEV1 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVEV2 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVRDBFL 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVANFL 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPRESCD 
+LOGICAL :: LLRETURN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KCDSQNO
-INTEGER_M :: KCDTYP
-INTEGER_M :: KOBSQNO
-INTEGER_M :: KOBTYP
-INTEGER_M :: KVERC
-INTEGER_M :: KVFLG
-INTEGER_M :: KVNM
-INTEGER_M :: KPOINT
-INTEGER_M :: KPRESCD
-INTEGER_M :: KVSTAT  ,KVEV1   ,KVEV2   ,KVRDBFL ,KVANFL
-
-!     DUMMY REAL SCALARS
-REAL_B :: PREFV1
-REAL_B :: PREFV2
-REAL_B :: PVAL
-REAL_B :: PVFERR, PVOERR, PVPERR, PVRERR
-REAL_B :: PVFGERR ,PVFGCC1 ,PVFGCC2
-REAL_B :: PVFGDEP ,PVANDEP
-
-
-LOGICAL LLRETURN
-
+#include "abor1.intfb.h"
+#include "filfbde.intfb.h"
 
 !-----------------------------------------------------------------------
 #include "openmp_obs.h"
@@ -115,17 +120,17 @@ LOGICAL LLRETURN
 !        1.             SYNOP BODY ENTRY CREATION
 !                       -------------------------
 
-
 !*          1.1         GENERAL OBSERVATION BODY ENTRY UPDATE/CREATION
 
+IF (LHOOK) CALL DR_HOOK('SYNOPBE',0,ZHOOK_HANDLE)
 LLRETURN = .TRUE.
 CALL FILFBDE(KPOINT  ,&
-             &KVNM   ,KVERC  ,PREFV1 ,PREFV2 ,PVAL  ,&
-             &PVFERR ,PVOERR ,PVRERR ,PVPERR ,&
-             &PVFGERR,PVFGCC1,PVFGCC2,&
-             &PVANDEP,PVFGDEP,&
-             &KVSTAT ,KVEV1  ,KVEV2  ,KVRDBFL,KVANFL,&
-             &LLRETURN                                )
+ & KVNM   ,KVERC  ,PREFV1 ,PREFV2 ,PVAL  ,&
+ & PVFERR ,PVOERR ,PVRERR ,PVPERR ,&
+ & PVFGERR,PVFGCC1,PVFGCC2,&
+ & PVANDEP,PVFGDEP,&
+ & KVSTAT ,KVEV1  ,KVEV2  ,KVRDBFL,KVANFL,&
+ & LLRETURN                                )  
 IF( .NOT. LLRETURN ) THEN
   CALL ABOR1(' SYNOPBE : ')
 ENDIF
@@ -141,5 +146,5 @@ MOBODY(KPOINT,MDBSYPC) = KPRESCD
 !        2.             RETURN
 !                       ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SYNOPBE',1,ZHOOK_HANDLE)
 END SUBROUTINE SYNOPBE

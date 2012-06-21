@@ -27,7 +27,7 @@ SUBROUTINE WRITES(KUNIT,PA,KLEN)
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMIOD   , ONLY : NOUT
 
@@ -36,10 +36,10 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KLEN
-INTEGER_M :: KUNIT
+INTEGER(KIND=JPIM) :: KLEN
+INTEGER(KIND=JPIM) :: KUNIT
 
-REAL_B ::PA(KLEN)
+REAL(KIND=JPRB) ::PA(KLEN)
 
 !-----------------------------------------------------------------------
 

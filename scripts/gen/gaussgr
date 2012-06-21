@@ -1,0 +1,71 @@
+:
+#gaussgr                version:  20030602
+set -euxv
+
+#=======================================================================
+#
+#     Script gaussgr
+#     --------------
+#
+#     Purpose     : Given spectral resolution and grid type, return
+#     -------       number of gaussian latitudes between pole and equator
+#
+#     Usage       : gaussgr  -r resol  -g gtype
+#     -----
+#
+#     Parameters  : -r resol  - spectral resolution
+#     ----------    -g gtype  - grid type
+#
+#     Return      : gaussian grid number
+#     ------
+#
+#=======================================================================
+set +v
+
+USAGE="$0  -r resol  -g gtype"
+
+grid=0
+resol=0
+gtype=l_2
+
+while getopts r:g: option
+do
+  case $option in
+    r) resol=$OPTARG;;
+    g) gtype=$OPTARG;;
+   \?) ;;
+  esac
+done
+
+#=======================================================================
+#  Predefined resolutions for full or reduced gaussian grids
+#=======================================================================
+
+if [[ $gtype = l_2 ]] ; then
+  case $resol in
+     31) grid=16;;
+     63) grid=32;;
+     95) grid=48;;
+    159) grid=80;;
+    255) grid=128;;
+    319) grid=160;;
+    399) grid=200;;
+    511) grid=256;;
+    639) grid=320;;
+    799) grid=400;;
+  esac
+else
+  case $resol in
+     21) grid=16;;
+     42) grid=32;;
+     63) grid=48;;
+    106) grid=80;;
+    170) grid=128;;
+    213) grid=160;;
+    341) grid=256;;
+  esac
+fi
+
+echo $grid
+
+exit

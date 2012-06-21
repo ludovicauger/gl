@@ -1,23 +1,44 @@
-subroutine n1cg1 (simul,n,x,epsneg,eps,iter,imp,io,mode,&
-               &preco,m0,ilm0,nilm0,ybar0,sbar0,size0,&
-               &bfgsb,m1,ilm1,nilm1,ybar1,sbar1,size1,&
-               &select,nuptra,f,r)
+subroutine n1cg1 (simul,K_N,YD_X,P_EPSNEG,P_EPS,K_ITER,K_IMP,K_IO,K_MODE,&
+ & K_PRECO,K_M0,K_ILM0,K_NILM0,YD_YBAR0,YD_SBAR0,P_SIZE0,&
+ & K_BFGSB,K_M1,K_ILM1,K_NILM1,YD_YBAR1,YD_SBAR1,P_SIZE1,&
+ & K_SELECT,K_NUPTRA,P_F,YD_R)  
 
-#include "tsmbkind.h"
-#include "hugekind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND2  ,ONLY : JPRH
 
 use CONTROL_VECTORS
 
 IMPLICIT NONE
 external simul
-INTEGER_M :: n,iter,imp,io,mode,indic,&
-    &preco,m0,nilm0,ilm0(nilm0),nilm1,&
-    &bfgsb,m1,ilm1(nilm1),select,nuptra
-REAL_B :: epsneg,eps,size0,size1,ol1(m1),f
-
-type(control_vector) :: x, r
-type(control_vector), dimension(m0) :: ybar0, sbar0
-type(control_vector), dimension(m1) :: ybar1, sbar1
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_NILM0 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_NILM1 
+INTEGER(KIND=JPIM)               :: K_N ! UNDETERMINED INTENT
+TYPE(CONTROL_VECTOR)               :: YD_X ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_EPSNEG 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_EPS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_ITER 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_IMP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_IO 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: K_MODE 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_PRECO 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_M0 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_ILM0(K_NILM0) 
+TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_YBAR0(K_M0) 
+TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_SBAR0(K_M0) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_SIZE0 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_BFGSB 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: K_M1 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: K_ILM1(K_NILM1) 
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_YBAR1(K_M1) 
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_SBAR1(K_M1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_SIZE1 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_SELECT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_NUPTRA 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_F 
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_R 
+INTEGER(KIND=JPIM) ::indic
+REAL(KIND=JPRB) ::Z_OL1(K_M1)
 
 !----
 
@@ -43,7 +64,6 @@ type(control_vector), dimension(m1) :: ybar1, sbar1
 !     pairs (Av,v). This preconditioning matrix can then be used to
 !     speed-up another CG run for a system having a matrix not too
 !     different from A.
-
 
 !     Input
 !     ^^^^^
@@ -116,7 +136,6 @@ type(control_vector), dimension(m1) :: ybar1, sbar1
 !             quotient of the pairs be distributed as uniformely as
 !             possible on the logarithmic scale)
 
-
 !     Output
 !     ^^^^^^
 
@@ -138,7 +157,6 @@ type(control_vector), dimension(m1) :: ybar1, sbar1
 !         . wlm1(nwlm1), double precision: contains the (y,s) pairs
 !         . nwlm1, integer: dimension of wlm1, must be >= m1*(2*n+1)+1
 
-
 !     Other arguments
 !     ^^^^^^^^^^^^^^^
 
@@ -146,52 +164,53 @@ type(control_vector), dimension(m1) :: ybar1, sbar1
 !         these variables are not used by N1CG1, they are just passed
 !         to the user-supplied routine mvprod
 
-
 !     Author
 !     ^^^^^^
 
 !       Version 1.0: J.Ch. Gilbert, Inria, July 1998
 
-
 !----
 
-INTEGER_M :: i
-REAL_B :: eps2,f0,rho(m0)
-REAL_H :: g
-type(control_vector) :: b, q, v, rm, aux, nul
+REAL(KIND=JPRB) :: Z_EPS2,Z_F0,Z_RHO(K_M0)
+REAL(KIND=JPRH) :: Z_G
+type(control_vector) :: YL_B, YL_Q, YL_V, YL_RM, YL_AUX, YL_NUL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-call allocate_ctlvec(b)
-call allocate_ctlvec(q)
-call allocate_ctlvec(v)
-call allocate_ctlvec(rm)
-call allocate_ctlvec(aux)
+#include "n1cga.intfb.h"
+
+IF (LHOOK) CALL DR_HOOK('N1CG1',0,ZHOOK_HANDLE)
+call allocate_ctlvec(YL_B)
+call allocate_ctlvec(YL_Q)
+call allocate_ctlvec(YL_V)
+call allocate_ctlvec(YL_RM)
+call allocate_ctlvec(YL_AUX)
 
 !---- initial printings and check the arguments
 
-if (imp >= 1) then
-  write (io,900) n,epsneg,eps,iter,imp
-  if (preco == 0) then
-    write (io,901)
-  elseif (preco == 1) then
-    write (io,902)
-  elseif (preco == 2) then
-    write (io,903) m0
+if (K_IMP >= 1) then
+  write (K_IO,900) K_N,P_EPSNEG,P_EPS,K_ITER,K_IMP
+  if (K_PRECO == 0) then
+    write (K_IO,901)
+  elseif (K_PRECO == 1) then
+    write (K_IO,902)
+  elseif (K_PRECO == 2) then
+    write (K_IO,903) K_M0
   endif
-  if (bfgsb == 0) then
-    write (io,904)
-  elseif (bfgsb == 1) then
-    write (io,905)
-  elseif (bfgsb == 2) then
-    write (io,906) m1
+  if (K_BFGSB == 0) then
+    write (K_IO,904)
+  elseif (K_BFGSB == 1) then
+    write (K_IO,905)
+  elseif (K_BFGSB == 2) then
+    write (K_IO,906) K_M1
   endif
-  if (imp >= 2) write (io,910)
+  if (K_IMP >= 2) write (K_IO,910)
 endif
-900 format (/" n1cg1 (Version _ONE_, July 1998): entry point"/&
-    &4x,"dimension of the problem (n):",i14/&
-    &4x,"Rayleigh quotient threshold (epsneg):",4x,1pe9.2/&
-    &4x,"relative precision on g (eps):",11x,e9.2/&
-    &4x,"maximal number of iterations (iter):",i7/&
-    &4x,"printing level (imp):",i22)
+900 format (/" n1cg1 (Version 1.0_JPRB, July 1998): entry point"/&
+ & 4x,"dimension of the problem (K_N):",i14/&
+ & 4x,"Rayleigh quotient threshold (P_EPSNEG):",4x,1pe9.2/&
+ & 4x,"relative precision on Z_G (P_EPS):",11x,e9.2/&
+ & 4x,"maximal number of iterations (K_ITER):",i7/&
+ & 4x,"printing level (K_IMP):",i22)  
 901 format (/4x,"Plain CG iterations")
 902 format (/4x,"Preconditionned CG iterations")
 903 format (/4x,"l-BFGS preconditioned CG iterations, with",i3," pairs")
@@ -200,9 +219,10 @@ endif
 906 format (4x,"An l-BFGS preconditioning matrix is built, with",i3," pairs")
 910 format (/1x,79("-"))
 
-if (n <= 0.or. iter <= 0.or.eps <= 0.e+0_JPRB .or. eps > 1.e+0_JPRB) then
-  mode=1
-  if (imp >= 1) write (io,920)
+if (K_N <= 0.or. K_ITER <= 0.or.P_EPS <= 0.e+0_JPRB .or. P_EPS > 1.e+0_JPRB) then
+  K_MODE=1
+  if (K_IMP >= 1) write (K_IO,920)
+  IF (LHOOK) CALL DR_HOOK('N1CG1',1,ZHOOK_HANDLE)
   return
 endif
 920 format (/" >>> n1cg1: inconsistent call")
@@ -220,30 +240,30 @@ endif
 !      nsbar1=nybar1+n*m1
 !      nsize1=nsbar1+n*m1
 !      nol1=nsize1+1
-eps2=eps*eps
+Z_EPS2=P_EPS*P_EPS
 
 !------- computation of b (RHS)
 
-if (nuptra == 0) then
-  f0 = f
-  b%data = -r%data
+if (K_NUPTRA == 0) then
+  Z_F0 = P_F
+  YL_B%data = -YD_R%data
 else
-  call allocate_ctlvec(nul)
-  nul = _ZERO_
-  call simul (indic,n,nul,f0,b,0)
-  b%data = - b%data
-  call deallocate_ctlvec(nul)
+  call allocate_ctlvec(YL_NUL)
+  YL_NUL = 0.0_JPRB
+  call simul (indic,K_N,YL_NUL,Z_F0,YL_B,0)
+  YL_B%data = - YL_B%data
+  call deallocate_ctlvec(YL_NUL)
 endif
 
-call n1cga (simul,n,x,b,q,r,v,rm,epsneg,eps2,&
-            &iter,imp,io,mode,&
-            &preco,&
-              &m0,ilm0(1),ilm0(2),ilm0(3),ybar0,&
-                &sbar0,size0,&
-            &bfgsb,&
-              &m1,ilm1(1),ilm1(2),ilm1(3),ilm1(4),ybar1,&
-                &sbar1,size1,ol1,select,&
-              &rho,aux,f0)
+call n1cga (simul,K_N,YD_X,YL_B,YL_Q,YD_R,YL_V,YL_RM,P_EPSNEG,Z_EPS2,&
+ & K_ITER,K_IMP,K_IO,K_MODE,&
+ & K_PRECO,&
+ & K_M0,K_ILM0(1),K_ILM0(2),K_ILM0(3),YD_YBAR0,&
+ & YD_SBAR0,P_SIZE0,&
+ & K_BFGSB,&
+ & K_M1,K_ILM1(1),K_ILM1(2),K_ILM1(3),K_ILM1(4),YD_YBAR1,&
+ & YD_SBAR1,P_SIZE1,Z_OL1,K_SELECT,&
+ & Z_RHO,YL_AUX,Z_F0)  
 
 !---- final printings
 
@@ -260,11 +280,11 @@ call n1cga (simul,n,x,b,q,r,v,rm,epsneg,eps2,&
 !     &        /4x,"relative |g| = ",10x,e22.15
 !     &        /4x,"|g| = ",19x,d22.15)
 
-call deallocate_ctlvec(b)
-call deallocate_ctlvec(q)
-call deallocate_ctlvec(v)
-call deallocate_ctlvec(rm)
-call deallocate_ctlvec(aux)
+call deallocate_ctlvec(YL_B)
+call deallocate_ctlvec(YL_Q)
+call deallocate_ctlvec(YL_V)
+call deallocate_ctlvec(YL_RM)
+call deallocate_ctlvec(YL_AUX)
 
-return
+IF (LHOOK) CALL DR_HOOK('N1CG1',1,ZHOOK_HANDLE)
 end

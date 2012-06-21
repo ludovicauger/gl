@@ -1,7 +1,6 @@
 MODULE YEMGNHB
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE GRIDPOINT_BUFFERS , ONLY : gridpoint_buffer
 
@@ -18,7 +17,6 @@ SAVE
 TYPE(gridpoint_buffer) :: GPNHBUF
 
 !      containing pointers
-
 
 !     ------------------------------------------------------------------
 END MODULE YEMGNHB

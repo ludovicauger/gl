@@ -1,4 +1,4 @@
-SUBROUTINE PROSCA (KDUM,PX,PY,PSC)
+SUBROUTINE PROSCA (KDUM,YD_PX,YD_PY,PSC)
 
 !***  *PROSCA* - Scalar product for the minimization
 
@@ -42,39 +42,44 @@ SUBROUTINE PROSCA (KDUM,PX,PY,PSC)
 !     --------------
 !        Original : 2001-02-27
 !        Y.Tremolet   02-08-05  Use control_vectors.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M, INTENT(IN)            :: KDUM
-TYPE(control_vector), INTENT(IN) :: PX,PY
-REAL_B, INTENT(OUT)              :: PSC
+INTEGER(KIND=JPIM)               :: KDUM ! Argument NOT used
+TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PX 
+TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PY 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSC 
+TYPE(control_vector) :: YL_PU, YL_PV
+INTEGER(KIND=JPIM) :: IDUM = -999
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-TYPE(control_vector) :: PU, PV
-INTEGER_M :: IDUM = -999
+#include "ctonb.intfb.h"
 
 !     --------------------------------------------------
 
-CALL ALLOCATE_CTLVEC(PU)
-CALL ALLOCATE_CTLVEC(PV)
+IF (LHOOK) CALL DR_HOOK('PROSCA',0,ZHOOK_HANDLE)
+CALL ALLOCATE_CTLVEC(YL_PU)
+CALL ALLOCATE_CTLVEC(YL_PV)
 
 !*    1.  CHANGE BASIS
 !         ------------
 
-CALL CTONB (IDUM,PX,PU)
-CALL CTONB (IDUM,PY,PV)
+CALL CTONB (IDUM,YD_PX,YL_PU)
+CALL CTONB (IDUM,YD_PY,YL_PV)
 
-PSC = DOT_PRODUCT (PU,PV)
+PSC = DOT_PRODUCT (YL_PU,YL_PV)
 
 !     --------------------------------------------------
 
-CALL DEALLOCATE_CTLVEC(PU)
-CALL DEALLOCATE_CTLVEC(PV)
+CALL DEALLOCATE_CTLVEC(YL_PU)
+CALL DEALLOCATE_CTLVEC(YL_PV)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('PROSCA',1,ZHOOK_HANDLE)
 END SUBROUTINE PROSCA

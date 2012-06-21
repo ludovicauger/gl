@@ -1,5 +1,5 @@
 MODULE odb_module
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !
 ! Interface to ODB
 !

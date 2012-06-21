@@ -1,7 +1,6 @@
 MODULE YOERRTO4
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -12,12 +11,12 @@ SAVE
 !     BAND 4:  630-700 cm-1 (low - H2O,CO2; high - O3,CO2)
 !     -----------------------------------------------------------------
 
-INTEGER_M, PARAMETER :: NO4  = 16
+INTEGER(KIND=JPIM), PARAMETER :: NO4  = 16
 
-REAL_B :: FRACREFAO(NO4,9)  ,FRACREFBO(NO4,6)
-REAL_B :: KAO(9,5,13,NO4)
-REAL_B :: KBO(6,5,13:59,NO4)
-REAL_B :: SELFREFO(10,NO4)
+REAL(KIND=JPRB) :: FRACREFAO(NO4,9)  ,FRACREFBO(NO4,6)
+REAL(KIND=JPRB) :: KAO(9,5,13,NO4)
+REAL(KIND=JPRB) :: KBO(6,5,13:59,NO4)
+REAL(KIND=JPRB) :: SELFREFO(10,NO4)
 
 !     ------------------------------------------------------------------
 !        * E.C.M.W.F. PHYSICS PACKAGE ** RRTM LW RADIATION **

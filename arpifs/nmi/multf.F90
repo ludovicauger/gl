@@ -38,35 +38,32 @@ SUBROUTINE MULTF(PVEC,PFP,PFQ,PROD,KM)
 !        ORIGINAL : 90-12-15
 !        LARS ISAKSEN : 94-11-11 Data structures organized for fixed km
 !        LARS ISAKSEN : 95-06-06 Change interface to PFP and PFQ
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NCMAX
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KM 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVEC(2*(NCMAX+1-KM)) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFP(KM:NCMAX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFQ(KM:NCMAX) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PROD(2*(NCMAX+1-KM)) 
+REAL(KIND=JPRB) ::  ZW1(2*(NCMAX+1-KM)),ZW2(2*(NCMAX+1-KM))
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KM
-
-
-REAL_B :: PVEC(2*(NCMAX+1-KM)),PFP(KM:NCMAX),PFQ(KM:NCMAX),&
-     &PROD(2*(NCMAX+1-KM))
-REAL_B ::  ZW1(2*(NCMAX+1-KM)),ZW2(2*(NCMAX+1-KM))
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IJ, JN
-
+INTEGER(KIND=JPIM) :: IJ, JN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1.    COPY FROM "IMPLICIT NMI" TO "SPECTRAL"
 !              ---------------------------------------
 
-
+IF (LHOOK) CALL DR_HOOK('MULTF',0,ZHOOK_HANDLE)
 IJ= 0
 
 !*    1.1  STORING IN THE REAL PART OF ZW1 : SAME PARITY (loop 112)
@@ -109,18 +106,16 @@ ELSE
   ENDDO
 ENDIF
 
-
 !     ------------------------------------------------------------------
 
 !*       2.    MULTIPLY BY "F" = "PFP,PFQ"
 !              -------------------------
 
-
 !*    2.1  SPECIAL CASES "JN=0" AND "ABS(JN)=KM=NCMAX" :
-IF (KM == 0) ZW2(1) = _ZERO_
+IF (KM == 0) ZW2(1) = 0.0_JPRB
 IF (KM == NCMAX) THEN
-  ZW2(1) = _ZERO_
-  ZW2(2) = _ZERO_
+  ZW2(1) = 0.0_JPRB
+  ZW2(2) = 0.0_JPRB
 ENDIF
 
 !*    2.2  OTHER CASES "JN=NCMAX" :
@@ -130,7 +125,6 @@ ELSEIF (KM >= 1.AND.KM <= NCMAX-1) THEN
   ZW2(NCMAX+1-KM) = PFP(NCMAX) * ZW1(NCMAX-KM)
   ZW2(2*(NCMAX+1-KM)) =PFP(NCMAX) * ZW1(2*(NCMAX+1-KM)-1)
 ENDIF
-
 
 !*    2.3  CASES "KM=JN" OR "KM=-JN" :
 IF (KM >= 1.AND.KM <= NCMAX-1) THEN
@@ -147,8 +141,8 @@ ELSE
   DO JN=KM+1,NCMAX-1
     ZW2(JN+1-KM) =PFP(JN) * ZW1(JN-KM)+ PFQ(JN) * ZW1(JN+2-KM)
     ZW2(NCMAX+1-KM+JN+1-KM) =&
-     &PFP(JN) * ZW1(NCMAX+1-KM+JN+1-KM-1)&
-     &+ PFQ(JN) * ZW1(NCMAX+1-KM+JN+1-KM+1)
+     & PFP(JN) * ZW1(NCMAX+1-KM+JN+1-KM-1)&
+     & + PFQ(JN) * ZW1(NCMAX+1-KM+JN+1-KM+1)  
   ENDDO
 ENDIF
 
@@ -156,7 +150,6 @@ ENDIF
 
 !*       3.    COPY FROM "SPECTRAL" TO "IMPLICIT NMI"
 !              ---------------------------------------
-
 
 IJ= 0
 
@@ -202,5 +195,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('MULTF',1,ZHOOK_HANDLE)
 END SUBROUTINE MULTF

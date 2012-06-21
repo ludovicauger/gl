@@ -1,3 +1,3 @@
 #define it it_
-INTEGER_M :: it
+INTEGER(KIND=JPIM) :: it
 it = OML_MY_THREAD()

@@ -31,7 +31,8 @@ SUBROUTINE CAN1
 !                - execution de l'analyse
 !--------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NCONF    ,LELAM    ,NPROC
 USE YOMCT3   , ONLY : NSTEP
@@ -46,15 +47,27 @@ USE QACLIM
 
 IMPLICIT NONE
 
-INTEGER_M :: IBUFR(4), IBUFS(4)
+INTEGER(KIND=JPIM) :: IBUFR(4), IBUFS(4)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IKFILE, ITAG, JP
+INTEGER(KIND=JPIM) :: IKFILE, ITAG, JP
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "canali.intfb.h"
+#include "canami.intfb.h"
+#include "canari.intfb.h"
+#include "spnorm.intfb.h"
+#include "su1yom.intfb.h"
+#include "su2yom.intfb.h"
+#include "su3yom.intfb.h"
+#include "suinif.intfb.h"
+#include "suobs.intfb.h"
 
 !-----------------------------------------------------------------------
 !  - 1 -  CONTROLE DE LA CONFIGURATION
 !         ----------------------------
 
+IF (LHOOK) CALL DR_HOOK('CAN1',0,ZHOOK_HANDLE)
 IF ( NCONF /= 701 ) THEN
   CALL ABOR1 (' Configuration interdite  (s/p CAN1) ')
 ELSE
@@ -99,9 +112,9 @@ ENDIF
 CALL SPNORM(0)
 
 ! plantage si rappel clim demande et fichier absent !
-IF ((RCLIMCA /= _ZERO_ .OR. RCLISST /= _ZERO_).AND..NOT.LCLIM) THEN
+IF ((RCLIMCA /= 0.0_JPRB .OR. RCLISST /= 0.0_JPRB).AND..NOT.LCLIM) THEN
   WRITE(NULOUT,'(/,'' INCOHERENCE POUR LA SURFACE: RAPPEL CLIM DEMANDE'',&
-       &'' ET FICHIER ABSENT !'')')
+   & '' ET FICHIER ABSENT !'')')  
   CALL ABOR1('CANALI : PB CLIM')
 ENDIF
 
@@ -114,12 +127,12 @@ IF (NSTRIN < NPROC) THEN
     IBUFR(4)=NTYPGU
     DO JP = NSTRIN+1,NPROC
       ITAG=MTAGGLOBSI+JP
-      CALL MPL_SEND(IBUFR(1:4),KDEST=NPRCIDS(JP),KTAG=ITAG)
+      CALL MPL_SEND(IBUFR(1:4),KDEST=NPRCIDS(JP),KTAG=ITAG,CDSTRING='CAN1:')
     ENDDO
   ENDIF
   IF (MYPROC > NSTRIN) THEN
     ITAG=MTAGGLOBSI+MYPROC
-    CALL MPL_RECV(IBUFS(1:4),KSOURCE=NPRCIDS(1),KTAG=ITAG)
+    CALL MPL_RECV(IBUFS(1:4),KSOURCE=NPRCIDS(1),KTAG=ITAG,CDSTRING='CAN1:')
     NDATGU=IBUFS(1)
     NRESGU=IBUFS(2)
     NECHGU=IBUFS(3)
@@ -142,18 +155,18 @@ WRITE (NULOUT,702) NCONF
 !         -------
 
 701 FORMAT(/,'    *********************************************',/,&
-         &'    *                                           *',/,&
-         &'    * BIENVENUE DANS L''ANALYSE OBJECTIVE CANARI *',/,&
-         &'    *                                           *',/,&
-         &'    *********************************************',/,&
-         &' DEBUT D''ANALYSE  configuration demandee ',I6)
+ & '    *                                           *',/,&
+ & '    * BIENVENUE DANS L''ANALYSE OBJECTIVE CANARI *',/,&
+ & '    *                                           *',/,&
+ & '    *********************************************',/,&
+ & ' DEBUT D''ANALYSE  configuration demandee ',I6)  
 
 702 FORMAT(/,' ANALYSE TERMINEE  configuration demandee ',I6,//,&
-           &'    *********************************************',/,&
-           &'    *                                           *',/,&
-           &'    * A BIENTOT DANS L''ANALYSE OBJECTIVE CANARI *',/,&
-           &'    *                                           *',/,&
-           &'    *********************************************')
+ & '    *********************************************',/,&
+ & '    *                                           *',/,&
+ & '    * A BIENTOT DANS L''ANALYSE OBJECTIVE CANARI *',/,&
+ & '    *                                           *',/,&
+ & '    *********************************************')  
 !-----------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CAN1',1,ZHOOK_HANDLE)
 END SUBROUTINE CAN1

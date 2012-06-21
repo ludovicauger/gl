@@ -1,5 +1,5 @@
 :
-#wave_getsda      version:  20010307
+#wave_getsda      version:  20031120
 set -euxv
 #======================================================================
 #                                                                   
@@ -322,15 +322,33 @@ EOF
 #=====================================================================
 
 #=======================================================================
-#   Define dates when observation types become available in ECFS
+#   Define dates when observation types can be used
 #=======================================================================
 
-date_ers2=1996060100
-date_ers1=1991050900
+date_ers1_alt_start=1994012500
+date_ers1_alt_end=1996060306
+date_ers2_alt_start=1995050312
 
-oroot=${OROOT:=/vpp700/emos_data}
+date_ers1_sar=2999999999
+date_ers2_sar=1998070100
+
+date_envi_emos=2003072118
+date_envi_ralt=2003100618  # date after which ENVISAT alt data are in ralt
+
+# date of availability of unblocked bufr files for altimeter data
+date_block_wave=1996090100
+
+oroot=${OROOT:=/hpcb/emos_data}
 fsoroot=${FSOROOT:=/emos}
 basever=${BASEVER:=0001}
+
+#=======================================================================
+#   Define dates when observation types become available as type=ai
+#   files in MARS.
+#=======================================================================
+
+dateai_ralt=1998080400
+dateai_wavescat=1998080400
 
 #=====================================================================
 #   d. Get altimeter data
@@ -339,11 +357,6 @@ basever=${BASEVER:=0001}
 if [[ "$WAMALT" = "yes" ]] ; then
 
   alt_period=6
-
-# the ers2 altimeter data had to be blacklisted between
-# date_bl_ers2_start and date_bl_ers2_end
-  date_bl_ers2_start=2001020906
-  date_bl_ers2_end=2001030618
 
 
   if [[ $start_date -eq $end_an_date && $start_date -lt $end_date ]] ; then
@@ -365,24 +378,73 @@ if [[ "$WAMALT" = "yes" ]] ; then
     odir=$oroot/$basever/${current_date}/an
     opath=$fsoroot/$basever/$yyyymm/$ddhh
 
-#   Fetch wave altimeter data
-    if [[ $current_date -lt $date_bl_ers2_start ||
-          $current_date -gt $date_bl_ers2_end ]] ; then
-      if [[ -s $odir/ralt ]] ; then
-        cp  $odir/ralt  $WDIR/ralt
-      elif [[ $current_date -ge $date_ers2 ]] ; then
-        ecp -o ec:$opath/ralt  $WDIR/ralt || :
-      elif [[ $current_date -ge $date_ers1 ]] ; then
-        ecp -o ec:$opath/ralt1  $WDIR/ralt || :
+#   Fetch wave ERS1 altimeter data
+    if [[ -s $odir/ralt1 ]] ; then
+      cp  $odir/ralt1  $WDIR/ralt1
+    elif [[ $current_date -ge $date_ers1_alt_start && \
+            $current_date -le $date_ers1_alt_end ]] ; then
+      ecp -o ec:$opath/ralt1  $WDIR/ralt1 || :
+    fi
+
+    if [[ -s $WDIR/ralt1 ]] ; then
+      if [[ $current_date -lt $date_block_wave ]] ; then
+        unblock $WDIR/ralt1 unblocked_ralt1
+        mv unblocked_ralt1 $WDIR/ralt1
       fi
+    fi
+
+#   Fetch wave ERS2 altimeter data and ENVISAT altimeter data (if available)
+    if [[ -s $odir/ralt ]] ; then
+      cp  $odir/ralt  $WDIR/ralt
+    elif [[ $current_date -ge $dateai_ralt ]] ; then
+      yyyymmdd=$(substring $current_date 1 8)
+      hh=$(substring $current_date 9 10)
+      mars  <<EOF
+        retrieve,
+          type=ai,date=$yyyymmdd,time=$hh,expect=any,
+          obstype=ralt,expver=0001,target="$WDIR/ralt".
+EOF
+    elif [[ $current_date -ge $date_ers2_alt_start ]] ; then
+      ecp -o ec:$opath/ralt  $WDIR/ralt || :
     else
       touch $WDIR/ralt
     fi
 
-#   preprocess altimeter data
+    if [[ $current_date -lt $date_block_wave ]] ; then
+      unblock $WDIR/ralt unblocked_ralt
+      mv unblocked_ralt $WDIR/ralt
+    fi
+
+#   separate ERS-2 and ENVISAT altimeter data
+
+    if [[ $current_date -ge $date_envi_ralt ]] ; then
+cat > request <<EOF
+STYP    1            213
+EOF
+
+      bufr_filter -r request -i $WDIR/ralt -o $WDIR/WWV -t $WDIR/raltr
+
+cat > request <<EOF
+STYP    1            214
+EOF
+      bufr_filter -r request -i $WDIR/raltr -o $WDIR/JAS -t $WDIR/ralt2
+
+    else
+      cp $WDIR/ralt $WDIR/ralt2
+
+#   Fetch wave ENVISAT radar altimeter data (if they are not in ralt)
+      rm  -f $WDIR/WWV
+      if [[ $current_date -ge $date_envi_emos ]] ; then
+       ecp -o ec:/emos/ERA2/$yyyymm/$ddhh/ERA20001${yyyymm}${ddhh}.DAT $WDIR/WWV
+      fi
+    fi
+    touch $WDIR/WWV
+
+
+#   preprocess altimeter (all of them) data
     wave_getalt -t $current_date -w
 
-    rm -f $WDIR/ralt
+    rm -f $WDIR/ralt1 $WDIR/ralt $WDIR/WWV
     current_date=$(newdate $current_date $alt_period )
   done
 fi
@@ -390,12 +452,12 @@ fi
 ls -lsa
 
 #=====================================================================
-#   e. Get SAR data from operational pprocessing
+#   e. Get SAR data
 #=====================================================================
 
-date_processed_sar=1998062900
 
-if [[ "$WAMSARASS" = "true" ]] ; then
+if [[ "$WAMSAR" = "yes" || "$WAMSARASS" = "true" ]] ; then
+
   sar_period=6
 
   if [[ $start_date -eq $end_an_date && $start_date -lt $end_date ]] ; then
@@ -414,32 +476,39 @@ if [[ "$WAMSARASS" = "true" ]] ; then
     ddhh=$(substring $current_date 7 10)
 
 #   Operational directories and paths
-    opath=$fsoroot/$basever/wave/$yyyymm/$ddhh
+    odir=$oroot/$basever/${current_date}/an
+    opath=$fsoroot/$basever/$yyyymm/$ddhh
 
-#   Fetch processed SAR data
-    if [[ $current_date -ge $date_processed_sar ]] ; then
-      ecp  ec:$opath/BNVFG BNV${current_date}00 || :
+#   Fetch SAR data
+    if [[ -s $odir/wavescat ]] ; then
+      cp  $odir/wavescat $WDIR/wavescat
+    elif [[ $current_date -ge $dateai_wavescat ]] ; then
+      yyyymmdd=$(substring $current_date 1 8)
+      hh=$(substring $current_date 9 10)
+      mars  <<EOF
+        retrieve,
+          type=ai,date=$yyyymmdd,time=$hh,expect=any,
+          obstype=wavescat,expver=0001,target="$WDIR/wavescat".
+EOF
+    elif [[ $current_date -ge $date_ers2_sar ]] ; then
+      ecp  ec:$opath/wavescat  $WDIR/wavescat || :
+    elif [[ $current_date -ge $date_ers1_sar ]] ; then
+      ecp  ec:$opath/wavescat1  $WDIR/wavescat || :
     else
-      set +vx
-      echo "There are no processed SAR data at the location " 
-      echo "prescribed by opath for date before "
-      echo $date_processed_sar
-      echo "Task will abort "
-      set -vx
-      exit 1
+      touch $WDIR/wavescat
     fi
 
-#   decode SAR data
+#   preprocess SAR data
+    wave_getsar -t $current_date -w
 
-    endeinv -i INV${current_date}00 -b BNV${current_date}00
-
-    mv INV${current_date}00 ${WDIR}/INV${current_date}00
-    rm -f BNV${current_date}00
-
+    rm -f $WDIR/wavescat
     current_date=$(newdate $current_date $sar_period )
   done
 fi
 
+ls -lsa
+
+#=====================================================================
 #======================================================================
 #   END OF GETSDA 
 #======================================================================

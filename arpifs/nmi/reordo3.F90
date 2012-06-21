@@ -1,7 +1,7 @@
 SUBROUTINE REORDO3(PF,PVOR,PDIV,PHGT,KVMO,KM,KDIR)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : ROMEGA   ,RA
 USE YOMDYN   , ONLY : SIVP
@@ -63,43 +63,40 @@ USE YOMNMIA  , ONLY : LTRANS
 !                                     transformed sphere (NSTTYP=1)
 !        D. Giard        : 93-04-30 : LTRANS checked in SUGEM1 now
 !        L. Isaksen      : 94-08-17 : Macro tasked over wave number
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KM 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PF(6*(NXMAX+1-KM)) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVOR(2*(NCMAX+1-KM)) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDIV(2*(NCMAX+1-KM)) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PHGT(2*(NCMAX+1-KM)) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVMO 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDIR 
+INTEGER(KIND=JPIM) :: IJ, IMPVAL, IREVAL, JN
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KDIR
-INTEGER_M :: KM
-INTEGER_M :: KVMO
-
-
-REAL_B :: PF(6*(NXMAX+1-KM)),PVOR(2*(NCMAX+1-KM)),PDIV(2*(NCMAX+1-KM)),&
-     &PHGT(2*(NCMAX+1-KM))
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IJ, IMPVAL, IREVAL, JN
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZCP1SC, ZFP0, ZGEO, ZOME2, ZZGEO
-
+REAL(KIND=JPRB) :: ZCP1SC, ZFP0, ZGEO, ZOME2, ZZGEO
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1.    COPY FROM SPECTRAL ARRAYS TO "NMI" ARRAY.
 !              -----------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('REORDO3',0,ZHOOK_HANDLE)
 IF (LTRANS) THEN
-  ZCP1SC=RSTRET+_ONE_/RSTRET
+  ZCP1SC=RSTRET+1.0_JPRB/RSTRET
   ZFP0=ZCP1SC**2/4._JPRB
 ELSE
-  ZFP0= _ONE_
+  ZFP0= 1.0_JPRB
 ENDIF
 
 IF (KDIR == 1) THEN
-  ZZGEO=_ONE_/(_TWO_*ROMEGA*RA*SQRT(ZFP0*SIVP(KVMO)))
-  ZOME2=_ONE_/(_TWO_*ROMEGA)
+  ZZGEO=1.0_JPRB/(2.0_JPRB*ROMEGA*RA*SQRT(ZFP0*SIVP(KVMO)))
+  ZOME2=1.0_JPRB/(2.0_JPRB*ROMEGA)
   IJ=-5
   IF(KM /= 0) THEN
     DO JN=KM,NXMAX
@@ -120,11 +117,11 @@ IF (KDIR == 1) THEN
       IREVAL=JN+1-KM
       ZGEO=ZZGEO*SQRT(REAL(MAX(JN*(JN+1),1),JPRB))
       PF(IJ)  =PVOR(IREVAL)*ZOME2
-      PF(IJ+1)=_ZERO_
-      PF(IJ+2)=_ZERO_
+      PF(IJ+1)=0.0_JPRB
+      PF(IJ+2)=0.0_JPRB
       PF(IJ+3)=-PDIV(IREVAL)*ZOME2
       PF(IJ+4)= PHGT(IREVAL)*ZGEO
-      PF(IJ+5)=_ZERO_
+      PF(IJ+5)=0.0_JPRB
     ENDDO
   ENDIF
 
@@ -133,10 +130,9 @@ IF (KDIR == 1) THEN
 !*          2.    COPY FROM "NMI" ARRAY TO SPECTRAL ARRAY.
 !                 ----------------------------------------
 
-
 ELSEIF (KDIR == -1) THEN
-  ZZGEO=_TWO_*ROMEGA*RA*SQRT(ZFP0*SIVP(KVMO))
-  ZOME2=_TWO_*ROMEGA
+  ZZGEO=2.0_JPRB*ROMEGA*RA*SQRT(ZFP0*SIVP(KVMO))
+  ZOME2=2.0_JPRB*ROMEGA
   IJ=-5
   IF(KM /= 0) THEN
     DO JN=KM,NXMAX
@@ -165,7 +161,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('REORDO3',1,ZHOOK_HANDLE)
 END SUBROUTINE REORDO3
-
 

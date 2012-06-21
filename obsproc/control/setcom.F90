@@ -37,7 +37,7 @@ SUBROUTINE SETCOM(CDRUN)
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARCMA   , ONLY : JPXTSL   ,JPXCMA
 USE YOMCMA   , ONLY : NMXTOCH  ,NMXATOCH ,NMXSSMCH ,NMXCRL   ,NMXTRMCH
@@ -67,7 +67,7 @@ IMPLICIT NONE
 CHARACTER*(*)CDRUN
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: JME, JMF, JMT
+INTEGER(KIND=JPIM) :: JME, JMF, JMT
 
 !*
 !-----------------------------------------------------------------------

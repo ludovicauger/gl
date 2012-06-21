@@ -36,20 +36,21 @@ subroutine preppcm
 !     Y.Tremolet   02-08-06 : Use control_vectors.
 !     K. Yessad    03-10-01 : bugfix for congrad (after M. Fisher)
 !     M.Hamrud     01-10-03 : Remove Fortran 66 constructs
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMSP    , ONLY : SPA3     ,SPA2
 USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR
 USE YOMDIM   , ONLY : NFD2D
-USE YOMCVA   , ONLY : SCALPSQRT_DV
+USE YOMCVA   , ONLY : YSCALPSQRT
 USE YOMVAR   , ONLY : CFNPCV   ,NPCVECS  ,LMPCGL, LEVECCNTL, LEVECGRIB,&
-                  &   R_MAX_CNUM_PC
+ & R_MAX_CNUM_PC  
 USE YOMJG    , ONLY : LSUBBG
 USE YOMLUN   , ONLY : NULOUT
-USE YOMVCGL  , ONLY : VCGLPC   ,RCGLPC   ,NVCGLPC
+USE YOMVCGL  , ONLY : YVCGLPC   ,RCGLPC   ,NVCGLPC
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
 USE CONTROL_VECTORS_COMM
 USE CONTROL_VECTORS
@@ -58,25 +59,29 @@ IMPLICIT NONE
 
 type(control_vector) :: ylcglwk(NPCVECS)
 
-INTEGER_M :: indarr(NPCVECS), istart, iend
-REAL_B :: zq(NPCVECS),zlam(NPCVECS),zU(NPCVECS,NPCVECS),&
-     &zUUT(NPCVECS,NPCVECS),zwork(3*NPCVECS),zzz(NPCVECS)
-character*16 clfile
+INTEGER(KIND=JPIM) :: indarr(NPCVECS)
+REAL(KIND=JPRB) :: zq(NPCVECS),zlam(NPCVECS),zU(NPCVECS,NPCVECS),&
+ & zUUT(NPCVECS,NPCVECS),zwork(3*NPCVECS),zzz(NPCVECS)  
+CHARACTER (LEN = 16) ::  clfile
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: i, info, ik, inpcv, J, ji, jj, jk, jvec, ii
+INTEGER(KIND=JPIM) :: i, info, ik, inpcv, J, ji, jj, jk, jvec, ii
 
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LLINV, llp
+LOGICAL ::  llp
 
-!     LOCAL REAL SCALARS
-REAL_B :: za, zps
+REAL(KIND=JPRB) :: za, zps
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "readvec.h"
 #include "getmini.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
+#include "cain.intfb.h"
+#include "cainin.intfb.h"
+#include "chavar.intfb.h"
+
+IF (LHOOK) CALL DR_HOOK('PREPPCM',0,ZHOOK_HANDLE)
 llp = NPRINTLEV >= 1.OR. LALLOPR
 
 !--- assign work file
@@ -88,8 +93,8 @@ ENDDO
 CALL GSTATS(1993,1)
 
 CALL GSTATS(1994,0)
-SPA3(:,:,:) = _ZERO_
-SPA2(  :,1:NFD2D) = _ZERO_
+SPA3(:,:,:) = 0.0_JPRB
+SPA2(  :,1:NFD2D) = 0.0_JPRB
 CALL GSTATS(1994,1)
 
 !--- read vectors, apply change of variable and copy to work file
@@ -117,7 +122,7 @@ do jvec=1,NPCVECS
   endif
 
   CALL GSTATS(1993,0)
-  ylcglwk(jvec)%data = ylcglwk(jvec)%data * scalpsqrt_dv%data
+  ylcglwk(jvec)%data = ylcglwk(jvec)%data * YSCALPSQRT%data
   CALL GSTATS(1993,1)
 ENDDO
 
@@ -131,7 +136,7 @@ do jj=1,NPCVECS
 
   zps = DOT_PRODUCT(ylcglwk(jj),ylcglwk(jj)) - DOT_PRODUCT(zq(1:jj),zq(1:jj))
 
-  if (zq(jj) < _ZERO_) then
+  if (zq(jj) < 0.0_JPRB) then
     zU(jj,jj) = -sqrt(zps+zq(jj)*zq(jj))
   else
     zU(jj,jj) =  sqrt(zps+zq(jj)*zq(jj))
@@ -145,7 +150,7 @@ do jj=1,NPCVECS
 
   zps = zps + zq(jj)*zq(jj)
 
-  zzz(1:jj-1)=_ZERO_
+  zzz(1:jj-1)=0.0_JPRB
   zzz(jj)=zq(jj)
   CALL SET_CVSECTION(zzz(1:jj),ylcglwk(jj),1,jj)
 
@@ -172,7 +177,7 @@ enddo
 
 do jj=1,NPCVECS
   do ji=jj,NPCVECS
-    zUUT(ji,jj) = _ZERO_
+    zUUT(ji,jj) = 0.0_JPRB
     do jk=ji,NPCVECS
       zUUT(ji,jj) = zUUT(ji,jj) + zU(ji,jk)*zU(jj,jk)
     ENDDO
@@ -181,10 +186,10 @@ ENDDO
 
 if (JPRB == N_DEFAULT_REAL_KIND) then
   call SSYEV ('V','L',NPCVECS,zUUT,NPCVECS,zlam,zwork,SIZE(zwork),info)
-else if (JPRB == N_DOUBLE_KIND) then
+ELSEIF (JPRB == N_DOUBLE_KIND) then
   call DSYEV ('V','L',NPCVECS,zUUT,NPCVECS,zlam,zwork,SIZE(zwork),info)
 else
-  call ABOR1 ('REAL_B is neither default real nor double precision')
+  call ABOR1 ('REAL(KIND=JPRB) is neither default real nor double precision')
 endif
 
 if (info /= 0) then
@@ -229,14 +234,15 @@ ENDDO
 
 inpcv = NPCVECS
 
-do while (zlam(inpcv) <= _ZERO_) 
+do while (zlam(inpcv) <= 0.0_JPRB) 
   write (NULOUT,*) 'Warning - eigenvalue less than 1: ',zlam(inpcv)
   inpcv = inpcv-1
   if (inpcv == 0) then
     write (NULOUT,*) 'preppcm: cannot form preconditioner - '//&
-     &'no positive eigenvalues.'
+     & 'no positive eigenvalues.'  
     write (NULOUT,*)'preppcm: minimisation will not be preconditioned.'
     LMPCGL = .false.
+    IF (LHOOK) CALL DR_HOOK('PREPPCM',1,ZHOOK_HANDLE)
     return
   endif
 enddo
@@ -247,9 +253,9 @@ write (NULOUT,*) 'preppcm: selected eigenvalues are: ',(zlam(ji),ji=1,inpcv)
 
 !--- Save eigenvalues
 
-ALLOCATE (VCGLPC(inpcv))
+ALLOCATE (YVCGLPC(inpcv))
 DO i=1,inpcv
-  CALL ALLOCATE_CTLVEC(VCGLPC(i))
+  CALL ALLOCATE_CTLVEC(YVCGLPC(i))
 ENDDO
 
 ALLOCATE (RCGLPC(inpcv))
@@ -262,12 +268,12 @@ RCGLPC(:) = MIN(R_MAX_CNUM_PC,zlam(1:inpcv))
 !--- eigenvectors of the preconditioner
 
 DO jj=1,inpcv
-  VCGLPC(jj) = _ZERO_
-  CALL SET_CVSECTION(zuut(1:NPCVECS,indarr(jj)),VCGLPC(jj),1,NPCVECS)
+  YVCGLPC(jj) = 0.0_JPRB
+  CALL SET_CVSECTION(zuut(1:NPCVECS,indarr(jj)),YVCGLPC(jj),1,NPCVECS)
 
   do ji=NPCVECS,1,-1
-    zps = DOT_PRODUCT (ylcglwk(ji),VCGLPC(jj))
-    VCGLPC(jj)%data = VCGLPC(jj)%data - zps*ylcglwk(ji)%data
+    zps = DOT_PRODUCT (ylcglwk(ji),YVCGLPC(jj))
+    YVCGLPC(jj)%data = YVCGLPC(jj)%data - zps*ylcglwk(ji)%data
   ENDDO
 ENDDO
 
@@ -279,5 +285,5 @@ NPCVECS = inpcv
 
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
-return
+IF (LHOOK) CALL DR_HOOK('PREPPCM',1,ZHOOK_HANDLE)
 end

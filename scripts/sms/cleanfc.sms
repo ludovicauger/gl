@@ -42,7 +42,13 @@ while [[ $hinc -le $PERIOD_4D ]] ; do
   rm -rf $olddir
 
   oldwdir=$(NEWWDIR -$hinc)
-  rm -rf $oldwdir
+  if [ -f $oldwdir/DHF* ] ; then
+    rm -f $oldwdir/ICM*
+    rm -f $oldwdir/SGS*
+    rm -rf $oldwdir/model*
+  else
+    rm -rf $oldwdir
+  fi
 
   hinc=$(( hinc + PERIOD ))
 done

@@ -46,7 +46,7 @@ SUBROUTINE IOWRITEI(KFILETYP,KUNIT,CDUNIT,KBUFER,KBUFLIN,KBUFLOUT,KUNITS)
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE COMRUN   , ONLY : LMPP
 USE YOMIOD   , ONLY : LBUFERIO ,NOUT     ,NFILETYP,&
@@ -59,20 +59,20 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KBUFLIN
-INTEGER_M :: KBUFLOUT
-INTEGER_M :: KFILETYP
-INTEGER_M :: KUNIT
-INTEGER_M :: KUNITS
+INTEGER(KIND=JPIM) :: KBUFLIN
+INTEGER(KIND=JPIM) :: KBUFLOUT
+INTEGER(KIND=JPIM) :: KFILETYP
+INTEGER(KIND=JPIM) :: KUNIT
+INTEGER(KIND=JPIM) :: KUNITS
 
 CHARACTER*(*)CDUNIT
 
 !-----------------------------------------------------------------------
 
-INTEGER_M ::KBUFER(KBUFLIN)
+INTEGER(KIND=JPIM) ::KBUFER(KBUFLIN)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IBUFLIN, IRET, iretlock, JW
+INTEGER(KIND=JPIM) :: IBUFLIN, IRET, iretlock, JW
 
 !*
 !-----------------------------------------------------------------------

@@ -1,6 +1,5 @@
 SUBROUTINE SURDI
 
-
 !**** *SURDI*   - INITIALIZE COMMON YOERDI CONTROLLING RADINT
 
 !     PURPOSE.
@@ -41,27 +40,28 @@ SUBROUTINE SURDI
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 88-12-15
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOERDI   , ONLY : RRAE     ,RALBSEAD ,&
-            &RALBSFO  ,REMISD   ,REMISL   ,REMISN   ,REMISS   ,&
-            &RCARDI   ,RCH4     ,RN2O     ,RO3      ,RCFC11   ,&
-            &RCFC12   ,REPALB   ,REPCLC   ,REPH2O   ,RSUNDUR
+ & RALBSFO  ,REMISD   ,REMISL   ,REMISN   ,REMISS   ,&
+ & RCARDI   ,RCH4     ,RN2O     ,RO3      ,RCFC11   ,&
+ & RCFC12   ,REPALB   ,REPCLC   ,REPH2O   ,RSUNDUR  
 
 IMPLICIT NONE
 
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZAIRMWG, ZC11MWG, ZC12MWG, ZCH4MWG, ZCO2MWG, ZN2OMWG, ZO3MWG
-INTEGER_M :: JM, IM
+REAL(KIND=JPRB) :: ZAIRMWG, ZC11MWG, ZC12MWG, ZCH4MWG, ZCO2MWG, ZN2OMWG, ZO3MWG
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
 
 !*       1.    SET DEFAULT VALUES.
 !              -------------------
 
+IF (LHOOK) CALL DR_HOOK('SURDI',0,ZHOOK_HANDLE)
 RRAE = 0.1277E-02_JPRB
 
 !* Threshold for computing sunshine duration (W/m2)
@@ -75,7 +75,6 @@ RALBSEAD = 0.06_JPRB
 !   months, and bare sea-ice as the representative value for summer
 !   months. The values for Antarctic are shifted six-months.
 ! All computations brought back to *SUSWN*
-
 
 !*  Snow albedo in the presence of high vegetation
 RALBSFO=0.15_JPRB
@@ -114,5 +113,5 @@ REPALB=1.E-12_JPRB
 
 !     -----------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SURDI',1,ZHOOK_HANDLE)
 END SUBROUTINE SURDI

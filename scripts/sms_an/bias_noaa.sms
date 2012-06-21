@@ -20,7 +20,7 @@ METAPS
 # QSUB -lT 1000
 # QSUB -lM 200Mb 
 
-[[ $ARCH != sgimips ]]  &&  TMPDIR=$MRFSDIR
+[[ $ARCH = rs6000 ]]   &&  TMPDIR=$SCRATCHDIR
 cd $TMPDIR
 
 %include <config.h>

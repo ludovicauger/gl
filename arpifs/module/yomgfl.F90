@@ -1,6 +1,6 @@
 MODULE YOMGFL
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 SAVE
@@ -19,11 +19,11 @@ SAVE
 
 !     -------------------------------------------------------------------------
 
-REAL_B,ALLOCATABLE :: GFL        (:,:,:,:)
-REAL_B,ALLOCATABLE :: GFLT1      (:,:,:,:)
-REAL_B,ALLOCATABLE :: GFLSLP     (:,:,:,:)
-REAL_B,ALLOCATABLE :: GFL5       (:,:,:,:)
-REAL_B,ALLOCATABLE :: GFL_DEPART (:,:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: GFL        (:,:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: GFLT1      (:,:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: GFLSLP     (:,:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: GFL5       (:,:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: GFL_DEPART (:,:,:,:)
 
 !     -------------------------------------------------------------------------
 END MODULE YOMGFL

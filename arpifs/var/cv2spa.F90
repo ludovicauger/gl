@@ -3,23 +3,25 @@ SUBROUTINE CV2SPA(KDIM,PCV,PSP3,PSP2,KSCALE)
 !     Purpose.
 !     --------
 !       Copy control vector array into SPA-like arrays.
-!
+
 !     Explicit arguments :
 !     --------------------
 !       PCV  : CONTROL VARIABLE (INPUT)
 !       KSCALE : Wavelet scale, or zero if wavelet Jb is not used.
-!
+
 !     Author.
 !     -------
 !       Y.Tremolet
-!
+
 !     Modifications.
 !     --------------
 !        Original : 06-03-2003
 !        Z.Sahlaoui : 28-10-2003 , phasing for ALADIN (add LELAM)
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM  , ONLY: NSMAX, NFLEVL, NSPEC2, NUMP
 USE YOMMP   , ONLY: MYSETW, NPROCM, NPSP
@@ -30,17 +32,22 @@ USE YOMCT0  , ONLY: LELAM
 
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN) :: KDIM, KSCALE
-REAL_B, INTENT(IN) :: PCV(KDIM)
-REAL_B, INTENT(OUT) :: PSP3(NFLEVL,NSPEC2,NVA3D),PSP2(NSPEC2,NVA2D)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCV(KDIM) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSP3(NFLEVL,NSPEC2,NVA3D) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSP2(NSPEC2,NVA2D) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSCALE 
+INTEGER(KIND=JPIM) :: jl, js, jn, jf, ii, IM , JNM
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTEGER_M :: jl, js, jn, jf, ii, IM , JNM
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CV2SPA',0,ZHOOK_HANDLE)
 IF (KSCALE/=0) THEN
-  PSP3(:,:,:)=_ZERO_
-  PSP2(:,:)=_ZERO_
+  PSP3(:,:,:)=0.0_JPRB
+  PSP2(:,:)=0.0_JPRB
   CALL ABOR1('CV2SPA: Jb wavelet not implemented yet')
 ENDIF
 
@@ -71,17 +78,17 @@ IF (ii/=KDIM) CALL ABOR1('CV2SPA: Wrong length')
 IF (MYSETW == NPROCM(0)) THEN
   IF (LELAM) THEN
     DO JNM=1,2*(NSMAX+1)
-      PSP2(NESPZERO(JNM),:)=_ZERO_
+      PSP2(NESPZERO(JNM),:)=0.0_JPRB
     ENDDO
     DO JNM=1,2*(NSMAX+1)
-      PSP3(:,NESPZERO(JNM),:)=_ZERO_
+      PSP3(:,NESPZERO(JNM),:)=0.0_JPRB
     ENDDO
   ELSE
     DO jn=0,NSMAX
-      PSP2(NSPZERO(jn),:)=_ZERO_
+      PSP2(NSPZERO(jn),:)=0.0_JPRB
     ENDDO
     DO jn=0,NSMAX
-      PSP3(:,NSPZERO(jn),:)=_ZERO_
+      PSP3(:,NSPZERO(jn),:)=0.0_JPRB
     ENDDO
   ENDIF
 ENDIF
@@ -89,16 +96,15 @@ ENDIF
 IF (LELAM) THEN
   DO JNM=1,NUMP
     IM=MYMS(JNM)
-    PSP2(NESM0(IM)+1,:)=_ZERO_
-    PSP2(NESM0(IM)+3,:)=_ZERO_
+    PSP2(NESM0(IM)+1,:)=0.0_JPRB
+    PSP2(NESM0(IM)+3,:)=0.0_JPRB
   ENDDO
   DO JNM=1,NUMP
     IM=MYMS(JNM)
-    PSP3(:,NESM0(IM)+1,:)=_ZERO_
-    PSP3(:,NESM0(IM)+3,:)=_ZERO_
+    PSP3(:,NESM0(IM)+1,:)=0.0_JPRB
+    PSP3(:,NESM0(IM)+3,:)=0.0_JPRB
   ENDDO
 ENDIF
 
-
-RETURN
+IF (LHOOK) CALL DR_HOOK('CV2SPA',1,ZHOOK_HANDLE)
 END SUBROUTINE CV2SPA

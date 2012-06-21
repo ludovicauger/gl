@@ -1,12 +1,11 @@
 SUBROUTINE COND &
-          &( KIDIA , KFDIA , KLON,  KTDIA, KLEV, LDSLPHY &
-          &, PTSPHY &
-          &, PTM1  , PQM1,   PAPHP1, PAPP1 &
-          &, PTENT,  PTENQ &
-          &, PFHPSL, PFHPSN, PFPLSL, PFPLSN                      )
+ & ( KIDIA , KFDIA , KLON,  KTDIA, KLEV, LDSLPHY,&
+ & PTSPHY,&
+ & PTM1  , PQM1,   PAPHP1, PAPP1,&
+ & PTENT,  PTENQ,&
+ & PFHPSL, PFHPSN, PFPLSL, PFPLSN                      )  
 
 !**** *COND* - COMPUTES LARGE-SCALE WATER PHASE CHANGES.
-
 
 !     PURPOSE.
 !     --------
@@ -69,7 +68,6 @@ SUBROUTINE COND &
 
 !     INPUT PARAMETERS (LOGICAL)
 
-
 !     INPUT PARAMETERS (REAL)
 
 !    *PTSPHY*       TIME STEP FOR THE PHYSICS                      S
@@ -104,69 +102,61 @@ SUBROUTINE COND &
 !     MODIFICATIONS
 !     -------------
 !        92-09-17 : Update to Cy44      J.-J. MORCRETTE
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       ,R        ,RCPD     ,RCPV     ,&
-            &RLVTT    ,RLSTT    ,RLMLT    ,RTT
+ & RLVTT    ,RLSTT    ,RLMLT    ,RTT  
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
-            &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
-            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE   ,RTICECU   ,&
-            &RTWAT_RTICE_R      ,RTWAT_RTICECU_R
+ & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
+ & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE   ,RTICECU   ,&
+ & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
 USE YOECND   , ONLY : REPFLM
 USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1   ,RLPEVAP
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
+LOGICAL           ,INTENT(IN)    :: LDSLPHY 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSPHY 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTM1(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQM1(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHP1(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPP1(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENT(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENQ(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFHPSL(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFHPSN(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFPLSL(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFPLSN(KLON,KLEV+1) 
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KLEV
-INTEGER_M :: KLON
-INTEGER_M :: KTDIA
+LOGICAL ::  LLFLAG(KLON)
+REAL(KIND=JPRB) :: ZRFL(KLON),                 ZSFL(KLON),&
+ & ZTP1(KLON),                 ZQP1(KLON),&
+ & ZLVDCP(KLON),               ZLSDCP(KLON),&
+ & ZDP(KLON),                  ZDR(KLON),                  ZLFDCP(KLON),&
+ & ZRFLN(KLON),                ZSFLN(KLON),&
+ & ZFLN(KLON),                 &
+ & ZDTDT(KLON),                ZDQDT(KLON)  
+REAL(KIND=JPRB) :: ZPP(KLON)     , ZQOLD(KLON)
+REAL(KIND=JPRB) :: ZTT(KLON,KLEV), ZQQ(KLON,KLEV)
 
-!     DUMMY LOGICAL SCALARS
+INTEGER(KIND=JPIM) :: ICALL, IK, JK, JL
 
-!     DUMMY REAL SCALARS
-REAL_B :: PTSPHY
+REAL(KIND=JPRB) :: Z4S, ZALFAW, ZCEVAP, ZCONS, ZCONS1,&
+ & ZCONS2, ZMELTP2, ZRN, ZSN, ZSNMLT, ZTMST, &
+ & ZZZ  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
-
-
-
-LOGICAL LL, LLFLAG(KLON)
-LOGICAL LDSLPHY
-
-REAL_B :: PTM1(KLON,KLEV),            PQM1(KLON,KLEV)&
-  &,  PTENT(KLON,KLEV),           PTENQ(KLON,KLEV)&
-  &,  PAPHP1(KLON,KLEV+1),        PAPP1(KLON,KLEV)
-
-REAL_B :: PFHPSL(KLON,KLEV+1),        PFHPSN(KLON,KLEV+1)
-REAL_B :: PFPLSL(KLON,KLEV+1),        PFPLSN(KLON,KLEV+1)
-
-REAL_B :: ZRFL(KLON),                 ZSFL(KLON),&
-     &ZTP1(KLON),                 ZQP1(KLON),&
-     &ZLVDCP(KLON),               ZLSDCP(KLON),&
-     &ZDP(KLON),                  ZDR(KLON),&
-     &ZQS(KLON),                  ZLFDCP(KLON),&
-     &ZRFLN(KLON),                ZSFLN(KLON),&
-     &ZFLN(KLON),                 &
-     &ZDTDT(KLON),                ZDQDT(KLON)
-REAL_B :: ZPP(KLON)     , ZQOLD(KLON)
-REAL_B :: ZTT(KLON,KLEV), ZQQ(KLON,KLEV)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ICALL, IK, JK, JL
-
-!     LOCAL REAL SCALARS
-REAL_B :: Z4S, ZALFAW, ZCEVAP, ZCONS, ZCONS1,&
-          &ZCONS2, ZMELTP2, ZRN, ZSN, ZSNMLT, ZTMST, &
-          &ZZZ
-
+#include "cuadjtq.intfb.h"
+#include "cuadjtqs.intfb.h"
 
 #include "fcttre.h"
 !     ------------------------------------------------------------------
@@ -174,10 +164,11 @@ REAL_B :: Z4S, ZALFAW, ZCEVAP, ZCONS, ZCONS1,&
 !*    Computational constants
 !     -----------------------
 
+IF (LHOOK) CALL DR_HOOK('COND',0,ZHOOK_HANDLE)
 ZTMST=PTSPHY
 ZCONS1 =RCPV-RCPD
-ZCONS2 =_ONE_/(ZTMST*RG)
-ZMELTP2=RTT+_TWO_
+ZCONS2 =1.0_JPRB/(ZTMST*RG)
+ZMELTP2=RTT+2.0_JPRB
 
 !     Fraction of rainfall evaporation in subsaturated layers
 !     -------------------------------------------------------
@@ -188,24 +179,21 @@ ELSE
   ZCEVAP=0.95_JPRB
 ENDIF
 
-
 !     ------------------------------------------------------------------
 
 !*         2.     TOP BOUNDARY CONDITION AND START OF VERTICAL LOOP.
 !                 --- -------- --------- --- ----- -- -------- -----
 
-
 !*         2.1     SET TO ZERO PRECIPITATION FLUXES AT THE TOP.
 
 DO JL=KIDIA,KFDIA
-  ZRFL(JL)=_ZERO_
-  ZSFL(JL)=_ZERO_
-  PFPLSL(JL,1)=_ZERO_
-  PFPLSN(JL,1)=_ZERO_
+  ZRFL(JL)=0.0_JPRB
+  ZSFL(JL)=0.0_JPRB
+  PFPLSL(JL,1)=0.0_JPRB
+  PFPLSN(JL,1)=0.0_JPRB
 ENDDO
 
 !*         2.2     VERTICAL LOOP.
-
 
 DO JK=1,KLEV
 
@@ -213,7 +201,6 @@ DO JK=1,KLEV
 
 !*         3.     COMPUTATION OF THE CONDENSATION RATES.
 !                 ----------- -- --- ------------ ------
-
 
 !*         3.1     T AND Q PROVISIONAL VALUES AT T+1 AND EFFECTIVES L/CP
 !*                 FOR VAPORIZATION AND SUBLIMATION.
@@ -232,7 +219,7 @@ DO JK=1,KLEV
 
   DO JL=KIDIA,KFDIA
     ZDP(JL)=PAPHP1(JL,JK+1)-PAPHP1(JL,JK)
-    ZZZ=_ONE_/(RCPD+ZCONS1*ZQP1(JL))
+    ZZZ=1.0_JPRB/(RCPD+ZCONS1*ZQP1(JL))
     ZLFDCP(JL)=RLMLT*ZZZ
     ZLVDCP(JL)=RLVTT*ZZZ
     ZLSDCP(JL)=RLSTT*ZZZ
@@ -245,11 +232,10 @@ DO JK=1,KLEV
 
 !*         3.2    MELTING OF INCOMING SNOW
 
-
   DO JL=KIDIA,KFDIA
-    IF (ZSFL(JL) /= _ZERO_) THEN
+    IF (ZSFL(JL) /= 0.0_JPRB) THEN
       ZCONS=ZCONS2*ZDP(JL)/ZLFDCP(JL)
-      ZSNMLT=MIN(ZSFL(JL),ZCONS*MAX(_ZERO_,(ZTP1(JL)-ZMELTP2)))
+      ZSNMLT=MIN(ZSFL(JL),ZCONS*MAX(0.0_JPRB,(ZTP1(JL)-ZMELTP2)))
       ZRFLN(JL)=ZRFL(JL)+ZSNMLT
       ZSFLN(JL)=ZSFL(JL)-ZSNMLT
       ZTP1(JL)=ZTP1(JL)-ZSNMLT/ZCONS
@@ -262,27 +248,25 @@ DO JK=1,KLEV
 !*              3.3    NEW PRECIPITATION FLUXES AFTER CONDENSATION
 !*                     AND TOTAL FLUXES
 
-
   IK=JK
   ICALL=0
   IF (LPHYLIN) THEN
-    CALL CUADJTQS ( KIDIA, KFDIA, KLON, KTDIA, KLEV, IK &
-     &, ZPP  , ZTT  , ZQQ , LLFLAG, ICALL  )
+    CALL CUADJTQS ( KIDIA, KFDIA, KLON, KTDIA, KLEV, IK,&
+     & ZPP  , ZTT  , ZQQ , LLFLAG, ICALL  )  
   ELSE
-    CALL CUADJTQ  ( KIDIA, KFDIA, KLON, KTDIA, KLEV, IK &
-     &, ZPP  , ZTT  , ZQQ , LLFLAG, ICALL  )
+    CALL CUADJTQ  ( KIDIA, KFDIA, KLON, KTDIA, KLEV, IK,&
+     & ZPP  , ZTT  , ZQQ , LLFLAG, ICALL  )  
   ENDIF
-
 
   DO JL=KIDIA,KFDIA
     ZDR(JL)=ZCONS2*ZDP(JL)*(ZQOLD(JL)-ZQQ(JL,JK))
     IF (LPHYLIN) THEN
-      ZALFAW=_HALF_*(_ONE_+TANH(RLPAL1*(ZTP1(JL)-RLPTRC)))
+      ZALFAW=0.5_JPRB*(1.0_JPRB+TANH(RLPAL1*(ZTP1(JL)-RLPTRC)))
     ELSE
       ZALFAW=FOEALFA(ZTP1(JL))
     ENDIF
-    ZRN=    ZALFAW *MAX(_ZERO_,ZDR(JL))
-    ZSN=(_ONE_-ZALFAW)*MAX(_ZERO_,ZDR(JL))
+    ZRN=    ZALFAW *MAX(0.0_JPRB,ZDR(JL))
+    ZSN=(1.0_JPRB-ZALFAW)*MAX(0.0_JPRB,ZDR(JL))
 
 !          NEW PRECIPITATION FLUXES
 
@@ -298,16 +282,14 @@ DO JK=1,KLEV
 !*         3.4     AT TOP LAYER OR IF THERE ARE NO PRECIPITATION AVOID
 !*                 EVAPORATION COMPUTATION
 
-
 !     ------------------------------------------------------------------
 
 !*         4.     COMPUTATION OF EVAPORATION
 !*                ----------- -- -----------
 
-
   DO JL=KIDIA,KFDIA
-    IF (JK > 1.AND.ZFLN(JL) /= _ZERO_) THEN
-      ZFLN(JL)=MAX(_ZERO_,ZFLN(JL)+MIN(_ZERO_,ZDR(JL)*ZCEVAP))
+    IF (JK > 1.AND.ZFLN(JL) /= 0.0_JPRB) THEN
+      ZFLN(JL)=MAX(0.0_JPRB,ZFLN(JL)+MIN(0.0_JPRB,ZDR(JL)*ZCEVAP))
       Z4S=MAX(ZRFLN(JL)+ZSFLN(JL),REPFLM)
       ZRFLN(JL)=ZRFLN(JL)*ZFLN(JL)/Z4S
       ZSFLN(JL)=ZSFLN(JL)*ZFLN(JL)/Z4S
@@ -319,15 +301,13 @@ DO JK=1,KLEV
 !*         6.     INCREMENTATION OF T AND Q TENDENCIES AND FLUXES' SWAP.
 !                 -------------- -- - --- - ---------- --- ------- -----
 
-
-
 !*         6.2     MODIFICATION OF THE T AND Q TENDENCIES.
 
   DO JL=KIDIA,KFDIA
     ZDQDT(JL)=-((ZRFLN(JL)-ZRFL(JL))+(ZSFLN(JL)-ZSFL(JL)))*(RG/ZDP(JL))
     PTENQ(JL,JK)=PTENQ(JL,JK)+ZDQDT(JL)
     ZDTDT(JL)=(ZLVDCP(JL)*(ZRFLN(JL)-ZRFL(JL))+ZLSDCP(JL)&
-     &*(ZSFLN(JL)-ZSFL(JL)))*(RG/ZDP(JL))
+     & *(ZSFLN(JL)-ZSFL(JL)))*(RG/ZDP(JL))  
     PTENT(JL,JK)=PTENT(JL,JK)+ZDTDT(JL)
     PFPLSL(JL,JK+1)=ZRFLN(JL)
     PFPLSN(JL,JK+1)=ZSFLN(JL)
@@ -340,15 +320,12 @@ DO JK=1,KLEV
     ZSFL(JL)=ZSFLN(JL)
   ENDDO
 
-
 ENDDO
-
 
 !     ------------------------------------------------------------------
 
 !*         7.     ENTHALPY FLUXES DUE TO PRECIPITATION
 !                 ------------------------------------
-
 
 DO JK=1,KLEV+1
   DO JL=KIDIA,KFDIA
@@ -359,7 +336,5 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-
-
-RETURN
+IF (LHOOK) CALL DR_HOOK('COND',1,ZHOOK_HANDLE)
 END SUBROUTINE COND

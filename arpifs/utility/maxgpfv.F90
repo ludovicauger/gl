@@ -1,20 +1,19 @@
 SUBROUTINE MAXGPFV(KFLDPTP,PMAX)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW  ,&
-            &LMPOFF
+ & LMPOFF  
 USE YOMDIM   , ONLY : NDGLG    ,&
-            &NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,&
-            &NPROMA
+ & NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,&
+ & NPROMA  
 USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTG  ,NGPTOTMX
 USE YOMDPHY  , ONLY : NGP
-USE YOMPHYDS , ONLY : NFLDPTP  ,NFLDGB   ,NMAXGCOD
+USE YOMPHYDS , ONLY : NFLDPTP  ,NMAXGCOD
 USE YOMGPPB  , ONLY : GPPBUF
-USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETA   ,MYSETB
-USE YOMMPI   , ONLY : MREALT
+USE YOMMP    , ONLY : NPRCIDS  ,MYSETA   ,MYSETB
 USE YOMTAG   , ONLY : MTAGDISTGP
 USE MPL_MODULE
 USE YOMGSTATS, ONLY : LSYNCSTATS
@@ -78,43 +77,44 @@ USE YOMGSTATS, ONLY : LSYNCSTATS
 !        Modified : 00-05-26 E.Sevault introduction of LMPOFF
 !        Modified : 00-09-01 D.Dent: convert from MPE to MPL
 !    R. El Khatib : 00-11-03 Optional communications in extgpf
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
-
 ! * INPUT:
-INTEGER_M,INTENT(IN) :: KFLDPTP
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDPTP 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMAX 
 ! * OUTPUT:
-REAL_B,INTENT(OUT) :: PMAX
+REAL(KIND=JPRB) :: ZREAL(NGPTOTG)
+REAL(KIND=JPRB) :: ZREALG(NGPTOTG)
+REAL(KIND=JPRB) :: ZMAX(1)
+REAL(KIND=JPRB),ALLOCATABLE :: ZREALL(:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZGPP(:,:)
 
-! * LOCAL REAL ARRAYS: 
-REAL_B :: ZREAL(NGPTOTG)
-REAL_B :: ZREALG(NGPTOTG)
-REAL_B :: ZMAX(1)
-REAL_B,ALLOCATABLE :: ZREALL(:)
-REAL_B,ALLOCATABLE :: ZGPP(:,:)
+INTEGER(KIND=JPIM) :: IEND, IFLDPTR, IGL1, IGL2, ILEN, ILRECV,&
+ & IPCT, IPROC1, IPROCA1, IPROCB1, IRCV, &
+ & ISND, IST, ISTAF, ITAG, JA, &
+ & JB, JF, JGL, JKGLO, JLON, JROF  
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: IEND, IFLDPTR, IGL1, IGL2, ILEN, ILRECV,&
-             &IPCT, IPROC1, IPROCA1, IPROCB1, IRCV, &
-             &ISND, IST, ISTAF, ITAG, JA, &
-             &JB, JF, JGL, JKGLO, JLON, JROF
-
-! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLPROC1
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "sc2rdg.h"
 END INTERFACE
+
+#include "abor1.intfb.h"
+#include "orcvgpf.intfb.h"
+#include "osndgpf.intfb.h"
+#include "set2pe.intfb.h"
 !     ------------------------------------------------------------------
 
 !*    1.  EXTRACT FIELD AND COMPUTE MAXIMUM VALUE
 !         ---------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('MAXGPFV',0,ZHOOK_HANDLE)
 ISTAF=0
 DO JF=1,NMAXGCOD
   IF (NFLDPTP(JF) == KFLDPTP) THEN
@@ -215,7 +215,7 @@ ELSE
           ITAG=MTAGDISTGP
           ZMAX(1)=PMAX
           CALL MPL_SEND(ZMAX,KDEST=NPRCIDS(ISND),KTAG=ITAG, &
-             &   CDSTRING='MAXGPFV:')
+           & CDSTRING='MAXGPFV:')  
         ENDDO
       ENDDO
     ENDIF
@@ -226,7 +226,7 @@ ELSE
     IRCV=1
     ITAG=MTAGDISTGP
     CALL MPL_RECV(ZMAX,KSOURCE=NPRCIDS(IRCV),KTAG=ITAG, &
-     & KOUNT=ILRECV,CDSTRING='MAXGPFV:')
+     & KOUNT=ILRECV,CDSTRING='MAXGPFV:')  
     IF (ILRECV /= ILEN ) THEN
       CALL ABOR1(' MAXGPFV:ERROR IN MPL_RECV')
     ENDIF
@@ -243,5 +243,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('MAXGPFV',1,ZHOOK_HANDLE)
 END SUBROUTINE MAXGPFV

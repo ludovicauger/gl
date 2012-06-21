@@ -66,40 +66,41 @@ SUBROUTINE SUAFN1
 !                            + dirty fix yomfpc/namfpc
 !        R. El Khatib : 03-08-08 gfl
 !    R. El Khatib : 03-08-18 Roughness lengths not packed
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------ 
 #endif
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARFPOS  , ONLY : JPOSSCVA ,JPOSVX2  ,JPOSFSU
 USE YOMCT0   , ONLY : LELAM    ,LFPART2  ,LARPEGEF ,LNHDYN   ,LFPOS
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMMSC   , ONLY : NREALEN
 USE YOMFA    , ONLY : NBITPG   ,YFAQ     ,YFAL     ,YFAI     ,YFAO3    , &
-          & YFACLF   ,YFAPSI   ,YFAKHI   ,YFAT     ,YFAPD    ,YFAVD    , &
-          & YFASP    ,YFAOROG  ,NBITCS
+ & YFACLF   ,YFAPSI   ,YFAKHI   ,YFAT     ,YFAPD    ,YFAVD    , &
+ & YFASP    ,YFAOROG  ,NBITCS  
 USE YOMGRB   , ONLY : NGRB10FG ,NGRB10U  ,NGRB10V  ,NGRB212  ,NGRB213  , &
-          & NGRB214  ,NGRB215  ,NGRB216  ,NGRB217  ,NGRB218  ,NGRB219  , &
-          & NGRB224  ,NGRB225  ,NGRB227  ,NGRB2D   ,NGRB2T   ,NGRBAL   , &
-          & NGRBANOR ,NGRBASN  ,NGRBBLD  ,NGRBBLH  ,NGRBBV   ,NGRBCC   , &
-          & NGRBCCC  ,NGRBCHAR ,NGRBCI   ,NGRBCIWC ,NGRBCLWC ,NGRBCP   , &
-          & NGRBCSF  ,NGRBCVH  ,NGRBCVL  ,NGRBD    ,NGRBE    ,NGRBES   , &
-          & NGRBEWSS ,NGRBFAL  ,NGRBFLSR ,NGRBFSR  ,NGRBGWD  ,NGRBHCC  , &
-          & NGRBIE   ,NGRBIEWS ,NGRBINSS ,NGRBISHF ,NGRBISOR ,NGRBISTL1, &
-          & NGRBISTL2,NGRBISTL3,NGRBISTL4,NGRBLCC  ,NGRBLGWS ,NGRBLNSP , &
-          & NGRBLSF  ,NGRBLSM  ,NGRBLSP  ,NGRBLSPF ,NGRBLSRH ,NGRBMCC  , &
-          & NGRBMGWS ,NGRBMN2T ,NGRBMONT ,NGRBMSL  ,NGRBMX2T ,NGRBNSSS , &
-          & NGRBO3   ,NGRBPTHPV,NGRBPV   ,NGRBQ    ,NGRBR    ,NGRBRO   , &
-          & NGRBRSN  ,NGRBSD   ,NGRBSDOR ,NGRBSF   ,NGRBSKT  ,NGRBSLHF , &
-          & NGRBSLOR ,NGRBSMLT ,NGRBSP   ,NGRBSR   ,NGRBSRC  ,NGRBSSHF , &
-          & NGRBSSR  ,NGRBSSRC ,NGRBSSRD ,NGRBSST  ,NGRBSTL1 ,NGRBSTL2 , &
-          & NGRBSTL3 ,NGRBSTL4 ,NGRBSTR  ,NGRBSTRC ,NGRBSTRD ,NGRBSUND , &
-          & NGRBSWL1 ,NGRBSWL2 ,NGRBSWL3 ,NGRBSWL4 ,NGRBT    ,NGRBTCC  , &
-          & NGRBTCO3 ,NGRBTCW  ,NGRBTCWV ,NGRBTH   ,NGRBTSN  ,NGRBTSR  , &
-          & NGRBTSRC ,NGRBTTR  ,NGRBTTRC ,NGRBTVH  ,NGRBTVL  ,NGRBU    , &
-          & NGRBV    ,NGRBVEG  ,NGRBVO   ,NGRBW    ,NGRBZ    ,NGRBSPAR , &
-          & NGRBSUVB ,NGRBCAPE                                         , & 
-          & NGRBMINXTRA        ,NGRBMAXXTRA
+ & NGRB214  ,NGRB215  ,NGRB216  ,NGRB217  ,NGRB218  ,NGRB219  , &
+ & NGRB224  ,NGRB225  ,NGRB227  ,NGRB2D   ,NGRB2T   ,NGRBAL   , &
+ & NGRBANOR ,NGRBASN  ,NGRBBLD  ,NGRBBLH  ,NGRBBV   , &
+ & NGRBCCC  ,NGRBCHAR ,NGRBCI   ,NGRBCP   , &
+ & NGRBCSF  ,NGRBCVH  ,NGRBCVL  ,NGRBD    ,NGRBE    ,NGRBES   , &
+ & NGRBEWSS ,NGRBFAL  ,NGRBFLSR ,NGRBFSR  ,NGRBGWD  ,NGRBHCC  , &
+ & NGRBIE   ,NGRBIEWS ,NGRBINSS ,NGRBISHF ,NGRBISOR ,NGRBISTL1, &
+ & NGRBISTL2,NGRBISTL3,NGRBISTL4,NGRBLCC  ,NGRBLGWS ,NGRBLNSP , &
+ & NGRBLSF  ,NGRBLSM  ,NGRBLSP  ,NGRBLSPF ,NGRBLSRH ,NGRBMCC  , &
+ & NGRBMGWS ,NGRBMN2T ,NGRBMONT ,NGRBMSL  ,NGRBMX2T ,NGRBNSSS ,NGRBPTHPV,NGRBPV   ,NGRBR    ,NGRBRO   , &
+ & NGRBRSN  ,NGRBSD   ,NGRBSDOR ,NGRBSF   ,NGRBSKT  ,NGRBSLHF , &
+ & NGRBSLOR ,NGRBSMLT ,NGRBSP   ,NGRBSR   ,NGRBSRC  ,NGRBSSHF , &
+ & NGRBSSR  ,NGRBSSRC ,NGRBSSRD ,NGRBSST  ,NGRBSTL1 ,NGRBSTL2 , &
+ & NGRBSTL3 ,NGRBSTL4 ,NGRBSTR  ,NGRBSTRC ,NGRBSTRD ,NGRBSUND , &
+ & NGRBSWL1 ,NGRBSWL2 ,NGRBSWL3 ,NGRBSWL4 ,NGRBT    ,NGRBTCC  , &
+ & NGRBTCO3 ,NGRBTCW  ,NGRBTCWV ,NGRBTH   ,NGRBTSN  ,NGRBTSR  , &
+ & NGRBTSRC ,NGRBTTR  ,NGRBTTRC ,NGRBTVH  ,NGRBTVL  ,NGRBU    , &
+ & NGRBV    ,NGRBVEG  ,NGRBVO   ,NGRBW    ,NGRBZ    ,NGRBSPAR , &
+ & NGRBSUVB ,NGRBCAPE                                         ,  &
+ & NGRBMINXTRA        ,NGRBMAXXTRA  
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMAFN
 USE FULLPOS_TYPES, ONLY : TFP_SU
@@ -107,30 +108,34 @@ USE TYPE_FPDSPHYS, ONLY : GFP_SU
 USE YOMLUN   , ONLY : NULNAM
 USE YOMFPC
 USE YOM_YGFL, ONLY : YQ    ,YI       ,YL       ,YA       ,YO3      , &
-          & YEXT , NGFL_EXT
-
+ & YEXT , NGFL_EXT  
 
 IMPLICIT NONE
 
 #include "namfpc.h"
 
-INTEGER_M :: JGFL, JGRIB
-INTEGER_M :: JVAR, IGRIB
-INTEGER_M :: IG             ! number of bits for current precision (Gridpoint)
-INTEGER_M :: IS             ! number of bits for current precision (Spectral)
-INTEGER_M :: IA             ! number of bits for full precision
-INTEGER_M :: I0, I1, I2, I3 ! Spectral filters indicators
-REAL_B    :: ZK, Z0         ! Spectral filters coefficients
+INTEGER(KIND=JPIM) :: JGFL
+INTEGER(KIND=JPIM) :: JVAR, IGRIB
+INTEGER(KIND=JPIM) :: IG             ! number of bits for current precision (Gridpoint)
+INTEGER(KIND=JPIM) :: IS             ! number of bits for current precision (Spectral)
+INTEGER(KIND=JPIM) :: IA             ! number of bits for full precision
+INTEGER(KIND=JPIM) :: I0, I1, I2, I3 ! Spectral filters indicators
+REAL(KIND=JPRB)    :: ZK, Z0         ! Spectral filters coefficients
 
 CHARACTER(LEN=1)  :: CL
 CHARACTER(LEN=16) :: CLFA
 
 LOGICAL :: LLT=.TRUE., LLF=.FALSE.
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "posnam.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !        0. Preparations :
 
+IF (LHOOK) CALL DR_HOOK('SUAFN1',0,ZHOOK_HANDLE)
 CL=' '
 IA=8*NREALEN
 IG=NBITPG
@@ -138,32 +143,32 @@ I0=0
 I1=1
 Z0=0._JPRB
 SELECT CASE (LFPART2)
-  CASE (.TRUE.)
+CASE (.TRUE.)
 !   No filters at all, but spectral fit enabled
-    I2=0
-    I3=0
-    ZK=_ZERO_
+  I2=0
+  I3=0
+  ZK=0.0_JPRB
+  IS=NBITCS
+CASE DEFAULT
+  I2=2
+  SELECT CASE (LELAM)
+  CASE (.TRUE.)
+!       No existing dilatation
+    I3=2
+    ZK=6._JPRB
+  CASE (.FALSE.)
+    I3=3
+    ZK=4._JPRB
+  END SELECT
+  CFPFMT=' '
+  CALL POSNAM(NULNAM,'NAMFPC')
+  READ(NULNAM,NAMFPC)
+  SELECT CASE (CFPFMT)
+  CASE ('MODEL')
     IS=NBITCS
   CASE DEFAULT
-    I2=2
-    SELECT CASE (LELAM)
-      CASE (.TRUE.)
-!       No existing dilatation
-        I3=2
-        ZK=6._JPRB
-      CASE (.FALSE.)
-        I3=3
-        ZK=4._JPRB
-    END SELECT
-    CFPFMT=' '
-    CALL POSNAM(NULNAM,'NAMFPC')
-    READ(NULNAM,NAMFPC)
-    SELECT CASE (CFPFMT)
-      CASE ('MODEL')
-        IS=NBITCS
-      CASE DEFAULT
-        IS=NBITPG
-    END SELECT
+    IS=NBITPG
+  END SELECT
 END SELECT
 
 !        0. Gfl
@@ -175,12 +180,12 @@ TFP_CLF =TFP_SU(LLF,YFACLF%CLNAME,YA%IGRBCODE ,IS,IG,12,YA%LGP ,I1,Z0,0,CL)
 TFP_O3MX=TFP_SU(LLF,YFAO3%CLNAME ,YO3%IGRBCODE,IS,IG,12,YO3%LGP,I1,Z0,0,CL)
 DO JGFL=1,JPOSSCVA
   TFP_GFL(JGFL) = TFP_SU(LLF,YEXT(JGFL)%CNAME,YEXT(JGFL)%IGRBCODE,IS,IG,12, &
-   & YEXT(JGFL)%LGP,I1,Z0,0,CL)
+   & YEXT(JGFL)%LGP,I1,Z0,0,CL)  
   TFP_GFL(JGFL)%IORDR = 0
   IF (JGFL > NGFL_EXT) THEN
 !    Name should always be different to avoid abort while controlling them
-     WRITE(TFP_GFL(JGFL)%CLNAME,'(''EXTGFL.'',I2.2,''       '')') JGFL
-     TFP_GFL(JGFL)%IGRIB=-9999
+    WRITE(TFP_GFL(JGFL)%CLNAME,'(''EXTGFL.'',I2.2,''       '')') JGFL
+    TFP_GFL(JGFL)%IGRIB=-9999
   ENDIF
 ENDDO
 
@@ -264,16 +269,16 @@ IF (LECMWF.AND..NOT.LARPEGEF) THEN
   TFP_WWS =TFP_SU(LLT,'XXXXXXXXXXXXXXXX',-99999,  IS,IG,12,LLF,I1,Z0,0,CL)
   DO JVAR=1,JPOSFSU
     SELECT CASE (JVAR)
-      CASE (1)
-        IGRIB = 124
-      CASE (2)
-        IGRIB = 123
-      CASE (3)
-        IGRIB = 122
-      CASE (4)
-        IGRIB = 121
-      CASE DEFAULT
-        IGRIB = -99999
+    CASE (1)
+      IGRIB = 124
+    CASE (2)
+      IGRIB = 123
+    CASE (3)
+      IGRIB = 122
+    CASE (4)
+      IGRIB = 121
+    CASE DEFAULT
+      IGRIB = -99999
     END SELECT 
     IF (IGRIB > 0) THEN
       WRITE(CLFA,'(''SURF2D.'',I2.2,''       '')') JVAR
@@ -510,7 +515,6 @@ ELSE
     TFP_FSU(JVAR)=TFP_SU(LLT,CLFA,-99999,IS,IG,12,LLF,I1,ZK,0,CL)
   ENDDO
 
-
 !        3. Physics:
 
   GFP_ACOT =GFP_SU(-9999,IG,12,0,0,LLT,LLF,LLT,'SURFVAR.GEOP.ANI',CL)
@@ -662,7 +666,6 @@ ENDIF
 
 !        4. Cumulated fluxes
 
-
 GFP_CLSP =GFP_SU(-9999,IG,12,0,0,LLF,LLT,LLT,'SURFPREC.EAU.GEC',CL)
 GFP_CCP  =GFP_SU(-9999,IG,12,0,0,LLF,LLT,LLT,'SURFPREC.EAU.CON',CL)
 GFP_CLSS =GFP_SU(-9999,IG,12,0,0,LLF,LLT,LLT,'SURFPREC.NEI.GEC',CL)
@@ -723,7 +726,6 @@ GFP_CDUTP=GFP_SU(-9999,IG,12,0,0,LLF,LLT,LLT,'SURFTIME.PREC.TO',CL)
 !     ------------------------------------------------------------------
 
 !        5. Instantaneous fluxes
-
 
 GFP_XTCC =GFP_SU(-9999,IG,12,0,0,LLF,LLF,LLT,'SURFNEBUL.TOTALE',CL)
 GFP_X10U =GFP_SU(-9999,IG,12,+1,0,LLT,LLF,LLT,'CLSVENT.ZONAL   ','CLS')
@@ -807,5 +809,5 @@ IF (NGFL_EXT > 0) THEN
   ENDIF
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUAFN1',1,ZHOOK_HANDLE)
 END SUBROUTINE SUAFN1

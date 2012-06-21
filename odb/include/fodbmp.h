@@ -1,6 +1,6 @@
 #if INT_VERSION == 4
 
-#define GEN_TYPE          INTEGER_M
+#define GEN_TYPE          INTEGER(KIND=JPIM)
 #define GEN_MSGTYPE       1
 #define GEN_GLOPER_SC     ODBMP_iglobal_scalar
 #define GEN_GLOPER        ODBMP_iglobal
@@ -12,7 +12,7 @@
 
 #elif REAL_VERSION == 8
 
-#define GEN_TYPE          REAL_B
+#define GEN_TYPE          REAL(KIND=JPRB)
 #define GEN_MSGTYPE       8
 #define GEN_GLOPER_SC     ODBMP_dglobal_scalar
 #define GEN_GLOPER        ODBMP_dglobal
@@ -37,7 +37,7 @@ SUBROUTINE GEN_GLOPER_SC &
 implicit none
 character(len=*), intent(in)  :: operation
 GEN_TYPE,       intent(inout) :: v
-INTEGER_M, intent(in), optional :: root
+INTEGER(KIND=JPIM), intent(in), optional :: root
 logical, intent(in), optional :: ldreprod
 GEN_TYPE v1d(1)
 logical LLcopy
@@ -60,11 +60,11 @@ SUBROUTINE GEN_GLOPER_2D &
 implicit none
 character(len=*), intent(in)  :: operation
 GEN_TYPE,       intent(inout) :: v(:,:)
-INTEGER_M, intent(in), optional :: root
+INTEGER(KIND=JPIM), intent(in), optional :: root
 logical, intent(in), optional :: ldreprod
 GEN_TYPE v1d(size(v))
-INTEGER_M :: nr, nc
-INTEGER_M :: i, j, k
+INTEGER(KIND=JPIM) :: nr, nc
+INTEGER(KIND=JPIM) :: i, j, k
 logical LLcopy
 if (ODBMP_nproc <= 1) return
 nr = size(v,dim=1)
@@ -101,11 +101,11 @@ SUBROUTINE GEN_GLOPER_3D &
 implicit none
 character(len=*), intent(in)  :: operation
 GEN_TYPE,       intent(inout) :: v(:,:,:)
-INTEGER_M, intent(in), optional :: root
+INTEGER(KIND=JPIM), intent(in), optional :: root
 logical, intent(in), optional :: ldreprod
 GEN_TYPE v1d(size(v))
-INTEGER_M :: nr, nc, nt
-INTEGER_M :: i, j, t, k
+INTEGER(KIND=JPIM) :: nr, nc, nt
+INTEGER(KIND=JPIM) :: i, j, t, k
 logical LLcopy
 if (ODBMP_nproc <= 1) return
 nr = size(v,dim=1)
@@ -149,7 +149,7 @@ USE MPL_MODULE
 implicit none
 character(len=*), intent(in)  :: operation
 GEN_TYPE,       intent(inout) :: v(:)
-INTEGER_M, intent(in), optional :: root
+INTEGER(KIND=JPIM), intent(in), optional :: root
 logical, intent(in), optional :: ldreprod
 GEN_TYPE tmp(size(v))
 logical LLcopy
@@ -173,13 +173,13 @@ SUBROUTINE GEN_DISTRIBUTE_1D &
   (s, slen, with, rc)
 USE MPL_MODULE
 implicit none
-INTEGER_M, intent(in)    :: slen, with
+INTEGER(KIND=JPIM), intent(in)    :: slen, with
 GEN_TYPE , intent(inout) :: s(slen)
-INTEGER_M, intent(out)   :: rc
-INTEGER_M, parameter :: msgtype = GEN_MSGTYPE
-INTEGER_M, parameter :: msgtag = 1997
-INTEGER_M :: target, info(4)
-INTEGER_M :: recv_count, recv_from, recv_tag
+INTEGER(KIND=JPIM), intent(out)   :: rc
+INTEGER(KIND=JPIM), parameter :: msgtype = GEN_MSGTYPE
+INTEGER(KIND=JPIM), parameter :: msgtag = 1997
+INTEGER(KIND=JPIM) :: target, info(4)
+INTEGER(KIND=JPIM) :: recv_count, recv_from, recv_tag
 if (ODBMP_nproc > 1) then
   if (with == 0) then
 !--   PE#1 (=rootPE) distributes, all other PEs receive;

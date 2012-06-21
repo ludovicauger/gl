@@ -1,7 +1,7 @@
 SUBROUTINE SUALLTT
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVL   ,NFTHER   ,NTPEC2
 USE YOMSPTT  , ONLY : SPTVOR   ,SPTDIV   ,SPTT     ,SPTSP
@@ -21,7 +21,6 @@ USE YOMLUN   , ONLY : NULOUT
 
 !     Explicit arguments :  None
 !     --------------------
-
 
 !     Implicit arguments :
 !     --------------------
@@ -47,6 +46,7 @@ USE YOMLUN   , ONLY : NULOUT
 !        D. Giard : 93-05-24  fields set to 0.
 !        L. Isaksen : 95-06-06  Reordering of spectral arrays
 !        L. Isaksen : 96-02-20  Adapted for Message Passing
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
@@ -57,6 +57,8 @@ IMPLICIT NONE
 !*       1.    PREAMBLE.
 !              ---------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SUALLTT',0,ZHOOK_HANDLE)
 WRITE(NULOUT,FMT='(''  ALLOCATE SPACE FOR SPECTRAL TENDENCIES'')')
 
 !*       2.    ALLOCATION.
@@ -80,13 +82,13 @@ WRITE(NULOUT,999) 'SPTSP    ', SIZE(SPTSP ), SHAPE(SPTSP )
 !*       3.    EVERYTHING SET TO 0.
 !              --------------------
 
-SPTVOR(:,:)= _ZERO_
-SPTDIV(:,:)= _ZERO_
-IF (NFTHER >= 1) SPTT(:,:)= _ZERO_
+SPTVOR(:,:)= 0.0_JPRB
+SPTDIV(:,:)= 0.0_JPRB
+IF (NFTHER >= 1) SPTT(:,:)= 0.0_JPRB
 
-SPTSP(:)= _ZERO_
+SPTSP(:)= 0.0_JPRB
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUALLTT',1,ZHOOK_HANDLE)
 END SUBROUTINE SUALLTT

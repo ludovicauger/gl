@@ -30,7 +30,7 @@ SUBROUTINE DDRCMA
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE COMBUFR  , ONLY : NBFDATE  ,NBFTIME
 USE PARCMA   , ONLY : JPMXICDL
@@ -59,20 +59,20 @@ USE MPL_MODULE
 IMPLICIT NONE
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IGLCMAP, ILENDDR, INOCMAR, INOPROC, IPROCNO,&
+INTEGER(KIND=JPIM) :: IGLCMAP, ILENDDR, INOCMAR, INOPROC, IPROCNO,&
              &ISLOT, J0, KBP, KVAL, KVAR
 
 !     LOCAL REAL SCALARS
-REAL_B :: PCONF, PDD, PFF, PTARG
+REAL(KIND=JPRB) :: PCONF, PDD, PFF, PTARG
 
-REAL_B ::&
+REAL(KIND=JPRB) ::&
  &ZCMDDR1(JPMXICDL) , ZCMDDR2(JPMXICDL)&
 
  &,ZREPORT(       1) , ZGLOCMA(       1)
 
 !-----------------------------------------------------------------------
 
-INTEGER_M ::&
+INTEGER(KIND=JPIM) ::&
  &ICMDDR1(JPMXICDL) , ICMDDR2(JPMXICDL)&
 
  &,IREPORT(       1) , IGLOCMA(       1)&
@@ -89,7 +89,7 @@ INTEGER_M ::&
 
 !-----------------------------------------------------------------------
 
-REAL_B :: zddrs(size(ZCMDDR1) + size(ZCMDDR2))
+REAL(KIND=JPRB) :: zddrs(size(ZCMDDR1) + size(ZCMDDR2))
 
 #include "stmfun.h"
 
@@ -118,8 +118,8 @@ if (LMPP) then
      &IGLCMAP,INOCMAR)
   ELSE
     DO J0 = 1 , ILENDDR
-      ZCMDDR1(J0)=_ZERO_
-      ZCMDDR2(J0)=_ZERO_
+      ZCMDDR1(J0)=0.0_JPRB
+      ZCMDDR2(J0)=0.0_JPRB
     ENDDO
   ENDIF
   if (LSPREAD) then

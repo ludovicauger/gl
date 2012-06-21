@@ -5,7 +5,6 @@
 %include <qsub.h>
 # QSUB -lT 1000 -lt 1000 
 # QSUB -lM 100Mb
-# QSUB -lV 20Mb
 #=========================================================================
 ##.AUTHOR  Jan Haseler
 ##.DATE    2000/6/9
@@ -13,8 +12,6 @@
 #  Define environment variables and export them.
 #==========================================================================
 
-
-[[ $ARCH = FUJITSU ]] && TMPDIR=$MRFSDIR
 cd $TMPDIR
 
 %include <config.h>

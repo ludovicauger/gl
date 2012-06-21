@@ -1,7 +1,6 @@
 MODULE YOMSEP
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -13,9 +12,8 @@ SAVE
 
 !     (=> safe vertical separation for updates)
 
-INTEGER_M :: NVSEPC, NVSEPL
-LOGICAL      LFINDVSEP
-
+INTEGER(KIND=JPIM) :: NVSEPC, NVSEPL
+LOGICAL ::      LFINDVSEP
 
 !     ------------------------------------------------------------------
 END MODULE YOMSEP

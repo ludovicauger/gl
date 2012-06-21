@@ -46,29 +46,30 @@ SUBROUTINE SUPHY3(KULOUT)
 !        Modified 97-04-17 J.M. Piriou: radiative coefficients default values, and new QSUSX default.
 !        Modified 2000-08 R. Randriamampianina, J.F. Geleyn et J.M. Piriou: change infra-red interaction between layers (GIREC*).
 !        Modified 2000-12-12 by E. Bazile: CYCORA's default value.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMPHY3  , ONLY : GCA      ,GCB      ,GCC      ,VDP      ,&
-            &VNP      ,BSFSA    ,BSFSI    ,BSFSN    ,BSFTA    ,&
-            &BSFTI    ,BSFTN    ,EARRT    ,EOASA    ,EOASI    ,&
-            &EOASN    ,EOATA    ,EOATI    ,EOATN    ,EODSA    ,&
-            &EODSI    ,EODSN    ,EODTA    ,EODTI    ,EODTN    ,&
-            &EORAY    ,GCD4     ,GCE4     ,QCO2     ,QLIMI    ,&
-            &QLIP0    ,RII0     ,USAA     ,USAI     ,&
-            &USAN     ,USBA     ,USBI     ,USBN     ,&
-            &GIREC1   ,GIREC2   ,GIREC3   ,GIREC4
-
+ & VNP      ,BSFSA    ,BSFSI    ,BSFSN    ,BSFTA    ,&
+ & BSFTI    ,BSFTN    ,EARRT    ,EOASA    ,EOASI    ,&
+ & EOASN    ,EOATA    ,EOATI    ,EOATN    ,EODSA    ,&
+ & EODSI    ,EODSN    ,EODTA    ,EODTI    ,EODTN    ,&
+ & EORAY    ,GCD4     ,GCE4     ,QCO2     ,QLIMI    ,&
+ & QLIP0    ,RII0     ,USAA     ,USAI     ,&
+ & USAN     ,USBA     ,USBI     ,USBN     ,&
+ & GIREC1   ,GIREC2   ,GIREC3   ,GIREC4  
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KULOUT
-
+#include "posnam.intfb.h"
 
 #include "namphy3.h"
 !     ------------------------------------------------------------------
@@ -76,9 +77,9 @@ INTEGER_M :: KULOUT
 !*       1.    Set default values.
 !              -------------------
 
-
 !        1.1 Set implicit default values
 
+IF (LHOOK) CALL DR_HOOK('SUPHY3',0,ZHOOK_HANDLE)
 BSFSA=.3490_JPRB
 BSFSI=.3238_JPRB
 BSFSN=.3300_JPRB
@@ -119,10 +120,10 @@ GCC(5)=.1734E-11_JPRB
 GCC(6)=.1225E-16_JPRB
 GCD4=.3608E-69_JPRB
 GCE4=.7563E+04_JPRB
-GIREC1=_ZERO_
-GIREC2=_ZERO_
-GIREC3=_ZERO_
-GIREC4=_ZERO_
+GIREC1=0.0_JPRB
+GIREC2=0.0_JPRB
+GIREC3=0.0_JPRB
+GIREC4=0.0_JPRB
 QCO2=.5366E-03_JPRB
 QLIMI=15000._JPRB
 QLIP0=8.E+06_JPRB
@@ -195,11 +196,9 @@ VNP(5,6)=.67790E-04_JPRB
 
 !        1.2 Modify default values according to LECMWF
 
-
 IF (LECMWF) THEN
 ELSE
 ENDIF
-
 
 !     Remark : the values or RII0 is calculated and not set up
 
@@ -217,30 +216,30 @@ READ(NULNAM,NAMPHY3)
 
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOMPHY3 '')')
 WRITE(UNIT=KULOUT,FMT='('' BSFSA = '',E10.4,'' BSFSI = '',E10.4 &
-   &,'' BSFSN = '',E10.4,'' BSFTA = '',E10.4,'' BSFTI = '',E10.4,/&
-   &,'' BSFTN = '',E10.4,'' EARRT = '',E10.4,'' EOASA = ''&
-   &,E10.4,'' EOASI = '',E10.4,'' EOASN = '',E10.4 &
-   &,'' EOATA = '',E10.4,/,'' EOATI = '',E10.4,'' EOATN = '',E10.4 &
-   &,'' EODSA = '',E10.4,'' EODSI = '',E10.4,'' EODSN = '',E10.4 &
-   &,'' EODTA = '',E10.4,/,'' EODTI = '',E10.4 &
-   &,'' EODTN = '',E10.4,'' EORAY = '',E10.4,/&
-   &,'' GCA(6) = '',6E11.4,/,'' GCB(6) = '',6E11.4,/,'' GCC(6) = ''&
-   &,6E11.4,/,'' GCD4 = '',E11.4,'' GCE4 = '',E11.4,/&
-   &,'' QCO2 = '',E10.4,'' QLIP0 = '',E10.4 &
-   &,'' USAA = '',E10.4,'' USAI = '',E10.4,'' USAN = '',E10.4 &
-   &,'' USBA = '',E10.4,/,'' USBI = '',E10.4,'' USBN = '',E10.4,/&
-   &,'' VDP(5,6) = '',5E12.5,/,5(12X,5E12.5,/)&
-   &,'' VNP(5,6) = '',5E12.5,/,5(12X,5E12.5,/)&
-   &,'' QLIMI = '',E10.4 &
-   &,'' GIREC1 = '',E10.4,'' GIREC2 = '',E10.4,'' GIREC3 = '',E10.4 &
-   &,'' GIREC4 = '',E10.4 &
-   &)')&
- &BSFSA,BSFSI,BSFSN,BSFTA,BSFTI,BSFTN,EARRT,EOASA,EOASI,EOASN,&
- &EOATA,EOATI,EOATN,EODSA,EODSI,EODSN,EODTA,EODTI,EODTN,EORAY,&
- &GCA,GCB,GCC,GCD4,GCE4,QCO2,QLIP0,USAA,USAI,USAN,USBA,USBI,USBN,&
- &VDP,VNP,QLIMI,GIREC1,GIREC2,GIREC3,GIREC4
+ & ,'' BSFSN = '',E10.4,'' BSFTA = '',E10.4,'' BSFTI = '',E10.4,/&
+ & ,'' BSFTN = '',E10.4,'' EARRT = '',E10.4,'' EOASA = ''&
+ & ,E10.4,'' EOASI = '',E10.4,'' EOASN = '',E10.4 &
+ & ,'' EOATA = '',E10.4,/,'' EOATI = '',E10.4,'' EOATN = '',E10.4 &
+ & ,'' EODSA = '',E10.4,'' EODSI = '',E10.4,'' EODSN = '',E10.4 &
+ & ,'' EODTA = '',E10.4,/,'' EODTI = '',E10.4 &
+ & ,'' EODTN = '',E10.4,'' EORAY = '',E10.4,/&
+ & ,'' GCA(6) = '',6E11.4,/,'' GCB(6) = '',6E11.4,/,'' GCC(6) = ''&
+ & ,6E11.4,/,'' GCD4 = '',E11.4,'' GCE4 = '',E11.4,/&
+ & ,'' QCO2 = '',E10.4,'' QLIP0 = '',E10.4 &
+ & ,'' USAA = '',E10.4,'' USAI = '',E10.4,'' USAN = '',E10.4 &
+ & ,'' USBA = '',E10.4,/,'' USBI = '',E10.4,'' USBN = '',E10.4,/&
+ & ,'' VDP(5,6) = '',5E12.5,/,5(12X,5E12.5,/)&
+ & ,'' VNP(5,6) = '',5E12.5,/,5(12X,5E12.5,/)&
+ & ,'' QLIMI = '',E10.4 &
+ & ,'' GIREC1 = '',E10.4,'' GIREC2 = '',E10.4,'' GIREC3 = '',E10.4 &
+ & ,'' GIREC4 = '',E10.4 &
+ & )')&
+ & BSFSA,BSFSI,BSFSN,BSFTA,BSFTI,BSFTN,EARRT,EOASA,EOASI,EOASN,&
+ & EOATA,EOATI,EOATN,EODSA,EODSI,EODSN,EODTA,EODTI,EODTN,EORAY,&
+ & GCA,GCB,GCC,GCD4,GCE4,QCO2,QLIP0,USAA,USAI,USAN,USBA,USBI,USBN,&
+ & VDP,VNP,QLIMI,GIREC1,GIREC2,GIREC3,GIREC4  
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUPHY3',1,ZHOOK_HANDLE)
 END SUBROUTINE SUPHY3

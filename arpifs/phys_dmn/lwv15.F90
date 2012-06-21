@@ -1,10 +1,10 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE LWV15 ( KIDIA,KFDIA,KLON,KLEV &
-  &, KMODE,KFLUX,KRAD,KUAER,KTRAER &
-  &, KLIM &
-  &, PABCU,PB,PBINT,PBSUIN,PBSUR,PBTOP,PDBSL,PEMIS,PPMB,PTAVE &
-  &, PGA,PGB,PGASUR,PGBSUR,PGATOP,PGBTOP &
-  &, PCNTRB,PCTS,PCOLC,PFLUC                 )
+SUBROUTINE LWV15 ( KIDIA,KFDIA,KLON,KLEV,&
+ & KMODE,KFLUX,KRAD,KUAER,KTRAER,&
+ & KLIM,&
+ & PABCU,PB,PBINT,PBSUIN,PBSUR,PBTOP,PDBSL,PEMIS,PPMB,PTAVE,&
+ & PGA,PGB,PGASUR,PGBSUR,PGATOP,PGBTOP,&
+ & PCNTRB,PCTS,PCOLC,PFLUC                 )  
 
 !**** *LWV15*   - LONGWAVE RADIATION, VERTICAL INTEGRATION
 !****             FROZEN VERSION (CYCLE 15) OF LWV
@@ -70,92 +70,90 @@ SUBROUTINE LWV15 ( KIDIA,KFDIA,KLON,KLEV &
 
 !     MODIFICATIONS.
 !     --------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCST   , ONLY : R
 USE YOMLW15  , ONLY : NINT15   ,NUA15
-
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFDIA
-INTEGER_M :: KFLUX
-INTEGER_M :: KIDIA
-INTEGER_M :: KLEV
-INTEGER_M :: KLIM
-INTEGER_M :: KLON
-INTEGER_M :: KMODE
-INTEGER_M :: KRAD
-INTEGER_M :: KTRAER
-INTEGER_M :: KUAER
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM)               :: KMODE ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KFLUX ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KRAD ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KUAER 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTRAER 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KLIM 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PABCU(KLON,NUA15,3*KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PB(KLON,NINT15,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBINT(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBSUIN(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBSUR(KLON,NINT15) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBTOP(KLON,NINT15) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDBSL(KLON,NINT15,KLEV*2) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIS(KLON) 
+REAL(KIND=JPRB)                  :: PPMB(KLON,KLEV+1) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PTAVE(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGA(KLON,8,2,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGB(KLON,8,2,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGASUR(KLON,8,2) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGBSUR(KLON,8,2) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGATOP(KLON,8,2) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGBTOP(KLON,8,2) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCNTRB(KLON,KLEV+1,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCTS(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOLC(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFLUC(KLON,2,KLEV+1) 
 !-----------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS
 !              ---------
 
-
-REAL_B :: PABCU(KLON,NUA15,3*KLEV+1), PB(KLON,NINT15,KLEV+1)&
-  &,  PBINT(KLON,KLEV+1)&
-  &,  PBSUR(KLON,NINT15), PBSUIN(KLON), PBTOP(KLON,NINT15)&
-  &,  PDBSL(KLON,NINT15,KLEV*2), PEMIS(KLON)&
-  &,  PPMB(KLON,KLEV+1), PTAVE(KLON,KLEV)&
-  &,  PGA(KLON,8,2,KLEV), PGB(KLON,8,2,KLEV)&
-  &,  PGASUR(KLON,8,2), PGBSUR(KLON,8,2)&
-  &,  PGATOP(KLON,8,2), PGBTOP(KLON,8,2)
-
-REAL_B :: PCNTRB(KLON,KLEV+1,KLEV+1), PCOLC(KLON,KLEV)&
-  &,  PCTS(KLON,KLEV), PFLUC(KLON,2,KLEV+1)
-
 !-----------------------------------------------------------------------
 
-!*       0.2   LOCAL ARRAYS
 !              ------------
 
-INTEGER_M :: ITX(KLON)
+REAL(KIND=JPRB) :: ZADJD(KLON,KLEV+1), ZADJU(KLON,KLEV+1)&
+ & ,  ZDBDT(KLON,NINT15,KLEV)&
+ & ,  ZDISD(KLON,KLEV+1), ZDISU(KLON,KLEV+1)  
 
-REAL_B :: ZADJD(KLON,KLEV+1), ZADJU(KLON,KLEV+1)&
-  &,  ZDBDT(KLON,NINT15,KLEV)&
-  &,  ZDISD(KLON,KLEV+1), ZDISU(KLON,KLEV+1)&
-  &,  ZFD(KLON), ZFDN(KLON,KLEV+1), ZFU(KLON)&
-  &,  ZFUP(KLON,KLEV+1),ZGLAYD(KLON),ZGLAYU(KLON)
+INTEGER(KIND=JPIM) :: JK, JKL, JL
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JK, JKL, JL
+REAL(KIND=JPRB) :: ZDFNET
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZDFNET
-
+#include "lwvb15.intfb.h"
+#include "lwvd15.intfb.h"
+#include "lwvn15.intfb.h"
 
 !-----------------------------------------------------------------------
 
 !*         1.    INITIALIZATION
 !                --------------
 
-
 !*         1.1     INITIALIZE LAYER CONTRIBUTIONS
 !                  ------------------------------
 
-
+IF (LHOOK) CALL DR_HOOK('LWV15',0,ZHOOK_HANDLE)
 DO JK=1,KLEV+1
   DO JL=KIDIA,KFDIA
-    ZADJD(JL,JK)=_ZERO_
-    ZADJU(JL,JK)=_ZERO_
-    ZDISD(JL,JK)=_ZERO_
-    ZDISU(JL,JK)=_ZERO_
+    ZADJD(JL,JK)=0.0_JPRB
+    ZADJU(JL,JK)=0.0_JPRB
+    ZDISD(JL,JK)=0.0_JPRB
+    ZDISU(JL,JK)=0.0_JPRB
   ENDDO
 ENDDO
 
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
-    PCTS(JL,JK)=_ZERO_
+    PCTS(JL,JK)=0.0_JPRB
   ENDDO
 ENDDO
 
@@ -164,63 +162,54 @@ ENDDO
 !*         2.      VERTICAL INTEGRATION
 !                  --------------------
 
-
 !     ------------------------------------------------------------------
 
 !*         2.1     CONTRIBUTION FROM ADJACENT LAYERS
 !                  ---------------------------------
 
-
-CALL LWVN15 ( KIDIA,KFDIA,KLON,KLEV,KUAER,KTRAER &
-  &, PABCU,PDBSL,PGA,PGB &
-  &, ZADJD,ZADJU,PCNTRB,ZDBDT                              )
+CALL LWVN15 ( KIDIA,KFDIA,KLON,KLEV,KUAER,KTRAER,&
+ & PABCU,PDBSL,PGA,PGB,&
+ & ZADJD,ZADJU,PCNTRB,ZDBDT                              )  
 
 !     ------------------------------------------------------------------
 
 !*         2.2     CONTRIBUTION FROM DISTANT LAYERS
 !                  ---------------------------------
 
-
-CALL LWVD15 ( KIDIA,KFDIA,KLON,KLEV,KUAER,KTRAER &
-  &, PABCU,ZDBDT,PGA,PGB &
-  &, PCNTRB,ZDISD,ZDISU                             )
+CALL LWVD15 ( KIDIA,KFDIA,KLON,KLEV,KUAER,KTRAER,&
+ & PABCU,ZDBDT,PGA,PGB,&
+ & PCNTRB,ZDISD,ZDISU                             )  
 
 !     ------------------------------------------------------------------
 
 !*         2.3     EXCHANGE WITH THE BOUNDARIES
 !                  ----------------------------
 
-
-CALL LWVB15 ( KIDIA,KFDIA,KLON,KLEV,KUAER,KTRAER &
-  &, KLIM &
-  &, PABCU,ZADJD,ZADJU,PB,PBINT,PBSUIN,PBSUR,PBTOP &
-  &, ZDISD,ZDISU,PEMIS,PPMB &
-  &, PGA,PGB,PGASUR,PGBSUR,PGATOP,PGBTOP &
-  &, PCTS,PFLUC                     )
-
+CALL LWVB15 ( KIDIA,KFDIA,KLON,KLEV,KUAER,KTRAER,&
+ & KLIM,&
+ & PABCU,ZADJD,ZADJU,PB,PBINT,PBSUIN,PBSUR,PBTOP,&
+ & ZDISD,ZDISU,PEMIS,PPMB,&
+ & PGA,PGB,PGASUR,PGBSUR,PGATOP,PGBTOP,&
+ & PCTS,PFLUC                     )  
 
 !*         2.4     CLEAR-SKY FLUXES
 !                  ----------------
-
-
 
 !     ------------------------------------------------------------------
 
 !*         3.      EFFECTIVE DOWNWARD AND UPWARD CLEAR-SKY EMISSIVITIES
 !                  ----------------------------------------------------
 
-
 DO JKL = 1 , KLEV
   JK = KLEV+1 - JKL
   DO JL = KIDIA,KFDIA
     ZDFNET = PFLUC(JL,1,JK+1) + PFLUC(JL,2,JK+1)&
-     &-PFLUC(JL,1,JK  ) - PFLUC(JL,2,JK  )
+     & -PFLUC(JL,1,JK  ) - PFLUC(JL,2,JK  )  
     PCOLC(JL,JK) = ZDFNET
   ENDDO
 ENDDO
 
-
-RETURN
+IF (LHOOK) CALL DR_HOOK('LWV15',1,ZHOOK_HANDLE)
 
 !-----------------------------------------------------------------------
 !                       FORMATS

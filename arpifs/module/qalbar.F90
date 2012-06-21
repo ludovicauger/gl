@@ -1,7 +1,6 @@
 MODULE QALBAR
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -14,8 +13,8 @@ SAVE
 !  LRESCPL : .T. calcul complet => interp. horizontales et verticales
 !  NRESECR : pointeur sur lequel est copie le residu calcule
 !-----------------------------------------------------------------------
-LOGICAL LRESCPL
-INTEGER_M :: NRESECR
+LOGICAL :: LRESCPL
+INTEGER(KIND=JPIM) :: NRESECR
 
 !-----------------------------------------------------------------------
 END MODULE QALBAR

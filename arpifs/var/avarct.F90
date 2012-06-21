@@ -12,7 +12,6 @@ SUBROUTINE AVARCT(KEVENT)
 !        *CALL* *AVARCT(KEVENT)
 !                KEVENT : the number of the correction event/slot
 
-
 !        Implicit arguments :      The state variables of the model
 !        --------------------
 
@@ -35,46 +34,45 @@ SUBROUTINE AVARCT(KEVENT)
 !     --------------
 !        Original : 01-11-29
 !        C. Fischer:03-09-30 introduce GFL in call to suspec
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT3   , ONLY : NSTEP
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NSPEC2   ,NFLSUR   ,NFD2D   ,NS3D , NFLEVL,&
-                      NUMP     ,NSMAX    ,NFPASS  ,NS2D
+USE YOMDIM   , ONLY : NSPEC2   ,NFLSUR   , NFLEVL
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT     ,SPQ  ,SPSP
 USE YOMMP    , ONLY : MYSETB   ,NBSETSP  ,NPSP
 USE YOMJR    , ONLY : ATRASP   ,ATRAVOR  ,ATRADIV ,ATRAT, ATRAQ 
 USE YOM_YGFL , ONLY : YGFL     ,YQ
 
-
 IMPLICIT NONE
 
-INTEGER_M :: KEVENT                                 
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KEVENT 
 ! arrays to read the reference file
-REAL_B :: ZCPOR(NSPEC2)       , ZCSP (NSPEC2)
-REAL_B :: ZCVOR(NFLSUR,NSPEC2), ZCDIV(NFLSUR,NSPEC2)
-REAL_B :: ZCT  (NFLSUR,NSPEC2)
-REAL_B :: ZCVDAUX(NFLSUR,NSPEC2)
-REAL_B :: ZCSPD(NFLSUR,NSPEC2), ZCSVD(NFLSUR,NSPEC2)
-REAL_B :: ZCUB (NFLSUR), ZCVB(NFLSUR)
-REAL_B :: ZCGFL(NFLSUR,NSPEC2,YGFL%NUMSPFLDS)
+REAL(KIND=JPRB) :: ZCPOR(NSPEC2)       , ZCSP (NSPEC2)
+REAL(KIND=JPRB) :: ZCVOR(NFLSUR,NSPEC2), ZCDIV(NFLSUR,NSPEC2)
+REAL(KIND=JPRB) :: ZCT  (NFLSUR,NSPEC2)
+REAL(KIND=JPRB) :: ZCVDAUX(NFLSUR,NSPEC2)
+REAL(KIND=JPRB) :: ZCSPD(NFLSUR,NSPEC2), ZCSVD(NFLSUR,NSPEC2)
+REAL(KIND=JPRB) :: ZCUB (NFLSUR), ZCVB(NFLSUR)
+REAL(KIND=JPRB) :: ZCGFL(NFLSUR,NSPEC2,YGFL%NUMSPFLDS)
 
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLFIRST, LLINOR, LLSPOR
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M ::    J, JK
+INTEGER(KIND=JPIM) ::    J, JK
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "suspec.h"
 END INTERFACE
 
+#include "spnorm.intfb.h"
+
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('AVARCT',0,ZHOOK_HANDLE)
 WRITE(NULOUT,*) 'spectral norm of the trajectory arrays'
 CALL SPNORM(0)
 
@@ -85,8 +83,8 @@ LLFIRST=.TRUE.
 LLSPOR=.FALSE.
 LLINOR=.FALSE.
 CALL SUSPEC(LLFIRST,11,ZCVOR,ZCDIV,ZCT,ZCGFL,&
- &ZCSPD,ZCSVD,ZCVDAUX,ZCSP,ZCPOR,ZCUB,ZCVB,&
- &LLINOR,LLSPOR)
+ & ZCSPD,ZCSVD,ZCVDAUX,ZCSP,ZCPOR,ZCUB,ZCVB,&
+ & LLINOR,LLSPOR)  
 
 !     ------------------------------------------------------------------
 
@@ -113,5 +111,5 @@ DO J=1,NSPEC2
   ENDDO
 ENDDO
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('AVARCT',1,ZHOOK_HANDLE)
 END SUBROUTINE AVARCT

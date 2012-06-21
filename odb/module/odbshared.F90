@@ -1,6 +1,6 @@
 MODULE odbshared
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE odbmp ! The message passing module
 USE str, only : toupper, tolower, sadjustl, sadjustr
@@ -19,15 +19,15 @@ PUBLIC
 
 TYPE prt_t
 SEQUENCE
-INTEGER_M :: id
-INTEGER_M :: len
+INTEGER(KIND=JPIM) :: id
+INTEGER(KIND=JPIM) :: len
 character(len=40) :: fmt
 END TYPE prt_t
 
-INTEGER_M, parameter :: ODB_MAXBITS = 32
-INTEGER_M, parameter :: ODB_SIZEOF_INT   = 4
-INTEGER_M, parameter :: ODB_SIZEOF_REAL4 = 4
-INTEGER_M, parameter :: ODB_SIZEOF_REAL8 = 8
+INTEGER(KIND=JPIM), parameter :: ODB_MAXBITS = 32
+INTEGER(KIND=JPIM), parameter :: ODB_SIZEOF_INT   = 4
+INTEGER(KIND=JPIM), parameter :: ODB_SIZEOF_REAL4 = 4
+INTEGER(KIND=JPIM), parameter :: ODB_SIZEOF_REAL8 = 8
 
 TYPE(prt_t)&
      &pint, puint, preal, pstring, &
@@ -36,88 +36,88 @@ TYPE(prt_t)&
      &pyyyymmdd, phhmmss, &
      &pdbidx
 
-INTEGER_M, parameter :: flag_update = 1
-INTEGER_M, parameter :: flag_pack   = 2
-INTEGER_M, parameter :: flag_get    = flag_update
-INTEGER_M, parameter :: flag_put    = flag_update
-INTEGER_M, parameter :: def_flag    = flag_update ! i.e. GET all, PUT all cols
+INTEGER(KIND=JPIM), parameter :: flag_update = 1
+INTEGER(KIND=JPIM), parameter :: flag_pack   = 2
+INTEGER(KIND=JPIM), parameter :: flag_get    = flag_update
+INTEGER(KIND=JPIM), parameter :: flag_put    = flag_update
+INTEGER(KIND=JPIM), parameter :: def_flag    = flag_update ! i.e. GET all, PUT all cols
 
-INTEGER_M, parameter :: maxstrlen = 32767 ! 65536
-INTEGER_M, parameter :: maxvarlen = 64
-INTEGER_M, parameter :: maxfilen  = 256
-INTEGER_M, parameter :: dbnamelen = 80
-REAL_B,    parameter :: rmaxint = 2147483647.0_JPRB
+INTEGER(KIND=JPIM), parameter :: maxstrlen = 32767 ! 65536
+INTEGER(KIND=JPIM), parameter :: maxvarlen = 64
+INTEGER(KIND=JPIM), parameter :: maxfilen  = 256
+INTEGER(KIND=JPIM), parameter :: dbnamelen = 80
+REAL(KIND=JPRB),    parameter :: rmaxint = 2147483647.0_JPRB
 
 !-- Note: UNDEFDB brought over from /cc/rd/ifs/module/yomdb.F90 on 20-Mar-2002 by SS
 #ifdef RS6K
 !-- in the following if 0x7FF7FFFF is used as 4-byte initialization string, would enable better
 !   error detection for automatic arrays
 !   Use also -qinitauto=7FF7FFFF (Fortran)
-INTEGER_M, parameter :: UNDEFDB =  2146959359 ! "ODB_UNDEF" ; the same as 0x7FF7FFFF
+INTEGER(KIND=JPIM), parameter :: UNDEFDB =  2146959359 ! "ODB_UNDEF" ; the same as 0x7FF7FFFF
 #else
 !-- in the following if 0x8B8B8B8B used as an index value on FUJITSU, it triggers SIGBUS error
-INTEGER_M, parameter :: UNDEFDB = -1953789045 ! "ODB_UNDEF" ; the same as 0x8B8B8B8B
+INTEGER(KIND=JPIM), parameter :: UNDEFDB = -1953789045 ! "ODB_UNDEF" ; the same as 0x8B8B8B8B
 #endif
-INTEGER_M :: UNDEFDB_actual = UNDEFDB
+INTEGER(KIND=JPIM) :: UNDEFDB_actual = UNDEFDB
 
-INTEGER_M, parameter :: ODB_NMDI =  2147483647
-REAL_B,    parameter :: ODB_RMDI = -2147483647.0_JPRB
+INTEGER(KIND=JPIM), parameter :: ODB_NMDI =  2147483647
+REAL(KIND=JPRB),    parameter :: ODB_RMDI = -2147483647.0_JPRB
 
 !--   Newline after certain no. of columns (in prtdata)
-INTEGER_M, parameter :: def_wrapcol = 2147483647
-INTEGER_M            ::     wrapcol = def_wrapcol
+INTEGER(KIND=JPIM), parameter :: def_wrapcol = 2147483647
+INTEGER(KIND=JPIM)            ::     wrapcol = def_wrapcol
 
 !--   Show database index
-INTEGER_M, parameter :: def_showdbidx = 0
-INTEGER_M            ::     showdbidx = 0
+INTEGER(KIND=JPIM), parameter :: def_showdbidx = 0
+INTEGER(KIND=JPIM)            ::     showdbidx = 0
 
 !--   I/O locking
-INTEGER_M, parameter :: def_haveiolock = 0
-INTEGER_M            ::     haveiolock = 0
+INTEGER(KIND=JPIM), parameter :: def_haveiolock = 0
+INTEGER(KIND=JPIM)            ::     haveiolock = 0
 
 !--   Max no. of simultaneously open DBs
-INTEGER_M, parameter :: def_maxhandle = 3
-INTEGER_M            :: maxhandle = 0
+INTEGER(KIND=JPIM), parameter :: def_maxhandle = 3
+INTEGER(KIND=JPIM)            :: maxhandle = 0
 
 !--   Determine the leading dimension calculation method
 #if defined(RS6K) || defined(SGI)
-INTEGER_M, parameter :: def_lda_method = 2 ! i.e. ld = n, but not power of 2 (which case n+1)
+INTEGER(KIND=JPIM), parameter :: def_lda_method = 2 ! i.e. ld = n, but not power of 2 (which case n+1)
 #else
-INTEGER_M, parameter :: def_lda_method = 0 ! i.e. ld = n + mod(n+1,2)
+INTEGER(KIND=JPIM), parameter :: def_lda_method = 0 ! i.e. ld = n + mod(n+1,2)
 #endif
-INTEGER_M            ::     lda_method = def_lda_method 
+INTEGER(KIND=JPIM)            ::     lda_method = def_lda_method 
 
 !-- Used in odb_*array_dump()-routines
-INTEGER_M            :: max_dump_count = 100 ! Redefine via env. ODB_ARRAY_MAX_DUMP_COUNT
-INTEGER_M            ::     dump_count = 0
+INTEGER(KIND=JPIM)            :: max_dump_count = 100 ! Redefine via env. ODB_ARRAY_MAX_DUMP_COUNT
+INTEGER(KIND=JPIM)            ::     dump_count = 0
 
 !-- Default I/O-method
-INTEGER_M            :: def_io_method = 1
+INTEGER(KIND=JPIM)            :: def_io_method = 1
 
 TYPE db_t
 logical :: inuse
 logical :: newdb
 logical :: altered
 logical :: readonly
-INTEGER_M :: io_method
-INTEGER_M :: glbNpools
+INTEGER(KIND=JPIM) :: io_method
+INTEGER(KIND=JPIM) :: glbNpools
 ! glbMaxpoolno: if NOT readonly, then == glbNpools
 !               otherwise up to glbNpools before (the first) ODB_addpools()
-INTEGER_M :: glbMaxpoolno
-INTEGER_M :: locNpools
-INTEGER_M :: scalef
-INTEGER_M :: maxrows
-INTEGER_M :: iounit
-INTEGER_M :: ntables
-INTEGER_M :: naid  ! 0 or 5 for io_method=4
-INTEGER_M :: nfileblocks ! ... of nested iomap-files
-INTEGER_M :: CreationDT(0:1)
-INTEGER_M :: AnalysisDT(0:1)
+INTEGER(KIND=JPIM) :: glbMaxpoolno
+INTEGER(KIND=JPIM) :: locNpools
+INTEGER(KIND=JPIM) :: scalef
+INTEGER(KIND=JPIM) :: maxrows
+INTEGER(KIND=JPIM) :: iounit
+INTEGER(KIND=JPIM) :: ntables
+INTEGER(KIND=JPIM) :: naid  ! 0 or 5 for io_method=4
+INTEGER(KIND=JPIM) :: nfileblocks ! ... of nested iomap-files
+INTEGER(KIND=JPIM) :: CreationDT(0:1)
+INTEGER(KIND=JPIM) :: AnalysisDT(0:1)
 !!INTEGER_M, pointer :: fsize(:,:) ! glbNpools x ntables
 character(len=dbnamelen) :: name
-INTEGER_M, pointer :: poolidx(:)
-INTEGER_M, pointer :: ioaid(:,:,:) ! glbNpools x ntables x naid
-INTEGER_M, pointer :: grpsize(:)   ! IO_GRPSIZE per each ciomap-file ; maxsize <= glbNpools
+INTEGER(KIND=JPIM), pointer :: poolidx(:)
+INTEGER(KIND=JPIM), pointer :: ioaid(:,:,:) ! glbNpools x ntables x naid
+INTEGER(KIND=JPIM), pointer :: grpsize(:)   ! IO_GRPSIZE per each ciomap-file ; maxsize <= glbNpools
 character(len=maxvarlen), pointer :: ctables(:) ! cached tablenames; size=ntables
 character(len=maxfilen) , pointer :: ciomap(:) ! Aux. FBLOCK I/O-map files; maxsize <= glbNpools
 END TYPE db_t
@@ -140,9 +140,9 @@ END FUNCTION ctrim
 
 FUNCTION ODB_lda(n, method) RESULT(lda)
 !-- Leading dimension
-INTEGER_M, intent(in) :: n
-INTEGER_M, intent(in), OPTIONAL :: method
-INTEGER_M :: lda, m, use_method
+INTEGER(KIND=JPIM), intent(in) :: n
+INTEGER(KIND=JPIM), intent(in), OPTIONAL :: method
+INTEGER(KIND=JPIM) :: lda, m, use_method
 
 m = max(1,n) ! make sure at least one row gets allo-gated
 
@@ -174,7 +174,7 @@ SUBROUTINE ODB_abort(routine, s, code, really_abort)
 implicit none
 character(len=*), intent(in) :: routine
 character(len=*), intent(in), optional :: s
-INTEGER_M,        intent(in), optional :: code
+INTEGER(KIND=JPIM),        intent(in), optional :: code
 logical,          intent(in), optional :: really_abort
 CALL ODBMP_abort(routine, s, code, really_abort)
 END SUBROUTINE ODB_abort
@@ -192,7 +192,7 @@ END SUBROUTINE dummy_load
 
 FUNCTION free_iounit() RESULT(kunit)
 implicit none
-INTEGER_M :: j, kunit
+INTEGER(KIND=JPIM) :: j, kunit
 logical LLopened
 kunit = -1
 do j=99, 0, -1
@@ -208,7 +208,7 @@ END FUNCTION free_iounit
 
 FUNCTION check(handle, routine, abort) RESULT(okay)
 implicit none
-INTEGER_M, intent(in)           :: handle
+INTEGER(KIND=JPIM), intent(in)           :: handle
 character(len=*), intent(in)  :: routine
 logical, intent(in), optional :: abort
 logical okay
@@ -222,9 +222,9 @@ END FUNCTION check
 
 FUNCTION get_poolno(handle, poolno) RESULT(ipoolno)
 implicit none
-INTEGER_M, intent(in)           :: handle
-INTEGER_M, intent(in), optional :: poolno
-INTEGER_M :: ipoolno, j, locNpools
+INTEGER(KIND=JPIM), intent(in)           :: handle
+INTEGER(KIND=JPIM), intent(in), optional :: poolno
+INTEGER(KIND=JPIM) :: ipoolno, j, locNpools
 logical valid
 
 ipoolno = -1 ! By default: Any pool that "ODBMP_myproc" is responsible for
@@ -264,7 +264,7 @@ END FUNCTION get_poolno
 
 FUNCTION valid_pool(poolno) RESULT(valid)
 implicit none
-INTEGER_M, intent(in) :: poolno
+INTEGER(KIND=JPIM), intent(in) :: poolno
 logical valid
 valid = (poolno == -1 .or. poolno > 0)
 END FUNCTION valid_pool
@@ -280,7 +280,7 @@ END SUBROUTINE no_abort
 
 FUNCTION get_handle() RESULT(rc)
 implicit none
-INTEGER_M :: j, rc
+INTEGER(KIND=JPIM) :: j, rc
 if (.not. db_initialized) CALL init_db()
 rc = -1
 do j=1,maxhandle
@@ -295,7 +295,7 @@ END FUNCTION get_handle
 
 SUBROUTINE init_db()
 implicit none
-INTEGER_M :: j, trace_on
+INTEGER(KIND=JPIM) :: j, trace_on
 external odb_inlist, odb_notinlist, odb_debug_print
 external cma_open, cma_close, cma_readb, cma_writeb
 external codb_twindow, codb_tdiff

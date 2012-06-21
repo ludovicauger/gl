@@ -1,5 +1,5 @@
 :
-#wave_setup_3v    version:  20011016
+#wave_setup_3v    version:  20030610
 set -exuv
 ########################################################################
 #                                                                      #
@@ -35,15 +35,6 @@ cdates=$begindate
 
 rm -f fort.3 fort.7 fort.8
 rm -f sfctempin sfcwindin cdwavein uwavein specwavein 
-
-#=======================================================================
-#   Define dates when observation types become available in ECFS
-#=======================================================================
-
-# date when ers2 altimeter data were used in the operational analysis
-date_ers2_wave=1996050100
-# date when ers1 altimeter data can be used, as in ERA40
-date_ers1_wave=1994010100
 
 #======================================================================
 #
@@ -86,8 +77,32 @@ fi
 #
 #======================================================================
 
-if [[ "$WAMSARASS" = "true" ]] ; then
- echo ' we will do it later '
+if [[ "$WAMSAR" = "yes" && "$WAMSARASS" = "true" ]] ; then
+
+# parameter for SAR inversion
+  cat > ${ADIR}/SARINPUT <<EOF
+%include <sar_input>
+EOF
+  chmod g+w ${ADIR}/SARINPUT || true
+  rm -f  sarpar
+  ln -s  ${ADIR}/SARINPUT sarpar
+  analysis_date=${obstime}00
+
+  if [[ !  -r ${WDIR}/SMC${analysis_date} ]] ; then
+    set +vx
+    echo ' '
+    echo '!!!!! no SAR wave data were provided !!!!!'
+    echo '!!!!! the wave model analysis will be carried out !!!!'
+    echo '!!!!! without it. !!!!'
+    echo ' '
+    set -xv
+  else
+    if [[ $PWD != $WDIR ]] ; then
+      rm -f SMC${analysis_date}
+      ln -sf ${WDIR}/SMC${analysis_date} SMC${analysis_date}
+    fi
+  fi
+
 fi
 
 #======================================================================
@@ -95,6 +110,8 @@ fi
 #   5.  Create WAMINPUT file for coupled run.
 #
 #======================================================================
+%include <wave_setgflag>
+typeset -fx wave_setgflag
 
 idelpro=900
 idelt=900
@@ -110,15 +127,33 @@ itest=0
 lnocdin=F
 l4vtype=F
 lfrstfld=F
-ncall=1
 storage_path=$WDIR
 
-gflag_fc="T"
-gflag_an="T"
+param=${WAMANPARAM}
+typeset -i iflg
+iflg=0
+set +x
+for ldum in $(wave_setgflag $param)
+do
+  ((iflg=iflg+1))
+  gflag[iflg]=$ldum
+done
+set -x
 
 nsysnb=-1
 nmetnb=-1
 iassi=1
+
+# Flags for Gustiness and Air Density
+lgust=T
+laden=T
+
+# number of chunks for the grid point index or number of threads if openMP
+nwam_blks=32
+
+# model decomposition
+ll1d=T
+
 
 manncep=0
 manmfr=0
@@ -141,31 +176,16 @@ else
   laltas=F
 fi
 
+if [[ "$WAMSAR" = "yes" && "$WAMSARASS" = "true" ]] ; then
+  lsarinv=T
+else
+  lsarinv=F
+fi
+
 if [[ "$WAMSARASS" = "true" ]] ; then
   lsaras=T
 else
   lsaras=F
-fi
-
-if [[ $BASETIME -lt $date_ers1_wave ]] ; then
-  laltlrgr=F
-  hscoefcor=1.
-  hsconscor=0.
-  laltcor=F
-  xkappa2=0.
-elif [[ $BASETIME -lt $date_ers2_wave ]] ; then
-# correct ers1 data using a linear regression
-  laltlrgr=T
-  hscoefcor=1.11
-  hsconscor=0.09
-  laltcor=T
-  xkappa2=0.084
-else
-  laltlrgr=F
-  hscoefcor=1.
-  hsconscor=0.
-  laltcor=T
-  xkappa2=0.07
 fi
 
 

@@ -1,10 +1,10 @@
 SUBROUTINE FILFBDE(KPOINT   ,&
-                   &KVNM    ,KVCT  ,PVCR1 ,PVCR2 ,PVAL  ,&
-                   &PFOERR  ,POERR ,PRERR ,PPERR ,&
-                   &PFGERR  ,PFGCC1,PFGCC2,&
-                   &POMAN   ,POMFG ,&
-                   &KDST    ,KDEV1 ,KDEV2 ,KPVFLG,KANFLG,&
-                   &LDRETURN                              )
+ & KVNM    ,KVCT  ,PVCR1 ,PVCR2 ,PVAL  ,&
+ & PFOERR  ,POERR ,PRERR ,PPERR ,&
+ & PFGERR  ,PFGCC1,PFGCC2,&
+ & POMAN   ,POMFG ,&
+ & KDST    ,KDEV1 ,KDEV2 ,KPVFLG,KANFLG,&
+ & LDRETURN                              )  
 
 !**** SUBROUTINE FILFBDE - FILL UP BODY ENTRY 
 
@@ -61,49 +61,44 @@ SUBROUTINE FILFBDE(KPOINT   ,&
 
 !     MODIFICATIONS
 !     -------------
-
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDB
-USE YOMLUN   , ONLY : NULOUT    ,NULERR
-
-
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPOINT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVNM 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVCT 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCR1 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCR2 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVAL 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFOERR 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POERR 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRERR 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PPERR 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFGERR 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFGCC1 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFGCC2 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POMAN 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POMFG 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDST 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDEV1 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDEV2 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPVFLG 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KANFLG 
+LOGICAL                          :: LDRETURN ! Argument NOT used
+INTEGER(KIND=JPIM) :: IDEVENT
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KANFLG
-INTEGER_M :: KDEV1
-INTEGER_M :: KDEV2
-INTEGER_M :: KDST
-INTEGER_M :: KPVFLG
-INTEGER_M :: KVCT
-INTEGER_M :: KVNM
-INTEGER_M :: KPOINT
+INTEGER(KIND=JPIM) :: IDLIST(32)
 
-INTEGER_M :: IDEVENT
+LOGICAL :: LLWRONG
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTEGER_M :: IDLIST(32)
-
-!     DUMMY REAL SCALARS
-REAL_B :: PFGCC1
-REAL_B :: PFGCC2
-REAL_B :: PFGERR
-REAL_B :: PFOERR
-REAL_B :: POERR
-REAL_B :: POMAN
-REAL_B :: POMFG
-REAL_B :: PPERR
-REAL_B :: PRERR
-REAL_B :: PVAL
-REAL_B :: PVCR1
-REAL_B :: PVCR2
-
-LOGICAL LDRETURN, LLWRONG
+#include "ngedeve.intfb.h"
 
 !-----------------------------------------------------------------------
 #include "openmp_obs.h"
@@ -115,6 +110,7 @@ LOGICAL LDRETURN, LLWRONG
 !                              (FIXED PART)
 !                              ------------
 
+IF (LHOOK) CALL DR_HOOK('FILFBDE',0,ZHOOK_HANDLE)
 LLWRONG = .FALSE.
 CALL NGEDEVE(KPOINT,IDEVENT,IDLIST)
 
@@ -305,7 +301,6 @@ MOBODY(KPOINT,MDBDEV2) = KDEV2
 
 !*          1.18        BLACKLIST EVENTS (DEFAULT KEPT)
 
-
 !*          1.19        FIRST GUESS CHECK CONSTANT 1
 
 ROBODY(KPOINT,MDBFGC1) = PFGCC1
@@ -319,5 +314,5 @@ ROBODY(KPOINT,MDBFGC2) = PFGCC2
 !        2.             RETURN
 !                       ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('FILFBDE',1,ZHOOK_HANDLE)
 END SUBROUTINE FILFBDE

@@ -1,12 +1,12 @@
 SUBROUTINE INCFPEZO(KNFG,KNFL,KFIELDS,PGPBUF,KLENGPB,KSTAGPB,KSTAF,PREALG,&
- &KNFD,KFLDOFF)
+ & KNFD,KFLDOFF)  
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NPROC
 USE YOMFPEZO , ONLY : NFPEL    ,NFPEX    ,NFPEG    ,NSTREFP  ,&
-            &NFPROMEL ,NFPEBLKS,NEFPSTART,NEFPEND
+ & NFPROMEL ,NFPEBLKS,NEFPSTART,NEFPEND  
 #ifdef DOC
 
 !**** *INCFPEZO*  - include 2-D fields in gridpoint ezone buffer/workfile
@@ -66,43 +66,49 @@ USE YOMFPEZO , ONLY : NFPEL    ,NFPEX    ,NFPEG    ,NSTREFP  ,&
 !       R. El Khatib 99-02-16 Symetry with EXTFPEZO
 !       R. Randriamampianina 00-11-02 remove all *IO*  
 !       R. El Khatib : 01-08-07 Pruning options
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     -----------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
-
-INTEGER_M, INTENT(IN)  :: KNFL, KNFG, KFIELDS, KSTAF
-INTEGER_M, INTENT(IN)  :: KLENGPB, KSTAGPB(NFPEBLKS)
-INTEGER_M, INTENT(IN)  :: KFLDOFF(NPROC), KNFD(NPROC)
-REAL_B,    INTENT(IN)  :: PREALG(NFPEG,KNFL)
-REAL_B,    INTENT(OUT) :: PGPBUF(KLENGPB)
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNFL 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLENGPB 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNFG 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPBUF(KLENGPB) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTAGPB(NFPEBLKS) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTAF 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PREALG(NFPEG,KNFL) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNFD(NPROC) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDOFF(NPROC) 
 !     ZEFP    : local row from buffer/workfile
 !     ZEZONEL : local extension zone for the current chunk of fields
 !     IFPED   : number of points treted in each processor
 !     IEGPIND : index of each point for each processor
 !     IEGPOFF : gridpoint offset after distribution among E-zone processors
 
-REAL_B :: ZEFP(NFPROMEL,KFIELDS), ZEZONEL(NFPEL,KNFG)
+REAL(KIND=JPRB) :: ZEFP(NFPROMEL,KFIELDS), ZEZONEL(NFPEL,KNFG)
 
-INTEGER_M :: IEGPIND(NFPEX,NPROC),IFPED(NPROC),IEGPOFF(NPROC)
+INTEGER(KIND=JPIM) :: IEGPIND(NFPEX,NPROC),IFPED(NPROC),IEGPOFF(NPROC)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JBLOC, IEND, IFLD, IOFF, IST, JE, JFLD, JFP, JROC
-
+INTEGER(KIND=JPIM) :: JBLOC, IEND, IFLD, IOFF, IST, JE, JFLD, JFP, JROC
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "sc2rdgfp.h"
 #include "sc2wrgfp.h"
 END INTERFACE
 
+#include "disgridfp.intfb.h"
+#include "sumpioh.intfb.h"
+
 !     ------------------------------------------------------------------
 
 !*       1. TRANSPOSE FROM FIELD-DISTIBUTED EZONE TO EZONE-DISTRIBUTED FIELDS
 !           -----------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('INCFPEZO',0,ZHOOK_HANDLE)
 IF (NFPEL == NFPEG.AND.KNFL == KNFG) THEN
 
 ! Single processor case : plain copy
@@ -124,10 +130,9 @@ ELSE
   ENDDO
 
   CALL DISGRIDFP(PREALG,ZEZONEL,KNFG,NFPEG,NFPEL,NFPEX,IEGPIND,&
-   &IFPED,KNFL,KNFD,KFLDOFF)
+   & IFPED,KNFL,KNFD,KFLDOFF)  
 
 ENDIF
-
 
 !*       2. COPY FROM FIELD FORMAT TO LOCAL NFPROMEL FORMAT
 !           ------------------------------------------------
@@ -156,5 +161,5 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('INCFPEZO',1,ZHOOK_HANDLE)
 END SUBROUTINE INCFPEZO

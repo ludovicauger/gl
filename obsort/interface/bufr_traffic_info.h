@@ -4,18 +4,18 @@ SUBROUTINE bufr_traffic_info(&
     &bufrlength, bufrnobs,&
     &SEND_TRAFFIC, RECV_TRAFFIC,&
     &new_bufrlength, new_bufrnobs)
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE yomparallel, ONLY : nproc
 USE yomstdin, ONLY : NUM_TIME_SLOTS
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in)    :: log_io
-INTEGER_M, intent(in)    ::     dim1_obs, max_number_of_obs
-INTEGER_M, intent(inout) :: obs(dim1_obs, max_number_of_obs)
-INTEGER_M, intent(in)    :: bufrlength, bufrnobs
-INTEGER_M, intent(out)   :: SEND_TRAFFIC(2,nproc,NUM_TIME_SLOTS)
-INTEGER_M, intent(out)   :: RECV_TRAFFIC(2,nproc,NUM_TIME_SLOTS)
-INTEGER_M, intent(out)   :: new_bufrlength, new_bufrnobs
+INTEGER(KIND=JPIM), intent(in)    :: log_io
+INTEGER(KIND=JPIM), intent(in)    ::     dim1_obs, max_number_of_obs
+INTEGER(KIND=JPIM), intent(inout) :: obs(dim1_obs, max_number_of_obs)
+INTEGER(KIND=JPIM), intent(in)    :: bufrlength, bufrnobs
+INTEGER(KIND=JPIM), intent(out)   :: SEND_TRAFFIC(2,nproc,NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM), intent(out)   :: RECV_TRAFFIC(2,nproc,NUM_TIME_SLOTS)
+INTEGER(KIND=JPIM), intent(out)   :: new_bufrlength, new_bufrnobs
 END SUBROUTINE bufr_traffic_info

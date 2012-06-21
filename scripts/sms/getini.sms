@@ -23,9 +23,10 @@ METAPS
 # QSUB -lT 200
 # QSUB -lt 200
 # QSUB -lM 300mb
-# QSUB -lV 130mb
+# @ user_priority = %PRIORITY%
 
-[[ $ARCH = FUJITSU ]] && TMPDIR=$MRFSDIR
+%include <step1.h>
+
 cd $TMPDIR
 
 %include <config.h>
@@ -40,6 +41,10 @@ cd $TMPDIR
 cat  >$TMPDIR/coldstart_tiles  <<\_eof_coldstart_tiles
 %include <coldstart_tiles>
 _eof_coldstart_tiles
+
+cat  >$TMPDIR/gaussgr  <<\_eof_gaussgr
+%include <gaussgr>
+_eof_gaussgr
 
 cat  >$TMPDIR/getini  <<\_eof_getini
 %include <getini>
@@ -75,14 +80,7 @@ chmod u+x $TMPDIR/*
 #  Fetch the initial data for a data assimilation cycle
 #========================================================================
 
-# protect running experiments from deletion
-exp_part=`echo %FAMILY% | cut -d"/" -f2`
-if [[ $exp_part != @(an|eps_sv|wam) ]] && [[ $ARCH = FUJITSU ]] ; then
-  command="updarcindex -d $BASETIME -x $EXPVER -u $OWNER -D -h %SCHOST%"
-  lockfl_name=$XROOT/prepifs/lock_file_archindex
-  funlock -c "$command" -l $lockfl_name
-fi
-
 getini
 
 %include <endt.h>
+%include <step2.h>

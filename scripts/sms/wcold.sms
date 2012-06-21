@@ -31,6 +31,12 @@ METAPS
 #  Define scripts
 #========================================================================
 
+cat  >run_parallel <<\_eof_run_parallel
+%include <run_parallel>
+_eof_run_parallel
+
+chmod u+x run_parallel
+
 cat  >$TMPDIR/wave_cldsta <<\_eof_wave_cldsta
 %include <wave_cldsta>
 _eof_wave_cldsta

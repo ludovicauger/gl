@@ -1,22 +1,21 @@
-SUBROUTINE SUSPECA(KFILE,LDATA,PSPVOR,PSPDIV,PSPT,PSPGFL,PSPSP,PSPOR,PSPSPD,& 
- & PSPSVD,PSPVDAUX,PSPUB,PSPVB,LDINOR)
+SUBROUTINE SUSPECA(KFILE,LDATA,PSPVOR,PSPDIV,PSPT,PSPGFL,PSPSP,PSPOR,PSPSPD, &
+ & PSPSVD,PSPVDAUX,PSPUB,PSPVB,LDINOR)  
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMAFN   , ONLY : TFP_FIS
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2G  ,NSPEC2   ,&
-          & NSEFRE   ,NF3D
+ & NSEFRE   ,NF3D  
 USE YOMLAP   , ONLY : NVALUE   ,RLAPDI
 USE YOMCT0   , ONLY : N3DINI   ,NPROC    ,LNHDYN   ,LELAM    ,NPRTRV   ,&
-           &NPRTRW   ,LFPART2
+ & NPRTRW     
 USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NSTRIN   ,NPTRLL   ,NBSETLEV ,&
-           &NBSETSP  ,MYSETW
+ & NBSETSP  ,MYSETW  
 USE YOMMPG   , ONLY : NPOSSP
-USE YOMFA    , ONLY : YFAOROG  ,YFAQ     ,YFAL     ,YFAI     ,YFAO3    , &
-          & YFACLF   ,YFAPSI   ,YFAKHI   ,YFAT     ,YFAPD    ,YFAVD    , &
-          & YFASP    ,YFAUGEO  ,YFAVGEO
+USE YOMFA    , ONLY :   YFAPSI   ,YFAKHI   ,YFAT     ,YFAPD    ,YFAVD    , &
+ & YFASP    ,YFAUGEO  ,YFAVGEO  
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 
 #ifdef DOC
@@ -56,7 +55,6 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 !        ECMWF Research Department documentation of the IFS
 !        Note de travail ARPEGE Nr 12 et 17
 
-
 !     Author.
 !     -------
 !        Ryad El Khatib *METEO-FRANCE*
@@ -78,28 +76,32 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 !      R. El Khatib : 03-04-17 Cleanups
 !      R. El Khatib : 03-05-14 New interfaces euvgeovd
 !      G. Hello : supress the call to gnhpdvdconv at this level
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ----------------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 ! * INPUT:
-INTEGER_M, INTENT(IN)  :: KFILE
-LOGICAL,   INTENT(IN)  :: LDINOR
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFILE 
+LOGICAL           ,INTENT(OUT)   :: LDATA 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPVOR(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPDIV(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPT(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPGFL(:,:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSP(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPOR(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPSPD(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPSVD(:,:) 
+REAL(KIND=JPRB)                  :: PSPVDAUX(:,:) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPUB(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPVB(:) 
+LOGICAL           ,INTENT(IN)    :: LDINOR 
 ! * OUTPUT:
-LOGICAL,INTENT(OUT) :: LDATA
-REAL_B, INTENT(OUT) :: PSPVOR(:,:),PSPDIV(:,:)
-REAL_B, INTENT(OUT) :: PSPT  (:,:),PSPGFL  (:,:,:)
-REAL_B, INTENT(OUT) :: PSPSPD(:,:),PSPSVD(:,:),PSPVDAUX(:,:)
-REAL_B, INTENT(OUT) :: PSPSP (:),PSPOR(:)
-REAL_B, INTENT(OUT) :: PSPUB (:),PSPVB(:)
-
 ! === END OF INTERFACE BLOCK ===
 
 !     ----------------------------------------------------------------------------
 
-! * LOCAL:
 !     IFLDSPG: total number of fields to read
 !     IFLDSCH: number of fields in each chunk
 !     ICHUNKS: number of chunks of fields
@@ -120,20 +122,21 @@ REAL_B, INTENT(OUT) :: PSPUB (:),PSPVB(:)
 !     ISPOFF : offset of spectral coefficient
 !     JACTION: action : 0 to read and send ; 1 to receive.
 
-INTEGER_M :: IFLDSPG, ICHUNKS, JCH, ICHOFF, IPT, JV, JGFL, JSP, ISPOFF, I3DINI
-INTEGER_M :: JFLD, IFLDG, JACTION, ISEND, IRECV, IDEB, IFIN, IINDEX, JROC
-INTEGER_M :: INFD(NPROC), IFLDOFF(NPROC), IREP, IUNTIN
-INTEGER_M :: IDATEF(11)
+INTEGER(KIND=JPIM) :: IFLDSPG, ICHUNKS, JCH, ICHOFF, IPT, JV, JGFL, JSP, ISPOFF, I3DINI
+INTEGER(KIND=JPIM) :: JFLD, IFLDG, JACTION, ISEND, IRECV, IDEB, IFIN, IINDEX, JROC
+INTEGER(KIND=JPIM) :: INFD(NPROC), IFLDOFF(NPROC), IREP, IUNTIN
+INTEGER(KIND=JPIM) :: IDATEF(11)
 LOGICAL   :: LLCOSP = .TRUE.
 LOGICAL   :: LLFILE_TO_MODEL = .TRUE.
 LOGICAL   :: LLINOR, LLSPOR
 
-INTEGER_M,    ALLOCATABLE :: ILEVG (:), IVSET (:), ILEVL (:), IVDIS(:) 
-INTEGER_M,    ALLOCATABLE :: ILEVG2(:), IVSET2(:), ILEVL2(:), IFLDSCH(:)
-CHARACTER*4,  ALLOCATABLE :: CLPREF(:), CLPREF2(:)
-CHARACTER*12, ALLOCATABLE :: CLSUFF(:), CLSUFF2(:)
-REAL_B ,      ALLOCATABLE :: ZSPBUF(:,:), ZSPU(:,:), ZSPV(:,:), ZDATA(:)
-REAL_B,       ALLOCATABLE :: ZSP(:)
+INTEGER(KIND=JPIM),    ALLOCATABLE :: ILEVG (:), IVSET (:), ILEVL (:), IVDIS(:) 
+INTEGER(KIND=JPIM),    ALLOCATABLE :: ILEVG2(:), IVSET2(:), ILEVL2(:), IFLDSCH(:)
+CHARACTER (LEN = 4),  ALLOCATABLE :: CLPREF(:), CLPREF2(:)
+CHARACTER (LEN = 12), ALLOCATABLE :: CLSUFF(:), CLSUFF2(:)
+REAL(KIND=JPRB) ,      ALLOCATABLE :: ZSPBUF(:,:), ZSPU(:,:), ZSPV(:,:), ZDATA(:)
+REAL(KIND=JPRB),       ALLOCATABLE :: ZSP(:)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------
 
@@ -142,11 +145,19 @@ INTERFACE
 #include "suspecg1.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
+#include "disspec0.intfb.h"
+#include "openfa.intfb.h"
+#include "spreord.intfb.h"
+#include "sumpioh.intfb.h"
+#include "suspsp.intfb.h"
+
 !      -----------------------------------------------------------
 
 !*       0. PRELIMINAR INITIALISATIONS
 !           --------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUSPECA',0,ZHOOK_HANDLE)
 I3DINI=N3DINI
 LLINOR=LDINOR
 
@@ -255,7 +266,7 @@ IF (IFLDSPG > 0) THEN
     ENDIF
   ENDIF
 
-  IF (IPT.NE.IFLDSPG) THEN
+  IF (IPT /= IFLDSPG) THEN
     CALL ABOR1('SUSPECA : FIELDS DESCRIPTORS ARE UNCOMPLETE !')
   ENDIF 
 
@@ -332,12 +343,12 @@ IF (IFLDSPG > 0) THEN
         DO JFLD=1,INFD(MYPROC) 
           IFLDG=ICHOFF+IFLDOFF(MYPROC)+JFLD
           CALL FACILE(IREP,IUNTIN,CLPREF(IFLDG),ILEVG(IFLDG),CLSUFF(IFLDG),&
-           &ZDATA,LLCOSP)
+           & ZDATA,LLCOSP)  
           CALL SPREORD(1,ZDATA,ZSPBUF(1,JFLD),LLFILE_TO_MODEL)
         ENDDO
         IF (NPROC > 1) THEN
           CALL DISSPEC0(MYPROC,IVDIS(JCH),JCH,ISEND,NSPEC2G,INFD(MYPROC),&
-           &NPOSSP,NPRTRW,ZSPBUF)
+           & NPOSSP,NPRTRW,ZSPBUF)  
         ENDIF
         IF (IVDIS(JCH) /= MYSETV) THEN
 !         Release array because we are not the same V-set (nothing more to do)
@@ -360,7 +371,7 @@ IF (IFLDSPG > 0) THEN
             ISPOFF=0
             ALLOCATE(ZSPBUF(NSPEC2,INFD(JROC)))
             CALL DISSPEC0(JROC,MYSETV,JCH,IRECV,NSPEC2,INFD(JROC),NPOSSP,&
-             &NPRTRW,ZSPBUF)
+             & NPRTRW,ZSPBUF)  
           ELSE
             CYCLE
           ENDIF
@@ -390,13 +401,13 @@ IF (IFLDSPG > 0) THEN
 !             Psi : 
               DO JSP=1,NSPEC2
                 PSPDIV(ILEVL(IFLDG),JSP)=ZSPBUF(JSP+ISPOFF,JFLD)*&
-                 &RLAPDI(NVALUE(JSP))
+                 & RLAPDI(NVALUE(JSP))  
               ENDDO
             ELSEIF (CLSUFF(IFLDG) == YFAKHI%CLNAME(1:12)) THEN
 !             Khi :
               DO JSP=1,NSPEC2
                 PSPVOR(ILEVL(IFLDG),JSP)=ZSPBUF(JSP+ISPOFF,JFLD)*&
-                 &RLAPDI(NVALUE(JSP))
+                 & RLAPDI(NVALUE(JSP))  
               ENDDO
             ELSEIF (CLSUFF(IFLDG) == YFAT%CLNAME(1:12)) THEN
 !             Temperature :
@@ -420,7 +431,7 @@ IF (IFLDSPG > 0) THEN
                   IF (CLSUFF(IFLDG) == YGFLC(JGFL)%CNAME(1:12)) THEN
                     DO JSP=1,NSPEC2
                       PSPGFL(ILEVL(IFLDG),JSP,YGFLC(JGFL)%MPSP) = &
-                       & ZSPBUF(JSP+ISPOFF,JFLD)
+                       & ZSPBUF(JSP+ISPOFF,JFLD)  
                     ENDDO
                   ENDIF  
                 ENDIF
@@ -500,10 +511,10 @@ IF (I3DINI /= 0) THEN
     CALL ABOR1('SUSPECA : MISSING CODE IN SUSPECG1')
   ENDIF
   CALL SUSPECG1(PSPVOR,PSPDIV,PSPT,PSPGFL,PSPSP,PSPOR,&
-   &LLINOR,LLSPOR)
+   & LLINOR,LLSPOR)  
 ENDIF
 
 !     ----------------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUSPECA',1,ZHOOK_HANDLE)
 END SUBROUTINE SUSPECA

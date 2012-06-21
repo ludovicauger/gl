@@ -1,7 +1,6 @@
 MODULE YOMFCEB
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE GRIDPOINT_BUFFERS , ONLY : gridpoint_buffer
 
@@ -25,20 +24,19 @@ SAVE
 ! GPBUF_JBVCOORD        : buffer to hold Jb vertical levels
 ! BLTOP                 : pressure at the top of the boundary layer
 
-INTEGER_M :: NFCEBVO
-INTEGER_M :: NFCEBZ
-INTEGER_M :: NFCEBQ
-INTEGER_M :: NFCEBTU
-INTEGER_M :: NFCEBD
-INTEGER_M :: NFCEBO3
-INTEGER_M :: NFCEBSPU
+INTEGER(KIND=JPIM) :: NFCEBVO
+INTEGER(KIND=JPIM) :: NFCEBZ
+INTEGER(KIND=JPIM) :: NFCEBQ
+INTEGER(KIND=JPIM) :: NFCEBTU
+INTEGER(KIND=JPIM) :: NFCEBD
+INTEGER(KIND=JPIM) :: NFCEBO3
+INTEGER(KIND=JPIM) :: NFCEBSPU
 
 TYPE(gridpoint_buffer) :: FCEBUF, GPBUF_JBVCOORD
 
-REAL_B, ALLOCATABLE :: BLTOP(:)
+REAL(KIND=JPRB), ALLOCATABLE :: BLTOP(:)
 
 !      containing pointers
-
 
 !     ------------------------------------------------------------------
 END MODULE YOMFCEB

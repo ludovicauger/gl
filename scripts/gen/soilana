@@ -1,5 +1,5 @@
 :
-#soilana             version:  20010405
+#soilana             version:  20030806
 set  -exv
 
 #=======================================================================
@@ -25,61 +25,89 @@ set  +v
 
 if [[ $REINITIALIZE = true ]] ; then
   expver=$REINIEXPVER
+  stream=$REINISTREAM
+  fclength=$REINIOFFSET
 else
   expver=$EXPVER
+  stream=$STREAM
+  fclength=$PERIOD_4D
+fi
+
+if [[ $STREAM = SCDA ]] ; then
+  nstream=1026
+else
+  nstream=1025
 fi
 
 #=======================================================================
 #   Fetch data for soil moisture analysis
 #=======================================================================
 
-start_fc=$( newdate $BASETIME -$PERIOD_4D )
+start_fc=$( newdate $BASETIME -$fclength )
 datefc=$( echo $start_fc | cut -c1-8 )
 hourfc=$( echo $start_fc | cut -c9-10 )
 
-if [[ $IFSMODE = 4d_inc || $IFSMODE = 4d_skf || $IFSMODE = 3d_fgat ]] ; then
-  time_slots=$(( PERIOD_4D / PERIOD ))
+if [[ $IFSMODE = @(4d_inc|4d_skf|3d_fgat) ]] ; then
+  time_slots=0
+  first_step=$((PERIOD_4D+PERIOD))
+  hh=0
+  while [[ $hh -lt $((PERIOD_4D - WINDOW_LENGTH_4D + WINDOW_OFFSET_4D)) ]] ; do
+    time_slots=$((time_slots+1))
+    first_step=$((first_step-PERIOD))
+    hh=$((hh+PERIOD))
+  done
+
+  hh=$PERIOD
+  while [[ $hh -le $((WINDOW_LENGTH_4D - WINDOW_OFFSET_4D)) ]] ; do
+    hh=$((hh+PERIOD))
+    time_slots=$((time_slots+1))
+  done
 else
   time_slots=1
+  first_step=$PERIOD
+fi
+
+if [[ $REINITIALIZE = true ]] ; then
+  first_step=$(( first_step + REINIOFFSET - PERIOD_4D ))
 fi
 
 typeset -Z2 jj=01
 while [[ $jj -le $time_slots ]] ; do
-  stepfc=$(( PERIOD * jj ))
+  stepfc=$(( first_step + PERIOD*(jj-1) ))
   slot_time=$( newdate  $start_fc $stepfc )
   datean=$( echo $slot_time | cut -c1-8 )
   houran=$( echo $slot_time | cut -c9-10 )
 
   mars  <<EOF
     retrieve,
-      class=$CLASS,expver=$expver,stream=$STREAM,date=$datefc,time=$hourfc,
+      class=$CLASS,expver=$expver,stream=$stream,date=$datefc,time=$hourfc,
       type=fc,step=$stepfc,
       repres=gg,levtype=ml,level=$LEVELS,
       param=q,target="s_bgq${jj}".
     retrieve,
-      type=an,expver=$EXPVER,step=0,date=$datean,time=$houran,
+      type=an,expver=$EXPVER,stream=$STREAM,step=0,date=$datean,time=$houran,
       param=q,target="s_anq${jj}".
     retrieve,
-      class=$CLASS,expver=$expver,stream=$STREAM,date=$datefc,time=$hourfc,
+      class=$CLASS,expver=$expver,stream=$stream,date=$datefc,time=$hourfc,
       type=fc,step=$stepfc,
       repres=gg,levtype=sfc,level=off,
       param=2t/2d,target="s_bg2${jj}".
     retrieve,
-      type=an,expver=$EXPVER,step=0,date=$datean,time=$houran,
+      type=an,expver=$EXPVER,stream=$STREAM,step=0,date=$datean,time=$houran,
       param=2t/2d,target="s_an2${jj}".
     retrieve,
       levtype=sfc,level=off,
       param=cvl/cvh/tvl/tvh/lsm/sd/z/2t/10u/10v/al,target="s_ana${jj}".
     retrieve,
-      expver=$expver,levtype=sfc,level=off,date=$datefc,time=$hourfc,
-      type=fc,step=$stepfc,
+      expver=$expver,stream=$stream,date=$datefc,time=$hourfc,
+      type=fc,step=$stepfc,levtype=sfc,level=off,
       param=lsp/cp/ssr,target="s_ana${jj}".
     retrieve,
       levtype=sfc,level=off,date=$datefc,time=$hourfc,
       type=fc,step=$stepfc,
       param=swvl1/swvl2/swvl3,target="s_bgw${jj}".
     retrieve,
-      param=stl1/stl2/stl3,target="s_bgt${jj}".
+      param=stl1/stl2/stl3/tsn,target="s_bgt${jj}".
 EOF
 
   jj=$(( jj + 1 ))
@@ -140,7 +168,7 @@ rm  -f  s_bgq* s_anq* s_bg2* s_an2* s_bgw* s_bgt* s_ana*
 
 jj=01
 while [[ $jj -le $time_slots ]] ; do
-  stepfc=$(( PERIOD * jj ))
+  stepfc=$(( first_step + PERIOD*(jj-1) ))
   slot_time=$( newdate  $start_fc $stepfc )
   date=$( echo $slot_time | cut -c1-8 )
   cent=$( echo $slot_time | cut -c1-2 )
@@ -164,13 +192,13 @@ while [[ $jj -le $time_slots ]] ; do
     IUSEC1(16)=0,
     IUSEC1(21)=$cent,
     IUSEC1(39)=2,
+    IUSEC1(40)=$nstream,
     IUSEC4(2)=16,
     CNMEXP='$EXPVER',
 /
 EOF
 
-  mv s_anw${jj} grib_in
-  change_grib
+  modify_grib -i s_anw${jj} -o grib_out -n nam_chhea
   makedb  -t an  -v $EXPVER  -c $CLASS  grib_out
   rm  -f grib_out
 
@@ -181,14 +209,15 @@ EOF
    retrieve,
     date=$datefc,time=$hourfc,param=istl1,
     repres=gg,levtyp=sfc,level=off,
-    type=fc,step=$stepfc,class=$CLASS,expver=$expver,stream=$STREAM,
+    type=fc,step=$stepfc,class=$CLASS,expver=$expver,stream=$stream,
     target="istl1_sea"
 EOF
 
   mars <<EOF
    read,source="s_ant${jj}",param=stl2/stl3,
     fieldset=stldeep
-   read,source="s_ant${jj}",param=stl1,fieldset=stl1_land
+   read,source="s_ant${jj}",param=stl1,fieldset=stl1_land  
+   read,source="s_ant${jj}",param=tsn,fieldset=tsn_land
 
    retrieve,
     date=$date,time=$hour,param=sst,
@@ -226,8 +255,13 @@ EOF
     target="grib_in"
    write,fieldset=stldeep,
     target="grib_in"
+   compute,
+    fieldset=tsn,
+    formula="tsn_land*(lsm > 0.5) + stl1_sea*(lsm <= 0.5)"
+   write,fieldset=tsn,
+    target="grib_in"
 EOF
-  change_grib
+  modify_grib -i grib_in -o grib_out -n nam_chhea
   makedb  -t an  -v $EXPVER  -c $CLASS  grib_out
   rm  -f grib_out
   
@@ -249,8 +283,8 @@ EOF
 
   timeint  -d $slot_time  -c 174  -o alb_int  \
            -i $DATA/climate/${RESOL}${GTYPE}/month_alb
-  fcat  $DATA/climate/${RESOL}${GTYPE}/sfc  \
-        $DATA/climate/${RESOL}${GTYPE}/lsmoro  alb_int  _climate
+  cat  $DATA/climate/${RESOL}${GTYPE}/sfc  \
+       $DATA/climate/${RESOL}${GTYPE}/lsmoro  alb_int  > _climate
 
   ${BINS}/an/forceinv
 

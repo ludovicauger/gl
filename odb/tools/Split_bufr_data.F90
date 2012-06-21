@@ -1,5 +1,5 @@
        PROGRAM Split_bufr_data
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !
 !
 !**** *Split_bufr_data*
@@ -55,25 +55,25 @@ character(len=256)                :: outfile_prefix
 character(len=256), dimension(20) :: carg
 character(len=12)                 :: cdigit
 
-INTEGER_M                           :: n
-INTEGER_M                           :: narg,iargc
-INTEGER_M                           :: iunit,iunitout
-INTEGER_M                           :: j
-INTEGER_M                           :: iret
-INTEGER_M                           :: icomm, itmp, ios
+INTEGER(KIND=JPIM)                           :: n
+INTEGER(KIND=JPIM)                           :: narg,iargc
+INTEGER(KIND=JPIM)                           :: iunit,iunitout
+INTEGER(KIND=JPIM)                           :: j
+INTEGER(KIND=JPIM)                           :: iret
+INTEGER(KIND=JPIM)                           :: icomm, itmp, ios
 
 
-INTEGER_M                           :: pool_number
-INTEGER_M                           :: pool_numsubsets
-INTEGER_M                           :: number_of_pools
-INTEGER_M                           :: new_numsubsets, total_numsubsets
+INTEGER(KIND=JPIM)                           :: pool_number
+INTEGER(KIND=JPIM)                           :: pool_numsubsets
+INTEGER(KIND=JPIM)                           :: number_of_pools
+INTEGER(KIND=JPIM)                           :: new_numsubsets, total_numsubsets
 
-REAL_B                              :: perpool_numsubsets
+REAL(KIND=JPRB)                              :: perpool_numsubsets
 character(len=1)                    :: write_mode
 
-INTEGER_M                           :: nummsgs, kbufl1
-INTEGER_M, allocatable              :: isubsets(:)
-INTEGER_M, allocatable              :: isubsets_perpool(:)
+INTEGER(KIND=JPIM)                           :: nummsgs, kbufl1
+INTEGER(KIND=JPIM), allocatable              :: isubsets(:)
+INTEGER(KIND=JPIM), allocatable              :: isubsets_perpool(:)
 logical, allocatable                :: LLopened(:)
 
 !---------------------------------------------------------------------------
@@ -246,7 +246,7 @@ CONTAINS
 
 subroutine open_next_pool()
 implicit none
-INTEGER_M istart_pool
+INTEGER(KIND=JPIM) istart_pool
 character(len=1) open_mode
 itmp = isubsets_perpool(1)
 istart_pool = 1
@@ -274,8 +274,8 @@ subroutine estop(cmsg, rc)
 
 implicit none
 character(len=*), intent(in) :: cmsg
-INTEGER_M, intent(in), optional :: rc
-INTEGER_M iretcode
+INTEGER(KIND=JPIM), intent(in), optional :: rc
+INTEGER(KIND=JPIM) iretcode
 write(0,*) '***Error: '//cmsg
 iretcode = 1
 if (present(rc)) iretcode = rc

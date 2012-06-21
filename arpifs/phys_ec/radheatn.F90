@@ -1,16 +1,16 @@
 !OPTIONS XOPT(HSFUN)
 SUBROUTINE RADHEATN &
-  &(  KIDIA  , KFDIA  , KLON   , KTDIA  , KLEV  &
-  &,  PALB   , PAPHM1 , PAPM1  , PCLC &
-  &,  PDP    , PEMIS  , PEMTED , PMU0 &
-  &,  PQIWP  , PQLWP  , PQM1   &
-  &,  PTE    , PTM1   , PTRSOL , PTRSOD , PTSM1M ,PTSPHY &
-  &,  PHRSW  , PHRLW  , PHRSC  , PHRLC  &
-  &,  PFRSO  , PFRTH  , PFRSOD , PFRTHD &
-  &,  PEMTEC , PTRSOC , PFRSOC , PFRTHC , PINCSR &
-  &,  PSUDU  , PSDUR  , PDSRP &
-  &,  PUVDFI , PPARFI , PUVDF  , PPARF  &
-  &)
+ & (  KIDIA  , KFDIA  , KLON   , KTDIA  , KLEV,&
+ & PALB   , PAPHM1 , PAPM1  , PCLC,&
+ & PDP    , PEMIS  , PEMTED , PMU0,&
+ & PQIWP  , PQLWP  , PQM1,&
+ & PTE    , PTM1   , PTRSOL , PTRSOD , PTSM1M ,PTSPHY,&
+ & PHRSW  , PHRLW  , PHRSC  , PHRLC,&
+ & PFRSO  , PFRTH  , PFRSOD , PFRTHD,&
+ & PEMTEC , PTRSOC , PFRSOC , PFRTHC , PINCSR,&
+ & PSUDU  , PSDUR  , PDSRP,&
+ & PUVDFI , PPARFI , PUVDF  , PPARF  &
+ & )  
 
 !**** *RADHEATN* - COMPUTES TEMPERATURE CHANGES DUE TO RADIATION.
 
@@ -51,7 +51,6 @@ SUBROUTINE RADHEATN &
 !     EXTERNALS.
 !     ----------
 
-
 !     REFERENCE.
 !     ----------
 
@@ -69,90 +68,94 @@ SUBROUTINE RADHEATN &
 !     JJMorcrette 990128 sunshine duration
 !     JJMorcrette      ECMWF      990714      clear-sky heating rates
 !     JJMorcrette      ECMWF      02-09-01    UV & PAR
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHY3  , ONLY : RII0
 USE YOMCST   , ONLY : RG       ,RSIGMA   ,RCPD
 USE YOETHF   , ONLY : RVTMP2
 USE YOERDI   , ONLY : RRAE     ,RSUNDUR
 
-
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KLEV
-INTEGER_M :: KLON
-INTEGER_M :: KTDIA
-
-!     DUMMY LOGICAL SCALARS
-
-!     DUMMY REAL SCALARS
-REAL_B :: PTSPHY
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
+REAL(KIND=JPRB)                  :: PALB(KLON) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHM1(KLON,KLEV+1) 
+REAL(KIND=JPRB)                  :: PAPM1(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PCLC(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PDP(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIS(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMTED(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMU0(KLON) 
+REAL(KIND=JPRB)                  :: PQIWP(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PQLWP(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQM1(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTE(KLON,KLEV) 
+REAL(KIND=JPRB)                  :: PTM1(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTRSOL(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTRSOD(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSM1M(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSPHY 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHRSW(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHRLW(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHRSC(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHRLC(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSO(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRTH(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSOD(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRTHD(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMTEC(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTRSOC(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSOC(KLON,2) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRTHC(KLON,2) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PINCSR(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSUDU(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSDUR(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDSRP(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUVDFI(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PPARFI(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUVDF(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPARF(KLON) 
 
 !-----------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS
 !              ---------
 
-REAL_B ::&
-     &PALB(KLON) &
-  &,  PAPHM1(KLON,KLEV+1) , PAPM1(KLON,KLEV)&
-  &,  PCLC(KLON,KLEV)     , PDP(KLON,KLEV)      &
-  &,  PEMIS(KLON)&
-  &,  PEMTED (KLON,KLEV+1)&
-  &,  PEMTEC(KLON,KLEV+1) , PTRSOC(KLON,KLEV+1)&
-  &,  PMU0(KLON)&
-  &,  PTRSOL (KLON,KLEV+1), PTRSOD(KLON)&
-  &,  PQIWP(KLON,KLEV)    , PQLWP(KLON,KLEV)&
-  &,  PQM1(KLON,KLEV)&
-  &,  PTE(KLON,KLEV)&
-  &,  PTM1(KLON,KLEV)     , PTSM1M(KLON)&
-  
-  &,  PHRSW(KLON,KLEV)    , PHRLW(KLON,KLEV)&
-  &,  PHRSC(KLON,KLEV)    , PHRLC(KLON,KLEV)&
-  &,  PFRSO(KLON,KLEV+1)  , PFRTH(KLON,KLEV+1)&
-  &,  PFRSOD(KLON)        , PFRTHD(KLON)&
-
-  &,  PFRSOC(KLON,2), PFRTHC(KLON,2), PINCSR(KLON)&
-  &,  PSUDU(KLON)   , PSDUR(KLON)   , PDSRP(KLON) &
-  &,  PUVDFI(KLON),PUVDF(KLON), PPARFI(KLON),PPARF(KLON)
-
 !-----------------------------------------------------------------------
 
-!*       0.2   LOCAL ARRAYS
 !              ------------
 
-REAL_B ::&
-     &ZDTDT(KLON)&
-  &,  ZFLB(KLON) , ZFLT(KLON) , ZFSO(KLON) , ZFTE(KLON)&
-  &,  ZFSWT(KLON), ZFSWB(KLON), ZFLWT(KLON), ZFLWB(KLON)&
-  &,  ZFSWTC(KLON),ZFSWBC(KLON),ZFLWTC(KLON),ZFLWBC(KLON)&
-  &,  ZI0(KLON)  , ZTH4(KLON)
+REAL(KIND=JPRB) ::&
+ & ZDTDT(KLON)&
+ & ,  ZFLB(KLON) , ZFLT(KLON) , ZFSO(KLON) , ZFTE(KLON)&
+ & ,  ZFSWT(KLON), ZFSWB(KLON), ZFLWT(KLON), ZFLWB(KLON)&
+ & ,  ZFSWTC(KLON),ZFSWBC(KLON),ZFLWTC(KLON),ZFLWBC(KLON)&
+ & ,  ZI0(KLON)  , ZTH4(KLON)  
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ILONS, JK, JL
+INTEGER(KIND=JPIM) :: ILONS, JK, JL
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZBUD, ZCONS1, ZCONS3, ZRII0, ZTMST
-
+REAL(KIND=JPRB) :: ZBUD, ZCONS1, ZCONS3, ZRII0, ZTMST
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*    COMPUTATIONAL CONSTANTS.
 !     ------------- ----------
 
+IF (LHOOK) CALL DR_HOOK('RADHEATN',0,ZHOOK_HANDLE)
 ZTMST=PTSPHY
-ZCONS1=RRAE*(RRAE+_TWO_)
+ZCONS1=RRAE*(RRAE+2.0_JPRB)
 ZCONS3=RG/RCPD
 ILONS=KFDIA-KIDIA+1
-ZBUD = _ONE_
+ZBUD = 1.0_JPRB
 ZRII0=RII0
 
 !     ------------------------------------------------------------------
@@ -160,19 +163,16 @@ ZRII0=RII0
 !*         1.     SECURITIES.
 !                 -----------
 
-
-
 !     ------------------------------------------------------------------
 
 !*         2.     INCIDENT SOLAR RADIATION
 !                 ------------------------
 
-
 DO JL=KIDIA,KFDIA
   IF (PMU0(JL) >= 1.E-10_JPRB) THEN
     ZI0(JL)=RRAE/(SQRT(PMU0(JL)**2+ZCONS1)-PMU0(JL)) * ZRII0
   ELSE
-    ZI0(JL)=_ZERO_
+    ZI0(JL)=0.0_JPRB
   ENDIF
   PINCSR(JL)=ZI0(JL)
 ENDDO
@@ -181,17 +181,12 @@ ENDDO
 !*         3.     TEMPERATURES AT LAYERS' BOUNDARIES.
 !                 -----------------------------------
 
-
-
-
 !     ------------------------------------------------------------------
 
 !*         4.     FLUXES AND THEIR DIVERGENCES.
 !                 ------ --- ----- ------------
 
-
 !*         4.1     TOP FLUX.
-
 
 DO JL=KIDIA,KFDIA
   ZFSO(JL)=ZI0(JL)*PTRSOL(JL,1)
@@ -209,7 +204,6 @@ DO JL=KIDIA,KFDIA
   PFRTHC(JL,1)=PEMTEC(JL,1)
 ENDDO
 
-
 !*         4.2     VERTICAL LOOP, BOTTOM FLUX AND HEATING RATE.
 
 !***
@@ -222,20 +216,20 @@ DO JK=1,KLEV
     ZFLWB(JL)=ZFTE(JL)
     ZFLB(JL)=ZFSO(JL)+ZFTE(JL)
     ZDTDT(JL)=-ZCONS3*(ZFLB(JL)-ZFLT(JL))/((PAPHM1(JL,JK+1)&
-     &-PAPHM1(JL,JK))*(_ONE_+RVTMP2*PQM1(JL,JK)))
+     & -PAPHM1(JL,JK))*(1.0_JPRB+RVTMP2*PQM1(JL,JK)))  
     PTE(JL,JK)=PTE(JL,JK)+ZDTDT(JL)
     PHRSW(JL,JK)=-ZCONS3*(ZFSWB(JL)-ZFSWT(JL))/((PAPHM1(JL,JK+1)&
-     &-PAPHM1(JL,JK))*(_ONE_+RVTMP2*PQM1(JL,JK)))
+     & -PAPHM1(JL,JK))*(1.0_JPRB+RVTMP2*PQM1(JL,JK)))  
     PHRLW(JL,JK)=-ZCONS3*(ZFLWB(JL)-ZFLWT(JL))/((PAPHM1(JL,JK+1)&
-     &-PAPHM1(JL,JK))*(_ONE_+RVTMP2*PQM1(JL,JK)))
+     & -PAPHM1(JL,JK))*(1.0_JPRB+RVTMP2*PQM1(JL,JK)))  
 
 !-- clear-sky quantities           
     ZFSWBC(JL)=ZI0(JL)*PTRSOC(JL,JK+1)
     ZFLWBC(JL)=PEMTEC(JL,JK+1)
     PHRSC(JL,JK)=-ZCONS3*(ZFSWBC(JL)-ZFSWTC(JL))&
-&      /((PAPHM1(JL,JK+1)-PAPHM1(JL,JK))*(_ONE_+RVTMP2*PQM1(JL,JK)))
+     & /((PAPHM1(JL,JK+1)-PAPHM1(JL,JK))*(1.0_JPRB+RVTMP2*PQM1(JL,JK)))  
     PHRLC(JL,JK)=-ZCONS3*(ZFLWBC(JL)-ZFLWTC(JL))&
-&      /((PAPHM1(JL,JK+1)-PAPHM1(JL,JK))*(_ONE_+RVTMP2*PQM1(JL,JK)))
+     & /((PAPHM1(JL,JK+1)-PAPHM1(JL,JK))*(1.0_JPRB+RVTMP2*PQM1(JL,JK)))  
   ENDDO
 
 !*         4.4     FLUX SWAP, END OF THE LOOP AND SURFACE SOLAR FLUX.
@@ -259,9 +253,7 @@ DO JL=KIDIA,KFDIA
   PFRTHC(JL,2)=PEMTEC(JL,KLEV+1)
 ENDDO
 
-
 !*         4.5     SOLAR AND TERRESTRIAL DOWNWARD FLUXES AT SURFACE
-
 
 DO JL=KIDIA,KFDIA
   PFRSOD(JL)=ZI0(JL)*PTRSOD(JL)
@@ -270,9 +262,9 @@ DO JL=KIDIA,KFDIA
 
   PDSRP(JL)=ZI0(JL)*PSUDU(JL)
   IF (PDSRP(JL) >= RSUNDUR) THEN
-    PSDUR(JL)=_ONE_
+    PSDUR(JL)=1.0_JPRB
   ELSE
-    PSDUR(JL)=_ZERO_
+    PSDUR(JL)=0.0_JPRB
   ENDIF
 
   ZTH4(JL)=RSIGMA*PTSM1M(JL)**4
@@ -281,5 +273,5 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('RADHEATN',1,ZHOOK_HANDLE)
 END SUBROUTINE RADHEATN

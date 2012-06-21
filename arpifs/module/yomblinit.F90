@@ -1,18 +1,15 @@
 MODULE YOMBLINIT
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
 SAVE
 
-
 !*     YOMBLINIT - BLACKLIST INITIALIZATION
 !                        SETUP IN SUBROUTINE*BLINIT
 
 !        HEIKKI JARVINEN   ECMWF     15/3/95
-
 
 !     NAME      TYPE                  MEANING
 !     ----      ----                  -------
@@ -22,11 +19,10 @@ SAVE
 !     NBDATA       I    TOTAL NO. INTERFACE VARIABLES 
 !     NFEEDBACK    I    LENGTH OF THE BLACKLIST FEEDBACK VECTOR
 
-
-INTEGER_M :: NBHEAD
-INTEGER_M :: NBBODY
-INTEGER_M :: NBDATA
-INTEGER_M :: NFEEDBACK
+INTEGER(KIND=JPIM) :: NBHEAD
+INTEGER(KIND=JPIM) :: NBBODY
+INTEGER(KIND=JPIM) :: NBDATA
+INTEGER(KIND=JPIM) :: NFEEDBACK
 
 !-----------------------------------------------------------------------
 

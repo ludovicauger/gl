@@ -1,69 +1,12 @@
 SUBROUTINE SUSPECG1(PSPVOR,PSPDIV,PSPT,PSPGFL,&
- &PSPSP,PSPOR,LDINOR,LDSPOR)
-
-
-#include "tsmbkind.h"
-
-USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX    ,&
-           &NSPEC2   ,NUMP     ,NFLSUR
-USE YOMGEM   , ONLY : NGPTOT
-USE YOMLAP   , ONLY : NASM0    ,MYMS
-USE YOMCST   , ONLY : ROMEGA   ,RA
-USE YOMSTA   , ONLY : STTEM
-USE YOMMP    , ONLY : MYLEVS   ,NPSP
-USE YOM_YGFL, ONLY : YQ
-#ifdef DOC
-
-!**** *SUSPECG1*  - Initialize the spectral fields using artificial data
-
-!     Purpose.
-!     --------
-!           Initialize the spectral fields of the model
-
-!**   Interface.
-!     ----------
-!        *CALL* *SUSPECG1(.....)*
-
-!        Explicit arguments :
-!        --------------------
-!               PSPVOR etc. - spectral fields
-!               LDINOR - switch for initializing the orography
-!               LDSPOR - switch indicating whether spectral orography
-!                        field has been read
-
-!     Method.
-!     -------
-!        See documentation
-
-!     Reference.
-!     ----------
-!        ECMWF Research Department documentation of the IFS
-
-
-!     Author.
-!     -------
-!        George Mozdzynski *ECMWF*
-
-!     Modifications.
-!     --------------
-!        Original : 97-09-18 from SUINIF (CY12R1 MPP version)
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!          - removal of argument .FALSE. in 'CALL SPEREE'.
-!        Modified 00-02-23 by M. SZCZECH: added initialization of ozone. 
-!        R. El Khatib : 01-08-07 Pruning options
-!     ------------------------------------------------------------------
-#endif
-
-IMPLICIT NONE
-
-! * INPUT:
-LOGICAL,   INTENT(IN)  :: LDINOR
-
-! * OUTPUT:
-LOGICAL,   INTENT(OUT) :: LDSPOR
-REAL_B,    INTENT(OUT) :: PSPVOR(:,:),PSPDIV(:,:)
-REAL_B,    INTENT(OUT) :: PSPT  (:,:),PSPGFL(:,:,:)
-REAL_B,    INTENT(OUT) :: PSPSP (:),PSPOR(:)
-
-
+  & PSPSP,PSPOR,LDINOR,LDSPOR)  
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPVOR(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPDIV(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPT(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPGFL(:,:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPSP(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPOR(:) 
+LOGICAL           ,INTENT(IN)    :: LDINOR 
+LOGICAL           ,INTENT(OUT)   :: LDSPOR 
 END SUBROUTINE SUSPECG1

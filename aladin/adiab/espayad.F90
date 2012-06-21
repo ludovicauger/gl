@@ -4,7 +4,6 @@ SUBROUTINE ESPAYAD(CDCONF)
 !     Purpose :  It computes the sensitivity to the corrective Y term
 !                from the sensitivity to the original R.H.S.
 
-
 !** Interface :
 !   ----------
 !              *CALL* *ESPAYAD(CDCONF)
@@ -29,48 +28,51 @@ SUBROUTINE ESPAYAD(CDCONF)
 !     -------------
 !        Original : 99-12-21
 !        C. Fischer 00-04-10 change CDCONF='Y' to 'S' + ncurrent_iter
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        R.ZAABOUL     08-Dec-2003 Spectral fields not coded
 !----------------------------------------------------------------------
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLSUR   ,NS2D     ,NS3D     ,NSPEC2   ,&
-                    & NUMP     ,NFLEVL
+ & NUMP     ,NFLEVL  
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPT      ,SPSPD   ,&
-                      &SPSP     ,SPEVELT1 ,SPA1
+ & SPSP     ,SPEVELT1 ,SPA1  
 USE YEMSPBC  , ONLY : SPA3BC   ,SPA2BC   ,SPA1BC   ,SPEVELT0,SPEVELT9
 USE YOMDYN   , ONLY : SITR     ,TDT      ,BETADT   ,SITLAF  ,&
-                      &SIRPRN   ,SITRUB   ,SIPRUB   ,NRUBC  ,&
-                      &NSITER   ,NCURRENT_ITER
+ & SIRPRN   ,SITRUB   ,SIPRUB   ,NRUBC  ,&
+ & NSITER   ,NCURRENT_ITER  
 USE YOMCST   , ONLY : RD       ,RCPD     ,RCVD     ,RKAPPA
 USE YOMCT0   , ONLY : LNHDYN
 USE YOMCT3   , ONLY : NSTEP
 USE YEMDYN   , ONLY : XKCOEF
-USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMLAP   , ONLY : MYMS
 USE YEMLAP   , ONLY : NCPLM    ,NPME
 
 IMPLICIT NONE
 
-CHARACTER*1 CDCONF
-!* local arrays
-REAL_B :: ZYITER (NFLSUR,NSPEC2)
-REAL_B :: ZGPT   (       NSPEC2)
-REAL_B :: ZEVITER(       NSPEC2)
-REAL_B :: ZSPGPT3(NSPEC2)
+CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
+REAL(KIND=JPRB) :: ZYITER (NFLSUR,NSPEC2)
+REAL(KIND=JPRB) :: ZGPT   (       NSPEC2)
+REAL(KIND=JPRB) :: ZEVITER(       NSPEC2)
+REAL(KIND=JPRB) :: ZSPGPT3(NSPEC2)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IDUM, IM, IN, ISPFIELDS, JA, JB, JLEV, JMLOC, JN, JSE, KTIMLEV
+INTEGER(KIND=JPIM) :: IDUM, IM, IN, ISPFIELDS, JA, JB, JLEV, JMLOC, JN, JSE, I_KTIMLEV
 
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLGP
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZBDT
+REAL(KIND=JPRB) :: ZBDT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+! #include "esc2rad.intfb.h" ! removed since esc2rad is not used yet !
+#include "abor1.intfb.h"
 
 !----------------------------------------------------------------------
-ZYITER=_ZERO_
-ZGPT=_ZERO_
-ZEVITER=_ZERO_
-ZSPGPT3=_ZERO_
+IF (LHOOK) CALL DR_HOOK('ESPAYAD',0,ZHOOK_HANDLE)
+ZYITER=0.0_JPRB
+ZGPT=0.0_JPRB
+ZEVITER=0.0_JPRB
+ZSPGPT3=0.0_JPRB
 
 IF (CDCONF == 'A' .OR. CDCONF == 'I' .OR. CDCONF == 'S') THEN
 !*   6. Adjoint of deallocations (=allocations !?)
@@ -78,11 +80,11 @@ IF (CDCONF == 'A' .OR. CDCONF == 'I' .OR. CDCONF == 'S') THEN
 
   IF (NCURRENT_ITER == NSITER) THEN
     ALLOCATE(SPA3BC(NFLSUR,NSPEC2,NS3D))
-    SPA3BC = _ZERO_
+    SPA3BC = 0.0_JPRB
     ALLOCATE(SPA2BC(NSPEC2,NS2D))
-    SPA2BC = _ZERO_
+    SPA2BC = 0.0_JPRB
     ALLOCATE(SPA1BC(NFLSUR,2))
-    SPA1BC = _ZERO_
+    SPA1BC = 0.0_JPRB
   ENDIF
 !*    5. Make corrections for NH case.
 !    ----------------------
@@ -107,23 +109,23 @@ IF (CDCONF == 'A' .OR. CDCONF == 'I' .OR. CDCONF == 'S') THEN
       ENDDO
     ENDDO
 
-    ZBDT=_HALF_*TDT*BETADT
+    ZBDT=0.5_JPRB*TDT*BETADT
     JA=1
     IF (NSTEP==0) THEN
       SPEVELT1=SPEVELT1+SPEVELT0
-      SPEVELT0=_ZERO_
+      SPEVELT0=0.0_JPRB
       SPEVELT1=SPEVELT1+SPEVELT9
-      SPEVELT9=_ZERO_
+      SPEVELT9=0.0_JPRB
       DO JMLOC=1,NUMP
         IM=MYMS(JMLOC)
         DO JN=0,NCPLM(IM)-1
           IN=NPME(IM)+JN
           DO JB=0,3
-            ZEVITER (ja+jb)=_ZERO_
-            ZGPT(JA+JB)=ZGPT(JA+JB)+SIGN(_ONE_,TDT)*SPEVELT1(JA+JB)*XKCOEF(IN)
+            ZEVITER (ja+jb)=0.0_JPRB
+            ZGPT(JA+JB)=ZGPT(JA+JB)+SIGN(1.0_JPRB,TDT)*SPEVELT1(JA+JB)*XKCOEF(IN)
             ZSPGPT3(JA+JB)=ZSPGPT3(JA+JB)-&
-             &SIGN(_ONE_,TDT)*SPEVELT1(JA+JB)*XKCOEF(IN)
-            SPEVELT1(JA+JB)=_ZERO_
+             & SIGN(1.0_JPRB,TDT)*SPEVELT1(JA+JB)*XKCOEF(IN)  
+            SPEVELT1(JA+JB)=0.0_JPRB
           ENDDO
           JA=JA+4
         ENDDO
@@ -135,51 +137,52 @@ IF (CDCONF == 'A' .OR. CDCONF == 'I' .OR. CDCONF == 'S') THEN
           IN=NPME(IM)+JN
           DO JB=0,3
             SPEVELT1(JA+JB)=SPEVELT1(JA+JB)+ZBDT*ZEVITER (JA+JB)
-            SPEVELT0(JA+JB)=SPEVELT0(JA+JB)-_TWO_*ZBDT*ZEVITER (JA+JB)
+            SPEVELT0(JA+JB)=SPEVELT0(JA+JB)-2.0_JPRB*ZBDT*ZEVITER (JA+JB)
             SPEVELT9(JA+JB)=SPEVELT9(JA+JB)+ZBDT*ZEVITER (JA+JB)
-            ZEVITER (JA+JB)=_ZERO_
-            ZGPT(JA+JB)=ZGPT(JA+JB)+SIGN(_ONE_,TDT)*SPEVELT1(JA+JB)*XKCOEF(IN)
+            ZEVITER (JA+JB)=0.0_JPRB
+            ZGPT(JA+JB)=ZGPT(JA+JB)+SIGN(1.0_JPRB,TDT)*SPEVELT1(JA+JB)*XKCOEF(IN)
             ZSPGPT3(JA+JB)=ZSPGPT3(JA+JB)-&
-             &SIGN(_ONE_,TDT)*SPEVELT1(JA+JB)*XKCOEF(IN)
-            SPEVELT1(JA+JB)=_ZERO_
+             & SIGN(1.0_JPRB,TDT)*SPEVELT1(JA+JB)*XKCOEF(IN)  
+            SPEVELT1(JA+JB)=0.0_JPRB
           ENDDO
           JA=JA+4
         ENDDO
       ENDDO
       SPEVELT1=SPEVELT1+SPEVELT0
-      SPEVELT0=_ZERO_
+      SPEVELT0=0.0_JPRB
       SPEVELT0=SPEVELT0+SPEVELT9
-      SPEVELT9=_ZERO_
+      SPEVELT9=0.0_JPRB
     ENDIF
     IF (NRUBC == 1) THEN
-      ZSPGPT3(:)=_ZERO_
+      ZSPGPT3(:)=0.0_JPRB
     ELSE
       LLGP=.FALSE.
-      KTIMLEV=1
+      I_KTIMLEV=1
       ISPFIELDS=1
-      CALL ESC2RAD(KTIMLEV,LLGP,IDUM,ISPFIELDS,ZSPGPT3,NSPEC2)
+!      CALL ESC2RAD(I_KTIMLEV,LLGP,IDUM,ISPFIELDS,ZSPGPT3,NSPEC2)
+       CALL ABOR1('ESPAYAD : SPECTRAL FIELDS NOT CODED')
     ENDIF
   ENDIF
 !----------------------------------------------------------------------
 !*    2. Retrieve original R.H.S.
 !    -----------------------------
   SPA3BC(:,:,:) = SPA3BC(:,:,:) + SPA3(:,:,:)
-  SPA3(:,:,:) = _ZERO_
+  SPA3(:,:,:) = 0.0_JPRB
 
   SPA2BC(:,:) = SPA2BC(:,:) + SPA2(:,:)
-  SPA2(:,:) = _ZERO_
+  SPA2(:,:) = 0.0_JPRB
 
   SPA1BC(:,:) = SPA1BC(:,:) + SPA1(:,:)
-  SPA1(:,:) = _ZERO_
+  SPA1(:,:) = 0.0_JPRB
 !*    1. Copy "Y" to local array
 !    -----------------------------------
   IF (LNHDYN) THEN
     SPSPD(:,:) = SPSPD(:,:) + ZYITER (:,:)
-    ZYITER (:,:) = _ZERO_
+    ZYITER (:,:) = 0.0_JPRB
   ELSEIF (NRUBC > 0) THEN
     SPSP(:) = SPSP(:) + ZGPT (:)
-    ZGPT (:) = _ZERO_
+    ZGPT (:) = 0.0_JPRB
   ENDIF
 ENDIF
-RETURN
+IF (LHOOK) CALL DR_HOOK('ESPAYAD',1,ZHOOK_HANDLE)
 END SUBROUTINE ESPAYAD

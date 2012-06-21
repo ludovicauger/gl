@@ -7,19 +7,19 @@ SUBROUTINE read_cma(&
     &CMA_DDRS, CMA_INPUT_ARRAY, CMA_INPUT_PTR,&
     &global_nobs, k_obs)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in)  ::&
+INTEGER(KIND=JPIM), intent(in)  ::&
     &log_io,&
     &ddrlength,&
     &cmalength, cmanobs
 logical, intent(in)  :: &
     &LD_INPUT_PTR, LD_PER_PROC, LD_PRINT_REFTIMES
-INTEGER_M, intent(in)  :: first_file, last_file
-REAL_B, intent(out)    :: CMA_DDRS(:, 0:)
-REAL_B, intent(out)    :: CMA_INPUT_ARRAY(:)
-INTEGER_M, intent(out) :: CMA_INPUT_PTR(cmanobs)
-INTEGER_M, intent(out) :: global_nobs, k_obs
+INTEGER(KIND=JPIM), intent(in)  :: first_file, last_file
+REAL(KIND=JPRB), intent(out)    :: CMA_DDRS(:, 0:)
+REAL(KIND=JPRB), intent(out)    :: CMA_INPUT_ARRAY(:)
+INTEGER(KIND=JPIM), intent(out) :: CMA_INPUT_PTR(cmanobs)
+INTEGER(KIND=JPIM), intent(out) :: global_nobs, k_obs
 END SUBROUTINE read_cma

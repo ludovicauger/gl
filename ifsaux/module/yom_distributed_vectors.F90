@@ -74,7 +74,7 @@ MODULE yom_distributed_vectors
 
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE MPL_MODULE
 
@@ -87,15 +87,15 @@ PUBLIC  distributed_vector, allocate_vector, deallocate_vector,&
         &dvsection,&
         &SUM,MAXVAL,SQRT,setup_distvec,scatter_vector,gather_vector
 
-INTEGER_M :: ndv_chunk_size
-INTEGER_M :: nproc,myproc,mintet,mrealt,MT_distributed_vector
-INTEGER_M ,ALLOCATABLE :: nprcids(:)
-INTEGER_M,PARAMETER :: JPSETUP=77777
+INTEGER(KIND=JPIM) :: ndv_chunk_size
+INTEGER(KIND=JPIM) :: nproc,myproc,mintet,mrealt,MT_distributed_vector
+INTEGER(KIND=JPIM) ,ALLOCATABLE :: nprcids(:)
+INTEGER(KIND=JPIM),PARAMETER :: JPSETUP=77777
 
 TYPE distributed_vector
-REAL_B, POINTER :: local(:)
-INTEGER_M       :: global_length,local_start,local_end,nchnks
-INTEGER_M       :: msetup
+REAL(KIND=JPRB), POINTER :: local(:)
+INTEGER(KIND=JPIM)       :: global_length,local_start,local_end,nchnks
+INTEGER(KIND=JPIM)       :: msetup
 END TYPE distributed_vector
 
 INTERFACE ASSIGNMENT (=)
@@ -157,8 +157,8 @@ END INTERFACE
 CONTAINS
 SUBROUTINE setup_distvec(kproc,kyproc,kintet,krealt,ktag,&
    &kdv_chunk_size,kprcids)
-INTEGER_M :: kproc,kyproc,kintet,krealt,ktag,kdv_chunk_size
-INTEGER_M :: kprcids(kproc)
+INTEGER(KIND=JPIM) :: kproc,kyproc,kintet,krealt,ktag,kdv_chunk_size
+INTEGER(KIND=JPIM) :: kprcids(kproc)
 ALLOCATE(nprcids(kproc))
 nproc=kproc
 myproc=kyproc
@@ -170,14 +170,14 @@ nprcids(:)=kprcids(:)
 
 end SUBROUTINE setup_distvec
 
-INTEGER_M FUNCTION nchunks (klen)
-INTEGER_M, INTENT(IN) :: klen
+INTEGER(KIND=JPIM) FUNCTION nchunks (klen)
+INTEGER(KIND=JPIM), INTENT(IN) :: klen
 nchunks = (klen+ndv_chunk_size-1)/ndv_chunk_size
 
 END FUNCTION nchunks
 
-INTEGER_M FUNCTION jend (kproc,klen)
-INTEGER_M, INTENT(IN) :: kproc,klen
+INTEGER(KIND=JPIM) FUNCTION jend (kproc,klen)
+INTEGER(KIND=JPIM), INTENT(IN) :: kproc,klen
 jend = MIN(  ndv_chunk_size &
                 &*NINT( REAL(kproc)&
                       &*(REAL(nchunks(klen))/REAL(NPROC)))&
@@ -185,8 +185,8 @@ jend = MIN(  ndv_chunk_size &
 
 END FUNCTION jend
 
-INTEGER_M FUNCTION jstart (kproc,klen)
-INTEGER_M, INTENT(IN) :: kproc,klen
+INTEGER(KIND=JPIM) FUNCTION jstart (kproc,klen)
+INTEGER(KIND=JPIM), INTENT(IN) :: kproc,klen
 jstart = 1+jend(kproc-1,klen)
 
 END FUNCTION jstart
@@ -196,7 +196,7 @@ SUBROUTINE allocate_vector (handle,klen)
 !         allocate storage for the distributed vector
 
 TYPE (distributed_vector), INTENT(OUT) :: handle
-INTEGER_M, INTENT(IN)  :: klen
+INTEGER(KIND=JPIM), INTENT(IN)  :: klen
 
 IF(nchunks(klen) < nproc) CALL ABOR1&
  & ('ALLOCATE_VECTOR : NCHUNKS<NPROC, REDUCE CHUNK SIZE!')
@@ -225,7 +225,7 @@ SUBROUTINE assign_ar_dv (handle,pvec)
 
 !         copy array to the distributed_vector
 
-REAL_B,                      INTENT(IN)    :: pvec(:)
+REAL(KIND=JPRB),                      INTENT(IN)    :: pvec(:)
 TYPE (distributed_vector), INTENT(INOUT) :: handle
 
 if (handle%msetup /= jpsetup)&
@@ -245,9 +245,9 @@ FUNCTION multiply_ar_dv (pvec,handle)
 
 !         multiply array and distributed_vector
 
-REAL_B,                      INTENT(IN) :: pvec(:)
+REAL(KIND=JPRB),                      INTENT(IN) :: pvec(:)
 TYPE (distributed_vector), INTENT(IN) :: handle
-REAL_B, DIMENSION(handle%local_start:handle%local_end) ::multiply_ar_dv
+REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::multiply_ar_dv
 
 if (handle%msetup /= jpsetup)&
      &call ABOR1 ('error: multiply unallocated distributed_vector')
@@ -267,9 +267,9 @@ FUNCTION divide_ar_dv (pvec,handle)
 
 !         divide array and distributed_vector
 
-REAL_B,                      INTENT(IN) :: pvec(:)
+REAL(KIND=JPRB),                      INTENT(IN) :: pvec(:)
 TYPE (distributed_vector), INTENT(IN) :: handle
-REAL_B, DIMENSION(handle%local_start:handle%local_end) ::divide_ar_dv
+REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::divide_ar_dv
 
 if (handle%msetup /= jpsetup)&
      &call ABOR1 ('error: divide unallocated distributed_vector')
@@ -288,9 +288,9 @@ FUNCTION power_ar_dv (pvec,handle)
 
 !         power array and distributed_vector
 
-REAL_B,                      INTENT(IN) :: pvec(:)
+REAL(KIND=JPRB),                      INTENT(IN) :: pvec(:)
 TYPE (distributed_vector), INTENT(IN) :: handle
-REAL_B, DIMENSION(handle%local_start:handle%local_end) ::power_ar_dv
+REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::power_ar_dv
 
 if (handle%msetup /= jpsetup)&
      &call ABOR1 ('error: power unallocated distributed_vector')
@@ -309,9 +309,9 @@ FUNCTION add_ar_dv (pvec,handle)
 
 !         add array and distributed_vector
 
-REAL_B,                      INTENT(IN) :: pvec(:)
+REAL(KIND=JPRB),                      INTENT(IN) :: pvec(:)
 TYPE (distributed_vector), INTENT(IN) :: handle
-REAL_B, DIMENSION(handle%local_start:handle%local_end) ::add_ar_dv
+REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::add_ar_dv
 
 if (handle%msetup /= jpsetup)&
      &call ABOR1 ('error: add unallocated distributed_vector')
@@ -330,9 +330,9 @@ FUNCTION subtract_ar_dv (pvec,handle)
 
 !         subtract array and distributed_vector
 
-REAL_B,                      INTENT(IN) :: pvec(:)
+REAL(KIND=JPRB),                      INTENT(IN) :: pvec(:)
 TYPE (distributed_vector), INTENT(IN) :: handle
-REAL_B, DIMENSION(handle%local_start:handle%local_end) ::subtract_ar_dv
+REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::subtract_ar_dv
 
 if (handle%msetup /= jpsetup)&
      &call ABOR1 ('error: subtract unallocated distributed_vector')
@@ -353,7 +353,7 @@ FUNCTION negate_dv (handle)
 !         negate a distributed_vector
 
 TYPE (distributed_vector), INTENT(IN) :: handle
-REAL_B, DIMENSION(handle%local_start:handle%local_end) ::negate_dv
+REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::negate_dv
 
 if (handle%msetup /= jpsetup)&
      &call ABOR1 ('error: negate unallocated distributed_vector')
@@ -389,7 +389,7 @@ FUNCTION multiply_dv_dv (handle1,handle2)
 
 TYPE (distributed_vector), INTENT(IN) :: handle2
 TYPE (distributed_vector), INTENT(IN) :: handle1
-REAL_B, DIMENSION(handle1%local_start:handle1%local_end) ::multiply_dv_dv
+REAL(KIND=JPRB), DIMENSION(handle1%local_start:handle1%local_end) ::multiply_dv_dv
 
 if (handle1%msetup /= jpsetup .or. handle2%msetup /= jpsetup     )&
      &call ABOR1 ('error: multiply unallocated distributed_vector')
@@ -408,7 +408,7 @@ FUNCTION divide_dv_dv (handle1,handle2)
 
 TYPE (distributed_vector), INTENT(IN) :: handle2
 TYPE (distributed_vector), INTENT(IN) :: handle1
-REAL_B, DIMENSION(handle1%local_start:handle1%local_end) ::divide_dv_dv
+REAL(KIND=JPRB), DIMENSION(handle1%local_start:handle1%local_end) ::divide_dv_dv
 
 if (handle1%msetup /= jpsetup .or. handle2%msetup /= jpsetup  )&
      &call ABOR1 ('error: divide unallocated distributed_vector')
@@ -427,7 +427,7 @@ FUNCTION power_dv_dv (handle1,handle2)
 
 TYPE (distributed_vector), INTENT(IN) :: handle2
 TYPE (distributed_vector), INTENT(IN) :: handle1
-REAL_B, DIMENSION(handle1%local_start:handle1%local_end) ::power_dv_dv
+REAL(KIND=JPRB), DIMENSION(handle1%local_start:handle1%local_end) ::power_dv_dv
 
 if (handle1%msetup /= jpsetup .or. handle2%msetup /= jpsetup     )&
      &call ABOR1 ('error: power unallocated distributed_vector')
@@ -446,7 +446,7 @@ FUNCTION add_dv_dv (handle1,handle2)
 
 TYPE (distributed_vector), INTENT(IN) :: handle2
 TYPE (distributed_vector), INTENT(IN) :: handle1
-REAL_B, DIMENSION(handle1%local_start:handle1%local_end) ::add_dv_dv
+REAL(KIND=JPRB), DIMENSION(handle1%local_start:handle1%local_end) ::add_dv_dv
 
 if (handle1%msetup /= jpsetup .or. handle2%msetup /= jpsetup   )&
      &call ABOR1 ('error: add unallocated distributed_vector')
@@ -465,7 +465,7 @@ FUNCTION subtract_dv_dv (handle1,handle2)
 
 TYPE (distributed_vector), INTENT(IN) :: handle2
 TYPE (distributed_vector), INTENT(IN) :: handle1
-REAL_B, DIMENSION(handle1%local_start:handle1%local_end) ::subtract_dv_dv
+REAL(KIND=JPRB), DIMENSION(handle1%local_start:handle1%local_end) ::subtract_dv_dv
 
 if (handle1%msetup /= jpsetup .or. handle2%msetup /= jpsetup    )&
      &call ABOR1 ('error: subtract unallocated distributed_vector')
@@ -482,7 +482,7 @@ SUBROUTINE assign_scalar_dv (handle,scalar)
 
 !         copy scalar to distributed_vector
 
-REAL_B,                      INTENT(IN)    :: scalar
+REAL(KIND=JPRB),                      INTENT(IN)    :: scalar
 TYPE (distributed_vector), INTENT(INOUT) :: handle
 
 if (handle%msetup /= jpsetup)&
@@ -496,9 +496,9 @@ FUNCTION multiply_dv_scalar (handle,scalar)
 
 !         multiply scalar and distributed_vector
 
-REAL_B,                      INTENT(IN) :: scalar
+REAL(KIND=JPRB),                      INTENT(IN) :: scalar
 TYPE (distributed_vector), INTENT(IN) :: handle
-REAL_B, DIMENSION(handle%local_start:handle%local_end) ::&
+REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::&
       &multiply_dv_scalar
 
 if (handle%msetup /= jpsetup)&
@@ -512,9 +512,9 @@ FUNCTION divide_dv_scalar (handle,scalar)
 
 !         divide scalar and distributed_vector
 
-REAL_B,                      INTENT(IN) :: scalar
+REAL(KIND=JPRB),                      INTENT(IN) :: scalar
 TYPE (distributed_vector), INTENT(IN) :: handle
-REAL_B, DIMENSION(handle%local_start:handle%local_end) ::divide_dv_scalar
+REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::divide_dv_scalar
 
 if (handle%msetup /= jpsetup)&
      &call ABOR1 ('error: divide unallocated distributed_vector')
@@ -527,9 +527,9 @@ FUNCTION power_dv_scalar (handle,scalar)
 
 !         power scalar and distributed_vector
 
-REAL_B,                      INTENT(IN) :: scalar
+REAL(KIND=JPRB),                      INTENT(IN) :: scalar
 TYPE (distributed_vector), INTENT(IN) :: handle
-REAL_B, DIMENSION(handle%local_start:handle%local_end) ::power_dv_scalar
+REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::power_dv_scalar
 
 if (handle%msetup /= jpsetup)&
      &call ABOR1 ('error: power unallocated distributed_vector')
@@ -542,9 +542,9 @@ FUNCTION add_dv_scalar (handle,scalar)
 
 !         add scalar and distributed_vector
 
-REAL_B,                      INTENT(IN) :: scalar
+REAL(KIND=JPRB),                      INTENT(IN) :: scalar
 TYPE (distributed_vector), INTENT(IN) :: handle
-REAL_B, DIMENSION(handle%local_start:handle%local_end) ::add_dv_scalar
+REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::add_dv_scalar
 
 if (handle%msetup /= jpsetup)&
      &call ABOR1 ('error: add unallocated distributed_vector')
@@ -557,9 +557,9 @@ FUNCTION subtract_dv_scalar (handle,scalar)
 
 !         subtract scalar and distributed_vector
 
-REAL_B,                      INTENT(IN) :: scalar
+REAL(KIND=JPRB),                      INTENT(IN) :: scalar
 TYPE (distributed_vector), INTENT(IN) :: handle
-REAL_B, DIMENSION(handle%local_start:handle%local_end) ::&
+REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::&
       &subtract_dv_scalar
 
 if (handle%msetup /= jpsetup)&
@@ -573,9 +573,9 @@ FUNCTION multiply_scalar_dv (scalar,handle)
 
 !         multiply scalar and distributed_vector
 
-REAL_B,                      INTENT(IN) :: scalar
+REAL(KIND=JPRB),                      INTENT(IN) :: scalar
 TYPE (distributed_vector), INTENT(IN) :: handle
-REAL_B, DIMENSION(handle%local_start:handle%local_end) ::&
+REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::&
       &multiply_scalar_dv
 
 if (handle%msetup /= jpsetup)&
@@ -589,9 +589,9 @@ FUNCTION divide_scalar_dv (scalar,handle)
 
 !         divide scalar and distributed_vector
 
-REAL_B,                      INTENT(IN) :: scalar
+REAL(KIND=JPRB),                      INTENT(IN) :: scalar
 TYPE (distributed_vector), INTENT(IN) :: handle
-REAL_B, DIMENSION(handle%local_start:handle%local_end) ::divide_scalar_dv
+REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::divide_scalar_dv
 
 if (handle%msetup /= jpsetup)&
      &call ABOR1 ('error: divide unallocated distributed_vector')
@@ -604,9 +604,9 @@ FUNCTION power_scalar_dv (scalar,handle)
 
 !         power scalar and distributed_vector
 
-REAL_B,                      INTENT(IN) :: scalar
+REAL(KIND=JPRB),                      INTENT(IN) :: scalar
 TYPE (distributed_vector), INTENT(IN) :: handle
-REAL_B, DIMENSION(handle%local_start:handle%local_end) ::power_scalar_dv
+REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::power_scalar_dv
 
 if (handle%msetup /= jpsetup)&
      &call ABOR1 ('error: power unallocated distributed_vector')
@@ -619,9 +619,9 @@ FUNCTION add_scalar_dv (scalar,handle)
 
 !         add scalar and distributed_vector
 
-REAL_B,                      INTENT(IN) :: scalar
+REAL(KIND=JPRB),                      INTENT(IN) :: scalar
 TYPE (distributed_vector), INTENT(IN) :: handle
-REAL_B, DIMENSION(handle%local_start:handle%local_end) ::add_scalar_dv
+REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::add_scalar_dv
 
 if (handle%msetup /= jpsetup)&
      &call ABOR1 ('error: add unallocated distributed_vector')
@@ -634,9 +634,9 @@ FUNCTION subtract_scalar_dv (scalar,handle)
 
 !         subtract scalar and distributed_vector
 
-REAL_B,                      INTENT(IN) :: scalar
+REAL(KIND=JPRB),                      INTENT(IN) :: scalar
 TYPE (distributed_vector), INTENT(IN) :: handle
-REAL_B, DIMENSION(handle%local_start:handle%local_end) ::&
+REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::&
       &subtract_scalar_dv
 
 if (handle%msetup /= jpsetup)&
@@ -648,7 +648,7 @@ END FUNCTION subtract_scalar_dv
 
 SUBROUTINE assign_dv_ar (pvec,handle)
 TYPE (distributed_vector), INTENT(IN)    :: handle
-REAL_B,                      INTENT(OUT)   :: pvec(:)
+REAL(KIND=JPRB),                      INTENT(OUT)   :: pvec(:)
 
 !         copy a distributed_vector to array
 
@@ -669,12 +669,12 @@ FUNCTION dvsection (handle,kstart,kend)
 
 !         copy a section of a distributed_vector to array
 
-INTEGER_M,                 INTENT(IN)    :: kstart,kend
+INTEGER(KIND=JPIM),                 INTENT(IN)    :: kstart,kend
 TYPE (distributed_vector), INTENT(IN)    :: handle
-REAL_B, DIMENSION(kstart:kend)           :: dvsection
+REAL(KIND=JPRB), DIMENSION(kstart:kend)           :: dvsection
 
-INTEGER_M :: irecv_counts(nproc)
-INTEGER_M :: istart,iend,jroc
+INTEGER(KIND=JPIM) :: irecv_counts(nproc)
+INTEGER(KIND=JPIM) :: istart,iend,jroc
 
 if (handle%msetup /= jpsetup)&
      &call ABOR1('error: copy from unallocated distributed_vector')
@@ -704,8 +704,8 @@ FUNCTION multiply_dv_ar (handle,pvec)
 !         multiply distributed_vector and array
 
 TYPE (distributed_vector), INTENT(IN) :: handle
-REAL_B,                      INTENT(IN) :: pvec(:)
-REAL_B, DIMENSION(handle%local_start:handle%local_end) ::multiply_dv_ar
+REAL(KIND=JPRB),                      INTENT(IN) :: pvec(:)
+REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::multiply_dv_ar
 
 if (handle%msetup /= jpsetup)&
      &call ABOR1 ('error: multiply unallocated distributed_vector')
@@ -726,8 +726,8 @@ FUNCTION divide_dv_ar (handle,pvec)
 !         divide distributed_vector and array
 
 TYPE (distributed_vector), INTENT(IN) :: handle
-REAL_B,                      INTENT(IN) :: pvec(:)
-REAL_B, DIMENSION(handle%local_start:handle%local_end) ::divide_dv_ar
+REAL(KIND=JPRB),                      INTENT(IN) :: pvec(:)
+REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::divide_dv_ar
 
 if (handle%msetup /= jpsetup)&
      &call ABOR1 ('error: divide unallocated distributed_vector')
@@ -747,8 +747,8 @@ FUNCTION power_dv_ar (handle,pvec)
 !         power distributed_vector and array
 
 TYPE (distributed_vector), INTENT(IN) :: handle
-REAL_B,                      INTENT(IN) :: pvec(:)
-REAL_B, DIMENSION(handle%local_start:handle%local_end) ::power_dv_ar
+REAL(KIND=JPRB),                      INTENT(IN) :: pvec(:)
+REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::power_dv_ar
 
 if (handle%msetup /= jpsetup)&
      &call ABOR1 ('error: power unallocated distributed_vector')
@@ -768,8 +768,8 @@ FUNCTION add_dv_ar (handle,pvec)
 !         add distributed_vector and array
 
 TYPE (distributed_vector), INTENT(IN) :: handle
-REAL_B,                      INTENT(IN) :: pvec(:)
-REAL_B, DIMENSION(handle%local_start:handle%local_end) ::add_dv_ar
+REAL(KIND=JPRB),                      INTENT(IN) :: pvec(:)
+REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::add_dv_ar
 
 if (handle%msetup /= jpsetup)&
      &call ABOR1 ('error: add unallocated distributed_vector')
@@ -789,8 +789,8 @@ FUNCTION subtract_dv_ar (handle,pvec)
 !         subtract distributed_vector and array
 
 TYPE (distributed_vector), INTENT(IN) :: handle
-REAL_B,                      INTENT(IN) :: pvec(:)
-REAL_B, DIMENSION(handle%local_start:handle%local_end) ::subtract_dv_ar
+REAL(KIND=JPRB),                      INTENT(IN) :: pvec(:)
+REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::subtract_dv_ar
 
 if (handle%msetup /= jpsetup)&
      &call ABOR1 ('error: subtract unallocated distributed_vector')
@@ -806,14 +806,14 @@ endif
 
 END FUNCTION subtract_dv_ar
 
-REAL_B FUNCTION dot_product_helper (pvec1,pvec2,mystart,myend,klen,nchnks)
-REAL_B,    INTENT(IN), DIMENSION(:) :: pvec1,pvec2
-INTEGER_M, INTENT(IN)  :: mystart,myend,klen,nchnks
+REAL(KIND=JPRB) FUNCTION dot_product_helper (pvec1,pvec2,mystart,myend,klen,nchnks)
+REAL(KIND=JPRB),    INTENT(IN), DIMENSION(:) :: pvec1,pvec2
+INTEGER(KIND=JPIM), INTENT(IN)  :: mystart,myend,klen,nchnks
 
-INTEGER_M :: j,istart,iend,jroc,ierr,imsglen,&
+INTEGER(KIND=JPIM) :: j,istart,iend,jroc,ierr,imsglen,&
             &ichnk1,ichnk2,i2,iprocs,jj,ichnk
-REAL_B, DIMENSION(nchnks) :: partial,zbuf
-INTEGER_M :: IRECVCOUNTS(NPROC)
+REAL(KIND=JPRB), DIMENSION(nchnks) :: partial,zbuf
+INTEGER(KIND=JPIM) :: IRECVCOUNTS(NPROC)
 
 
 !   calculate the partial dot products for the local chunks
@@ -824,7 +824,7 @@ call gstats(1170,0)
 DO j=1,myend-mystart+1,ndv_chunk_size
   ichnk=(j-1)/ndv_chunk_size+1
   i2=MIN(j-1+ndv_chunk_size,myend-mystart+1)
-  zbuf(ichnk) = _ZERO_
+  zbuf(ichnk) = 0.0_JPRB
   do jj=j,i2
     zbuf(ichnk)=zbuf(ichnk)+pvec1(jj)*pvec2(jj)
   enddo
@@ -856,7 +856,7 @@ dot_product_helper = SUM (partial)
 
 END FUNCTION dot_product_helper
 
-REAL_B FUNCTION dot_product_dv_dv (handle1,handle2)
+REAL(KIND=JPRB) FUNCTION dot_product_dv_dv (handle1,handle2)
 TYPE (distributed_vector), INTENT(IN) :: handle1,handle2
 
 IF (handle1%msetup /= jpsetup .or. handle2%msetup /= jpsetup     )&
@@ -871,8 +871,8 @@ dot_product_dv_dv =&
                           &handle1%global_length,handle1%nchnks)
 END FUNCTION  dot_product_dv_dv
 
-REAL_B FUNCTION dot_product_ar_dv (pvec,handle2)
-REAL_B,                      INTENT(IN) :: pvec(:)
+REAL(KIND=JPRB) FUNCTION dot_product_ar_dv (pvec,handle2)
+REAL(KIND=JPRB),                      INTENT(IN) :: pvec(:)
 TYPE (distributed_vector), INTENT(IN) :: handle2
 
 IF (handle2%msetup /= jpsetup     ) call ABOR1 &
@@ -895,9 +895,9 @@ endif
 
 END FUNCTION dot_product_ar_dv
 
-REAL_B FUNCTION dot_product_dv_ar (handle1,pvec)
+REAL(KIND=JPRB) FUNCTION dot_product_dv_ar (handle1,pvec)
 TYPE (distributed_vector), INTENT(IN) :: handle1
-REAL_B,                    INTENT(IN) :: pvec(:)
+REAL(KIND=JPRB),                    INTENT(IN) :: pvec(:)
 
 IF (handle1%msetup /= jpsetup     ) call ABOR1 &
  &('error: dot_product with unallocated distributed_vector')
@@ -921,13 +921,13 @@ endif
 
 END FUNCTION dot_product_dv_ar
 
-REAL_B FUNCTION sum_helper (pvec,mystart,myend,klen,nchnks)
-REAL_B,    INTENT(IN), DIMENSION(:) :: pvec
-INTEGER_M, INTENT(IN)  :: mystart,myend,klen,nchnks
+REAL(KIND=JPRB) FUNCTION sum_helper (pvec,mystart,myend,klen,nchnks)
+REAL(KIND=JPRB),    INTENT(IN), DIMENSION(:) :: pvec
+INTEGER(KIND=JPIM), INTENT(IN)  :: mystart,myend,klen,nchnks
 
-INTEGER_M :: j,istart,iend,itag,jroc,ierr,&
+INTEGER(KIND=JPIM) :: j,istart,iend,itag,jroc,ierr,&
  &ichnk1,ichnk2,i2,iprocs,iroc,jj,isendr
-REAL_B, DIMENSION(nchnks) :: partial,zbuf
+REAL(KIND=JPRB), DIMENSION(nchnks) :: partial,zbuf
 
 itag    = mt_distributed_vector
 
@@ -941,7 +941,7 @@ IF (myend >= mystart) THEN
     i2=MIN(j-1+ndv_chunk_size,myend-mystart+1)
     ichnk2 = ichnk2+1
     !              partial(ichnk2)= SUM (pvec(j:i2))
-    partial(ichnk2)=_ZERO_
+    partial(ichnk2)=0.0_JPRB
     do jj=j,i2
       partial(ichnk2)=partial(ichnk2)+pvec(jj)
     enddo
@@ -985,7 +985,7 @@ CALL MPL_BARRIER (CDSTRING='DISTRIBUTED VECTOR SUM:')
 
 END FUNCTION sum_helper
 
-REAL_B FUNCTION sum_dv (handle)
+REAL(KIND=JPRB) FUNCTION sum_dv (handle)
 TYPE (distributed_vector), INTENT(IN) :: handle
 
 IF (handle%msetup /= jpsetup) call ABOR1 &
@@ -999,13 +999,13 @@ sum_dv =&
 
 END FUNCTION  sum_dv
 
-REAL_B FUNCTION maxval_helper (pvec,mystart,myend,klen,nchnks)
-REAL_B,    INTENT(IN), DIMENSION(:) :: pvec
-INTEGER_M, INTENT(IN)  :: mystart,myend,klen,nchnks
+REAL(KIND=JPRB) FUNCTION maxval_helper (pvec,mystart,myend,klen,nchnks)
+REAL(KIND=JPRB),    INTENT(IN), DIMENSION(:) :: pvec
+INTEGER(KIND=JPIM), INTENT(IN)  :: mystart,myend,klen,nchnks
 
-INTEGER_M :: j,istart,iend,itag,jroc,ierr,imsglen,isendr,itagr,&
+INTEGER(KIND=JPIM) :: j,istart,iend,itag,jroc,ierr,imsglen,isendr,itagr,&
  &ichnk1,ichnk2,i2,iprocs,iroc,jj
-REAL_B, DIMENSION(nchnks) :: partial,zbuf
+REAL(KIND=JPRB), DIMENSION(nchnks) :: partial,zbuf
 
 itag    = mt_distributed_vector
 
@@ -1059,7 +1059,7 @@ CALL MPL_BARRIER (CDSTRING='MAXVAL:')
 
 END FUNCTION maxval_helper
 
-REAL_B FUNCTION maxval_dv (handle)
+REAL(KIND=JPRB) FUNCTION maxval_dv (handle)
 TYPE (distributed_vector), INTENT(IN) :: handle
 
 IF (handle%msetup /= jpsetup) call ABOR1 &
@@ -1078,7 +1078,7 @@ FUNCTION sqrt_dv (handle)
 !         add two distributed_vectors
 
 TYPE (distributed_vector), INTENT(IN) :: handle
-REAL_B, DIMENSION(handle%local_start:handle%local_end) :: sqrt_dv
+REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) :: sqrt_dv
 
 if (handle%msetup /= jpsetup .or. handle%msetup /= jpsetup   )&
      &call ABOR1 ('error: sqrt unallocated distributed_vector')
@@ -1093,9 +1093,9 @@ SUBROUTINE scatter_vector_dv (handle,kroot,pvec)
 !         distribute vector
 
 TYPE (distributed_vector), INTENT(OUT)  :: handle
-INTEGER_M, INTENT(IN)                   :: kroot
-REAL_B,OPTIONAL,           INTENT(IN)   :: pvec(:)
-INTEGER_M :: itag,jroc,istart,iend,ierr,imsglen,isendr,itagr
+INTEGER(KIND=JPIM), INTENT(IN)                   :: kroot
+REAL(KIND=JPRB),OPTIONAL,           INTENT(IN)   :: pvec(:)
+INTEGER(KIND=JPIM) :: itag,jroc,istart,iend,ierr,imsglen,isendr,itagr
 
 if (handle%msetup /= jpsetup)&
  &call ABOR1 &
@@ -1149,10 +1149,10 @@ SUBROUTINE scatter_vector_ar (parray,kroot,pvec)
 
 !         distribute vector
 
-REAL_B, INTENT(OUT)             :: parray(:)
-INTEGER_M, INTENT(IN)           :: kroot
-REAL_B,OPTIONAL, INTENT(IN)     :: pvec(:)
-INTEGER_M :: itag,ilen,ierr
+REAL(KIND=JPRB), INTENT(OUT)             :: parray(:)
+INTEGER(KIND=JPIM), INTENT(IN)           :: kroot
+REAL(KIND=JPRB),OPTIONAL, INTENT(IN)     :: pvec(:)
+INTEGER(KIND=JPIM) :: itag,ilen,ierr
 
 
 itag = mt_distributed_vector
@@ -1181,10 +1181,10 @@ SUBROUTINE gather_vector (handle,kroot,pvec)
 !         distribute vector
 
 TYPE (distributed_vector), INTENT(IN)   :: handle
-INTEGER_M, INTENT(IN)                   :: kroot
-REAL_B,OPTIONAL,           INTENT(OUT)  :: pvec(:)
-INTEGER_M :: itag,jroc,istart,iend,ist,ien
-INTEGER_M :: IRECVCOUNTS(NPROC)
+INTEGER(KIND=JPIM), INTENT(IN)                   :: kroot
+REAL(KIND=JPRB),OPTIONAL,           INTENT(OUT)  :: pvec(:)
+INTEGER(KIND=JPIM) :: itag,jroc,istart,iend,ist,ien
+INTEGER(KIND=JPIM) :: IRECVCOUNTS(NPROC)
 
 if (handle%msetup /= jpsetup)&
  &call ABOR1('gather_vector: copy to unallocated distributed_vector')

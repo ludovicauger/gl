@@ -43,9 +43,11 @@ SUBROUTINE COPTRA(CDCONF)
 !         - LLPOLE removed, all parts under LRPOLE and LLPOLE removed.
 !        Modified 99-07-25 by M.Hamrud  remove Matsuno
 !        Modified 00-08-04 by Y.Tremolet remove SPECTRAJ and cleanup
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT3   , ONLY : NSTEP
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP7A3    ,SP7A2
@@ -55,10 +57,14 @@ USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
 
-CHARACTER*1 CDCONF
+CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('COPTRA',0,ZHOOK_HANDLE)
 IF(LTRREF)THEN
 
 !*       3.    WRITE Reference IN CORE.
@@ -90,6 +96,6 @@ ELSE
 
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('COPTRA',1,ZHOOK_HANDLE)
 END SUBROUTINE COPTRA
 

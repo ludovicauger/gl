@@ -31,22 +31,18 @@ SUBROUTINE NGEREVE(KOBS,KEVENT,KLIST)
 !        H. Jarvinen 12 Dec 1996 : Renew the subroutine call
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDB
 
 IMPLICIT NONE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KEVENT
-INTEGER_M :: KOBS
-
-INTEGER_M :: KLIST(32)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ICMREV1, IEVE, J
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOBS 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KEVENT 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KLIST(32) 
+INTEGER(KIND=JPIM) :: ICMREV1, IEVE, J
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcobs.h"
 
@@ -57,6 +53,7 @@ INTEGER_M :: ICMREV1, IEVE, J
 !        1.       INITIALIZE
 !                 ----------
 
+IF (LHOOK) CALL DR_HOOK('NGEREVE',0,ZHOOK_HANDLE)
 KEVENT = 0
 KLIST(:) = 0
 !*
@@ -80,5 +77,5 @@ ENDDO
 !        3.       RETURN
 !                 ------
 3 CONTINUE
-RETURN
+IF (LHOOK) CALL DR_HOOK('NGEREVE',1,ZHOOK_HANDLE)
 END SUBROUTINE NGEREVE

@@ -33,7 +33,7 @@ SUBROUTINE SUCMABTD
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMCMA   , ONLY : NMXOTP   ,NMXOCT
 USE YOMCMBDY , ONLY : NCMTBLN  ,NCMTBLNI ,NCMDEV2  ,NCMSYPC  ,&
@@ -53,7 +53,7 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NSYNCT   ,NAIREP   ,NAIRCT   ,&
 IMPLICIT NONE
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: JSET, JSET1, JSET2
+INTEGER(KIND=JPIM) :: JSET, JSET1, JSET2
 
 
 !*

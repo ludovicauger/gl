@@ -1,7 +1,7 @@
 MODULE PARMDL
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -15,7 +15,7 @@ IMPLICIT NONE
 !     ----                    -------
 !     JPXSDDRL    I    MAX. LENGTH MODEL SPECTRAL FILE DDR
 
-INTEGER_M, PARAMETER :: JPXSDDRL=3072
+INTEGER(KIND=JPIM), PARAMETER :: JPXSDDRL=3072
 
 !-----------------------------------------------------------------------
 

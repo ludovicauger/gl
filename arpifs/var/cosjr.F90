@@ -35,6 +35,7 @@ SUBROUTINE COSJR
 
 !     Modifications.
 !     --------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !                  Original : 87-10-15 under the name COSTRA
 !       Modified F.Bouttier : 95-04-12 transferred to routine COSJR
@@ -46,44 +47,45 @@ SUBROUTINE COSJR
 !       Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVL   ,NF3D     ,NFD2D    ,NSMAX    ,&
-            &NSPEC2   ,NUMP
+ & NSPEC2   ,NUMP  
 USE YOMDYN   , ONLY : SIDELP   ,SITR     ,SIRPRG   ,SIRPRN
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCOSJR , ONLY : FALTSEL  ,FSURSEL  ,FSPALT   ,FSPSUR
 USE YOMCST   , ONLY : RCPD     ,RLVTT
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SP5VOR   ,SP5DIV   ,&
-            &SP7VOR   ,SP7DIV   ,SPT      ,SPQ      ,SPO3     ,&
-            &SP5T     ,SP5Q     ,SP5O3    ,SP7T     ,SP7Q     ,&
-            &SP7O3    ,SPSP     ,SP5SP    ,SP7SP
+ & SP7VOR   ,SP7DIV   ,SPT      ,SPQ      ,SPO3     ,&
+ & SP5T     ,SP5Q     ,SP5O3    ,SP7T     ,SP7Q     ,&
+ & SP7O3    ,SPSP     ,SP5SP    ,SP7SP  
 USE YOMLAP   , ONLY : NASM0    ,MYMS     ,RLAPIN
 USE YOMVAR   , ONLY : NSIM4D   ,NDIAG    ,LZOWA
 USE YOMVRTL  , ONLY : L801TL
-USE YOMOP    , ONLY : CFNPT0
 USE YOMLCZ   , ONLY : LOCNORM  ,COENEWQTERM
 USE YOMMP    , ONLY : MYLEVS   ,NPSP
 USE MPL_MODULE
 USE YOM_YGFL , ONLY : YO3
 
-
 IMPLICIT NONE
 
 !      -----------------------------------------------------------
-REAL_B :: ZFSPALT(NFLEVL,NF3D,NUMP), ZFSPSUR(NFD2D,NUMP)
-REAL_B :: ZSPVOR(NFLEVL,NSPEC2),ZSPDIV(NFLEVL,NSPEC2)
-REAL_B :: ZSPT  (NFLEVL,NSPEC2),ZSPQ  (NFLEVL,NSPEC2)
-REAL_B :: ZSPO3 (NFLEVL,NSPEC2),ZSPSP (       NSPEC2)
+REAL(KIND=JPRB) :: ZFSPALT(NFLEVL,NF3D,NUMP), ZFSPSUR(NFD2D,NUMP)
+REAL(KIND=JPRB) :: ZSPVOR(NFLEVL,NSPEC2),ZSPDIV(NFLEVL,NSPEC2)
+REAL(KIND=JPRB) :: ZSPT  (NFLEVL,NSPEC2),ZSPQ  (NFLEVL,NSPEC2)
+REAL(KIND=JPRB) :: ZSPO3 (NFLEVL,NSPEC2),ZSPSP (       NSPEC2)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ILEV, IM, INM, IX,&
-             &JIR, JLEV, JMLOC, JN, JVAR
+INTEGER(KIND=JPIM) :: ILEV, IM, INM, IX,&
+ & JIR, JLEV, JMLOC, JN, JVAR  
 
-!     LOCAL REAL SCALARS
-REAL_B :: Z, ZDIV, ZMET, ZO3, ZQ, ZSP, ZT, ZVOR, ZZF
+REAL(KIND=JPRB) :: Z, ZDIV, ZMET, ZO3, ZQ, ZSP, ZT, ZVOR, ZZF
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "stepo.intfb.h"
+#include "stepoad.intfb.h"
+#include "stepotl.intfb.h"
 
 !     ZFSPALT(.,.,.) : CONTRIBUTION FOR THE COST FUNCTION FROM COSJR 
 
@@ -94,6 +96,7 @@ REAL_B :: Z, ZDIV, ZMET, ZO3, ZQ, ZSP, ZT, ZVOR, ZZF
 
 !*       1. Starts COSTRA.
 !           --------------
+IF (LHOOK) CALL DR_HOOK('COSJR',0,ZHOOK_HANDLE)
 ZFSPALT(:,:,:)=FSPALT(:,:,:)
 IF (NPSP == 1) ZFSPSUR(:,:)=FSPSUR(:,:)
 
@@ -131,7 +134,6 @@ ELSE
   IF (NPSP==1) SPSP(:)=SP5SP(:)-SP7SP(:)
 ENDIF
 
-!                          
 !                  Mask Operator
 IF(LOCNORM) THEN
   CALL STEPO  ('0K0000000')
@@ -140,7 +142,7 @@ ENDIF
 
 DO JMLOC=1,NUMP
   IM=MYMS(JMLOC)
-  ZMET=_ONE_+REAL(MIN(1,IM),JPRB)
+  ZMET=1.0_JPRB+REAL(MIN(1,IM),JPRB)
   DO JIR=0,MIN(IM,1)
     DO JN=IM,NSMAX
       INM=NASM0(IM)+(JN-IM)*2+JIR
@@ -151,44 +153,44 @@ DO JMLOC=1,NUMP
       ENDIF
 !              Jr & gradJr, Surface Pressure
       IF (NPSP == 1) THEN
-        ZSP=SIRPRG/SIRPRN/_TWO_
+        ZSP=SIRPRG/SIRPRN/2.0_JPRB
         Z=ZMET*ZSP*(SPSP(INM))**2
-        SPSP(INM)=FSURSEL(1)*ZSP*SPSP(INM)*_TWO_
+        SPSP(INM)=FSURSEL(1)*ZSP*SPSP(INM)*2.0_JPRB
         FSPSUR(1,IX) = FSPSUR(1,IX) + Z
       ENDIF
 !              3D Weights
       DO JLEV=1,NFLEVL
         ILEV=MYLEVS(JLEV)
 !            The gradient gets good if I put SIDELP=1. Why?(F. Bouttier)
-        ZVOR=-RLAPIN(JN)*SIDELP(ILEV)/_TWO_
-        ZDIV=-RLAPIN(JN)*SIDELP(ILEV)/_TWO_
-        ZT  =RCPD*SIDELP(ILEV)/SITR/_TWO_
+        ZVOR=-RLAPIN(JN)*SIDELP(ILEV)/2.0_JPRB
+        ZDIV=-RLAPIN(JN)*SIDELP(ILEV)/2.0_JPRB
+        ZT  =RCPD*SIDELP(ILEV)/SITR/2.0_JPRB
         ZQ=COENEWQTERM**( (RLVTT**2)/(RCPD*SITR) )&
-           &*SIDELP(ILEV)/_TWO_
+         & *SIDELP(ILEV)/2.0_JPRB  
 !               Jr & gradJr, Vorticity
         Z=ZMET*ZVOR*(SPVOR(JLEV,INM))**2
-        SPVOR(JLEV,INM)=FALTSEL(ILEV,1)*ZVOR*SPVOR(JLEV,INM)*_TWO_
+        SPVOR(JLEV,INM)=FALTSEL(ILEV,1)*ZVOR*SPVOR(JLEV,INM)*2.0_JPRB
         FSPALT (JLEV,1,IX)=FSPALT (JLEV,1,IX)+Z
 !               Jr & gradJr, Divergence
         Z=ZMET*ZDIV*(SPDIV(JLEV,INM))**2
-        SPDIV(JLEV,INM)=FALTSEL(ILEV,2)*ZDIV*SPDIV(JLEV,INM)*_TWO_
+        SPDIV(JLEV,INM)=FALTSEL(ILEV,2)*ZDIV*SPDIV(JLEV,INM)*2.0_JPRB
         FSPALT (JLEV,2,IX)=FSPALT (JLEV,2,IX)+Z
 !               Jr & gradJr, Temperature
         Z=ZT*ZMET*(SPT(JLEV,INM))**2
-        SPT(JLEV,INM)=FALTSEL(ILEV,3)*ZT*SPT(JLEV,INM)*_TWO_
+        SPT(JLEV,INM)=FALTSEL(ILEV,3)*ZT*SPT(JLEV,INM)*2.0_JPRB
         FSPALT (JLEV,3,IX)=FSPALT (JLEV,3,IX)+Z
 !               Jr & gradJr, Humidity
         Z=ZMET*ZQ*(SPQ(JLEV,INM))**2
-        SPQ(JLEV,INM)=FALTSEL(ILEV,4)*ZQ*SPQ(JLEV,INM)*_TWO_
+        SPQ(JLEV,INM)=FALTSEL(ILEV,4)*ZQ*SPQ(JLEV,INM)*2.0_JPRB
         FSPALT (JLEV,4,IX)=FSPALT (JLEV,4,IX)+Z
       ENDDO
       IF (YO3%LSP) THEN
         DO JLEV=1,NFLEVL
           ILEV=MYLEVS(JLEV)
-          ZO3=_ZERO_
+          ZO3=0.0_JPRB
 !                 Jr & gradJr, Ozone
           Z=ZMET*ZO3*(SPO3(JLEV,INM))**2
-          SPO3(JLEV,INM)=FALTSEL(ILEV,5)*ZO3*SPO3(JLEV,INM)*_TWO_
+          SPO3(JLEV,INM)=FALTSEL(ILEV,5)*ZO3*SPO3(JLEV,INM)*2.0_JPRB
           FSPALT (JLEV,5,IX)=FSPALT (JLEV,5,IX)+Z
         ENDDO
       ENDIF
@@ -217,7 +219,7 @@ ENDIF
 
 IF (NDIAG /= 0) THEN
   ZFSPALT(:,:,:)=FSPALT(:,:,:)-ZFSPALT(:,:,:)
-  ZZF=_ZERO_
+  ZZF=0.0_JPRB
   DO JMLOC=1,NUMP
     DO JVAR=1,NF3D
       DO JLEV=1,NFLEVL
@@ -234,15 +236,14 @@ IF (NDIAG /= 0) THEN
     ENDDO
   ENDIF
 
-  CALL MPL_ALLREDUCE(ZZF,'SUM',LDREPROD=.FALSE.)
+  CALL MPL_ALLREDUCE(ZZF,'SUM',LDREPROD=.FALSE.,CDSTRING='COSJR:')
 
   WRITE(UNIT=NULOUT,FMT='(1X,''SIMUL= '',I3,2X,''NSTEP = ''&
-   &,I3,2X,''CONTRIBUTION = '',E13.7)') NSIM4D, NSTEP, ZZF
+   & ,I3,2X,''CONTRIBUTION = '',E13.7)') NSIM4D, NSTEP, ZZF  
   WRITE(NULOUT,*) 'COENEWQTERM = ',COENEWQTERM
 ENDIF
 
-
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('COSJR',1,ZHOOK_HANDLE)
 END SUBROUTINE COSJR

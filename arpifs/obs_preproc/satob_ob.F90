@@ -49,46 +49,41 @@ SUBROUTINE SATOB_OB       (KTSLOT, KPOOLNO)
 
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDB
-USE YOMOBSET , ONLY : MLNSET   ,NSETOT
-USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,NTEMP    ,&
-            &         NPILOT   ,NSATEM   ,NPAOB    ,NSCATT   ,&
-            &         NSTBCD   ,NSTB86   ,NSTB87   ,&
-            &         NLDPCD   ,NSHPCD   ,NWPPCD   ,NEWPPCD  ,&
-            &         NSSMI    ,NSTRO3   ,NGTHR2   ,NGTHR1   ,NGTHRB   ,&
-            &         NSTOVS   ,NSTMCD   ,&
-            &         NSCAT1   ,NSCAT2   ,NSCAT4   ,NSCAT5
+USE YOMCOCTP , ONLY :       NSATOB   ,&
+ & NSTBCD   ,NSTB86   ,NSTB87     
 USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC
 USE YOMMKODB , ONLY : LSATOB
-USE YOMLUN   , ONLY : NULOUT   ,NULERR
-
+USE YOMLUN   , ONLY : NULOUT   
 
 IMPLICIT NONE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KTSLOT, KPOOLNO
+INTEGER(KIND=JPIM)               :: KTSLOT ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM)               :: KPOOLNO ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM) :: INFO(1), IRET
 
+INTEGER(KIND=JPIM) :: ILEN, IOBTYP, ICDTYPE, ICMOCH, IOBS
+INTEGER(KIND=JPIM) :: IOBSQNO,ICDSQNO
+INTEGER(KIND=JPIM) ::  JOBS
 
-INTEGER_M :: INFO(1), IRET
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ILEN, IOBTYP, ICDTYPE, ICMOCH, IOBS
-INTEGER_M :: IOBSQNO,ICDSQNO
-INTEGER_M :: JSET, JOBS
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLMESAGE, LLTAKEN
 
-REAL_B :: ZINFO(1)
+REAL(KIND=JPRB) :: ZINFO(1)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 END INTERFACE
+
+#include "abor1.intfb.h"
+#include "cmoctmap.intfb.h"
+#include "satamin.intfb.h"
+#include "satobin.intfb.h"
 
 #include "openmp_obs.h"
 
@@ -97,9 +92,10 @@ END INTERFACE
 
 !*          1.1   INITIALIZE DB (LOCALL; ALL CONV REPs)
 
+IF (LHOOK) CALL DR_HOOK('SATOB_OB',0,ZHOOK_HANDLE)
 IRET = 0
 CALL GETDB('SATOB',1,IRET,INFO,0,ZINFO,0,&
-            -1, KTSLOT, KPOOLNO, -1, -1, -1)
+ & -1, KTSLOT, KPOOLNO, -1, -1, -1)  
 IF(IRET == 0) THEN
   WRITE(NULOUT,'(''     NO REPORTS (SATOB) AVAILABLE '')')
 ELSE
@@ -109,7 +105,6 @@ CALL FLUSH(NULOUT)
 ILEN = IRET
 
 !*          1.2   LOOP OVER ALL THE SATOB OBSERVATIONS
-
 
 OBS_LOOP: DO JOBS = 1, ILEN
   IOBS = JOBS
@@ -128,17 +123,17 @@ OBS_LOOP: DO JOBS = 1, ILEN
 !*          1.3.1 STANDARD SATOB
 
       IF(     ICDTYPE == NSTBCD .OR.&
-        &     ICDTYPE == NSTB86      )        THEN
+         & ICDTYPE == NSTB86      )        THEN  
         CALL SATOBIN(IOBS,&
-                    &IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
-                    &LLMESAGE,LLTAKEN)
+         & IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
+         & LLMESAGE,LLTAKEN)  
 
 !*          1.3.2
 
-      ELSE IF(ICDTYPE == NSTB87      )        THEN
+      ELSEIF(ICDTYPE == NSTB87      )        THEN
         CALL SATAMIN(IOBS,&
-                    &IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
-                    &LLMESAGE,LLTAKEN)
+         & IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
+         & LLMESAGE,LLTAKEN)  
 
 !*          1.3.3 UNKNOWN SATOB
 
@@ -148,7 +143,6 @@ OBS_LOOP: DO JOBS = 1, ILEN
       ENDIF
     ENDIF
 
-
 !*          1.2.11UNKNOWN SATOB OBS TYPE
 
   ELSE
@@ -157,7 +151,6 @@ OBS_LOOP: DO JOBS = 1, ILEN
     CALL ABOR1('SUBROUTINE SATOB_OB')
   ENDIF
 ENDDO OBS_LOOP
-
 
 !           1.3   PUT THE DB AWAY
 
@@ -169,5 +162,5 @@ CALL PUTDB('SATOB',1,IRET,INFO,0,ZINFO,0)
 !        2.       RETURN
 !                 ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SATOB_OB',1,ZHOOK_HANDLE)
 END SUBROUTINE SATOB_OB

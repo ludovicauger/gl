@@ -38,7 +38,7 @@ SUBROUTINE OCMASTA(CDRUN,KCMSTA1,KCMSTA2)
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMCMA   , ONLY : NMXOTP   ,NMXOCT
 USE YOMCOCTP , ONLY : NSYNOP   ,NSYNCT   ,NAIREP   ,NAIRCT   ,&
@@ -54,10 +54,10 @@ CHARACTER*(*)CDRUN
 
 !-----------------------------------------------------------------------
 
-INTEGER_M ::KCMSTA1(NMXOCT,NMXOTP)   ,   KCMSTA2(NMXOCT,NMXOTP)
+INTEGER(KIND=JPIM) ::KCMSTA1(NMXOCT,NMXOTP)   ,   KCMSTA2(NMXOCT,NMXOTP)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ICDTYP, IOBTYP, ISTA1, ISTA2, ISUM1, ISUM2,&
+INTEGER(KIND=JPIM) :: ICDTYP, IOBTYP, ISTA1, ISTA2, ISUM1, ISUM2,&
              &ISUMT1, ISUMT2, JCCT, JCOT, JSUM
 
 

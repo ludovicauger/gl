@@ -1,6 +1,7 @@
 SUBROUTINE SUPPDATE(KDTIME,KEVENTTS,KDIME,KFREVENT,KPPDATE)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NINISH   ,NULOUT   ,NPPPSH
 USE YOMCT0   , ONLY : NCONF    ,NSTART   ,LFPART2
@@ -35,7 +36,6 @@ USE YOMCST   , ONLY : RDAY
 !         KDIME    - dimension of KEVENTTS array
 !         KFREVENT - frequency events
 !         KPPDATE  - date in output file
-!         
 
 !        Implicit arguments :
 !        --------------------
@@ -67,28 +67,32 @@ USE YOMCST   , ONLY : RDAY
 !    R. El Khatib : 00-06-05 : LTIMEP0
 !    R. El Khatib : 01-03-16 : KPPDATE(10)=time of the previous event if any ; =0 else ; LFPART2 more robust
 !    R. El Khatib : 03-09-12 : fix for negative NSTEP
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN)  :: KDTIME, KDIME,KEVENTTS(0:KDIME), KFREVENT
-INTEGER_M, INTENT(OUT) :: KPPDATE(11)
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDIME 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDTIME 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KEVENTTS(0:KDIME) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFREVENT 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KPPDATE(11) 
 ! IHH0  : forecast time range in the initial file (in hours)
 ! IHH9  : forecast time range of previous event in the initial file (in hours)
 ! IHH   : forecast time range since the initial file date (in hours)
 ! IDATEF: date in starting file (if KDTIME=1 only) 
 
-INTEGER_M :: IDATEF(11)
+INTEGER(KIND=JPIM) :: IDATEF(11)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IHH, IHH0, INBARI, IREP, JS, IPRESTEP, ISS, ILS, IHH9
+INTEGER(KIND=JPIM) :: IHH, IHH0, INBARI, IREP, JS, IPRESTEP, ISS, ILS, IHH9
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZISS, ZISSX, ZLS, ZTSTEP
+REAL(KIND=JPRB) :: ZISS, ZISSX, ZLS, ZTSTEP
 
-CHARACTER*16 CLLEC
+CHARACTER (LEN = 16) ::  CLLEC
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
 
 #include "fcttim.h"
 
@@ -97,6 +101,7 @@ CHARACTER*16 CLLEC
 !*    1.    DECIDE SUITABLE DATE
 !           --------------------
 
+IF (LHOOK) CALL DR_HOOK('SUPPDATE',0,ZHOOK_HANDLE)
 IF (KDTIME == 0) THEN
 
 ! Year : 
@@ -160,7 +165,6 @@ ELSE
 
 ENDIF
 
-
 IHH=NINT((REAL(NSTEP,JPRB)*TSTEP+IHH0)/3600._JPRB)
 IF (IHH <= 0) THEN
   IF (KDTIME == 0) THEN
@@ -188,7 +192,7 @@ IF (IHH <= 0) THEN
         CLLEC='CADRE LECTURE   '
         INBARI=0
         CALL FAITOU(IREP,NINISH,.TRUE.,CFNISH,'OLD',.TRUE.,.TRUE.,1,1,INBARI,&
-         &CLLEC)
+         & CLLEC)  
         CALL LFIMST(IREP,NINISH,.FALSE.)
         CALL FADIES(IREP,NINISH,IDATEF)
         CALL FAIRME(IREP,NINISH,'UNKNOWN')
@@ -295,5 +299,5 @@ ENDIF
 
 WRITE(NULOUT,*) 'SUPPDATE WRITES OUT IDATEF = ',KPPDATE
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUPPDATE',1,ZHOOK_HANDLE)
 END SUBROUTINE SUPPDATE

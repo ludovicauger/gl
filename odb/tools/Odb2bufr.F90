@@ -1,5 +1,5 @@
        PROGRAM odb2bufr
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !
 !
 !**** *odb2bufr*
@@ -60,17 +60,17 @@ END INTERFACE
 
 ! Local variables
 
-    INTEGER_M                 :: j
-    INTEGER_M                 :: iret
-    INTEGER_M                 :: narg
-    INTEGER_M                 :: iargc
-    INTEGER_M,save            :: iunit1
-    INTEGER_M,save            :: iunit2
-    INTEGER_M,save            :: iunit3
-    INTEGER_M,save            :: iunit4
-    INTEGER_M,save            :: ierr
-    INTEGER_M                 :: ilen
-    INTEGER_M                 :: ioffset
+    INTEGER(KIND=JPIM)                 :: j
+    INTEGER(KIND=JPIM)                 :: iret
+    INTEGER(KIND=JPIM)                 :: narg
+    INTEGER(KIND=JPIM)                 :: iargc
+    INTEGER(KIND=JPIM),save            :: iunit1
+    INTEGER(KIND=JPIM),save            :: iunit2
+    INTEGER(KIND=JPIM),save            :: iunit3
+    INTEGER(KIND=JPIM),save            :: iunit4
+    INTEGER(KIND=JPIM),save            :: ierr
+    INTEGER(KIND=JPIM)                 :: ilen
+    INTEGER(KIND=JPIM)                 :: ioffset
 
     character(len=256), dimension(300) :: carg
     character(len=10)                 :: copen
@@ -80,25 +80,25 @@ END INTERFACE
     character(len=4)                  :: quality
     logical  :: summary, qc, fos, dep
 
-    INTEGER_M, parameter :: nsubtypes = 255
+    INTEGER(KIND=JPIM), parameter :: nsubtypes = 255
     logical LLtake(nsubtypes)
-    INTEGER_M :: i_twindow, i_refdate, i_reftime, i_refdt(2), i_sign
+    INTEGER(KIND=JPIM) :: i_twindow, i_refdate, i_reftime, i_refdt(2), i_sign
     logical LL_use_twindow, LL_error
     character(len=10) CL_basedate ! in format YYYYMMDDHH
 
-    INTEGER_M, parameter :: nfb_views_max = 20
+    INTEGER(KIND=JPIM), parameter :: nfb_views_max = 20
     character(len=32) fb_views(nfb_views_max)
-    INTEGER_M nfb_views
-    INTEGER_M, allocatable :: idtfix(:,:)
+    INTEGER(KIND=JPIM) nfb_views
+    INTEGER(KIND=JPIM), allocatable :: idtfix(:,:)
 
-    INTEGER_M, parameter :: hdrfix_len = 3
-    INTEGER_M hdrfix(hdrfix_len), ii_lat, ii_lon, ii_statid
+    INTEGER(KIND=JPIM), parameter :: hdrfix_len = 3
+    INTEGER(KIND=JPIM) hdrfix(hdrfix_len), ii_lat, ii_lon, ii_statid
     character(len=64) hdrfix_name(hdrfix_len)
     character(len=8) CLstatid
-    REAL_B :: RAD2DEG, RDEGREE, RPI, ZARG
+    REAL(KIND=JPRB) :: RAD2DEG, RDEGREE, RPI, ZARG
     RAD2DEG(ZARG) = RDEGREE * ZARG
 
-    RPI    =_TWO_*ASIN(_ONE_)
+    RPI    =2.0_JPRB*ASIN(1.0_JPRB)
     RDEGREE=180.0_JPRB/RPI
 
  

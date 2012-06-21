@@ -24,7 +24,7 @@ SUBROUTINE SETCOMCM(KOUT)
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARCMA   , ONLY : JPMXGRCL ,JPMXVAR
 USE YOMCMA   , ONLY : NMXGICML ,NMXGRCML ,NMXDEP   ,NMXUPD   ,&
@@ -48,7 +48,7 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KOUT
+INTEGER(KIND=JPIM) :: KOUT
 
 NMXDEP  =        5
 

@@ -1,4 +1,4 @@
-SUBROUTINE copy_spa2spec(ks3d,ks2d,ks1d,PSP3D,PSP2D,PSP1D,spec)
+SUBROUTINE copy_spa2spec(ks3d,ks2d,ks1d,PSP3D,PSP2D,PSP1D,YD_SPEC)
 
 !     Purpose.
 !     --------
@@ -14,9 +14,11 @@ SUBROUTINE copy_spa2spec(ks3d,ks2d,ks1d,PSP3D,PSP2D,PSP1D,spec)
 !     --------------
 !       Original  : 14-05-02
 !     C.Fischer   03-03-31 Aladin spectral treatment added.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 ! ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0, ONLY: LELAM
 USE YOMDIM, ONLY: NSMAX, NUMP, NFLEVL, NSPEC2, NMSMAX
@@ -27,120 +29,126 @@ USE SPECTRAL_FIELDS
 
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN) :: ks3d,ks2d,ks1d
-REAL_B,INTENT(IN):: PSP3D(NFLEVL,NSPEC2,ks3d),PSP2D(NSPEC2,ks2d)
-REAL_B,INTENT(IN):: PSP1D(NFLEVL,ks1d)
-TYPE (SPECTRAL_FIELD), INTENT(INOUT) :: spec
+INTEGER(KIND=JPIM),INTENT(IN)    :: KS3D 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KS2D 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KS1D 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP3D(NFLEVL,NSPEC2,KS3D) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP2D(NSPEC2,KS2D) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP1D(NFLEVL,KS1D) 
+TYPE(SPECTRAL_FIELD),INTENT(INOUT) :: YD_SPEC 
+INTEGER(KIND=JPIM) :: jf,jm,im,I_LEN,js1,js2
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTEGER_M :: jf,jm,im,len,js1,js2
+#include "abor1.intfb.h"
 
 ! @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
 
-IF (ks3d /= spec%ns3d) CALL ABOR1('Wrong number of 3D fields')
-IF (ks2d /= spec%ns2g) CALL ABOR1('Wrong number of 2D fields')
-IF ((ks1d /= spec%ns1d).AND.LELAM) CALL ABOR1('Wrong number of 1D fields')
+IF (LHOOK) CALL DR_HOOK('COPY_SPA2SPEC',0,ZHOOK_HANDLE)
+IF (ks3d /= YD_SPEC%ns3d) CALL ABOR1('Wrong number of 3D fields')
+IF (ks2d /= YD_SPEC%ns2g) CALL ABOR1('Wrong number of 2D fields')
+IF ((ks1d /= YD_SPEC%ns1d).AND.LELAM) CALL ABOR1('Wrong number of 1D fields')
 
 CALL GSTATS(1956,0)
-IF ((spec%nsmax<NSMAX).AND.(.NOT.LELAM)) THEN      ! Truncate in IFS
-  DO jf=1,spec%ns3d
-    DO jm=1,spec%NUMP
+IF ((YD_SPEC%nsmax<NSMAX).AND.(.NOT.LELAM)) THEN      ! Truncate in IFS
+  DO jf=1,YD_SPEC%ns3d
+    DO jm=1,YD_SPEC%NUMP
       im=MYMS(jm)
-      len=2*(spec%NSMAX-im+1)-1
-      js1=spec%NASM0(im)
+      I_LEN=2*(YD_SPEC%NSMAX-im+1)-1
+      js1=YD_SPEC%NASM0(im)
       js2=NASM0(im)
-      spec%sp3d(:,js1:js1+len,jf) = PSP3D(:,js2:js2+len,jf)
+      YD_SPEC%sp3d(:,js1:js1+I_LEN,jf) = PSP3D(:,js2:js2+I_LEN,jf)
     ENDDO
   ENDDO
-  DO jf=1,spec%ns2d
-    DO jm=1,spec%NUMP
+  DO jf=1,YD_SPEC%ns2d
+    DO jm=1,YD_SPEC%NUMP
       im=MYMS(jm)
-      len=2*(spec%NSMAX-im+1)-1
-      js1=spec%NASM0(im)
+      I_LEN=2*(YD_SPEC%NSMAX-im+1)-1
+      js1=YD_SPEC%NASM0(im)
       js2=NASM0(im)
-      spec%sp2d(js1:js1+len,jf) = PSP2D(js2:js2+len,jf)
+      YD_SPEC%sp2d(js1:js1+I_LEN,jf) = PSP2D(js2:js2+I_LEN,jf)
     ENDDO
   ENDDO
-ELSEIF ((spec%nsmax>NSMAX).AND.(.NOT.LELAM)) THEN  ! Pad with zeros in IFS
-  spec%sp3d(:,:,:) = _ZERO_
-  DO jf=1,spec%ns3d
+ELSEIF ((YD_SPEC%nsmax>NSMAX).AND.(.NOT.LELAM)) THEN  ! Pad with zeros in IFS
+  YD_SPEC%sp3d(:,:,:) = 0.0_JPRB
+  DO jf=1,YD_SPEC%ns3d
     DO jm=1,NUMP
       im=MYMS(jm)
-      len=2*(NSMAX-im+1)-1
-      js1=spec%NASM0(im)
+      I_LEN=2*(NSMAX-im+1)-1
+      js1=YD_SPEC%NASM0(im)
       js2=NASM0(im)
-      spec%sp3d(:,js1:js1+len,jf) = PSP3D(:,js2:js2+len,jf)
+      YD_SPEC%sp3d(:,js1:js1+I_LEN,jf) = PSP3D(:,js2:js2+I_LEN,jf)
     ENDDO
   ENDDO
-  spec%sp2d(:,:) = _ZERO_
-  DO jf=1,spec%ns2d
+  YD_SPEC%sp2d(:,:) = 0.0_JPRB
+  DO jf=1,YD_SPEC%ns2d
     DO jm=1,NUMP
       im=MYMS(jm)
-      len=2*(NSMAX-im+1)-1
-      js1=spec%NASM0(im)
+      I_LEN=2*(NSMAX-im+1)-1
+      js1=YD_SPEC%NASM0(im)
       js2=NASM0(im)
-      spec%sp2d(js1:js1+len,jf) = PSP2D(js2:js2+len,jf)
+      YD_SPEC%sp2d(js1:js1+I_LEN,jf) = PSP2D(js2:js2+I_LEN,jf)
     ENDDO
   ENDDO
-ELSEIF ((((spec%nsmax<NSMAX).AND.(spec%nmsmax<=NMSMAX)).OR. &
- &((spec%nsmax<=NSMAX).AND.(spec%nmsmax<NMSMAX))) &
- &.AND.(LELAM)) THEN      ! Truncate in Aladin
-  DO jf=1,spec%ns3d
-    DO jm=1,spec%NUMP
+ELSEIF ((((YD_SPEC%nsmax<NSMAX).AND.(YD_SPEC%nmsmax<=NMSMAX)).OR. &
+   & ((YD_SPEC%nsmax<=NSMAX).AND.(YD_SPEC%nmsmax<NMSMAX))) &
+   & .AND.(LELAM)) THEN      ! Truncate in Aladin  
+  DO jf=1,YD_SPEC%ns3d
+    DO jm=1,YD_SPEC%NUMP
       im=MYMS(jm)
-      len=spec%ncpl4m(im)-1
-      js1=spec%NESM0(im)
+      I_LEN=YD_SPEC%ncpl4m(im)-1
+      js1=YD_SPEC%NESM0(im)
       js2=NESM0(im)
-      spec%sp3d(:,js1:js1+len,jf) = PSP3D(:,js2:js2+len,jf)
+      YD_SPEC%sp3d(:,js1:js1+I_LEN,jf) = PSP3D(:,js2:js2+I_LEN,jf)
     ENDDO
   ENDDO
-  DO jf=1,spec%ns2d
-    DO jm=1,spec%NUMP
+  DO jf=1,YD_SPEC%ns2d
+    DO jm=1,YD_SPEC%NUMP
       im=MYMS(jm)
-      len=spec%ncpl4m(im)-1
-      js1=spec%NESM0(im)
+      I_LEN=YD_SPEC%ncpl4m(im)-1
+      js1=YD_SPEC%NESM0(im)
       js2=NESM0(im)
-      spec%sp2d(js1:js1+len,jf) = PSP2D(js2:js2+len,jf)
+      YD_SPEC%sp2d(js1:js1+I_LEN,jf) = PSP2D(js2:js2+I_LEN,jf)
     ENDDO
   ENDDO
-ELSEIF ((((spec%nsmax>NSMAX).AND.(spec%nmsmax>=NMSMAX)).OR. &
- &((spec%nsmax>=NSMAX).AND.(spec%nmsmax>NMSMAX))) &
- &.AND.(LELAM)) THEN  ! Pad with zeros in Aladin
-  spec%sp3d(:,:,:) = _ZERO_
-  DO jf=1,spec%ns3d
+ELSEIF ((((YD_SPEC%nsmax>NSMAX).AND.(YD_SPEC%nmsmax>=NMSMAX)).OR. &
+   & ((YD_SPEC%nsmax>=NSMAX).AND.(YD_SPEC%nmsmax>NMSMAX))) &
+   & .AND.(LELAM)) THEN  ! Pad with zeros in Aladin  
+  YD_SPEC%sp3d(:,:,:) = 0.0_JPRB
+  DO jf=1,YD_SPEC%ns3d
     DO jm=1,NUMP
       im=MYMS(jm)
-      len=NCPL4M(im)-1
-      js1=spec%NESM0(im)
+      I_LEN=NCPL4M(im)-1
+      js1=YD_SPEC%NESM0(im)
       js2=NESM0(im)
-      spec%sp3d(:,js1:js1+len,jf) = PSP3D(:,js2:js2+len,jf)
+      YD_SPEC%sp3d(:,js1:js1+I_LEN,jf) = PSP3D(:,js2:js2+I_LEN,jf)
     ENDDO
   ENDDO
-  spec%sp2d(:,:) = _ZERO_
-  DO jf=1,spec%ns2d
+  YD_SPEC%sp2d(:,:) = 0.0_JPRB
+  DO jf=1,YD_SPEC%ns2d
     DO jm=1,NUMP
       im=MYMS(jm)
-      len=NCPL4M(im)-1
-      js1=spec%NESM0(im)
+      I_LEN=NCPL4M(im)-1
+      js1=YD_SPEC%NESM0(im)
       js2=NESM0(im)
-      spec%sp2d(js1:js1+len,jf) = PSP2D(js2:js2+len,jf)
+      YD_SPEC%sp2d(js1:js1+I_LEN,jf) = PSP2D(js2:js2+I_LEN,jf)
     ENDDO
   ENDDO
-ELSEIF (((spec%nsmax/=NSMAX).OR.(spec%nmsmax/=NMSMAX)).AND. &
- (LELAM)) THEN  ! Unfeasible cases left in Aladin
+ELSEIF (((YD_SPEC%nsmax/=NSMAX).OR.(YD_SPEC%nmsmax/=NMSMAX)).AND. &
+   & (LELAM)) THEN  ! Unfeasible cases left in Aladin  
   CALL ABOR1('COPY_SPA_SPEC error: mismatch in Aladin spectral truncations')
 ELSE                                   ! Copy
-  spec%sp3d(:,:,:)=PSP3D(:,:,:)
+  YD_SPEC%sp3d(:,:,:)=PSP3D(:,:,:)
   IF(NBSETSP == MYSETV) THEN
-    spec%sp2d(:,:)  =PSP2D(:,:)
+    YD_SPEC%sp2d(:,:)  =PSP2D(:,:)
   ENDIF
 ENDIF
 
 IF (LELAM) THEN
-  DO jf=1,spec%ns1d
-    spec%sp1d(:,jf) = PSP1D(:,jf)
+  DO jf=1,YD_SPEC%ns1d
+    YD_SPEC%sp1d(:,jf) = PSP1D(:,jf)
   ENDDO
 ENDIF
 CALL GSTATS(1956,1)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('COPY_SPA2SPEC',1,ZHOOK_HANDLE)
 END SUBROUTINE copy_spa2spec

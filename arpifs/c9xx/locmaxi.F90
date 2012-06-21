@@ -1,6 +1,7 @@
 SUBROUTINE LOCMAXI(KLAT,KLON,PREL)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCLI   , ONLY : LGLOBE
 #ifdef DOC
@@ -39,20 +40,15 @@ USE YOMCLI   , ONLY : LGLOBE
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLAT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PREL(KLON,KLAT) 
+REAL(KIND=JPRB) ::ZMAX(KLON,3)
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KLAT
-INTEGER_M :: KLON
+INTEGER(KIND=JPIM) :: IC, IIC, IIM, IIP, IJI1, IJI2, IJJ1, IJJ2, IM, IP, J, JJ
 
-
-REAL_B :: PREL(KLON,KLAT),ZMAX(KLON,3)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IC, IIC, IIM, IIP, IJI1, IJI2, IJJ1, IJJ2, IM, IP, J, JJ
-
-!     LOCAL REAL SCALARS
-REAL_B :: UMZEPS, ZEPS
-
+REAL(KIND=JPRB) :: Z_UMZEPS, ZEPS
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ZEPS controls a very slight recursive smoothing which is applied to get
 ! a number of peaks different from zero when the orography is duplicated.
@@ -62,12 +58,13 @@ REAL_B :: UMZEPS, ZEPS
 ! The degradation of the data is negligible as long as ZEPS is less than
 ! 1.E-3 (a few meters of error on the mountain elevation)
 
+IF (LHOOK) CALL DR_HOOK('LOCMAXI',0,ZHOOK_HANDLE)
 ZEPS=1.E-3_JPRB
-UMZEPS=_ONE_-4._JPRB*ZEPS
+Z_UMZEPS=1.0_JPRB-4._JPRB*ZEPS
 
 DO JJ=1,3
   DO J=1,KLON
-    ZMAX(J,JJ)=_ZERO_
+    ZMAX(J,JJ)=0.0_JPRB
   ENDDO
 ENDDO
 IF(LGLOBE) THEN
@@ -93,8 +90,8 @@ DO JJ=IJJ1,IJJ2
     IIP=1+MOD(J       ,KLON)
     IIC=J
     IIM=1+MOD(J-2+KLON,KLON)
-    PREL(IIC,IC)= PREL(IIC,IC)*UMZEPS &
-     &+ (PREL(IIC,IP)+PREL(IIC,IM)+ PREL(IIP,IC)+PREL(IIM,IC))*ZEPS
+    PREL(IIC,IC)= PREL(IIC,IC)*Z_UMZEPS &
+     & + (PREL(IIC,IP)+PREL(IIC,IM)+ PREL(IIP,IC)+PREL(IIM,IC))*ZEPS  
   ENDDO
 
   DO J=IJI1,IJI2
@@ -102,12 +99,12 @@ DO JJ=IJJ1,IJJ2
     IIC=J
     IIM=1+MOD(J-2+KLON,KLON)
     IF (MAX(PREL(IIM,IM),PREL(IIC,IM),PREL(IIP,IM),&
-     &PREL(IIM,IC),             PREL(IIP,IC),&
-     &PREL(IIM,IP),PREL(IIC,IP),PREL(IIP,IP))&
-     &<              PREL(IIC,IC)) THEN
-      ZMAX(J,3)=_ONE_
+       & PREL(IIM,IC),             PREL(IIP,IC),&
+       & PREL(IIM,IP),PREL(IIC,IP),PREL(IIP,IP))&
+       & <              PREL(IIC,IC)) THEN  
+      ZMAX(J,3)=1.0_JPRB
     ELSE
-      ZMAX(J,3)=_ZERO_
+      ZMAX(J,3)=0.0_JPRB
     ENDIF
   ENDDO
 
@@ -129,8 +126,6 @@ DO J=1,KLON
   PREL(J,KLAT  )=ZMAX(J,2)
 ENDDO
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('LOCMAXI',1,ZHOOK_HANDLE)
 END SUBROUTINE LOCMAXI
-
-
 

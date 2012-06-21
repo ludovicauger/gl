@@ -1,5 +1,5 @@
 :
-#mkidta_eps               version:  20010703
+#mkidta_eps               version:  20030806
 set  -euxv
 
 #=======================================================================
@@ -22,6 +22,7 @@ set  -euxv
 #=======================================================================
 clmsst=${CLMSST:-no}
 iniorig=${INIORIG:-mars}
+EPSSVGTYPE=${EPSSVGTYPE:=$GTYPE}
 #=======================================================================
 #   Define dates
 #   date_3dvar - operational introduction of 3DVAR
@@ -84,35 +85,50 @@ if [[ $NPES -gt 1 ]] ; then
   pe_flag="-p $NPES"
 fi
 
-if [[ $TASK = inidata_sv ]] ; then
+ln -s $DATA/ifs/rtable* .
+
+if [[ $TASK = inidata_sv  ||  $MOFCSV = true ]] ; then
 #=======================================================================
 #   MC sv
 #=======================================================================
   inter_fp  -r $iniresol  -l $inilevels  -R $EPSSVRES -L $EPSSVLEV  \
-            -t $inigtype  -T $GTYPE  $env_flag  $gpq_flag  $cloud_flag  \
+            -t $inigtype  -T $EPSSVGTYPE  $env_flag  $gpq_flag  $cloud_flag  \
             -s $WDIR/inishml  -g $WDIR/iniggsfc  -u $WDIR/iniggml  \
             -S _outshml$EPSSVRES$EPSSVLEV -G _outggsfc_1 \
             -U _outggml$EPSSVRES$EPSSVLEV $force_flag $pe_flag $f_opt
 #=======================================================================
 #   Copy surface orography from climate file
 #=======================================================================
-  fcat _outggsfc_1  $XDATA/$IFS_CYCLE/climate/${EPSSVRES}${GTYPE}/lsmoro \
-       _outggsfc$EPSSVRES$EPSSVLEV
+  cat _outggsfc_1  $XDATA/$IFS_CYCLE/climate/${EPSSVRES}${EPSSVGTYPE}/lsmoro \
+      > _outggsfc$EPSSVRES$EPSSVLEV
 #=======================================================================
 #   Spectral q requested (always for sv)
 #=======================================================================
   gopt=""
-  if [ $GTYPE = l_2 ] ; then
+  if [ $EPSSVGTYPE = l_2 ] ; then
     gopt="-l"
   fi
+  gptosp4=""
+  if [[ $ARCH = ibm_power4 ]] ; then
+    gptosp4="-P 4"
+    export MPL_MBX_SIZE=200000000
+    export MP_WAIT_MODE=poll
+    export MP_LABELIO=yes
+    export MP_SHARED_MEMORY=yes
+    export MP_ADAPTER_USE=shared
+    export MP_PROCS=4
+    export MP_HOSTFILE=$XDATA/hosts.getgrb
+    export LOADLBATCH=no
+    export MP_EUILIB=ip
+  fi
   gptosp -g _outggml$EPSSVRES$EPSSVLEV -G ./upp_gg_unchanged \
-         -S ./upp_spq -f 133 $gopt
-  fcat ./upp_spq _outshml$EPSSVRES$EPSSVLEV $WDIR/shml$EPSSVRES
+         -S ./upp_spq -f 133 $gptosp4 $gopt
+  cat ./upp_spq _outshml$EPSSVRES$EPSSVLEV > $WDIR/shml$EPSSVRES
   if [[ -f no_inter_required ]] ; then
-    fcp $WDIR/iniggsfc $WDIR/ggsfc$EPSSVRES
+    cp $WDIR/iniggsfc $WDIR/ggsfc$EPSSVRES
   else
-    fcp _outggsfc$EPSSVRES$EPSSVLEV $WDIR/ggsfc$EPSSVRES
-    fcp ./upp_gg_unchanged $WDIR/ggml$EPSSVRES
+    cp _outggsfc$EPSSVRES$EPSSVLEV $WDIR/ggsfc$EPSSVRES
+    cp ./upp_gg_unchanged $WDIR/ggml$EPSSVRES
   fi
 
 else
@@ -142,16 +158,16 @@ else
     gptosp -g _outggml$EPSFCRES$EPSFCLEV -G ./upp_gg_unchanged \
            -S ./upp_spq -f 133 $gopt
     mv ./upp_gg_unchanged $WDIR/ggml${EPSFCRES}
-    fcat ./upp_spq _outshml$EPSFCRES$EPSFCLEV $WDIR/ICMSH${EXPVER}INIT
+    cat ./upp_spq _outshml$EPSFCRES$EPSFCLEV > $WDIR/ICMSH${EXPVER}INIT
   else
-    fcp _outshml$EPSFCRES$EPSFCLEV $WDIR/ICMSH${EXPVER}INIT
-    fcp _outggml$EPSFCRES$EPSFCLEV $WDIR/ggml${EPSFCRES}
+    cp _outshml$EPSFCRES$EPSFCLEV $WDIR/ICMSH${EXPVER}INIT
+    cp _outggml$EPSFCRES$EPSFCLEV $WDIR/ggml${EPSFCRES}
   fi
 #=======================================================================
 #   Copy surface orography from climate file
 #=======================================================================
-  fcat _outggsfc_fc $XDATA/$IFS_CYCLE/climate/${EPSFCRES}${GTYPE}/lsmoro \
-       $WDIR/ICMGG${EXPVER}INIT
+  cat _outggsfc_fc $XDATA/$IFS_CYCLE/climate/${EPSFCRES}${GTYPE}/lsmoro \
+      >  $WDIR/ICMGG${EXPVER}INIT
 
   /bin/rm -f PH${EXPVER}000+0000 PX${EXPVER}000+0000 SH${EXPVER}000+0000 \
              UA${EXPVER}000+0000 DY${EXPVER}000+0000 GGPF${EXPVER}000+0000 \
@@ -173,7 +189,7 @@ else
       [[ -f $WDIR/iniggml ]] && ln  -s $WDIR/iniggml _outggml$EPSFCRES$EPSSVLEV
     fi
 
-    fcp _outggsfc_1 $WDIR/ICMGG${EXPVER}L${EPSSVLEV}
+    cp _outggsfc_1 $WDIR/ICMGG${EXPVER}L${EPSSVLEV}
 #=======================================================================
 #   Spectral q requested
 #=======================================================================
@@ -185,10 +201,10 @@ else
       gptosp -g _outggml$EPSFCRES$EPSSVLEV -G ./upp_gg_unchanged \
              -S ./upp_spq -f 133 $gopt
       mv ./upp_gg_unchanged $WDIR/ICMGG${EXPVER}UAL${EXPVER}${EPSSVLEV}
-      fcat ./upp_spq _outshml$EPSFCRES$EPSSVLEV $WDIR/ICMSH${EXPVER}L${EPSSVLEV}
+      cat ./upp_spq _outshml$EPSFCRES$EPSSVLEV > $WDIR/ICMSH${EXPVER}L${EPSSVLEV}
     else
-      fcp _outshml$EPSFCRES$EPSSVLEV $WDIR/ICMSH${EXPVER}L${EPSSVLEV}
-      fcp _outggml$EPSFCRES$EPSSVLEV $WDIR/ICMGG${EXPVER}UAL${EPSSVLEV}
+      cp _outshml$EPSFCRES$EPSSVLEV $WDIR/ICMSH${EXPVER}L${EPSSVLEV}
+      cp _outggml$EPSFCRES$EPSSVLEV $WDIR/ICMGG${EXPVER}UAL${EPSSVLEV}
     fi
 
   else

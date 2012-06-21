@@ -22,9 +22,9 @@ METAPS
 %include <qsub.h>
 # QSUB -lT 200
 # QSUB -lM 200Mb 
-# QSUB -lV 50Mb
 
-[[ $ARCH != sgimips ]]  &&  TMPDIR=$MRFSDIR
+%include <step1.h>
+
 cd $TMPDIR
 
 %include <config.h>
@@ -40,7 +40,7 @@ cat  >$TMPDIR/mkabs_ssa  <<\_eof_mkabs_ssa
 %include <mkabs_ssa>
 _eof_mkabs_ssa
 
-chmod u+x $TMPDIR/mkabs_ssa
+chmod u+x $TMPDIR/*
 
 #========================================================================
 #  Link the absolute for surface analysis
@@ -49,3 +49,4 @@ chmod u+x $TMPDIR/mkabs_ssa
 mkabs_ssa
 
 %include <endt.h>
+%include <step2.h>

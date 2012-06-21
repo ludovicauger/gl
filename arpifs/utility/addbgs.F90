@@ -37,21 +37,21 @@ SUBROUTINE ADDBGS
 !        Modified 95-12-12 by M.Hamrud  : Array syntax for vect. 
 !        Modified 98-07-06 E.Andersson  : TOVS control variable
 !        Modified 99-06-23 A. Horanyi   : ALADIN - mean wind 
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFD2D
 USE YOMMP    , ONLY : NPSP
 USE YOMCT0   , ONLY : LELAM
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP7A3    ,SP7A2    ,&
-                     &SPA1     ,SP7A1
+ & SPA1     ,SP7A1  
 USE YOMVAR   , ONLY : LTOVSCV
 USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVBG
 USE YOMANCS  , ONLY : RMDI
 
-
 IMPLICIT NONE
-
 
 !     ------------------------------------------------------------------
 
@@ -59,6 +59,8 @@ IMPLICIT NONE
 !           --------------------------------------
 
 !     3-D FIELDS
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ADDBGS',0,ZHOOK_HANDLE)
 SPA3(:,:,:) = SPA3(:,:,:) + SP7A3(:,:,:)
 
 !     2-D FIELDS
@@ -74,9 +76,9 @@ ENDIF
 !     TOVS CONTROL VARIABLE
 IF(LTOVSCV) THEN
   WHERE(TOVSCVBG(:,:) /= RMDI)TOVSCVX(:,:)=TOVSCVX(:,:)+TOVSCVBG(:,:)
-  ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
-  RETURN
-  END SUBROUTINE ADDBGS
+IF (LHOOK) CALL DR_HOOK('ADDBGS',1,ZHOOK_HANDLE)
+END SUBROUTINE ADDBGS

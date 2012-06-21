@@ -1,47 +1,47 @@
 SUBROUTINE WRITEPHYSIO &
-& (KEND, &
-& KPCT,  KST, KGL1, KGL2, KSTGLO, LDLADNMI, LDLADVI, LDLADVL, &
-& LDLDIAB,  LDLNHSITER,  PB1, PB2, PDIVT0, PGECLO, PGELAM, PGEMU, PGESLO, &
-& PGM,  PIT0,  PLT0,  POROG, PQT0, &
-& PRCORI,  PSVT0,  PTT0,  PUT0,  PVT0, PALPH0, PALPH9, &
-& PCAPE,  PCLCC, PCLCH, PCLCL, PCLCM, PCLCT, PCLPH, PCP0, PCP9, &
-& PCT,  PCVGQ,  PDELP0,  PDELP9,  PDHSF,  PDIFCQ, PDIFCQL, &
-& PDIFCS,  PDIFTQ,  PDIFTQL, PDIFTS, PDTPHY, PEVEL0, &
-& PFCCQL,  PFCCQN,  PFCHOZ,  PFCHSP, PFCLL, PFCLN, PFCQLNG, PFCQNG, PFCS, &
-& PFCSQL,  PFCSQN, PFDIS, PFEVL, PFEVN, PFEVV, PFGEL, PFGELS, PFHP, &
-& PFHPCL,  PFHPCN, PFHPSL, PFHPSN, PFHSCL, PFHSCN, PFHSSL, PFHSSN, PFLWSP, PFONTE, &
-& PFPLCL,  PFPLCN,  PFPLSL,  PFPLSN, PFRMH, PFRSO, PFRSOC, PFRSODS, PFRSOLU, &
-& PFRSOPS,  PFRSOPT,  PFRTH,  PFRTHC, PFRTHDS, PFTR, PGP, PGP1, PIT9, PKOZO, &
-& PLCVQ,  PLNPR0,  PLNPR9, PLT9, PMMU0, PMOCON, PMU0, PMU0LU, &
-& PMU0M,  PNEB, PPHI0, PPHI9, PPHIF0, PPHIF9, PPRE0, PPRE0F, PPRE9, PPRE9F, &
-& PQCLS,  PQICE,  PQLI,  PQS,  PQSOL, PQT9, PR0, PR9, &
-& PRDELP0,  PRDELP9,  PRH,  PRHCLS, PRUISL, PRUISP, PRUISS, PSDFI0, PSDVBC0, &
-& PSPT9,  PSTRCU,  PSTRCV, PSTRDU, PSTRDV, PSTRMU, PSTRMV, PSTRTU, PSTRTV, &
-& PSVT9,  PTCLS, PTENDU, PTENDV,&
-& PTT9,  PUCLS,  PUGST,  PUT9,  PUT9L, PVCASRS0F, PVCASRS0H, PVCLS, PVCTS0F, &
-& PVCW0F, PVGST, PVORT9, PVT9, PVT9L, PVVEL0, &
-!
-!-------------------------------------------------
-! Add dynamical arrays from CPG.
-!-------------------------------------------------
-!
-& POROGL, POROGM, PQT0L,PQT0M,PRATATH,PRATATX,PSPT0, &
-& PSPT0L,PSPT0M,PTT0L,PTT0M, &
-& PVORT0, &
-!
-!-------------------------------------------------
-! Add arrays from MF_PHYS.
-!-------------------------------------------------
-!
-& PSNS0,PTP0,PTS0,PWL0,PWP0,PWPI0,PWS0,PWSI0, &
-& PALBF,PALBSF,PARG,PD2,PEMISF,PGETRL,PGZ0F,PGZ0RLF,PHV, &
-& PITM,PIVEG,PLAI,PFPLCH,PTCCH,PSCCH,PBCCH,PBLH,&
-& PRSMIN,PSAB,PVEG0,PVRLAN,PVRLDI,PGZ0HF, &
-& CDLOCK)
-!
-!
-#include "tsmbkind.h"
-!
+ & (KEND, &
+ & KPCT,  KST, KGL1, KGL2, KSTGLO, LDLADNMI, LDLADVI, LDLADVL, &
+ & LDLDIAB,  LDLNHSITER,  PB1, PB2, PDIVT0, PGECLO, PGELAM, PGEMU, PGESLO, &
+ & PGM,  PIT0,  PLT0,  POROG, PQT0, &
+ & PRCORI,  PSVT0,  PTT0,  PUT0,  PVT0, PALPH0, PALPH9, &
+ & PCAPE,  PCLCC, PCLCH, PCLCL, PCLCM, PCLCT, PCLPH, PCP0, PCP9, &
+ & PCT,  PCVGQ,  PDELP0,  PDELP9,  PDHSF,  PDIFCQ, PDIFCQL, &
+ & PDIFCS,  PDIFTQ,  PDIFTQL, PDIFTS, PDTPHY, PEVEL0, &
+ & PFCCQL,  PFCCQN,  PFCHOZ,  PFCHSP, PFCLL, PFCLN, PFCQLNG, PFCQNG, PFCS, &
+ & PFCSQL,  PFCSQN, PFDIS, PFEVL, PFEVN, PFEVV, PFGEL, PFGELS, PFHP, &
+ & PFHPCL,  PFHPCN, PFHPSL, PFHPSN, PFHSCL, PFHSCN, PFHSSL, PFHSSN, PFLWSP, PFONTE, &
+ & PFPLCL,  PFPLCN,  PFPLSL,  PFPLSN, PFRMH, PFRSO, PFRSOC, PFRSODS, PFRSOLU, &
+ & PFRSOPS,  PFRSOPT,  PFRTH,  PFRTHC, PFRTHDS, PFTR, PGP, PGP1, PIT9, PKOZO, &
+ & PLCVQ,  PLNPR0,  PLNPR9, PLT9, PMMU0, PMOCON, PMU0, PMU0LU, &
+ & PMU0M,  PNEB, PPHI0, PPHI9, PPHIF0, PPHIF9, PPRE0, PPRE0F, PPRE9, PPRE9F, &
+ & PQCLS,  PQICE,  PQLI,  PQS,  PQSOL, PQT9, PR0, PR9, &
+ & PRDELP0,  PRDELP9,  PRH,  PRHCLS, PRUISL, PRUISP, PRUISS, PSDFI0, PSDVBC0, &
+ & PSPT9,  PSTRCU,  PSTRCV, PSTRDU, PSTRDV, PSTRMU, PSTRMV, PSTRTU, PSTRTV, &
+ & PSVT9,  PTCLS, PTENDU, PTENDV,&
+ & PTT9,  PUCLS,  PUGST,  PUT9,  PUT9L, PVCASRS0F, PVCASRS0H, PVCLS, PVCTS0F, &
+ & PVCW0F, PVGST, PVORT9, PVT9, PVT9L, PVVEL0, &
+ !
+ !-------------------------------------------------
+ ! Add dynamical arrays from CPG.
+ !-------------------------------------------------
+ !
+ & POROGL, POROGM, PQT0L,PQT0M,PRATATH,PRATATX,PSPT0, &
+ & PSPT0L,PSPT0M,PTT0L,PTT0M, &
+ & PVORT0, &
+ !
+ !-------------------------------------------------
+ ! Add arrays from MF_PHYS.
+ !-------------------------------------------------
+ !
+ & PSNS0,PTP0,PTS0,PWL0,PWP0,PWPI0,PWS0,PWSI0, &
+ & PALBF,PALBSF,PARG,PD2,PEMISF,PGETRL,PGZ0F,PGZ0RLF,PHV, &
+ & PITM,PIVEG,PLAI,PFPLCH,PTCCH,PSCCH,PBCCH,PBLH,&
+ & PRSMIN,PSAB,PVEG0,PVRLAN,PVRLDI,PGZ0HF, &
+ & CDLOCK)  
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
 ! --------------------------------------------------------------
 ! **** *writephysio* Write SCM input/output of physics on file.
 ! --------------------------------------------------------------
@@ -54,88 +54,255 @@ SUBROUTINE WRITEPHYSIO &
 !     plus some dynamical array like vorticity, horizontal derivatives
 !     of temperature, humidity...
 !     (to be added "hand make" from the CPG ones)
-!
+
 ! Method:
 ! Authors:  1999-03, J.M. Piriou / F. Bouyssel.
 ! Modifications:
 !   2000-10, J.M. Piriou: use of a namelist for SCM extractions.
 !   2002-03, J.M. Piriou: same arguments for writephysio as for MF_PHYS.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 ! --------------------------------------------------------------
-!
-!
-!
+
 !-------------------------------------------------
 ! Use for the SCM extraction.
 !-------------------------------------------------
-!
+
 USE YOMLUN, ONLY: NULFP15,NULOUT
 USE YOMRIP, ONLY: RSTATI, NINDAT, NSSSSS
 USE YOMDYN  , ONLY : TSTEP
 USE YOMSCM  , ONLY : &
-& LGSCM, NFRSCM, NSCMTS, NSCM_SPACE_S &
-& , GSCM_LON1, GSCM_LON2, GSCM_LAT1, GSCM_LAT2 &
-& , GSCM_RADIUS, NSCM_ADD_SAMPL
-!
+ & NFRSCM, NSCMTS, NSCM_SPACE_S &
+ & , GSCM_LON1, GSCM_LON2, GSCM_LAT1, GSCM_LAT2 &
+ & , GSCM_RADIUS, NSCM_ADD_SAMPL  
+
 !-------------------------------------------------
 ! End use for the SCM extraction.
 !-------------------------------------------------
-!
-!
-USE YOMSC2  , ONLY : NDIST   ,NDIEND  ,&
-&NFLDSLB1 ,NFLDSLB2
+
+USE YOMSC2  , ONLY :    &
+ & NFLDSLB1 ,NFLDSLB2  
 USE YOMDPHY  , ONLY : NGP    ,NGPP    ,NCSS    ,NVCLIV  ,&
-&NVCLIN  ,NVCLIA  ,NVCLIG  ,NVTEND  ,&
-&NVCLIS  ,NTOZ1D  ,NTOZ2D  ,NTOZ3D  ,NTSSG
-USE YOMGEM  , ONLY : VALH    ,VBH    ,TEQC    ,TEQK  ,VAH
-USE YOMDIM  , ONLY : NDGSUR  ,&
-&NDLSUR  ,NFLEVG  ,NFPASS  ,NPROMA  ,&
-&NPROMB  ,NPROMM  ,NPROMNH  ,LVOR    ,&
-&NTCMAX  ,NPROMVC  ,&
-&NFGPNH
-USE YOMPHY  , ONLY : LMPHYS  ,LCAPE   ,LCONDWT  ,LHUNEG, & 
-&LCVRA   ,LGWD    ,LGWDC   ,LHMTO   ,LNEBCO  ,&
-&LNEBN   ,LNEBR   ,LNEBT   ,LOZONE  ,LRAY    ,&
-&LRAYFM  ,LRAYFM15 ,LRRMES  ,LSFHYD  ,LSNV    ,&
-&LSOLV   ,LSRCON  ,LSRCONT  ,LSTRA   ,LSTRAS  ,&
-&LTHERMO  ,LVDIF  
-USE YOERAD  , ONLY : NAER    ,NMODE   ,NRADFR  ,NRPROMA
-USE YOMRAD15 , ONLY : NAER15  ,NFLUX15  ,NMODE15  ,NRAD15  ,&
-&NRADFR15 ,NRPROMA15
-USE YOERDI  , ONLY : RCARDI
-USE YOMRDI15 , ONLY : RCARDI15
-USE YOMCST  , ONLY : RG     ,RSIGMA  ,R      ,RV     ,&
-&RCPV    ,RETV    ,RCW    ,RCS    ,RLVTT   ,&
-&RLSTT   ,RTT    ,RALPW   ,RBETW   ,RGAMW   ,&
-&RALPS   ,RBETS   ,RGAMS   ,RALPD   ,RBETD   ,&
-&RGAMD   ,RPI,RA
-USE YOMPHY0  , ONLY : NPCLO1  ,NPCLO2  ,AERCS1  ,AERCS3  ,&
-&AERCS5  ,GCOMOD  ,HUCOE   ,HUCOE2  ,HUTIL   ,&
-&RTCAPE  ,XMINLM  ,XMAXLM
-USE YOMPHY1  , ONLY : ALCRIN  ,EMCRIN  ,HSOL    ,HSOLIWR  ,&
-&HSOLIT0  ,WPMX    ,WSMX
-USE YOMPHY2  , ONLY : TSPHY   ,HCLP    ,HTCLS   ,HVCLS   ,LRAFTUR
-USE YOMPHY3  , ONLY : QCO2    ,RII0
-USE YOMTOPH  , ONLY : RMESOU  ,RMESOT  ,NTQSAT  ,NTDIFU  ,&
-&NTCOEF  ,NTDRAG  ,NTCVIM  ,NTPLUI  ,NTRADI  ,&
-&NTNEBU  ,NTOZON  ,NTDRME
-USE YOMCFU  , ONLY : NFRRC
-USE YOMSTA  , ONLY : STPHI   ,STTEM
-USE YOMCT0  , ONLY : LWRTCFOU
+ & NVCLIN  ,&
+ & NVCLIS  ,NTSSG  
+USE YOMGEM  , ONLY :     VBH    ,VAH
+USE YOMDIM  , ONLY :   NFLEVG  ,NFPASS  ,NPROMA  ,NPROMM  ,NPROMNH  ,NPROMVC  
+USE YOMPHY  , ONLY :      LGWDC   ,LNEBCO  ,LNEBR   ,LSNV    ,&
+ & LSOLV     
+USE YOMCST  , ONLY :        RV     ,&
+ & RCPV    ,RETV    ,RCW    ,RCS    ,RLVTT   ,&
+ & RLSTT   ,RTT    ,RALPW   ,RBETW   ,RGAMW   ,&
+ & RALPS   ,RBETS   ,RGAMS   ,RALPD   ,RBETD   ,&
+ & RGAMD   ,RA  
+USE YOMPHY2  , ONLY : TSPHY   
 USE YOMCT3  , ONLY : NSTEP
-USE YOMSIMPHL, ONLY : LRAYSP
-USE YOMRCOEF , ONLY : LRCOEF
-!
-!
 IMPLICIT NONE
-!
-!
-!    DUMMY INTEGER SCALARS
-INTEGER_M :: KGL1
-INTEGER_M :: KGL2
-INTEGER_M :: KSTGLO
-!
-!
-!
+
+INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
+INTEGER(KIND=JPIM)               :: KPCT ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
+INTEGER(KIND=JPIM)               :: KGL1 ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KGL2 ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KSTGLO ! Argument NOT used
+LOGICAL                          :: LDLADNMI ! Argument NOT used
+LOGICAL                          :: LDLADVI ! Argument NOT used
+LOGICAL                          :: LDLADVL ! Argument NOT used
+LOGICAL                          :: LDLDIAB ! Argument NOT used
+LOGICAL                          :: LDLNHSITER ! Argument NOT used
+REAL(KIND=JPRB)                  :: PB1(NPROMA,NFLDSLB1) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PB2(NPROMA,NFLDSLB2) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIVT0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)                  :: PGECLO(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAM(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(NPROMA) 
+REAL(KIND=JPRB)                  :: PGESLO(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PGM(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PIT0(NPROMA,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PLT0(NPROMA,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: POROG(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQT0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)                  :: PRCORI(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PSVT0(NPROMA,NFLEVG,NFPASS) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)                  :: PALPH0(NPROMA,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PALPH9(NPROMA,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PCAPE(NPROMM) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PCLCC(NPROMM) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PCLCH(NPROMM) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PCLCL(NPROMM) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PCLCM(NPROMM) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PCLCT(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PCLPH(NPROMM) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PCP0(NPROMA,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PCP9(NPROMM,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PCT(NPROMM) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVGQ(NPROMM,NFLEVG) 
+REAL(KIND=JPRB)                  :: PDELP0(NPROMA,0:NFLEVG+1) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PDELP9(NPROMA,0:NFLEVG+1) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PDHSF(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIFCQ(NPROMM,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIFCQL(NPROMM,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIFCS(NPROMM,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIFTQ(NPROMM,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIFTQL(NPROMM,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIFTS(NPROMM,0:NFLEVG) 
+REAL(KIND=JPRB)                  :: PDTPHY ! Argument NOT used
+REAL(KIND=JPRB)                  :: PEVEL0(NPROMA,0:NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFCCQL(NPROMM,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFCCQN(NPROMM,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFCHOZ(NPROMM,0:NFLEVG) 
+REAL(KIND=JPRB)                  :: PFCHSP(NPROMM,NCSS) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PFCLL(NPROMM,NTSSG+1) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PFCLN(NPROMM,NTSSG+1) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFCQLNG(NPROMM,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFCQNG(NPROMM,0:NFLEVG) 
+REAL(KIND=JPRB)                  :: PFCS(NPROMM,NTSSG+1) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFCSQL(NPROMM,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFCSQN(NPROMM,0:NFLEVG) 
+REAL(KIND=JPRB)                  :: PFDIS(NPROMM,0:NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PFEVL(NPROMM,NTSSG+1) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PFEVN(NPROMM,NTSSG+1) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PFEVV(NPROMM) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PFGEL(NPROMM) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PFGELS(NPROMM) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PFHP(NPROMM,0:NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PFHPCL(NPROMM,0:NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PFHPCN(NPROMM,0:NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PFHPSL(NPROMM,0:NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PFHPSN(NPROMM,0:NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PFHSCL(NPROMM,0:NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PFHSCN(NPROMM,0:NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PFHSSL(NPROMM,0:NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PFHSSN(NPROMM,0:NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PFLWSP(NPROMM) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PFONTE(NPROMM) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPLCL(NPROMM,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPLCN(NPROMM,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPLSL(NPROMM,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPLSN(NPROMM,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRMH(NPROMM,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRSO(NPROMM,0:NFLEVG,NTSSG+1) 
+REAL(KIND=JPRB)                  :: PFRSOC(NPROMM,0:1) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PFRSODS(NPROMM) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PFRSOLU(NPROMM) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PFRSOPS(NPROMM) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PFRSOPT(NPROMM) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRTH(NPROMM,0:NFLEVG,NTSSG+1) 
+REAL(KIND=JPRB)                  :: PFRTHC(NPROMM,0:1) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PFRTHDS(NPROMM) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PFTR(NPROMM) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PGP(NPROMA,NGP) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PGP1(NPROMM,NGPP) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PIT9(NPROMA,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PKOZO(NPROMA,NFLEVG*NVCLIS+1) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PLCVQ(NPROMA,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PLNPR0(NPROMA,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PLNPR9(NPROMA,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PLT9(NPROMA,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PMMU0(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PMOCON(NPROMM) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PMU0(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PMU0LU(NPROMM) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PMU0M(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNEB(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)                  :: PPHI0(NPROMA,0:NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PPHI9(NPROMM,0:NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PPHIF0(NPROMA,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PPHIF9(NPROMM,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PPRE0(NPROMA,0:NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PPRE0F(NPROMA,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PPRE9(NPROMA,0:NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PPRE9F(NPROMA,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PQCLS(NPROMM) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQICE(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQLI(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)                  :: PQS(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PQSOL(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PQT9(NPROMA,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PR0(NPROMA,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PR9(NPROMM,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PRDELP0(NPROMA,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PRDELP9(NPROMA,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRH(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)                  :: PRHCLS(NPROMM) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PRUISL(NPROMM) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PRUISP(NPROMM) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PRUISS(NPROMM) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PSDFI0(NPROMA,0:NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PSDVBC0(NPROMA,0:NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PSPT9(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTRCU(NPROMM,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTRCV(NPROMM,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTRDU(NPROMM,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTRDV(NPROMM,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTRMU(NPROMM,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTRMV(NPROMM,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTRTU(NPROMM,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTRTV(NPROMM,0:NFLEVG) 
+REAL(KIND=JPRB)                  :: PSVT9(NPROMA,NFLEVG,NFPASS) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PTCLS(NPROMM) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PTENDU(NPROMM,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PTENDV(NPROMM,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PTT9(NPROMA,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PUCLS(NPROMM) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PUGST(NPROMM) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PUT9(NPROMA,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PUT9L(NPROMA,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PVCASRS0F(NPROMVC,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PVCASRS0H(NPROMVC,0:NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PVCLS(NPROMM) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PVCTS0F(NPROMVC,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PVCW0F(NPROMVC,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PVGST(NPROMM) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PVORT9(NPROMA,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PVT9(NPROMA,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PVT9L(NPROMA,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PVVEL0(NPROMA,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: POROGL(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: POROGM(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQT0L(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQT0M(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)                  :: PRATATH(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PRATATX(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PSPT0(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PSPT0L(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PSPT0M(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT0L(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT0M(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVORT0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)                  :: PSNS0(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTP0(NPROMA) 
+REAL(KIND=JPRB)                  :: PTS0(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PWL0(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PWP0(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PWPI0(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PWS0(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PWSI0(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PALBF(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PALBSF(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PARG(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PD2(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PEMISF(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PGETRL(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PGZ0F(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PGZ0RLF(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PHV(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PITM(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PIVEG(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PLAI(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPLCH(NPROMA,0:NFLEVG) 
+REAL(KIND=JPRB)                  :: PTCCH(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PSCCH(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PBCCH(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PBLH(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PRSMIN(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PSAB(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PVEG0(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PVRLAN(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PVRLDI(NPROMA) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PGZ0HF(NPROMA) ! Argument NOT used
+CHARACTER(LEN=*)  ,INTENT(IN)    :: CDLOCK 
 !    Control of parameterisations Meteo-France
 !    ------------------------------------------
 !    ECMWF physics switches
@@ -145,116 +312,52 @@ INTEGER_M :: KSTGLO
 !    ---------------
 !    ACCUMULATED AND INSTANTANEOUS FLUX
 !    ----------------------------------
-!
-REAL_B :: PB1  (NPROMA,NFLDSLB1)
-REAL_B :: PB2  (NPROMA,NFLDSLB2)
-REAL_B :: PRCORI (NPROMA )
-REAL_B :: PGEMU  (NPROMA )
-REAL_B :: PGELAM (NPROMA )
-REAL_B :: PGESLO (NPROMA )
-REAL_B :: PGECLO (NPROMA )
-REAL_B :: PGM   (NPROMA )
-REAL_B :: POROG  (NPROMA )
-REAL_B :: PDIVT0(NPROMA,NFLEVG)
-REAL_B :: PUT0  (NPROMA,NFLEVG)
-REAL_B :: PVT0  (NPROMA,NFLEVG)
-REAL_B :: PTT0  (NPROMA,NFLEVG)
-REAL_B :: PQT0  (NPROMA,NFLEVG)
-REAL_B :: PLT0  (NPROMA,NFLEVG)
-REAL_B :: PIT0  (NPROMA,NFLEVG)
-REAL_B :: PSVT0 (NPROMA,NFLEVG,NFPASS)
-!
-!
-!
+
 ! * INPUT-TEST
-CHARACTER*(*),INTENT(IN) :: CDLOCK
-!
 !    Pointer blocks.
 !    ---------------
-!
-!
+
 !    Local arrays.
 !    -------------
-!
+
 !    time 0.
-!
-!
-REAL_B :: PSPT9 (NPROMA)
-!
+
 !    --- PHYSICS TENDENCIES TO BE INTERPOLATED AT THE ORIGIN POINT ---
-!
-REAL_B :: ZTENDH (NPROMM,NFLEVG), ZTENDQ(NPROMM,NFLEVG)
-REAL_B :: PTENDU (NPROMM,NFLEVG), PTENDV(NPROMM,NFLEVG)
-REAL_B :: ZTENDQI(NPROMM,NFLEVG), ZTENDQL(NPROMM,NFLEVG)
-!
-REAL_B :: ZTDTS (NPROMM),ZTDTP (NPROMM,NCSS),ZTDWS (NPROMM)
-REAL_B :: ZTDWP (NPROMM),ZTDWL (NPROMM),ZTDSNS(NPROMM)
-REAL_B :: ZTDWPI(NPROMM),ZTDWSI(NPROMM)
-REAL_B :: ZTDALBNS(NPROMA), ZTDRHONS(NPROMA)
-!
-REAL_B :: PUT9   (NPROMA,NFLEVG)
-REAL_B :: PVT9   (NPROMA,NFLEVG)
-REAL_B :: PTT9   (NPROMA,NFLEVG)
-REAL_B :: PQT9   (NPROMA,NFLEVG)
-REAL_B :: PLT9   (NPROMA,NFLEVG)
-REAL_B :: PIT9   (NPROMA,NFLEVG)
-REAL_B :: PSVT9  (NPROMA,NFLEVG,NFPASS)
-REAL_B :: PVORT9(NPROMA,NFLEVG)
-REAL_B :: PUT9L(NPROMA,NFLEVG)
-REAL_B :: PVT9L(NPROMA,NFLEVG)
-!
+
 !    === COMPUTED BY GPPRE ===
 ! PPRE0  : (NPROMA,0:NFLEVG)    ; HALF LEVEL PRESSURE
 ! PPRE0F : (NPROMA,  NFLEVG)    ; FULL LEVEL PRESSURE
-!
-REAL_B :: PPRE0(NPROMA,0:NFLEVG),PPRE0F(NPROMA,NFLEVG)
-!
+
 ! PPRE9  : (NPROMA,0:NFLEVG)    ; HALF LEVEL PRESSURE
 ! PPRE9F : (NPROMA,  NFLEVG)    ; FULL LEVEL PRESSURE
-!
-REAL_B :: PPRE9(NPROMA,0:NFLEVG),PPRE9F(NPROMA,NFLEVG)
-!
+
 !    ==== COMPUTED BY GPXYB ===
 ! PDELP0 : (NPROMA,0:NFLEVG+1)  ; PRESSURE DIFFERENCE ACROSS LAYERS
 ! PRDELP0: (NPROMA,  NFLEVG  )  ; THEIR INVERSE
 ! PLNPR0 : (NPROMA,  NFLEVG  )  ; LOGARITHM OF RATIO OF PRESSURE
 ! PALPH0 : (NPROMA,  NFLEVG  )  ; COEFFICIENTS OF THE HYDROSTATICS
-!
-REAL_B :: PDELP0(NPROMA,0:NFLEVG+1),PRDELP0(NPROMA,NFLEVG)
-REAL_B :: PLNPR0(NPROMA,  NFLEVG  ),PALPH0 (NPROMA,NFLEVG)
-!
+
 ! PDELP9 : (NPROMA,0:NFLEVG+1)  ; PRESSURE DIFFERENCE ACROSS LAYERS
 ! PRDELP9: (NPROMA,  NFLEVG  )  ; THEIR INVERSE
 ! PLNPR9 : (NPROMA,  NFLEVG  )  ; LOGARITHM OF RATIO OF PRESSURE
 ! PALPH9 : (NPROMA,  NFLEVG  )  ; COEFFICIENTS OF THE HYDROSTATICS
-!
-REAL_B :: PDELP9(NPROMA,0:NFLEVG+1),PRDELP9(NPROMA,NFLEVG)
-REAL_B :: PLNPR9(NPROMA,  NFLEVG  ),PALPH9 (NPROMA,NFLEVG)
-!
+
 !    ==== USED IN NON HYDROSTATIC ===
-!
+
 !    ==== COMPUTED BY GPRCP ===
 ! PR0   : (NPROMA,NFLEVG)     ; R
 ! PCP0  : (NPROMA,NFLEVG)     ; CP
-!
-REAL_B :: PR0(NPROMA,NFLEVG),PCP0(NPROMA,NFLEVG)
-!
+
 ! PR9   : (NPROMA,NFLEVG)     ; R
 ! PCP9  : (NPROMA,NFLEVG)     ; CP
-!
-REAL_B :: PR9(NPROMM,NFLEVG),PCP9(NPROMM,NFLEVG)
-!
+
 !    ==== COMPUTED BY GPGEO ===
 ! PPHI0  : (NPROMA,0:NFLEVG)    ; HALF LEVEL GEOPOTENTIAL HEIGHT
 ! PPHIF0 : (NPROMA,  NFLEVG)    ; FULL LEVEL GEOPOTENTIAL HEIGHT
-!
-REAL_B :: PPHI0(NPROMA,0:NFLEVG),PPHIF0(NPROMA,NFLEVG)
-!
+
 ! PPHI9  : (NPROMA,0:NFLEVG)    ; HALF LEVEL GEOPOTENTIAL
 ! PPHIF9 : (NPROMA,  NFLEVG)    ; FULL LEVEL GEOPOTENTIAL
-!
-REAL_B :: PPHI9(NPROMM,0:NFLEVG),PPHIF9(NPROMM,NFLEVG)
-!
+
 !    ==== COMPUTED BY GPCTY ===
 ! PEVEL0 : (NPROMA,0:NFLEVG)    ; ETADOT DP/DETA
 ! PVVEL0 : (NPROMA,  NFLEVG)    ; (W/P) VERT. VEL. DIVIDED BY PRESSURE
@@ -266,20 +369,10 @@ REAL_B :: PPHI9(NPROMM,0:NFLEVG),PPHIF9(NPROMM,NFLEVG)
 !                       "lrubc" and with "delta m=1" contributions
 !                       for (ETADOT DP/DETA), and with the
 !                       physics of "delta m=1".
-!
-REAL_B :: PEVEL0(NPROMA,0:NFLEVG)
-REAL_B :: PSDVBC0(NPROMA,0:NFLEVG)
-REAL_B :: PVVEL0(NPROMA,  NFLEVG)
-REAL_B :: PSDFI0(NPROMA,0:NFLEVG)
-!
+
 !    ==== SPECIFIC "LVERCOR=T" QUANTITIES ===
 !    ==== COMPUTED IN GPVC... ROUTINES ===
-!
-REAL_B :: PVCTS0F(NPROMVC,NFLEVG)    ! "Ts" on layers.
-REAL_B :: PVCASRS0F(NPROMVC,NFLEVG)  ! "a/rs" on layers.
-REAL_B :: PVCASRS0H(NPROMVC,0:NFLEVG) ! "a/rs" on interlayers.
-REAL_B :: PVCW0F(NPROMVC,NFLEVG)    ! "W" on layers.
-!
+
 !    ==== COMPUTED BY CPG  ===
 ! PMU0  : (NPROMA)      ; SOLAR ANGLE
 ! PMU0M  : (NPROMA)      ; SOLAR ANGLE (mean between radiation steps)
@@ -289,12 +382,7 @@ REAL_B :: PVCW0F(NPROMVC,NFLEVG)    ! "W" on layers.
 ! PLCVQ : (NPROMA,NFLEVG)    ; Limited physical contribution to the diagnostic
 !                      of moisture convergence
 !                      (remove large scale precipitations contribution)
-!
-REAL_B :: PMU0(NPROMA),PCVGQ(NPROMM,NFLEVG),PLCVQ(NPROMA,NFLEVG)
-REAL_B :: PMU0M(NPROMA)
-REAL_B :: PMMU0(NPROMA)
-!
-!
+
 !    TABLEAUX LOCAUX POUR LES PARAMETRISATIONS PHYSIQUES
 !    LOCAL ARRAYS FOR PHYSICAL PARAMETERISATIONS
 !    ------------------------------------------------------------------
@@ -302,137 +390,33 @@ REAL_B :: PMMU0(NPROMA)
 !    DES ROUTINES LES UTILISANT, EN PARTICULIER APLPAR **
 !    ** FOR ARRAYS IDENTIFICATIONS SEE COMMENTS IN ROUTINES
 !    USING THEM SPECIALLY IN APLPAR **
-!
+
 !    --- CHAMPS DE CONSTANTES EN ALTITUDE ---
 !    --- UPPER AIR CONSTANTS FIELDS ---
-REAL_B :: PKOZO(NPROMA,NFLEVG*NVCLIS+1)
 !    --- CHAMPS DE CONSTANTES EN SUFACE ---
 !    --- SURFACE CONSTANT FIELDS ---
-REAL_B :: PTSSG(NPROMA,NTSSG)
-!
 !    --- FLUXES FROM PARAMETERISATIONS ---
-REAL_B :: PDIFCQ(NPROMM,0:NFLEVG), PDIFCS(NPROMM,0:NFLEVG)
-REAL_B :: PDIFCQL(NPROMM,0:NFLEVG)
-REAL_B :: PDIFTQ(NPROMM,0:NFLEVG), PDIFTS(NPROMM,0:NFLEVG)
-REAL_B :: PDIFTQL(NPROMM,0:NFLEVG)
-REAL_B :: PFCCQN(NPROMM,0:NFLEVG), PFCCQL(NPROMM,0:NFLEVG)
-REAL_B :: PFCSQN(NPROMM,0:NFLEVG), PFCSQL(NPROMM,0:NFLEVG)
-REAL_B :: PFCQLNG(NPROMM,0:NFLEVG)
-REAL_B :: PFCQNG(NPROMM,0:NFLEVG), PFPLCL(NPROMM,0:NFLEVG)
-REAL_B :: PFPLCN(NPROMM,0:NFLEVG), PFPLSL(NPROMM,0:NFLEVG)
-REAL_B :: PFPLSN(NPROMM,0:NFLEVG), PFRSO (NPROMM,0:NFLEVG,NTSSG+1)
-REAL_B :: PFRTH (NPROMM,0:NFLEVG,NTSSG+1), PSTRCU(NPROMM,0:NFLEVG)
-REAL_B :: PSTRCV(NPROMM,0:NFLEVG), PSTRDU(NPROMM,0:NFLEVG)
-REAL_B :: PSTRDV(NPROMM,0:NFLEVG), PSTRTU(NPROMM,0:NFLEVG)
-REAL_B :: PSTRTV(NPROMM,0:NFLEVG)
-REAL_B :: PSTRMU(NPROMM,0:NFLEVG)
-REAL_B :: PSTRMV(NPROMM,0:NFLEVG)
-REAL_B :: PFRMH (NPROMM,0:NFLEVG)
-REAL_B :: PFCHOZ(NPROMM,0:NFLEVG)
-!
 !    --- FLUXES FROM PARAMETERISATIONS AND TENDENCIES COMP.
-REAL_B :: ZFP(NPROMM,0:NFLEVG),ZFEPFP(NPROMM,0:NFLEVG)
-REAL_B :: PFDIS (NPROMM,0:NFLEVG), PFHP(NPROMM,0:NFLEVG)
-REAL_B :: PFHPSL(NPROMM,0:NFLEVG), PFHPSN(NPROMM,0:NFLEVG)
-REAL_B :: PFHPCL(NPROMM,0:NFLEVG), PFHPCN(NPROMM,0:NFLEVG)
-REAL_B :: PFHSCL(NPROMM,0:NFLEVG), PFHSCN(NPROMM,0:NFLEVG)
-REAL_B :: PFHSSL(NPROMM,0:NFLEVG), PFHSSN(NPROMM,0:NFLEVG)
-!
 !    --- MISCELLANEOUS PARAMETERISATIONS, 2D ARRAYS ---
-REAL_B :: ZLSCPE (NPROMM,NFLEVG), ZLH   (NPROMM,NFLEVG)
-REAL_B :: PNEB  (NPROMA,NFLEVG), PQLI  (NPROMA,NFLEVG)
-REAL_B :: PQICE  (NPROMA,NFLEVG), PRH   (NPROMA,NFLEVG)
 !REAL_B :: PQSAT  (NPROMA,NFLEVG)
-REAL_B :: ZQW   (NPROMM,NFLEVG)
-REAL_B :: ZTW   (NPROMM,NFLEVG)
-REAL_B :: PFRSOC(NPROMM,0:1),PFRTHC(NPROMM,0:1)
-!
 !    --- 1D DIAGNOSTIC FIELDS, SURFACE FLUXES
-REAL_B :: ZALB  (NPROMM), ZCD  (NPROMM), ZCDN  (NPROMM)
-REAL_B :: ZCH  (NPROMM), ZEMIS (NPROMM)
-REAL_B :: PFCHSP(NPROMM,NCSS), PFCLL (NPROMM,NTSSG+1)
-REAL_B :: PFCLN (NPROMM,NTSSG+1), PFCS  (NPROMM,NTSSG+1)
-REAL_B :: PFEVL (NPROMM,NTSSG+1), PFEVN (NPROMM,NTSSG+1)
-REAL_B :: ZFEVI (NPROMM,NTSSG+1)
-REAL_B :: PFEVV (NPROMM), PFLWSP(NPROMM), PFTR  (NPROMM)
-REAL_B :: PFRSODS(NPROMM),PFRSOPS(NPROMM), PFRTHDS(NPROMM)
-REAL_B :: PFONTE(NPROMM), ZGZ0  (NPROMM), ZGZ0H  (NPROMM) , PFGEL(NPROMM)
-REAL_B :: PFGELS(NPROMM)
-REAL_B :: ZNEIJ(NPROMM),  ZVEG(NPROMM)
-REAL_B :: ZQSATS(NPROMA), PRUISL(NPROMM), PRUISP(NPROMM)
-REAL_B :: PRUISS(NPROMM), PQS  (NPROMA), ZQS1  (NPROMM)
-!
 !    --- 1D DIAGNOSTIC FIELDS, TOP FLUXES
-REAL_B :: PFRSOPT(NPROMM)
-!
 !    --- 1D DIAGNOSTIC FIELDS, MOON RADIATION.
 ! PFRSOLU  : (NPROMM)      ; DOWNWARD LUNAR FLUX AT SURFACE.
-REAL_B :: PFRSOLU(NPROMM)
 ! PMU0LU  : (NPROMM)      ; LUNAR ANGLE.
-REAL_B :: PMU0LU(NPROMM)
-!
 !    --- DIAGNOSTIC FIELDS STATE OF SURFACE BOUNDARY LAYER ---
-REAL_B :: PQCLS (NPROMM), PTCLS (NPROMM)
-REAL_B :: PUCLS (NPROMM), PVCLS (NPROMM)
-REAL_B :: PRHCLS(NPROMM)
-!
 !    --- DIAGNOSTIC FIELDS CLOUDINESS (Total, High, Medium, Low, Conv.)
-REAL_B :: PCLCT (NPROMA), PCLCH (NPROMM), PCLCM (NPROMM)
-REAL_B :: PCLCL (NPROMM), PCLCC (NPROMM)
-REAL_B :: PCAPE (NPROMM), PMOCON(NPROMM)
-REAL_B :: PCLPH(NPROMM), PUGST(NPROMM), PVGST(NPROMM)
-!
 !    --- DIAGNOSTIC FIELDS STATE OF SURFACE AIR ---
-REAL_B :: ZC1 (NPROMM),ZC2 (NPROMM),PCT(NPROMM)
-REAL_B :: ZCPS(NPROMM),ZLHS(NPROMM),ZRS(NPROMM)
-!
-INTEGER_M :: ICLPH(NPROMA)
-REAL_B :: PDHSF(NPROMA)
-!
 !    Surface variables necessary to compute vertical advections
 !    in the case "delta m=1".
-REAL_B :: PQSOL(NPROMA)
-!
 !    RADIATION COEFFICIENTS (for preliminary solution)
-!
-!
-REAL_B :: PGP (NPROMA,NGP)
-REAL_B :: PGP1(NPROMM,NGPP)
-!
-!    LOCAL INTEGER SCALARS
-INTEGER_M :: IDEBOZ, IDEBOZ1, KEND,&
-&IFIELDSS, IFIELDST, INHFIELDS, &
-&KPCT, KST, &
-&J, &
-&JLEV, JROF
-!
-!    LOCAL LOGICAL SCALARS
-LOGICAL :: LDLADVI, LDLADVL,LDLNHSITER, LDLDIAB, LDLADNMI
-!
-!    LOCAL REAL SCALARS
-!
+
+
 !-------------------------------------------------
 ! Add declaration of CPG arrays, absent from MF_PHYS,
 ! and required for the SCM (dynamical arrays).
 !-------------------------------------------------
-!
-REAL_B :: PDTPHY
-REAL_B :: POROGL (NPROMA )
-REAL_B :: POROGM (NPROMA )
-REAL_B :: POROGLL(NPROMNH )
-REAL_B :: POROGMM(NPROMNH )
-REAL_B :: POROGLM(NPROMNH )
-REAL_B :: PQT0L (NPROMA,NFLEVG)
-REAL_B :: PQT0M (NPROMA,NFLEVG)
-REAL_B :: PRATATH(NPROMA )
-REAL_B :: PRATATX(NPROMA)
-REAL_B :: PSPT0 (NPROMA)
-REAL_B :: PSPT0L(NPROMA)
-REAL_B :: PSPT0M(NPROMA)
-REAL_B :: PTT0L (NPROMA,NFLEVG)
-REAL_B :: PTT0M (NPROMA,NFLEVG)
-REAL_B :: PVORT0(NPROMA,NFLEVG)
-!
+
 !-------------------------------------------------
 ! Add declaration of MF_PHYS arrays,
 ! named PGP() in MF_PHYS, and which
@@ -440,51 +424,42 @@ REAL_B :: PVORT0(NPROMA,NFLEVG)
 ! Example: snow coverage writephysio/PSNS0
 ! is MF_PHYS/.
 !-------------------------------------------------
-!
-REAL_B :: PSNS0 (NPROMA)
-REAL_B :: PTP0  (NPROMA)
-REAL_B :: PTS0  (NPROMA)
-REAL_B :: PWL0  (NPROMA)
-REAL_B :: PWP0  (NPROMA)
-REAL_B :: PWPI0 (NPROMA)
-REAL_B :: PWS0  (NPROMA)
-REAL_B :: PWSI0 (NPROMA)
-REAL_B :: PALBF (NPROMA) &
-& ,PALBSF(NPROMA),PARG(NPROMA),PD2(NPROMA),PEMISF(NPROMA),PGETRL(NPROMA) &
-& ,PGZ0F(NPROMA),PGZ0HF(NPROMA),PGZ0RLF(NPROMA),PHV(NPROMA) &
-& ,PITM(NPROMA),PIVEG(NPROMA),PLAI(NPROMA)&
-& ,PFPLCH(NPROMA,0:NFLEVG),PTCCH(NPROMA),PSCCH(NPROMA),PBCCH(NPROMA),PBLH(NPROMA) &
-& ,PRSMIN(NPROMA),PSAB(NPROMA),PVEG0(NPROMA),PVRLAN(NPROMA),PVRLDI(NPROMA)
-!
-!
+
 !-------------------------------------------------
 ! Local variables declarations.
 !-------------------------------------------------
-!
-CHARACTER*200 CLDURH,CLFS,CLNOMP
-INTEGER_M :: JC,IULLFA,JSTEP,JLON
-LOGICAL LLOK, LLTIME_OK
-REAL_B :: ZLAT_MODELE,ZLON_MODELE,ZD,ZHOUR,ZRR,ZCONDR,ZPI,ZREQUIRED
-REAL_B :: ZDD
-!
-!
+
+CHARACTER (LEN = 200) ::  CLDURH,CLFS,CLNOMP
+INTEGER(KIND=JPIM) :: IULLFA,JSTEP,JLON
+LOGICAL :: LLOK, LLTIME_OK
+REAL(KIND=JPRB) :: ZLAT_MODELE,ZLON_MODELE,ZD,ZHOUR,ZRR,ZPI,ZREQUIRED
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "ecr1d.intfb.h"
+#include "ecr2df.intfb.h"
+#include "ecr2dv.intfb.h"
+#include "ecrpnebh.intfb.h"
+#include "nomfi.intfb.h"
+
 !    ------------------------------------------------------------------
 #include "fcttrm.h"
-!
+
 !-------------------------------------------------
 ! Check arguments.
 !-------------------------------------------------
-!
+
+IF (LHOOK) CALL DR_HOOK('WRITEPHYSIO',0,ZHOOK_HANDLE)
 IF(CDLOCK(1:LEN_TRIM(CDLOCK)) /= 'WRITEPHYSIO') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
-!
+
 ! -------------------------------------------------
 ! Define criteria for choosing profiles.
 ! -------------------------------------------------
-!
+
 !-------------------------------------------------
 ! 1. Time sampling.
 !-------------------------------------------------
-!
+
 ZHOUR=RSTATI/3600._JPRB ! time since the beginning of the prediction in hours.
 IF(NSCMTS(0) == 0) THEN
   !
@@ -518,14 +493,13 @@ ELSE
   ENDDO
   WRITE(NULOUT,*) 'writephysio: expl list hours: lltime_ok=',LLTIME_OK
 ENDIF
-!
-!
+
 !-------------------------------------------------
 ! 2. Space sampling.
 !-------------------------------------------------
-!
+
 ! RAPPEL: en t042: 8000 pdg, en T199: 180000 pdg.
-!
+
 IF (LLTIME_OK) THEN
   DO JLON=KST,KEND
     !
@@ -534,8 +508,8 @@ IF (LLTIME_OK) THEN
     ! -------------------------------------------------
     !
     ZLAT_MODELE=ASIN(PGEMU(JLON))
-    ZPI=4._JPRB*ATAN(_ONE_)
-    ZLON_MODELE=MODULO(PGELAM(JLON)+ZPI,_TWO_*ZPI)-ZPI
+    ZPI=4._JPRB*ATAN(1.0_JPRB)
+    ZLON_MODELE=MODULO(PGELAM(JLON)+ZPI,2.0_JPRB*ZPI)-ZPI
     !
     ! -------------------------------------------------
     ! Is this profile required by the user?
@@ -551,7 +525,7 @@ IF (LLTIME_OK) THEN
       ! Compute othodromic distance (in meters) between searched point and model grid-point.
       !
       ZD=COS(ZLAT_MODELE)*COS(GSCM_LAT1)*COS(ZLON_MODELE-GSCM_LON1) &
-      & + SIN(ZLAT_MODELE)*SIN(GSCM_LAT1)
+       & + SIN(ZLAT_MODELE)*SIN(GSCM_LAT1)  
       ZD=ACOS(ZD)*RA
       LLOK=ZD < GSCM_RADIUS
 
@@ -563,10 +537,10 @@ IF (LLTIME_OK) THEN
       ! -------------------------------------------------
       !
       LLOK=ZLON_MODELE > GSCM_LON1 &
-      & .AND. ZLON_MODELE < GSCM_LON2 &
-      & .AND. ZLAT_MODELE > GSCM_LAT1 &
-      & .AND. ZLAT_MODELE < GSCM_LAT2 &
-      & .AND.MOD(JLON,NSCM_ADD_SAMPL) == 0
+       & .AND. ZLON_MODELE < GSCM_LON2 &
+       & .AND. ZLAT_MODELE > GSCM_LAT1 &
+       & .AND. ZLAT_MODELE < GSCM_LAT2 &
+       & .AND.MOD(JLON,NSCM_ADD_SAMPL) == 0  
     ELSEIF(NSCM_SPACE_S == 10) THEN
       !
       ! -------------------------------------------------
@@ -575,7 +549,7 @@ IF (LLTIME_OK) THEN
       !
       ! zrr=pfplcl(jlon,NFLEVG)+pfplcn(jlon,NFLEVG)+pfplsl(jlon,NFLEVG)+pfplsn(jlon,NFLEVG)
       ZRR=PFPLCL(JLON,NFLEVG)+PFPLCN(JLON,NFLEVG)
-      LLOK=ZRR > _ZERO_
+      LLOK=ZRR > 0.0_JPRB
     ELSEIF(NSCM_SPACE_S < 0) THEN
       !
       ! -------------------------------------------------
@@ -599,7 +573,6 @@ IF (LLTIME_OK) THEN
 !       IF(CLDURH(JC:JC) == ' ') CLDURH(JC:JC)='0'
 !     ENDDO
 !     WRITE(CLFS,FMT='(2A)') '.',CLDURH(1:6)
-
 
       WRITE(CLDURH,FMT='(I4.4)') NSTEP
       WRITE(CLFS,FMT='(2A)') '+',CLDURH(1:4)
@@ -768,9 +741,9 @@ IF (LLTIME_OK) THEN
 !     Split of old PNEBH      
       CALL ECR2DF(IULLFA,'PFPLCH',PFPLCH,JLON,NPROMA,NFLEVG)
       IF (LNEBCO.OR.LGWDC) THEN
-         CALL ECR1D(IULLFA,'PTCCH',PTCCH,JLON,NPROMA)
-         CALL ECR1D(IULLFA,'PSCCH',PSCCH,JLON,NPROMA)
-         CALL ECR1D(IULLFA,'PBCCH',PBCCH,JLON,NPROMA)
+        CALL ECR1D(IULLFA,'PTCCH',PTCCH,JLON,NPROMA)
+        CALL ECR1D(IULLFA,'PSCCH',PSCCH,JLON,NPROMA)
+        CALL ECR1D(IULLFA,'PBCCH',PBCCH,JLON,NPROMA)
       ENDIF
       IF ( LNEBR ) CALL ECR1D(IULLFA,'PBLH' ,PBLH ,JLON,NPROMA)
 
@@ -812,4 +785,5 @@ IF (LLTIME_OK) THEN
     ENDIF
   ENDDO
 ENDIF
+IF (LHOOK) CALL DR_HOOK('WRITEPHYSIO',1,ZHOOK_HANDLE)
 END

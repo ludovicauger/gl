@@ -46,27 +46,30 @@ SUBROUTINE SUFPCONF(KSCAN,CDVFP,CDHFP,CDLFP,CDWFP,CDFMT)
 !        ORIGINAL : 94-04-08
 !        R. El Khatib 98-08-14 Simplify scan controls
 !        R. El Khatib 00-07-31 Simplify scan controls
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSCAN 
+CHARACTER(LEN=1)  ,INTENT(OUT)   :: CDVFP 
+CHARACTER(LEN=1)  ,INTENT(OUT)   :: CDHFP 
+CHARACTER(LEN=1)  ,INTENT(OUT)   :: CDLFP 
+CHARACTER(LEN=1)  ,INTENT(OUT)   :: CDWFP 
+CHARACTER(LEN=5)  ,INTENT(IN)    :: CDFMT 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KSCAN
-
-
-
-CHARACTER*1 CDVFP,CDHFP,CDLFP,CDWFP
-CHARACTER*5 CDFMT
+#include "abor1.intfb.h"
 !     ------------------------------------------------------------------
 
 !*       1.    SCAN FOR EACH LEVEL TYPE
 !              ------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUFPCONF',0,ZHOOK_HANDLE)
 IF     (KSCAN == 0) THEN
 !        Internal scan on model levels   :
   CDVFP='M'
@@ -132,5 +135,5 @@ ELSE
 ENDIF
 
 !     ------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUFPCONF',1,ZHOOK_HANDLE)
 END SUBROUTINE SUFPCONF

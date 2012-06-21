@@ -6,13 +6,11 @@
 # QSUB -lT 1000
 # QSUB -lt 1000
 # QSUB -lM 800Mb
-#=========================================================================
-##.AUTHOR  N. Wedi 
-##.DATE    05/05/96
-#=========================================================================
+
+%include <step1.h>
 
 %include <config.h>
-%include <rcp.h>
+
 %include <trap.h>
 %include <setup.h>
 
@@ -82,10 +80,21 @@ comp_add_p2c -i ICMSH${EXPVER}INIT -g ICMGG${EXPVER}INIT \
              -r $EPSSVRES -l $EPSSVLEV -p ./phh \
              -x $EXPVER -o $WDIR $simpl_opt
 
+df -k .
 ls -ltr $WDIR
+
+if [[ $CLASS = od ]] ; then
+  if [[ $EXPVER -eq 1 ]] ; then
+    smsevent 1
+    set +e
+    CHECK_DIR $WORK/ukmo
+    cp phh* $WORK/ukmo
+    set -e
+  fi
+fi
 /bin/rm -f phh* || true
 #=======================================================================
 #  End task.
 #=======================================================================
-
+%include <step2.h>
 %include <endt.h>

@@ -1,6 +1,6 @@
 #if INT_VERSION == 4
 
-#define GEN_TYPE       INTEGER_M
+#define GEN_TYPE       INTEGER(KIND=JPIM)
 #define GEN_GET        ODB_iget
 #define GEN_PUT        ODB_iput
 #define GEN_GETNAME   'ODB_iget'
@@ -14,7 +14,7 @@
 
 #elif REAL_VERSION == 8
 
-#define GEN_TYPE       REAL_B
+#define GEN_TYPE       REAL(KIND=JPRB)
 #define GEN_GET        ODB_dget
 #define GEN_PUT        ODB_dput
 #define GEN_GETNAME   'ODB_dget'
@@ -38,37 +38,37 @@ FUNCTION GEN_GET(handle, dtname, d, nrows, ncols,&
     &poolno, colget, colpack, index, sorted)&
     &RESULT(rc)
 
-INTEGER_M, intent(in)           :: handle
+INTEGER(KIND=JPIM), intent(in)           :: handle
 character(len=*), intent(in)  :: dtname
 GEN_TYPE, intent(inout)       :: d(:,0:)
-INTEGER_M, intent(inout)        :: nrows
-INTEGER_M, intent(inout), optional :: ncols
-INTEGER_M, intent(in), optional :: poolno
+INTEGER(KIND=JPIM), intent(inout)        :: nrows
+INTEGER(KIND=JPIM), intent(inout), optional :: ncols
+INTEGER(KIND=JPIM), intent(in), optional :: poolno
 logical, intent(in), optional :: colget(:), colpack(:)
-INTEGER_M, intent(out),optional :: index(:)
+INTEGER(KIND=JPIM), intent(out),optional :: index(:)
 logical, intent(in), optional :: sorted
-INTEGER_M :: rc, ipoolno
-INTEGER_M :: i, j, nra, nview_info, jcol
-INTEGER_M :: nrows_in, ncols_out, offset, info(3)
-INTEGER_M :: nrows_out, ireplicate_PE
-INTEGER_M :: ldimd, nlastrow, targetPE
-INTEGER_M :: scalef, ndupl, view_info(1)
-INTEGER_M, allocatable :: iflag(:)
+INTEGER(KIND=JPIM) :: rc, ipoolno
+INTEGER(KIND=JPIM) :: i, j, nra, nview_info, jcol
+INTEGER(KIND=JPIM) :: nrows_in, ncols_out, offset, info(3)
+INTEGER(KIND=JPIM) :: nrows_out, ireplicate_PE
+INTEGER(KIND=JPIM) :: ldimd, nlastrow, targetPE
+INTEGER(KIND=JPIM) :: scalef, ndupl, view_info(1)
+INTEGER(KIND=JPIM), allocatable :: iflag(:)
 logical  , allocatable :: takethis(:)
-INTEGER_M :: npes, nrows_in_arr(1)
-INTEGER_M :: idummy, idummy_arr(0)
+INTEGER(KIND=JPIM) :: npes, nrows_in_arr(1)
+INTEGER(KIND=JPIM) :: idummy, idummy_arr(0)
 logical is_table, has_index, want_sorted, has_anyflp, is_replicated
 logical has_select_distinct, LLsync, LLmpex1debug
 character(len=1) env
-INTEGER_M :: nkey, maxbits, vhandle
-INTEGER_M, allocatable :: mkeys(:)
-INTEGER_M, allocatable  :: nrowvec(:)
+INTEGER(KIND=JPIM) :: nkey, maxbits, vhandle
+INTEGER(KIND=JPIM), allocatable :: mkeys(:)
+INTEGER(KIND=JPIM), allocatable  :: nrowvec(:)
 GEN_TYPE, allocatable :: dtmp(:,:)
 GEN_TYPE, allocatable :: tol(:)
-INTEGER_M, allocatable :: colidx(:), dupl_with(:), dupl_index(:), k(:)
-INTEGER_M :: opponent(ODBMP_NPROC+1)
-     INTEGER_M :: joppo, noppo, loopcnt, jloop, ndata
-INTEGER_M :: fast_physproc, xfast
+INTEGER(KIND=JPIM), allocatable :: colidx(:), dupl_with(:), dupl_index(:), k(:)
+INTEGER(KIND=JPIM) :: opponent(ODBMP_NPROC+1)
+     INTEGER(KIND=JPIM) :: joppo, noppo, loopcnt, jloop, ndata
+INTEGER(KIND=JPIM) :: fast_physproc, xfast
 fast_physproc(xfast) = mod(xfast-1,ODBMP_nproc)+1
 
 has_select_distinct = .FALSE.
@@ -515,35 +515,35 @@ END FUNCTION GEN_GET
 FUNCTION GEN_PUT(handle, dtname, d, nrows, ncols,&
     &poolno, colput, colpack, sorted) &
     &RESULT(rc)
-INTEGER_M, intent(in)           :: handle
+INTEGER(KIND=JPIM), intent(in)           :: handle
 character(len=*), intent(in)  :: dtname
 GEN_TYPE, intent(inout)       :: d(:,0:)
-INTEGER_M, intent(in)              :: nrows
-INTEGER_M, intent(inout), optional :: ncols
-INTEGER_M, intent(in), optional :: poolno
+INTEGER(KIND=JPIM), intent(in)              :: nrows
+INTEGER(KIND=JPIM), intent(inout), optional :: ncols
+INTEGER(KIND=JPIM), intent(in), optional :: poolno
 logical, intent(in), optional :: colput(:), colpack(:)
 logical, intent(in), optional :: sorted
-INTEGER_M :: rc, ipoolno
-INTEGER_M :: i, j, jcol
-INTEGER_M :: nrows_out, nra
-INTEGER_M :: nrows_in, ncols_out, offset
-INTEGER_M :: ldimd, ireplicate_PE, info(3)
-INTEGER_M :: scalef, icount, npes, nlastrow
+INTEGER(KIND=JPIM) :: rc, ipoolno
+INTEGER(KIND=JPIM) :: i, j, jcol
+INTEGER(KIND=JPIM) :: nrows_out, nra
+INTEGER(KIND=JPIM) :: nrows_in, ncols_out, offset
+INTEGER(KIND=JPIM) :: ldimd, ireplicate_PE, info(3)
+INTEGER(KIND=JPIM) :: scalef, icount, npes, nlastrow
 logical is_table, is_replicated, do_sort, LLsync, LLmpex1debug
 character(len=1) env
 GEN_TYPE :: rnumber
-INTEGER_M :: glbNpools, targetPE
-INTEGER_M :: idummy, idummy_arr(0), nkey
+INTEGER(KIND=JPIM) :: glbNpools, targetPE
+INTEGER(KIND=JPIM) :: idummy, idummy_arr(0), nkey
 GEN_TYPE, allocatable :: dtmp(:,:)
-INTEGER_M, allocatable :: ipool(:), npoollen(:), npoolptr(:)
-INTEGER_M, allocatable :: nrowvec(:)
-INTEGER_M, allocatable :: iflag(:)
-INTEGER_M, allocatable :: intd(:)
+INTEGER(KIND=JPIM), allocatable :: ipool(:), npoollen(:), npoolptr(:)
+INTEGER(KIND=JPIM), allocatable :: nrowvec(:)
+INTEGER(KIND=JPIM), allocatable :: iflag(:)
+INTEGER(KIND=JPIM), allocatable :: intd(:)
 logical  , allocatable :: takethis(:)
-INTEGER_M opponent(ODBMP_nproc+1)
-INTEGER_M :: joppo, noppo, loopcnt, jloop, ipoolptr1, ipoolptr2, ndata
-INTEGER_M :: fast_physproc, xfast
-INTEGER_M :: ipoolno_save
+INTEGER(KIND=JPIM) opponent(ODBMP_nproc+1)
+INTEGER(KIND=JPIM) :: joppo, noppo, loopcnt, jloop, ipoolptr1, ipoolptr2, ndata
+INTEGER(KIND=JPIM) :: fast_physproc, xfast
+INTEGER(KIND=JPIM) :: ipoolno_save
 fast_physproc(xfast) = mod(xfast-1,ODBMP_nproc)+1
 
 is_table = .FALSE.
@@ -961,11 +961,11 @@ END FUNCTION GEN_PUT
 SUBROUTINE GEN_CTRLW_SORT(d, nrows_in, takethis)
 implicit none
 GEN_TYPE, intent(inout) :: d(:,0:)
-INTEGER_M, intent(in)   :: nrows_in
+INTEGER(KIND=JPIM), intent(in)   :: nrows_in
 logical, intent(in)     :: takethis(0:)
-INTEGER_M, allocatable :: ctrlw(:), ctrlw_index(:) ! can be large >> 100,000 elements
+INTEGER(KIND=JPIM), allocatable :: ctrlw(:), ctrlw_index(:) ! can be large >> 100,000 elements
 GEN_TYPE , allocatable :: zbuf(:)
-INTEGER_M :: rc, j, imaxcol
+INTEGER(KIND=JPIM) :: rc, j, imaxcol
 if (nrows_in > 0) then
   CALL ODBMP_helber('Begin '//GEN_CTRLW_SORTNAME)
   allocate(ctrlw(nrows_in), ctrlw_index(nrows_in), zbuf(nrows_in))

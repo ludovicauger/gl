@@ -3,7 +3,7 @@
 SUBROUTINE  BRIGVAD &
   !
   (ptb, prad, ptb_d, prad_d, kchan, knchpf, ksat)
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
   !
   ! Description:
   ! AD of routine:
@@ -41,23 +41,23 @@ SUBROUTINE  BRIGVAD &
 
   ! Subroutine arguments
   !       Scalar arguments with intent in:
-  INTEGER_M, INTENT(IN) :: knchpf         ! Number of processed radiances.
-  INTEGER_M, INTENT(IN) :: ksat           ! Satellite index
+  INTEGER(KIND=JPIM), INTENT(IN) :: knchpf         ! Number of processed radiances.
+  INTEGER(KIND=JPIM), INTENT(IN) :: ksat           ! Satellite index
 
   !       Array arguments with intent in:
-  INTEGER_M,INTENT(IN)  :: kchan(knchpf)  ! Array of channel indices.
-  REAL_B,INTENT(IN)     :: prad_d(knchpf) ! Forward radiances.
-  REAL_B,INTENT(IN)     :: ptb_d(knchpf)  ! Forward brightness temperatures.
-  REAL_B,INTENT(IN)     :: ptb(knchpf)    ! Adjoint brightness temp.
+  INTEGER(KIND=JPIM),INTENT(IN)  :: kchan(knchpf)  ! Array of channel indices.
+  REAL(KIND=JPRB),INTENT(IN)     :: prad_d(knchpf) ! Forward radiances.
+  REAL(KIND=JPRB),INTENT(IN)     :: ptb_d(knchpf)  ! Forward brightness temperatures.
+  REAL(KIND=JPRB),INTENT(IN)     :: ptb(knchpf)    ! Adjoint brightness temp.
 
   !       Array arguments with intent out:
-  REAL_B,INTENT(OUT)    :: prad(knchpf)   ! Adjoint radiances.
+  REAL(KIND=JPRB),INTENT(OUT)    :: prad(knchpf)   ! Adjoint radiances.
 
   ! Local scalars:
-  INTEGER_M             :: j		! channel indice
-  INTEGER_M             :: ichan		! channel number
-  REAL_B                :: zt		! Effective temp.
-  REAL_B                :: zteff		! Adjoint effective temp
+  INTEGER(KIND=JPIM)             :: j		! channel indice
+  INTEGER(KIND=JPIM)             :: ichan		! channel number
+  REAL(KIND=JPRB)                :: zt		! Effective temp.
+  REAL(KIND=JPRB)                :: zteff		! Adjoint effective temp
 
   ! Local arrays:
 

@@ -39,9 +39,11 @@ SUBROUTINE SURES(KULOUT)
 !        Modified by R. El Khatib : 93-04-02 Set-up defaults controlled by LECMWF
 !        Modified by D.Dent       : 96-07-29 Initialise signal handler
 !        Modified by D.Dent       : 02-06-10 LFASTRES option
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0   , ONLY : LSMSSIG
@@ -52,17 +54,13 @@ USE YOMRES
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+INTEGER(KIND=JPIM) :: J
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KULOUT
+REAL(KIND=JPRB) :: ZUNIT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: J
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZUNIT
+#include "posnam.intfb.h"
 
 #include "namres.h"
 !      ----------------------------------------------------------------
@@ -70,10 +68,10 @@ REAL_B :: ZUNIT
 !*       1.    SET DEFAULT VALUES.
 !              -------------------
 
-
 !        1.1 Set implicit default values
 
 !     ZUNIT  : NUMBER OF SECONDS IN TIME UNIT
+IF (LHOOK) CALL DR_HOOK('SURES',0,ZHOOK_HANDLE)
 ZUNIT=3600._JPRB
 
 NFRRES=-48
@@ -85,9 +83,7 @@ ENDDO
 LSDHM=.TRUE.
 LFASTRES=.TRUE.
 
-
 !        1.2 Modify default values according to LECMWF
-
 
 IF (LECMWF) THEN
 ELSE
@@ -116,8 +112,8 @@ CALL POSNAM(NULNAM,'NAMRES')
 READ(NULNAM,NAMRES)
 
 !  allow for restart frequency to be in hours
-IF(NFRRES < 0.AND.TSTEP > _ZERO_) THEN
-  NFRRES= (REAL(-NFRRES,JPRB)*ZUNIT+_HALF_)/TSTEP
+IF(NFRRES < 0.AND.TSTEP > 0.0_JPRB) THEN
+  NFRRES= (REAL(-NFRRES,JPRB)*ZUNIT+0.5_JPRB)/TSTEP
 ENDIF
 
 !      -----------------------------------------------------------
@@ -140,7 +136,6 @@ IF(LSMSSIG) CALL IFSSIG(NFLSTOP,NFLREST,MYPROC)
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SURES',1,ZHOOK_HANDLE)
 END SUBROUTINE SURES
-
 

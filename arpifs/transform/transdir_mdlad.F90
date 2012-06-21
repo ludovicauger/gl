@@ -14,7 +14,6 @@ SUBROUTINE TRANSDIR_MDLAD(CDCONF)
 
 !        Called by TRANSDIRHAD
 
-
 !     Externals.
 !     ----------
 !     DIR_TRANSAD - inverse transform (TRANS library)
@@ -27,15 +26,16 @@ SUBROUTINE TRANSDIR_MDLAD(CDCONF)
 !     -------
 !        Mats Hamrud *ECMWF*
 
-
 !     Modifications.
 !     --------------
 !        Original : 00-10-25
 !        Modified : 03-08-01 M.Hamrud - GFL introduction
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFTHER ,NSPEC2 , NPROMA
 USE YOMMP    , ONLY : NBSETLEV,NBSETSP,MYSETV
@@ -46,21 +46,22 @@ USE YOMGMV   , ONLY : GMVT1,GMVT1S,YT1
 
 IMPLICIT NONE
 
-CHARACTER*1 CDCONF
-
-
-REAL_B    :: ZSP(1,NSPEC2)
-INTEGER_M :: IVSETSC(1)
-INTEGER_M :: IST,JJ,JLEV,ISTG,IOFF,IDIM3
-!     LOCAL LOGICAL SCALARS
+CHARACTER(LEN=1)                 :: CDCONF ! Argument NOT used
+REAL(KIND=JPRB)    :: ZSP(1,NSPEC2)
+INTEGER(KIND=JPIM) :: IVSETSC(1)
+INTEGER(KIND=JPIM) :: IST,IOFF,IDIM3
 LOGICAL :: LLOK, LLG
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "dir_transad.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
+
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('TRANSDIR_MDLAD',0,ZHOOK_HANDLE)
 LLOK=CDCONF == 'A'.OR.CDCONF == 'G'
 IF(.NOT.LLOK)THEN
   CALL ABOR1('TRANSDIR_MDLAD - UNKNOWN CONFIGURATION ')
@@ -73,7 +74,6 @@ IF(NBSETSP == MYSETV) THEN
 ELSE
   IST = 0
 ENDIF
-
 
 IF(NBSETSP == MYSETV) THEN
   ZSP(IST,:) = SPSP(:)
@@ -92,13 +92,13 @@ IF(LLG) THEN
      & KPROMA=NPROMA,KVSETSC2=IVSETSC(1:1),&
      & KVSETSC3A=NBSETLEV,KVSETSC3B=NBSETLEV,&
      & PGP2=GMVT1S(:,1:YT1%NDIMS,:),&
-     & PGP3A=GMVT1(:,:,1:YT1%NDIM,:),PGP3B=GFLT1(:,:,IOFF+1:IOFF+IDIM3,:))
+     & PGP3A=GMVT1(:,:,1:YT1%NDIM,:),PGP3B=GFLT1(:,:,IOFF+1:IOFF+IDIM3,:))  
   ELSE
     CALL DIR_TRANSAD(PSPSC2=ZSP(1:IST,:),PSPSC3A=SPA3(:,:,1:2+NFTHER),&
      & KPROMA=NPROMA,KVSETSC2=IVSETSC(1:1),&
      & KVSETSC3A=NBSETLEV,&
      & PGP2=GMVT1S(:,1:YT1%NDIMS,:),&
-     & PGP3A=GMVT1(:,:,1:YT1%NDIM,:))
+     & PGP3A=GMVT1(:,:,1:YT1%NDIM,:))  
   ENDIF
 ELSE
   IF(YGFL%NUMSPFLDS1>0) THEN
@@ -107,24 +107,22 @@ ELSE
      & KPROMA=NPROMA,KVSETUV=NBSETLEV,KVSETSC2=IVSETSC(1:1),&
      & KVSETSC3A=NBSETLEV,KVSETSC3B=NBSETLEV,&
      & PGPUV=GMVT1(:,:,1:2,:),PGP2=GMVT1S(:,1:YT1%NDIMS,:),&
-     & PGP3A=GMVT1(:,:,3:YT1%NDIM,:),PGP3B=GFLT1(:,:,IOFF+1:IOFF+IDIM3,:))
+     & PGP3A=GMVT1(:,:,3:YT1%NDIM,:),PGP3B=GFLT1(:,:,IOFF+1:IOFF+IDIM3,:))  
   ELSE
     CALL DIR_TRANSAD(PSPVOR=SPVOR,PSPDIV=SPDIV,PSPSC2=ZSP(1:IST,:),PSPSC3A=SPHV,&
      & KPROMA=NPROMA,KVSETUV=NBSETLEV,KVSETSC2=IVSETSC(1:1),&
      & KVSETSC3A=NBSETLEV,&
      & PGPUV=GMVT1(:,:,1:2,:),PGP2=GMVT1S(:,1:YT1%NDIMS,:),&
-     & PGP3A=GMVT1(:,:,3:YT1%NDIM,:))
+     & PGP3A=GMVT1(:,:,3:YT1%NDIM,:))  
   ENDIF
 ENDIF
 
 IF(NBSETSP == MYSETV) THEN
   SPSP(:) = ZSP(IST,:)
 ENDIF
+IF (LHOOK) CALL DR_HOOK('TRANSDIR_MDLAD',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 END SUBROUTINE TRANSDIR_MDLAD
-
-
-
 

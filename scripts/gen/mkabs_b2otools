@@ -1,0 +1,95 @@
+:
+#mkabs_b2otools        version:  20030613
+set  -euxv
+
+#=======================================================================
+#
+#     Script mkabs_b2otools
+#     ---------------------
+#
+#     Purpose     : Build bufr2odb/odb2bufr tools
+#     -------
+#
+#     Usage       : mkabs_b2otools
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+[[ $MKCMARPL = false ]] && exit 0
+
+CHECK_DIR $LOGS
+
+#-- Create b2otools-executables (bufr2odb.x, split_bufr_data.x, ...)
+
+ar -xv $LIBS/libodbmain.a Bufr2odb.o Odb2bufr.o Split_bufr_data.o \
+                          Split_timeslot_bufr_data.o Fbnew2old.o \
+                          Mpi_scheduler.o || exit 1
+
+if [[ $ARCH = @(ibm_power4|rs6000) ]] ; then
+  if [[ $ARCH = ibm_power4 ]] ; then
+    LDRFLG="-b64 -bmaxstack:0x8000000000 -qsmp=omp"
+  else
+    LDRFLG="-bmaxdata:0x70000000 -qsmp=noauto"
+#    LDRFLG="-L/usr/vac/lib -lhmd_r -bmaxdata:0x70000000 -qsmp=noauto"  if -qheapdebug employed in xlc
+  fi
+
+  #-- singleproc executable(s)
+  ld=${LD#mp}
+  $ld $LDRFLG -o ${BINS}/split_bufr_data.x Split_bufr_data.o \
+      -L$LIBS -lodbport -lodb -lobsort -lobsproc -lifs -lifsaux \
+              -lodb -lec -lemos -lessl -lmpi_serial -ldummy -lodbdummy \
+      -bloadmap:${LOGS}/load.map.split_bufr_data \
+      -bmap:${LOGS}/load.map.split_bufr_data || exit 1
+
+  $ld $LDRFLG -o ${BINS}/split_timeslot_bufr_data.x Split_timeslot_bufr_data.o \
+      -L$LIBS -lodbport -lodb -lobsort -lobsproc -lifs -lifsaux \
+              -lodb -lec -lemos -lessl -lmpi_serial -ldummy -lodbdummy \
+      -bloadmap:${LOGS}/load.map.split_timeslot_bufr_data \
+      -bmap:${LOGS}/load.map.split_timeslot_bufr_data || exit 1
+
+  #-- multiproc executable(s)
+  $LD $LDRFLG -o ${BINS}/fbnew2old.x Fbnew2old.o \
+      -L$LIBS -lodbport -lodb -lobsort -lobsproc -lifs -lifsaux \
+              -lodb -lec -lemos -lessl -ldummy -lodbdummy \
+      -bloadmap:${LOGS}/load.map.fbnew2old \
+      -bmap:${LOGS}/load.map.fbnew2old || exit 1
+
+  $LD $LDRFLG -o ${BINS}/bufr2odb.x Bufr2odb.o \
+      -L$LIBS -lodbport -lodb -lECMA  \
+              -lobsort -lobsproc -lifs -lifsaux \
+              -lodb -lec -lemos -lessl -ldummy -lodbdummy \
+      -bloadmap:${LOGS}/load.map.bufr2odb \
+      -bmap:${LOGS}/load.map.bufr2odb || exit 1
+
+  $LD $LDRFLG -o ${BINS}/odb2bufr.x Odb2bufr.o \
+      -L$LIBS -lodbport -lodb -lECMA  \
+              -lobsort -lobsproc -lifs -lifsaux \
+              -lodb -lec -lemos -lessl -ldummy -lodbdummy \
+      -bloadmap:${LOGS}/load.map.odb2bufr \
+      -bmap:${LOGS}/load.map.odb2bufr || exit 1
+
+  $LD $LDRFLG -o ${BINS}/mpi_scheduler.x Mpi_scheduler.o \
+      -L$LIBS -lodb -lifs -lifsaux -lodb -lec -lessl -lodbdummy \
+      -bloadmap:${LOGS}/load.map.mpi_scheduler \
+      -bmap:${LOGS}/load.map.mpi_scheduler || exit 1
+
+else
+  echo "invalid architecture $ARCH"
+  exit 1
+fi
+
+cat ${LOGS}/load.map.split_bufr_data
+cat ${LOGS}/load.map.split_timeslot_bufr_data
+cat ${LOGS}/load.map.fbnew2old
+cat ${LOGS}/load.map.bufr2odb
+cat ${LOGS}/load.map.odb2bufr
+cat ${LOGS}/load.map.mpi_scheduler
+
+cd ${BINS}
+ls  -ltr
+
+exit

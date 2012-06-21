@@ -1,5 +1,5 @@
 :
-#mkabs_obsproc        version:  20010604
+#mkabs_obsproc        version:  20030411
 set  -euxv
 
 #=======================================================================
@@ -19,27 +19,23 @@ set  -euxv
 #=======================================================================
 set  +v
 
-
-libselect -r64
-
 ar -xv $LIBS/libobsproc.a aaobppro.o
 
-if [[ $SCHOST = vpp5000 ]] ; then
-  $FRT -Wl,-m,-P  -X9 -o ${BINS}/an/abobsproc  aaobppro.o \
-       -L$LIBS -lobsproc -lobsort -lifs -lifsaux -lodb -lifsaux \
-               -lec -lemos -lnag -ldummy -lblas -lmpi \
-               -Wl,-dy -lmpvp -lssl2vp -llang0 -ldl -lodbdummy -lgen > ${LOGS}/load.map.obsproc
-elif [[ $ARCH = fujitsu ]] ; then
-  $FRT -Wl,-m,-P  -X9 -o ${BINS}/an/abobsproc  aaobppro.o \
-       -L$LIBS -lobsproc -lobsort -lifs -lifsaux -lodb -lifsaux \
-               -lec -lemos -lnag -ldummy -lblas -lmpi  \
-       -L/opt/tools/lib -lmp2.2.1x -lssl2vp -ldl \
-       -Wl,-dy /usr/lang/lib/libcvp.a -lodbdummy -lgen > ${LOGS}/load.map.obsproc
+if [[ $ARCH = @(ibm_power4|rs6000) ]] ; then
+  if [[ $ARCH = ibm_power4 ]] ; then
+    LDRFLG="-b64 -bmaxstack:0x8000000000 -qsmp=omp"
+  else
+    LDRFLG="-bmaxdata:0x70000000 -qsmp=noauto"
+  fi
+
+  $LD -o ${BINS}/an/abobsproc aaobppro.o $LDRFLG \
+      -L$LIBS -lobsproc -lobsort -lifs -lifsaux -lodb  -lifsaux \
+              -lec -lemos -lessl -lnag -ldummy -lodbdummy \
+      -bloadmap:${LOGS}/load.map.obsproc \
+      -bmap:${LOGS}/load.map.obsproc
 else
-  $FRT -o ${BINS}/an/abobsproc aaobppro.o -mips4 -Wl,-m \
-       -L$LIBS -lobsproc -lobsort -lifs -lifsaux -lodb  -lifsaux \
-               -lec -lemos -lnag -lmpi -ldummy -lodbdummy -lgen -lfpe \
-       > ${LOGS}/load.map.obsproc
+    echo "unknown architecture $ARCH"
+    exit 1
 fi 
 
 cat  ${LOGS}/load.map.obsproc

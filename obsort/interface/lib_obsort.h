@@ -9,14 +9,14 @@ SUBROUTINE lib_obsort(&
     &ddr_in,  cma_in,  cmafile_in,&
     &ddr_out, cma_out, cmafile_out)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
 character*(*), intent(in) :: CD_run_id
-INTEGER_M, intent(in)  :: klog_io, kcollect_node
-INTEGER_M, intent(in)  :: kinfo_len
-INTEGER_M, intent(out) :: kinfo(kinfo_len)
+INTEGER(KIND=JPIM), intent(in)  :: klog_io, kcollect_node
+INTEGER(KIND=JPIM), intent(in)  :: kinfo_len
+INTEGER(KIND=JPIM), intent(out) :: kinfo(kinfo_len)
 ! Contents of the information vector upon return:
 ! Contents of the information vector upon return:
 ! (1) = Flag used upon supplying the output data
@@ -47,14 +47,14 @@ INTEGER_M, intent(out) :: kinfo(kinfo_len)
 ! (7) = total length of the DDR-blocks
 ! (8) = max. CMA-report length found
 ! (8) = max. CMA-report length found
-INTEGER_M, intent(out) :: kerror_code
-INTEGER_M,       intent(inout), optional :: bufr_in(:)
+INTEGER(KIND=JPIM), intent(out) :: kerror_code
+INTEGER(KIND=JPIM),       intent(inout), optional :: bufr_in(:)
 character*(*), intent(in), optional    :: bufrfile_in(:)
-INTEGER_M,       intent(out), optional   :: bufr_out(:)
+INTEGER(KIND=JPIM),       intent(out), optional   :: bufr_out(:)
 character*(*), intent(inout), optional :: bufrfile_out
-REAL_B,          intent(in), optional    :: ddr_in(:)
-REAL_B,          intent(inout), optional :: cma_in(:)
+REAL(KIND=JPRB),          intent(in), optional    :: ddr_in(:)
+REAL(KIND=JPRB),          intent(inout), optional :: cma_in(:)
 character*(*), intent(in), optional    :: cmafile_in(:)
-REAL_B,          intent(out), optional   :: ddr_out(:), cma_out(:)
+REAL(KIND=JPRB),          intent(out), optional   :: ddr_out(:), cma_out(:)
 character*(*), intent(inout), optional :: cmafile_out
 END SUBROUTINE lib_obsort

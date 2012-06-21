@@ -1,7 +1,6 @@
 MODULE YOMVFP
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -13,7 +12,7 @@ SAVE
 ! LSPINT  : .T. the low resolution fg and analyses will be directly read into
 !               the high resolution run and padded with zeros (ECMWF only)
 
-LOGICAL LSPINT
+LOGICAL :: LSPINT
 
 !     ------------------------------------------------------------------
 END MODULE YOMVFP

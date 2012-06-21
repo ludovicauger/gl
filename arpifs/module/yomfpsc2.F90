@@ -8,20 +8,18 @@ MODULE YOMFPSC2
 ! NFPROMA  : Size of working arrays for horizontal post-processing
 ! NFPBLOCS : Number of NFPROMA-sized blocs
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
 SAVE
 
+INTEGER(KIND=JPIM),ALLOCATABLE :: NFPSORT(:,:)
+INTEGER(KIND=JPIM),ALLOCATABLE :: NFPSTART(:)
+INTEGER(KIND=JPIM),ALLOCATABLE :: NFPEND(:)
 
-INTEGER_M,ALLOCATABLE :: NFPSORT(:,:)
-INTEGER_M,ALLOCATABLE :: NFPSTART(:)
-INTEGER_M,ALLOCATABLE :: NFPEND(:)
-
-INTEGER_M :: NFPROMA
-INTEGER_M :: NFPBLOCS
+INTEGER(KIND=JPIM) :: NFPROMA
+INTEGER(KIND=JPIM) :: NFPBLOCS
 
 !     ------------------------------------------------------------------
 

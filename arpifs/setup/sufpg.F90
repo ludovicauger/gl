@@ -1,14 +1,13 @@
 SUBROUTINE SUFPG
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LFPOS    ,LELAM    ,NPROC    ,LALLOPR
-USE YOMFPC   , ONLY : CFPFMT   ,NFPDOM   ,LTRACEFP
-USE YOMFPD   , ONLY : NLAT     ,NLON     ,NFPGUX   ,NFPLUX   ,NFPSIZEG
+USE YOMCT0   , ONLY : LFPOS    ,LELAM    
+USE YOMFPC   , ONLY :    NFPDOM   ,LTRACEFP
+USE YOMFPD   , ONLY :      NFPSIZEG
 USE YOMFPG   , ONLY : NFPRGPG  ,LFPOSHOR ,LFPEZO   ,LFPOSBUF
-USE YOMGEM   , ONLY : NGPTOTG
-
 #ifdef DOC
 
 !**** *SUFPG*  - INITIALIZE OUTPUT GEOMETRY (Full-POS)
@@ -66,40 +65,38 @@ USE YOMGEM   , ONLY : NGPTOTG
 !        Modified : 98-12-17  R. El Khatib (Case aladin to arpege)
 !        00-10-24  R. El Khatib (biperiodicisation of map factor if lelam+.not.lfposbuf)
 !        R. El Khatib : 01-08-07 Pruning options
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
-
 IMPLICIT NONE
-
 
 !     IFPRGP : number of points on the global and complete output grid(s)
 !     ZFPxxx : fields computed on the global output grid(s)
 !     LLSAME : .TRUE. if the output grid is the same as the input one
 
+REAL(KIND=JPRB),    ALLOCATABLE :: ZFPLA(:), ZFPLO(:)
+REAL(KIND=JPRB),    ALLOCATABLE :: ZFPGM(:), ZFPNORX(:), ZFPNORY(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: IFPNUMD(:)
 
-REAL_B,    ALLOCATABLE :: ZFPLA(:), ZFPLO(:)
-REAL_B,    ALLOCATABLE :: ZFPGM(:), ZFPNORX(:), ZFPNORY(:)
-INTEGER_M, ALLOCATABLE :: IFPNUMD(:)
+INTEGER(KIND=JPIM) :: IFPRGP, IPTR, JDOM
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IFPRGP, IPTR, JDOM
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLSAME, LLAMBUF, LLESAME
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "sufpg1.intfb.h"
+#include "sufpg2.intfb.h"
+#include "sumpfpos.intfb.h"
 
 !-----------------------------------------------------------------------
-
 
 !*       1. COMPUTE PARAMETERS OF OUTPUT GRID(S) (NAMELIST)
 !           -----------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUFPG',0,ZHOOK_HANDLE)
 CALL SUFPG1(IFPRGP,LLSAME,LFPEZO,LLESAME)
 
 IF (LFPOS.AND.IFPRGP > 0) THEN
-
 
 !*       2. GLOBAL COORDINATES, MAP FACTOR AND RELATIVE COMPASS
 !           ---------------------------------------------------
@@ -111,7 +108,6 @@ IF (LFPOS.AND.IFPRGP > 0) THEN
   ALLOCATE(ZFPNORY(IFPRGP))
   CALL SUFPG2(IFPRGP,LLSAME,LFPOSHOR,ZFPLA,ZFPLO,ZFPGM,ZFPNORX,ZFPNORY)
 
-
 !*       3. SUBDOMAIN INDEX
 !           ---------------
 
@@ -122,7 +118,6 @@ IF (LFPOS.AND.IFPRGP > 0) THEN
     IPTR=IPTR+NFPSIZEG(JDOM)
   ENDDO
 
-
 !*       4. SELECT POINTS INSIDE THE GLOBAL MODEL DOMAIN & GLOBAL DIMENSIONS
 !           ----------------------------------------------------------------
 
@@ -131,7 +126,6 @@ IF (LFPOS.AND.IFPRGP > 0) THEN
   ELSE
     NFPRGPG=IFPRGP
   ENDIF
-
 
 !*       5. DECIDE ON THE SHAPE OF POST-PROCESSING BUFFERS
 !           ----------------------------------------------
@@ -143,7 +137,6 @@ IF (LFPOS.AND.IFPRGP > 0) THEN
     LFPOSBUF=.NOT.LLESAME
   ENDIF
 
-
 !*       6. EXTENSION ZONE : SETUP & DISTRIBUTION
 !           -------------------------------------
 
@@ -152,12 +145,10 @@ IF (LFPOS.AND.IFPRGP > 0) THEN
     CALL SUFPEZO(LLAMBUF,ZFPGM,ZFPNORX,ZFPNORY)
   ENDIF
 
-
 !*       7. CORE : DISTRIBUTION
 !           -------------------
 
   CALL SUMPFPOS(LFPOSBUF,ZFPLA,ZFPLO,ZFPGM,ZFPNORX,ZFPNORY,IFPNUMD)
-
 
 !*       8. FINAL PRINTS OUT
 !           ----------------
@@ -165,8 +156,8 @@ IF (LFPOS.AND.IFPRGP > 0) THEN
   IF(LTRACEFP) THEN
     WRITE(NULOUT,'('' SUFPG PRINTS OUT : '')')
     WRITE(UNIT=NULOUT,FMT='('' LFPOSHOR = '',L2,'' LFPEZO = '',L2,&
-     &'' LLSAME = '',L2,'' LLESAME = '',L2,'' LFPOSBUF = '',L2)') LFPOSHOR,&
-     &LFPEZO,LLSAME, LLESAME, LFPOSBUF
+     & '' LLSAME = '',L2,'' LLESAME = '',L2,'' LFPOSBUF = '',L2)') LFPOSHOR,&
+     & LFPEZO,LLSAME, LLESAME, LFPOSBUF  
     WRITE(UNIT=NULOUT,FMT='('' NFPRGPG = '',I6)') NFPRGPG
   ENDIF
 
@@ -181,5 +172,5 @@ ENDIF
 
 ! ---------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUFPG',1,ZHOOK_HANDLE)
 END SUBROUTINE SUFPG

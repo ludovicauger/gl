@@ -53,9 +53,11 @@ SUBROUTINE EPRFI2(KM,KMLOC,KF_FS,PFFT)
 !                            instead of u,v->vor,div
 !        MPP Group: 95-10-01 Support for Distributed Memory version
 !        Modified : 04/06/99 D.Salmond : change order of AIA and SIA
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE TPM_TRANS
 
@@ -63,16 +65,11 @@ USE EPRFI2B_MOD
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM) , INTENT(IN) :: KM
+INTEGER(KIND=JPIM) , INTENT(IN) :: KMLOC
+INTEGER(KIND=JPIM) , INTENT(IN) :: KF_FS
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M , INTENT(IN) :: KM
-INTEGER_M , INTENT(IN) :: KMLOC
-INTEGER_M , INTENT(IN) :: KF_FS
-
-
-REAL_B , INTENT(OUT) :: PFFT(:,:)
-!     LOCAL INTEGER SCALARS
-
+REAL(KIND=JPRB) , INTENT(OUT) :: PFFT(:,:)
 
 !     ------------------------------------------------------------------
 

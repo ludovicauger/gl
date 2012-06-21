@@ -1,12 +1,12 @@
 SUBROUTINE CARNAK(KLNKH2B,POBHDR,KOBODY,POBODY,KOB1,KOB2,KOB3,KINDSIZ,&
-                 &KPRE,KTYP)
+ & KPRE,KTYP)  
 !****-------------------------------------------------------------------
 !****   CARNAK : Controle de qualite des observations par coherence spatiale
 !****   ------   (called by CAVODK)
 !****
 !****   auteur : P. Caille   F.Taillefer CMAFOC --> ODB
 !****-------------------------------------------------------------------
-!
+
 !  Arguments d'entree :
 !  ------------------
 !    KLNKH2B : equivalent MLNKH2B pour les obs de mon processeur
@@ -20,12 +20,12 @@ SUBROUTINE CARNAK(KLNKH2B,POBHDR,KOBODY,POBODY,KOB1,KOB2,KOB3,KINDSIZ,&
 !              premiers tableaux passes en argument
 !    KPRE    : nombre maximum de predicteurs a traiter
 !    KTYP    : tableau du type des NOBTOT observations
-!
+
 !  Algorithme :
 !  ----------
 !   Chargement en memoire de toutes les observations (depuis ODB - 12/2000).
 !   Boucle sur les obs puis les parametres associes de mon processeur.
-!   
+
 !   On trie les predicteurs selon le modele statistique qui leur est associe
 !   On procede a la selection geographique, puis apres en regroupant ZUV on
 !   procede a la selection statistique par verticale et a l'analyse par niveau
@@ -50,7 +50,8 @@ SUBROUTINE CARNAK(KLNKH2B,POBHDR,KOBODY,POBODY,KOB1,KOB2,KOB3,KINDSIZ,&
 ! coefficients intervenant dans l'evaluation de la qualite de la valeur observee
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARDIMO  , ONLY : JPNOTP
 USE YOMCT0   , ONLY : LELAM
@@ -58,36 +59,36 @@ USE YOMANCS  , ONLY : RMDI
 USE YOMDIMO  , ONLY : NOBTOT
 USE QALORI   , ONLY : QCAOBS
 USE QAPAVU   , ONLY : JPNVX    ,JPPXZ    ,JPPXT    ,JPPXU    ,&
-                     &JPPXV    ,JPPXDZ   ,JPPXHU   ,JPPXST   ,JPPXSN   ,&
-                     &JPPXT2   ,JPPXH2   ,JPPXU1   ,JPPXV1   ,JPPXQ
+ & JPPXV    ,JPPXDZ   ,JPPXHU   ,JPPXST   ,JPPXSN   ,&
+ & JPPXT2   ,JPPXH2   ,JPPXU1   ,JPPXV1   ,JPPXQ  
 USE QAKEKI   , ONLY : NCQFPI   ,NCQKCO   ,NCQKPC   ,NCQKPI   ,NCQKIN
 USE QAPREX   , ONLY : JPCHEK   ,NJPP     ,NPREK    ,NBPREK   ,&
-                     &NKZV     ,NKTT     ,NKHU     ,NKDZ     ,NKST     ,&
-                     &NKSN     ,NKT2     ,NKH2     ,NKV1     ,NKQQ
+ & NKZV     ,NKTT     ,NKHU     ,NKDZ     ,NKST     ,&
+ & NKSN     ,NKT2     ,NKH2     ,NKV1     ,NKQQ  
 USE QADORE   , ONLY : MINM     ,NMXGSL   ,NMXGQ    ,QDISTR   ,QDISTV
 USE QACOST   , ONLY : QPOVZ
 USE QAMCOK   , ONLY : RCOEFK
 USE QAVARA   , ONLY : NVXINV
 
-
 IMPLICIT NONE
 
-!     LOCAL REAL PARAMETERS
-REAL_B :: PPECNIV
-REAL_B :: PPRMIN
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOB1 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOB2 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOB3 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KINDSIZ(3) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLNKH2B(KINDSIZ(3)) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POBHDR(KINDSIZ(1),KOB1) 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KOBODY(KINDSIZ(2),KOB2) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: POBODY(KINDSIZ(2),KOB3) 
+INTEGER(KIND=JPIM)               :: KPRE ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTYP(NOBTOT) 
+REAL(KIND=JPRB) :: PPECNIV
+REAL(KIND=JPRB) :: PPRMIN
 
 PARAMETER ( PPECNIV = 1000._JPRB, PPRMIN = 0.1_JPRB)
 
-INTEGER_M :: KOB1,KOB2,KOB3,KPRE
-INTEGER_M :: KTYP(NOBTOT)
-INTEGER_M :: KINDSIZ(3)
-
-INTEGER_M :: KLNKH2B(KINDSIZ(3)), KOBODY(KINDSIZ(2),KOB2)
-
-REAL_B :: POBHDR(KINDSIZ(1),KOB1), POBODY(KINDSIZ(2),KOB3)
-
 ! petit rappel sur le contenu des tableaux locaux d'observations
-!
+
 !   1. POBHDR (infos relatives aux obs, reel): 
 !        - latitude transformee
 !        - latitude
@@ -114,9 +115,9 @@ REAL_B :: POBHDR(KINDSIZ(1),KOB1), POBODY(KINDSIZ(2),KOB3)
 !  INPBYP : nombre de predicteurs a retenir pour un type de predictand
 !  LLOK   = .TRUE. si il y a des variables associees a ce modele statistique
 
-INTEGER_M :: INWAG1(JPNVX), IJW(KPRE,JPNVX), IADW(KPRE,JPNVX)
-INTEGER_M :: INWAG2(JPCHEK), IINMS(JPNVX), INBMS, INPBYP(JPNVX)
-LOGICAL LLOK(JPCHEK)
+INTEGER(KIND=JPIM) :: INWAG1(JPNVX), IJW(KPRE,JPNVX), IADW(KPRE,JPNVX)
+INTEGER(KIND=JPIM) :: INWAG2(JPCHEK), IINMS(JPNVX), INBMS, INPBYP(JPNVX)
+LOGICAL :: LLOK(JPCHEK)
 
 !  IPOS   : position du jeme wagon pour l'analyse (type de modele stats, niveau)
 !  IFLAGW : "flag" du controle de qualite
@@ -126,20 +127,22 @@ LOGICAL LLOK(JPCHEK)
 !  ZSIGA  : ecarts-types d'erreur d'analyse associes
 !  ZSTRET : parametres pour tenir compte de l'etirement
 
-INTEGER_M :: IPOS(KPRE), IFLAGW(KPRE), INPR(KPRE)
-REAL_B :: ZNIV(KPRE), ZSIGG(KPRE*2), ZRESA(KPRE*2), ZSIGA(KPRE*2)
-REAL_B :: ZSTRET(2)
+INTEGER(KIND=JPIM) :: IPOS(KPRE), IFLAGW(KPRE), INPR(KPRE)
+REAL(KIND=JPRB) :: ZNIV(KPRE), ZSIGG(KPRE*2), ZRESA(KPRE*2), ZSIGA(KPRE*2)
+REAL(KIND=JPRB) :: ZSTRET(2)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: I, I2, IBP, IFINA, IFLAG, IFLG, IGPTSK, II, IJWFLG, ILEN, &
-            &INBNIV, INLV, IPABON, IPPXX, IQUOI, &
-            &ITYP, IVNM, IW, IWAG, IWU, IWV, IX, &
-            &Ixx(JPNOTP), JJ, JJK, JW, JOBS
+INTEGER(KIND=JPIM) :: I, I2, IBP, IFINA, IFLAG, IFLG, IGPTSK, II, IJWFLG, ILEN, &
+ & INBNIV, INLV, IPABON, IPPXX, IQUOI, &
+ & ITYP, IVNM, IW, IWAG, IWU, IWV, IX, &
+ & Ixx(JPNOTP), JJ, JJK, JW, JOBS  
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZKZ, ZLAT(1), ZLON(1), ZRAPPW, ZVAGUE, ZVARAN, ZVAROB, Zxxx(JPNOTP)
-REAL_B :: ZDUM
+REAL(KIND=JPRB) :: ZKZ, ZLAT(1), ZLON(1), ZRAPPW, ZVAGUE, ZVARAN, ZVAROB, Zxxx(JPNOTP)
+REAL(KIND=JPRB) :: ZDUM
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
+#include "canaco.intfb.h"
+#include "caneva.intfb.h"
 
 #include "qastat.h"
 #include "qavari.h"
@@ -149,6 +152,7 @@ REAL_B :: ZDUM
 !  - 1 -  Chargement global des observations
 !         ----------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CARNAK',0,ZHOOK_HANDLE)
 CALL CANACO(-1)
 
 !--------------------------------------------------------------------
@@ -215,12 +219,12 @@ DO JOBS = 1 , NOBTOT
 
   IF ( LLOK(NKZV) .OR. LLOK(NKTT) .OR. LLOK(NKHU) .OR. &
      & LLOK(NKDZ) .OR. LLOK(NKST) .OR. LLOK(NKSN) .OR. &
-     & LLOK(NKT2) .OR. LLOK(NKH2) .OR. LLOK(NKV1) .OR. LLOK(NKQQ) ) THEN
+     & LLOK(NKT2) .OR. LLOK(NKH2) .OR. LLOK(NKV1) .OR. LLOK(NKQQ) ) THEN  
     IQUOI = 0
     CALL CANEVA (IQUOI,KTYP(JOBS),IGPTSK,QDISTR(1,KTYP(JOBS)),&
-                &QDISTV(1,KTYP(JOBS)),ZDUM,NMXGSL(1,KTYP(JOBS)),&
-                &NMXGQ(1,KTYP(JOBS)),ZDUM,ZSTRET,ZLAT,ZLON,Zxxx,&
-                &1,1,Ixx,1,Ixx,1,Ixx,Zxxx,Zxxx,Zxxx,INPR)
+     & QDISTV(1,KTYP(JOBS)),ZDUM,NMXGSL(1,KTYP(JOBS)),&
+     & NMXGQ(1,KTYP(JOBS)),ZDUM,ZSTRET,ZLAT,ZLON,Zxxx,&
+     & 1,1,Ixx,1,Ixx,1,Ixx,Zxxx,Zxxx,Zxxx,INPR)  
   ENDIF
 
 !-----------------------------------------------------------------------
@@ -279,8 +283,8 @@ DO JOBS = 1 , NOBTOT
 
       IF ( INBMS == 3 ) THEN
         DO JJ = 1,INWAG1(JPPXZ)
-          ZSIGG(2+INBMS*(JJ-1)) = _ZERO_
-          ZSIGG(3+INBMS*(JJ-1)) = _ZERO_
+          ZSIGG(2+INBMS*(JJ-1)) = 0.0_JPRB
+          ZSIGG(3+INBMS*(JJ-1)) = 0.0_JPRB
         ENDDO
       ENDIF
 
@@ -301,7 +305,7 @@ DO JOBS = 1 , NOBTOT
         IPOS(IWU) = INBMS * INBNIV - 1
         IPOS(IWV) = INBMS * INBNIV
         ZNIV(INBNIV)=POBODY(IADW(JW,JPPXU),2)
-        IF ( INBMS == 3 ) ZSIGG(INBMS*INBNIV - 2) = _ZERO_
+        IF ( INBMS == 3 ) ZSIGG(INBMS*INBNIV - 2) = 0.0_JPRB
         304 CONTINUE
         ZSIGG(IPOS(IWU)) = POBODY(IADW(JW,JPPXU),1)
         ZSIGG(IPOS(IWV)) = POBODY(IADW(JW,JPPXV),1)
@@ -334,16 +338,16 @@ DO JOBS = 1 , NOBTOT
     ENDIF
 
     IF ( JJK == NKV1) THEN
-       IF (INWAG1(JPPXU1) /= INWAG1(JPPXV1))&
-                  &CALL ABOR1('nwag(u)<>nwag(v)')
-       DO JW = 1,INBNIV
-         IWV = IJW(JW,JPPXV1)
-         IPOS(IWV) = 2 + INBMS * (JW - 1)
-         ZSIGG(IPOS(IWV)) = POBODY(IADW(JW,JPPXV1),1)
-         IFLG = KOBODY(IADW(JW,JPPXV1),2)
-         IFINA = KBITLU(IFLG,NCQFPI,ILEN)
-         IF (IFINA == 1 ) IPABON = IPABON + 1
-       ENDDO
+      IF (INWAG1(JPPXU1) /= INWAG1(JPPXV1))&
+       & CALL ABOR1('nwag(u)<>nwag(v)')  
+      DO JW = 1,INBNIV
+        IWV = IJW(JW,JPPXV1)
+        IPOS(IWV) = 2 + INBMS * (JW - 1)
+        ZSIGG(IPOS(IWV)) = POBODY(IADW(JW,JPPXV1),1)
+        IFLG = KOBODY(IADW(JW,JPPXV1),2)
+        IFINA = KBITLU(IFLG,NCQFPI,ILEN)
+        IF (IFINA == 1 ) IPABON = IPABON + 1
+      ENDDO
     ENDIF
 
 !  - 5.3 -  ityp est incremente de 10 si on veut utiliser les obs. douteuses
@@ -359,14 +363,14 @@ DO JOBS = 1 , NOBTOT
     IQUOI = -2
 
     CALL CANEVA (IQUOI,ITYP,IGPTSK,Zxxx,&
-                &QDISTV(1,KTYP(JOBS)),PPECNIV,Ixx,Ixx,&
-                &PPRMIN,ZSTRET,ZLAT,ZLON,ZNIV(1),1,INBNIV,&
-                &IINMS(1),INBMS,NPREK(1,JJK),NBPREK(JJK),&
-                &INPBYP(1),ZSIGG(1),ZRESA(1),ZSIGA(1),INPR)
+     & QDISTV(1,KTYP(JOBS)),PPECNIV,Ixx,Ixx,&
+     & PPRMIN,ZSTRET,ZLAT,ZLON,ZNIV(1),1,INBNIV,&
+     & IINMS(1),INBMS,NPREK(1,JJK),NBPREK(JJK),&
+     & INPBYP(1),ZSIGG(1),ZRESA(1),ZSIGA(1),INPR)  
 
 !  - 5.5 -  calcul des residus et ecart-types analyses pour chaque wagon
 
-308 CONTINUE
+    308 CONTINUE
     DO JW = 1 , INWAG1(IPPXX)
       IW     = IJW(JW,IPPXX)
       I      = IADW(JW,IPPXX)
@@ -376,12 +380,12 @@ DO JOBS = 1 , NOBTOT
 
       IF ( JJK == NKDZ ) THEN
         I2     = IPOS(INWAG1(JPPXDZ)+IW)
-        ZKZ    = ( QPOVZ(II,IGPTSK) + QPOVZ(I2,IGPTSK) ) * _HALF_
+        ZKZ    = ( QPOVZ(II,IGPTSK) + QPOVZ(I2,IGPTSK) ) * 0.5_JPRB
         ZVARAN = FSIGDZ(ZSIGA(II),ZSIGA(I2),ZNIV(II),ZNIV(I2),ZKZ)**2
         ZRAPPW = ABS(ZRESA(II)-ZRESA(I2)-POBODY(I,7)) &
-               & / SQRT(ZVAROB+ZVARAN)
+         & / SQRT(ZVAROB+ZVARAN)  
         ZVAGUE = FSIGDZ(POBODY(I,1),POBODY(I,4),&
-                       &ZNIV(II),ZNIV(I2),ZKZ)**2
+         & ZNIV(II),ZNIV(I2),ZKZ)**2  
       ELSE
         ZVARAN = ZSIGA(II)**2
         ZRAPPW = ABS(ZRESA(II)-POBODY(I,7))/SQRT(ZVAROB+ZVARAN)
@@ -477,5 +481,5 @@ ENDDO
 CALL CANACO(-2)
 
 !-----------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CARNAK',1,ZHOOK_HANDLE)
 END SUBROUTINE CARNAK

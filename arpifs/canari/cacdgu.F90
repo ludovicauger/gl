@@ -6,11 +6,12 @@ SUBROUTINE CACDGU(KTASK,CDVAR,KNUM,PCHAMP,KPROMA,KLEN,KZD,KZF,PGELAM,PGELAT)
 !****   Auteur :      V.Casse   03/93
 !****-------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE QAPDGU   , ONLY : JPNUMAX  ,NBPOINT  ,RMOY1    ,RMOY2    ,&
-            &RMIN     ,RMAX     ,RPLACE   ,NBNIV    ,CNAME
+ & RMIN     ,RMAX     ,RPLACE   ,NBNIV    ,CNAME  
 
 #ifdef DOC
 !*** But : Calcul des elements pour les moyennes, ecart-types et extrema
@@ -31,20 +32,28 @@ USE QAPDGU   , ONLY : JPNUMAX  ,NBPOINT  ,RMOY1    ,RMOY2    ,&
 !****-------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
-INTEGER_M ::   KTASK, KNUM, KPROMA, KLEN, KZF, KZD, JX, JZ
-REAL_B ::      PCHAMP(KPROMA,*),PGELAM(KLEN),PGELAT(KLEN)
-CHARACTER CDVAR*16
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTASK 
+CHARACTER         ,INTENT(IN)    :: CDVAR*16 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNUM 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCHAMP(KPROMA,*) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KZD 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KZF 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAM(KLEN) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAT(KLEN) 
+INTEGER(KIND=JPIM) :: JX, JZ
+INTEGER(KIND=JPIM) :: IZ
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IZ
-
+#include "abor1.intfb.h"
 
 !**---------------------------------------------------------------------
 !**  1.  Verification coherence.
 !**      ----------------------
 
+IF (LHOOK) CALL DR_HOOK('CACDGU',0,ZHOOK_HANDLE)
 IF ( KNUM < 0.OR. KNUM > JPNUMAX ) THEN
   WRITE(NULOUT,*) 'PB sur KNUM dans CACDGU',CDVAR,KNUM,KTASK,CNAME
   CALL ABOR1 ('erreur sur KNUM')
@@ -52,7 +61,7 @@ ENDIF
 
 IF ( CDVAR /= CNAME(KNUM) ) THEN
   WRITE(NULOUT,*) 'KNUM, KTASK, CDVAR  /=  CNAME(KNUM) : ',&
-   &KNUM, KTASK, CDVAR, CNAME
+   & KNUM, KTASK, CDVAR, CNAME  
   CALL ABOR1 ('appel incoherent a CACDGU')
 ENDIF
 
@@ -86,5 +95,5 @@ DO JZ = KZD , KZF
 ENDDO
 
 !**---------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CACDGU',1,ZHOOK_HANDLE)
 END SUBROUTINE CACDGU

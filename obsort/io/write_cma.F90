@@ -1,7 +1,7 @@
 SUBROUTINE write_cma(log_io, ddrlength, cmalength,CMA_DDRS, CMA_OUTPUT_ARRAY)
 
-#include "tsmbkind.h"
-#include "hugekind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND2  ,ONLY : JPRH
 
 USE PARCONST , ONLY : MAXFILENAME_LEN
 USE YOMSTDIN , ONLY : NULOUT   ,NUM_OUTPUT_FILES,CMA_OUTPUT,&
@@ -14,9 +14,9 @@ USE MPL_MODULE
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in) :: log_io, ddrlength, cmalength
-REAL_B,    intent(in) :: CMA_DDRS(:, 0:)
-REAL_B,    intent(in) :: CMA_OUTPUT_ARRAY(:)
+INTEGER(KIND=JPIM), intent(in) :: log_io, ddrlength, cmalength
+REAL(KIND=JPRB),    intent(in) :: CMA_DDRS(:, 0:)
+REAL(KIND=JPRB),    intent(in) :: CMA_OUTPUT_ARRAY(:)
 
 ! === END OF INTERFACE BLOCK ===
 
@@ -26,20 +26,20 @@ INTERFACE
 END INTERFACE
 
 character(len=MAXFILENAME_LEN) filename
-INTEGER_M :: output, error_code, iretlock
-INTEGER_M :: j, numbins, binfactor
-INTEGER_M :: k, kk, iret
-INTEGER_M :: msglen, bytes_in, bytes_out
-INTEGER_M :: proposed_len, old_len, imax
-INTEGER_M :: output_0, output_1, cmp_method
-INTEGER_M :: tmp(2 * nproc), chunksize(2)
+INTEGER(KIND=JPIM) :: output, error_code, iretlock
+INTEGER(KIND=JPIM) :: j, numbins, binfactor
+INTEGER(KIND=JPIM) :: k, kk, iret
+INTEGER(KIND=JPIM) :: msglen, bytes_in, bytes_out
+INTEGER(KIND=JPIM) :: proposed_len, old_len, imax
+INTEGER(KIND=JPIM) :: output_0, output_1, cmp_method
+INTEGER(KIND=JPIM) :: tmp(2 * nproc), chunksize(2)
 logical io_error, io_PE, msgpass
 logical next_j
-INTEGER_M :: max_packed_ddrlength, max_packed_cmalength
-INTEGER_M :: act_packed_ddrlength, act_packed_cmalength
-INTEGER_M, allocatable :: packed_DDR(:), packed_CMA(:)
-INTEGER_M :: info(32 + 1 + 1 + 2 * nproc)
-INTEGER_M :: concat_PE
+INTEGER(KIND=JPIM) :: max_packed_ddrlength, max_packed_cmalength
+INTEGER(KIND=JPIM) :: act_packed_ddrlength, act_packed_cmalength
+INTEGER(KIND=JPIM), allocatable :: packed_DDR(:), packed_CMA(:)
+INTEGER(KIND=JPIM) :: info(32 + 1 + 1 + 2 * nproc)
+INTEGER(KIND=JPIM) :: concat_PE
 logical write_mr2d_info
 external cma_writeb
 

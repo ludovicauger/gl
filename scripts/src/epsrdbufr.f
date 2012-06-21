@@ -968,6 +968,9 @@ C*          1.2.1  DIMENSIONS
  121  CONTINUE
       IDIM2=NSUP(6)
       IDIM1=JPVALS/IDIM2
+      IF (IDIM1.GT.JPELEM) THEN
+         IDIM1=JPELEM 
+      ENDIF
 C
 C*          1.2.2  EXPANSION
 C

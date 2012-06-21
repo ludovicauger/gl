@@ -4,12 +4,12 @@ SUBROUTINE makeseqno_obsort(&
     &bufrfile_in,&
     &bufr_in)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in)       :: klog_io
-INTEGER_M, intent(inout)    :: kseqno_offset
+INTEGER(KIND=JPIM), intent(in)       :: klog_io
+INTEGER(KIND=JPIM), intent(inout)    :: kseqno_offset
 character*(*), intent(in), OPTIONAL :: bufrfile_in(:)
-INTEGER_M, intent(in),       OPTIONAL :: bufr_in(:)
+INTEGER(KIND=JPIM), intent(in),       OPTIONAL :: bufr_in(:)
 END SUBROUTINE makeseqno_obsort

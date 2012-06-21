@@ -1,13 +1,14 @@
 SUBROUTINE CNT3
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP    ,LNF      ,&
-            &LFPOS    ,LOBSC1   ,LELAM
+ & LFPOS    ,LOBSC1   ,LELAM  
 USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LNMIRQ   ,LSTDNMI  ,&
-            &LNPROJ
+ & LNPROJ  
 USE YOMINI   , ONLY : NEINI
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 USE YOMVAR   , ONLY : LTEST
@@ -22,7 +23,6 @@ USE YOMVAR   , ONLY : LMODERR
 
 !     Purpose.
 !     --------
-
 
 !**   Interface.
 !     ----------
@@ -80,28 +80,50 @@ USE YOMVAR   , ONLY : LMODERR
 !        Modified : 02-09-30 V.Guidard&C.Fischer - 3dfgat coupling switched on
 !        J. Masek : 12-10-2002: Call of SUPONG moved from SUDYN.
 !        A. Bogatchev : 03-04-06 Phasing to CY26
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLOVER
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZCT, ZVT, ZWT
+REAL(KIND=JPRB) :: ZCT, ZVT, ZWT
 
 INTERFACE
 #include "user_clock.h"
 END INTERFACE
 
-CHARACTER*9 CLCONF
+#include "cmac.intfb.h"
+#include "cnmi.intfb.h"
+#include "cnt4.intfb.h"
+#include "cprep4.intfb.h"
+#include "csta.intfb.h"
+#include "dealnmi.intfb.h"
+#include "edfi.intfb.h"
+#include "elsac.intfb.h"
+#include "fltmode.intfb.h"
+#include "opdis.intfb.h"
+#include "rdmoderr.intfb.h"
+#include "reresf.intfb.h"
+#include "spnorm.intfb.h"
+#include "su3fpos.intfb.h"
+#include "su3yom.intfb.h"
+#include "su4fpos.intfb.h"
+#include "suforce.intfb.h"
+#include "supong.intfb.h"
+#include "swap73.intfb.h"
+#include "updo3ch.intfb.h"
+#include "upspec.intfb.h"
+
+CHARACTER (LEN = 9) ::  CLCONF
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !      -----------------------------------------------------------
 
 !*       1.    Initialize LEVEL 3 COMMONS.
 !              ---------------------------
 
+IF (LHOOK) CALL DR_HOOK('CNT3',0,ZHOOK_HANDLE)
 WRITE(UNIT=NULOUT,FMT='('' START CNT3'')')
 CALL GSTATS(1986,0)
 CALL SU3YOM
@@ -144,7 +166,6 @@ IF (.NOT.LELAM) THEN
 
     CALL CSTA
   ENDIF
-
 
 !*       3.1  INITIALIZE CLIMATOLOGY FOR HORIZONTAL POST-PROCESSING
 !             -----------------------------------------------------
@@ -221,9 +242,9 @@ ELSE
 !***********************************************
 
   IF (NCONF/100 == 0.OR.NCONF/100 == 2.OR.NCONF == 801.OR.&
-   &NCONF == 501.OR.NCONF == 401.OR.&
-   &((NCONF/100==1).AND.(NSTOP>0)).OR.&
-   &NCONF == 601) THEN
+     & NCONF == 501.OR.NCONF == 401.OR.&
+     & ((NCONF/100==1).AND.(NSTOP>0)).OR.&
+     & NCONF == 601) THEN  
     IF(LTEST.AND.NCONF == 801) CALL SWAP37
     CALL ELSAC
     IF(LTEST.AND.NCONF == 801) CALL SWAP73
@@ -277,5 +298,5 @@ WRITE(UNIT=NULOUT,FMT='('' END CNT3'')')
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CNT3',1,ZHOOK_HANDLE)
 END SUBROUTINE CNT3

@@ -1,7 +1,7 @@
 MODULE COMRUN
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -62,8 +62,8 @@ LOGICAL LTOOLS
 LOGICAL LOBSSTAT
 LOGICAL LOBSPLOT
 
-INTEGER_M :: NPPROCV1
-INTEGER_M :: NPPROCV2
+INTEGER(KIND=JPIM) :: NPPROCV1
+INTEGER(KIND=JPIM) :: NPPROCV2
 
 !-----------------------------------------------------------------------
 

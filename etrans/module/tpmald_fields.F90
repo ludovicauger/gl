@@ -1,6 +1,6 @@
 MODULE TPMALD_FIELDS
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -8,7 +8,7 @@ SAVE
 
 TYPE ALDFIELDS_TYPE
 
-REAL_B ,POINTER :: RLEPINM(:) ! eigen-values of the inverse Laplace operator
+REAL(KIND=JPRB) ,POINTER :: RLEPINM(:) ! eigen-values of the inverse Laplace operator
 END TYPE ALDFIELDS_TYPE
 
 TYPE(ALDFIELDS_TYPE),ALLOCATABLE,TARGET :: ALDFIELDS_RESOL(:)

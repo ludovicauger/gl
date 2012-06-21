@@ -32,44 +32,39 @@ SUBROUTINE SUCMAHOP(KMDI)
 !**   MODIFICATIONS
 !     -------------
 
-
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCMA   , ONLY : NMXOTP   ,NMXOCT
 USE YOMCMHDR , ONLY : NCMITBP  ,NCMITOC  ,NPHFLBP  ,NPHFLOC  ,&
-            &NSBI1BP  ,NSBI1OC  ,NSBI2BP  ,NSBI2OC  ,NDK2BP   ,&
-            &NDK2OC   ,NDK3BP   ,NDK3OC   ,NDK4BP   ,NDK4OC   ,&
-            &NPIA4BP  ,NPIA4OC  ,NSMI3BP  ,NSMI3OC  ,NSMI2BP  ,&
-            &NSMI2OC  ,NSMI4BP  ,NSMI4OC  ,NSMI1BP  ,NSMI1OC  ,&
-            &NTOAABP  ,NTOAAOC  ,NTOBBBP  ,NTOBBOC  ,NTOCCBP  ,&
-            &NTOCCOC  ,NTOVVBP  ,NTOVVOC  ,NTOWWBP  ,NTOWWOC  ,&
-            &NTOXXBP  ,NTOXXOC  ,NTOYYBP  ,NTOYYOC  ,NTOZZBP  ,&
-            &NTOZZOC
+ & NSBI1BP  ,NSBI1OC  ,NSBI2BP  ,NSBI2OC  ,NDK2BP   ,&
+ & NDK2OC   ,NDK3BP   ,NDK3OC   ,NDK4BP   ,NDK4OC   ,&
+ & NPIA4BP  ,NPIA4OC  ,NSMI3BP  ,NSMI3OC  ,NSMI2BP  ,&
+ & NSMI2OC  ,NSMI4BP  ,NSMI4OC  ,NSMI1BP  ,NSMI1OC  ,&
+ & NTOAABP  ,NTOAAOC  ,NTOBBBP  ,NTOBBOC  ,NTOCCBP  ,&
+ & NTOCCOC  ,NTOVVBP  ,NTOVVOC  ,NTOWWBP  ,NTOWWOC  ,&
+ & NTOXXBP  ,NTOXXOC  ,NTOYYBP  ,NTOYYOC  ,NTOZZBP  ,&
+ & NTOZZOC  
 USE YOMCOCTP , ONLY : NSYNOP   ,NSYNCT   ,NAIREP   ,NAIRCT   ,&
-            &NSATOB   ,NSABCT   ,NDRIBU   ,NDRICT   ,NTEMP    ,&
-            &NTEMCT   ,NPILOT   ,NPILCT   ,NSATEM   ,NSAMCT   ,&
-            &NPAOB    ,NPAOCT   ,NSCATT   ,NSCACT   ,NRARAD   ,&
-            &NRARCT
+ & NSATOB   ,NSABCT   ,NDRIBU   ,NDRICT   ,NTEMP    ,&
+ & NTEMCT   ,NPILOT   ,NPILCT   ,NSATEM   ,NSAMCT   ,&
+ & NPAOB    ,NPAOCT   ,NSCATT   ,NSCACT   ,NRARAD   ,&
+ & NRARCT  
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KMDI
-
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JSCT, JSET, JSOT
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMDI 
+INTEGER(KIND=JPIM) :: JSCT, JSET, JSOT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*
 
 !        0.       PRESET
 !                 ------
 
+IF (LHOOK) CALL DR_HOOK('SUCMAHOP',0,ZHOOK_HANDLE)
 DO JSCT = 1 , NMXOCT
   NPHFLBP(JSCT     ) = KMDI
   NPHFLOC(JSCT     ) = KMDI
@@ -135,7 +130,6 @@ ENDDO
 !        1.       SYNOP
 !                 -----
 
-
 !*          1.1   INSTRIMENT SPECIFICATION STRUCTURE:
 !                 ALL CODE TYPES HAVE THE SAME STRUCTURE FOR NOW
 !                 BITS  0- 9  - INSTRUMENT TYPE
@@ -156,13 +150,11 @@ ENDDO
 !        2.       AIREP
 !                 -----
 
-
 !*          2.1   INSTRIMENT SPECIFICATION STRUCTURE:
 !                 ALL CODE TYPES HAVE THE SAME STRUCTURE FOR NOW
 !                  BITS  0- 9  - INSTRUMENT TYPE
 !                  BITS 10-19  - PHASE OF THE FLIGHT
 !                  BITS 20-31  - RESERVED  
-
 
 !*          2.1.1 INSTRUMENT TYPE STRUCTURE
 
@@ -188,13 +180,11 @@ ENDDO
 !        3.       SATOB
 !                 -----
 
-
 !*          3.1   SATOB INSTRIMENT SPECIFICATION STRUCTURE:
 !                  BITS  0- 9  - INSTRUMENT TYPE
 !                  BITS 10-13  - I1
 !                  BITS 14-21  - I2
 !                  BITS 22-31  - RESERVED
-
 
 !*          3.1.1 INSTRUMENT TYPE STRUCTURE
 
@@ -227,14 +217,12 @@ ENDDO
 !        4.       DRIBU
 !                 -----
 
-
 !*          4.1   DRIBU INSTRIMENT SPECIFICATION STRUCTURE:
 !                  BITS  0- 9  - INSTRUMENT TYPE
 !                  BITS 10-13  - K1
 !                  BITS 14-17  - K2
 !                  BITS 18-21  - K4
 !                  BITS 22-31  - RESERVED
-
 
 !*          4.1.1 INSTRUMENT TYPE STRUCTURE
 
@@ -274,7 +262,6 @@ ENDDO
 !        5.       TEMP
 !                 ----
 
-
 !*          5.1   TEMP INSTRIMENT SPECIFICATION STRUCTURE:
 !                  BITS  0- 9  - INSTRUMENT TYPE
 !                  BITS 10-31  - RESERVED  
@@ -294,9 +281,7 @@ ENDDO
 !        6.       PILOT
 !                 -----
 
-
 !*          6.1   INSTRUMENT SPECIFICATION STRUCTURE
-
 
 !*          6.1.1 INSTRUMENT TYPE STRUCTURE
 
@@ -322,7 +307,6 @@ ENDDO
 !        7.       SATEM
 !                 -----
 
-
 !*          7.1   SATEM (NON-TOVS) INSTRIMENT SPECIFICATION STRUCTURE:
 !                  BITS  0- 9  - INSTRUMENT TYPE
 !                  BITS 10-13  - I3
@@ -330,7 +314,6 @@ ENDDO
 !                  BITS 21-24  - I4
 !                  BITS 25-28  - I1
 !                  BITS 29-31  - RESERVED  
-
 
 !*          7.1.1 INSTRUMENT TYPE STRUCTURE
 
@@ -377,7 +360,6 @@ ENDDO
 !                  BITS 22-24  - X
 !                  BITS 25-27  - Y
 !                  BITS 28-30  - Z
-
 
 !*          7.2.1  A PARAM. STRUCTURE
 
@@ -445,7 +427,6 @@ ENDDO
 !        8.       PAOB
 !                 ----
 
-
 !*          8.1    INSTRIMENT SPECIFICATION STRUCTURE
 !                  BITS  0- 9  - INSTRUMENT TYPE
 !                  BITS 10-31  - RESERVED  
@@ -464,7 +445,6 @@ ENDDO
 
 !        9.       SCATT.
 !                 -----
-
 
 !*          9.1   INSTRIMENT SPECIFICATION STRUCTURE
 !                  BITS  0- 9  - INSTRUMENT TYPE
@@ -485,7 +465,6 @@ ENDDO
 !        10.      RAW RADIANCE
 !                 ------------
 
-
 !*          10.1  INSTRIMENT SPECIFICATION STRUCTURE
 
 DO JSET = 1 , NRARCT
@@ -503,5 +482,5 @@ ENDDO
 !        11.      RETURN
 !                 ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUCMAHOP',1,ZHOOK_HANDLE)
 END SUBROUTINE SUCMAHOP

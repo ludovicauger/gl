@@ -1,13 +1,16 @@
 SUBROUTINE lnkdb2(koffset, &
-                  karr_in, klda, krows, kcol1, kcol2, &
-                  ktarget, karr_out)
-#include "tsmbkind.h"
+ & karr_in, klda, krows, kcol1, kcol2, &
+ & ktarget, karr_out) 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 implicit none
-INTEGER_M, intent(in)  :: koffset
-INTEGER_M, intent(in)  :: klda, krows, kcol1, kcol2, ktarget
-INTEGER_M, intent(in)  :: karr_in(klda, kcol1:kcol2)
-INTEGER_M, intent(out) :: karr_out(krows + 1)
-INTEGER_M j, imin, imax
+INTEGER(KIND=JPIM), intent(in)  :: koffset
+INTEGER(KIND=JPIM), intent(in)  :: klda, krows, kcol1, kcol2, ktarget
+INTEGER(KIND=JPIM), intent(in)  :: karr_in(klda, kcol1:kcol2)
+INTEGER(KIND=JPIM), intent(out) :: karr_out(krows + 1)
+INTEGER(KIND=JPIM) :: j, imin, imax
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('LNKDB2',0,ZHOOK_HANDLE)
 if (krows > 0) then
   imin =  huge(krows)
   imax = -huge(krows)
@@ -26,4 +29,5 @@ if (krows > 0) then
     enddo
   endif
 endif
+IF (LHOOK) CALL DR_HOOK('LNKDB2',1,ZHOOK_HANDLE)
 END SUBROUTINE lnkdb2

@@ -35,32 +35,35 @@ subroutine gl2ll(kglatno,kglonno,kpe,klolatno,klolonno)
 !     -------
 !        MPP Group *ECMWF*
 
-
 !     Modifications.
 !     --------------
 !         Original   : 96-04-04
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP    , ONLY : NSTA     ,NONL     ,NPTRFRSTLAT,NFRSTLAT ,NLSTLAT
 USE YOMCT0   , ONLY : NPRGPNS  ,NPRGPEW
 
-
 IMPLICIT NONE
 
-
-INTEGER_M,intent(in)  :: kglatno, kglonno
-INTEGER_M,intent(out) :: kpe, klolatno, klolonno
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGLATNO 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGLONNO 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KPE 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KLOLATNO 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KLOLONNO 
 ! === END OF INTERFACE BLOCK ===
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: iaset, ibset, iend, ifirst, igl1, igl2, igloff, ist, ja, jb, jgl
+INTEGER(KIND=JPIM) :: iaset, ibset, iend, ifirst, igl1, igl2, igloff, ist, ja, jb, jgl
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
+#include "set2pe.intfb.h"
 
 ! find first a-set
 
+IF (LHOOK) CALL DR_HOOK('GL2LL',0,ZHOOK_HANDLE)
 iaset=1
 do ja=1,nprgpns
   igloff=nptrfrstlat(ja)
@@ -101,14 +104,13 @@ do jgl=igl1,igl2
 enddo
 
 if(iaset <= 0.or.iaset > nprgpns.or.ibset <= 0 &
- &.or.ibset > nprgpew) call abor1('gl2ll : error')
+ & .or.ibset > nprgpew) call abor1('gl2ll : error')  
 klolatno=kglatno-nfrstlat(iaset)+1
 
 !     find the PE that owns the grid point
 
 call set2pe(kpe,iaset,ibset,0,0)
 
-return
+IF (LHOOK) CALL DR_HOOK('GL2LL',1,ZHOOK_HANDLE)
 end
-
 

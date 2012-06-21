@@ -1,6 +1,7 @@
 SUBROUTINE SPNORMBM(PX,PSN,PSM,KLEV,PMET,KFLEV,KFLSUR,LDNWAVE)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NSPEC2   ,NUMP     ,NSPECG
 USE YOMCT0   , ONLY : LELAM
@@ -54,28 +55,32 @@ USE YOMGSTATS, ONLY : LSYNCSTATS
 !        Original : 92-12-20
 !        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
 !      R. El Khatib 99-02-09 LDNWAVE ; overdimension NSPECG for PMET ; case LELAM
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLSUR 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PX(KFLSUR,NSPEC2) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSN(KFLEV,NUMP) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSM(KFLEV,NUMP) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMET(NSPECG) 
+LOGICAL           ,INTENT(IN)    :: LDNWAVE 
+INTEGER(KIND=JPIM) ::   IMAX, JN, JLEV
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTEGER_M, INTENT(IN)  :: KLEV, KFLEV, KFLSUR
-LOGICAL, INTENT(IN)  :: LDNWAVE
-REAL_B, INTENT   (IN)  :: PX(KFLSUR,NSPEC2), PMET(NSPECG)
-REAL_B, INTENT   (OUT) :: PSN(KFLEV,NUMP), PSM(KFLEV,NUMP)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: J, IL, ILEVLOC, IMAX, INMLOC, JN, JLEV
-
+#include "spnormb.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       1.    CALL SPNORMB.
 !              -------------
 
+IF (LHOOK) CALL DR_HOOK('SPNORMBM',0,ZHOOK_HANDLE)
 IMAX=KLEV*NUMP
-
 
 IF (.NOT.LSYNCSTATS) CALL GSTATS(1048,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC,1)  PRIVATE(JN,JLEV)
@@ -91,8 +96,7 @@ ENDDO
 !$OMP END PARALLEL DO
 IF (.NOT.LSYNCSTATS) CALL GSTATS(1048,1)
 
-
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SPNORMBM',1,ZHOOK_HANDLE)
 END SUBROUTINE SPNORMBM

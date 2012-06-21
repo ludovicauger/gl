@@ -1,7 +1,7 @@
 SUBROUTINE HPOSLAG(KAFPB1,CDCONF,PFPBUF1)
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NDGSAFPH ,NDGENFPH
 USE YOMMP    , ONLY : NFPOFF
@@ -67,29 +67,29 @@ USE YOMFPDIM , ONLY : NFPBFIN
 !        R. El Khatib 00-07-28 specific configuration 'G' for buffer 2
 !      R. El Khatib : 03-01-29 Remove SM aspects.
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
-
 ! * DUMMY (INPUT):
-INTEGER_M,INTENT(IN) :: KAFPB1
-CHARACTER*1,INTENT(IN) :: CDCONF
-REAL_B,INTENT(IN) :: PFPBUF1(KAFPB1,NFPBFIN)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KAFPB1 
+CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPBUF1(KAFPB1,NFPBFIN) 
+INTEGER(KIND=JPIM) :: ISTALAT(NDGSAFPH:NDGENFPH)
 
-! * LOCAL INTEGER ARRAYS:
-INTEGER_M :: ISTALAT(NDGSAFPH:NDGENFPH)
+INTEGER(KIND=JPIM) :: JGLLOC
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: JGLLOC
+#include "fposhor.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       0. PRELIMINARY INITIALISATIONS. 
 !           ----------------------------
 
+IF (LHOOK) CALL DR_HOOK('HPOSLAG',0,ZHOOK_HANDLE)
 DO JGLLOC=NDGSAFPH,NDGENFPH
   ISTALAT(JGLLOC)=NFPOFF(JGLLOC)
 ENDDO
@@ -105,5 +105,5 @@ CALL GSTATS(1911,1)
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('HPOSLAG',1,ZHOOK_HANDLE)
 END SUBROUTINE HPOSLAG

@@ -1,7 +1,7 @@
 SUBROUTINE control_obsort
 
-#include "tsmbkind.h"
-#include "hugekind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND2  ,ONLY : JPRH
 
 USE PARCONST , ONLY : MAXFILES
 USE YOMPARALLEL, ONLY : MYPROC   ,NPROC    ,COMMUNICATOR,&
@@ -28,15 +28,15 @@ INTERFACE SETPARAM_OBSORT
 #include "string_setparam_obsort.h"
 END INTERFACE
 
-INTEGER_M :: log_io, error_code, iflag
+INTEGER(KIND=JPIM) :: log_io, error_code, iflag
 logical open_logfile, close_logfile
 logical lib_option, parallel_proc
 character*40 run_id
-INTEGER_M :: info(8)
+INTEGER(KIND=JPIM) :: info(8)
 
-INTEGER_M :: t1, t2, iusrcl
+INTEGER(KIND=JPIM) :: t1, t2, iusrcl
 external iusrcl
-REAL_H :: timediff
+REAL(KIND=JPRH) :: timediff
 timediff(t1,t2) = dble(t2-t1)/1000.0_JPRB
 
 !-----------------------------------------------------------------------

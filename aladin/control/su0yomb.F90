@@ -1,21 +1,20 @@
 SUBROUTINE SU0YOMB
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NDGLG     ,NDGNH    ,NSMAX    ,NSMIN    ,&
-            &NCMAX    ,NTMAX    ,NUNDEFLD,&
-            &NDLSUR   ,NFLEVG   ,NDGSAG   ,NDGENG
+ & NCMAX    ,NTMAX    ,NUNDEFLD,&
+ & NDLSUR   ,NDGSAG   ,NDGENG  
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULDILA  ,NULCONT  ,NULROTC
-USE YOMCT0   , ONLY : NCONF    ,LBACKG   ,LFDBOP   ,LFPART2  ,LELAM,&
-          & LRETCFOU ,LWRTCFOU
-USE YOMGEM   , ONLY : NSTTYP   ,RMUCEN   ,RSTRET
+USE YOMCT0   , ONLY : NCONF    ,LBACKG   ,LFPART2  ,LELAM,&
+ & LRETCFOU ,LWRTCFOU  
+USE YOMGEM   , ONLY :    RMUCEN   ,RSTRET
 USE YOMNMIA  , ONLY : NVMODM   ,LNOINI
 USE YOMLDDH  , ONLY : LSDDH
-USE YOMVAR   , ONLY : LAVCGL   ,NBGVECS  ,LWRISIGB ,CFNSIGB  ,LMPCGL, LMODERR
+USE YOMVAR   , ONLY :        LMPCGL, LMODERR
 USE YOMJG    , ONLY : NJBVERB  ,LJBENER
 USE YOMWAVELET , ONLY : LJBWAVELET
-USE YEMGEO   , ONLY : LMAP
 USE YOMSIMPHL, ONLY : LRAYSP
 
 #ifdef DOC
@@ -170,32 +169,102 @@ USE YOMSIMPHL, ONLY : LRAYSP
 !        Y. Tremolet   : 02-08-14 Moved SUALCTV here.
 !        A. Bogatchev  : 03-04-06 Phasing to CY26
 !        C. Fischer    : 03-09-30 Phase to CY27 and remove call to suellr
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
+REAL(KIND=JPRB) :: ZGM   (0:NDLSUR,NDGSAG:NDGENG)
+REAL(KIND=JPRB) :: ZGNORX(0:NDLSUR,NDGSAG:NDGENG)
+REAL(KIND=JPRB) :: ZGNORY(0:NDLSUR,NDGSAG:NDGENG)
+REAL(KIND=JPRB) :: ZGELAM(0:NDLSUR,NDGSAG:NDGENG)
+REAL(KIND=JPRB) :: ZGELAT(0:NDLSUR,NDGSAG:NDGENG)
 
-REAL_B :: ZGM   (0:NDLSUR,NDGSAG:NDGENG)
-REAL_B :: ZGNORX(0:NDLSUR,NDGSAG:NDGENG)
-REAL_B :: ZGNORY(0:NDLSUR,NDGSAG:NDGENG)
-REAL_B :: ZGELAM(0:NDLSUR,NDGSAG:NDGENG)
-REAL_B :: ZGELAT(0:NDLSUR,NDGSAG:NDGENG)
+CHARACTER (LEN = 35) ::  CLINE
 
-! * LOCAL CHARACTER SCALARS:
-CHARACTER*35 CLINE
+INTEGER(KIND=JPIM) :: ICONF, IFACTD, IFACTR, INIMES
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ICONF, IFACTD, IFACTR, INIMES
+LOGICAL :: LLIMST, LLSHW, LLVEQ, LL2D
 
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LLIMST, LLSHW, LLVEQ, LLGRW, LL2D
+REAL(KIND=JPRB) :: ZLATI
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZLATI
+#include "abor1.intfb.h"
+#include "preppcm.intfb.h"
+#include "sualcan.intfb.h"
+#include "sualcos.intfb.h"
+#include "sualctv.intfb.h"
+#include "sualfoutc.intfb.h"
+#include "sualges.intfb.h"
+#include "suallr.intfb.h"
+#include "sualmdh.intfb.h"
+#include "sualspa.intfb.h"
+#include "sualspa1.intfb.h"
+#include "sualtdh.intfb.h"
+#include "subfpos.intfb.h"
+#include "sucfu.intfb.h"
+#include "sudif.intfb.h"
+#include "sudil.intfb.h"
+#include "sudyn.intfb.h"
+#include "suebicu.intfb.h"
+#include "suebig.intfb.h"
+#include "suecges.intfb.h"
+#include "suecuv.intfb.h"
+#include "suedyn.intfb.h"
+#include "suegeo1.intfb.h"
+#include "suegeo2.intfb.h"
+#include "sueios.intfb.h"
+#include "suejbbal.intfb.h"
+#include "suejbcov.intfb.h"
+#include "suelap.intfb.h"
+#include "suelcz.intfb.h"
+#include "suelges.intfb.h"
+#include "suemp.intfb.h"
+#include "sueoph.intfb.h"
+#include "suesc2.intfb.h"
+#include "suescal.intfb.h"
+#include "suetrans.intfb.h"
+#include "suevargp.intfb.h"
+#include "sugem.intfb.h"
+#include "sugem1a.intfb.h"
+#include "sugem2.intfb.h"
+#include "sugrib.intfb.h"
+#include "suinfce.intfb.h"
+#include "suios.intfb.h"
+#include "sujbbal.intfb.h"
+#include "sujbcov.intfb.h"
+#include "sujbwavelet.intfb.h"
+#include "sujq.intfb.h"
+#include "sulap.intfb.h"
+#include "sulcz.intfb.h"
+#include "sulfi.intfb.h"
+#include "sumcc.intfb.h"
+#include "sumddh.intfb.h"
+#include "sumode3.intfb.h"
+#include "sumoderr.intfb.h"
+#include "sump.intfb.h"
+#include "suoph.intfb.h"
+#include "suphy.intfb.h"
+#include "suphyds.intfb.h"
+#include "supp.intfb.h"
+#include "surand1.intfb.h"
+#include "surcoftc.intfb.h"
+#include "sures.intfb.h"
+#include "surinc.intfb.h"
+#include "surot.intfb.h"
+#include "susc2a.intfb.h"
+#include "susc2b.intfb.h"
+#include "suscal.intfb.h"
+#include "susimpr.intfb.h"
+#include "suskf.intfb.h"
+#include "sutrans.intfb.h"
+#include "suvert.intfb.h"
+#include "suxfu.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SU0YOMB',0,ZHOOK_HANDLE)
 CALL GSTATS(1902,0)
 CLINE='----------------------------------'
 
@@ -327,14 +396,14 @@ IF (.NOT.LELAM) THEN
   IF (NCONF == 911) THEN
     WRITE(NULOUT,*) '---- Set up dilatation matrix -----',CLINE
     CALL SUDIL(NSMAX,NSMIN,NDGLG,NDGNH,NULDILA,NULCONT,NULOUT,RSTRET,LLIMST,&
-     &INIMES,IFACTD)
+     & INIMES,IFACTD)  
     STOP
   ENDIF
   IF (NCONF == 912) THEN
     WRITE(NULOUT,*) '---- Set up rotation matrix -------',CLINE
     ZLATI=ASIN(RMUCEN)
-    CALL SUROT(NSMIN,NSMAX,NULROTC,NULOUT,ZLATI,'MATROTC'&
-     &,LLIMST,INIMES,IFACTR)
+    CALL SUROT(NSMIN,NSMAX,NULROTC,NULOUT,ZLATI,'MATROTC',&
+     & LLIMST,INIMES,IFACTR)  
     STOP
   ENDIF
 ENDIF
@@ -508,11 +577,11 @@ IF (LBACKG) THEN
   ENDIF
 
   IF(.NOT.(ICONF == 8) .AND..NOT.(ICONF == 6)) THEN
-   WRITE(NULOUT,*) '---- Set up Background fields --',CLINE
-   CALL SUECGES
+    WRITE(NULOUT,*) '---- Set up Background fields --',CLINE
+    CALL SUECGES
 
-   WRITE(NULOUT,*) '---- Set up Jb gridpoint background error stdev --',CLINE
-   IF(.NOT.LELAM) CALL SUINFCE
+    WRITE(NULOUT,*) '---- Set up Jb gridpoint background error stdev --',CLINE
+    IF(.NOT.LELAM) CALL SUINFCE
   ENDIF
 
   IF (LMODERR) THEN
@@ -567,5 +636,5 @@ CALL GSTATS(1902,1)
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SU0YOMB',1,ZHOOK_HANDLE)
 END SUBROUTINE SU0YOMB

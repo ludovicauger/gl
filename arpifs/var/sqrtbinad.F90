@@ -4,22 +4,24 @@ SUBROUTINE SQRTBINAD(KDIM,PCV)
 !     --------
 !       Apply SQRT(B) matrix to control vector.
 !       SPA3 and SPA2 are only used as work space.
-!
+
 !     Author.
 !     -------
 !       Y. Tremolet
-!
+
 !     Modifications.
 !     --------------
 !       05-03-03: Original
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMJG    , ONLY : LJBENER  ,L_JBVCOORD, &
-                      &RAMENER  ,BFACT1   ,BFACT2   ,BFACT, &
-                      &LJB_NONLINEAR_BALANCE, LJB_OMEGA_BALANCE
-USE YOMSP    , ONLY : SPA3, SPA2, SPVOR, SPDIV, SPQ, SPT, SP7VOR, SP7T
+ & RAMENER  ,BFACT1   ,BFACT2   ,BFACT, &
+ & LJB_NONLINEAR_BALANCE, LJB_OMEGA_BALANCE  
+USE YOMSP    , ONLY : SPA3, SPA2, SPVOR, SPDIV, SPT, SP7VOR, SP7T
 USE YOMCT0   , ONLY : LELAM
 USE YEMLAP   , ONLY : NESM0
 USE YOMLAP   , ONLY : NASM0
@@ -27,15 +29,22 @@ USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSMAX    ,NMSMAX   ,NSPEC2
 
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN) :: KDIM
-REAL_B, INTENT(INOUT) :: PCV(KDIM)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCV(KDIM) 
+REAL(KIND=JPRB) :: ZZP(NFLSUR,NSPEC2), ZDIV(NFLEVL,NSPEC2)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTEGER_M :: JI, JJ
-REAL_B :: ZPS
-REAL_B :: ZZP(NFLSUR,NSPEC2), ZDIV(NFLEVL,NSPEC2)
+#include "balnonlinad.intfb.h"
+#include "balomegaad.intfb.h"
+#include "balstatad.intfb.h"
+#include "balvertad.intfb.h"
+#include "cv2spa.intfb.h"
+#include "cvaru3iad.intfb.h"
+#include "stepoad.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SQRTBINAD',0,ZHOOK_HANDLE)
 CALL CV2SPA(KDIM,PCV,SPA3,SPA2,0)
 
 !     2.    P to (T,ps) and balance transforms
@@ -71,5 +80,5 @@ IF (L_JBVCOORD) CALL STEPOAD ('0AA00MAA0')
 
 CALL CVARU3IAD(KDIM,PCV)
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SQRTBINAD',1,ZHOOK_HANDLE)
 END SUBROUTINE SQRTBINAD

@@ -23,7 +23,6 @@ SUBROUTINE REDMO(KLEN)
 !*    METHOD
 !     ------
 
-
 !*    EXTERNALS
 !     ---------
 
@@ -34,27 +33,26 @@ SUBROUTINE REDMO(KLEN)
 
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMNMEV  , ONLY : ND1EVENT
 USE YOMDB
-USE YOMLUN   , ONLY : NULOUT   ,NULERR
+USE YOMLUN   , ONLY : NULOUT   
 USE YOMSCC   , ONLY : LSCDPR
 
 IMPLICIT NONE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KLEN
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
+INTEGER(KIND=JPIM) :: ICOUNT, IIPS,&
+ & IIZ, ILEV, JNLV, ILEN, JOBS  
+INTEGER(KIND=JPIM) :: IDSTA(4)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ICOUNT, IIPS,&
-             &IIZ, ILEV, JNLV, ILEN, JOBS
-INTEGER_M :: IDSTA(4)
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLPS, LLZ
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "ngedsta.intfb.h"
 
 #include "fcobs.h"
 
@@ -65,6 +63,7 @@ LOGICAL :: LLPS, LLZ
 !        1.       INITIALIZE
 !                 ----------
 
+IF (LHOOK) CALL DR_HOOK('REDMO',0,ZHOOK_HANDLE)
 IF(LSCDPR) WRITE(NULOUT,'(''     REDUNDANT MASS OBS'')')
 
 !*
@@ -90,7 +89,7 @@ ALLREP_LOOP: DO JOBS = 1 , ILEN
     IF((MOBODY(ILEV,MDBVNM)) == NVNUMB( 3)) THEN
       CALL NGEDSTA(MOBODY(ILEV,MDBDSTA),ICOUNT,IDSTA)
       IF(IDSTA(2) == 1.OR. IDSTA(3) == 1.OR.&
-       &IDSTA(4) == 1                       ) CYCLE ALLREP_LOOP
+       & IDSTA(4) == 1                       ) CYCLE ALLREP_LOOP  
       LLZ = .TRUE.
       IIZ = JNLV
 !*
@@ -99,17 +98,17 @@ ALLREP_LOOP: DO JOBS = 1 , ILEN
     ELSEIF((MOBODY(ILEV,MDBVNM)) == NVNUMB(47)) THEN
       CALL NGEDSTA(MOBODY(ILEV,MDBDSTA),ICOUNT,IDSTA)
       IF(IDSTA(2) == 1.OR. IDSTA(3) == 1.OR.&
-       &IDSTA(4) == 1                       ) THEN
+         & IDSTA(4) == 1                       ) THEN  
         IF(LLPS)  CYCLE ONE_REP_LOOP
       ELSE
-       LLPS = .TRUE.
-       IIPS = JNLV
+        LLPS = .TRUE.
+        IIPS = JNLV
       ENDIF
     ENDIF
   ENDDO ONE_REP_LOOP
 !*
 !           2.4   REJECT ONE MASS OBSERVATION (Z)
- 240 CONTINUE
+  240 CONTINUE
   IF(LLZ) THEN
     IF(LLPS) THEN
       MOBODY(IIZ ,MDBDSTA) = ICHSTAT_REJECT( MOBODY(IIZ ,MDBDSTA))
@@ -122,5 +121,5 @@ ENDDO ALLREP_LOOP
 
 !        3.       RETURN
 !                 ------
-RETURN
+IF (LHOOK) CALL DR_HOOK('REDMO',1,ZHOOK_HANDLE)
 END SUBROUTINE REDMO

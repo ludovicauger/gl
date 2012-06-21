@@ -4,7 +4,6 @@ SUBROUTINE ERLBC(KFILE)
 !     Purpose :  read lateral boundary data and write them to the
 !     -------    compacted file within a time-step (level CNT4)
 
-
 !** Interface :
 !   ----------
 !              *CALL* *ERLBC
@@ -32,39 +31,32 @@ SUBROUTINE ERLBC(KFILE)
 !        Modified : 96-05-22  V.I. & L.D. clean coupling
 !        R. El Khatib : 99-04-07 ELSRWBUF => ELSWA3
 !        Modified : 03-05-07  R. Brozkova, upper air data
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !----------------------------------------------------------------------
 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-#include "tsmbkind.h"
-
-USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2   ,NS3D     ,NS2D ,&
-            &         NGPBLKS  ,NPROMA    
+USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2   ,NS3D     ,NS2D 
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPA1
 USE YEMSPBC  , ONLY : SPA3BC   ,SPA2BC   ,SPA1BC
-USE YOMGPUAB , ONLY : GPUABUF
-USE YOMGEM   , ONLY : NGPTOT
-
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM)               :: KFILE ! UNDETERMINED INTENT
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFILE
-
-!     LOCAL REAL ARRAYS
-
-!	LOCAL INTEGER SCALARS
-INTEGER_M :: IST, IEND, IPCT, JKGLO, IBL
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLFIRST
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 END INTERFACE
 
+#include "elsirf.intfb.h"
+#include "elswa3.intfb.h"
+
 !----------------------------------------------------------------------
 !*    1.a  Allocate SPA3BC, SPA2BC, SPA1BC
 !    -----------------------------------
+IF (LHOOK) CALL DR_HOOK('ERLBC',0,ZHOOK_HANDLE)
 ALLOCATE(SPA3BC(NFLSUR,NSPEC2,NS3D))
 ALLOCATE(SPA2BC(NSPEC2,NS2D))
 ALLOCATE(SPA1BC(NFLEVG,2))
@@ -99,6 +91,5 @@ DEALLOCATE(SPA3BC)
 DEALLOCATE(SPA2BC)
 DEALLOCATE(SPA1BC)
 
-!
-RETURN
+IF (LHOOK) CALL DR_HOOK('ERLBC',1,ZHOOK_HANDLE)
 END SUBROUTINE ERLBC

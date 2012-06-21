@@ -3,11 +3,11 @@ SUBROUTINE crack_bufr_hdr(&
        &BUFR_LEN, BUFR_PTR, BUFR_ARRAY,&
        &obs_type, obs_subtype, nbodies)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in)  :: log_io, n, offset
-INTEGER_M, intent(in)  :: BUFR_LEN(:), BUFR_PTR(:), BUFR_ARRAY(:)
-INTEGER_M, intent(out) :: obs_type(:), obs_subtype(:), nbodies(:)
+INTEGER(KIND=JPIM), intent(in)  :: log_io, n, offset
+INTEGER(KIND=JPIM), intent(in)  :: BUFR_LEN(:), BUFR_PTR(:), BUFR_ARRAY(:)
+INTEGER(KIND=JPIM), intent(out) :: obs_type(:), obs_subtype(:), nbodies(:)
 END SUBROUTINE crack_bufr_hdr

@@ -1,6 +1,6 @@
 SUBROUTINE CRSBBODE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
-                   &KPOINT  ,&
-                   &KDATEV2                              )
+ & KPOINT  ,&
+ & KDATEV2                              )  
 
 !**** SUBROUTINE CRSBBODE - BODY ENTRY (SATOB DEPENDENT PART)
 
@@ -32,7 +32,6 @@ SUBROUTINE CRSBBODE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
 
 !        SOME CMA BODY ENTRY INFO. ARE STORED AT THEIR PLACES.
 
-
 !     EXTERNALS
 !     ---------
 
@@ -40,32 +39,29 @@ SUBROUTINE CRSBBODE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
 
 !     MODIFICATIONS
 !     -------------
-
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCOCTP , ONLY : NSATOB
 USE YOMDB
 USE YOMLUN   , ONLY : NULOUT
 
-
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOBTYP 
+INTEGER(KIND=JPIM)               :: KCDTYP ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KOBSQNO ! Argument NOT used
+INTEGER(KIND=JPIM)               :: KCDSQNO ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPOINT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDATEV2 
+INTEGER(KIND=JPIM) :: IPOS
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KCDSQNO
-INTEGER_M :: KCDTYP
-INTEGER_M :: KDATEV2
-INTEGER_M :: KOBSQNO
-INTEGER_M :: KOBTYP
-INTEGER_M :: KPOINT
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IPOS
-
+#include "abor1.intfb.h"
 
 !-----------------------------------------------------------------------
 #include "openmp_obs.h"
@@ -75,12 +71,10 @@ INTEGER_M :: IPOS
 !        1.             CREATE A BODY ENTRY (SATOB DEPENDENT PART)
 !                       ------------------------------------------
 
-
 !*          1.1         GET A BODY ENTRY POSITION
  
+IF (LHOOK) CALL DR_HOOK('CRSBBODE',0,ZHOOK_HANDLE)
 IPOS = KPOINT
-
-
 
 !*          1.2         SATOB
 
@@ -103,5 +97,5 @@ ENDIF
 !        3.             RETURN
 !                       ------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CRSBBODE',1,ZHOOK_HANDLE)
 END SUBROUTINE CRSBBODE

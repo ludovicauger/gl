@@ -1,12 +1,13 @@
 SUBROUTINE CNT3
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,LNF      ,&
-            &LFPOS    ,LOBSC1
+ & LFPOS    ,LOBSC1  
 USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LNMIRQ   ,LSTDNMI  ,&
-            &LNPROJ
+ & LNPROJ  
 USE YOMINI   , ONLY : NEINI
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 USE YOMMP    , ONLY : NUMVMO
@@ -20,7 +21,6 @@ USE YOMVAR   , ONLY : LMODERR
 
 !     Purpose.
 !     --------
-
 
 !**   Interface.
 !     ----------
@@ -77,19 +77,18 @@ USE YOMVAR   , ONLY : LMODERR
 !        R. El Khatib : 01-08-07 Pruning options
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !    R. El Khatib : 02-11-12  Pruning LREFFP
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLOVER
 
-! * LOCAL REAL SCALARS:
-REAL_B :: ZCT, ZVT, ZWT
+REAL(KIND=JPRB) :: ZCT, ZVT, ZWT
 
-! * LOCAL CHARACTER SCALARS:
-CHARACTER*9 CLCONF
+CHARACTER (LEN = 9) ::  CLCONF
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------
 
@@ -97,11 +96,31 @@ INTERFACE
 #include "user_clock.h"
 END INTERFACE
 
+#include "cmac.intfb.h"
+#include "cnmi.intfb.h"
+#include "cnt4.intfb.h"
+#include "cprep4.intfb.h"
+#include "csta.intfb.h"
+#include "dealnmi.intfb.h"
+#include "edfi.intfb.h"
+#include "fltmode.intfb.h"
+#include "opdis.intfb.h"
+#include "rdmoderr.intfb.h"
+#include "reresf.intfb.h"
+#include "spnorm.intfb.h"
+#include "su3fpos.intfb.h"
+#include "su3yom.intfb.h"
+#include "su4fpos.intfb.h"
+#include "suforce.intfb.h"
+#include "updo3ch.intfb.h"
+#include "upspec.intfb.h"
+
 !      -----------------------------------------------------------
 
 !*       1.    Initialize LEVEL 3 COMMONS.
 !              ---------------------------
 
+IF (LHOOK) CALL DR_HOOK('CNT3',0,ZHOOK_HANDLE)
 WRITE(UNIT=NULOUT,FMT='('' START CNT3'')')
 CALL GSTATS(1986,0)
 CALL SU3YOM
@@ -140,7 +159,6 @@ IF(LNF) THEN
   IF (LFORCENL) CALL SUFORCE
   CALL CSTA
 ENDIF
-
 
 !*       3.1  INITIALIZE CLIMATOLOGY FOR HORIZONTAL POST-PROCESSING
 !             -----------------------------------------------------
@@ -229,5 +247,5 @@ WRITE(UNIT=NULOUT,FMT='('' END CNT3'')')
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CNT3',1,ZHOOK_HANDLE)
 END SUBROUTINE CNT3

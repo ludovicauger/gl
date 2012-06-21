@@ -31,34 +31,28 @@ SUBROUTINE STORD(KCURPO,LDLOCAL)
 !        H. Jarvinen 12 Dec 1996 : A modified subroutine call
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULERR
 USE YOMDB
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCURPO 
+LOGICAL           ,INTENT(IN)    :: LDLOCAL 
+INTEGER(KIND=JPIM) :: IDSTA(4)
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KCURPO
+INTEGER(KIND=JPIM) :: ICMVCO, ICMVNM, ICOUNT, IDAT, ILEV,&
+ & ISTDLE, JNLV  
 
-!     DUMMY LOGICAL SCALARS
-LOGICAL LDLOCAL
+REAL(KIND=JPRB) :: ZCMPPP, ZDIFF
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
-
-
-
-INTEGER_M :: IDSTA(4)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ICMVCO, ICMVNM, ICOUNT, IDAT, ILEV,&
-             &ISTDLE, JNLV
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZCMPPP, ZDIFF
-
+#include "abor1.intfb.h"
+#include "findl.intfb.h"
+#include "ngedsta.intfb.h"
+#include "updta.intfb.h"
 
 #include "fcobs.h"
 
@@ -74,6 +68,7 @@ REAL_B :: ZCMPPP, ZDIFF
 !        2.       LOOP OVER THE REPORT, DATUM BY DATUM
 !                 ------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('STORD',0,ZHOOK_HANDLE)
 DO JNLV = MLNKH2B(KCURPO),MLNKH2B(KCURPO+1)-1
   ILEV = JNLV
 !*
@@ -111,5 +106,5 @@ ENDDO
 
 !        3.       RETURN
 !                 ------
-RETURN
+IF (LHOOK) CALL DR_HOOK('STORD',1,ZHOOK_HANDLE)
 END SUBROUTINE STORD

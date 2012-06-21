@@ -1,16 +1,16 @@
 SUBROUTINE SUVPOS(CDCONF,PPLEV,KPPLEV,KI2FLD,KN2FLD,KI3FLD,KN3FLD,KINDLEV,&
- &KLEVS,PLEV,KFPLEV,KSDO3,KSDO2,KSDP3,KSDP2,LDSURF)
+ & KLEVS,PLEV,KFPLEV,KSDO3,KSDO2,KSDP3,KSDP2,LDSURF)  
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARFPOS  , ONLY : JPOSDYN
 USE YOMAFN   , ONLY : TFP_DYNDS,TFP_U    ,TFP_V    ,TFP_PSI  ,TFP_KHI  ,&
-          & TFP_ABS  ,TFP_VOR  ,TFP_DIV  ,TFP_TN   ,TFP_TX   ,TFP_HUN  ,&
-          & TFP_HUX  ,TFP_UJET ,TFP_VJET ,TFP_P    ,TFP_TH   ,TFP_PV   ,&
-          & TFP_SMC  ,TFP_ASMC 
+ & TFP_ABS  ,TFP_VOR  ,TFP_DIV  ,TFP_TN   ,TFP_TX   ,TFP_HUN  ,&
+ & TFP_HUX  ,TFP_P    ,TFP_TH   ,TFP_PV   ,&
+ & TFP_SMC  ,TFP_ASMC   
 USE YOMFPC   , ONLY : NFPDOM   ,CFPFMT   ,NFPXLEV  ,LFITP    ,LFITT    ,&
-          & LFITV
+ & LFITV  
 USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN ,NFPTRDYN ,MYSFSET
 USE YOMCT0   , ONLY : NPRTRV
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NCMAX
@@ -56,7 +56,6 @@ USE YOMFPF   , ONLY : LFPBED
 !     PLEV    : values of post-processing levels
 !     KFPLEV  : number of post-processing levels
 
-
 !        IMPLICIT ARGUMENTS
 !        --------------------
 !          YOMAFN (input)
@@ -86,45 +85,49 @@ USE YOMFPF   , ONLY : LFPBED
 !    R. El Khatib : 01-05-07 control HUn,HUx
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !    R. El Khatib : 03-04-17 Fullpos improvments
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
-CHARACTER(LEN=1), INTENT(IN) :: CDCONF
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPPLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KN2FLD 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KN3FLD 
+CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PPLEV(KPPLEV) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KI2FLD(KN2FLD) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KI3FLD(KN3FLD) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KINDLEV(KPPLEV,KN3FLD) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVS(KN3FLD) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLEV(NFPXLEV) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KFPLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSDO3(KPPLEV,KN3FLD) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSDO2(KN2FLD) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSDP3(NFPDOM,KPPLEV,KN3FLD) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSDP2(NFPDOM,KN2FLD) 
+LOGICAL           ,INTENT(IN)    :: LDSURF 
+INTEGER(KIND=JPIM) :: JDOM, J, JLEV, ICOD, I, IB, JJ, IJ, IVSET, ISPREAD, IU, IV
 
-INTEGER_M, INTENT(IN)  :: KN2FLD, KN3FLD, KPPLEV
-INTEGER_M, INTENT(IN)  :: KI3FLD(KN3FLD),KINDLEV(KPPLEV,KN3FLD),KLEVS(KN3FLD)
-INTEGER_M, INTENT(IN)  :: KI2FLD(KN2FLD)
-INTEGER_M, INTENT(IN)  :: KSDO2(KN2FLD), KSDO3(KPPLEV,KN3FLD)
-INTEGER_M, INTENT(IN)  :: KSDP2(NFPDOM,KN2FLD), KSDP3(NFPDOM,KPPLEV,KN3FLD)
-REAL_B,    INTENT(IN)  :: PPLEV(KPPLEV)
-LOGICAL,   INTENT(IN)  :: LDSURF
-INTEGER_M, INTENT(OUT) :: KFPLEV
-REAL_B,    INTENT(OUT) :: PLEV(NFPXLEV)
-
-
-INTEGER_M :: JDOM, J, JLEV, ICOD, I, IB, JJ, IJ, IVSET, ISPREAD, IU, IV
-
-INTEGER_M :: IVCOUNT(NPRTRV) ! Number of fields for each V-set in spectral transform
-INTEGER_M :: IVPTR(NPRTRV)   ! Pointer of fields for each V-set in output array
-INTEGER_M :: ISFPPLEV        ! Filter indicator of the current pp. level
-INTEGER_M :: ILOC(1)
+INTEGER(KIND=JPIM) :: IVCOUNT(NPRTRV) ! Number of fields for each V-set in spectral transform
+INTEGER(KIND=JPIM) :: IVPTR(NPRTRV)   ! Pointer of fields for each V-set in output array
+INTEGER(KIND=JPIM) :: ISFPPLEV        ! Filter indicator of the current pp. level
+INTEGER(KIND=JPIM) :: ILOC(1)
 
 LOGICAL :: LLSUPL  ! a supplementary condition
 LOGICAL :: LLMODEL ! .T. if post-processing on model grid
 LOGICAL :: LLFIT   ! Overwriting of the atribute fit/no-fit
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1.    PRESET REQUEST
 !              --------------
 
+IF (LHOOK) CALL DR_HOOK('SUVPOS',0,ZHOOK_HANDLE)
 LLMODEL = (CFPFMT == 'MODEL')
 
 QFPTYPE%LL(:)=.FALSE.
-
 
 !*       2.    SETUP REQUEST
 !              -------------
@@ -146,21 +149,21 @@ IF (CDCONF /= 'M') THEN
 !     The next line enable to remove automatically the uncomputable fields
       QFPTYPE%LL(ICOD)=(INDEX(TFP_DYNDS(ICOD)%CLNIL,CDCONF) == 0).OR.LLMODEL
       SELECT CASE (TFP_DYNDS(ICOD)%LLGP)
-        CASE (.TRUE.)
-          IF (ICOD == TFP_ASMC%ICOD .OR. ICOD == TFP_SMC%ICOD) THEN
+      CASE (.TRUE.)
+        IF (ICOD == TFP_ASMC%ICOD .OR. ICOD == TFP_SMC%ICOD) THEN
 !           Force spectral fit
-            QFPTYPE%ISF(ICOD)=MAX(TFP_DYNDS(ICOD)%ISF,1)
-          ELSE
+          QFPTYPE%ISF(ICOD)=MAX(TFP_DYNDS(ICOD)%ISF,1)
+        ELSE
 !           No spectral fit
-            QFPTYPE%ISF(ICOD)=0
-          ENDIF
+          QFPTYPE%ISF(ICOD)=0
+        ENDIF
+      CASE DEFAULT
+        SELECT CASE (CDCONF)
+        CASE ('Z','E')
+          QFPTYPE%ISF(ICOD)=0
         CASE DEFAULT
-          SELECT CASE (CDCONF)
-            CASE ('Z','E')
-              QFPTYPE%ISF(ICOD)=0
-            CASE DEFAULT
-              QFPTYPE%ISF(ICOD)=TFP_DYNDS(ICOD)%ISF
-          END SELECT 
+          QFPTYPE%ISF(ICOD)=TFP_DYNDS(ICOD)%ISF
+        END SELECT 
       END SELECT
       QFPTYPE%ILEV(ICOD)=1
       QFPTYPE%ILVP(1,ICOD)=1
@@ -177,21 +180,21 @@ IF (CDCONF /= 'M') THEN
 !*       2.3  Request on 3D fields 
 
   SELECT CASE (CDCONF)
-    CASE ('B')
-      ISFPPLEV=TFP_P%ISF
-      LLFIT=LFITP
-    CASE ('T')
-      ISFPPLEV=TFP_TH%ISF
-      LLFIT=LFITT
-    CASE ('V')
-      ISFPPLEV=TFP_PV%ISF
-      LLFIT=LFITV
-    CASE ('S')
-      ISFPPLEV=1
-      LLFIT=.TRUE.
-    CASE DEFAULT
-      ISFPPLEV=0
-      LLFIT=.FALSE.
+  CASE ('B')
+    ISFPPLEV=TFP_P%ISF
+    LLFIT=LFITP
+  CASE ('T')
+    ISFPPLEV=TFP_TH%ISF
+    LLFIT=LFITT
+  CASE ('V')
+    ISFPPLEV=TFP_PV%ISF
+    LLFIT=LFITV
+  CASE ('S')
+    ISFPPLEV=1
+    LLFIT=.TRUE.
+  CASE DEFAULT
+    ISFPPLEV=0
+    LLFIT=.FALSE.
   END SELECT
 
   DO J=1,KN3FLD
@@ -199,16 +202,16 @@ IF (CDCONF /= 'M') THEN
 !   The next line enable to remove automatically the uncomputable fields
     QFPTYPE%LL(ICOD)=(INDEX(TFP_DYNDS(ICOD)%CLNIL,CDCONF) == 0)
     SELECT CASE (TFP_DYNDS(ICOD)%LLGP)
-      CASE (.TRUE.)
+    CASE (.TRUE.)
 !       No spectral fit
-        QFPTYPE%ISF(ICOD)=0
+      QFPTYPE%ISF(ICOD)=0
+    CASE DEFAULT
+      SELECT CASE (LLFIT)
+      CASE (.TRUE.)
+        QFPTYPE%ISF(ICOD)=MAX(TFP_DYNDS(ICOD)%ISF,ISFPPLEV)
       CASE DEFAULT
-        SELECT CASE (LLFIT)
-          CASE (.TRUE.)
-            QFPTYPE%ISF(ICOD)=MAX(TFP_DYNDS(ICOD)%ISF,ISFPPLEV)
-          CASE DEFAULT
-            QFPTYPE%ISF(ICOD)=0
-        END SELECT 
+        QFPTYPE%ISF(ICOD)=0
+      END SELECT 
     END SELECT
     QFPTYPE%ILEV(ICOD)=KLEVS(J)
   ENDDO
@@ -310,18 +313,18 @@ ELSE
       IV=-QFPTYPE%ILED(J)
       LLSUPL=.FALSE.
       SELECT CASE (QFPTYPE%LL(IU))
-        CASE (.TRUE.)
-          IF (.NOT.QFPTYPE%LL(IV)) THEN
-            I=IU
-            IB=IV
-            LLSUPL=.TRUE.
-          ENDIF
-        CASE DEFAULT
-          IF (QFPTYPE%LL(IV)) THEN
-            IB=IU
-            I=IV
-            LLSUPL=.TRUE.
-          ENDIF
+      CASE (.TRUE.)
+        IF (.NOT.QFPTYPE%LL(IV)) THEN
+          I=IU
+          IB=IV
+          LLSUPL=.TRUE.
+        ENDIF
+      CASE DEFAULT
+        IF (QFPTYPE%LL(IV)) THEN
+          IB=IU
+          I=IV
+          LLSUPL=.TRUE.
+        ENDIF
       END SELECT 
       IF (LLSUPL) THEN
         QFPTYPE%LL(IB)=.TRUE.
@@ -472,5 +475,5 @@ MYSFSET=MYSETV
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUVPOS',1,ZHOOK_HANDLE)
 END SUBROUTINE SUVPOS

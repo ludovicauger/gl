@@ -29,47 +29,36 @@ SUBROUTINE IFSODBDDR2F(KCMDDR2 ,KNSCLETH,KNSCLOTH,KNSMICTH)
 !     EXTERNALS
 !     ---------
 
-
 !     MODIFICATIONS
 !     -------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCMA   , ONLY : NMXDCL
-USE YOMCMDDR , ONLY : NLENCD2  ,NLEND2I  ,NLEND2R  ,NLEND2C  ,&
-            &NCD2LN   ,NCD2NI   ,NCD2T1   ,NCD2T2   ,NCD2IL   ,&
-            &NCD2LFS  ,NCD2LSS  ,NCD2LND  ,NCD2TL   ,NCD2TY   ,&
-            &NCD2TM   ,NCD2SAI1 ,NCD2SAT1 ,NCD2SAI2 ,NCD2SAT2 ,&
-            &NCD2SAI3 ,NCD2SAT3 ,NCD2SAI4 ,NCD2SAT4 ,NCD2SAI5 ,&
-            &NCD2SAT5 ,NCD2SAI6 ,NCD2SAT6 ,NCD2NS   ,NCD2SD
-USE YOMNMCOD , ONLY : NREALSC  ,NCHARSC
-USE YOMANCS  , ONLY : NMDI     ,RMDI
+USE YOMCMDDR , ONLY :   NLEND2I  ,NLEND2R  ,NLEND2C  ,NCD2NI   ,NCD2T1   ,NCD2T2   ,NCD2IL   ,&
+ & NCD2LFS  ,NCD2LSS  ,NCD2TL   ,NCD2TY   ,&
+ & NCD2TM   ,NCD2SD  
+USE YOMANCS  , ONLY : NMDI     
 USE YOMLUN   , ONLY : NULOUT
-
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KNSCLETH
-INTEGER_M :: KNSCLOTH
-INTEGER_M :: KNSMICTH
-
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KCMDDR2(NMXDCL) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNSCLETH 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNSCLOTH 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNSMICTH 
+!-----------------------------------------------------------------------
 
 !-----------------------------------------------------------------------
 
-INTEGER_M ::KCMDDR2(NMXDCL )
+CHARACTER (LEN = 4) :: CL_4H = '    '
 
-!-----------------------------------------------------------------------
-
-character*4 :: CL_4H = '    '
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IBE, IBS, IEND, IST, JRES, JSIR, JPR
-
+INTEGER(KIND=JPIM) :: IBE, IBS, IST, JRES, JPR
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
@@ -78,6 +67,7 @@ INTEGER_M :: IBE, IBS, IEND, IST, JRES, JSIR, JPR
 !        1.       SECOND ODB DDR FORMAT (INTEGER SECTION)
 !                 ---------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('IFSODBDDR2F',0,ZHOOK_HANDLE)
 WRITE (NULOUT,'('' ddr 2 in '')')
 DO JPR = 1 , 1024
   WRITE (NULOUT,'('' '',i4,1x,i10)') JPR,KCMDDR2(JPR)
@@ -170,7 +160,6 @@ ENDDO
 !        2.       SECOND ODB DDR FORMAT (REAL SECTION)
 !                 ------------------------------------
 
-
 !*          2.1   1-1024 NOT-DEFINED
 
 !IST = KCMDDR2(NCD2IL  )+1
@@ -183,7 +172,6 @@ ENDDO
 
 !        3.       SECOND ODB DDR FORMAT (CHARACTER SECTION)
 !                 -----------------------------------------
-
 
 !*          3.1   1-1024 NOT-DEFINED
 
@@ -203,5 +191,5 @@ DO JPR = 1 , 1024
   WRITE (NULOUT,'('' '',i4,1x,i10)') JPR,KCMDDR2(JPR)
 ENDDO
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('IFSODBDDR2F',1,ZHOOK_HANDLE)
 END SUBROUTINE IFSODBDDR2F

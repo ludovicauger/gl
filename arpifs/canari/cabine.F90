@@ -33,7 +33,8 @@ SUBROUTINE CABINE (PHI,PHU,PRESF,KPOS)
 !                 - QAGPSF : tableaux RSGPHI et RSGHUM.
 !****----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
 USE QAPASS   , ONLY : JPNVS
@@ -45,31 +46,23 @@ USE QAREF    , ONLY : REF_S_SST, REF_S_SN, REF_S_T2, REF_S_H2, REF_S_V1
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KPOS
-
-!     DUMMY REAL SCALARS
-REAL_B :: PHI
-REAL_B :: PHU
-REAL_B :: PRESF
-
-
-
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PHI 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PHU 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPOS 
 DIMENSION PHI(JPNVS), PHU(JPNVS)
 DIMENSION PRESF(NFLEVG)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ILEV, ILEVHU, JN
+INTEGER(KIND=JPIM) :: ILEV, ILEVHU, JN
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZCOEF
-
+REAL(KIND=JPRB) :: ZCOEF
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !**------------------------------------------------------------------------
 !**   1.    Interpolation verticale des ecart-types de PHI et HU.
 !**         ----------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CABINE',0,ZHOOK_HANDLE)
 ILEV=JPNVS
 DO JN = NFLEVG , 1 , -1
   ILEVHU=NFLEVG+JN
@@ -106,5 +99,5 @@ ESIG(2*NFLEVG+4,KPOS)=REF_S_H2 * QCAGUE(1,KPOS)
 ESIG(2*NFLEVG+5,KPOS)=REF_S_V1 * QCAGUE(1,KPOS) / QCAGUE(2,KPOS)
 
 !**------------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CABINE',1,ZHOOK_HANDLE)
 END SUBROUTINE CABINE

@@ -7,9 +7,11 @@ SUBROUTINE CANCER
 !  modifications :  VC 07/93, Ph.C 11/93, VC 04/94, Ph.C 03/96, FT 09/00
 !                   MS 03/01  adds LVERAL
 !                   FT 03/02  debug rejet 2e composante vent
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARDIMO  , ONLY : JPNOTP
 USE PARCMA   , ONLY : JPMXVAR
@@ -31,35 +33,34 @@ USE QACOST   , ONLY : QPOVZ
 USE QACOBS   , ONLY : OROLIM   ,ORODIF
 USE QAMCOK   , ONLY : RCOEFK
 USE QAKEKI   , ONLY : NCQFCO   ,NCQFPC   ,NCQFPI   ,NCQFIN   ,&
-                     &NCQECO   ,NCQEPC   ,NCQEPI   ,NCQEIN   ,NCLNIN
+ & NCQECO   ,NCQEPC   ,NCQEPI   ,NCQEIN   ,NCLNIN  
 USE QAVARA   , ONLY : NVXINV   ,NVMXINV
 USE QACTEX   , ONLY : LVERAL
 
 IMPLICIT NONE
 
-INTEGER_M :: INBCLL(JPMXVAR,JPNOTP,0:25), ICUMCL(JPMXVAR,JPNOTP,0:22)
-INTEGER_M :: INBCLG(JPMXVAR,JPNOTP,0:25)
-INTEGER_M :: ITOT(JPMXVAR,JPNOTP), IREJL(JPMXVAR,JPNOTP,0:1)
-INTEGER_M :: IREJG(JPMXVAR,JPNOTP,0:1), IOROL(2), IOROG(2)
-INTEGER_M :: INLV(NOBTOT),ITY(NOBTOT)
-REAL_B :: ZSTRET(2)
-REAL_B :: ZMREL(JPMXVAR,JPNOTP,2), ZMREG(JPMXVAR,JPNOTP,2)
-LOGICAL LLTYP(JPNOTP), LLALT, LLORO, LLAND
-CHARACTER*32 CLNOM(JPMXVAR)
-INTEGER_M , DIMENSION(:,:), ALLOCATABLE :: ICODW
+INTEGER(KIND=JPIM) :: INBCLL(JPMXVAR,JPNOTP,0:25), ICUMCL(JPMXVAR,JPNOTP,0:22)
+INTEGER(KIND=JPIM) :: INBCLG(JPMXVAR,JPNOTP,0:25)
+INTEGER(KIND=JPIM) :: ITOT(JPMXVAR,JPNOTP), IREJL(JPMXVAR,JPNOTP,0:1)
+INTEGER(KIND=JPIM) :: IREJG(JPMXVAR,JPNOTP,0:1), IOROL(2), IOROG(2)
+INTEGER(KIND=JPIM) :: INLV(NOBTOT),ITY(NOBTOT)
+REAL(KIND=JPRB) :: ZSTRET(2)
+REAL(KIND=JPRB) :: ZMREL(JPMXVAR,JPNOTP,2), ZMREG(JPMXVAR,JPNOTP,2)
+LOGICAL :: LLTYP(JPNOTP), LLALT, LLORO, LLAND
+CHARACTER (LEN = 32) ::  CLNOM(JPMXVAR)
+INTEGER(KIND=JPIM) , DIMENSION(:,:), ALLOCATABLE :: ICODW
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IADW, IADWB, IADWEC, IBAD, IBODY, INBODY, IBPCEBA, IRET, INFO(1), &
-            &IABNOB, IBPFINA, ICDT, ICQF, ICQF1, ICQF1O, &
-            &ICQF2, ICQF2O, ICQF3, ICQF4, ICQFB, IDIM, &
-            &IFLAG, IFLG, IFLGB, IFLGEC, IFLGLNB, IFLGLU, &
-            &ILEN, ILENF, ILN, INM, INMB, INMS, INOW, IOT, IRG, ITASK, &
-            &IVNM, IVNMB, IVNMEC, IWAG, IXNLV, IRESECR, &
-            &JJ, JNM, JOBS, JTY, JW, JWB
+INTEGER(KIND=JPIM) :: IADW, IADWB, IADWEC, IBAD, IBODY, INBODY, IBPCEBA, IRET, INFO(1), &
+ & IABNOB, IBPFINA, ICDT, ICQF, ICQF1, ICQF1O, &
+ & ICQF2, ICQF2O, ICQF3, ICQF4, ICQFB, IDIM, &
+ & IFLAG, IFLG, IFLGB, IFLGEC, IFLGLNB, IFLGLU, &
+ & ILEN, ILENF, ILN, INM, INMB, INMS, INOW, IOT, IRG, ITASK, &
+ & IVNM, IVNMB, IVNMEC, IWAG, IXNLV, IRESECR, &
+ & JJ, JNM, JOBS, JTY, JW, JWB  
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZALT, ZCORVE, ZDEN2, ZEPS, ZKZ, ZLAT, ZPRB, ZPRES, &
-         &ZPRESB, ZPRH, ZPRM(1), ZRES, ZRG, ZSIGG, ZSIGO, ZALTDIF, ZINFO(1)
+REAL(KIND=JPRB) :: ZALT, ZCORVE, ZDEN2, ZEPS, ZKZ, ZLAT, ZPRB, ZPRES, &
+ & ZPRESB, ZPRH, ZPRM(1), ZRES, ZRG, ZSIGG, ZSIGO, ZALTDIF, ZINFO(1)  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "qastat.h"
 #include "qabitu.h"
@@ -70,12 +71,18 @@ INTERFACE
 #include "abortdb.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
+#include "cainsu.intfb.h"
+#include "casnd1.intfb.h"
+#include "casndr1.intfb.h"
+
 #include "openmp_obs.h"
 
 !-----------------------------------------------------------------------
 ! - 1 - Initialisations diverses.
 !       ------------------------
 
+IF (LHOOK) CALL DR_HOOK('CANCER',0,ZHOOK_HANDLE)
 CLNOM = ' NON REPERTORIE                 '
 
 CLNOM(1)=  ' VENT U                         '
@@ -98,7 +105,7 @@ CLNOM(58)= ' HUMIDITE RELATIVE DE COUCHE    '
 
 ITOT (:,:)    = 0
 IREJL (:,:,:) = 0
-ZMREL (:,:,:) = _ZERO_
+ZMREL (:,:,:) = 0.0_JPRB
 INBCLL(:,:,:) = 0
 INBCLG(:,:,:) = 0
 
@@ -167,7 +174,7 @@ DO JOBS = 1 , NOBTOT
   IF (ZALT /= RMDI) THEN
     ZALTDIF = ABS(ZALT-ECOROG(IABNOB)/RG)
   ELSE
-    ZALTDIF = _ZERO_
+    ZALTDIF = 0.0_JPRB
   ENDIF
 
   LLAND= ITY(JOBS)==NSYNOP .AND. (IOT==NSRSCD.OR.IOT==NATSCD.OR.IOT==NSYRCD.OR.IOT==NRADOH)
@@ -209,7 +216,7 @@ DO JOBS = 1 , NOBTOT
     INMS  = NVXINV(IVNM)
     IBAD  = 0
     IF (IVNM == NVNUMB( 1).OR.IVNM == NVNUMB( 2).OR.&
-       &IVNM == NVNUMB(56).OR.IVNM == NVNUMB(57)) ICODW(JOBS,INOW)=1
+     & IVNM == NVNUMB(56).OR.IVNM == NVNUMB(57)) ICODW(JOBS,INOW)=1  
 
 !  elimination des parametres visiblement mauvais
 !  ----------------------------------------------
@@ -222,7 +229,7 @@ DO JOBS = 1 , NOBTOT
 
       IF ( IVNM == NVNUMB(4) ) THEN
         ZPRB = EXP( ROBODY(IBODY,MDBPRL) )
-        ZPRM(1) = LOG( (ZPRB+ZPRH)*_HALF_ )
+        ZPRM(1) = LOG( (ZPRB+ZPRH)*0.5_JPRB )
       ELSEIF ( IVNM == NVNUMB(58) ) THEN
         ZPRB = ROBODY(IBODY,MDBPRL)
         ZPRM(1) = ROBODY(IBODY,MDBRBPIO)
@@ -232,23 +239,23 @@ DO JOBS = 1 , NOBTOT
       ZKZ = QPOVZ(1,ITASK)
 
 !  couche trop petite
-      IF ( ABS(ZPRH-ZPRB) <= _ONE_ ) THEN
+      IF ( ABS(ZPRH-ZPRB) <= 1.0_JPRB ) THEN
         IBAD = 1
       ELSE
-        ZCORVE = _ONE_/(_ONE_+ZKZ*LOG(ZPRB/ZPRH)**2)
+        ZCORVE = 1.0_JPRB/(1.0_JPRB+ZKZ*LOG(ZPRB/ZPRH)**2)
 
         IF ( IVNM == NVNUMB(4) ) THEN
           ZSIGG = SQRT(ROBODY(IBODY,MDBFGE)**2 + &
-                      &ROBODY(IBODY,MDBRBOE)**2 - &
-                      &_TWO_*ROBODY(IBODY,MDBFGE)* &
-                      &ROBODY(IBODY,MDBRBOE)*ZCORVE)
+           & ROBODY(IBODY,MDBRBOE)**2 - &
+           & 2.0_JPRB*ROBODY(IBODY,MDBFGE)* &
+           & ROBODY(IBODY,MDBRBOE)*ZCORVE)  
         ELSEIF ( IVNM == NVNUMB(58) ) THEN
           IF ( LRESCPL ) THEN
-            ROBODY(IBODY,MDBFGE) = _HALF_ *&
-                            &SQRT(ROBODY(IBODY,MDBFGE)**2 + &
-                                 &ROBODY(IBODY,MDBRBOE)**2 + &
-                                 &_TWO_*ROBODY(IBODY,MDBFGE)* &
-                                 &ROBODY(IBODY,MDBRBOE)*ZCORVE)
+            ROBODY(IBODY,MDBFGE) = 0.5_JPRB *&
+             & SQRT(ROBODY(IBODY,MDBFGE)**2 + &
+             & ROBODY(IBODY,MDBRBOE)**2 + &
+             & 2.0_JPRB*ROBODY(IBODY,MDBFGE)* &
+             & ROBODY(IBODY,MDBRBOE)*ZCORVE)  
             ZSIGG = ROBODY(IBODY,MDBFGE)
           ENDIF
         ENDIF
@@ -287,14 +294,14 @@ DO JOBS = 1 , NOBTOT
         ZMREL(INM,ITY(JOBS),2) = ZMREL(INM,ITY(JOBS),2) + ZRES**2
       ENDIF
     ELSE
-      ZRG = _ZERO_
+      ZRG = 0.0_JPRB
       IRG = 23 + IFLGLNB
     ENDIF
 
     INBCLL(INM,ITY(JOBS),IRG) = INBCLL(INM,ITY(JOBS),IRG) + 1
 
     IF ( ZRG >= RCOEFK(ITY(JOBS),INMS) )&
-     &IREJL(INM,ITY(JOBS),IFLGLNB) = IREJL(INM,ITY(JOBS),IFLGLNB)+1
+     & IREJL(INM,ITY(JOBS),IFLGLNB) = IREJL(INM,ITY(JOBS),IFLGLNB)+1  
 
 !  ecriture des flags de rejet
 !  ---------------------------
@@ -441,18 +448,18 @@ IF (MYPROC == 1) THEN
       WRITE (NULOUT,421) (REAL(JJ,JPRB)*0.01_JPRB, JJ=20,440,20)
       WRITE (NULOUT,420) (INBCLG(JNM,JTY,JJ), JJ=0,21)
       WRITE (NULOUT,421) (100._JPRB*REAL(INBCLG(JNM,JTY,JJ),JPRB)/&
-       &MAX(_ONE_,REAL(ICUMCL(JNM,JTY,22),JPRB)), JJ=0,21)
+       & MAX(1.0_JPRB,REAL(ICUMCL(JNM,JTY,22),JPRB)), JJ=0,21)  
       WRITE (NULOUT,421) (100._JPRB*REAL(ICUMCL(JNM,JTY,JJ),JPRB)/&
-       &MAX(_ONE_,REAL(ICUMCL(JNM,JTY,22),JPRB)), JJ=0,21)
+       & MAX(1.0_JPRB,REAL(ICUMCL(JNM,JTY,22),JPRB)), JJ=0,21)  
       WRITE (NULOUT,413)
       ILN = REAL(INBCLG(JNM,JTY,25),JPRB)+REAL(INBCLG(JNM,JTY,24),JPRB)
       WRITE (NULOUT,419) ' WAGONS REJETES : ', IREJG(JNM,JTY,0),&
-       &' (',100._JPRB*REAL(IREJG(JNM,JTY,0),JPRB)/REAL(ITOT(JNM,JTY),JPRB),&
-       &'% )  plus',INBCLG(JNM,JTY,23),' ELIMINES (',100._JPRB*&
-       &REAL(INBCLG(JNM,JTY,23),JPRB)/REAL(ITOT(JNM,JTY),JPRB),&
-       &'% )   -  LISTE NOIRE ( ',ILN,' ) : ',INBCLG(JNM,JTY,24),&
-       &' ELIMINES  et  ',IREJG(JNM,JTY,1),' REJETES (',100._JPRB*&
-       &REAL(IREJG(JNM,JTY,1),JPRB)/MAX(_ONE_,REAL(ILN,JPRB)),'% )'
+       & ' (',100._JPRB*REAL(IREJG(JNM,JTY,0),JPRB)/REAL(ITOT(JNM,JTY),JPRB),&
+       & '% )  plus',INBCLG(JNM,JTY,23),' ELIMINES (',100._JPRB*&
+       & REAL(INBCLG(JNM,JTY,23),JPRB)/REAL(ITOT(JNM,JTY),JPRB),&
+       & '% )   -  LISTE NOIRE ( ',ILN,' ) : ',INBCLG(JNM,JTY,24),&
+       & ' ELIMINES  et  ',IREJG(JNM,JTY,1),' REJETES (',100._JPRB*&
+       & REAL(IREJG(JNM,JTY,1),JPRB)/MAX(1.0_JPRB,REAL(ILN,JPRB)),'% )'  
       WRITE (NULOUT,413)
     ENDDO
 
@@ -472,10 +479,10 @@ IF (MYPROC == 1) THEN
     DO JNM = 1 , JPMXVAR
       IF ( ITOT(JNM,JTY)  <=  0 ) CYCLE
       WRITE (NULOUT,417) CLNOM(JNM), 'OBS-MOD = ',&
-       &ZMREG(JNM,JTY,1)/ITOT(JNM,JTY), ' SIGMA = ',&
-       &SQRT(ABS(ZMREG(JNM,JTY,2)/ITOT(JNM,JTY)+ZEPS-&
-       &(ZMREG(JNM,JTY,1)/ITOT(JNM,JTY))**2)),&
-       &' (',ITOT(JNM,JTY), ')'
+       & ZMREG(JNM,JTY,1)/ITOT(JNM,JTY), ' SIGMA = ',&
+       & SQRT(ABS(ZMREG(JNM,JTY,2)/ITOT(JNM,JTY)+ZEPS-&
+       & (ZMREG(JNM,JTY,1)/ITOT(JNM,JTY))**2)),&
+       & ' (',ITOT(JNM,JTY), ')'  
     ENDDO
 
   ENDDO
@@ -497,22 +504,22 @@ CALL PUTDB('CANCER', 0, IRET, INFO, 0, ZINFO, 0)
 !        -------
 
 411 FORMAT(/,'   ******************************************',/,&
-          &'   * Impression des diagnostics des residus *',/,&
-          &'   ******************************************',//,&
-          &' nombre total de wagons : ',I8,/)
+ & '   * Impression des diagnostics des residus *',/,&
+ & '   ******************************************',//,&
+ & ' nombre total de wagons : ',I8,/)  
 412 FORMAT(/,12X,'Type d''observations numero ',I2,/)
 413 FORMAT(1X)
 414 FORMAT(/,' Elimination des SYNOP sur relief:',/,&
-          &'    altitude station trop haute: ',I5,/,&
-          &'    relief modele trop eloigne:  ',I5,/,1X)
+ & '    altitude station trop haute: ',I5,/,&
+ & '    relief modele trop eloigne:  ',I5,/,1X)  
 415 FORMAT(/,' Statistiques supplementaires ',/,1X,28('-'))
 416 FORMAT(/' Fin de l''impression des statistiques supplementaires',&
-          &' de CANCER ',/,1X,62('-'),//)
+ & ' de CANCER ',/,1X,62('-'),//)  
 417 FORMAT(2X,A32,A11,F8.3,A9,F8.3,A2,I5.5,A1)
 419 FORMAT(1X,A,I4,A,F5.1,A,I4,A,F5.1,A,I4,A,I4,A,I4,A,F5.1,A)
 420 FORMAT(22(1X,I5))
 421 FORMAT(22(1X,F5.1))
 
 !-----------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CANCER',1,ZHOOK_HANDLE)
 END SUBROUTINE CANCER

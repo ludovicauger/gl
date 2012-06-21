@@ -45,9 +45,11 @@ SUBROUTINE EPRFI2BAD(KFIELD,KM,KMLOC,PFFT)
 !        Original : 90-07-01
 !        MPP Group: 95-10-01 Support for Distributed Memory version
 !        Modified : 04/06/99 D.Salmond : change order of AIA and SIA
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE TPM_DIM
 USE TPM_TRANS
@@ -56,18 +58,19 @@ USE TPM_DISTR
 
 IMPLICIT NONE
 
-INTEGER_M,INTENT(IN)  :: KFIELD,KM,KMLOC
-REAL_B  , INTENT(IN)  :: PFFT(:,:)
+INTEGER(KIND=JPIM),INTENT(IN)  :: KFIELD,KM,KMLOC
+REAL(KIND=JPRB)  , INTENT(IN)  :: PFFT(:,:)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ISTAN, JF, JGL
+INTEGER(KIND=JPIM) :: ISTAN, JF, JGL
 
-INTEGER_M :: IJR,IJI
+INTEGER(KIND=JPIM) :: IJR,IJI
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1.    EXTRACT SYM./ANTISYM. FIELDS FROM FOURIER ARRAY.
 !              ------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EPRFI2BAD_MOD:EPRFI2BAD',0,ZHOOK_HANDLE)
 DO JGL=1,R%NDGL
   ISTAN = (D%NSTAGT1B(D%NPROCL(JGL) )+D%NPNTGTB1(KMLOC,JGL ))*2*KFIELD
   DO JF =1,KFIELD
@@ -77,6 +80,7 @@ DO JGL=1,R%NDGL
     FOUBUF(ISTAN+IJI) = PFFT(JGL,IJI)
   ENDDO
 ENDDO
+IF (LHOOK) CALL DR_HOOK('EPRFI2BAD_MOD:EPRFI2BAD',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 

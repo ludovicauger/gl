@@ -6,34 +6,30 @@ SUBROUTINE FLAGO2N( KO2N )
 !  auteur                : Ph.Caille 09/98
 !  modifications         :
 !  Sous-programme amont  : SCREEN
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE PARDIMO  , ONLY : JPNOTP
 USE YOMDIMO  , ONLY : NOBTOT
 USE YOMDB
 
-
 IMPLICIT NONE
 
-INTEGER_M :: IRET, INFO(1)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KO2N 
+INTEGER(KIND=JPIM) :: IRET, INFO(1)
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KO2N
+INTEGER(KIND=JPIM) ::   I84210(0:8)
 
-INTEGER_M ::   I84210(0:8)
+INTEGER(KIND=JPIM) :: ICLN, ICLNCO, ICQE, ICQECO,&
+ & ICQF, ICQFCO, ICQK, ICQKCO, ICQV, ICQVCO, &
+ & IDBLE, IDEV1, IDSTA, IDSTA1, IDSTA2, IDSTA3, &
+ & IDSTA4, IFLG, INCLN, INCQE, INCQF, &
+ & INCQK, INCQV, IRBLE, IREV1, JO, JW  
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ICLN, ICLNCO, ICQE, ICQECO,&
-             &ICQF, ICQFCO, ICQK, ICQKCO, ICQV, ICQVCO, &
-             &IDBLE, IDEV1, IDSTA, IDSTA1, IDSTA2, IDSTA3, &
-             &IDSTA4, IFLG, INCLN, INCQE, INCQF, &
-             &INCQK, INCQV, IRBLE, IREV1, JO, JW
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZINFO(1)
-
+REAL(KIND=JPRB) :: ZINFO(1)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcobs.h"
 #include "qabitu.h"
@@ -43,8 +39,11 @@ INTERFACE
 #include "putdb.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
+
 #include "openmp_obs.h"
 
+IF (LHOOK) CALL DR_HOOK('FLAGO2N',0,ZHOOK_HANDLE)
 ICQFCO = 1
 ICQECO = 5
 ICQKCO = 9
@@ -146,5 +145,5 @@ CALL PUTDB('FLAGO',0,IRET,INFO,0,ZINFO,0)
 
 !-----------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('FLAGO2N',1,ZHOOK_HANDLE)
 END SUBROUTINE FLAGO2N

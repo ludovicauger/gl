@@ -6,15 +6,15 @@ SUBROUTINE wtfunc(&
     &PWTSCALING, &
     &kerror_code)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in)  :: klog_io
+INTEGER(KIND=JPIM), intent(in)  :: klog_io
 character*(*), intent(in)  :: CD_CWTLABEL
-INTEGER_M, intent(in)  :: KWTMETHOD, KWTPARAM, KWT
-INTEGER_M, intent(in)  :: KWTLIST_LEN
-REAL_B,    intent(in)  :: PWTLIST(KWTLIST_LEN)
-REAL_B,    intent(in)  :: PWTSCALING
-INTEGER_M, intent(out) :: kerror_code
+INTEGER(KIND=JPIM), intent(in)  :: KWTMETHOD, KWTPARAM, KWT
+INTEGER(KIND=JPIM), intent(in)  :: KWTLIST_LEN
+REAL(KIND=JPRB),    intent(in)  :: PWTLIST(KWTLIST_LEN)
+REAL(KIND=JPRB),    intent(in)  :: PWTSCALING
+INTEGER(KIND=JPIM), intent(out) :: kerror_code
 END SUBROUTINE wtfunc

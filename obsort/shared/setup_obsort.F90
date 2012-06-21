@@ -7,8 +7,8 @@ SUBROUTINE setup_obsort(&
 
 
 
-#include "tsmbkind.h"
-#include "hugekind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND2  ,ONLY : JPRH
 
 USE PARCONST , ONLY : MAXFILENAME_LEN
 USE YOMPARALLEL
@@ -26,11 +26,11 @@ IMPLICIT NONE
 
 logical, intent(in)    :: LD_open_logfile
 logical, intent(in)    :: LD_lib_option, LD_parallel_proc
-INTEGER_M, intent(inout) :: kprocA, kprocB, klog_io
+INTEGER(KIND=JPIM), intent(inout) :: kprocA, kprocB, klog_io
 character*(*), intent(inout) :: CD_logfile
-INTEGER_M, intent(inout) :: kmyproc, kproc
-INTEGER_M, intent(out)   :: kcommunicator
-INTEGER_M, intent(out)   :: kerror_code
+INTEGER(KIND=JPIM), intent(inout) :: kmyproc, kproc
+INTEGER(KIND=JPIM), intent(out)   :: kcommunicator
+INTEGER(KIND=JPIM), intent(out)   :: kerror_code
 
 #include "namstdin.h"
 
@@ -46,17 +46,17 @@ INTERFACE
 #include "wtfunc_obsort.h"
 END INTERFACE
 
-INTEGER_M :: log_io, error_code
+INTEGER(KIND=JPIM) :: log_io, error_code
 character(len=MAXFILENAME_LEN) filename(1)
 character(len=MAXFILENAME_LEN) namelists_to_read
 character(len=MAXFILENAME_LEN) cl_NMLFILE
 logical, save :: LL_parallel_init = .TRUE.
-INTEGER_M :: nml_in
+INTEGER(KIND=JPIM) :: nml_in
 
-INTEGER_M :: t1, t2, iusrcl
+INTEGER(KIND=JPIM) :: t1, t2, iusrcl
 common/yom_obsort_timer/ t1, t2
 external iusrcl
-REAL_H :: timediff
+REAL(KIND=JPRH) :: timediff
 timediff(t1,t2) = dble(t2-t1)/1000.0_JPRB
 
 !-----------------------------------------------------------------------

@@ -2,7 +2,8 @@ SUBROUTINE update_desc(kpoolno)
 
 !== Update modification time information
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE yomdb
 USE odb_module
@@ -13,20 +14,23 @@ INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 END INTERFACE
-INTEGER_M, intent(in) :: kpoolno
-INTEGER_M :: j, iret, ilen
-INTEGER_M :: ipoolno, iversion, info(0)
-INTEGER_M ModificationDate, ModificationTime
+INTEGER(KIND=JPIM), intent(in) :: kpoolno
+INTEGER(KIND=JPIM) :: j, iret, ilen
+INTEGER(KIND=JPIM) :: ipoolno, iversion, info(0)
+INTEGER(KIND=JPIM) :: ModificationDate, ModificationTime
 CHARACTER(LEN=8) :: CLENV, CLpoolno
-REAL_B :: zinfo(0)
-logical LLtranslator
+REAL(KIND=JPRB) :: zinfo(0)
+logical :: LLtranslator
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 
+IF (LHOOK) CALL DR_HOOK('UPDATE_DESC',0,ZHOOK_HANDLE)
 LLtranslator = (NUPTRA == -9999)
 
 if (.not.LLtranslator) then
   !-- Needlessly expensive update in IFS ? skip it for now
+  IF (LHOOK) CALL DR_HOOK('UPDATE_DESC',1,ZHOOK_HANDLE)
   return
 endif
 
@@ -37,8 +41,8 @@ ipoolno = kpoolno
 iversion = 2
 iret = 0
 CALL getdb('UPDATE_DESC', iversion, iret, &
-            info, 0, zinfo, 0, &
-            -1, -1, ipoolno, -1, -1, -1) !-- Get dada into ROBSU
+ & info, 0, zinfo, 0, &
+ & -1, -1, ipoolno, -1, -1, -1) !-- Get dada into ROBSU 
 
 if (NROWS_ROBSU > 0) then
   call util_cgetenv('OWNER',' ',CLENV,ilen)
@@ -56,5 +60,6 @@ endif
 
 CALL putdb('UPDATE_DESC', iversion, iret, info, 0, zinfo, 0)
 call helber('End UPDATE_DESC for poolno='//trim(CLpoolno))
+IF (LHOOK) CALL DR_HOOK('UPDATE_DESC',1,ZHOOK_HANDLE)
 
 END SUBROUTINE update_desc

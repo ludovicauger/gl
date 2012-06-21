@@ -7,7 +7,8 @@ SUBROUTINE CAVISO( KSY , KAI , KSB , KDR , KTP , KPL , KST )
 !                    F. Taillefer 09/00  passage du CMAFOC a ODB (CY23)
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LELAM
 USE PARDIMO  , ONLY : JPNOTP
@@ -17,36 +18,37 @@ USE YOMDIMO  , ONLY : NOBTOT
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDB
 USE YOMOBA   , ONLY : MNBOTP
-USE YOMCOCTP , ONLY : NAIREP   ,NSATOB   ,NSATEM
+USE YOMCOCTP , ONLY : NAIREP   
 USE YOMVNMB  , ONLY : NVNUMB
 USE QAKEKI   , ONLY : NDBPAF   ,NDBPACQ  ,NDBPAACQ ,NDBPAAU  ,&
-                     &NCQFCO   ,NCQFPC   ,NCQFPI   ,NCQFIN   ,NCQECO   ,&
-                     &NCQEPC   ,NCQEPI   ,NCQEIN   ,NCQKCO   ,NCQKPC   ,&
-                     &NCQKPI   ,NCQKIN   ,NCLNCO   ,NCLNPC   ,NCLNPI   ,&
-                     &NCLNIN   ,NCUPS    ,NCUUVT   ,NCUHU    ,NCUT2M   ,&
-                     &NCUH2M   ,NCUV10   ,NCUSN    ,NCUSST
-
+ & NCQFCO   ,NCQFPC   ,NCQFPI   ,NCQFIN   ,NCQECO   ,&
+ & NCQEPC   ,NCQEPI   ,NCQEIN   ,NCQKCO   ,NCQKPC   ,&
+ & NCQKPI   ,NCQKIN   ,NCLNCO   ,NCLNPC   ,NCLNPI   ,&
+ & NCLNIN   ,NCUPS    ,NCUUVT   ,NCUHU    ,NCUT2M   ,&
+ & NCUH2M   ,NCUV10   ,NCUSN    ,NCUSST  
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSY 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KAI 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSB 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDR 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPL 
+INTEGER(KIND=JPIM)               :: KST ! UNDETERMINED INTENT
+CHARACTER :: CLINDIC*8,CLOCOT*132,CLEBLAN*132
+CHARACTER :: CLWAG1*3,CLWAG2*4,CLWAG3*19,CLWAG4*8,CLWAG5(3)*9
+CHARACTER :: CLWAG6(3)*10,CLWAG7(2)*7,CLWAG8(2)*10
+INTEGER(KIND=JPIM) :: IOBS(JPNOTP),ICQW(16),ICQU(8)
+REAL(KIND=JPRB) :: ZVAL(10)
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KAI, KDR, KPL, KSB, KST, KSY, KTP
+INTEGER(KIND=JPIM) :: IBODY, IBOX, ICQ, ID, IDAT, IETM, IFLG, IN, IINT, &
+ & IRET, INFO(1), IMSV, INBWAG, INLV, IOCH, &
+ & IONM, IOTP, IPHV, IRDFL, ISYN, ITPM, &
+ & IVNM, J1, J2, J3, JCQ, JVAL  
 
-CHARACTER CLINDIC*8,CLOCOT*132,CLEBLAN*132
-CHARACTER CLWAG1*3,CLWAG2*4,CLWAG3*19,CLWAG4*8,CLWAG5(3)*9
-CHARACTER CLWAG6(3)*10,CLWAG7(2)*7,CLWAG8(2)*10
-INTEGER_M :: IOBS(JPNOTP),ICQW(16),ICQU(8)
-REAL_B :: ZVAL(10)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IBODY, IBOX, ICQ, ID, IDAT, IETM, IFLG, IN, IINT, &
-            &IRET, INFO(1), IMSV, INBWAG, INLV, IOCH, &
-            &IONM, IOTP, IPHV, IRDFL, ISYN, ITPM, &
-            &IVNM, J1, J2, J3, JCQ, JVAL
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZLAT, ZLON, ZMULTI, ZONM, ZINFO(1)
+REAL(KIND=JPRB) :: ZLAT, ZLON, ZMULTI, ZONM, ZINFO(1)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "qabitu.h"
 INTERFACE
@@ -58,6 +60,7 @@ END INTERFACE
 
 !-----------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CAVISO',0,ZHOOK_HANDLE)
 CLEBLAN(  1: 40) = '                                        '
 CLEBLAN( 41: 80) = '                                        '
 CLEBLAN( 81:132) = '                                          '
@@ -113,8 +116,8 @@ DO J1 = 1,JPNOTP
 !  impression de la locomotive
     CLOCOT(1:5)  = 'Loco '
 
-    IF ( MOBHDR(J2,MDBONM).EQ.RMDI .OR. &
-       & MOBHDR(J2,MDBONM).EQ.FLOAT(NMDI) ) THEN
+    IF ( MOBHDR(J2,MDBONM) == RMDI .OR. &
+       & MOBHDR(J2,MDBONM) == REAL(NMDI) ) THEN  
       CLOCOT(6:16) = '     ---   '
     ELSE
       ZONM = MOD( ROBHDR(J2,MDBONM) , ZMULTI )
@@ -318,7 +321,7 @@ DO J1 = 1,JPNOTP
 
       DO JVAL = 1 , 3
         IF ( ZVAL(JVAL+3) /= RMDI )&
-         &WRITE (CLWAG6(JVAL),'(F10.2)') ZVAL(JVAL+3)
+         & WRITE (CLWAG6(JVAL),'(F10.2)') ZVAL(JVAL+3)  
       ENDDO
 
       IF ( ZVAL(7) /= RMDI ) WRITE (CLWAG7(1),'(F7.2)') ZVAL(7)
@@ -328,7 +331,7 @@ DO J1 = 1,JPNOTP
       IF ( ZVAL(10) /= RMDI ) WRITE (CLWAG8(2),'(F10.2)') ZVAL(10)
 
       WRITE (NULOUT,205) CLWAG1,CLWAG2,CLWAG3,CLWAG4,&
-                        &CLWAG5,CLWAG6,CLWAG7,CLWAG8
+       & CLWAG5,CLWAG6,CLWAG7,CLWAG8  
 
     ENDDO
 
@@ -347,17 +350,17 @@ CALL PUTDB('CAVISO', 0, IRET, INFO, 0, ZINFO, 0)
 
 201 FORMAT(/,6X,25('*'),/,6X,'*    Debut de CAVISO    *',/,6X,25('*'),/)
 202 FORMAT(/,' *********************************** ',/,&
-         &' *   Type d''observation numero ',I1,'   * ',/,&
-         &' *********************************** ',/)
+ & ' *   Type d''observation numero ',I1,'   * ',/,&
+ & ' *********************************** ',/)  
 203 FORMAT(11X,'Observation numero ',I4,//,11X,'ONM   BOX OTP ----OC',&
-       &'H----   LAT     LON     DAT     ETM    SID     ALT   NLV',&
-       &/,A132,/)
+ & 'H----   LAT     LON     DAT     ETM    SID     ALT   NLV',&
+ & /,A132,/)  
 204 FORMAT('VNM RDFL fina cq K cq E lino cod.uti.   PPP      PRL    ',&
-       &'  PIO        VAR       OMF       OMN    FOE    FGE      ',&
-       &'FGC1      FGC2 ')
+ & '  PIO        VAR       OMF       OMN    FOE    FGE      ',&
+ & 'FGC1      FGC2 ')  
 205 FORMAT(A3,1X,A4,1X,A19,1X,A8,3A9,3A10,2A7,2A10)
 206 FORMAT(/,6X,23('*'),/,6X,'*    Fin de CAVISO    *',/,6X,23('*'),/)
 
 !-----------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CAVISO',1,ZHOOK_HANDLE)
 END SUBROUTINE CAVISO

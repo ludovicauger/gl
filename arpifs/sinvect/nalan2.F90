@@ -1,11 +1,12 @@
 SUBROUTINE NALAN2(KDIM,KITER,KINNER,KWEIG,PKAPA,PVATRA)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF
-USE YOMCVA   , ONLY : RSCALPSQRT_DV
-USE YOMLCZ   , ONLY : NLANTYPE ,LNEWNORMT0, LCHSYMEIG, LRENORMALIZE
+USE YOMCVA   , ONLY : YRSCALPSQRT
+USE YOMLCZ   , ONLY : NLANTYPE ,LNEWNORMT0, LRENORMALIZE
 USE YOMJG    , ONLY : LSUBBG
 USE YOMGRB   , ONLY : NSEC1
 USE YOMMP    , ONLY : MYPROC
@@ -15,7 +16,6 @@ USE CONTROL_VECTORS
 #ifdef DOC
 
 !**** *NALAN2* - Level 1 control for unstable modes computation
-
 
 !     Purpose.
 !     --------
@@ -55,32 +55,46 @@ IMPLICIT NONE
 
 !  EXTRA ARRAYS
 
-INTEGER_M ::          INEIG, INNER, ISTART
-INTEGER_M ::          KDIM,KITER,KWEIG,KINNER
-REAL_B ::             ZEPS
-REAL_B ::             ZRITZ(KITER)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM 
+INTEGER(KIND=JPIM)               :: KITER ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM),INTENT(IN)    :: KINNER 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KWEIG 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPA 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVATRA(KDIM) 
+INTEGER(KIND=JPIM) ::          INEIG, INNER, ISTART
+REAL(KIND=JPRB) ::             ZEPS
+REAL(KIND=JPRB) ::             ZRITZ(KITER)
 
-TYPE (control_vector), DIMENSION(KITER) :: ZV,ZAV,ZBV
-
-REAL_B ::             PKAPA
+TYPE (control_vector), DIMENSION(KITER) :: YL_ZV,YL_ZAV,YL_ZBV
 
 !     -----------------------------------------------------------------
-REAL_B :: PVATRA(KDIM)
-TYPE (control_vector) :: ZVEIG, ZWORK
+TYPE (control_vector) :: YL_ZVEIG, YL_ZWORK
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: i, IBND, IEIGOK, IERR, IINSV, IMSGLVL, IOMASTER,&
-             &IRET, IRITZ, IRITZREAD, ITER, ITYPE, J, JEIG, &
-             &JN, idum
+INTEGER(KIND=JPIM) :: i, IBND, IEIGOK, IERR, IINSV, IMSGLVL, IOMASTER,&
+ & IRET, IRITZ, IRITZREAD, ITER, ITYPE, J, JEIG, &
+ & JN, idum  
 
-!     LOCAL REAL SCALARS
-REAL_B :: Z, ZNORM, ZPREC
+REAL(KIND=JPRB) ::  ZNORM, ZPREC
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "cainin.intfb.h"
+#include "chavarin.intfb.h"
+#include "chnorm.intfb.h"
+#include "chsymeig.intfb.h"
+#include "cvaru2i.intfb.h"
+#include "jacdav.intfb.h"
+#include "lcztoifs.intfb.h"
+#include "scaas.intfb.h"
+#include "suscal.intfb.h"
+#include "wrtllcz.intfb.h"
 
 !     -----------------------------------------------------------------
 
 !*    1. Memory check
 !     ---------------
 
+IF (LHOOK) CALL DR_HOOK('NALAN2',0,ZHOOK_HANDLE)
 WRITE(NULOUT,*) 'KDIM= ',KDIM
 !     -----------------------------------------------------------------
 
@@ -99,9 +113,9 @@ IBND=KITER+1
 !     --------------------------------
 
 DO i=1,KITER
-  call ALLOCATE_CTLVEC(ZV(i))
-  call ALLOCATE_CTLVEC(ZAV(i))
-  call ALLOCATE_CTLVEC(ZBV(i))
+  call ALLOCATE_CTLVEC(YL_ZV(i))
+  call ALLOCATE_CTLVEC(YL_ZAV(i))
+  call ALLOCATE_CTLVEC(YL_ZBV(i))
 ENDDO
 
 !     -----------------------------------------------------------------
@@ -117,8 +131,6 @@ ENDDO
 !                 - if IEV.LE.0 only eigenvalues
 !        IMSGLVL:
 
-
-
 IMSGLVL=5
 
 !c      IEV96=NULUSR2
@@ -128,14 +140,12 @@ IMSGLVL=5
 !*    4. Make a jacobi-davidson run;
 !     -----------------------------------------------------------
 
-
-
 ISTART = 1
 INNER=KINNER
 
 !*  create starting vector
 
-ZV(1)=PVATRA(1:KDIM)
+YL_ZV(1)=PVATRA(1:KDIM)
 
 ! Solve generalized eigensystem with the Jacobi-Davidson method
 ! of Sleijpen and van der Vorst
@@ -166,7 +176,7 @@ INEIG = KWEIG
 ITER  = KITER
 IEIGOK =0
 IERR =0
-CALL JACDAV( ZRITZ, ZV, INEIG, ISTART, KDIM, INNER,ITER, ZEPS, ZAV, ZBV)
+CALL JACDAV( ZRITZ, YL_ZV, INEIG, ISTART, KDIM, INNER,ITER, ZEPS, YL_ZAV, YL_ZBV)
 
 WRITE(NULOUT,*) 'EIGENVALUES FOUND BY JD, INEIG= ',INEIG
 WRITE(NULOUT,*)
@@ -197,15 +207,15 @@ ENDDO
 
 WRITE (NULOUT,'('' J ** RITZ ** EIG=SQRT(ABS(RITZ)) ** BND'')')
 DO JN=1,ITER
-  ZPREC=_ZERO_
+  ZPREC=0.0_JPRB
   IF(JN <= INEIG) THEN
     WRITE(NULOUT,'(2X,I3,3(1X,E20.12),'' ** OK **'',1X,E9.4)')&
-     &JN, PVATRA(IRITZ-1+JN),&
-     &SQRT(ABS(PVATRA(IRITZ-1+JN))), PVATRA(IBND-1+JN), ZPREC
+     & JN, PVATRA(IRITZ-1+JN),&
+     & SQRT(ABS(PVATRA(IRITZ-1+JN))), PVATRA(IBND-1+JN), ZPREC  
   ELSE
     WRITE(NULOUT,'(2X,I3,3(1X,E20.12),''         '',1X,E9.4)')&
-     &JN, PVATRA(IRITZ-1+JN),&
-     &SQRT(ABS(PVATRA(IRITZ-1+JN))), PVATRA(IBND-1+JN), ZPREC
+     & JN, PVATRA(IRITZ-1+JN),&
+     & SQRT(ABS(PVATRA(IRITZ-1+JN))), PVATRA(IBND-1+JN), ZPREC  
   ENDIF
 ENDDO
 
@@ -240,14 +250,14 @@ NSEC1(44)=IRITZREAD
 ! From Euclidean space to spectral space
 
 IF ((NLANTYPE == 5).OR.(NLANTYPE == 6).OR.&
-    &(NLANTYPE == 8).OR.(NLANTYPE == 9)) THEN
+   & (NLANTYPE == 8).OR.(NLANTYPE == 9)) THEN  
   DO JEIG =1,INEIG
     ITYPE=1
-    CALL LCZTOIFS(ITYPE,ZAV(JEIG),ZBV(JEIG))
+    CALL LCZTOIFS(ITYPE,YL_ZAV(JEIG),YL_ZBV(JEIG))
   ENDDO
 ENDIF
 
-CALL ALLOCATE_CTLVEC(ZVEIG)
+CALL ALLOCATE_CTLVEC(YL_ZVEIG)
 
 !     -----------------------------------------------------------------
 !     -----------------------------------------------------------------
@@ -255,7 +265,6 @@ CALL ALLOCATE_CTLVEC(ZVEIG)
 DO JEIG =1,INEIG
 !     -----------------------------------------------------------------
 !     -----------------------------------------------------------------
-
 
 !     - output IEV99 (MONTECARLO) from the fastest to the slowest
 
@@ -268,8 +277,8 @@ DO JEIG =1,INEIG
     CALL SUSCAL
   ENDIF
 
-  ZVEIG=ZAV(JEIG)
-  CALL CHSYMEIG(ZVEIG,ZRITZ,KITER,JEIG,INEIG)
+  YL_ZVEIG=YL_ZAV(JEIG)
+  CALL CHSYMEIG(YL_ZVEIG,ZRITZ,KITER,JEIG,INEIG)
 
 !     5.1 Coordinate transformation
 
@@ -280,55 +289,53 @@ DO JEIG =1,INEIG
     NCONF=601
     CALL SUSCAL
 
-    ZVEIG%data=ZVEIG%data*RSCALPSQRT_DV%data
+    YL_ZVEIG%data=YL_ZVEIG%data*YRSCALPSQRT%data
 
 !     - redefinition of norm at t0
 
     IF (LNEWNORMT0) THEN
-      CALL ALLOCATE_CTLVEC(ZWORK)
-      ZWORK=ZVEIG
-      CALL CHNORM(ZWORK,ZVEIG)
-      CALL DEALLOCATE_CTLVEC(ZWORK)
+      CALL ALLOCATE_CTLVEC(YL_ZWORK)
+      YL_ZWORK=YL_ZVEIG
+      CALL CHNORM(YL_ZWORK,YL_ZVEIG)
+      CALL DEALLOCATE_CTLVEC(YL_ZWORK)
     ENDIF
-
 
   ELSEIF(NLANTYPE == 2.OR.NLANTYPE == 3) THEN
 
 !     - coord transf from real to complex [ R(-1/2) ]
 
-    CALL ALLOCATE_CTLVEC(ZWORK)
+    CALL ALLOCATE_CTLVEC(YL_ZWORK)
 
     ITYPE=1
-    CALL LCZTOIFS (ITYPE,ZVEIG,ZWORK)
+    CALL LCZTOIFS (ITYPE,YL_ZVEIG,YL_ZWORK)
 
 !     - coordinate transformation from the sub-space where the pdf is
 !       isotropic to model variables [ V ]
 
     CALL ABOR1('NALAN2:CALL TO CVARU3I BROKEN/MH')
 !    CALL CVARU3I(ZWORK)
-    CALL DEALLOCATE_CTLVEC(ZWORK)
+    CALL DEALLOCATE_CTLVEC(YL_ZWORK)
 
 !     - from P to T,lnps variables
 
     CALL CVARU2I
 
-    CALL CAININ (ZVEIG)
+    CALL CAININ (YL_ZVEIG)
 
   ELSEIF(NLANTYPE == 4) THEN
 
     NCONF=601
     CALL SUSCAL
 
-    ZVEIG%data=ZVEIG%data*RSCALPSQRT_DV%data
-
+    YL_ZVEIG%data=YL_ZVEIG%data*YRSCALPSQRT%data
 
   ELSEIF((NLANTYPE == 5).OR.(NLANTYPE == 6).OR.&
-   &(NLANTYPE == 8).OR.(NLANTYPE == 9)) THEN
+     & (NLANTYPE == 8).OR.(NLANTYPE == 9)) THEN  
 
     LSUBBG=.FALSE.
 
-    CALL CHAVARIN (ZBV(JEIG))
-    CALL CAININ (ZVEIG)
+    CALL CHAVARIN (YL_ZBV(JEIG))
+    CALL CAININ (YL_ZVEIG)
 
     LSUBBG=.TRUE.
 
@@ -344,14 +351,13 @@ DO JEIG =1,INEIG
     ENDIF
 
     idum=-999
-    CALL SCAAS(idum,ZVEIG,ZVEIG,ZNORM)
+    CALL SCAAS(idum,YL_ZVEIG,YL_ZVEIG,ZNORM)
     ZNORM=SQRT(ZNORM)
     WRITE(NULOUT,*) 'NCONF= ',NCONF
     WRITE(NULOUT,'('' >> Sub NALAN2 - Normalization'')')
     WRITE(NULOUT,'('' JEIG, SQRT(<V;E*V>)= '',I4,1X,E12.5)')JEIG,ZNORM
-    ZVEIG%data=ZVEIG%data/ZNORM
+    YL_ZVEIG%data=YL_ZVEIG%data/ZNORM
   ENDIF
-
 
 !     Define the SVs ordering number and the eigenvalue 
 !     Set sector parameter
@@ -372,7 +378,7 @@ DO JEIG =1,INEIG
 !     5.2 Write the results in the output file IEV99 changing the output
 !         format (from IFS format to mars format)
 
-  CALL WRTLLCZ(IINSV,ZVEIG)
+  CALL WRTLLCZ(IINSV,YL_ZVEIG)
 
 !     ------------------------------------------------------------------
 !     ------------------------------------------------------------------
@@ -381,7 +387,7 @@ ENDDO
 !     ------------------------------------------------------------------
 !     ------------------------------------------------------------------
 
-CALL DEALLOCATE_CTLVEC(ZVEIG)
+CALL DEALLOCATE_CTLVEC(YL_ZVEIG)
 
 !     Close svifs file
 
@@ -400,15 +406,14 @@ ENDIF
 !     --------------------------------
 
 DO i=1,KITER
-  call DEALLOCATE_CTLVEC(ZV(i))
-  call DEALLOCATE_CTLVEC(ZAV(i))
-  call DEALLOCATE_CTLVEC(ZBV(i))
+  call DEALLOCATE_CTLVEC(YL_ZV(i))
+  call DEALLOCATE_CTLVEC(YL_ZAV(i))
+  call DEALLOCATE_CTLVEC(YL_ZBV(i))
 ENDDO
 
 WRITE(*,*) 'EXIT NALAN2'
 !     ------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('NALAN2',1,ZHOOK_HANDLE)
 END SUBROUTINE NALAN2
 !     -----------------------------------------------------------------
-
 

@@ -19,7 +19,7 @@ SUBROUTINE EDIST_SPEC_CONTROL(PSPECG,KFDISTG,KFROM,KVSET,PSPEC)
 !     KFROM(:)    - Processor resposible for distributing each field
 !     KVSET(:)    - "B-Set" for each field
 !     PSPEC(:,:)  - Local spectral array
-!
+
 !     Externals.  SET2PE - compute "A and B" set from PE
 !     ----------  MPL..  - message passing routines
 
@@ -30,14 +30,13 @@ SUBROUTINE EDIST_SPEC_CONTROL(PSPECG,KFDISTG,KFROM,KVSET,PSPEC)
 !     Modifications.
 !     --------------
 !        Original : 2000-04-01
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE MPL_MODULE
-USE YOMGSTATS, ONLY : LSYNCSTATS
-
 USE TPM_GEN
 USE TPM_DIM
 USE TPM_DISTR
@@ -50,20 +49,22 @@ USE ABORT_TRANS_MOD
 
 IMPLICIT NONE
 
-REAL_B    ,OPTIONAL, INTENT(IN)  :: PSPECG(:,:)
-INTEGER_M          , INTENT(IN)  :: KFDISTG
-INTEGER_M          , INTENT(IN)  :: KFROM(:)
-INTEGER_M          , INTENT(IN)  :: KVSET(:)
-REAL_B    ,OPTIONAL, INTENT(OUT) :: PSPEC(:,:)
+REAL(KIND=JPRB)    ,OPTIONAL, INTENT(IN)  :: PSPECG(:,:)
+INTEGER(KIND=JPIM)          , INTENT(IN)  :: KFDISTG
+INTEGER(KIND=JPIM)          , INTENT(IN)  :: KFROM(:)
+INTEGER(KIND=JPIM)          , INTENT(IN)  :: KVSET(:)
+REAL(KIND=JPRB)    ,OPTIONAL, INTENT(OUT) :: PSPEC(:,:)
 
-INTEGER_M :: IDIST(R%NSPEC2_G)
-REAL_B    :: ZFLD(R%NSPEC2_G)
-INTEGER_M :: JM,JN,II,IFLDR,IFLDS,JFLD,ITAG,JNM,IBSET,ILEN,JA,IERR,ISND
-INTEGER_M :: ISENDER,ITAGR,IRCV,ISTA,ISTP,ILENR
+INTEGER(KIND=JPIM) :: IDIST(R%NSPEC2_G)
+REAL(KIND=JPRB)    :: ZFLD(R%NSPEC2_G)
+INTEGER(KIND=JPIM) :: JM,JN,II,IFLDR,IFLDS,JFLD,ITAG,JNM,IBSET,ILEN,JA,ISND
+INTEGER(KIND=JPIM) :: IRCV,ISTA,ISTP,ILENR
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 ! Compute help array for distribution
+IF (LHOOK) CALL DR_HOOK('EDIST_SPEC_CONTROL_MOD:EDIST_SPEC_CONTROL',0,ZHOOK_HANDLE)
 II = 0
 !rgDO JM=0,R%NSMAX
 DO JM=0,RALD%NMSMAX
@@ -104,7 +105,7 @@ DO JFLD=1,KFDISTG
           ISTA = D%NPOSSP(JA)
           ISTP = ISTA+ILEN-1
           CALL MPL_SEND(ZFLD(ISTA:ISTP),KDEST=NPRCIDS(ISND),KTAG=ITAG,&
-           &CDSTRING='EDIST_SPEC_CONTROL:')
+           & CDSTRING='EDIST_SPEC_CONTROL:')  
         ENDIF
       ENDIF
     ENDDO
@@ -118,7 +119,7 @@ DO JFLD=1,KFDISTG
         IRCV = KFROM(JFLD)
         ITAG = MTAGDISTSP
         CALL MPL_RECV(ZFLD(1:D%NSPEC2),KSOURCE=NPRCIDS(IRCV),KTAG=ITAG,&
-         &KOUNT=ILENR,CDSTRING='EDIST_SPEC_CONTROL:')
+         & KOUNT=ILENR,CDSTRING='EDIST_SPEC_CONTROL:')  
         IF( ILENR /= D%NSPEC2 )THEN
           CALL ABORT_TRANS(' EDIST_SPEC_CONTROL: INVALID RECEIVE MESSAGE LENGTH')
         ENDIF
@@ -134,6 +135,7 @@ DO JFLD=1,KFDISTG
   ENDIF
 
 ENDDO
+IF (LHOOK) CALL DR_HOOK('EDIST_SPEC_CONTROL_MOD:EDIST_SPEC_CONTROL',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 

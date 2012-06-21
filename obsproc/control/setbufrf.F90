@@ -35,7 +35,7 @@ SUBROUTINE SETBUFRF(KOUT)
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE COMSUP   , ONLY : NSP001   ,NSP002   ,NSP003   ,NSP004   ,&
             &NSP005   ,NSP006   ,NSP007   ,NSP008   ,NSP009
@@ -86,7 +86,7 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KOUT
+INTEGER(KIND=JPIM) :: KOUT
 
 NSP001 =  1
 

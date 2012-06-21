@@ -1,17 +1,16 @@
 SUBROUTINE GNHSIM(KSTART,KPROF,&
-                  &POROGL, POROGM,&
-                  &PUT1 ,PVT1  ,PTT1  ,PSPD1 ,PSVD1, PREF1,&
-                  &PLHU ,PLHV  ,PLNPR,&
-                  &PE3Y ,PERR ,PEGHL ,PEGHM ,&
-                  &PGSPD1) 
-#include "tsmbkind.h"
+ & POROGL, POROGM,&
+ & PUT1 ,PVT1  ,PTT1  ,PSPD1 ,PSVD1, PREF1,&
+ & PLHU ,PLHV  ,PLNPR,&
+ & PE3Y ,PERR ,PEGHL ,PEGHM ,&
+ & PGSPD1)   
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMCT0   , ONLY : LSLAG    ,LTWOTL      
-USE YOMIOPNH , ONLY : LTRAJNH
-USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : SIDPHI   ,TDT      ,BETADT   ,VESL     ,XIDT,&
-            &SITLAF  ,SITR
+ & SITLAF  ,SITR  
 USE YOMDYNA  , ONLY : NVDVAR   ,NPDVAR
 
 #ifdef DOC
@@ -86,54 +85,54 @@ USE YOMDYNA  , ONLY : NVDVAR   ,NPDVAR
 !      Modified : 00-10-02  C. Fischer : move call inside cpg
 !      Modified : 01-03-30  P.Smolikova : term Y comp. for diff. variables 
 !                            for pseudo vert. divergence (according to NVDVAR)
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ----------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 ! * DUMMY:
-INTEGER_M :: KPROF
-INTEGER_M :: KSTART
-REAL_B :: POROGL(NPROMA), POROGM(NPROMA)
-REAL_B :: PUT1  (NPROMA,  NFLEVG)
-REAL_B :: PVT1  (NPROMA,  NFLEVG)
-REAL_B :: PTT1  (NPROMA,  NFLEVG)
-REAL_B :: PSPD1 (NPROMA,  NFLEVG)
-REAL_B :: PSVD1 (NPROMA,  NFLEVG)
-REAL_B :: PREF1 (NPROMA,  NFLEVG)
-REAL_B :: PE3Y  (NPROMA,  NFLEVG)
-REAL_B :: PERR  (NPROMA,  NFLEVG)
-REAL_B :: PEGHL (NPROMA,  NFLEVG)
-REAL_B :: PEGHM (NPROMA,  NFLEVG)
-REAL_B :: PGSPD1(NPROMA,  NFLEVG)
-REAL_B :: PLHU (NPROMA,0:NFLEVG)
-REAL_B :: PLHV (NPROMA,0:NFLEVG)
-REAL_B :: PLNPR(NPROMA,  NFLEVG)
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT1(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT1(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT1(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPD1(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSVD1(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PREF1(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLHU(NPROMA,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLHV(NPROMA,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PE3Y(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PERR(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEGHL(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEGHM(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGSPD1(NPROMA,NFLEVG) 
 !     ----------------------------------------------------------------------
 
-! * LOCAL REAL ARRAYS:
-REAL_B :: ZGPHL      (NPROMA,0:NFLEVG),    ZGPHM  (NPROMA,0:NFLEVG)
-REAL_B :: ZYY        (NPROMA,  NFLEVG)
-REAL_B :: ZPPI       (NPROMA) 
+REAL(KIND=JPRB) :: ZGPHL      (NPROMA,0:NFLEVG),    ZGPHM  (NPROMA,0:NFLEVG)
+REAL(KIND=JPRB) :: ZYY        (NPROMA,  NFLEVG)
+REAL(KIND=JPRB) :: ZPPI       (NPROMA) 
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: JLEV, JROF
+INTEGER(KIND=JPIM) :: JLEV, JROF
 
-! * LOCAL REAL SCALARS:
-REAL_B :: ZBDT, ZDELF, ZLVG1
+REAL(KIND=JPRB) :: ZBDT, ZDELF, ZLVG1
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1.    Depth of work, semi-Lagrangian buffers.
 !              -----------------------------------------
 
-ZBDT = _HALF_ * TDT * BETADT
+IF (LHOOK) CALL DR_HOOK('GNHSIM',0,ZHOOK_HANDLE)
+ZBDT = 0.5_JPRB * TDT * BETADT
 IF(LSLAG) THEN
   IF(LTWOTL) THEN
-    ZBDT = (_ONE_+VESL) * _HALF_ * TDT * (_ONE_+XIDT)
+    ZBDT = (1.0_JPRB+VESL) * 0.5_JPRB * TDT * (1.0_JPRB+XIDT)
   ELSE
-    ZBDT = (_ONE_+VESL) * _HALF_ * TDT * BETADT
+    ZBDT = (1.0_JPRB+VESL) * 0.5_JPRB * TDT * BETADT
   ENDIF
 ENDIF
 DO JROF=KSTART,KPROF
@@ -149,7 +148,7 @@ DO JLEV = 1, NFLEVG
     ZGPHM(JROF,JLEV-1) = PEGHM(JROF,JLEV)
   ENDDO
 ENDDO
-!
+
 !*          3.    X- term and Y- term
 !                 -------------------
 DO JLEV=1,NFLEVG
@@ -157,33 +156,33 @@ DO JLEV=1,NFLEVG
     ZDELF  = PLNPR(JROF,JLEV)*PTT1(JROF,JLEV)*PERR(JROF,JLEV)
 !* term X at time 1:
     ZLVG1 = ((PLHU(JROF,JLEV)-PUT1(JROF,JLEV))*ZGPHL(JROF,JLEV)&
-     &+(PLHV(JROF,JLEV)-PVT1(JROF,JLEV))*ZGPHM(JROF,JLEV)&
-     &+(PUT1(JROF,JLEV)-PLHU(JROF,JLEV-1))*ZGPHL(JROF,JLEV-1)&
-     &+(PVT1(JROF,JLEV)-PLHV(JROF,JLEV-1))*ZGPHM(JROF,JLEV-1)&
-     &)/ZDELF
+     & +(PLHV(JROF,JLEV)-PVT1(JROF,JLEV))*ZGPHM(JROF,JLEV)&
+     & +(PUT1(JROF,JLEV)-PLHU(JROF,JLEV-1))*ZGPHL(JROF,JLEV-1)&
+     & +(PVT1(JROF,JLEV)-PLHV(JROF,JLEV-1))*ZGPHM(JROF,JLEV-1)&
+     & )/ZDELF  
 !* term Y at the time levels 1
 
 !   calculation of p/pi for diff. variables for pressure departure
-      IF (NPDVAR==0) THEN
-	ZPPI(JROF) = PSPD1(JROF,JLEV)*SITLAF(JLEV) &
-         &/PREF1(JROF,JLEV) + _ONE_
-      ELSEIF (NPDVAR==1) THEN
-        ZPPI(JROF) = PSPD1(JROF,JLEV) + _ONE_
-      ELSEIF (NPDVAR==2) THEN
-        ZPPI(JROF) = EXP( PSPD1(JROF,JLEV) )
-      ENDIF
+    IF (NPDVAR==0) THEN
+      ZPPI(JROF) = PSPD1(JROF,JLEV)*SITLAF(JLEV) &
+       & /PREF1(JROF,JLEV) + 1.0_JPRB  
+    ELSEIF (NPDVAR==1) THEN
+      ZPPI(JROF) = PSPD1(JROF,JLEV) + 1.0_JPRB
+    ELSEIF (NPDVAR==2) THEN
+      ZPPI(JROF) = EXP( PSPD1(JROF,JLEV) )
+    ENDIF
 
-      IF (NVDVAR==0) THEN
-        ZYY(JROF,JLEV) = PSVD1(JROF,JLEV)*&
-	 &(SIDPHI(JLEV)/ZDELF - _ONE_)+ ZLVG1
-      ELSEIF (NVDVAR==1) THEN
-        ZYY(JROF,JLEV) = PSVD1(JROF,JLEV)*&
-	 &((PTT1(JROF,JLEV)*SIDPHI(JLEV))/(SITR*ZDELF) - _ONE_)+ ZLVG1
-      ELSEIF (NVDVAR==2) THEN
-        ZYY(JROF,JLEV) = PSVD1(JROF,JLEV)*(ZPPI(JROF) - _ONE_)+ ZLVG1
-      ELSEIF (NVDVAR==3) THEN
-        ZYY(JROF,JLEV) = ZLVG1
-      ENDIF
+    IF (NVDVAR==0) THEN
+      ZYY(JROF,JLEV) = PSVD1(JROF,JLEV)*&
+       & (SIDPHI(JLEV)/ZDELF - 1.0_JPRB)+ ZLVG1  
+    ELSEIF (NVDVAR==1) THEN
+      ZYY(JROF,JLEV) = PSVD1(JROF,JLEV)*&
+       & ((PTT1(JROF,JLEV)*SIDPHI(JLEV))/(SITR*ZDELF) - 1.0_JPRB)+ ZLVG1  
+    ELSEIF (NVDVAR==2) THEN
+      ZYY(JROF,JLEV) = PSVD1(JROF,JLEV)*(ZPPI(JROF) - 1.0_JPRB)+ ZLVG1
+    ELSEIF (NVDVAR==3) THEN
+      ZYY(JROF,JLEV) = ZLVG1
+    ENDIF
 
 !* Semi - implicit combination   Y(1) + Y(9) - 2* Y(0)
 !  multiplied by 0.5 * beta * delta(t), decentralized
@@ -206,5 +205,5 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('GNHSIM',1,ZHOOK_HANDLE)
 END SUBROUTINE GNHSIM

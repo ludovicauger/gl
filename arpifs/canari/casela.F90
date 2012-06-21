@@ -1,7 +1,7 @@
 SUBROUTINE CASELA ( KTASK, LDFLAI,KNLX,  KNM,   PCORMIN,&
-                  & PLAT,  PLON,  PRESS, PSIG,  KNBPV,  KIV,&
-                  & KASELS,KOSELS,PDSELS,KNSELS,&
-                  & PDXMB, KNIN,  KNOUT)
+ & PLAT,  PLON,  PRESS, PSIG,  KNBPV,  KIV,&
+ & KASELS,KOSELS,PDSELS,KNSELS,&
+ & PDXMB, KNIN,  KNOUT)  
 !****----------------------------------------------------------------------
 !****    CASELA : Selection statistique
 !****    ------
@@ -58,53 +58,56 @@ SUBROUTINE CASELA ( KTASK, LDFLAI,KNLX,  KNM,   PCORMIN,&
 !***   que les tableaux locaux ZCOVAR et ZCOREL sont declares (KNIN,KNLX,KNBPV).
 !***--------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE QAPABL   , ONLY : JPNPM    ,JPKZMA
 USE QAPAVU   , ONLY : JPNVX    ,JPNVY
 
-
 IMPLICIT NONE
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KIV
-INTEGER_M :: KNBPV
-INTEGER_M :: KNIN
-INTEGER_M :: KNLX
-INTEGER_M :: KNOUT
-INTEGER_M :: KTASK
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNLX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNBPV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTASK 
+LOGICAL           ,INTENT(IN)    :: LDFLAI(0:JPNVX) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNM(KNLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCORMIN 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESS(KNBPV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSIG(JPNVX,KNBPV) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIV 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KASELS(JPNVY,JPKZMA) 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KOSELS(JPNVY,JPKZMA) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDSELS(JPNVY,JPKZMA) 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KNSELS(JPNVY) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDXMB(JPNPM,KNLX,KNBPV*2) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNIN 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KNOUT 
+REAL(KIND=JPRB) ::    ZCOVAR(KNIN,KNLX,KNBPV), ZCOREL(KNIN,KNLX,KNBPV)
 
-!     DUMMY REAL SCALARS
-REAL_B :: PCORMIN
-REAL_B :: PLAT
-REAL_B :: PLON
+INTEGER(KIND=JPIM) :: JV, JX, JY
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-LOGICAL LDFLAI(0:JPNVX)
-INTEGER_M :: KNM(KNLX)
-REAL_B ::    PRESS(KNBPV), PSIG(JPNVX,KNBPV)
-INTEGER_M :: KASELS(JPNVY,JPKZMA),KOSELS(JPNVY,JPKZMA), KNSELS(JPNVY)
-REAL_B ::    PDSELS(JPNVY,JPKZMA), PDXMB(JPNPM,KNLX,KNBPV*2)
-
-REAL_B ::    ZCOVAR(KNIN,KNLX,KNBPV), ZCOREL(KNIN,KNLX,KNBPV)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JV, JX, JY
+#include "cacova.intfb.h"
+#include "camera.intfb.h"
 
 !**---------------------------------------------------------------------
 !**  - 1 - CALCUL DES COVARIANCES/CORRELATIONS ENTRE LES ERREURS DES
 !**        PREDICTEURS PRESELECTIONNES ET CELLES DES PREDICTANTS.
 !**        ---------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CASELA',0,ZHOOK_HANDLE)
 CALL CACOVA( KTASK  , LDFLAI , KNLX   , PLAT   , PLON   , PRESS  ,&
-           & PSIG   , KNBPV  , KIV    , KASELS , KOSELS , PDSELS ,&
-           & KNSELS , KNIN   , ZCOVAR , ZCOREL)
+ & PSIG   , KNBPV  , KIV    , KASELS , KOSELS , PDSELS ,&
+ & KNSELS , KNIN   , ZCOVAR , ZCOREL)  
 
 !**---------------------------------------------------------------------
 !**  - 2 - SELECTION DES "MEILLEURS" PREDICTEURS.
 !**        -------------------------------------
 
 CALL CAMERA ( KASELS, KOSELS, PDSELS, KNSELS, ZCOVAR, ZCOREL,&
-            & PCORMIN, KNM,   KNIN,   KNLX,   KNBPV,  KNOUT)
+ & PCORMIN, KNM,   KNIN,   KNLX,   KNBPV,  KNOUT)  
 
 !**---------------------------------------------------------------------
 !**  - 3 - RECUPERATION DU SECOND MEMBRE DU SYSTEME LINEAIRE
@@ -121,5 +124,5 @@ DO JV = 1 , KNBPV
 ENDDO
 
 !**---------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('CASELA',1,ZHOOK_HANDLE)
 END SUBROUTINE CASELA

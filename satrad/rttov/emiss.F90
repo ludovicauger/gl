@@ -5,7 +5,7 @@ SUBROUTINE EMISS &
   (knchpf, kchan, kprof, tausfc, pems, pref, ksat,nstype,&
   xpath,snad2,cnad2,czen,czen2,szen2,surfw,ts,emis,emis1,&
   PLANDFASTEM)
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
   ! 
   ! Description:
   ! To set up surface emissivities for all channels and all
@@ -62,37 +62,37 @@ SUBROUTINE EMISS &
 
   ! Subroutine arguments
   !       Scalar arguments with intent in:
-  INTEGER_M, INTENT(IN) :: knchpf       ! Number of processed radiances.
-  INTEGER_M, INTENT(IN) :: ksat         ! Satellite index
+  INTEGER(KIND=JPIM), INTENT(IN) :: knchpf       ! Number of processed radiances.
+  INTEGER(KIND=JPIM), INTENT(IN) :: ksat         ! Satellite index
 
   !       Array arguments with intent in:
-  INTEGER_M,INTENT(IN)  :: kchan(knchpf)! Array of channel indices.
-  INTEGER_M,INTENT(IN)  :: kprof(knchpf)! Array of profile indices for each rad
-  REAL_B, INTENT(in)    :: tausfc(knchpf)      ! Transmittances from surface to
+  INTEGER(KIND=JPIM),INTENT(IN)  :: kchan(knchpf)! Array of channel indices.
+  INTEGER(KIND=JPIM),INTENT(IN)  :: kprof(knchpf)! Array of profile indices for each rad
+  REAL(KIND=JPRB), INTENT(in)    :: tausfc(knchpf)      ! Transmittances from surface to
                                                ! space
 
   !       Array arguments with intent out:
-  REAL_B,INTENT(OUT)    :: pems(knchpf) ! Surface emissivities (chans * profs).
-  REAL_B,INTENT(OUT)    :: pref(knchpf) ! Surface reflectivities (chans * profs).
+  REAL(KIND=JPRB),INTENT(OUT)    :: pems(knchpf) ! Surface emissivities (chans * profs).
+  REAL(KIND=JPRB),INTENT(OUT)    :: pref(knchpf) ! Surface reflectivities (chans * profs).
 
- INTEGER_M :: nstype(jppf)   ! Surface type index; 1=sea, 2=land.
+ INTEGER(KIND=JPIM) :: nstype(jppf)   ! Surface type index; 1=sea, 2=land.
 
- REAL_B :: xpath(jppf)  ! Secant of viewing path angle at surface
- REAL_B :: snad2(jppf)  ! Sine nadir angle squared
- REAL_B :: cnad2(jppf)  ! Cos nadir angle squared
- REAL_B :: czen(jppf)   ! Cosine zenith angle
- REAL_B :: czen2(jppf)  ! Cos zenith angle squared
- REAL_B :: szen2(jppf)  ! Sine zenith angle squared
- REAL_B :: surfw(jppf)    ! Surface windspeed m/s
- REAL_B :: ts(jppf)          ! Surface skin temperature in K.
- REAL_B :: emis(jpchpf)      ! Surface emissivity
- REAL_B :: emis1(jpchpf)     ! Copy of input surface emissivity
+ REAL(KIND=JPRB) :: xpath(jppf)  ! Secant of viewing path angle at surface
+ REAL(KIND=JPRB) :: snad2(jppf)  ! Sine nadir angle squared
+ REAL(KIND=JPRB) :: cnad2(jppf)  ! Cos nadir angle squared
+ REAL(KIND=JPRB) :: czen(jppf)   ! Cosine zenith angle
+ REAL(KIND=JPRB) :: czen2(jppf)  ! Cos zenith angle squared
+ REAL(KIND=JPRB) :: szen2(jppf)  ! Sine zenith angle squared
+ REAL(KIND=JPRB) :: surfw(jppf)    ! Surface windspeed m/s
+ REAL(KIND=JPRB) :: ts(jppf)          ! Surface skin temperature in K.
+ REAL(KIND=JPRB) :: emis(jpchpf)      ! Surface emissivity
+ REAL(KIND=JPRB) :: emis1(jpchpf)     ! Copy of input surface emissivity
 
-  REAL_B, INTENT(INOUT), DIMENSION(6,jppf) :: plandfastem
+  REAL(KIND=JPRB), INTENT(INOUT), DIMENSION(6,jppf) :: plandfastem
 
   ! Local parameters:
-  REAL_B, DIMENSION(3,5) ::  zvpol      ! zvpol and zhpol tell emiss
-  REAL_B, DIMENSION(3,5) ::  zhpol      ! how much v and h pol to use
+  REAL(KIND=JPRB), DIMENSION(3,5) ::  zvpol      ! zvpol and zhpol tell emiss
+  REAL(KIND=JPRB), DIMENSION(3,5) ::  zhpol      ! how much v and h pol to use
 
   DATA zvpol / 0.5, 0.0, 0.0, &
                0.0, 0.0, 1.0, &
@@ -110,14 +110,14 @@ SUBROUTINE EMISS &
   LOGICAL   :: locean1fastem    ! TRUE if need to run ocean FASTEM v1 for that channel
   LOGICAL   :: locean2fastem    ! TRUE if need to run ocean FASTEM v2 for that channel
   LOGICAL   :: lland1fastem     ! TRUE if need to run land FASTEM v1 for that channel
-  INTEGER_M   :: j	        ! channel loop indice
-  INTEGER_M   :: jcof	        ! coefficient loop indice
-  INTEGER_M   :: jcofm1	        ! coefficient loop indice - 1
-  INTEGER_M   :: ichan		! channel number
-  INTEGER_M   :: ifastem_version  ! = 0 for fastem v2, 36 for fastem v1.
-  INTEGER_M   :: iprof		! profile number
-  INTEGER_M   :: istype		! surface type  (=1 over ocean)
-  INTEGER_M   :: ipol		! polarisation indice for zvpol and zhpol
+  INTEGER(KIND=JPIM)   :: j	        ! channel loop indice
+  INTEGER(KIND=JPIM)   :: jcof	        ! coefficient loop indice
+  INTEGER(KIND=JPIM)   :: jcofm1	        ! coefficient loop indice - 1
+  INTEGER(KIND=JPIM)   :: ichan		! channel number
+  INTEGER(KIND=JPIM)   :: ifastem_version  ! = 0 for fastem v2, 36 for fastem v1.
+  INTEGER(KIND=JPIM)   :: iprof		! profile number
+  INTEGER(KIND=JPIM)   :: istype		! surface type  (=1 over ocean)
+  INTEGER(KIND=JPIM)   :: ipol		! polarisation indice for zvpol and zhpol
 				! == mpol +1
 				!   1 average of vertical and horizontal
   				!   2 nominal vertical at nadir, rotating 
@@ -126,79 +126,79 @@ SUBROUTINE EMISS &
 				!      with view angle
 				!   4 vertical
   				!   5 horizontal
-  REAL_B      :: pts		! surface temp
-  REAL_B      :: u10mps		! 10m wind speed
-  REAL_B      :: tc		! surface tem. in Celsius
-  REAL_B      :: tc2		! tc square
-  REAL_B      :: tc3		! tc cubic
-  REAL_B      :: freqghz2		! square of frequency
-  REAL_B      :: wvnmcm1		! central wavenumber of channel
-  REAL_B      :: u10mps2		! square of 10m wind speed
-  REAL_B      :: sec		! secant angle (1/pcc)
-  REAL_B      :: sec2		! square of ...
-  REAL_B      :: usec		! u10mps*sec
+  REAL(KIND=JPRB)      :: pts		! surface temp
+  REAL(KIND=JPRB)      :: u10mps		! 10m wind speed
+  REAL(KIND=JPRB)      :: tc		! surface tem. in Celsius
+  REAL(KIND=JPRB)      :: tc2		! tc square
+  REAL(KIND=JPRB)      :: tc3		! tc cubic
+  REAL(KIND=JPRB)      :: freqghz2		! square of frequency
+  REAL(KIND=JPRB)      :: wvnmcm1		! central wavenumber of channel
+  REAL(KIND=JPRB)      :: u10mps2		! square of 10m wind speed
+  REAL(KIND=JPRB)      :: sec		! secant angle (1/pcc)
+  REAL(KIND=JPRB)      :: sec2		! square of ...
+  REAL(KIND=JPRB)      :: usec		! u10mps*sec
   ! double Debye formula variables
-  REAL_B      :: tau1		! 1st relaxation frequency
-  REAL_B      :: tau2		! 2nd relaxation frequency
-  REAL_B      :: del1		! intermediate Debye variable
-  REAL_B      :: del2		! intermediate Debye variable
-  REAL_B      :: einf		! Debye parameter Epsilon infinity
-  REAL_B      :: fen		! intermediate Debye variable
-  REAL_B      :: fen2		! intermediate Debye variable
-  REAL_B      :: den1		! intermediate Debye variable
-  REAL_B      :: den2		! intermediate Debye variable
-  REAL_B      :: perm_real	! permittivity (real part)
-  REAL_B      :: perm_imag	! permittivity (imaginary part)
-  REAL_B      :: perm_real1	!    .... real part
-  REAL_B      :: perm_real2	!    .... real part
-  REAL_B      :: perm_imag1	!    .... imaginary part
-  REAL_B      :: perm_imag2	!    .... imaginary part
-  REAL_B      :: rverts		! flat specular reflectivity (vertical)
-  REAL_B      :: rhorzs		! flat specular reflectivity (horizontal)
-  REAL_B      :: rvertsr		!    .... real part
-  REAL_B      :: rvertsi		!    .... imaginary part
-  REAL_B      :: rhorzsr		!    .... real part
-  REAL_B      :: rhorzsi		!    .... imaginary part
+  REAL(KIND=JPRB)      :: tau1		! 1st relaxation frequency
+  REAL(KIND=JPRB)      :: tau2		! 2nd relaxation frequency
+  REAL(KIND=JPRB)      :: del1		! intermediate Debye variable
+  REAL(KIND=JPRB)      :: del2		! intermediate Debye variable
+  REAL(KIND=JPRB)      :: einf		! Debye parameter Epsilon infinity
+  REAL(KIND=JPRB)      :: fen		! intermediate Debye variable
+  REAL(KIND=JPRB)      :: fen2		! intermediate Debye variable
+  REAL(KIND=JPRB)      :: den1		! intermediate Debye variable
+  REAL(KIND=JPRB)      :: den2		! intermediate Debye variable
+  REAL(KIND=JPRB)      :: perm_real	! permittivity (real part)
+  REAL(KIND=JPRB)      :: perm_imag	! permittivity (imaginary part)
+  REAL(KIND=JPRB)      :: perm_real1	!    .... real part
+  REAL(KIND=JPRB)      :: perm_real2	!    .... real part
+  REAL(KIND=JPRB)      :: perm_imag1	!    .... imaginary part
+  REAL(KIND=JPRB)      :: perm_imag2	!    .... imaginary part
+  REAL(KIND=JPRB)      :: rverts		! flat specular reflectivity (vertical)
+  REAL(KIND=JPRB)      :: rhorzs		! flat specular reflectivity (horizontal)
+  REAL(KIND=JPRB)      :: rvertsr		!    .... real part
+  REAL(KIND=JPRB)      :: rvertsi		!    .... imaginary part
+  REAL(KIND=JPRB)      :: rhorzsr		!    .... real part
+  REAL(KIND=JPRB)      :: rhorzsi		!    .... imaginary part
   !
-  REAL_B      :: xcorr1		! correction small scale (Bragg scattering)
-  REAL_B      :: rv		! modifyed reflectivity
-  REAL_B      :: rh		! modifyed reflectivity
-  REAL_B      :: evertr		! effective rough ocean emissivity (vert.)
-  REAL_B      :: ehorzr		! effective rough ocean emissivity (horiz.)
-  REAL_B      :: evert		! polarised emissivity (vert.)
-  REAL_B      :: ehorz		! polarised emissivity (horiz.)
-  REAL_B      :: ffoam		! fractional foam coverage
-  REAL_B      :: opdpsfc		! surface to space optical depth
-  REAL_B      :: zroughv          ! ratio of cos of effective to zenith angles (vert) 
-  REAL_B      :: zroughh          ! ratio of cos of effective to zenith angles (horz) 
-  REAL_B      :: rvert		! reflectivity (vert.)
-  REAL_B      :: rhorz		! reflectivity (horiz.)
-  REAL_B      :: zreflmodv	! reflectivity decrease factor (horiz.)
-  REAL_B      :: zreflmodh	! reflectivity decrease factor (vert.)
-  REAL_B      :: variance		! wave slope variance
-  REAL_B      :: varm		! maximum wave slope variance
+  REAL(KIND=JPRB)      :: xcorr1		! correction small scale (Bragg scattering)
+  REAL(KIND=JPRB)      :: rv		! modifyed reflectivity
+  REAL(KIND=JPRB)      :: rh		! modifyed reflectivity
+  REAL(KIND=JPRB)      :: evertr		! effective rough ocean emissivity (vert.)
+  REAL(KIND=JPRB)      :: ehorzr		! effective rough ocean emissivity (horiz.)
+  REAL(KIND=JPRB)      :: evert		! polarised emissivity (vert.)
+  REAL(KIND=JPRB)      :: ehorz		! polarised emissivity (horiz.)
+  REAL(KIND=JPRB)      :: ffoam		! fractional foam coverage
+  REAL(KIND=JPRB)      :: opdpsfc		! surface to space optical depth
+  REAL(KIND=JPRB)      :: zroughv          ! ratio of cos of effective to zenith angles (vert) 
+  REAL(KIND=JPRB)      :: zroughh          ! ratio of cos of effective to zenith angles (horz) 
+  REAL(KIND=JPRB)      :: rvert		! reflectivity (vert.)
+  REAL(KIND=JPRB)      :: rhorz		! reflectivity (horiz.)
+  REAL(KIND=JPRB)      :: zreflmodv	! reflectivity decrease factor (horiz.)
+  REAL(KIND=JPRB)      :: zreflmodh	! reflectivity decrease factor (vert.)
+  REAL(KIND=JPRB)      :: variance		! wave slope variance
+  REAL(KIND=JPRB)      :: varm		! maximum wave slope variance
   ! additional land surface emissivity model parameters
-  REAL_B      :: perm_static      ! static land permittivity
-  REAL_B      :: perm_infinite    ! infinite frequency land permittivity
-  REAL_B      :: freqr            ! relaxation frequency land
-  REAL_B      :: small_rough      ! small scale roughness
-  REAL_B      :: large_rough      ! large scale roughness
-  REAL_B      :: qdepol           ! depolarisation
-  REAL_B      :: delta            ! intermediate roughness parameter
-  REAL_B      :: delta2           ! intermediate roughness parameter
+  REAL(KIND=JPRB)      :: perm_static      ! static land permittivity
+  REAL(KIND=JPRB)      :: perm_infinite    ! infinite frequency land permittivity
+  REAL(KIND=JPRB)      :: freqr            ! relaxation frequency land
+  REAL(KIND=JPRB)      :: small_rough      ! small scale roughness
+  REAL(KIND=JPRB)      :: large_rough      ! large scale roughness
+  REAL(KIND=JPRB)      :: qdepol           ! depolarisation
+  REAL(KIND=JPRB)      :: delta            ! intermediate roughness parameter
+  REAL(KIND=JPRB)      :: delta2           ! intermediate roughness parameter
 
   ! SsirEM scalars
-  REAL_B :: a0			! emissivity epsilon0 coefficient
-  REAL_B :: a1			! emissivity epsilon1 coefficient
-  REAL_B :: a2			! emissivity epsilon2 coefficient
-  REAL_B :: xzn1			! polynomial basis function
-  REAL_B :: xzn2			! polynomial basis function
-  REAL_B :: xza			! normalized satellite zenith angle
+  REAL(KIND=JPRB) :: a0			! emissivity epsilon0 coefficient
+  REAL(KIND=JPRB) :: a1			! emissivity epsilon1 coefficient
+  REAL(KIND=JPRB) :: a2			! emissivity epsilon2 coefficient
+  REAL(KIND=JPRB) :: xzn1			! polynomial basis function
+  REAL(KIND=JPRB) :: xzn2			! polynomial basis function
+  REAL(KIND=JPRB) :: xza			! normalized satellite zenith angle
 
-  REAL_B :: freqghz     ! Observation frequency in ghz
-  REAL_B :: pcc         ! Cosine of zenith angle
-  REAL_B :: pc2         ! Square cosine of zenith angle
-  REAL_B :: ps2         ! Square sine of zenith angle
+  REAL(KIND=JPRB) :: freqghz     ! Observation frequency in ghz
+  REAL(KIND=JPRB) :: pcc         ! Cosine of zenith angle
+  REAL(KIND=JPRB) :: pc2         ! Square cosine of zenith angle
+  REAL(KIND=JPRB) :: ps2         ! Square sine of zenith angle
  
   ! FASTEM complex variables
   COMPLEx :: xperm		! permittivity
@@ -208,21 +208,21 @@ SUBROUTINE EMISS &
   COMPLEx :: rhth		! ..
 
   ! Local arrays:
-  REAL_B, DIMENSION(knchpf) :: zc1	! large scale correction 
-  REAL_B, DIMENSION(knchpf) :: zc2	! intermediate arrays
-  REAL_B, DIMENSION(knchpf) :: zc3	!  .. 1 to 12 ........
-  REAL_B, DIMENSION(knchpf) :: zc4
-  REAL_B, DIMENSION(knchpf) :: zc5
-  REAL_B, DIMENSION(knchpf) :: zc6
-  REAL_B, DIMENSION(knchpf) :: zc7
-  REAL_B, DIMENSION(knchpf) :: zc8
-  REAL_B, DIMENSION(knchpf) :: zc9
-  REAL_B, DIMENSION(knchpf) :: zc10
-  REAL_B, DIMENSION(knchpf) :: zc11
-  REAL_B, DIMENSION(knchpf) :: zc12	!  ..........
-  REAL_B, DIMENSION(9)      :: zx         ! effective path coefficients
-  REAL_B, DIMENSION(knchpf) :: xcorr21	! large scale correction
-  REAL_B, DIMENSION(knchpf) :: xcorr22	! large scale correction
+  REAL(KIND=JPRB), DIMENSION(knchpf) :: zc1	! large scale correction 
+  REAL(KIND=JPRB), DIMENSION(knchpf) :: zc2	! intermediate arrays
+  REAL(KIND=JPRB), DIMENSION(knchpf) :: zc3	!  .. 1 to 12 ........
+  REAL(KIND=JPRB), DIMENSION(knchpf) :: zc4
+  REAL(KIND=JPRB), DIMENSION(knchpf) :: zc5
+  REAL(KIND=JPRB), DIMENSION(knchpf) :: zc6
+  REAL(KIND=JPRB), DIMENSION(knchpf) :: zc7
+  REAL(KIND=JPRB), DIMENSION(knchpf) :: zc8
+  REAL(KIND=JPRB), DIMENSION(knchpf) :: zc9
+  REAL(KIND=JPRB), DIMENSION(knchpf) :: zc10
+  REAL(KIND=JPRB), DIMENSION(knchpf) :: zc11
+  REAL(KIND=JPRB), DIMENSION(knchpf) :: zc12	!  ..........
+  REAL(KIND=JPRB), DIMENSION(9)      :: zx         ! effective path coefficients
+  REAL(KIND=JPRB), DIMENSION(knchpf) :: xcorr21	! large scale correction
+  REAL(KIND=JPRB), DIMENSION(knchpf) :: xcorr22	! large scale correction
 
   !- End of header ------------------------------------------------------
   !

@@ -31,7 +31,7 @@ SUBROUTINE SULEVLAY
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE COMRUN   , ONLY : LFEEDBAC
 USE YOMLVLY  , ONLY : LOBTHLAY ,LOBPWLAY ,NMXSTLV  ,NOTHLAY  ,&
@@ -42,7 +42,7 @@ USE YOMIOD   , ONLY : NOUT
 IMPLICIT NONE
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: JLN
+INTEGER(KIND=JPIM) :: JLN
 
 
 !*

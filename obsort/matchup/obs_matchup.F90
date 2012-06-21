@@ -5,7 +5,7 @@ SUBROUTINE obs_matchup(&
      &obs_Ecma, dim1_obs_Ecma, Ecmanobs)
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMSTDIN , ONLY : DUPLICATE_CHECK,PRINT_NFIRST_OBS,UPDATE_COUNT
 USE YOMKEYS  , ONLY : JP_KEY_PTR,JP_KEY_LEN,JP_KEY_SEQNO,&
@@ -17,11 +17,11 @@ USE ecsort   , ONLY : keysort
 IMPLICIT NONE
 
 
-INTEGER_M, intent(in)    :: log_io, cmanobs
-INTEGER_M, intent(in)    :: dim1_obs, k_obs, max_number_of_obs
-INTEGER_M, intent(inout) :: obs(dim1_obs,max_number_of_obs)
-INTEGER_M, intent(in)    ::          dim1_obs_Ecma, Ecmanobs
-INTEGER_M, intent(inout) :: obs_Ecma(dim1_obs_Ecma, Ecmanobs)
+INTEGER(KIND=JPIM), intent(in)    :: log_io, cmanobs
+INTEGER(KIND=JPIM), intent(in)    :: dim1_obs, k_obs, max_number_of_obs
+INTEGER(KIND=JPIM), intent(inout) :: obs(dim1_obs,max_number_of_obs)
+INTEGER(KIND=JPIM), intent(in)    ::          dim1_obs_Ecma, Ecmanobs
+INTEGER(KIND=JPIM), intent(inout) :: obs_Ecma(dim1_obs_Ecma, Ecmanobs)
 
 
 
@@ -36,9 +36,9 @@ INTERFACE KEYSEARCH
 #include "int_keysearch.h"
 END INTERFACE
 
-INTEGER_M :: error_code
-INTEGER_M :: k, kk, location, obs_seqno, number_of_obs, key
-INTEGER_M :: k_obs_local
+INTEGER(KIND=JPIM) :: error_code
+INTEGER(KIND=JPIM) :: k, kk, location, obs_seqno, number_of_obs, key
+INTEGER(KIND=JPIM) :: k_obs_local
 !      integer global_update_count(1)
 logical CCMA_duplicates, ECMA_duplicates
 character(len=11) title(dim1_obs)

@@ -206,7 +206,17 @@ set -v
 # interpolate sst-data
 #=============================================
 set +v
-    intsst -s $DATA/sstgrib -z $DATA/zlsmgrib -g ICMGG${EXPVER}INIT -o ICMCL${EXPVER}INIT
+
+    if [[ $INICI = true ]] ; then
+      iceflag="-i use"
+    else
+      iceflag="-i create"
+    fi
+
+    intsst -s $DATA/sstgrib -z $DATA/zlsmgrib \
+           -g $DATA/ICMGG${EXPVER}INIT \
+           -a $XDATA/$IFS_CYCLE/climate/${RESOL}${GTYPE}/month_alb \
+           -o ICMCL${EXPVER}INIT  $iceflag
   fi
 fi
 

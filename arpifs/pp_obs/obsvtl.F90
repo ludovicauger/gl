@@ -24,24 +24,28 @@ SUBROUTINE OBSVTL
 !     ERIK ANDERSSON:  97-10-02 Time correlated SYNOP obs errors
 !     F. Veerse 97-12-04 : No call to SUOBAREA at low-resolution
 !                          for DMN 4D-Var
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIMO  , ONLY : NACTIM   ,NOBTOT
-USE YOMLUN   , ONLY : NULOUT   ,NULUSR2  ,NULERR
-USE YOMCT0   , ONLY : NCONF    ,NSTOP
-USE YOMCT0B  , ONLY : LECMWF
+USE YOMLUN   , ONLY : NULOUT   
+USE YOMCT0   , ONLY : NCONF    
 USE YOMCOSJO , ONLY : LTC
-USE YOMECTAB , ONLY : NOOPOT   ,NTSLTOB  ,NTSLTOBOFF,NTSLOTNO
+USE YOMECTAB , ONLY :      NTSLOTNO
 USE YOMOBSET , ONLY : NSETOT
 USE YOMVAR   , ONLY : NSIM4D   ,NDIAG    ,NSIM4DL
 
 IMPLICIT NONE
 
-EXTERNAL TASKOBTL
-INTEGER_M :: JOBTY,IOBTOT,IOFFTOT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "comtc.intfb.h"
+#include "ecset.intfb.h"
+#include "prtgom.intfb.h"
+#include "taskobtl.intfb.h"
 
 !*    ------------------------------------------------------------------
 
@@ -49,6 +53,7 @@ INTEGER_M :: JOBTY,IOBTOT,IOFFTOT
 !*        FOR EACH SEPARATE TASK AND SOME ADDITONAL POINTERS
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('OBSVTL',0,ZHOOK_HANDLE)
 CALL GSTATS(41,0)
 
 !*    ------------------------------------------------------------------
@@ -96,20 +101,12 @@ ENDIF
 !        ---------------------------------------------------------
 
 IF(NCONF/100 == 1.AND. NDIAG /= 0.AND.&
- &(NSIM4D == 1.OR. NSIM4D == NSIM4DL) ) THEN
+   & (NSIM4D == 1.OR. NSIM4D == NSIM4DL) ) THEN  
   WRITE(NULOUT,*)' - OBSVTL CALLING PRTGOM,NSIM4D=',NSIM4D
   CALL PRTGOM(1,NSETOT)
 ENDIF
 
 !     ------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('OBSVTL',1,ZHOOK_HANDLE)
 END SUBROUTINE OBSVTL
-
-
-
-
-
-
-
-
 

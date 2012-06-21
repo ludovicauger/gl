@@ -1,12 +1,10 @@
 SUBROUTINE SUMODE3L(KVIMOD)
 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-#include "tsmbkind.h"
-
-USE YOMCT0   , ONLY : NCONF    ,LGUESS
 USE YOMDIM   , ONLY : NXMAX
 USE YOMNMIB  , ONLY : LTYPGR
-
 
 #ifdef DOC
 
@@ -54,33 +52,27 @@ USE YOMNMIB  , ONLY : LTYPGR
 !     --------------
 !        ORIGINAL : 97-05-05 (Split off from SUMODE3) 
 !        M.Hamrud : 00-06-15 Remove lmessp (lots of dead code left in routine)
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ---------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVIMOD 
+INTEGER(KIND=JPIM) :: ICFREQ, ICVECT,&
+ & INGE, INGW, INRO, IORDR, ITEST, &
+ & J, JK, JM  
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KVIMOD
-
-
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ICFREQ, ICVECT, IEMAX, IIROS, ILMAX, ILONG,&
-             &INGE, INGW, INRO, IORDR, IRMAX, ITEST, IWMAX, &
-             &J, JJ, JK, JM
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZFRMAX
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       2.    INITIALIZATION.
 !              ---------------
 
+IF (LHOOK) CALL DR_HOOK('SUMODE3L',0,ZHOOK_HANDLE)
 ICVECT=0
 ICFREQ=0
-
 
 ITEST=0
 DO JK=1,KVIMOD
@@ -117,8 +109,7 @@ DO JK=1,KVIMOD
   
 ENDDO
 
-
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUMODE3L',1,ZHOOK_HANDLE)
 END SUBROUTINE SUMODE3L

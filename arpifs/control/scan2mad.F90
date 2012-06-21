@@ -73,36 +73,30 @@ SUBROUTINE SCAN2MAD(CDCONF)
 !        Modified 02-09-30 P. Smolikova : Interface to SC2CGAP for d4 in NH
 !        Modified 03-06-02 C. Soci : nullify GPP when reallocated
 !        C. Fischer : 03-06-03 use igpcomp/ngptot_cap in call to cobs for LAM/Jo
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !    -------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,&
-           &NPROMA   ,&
-           &NGPBLKS  ,&
-           &NUNDEFLD ,NDGLG    ,NDGSAG   ,NDGENG   ,NDGSAL   ,NDGENL
-USE YOMCT0   , ONLY : NCONF    ,LOBS     ,LRUBC    ,LSLAG    ,NSTOP    ,&
-           &LNHDYN   ,LELAM
+ & NPROMA   ,&
+ & NGPBLKS  ,NDGLG    ,NDGSAG   ,NDGENG   ,NDGSAL   ,NDGENL  
+USE YOMCT0   , ONLY :     LOBS     ,LSLAG    ,LELAM
 USE YOMCT3   , ONLY : NSTEP
-USE YOMSC2   , ONLY : NSLWIDE  ,NFLDSLB2 ,NFLDOBB1 ,NFLDSLB1
-USE YOMGEM   , ONLY : RCOLON   ,RSILON   ,RATATH   ,RATATX   ,&
-           &NLOENG   ,NSTAGP   ,NGPTOT   ,RINDX    ,RINDY    ,&
-           &NGPTOT_CAP,NLOENG
+USE YOMSC2   , ONLY : NSLWIDE  ,NFLDOBB1 
+USE YOMGEM   , ONLY :    NGPTOT   ,&
+ & NGPTOT_CAP,NLOENG  
 USE YOMGC    , ONLY : GELAM    ,GELAT    ,GM 
-USE YOMDYN   , ONLY : NSITER    ,NCURRENT_ITER
-USE YOMMP    , ONLY : NASLB1   ,NSLSTA   ,NSLONL   ,NSLOFF   ,&   
-            &NSLPROCS,NSLMPBUFSZ,NSLRPT   ,NSLSPT   ,NSLSENDPOS,&
-            &NSLRECVPOS,NSENDPTR,NRECVPTR ,NSLCOMM  ,NSLCORE ,&
-            &MYFRSTACTLAT,MYLSTACTLAT     ,NFRSTLOFF
-USE YOMLUN   , ONLY : NULOUT
+USE YOMMP    , ONLY : NASLB1   ,NSLSTA   ,NSLONL   ,NSLOFF   ,&
+ & MYFRSTACTLAT,MYLSTACTLAT     ,NFRSTLOFF  
 USE YOMTRSL  , ONLY : NTRSLTYPE
 USE YOMTNEWT , ONLY : LIDMODEL
-USE YOMMASK  , ONLY : MASK_SL1,MASK_SL2, NFIXSFLD, LSLONDEM
+USE YOMMASK  , ONLY : MASK_SL1, LSLONDEM
 USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_GRID
 USE YEMVARGP , ONLY : GVARGP
-USE YOEPHLI , ONLY : LPHYLIN
 USE YOMGMV , ONLY : GMV,GMVS,GMV5,GMV5S,GMVT1,GMVT1S,GMV_DEPART,GMVS_DEPART,&
- & YT0,YT1,YT5
+ & YT0,YT1,YT5  
 USE YOMGFL     , ONLY : GFL,GFL5,GFLT1,GFL_DEPART
 USE YOM_YGFL , ONLY : YGFL,YQ,YO3
 
@@ -111,24 +105,29 @@ USE YOM_YGFL , ONLY : YGFL,YQ,YO3
 IMPLICIT NONE
 
 ! * DUMMY:
-CHARACTER*9 CDCONF
-
+CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF 
 !    -------------------------------------------------------------------
 
-! * LOCAL REAL ARRAYS:
-REAL_B, ALLOCATABLE :: ZOBBUF1AUX(:,:,:), ZOBBUF1(:,:)
-REAL_B :: ZPARITY(NFLDOBB1)
-REAL_B :: ZDUMARR(1)
+REAL(KIND=JPRB), ALLOCATABLE ::  ZOBBUF1(:,:)
+REAL(KIND=JPRB) :: ZPARITY(NFLDOBB1)
+REAL(KIND=JPRB) :: ZDUMARR(1)
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: IBL, ICEND, IDUM, IOBB1,&
-             &IVORT1,IDIVT1,ICSTA, &
-             &INUL,IOFF,IPTX,ILFB,JKGLO,IGPCOMP,ICENDE
-INTEGER_M :: IDUMARR(2)
-INTEGER_M :: JFLD
+INTEGER(KIND=JPIM) :: IBL, ICEND,ICSTA,IOFF,JKGLO,IGPCOMP,ICENDE
+INTEGER(KIND=JPIM) :: IDUMARR(2)
+INTEGER(KIND=JPIM) :: JFLD
 
-! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLALT0
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "cobsad.intfb.h"
+#include "cobslagad.intfb.h"
+#include "gp_model_ad.intfb.h"
+#include "jbvcoord_interpolate_ad.intfb.h"
+#include "jgnrad.intfb.h"
+#include "jgnriad.intfb.h"
+#include "lcnorggad.intfb.h"
+#include "slextpolad.intfb.h"
 
 !    -------------------------------------------------------------------
 !*       1.    INITIAL SETUP, MAIN LOOP CONTROL.
@@ -136,6 +135,7 @@ LOGICAL :: LLALT0
 
 !*       1.1.1 INITIAL SETUP
 
+IF (LHOOK) CALL DR_HOOK('SCAN2MAD',0,ZHOOK_HANDLE)
 LLALT0=.FALSE.
 
 ! Total number of grid points - ndglg*ndlon in global / ndguxg*ndlon in LAM
@@ -154,7 +154,7 @@ IF(.NOT.(LSLAG.AND.NTRSLTYPE <= 1)) THEN
 !       (If LSLAG.AND.NTRSLTYPE.LE.1 then this has
 !       already been done)
   IF(CDCONF(4:4) /= '0'.OR. CDCONF(6:6) == 'G' &
-     &.OR. CDCONF(6:6) == 'W' .OR. CDCONF(6:6) == 'X' ) THEN
+     & .OR. CDCONF(6:6) == 'W' .OR. CDCONF(6:6) == 'X' ) THEN  
 
     IF( LTRAJGP )THEN
 
@@ -180,7 +180,6 @@ IF(CDCONF(6:6) /= '0')THEN
 
 !*       6.0   COMPUTE ADRESSES
 
-
 !*       6.1   COMPARISON WITH OBSERVATIONS.
 
   IF(CDCONF(6:6) == 'V' .OR. CDCONF(6:6) == 'F') THEN
@@ -192,7 +191,7 @@ IF(CDCONF(6:6) /= '0')THEN
       CALL GSTATS(1042,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JFLD)
       DO JFLD=1,NFLDOBB1
-        ZOBBUF1(:,JFLD) = _ZERO_
+        ZOBBUF1(:,JFLD) = 0.0_JPRB
       ENDDO
 !$OMP END PARALLEL DO
       CALL GSTATS(1042,1)
@@ -206,10 +205,10 @@ IF(CDCONF(6:6) /= '0')THEN
         IF(.NOT.ALLOCATED(MASK_SL1)) ALLOCATE(MASK_SL1(NASLB1+4))
       ENDIF
       CALL SLEXTPOLAD(NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,&
-       &NDGLG,NDGSAG,NDGENG,NDGSAL,NDGENL,NLOENG,&
-       &NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
-       &IDUMARR,MASK_SL1,IDUMARR,&
-       &NFLDOBB1,ZOBBUF1,ZPARITY)
+       & NDGLG,NDGSAG,NDGENG,NDGSAL,NDGENL,NLOENG,&
+       & NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
+       & IDUMARR,MASK_SL1,IDUMARR,&
+       & NFLDOBB1,ZOBBUF1,ZPARITY)  
 ! COMMUNICATION NOT NEEDED 
 
       CALL GSTATS(35,0)
@@ -223,13 +222,13 @@ IF(CDCONF(6:6) /= '0')THEN
         ICENDE=MIN(NPROMA,NGPTOT-JKGLO+1)
         IBL=(JKGLO-1)/NPROMA+1
         IOFF=JKGLO
-        GMV(:,:,1:YT0%NDIM,IBL) = _ZERO_
-        GMVS(:,1:YT0%NDIMS,IBL) = _ZERO_
-        GFL(:,:,1:YGFL%NDIM0,IBL) = _ZERO_
-        CALL COBSAD(1,ICEND,JKGLO,ICENDE&
-         &,GM(IOFF)&
-         &,GMV(1,1,1,IBL),GMVS(1,1,IBL),GFL(1,1,1,IBL)&
-         &,ZOBBUF1,'COBSAD')
+        GMV(:,:,1:YT0%NDIM,IBL) = 0.0_JPRB
+        GMVS(:,1:YT0%NDIMS,IBL) = 0.0_JPRB
+        GFL(:,:,1:YGFL%NDIM0,IBL) = 0.0_JPRB
+        CALL COBSAD(1,ICEND,JKGLO,ICENDE,&
+         & GM(IOFF),&
+         & GMV(1,1,1,IBL),GMVS(1,1,IBL),GFL(1,1,1,IBL),&
+         & ZOBBUF1,'COBSAD')  
       ENDDO
 !$OMP END PARALLEL DO
       CALL GSTATS(1043,1)
@@ -238,89 +237,87 @@ IF(CDCONF(6:6) /= '0')THEN
             
       IF (LIDMODEL) THEN
         GMV_DEPART(:,:,1:YT0%NDIM,:) =GMV_DEPART(:,:,1:YT0%NDIM,:)+ &
-         & GMV(:,:,1:YT0%NDIM,:)
+         & GMV(:,:,1:YT0%NDIM,:)  
         GMVS_DEPART(:,1:YT0%NDIMS,:) = GMVS_DEPART(:,1:YT0%NDIMS,:)+ &
-         & GMVS(:,1:YT0%NDIMS,:)
+         & GMVS(:,1:YT0%NDIMS,:)  
         GFL_DEPART(:,:,1:YGFL%NDIM0,:) = GFL_DEPART(:,:,1:YGFL%NDIM0,:)+ &
-         & GFL(:,:,1:YGFL%NDIM0,:)
+         & GFL(:,:,1:YGFL%NDIM0,:)  
       ENDIF
     ENDIF
 
-
 !*       6.2   GRID PONT CALCULATIONS FOR JG
 
-
   ELSEIF (CDCONF(6:6) == 'G' .OR.&
-   &CDCONF(6:6) == 'M' .OR. CDCONF(6:6) == 'N' .OR.&
-   &CDCONF(6:6) == 'W' .OR. CDCONF(6:6) == 'X') THEN
+     & CDCONF(6:6) == 'M' .OR. CDCONF(6:6) == 'N' .OR.&
+     & CDCONF(6:6) == 'W' .OR. CDCONF(6:6) == 'X') THEN  
     CALL GSTATS(35,0)
 
     CALL GSTATS(1044,0)
 !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JKGLO,ICEND,IBL,IOFF)
-     DO JKGLO=1,NGPTOT,NPROMA
+    DO JKGLO=1,NGPTOT,NPROMA
       ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
       IBL=(JKGLO-1)/NPROMA+1
       IOFF=JKGLO
-      GMV(:,:,1:YT0%NDIM,IBL)=_ZERO_
-      GMVS(:,1:YT0%NDIMS,IBL)=_ZERO_
-      GFL(:,:,1:YGFL%NDIM0,IBL)=_ZERO_
+      GMV(:,:,1:YT0%NDIM,IBL)=0.0_JPRB
+      GMVS(:,1:YT0%NDIMS,IBL)=0.0_JPRB
+      GFL(:,:,1:YGFL%NDIM0,IBL)=0.0_JPRB
       IF (CDCONF(6:6) == 'G' .OR. CDCONF(6:6) == 'W') THEN
         IF (LELAM) THEN
-          CALL EJGNRGGAD(.TRUE.,ICEND,GVARGP(IOFF) &
-           &,GMV(1,1,YT0%MVOR,IBL),GMV(1,1,YT0%MDIV,IBL)&
-           &,GMV(1,1,YT0%MT,IBL),GFL(1,1,YQ%MP,IBL)&
-           &,GMVS(1,YT0%MSP,IBL)&
-           &,GMVT1(1,1,YT1%MVOR,IBL),GMVT1(1,1,YT1%MDIV,IBL)&
-           &,GMVT1(1,1,YT1%MT,IBL),GFLT1(1,1,YQ%MP1,IBL)&
-           &,GMVT1S(1,YT1%MSP,IBL))
+          CALL EJGNRGGAD(.TRUE.,ICEND,GVARGP(IOFF),&
+           & GMV(1,1,YT0%MVOR,IBL),GMV(1,1,YT0%MDIV,IBL),&
+           & GMV(1,1,YT0%MT,IBL),GFL(1,1,YQ%MP,IBL),&
+           & GMVS(1,YT0%MSP,IBL),&
+           & GMVT1(1,1,YT1%MVOR,IBL),GMVT1(1,1,YT1%MDIV,IBL),&
+           & GMVT1(1,1,YT1%MT,IBL),GFLT1(1,1,YQ%MP1,IBL),&
+           & GMVT1S(1,YT1%MSP,IBL))  
         ELSE
-          CALL JGNRAD (CDCONF(6:6),ICEND,JKGLO &
-           &,GMV(1,1,YT0%MU,IBL),GMV(1,1,YT0%MV,IBL)&
-           &,GMV(1,1,YT0%MVOR,IBL),GMV(1,1,YT0%MDIV,IBL)&
-           &,GMV(1,1,YT0%MT,IBL),GFL(1,1,1,IBL)&
-           &,GMVS(1,YT0%MSP,IBL)&
-           &,GMV5(1,1,YT5%MU,IBL),GMV5(1,1,YT5%MV,IBL)&
-           &,GMV5(1,1,YT5%MVOR,IBL),GMV5(1,1,YT5%MDIV,IBL)&
-           &,GMV5(1,1,YT5%MT,IBL),GFL5(1,1,1,IBL)&
-           &,GMV5S(1,YT5%MSP,IBL)&
-           &,GMVT1(1,1,YT1%MVOR,IBL),GMVT1(1,1,YT1%MDIV,IBL)&
-           &,GMVT1(1,1,YT1%MT,IBL),GFLT1(1,1,1,IBL)&
-           &,GMVT1S(1,YT1%MSP,IBL))
+          CALL JGNRAD (CDCONF(6:6),ICEND,JKGLO,&
+           & GMV(1,1,YT0%MU,IBL),GMV(1,1,YT0%MV,IBL),&
+           & GMV(1,1,YT0%MVOR,IBL),GMV(1,1,YT0%MDIV,IBL),&
+           & GMV(1,1,YT0%MT,IBL),GFL(1,1,1,IBL),&
+           & GMVS(1,YT0%MSP,IBL),&
+           & GMV5(1,1,YT5%MU,IBL),GMV5(1,1,YT5%MV,IBL),&
+           & GMV5(1,1,YT5%MVOR,IBL),GMV5(1,1,YT5%MDIV,IBL),&
+           & GMV5(1,1,YT5%MT,IBL),GFL5(1,1,1,IBL),&
+           & GMV5S(1,YT5%MSP,IBL),&
+           & GMVT1(1,1,YT1%MVOR,IBL),GMVT1(1,1,YT1%MDIV,IBL),&
+           & GMVT1(1,1,YT1%MT,IBL),GFLT1(1,1,1,IBL),&
+           & GMVT1S(1,YT1%MSP,IBL))  
         ENDIF
       ELSEIF (CDCONF(6:6) == 'X') THEN
         IF (LELAM) THEN
-          CALL EJGNRGGIAD(.TRUE.,ICEND,GVARGP(IOFF) &
-           &,GMV(1,1,YT0%MVOR,IBL),GMV(1,1,YT0%MDIV,IBL)&
-           &,GMV(1,1,YT0%MT,IBL),GFL(1,1,YQ%MP,IBL)&
-           &,GMVS(1,YT0%MSP,IBL)&
-           &,GMVT1(1,1,YT1%MVOR,IBL),GMVT1(1,1,YT1%MDIV,IBL)&
-           &,GMVT1(1,1,YT1%MT,IBL),GFLT1(1,1,YQ%MP1,IBL)&
-           &,GMVT1S(1,YT1%MSP,IBL))
+          CALL EJGNRGGIAD(.TRUE.,ICEND,GVARGP(IOFF),&
+           & GMV(1,1,YT0%MVOR,IBL),GMV(1,1,YT0%MDIV,IBL),&
+           & GMV(1,1,YT0%MT,IBL),GFL(1,1,YQ%MP,IBL),&
+           & GMVS(1,YT0%MSP,IBL),&
+           & GMVT1(1,1,YT1%MVOR,IBL),GMVT1(1,1,YT1%MDIV,IBL),&
+           & GMVT1(1,1,YT1%MT,IBL),GFLT1(1,1,YQ%MP1,IBL),&
+           & GMVT1S(1,YT1%MSP,IBL))  
         ELSE
-          CALL JGNRIAD (ICEND,JKGLO &
-           &,GMV(1,1,YT0%MU,IBL),GMV(1,1,YT0%MV,IBL)&
-           &,GMV(1,1,YT0%MVOR,IBL),GMV(1,1,YT0%MDIV,IBL)&
-           &,GMV(1,1,YT0%MT,IBL),GFL(1,1,1,IBL)&
-           &,GMVS(1,YT0%MSP,IBL)&
-           &,GMV5(1,1,YT5%MU,IBL),GMV5(1,1,YT5%MV,IBL)&
-           &,GMV5(1,1,YT5%MVOR,IBL),GMV5(1,1,YT5%MDIV,IBL)&
-           &,GMV5(1,1,YT5%MT,IBL),GFL5(1,1,1,IBL)&
-           &,GMV5S(1,YT5%MSP,IBL)&
-           &,GMVT1(1,1,YT1%MVOR,IBL),GMVT1(1,1,YT1%MDIV,IBL)&
-           &,GMVT1(1,1,YT1%MT,IBL),GFLT1(1,1,1,IBL)&
-           &,GMVT1S(1,YT1%MSP,IBL))
+          CALL JGNRIAD (ICEND,JKGLO,&
+           & GMV(1,1,YT0%MU,IBL),GMV(1,1,YT0%MV,IBL),&
+           & GMV(1,1,YT0%MVOR,IBL),GMV(1,1,YT0%MDIV,IBL),&
+           & GMV(1,1,YT0%MT,IBL),GFL(1,1,1,IBL),&
+           & GMVS(1,YT0%MSP,IBL),&
+           & GMV5(1,1,YT5%MU,IBL),GMV5(1,1,YT5%MV,IBL),&
+           & GMV5(1,1,YT5%MVOR,IBL),GMV5(1,1,YT5%MDIV,IBL),&
+           & GMV5(1,1,YT5%MT,IBL),GFL5(1,1,1,IBL),&
+           & GMV5S(1,YT5%MSP,IBL),&
+           & GMVT1(1,1,YT1%MVOR,IBL),GMVT1(1,1,YT1%MDIV,IBL),&
+           & GMVT1(1,1,YT1%MT,IBL),GFLT1(1,1,1,IBL),&
+           & GMVT1S(1,YT1%MSP,IBL))  
         ENDIF
       ELSEIF (CDCONF(6:6) == 'M' .OR. CDCONF(6:6) == 'N') THEN
         CALL JBVCOORD_INTERPOLATE_AD &
-         &(CDCONF(6:6),ICEND,JKGLO &
-         &,GMV(1,1,YT0%MU,IBL),GMV(1,1,YT0%MV,IBL) &
-         &,GMV(1,1,YT0%MT,IBL),GFL(1,1,YQ%MP,IBL)&
-         &,GFL(1,1,YO3%MP,IBL),ZDUMARR&
-         &,GMVS(1,YT0%MSP,IBL)&
-         &,GMVT1(1,1,YT1%MU,IBL),GMVT1(1,1,YT1%MV,IBL)&
-         &,GMVT1(1,1,YT1%MT,IBL),GFLT1(1,1,YQ%MP1,IBL)&
-         &,GFLT1(1,1,YO3%MP1,IBL),ZDUMARR&
-         &,GMVT1S(1,YT1%MSP,IBL))
+         & (CDCONF(6:6),ICEND,JKGLO,&
+         & GMV(1,1,YT0%MU,IBL),GMV(1,1,YT0%MV,IBL),&
+         & GMV(1,1,YT0%MT,IBL),GFL(1,1,YQ%MP,IBL),&
+         & GFL(1,1,YO3%MP,IBL),ZDUMARR,&
+         & GMVS(1,YT0%MSP,IBL),&
+         & GMVT1(1,1,YT1%MU,IBL),GMVT1(1,1,YT1%MV,IBL),&
+         & GMVT1(1,1,YT1%MT,IBL),GFLT1(1,1,YQ%MP1,IBL),&
+         & GFLT1(1,1,YO3%MP1,IBL),ZDUMARR,&
+         & GMVT1S(1,YT1%MSP,IBL))  
       ENDIF
     ENDDO
 !$OMP END PARALLEL DO
@@ -344,15 +341,15 @@ IF(CDCONF(5:5) == 'L')THEN
     ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
     IBL=(JKGLO-1)/NPROMA+1
     IOFF=JKGLO
-    GMV(:,:,1:YT0%NDIM,IBL)=_ZERO_
-    GMVS(:,1:YT0%NDIMS,IBL)=_ZERO_
-    GFL(:,:,1:YGFL%NDIM0,IBL)=_ZERO_
-    CALL LCNORGGAD (ICSTA,ICEND &
-     &,GELAM(IOFF),GELAT(IOFF),GM(IOFF)&
-     &,GMV(1,1,YT0%MU,IBL) ,GMV(1,1,YT0%MV,IBL) ,GMV(1,1,YT0%MT,IBL)&
-     &,GFL(1,1,YQ%MP,IBL) ,GMVS(1,YT0%MSP,IBL)&
-     &,GMVT1(1,1,YT1%MU,IBL) ,GMVT1(1,1,YT1%MV,IBL) ,GMVT1(1,1,YT1%MT,IBL)&
-     &,GFLT1(1,1,YQ%MP1,IBL) ,GMVT1S(1,YT1%MSP,IBL))
+    GMV(:,:,1:YT0%NDIM,IBL)=0.0_JPRB
+    GMVS(:,1:YT0%NDIMS,IBL)=0.0_JPRB
+    GFL(:,:,1:YGFL%NDIM0,IBL)=0.0_JPRB
+    CALL LCNORGGAD (ICSTA,ICEND,&
+     & GELAM(IOFF),GELAT(IOFF),GM(IOFF),&
+     & GMV(1,1,YT0%MU,IBL) ,GMV(1,1,YT0%MV,IBL) ,GMV(1,1,YT0%MT,IBL),&
+     & GFL(1,1,YQ%MP,IBL) ,GMVS(1,YT0%MSP,IBL),&
+     & GMVT1(1,1,YT1%MU,IBL) ,GMVT1(1,1,YT1%MV,IBL) ,GMVT1(1,1,YT1%MT,IBL),&
+     & GFLT1(1,1,YQ%MP1,IBL) ,GMVT1S(1,YT1%MSP,IBL))  
   ENDDO
 !$OMP END PARALLEL DO
   CALL GSTATS(1045,1) 
@@ -380,7 +377,6 @@ ENDIF
 !*       8.    DEALLOCATIONS
 !              -------------
 
-
 !    -------------------------------------------------------------------
-RETURN
+IF (LHOOK) CALL DR_HOOK('SCAN2MAD',1,ZHOOK_HANDLE)
 END SUBROUTINE SCAN2MAD

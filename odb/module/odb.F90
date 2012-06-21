@@ -1,6 +1,6 @@
 MODULE odb
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE odbshared ! The shared (mainly internal) stuff
 USE odbmp ! The message passing module
@@ -83,17 +83,17 @@ SUBROUTINE ODB_getindices(handle, view, table, &
       nrows, ncols, nstart_pos, &
       poolno, indices)
 implicit none
-INTEGER_M, intent(in) :: handle
+INTEGER(KIND=JPIM), intent(in) :: handle
 character(len=*), intent(in) :: view, table
-INTEGER_M, intent(out) :: nrows, ncols
-INTEGER_M, intent(in) :: nstart_pos
-INTEGER_M, intent(in) :: poolno
-INTEGER_M, intent(out), OPTIONAL :: indices(:,:)
-INTEGER_M :: idxlen, ipoolno
+INTEGER(KIND=JPIM), intent(out) :: nrows, ncols
+INTEGER(KIND=JPIM), intent(in) :: nstart_pos
+INTEGER(KIND=JPIM), intent(in) :: poolno
+INTEGER(KIND=JPIM), intent(out), OPTIONAL :: indices(:,:)
+INTEGER(KIND=JPIM) :: idxlen, ipoolno
 character(len=maxvarlen), allocatable :: tablez(:)
 logical :: is_table, all_tables
-INTEGER_M :: ntables, rc, jt
-INTEGER_M :: info(8)
+INTEGER(KIND=JPIM) :: ntables, rc, jt
+INTEGER(KIND=JPIM) :: info(8)
 character(len=256) clinfo
 
 nrows = 0
@@ -201,16 +201,16 @@ SUBROUTINE ODB_putindices(handle, view, table, &
       nrows, ncols, nstart_pos, &
       poolno, indices)
 implicit none
-INTEGER_M, intent(in) :: handle
+INTEGER(KIND=JPIM), intent(in) :: handle
 character(len=*), intent(in) :: view, table
-INTEGER_M, intent(in) :: nrows, ncols, nstart_pos
-INTEGER_M, intent(in) :: poolno
-INTEGER_M, intent(in) :: indices(:,:)
-INTEGER_M :: idxlen, ipoolno
+INTEGER(KIND=JPIM), intent(in) :: nrows, ncols, nstart_pos
+INTEGER(KIND=JPIM), intent(in) :: poolno
+INTEGER(KIND=JPIM), intent(in) :: indices(:,:)
+INTEGER(KIND=JPIM) :: idxlen, ipoolno
 character(len=maxvarlen), allocatable :: tablez(:)
 logical :: is_table, all_tables
-INTEGER_M :: ntables, rc, jt
-INTEGER_M :: info(8)
+INTEGER(KIND=JPIM) :: ntables, rc, jt
+INTEGER(KIND=JPIM) :: info(8)
 character(len=256) clinfo
 
 if (check(handle,'ODB_putindices')) then
@@ -306,10 +306,10 @@ END SUBROUTINE ODB_putindices
 
 FUNCTION ODB_init(myproc, nproc, pid, ntid, tid) RESULT(rc)
 implicit none
-INTEGER_M, intent(out), optional :: myproc, nproc, pid
-INTEGER_M, intent(out), optional :: ntid, tid
-INTEGER_M, external :: get_max_threads, get_thread_id
-INTEGER_M :: rc
+INTEGER(KIND=JPIM), intent(out), optional :: myproc, nproc, pid
+INTEGER(KIND=JPIM), intent(out), optional :: ntid, tid
+INTEGER(KIND=JPIM), external :: get_max_threads, get_thread_id
+INTEGER(KIND=JPIM) :: rc
 rc = 0
 if (.not. db_initialized) CALL init_db()
 if (present(myproc)) myproc = ODBMP_myproc
@@ -323,7 +323,7 @@ END FUNCTION ODB_init
 
 FUNCTION ODB_end() RESULT(rc)
 implicit none
-INTEGER_M :: rc
+INTEGER(KIND=JPIM) :: rc
 rc = ODBMP_end()
 END FUNCTION ODB_end
 
@@ -332,13 +332,13 @@ END FUNCTION ODB_end
 
 FUNCTION ODB_close(handle, save) RESULT(rc)
 implicit none
-INTEGER_M, intent(in)           :: handle
+INTEGER(KIND=JPIM), intent(in)           :: handle
 logical, intent(in), optional :: save
-INTEGER_M :: rc
-INTEGER_M :: j, k, npoolidx
-INTEGER_M :: iounit, ntables, glbNpools, locNpools
+INTEGER(KIND=JPIM) :: rc
+INTEGER(KIND=JPIM) :: j, k, npoolidx
+INTEGER(KIND=JPIM) :: iounit, ntables, glbNpools, locNpools
 character(len=maxvarlen), allocatable :: ctable(:)
-INTEGER_M :: isave(1), tmp
+INTEGER(KIND=JPIM) :: isave(1), tmp
 character(len=dbnamelen) dbname
 
 rc = 0
@@ -532,23 +532,23 @@ FUNCTION ODB_open(dbname, status, npools, old_npools, maxpoolno) RESULT(handle)
 implicit none
 character(len=*), intent(in)    :: dbname
 character(len=*), intent(in)    :: status
-INTEGER_M, intent(inout)        :: npools
+INTEGER(KIND=JPIM), intent(inout)        :: npools
 ! old_npools: Existing npools in the database before ODB_open
-INTEGER_M, intent(out), OPTIONAL:: old_npools
+INTEGER(KIND=JPIM), intent(out), OPTIONAL:: old_npools
 !  maxpoolno: The actual maximum poolno to be used 
 !             == "npools", if updatable database
 !     Can be  <= "npools", if read/only database
-INTEGER_M, intent(out), OPTIONAL:: maxpoolno
-INTEGER_M :: rc, handle
-INTEGER_M :: iret
+INTEGER(KIND=JPIM), intent(out), OPTIONAL:: maxpoolno
+INTEGER(KIND=JPIM) :: rc, handle
+INTEGER(KIND=JPIM) :: iret
 character(len=len(status)) CL_status
-INTEGER_M :: j, iounit, prev_npools, max_poolno, io_method
-INTEGER_M :: shared_info(3) ! 1=newdb, 2=readonly, 3=io_method
+INTEGER(KIND=JPIM) :: j, iounit, prev_npools, max_poolno, io_method
+INTEGER(KIND=JPIM) :: shared_info(3) ! 1=newdb, 2=readonly, 3=io_method
 logical newdb, okay
 logical readonly
 character(len=len(dbname) + 40) :: srcpath, datapath
 character(len=1024)             :: pwd, env_srcpath, env_datapath
-INTEGER_M :: idummy, idummy_arr(1), ilen
+INTEGER(KIND=JPIM) :: idummy, idummy_arr(1), ilen
 character(len=2048) clinfo
 
 handle = get_handle()
@@ -710,12 +710,12 @@ END FUNCTION ODB_open
 
 FUNCTION ODB_store(handle, poolno, sync) RESULT(rc)
 implicit none
-INTEGER_M, intent(in)  :: handle
-INTEGER_M, intent(in), optional :: poolno
+INTEGER(KIND=JPIM), intent(in)  :: handle
+INTEGER(KIND=JPIM), intent(in), optional :: poolno
 logical,   intent(in), optional :: sync
-INTEGER_M :: rc, ipoolno, iret, rcsave
-INTEGER_M :: idummy_arr(1)
-INTEGER_M, parameter :: enforce = 0
+INTEGER(KIND=JPIM) :: rc, ipoolno, iret, rcsave
+INTEGER(KIND=JPIM) :: idummy_arr(1)
+INTEGER(KIND=JPIM), parameter :: enforce = 0
 
 rc = 0
 if (check(handle, 'ODB_store')) then
@@ -743,11 +743,11 @@ END FUNCTION ODB_store
 
 FUNCTION ODB_load(handle, poolno, sync) RESULT(rc)
 implicit none
-INTEGER_M, intent(in)  :: handle
-INTEGER_M, intent(in), optional :: poolno
+INTEGER(KIND=JPIM), intent(in)  :: handle
+INTEGER(KIND=JPIM), intent(in), optional :: poolno
 logical,   intent(in), optional :: sync
-INTEGER_M :: rc, ipoolno, iret
-INTEGER_M :: idummy_arr(1)
+INTEGER(KIND=JPIM) :: rc, ipoolno, iret
+INTEGER(KIND=JPIM) :: idummy_arr(1)
 
 rc = 0
 if (check(handle, 'ODB_load')) then
@@ -773,7 +773,7 @@ FUNCTION ODB_addview(handle, dtname,&
      &select, uniqueby, from, where, orderby, sortby,&
      &query, &
      &set) RESULT(rc)
-INTEGER_M, intent(in)          :: handle
+INTEGER(KIND=JPIM), intent(in)          :: handle
 character(len=*), intent(in) :: dtname
 character(len=*), intent(in),optional :: viewfile
 character(len=*), intent(in),optional :: select, uniqueby
@@ -781,8 +781,8 @@ character(len=*), intent(in),optional :: from, where
 character(len=*), intent(in),optional :: orderby, sortby
 character(len=*), intent(in),optional :: query
 character(len=*), intent(in),optional :: set(:)
-INTEGER_M :: idummy, idummy_arr(1)
-INTEGER_M :: rc, nset, j
+INTEGER(KIND=JPIM) :: idummy, idummy_arr(1)
+INTEGER(KIND=JPIM) :: rc, nset, j
 logical on_error, recreate, is_table, fromfile
 character(len=maxstrlen) CL_where, CL_orderby
 character(len=maxstrlen) CL_uniqueby, CL_set
@@ -936,11 +936,11 @@ END FUNCTION ODB_addview
 
 
 FUNCTION ODB_remove(handle, dtname, poolno) RESULT(rc)
-INTEGER_M, intent(in)         :: handle
+INTEGER(KIND=JPIM), intent(in)         :: handle
 character(len=*), intent(in)  :: dtname
-INTEGER_M, intent(in), optional :: poolno
+INTEGER(KIND=JPIM), intent(in), optional :: poolno
 logical LLcheck, is_table
-INTEGER_M ipoolno, rc
+INTEGER(KIND=JPIM) ipoolno, rc
 is_table = .FALSE.
 if (len(dtname) >= 1) then
   is_table = (dtname(1:1) == '@')
@@ -968,25 +968,25 @@ FUNCTION ODB_select(handle, dtname, nrows, ncols, nra,&
      &setvars, values,&
      &PEvar, replicate_PE, sync)&
      &RESULT(rc)
-INTEGER_M, intent(in)           :: handle
-INTEGER_M, intent(out)          :: nrows, ncols
-INTEGER_M, intent(out), optional:: nra
+INTEGER(KIND=JPIM), intent(in)           :: handle
+INTEGER(KIND=JPIM), intent(out)          :: nrows, ncols
+INTEGER(KIND=JPIM), intent(out), optional:: nra
 character(len=*), intent(in)  :: dtname
-INTEGER_M, intent(in), optional :: poolno, replicate_PE
+INTEGER(KIND=JPIM), intent(in), optional :: poolno, replicate_PE
 character(len=*), intent(in), optional :: PEvar
 character(len=*), intent(in), optional :: setvars(:)
-REAL_B            , intent(in), optional :: values(:)
+REAL(KIND=JPRB)            , intent(in), optional :: values(:)
 logical,   intent(in), optional :: sync
 logical has_PEvar, has_vars, is_table, LLcheck, is_replicate
 logical present_PEvar, present_replicate_PE
-INTEGER_M :: rc, ipoolno, npes, j, info(4)
-INTEGER_M, allocatable :: nrowvec(:)
+INTEGER(KIND=JPIM) :: rc, ipoolno, npes, j, info(4)
+INTEGER(KIND=JPIM), allocatable :: nrowvec(:)
 character(len=maxvarlen) CL_PEvar
-INTEGER_M :: nvars, ireplicate, vhandle
-REAL_B :: dummy
-REAL_B, allocatable :: oldvalues(:)
-INTEGER_M :: glbNpools
-INTEGER_M :: idummy, idummy_arr(0)
+INTEGER(KIND=JPIM) :: nvars, ireplicate, vhandle
+REAL(KIND=JPRB) :: dummy
+REAL(KIND=JPRB), allocatable :: oldvalues(:)
+INTEGER(KIND=JPIM) :: glbNpools
+INTEGER(KIND=JPIM) :: idummy, idummy_arr(0)
 character(len=256) clinfo
 
 is_table = .FALSE.
@@ -1146,10 +1146,10 @@ END FUNCTION ODB_select
 
 
 FUNCTION ODB_cancel(handle, dtname, poolno) RESULT(rc)
-INTEGER_M, intent(in)           :: handle
+INTEGER(KIND=JPIM), intent(in)           :: handle
 character(len=*), intent(in)  :: dtname
-INTEGER_M, intent(in), optional :: poolno
-INTEGER_M :: rc, ipoolno, info(2)
+INTEGER(KIND=JPIM), intent(in), optional :: poolno
+INTEGER(KIND=JPIM) :: rc, ipoolno, info(2)
 
 rc = 0
 if (check(handle, 'ODB_cancel')) then
@@ -1174,17 +1174,17 @@ END FUNCTION ODB_cancel
 
 FUNCTION ODB_swapout(handle, dtname, poolno, save) RESULT(rc)
 implicit none
-INTEGER_M, intent(in)           :: handle
+INTEGER(KIND=JPIM), intent(in)           :: handle
 character(len=*), intent(in)  :: dtname
-INTEGER_M, intent(in), optional :: poolno
+INTEGER(KIND=JPIM), intent(in), optional :: poolno
 logical, intent(in), optional :: save
-INTEGER_M :: rc, rctot, j, ntables
-INTEGER_M :: ipoolno, isave, info(2), idummy_arr(1), ilen, ilen_table
+INTEGER(KIND=JPIM) :: rc, rctot, j, ntables
+INTEGER(KIND=JPIM) :: ipoolno, isave, info(2), idummy_arr(1), ilen, ilen_table
 logical is_table, LLslow
 character(len=maxvarlen), allocatable :: cltable(:)
 character(len=maxvarlen) CLname
 character(len=maxstrlen) CL_str
-INTEGER_M, parameter :: enforce = 0
+INTEGER(KIND=JPIM), parameter :: enforce = 0
 
 is_table = .FALSE.
 if (len(dtname) >= 1) then
@@ -1287,12 +1287,12 @@ END FUNCTION ODB_swapout
 
 
 FUNCTION ODB_getsize(handle, dtname, nrows, ncols, nra, poolno) RESULT(rc)
-INTEGER_M, intent(in)           :: handle
-INTEGER_M, intent(out)          :: nrows, ncols
+INTEGER(KIND=JPIM), intent(in)           :: handle
+INTEGER(KIND=JPIM), intent(out)          :: nrows, ncols
 character(len=*), intent(in)  :: dtname
-INTEGER_M, intent(out), optional:: nra
-INTEGER_M, intent(in), optional :: poolno
-INTEGER_M :: rc, ipoolno, info(5)
+INTEGER(KIND=JPIM), intent(out), optional:: nra
+INTEGER(KIND=JPIM), intent(in), optional :: poolno
+INTEGER(KIND=JPIM) :: rc, ipoolno, info(5)
 
 rc = 0
 nrows = 0
@@ -1335,9 +1335,9 @@ END FUNCTION ODB_getsize
 
 
 FUNCTION ODB_distribute_vecreal8(s, target) RESULT(rc)
-REAL_B, intent(inout) :: s(:)
-INTEGER_M, intent(in), optional :: target
-INTEGER_M :: rc, recip
+REAL(KIND=JPRB), intent(inout) :: s(:)
+INTEGER(KIND=JPIM), intent(in), optional :: target
+INTEGER(KIND=JPIM) :: rc, recip
 if (.not. db_initialized) CALL init_db()
 if (present(target)) then
 !--   target == 0 : PE#1 distributes to all other PEs
@@ -1357,10 +1357,10 @@ rc = size(s)
 END FUNCTION ODB_distribute_vecreal8
 
 FUNCTION ODB_distribute_real8(s, target) RESULT(rc)
-REAL_B, intent(inout) :: s
-INTEGER_M, intent(in), optional :: target
-INTEGER_M :: rc
-REAL_B tmp(1)
+REAL(KIND=JPRB), intent(inout) :: s
+INTEGER(KIND=JPIM), intent(in), optional :: target
+INTEGER(KIND=JPIM) :: rc
+REAL(KIND=JPRB) tmp(1)
 tmp(1) = s
 rc = ODB_distribute(tmp, target)
 s = tmp(1)
@@ -1368,9 +1368,9 @@ END FUNCTION ODB_distribute_real8
 
 
 FUNCTION ODB_distribute_vecint(s, target) RESULT(rc)
-INTEGER_M, intent(inout) :: s(:)
-INTEGER_M, intent(in), optional :: target
-INTEGER_M :: rc, recip
+INTEGER(KIND=JPIM), intent(inout) :: s(:)
+INTEGER(KIND=JPIM), intent(in), optional :: target
+INTEGER(KIND=JPIM) :: rc, recip
 if (.not. db_initialized) CALL init_db()
 if (present(target)) then
 !--   target == 0 : PE#1 distributes to all other PEs
@@ -1391,10 +1391,10 @@ END FUNCTION ODB_distribute_vecint
 
 
 FUNCTION ODB_distribute_int(s, target) RESULT(rc)
-INTEGER_M, intent(inout) :: s
-INTEGER_M, intent(in), optional :: target
-INTEGER_M :: rc
-INTEGER_M itmp(1)
+INTEGER(KIND=JPIM), intent(inout) :: s
+INTEGER(KIND=JPIM), intent(in), optional :: target
+INTEGER(KIND=JPIM) :: rc
+INTEGER(KIND=JPIM) itmp(1)
 itmp(1) = s
 rc = ODB_distribute(itmp, target)
 s = itmp(1)
@@ -1402,8 +1402,8 @@ END FUNCTION ODB_distribute_int
 
 FUNCTION ODB_distribute_str(s, target) RESULT(rc)
 character(len=*), intent(inout) :: s
-INTEGER_M, intent(in), optional :: target
-INTEGER_M :: rc, recip, lens
+INTEGER(KIND=JPIM), intent(in), optional :: target
+INTEGER(KIND=JPIM) :: rc, recip, lens
 external cODB_idistribute
 if (.not. db_initialized) CALL init_db()
 if (present(target)) then
@@ -1425,8 +1425,8 @@ END FUNCTION ODB_distribute_str
 
 FUNCTION ODB_distribute_vecstr(s, target) RESULT(rc)
 character(len=*), intent(inout) :: s(:)
-INTEGER_M, intent(in), optional :: target
-INTEGER_M :: rc, recip, lens
+INTEGER(KIND=JPIM), intent(in), optional :: target
+INTEGER(KIND=JPIM) :: rc, recip, lens
 external cODB_idistribute
 if (.not. db_initialized) CALL init_db()
 if (present(target)) then
@@ -1455,16 +1455,16 @@ SUBROUTINE open_db(handle, dbname, &
                  npools, old_npools, maxpoolno, &
                  iounit, newdb, readonly, io_method, rc)
 implicit none
-INTEGER_M, intent(in)  :: handle, iounit, io_method
+INTEGER(KIND=JPIM), intent(in)  :: handle, iounit, io_method
 logical, intent(in)  :: newdb, readonly
-INTEGER_M, intent(inout) :: npools
-INTEGER_M, intent(out) :: old_npools, maxpoolno
+INTEGER(KIND=JPIM), intent(inout) :: npools
+INTEGER(KIND=JPIM), intent(out) :: old_npools, maxpoolno
 character(len=*), intent(in) :: dbname
-INTEGER_M, intent(out) :: rc
-INTEGER_M :: j, npoolidx, is_new, is_readonly
-INTEGER_M :: glbNpools, locNpools, ntables, naid, io_grpsize
-INTEGER_M :: tmp(2)
-INTEGER_M :: pool_excess, io_method_updated
+INTEGER(KIND=JPIM), intent(out) :: rc
+INTEGER(KIND=JPIM) :: j, npoolidx, is_new, is_readonly
+INTEGER(KIND=JPIM) :: glbNpools, locNpools, ntables, naid, io_grpsize
+INTEGER(KIND=JPIM) :: tmp(2)
+INTEGER(KIND=JPIM) :: pool_excess, io_method_updated
 
 rc = 0
 
@@ -1739,8 +1739,8 @@ END SUBROUTINE open_db
 
 SUBROUTINE metaddl_write(handle, iounit)
 implicit none
-INTEGER_M, intent(in) :: handle, iounit
-INTEGER_M :: ioddl, rc
+INTEGER(KIND=JPIM), intent(in) :: handle, iounit
+INTEGER(KIND=JPIM) :: ioddl, rc
 character(len=256) clinfo
 if (db(handle)%newdb .AND. ODBMP_myproc == 1) then
   CALL cODB_write_metadata(&
@@ -1818,16 +1818,16 @@ FUNCTION ODB_addpools(handle, pool_excess,old_npools,maxpoolno) RESULT(rc)
 !   Please make sure NO OUTSTANDING QUERIES are present
 !   i.e. no ODB_select() + ODB_get() processed and ODB_put() being waited
 implicit none
-INTEGER_M, intent(in) :: handle, pool_excess
-INTEGER_M, intent(out), OPTIONAL :: old_npools,maxpoolno
-INTEGER_M :: npools, j, npoolidx, ntables, naid, rc
-INTEGER_M :: glbNpools, locNpools, excess, is_new, is_readonly
-INTEGER_M :: old_glbNpools, old_locNpools, io_grpsize
-INTEGER_M :: idim1, idim2, idim3
-INTEGER_M :: j1, j2, j3, istart
+INTEGER(KIND=JPIM), intent(in) :: handle, pool_excess
+INTEGER(KIND=JPIM), intent(out), OPTIONAL :: old_npools,maxpoolno
+INTEGER(KIND=JPIM) :: npools, j, npoolidx, ntables, naid, rc
+INTEGER(KIND=JPIM) :: glbNpools, locNpools, excess, is_new, is_readonly
+INTEGER(KIND=JPIM) :: old_glbNpools, old_locNpools, io_grpsize
+INTEGER(KIND=JPIM) :: idim1, idim2, idim3
+INTEGER(KIND=JPIM) :: j1, j2, j3, istart
 logical ldummy, LL_copied
-INTEGER_M, allocatable :: tmp2(:,:)
-INTEGER_M, allocatable :: ioaid(:,:,:)
+INTEGER(KIND=JPIM), allocatable :: tmp2(:,:)
+INTEGER(KIND=JPIM), allocatable :: ioaid(:,:,:)
 
 ldummy = check(handle, 'ODB_addpools')
 
@@ -2047,10 +2047,10 @@ END FUNCTION ODB_addpools
 
 
 FUNCTION ODB_pack(handle, dtname, poolno) RESULT(rc)
-INTEGER_M, intent(in)           :: handle
+INTEGER(KIND=JPIM), intent(in)           :: handle
 character(len=*), intent(in)    :: dtname
-INTEGER_M, intent(in), optional :: poolno
-INTEGER_M :: rc, ipoolno, ipack
+INTEGER(KIND=JPIM), intent(in), optional :: poolno
+INTEGER(KIND=JPIM) :: rc, ipoolno, ipack
 rc = 0
 ipack = 1
 if (check(handle, 'ODB_pack')) then
@@ -2068,10 +2068,10 @@ END FUNCTION ODB_pack
 
 
 FUNCTION ODB_unpack(handle, dtname, poolno) RESULT(rc)
-INTEGER_M, intent(in)           :: handle
+INTEGER(KIND=JPIM), intent(in)           :: handle
 character(len=*), intent(in)    :: dtname
-INTEGER_M, intent(in), optional :: poolno
-INTEGER_M :: rc, ipoolno, ipack
+INTEGER(KIND=JPIM), intent(in), optional :: poolno
+INTEGER(KIND=JPIM) :: rc, ipoolno, ipack
 rc = 0
 if (check(handle, 'ODB_unpack')) then
   ipoolno = get_poolno(handle, poolno)
@@ -2088,9 +2088,9 @@ END FUNCTION ODB_unpack
 
 
 FUNCTION ODB_gethandle(handle, dtname) RESULT(rc)
-INTEGER_M, intent(in)           :: handle
+INTEGER(KIND=JPIM), intent(in)           :: handle
 character(len=*), intent(in)    :: dtname
-INTEGER_M :: rc
+INTEGER(KIND=JPIM) :: rc
 rc = 0
 if (check(handle, 'ODB_gethandle')) then
   CALL cODB_gethandle(handle, ctrim(dtname), rc)
@@ -2105,11 +2105,11 @@ END FUNCTION ODB_gethandle
 
 
 FUNCTION ODB_get_update_info(handle, dtname, colput) RESULT(rc)
-INTEGER_M, intent(in)         :: handle
+INTEGER(KIND=JPIM), intent(in)         :: handle
 character(len=*), intent(in)  :: dtname
 logical, intent(out)          :: colput(:)
-INTEGER_M :: can_update(size(colput))
-INTEGER_M :: rc, ncols
+INTEGER(KIND=JPIM) :: can_update(size(colput))
+INTEGER(KIND=JPIM) :: rc, ncols
 rc = 0
 colput(:) = .FALSE. ! be conservative on this
 if (check(handle, 'ODB_get_update_info')) then
@@ -2123,10 +2123,10 @@ endif
 END FUNCTION ODB_get_update_info
 
 FUNCTION ODB_release(handle, poolno) RESULT(rc)
-INTEGER_M, intent(in)           :: handle
-INTEGER_M, intent(in), optional :: poolno
-INTEGER_M :: rc, ipoolno, glbNpools, j
-INTEGER_M :: fast_physproc, xfast
+INTEGER(KIND=JPIM), intent(in)           :: handle
+INTEGER(KIND=JPIM), intent(in), optional :: poolno
+INTEGER(KIND=JPIM) :: rc, ipoolno, glbNpools, j
+INTEGER(KIND=JPIM) :: fast_physproc, xfast
 fast_physproc(xfast) = mod(xfast-1,ODBMP_nproc)+1
 rc = 0
 if (check(handle, 'ODB_release')) then

@@ -1,11 +1,12 @@
 SUBROUTINE FPCLIPHY(KFLD,KST,KEND,PROW,KFPROMA,LDCLI,PCLI,KFLDCLI)
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PTRFP4   , ONLY : YRQGFP
 USE YOMRFPDS , ONLY : MOFPTR
 USE YOMAFN   , ONLY : GFP_SDOG ,GFP_ACOT ,GFP_DPAT ,GFP_PADOU,GFP_PADOV, &
-          & GFP_ST   ,GFP_DST  ,GFP_SD
+ & GFP_ST   ,GFP_DST  ,GFP_SD  
 
 #ifdef DOC
 
@@ -65,34 +66,38 @@ USE YOMAFN   , ONLY : GFP_SDOG ,GFP_ACOT ,GFP_DPAT ,GFP_PADOU,GFP_PADOV, &
 !        R. El Khatib 00-04-05 Replace hard-coded names
 !        D. Giard     00-10-25 Albedos of bare ground and vegetation
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
-
-INTEGER_M, INTENT(IN)  :: KFLD, KST, KEND, KFPROMA, KFLDCLI
-REAL_B,    INTENT(INOUT)  :: PCLI(KFPROMA,KFLDCLI)
-LOGICAL,   INTENT(OUT) :: LDCLI(KFLD)
-REAL_B,    INTENT(OUT) :: PROW(KFPROMA,KFLD)
-
-
-INTEGER_M :: JF, ISDOG, IACOT,IDPAT, ICOD, IPTR, JI
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLD 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFPROMA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDCLI 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PROW(KFPROMA,KFLD) 
+LOGICAL           ,INTENT(OUT)   :: LDCLI(KFLD) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLI(KFPROMA,KFLDCLI) 
+INTEGER(KIND=JPIM) :: JF, ISDOG, IACOT,IDPAT, ICOD, IPTR, JI
 
 LOGICAL :: LL
 
-REAL_B :: ZU(KFPROMA), ZV(KFPROMA)
+REAL(KIND=JPRB) :: ZU(KFPROMA), ZV(KFPROMA)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "cvlaniso.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*       1. Initializations
 !           ---------------
 
+IF (LHOOK) CALL DR_HOOK('FPCLIPHY',0,ZHOOK_HANDLE)
 ISDOG=MOFPTR(GFP_SDOG%ICOD)
 IDPAT=MOFPTR(GFP_DPAT%ICOD)
 IACOT=MOFPTR(GFP_ACOT%ICOD)
-
 
 !*       2. Loop on fields
 !           --------------
@@ -105,7 +110,7 @@ DO JF=1,KFLD
   IF (IPTR > 0) THEN
 !   Climatology exists for this field :
     IF (ICOD == GFP_ST%ICOD .OR. ICOD == GFP_DST%ICOD .OR. &
-     &  ICOD == GFP_SD%ICOD) THEN
+       & ICOD == GFP_SD%ICOD) THEN  
 !     Actually Ts, Td, Snow depth are pronostic fields
       LDCLI(JF)=.FALSE.
     ELSE
@@ -117,8 +122,8 @@ DO JF=1,KFLD
     ENDIF
   ELSE
 !   No actual climatology for this field :
-    IF (IACOT*IDPAT*ISDOG > 0 .AND. & 
-     & (ICOD == GFP_PADOU%ICOD .OR. ICOD == GFP_PADOV%ICOD)) THEN
+    IF (IACOT*IDPAT*ISDOG > 0 .AND.  &
+       & (ICOD == GFP_PADOU%ICOD .OR. ICOD == GFP_PADOV%ICOD)) THEN  
 !     Climatology exists indirectly for the vector of anisotropy,
 !     defined by its circular coordinates :
 !     module = (sigma**2)*(1-gamma)/(1+gamma) ; angle  = 2*alpha
@@ -127,7 +132,7 @@ DO JF=1,KFLD
 !     alpha = Direction of the principal axis of the topography
       LL=.TRUE.
       CALL CVLANISO(KST,KEND,KFPROMA,LL,LL,LL,PCLI(1,IACOT),PCLI(1,IDPAT),ZU, &
-       & ZV,PCLI(1,ISDOG))
+       & ZV,PCLI(1,ISDOG))  
       IF (ICOD == GFP_PADOU%ICOD) THEN
         DO JI=KST,KEND
           PROW(JI,JF)=ZU(JI)
@@ -147,5 +152,5 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('FPCLIPHY',1,ZHOOK_HANDLE)
 END SUBROUTINE FPCLIPHY

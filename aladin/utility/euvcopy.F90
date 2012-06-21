@@ -13,7 +13,6 @@ SUBROUTINE EUVCOPY(LDREAD)
 !        --------------------
 !                  LDREAD : .TRUE. to read mean wind ; .FALSE. to write it.
 
-
 !        Implicit arguments :
 !        --------------------
 
@@ -35,9 +34,11 @@ SUBROUTINE EUVCOPY(LDREAD)
 !     Modifications.
 !     --------------
 !        Original : 98-03-30 From STEPO
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARDIM   , ONLY : JPMXLE
 USE YOMSP    , ONLY : SPA1     ,SPUB     ,SPVB
@@ -45,22 +46,23 @@ USE YOMDIM   , ONLY : NFLEVL
 USE YOMCT0   , ONLY : LALLOPR
 USE YOMLUN   , ONLY : NULOUT
 
-
 IMPLICIT NONE
-LOGICAL, INTENT(IN) :: LDREAD
-REAL_B, SAVE :: ZMEANU(JPMXLE), ZMEANV(JPMXLE)
+LOGICAL           ,INTENT(IN)    :: LDREAD 
+REAL(KIND=JPRB), SAVE :: ZMEANU(JPMXLE), ZMEANV(JPMXLE)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1.    COPY MEAN WIND
 !              --------------
 
+IF (LHOOK) CALL DR_HOOK('EUVCOPY',0,ZHOOK_HANDLE)
 IF (LDREAD) THEN
   IF (.NOT.ALLOCATED(SPA1)) THEN
     ALLOCATE(SPA1(NFLEVL,2))
     IF (LALLOPR) THEN
       WRITE(NULOUT,'('' ARRAY '',A10,'' ALLOCATED'',8I8)')&
-       &'SPA1     ',SIZE(SPA1),SHAPE(SPA1)
+       & 'SPA1     ',SIZE(SPA1),SHAPE(SPA1)  
     ENDIF
     SPUB => SPA1(1:NFLEVL,1)
     SPVB => SPA1(1:NFLEVL,2)
@@ -74,7 +76,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('EUVCOPY',1,ZHOOK_HANDLE)
 END SUBROUTINE EUVCOPY
-
 

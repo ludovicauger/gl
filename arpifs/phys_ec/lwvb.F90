@@ -1,11 +1,11 @@
 SUBROUTINE LWVB &
-  &( KIDIA , KFDIA , KLON  , KLEV  , KUAER &
-  &, PABCU , PADJD , PADJU &
-  &, PB    , PBINT , PBSUR , PBTOP &
-  &, PDISD , PDISU , PEMIS , PEMIW &
-  &, PGASUR, PGBSUR, PGATOP, PGBTOP &
-  &, PDWFSU,PFLUC                  &
-  &)
+ & ( KIDIA , KFDIA , KLON  , KLEV  , KUAER,&
+ & PABCU , PADJD , PADJU,&
+ & PB    , PBINT , PBSUR , PBTOP,&
+ & PDISD , PDISU , PEMIS , PEMIW,&
+ & PGASUR, PGBSUR, PGATOP, PGBTOP,&
+ & PDWFSU,PFLUC                  &
+ & )  
 
 !**** *LWVB*   - L.W., VERTICAL INTEGRATION, EXCHANGE WITH BOUNDARIES
 
@@ -64,79 +64,79 @@ SUBROUTINE LWVB &
 !     --------------
 !        ORIGINAL : 89-07-14
 !        JJ Morcrette 96-06-07  Surface LW Window Emissivity
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !-----------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOELW    , ONLY : NSIL     ,NIPD     ,NTRA     ,NUA      ,NG1P1
 
-
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KLEV
-INTEGER_M :: KLON
-INTEGER_M :: KUAER
-
-
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KUAER 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PABCU(KLON,NUA,3*KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PADJD(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PADJU(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PB(KLON,NSIL,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBINT(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBSUR(KLON,NSIL) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBTOP(KLON,NSIL) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDISD(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDISU(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIS(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIW(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGASUR(KLON,NIPD,2) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGBSUR(KLON,NIPD,2) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGATOP(KLON,NIPD,2) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGBTOP(KLON,NIPD,2) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDWFSU(KLON,NSIL) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLUC(KLON,2,KLEV+1) 
 !-----------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS
 !              ---------
 
-
-REAL_B :: PABCU(KLON,NUA,3*KLEV+1)&
-  &,  PADJD(KLON,KLEV+1) , PADJU(KLON,KLEV+1)&
-  &,  PB(KLON,NSIL,KLEV+1),PBINT(KLON,KLEV+1)&
-  &,  PBSUR(KLON,NSIL)   , PBTOP(KLON,NSIL)&
-  &,  PDISD(KLON,KLEV+1) , PDISU(KLON,KLEV+1)&
-  &,  PEMIS(KLON)        , PEMIW(KLON)&
-  &,  PGASUR(KLON,NIPD,2), PGBSUR(KLON,NIPD,2)&
-  &,  PGATOP(KLON,NIPD,2), PGBTOP(KLON,NIPD,2)
-
-REAL_B :: PDWFSU(KLON,NSIL)  , PFLUC(KLON,2,KLEV+1)
-
 !-----------------------------------------------------------------------
 
-!*       0.2   LOCAL ARRAYS
 !              ------------
 
-REAL_B :: ZBSUR(KLON,NSIL)&
-  &,  ZTT(KLON,NTRA), ZTT1(KLON,NTRA), ZTT2(KLON,NTRA)&
-  &,  ZUU(KLON,NUA) , ZCNSOL(KLON)   , ZCNTOP(KLON)
+REAL(KIND=JPRB) :: ZBSUR(KLON,NSIL)&
+ & ,  ZTT(KLON,NTRA), ZTT1(KLON,NTRA), ZTT2(KLON,NTRA)&
+ & ,  ZUU(KLON,NUA) , ZCNSOL(KLON)   , ZCNTOP(KLON)  
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IN, JA, JK, JL
+INTEGER(KIND=JPIM) :: IN, JA, JK, JL
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZCNTOP1, ZCNTOP2, ZCNTOP3, ZCNTOP4, ZCNTOP5, ZCNTOP6
+REAL(KIND=JPRB) :: ZCNTOP1, ZCNTOP2, ZCNTOP3, ZCNTOP4, ZCNTOP5, ZCNTOP6
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "lwtt.intfb.h"
 
 !-----------------------------------------------------------------------
 
 !*         1.    INITIALIZATION
 !                --------------
 
-
 !*         1.2     INITIALIZE TRANSMISSION FUNCTIONS
 !                  ---------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LWVB',0,ZHOOK_HANDLE)
 DO JA=1,NTRA
   DO JL=KIDIA,KFDIA
-    ZTT (JL,JA)=_ONE_
-    ZTT1(JL,JA)=_ONE_
-    ZTT2(JL,JA)=_ONE_
+    ZTT (JL,JA)=1.0_JPRB
+    ZTT1(JL,JA)=1.0_JPRB
+    ZTT2(JL,JA)=1.0_JPRB
   ENDDO
 ENDDO
 
 DO JA=1,NUA
   DO JL=KIDIA,KFDIA
-    ZUU(JL,JA)=_ONE_
+    ZUU(JL,JA)=1.0_JPRB
   ENDDO
 ENDDO
 
@@ -144,7 +144,6 @@ ENDDO
 
 !*         2.      VERTICAL INTEGRATION
 !                  --------------------
-
 
 !*         2.3     EXCHANGE WITH TOP OF THE ATMOSPHERE
 !                  -----------------------------------
@@ -158,12 +157,11 @@ DO JK = 1 , KLEV
     ENDDO
   ENDDO
 
-
   CALL LWTT &
-   &( KIDIA        , KFDIA        , KLON &
-   &, PGATOP(1,1,1), PGBTOP(1,1,1)&
-   &, ZUU          , ZTT &
-   &)
+   & ( KIDIA        , KFDIA        , KLON,&
+   & PGATOP(1,1,1), PGBTOP(1,1,1),&
+   & ZUU          , ZTT &
+   & )  
 
   DO JL = KIDIA,KFDIA
     ZCNTOP1=PBTOP(JL,1)*ZTT(JL,1)          *ZTT(JL,10)
@@ -191,14 +189,13 @@ IN=(JK-1)*NG1P1+1
 
 DO JL = KIDIA,KFDIA
   ZCNTOP(JL)= PBTOP(JL,1)&
-   &+ PBTOP(JL,2)&
-   &+ PBTOP(JL,3)&
-   &+ PBTOP(JL,4)&
-   &+ PBTOP(JL,5)&
-   &+ PBTOP(JL,6)
+   & + PBTOP(JL,2)&
+   & + PBTOP(JL,3)&
+   & + PBTOP(JL,4)&
+   & + PBTOP(JL,5)&
+   & + PBTOP(JL,6)  
   PFLUC(JL,2,JK)=ZCNTOP(JL)-PBINT(JL,JK)-PDISD(JL,JK)-PADJD(JL,JK)
 ENDDO
-
 
 !*         2.5     EXCHANGE WITH LOWER LIMIT
 !                  -------------------------
@@ -207,19 +204,19 @@ JK = 1
 IN=(JK-1)*NG1P1+1
 
 DO JL = KIDIA,KFDIA
-  ZBSUR(JL,1)=PBSUR(JL,1)*PEMIS(JL) -(_ONE_-PEMIS(JL))*PDWFSU(JL,1)
-  ZBSUR(JL,2)=PBSUR(JL,2)*PEMIS(JL) -(_ONE_-PEMIS(JL))*PDWFSU(JL,2)
-  ZBSUR(JL,3)=PBSUR(JL,3)*PEMIW(JL) -(_ONE_-PEMIW(JL))*PDWFSU(JL,3)
-  ZBSUR(JL,4)=PBSUR(JL,4)*PEMIW(JL) -(_ONE_-PEMIW(JL))*PDWFSU(JL,4)
-  ZBSUR(JL,5)=PBSUR(JL,5)*PEMIS(JL) -(_ONE_-PEMIS(JL))*PDWFSU(JL,5)
-  ZBSUR(JL,6)=PBSUR(JL,6)*PEMIS(JL) -(_ONE_-PEMIS(JL))*PDWFSU(JL,6)
+  ZBSUR(JL,1)=PBSUR(JL,1)*PEMIS(JL) -(1.0_JPRB-PEMIS(JL))*PDWFSU(JL,1)
+  ZBSUR(JL,2)=PBSUR(JL,2)*PEMIS(JL) -(1.0_JPRB-PEMIS(JL))*PDWFSU(JL,2)
+  ZBSUR(JL,3)=PBSUR(JL,3)*PEMIW(JL) -(1.0_JPRB-PEMIW(JL))*PDWFSU(JL,3)
+  ZBSUR(JL,4)=PBSUR(JL,4)*PEMIW(JL) -(1.0_JPRB-PEMIW(JL))*PDWFSU(JL,4)
+  ZBSUR(JL,5)=PBSUR(JL,5)*PEMIS(JL) -(1.0_JPRB-PEMIS(JL))*PDWFSU(JL,5)
+  ZBSUR(JL,6)=PBSUR(JL,6)*PEMIS(JL) -(1.0_JPRB-PEMIS(JL))*PDWFSU(JL,6)
 
   PFLUC(JL,1,JK) = ZBSUR(JL,1)&
-   &+ ZBSUR(JL,2)&
-   &+ ZBSUR(JL,3)&
-   &+ ZBSUR(JL,4)&
-   &+ ZBSUR(JL,5)&
-   &+ ZBSUR(JL,6)
+   & + ZBSUR(JL,2)&
+   & + ZBSUR(JL,3)&
+   & + ZBSUR(JL,4)&
+   & + ZBSUR(JL,5)&
+   & + ZBSUR(JL,6)  
 
   ZBSUR(JL,1)=ZBSUR(JL,1)-PB(JL,1,1)
   ZBSUR(JL,2)=ZBSUR(JL,2)-PB(JL,2,1)
@@ -238,20 +235,19 @@ DO JK = 2 , KLEV+1
     ENDDO
   ENDDO
 
-
   CALL LWTT &
-   &( KIDIA        , KFDIA        , KLON &
-   &, PGASUR(1,1,1), PGBSUR(1,1,1)&
-   &, ZUU, ZTT &
-   &)
+   & ( KIDIA        , KFDIA        , KLON,&
+   & PGASUR(1,1,1), PGBSUR(1,1,1),&
+   & ZUU, ZTT &
+   & )  
 
   DO JL = KIDIA,KFDIA
     ZCNSOL(JL)=ZBSUR(JL,1)*ZTT(JL,1)          *ZTT(JL,10)&
-     &+ZBSUR(JL,2)*ZTT(JL,2)*ZTT(JL,7)*ZTT(JL,11)&
-     &+ZBSUR(JL,3)*ZTT(JL,4)*ZTT(JL,8)*ZTT(JL,12)&
-     &+ZBSUR(JL,4)*ZTT(JL,5)*ZTT(JL,9)*ZTT(JL,13)&
-     &+ZBSUR(JL,5)*ZTT(JL,3)          *ZTT(JL,14)&
-     &+ZBSUR(JL,6)*ZTT(JL,6)          *ZTT(JL,15)
+     & +ZBSUR(JL,2)*ZTT(JL,2)*ZTT(JL,7)*ZTT(JL,11)&
+     & +ZBSUR(JL,3)*ZTT(JL,4)*ZTT(JL,8)*ZTT(JL,12)&
+     & +ZBSUR(JL,4)*ZTT(JL,5)*ZTT(JL,9)*ZTT(JL,13)&
+     & +ZBSUR(JL,5)*ZTT(JL,3)          *ZTT(JL,14)&
+     & +ZBSUR(JL,6)*ZTT(JL,6)          *ZTT(JL,15)  
     PFLUC(JL,1,JK)=ZCNSOL(JL)+PBINT(JL,JK)-PDISU(JL,JK)-PADJU(JL,JK)
   ENDDO
 
@@ -259,5 +255,5 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('LWVB',1,ZHOOK_HANDLE)
 END SUBROUTINE LWVB

@@ -20,7 +20,6 @@ SUBROUTINE ECVARU2IAD
 !     METHOD.
 !     -------
 
-
 !     EXTERNALS.
 !     ----------
 !             *MXMAOP*- matrix multiplication
@@ -41,9 +40,11 @@ SUBROUTINE ECVARU2IAD
 !        Modified: 97:11:13  A. Horanyi : phasing with ARPEGE
 !        Modified: 98:07:08  C. Soci    : phasing with cy19 of ARPEGE
 !        Modified: 98:12:10  C.Fischer - phasing with cy20 (mysetb -> mysetn)
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2   ,NSMAX    ,NMSMAX
 USE YOMLAP   , ONLY : NVALUE
@@ -52,33 +53,32 @@ USE YOMSP    , ONLY : SPT      ,SPSP
 USE YOMJG    , ONLY : FP2TPS
 USE YOMMP    , ONLY : MYSETN   ,NPTRSV   ,NSPEC2V
 
-
 IMPLICIT NONE
 
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IKSTAR, IM, IN, JSP
-
-
+INTEGER(KIND=JPIM) :: IKSTAR, IM, IN, JSP
 
 INTERFACE
 #include "trmtos.h"
 #include "trstom.h"
 END INTERFACE
+
+#include "mxmaop.intfb.h"
 #include "fkstar.h"
 
-REAL_B :: ZTPS(NFLEVG+1)
-REAL_B :: ZSPTG(NFLEVG,NSPEC2V), ZSPSPG(NSPEC2V)
-REAL_B :: ZDUMG(NFLEVG,NSPEC2V), ZDUML(NFLSUR,NSPEC2)
-REAL_B :: ZDUMG3(NFLEVG,NSPEC2V,1), ZDUML3(NFLSUR,NSPEC2,1)
+REAL(KIND=JPRB) :: ZTPS(NFLEVG+1)
+REAL(KIND=JPRB) :: ZSPTG(NFLEVG,NSPEC2V), ZSPSPG(NSPEC2V)
+REAL(KIND=JPRB) :: ZDUMG(NFLEVG,NSPEC2V), ZDUML(NFLSUR,NSPEC2)
+REAL(KIND=JPRB) :: ZDUMG3(NFLEVG,NSPEC2V,1), ZDUML3(NFLSUR,NSPEC2,1)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 !*    1.    Transpose data to vertical columns
 !           ----------------------------------
 
+IF (LHOOK) CALL DR_HOOK('ECVARU2IAD',0,ZHOOK_HANDLE)
 CALL TRMTOS(ZDUML,ZDUML,SPT,ZDUML3,SPSP,&
-            &ZDUMG,ZDUMG,ZSPTG,ZDUMG3,ZSPSPG,&
-            &2,.FALSE.)
+ & ZDUMG,ZDUMG,ZSPTG,ZDUMG3,ZSPSPG,&
+ & 2,.FALSE.)  
 
 !*    2.    Convert from P to T and ln(Ps)
 !           ------------------------------
@@ -89,16 +89,16 @@ DO JSP=1,NSPEC2V
   IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
 
   ZTPS(1:NFLEVG) = ZSPTG(1:NFLEVG,JSP)
-  ZSPTG(1:NFLEVG,JSP) = _ZERO_
+  ZSPTG(1:NFLEVG,JSP) = 0.0_JPRB
 
   ZTPS(NFLEVG+1) = ZSPSPG(JSP)
-  ZSPSPG(JSP) = _ZERO_
+  ZSPSPG(JSP) = 0.0_JPRB
 
 !EA     ZSPTG(1:NFLEVG,JSP) =
 !EA  &    MATMUL(ZTPS(1:NFLEVG+1),FP2TPS(1:NFLEVG+1,1:NFLEVG,IN))
   CALL MXMAOP(FP2TPS(1,1,IKSTAR),NFLEVG+1,1,&
-   &ZTPS,1,NFLEVG+1,ZSPTG(1,JSP),1,NFLEVG,&
-   &NFLEVG,NFLEVG+1,1)
+   & ZTPS,1,NFLEVG+1,ZSPTG(1,JSP),1,NFLEVG,&
+   & NFLEVG,NFLEVG+1,1)  
 
 ENDDO
 
@@ -106,10 +106,10 @@ ENDDO
 !           ------------------------------------------------------------
 
 CALL TRSTOM(ZDUMG,ZDUMG,ZSPTG,ZDUMG3,ZSPSPG,&
-            &ZDUML,ZDUML,SPT,ZDUML3,SPSP,&
-            &2,.FALSE.,.FALSE.)
+ & ZDUML,ZDUML,SPT,ZDUML3,SPSP,&
+ & 2,.FALSE.,.FALSE.)  
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('ECVARU2IAD',1,ZHOOK_HANDLE)
 END SUBROUTINE ECVARU2IAD

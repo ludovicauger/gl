@@ -33,10 +33,11 @@ SUBROUTINE ELSRW(LDIFI)
 !ms      Modified : 97-05-?? M.Siroka, change EWB if LBIAS (extrapol. forward)
 !        Modified : 97-05-09 D.Dvorak -> quadratic interpolation of LBC
 !        Modified : 97-06-23 G.Gregoric - merging
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NSTOP
 USE YOMCT2   , ONLY : NSTAR2
@@ -48,26 +49,21 @@ USE YOMINI   , ONLY : NEINI    ,LBIAS
 USE YOMDFI   , ONLY : NEDFI    ,NSTDFI
 USE YEMCT0   , ONLY : LQCPL
 
-
 IMPLICIT NONE
 
+LOGICAL           ,INTENT(IN)    :: LDIFI 
+INTEGER(KIND=JPIM) :: IECLS, IFILE
 
-!     DUMMY LOGICAL SCALARS
-LOGICAL LDIFI
-
-
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IECLS, IFILE
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLSWAP
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "erlbc.intfb.h"
 
 !----------------------------------------------------------------------
 !*    1. Fist time step
 !      ----------------
 
+IF (LHOOK) CALL DR_HOOK('ELSRW',0,ZHOOK_HANDLE)
 IF (NSTEP == NSTAR2) THEN
   NETLS1=NSTEP
   NETLS2=NETLS1+NEFRCL
@@ -78,8 +74,8 @@ ENDIF
 
 IF (NEINI == 2.AND.NEDFI == 6) THEN
   LLSWAP = (LDIFI.AND.(NSTEP == NETLS2).AND.(NSTEP /= NSTOP))&
-   &.OR.((.NOT.LDIFI).AND.(NSTEP+NSTDFI == NETLS2).AND.&
-   &(NSTEP /= NSTOP))
+   & .OR.((.NOT.LDIFI).AND.(NSTEP+NSTDFI == NETLS2).AND.&
+   & (NSTEP /= NSTOP))  
 ELSE
   LLSWAP=((NSTEP == NETLS2).AND.(NSTEP /= NSTOP))
 ENDIF
@@ -101,8 +97,8 @@ IF((NSTEP == NSTOP).AND.(NSTEP == NETLS2))THEN
     EWB2=REAL(NEFRCL,JPRB)
     EWB1=EWB2**2
   ELSE
-    EWB1=_ZERO_
-    EWB2=_ONE_
+    EWB1=0.0_JPRB
+    EWB2=1.0_JPRB
   ENDIF
 ELSE
   IF (LQCPL) THEN
@@ -126,5 +122,5 @@ ELSE
     ENDIF
   ENDIF
 ENDIF
-RETURN
+IF (LHOOK) CALL DR_HOOK('ELSRW',1,ZHOOK_HANDLE)
 END SUBROUTINE ELSRW

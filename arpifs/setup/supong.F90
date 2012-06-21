@@ -1,7 +1,7 @@
 SUBROUTINE SUPONG
 
 !**** *SUPONG*  - Initialize sponge
-!                          
+
 !     Purpose.
 !     --------
 !        Initialize YOMPONG, module that controls sponge
@@ -21,7 +21,7 @@ SUBROUTINE SUPONG
 !        Use in 3D experiments is restricted by the fact that in
 !        current implementation background state is horizontaly
 !        homogeneous.
-!
+
 !        Old sponge uses constant background profiles of temperature
 !        and wind, supplied via namelist variables RT00, RU00, RV00.
 !        This imposes constraints on initial state, since it must
@@ -32,24 +32,24 @@ SUBROUTINE SUPONG
 !        For example, change of SITR moves the sponge up or down.
 !        Moreover, sponged quantity w is correctly diagnosed only
 !        for variable d_hat.
-!        
+
 !        New sponge determines background profiles using mean values
 !        on the levels, taken from the initial state. Heigths of levels
 !        are computed using these average profiles. Sponged quantity
 !        w is correctly diagnosed for variables d_hat, d1, d2, d3, d4.
-!
+
 !        Technical limitations of the new sponge:
-!
+
 !          - one processor (needed for correct sponge setup)
-!
+
 !          - NH model: 2D experiment with NPROMA = NDGL
 !            (needed by spectral transforms called below level 
 !            of CPG to compute grad(vd))
-!
+
 !        Conclusion:
-!
+
 !          AVOID OLD SPONGE, IF POSSIBLE.
-!
+
 !          One day, maybe, it will disappear from the code ...
 
 !     Externals.
@@ -68,13 +68,15 @@ SUBROUTINE SUPONG
 !     --------------
 !        13-02-1996, R. Bubnova:
 !          Original.
-!
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+
 !        11-10-2002, J. Masek:
 !          Addition of the new sponge, comments, cleaning.
-!
+
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RPI    , RG
 USE YOMCT0   , ONLY : LNHDYN , NPROC
@@ -84,10 +86,10 @@ USE YOMDYN   , ONLY : TSTEP  , SITLAF , SIDPHI
 USE YOMGEM   , ONLY : VAH    , VBH    , VDELB  , VC
 USE YOMLUN   , ONLY : NULNAM , NULOUT
 USE YOMPONG  , ONLY : NSPONGE, REPONBT, REPONTP, REPONTAU, REPONGF, &
-                    & REPONGH, RT_SPNG, RU_SPNG, RV_SPNG , RT00   , &
-                    & RU00   , RV00
+ & REPONGH, RT_SPNG, RU_SPNG, RV_SPNG , RT00   , &
+ & RU00   , RV00  
 USE YOMSP    , ONLY : SPOR   , SPSP   , SPT    , SPQ     , SPW    , &
-                    & SPS    , SPSPD  , SPUB   , SPVB
+ & SPS    , SPSPD  , SPUB   , SPVB  
 USE YOM_YGFL , ONLY : YQ,Yl,YI
 
 IMPLICIT NONE
@@ -95,42 +97,50 @@ IMPLICIT NONE
 #include "nampong.h"
 
 ! -----
-! local scalars
 ! -----
 
-INTEGER_M :: JL
+INTEGER(KIND=JPIM) :: JL
 
-REAL_B :: ZARG, ZPIS
+REAL(KIND=JPRB) :: ZARG, ZPIS
 
 ! -----
-! local arrays
 ! -----
 
-REAL_B :: ZQ     (NFLEVG)  ! specific humidity q
-REAL_B :: ZL     (NFLEVG)  ! specific mass of liquid water qw
-REAL_B :: ZI     (NFLEVG)  ! specific mass of ice qi
-REAL_B :: ZPIF   (NFLEVG)  ! pi at full levels
-REAL_B :: ZALPH  (NFLEVG)  ! alpha
-REAL_B :: ZLNPR  (NFLEVG)  ! delta(pi)/pi
-REAL_B :: ZDPI   (NFLEVG)  ! delta(pi)
-REAL_B :: ZRDPI  (NFLEVG)  ! 1/delta(pi)
-REAL_B :: ZRPIF  (NFLEVG)  ! 1/pi at full levels
-REAL_B :: ZRPP   (NFLEVG)  ! 1/pi**2 at full levels
-REAL_B :: ZRTGR  (NFLEVG)  ! 1/delta(pi)*(VDELB + VC/pi)
-REAL_B :: ZPD    (NFLEVG)  ! NH pressure departure (depends on NPDVAR)
-REAL_B :: ZPPI   (NFLEVG)  ! p/pi
-REAL_B :: ZR     (NFLEVG)  ! R, resp. R*(pi/p) for NH
-REAL_B :: ZCP    (NFLEVG)  ! cp
-REAL_B :: ZKAPPA (NFLEVG)  ! R/cp
-REAL_B :: ZALTF  (NFLEVG)  ! full level altitude / geopotential
+REAL(KIND=JPRB) :: ZQ     (NFLEVG)  ! specific humidity q
+REAL(KIND=JPRB) :: ZL     (NFLEVG)  ! specific mass of liquid water qw
+REAL(KIND=JPRB) :: ZI     (NFLEVG)  ! specific mass of ice qi
+REAL(KIND=JPRB) :: ZPIF   (NFLEVG)  ! pi at full levels
+REAL(KIND=JPRB) :: ZALPH  (NFLEVG)  ! alpha
+REAL(KIND=JPRB) :: ZLNPR  (NFLEVG)  ! delta(pi)/pi
+REAL(KIND=JPRB) :: ZDPI   (NFLEVG)  ! delta(pi)
+REAL(KIND=JPRB) :: ZRDPI  (NFLEVG)  ! 1/delta(pi)
+REAL(KIND=JPRB) :: ZRPIF  (NFLEVG)  ! 1/pi at full levels
+REAL(KIND=JPRB) :: ZRPP   (NFLEVG)  ! 1/pi**2 at full levels
+REAL(KIND=JPRB) :: ZRTGR  (NFLEVG)  ! 1/delta(pi)*(VDELB + VC/pi)
+REAL(KIND=JPRB) :: ZPD    (NFLEVG)  ! NH pressure departure (depends on NPDVAR)
+REAL(KIND=JPRB) :: ZPPI   (NFLEVG)  ! p/pi
+REAL(KIND=JPRB) :: ZR     (NFLEVG)  ! R, resp. R*(pi/p) for NH
+REAL(KIND=JPRB) :: ZCP    (NFLEVG)  ! cp
+REAL(KIND=JPRB) :: ZKAPPA (NFLEVG)  ! R/cp
+REAL(KIND=JPRB) :: ZALTF  (NFLEVG)  ! full level altitude / geopotential
 
-REAL_B :: ZPIH (0:NFLEVG)  ! hydrostatic pressure pi on half levels
-REAL_B :: ZALTH(0:NFLEVG)  ! half level altitude / geopotential
+REAL(KIND=JPRB) :: ZPIH (0:NFLEVG)  ! hydrostatic pressure pi on half levels
+REAL(KIND=JPRB) :: ZALTH(0:NFLEVG)  ! half level altitude / geopotential
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "gpgeo.intfb.h"
+#include "gppref.intfb.h"
+#include "gppreh.intfb.h"
+#include "gprcp.intfb.h"
+#include "gpxyb.intfb.h"
+#include "posnam.intfb.h"
 
 ! -----
 ! set default values
 ! -----
 
+IF (LHOOK) CALL DR_HOOK('SUPONG',0,ZHOOK_HANDLE)
 NSPONGE  = 0
 
 REPONBT  = 10000.0_JPRB
@@ -157,6 +167,7 @@ WRITE(NULOUT, '(A, I10)'   ) 'NSPONGE  = ', NSPONGE
 
 ! exit if sponge was not activated
 IF ( NSPONGE == 0 ) THEN
+  IF (LHOOK) CALL DR_HOOK('SUPONG',1,ZHOOK_HANDLE)
   RETURN
 ENDIF
 
@@ -221,9 +232,9 @@ IF ( NSPONGE == 1 ) THEN
   ! since semi-implicit background is used)
   ! -----
 
-  ZALTH(NFLEVG) = _ZERO_
+  ZALTH(NFLEVG) = 0.0_JPRB
   DO JL = NFLEVG, 1, -1
-    ZALTF(JL)     = ZALTH(JL) + SIDPHI(JL)/_TWO_
+    ZALTF(JL)     = ZALTH(JL) + SIDPHI(JL)/2.0_JPRB
     ZALTH(JL - 1) = ZALTH(JL) + SIDPHI(JL)
   ENDDO
 
@@ -254,7 +265,7 @@ ELSEIF ( NSPONGE == 2 ) THEN
     ! check NMSMAX
     IF ( NMSMAX /= 0 ) THEN
       WRITE(NULOUT, *) &
-        & 'New sponge in NH regime is not implemented for 3D model!'
+       & 'New sponge in NH regime is not implemented for 3D model!'  
       CALL ABOR1('SUPONG: ABOR1 CALLED')
     ENDIF
 
@@ -262,7 +273,7 @@ ELSEIF ( NSPONGE == 2 ) THEN
     ! it will not be optimized)
     IF ( LNHDYN .AND. NPROMA /= NDGLG ) THEN
       WRITE(NULOUT, *) &
-        & 'New sponge activated in NH regime: Please set your NPROMA = -NDGL!'
+       & 'New sponge activated in NH regime: Please set your NPROMA = -NDGL!'  
       CALL ABOR1('SUPONG: ABOR1 CALLED')
     ENDIF
 
@@ -289,21 +300,21 @@ ELSEIF ( NSPONGE == 2 ) THEN
   IF ( YQ%LSP ) THEN
     ZQ(1:NFLEVG) = SPQ(1:NFLEVG, 1)
   ELSE
-    ZQ(1:NFLEVG) = _ZERO_
+    ZQ(1:NFLEVG) = 0.0_JPRB
   ENDIF
 
   ! liquid water
   IF ( YL%LSP ) THEN
     ZL(1:NFLEVG) = SPW(1:NFLEVG, 1)
   ELSE
-    ZL(1:NFLEVG) = _ZERO_
+    ZL(1:NFLEVG) = 0.0_JPRB
   ENDIF
 
   ! ice
   IF ( YI%LSP ) THEN
     ZI(1:NFLEVG) = SPS(1:NFLEVG, 1)
   ELSE
-    ZI(1:NFLEVG) = _ZERO_
+    ZI(1:NFLEVG) = 0.0_JPRB
   ENDIF
 
   ! NH pressure departure
@@ -318,39 +329,39 @@ ELSEIF ( NSPONGE == 2 ) THEN
   ! compute half level pressure
   ZPIH(NFLEVG) = ZPIS
   CALL GPPREH( &
-    & 1      , 1      , 1      , NFLEVG , VAH    , &
-    & VBH    , ZPIH                                &
-  & )
+   & 1      , 1      , 1      , NFLEVG , VAH    , &
+   & VBH    , ZPIH                                &
+   & )  
 
   ! compute auxiliary quantities
   CALL GPXYB( &
-    & 1      , 1      , 1      , NFLEVG , VDELB  , &
-    & VC     , ZPIH   , ZDPI   , ZRDPI  , ZLNPR  , &
-    & ZALPH  , ZRTGR  , ZRPIF  , ZRPP              &
-  & )
+   & 1      , 1      , 1      , NFLEVG , VDELB  , &
+   & VC     , ZPIH   , ZDPI   , ZRDPI  , ZLNPR  , &
+   & ZALPH  , ZRTGR  , ZRPIF  , ZRPP              &
+   & )  
 
   ! compute full level pressure
   CALL GPPREF( &
-    & 1      , 1      , 1      , NFLEVG , VAH    , &
-    & VBH    , ZALPH  , ZPIH   , ZPIF              &
-  & )
+   & 1      , 1      , 1      , NFLEVG , VAH    , &
+   & VBH    , ZALPH  , ZPIH   , ZPIF              &
+   & )  
 
   ! compute R, cp, kappa
   CALL GPRCP( &
-    & 1      , 1      , 1      , NFLEVG , ZQ     , &
-    & ZI     , ZL     , ZCP    , ZR     , ZKAPPA   &
-  & )
+   & 1      , 1      , 1      , NFLEVG , ZQ     , &
+   & ZI     , ZL     , ZCP    , ZR     , ZKAPPA   &
+   & )  
 
   IF ( LNHDYN ) THEN
 
     ! compute p/pi
     IF ( NPDVAR == 0 ) THEN
       DO JL = 1, NFLEVG
-        ZPPI(JL)  = ZPD(JL)*SITLAF(JL)/ZPIF(JL) + _ONE_
+        ZPPI(JL)  = ZPD(JL)*SITLAF(JL)/ZPIF(JL) + 1.0_JPRB
       ENDDO
     ELSEIF ( NPDVAR == 1 ) THEN
       DO JL = 1, NFLEVG
-        ZPPI(JL) = ZPD(JL) + _ONE_
+        ZPPI(JL) = ZPD(JL) + 1.0_JPRB
       ENDDO
     ELSEIF ( NPDVAR == 2 ) THEN
       DO JL = 1, NFLEVG
@@ -368,9 +379,9 @@ ELSEIF ( NSPONGE == 2 ) THEN
   ! compute geopotential
   ZALTH(NFLEVG) = SPOR(1)
   CALL GPGEO( &
-    & 1      , 1      , 1      , NFLEVG, ZALTH , &
-    & ZALTF  , RT_SPNG, ZR     , ZLNPR , ZALPH   &
-  & )
+   & 1      , 1      , 1      , NFLEVG, ZALTH , &
+   & ZALTF  , RT_SPNG, ZR     , ZLNPR , ZALPH   &
+   & )  
 
 ENDIF
 
@@ -390,11 +401,11 @@ ZALTF(1:NFLEVG) = ZALTF(1:NFLEVG)/RG
 DO JL = 1, NFLEVG
 
   IF ( ZALTF(JL) >= REPONTP ) THEN
-    REPONGF(JL) = _ZERO_
+    REPONGF(JL) = 0.0_JPRB
   ELSEIF ( ZALTF(JL) <= REPONBT ) THEN
-    REPONGF(JL) = _ONE_
+    REPONGF(JL) = 1.0_JPRB
   ELSE
-    ZARG        = RPI*(REPONTP - ZALTF(JL))/(_TWO_*(REPONTP - REPONBT))
+    ZARG        = RPI*(REPONTP - ZALTF(JL))/(2.0_JPRB*(REPONTP - REPONBT))
     REPONGF(JL) = REPONTAU*TAN(ZARG)/(TSTEP + REPONTAU*TAN(ZARG))
   ENDIF
 
@@ -404,11 +415,11 @@ ENDDO
 DO JL = 0, NFLEVG
 
   IF( ZALTH(JL) >= REPONTP ) THEN
-    REPONGH(JL) = _ZERO_
+    REPONGH(JL) = 0.0_JPRB
   ELSEIF( ZALTH(JL) <= REPONBT ) THEN
-    REPONGH(JL) = _ONE_
+    REPONGH(JL) = 1.0_JPRB
   ELSE
-    ZARG        = RPI*(REPONTP - ZALTH(JL))/(_TWO_*(REPONTP - REPONBT))
+    ZARG        = RPI*(REPONTP - ZALTH(JL))/(2.0_JPRB*(REPONTP - REPONBT))
     REPONGH(JL) = REPONTAU*TAN(ZARG)/(TSTEP + REPONTAU*TAN(ZARG))
   ENDIF
 
@@ -420,13 +431,13 @@ ENDDO
 
 WRITE(NULOUT, '(A)') 'ABSORBANT COEFFICIENT ON HALF LEVELS:'
 DO JL = 0, NFLEVG
-  WRITE(NULOUT, '(I3, 1X, F9.2, 1X, F9.6)') JL, ZALTH(JL), _ONE_ - REPONGH(JL)
+  WRITE(NULOUT, '(I3, 1X, F9.2, 1X, F9.6)') JL, ZALTH(JL), 1.0_JPRB - REPONGH(JL)
 ENDDO
 WRITE(NULOUT, *)
 
 WRITE(NULOUT, '(A)') 'ABSORBANT COEFFICIENT ON FULL LEVELS:'
 DO JL = 1, NFLEVG
-  WRITE(NULOUT, '(I3, 1X, F9.2, 1X, F9.6)') JL, ZALTF(JL), _ONE_ - REPONGF(JL)
+  WRITE(NULOUT, '(I3, 1X, F9.2, 1X, F9.6)') JL, ZALTF(JL), 1.0_JPRB - REPONGF(JL)
 ENDDO
 WRITE(NULOUT, *)
 
@@ -450,6 +461,6 @@ WRITE(NULOUT, *)
 
 ! -----
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SUPONG',1,ZHOOK_HANDLE)
 END SUBROUTINE SUPONG
 

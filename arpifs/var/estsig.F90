@@ -43,62 +43,60 @@ subroutine estsig
 !          - removal of argument .FALSE. in 'CALL SPEREE'.
 !        R. El Khatib : 01-08-07 Pruning options
 !      E. Holm    03-04-23 New humidity control variable std estimate
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NPROC
-USE YOMDIM   , ONLY : NDLON    ,NFLEVG   ,NPROMA
+USE YOMDIM   , ONLY :     NFLEVG   ,NPROMA
 USE YOMSP    , ONLY : SP7SP
 USE YOMGC    , ONLY : GELAM    ,GELAT
-USE YOMLEG   , ONLY : RMU
-USE YOMGEM   , ONLY : NSTAGP   ,VBH      ,VAH      ,NGPTOT
+USE YOMGEM   , ONLY :    VBH      ,VAH      ,NGPTOT
 USE YOMVAR   , ONLY : NOANEF   ,NFGFCLEN ,LBGM
-USE YOMJG    , ONLY : LFACHRO  ,LCLMSFCE ,FCEMN    ,NOFCEF    ,&
-            &LJB_NONLINEAR_CVHUM
-USE YOMDYN   , ONLY : SIPR
+USE YOMJG    , ONLY : LFACHRO  ,LCLMSFCE ,FCEMN    ,&
+ & LJB_NONLINEAR_CVHUM  
 USE YOMANEB  , ONLY : NANEBU   ,NANEBV   ,NANEBZ   ,NANEBR ,&
-            &NANEBQ   ,NANEBT   ,NANEBVO  ,NANEBO3  ,NANEBSP  ,&
-            &NANEBRAD ,NANEBTCW ,NANEVARS ,ANEBUF   ,&
-            &NANEBRH2 ,NANEBU10 ,NANEBV10 ,NANEBT2  ,NANEBTO3 ,&
-            &NANERADS
-USE YOMFCEB  , ONLY : NFCEBQ   ,FCEBUF
+ & NANEBQ   ,NANEBT   ,NANEBVO  ,NANEBO3  ,NANEBSP  ,&
+ & NANEBRAD ,NANEBTCW ,ANEBUF   ,&
+ & NANEBRH2 ,NANEBU10 ,NANEBV10 ,NANEBT2  ,NANEBTO3 ,&
+ & NANERADS  
 USE YOMLUN   , ONLY : NULERR
 USE YOMMP    , ONLY : MYPROC
 USE YOMCST   , ONLY : RPI      ,RG
 USE YOMGRB   , ONLY : NGRBLNSP ,NGRBSP   ,NGRBT    ,NGRBU    ,&
-            &NGRBVO   ,NGRBGH   ,NGRBQ    ,NGRBTBT  ,NGRBO3   ,&
-            &NGRBTCWV ,NGRBR    ,NGRB10U  ,NGRB10V  ,NGRBTCO3 ,&
-            &NGRB2T
-
+ & NGRBVO   ,NGRBGH   ,NGRBQ    ,NGRBTBT  ,NGRBO3   ,&
+ & NGRBTCWV ,NGRBR    ,NGRB10U  ,NGRBTCO3 ,&
+ & NGRB2T  
 
 IMPLICIT NONE
 
-INTEGER_M, PARAMETER :: JPMAXLAT=500,JPMAXLEV=100,JPMAXVAR=20
+INTEGER(KIND=JPIM), PARAMETER :: JPMAXLAT=500,JPMAXLEV=100,JPMAXVAR=20
 
 CHARACTER (16) :: climfile='stdev_of_climate'
-INTEGER_M :: IDATE, ITIME, INROWS, INVARS, ILEVTYP
-INTEGER_M :: ILONE(JPMAXLAT)
-INTEGER_M :: IFIELDS(JPMAXVAR), INLEVS(JPMAXVAR)
-REAL_B :: ZLATE(JPMAXLAT), ZLON0E(JPMAXLAT), ZDLONE(JPMAXLAT), ZPFIELD(NGPTOT)
-REAL_B :: ZA(JPMAXLEV,JPMAXVAR), ZB(JPMAXLEV,JPMAXVAR)
-REAL_B, ALLOCATABLE :: ZEGRID(:,:), ZIGRID(:,:), ZPRSFI(:,:)
-REAL_B, ALLOCATABLE :: ZVALH(:,:), ZVALM(:,:)
-REAL_B, ALLOCATABLE :: ZPRSHO(:,:), ZPRSFO(:,:)
-REAL_B, ALLOCATABLE :: ZLATM(:), ZLONM(:)
-REAL_B :: zane(NPROMA,NOANEF)
+INTEGER(KIND=JPIM) :: IDATE, ITIME, INROWS, INVARS, ILEVTYP
+INTEGER(KIND=JPIM) :: ILONE(JPMAXLAT)
+INTEGER(KIND=JPIM) :: IFIELDS(JPMAXVAR), INLEVS(JPMAXVAR)
+REAL(KIND=JPRB) :: ZLATE(JPMAXLAT), ZLON0E(JPMAXLAT), ZDLONE(JPMAXLAT), ZPFIELD(NGPTOT)
+REAL(KIND=JPRB) :: ZA(JPMAXLEV,JPMAXVAR), ZB(JPMAXLEV,JPMAXVAR)
+REAL(KIND=JPRB), ALLOCATABLE :: ZEGRID(:,:), ZIGRID(:,:), ZPRSFI(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZVALH(:,:), ZVALM(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZPRSHO(:,:), ZPRSFO(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZLATM(:), ZLONM(:)
+REAL(KIND=JPRB) :: zane(NPROMA,NOANEF)
 ! REAL_B :: zfce(NPROMA,NOFCEF)
-REAL_B ,DIMENSION(10) ::ZXT=(/&
-     &0.667_JPRB,0.714_JPRB,0.833_JPRB,1.00_JPRB,1.00_JPRB,1.00_JPRB,1.00_JPRB,1.00_JPRB,1.00_JPRB,1.00_JPRB/)
-INTEGER_M, PARAMETER :: JPVARS=16
-INTEGER_M, DIMENSION(JPVARS) :: ioff_l,icodes
-INTEGER_M :: IOMASTER,INPTE,INFLDS,IOFF,I,ILAT,IX,INPTM &
-       &,ipct,istc,iendc,ilevx,IFLDOFF,IVAR &
-       &,JVAR,JLEV,JLAT,JLON,J,jkglo,JJ,JK
-REAL_B :: zgrow,zdt,zlimfac,zmodfac &
-    &,ZLAT,Z10DEG,ZDX,ZFACHR,zsigmod,zsigmodV,zsiglim,zsd
-LOGICAL LLRAD,LLSLVAR,LLOBSV
+REAL(KIND=JPRB) ,DIMENSION(10) ::ZXT=(/&
+ & 0.667_JPRB,0.714_JPRB,0.833_JPRB,1.00_JPRB,1.00_JPRB,1.00_JPRB,1.00_JPRB,1.00_JPRB,1.00_JPRB,1.00_JPRB/)  
+INTEGER(KIND=JPIM), PARAMETER :: JPVARS=16
+INTEGER(KIND=JPIM), DIMENSION(JPVARS) :: ioff_l,icodes
+INTEGER(KIND=JPIM) :: IOMASTER,INPTE,INFLDS,IOFF,I,ILAT,IX,INPTM &
+ & ,ipct,istc,iendc,ilevx,IFLDOFF,IVAR &
+ & ,JVAR,JLEV,JLAT,JLON,J,jkglo,JJ,JK  
+REAL(KIND=JPRB) :: zgrow,zdt,zlimfac,zmodfac &
+ & ,ZLAT,Z10DEG,ZDX,ZFACHR,zsigmod,zsigmodV,zsiglim,zsd  
+LOGICAL :: LLRAD,LLSLVAR,LLOBSV
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "sc2rdg.h"
@@ -107,24 +105,32 @@ INTERFACE
 #include "readgrib.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
+#include "commfce1.intfb.h"
+#include "commfce2.intfb.h"
+#include "gppre.intfb.h"
+#include "speree.intfb.h"
+#include "suhifce.intfb.h"
+#include "suvifce.intfb.h"
+
 !--- zgrow   = error growth rate time constant (per day) and
 !--- zdt     = time between analysis cycles (days)
 !--- zlimfac : forecast error asymptotes to zlimfac*FCEMN(jlev,jvar)
 !--- zmodfac : model error contributes zmodfac*FCEMN(jlev,jvar) per day
 
+IF (LHOOK) CALL DR_HOOK('ESTSIG',0,ZHOOK_HANDLE)
 zgrow     =  0.4_JPRB
 zdt       =  NFGFCLEN/24.0_JPRB
 zlimfac   = 10.0_JPRB
 zmodfac   =  0.1_JPRB
 
 ioff_l=(/NANEBSP,NANEBT,NANEBU,NANEBV,NANEBVO &
-        &,NANEBZ,NANEBQ,NANEBR,NANEBO3,NANEBTO3,NANEBRAD,NANEBTCW &
-        &,NANEBRH2,NANEBU10,NANEBV10,NANEBT2/)
+ & ,NANEBZ,NANEBQ,NANEBR,NANEBO3,NANEBTO3,NANEBRAD,NANEBTCW &
+ & ,NANEBRH2,NANEBU10,NANEBV10,NANEBT2/)  
 icodes=(/NGRBSP,NGRBT,NGRBU,NGRBU,NGRBVO &
-        &,NGRBGH,NGRBQ,NGRBR,NGRBO3,NGRBTCO3,NGRBTBT,NGRBTCWV &
-        &,NGRBR,NGRB10U,NGRB10U,NGRB2T/)
+ & ,NGRBGH,NGRBQ,NGRBR,NGRBO3,NGRBTCO3,NGRBTBT,NGRBTCWV &
+ & ,NGRBR,NGRB10U,NGRB10U,NGRB2T/)  
 icodes(1)=NGRBLNSP
-
 
 !--- read climatological variances
 
@@ -136,12 +142,12 @@ ELSE
 !         1.    Determine the forecast grid parameters
 
     CALL INQGRIB(CLIMFILE,IDATE,ITIME,INROWS,ILONE,ZLON0E,ZLATE,&
-     &INVARS,IFIELDS,ILEVTYP,INLEVS,ZA,ZB)
+     & INVARS,IFIELDS,ILEVTYP,INLEVS,ZA,ZB)  
 
   ENDIF
   CALL COMMFCE1(IDATE,ITIME,INROWS,INVARS,ILEVTYP,ILONE,IFIELDS,&
-   &INLEVS,ZLON0E,ZLATE,ZA,ZB,JPMAXLAT,JPMAXVAR,&
-   &JPMAXLEV)
+   & INLEVS,ZLON0E,ZLATE,ZA,ZB,JPMAXLAT,JPMAXVAR,&
+   & JPMAXLEV)  
 
   ZDLONE(1:INROWS) = 2.0_JPRB * RPI / ILONE(1:INROWS)
 
@@ -157,7 +163,7 @@ ELSE
 
 !---   Construct std of difference of two fields.
   CALL GSTATS(1816,0)
-  ZEGRID(:,:)=SQRT(_TWO_)*ZEGRID(:,:)
+  ZEGRID(:,:)=SQRT(2.0_JPRB)*ZEGRID(:,:)
 
 !---   Increase climatological errors in the tropics
 
@@ -198,7 +204,7 @@ ELSE
   ENDDO
 
   CALL SUHIFCE(ZLON0E,ZDLONE,ZLATE,INROWS,ILONE,ZLONM,ZLATM,INPTM,&
-   &INPTE,INFLDS,ZEGRID,ZIGRID)
+   & INPTE,INFLDS,ZEGRID,ZIGRID)  
 
   DEALLOCATE (ZEGRID,ZLONM,ZLATM)
   CALL GSTATS(1816,1)
@@ -234,14 +240,14 @@ MESSP_LOOP : DO jkglo=1,NGPTOT,NPROMA
 
 !--- Single level variables, ps and tcw.
     LLSLVAR=ANY(ioff == (/NANEBSP,NANEBTCW,NANEBTO3 &
-     &,NANEBRH2,NANEBU10,NANEBV10,NANEBT2/))
+     & ,NANEBRH2,NANEBU10,NANEBV10,NANEBT2/))  
     LLRAD=ioff == NANEBRAD
     IF(LJB_NONLINEAR_CVHUM) THEN
       LLOBSV=ANY(ioff == (/NANEBRAD,NANEBTCW,NANEBTO3 &
-       &,NANEBRH2,NANEBU10,NANEBV10,NANEBT2,NANEBQ,NANEBR/))
+       & ,NANEBRH2,NANEBU10,NANEBV10,NANEBT2,NANEBQ,NANEBR/))  
     ELSE
       LLOBSV=ANY(ioff == (/NANEBRAD,NANEBTCW,NANEBTO3 &
-       &,NANEBRH2,NANEBU10,NANEBV10,NANEBT2/))
+       & ,NANEBRH2,NANEBU10,NANEBV10,NANEBT2/))  
     ENDIF
 
 !--- Set number of levels/channels.
@@ -273,7 +279,7 @@ MESSP_LOOP : DO jkglo=1,NGPTOT,NPROMA
       IF(LLRAD .OR. LLSLVAR) THEN
         IF(INLEVS(ivar) /= ilevx) THEN
           WRITE(NULERR,*) ' ESTSIG: ioff,jvar,icodes(jvar)'&
-           &,ioff,jvar,icodes(jvar),INLEVS(ivar),ilevx
+           & ,ioff,jvar,icodes(jvar),INLEVS(ivar),ilevx  
           CALL ABOR1('ESTSIG: INLEVS(IVAR) /= ilevx')
         ENDIF
         DO JLEV=1,ilevx
@@ -294,7 +300,7 @@ MESSP_LOOP : DO jkglo=1,NGPTOT,NPROMA
         DO JLEV=1,INLEVS(IVAR)
           DO JK=istc,iendc
             ZPRSFI(JK,JLEV) =  ZA(JLEV,IVAR)&
-             &+ ZPRSHO(JK,NFLEVG)*ZB(JLEV,IVAR)
+             & + ZPRSHO(JK,NFLEVG)*ZB(JLEV,IVAR)  
             ZVALH (JK,JLEV) = ZIGRID(JKGLO-1+JK,JLEV+IFLDOFF)
           ENDDO
         ENDDO
@@ -307,7 +313,7 @@ MESSP_LOOP : DO jkglo=1,NGPTOT,NPROMA
         ENDIF
 
         CALL SUVIFCE (ZVALH,ZPRSFI,NPROMA,iendc-istc+1,&
-         &INLEVS(IVAR),ZVALM,ZPRSFO,NFLEVG)
+         & INLEVS(IVAR),ZVALM,ZPRSFO,NFLEVG)  
 
         IF (icodes(jvar) == NGRBGH) THEN
           zvalm(istc:iendc,:) = RG*zvalm(istc:iendc,:)
@@ -324,11 +330,11 @@ MESSP_LOOP : DO jkglo=1,NGPTOT,NPROMA
         IF(LLOBSV) THEN
 !         The climate variance is not known for some fields.
 !         We then simply set it large compared to zane, i.e. no assymtote.
-          WHERE(zane(istc:iendc,jlev+ioff) <= _ZERO_)
+          WHERE(zane(istc:iendc,jlev+ioff) <= 0.0_JPRB)
             zvalm(istc:iendc,jlev)=100._JPRB
           ELSEWHERE
             zvalm(istc:iendc,jlev)=&
-             &100._JPRB*sqrt(zane(istc:iendc,jlev+ioff))
+             & 100._JPRB*sqrt(zane(istc:iendc,jlev+ioff))  
           ENDWHERE
         ELSEIF(ioff == NANEBU .or. ioff == NANEBV) THEN
           zvalm(istc:iendc,jlev) = zlimfac*FCEMN%U(jlev)
@@ -363,26 +369,26 @@ MESSP_LOOP : DO jkglo=1,NGPTOT,NPROMA
       ELSEIF(ioff == NANEBO3) THEN
         zsigmodV = zmodfac * FCEMN%O3(jlev)
       ELSEIF(LLOBSV) THEN
-        zsigmodV = _ZERO_
+        zsigmodV = 0.0_JPRB
       ELSEIF(ioff == NANEBSP) THEN
         zsigmodV = zmodfac * FCEMN%PS
       ELSE
-        zsigmodV = _ZERO_
+        zsigmodV = 0.0_JPRB
       ENDIF
 
       DO jk=istc,iendc
         zsiglim = zvalm(jk,jlev)
         zsigmod = MIN (zsiglim/zdt,zsigmodV)
-        zsd = sqrt(max(_ZERO_,zane(jk,jlev+ioff)))
+        zsd = sqrt(max(0.0_JPRB,zane(jk,jlev+ioff)))
         
         IF(LBGM) THEN
           zsd=min(max(zsd,zsiglim*0.1_JPRB),zsiglim*0.9_JPRB)
         ELSE
           zsd =  zsiglim &
-           &- MAX(_ZERO_ , (zsiglim  + zsigmod/zgrow)&
-           &/( _ONE_ - (zsd + zsigmod/zgrow)&
-           &*exp((zgrow+zsigmod/zsiglim)*zdt)&
-           &/(zsd - zsiglim) ) )
+           & - MAX(0.0_JPRB , (zsiglim  + zsigmod/zgrow)&
+           & /( 1.0_JPRB - (zsd + zsigmod/zgrow)&
+           & *exp((zgrow+zsigmod/zsiglim)*zdt)&
+           & /(zsd - zsiglim) ) )  
         ENDIF
 
         zane(jk,jlev+ioff) = zsd*zsd
@@ -398,8 +404,7 @@ CALL GSTATS(1995,1)
 DEALLOCATE (ZPRSFO)
 DEALLOCATE (ZPRSHO)
 
-
 IF (LCLMSFCE) DEALLOCATE (ZIGRID)
 
-return
+IF (LHOOK) CALL DR_HOOK('ESTSIG',1,ZHOOK_HANDLE)
 end

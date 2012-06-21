@@ -32,7 +32,7 @@ SUBROUTINE SUCMAD1
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARCMA   , ONLY : JPMXOTP
 USE YOMCMDDR , ONLY : NLENCD1  ,NLEND1I  ,NLEND1R  ,NLEND1C  ,&
@@ -72,7 +72,7 @@ USE YOMCMDDR , ONLY :&
 IMPLICIT NONE
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IOFF
+INTEGER(KIND=JPIM) :: IOFF
 
 
 !*

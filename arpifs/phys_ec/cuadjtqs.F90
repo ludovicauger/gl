@@ -1,7 +1,7 @@
 SUBROUTINE CUADJTQS &
-    &(KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
-     &KK,&
-     &PSP,      PT,       PQ,       LDFLAG,   KCALL)
+ & (KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+ & KK,&
+ & PSP,      PT,       PQ,       LDFLAG,   KCALL)  
 
 !**   *CUADJTQS* - SIMPLIFIED VERSION OF MOIST ADJUSTMENT
 
@@ -53,50 +53,42 @@ SUBROUTINE CUADJTQS &
 !    *PT*           TEMPERATURE                                     K
 !    *PQ*           SPECIFIC HUMIDITY                             KG/KG
 
-
 !          MODIFICATIONS
 !          -------------
 !          D.SALMOND & M.HAMRUD ECMWF       99-06-04   Optimisation
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !----------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RETV     ,RLVTT    ,RLSTT    ,RTT
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
-            &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
-            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
-            &RTWAT_RTICE_R      ,RTWAT_RTICECU_R
-
+ & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
+ & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
+ & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KK 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP(KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQ(KLON,KLEV) 
+LOGICAL           ,INTENT(IN)    :: LDFLAG(KLON) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCALL 
+REAL(KIND=JPRB) ::     Z3ES(KLON),             Z4ES(KLON),&
+ & Z5ALCP(KLON),           ZALDCP(KLON)  
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KCALL
-INTEGER_M :: KFDIA
-INTEGER_M :: KIDIA
-INTEGER_M :: KK
-INTEGER_M :: KLEV
-INTEGER_M :: KLON
-INTEGER_M :: KTDIA
+INTEGER(KIND=JPIM) :: JL
 
-
-
-
-REAL_B ::     PT(KLON,KLEV),          PQ(KLON,KLEV),PSP(KLON)
-LOGICAL  LDFLAG(KLON)
-
-REAL_B ::     Z3ES(KLON),             Z4ES(KLON),&
-         &Z5ALCP(KLON),           ZALDCP(KLON)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JL
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZQMAX, ZQP, ZCOND, ZCOND1, ZTARG, ZCOR, ZQSAT, ZFOEEW, Z2S
-
+REAL(KIND=JPRB) :: ZQMAX, ZQP, ZCOND, ZCOND1, ZTARG, ZCOR, ZQSAT, ZFOEEW, Z2S
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !DIR$ VFUNCTION EXPHF
 #include "fcttre.h"
@@ -105,13 +97,11 @@ REAL_B :: ZQMAX, ZQP, ZCOND, ZCOND1, ZTARG, ZCOR, ZQSAT, ZFOEEW, Z2S
 !     1.           DEFINE CONSTANTS
 !                  ----------------
 
-
-ZQMAX=_HALF_
-
+IF (LHOOK) CALL DR_HOOK('CUADJTQS',0,ZHOOK_HANDLE)
+ZQMAX=0.5_JPRB
 
 !     2.           CALCULATE CONDENSATION AND ADJUST T AND Q ACCORDINGLY
 !                  -----------------------------------------------------
-
 
 !*    ICE-WATER THERMODYNAMICAL FUNCTIONS
 
@@ -135,34 +125,34 @@ IF (KCALL == 1 ) THEN
 !OCL NOVREC
   DO JL=KIDIA,KFDIA
     IF(LDFLAG(JL)) THEN
-      ZQP    =_ONE_/PSP(JL)
+      ZQP    =1.0_JPRB/PSP(JL)
       ZTARG    =PT(JL,KK)
       ZFOEEW    =R2ES*EXP(Z3ES(JL)*(ZTARG    -RTT)/(ZTARG    -Z4ES(JL)))
       ZQSAT    =ZQP    *ZFOEEW    
       IF (ZQSAT     > ZQMAX) THEN
         ZQSAT    =ZQMAX
       ENDIF
-      ZCOR    =_ONE_/(_ONE_-RETV*ZQSAT    )
+      ZCOR    =1.0_JPRB/(1.0_JPRB-RETV*ZQSAT    )
       ZQSAT    =ZQSAT    *ZCOR    
       Z2S    =Z5ALCP(JL)/(ZTARG    -Z4ES(JL))**2
-      ZCOND    =(PQ(JL,KK)-ZQSAT    )/(_ONE_+ZQSAT    *ZCOR    *Z2S    )
-      ZCOND    =MAX(ZCOND    ,_ZERO_)
+      ZCOND    =(PQ(JL,KK)-ZQSAT    )/(1.0_JPRB+ZQSAT    *ZCOR    *Z2S    )
+      ZCOND    =MAX(ZCOND    ,0.0_JPRB)
 !     IF(ZCOND /= _ZERO_) THEN
-        PT(JL,KK)=PT(JL,KK)+ZALDCP(JL)*ZCOND    
-        PQ(JL,KK)=PQ(JL,KK)-ZCOND    
-        ZTARG    =PT(JL,KK)
-        ZFOEEW    =R2ES*EXP(Z3ES(JL)*(ZTARG    -RTT)/(ZTARG    -Z4ES(JL)))
-        ZQSAT    =ZQP    *ZFOEEW    
-        IF (ZQSAT     > ZQMAX) THEN
-          ZQSAT    =ZQMAX
-        ENDIF
-        ZCOR    =_ONE_/(_ONE_-RETV*ZQSAT    )
-        ZQSAT    =ZQSAT    *ZCOR    
-        Z2S    =Z5ALCP(JL)/(ZTARG    -Z4ES(JL))**2
-        ZCOND1    =(PQ(JL,KK)-ZQSAT    )/(_ONE_+ZQSAT    *ZCOR    *Z2S    )
-        IF(ZCOND ==  _ZERO_)ZCOND1=_ZERO_
-        PT(JL,KK)=PT(JL,KK)+ZALDCP(JL)*ZCOND1    
-        PQ(JL,KK)=PQ(JL,KK)-ZCOND1    
+      PT(JL,KK)=PT(JL,KK)+ZALDCP(JL)*ZCOND    
+      PQ(JL,KK)=PQ(JL,KK)-ZCOND    
+      ZTARG    =PT(JL,KK)
+      ZFOEEW    =R2ES*EXP(Z3ES(JL)*(ZTARG    -RTT)/(ZTARG    -Z4ES(JL)))
+      ZQSAT    =ZQP    *ZFOEEW    
+      IF (ZQSAT     > ZQMAX) THEN
+        ZQSAT    =ZQMAX
+      ENDIF
+      ZCOR    =1.0_JPRB/(1.0_JPRB-RETV*ZQSAT    )
+      ZQSAT    =ZQSAT    *ZCOR    
+      Z2S    =Z5ALCP(JL)/(ZTARG    -Z4ES(JL))**2
+      ZCOND1    =(PQ(JL,KK)-ZQSAT    )/(1.0_JPRB+ZQSAT    *ZCOR    *Z2S    )
+      IF(ZCOND ==  0.0_JPRB)ZCOND1=0.0_JPRB
+      PT(JL,KK)=PT(JL,KK)+ZALDCP(JL)*ZCOND1    
+      PQ(JL,KK)=PQ(JL,KK)-ZCOND1    
 !     ENDIF
     ENDIF
   ENDDO
@@ -175,34 +165,34 @@ IF(KCALL == 2) THEN
 !OCL NOVREC
   DO JL=KIDIA,KFDIA
     IF(LDFLAG(JL)) THEN
-      ZQP    =_ONE_/PSP(JL)
+      ZQP    =1.0_JPRB/PSP(JL)
       ZTARG    =PT(JL,KK)
       ZFOEEW    =R2ES*EXP(Z3ES(JL)*(ZTARG    -RTT)/(ZTARG    -Z4ES(JL)))
       ZQSAT    =ZQP    *ZFOEEW    
       IF (ZQSAT     > ZQMAX) THEN
         ZQSAT    =ZQMAX
       ENDIF
-      ZCOR    =_ONE_/(_ONE_-RETV  *ZQSAT    )
+      ZCOR    =1.0_JPRB/(1.0_JPRB-RETV  *ZQSAT    )
       ZQSAT    =ZQSAT    *ZCOR    
       Z2S    =Z5ALCP(JL)/(ZTARG    -Z4ES(JL))**2
-      ZCOND    =(PQ(JL,KK)-ZQSAT    )/(_ONE_+ZQSAT    *ZCOR    *Z2S    )
-      ZCOND    =MIN(ZCOND    ,_ZERO_)
+      ZCOND    =(PQ(JL,KK)-ZQSAT    )/(1.0_JPRB+ZQSAT    *ZCOR    *Z2S    )
+      ZCOND    =MIN(ZCOND    ,0.0_JPRB)
 !     IF(ZCOND /= _ZERO_) THEN
-        PT(JL,KK)=PT(JL,KK)+ZALDCP(JL)*ZCOND    
-        PQ(JL,KK)=PQ(JL,KK)-ZCOND    
-        ZTARG    =PT(JL,KK)
-        ZFOEEW    =R2ES*EXP(Z3ES(JL)*(ZTARG    -RTT)/(ZTARG    -Z4ES(JL)))
-        ZQSAT    =ZQP    *ZFOEEW    
-        IF (ZQSAT     > ZQMAX) THEN
-          ZQSAT    =ZQMAX
-        ENDIF
-        ZCOR    =_ONE_/(_ONE_-RETV  *ZQSAT    )
-        ZQSAT    =ZQSAT    *ZCOR    
-        Z2S    =Z5ALCP(JL)/(ZTARG    -Z4ES(JL))**2
-        ZCOND1    =(PQ(JL,KK)-ZQSAT    )/(_ONE_+ZQSAT    *ZCOR    *Z2S    )
-        IF(ZCOND ==  _ZERO_)ZCOND1=_ZERO_
-        PT(JL,KK)=PT(JL,KK)+ZALDCP(JL)*ZCOND1    
-        PQ(JL,KK)=PQ(JL,KK)-ZCOND1    
+      PT(JL,KK)=PT(JL,KK)+ZALDCP(JL)*ZCOND    
+      PQ(JL,KK)=PQ(JL,KK)-ZCOND    
+      ZTARG    =PT(JL,KK)
+      ZFOEEW    =R2ES*EXP(Z3ES(JL)*(ZTARG    -RTT)/(ZTARG    -Z4ES(JL)))
+      ZQSAT    =ZQP    *ZFOEEW    
+      IF (ZQSAT     > ZQMAX) THEN
+        ZQSAT    =ZQMAX
+      ENDIF
+      ZCOR    =1.0_JPRB/(1.0_JPRB-RETV  *ZQSAT    )
+      ZQSAT    =ZQSAT    *ZCOR    
+      Z2S    =Z5ALCP(JL)/(ZTARG    -Z4ES(JL))**2
+      ZCOND1    =(PQ(JL,KK)-ZQSAT    )/(1.0_JPRB+ZQSAT    *ZCOR    *Z2S    )
+      IF(ZCOND ==  0.0_JPRB)ZCOND1=0.0_JPRB
+      PT(JL,KK)=PT(JL,KK)+ZALDCP(JL)*ZCOND1    
+      PQ(JL,KK)=PQ(JL,KK)-ZCOND1    
 !     ENDIF
     ENDIF
   ENDDO
@@ -214,17 +204,17 @@ IF(KCALL == 0) THEN
 !DIR$    IVDEP
 !OCL NOVREC
   DO JL=KIDIA,KFDIA
-    ZQP    =_ONE_/PSP(JL)
+    ZQP    =1.0_JPRB/PSP(JL)
     ZTARG    =PT(JL,KK)
     ZFOEEW    =R2ES*EXP(Z3ES(JL)*(ZTARG    -RTT)/(ZTARG    -Z4ES(JL)))
     ZQSAT    =ZQP    *ZFOEEW    
     IF (ZQSAT     > ZQMAX) THEN
       ZQSAT    =ZQMAX
     ENDIF
-    ZCOR    =_ONE_/(_ONE_-RETV  *ZQSAT    )
+    ZCOR    =1.0_JPRB/(1.0_JPRB-RETV  *ZQSAT    )
     ZQSAT    =ZQSAT    *ZCOR    
     Z2S    =Z5ALCP(JL)/(ZTARG    -Z4ES(JL))**2
-    ZCOND1    =(PQ(JL,KK)-ZQSAT    )/(_ONE_+ZQSAT    *ZCOR    *Z2S    )
+    ZCOND1    =(PQ(JL,KK)-ZQSAT    )/(1.0_JPRB+ZQSAT    *ZCOR    *Z2S    )
     PT(JL,KK)=PT(JL,KK)+ZALDCP(JL)*ZCOND1    
     PQ(JL,KK)=PQ(JL,KK)-ZCOND1    
     ZTARG    =PT(JL,KK)
@@ -233,10 +223,10 @@ IF(KCALL == 0) THEN
     IF (ZQSAT     > ZQMAX) THEN
       ZQSAT    =ZQMAX
     ENDIF
-    ZCOR    =_ONE_/(_ONE_-RETV  *ZQSAT    )
+    ZCOR    =1.0_JPRB/(1.0_JPRB-RETV  *ZQSAT    )
     ZQSAT    =ZQSAT    *ZCOR    
     Z2S    =Z5ALCP(JL)/(ZTARG    -Z4ES(JL))**2
-    ZCOND1    =(PQ(JL,KK)-ZQSAT    )/(_ONE_+ZQSAT    *ZCOR    *Z2S    )
+    ZCOND1    =(PQ(JL,KK)-ZQSAT    )/(1.0_JPRB+ZQSAT    *ZCOR    *Z2S    )
     PT(JL,KK)=PT(JL,KK)+ZALDCP(JL)*ZCOND1    
     PQ(JL,KK)=PQ(JL,KK)-ZCOND1    
   ENDDO
@@ -248,17 +238,17 @@ IF(KCALL == 4) THEN
 !DIR$    IVDEP
 !OCL NOVREC
   DO JL=KIDIA,KFDIA
-    ZQP    =_ONE_/PSP(JL)
+    ZQP    =1.0_JPRB/PSP(JL)
     ZTARG    =PT(JL,KK)
     ZFOEEW    =R2ES*EXP(Z3ES(JL)*(ZTARG    -RTT)/(ZTARG    -Z4ES(JL)))
     ZQSAT    =ZQP    *ZFOEEW    
     IF (ZQSAT     > ZQMAX) THEN
       ZQSAT    =ZQMAX
     ENDIF
-    ZCOR    =_ONE_/(_ONE_-RETV  *ZQSAT    )
+    ZCOR    =1.0_JPRB/(1.0_JPRB-RETV  *ZQSAT    )
     ZQSAT    =ZQSAT    *ZCOR    
     Z2S    =Z5ALCP(JL)/(ZTARG    -Z4ES(JL))**2
-    ZCOND    =(PQ(JL,KK)-ZQSAT    )/(_ONE_+ZQSAT    *ZCOR    *Z2S    )
+    ZCOND    =(PQ(JL,KK)-ZQSAT    )/(1.0_JPRB+ZQSAT    *ZCOR    *Z2S    )
     PT(JL,KK)=PT(JL,KK)+ZALDCP(JL)*ZCOND    
     PQ(JL,KK)=PQ(JL,KK)-ZCOND    
     ZTARG    =PT(JL,KK)
@@ -267,15 +257,15 @@ IF(KCALL == 4) THEN
     IF (ZQSAT     > ZQMAX) THEN
       ZQSAT    =ZQMAX
     ENDIF
-    ZCOR    =_ONE_/(_ONE_-RETV  *ZQSAT    )
+    ZCOR    =1.0_JPRB/(1.0_JPRB-RETV  *ZQSAT    )
     ZQSAT    =ZQSAT    *ZCOR    
     Z2S    =Z5ALCP(JL)/(ZTARG    -Z4ES(JL))**2
-    ZCOND1    =(PQ(JL,KK)-ZQSAT    )/(_ONE_+ZQSAT    *ZCOR    *Z2S    )
+    ZCOND1    =(PQ(JL,KK)-ZQSAT    )/(1.0_JPRB+ZQSAT    *ZCOR    *Z2S    )
     PT(JL,KK)=PT(JL,KK)+ZALDCP(JL)*ZCOND1    
     PQ(JL,KK)=PQ(JL,KK)-ZCOND1    
   ENDDO
 
 ENDIF
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('CUADJTQS',1,ZHOOK_HANDLE)
 END SUBROUTINE CUADJTQS

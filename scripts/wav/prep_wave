@@ -1,5 +1,5 @@
 :
-#prep_wave      version:  20010731
+#prep_wave      version:  20030610
 #======================================================================
 #                                                                   
 #     Script prep_wave                                              
@@ -187,10 +187,16 @@ if [[ "$INIWAVE" = "yes" ]] ; then
   date=$(substring $start_date 1 8)
   hour=$(substring $start_date 9 10)
 
-  if [[ $lfdbioout_prewam = T ]] ; then 
-    wave_getrst -d $date -h $hour -i -f 
+  WVINIEXPVER="%WVINIEXPVER:false%"
+  if [[ "$WVINIEXPVER" = "false" ]] ; then
+    wvexparg=""
   else
-    wave_getrst -d $date -h $hour -i
+    wvexparg="-x $WVINIEXPVER"
+  fi
+  if [[ $lfdbioout_prewam = T ]] ; then 
+    wave_getrst -d $date -h $hour $wvexparg -i -f 
+  else
+    wave_getrst -d $date -h $hour $wvexparg -i
   fi
 
 else
@@ -248,6 +254,8 @@ else
   #======================================================================
   #   3.b.3  Fetch WAMINPUT file.
   #======================================================================
+%include <wave_setgflag>
+  set -fx wave_setgflag
 
   # output from cold start always goes to FDB
   lfdbioout=T
@@ -255,25 +263,39 @@ else
   cfdbsf=$FDB_ROOT
   cfdb2dsp=$FDB_ROOT
   lnocdin=T
-  laltcor=T
-  xkappa2=0.07
-  laltlrgr=F
-  hscoefcor=1.
-  hsconscor=0.
   l4vtype=F
   laltas=F
   lsaras=F
-  ncall=1
+  lsarinv=F
   lfrstfld=F
-  nsysnb=-1
-  nmetnb=-1
+  nsysnb=${OCSYSTEM:=-1}
+  nmetnb=${OCMETHOD:=-1}
+  
   if [ $FSFAMILY = "/assim" ] || [ $FSFAMILY = "/control" ] ; then
-    gflag_fc="F"
-    gflag_an="F"
+    param=000
   else
-    gflag_fc="T"
-    gflag_an="T"
+    param=${WAMANPARAM:=000}/${WAMFCPARAM:=000}
   fi
+
+  typeset -i iflg
+  iflg=0
+  set +x
+  for ldum in $(wave_setgflag $param)
+  do
+    ((iflg=iflg+1))
+    gflag[iflg]=$ldum
+  done
+  set -x
+
+  # Flags for Gustiness and Air Density
+  lgust=F
+  laden=F
+
+  # number of chunks for the grid point index or number of threads if openMP 
+  nwam_blks=32
+
+  # model decomposition
+  ll1d=T
 
   cat > ${ADIR}/WAMINPUT_CLDSTA <<-EOF
 %include <wam_input>
@@ -374,19 +396,44 @@ else
     cltype=$GRIBCLASS
   fi
 
+  oc_stream=${OC_STREAM:=none}
   nstream=1025
+  [[ $oc_stream = 'seas' ]] && nstream=1090
+  [[ $oc_stream = 'mofc' ]] && nstream=1093
   [[ $STREAM = SCDA ]] && nstream=1026
 
-  cat  >nam_chhea  <<-EOF
-	&USHEAD
-	IUSEC1(38)=$cltype,
-	IUSEC1(40)=$nstream,
-	IUSEC1(41)=$EXPVER,
-	/
-	EOF
+  if [[ $oc_stream = 'seas' || $oc_stream = 'mofc' ]] ;then
+    cat  >nam_chhea  <<EOF
+      &USHEAD
+        IUSEC1(37)=15
+        IUSEC1(38)=$cltype,
+        IUSEC1(40)=$nstream,
+        CNMEXP='$EXPVER',
+        IUSEC1(42)=0,
+        IUSEC1(43)=0,
+        IUSEC1(44)=$OCSYSTEM,
+        IUSEC1(45)=$OCMETHOD,
+      /
+EOF
 
-  changeGrib  nam_chhea  wind_for_fcrun  grib_out
-  makedb  -v $EXPVER  -c $CLASS  grib_out
+    modify_grib -i wind_for_fcrun  -o grib_out  -n nam_chhea -d
+    makedb -s $oc_stream  -v $EXPVER  -c $CLASS  grib_out
+
+  else
+  
+    cat  >nam_chhea  <<EOF
+      &USHEAD
+        IUSEC1(38)=$cltype,
+        IUSEC1(40)=$nstream,
+        CNMEXP='$EXPVER',
+      /
+EOF
+
+    modify_grib -i wind_for_fcrun  -o grib_out  -n nam_chhea
+    makedb  -v $EXPVER  -c $CLASS  grib_out
+
+  fi
+
   mv grib_out $ADIR/$windfilename
 
   rm  -f fort.12 fort.15 fort.4 fort.7 fort.8

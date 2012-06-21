@@ -1,7 +1,7 @@
 !+  Satellite geometry constants
 !
 MODULE GEOCON
-#include "tsmbkind.h" 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
   
   ! Description:
   ! Set up Satellite geometry constants.
@@ -29,8 +29,8 @@ MODULE GEOCON
   ! Module arguments:
 
   !Global arrays:
-  REAL_B :: htsat(jpnsat)  ! Satellite altitude in km
-  REAL_B :: ratoe(jpnsat)  ! Ratio satellite-orbit/earth radii
+  REAL(KIND=JPRB) :: htsat(jpnsat)  ! Satellite altitude in km
+  REAL(KIND=JPRB) :: ratoe(jpnsat)  ! Ratio satellite-orbit/earth radii
 
   ! End of module arguments
 

@@ -1,7 +1,7 @@
 SUBROUTINE SU0YOMA
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
@@ -107,18 +107,53 @@ USE YOMGSTATS, ONLY : LSYNCSTATS
 !        R. El Khatib  : 01-02-01 SUCFU/XFU moved from su0yoma to su0yomb after calling susta
 !        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
 !         semi-lag advection of vertical divergence in the NH model.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
-! * LOCAL CHARACTER SCALARS:
-CHARACTER*35 CLINE
+CHARACTER (LEN = 35) ::  CLINE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "su0phy.intfb.h"
+#include "suafn.intfb.h"
+#include "suallo.intfb.h"
+#include "suarg.intfb.h"
+#include "sucst.intfb.h"
+#include "suct0.intfb.h"
+#include "sudim1.intfb.h"
+#include "sudim2.intfb.h"
+#include "sudyna.intfb.h"
+#include "suechk.intfb.h"
+#include "suect0.intfb.h"
+#include "suedim.intfb.h"
+#include "sueini.intfb.h"
+#include "suello.intfb.h"
+#include "sufa.intfb.h"
+#include "sufpc.intfb.h"
+#include "sufpd.intfb.h"
+#include "sugfl.intfb.h"
+#include "sugpprp.intfb.h"
+#include "suiomi.intfb.h"
+#include "sujb.intfb.h"
+#include "sulun.intfb.h"
+#include "sump0.intfb.h"
+#include "sumpini.intfb.h"
+#include "sumsc.intfb.h"
+#include "sunddh.intfb.h"
+#include "sunmi.intfb.h"
+#include "sunud.intfb.h"
+#include "suoaf.intfb.h"
+#include "surip.intfb.h"
+#include "sutim.intfb.h"
+#include "sutrajp.intfb.h"
+#include "suvar.intfb.h"
+#include "suvwrk.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SU0YOMA',0,ZHOOK_HANDLE)
 CLINE='----------------------------------'
-
 
 !*    Determine if message passing or shared memory version is used
 IF( .NOT.LFPART2 ) THEN
@@ -161,7 +196,6 @@ CALL SUMP0(NULOUT,NULNAM)
 !*    Initialize control of variational assimilation
 WRITE(NULOUT,*) '---- Set up variational assimilation ',CLINE
 CALL SUVAR(NULOUT)
-
 
 !*    Initialize GRIB packing options
 WRITE(NULOUT,*) '--- Set up GRIB packing options ---',CLINE
@@ -240,7 +274,6 @@ IF (LMINIM) THEN
   CALL SUIOMI(NULOUT)
 ENDIF
 
-
 !*    Initialize gridpoint evolution diagnostics
 WRITE(NULOUT,*) '------ Set up gridpoint diagnostics ----',CLINE
 CALL SUECHK
@@ -262,5 +295,5 @@ CALL GSTATS(1934,1)
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SU0YOMA',1,ZHOOK_HANDLE)
 END SUBROUTINE SU0YOMA

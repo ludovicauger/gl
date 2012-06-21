@@ -34,7 +34,7 @@ SUBROUTINE SUBUOCTP(KOUT)
 !-----------------------------------------------------------------------
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE COMBUFR  , ONLY : NMXBOT   ,NMXBST
 USE YOMBOCTP , ONLY : NOBOBT   ,NOBOST   ,NBOTLSUR ,NBLSSTSY ,&
@@ -88,7 +88,7 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KOUT
+INTEGER(KIND=JPIM) :: KOUT
 
 NOBOBT   =   8
 IF(NOBOBT > NMXBOT)           THEN

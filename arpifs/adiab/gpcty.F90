@@ -1,26 +1,26 @@
 !OCL  NOEVAL
-SUBROUTINE GPCTY(LDVERCOR,KPROMA,KPROMVC,KD,KF,KFLEV,PVDELB,PVBH &
-  &,PU,PV,PD,PEVT,LDRUBC &
-  &,PDELP,PRDELP,PLNPR,PALPH,PRTGR,PSPL,PSPM &
-  &,PVCRSSAF,PVCRSSAH,PVCASRSF,PVCASRSH,PVCRSSAFL,PVCRSSAFM &
-  &,PEVEL,PVVEL,PSDIV,PSDVBC,PDIVDP,PRPREF &
-  &,CDLOCK)
+SUBROUTINE GPCTY(LDVERCOR,KPROMA,KPROMVC,KD,KF,KFLEV,PVDELB,PVBH,&
+ & PU,PV,PD,PEVT,LDRUBC,&
+ & PDELP,PRDELP,PLNPR,PALPH,PRTGR,PSPL,PSPM,&
+ & PVCRSSAF,PVCRSSAH,PVCASRSF,PVCASRSH,PVCRSSAFL,PVCRSSAFM,&
+ & PEVEL,PVVEL,PSDIV,PSDVBC,PDIVDP,PRPREF,&
+ & CDLOCK)  
 
 !**** *GPCTY* - Computes vertical velocities.
 
 !     Purpose.
 !     --------
-!
+
 !      Computes the vertical velocities
 !       "etadot (d prehyd / d eta)" on interlayers
 !       "(omega / prehyd)" on layers
-!
+
 !      ----- The following discretisations are valid for lvertfe=.false. -----
-!
+
 !      Omitting the "delta m=1" flux precipitation terms, which will be later
 !      added in routine "cpmvvps", the discretised expression of
 !      "etadot (d prehyd / d eta)" on the interlayer number "lbar" is:
-!
+
 !       etadot (d prehyd / d eta) [lbar] =
 !        B[lbar] * ( a**2/rssurf**2 ) * { sum[k=1 to L]
 !        (Delta B)[k] * (rs[k]/a) * vec(V)[k] * (rssavnabla prehyds) }
@@ -36,7 +36,7 @@ SUBROUTINE GPCTY(LDVERCOR,KPROMA,KPROMVC,KD,KF,KFLEV,PVDELB,PVBH &
 !        vec(V)[k] * (Delta prehyd)[k] * (rssavnabla (rs/a))[k] }
 !        + { ( a**2/rs**2 )[lbar] - B[lbar] ( a**2/rssurf**2 ) } *
 !        ( rstop**2/a**2 ) (etadot (d prehyd / d eta))[top]
-!
+
 !      where:
 !       - "rssurf" is the surface value of "rs".
 !       - "rstop" is the value of "rs" at the top of the model.
@@ -44,11 +44,11 @@ SUBROUTINE GPCTY(LDVERCOR,KPROMA,KPROMVC,KD,KF,KFLEV,PVDELB,PVBH &
 !       - "prehyds" is the surface hydrostatic pressure.
 !       - "rssavnabla" is the semi-reduced "horizontal gradient" operator:
 !         rssavnabla X = (rs/a) vnabla X = M vnabla' X
-!
+
 !      Omitting the "delta m=1" flux precipitation terms, which will be later
 !      added in routine "cpmvvps", the discretised expression of
 !      "(omega / prehyd)" on the layer number "l" is:
-!
+
 !       ( rs**2/a**2 )[l] (omega / prehyd)[l] =
 !        (rs/a)[l] vec(V)[l] (rssavnabla prehyd / prehyd)[l]
 !        - delta[l]/(Delta prehyd)[l] * { sum[k=1 to l-1]
@@ -63,35 +63,35 @@ SUBROUTINE GPCTY(LDVERCOR,KPROMA,KPROMVC,KD,KF,KFLEV,PVDELB,PVBH &
 !        - alpha[l] * vec(V)[l] * (rssavnabla (rs/a))[l]
 !        + delta[l]/(Delta prehyd)[l]
 !          * ( rstop**2/a**2 ) * (etadot (d prehyd / d eta))[top]
-!
+
 !      This routine stores additional quantities:
-!
+
 !      * vertical integral of divergence without the "lrubc" contribution:
 !        for the interlayer number "lbar" its discretised expression is:
-!
+
 !        psdiv[lbar] = sum[k=1 to l]
 !        { (Delta B)[k] * (rs[k]/a) * vec(V)[k] * (rssavnabla prehyds)
 !        + (rs[k]/a) * (Delta prehyd)[k] * (rssavnabla vec(V)[k])
 !        + vec(V)[k] * (Delta prehyd)[k] * (rssavnabla (rs/a))[k] }
-!
+
 !      * vertical integral of divergence with the "lrubc" contribution:
 !        for the interlayer number "lbar" its discretised expression is:
-!
+
 !        psdvbc[lbar] = sum[k=1 to l]
 !        { (Delta B)[k] * (rs[k]/a) * vec(V)[k] * (rssavnabla prehyds)
 !        + (rs[k]/a) * (Delta prehyd)[k] * (rssavnabla vec(V)[k])
 !        + vec(V)[k] * (Delta prehyd)[k] * (rssavnabla (rs/a))[k] }
 !        - ( rstop**2/a**2 ) (etadot (d prehyd / d eta))[top]
-!
+
 !      * divergence term
 !        "pdivdp=rssavnabla( (rs/a) * vec(V) * (Delta prehyd) )"
 !        on layers: for the layer number "l" its discretised expression is: 
-!
+
 !        pdivdp[l] = 
 !        (Delta B)[l] * (rs[l]/a) * vec(V)[l] * (rssavnabla prehyds)
 !        + (rs[l]/a) * (Delta prehyd)[l] * (rssavnabla vec(V)[l])
 !        + vec(V)[l] * (Delta prehyd)[l] * (rssavnabla (rs/a))[l]
-!       
+
 !      -----------------------------------------------------------------------
 
 !**   Interface.
@@ -177,67 +177,68 @@ SUBROUTINE GPCTY(LDVERCOR,KPROMA,KPROMVC,KD,KF,KFLEV,PVDELB,PVBH &
 !         - correction of some false or ambiguous comments, add comments.
 !         - debugging and simplifications for "lrubc" code.
 !        00-12-18 C. Fischer : merge karim's ldvercor with ecmwf's lvertfe
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCVER  , ONLY : LVERTFE
-USE YOMGEM   , ONLY : VETAH,    VETAF,  VBF,  VRDETAH
+USE YOMGEM   , ONLY :   VBF,  VRDETAH
 
 IMPLICIT NONE
 
-
 ! * INPUT:
-LOGICAL,INTENT(IN)    :: LDVERCOR
-INTEGER_M,INTENT(IN)  :: KPROMA
-INTEGER_M,INTENT(IN)  :: KPROMVC
-INTEGER_M,INTENT(IN)  :: KD
-INTEGER_M,INTENT(IN)  :: KF
-INTEGER_M,INTENT(IN)  :: KFLEV
-REAL_B,INTENT(IN)     :: PVDELB(KFLEV)
-REAL_B,INTENT(IN)     :: PVBH(0:KFLEV)
-REAL_B,INTENT(IN)     :: PU(KPROMA,KFLEV)
-REAL_B,INTENT(IN)     :: PV(KPROMA,KFLEV)
-REAL_B,INTENT(IN)     :: PD(KPROMA,KFLEV)
-REAL_B,INTENT(IN)     :: PEVT(KPROMA)
-LOGICAL,INTENT(IN)    :: LDRUBC
-REAL_B,INTENT(IN)     :: PDELP(KPROMA,KFLEV)
-REAL_B,INTENT(IN)     :: PRDELP(KPROMA,KFLEV)
-REAL_B,INTENT(IN)     :: PLNPR(KPROMA,KFLEV)
-REAL_B,INTENT(IN)     :: PALPH(KPROMA,KFLEV)
-REAL_B,INTENT(IN)     :: PRTGR(KPROMA,KFLEV)
-REAL_B,INTENT(IN)     :: PSPL(KPROMA)
-REAL_B,INTENT(IN)     :: PSPM(KPROMA)
-REAL_B,INTENT(IN)     :: PVCRSSAF(KPROMVC,KFLEV)
-REAL_B,INTENT(IN)     :: PVCRSSAH(KPROMVC,0:KFLEV)
-REAL_B,INTENT(IN)     :: PVCASRSF(KPROMVC,KFLEV)
-REAL_B,INTENT(IN)     :: PVCASRSH(KPROMVC,0:KFLEV)
-REAL_B,INTENT(IN)     :: PVCRSSAFL(KPROMVC,KFLEV)
-REAL_B,INTENT(IN)     :: PVCRSSAFM(KPROMVC,KFLEV)
-REAL_B,INTENT(IN)     :: PRPREF(KPROMA,KFLEV)
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMVC 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
+LOGICAL           ,INTENT(IN)    :: LDVERCOR 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KD 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KF 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVDELB(KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVBH(0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PU(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PV(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PD(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVT(KPROMA) 
+LOGICAL           ,INTENT(IN)    :: LDRUBC 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELP(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRTGR(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPL(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPM(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCRSSAF(KPROMVC,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCRSSAH(KPROMVC,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCASRSF(KPROMVC,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCASRSH(KPROMVC,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCRSSAFL(KPROMVC,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCRSSAFM(KPROMVC,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEVEL(KPROMA,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVVEL(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSDIV(KPROMA,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSDVBC(KPROMA,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIVDP(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPREF(KPROMA,KFLEV) 
+CHARACTER(LEN=5)  ,INTENT(IN)    :: CDLOCK 
 ! * OUTPUT:
-REAL_B,INTENT(OUT)    :: PEVEL(KPROMA,0:KFLEV)
-REAL_B,INTENT(OUT)    :: PVVEL(KPROMA,KFLEV)
-REAL_B,INTENT(OUT)    :: PSDIV(KPROMA,0:KFLEV)
-REAL_B,INTENT(OUT)    :: PSDVBC(KPROMA,0:KFLEV)
-REAL_B,INTENT(OUT)    :: PDIVDP(KPROMA,KFLEV)
-
 ! * INPUT-TEST:
-CHARACTER*5,INTENT(IN) :: CDLOCK
+REAL(KIND=JPRB) :: ZSDIV(KPROMA,KFLEV)
+REAL(KIND=JPRB) :: ZPSDIV(KPROMA,KFLEV+1)
+REAL(KIND=JPRB) :: ZVP(KPROMA,KFLEV)
 
-! * LOCAL REAL ARRAYS
-REAL_B :: ZSDIV(KPROMA,KFLEV)
-REAL_B :: ZPSDIV(KPROMA,KFLEV+1)
-REAL_B :: ZVP(KPROMA,KFLEV)
+INTEGER(KIND=JPIM) :: JLEV
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-! * LOCAL INTEGER SCALARS
-INTEGER_M :: JLEV
+#include "abor1.intfb.h"
+#include "verint.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
+IF (LHOOK) CALL DR_HOOK('GPCTY',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'GPCTY') CALL ABOR1('GPCTY: BAD NUMBER OF ARGUMENTS!')
 
 !     check for non-supported (non-merged) configurations
@@ -260,17 +261,17 @@ ENDDO
 
 DO JLEV=1,KFLEV
   PDIVDP(KD:KF,JLEV)=&
-   & PD(KD:KF,JLEV)*PDELP(KD:KF,JLEV)+PVDELB(JLEV)*ZVP(KD:KF,JLEV)
+   & PD(KD:KF,JLEV)*PDELP(KD:KF,JLEV)+PVDELB(JLEV)*ZVP(KD:KF,JLEV)  
   IF (LDVERCOR) THEN
     PDIVDP(KD:KF,JLEV)=PDIVDP(KD:KF,JLEV)*PVCRSSAF(KD:KF,JLEV)
     PDIVDP(KD:KF,JLEV)=&
      & PDIVDP(KD:KF,JLEV)+PDELP(KD:KF,JLEV)*&
      & (PU(KD:KF,JLEV)*PVCRSSAFL(KD:KF,JLEV)&
-     & +PV(KD:KF,JLEV)*PVCRSSAFM(KD:KF,JLEV))
+     & +PV(KD:KF,JLEV)*PVCRSSAFM(KD:KF,JLEV))  
   ENDIF
 ENDDO
 
-PSDIV(KD:KF,0)=_ZERO_
+PSDIV(KD:KF,0)=0.0_JPRB
 
 IF(LVERTFE) THEN
   DO JLEV=1,KFLEV
@@ -290,7 +291,7 @@ IF (LDRUBC) THEN
   IF (LDVERCOR) THEN
     DO JLEV=0,KFLEV
       PSDVBC(KD:KF,JLEV)=PSDIV(KD:KF,JLEV)&
-       & -PVCRSSAH(KD:KF,0)*PVCRSSAH(KD:KF,0)*PEVT(KD:KF)
+       & -PVCRSSAH(KD:KF,0)*PVCRSSAH(KD:KF,0)*PEVT(KD:KF)  
     ENDDO
   ELSE
     DO JLEV=0,KFLEV
@@ -315,13 +316,13 @@ IF (LDVERCOR) THEN
     PEVEL(KD:KF,JLEV)=&
      & PVBH(JLEV)*PVCASRSH(KD:KF,KFLEV)*PVCASRSH(KD:KF,KFLEV)&
      & *PSDIV(KD:KF,KFLEV)&
-     & -PVCASRSH(KD:KF,JLEV)*PVCASRSH(KD:KF,JLEV)*PSDIV(KD:KF,JLEV)
+     & -PVCASRSH(KD:KF,JLEV)*PVCASRSH(KD:KF,JLEV)*PSDIV(KD:KF,JLEV)  
   ENDDO
 ELSE
   IF(LVERTFE) THEN
     DO JLEV=1,KFLEV
       PEVEL(KD:KF,JLEV)=VBF(JLEV)*ZPSDIV(KD:KF,KFLEV+1)&
-       &-PSDIV(KD:KF,JLEV)
+       & -PSDIV(KD:KF,JLEV)  
     ENDDO
   ELSE
     DO JLEV=1,KFLEV-1
@@ -330,8 +331,8 @@ ELSE
   ENDIF
 ENDIF
 
-PEVEL(KD:KF,0    )=_ZERO_
-IF(.NOT.LVERTFE) PEVEL(KD:KF,KFLEV)=_ZERO_
+PEVEL(KD:KF,0    )=0.0_JPRB
+IF(.NOT.LVERTFE) PEVEL(KD:KF,KFLEV)=0.0_JPRB
 
 IF (LDRUBC) THEN
   IF (LDVERCOR) THEN
@@ -339,11 +340,11 @@ IF (LDRUBC) THEN
       PEVEL(KD:KF,JLEV)=PEVEL(KD:KF,JLEV)&
        & +(PVCASRSH(KD:KF,JLEV)*PVCASRSH(KD:KF,JLEV)&
        & -PVBH(JLEV)*PVCASRSH(KD:KF,KFLEV)*PVCASRSH(KD:KF,KFLEV))&
-       & *PVCRSSAH(KD:KF,0)*PVCRSSAH(KD:KF,0)*PEVT(KD:KF)
+       & *PVCRSSAH(KD:KF,0)*PVCRSSAH(KD:KF,0)*PEVT(KD:KF)  
     ENDDO
   ELSE
     DO JLEV=0,KFLEV
-      PEVEL(KD:KF,JLEV)=PEVEL(KD:KF,JLEV)+(_ONE_-PVBH(JLEV))*PEVT(KD:KF)
+      PEVEL(KD:KF,JLEV)=PEVEL(KD:KF,JLEV)+(1.0_JPRB-PVBH(JLEV))*PEVT(KD:KF)
     ENDDO
   ENDIF
 ENDIF
@@ -360,7 +361,7 @@ IF(LVERTFE) THEN
 
   DO JLEV=1,KFLEV
     PVVEL(KD:KF,JLEV)=(-PSDIV(KD:KF,JLEV)+VBF(JLEV)*ZVP(KD:KF,JLEV))&
-                     & *PRPREF(KD:KF,JLEV)
+     & *PRPREF(KD:KF,JLEV)  
   ENDDO
 
 ELSE
@@ -368,19 +369,19 @@ ELSE
   DO JLEV=1,KFLEV
     PVVEL(KD:KF,JLEV)=+PRTGR(KD:KF,JLEV)*ZVP(KD:KF,JLEV)&
      & -PRDELP(KD:KF,JLEV)*PALPH(KD:KF,JLEV)*PVDELB(JLEV)*ZVP(KD:KF,JLEV)&
-     & -PALPH(KD:KF,JLEV)*PD(KD:KF,JLEV)
+     & -PALPH(KD:KF,JLEV)*PD(KD:KF,JLEV)  
   ENDDO
   IF (LDVERCOR) THEN
     DO JLEV=1,KFLEV
       PVVEL(KD:KF,JLEV)=PVVEL(KD:KF,JLEV)*PVCRSSAF(KD:KF,JLEV)
       PVVEL(KD:KF,JLEV)=PVVEL(KD:KF,JLEV)&
        & -PALPH(KD:KF,JLEV)*(PU(KD:KF,JLEV)*PVCRSSAFL(KD:KF,JLEV)&
-       & +PV(KD:KF,JLEV)*PVCRSSAFM(KD:KF,JLEV))
+       & +PV(KD:KF,JLEV)*PVCRSSAFM(KD:KF,JLEV))  
     ENDDO
   ENDIF
   DO JLEV=1,KFLEV
     PVVEL(KD:KF,JLEV)=PVVEL(KD:KF,JLEV)&
-     & -PRDELP(KD:KF,JLEV)*PSDVBC(KD:KF,JLEV-1)*PLNPR(KD:KF,JLEV)
+     & -PRDELP(KD:KF,JLEV)*PSDVBC(KD:KF,JLEV-1)*PLNPR(KD:KF,JLEV)  
   ENDDO
 
 ENDIF
@@ -391,13 +392,13 @@ IF(.NOT.LVERTFE) THEN
 
   IF (LDVERCOR) THEN
     PVVEL(KD:KF,1:KFLEV)=PVVEL(KD:KF,1:KFLEV)&
-     & *PVCASRSF(KD:KF,1:KFLEV)*PVCASRSF(KD:KF,1:KFLEV)
+     & *PVCASRSF(KD:KF,1:KFLEV)*PVCASRSF(KD:KF,1:KFLEV)  
   ENDIF
 
 ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('GPCTY',1,ZHOOK_HANDLE)
 END SUBROUTINE GPCTY
 

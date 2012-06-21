@@ -46,7 +46,7 @@ SUBROUTINE EGATHEREIGMD(PFGEGVNS,PFGEDVNS,PFGEGVND,PFGEDVND,&
 
 
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMDIM   , ONLY : NSMAX
 USE YOMCT0   , ONLY : NPRTRW
@@ -62,7 +62,7 @@ USE MPL_MODULE
 
 IMPLICIT NONE
 
-REAL_B,INTENT(IN)    :: PFGEGVNS (:,:), PFGEDVNS (:,:,:),&
+REAL(KIND=JPRB),INTENT(IN)    :: PFGEGVNS (:,:), PFGEDVNS (:,:,:),&
                       &PFGEGVND (:,:), PFGEDVND (:,:,:),&
                       &PFGEGVNQ (:,:), PFGEDVNQ (:,:,:),&
                       &PFGEGVNU (:,:), PFGEDVNU (:,:,:)

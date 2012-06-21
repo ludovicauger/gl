@@ -1,7 +1,7 @@
 SUBROUTINE ETRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPGFLG,PSPSPG,&
-                   &PSPSPDG,PSPSVDG,PSPSVDAUXG,&
-                   &PPVOR,PPDIV,PPT,PPGFL,PPSP,PPSPD,PPSVD,&
-                   &PPSVDAUX,KBUFLEN)
+ & PSPSPDG,PSPSVDG,PSPSVDAUXG,&
+ & PPVOR,PPDIV,PPT,PPGFL,PPSP,PPSPD,PPSVD,&
+ & PPSVDAUX,KBUFLEN)  
 
 !**** *etrstom * - transposition from vertical to horizontal spectral
 !                 coefficients
@@ -11,7 +11,6 @@ SUBROUTINE ETRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPGFLG,PSPSPG,&
 !              Transpose data from SPXXG arrays to SPxx arrays.
 !              The semi-implicit calculations require vertical
 !              columns of SPT, SPDIV, and restructured SPSP.
-
 
 !**   Interface.
 !     ----------
@@ -63,20 +62,20 @@ SUBROUTINE ETRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPGFLG,PSPSPG,&
 !        01-03-16 C.Fischer new mpl message passing
 !        01-03-16 M. Szczech thermodynamical ozone
 !        02-09-30 P. Smolikova : auxiliary variable for d4 in NH
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVL
 USE YOMDYNA  , ONLY : NVDVAR
 USE YOMCT0   , ONLY : NPROC    ,NPRTRN   ,NPRTRV   ,LNHDYN
 USE YOMMP    , ONLY : NPRCIDS  ,NPTRSV   ,&
-            &NUMLL    ,NPTRLL   ,&
-            &MYSETV   ,MYSETN   ,&
-            &NPSURF   ,NPSP     ,NSPEC2V ,MYSETW   ,MYSETM
+ & NUMLL    ,NPTRLL   ,&
+ & MYSETV   ,MYSETN   ,&
+ & NPSURF   ,NPSP     ,NSPEC2V ,MYSETW   ,MYSETM  
 USE YOMTAG   , ONLY : MTAGSM
-USE YOMMPI   , ONLY : MREALT
 USE YOM_YGFL , ONLY : YGFL
 USE MPL_MODULE
 
@@ -85,33 +84,41 @@ USE MPL_MODULE
 IMPLICIT NONE
 
 ! * DUMMY:
-INTEGER_M,INTENT(IN) :: KBUFLEN
-REAL_B,INTENT(IN) :: PSPVORG(:,:), PSPDIVG(:,:)
-REAL_B,INTENT(IN) :: PSPTG  (:,:), PSPGFLG(:,:,:) 
-REAL_B,INTENT(IN) :: PSPSPG (:)
-REAL_B,INTENT(IN) :: PSPSPDG(:,:),PSPSVDG(:,:)
-REAL_B,INTENT(IN) :: PSPSVDAUXG(:,:)
-REAL_B,INTENT(OUT) :: PPVOR(:,:),PPDIV(:,:)
-REAL_B,INTENT(OUT) :: PPT  (:,:),PPGFL(:,:,:)
-REAL_B,INTENT(OUT) :: PPSP (:)
-REAL_B,INTENT(OUT) :: PPSPD(:,:),PPSVD(:,:)
-REAL_B,INTENT(OUT) :: PPSVDAUX(:,:)
-
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPVORG(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDIVG(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPTG(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPGFLG(:,:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPSPG(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPSPDG(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPSVDG(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPSVDAUXG(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPVOR(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPDIV(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPT(:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PPGFL(:,:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPSP(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPSPD(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPSVD(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPSVDAUX(:,:) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KBUFLEN 
 ! === END OF INTERFACE BLOCK ===
 !     ------------------------------------------------------------------
 
-! * LOCAL REAL ARRAYS:
-REAL_B :: ZCOMBUF(KBUFLEN)
+REAL(KIND=JPRB) :: ZCOMBUF(KBUFLEN)
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: ILRECV, INSFREC, IPOS, IRECV, IRECVD,&
-             &IRECVSET, ISEND, ISENDSET, ISP, IVERLL, &
-             &JL, JROCB, JSP, JVERSP,JGFL
+INTEGER(KIND=JPIM) :: ILRECV, INSFREC, IPOS, IRECV, IRECVD,&
+ & IRECVSET, ISEND, ISENDSET, ISP, IVERLL, &
+ & JL, JROCB, JSP, JVERSP,JGFL  
 
 ! * INTEGER FUNCTIONS:
-INTEGER_M :: MYSENDSET,MYRECVSET
+INTEGER(KIND=JPIM) :: MYSENDSET,MYRECVSET
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "set2pe.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ETRSTOM',0,ZHOOK_HANDLE)
 IF (NPRTRN == 1) THEN
 
 !       If all PE's have all levels only a plain copy is necessary
@@ -120,7 +127,7 @@ IF (NPRTRN == 1) THEN
   PPDIV(:,:)=PSPDIVG(:,:)
   PPT(:,:)=PSPTG(:,:)
   IF (YGFL%NUMSPFLDS>0 ) THEN
-      PPGFL(:,:,:)=PSPGFLG(:,:,:)
+    PPGFL(:,:,:)=PSPGFLG(:,:,:)
   ENDIF
   IF (NPSP == 1) THEN
     PPSP(:)=PSPSPG(:)
@@ -145,7 +152,7 @@ ELSE
       PPDIV(JL,ISP)=PSPDIVG(IVERLL,JVERSP)
       PPT(JL,ISP)=PSPTG(IVERLL,JVERSP)
       IF (YGFL%NUMSPFLDS>0) THEN
-          PPGFL(JL,ISP,:)=PSPGFLG(IVERLL,JVERSP,:)
+        PPGFL(JL,ISP,:)=PSPGFLG(IVERLL,JVERSP,:)
       ENDIF
       IF (LNHDYN) THEN
         PPSPD(JL,ISP)=PSPSPDG(IVERLL,JVERSP)
@@ -167,116 +174,111 @@ ENDIF
 
 !     Communicate with other processors
 
-
 DO JROCB=1,NPRTRN-1
 
 !*   copy data to be sent into ZCOMBUF
 
+  ISENDSET=MYSENDSET(NPRTRN,MYSETN,JROCB)
+  CALL SET2PE(ISEND,0,0,MYSETM,ISENDSET)
+  IPOS=0
+  DO JSP=1,NSPEC2V
+    DO JL=NPTRLL(ISENDSET),NPTRLL(ISENDSET+1)-1
+      IPOS=IPOS+1
+      ZCOMBUF(IPOS)=PSPVORG(JL,JSP)
+      IPOS=IPOS+1
+      ZCOMBUF(IPOS)=PSPDIVG(JL,JSP)
+      IPOS=IPOS+1
+      ZCOMBUF(IPOS)=PSPTG(JL,JSP)
+      IF (YGFL%NUMSPFLDS > 0) THEN
+        IF (UBOUND(PSPGFLG,3) < YGFL%NUMSPFLDS)&
+         & CALL ABOR1('ETRSTOM: PPGFL TOO SMALL')  
+        DO JGFL=1,YGFL%NUMSPFLDS
+          IPOS=IPOS+1
+          ZCOMBUF(IPOS)=PSPGFLG(JL,JSP,JGFL)
+        ENDDO
+      ENDIF
+      IF (LNHDYN) THEN
+        IPOS=IPOS+1
+        ZCOMBUF(IPOS)=PSPSPDG(JL,JSP)
+        IPOS=IPOS+1
+        ZCOMBUF(IPOS)=PSPSVDG(JL,JSP)
+        IF (NVDVAR == 4) THEN
+          IPOS=IPOS+1
+          ZCOMBUF(IPOS)=PSPSVDAUXG(JL,JSP)
+        ENDIF
+      ENDIF
+    ENDDO
+  ENDDO
 
-    ISENDSET=MYSENDSET(NPRTRN,MYSETN,JROCB)
-    CALL SET2PE(ISEND,0,0,MYSETM,ISENDSET)
-    IPOS=0
+  IF (NPSURF(ISENDSET) == 1) THEN
     DO JSP=1,NSPEC2V
-      DO JL=NPTRLL(ISENDSET),NPTRLL(ISENDSET+1)-1
+      IPOS=IPOS+1
+      ZCOMBUF(IPOS)=PSPSPG(JSP)
+    ENDDO
+  ENDIF
+
+  IF (IPOS > 0) THEN
+    IF (IPOS > KBUFLEN) CALL ABOR1(' ETRSTOM: MESSAGE LONGER THAN KBUFLEN')
+    CALL MPL_SEND(ZCOMBUF(1:IPOS),KDEST=NPRCIDS(ISEND),KTAG=MTAGSM,&
+     & CDSTRING='ETRSTOM:')  
+  ENDIF
+
+  IRECVSET=MYRECVSET(NPRTRV,MYSETV,JROCB)
+  CALL SET2PE(IRECV,0,0,MYSETW,IRECVSET)
+  ILRECV=0
+  INSFREC=NPTRSV(IRECVSET+1)-NPTRSV(IRECVSET)
+  IF ((NUMLL(MYSETV) > 0.OR.NPSP == 1).AND.INSFREC > 0) THEN
+
+!*        receive message (if not empty)
+
+    CALL MPL_RECV(ZCOMBUF(1:KBUFLEN),KSOURCE=NPRCIDS(IRECV),KTAG=MTAGSM,&
+     & KOUNT=ILRECV,KFROM=IRECVD,CDSTRING='ETRSTOM:')  
+
+!*        copy data from buffer to spectral arrays
+
+    IPOS=0
+    DO JSP=NPTRSV(IRECVSET),NPTRSV(IRECVSET+1)-1
+      DO JL=1,NFLEVL
         IPOS=IPOS+1
-        ZCOMBUF(IPOS)=PSPVORG(JL,JSP)
+        PPVOR(JL,JSP)=ZCOMBUF(IPOS)
         IPOS=IPOS+1
-        ZCOMBUF(IPOS)=PSPDIVG(JL,JSP)
+        PPDIV(JL,JSP)=ZCOMBUF(IPOS)
         IPOS=IPOS+1
-        ZCOMBUF(IPOS)=PSPTG(JL,JSP)
+        PPT(JL,JSP)=ZCOMBUF(IPOS)
         IF (YGFL%NUMSPFLDS > 0) THEN
-          IF (UBOUND(PSPGFLG,3) < YGFL%NUMSPFLDS)&
-            & CALL ABOR1('ETRSTOM: PPGFL TOO SMALL')
-            DO JGFL=1,YGFL%NUMSPFLDS
-              IPOS=IPOS+1
-              ZCOMBUF(IPOS)=PSPGFLG(JL,JSP,JGFL)
-            ENDDO
+          IF (UBOUND(PPGFL,3) < YGFL%NUMSPFLDS)&
+           & CALL ABOR1('ETRSTOM: PPGFL TOO SMALL')  
+          DO JGFL=1,YGFL%NUMSPFLDS
+            IPOS=IPOS+1
+            PPGFL(JL,JSP,JGFL)=ZCOMBUF(IPOS)
+          ENDDO
         ENDIF
         IF (LNHDYN) THEN
           IPOS=IPOS+1
-          ZCOMBUF(IPOS)=PSPSPDG(JL,JSP)
+          PPSPD(JL,JSP)=ZCOMBUF(IPOS)
           IPOS=IPOS+1
-          ZCOMBUF(IPOS)=PSPSVDG(JL,JSP)
+          PPSVD(JL,JSP)=ZCOMBUF(IPOS)
           IF (NVDVAR == 4) THEN
             IPOS=IPOS+1
-            ZCOMBUF(IPOS)=PSPSVDAUXG(JL,JSP)
+            PPSVDAUX(JL,JSP)=ZCOMBUF(IPOS)
           ENDIF
         ENDIF
       ENDDO
     ENDDO
 
-    IF (NPSURF(ISENDSET) == 1) THEN
-      DO JSP=1,NSPEC2V
-        IPOS=IPOS+1
-        ZCOMBUF(IPOS)=PSPSPG(JSP)
-      ENDDO
-    ENDIF
-
-    IF (IPOS > 0) THEN
-      IF (IPOS > KBUFLEN) CALL ABOR1(' ETRSTOM: MESSAGE LONGER THAN KBUFLEN')
-      CALL MPL_SEND(ZCOMBUF(1:IPOS),KDEST=NPRCIDS(ISEND),KTAG=MTAGSM,&
-              &     CDSTRING='ETRSTOM:')
-    ENDIF
-
-
-    IRECVSET=MYRECVSET(NPRTRV,MYSETV,JROCB)
-    CALL SET2PE(IRECV,0,0,MYSETW,IRECVSET)
-    ILRECV=0
-    INSFREC=NPTRSV(IRECVSET+1)-NPTRSV(IRECVSET)
-    IF ((NUMLL(MYSETV) > 0.OR.NPSP == 1).AND.INSFREC > 0) THEN
-
-!*        receive message (if not empty)
-
-      CALL MPL_RECV(ZCOMBUF(1:KBUFLEN),KSOURCE=NPRCIDS(IRECV),KTAG=MTAGSM,&
-       & KOUNT=ILRECV,KFROM=IRECVD,CDSTRING='ETRSTOM:')
-
-
-!*        copy data from buffer to spectral arrays
-
-      IPOS=0
+    IF (NPSP == 1) THEN
       DO JSP=NPTRSV(IRECVSET),NPTRSV(IRECVSET+1)-1
-        DO JL=1,NFLEVL
-          IPOS=IPOS+1
-          PPVOR(JL,JSP)=ZCOMBUF(IPOS)
-          IPOS=IPOS+1
-          PPDIV(JL,JSP)=ZCOMBUF(IPOS)
-          IPOS=IPOS+1
-          PPT(JL,JSP)=ZCOMBUF(IPOS)
-          IF (YGFL%NUMSPFLDS > 0) THEN
-            IF (UBOUND(PPGFL,3) < YGFL%NUMSPFLDS)&
-             & CALL ABOR1('ETRSTOM: PPGFL TOO SMALL')
-            DO JGFL=1,YGFL%NUMSPFLDS
-              IPOS=IPOS+1
-              PPGFL(JL,JSP,JGFL)=ZCOMBUF(IPOS)
-            ENDDO
-          ENDIF
-          IF (LNHDYN) THEN
-            IPOS=IPOS+1
-            PPSPD(JL,JSP)=ZCOMBUF(IPOS)
-            IPOS=IPOS+1
-            PPSVD(JL,JSP)=ZCOMBUF(IPOS)
-            IF (NVDVAR == 4) THEN
-              IPOS=IPOS+1
-              PPSVDAUX(JL,JSP)=ZCOMBUF(IPOS)
-            ENDIF
-          ENDIF
-        ENDDO
+        IPOS=IPOS+1
+        PPSP(JSP)=ZCOMBUF(IPOS)
       ENDDO
-
-      IF (NPSP == 1) THEN
-        DO JSP=NPTRSV(IRECVSET),NPTRSV(IRECVSET+1)-1
-          IPOS=IPOS+1
-          PPSP(JSP)=ZCOMBUF(IPOS)
-        ENDDO
-      ENDIF
-
-      IF (ILRECV /= IPOS) THEN
-        WRITE(6,*) MYSETV,'receiving',ILRECV,'expected',IPOS
-        CALL ABOR1('ETRSTOM: RECEIVED MESSAGE NOT CORRECT LENGTH')
-      ENDIF
-
     ENDIF
 
+    IF (ILRECV /= IPOS) THEN
+      WRITE(6,*) MYSETV,'receiving',ILRECV,'expected',IPOS
+      CALL ABOR1('ETRSTOM: RECEIVED MESSAGE NOT CORRECT LENGTH')
+    ENDIF
+
+  ENDIF
 
 ENDDO
 
@@ -290,5 +292,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('ETRSTOM',1,ZHOOK_HANDLE)
 END SUBROUTINE ETRSTOM
