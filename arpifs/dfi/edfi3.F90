@@ -97,18 +97,18 @@ USE YOMINI   , ONLY : LSCRINI
 
 IMPLICIT NONE
 
-LOGICAL           ,INTENT(IN)    :: LDIAB 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDIGLST 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KDFI 
+LOGICAL                          :: LDIAB ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM)               :: KDIGLST ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM)               :: KDFI ! UNDETERMINED INTENT
 LOGICAL           ,INTENT(IN)    :: LDIFH 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTEP 
 LOGICAL           ,INTENT(IN)    :: LDMPHYS 
 LOGICAL           ,INTENT(IN)    :: LDEPHYS 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KNINDAT 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KNSSSSS 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA3(NFLSUR,NSPEC2,NS3D) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA2(NSPEC2,NFD2D) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA1(NFLEVL,2) 
+INTEGER(KIND=JPIM)               :: KNINDAT ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM)               :: KNSSSSS ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PSPA3(NFLSUR,NSPEC2,NS3D) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PSPA2(NSPEC2,NFD2D) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PSPA1(NFLEVL,2) ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM) :: IACTIM, IDEC, ISIGN, ISTART, ISTEP, ISTOP, JSITER, JST, JSTEP
 
 LOGICAL :: LLWRITE, LLOBSC1, LLSLOT
@@ -122,9 +122,11 @@ END INTERFACE
 #include "abor1.intfb.h"
 #include "chkobtim.intfb.h"
 #include "edigfil.intfb.h"
+#include "elsrw.intfb.h"
 #include "ereast.intfb.h"
 #include "obsv.intfb.h"
 #include "stepo.intfb.h"
+#include "suehel.intfb.h"
 #include "sufgphd.intfb.h"
 #include "suhdu.intfb.h"
 #include "suheg.intfb.h"

@@ -100,6 +100,7 @@ LOGICAL :: LLXFU, LLPHY          ! To save model data before post-processing
 LOGICAL :: LLTRAJSAVE, LLTRAJSAVE_CST, LLTRAJSAVE_SLAG, LLTRAJSAVE_PHYS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "fpezo2h.intfb.h"
 #include "fpmodcfu.intfb.h"
 #include "fpmodxfu.intfb.h"
 #include "maxgpfv.intfb.h"

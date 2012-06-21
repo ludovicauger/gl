@@ -50,6 +50,7 @@ IMPLICIT NONE
 LOGICAL           ,INTENT(IN)    :: LDKEEP 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "euvcopy.intfb.h"
 #include "sualspa.intfb.h"
 
 

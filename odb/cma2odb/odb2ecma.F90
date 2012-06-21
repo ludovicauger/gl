@@ -59,7 +59,7 @@ INTEGER(KIND=JPIM) :: ICMRLN, ICMFHL, ICMRBLN, ICMFBL, IUPD
 INTEGER(KIND=JPIM) :: IHH, IMM, ISS, IRET
 INTEGER(KIND=JPIM) :: IREPNO_START, IREPNO_END, ICMALEN, ISTATUS
 CHARACTER(LEN=8) :: CLSTATID
-character(len=64) :: CLtblname
+character(len=64) :: CLtblname,cdname
 REAL(KIND=JPRB) :: DEG2RAD, ZARG, DUMMY, HUGE_DUMMY, ZINFO
 LOGICAL :: LLSATOB, LLSCATT, LLALLREPS
 logical, save :: once_only = .FALSE.
@@ -421,7 +421,8 @@ DO J=1,IREP
 ENDDO
 INFO(1) = -1
 CALL PUTATDB('@BODY', -1, INFO, 2)
-CALL SWAPOUTDB('@body', KPOOLNO, .FALSE.)
+cdname = '@body'
+CALL SWAPOUTDB(cdname,KPOOLNO,.FALSE.)
 
 !-- Body (only errstat) --
 INFO(1) = -1
@@ -455,7 +456,8 @@ DO J=1,IREP
 ENDDO
 INFO(1) = -1
 CALL PUTATDB('@ERRSTAT', -1, INFO, 2)
-CALL SWAPOUTDB('@errstat', KPOOLNO, .FALSE.)
+cdname = '@errstat'
+CALL SWAPOUTDB(cdname,KPOOLNO,.FALSE.)
 
 !-- Body (update_* -tables) --
 DO JUP=1,IUPD
@@ -990,7 +992,8 @@ ENDIF
 
 !-- Release the pool completely from memory
 if (LLALLREPS .or. IREPNO_END == KNUMREPS) then
-  CALL SWAPOUTDB('*', KPOOLNO, .FALSE.)
+  cdname = '*'
+  CALL SWAPOUTDB(cdname,KPOOLNO,.FALSE.)
   once_only = .FALSE.
 endif
 IF (LHOOK) CALL DR_HOOK('ODB2ECMA',1,ZHOOK_HANDLE)

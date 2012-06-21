@@ -1,4 +1,5 @@
 interface/abortdb.h
+interface/addpoolsdb.h
 interface/append_num.h
 interface/apply_poolmasking.h
 interface/bool_setparam_obsort.h

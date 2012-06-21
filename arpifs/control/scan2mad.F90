@@ -105,7 +105,7 @@ USE YOM_YGFL , ONLY : YGFL,YQ,YO3
 IMPLICIT NONE
 
 ! * DUMMY:
-CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF 
+CHARACTER(LEN=9)                 :: CDCONF ! UNDETERMINED INTENT
 !    -------------------------------------------------------------------
 
 REAL(KIND=JPRB), ALLOCATABLE ::  ZOBBUF1(:,:)
@@ -122,6 +122,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "cobsad.intfb.h"
 #include "cobslagad.intfb.h"
+#include "ejgnrggad.intfb.h"
+#include "ejgnrggiad.intfb.h"
 #include "gp_model_ad.intfb.h"
 #include "jbvcoord_interpolate_ad.intfb.h"
 #include "jgnrad.intfb.h"

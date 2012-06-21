@@ -152,6 +152,7 @@ LOGICAL :: LLSMC  ! to activate the computation of Surface MOCON
 LOGICAL :: LLASMC ! to activate the computation of analysed surface MOCON
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
 #include "fpachmt.intfb.h"
 #include "fpcica.intfb.h"
 #include "gppre.intfb.h"

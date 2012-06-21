@@ -49,6 +49,12 @@ INTERFACE
 #include "inv_trans.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
+#include "copy_spa2spec.intfb.h"
+#include "copy_spec2spa.intfb.h"
+#include "read_spec.intfb.h"
+#include "write_spec.intfb.h"
+
 !-----------------------------------------------------------------------
 CONTAINS
 !-----------------------------------------------------------------------

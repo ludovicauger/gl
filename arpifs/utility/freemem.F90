@@ -74,6 +74,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "dealscr.intfb.h"
 #include "dealspa.intfb.h"
 #include "dealtc.intfb.h"
+#include "deello.intfb.h"
 IF (LHOOK) CALL DR_HOOK('FREEMEM',0,ZHOOK_HANDLE)
 CALL DEALLO
 

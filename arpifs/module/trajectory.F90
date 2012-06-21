@@ -52,6 +52,8 @@ PUBLIC LTRAJSAVE, LTRAJSAVE_SLAG, LTRAJSAVE_PHYS, LTRAJSAVE_CST, &
  & STORE_TRAJ_SLAG, GET_TRAJ_SLAG, &
  & NGP5, MTRAJSFC, NTRAJ_CST, MTRAJCST  
 
+#include "abor1.intfb.h"
+
 !-----------------------------------------------------------------------
 CONTAINS
 !-----------------------------------------------------------------------

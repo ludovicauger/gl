@@ -70,6 +70,8 @@ REAL(KIND=JPRB) :: ZH
 REAL(KIND=JPRB) ::ZUVAVG(NFLEVL,2)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "eintfac.intfb.h"
+
 ! Actual value of filter weights
 IF (LHOOK) CALL DR_HOOK('EDIGFIL',0,ZHOOK_HANDLE)
 IF (LDIAB) THEN

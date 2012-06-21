@@ -81,6 +81,7 @@ SUBROUTINE SCAN2MTL(CDCONF)
 !        Modified 02-09-30 P. Smolikova : Interface to SC2CGAP for d4 in NH
 !        C. Fischer 03-06-03 : use igpcomp/ngptot_cap in call to cobs for LAM/Jo
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        C.Fischer&Z.Sahlaoui 30-Nov-2003:Allocate G.T1 arrays if not (for GP Sigma_b)
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -119,7 +120,7 @@ USE YOM_YGFL , ONLY : YGFL,YQ,YO3
 IMPLICIT NONE
 
 
-CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF 
+CHARACTER(LEN=9)                 :: CDCONF ! UNDETERMINED INTENT
 REAL(KIND=JPRB), ALLOCATABLE :: ZPERTTSG(:), ZPERTTS(:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZOBBUF1(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZOBBUF5(:,:)
@@ -134,6 +135,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cobs.intfb.h"
 #include "cobslag.intfb.h"
 #include "cobstl.intfb.h"
+#include "ejgnrgg.intfb.h"
+#include "ejgnrggi.intfb.h"
 #include "gp_model_tl.intfb.h"
 #include "jgnr.intfb.h"
 #include "jgnri.intfb.h"
@@ -148,9 +151,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*       1.1.1 INITIAL SETUP
 
+IF (LHOOK) CALL DR_HOOK('SCAN2MTL',0,ZHOOK_HANDLE)
+
+IF(.NOT.ALLOCATED(GMVT1))  ALLOCATE(GMVT1(NPROMA,NFLEVG,YT1%NDIM,NGPBLKS))
+IF(.NOT.ALLOCATED(GMVT1S)) ALLOCATE(GMVT1S(NPROMA,YT1%NDIMS,NGPBLKS))
+IF(.NOT.ALLOCATED(GFLT1))  ALLOCATE(GFLT1(NPROMA,NFLEVG,YGFL%NDIM1,NGPBLKS))
+
 ! Total number of grid points - ndglg*ndlon in global / ndguxg*ndlon in LAM
 ! used for model computations
-IF (LHOOK) CALL DR_HOOK('SCAN2MTL',0,ZHOOK_HANDLE)
 IF(.NOT.LELAM) THEN
   IGPCOMP=NGPTOT
 ELSE

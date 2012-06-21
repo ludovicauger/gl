@@ -82,7 +82,7 @@ USE YOM_YGFL , ONLY : YGFL
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFILE 
+INTEGER(KIND=JPIM)               :: KFILE ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM) :: IFILE
 
 LOGICAL :: LLFIRST, LLINOR, LLSPOR
@@ -93,6 +93,8 @@ INTERFACE
 #include "sugridf.h"
 END INTERFACE
 
+#include "especrt.intfb.h"
+#include "gnhpdvdconv.intfb.h"
 #include "specfitadm.intfb.h"
 #include "specfitg.intfb.h"
 #include "specrtdm.intfb.h"

@@ -196,6 +196,7 @@ REAL(KIND=JPRB) :: ZNUM
 REAL(KIND=JPRB) :: ZUS_NUMBERSTEPS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "etibihi.intfb.h"
 #include "gptcnorm.intfb.h"
 #include "mxmaop.intfb.h"
 ! ------------------------------------------------------------------

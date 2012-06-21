@@ -64,6 +64,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPBUF(KFLEV,NSPEC2G)
 LOGICAL           ,INTENT(IN)    :: LD_FILE_TO_MODEL 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "espareord.intfb.h"
 #include "spareord.intfb.h"
 
 !     ------------------------------------------------------------------

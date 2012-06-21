@@ -54,6 +54,7 @@ SUBROUTINE GP_MODEL(CDCONF)
 !     Modified 02-10-01 G.Mozdzynski: support for radiation on-demand comms
 !     C. Fischer   03-07-16: gppaux -> gmv or zslbuf2aux and zgt1aux -> gmvt1
 !     K. YESSAD (04-2003): bug correction for CALL_SL.
+!     G. Hello (11-2003): initialization of ZSLBUF to zero.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -186,6 +187,9 @@ ALLOCATE(ZSLBUF2AUX(NPROMA,NFLDSLB2AUX,NGPBLKS))
 IF(.NOT.ALLOCATED(GMVT1))  ALLOCATE(GMVT1(NPROMA,NFLEVG,YT1%NDIM,NGPBLKS))
 IF(.NOT.ALLOCATED(GMVT1S)) ALLOCATE(GMVT1S(NPROMA,YT1%NDIMS,NGPBLKS))
 IF(.NOT.ALLOCATED(GFLT1))  ALLOCATE(GFLT1(NPROMA,NFLEVG,YGFL%NDIM1,NGPBLKS))
+
+ZSLBUF2(:,:,:)=0.0_JPRB
+ZSLBUF2AUX(:,:,:)=0.0_JPRB
 !     ------------------------------------------------------------------
 !*       2.    DYNAMICS
 !     ------------------------------------------------------------------

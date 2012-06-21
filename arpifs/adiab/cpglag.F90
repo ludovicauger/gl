@@ -177,6 +177,7 @@ REAL(KIND=JPRB) :: ZDT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
+#include "estrcpl.intfb.h"
 #include "gpendtr.intfb.h"
 #include "gptf1.intfb.h"
 

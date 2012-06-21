@@ -105,7 +105,7 @@ USE YOM_YGFL , ONLY : YGFL
 IMPLICIT NONE
 
 ! * DUMMY:
-CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
+CHARACTER(LEN=1)                 :: CDCONF ! UNDETERMINED INTENT
 CHARACTER(LEN=4):: CLINC
 CHARACTER(LEN=8):: CLTYP(MAXFIELD)
 CHARACTER(LEN=16):: CLLNOM
@@ -141,6 +141,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "dicomout.intfb.h"
 #include "diwrgrid.intfb.h"
+#include "especrt.intfb.h"
+#include "gnhpdvdconv.intfb.h"
 #include "inifaout.intfb.h"
 #include "specrtdm.intfb.h"
 #include "suarpio.intfb.h"

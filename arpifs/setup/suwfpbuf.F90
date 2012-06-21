@@ -163,6 +163,8 @@ END INTERFACE
 #include "isndgpffp.intfb.h"
 #include "rdclimo.intfb.h"
 #include "rdecclimo.intfb.h"
+#include "suehow2.intfb.h"
+#include "suehowlsm.intfb.h"
 #include "sufpsc2b.intfb.h"
 #include "suhow2.intfb.h"
 #include "suhowlsm.intfb.h"

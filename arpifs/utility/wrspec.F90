@@ -51,6 +51,8 @@ IMPLICIT NONE
 LOGICAL :: LLFIRST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "euvcopy.intfb.h"
+
 DATA LLFIRST /.TRUE./
 
 !     ------------------------------------------------------------------

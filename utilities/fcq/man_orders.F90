@@ -4,13 +4,19 @@
 !  sous-programme de tri developpe par Le Genie des Carpates
 !--------------------------------------------------------------------------
 
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK, ONLY : LHOOK, DR_HOOK
+
       INTEGER (KIND=8)  ::  KTAB(KNBELT),IA
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
       INTEGER KMODE,KNBELT,KSTACK(KNBELT),KINDEX(KNBELT)
       INTEGER I,INDEXT,IR,ITEMP,IJ,IK,IL,ISTACK
 
       PARAMETER ( JPMX = 100 )
 
 !--------------------------------------------------------------------------
+
+      IF (LHOOK) CALL DR_HOOK('MAN_ORDERS',0,ZHOOK_HANDLE)
 
       DO J=1,KNBELT
         KINDEX(J) = J
@@ -84,6 +90,8 @@
         ENDIF
       ENDIF
       GOTO 1
+
+      IF (LHOOK) CALL DR_HOOK('MAN_ORDERS',0,ZHOOK_HANDLE)
 
 !--------------------------------------------------------------------------
 

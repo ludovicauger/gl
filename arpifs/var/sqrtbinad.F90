@@ -40,6 +40,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "balvertad.intfb.h"
 #include "cv2spa.intfb.h"
 #include "cvaru3iad.intfb.h"
+#include "ebalstatad.intfb.h"
+#include "ebalvertad.intfb.h"
 #include "stepoad.intfb.h"
 
 !     ------------------------------------------------------------------

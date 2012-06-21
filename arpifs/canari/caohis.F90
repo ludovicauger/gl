@@ -60,11 +60,12 @@ LOGICAL :: LLFICP, LLFILE
 CHARACTER (LEN = 16) ::  CLNOMF, CLIDEN
 REAL(KIND=JPRB) :: ZGAUSS(NDGSAG:NDGENG), ZEPS
 
-INTEGER(KIND=JPIM) :: IFILE, INBARI, INBARP, INIMES, IREP, ISS, JD
+INTEGER(KIND=JPIM) :: IFILE, INBARI, INBARP, INIMES, IREP, ISS, JD, IINF
 
 REAL(KIND=JPRB) :: ZTI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "cchien.intfb.h"
 #include "chien.intfb.h"
 
 !**----------------------------------------------------------------------------
@@ -114,7 +115,8 @@ IF ( .NOT. LDACT ) THEN
     ELSE
 !* Learn Geometry of ALADIN domain From the Given Namelist
       IFILE=17
-      CALL CCHIEN('CADRE STAT      ',IFILE,0)
+      IINF=0
+      CALL CCHIEN('CADRE STAT      ',IFILE,IINF)
       LLFICP=.FALSE.
     ENDIF
 

@@ -51,6 +51,7 @@ INTEGER(KIND=JPIM) :: ilenr(NPRTRW),idisp(NPRTRW),inumlev(NPRTRV),jdisp(NPRTRV)
 REAL(KIND=JPRB), ALLOCATABLE :: zprodms(:), zallms(:), zloclevs(:), zalllevs(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
 #include "set2pe.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('DOT_PRODUCT_CTLVEC',0,ZHOOK_HANDLE)

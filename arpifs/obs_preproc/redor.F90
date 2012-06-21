@@ -46,6 +46,7 @@ SUBROUTINE REDOR(KGLREP,PGLREP,KOBS,KOBTYP)
 
 !**   MODIFICATIONS
 !     -------------
+!     C.Fischer&P.Riber 01-July-2003 : correct obs index for lat/lon
 
 !     ------------------------------------------------------------------
 
@@ -176,8 +177,6 @@ GLOBAL_LOOP: DO JOBS = ISTA, IEND
 
 !           3.4   LATITUDE, LONGITUDE
 
-! ZOBLAT = ROBHDR(IREFPO,MDBLAT)
-! ZOBLON = ROBHDR(IREFPO,MDBLON)
   ZOBLAT = ROBHDR(IOBS  ,MDBLAT)
   ZOBLON = ROBHDR(IOBS  ,MDBLON)
   IF(ZRFLAT /= ZOBLAT) CYCLE GLOBAL_LOOP

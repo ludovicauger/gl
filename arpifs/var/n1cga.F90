@@ -134,7 +134,7 @@ parameter (Z_PI=3.1415927e0_JPRB)
 logical :: LL_RESTART
 INTEGER(KIND=JPIM) :: I_MITER,iterr,I_NITER,I_BITER,I_YSMODE
 character :: CL_SC
-REAL(KIND=JPRB) :: Z_A1,Z_DANGLE,Z_AUX1,Z_COST,Z_MCOST,Z_COST0,Z_RR,Z_BETA
+REAL(KIND=JPRB) :: Z_DANGLE,Z_AUX1,Z_COST,Z_MCOST,Z_COST0,Z_RR,Z_BETA
 REAL(KIND=JPRH) :: Z_R2I,Z_R2,Z_RM2,Z_PRR,pprr,Z_V2,Z_AVV,Z_X2,Z_BTX,Z_RTX,Z_GPERP,Z_SP,Z_RAYL,Z_ALPHA,Z_T
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -394,7 +394,7 @@ endif
 905 format (/4x,"n1cga: K_ITER",6x,"Z_COST",7x,"|YD_R|/|r0|",2x,"<(YD_R,Pr)",&
  & "(Av,YD_V)/|YD_V|^2",4x,"conj",3x,"Z_ALPHA",4x,"|YD_X|",3x,"S")  
 902 format (4x,"n1cga:",i5,1x,1pe13.6,1x,e12.6,1x,0pf5.2,1x,1pe12.6,&
- & 1x,e9.2,1x,e6.0,1x,e7.1,1x,Z_A1)  
+ & 1x,e9.2,1x,e6.0,1x,e7.1,1x,a1)  
 
 !     --- stop on the relative residual (eps2)
 

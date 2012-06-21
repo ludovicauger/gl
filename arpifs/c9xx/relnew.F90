@@ -96,7 +96,9 @@ REAL(KIND=JPRB) :: ZEPS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
+#include "cchien.intfb.h"
 #include "chien.intfb.h"
+#include "esperee.intfb.h"
 #include "reespe.intfb.h"
 #include "speree.intfb.h"
 #include "spreord.intfb.h"

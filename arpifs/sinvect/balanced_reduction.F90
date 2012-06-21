@@ -89,6 +89,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "spnorm.intfb.h"
 #include "su2yom.intfb.h"
 #include "suallt.intfb.h"
+#include "suellt.intfb.h"
 #include "supert.intfb.h"
 #include "suslb.intfb.h"
 #include "wrtllcz.intfb.h"

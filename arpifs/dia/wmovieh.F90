@@ -51,6 +51,7 @@ CHARACTER ::  CLMOD*4
 INTEGER(KIND=JPIM) ::  IDEB, IFIN, IUSED, IVERS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "ewrimova.intfb.h"
 #include "wrimova.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('WMOVIEH',0,ZHOOK_HANDLE)

@@ -173,6 +173,14 @@ INTERFACE
 END INTERFACE
 
 #include "abor1.intfb.h"
+#include "ecoupl1.intfb.h"
+#include "espawr.intfb.h"
+#include "espay.intfb.h"
+#include "espch.intfb.h"
+#include "espfp.intfb.h"
+#include "etransdirh.intfb.h"
+#include "etransinvh.intfb.h"
+#include "fpezo2h.intfb.h"
 #include "iopack.intfb.h"
 #include "obsv.intfb.h"
 #include "obsvad.intfb.h"

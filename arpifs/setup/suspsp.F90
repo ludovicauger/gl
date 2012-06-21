@@ -68,6 +68,7 @@ REAL(KIND=JPRB)    :: ZSPW0(1) ! mean value of surface pressure
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "broadcreal.intfb.h"
+#include "esp2lnsp.intfb.h"
 #include "set2pe.intfb.h"
 #include "sp2lnsp.intfb.h"
 

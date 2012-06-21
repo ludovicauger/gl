@@ -98,6 +98,12 @@ INTERFACE
 #include "user_clock.h"
 END INTERFACE
 
+#include "ecoupl1.intfb.h"
+#include "espawr.intfb.h"
+#include "espay.intfb.h"
+#include "espch.intfb.h"
+#include "etransdirh.intfb.h"
+#include "etransinvh.intfb.h"
 #include "iopack.intfb.h"
 #include "opdis.intfb.h"
 #include "scan2htl.intfb.h"

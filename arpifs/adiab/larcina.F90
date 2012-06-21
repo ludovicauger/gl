@@ -383,6 +383,8 @@ LOGICAL :: LLDONE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
+#include "elarche.intfb.h"
+#include "elascaw.intfb.h"
 #include "laitli.intfb.h"
 #include "larche.intfb.h"
 #include "lascaw.intfb.h"

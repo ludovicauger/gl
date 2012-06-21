@@ -37,6 +37,8 @@ TYPE(TYPE_GFL_COMP)  :: YL_SAVE ! For saving status of cloud fields
 TYPE(TYPE_GFL_COMP)  :: YI_SAVE ! For saving status of cloud fields
 TYPE(TYPE_GFL_COMP)  :: YA_SAVE ! For saving status of cloud fields
 
+#include "abor1.intfb.h"
+
 CONTAINS
 
 SUBROUTINE DEFINE_GFL_COMP(YDGFLC,CDNAME,KGRIB,LDGP,LDREQIN,LDERS,LD5,LDT1,&

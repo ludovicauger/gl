@@ -192,10 +192,11 @@ INTEGER(KIND=JPIM) :: IHOR, IWIS
 
 REAL(KIND=JPRB)    :: ZVDERWH(KPROMA,0:KFLEV,2*KHVI,2*KHVI)
 REAL(KIND=JPRB)    :: ZPHVWH(KPROMA,0:KFLEV,4*KHVI)
-REAL(KIND=JPRB)    :: ZVINTWS
+REAL(KIND=JPRB)    :: ZVINTWS(KPROMA,0:KFLEV,1:4)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
+#include "elascaw.intfb.h"
 
 !     ------------------------------------------------------------------
 

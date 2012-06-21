@@ -88,6 +88,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "reespe.intfb.h"
 #include "speree.intfb.h"
 #include "speuv.intfb.h"
+#include "sueorog.intfb.h"
 
 !     ------------------------------------------------------------------
 

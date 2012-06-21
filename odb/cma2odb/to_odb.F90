@@ -24,6 +24,7 @@ INTEGER(KIND=JPIM), intent(in) :: myproc, nproc, pid
 character(len=20) :: dbname = 'ECMA'
 character(len=256) :: cmafile, arg, env
 character(len=256), allocatable :: cfiles(:)
+character(len=64) ::  cdname
 INTEGER(KIND=JPIM) :: npools, iret, poolno, nargs, ihandle, ifiles
 REAL(KIND=JPRB), allocatable :: ddrs(:), robsar(:)
 INTEGER(KIND=JPIM), allocatable :: chunks(:,:)
@@ -32,7 +33,7 @@ INTEGER(KIND=JPIM) :: lenddrs, lenrobsar
 logical :: LL_readnamelist
 logical :: LL_increm
 logical :: LL_catfile, LL_ngiven
-logical :: LLtransform, LLsave
+logical :: LLtransform
 INTEGER(KIND=JPIM) :: numtsl, stepsize, t, tslot, ioffset, numtsl_saved
 INTEGER(KIND=JPIM), allocatable :: tsl(:,:) ! numtsl x 2
 INTEGER(KIND=JPIM) :: ITOVSOH, ITOPASS, ITO1DVA, ITO1DSL, ITO1DUL, ITOBICO, &
@@ -302,8 +303,8 @@ do jj=jsta,jend
     deallocate(robsar)
     deallocate(tsl)
 
-    LLsave = .TRUE.
-    CALL swapoutdb('*', poolno, LLsave)
+    cdname = '*'
+    CALL swapoutdb(cdname,poolno,.TRUE.)
 
     write(0,*)myproc,': Pool#',poolno,' done.'
     L_debug = .FALSE.

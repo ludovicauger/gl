@@ -48,10 +48,6 @@ static char system_name[] = SYSTEM_NAME;
 
 int pcma_blocksize = 256;
 
-#if defined(VPP) || defined(VCCPX)
-int gettod_() { return 1; }
-#endif
-
 #define DEVNULL "/dev/null"
 FILE *fpdevnull = NULL;
 
@@ -1360,7 +1356,7 @@ errtra_()
 PUBLIC void
 ODB_exit(int status)
 {
-#if defined(SGI) || defined(VPP)
+#if defined(SGI) || defined(VCCPX)
   if (status != 0) errtra_();
 #endif
   exit(status);

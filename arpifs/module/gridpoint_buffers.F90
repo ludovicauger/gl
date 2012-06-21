@@ -44,6 +44,8 @@ LOGICAL   :: LFILLED
 REAL(KIND=JPRB),    POINTER :: GPBUF(:)
 END TYPE gridpoint_buffer
 
+#include "abor1.intfb.h"
+
 !-----------------------------------------------------------------------
 
 CONTAINS

@@ -30,6 +30,8 @@ PRIVATE
 PUBLIC ALLOCATE_TRAJ_PHYS, DEALLOCATE_TRAJ_PHYS, &
  & STORE_TRAJ_PHYS, GET_TRAJ_PHYS  
 
+#include "abor1.intfb.h"
+
 !-----------------------------------------------------------------------
 CONTAINS
 !-----------------------------------------------------------------------

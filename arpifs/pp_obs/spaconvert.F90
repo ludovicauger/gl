@@ -56,6 +56,8 @@ LOGICAL           ,INTENT(IN)    :: LDMODEL_TO_FILE
 LOGICAL                 :: LLUNSCALE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "espconvert.intfb.h"
+#include "nhconvert.intfb.h"
 #include "spconvert.intfb.h"
 
 !      -----------------------------------------------------------

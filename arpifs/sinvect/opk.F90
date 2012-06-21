@@ -82,8 +82,8 @@ USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
-TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PVAZIN 
-TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PVAZOUT 
+TYPE(CONTROL_VECTOR)               :: YD_PVAZIN ! UNDETERMINED INTENT
+TYPE(CONTROL_VECTOR)               :: YD_PVAZOUT ! UNDETERMINED INTENT
 TYPE(control_vector) :: YL_ZWEIGHTS, YL_ZZERO
 TYPE(control_vector) :: YL_ZVAZX, YL_ZVAZG, YL_ZVAZY, YL_ZVAZH
 
@@ -109,7 +109,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cnt3tl.intfb.h"
 #include "cvaru2i.intfb.h"
 #include "cvaru2iad.intfb.h"
+#include "echnorm.intfb.h"
 #include "eof_matrix.intfb.h"
+#include "esptrlcz.intfb.h"
 #include "lcnorad.intfb.h"
 #include "lcnortl.intfb.h"
 #include "lcztoifs.intfb.h"

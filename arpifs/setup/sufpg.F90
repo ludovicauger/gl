@@ -84,6 +84,8 @@ INTEGER(KIND=JPIM) :: IFPRGP, IPTR, JDOM
 LOGICAL :: LLSAME, LLAMBUF, LLESAME
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "suefpg3.intfb.h"
+#include "sufpezo.intfb.h"
 #include "sufpg1.intfb.h"
 #include "sufpg2.intfb.h"
 #include "sumpfpos.intfb.h"

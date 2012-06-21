@@ -56,6 +56,7 @@ logical, save :: LLdump = .FALSE.
 character(len=10) ::  env
 logical :: LLtranslator
 character(len=256) ::  clinfo
+character(len=maxvarlen) :: clctx(1)
 #ifndef SGI
 INTEGER(KIND=JPIB), external :: loc_addr
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -320,7 +321,8 @@ do j=1,inumview
 
 !-- Map variables immediately
     icolsv(1)=icols
-    CALL mapvardb(1, ctx(kctxid,it)%view(j)%name, icolsv)
+    clctx(1)=ctx(kctxid,it)%view(j)%name
+    CALL mapvardb(1,clctx,icolsv)
 
 !--- Check if the master view did not contain any rows; triggers immediate return
     if (j == imaster .and. irows == 0 .and. ctx(kctxid,it)%PEvar == ' ') then
@@ -696,7 +698,8 @@ do j=1,inumview
   if (LDexecv(j) .and. ctx(kctxid,it)%view(j)%execute) then
     icols = ctx(kctxid,it)%view(j)%ncols
     icolsv(1)=icols
-    CALL mapvardb(1, ctx(kctxid,it)%view(j)%name, icolsv)
+    clctx(1)=ctx(kctxid,it)%view(j)%name
+    CALL mapvardb(1,clctx,icolsv)
     if (IU_MDB >= 0) then
       clinfo = trim(ctx(kctxid,it)%retrieval)//':'//trim(ctx(kctxid,it)%view(j)%name)
       call cmdb_print(IU_MDB, clinfo, 1, it, iret)

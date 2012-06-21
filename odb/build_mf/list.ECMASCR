@@ -12,7 +12,7 @@ ddl/fb_gethdr.sql
 ddl/fb_getreo3.sql
 ddl/fb_getsatob.sql
 ddl/fb_getscatt.sql
-fddl/b_getscatt_body.sql
+ddl/fb_getscatt_body.sql
 ddl/fb_gettypes.sql
 ddl/fb_getupdate_1.sql
 ddl/fb_getupdate_2.sql

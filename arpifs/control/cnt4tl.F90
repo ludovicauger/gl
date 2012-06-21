@@ -6,7 +6,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIMO  , ONLY : NOBTOTG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVAR   , ONLY : NSIMU    ,NSIM4D   ,NFRREF   ,NFRANA   ,&
- & NFRGRA   ,NSIM4DL  ,LTWINC   ,LJCDFI   ,LTRREF   ,&
+ & NFRGRA   ,NSIM4DL  ,LTWINC   ,LTWANA	  ,LJCDFI   ,LTRREF   ,&
  & LAVARC   ,LMODERR  
 USE YOMHCP   , ONLY : NHECP
 USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,NFRPOS   ,NFRISP   ,&
@@ -14,6 +14,7 @@ USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,NFRPOS   ,NFRISP   ,&
  & NFRDHFD  ,NFRDHP   ,NOPGMR   ,NPRINTLEV,NFRMASSCON,&
  & LFDBOP   ,LTWOTL   ,&
  & LSIDG    ,LSITRIC  ,LOBS  
+USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : TSTEP    ,TDT      
@@ -163,6 +164,7 @@ INTERFACE
 END INTERFACE
 
 #include "abor1.intfb.h"
+#include "add5to3.intfb.h"
 #include "addmoderrtl.intfb.h"
 #include "avarc.intfb.h"
 #include "cain.intfb.h"
@@ -181,6 +183,7 @@ END INTERFACE
 #include "spnorm.intfb.h"
 #include "stepo.intfb.h"
 #include "stepotl.intfb.h"
+#include "sub5to3.intfb.h"
 #include "sufgphd.intfb.h"
 #include "suhdu.intfb.h"
 #include "suheg.intfb.h"
@@ -381,12 +384,21 @@ TEMPORAL_LOOP: DO JSTEP=NSTAR2,ISTOP
     LFDBOP=.FALSE.
     IOUTTYPE=NOUTTYPE
     NOUTTYPE=1
-    LTWINC=.TRUE.
-    CALL IOPACK('A')
+    IF(LECMWF)THEN
+      LTWINC=.TRUE.
+      CALL IOPACK('A')
+      LTWINC=.FALSE.
+    ELSE
+      LTWANA=.TRUE.
+      CALL ADD5TO3
+      CALL STEPOTL(CLCONF)
+      LTWANA=.FALSE.
+    ENDIF
     IF (LTLEVOL) THEN
       CALL PPFLUSH
       CALL PPCLOSE
     ENDIF 
+    IF(.NOT.LECMWF) CALL SUB5TO3
     LFDBOP=LLFDBOP
     NOUTTYPE=IOUTTYPE
     LTWINC=.FALSE.

@@ -148,6 +148,7 @@ bufr2odb/p.F90
 bufrbase/cmabufr2bufrbase.F90
 bufrbase/to_bufrbase.F90
 cma2odb/abortdb.F90
+cma2odb/addpoolsdb.F90
 cma2odb/addviewdb.F90
 cma2odb/array_bounds_db.F90
 cma2odb/buf2cmat4odb.F90

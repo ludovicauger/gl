@@ -144,6 +144,7 @@ USE YOMGMV
 !      25-02-03 J.Vivoda : corrected test for PC-scheme
 !      Modified 2003-07-17 C. Fischer - psvdauxt0* come from pgmv
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        JM.Audoin     20-jan-2004 reactive Tendency surface pressure
 !     ------------------------------------------------------------------
 #endif
 
@@ -179,7 +180,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGP1(NPROMM,NGPP)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGP(NPROMA,NGP) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGPNH(NPROMA,NFGPNH) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV) 
-REAL(KIND=JPRB)                  :: PGMVS(NPROMA,NDIMGMVS) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS)
 CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 ! * geographical quantities.
 ! * t quantities.
@@ -270,10 +271,10 @@ ENDIF
 !           -------------------------------------
 
 IF (LTWOTL.AND.LTENC) THEN
-  CALL ABOR1('CPG_END : THIS MAY NOT BE CORRECT SPT9 ARRAYS /GFL')
-!!$  PSPT9(KST:KEND)=PGMVS(KST:KEND,YT0%MSP)
-!!$  PSPT9L(KST:KEND)=PGMVS(KST:KEND,YT0%MSPL)
-!!$  PSPT9M(KST:KEND)=PGMVS(KST:KEND,YT0%MSPM)
+! CALL ABOR1('CPG_END : THIS MAY NOT BE CORRECT SPT9 ARRAYS /GFL')
+  PGMVS(KST:KEND,YT9%MSP)=PGMVS(KST:KEND,YT0%MSP)
+  PGMVS(KST:KEND,YT9%MSPL)=PGMVS(KST:KEND,YT0%MSPL)
+  PGMVS(KST:KEND,YT9%MSPM)=PGMVS(KST:KEND,YT0%MSPM)
 ENDIF
 
 !     ------------------------------------------------------------------

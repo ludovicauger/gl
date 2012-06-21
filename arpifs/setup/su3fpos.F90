@@ -89,6 +89,7 @@ REAL(KIND=JPRB) :: ZDLO3(NFPRGPL)
 INTEGER(KIND=JPIM) :: IBINL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "suehow1.intfb.h"
 #include "suhow1.intfb.h"
 #include "surfpbuf.intfb.h"
 #include "suwfpbuf.intfb.h"

@@ -70,6 +70,7 @@ REAL(KIND=JPRB), ALLOCATABLE, DIMENSION(:,:,:) :: ZVCMAT, ZVCMATU
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
+#include "jbmatinterp.intfb.h"
 
 !     ------------------------------------------------------------------
 

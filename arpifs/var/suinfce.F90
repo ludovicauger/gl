@@ -115,6 +115,7 @@ END INTERFACE
 #include "abor1.intfb.h"
 #include "commfce1.intfb.h"
 #include "commfce2.intfb.h"
+#include "esperee.intfb.h"
 #include "gppre.intfb.h"
 #include "speree.intfb.h"
 #include "stepo.intfb.h"

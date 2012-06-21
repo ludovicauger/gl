@@ -22,6 +22,8 @@ USE YOMSTDIN , ONLY : NULOUT, DUPLICATE_CHECK, PRINT_NFIRST_OBS
 USE yomvar, only : NUPTRA
 USE MPL_MODULE, ONLY : MPL_MYRANK
 USE yomct0b, only : LECMWF
+USE YOMCMDDR, ONLY : NCD1OT,  NCD1OD, NCD1TSL_NUMSLOTS, NCD1TSL_INIT_DATE,NCD1TSL_INIT_TIME, &
+  & NCD1TSL_END_DATE,NCD1TSL_END_TIME, NCD1TSL_WORDS   ! to read on DDRS
 USE odb_module
 
 implicit none
@@ -53,8 +55,8 @@ END INTERFACE
 INTEGER(KIND=JPIM) :: info(6), iversion
 INTEGER(KIND=JPIM), external :: isopendb
 INTEGER(KIND=JPIM), intent(in) :: log_io, kprocA, kprocB
-INTEGER(KIND=JPIM), intent(inout) :: kandat, kantim
-INTEGER(KIND=JPIM), intent(in) :: ktbmar, ktfmar, num_time_slots, knmxupd
+INTEGER(KIND=JPIM), intent(inout) :: kandat, kantim, num_time_slots  ! num_time_slots (out)
+INTEGER(KIND=JPIM), intent(in) :: ktbmar, ktfmar, knmxupd
 INTEGER(KIND=JPIM), intent(in) :: KWTMETHOD
 logical  , intent(in) :: force_writable, force_swapout, LdWTINDEP, LdWTREMAP
 character(len=*), intent(in) :: dbase_in, dbase_out
@@ -64,10 +66,12 @@ INTEGER(KIND=JPIM) :: i_start_time, i_start_date, i_time_delta
 INTEGER(KIND=JPIM) :: i_yyyy,     i_mm,     i_day,     i_day_incr
 INTEGER(KIND=JPIM) :: i_yyyy_new, i_mm_new, i_day_new
 INTEGER(KIND=JPIM) :: ihandle, imxupd_db, inumtsl
+INTEGER(KIND=JPIM) :: init_ref_time, ioffset, i_end_time, i_end_date, iend_ref_time  
 logical :: opened_here, is_writable, LLtransform, LLshuffle, LLddr_init, LLmake_tslotindex
 logical :: LLshuffle_all
 REAL(KIND=JPRB) :: ZINFO(0)
 character(len=30) :: cltransmode
+character(len=64) ::  cdname
 character(len=100) :: env
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -111,115 +115,13 @@ else
       if (L_reduc) iall=-iall
     endif
   endif
+  if (.not.LLshuffle) iall=0   ! ecma-> ecma
 endif
 
 MYPROC = mpl_myrank()
 if (MYPROC == 1) write(0,*) 'Entering SHUFFLE_ODB for '//trim(cltransmode)
-call helber('Entering SHUFFLE_ODB for '//trim(cltransmode))
 
-!== Initialize obsproc (routine is in ODB-lib)
-
-CALL obsproc_init(log_io)
-
-!== Set virtual no. of procs
-
-vnprocA = kprocA
-if (kprocB /= 0) then
-  vnprocB = kprocB
-  vnproc  = vnprocA * vnprocB
-  COLLECT_NODE = -1
-else
-  vnprocB = 1
-  vnproc  = 1
-  COLLECT_NODE = 1
-endif
-
-NULOUT = log_io
-PRINT_NFIRST_OBS = 0
-WRITE_MAP = .false.
-
-!==   Calculate start time & date to be supplied for OBSORT
-
-if (kandat == 0) then
-  info(1)=-1
-  CALL GETATDB('@DESC', -1, INFO, 1)
-  kandat=ROBHDR(1,MDB_ANDATE_AT_DESC)
-  kantim=ROBHDR(1,MDB_ANTIME_AT_DESC)
-  info(1)=-1
-  CALL PUTATDB('@DESC', -1, INFO, 1)
-endif
-call getenv("ODB_ANALYSIS_DATE",env)
-if (env == ' ') then
-  write(env,'(''ODB_ANALYSIS_DATE='',i8)') kandat
-  call codb_putenv(env)
-  write(env,'(''ODB_ANALYSIS_TIME='',i6.6)') kantim
-  call codb_putenv(env)
-endif
-
-i_hour = KANTIM/10000 - abs(KTBMAR)/60
-i_min  = mod(KANTIM/100,100) - mod(abs(KTBMAR),60)
-i_sec  = mod(KANTIM,100)
-
-if (i_min < 0) then
-  i_min = 60 - abs(i_min)
-  i_hour = i_hour - 1
-endif
-
-i_yyyy = KANDAT/10000
-i_mm   = mod(KANDAT/100,100)
-i_day  = mod(KANDAT,100)
-
-if (i_hour < 0) then
-  i_hour = 24 - abs(i_hour)
-
-  i_day_incr = -1
-  CALL updcal2(&
-   & i_day,     i_mm,     i_yyyy,&
-   & i_day_incr,&
-   & i_day_new, i_mm_new, i_yyyy_new) 
-
-  i_day  = i_day_new
-  i_mm   = i_mm_new
-  i_yyyy = i_yyyy_new
-endif
-
-i_start_time = i_hour * 10000 + i_min * 100 + i_sec
-i_start_date = i_yyyy * 10000 + i_mm  * 100 + i_day
-
-MIN_YEAR = i_yyyy  ! Needed in REF_TIME-subroutine
-
-CALL setparam_obsort(log_io,'TIME_INIT_YYYYMMDD',i_start_date,iret)
-CALL setparam_obsort(log_io,'TIME_INIT_HHMMSS',i_start_time,iret)
-CALL setparam_obsort(log_io,'NUM_TIME_SLOTS',abs(num_time_slots),iret)
-if (abs(num_time_slots) > 1) then
-  i_time_delta = (KTFMAR - KTBMAR)/(abs(num_time_slots)-1)
-else
-  i_time_delta = (KTFMAR - KTBMAR)
-endif
-CALL setparam_obsort(log_io,'TIME_DELTA_4DVAR',i_time_delta,iret)
-CALL setparam_obsort(log_io,'TIMERANGE_CHECK',.TRUE.,iret)
-
-!== And now generate timeslots
-
-call gen_timeslot_data(log_io)
-
-!== Weighting parameters (now hardcoded to avoid unexpected results)
-
-DUPLICATE_CHECK = .true. 
-
-!!NWTMETHOD = 107      ! Special handling for obstypes #7
-!!LWTINDEP  = .true.   ! Every obstype treated separately (needed for #107) ?
-!!LWTREMAP  = .true.   ! Remap (Randomize) obs. after logical partitioning ?
-
-NWTMETHOD = KWTMETHOD
-LWTINDEP = LdWTINDEP
-LWTREMAP = LdWTREMAP
-
-CLUSTER_CHECK = .false. ! Spatial cluster checking across proc. boundaries
-!CLUSTER_CHECK = .true. ! Spatial cluster checking across proc. boundaries
-CLUSTER_TOL = 10000    ! Spatial cluster checking tolerance in microdegrees
-
-!== Open input database (if not already open)
+!== Open input database (if not already open)   ! before getdb(DDRS)
 
 iuptra = NUPTRA
 NUPTRA = -9999 ! Turn translator mode on
@@ -248,6 +150,146 @@ else
   npools = NPOOLSDB(j)
   opened_here = .FALSE.
 endif
+
+!== Initialize obsproc (routine is in ODB-lib)
+
+CALL obsproc_init(log_io)
+
+!== Set virtual no. of procs
+
+vnprocA = kprocA
+if (kprocB /= 0) then
+  vnprocB = kprocB
+  vnproc  = vnprocA * vnprocB
+  COLLECT_NODE = -1
+else
+  vnprocB = 1
+  vnproc  = 1
+  COLLECT_NODE = 1
+endif
+
+NULOUT = log_io
+PRINT_NFIRST_OBS = 0
+WRITE_MAP = .false.
+
+!==   Calculate start time & date to be supplied for OBSORT
+
+i_time_delta=0
+if (.not.LECMWF) then   !  internal read on DDRS if parameter not present
+  if ((kandat == 0).or.(num_time_slots <= 0)) then
+    write(6,*) 'Lecture sur DDRS'
+    info(1)=-1
+    info(2)=1
+    CALL GETATDB('@DDRS', -1, INFO, 2)
+    if (kandat == 0) then
+      kandat=int(ROBDDR(NCD1OD,MDB_BULKDATA_AT_DDRS))
+      kantim=int(ROBDDR(NCD1OT,MDB_BULKDATA_AT_DDRS))
+    endif
+    if (num_time_slots <= 0) then
+      num_time_slots=int(ROBDDR(NCD1TSL_NUMSLOTS,MDB_BULKDATA_AT_DDRS))
+      i_start_date=int(ROBDDR(NCD1TSL_INIT_DATE,MDB_BULKDATA_AT_DDRS))
+      i_start_time=int(ROBDDR(NCD1TSL_INIT_TIME,MDB_BULKDATA_AT_DDRS))
+      CALL ref_time(i_start_date,i_start_time,init_ref_time)
+      ioffset=int(ROBDDR(NCD1TSL_WORDS,MDB_BULKDATA_AT_DDRS))
+      i_end_date=int(ROBDDR(NCD1TSL_END_DATE+ioffset*(num_time_slots-1),MDB_BULKDATA_AT_DDRS))
+      i_end_time=int(ROBDDR(NCD1TSL_END_TIME+ioffset*(num_time_slots-1),MDB_BULKDATA_AT_DDRS))
+      CALL ref_time(i_end_date,i_end_time,iend_ref_time)
+      if (abs(num_time_slots) > 1) then
+	i_time_delta = (iend_ref_time - init_ref_time)/(num_time_slots-1)
+      else
+	i_time_delta = iend_ref_time - init_ref_time
+      endif
+    endif
+    info(1)=-1
+    CALL PUTATDB('@DDRS', -1, INFO, 2)
+  endif
+endif
+
+if (LECMWF .and. (kandat == 0)) then
+  write(6,*) 'Lecture sur DESC'
+  info(1)=-1
+  CALL GETATDB('@DESC', -1, INFO, 1)
+  kandat=ROBHDR(1,MDB_ANDATE_AT_DESC)
+  kantim=ROBHDR(1,MDB_ANTIME_AT_DESC)
+  info(1)=-1
+  CALL PUTATDB('@DESC', -1, INFO, 1)
+endif
+
+if (LECMWF.or.(i_time_delta==0)) then
+  i_hour = KANTIM/10000 - abs(KTBMAR)/60
+  i_min  = mod(KANTIM/100,100) - mod(abs(KTBMAR),60)
+  i_sec  = mod(KANTIM,100)
+
+  if (i_min < 0) then
+    i_min = 60 - abs(i_min)
+    i_hour = i_hour - 1
+  endif
+
+  i_yyyy = KANDAT/10000
+  i_mm   = mod(KANDAT/100,100)
+  i_day  = mod(KANDAT,100)
+
+  if (i_hour < 0) then
+    i_hour = 24 - abs(i_hour)
+
+    i_day_incr = -1
+    CALL updcal2(&
+     & i_day,     i_mm,     i_yyyy,&
+     & i_day_incr,&
+     & i_day_new, i_mm_new, i_yyyy_new) 
+
+    i_day  = i_day_new
+    i_mm   = i_mm_new
+    i_yyyy = i_yyyy_new
+  endif
+
+  i_start_time = i_hour * 10000 + i_min * 100 + i_sec
+  i_start_date = i_yyyy * 10000 + i_mm  * 100 + i_day
+
+  if (abs(num_time_slots) > 1) then
+    i_time_delta = (KTFMAR - KTBMAR)/(abs(num_time_slots)-1)
+  else
+    i_time_delta = (KTFMAR - KTBMAR)
+  endif
+else
+  i_yyyy = KANDAT/10000
+endif
+
+MIN_YEAR = i_yyyy  ! Needed in REF_TIME-subroutine
+
+CALL setparam_obsort(log_io,'TIME_INIT_YYYYMMDD',i_start_date,iret)
+CALL setparam_obsort(log_io,'TIME_INIT_HHMMSS',i_start_time,iret)
+CALL setparam_obsort(log_io,'NUM_TIME_SLOTS',abs(num_time_slots),iret)
+CALL setparam_obsort(log_io,'TIME_DELTA_4DVAR',i_time_delta,iret)
+CALL setparam_obsort(log_io,'TIMERANGE_CHECK',.TRUE.,iret)
+
+call getenv("ODB_ANALYSIS_DATE",env)
+if (env == ' ') then
+  write(env,'(''ODB_ANALYSIS_DATE='',i8)') kandat
+  call codb_putenv(env)
+  write(env,'(''ODB_ANALYSIS_TIME='',i6.6)') kantim
+  call codb_putenv(env)
+endif
+
+!== And now generate timeslots
+
+call gen_timeslot_data(log_io)
+
+!== Weighting parameters (now hardcoded to avoid unexpected results)
+
+DUPLICATE_CHECK = .true. 
+
+!!NWTMETHOD = 107      ! Special handling for obstypes #7
+!!LWTINDEP  = .true.   ! Every obstype treated separately (needed for #107) ?
+!!LWTREMAP  = .true.   ! Remap (Randomize) obs. after logical partitioning ?
+
+NWTMETHOD = KWTMETHOD
+LWTINDEP = LdWTINDEP
+LWTREMAP = LdWTREMAP
+
+CLUSTER_CHECK = .false. ! Spatial cluster checking across proc. boundaries
+!CLUSTER_CHECK = .true. ! Spatial cluster checking across proc. boundaries
+CLUSTER_TOL = 10000    ! Spatial cluster checking tolerance in microdegrees
 
 !== If input database was 'ECMASCR' or 'ECMA', and output was *NOT* CCMA,
 !   check whether BUFR-data was present.
@@ -305,7 +347,7 @@ CALL SHUFFLEDB(dbase_in, dbase_out, iall, kandat, kantim, imxupd_db)
 
 !== Handle the remaining tables
 
-LLddr_init = .FALSE.  ! xxx 
+LLddr_init = .FALSE.    
 LLmake_tslotindex = .FALSE. ! ... since @index already done in SHUFFLEDB
 CALL UPDATE_DDR_ODB(log_io, dbase_in, dbase_out, &
  & kandat, kantim, -1, imxupd, &
@@ -330,7 +372,8 @@ endif
 CALL setactivedb(dbase_in)
 
 if (LLshuffle .and. is_writable) then
-  CALL swapoutdb('@index', -1, .TRUE.) ! Save physically the modified "target@index"
+  cdname = '@index' 
+  CALL swapoutdb(cdname, -1,.TRUE.) ! Save physically the modified "target@index"
 endif
 
 !== Close source (in) database
@@ -343,7 +386,6 @@ endif
 NUPTRA = iuptra
 
 if (MYPROC == 1) write(0,*) 'Leaving SHUFFLE_ODB for '//trim(cltransmode)
-call helber('Leaving SHUFFLE_ODB for '//trim(cltransmode))
 IF (LHOOK) CALL DR_HOOK('SHUFFLE_ODB',1,ZHOOK_HANDLE)
 
 END SUBROUTINE SHUFFLE_ODB

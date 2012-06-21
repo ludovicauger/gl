@@ -130,7 +130,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO(KFPRGP)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO1(KFPRGP) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO2(KFPRGP) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO3(KFPRGP) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFIELD(KFPRGP) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFIELD(KFPRGP) 
 ! * OUTPUT:
 ! * LOCAL ARRAYS:
 
@@ -162,6 +162,7 @@ END INTERFACE
 #include "fpscaw.intfb.h"
 #include "slcomm.intfb.h"
 #include "slextpol.intfb.h"
+#include "suehow2.intfb.h"
 #include "suhow2.intfb.h"
 !     ------------------------------------------------------------------
 

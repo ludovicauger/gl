@@ -55,7 +55,7 @@ USE PARDIMO  , ONLY : JPXTIM
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM)               :: KTSLOTNO ! UNDETERMINED INTENT
-INTEGER(KIND=JPIM),INTENT(IN)    :: KOBTOT 
+INTEGER(KIND=JPIM)               :: KOBTOT ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOBTOV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOBNTV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOBSCA 
@@ -90,6 +90,7 @@ INTERFACE
 END INTERFACE
 
 #include "abor1.intfb.h"
+#include "elalo2xy.intfb.h"
 #include "trareca.intfb.h"
 
 #include "openmp_obs.h"

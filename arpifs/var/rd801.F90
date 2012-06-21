@@ -68,6 +68,7 @@ INTERFACE
 END INTERFACE
 
 #include "add3to5.intfb.h"
+#include "suespe0.intfb.h"
 #include "suspe0.intfb.h"
 
 !     ------------------------------------------------------------------

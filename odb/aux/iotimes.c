@@ -22,7 +22,6 @@ cputime(real8 *user, real8 *sys)
           tbuf.tms_cutime + tbuf.tms_cstime) / clock_ticks; 
 }
 
-#ifndef VPP
 static real8 
 walltime()
 {
@@ -39,21 +38,6 @@ walltime()
 
   return time_in_secs;
 }
-#else 
-/* VPP */
-static real8 
-walltime() 
-{
-  real8 w, time_in_secs;
-  static real8 wallref = 0;
-  extern void gettod_(real8 *);
-  if (wallref == 0) gettod_(&wallref);
-  gettod_(&w);
-  time_in_secs = (w - wallref) * 0.000001;
-  return time_in_secs;
-}
-#endif
-
 
 void 
 IOtimes(IOtime *p)

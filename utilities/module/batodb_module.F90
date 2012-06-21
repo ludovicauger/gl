@@ -4,75 +4,75 @@ MODULE BATODB_MODULE
 !  D. Puech   CNRM/GMAP/AAD    01/2000
 !-------------------------------------------------------------
 !  Modifications
-!
+
 !-------------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE PARDIMO, ONLY : JPNOTP
 
 implicit none
 
 ! definitions liste noire locale
-   TYPE TAB_LN
-     INTEGER_M :: iaction,iotp,icodmes,iprod,ivarno
-     character :: cident*8, code*4
-     REAL_B :: vref(20)
-   END TYPE TAB_LN
+TYPE TAB_LN
+INTEGER(KIND=JPIM) :: iaction,iotp,icodmes,iprod,ivarno
+character :: cident*8, code*4
+REAL(KIND=JPRB) :: vref(20)
+END TYPE TAB_LN
 
-   INTEGER_M, PARAMETER :: JPNVAS = 9  ! atmosphere standard
-   INTEGER_M, PARAMETER :: JPNVS=19, JPEOTO=5, JPEOPO=5 ! mod stat
-   INTEGER_M, PARAMETER :: JPMXVNM = 200 , JPMXOTP = 10
+INTEGER(KIND=JPIM), PARAMETER :: JPNVAS = 9  ! atmosphere standard
+INTEGER(KIND=JPIM), PARAMETER :: JPNVS=19, JPEOTO=5, JPEOPO=5 ! mod stat
+INTEGER(KIND=JPIM), PARAMETER :: JPMXVNM = 200 , JPMXOTP = 10
 
 ! unites logiques
-   INTEGER_M :: NULOUT,NULOBI,NULOBO,NULFLN,NULNAM,NULFLI
+INTEGER(KIND=JPIM) :: NULOUT,NULOBI,NULOBO,NULFLN,NULNAM,NULFLI
 
 ! valeurs manquantes
-   INTEGER_M :: NABSI, NABSO
-   REAL_B :: RABSI, RABSO
+INTEGER(KIND=JPIM) :: NABSI, NABSO
+REAL(KIND=JPRB) :: RABSI, RABSO
 
 ! namelist
-   logical :: LLPRINT
+logical :: LLPRINT
 
 ! passif/actif
-   INTEGER_M :: IPACTIF(JPMXVNM), IPPASSIF(JPMXVNM)
+INTEGER(KIND=JPIM) :: IPACTIF(JPMXVNM), IPPASSIF(JPMXVNM)
 
 ! constantes - yomnumnc
-   REAL_B :: RADIANS
+REAL(KIND=JPRB) :: RADIANS
 
 ! constante type yomcst interne
-   REAL_B :: RCOEF
+REAL(KIND=JPRB) :: RCOEF
 
 ! tableaux et constantes atmosphere standard
-   REAL_B :: RATMSZ(JPNVAS),RATMST(JPNVAS),RATMSP(JPNVAS),RDTDZ(JPNVAS)
+REAL(KIND=JPRB) :: RATMSZ(JPNVAS),RATMST(JPNVAS),RATMSP(JPNVAS),RDTDZ(JPNVAS)
 
 ! niveaux pressions paob
-   REAL_B :: PRPAOB(3)
+REAL(KIND=JPRB) :: PRPAOB(3)
 
 ! indices tableaux pointeurs fichier oulan
-   INTEGER_M :: NCILET,NCILBO,NCIRLN,NCIOTP,NCIOCH,NCILAT,NCILON,NCIDAT
-   INTEGER_M :: NCIETM,NCISID,NCIALT,NCINLV,NCIRFL,NCISTD,NCIVNM,NCIPPP
-   INTEGER_M :: NCIPRL,NCIVAR,NCIFLG
+INTEGER(KIND=JPIM) :: NCILET,NCILBO,NCIRLN,NCIOTP,NCIOCH,NCILAT,NCILON,NCIDAT
+INTEGER(KIND=JPIM) :: NCIETM,NCISID,NCIALT,NCINLV,NCIRFL,NCISTD,NCIVNM,NCIPPP
+INTEGER(KIND=JPIM) :: NCIPRL,NCIVAR,NCIFLG
 
 ! modele statistique
-   REAL_B :: REF_STAT(JPNVS,6)      ! module arpege qaref
-   REAL_B :: ECTERO(JPNOTP,JPEOTO,JPEOPO,JPNVS)  ! module arpege qaeteo
+REAL(KIND=JPRB) :: REF_STAT(JPNVS,6)      ! module arpege qaref
+REAL(KIND=JPRB) :: ECTERO(JPNOTP,JPEOTO,JPEOPO,JPNVS)  ! module arpege qaeteo
 
 ! tableaux de donnees
-   INTEGER_M :: NDATE,NRESO
-   REAL_B, allocatable :: ZOBIN(:)      ! donnees entrees real
-   character(8), allocatable :: CLSID(:) ! indicatif des obs
-   REAL_B      , dimension(:,:) ,  allocatable ::  ZDATALOC  ! tableaux de sauvegardes
-   REAL_B      , dimension(:,:) ,  allocatable ::  ZDATAWAG
+INTEGER(KIND=JPIM) :: NDATE,NRESO
+REAL(KIND=JPRB), allocatable :: ZOBIN(:)      ! donnees entrees real
+character(8), allocatable :: CLSID(:) ! indicatif des obs
+REAL(KIND=JPRB)      , dimension(:,:) ,  allocatable ::  ZDATALOC  ! tableaux de sauvegardes
+REAL(KIND=JPRB)      , dimension(:,:) ,  allocatable ::  ZDATAWAG
 
 ! pointeurs, compteurs de donnees
-   INTEGER_M :: INBOBS, INBSLOT, INBPOOL, INBWAG
-   INTEGER_M, allocatable :: ITNBOPO(:)
-   INTEGER_M :: TIME_INIT_YYYYMMDD, TIME_INIT_HHMMSS
-   INTEGER_M :: INBOTP(JPNOTP)        ! nb d'obs par type d'obs
-   INTEGER_M, allocatable :: IADRO(:), ISORT(:) ! adresse des obs - ordonnees
+INTEGER(KIND=JPIM) :: INBOBS, INBSLOT, INBPOOL, INBWAG
+INTEGER(KIND=JPIM), allocatable :: ITNBOPO(:)
+INTEGER(KIND=JPIM) :: TIME_INIT_YYYYMMDD, TIME_INIT_HHMMSS
+INTEGER(KIND=JPIM) :: INBOTP(JPNOTP)        ! nb d'obs par type d'obs
+INTEGER(KIND=JPIM), allocatable :: IADRO(:) ! adresse des obs 
 
 ! listes noires
-   INTEGER_M :: INBLNDIAP(JPNOTP), INBLNLOC
-   TYPE(TAB_LN) :: LN_DIAP(5000), LN_LOC(100)
+INTEGER(KIND=JPIM) :: INBLNDIAP(JPNOTP), INBLNLOC
+TYPE(TAB_LN) :: LN_DIAP(5000), LN_LOC(100)
 
 END MODULE BATODB_MODULE

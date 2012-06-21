@@ -100,6 +100,8 @@ REAL(KIND=JPRB) :: ZCST, ZDF, ZDS, ZW
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
+#include "esperad.intfb.h"
+#include "esperee.intfb.h"
 #include "reespe.intfb.h"
 #include "speree.intfb.h"
 

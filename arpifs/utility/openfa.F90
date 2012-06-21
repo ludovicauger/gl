@@ -128,6 +128,7 @@ CHARACTER :: CLLEC2*16, CLINC*4
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
+#include "cchien.intfb.h"
 #include "chien.intfb.h"
 
 #include "fcttim.h"

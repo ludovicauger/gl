@@ -74,11 +74,11 @@ USE YOEPHY   , ONLY : LEPHYS
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTDFI 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTEP 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTDFIA 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTEPA 
-LOGICAL           ,INTENT(IN)    :: LDIFH 
+INTEGER(KIND=JPIM)               :: KSTDFI ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PSTEP ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM)               :: KSTDFIA ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PSTEPA ! UNDETERMINED INTENT
+LOGICAL                          :: LDIFH ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM) :: IDEC, IDFI, ININDAT, INSSSSS, ISTAR2, ISTOP, ISTOP2
 
 LOGICAL :: LLDIAB, LLEPHYS, LLFIRST, LLINOR, LLMPHYS, LLSPOR
@@ -93,6 +93,7 @@ END INTERFACE
 #include "ecorsp.intfb.h"
 #include "edfi3.intfb.h"
 #include "edifsp.intfb.h"
+#include "eintfac.intfb.h"
 #include "ereast.intfb.h"
 #include "ezeroacu.intfb.h"
 

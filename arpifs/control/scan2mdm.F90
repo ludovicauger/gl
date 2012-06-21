@@ -95,6 +95,7 @@ SUBROUTINE SCAN2MDM(CDCONF)
 !      R. El Khatib : 03-08-08 fullpos & gfl
 !     G. Radnoti: 03-10-01 : update calls to eslextpol1
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Y.Seity : 04-01-05 : time stepping only for not coupled GFL(bug LGPQ=T)     
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -153,7 +154,7 @@ USE YOMGMV , ONLY : GMV,GMVS,GMVT1,GMVT1S,YT0,YT1
 
 IMPLICIT NONE
 
-CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF 
+CHARACTER(LEN=9)                 :: CDCONF ! UNDETERMINED INTENT
 REAL(KIND=JPRB), ALLOCATABLE :: ZOBBUF1(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZFPBUF1AUX(:,:), ZFPBUF1(:,:)
 REAL(KIND=JPRB) ::  ZPARITY(NFLDOBB1)
@@ -185,7 +186,9 @@ END INTERFACE
 #include "cobs.intfb.h"
 #include "cobslag.intfb.h"
 #include "ctvtot.intfb.h"
+#include "ebipos.intfb.h"
 #include "endvpos.intfb.h"
+#include "eslextpol1.intfb.h"
 #include "gp_model.intfb.h"
 #include "hpos.intfb.h"
 #include "hposlag.intfb.h"
@@ -442,7 +445,7 @@ IF (CDCONF(6:6) == 'V'.OR.CDCONF(6:6) == 'C'.OR.CDCONF(6:6) == 'F') THEN
       CALL ESLEXTPOL1(NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,&
        & NDGLG,NDGSAG,NDGENG,NDGSAL,NDGENL,NLOENG,&
        & NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
-       & NFIXSFLD,IDUM,MASK_SL2,&
+       & NFIXSFLD,IDUMARR,MASK_SL2,&
        & NFLDOBB1,ZOBBUF1,ZPARITY)  
     ENDIF
   ENDIF
@@ -762,7 +765,9 @@ IF (CDCONF(7:7) /= '0') THEN
   IF(.NOT.LLADNMI.AND..NOT.LLHFP.AND..NOT.LLVFP.AND..NOT.LLNHSITER) THEN
     DO JGFL=1,YGFL%NUMFLDS
       IF(YGFLC(JGFL)%LGP.AND.YGFLC(JGFL)%LT1) THEN
-        GFL(:,:,YGFLC(JGFL)%MP,:) = GFLT1(:,:,YGFLC(JGFL)%MP1,:)
+        IF (.NOT.YGFLC(JGFL)%LCOUPLING) THEN 
+          GFL(:,:,YGFLC(JGFL)%MP,:) = GFLT1(:,:,YGFLC(JGFL)%MP1,:)
+        ENDIF
       ENDIF
     ENDDO
   ENDIF

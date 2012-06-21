@@ -27,6 +27,11 @@ LOGICAL, SAVE :: ltestspec        ! Spectral output (grid point otherwise)
 INTEGER(KIND=JPIM), SAVE :: igribgg(5), igribsp3(4), igribsp2(1)
 TYPE(GRIB_HEADER), SAVE :: test_grib
 
+#include "abor1.intfb.h"
+#include "copy_spa2spec.intfb.h"
+#include "write_grid_grib.intfb.h"
+#include "write_spec_grib.intfb.h"
+
 ! ------------------------------------------------------------------
 CONTAINS
 ! ------------------------------------------------------------------

@@ -130,6 +130,10 @@ INTERFACE
 END INTERFACE
 
 #include "abor1.intfb.h"
+#include "ereespe.intfb.h"
+#include "especrt.intfb.h"
+#include "esperee.intfb.h"
+#include "etransdirh.intfb.h"
 #include "rdpxfa.intfb.h"
 #include "reespe.intfb.h"
 #include "specrtdm.intfb.h"

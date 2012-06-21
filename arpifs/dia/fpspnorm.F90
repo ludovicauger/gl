@@ -84,6 +84,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "commspnorm1.intfb.h"
 #include "spnormave.intfb.h"
 #include "spnormbl.intfb.h"
+#include "suemetric.intfb.h"
 #include "sumetric.intfb.h"
 
 !     ------------------------------------------------------------------

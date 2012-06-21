@@ -107,6 +107,12 @@ INTERFACE
 #include "user_clock.h"
 END INTERFACE
 
+#include "ecoupl1ad.intfb.h"
+#include "espawrad.intfb.h"
+#include "espayad.intfb.h"
+#include "espchad.intfb.h"
+#include "etransdirhad.intfb.h"
+#include "etransinvhad.intfb.h"
 #include "iopack.intfb.h"
 #include "opdis.intfb.h"
 #include "scan2had.intfb.h"

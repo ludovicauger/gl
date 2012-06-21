@@ -6,6 +6,8 @@
 
 !  - 0 -  Declaration des variables
 !         -------------------------
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 USE FCQODB_MODULE
 
       IMPLICIT  LOGICAL(L)
@@ -54,6 +56,9 @@ USE FCQODB_MODULE
       INTEGER   IDLAT1(JPNBLAT),IFLAT1(JPNBLAT)
       INTEGER   INBO(JPNMCQ,3)
       REAL      ZDLAT(JPNBLAT),ZFLAT(JPNBLAT)
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+      IF (LHOOK) CALL DR_HOOK('MAN_FCQ_BDM_FUS',0,ZHOOK_HANDLE)
 
       LLFIC2  = .TRUE.
       LLPRINT = .FALSE.
@@ -561,6 +566,8 @@ USE FCQODB_MODULE
      &    WRITE (NULOUT,503) CLTM(J),INBO(J,1),INBO(J,2),INBO(J,3)
       ENDDO
       WRITE (NULOUT,504)
+
+      IF (LHOOK) CALL DR_HOOK('MAN_FCQ_BDM_FUS',0,ZHOOK_HANDLE)
 
  501  FORMAT(/,7X,32('*'),/,6X,'*    Debut de MAN_FCQ_BDM_FUS    *',/, &
      &       7X,32('*'),//)

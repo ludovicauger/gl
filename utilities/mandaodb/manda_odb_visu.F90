@@ -28,15 +28,19 @@
 
 PROGRAM manda_odb
 
-#include "tsmbkind.h"
+USE PARKIND1, ONLY : JPIM, JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 implicit none
 ! definitions odb
   character(len=20) :: dbname 
-  character :: l_version*3, l_degre*1
-  INTEGER_M :: iversion,idegre,ibig
+  character :: l_version*4, l_degre*1
+  INTEGER(KIND=JPIM) :: iversion,idegre,ibig
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !x#include "openmp_obs.h"
+
+  IF (LHOOK) CALL DR_HOOK('MANDA_ODB',0,ZHOOK_HANDLE)
 
 ! lecture des informations exterieures 
 !-----------------------------------------
@@ -55,7 +59,7 @@ implicit none
 
 ! impressions
 !-------------------
-  if (iversion /= 1) open(10,FILE='fic_odb.lst')
+  if ((iversion /= 1).and.(iversion /= 3)) open(10,FILE='fic_odb.lst')
 
   select case (iversion)
   case (0)  ! informations generales
@@ -73,7 +77,8 @@ implicit none
     call mandaodb_update(dbname,l_version)
   end select
 
-  if (iversion /= 1) close(10)
+  if ((iversion /= 1).and.(iversion /= 3)) close(10)
+  IF (LHOOK) CALL DR_HOOK('MANDA_ODB',0,ZHOOK_HANDLE)
 
 stop
 END PROGRAM manda_odb
@@ -82,6 +87,8 @@ END PROGRAM manda_odb
 
 SUBROUTINE mandaodb_lecture(dbname,kdegre)
 
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK, ONLY : DR_HOOK, LHOOK
 USE ODB_MODULE
 
 implicit none
@@ -96,6 +103,9 @@ implicit none
   integer :: indexvecteur(2), MDBLAT, MDBLON
   character(len=12) :: chaine(50)
   character*1 :: l_direct
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+  IF (LHOOK) CALL DR_HOOK('MANDAODB_LECTURE',0,ZHOOK_HANDLE)
 
   raddeg = 180./(2.*asin(1.))
   call getenv('DIRECT',l_direct)  ! ecriture directe 
@@ -135,6 +145,8 @@ implicit none
   irc=ODB_end()
   if(idirect > 0 ) close(20)
 
+  IF (LHOOK) CALL DR_HOOK('MANDAODB_LECTURE',0,ZHOOK_HANDLE)
+
 RETURN
 END SUBROUTINE mandaodb_lecture
 
@@ -146,21 +158,24 @@ SUBROUTINE mandaodb_biglect(dbname,kdegre)
 !  D. Puech   CNRM/GMAP/OBS1    11/2001
 !-------------------------------------------------------------
 
-#include "tsmbkind.h"
-
+USE PARKIND1, ONLY: JPIM, JPRB
+USE YOMHOOK, ONLY : DR_HOOK, LHOOK
 USE odb
 use odbutil, only : ODB_varindex
 
 implicit none
   character(len=20), INTENT(IN) :: dbname
-  INTEGER_M :: ihandle, nbpool, irc, nbval, nbvar, ip, ipn, ipool
+  INTEGER(KIND=JPIM) :: ihandle, nbpool, irc, nbval, nbvar, ip, ipn, ipool
   integer(4) :: imyproc, inproc, ligne, ivar, kdegre, idirect
-  REAL_B :: raddeg
+  REAL(KIND=JPRB) :: raddeg
   character(len=12) :: chaine(50), nomfile
   real(8), allocatable :: ROBODY(:,:)
   character(len=64) :: clvecteur(2)
   integer(4) :: indexvecteur(2), MDBLAT, MDBLON
   character*1 :: l_direct
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+  IF (LHOOK) CALL DR_HOOK('MANDAODB_BIGLECT',0,ZHOOK_HANDLE)
 
   raddeg = 180./(2.*asin(1.))
   call getenv('DIRECT',l_direct)  ! ecriture directe
@@ -200,6 +215,8 @@ implicit none
   irc=ODB_end()
   if(idirect > 0 ) close(20)
 
+  IF (LHOOK) CALL DR_HOOK('MANDAODB_BIGLECT',0,ZHOOK_HANDLE)
+
 RETURN
 END SUBROUTINE mandaodb_biglect
 
@@ -207,12 +224,14 @@ END SUBROUTINE mandaodb_biglect
 
 SUBROUTINE mandaodb_laelalo(dbname,l_version)
 
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK, ONLY : DR_HOOK, LHOOK
 USE ODB_MODULE
 
 implicit none
 
 ! definitions odb
-  character :: dbname*20, l_version*3, clstid*8
+  character :: dbname*20, l_version*4, clstid*8
   character(len=12) :: chaine(50)
   integer(4) :: ihandle, nbpool, irc, nbval, nbvar
   integer(4) :: imyproc, inproc, ivlue, ligne, ivar
@@ -220,6 +239,9 @@ implicit none
   real(8), allocatable :: ROBODY(:,:)
   character(len=64) :: clvecteur(4)
   integer(4) :: indexvecteur(4), MDBLAT, MDBLON, MDBOCH, MDBSID
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+  IF (LHOOK) CALL DR_HOOK('MANDAODB_LAELALO',0,ZHOOK_HANDLE)
 
   raddeg = 180./(2.*asin(1.))
 
@@ -272,6 +294,8 @@ implicit none
   irc=ODB_close(ihandle,save=.false.)
   irc=ODB_end()
 
+  IF (LHOOK) CALL DR_HOOK('MANDAODB_LAELALO',0,ZHOOK_HANDLE)
+
 RETURN
 END SUBROUTINE mandaodb_laelalo
 
@@ -283,34 +307,48 @@ SUBROUTINE mandaodb_update(dbname,l_version)
 !  D. Puech   CNRM/GMAP/OBS1    05/2002
 !-------------------------------------------------------------
 
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK, ONLY : DR_HOOK, LHOOK
 USE ODB_MODULE
 
 implicit none
 ! definitions odb
-  character :: dbname*20, l_version*3 
+  character :: dbname*20, l_version*4 
   integer(4) :: ihandle, nbpool, irc, nbval, nbvar
-  integer(4) :: imyproc, inproc, ivlue
+  integer(4) :: imyproc, inproc, ivlue, iaction, ipos
   real(8), allocatable :: ROBODY(:,:)
-  character(len=64) :: clvecteur(1), cformat(3)
+  character(len=64) :: clvecteur(1), cformat(3), caction(2)
   integer :: indexvecteur(1), MDB_update,j
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+  IF (LHOOK) CALL DR_HOOK('MANDAODB_UPDATE',0,ZHOOK_HANDLE)
 
   cformat(1)='update zone'
-  cformat(2)='update status@hdr : elimination actif'
-  cformat(3)='update status@hdr : forcage actif'
+  cformat(2)='update status.actif@hdr'
+  cformat(3)='update status.blacklisted@hdr'
+  caction(1)='desactivation'
+  caction(2)='activation'
 
-  read(l_version,'(2x,i1)') ivlue
+  read(l_version,'(2x,i1,i1)') ivlue,iaction
 
   irc=ODB_init(myproc=imyproc,nproc=inproc)
   ihandle=ODB_open(trim(dbname),'OLD',nbpool)
 
   irc=ODB_addview(ihandle,'manda_update')
 
-  write(6,100) cformat(ivlue)
-  if (ivlue == 1) then
+  write(6,*)
+  write(6,*) trim(cformat(ivlue)),' - ',caction(iaction+1)
+
+  select case (ivlue)
+  case(1)  ! zone
     clvecteur(1)='zone@hdr'
-  else
+  case(2)  ! actif
     clvecteur(1)='status@hdr'
-  endif
+    ipos=0
+  case(3)  ! blacklist
+    clvecteur(1)='status@hdr'
+    ipos=3
+  end select
   irc=ODB_varindex(ihandle,'manda_update',clvecteur,indexvecteur)
   MDB_update=indexvecteur(1)
   if (MDB_update == 0) then
@@ -324,14 +362,15 @@ implicit none
   irc=ODB_get(ihandle,'manda_update',ROBODY,nbval)
   write(6,300) nbval
 
-  select case (ivlue)
-  case (1)  ! update zone
-    ROBODY(1:nbval,MDB_update)=1
-  case (2)  ! elim active
-    ROBODY(1:nbval,MDB_update)=0
-  case (3)  ! forcage active
-    ROBODY(1:nbval,MDB_update)=IOR(int(ROBODY(1:nbval,MDB_update)),ISHFT(1,0))
-  end select
+  if ( ivlue == 1 ) then
+    ROBODY(1:nbval,MDB_update)=iaction
+  else
+    if ( iaction == 0 ) then
+      ROBODY(1:nbval,MDB_update)=IBCLR(int(ROBODY(1:nbval,MDB_update)),ipos)
+    else
+      ROBODY(1:nbval,MDB_update)=IBSET(int(ROBODY(1:nbval,MDB_update)),ipos)
+    endif
+  endif
 
   irc=ODB_put(ihandle,'manda_update',ROBODY,nbval)
   irc=ODB_store(ihandle)
@@ -342,9 +381,10 @@ implicit none
   irc=ODB_close(ihandle,save=.true.)
   irc=ODB_end()
 
+  IF (LHOOK) CALL DR_HOOK('MANDAODB_UPDATE',0,ZHOOK_HANDLE)
+
 ! formats
 !-------------
-100  format(/,a64)
 200  format(/,'ERR update : ',a12,' non selectionne ',/)
 300  format('  -> ',i7,' update')
 
@@ -359,25 +399,30 @@ SUBROUTINE mandaodb_gene(dbname)
 !  D. Puech   CNRM/GMAP/OBS1    11/2001
 !-------------------------------------------------------------
 
-#include "tsmbkind.h"
-
+USE PARKIND1, ONLY : JPIM, JPRB
+USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 USE YOMDB
-USE YOMCMDDR, ONLY : NCD1OT,  NCD1OD
+USE YOMCMDDR, ONLY : NCD1OT,  NCD1OD, NCD1TSL_NUMSLOTS
 USE YOMCOCTP, ONLY : NSATOB, NSATEM, NGTHR1, NGTHR2, NGTHRB
 
 implicit none
   character(len=20), INTENT(IN) :: dbname
-  character :: ch1*8,ch2*2
-  INTEGER_M :: iret, info(2), j, jobs, jw, k, iobstype, icodmes, inbsatob, inbtovs, inumvar, islot
-  INTEGER_M :: itnbobs(10),itnbtype(10,350),itstath(10,350,2),itstatb(10,200,2),itnbsatob(500)
-  INTEGER_M :: itnbtovs(200:800), itnbvar(10,200), itnbslot(7), inbwag
-  REAL_B :: zinfo
+  character :: ch1*8,ch2*2, chtitre*100
+  INTEGER(KIND=JPIM) :: iret, info(2), j, jobs, jw, k, iobstype, icodmes, inbsatob, inbtovs, inumvar
+  INTEGER(KIND=JPIM) :: islot, nbslot, ipos
+  INTEGER(KIND=JPIM) :: itnbobs(10),itnbtype(10,350),itstath(10,350,2),itstatb(10,200,2)
+  INTEGER(KIND=JPIM) :: itnbsatob(500)
+  INTEGER(KIND=JPIM) :: itnbtovs(800), itnbvar(10,200), itnbslot(10), inbwag
+  REAL(KIND=JPRB) :: zinfo
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
   character :: ch_obs(10)*7, ch_mess(350)*20, ch_sat(800)*20, ch_var(200)*20
 
 #include "openmp_obs.h"
 
   DATA ch_obs/'synop','airep','satob','dribu','temp', &
      &        'pilot','satem','paob','scatt','rarad' /
+
+  IF (LHOOK) CALL DR_HOOK('MANDAODB_GENE',0,ZHOOK_HANDLE)
 
   itnbobs(:)=0; inbwag=0
   itnbtype(:,:)=0
@@ -388,6 +433,7 @@ implicit none
   itnbvar(:,:)=0
   itnbslot(:)=0
   ch_mess(:)=''; ch_sat(:)=''; ch_var(:)=''
+  chtitre(:)=' '
 
 ! definition des codes messages
   ch_mess(11)='synop surface'; ch_mess(14)='synop auto'; ch_mess(21)='synop-ship'
@@ -414,7 +460,7 @@ implicit none
   ch_sat(152)='gms japonais'
   ch_sat(206)='noaa-15' ; ch_sat(207)='noaa-16' ; ch_sat(208)='noaa-17'
   ch_sat(784)='airs '
-  ch_sat(252)='goes-8 '; ch_sat(254)='goes-10'
+  ch_sat(252)='goes-8 '; ch_sat(254)='goes-10' ; ch_sat(256)='goes-12'
   ch_sat(420)='sat indien'
 
 ! definition des parametres
@@ -432,6 +478,7 @@ implicit none
   ch_var(119)='temp. de brillance'                             ! (50)
   ch_var(41)='vent zonal 10m' ; ch_var(42)='vent mer. 10m'     ! (56) (57)
   ch_var(7)='hum specifique'                                   ! (63)
+  ch_var(124)='u scatt'; ch_var(125)='v scatt'                 ! (61) (62)
 
 ! ouverture de la base
 !--------------------------
@@ -440,14 +487,18 @@ implicit none
 ! table DDRS
 !--------------------------
   info(1)=-1  
-  call getatdb('@DESC',-1,info,1)  ! allocate ROBHDR
-  write(ch1,'(i8)') int(ROBHDR(1,MDB_ANDATE_AT_DESC))
-  write(ch2,'(i2)') int(ROBHDR(1,MDB_ANTIME_AT_DESC))/10000
+  info(2)=1
+  call getatdb('@DDRS',-1,info,2)  ! allocate ROBDDR
+  write(ch1,'(i8)') int(ROBDDR(NCD1OD,MDB_BULKDATA_AT_DDRS))
+  write(ch2,'(i2)') int(ROBDDR(NCD1OT,MDB_BULKDATA_AT_DDRS))/10000
   write(10,101) ch1(7:8),ch1(5:6),ch1(1:4),ch2,dbname
+  nbslot=int(ROBDDR(NCD1TSL_NUMSLOTS,MDB_BULKDATA_AT_DDRS))
   info(1)=-1
-  call putatdb('@DESC',-1,info,1)
+  call putatdb('@DDRS',-1,info,2)
 
-  do islot=1,7 ! boucle sur le nombre de timeslot
+  do islot=1,nbslot ! boucle sur le nombre de timeslot
+    ipos=22+(islot-1)*7
+    write(chtitre(ipos:ipos+2),'(i2)') islot
 
 ! vue mandalay_gene
 !--------------------------
@@ -491,8 +542,8 @@ implicit none
   write(10,102) ch_obs
   write(10,103) itnbobs
   write(10,203) sum(itnbobs)
-  write(10,202) 
-  write(10,204) itnbslot
+  write(10,*) chtitre 
+  write(10,204) itnbslot(1:nbslot)
   write(10,104)
   write(10,105)
   do j=1,10
@@ -508,10 +559,9 @@ implicit none
     if(itnbsatob(j) /= 0) write(10,109) ch_sat(j),j,itnbsatob(j)
   enddo
   write(10,108) inbtovs
-  do j=200,220
+  do j=1,800
     if(itnbtovs(j) /= 0) write(10,109) ch_sat(j),j,itnbtovs(j)
   enddo
-  if(itnbtovs(784) /= 0) write(10,109) ch_sat(784),784,itnbtovs(784)
   write(10,110) inbwag
   write(10,102) ch_obs
   do j=1,200
@@ -530,12 +580,13 @@ implicit none
 
   call closedb(.false.)
 
+  IF (LHOOK) CALL DR_HOOK('MANDAODB_GENE',0,ZHOOK_HANDLE)
+
 ! Formats
 !---------------
 101 format(//,' ***   Lecture du fichier d''observations du ',a2,'/',a2,'/',a4,' a ',a2, &
        & ' utc  ***',/,20x,'base de type : ',a20,//)
 102 format(20x,6a7,a9,3a7,/)
-202 format(22x,'1',6x,'2',6x,'3',6x,'4',6x,'5',6x,'6',6x,'7',/)
 103 format('Nb observations   ',6i7,i9,3i7)
 203 format('  total = ',i10,/)
 204 format('Nb obs / tslot    ',10i7,/)

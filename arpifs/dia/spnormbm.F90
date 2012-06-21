@@ -72,6 +72,7 @@ LOGICAL           ,INTENT(IN)    :: LDNWAVE
 INTEGER(KIND=JPIM) ::   IMAX, JN, JLEV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "espnormb.intfb.h"
 #include "spnormb.intfb.h"
 
 !     ------------------------------------------------------------------

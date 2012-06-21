@@ -72,6 +72,9 @@ INTEGER(KIND=JPIM) :: ISTAE, ISTAR, JGL, JLON, JNUBI
 REAL(KIND=JPRB) :: ZALFA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "esmooth.intfb.h"
+#include "esplin.intfb.h"
+
 !*         1. PREPARE INPUT ARRAY
 !             ------------------
 

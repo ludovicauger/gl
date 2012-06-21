@@ -92,13 +92,13 @@ USE YOMAUX   , ONLY : SPVDAUX
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDFITYP 
-LOGICAL           ,INTENT(IN)    :: LDIAB 
+LOGICAL                          :: LDIAB ! UNDETERMINED INTENT
 LOGICAL           ,INTENT(IN)    :: LDCOR 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTDFI 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTEP 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTDFIA 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTEPA 
-LOGICAL           ,INTENT(IN)    :: LDIFH 
+INTEGER(KIND=JPIM)               :: KSTDFI ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PSTEP ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM)               :: KSTDFIA ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PSTEPA ! UNDETERMINED INTENT
+LOGICAL                          :: LDIFH ! UNDETERMINED INTENT
 REAL(KIND=JPRB) :: ZDSPA3(NFLSUR,NSPEC2,NS3D),   ZCSPA3(NFLSUR,NSPEC2,NS3D)
 REAL(KIND=JPRB) :: ZDSPD2D(NSPEC2,NFD2D),   ZCSPD2D(NSPEC2,NFD2D)
 REAL(KIND=JPRB) :: ZDSPA1(NFLEVL,2),   ZCSPA1(NFLEVL,2),   ZUVAVG(NFLEVL,2)
@@ -119,6 +119,7 @@ END INTERFACE
 #include "ecorsp.intfb.h"
 #include "edfi3.intfb.h"
 #include "edifsp.intfb.h"
+#include "eintfac.intfb.h"
 #include "ereast.intfb.h"
 #include "eredate.intfb.h"
 #include "ezeroacu.intfb.h"

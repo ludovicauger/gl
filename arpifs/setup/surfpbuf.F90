@@ -101,7 +101,9 @@ INTERFACE
 #include "sc2wrgfp.h"
 END INTERFACE
 
+#include "ircvezon.intfb.h"
 #include "ircvgpffp.intfb.h"
+#include "isndezon.intfb.h"
 #include "isndgpffp.intfb.h"
 #include "rdclimo.intfb.h"
 #include "rdecclimo.intfb.h"

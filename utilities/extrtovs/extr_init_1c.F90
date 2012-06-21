@@ -29,13 +29,17 @@ SUBROUTINE extr_init_1c_0
 
 !  - 0 -  Declaration et initialisation des variables
 !-------------------------------------------------------
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM, JPRB
 USE EXTR_MODULE_1C
 USE YOMCOCTP, ONLY : NSATEM
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 implicit none
-  INTEGER_M :: j
+  INTEGER(KIND=JPIM) :: j
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !  - 1 -  initialisation "common" CONST
+
+  IF (LHOOK) CALL DR_HOOK('EXTR_INIT_1C',0,ZHOOK_HANDLE)
 
   NULOUT = 6
   NULNAM0 = 5
@@ -84,6 +88,8 @@ implicit none
 
 !  - 6 -  Fin du sous-programme
 
+  IF (LHOOK) CALL DR_HOOK('EXTR_INIT_1C',0,ZHOOK_HANDLE)
+
 RETURN
 END SUBROUTINE extr_init_1c_0
 
@@ -98,17 +104,20 @@ SUBROUTINE extr_init_1c_1
 
 !  - 0 -  Declaration et initialisation des variables
 !-------------------------------------------------------
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM, JPRB
 USE EXTR_MODULE_1C, ONLY : NDATRESO, NHRESO, NULOUT
 USE YOMDB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 implicit none
 
-  INTEGER_M :: info(2)
+  INTEGER(KIND=JPIM) :: info(2)
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 
 !  - 1 -  lecture des donnees de references
 !----------------------------------------
+  IF (LHOOK) CALL DR_HOOK('EXTR_INIT_1C_1',0,ZHOOK_HANDLE)
   info(1) = -1
 ! info(2) = 1
 ! call getatdb('@DESC',-1,info,2) ! allocate ROBHDR
@@ -118,6 +127,7 @@ implicit none
   info(1) = -1
 ! call putatdb('@DESC',-1,info,2) 
   call putatdb('@DESC',-1,info,1) 
+  IF (LHOOK) CALL DR_HOOK('EXTR_INIT_1C_1',0,ZHOOK_HANDLE)
 
 return
 END SUBROUTINE extr_init_1c_1
@@ -133,15 +143,18 @@ SUBROUTINE extr_init_1c_2
 
 !  - 0 -  Declaration et initialisation des variables
 !-------------------------------------------------------
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM, JPRB
 USE EXTR_MODULE_1C, ONLY : NBSAT, NTSAT, NBMOCMA, INBOBS, &
   &  NDATRESO, NHRESO, NTNBOBSAT, NULOUT
 USE YOMDB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 implicit none
 
-  INTEGER_M :: jobs, jsa, isatid, inbo, iseq
+  INTEGER(KIND=JPIM) :: jobs, jsa, isatid, inbo, iseq
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
+  IF (LHOOK) CALL DR_HOOK('EXTR_INIT_1C_2',0,ZHOOK_HANDLE)
 
   NTNBOBSAT(:)=0
 
@@ -167,6 +180,7 @@ implicit none
     write(NULOUT,1020) NHRESO
     write(NULOUT,1030) NTNBOBSAT(jsa)
   enddo
+  IF (LHOOK) CALL DR_HOOK('EXTR_INIT_1C_2',0,ZHOOK_HANDLE)
 
 !  - 4 -  Formats
 !----------------------------------------
@@ -190,14 +204,18 @@ SUBROUTINE extr_init_1c_3(KNBMOCMA,KVALSUTI,ROBUTI)
 !====================================================================
 
 !  - 0 -  Declaration et initialisation des variables
-#include "tsmbkind.h"
+USE PARKIND1, ONLY : JPRB
 USE EXTR_MODULE_1C, ONLY : RMDI
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
   REAL ROBUTI(KNBMOCMA,KVALSUTI)
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !  - 1 -  Initialisation des tableaux
 
+  IF (LHOOK) CALL DR_HOOK('EXTR_INIT_1C_3',0,ZHOOK_HANDLE)
   ROBUTI(:,:)=RMDI
+  IF (LHOOK) CALL DR_HOOK('EXTR_INIT_1C_3',0,ZHOOK_HANDLE)
 
 RETURN
 END SUBROUTINE extr_init_1c_3

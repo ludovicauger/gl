@@ -3,7 +3,7 @@ PROGRAM batodb
 
 !------------------------------------------------------
 ! batodb.F90   passage de l'ascii oulan au cma_odb
-!
+
 !  D. Puech   CNRM/GMAP/AAD    12/1999
 !------------------------------------------------------
 !  ZDATALOC : (jobs,i)
@@ -13,12 +13,13 @@ PROGRAM batodb
 !  ITNBDATA : (nbpool,jpnotp,6)
 !------------------------------------------------------
 ! Modifications
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !------------------------------------------------------
 
-#include "tsmbkind.h"
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE BATODB_MODULE
 USE YOMDB
-USE YOMVAR, ONLY : NUPTRA
 USE YOMCOCTP
 USE PARDIMO, ONLY : JPNOTP
 
@@ -26,89 +27,95 @@ USE PARDIMO, ONLY : JPNOTP
 !--------------------------------------------
 implicit none
 ! definitions batodb
-  INTEGER_M, allocatable :: ITNBDATA(:,:,:)
-  character(len=256) :: env
+INTEGER(KIND=JPIM), allocatable :: ITNBDATA(:,:,:)
+character(len=256) :: CL_ENV
 ! definitions odb
-  character(len=20) :: dbname 
-  INTEGER_M :: info(32), jobs, j, ipool
+character(len=20) :: CL_DBNAME 
+INTEGER(KIND=JPIM) :: info(32), jobs, j, ipool
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! - 0 -  initialisation des modules 
 !------------------------------
-  call SETCOMCM(NULOUT)       ! yomcma
-  call SUCMOCTP(NULOUT)       ! yomcoctp
-  call SUCMAD1                ! yomcmddr
-  call SUVNMB(NULOUT)         ! nvnumb
-  call SUCST(NULOUT,20000101,0,.false.) ! yomcst
-  NUPTRA = -9999              ! yomvar
-  L_swapout=.true.
-  call batodb_initloc
+IF (LHOOK) CALL DR_HOOK('BATODB',0,ZHOOK_HANDLE)
+call SETCOMCM(NULOUT)       ! yomcma
+call SUCMOCTP(NULOUT)       ! yomcoctp
+call SUCMAD1                ! yomcmddr
+call SUVNMB(NULOUT)         ! nvnumb
+call SUCST(NULOUT,20000101,0,.false.) ! yomcst
+call batodb_initloc
 
 ! - 1 -  parametres d'execution
 !---------------------------------
-  call getenv('ODB_CMA',env)
-  if (env /= ' ') dbname = trim(env)
-  call getenv('TO_ODB_DEBUG', env)
-  L_debug = (trim(env) == '1')
-  call getenv('BATODB_NBSLOT',env)
-  INBSLOT=7
-  if (env /= ' ') read(env(1:1),'(i1)') INBSLOT
-  call getenv('BATODB_NBPOOL',env)
-  INBPOOL=1
-  if (env /= ' ') read(env(1:2),'(i2)') INBPOOL
-  call getenv('TIME_INIT_YYYYMMDD', env)
-  read(env(1:8),'(i8)') TIME_INIT_YYYYMMDD
-  call getenv('TIME_INIT_HHMMSS', env)
-  read(env(1:8),'(i8)') TIME_INIT_HHMMSS
+call getenv('ODB_CMA',CL_ENV)
+if (CL_ENV /= ' ') CL_DBNAME = trim(CL_ENV)
+call getenv('TO_ODB_DEBUG', CL_ENV)
+L_debug = (trim(CL_ENV) == '1')
+call getenv('BATODB_NBSLOT',CL_ENV)
+INBSLOT=7
+if (CL_ENV /= ' ') read(CL_ENV(1:1),'(i1)') INBSLOT
+call getenv('BATODB_NBPOOL',CL_ENV)
+INBPOOL=1
+if (CL_ENV /= ' ') read(CL_ENV(1:2),'(i2)') INBPOOL
+call getenv('TIME_INIT_YYYYMMDD', CL_ENV)
+read(CL_ENV(1:8),'(i8)') TIME_INIT_YYYYMMDD
+call getenv('TIME_INIT_HHMMSS', CL_ENV)
+read(CL_ENV(1:8),'(i8)') TIME_INIT_HHMMSS
 
 ! - 2 -  lecture des donnees 
 !------------------------------
-  allocate ( ITNBDATA(INBPOOL,JPNOTP,6) )
-  call batodb_lecdata  ! allocate interne
-  call batodb_leclndiap
-  call batodb_leclloc
+allocate ( ITNBDATA(INBPOOL,JPNOTP,6) )
+call batodb_lecdata  ! allocate interne
+if (INBOBS == 0) then
+  write(NULOUT,*) 'batodb_lecdata : pas de donnees '
+  STOP 1
+endif
+call batodb_leclndiap
+call batodb_leclloc
 
 ! - 3 - Mise en forme des donnees
 !-----------------------------------
-  call batodb_initsst
-  call batodb_saisieloco    ! -> zdataloc
-  call batodb_saisieddr(ITNBDATA)  ! -> itnbdata
-  do jobs=1,INBOBS
+call batodb_initsst
+call batodb_saisieloco    ! -> zdataloc
+call batodb_saisieddr(ITNBDATA)  ! -> itnbdata
+do jobs=1,INBOBS
   do j=1,ubound(ZDATALOC,2)
     if (ZDATALOC(jobs,j) == RABSI) ZDATALOC(jobs,j) = RABSO
   enddo
-  enddo
+enddo
 
 ! - 4 - declaration pour odb et ouverture
 !------------------------------------------
-  info(1)=INBPOOL
-  call opendb(dbname,'NEW',info,size(info))
+info(1)=1
+call opendb(CL_DBNAME,'NEW',info,size(info))
 
 ! - 5 - remplissage des tables
 !---------------------------------
-  write(NULOUT,100) 
-  do ipool=1,INBPOOL
-    write(NULOUT,*) ' **** Traitement du pool :',ipool,' ****'
-    j=int(sum(ITNBOPO(0:ipool-1)))
-    INBWAG=int(sum(ZDATALOC(j+1:j+ITNBOPO(ipool),1)))
-    allocate ( ZDATAWAG(INBWAG,5) )
-    write(NULOUT,*) 'zdatawag ',shape(ZDATAWAG)
-    ZDATAWAG(:,:) = RABSO
-    call batodb_ecrloco(ipool,ITNBDATA)
-    call batodb_ecrbody(ipool,ITNBDATA)  
-    call batodb_ecrerrstat(ipool)
-    call batodb_ecrupdate(ipool)
-    call batodb_ecrdivers(ipool,ITNBDATA)
-    deallocate ( ZDATAWAG )
-  enddo
-  write(NULOUT,*)
+write(NULOUT,100) 
+if (INBPOOL > 1) call addpoolsdb(INBPOOL-1)
+do ipool=1,INBPOOL
+  write(NULOUT,*) ' **** Traitement du pool :',ipool,' ****'
+  j=int(sum(ITNBOPO(0:ipool-1)))
+  INBWAG=int(sum(ZDATALOC(j+1:j+ITNBOPO(ipool),1)))
+  allocate ( ZDATAWAG(INBWAG,5) )
+  write(NULOUT,*) 'zdatawag ',shape(ZDATAWAG)
+  ZDATAWAG(:,:) = RABSO
+  call batodb_ecrloco(ipool,ITNBDATA)
+  call batodb_ecrbody(ipool,ITNBDATA)  
+  call batodb_ecrerrstat(ipool)
+  call batodb_ecrddrs(ipool,ITNBDATA)
+  deallocate ( ZDATAWAG )
+  call swapoutdb('x',ipool,.true.)
+enddo
+write(NULOUT,*)
 
 ! - 6 - fermeture base de donnees
 !---------------------------------
-  call closedb(.true.)
+call closedb(.true.)
 
 ! - 7 - formats
 !---------------------------------
- 100 format(/,'Definition des tables ',/,23('-')) 
+100 format(/,'Definition des tables ',/,23('-')) 
 
 STOP
+IF (LHOOK) CALL DR_HOOK('BATODB',1,ZHOOK_HANDLE)
 END PROGRAM batodb

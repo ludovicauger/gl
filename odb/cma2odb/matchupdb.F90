@@ -39,7 +39,7 @@ INTEGER(KIND=JPIM), allocatable :: itsl_sensor(:,:) ! no. of distinct & *active*
 REAL(KIND=JPRB) :: ZMDI, Z, ZINFO(0)
 INTEGER(KIND=JPIM), parameter :: discard_default = 0
 INTEGER(KIND=JPIM) :: discard
-character(len=64) ::  CLtblname
+character(len=64) ::  CLtblname,cdname
 character(len=5) ::  CLmkcmarpl
 logical :: LLmkcmarpl
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -171,7 +171,8 @@ BODY_LOOP: do jt=jt1,jt2
   LACTIVERETR = .FALSE.
 
   if (jt == jt2) then
-    CALL swapoutdb('@body'  , -1, .FALSE.)
+    cdname = '@body'
+    CALL swapoutdb(cdname, -1, .FALSE.)
   endif
 
   if (iret == 0 .and. associated(ROBSU)) then
@@ -390,7 +391,8 @@ if (LD_internal_odb2ecma .AND. .NOT.LLmkcmarpl) then
   CALL cODB_getpid(ipid)
   ipools = info_ecma(1)
   CALL to_ecma(ODBMP_myproc, ODBMP_nproc, ipid, ipools, imxupd)
-  CALL swapoutdb('*',-1,.FALSE.)
+  cdname = '*'
+  CALL swapoutdb(cdname,-1,.FALSE.)
 endif
 
 if (discard == 1) then

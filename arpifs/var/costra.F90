@@ -65,6 +65,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cosens.intfb.h"
 #include "cosjl.intfb.h"
 #include "cosjr.intfb.h"
+#include "ecosjr.intfb.h"
 
 !      -----------------------------------------------------------
 !     ZFSPALT(.,.,.) : CONTRIBUTION FOR THE COST FUNCTION OF EACH SET

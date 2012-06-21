@@ -14,6 +14,7 @@ CREATE VIEW mobhdrca_obsort AS
          obstype , obschar.codetype,  sensor, //  r/o
          date, time,             //  r/o
          body.len,               //  r/o
+	 numactiveb,
          target UPDATED,         //  this is the "dest_proc" and will be updated
   FROM index, hdr
   WHERE ($all >= 1 OR status.active = 1)

@@ -117,6 +117,8 @@ REAL(KIND=JPRB) :: ZSUMA, ZSUMR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
+#include "esperee.intfb.h"
+#include "espuv.intfb.h"
 #include "speree.intfb.h"
 #include "speuv.intfb.h"
 

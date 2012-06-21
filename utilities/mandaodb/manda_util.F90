@@ -2,18 +2,22 @@
 
 SUBROUTINE manda_print(ihandle,dtname,ROBODY,knbval,knbvar,kpool)
 
-#include "tsmbkind.h"
+USE PARKIND1, ONLY : JPIM, JPRB
+USE YOMHOOK, ONLY : DR_HOOK, LHOOK
 USE odb_module
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in)         :: ihandle, knbval,knbvar,kpool
+INTEGER(KIND=JPIM), intent(in)         :: ihandle, knbval,knbvar,kpool
 character(len=*), intent(in)  :: dtname
 real(8), intent(in) :: ROBODY(knbval,0:knbvar)
 
-INTEGER_M :: iret, ilen, j
-INTEGER_M :: itype(knbvar)
+INTEGER(KIND=JPIM) :: iret, ilen, j
+INTEGER(KIND=JPIM) :: itype(knbvar)
 character(len=maxvarlen) :: names(knbvar), types(knbvar), ftntypes(knbvar)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+  IF (LHOOK) CALL DR_HOOK('MANDA_PRINT',0,ZHOOK_HANDLE)
 
   ilen = 1 ! Space for initial blank (or colon)
   ilen = ilen + knbvar ! Space for ncols newlines (just if wrapcol = 1)
@@ -67,28 +71,32 @@ character(len=maxvarlen) :: names(knbvar), types(knbvar), ftntypes(knbvar)
 
   CALL manda_prtdata(ihandle,dtname,itype,names,ROBODY,knbval,knbvar,ilen,kpool)
 
+  IF (LHOOK) CALL DR_HOOK('MANDA_PRINT',0,ZHOOK_HANDLE)
+
 END SUBROUTINE manda_print
 
 !=================================================================================
 
 SUBROUTINE manda_prtdata(ihandle,dtname,itype,names,ROBODY,knbval,knbvar,ilen,kpool)
 
+USE PARKIND1, ONLY : JPIM, JPRB
+USE YOMHOOK, ONLY : DR_HOOK, LHOOK
 USE odb_module
 USE str, only : sadjustl, sadjustr
 #define trimadjL(x) trim(sadjustl(x))
 
 implicit none
-INTEGER_M, intent(in)          :: ihandle, knbval, knbvar, ilen, kpool
-INTEGER_M, intent(in)          :: itype(knbval)
+INTEGER(KIND=JPIM), intent(in)          :: ihandle, knbval, knbvar, ilen, kpool
+INTEGER(KIND=JPIM), intent(in)          :: itype(knbval)
 character(len=*), intent(in)   :: dtname, names(knbval)
 real(8), intent(in)            :: ROBODY(knbval,0:knbvar)
 
 character(len=40) buf
-INTEGER_M, parameter :: idata_col_def = 7 ! Bits == 111
-INTEGER_M :: idata_col, nbtot
-INTEGER_M :: i, j, jj, idot, iret, iexp, ipar, iat, tmp
-INTEGER_M :: jsta, jend, nlines, il0
-INTEGER_M :: k, kinc(1:knbvar), ib, ich, iline
+INTEGER(KIND=JPIM), parameter :: idata_col_def = 7 ! Bits == 111
+INTEGER(KIND=JPIM) :: idata_col, nbtot
+INTEGER(KIND=JPIM) :: i, j, jj, idot, iret, iexp, ipar, iat, tmp
+INTEGER(KIND=JPIM) :: jsta, jend, nlines, il0
+INTEGER(KIND=JPIM) :: k, kinc(1:knbvar), ib, ich, iline
 logical has_members, ok
 character(len= 8) cdate
 character(len=10) ctime
@@ -99,9 +107,12 @@ character(len=*), parameter :: null    = char(0)
 character(len=*), parameter :: newline = char(10)
 character(len=ilen) cline(5+knbval)
 logical, allocatable :: LLskip_this(:)
-INTEGER_M, allocatable :: ctrlw(:)
+INTEGER(KIND=JPIM), allocatable :: ctrlw(:)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 SAVE nbtot
+
+IF (LHOOK) CALL DR_HOOK('MANDA_PRTDATA',0,ZHOOK_HANDLE)
 
 if ((kpool == 0).or.(kpool == 1)) then
   CALL cODB_openprt('fic_odb.lst',iret)
@@ -343,10 +354,12 @@ if (allocated(ctrlw))       deallocate(ctrlw)
 
 nbtot=nbtot+knbval
 if( kpool <= 0) then
-  write(cline(1),'(''nb de lignes = '',i10)') nbtot
+  write(cline(1),'('': nb de lignes = '',i10)') nbtot
   CALL cODB_lineprt(trim(cline(1))//newline, iret)
   CALL cODB_closeprt(iret)
 endif
+
+IF (LHOOK) CALL DR_HOOK('MANDA_PRTDATA',0,ZHOOK_HANDLE)
 
 END SUBROUTINE manda_prtdata
 

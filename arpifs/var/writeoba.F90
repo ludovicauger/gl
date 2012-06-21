@@ -60,6 +60,7 @@ INTEGER(KIND=JPIM) :: imxupd
 INTEGER(KIND=JPIM) ::   ienv
 INTEGER(KIND=JPIM) :: itslots, ileft_margin, iright_margin, ignore_tsl
 character(len=20) ::  clenv
+CHARACTER(LEN=64) ::  CDNAME
 logical, save :: LLflpcheck = .FALSE.
 logical, save :: LLfirst_time = .TRUE.
 LOGICAL   :: LLSAVE, LLSWAPOUT
@@ -209,8 +210,8 @@ if (LSCREEN) then
 endif! if (LSCREEN) then ...
 
 !-- Always SAVE DB (unless database opened as READONLY ;-) by S.Saarinen 12/03/2003
-LLSAVE = .TRUE.
-CALL SWAPOUTDB('*',-1,LLSAVE)
+CDNAME='*'
+CALL SWAPOUTDB(CDNAME,-1,.TRUE.)
 CALL CLOSEDB(LLSAVE)  
 WRITE(NULOUT,'('' *** WRITEOBA; DB IS CLOSED '')')
 CALL FLUSH(NULOUT)

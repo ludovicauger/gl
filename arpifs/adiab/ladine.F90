@@ -243,6 +243,7 @@ REAL(KIND=JPRB) :: ZCOPH, ZDEPI, ZDGUN, ZDGUX, ZDLUN, ZDLUX,&
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
+#include "elarche.intfb.h"
 #include "lacone.intfb.h"
 #include "lainor2.intfb.h"
 #include "larche.intfb.h"

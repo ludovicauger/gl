@@ -33,6 +33,9 @@ PRIVATE
 PUBLIC ALLOCATE_TRAJ_SFC, DEALLOCATE_TRAJ_SFC, &
  & STORE_TRAJ_SFC, STORE_TRAJ_CST, GET_TRAJ_SFC, READ_TRAJ_SFC  
 
+#include "read_grid_grib.intfb.h"
+#include "write_grid_grib.intfb.h"
+
 !-----------------------------------------------------------------------
 CONTAINS
 !-----------------------------------------------------------------------

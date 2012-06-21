@@ -161,10 +161,13 @@ SAVE ZSPORNORM, ZSPORAVE
 
 #include "abor1.intfb.h"
 #include "commspnorm.intfb.h"
+#include "ecommspnorm.intfb.h"
+#include "espnormave.intfb.h"
 #include "prtspno.intfb.h"
 #include "spnormave.intfb.h"
 #include "spnormbe.intfb.h"
 #include "spnormbl.intfb.h"
+#include "suemetric.intfb.h"
 #include "sumetric.intfb.h"
 
 DATA LLCOROG /.TRUE./

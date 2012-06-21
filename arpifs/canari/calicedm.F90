@@ -70,6 +70,7 @@ INTEGER(KIND=JPIM) :: IND, INUML, IOPROC, IREP, JFLD, JLEV, JN, JPG, JSP, I_KBSO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "diwrspe0.intfb.h"
+#include "ereespe.intfb.h"
 #include "reespe.intfb.h"
 #include "spreord.intfb.h"
 #include "suarpio.intfb.h"

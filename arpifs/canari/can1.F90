@@ -56,6 +56,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "canali.intfb.h"
 #include "canami.intfb.h"
 #include "canari.intfb.h"
+#include "elsac.intfb.h"
 #include "spnorm.intfb.h"
 #include "su1yom.intfb.h"
 #include "su2yom.intfb.h"

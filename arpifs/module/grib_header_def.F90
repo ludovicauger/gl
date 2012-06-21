@@ -21,6 +21,8 @@ INTEGER(KIND=JPIM),POINTER :: nsec2gg(:)
 REAL(KIND=JPRB),POINTER :: rsec2(:)
 END TYPE grib_header
 
+#include "abor1.intfb.h"
+
 CONTAINS
 
 ! ----------------------------------------------------------------------

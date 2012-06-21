@@ -57,6 +57,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "balverti.intfb.h"
 #include "cv2spa.intfb.h"
 #include "cvaru3.intfb.h"
+#include "ebalstat.intfb.h"
+#include "ebalverti.intfb.h"
 #include "stepo.intfb.h"
 
 !     ------------------------------------------------------------------

@@ -16,7 +16,8 @@ PROGRAM controdb
 
 !  - 0 -  Declaration et initialisation des variables
 
-#include "tsmbkind.h"
+USE PARKIND1, ONLY : JPIM, JPRB
+USE YOMHOOK, ONLY : DR_HOOK, LHOOK
 USE YOMDB
 implicit none
 
@@ -25,16 +26,18 @@ implicit none
   character clig*100, cprod*3
   character*15 cmess(50),cmess0,nomfic
   character*1 cpr(50,4),cpr0(4)
-  INTEGER_M :: info(32), ligne, k, ierr, indic, iprod
-  INTEGER_M :: ji, lmax, jerr, iterr(0:50,2), nberr, i0, ipb
-  INTEGER_M :: nbobs, NULOUT, jobs, icdt, idate, iheure
-  INTEGER_M :: nbv0(4), nbval(50,4), inbobs(50)
-  INTEGER_M :: iobstype, itsum(50,3), NSATEM, NSATOB
+  INTEGER(KIND=JPIM) :: info(32), ligne, k, ierr, indic, iprod
+  INTEGER(KIND=JPIM) :: ji, lmax, jerr, iterr(0:50,2), nberr, i0, ipb
+  INTEGER(KIND=JPIM) :: nbobs, NULOUT, jobs, icdt, idate, iheure
+  INTEGER(KIND=JPIM) :: nbv0(4), nbval(50,4), inbobs(50)
+  INTEGER(KIND=JPIM) :: iobstype, itsum(50,3), NSATEM, NSATOB
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 
 !  - 1 - initialisations
 !-----------------------------------
+  IF (LHOOK) CALL DR_HOOK('CONTRODB',1,ZHOOK_HANDLE)
   NULOUT=6
   ierr=0; lmax=0; iterr(:,:)=0; nberr=0
   inbobs(:)=0; nbval(:,:)=0; cmess(:)=''; cpr(:,:)='';  itsum(:,:)=0
@@ -165,6 +168,7 @@ implicit none
 !  - 4 -  Fin de programme
 !------------------------------------------------------------------
   call closedb(.false.)
+  IF (LHOOK) CALL DR_HOOK('CONTRODB',1,ZHOOK_HANDLE)
 
   STOP
 
@@ -198,17 +202,22 @@ END PROGRAM controdb
 !----------------------------------------------------------------------------
 SUBROUTINE open_ctr(NULOUT,kdate,kheure,kerr)
 
-#include "tsmbkind.h"
-implicit none
-  INTEGER_M, INTENT(IN) :: NULOUT,kdate, kheure
-  INTEGER_M, INTENT(INOUT) :: kerr
-  character*15 nomfic
+USE PARKIND1, ONLY : JPIM, JPRB
+USE YOMHOOK, ONLY : DR_HOOK, LHOOK
 
+implicit none
+  INTEGER(KIND=JPIM), INTENT(IN) :: NULOUT,kdate, kheure
+  INTEGER(KIND=JPIM), INTENT(INOUT) :: kerr
+  character*15 nomfic
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+  IF (LHOOK) CALL DR_HOOK('OPEN_CTR',1,ZHOOK_HANDLE)
   nomfic='CTR_O_MESS'
   open(11,FILE=nomfic,FORM='FORMATTED',STATUS='NEW',ERR=901)
   write(11,111) mod(kdate,100),mod(kdate/100,100),kdate/10000,kheure
   write(11,114)
   kerr=1
+  IF (LHOOK) CALL DR_HOOK('OPEN_CTR',1,ZHOOK_HANDLE)
   RETURN
 
 111  format(//,10x,10('*'),' Debut du controle du nombre d''observations ',10('*'),//, &

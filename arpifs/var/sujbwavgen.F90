@@ -80,6 +80,7 @@ END INTERFACE
 #include "balomegatl.intfb.h"
 #include "balstat.intfb.h"
 #include "balverti.intfb.h"
+#include "eigenmd.intfb.h"
 #include "gatherspa.intfb.h"
 #include "jbvcor_wavelet.intfb.h"
 #include "scalefe.intfb.h"

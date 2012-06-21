@@ -62,6 +62,7 @@ INTEGER(KIND=JPIM) :: JI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
+#include "suespe0.intfb.h"
 #include "suspe0.intfb.h"
 
 !      -----------------------------------------------------------------

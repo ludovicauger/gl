@@ -166,7 +166,7 @@ USE TRAJECTORY, ONLY : NGP5, NTRAJ_CST, GET_TRAJ_SFC
 
 IMPLICIT NONE
 
-CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
+CHARACTER(LEN=1)                 :: CDCONF ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOFF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
@@ -174,7 +174,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMBE
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(NPROMA,NFLDSLB1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(NPROMA,NFLDSLB2) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGM(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRATATH(NPROMA) 
@@ -495,6 +495,7 @@ END INTERFACE
 #include "gnhdynad.intfb.h"
 #include "gnhgrp.intfb.h"
 #include "gnhgrpad.intfb.h"
+#include "gnhsimad.intfb.h"
 #include "gpcty.intfb.h"
 #include "gpctyad.intfb.h"
 #include "gpgeo.intfb.h"
@@ -590,6 +591,9 @@ ZDUMSPT(:)=0.0_JPRB
 ZSPT0=0.0_JPRB
 ZSPT0L=0.0_JPRB
 ZSPT0M=0.0_JPRB
+ZSPT9=0.0_JPRB
+ZSPT9L=0.0_JPRB
+ZSPT9M=0.0_JPRB
 
 !*       1.2    Non-hydrostatic array indexes (perturb.)
 !               --------------------------------------

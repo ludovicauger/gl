@@ -94,6 +94,7 @@ REAL(KIND=JPRB) :: ZDEPI, ZDUM1(1), ZDUM1BIS(1), ZDUM2(1), ZDUM3(1), ZDUM4(1), Z
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
+#include "elascaw.intfb.h"
 #include "laiddiobsad.intfb.h"
 #include "laidliobsad.intfb.h"
 #include "lascaw.intfb.h"

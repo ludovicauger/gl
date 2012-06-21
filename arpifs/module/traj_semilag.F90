@@ -35,6 +35,8 @@ PRIVATE
 PUBLIC ALLOCATE_TRAJ_SLAG, DEALLOCATE_TRAJ_SLAG, &
  & STORE_TRAJ_SLAG, GET_TRAJ_SLAG  
 
+#include "abor1.intfb.h"
+
 !-----------------------------------------------------------------------
 CONTAINS
 !-----------------------------------------------------------------------
