@@ -422,6 +422,8 @@ FUNCTION LMO_2D(PUSTAR,PTHETA,PRV,PSFTH,PSFRV)
   WHERE ( ZQ0(:,:) /=0.  )                                   &
     LMO_2D(:,:) = - MAX(PUSTAR(:,:),1.E-6)**3                &
                   / ( XKARMAN * XG / ZTHETAV(:,:) *ZQ0(:,:) )
+!
+  WHERE(ABS(LMO_2D)>10000.) LMO_2D=XUNDEF
 
 END FUNCTION LMO_2D
 !
@@ -450,6 +452,9 @@ FUNCTION LMO_1D(PUSTAR,PTHETA,PRV,PSFTH,PSFRV)
     LMO_1D(:) = - MAX(PUSTAR(:),1.E-6)**3                          &
               / ( XKARMAN * (  XG / ZTHETAV(:)    * PSFTH(:)       &
                              + XG * ZEPS * PSFRV(:) )  )
+
+  WHERE(ABS(LMO_1D)>10000.) LMO_1D=XUNDEF
+
 END FUNCTION LMO_1D
 !
 !-------------------------------------------------------------------------------
@@ -478,6 +483,9 @@ FUNCTION LMO_0D(PUSTAR,PTHETA,PRV,PSFTH,PSFRV)
   LMO_0D = - MAX(PUSTAR,1.E-6)**3                          &
            / ( XKARMAN * (  XG / ZTHETAV       * PSFTH     &
                           + XG * ZEPS * PSFRV )  )
+
+  IF(ABS(LMO_0D)>10000.) LMO_0D=XUNDEF
+
 END FUNCTION LMO_0D
 !
 !-------------------------------------------------------------------------------

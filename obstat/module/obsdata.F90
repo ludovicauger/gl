@@ -4,6 +4,9 @@
 module obsdata         ! holds the definition of the obs data structure 
                        ! and the decoded obs feedback data
 
+  ! Modifications (starting with cycle 33t0)
+  ! 20080212 P. Poli           Add sigma_o, _b, _a, and press_rl
+
 implicit none
 
 integer nbdata                ! number of data items in rfbk/mfbk
@@ -39,9 +42,9 @@ integer, allocatable :: isqlloc(:) ! isqlloc links the item number
   ! with the location in the sql request
 integer idsta,irsta,irevt,irspe,idflg,idevt,irtyp,idtyp,irins   !  1..10
 integer irlat,irlon,idpre,irtim,idval,ifgdp,iandp,iober,ifger,il1dp   ! 11..20
-integer ih1dp,il2dp,ipbgr,ipval,ibcor,idate,istid,ibcctrl             ! 20..27
-integer iubfg,iwind,inccv,ibent,iafit,ihbhr,isoe,ibfit,iarfit,ibrfit  ! 28..37
-integer ifov, ian_sens                                                ! 38..47
+integer ih1dp,il2dp,ipbgr,ipval,ibcor,idate,istid,ibcctrl,idprl       ! 20..28
+integer iubfg,iwind,inccv,ibent,iafit,ihbhr,isoe,ibfit,iarfit,ibrfit  ! 29..38
+integer isigoest,isigbest,isigaest,ifov, ian_sens,ielev,iazim         ! 39..48
 end module obsdata
 
 !-----------------------------------------------------------------------

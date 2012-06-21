@@ -65,6 +65,10 @@ IF (HFILETYPE=='AROME ' ) THEN
   CALL AROOPEN_AUX_IO_SURF(HFILE,HFILETYPE,HMASK)
 ENDIF
 !
+IF (HFILETYPE=='FA    ' ) THEN
+  CALL OPEN_AUX_IO_SURF_FA(HFILE,HFILETYPE,HMASK)
+ENDIF
+!
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE OPEN_AUX_IO_SURF

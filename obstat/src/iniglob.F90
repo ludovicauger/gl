@@ -4,6 +4,11 @@ subroutine iniglob
   ! and define the obs data structure (used to interface data i/o codes
   ! with the statistics code)
 
+  ! Modifications (starting with cycle 33t0)
+  ! 20080212 P. Poli        Add press_rl in the list of default items
+  ! 20080215 P. Poli        Add support for IASI
+  ! 20080416 P. Poli        Add support for RADAR WIND
+
 use globvar
 use obsdata
 use msgpass
@@ -14,10 +19,11 @@ integer irtyp_item, idtyp_item, irins_item, irlat_item, irlon_item
 integer idpre_item, irtim_item, idval_item, ifgdp_item, iandp_item
 integer iober_item, ifger_item, il1dp_item, ih1dp_item, il2dp_item
 integer ipbgr_item, ipval_item, ibcor_item, idate_item, istid_item
-integer ibcctrl_item, idsta_item, irsta_item, irevt_item, irspe_item
+integer ibcctrl_item, idprl_item, idsta_item, irsta_item, irevt_item, irspe_item
 integer idflg_item, idevt_item, iubfg_item, iwind_item, inccv_item
 integer ibent_item, iafit_item, ihbhr_item, isoe_item, ibfit_item
-integer iarfit_item, ibrfit_item, ifov_item, ian_sens_item
+integer iarfit_item, ibrfit_item, ifov_item, ian_sens_item, ielev_item, iazim_item
+integer isigoest_item, isigbest_item, isigaest_item
 real ztime,zzz
 character(len=100) cbufrcfgFname   ! old name for ccodecfgFname
 character(len=10) CL_myproc
@@ -118,6 +124,7 @@ odsflagfilter=-999
 
 iunit=67
 iunitairs=68
+iunitiasi=70
 igeoid=69
 
 ! read namelist
@@ -436,6 +443,40 @@ endif
 !!!!!!!!!! ifbkloc(ian_sens_item)=iloc
 !!!!!!!!!! isqlloc(iloc)=ian_sens_item
 
+! idprl is press_rl@body, with some doctoring      SQL location  4
+idprl_item = 43
+iloc=iloc+1
+idprl=iloc
+cobit(idprl_item)='datum 2nd vertical coordinate'
+ifbkloc(idprl_item)=iloc
+isqlloc(iloc)=idprl_item
+
+if (ctovsornot(1:5)=='radwd' .or. ctovsornot(1:5)=='RADWD') then
+  ! Radar elevation: only retrieved for radar data, otherwise missing data indicator
+  ielev_item=44
+  iloc=iloc+1
+  ielev=iloc
+  cobit(ielev_item)='radar elevation'
+  ifbkloc(ielev_item)=iloc
+  isqlloc(iloc)=ielev_item
+else
+  ielev_item=nindef
+  ielev=nindef
+endif
+
+if (ctovsornot(1:5)=='radwd' .or. ctovsornot(1:5)=='RADWD') then
+  ! Radar azimuth: only retrieved for radar data, otherwise missing data indicator
+  iazim_item=45
+  iloc=iloc+1
+  iazim=iloc
+  cobit(iazim_item)='radar azimuth'
+  ifbkloc(iazim_item)=iloc
+  isqlloc(iloc)=iazim_item
+else
+  iazim_item=nindef
+  iazim=nindef
+endif
+
 nbfbk_real=iloc
 print*,'iniglob:Calculated nbfbk_real=',nbfbk_real
 
@@ -584,6 +625,24 @@ ibrfit=iloc
 cobit(ibrfit_item)='relative background fit (%)'
 ifbkloc(ibrfit_item)=iloc
 
+isigoest_item =38
+iloc=iloc+1
+isigoest=iloc
+cobit(isigoest_item)='est obs std error'
+ifbkloc(isigoest_item)=iloc
+
+isigbest_item =39
+iloc=iloc+1
+isigbest=iloc
+cobit(isigbest_item)='est bkg std error'
+ifbkloc(isigbest_item)=iloc
+
+isigaest_item =40
+iloc=iloc+1
+isigaest=iloc
+cobit(isigaest_item)='est ana std error'
+ifbkloc(isigaest_item)=iloc
+
 nvirtual=iloc-nbfbk_real-nbfbk_int
 
 print*,'iniglob:Calculated nvirtual=',nvirtual
@@ -626,6 +685,7 @@ print*,' '
 lendfile=.false.
 
 print*,'iunitairs ' ,iunitairs
+print*,'iunitiasi ' ,iunitiasi
 
 end
  

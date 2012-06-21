@@ -164,8 +164,13 @@ DEALLOCATE(zq, ztv, zp, zdp, zdlp)
 ! Normalize the predictors
 ! ------------------------
 DO i = 1, JPMXNPRED
-  WHERE (pred(i,:)/=RMDI) &
-  & pred(i,:) = (pred(i,:)-PPREDNORM(1,i))/PPREDNORM(2,i)
+!  WHERE (pred(i,:)/=RMDI) &
+!  & pred(i,:) = (pred(i,:)-PPREDNORM(1,i))/PPREDNORM(2,i)
+  DO ipf=1,klen
+    if (pred(i,ipf)/=RMDI) then
+      pred(i,ipf) = (pred(i,ipf)-PPREDNORM(1,i))/PPREDNORM(2,i)
+    end if
+  ENDDO
 ENDDO
 
 ! Trajectory run: accumulate statistics (to be finalized in statpred)

@@ -51,7 +51,9 @@ INTERFACE
                        PHCAPSOIL, PCONDDRY, PCONDSLD, PEMIST, PALBT, PIACAN,   &
                        PRE25, PHV, PSNOWFREE_ALB_VEG, PSNOWFREE_ALB_SOIL,      &
                        PPSNV_A, PQS,                                           &
-                       PIRRIG, PWATSUP, PTHRESHOLD, LIRRIGATE, LIRRIDAY        )
+                       PIRRIG, PWATSUP, PTHRESHOLD, LIRRIGATE, LIRRIDAY,       &
+                       PCGMAX, HKSAT, HRAIN, HHORT, PMUF, PFSAT, PKSAT_ICE,    &
+                       PD_ICE, PHORT, PGPP, PRDK                               )
 !
 !*      0.1    declarations of arguments
 !              -------------------------
@@ -73,6 +75,7 @@ CHARACTER(LEN=*),     INTENT(IN)  :: HPHOTO     ! Kind of photosynthesis
 CHARACTER(LEN=*),     INTENT(IN)  :: HRUNOFF    ! surface runoff formulation
 !                                               ! 'WSAT'
 !                                               ! 'DT92'
+!                                               ! 'SGH' Topmodel
 CHARACTER(LEN=*),     INTENT(IN)  :: HC1DRY     ! C1 for dry soil formulation
 !                                               ! 'DEF' Default: Giard and Bazile
 !                                               ! 'GB93' Giordani 1993, Braud 1993
@@ -112,6 +115,7 @@ REAL, DIMENSION(:), INTENT(IN)   :: PUREF       ! reference height of the wind
 !                                               ! NOT when coupled to a model (MesoNH)
 REAL, DIMENSION(:), INTENT(IN)   ::  PDIRCOSZW  ! Director Cosinus along z
 !                                               ! directions at surface w-point
+REAL,                 INTENT(IN) :: PCGMAX      ! maximum soil heat capacity
 !
 !* atmospheric variables
 !  ---------------------
@@ -250,7 +254,7 @@ REAL, DIMENSION(:), INTENT(IN)  :: PCGSAT     ! thermal coefficient at
 !                                             ! saturation
 REAL, DIMENSION(:), INTENT(IN)  :: PC1SAT     ! C1 coefficient at saturation
 REAL, DIMENSION(:), INTENT(IN)  :: PC2REF     ! reference value of C2
-REAL, DIMENSION(:), INTENT(IN)  :: PC3        ! C3 coefficient
+REAL, DIMENSION(:,:), INTENT(IN):: PC3        ! C3 coefficient
 REAL, DIMENSION(:), INTENT(IN)  :: PC4B       ! fiiting soil paramater for vertical diffusion (C4)
 REAL, DIMENSION(:), INTENT(IN)  :: PC4REF     !         "
 REAL, DIMENSION(:), INTENT(IN)  :: PACOEF     ! a and p coefficients for
@@ -386,6 +390,8 @@ REAL, DIMENSION(:), INTENT(INOUT) :: PANDAY   ! daily net CO2 assimilation
 REAL, DIMENSION(:), INTENT(OUT)   :: PANF     ! total assimilation over canopy
 REAL, DIMENSION(:), INTENT(OUT)   :: PPSTF    ! total photosynthesis over canopy
 REAL, DIMENSION(:,:), INTENT(OUT) :: PIACAN   ! PAR in the canopy at different gauss level
+REAL, DIMENSION(:),INTENT(OUT)    :: PGPP     ! Gross Primary Production
+REAL, DIMENSION(:),INTENT(OUT)    :: PRDK     ! Dark Respiration
 !
 !* diagnostic variables
 !  --------------------
@@ -442,6 +448,27 @@ REAL, DIMENSION(:), INTENT(OUT) :: PLER_ISBA  ! latent heat of evaporation (plan
 REAL, DIMENSION(:), INTENT(OUT) :: PLE_ISBA   ! latent heat flux 
 REAL, DIMENSION(:), INTENT(OUT) :: PGFLUX_ISBA! flux through the ground
 !
+CHARACTER(LEN=*),   INTENT(IN)  :: HKSAT      ! soil hydraulic profil option
+!                                             ! 'DEF'  = ISBA homogenous soil
+!                                             ! 'SGH'  = ksat exponential decay
+!
+CHARACTER(LEN=*),   INTENT(IN)  :: HRAIN      ! Rainfall spatial distribution
+                                              ! 'DEF' = No rainfall spatial distribution
+                                              ! 'SGH' = Rainfall exponential spatial distribution
+                                              ! 
+!
+CHARACTER(LEN=*),    INTENT(IN) :: HHORT      ! Horton runoff
+                                              ! 'DEF' = no Horton runoff
+                                              ! 'SGH' = Horton runoff
+!                                        
+REAL, DIMENSION(:),  INTENT(IN) :: PD_ICE     !depth of the soil column for the calculation
+!                                              of the frozen soil fraction (m)
+REAL, DIMENSION(:),  INTENT(IN) :: PKSAT_ICE  !hydraulic conductivity at saturation (m/s)
+!                                            
+REAL, DIMENSION(:),  INTENT(IN) :: PMUF       !fraction of the grid cell reached by the rainfall
+REAL, DIMENSION(:),  INTENT(IN) :: PFSAT      !Topmodel saturated fraction
+!
+REAL, DIMENSION(:),  INTENT(OUT):: PHORT      !Horton runoff (kg/m2/s)
 
 END SUBROUTINE ISBA
 !

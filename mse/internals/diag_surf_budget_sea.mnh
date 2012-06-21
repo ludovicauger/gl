@@ -101,7 +101,7 @@ PLWU(:)=PEMIS(:)*XSTEFAN*PTRAD(:)**4
 !
 !* net radiation
 !
-PRN    =   PSWD(:) - PSWU(:) + PLWD(:) - PLWD(:)
+PRN    =   PSWD(:) - PSWU(:) + PLWD(:) - PLWU(:)
 !
 !* sensible heat flux
 !

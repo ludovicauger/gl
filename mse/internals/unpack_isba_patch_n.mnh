@@ -52,7 +52,8 @@ USE MODD_PACK_ISBA, ONLY : XP_Z0_O_Z0H, XP_EMIS, XP_Z0,                         
                            XP_RESPBSTR,XP_RESPBSTR2,XP_CE_NITRO,XP_CF_NITRO,XP_CNA_NITRO,    &
                            XP_BSL_INIT_NITRO,XP_BIOMASSTR_LAST,                              &
                            TP_SEED,TP_REAP,XP_IRRIG,XP_WATSUP,XP_LIRRIDAY,XP_THRESHOLD,      &
-                           XP_LIRRIGATE
+                           XP_LIRRIGATE, XP_D_ICE,XP_KSAT_ICE,XP_MUF,XP_FSAT,                &
+                           XP_GPP, XP_RDK
 
 USE MODD_AGRI,     ONLY :  LAGRIP
 USE MODD_AGRI_n,   ONLY :  LIRRIDAY
@@ -64,7 +65,7 @@ USE MODD_ISBA_n,   ONLY : TSNOW, XWR, XTG, XWG, XWGI, XRESA, XLAI, XAN, XPST, XA
                           XVEG, XZ0, XEMIS, XALBNIR_SOIL, XALBVIS_SOIL, XALBUV_SOIL,  &
                           NPATCH, XRESPBSTR, XRESPBSTR2, XBIOMASSTR2_LAST,            &
                           XBIOMASSTR2, XBIOMASS_LAST, XBIOMASSTR_LAST, XCE_NITRO,     &
-                          XCF_NITRO, XCNA_NITRO, XBSL_INIT_NITRO
+                          XCF_NITRO, XCNA_NITRO, XBSL_INIT_NITRO, XGPP, XRDK
 
 
 USE MODD_ISBA_GRID_n, ONLY : XLAT
@@ -114,6 +115,8 @@ IF (NPATCH==1) THEN
      XPST            (:, 1)    = XP_PST        (:)
      XANDAY          (:, 1)    = XP_ANDAY      (:)
      XANFM           (:, 1)    = XP_ANFM       (:)
+     XGPP            (:, 1)    = XP_GPP        (:)
+     XRDK            (:, 1)    = XP_RDK        (:)
   END IF
   !
   IF(CPHOTO=='NIT') THEN
@@ -176,6 +179,8 @@ ELSE
       XPST            (JI, KPATCH)    = XP_PST        (JJ)
       XANDAY          (JI, KPATCH)    = XP_ANDAY      (JJ)
       XANFM           (JI, KPATCH)    = XP_ANFM       (JJ)
+      XGPP            (JI, KPATCH)    = XP_GPP        (JJ)
+      XRDK            (JI, KPATCH)    = XP_RDK        (JJ)
     END DO
   END IF
   !
@@ -318,6 +323,8 @@ DEALLOCATE(XP_ANDAY        )
 DEALLOCATE(XP_ANFM         ) 
 DEALLOCATE(XP_LE           ) 
 DEALLOCATE(XP_LAT          ) 
+DEALLOCATE(XP_GPP          ) 
+DEALLOCATE(XP_RDK          )
 !
 DEALLOCATE(LP_STRESS       )
 DEALLOCATE(XP_F2I          )
@@ -344,6 +351,11 @@ DEALLOCATE(XP_WATSUP)
 DEALLOCATE(XP_THRESHOLD)
 DEALLOCATE(XP_LIRRIDAY)
 DEALLOCATE(XP_LIRRIGATE)
+!
+DEALLOCATE(XP_D_ICE)
+DEALLOCATE(XP_KSAT_ICE)
+DEALLOCATE(XP_MUF)
+DEALLOCATE(XP_FSAT)
 !
 !------------------------------------------------------------------
 !

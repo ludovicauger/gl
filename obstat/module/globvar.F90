@@ -74,6 +74,7 @@ real    :: rindef            ! undefined value, real (see iniglob)
 integer :: nindef            ! undefined value, integer (see iniglob)
 integer :: iunit          ! fortran unit for generic i/o
 integer :: iunitairs      ! fortran unit for list of airs channels available
+integer :: iunitiasi      ! fortran unit for list of iasi channels available
 integer :: igeoid         ! fortran unit for the geoplot ascii file
 !!!real    :: rindef=1.7E38     ! undefined value, real
 !!!integer :: nindef=2147483647 ! undefined value, integer

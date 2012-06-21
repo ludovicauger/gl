@@ -30,6 +30,7 @@ SUBROUTINE GETBCCOEF(pbcf,knpred,kseries,ksatid,ksubtype,kchan,kchoff)
 
 USE PARKIND1, ONLY : jpim, jprb 
 USE YOMLUN  , ONLY : nulerr
+USE YOMCT0  , ONLY : NPRINTLEV
 USE COMBCOR , ONLY : nx, bccoef, jpsetupb
 
 IMPLICIT NONE
@@ -58,12 +59,14 @@ DO ip = 0, knpred
     IF (BCCOEF(kchan+kchoff,jp)%MSETUPBCC==JPSETUPB) THEN
       PBCF(ip) = BCCOEF(kchan+kchoff,jp)%DATACO(kseries,ksatid,ksubtype)
     ELSE
-      WRITE(NULERR,*) 'BCCOEF NOT ALLOCATED and NOT INITIALISED',&
-       &   'FOR the channel',kchan,&
-       &   'FOR the bias predictor',jp,&
-       &   'FOR the number of satellite series ',kseries,&
-       &   'FOR the number of satellite used by this serie ',ksatid,&
-       &   'and FOR number of subtypes used by this serie ',ksubtype
+      IF (NPRINTLEV >= 1) THEN
+        WRITE(NULERR,*) 'BCCOEF NOT ALLOCATED and NOT INITIALISED',&
+         &   'FOR the channel',kchan,&
+         &   'FOR the bias predictor',jp,&
+         &   'FOR the number of satellite series ',kseries,&
+         &   'FOR the number of satellite used by this serie ',ksatid,&
+         &   'and FOR number of subtypes used by this serie ',ksubtype
+      ENDIF
     ENDIF
   ENDIF
 ENDDO
@@ -74,12 +77,14 @@ DO jp = 1, jmx+1
   IF (BCCOEF(kchan+kchoff,jp)%MSETUPBCC==JPSETUPB) THEN
       BCCOEF(kchan+kchoff,jp)%DATACO(kseries,ksatid,ksubtype) = 0.0_JPRB
   ELSE
-      WRITE(NULERR,*) 'BCCOEF NOT ALLOCATED and NOT INITIALISED',&
-       &   'FOR the channel',kchan,&
-       &   'FOR the bias predictor',jp,&
-       &   'FOR the number of satellite series ',kseries,&
-       &   'FOR the number of satellite used by this serie ',ksatid,&
-       &   'and FOR number of subtypes used by this serie ',ksubtype
+      IF (NPRINTLEV >= 1) THEN
+        WRITE(NULERR,*) 'BCCOEF NOT ALLOCATED and NOT INITIALISED',&
+         &   'FOR the channel',kchan,&
+         &   'FOR the bias predictor',jp,&
+         &   'FOR the number of satellite series ',kseries,&
+         &   'FOR the number of satellite used by this serie ',ksatid,&
+         &   'and FOR number of subtypes used by this serie ',ksubtype
+      ENDIF
   ENDIF
 ENDDO
 

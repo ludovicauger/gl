@@ -13,7 +13,7 @@ implicit none
 integer k1,k2,k3,jd,ityp,ipar,iins,iitm,iitmloc,js,istatus,iflag,jj,ibin,ibin2,ibin3,jp,ji,j2
 integer ihhmm1,iyyyymmdd1,imin1,imin2,ihour1,ihour2,iday1,iday2
 integer imon1,imon2,iyear1,iyear2,imindiff,idatumevent
-integer ii,ij,jq,jt,iairschan,iairsarraysize,imethod,iactive,ifgrej,ivarqcrej,iblacklist,iused,ivarqclev,ilayer
+integer ii,ij,jq,jt,iairschan,iairsarraysize,iiasichan,iiasiarraysize,imethod,iactive,ifgrej,ivarqcrej,iblacklist,iused,ivarqclev,ilayer
 integer iqclevel,iqcstatus,iinstr,iret,ibufrtyp,itypwrite,ibufrpar,iodspres
 real zitem,zitem2,zitemwind,zlowinc,zit(10),zrhum(nbfbk_real+nbfbk_int)
 real ztime,zlat,zlon,zpre,zreal,zffm,zhmod,zval,zhour
@@ -31,6 +31,7 @@ logical lfgqcflagged, lnotvcons, lfgrejected
 logical linstok,lwind,lbestwind,lwildcarded,llbufr
 logical loddbin          ! true if the histogram has an odd number of bins
 logical llairs           ! true if it is AIRS data
+logical lliasi           ! true if it is IASI data
 logical ltypeok(-99:1001)
 
 type rh_temp
@@ -56,6 +57,7 @@ ztprev=ztime
 llbufr= (cobsformat=='BUFR')
 
 iairsarraysize=size(mairsindex)
+iiasiarraysize=size(miasiindex)
 
 ltypeok(:)=.false.
 do js=1,insdef
@@ -101,19 +103,26 @@ loopdata : do jd=1,nbdata
 
   ! for scat select the correct ambiguity
 
-  if (llbufr.and.(ityp==122.or.ityp==136.or.ityp==137).or. &
-      .not.llbufr.and.(ityp==122.or.ityp==300.or.ityp==301)) then 
+  if (llbufr.and.(ityp==122.or.ityp==136.or.ityp==137.or.ityp==139).or. &
+      .not.llbufr.and.(ityp==122.or.ityp==139.or.ityp==300.or.ityp==301)) then 
     if (mfbk(jd,idevt)/=nindef) then
       idatumevent=mfbk(jd,idevt)
       lbestwind=btest(idatumevent,31-10)
-
-      lactive=lactive.and.lbestwind
+      !from>=CY33, "if not rejected" else VarQc status lost for scatt winds
+      if(.not.lrejected) lactive=lactive.and.lbestwind
       lrejected=lrejected.or..not.lbestwind
     endif
   endif
 
   zrhum(:)=rindef
 
+  if (ityp==250 .and. &
+    & (rfbk(jd,iober)/=rindef) .and. (rfbk(jd,idval)/=rindef)) &
+    &  rfbk(jd,iober)=100.*rfbk(jd,iober)/rfbk(jd,idval)
+
+  if (ityp==250 .and. &
+    & (rfbk(jd,ifger)/=rindef) .and. (rfbk(jd,idval)/=rindef)) &
+    &  rfbk(jd,ifger)=100.*rfbk(jd,ifger)/rfbk(jd,idval)
 
   loopstat : do js=1,insdef
 
@@ -138,9 +147,30 @@ loopdata : do jd=1,nbdata
 
  
     if ((sta(js)%vmin/=-abs(rindef)).and.(sta(js)%vmax/=abs(rindef))) then
-      zpre=rfbk(jd,idpre)
+        if (sta(js)%coorditem==0) then  
+          !the default bin index is the vertcoord itself
+          zpre=rfbk(jd,idpre)
+        else
+          ! the binning is according to parameter sta(js)%coorditem
+          iitm=sta(js)%coorditem
+          iitmloc=ifbkloc(iitm)
+          if (iitmloc<=nbfbk_real) then
+            zpre=rfbk(jd,iitmloc)
+          elseif ((iitmloc>nbfbk_real).and. &
+                  (iitmloc<=nbfbk_real+nbfbk_int)) then
+            zpre=mfbk(jd,iitmloc)
+          elseif ((iitmloc>nbfbk_real+nbfbk_int).and. &
+                  (iitmloc<=nbfbk_real+nbfbk_int+nvirtual)) then
+            zpre=zvitem(iitmloc)
+          else
+            call abor1('Error updsoft:coorditem is out of bounds.')
+          endif
+        endif
+!      zpre=rfbk(jd,idpre)
       if (abs(zpre)>=0.99*abs(rindef)) cycle loopstat
-      if (zpre.lt.-1000. .or. zpre .ge. 110000.) then
+      if ((zpre.lt.-1000. .or. zpre .ge. 110000.) .and. &
+        & (sta(js)%coorditem==0 .or. sta(js)%coorditem==6) .and. &
+        & (ityp/=250) ) then
         write(0,*) 'updsoft: pressure problems - data skipped',zpre
         write(0,*) 'updsoft: js,ityp,ipar,iins ',js,ityp,ipar,iins
         cycle loopstat 
@@ -395,6 +425,20 @@ loopdata : do jd=1,nbdata
 !     endif
     endif
 
+    ! isigoest=estimated observation std. error
+    ! isigbest=estimated background  std. error
+    ! isigaest=estimated analysis    std. error
+    if ((rfbk(jd,ifgdp)/=rindef).and.(rfbk(jd,iandp)/=rindef)) then
+      zvitem(isigbest)=(rfbk(jd,ifgdp)-rfbk(jd,iandp))*rfbk(jd,ifgdp)
+      zvitem(isigoest)=rfbk(jd,iandp)*rfbk(jd,ifgdp)
+      zvitem(isigaest)=(rfbk(jd,ifgdp)-rfbk(jd,iandp))*rfbk(jd,iandp)
+      if (ityp==250 .and. (rfbk(jd,idval)/=rindef)) then
+         zvitem(isigbest)=zvitem(isigbest)/rfbk(jd,idval)/rfbk(jd,idval)*1.e4
+         zvitem(isigoest)=zvitem(isigoest)/rfbk(jd,idval)/rfbk(jd,idval)*1.e4
+         zvitem(isigaest)=zvitem(isigaest)/rfbk(jd,idval)/rfbk(jd,idval)*1.e4
+      endif
+    endif
+
     if (sta(js)%irhum) then
 
       if ((llbufr.and.(ityp.ge.101 .and. ityp .le.106)) .or. &
@@ -503,10 +547,12 @@ loopdata : do jd=1,nbdata
       else 
         if (sta(js)%coorditem==0) then  
           !the default bin index is the vertcoord itself i.e. the channel index
+          llairs=.false.
+          lliasi=.false.
           if  (iins==78411) then
             llairs=.true.
-          else
-            llairs=.false.
+          elseif (iins==416) then
+            lliasi=.true.
           endif 
           if (llairs) then
             iairschan=int(rfbk(jd,idpre))
@@ -519,6 +565,19 @@ loopdata : do jd=1,nbdata
                 print*,'upsoft: AIRS channel ',iairschan, &
                  'not expected '
                 call abor1('upsoft: unexpected AIRS channel number')
+              endif
+            endif
+          elseif (lliasi) then
+            iiasichan=int(rfbk(jd,idpre))
+            if (iiasichan.lt.1 .or. iiasichan.gt.iiasiarraysize) then
+              print*,'upsoft: iiasichan: ',iiasichan
+              call abor1('upsoft: unacceptable IASI channel number')
+            else
+              ibin=miasiindex(iiasichan)
+              if (ibin.lt.0) then
+                print*,'upsoft: IASI channel ',iiasichan, &
+                 'not expected '
+                call abor1('upsoft: unexpected IASI channel number')
               endif
             endif
           else
@@ -569,10 +628,12 @@ loopdata : do jd=1,nbdata
       if (sta(js)%nbbin3/=0) then  
         if (sta(js)%coorditem3==0) then  
           !the default bin index is the vertcoord itself i.e. the channel index
+          llairs=.false.
+          lliasi=.false.
           if  (iins==78411) then
             llairs=.true.
-          else
-            llairs=.false.
+          elseif (iins==416) then
+            lliasi=.true.
           endif 
           if (llairs) then
             iairschan=int(rfbk(jd,idpre))
@@ -585,6 +646,19 @@ loopdata : do jd=1,nbdata
                 print*,'upsoft: ibin3, AIRS channel, index, loffset ', ibin3, iairschan,mairsindex(iairschan),loffset(js), &
                  'not expected '
                 call abor1('upsoft: unexpected AIRS channel number')
+              endif
+            endif
+          elseif (lliasi) then
+            iiasichan=int(rfbk(jd,idpre))
+            if (iiasichan.lt.1 .or. iiasichan.gt.iiasiarraysize) then
+              print*,'upsoft: iiasichan: ',iiasichan
+              call abor1('upsoft: unacceptable IASI channel number')
+            else
+              ibin3=miasiindex(iiasichan)-loffset(js)
+              if (ibin3.lt.0) then
+                print*,'upsoft: ibin3, IASI channel, index, loffset ', ibin3, iiasichan,miasiindex(iiasichan),loffset(js), &
+                 'not expected '
+                call abor1('upsoft: unexpected IASI channel number')
               endif
             endif
           else
@@ -758,8 +832,16 @@ loopdata : do jd=1,nbdata
                            sta(js)%pop(idxfai,1,1,ji)=sta(js)%pop(idxfai,1,1,ji)+1
           if (lactive.and..not.lrejected) &
                            sta(js)%pop(idxuse,1,1,ji)=sta(js)%pop(idxuse,1,1,ji)+1
-          if (lactive.and.lrejected) &
+!from>=CY33, scatt wind sols furthest apart are rejected with an evt.depar2big flag
+!         if (lactive.and.lrejected) &
+          if (lactive.and.lrejected) then
+            if(mfbk(jd,idevt)/=nindef) then
+              if(.not.btest(mfbk(jd,idevt),31-20)) &
                            sta(js)%pop(idxvqc,1,1,ji)=sta(js)%pop(idxvqc,1,1,ji)+1
+            else
+                           sta(js)%pop(idxvqc,1,1,ji)=sta(js)%pop(idxvqc,1,1,ji)+1
+            endif
+          endif
         endif
       enddo loopitem
 
@@ -785,7 +867,15 @@ loopdata : do jd=1,nbdata
             if (.not.lactive.and..not.lrejected) cstatus='blkgood'
           else
             if (lactive.and..not.lrejected) cstatus='used'
-            if (lactive.and.lrejected)      cstatus='rejvarqc'
+!from>=CY33, scatt wind sols furthest apart are rejected with an evt.depar2big flag
+!           if (lactive.and.lrejected)      cstatus='rejvarqc'
+            if (lactive.and.lrejected) then
+              if(mfbk(jd,idevt)/=nindef) then
+                 if(.not.btest(mfbk(jd,idevt),31-20))      cstatus='rejvarqc'
+              else
+                 cstatus='rejvarqc'
+              endif
+            endif
             if (.not.lactive.and.lrejected) then
               cstatus='rej'
               ! further explanation of rejection of non-blaklisted data

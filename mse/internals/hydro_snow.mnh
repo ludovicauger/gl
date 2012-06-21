@@ -169,18 +169,6 @@ ELSE                                                          ! Douville et al. 
 !
 !                                           evolution of Ws (without melting)
 !
-!print *,'DANS HYDRO_SNOW PLES(5)         = ',PLES(5)
-!print *,'DANS HYDRO_SNOW ZSNOWSWEM(5)    = ',ZSNOWSWEM(5)
-!print *,'DANS HYDRO_SNOW ZES(5)          = ',ZES(5)
-!print *,'DANS HYDRO_SNOW PSR(5)          = ',PSR(5)
-!print *,'DANS HYDRO_SNOW PMELT(5)        = ',PMELT(5)
-!print *,'DANS HYDRO_SNOW XLSTT           = ',XLSTT
-!print *,'DANS HYDRO_SNOW XLMTT           = ',XLMTT
-!print *,'DANS HYDRO_SNOW PTG(5)          = ',PTG(5)
-!print *,'DANS HYDRO_SNOW PCT(5)          = ',PCT(5)
-!print *,'DANS HYDRO_SNOW ZFNS(5)         = ',ZFNS(5)
-!print *,'DANS HYDRO_SNOW PPG(5)          = ',PPG(5)
-
    PSNOWSWE(:) = ZSNOWSWEM(:) - PTSTEP * (ZES(:) - PSR(:))
 !
 !                                           melting of snow:

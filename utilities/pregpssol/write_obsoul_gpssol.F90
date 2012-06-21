@@ -1,5 +1,5 @@
 SUBROUTINE WRITE_OBSOUL_GPSSOL(fic_obsoul_gpssol_out, &
-    nmax,nmaxs,ns,dat0,tim0,statids,date,hhmmss,tslot_cent, &
+    kmodel,nmax,nmaxs,ns,dat0,tim0,statids,date,tslot_cent, &
     lats,lons,alts,dts,obsvalue,bias,obserrs,nobs,mask, &
     flag_blacklist, flag_writerefdata)
   USE parkind1, ONLY:JPRB,JPIM
@@ -7,9 +7,9 @@ SUBROUTINE WRITE_OBSOUL_GPSSOL(fic_obsoul_gpssol_out, &
   
   ! I/O variables
   character(len=100), intent(in)   :: fic_obsoul_gpssol_out
-  integer(KIND=JPIM), intent(in)   :: nmax,nmaxs,ns,dat0,tim0
+  integer(KIND=JPIM), intent(in)   :: kmodel,nmax,nmaxs,ns,dat0,tim0
   character(len=8),  dimension(nmaxs),intent(in) :: statids
-  integer(KIND=JPIM),dimension(nmax), intent(in) :: date,hhmmss
+  integer(KIND=JPIM),dimension(nmax), intent(in) :: date
   integer(KIND=JPIM),dimension(7),    intent(in) :: tslot_cent
   real(KIND=JPRB),   dimension(nmax), intent(in) :: obsvalue
   real(KIND=JPRB),   dimension(nmaxs),intent(in) :: lats,lons,alts,dts, &
@@ -19,7 +19,7 @@ SUBROUTINE WRITE_OBSOUL_GPSSOL(fic_obsoul_gpssol_out, &
   logical,                            intent(in) :: flag_blacklist,flag_writerefdata
 
   ! local variables
-  integer(KIND=JPIM) :: i,j,k,l,iostatus,nrecords,date_0
+  integer(KIND=JPIM) :: i,j,k,l,iostatus,nrecords,date_0,factor_maxpossible
   real(KIND=JPRB)    :: obsv
   character(len=150) :: string100
   character(len=8)   :: statid1
@@ -30,6 +30,14 @@ SUBROUTINE WRITE_OBSOUL_GPSSOL(fic_obsoul_gpssol_out, &
     print *,'write_obsoul_gpssol: output OBSOUL to use jointly with blacklisted data'
   ELSE
     print *,'write_obsoul_gpssol: output regular OBSOUL. For direct use'
+  ENDIF
+
+  IF (kmodel == 2) THEN ! 3-hour AROME
+     factor_maxpossible=1
+  ELSE IF (kmodel == 1) THEN ! 6-hour ALADIN
+     factor_maxpossible=1
+  ELSE ! 6-hour ARPEGE
+     factor_maxpossible=7
   ENDIF
 
   nrecords=0
@@ -48,7 +56,7 @@ SUBROUTINE WRITE_OBSOUL_GPSSOL(fic_obsoul_gpssol_out, &
           obsv=obsv/FLOAT(nobs(i,j))
           obsv=obsv-bias(i)
           l=mask(i,j,1)
-          IF (tslot_cent(j) .eq. 0) THEN
+          IF (tslot_cent(j) == 0) THEN
             date_0=dat0
           ELSE
             date_0=date(l)
@@ -78,7 +86,12 @@ SUBROUTINE WRITE_OBSOUL_GPSSOL(fic_obsoul_gpssol_out, &
       trim(fic_obsoul_gpssol_out),' for writing.'
   ENDIF
   CLOSE(unit=55)
-  print *,'write_obsoul_gpssol: Finished writing output file. Wrote',nrecords,'records.'
+  print '(A,I5,A)','write_obsoul_gpssol: Finished writing output file. Wrote a total of ', &
+    nrecords,' records.'
+  print '(A,I5,A,I3,A)','write_obsoul_gpssol: Maximum nb of obs given &
+    &list_gpssol and model  ', &
+    factor_maxpossible*ns, &
+    ' records. Ratio ',INT(REAL(nrecords)/REAL(factor_maxpossible*ns)*100.),'%'
 
   IF (flag_writerefdata) THEN
     print *,'write_obsoul_gpssol: Opening REFDATA.gpssol for writing'

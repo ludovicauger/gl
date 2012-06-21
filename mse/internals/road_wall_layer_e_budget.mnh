@@ -1,6 +1,7 @@
 !     ######spl
     SUBROUTINE ROAD_WALL_LAYER_E_BUDGET(PT_ROAD, PT_WALL, PQSAT_ROAD,          &
                                       PT_CANYON, PQ_CANYON,                    &
+                                      PT_LOWCAN, PQ_LOWCAN,                    &
                                       PTA, PQA, PPS,                           &
                                       PLW_RAD,  PTSTEP,                        &
                                       PH_TRAFFIC, PLE_TRAFFIC,                 &
@@ -9,7 +10,7 @@
                                       PHC_ROAD,PTC_ROAD,PD_ROAD,               &
                                       PEMIS_WALL, PSVF_WALL,                   &
                                       PHC_WALL,PTC_WALL,PD_WALL,               &
-                                      PTI_BLD, PAC_BLD,                        &
+                                      PTI_BLD, PTI_BLDWFR, PAC_BLD,            &
                                       PDELT_ROAD, PDN_ROAD,                    &
                                       PTSNOW_ROAD, PESNOW_ROAD,                &
                                       PGSNOW_ROAD, PHSNOW_ROAD, PLESNOW_ROAD,  &
@@ -17,7 +18,8 @@
                                       PAC_ROAD, PAC_ROAD_WAT, PAC_TOP,         &
                                       PABS_SW_ROAD, PABS_SW_WALL,              &
                                       PABS_LW_ROAD, PABS_LW_WALL,              &
-                                      PLW_S_TO_R, PLW_S_TO_W                   )
+                                      PLW_S_TO_R, PLW_S_TO_W, PDQS_WALL,       &
+                                      PDQS_ROAD, PQF_WALL, PFLX_BLD_WALL       )                                      
 !   ##########################################################################
 !
 !!****  *ROAD_WALL_LAYER_E_BUDGET*  
@@ -145,13 +147,15 @@ IMPLICIT NONE
 REAL, DIMENSION(:,:), INTENT(INOUT) :: PT_ROAD    ! road layers temperatures
 REAL, DIMENSION(:,:), INTENT(INOUT) :: PT_WALL    ! wall layers temperatures
 REAL, DIMENSION(:), INTENT(INOUT) :: PQSAT_ROAD   ! q_sat(Ts)
-REAL, DIMENSION(:), INTENT(OUT)   :: PT_CANYON    ! air canyon temperature
-REAL, DIMENSION(:), INTENT(OUT)   :: PQ_CANYON    ! and specific humidity
+REAL, DIMENSION(:), INTENT(IN)    :: PT_CANYON    ! air canyon temperature
+REAL, DIMENSION(:), INTENT(IN)    :: PQ_CANYON    ! and specific humidity
+REAL, DIMENSION(:), INTENT(IN)    :: PT_LOWCAN    ! low canyon air temperature
+REAL, DIMENSION(:), INTENT(IN)    :: PQ_LOWCAN    ! and specific humidity
 REAL, DIMENSION(:), INTENT(IN)    :: PTA          ! atmospheric air temperature
 REAL, DIMENSION(:), INTENT(IN)    :: PQA          ! and specific humidity at roof level
 REAL, DIMENSION(:), INTENT(IN)    :: PPS          ! pressure at the surface
 REAL, DIMENSION(:), INTENT(IN)    :: PLW_RAD      ! atmospheric infrared radiation
-REAL,                 INTENT(IN)    :: PTSTEP     ! time step
+REAL,               INTENT(IN)    :: PTSTEP       ! time step
 REAL, DIMENSION(:), INTENT(IN)    :: PH_TRAFFIC   ! anthropogenic sensible
 !                                                 ! heat fluxes due to traffic
 REAL, DIMENSION(:), INTENT(IN)    :: PLE_TRAFFIC  ! anthropogenic latent
@@ -169,6 +173,7 @@ REAL, DIMENSION(:,:), INTENT(IN)  :: PTC_WALL     ! thermal conductivity for wal
 REAL, DIMENSION(:,:), INTENT(IN)  :: PD_WALL      ! depth of wall layers
 REAL, DIMENSION(:), INTENT(IN)    :: PSVF_WALL    ! road sky view factor
 REAL, DIMENSION(:), INTENT(IN)    :: PTI_BLD      ! inside building temperature
+REAL, DIMENSION(:), INTENT(IN)    :: PTI_BLDWFR   ! inside building temperature without heating
 REAL, DIMENSION(:), INTENT(IN)    :: PAC_BLD      ! aerodynamical conductance
                                                   ! inside the building itself
 REAL, DIMENSION(:), INTENT(IN)    :: PDELT_ROAD   ! fraction of water
@@ -200,6 +205,11 @@ REAL, DIMENSION(:), INTENT(OUT)   :: PABS_LW_WALL ! absorbed infrared rad.
 !
 REAL, DIMENSION(:), INTENT(OUT)   :: PLW_S_TO_R   ! LW contribution from
 REAL, DIMENSION(:), INTENT(OUT)   :: PLW_S_TO_W   ! sky to road and wall 
+REAL, DIMENSION(:), INTENT(INOUT) :: PDQS_WALL     !heat storage inside the wall 
+REAL, DIMENSION(:), INTENT(INOUT) :: PDQS_ROAD     !heat storage inside the road
+REAL, DIMENSION(:), INTENT(INOUT) :: PQF_WALL      !flux from bld to wall due
+                                                   !to space heating
+REAL, DIMENSION(:), INTENT(INOUT) :: PFLX_BLD_WALL !flux from bld to wall
 !
 !*      0.2    declarations of local variables
 !
@@ -228,12 +238,6 @@ REAL, DIMENSION(SIZE(PTA)) :: ZRHO_ACF_R  ! rho * conductance
 !                                         !     * snow-free f.
 REAL, DIMENSION(SIZE(PTA)) :: ZRHO_ACF_R_WAT ! rho * conductance for water
 !                                         !     * snow-free f.
-REAL, DIMENSION(SIZE(PTA)) :: ZSAC_T      ! weighted sum 
-!                                         ! of conductances
-!                                         ! for PT_CANYON
-REAL, DIMENSION(SIZE(PTA)) :: ZSAC_Q      ! weighted sum 
-!                                         ! of conductances
-!                                         ! for PQ_CANYON
 REAL, DIMENSION(SIZE(PTA),SIZE(PT_ROAD,2)) :: ZMTC_O_D_ROAD
 ! mean thermal conductivity over distance between 2 layers
 REAL, DIMENSION(SIZE(PTA),SIZE(PT_WALL,2)) :: ZMTC_O_D_WALL
@@ -244,8 +248,15 @@ REAL, DIMENSION(SIZE(PTA),SIZE(PT_WALL,2)) :: ZHC_D_WALL
 ! thermal capacity times layer depth
 REAL, DIMENSION(SIZE(PTA)) :: ZTS_ROAD
 ! road surface temperature
-REAL, DIMENSION(SIZE(PTA)) :: ZTS_WALL
-! wall surface temperature
+REAL, DIMENSION(SIZE(PTA)) :: ZTS_WALL ! wall surface temperature
+REAL, DIMENSION(SIZE(PT_WALL,1)) :: ZEI_WALL  ! internal energy of walls
+REAL, DIMENSION(SIZE(PT_WALL,1)) :: ZPEI_WALL ! internal energy of walls at time t+
+REAL, DIMENSION(SIZE(PT_WALL,1)) :: ZTI_WALL    !temperature of internal wall layer at time t
+REAL, DIMENSION(SIZE(PT_WALL,1)) :: ZFLX_BLD_WALL_EQ !heat flux between inside of
+                                                   !the building and the wall without heating
+REAL, DIMENSION(SIZE(PT_ROAD,1)) :: ZEI_ROAD  ! internal energy of roads
+REAL, DIMENSION(SIZE(PT_ROAD,1)) :: ZPEI_ROAD ! internal energy of roads at the
+                                              ! following time step
 !
 INTEGER :: IROAD_LAYER           ! number of road layers
 INTEGER :: IWALL_LAYER           ! number of wall layers
@@ -299,6 +310,9 @@ ZHC_D_WALL   (:,IWALL_LAYER) = PHC_WALL(:,IWALL_LAYER) &
 !*      2.    Preliminaries
 !             -------------
 !
+!*      storage current temperature of internal wall layer
+ZTI_WALL(:)=PT_WALL(:,IWALL_LAYER)
+!
 !*      2.1    snow-free surface fraction
 !              --------------------------
 !
@@ -308,11 +322,6 @@ ZDF(:)=1.-ZDN
 !*      2.2    flux properties
 !              ---------------
 !
-ZSAC_T (:) =   ZDF(:)          * PAC_ROAD(:) &
-             + PWALL_O_ROAD(:) * PAC_WALL(:) &
-             +                   PAC_TOP (:)
-ZSAC_Q (:) =   ZDF(:) * PDELT_ROAD(:)    * PAC_ROAD_WAT(:) &
-             +                             PAC_TOP(:)
 ZRHO_AC_W (:) = PRHOA(:) * PAC_WALL(:)
 ZRHO_ACF_R(:) = PRHOA(:) * PAC_ROAD(:) * ZDF(:)
 ZRHO_ACF_R_WAT(:) = PRHOA(:) * PAC_ROAD_WAT(:) * ZDF(:)
@@ -329,6 +338,18 @@ ZTS_WALL(:) = PT_WALL(:,1)
 !
 ZDQSAT_ROAD(:) = DQSAT(ZTS_ROAD(:),PPS(:),PQSAT_ROAD(:))
 !
+!*      2.5    internal energy of walls/roads at the current time step
+!              -------------------------------------------------
+ZEI_WALL(:)=PHC_WALL(:,1)*PD_WALL(:,1)*PT_WALL(:,1)
+DO JLAYER=2,IWALL_LAYER
+        ZEI_WALL(:)=ZEI_WALL(:)+(PHC_WALL(:,JLAYER)*PD_WALL(:,JLAYER)* &
+                        PT_WALL(:,JLAYER))
+END DO
+ZEI_ROAD(:)=PHC_ROAD(:,1)*PD_ROAD(:,1)*PT_ROAD(:,1)
+DO JLAYER=2,IROAD_LAYER
+        ZEI_ROAD(:)=ZEI_ROAD(:)+(PHC_ROAD(:,JLAYER)*PD_ROAD(:,JLAYER)* &
+                        PT_ROAD(:,JLAYER))
+END DO
 !
 !-------------------------------------------------------------------------------
 !
@@ -361,7 +382,7 @@ ZC(:,ILAYER) =                                                             &
 !
 ZY(:,ILAYER) =   ZHC_D_WALL(:,IWALL_LAYER) / PTSTEP                        &
                                              * PT_WALL(:,IWALL_LAYER)      &
-                 + ZMTC_O_D_WALL(:,IWALL_LAYER) * PTI_BLD(:)               &
+                 + ZMTC_O_D_WALL(:,IWALL_LAYER) * PTI_BLDWFR(:)            &
      + ZEXPL * ( - ZMTC_O_D_WALL(:,IWALL_LAYER  )                          &
                        * PT_WALL(:,IWALL_LAYER  )                          &
                  - ZMTC_O_D_WALL(:,IWALL_LAYER-1)                          &
@@ -415,13 +436,11 @@ ZA(:,ILAYER) =                                                             &
 ZB(:,ILAYER) =   ZHC_D_WALL(:,1)/PTSTEP                                    &
      + ZIMPL * ( -          4. *ZTS_WALL(:)**3 * ZLW_W_TO_W(:)             &
                  + ZRHO_AC_W(:) * XCPD                                     &
-                           * (1.-PAC_WALL(:)*PWALL_O_ROAD(:)/ZSAC_T (:))   &
                  + ZMTC_O_D_WALL(:,1)                                      &
                )
 
 ZC(:,ILAYER) =                                                             &
        ZIMPL * ( -          4.*ZTS_ROAD(:)**3 * ZLW_R_TO_W(:)              &
-                 - ZRHO_AC_W(:) * XCPD * PAC_ROAD(:)*ZDF(:)/ZSAC_T (:)     &
                )
 
 
@@ -431,22 +450,14 @@ ZY(:,ILAYER) =   ZHC_D_WALL(:,1)/PTSTEP*ZTS_WALL(:)                        &
                  + ZTS_WALL   (:)**4 * ZLW_W_TO_W(:)                       &
                  + ZTS_ROAD   (:)**4 * ZLW_R_TO_W(:)                       &
                  + PTSNOW_ROAD(:)**4 * ZLW_N_TO_W(:)                       &
-                 + ZRHO_AC_W(:) * XCPD * PTA(:)                            &
-                                       * PAC_TOP(:) / ZSAC_T (:)           &
-                 + PAC_WALL(:) / ZSAC_T (:)                                &
-                                * (   PH_TRAFFIC (:) / (1.-PBLD(:))        &
-                                    + PHSNOW_ROAD(:) * ZDN(:)       )      &
+                 + ZRHO_AC_W(:) * XCPD * PT_CANYON(:)                      &
      + ZIMPL * (                                                           &
                  - 4.*ZTS_WALL(:)**4 * ZLW_W_TO_W(:)                       &
                  - 4.*ZTS_ROAD(:)**4 * ZLW_R_TO_W(:)                       &
                )                                                           &
      + ZEXPL * (   ZMTC_O_D_WALL(:,1) * PT_WALL(:,2)                       &
                  - ZMTC_O_D_WALL(:,1) * PT_WALL(:,1)                       &
-                 - ZRHO_AC_W(:) * XCPD * (1.-PAC_WALL(:)*PWALL_O_ROAD(:)   &
-                                                         /ZSAC_T (:)     ) &
-                                * ZTS_WALL(:)                              &
-                 + ZRHO_AC_W(:) * XCPD * PAC_ROAD(:)*ZDF(:)/ZSAC_T(:)      &
-                                * ZTS_ROAD(:)                              &
+                 - ZRHO_AC_W(:) * XCPD *ZTS_WALL(:)                        &
                )
 !
 !-------------------------------------------------------------------------------
@@ -459,16 +470,13 @@ ILAYER=IWALL_LAYER+1
 !
 ZA(:,ILAYER) =                                                           &
        ZIMPL * ( - ZDF(:) * 4.*ZTS_WALL(:)**3 * ZLW_W_TO_R(:)            &
-                 - ZRHO_ACF_R(:) * XCPD * PAC_WALL(:)                    &
-                         * PWALL_O_ROAD(:) / ZSAC_T (:)                  &
                )
 
-ZB(:,ILAYER) =   ZHC_D_ROAD(:,1)/PTSTEP                                         &
-     + ZIMPL * ( - ZDF(:) * 4.*ZTS_ROAD(:)**3 * ZLW_R_TO_R(:)                   &
-                 + ZRHO_ACF_R(:) * XCPD * (1.-ZDF(:)*PAC_ROAD(:)/ZSAC_T(:))     &
-                 + ZRHO_ACF_R_WAT(:) * XLVTT * PDELT_ROAD(:) * ZDQSAT_ROAD(:)   &
-                        * (1.-ZDF(:)*PAC_ROAD_WAT(:)*PDELT_ROAD(:)/ZSAC_Q(:))   &
-                 + ZMTC_O_D_ROAD(:,1)                                           &
+ZB(:,ILAYER) =   ZHC_D_ROAD(:,1)/PTSTEP                                       &
+     + ZIMPL * ( - ZDF(:) * 4.*ZTS_ROAD(:)**3 * ZLW_R_TO_R(:)                 &
+                 + ZRHO_ACF_R(:) * XCPD                                       &
+                 + ZRHO_ACF_R_WAT(:) * XLVTT * PDELT_ROAD(:) * ZDQSAT_ROAD(:) &
+                 + ZMTC_O_D_ROAD(:,1)                                         &
                )
 
 ZC(:,ILAYER) =                                                           &
@@ -481,33 +489,16 @@ ZY(:,ILAYER) =   ZHC_D_ROAD(:,1)/PTSTEP*PT_ROAD(:,1)                     &
                  + ZDF(:) * ZTS_WALL   (:)**4 * ZLW_W_TO_R(:)            &
                  + ZDF(:) * ZTS_ROAD   (:)**4 * ZLW_R_TO_R(:)            &
                  + ZDF(:) * PTSNOW_ROAD(:)**4 * ZLW_N_TO_R(:)            &
-                 + ZRHO_ACF_R(:) * XCPD * PTA(:)                         &
-                                        * PAC_TOP(:) / ZSAC_T (:)        &
-                 + ZDF(:) * PAC_ROAD(:) / ZSAC_T (:)                     &
-                            * (   PH_TRAFFIC (:) / (1.-PBLD(:))          &
-                                + PHSNOW_ROAD(:) * ZDN(:)       )        &
-                 - ZRHO_ACF_R_WAT(:) * XLVTT * PDELT_ROAD(:)             &
-                         * (  PQSAT_ROAD(:)                              &
-                             -(   PQSAT_ROAD     (:) *PDELT_ROAD(:)      &
-                                                  *ZDF(:)*PAC_ROAD_WAT(:)&
-                                + PQA            (:) *     PAC_TOP(:)    &
-                               ) / ZSAC_Q(:)                             &
-                           )                                             &
-                 + ZDF(:) * PAC_ROAD_WAT(:) * PDELT_ROAD(:) / ZSAC_Q (:) &
-                            * (   PLE_TRAFFIC (:) / (1.-PBLD(:))         &
-                                + PLESNOW_ROAD(:) * ZDN(:)       )       &
+                 + ZRHO_ACF_R(:) * XCPD * PT_LOWCAN(:)                   &
+                 + ZRHO_ACF_R_WAT(:) * XLVTT * PDELT_ROAD(:)             &
+                         * (  PQ_LOWCAN(:) - PQSAT_ROAD(:)  )            &
                  + ZDN(:) * PGSNOW_ROAD(:)                               &
      + ZIMPL * ( - ZDF(:) * 4.*ZTS_WALL(:)**4 * ZLW_W_TO_R(:)            &
                  - ZDF(:) * 4.*ZTS_ROAD(:)**4 * ZLW_R_TO_R(:)            &
                  + ZRHO_ACF_R_WAT(:) * XLVTT * PDELT_ROAD(:)             &
-                               * (1.-PDELT_ROAD(:)*PAC_ROAD_WAT(:)*ZDF(:)&
-                                                    /ZSAC_Q (:)        ) &
                                * ZDQSAT_ROAD(:) * ZTS_ROAD(:)            &
                )                                                         &
-     + ZEXPL * (   ZRHO_ACF_R(:) * XCPD * PAC_WALL(:) * PWALL_O_ROAD(:)  &
-                                 * ZTS_WALL(:) / ZSAC_T (:)              &
-                 - ZRHO_ACF_R(:) * XCPD * ZTS_ROAD(:)                    &
-                                 * ( 1. - PAC_ROAD(:)*ZDF(:)/ZSAC_T(:) ) &
+     + ZEXPL * ( - ZRHO_ACF_R(:) * XCPD * ZTS_ROAD(:)                    &
                  - ZMTC_O_D_ROAD(:,1) * PT_ROAD(:,1)                     &
                  + ZMTC_O_D_ROAD(:,1) * PT_ROAD(:,2)                     &
                )
@@ -572,7 +563,6 @@ ZY(:,ILAYER) =   ZHC_D_ROAD(:,IROAD_LAYER) / PTSTEP                   &
 !*     10.     Tri-diagonal system resolution
 !              ------------------------------
 !
-
 CALL TRIDIAG_GROUND(ZA,ZB,ZC,ZY,ZX)
 !
 DO JLAYER=1,IWALL_LAYER
@@ -580,10 +570,43 @@ DO JLAYER=1,IWALL_LAYER
   PT_WALL(:,JLAYER) = ZX(:,ILAYER)
 END DO  
 !
+! computation of flux between bld and wall without heating
+ZFLX_BLD_WALL_EQ(:)=ZMTC_O_D_WALL(:,IWALL_LAYER)*(PTI_BLDWFR(:) &
+                                  -ZIMPL*ZTI_WALL(:) &
+                                  -ZEXPL*PT_WALL(:,IWALL_LAYER) &
+                                         )
+!
 DO JLAYER=1,IROAD_LAYER
   ILAYER=IWALL_LAYER+JLAYER
   PT_ROAD(:,JLAYER) = ZX(:,ILAYER)
 END DO  
+! 
+!*    11. computation of heat fluxes with heating
+!
+ZY(:,1) =   ZHC_D_WALL(:,IWALL_LAYER) / PTSTEP                             &
+                                             * PT_WALL(:,IWALL_LAYER)      &
+                 + ZMTC_O_D_WALL(:,IWALL_LAYER) * PTI_BLD(:)               &
+     + ZEXPL * ( - ZMTC_O_D_WALL(:,IWALL_LAYER  )                          &
+                       * PT_WALL(:,IWALL_LAYER  )                          &
+                 - ZMTC_O_D_WALL(:,IWALL_LAYER-1)                          &
+                       * PT_WALL(:,IWALL_LAYER  )                          &
+                 + ZMTC_O_D_WALL(:,IWALL_LAYER-1)                          &
+                       * PT_WALL(:,IWALL_LAYER-1)                          &
+               )
+!               
+CALL TRIDIAG_GROUND(ZA,ZB,ZC,ZY,ZX)
+!
+DO JLAYER=1,IWALL_LAYER
+  ILAYER=IWALL_LAYER-JLAYER+1
+  PT_WALL(:,JLAYER) = ZX(:,ILAYER)
+END DO 
+!
+PFLX_BLD_WALL(:)=ZMTC_O_D_WALL(:,IWALL_LAYER)*(PTI_BLD(:)       &
+                                  -ZIMPL*ZTI_WALL(:)            &
+                                  -ZEXPL*PT_WALL(:,IWALL_LAYER) &
+                                         )
+!
+PQF_WALL(:)=PFLX_BLD_WALL(:)-ZFLX_BLD_WALL_EQ(:)
 !
 !-------------------------------------------------------------------------------
 !
@@ -602,36 +625,28 @@ PABS_LW_WALL(:) =  PLW_S_TO_W(:)*PLW_RAD    (:)             &
 !
 !-------------------------------------------------------------------------------
 !
-!*     13.    Air canyon temperature at time t+dt
-!             -----------------------------------
+!*      13     heat storage inside walls
+!              -------------------------
 !
-PT_CANYON(:) = (  PT_ROAD    (:,1) * PAC_ROAD(:) * ZDF(:)             &
-                + PT_WALL    (:,1) * PAC_WALL(:) * PWALL_O_ROAD(:)    &
-                + PTA        (:)   * PAC_TOP (:)                      &
-                + PH_TRAFFIC (:)   / (1.-PBLD(:)) / PRHOA(:) / XCPD   &
-                + PHSNOW_ROAD(:)   * ZDN(:)       / PRHOA(:) / XCPD  )&
-               / ZSAC_T(:)
+!       13.1   internal energy of the walls at the next time step
+!              --------------------------------------------------
 !
-!-------------------------------------------------------------------------------
+ZPEI_WALL(:)=PHC_WALL(:,1)*PD_WALL(:,1)*PT_WALL(:,1)
+DO JLAYER=2,IWALL_LAYER
+        ZPEI_WALL(:)=ZPEI_WALL(:)+(PHC_WALL(:,JLAYER)*PD_WALL(:,JLAYER)* &
+                        PT_WALL(:,JLAYER))
+END DO
+ZPEI_ROAD(:)=PHC_ROAD(:,1)*PD_ROAD(:,1)*PT_ROAD(:,1)
+DO JLAYER=2,IROAD_LAYER
+        ZPEI_ROAD(:)=ZPEI_ROAD(:)+(PHC_ROAD(:,JLAYER)*PD_ROAD(:,JLAYER)* &
+                        PT_ROAD(:,JLAYER))
+END DO
 !
-!*     14.     canyon air specific humidities
+!       13.2   heat storage flux inside walls 
 !              ------------------------------
 !
-!*     14.1    New saturated specified humidity near the road surface
-!              ------------------------------------------------------
-!
-!
-PQSAT_ROAD(:) =  QSAT(PT_ROAD(:,1),PPS(:))
-!
-!*     14.2    Canyon air specific humidity
-!              ----------------------------
-!
-PQ_CANYON(:) = (  PQSAT_ROAD     (:) * PAC_ROAD_WAT(:) * ZDF(:)      &
-                                                  * PDELT_ROAD(:)    &
-                + PQA            (:) * PAC_TOP(:)                    &
-                + PLE_TRAFFIC (:) / (1.-PBLD(:)) / PRHOA(:) / XLVTT  &
-                + PLESNOW_ROAD(:) * ZDN(:)       / PRHOA(:) / XLVTT )&
-               / ZSAC_Q(:)
+PDQS_WALL(:)=(ZPEI_WALL(:)-ZEI_WALL(:))/PTSTEP
+PDQS_ROAD(:)=(ZPEI_ROAD(:)-ZEI_ROAD(:))/PTSTEP
 !
 !-------------------------------------------------------------------------------
 !

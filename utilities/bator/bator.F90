@@ -264,7 +264,7 @@ do jpool=1,INBPOOL
   endif
   ilzw=3   ! dimensionnement du tableau de travail 
   if (ITNBDATA(jpool,NSCATT,1) > 0) ilzw=max(ilzw,13)
-  if (ITNBDATA(jpool,NRADAR,1) > 0) ilzw=max(ilzw,8)
+  if (ITNBDATA(jpool,NRADAR,1) > 0) ilzw=max(ilzw,9) ! Claudia from 8 to 9 to save azimuth  03/12/07
   allocate ( ZDATAWAG(INBWAG,ilzw) )
   if(mctx_debug_proc > 0) write(NULOUT,*) 'zdatawag ',shape(ZDATAWAG)
   ZDATAWAG(:,:) = RABSO

@@ -9,6 +9,7 @@ PROGRAM controdb
 !  Auteur : Puech D.    CNRM/GMAP/AAD
 !---------------------------------------------------------------------
 ! 01/08/2001 : V01 : re-ecriture pour odb (version assim obsob)
+! 26/02/2008 :       ajout interfaces
 !=====================================================================
 
 
@@ -20,6 +21,12 @@ USE PARKIND1, ONLY : JPIM, JPRB
 USE YOMHOOK, ONLY : DR_HOOK, LHOOK
 USE YOMDB
 implicit none
+INTERFACE
+#include "opendb.h"
+#include "getatdb.h"
+#include "putatdb.h"
+#include "closedb.h"
+END INTERFACE
 
 ! definitions odb
   character(len=4) :: nombase = 'ECMA'

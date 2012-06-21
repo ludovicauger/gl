@@ -3,7 +3,7 @@
                            PBCOEF,PWSAT,PCONDSAT,PMPOTSAT,PWFC,                & 
                            PDZG,PPG,PLETR,PLEG,PLEGI,PF2WGHT,                  &
                            PWG,PWGI,PTG,PPS,PF2,                               &
-                           PWDRAIN,PDRAIN,PRUNOFF                              )
+                           PWDRAIN,PDRAIN,PRUNOFF,HKSAT, PWWILT                )
 !     ##########################################################################
 !
 !
@@ -109,6 +109,13 @@ REAL, DIMENSION(:), INTENT(OUT)     :: PDRAIN, PRUNOFF
 !                                      PDRAIN   = drainage (flux out of model base) (kg m-2 s-1)
 !                                      PRUNOFF  = runoff (due to saturation (lateral) (kg m-2 s-1)
 !
+CHARACTER(LEN=*),     INTENT(IN)    :: HKSAT    ! soil hydraulic profil option
+!                                               ! 'DEF'  = ISBA homogenous soil
+!                                               ! 'SGH'  = ksat exponential decay
+!
+REAL, DIMENSION(:,:), INTENT(IN)    :: PWWILT
+!                                      PWWILT = wilting point volumetric water
+!                                               content (m3 m-3)
 !
 !*      0.2    declarations of local variables
 !
@@ -179,6 +186,7 @@ REAL, DIMENSION(SIZE(PDZG,1),SIZE(PDZG,2)) :: ZAMTRX, ZBMTRX, ZCMTRX, ZFRC, ZSOL
 !                                      ZWORK2    = working variable for thickness-weighted averages
 !                                      ZSGDRAIN  = sub-grid drainge (m s-1): calibration parameter
 !
+REAL, DIMENSION(SIZE(PDZG,1),SIZE(PDZG,2))  :: ZWLIM, ZWWILT
 !
 REAL, PARAMETER                     :: ZWGHT = 0.5  ! time scheme weight for calculating flux.
 !                                                     varies from 0 (explicit time scheme)
@@ -235,6 +243,13 @@ PRUNOFF(:)      = ZEXCESS(:)*PDZG(:,INLVLD)*XRHOLW/PTSTEP
 !
 ZWSAT(:,:) = MAX(XWGMIN, PWSAT(:,:)-PWGI(:,:))
 ZWFC(:,:)  = PWFC(:,:)*ZWSAT(:,:)/PWSAT(:,:)
+ZWWILT(:,:)= PWWILT(:,:)*ZWSAT(:,:)/PWSAT(:,:)
+!
+IF(HKSAT=='SGH')THEN
+  ZWLIM(:,:)=ZWWILT(:,:)
+ELSE
+  ZWLIM(:,:)=XWGMIN
+ENDIF
 !
 ! Factor from (Johnsson and Lundin 1991), except here it is normalized so that it
 ! goes to zero in the limit as all available pore space is filled up with ice.
@@ -259,7 +274,7 @@ ENDDO
 !
 WHERE(ZSGDRAIN(:,:) > 0.0)
    ZSGDRAIN(:,:)  = PCONDSAT(:,:)*(((ZWFC(:,:)+ZSGDRAIN(:,:))/ZWSAT(:,:))**(2.*PBCOEF(:,:)+3.0)) ! (m s-1)
-   ZSGDRAIN(:,:)  = ZSGDRAIN(:,:) * MAX(0.0, MIN(ZWFC(:,:),PWG(:,:))-XWGMIN)/(ZWFC(:,:)-XWGMIN)
+   ZSGDRAIN(:,:)  = ZSGDRAIN(:,:) * MAX(0.0, MIN(ZWFC(:,:),PWG(:,:))-ZWLIM)/(ZWFC(:,:)-ZWLIM)
 END WHERE
 !
 !

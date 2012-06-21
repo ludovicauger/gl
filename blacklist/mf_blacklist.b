@@ -9,6 +9,8 @@
 !	 09/07/2006  A. Trojakova : bf for msg_hr,amsua(chanel 13) and synop rh2m check
 !        07/03/2007  P. Poli : added blacklisting capability for GPSRO
 !        17/07/2007  P. Poli : blacklisting GPSRO data below 6km in NH
+!        18/12/2007  P. Poli : remove blacklisting of GPSRO below 6km in NH
+!                              use data up to 25 km altitude
 !
 !
 
@@ -29,6 +31,7 @@ const satem = 7;
 const paob = 8;
 const scatt = 9;
 const limb = 10;
+const radar = 13;
 const iasi = 16;
 
 ! CODTYP :
@@ -143,7 +146,8 @@ const ambigv = 124;
 const ambigu = 125;
 const apdss = 128;
 const ro_bangl = 162;
-const rrefl = 192;
+const refl = 192;
+const rad_wind = 195;
 const o3 = 206;
 
 ! LSMASK :
@@ -256,6 +260,7 @@ external obs_error is SPECIAL;     ! 8) = 'OBS_ERROR'    ! observation error
 external fg_error is SPECIAL;      ! 9) = 'FG_ERROR'     ! first guess error
 external winchan_dep is SPECIAL;   !10) = 'WINCHAN_DEP'  ! window chan dep 
 external obs_t is SPECIAL;         !11) = 'OBS_T'        ! Obs temperature at same level, for R/S only.
+external elevation is SPECIAL;     !12) = 'ELEVATION'    ! antenna elevation for radar
 
 !===========================================================================
 !
@@ -267,6 +272,10 @@ external obs_t is SPECIAL;         !11) = 'OBS_T'        ! Obs temperature at sa
 !----------------------- SYNOP CONSTANT DATA SELECTION ----------------------
 
 if (OBSTYP = synop) then
+
+    if VARIAB in (t2m,rh2m) then
+        if (soe < 10.0 ) then fail(CONSTANT); endif;
+    endif;
 
     if VARIAB in (u10m, v10m) then
         if (SPECIFIC > 0.0 ) then
@@ -422,7 +431,7 @@ if (OBSTYP = satem) then
 
     if (SENSOR = ssmi_sensor) then
 
-        if (STATID in ("     247","     248")) then fail(CONSTANT); endif;
+        if (STATID in ("     248")) then fail(CONSTANT); endif;
 
         if (RLSMASK >= 0.1) then fail(CONSTANT); endif;   ! terre
        
@@ -432,18 +441,20 @@ if (OBSTYP = satem) then
 !      AIRS  selection ----------------------------------------------------
 
     if (SENSOR = airs) then
-
         if (RLSMASK > 0.1) then
-          if (PRESS > 201) then fail(CONSTANT); endif;
+          fail(CONSTANT);
         else
-          if (MODTS < 271.45) or (SPECIFIC < -0.6) or (SPECIFIC > 3.5) then ! test nuageux de base
+          if (MODTS < 271.45)  then ! test glace de mer de base
+! test nuageux de base
                  fail(CONSTANT); endif;
         endif;
 
        if (FOV > 80) then fail(CONSTANT); endif;
        if (FOV < 10) then fail(CONSTANT); endif;
 
-       if (PRESS notin (7,15,20,21,22,27,28,40,52,69,92,93,98,99,104,105,110,111,116,117)) then fail(CONSTANT); endif;
+       if (PRESS notin (7,15,20,21,22,27,28,40,52,69,92,93,98,99,104,105,110,111,116,117,138,139,144,145,150,151,156,157,162,168,169,172,173,174,179,180,185,186,190,192,193,198,201,204,207,210,213,215,216,218,224,239,250,251))
+        then fail(EXPERIMENTAL); 
+       endif;
 
     endif;       ! SENSOR = AIRS 
 
@@ -451,8 +462,9 @@ if (OBSTYP = satem) then
 
     if (SENSOR = hirs) then
 
-        if (STATID in ("     208")) and (INSTRM = 211) then fail(CONSTANT); endif;
-        if  STATID in ("     207","     004")           then fail(CONSTANT); endif;
+        if (STATID in ("     004","     207","     208")) and (INSTRM = 211) then
+           fail(CONSTANT);
+        endif;
 
         if PRESS in (1,2,3,8,9,10,13) or (PRESS >=16) then fail(CONSTANT); endif;
 
@@ -525,6 +537,7 @@ if (OBSTYP = satem) then
         if PRESS in (11,12) and (FG_DEPARTURE < -3.) then fail(CONSTANT); endif;
         if (abs(WINCHAN_DEP) > 10.) and (PRESS = 12) then fail(CONSTANT); endif;
 
+        if  STATID in ("     207") then fail(EXPERIMENTAL); endif;
 
     endif;       ! SENSOR = HIRS
 
@@ -535,7 +548,6 @@ if (OBSTYP = satem) then
         if (STATID = "     206") and (PRESS in (6,11))    then fail(CONSTANT); endif;
         if (STATID = "     207") and (PRESS in (5,6,7,8)) then fail(CONSTANT); endif;
         if (STATID = "     222") and (PRESS in (7))       then fail(CONSTANT); endif;
-        if (STATID = "     004") and (PRESS in (13))      then fail(CONSTANT); endif;
 
         if FOV in (1,2,3,28,29,30) then fail(CONSTANT); endif;
 
@@ -567,14 +579,29 @@ if (OBSTYP = satem) then
 
     if (SENSOR = msg_hr) then
 
+        if PRESS in (1,5,8) then fail(CONSTANT); endif;
+
         if (RLSMASK >= 0.1) then  ! terre
-           if PRESS in (1,4,5,6,7,8) then fail(CONSTANT); endif;
+           if PRESS in (4,6,7) then fail(CONSTANT); endif;
         else ! sea
-           if PRESS in (1,5,8) then fail(CONSTANT); endif;
-           if (MODTS < 271.45) and PRESS in (1,4,5,6,7,8) then fail(CONSTANT); endif;
+           if (MODTS < 271.45) and PRESS in (4,6,7) then fail(CONSTANT); endif;
         endif; 
 
     endif;  ! SENSOR = MSG_hr
+
+    if (SENSOR = msg) then
+
+        if PRESS in (1,5,8) then fail(CONSTANT); endif;
+
+        if (RLSMASK >= 0.1) then  ! terre
+           if PRESS in (4,6,7) then fail(CONSTANT); endif;
+        else ! sea
+           if (MODTS < 271.45) and PRESS in (4,6,7) then fail(CONSTANT); endif;
+        endif;
+
+        if PRESS in (4,6,7) then fail(EXPERIMENTAL); endif;
+
+   endif;
 
 endif;
 
@@ -669,11 +696,7 @@ if (OBSTYP = limb) and (CODTYP = pgpsro) then
       endif;
    endif;
 
-   if (LAT > 0.) and (PRESS_RL < 6000.) then
-       fail(CONSTANT);
-   endif;
-
-   if (PRESS_RL <= 1000.) or (PRESS_RL >= 18000.) then
+   if (PRESS_RL <= 1000.) or (PRESS_RL >= 25000.) then
        fail(CONSTANT);
    endif;
 
@@ -684,9 +707,45 @@ endif;  ! GPSRO
     if (SENSOR = iasi) then
 
        if (PRESS >= 0) then
+          if (RLSMASK >= 0.1) then ! land
              fail(CONSTANT);
+          else ! sea
+             if (MODTS < 271.45) then fail(CONSTANT); endif;  ! seaice
+             if PRESS notin (185, 187, 193, 199, 205, 207, 210, 212, 214, 217, 219, 222, 224, 226, 230, 232, 236, 239, 242, 243, 246, 249, 252, 254, 260, 262, 265, 267, 269, 275, 280, 282, 294, 296, 299, 306, 323, 329, 335, 347, 354, 360, 366, 372, 373, 379, 381, 386, 389, 414, 426) then ! not assimilated
+                fail(EXPERIMENTAL);
+             endif;
+          endif;
        endif;
 
     endif;       ! SENSOR = IASI
+ 
+!-------------------- RADAR DATA SELECTION ------------------------
+
+if (OBSTYP = radar)  then
+ 
+ ! remove reflectivity
+
+    if ( VARIAB = refl ) then  fail(CONSTANT); endif;
+
+ ! remove humitity from radar
+
+   if ( VARIAB = rh ) then  fail(CONSTANT); endif;
+
+ ! remove bad stations for doppler wind
+
+   ! Arcis
+   if ( statid = '   07168' ) and ( VARIAB = rad_wind ) then; fail(CONSTANT); endif;
+
+!  if ( NANDAT = 20071207 and NANTIM = 210000  )  then
+!   if ( VARIAB = rad_wind ) then
+!     if ( statid = '   07005') then  fail(CONSTANT); endif;
+!     if ( statid = '   07027') and ( elevation < 0.5 ) then
+!         ! print statid, elevation;
+!             fail(CONSTANT);
+!          endif;
+!   endif;
+!  endif;
+
+endif;  ! RADAR
 
 !===========================================================================

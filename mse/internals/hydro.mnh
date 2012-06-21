@@ -14,7 +14,9 @@
                        PWWILT, PF2WGHT, PF2, PD_G, PPS,                   &
                        PWG, PWGI, PTG,                                    &
                        PDRAIN, PRUNOFF,                                   &
-                       PIRRIG, PWATSUP, PTHRESHOLD, LIRRIDAY, LIRRIGATE   )
+                       PIRRIG, PWATSUP, PTHRESHOLD, LIRRIDAY, LIRRIGATE,  &
+                       HKSAT, HRAIN, HHORT, PMUF, PFSAT, PKSAT_ICE,       &
+                       PD_ICE, PHORT                                      )                       
 !     #####################################################################
 !
 !!****  *HYDRO*  
@@ -78,6 +80,7 @@ USE MODI_HYDRO_SNOW
 USE MODI_HYDRO_DT92
 USE MODI_HYDRO_SOIL
 USE MODI_HYDRO_SOILDIF                                          
+USE MODI_HYDRO_SGH
 !
 IMPLICIT NONE
 !
@@ -95,6 +98,7 @@ CHARACTER(LEN=*),     INTENT(IN)  :: HSNOW_ISBA ! 'DEF' = Default F-R snow schem
 CHARACTER(LEN=*),     INTENT(IN)   :: HRUNOFF ! surface runoff formulation
 !                                             ! 'WSAT'
 !                                             ! 'DT92'
+!                                             ! 'SGH ' Topmodel
 !
 REAL, INTENT(IN)                    :: PTSTEP
 !                                      timestep of the integration
@@ -110,7 +114,8 @@ REAL, DIMENSION(:), INTENT(IN)    :: PRR, PSR, PLEV, PLETR, PLEG, PLES
 REAL, DIMENSION(:), INTENT(IN)    :: PRUNOFFB ! slope of the runoff curve
 REAL, DIMENSION(:), INTENT(IN)    :: PWDRAIN  ! minimum Wg for drainage (m3/m3)
 !
-REAL, DIMENSION(:), INTENT(IN)    :: PC1, PC2, PC3, PWGEQ, PCT
+REAL, DIMENSION(:), INTENT(IN)    :: PC1, PC2, PWGEQ, PCT
+REAL, DIMENSION(:,:), INTENT(IN)  :: PC3
 !                                      soil coefficients
 !                                      C1, C2 = coefficients for the moisture calculations
 !                                      C3 = coefficient for WG2 calculation
@@ -185,6 +190,28 @@ REAL   ,DIMENSION(:),INTENT(IN)    :: PTHRESHOLD
 LOGICAL,DIMENSION(:),INTENT(INOUT) :: LIRRIDAY
 LOGICAL,DIMENSION(:),INTENT(IN)    :: LIRRIGATE
 !
+CHARACTER(LEN=*),     INTENT(IN)   :: HKSAT   ! soil hydraulic profil option
+!                                             ! 'DEF'  = ISBA homogenous soil
+!                                             ! 'SGH'  = ksat exponential decay
+!
+CHARACTER(LEN=*), INTENT(IN)       :: HRAIN   ! Rainfall spatial distribution
+                                              ! 'DEF' = No rainfall spatial distribution
+                                              ! 'SGH' = Rainfall exponential spatial distribution
+                                              ! 
+!
+CHARACTER(LEN=*), INTENT(IN)       :: HHORT   ! Horton runoff
+                                              ! 'DEF' = no Horton runoff
+                                              ! 'SGH' = Horton runoff
+!                                        
+REAL, DIMENSION(:),  INTENT(IN)   :: PD_ICE   !depth of the soil column for the calculation
+!                                              of the frozen soil fraction (m)
+REAL, DIMENSION(:),  INTENT(IN)   :: PKSAT_ICE!hydraulic conductivity at saturation (m/s)
+!                                            
+REAL, DIMENSION(:),  INTENT(IN)   :: PMUF     !fraction of the grid cell reached by the rainfall
+REAL, DIMENSION(:),  INTENT(IN)   :: PFSAT    !Topmodel saturated fraction
+!
+REAL, DIMENSION(:),  INTENT(OUT)  :: PHORT    !Horton runoff (kg/m2/s)
+!
 !
 !*      0.2    declarations of local variables
 !
@@ -198,11 +225,13 @@ REAL, DIMENSION(SIZE(PVEG,1)) :: ZWGI1M, ZWGI2M
 !                                      ZWGI1M = surface-soil volumetric ice content
 !                                      ZWGI2M = deep-soil volumetric ice content
 !
-REAL, DIMENSION(SIZE(PVEG)) :: ZPG
+REAL, DIMENSION(SIZE(PVEG)) :: ZPG, ZPG_MELT
 !                                      ZPG = total water reaching the ground
+!                                      ZPG_MELT = snowmelt reaching the ground
 ! 
-REAL, DIMENSION(SIZE(PVEG)) :: ZRUISDT
+REAL, DIMENSION(SIZE(PVEG)) :: ZRUISDT, ZDUNNE
 !                                      ZRUISDT = Dumenil and Todini Runoff
+!                                      ZDUNNE  = Dunne runoff
 !
 REAL, DIMENSION(SIZE(PVEG)) :: ZLEV, ZLEG, ZLEGI, ZLETR, ZPSNV
 !                              ZLEV, ZLEG, ZLEGI, ZLETR = Evapotranspiration amounts
@@ -230,14 +259,19 @@ REAL,DIMENSION(SIZE(PRR))     :: ZRR
 !               ---------------
 !
 ZPG(:)           = 0.0
+ZPG_MELT(:)      = 0.0
+ZDUNNE(:)        = 0.0
 ZRUISDT(:)       = 0.0
 ZWG2_AVG(:)      = 0.0
 ZWGI2_AVG(:)     = 0.0
 ZSOILZ(:)        = 0.0
 ZSOILWGHT(:,:)   = 0.0
 !
+ZDZG(:,:)        = 0.0
+!
 PDRAIN(:)        = 0.
 PRUNOFF(:)       = 0.
+PHORT(:)         = 0.
 !
 ZWGI1M(:)        = PWGI(:,1)
 ZWGI2M(:)        = PWGI(:,2)
@@ -310,7 +344,7 @@ ENDIF
 !*       1.     EVOLUTION OF THE EQUIVALENT WATER CONTENT Wr
 !               --------------------------------------------
 !
-CALL HYDRO_VEG(PTSTEP,                                           &
+CALL HYDRO_VEG(HRAIN, PTSTEP, PMUF,                              &
                ZRR, ZLEV, ZLETR, PVEG, ZPSNV,                    &
                PWR, PWRMAX, ZPG                                  )
 !
@@ -327,12 +361,24 @@ CALL HYDRO_VEG(PTSTEP,                                           &
 !
 CALL HYDRO_SNOW(HISBA, HSNOW_ISBA, PTSTEP,            &
                 PSR, PLES, PMELT, PCT, PTG(:,1),      &
-                PSNOWSWE, PSNOWALB, PSNOWRHO, ZPG,    &
-                PSNOW_THRUFAL                         )
+                PSNOWSWE, PSNOWALB, PSNOWRHO,         &
+                ZPG_MELT, PSNOW_THRUFAL               )                
+!-------------------------------------------------------------------------------
+!
+!*       5.     SGH SCHEME
+!               ----------
+!
+CALL HYDRO_SGH(HISBA,HRUNOFF,HRAIN,HHORT,       &
+               PD_G,ZDZG, PWSAT(:,1),PWFC(:,1), &
+               PWG, PWGI, ZPG, ZPG_MELT, PMUF,  &
+               PCONDSAT(:,1),PBCOEF(:,1),       &
+               PMPOTSAT(:,1),PKSAT_ICE, PD_ICE, &
+               PFSAT, PHORT, ZDUNNE             )
+!                
 !
 !-------------------------------------------------------------------------------
 !
-!*       5.     Dumenil et Todini (1992)  RUNOFF SCHEME
+!*       6.     Dumenil et Todini (1992)  RUNOFF SCHEME
 !               ---------------------------------------
 !
 IF (HRUNOFF=='DT92')THEN
@@ -377,17 +423,19 @@ IF (HRUNOFF=='DT92')THEN
                   ZWG2_AVG, ZWGI2_AVG,                    &
                   ZPG, ZRUISDT                            )
 !
+   ZDUNNE(:) = ZRUISDT(:)*PRUNOFFD(:)*XRHOLW/PTSTEP
+!
 ENDIF
 !
 !-------------------------------------------------------------------------------
 !
-!*       6.     EVOLUTION OF THE SOIL WATER CONTENT
+!*       7.     EVOLUTION OF THE SOIL WATER CONTENT
 !               -----------------------------------
 !
-!*       7.     EFFECT OF MELTING/FREEZING ON SOIL ICE AND LIQUID WATER CONTENTS
+!*       8.     EFFECT OF MELTING/FREEZING ON SOIL ICE AND LIQUID WATER CONTENTS
 !               ----------------------------------------------------------------
 !
-!*       8.     DRAINAGE FROM THE DEEP SOIL
+!*       9.     DRAINAGE FROM THE DEEP SOIL
 !               ---------------------------
 !
 IF (HISBA=='DIF') THEN                
@@ -396,7 +444,8 @@ IF (HISBA=='DIF') THEN
                 PBCOEF, PWSAT, PCONDSAT, PMPOTSAT, PWFC,            & 
                 ZDZG, ZPG, ZLETR, ZLEG, ZLEGI, PF2WGHT,             & 
                 PWG, PWGI, PTG, PPS, PF2,                           & 
-                PWDRAIN, PDRAIN, PRUNOFF                            ) 
+                PWDRAIN, PDRAIN, PRUNOFF,                           &
+                HKSAT,PWWILT                                        )
 !
 ELSE
 !
@@ -410,13 +459,13 @@ ELSE
                  PTG(:,1),                                          &
                  PWG(:,1), PWG(:,2), ZWG,                           &
                  PWGI(:,1), PWGI(:,2),                              &
-                 PDRAIN                                             )
+                 PDRAIN, HKSAT,ZWWILT_AVG                           )
 !
 ENDIF
 !
 !-------------------------------------------------------------------------------
 !
-!*       9.     RUN-OFF 
+!*      10.     RUN-OFF 
 !               -------
 !                                     when the soil water exceeds saturation, 
 !                                     there is fast-time-response runoff
@@ -437,17 +486,17 @@ IF (HISBA=='2-L' .OR. HISBA=='3-L') THEN
 !
    IF (HISBA=='3-L') THEN
 
-!    runoff of third layer added to runoff of second layer
-     PRUNOFF(:) = PRUNOFF(:) + MAX( 0., ZWG(:)-ZWSAT_AVG(:) )*   &
+!    runoff of third layer added to drainage
+     PDRAIN(:) = PDRAIN(:) + MAX( 0., ZWG(:)-ZWSAT_AVG(:) )*   &
                  (PD_G(:,3)-PD_G(:,2)) * XRHOLW / PTSTEP
-     PWG(:,3) = MIN( ZWG(:), ZWSAT_AVG(:)           )
-     PWG(:,3) = MAX( PWG(:,3), XWGMIN               )
+     PWG(:,3) = MIN( ZWG(:)  , ZWSAT_AVG(:)           )
+     PWG(:,3) = MAX( PWG(:,3), XWGMIN                 )
    END IF
 ENDIF
 !
 ! Add sub-grid surface runoff to saturation excess:
 !
-PRUNOFF(:) = PRUNOFF(:) + ZRUISDT(:)*PRUNOFFD(:)*XRHOLW/PTSTEP
+PRUNOFF(:) = PRUNOFF(:) + ZDUNNE(:) + PHORT(:)
 !
 !
 !-------------------------------------------------------------------------------

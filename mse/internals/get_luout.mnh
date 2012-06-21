@@ -49,12 +49,10 @@ INTEGER,           INTENT(OUT) :: KLUOUT   ! Logical unit of output listing
 !
 IF (HPROGRAM=='MESONH') THEN
   CALL MNHGET_LUOUT(HPROGRAM,KLUOUT)
-ELSE IF (HPROGRAM=='OFFLIN' .OR. HPROGRAM=='ASCII ') THEN
+ELSE IF (HPROGRAM=='OFFLIN' .OR. HPROGRAM=='ASCII ' .OR. HPROGRAM=='FA    ') THEN
   KLUOUT = 10
 ELSE IF (HPROGRAM=='AROME ') THEN
   CALL AROGET_LUOUT(HPROGRAM,KLUOUT)
-ELSE 
-  CALL ABOR1('Could not identify kluout')
 END IF
 !
 !-------------------------------------------------------------------------------

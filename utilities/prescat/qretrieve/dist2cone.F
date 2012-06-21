@@ -10,11 +10,6 @@
 !
 !          H. Hersbach    *ECMWF*       06/02/01
 !
-!     Modifications.
-!
-!          C. Payan      *Meteo France*   June 2004
-!             modification pour DIAPASON
-!
 !     -----------------------------------------------------------------
 
       IMPLICIT NONE
@@ -47,7 +42,7 @@ c     Threshold values
       save :: first
       data first /.true./
 
-      double precision, dimension(6,3) :: coef
+      real, dimension(6,3) :: coef
       real, dimension(6) :: cin
       real, dimension(nwvc,0:nspdmax) :: exp_mle
       save :: exp_mle

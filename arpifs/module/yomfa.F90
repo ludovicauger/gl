@@ -46,6 +46,7 @@ TYPE(FAD) :: YFAI    ! Ice
 TYPE(FAD) :: YFAS    ! Snow
 TYPE(FAD) :: YFAR    ! Rain
 TYPE(FAD) :: YFAG    ! Graupels
+TYPE(FAD) :: YFAH    ! Hail
 TYPE(FAD) :: YFATKE  ! Turbulent Kinetic Energy
 TYPE(FAD) :: YFAO3   ! Ozone mixing ratio
 TYPE(FAD) :: YFACLF  ! Cloud fraction

@@ -40,7 +40,8 @@ USE MODD_CH_WATFLUX_n, ONLY : CSV, CCH_DRY_DEP, XDEP, NBEQ, NSV_CHSBEG, NSV_CHSE
                               NSV_DSTBEG, NSV_DSTEND, NAEREQ, NDSTEQ, NSLTEQ, &
                               NSV_AERBEG, NSV_AEREND, NSV_SLTBEG, NSV_SLTEND
 !
-
+USE MODE_DST_SURF
+USE MODD_DST_SURF, ONLY : JORDER, XEMISSIG_INI, XEMISRADIUS_INI, NDSTMDE
 !
 USE MODI_WATER_FLUX
 USE MODI_ADD_FORECAST_TO_DATE_SURF
@@ -127,6 +128,7 @@ INTEGER                     :: JSWB   ! loop counter on shortwave spectral bands
 REAL, DIMENSION(SIZE(PTA))  :: ZEXNA  ! Exner function at forcing level
 REAL, DIMENSION(SIZE(PTA))  :: ZEXNS  ! Exner function at surface level
 REAL, DIMENSION(SIZE(PTA))  :: ZWIND  ! Wind
+REAL, DIMENSION(SIZE(PTA))  :: ZQA    ! specific humidity (kg/kg)
 !
 REAL, DIMENSION(SIZE(PTA))  :: ZCD    ! Drag coefficient
 REAL, DIMENSION(SIZE(PTA))  :: ZCDN   ! Neutral Drag coefficient
@@ -137,7 +139,9 @@ REAL, DIMENSION(SIZE(PTA))  :: ZRESA_WATER
 REAL, DIMENSION(SIZE(PTA))  :: ZUSTAR ! friction velocity (m/s)
 REAL, DIMENSION(SIZE(PTA))  :: ZZ0H   ! heat roughness length
 REAL, DIMENSION(SIZE(PTA))  :: ZQSAT  ! humidity at saturation
-
+REAL, DIMENSION(NDSTMDE)    :: ZEMISRADIUS   ! Dust emission radius (um)
+REAL, DIMENSION(NDSTMDE)    :: ZEMISSIG      ! Dust emission standard deviation
+INTEGER                     :: JMODE_IDX, JMODE ! loop index
 INTEGER                     :: ILUOUT ! output logical unit
 !-------------------------------------------------------------------------------------
 ! Preliminaries:
@@ -158,6 +162,8 @@ PSFTS(:,:) = 0.
 !
 ZHU = 1.
 !
+ZQA(:) = PQA(:) / PRHOA(:)
+!
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 ! Time evolution
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -171,7 +177,7 @@ CALL ADD_FORECAST_TO_DATE_SURF(TTIME%TDATE%YEAR,TTIME%TDATE%MONTH,TTIME%TDATE%DA
 !
 !
 CALL WATER_FLUX(XZ0,                                            &
-                PTA, ZEXNA, PRHOA, XTS, ZEXNS, PQA,             &
+                PTA, ZEXNA, PRHOA, XTS, ZEXNS, ZQA,             &
                 ZWIND, PZREF, PUREF,                            &
                 PPS, ZQSAT,                                     &
                 PSFTH, PSFTQ, ZUSTAR,                           &
@@ -232,16 +238,31 @@ IF (NBEQ>0) THEN
   ENDIF
 ENDIF
 IF (CCH_DRY_DEP == "WES89") THEN
-IF (NDSTEQ>0) THEN
-        CALL DST_DEP(PSV(:,NSV_DSTBEG:NSV_DSTEND),&
-                         PSFTS(:,NSV_DSTBEG:NSV_DSTEND),&
-                         ZUSTAR,ZRESA_WATER,PTA,PRHOA)   
-ENDIF
-IF (NSLTEQ>0) THEN
-        CALL SLT_DEP(PSV(:,NSV_SLTBEG:NSV_SLTEND),&
-                         PSFTS(:,NSV_SLTBEG:NSV_SLTEND),&
-                         ZUSTAR,ZRESA_WATER,PTA,PRHOA)   
-ENDIF
+  IF (NDSTEQ>0) THEN
+     CALL DST_DEP(PSV(:,NSV_DSTBEG:NSV_DSTEND),&
+                  PSFTS(:,NSV_DSTBEG:NSV_DSTEND),&
+                  ZUSTAR,ZRESA_WATER,PTA,PRHOA)   
+ !Transfer these fluxes to fluxes understandable by all moments
+     DO JMODE=1,NDSTMDE
+        JMODE_IDX=JORDER(JMODE)
+        ZEMISSIG(JMODE)=XEMISSIG_INI(JMODE_IDX)
+        ZEMISRADIUS(JMODE) =         &
+        XEMISRADIUS_INI(JMODE_IDX)   &
+        * EXP(-3.d0 * (LOG(XEMISSIG_INI(JMODE_IDX)))**2)
+     END DO
+
+     CALL MASSFLUX2MOMENTFLUX(          &
+          PSFTS(:,NSV_DSTBEG:NSV_DSTEND)& !I/O ![kg/m2/sec] In: flux of only mass, out: flux of moments
+          ,PRHOA                        & !I [kg/m3] air density
+          ,ZEMISRADIUS                  & !I [um] emitted radius for the modes (max 3)
+          ,ZEMISSIG                     & !I [-] emitted sigma for the different modes (max 3)
+          )          
+  ENDIF
+  IF (NSLTEQ>0) THEN
+     CALL SLT_DEP(PSV(:,NSV_SLTBEG:NSV_SLTEND),&
+                      PSFTS(:,NSV_SLTBEG:NSV_SLTEND),&
+                      ZUSTAR,ZRESA_WATER,PTA,PRHOA)   
+  ENDIF
 ELSE
   IF (NDSTEQ>0) PSFTS(:,NSV_DSTBEG:NSV_DSTEND) =0.
   IF (NSLTEQ>0) PSFTS(:,NSV_SLTBEG:NSV_SLTEND) =0.
@@ -251,7 +272,7 @@ ENDIF
 ! Inline diagnostics
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
-CALL DIAG_INLINE_WATFLUX_n(PTA, XTS, PQA, PPA, PPS, PRHOA, PU, PV, PZREF, PUREF,  &
+CALL DIAG_INLINE_WATFLUX_n(PTA, XTS, ZQA, PPA, PPS, PRHOA, PU, PV, PZREF, PUREF,  &
                            ZCD, ZCDN, ZCH, ZRI, ZHU, XZ0, ZZ0H, ZQSAT,            &
                            PSFTH, PSFTQ, PSFU, PSFV,                              &
                            PDIR_SW, PSCA_SW, PLW,                                 &

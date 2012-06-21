@@ -11,13 +11,17 @@ USE YOMDB
 USE FCQODB_MODULE
 USE YOMVNMB, ONLY : NVNUMB
 implicit none
+INTERFACE
+#include "getdb.h"
+#include "putdb.h"
+END INTERFACE
 
 CHARACTER(LEN=4)  ,INTENT(IN)    :: CD_NOMBASE 
 INTEGER(KIND=JPIM) :: icq(30), ilela(30)
 INTEGER(KIND=JPIM) :: info(2), I_NBOBS, jobs, jw, ip, idecod, ictyp(3), jdata
 INTEGER(KIND=JPIM) :: idatobs, iheurobs, iamend, I_NBM, inivt, inbniv, jw0
 INTEGER(KIND=JPIM) :: ivnm, iflg, idsta, icln, icql, icu, ipass
-REAL(KIND=JPRB) :: zinfo, zlat, zlon, zprl, znivp
+REAL(KIND=JPRB) :: zinfo(0), zlat, zlon, zprl, znivp
 CHARACTER(LEN=54) :: CL_CENTETE
 CHARACTER(LEN=8)  :: clindic
 CHARACTER(LEN=20) :: cdata(3)

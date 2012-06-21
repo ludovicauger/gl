@@ -391,13 +391,16 @@ REAL,    DIMENSION(:), ALLOCATABLE:: ZWG4      ! fourth water reservoir
 REAL,    DIMENSION(:), POINTER    :: ZFIELD    ! field to read
 REAL,    DIMENSION(:), POINTER    :: ZMASK     ! land mask
 REAL,  DIMENSION(:,:), ALLOCATABLE:: ZWG       ! profile of soil water contents
+REAL,    DIMENSION(:), ALLOCATABLE:: ZSLT      ! soil type
+REAL,    DIMENSION(:,:,:), ALLOCATABLE:: ZSWI  ! soil wetness index
 INTEGER                           :: INLAYERDEEP! number of deep moisture layers
 REAL                              :: ZD1,ZD2    ! Height of each layer
 REAL                              :: ZD3,ZD4    !  |
-REAL                              :: ZWWILT     ! ECMWF wilting point
-REAL                              :: ZWFC       ! ECMWF field capacity
+REAL,    DIMENSION(:), ALLOCATABLE:: ZWWILT     ! ECMWF wilting point
+REAL,    DIMENSION(:), ALLOCATABLE:: ZWFC       ! ECMWF field capacity
 REAL                              :: ZWSAT      ! ECMWF saturation
 INTEGER                           :: JL         ! loop counter on layers
+INTEGER                           :: ISLT=6     ! number of soil types
 !
 !--------------------------------------------------------------------------------
 !
@@ -597,29 +600,105 @@ IF (INLAYERDEEP>=1) PD(:,1) = ZD1
 !
 !--------------------------------------------------------------------------------
 !
-! 7.  Convert from specific humidity to relative humidity
-!     ---------------------------------------------------
+! 7.  Get soil type to compute SWI
+!     ----------------------------
 !
-! Compute model's constants
-IF (INLAYERDEEP==4) THEN
-  ZWFC   = 0.323
-  ZWWILT = 0.171
-  ZWSAT  = 0.472
-ELSE
-  ZWFC   = 0.171
-  ZWWILT = 0.086
-  ZWSAT  = 0.286
-END IF
-!
-! Then perform conversion
-ALLOCATE (PFIELD(NNI,INLAYERDEEP))
-PFIELD(:,:) = (ZWG(:,:) - ZWWILT) / (ZWFC - ZWWILT)
-!
-DEALLOCATE(ZWG)
+CALL READ_GRIB(HGRIB,KLUOUT,43,IRET,KNI=NNI,PDOUT=ZFIELD)
 !
 !--------------------------------------------------------------------------------
+ALLOCATE (ZWFC(NNI))
+ALLOCATE (ZWWILT(NNI))
 !
-! 8.  Apply land mask
+IF (IRET == 0) THEN
+!        
+! 7.1 Convert from specific humidity to relative humidity using soil types
+!     --------------------------------------------------------------------
+!
+  ALLOCATE (ZSLT(NNI))
+  ZSLT(:) = ZFIELD(:)
+  DEALLOCATE(ZFIELD)
+  !
+  ZWFC  (:) = 0.
+  ZWWILT(:) = 0.
+  !
+  ALLOCATE (PFIELD(NNI,INLAYERDEEP))
+  ALLOCATE (ZSWI(NNI,INLAYERDEEP,ISLT))
+  !
+  ZSWI(:,:,:) = 0.
+  !
+  DO JL=1,SIZE(PFIELD,2)
+     !
+     WHERE (ZSLT(:)==1.) 
+        ZWFC(:)         = 0.242
+        ZWWILT(:)       = 0.059
+        ZSWI(:,JL,1) = (ZWG(:,JL) - ZWWILT(:)) / (ZWFC(:) - ZWWILT(:))
+     ENDWHERE
+     !
+     WHERE (ZSLT(:)==2.) 
+        ZWFC(:)         = 0.346
+        ZWWILT(:)       = 0.151
+        ZSWI(:,JL,2) = (ZWG(:,JL) - ZWWILT(:)) / (ZWFC(:) - ZWWILT(:))
+     ENDWHERE
+     !
+     WHERE (ZSLT(:)==3.) 
+        ZWFC(:)         = 0.382
+        ZWWILT(:)       = 0.133
+        ZSWI(:,JL,3) = (ZWG(:,JL) - ZWWILT(:)) / (ZWFC(:) - ZWWILT(:))
+     ENDWHERE
+     !
+     WHERE (ZSLT(:)==4.) 
+        ZWFC(:)         = 0.448
+        ZWWILT(:)       = 0.279
+        ZSWI(:,JL,4) = (ZWG(:,JL) - ZWWILT(:)) / (ZWFC(:) - ZWWILT(:))
+     ENDWHERE
+     !
+     WHERE (ZSLT(:)==5.) 
+        ZWFC(:)         = 0.541
+        ZWWILT(:)       = 0.335
+        ZSWI(:,JL,5) = (ZWG(:,JL) - ZWWILT(:)) / (ZWFC(:) - ZWWILT(:))
+     ENDWHERE
+     !
+     WHERE (ZSLT(:)==6.) 
+        ZWFC(:)         = 0.662
+        ZWWILT(:)       = 0.267
+        ZSWI(:,JL,6) = (ZWG(:,JL) - ZWWILT(:)) / (ZWFC(:) - ZWWILT(:))
+     ENDWHERE
+     !
+  ENDDO
+  !
+  PFIELD(:,:) = SUM(ZSWI(:,:,:),3)
+  DEALLOCATE(ZSWI)
+  !
+ELSE
+!
+! 7.2 Convert from specific humidity to relative humidity single soil type
+!     --------------------------------------------------------------------
+!
+  ! Compute model's constants
+  IF (INLAYERDEEP==4) THEN
+    ZWFC(:)   = 0.323
+    ZWWILT(:) = 0.171
+    ZWSAT  = 0.472
+  ELSE
+    ZWFC(:)   = 0.171
+    ZWWILT(:) = 0.086
+    ZWSAT  = 0.286
+  END IF
+  !
+  ! Then perform conversion
+  ALLOCATE (PFIELD(NNI,INLAYERDEEP))
+  DO JL=1,INLAYERDEEP
+      PFIELD(:,JL) = (ZWG(:,JL) - ZWWILT(:)) / (ZWFC(:) - ZWWILT(:))
+  ENDDO
+  !
+ENDIF
+!
+DEALLOCATE(ZWG)
+DEALLOCATE(ZWFC)
+DEALLOCATE(ZWWILT)
+!--------------------------------------------------------------------------------
+!
+! 9.  Apply land mask
 !     ---------------
 !
 CALL READ_GRIB_LAND_MASK(HGRIB,KLUOUT,HINMODEL,ZMASK)

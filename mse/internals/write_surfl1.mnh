@@ -2,12 +2,12 @@
       SUBROUTINE WRITE_SURFL1(HPROGRAM,HREC,OFIELD,KRESP,HCOMMENT,HDIR)
 !     #############################################################
 !
-!!****  *READL1* - routine to read a logical array
+!!****  *WRITEL1* - routine to write a logical array
 !!
 !!    PURPOSE
 !!    -------
 !
-!       The purpose of READL1 is
+!       The purpose of WRITEL1 is
 !
 !!**  METHOD
 !!    ------
@@ -45,7 +45,7 @@ IMPLICIT NONE
 !*      0.1   Declarations of arguments
 !
 CHARACTER(LEN=6),      INTENT(IN)  :: HPROGRAM ! calling program
-CHARACTER(LEN=*),      INTENT(IN)  :: HREC     ! name of the article to be read
+CHARACTER(LEN=*),      INTENT(IN)  :: HREC     ! name of the article to be written
 LOGICAL, DIMENSION(:), INTENT(IN)  :: OFIELD   ! array containing the data field
 INTEGER,               INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
 CHARACTER(LEN=100),    INTENT(IN)  :: HCOMMENT ! Comment string
@@ -84,6 +84,10 @@ ENDIF
 !
 IF (HPROGRAM=='AROME ') THEN
   CALL WRITE_SURFL1_ARO(YREC,IL,OFIELD,KRESP,HCOMMENT,YDIR)
+ENDIF
+!
+IF (HPROGRAM=='FA    ') THEN
+  CALL WRITE_SURFL1_FA(YREC,IL,OFIELD,KRESP,HCOMMENT,YDIR)
 ENDIF
 !
 !-------------------------------------------------------------------------------

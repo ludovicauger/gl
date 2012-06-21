@@ -4,6 +4,11 @@
 !  Modifications :
 !    15/06/2006 :F Guillaume : blacklistage des GPSSOL
 !-----------------------------------------------------------------------
+!  auteur de revision : F. Guillaume
+!  date de revision   : 17/03/2008
+!  objet              : formats explicites d'ecriture dans OBSOUL
+!                       pour mise en conofmite SOPRANO.
+!=======================================================================
       IMPLICIT LOGICAL(L)
 
 #include "oulan_pardimo.h"
@@ -41,20 +46,20 @@
       REAL       ZPOB,ZPRL,ZVAR
       
 ! ----------------------------------------------------------------------
-!      lignes de codes commentees pour etude de sortie OBSOUL formattee
+! code pour realiser des sorties formatees  OBSOUL (SOPRANO)
 
-!      character toto1 * 84, toto2 * 82, fin1 * 33
-!      character toto  * 31, totof * 117
+      character entete * 84, wagon_prov * 34
+      character wagon  * 34, fmt_final * 117
 ! ----------------------------------------------------------------------
 
 #include "oulan_yombitu.h"
 
 ! ----------------------------------------------------------------------
-!      lignes de codes commentees pour etude de sortie OBSOUL formattee
+! code pour realiser des sorties formatees  OBSOUL (SOPRANO)
 
-!      toto1="(I4,1X,I2,1X,I9,1X,F9.5,1X,F10.5,1X,A12,1X,I8,1X,I6,1X"
-!      toto1 = trim(adjustl(toto1)) // ",ES11.5,1X,I5,1X,I5,1X,I6,1X,"
-!      fin1 = "(I5,'(I3,1X,3(ES12.5,1X),I10)')"                       
+      entete="(I4,1X,I2,1X,I9,1X,F9.5,1X,F10.5,1X,A12,1X,I8,1X,I6,1X"
+      entete = trim(adjustl(entete)) // ",ES12.5,1X,I5,1X,I7,1X,I7,1X,"
+      wagon_prov = "(I5,'(1X,I3,1X,3(ES12.5,1X),I11)')"                       
 ! ----------------------------------------------------------------------
 
       CL_NULL      = 'NULL'//CHAR(0)
@@ -308,27 +313,24 @@
         ZPOB = Z_DONNEES(16,JO)
         ZPRL = Z_DONNEES(27,JO)
         ZVAR = Z_DONNEES(26,JO)
-        IFLG = NINT( Z_DONNEES(20,JO))
+        IF ( Z_DONNEES(20,JO).NE.RABSI ) THEN
+	    IFLG = NINT( Z_DONNEES(20,JO))
+	ELSE
+	    IFLG = 2147483647
+	ENDIF
 
         INLV = 1
         IRLN = NCILET + INLV*NCILBO
 
 !  Copie de l'observation sur le fichier d'obs.
 
-! ----------------------------------------------------------------------
-!      lignes de codes commentees pour etude de sortie OBSOUL formattee
+        write(wagon,fmt=wagon_prov) INLV
+	fmt_final = trim(adjustl(entete))//trim(adjustl(wagon))//")"
 
-!        write(toto,fmt=fin1) INLV
-!	totof = trim(adjustl(toto1))//trim(adjustl(toto))//")"
-
-!        WRITE (NULOBI,totof) IRLN,IOTP,IOCH,ZLAT,ZLON,CLINDIC,
-!     &                   IDAT,IETM,ZALT,INLV,IRFL,ISTD,
-!     &                   IVNM,ZPOB,ZPRL,ZVAR,IFLG
-! ----------------------------------------------------------------------
-
-        WRITE (NULOBI,*) IRLN,IOTP,IOCH,ZLAT,ZLON,CLINDIC,
-     &                   IDAT,IETM,ZALT,INLV,IRFL,ISTD,
-     &                   IVNM,ZPOB,ZPRL,ZVAR,IFLG
+        WRITE (NULOBI,fmt_final) IRLN,IOTP,IOCH,ZLAT,ZLON,CLINDIC,
+     &                           IDAT,IETM,ZALT,INLV,IRFL,ISTD,
+     &                           IVNM,ZPOB,ZPRL,ZVAR,IFLG
+     
         KNBMECR = KNBMECR + 1
         KNBWAG  = KNBWAG + 1
  

@@ -5,7 +5,8 @@ INTERFACE
       SUBROUTINE DEFAULT_ISBA(PTSTEP,POUT_TSTEP,                      &
                               HROUGH,HPHOTO,HRUNOFF,HALBEDO,HSCOND,   &
                               HC1DRY, HSOILFRZ, HDIFSFCOND, HSNOWRES, &
-                              HRESPSL, HCPSURF                        )
+                              HRESPSL, HCPSURF, PCGMAX,               &
+                              HKSAT,HTOPREG,HRAIN,HHORT               )
 !
 !
 REAL,              INTENT(OUT) :: PTSTEP     ! time-step for run
@@ -23,9 +24,6 @@ CHARACTER(LEN=4),  INTENT(OUT) :: HALBEDO  ! albedo type
 !                                          ! 'EVOL' 
 !                                          ! 'WET ' 
 !                                          ! 'USER' 
-CHARACTER(LEN=4),  INTENT(OUT) :: HRUNOFF  ! surface runoff formulation
-!                                          ! 'WSAT'
-!                                          ! 'DT92'
 CHARACTER(LEN=4),  INTENT(OUT) :: HSCOND   ! Thermal conductivity
 !                                          ! 'DEF ' = DEFault: NP89 implicit method
 !                                          ! 'PL98' = Peters-Lidard et al. 1998 used
@@ -62,6 +60,30 @@ CHARACTER(LEN=3), INTENT(OUT) :: HRESPSL   ! SOIL RESPIRATION
 CHARACTER(LEN=3), INTENT(OUT) :: HCPSURF   ! SPECIFIC HEAT
 !                                          ! 'DRY' = dry Cp
 !                                          ! 'HUM' = Cp fct of qs
+REAL,              INTENT(OUT) :: PCGMAX   ! maximum soil heat capacity
+!
+CHARACTER(LEN=4),  INTENT(OUT) :: HRUNOFF  ! surface runoff formulation
+!                                          ! 'WSAT'
+!                                          ! 'DT92'
+!                                          ! 'SGH ' Topmodel
+!
+CHARACTER(LEN=3), INTENT(OUT) :: HTOPREG   ! Wolock and McCabe (2000) linear regression for Topmodel
+                                           ! 'DEF' = reg
+                                           ! 'NON' = no reg
+!
+CHARACTER(LEN=3), INTENT(OUT) :: HKSAT     ! SOIL HYDRAULIC PROFILE OPTION
+!                                          ! 'DEF'  = ISBA homogenous soil
+!                                          ! 'SGH'  = ksat exponential decay
+!
+CHARACTER(LEN=3), INTENT(OUT) :: HRAIN     ! Rainfall spatial distribution
+                                           ! 'DEF' = No rainfall spatial distribution
+                                           ! 'SGH' = Rainfall exponential spatial distribution
+                                           ! 
+!
+CHARACTER(LEN=3), INTENT(OUT) :: HHORT     ! Horton runoff
+                                           ! 'DEF' = no Horton runoff
+                                           ! 'SGH' = Horton runoff
+
 !
 END SUBROUTINE DEFAULT_ISBA
 !

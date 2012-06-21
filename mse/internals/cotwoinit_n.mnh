@@ -2,7 +2,8 @@
       SUBROUTINE COTWOINIT_n(PVEGTYPE,PGMES,PCO2,PGC,PDMAX,                 &
                           PABC,PPOI,PANMAX, PPST,                           &
                           PFZERO,PEPSO,PGAMM,PQDGAMM,PQDGMES,PT1GMES,       &
-                          PT2GMES,PAMAX,PQDAMAX,PT1AMAX,PT2AMAX,PAH,PBH     )
+                          PT2GMES,PAMAX,PQDAMAX,PT1AMAX,PT2AMAX,PAH,PBH,    &
+                          PGPP, PRDK                                        )
 !     #######################################################################
 !
 !!****  *COTWOINIT*  
@@ -124,6 +125,9 @@ REAL,DIMENSION(:),INTENT(OUT)  :: PAH, PBH
 !                                     PAH       = coeficient of universal relationship for herbaceous
 !                                     PBH       = coeficient of universal relationship for herbaceous
 !
+REAL,DIMENSION(:),INTENT(OUT)  :: PGPP, PRDK
+!                                     PGPP      = gross primary production
+!                                     PRDK      = dark respiration
 !
 !*      0.2    declaration of local variables
 !
@@ -255,7 +259,7 @@ ENDIF
 !
 CALL COTWO(PANMAX,PPST, ZGS,PGC,PCO2,                    &
            ZCO2INIT3,ZDMAX,ZCO2INIT4,ZCO2INIT5,ZGAMMT,   &
-           PFZERO,ZGMEST,PEPSO,ZANMAX                    )
+           PFZERO,ZGMEST,PEPSO,ZANMAX,PGPP,PRDK)                   
 !
 !
 !

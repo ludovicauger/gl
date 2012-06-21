@@ -23,7 +23,7 @@ SAVE
 !-------------------------------------------------------------------------
 
 INTEGER(KIND=JPIM),PARAMETER :: JPGFL=225
-INTEGER(KIND=JPIM),PARAMETER :: JPNAMED_GFL=22
+INTEGER(KIND=JPIM),PARAMETER :: JPNAMED_GFL=23
 INTEGER(KIND=JPIM),PARAMETER :: JPGHG=3
 INTEGER(KIND=JPIM),PARAMETER :: JPTRAC=2
 INTEGER(KIND=JPIM),PARAMETER :: JPGRG=5
@@ -47,7 +47,8 @@ TYPE(TYPE_GFL_COMP),POINTER  :: YI            ! Ice water
 TYPE(TYPE_GFL_COMP),POINTER  :: YL            ! Liquid water
 TYPE(TYPE_GFL_COMP),POINTER  :: YS            ! Snow
 TYPE(TYPE_GFL_COMP),POINTER  :: YR            ! Rain
-TYPE(TYPE_GFL_COMP),POINTER  :: YG            ! Graupels
+TYPE(TYPE_GFL_COMP),POINTER  :: YG            ! Graupel
+TYPE(TYPE_GFL_COMP),POINTER  :: YH            ! Hail
 TYPE(TYPE_GFL_COMP),POINTER  :: YTKE          ! Turbulent Kinetic Energy
 TYPE(TYPE_GFL_COMP),POINTER  :: YA            ! Cloud fraction
 TYPE(TYPE_GFL_COMP),POINTER  :: YO3           ! Ozone
@@ -88,6 +89,7 @@ TYPE(TYPE_GFL_NAML)  :: YL_NL            ! Liquid water
 TYPE(TYPE_GFL_NAML)  :: YS_NL            ! Snow
 TYPE(TYPE_GFL_NAML)  :: YR_NL            ! Rain
 TYPE(TYPE_GFL_NAML)  :: YG_NL            ! Graupels
+TYPE(TYPE_GFL_NAML)  :: YH_NL            ! Hail
 TYPE(TYPE_GFL_NAML)  :: YTKE_NL          ! Turbulent Kinetic Energy
 TYPE(TYPE_GFL_NAML)  :: YA_NL            ! Cloud fraction
 TYPE(TYPE_GFL_NAML)  :: YO3_NL           ! Ozone

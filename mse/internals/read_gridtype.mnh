@@ -28,6 +28,7 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2003 
+!!                  10/2007  E. Martin  IGN Grids
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -79,6 +80,10 @@ SELECT CASE (HGRID)
 
   CASE ("GAUSS     ")
     CALL READ_GRIDTYPE_GAUSS(HPROGRAM,KGRID_PAR,KLU,OREAD,IGRID_PAR,ZGRID_PAR,IRESP)
+
+  CASE ("IGN       ")
+    CALL READ_GRIDTYPE_IGN(HPROGRAM,KGRID_PAR,KLU,OREAD,IGRID_PAR,ZGRID_PAR,IRESP)
+
 
 
 END SELECT

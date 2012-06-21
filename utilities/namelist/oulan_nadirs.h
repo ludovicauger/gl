@@ -8,6 +8,7 @@
 !    22/05/2002 : Ph. Caille : codes producteurs pour radiances brutes
 !    15/06/2006 :F Guillaume : blacklistage des GPSSOL
 !    12/06/2007 :F Guillaume : extraction PAOB pour Aladin Reunion
+!    02/04/2008 :F Guillaume : rajout nom de base ODB cible
 !-----------------------------------------------------------------------
       NAMELIST / NADIRS  /
      &  NDATE,NRESO,NDIFFM1,NDIFFP1,NDIFFM2,NDIFFP2,NDIFFCO,NINIT,
@@ -31,5 +32,5 @@
      &  ALANZC,ALASZC,ALOOZC,ALOEZC,
      &  NIVPHA,NIVPBA,NIVPHB,NIVPBB,NIVPHC,NIVPBC,
      &  NBSTSAT,NBSTPRD,MSTSATID,MSTPRDID,
-     &  MNBSATSEL,MNOSATSEL,MNBOBS,CNAMEOBSOUL
+     &  MNBSATSEL,MNOSATSEL,MNBOBS,CNAMEOBSOUL,CNAMEBASE
 !-----------------------------------------------------------------------

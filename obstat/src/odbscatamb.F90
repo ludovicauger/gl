@@ -2,6 +2,9 @@ subroutine odbscatamb(podb,kfbkdim,kcols,kindata,pindef)
 
 ! Select the 'correct' SCAT ambiguous wind.
 
+  ! Modifications (starting with cycle 33t0)
+  ! 20080212 P. Poli         Add support for ASCAT
+
 use obsdata, only : irtyp, idtyp, idevt, iandp, idsta, irlon, irlat
 use globvar, only : iverb
 
@@ -27,10 +30,13 @@ do jj=1,kindata
   iskip=iskip-1
   if (iskip.gt.0) cycle
 
-  if (icodetype==122.or.icodetype==300.or.icodetype==301) then    ! with type=SCAT
+  if (icodetype==122.or.icodetype==139.or.icodetype==300.or.icodetype==301) then    ! with type=SCAT
+!   original case: 2 active solutions EXACTLY permitted, none has the status rejected, selection of the closer wind
     if ((podb(jj  ,idtyp)==125).and.(podb(jj+1,idtyp)==124).and. &
-        (podb(jj+2,idtyp)==125).and.(podb(jj+3,idtyp)==124)) then
-      if (.not.btest(int(podb(jj  ,idsta)),31-30)) cycle
+        (podb(jj+2,idtyp)==125).and.(podb(jj+3,idtyp)==124).and. &
+        (podb(jj,irlat)==podb(jj+2,irlat)).and.(podb(jj,irlon)==podb(jj+2,irlon)).and. &
+        (btest(int(podb(jj  ,idsta)),31-30)).and.(btest(int(podb(jj+2,idsta)),31-30)).and. &
+        (.not.btest(int(podb(jj  ,idsta)),31-28)).and..not.(btest(int(podb(jj+2,idsta)),31-28))) then
       zu1=podb(jj  ,iandp)
       zv1=podb(jj+1,iandp)
       zu2=podb(jj+2,iandp)
@@ -52,6 +58,15 @@ do jj=1,kindata
         endif
       endif
       iskip=4
+!   new case>=CY33: the closer wind is active ONLY, the others (1 or more) is(are) also flagged rejected
+!   these can be a-priori not active too (to test in a next future)
+!   that allows an infinity of likely solutions
+    elseif ((podb(jj  ,idtyp)==125).and.(podb(jj+1,idtyp)==124)) then
+      if (.not.btest(int(podb(jj  ,idsta)),31-30)) cycle
+      if (btest(int(podb(jj  ,idsta)),31-28)) cycle
+      podb(jj  ,idevt)=real(ibset(int(podb(jj  ,idevt)),31-10))
+      podb(jj+1,idevt)=real(ibset(int(podb(jj+1,idevt)),31-10))
+      iskip=2 ! skip to the 2 following bodies (u and v) (actually, optional)
     endif
   endif
 enddo

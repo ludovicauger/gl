@@ -11,7 +11,8 @@
                 PBL_DEPTH,PSBL_DEPTH,                                 &
                 PUT,PVT,PWT,PCEI,PCEI_MIN,PCEI_MAX,PCOEF_AMPL_SAT,    &
                 PTHLM,PRM,                                            &
-                PRUS,PRVS,PRWS,PRTHLS,PRRS,PRSVS,PRTKES,PSIGS         )
+                PRUS,PRVS,PRWS,PRTHLS,PRRS,PRSVS,PRTKES,PSIGS, &
+                PFLXZTHVMF  )
 !     #################################################################
 !
 !
@@ -319,6 +320,9 @@ REAL, DIMENSION(:,:,:,:), INTENT(INOUT) ::  PRSVS
 ! Sigma_s at time t+1 : square root of the variance of the deviation to the 
 ! saturation 
 REAL, DIMENSION(:,:,:), INTENT(OUT)     ::  PSIGS
+REAL, DIMENSION(:,:,:), INTENT(IN)      ::  PFLXZTHVMF 
+!                                           MF contribution for vert. turb. transport
+!                                           used in the buoy. prod. of TKE
 !
 !
 !-------------------------------------------------------------------------------
@@ -803,6 +807,12 @@ IF (LBUDGET_RI) CALL BUDGET (PRRS(:,:,:,4),9,'HTURB_BU_RRI')
 !*      7. EVOLUTION OF THE TKE AND ITS DISSIPATION 
 !          ----------------------------------------
 !
+!  7.1 Contribution of mass-flux in the TKE buoyancy production if 
+!      cloud computation is not statistical 
+
+       ZTP = ZTP + XG / PTHVREF * MZF( PFLXZTHVMF )
+
+!  7.2 TKE evolution equation
 CALL TKE_EPS_SOURCES(KMI,PTKEM,ZLM,ZLEPS,ZDP,ZTRH,                   &
                      PRHODJ,PDZZ,PDXX,PDYY,PDZX,PDZY,PZZ,            &
                      PTSTEP,PIMPL,ZEXPL,                             &

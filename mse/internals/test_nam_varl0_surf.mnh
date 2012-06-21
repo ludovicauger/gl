@@ -1,0 +1,73 @@
+!     ######spl
+      SUBROUTINE TEST_NAM_VARL0_SURF(KLUOUT,HNAME,OVAR,OVALUE)
+!     #########################################################
+!
+!!****  *TEST_NAM_VARL0* - routine to test the value of a logical
+!!
+!!    PURPOSE
+!!    -------
+!
+!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!      FM_READ
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!
+!!      P. Le Moigne      *METEO-FRANCE*
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!
+!!      original                                                     04/07
+!----------------------------------------------------------------------------
+!
+!*      0.    DECLARATIONS
+!             ------------
+!
+IMPLICIT NONE
+!
+!*      0.1   Declarations of arguments
+!
+INTEGER,          INTENT(IN)           ::KLUOUT   ! output listing logical unit
+CHARACTER(LEN=*) ,INTENT(IN)           ::HNAME    ! name of the variable to test
+LOGICAL          ,INTENT(IN)           ::OVAR     ! variable to test
+
+LOGICAL          ,INTENT(IN), OPTIONAL ::OVALUE   ! possible value
+!
+!*      0.2   Declarations of local variables
+!
+!
+!-------------------------------------------------------------------------------
+!
+IF ( PRESENT (OVALUE) ) THEN
+  IF ( ( OVAR .AND. OVALUE ) .OR. ( .NOT.OVAR .AND. .NOT.OVALUE) ) RETURN
+END IF
+!
+!-------------------------------------------------------------------------------
+!
+WRITE (KLUOUT,*) ' '
+WRITE (KLUOUT,*) 'FATAL ERROR:'
+WRITE (KLUOUT,*) '-----------'
+WRITE (KLUOUT,*) ' '
+WRITE (KLUOUT,*) 'Value "',OVAR,'" is not allowed for variable ',HNAME
+WRITE (KLUOUT,*) ' '
+WRITE (KLUOUT,*) 'Possible values are:'
+IF ( PRESENT (OVALUE) ) WRITE (KLUOUT,*) '"',OVALUE,'"'
+!
+STOP
+!-------------------------------------------------------------------------------
+END SUBROUTINE TEST_NAM_VARL0_SURF

@@ -2,6 +2,9 @@ subroutine inisoft(cFname)
 
 !     Define soft statistics filters and preset arrays
 
+! Modifications
+!  20080215 P. Poli       Add support for IASI
+
 use globvar
 use general
 use obsdata
@@ -94,6 +97,43 @@ do
   airsfreq(inum)=zfrequency
 enddo
 999 continue
+
+if (iverb>0) then
+  print*,' Read IASI channel selection file.'
+endif
+
+open(iunitiasi,file='iasi_channels',form='formatted',err=1002)
+
+rewind(iunitiasi)
+imaxchan=0
+inum=0
+do
+  read(iunitiasi,*,end=1000,err=1003) ichan,zfrequency
+  inum=inum+1
+  imaxchan=max(imaxchan,ichan)
+enddo
+1000 continue
+
+if (inum.gt.0) print*,' IASI arrays allocated. miasiindex(',imaxchan,')', &
+       ' iasifreq(',inum,')' 
+if (.not.allocated(miasiindex)) allocate(miasiindex(imaxchan))
+if (.not.allocated(miasichannel)) allocate(miasichannel(inum))
+if (.not.allocated(iasifreq)) allocate(iasifreq(inum))
+
+miasiindex(:)=-99
+iasifreq(:)=-999.
+
+rewind(iunitiasi)
+
+inum=0
+do
+  read(iunitiasi,*,end=1001,err=1003) ichan,zfrequency
+  inum=inum+1
+  miasiindex(ichan)=inum
+  miasichannel(inum)=ichan
+  iasifreq(inum)=zfrequency
+enddo
+1001 continue
 
 ! Load Radio-sonde mask - if available
 ! ---------------------
@@ -276,6 +316,8 @@ return
 994 call abor1('inisoft:abnormal i/o event when reading airs_channels file')
 995 call abor1('inisoft:abnormal i/o event when opening radiosonde mask file')
 996 call abor1('inisoft:abnormal i/o event when reading radiosonde mask file')
+1002 call abor1('inisoft:abnormal i/o event when opening iasi_channels file')
+1003 call abor1('inisoft:abnormal i/o event when reading iasi_channels file')
 
 end
 

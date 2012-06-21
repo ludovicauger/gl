@@ -8,7 +8,7 @@ INTERFACE
 !
       SUBROUTINE SOILDIF( HSCOND, HDIFSFCOND,                                  &
                        PVEG, PCV,                                              &
-                       PCG, PCT, PFROZEN1,                                     &
+                       PCG, PCGMAX, PCT, PFROZEN1,                             &
                        PWG, PWGI,                                              &
                        PHCAPSOILZ, PCONDDRYZ, PCONDSLDZ,                       &
                        PBCOEF, PWSAT, PMPOTSAT,                                &
@@ -55,6 +55,9 @@ REAL, DIMENSION(:), INTENT(OUT)   :: PFROZEN1, PCG, PCT
 !                                      PFROZEN1 = fraction of ice in superficial soil
 !                                      PCT      = averaged surface heat capacity of the grid (m2 K J-1)
 !                                      PCG      = averaged surface soil heat capacity (m2 K J-1)
+!
+REAL,               INTENT(IN)    :: PCGMAX
+!                                      Maximum soil heat capacity
 !
 REAL, DIMENSION(:,:), INTENT(OUT) :: PSOILCONDZ, PSOILHCAPZ
 !                                    PSOILHCAP = soil heat capacity        (J m-3 K-1)

@@ -75,6 +75,7 @@
 !       26/01/2007 rajout champs arome ( flux,refectivite,eau nuage..)
 !       06/08/2007 rajout champ mocage ( dust  sec humide)
 !       30/01/2008 rajout grele stress (AROME test numero Modele),Humidite (niveau modele)
+!       13/02/2008 rajout nouvelle cape et niveau d equilibre (surf)
 !------------------------------------------------------------------------------
 !     
          IMPLICIT NONE
@@ -317,10 +318,19 @@
 !		Energie potentielle instantane convective
                  KSEC1(6)=160
                  KFCC=16
-          ELSEIF(CDSUFF.EQ.'CAPE.POS.F04'.OR.
-     s           CDSUFF.EQ.'CAPE.POS.F00') THEN
+          ELSEIF(CDSUFF.EQ.'CAPE.POS.F00') THEN
 !           Energie potentielle instantane convective Aladin trihoraire et AROME
                  KSEC1(6)=160
+                 KFCC=16
+          ELSEIF(CDSUFF.EQ.'CAPE.POS.F04') THEN
+!       Energie potentielle convective CAPE_MAXBC Unite: J/Kg 
+                 KSEC1(1)=159
+                 KSEC1(6)=154
+                 KFCC=16
+          ELSEIF(CDSUFF.EQ.'EQUILIBRLEV') THEN
+!         Champ du niveau d equilibre unite  mgp
+                 KSEC1(1)=159
+                 KSEC1(6)=155
                  KFCC=16
  	  ELSEIF(CDSUFF.EQ.'FLU.RAY.SOLA') THEN
 !	 			Rayonnement solaire au sol

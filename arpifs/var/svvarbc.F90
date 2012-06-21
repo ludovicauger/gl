@@ -1,35 +1,36 @@
 SUBROUTINE svvarbc(pcvparam,knparam)
 !-----------------------------------------------------------------------
 !   SVVARBC - Save results of variational bias parameter estimation
-!
+
 !   Purpose.
 !   --------
 !   Update and save variational bias parameters after minimization
-!
+
 !   Interface.
 !   ----------
 !   CALL svvarbc(pcvparam,knparam)
-!
+
 !   Input arguments:
 !      pcvparam  - parameter section of the control vector
 !      knparam   - length of pcvparam
-!
+
 !   Implicit input:
 !      YVARBC
-!
+
 !   Author.
 !   -------
 !   Dick Dee (ECMWF)
-!
+
 !   Modifications.
 !   --------------
 !   Original    2004/03/19
 !        P.Burton :  29-09-04 LVARBC cleanup
+!        V.Guidard:  10-03-08 Add arg to call WRVARBC
 !-----------------------------------------------------------------------
 
 USE parkind1, ONLY : JPIM, JPRB
 USE yomhook , ONLY : lhook, dr_hook
-USE yomvarbc, ONLY : YVARBC, NOBGROUP, NOBPARAM
+USE yomvarbc, ONLY : YVARBC, NOBGROUP, NOBPARAM, MPREDXHST
 USE yomvar,   ONLY : LINITCV, LTOVSCV
 USE yomancs , ONLY : RMDI
 
@@ -80,7 +81,7 @@ ENDDO
 
 ! Write to file
 ! -------------
-CALL wrvarbc('VARBC.cycle',YVARBC,NOBGROUP,NOBPARAM)
+CALL wrvarbc('VARBC.cycle',YVARBC,NOBGROUP,NOBPARAM,MPREDXHST)
 
 ! Print the table
 ! ---------------

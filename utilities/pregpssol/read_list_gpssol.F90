@@ -21,7 +21,7 @@ SUBROUTINE READ_LIST_GPSSOL(fic_list_gpssol,nmaxs, &
   OPEN(unit=55,file=trim(fic_list_gpssol),status='OLD',action='READ', &
        iostat=iostatus)
   IF (iostatus == 0) THEN
-    readloop: DO WHILE (iostatus .ne. -1)
+    readloop: DO WHILE (iostatus /= -1)
       statids1(:)=' '
       READ(unit=55,fmt=*,ERR=900,iostat=iostatus) statids1, lats1,lons1,alts1,dts1,bias1, &
                        junk1,obserrs1
@@ -30,11 +30,11 @@ SUBROUTINE READ_LIST_GPSSOL(fic_list_gpssol,nmaxs, &
       lons(ns)=lons1
       alts(ns)=alts1
       dts(ns)=dts1
-      IF (bias1 .lt. -1.e6 .or. bias1 .gt. 1.e6) bias1=0.
+      IF (bias1 < -1.e6 .or. bias1 > 1.e6) bias1=0.
       bias(ns)=bias1
       obserrs(ns)=obserrs1
       statids(ns)=statids1
-      IF (len_trim(statids1) .ne. 8) ns=ns-1
+      IF (len_trim(statids1) /= 8) ns=ns-1
   900 cycle readloop
     ENDDO readloop
 

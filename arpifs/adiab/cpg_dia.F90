@@ -30,7 +30,6 @@ SUBROUTINE CPG_DIA( &
  & PRH,PRHCLS,PRUISL,PRUISP,PRUISS, &
  & PSTRCU,PSTRCV,PSTRDU,PSTRDV,PSTRTU,PSTRTV, &
  & PUCLS,PVCLS,PTCLS,PQCLS,PUGST,PVGST, &
- & PIRCD ,PIRCL ,PWVCD ,PWVCL ,&
  & PMOCON,PFDIS, &
  & PFHPCL,PFHPCN,PFHPSL,PFHPSN,PFHSCL,PFHSCN,PFHSSL,PFHSSN, &
  & PFEPFP, PFCMPCQ, PFCMPSN, PFCMPSL,&
@@ -252,10 +251,6 @@ USE YOMOML   , ONLY : OML_MY_THREAD
 !        PQCLS     : specific humidity at 2 meters (diagnostic).
 !        PUGST     : U-component of gusts (diagnostic).
 !        PVGST     : V-component of gusts (diagnostic).
-!        PIRCD     : IR Cloudy radiance (diagnostic from RTTOV)
-!        PIRCL     : IR Clear sky radiance (diagnostic from RTTOV)
-!        PWVCD     : WV Cloudy radiance (diagnostic from RTTOV)
-!        PWVCL     : WV Clear sky radiance (diagnostic from RTTOV)
 !        ---------------------- end of output of aplpar -----------------------
 !        PMOCON    : moisture convergence.
 !        PFDIS     : enthalpy flux due to dissipation of kinetic energy. 
@@ -333,6 +328,7 @@ USE YOMOML   , ONLY : OML_MY_THREAD
 !                           PFCMPSN, PFCMPSL.
 !   04-Dec-2007 F. Bouyssel Bug correction on PQICE,PQLI to have full (stra+conv)
 !                           3D radiative clouds in XFU and CFU diagnostics
+!   04-Mar-2008 Y. Seity  Cleaning MTS pictures (IR and WV) replaced by Fullpos
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -493,10 +489,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTCLS(NPROMM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCLS(NPROMM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUGST(NPROMM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVGST(NPROMM) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PIRCD(NPROMM) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PIRCL(NPROMM)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PWVCD(NPROMM)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PWVCL(NPROMM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMOCON(NPROMM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFDIS(NPROMM,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFHPCL(NPROMM,0:NFLEVG) 
@@ -691,13 +683,13 @@ IF ((NSTEP >= 0).AND.LSDDH.AND.(.NOT.LINITER).AND.(CDCONF /= 'X')) THEN
       ENDIF
       LLPHY=.TRUE.
     ENDIF
-    IF ((LCONDWT.AND.LPROCLD).OR.(L3MT.OR.LSTRAPRO) ) THEN
-      PQLI (KST:KEND,1:NFLEVG)=PGFL(KST:KEND,1:NFLEVG,YL%MP)
-      PQICE(KST:KEND,1:NFLEVG)=PGFL(KST:KEND,1:NFLEVG,YI%MP)
-      ! ZQLI and ZQICE are adjustet for AROME to GFL values before.
-      ZQLI(KST:KEND,1:NFLEVG) = PGFL(KST:KEND,1:NFLEVG,YL%MP)
-      ZQICE(KST:KEND,1:NFLEVG) = PGFL(KST:KEND,1:NFLEVG,YI%MP)
-    ENDIF
+    !IF ((LCONDWT.AND.LPROCLD).OR.(L3MT.OR.LSTRAPRO) ) THEN
+    !  PQLI (KST:KEND,1:NFLEVG)=PGFL(KST:KEND,1:NFLEVG,YL%MP)
+    !  PQICE(KST:KEND,1:NFLEVG)=PGFL(KST:KEND,1:NFLEVG,YI%MP)
+    !  ! ZQLI and ZQICE are adjustet for AROME to GFL values before.
+    !  ZQLI(KST:KEND,1:NFLEVG) = PGFL(KST:KEND,1:NFLEVG,YL%MP)
+    !  ZQICE(KST:KEND,1:NFLEVG) = PGFL(KST:KEND,1:NFLEVG,YI%MP)
+    !ENDIF
 
     IF (LMPA) THEN
       ZQS(1:NPROMA) =  PGPAR(1:NPROMA,MVQS)
@@ -916,9 +908,8 @@ IF (LLCALL_CPXFU) THEN
    & PFRTH,  PCLCT,  ZSTRCU, ZSTRCV, ZSTRDU, ZSTRDV, ZSTRTU, ZSTRTV, PNEB,&
    & PQICE,  PQLI,&
    & ZUCLS,  ZVCLS,  PTCLS,  PQCLS,  PRHCLS, PCLCH,  PCLCM,  PCLCL,  PCLCC,&
-   & PFONTE, PFCHSP, PFLWSP, PFEVL,  PRUISP, PRUISS, PCAPE,  PMOCON, PCLPH,&
-   & ZUGST,  ZVGST,  PFEVV,  PFTR,   PRUISL, PIRCD,  PIRCL,  PWVCD,  PWVCL &
-   & )  
+   & PFCS , PFONTE, PFCHSP, PFLWSP,   PFEVL,PRUISP, PRUISS,  PCAPE, PMOCON,&
+   & PCLPH,  ZUGST,  ZVGST,  PFEVV,    PFTR,PRUISL)
 ENDIF
 
 !     ------------------------------------------------------------------

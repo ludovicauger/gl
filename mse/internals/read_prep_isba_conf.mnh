@@ -41,9 +41,11 @@ USE MODI_CLOSE_NAMELIST
 USE MODI_READ_PREP_SURF_ATM_CONF
 !
 USE MODN_PREP_ISBA
-USE MODD_PREP_ISBA,  ONLY : CFILE_ISBA, CTYPE, CFILE_WG, CTYPE_WG, &
-                            XHUG_SURF, XHUG_ROOT, XHUG_DEEP,       &  
-                            CFILE_TG, CTYPE_TG,                    &
+USE MODD_PREP_ISBA,  ONLY : CFILE_ISBA, CTYPE, CFILE_HUG, CTYPE_HUG,         &
+                            CFILE_HUG_SURF, CFILE_HUG_ROOT, CFILE_HUG_DEEP,  &  
+                            XHUG_SURF, XHUG_ROOT, XHUG_DEEP,                 &  
+                            CFILE_TG, CTYPE_TG,                              &
+                            CFILE_TG_SURF, CFILE_TG_ROOT, CFILE_TG_DEEP,     &  
                             XTG_SURF, XTG_ROOT, XTG_DEEP
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
@@ -94,9 +96,10 @@ IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_PREP_ISBA)
 !
 CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
 !
-CALL TEST_NAM_VAR_SURF(KLUOUT,'CTYPE',   CTYPE,   '      ','GRIB  ','MESONH','ASCII ')
-CALL TEST_NAM_VAR_SURF(KLUOUT,'CTYPE_WG',CTYPE_WG,'      ','GRIB  ','MESONH','ASCII ')
-CALL TEST_NAM_VAR_SURF(KLUOUT,'CTYPE_TG',CTYPE_TG,'      ','GRIB  ','MESONH','ASCII ')
+CALL TEST_NAM_VAR_SURF(KLUOUT,'CTYPE',    CTYPE,   '      ', 'GRIB  ','MESONH','ASCII ')
+CALL TEST_NAM_VAR_SURF(KLUOUT,'CTYPE_HUG',CTYPE_HUG,'      ','GRIB  ','MESONH','ASCII ','ASCLLV')
+CALL TEST_NAM_VAR_SURF(KLUOUT,'CTYPE_TG', CTYPE_TG,'      ', 'GRIB  ','MESONH','ASCII ','ASCLLV')
+!
 !-------------------------------------------------------------------------------
 !
 !* choice of input file
@@ -104,9 +107,9 @@ CALL TEST_NAM_VAR_SURF(KLUOUT,'CTYPE_TG',CTYPE_TG,'      ','GRIB  ','MESONH','AS
 !
 SELECT CASE (HVAR)
   CASE ('WG     ','WGI    ')
-    IF (LEN_TRIM(CFILE_WG)>0 .AND. LEN_TRIM(CTYPE_WG)>0 ) THEN
-      HFILE     = CFILE_WG
-      HFILETYPE = CTYPE_WG
+    IF (LEN_TRIM(CFILE_HUG)>0 .AND. LEN_TRIM(CTYPE_HUG)>0 ) THEN
+      HFILE     = CFILE_HUG
+      HFILETYPE = CTYPE_HUG
     END IF
   CASE ('TG     ')
     IF (LEN_TRIM(CFILE_TG)>0 .AND. LEN_TRIM(CTYPE_TG)>0 ) THEN
@@ -128,6 +131,30 @@ IF (LEN_TRIM(HFILE)==0) THEN
 CALL READ_PREP_SURF_ATM_CONF(HPROGRAM,HFILE,HFILETYPE,HATMFILE,HATMFILETYPE,KLUOUT)
 !
 END IF
+!
+!! If no file name in the scheme namelist,
+!! nor in NAM_SURF_ATM, look if ascii input files are present
+!
+SELECT CASE (HVAR)
+  CASE ('WG     ','WGI    ')
+    IF ( LEN_TRIM(CTYPE_HUG )>0       .AND. &
+         LEN_TRIM(CFILE_HUG_SURF)>0   .AND. &
+         LEN_TRIM(CFILE_HUG_ROOT)>0   .AND. &
+         LEN_TRIM(CFILE_HUG_DEEP)>0         ) THEN
+       HFILETYPE = CTYPE_HUG 
+    END IF
+    IF (HVAR=='WGI    ' .AND. HFILETYPE=='ASCLLV') THEN
+       OUNIF = .TRUE.
+       RETURN
+    ENDIF
+  CASE ('TG     ')
+    IF ( LEN_TRIM(CTYPE_TG )>0       .AND. &
+         LEN_TRIM(CFILE_TG_SURF)>0   .AND. &
+         LEN_TRIM(CFILE_TG_ROOT)>0   .AND. &
+         LEN_TRIM(CFILE_TG_DEEP)>0         ) THEN
+       HFILETYPE = CTYPE_TG 
+    END IF
+END SELECT
 !
 !-------------------------------------------------------------------------------
 !

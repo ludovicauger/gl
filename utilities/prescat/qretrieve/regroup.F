@@ -62,9 +62,8 @@
 !
 !
 !     Modifications.
+!     30-Jan-2007  resolve sleeping bug; spotted by Christophe Payan
 !
-!          C. Payan      *Meteo France*   June 2004
-!             modification pour DIAPASON
 !
 !     -----------------------------------------------------------------
       USE QINVERT, ONLY : s0_mp_bias, Sat_motion
@@ -265,7 +264,6 @@ c  QSCAT 50 km Data Storage Arrays
 
       if (is == 1) then
 
-         Rev_Number_s(:) = 0
          WVC_Row_Time_s(:) = ' '
          WVC_Lat_s(:,:) = MISSING
          WVC_Lon_s(:,:) = MISSING
@@ -315,6 +313,10 @@ c  QSCAT 50 km Data Storage Arrays
       WVC_Row_Time_s(is) = WVC_Row_Time
       WVC_Row_s(is) = WVC_Row
       Rev_Number_s(is) = Rev_Number
+
+      call dist2cone(Num_Ambigs,Wind_Speed,Max_Likelihood_Est,Rn,Ldist)
+      Rn_s    (is,:)=Rn   (:)
+      L_Dist_s(is,:)=Ldist(:)
 
       do iwvc=1,nwvc
 
@@ -378,23 +380,39 @@ C        If missing, set to maximum value
          if(xmp.eq.MISSING)xmp=1.0
          if(nof.eq.INT(MISSING))nof=250
 
-C        Both rain flags are available:
-C        Have lowered this threshold from 40 to 30
-         L_rain_s(is,iwvc) = (nof+200*xmp).gt.30.
-c        L_rain_s(is,iwvc) = (xmp.gt.xmp_rain_limit .or.
-c    &                        nof.gt.nof_rain_limit)
 
-C        if nof is not available:
-         if(nof.eq.250) L_rain_s(is,iwvc) = xmp.gt.xmp_rain_limit
+!*       3.1 Fill rainflag, depending on value of IRAIN_FLAG
 
-C        if xmp is not available:
-         if(xmp.eq.1.0) L_rain_s(is,iwvc) = .TRUE.
+c        use JPL   rain flag
+         if (IRAIN_FLAG == IFLAG_JPL  ) then
+            L_Rain_s(is,iwvc) =BTEST(WVC_Quality_Flag(iwvc),17-14-1)
+         endif
+
+c        use JPL  rain flag plus QC on mp_rain
+         if (IRAIN_FLAG == IFLAG_JPLSTRICT  ) then
+            L_Rain_s(is,iwvc) =BTEST(WVC_Quality_Flag(iwvc),17-14-1)
+     &                        .OR. (xmp.gt.xmp_rain_limit)
+         endif
+
+c        use KNMI  rain flag
+         if (IRAIN_FLAG == IFLAG_KNMI ) then
+            L_Rain_s(is,iwvc) = L_Dist_s(is,iwvc)
+         endif
+
+c        use ECMWF rain flag
+         if (IRAIN_FLAG == IFLAG_ECMWF) then
+C           Both rain flags are available:
+C           Have lowered this threshold from 40 to 30
+            L_Rain_s(is,iwvc) = (nof+200*xmp).gt.30.
+
+C           if nof is not available:
+            if(nof.eq.250) L_Rain_s(is,iwvc) = xmp.gt.xmp_rain_limit
+
+C           if xmp is not available:
+            if(xmp.eq.1.0) L_Rain_s(is,iwvc) = .TRUE.
+         endif
 
       end do
-
-      call dist2cone(Num_Ambigs,Wind_Speed,Max_Likelihood_Est,Rn,Ldist)
-      Rn_s    (is,:)=Rn   (:)
-      L_dist_s(is,:)=Ldist(:)
 
 !     -----------------------------------------------------------------
 !*    4.  Process stored 25 km rows
@@ -517,9 +535,17 @@ C           Determine # rain-contaminated sub cells
             do isav=1,is
               if(L_Rain_s(isav,iwvc)) WVC_Quality_Flag_50km(inew)=
      &                                WVC_Quality_Flag_50km(inew)+1
+
+C             Dirty trick to make QC stricter
+              if ((IRAIN_FLAG==IFLAG_JPLSTRICT).AND.
+     &           (MOD(WVC_Quality_Flag_50km(inew),8)==1)) 
+     &            WVC_Quality_Flag_50km(inew) =
+     &            WVC_Quality_Flag_50km(inew) +1
+      
               if(L_Dist_s(isav,iwvc)) WVC_Quality_Flag_50km(inew)=
      &                                WVC_Quality_Flag_50km(inew)+8
             enddo
+
 
 chans  Sometimes Num_*.* =1 and Incidence angle and Sigma0 =0.
 chans  Perhaps there is a bug in the filter program.

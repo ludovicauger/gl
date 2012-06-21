@@ -55,7 +55,8 @@ IMPLICIT NONE
 !
 !         1.1 Constant for dissipation of Tke
 !
-XCED  = 0.70
+!XCED  = 0.70
+XCED  = 0.85
 !       Redelsperger-Sommeria (1981) = 0.70
 !       Schmidt-Schumann      (1989) = 0.845
 !       Cheng-Canuto-Howard   (2002) = 0.845
@@ -63,7 +64,8 @@ XCED  = 0.70
 !
 !         1.2 Constant for wind pressure-correlations
 !
-XCEP  = 4.
+!XCEP  = 4.
+XCEP  = 2. 
 !       Redelsperger-Sommeria (1981) = 4.
 !       Schmidt-Schumann      (1989) = 3.5
 !       Cheng-Canuto-Howard   (2002) = 2.11

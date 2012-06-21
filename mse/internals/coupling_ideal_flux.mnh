@@ -132,6 +132,7 @@ REAL, DIMENSION(SIZE(PTA))  :: ZUSTAR  ! friction velocity
 REAL, DIMENSION(SIZE(PTA))  :: ZWIND   ! wind
 REAL, DIMENSION(SIZE(PTA))  :: ZQ0     ! surface temperature flux (mK/s)
 REAL, DIMENSION(SIZE(PTA))  :: ZE0     ! surface vapor flux (mkg/kg/s)
+REAL, DIMENSION(SIZE(PTA))  :: ZQA     ! specific humidity (kg/kg)
 !
 REAL                        :: ZA      ! interpolation coefficient
 REAL                        :: ZB      ! interpolation coefficient
@@ -204,7 +205,9 @@ SELECT CASE (CUSTARTYPE)
     !* water mixing ratio
     !
     ZRVA(:) = 0.
-    WHERE (PQA(:)/=0.) ZRVA(:) = 1./(1./PQA(:) - 1.)
+    ZQA(:)  = PQA(:) / PRHOA(:)
+    !
+    WHERE (ZQA(:)/=0.) ZRVA(:) = 1./(1./ZQA(:) - 1.)
     !
     !* air potential temperature
     ZTHA(:) = PTA(:) * (XP00/PPA(:))**(XRD/XCPD)

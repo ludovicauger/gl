@@ -94,7 +94,7 @@ IF (LHOOK) CALL DR_HOOK('BATOR_VERIFDATE',0,ZHOOK_HANDLE)
 kerr=1
 ! tests validite
 if ((kdate(2) > 12).or.(kdate(3) > 31).or. &
- & (kdate(4) > 59).or.(kdate(5) > 59).or.(kdate(6) > 59)) goto 111
+ & (kdate(4) > 24).or.(kdate(5) > 59).or.(kdate(6) > 59)) goto 111
 
 ! test zone horaire
 idate=(kdate(1)-2000)*100000000+kdate(2)*1000000+kdate(3)*10000+ &
@@ -300,7 +300,7 @@ LSCATT=.TRUE.
 LSLIMB=.FALSE.
 LOBT11=.FALSE.
 LOBT12=.FALSE.
-LRADAR=.FALSE.
+LRADAR=.TRUE.
 LOBT14=.FALSE.
 LOBT15=.FALSE.
 LNEWGEOM=.TRUE.
@@ -627,7 +627,7 @@ REAL(KIND=JPRB), INTENT(INOUT) :: ztent(NLIN*NCOL,NCILET)
 REAL(KIND=JPRB), INTENT(INOUT) :: ztwag(kbw,klw)
 CHARACTER(len=4), INTENT(IN)   :: cvar
 
-REAL(KIND=JPRB), PARAMETER :: ZVRMAX=200.
+REAL(KIND=JPRB), PARAMETER :: ZVRMAX=60.
 INTEGER(KIND=JPIM), PARAMETER :: DX=2
 INTEGER(KIND=JPIM), PARAMETER :: DY=2
 INTEGER(KIND=JPIM), PARAMETER :: COEFMEDIAN=50
@@ -640,12 +640,9 @@ INTEGER(KIND=JPIM) ::  ICOUNT,iobs,iw,ioff, iret
 !-----------------------------------------
 IF (LHOOK) CALL DR_HOOK('BATOR_FILTER_RADAR',0,ZHOOK_HANDLE)
 
-WRITE(NULOUT,*) '===>> MEDIAN FILTER'
-WRITE(NULOUT,*) '  Variable traitee:',cvar
-WRITE(NULOUT,*) '  Nb de pixels :',NLIN,'x',NCOL
+WRITE(NULOUT,*) '- MEDIAN FILTER FOR ',cvar
 ! nombre d elements du sous-tableau:
 NELT=(2*DX+1)*(2*DY+1)
-WRITE(NULOUT,*) '  Filtre median applique a ',NELT,' pixels'
 
 ALLOCATE(PTAB_FILTRE(NLIN,NCOL))
 ALLOCATE(NBWAG(NLIN,NCOL))
@@ -735,6 +732,10 @@ DO JJ=1,NLIN
       else
         if (NBWAG(II,JJ) == 0) ztent(iobs,NCINLV) = ztent(iobs,NCINLV) + 1
       ENDIF
+! obs which were RABSO before and now are /=RABSO have a quality flag=9.
+      IF (ztwag(iw+ioff,4) == RABSO .AND. PTAB_FILTRE(II,JJ) /= RABSO) THEN
+         ztwag(iw+ioff,8) = 9.
+      ENDIF
       ztwag(iw+ioff,4) = PTAB_FILTRE(II,JJ)
    ENDDO
 ENDDO
@@ -785,9 +786,9 @@ REAL(KIND=JPRB), INTENT(INOUT) :: ztent(NLIN*NCOL,NCILET)
 REAL(KIND=JPRB), INTENT(INOUT) :: ztwag(kbw,klw)
 INTEGER(KIND=JPIM)   :: DX, DY
 CHARACTER(len=4), INTENT(IN)   :: cvar
-LOGICAL :: filter        ! .TRUE. analyse des elevations  --> DX=DY=2, MEAN_VAL=5
-                         ! .FALSE. elimination des pixels --> DX=DY=1, MEAN_VAL=10
-LOGICAL   :: EMPTY         ! .TRUE. = doppler radar ---> radar wind available
+LOGICAL :: filter        ! .TRUE. analyse des elevations  --> MEAN_VAL=5
+                         ! .FALSE. elimination des pixels --> MEAN_VAL=10
+LOGICAL   :: EMPTY       ! .FALSE. = doppler radar ---> wind available
 
 INTEGER(KIND=JPIM), PARAMETER :: COEFMEDIAN=5
 REAL(KIND=JPRB)   ,ALLOCATABLE  :: PTAB(:,:)
@@ -801,40 +802,20 @@ INTEGER(KIND=JPIM) ::  icount, iobs, iw
 IF (LHOOK) CALL DR_HOOK('BATOR_RADAR_WIND_CLEANER',0,ZHOOK_HANDLE)
 
 IF (filter) THEN
-   WRITE(NULOUT,*)' '
-   WRITE(NULOUT,*) '===>> FILTER CLEANER for elevation check'
-   WRITE(NULOUT,*)' '
+   WRITE(NULOUT,*) '- FILTER CLEANER for elevation check'
 ELSE
-   WRITE(NULOUT,*)' '
-   WRITE(NULOUT,*) '===>> FILTER CLEANER for pixel check'
-   WRITE(NULOUT,*)' '
+   WRITE(NULOUT,*) '- FILTER CLEANER for pixel check'
 ENDIF
 
-WRITE(NULOUT,*) '  Variable traitee:',cvar
-WRITE(NULOUT,*) '  Nb d elevations totales :',nb_elev,' Elevation #',i_elev
-!w WRITE(NULOUT,*) '  Nb de wagons traites:',kw
-WRITE(NULOUT,*) '  Nb de pixels :',NLIN,'x',NCOL
-  !    write(NULOUT,*) "kobs:",kobs,"  kw:",kw
+DX = 2
+DY = 2
 
-!IF (filter) THEN    ! check elevation
-   DX = 2
-   DY = 2
-!ELSE                ! check pixel
-!  DX = 1
-!  DY = 1
-!ENDIF
-
-  ALLOCATE ( LINE((2*DX+1)*(2*DY+1)) )
-
-WRITE(NULOUT,*) '  Filtre cleaner applique a ',(2*DX+1)*(2*DY+1),' pixels'
-
+ALLOCATE ( LINE((2*DX+1)*(2*DY+1)) )
 ALLOCATE(PTAB(NLIN,NCOL))
 ALLOCATE(NBWAG(NLIN,NCOL))
 NBWAG(:,:) = 0
 
- EMPTY = .FALSE.
-
-  write(NULOUT,*)' Cleaner. NLIN,NCOL: ',NLIN,NCOL
+EMPTY = .FALSE.
 
 IF (cvar /= 'DOPW') THEN
   WRITE(NULOUT,*)"BATOR_RADAR_WIND_CLEANER: BAD ARGUMENT!!"
@@ -859,22 +840,18 @@ ENDDO
     RETURN  
   ENDIF
 
-  ptab_obs_init= count (abs(PTAB) <= 70._JPRB)
-  write(NULOUT,*)' '
-  write(NULOUT,*)'Begin of Cleaner. N of obs :', ptab_obs_init
-  write(NULOUT,*)' '
+  ptab_obs_init= count (abs(PTAB) <= 60._JPRB)
+  write(NULOUT,*)'   Begin of Cleaner. N of obs :', ptab_obs_init
 
 DO JJ=1,NLIN
    DO II=1,NCOL
 
    KK = 0
 
-! abs(70 m/s) is the maximum speed for French radars  
+! abs(60 m/s) is the maximum speed for French radars  
 !---------------------------------------------- 
 
- if_value_exists :    IF (ABS(PTAB(II,JJ)) < 70.) THEN
- ! write(NULOUT, *)'Read:', PTAB(II,JJ)
- ! write(NULOUT, *)' '
+ if_value_exists :    IF (ABS(PTAB(II,JJ)) < 60.) THEN
 
      DO KI=-DX,DX
        DO KJ=-DY,DY
@@ -883,15 +860,11 @@ DO JJ=1,NLIN
 
           IF ( ( (II+KI) > 0 .AND. (II+KI) <= NCOL) .AND. &
                ( (JJ+KJ) > 0 .AND. (JJ+KJ) <= NLIN) )  THEN
-             IF (ABS(PTAB(II+KI,JJ+KJ)) < 70.) THEN
+             IF (ABS(PTAB(II+KI,JJ+KJ)) < 60.) THEN
                KK=KK+1
-              LINE(KK)%ERR = PTAB(II,JJ) - PTAB(II+KI,JJ+KJ)
-              LINE(KK)%IX  = II+KI
-              LINE(KK)%JY  = JJ+KJ
-
- ! write(NULOUT, *)'Klapa', PTAB(II,JJ), PTAB(II+KI,JJ+KJ), &
- !   &        LINE(KK)%ERR, II,JJ,KI, KJ
-
+               LINE(KK)%ERR = PTAB(II,JJ) - PTAB(II+KI,JJ+KJ)
+               LINE(KK)%IX  = II+KI
+               LINE(KK)%JY  = JJ+KJ
              ENDIF
           ENDIF
 
@@ -991,8 +964,6 @@ DO JJ=1,NLIN
           PTAB(II,JJ)  = RABSO
       
    ENDIF   if_of_kk
-
-  !write(NULOUT, *)' '
    
    ENDIF if_value_exists
    ENDDO
@@ -1000,10 +971,9 @@ ENDDO
 
  DEALLOCATE (LINE)
 
- ptab_obs_final =  count (abs(PTAB) <= 70.)
+ ptab_obs_final =  count (abs(PTAB) <= 60.)
 
-   write(NULOUT,*)'End of Cleaner. N of obs :', ptab_obs_final
-   write(NULOUT,*)' '
+   write(NULOUT,*)'   End of Cleaner. N of obs :', ptab_obs_final
    WRITE(NULOUT,'(F6.1,a)') float(ptab_obs_final)/float(ptab_obs_init)*100., &
    &                       '%  observations left'
 !----------------------------------------------
@@ -1029,9 +999,7 @@ IF ( filter ) THEN       ! elevation check
              ENDIF
           ENDDO
        ENDDO
-       WRITE(NULOUT,*)' '
-   write(NULOUT,*)' obs eliminate ', icount
-       WRITE(NULOUT,*)' '
+       write(NULOUT,*)' obs eliminate ', icount
   endif
 ELSE            ! pixel check
    
@@ -1045,7 +1013,6 @@ ELSE            ! pixel check
    ENDDO
   ENDDO
 
-!wWRITE(NULOUT,*) '  kw0', kw0, ' iops0 ', iobs0
 ENDIF
 
 if (allocated(LINE)) deallocate(LINE)

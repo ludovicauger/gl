@@ -167,6 +167,7 @@ REAL     :: PWETLBDAH_MAX,PWETLBDAH_MIN
 !
 !!!!AROME!!!!
 !CALL FMLOOK_ll(CLUOUT0,CLUOUT0,ILUOUT0,IRESP)
+ILUOUT0=0
 !
 !
 !*       1.1    Set the hailstones maximum fall velocity

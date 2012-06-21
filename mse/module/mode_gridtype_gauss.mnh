@@ -173,18 +173,18 @@ END SUBROUTINE GET_GRIDTYPE_GAUSS
 !############################################################################
 !############################################################################
 !     ####################################################################
-      SUBROUTINE COMP_GRIDTYPE_GAUSS(KNLATI,KNLOPA,KL,PLAT_XY,PLON_XY)
+      SUBROUTINE NEW_LATLON_REAL(PLON_XY,PLAT_XY,KL,PLOPO,PLAPO,PCODIL,PLON,PLAT)
 !     ####################################################################
 !
-!!****  *COMP_GRIDTYPE_GAUSS* - computes the gaussian grid
+!!****  *NEW_LATLON_REAL* - computes the coordinates on the real sphere
 !!
 !!    AUTHOR
 !!    ------
-!!	V. Masson   *Meteo France*	
+!!	F. Taillefer  *Meteo France*	
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    10/2006
+!!      Original    10/2007
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -196,48 +196,94 @@ IMPLICIT NONE
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
-INTEGER,                    INTENT(IN):: KNLATI! number of pseudo-latitudes
-INTEGER, DIMENSION(KNLATI), INTENT(IN):: KNLOPA! number of pseudo-longitudes
-!                                              ! on each pseudo-latitude circle
-!                                              ! on pseudo-northern hemisphere
-!                                              ! (starting from the rotated pole)
-INTEGER,                   INTENT(IN) :: KL    ! number of points used
-REAL,   DIMENSION(:),      INTENT(OUT):: PLAT_XY ! pseudo-latitudes of points  (deg)
-REAL,   DIMENSION(:),      INTENT(OUT):: PLON_XY ! pseudo-longitudes of points (deg)
+INTEGER,                   INTENT(IN) :: KL      ! number of grid points
+REAL,                      INTENT(IN) :: PLAPO   ! pole latitude
+REAL,                      INTENT(IN) :: PLOPO   ! pole longitude
+REAL,                      INTENT(IN) :: PCODIL  ! stretching factor
+REAL,  DIMENSION(KL),      INTENT(IN) :: PLAT_XY ! pseudo-latitudes of points  (deg)
+REAL,  DIMENSION(KL),      INTENT(IN) :: PLON_XY ! pseudo-longitudes of points (deg)
+REAL,  DIMENSION(KL),      INTENT(OUT):: PLAT    ! latitudes of points  (deg)
+REAL,  DIMENSION(KL),      INTENT(OUT):: PLON    ! longitudes of points (deg)
 !
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
-!
-INTEGER :: JL ! point loop counter
-INTEGER :: JX ! longitude loop counter
-INTEGER :: JY ! latitude loop counter
-REAL                      :: ZNLATI
-REAL, DIMENSION(KNLATI)   :: ZNLOPA
+! called 1 variables : on the transformed sphere (rotated ans stretched)
+! called 2 variables : on the rotated but no stretched sphere
+! called 3 variables : on the real sphere
+
+INTEGER :: JP
+REAL :: ZCLO3,ZCONR,ZINTERM,ZLAT1,ZLAT2,ZLAT3,ZLON1,ZLON2,ZLON3
+REAL :: ZLATP,ZLONP,ZSLA3,ZSLO3,ZR,ZPI
 !-------------------------------------------------------------------------------
 !
-ZNLATI=FLOAT(KNLATI)
-ZNLOPA=FLOAT(KNLOPA)
+ZPI=4.*ATAN(1.)
+ZCONR=ZPI/180.
+
+ZLONP=ZCONR*PLOPO
+ZLATP=ZCONR*PLAPO
+
+DO JP = 1,KL
+  ZLON1=ZCONR*PLON_XY(JP)
+  ZLAT1=ZCONR*PLAT_XY(JP)
+! move from the stretched to the no stretched sphere
+  ZINTERM=1./PCODIL*COS(ZLAT1)/(1.+SIN(ZLAT1))
+  ZLAT2=2.*ATAN((1.-ZINTERM)/(1.+ZINTERM))
+  ZLON2=ZLON1
+! move from the rotated sphere to the real one
 !
-JL=0
+! calculation of the latitude
+  ZSLA3=-COS(ZLAT2)*COS(ZLON2)*COS(ZLATP)+SIN(ZLAT2)*SIN(ZLATP)
+  IF (ZSLA3>1. .OR. ZSLA3<-1.) THEN
+    WRITE(0,*) 'be carefull --> sinus >1'
+    ZSLA3=MIN(1.,MAX(-1.,ZSLA3))
+  ENDIF
+  ZLAT3=ASIN(ZSLA3)
 !
-!* loop on latitudes (from north pole)
-DO JY=1,KNLATI
-!* loop on longitudes (from 0°, to the east)
-  DO JX=1,KNLOPA(JY)
-    JL=JL+1
-    PLAT_XY(JL) = 90. * (1.-(-1.+2.*JY)/ZNLATI)
-    PLON_XY(JL) = 360* (JX-1) / ZNLOPA(JY)
-  END DO
+! calculation of the sine and cosine of the longitude
+  ZSLO3=(COS(ZLAT2)*COS(ZLON2)*SIN(ZLATP)*SIN(ZLONP)&
+   & +COS(ZLAT2)*SIN(ZLON2)*COS(ZLONP)&
+   & +SIN(ZLAT2)*COS(ZLATP)*SIN(ZLONP)) / COS(ZLAT3)
+  ZCLO3=(COS(ZLAT2)*COS(ZLON2)*SIN(ZLATP)*COS(ZLONP)&
+   & -COS(ZLAT2)*SIN(ZLON2)*SIN(ZLONP)&
+   & +SIN(ZLAT2)*COS(ZLATP)*COS(ZLONP)) / COS(ZLAT3)
+!
+! Conversion from rectangular to polar to get the longitude
+  ZR=SQRT(ZCLO3*ZCLO3+ZSLO3*ZSLO3)
+  IF (ZCLO3==0.) THEN
+    IF (ZSLO3==0.) THEN
+      ZLON3=0.
+    ELSEIF (ZSLO3>0.) THEN
+      ZLON3=ZPI/2.
+    ELSE
+      ZLON3=-ZPI/2.
+    ENDIF
+  ELSE
+    ZINTERM=ATAN(ZSLO3/ZCLO3)
+    IF (ZCLO3>=0.) THEN
+      ZLON3=ZINTERM
+    ELSEIF (ZSLO3>=0.) THEN
+      ZLON3=ZINTERM+ZPI
+    ELSE
+      ZLON3=ZINTERM-ZPI
+    ENDIF
+  ENDIF
+!
+! Conversion from radians to degrees
+  PLON(JP)=ZLON3/ZCONR
+  IF (PLON(JP)<0.) PLON(JP)=PLON(JP)+360.
+  PLAT(JP)=ZLAT3/ZCONR
+
 END DO
+
 !
 !-------------------------------------------------------------------------------
-END SUBROUTINE COMP_GRIDTYPE_GAUSS
+END SUBROUTINE NEW_LATLON_REAL
 !############################################################################
 !############################################################################
 !############################################################################
 !     ####################################################################
-      SUBROUTINE GAUSS_GRID_LIMITS(KNLATI,KNLOPA,PXINF,PXSUP,PYINF,PYSUP)
+      SUBROUTINE COMP_GRIDTYPE_GAUSS(KNLATI,KNLOPA,KL,KTYP,PLAT_XY,PLON_XY)
 !     ####################################################################
 !
 !!****  *COMP_GRIDTYPE_GAUSS* - computes the gaussian grid
@@ -249,14 +295,101 @@ END SUBROUTINE COMP_GRIDTYPE_GAUSS
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    10/2006
+!!        F.Taillefer  10/2007 : adapt gaussian latitudes calculation
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
 !              ------------
 !
-!
+USE MODE_EGGANGLES , ONLY : P_ASIN
+
 IMPLICIT NONE
 !
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+INTEGER,                    INTENT(IN) :: KNLATI  ! number of pseudo-latitudes
+INTEGER, DIMENSION(KNLATI), INTENT(IN) :: KNLOPA  ! number of pseudo-longitudes
+!                                                 ! on each pseudo-latitude circle
+!                                                 ! on pseudo-northern hemisphere
+!                                                 ! (starting from the rotated pole)
+INTEGER,                    INTENT(IN) :: KL      ! number of points used
+INTEGER,                    INTENT(IN) :: KTYP    ! type of transform
+REAL,   DIMENSION(KL),   INTENT(INOUT) :: PLAT_XY ! pseudo-latitudes of points  (deg)
+REAL,   DIMENSION(KL),   INTENT(INOUT) :: PLON_XY ! pseudo-longitudes of points (deg)
+!
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+INTEGER :: JL ! point loop counter
+INTEGER :: JX ! longitude loop counter
+INTEGER :: JY ! latitude loop counter
+REAL                      :: ZPI, ZRD, ZI
+REAL, DIMENSION(KNLATI)   :: ZNLOPA, ZSINLA, ZWG
+!-------------------------------------------------------------------------------
+!
+ZPI = 4.*ATAN(1.)
+ZRD = 180. / ZPI
+ZI=0.
+IF (KTYP==1) ZI=180.
+!
+ZNLOPA=FLOAT(KNLOPA)
+!
+! gaussian latitudes calculation
+CALL LATITUDES_GAUSS(KNLATI,ZSINLA,ZWG)
+!
+JL=KNLATI/2
+DO JY=1,JL
+  ZWG(JY)= P_ASIN(ZSINLA(JY))
+  ZWG(KNLATI+1-JY)= -P_ASIN(ZSINLA(JY))
+END DO
+!
+JL=0
+!* loop on latitudes (from north pole)
+DO JY=1,KNLATI
+!* loop on longitudes (from 0°, to the east)
+  DO JX=1,KNLOPA(JY)
+    JL=JL+1
+    PLAT_XY(JL) = ZWG(JY)*ZRD
+    PLON_XY(JL) = 360. * FLOAT(JX-1) / ZNLOPA(JY) + ZI
+  END DO
+END DO
+!
+IF (JL/=KL) THEN
+  WRITE(0,*) ' PB in the total number of points of the gaussian grid '
+  WRITE(0,*) '   check your namelist and rerun !'
+  STOP
+ENDIF
+!
+!-------------------------------------------------------------------------------
+END SUBROUTINE COMP_GRIDTYPE_GAUSS
+!############################################################################
+!############################################################################
+!############################################################################
+!     ####################################################################
+      SUBROUTINE GAUSS_GRID_LIMITS(KNLATI,KNLOPA,PXINF,PXSUP,PYINF,PYSUP)
+!     ####################################################################
+!
+!!****  *GAUSS_GRID_LIMITS* - computes the gaussian grid "boxes"
+!!
+!!    AUTHOR
+!!    ------
+!!	V. Masson   *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    10/2006
+!!         F. Taillefer  08/2007  pb with the gaussian latitudes
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+USE MODE_EGGANGLES , ONLY : P_ASIN
+
+IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
 !              -------------------------
@@ -278,12 +411,24 @@ REAL,   DIMENSION(:),      INTENT(OUT):: PYSUP ! maximum pseudo latitude  of the
 INTEGER :: JL ! point loop counter
 INTEGER :: JX ! longitude loop counter
 INTEGER :: JY ! latitude loop counter
-REAL                      :: ZNLATI
-REAL, DIMENSION(KNLATI)   :: ZNLOPA
+REAL                    :: ZNLATI, ZPI, ZRD
+REAL, DIMENSION(KNLATI) :: ZNLOPA, ZSINLA, ZWG
 !-------------------------------------------------------------------------------
+!
+ZPI = 4.*ATAN(1.)
+ZRD = 180. / ZPI
 !
 ZNLATI=FLOAT(KNLATI)
 ZNLOPA=FLOAT(KNLOPA)
+!
+! gaussian latitudes calculation
+CALL LATITUDES_GAUSS(KNLATI,ZSINLA,ZWG)
+!
+JL=KNLATI/2
+DO JY=1,JL
+  ZWG(JY)= P_ASIN(ZSINLA(JY))*ZRD
+  ZWG(KNLATI+1-JY)= -P_ASIN(ZSINLA(JY))*ZRD
+END DO
 !
 JL=0
 !
@@ -292,10 +437,18 @@ DO JY=1,KNLATI
 !* loop on longitudes (from 0°, to the east)
   DO JX=1,KNLOPA(JY)
     JL=JL+1
-    PYSUP  (JL) = 90. * (1.-(-2.+2.*JY)/ZNLATI)
-    PYINF  (JL) = 90. * (1.-(    2.*JY)/ZNLATI)
-    PXSUP  (JL) = 360.* (JX-0.5) / ZNLOPA(JY)
-    PXINF  (JL) = 360.* (JX-1.5) / ZNLOPA(JY)
+    IF (JY==1) THEN
+      PYSUP(JL) = 90. 
+    ELSE
+      PYSUP(JL)= ZWG(JY)+(ZWG(JY-1)-ZWG(JY))/2.
+    ENDIF
+    IF (JY==KNLATI) THEN
+      PYINF(JL) = -90.
+    ELSE
+      PYINF(JL) = ZWG(JY)-(ZWG(JY)-ZWG(JY+1))/2.
+    ENDIF
+    PXSUP  (JL) = 360. * (FLOAT(JX)-0.5) / ZNLOPA(JY)
+    PXINF  (JL) = 360. * (FLOAT(JX)-1.5) / ZNLOPA(JY)
   END DO
 END DO
 !
@@ -388,7 +541,7 @@ END SUBROUTINE GAUSS_GRID_LIMITS
     !
     !
     TZPTCO(:) = ANGLE_DOMAIN(GAUSS_RT(TZPTCI(:),TZPOLE,PCODIL),DOM='0+',UNIT='R')
-    TZPTCO(:) = GAUSS_RT(TZPTCI(:),TZPOLE,PCODIL)
+    !TZPTCO(:) = GAUSS_RT(TZPTCI(:),TZPOLE,PCODIL)
     !     
     !---------------------------------------------------------------------------------
     !
@@ -583,8 +736,145 @@ END SUBROUTINE GAUSS_GRID_LIMITS
   END SUBROUTINE MAP_FACTOR_GAUSS
   !-------------------------------------------------------------------------------
   !############################################################################
-!############################################################################
-!############################################################################
-!############################################################################
+  !##################################
+  SUBROUTINE LATITUDES_GAUSS(N,XMU,W)
+  !##################################
+  !
+  !!****  *LATITUDES_GAUSS* - routine to compute the gaussian latitudes
+  !!
+  !!    PURPOSE
+  !!    -------
+  !!       Compute the sinus of the latitudes of the gaussian grid associated
+  !!     to a given N number of latitudes
+  !!
+  !!**  METHOD
+  !!    ------
+  !!
+  !!    AUTHOR
+  !!    ------
+  !!              *Meteo France*
+  !!
+  !!    MODIFICATIONS
+  !!    -------------
+  !!      Original    08/2007
+  !-------------------------------------------------------------------------------
+
+  IMPLICIT NONE
+
+  INTEGER,                       INTENT(IN)  :: N    ! number of latitudes (without pole)
+  REAL(KIND=8), DIMENSION (N/2), INTENT(OUT) :: XMU  ! Gauss abscissas
+  REAL(KIND=8), DIMENSION (N/2), INTENT(OUT) :: W    ! gaussian weights
+
+  INTEGER                  :: JP1
+  PARAMETER (JP1=20001)
+  INTEGER                  :: JP2
+  PARAMETER (JP2=400)
+  INTEGER                  :: NP, NN, J, ITER
+  REAL(KIND=8), DIMENSION (JP1) :: X
+  REAL(KIND=8), DIMENSION (JP2) :: XS
+  REAL(KIND=8), DIMENSION (JP2) :: XI
+  REAL(KIND=8), DIMENSION (JP2) :: AS
+  REAL(KIND=8), DIMENSION (JP2) :: AI
+  REAL(KIND=8)                  :: G, H, XA, XB, DX, DG
+
+  !-------------------------------------------------------------------------------
+
+  NP=20001
+  DX=1.D0/(NP-1.D0)
+  X(1)=0.
+  DO J=2,NP
+    X(J)=X(J-1)+DX
+  ENDDO
+  CALL PDN(X(1),H,DG,N)
+  NN=0
+  DO J=2,NP
+    CALL PDN(X(J),G,DG,N)
+    IF(G*H > 0.D0) GO TO 12
+    NN=NN+1
+    XS(NN)=X(J)
+    XI(NN)=X(J-1)
+    AS(NN)=G
+    AI(NN)=H
+ 12 H=G
+  ENDDO
+
+  IF(NN == N/2) GO TO 13
+  STOP
+ 13 CONTINUE
+  DO J=1,NN
+   19 CONTINUE
+    IF(DABS(AS(J)) > DABS(AI(J))) GO TO 21
+    XA=XS(J)
+    GOTO 22
+   21 XA=XI(J)
+   22 ITER=0
+    DX=0.
+   23 ITER=ITER+1
+    XA=XA-DX
+    IF((XA-XI(J))*(XA-XS(J)) > 0.) GO TO 25
+    CALL PDN(XA,G,DG,N)
+    DX=G/DG
+    IF(DABS(DX) > 1.D-15) GO TO 24
+    XB=XA-DX
+    CALL PDN(XB,G,DG,N)
+    XMU(NN+1-J)=XB
+    W(NN+1-J)=2.D0/((1.D0-XB*XB)*DG*DG)
+    CYCLE
+   25 XB=(XI(J)+XS(J))*0.5D0
+    CALL PDN(XB,G,DG,N)
+    IF(G*AS(J) < 0.) GO TO 26
+    XS(J)=XB
+    AS(J)=G
+    GO TO 19
+   26 XI(J)=XB
+    AI(J)=G
+    GO TO 19
+   24 IF(ITER < 30) GO TO 23
+  ENDDO
+
+  RETURN
+  !-------------------------------------------------------------------------------
+  END SUBROUTINE LATITUDES_GAUSS
+
+  !############################################################################
+  !#######################
+  SUBROUTINE PDN(X,P,DP,N)
+  !#######################
+  !
+  !-------------------------------------------------------------------------------
+
+  IMPLICIT NONE
+
+  INTEGER             :: JP1
+  PARAMETER (JP1=400)
+
+  INTEGER,INTENT(IN)  :: N
+  REAL(KIND=8),INTENT(IN)  :: X
+  REAL(KIND=8),INTENT(OUT) :: P, DP
+
+  REAL(KIND=8)                 :: AI
+  REAL(KIND=8), DIMENSION(JP1) :: PN
+
+  INTEGER :: J
+
+  !-------------------------------------------------------------------------------
+  PN(1)=X
+  PN(2)=(3.D0*X*X-1.D0)*0.5D0
+
+  DO J=3,N
+    AI=J
+    PN(J)=((2.D0*AI-1.D0)*X*PN(J-1)-(AI-1.D0)*PN(J-2))/AI
+  ENDDO
+
+  P=PN(N)
+  DP=AI*(X*P-PN(N-1))/(X*X-1.D0)
+
+  RETURN
+  !-------------------------------------------------------------------------------
+  END SUBROUTINE PDN
+
+  !############################################################################
+  !############################################################################
+  !############################################################################
 
 END MODULE MODE_GRIDTYPE_GAUSS

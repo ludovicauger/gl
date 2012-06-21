@@ -9,7 +9,7 @@
 !
 !     USAGE:
 !
-!        % qscat25to50km -i infile -o outfile [ -n nmess -s nskip ]
+!        % qscat25to50km -i infile -o outfile [ -n nmess -s nskip -r rainflag ]
 !
 !          INPUT :
 !
@@ -23,6 +23,13 @@
 !          -s nskip
 !               Number of input BUFR messages to skip before encoding. Default
 !               is nskip=0.
+!
+!          -r rainflag
+!             ecmwf_flag : based on xmp plus nof
+!             knmi_flag  : based on KNMI distance to cone
+!             jpl_flag   : based on jpl flag
+!             jpl_strict : based on jpl plus xmp
+!             <any other>: make implicit choice from QuikSCAT stream
 !
 !          OUTPUT :
 !
@@ -75,14 +82,18 @@
 !
 !
 !     Modifications.
+
 !
-!          C. Payan      *Meteo France*   June 2004
-!             modification pour DIAPASON
+!          H. Hersbach   *ECMWF*          September 2007
+!             Adaptation rainflag for new QuikSCAT product
+!          C. Payan      *Meteo France*   November 2007
+!             rainflag choice by argument in command line (crainflag)
 !
 !     -----------------------------------------------------------------
 
       USE QINVERT
       USE QRAIN
+      USE LOCAL_TRAFOS
 
       implicit none
 
@@ -90,10 +101,9 @@
 
       character *2 :: switch
       character *6 :: carg
-      character *256 :: infile, outfile
+      character *256 :: infile, outfile, crainflag
       integer :: j, iargc, narg, nmess, nskip
       logical :: okargs
-!     external iargc
 
 !     Sampling interval for rebinning 25 km data
 !          isample=2 => output 50 km winds
@@ -243,13 +253,11 @@
 !     -----------------------------------------------------------------
 
 
-
-
-
 !*    0.  Define constants and defaults
 
       nmess=20000
       nskip=0
+      crainflag="implicit" ! must be no-empty for NEC, else some troubles with running
       ivisit=0
       inclination=98.6
       Cross_Track_Res_50km=50000.
@@ -310,7 +318,7 @@
 !*    1.  Process command line args
 
       narg = iargc()
-      okargs=narg.ge.4 .and. narg.le.8
+      okargs=narg.ge.4 .and. narg.le.10
       if (okargs) then
          j=1
  100     if (j.le.narg) then
@@ -329,6 +337,9 @@
                call getarg(j+1,carg)
                read (carg,'(i6)') nskip
                j=j+2
+            elseif(switch.eq.'-r' .and. j.lt.narg) then
+               call getarg(j+1,crainflag)
+               j=j+2
             else
                okargs=.false.
                j=narg+1
@@ -339,7 +350,7 @@
 
       if (.not.okargs) then
          write (*,*) 'Usage -- qscat25to50km -i infile ',
-     &        '-o outfile [ -n nmess -s nskip ]'
+     &        '-o outfile [ -n nmess -s nskip -r rainflag ]'
          stop 'Improper command line usage.'
       end if
 
@@ -378,6 +389,30 @@
      o        Num_Aft_Inner, Num_Aft_Outer,
      o        K_Polar, time_to_edge,
      o        lrainybufr,KBUFL, KBUFF, leof )
+
+!     -----------------------------------------------------------------
+!*    2.1  Select the rain flag (JPL, JPLSTRICT KNMI, or ECMWF)
+
+         IRAIN_FLAG=-1
+         IF(TRIM(CRAINFLAG)=="jpl_flag"  ) IRAIN_FLAG=IFLAG_JPL
+         IF(TRIM(CRAINFLAG)=="jpl_strict") IRAIN_FLAG=IFLAG_JPLSTRICT
+         IF(TRIM(CRAINFLAG)=="ecmwf_flag") IRAIN_FLAG=IFLAG_ECMWF
+         IF(TRIM(CRAINFLAG)=="knmi_flag" ) IRAIN_FLAG=IFLAG_KNMI
+
+!        Implicit
+         IF(IRAIN_FLAG == -1) THEN
+!           For newly processed data            (End 2007 onwards)
+            IRAIN_FLAG=IFLAG_JPL
+
+!           For Rainy BUFR, original processing (24 Feb 2000 - End 2007)
+            IF(GMF_ID == 5 .OR. GMF_ID == 7) 
+     &      IRAIN_FLAG=IFLAG_ECMWF
+
+!           For Non-Rainy BUFR format           (before 24 Feb 2000)
+            IF(.NOT.LRAINYBUFR)
+     &      IRAIN_FLAG=IFLAG_KNMI
+         ENDIF
+
 
          if (leof) exit
          if (n <= nskip) cycle
@@ -520,22 +555,17 @@ C
                 if(s0_usable(is0,ib,iwvc).NE.0)cycle
                 if(s0_mp_bias(is0,ib,iwvc).EQ.MISSING)cycle
                 nsigma=nsigma+1
-corig           bias(iwvc)=bias(iwvc)+12.0*s0_mp_bias(is0,ib,iwvc)
                 bias(iwvc)=bias(iwvc)+20.0*s0_mp_bias(is0,ib,iwvc)
               enddo
             enddo
             if(nsigma.gt.0)bias(iwvc)=min(bias(iwvc)/nsigma,2.5)
+
             if(abs(bias(iwvc)).gt.10.)
      +      write(*,*)'bias:',bias(iwvc),nsigma,iwvc,
      +                        minval(s0_mp_bias(:,:,iwvc))
 
             do isol=1,nWsolval(iwvc)
                ws=0.96*wspd(isol,iwvc)-bias(iwvc)
-c              Orig
-c              wspd(isol,iwvc)=max(0.2,ws-max(ws-19.,0.)*0.3)
-c              T159
-c              wspd(isol,iwvc)=max(0.2,ws-max(ws-19.,0.)*0.1-0.2)
-c              T511
                wspd(isol,iwvc)=max(0.2,ws-max(ws-19.,0.)*0.2)
             enddo
          enddo
@@ -619,9 +649,12 @@ c             if(iwvc.le.4.or.iwvc.ge.nwvcr-4) cycle
 
                   if (Num_Ambigs_s(jrow,jcel) > 1) then
                      isel = WVC_Selection_s(jrow,jcel)
-                     call sd2uv(Wind_Speed_s(jrow,isel,jcel), 
-     &                Wind_Dir_s(jrow,isel,jcel),
-     &                          usel, vsel)
+
+                     usel= ucom(Wind_Dir_s(jrow,isel,jcel),
+     &                          Wind_Speed_s(jrow,isel,jcel))
+                     vsel= vcom(Wind_Dir_s(jrow,isel,jcel),
+     &                          Wind_Speed_s(jrow,isel,jcel))
+
                      sum_jpl_u = sum_jpl_u + usel
                      sum_jpl_v = sum_jpl_v + vsel
                      njpl = njpl + 1
@@ -637,7 +670,8 @@ c             if(iwvc.le.4.or.iwvc.ge.nwvcr-4) cycle
             jpl_uave = sum_jpl_u/njpl
             jpl_vave = sum_jpl_v/njpl
 
-            call uv2sd(jpl_uave, jpl_vave, jpl_spd, jpl_dir)
+            jpl_spd = uv2ff(jpl_uave, jpl_vave)
+            jpl_dir = uv2dd(jpl_uave, jpl_vave)
 
 
 !           Find local ambiguity closest in direction to average
@@ -811,6 +845,7 @@ c             if(iwvc.le.4.or.iwvc.ge.nwvcr-4) cycle
       enddo
 
       write(*,*)
+      write(*,*)'Used rainflag: ',IRAIN_FLAG,TRIM(CRAINFLAG)
       write(*,'(A2,2A29)')' ','Rain flag','dist2cone 1st wind'
       do n=0,4
         if(noskip+skip.eq.0) cycle 

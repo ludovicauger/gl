@@ -1,0 +1,356 @@
+!     ######spl
+SUBROUTINE COUPLING_ISBA_CANOPY_n(HPROGRAM, HCOUPLING,                                  &
+               PTSTEP, KYEAR, KMONTH, KDAY, PTIME, KI, KSV, KSW, PTSUN, PZENITH, PAZIM,    &
+               PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,                 &
+               PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
+               PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
+               PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
+               PPEW_A_COEF, PPEW_B_COEF,                                                   &
+               PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
+               HTEST                                                                       )
+!     ###############################################################################
+!
+!!****  *COUPLING_ISBA_CANOPY_n * - Adds a SBL into ISBA
+!!
+!!    PURPOSE
+!!    -------
+!
+!!**  METHOD
+!!    ------
+!!
+!!    REFERENCE
+!!    ---------
+!!      
+!!
+!!    AUTHOR
+!!    ------
+!!     V. Masson 
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    09/2007
+!----------------------------------------------------------------
+!
+USE MODE_THERMOS
+USE MODD_CSTS,          ONLY : XCPD, XRD, XP00, XLVTT
+USE MODD_ISBA_n,        ONLY : LCANOPY
+USE MODD_ISBA_CANOPY_n, ONLY : XZ, XU, NLVL, XTKE, XT, XQ, XLMO, XZF, XDZ, XDZF, XP
+USE MODD_DIAG_ISBA_n,   ONLY : N2M, XAVG_T2M, XAVG_Q2M, XAVG_HU2M,                 &
+                               XAVG_ZON10M, XAVG_MER10M
+! 
+IMPLICIT NONE
+!
+!*      0.1    declarations of arguments
+!
+CHARACTER(LEN=6),    INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
+CHARACTER(LEN=1),    INTENT(IN)  :: HCOUPLING ! type of coupling
+                                              ! 'E' : explicit
+                                              ! 'I' : implicit
+INTEGER,             INTENT(IN)  :: KYEAR     ! current year (UTC)
+INTEGER,             INTENT(IN)  :: KMONTH    ! current month (UTC)
+INTEGER,             INTENT(IN)  :: KDAY      ! current day (UTC)
+REAL,                INTENT(IN)  :: PTIME     ! current time since midnight (UTC, s)
+INTEGER,             INTENT(IN)  :: KI        ! number of points
+INTEGER,             INTENT(IN)  :: KSV       ! number of scalars
+INTEGER,             INTENT(IN)  :: KSW       ! number of short-wave spectral bands
+REAL, DIMENSION(KI), INTENT(IN)  :: PTSUN     ! solar time                    (s from midnight)
+REAL,                INTENT(IN)  :: PTSTEP    ! atmospheric time-step                 (s)
+REAL, DIMENSION(KI), INTENT(IN)  :: PZREF     ! height of T,q forcing                 (m)
+REAL, DIMENSION(KI), INTENT(IN)  :: PUREF     ! height of wind forcing                (m)
+!
+REAL, DIMENSION(KI), INTENT(IN)  :: PTA       ! air temperature forcing               (K)
+REAL, DIMENSION(KI), INTENT(IN)  :: PQA       ! air humidity forcing                  (kg/m3)
+REAL, DIMENSION(KI), INTENT(IN)  :: PRHOA     ! air density                           (kg/m3)
+REAL, DIMENSION(KI,KSV),INTENT(IN) :: PSV     ! scalar variables
+!                                             ! chemistry:   first char. in HSV: '#'  (molecule/m3)
+!                                             !
+CHARACTER(LEN=6), DIMENSION(KSV),INTENT(IN):: HSV  ! name of all scalar variables
+REAL, DIMENSION(KI), INTENT(IN)  :: PU        ! zonal wind                            (m/s)
+REAL, DIMENSION(KI), INTENT(IN)  :: PV        ! meridian wind                         (m/s)
+REAL, DIMENSION(KI,KSW),INTENT(IN) :: PDIR_SW ! direct  solar radiation (on horizontal surf.)
+!                                             !                                       (W/m2)
+REAL, DIMENSION(KI,KSW),INTENT(IN) :: PSCA_SW ! diffuse solar radiation (on horizontal surf.)
+!                                             !                                       (W/m2)
+REAL, DIMENSION(KSW),INTENT(IN)  :: PSW_BANDS ! mean wavelength of each shortwave band (m)
+REAL, DIMENSION(KI), INTENT(IN)  :: PZENITH   ! zenithal angle       (radian from the vertical)
+REAL, DIMENSION(KI), INTENT(IN)  :: PAZIM     ! azimuthal angle      (radian from North, clockwise)
+REAL, DIMENSION(KI), INTENT(IN)  :: PLW       ! longwave radiation (on horizontal surf.)
+!                                             !                                       (W/m2)
+REAL, DIMENSION(KI), INTENT(IN)  :: PPS       ! pressure at atmospheric model surface (Pa)
+REAL, DIMENSION(KI), INTENT(IN)  :: PPA       ! pressure at forcing level             (Pa)
+REAL, DIMENSION(KI), INTENT(IN)  :: PZS       ! atmospheric model CANOPY           (m)
+REAL, DIMENSION(KI), INTENT(IN)  :: PCO2      ! CO2 concentration in the air          (kg/m3)
+REAL, DIMENSION(KI), INTENT(IN)  :: PSNOW     ! snow precipitation                    (kg/m2/s)
+REAL, DIMENSION(KI), INTENT(IN)  :: PRAIN     ! liquid precipitation                  (kg/m2/s)
+!
+!
+REAL, DIMENSION(KI), INTENT(OUT) :: PSFTH     ! flux of heat                          (W/m2)
+REAL, DIMENSION(KI), INTENT(OUT) :: PSFTQ     ! flux of water vapor                   (kg/m2/s)
+REAL, DIMENSION(KI), INTENT(OUT) :: PSFU      ! zonal momentum flux                   (Pa)
+REAL, DIMENSION(KI), INTENT(OUT) :: PSFV      ! meridian momentum flux                (Pa)
+REAL, DIMENSION(KI), INTENT(OUT) :: PSFCO2    ! flux of CO2                           (kg/m2/s)
+REAL, DIMENSION(KI,KSV),INTENT(OUT):: PSFTS   ! flux of scalar var.                   (kg/m2/s)
+!
+REAL, DIMENSION(KI), INTENT(OUT) :: PTRAD     ! radiative temperature                 (K)
+REAL, DIMENSION(KI,KSW),INTENT(OUT):: PDIR_ALB! direct albedo for each spectral band  (-)
+REAL, DIMENSION(KI,KSW),INTENT(OUT):: PSCA_ALB! diffuse albedo for each spectral band (-)
+REAL, DIMENSION(KI), INTENT(OUT) :: PEMIS     ! emissivity                            (-)
+!
+REAL, DIMENSION(KI), INTENT(IN) :: PPEW_A_COEF! implicit coefficients
+REAL, DIMENSION(KI), INTENT(IN) :: PPEW_B_COEF! needed if HCOUPLING='I'
+REAL, DIMENSION(KI), INTENT(IN) :: PPET_A_COEF
+REAL, DIMENSION(KI), INTENT(IN) :: PPEQ_A_COEF
+REAL, DIMENSION(KI), INTENT(IN) :: PPET_B_COEF
+REAL, DIMENSION(KI), INTENT(IN) :: PPEQ_B_COEF
+CHARACTER(LEN=2),    INTENT(IN) :: HTEST ! must be equal to 'OK'
+!
+!*      0.2    declarations of local variables
+!
+!* forcing variables
+!
+REAL, DIMENSION(SIZE(PTA))     :: ZWIND    ! lowest atmospheric level wind speed           (m/s)
+REAL, DIMENSION(SIZE(PTA))     :: ZEXNA    ! Exner function at lowest SBL scheme level     (-)
+REAL, DIMENSION(SIZE(PTA))     :: ZTA      ! temperature                                   (K)
+REAL, DIMENSION(SIZE(PTA))     :: ZPA      ! pressure                                      (Pa)
+REAL, DIMENSION(SIZE(PTA))     :: ZZREF    ! temperature forcing level                     (m)
+REAL, DIMENSION(SIZE(PTA))     :: ZUREF    ! wind        forcing level                     (m)
+REAL, DIMENSION(SIZE(PTA))     :: ZU       ! zonal wind                                    (m/s)
+REAL, DIMENSION(SIZE(PTA))     :: ZV       ! meridian wind                                 (m/s)
+REAL, DIMENSION(SIZE(PTA))     :: ZQA      ! specific humidity                             (kg/m3)
+REAL, DIMENSION(SIZE(PTA))     :: ZPEQ_A_COEF ! specific humidity implicit
+REAL, DIMENSION(SIZE(PTA))     :: ZPEQ_B_COEF ! coefficients (hum. in kg/kg)
+!
+!
+! canopy turbulence scheme
+!
+REAL, DIMENSION(SIZE(PTA))        :: ZCANOPY   ! height of canopy   (m)
+REAL, DIMENSION(SIZE(PTA))        :: ZSFLUX_U  ! Surface flux u'w' (m2/s2)
+REAL, DIMENSION(SIZE(PTA))        :: ZSFLUX_T  ! Surface flux w'T' (mK/s)
+REAL, DIMENSION(SIZE(PTA))        :: ZSFLUX_Q  ! Surface flux w'q' (kgm2/s)
+REAL, DIMENSION(:,:), ALLOCATABLE :: ZFORC_U   ! tendency due to drag force for wind
+REAL, DIMENSION(:,:), ALLOCATABLE :: ZDFORC_UDU! formal derivative of
+!                                              ! tendency due to drag force for wind
+REAL, DIMENSION(:,:), ALLOCATABLE :: ZFORC_E   ! tendency due to drag force for TKE
+REAL, DIMENSION(:,:), ALLOCATABLE :: ZDFORC_EDE! formal derivative of
+!                                              ! tendency due to drag force for TKE
+REAL, DIMENSION(:,:), ALLOCATABLE :: ZFORC_T   ! tendency due to drag force for Temp
+REAL, DIMENSION(:,:), ALLOCATABLE :: ZDFORC_TDT! formal derivative of
+!                                              ! tendency due to drag force for Temp
+REAL, DIMENSION(:,:), ALLOCATABLE :: ZFORC_Q   ! tendency due to drag force for Temp
+REAL, DIMENSION(:,:), ALLOCATABLE :: ZDFORC_QDQ! formal derivative of
+!                                              ! tendency due to drag force for hum.
+REAL, DIMENSION(SIZE(PTA))     :: ZH           ! canopy height (m)
+!
+REAL, DIMENSION(SIZE(PTA))     :: ZPET_A_COEF ! temperature implicit
+REAL, DIMENSION(SIZE(PTA))     :: ZPET_B_COEF ! coefficients (K)
+REAL, DIMENSION(SIZE(PTA))     :: ZPEW_A_COEF ! wind implicit
+REAL, DIMENSION(SIZE(PTA))     :: ZPEW_B_COEF ! coefficients (m/s)
+
+REAL, DIMENSION(SIZE(PTA))   :: ZALFAU   ! V+(1) = - alfa rho u'w'(1) + beta
+REAL, DIMENSION(SIZE(PTA))   :: ZBETAU   ! V+(1) = - alfa rho u'w'(1) + beta
+REAL, DIMENSION(SIZE(PTA))   :: ZALFATH  ! Th+(1) = - alfa rho w'th'(1) + beta
+REAL, DIMENSION(SIZE(PTA))   :: ZBETATH  ! Th+(1) = - alfa rho w'th'(1) + beta
+REAL, DIMENSION(SIZE(PTA))   :: ZALFAQ   ! Q+(1) = - alfa rho w'q'(1) + beta
+REAL, DIMENSION(SIZE(PTA))   :: ZBETAQ   ! Q+(1) = - alfa rho w'q'(1) + beta
+
+CHARACTER(LEN=1) :: GCOUPLING
+!-------------------------------------------------------------------------------------
+!
+!
+!*      1.     Preliminary computations of the SBL scheme
+!              ------------------------------------------
+!
+IF (LCANOPY) THEN
+!
+!*      1.1    Updates canopy vertical grid as a function of forcing height
+!              ------------------------------------------------------------
+!
+!* determines where is the forcing level and modifies the upper levels of the canopy grid
+!
+  ZCANOPY = 0.
+  CALL CANOPY_GRID_UPDATE(KI,NLVL,ZCANOPY,PUREF,XZ,XZF,XDZ,XDZF)
+!
+!
+!*      1.2    Allocations
+!              -----------
+!
+!
+  ALLOCATE(ZFORC_U   (SIZE(PTA),NLVL)) ! tendency due to drag force for wind
+  ALLOCATE(ZDFORC_UDU(SIZE(PTA),NLVL)) ! formal derivative of
+!                                      ! tendency due to drag force for wind
+  ALLOCATE(ZFORC_E   (SIZE(PTA),NLVL)) ! tendency due to drag force for TKE
+  ALLOCATE(ZDFORC_EDE(SIZE(PTA),NLVL)) ! formal derivative of
+!                                      ! tendency due to drag force for TKE
+  ALLOCATE(ZFORC_T   (SIZE(PTA),NLVL)) ! tendency due to drag force for Temp
+  ALLOCATE(ZDFORC_TDT(SIZE(PTA),NLVL)) ! formal derivative of
+!                                      ! tendency due to drag force for Temp
+  ALLOCATE(ZFORC_Q   (SIZE(PTA),NLVL)) ! tendency due to drag force for Humidity
+  ALLOCATE(ZDFORC_QDQ(SIZE(PTA),NLVL)) ! formal derivative of
+!                                      ! tendency due to drag force for Humidity
+!
+  ZFORC_U    = 0.
+  ZDFORC_UDU = 0.
+!
+  ZFORC_E(:,:) = 0.
+  ZDFORC_EDE(:,:) = 0.
+!
+  ZFORC_T(:,:) = 0.
+  ZDFORC_TDT(:,:) = 0.
+!
+  ZFORC_Q(:,:) = 0.
+  ZDFORC_QDQ(:,:) = 0.
+!
+  ZSFLUX_U = 0.
+  ZSFLUX_T = 0.
+  ZSFLUX_Q = 0.
+!
+!* no canopy in ISBA scheme
+!
+  ZH = 0.
+!
+!*      1.3   Computes coefficients for implicitaiton
+!             ---------------------------------------
+!
+  ZWIND = SQRT(PU**2+PV**2)
+  CALL CANOPY_EVOL(KI,NLVL,PTSTEP,1,ZWIND,PTA,PQA,PPA,PRHOA,                &
+                   ZSFLUX_U,ZSFLUX_T,ZSFLUX_Q,                              &
+                   ZFORC_U,ZDFORC_UDU,ZFORC_E,ZDFORC_EDE,                   &
+                   ZFORC_T,ZDFORC_TDT,ZFORC_Q,ZDFORC_QDQ,                   &
+                   XZ,XZF,XDZ,XDZF,XU,XTKE,XT,XQ,XLMO,XP,ZH,                &
+                   ZALFAU,ZBETAU,ZALFATH,ZBETATH,ZALFAQ,ZBETAQ              )
+
+!
+!*     1.4     Goes from atmospheric forcing to canopy forcing height
+!              ------------------------------------------------------
+!
+  GCOUPLING ='I'
+  ZTA = XT(:,1)
+  ZQA = XQ(:,1)
+  ZU  = PU / SQRT(PU**2+PV**2) * XU(:,1)
+  ZV  = PV / SQRT(PU**2+PV**2) * XU(:,1)
+  ZZREF = XZ(:,1)
+  ZUREF = XZ(:,1)
+  ZPA   = XP(:,1)
+  ZEXNA(:)   = (XP(:,1)/XP00)**(XRD/XCPD)
+!* ALMA conventions for implicit coefficients:
+! U+  = - rho A u'w'  + B
+! Th+ = - rho A w'th' + B
+! q+  = - rho A w'q'  + B
+!
+  ZPEW_A_COEF = - ZALFAU / PRHOA
+  ZPEW_B_COEF = ZBETAU
+  ZPET_A_COEF = - ZALFATH / PRHOA
+  ZPET_B_COEF = ZBETATH
+  ZPEQ_A_COEF = - ZALFAQ / PRHOA
+  ZPEQ_B_COEF = ZBETAQ
+!
+!-------------------------------------------------------------------------------------
+ELSE
+!-------------------------------------------------------------------------------------
+!
+!*      2.     If no canopy scheme is used, forcing is not modified
+!              ----------------------------------------------------
+!
+  GCOUPLING = HCOUPLING
+  ZTA = PTA
+  ZQA = PQA
+  ZU  = PU
+  ZV  = PV
+  ZUREF=PUREF
+  ZZREF=PZREF
+  ZPA = PPA
+  ZPEQ_A_COEF(:) = PPEQ_A_COEF(:)
+  ZPEQ_B_COEF(:) = PPEQ_B_COEF(:)
+  ZPET_A_COEF(:) = PPET_A_COEF(:)
+  ZPET_B_COEF(:) = PPET_B_COEF(:)
+  ZPEW_A_COEF(:) = PPEW_A_COEF(:)
+  ZPEW_B_COEF(:) = PPEW_B_COEF(:)
+END IF
+!
+!-------------------------------------------------------------------------------------
+!
+!*      2.     Call of ISBA
+!              ------------
+!
+CALL COUPLING_ISBA_n(HPROGRAM, GCOUPLING,                                                  &
+             PTSTEP, KYEAR, KMONTH, KDAY, PTIME,                                           &
+             KI, KSV, KSW,                                                                 &
+             PTSUN, PZENITH, PAZIM,                                                        &
+             ZZREF, ZUREF, PZS, ZU, ZV, ZQA, ZTA, PRHOA, PSV, PCO2, HSV,                   &
+             PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, ZPA,                     &
+             PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                      &
+             PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                             &
+             ZPEW_A_COEF, ZPEW_B_COEF,                                                     &
+             ZPET_A_COEF, ZPEQ_A_COEF, ZPET_B_COEF, ZPEQ_B_COEF,                           &
+             'OK'                                                                          )
+!
+!-------------------------------------------------------------------------------------
+!
+!*      3.     End if no canopy is used
+!              ------------------------
+!
+IF (.NOT. LCANOPY) RETURN
+!
+!-------------------------------------------------------------------------------------
+!
+!*      4.     Computes the impact of canopy and surfaces on air
+!              -------------------------------------------------
+!
+!
+ZFORC_U    = 0.
+ZDFORC_UDU = 0.
+ZSFLUX_U = - SQRT(PSFU(:)**2+PSFV(:)**2) / PRHOA(:)
+!
+ZFORC_E(:,:) = 0.
+ZDFORC_EDE(:,:) = 0.
+!
+ZFORC_T(:,:) = 0.
+ZDFORC_TDT(:,:) = 0.
+ZSFLUX_T(:) = PSFTH(:) / XCPD * ZEXNA(:) / PRHOA(:)
+!
+ZFORC_Q(:,:) = 0.
+ZDFORC_QDQ(:,:) = 0.
+ZSFLUX_Q(:) = PSFTQ(:) / PRHOA(:)
+!-------------------------------------------------------------------------------------
+!
+!*      6.    Evolution of canopy air due to these impacts
+!             --------------------------------------------
+!
+ZWIND = SQRT(PU**2+PV**2)
+CALL CANOPY_EVOL(KI,NLVL,PTSTEP,2,ZWIND,PTA,PQA,PPA,PRHOA,                    &
+                 ZSFLUX_U,ZSFLUX_T,ZSFLUX_Q,                                  &
+                 ZFORC_U,ZDFORC_UDU,ZFORC_E,ZDFORC_EDE,                       &
+                 ZFORC_T,ZDFORC_TDT,ZFORC_Q,ZDFORC_QDQ,                       &
+                 XZ,XZF,XDZ,XDZF,XU,XTKE,XT,XQ,XLMO,XP,ZH,                    & 
+                 ZALFAU,ZBETAU,ZALFATH,ZBETATH,ZALFAQ,ZBETAQ                  )
+!
+DEALLOCATE(ZFORC_U   )
+DEALLOCATE(ZDFORC_UDU)
+DEALLOCATE(ZFORC_E   )
+DEALLOCATE(ZDFORC_EDE)
+DEALLOCATE(ZFORC_T   )
+DEALLOCATE(ZDFORC_TDT)
+DEALLOCATE(ZFORC_Q   )
+DEALLOCATE(ZDFORC_QDQ)
+!
+!-------------------------------------------------------------------------------------
+!
+!*      7.    2m and 10m diagnostics if canopy is used
+!             ----------------------------------------
+!
+!
+IF (LCANOPY .AND. N2M>=1) THEN
+  XAVG_T2M(:) = XT(:,2)
+  XAVG_Q2M(:) = XQ(:,2) / PRHOA(:)
+  XAVG_HU2M(:)= MIN( XAVG_Q2M(:) / QSAT(XAVG_T2M(:),XP(:,2)) , 1.)
+  XAVG_ZON10M(:) = 0.
+  XAVG_MER10M(:) = 0.
+  WHERE (ZWIND>0.)
+    XAVG_ZON10M(:) = XU(:,5) * PU/ZWIND
+    XAVG_MER10M(:) = XU(:,5) * PV/ZWIND
+  ENDWHERE
+END IF
+!
+!-------------------------------------------------------------------------------------
+!
+END SUBROUTINE COUPLING_ISBA_CANOPY_n

@@ -47,6 +47,7 @@
 !              they are not initialised
 !       Y. Seity   05/07 remove chemical fields conversions  
 !       F. Bouyssel 05/07 Implicit coupling for wind when CCOUPLING=E + Cleaning   
+!       F. Bouyssel 03/08 Cleaning for CCOUPLING=E,I,V
 !-------------------------------------------------------------------------------
 
 !*       0.     DECLARATIONS
@@ -89,7 +90,7 @@ INTEGER,          INTENT(IN):: KRR       ! number of hydrometeors
 INTEGER,          INTENT(IN):: KSW       ! number of solar spectral band
 INTEGER,          INTENT(IN):: KSV       ! number of passive scalar
 LOGICAL,          INTENT(IN):: LD_MPA    ! LD_MPA from yomarphy
-CHARACTER (LEN=1),INTENT(IN):: CCOUPLING ! coupling mode 'E' or 'I'
+CHARACTER (LEN=1),INTENT(IN):: CCOUPLING ! coupling mode 'E' or 'I' or 'V'
 
 !* date and angles
 
@@ -193,6 +194,7 @@ REAL, DIMENSION(KLON)    :: ZCFBQ
 REAL, DIMENSION(KLON)    :: ZCFBUV
 REAL, DIMENSION(KLON)    :: ZZ1
 REAL, DIMENSION(KLON)    :: ZZ2
+REAL, DIMENSION(KLON)    :: ZSFMOD
 REAL, DIMENSION(KLON,KSV):: ZSVM
 
 CHARACTER(LEN=6),DIMENSION(:), ALLOCATABLE      :: YSV     ! used for chemistry 
@@ -210,8 +212,6 @@ INTEGER :: IBLOCN,IBLOCX ! first and last index in an NPROMA-packet
 INTEGER :: IYEAR         ! year at initial run time
 INTEGER :: IMONTH        ! month at initial run time
 INTEGER :: IDAY          ! day at initial run time
-
-INTEGER :: IHL           ! Used for HIRLAM computations
 
 !-------------------------------------------------------------------------------
 
@@ -251,8 +251,6 @@ ALLOCATE (YSV(KSV))
 IF (KSV > 0) THEN
   YSV(:)=CSV(:)
 ENDIF
-
-IHL      = 1          
 
 !*       1.     CONVERSION OF THE ATMOSPHERIC VARIABLES
 !               --------------------------------------- 
@@ -497,37 +495,29 @@ IF (LD_MPA) THEN
 
 ELSE
 
-  IF ((CCOUPLING == 'E') .AND. ( IHL/=1 )) THEN
+  IF (CCOUPLING == 'E') THEN
      WHERE (ZSFU(KST:KEND)/=XUNDEF .AND. ZWIND(KST:KEND)>0.)
-        !   Couplage explicite du vent
-        !PSFU(KST:KEND) = SQRT(ZSFU(KST:KEND)**2+ZSFV(KST:KEND)**2) *  &
-        !   ZUA(KST:KEND) / ZWIND(KST:KEND)
-        !PSFV(KST:KEND) = SQRT(ZSFU(KST:KEND)**2+ZSFV(KST:KEND)**2) *  &
-        !   ZVA(KST:KEND) / ZWIND(KST:KEND)
-
-        !   Couplage implicite du vent
-        ZSFU(KST:KEND) = SQRT(ZSFU(KST:KEND)**2+ZSFV(KST:KEND)**2) / ZWIND(KST:KEND)
-        PSFU(KST:KEND) = ZSFU(KST:KEND) * PCFBU(KST:KEND) / &
-          ( 1.0 - ZSFU(KST:KEND) * PCFAU(KST:KEND) )
-        PSFV(KST:KEND) = ZSFU(KST:KEND) * PCFBV(KST:KEND) / &
-          ( 1.0 - ZSFU(KST:KEND) * PCFAU(KST:KEND) )
+        ZSFMOD(KST:KEND) = SQRT(ZSFU(KST:KEND)**2+ZSFV(KST:KEND)**2)
+        PSFU(KST:KEND) = ZSFMOD(KST:KEND) * ZUA(KST:KEND) / ZWIND(KST:KEND)
+        PSFV(KST:KEND) = ZSFMOD(KST:KEND) * ZVA(KST:KEND) / ZWIND(KST:KEND)
      END WHERE
-  ELSE IF ((CCOUPLING == 'E').AND.( IHL==1 ) ) THEN
-! IHL = 1 is the HIRLAM explicit case  
-       WHERE (ZSFU(KST:KEND)/=XUNDEF .AND. ZWIND(KST:KEND)>0.)
-!   Couplage explicite du vent
-       PSFU(KST:KEND) = SQRT(ZSFU(KST:KEND)**2+ZSFV(KST:KEND)**2) *  &
-       ZUA(KST:KEND) / ZWIND(KST:KEND)
-       PSFV(KST:KEND) = SQRT(ZSFU(KST:KEND)**2+ZSFV(KST:KEND)**2) *  &
-       ZVA(KST:KEND) / ZWIND(KST:KEND)
+  ELSE IF (CCOUPLING == 'I') THEN
+     WHERE (ZSFU(KST:KEND)/=XUNDEF .AND. ZCFBUV(KST:KEND)>0.)
+        ZSFMOD(KST:KEND) = SQRT(ZSFU(KST:KEND)**2+ZSFV(KST:KEND)**2)
+        PSFU(KST:KEND) = ZSFMOD(KST:KEND) * PCFBU(KST:KEND) / ZCFBUV(KST:KEND)
+        PSFV(KST:KEND) = ZSFMOD(KST:KEND) * PCFBV(KST:KEND) / ZCFBUV(KST:KEND)
+     END WHERE
+  ELSE IF (CCOUPLING == 'V') THEN
+     WHERE (ZSFU(KST:KEND)/=XUNDEF .AND. ZWIND(KST:KEND)>0.)
+        ZSFMOD(KST:KEND) = SQRT(ZSFU(KST:KEND)**2+ZSFV(KST:KEND)**2) / &
+          ZWIND(KST:KEND)
+        PSFU(KST:KEND) = ZSFMOD(KST:KEND) * PCFBU(KST:KEND) / &
+          ( 1.0 - ZSFMOD(KST:KEND) * PCFAU(KST:KEND) )
+        PSFV(KST:KEND) = ZSFMOD(KST:KEND) * PCFBV(KST:KEND) / &
+          ( 1.0 - ZSFMOD(KST:KEND) * PCFAU(KST:KEND) )
      END WHERE
   ELSE 
-     WHERE (ZSFU(KST:KEND)/=XUNDEF .AND. ZCFBUV(KST:KEND)>0.)
-        PSFU(KST:KEND) = SQRT(ZSFU(KST:KEND)**2+ZSFV(KST:KEND)**2) *  &
-           PCFBU(KST:KEND) / ZCFBUV(KST:KEND)
-        PSFV(KST:KEND) = SQRT(ZSFU(KST:KEND)**2+ZSFV(KST:KEND)**2) *  &
-           PCFBV(KST:KEND) / ZCFBUV(KST:KEND)
-     END WHERE
+     CALL ABOR1('ARO_GROUND_PARAM: CCOUPLING WRONG VALUE!')
   ENDIF
 
   WHERE (ZSFTH(KST:KEND)/=XUNDEF)

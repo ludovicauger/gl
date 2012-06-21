@@ -6,6 +6,11 @@ subroutine inisoftdef(idx)
 ! Implicit arguments : contents of module statsoft
 !                        are filled and the statdef arrays are allocated.
 
+  ! Modifications (starting with cycle 33t0)
+  ! 20080212 P. Poli          Add ASCAT support
+  ! 20080215 P. Poli          Add IASI support
+  ! 20080425 P. Poli          Add RADAR support
+
 use globvar
 use general
 use obsdata
@@ -21,6 +26,7 @@ character (len=80)  :: cline       ! string holding area def
 logical lfound                     ! true if areaname found in table
 logical llbufr                     ! true if data is in BUFR format
 logical llairs                     ! true if data is NASA-1 (AIRS)
+logical lliasi                     ! true if data is IASI
 integer jj,jk,inb,jl1,jl2,iodbpartype,iins,ilayer_t, ilayer_b
 integer iauxcodetype(100),iauxodbcodetype(100)
 integer iauxnbtyp,iodbnbtyp,idimmin,idimmax
@@ -215,7 +221,7 @@ if (.not.llbufr .and. .not.lodbstat) then
     !  identifiers 11192 and 11193, but in ODB scatterometer winds have
     !  their own codetypes 124 and 125 (and not the usual 41 and 42).
     !  This is handled by the code here.
-    if (any(sta(idx)%typ(1)==(/122,300,301/))) then
+    if (any(sta(idx)%typ(1)==(/122,139,300,301/))) then
       if(sta(idx)%par(jl1)==11192) iodbpartype=125 ! zonal ambiguous wind (m/s)
       if(sta(idx)%par(jl1)==11193) iodbpartype=124 ! meridional ambiguous wind (m/s)
     endif
@@ -391,10 +397,12 @@ endif
 
 
 iins=sta(idx)%instrum(1) ! instrument type
+llairs=.false.
+lliasi=.false.
 if  (iins==78411) then
   llairs=.true.
-else
-  llairs=.false.
+elseif (iins==416) then
+  lliasi=.true.
 endif 
 
 loffset(idx)=0.  ! secure default
@@ -402,6 +410,8 @@ if (sta(idx)%vmin>sta(idx)%vmax) call abor1('Error inisoftdef:impossible layer')
 if (sta(idx)%vmin /= -abs(rindef)) then
   if (llairs) then
     loffset(idx)=mairsindex(nint(sta(idx)%vmin))-1  ! offset wrt 1st channel
+  elseif (lliasi) then
+    loffset(idx)=miasiindex(nint(sta(idx)%vmin))-1  ! offset wrt 1st channel
   elseif (sta(idx)%typ(1)==206) then 
     ! For ozone we write layer number, not pressure value
     ilayer_t=0   ! default
@@ -523,6 +533,8 @@ if (ckey=='nbbin3=') then
     if (sta(idx)%vmin /= -abs(rindef)) then
       if (llairs) then
         sta(idx)%nbbin3=mairsindex(nint(sta(idx)%vmax))-mairsindex(nint(sta(idx)%vmin))+1
+      elseif (lliasi) then
+        sta(idx)%nbbin3=miasiindex(nint(sta(idx)%vmax))-miasiindex(nint(sta(idx)%vmin))+1
       elseif (sta(idx)%typ(1)==206) then 
         ilayer_b=0   ! default
         satpidloop_b: do jj=1,isatpnbids
@@ -600,9 +612,9 @@ if ( (sta(idx)%north<-90.).or.(sta(idx)%north>90.).or. &
        call abor1('Error inisoftdef: impossible domain definition')
 endif
 
-if ( (sta(idx)%flagsel<1).or.(sta(idx)%flagsel>11) ) then
+if ( (sta(idx)%flagsel<1).or.(sta(idx)%flagsel>31) ) then
   print*,'inisoftdef: read flagfilter=',sta(idx)%flagsel
-  print*,'inisoftdef: it should be between 1 and 11 (1=active,2=all,..).'
+  print*,'inisoftdef: it should be between 1 and 31 (1=active,2=all,..).'
   call abor1('Error inisoftdef: unrecognized flagfilter')
 endif
 

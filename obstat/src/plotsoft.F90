@@ -2,6 +2,10 @@ subroutine plotsoft
 
    ! Plot the soft stats using Magics to a Postscript file
 
+   ! Modifications
+   !  20080215 P. Poli         Add support for IASI
+   !  20080425 P. Poli         Add support for RADAR
+
 use globvar
 use obsdata
 use statsoft
@@ -24,7 +28,7 @@ logical lpublish             ! to activate EPS publishing options
                              ! i.e. no frames, no title, one plot per A4 page
 integer js,jk,ityp,ipar,iins,ipoptot,is2,ji,iprinst
 logical lloverlay_save, llfirstplot
-logical llairs, llplotbias
+logical llairs,lliasi, llplotbias
 
 if (myproc > 1) return
 if (insdef==0) return
@@ -177,31 +181,34 @@ loopstat : do js=1,insdef
      
   ! WARNING : these tests must be kept consistent with updsoft
   select case(sta(js)%flagsel)
-    case(1)
+    case(1,21)
       cflagsel='active'
-    case(2)
+    case(2,22)
       cflagsel='all'
-    case(3)
+    case(3,23)
       cflagsel='not active'
-    case(4)
+    case(4,24)
       cflagsel='best active'
-    case(5)
+    case(5,25)
       cflagsel='used'
-    case(6)
+    case(6,26)
       cflagsel='varqc-rejected'
-    case(7)
+    case(7,27)
       cflagsel='blacklisted'
-    case(8)
+    case(8,28)
       cflagsel='failed'
-    case(9)
+    case(9,29)
       cflagsel='passed fg check'
-    case(10)
+    case(10,30)
       cflagsel='not rejected'
-    case(11)
+    case(11,31)
       cflagsel='active and passive'
     case default
       cflagsel='(unknown flag filter)'
   end select
+  if (sta(js)%flagsel >= 21 .and. sta(js)%flagsel <= 31) then
+    cflagsel=trim(cflagsel)//' +/-1h30'
+  endif
 
   if (sta(js)%comment=='') then
     ctypar=ctyp
@@ -257,34 +264,36 @@ loopstat : do js=1,insdef
   lloverlay_save=loverlay
   loverlay=loverlay .and. is2 > 0
 
+  llairs=.false.
+  lliasi=.false.
   if  (iins==78411) then
     llairs=.true.
-  else
-    llairs=.false.
+  elseif  (iins==416) then
+    lliasi=.true.
   endif 
-  llplotbias= (lplotbias .and. .not.llairs) .or. (lplotairsbias .and. llairs)
+  llplotbias= (lplotbias .and. .not.(llairs.or.lliasi)) .or. (lplotairsbias .and. (llairs.or.lliasi))
   select case (sta(js)%kind)
     case(1)
       !!print*, 'plotsoft: generate rms plot for soft stat no.',js
-      call plotrms(js,is2,xsize,ysize,ctypar,cpif,lpublish,llairs,llplotbias)
+      call plotrms(js,is2,xsize,ysize,ctypar,cpif,lpublish,llairs,lliasi,llplotbias)
       call pnew('PAGE')
     case(2)
       !!print*, 'plotsoft: generate histogram plot for soft stat no.',js
-      call plothis(js,is2,xsize,ysize,ctypar,cpif,lpublish,llairs,lplothistbias)
+      call plothis(js,is2,xsize,ysize,ctypar,cpif,lpublish,llairs,lliasi,lplothistbias)
       call pnew('PAGE')
     case(3)
       !!print*, 'plotsoft: generate usage chart plot for soft stat no.',js
-      call plotusage(js,is2,xsize,ysize,ctypar,cpif,lpublish,llairs,llplotbias)
+      call plotusage(js,is2,xsize,ysize,ctypar,cpif,lpublish,llairs,lliasi,llplotbias)
       call pnew('PAGE')
     case(4)
       ! Nothing to plot for obs listing
     case(5)
       !!print*, 'plotsoft: generate timeprofile plot for soft stat no.',js
-      call plotime(js,is2,xsize,ysize,ctypar,cpif,lpublish,llairs,llplotbias)
+      call plotime(js,is2,xsize,ysize,ctypar,cpif,lpublish,llairs,lliasi,llplotbias)
       call pnew('PAGE')
     case(6)
       !!print*, 'plotsoft: generate autocov plot for soft stat no.',js
-      call plotcov(js,xsize,ysize,ctypar,cpif,lpublish,llairs,llplotbias)
+      call plotcov(js,xsize,ysize,ctypar,cpif,lpublish,llairs,lliasi,llplotbias)
       call pnew('PAGE')
     case(7)
       !!print*, 'plotsoft: pagebreak'

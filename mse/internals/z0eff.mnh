@@ -57,6 +57,7 @@ USE MODD_SNOW_PAR, ONLY : XZ0SN, XWCRN, XZ0HSN
 USE MODD_ISBA_n,   ONLY : TSNOW
 !
 USE MODI_SUBSCALE_Z0EFF
+USE MODD_SURF_ATM, ONLY : LALDZ0H
 !
 IMPLICIT NONE
 !
@@ -186,6 +187,11 @@ IF (HROUGH=='Z04D') THEN
 !
 ELSE
   PZ0EFF(:) = PZ0_WITH_SNOW(:) + PZ0REL(:)
+  IF (LALDZ0H) THEN
+     ! Aladin dynamic z0 contains already orographic component
+     PZ0EFF(:) = PZ0EFF(:) - PZ0REL(:)
+     PZ0H_WITH_SNOW(:) = PZ0EFF(:) / PZ0_O_Z0H(:)
+  ENDIF
 END IF
 !
 !-------------------------------------------------------------------------------

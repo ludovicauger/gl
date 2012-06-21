@@ -31,7 +31,7 @@ IMPLICIT NONE
 
 TYPE CH_WATFLUX_t
 !
-  CHARACTER(LEN=6)              :: CCH_DRY_DEP = "WES89 "   ! deposition scheme
+  CHARACTER(LEN=6)              :: CCH_DRY_DEP              ! deposition scheme
   REAL, DIMENSION(:,:), POINTER :: XDEP =>NULL()                    ! final dry deposition
                                                             ! velocity  for lakes
   CHARACTER(LEN=6), DIMENSION(:), POINTER :: CSV =>NULL()           ! name of the scalar var.

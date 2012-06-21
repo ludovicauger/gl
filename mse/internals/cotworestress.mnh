@@ -4,7 +4,8 @@ SUBROUTINE COTWORESTRESS(CRESPSL,PTSTEP, PVEGTYPE, OSTRESSDEF, PAH, PBH, PF2I, &
           PWG1,PSW_RAD, PRA, PQA, PQSAT, PLE, PPSNV, PDELTA, PF2,              &
           PLAI, PVEG, PRS, PZENITH, PCO2FLUX, PGC, PRHOA, PDMAX,               &
           PFZERO, PEPSO, PGAMM, PQDGAMM, PGMES, PQDGMES,                       &
-          PT1GMES, PT2GMES, PAMAX, PQDAMAX, PT1AMAX, PT2AMAX, PIACAN, PRE25 )
+          PT1GMES, PT2GMES, PAMAX, PQDAMAX, PT1AMAX, PT2AMAX, PIACAN, PRE25,   & 
+          PGPP, PRDK)
 !   #########################################################################
 !
 !!****  *COTWORESTRESS*  
@@ -61,6 +62,7 @@ USE MODD_DATA_COVER_PAR, ONLY : NVT_TREE, NVT_EVER, NVT_CONI
 !
 USE MODI_COTWO
 USE MODI_CCETR
+
 !
 !
 !*       0.     DECLARATIONS
@@ -148,12 +150,14 @@ REAL,DIMENSION(:),INTENT(IN):: PFZERO, PEPSO, PGAMM, PQDGAMM, PGMES, PGC, PDMAX,
 !                                    PRE25     =Ecosystem respiration parameter (kg/kg.m.s-1)
 !
 !
-REAL,DIMENSION(:),INTENT(INOUT):: PAN, PPST, PANDAY, PRS, PANFM
+REAL,DIMENSION(:),INTENT(INOUT):: PAN, PPST, PANDAY, PRS, PANFM, PGPP, PRDK
 !                                    PAN   = Net assimilation of CO2
 !                                    PPST  = Net assimilation of CO2
 !                                    PANDAY= Daily Net assimilation of CO2
 !                                    PRS   = stomatal resistance
 !                                    PANFM = maximum leaf assimilation
+!                                    PGPP  = Gross Primary Production
+!                                    PRDK  = Dark Respiration
 !
 REAL,DIMENSION(:),INTENT(OUT):: PANF, PPSTF
 !	                             PANF  = total assimilation over canopy
@@ -345,7 +349,6 @@ ELSEIF(CRESPSL=='PRM') THEN
  !
 ! soil respiration Simple calibration on Bray Forest with Q10 model
 !ZRSOIL(:) = 1.412E-7*2.**(0.1*(ZTSPC(:)-25.0))
-!ZRSOIL(:) = PRE25(:)*2.**(0.1*(ZTSPC(:)-25.0))
 ZRSOIL(:) = PRE25(:)*2.**(0.1*(ZT2(:)-25.0))
 !
 END IF
@@ -397,13 +400,14 @@ DO JINT = 1, SIZE(PABC,1)
 !
    CALL COTWO(ZAN0,ZPST0,ZGS0,PGC,ZCSP,                      &
               ZDSP,ZDMAXT,ZXIA,PF2,ZGAMMT,                   &
-              ZFZEROT, ZGMEST, PEPSO, ZANMAX                 )
-!
+              ZFZEROT, ZGMEST, PEPSO, ZANMAX, PGPP, PRDK     )
+ !
    ZTAN(:) = ZTAN(:) + ZAN0(:)*PPOI(JINT) 
    ZTPST(:) = ZTPST(:) + ZPST0(:)*PPOI(JINT) 
    ZTGS(:) = ZTGS(:) + ZGS0(:)*PPOI(JINT) 
 !
 END DO
+
 !
 !
 ! Total assimilation
@@ -447,9 +451,6 @@ IF(CRESPSL=='DEF') THEN
 ELSEIF(CRESPSL=='PRM') THEN
    PCO2FLUX(:) = ZRSOIL(:) - PVEG(:) * PPST(:)
 END IF
-! conversion from kg/kg.m.s-1 into kg/m2.s-1
-   PCO2FLUX(:) = PCO2FLUX(:) * PRHOA(:)
-
 !
 !
 END SUBROUTINE COTWORESTRESS

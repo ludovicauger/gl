@@ -1,0 +1,82 @@
+!     ######spl
+      SUBROUTINE WRITE_HEADER_FA(CFILETYPE,HWRITE)
+!     #############################################
+!
+!!    PURPOSE
+!!    -------
+!!    Create and write a header for an ARPEGE FA file
+!!
+!!    METHOD
+!!    ------
+!!   
+!!    EXTERNAL
+!!    --------
+!!                           
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!    AUTHOR
+!!    ------
+!!
+!!    A. Voldoire          Meteo-France
+!!
+!!    MODIFICATION
+!!    ------------
+!!
+!!    Original    08/2007
+!!
+!----------------------------------------------------------------------------
+!
+!*    0.     DECLARATION
+!            -----------
+!
+USE MODD_IO_SURF_FA
+!
+IMPLICIT NONE
+!
+!*    0.1    Declaration of arguments
+!            ------------------------
+!
+CHARACTER(LEN=3),    INTENT(IN)  :: HWRITE       ! 'PGD' : only physiographic fields are written
+CHARACTER(LEN=6),    INTENT(IN)  :: CFILETYPE    ! 'FA' could also be 'LFI' in future developments
+!
+!*    0.2    Declaration of local variables
+!            ------------------------------
+!
+INTEGER, DIMENSION(11) :: IDATE
+INTEGER                :: INB ! number of articles in the file
+INTEGER                :: IRET      
+!----------------------------------------------------------------------------
+!
+CALL IO_BUFF_CLEAN_n
+LWRITE=.FALSE.
+CALL WRITE_SURF_ATM_n(CFILETYPE,HWRITE)
+IF (NTYPE < 0) NARRAY1(1) = MIN(-1*NTYPE,N1)
+      print*, 'CDNOMC=', CDNOMC
+      print*, 'NTYPE=', NTYPE
+      print*, 'X1=', X1
+      print*, 'X2=', X2
+      print*, 'X3=', X3
+      print*, 'X4=', X4
+      print*, 'N1=', N1
+      print*, 'N2=', N2
+      print*, 'N3=', N3
+      print*, 'NARRAY1=', NARRAY1
+      print*, 'NARRAY2=', NARRAY2
+      print*, 'XARRAY1=', XARRAY1
+CALL FACADE(CDNOMC,NTYPE,X1,X2,X3,X4,N1,N2,N3,NARRAY1,NARRAY2,&
+            XARRAY1,1,100000.,(/ 2000.,4000. /),(/ 0.,0. /),.TRUE.)
+LWRITE=.TRUE.
+OPEN(UNIT=NUNIT_TXT,FILE=CFILEOUT_TXT,FORM='FORMATTED')
+CALL FAITOU(IRET,NUNIT_FA,.TRUE.,CFILEOUT_FA,'UNKNOWN',.TRUE.,.TRUE.,IVERBFA,0,INB,CDNOMC)
+IDATE=0
+IDATE(1)=1992
+IDATE(2)=1
+IDATE(3)=1
+IDATE(6)=1
+CALL FANDAR(IRET,NUNIT_FA,IDATE)
+
+END SUBROUTINE WRITE_HEADER_FA

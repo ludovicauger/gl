@@ -13,8 +13,8 @@ SUBROUTINE READ_OBSOUL_GPSSOL(fic_obsoul_gpssol,nmax, &
                                                     obsvalue
 
   ! local variables
-  integer(KIND=JPIM) :: iostatus,ls,begstatid,endstatid,endhdr, &
-                        i0,i1,istuff3(3),n_totalrecords,dat1,tim1, &
+  integer(KIND=JPIM) :: iostatus,ls, &
+                        istuff3(3),n_totalrecords,dat1,tim1, &
                         ZNCIRLN,ZNCIOTP,ZNNCIOCH,ZNCINLV,ZNCIRFL,ZNCISTD, &
                         ZOBSTYPE
   character(len=150) :: string150
@@ -40,17 +40,17 @@ SUBROUTINE READ_OBSOUL_GPSSOL(fic_obsoul_gpssol,nmax, &
       ls=len_trim(string150)
       !print *,'string150 ','BEG'//string150(1:ls)//'END'
       READ (string150,fmt=*,ERR=905) istuff3
-      IF (istuff3(1) .ne. 17 .or. &
-        & istuff3(2) .ne. 1 .or. &
-        & MOD(istuff3(3),1000000) .ne. 3110) cycle readloop
+      IF (istuff3(1) /= 17 .or. &
+        & istuff3(2) /= 1 .or. &
+        & MOD(istuff3(3),1000000) /= 3110) cycle readloop
       READ (string150,fmt=*,ERR=905) &
         ZNCIRLN,ZNCIOTP,ZNNCIOCH, &
         lat1,lon1,statid1,       &
         dat1,tim1,alt1, &
         ZNCINLV,ZNCIRFL,ZNCISTD, &
         ZOBSTYPE, dt1, obserr0, obsvalue1
-      IF (ZNCINLV .ne. 1 .or. ZNCIRFL .ne. 11111 .or. &
-        & ZNCISTD .ne. 0 .or. ZOBSTYPE .ne. 128) cycle readloop
+      IF (ZNCINLV /= 1 .or. ZNCIRFL /= 11111 .or. &
+        & ZNCISTD /= 0 .or. ZOBSTYPE /= 128) cycle readloop
       IF (n >= nmax) THEN
          print *,'read_obsoul_gpssol: WARNING: nmax should be increased:',nmax
          cycle readloop

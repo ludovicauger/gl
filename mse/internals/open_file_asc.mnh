@@ -52,7 +52,7 @@ INTEGER,           INTENT(IN) :: KRECL    ! record length
 INTEGER :: ILUOUT
 !-------------------------------------------------------------------------------
 !
-KUNIT = 20
+KUNIT = 21
 !
 IF (HFORM=='FORMATTED') THEN
   OPEN(UNIT=KUNIT,FILE=HFILE,ACTION=HACTION,   &

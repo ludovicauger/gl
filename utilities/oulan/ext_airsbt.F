@@ -1,6 +1,11 @@
       SUBROUTINE EXT_AIRSBT(KNBMESS,KNBMECR,CDTYPM,KNBWAG,
      &                      PLATN,PLATS,PLONO,PLONE,KPLEIN)
 !-----------------------------------------------------------------------
+!  auteur de revision : F. Guillaume
+!  date de revision   : 17/03/2008
+!  objet              : formats explicites d'ecriture dans OBSOUL
+!                       pour mise en conofmite SOPRANO.
+!=======================================================================
 
       IMPLICIT LOGICAL(L)
 
@@ -46,7 +51,23 @@
       REAL      ZPOB_3(JP_NBX_PAR_3),ZPRL_3(JP_NBX_PAR_3)
       REAL      ZVAR_3(JP_NBX_PAR_3)
 
+! ----------------------------------------------------------------------
+! code pour realiser des sorties formatees  OBSOUL (SOPRANO)
+
+      character entete * 84, wagon_prov * 34
+      character wagon  * 34, fmt_final * 117
+! ----------------------------------------------------------------------
+
+
 #include "oulan_yombitu.h"
+
+! ----------------------------------------------------------------------
+! code pour realiser des sorties formatees  OBSOUL (SOPRANO)
+
+      entete = "(I4,1X,I2,1X,I9,1X,F9.5,1X,F10.5,1X,A12,1X,I8,1X,I6,1X"
+      entete = trim(adjustl(entete)) // ",ES12.5,1X,I5,1X,I7,1X,I7,1X,"
+      wagon_prov = "(I5,'(1X,I3,1X,3(ES12.5,1X),I11)')"                       
+! ----------------------------------------------------------------------
 
       CL_NULL      = 'NULL'//CHAR(0)
 
@@ -315,10 +336,14 @@
           IF ( INBP_3.GT.3 ) THEN
             INBRETOT       = INBRETOT + 1
             INBSAT(ILENVE) = INBSAT(ILENVE) + 1
-            WRITE (NULOBI,*) IRLN,IOTP,IOCH,CLLAT,CLLON,CLINDIC,
-     &                       IDAT,IETM,ZALT,INLV,IRFL,ISTD,
-     &                       (IVNM_3(J),ZPOB_3(J),ZPRL_3(J),ZVAR_3(J),
-     &                       IFLG_3(J),J=1,INBP_3)
+
+           write(wagon,fmt=wagon_prov) INBP_3
+	   fmt_final = trim(adjustl(entete))//trim(adjustl(wagon))//")"
+
+          WRITE (NULOBI,fmt_final) IRLN,IOTP,IOCH,ZLAT,ZLON,CLINDIC,
+     &                     IDAT,IETM,ZALT,INLV,IRFL,ISTD,
+     &                     (IVNM_3(J),ZPOB_3(J),ZPRL_3(J),ZVAR_3(J),
+     &                     IFLG_3(J),J=1,INBP_3)
             KNBMECR = KNBMECR + 1
             KNBWAG  = KNBWAG + INBP_3
             IF ( L_GEOPOINTS ) 

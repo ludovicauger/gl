@@ -1,0 +1,237 @@
+!     ######spl
+      SUBROUTINE MF_TURB(OMIXUV, PIMPL, KTCOUNT, PTSTEP,              &
+                PDZZ,                                                 &
+                PRHODJ,                                               &
+                PTHLM,PTHVM,PRTM,PUM,PVM,                             &
+                PTHLDT,PRTDT,PUDT,PVDT,                               &
+                PEMF,PTHL_UP,PTHV_UP,PRT_UP,PU_UP,PV_UP,              &
+                PFLXZTHMF,PFLXZTHVMF,PFLXZRMF,PFLXZUMF,PFLXZVMF)
+
+!     #################################################################
+!
+!
+!!****  *MF_TURB* - computes the MF_turbulent source terms for the prognostic
+!!                  variables. 
+!!
+!!    PURPOSE
+!!    -------
+!!****  The purpose of this routine is to compute the source terms in 
+!!    the evolution equations due to the MF turbulent mixing. 
+!!      The source term is computed as the divergence of the turbulent fluxes.
+!
+!!**  METHOD
+!!    ------
+!!    
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!    AUTHOR
+!!    ------
+!!     
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!
+!! --------------------------------------------------------------------------
+!       
+!*      0. DECLARATIONS
+!          ------------
+!
+USE MODD_PARAMETERS
+USE MODD_CONF
+USE MODD_CST
+USE MODD_CMFSHALL
+!
+USE MODI_GRADIENT_U
+USE MODI_GRADIENT_V
+USE MODI_GRADIENT_W
+USE MODI_GRADIENT_M
+USE MODI_SHUMAN
+USE MODI_TRIDIAG_MASSFLUX
+!
+!
+IMPLICIT NONE
+!
+!
+!*      0.1  declarations of arguments
+!
+!
+LOGICAL,                INTENT(IN)   :: OMIXUV      ! True if mixing of momentum
+REAL,                   INTENT(IN)   :: PIMPL       ! degree of implicitness
+INTEGER,                INTENT(IN)   :: KTCOUNT     ! number of the current
+                                                    ! timestep
+REAL,                   INTENT(IN)   :: PTSTEP      ! Time Step
+!
+REAL, DIMENSION(:,:,:), INTENT(IN)   :: PDZZ        ! metric coefficients
+
+REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PRHODJ    ! dry density * Grid size
+
+!   Conservative var. at t-dt
+REAL, DIMENSION(:,:,:), INTENT(IN) ::  PTHLM       ! conservative pot. temp.
+REAL, DIMENSION(:,:,:), INTENT(IN) ::  PRTM         ! water var.  where 
+!  Virtual potential temperature at t-dt
+REAL, DIMENSION(:,:,:), INTENT(IN) ::  PTHVM 
+!  Momentum at t-dt
+REAL, DIMENSION(:,:,:), INTENT(IN) ::  PUM
+REAL, DIMENSION(:,:,:), INTENT(IN) ::  PVM
+!
+!
+! Tendencies of conservative variables
+REAL, DIMENSION(:,:,:),   INTENT(OUT) ::  PTHLDT
+
+REAL, DIMENSION(:,:,:),   INTENT(OUT) ::  PRTDT 
+
+REAL, DIMENSION(:,:,:),   INTENT(OUT) ::  PUDT
+REAL, DIMENSION(:,:,:),   INTENT(OUT) ::  PVDT
+
+! Updraft characteritics
+REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PEMF,PTHL_UP,PTHV_UP,PRT_UP,PU_UP,PV_UP
+! Fluxes
+REAL, DIMENSION(:,:,:), INTENT(OUT)  ::  PFLXZTHMF,PFLXZTHVMF,PFLXZRMF,PFLXZUMF,PFLXZVMF
+
+!
+!
+!
+!-------------------------------------------------------------------------------
+!
+!       0.2  declaration of local variables
+!
+
+REAL, DIMENSION(SIZE(PTHLM,1),SIZE(PTHLM,2),SIZE(PTHLM,3)) :: ZVARS
+
+REAL                :: ZTSTEP, ZDT       ! local timestep 
+!
+!
+!----------------------------------------------------------------------------
+!
+!*      1.PRELIMINARIES
+!         -------------
+!
+!        1.1 Division of the time step to treat the first timestep in 
+!            case of cold start
+!
+IF ((CCONF=='START').AND.(KTCOUNT==1)) THEN
+  ZTSTEP=PTSTEP/2
+ELSE
+  ZTSTEP=PTSTEP
+END IF
+!
+!*      1.2 Set output arrays to 0.
+!
+PFLXZTHMF = 0.
+PFLXZRMF = 0.
+PFLXZTHVMF = 0.
+PFLXZUMF = 0.
+PFLXZVMF = 0.
+PTHLDT = 0.
+PRTDT = 0.
+PUDT = 0.
+PVDT = 0.
+
+!
+!----------------------------------------------------------------------------
+!
+!*      2. COMPUTE THE MEAN FLUX OF CONSERVATIVE VARIABLES at time t-dt
+!          (equation (3) of Soares et al)
+!          + THE MEAN FLUX OF THETA_V (buoyancy flux)
+!          -----------------------------------------------
+!   ( Resulting fluxes are in flux level (w-point) as PEMF and PTHL_UP )
+!
+
+PFLXZTHMF(:,:,:) = PEMF(:,:,:)*(PTHL_UP(:,:,:)-MZM(PTHLM(:,:,:)))
+
+PFLXZRMF(:,:,:) =  PEMF(:,:,:)*(PRT_UP(:,:,:)-MZM(PRTM(:,:,:)))
+
+PFLXZTHVMF(:,:,:) = PEMF(:,:,:)*(PTHV_UP(:,:,:)-MZM(PTHVM(:,:,:)))
+
+IF (OMIXUV) THEN
+  PFLXZUMF(:,:,:) =  PEMF(:,:,:)*(PU_UP(:,:,:)-MZM(PUM(:,:,:)))
+  PFLXZVMF(:,:,:) =  PEMF(:,:,:)*(PV_UP(:,:,:)-MZM(PVM(:,:,:)))
+ENDIF
+!
+!
+!
+!----------------------------------------------------------------------------
+!
+!*      3. COMPUTE TENDENCIES OF CONSERVATIVE VARIABLES (or treated as such...)
+!          (implicit formulation)
+!          --------------------------------------------
+!
+
+!
+!
+! 3.1 Compute the tendency for the conservative potential temperature
+!     (PDZZ and flux in w-point and PRHODJ is mass point, result in mass point)
+!
+ZDT=(2.*ZTSTEP)
+CALL TRIDIAG_MASSFLUX(PTHLM,PFLXZTHMF,-PEMF,ZDT,PIMPL,  &
+                      PDZZ,PRHODJ,ZVARS )
+! compute new flux
+PFLXZTHMF(:,:,:) = PEMF(:,:,:)*(PTHL_UP(:,:,:)-MZM(ZVARS(:,:,:)))
+
+!!! compute THL tendency
+!
+PTHLDT(:,:,:)= (ZVARS(:,:,:)-PTHLM(:,:,:))/ZDT
+
+!
+! 3.2 Compute the tendency for the conservative mixing ratio
+!
+CALL TRIDIAG_MASSFLUX(PRTM(:,:,:),PFLXZRMF,-PEMF,ZDT,PIMPL,  &
+                                 PDZZ,PRHODJ,ZVARS )
+! compute new flux
+PFLXZRMF(:,:,:) =  PEMF(:,:,:)*(PRT_UP(:,:,:)-MZM(ZVARS(:,:,:)))
+
+!!! compute RT tendency
+PRTDT(:,:,:) = (ZVARS(:,:,:)-PRTM(:,:,:))/ZDT
+!
+! 3.3 Compute the tendency for the (non conservative but treated as it)  mixing ratio
+!
+CALL TRIDIAG_MASSFLUX(PTHVM(:,:,:),PFLXZTHVMF,-PEMF,ZDT,PIMPL,  &
+                                 PDZZ,PRHODJ,ZVARS )
+! compute new flux
+PFLXZTHVMF(:,:,:) =  PEMF(:,:,:)*(PTHV_UP(:,:,:)-MZM(ZVARS(:,:,:)))
+
+
+
+IF (OMIXUV) THEN
+!
+! 3.3 Compute the tendency for the (non conservative but treated as it) zonal momentum
+!     (PDZZ and flux in w-point and PRHODJ is mass point, result in mass point)
+!
+
+ ZDT=(2.*ZTSTEP)
+ CALL TRIDIAG_MASSFLUX(PUM,PFLXZUMF,-PEMF,ZDT,PIMPL,  &
+                                 PDZZ,PRHODJ,ZVARS )
+! compute new flux
+PFLXZUMF(:,:,:) = PEMF(:,:,:)*(PU_UP(:,:,:)-MZM(ZVARS(:,:,:)))
+
+! compute U tendency
+  PUDT(:,:,:)= (ZVARS(:,:,:)-PUM(:,:,:))/ZDT
+
+!
+!
+! 3.4 Compute the tendency for the (non conservative but treated as it for the time beiing) 
+!                                  meridian momentum
+!     (PDZZ and flux in w-point and PRHODJ is mass point, result in mass point)
+!
+  ZDT=(2.*ZTSTEP)
+  CALL TRIDIAG_MASSFLUX(PVM,PFLXZVMF,-PEMF,ZDT,PIMPL,  &
+                                 PDZZ,PRHODJ,ZVARS )
+! compute new flux
+PFLXZVMF(:,:,:) = PEMF(:,:,:)*(PV_UP(:,:,:)-MZM(ZVARS(:,:,:)))
+
+! compute V tendency
+  PVDT(:,:,:)= (ZVARS(:,:,:)-PVM(:,:,:))/ZDT
+
+ENDIF
+
+!
+END SUBROUTINE MF_TURB    

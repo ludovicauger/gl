@@ -21,9 +21,9 @@ USE YOMFPC   , ONLY : CFPDIR   ,CFPFMT   ,CFPIDEN  ,CFPDOM   ,&
  & NFP3PV   ,NFP3S    ,NFPGRIB  ,NFPCLI   ,NFPLNPR  ,&
  & MFP3DYN  ,MFP2DYN  ,FPBL     ,LFPLOSP  ,NFPMASK  ,&
  & RFPCORR  ,LFPSPEC  ,RFPVCAP  ,LFITP    ,&
- & LFITT    ,LFITV    ,LFPQ     ,&
+ & LFITT    ,LFITV    ,LFPQ     ,LPUTZS   ,&
  & LFPNHPD  ,LFPNHVD  ,LFPNHVW  ,RFPCSAB  ,RFPCD2   ,&
- & LFPMOIS  ,LMOCONVAR ,&
+ & LFPMOIS  ,LMOCONVAR ,RENTR   ,&
  & NFPINCR  ,NFPCAPE  ,LTRACEFP ,LFPCNT   ,LASQ     ,&
  & NFPINDYN ,NFPINPHY ,LFPRH100 ,NFPLAKE  ,NFPSURFEX
 USE YOMAFN   , ONLY : GFP_PHYDS ,TFP_FIS  ,GFP_GFIS ,GFP_ST   ,GFP_RDST   , &
@@ -134,6 +134,7 @@ USE YOMARPHY , ONLY : LMSE
 !    Y. Seity     : 06-07-10 LMSE = T in case NFPSURFEX=1
 !    R. El Ouaraini : 03-Oct-2006 NFPGRIB= -1,0,1,2,3 (Before: NFPGRIB=0,1,2,3)
 !    Y. Seity     : 07-03-06 Tests if LNEIGE for Graupel and Hail.
+!    F. Bouyssel  : 08-02-15 LPUTZS
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -272,6 +273,7 @@ LFITP=.TRUE.
 LFITT=.TRUE.
 LFITV=.TRUE.
 LMOCONVAR=.FALSE.
+LPUTZS=.TRUE.
 
 IF (LECMWF) THEN
   NFP3DF=0
@@ -927,9 +929,11 @@ IF(LTRACEFP) THEN
    & LFPNHPD,LFPNHVD,LFPNHVW  
   WRITE(UNIT=NULOUT,FMT='('' LFPSPEC = '',L2,'' LFITP = '',L2,              &
    & '' LFITT = '',L2,'' LFITV = '',L2,'' NFPLAKE = '',I2,'' NFPCLI = '',I1,&
-   & '' NFPINCR = '',I3,'' NFPCAPE = '',I3,'' NFPSURFEX = '',I3,&
+   & '' NFPINCR = '',I3,'' NFPCAPE = '',I3,&
    & '' NFPMASK = '',I3)') LFPSPEC,LFITP, LFITT, LFITV, NFPLAKE, NFPCLI,&
-   & NFPINCR, NFPCAPE, NFPSURFEX, NFPMASK 
+   & NFPINCR, NFPCAPE, NFPMASK 
+  WRITE(UNIT=NULOUT,FMT='('' LPUTZS = '',L2,'' NFPSURFEX = '',I3)')&
+   & LPUTZS, NFPSURFEX
   WRITE(UNIT=NULOUT,FMT='('' LFPQ = '',L2,'' LFPLOSP = '',L2&
    & ,'' LFPRH100 = '',L2,'' RFPCSAB = '',F9.6,'' RFPCD2  = '',F9.4 &
    & ,'' FPBL = '',F9.2,'' RFPCORR = '',F9.2)')&

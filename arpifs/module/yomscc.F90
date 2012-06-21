@@ -19,6 +19,9 @@ SAVE
 !            Variables for Analysis Ensembles
 !        CHRIS PAYAN       MF        ??/04/2005
 !            addition of NICESEAMASK integer key
+!        HANS HERSBACH       ECMWF     15/11/2007
+!            introduce NSCAWSOLMAX: max number of scat ambiguities
+!            introduce LQSCATAZI
 !        CHRIS PAYAN       MF        ??/04/2007
 !            addition of NSCAT5_RQC integer key
 !        PAUL POLI         MF        06/03/2007
@@ -55,6 +58,8 @@ SAVE
 !     RFIND_RADAR - Average distance (degrees) between RADAR obs
 !     NTHINSCA    I    Thinning parameter for ERS scatterometer
 !     NICESEAMASK - /1/2/3 ice-sea mask based on /SST/ice cc/both
+!     NSCAWSOLMAX - Maximum allowed number or ambigious scatterometer wind solutions
+!     LQSCATAZI   - if T, perform QC on azimuth diversity for QuikSCAT
 !     NSCAT5_RQC  - /1,2/ Quikscat RainQC based on /raincontamination,dist2cone/
 !     FL_MAXSPEED - Maximum speed expected for aircrafts in km/hour
 !                   (used to remove unrealistic AIREP reports)
@@ -73,6 +78,7 @@ LOGICAL :: LSCRE4D
 LOGICAL :: LSRERUN
 LOGICAL :: LTARGDROP
 LOGICAL :: LPERTURB
+LOGICAL :: LQSCATAZI
 
 REAL(KIND=JPRB) :: RMIND_TOV
 REAL(KIND=JPRB) :: RFIND_TOV
@@ -99,7 +105,9 @@ REAL(KIND=JPRB) :: RAIREPPCENTTHIN
 REAL(KIND=JPRB) :: RAIREPTOPPRES
 
 INTEGER(KIND=JPIM) :: NTHINSCA
-INTEGER(KIND=JPIM) :: NICESEAMASK, NSCAT5_RQC
+INTEGER(KIND=JPIM) :: NICESEAMASK
+INTEGER(KIND=JPIM) :: NSCAWSOLMAX
+INTEGER(KIND=JPIM) :: NSCAT5_RQC
 INTEGER(KIND=JPIM) :: NAENSEMBLE, NAEMEMBER
 
 !-----------------------------------------------------------------------

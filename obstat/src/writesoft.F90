@@ -4,6 +4,9 @@ subroutine writesoft(lhuman)
 !   argument lhuman : .f. -> raw dump to ascii file
 !                     .t. -> beautified printout for human eyes on stdout
 
+! Modifications
+!  20080215 P. Poli         Add support for IASI
+
 use globvar
 use obsdata
 use statsoft
@@ -18,7 +21,7 @@ integer iout,js,ji,jp,jp2,jp3,jc,ipop,jbin,ibin,ityp,ipar,iins,iins_nf,itypbufr,
 integer lastitm,lastipar,lastiins_nf,lastflagsel,lastityp,lastjc 
 real zpop,zlo,zhi,zlast,zave,zrms,zchan
 
-logical :: llbufr,llairs,lldata
+logical :: llbufr,llairs,lliasi,lldata
 logical loddbin          ! true if the histogram has an odd number of bins
 
 character (len=40)   :: cfmt      ! format string for writing of data
@@ -81,14 +84,16 @@ loopstat : do js=1,insdef
 
   iins=sta(js)%instrum(1) ! instrument type
 
+  llairs=.false.
+  lliasi=.false.
   if  (iins==78411) then
     llairs=.true.
-  else
-    llairs=.false.
+  elseif (iins==416) then
+    lliasi=.true.
   endif 
 
   if (lgeowrite) then  
-    if (any(itypbufr==(/54,55,57/))) then ! For TOVS, ATOVS and AIRS
+    if (any(itypbufr==(/54,55,57/))) then ! For TOVS, ATOVS, AIRS and IASI
       iins_nf=mod(iins,100)*1000+iins/100*1000000
     else
       iins_nf=iins
@@ -142,6 +147,15 @@ loopstat : do js=1,insdef
                 else
                   cfmt='(f7.4,i9,4(1x,g14.4))'
                 endif
+              elseif (lliasi) then
+              ! IASI frequencies written instead of channel number.
+              ! observed values are printed with higher accuracy
+                zchan=iasifreq(jp)
+                if (trim(cobit(sta(js)%itm(ji)))=='datum observed value') then
+                  cfmt='(f7.4,i9,4(1x,g14.6))'
+                else
+                  cfmt='(f7.4,i9,4(1x,g14.4))'
+                endif
               else
                 zchan=float(jp)
                 if (trim(cobit(sta(js)%itm(ji)))=='datum observed value') then
@@ -186,6 +200,8 @@ loopstat : do js=1,insdef
         do jp3=1,max(1,sta(js)%nbbin3)
           if (llairs) then
             jc=mairschannel(jp3+loffset(js))
+          elseif (lliasi) then
+            jc=miasichannel(jp3+loffset(js))
           else
             jc=jp3+loffset(js)
           endif

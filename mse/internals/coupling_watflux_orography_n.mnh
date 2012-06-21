@@ -101,7 +101,6 @@ REAL, DIMENSION(KI), INTENT(IN) :: PPEQ_A_COEF
 REAL, DIMENSION(KI), INTENT(IN) :: PPET_B_COEF
 REAL, DIMENSION(KI), INTENT(IN) :: PPEQ_B_COEF
 CHARACTER(LEN=2),    INTENT(IN) :: HTEST ! must be equal to 'OK'
-
 !
 !*      0.2    declarations of local variables
 !
@@ -118,7 +117,7 @@ CALL FORCING_VERT_SHIFT(PZS,XZS,PTA,PQA,PPA,PRHOA,ZTA,ZQA,ZPA,ZRHOA)
 !
 ZPS = ZPA + (PPS - PPA)
 !
-CALL COUPLING_WATFLUX_n(HPROGRAM, HCOUPLING,                                               &
+CALL COUPLING_WATFLUX_SBL_n(HPROGRAM, HCOUPLING,                                           &
                PTSTEP, KYEAR, KMONTH, KDAY, PTIME,                                         &
                KI, KSV, KSW,                                                               &
                PTSUN, PZENITH, PAZIM,                                                      &

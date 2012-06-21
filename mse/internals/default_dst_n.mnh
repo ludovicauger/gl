@@ -34,13 +34,16 @@
 !              ------------
 !
 !
-USE MODD_DST_SURF,   ONLY : CEMISPARAM
+USE MODD_DST_SURF,   ONLY : CEMISPARAM, CVERMOD
 IMPLICIT NONE
 !
 !-------------------------------------------------------------------------------
 !
 ! Set initial values of variables. These are modified by namelist
+
 CEMISPARAM='Dal87'
+CVERMOD='NONE  '
+
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE DEFAULT_DST_n

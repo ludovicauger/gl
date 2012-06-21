@@ -8,22 +8,26 @@ INTERFACE
 !
 !
 !
-      SUBROUTINE HYDRO_VEG(PTSTEP,                                           &
-                           PRR, PLEV, PLETR, PVEG, PPSNV,                    &
-                           PWR, PWRMAX, PPG                                  )
+      SUBROUTINE HYDRO_VEG(HRAIN, PTSTEP, PMUF, PRR, PLEV, PLETR,    &
+                            PVEG, PPSNV, PWR, PWRMAX, PPG            )
 !
 !
 !*      0.1    declarations of arguments
 !
 !
+CHARACTER(LEN=*),     INTENT(IN)   :: HRAIN   ! Rainfall spatial distribution
+                                              ! 'DEF' = No rainfall spatial distribution
+                                              ! 'SGH' = Rainfall exponential spatial distribution
+                                              ! 
 !
 REAL, INTENT(IN)                    :: PTSTEP
 !                                      timestep of the integration
 !
-REAL, DIMENSION(:), INTENT(IN)    :: PRR,  PLEV, PLETR
-!                                      PRR = rain rate
+REAL, DIMENSION(:), INTENT(IN)    :: PRR,  PLEV, PLETR, PMUF
+!                                      PRR   = rain rate
 !                                      PLEV = latent heat of evaporation over vegetation
 !                                      PLETR = evapotranspiration of the vegetation
+!                                      PMUF   = fraction of the grid cell reached by the precipitation
 !
 REAL, DIMENSION(:), INTENT(IN)    :: PVEG, PWRMAX
 !                                      PVEG   = fraction of vegetation

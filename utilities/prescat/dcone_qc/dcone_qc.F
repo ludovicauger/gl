@@ -25,16 +25,21 @@
 !          IF|any node: <DIST2CONE_normalized> > THRES --> Blacklist data file
 !          If blacklisted: set bit 7 of WVC Quality Flag (21109)
 !
+!     Author.
+!
+!          H. Hersbach    ECMWF      MARCH 2002 
+!
+!     Modifications.
+!          H. Hersbach    ECMWF      02/08/2007  threshold now depends on used rainflag
+!
 
       IMPLICIT NONE
 
       INTEGER NNODE, NNOSWEET
-      REAL    THRES
 
       PARAMETER    ( NNODE=38, NNOSWEET=4)
-      PARAMETER    ( THRES=1.45)
       INTEGER      NDIST(NNODE),IMODE,IOUTR
-      REAL         ADIST(NNODE),RMAX ,OMAX
+      REAL         ADIST(NNODE),RMAX ,OMAX, THRES
       CHARACTER    INFILE*80,OUTFILE*80, SWITCH*2
       CHARACTER*40  STAT(2)
       CHARACTER*2     GS(2)
@@ -78,7 +83,7 @@
       ISTATUS=0 ; CALL PBOPEN(KIN,INFILE,'r',ISTATUS)
       IF (ISTATUS.NE.0) CALL ABORT()
 
-      CALL SCAN_BUFR(KIN,KOUT,ADIST,NDIST,NNODE,0)
+      CALL SCAN_BUFR(KIN,KOUT,ADIST,THRES,NDIST,NNODE,0)
 
       ISTATUS=0 ; CALL PBCLOSE (KIN,ISTATUS) 
       IF(ISTATUS.NE.0) CALL ABORT()
@@ -116,7 +121,7 @@
       ISTATUS=0 ; CALL PBOPEN(KOUT,OUTFILE,'w',ISTATUS)
       IF (ISTATUS.NE.0) CALL ABORT()
 
-      CALL SCAN_BUFR(KIN,KOUT,ADIST,NDIST,NNODE,IMODE)
+      CALL SCAN_BUFR(KIN,KOUT,ADIST,THRES,NDIST,NNODE,IMODE)
 
       ISTATUS=0 ; CALL PBCLOSE (KOUT,ISTATUS)
       IF (ISTATUS.NE.0) CALL ABORT()

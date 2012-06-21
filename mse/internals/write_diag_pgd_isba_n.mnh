@@ -75,11 +75,14 @@ CALL INIT_IO_SURF_n(HPROGRAM,'NATURE','ISBA  ','WRITE')
 !
 !* Leaf Area Index
 !
-!
-YRECFM='LAI'
-YCOMMENT='LAI (-)'
-!
-CALL WRITE_SURF(HPROGRAM,YRECFM,XLAI(:,:),IRESP,HCOMMENT=YCOMMENT)
+IF (CPHOTO=='NON' .OR. CPHOTO=='AGS' .OR. CPHOTO=='AST') THEN
+  !
+  YRECFM='LAI'
+  YCOMMENT='LAI (-)'
+  !
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XLAI(:,:),IRESP,HCOMMENT=YCOMMENT)
+  !
+ENDIF
 !
 !-------------------------------------------------------------------------------
 !

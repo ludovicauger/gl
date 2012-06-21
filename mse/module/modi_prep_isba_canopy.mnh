@@ -1,0 +1,19 @@
+!     ######spl
+    MODULE MODI_PREP_ISBA_CANOPY
+!   ############################
+!
+INTERFACE
+!
+SUBROUTINE PREP_ISBA_CANOPY(PT)
+!
+!*      0.1    declarations of arguments
+!
+REAL, DIMENSION(:),  INTENT(IN)  :: PT ! initial temperature
+!
+END SUBROUTINE PREP_ISBA_CANOPY
+!
+!
+END INTERFACE
+!
+!
+END MODULE MODI_PREP_ISBA_CANOPY

@@ -2,12 +2,10 @@
 SUBROUTINE ACUPU( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! ----------------------------------------------------------------------
 ! - INPUT  2D .
-                &PSIGDE, PUDAL,&
+                &PUDAL,PUNEBH,PDETFI,&
                 &PFCCQL,PFCCQN,PFCSQL,PFCSQN, &
 ! - OUTPUT  1D .
                 &PSIGP, PSIGPC,&
-! - OUTPUT  2D .
-                &PUNEBH,&
 ! - INPUT/OUTPUT  2D .
                 &PNEBE,&
 ! - LOCK ARGUMENTS .
@@ -33,8 +31,7 @@ SUBROUTINE ACUPU( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! - PHYSICAL VARIABLES
 
 ! - 2D (1:KLEV) .
-! PSIGDE
-! PUDAL
+! PUDAL:  prognostic updraught mesh fraction
 ! 
 ! - 2D FLUXES (0:KLEV) .
 ! PFCCQL
@@ -49,11 +46,12 @@ SUBROUTINE ACUPU( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! PSIGP     : PRECIPITATION MESH FRACTION
 ! PSIGPC    : CONVECTIVE FRACTION OF THE PRECIPITATION FLUX
 ! - 2D
-! PUNEBH : pseudo-historic convective cloud fraction
 ! ----------------------------------------------------------------------
 ! -   INPUT/OUTPUT ARGUMENTS (I/O because update here)
 !     ----------------------
 ! - 2D (1:KLEV)
+! PUNEBH : pseudo-historic detrainment mesh fraction
+! PDETFI : instantaneous detrainment mesh fraction
 ! PNEBE  : input=strat cloud fraction, output=equiv cloud fraction.
 ! 
 ! - 2D FLUXES (0:KLEV)
@@ -65,26 +63,26 @@ SUBROUTINE ACUPU( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     Modifications.
 !     --------------
 !     04-2007, L. Gerard 
-!     A.Bogatchev : 26-Oct-2007 removing of severe breaks of coding rools
 ! ----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY: JPIM, JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMPHY0  , ONLY : GRRMINA
+USE YOMPHY0  , ONLY : GRRMINA, GCVTAUDE
+USE YOMPHY2  , ONLY : TSPHY
+
 
 IMPLICIT NONE
 
 ! ----------------------------------------------------------------------
 ! SUBROUTINE ARGUMENTS
-INTEGER(KIND=JPIM),INTENT(IN) :: KFDIA
-INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA
-INTEGER(KIND=JPIM),INTENT(IN) :: KLEV
-INTEGER(KIND=JPIM),INTENT(IN) :: KLON
-INTEGER(KIND=JPIM),INTENT(IN) :: KTDIA
+INTEGER(KIND=JPIM) :: KFDIA
+INTEGER(KIND=JPIM) :: KIDIA
+INTEGER(KIND=JPIM) :: KLEV
+INTEGER(KIND=JPIM) :: KLON
+INTEGER(KIND=JPIM) :: KTDIA
 
-CHARACTER (LEN=5),INTENT(IN) :: CDLOCK
+CHARACTER (LEN=5) :: CDLOCK
 
-REAL(KIND=JPRB) ,INTENT(IN) :: PSIGDE(KLON,KLEV)
 REAL(KIND=JPRB) ,INTENT(IN) :: PUDAL(KLON,KLEV)
 REAL(KIND=JPRB) ,INTENT(IN) :: PFCCQL(KLON,0:KLEV)
 REAL(KIND=JPRB) ,INTENT(IN) :: PFCCQN(KLON,0:KLEV)
@@ -93,20 +91,20 @@ REAL(KIND=JPRB) ,INTENT(IN) :: PFCSQN(KLON,0:KLEV)
 ! - OUTPUT  1D .
 REAL(KIND=JPRB) ,INTENT(OUT) :: PSIGP(KLON)
 REAL(KIND=JPRB) ,INTENT(OUT) :: PSIGPC(KLON)
-! - OUTPUT  2D .
-REAL(KIND=JPRB) ,INTENT(OUT) :: PUNEBH(KLON,KLEV)
 ! - INPUT/OUTPUT  2D .
+REAL(KIND=JPRB) ,INTENT(IN)  :: PUNEBH(KLON,KLEV)
+REAL(KIND=JPRB) ,INTENT(IN)  :: PDETFI(KLON,KLEV)
 REAL(KIND=JPRB) ,INTENT(INOUT) :: PNEBE(KLON,KLEV)
 
+!     LOCAL LOGICAL SCALARS
+
+LOGICAL :: LLNEBINS
 ! ----------------------------------------------------------------------
 ! LOCALS
 INTEGER (KIND=JPIM) :: JLEV, JLON
-REAL (KIND=JPRB) :: ZPX(KLON)
-REAL(KIND=JPRB)  :: ZADE, ZEPS0,ZEPS1, ZEPSNEB,ZFRCE,ZFRCO,ZFRST,&
-           &        ZZNEBC, ZNEBC,ZNEBS, ZNEI,ZNEQ,&
-           &        ZOKNEBC, ZOKNEBS, &
-           &        ZQISM, ZQLSM, &
-           &        ZQIU, ZQLU, ZSIGE, ZSIGS, ZSIGDE,ZZ,ZZ1,ZZ2
+REAL (KIND=JPRB) :: ZPX(KLON), ZCC1(KLON), ZCS1(KLON)
+REAL(KIND=JPRB)  :: ZEPS0, ZFRCO, ZNEBC,ZNEI,ZNEQ,&
+                 &  ZZ,ZZ1,ZZ2, ZCC,ZCS,ZNC,ZNT
  REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! ----------------------------------------------------------------------
 #include "abor1.intfb.h"
@@ -119,44 +117,51 @@ IF(CDLOCK /= 'ACUPU') THEN
   WRITE(0,*) 'CDLOCK=',CDLOCK
   CALL ABOR1('ACUPU BAD NUMBER OF ARGUMENTS!')
 ENDIF
+
 ! *
 ! ------------------------------------------------------------------
 !     I - INITIALISATIONS
 !
 ZEPS0=1.E-12_JPRB
-ZEPS1=1.E-10_JPRB
-ZEPSNEB=GRRMINA
+
+LLNEBINS=.TRUE.
 
 ! ------------------------------------------------------------------
 !    II - CALCULATIONS
 
 ZPX=0.0_JPRB
 PSIGP(KIDIA:KFDIA)=1.0_JPRB
+ZCC1=0.0_JPRB
+ZCS1=0.0_JPRB
 DO JLEV=KTDIA,KLEV
  DO JLON=KIDIA,KFDIA
 !
 ! EVALUATION of the Mean Grid Box CONVECTIVE fraction of condensate
-!         based on the ratio of  CONDENSATION  fluxes
+!         based on the ratio of *local* CONDENSATION
 ! ZFRCO = Convective fraction of the condensate at each level
 !
-! clip detrainment fraction, into ZSIGDE:
-   ZZ=1.0_JPRB-PUDAL(JLON,JLEV)
+   ZZ=MAX(0.0_JPRB, 1.0_JPRB-PUDAL(JLON,JLEV))
 ! MIN UD ENVT over vertical
    PSIGP(JLON)=MIN(PSIGP(JLON),ZZ)
-   ZSIGDE=MIN(PSIGDE(JLON,JLEV),ZZ)
-! Final ZNEBC:
-   ZNEBC=ZSIGDE+PUDAL(JLON,JLEV)
-!  PUNEBH(JLON,JLEV)=ZNEBC
-!  pseudo-historic variable will contain detrainment fraction only.
-!  updraught fraction is added after advection (next time step).
-   PUNEBH(JLON,JLEV)=ZSIGDE
-   ZZ= MAX(0.0_JPRB, PFCCQL(JLON,JLEV)+PFCCQN(JLON,JLEV))
-   ZZ1=ZZ+MAX(0.0_JPRB, PFCSQL(JLON,JLEV)+PFCSQN(JLON,JLEV))
+! Micro-physical (Current time step)  ZNEBC:
+!
+   IF (LLNEBINS) THEN
+     ZNEBC=PDETFI(JLON,JLEV)+PUDAL(JLON,JLEV)
+   ELSE
+     ZNEBC=PUNEBH(JLON,JLEV)+PUDAL(JLON,JLEV)
+   ENDIF
+!
+   ZCC= PFCCQL(JLON,JLEV)+PFCCQN(JLON,JLEV)
+   ZCS= PFCSQL(JLON,JLEV)+PFCSQN(JLON,JLEV)
+   ZNC=MAX(0.0_JPRB,ZCC-ZCC1(JLON))
+   ZNT=ZNC+MAX(0.0_JPRB,ZCS-ZCS1(JLON))
+   ZCC1(JLON)=ZCC
+   ZCS1(JLON)=ZCS
    ! The convective fraction is reset to zero 
    ! also if ZNEBC is too small
-   ZZ2=MAX(0.0_JPRB,SIGN(1.0_JPRB,ZZ1-ZEPS0))&
+   ZZ2=MAX(0.0_JPRB,SIGN(1.0_JPRB,ZNT-ZEPS0))&
          & *MAX(0.0_JPRB,SIGN(1.0_JPRB,ZNEBC-GRRMINA))
-   ZFRCO=ZZ2*ZZ/(ZZ1+(1.0_JPRB-ZZ2))
+   ZFRCO=ZZ2*ZNC/(ZNT+(1.0_JPRB-ZZ2))
 !
 !
 !    COMPUTE REDUCED CLOUD FRACTIONS 
@@ -209,3 +214,4 @@ ENDDO
 
 IF (LHOOK) CALL DR_HOOK('ACUPU',1,ZHOOK_HANDLE)
 END SUBROUTINE ACUPU
+

@@ -1,11 +1,13 @@
 //
 //-- ODB/SQL file 'post_thinn_robody_6.sql'
 //
-//   Last updated:  05-Mar-2003
+//   Last updated:  08-Nov-2007
 //
 
 READONLY;
 
+SET $obstype = -1;
+SET $codetype = -1;
 SET $tslot = -1;
 
 CREATE VIEW post_thinn_robody_6 AS
@@ -16,7 +18,7 @@ CREATE VIEW post_thinn_robody_6 AS
          varno,                        // r/o
   FROM   timeslot_index, index, hdr, body
   WHERE	 (status.passive@hdr + status.rejected@hdr + status.blacklisted@hdr == 0)
-    AND  (obstype = $scatt)
-    AND  (codetype =  122 OR codetype =  139)
+    AND  ( obstype = $obstype )
+    AND  (codetype = $codetype)
     AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
 ;

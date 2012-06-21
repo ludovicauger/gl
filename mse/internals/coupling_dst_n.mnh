@@ -28,6 +28,7 @@ SUBROUTINE COUPLING_DST_n(  &
      ,PWSAT                 &   !I [m3/m3] saturation volumetric water content
      ,PZREF                 &   !I [m] reference height of wind
      ,PZ0H_WITH_SNOW        &   !I [frc] Z0 (heat) with snow
+     ,PZ0                   &   !I [m] roughness length Z0
      )
   
   !PURPOSE
@@ -92,6 +93,7 @@ SUBROUTINE COUPLING_DST_n(  &
   REAL, DIMENSION(KI), INTENT(IN)    :: PWSAT          !I [m3/m3] saturation volumetric water content
   REAL, DIMENSION(KI), INTENT(IN)    :: PZREF          !I [m] reference height of wind
   REAL, DIMENSION(KI), INTENT(IN)    :: PZ0H_WITH_SNOW !I [frc] Z0 heat with snow
+  REAL, DIMENSION(KI), INTENT(IN)    :: PZ0            !I [m] roughness length Z0 for model
   
   !LOCAL VARIABLES
   REAL, DIMENSION(SIZE(PTA),NVEGNO_DST,NDSTMDE) :: ZSFDST_TILE  ![kg/m2] flux of dust for each vegetation types and each mode
@@ -151,6 +153,8 @@ SUBROUTINE COUPLING_DST_n(  &
   REAL, ALLOCATABLE   :: ZP_Z0_EROD(:)    ![m] roughness length for erodible surface
   REAL, ALLOCATABLE   :: ZP_Z0H_WITH_SNOW(:) ![frc] Z0 heat with snow
   REAL, ALLOCATABLE   :: ZP_MSS_FRC_SRC(:,:)![%] dust mode fraction of emitted mass 
+  REAL, ALLOCATABLE   :: ZP_Z0(:)         !I [m] roughness length Z0
+  REAL, ALLOCATABLE   :: ZP_Z0AUX(:)      !I [m] roughness length Z0
 
   INTEGER             :: JMODE            !Counter for dust modes
 
@@ -189,6 +193,12 @@ SUBROUTINE COUPLING_DST_n(  &
           + ZP_V(:)*ZP_V(:)         &
           )
 
+     IF (CVERMOD=='CMDVER') THEN          
+        ZP_Z0AUX(:) = ZP_Z0(:)
+     ELSE
+        ZP_Z0AUX(:) = ZP_Z0_EROD(:)
+     ENDIF
+
      !Re-calculate the drag over the dust emitter (erodable) surface. Since we
      !don't use the roughness length of the patch, but rather use specific roughness
      !lengths of dust emitter surfaces, the drag changes.
@@ -207,8 +217,8 @@ SUBROUTINE COUPLING_DST_n(  &
           ,ZP_PS                         & !I [Pa] Surface pressure
           ,ZP_RS                         & !I [s/m] stomatal resistance
           ,ZP_VEG                        & !I [-] vegetation fraction
-          ,ZP_Z0_EROD                    & !I [m] roughness length of erodible surface
-          ,ZP_Z0_EROD                    & !I [m] Effective roughness length erodible surface 
+          ,ZP_Z0AUX                      & !I [m] roughness length of erodible surface
+          ,ZP_Z0AUX                      & !I [m] Effective roughness length erodible surface 
           ,ZP_Z0H_WITH_SNOW              & !I [-] roughness length for heat with snow
           ,ZP_WFC                        & !I [m3/m3] field capacity liquid water content
           ,ZP_WSAT                       & !I [m3/m3] saturation liquid water content
@@ -438,6 +448,8 @@ SUBROUTINE COUPLING_DST_n(  &
       ALLOCATE (ZP_Z0_EROD(KSIZE))      ! [m] roughness length of erodible surface
       ALLOCATE (ZP_Z0H_WITH_SNOW(KSIZE))! [-] roughness length for heat with snow
       ALLOCATE (ZP_MSS_FRC_SRC((KSIZE),NDSTMDE))  ! [%] dust mode mass fraction
+      ALLOCATE (ZP_Z0(KSIZE))           !I [m] roughness length Z0 for model
+      ALLOCATE (ZP_Z0AUX(KSIZE))        !I [m] roughness length Z0 for model
 
       DO JJ=1,KSIZE
          !ZP_CD        =             !Don't assign, output from DRAG
@@ -490,6 +502,8 @@ SUBROUTINE COUPLING_DST_n(  &
          !ZP_Z0_EROD   =             !Don't assign, is set to a value elsewhere
          !ZP_ZOEFF     =             !Don't assign, is set to a value elsewhere
          ZP_Z0H_WITH_SNOW(JJ) =  PZ0H_WITH_SNOW(KMASK(JJ))
+         ZP_Z0(JJ)     =  PZ0(KMASK(JJ))
+         !ZP_Z0AUX     =             !Don't assign, is set to a value elsewhere
       ENDDO
 
     END SUBROUTINE PACK_ISBA_DST
@@ -566,6 +580,8 @@ SUBROUTINE COUPLING_DST_n(  &
       DEALLOCATE (ZP_Z0_EROD)      ! [m] roughness length of erodible surface
       DEALLOCATE (ZP_Z0H_WITH_SNOW)! [-] roughness length for heat with snow
       DEALLOCATE (ZP_MSS_FRC_SRC)! [-] roughness length for heat with snow
+      DEALLOCATE (ZP_Z0)           !I [m] roughness length Z0 for model
+      DEALLOCATE (ZP_Z0AUX)        !I [m] roughness length Z0 for model
 
     END SUBROUTINE UNPACK_ISBA_DST
 

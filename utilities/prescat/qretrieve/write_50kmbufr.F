@@ -57,8 +57,6 @@
 !
 !     Modifications.
 !
-!          C. Payan      *Meteo France*   June 2004
-!             modification pour DIAPASON
 !
 !     -----------------------------------------------------------------
 
@@ -135,7 +133,7 @@
 c     BUFR parameters
 c     Maximum length of each BUFR section
       integer jsec0, jsec1, jsec2, jsec3, jsec4, jbufl
-      parameter(jsec0=3, jsec1=40, jsec2=64, jsec3=4, jsec4=2, jbufl=
+      parameter(jsec0=3, jsec1=40, jsec2=4096, jsec3=4, jsec4=2, jbufl=
      & 8192)
 c     Maximum length of delayed replication factors
       integer kdlen
@@ -350,7 +348,12 @@ c
                     if(im.eq.4)values(14+iptr,nsub)=
      &                         float(WVC_Quality_Flag_50km(iwvc))
                else if (ib.eq.4) then
+                 if(Rn_50km(im,iwvc).ge.0. .and. 
+     &              Rn_50km(im,iwvc).le.250.) then
                     values(14+iptr,nsub)=Rn_50km(im,iwvc)
+                 else
+                    values(14+iptr,nsub)=NOF_Rain_50km(im,iwvc)
+                 endif
                else
                     values(14+iptr,nsub)=rmiss
                endif
@@ -402,8 +405,8 @@ c     set section 1
 
       ksec1( 1)=18
       ksec1( 2)=3
-      ksec1( 3)=98              ! Originating centre
-                                ! (98 = ECMWF; 85 = Toulouse CMRS mais table a creer)
+      ksec1( 3)=98              ! Originating centre (98 = ECMWF)
+                                ! (98 = ECMWF; 85 = Toulouse but links to create)
       ksec1( 4)=0               ! Originating sub-centre (none)
       ksec1( 5)=0               ! Update sequence number (none)
       ksec1( 6)=12              ! Bufr message type (12 = Surface data (satellite))

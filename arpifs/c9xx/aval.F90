@@ -5,12 +5,12 @@ SUBROUTINE AVAL(KPROMA,KSTART,KPROF,KLEV,KOPLEV,&
  & PRDELP,PRTGR,PRPRES,PRPP,PVDELB,PVC,&
  & PU1,PV1,PU2,PV2,PFI2,PT1,PT2,PQ1,PQ2,PRH2,PR,&
  & PQL1,PQI1,PQA1,PO31,PSPD1,PWW1,&
- & PSN1,PRR1,PGR1,PTKE1,&
+ & PSN1,PRR1,PGR1,PHL1,PTKE1,&
  & PQL2,PQI2,PQA2,PO32,PSPD2,PWH2,PWF2,&
- & PSN2,PRR2,PGR2,PTKE2,&
+ & PSN2,PRR2,PGR2,PHL2,PTKE2,&
  & PCP,PKAPA,PV00,PDTDZSG,LDSPCH,LDOBS,&
  & LDHUM,LDWAT,LDICE,LDCFR,LDO3,&
- & LDSN,LDRR,LDGR,LDTKE,LDPDEP,LDWHALF,LDWFULL,PEPS2)  
+ & LDSN,LDRR,LDGR,LDHL,LDTKE,LDPDEP,LDWHALF,LDWFULL,PEPS2)  
 
 !**** *AVAL* - Arpege - Vertical - Arpege - Liasion.
 
@@ -28,9 +28,9 @@ SUBROUTINE AVAL(KPROMA,KSTART,KPROF,KLEV,KOPLEV,&
 !     *           PRDELP,PRTGR,PRPRES,PRPP,PVDELB,PVC,
 !     *           PU1,PV1,PU2,PV2,PFI2,PT1,PT2,PQ1,PQ2,PRH2,PR,
 !     *           PQL1,PQI1,PQA1,PO31,PSPD1,PWW1,
-!     *           PSN1,PRR1,PGR1,PTKE1,
+!     *           PSN1,PRR1,PGR1,PHL1,PTKE1,
 !     *           PQL2,PQI2,PQA2,PO32,PSPD2,PWH2,PWF2,
-!     *           PSN2,PRR2,PGR2,PTKE2,
+!     *           PSN2,PRR2,PGR2,PHL2,PTKE2,
 !     *           PCP,PKAPA,PV00,PDTDZSG,LDSPCH,LDOBS,
 !     *           LDHUM,LDWAT,LDICE,LDCFR,LDO3,
 !     *           LDSN,LDRR,LDGR,LDTKE,LDPDEP,LDWHALF,LDWFULL,PEPS2)
@@ -73,6 +73,7 @@ SUBROUTINE AVAL(KPROMA,KSTART,KPROF,KLEV,KOPLEV,&
 !                               PSN1      : Snow 1
 !                               PRR1      : Rain 1
 !                               PGR1      : Graupel 1
+!                               PHL1      : Hail 1
 !                               PTKE1     : turbulent kinetic energy 1         
 !                               PSPD1     : Pressure Departure 1
 !                               PWW1      : Vert. velocity w at half levels 1
@@ -95,6 +96,7 @@ SUBROUTINE AVAL(KPROMA,KSTART,KPROF,KLEV,KOPLEV,&
 !                               LDSN      : pp of snow requested
 !                               LDRR      : pp of rain requested
 !                               LDGR      : pp of graupel requested
+!                               LDHL      : pp of hail requested
 !                               LDTKE     : pp of tke requested
 !                               LDPDEP    : pp of NH pressure departure requested
 !                               LDWHALF   : pp of NH vertic. velocity at half levels requested
@@ -111,6 +113,7 @@ SUBROUTINE AVAL(KPROMA,KSTART,KPROF,KLEV,KOPLEV,&
 !                               PSN2      : Snow 2
 !                               PRR2      : Rain 2
 !                               PGR2      : Graupel 2
+!                               PHL2      : Hail 2
 !                               PTKE2     : Turbulent kinetic energy 2
 !                               PSPD2     : Pressure Departure 2
 !                               PWH2,PWF2 : Vert. velocity half/full lev. 2
@@ -234,6 +237,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PO31(KPROMA,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSN1(KPROMA,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRR1(KPROMA,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGR1(KPROMA,0:KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PHL1(KPROMA,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTKE1(KPROMA,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPD1(KPROMA,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWW1(KPROMA,0:KLEV) 
@@ -244,6 +248,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PO32(KPROMA,KOPLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSN2(KPROMA,KOPLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRR2(KPROMA,KOPLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGR2(KPROMA,KOPLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PHL2(KPROMA,KOPLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTKE2(KPROMA,KOPLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPD2(KPROMA,KOPLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWH2(KPROMA,KOPLEV,0:1) 
@@ -262,6 +267,7 @@ LOGICAL           ,INTENT(IN)    :: LDO3
 LOGICAL           ,INTENT(IN)    :: LDSN 
 LOGICAL           ,INTENT(IN)    :: LDRR 
 LOGICAL           ,INTENT(IN)    :: LDGR 
+LOGICAL           ,INTENT(IN)    :: LDHL 
 LOGICAL           ,INTENT(IN)    :: LDTKE 
 LOGICAL           ,INTENT(IN)    :: LDPDEP 
 LOGICAL           ,INTENT(IN)    :: LDWHALF 
@@ -293,6 +299,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PEPS2(KPROMA)
 !                         ZRRE    :  RAIN       - ESCALE
 !                         ZSNE    :  SNOW       - ESCALE
 !                         ZGRE    :  GRAUPEL    - ESCALE
+!                         ZHLE    :  HAIL       - ESCALE
 !                         ZTKEE   :  TKE        - ESCALE
 !                         ZSPDE   :  PRESS. DEP.- ESCALE
 !                         ZWWDE   :  VERT. velocity. - ESCALE
@@ -321,6 +328,7 @@ REAL(KIND=JPRB) ::    ZSPDE (KPROMA,0:KLEV),   ZWWDE (KPROMA,0:KLEV)
 REAL(KIND=JPRB) ::    ZQAE  (KPROMA,0:KLEV),   ZO3E  (KPROMA,0:KLEV)
 REAL(KIND=JPRB) ::    ZSNE  (KPROMA,0:KLEV),   ZRRE  (KPROMA,0:KLEV)
 REAL(KIND=JPRB) ::    ZGRE  (KPROMA,0:KLEV),   ZTKEE  (KPROMA,0:KLEV)
+REAL(KIND=JPRB) ::    ZHLE  (KPROMA,0:KLEV)
 REAL(KIND=JPRB) ::    ZWORK (KPROMA,KOPLEV),   ZWORK1(KPROMA,KOPLEV)
 REAL(KIND=JPRB) ::    ZSTTF (KPROMA,0:KLEV),   ZSTZF (KPROMA,0:KLEV)
 
@@ -479,6 +487,9 @@ ELSE
       IF (LDGR) THEN
         ZGRE(JROF,JLEV) = PGR1(JROF,JLEV)
       ENDIF
+      IF (LDHL) THEN
+        ZHLE(JROF,JLEV) = PHL1(JROF,JLEV)
+      ENDIF
       IF (LDTKE) THEN
         ZTKEE(JROF,JLEV) = PTKE1(JROF,JLEV)
       ENDIF
@@ -627,6 +638,15 @@ IF (LDGR) THEN
   CALL PPQ(KPROMA,KSTART,KPROF,KLEV,KOPLEV,1,ILEVB,&
    & PEPR2F,LLBELO,LLBLO,PEPXP,PEPXPD,&
    & PGR1,PGR2)  
+
+ENDIF
+
+IF (LDHL) THEN
+
+!*          2.12   HAIL 1 ---> POST PROC. ---> 2    
+  CALL PPQ(KPROMA,KSTART,KPROF,KLEV,KOPLEV,1,ILEVB,&
+   & PEPR2F,LLBELO,LLBLO,PEPXP,PEPXPD,&
+   & PHL1,PHL2)  
 
 ENDIF
 
@@ -962,9 +982,25 @@ IF( .NOT. LECMWF ) THEN
 
   ENDIF
 
+  IF (LDHL) THEN
+
+!*          3.9.11   HAIL E ---> POST PROC. ---> ZWORK
+    CALL PPQ(KPROMA,KSTART,KPROF,KLEV,KOPLEV,1,ILEVB,&
+     & PEPR2F,LLBELO,LLBLO,PEXES,PEXESO,&
+     & ZHLE,ZWORK)  
+
+    DO JLEV = 1,KOPLEV
+      DO JROF = KSTART,KPROF
+        PHL2(JROF,JLEV) = PALFA(JROF,JLEV)*PHL2(JROF,JLEV)&
+         & +(1.0_JPRB-PALFA(JROF,JLEV))*ZWORK(JROF,JLEV)  
+      ENDDO
+    ENDDO
+
+  ENDIF
+
   IF (LDTKE) THEN
 
-!*          3.9.12   GRAUPEL E ---> POST PROC. ---> ZWORK
+!*          3.9.12   TKE E ---> POST PROC. ---> ZWORK
     CALL PPQ(KPROMA,KSTART,KPROF,KLEV,KOPLEV,1,ILEVB,&
      & PEPR2F,LLBELO,LLBLO,PEXES,PEXESO,&
      & ZTKEE,ZWORK)  

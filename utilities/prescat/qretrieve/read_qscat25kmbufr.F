@@ -76,9 +76,6 @@
 !
 !     Modifications.
 !
-!          C. Payan      *Meteo France*   June 2004
-!             modification pour DIAPASON
-!
 !     -----------------------------------------------------------------
 
       USE QINVERT, ONLY : Sat_motion
@@ -149,13 +146,13 @@
       logical, intent(inout) :: leof
 
 !     BUFR parameters and arrays
-      PARAMETER(JSUP =   9,JSEC0=   3,JSEC1= 40,JSEC2= 64 ,JSEC3=    4,
+      PARAMETER(JSUP =  9,JSEC0=   3,JSEC1= 40,JSEC2= 4096 ,JSEC3=    4,
      1          JSEC4=   2,JELEM=20000,JSUBS=400,JCVAL=150 ,JBUFL=20000,
-     2          JBPW =  32,JTAB =1000,JCTAB=120,JCTST=1800,JCTEXT=1200,
+     2          JBPW =  32,JTAB =3000,JCTAB=120,JCTST=1800,JCTEXT=1200,
      3          JKEY=46,JBYTE=80000)
 
-      PARAMETER (KELEM=200)
-      PARAMETER (KVALS=40000)
+      PARAMETER (KELEM=20000)
+      PARAMETER (KVALS=80000)
 
       INTEGER KBUFF(JBUFL)
       INTEGER KSUP(JSUP)  ,KSEC0(JSEC0),KSEC1(JSEC1)

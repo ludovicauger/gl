@@ -31,6 +31,7 @@ TYPE(FULLPOS_TYPE) :: TFP_S     ! atmospheric solid water
 TYPE(FULLPOS_TYPE) :: TFP_SN    ! atmospheric snow
 TYPE(FULLPOS_TYPE) :: TFP_RR    ! atmospheric rain (rain + snow in the case LPROCLD)
 TYPE(FULLPOS_TYPE) :: TFP_GR    ! atmospheric graupel
+TYPE(FULLPOS_TYPE) :: TFP_HL    ! atmospheric hail
 TYPE(FULLPOS_TYPE) :: TFP_TKE   ! turbulent kinetic energy
 TYPE(FULLPOS_TYPE) :: TFP_TH    ! Potential temperature
 TYPE(FULLPOS_TYPE) :: TFP_THPW  ! wet bulb potential temperature
@@ -114,6 +115,29 @@ TYPE(FULLPOS_TYPE) :: TFP_HT1B  ! Altitude of iso-T=-10 Celsius, from bottom
 TYPE(FULLPOS_TYPE) :: TFP_SMC   ! Surface moisture convergence
 TYPE(FULLPOS_TYPE) :: TFP_ASMC  ! Analysed surface moisture convergence
 TYPE(FULLPOS_TYPE) :: TFP_FSU(JPOSFSU) ! Free surface field
+TYPE(FULLPOS_TYPE) :: TFP_MSAT7C1, TFP_MSAT7C2 
+                                ! Meteosat 7 MVIRI channel 1 and 2
+TYPE(FULLPOS_TYPE) :: TFP_MSAT8C1,TFP_MSAT8C2,TFP_MSAT8C3,TFP_MSAT8C4
+                                ! Meteosat 8 SEVIRI channels 1 to 4
+TYPE(FULLPOS_TYPE) :: TFP_MSAT8C5,TFP_MSAT8C6,TFP_MSAT8C7,TFP_MSAT8C8
+                                ! Meteosat 8 SEVIRI channels 5 to 8
+TYPE(FULLPOS_TYPE) :: TFP_MSAT9C1,TFP_MSAT9C2,TFP_MSAT9C3,TFP_MSAT9C4
+                                ! Meteosat 9 SEVIRI channels 1 to 4
+TYPE(FULLPOS_TYPE) :: TFP_MSAT9C5,TFP_MSAT9C6,TFP_MSAT9C7,TFP_MSAT9C8
+                                ! Meteosat 9 SEVIRI channels 5 to 8
+TYPE(FULLPOS_TYPE) :: TFP_GOES11C1,TFP_GOES11C2,TFP_GOES11C3,TFP_GOES11C4
+                                ! GOES 11 Imager channels 1 to 4
+TYPE(FULLPOS_TYPE) :: TFP_GOES12C1,TFP_GOES12C2,TFP_GOES12C3,TFP_GOES12C4
+                                ! GOES 12 Imager channels 1 to 4
+TYPE(FULLPOS_TYPE) :: TFP_MTSAT1C1,TFP_MTSAT1C2,TFP_MTSAT1C3,TFP_MTSAT1C4
+                                ! MTSAT-1R Imager channels 1 to 4
+                                                                       
+
+TYPE(FULLPOS_TYPE) :: TFP_LCL  ! Lifting Condenstation level
+TYPE(FULLPOS_TYPE) :: TFP_FCL  ! Free convection level
+TYPE(FULLPOS_TYPE) :: TFP_EL   ! Equilibrium level
+
+
 
 ! ERA40 diagnostic fields
 
@@ -422,10 +446,7 @@ TYPE(FPDSPHY) :: GFP_INCTX !Increment to maxi temperature (ECMWF)
 TYPE(FPDSPHY) :: GFP_INCTN !Increment to mini temperature (ECMWF)
 TYPE(FPDSPHY) :: GFP_INCHX !Increment to maxi relative moisture (ECMWF)
 TYPE(FPDSPHY) :: GFP_INCHN !Increment to mini relative moisture (ECMWF)
-TYPE(FPDSPHY) :: GFP_XIRCD ! IR cloudy radiance
-TYPE(FPDSPHY) :: GFP_XIRCL ! IR clear sky radiance
-TYPE(FPDSPHY) :: GFP_XWVCD ! WV cloudy radiance
-TYPE(FPDSPHY) :: GFP_XWVCL ! WV clear sky radiance
+TYPE(FPDSPHY) :: GFP_XTHW  ! Theta'w' surface flux (AROME)
 
 !     ------------------------------------------------------------------
 END MODULE YOMAFN

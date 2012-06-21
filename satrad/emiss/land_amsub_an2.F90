@@ -56,13 +56,14 @@ do jj = 1, SIZE(DATA_EMIS_AN2(1,:))
   dx = abs(DATA_EMIS_AN2(1,jj)-PLON)
   dy = abs(DATA_EMIS_AN2(2,jj)-PLAT)
         
-  if ((dx <= 0.5).and.(dy <= 0.5)) then
+  IF ((dx <= 0.5).and.(dy <= 0.5)) THEN
+    IF (DATA_EMIS_AN2(9,jj) > 0) THEN
     indice = indice+1
     PBATS_VEG=DATA_EMIS_AN2(11,jj)
-              
-    r1 = r1 + DATA_EMIS_AN2(9,jj)
-                       
-  endif
+    IF (PBATS_VEG == 21) PBATS_VEG=14   
+    r1 = r1 + DATA_EMIS_AN2(9,jj)                 
+    ENDIF
+  ENDIF
 enddo
 if (indice > 0) then
   E_RET1=(r1/indice)
@@ -73,8 +74,8 @@ else
   else
     E_RET1=0.95005
   end if
-endif 
- 
+endif
+
 IF (LHOOK) CALL DR_HOOK('LAND_AMSUB_AN2',1,ZHOOK_HANDLE)
 
 END SUBROUTINE LAND_AMSUB_AN2

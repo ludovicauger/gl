@@ -175,6 +175,7 @@ SAVE
 ! NFRCORM   : mass correction frequency (>0 time-steps, <0 hours, 0 no
 !             correction)
 ! NFRHIS    : frequency of history write_ups (time-steps)
+! NFSRHIS   : frequency of history write_ups (time-steps) for surface
 ! NFRMASSCON: frequency of mass conservation fixup (time-steps)
 ! NFRGDI    : frequency of grid-point space diagnostics
 ! NFRSDI    : frequency of spectral space diagnostics
@@ -185,6 +186,7 @@ SAVE
 ! NPOSTS    : array containing postprocessing steps
 ! NPISPS    : array containing isp (animation !) steps
 ! NHISTS    : array containing history write-up steps
+! NSHISTS   : array containing history write-up steps for surface
 ! NMASSCONS : array containing mass conservation fixup steps
 ! NGDITS    : array containing grid point diagnostics steps
 ! NSDITS    : array containing spectral diagnostics steps
@@ -379,6 +381,7 @@ INTEGER(KIND=JPIM) :: NFRISP
 INTEGER(KIND=JPIM) :: NFRCORM
 INTEGER(KIND=JPIM) :: NFRCO
 INTEGER(KIND=JPIM) :: NFRHIS
+INTEGER(KIND=JPIM) :: NFSRHIS
 INTEGER(KIND=JPIM) :: NFRMASSCON
 INTEGER(KIND=JPIM) :: NFRGDI
 INTEGER(KIND=JPIM) :: NFRSDI
@@ -389,6 +392,7 @@ INTEGER(KIND=JPIM) :: NFRDHP
 INTEGER(KIND=JPIM) :: NPOSTS(0:JPNPST)
 INTEGER(KIND=JPIM) :: NPISPS(0:JPNPST)
 INTEGER(KIND=JPIM) :: NHISTS(0:JPNPST)
+INTEGER(KIND=JPIM) :: NSHISTS(0:JPNPST)
 INTEGER(KIND=JPIM) :: NMASSCONS(0:JPNPST)
 INTEGER(KIND=JPIM) :: NGDITS(0:JPNPST)
 INTEGER(KIND=JPIM) :: NSDITS(0:JPNPST)

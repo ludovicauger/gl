@@ -56,9 +56,6 @@ TYPE ISBA_t
 !                                          ! 'EVOL' 
 !                                          ! 'WET ' 
 !                                          ! 'USER' 
-  CHARACTER(LEN=4)               :: CRUNOFF  ! surface runoff formulation
-!                                          ! 'WSAT'
-!                                          ! 'DT92'
   CHARACTER(LEN=4)               :: CSCOND   ! Thermal conductivity
 !                                          ! 'DEF ' = DEFault: NP89 implicit method
 !                                          ! 'PL98' = Peters-Lidard et al. 1998 used
@@ -97,6 +94,9 @@ TYPE ISBA_t
 !                                          ! 'DRY' = default value (dry Cp)
 !                                          ! 'HUM' = Cp as a fct of specific humidity
 !
+!
+  LOGICAL                        :: LCANOPY ! T: SBL scheme within the canopy
+!                                           ! F: no atmospheric layers below forcing level                                           
 !-------------------------------------------------------------------------------
 !
 ! type of initialization of vegetation: from cover types (ecoclimap) or parameters prescribed
@@ -245,6 +245,8 @@ TYPE ISBA_t
 !                                                     ! leaf photosynthetic capacity: maximum
 !                                                     ! temperature                             (K)
 !
+  REAL, POINTER, DIMENSION(:,:)    :: XGPP          ! gross primary production
+  REAL, POINTER, DIMENSION(:,:)    :: XRDK          ! dark respiration                                           
 !-------------------------------------------------------------------------------
 !
 ! - vegetation: Ags Stress parameters ('AST', 'LST', 'NIT' options)
@@ -300,25 +302,25 @@ TYPE ISBA_t
 !
 ! - soil: Secondary parameters: hydrology
 !
-  REAL, POINTER, DIMENSION(:)      :: XC1SAT         ! 'Force-Restore' C1 coefficient at 
-!                                                      ! saturation                              (-)
-  REAL, POINTER, DIMENSION(:)      :: XC2REF         ! 'Force-Restore' reference value of C2   (-)
-  REAL, POINTER, DIMENSION(:)      :: XC3            ! 'Force-Restore' C3 drainage coefficient (m)
+  REAL, POINTER, DIMENSION(:,:)    :: XC1SAT         ! 'Force-Restore' C1 coefficient at 
+!                                                    ! saturation                              (-)
+  REAL, POINTER, DIMENSION(:,:)    :: XC2REF         ! 'Force-Restore' reference value of C2   (-)
+  REAL, POINTER, DIMENSION(:,:,:)  :: XC3            ! 'Force-Restore' C3 drainage coefficient (m)
   REAL, POINTER, DIMENSION(:)      :: XC4B           ! 'Force-Restore' sub-surface vertical 
-!                                                      ! diffusion coefficient (slope parameter) (-)
+!                                                    ! diffusion coefficient (slope parameter) (-)
   REAL, POINTER, DIMENSION(:,:)    :: XC4REF         ! 'Force-Restore' sub-surface vertical 
-!                                                      ! diffusion coefficient                   (-)
+!                                                    ! diffusion coefficient                   (-)
   REAL, POINTER, DIMENSION(:)      :: XACOEF         ! 'Force-Restore' surface vertical 
-!                                                      ! diffusion coefficient                   (-)
+!                                                    ! diffusion coefficient                   (-)
   REAL, POINTER, DIMENSION(:)      :: XPCOEF         ! 'Force-Restore' surface vertical 
-!                                                      ! diffusion coefficient                   (-)
+!                                                    ! diffusion coefficient                   (-)
   REAL, POINTER, DIMENSION(:,:)    :: XWFC           ! field capacity volumetric water content
 !                                                      ! profile                                 (m3/m3)
   REAL, POINTER, DIMENSION(:,:)    :: XWWILT         ! wilting point volumetric water content 
 !                                                      ! profile                                 (m3/m3)
   REAL, POINTER, DIMENSION(:,:)    :: XWSAT          ! porosity profile                        (m3/m3) 
   REAL, POINTER, DIMENSION(:,:)    :: XBCOEF         ! soil water CH78 b-parameter             (-)
-  REAL, POINTER, DIMENSION(:,:)    :: XCONDSAT       ! hydraulic conductivity at saturation    (m/s)
+  REAL, POINTER, DIMENSION(:,:,:)  :: XCONDSAT       ! hydraulic conductivity at saturation    (m/s)
   REAL, POINTER, DIMENSION(:,:)    :: XMPOTSAT       ! matric potential at saturation          (m)
 !
 !-------------------------------------------------------------------------------
@@ -409,6 +411,51 @@ TYPE ISBA_t
   REAL, POINTER, DIMENSION(:,:)         :: XIRRIG         ! flag for irrigation (irrigation if >0.)
 !-------------------------------------------------------------------------------
 !
+! - Adjustable physical parameters
+!
+  REAL                                  :: XCGMAX           ! maximum soil heat capacity
+!-------------------------------------------------------------------------------
+!
+! - SGH scheme
+!                                                     
+  CHARACTER(LEN=4)               :: CRUNOFF! surface runoff formulation
+!                                          ! 'WSAT'
+!                                          ! 'DT92'
+!                                          ! 'SGH ' Topmodel
+!                                                     
+  CHARACTER(LEN=3)               :: CTOPREG! Wolock and McCabe (2000) linear regression for Topmodel
+                                           ! 'DEF' = Reg
+                                           ! 'NON' = no Reg  
+!                                           
+  CHARACTER(LEN=3)               :: CKSAT  ! ksat
+!                                          ! 'DEF' = default value 
+!                                          ! 'SGH' = profil exponentiel
+!
+  CHARACTER(LEN=3)               :: CRAIN  ! Rainfall spatial distribution
+                                           ! 'DEF' = No rainfall spatial distribution
+                                           ! 'SGH' = Rainfall exponential spatial distribution
+                                           ! 
+!
+  CHARACTER(LEN=3)               :: CHORT  ! Horton runoff
+                                           ! 'DEF' = no Horton runoff
+                                           ! 'SGH' = Horton runoff
+!
+  REAL, POINTER, DIMENSION(:,:)  :: XTAB_FSAT !Satured fraction array
+  REAL, POINTER, DIMENSION(:,:)  :: XTAB_FWET !~Wetland fraction array
+  REAL, POINTER, DIMENSION(:,:)  :: XTAB_WTOP !Active TOPMODEL-layer array
+!                                        
+  REAL, POINTER, DIMENSION(:,:)  :: XD_ICE    !depth of the soil column for the calculation
+!                                              of the frozen soil fraction (m)
+  REAL, POINTER, DIMENSION(:,:)  :: XKSAT_ICE !hydraulic conductivity at saturation
+!                                              over frozen area (m s-1)
+!
+  REAL, POINTER, DIMENSION(:)    :: XTI_MIN,XTI_MAX,XTI_MOY,XTI_STD,XTI_SKEW
+!                                   Topmodel statistics                                    
+!                                            
+  REAL, POINTER, DIMENSION(:)    :: XMUF  ! fraction of the grid cell reached by the rainfall
+  REAL, POINTER, DIMENSION(:)    :: XFSAT ! Topmodel saturated fraction
+  REAL, POINTER, DIMENSION(:)    :: XFWET ! Diagnostic wetland fraction
+                                           
 
 END TYPE ISBA_t
 
@@ -426,6 +473,7 @@ CHARACTER(LEN=4), POINTER :: CDIFSFCOND=>NULL()
 CHARACTER(LEN=3), POINTER :: CSNOWRES=>NULL()
 CHARACTER(LEN=3), POINTER :: CRESPSL=>NULL()
 CHARACTER(LEN=3), POINTER :: CCPSURF=>NULL()
+LOGICAL, POINTER :: LCANOPY=>NULL()
 LOGICAL, POINTER :: LECOCLIMAP=>NULL()
 INTEGER, POINTER, DIMENSION(:)   :: NSIZE_NATURE_P=>NULL()
 INTEGER, POINTER, DIMENSION(:,:) :: NR_NATURE_P=>NULL()
@@ -470,8 +518,8 @@ REAL, POINTER, DIMENSION(:,:) :: XGAMMA=>NULL()
 REAL, POINTER, DIMENSION(:,:) :: XCV=>NULL()
 REAL, POINTER, DIMENSION(:,:) :: XRGL=>NULL()
 REAL, POINTER, DIMENSION(:,:,:) :: XROOTFRAC=>NULL()
-REAL,              DIMENSION(:), POINTER :: XABC=>NULL()
-REAL,              DIMENSION(:), POINTER :: XPOI=>NULL()
+REAL, DIMENSION(:), POINTER :: XABC=>NULL()
+REAL, DIMENSION(:), POINTER :: XPOI=>NULL()
 REAL, POINTER, DIMENSION(:,:)    :: XBSLAI=>NULL()
 REAL, POINTER, DIMENSION(:,:)    :: XLAIMIN=>NULL()
 REAL, POINTER, DIMENSION(:,:)    :: XSEFOLD=>NULL()
@@ -510,9 +558,9 @@ REAL, POINTER, DIMENSION(:)      :: XTAUICE=>NULL()
 REAL, POINTER, DIMENSION(:)      :: XGAMMAT=>NULL()
 REAL, POINTER, DIMENSION(:,:,:)  :: XDG=>NULL()
 REAL, POINTER, DIMENSION(:,:)    :: XRUNOFFD=>NULL()
-REAL, POINTER, DIMENSION(:)      :: XC1SAT=>NULL()
-REAL, POINTER, DIMENSION(:)      :: XC2REF=>NULL()
-REAL, POINTER, DIMENSION(:)      :: XC3=>NULL()
+REAL, POINTER, DIMENSION(:,:)    :: XC1SAT=>NULL()
+REAL, POINTER, DIMENSION(:,:)    :: XC2REF=>NULL()
+REAL, POINTER, DIMENSION(:,:,:)  :: XC3=>NULL()
 REAL, POINTER, DIMENSION(:)      :: XC4B=>NULL()
 REAL, POINTER, DIMENSION(:,:)    :: XC4REF=>NULL()
 REAL, POINTER, DIMENSION(:)      :: XACOEF=>NULL()
@@ -521,7 +569,7 @@ REAL, POINTER, DIMENSION(:,:)    :: XWFC=>NULL()
 REAL, POINTER, DIMENSION(:,:)    :: XWWILT=>NULL()
 REAL, POINTER, DIMENSION(:,:)    :: XWSAT=>NULL()
 REAL, POINTER, DIMENSION(:,:)    :: XBCOEF=>NULL()
-REAL, POINTER, DIMENSION(:,:)    :: XCONDSAT=>NULL()
+REAL, POINTER, DIMENSION(:,:,:)  :: XCONDSAT=>NULL()
 REAL, POINTER, DIMENSION(:,:)    :: XMPOTSAT=>NULL()
 REAL, POINTER, DIMENSION(:)      :: XCGSAT=>NULL()
 REAL, POINTER, DIMENSION(:,:)    :: XHCAPSOIL=>NULL()
@@ -537,6 +585,8 @@ REAL, POINTER, DIMENSION(:,:)     :: XRESA=>NULL()
 REAL, POINTER, DIMENSION(:,:)     :: XLAI=>NULL()
 REAL, POINTER, DIMENSION(:,:)     :: XAN=>NULL()
 REAL, POINTER, DIMENSION(:,:)     :: XPST=>NULL()
+REAL, POINTER, DIMENSION(:,:)     :: XGPP=>NULL()
+REAL, POINTER, DIMENSION(:,:)     :: XRDK=>NULL()
 REAL, POINTER, DIMENSION(:,:)     :: XANDAY=>NULL()
 REAL, POINTER, DIMENSION(:,:)     :: XANFM=>NULL()
 REAL, POINTER, DIMENSION(:,:)     :: XLE=>NULL()
@@ -553,6 +603,31 @@ TYPE (DATE_TIME), POINTER, DIMENSION(:,:) :: TSEED=>NULL()
 TYPE (DATE_TIME), POINTER, DIMENSION(:,:) :: TREAP=>NULL()
 REAL, POINTER, DIMENSION(:,:)        :: XWATSUP=>NULL()
 REAL, POINTER, DIMENSION(:,:)        :: XIRRIG=>NULL()
+REAL, POINTER :: XCGMAX=>NULL()
+
+!
+!SGH scheme
+!
+CHARACTER(LEN=3), POINTER      :: CTOPREG=>NULL()
+CHARACTER(LEN=3), POINTER      :: CKSAT=>NULL()
+CHARACTER(LEN=3), POINTER      :: CRAIN=>NULL()
+CHARACTER(LEN=3), POINTER      :: CHORT=>NULL()
+!
+REAL, POINTER, DIMENSION(:)  :: XTI_MIN=>NULL()
+REAL, POINTER, DIMENSION(:)  :: XTI_MAX=>NULL()
+REAL, POINTER, DIMENSION(:)  :: XTI_MOY=>NULL()
+REAL, POINTER, DIMENSION(:)  :: XTI_STD=>NULL()
+REAL, POINTER, DIMENSION(:)  :: XTI_SKEW=>NULL()
+REAL, POINTER, DIMENSION(:)  :: XMUF=>NULL()
+REAL, POINTER, DIMENSION(:)  :: XFSAT=>NULL()
+REAL, POINTER, DIMENSION(:)  :: XFWET=>NULL()
+!
+REAL, POINTER, DIMENSION(:,:)  :: XTAB_FSAT=>NULL()
+REAL, POINTER, DIMENSION(:,:)  :: XTAB_WTOP=>NULL()
+REAL, POINTER, DIMENSION(:,:)  :: XTAB_FWET=>NULL()
+!
+REAL, POINTER, DIMENSION(:,:)  :: XD_ICE=>NULL()
+REAL, POINTER, DIMENSION(:,:)  :: XKSAT_ICE=>NULL()
 
 CONTAINS
 
@@ -616,6 +691,8 @@ ISBA_MODEL(KFROM)%XSEFOLD=>XSEFOLD
 ISBA_MODEL(KFROM)%XH_TREE=>XH_TREE
 ISBA_MODEL(KFROM)%XANF=>XANF
 ISBA_MODEL(KFROM)%XPSTF=>XPSTF
+ISBA_MODEL(KFROM)%XGPP=>XGPP
+ISBA_MODEL(KFROM)%XRDK=>XRDK
 ISBA_MODEL(KFROM)%XANMAX=>XANMAX
 ISBA_MODEL(KFROM)%XFZERO=>XFZERO
 ISBA_MODEL(KFROM)%XEPSO=>XEPSO
@@ -687,6 +764,23 @@ ISBA_MODEL(KFROM)%TSEED=>TSEED
 ISBA_MODEL(KFROM)%TREAP=>TREAP
 ISBA_MODEL(KFROM)%XWATSUP=>XWATSUP
 ISBA_MODEL(KFROM)%XIRRIG=>XIRRIG
+!SGH scheme
+!
+ISBA_MODEL(KFROM)%XTI_MIN=>XTI_MIN
+ISBA_MODEL(KFROM)%XTI_MAX=>XTI_MAX
+ISBA_MODEL(KFROM)%XTI_MOY=>XTI_MOY
+ISBA_MODEL(KFROM)%XTI_STD=>XTI_STD
+ISBA_MODEL(KFROM)%XTI_SKEW=>XTI_SKEW
+ISBA_MODEL(KFROM)%XMUF=>XMUF
+ISBA_MODEL(KFROM)%XFSAT=>XFSAT
+ISBA_MODEL(KFROM)%XFWET=>XFWET
+!
+ISBA_MODEL(KFROM)%XTAB_FSAT=>XTAB_FSAT
+ISBA_MODEL(KFROM)%XTAB_WTOP=>XTAB_WTOP
+ISBA_MODEL(KFROM)%XTAB_FWET=>XTAB_FWET
+!                          
+ISBA_MODEL(KFROM)%XD_ICE=>XD_ICE
+ISBA_MODEL(KFROM)%XKSAT_ICE=>XKSAT_ICE
 !
 ! Current model is set to model KTO
 CROUGH=>ISBA_MODEL(KTO)%CROUGH
@@ -701,6 +795,7 @@ CDIFSFCOND=>ISBA_MODEL(KTO)%CDIFSFCOND
 CSNOWRES=>ISBA_MODEL(KTO)%CSNOWRES
 CRESPSL=>ISBA_MODEL(KTO)%CRESPSL
 CCPSURF=>ISBA_MODEL(KTO)%CCPSURF
+LCANOPY=>ISBA_MODEL(KTO)%LCANOPY
 LECOCLIMAP=>ISBA_MODEL(KTO)%LECOCLIMAP
 NSIZE_NATURE_P=>ISBA_MODEL(KTO)%NSIZE_NATURE_P
 NR_NATURE_P=>ISBA_MODEL(KTO)%NR_NATURE_P
@@ -821,6 +916,8 @@ XRESA=>ISBA_MODEL(KTO)%XRESA
 XLAI=>ISBA_MODEL(KTO)%XLAI
 XAN=>ISBA_MODEL(KTO)%XAN
 XPST=>ISBA_MODEL(KTO)%XPST
+XGPP=>ISBA_MODEL(KTO)%XGPP
+XRDK=>ISBA_MODEL(KTO)%XRDK
 XANDAY=>ISBA_MODEL(KTO)%XANDAY
 XANFM=>ISBA_MODEL(KTO)%XANFM
 XLE=>ISBA_MODEL(KTO)%XLE
@@ -837,6 +934,30 @@ TSEED=>ISBA_MODEL(KTO)%TSEED
 TREAP=>ISBA_MODEL(KTO)%TREAP
 XWATSUP=>ISBA_MODEL(KTO)%XWATSUP
 XIRRIG=>ISBA_MODEL(KTO)%XIRRIG
+XCGMAX=>ISBA_MODEL(KTO)%XCGMAX
+!SGH scheme
+!
+CTOPREG=>ISBA_MODEL(KTO)%CTOPREG
+CKSAT=>ISBA_MODEL(KTO)%CKSAT
+CRAIN=>ISBA_MODEL(KTO)%CRAIN
+CHORT=>ISBA_MODEL(KTO)%CHORT
+!
+XTI_MIN=>ISBA_MODEL(KTO)%XTI_MIN
+XTI_MAX=>ISBA_MODEL(KTO)%XTI_MAX
+XTI_MOY=>ISBA_MODEL(KTO)%XTI_MOY
+XTI_STD=>ISBA_MODEL(KTO)%XTI_STD
+XTI_SKEW=>ISBA_MODEL(KTO)%XTI_SKEW
+XMUF=>ISBA_MODEL(KTO)%XMUF
+XFSAT=>ISBA_MODEL(KTO)%XFSAT
+XFWET=>ISBA_MODEL(KTO)%XFWET
+!
+XTAB_FSAT=>ISBA_MODEL(KTO)%XTAB_FSAT
+XTAB_WTOP=>ISBA_MODEL(KTO)%XTAB_WTOP
+XTAB_FWET=>ISBA_MODEL(KTO)%XTAB_FWET
+!
+XD_ICE=>ISBA_MODEL(KTO)%XD_ICE
+XKSAT_ICE=>ISBA_MODEL(KTO)%XKSAT_ICE
+
 
 END SUBROUTINE ISBA_GOTO_MODEL
 

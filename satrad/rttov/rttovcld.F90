@@ -265,10 +265,6 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD',1,ZHOOK_HANDLE)
      profiles(j) % q   => p__q  (:,j)
      profiles(j) % o3  => p__o3 (:,j)
      profiles(j) % clw => p__clw(:,j)
-     if(coef(ksat) % nco2 > 0) then
-       profiles(j) % co2 => p__co2(:,j)
-     endif
-
      cld_profiles(j) % p   => cp__p    (:,j)
      cld_profiles(j) % ph  => cp__ph   (:,j)
      cld_profiles(j) % t   => cp__t    (:,j)
@@ -276,6 +272,12 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD',1,ZHOOK_HANDLE)
      cld_profiles(j) % clw => cp__clw  (:,j)
      cld_profiles(j) % ciw => cp__ciw  (:,j)
   End Do
+
+ if(coef(ksat) % nco2 > 0) then
+    Do j = 1, knpf
+       profiles(j) % co2 => p__co2(:,j)
+    End Do
+  endif
 
   Do j = 1, knpf
 

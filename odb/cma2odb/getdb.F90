@@ -368,9 +368,11 @@ SUBROUTINE preproc_hretr()
 implicit none
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('PREPROC_HRETR',0,ZHOOK_HANDLE)
-LLexecv(3:9) = .FALSE.
+LLexecv(3:10) = .FALSE.
 if (LLRAD1C) then
   LLexecv(3) = .TRUE.   ! for 'sathdr_screen_atovs'
+  LLexecv(10) = .TRUE.   ! for 'satbody_screen_atovs'
+
 else if (LLSATOB) then
   LLexecv(4) = .TRUE.   ! for 'sathdr_screen_satob'
 else if (LLREO3) then
@@ -416,6 +418,7 @@ IF (LHOOK) CALL DR_HOOK('POSTPROC_HOPXX',1,ZHOOK_HANDLE)
 END SUBROUTINE postproc_hopxx
 
 SUBROUTINE postproc_hretr()
+use yomlun, only : NULERR
 implicit none
 logical :: LLabort
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -423,9 +426,11 @@ IF (LHOOK) CALL DR_HOOK('POSTPROC_HRETR',0,ZHOOK_HANDLE)
 if (LLRAD1C) then
   SATPRED => SATHDR
 endif
-LLabort = ( NROWS_ROBHDR /= NROWS_SATHDR .and. &
+LLabort = ( ( NROWS_ROBHDR /= NROWS_SATHDR .or.         &
+ &            NROWS_ROBODY /= NROWS_SATBODY     ) .and. &
            (LLRAD1C))
-if (LLabort) CALL abortdb('GETDB(HRETR)','ROBHDR & SATHDR lengths disagree', kversion)
+if (LLabort) WRITE(NULERR,*) NROWS_ROBHDR, NROWS_SATHDR, NROWS_ROBODY, NROWS_SATBODY
+if (LLabort) CALL abortdb('GETDB(HRETR)','ROBHDR & SATHDR or ROBODY & SATBODY lengths disagree', kversion)
 IF (LHOOK) CALL DR_HOOK('POSTPROC_HRETR',1,ZHOOK_HANDLE)
 END SUBROUTINE postproc_hretr
 

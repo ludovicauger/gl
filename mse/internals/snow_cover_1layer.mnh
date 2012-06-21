@@ -129,6 +129,8 @@ REAL, DIMENSION(SIZE(PWSNOW)) :: ZZ0H     ! roughness length forheat
 !
 REAL, DIMENSION(SIZE(PWSNOW)) :: ZRI      ! Richardson number
 REAL, DIMENSION(SIZE(PWSNOW)) :: ZAC      ! aerodynamical conductance
+REAL, DIMENSION(SIZE(PWSNOW)) :: ZRA      ! aerodynamical resistance
+REAL, DIMENSION(SIZE(PWSNOW)) :: ZCH      ! drag coefficient for heat
 REAL, DIMENSION(SIZE(PWSNOW)) :: ZB, ZY   ! coefficients in Ts eq.
 REAL, DIMENSION(SIZE(PWSNOW)) :: ZWSNOW   ! snow before evolution
 REAL, DIMENSION(SIZE(PWSNOW)) :: ZSNOW_HC ! snow heat capacity
@@ -246,7 +248,7 @@ CALL SURFACE_RI(ZTS_SNOW, ZQSAT, ZEXNS, ZEXNA, PTA, PQA, &
 !*      1.3.4  Aerodynamical conductance
 !              -------------------------
 !
-CALL SURFACE_AERO_COND(ZRI, PZREF, PUREF, PVMOD, ZZ0, ZZ0H, ZAC)
+CALL SURFACE_AERO_COND(ZRI, PZREF, PUREF, PVMOD, ZZ0, ZZ0H, ZAC, ZRA, ZCH)
 !
 !-------------------------------------------------------------------------------
 !

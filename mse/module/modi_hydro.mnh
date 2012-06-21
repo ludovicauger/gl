@@ -23,7 +23,9 @@ INTERFACE
                        PWWILT, PF2WGHT, PF2, PD_G, PPS,                   &
                        PWG, PWGI, PTG,                                    &
                        PDRAIN, PRUNOFF,                                   &
-                       PIRRIG, PWATSUP, PTHRESHOLD, LIRRIDAY, LIRRIGATE   )
+                       PIRRIG, PWATSUP, PTHRESHOLD, LIRRIDAY, LIRRIGATE,  &
+                       HKSAT, HRAIN, HHORT, PMUF, PFSAT, PKSAT_ICE,       &
+                       PD_ICE, PHORT                                      )
 !
 !
 !*      0.1    declarations of arguments
@@ -40,6 +42,7 @@ CHARACTER(LEN=*),     INTENT(IN)  :: HSNOW_ISBA ! 'DEF' = Default F-R snow schem
 CHARACTER(LEN=*),     INTENT(IN)   :: HRUNOFF ! surface runoff formulation
 !                                             ! 'WSAT'
 !                                             ! 'DT92'
+!                                             ! 'SGH ' Topmodel
 !
 REAL, INTENT(IN)                    :: PTSTEP
 !                                      timestep of the integration
@@ -56,7 +59,8 @@ REAL, DIMENSION(:), INTENT(IN)    :: PRR, PSR, PLEV, PLETR, PLEG, PLES
 REAL, DIMENSION(:), INTENT(IN)    :: PRUNOFFB ! slope of the runoff curve
 REAL, DIMENSION(:), INTENT(IN)    :: PWDRAIN  ! minimum Wg for drainage (m3/m3)
 !
-REAL, DIMENSION(:), INTENT(IN)    :: PC1, PC2, PC3, PWGEQ, PCT
+REAL, DIMENSION(:), INTENT(IN)    :: PC1, PC2, PWGEQ, PCT
+REAL, DIMENSION(:,:), INTENT(IN)  :: PC3
 !                                      soil coefficients
 !                                      C1, C2 = coefficients for the moisture calculations
 !                                      C3 = coefficient for WG2 calculation
@@ -132,6 +136,27 @@ REAL   ,DIMENSION(:),INTENT(IN)    :: PTHRESHOLD
 LOGICAL,DIMENSION(:),INTENT(INOUT) :: LIRRIDAY
 LOGICAL,DIMENSION(:),INTENT(IN)    :: LIRRIGATE
 !
+CHARACTER(LEN=*), INTENT(IN)       :: HKSAT   ! soil hydraulic profil option
+!                                             ! 'DEF'  = ISBA homogenous soil
+!                                             ! 'SGH'  = ksat exponential decay
+!
+CHARACTER(LEN=*), INTENT(IN)       :: HRAIN   ! Rainfall spatial distribution
+                                              ! 'DEF' = No rainfall spatial distribution
+                                              ! 'SGH' = Rainfall exponential spatial distribution
+                                              ! 
+!
+CHARACTER(LEN=*), INTENT(IN)       :: HHORT   ! Horton runoff
+                                              ! 'DEF' = no Horton runoff
+                                              ! 'SGH' = Horton runoff
+!                                        
+REAL, DIMENSION(:),  INTENT(IN)    :: PD_ICE   !depth of the soil column for the calculation
+!                                              of the frozen soil fraction (m)
+REAL, DIMENSION(:),  INTENT(IN)    :: PKSAT_ICE!hydraulic conductivity at saturation (m/s)
+!                                            
+REAL, DIMENSION(:),  INTENT(IN)    :: PMUF     !fraction of the grid cell reached by the rainfall
+REAL, DIMENSION(:),  INTENT(IN)    :: PFSAT    !Topmodel saturated fraction
+!
+REAL, DIMENSION(:),  INTENT(OUT)   :: PHORT    !Horton runoff (kg/m2/s)
 !
 !
 !

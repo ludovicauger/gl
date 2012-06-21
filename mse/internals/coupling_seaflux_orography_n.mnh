@@ -117,7 +117,7 @@ CALL FORCING_VERT_SHIFT(PZS,XZS,PTA,PQA,PPA,PRHOA,ZTA,ZQA,ZPA,ZRHOA)
 !
 ZPS = ZPA + (PPS - PPA)
 !
-CALL COUPLING_SEAFLUX_n(HPROGRAM, HCOUPLING,                                               &
+CALL COUPLING_SEAFLUX_SBL_n(HPROGRAM, HCOUPLING,                                           &
                PTSTEP, KYEAR, KMONTH, KDAY, PTIME,                                         &
                KI, KSV, KSW,                                                               &
                PTSUN, PZENITH, PAZIM,                                                      &

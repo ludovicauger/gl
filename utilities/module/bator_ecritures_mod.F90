@@ -770,6 +770,7 @@ boucle_obs_body : do j=1,ITNBOPO(kpool)
           ZDATAWAG(iwagon,6) = ZWAGON(iw0+jw,10) ! polarisation
           ZDATAWAG(iwagon,7) = ZWAGON(iw0+jw,11) ! anaprop
           ZDATAWAG(iwagon,8) = ZWAGON(iw0+jw,12) ! time
+          ZDATAWAG(iwagon,9) = ZWAGON(iw0+jw,5)  ! Azimuth
       endif
 
 ! - 4.3 - Saisie d'une humidite specifique
@@ -829,6 +830,7 @@ boucle_obs_body : do j=1,ITNBOPO(kpool)
       ZDATAWAG(iwagon,6) = ZWAGON(iw0+jw,10) ! polarisation
       ZDATAWAG(iwagon,7) = ZWAGON(iw0+jw,11) ! anaprop
       ZDATAWAG(iwagon,8) = ZWAGON(iw0+jw,12) ! time
+      ZDATAWAG(iwagon,9) = ZWAGON(iw0+jw,5)  ! Azimuth
 
 ! - 4.10 - Saisie VAR 
 !----------------------------------------------------
@@ -966,6 +968,7 @@ if (inlv > 0) then
         SATBODY(iwagon,MDB_POLARISATION_AT_RADAR_BODY) = ZDATAWAG(jw0+jw,6)  
         SATBODY(iwagon,MDB_ANAPROP_AT_RADAR_BODY) = ZDATAWAG(jw0+jw,7)  
         SATBODY(iwagon,MDB_TIME_AT_RADAR_BODY) = ZDATAWAG(jw0+jw,8)  
+        SATBODY(iwagon,MDB_AZIMUTH_AT_RADAR_BODY) = ZDATAWAG(jw0+jw,9) 
       enddo
     endif
     jw0=jw0+inlv
@@ -1127,7 +1130,7 @@ boucle_obs : do j=1,ITNBOPO(kpool)
          & (log(zpress)-zlogp(inivo+1))*ECTERO(iotp,istp,iovnm,inivo) )  
       endif
 ! DOPPLER WIND
-    elseif ((iotp == NRADAR).and.(iovnm == NVNUMB(91))) then
+    elseif ((iotp == NRADAR).and.(iovnm == NVNUMB(93))) then
       ROBODY(iwagon,MDBOER) = 2._JPRB/250000._JPRB*ZDATAWAG(iwagon,4) + 1._JPRB
 ! RADAR RETRIEVAL RELATIVE HUMIDITY
     elseif ((iotp == NRADAR).and.(iovnm == NVNUMB(5))) then

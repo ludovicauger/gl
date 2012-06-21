@@ -36,7 +36,7 @@
 
   INTEGER, PARAMETER :: JPNY=27
   INTEGER, PARAMETER :: JPCHAN=27
-  INTEGER, PARAMETER :: JPSCAN=30
+  INTEGER, PARAMETER :: JPSCAN=90
   
   INTEGER, PARAMETER :: JBAND=18
   INTEGER, PARAMETER :: BOFF = JBAND/2 + 1
@@ -80,11 +80,13 @@
   INTEGER :: ISURF = 1                              ! 1=sea only, 2=land+sea, 3=land only
   LOGICAL :: QC_stat = .FALSE.
 
-  NAMELIST /INPUTS/ ISAT, NY, KSCAN, IYREG, ISURF, QC_stat
+  NAMELIST /INPUTS/ ISAT, NY, KSCAN, IYREG, ISURF, QC_stat, LAMSUB_FULL
 
 !------------------------------------------------------------------------------
 
   print * ,' start calc_scan_1c'
+
+  LAMSUB_FULL=.FALSE.
 
   READ(5,INPUTS,END=100)
 

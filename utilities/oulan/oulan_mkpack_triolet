@@ -12,9 +12,9 @@ SRC_VERSION=${RELEASE}_$BRANCH.$VERSION
 export SRC_VERSION
 
 cd $HOME/dev
-\ls -1 uti/include/*oulan* uti/namelist/*oulan* uti/oulan/*.F >| list.oulan
+\ls -1 uti/include/*oulan* uti/namelist/*oulan* uti/oulan/*.F uti/oulan/gmak.loc* >| list.oulan 2>/dev/null
 
-rpack -conf rek -xpack "list=list.oulan" -h triolet -r $RELEASE -b $BRANCH -n $VERSION -a -src $SRC_VERSION -plugin oulan
+rpack -conf rek -xpack "list=list.oulan" -h triolet -r $RELEASE -b $BRANCH -n $VERSION -a -src $SRC_VERSION -xpmak -p oulan
 
 \rm list.oulan
 

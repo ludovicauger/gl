@@ -46,6 +46,7 @@
 !               ------------
 !
 USE MODD_CSTS,ONLY : XRV, XRD, XG
+USE MODI_WIND_THRESHOLD
 !
 IMPLICIT NONE
 !
@@ -77,7 +78,8 @@ REAL, DIMENSION(:), INTENT(OUT)   :: PRI      ! Richardson number
 !*      0.2    declarations of local variables
 !
 !
-REAL, DIMENSION(SIZE(PTG)) :: ZTHVA, ZTHVS
+REAL, DIMENSION(SIZE(PTG))   :: ZTHVA, ZTHVS
+REAL, DIMENSION(SIZE(PVMOD)) :: ZVMOD
 !-------------------------------------------------------------------------------
 !
 !       1.     Richardson number
@@ -91,11 +93,12 @@ REAL, DIMENSION(SIZE(PTG)) :: ZTHVA, ZTHVS
 ZTHVA(:)=PTA(:)/PEXNA(:)*( 1.+(XRV/XRD-1.)*PQA(:) )   
 ZTHVS(:)=PTG(:)/PEXNS(:)*( 1.+(XRV/XRD-1.)*PQS(:) )
 !                                                 
+ZVMOD(:) = WIND_THRESHOLD(PVMOD(:),PUREF(:))
 !
                                                 ! Richardson's number
 PRI(:) = XG * PDIRCOSZW(:) * PUREF(:) * PUREF(:)              &
         * (ZTHVA(:)-ZTHVS(:)) / (0.5 * (ZTHVA(:)+ZTHVS(:)) )  &
-        / (PVMOD(:)*PVMOD(:)) /PZREF(:)
+        / (ZVMOD(:)*ZVMOD(:)) /PZREF(:)
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE SURFACE_RI_1D

@@ -48,6 +48,7 @@ call inihard              ! preset hard stats
 ! If a second set (overlay) statistics is requested, read in soft stats
 
 print*,'iunitairs obstat ',iunitairs
+print*,'iunitiasi obstat ',iunitiasi
 if (cstat2Fname/='none') then
   print*,'obstat: Load auxiliary stats first'
   lrecysave=lrecycle           ! temporarily force recycling of the auxil stats

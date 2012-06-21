@@ -1,6 +1,6 @@
 !     ######spl
     SUBROUTINE URBAN_SNOW_EVOL(                                               &
-                     PT_CANYON, PQ_CANYON, PU_CANYON,                         &
+                     PT_LOWCAN, PQ_LOWCAN, PU_LOWCAN,                         &
                      PTS_ROOF,PTS_ROAD,PTS_WALL,                              &
                      HSNOW_ROOF,                                              &
                      PWSNOW_ROOF, PTSNOW_ROOF, PRSNOW_ROOF, PASNOW_ROOF,      &
@@ -12,7 +12,7 @@
                      PLW_RAD,                                                 &
                      PSR, PZREF, PUREF, PVMOD,                                &
                      PTSTEP,                                                  &
-                     PBLD_HEIGHT,                                             &
+                     PZ_LOWCAN,                                               &
                      PEMIS_ROAD, PSVF_ROAD,                                   &
                      PEMIS_WALL, PSVF_WALL,                                   &
                      PDN_ROOF, PABS_SW_SNOW_ROOF, PABS_LW_SNOW_ROOF,          &
@@ -76,9 +76,9 @@ IMPLICIT NONE
 !*      0.1    declarations of arguments
 !
 !
-REAL, DIMENSION(:),   INTENT(IN)    :: PT_CANYON  ! canyon air temperature
-REAL, DIMENSION(:),   INTENT(IN)    :: PQ_CANYON  ! canyon air specific humidity
-REAL, DIMENSION(:),   INTENT(IN)    :: PU_CANYON  ! canyon hor. wind
+REAL, DIMENSION(:),   INTENT(IN)    :: PT_LOWCAN  ! LOWCAN air temperature
+REAL, DIMENSION(:),   INTENT(IN)    :: PQ_LOWCAN  ! LOWCAN air specific humidity
+REAL, DIMENSION(:),   INTENT(IN)    :: PU_LOWCAN  ! LOWCAN hor. wind
 REAL, DIMENSION(:),   INTENT(IN)    :: PTS_ROOF   ! roof surface temperature
 REAL, DIMENSION(:),   INTENT(IN)    :: PTS_ROAD   ! road surface temperature
 REAL, DIMENSION(:),   INTENT(IN)    :: PTS_WALL   ! wall surface temperature
@@ -117,7 +117,7 @@ REAL, DIMENSION(:), INTENT(IN)    :: PUREF    ! reference height of the first
                                               ! atmospheric level (wind)
                                               ! at first atmospheric level
 REAL,               INTENT(IN)    :: PTSTEP   ! time step
-REAL, DIMENSION(:), INTENT(IN)    :: PBLD_HEIGHT   ! buildings h
+REAL, DIMENSION(:), INTENT(IN)    :: PZ_LOWCAN  ! height of forcing
 REAL, DIMENSION(:), INTENT(IN)    :: PEMIS_ROAD ! road emissivity
 REAL, DIMENSION(:), INTENT(IN)    :: PSVF_ROAD  ! road sky view factor
 REAL, DIMENSION(:), INTENT(IN)    :: PEMIS_WALL ! wall emissivity
@@ -297,8 +297,8 @@ IF ( GSNOW_ROAD ) THEN
                          PRSNOW_ROAD(:,1), PWSNOW_ROAD(:,1), PTSSNOW_ROAD,    &
                          PESNOW_ROAD,                                         &
                          PTS_ROAD, PABS_SW_SNOW_ROAD, ZLW1_ROAD, ZLW2_ROAD,   &
-                         PT_CANYON, PQ_CANYON, PU_CANYON, PPS, PRHOA,         &
-                         ZSR_ROAD, PBLD_HEIGHT/2., PBLD_HEIGHT/2.,            &
+                         PT_LOWCAN, PQ_LOWCAN, PU_LOWCAN, PPS, PRHOA,         &
+                         ZSR_ROAD, PZ_LOWCAN, PZ_LOWCAN,                      &
                          PRNSNOW_ROAD, PHSNOW_ROAD, PLESNOW_ROAD, PGSNOW_ROAD,&
                          PMELT_ROAD                                           )
 !

@@ -64,6 +64,7 @@ VIEWS=\
 	black_robhdr_5 \
 	black_robhdr_6 \
 	black_robhdr_7 \
+	black_robhdr_9 \
 	black_robody_1 \
 	black_robody_2 \
 	black_robody_3 \
@@ -71,6 +72,7 @@ VIEWS=\
 	black_robody_5 \
 	black_robody_6 \
 	black_robody_7 \
+	black_robody_9 \
 	black_rtovs \
 	black_satob \
 	date_time \
@@ -157,6 +159,7 @@ VIEWS=\
 	sat_atovs \
 	sat_rtovs \
 	sat_rtovs_mlev \
+        satbody_screen_atovs \
 	satbody_screen_rtovs \
 	satbody_screen_ssmi \
 	sathdr_screen_atovs \

@@ -7,14 +7,18 @@ subroutine inisoftstat(idx,idxitm,lblkitm)
     ! this subroutine is called by inisoft, normally after the corresponding
     ! STATDEF block has been parsed.
 
+    ! Modifications
+    !  20080215 P. Poli       Add support for IASI
+
 use globvar
 use obsdata
 use statsoft
 implicit none
-integer iexpect1,iexpect12,iexpect123,ipop,idxbin,ibin,ibin2,ibin3,jj,iins,iairschan,iairsarraysize
-real zmin,zmax,zavg,zrms,zlo,zhi,zbin,zbin2,zbin3,zbinairs,ilayer
+integer iexpect1,iexpect12,iexpect123,ipop,idxbin,ibin,ibin2,ibin3,jj,iins
+integer iairschan,iairsarraysize,iiasichan,iiasiarraysize
+real zmin,zmax,zavg,zrms,zlo,zhi,zbin,zbin2,zbin3,zbinairs,zbiniasi,ilayer
 integer ipas,iblk,ifail,iused,ivarqc,itim,idist
-logical llairs
+logical llairs,lliasi
 
     ! implicit args : contents of module statsoft 
     !                 iunit = logical unit of file being read (module globvar)
@@ -25,11 +29,14 @@ logical, intent(out) :: lblkitm   ! logical to tell if we are inside/outside ite
 character (len=160) :: cline      ! buffer string for reading file
 
 iins=sta(idx)%instrum(1) ! instrument type
+llairs=.false.
+lliasi=.false.
 if  (iins==78411) then
   llairs=.true.
   iairsarraysize=size(mairsindex)
-else
-  llairs=.false.
+elseif (iins==416) then
+  lliasi=.true.
+  iiasiarraysize=size(miasiindex)
 endif 
 
     ! Stat initialization in case of classic rmsstat.
@@ -110,6 +117,16 @@ if (sta(idx)%kind==1) then
             exit
           endif
         enddo
+      elseif (lliasi .and. sta(idx)%nbbin2==0 .and. sta(idx)%coorditem== 0) then
+        do
+          zbiniasi=iasifreq(ibin)
+          if (abs(zbin-zbiniasi)>0.0005) then
+            ibin=ibin+1
+            !! call abor1('inisoftstat error: bad pressure')
+          else
+            exit
+          endif
+        enddo
       else
         ibin=nint(zbin)
       endif
@@ -127,6 +144,14 @@ if (sta(idx)%kind==1) then
           call abor1('inisofstat: unacceptable AIRS channel number')
         else
           ibin3=mairsindex(iairschan)-loffset(idx) 
+        endif
+      elseif (lliasi) then
+        iiasichan=int(zbin3)
+        if (iiasichan.lt.1 .or. iiasichan.gt.iiasiarraysize) then
+          print*,'inisofstat: iiasichan: ',iiasichan
+          call abor1('inisofstat: unacceptable IASI channel number')
+        else
+          ibin3=miasiindex(iiasichan)-loffset(idx) 
         endif
       else
         ibin3=nint(zbin3)-loffset(idx)

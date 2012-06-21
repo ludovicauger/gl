@@ -1,6 +1,6 @@
 MODULE MAKDO_MOD
   !
-  !Version 2007.0305 JD Gril
+  !Version 2008.0414 JD Gril
   !
 #include "mykind.h"
   !
@@ -153,7 +153,7 @@ CONTAINS
           WRITE (*,*) '                                   b) LATitude  :'
           READ  (*,*) CPRIM%LAT
        CASE (2)
-          WRITE (*,*) '--1-----> You choose SW & NE Corners, then indicate coordinates : '            
+          WRITE (*,*) "--1-----> You've choosen SW & NE Corners, then indicate coordinates : "            
           WRITE (*,*) '--2-- Enter SW point (in degrees)  a) LONgitude :'
           READ  (*,*) SW%LON 
           WRITE (*,*) '                                   b) LATitude  :'
@@ -194,6 +194,7 @@ CONTAINS
           PTA(4) = 2
        END IF
        PJ : DO
+          LMRT=.FALSE.
           WRITE (*,*) '--3-- Select your projection (ranked from the most to the least suitable) :'
           WRITE (*,*) '--3-- 1) ',PT(PTA(1))
           WRITE (*,*) '--3-- 2) ',PT(PTA(2))
@@ -217,6 +218,7 @@ CONTAINS
              WRITE (*,*) '--4-- Enter REFerence (in degrees) a) LONgitude :'
              READ  (*,*) REF%LON
              REF%LAT = 0.0 
+             IF (PTA(IREP(2)) == 4) LMRT=.TRUE.
           CASE DEFAULT
              CYCLE PJ
           END SELECT
@@ -310,6 +312,7 @@ CONTAINS
        IF (RETY == C1RNO) EXIT MAIN
     END DO MAIN
     ! ERPK=0, KGVI0=0, KSOTRP=0
+    IF (LMRT) NROTEQ=-2_JPIM
     VAREGG = FILL_EGGVAR(NROTEQ,REF,CEN,SW,NE,0._JPRB,PDL,0_JPIM,0_JPIM,NDLUN,NDLUX,NDGUN,NDGUX)    
   END FUNCTION USER_FILL
 

@@ -30,9 +30,15 @@ USE MODI_PREP_HOR_WATFLUX_FIELD
 USE MODI_PREP_VER_WATFLUX
 USE MODI_PREP_OUTPUT_GRID
 USE MODI_GET_LUOUT
+USE MODI_PREP_WATFLUX_SBL
+USE MODI_OPEN_NAMELIST
+USE MODI_CLOSE_NAMELIST
 !
-USE MODD_WATFLUX_n,      ONLY : XZ0, XTS
+USE MODN_PREP_WATFLUX
+USE MODD_WATFLUX_n,      ONLY : XZ0, XTS, LSBL
 USE MODD_WATFLUX_GRID_n, ONLY : CGRID, XGRID_PAR, XLAT, XLON
+
+USE MODE_POS_SURF
 
 IMPLICIT NONE
 !
@@ -46,6 +52,8 @@ CHARACTER(LEN=6),   INTENT(IN)  :: HATMFILETYPE! type of the Atmospheric file
 !*      0.2    declarations of local variables
 !
 INTEGER :: ILUOUT
+LOGICAL :: GFOUND         ! Return code when searching namelist
+INTEGER :: ILUNAM         ! logical unit of namelist file
 !-------------------------------------------------------------------------------------
 !
 !*      1.     Default of configuration
@@ -81,6 +89,20 @@ CALL CLEAN_PREP_OUTPUT_GRID
 !*      3.     Vertical interpolations of all variables
 !
 CALL PREP_VER_WATFLUX
+!
+!-------------------------------------------------------------------------------------
+!
+!*      4.     Preparation of SBL air variables
+!
+!
+LWAT_SBL = .FALSE.
+CALL OPEN_NAMELIST(HPROGRAM,'WATFLX',ILUNAM)
+CALL POSNAM(ILUNAM,'NAM_PREP_WATFLUX',GFOUND,ILUOUT)
+IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_PREP_WATFLUX)
+CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
+!
+LSBL = LWAT_SBL
+IF (LSBL) CALL PREP_WATFLUX_SBL(XTS(:))
 !
 !-------------------------------------------------------------------------------------
 !

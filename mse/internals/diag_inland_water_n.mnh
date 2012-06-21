@@ -32,6 +32,7 @@ USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_SURF_ATM_n, ONLY : CWATER
 
 USE MODI_DIAG_WATFLUX_n
+USE MODI_DIAG_FLAKE_n
 ! 
 IMPLICIT NONE
 !
@@ -72,6 +73,12 @@ IF (CWATER=='WATFLX') THEN
   CALL DIAG_WATFLUX_n(HPROGRAM,                                         &
                       PRN, PH, PLE, PGFLUX, PRI, PCD, PCH, PCE,         &
                       PZ0, PZ0H, PT2M, PQ2M, PHU2M, PZON10M, PMER10M,   &
+                      PSWD, PSWU, PLWD, PLWU, PSWBD, PSWBU, PFMU, PFMV  )
+ELSE IF (CWATER=='FLAKE ') THEN
+  CALL DIAG_FLAKE_n(HPROGRAM,                                           &
+                      PRN, PH, PLE, PGFLUX, PRI, PCD, PCH, PCE,         &
+                      PZ0, PZ0H,                                        &
+                      PT2M, PQ2M, PHU2M, PZON10M, PMER10M,              &
                       PSWD, PSWU, PLWD, PLWU, PSWBD, PSWBU, PFMU, PFMV  )
 ELSE IF (CWATER=='FLUX  ' .OR. CWATER=='NONE  ') THEN
   PRN      = XUNDEF

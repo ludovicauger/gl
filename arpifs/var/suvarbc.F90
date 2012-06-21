@@ -38,6 +38,7 @@ SUBROUTINE suvarbc
 !        D. Dee   :  19-12-05 Allow choice of predictors to change on the fly
 !        N Bormann:  20-02-06 Add SSMIS, AMSRE, TMI
 !        A Collard:  06-11-06 Add IASI                
+!        V Guidard:  10-03-08 Modify call to rdvarbc
 !-----------------------------------------------------------------------
 
 USE parkind1, ONLY : JPIM, JPRB, JPIB
@@ -50,7 +51,7 @@ USE yomtvrad, ONLY : mxsensor, &
                    & msensor_HIRS, msensor_MSU, msensor_SSU, &
                    & msensor_AMSUA, msensor_AMSUB, msensor_MHS, msensor_SSMI, &
                    & msensor_METEOSAT, msensor_GOESIMG, msensor_AIRS, &
-                   & msensor_MTSATIMG, msensor_MSG, msensor_VISSR, &
+                   & msensor_MTSATIMG, msensor_MSG, msensor_MSG_HR ,msensor_VISSR, &
                    & msensor_SSMIS, msensor_AMSRE, msensor_TMI, &
                    & msensor_IASI, airschan, iasichan, M__NumIASIChans
 USE yomvarbc, ONLY : YVARBC, NOBGROUP, NOBPARAM, &
@@ -60,11 +61,11 @@ USE yomvarbc, ONLY : YVARBC, NOBGROUP, NOBPARAM, &
                    & LBC_HIRS, LBC_MSU, LBC_SSU, &
                    & LBC_AMSUA, LBC_AMSUB, LBC_MHS, LBC_SSMI, &
                    & LBC_METEOSAT, LBC_GOESIMG, LBC_AIRS, LBC_IASI, &
-                   & LBC_MSG     , LBC_MTSATIMG, LBC_FY2, &
+                   & LBC_MSG     , LBC_MSG_HR, LBC_MTSATIMG, LBC_FY2, &
                    & LBC_SSMIS, LBC_AMSRE, LBC_TMI, LBC_IASI, &
                    & LCOLDSTART, LCS_STRICT, LCS, NCS_CONFIG, &
                    & LBGCONSTR, NBG_RAD1C, &
-                   & NBG_HIRS, NBG_MSU, NBG_SSU, &
+                   & NBG_HIRS, NBG_MSU, NBG_SSU, NBG_MSG_HR,&
                    & NBG_AMSUA, NBG_AMSUB, NBG_MHS, NBG_SSMI, &
                    & NBG_METEOSAT, NBG_GOESIMG, NBG_FY2, &
                    & NBG_MTSATIMG, NBG_MSG, NBG_AIRS, NBG_IASI, &
@@ -110,7 +111,7 @@ ALLOCATE(YVARBC(JPMXNGROUP))
 
 ! Load table with cycled group definitions and parameter info
 ! -----------------------------------------------------------
-CALL rdvarbc('VARBC.cycle',YVARBC,NOBGROUP,NOBPARAM,JPMXNGROUP)
+CALL rdvarbc('VARBC.cycle',YVARBC,NOBGROUP,NOBPARAM,JPMXNGROUP,MPREDXHST)
 
 IF (lltraj) THEN
 
@@ -177,6 +178,7 @@ lbc_SSMI     = .true.
 lbc_METEOSAT = .true.
 lbc_GOESIMG  = .true.
 lbc_MSG      = .true.
+lbc_MSG_HR   = .true.
 lbc_MTSATIMG = .true.
 lbc_FY2      = .true.
 lbc_AIRS     = .true.
@@ -203,7 +205,10 @@ lbc_pred_rad1c(msensor_SSMI    , 1:7 , (/0,    3,4,    7,8,9,10/)) = .true.
 lbc_pred_rad1c(msensor_METEOSAT, 1   , (/0,1,2,  4             /)) = .true.
 lbc_pred_rad1c(msensor_METEOSAT, 2   , (/0                     /)) = .true.
 lbc_pred_rad1c(msensor_MSG     , 2:3 , (/0,1,2,  4             /)) = .true.
-lbc_pred_rad1c(msensor_MSG     , 6   , (/0                     /)) = .true.
+lbc_pred_rad1c(msensor_MSG     , 4   , (/0                     /)) = .true.
+lbc_pred_rad1c(msensor_MSG     , 6:7 , (/0                     /)) = .true.
+lbc_pred_rad1c(msensor_MSG_HR  , 2:4 , (/0,1,2,  4             /)) = .true.
+lbc_pred_rad1c(msensor_MSG_HR  , 6:7 , (/0,1,2,  4             /)) = .true.
 lbc_pred_rad1c(msensor_GOESIMG , 2   , (/0,1,2,  4             /)) = .true.
 lbc_pred_rad1c(msensor_GOESIMG , 3   , (/0                     /)) = .true.
 lbc_pred_rad1c(msensor_MTSATIMG, 3   , (/0,1,2,  4             /)) = .true.
@@ -267,6 +272,8 @@ DO j = 1, SIZE(LBC_RAD1C,2)
    & ANY(LBC_PRED_RAD1C(msensor_METEOSAT,j,:))  
   LBC_RAD1C(msensor_MSG, j) = LBC_MSG  .AND. &
    & ANY(LBC_PRED_RAD1C(msensor_MSG, j,:))  
+  LBC_RAD1C(msensor_MSG_HR, j) = LBC_MSG_HR  .AND. &
+   & ANY(LBC_PRED_RAD1C(msensor_MSG_HR, j,:))
   LBC_RAD1C(msensor_GOESIMG, j) = LBC_GOESIMG  .AND. &
    & ANY(LBC_PRED_RAD1C(msensor_GOESIMG, j,:))  
   LBC_RAD1C(msensor_MTSATIMG, j) = LBC_MTSATIMG  .AND. &
@@ -628,6 +635,7 @@ nbg_MHS      = 10000
 nbg_SSMI     = 10000
 nbg_METEOSAT = 10000
 nbg_MSG      = 10000
+nbg_MSG_HR   = 10000
 nbg_GOESIMG  = 10000
 nbg_MTSATIMG = 10000
 nbg_FY2      = 10000
@@ -656,6 +664,7 @@ IF (LBGCONSTR) THEN
   NBG_RAD1C(msensor_SSMI,    :,:) = NBG_SSMI 
   NBG_RAD1C(msensor_METEOSAT,:,:) = NBG_METEOSAT 
   NBG_RAD1C(msensor_MSG     ,:,:) = NBG_MSG 
+  NBG_RAD1C(msensor_MSG_HR  ,:,:) = NBG_MSG_HR
   NBG_RAD1C(msensor_GOESIMG, :,:) = NBG_GOESIMG 
   NBG_RAD1C(msensor_MTSATIMG,:,:) = NBG_MTSATIMG 
   NBG_RAD1C(msensor_VISSR   ,:,:) = NBG_FY2

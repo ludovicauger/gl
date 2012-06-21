@@ -13,10 +13,11 @@ USE YOMVAR   , ONLY : CFNSIGF  ,NSIM4D   ,NBGVECS  ,NITER    ,&
  & L_INFO_CONTENT, N_INFO_CONTENT_METHOD, N_INFO_CONTENT_SEED ,&
  & N_DIAGS_CONVERGENCE, N_DIAGS_EIGENVECS, &
  & EVBCGL, LVARBC,  LPROPTL, L_ABS_CONVERGENCE, L_INFO_CONVERGENCE ,&
- & RTOL_CHECK_GRADIENT, LTSCV
+ & RTOL_CHECK_GRADIENT, LTSCV, LBACKGE
 USE YOMCMA   , ONLY : NRESUPD
 USE YOMCVA   , ONLY : YVAZX     ,YVAZG     ,YSCALPSQRT ,YRSCALPSQRT
 USE YOMCT0   , ONLY : LBACKG   ,LOBS     ,LSIMOB   ,LELAM
+USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT1   , ONLY : N1POS    ,N1GDI    ,N1SDI
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCOSJO , ONLY : NOTVAR   ,NGCVVAR
@@ -71,6 +72,7 @@ USE YOMTS    , ONLY : TSCVX, TSCVBG
 !        Y.Tremolet    18-Mar-2004 Tests of 4D-Var components
 !        D.Dee         19-Mar-2004 Variational bias correction
 !        G. Radnoti    03-Dec-2004 Backward tl propagation
+!        G.Desroziers  28-Feb-2008 Possible computation of ensemble bg error variance
 !     ------------------------------------------------------------------
 #endif
 
@@ -99,6 +101,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "bgvecs.intfb.h"
+#include "bgevecs.intfb.h"
 #include "chavarin.intfb.h"
 #include "congrad.intfb.h"
 #include "estsig.intfb.h"
@@ -128,10 +131,21 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('FORECAST_ERROR',0,ZHOOK_HANDLE)
 IF (LBACKG) THEN
-  WRITE(NULOUT,*) '--- Variational job : Diagnose background ',&
-   & 'error setup ----------------------------'  
-  CALL BGVECS
+  IF (LBACKGE) THEN
+    WRITE(NULOUT,*) '--- Variational job : Diagnose background ',&
+     & 'error variance from ensemble vectors ----------------------------'
+    CALL BGEVECS
+  ELSE
+    WRITE(NULOUT,*) '--- Variational job : Diagnose background ',&
+     & 'error setup ----------------------------'  
+    CALL BGVECS
+  ENDIF
   IF(LWRISIGB)  CALL WRITESD(CFNSIGB,'eb')
+ENDIF
+
+IF (.NOT. LECMWF .AND. (NITER <= 1) ) THEN
+  IF (LHOOK) CALL DR_HOOK('FORECAST_ERROR',1,ZHOOK_HANDLE)
+  RETURN
 ENDIF
 
 !     ------------------------------------------------------------------

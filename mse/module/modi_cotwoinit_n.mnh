@@ -7,7 +7,8 @@ INTERFACE
       SUBROUTINE COTWOINIT_n(PVEGTYPE,PGMES,PCO2,PGC,PDMAX,                 &
                           PABC,PPOI,PANMAX, PPST,                           &
                           PFZERO,PEPSO,PGAMM,PQDGAMM,PQDGMES,PT1GMES,       &
-                          PT2GMES,PAMAX,PQDAMAX,PT1AMAX,PT2AMAX,PAH,PBH     )
+                          PT2GMES,PAMAX,PQDAMAX,PT1AMAX,PT2AMAX,PAH,PBH,    &
+                          PGPP, PRDK                                        )
 !
 !
 REAL,DIMENSION(:,:),INTENT(IN)   :: PVEGTYPE
@@ -64,6 +65,9 @@ REAL,DIMENSION(:),INTENT(OUT)  :: PAH, PBH
 !                                     PAH       = coefficient of universal relationship for herbaceous plants
 !                                     PBH       = coefficient of universal relationship for herbaceous plants
 !
+REAL,DIMENSION(:),INTENT(OUT)  :: PGPP, PRDK
+!                                     PGPP      = gross primary production
+!                                     PRDK      = dark respiration
 END SUBROUTINE COTWOINIT_n
 !
 END INTERFACE

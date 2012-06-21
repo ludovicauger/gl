@@ -100,7 +100,6 @@
       character *256 :: infile, outfile
       integer :: j, iargc, narg, nmess, nskip
       logical :: okargs, lfirst, lrainybufr, lrainybufr_first
-      external iargc
 
 !     QSCAT MGDR Data Storage Arrays (25km)
 !     NumberWindVectorCells, NumberBeams, MaximumWINDs

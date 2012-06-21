@@ -30,6 +30,7 @@ SUBROUTINE SCAQC(KLEN,CD_MODE)
 !     -------------
 !     2005-05 C.Payan : Use of sea-ice cc field controlled by NUSE_ECCI
 !     2006-11 Hans Hersbach : add ASCAT
+!     2007-10 Hans Hersbach : Add option for use of NSCAWSOLMAX ambiguities
 !     2007-04 C.Payan : Use of YGOMS%TS (NICESEAMASK=1 case)
 !                 in the Non-Quikscat case
 !     2007-04 C.Payan : rain QC under NSCAT5_RQC control /1,2/=/rainc,dist2cone/
@@ -53,7 +54,7 @@ USE YOMTHLIM , ONLY :   NSCAMIN  ,NSCATWVC  ,NASCAWVC,  NNSCAWVC  ,NQSCAWVC,&
 USE YOMDB
 USE YOMCOCTP , ONLY : NSCATT   ,NSCAT2   ,NSCAT3   ,NSCAT4   ,NSCAT5
 USE YOMNMEV  , ONLY : NR2EVENT ,ND1EVENT,NR1EVENT
-USE YOMSCC   , ONLY : NTHINSCA ,NICESEAMASK ,NSCAT5_RQC
+USE YOMSCC   , ONLY : NTHINSCA ,NICESEAMASK ,NSCAT5_RQC, LQSCATAZI,NSCAWSOLMAX
 USE YOMVNMB  , ONLY : NVNUMB
 USE GOMS     , ONLY : YGOMEC ,YGOMS  ,NUSE_ECCI
 USE MPL_MODULE
@@ -74,8 +75,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN
 CHARACTER(LEN=*)  ,INTENT(IN)    :: CD_MODE 
 INTEGER(KIND=JPIM) :: J,JOBS,JBODY,IDBREV2
 INTEGER(KIND=JPIM) :: ICELLN,INSTA,IPOSM,ICDTYPE(KLEN),INBINS,ISUM,ISUM_TOTAL,&
- & ICDSQNO,IOTSQNO,INBODY,IAMB,IBODY,IRSTA(4),IUBODIES,IVBODIES,IPRODCD,      &
- & ISCATQC,IWVC_QC,IPROD_KNMI  
+ & ICDSQNO,IOTSQNO,IAMB,IBODY,IRSTA(4),IUBODIES,IVBODIES,IUV,IPRODCD,&
+ & IAMBMAX,ISCATQC,IWVC_QC,IPROD_KNMI  
 LOGICAL :: LLREJ,LL_TYPE(KLEN)
 REAL(KIND=JPRB) :: ZAVD, ZDISTF, ZDIR(2) ,ZDIF,ZU,ZV
 INTEGER(KIND=JPIM), ALLOCATABLE :: IGLNUM(:)
@@ -150,7 +151,7 @@ CALL FLUSH(NULOUT)
 OBS_LOOP1: DO JOBS = 1, KLEN
   IF(.NOT.LL_TYPE(JOBS)) CYCLE OBS_LOOP1
 
-!*          1.1.1   Find out producer code, observation pointers, cell number,
+!*          1.0.1   Find out producer code, observation pointers, cell number,
 !                   Home-Made ProductFlag and ProducerFlag
   IPRODCD= ROBHDR(JOBS,MDB_INSTTYPE_AT_HDR)
   IPOSM  = ROBHDR(JOBS,MDB_MAPOMM_AT_INDEX)
@@ -159,29 +160,31 @@ OBS_LOOP1: DO JOBS = 1, KLEN
   ISCATQC= ABS(NINT(ROBHDR(JOBS,MDBSCPFL)  ))
   IWVC_QC= ABS(NINT(ROBHDR(JOBS,MDB_WVC_QF)))
 
-!*          1.1.2 Reject (u/v) bodies above 2, v must follow u
+!*          1.1   Some generic QC
+
+!*          1.1.1 Assimilate up to first NSCAWSOLMAX solutions
+!                 Note that lower limits may have been hard coded
+!                 in the preceding SCATIN routines.
+  IAMBMAX=MAX(2,NSCAWSOLMAX)
   IUBODIES=0_JPIM
   IVBODIES=0_JPIM
-  BODIES_LOOP: DO JBODY = MLNKH2B(JOBS), MLNKH2B(JOBS+1)-1
-     IBODY=JBODY
-     IF (ROBODY(IBODY,MDBVNM)==NVNUMB(62)) THEN
+  BODIES_LOOP: DO IBODY = MLNKH2B(JOBS), MLNKH2B(JOBS+1)-1
+     IF     (ROBODY(IBODY,MDBVNM)==NVNUMB(62)) THEN
        IUBODIES=IUBODIES+1
-       IF (IUBODIES>2) THEN
+       IUV     =IUBODIES
+     ELSEIF (ROBODY(IBODY,MDBVNM)==NVNUMB(61)) THEN
+       IVBODIES=IVBODIES+1
+       IUV     =IVBODIES
+     ELSE
+       IUV=0_JPIM
+     ENDIF
+     IF (IUV>IAMBMAX) THEN
           ROBODY(IBODY,MDBDSTA) = ZCHSTAT_REJECT( ROBODY(IBODY,MDBDSTA))
           ROBODY(IBODY,MDBDEV1) = ZCHEV1( ROBODY(IBODY,MDBDEV1),ND1EVENT(19))
-       ENDIF
-       IBODY=JBODY+1
-       IF (ROBODY(IBODY,MDBVNM)==NVNUMB(61)) THEN
-         IVBODIES=IVBODIES+1
-         IF (IVBODIES>2) THEN
-           ROBODY(IBODY,MDBDSTA) = ZCHSTAT_REJECT( ROBODY(IBODY,MDBDSTA))
-           ROBODY(IBODY,MDBDEV1) = ZCHEV1( ROBODY(IBODY,MDBDEV1),ND1EVENT(19))
-         ENDIF
-       ENDIF
      ENDIF
   ENDDO BODIES_LOOP
 
-!*          1.1.3 Reject report if less than two ambiguous winds or one v-comp missing
+!*          1.1.2 Reject report if less than two ambiguous winds or one v-comp missing
   IF (IUBODIES<2 .OR. IVBODIES<2 .OR. IUBODIES/=IVBODIES) THEN
      ROBHDR(JOBS,MDBRST)  = ZCHSTAT_REJECT( ROBHDR(JOBS,MDBRST))
      ROBHDR(JOBS,MDBREV1) = ZCHEV1( ROBHDR(JOBS,MDBREV1),NR1EVENT(3))
@@ -190,10 +193,9 @@ OBS_LOOP1: DO JOBS = 1, KLEN
 
 !*          1.2   QuikScat section
   IF(CD_MODE == 'QSCAT') THEN
-    INBODY=MLNKH2B(JOBS+1)-MLNKH2B(JOBS)
 
 !*          1.2.1 Reject QuickScat data at the swath edges
-!                 This should be taken care of by BLACKLIST!
+!                 This could be taken care of by the BLACKLIST
 
 ! 1 2 3 4 5 6 7 8 91011121314151617181920212223242526272829303132333435363738
 ! x x x x                                                             x x x x
@@ -206,36 +208,37 @@ OBS_LOOP1: DO JOBS = 1, KLEN
     ENDIF
 
 !*          1.2.2 Reject QuikSCAT winds if the directions of the wind
-!*                solutions are not sufficiently diverse
+!*                solutions are not sufficiently diverse.
+!*                This algorithm assumes that the first two wind solutions are 
+!*                the most likely one, and its most ant-parallel one.
+!*                Is taken care of in subroutine QSCATIN.
 
-!           This algorithm is designed for two winds only.
-!           Another QC algorithm will be needed if more than two winds are
-!           assimilated.
-
-    BODY_LOOP1: DO JBODY = 1, 4, 2
-      IBODY = MLNKH2B(JOBS)+(JBODY-1)
-      ZU   = ROBODY(IBODY  ,MDBVAR)
-      ZV   = ROBODY(IBODY+1,MDBVAR)
-      IAMB = (JBODY+1)/2
-      IF(ZU /= RMDI .AND. ZV /= RMDI) THEN
-        ZDIR(IAMB) = UV2DD(ZU, ZV)*RADIANS
-      ELSE
-        WRITE(NULERR,'(''  QSCATQC:: ERROR CONDITION...'')')
-        WRITE(NULERR,'(''         JBODY IAMB ZU ZV ='',&
-         & 2I4,2I6,2E16.4)') JBODY,IAMB,ZU,ZV  
-        CALL ABOR1('ERROR IN SCATQC.  CANNOT COMPUTE QSCAT WIND DIRECTIONS.')
-      ENDIF
-    ENDDO BODY_LOOP1
+    IF (LQSCATAZI) THEN
+      BODY_LOOP1: DO JBODY = 1, 4, 2
+        IBODY = MLNKH2B(JOBS)+(JBODY-1)
+        ZU   = ROBODY(IBODY  ,MDBVAR)
+        ZV   = ROBODY(IBODY+1,MDBVAR)
+        IAMB = (JBODY+1)/2
+        IF(ZU /= RMDI .AND. ZV /= RMDI) THEN
+          ZDIR(IAMB) = UV2DD(ZU, ZV)*RADIANS
+        ELSE
+          WRITE(NULERR,'(''  QSCATQC:: ERROR CONDITION...'')')
+          WRITE(NULERR,'(''         JBODY IAMB ZU ZV ='',&
+           & 2I4,2I6,2E16.4)') JBODY,IAMB,ZU,ZV  
+          CALL ABOR1('ERROR IN SCATQC.  CANNOT COMPUTE QSCAT WIND DIRECTIONS.')
+        ENDIF
+      ENDDO BODY_LOOP1
 
 !           1.2.3 Reject report if wind direction difference is less
 !                 than +/- 135 degrees
 
-    ZDIF = RPI - ABS(RPI - ABS(ZDIR(1) - ZDIR(2)))
-    IF(ZDIF <  3._JPRB*RPI/4._JPRB) THEN
-      ROBHDR(JOBS,MDBRST)  = ZCHSTAT_REJECT( ROBHDR(JOBS,MDBRST))
-      IDBREV2 = ROBHDR(JOBS,MDBREV2)
-      CALL SRGEVENT('SET E',IDBREV2,NR2EVENT(2,IOTSQNO),1)
-      ROBHDR(JOBS,MDBREV2) = IDBREV2
+      ZDIF = RPI - ABS(RPI - ABS(ZDIR(1) - ZDIR(2)))
+      IF(ZDIF <  3._JPRB*RPI/4._JPRB) THEN
+        ROBHDR(JOBS,MDBRST)  = ZCHSTAT_REJECT( ROBHDR(JOBS,MDBRST))
+        IDBREV2 = ROBHDR(JOBS,MDBREV2)
+        CALL SRGEVENT('SET E',IDBREV2,NR2EVENT(2,IOTSQNO),1)
+        ROBHDR(JOBS,MDBREV2) = IDBREV2
+      ENDIF
     ENDIF
 
 !*          1.2.4 Reject QuikSCAT data
@@ -287,7 +290,7 @@ OBS_LOOP1: DO JOBS = 1, KLEN
     IF(IRSTA(2) == 1.OR.IRSTA(3) == 1.OR.IRSTA(4) == 1) CYCLE OBS_LOOP1
   ENDIF
 
-!*          1.4  Across-wise Thinning and some other controls (to reorder later)
+!*          1.4  Across-wise Thinning
 
   IF(CD_MODE == 'ERS') THEN
 ! In case NTHINSCA=4:

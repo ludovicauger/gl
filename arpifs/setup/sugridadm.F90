@@ -91,6 +91,7 @@ USE YOMPHY   , ONLY : LOZONE
 !        P. Marquet   : add *VCLIS for ozone forcing files 
 !        M. Deque     : allows NVCLIS=1 with LOZONE=.F.
 !        K. Yessad    : read surface trajectory files (LTRAJHR_SURF=T).
+!        R. El Khatib : 26-Feb-2008 Bugfix
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -197,8 +198,8 @@ IF (MYPROC <= NSTRIN) THEN
       IUNTIN = NPPPSH
       CLFNISH=CFNPL
     ELSEIF (LDFIRST.AND..NOT.LFPART2) THEN
-      WRITE(UNIT=NULOUT,FMT='(A)')&
-       & ' GRIDPOINT DATA TO BE READ FROM FILE  ',KFILE  
+      WRITE(UNIT=NULOUT,FMT='(''GRIDPOINT DATA TO BE READ FROM FILE '', I3)') &
+     & KFILE  
       !  Initial file
       IF (KFILE == 3) THEN
         !  Finalisation

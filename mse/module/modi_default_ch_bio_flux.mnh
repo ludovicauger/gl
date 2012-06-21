@@ -1,0 +1,13 @@
+!     ######spl
+      MODULE MODI_DEFAULT_CH_BIO_FLUX
+!     #############################
+INTERFACE
+      SUBROUTINE DEFAULT_CH_BIO_FLUX(OCH_BIO_FLUX)
+!
+!
+LOGICAL,  INTENT(OUT) :: OCH_BIO_FLUX  ! flag for the calculation of biogenic fluxes
+!
+END SUBROUTINE DEFAULT_CH_BIO_FLUX
+!
+END INTERFACE
+END MODULE MODI_DEFAULT_CH_BIO_FLUX

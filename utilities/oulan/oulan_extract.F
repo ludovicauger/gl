@@ -8,6 +8,9 @@
 !                   type TOVSHIRS uniquement.
 !                 - si longitude_W > longitude_E alors on passe par 180
 !    12/06/2007 :F Guillaume : extraction PAOB pour Aladin Reunion
+!    02/04/2008 :F Guillaume : rajout nom de base ODB cible,
+!                              ecriture des BATORMAP ref. et reel
+!                              renommage de OBSOUL en OBSOUL.xxxxxxxx
 !-----------------------------------------------------------------------
       IMPLICIT LOGICAL(L)
       PARAMETER ( JP_MAX_MES = 50   , JP_MAX_NB_SAT = 4  )
@@ -29,10 +32,12 @@
       INTEGER   :: ITERLAT,ITERLON,IPASLAT,IPASLON
       INTEGER   :: JLAT,JLON
 
-      INTEGER,    ALLOCATABLE :: M_NO_BBDL  (:,:)
-      REAL,       ALLOCATABLE :: A_LLBOX    (:,:)
+      INTEGER, DIMENSION(160,2) :: M_NO_BBDL
+      REAL, DIMENSION(32932,4) :: A_LLBOX
+      CHARACTER(LEN=15) :: FULL_NAME
 
       CLABORT = 'OULAN_EXTRACT  '
+      FULL_NAME = 'OBSOUL.'//CNAMEOBSOUL(1:8)
 
       INBOBS        = 0
       INBSYNOP      = 0
@@ -97,7 +102,7 @@
 !  --------------------------
 
       IF ( NINIT.EQ.0 .AND. .NOT.L_SAUT_DATE ) THEN
-        OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',STATUS='UNKNOWN')
+        OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',STATUS='UNKNOWN')
         WRITE (NULOBI,*) NDATE,NRESO
         CLOSE (NULOBI)
         IF (LPAOB_REU) THEN
@@ -195,7 +200,7 @@
 
             IF ( LGPSSOL .AND. NBGPSSOL.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &           OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
      &                 POSITION='APPEND',STATUS='UNKNOWN')
                CLTYPM = 'GPSSOL    '
                CALL EXT_GPSSOL(NBGPSSOL,INBGPSSOL,CLTYPM,
@@ -209,7 +214,7 @@
 
             IF ( LBUOY .AND. NBBUOY.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &           OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
      &                 POSITION='APPEND',STATUS='UNKNOWN')
                CLTYPM = 'BUOY      '
                CALL EXT_BUOY(NBBUOY,INBBUOY,CLTYPM,INBWAG,
@@ -223,7 +228,7 @@
 
             IF ( LACAR .AND. NBACAR.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &           OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
      &                 POSITION='APPEND',STATUS='UNKNOWN')
                CLTYPM = 'ACAR      '
                CALL EXT_ACAR(NBACAR,INBACAR,CLTYPM,INBWAG,
@@ -240,7 +245,7 @@
 
             IF ( ISY1.EQ.1 ) THEN
               IF ( NINIT.EQ.0 )
-     &          OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &          OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
      &                POSITION='APPEND',STATUS='UNKNOWN')
               IAUST = 0
               CALL EXT_SYNOP(NBSYNOP,INBSYNOP,CLTYPM,INBWAG,
@@ -250,7 +255,7 @@
             ENDIF
             IF ( ISY2.EQ.1 ) THEN
               IF ( NINIT.EQ.0 )
-     &          OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &          OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
      &                POSITION='APPEND',STATUS='UNKNOWN')
               IAUST = 1
               CALL EXT_SYNOP(NBSYNOP,INBSYNOPA,CLTYPM,INBWAG,
@@ -268,7 +273,7 @@
 
             IF ( LAMDAR .AND. NBAMDAR.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &           OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
      &                 POSITION='APPEND',STATUS='UNKNOWN')
                CLTYPM = 'AMDAR     '
                CALL EXT_AIREP(NBAMDAR,INBAMDAR,CLTYPM,INBWAG,
@@ -282,7 +287,7 @@
 
             IF ( LTEMP .AND. NBTEMP.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &           OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
      &                 POSITION='APPEND',STATUS='UNKNOWN')
                CLTYPM = 'TEMP      '
                CALL EXT_TEMP(NBTEMP,INBTEMP,CLTYPM,INBWAG,
@@ -296,7 +301,7 @@
 
             IF ( LPILOT .AND. NBPILOT.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &           OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
      &                 POSITION='APPEND',STATUS='UNKNOWN')
                CLTYPM = 'PILOT     '
                CALL EXT_PILOT(NBPILOT,INBPILOT,CLTYPM,INBWAG,
@@ -310,7 +315,7 @@
 
             IF ( LRADOMEH .AND. NBRADOMEH.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &           OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
      &                 POSITION='APPEND',STATUS='UNKNOWN')
                CLTYPM     = 'RADOMEH   '
                CALL EXT_RADOMEH(NBRADOMEH,INBRADOMEH,CLTYPM,INBWAG,
@@ -324,7 +329,7 @@
 
             IF ( LSHIP .AND. NBSHIP.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &           OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
      &                 POSITION='APPEND',STATUS='UNKNOWN')
                CLTYPM = 'SHIP      '
                IAUST = 0
@@ -339,7 +344,7 @@
 
             IF ( LSYNOR .AND. NBSYNOR.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &           OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
      &                 POSITION='APPEND',STATUS='UNKNOWN')
                CLTYPM = 'SYNOR     '
                CALL EXT_SYNOR(NBSYNOR,INBSYNOR,CLTYPM,INBWAG,
@@ -353,7 +358,7 @@
 
             IF ( LTEMPDROP .AND. NBTEMPDROP.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &           OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
      &                 POSITION='APPEND',STATUS='UNKNOWN')
                CLTYPM = 'TEMPDROP  '
                CALL EXT_TEMP(NBTEMPDROP,INBTEMPDROP,CLTYPM,INBWAG,
@@ -367,7 +372,7 @@
 
             IF ( LAIREP .AND. NBAIREP.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &           OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
      &                 POSITION='APPEND',STATUS='UNKNOWN')
                CLTYPM = 'AIREP     '
                CALL EXT_AIREP(NBAIREP,INBAIREP,CLTYPM,INBWAG,
@@ -381,7 +386,7 @@
 
             IF ( LTESAC .AND. NBTESAC.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &           OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
      &                 POSITION='APPEND',STATUS='UNKNOWN')
                CLTYPM = 'TESAC     '
                CALL EXT_TESAC(NBTESAC,INBTESAC,CLTYPM,INBWAG,
@@ -395,7 +400,7 @@
 
             IF ( LTEMPMOBIL .AND. NBTEMPMOBIL.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &           OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
      &                 POSITION='APPEND',STATUS='UNKNOWN')
                CLTYPM = 'TEMPMOBIL '
                CALL EXT_TEMP(NBTEMPMOBIL,INBTEMPMOBIL,CLTYPM,INBWAG,
@@ -409,7 +414,7 @@
 
             IF ( LTEMPSHIP .AND. NBTEMPSHIP.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &           OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
      &                 POSITION='APPEND',STATUS='UNKNOWN')
                CLTYPM = 'TEMPSHIP  '
                CALL EXT_TEMP(NBTEMPSHIP,INBTEMPSHIP,CLTYPM,INBWAG,
@@ -423,7 +428,7 @@
 
             IF ( LPILOTSHIP .AND. NBPILOTSHIP.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &           OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
      &                 POSITION='APPEND',STATUS='UNKNOWN')
                CLTYPM = 'PILOTSHIP '
                CALL EXT_PILOT(NBPILOTSHIP,INBPILOTSHIP,CLTYPM,INBWAG,
@@ -437,7 +442,7 @@
 
             IF ( LBATHY .AND. NBBATHY.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &           OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
      &                 POSITION='APPEND',STATUS='UNKNOWN')
                CLTYPM = 'BATHY     '
                CALL EXT_BATHY(NBBATHY,INBBATHY,CLTYPM,INBWAG,
@@ -456,7 +461,7 @@
 
             IF ( LTOVSAMSUB .AND. NBTOVSAMSUB.GT.0 ) THEN
               IF ( NINIT.EQ.0 )
-     &          OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &          OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
      &                POSITION='APPEND',STATUS='UNKNOWN')
               CLTYPM     = 'TOVSAMSUB '
  
@@ -562,7 +567,7 @@
                 ZLATSP = ZLATNP - 44.99999
                 IF ( ZLATNP.LE.-90. .OR. ZLATSP.GE.90. ) CYCLE
                 IF ( NINIT.EQ.0 )
-     &            OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &            OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
      &                  POSITION='APPEND',STATUS='UNKNOWN')
                 CALL EXT_SSMI(INBSSMIE,INBSSMIP,CLTYPM,INBWAG,
      &            ZLATNP,ZLATSP,ZLONO,ZLONE,INBSATEL,IPLEIN(N_SSMI))
@@ -590,7 +595,7 @@
 
             IF ( LAIRSBT .AND. NBAIRSBT.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &           OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
      &                 POSITION='APPEND',STATUS='UNKNOWN')
                CLTYPM = 'AIRSBT    '
                CALL EXT_AIRSBT(NBAIRSBT,INBAIRSBT,CLTYPM,INBWAG,
@@ -618,7 +623,7 @@
 
             IF ( LTOVSAMSUA .AND. NBTOVSAMSUA.GT.0 ) THEN
               IF ( NINIT.EQ.0 )
-     &          OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &          OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
      &                POSITION='APPEND',STATUS='UNKNOWN')
               CLTYPM     = 'TOVSAMSUA '
 
@@ -690,10 +695,6 @@
                 ENDDO
                 N_NB_BOITES = N_NB_BOITES * 2
                 N_NB_BDL    = I_NB_BDL_DEMI * 2
-
-                ALLOCATE ( A_LLBOX   ( N_NB_BOITES , 4 ) )
-                ALLOCATE ( M_NO_BBDL ( N_NB_BDL    , 2 ) )
-
                 I_MOITIE = N_NB_BOITES / 2
                 JN = I_MOITIE + 1
                 JS = I_MOITIE
@@ -778,12 +779,12 @@
      &                                 LMERIDIAN)
 
                       IF ( NINIT.EQ.0 )
-     &                OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
      &                      POSITION='APPEND',STATUS='UNKNOWN')
                       CALL EXT_TOVSHIRS_ECH
      &                     (CL_CODPRO,INBTHIRSE,INBTHIRSP,
      &                     CLTYPM,INBWAG,ZLATBN,ZLATBS,ZLONBO,ZLONBE,
-     &                     N_NB_BOITES,N_NB_BDL,A_LLBOX(1,1),M_NO_BBDL,
+     &                     N_NB_BOITES,N_NB_BDL,A_LLBOX,M_NO_BBDL,
      &                     IPLEIN(N_TOVSHIRS))
                       IF ( INBTHIRSP.GT.0 ) THEN
                          INBTHIRS = INBTHIRS + INBTHIRSP
@@ -804,7 +805,7 @@
      &                                 LMERIDIAN)
 
                       IF ( NINIT.EQ.0 )
-     &                   OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                   OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
      &                         POSITION='APPEND',STATUS='UNKNOWN')
                       CALL EXT_TOVSHIRS
      &                     (CL_CODPRO,INBTHIRSE,INBTHIRSP,
@@ -822,38 +823,44 @@
 
 ! donnees LANNION
 
-              IF ( L_THIRS_LANNION .AND. 
-     &           (ZLATNP.GT.0. .OR. ZLATSP.LT.90.)) THEN
-                CL_CODPRO  = '211'
-                ZLATNP     = ZLATN
-                ZLATSP     = ZLATS
-                ZLONOP     = ZLONO
-                ZLONEP     = ZLONE
-                INBTHIRSE  = MIN( NBTOVSHIRS , 500000 )
-                IF ( ZLATSP.LT.  0.   ) ZLATSP = 0.
-!                IF ( ZLONOP.LT.-70.   ) ZLONOP = -70.
-!                IF ( ZLONEP.GT. 50.   ) ZLONEP =  50.
-                IF ( ZLONOP.GT.ZLONEP ) ZLONOP = ZLONEP
-                IF ( NINIT.EQ.0 )
-     &            OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
-     &                  POSITION='APPEND',STATUS='UNKNOWN')
-                IF ( LHIRSECH .AND. NHIRSSAUT.LE.0 ) THEN
-                  CALL EXT_TOVSHIRS_ECH
-     &                 (CL_CODPRO,INBTHIRSE,INBTHIRSP,
-     &                 CLTYPM,INBWAG,ZLATNP,ZLATSP,ZLONOP,ZLONEP,
-     &                 N_NB_BOITES,N_NB_BDL,A_LLBOX(1,1),M_NO_BBDL,
-     &                 IPLEIN(N_TOVSHIRS))
-                ELSE
-                  CALL EXT_TOVSHIRS
-     &                 (CL_CODPRO,INBTHIRSE,INBTHIRSP,
-     &                 CLTYPM,INBWAG,ZLATNP,ZLATSP,ZLONOP,ZLONEP,
-     &                 IPLEIN(N_TOVSHIRS))
-                ENDIF
-                IF ( INBTHIRSP.GT.0 ) THEN
-                  INBTHIRS = INBTHIRS + INBTHIRSP
-                  INBOBS   = INBOBS + INBTHIRSP
-                ENDIF
-                IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+              IF ( L_THIRS_LANNION ) THEN 
+		IF (ZLATN < ZLATS) THEN
+		   ZLATNP = MIN(ZLATS,90.)
+		   ZLATSP = MAX(ZLATN,-90.)
+		ELSE
+                   ZLATNP = MIN(ZLATN,90.)
+                   ZLATSP = MAX(ZLATS,-90.)
+		ENDIF
+                IF (ZLATNP.GT.0.) THEN
+                  CL_CODPRO  = '211'
+                  ZLONOP     = ZLONO
+                  ZLONEP     = ZLONE
+                  INBTHIRSE  = MIN( NBTOVSHIRS , 500000 )
+                  IF ( ZLATSP.LT.  0.   ) ZLATSP = 0.
+!                 IF ( ZLONOP.LT.-70.   ) ZLONOP = -70.
+!                 IF ( ZLONEP.GT. 50.   ) ZLONEP =  50.
+                  IF ( ZLONOP.GT.ZLONEP ) ZLONOP = ZLONEP
+                  IF ( NINIT.EQ.0 )
+     &              OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
+     &                    POSITION='APPEND',STATUS='UNKNOWN')
+                  IF ( LHIRSECH .AND. NHIRSSAUT.LE.0 ) THEN
+                    CALL EXT_TOVSHIRS_ECH
+     &                   (CL_CODPRO,INBTHIRSE,INBTHIRSP,
+     &                   CLTYPM,INBWAG,ZLATNP,ZLATSP,ZLONOP,ZLONEP,
+     &                   N_NB_BOITES,N_NB_BDL,A_LLBOX,M_NO_BBDL,
+     &                   IPLEIN(N_TOVSHIRS))
+                  ELSE
+                    CALL EXT_TOVSHIRS
+     &                   (CL_CODPRO,INBTHIRSE,INBTHIRSP,
+     &                   CLTYPM,INBWAG,ZLATNP,ZLATSP,ZLONOP,ZLONEP,
+     &                   IPLEIN(N_TOVSHIRS))
+                  ENDIF
+                  IF ( INBTHIRSP.GT.0 ) THEN
+                    INBTHIRS = INBTHIRS + INBTHIRSP
+                    INBOBS   = INBOBS + INBTHIRSP
+                  ENDIF
+                  IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+		ENDIF
               ENDIF
 
 ! donnees EUMETSAT
@@ -908,14 +915,14 @@
      &                                 LMERIDIAN)
 
                       IF ( NINIT.EQ.0 )
-     &                OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
      &                      POSITION='APPEND',STATUS='UNKNOWN')
 !                     IF ( ZLATS.LT.0. ) ZLATSP = 0.
                       IF ( LHIRSECH .AND. NHIRSSAUT.LE.0 ) THEN
                          CALL EXT_TOVSHIRS_ECH(CL_CODPRO,
      &                        INBTHIRSE,INBTHIRSP,CLTYPM,INBWAG,ZLATBN,
      &                        ZLATBS,ZLONBO,ZLONBE,N_NB_BOITES,
-     &                        N_NB_BDL,A_LLBOX(1,1),M_NO_BBDL,
+     &                        N_NB_BDL,A_LLBOX,M_NO_BBDL,
      &                        IPLEIN(N_TOVSHIRS))
                       ELSE
                          CALL EXT_TOVSHIRS
@@ -984,13 +991,13 @@
      &                                 LMERIDIAN)
 
                     IF ( NINIT.EQ.0 )
-     &              OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &              OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
      &                    POSITION='APPEND',STATUS='UNKNOWN')
                     IF ( LHIRSECH .AND. NHIRSSAUT.LE.0 ) THEN
                        CALL EXT_TOVSHIRS_ECH
      &                      (CL_CODPRO,INBTHIRSE,INBTHIRSP,
      &                      CLTYPM,INBWAG,ZLATBN,ZLATBS,ZLONBO,ZLONBE,
-     &                      N_NB_BOITES,N_NB_BDL,A_LLBOX(1,1),M_NO_BBDL,
+     &                      N_NB_BOITES,N_NB_BDL,A_LLBOX,M_NO_BBDL,
      &                      IPLEIN(N_TOVSHIRS))
                     ELSE
                        CALL EXT_TOVSHIRS
@@ -1013,7 +1020,7 @@
 
 !            IF ( LGEOWIND .AND. NBGEOWIND.GT.0 ) THEN
 !               IF ( NINIT.EQ.0 )
-!     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+!     &           OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
 !     &                 POSITION='APPEND',STATUS='UNKNOWN')
 !               CLTYPM = 'GEOWIND   '
 
@@ -1070,7 +1077,7 @@
 
             IF ( LSATOB .AND. NBSATOB.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &           OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
      &                 POSITION='APPEND',STATUS='UNKNOWN')
                CLTYPM = 'SATOB     '
                CALL EXT_SATOB(NBSATOB,INBSATOB,CLTYPM,INBWAG,
@@ -1084,7 +1091,7 @@
 
             IF ( LEUROPROFIL .AND. NBEUROPROFIL.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &           OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
      &                 POSITION='APPEND',STATUS='UNKNOWN')
                CLTYPM = 'EUROPROFIL'
                CALL EXT_EUROPROFIL(NBEUROPROFIL,INBEUROPROFIL,CLTYPM,
@@ -1098,7 +1105,7 @@
 
             IF ( LPROFILER .AND. NBPROFILER.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &           OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
      &                 POSITION='APPEND',STATUS='UNKNOWN')
                CLTYPM = 'PROFILER  '
                CALL EXT_PROFILER(NBPROFILER,INBPROFILER,CLTYPM,
@@ -1116,7 +1123,7 @@
 
             IF ( LSATGEO .AND. NBSATGEO.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &           OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
      &                 POSITION='APPEND',STATUS='UNKNOWN')
                CLTYPM = 'SATGEO    '
                CALL EXT_SATGEO(NBSATGEO,INBSATGEO,CLTYPM,INBWAG,
@@ -1130,7 +1137,7 @@
 
             IF ( LSATEM .AND. NBSATEM.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &           OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
      &                 POSITION='APPEND',STATUS='UNKNOWN')
                CLTYPM = 'SATEM     '
                CALL EXT_SATEM(NBSATEM,INBSATEM,CLTYPM,INBWAG,
@@ -1144,7 +1151,7 @@
 
             IF ( LPILOTMOBIL .AND. NBPILOTMOBIL.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &           OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
      &                 POSITION='APPEND',STATUS='UNKNOWN')
                CLTYPM = 'PILOTMOBIL'
                CALL EXT_PILOT(NBPILOTMOBIL,INBPILOTMOBIL,CLTYPM,INBWAG,
@@ -1158,7 +1165,7 @@
 
             IF ( LTOVS120 .AND. NBTOVS120.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &           OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
      &                 POSITION='APPEND',STATUS='UNKNOWN')
                CLTYPM = 'TOVS120   '
                CALL EXT_TOVS(NBTOVS120,INBTOVS120,CLTYPM,INBWAG,
@@ -1172,7 +1179,7 @@
 
             IF ( LATOVS .AND. NBATOVS.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &           OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
      &                 POSITION='APPEND',STATUS='UNKNOWN')
                CLTYPM = 'ATOVS     '
                CALL EXT_ATOVS(NBATOVS,INBATOVS,CLTYPM,INBWAG,
@@ -1186,7 +1193,7 @@
 
             IF ( LERS1UWI .AND. NBERS1UWI.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &           OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
      &                 POSITION='APPEND',STATUS='UNKNOWN')
                CLTYPM = 'ERS1UWI   '
                CALL EXT_ERS1(NBERS1UWI,INBERS1UWI,CLTYPM,INBWAG,
@@ -1200,7 +1207,7 @@
 
             IF ( LCYCLONE .AND. NBCYCLONE.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &           OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
      &                 POSITION='APPEND',STATUS='UNKNOWN')
                CLTYPM = 'CYCLONE   '
                CALL EXT_CYCLONE(NBCYCLONE,INBCYCLONE,CLTYPM,INBWAG,
@@ -1230,7 +1237,7 @@
 
             IF ( LTOVSMSU .AND. NBTOVSMSU.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &           OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
      &                 POSITION='APPEND',STATUS='UNKNOWN')
                CLTYPM     = 'TOVSMSU   '
                CALL EXT_TOVSMSU(NBTOVSMSU,INBTMSU,CLTYPM,INBWAG,
@@ -1246,7 +1253,7 @@
               CLTYPM     = 'SSMICE    '
               INBSSMICEE = MIN( NBSSMICE , 500000 )
               IF ( NINIT.EQ.0 )
-     &          OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &          OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
      &                POSITION='APPEND',STATUS='UNKNOWN')
               CALL EXT_SSMICE(INBSSMICEE,INBSSMICE,CLTYPM,INBWAG,
      &          ZLATN,ZLATS,ZLONO,ZLONE,INBSATEL,IPLEIN(N_SSMICE))
@@ -1271,7 +1278,7 @@
 !              CLTYPM = 'QUIKSCAT  '
 !              IF ( L_QUIKSCAT_OBSOUL ) THEN
 !                IF ( NINIT.EQ.0 )
-!     &            OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+!     &            OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
 !     &                  POSITION='APPEND',STATUS='UNKNOWN')
 !                CALL OULAN_QUIKSCAT_TO_OBSOUL(NBQUIKSCAT,INBQUIKSCAT,
 !     &            CLTYPM,INBWAG,IPLEIN(N_QUIKSCAT))
@@ -1279,7 +1286,7 @@
 !                IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
 !              ELSE
 !                IF ( NINIT.EQ.0 )
-!     &            OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+!     &            OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',
 !     &                  POSITION='APPEND',STATUS='UNKNOWN')
 !                CALL EXT_QUIKSCAT(NBQUIKSCAT,INBQUIKSCAT,CLTYPM,
 !     &            INBWAG,ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_QUIKSCAT))
@@ -1422,9 +1429,37 @@
      &                    NRESO,INBOBS,INBWAG,'5',IB200,CDATDEB(2),
      &                    CDATFIN(2),(CLTYPGEN(IG),IG=1,13)
         CLOSE(NULRFD)
+
+! ecriture du batormap de reference ------------------------------------
+        OPEN (NULMAPR,FILE='BATORMAP_REF',FORM='FORMATTED',
+     &        POSITION='APPEND',STATUS='UNKNOWN')
+        WRITE(NULMAPR,'(A8," ",A8," OBSOUL    ",A16)')CNAMEBASE,
+     &                          CNAMEOBSOUL,CNAMEOBSOUL
+        CLOSE(NULMAPR)
+
         IF ( INBOBS .EQ. 0 ) THEN
-          OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',STATUS='UNKNOWN')
+          OPEN (NULOBI,FILE=FULL_NAME,FORM='FORMATTED',STATUS='UNKNOWN')
           CLOSE (NULOBI,STATUS='DELETE')
+	ELSE
+! ecriture du batormap reel ------------------------------------
+        OPEN (NULMAP,FILE='BATORMAP',FORM='FORMATTED',
+     &        POSITION='APPEND',STATUS='UNKNOWN')
+        WRITE(NULMAP,'(A8," ",A8," OBSOUL    ",A16)')CNAMEBASE,
+     &                          CNAMEOBSOUL,CNAMEOBSOUL
+        CLOSE(NULMAP)
+
+        ENDIF
+        IF ( INBPAOBREU .EQ. 0 ) THEN
+          OPEN (NULOBI,FILE='PAOBREU',FORM='FORMATTED',STATUS='UNKNOWN')
+          CLOSE (NULOBI,STATUS='DELETE')
+	ELSE
+! ecriture du batormap reel ------------------------------------
+        OPEN (NULMAP,FILE='BATORMAP',FORM='FORMATTED',
+     &        POSITION='APPEND',STATUS='UNKNOWN')
+        WRITE(NULMAP,'(A8," ",A8," OBSOUL    ",A16)')CNAMEBASE,
+     &                          CNAMEOBSOUL,CNAMEOBSOUL
+        CLOSE(NULMAP)
+	
         ENDIF
       ENDIF
 

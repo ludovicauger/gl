@@ -64,46 +64,49 @@ do jj = 1, SIZE(DATA_EMIS_AN1(1,:))
   dx = abs(DATA_EMIS_AN1(1,jj)-PLON)
   dy = abs(DATA_EMIS_AN1(2,jj)-PLAT)
         
-  if ((dx <= 0.5).and.(dy <= 0.5)) then
-    indice = indice+1
-    PBATS_VEG=DATA_EMIS_AN1(11,jj)
-    IF (PBATS_VEG == 21) PBATS_VEG=14
-    r1 = r1 + DATA_EMIS_AN1(3,jj)
-    r2 = r2 + DATA_EMIS_AN1(5,jj)
-    r3 = r3 + DATA_EMIS_AN1(7,jj)
-    r4 = r4 + DATA_EMIS_AN1(9,jj)
-  endif
+  IF ((dx <= 0.5).and.(dy <= 0.5)) then
+    IF ((DATA_EMIS_AN1(3,jj) > 0).AND.(DATA_EMIS_AN1(5,jj) > 0).AND. &
+         & (DATA_EMIS_AN1(7,jj) > 0).AND. (DATA_EMIS_AN1(9,jj) > 0)) THEN
+       indice = indice+1
+       PBATS_VEG=DATA_EMIS_AN1(11,jj)
+       IF (PBATS_VEG == 21) PBATS_VEG=14
+       r1 = r1 + DATA_EMIS_AN1(3,jj)
+       r2 = r2 + DATA_EMIS_AN1(5,jj)
+       r3 = r3 + DATA_EMIS_AN1(7,jj)
+       r4 = r4 + DATA_EMIS_AN1(9,jj)
+    endif
+ ENDIF
 enddo
 if (indice > 0) then
-  EE_RET(1)=(r1/indice)
-  EE_RET(2)=(r2/indice)
-  EE_RET(3)=(r3/indice)
-  EE_RET(4)=(r4/indice)   
+  E_RET(1)=(r1/indice)
+  E_RET(2)=(r2/indice)
+  E_RET(3)=(r3/indice)
+  E_RET(4)=(r4/indice)   
 
 ! here an angular parametrization is used to estimate the emissivity at high zenith angles
-  do cc=1, 4
-          indicev=0
-          do jj=1, TOT_PAR
-             dv=PBATS_VEG-DATA_MODEL(2,jj)
-             dc=cc-DATA_MODEL(1,jj)
-             if ((dv.eq.0).and.(dc.eq.0)) then
-                indicev=jj
-             endif
-          enddo
+!  do cc=1, 4
+!          indicev=0
+!          do jj=1, TOT_PAR
+!             dv=PBATS_VEG-DATA_MODEL(2,jj)
+!             dc=cc-DATA_MODEL(1,jj)
+!             if ((dv.eq.0).and.(dc.eq.0)) then
+!                indicev=jj
+!             endif
+!          enddo
 
-          if (indicev.ne.0) then
-             E_RET(cc)=(DATA_MODEL(3,indicev)*FFOV**5)+&
-              & (DATA_MODEL(4,indicev)*FFOV**4)+&
-              & (DATA_MODEL(5,indicev)*FFOV**3)+&
-              & (DATA_MODEL(6,indicev)*FFOV**2)+&
-              & (DATA_MODEL(7,indicev)*FFOV)+&
-              &  EE_RET(cc)
-             IF (E_RET(cc) >= 1.0_JPRB) E_RET(cc)=0.9999_JPRB
-          else
-            E_RET(cc)=EE_RET(cc)
-           IF (E_RET(cc) >= 1.0_JPRB) E_RET(cc)=0.9999_JPRB
-          endif
-   enddo         
+!          if (indicev.ne.0) then
+!             E_RET(cc)=(DATA_MODEL(3,indicev)*FFOV**5)+&
+!              & (DATA_MODEL(4,indicev)*FFOV**4)+&
+!              & (DATA_MODEL(5,indicev)*FFOV**3)+&
+!              & (DATA_MODEL(6,indicev)*FFOV**2)+&
+!              & (DATA_MODEL(7,indicev)*FFOV)+&
+!              &  EE_RET(cc)
+!             IF (E_RET(cc) >= 1.0_JPRB) E_RET(cc)=0.9999_JPRB
+!          else
+!            E_RET(cc)=EE_RET(cc)
+!           IF (E_RET(cc) >= 1.0_JPRB) E_RET(cc)=0.9999_JPRB
+!          endif
+!   enddo         
 else
   PBATS_VEG=-9.09
   if (abs(PLAT).gt.78) THEN

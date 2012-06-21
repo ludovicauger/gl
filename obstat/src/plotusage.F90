@@ -1,7 +1,10 @@
-subroutine plotusage(js,js2,xdim,ydim,ctypar,cpif,lpublish,ldairs,ldplotbias)
+subroutine plotusage(js,js2,xdim,ydim,ctypar,cpif,lpublish,ldairs,ldiasi,ldplotbias)
 
    ! Generate a usage chart plot for stat no.js
    ! In a Magics page of size (xdim,ydim)
+
+   ! Modifications
+   !  20080215 P. Poli         Add support for IASI
 
 use globvar
 use general
@@ -17,6 +20,7 @@ character (len=*), intent(in) :: ctypar,cpif  !plot title strings summarizing
 real, intent(in) :: xdim,ydim   ! dimension of allocated plot page
 logical, intent(in) :: lpublish ! alters plot for publishing
 logical, intent(in) :: ldairs   ! airs data
+logical, intent(in) :: ldiasi   ! iasi data
 logical, intent(in) :: ldplotbias ! plot bias curves
 
 real, parameter :: yamtit=0.14      ! amount of y space used for title

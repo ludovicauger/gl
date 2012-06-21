@@ -192,6 +192,7 @@ SAVE
 ! LAEOLUSAMD  : .F. = include Aeolus production of auxiliary met data
 ! LAEOLUSL2BP : .F. = include Aeolus L2B processing
 ! LAEROD     : .F. = include Aerosol optical depth processing
+! LBACKGE    : .T. = compute background error variance from an ensemble
 INTEGER(KIND=JPIM), PARAMETER :: JPNRFT=40
 INTEGER(KIND=JPIM) :: NREFTS(0:JPNRFT)
 INTEGER(KIND=JPIM) :: NANATS(0:JPNRFT)
@@ -304,6 +305,7 @@ LOGICAL :: LPROPTL
 LOGICAL :: LAEOLUSAMD
 LOGICAL :: LAEOLUSL2BP
 LOGICAL :: LAEROD
+LOGICAL :: LBACKGE
 INTEGER(KIND=JPIM) :: N_INFO_CONTENT_METHOD
 INTEGER(KIND=JPIM) :: N_INFO_CONTENT_SEED
 INTEGER(KIND=JPIM) :: N1IMP

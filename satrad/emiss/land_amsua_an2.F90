@@ -50,7 +50,6 @@ IF (LHOOK) CALL DR_HOOK('LAND_AMSUA_AN2',0,ZHOOK_HANDLE)
 
 ! find within AMSU mean emissivity map the closet emissivity sets to the observation
 ! 
-         
 r1 = 0.0
 r2 = 0.0
 r3 = 0.0
@@ -61,15 +60,19 @@ do jj = 1, SIZE(DATA_EMIS_AN2(1,:))
           
   dx = abs(DATA_EMIS_AN2(1,jj)-PLON)
   dy = abs(DATA_EMIS_AN2(2,jj)-PLAT)
-      
-  if ((dx <= 0.5).and.(dy <= 0.5)) then
-    indice = indice+1
-    PBATS_VEG=DATA_EMIS_AN2(11,jj)
-    r1 = r1 + DATA_EMIS_AN2(3,jj)
-    r2 = r2 + DATA_EMIS_AN2(5,jj)
-    r3 = r3 + DATA_EMIS_AN2(7,jj)
-    r4 = r4 + DATA_EMIS_AN2(9,jj)
-  endif
+
+  IF ((dx <= 0.5).and.(dy <= 0.5)) then
+     IF ((DATA_EMIS_AN2(3,jj) > 0).AND.(DATA_EMIS_AN2(5,jj) > 0).AND. &
+       & (DATA_EMIS_AN2(7,jj) > 0).AND.(DATA_EMIS_AN2(9,jj) > 0)) THEN
+        indice = indice+1
+        PBATS_VEG=DATA_EMIS_AN2(11,jj)
+        IF (PBATS_VEG == 21) PBATS_VEG=14
+        r1 = r1 + DATA_EMIS_AN2(3,jj)
+        r2 = r2 + DATA_EMIS_AN2(5,jj)
+        r3 = r3 + DATA_EMIS_AN2(7,jj)
+        r4 = r4 + DATA_EMIS_AN2(9,jj)
+      ENDIF
+  ENDIF
 enddo
 if (indice > 0) then
   E_RET(1)=(r1/indice)
@@ -91,9 +94,8 @@ else
     E_RET(4)=0.95005
 
   end if                
-endif
+endif         
 
- 
 IF (LHOOK) CALL DR_HOOK('LAND_AMSUA_AN2',1,ZHOOK_HANDLE)
 
 END SUBROUTINE LAND_AMSUA_AN2

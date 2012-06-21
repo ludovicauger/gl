@@ -5,6 +5,7 @@ SUBROUTINE DOPPLSIM_TL(KDLEN,KDBDY,KLEN,KDCOUNT,KCOUNT,KPNLV,PUF,PVF,&
 !      radar radial wind  
 !
 !      T. Montmerle 14/04/06 : Original
+!      C. Faccani   06/02/08 : Read Beamwidth from odb base instead of constant value
 !
 !      ------------------------------------------------------------------------
 
@@ -54,15 +55,15 @@ REAL(KIND=JPRB)  :: ZALPHA          ! angle entre la verticale du radar
 IF (LHOOK) CALL DR_HOOK('DOPPLSIM_TL',0,ZHOOK_HANDLE)
 
 WRITE(NULOUT,*) "====>> DOPPLSIM_TL"
-WRITE(NULOUT,*) "  KDLEN:",KDLEN," KLEN:",KLEN," KDCOUNT:",KDCOUNT,"KDBDY:",KDBDY
-WRITE(NULOUT,*) "  KCOUNT:",KCOUNT(:)
-WRITE(NULOUT,*) "SIZE SATHDR:",SIZE(SATHDR,1),SIZE(SATHDR,2)
-WRITE(NULOUT,*) "SIZE SATBODY:",SIZE(SATBODY,1),SIZE(SATBODY,2)
-WRITE(NULOUT,*) "SIZE ROBHDR:",SIZE(ROBHDR,1),SIZE(ROBHDR,2)
-WRITE(NULOUT,*) "SIZE PUF:",SIZE(PUF,1),SIZE(PUF,2)
-WRITE(NULOUT,*) "SIZE PGEOPH5:",SIZE(PGEOPH5,1),SIZE(PGEOPH5,2)
-WRITE(NULOUT,*) "SIZE KPNLV:",SIZE(KPNLV,1),SIZE(KPNLV,2)
-WRITE(NULOUT,*) "SIZE MLNKH2B:",SIZE(MLNKH2B,1)
+!WRITE(NULOUT,*) "  KDLEN:",KDLEN," KLEN:",KLEN," KDCOUNT:",KDCOUNT,"KDBDY:",KDBDY
+!WRITE(NULOUT,*) "  KCOUNT:",KCOUNT(:)
+!WRITE(NULOUT,*) "SIZE SATHDR:",SIZE(SATHDR,1),SIZE(SATHDR,2)
+!WRITE(NULOUT,*) "SIZE SATBODY:",SIZE(SATBODY,1),SIZE(SATBODY,2)
+!WRITE(NULOUT,*) "SIZE ROBHDR:",SIZE(ROBHDR,1),SIZE(ROBHDR,2)
+!WRITE(NULOUT,*) "SIZE PUF:",SIZE(PUF,1),SIZE(PUF,2)
+!WRITE(NULOUT,*) "SIZE PGEOPH5:",SIZE(PGEOPH5,1),SIZE(PGEOPH5,2)
+!WRITE(NULOUT,*) "SIZE KPNLV:",SIZE(KPNLV,1),SIZE(KPNLV,2)
+!WRITE(NULOUT,*) "SIZE MLNKH2B:",SIZE(MLNKH2B,1)
 CALL FLUSH(NULOUT)
 
 !      ------------------------------------------------------------------------
@@ -73,7 +74,6 @@ CALL FLUSH(NULOUT)
 ZRAE=4._JPRB/3._JPRB*RA    ! Earth's effective radius
 ILEVTOP=17
 
-ZDTHETA=0.8_JPRB ! en degres a convertir directly from ODB (BEAMWIDTH)
 ZDOPW(:,:)=0._JPRB
 PXPP(:,:,:) = RMDI
 ZAZIM(:)=0._JPRB
@@ -93,6 +93,7 @@ DO JLEN=1,KLEN
   ZANTENHT(JLEN)=SATHDR(JLEN,MDB_ANTENHT_AT_RADAR_STATION)
   ZDLON=ROBHDR(JLEN,MDBLON)-SATHDR(JLEN,MDB_LON_AT_RADAR_STATION)*RADIANS
   ZDLAT=ROBHDR(JLEN,MDBLAT)-SATHDR(JLEN,MDB_LAT_AT_RADAR_STATION)*RADIANS
+  ZDTHETA=SATHDR(JLEN,MDB_BEAMWIDTH_AT_RADAR_STATION)
 
 !* Azimuth computation
   ZDIST=SQRT(ZDLON**2+ZDLAT**2)
@@ -124,9 +125,9 @@ DO JLEN=1,KLEN ! loop over model columns of observations
          ZDISTANCE=SATBODY(IBODY,MDB_DISTANCE_AT_RADAR_BODY)
          ZELEV=SATBODY(IBODY,MDB_ELEVATION_AT_RADAR_BODY)*RADIANS
 
-         WRITE(NULOUT,*) '--------------------'
-         WRITE(NULOUT,*) '#WAG:',ROBODY(IBODY,MDBESQN)," VARNO:",ROBODY(IBODY,MDBVNM)
-         WRITE(NULOUT,*) 'ELEVATION:',ZELEV*RDEGREES
+         !WRITE(NULOUT,*) '--------------------'
+         !WRITE(NULOUT,*) '#WAG:',ROBODY(IBODY,MDBESQN)," VARNO:",ROBODY(IBODY,MDBVNM)
+         !WRITE(NULOUT,*) 'ELEVATION:',ZELEV*RDEGREES
 
 !* Angle of the horizontal radial wind with the ray path + earth curvature
          ZALPHA=ATAN(ZDISTANCE*COS(ZELEV)/&
@@ -147,7 +148,7 @@ DO JLEN=1,KLEN ! loop over model columns of observations
 
                 ELSE
 ! Level outside the beamwidth. Angle > 1. ---> CYCLE
-                  WRITE(NULOUT,*)"----  Level outside the beamwidth:",JLEV
+                  !WRITE(NULOUT,*)"----  Level outside the beamwidth:",JLEV
                   CYCLE
                 ENDIF
             ELSE
@@ -156,9 +157,9 @@ DO JLEN=1,KLEN ! loop over model columns of observations
             IF((ZTHETA(JLEV)*RDEGREES) >= .5_JPRB*ZCOEF*ZDTHETA) IMIN=JLEV
             IF((ZTHETA(JLEV)*RDEGREES) >= (-0.5_JPRB)*ZCOEF*ZDTHETA) IMAX=JLEV
          ENDDO
-         WRITE(NULOUT,*)'LAT:',ROBHDR(JLEN,MDBLAT)*RDEGREES," LON:",ROBHDR(JLEN,MDBLON)*RDEGREES
-         WRITE(NULOUT,*)'DIST:',ZDISTANCE
-         WRITE(NULOUT,*)'IMIN=',IMIN, 'IMAX=',IMAX
+         !WRITE(NULOUT,*)'LAT:',ROBHDR(JLEN,MDBLAT)*RDEGREES," LON:",ROBHDR(JLEN,MDBLON)*RDEGREES
+         !WRITE(NULOUT,*)'DIST:',ZDISTANCE
+         !WRITE(NULOUT,*)'IMIN=',IMIN, 'IMAX=',IMAX
          CALL FLUSH(NULOUT)
 
          IF (IMIN < IMAX) THEN 
@@ -184,18 +185,15 @@ DO JLEN=1,KLEN ! loop over model columns of observations
    
 !* Final radial wind
             PXPP(JLEN,JCOUNT,1)= - ZTEMP1/ZTEMP2
-            WRITE(NULOUT,*) "dVr:",PXPP(JLEN,JCOUNT,1)
+            !WRITE(NULOUT,*) "dVr:",PXPP(JLEN,JCOUNT,1)
          ELSE
-            WRITE(NULOUT,*)"!!!! OUPS !!!!!!!!!!!!!!"
+            WRITE(NULOUT,*)"!!!! Pb dans la ponderation verticale !!!!!"
             WRITE(NULOUT,*)"IMIN=",IMIN, "IMAX=",IMAX
             WRITE(NULOUT,*)"JLEN:",JLEN,"JCOUNT:",JCOUNT,"ZTEMP1=",ZTEMP1, "ZTEMP2=",ZTEMP2
          ENDIF
       ENDDO
    ENDIF
 ENDDO
-
-WRITE(NULOUT,*) "====>> DOPPLSIM_TL END"
-CALL FLUSH(NULOUT)
 
 IF (LHOOK) CALL DR_HOOK('DOPPLSIM_TL',1,ZHOOK_HANDLE)
 

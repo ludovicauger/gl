@@ -31,6 +31,7 @@ SUBROUTINE FP2SX1
 ! -------------
 !   Jun 2007 A.Alias ajout de la variable NGPTOTG pour envoi a SURFEX
 ! End Modifications
+!   Feb 2008 F.Bouyssel envoi de l'orographie "atmospherique" a SURFEX
 !-----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -38,12 +39,12 @@ USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
 USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA  ,NFPSTART ,NFPEND   ,NFPSORT
 USE YOMFPDIM , ONLY : NFPBFOUT
-USE YOMFPC   , ONLY : CFPFMT   ,NFPDOM
+USE YOMFPC   , ONLY : CFPFMT   ,NFPDOM   ,LPUTZS
 USE YOMFPD   , ONLY : NFPLUX   ,NFPGUX   ,NLAT     ,NLON, &
  & RLATS, RLONW, RDELX, RDELY
 USE YOMFPG   , ONLY : NFPRGPL, FPLAT0, FPLON0, FPRPK
 USE YOMPFPB  , ONLY : GFPBUF   ,NSTAGFPB
-USE PTRFPB2  , ONLY : NFP2SX1  ,CFP2SX1  ,MFP2SX1
+USE PTRFPB2  , ONLY : NFP2SX1  ,CFP2SX1  ,MFP2SX1 ,MFPVT0
 USE YOMFPGIND, ONLY : NFPRGPNUM
 USE YOMCT0   , ONLY : NPOSTS   ,NFRPOS   ,N3DINI  ,JPNPST   , &
  & LELAM    ,NPROC
@@ -51,6 +52,8 @@ USE YOMCT1   , ONLY : N1POS
 USE YOMMP    , ONLY : MYPROC   ,NPRCIDS
 USE YOMTAG   , ONLY : MTAGDISTGP
 USE YOMLUN   , ONLY : NULOUT
+USE YOMCST   , ONLY : RG
+USE YOMAFN   , ONLY : GFP_GFIS
 USE YOMGEM, ONLY   : RLOCEN, RMUCEN, RSTRET,NGPTOTG
 
 IMPLICIT NONE
@@ -59,6 +62,7 @@ INTEGER(KIND=JPIM) :: JBLOC  ! Index of current NFPROMA block
 INTEGER(KIND=JPIM) :: IST    ! Start adress of current block
 INTEGER(KIND=JPIM) :: IEND   ! End adress of current block
 INTEGER(KIND=JPIM) :: IFLD   ! Index of current fullpos field
+INTEGER(KIND=JPIM) :: IFLDFIS! Index of fullpos field for surface geopotential
 INTEGER(KIND=JPIM) :: JFLD   ! Index of current surfex field
 INTEGER(KIND=JPIM) :: JFP    ! Index of current point
 INTEGER(KIND=JPIM) :: JD     ! Index of current subdomain
@@ -82,6 +86,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ini_prep_surfex_aro.h"
 #include "prep_surf_aro.h"
 #include "close_buffer_surfex.h"
+#include "aro_put_zs.h"
 
 !-----------------------------------------------------------------------------
 
@@ -144,12 +149,14 @@ DO JD=1,NFPDOM
   DO JFLD=1,NFP2SX1
     IFLD=MFP2SX1(JFLD)
     CALL ATM2SX_FIELD(PFIELD=ZREAL(1:IGPTOT,IFLD),HNAME=TRIM(CFP2SX1(JFLD)))
+    IF ( MFPVT0(MFP2SX1(JFLD)) == GFP_GFIS%ICOD ) IFLDFIS=IFLD
   ENDDO
 
 !     3.r3 Invoke Surfex
 
   CALL INI_PREP_SURFEX_ARO(FPLAT0, FPLON0, FPRPK, RLATS(1), RLONW(1),&
  &  NFPLUX, NFPGUX, RDELX(1), RDELY(1), RLOCEN, RMUCEN, RSTRET )
+  IF (LPUTZS) CALL ARO_PUT_ZS('AROME ',IGPTOT,ZREAL(1:IGPTOT,IFLDFIS)/RG)
   CALL PREP_SURF_ARO
   CALL CLOSE_BUFFER_SURFEX
 

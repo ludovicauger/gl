@@ -55,7 +55,9 @@ SUBROUTINE SUJB
 !        Y.Tremolet    10-Jun-2004 Initial condition optional in control variable
 !        C. Fischer    21-May-2005 Aladin mean (U,V) components std dev (2 profiles)
 !                      come in sujb just as spa1 now is in yomsp (so arp/ifs do see it)
-!     R. El Khatib: 31-Aug-2007 Initialise uninitialised variable
+!        R. El Khatib: 31-Aug-2007 Initialise uninitialised variable
+!        R. El Ouaraini 11-Feb-2008: add REDQGLOLAM
+!        L. Berre      06-Mar-2008 Remplace LDLATLONG by LSBLATLONG
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -70,7 +72,7 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMJG    , ONLY : &
  & L3DBGERR ,LCFCE    ,&
  & LSUBBG   ,&
- & LRDQERR  ,&
+ & LRDQERR  ,LSBLATLONG  ,&
  & LJB_SPINDOWN  ,&
  & LJBTEST  ,LSPFCE   ,LJBENER  ,LFACHRO  ,&
  & LCLMSFCE ,LCORCOSU ,LCORCOSU_VCOR ,&
@@ -78,7 +80,7 @@ USE YOMJG    , ONLY : &
  & LJB_NONLINEAR_CVHUM, LJB_NONLINEAR_CVO3, &
  & LJBBALBETA ,NPSMAX   ,&
  & NGEOBAL  ,NGEOCOR  ,NJBVERB  ,&
- & REDNMC   ,TMEANUVER, LEVSREDNMC, NLEVREDNMC, &
+ & REDNMC   ,REDQGLOLAM   ,TMEANUVER, LEVSREDNMC, NLEVREDNMC, &
  & RAMENER  ,&
  & RSCENER  ,&
  & LJGNRSGP ,L_JBVCOORD, LJB_UNIVARIATE, &
@@ -123,13 +125,13 @@ IF (LHOOK) CALL DR_HOOK('SUJB',0,ZHOOK_HANDLE)
 NAEROCV=0
 IF (NAERO > 0) NAEROCV=1  ! number of aerosol control variables
 
-NGEOBAL = 1
-NGEOCOR = 1
-NJBVERB = 1
-REDNMC  =  0.7_JPRB
+NGEOBAL    = 1
+NGEOCOR    = 1
+NJBVERB    = 1
+REDNMC     =  0.7_JPRB
+REDQGLOLAM =  1.3_JPRB
 LEVSREDNMC = .FALSE.
 NLEVREDNMC = 0
-
 RAMENER = -1.0_JPRB
 RSCENER = 0.1_JPRB
 LCFCE   = .FALSE.
@@ -147,6 +149,7 @@ NPSMAX = 15
 LJGNRSGP= .FALSE.
 LFACHRO = .TRUE.
 LRDQERR = .FALSE.
+LSBLATLONG = .FALSE.
 LJBTEST = .FALSE.
 LJBENER = .FALSE.
 LJBWAVELET = .FALSE.

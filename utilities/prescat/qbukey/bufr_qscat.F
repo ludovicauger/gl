@@ -51,9 +51,9 @@ C
 C
       IMPLICIT LOGICAL(L,O,G), CHARACTER*8(C,H,Y)
 C
-      PARAMETER(JSUP =   9,JSEC0=   3,JSEC1= 40,JSEC2= 64 ,JSEC3=    4,
+      PARAMETER(JSUP =   9,JSEC0=   3,JSEC1= 40,JSEC2=4096 ,JSEC3=    4,
      1          JSEC4=   2,JELEM=40000,JSUBS=400,JCVAL=150 ,JBUFL=64000,
-     2          JBPW =  32,JTAB =1000,JCTAB=120,JCTST=1800,JCTEXT=1200,
+     2          JBPW =  32,JTAB =3000,JCTAB=120,JCTST=1800,JCTEXT=1200,
      3          JWORK=360000,JKEY=46,JBYTE=80000)
 C
       PARAMETER (KELEM=400)
@@ -77,7 +77,6 @@ C
       CHARACTER*80 YENC
       CHARACTER*256 CARG(10)
 C
-      EXTERNAL GETARG
 C                                                                       
 C     ------------------------------------------------------------------
 C*          1. INITIALIZE CONSTANTS AND VARIABLES.
@@ -96,6 +95,7 @@ C
       NVIND=2147483647
       IOBS=0
       KRQL=0
+      N=0
       NR=0
       KREQ(1)=0
       KREQ(2)=0

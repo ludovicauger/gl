@@ -41,21 +41,25 @@ SUBROUTINE SUPARAR(KULOUT)
 !     --------------
 !        Original : 28-Feb-2006
 !     17-Apr-2007 S.Ivatek-S: Cleaning of not used ZGPAR and ZGPAR2
+!     11-Jan-2008 Y.Seity: delete NDIAGFR for Surfex output replaced by nshists
 ! End Modifications
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
-
+USE YOM_YGFL  ,ONLY : YH 
+USE YOMCT0    ,ONLY : NSHISTS
 USE YOMARAR   ,ONLY : NRR      ,NRRL     ,NRRI     ,NSWB_MNH ,NGPAR    , &
  &          MINPRR   ,MACPRR   ,MINPRS   ,MACPRS   ,MINPRG   ,MACPRG   , &
  &          MALBDIR  ,MALBSCA  ,MVTS     ,MVEMIS   ,MSWDIR   ,MSWDIF   , &
- &          LOSUBG_COND        ,LOSUBG_AUCV        ,LOWARM   , &
+ &          LOSUBG_COND        ,LOSUBG_AUCV        ,LOWARM   , LOSEDIC , &
  &          LOSIGMAS ,LSQUALL  ,NREFROI1 ,NREFROI2 ,VSQUALL  ,NPTP     , &
- &          NPRINTFR ,NDIAGFR  ,LDIAGWMAX,NDIAGWMAX,NDTCHEM  ,LAROBU_ENABLE,&
- &          MRAIN    ,MSNOW    ,MGZ0     ,MGZ0H    ,MVQS
+ &          NPRINTFR ,LDIAGWMAX,NDIAGWMAX,NDTCHEM  ,LAROBU_ENABLE,&
+ &          MRAIN    ,MSNOW    ,MGZ0     ,MGZ0H    ,MVQS,&
+ &          CMF_UPDRAFT, CMF_CLOUD, LMIXUV
 
 USE YOMPHY    ,ONLY : LRAYFM   ,LRAYFM15
+USE YOMDYN    ,ONLY : TSTEP
 USE YOMDIM    ,ONLY : NUNDEFLD
 USE YOMARPHY  ,ONLY : LMPA     ,LMSE
 USE YOMIOS    ,ONLY : NPCKFGP 
@@ -81,12 +85,19 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !  certaines à mettre en namelist ?
 ! for microphysics
 IF (LHOOK) CALL DR_HOOK('SUPARAR',0,ZHOOK_HANDLE)
-NRR=6
-NRRL=2
-NRRI=3
+IF (YH%LACTIVE) THEN
+  NRR=7
+  NRRL=2
+  NRRI=4
+ELSE
+  NRR=6
+  NRRL=2
+  NRRI=3
+ENDIF
 LOSUBG_COND=.FALSE.
 LOSUBG_AUCV=.FALSE.
 LOSIGMAS=.FALSE.
+LOSEDIC=.FALSE.
 NSWB_MNH=6
 NPRINTFR=3600*36
 ! for squall line academic case
@@ -95,10 +106,16 @@ NREFROI1=1
 NREFROI2=1 
 VSQUALL=0._JPRB 
 NPTP=1
-NDIAGFR=-1
 LDIAGWMAX=.FALSE.
 NDIAGWMAX=1
 LOWARM=.TRUE.
+
+! default option for Mass Flux Scheme (Pergaud et al)
+CMF_UPDRAFT = 'EDKF'
+! DIRE ou STAT
+CMF_CLOUD ='DIRE'
+LMIXUV= .TRUE.
+
 ! default value for chemical time step factor
 NDTCHEM=1_JPIM
 ! default value for Budget
@@ -184,9 +201,9 @@ ENDIF
 
 !         4. Write in kulout
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOMARAR '')')
-WRITE(UNIT=KULOUT,FMT='('' LOSUBG_COND = '',L5, &
- & '' LOSUBG_AUCV = '',L5,''LOSIGMAS ='',L5,''LSQUALL = '',L5)')&
- & LOSUBG_COND, LOSUBG_AUCV,LOSIGMAS,LSQUALL  
+WRITE(UNIT=KULOUT,FMT='('' LOSUBG_COND = '',L5,'' LOSUBG_AUCV = '',L5, &
+ & '' LOSEDIC = '',L5,''LOSIGMAS ='',L5,''LSQUALL = '',L5)')&
+ & LOSUBG_COND, LOSUBG_AUCV, LOSEDIC, LOSIGMAS,LSQUALL  
 WRITE(UNIT=KULOUT,FMT='('' NREFROI1 = '',I3, &
  & '' NREFROI2 = '',I3,'' VSQUALL = '',f6.2)')NREFROI1, NREFROI2,VSQUALL  
 WRITE(UNIT=KULOUT,FMT='('' NGPAR = '',I3, &
@@ -197,12 +214,14 @@ WRITE(UNIT=KULOUT,FMT='('' MALBDIR = '',I3, &
  & '' MALBSCA = '',I3,'' MVTS = '',I3,'' MVEMIS = '',I3,&
  & ''NSWB_MNH = '',I3)')&
  & MALBDIR,MALBSCA,MVTS,MVEMIS,NSWB_MNH  
-WRITE(UNIT=KULOUT,FMT='('' NPRINTFR = '',I3, ''NPTP = '',I3,&
- & '' NDIAGFR = '',I3)')&
- & NPRINTFR,NPTP,NDIAGFR
+WRITE(UNIT=KULOUT,FMT='('' NPRINTFR = '',I3, ''NPTP = '',I3)')&
+ & NPRINTFR,NPTP
 WRITE(UNIT=KULOUT,FMT='('' LDIAGWMAX = '',L5, &
  & '' NDIAGWMAX = '',I3,'' NDTCHEM = '',I3)')&
  & LDIAGWMAX, NDIAGWMAX,NDTCHEM  
+WRITE(UNIT=KULOUT,FMT='('' NRR = '',I3, &
+ & '' NRRL = '',I3,'' NRRI = '',I3)')&
+ & NRR, NRRL, NRRI  
 
 ! -----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUPARAR',1,ZHOOK_HANDLE)

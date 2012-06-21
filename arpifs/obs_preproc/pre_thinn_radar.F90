@@ -79,7 +79,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('PRE_THINN_RADAR',0,ZHOOK_HANDLE)
-WRITE(NULOUT,*) "====>> PRE_THINN_RADAR"
 
 !        0.       INITIALIZE
 !                 ----------
@@ -207,8 +206,8 @@ ENDIF
 !        4.       PREPARE FOR SORT OF RADAR OBSERVATIONS
 !                 ---------------------------------------
 
-WRITE(NULOUT,'(''     PRE_THINN_RADAR; ZKEY'')')
-WRITE(NULOUT,*) "    #ACTIVE       #OBS        BOX_INDEX         CRIT       TOT_INNOV    SIGMAO     #ELEV"
+!WRITE(NULOUT,'(''     PRE_THINN_RADAR; ZKEY'')')
+!WRITE(NULOUT,*) "    #ACTIVE       #OBS        BOX_INDEX         CRIT       TOT_INNOV    SIGMAO     #ELEV"
 
 DO JACTIVE = 1,ICOUNT
   IOBS = ZKEY(JACTIVE,ijo)
@@ -231,10 +230,10 @@ DO JACTIVE = 1,ICOUNT
   ZKEY(JACTIVE,itm) = 5*ZOBSE/IELEV
   ZKEY(JACTIVE,isq) = NINT(ZTOTBGDEP)
 
-  WRITE(NULOUT,'('' '',I4,1X,5(F15.2,1X),I4)') JACTIVE,&
-   & ZKEY(JACTIVE,ijo),ZKEY(JACTIVE,ibx),&
-   & ZKEY(JACTIVE,itm),ZKEY(JACTIVE,isq),ZOBSE,IELEV
-  CALL FLUSH(NULOUT)
+!  WRITE(NULOUT,'('' '',I4,1X,5(F15.2,1X),I4)') JACTIVE,&
+!   & ZKEY(JACTIVE,ijo),ZKEY(JACTIVE,ibx),&
+!   & ZKEY(JACTIVE,itm),ZKEY(JACTIVE,isq),ZOBSE,IELEV
+!  CALL FLUSH(NULOUT)
 
 !*         STORE SORT KEY INTO ODB
 

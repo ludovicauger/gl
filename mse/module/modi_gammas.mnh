@@ -1,0 +1,14 @@
+!     ######spl
+        MODULE MODI_GAMMAS
+!########################
+!
+INTERFACE
+!
+FUNCTION GAMMAS(PX)  RESULT(PGAMMA)
+REAL, INTENT(IN)                                  :: PX
+REAL                                              :: PGAMMA
+END FUNCTION GAMMAS
+!
+END INTERFACE
+!
+END MODULE MODI_GAMMAS

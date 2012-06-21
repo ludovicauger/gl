@@ -36,7 +36,7 @@
 
   INTEGER, PARAMETER :: JPNY=27
   INTEGER, PARAMETER :: JPCHAN=27
-  INTEGER, PARAMETER :: JPSCAN=30
+  INTEGER, PARAMETER :: JPSCAN=90
   
   INTEGER, PARAMETER :: JBAND=18
   INTEGER, PARAMETER :: BOFF = JBAND/2 + 1
@@ -111,7 +111,7 @@
   NAMELIST /INPUTS/ ISAT, RTOVS, reuse_clear, NY, IYREG, ICLR, INST, ICLD, LNDCH, &
                     QC, ISURF, QC_stat, ICH8, KSCAN, &
                     VDHL8_sea, VDLL8_sea, VDHL8_land, VDLL8_land, VDHL8_ice, VDLL8_ice, FAC,&
-                    IRADDP
+                    IRADDP, LAMSUB_FULL
 
 !------------------------------------------------------------------------------
 !       1.   SETUP.
@@ -119,6 +119,8 @@
 print * ,' '
 print * ,' start program cycle_scan_1c '
 print * ,' '
+
+  LAMSUB_FULL=.FALSE.
 
   READ(5,INPUTS,END=100)
 

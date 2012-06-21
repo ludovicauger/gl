@@ -43,6 +43,10 @@ subroutine odbread(kmaxread)
 
 !     Made in collaboration between CNRM and ECMWF 2002.
 
+  ! Modifications (starting with cycle 33t0)
+  ! 20080212 P. Poli            Add support for ASCAT
+  ! 20080416 D. Puech           Add support for radar wind
+
 !     Global variables
 use msgpass
 use globvar
@@ -92,6 +96,8 @@ elseif (trim(ctovsornot)=='reo3' .or. trim(ctovsornot)=='REO3') then
   clodbview='obstat_reo3'
 elseif (trim(ctovsornot)=='gpsro' .or. trim(ctovsornot)=='GPSRO') then
   clodbview='obstat_gpsro'
+elseif (trim(ctovsornot)=='radwd' .or. trim(ctovsornot)=='RADWD') then
+  clodbview='obstat_radwd'
 elseif (lera40) then
   clodbview='obstat_era40'
 else
@@ -327,6 +333,7 @@ pool_loop: do jpool=1,ntotchunk
   
     if (iobscodetype==212.or.iobscodetype==210..or.iobscodetype==52.or. &
      &  iobscodetype==122.or.iobscodetype==300.or.iobscodetype==301.or. &
+     &  iobscodetype==139.or. &
      &  iobscodetype==215.or.iobscodetype==200.or. &
      &  iobscodetype==88 .or. iobscodetype==89 .or. iobscodetype==90  ) then
       if (isatid<0) then
@@ -353,7 +360,7 @@ pool_loop: do jpool=1,ntotchunk
           iinst=iinst+100000   ! Graeme: EARS data is detected by scanline>8000
         endif
       endif
-    elseif ( any(iobscodetype==(/122,300,301,215,200/)) ) then
+    elseif ( any(iobscodetype==(/122,139,300,301,215,200/)) ) then
       iinst=isatid    ! for scat, ssm/i and satem.
     elseif (iobscodetype==88 .or. iobscodetype==89 .or. iobscodetype==90) then 
       if(isens.ge.100) then
@@ -369,7 +376,10 @@ pool_loop: do jpool=1,ntotchunk
     elseif (iobscodetype==187) then
       iinst= 99 * 1000 + isens  ! for DWL
     elseif (iobscodetype==250) then
-      iinst= isatid * 10000 + isens*10 + ioccult ! for gpsro
+!      iinst= isatid * 10000 + isens*10 + ioccult ! for gpsro
+      iinst= isatid
+    elseif (iobscodetype==2) then
+      iinst=isens
     else
       iinst=99999  ! Default value means 'no instrument'.
     endif

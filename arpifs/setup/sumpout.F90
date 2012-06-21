@@ -35,7 +35,7 @@ subroutine sumpout(kulout)
 !     --------------
 !        original : 95-10-01
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!        R. El Khatib : 26-Feb-2008 Portability fix
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -72,7 +72,7 @@ endif
 
 if (lloutp) then
   write(clout,'(i3.3,a1,i2.2)') MYSETA,'_',MYSETB
-  open (unit=kulout, file='NODE.'//clout,action='write')
+  open (unit=kulout, file='NODE.'//clout)
   loutput=.true.
   call date_and_time(cldateod,cltimeod,clzoneod,ivalues)
   write(kulout,'(/a,i4,a)')&

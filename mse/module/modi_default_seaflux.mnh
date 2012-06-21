@@ -3,7 +3,7 @@
 !     #############################
 INTERFACE
       SUBROUTINE DEFAULT_SEAFLUX(PTSTEP,POUT_TSTEP,HSEA_ALB,HSEA_FLUX, &
-                                 OPWG, OPRECIP, OPWEBB, KGRVWAVES)
+                                 OPWG, OPRECIP, OPWEBB, KGRVWAVES      )
 !
 !
 REAL,              INTENT(OUT) :: PTSTEP     ! time step for run

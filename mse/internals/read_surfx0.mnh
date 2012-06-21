@@ -77,6 +77,10 @@ ENDIF
 IF (HPROGRAM=='AROME ') THEN
   CALL READ_SURFX0_ARO(YREC,PFIELD,KRESP,YCOMMENT)
 ENDIF
+!
+IF (HPROGRAM=='FA    ') THEN
+  CALL READ_SURFX0_FA(YREC,PFIELD,KRESP,YCOMMENT)
+ENDIF
 !-------------------------------------------------------------------------------
 IF (PRESENT(HCOMMENT)) HCOMMENT = YCOMMENT
 !-------------------------------------------------------------------------------

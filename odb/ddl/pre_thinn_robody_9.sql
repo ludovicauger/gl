@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'pre_thinn_robody_9.sql'
 //
-//   Last updated:  07-Dec-2006
+//   Last updated:  18-Dec-2007
 //
 
 READONLY;
@@ -15,6 +15,7 @@ CREATE VIEW pre_thinn_robody_9 AS
          event1@body  UPDATED,         // possibly updated (in ECMA)
          varno,                        // r/o
          surfemiss,                    // r/o
+         press_rl,                     // r/o
   FROM   timeslot_index, index, hdr, body
   WHERE	 (status.passive@hdr + status.rejected@hdr + status.blacklisted@hdr == 0)
     AND  (obstype = 10)

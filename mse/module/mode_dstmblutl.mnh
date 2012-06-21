@@ -152,7 +152,13 @@ contains
     ! Purpose: Compute factor by which soil moisture increases threshold friction velocity 
     ! This parameterization is based on FMB99
     !++alfgr use pmgrid ! [mdl] Spatial resolution parameters
+
+    use MODD_DST_SURF, ONLY :  CVERMOD
+
     implicit none
+    ! Parameters
+    real,parameter::awet=3. ! facteur qui tient compte du comportement de modèle
+                            ! dans le calcul de l'humidité du sol(a posteriori)
     ! Input
     integer, intent(in) :: PLON        !I [nbr] loop size
     integer, intent(in) :: PLOND       !I [nbr] dimension size
@@ -164,17 +170,25 @@ contains
     ! Local
     integer lon_idx ! [idx] Counting index
     real gwc_thr(plond) ! [kg kg-1] Threshold gravimetric water content
+    real wet_thr1(plond) ! [kg kg-1] Threshold gravimetric water content 
+    real wet_thr2(plond) ! [kg kg-1] Threshold gravimetric water content 
     ! Main Code
     ! Initialize output
     frc_thr_ncr_wtr(:)=1.0d0 ! [frc] Factor by which moisture increases threshold friction velocity
     do lon_idx=1,plon
-       if (flg_mbl(lon_idx)) then
+      if (flg_mbl(lon_idx)) then
           ! Adjust threshold velocity for inhibition by moisture
           ! frc_thr_ncr_wtr(lon_idx)=exp(22.7d0*vwc_sfc(lon_idx)) ! [frc] SRL96
           ! Compute threshold soil moisture based on clay content
-          ! gwc_thr=mss_frc_cly*(0.17d0+0.14d0*mss_frc_cly) ! [m3 m-3] FMB99 p. 155 (14)
-          ! fxm: 19991105 remove factor of mss_frc_cly from gwc_thr to improve large scale behavior
-          gwc_thr(lon_idx)=0.17d0+0.14d0*mss_frc_cly(lon_idx) ! [m3 m-3] 
+            if (CVERMOD=='CMDVER') then
+              wet_thr1(lon_idx)=awet*mss_frc_cly(lon_idx)*(0.17d0+0.14d0*mss_frc_cly(lon_idx)) ! proposed.
+	      wet_thr2(lon_idx)=max(0.02,wet_thr1(lon_idx))                  ! proposed
+	      gwc_thr(lon_idx)=min(0.14,wet_thr2(lon_idx))                   ! proposed  
+            else 
+             ! gwc_thr=mss_frc_cly*(0.17d0+0.14d0*mss_frc_cly) ! [m3 m-3] FMB99 p. 155 (14)
+             ! fxm: 19991105 remove factor of mss_frc_cly from gwc_thr to improve large scale behavior
+             gwc_thr(lon_idx)=0.17d0+0.14d0*mss_frc_cly(lon_idx) ! [m3 m-3] 
+            endif
           if (gwc_sfc(lon_idx) > gwc_thr(lon_idx)) &
                frc_thr_ncr_wtr(lon_idx)=sqrt(1.0d0+1.21d0*(100.0d0*(gwc_sfc(lon_idx)-gwc_thr(lon_idx)))**0.68d0) ! [frc] FMB99 p. 155 (15)
        endif ! endif flg_mbl

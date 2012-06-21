@@ -62,11 +62,17 @@ CHARACTER(LEN=1),       INTENT(IN)  :: HDIR     ! type of field :
 !
 LOGICAL           :: GFOUND
 CHARACTER(LEN=50):: YCOMMENT
+CHARACTER(LEN=6) :: YMASK
+LOGICAL          :: GKNOWN
 !-------------------------------------------------------------------------------
 !
 KRESP=0
 !
-CALL POSNAM(NUNIT,CMASK//' '//HREC,GFOUND,NLUOUT)
+YMASK=CMASK
+CALL IO_BUFF_n(HREC,'R',GKNOWN)
+IF (GKNOWN) YMASK='FULL  '
+!
+CALL POSNAM(NUNIT,YMASK//' '//HREC,GFOUND,NLUOUT)
 
 READ(NUNIT,FMT=*)
 READ(NUNIT,FMT='(A50)') YCOMMENT

@@ -62,6 +62,7 @@
 !!      (V.Masson)   01/03/03 Puts PDELTA in another routine
 !!      (P.LeMoigne) 28/07/05 dependance on qs for cp
 !!      (P.LeMoigne) 09/02/06 z0h and snow  
+!!      (P.LeMoigne) 09/01/08 limitation of Ri
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -69,10 +70,13 @@
 !
 USE MODD_CSTS,     ONLY : XPI, XCPD, XCPV
 USE MODD_ISBA_PAR, ONLY : XWGMIN
+USE MODD_SURF_ATM, ONLY : LDRAG_COEF_ARP, XRIMAX
 !
 USE MODI_SURFACE_RI
 USE MODI_SURFACE_AERO_COND
 USE MODI_SURFACE_CD
+USE MODI_SURFACE_CDCH_1DARP
+USE MODI_WIND_THRESHOLD
 !
 USE MODE_THERMOS
 !
@@ -161,9 +165,10 @@ REAL, DIMENSION(SIZE(PTG)) :: ZQSAT,          &
 !                                              ZQSAT = specific humidity at saturation
                                ZAC,            &
 !                                              ZAC = aerodynamical conductance
-                               ZWFC
+                               ZWFC,           &
 !                                              ZWFC = field capacity in presence of ice
-
+                               ZVMOD
+!                                              ZVMOD = wind modulus with minimum threshold
 !-------------------------------------------------------------------------------
 !
 !*       0.     Initialization:
@@ -179,6 +184,8 @@ PHU(:)   =0.
 ZQSAT(:)    =0.
 ZWFC(:)     =0.
 PRI(:)      =0.
+!
+ZVMOD = WIND_THRESHOLD(PVMOD,PUREF)
 !
 !-------------------------------------------------------------------------------
 !
@@ -279,38 +286,46 @@ ENDIF
 !               ----------------------------------------------
 !
 CALL SURFACE_RI(PTG, PQS, PEXNS, PEXNA, PTA, PQA,                    &
-                PZREF, PUREF, PDIRCOSZW, PVMOD, PRI                  )
+                PZREF, PUREF, PDIRCOSZW, ZVMOD, PRI                  )
 !
 !-------------------------------------------------------------------------------
 !
-!*       7.     SURFACE AERODYNAMIC RESISTANCE FOR HEAT TRANSFERS
+!*       6.5    LIMITATION OF RICHARDSON NUMBER
+!               -------------------------------
+!
+PRI(:) = MIN(PRI(:),XRIMAX)
+!
+!-------------------------------------------------------------------------------
+!*       7.0     DRAG COEFFICIENT FOR HEAT AND MOMENTUM TRANSFERS
 !               -------------------------------------------------
 !
-CALL SURFACE_AERO_COND(PRI, PZREF, PUREF, PVMOD, PZ0, PZ0H, ZAC)
-!
-PRA(:) = 1./ZAC(:)
+IF (LDRAG_COEF_ARP) THEN
+
+   CALL SURFACE_CDCH_1DARP(PZREF, PZ0EFF, PZ0H, ZVMOD, PTA, PTG, &
+                           PQA, PQS, PCD, PCDN, PCH              )
+   PRA(:) = 1. / ( PCH(:) * ZVMOD(:) )
+
+ELSE
 
 !
-!-------------------------------------------------------------------------------
+!*       7.1    SURFACE AERODYNAMIC RESISTANCE FOR HEAT TRANSFERS
+!               -------------------------------------------------
 !
-!*       8.     DRAG COEFFICIENT FOR HEAT TRANSFERS
-!               -----------------------------------
-!
-!
-PCH(:) = 1. / ( PRA(:)*PVMOD(:) )
+   CALL SURFACE_AERO_COND(PRI, PZREF, PUREF, ZVMOD, PZ0, PZ0H, ZAC, PRA, PCH)
 !
 !-------------------------------------------------------------------------------
 !
-!*       9.     DRAG COEFFICIENT FOR MOMENTUM TRANSFERS
+!*       7.2    DRAG COEFFICIENT FOR MOMENTUM TRANSFERS
 !               ---------------------------------------
 !
 !
-CALL SURFACE_CD(PRI, PZREF, PUREF, PZ0EFF, PZ0H, PCD, PCDN)
+   CALL SURFACE_CD(PRI, PZREF, PUREF, PZ0EFF, PZ0H, PCD, PCDN)
 !
+ENDIF
 !-------------------------------------------------------------------------------
 !
 !
-!*       10.     HALSTEAD COEFFICIENT (WITH THE NEW VALUES OF PRA)
+!*       9.     HALSTEAD COEFFICIENT (WITH THE NEW VALUES OF PRA)
 !               ----------------------------------------------------------
 !
 !

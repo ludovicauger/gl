@@ -13,7 +13,7 @@
   INTEGER, PARAMETER :: max_sat  = 20             ! Maximum number of sats           
   INTEGER, PARAMETER :: max_pred = 8              ! Maximum number of predictors.
   INTEGER, PARAMETER :: lat_band = 18             ! Maximum number of lat bands
-  INTEGER, PARAMETER :: scanp    = 30             ! Maximum number of scans
+  INTEGER, PARAMETER :: scanp    = 90             ! Maximum number of scans
 
 ! Parameters to be written to the top of the bias file 
 ! to describe how many satellites and subtypes are included.
@@ -39,8 +39,10 @@
   INTEGER  sat(max_sat,no_sub), yy(max_sat,no_sub), mm(max_sat,no_sub), dd(max_sat,no_sub)
   INTEGER ::  vers = 1             ! Namelist
   INTEGER :: SATS(20),SATSID(20)
-  NAMELIST /INPUTS/  SATS,SATSID
+  NAMELIST /INPUTS/  SATS,SATSID,LAMSUB_FULL
   print * ,' start bias_conv '
+
+  LAMSUB_FULL=.FALSE.
 
   bccoef(no_chan,max_pred+1,max_sat,no_sub) = 0.0
   sccoefb(no_chan,scanp,lat_band,max_sat,no_sub) = 0.0
@@ -229,8 +231,13 @@
       if(  isub == 3 .and. zsat < 241 ) then 
          nchan=47
          nch(isat,isub)=47
-         kscan(isat,isub)=30
-         kscan2=kscan(isat,isub)/2
+         if (.not.LAMSUB_FULL) then
+           kscan(isat,isub)=30
+           kscan2=kscan(isat,isub)/2
+         else
+           kscan(isat,isub)=90
+           kscan2=kscan(isat,isub)
+         endif
        endif
       if(  isub == 3 .and. zsat > 700 ) then
          nchan=47
@@ -276,25 +283,48 @@
     WRITE(iutmp,10) 'SCAN COEFFICIENTS', lat_band,kscan(isat,isub+jsub_off)
     10 FORMAT(1X,A17,I4,I3)
     
-    DO i=1, nchan              
-      DO band=1, lat_band
-!  print * ,' scan c loop ',i,band,ksat,isub,isat,jsub_off,kscan2
-!      if(band == 1 .and. isat == 15  )print * ,'d ',i,ic,sccoefb(i,1:3,band,ksat,isub),isat
-!      WRITE(6,*) i ,kscan2,band,isat,isub+jsub_off
-!       WRITE(6,202) i, sccoefb(i,1:kscan2,band,isat,isub+jsub_off)
-        WRITE(iutmp,204) i, sccoefb(i,1:kscan2,band,isat,isub+jsub_off)
-       if( isat == 15 .and. isub == 3 )WRITE(iutmp,202) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)
-       if( isat == 16 .and. isub == 3 )WRITE(iutmp,204) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)
-       if( isat == 17 .and. isub == 3 )WRITE(iutmp,204) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)
-       if( isat == 18 .and. isub == 3 )WRITE(iutmp,204) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)
-       if( isat == 19 .and. isub == 3 )WRITE(iutmp,204) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)
-       if( isat == 20 .and. isub == 3 )WRITE(iutmp,204) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)
-       if( zsat > 700 .and. isub == 3 )WRITE(iutmp,202) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)
-!  print * ,' scan c loop ',i,band,ksat,isub,isat,jsub_off,kscan2
+    IF (.NOT.LAMSUB_FULL) THEN
+      DO i=1, nchan              
+        DO band=1, lat_band
+!  p  rint * ,' scan c loop ',i,band,ksat,isub,isat,jsub_off,kscan2
+!        if(band == 1 .and. isat == 15  )print * ,'d ',i,ic,sccoefb(i,1:3,band,ksat,isub),isat
+!        WRITE(6,*) i ,kscan2,band,isat,isub+jsub_off
+!         WRITE(6,202) i, sccoefb(i,1:kscan2,band,isat,isub+jsub_off)
+          WRITE(iutmp,204) i, sccoefb(i,1:kscan2,band,isat,isub+jsub_off)
+         if( isat == 15 .and. isub == 3 )WRITE(iutmp,202) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)
+         if( isat == 16 .and. isub == 3 )WRITE(iutmp,204) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)
+         if( isat == 17 .and. isub == 3 )WRITE(iutmp,204) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)
+         if( isat == 18 .and. isub == 3 )WRITE(iutmp,204) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)
+         if( isat == 19 .and. isub == 3 )WRITE(iutmp,204) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)
+         if( isat == 20 .and. isub == 3 )WRITE(iutmp,204) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)
+         if( zsat > 700 .and. isub == 3 )WRITE(iutmp,202) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)
+!  p  rint * ,' scan c loop ',i,band,ksat,isub,isat,jsub_off,kscan2
+        ENDDO
       ENDDO
-    ENDDO
+    ELSE
+      DO i=1, nchan
+        DO band=1, lat_band
+!  p  rint * ,' scan c loop ',i,band,ksat,isub,isat,jsub_off,kscan2
+!        if(band == 1 .and. isat == 15  )print * ,'d ',i,ic,sccoefb(i,1:3,band,ksat,isub),isat
+!        WRITE(6,*) i ,kscan2,band,isat,isub+jsub_off
+!         WRITE(6,202) i, sccoefb(i,1:kscan2,band,isat,isub+jsub_off)
+          WRITE(iutmp,208) i, sccoefb(i,1:kscan2,band,isat,isub+jsub_off)
+         if( isat == 15 .and. isub == 3 )WRITE(iutmp,202) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)
+         if( isat == 16 .and. isub == 3 )WRITE(iutmp,205) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)
+         if( isat == 17 .and. isub == 3 )WRITE(iutmp,205) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)
+         if( isat == 18 .and. isub == 3 )WRITE(iutmp,205) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)
+         if( isat == 19 .and. isub == 3 )WRITE(iutmp,205) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)
+         if( isat == 20 .and. isub == 3 )WRITE(iutmp,205) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)
+         if( zsat > 700 .and. isub == 3 )WRITE(iutmp,202) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)
+!  p  rint * ,' scan c loop ',i,band,ksat,isub,isat,jsub_off,kscan2
+        ENDDO
+      ENDDO
+    ENDIF
     202 FORMAT(I3,18F6.2)
     204 FORMAT(I3,29F6.2)
+    205 FORMAT(I3,46F6.2)
+    208 FORMAT(I3,90F6.2)
+
 
    else
 

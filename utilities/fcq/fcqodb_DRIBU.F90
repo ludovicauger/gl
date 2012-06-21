@@ -12,13 +12,17 @@ USE YOMDB
 USE FCQODB_MODULE
 USE YOMVNMB, ONLY : NVNUMB
 implicit none
+INTERFACE
+#include "getdb.h"
+#include "putdb.h"
+END INTERFACE
 
 CHARACTER(LEN=4)  ,INTENT(IN)    :: CD_NOMBASE 
 INTEGER(KIND=JPIM) :: icq(30), ilela(30)
 INTEGER(KIND=JPIM) :: info(2), I_NBOBS, jobs, jw, ip, idecod, ictyp(3), jdata
 INTEGER(KIND=JPIM) :: idatobs, iheurobs, iamend, ipass
 INTEGER(KIND=JPIM) :: ivnm, iflg, idsta, icln, icql, icu
-REAL(KIND=JPRB) :: zinfo, zlat, zlon
+REAL(KIND=JPRB) :: zinfo(0), zlat, zlon
 CHARACTER(LEN=54) :: CL_CENTETE
 CHARACTER(LEN=8)  :: clindic
 CHARACTER(LEN=20) :: cdata(3)
@@ -38,6 +42,7 @@ cdata(3)='TESAC               ' ; ictyp(3)=64
 
 boucle_data : do jdata=1,3
   info(:)=0
+  I_NBOBS=0
   call getdb('FCQ',0,I_NBOBS,info,0,zinfo,0,-1,-1,-1,4,ictyp(jdata),-1)   ! version 0  choix obstype, codetype
   if(I_NBOBS == 0) goto 100
   

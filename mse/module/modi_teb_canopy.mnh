@@ -1,0 +1,55 @@
+!     ######spl
+MODULE MODI_TEB_CANOPY
+
+INTERFACE
+
+SUBROUTINE TEB_CANOPY(KI,KLVL,PZ,PZF,PDZ,PDZF,PBLD,PBLD_HEIGHT,PWALL_O_HOR,PPA,PRHOA,PU,         &
+                      PUW_ROAD, PDUWDU_ROAD, PUW_ROOF, PDUWDU_ROOF,                              &
+                      PH_ROAD,PH_WALL,PH_ROOF,PE_ROAD,PE_ROOF,PAC_ROAD,                          &
+                      PFORC_U,PDFORC_UDU,PFORC_E,PDFORC_EDE,PFORC_T,PDFORC_TDT,PFORC_Q,PDFORC_QDQ)
+!
+INTEGER,                  INTENT(IN)    :: KI        ! number of points
+INTEGER,                  INTENT(IN)    :: KLVL      ! number of levels in canopy
+REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PZ        ! heights of canopy levels              (m)
+REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PZF       ! heights of bottom of canopy levels    (m)
+REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PDZ       ! depth   of canopy levels              (m)
+REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PDZF      ! depth between canopy levels           (m)
+REAL, DIMENSION(KI),      INTENT(IN)    :: PBLD        ! building density                    (-)
+REAL, DIMENSION(KI),      INTENT(IN)    :: PBLD_HEIGHT ! building height                     (m)
+REAL, DIMENSION(KI),      INTENT(IN)    :: PWALL_O_HOR ! wall surf. / hor. surf.             (-)
+
+REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PU        ! wind for each canopy layer            (m/s)
+!
+!
+REAL, DIMENSION(KI),      INTENT(IN)    :: PPA       ! air pressure                          (Pa)
+REAL, DIMENSION(KI),      INTENT(IN)    :: PRHOA     ! air density                           (kg/m3)
+!
+REAL, DIMENSION(KI),      INTENT(IN)    :: PUW_ROAD  ! friction flux for road surfaces       (m2/s2)
+REAL, DIMENSION(KI),      INTENT(IN)    :: PDUWDU_ROAD  ! derivative of road friction flux   (m/s)
+REAL, DIMENSION(KI),      INTENT(IN)    :: PUW_ROOF  ! friction flux for roof surfaces       (m2/s2)
+REAL, DIMENSION(KI),      INTENT(IN)    :: PDUWDU_ROOF  ! derivative of roof friction flux   (m/s)
+REAL, DIMENSION(KI),      INTENT(IN)    :: PH_ROAD   ! flux of heat for road surfaces        (W/m2)
+REAL, DIMENSION(KI),      INTENT(IN)    :: PH_WALL   ! flux of heat for wall surfaces        (W/m2)
+REAL, DIMENSION(KI),      INTENT(IN)    :: PH_ROOF   ! flux of heat for roof surfaces        (W/m2)
+REAL, DIMENSION(KI),      INTENT(IN)    :: PE_ROAD   ! flux of vapor for road surfaces       (kg/m2/s)
+REAL, DIMENSION(KI),      INTENT(IN)    :: PE_ROOF   ! flux of vapor for roof surfaces       (kg/m2/s)
+REAL, DIMENSION(KI),      INTENT(IN)    :: PAC_ROAD  ! road aerodynamical conductance        ()
+!
+REAL, DIMENSION(KI,KLVL), INTENT(OUT)   :: PFORC_U   ! tendency of wind due to canopy drag   (m/s2)
+REAL, DIMENSION(KI,KLVL), INTENT(OUT)   :: PDFORC_UDU! formal derivative of the tendency of
+!                                                    ! wind due to canopy drag               (1/s)
+REAL, DIMENSION(KI,KLVL), INTENT(OUT)   :: PFORC_E   ! tendency of TKE  due to canopy drag   (m2/s3)
+REAL, DIMENSION(KI,KLVL), INTENT(OUT)   :: PDFORC_EDE! formal derivative of the tendency of
+!                                                    ! TKE  due to canopy drag               (1/s)
+REAL, DIMENSION(KI,KLVL), INTENT(OUT)   :: PFORC_T   ! tendency of Temp due to canopy drag   (T/s)
+REAL, DIMENSION(KI,KLVL), INTENT(OUT)   :: PDFORC_TDT! formal derivative of the tendency of
+!                                                    ! Temp due to canopy drag               (1/s)
+REAL, DIMENSION(KI,KLVL), INTENT(OUT)   :: PFORC_Q   ! tendency of Temp due to canopy drag   (kg/m3/s)
+REAL, DIMENSION(KI,KLVL), INTENT(OUT)   :: PDFORC_QDQ! formal derivative of the tendency of
+!                                                    ! Temp due to canopy drag               (1/s)
+!
+END SUBROUTINE TEB_CANOPY
+!
+END INTERFACE
+!
+END MODULE MODI_TEB_CANOPY

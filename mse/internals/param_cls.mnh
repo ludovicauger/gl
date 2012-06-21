@@ -90,9 +90,6 @@ REAL, DIMENSION(SIZE(PTA)) :: ZTSTAR     ! Scale of Temperature
 REAL, DIMENSION(SIZE(PTA)) :: ZQSTAR     ! Scale of humidity
 REAL, DIMENSION(SIZE(PTA)) :: ZTH2M      ! Potential temperature at 2m
 REAL, DIMENSION(SIZE(PTA)) :: ZP2M       ! Pressure at 2m
-REAL, DIMENSION(SIZE(PTA)) :: ZT2M       ! Temperature at 2m obtained linearly between Ts and Ta
-REAL, DIMENSION(SIZE(PTA)) :: ZZT2M      ! Temperature at 2m obtained by Businger
-REAL                       :: ZPDS       ! Weight for 2m temperature
 REAL, DIMENSION(SIZE(PTA)) :: ZQSAT2M    ! saturation specific humidity at 2m
 REAL                       :: Z10M       ! 10m
 REAL                       :: Z2M        ! 2m
@@ -100,6 +97,7 @@ REAL, DIMENSION(SIZE(PTA)) :: ZWT        ! potential temperature flux (Km/s)
 REAL, DIMENSION(SIZE(PTA)) :: ZWQ        ! water vapor flux           (kg/kg*m/s)
 REAL, DIMENSION(SIZE(PTA)) :: ZEXN       ! Exner function
 REAL                       :: ZLMOMIN    ! Minimum value of ZLMO for unstable cases
+INTEGER                    :: II
 !-------------------------------------------------------------------------------
 !
 Z10M = 10.
@@ -208,6 +206,7 @@ ZTSTAR(:) = - ZWT(:) / MAX(ZUSTAR,0.01)
 ZTH2M(:) = ZTH(:) + 0.74 * ZTSTAR(:)/XKARMAN *(  LOG ( Z2M/PH)             &
                                                - PAULSON_PSIH(Z2M_O_LMO)   &
                                                + PAULSON_PSIH(ZH_O_LMO)    )
+
 !
 !* Pressure at 2m
 !
@@ -215,18 +214,12 @@ ZP2M(:) = PPA(:) - XG * PRHOA(:) * (Z2M-PH(:))
 !
 !* Temperature at 2m
 !
-ZPDS=0.5
-!
 WHERE (ZWT(:) > 0. .OR. PTS(:) == XUNDEF)
   ! Businger formulation in unstable case
   PT2M(:) = ZTH2M(:) * (ZP2M(:)/XP00)**(XRD/XCPD)
 ELSEWHERE 
-  ! Businger formulation in stable case limited by the 2m temperature obtained
-  ! by linear interpolation between Ts and Ta
-  ZT2M(:) = PTS(:) + (PTA(:)-PTS(:))*Z2M/PH(:)
-  ZZT2M(:)= ZTH2M(:) * (ZP2M(:)/XP00)**(XRD/XCPD)
-  !PT2M(:) = ZPDS*ZT2M(:)+(1.-ZPDS)*ZZT2M(:)
-  PT2M(:) = MAX(ZT2M(:),ZZT2M(:))
+  ! Linear interpolation between Ts and Ta in stable case
+  PT2M(:) = PTS(:) + (PTA(:)-PTS(:))*Z2M/PH(:)
 END WHERE
 !
 !-------------------------------------------------------------------------------
@@ -243,7 +236,11 @@ PQ2M(:) = PQA(:) + 0.74 * ZQSTAR(:)/XKARMAN *(  LOG ( Z2M/PH)             &
 !
 !* must be below saturation
 !
+ZTH2M(:) = ZTH(:) + 0.74 * ZTSTAR(:)/XKARMAN *(  LOG ( Z2M/PH)             &
+                                               - PAULSON_PSIH(Z2M_O_LMO)   &
+                                               + PAULSON_PSIH(ZH_O_LMO)    )
 ZQSAT2M(:) = QSAT(PT2M(:),ZP2M(:))
+
 PQ2M(:) = MIN (ZQSAT2M(:),PQ2M(:))
 !
 PHU2M(:) = PQ2M(:) / ZQSAT2M(:)

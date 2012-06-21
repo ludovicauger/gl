@@ -104,7 +104,7 @@ REAL(KIND=JPRB)    :: zhook_handle
 !------------------------------------------------------------------------
 
 IF (lhook) CALL dr_hook('RADTRB',0,zhook_handle)
-pbias(1:kdlen,1:kmxcount) = RMDI
+pbias(1:kdlen,1:kmxcount) = 0.0_JPRB
 
 ! Check if there is anything to do
 ! --------------------------------

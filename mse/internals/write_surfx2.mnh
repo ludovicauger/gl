@@ -2,7 +2,7 @@
       SUBROUTINE WRITE_SURFX2(HPROGRAM,HREC,PFIELD,KRESP,HCOMMENT,HDIR)
 !     #############################################################
 !
-!!****  *READX2* - routine to fill a real 2D array for the externalised surface 
+!!****  *WRITEX2* - routine to fill a real 2D array for the externalised surface 
 !!
 !!    PURPOSE
 !!    -------
@@ -45,7 +45,7 @@ IMPLICIT NONE
 !*      0.1   Declarations of arguments
 !
 CHARACTER(LEN=6),     INTENT(IN)  :: HPROGRAM ! calling program
-CHARACTER(LEN=*),     INTENT(IN)  :: HREC     ! name of the article to be read
+CHARACTER(LEN=*),     INTENT(IN)  :: HREC     ! name of the article to be written
 REAL, DIMENSION(:,:), INTENT(IN)  :: PFIELD   ! array containing the data field
 INTEGER,              INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
 CHARACTER(LEN=100),   INTENT(IN)  :: HCOMMENT ! Comment string
@@ -87,6 +87,10 @@ ENDIF
 !
 IF (HPROGRAM=='AROME ') THEN
   CALL WRITE_SURFX2_ARO(YREC,IL1,IL2,PFIELD,KRESP,HCOMMENT,YDIR)
+ENDIF
+!
+IF (HPROGRAM=='FA    ') THEN
+  CALL WRITE_SURFX2_FA(YREC,IL1,IL2,PFIELD,KRESP,HCOMMENT,YDIR)
 ENDIF
 !-------------------------------------------------------------------------------
 END SUBROUTINE WRITE_SURFX2

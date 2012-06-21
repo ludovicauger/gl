@@ -3,6 +3,8 @@
 !-------------------------------------------------------------------
 ! Modifications
 !    12/06/2007 :F Guillaume : extraction PAOB pour Aladin Reunion
+!    02/04/2008 :F Guillaume : rajout nom de base ODB cible et
+!                              ecriture des BATORMAP ref. et reel
 !-------------------------------------------------------------------
 
 !  - 0 -  Declaration et initialisations des variables
@@ -252,6 +254,7 @@
 !  - 2 -  initialisation comdeck YOMCSTS
 !         ------------------------------
 
+
 !  2.1  unites logiques
 !       ---------------
 
@@ -260,6 +263,8 @@
       NULNAM   = 5 
       NULGEO   = 16
       NULRFD   = 19
+      NULMAP   = 17
+      NULMAPR  = 18
 
 !  2.2  valeurs manquantes
 !       ------------------
@@ -360,7 +365,8 @@
 !  - 3.1 -  initialisation  NADIRS
 !           ----------------------
 
-      CNAMEOBSOUL='dummy'
+      CNAMEOBSOUL='                '
+      CNAMEBASE  ='        '
 
       NDATE              = 0
       NRESO              = 0

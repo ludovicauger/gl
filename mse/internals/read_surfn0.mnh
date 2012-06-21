@@ -81,6 +81,10 @@ IF (HPROGRAM=='AROME ') THEN
   CALL READ_SURFN0_ARO(YREC,KFIELD,KRESP,YCOMMENT)
 ENDIF
 !
+IF (HPROGRAM=='FA    ') THEN
+  CALL READ_SURFN0_FA(YREC,KFIELD,KRESP,YCOMMENT)
+ENDIF
+!
 !-------------------------------------------------------------------------------
 IF (PRESENT(HCOMMENT)) HCOMMENT = YCOMMENT
 !-------------------------------------------------------------------------------

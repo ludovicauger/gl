@@ -183,9 +183,9 @@ DO JPATCH=1,SIZE(PALBVIS_VEG,2)
 !
 !* radiative surface temperature
 !
-  IF (TPSNOW%SCHEME=='D95 ' .OR. TPSNOW%SCHEME=='EBA ') THEN
+  IF (TPSNOW%SCHEME=='D95' .OR. TPSNOW%SCHEME=='EBA') THEN
     ZTRAD_PATCH(:,JPATCH) = PTG1(:,JPATCH)
-  ELSE IF (TPSNOW%SCHEME=='3-L ') THEN
+  ELSE IF (TPSNOW%SCHEME=='3-L') THEN
     WHERE (PEMIS_ECO(:,JPATCH)/=XUNDEF)
       ZTRAD_PATCH(:,JPATCH) =( ( (1.-ZSN(:))*PEMIS_ECO  (:,JPATCH)*PTG1     (:,JPATCH)**4            &
                                 +    ZSN(:) *TPSNOW%EMIS(:,JPATCH)*TPSNOW%TS(:,JPATCH)**4 ) )**0.25  &

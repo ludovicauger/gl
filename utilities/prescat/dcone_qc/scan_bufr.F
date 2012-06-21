@@ -1,16 +1,28 @@
-      SUBROUTINE SCAN_BUFR(KIN,KOUT,ADIST,NDIST,NNODE,IMODE)
+      SUBROUTINE SCAN_BUFR(KIN,KOUT,ADIST,DTHRES,NDIST,NNODE,IMODE)
+
+C     Author.
+C
+C          H. Hersbach    ECMWF      MARCH 2002
+C
+C     Modifications.
+C          H. Hersbach    ECMWF      02/08/2007  threshold now depends on used rainflag
+
 
       INTEGER NNODE,KIN, NDIST(NNODE)
-      REAL    ADIST(NNODE)
+      REAL    ADIST(NNODE), DTHRES
       INTEGER IMODE
 
+      REAL, PARAMETER :: DTHRES_FLAG_ECMWF = 1.45
+      REAL, PARAMETER :: DTHRES_FLAG_JPL   = 1.80
+      REAL, PARAMETER :: XLARGE=25.
+
       PARAMETER(JPSUP=9,
-     &		JPSEC0=3,JPSEC1=40,JPSEC2=64,JPSEC3=4,JPSEC4=2,
+     &		JPSEC0=3,JPSEC1=40,JPSEC2=4096,JPSEC3=4,JPSEC4=2,
      &          JPELEM=20000,JPVALS=80000,JPCVALS=1000,JBUFL=64000)
 C    &          JPELEM=20000,JPVALS=80000,JPCVALS=JPVALS,JBUFL=8192)
 C
       DIMENSION KBUFF(JBUFL)
-      INTEGER JNOD,JSPE,JSIG ,MLE,JAMB,JQC
+      INTEGER JNOD,JSPE,JSIG ,MLE,JAMB,JQC,JGMF
       CHARACTER*24 CUNITS(JPELEM)
       CHARACTER*80 CVALS(JPCVALS)
       CHARACTER CNAMES*64
@@ -26,7 +38,6 @@ C
       DIMENSION XSPEED(NSPEED),XSIGMA(NSIGMA),XNODE(NNODE)
       LOGICAL LRFIRST, LWFIRST
 
-      PARAMETER (XLARGE=25.)
 C
 C-----------------------------------------------------------------
 C
@@ -34,6 +45,9 @@ C
         NDIST(:)=0  ; ADIST(:)=0.
         CALL INIT(XSPEED,NSPEED,XSIGMA,NSIGMA,XNODE,NNODE)
       ENDIF
+
+C     START WITH AS STRICT AS POSSIBLE THRESHOLD
+      DTHRES=MIN(DTHRES_FLAG_ECMWF,DTHRES_FLAG_JPL)
 
       LRFIRST=.TRUE.  ; LWFIRST=.TRUE.
       DO
@@ -79,6 +93,7 @@ c
           JYY =0  ; JMM =0 ; JDD =0 ; JHH =0 ; JMN =0
           JLAT=0  ; JLON=0
           JNOD=0  ; JSPE=0 ; JSIG=0 ; JMLE=0 ; JAMB=0 ; JQC=0
+          JGMF=0
           DO J=1,NSUP(5)
             IF(JYY. EQ.0.AND.KTDEXP(J)==4001 ) JYY =J
             IF(JMM. EQ.0.AND.KTDEXP(J)==4002 ) JMM =J
@@ -94,11 +109,12 @@ c
             IF (JMLE.EQ.0.AND.KTDEXP(J).EQ.21104) JMLE=J
             IF (JAMB.EQ.0.AND.KTDEXP(J).EQ.21101) JAMB=J
             IF (JQC .EQ.0.AND.KTDEXP(J).EQ.21109) JQC =J
+            IF (JGMF.EQ.0.AND.KTDEXP(J).EQ.21119) JGMF=J
           ENDDO
         ENDIF
 
 c       4.0 read data within each message and update 
-c           normalized distance to the cone
+c           normalized distance to the cone and threshold
 c
         DO ISB=1,NSEC3(3)
            iadd=(isb-1)*NVDIM1
@@ -107,6 +123,7 @@ c
            ISIGMA= NINT(VALUES(JSIG+IADD))
            IQC   = NINT(VALUES(JQC +IADD))
            IAMB  = NINT(VALUES(JAMB+IADD)) 
+           IGMF  = NINT(VALUES(JGMF+IADD)) 
            SPEED =      VALUES(JSPE+IADD)
            RESID = ABS (VALUES(JMLE+IADD))
            
@@ -121,6 +138,15 @@ c
 
             NDIST(INODE)=NDIST(INODE)+1
             ADIST(INODE)=ADIST(INODE)+RESID
+
+C           RELAX RAIN FLAG TO LEAST STRICT ENCOUNTERED THRESHOLD
+            IF (IGMF==5 .OR. IGMF==7) THEN
+C              ECMWF RAIN FLAG
+               DTHRES=MAX(DTHRES,DTHRES_FLAG_ECMWF)
+            ELSE
+C              JPL RAIN FLAG
+               DTHRES=MAX(DTHRES,DTHRES_FLAG_JPL  )
+            ENDIF
 
             IF(RESID.GT.XLARGE) THEN
              IF(LWFIRST) THEN

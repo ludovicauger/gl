@@ -4,6 +4,10 @@ subroutine mergesoft(ldmerge)
    ! and merge the statistics. Reset the auxiliary stats to zero.
    ! This is useful to compute stats over long periods.
 
+   ! Modifications
+   !   21-Feb-2008   P. Poli   Fix bug: statdefs should be different if they
+   !                           contain different items
+
 use globvar
 use general
 use obsdata
@@ -57,7 +61,7 @@ sta1_loop: do js=1,insdef
     if (sta(js)%nbtyp/=sta2(js2)%nbtyp) cycle sta2_loop  ! mergesoft: nbtyp diff
     if (sta(js)%nbpar/=sta2(js2)%nbpar) cycle sta2_loop  ! mergesoft: nbpar diff
     if (sta(js)%nbins/=sta2(js2)%nbins) cycle sta2_loop  ! mergesoft: nbinstrum diff
-    !!!Lars !! if (sta(js)%nbitm/=sta2(js2)%nbitm) cycle sta2_loop  ! mergesoft: nbitm diff
+    if (sta(js)%nbitm/=sta2(js2)%nbitm) cycle sta2_loop  ! mergesoft: nbitm diff
     if (sta(js)%coorditem/=sta2(js2)%coorditem) &
                                        cycle sta2_loop  ! mergesoft: coorditem diff
     if (sta(js)%ispeed.neqv.sta2(js2)%ispeed) cycle sta2_loop  ! mergesoft: ispeed diff
@@ -74,7 +78,7 @@ sta1_loop: do js=1,insdef
                                            cycle sta2_loop  ! mergesoft: instrum diff
     enddo
     do jj=1,sta(js)%nbitm
-      !!LARS!! if (sta(js)%itm(jj)/=sta2(js2)%itm(jj)) cycle sta2_loop  ! mergesoft: item diff
+      if (sta(js)%itm(jj)/=sta2(js2)%itm(jj)) cycle sta2_loop  ! mergesoft: item diff
     enddo
     ! sizebin must be the same for histogram,timeprofile,autocovariances
     if ((sta(js)%kind==2).or.(sta(js)%kind==5).or.(sta(js)%kind==6)) then

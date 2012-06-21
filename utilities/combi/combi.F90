@@ -92,7 +92,7 @@ CLOSE (4)
       CASE (6)
        IF(LBRED) THEN
         NCOEFF=2
-        CALL STAT(NCOEFF)
+        CALL COMBI_STAT(NCOEFF)
        ELSE
         PRINT*,'PAS DE BM demande'
        ENDIF

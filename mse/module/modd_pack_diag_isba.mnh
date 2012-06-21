@@ -143,4 +143,8 @@ REAL, ALLOCATABLE, DIMENSION(:) :: XP_FMV       ! horizontal momentum flux merid
 !
 !------------------------------------------------------------------------------
 !
+REAL, ALLOCATABLE, DIMENSION(:) :: XP_HORT      ! ! sub-grid Horton runoff from the SGH scheme   (kg/m2/s)
+!
+!------------------------------------------------------------------------------
+!
 END MODULE MODD_PACK_DIAG_ISBA

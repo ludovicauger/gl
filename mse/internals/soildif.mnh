@@ -1,7 +1,7 @@
 !     ######spl
       SUBROUTINE SOILDIF( HSCOND, HDIFSFCOND,                                  &
                        PVEG, PCV,                                              &
-                       PCG, PCT, PFROZEN1,                                     &
+                       PCG, PCGMAX, PCT, PFROZEN1,                             &
                        PWG, PWGI,                                              &
                        PHCAPSOILZ, PCONDDRYZ, PCONDSLDZ,                       &
                        PBCOEF, PWSAT, PMPOTSAT,                                &
@@ -57,7 +57,7 @@
 !               ------------
 !
 USE MODD_CSTS,       ONLY : XCL, XCI, XRHOLW, XRHOLI, XPI, XDAY, XCONDI
-USE MODD_ISBA_PAR,   ONLY : XCONDWTR
+USE MODD_ISBA_PAR,   ONLY : XCONDWTR, XWGMIN
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
 IMPLICIT NONE
@@ -103,6 +103,9 @@ REAL, DIMENSION(:), INTENT(OUT)   :: PFROZEN1, PCG, PCT
 !                                      PCT      = averaged surface heat capacity of the grid (m2 K J-1)
 !                                      PCG      = averaged surface soil heat capacity (m2 K J-1)
 !
+REAL,               INTENT(IN)    :: PCGMAX
+!                                      Maximum soil heat capacity
+!
 REAL, DIMENSION(:,:), INTENT(OUT) :: PSOILCONDZ, PSOILHCAPZ
 !                                    PSOILHCAP = soil heat capacity        (J m-3 K-1)
 !                                    PSOILCOND = soil thermal conductivity (W m-1 K-1)
@@ -141,7 +144,7 @@ IF(HSCOND == 'NP89')THEN
 !
 ! Surface soil water reservoir frozen fraction:
 !
-  PFROZEN1(:) = PWGI(:,1)/(PWGI(:,1) + PWG(:,1))
+  PFROZEN1(:) = PWGI(:,1)/(PWGI(:,1) + MAX(PWG(:,1),XWGMIN))
 !
 !
 ! Calculate the thermal conductivity [W/(m K)] using the method of McCumber and 
@@ -162,7 +165,7 @@ ELSE
 !
 ! Calculate thermal conductivity using PL98, but for explicit layers:
 !
-  ZFROZEN2DF(:,:)   = PWGI(:,:)/(PWGI(:,:) + PWG(:,:))
+  ZFROZEN2DF(:,:)   = PWGI(:,:)/(PWGI(:,:) + MAX(PWG(:,:),XWGMIN))
 !
   PFROZEN1(:)       = ZFROZEN2DF(:,1)
 !
@@ -208,7 +211,7 @@ PSOILHCAPZ(:,:) = (1.0-PWSAT(:,:) )*PHCAPSOILZ(:,:)     +         &
 ! Surface soil thermal inertia [(m2 K)/J]
 !
 PCG(:) = 2.*SQRT(XPI/(PSOILCONDZ(:,1)*PSOILHCAPZ(:,1)*XDAY))
-PCG(:) = MIN( PCG(:), 2.0E-5 )
+PCG(:) = MIN( PCG(:), PCGMAX )
 !
 !
 !-------------------------------------------------------------------------------

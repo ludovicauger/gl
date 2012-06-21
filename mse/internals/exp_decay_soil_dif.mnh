@@ -1,0 +1,84 @@
+!     ######spl
+SUBROUTINE EXP_DECAY_SOIL_DIF (PF, PD_G, PCONDSAT)
+!     ##########################################################################
+!
+!!****  *EXP_DECAY_SOIL_DIF*  
+!!
+!!    PURPOSE
+!!    -------
+!
+!     We caculate the hydraulic coductivity decay factor for each layers (for diffusion option).
+!     
+!!**  METHOD
+!!    ------
+!
+!     Direct calculation
+!
+!!    EXTERNAL
+!!    --------
+!
+!     None
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!      
+!!    REFERENCE
+!!    ---------
+!!      
+!!    AUTHOR
+!!    ------
+!!	B. Decharme     
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    17/11/03 
+!-------------------------------------------------------------------------------
+!
+USE MODD_SGH_PAR, ONLY : X2                                
+!
+!*      0.1    declarations of arguments
+!
+REAL, DIMENSION(:), INTENT(IN)    :: PF
+REAL, DIMENSION(:,:), INTENT(IN)  :: PD_G 
+REAL, DIMENSION(:,:),INTENT(INOUT):: PCONDSAT
+!
+!*      0.2    declarations of local variables
+!
+REAL, DIMENSION(:), ALLOCATABLE :: ZD_G_MID, ZC_DEPTH
+!
+INTEGER                       :: INLVLD, IDEPTH, INI
+!
+!-------------------------------------------------------------------------------
+!
+INLVLD=SIZE(PD_G(:,:),2)
+INI=SIZE(PF)
+!
+ALLOCATE(ZC_DEPTH(INI))
+ALLOCATE(ZD_G_MID(INI))
+!
+!depth where the vertical satured hydraulic conductivities reach
+!the compacted value given in Clapp and Hornberger (root depth)
+!
+ZC_DEPTH(:) = PD_G(:,INLVLD-1)   
+!   
+!first layer
+!
+PCONDSAT (:,1) = PCONDSAT (:,1) * EXP(-((PD_G(:,1)/X2)-ZC_DEPTH(:))*X2)
+!
+!other layers
+!
+DO IDEPTH=2,INLVLD
+!
+!  here, ZD_G_MID is the depth to the mid-point layer 
+!
+   ZD_G_MID (:) = PD_G(:,IDEPTH-1) + PD_G(:,IDEPTH)/X2
+!
+   PCONDSAT (:,IDEPTH) = PCONDSAT (:,IDEPTH) * EXP(-(ZD_G_MID(:)-ZC_DEPTH(:))*X2)
+!
+ENDDO
+!
+DEALLOCATE(ZC_DEPTH)
+DEALLOCATE(ZD_G_MID)
+!
+END SUBROUTINE EXP_DECAY_SOIL_DIF

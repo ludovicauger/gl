@@ -1230,16 +1230,9 @@ IF(HSNOWRES=='RIL') ZRI(:) = MIN(X_RI_MAX, ZRI(:))
 !
 ! Surface aerodynamic resistance for heat transfers
 !
-CALL SURFACE_AERO_COND(ZRI, PZREF, PUREF, PVMOD, PZ0, PZ0H, ZAC)
-!
-PRA(:) = 1./ZAC(:)
-!
-! Drag coefficient for heat transfer:
-!
-PCHSNOW(:) = 1. / ( PRA(:)*PVMOD(:) )
+CALL SURFACE_AERO_COND(ZRI, PZREF, PUREF, PVMOD, PZ0, PZ0H, ZAC, PRA, PCHSNOW)
 !
 PRSRA(:) = PRHOA(:) / PRA(:)
-!
 !
 ! For atmospheric model coupling:
 !

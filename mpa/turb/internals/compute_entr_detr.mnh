@@ -1,0 +1,204 @@
+!     ######spl
+          SUBROUTINE COMPUTE_ENTR_DETR(OTEST,OTESTLCL,OTESTETL,&
+                            HFRAC_ICE,PFRAC_ICE,KK,PPABSM,PZZ,PDZZ,&
+                            PTHVM,PTKEM,PTHLM,PRTM,PW_UP2,&
+                            PTHL_UP,PRT_UP,PENTR,PDETR)
+!         #############################################################
+
+!!
+!!***COMPUTE_ENTR_DETR* - calculates caracteristics of the updraft or downdraft
+!!                       using model of the EDMF scheme 
+!!
+!!    PURPOSE
+!!    -------
+!!****  The purpose of this routine is to compute entrainement and
+!!      detrainement at one level of the updraft
+!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!      
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!     REFERENCE
+!!     ---------
+!!       Book 1 of Meso-NH documentation (chapter Convection)
+!!       
+!!
+!!     AUTHOR
+!!     ------
+!!
+!! --------------------------------------------------------------------------
+!
+!*      0. DECLARATIONS
+!          ------------
+!                         
+USE MODD_PARAMETERS
+USE MODD_CST
+!
+USE MODD_CMFSHALL
+!
+USE MODI_TH_R_FROM_THL_RT_1D
+USE MODI_COMPUTE_BL89_ML
+
+IMPLICIT NONE
+!
+!                         
+!*                    1.1  Declaration of Arguments
+!
+!
+
+LOGICAL,DIMENSION(:),INTENT(IN)  :: OTEST ! test to see if updraft is running
+LOGICAL,DIMENSION(:),INTENT(IN)  :: OTESTLCL,OTESTETL !test of condensation 
+                                                      ! and of non-buoyancy
+CHARACTER*1                      :: HFRAC_ICE ! frac_ice can be compute using
+                                              ! Temperature (T) or prescribed
+                                              ! (Y)
+REAL, DIMENSION(:), INTENT(INOUT):: PFRAC_ICE ! if frac_ice is prescribed
+INTEGER,            INTENT(IN)   :: KK  ! level where E and D are computed     
+!
+!    prognostic variables at t- deltat
+!
+REAL, DIMENSION(:),   INTENT(IN) ::  PPABSM      ! Pressure at time t-1
+REAL, DIMENSION(:,:), INTENT(IN) ::  PZZ       !  Height at the flux point
+REAL, DIMENSION(:,:), INTENT(IN) ::  PDZZ       !  metrics coefficient
+REAL, DIMENSION(:,:),   INTENT(IN) ::  PTHVM      ! ThetaV environment 
+REAL, DIMENSION(:,:),   INTENT(IN) ::  PTKEM      ! ThetaV environment 
+
+!
+!   thermodynamical variables which are transformed in conservative var.
+!
+REAL, DIMENSION(:),   INTENT(IN)   ::  PTHLM     ! Thetal
+REAL, DIMENSION(:),   INTENT(IN)   ::  PRTM      ! total mixing ratio
+REAL, DIMENSION(:),   INTENT(IN)   ::  PW_UP2      ! Vertical velocity^2
+REAL, DIMENSION(:),   INTENT(IN)   ::  PTHL_UP,PRT_UP  ! updraft properties
+REAL, DIMENSION(:),   INTENT(OUT)  ::  PENTR     ! Mass flux entrainment of the updraft
+REAL, DIMENSION(:),   INTENT(OUT)  ::  PDETR     ! Mass flux detrainment of the updraft
+!
+!
+!                       1.2  Declaration of local variables
+!
+!
+REAL, DIMENSION(SIZE(PPABSM))   :: ZKIC  ! fraction of env. mass in the muxtures
+REAL, DIMENSION(SIZE(PPABSM))   :: ZEPSI,ZDELTA   ! factor entrainment detrainment
+REAL, DIMENSION(SIZE(PPABSM))   :: ZCOEFFMF       ! factor for compputing entr. detr.
+REAL, DIMENSION(SIZE(PPABSM))   :: ZCOEFFMF_CLOUD ! factor for compputing entr. detr.
+
+!                                       ! mass flux
+REAL, DIMENSION(SIZE(PPABSM))   :: ZMIXTHL,ZMIXRT ! Thetal and rt in the mixtures
+!
+REAL, DIMENSION(SIZE(PPABSM))   :: ZTHMIX,ZTHVMIX ! Theta and Thetav  of mixtures
+REAL, DIMENSION(SIZE(PPABSM))   :: ZRVMIX,ZRCMIX,ZRIMIX ! mixing ratios in mixtures
+REAL, DIMENSION(SIZE(PTHLM))   :: ZLUP,ZLDN
+
+REAL, DIMENSION(SIZE(PPABSM))   :: ZTHV_UP
+!
+REAL, DIMENSION(SIZE(PTHVM,1),SIZE(PTHVM,2))   ::ZG_O_THVREF,ZTHVM,ZTKEM
+!
+LOGICAL, DIMENSION(SIZE(OTEST,1)) :: GTEST
+!
+REAL     :: ZRDORV       ! RD/RV
+REAL     :: ZRVORD       ! RV/RD
+INTEGER  :: ILON, ITEST, IKB         !
+LOGICAL  ::  GLMIX       ! To compute Ldown or Lup
+
+
+!----------------------------------------------------------------------------------
+                        
+!                1.3 Initialisation
+!                ------------------
+  IKB=1+JPVEXT    
+
+  
+  ZRDORV   = XRD / XRV   !=0.622
+  ZRVORD   = XRV / XRD   !=1.607
+  ILON= SIZE(PTHL_UP) 
+  ZG_O_THVREF=XG/PTHVM
+
+ 
+!                Calculation before KF entrainment/detrainment
+!                ---------------------------------------------
+!                (calcultation are done for all point at level JK
+!                 but only if there is at least a cloudy grid cell)
+  
+!                Computation of KIC
+!                ---------------------
+  ZKIC(:)=0.1  ! starting value for critical mixed fraction
+
+!    2.1    Compute critical mixed fraction by estimating unknown  
+!               T^mix r_c^mix and r_i^mix from enthalpy^mix and r_w^mix
+!               We determine the zero crossing of the linear curve
+!               evaluating the derivative using ZMIXF=0.1.
+!               -----------------------------------------------------
+
+  ZMIXTHL(:) = ZKIC(:) * PTHLM(:)+(1. - ZKIC(:))*PTHL_UP(:)
+  ZMIXRT(:)  = ZKIC(:) * PRTM(:)+(1. - ZKIC(:))*PRT_UP(:)
+
+!  Compute non cons. var. of mixture with the mass level pressure
+  CALL TH_R_FROM_THL_RT_1D(HFRAC_ICE,PFRAC_ICE,&
+               PPABSM,ZMIXTHL,ZMIXRT,&
+               ZTHMIX,ZRVMIX,ZRCMIX,ZRIMIX)
+
+  ! compute theta_v of mixture         
+  ZTHVMIX(:) = ZTHMIX(:)*(1.+ZRVORD*ZRVMIX(:))/(1.+ZMIXRT(:))
+
+!  Compute non cons. var. of updraft at mass level
+
+  CALL TH_R_FROM_THL_RT_1D(HFRAC_ICE,PFRAC_ICE,&
+               PPABSM,PTHL_UP,PRT_UP,&
+               ZTHMIX,ZRVMIX,ZRCMIX,ZRIMIX)
+               
+  ! compute theta_v of updraft at mass level
+
+  ZTHV_UP(:) = ZTHMIX(:)*(1.+ZRVORD*ZRVMIX(:))/(1.+ZMIXRT(:))
+
+  ! compute final value of critical mixed fraction using theta_v
+  ! of mixture, grid-scale and updraft
+
+  ZKIC(:) = MAX(0.,ZTHV_UP(:)-PTHVM(:,KK))*ZKIC(:) /  &  
+                       (ZTHV_UP(:)-ZTHVMIX(:)+1.E-10)
+                       
+  ZKIC(:) = MAX(0., MIN(1., ZKIC(:)))
+  
+!
+!*   2.2     Compute final midlevel values for entr. and detrainment    
+!                after call of distribution function
+!            --------------------------------------------------------
+!
+
+! Cloudy PART
+
+!CALL CONVECT_MIXING_FUNCT(ILON, ZKIC, 1, ZEPSI, ZDELTA)
+ ZEPSI(:) = ZKIC(:) **2.
+ ZDELTA(:) = (1.-ZKIC(:))**2.
+ ZEPSI=MIN(ZDELTA,ZEPSI)
+
+  ZCOEFFMF_CLOUD(:)=XENTR_MF * XG / XCRAD_MF 
+  WHERE ((OTEST).AND.(OTESTLCL))
+      PENTR(:) = ZCOEFFMF_CLOUD(:)*ZEPSI(:)
+      PDETR(:) = ZCOEFFMF_CLOUD(:)*ZDELTA(:)
+  ENDWHERE
+ 
+  
+! Dry PART  
+  
+  GLMIX=.TRUE.
+
+  ZTHVM=PTHVM
+  ZTHVM(:,KK)=ZTHV_UP(:) 
+  ZTKEM=PTKEM
+  ZTKEM(:,KK)=XTKE_W2*PW_UP2(:)
+  CALL COMPUTE_BL89_ML(PDZZ,ZTKEM,ZG_O_THVREF,ZTHVM,KK,GLMIX,ZLUP)
+ 
+   WHERE ((OTEST).AND.(.NOT.OTESTLCL))
+      ZLDN(:)=0.5*(PZZ(:,KK)+PZZ(:,KK+1))-PZZ(:,IKB)
+      PENTR(:) = XENTR_DRY/ZLDN(:)
+
+      ZLUP(:)=MAX(ZLUP(:),1.E-10)
+      PDETR(:) = XDETR_DRY/ZLUP(:)                      
+  ENDWHERE
+
+END SUBROUTINE COMPUTE_ENTR_DETR  

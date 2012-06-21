@@ -30,6 +30,9 @@ USE MODI_PREP_HOR_ISBA_FIELD
 USE MODI_PREP_VER_ISBA
 USE MODI_PREP_OUTPUT_GRID
 USE MODI_GET_LUOUT
+USE MODI_PREP_ISBA_CANOPY
+USE MODI_OPEN_NAMELIST
+USE MODI_CLOSE_NAMELIST
 !
 USE MODD_ISBA_n,      ONLY : TSNOW, XRESA, XLAI, CPHOTO,    &
                             XAN, XANFM, XANDAY, XLE,       &
@@ -37,12 +40,15 @@ USE MODD_ISBA_n,      ONLY : TSNOW, XRESA, XLAI, CPHOTO,    &
                             XBIOMASSTR2_LAST,XBIOMASSTR2,  &
                             XBIOMASS_LAST,XBIOMASSTR_LAST, &
                             XBSL_INIT_NITRO,NPATCH, XWSAT, &
-                            XWG, XWGI, CISBA
+                            XWG, XWGI, CISBA, XTG, LCANOPY
 
 USE MODD_ISBA_GRID_n, ONLY : CGRID, XGRID_PAR, XLAT, XLON
 USE MODD_CO2V_PAR,   ONLY : XANFMINIT
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_PREP,       ONLY : XZS_LS
+!
+USE MODN_PREP_ISBA
+USE MODE_POS_SURF
 !
 IMPLICIT NONE
 !
@@ -57,6 +63,9 @@ CHARACTER(LEN=6),   INTENT(IN)  :: HATMFILETYPE! type of the Atmospheric file
 !
 INTEGER :: ILUOUT
 INTEGER :: JP
+LOGICAL :: GFOUND         ! Return code when searching namelist
+INTEGER :: ILUNAM         ! logical unit of namelist file
+
 !-------------------------------------------------------------------------------------
 !
 !*      1.     Default of configuration
@@ -179,6 +188,20 @@ IF (CPHOTO == 'NIT') THEN
    XBIOMASSTR_LAST(:,:) = 0.
 !
 ENDIF
+!-------------------------------------------------------------------------------------
+!
+!*      4.     Preparation of canopy air variables
+!
+!
+LISBA_CANOPY = .FALSE.
+CALL OPEN_NAMELIST(HPROGRAM,'ISBA   ',ILUNAM)
+CALL POSNAM(ILUNAM,'NAM_PREP_ISBA',GFOUND,ILUOUT)
+IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_PREP_ISBA)
+CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
+!
+LCANOPY = LISBA_CANOPY
+IF (LCANOPY) CALL PREP_ISBA_CANOPY(XTG(:,1,1))
+!
 !-------------------------------------------------------------------------------------
 !
 END SUBROUTINE PREP_ISBA

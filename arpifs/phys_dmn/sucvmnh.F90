@@ -27,12 +27,14 @@ SUBROUTINE SUCVMNH(KULOUT)
 ! End Modifications
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        E. BAZILE     03-August-2006 Read NAMCVMNH
+!        E. BAZILE     21-Feb.-2008 Correction for XWTRIG
 !----------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULNAM
 USE YOMARPHY  , ONLY : LKFBD, LKFBS
+USE YOMPHY    , ONLY : LCVPPKF
 USE YOMCVMNH, ONLY : LDEEP, LSHALLOW, LDIAGCONV, LSETTADJ, &
  & OTADJD, OTADJS, NSETENS, NIICE,&
  & LREFRESH_ALL, LDOWN,&
@@ -72,6 +74,7 @@ XZPBL    = 40.E2_JPRB     ! minimum mixed layer depth to sustain convection
 XNHGAM   = 1.3333_JPRB    ! accounts for non-hydrost. pressure
                      ! in buoyancy term of w equation
                      ! = 2 / (1+gamma)
+XWTRIG   = 6._JPRB   ! constant in vertical velocity trigger
 XTFRZ1   = 268.16_JPRB    ! begin of freezing interval
 XTFRZ2   = 248.16_JPRB    ! end of freezing interval
 XSTABT   = 0.75_JPRB      ! factor to assure stability in  fractional time
@@ -104,17 +107,20 @@ WRITE(UNIT=KULOUT,FMT='('' NSETENS= '',I2 &
  & ,'' NIICE= '',I2 &
  & )')&
  & NSETENS,NIICE  
-
-WRITE(UNIT=KULOUT,FMT='('' OTADJD= '',E14.7 &
- & ,'' OTADJS= '',E14.7, '' XA25= '',E14.7,'' XCRAD= '',E14.7 &
- & ,'' XCDEPTH= '',E14.7, '' XCDEPTH_D= '',E14.7,'' XDTPERT= '',E14.7 &
- & ,'' XENTR= '',E14.7, '' XZLCL= '',E14.7,'' XZPBL= '',E14.7 &
- & ,'' XNHGAM= '',E14.7, '' XTFRZ1= '',E14.7,'' XTFRZ2= '',E14.7 &
- & ,'' XSTABT= '',E14.7, '' XSTABC= '',E14.7 &
- & )')&
- & OTADJD,OTADJS  ,&
- & XA25, XCRAD, XCDEPTH, XCDEPTH_D, XDTPERT, XENTR, &
- & XZLCL, XZPBL, XWTRIG, XNHGAM, XTFRZ1, XTFRZ2, XSTABT, XSTABC
+IF (LCVPPKF) THEN
+   WRITE(UNIT=KULOUT,FMT='('' COMMON YOMCVMNH PARTIE SHALLOW KFB'')')
+   WRITE(UNIT=KULOUT,FMT='('' OTADJD= '',E14.7 &
+     & ,'' OTADJS= '',E14.7, '' XA25= '',E14.7,'' XCRAD= '',E14.7 &
+     & ,'' XCDEPTH= '',E14.7, '' XCDEPTH_D= '',E14.7,'' XDTPERT= '',E14.7 &
+     & ,'' XENTR= '',E14.7, '' XZLCL= '',E14.7,'' XZPBL= '',E14.7 &
+     & ,'' XWTRIG= '',E14.7 &
+     & ,'' XNHGAM= '',E14.7, '' XTFRZ1= '',E14.7,'' XTFRZ2= '',E14.7 &
+     & ,'' XSTABT= '',E14.7, '' XSTABC= '',E14.7 &
+     & )')&
+     & OTADJD,OTADJS  ,&
+     & XA25, XCRAD, XCDEPTH, XCDEPTH_D, XDTPERT, XENTR, &
+     & XZLCL, XZPBL, XWTRIG, XNHGAM, XTFRZ1, XTFRZ2, XSTABT, XSTABC
+ENDIF
 IF (LHOOK) CALL DR_HOOK('SUCVMNH',1,ZHOOK_HANDLE)
 
 END SUBROUTINE SUCVMNH

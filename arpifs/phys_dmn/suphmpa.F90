@@ -49,7 +49,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDYN, ONLY : TSTEP
 USE YOMARAR, ONLY : NSPLITR,NSV,LOWARM,LAROBU_ENABLE,NRR
 
-USE YOMARPHY, ONLY : LMICRO,LTURB,LKFBCONV,LUSECHEM, LRDUST, LORILAM
+USE YOMARPHY, ONLY : LMICRO,LTURB,LKFBCONV,LMFSHAL,LUSECHEM, LRDUST, LORILAM
 USE YOMPHY, ONLY :LPHCDPI, LCVPPKF
 USE YOMLDDH   , ONLY : LSDDH, LONLYVAR
 USE YOMRIP, ONLY : NINDAT
@@ -88,6 +88,7 @@ CHARACTER (LEN=4)   :: CLCLOUD    ! Kind of microphysical scheme
 #include "aro_subudget.h"
 #include "aroini_budget.h"
 #include "aroini_turb.h"
+#include "aroini_mfshal.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUPHMPA',0,ZHOOK_HANDLE)
@@ -149,7 +150,11 @@ CALL ARO_INIAPFT(KULOUT,LAROBU_ENABLE)
 
 CALL AROINI_TURB
 
-!       5. Initialisation of Convection scheme
+!       5. Initialisation of Mass Flux Shallow convection scheme
+
+IF(LMFSHAL) CALL AROINI_MFSHAL
+
+!       6. Initialisation of Convection scheme
 
 IF(LKFBCONV.OR.LCVPPKF) THEN
   CALL SUCVMNH(KULOUT)

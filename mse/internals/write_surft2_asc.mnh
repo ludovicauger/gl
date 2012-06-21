@@ -60,9 +60,13 @@ CHARACTER(LEN=100), INTENT(IN)  :: HCOMMENT ! comment string
 !*      0.2   Declarations of local variables
 !
 INTEGER, DIMENSION(3,KL1,KL2) :: ITDATE
+LOGICAL          :: GKNOWN
 !-------------------------------------------------------------------------------
 !
 KRESP=0
+!
+CALL IO_BUFF_n(HREC,'W',GKNOWN)
+IF (GKNOWN) RETURN
 !
 ITDATE(1,:,:) = KYEAR  (:,:)
 ITDATE(2,:,:) = KMONTH (:,:)

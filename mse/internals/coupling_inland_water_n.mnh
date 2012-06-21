@@ -129,6 +129,18 @@ ELSE IF (CWATER=='FLUX  ') THEN
                PPEW_A_COEF, PPEW_B_COEF,                                                  &
                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                        &
                'OK'                                                                       )
+ELSE IF (CWATER=='FLAKE ') THEN
+  CALL COUPLING_FLAKE_OROGRAPHY_n(HPROGRAM, HCOUPLING,                                    &
+               PTSTEP, KYEAR, KMONTH, KDAY, PTIME,                                        &
+               KI, KSV, KSW,                                                              &
+               PTSUN, PZENITH, PAZIM,                                                     &
+               PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,                &
+               PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                  &
+               PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                   &
+               PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                          &
+               PPEW_A_COEF, PPEW_B_COEF,                                                  &
+               PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                        &
+               'OK'                                                                       )
 ELSE IF (CWATER=='NONE  ') THEN
   PSFTH = 0.
   PSFTQ = 0.

@@ -13,7 +13,7 @@ USE YOMGEM   , ONLY :    RMUCEN   ,RSTRET
 USE YOMNMIA  , ONLY : NVMODM   ,LNOINI
 USE YOMLDDH  , ONLY : LSDDH
 USE YOMVAR   , ONLY : LMODERR
-USE YOMJG    , ONLY : NJBVERB  ,LJBENER
+USE YOMJG    , ONLY : NJBVERB  ,LJBENER  ,LSPFCE
 USE YOMJQ    , ONLY : LSTATMERR
 USE YOMWAVELET , ONLY : LJBWAVELET, N_WAVELET_SCALES
 USE YOMSIMPHL, ONLY : LRAYSP
@@ -195,6 +195,7 @@ USE YOMCOAPHY  , ONLY  : NPHYINT
 !        C. Temperton  : 06-02-07  SUALCTV avoided for shallow water model
 !        S. Malardel   : 06-06-06 Add call to SULSFORC
 !        R. El Khatib  : 31-Aug-2007 Initialise uninitialised variable
+!        B. Strajnar   : 06-02-08 Allow call to SUINFCE for LSPFCE=.F.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -674,8 +675,10 @@ IF (LBACKG) THEN
     WRITE(NULOUT,*) '---- Set up Background fields --',CLINE
     CALL SUECGES
 
-    WRITE(NULOUT,*) '---- Set up Jb gridpoint background error stdev --',CLINE
-    IF(.NOT.LELAM) CALL SUINFCE
+     IF(.NOT.LELAM .OR. .NOT.LSPFCE) THEN
+       WRITE(NULOUT,*) '---- Set up Jb gridpoint background error stdev --',CLINE
+       CALL SUINFCE
+     ENDIF
   ENDIF
 
 ENDIF

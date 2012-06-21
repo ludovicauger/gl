@@ -18,7 +18,7 @@
 !!
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
-USE MODD_DST_SURF, ONLY : CEMISPARAM
+USE MODD_DST_SURF, ONLY : CEMISPARAM, CVERMOD
 !!
 !-----------------------------------------------------------------------------
 !
@@ -27,7 +27,7 @@ USE MODD_DST_SURF, ONLY : CEMISPARAM
 IMPLICIT NONE
 SAVE
 NAMELIST /NAM_SURF_DST/  &
-     CEMISPARAM            !Parameterization type 
+     CEMISPARAM, CVERMOD         !Parameterization type 
 
 !
 END MODULE MODN_DST

@@ -11,7 +11,7 @@ NAMELIST/NAMJG/&
              &N_BGMEMBERS, N_BGDATES, NSMIN_WAVELET, &
              &NPSMAX, N_SPJB_VARS, &
              &CINBGSTATES, &
-             &REDNMC, RAMENER, RSCENER, SKYLINE_TOL, &
+             &REDNMC, REDQGLOLAM, RAMENER, RSCENER, SKYLINE_TOL, &
              &LEVSREDNMC,NLEVREDNMC, &
              &LFACHRO, &
              &LRDQERR, L3DBGERR,&
@@ -21,7 +21,8 @@ NAMELIST/NAMJG/&
              &LJBBALBETA, &
              &LJBENER, LCORCOSU, LCORCOSU_VCOR, LSPFCE,&
              &LCLMSFCE,LJBWAVELET, LJBWSTATS, LJBWFDMEM, &
-             &LJBZERO,LJTZERO,LJPZERO,LJLZERO
+             &LJBZERO,LJTZERO,LJPZERO,LJLZERO, &
+             &LSBLATLONG
 
 !     ------------------------------------------------------------------
 

@@ -22,6 +22,7 @@
 !!    ------------
 !!
 !!    Original    03/2004
+!!                10/2007 E. Martin IGN Grid
 !!
 !----------------------------------------------------------------------------
 !
@@ -60,6 +61,9 @@ SELECT CASE (HGRID)
 
   CASE("GAUSS     ")
          CALL GET_ADJ_MES_GAUSS(KGRID_PAR,KL,PGRID_PAR,KLEFT,KRIGHT,KTOP,KBOTTOM)
+
+  CASE("IGN       ")
+         CALL GET_ADJ_MES_IGN(KGRID_PAR,KL,PGRID_PAR,KLEFT,KRIGHT,KTOP,KBOTTOM)
 
   CASE("NONE      ")
     KLEFT  (:) = 0

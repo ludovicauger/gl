@@ -6,7 +6,7 @@ MODULE MODI_ICE_SEA_FLUX
 INTERFACE
 !
 !
-      SUBROUTINE ICE_SEA_FLUX(PZ0SEA,                                         &
+      SUBROUTINE ICE_SEA_FLUX(PZ0SEA,                                       &
                             PTA, PEXNA, PRHOA, PSST, PEXNS, PQA,            &
                             PVMOD, PZREF, PUREF,                            &
                             PPS, PQSAT,                                     &
@@ -15,7 +15,7 @@ INTERFACE
 !
 !                                        
 REAL, DIMENSION(:), INTENT(IN)       :: PTA   ! air temperature at atm. level
-REAL, DIMENSION(:), INTENT(IN)       :: PQA   ! air humidity at atm. level (kg/m3)
+REAL, DIMENSION(:), INTENT(IN)       :: PQA   ! air humidity at atm. level (kg/kg)
 REAL, DIMENSION(:), INTENT(IN)       :: PEXNA ! Exner function at atm. level
 REAL, DIMENSION(:), INTENT(IN)       :: PRHOA ! air density at atm. level
 REAL, DIMENSION(:), INTENT(IN)       :: PVMOD ! module of wind at atm. wind level

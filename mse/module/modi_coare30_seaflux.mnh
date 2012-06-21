@@ -6,7 +6,7 @@ MODULE MODI_COARE30_SEAFLUX
          & PCE,PRI,PRESA,PRAIN,PZ0HSEA)
 !common with water flux
 REAL, DIMENSION(:), INTENT(IN)       :: PTA   ! air temperature at atm. level (K)
-REAL, DIMENSION(:), INTENT(IN)       :: PQA   ! air humidity at atm. level (kg/m3)
+REAL, DIMENSION(:), INTENT(IN)       :: PQA   ! air humidity at atm. level (kg/kg)
 REAL, DIMENSION(:), INTENT(IN)       :: PEXNA ! Exner function at atm. level
 REAL, DIMENSION(:), INTENT(IN)       :: PRHOA ! air density at atm. level (kg/m3)
 REAL, DIMENSION(:), INTENT(IN)       :: PVMOD ! module of wind at atm. wind level (m/s)

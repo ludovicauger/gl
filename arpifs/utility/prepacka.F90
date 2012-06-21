@@ -194,11 +194,12 @@ DO JD=1,KDOM
          & LDCOSP,CDNOMA(JFLD,JD),KNOMA(JFLD,JD),ZVALCO,KLONGA(JFLD,JD))  
       ENDIF
 
-!*        2.4 Re-inject the global field in global array
+!*        2.4 Re-inject the global field in global array. ZVALCO may carry 
+!*            non representable floats, therefore make a memcopy
 
-      DO JI=1,KLONGA(JFLD,JD)
-        PREAL(KSTART(JD)-1+JI,JFLD)=ZVALCO(JI)
-      ENDDO
+      CALL ECMWF_TRANSFER(PREAL(KSTART(JD):KSTART(JD)+KLONGA(JFLD,JD)-1,JFLD),  &
+                          JPRB*KLONGA(JFLD,JD),                                 &
+                          ZVALCO(1:KLONGA(JFLD,JD)),JPRB*KLONGA(JFLD,JD))
 
     ENDIF
 

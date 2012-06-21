@@ -61,10 +61,13 @@ CHARACTER(LEN=1),         INTENT(IN) :: HDIR     ! type of field :
 !*      0.2   Declarations of local variables
 ! 
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZWORK   ! work array read in the file
-
+LOGICAL          :: GKNOWN
 !-------------------------------------------------------------------------------
 !
 KRESP=0
+!
+CALL IO_BUFF_n(HREC,'W',GKNOWN)
+IF (GKNOWN) RETURN
 !
 ALLOCATE(ZWORK(NFULL,SIZE(PFIELD,2)))
 

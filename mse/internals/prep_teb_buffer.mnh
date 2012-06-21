@@ -68,26 +68,23 @@ SELECT CASE(HSURF)
 !              ---------
 !
   CASE('ZS     ')
-     IF (YINMODEL=='ALADIN') THEN
-!GH
-!       CALL READ_BUFFER_ZS_LAND(KLUOUT,YINMODEL,ZFIELD1D)
+    SELECT CASE (YINMODEL)
+      CASE ('ALADIN')
         CALL READ_BUFFER_ZS(KLUOUT,YINMODEL,ZFIELD1D)
-!END GH
         ALLOCATE(PFIELD(NNI,1))
         PFIELD(:,1) = ZFIELD1D(:)
         DEALLOCATE(ZFIELD1D)
-print*,'apres lecture ZS dans TEB'
-     END IF
+    END SELECT
 !
 !*      3.     Profile of temperatures in roads
 !              --------------------------------
 !
   CASE('T_ROAD')
      !* reading of the profile and its depth definition
-     IF (YINMODEL=='ALADIN') THEN
+     SELECT CASE(YINMODEL)
+       CASE('ALADIN')
          CALL READ_BUFFER_TG(KLUOUT,YINMODEL,ZFIELD,ZD)
-print*,'apres lecture TG dans TEB'
-     END IF
+     END SELECT
      !* if deep road temperature is prescribed
      IF (XTI_ROAD/=XUNDEF) THEN
        ZFIELD(:,2:) = XTI_ROAD 
@@ -99,7 +96,6 @@ print*,'apres lecture TG dans TEB'
 
   CASE('T_WALL')
      CALL READ_BUFFER_T_TEB(KLUOUT,YINMODEL,XTI_BLD,ZFIELD,ZD)
-print*,'apres lecture T_TEB dans TEB'
      CALL TEB_PROFILE_BUFFER(XGRID_WALL)
 
 
@@ -108,7 +104,6 @@ print*,'apres lecture T_TEB dans TEB'
 
   CASE('T_ROOF')    
      CALL READ_BUFFER_T_TEB(KLUOUT,YINMODEL,XTI_BLD,ZFIELD,ZD)
-print*,'apres lecture T_TEB dans TEB'
      CALL TEB_PROFILE_BUFFER(XGRID_ROOF)
 
 !
@@ -116,22 +111,23 @@ print*,'apres lecture T_TEB dans TEB'
 !              ----------------------
 !
   CASE('T_CAN  ')
-     IF (YINMODEL=='ALADIN') THEN
+    SELECT CASE (YINMODEL)
+      CASE ('ALADIN')
         CALL READ_BUFFER_T2(KLUOUT,YINMODEL,ZFIELD1D)
-print*,'apres lecture T2 dans TEB'
         ALLOCATE(PFIELD(NNI,1))
         PFIELD(:,1) = ZFIELD1D(:)
         DEALLOCATE(ZFIELD1D)
-     END IF
+    END SELECT
 !
 !*      7.      Canyon air humidity
 !               -------------------
 !
   CASE('Q_CAN  ')
-     IF (YINMODEL=='ALADIN') THEN
+    SELECT CASE (YINMODEL)
+      CASE ('ALADIN')
         ALLOCATE(PFIELD(NNI,1))
         PFIELD(:,1) = 0.
-     END IF
+    END SELECT
 
 !
 !*      9.     Deep road temperature
@@ -140,7 +136,6 @@ print*,'apres lecture T2 dans TEB'
   CASE('TI_ROAD')    
      IF (XTI_ROAD==XUNDEF) THEN
        CALL READ_BUFFER_T2(KLUOUT,YINMODEL,ZFIELD1D)
-print*,'apres lecture T2 dans TEB'
        ALLOCATE(PFIELD(NNI,1))
        PFIELD(:,1) = ZFIELD1D(:)
        DEALLOCATE(ZFIELD1D)
@@ -161,15 +156,15 @@ print*,'apres lecture T2 dans TEB'
 !              ----------------
 
   CASE DEFAULT
-     ALLOCATE(PFIELD(NNI,1))
-     PFIELD = 0.
+    ALLOCATE(PFIELD(NNI,1))
+    PFIELD = 0.
 
 END SELECT
 !
 !*      4.     Interpolation method
 !              --------------------
 !
-CINTERP_TYPE='NONE'
+CINTERP_TYPE='BUFFER'
 !
 !-------------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------------
