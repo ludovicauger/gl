@@ -13,10 +13,10 @@ SUBROUTINE cvarbcinad
 !   CALL cvarbcinad ()
 !
 !   Implicit input:
-!      yvarbc
+!      YVARBC
 !
 !   Implicit output:
-!      yvarbc
+!      YVARBC
 !
 !   Author.
 !   -------
@@ -25,44 +25,46 @@ SUBROUTINE cvarbcinad
 !   Modifications.
 !   --------------
 !   Original    2004/03/19
+!        P.Burton :  29-09-04 LVARBC cleanup and
+!                             changed MPL_ALLREDUCE to LDREPROD=.true.
 !-----------------------------------------------------------------------
 
 USE parkind1, ONLY : JPIM, JPRB
 USE yomhook,  ONLY : lhook, dr_hook
-USE yomvarbc, ONLY : yvarbc, nobgroup, nobparam, mxnparam
+USE yomvarbc, ONLY : YVARBC, NOBGROUP, NOBPARAM, JPMXNPARAM
 USE mpl_module
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: jg, jp, inp, ibeg, iend
-REAL(KIND=JPRB)    :: zp(mxnparam)
+REAL(KIND=JPRB)    :: zp(JPMXNPARAM)
 REAL(KIND=JPRB)    :: zhook_handle
 
 REAL(KIND=JPRB), ALLOCATABLE :: zparams(:)
 
 IF (lhook) CALL DR_HOOK('CVARBCINAD',0,zhook_handle)
-ALLOCATE(zparams(nobparam))
+ALLOCATE(zparams(NOBPARAM))
 ibeg = 1
-DO jg = 1, nobgroup
-  iend = ibeg + yvarbc(jg)%nparam - 1
-  zparams(ibeg:iend) = yvarbc(jg)%params
+DO jg = 1, NOBGROUP
+  iend = ibeg + YVARBC(jg)%NPARAM - 1
+  zparams(ibeg:iend) = YVARBC(jg)%APARAMS
   ibeg = iend + 1
 ENDDO
-CALL MPL_ALLREDUCE(zparams, 'sum', ldreprod=.false.,CDSTRING='CVARBCINAD:')
+CALL MPL_ALLREDUCE(zparams, 'sum', ldreprod=.true.,CDSTRING='CVARBCINAD:')
 ibeg = 1
-DO jg = 1, nobgroup
-  iend = ibeg + yvarbc(jg)%nparam - 1
-  yvarbc(jg)%params = zparams(ibeg:iend)
+DO jg = 1, NOBGROUP
+  iend = ibeg + YVARBC(jg)%NPARAM - 1
+  YVARBC(jg)%APARAMS = zparams(ibeg:iend)
   ibeg = iend + 1
 ENDDO
 DEALLOCATE(zparams)
 
-DO jg = 1, nobgroup
-  inp = yvarbc(jg)%nparam
+DO jg = 1, NOBGROUP
+  inp = YVARBC(jg)%NPARAM
   DO jp = 1, inp
-    zp(jp) = SUM(yvarbc(jg)%cvarin(jp,:) * yvarbc(jg)%params(1:inp))
+    zp(jp) = SUM(YVARBC(jg)%ACVARIN(jp,:) * YVARBC(jg)%APARAMS(1:inp))
   ENDDO
-  yvarbc(jg)%params = zp(1:inp)
+  YVARBC(jg)%APARAMS = zp(1:inp)
 ENDDO
 IF (lhook) CALL DR_HOOK('CVARBCINAD',1,zhook_handle)
 

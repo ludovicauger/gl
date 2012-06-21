@@ -16,13 +16,15 @@ SUBROUTINE DIAGRAD &
 !        ORIGINAL : 99-09-21
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
+!-- Not really relevant anymore. Should be discarded. 041214 JJM
+
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       ,RD       ,RTT      ,RPI
-USE YOERAD   , ONLY : LINHOM   ,NRADIP   ,NRADLP
+USE YOERAD   , ONLY : NINHOM   ,NRADIP   ,NRADLP
 USE YOERDI   , ONLY : REPCLC
 USE YOERDU   , ONLY : REPSC
 USE YOETHF   , ONLY : RTICE
@@ -75,12 +77,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                 -------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('DIAGRAD',0,ZHOOK_HANDLE)
-IF (LINHOM) THEN
-  ZMTFUDG=0.7_JPRB
-  ZMTCONV=0.4_JPRB
-ELSE
+IF (NINHOM == 1) THEN
   ZMTFUDG=0.7_JPRB
   ZMTCONV=0.7_JPRB
+ELSE
+  ZMTFUDG=1.0_JPRB
+  ZMTCONV=1.0_JPRB
 ENDIF
 
 DO JL=KIDIA,KFDIA    

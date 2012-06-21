@@ -8,7 +8,9 @@
 PRIVATE int GP_Counter = -1; /* Get & Put counter for def_get & def_put */
 
 PRIVATE Boolean tables_done = 0;
+
 PUBLIC  Boolean ODB_in_tabledef = 0;
+PUBLIC  Boolean has_USD_symbols = 0;
 
 PUBLIC int ODB_nsymbols = 0;
 PUBLIC int ODB_nUSDsymbols = 0;
@@ -688,6 +690,8 @@ ODB_new_symbol(int kind, const char *s)
       psym->dname = NULL;
       psym->dval = 0;
     }
+
+    if (kind == ODB_USDNAME) has_USD_symbols = 1;
 
     psym->flag = 0;
     psym->only_view = 0;
@@ -1791,9 +1795,11 @@ ODB_trace_symbols(ODB_Tree *pnode, ODB_Tracesym *t)
       break;
       
     case ODB_NAME:
+    case ODB_OFFSET:
       {
 	ODB_Symbol *psym = pnode->argv[0];
 	char *name = psym->name;
+	Boolean addone = (what == ODB_OFFSET) ? 1 : 0;
 
 	if (t) {
 	  if (t->flag == 0) {
@@ -1810,12 +1816,13 @@ ODB_trace_symbols(ODB_Tree *pnode, ODB_Tracesym *t)
 	    sprintf(p, "double:%d.%d@%s", j, ifrom, s);
 	    
 	    {
-	      int numargs = 3;
+	      int numargs = 3 + addone;
 	      void **tmp;
 	      ALLOC(tmp, numargs);
 	      tmp[0] = p;
 	      tmp[1] = psym;
 	      tmp[2] = tag;
+	      if (what == ODB_OFFSET) tmp[3] = pnode->argv[1]; /* an expression to get the $variable */
 	      pnode->argc = numargs;
 	      FREE(pnode->argv);
 	      pnode->argv = tmp;
@@ -2038,9 +2045,17 @@ check_string(Boolean is_error, int what, const ODB_Tree *p1, const ODB_Tree *p2)
 }
 
 PUBLIC ODB_Tree *
-ODB_oper(int what, void *p1, void *p2, void *p3)
+ODB_oper(int what, void *p1, void *p2, void *p3,
+	 const char *filename, int lineno)
 {		
   ODB_Tree *pnode = new_node(what);
+  extern Boolean debug;
+
+  if (debug) {
+    fprintf(stderr,
+	    "0x%x = ODB_oper(what=%d i.e. %s [called from %s:%d], p1=0x%x, p2=0x%x, p3=0x%x)\n",
+	    pnode, what, ODB_keymap(what), filename, lineno, p1, p2, p3);
+  }
 
   switch (what) {
   case ODB_NUMBER:
@@ -2068,6 +2083,25 @@ ODB_oper(int what, void *p1, void *p2, void *p3)
       pnode->argc = 1;
       ALLOC(pnode->argv,1);
       pnode->argv[0] = psym;
+    }
+    break;
+
+  case ODB_OFFSET: 
+    /* Usage : OFFSET(column_name,pure_const_expr) */
+    /*     or  OFFSET(column_name,$variable) */
+    {
+      ODB_Symbol *psym = ODB_new_symbol(what, p1);
+      int numargs = 2;
+      pnode->argc = numargs;
+      ALLOC(pnode->argv,numargs);
+      pnode->argv[0] = psym;
+      if (!p2 && p3) { /* OFFSET(column_name,$variable) */
+	pnode->argv[1] = p3; /* an expression to get the $variable */
+      }
+      else { /* OFFSET(column_name,pure_const_expr) */
+	pnode->argv[1] = NULL; /* For now; In the future ? p2 could be the genuine expression */
+	pnode->dval = dval_assign(p2);  /* For now; And "p2" used to be a ptr to yylval.dval */
+      }
     }
     break;
 
@@ -2143,8 +2177,8 @@ ODB_oper(int what, void *p1, void *p2, void *p3)
       pnode->argc = 2;
       ALLOC(pnode->argv,2);
       what = pnode->what = ODB_AND;   /* Switch 'what' to ODB_AND */
-      pnode->argv[0] = ODB_oper(XX, p1, p2, NULL);  /* left & middle expr */
-      pnode->argv[1] = ODB_oper(YY, p2, p3, NULL);  /* middle & right expr */
+      pnode->argv[0] = ODBOPER(XX, p1, p2, NULL);  /* left & middle expr */
+      pnode->argv[1] = ODBOPER(YY, p2, p3, NULL);  /* middle & right expr */
     }
     break;   
 
@@ -3414,4 +3448,29 @@ ODB_setup_where(ODB_View *pview)
 }
 
 
-
+Boolean ODB_fixconv(ODB_Tree *pnode)
+{
+  Boolean fixed = 0;
+  extern int LEX_convflag;
+  extern double LEX_unconv_value;
+  if (LEX_convflag) {
+    if (pnode->what == ODB_NUMBER) {
+      double dval = pnode->dval;
+      switch (LEX_convflag) {
+      case 1: /* Celsius */
+	dval = -LEX_unconv_value + 273.15e0;
+	fixed = 1;
+	break;
+      case 2: /* Fahrenheit */
+	dval = -LEX_unconv_value;
+	dval = ((-LEX_unconv_value - 32)*5)/9 + 273.15e0;
+	fixed = 1;
+	break;
+      }
+      pnode->dval = dval;
+    }
+    LEX_convflag = 0;
+    LEX_unconv_value = 0;
+  }
+  return fixed;
+}

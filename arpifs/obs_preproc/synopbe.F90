@@ -139,7 +139,7 @@ ENDIF
 
 !*          1.2.2       PRESSURE CODE
 
-MOBODY(KPOINT,MDBSYPC) = KPRESCD
+ROBODY(KPOINT,MDBSYPC) = KPRESCD
 !*
 !-----------------------------------------------------------------------
 

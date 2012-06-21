@@ -15,7 +15,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('UNSETPOOLMASKDB',0,ZHOOK_HANDLE)
 
-!$ CALL COML_SET_LOCK()
+!$ CALL OML_SET_LOCK
 
 if (kctxid > 0) then
   if (ctx(kctxid,it)%needs_poolmask) CALL cODB_reset_poolmask(khandle, it)
@@ -23,7 +23,7 @@ else
   CALL cODB_reset_poolmask(khandle, it)
 endif
 
-!$ CALL COML_UNSET_LOCK()
+!$ CALL OML_UNSET_LOCK
 
 IF (LHOOK) CALL DR_HOOK('UNSETPOOLMASKDB',1,ZHOOK_HANDLE)
 

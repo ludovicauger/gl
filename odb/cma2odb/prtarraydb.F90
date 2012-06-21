@@ -13,20 +13,11 @@ IF (LHOOK) CALL DR_HOOK('PRTARRAYDB',0,ZHOOK_HANDLE)
 if (associated(ROBSU)) then
   write(kio,1000) ODBMP_myproc,': ROBSU         : ',size(ROBSU), shape(ROBSU)
 endif
-if (associated(MOBSU)) then
-  write(kio,1000) ODBMP_myproc,': MOBSU         : ',size(MOBSU), shape(MOBSU)
-endif
 if (associated(ROBHDR)) then
   write(kio,1000) ODBMP_myproc,': ROBHDR        : ',size(ROBHDR), shape(ROBHDR)
 endif
-if (associated(MOBHDR)) then
-  write(kio,1000) ODBMP_myproc,': MOBHDR        : ',size(MOBHDR), shape(MOBHDR)
-endif
 if (associated(ROBODY)) then
   write(kio,1000) ODBMP_myproc,': ROBODY        : ',size(ROBODY), shape(ROBODY)
-endif
-if (associated(MOBODY)) then
-  write(kio,1000) ODBMP_myproc,': MOBODY        : ',size(MOBODY), shape(MOBODY)
 endif
 if (associated(SATHDR)) then
   write(kio,1000) ODBMP_myproc,': SATHDR        : ',size(SATHDR), shape(SATHDR)

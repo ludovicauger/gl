@@ -1,10 +1,10 @@
 #include "iostuff.h"
 #include "ioassign.h"
 
-XPRIVATE Ioassign *ioassign = NULL;
-XPRIVATE Ioassign *ioassign_start = NULL;
-XPRIVATE int pbcount = 0;
-XPRIVATE char *mrfs = NULL;
+PRIVATE Ioassign *ioassign = NULL;
+PRIVATE Ioassign *ioassign_start = NULL;
+PRIVATE int pbcount = 0;
+PRIVATE char *mrfs = NULL;
 
 int 
 IOgetattr(IOstuff *iostuff)
@@ -29,14 +29,28 @@ IOgetattr(IOstuff *iostuff)
 
     {
       /* Read IOASSIGN data */
+
+      /* Check whether IOASSIGN-file is already stored incore ? */
+      char *env = getenv("IOASSIGN_INCORE");
+      int incore_value = env ? atoi(env) : 0;
       char *IOASSIGN = getenv("IOASSIGN");
       
       if (!IOASSIGN) IOASSIGN = "IOASSIGN";
       if (iostuff_debug) fprintf(stderr," : IOASSIGN='%s'\n",IOASSIGN);
+
+      if (iostuff_debug) fprintf(stderr," : IOASSIGN_INCORE=%d\n",incore_value);
       
-      rc = IOassign_read(IOASSIGN, &pbcount, &ioassign_start, &ioassign);
+      rc = -9999;
+      if (incore_value > 0) {
+	rc = IOassign_read_incore(IOASSIGN, &pbcount, &ioassign_start, &ioassign);
+      }
+      if (rc < 0) { /* The original scheme */
+	rc = IOassign_read(IOASSIGN, &pbcount, &ioassign_start, &ioassign);
+      }
     }
   }
+
+  if (!iostuff) goto finish;
 
   if (rc == 0) {
     rc = -4;
@@ -147,6 +161,7 @@ IOgetattr(IOstuff *iostuff)
     pbin->true_name = STRDUP(iostuff->leading_part);
   }
 
+ finish:
   if (iostuff_debug) fprintf(stderr," : rc=%d\n",rc);
 
   return rc;

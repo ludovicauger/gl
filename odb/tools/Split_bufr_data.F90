@@ -44,6 +44,11 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !          NONE.
 !---------------------------------------------------------------------------
 
+#ifdef NAG
+use f90_unix_env,  only: iargc, getarg
+use f90_unix_proc, only: exit
+#endif
+
  USE bufr_module
 
       implicit none
@@ -56,7 +61,10 @@ character(len=256), dimension(20) :: carg
 character(len=12)                 :: cdigit
 
 INTEGER(KIND=JPIM)                           :: n
-INTEGER(KIND=JPIM)                           :: narg,iargc
+INTEGER(KIND=JPIM)                           :: narg
+#ifndef NAG
+INTEGER(KIND=JPIM)                           :: iargc
+#endif
 INTEGER(KIND=JPIM)                           :: iunit,iunitout
 INTEGER(KIND=JPIM)                           :: j
 INTEGER(KIND=JPIM)                           :: iret

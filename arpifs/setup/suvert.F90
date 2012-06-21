@@ -211,14 +211,12 @@ IF (NFLEVG > 1) THEN
   VETAF(0)=VETAH(0) ! equal to zero if the top pressure is zero.
   VETAF(NFLEVG+1)=VETAH(NFLEVG) ! equal to one.
 
+  IF(LVERTFE) THEN
+    CALL SUVERTFE
+  ENDIF
   IF (LSLAG) THEN
-
     IF(LVSPLIP) THEN
       CALL SUVSPLIP
-    ENDIF
-
-    IF(LVERTFE) THEN
-      CALL SUVERTFE
     ENDIF
 
     DO JLEV=1,NFLEVG-3

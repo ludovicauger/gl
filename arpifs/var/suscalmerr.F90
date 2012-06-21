@@ -25,7 +25,7 @@ TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDSCALP
 
 TYPE(SPECTRAL_FIELD) :: YLSPEC
 REAL(KIND=JPRB), ALLOCATABLE :: ZMFACTA(:)
-INTEGER(KIND=JPIM) :: jn, js, jl, jf, ii
+INTEGER(KIND=JPIM) :: jn, js, jl, jf, ii, jj
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -46,17 +46,19 @@ IF (YLSPEC%nasm0(0)>0) THEN
 ENDIF
 
 ii=0
-DO jf=1,YLSPEC%ns2d
-  DO js=1,YLSPEC%nspec2
-    ii=ii+1
-    YDSCALP%MODERR(ii) = ZMFACTA(js)
-  ENDDO
-ENDDO
-DO jf=1,YLSPEC%ns3d
-  DO js=1,YLSPEC%nspec2
-    DO jl=1,YLSPEC%nflevl
+DO jj=1,YDSCALP%NMODERR
+  DO jf=1,YLSPEC%ns2d
+    DO js=1,YLSPEC%nspec2
       ii=ii+1
       YDSCALP%MODERR(ii) = ZMFACTA(js)
+    ENDDO
+  ENDDO
+  DO jf=1,YLSPEC%ns3d
+    DO js=1,YLSPEC%nspec2
+      DO jl=1,YLSPEC%nflevl
+        ii=ii+1
+        YDSCALP%MODERR(ii) = ZMFACTA(js)
+      ENDDO
     ENDDO
   ENDDO
 ENDDO

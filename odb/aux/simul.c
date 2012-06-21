@@ -11,7 +11,9 @@ readline(FILE *fp, char line[], int linelen, int skip_comment_lines)
   int ilen = 0;
   while (fp && !feof(fp) && fgets(line, linelen, fp)) {
     linecnt++;
+#ifdef DEBUG
     if (linecnt < 30) fprintf(stderr,"dbg-line#%d:%s",linecnt,line);
+#endif
     ilen = strlen(line);
     if (ilen > 0 && line[ilen-1] == '\n') { line[ilen-1] = '\0'; ilen--; }
     if (skip_comment_lines) {
@@ -45,7 +47,9 @@ findcol(const char *target, const char *from)
     }
     FREE(s);
   }
+#ifdef DEBUG
   fprintf(stderr,"findcol: n=%d, target='%s'\n",n,target);
+#endif
   return n;
 }
 

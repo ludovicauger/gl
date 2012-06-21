@@ -14,6 +14,7 @@ USE YOMFPSC2 , ONLY : NFPROMA
 USE YOMFPDIM , ONLY : NFPBFOUT
 USE YOMPHY   , ONLY : LSOLV
 USE YOMARPHY , ONLY : LGROUND
+USE YOMFPG   , ONLY : LFPOSHOR
 
 #ifdef DOC
 
@@ -204,7 +205,7 @@ CASE ('G','P') ! Fill row with fields from physics
   IF (IXTS0 > 0) THEN
     ZTS(KST:KND)=PAUX(KST:KND,IXTS0)
   ELSEIF (IATS0 > 0) THEN
-    ZTS(KST:KND)=PGIN(KST:KND,IXTS0)
+    ZTS(KST:KND)=PGIN(KST:KND,IATS0)
   ELSE
     LLTS0=.FALSE.
   ENDIF
@@ -265,7 +266,12 @@ CASE ('G','P') ! Fill row with fields from physics
   DO JF=1,NFPBFOUT
 
     IC=KCOD(JF)
-    IANO=GFP_PHYDS(IC)%IANO
+    IF (LFPOSHOR) THEN
+      IANO=GFP_PHYDS(IC)%IANO
+    ELSE
+!     No interpolation => only buffers transfers
+      IANO=0
+    ENDIF
 
     IF (IC == GFP_ST%ICOD) THEN
       IF (IANO == 0 .OR. NFPCLI <= 1) THEN

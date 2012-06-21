@@ -63,6 +63,7 @@ ihandle = getactivedb()
 
 LDtransform = .FALSE.
 LLECMA_update_case = (dbname_in == 'ECMA' .and. dbname_in == dbname_out)
+LLsimulated_present = .FALSE.
 
 if (LECMWF) then   ! no bufr table at meteo-france
   call util_cgetenv('SIMULOBS',' ',CLENV,ilen)
@@ -77,7 +78,7 @@ if (LECMWF) then   ! no bufr table at meteo-france
     LLbufrdata_present = .FALSE.
     if (iret > 0) then
       ! Check if the first bufr.len@hdr in any pool is greater than zero ==> BUFR-present
-      LLbufrdata_present = (maxval(MOBSU(1:iret,MLNK_HDR2BUFR(2))) > 0)
+      LLbufrdata_present = (maxval(ROBSU(1:iret,MLNK_HDR2BUFR(2))) > 0)
     endif
 
     CALL PUTDB('BUFRDATA_PRESENCE', iversion, iret, info, 0, ZINFO, 0)
@@ -157,30 +158,32 @@ do jpool=istart_pool,iend_pool
 
   if (LECMWF) then   ! no change at meteo-france
     do j=1,irows
-      MOBHDR(J, MDB_CODETYPE_AT_HDR) = 0
-      MOBHDR(J, MDB_INSTTYPE_AT_HDR) = 0
-      MOBHDR(J, MDB_RETRTYPE_AT_HDR) = 0
-      MOBHDR(J, MDB_AREATYPE_AT_HDR) = 0
-      MOBHDR(j, MDBONM) = j * iseqno_offset + ipoolno ! Non-reproducible 'seqno@hdr'
+      if (.not.LLsimulated_present) then ! Simulated obs may define these already; do not zero
+        ROBHDR(J, MDB_CODETYPE_AT_HDR) = 0
+        ROBHDR(J, MDB_INSTTYPE_AT_HDR) = 0
+        ROBHDR(J, MDB_RETRTYPE_AT_HDR) = 0
+        ROBHDR(J, MDB_AREATYPE_AT_HDR) = 0
+      endif
+      ROBHDR(j, MDBONM) = j * iseqno_offset + ipoolno ! Non-reproducible 'seqno@hdr'
     enddo
   endif
 
   do j=1,irows
-    MOBHDR(j, MLNK_HDR2ERRSTAT(1)) = MOBHDR(j, MLNK_HDR2BODY(1)) ! offset
-    MOBHDR(j, MLNK_HDR2ERRSTAT(2)) = MOBHDR(j, MLNK_HDR2BODY(2)) ! length
+    ROBHDR(j, MLNK_HDR2ERRSTAT(1)) = ROBHDR(j, MLNK_HDR2BODY(1)) ! offset
+    ROBHDR(j, MLNK_HDR2ERRSTAT(2)) = ROBHDR(j, MLNK_HDR2BODY(2)) ! length
   enddo
 
   do jup=1,imxupd
     do j=1,irows
-      MOBHDR(j, MLNK_HDR2UPDATE(1,jup)) = MOBHDR(j, MLNK_HDR2BODY(1)) ! offset
-      MOBHDR(j, MLNK_HDR2UPDATE(2,jup)) = MOBHDR(j, MLNK_HDR2BODY(2)) ! length
+      ROBHDR(j, MLNK_HDR2UPDATE(1,jup)) = ROBHDR(j, MLNK_HDR2BODY(1)) ! offset
+      ROBHDR(j, MLNK_HDR2UPDATE(2,jup)) = ROBHDR(j, MLNK_HDR2BODY(2)) ! length
     enddo
   enddo
 
   do jup=imxupd+1,imxupd_db
     do j=1,irows
-      MOBHDR(j, MLNK_HDR2UPDATE(1,jup)) = MOBHDR(j, MLNK_HDR2BODY(1)) ! offset ; for now
-      MOBHDR(j, MLNK_HDR2UPDATE(2,jup)) = MOBHDR(j, MLNK_HDR2BODY(2)) ! length ; for now
+      ROBHDR(j, MLNK_HDR2UPDATE(1,jup)) = ROBHDR(j, MLNK_HDR2BODY(1)) ! offset ; for now
+      ROBHDR(j, MLNK_HDR2UPDATE(2,jup)) = ROBHDR(j, MLNK_HDR2BODY(2)) ! length ; for now
     enddo
   enddo
 
@@ -191,9 +194,9 @@ do jpool=istart_pool,iend_pool
     ilast_codetype = -1
     ilast_stype = -1
     do j=1,irows
-      ibufrtype = MOBHDR(j, MDB_BUFRTYPE_AT_HDR)
-      isubtype  = MOBHDR(j, MDB_SUBTYPE_AT_HDR)
-      istype    = MOBHDR(j, MDB_STATION_TYPE_AT_HDR)
+      ibufrtype = ROBHDR(j, MDB_BUFRTYPE_AT_HDR)
+      isubtype  = ROBHDR(j, MDB_SUBTYPE_AT_HDR)
+      istype    = ROBHDR(j, MDB_STATION_TYPE_AT_HDR)
       if (ibufrtype /= 0 .or. isubtype /= 0 .or. istype /= 0) then
         if (ilast_bufrtype /= ibufrtype .OR. &
           & ilast_subtype  /= isubtype  .OR. &
@@ -206,18 +209,18 @@ do jpool=istart_pool,iend_pool
            ilast_stype = istype
         endif
       else ! Normally you end up here with simulated observations only
-        iobstype = MOBHDR(j, MDBOTP)
-        icodetype = MOBHDR(J, MDB_CODETYPE_AT_HDR)
+        iobstype = ROBHDR(j, MDBOTP)
+        icodetype = ROBHDR(J, MDB_CODETYPE_AT_HDR)
       endif
       if ( iobstype < 1 .or. iobstype > JPMXOTP ) then
         write(0,*)'UPDATE_OBSDB: Invalid iobstype=',iobstype,' found in row#',j
         CALL abortdb('UPDATE_OBSDB','Invalid iobstype',iobstype)
       endif
-      MOBHDR(j, MDBOTP) = iobstype
-      MOBHDR(J, MDB_CODETYPE_AT_HDR) = icodetype
-      MOBHDR(J, MDB_INSTTYPE_AT_HDR) = 0
-      MOBHDR(J, MDB_RETRTYPE_AT_HDR) = 0
-      MOBHDR(J, MDB_AREATYPE_AT_HDR) = 0
+      ROBHDR(j, MDBOTP) = iobstype
+      ROBHDR(J, MDB_CODETYPE_AT_HDR) = icodetype
+      ROBHDR(J, MDB_INSTTYPE_AT_HDR) = 0
+      ROBHDR(J, MDB_RETRTYPE_AT_HDR) = 0
+      ROBHDR(J, MDB_AREATYPE_AT_HDR) = 0
     enddo
   endif
 
@@ -267,7 +270,7 @@ if (.not.LL_onego) then
       enddo
 !-- Can't update numlev since odb2bufr would currently get out of sync (since relies on numlev)
 !      CALL UNIQUENUMDB(zpress, size(zpress,dim=1), 1, icnt, inumlev)
-!      MOBHDR(jobs,MDB_NUMLEV_AT_HDR) = inumlev
+!      ROBHDR(jobs,MDB_NUMLEV_AT_HDR) = inumlev
 
       ROBHDR(jobs,MDB_CHECKSUM_AT_HDR) = zchecksum
     enddo
@@ -353,7 +356,8 @@ do jpool=1,nmypools
 !   => disable (lat,lon) & statid transformations, since they were already done for this pool in the prev. run
 
   iret = ODB_getsize(ihandle, '@desc', nrows, ncols, poolno=ipoolno)
-  if (LECMWF) then  !XXXXX
+  LLtransform = .FALSE.
+  if (LECMWF) then
     if (nrows > 0) then
       write(0,*)'***Warning in UPDATE_OBSDB: (lat,lon) & statid transformations already performed for pool=',ipoolno
       LLtransform = .FALSE.

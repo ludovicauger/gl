@@ -1,8 +1,94 @@
+  MODULE DECO_BUFR
+
+  USE MOD_RAD_BIAS_1C
+
+  CONTAINS
+
+    FUNCTION UNBUFR_BIAS(rad_start,rad_end,        &
+                         bias_start,bias_end,      &
+                         dev_start,dev_end,        &
+                         an_dev_start,an_dev_end,  &
+                         pland,ptskin,pt2m,klen,vals)
+
+
+    IMPLICIT NONE
+
+    TYPE(BIAS) :: UNBUFR_BIAS
+
+    INTEGER, INTENT(IN) :: rad_start,rad_end,bias_start,bias_end      ,&
+                           dev_start,dev_end,an_dev_start,an_dev_end  ,&
+                           klen
+    INTEGER, INTENT(IN) :: pland,ptskin,pt2m
+
+
+    REAL, INTENT(IN) :: vals(:)
+    integer i
+
+    unbufr_bias%n_header = end_header - start_header + 1
+    unbufr_bias%header(1)= vals(1+6)
+    unbufr_bias%header(2)= vals(6+6)
+    unbufr_bias%header(3)= vals(7+6)
+    unbufr_bias%header(4)= vals( 8+6)
+    unbufr_bias%header(5)= vals( 9+6)
+    unbufr_bias%header(6)= vals(10+6)
+    unbufr_bias%header(7)= vals(11+6)
+    unbufr_bias%header(8)= vals(12+6)
+    unbufr_bias%header(9)= vals(13+6)
+    unbufr_bias%header(13)= 10          
+    if(NINT(vals(pland)) == 1)unbufr_bias%header(20)= 0   ! land in bcor convention
+    if(NINT(vals(pland)) == 0)unbufr_bias%header(20)= 1   ! sea
+    unbufr_bias%sat_no = NINT(unbufr_bias%header(1))
+    unbufr_bias%header(12)= 32          
+    if(unbufr_bias%header(20) == 0)unbufr_bias%header(12)=32
+    unbufr_bias%year   = NINT(unbufr_bias%header(2))
+    unbufr_bias%month  = NINT(unbufr_bias%header(3))
+    unbufr_bias%day    = NINT(unbufr_bias%header(4))
+    unbufr_bias%hour   = NINT(unbufr_bias%header(5))
+    unbufr_bias%min    = NINT(unbufr_bias%header(6))
+    unbufr_bias%sec    = NINT(unbufr_bias%header(7))
+
+    unbufr_bias%lat    = unbufr_bias%header(8)
+    unbufr_bias%long   = unbufr_bias%header(9)
+
+
+    unbufr_bias%proc_flag = NINT(unbufr_bias%header(12))                            
+    unbufr_bias%scan_pos  = NINT(unbufr_bias%header(13))
+    unbufr_bias%land      = NINT(unbufr_bias%header(20))
+
+!   Add (undo) previous bias correction on radiances and deviations.
+
+    unbufr_bias%n_channels = rad_end - rad_start + 1
+    unbufr_bias%brig_temp(1:unbufr_bias%n_channels) = vals(rad_start:rad_end)
+    unbufr_bias%deviation(1:unbufr_bias%n_channels) = vals(dev_start:dev_end) &
+                                                    + vals(bias_start:bias_end)
+    unbufr_bias%an_deviation(1:unbufr_bias%n_channels) = vals(an_dev_start:an_dev_end) &
+                                                    + vals(bias_start:bias_end)
+    unbufr_bias%bias_corr(1:unbufr_bias%n_channels) = vals(bias_start:bias_end)
+
+    unbufr_bias%n_temp_levels = 3
+    unbufr_bias%temp_levels(1:unbufr_bias%n_temp_levels) = 0.
+    unbufr_bias%P_surf = 1000.
+    unbufr_bias%mod_dry(1:unbufr_bias%n_temp_levels) = 0.
+    unbufr_bias%T2m =vals(pt2m)  
+    unbufr_bias%T_skin =vals(ptskin) 
+
+    unbufr_bias%n_hum_levels = 3
+    unbufr_bias%hum_levels(1:unbufr_bias%n_hum_levels) = 0.
+    unbufr_bias%mod_hum(1:unbufr_bias%n_hum_levels) = 0.
+    unbufr_bias%Q2m = 0.                   
+    unbufr_bias%sensor     = 0
+    unbufr_bias%dvar1_error = 0
+
+    RETURN
+    END FUNCTION UNBUFR_BIAS
+
+  END MODULE DECO_BUFR
+
 !--------------------------------------------------------------------------
 
   PROGRAM BIASPREP
 
-  USE DECO_BUFR_GEOS
+  USE DECO_BUFR
 
   IMPLICIT NONE
 
@@ -46,7 +132,7 @@
   INTEGER :: ITIM, IRET,  IUNIT, ICODE, IST, IEND, IK
   INTEGER :: iistmd, iiendmd
   INTEGER :: IROW, ICOL, ICOL1, IIST1, IIST3, IIEND1, IIEND3
-  INTEGER :: ICOLST(5),  I, ICOLQI(5), icol_4dstart
+  INTEGER :: ICOLST(5),  I, ICh, ICOLQI(5), icol_4dstart
   INTEGER :: KERR, KPMISS, KPRUS, KBUFL, KEL, KTDLEN, KTDEXL
   INTEGER :: KBOX, KAPP, KLEN, KN
   INTEGER :: NRECF1, NRECF2, NREC
@@ -63,9 +149,7 @@
   INTEGER :: pt2m      = 168
   LOGICAL :: lfound_qi
   INTEGER :: iclear(max_channels) , icloud(max_channels), indobs(max_channels)
-  DATA iclear/33 , 38, 25*0/      ! position of info in FB : hardcoded...
-  DATA icloud/32 , 37, 25*0/
-  DATA indobs/72 , 80, 25*0/      ! row number for observed radiances in obs-part
+  INTEGER :: izen
   REAL    :: percloud(max_channels),perclear(max_channels)   ,&
              qi1(max_channels),qi2(max_channels),qitot(max_channels),stdv(max_channels)
 
@@ -133,7 +217,7 @@
 !                   IYEAR0, IMON0, IDAY0, IYEARZ, IMONZ, IDAYZ, IDYINC, &
 !                   RTOVS,ITIM0,SATS,IRTYPES,LL4dvar,IHOURLY
 
-  LOGICAL :: RTOVS = .FALSE.
+  LOGICAL :: RTOVS = .FALSE., LEARS = .FALSE.
 
   CHARACTER(LEN=45 ) :: CBODY(20), cmcidas
   CHARACTER(LEN=35 ) :: CHEAD,CTAIL
@@ -146,7 +230,8 @@
   NAMELIST /INPUTS/ IVARQC, IMCIDAS, NUMSATS,                &
                     IYEAR0, IMON0, IDAY0, ITIM0, IHOURLY,    &
                     IYEARZ, IMONZ, IDAYZ, ITIMZ, IDYINC,     &
-                    RTOVS,SATS,IRTYPES,LL4dvar,YPFTABB
+                    RTOVS,SATS,IRTYPES,LL4dvar,YPFTABB,      &
+		    LEARS
 
 !---------------------------------------------------------------------------
 ! BEGIN MAIN PROGRAM
@@ -389,6 +474,38 @@ readloop:&               ! read until end of file is found : iret=-1
           IEND =ksec3(3)               ! corrected 27 Jan 2003
 !         IF (iend > ksec3(3)) iend = ksec3(3)        ! Resolve bit maps
           ICODE = 0                                   ! Print data
+          IF (KSEC1(7) == 89) THEN
+            pland = 113
+            ptskin = 126
+            pt2m = 118
+            iclear(1) = 33
+            iclear(2) = 38
+            iclear(3:27) = 0
+            icloud(1) = 32
+            icloud(2) = 37
+            icloud(3:27) = 0
+            indobs(1) = 72
+            indobs(2) = 80
+            indobs(3:27) = 0
+            izen = 20
+            bias_off = 113
+          ELSEIF (KSEC1(7) == 189) THEN
+            pland = 192
+            ptskin = 194
+            pt2m = 197
+            DO ICh=1,8
+              IClear(ICh) = 39 + ICh * 5
+              ICloud(ICh) = 38 + ICh * 5
+              IndObs(ICh) = 119 + ICh * 8
+            END DO
+            iclear(9:27) = 0
+            icloud(9:27) = 0
+            indobs(9:27) = 0
+            izen = 23
+            bias_off = 192
+          ELSE
+            print *,'Unsupported BUFR subtype: ',KSEC1(7)
+          ENDIF
   
 getdata:&                     ! get subsections of the BUFR message
           DO IK=IST, IEND
@@ -437,13 +554,17 @@ getdata:&                     ! get subsections of the BUFR message
 ! PUT INTO A SCRIPT WHEN I GET TIME! MDES
 
             isat=vals(7)
-            IF (isat >=  50 .and. isat <= 60 ) obs_chan=2    ! METEOSAT
+            IF (isat >=  50 .and. isat <= 54 ) obs_chan=2   ! METEOSAT
+            IF (isat >=  55 .and. isat <= 58 ) obs_chan=8   ! MSG
+            IF (isat >=  59 .and. isat <= 60 ) obs_chan=2   ! MSG
             IF (isat >= 250 .and. isat <= 260 ) obs_chan=4  ! GOES
+            IF (isat >=  71 .and. isat <=  74 ) obs_chan=8  ! MSG
             ih=NINT(vals(9+6))    ! hour
 ! In case of hourly monitoring, data it assigned to file for end of obs-hour
 ! METEOSAT : at the full hour, e.g. data of 4 UTC in file ih=4
 !            rapid scans: data from e.g. 3.01...4 UTC in file hour=4
-            IF (isat >=  50 .and. isat <= 60 .and. vals(10+6) > 0.) THEN
+            IF ((isat >=  50 .and. isat <= 60 .and. vals(10+6) > 0.) .OR. &
+                (isat >=  71 .and. isat <= 74 .and. vals(10+6) > 0.)) THEN
                 ih=NINT(vals(9+6))+1 
                 IF (ih == 24) ih=00
 ! GOES-10  : between hh.0 and hh.25, e.g. data of 3.24 UTC in file ih=4
@@ -763,7 +884,7 @@ col4dvar:&
        input_tovs%header(21+jx)=float(ifsflag(jx))
     enddo
 
-!  get additional bias section from fb starting at 163
+!  get additional bias section from fb
     input_tovs%bias_section(1:max_bias_section)=vals(bias_off:bias_off+max_bias_section)
 
 ! set missing data and bad data to missing
@@ -839,8 +960,13 @@ get_col1 :    DO ICOL = 1,KAPP
       qi2(jx)  =vals( indobs(jx)   +(ICOLQI(2)-1)*KLEN )
       qitot(jx)=vals( indobs(jx) -2+(ICOLQI(2)-1)*KLEN )
       stdv(jx) =vals( indobs(jx)   +(ICOLQI(4)-1)*KLEN )
-      perclear(jx)=vals(iclear(jx))
-      percloud(jx)=vals(icloud(jx))
+      IF ((vals(iclear(jx)) <= 100.0) .AND. (vals(iclear(jx)) > 0.0)) THEN
+        perclear(jx)=vals(iclear(jx))
+        percloud(jx)=vals(icloud(jx))
+      ELSE
+        perclear(jx)= 0.0
+        percloud(jx)= 100.0
+      ENDIF
 !     PRINT *,qi1(jx),qi2(jx),qitot(jx),stdv(jx)
    ENDDO
 
@@ -866,7 +992,7 @@ get_col1 :    DO ICOL = 1,KAPP
 !  input_tovs%mod_hum(6) = qitot(1)
 
 ! zenith angle stored into surface pressure !!
-   input_tovs%P_surf = vals(6+14)      ! zenith_angle
+   input_tovs%P_surf = vals(izen)      ! zenith_angle
 
 !---------------------------------------------------------------------------
 ! Section 5. Output of decoded data to binary and ascii files

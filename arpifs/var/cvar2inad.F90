@@ -38,56 +38,67 @@ SUBROUTINE CVAR2INAD (YDVAZG)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Fisher      17-Mar-2004 Wavelet Jb
 !        Y.Tremolet    18-Mar-2004 Model error change of variable
-!        Y.Tremolet    10-Jun-2004 Initial condition optional in control variable
+!        Y.Tremolet    10-Jun-2004 Initial condition optional in control vector
+!        Y.Tremolet    27-Jul-2004 Improve model error
+!        P.Burton :  29-09-04 LVARBC cleanup
+!        C. Fischer    21-May-2005 really loop on lam1d cv component and scale by 
+!                      its mean wind std dev
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 USE YOMCVA   , ONLY : YSCALPSQRT, YRSCALPSQRT, NVATOVV, NVA1D
+USE YOMJG    , ONLY : TMEANUVER
 USE YOMSKF   , ONLY : LSKF     ,NSKFVECS ,YSKFROT   ,YSKFMAT   ,SKFSUBMAT
 USE YOMANCS  , ONLY : RMDI
 USE YOMVAR   , ONLY : LTOVSCV, LVARBC, LTSCV
 USE YOMVARBC , ONLY : YVARBC, NOBGROUP, NOBPARAM
-USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVER
-USE YOMDIMO , ONLY  : NOBTOV   ,NOBNTV
-USE YOMSP, ONLY: SPA1
-USE YOMDIM  , ONLY: NFLEVL
-USE MODEL_ERROR, ONLY: LQEQB, ALPHAQ
-USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR, DOT_PRODUCT, ALLOCATE_CTLVEC, DEALLOCATE_CTLVEC
+USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVER,NVATOVLEN
+USE YOMSPJB  , ONLY : SPA1JB
+USE YOMDIM   , ONLY : NFLEVL
+USE MODEL_ERROR, ONLY: LQEQB, ALPHAQ, SPMODERR, GPMODERR, NCOMP_MODERR, &
+                     & NGRBMERRCV
+USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR, ALLOCATE_CTLVEC, DEALLOCATE_CTLVEC,&
+                          & DOT_PRODUCT
+USE YOMDIMO , ONLY  : NOBNTV
 USE CONTROL_VECTORS_COMM, ONLY : ALLGATHER_CVSECTION, SET_CVSECTION
+USE SPECTRAL_FIELDS
 USE YOMTS,  ONLY: TSCVX, TSCVER
-
+USE YOMMP,  ONLY: MYLEVS
 
 IMPLICIT NONE
 
-TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDVAZG 
-TYPE(control_vector) :: YL_ZVAZG
+TYPE(CONTROL_VECTOR), INTENT(INOUT) :: YDVAZG 
+
+TYPE(control_vector) :: YLVAZG
+TYPE(SPECTRAL_FIELD) :: YLSPERR
+INTEGER(KIND=JPIM) :: ii,ji,jj,jf,js,il,jg,ibeg,iend
 REAL(KIND=JPRB) :: ZWORK1(NSKFVECS)
 REAL(KIND=JPRB) :: ZPS,ZZ
-INTEGER(KIND=JPIM) :: ii, JI, JJ, jf, js, jg, ibeg, iend
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "cvarbcinad.intfb.h"
 #include "sqrtbinad.intfb.h"
 #include "sqrtqinad.intfb.h"
+#include "spgp2spec.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CVAR2INAD',0,ZHOOK_HANDLE)
-CALL ALLOCATE_CTLVEC(YL_ZVAZG)
-YL_ZVAZG%data = 0.0_JPRB
+CALL ALLOCATE_CTLVEC(YLVAZG)
+YLVAZG%data = 0.0_JPRB
 
 ! Parameters to be estimated
 
 IF (LVARBC) THEN ! Obs bias parameters
   CALL CVARBCINAD
-  IF (nobparam/=SIZE(YL_ZVAZG%params)) &
+  IF (NOBPARAM/=SIZE(YLVAZG%params)) &
    & CALL ABOR1('CVAR2INAD: Parameter section of control variable wrong length')
   ibeg = 1
-  DO jg = 1, nobgroup
-    iend = ibeg + yvarbc(jg)%nparam - 1
-    YL_ZVAZG%params(ibeg:iend) = yvarbc(jg)%params
+  DO jg = 1, NOBGROUP
+    iend = ibeg + YVARBC(jg)%NPARAM - 1
+    YLVAZG%params(ibeg:iend) = YVARBC(jg)%APARAMS
     ibeg = iend + 1
   ENDDO
 ENDIF
@@ -98,8 +109,9 @@ IF (YDVAZG%lam1d) THEN
   ii=0
   DO jf=1,NVA1D
     DO js=1,NFLEVL
+      il=MYLEVS(js)
       ii=ii+1
-      YL_ZVAZG%lamcv(ii) = SPA1(js,jf)
+      YLVAZG%lamcv(ii) = SPA1JB(js,jf) * TMEANUVER(il,jf)
     ENDDO
   ENDDO
 ENDIF
@@ -110,10 +122,10 @@ ENDIF
 IF (YDVAZG%ltovscv) THEN
   ii=0
   DO jf=1,NVATOVV
-    DO js=1,NOBTOV
+    DO js=1,NVATOVLEN
       ii=ii+1
       IF (TOVSCVER(js,jf)/=RMDI) THEN
-        YL_ZVAZG%tovscv(ii) = TOVSCVX(js,jf) * TOVSCVER(js,jf)
+        YLVAZG%tovscv(ii) = TOVSCVX(js,jf) * TOVSCVER(js,jf)
       ENDIF
     ENDDO
   ENDDO
@@ -127,45 +139,56 @@ IF (YDVAZG%ltscv) THEN
     DO js=1,NOBNTV
       ii=ii+1
       IF (TSCVER/=RMDI) THEN
-        YL_ZVAZG%tscv(ii) = TSCVX(js) * TSCVER
+        YLVAZG%tscv(ii) = TSCVX(js) * TSCVER
       ENDIF
   ENDDO
 ENDIF
 
 ! Model Error
-IF (YL_ZVAZG%LMODERR) THEN
+IF (YLVAZG%nmoderr>0) THEN
   IF (LQEQB) THEN
     CALL ABOR1('CVAR2INAD: SQRTBINAD cannot be called twice anymore...')
-    IF (SIZE(YL_ZVAZG%moderr)/=SIZE(YL_ZVAZG%initcv)) &
+    IF (SIZE(YLVAZG%moderr)/=SIZE(YLVAZG%initcv)) &
       & CALL ABOR1('CVAR2INAD: Q=B impossible')
-    zz=1.0_JPRB/ALPHAQ
-    YL_ZVAZG%moderr(:)=zz*YL_ZVAZG%moderr(:)
-    CALL SQRTBINAD(YL_ZVAZG)
+    zz=1.0_JPRB/SQRT(ALPHAQ)
+    YLVAZG%moderr(:)=zz*YLVAZG%moderr(:)
+    CALL SQRTBINAD(YLVAZG)
   ELSE
-    CALL SQRTQINAD(YL_ZVAZG)
+    CALL ALLOCATE_SPEC(YLSPERR,YLVAZG%nserr,0, &
+                     & YLVAZG%ns3d,YLVAZG%ns2d,0,NGRBMERRCV)
+    ii=0
+    il=YLSPERR%nspsizel
+    DO jj=1,NCOMP_MODERR
+      CALL SPGP2SPEC(SPMODERR(jj),GPMODERR(jj),YLSPERR)
+      CALL SQRTQINAD(YLSPERR)
+      YLVAZG%MODERR(ii+1:ii+il)=YLSPERR
+      ii=ii+il
+    ENDDO
+    CALL DEALLOCATE_SPEC(YLSPERR)
+    IF (ii/=SIZE(YLVAZG%MODERR)) CALL ABOR1('CVAR2INAD: Error size model error')
   ENDIF
 ENDIF
 
 ! Initial condition
-IF (YL_ZVAZG%LINITCV) THEN
-  CALL SQRTBINAD(YL_ZVAZG)
+IF (YLVAZG%LINITCV) THEN
+  CALL SQRTBINAD(YLVAZG)
 ENDIF
 
 !     4.    Simplified Kalman Filter
 !           ------------------------
 
 IF (LSKF) THEN
-  YL_ZVAZG%data = YL_ZVAZG%data * YSCALPSQRT%data
+  YLVAZG%data = YLVAZG%data * YSCALPSQRT%data
 
   DO JJ=1,NSKFVECS
-    ZPS = DOT_PRODUCT(YL_ZVAZG,YSKFROT(JJ))
-    YL_ZVAZG%data = YL_ZVAZG%data - ZPS*YSKFROT(JJ)%data
+    ZPS = DOT_PRODUCT(YLVAZG,YSKFROT(JJ))
+    YLVAZG%data = YLVAZG%data - ZPS*YSKFROT(JJ)%data
   ENDDO
 
-  CALL ALLGATHER_CVSECTION(YL_ZVAZG,ZWORK1,1,NSKFVECS)
+  CALL ALLGATHER_CVSECTION(YLVAZG,ZWORK1,1,NSKFVECS)
 
   DO JJ=1,NSKFVECS
-    ZWORK1(JJ) = ZWORK1(JJ) + DOT_PRODUCT(YSKFMAT(JJ),YL_ZVAZG)
+    ZWORK1(JJ) = ZWORK1(JJ) + DOT_PRODUCT(YSKFMAT(JJ),YLVAZG)
   ENDDO
 
   DO ji=1,NSKFVECS
@@ -175,19 +198,19 @@ IF (LSKF) THEN
     ENDDO
   ENDDO
 
-  CALL SET_CVSECTION(ZWORK1,YL_ZVAZG,1,NSKFVECS)
+  CALL SET_CVSECTION(ZWORK1,YLVAZG,1,NSKFVECS)
 
   DO JJ=NSKFVECS,1,-1
-    ZPS = DOT_PRODUCT(YL_ZVAZG,YSKFROT(JJ))
-    YL_ZVAZG%data = YL_ZVAZG%data - ZPS*YSKFROT(JJ)%data
+    ZPS = DOT_PRODUCT(YLVAZG,YSKFROT(JJ))
+    YLVAZG%data = YLVAZG%data - ZPS*YSKFROT(JJ)%data
   ENDDO
 
-  YDVAZG%data = YDVAZG%data + YL_ZVAZG%data * YRSCALPSQRT%data
+  YDVAZG%data = YDVAZG%data + YLVAZG%data * YRSCALPSQRT%data
 ELSE
-  YDVAZG%data = YDVAZG%data + YL_ZVAZG%data
+  YDVAZG%data = YDVAZG%data + YLVAZG%data
 ENDIF
 
-CALL DEALLOCATE_CTLVEC(YL_ZVAZG)
+CALL DEALLOCATE_CTLVEC(YLVAZG)
 
 IF (LHOOK) CALL DR_HOOK('CVAR2INAD',1,ZHOOK_HANDLE)
 END SUBROUTINE CVAR2INAD

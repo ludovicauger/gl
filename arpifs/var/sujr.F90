@@ -89,7 +89,7 @@ FALTSEL(:,4)=1.0_JPRB
 
 !*          2.39  O3
 
-IF (YO3%LSP) FALTSEL(:,5)=1.0_JPRB
+IF (YO3%LSPJB) FALTSEL(:,5)=1.0_JPRB
 
 !*          2.40 Mean wind in case of ALADIN
 

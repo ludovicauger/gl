@@ -1,0 +1,31 @@
+#!/bin/ksh
+#
+# Starts ODBI server
+#
+# Author: Sami Saarinen, ECMWF, 14-Oct-2004
+#
+
+set -eu
+
+if [[ -x $ODB_BINPATH/odbi_server.x ]] ; then
+  ulimit -c 0  # no core dumps
+  [[ ! -f core ]] || chmod u+w core
+  rm -f core
+  cat /dev/null > core
+  chmod 000 core
+  if [[ $# -gt 0 ]] ; then
+    args="$@"
+  else
+    args=""
+  fi
+  export DR_HOOK=0
+  export SCRATCH=${SCRATCH:=$(pwd)}
+  logfile=$(pwd)/log.$(hostname -s).$(date +%Y%d%m_%H%M%S)
+  echo "The logfile will be $logfile" >&2
+  nohup $ODB_BINPATH/odbi_server.x $args >$logfile 2>&1 &
+  sleep 2
+  cat $logfile
+else
+  echo "***Error: Unable to execute ODBI-server" >&2
+  exit 1
+fi

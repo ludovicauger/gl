@@ -1,0 +1,160 @@
+SUBROUTINE ONEDVAR_RAINTB_HLP(KCOPROCS,CDPROC)
+!****-------------------------------------------------------------------
+!**** *ONEDVAR_RAINTB_HLP* - ONEDVAR LOAD BALANCING
+!****-------------------------------------------------------------------
+!     Purpose.   ONEDVAR LOAD BALANCING
+!     --------
+
+!**   Interface.
+!     ----------
+!        *CALL* *ONEDVAR LOAD BALANCING (..)
+
+!        Explicit arguments :  KCOPROCS - Co-processor(s)
+!        --------------------  CDPROC - Master of Helper
+
+!        Implicit arguments :  None.
+!        --------------------
+
+!     Method.
+!     -------
+
+!     Externals.
+!     ----------
+
+!     Author.
+!     -------
+!        John Hague   *ECMWF*
+
+!     Modifications.
+!     --------------
+!        J. Hague      17-Feb-2005  Multiple Helpers for Load balancing
+!     ------------------------------------------------------------------
+
+USE PARKIND1 ,ONLY : JPIM     ,JPRB
+USE YOMDIM   ,ONLY : NFLEVG, NPROMA 
+USE YOMOML   ,ONLY : OML_MY_THREAD
+USE MPL_MODULE 
+USE YOM_PTR_SSMI, ONLY : M_SSMI_CHAN
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM),INTENT(IN) :: KCOPROCS(:)
+CHARACTER(LEN=1),INTENT(IN)   :: CDPROC
+
+INTEGER(KIND=JPIM) :: J,IT,ISTJ,IENDJ,INC1,INC2
+INTEGER(KIND=JPIM) :: IOFF1,IOFF2,IOFF3,IOFF4,IOFF5
+
+REAL(KIND=JPRB)    :: ZBUF
+REAL(KIND=JPRB),    ALLOCATABLE  :: ZSBF(:), ZRBF(:) , ZDUM(:,:,:)
+INTEGER(KIND=JPIM), ALLOCATABLE  :: ISBF(:)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "onedvar_raintb.intfb.h"
+
+IF (LHOOK) CALL DR_HOOK('ONEDVAR_RAINTB_HLP',0,ZHOOK_HANDLE)
+CALL GSTATS(1003,0)
+!$OMP PARALLEL PRIVATE(ZDUM,ZBUF,ZSBF,ISBF,ZRBF,IT,J,ISTJ,IENDJ,INC1,INC2,IOFF1,IOFF2,IOFF3,IOFF4,IOFF5)
+    IT=OML_MY_THREAD()
+    IF(CDPROC == "M") THEN
+!     ------ MASTER: Send Done Signal --------------
+      ZBUF=999.0_JPRB
+      DO J=1,KCOPROCS(1)
+        CALL MPL_SEND(ZBUF,KTAG=IT,KDEST=KCOPROCS(J+1),&
+          &KMP_TYPE=JP_BLOCKING_STANDARD,CDSTRING='ONEDVAR_RAINTB_HLP:')
+      ENDDO
+    ENDIF
+    IF(CDPROC == "H") THEN
+!     ----- HELPER: Send Ready To Help Signal ---------
+      ZBUF=999.0_JPRB
+      CALL MPL_SEND(ZBUF,KTAG=IT,KDEST=KCOPROCS(1),&
+        &KMP_TYPE=JP_BLOCKING_STANDARD,CDSTRING='ONEDVAR_RAINTB_HLP:')
+!     ------ HELPER: Get and Do Work until Done --------------
+      ALLOCATE(ZRBF(4+6*NPROMA*NFLEVG+19*NPROMA+NPROMA*M_SSMI_CHAN))
+      ALLOCATE(ISBF(2*NPROMA))
+      ALLOCATE(ZSBF(4+8*NPROMA+5*NPROMA*M_SSMI_CHAN))
+      ALLOCATE(ZDUM(NPROMA,NFLEVG,13))
+      CALL MPL_RECV(ZRBF,KTAG=IT,KSOURCE=KCOPROCS(1),CDSTRING='ONEDVAR_RAINTB_HLP:')
+      DO WHILE (ZRBF(1) /= 999.0_JPRB)
+        ISTJ=1
+        IENDJ=ISTJ+INT(ZRBF(3))-INT(ZRBF(2))
+        INC1=NPROMA*NFLEVG
+        INC2=NPROMA*M_SSMI_CHAN
+        IOFF1=4
+        IOFF2=IOFF1+6*INC1
+        IOFF3=IOFF2+13*NPROMA+INC2
+        IOFF4=4
+        IOFF5=IOFF4+8*NPROMA
+        CALL ONEDVAR_RAINTB( &
+          & ISTJ,IENDJ, &
+          & ZRBF(IOFF1)              ,& !TEMPERATURE
+          & ZRBF(IOFF1+  INC1)       ,& !HUMIDITY
+          & ZRBF(IOFF1+2*INC1)       ,&  !TENDENCY BEFORE CONVECTION
+          & ZRBF(IOFF1+3*INC1)       ,&  !TENDENCY BEFORE CONVECTION
+          & ZRBF(IOFF1+4*INC1)       ,&  !PRECIPITATION AS RAIN ZFPLCL+ ZFPLSL
+          & ZRBF(IOFF1+5*INC1)       ,&  !PRECIPITATION AS SNOW ZFPLCN+ ZFPLSN
+          & ZRBF(IOFF2)              ,&  !TEMPERATURE AT 2 METERS
+          & ZRBF(IOFF2+1*NPROMA)       ,&  !SPECIFIC HUMIDITY AT 2 METERS
+          & ZRBF(IOFF2+2*NPROMA)       ,&  !DEW POINT TEMPERATURE AT 2 METERS
+          & ZRBF(IOFF2+3*NPROMA)       ,&  !GRAVITY WAVE DRAG SURFACE U-STRESS
+          & ZRBF(IOFF2+4*NPROMA)       ,&  !GRAVITY WAVE DRAG SURFACE V-STRESS
+          & ZRBF(IOFF2+5*NPROMA)       ,&  !U-COMPONENT OF WIND AT 10 METERS
+          & ZRBF(IOFF2+6*NPROMA)       ,&  !V-COMPONENT OF WIND AT 10 METERS
+          & ZRBF(IOFF2+7*NPROMA)       ,&  !SURFACE SENSIBLE HEAT FLUX
+          & ZRBF(IOFF2+8*NPROMA)       ,&  !SURFACE MOISTURE FLUX
+          & ZRBF(IOFF2+9*NPROMA)       ,&  !SEA-ICE MASK
+          & ZRBF(IOFF2+10*NPROMA)      ,&  !LAND/SEA MASK
+          & ZRBF(IOFF2+11*NPROMA)      ,&  !PRESSURE AT SURFACE
+          & ZRBF(IOFF2+12*NPROMA)      ,&  !SKIN TEMPERATURE
+          & ZRBF(IOFF2+13*NPROMA)      ,&  !OBSERVATIONS
+          & ZRBF(IOFF3)              ,&  !SINE OF LATITUDE
+          & ZRBF(IOFF3+1*NPROMA)       ,&  !COSINE OF LONGITUDE
+          & ZRBF(IOFF3+2*NPROMA)       ,&  !SINE OF LONGITUDE
+          & ZRBF(IOFF3+3*NPROMA)       ,&  ! not done yet????
+          & ZRBF(IOFF3+4*NPROMA)       ,&  ! not done yet????
+          & ZRBF(IOFF3+5*NPROMA)       ,&  !ZENITH ANGLE
+          ! OUTPUTS
+          & ISBF(1)                   ,& ! IID
+          & ISBF(1+NPROMA)            ,& ! IIT
+          & ZDUM(1,1,1)               ,& ! DUMMY
+          & ZDUM(1,1,2)               ,&
+          & ZDUM(1,1,3)               ,&
+          & ZDUM(1,1,4)               ,&
+          & ZDUM(1,1,5)               ,&
+          & ZDUM(1,1,6)               ,&
+          & ZDUM(1,1,7)               ,&
+          & ZDUM(1,1,8)               ,&
+          & ZDUM(1,1,9)               ,&
+          & ZDUM(1,1,10)               ,&
+          & ZDUM(1,1,11)               ,&
+          & ZDUM(1,1,12)               ,&
+          & ZDUM(1,1,13)               ,&
+          & ZSBF(IOFF4)                 ,& ! ZRAIN_1D(1,M_PS_FG)
+          & ZSBF(IOFF4+  NPROMA)        ,& ! ZRAIN_1D(1,M_PS_FG)
+          & ZSBF(IOFF4+2*NPROMA)        ,& ! ZRAIN_1D(1,M_PS_FG)
+          & ZSBF(IOFF4+3*NPROMA)        ,& ! ZRAIN_1D(1,M_PC_AN)
+          & ZSBF(IOFF4+4*NPROMA)        ,& ! ZRAIN_1D(1,M_WV_FG)
+          & ZSBF(IOFF4+5*NPROMA)        ,& ! ZRAIN_1D(1,M_WV_AN)
+          & ZSBF(IOFF4+6*NPROMA)        ,& ! ZRAIN_1D(1,M_ER_FG)
+          & ZSBF(IOFF4+7*NPROMA)        ,& ! ZRAIN_1D(1,M_ER_AN)
+          & ZSBF(IOFF5)               ,& ! ZRAIN_2DCHAN(1,1,M_TB_FG)
+          & ZSBF(IOFF5+  INC2)        ,& ! ZRAIN_2DCHAN(1,1,M_TB_AN)
+          & ZSBF(IOFF5+2*INC2)        ,& ! ZRAIN_2DCHAN(1,1,M_TB_ER)
+          & ZSBF(IOFF5+3*INC2)        ,& ! ZRAIN_2DCHAN(1,1,M_TB_BI)
+          & ZSBF(IOFF5+4*INC2)  )        ! ZRAIN_2DCHAN(1,1,M_TB_CO)
+        CALL MPL_SEND(ISBF,KTAG=IT+100,KDEST=KCOPROCS(1),&
+          &KMP_TYPE=JP_BLOCKING_STANDARD,CDSTRING='ONEDVAR_RAINTB_HLP:')
+        CALL MPL_SEND(ZSBF,KTAG=IT,KDEST=KCOPROCS(1),&
+          &KMP_TYPE=JP_BLOCKING_STANDARD,CDSTRING='ONEDVAR_RAINTB_HLP:')
+        CALL MPL_RECV(ZRBF,KTAG=IT,KSOURCE=KCOPROCS(1),CDSTRING='ONEDVAR_RAINTB_HLP:')
+      ENDDO
+      DEALLOCATE(ZRBF)
+      DEALLOCATE(ISBF)
+      DEALLOCATE(ZSBF)
+      DEALLOCATE(ZDUM)
+    ENDIF
+!$OMP END PARALLEL
+CALL GSTATS(1003,1)
+
+IF (LHOOK) CALL DR_HOOK('ONEDVAR_RAINTB_HLP',1,ZHOOK_HANDLE)
+END SUBROUTINE ONEDVAR_RAINTB_HLP

@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'redun_robhdr_7.sql'
 //
-//   Last updated:  07-Mar-2003
+//   Last updated:  02-Feb-2005
 //
 
 READONLY;
@@ -10,16 +10,16 @@ SET $tslot = -1;
 
 CREATE VIEW redun_robhdr_7 AS
   SELECT seqno,                        // r/o; MUST BECOME FIRST
-         abnob, mapomm,                       // r/o
+         abnob, mapomm,                // r/o
          body.len,                     // r/o
          date,                         // r/o
          time,                         // r/o
          obstype,                      // r/o
-         status  UPDATED,                       // possibly updated (in ECMA)
+         status  UPDATED,              // possibly updated (in ECMA)
          statid,                       // r/o
          lat, lon,                     // r/o
          trlat, trlon,                 // r/o
-  FROM   index, hdr
-  WHERE	 (obstype = $temp OR obstype = $synop)
-    AND  (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
+  FROM   timeslot_index, index, hdr
+  WHERE	 obstype IN ($temp, $synop)
+    AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
 ;

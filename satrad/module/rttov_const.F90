@@ -34,9 +34,9 @@ Module rttov_const
   ! Version number of the current code
   Use parkind1, Only : jpim     ,jprb
   Implicit None
-  Integer(Kind=jpim), Parameter :: version = 7
-  Integer(Kind=jpim), Parameter :: release = 10
-  Integer(Kind=jpim), Parameter :: minor_version = 1
+  Integer(Kind=jpim), Parameter :: version = 8
+  Integer(Kind=jpim), Parameter :: release = 5
+  Integer(Kind=jpim), Parameter :: minor_version = 0
 
   Integer(Kind=jpim), Parameter :: version_compatible_min = 7 ! minimum version number 
   Integer(Kind=jpim), Parameter :: version_compatible_max = 8 ! maximum version number 

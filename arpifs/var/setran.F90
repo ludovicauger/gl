@@ -1,4 +1,4 @@
-subroutine setran (KCONSEED,YD_RANDOM_STREAM)
+subroutine setran (KCONSEED,YD_RANDOM_STREAM,KOUTSEED)
 
 !*** *SETRAN* - Sets the seed for a random number stream
 
@@ -12,8 +12,9 @@ subroutine setran (KCONSEED,YD_RANDOM_STREAM)
 
 !      CALL SETRAN(KCONSEED)
 
-!      INPUT: KCONSEED          - integer to control the seeding
-!      OUTPUT: YD_RANDOM_STREAM - initialized random number stream
+!      INPUT: KCONSEED                   - integer to control the seeding
+!      OPTIONAL OUTPUT: YD_RANDOM_STREAM - initialized random number stream
+!      OPTIONAL OUTPUT: KOUTSEED         - a seed constructed from KCONSEED and the model time
 
 !   Externals.
 !   ----------
@@ -61,7 +62,8 @@ USE RANDOM_NUMBERS
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCONSEED 
-TYPE(randomNumberStream), INTENT(INOUT) :: YD_RANDOM_STREAM
+TYPE(randomNumberStream), INTENT(INOUT), OPTIONAL :: YD_RANDOM_STREAM
+INTEGER(KIND=JPIM),INTENT(OUT), OPTIONAL :: KOUTSEED
 
 INTEGER(KIND=JPIM) :: idigits, iradix, is, jdigit, iscale, iseed
 
@@ -86,9 +88,7 @@ ztim = RJUDAT(NCCAA(NINDAT),NMM(NINDAT),NDD(NINDAT))&
 
 ztim = FRACTION(zirr1*ABS(ztim))
 
-!--- loop over the number of seeds
-
-!--- reverse the bits and scale to between 0 and HUGE
+!--- reverse the bits
 
 zs = 0.0_JPRB
 zt = ztim
@@ -99,12 +99,22 @@ DO jdigit=1,idigits
   zs = (zs+is)/iradix
 ENDDO
 
-iscale=HUGE(iseed)/2
+!--- Scale to an odd number between 0 and HUGE-100000000
+!--- (Allow some headroom because some routines use setran to set an initial seed, 
+!---  and then generate new seeds by incrementing.)
+
+iscale=(HUGE(iseed)-100000000)/2
 iseed = 1 + 2*INT( iscale*zs )
 
-!--- set the seed
+!--- set/output the seed
 
-call initialize_random_numbers (iseed,yd_random_stream)
+IF (PRESENT(KOUTSEED)) THEN
+  KOUTSEED=ISEED
+ENDIF
+
+IF (PRESENT(yd_random_stream)) THEN
+  call initialize_random_numbers (iseed,yd_random_stream)
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('SETRAN',1,ZHOOK_HANDLE)
 end subroutine setran

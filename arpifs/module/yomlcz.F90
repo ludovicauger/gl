@@ -11,7 +11,12 @@ SAVE
 !*    ** *YOMLCZ* - CONTROL PARAMETERS FOR LANCZOS ALGORITHM
 !     -----------------------------------------------------------------
 
-TYPE(control_vector), SAVE :: YVAZX0, YVAZG0, YSPFORCE
+#ifdef RS6K
+! xlf90 bug
+TYPE(control_vector),SAVE :: YVAZX0, YVAZG0, YSPFORCE
+#else
+TYPE(control_vector) :: YVAZX0, YVAZG0, YSPFORCE
+#endif
 REAL(KIND=JPRB),ALLOCATABLE:: RLANBUF(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: GPFORCEU(:,:,:,:),GPFORCEV(:,:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: GPFORCET(:,:,:,:),GPFORCEQ(:,:,:,:)

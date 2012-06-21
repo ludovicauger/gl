@@ -8,6 +8,7 @@ SUBROUTINE CUMASTRN &
  & PTENT,    PTENQ,    PTENU,    PTENV,&
  & LDCUM,    KTYPE,    KCBOT,    KCTOP,&
  & KBOTSC,   LDSC,&
+ & LDSHCV,&
  & PTU,      PQU,      PLU,      PLUDE,&
  & PENTH,    PMFLXR,   PMFLXS,   PRAIN,&
  & PMFU,     PMFD,&
@@ -18,6 +19,7 @@ SUBROUTINE CUMASTRN &
 
 !     M.TIEDTKE      E.C.M.W.F.     1986/1987/1989
 !     D.GREGORY      E.C.M.W.F.     1996
+!     P.BECHTOLD     E.C.M.W.F.     2005
 
 !     PURPOSE
 !     -------
@@ -187,7 +189,10 @@ SUBROUTINE CUMASTRN &
 !             99-06-21 : Optimisation   D.Salmond
 !             03-08-29 : Clean-up, deep/shallow switches  P.Bechtold
 !             04-02-11 : Add tracer transport             P.Bechtold
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!             05-02-11 : Positive scaling of total Mflux  P.Bechtold
+!             M.Hamrud      01-Oct-2003 CY28 Cleaning
+!             04-12-03 : Turn off shallow convection over stratocu.
+!                                                         M.Ko"hler
 
 !----------------------------------------------------------------------
 
@@ -201,7 +206,8 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
  & RTWAT_RTICECU_R    ,RTWAT_RTICE_R  
 USE YOECUMF  , ONLY : ENTRPEN  ,ENTRSCV  ,LMFDD    ,LMFDUDV  ,&
- & RTAU     ,LMFSCV  ,LMFPEN
+ & RTAU      ,RDEPTHS, LMFSCV  ,LMFPEN   ,RMFCFL   ,RMFSOLUV ,&
+ & RUVPER    ,RMFSOLCT  ,RMFCMIN
 USE YOEPHY   , ONLY : LMFTRAC
 USE YOMDIM   , ONLY : NSMAX 
 
@@ -244,6 +250,7 @@ INTEGER(KIND=JPIM),INTENT(INOUT) :: KCBOT(KLON)
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KCTOP(KLON)
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KBOTSC(KLON) 
 LOGICAL           ,INTENT(OUT)   :: LDSC(KLON) 
+LOGICAL           ,INTENT(IN)    :: LDSHCV(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTU(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQU(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLU(KLON,KLEV) 
@@ -281,11 +288,11 @@ REAL(KIND=JPRB) ::     ZCAPE(KLON), ZHEAT(KLON)
 LOGICAL ::  LLDDRAF(KLON), LLDDRAF2(KLON), LLDDRAF3(KLON), LLDCUM(KLON)
 LOGICAL ::  LLO1, LLO2(KLON)
 
-INTEGER(KIND=JPIM) :: IKB, ITOPM2, JK, JL
+INTEGER(KIND=JPIM) :: IKB, ITOPM2, JK, IK, JL
 
 REAL(KIND=JPRB) ::   ZCONS2, ZDH,&
  & ZDQMIN, ZDZ, ZEPS, ZFAC, &
- & ZMFMAX, ZPBMPT, ZQUMQE, ZRO
+ & ZMFMAX, ZPBMPT, ZQUMQE, ZRO, ZMFA, ZERATE
           
 REAL(KIND=JPRB) :: ZWN(KLON,KLEV)  ! normalized large-scale vertical velocity
 REAL(KIND=JPRB) :: ZRHO            ! air density
@@ -314,7 +321,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                  --------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CUMASTRN',0,ZHOOK_HANDLE)
-ZCONS2=1.0_JPRB/(RG*PTSPHY)
+ZCONS2=RMFCFL/(RG*PTSPHY)
 
 !----------------------------------------------------------------------
 
@@ -412,7 +419,7 @@ ENDDO
 DO JL=KIDIA,KFDIA
   IF (LDCUM(JL)) THEN
     ZPBMPT=PAPH(JL,KCBOT(JL))-PAPH(JL,ICTOP0(JL))
-    IF (ZPBMPT >= 2.E4_JPRB) THEN
+    IF (ZPBMPT >= RDEPTHS) THEN
       KTYPE(JL)=1
     ELSE
       KTYPE(JL)=2
@@ -521,8 +528,8 @@ CALL CUASCN &
 DO JL=KIDIA,KFDIA
   IF (LDCUM(JL)) THEN
     ZPBMPT=PAPH(JL,KCBOT(JL))-PAPH(JL,KCTOP(JL))
-    IF(KTYPE(JL) == 1.AND.ZPBMPT < 2.E4_JPRB) KTYPE(JL)=2
-    IF(KTYPE(JL) == 2.AND.ZPBMPT >= 2.E4_JPRB) KTYPE(JL)=1
+    IF(KTYPE(JL) == 1.AND.ZPBMPT < RDEPTHS) KTYPE(JL)=2
+    IF(KTYPE(JL) == 2.AND.ZPBMPT >= RDEPTHS) KTYPE(JL)=1
     ICTOP0(JL)=KCTOP(JL)
     IF(KTYPE(JL) == 1) ZENTR(JL)=ENTRPEN
     IF(KTYPE(JL) == 2) ZENTR(JL)=ENTRSCV
@@ -735,6 +742,16 @@ IF (.NOT.LMFSCV .OR. .NOT.LMFPEN) THEN
     ENDIF
   ENDDO
 ENDIF
+
+!                  turn off shallow convection if stratocumulus PBL type
+DO JL=KIDIA,KFDIA
+  LLO2(JL)=.FALSE.
+  IF((.NOT.LDSHCV(JL) .AND. KTYPE(JL)==2)) THEN
+    LLO2(JL)=.TRUE.
+    LDCUM(JL)=.FALSE.
+  ENDIF
+ENDDO
+
 !-----------------------------------------------------------------------
 
 !*    7.0          DETERMINE FINAL CONVECTIVE FLUXES IN 'CUFLX'
@@ -750,7 +767,33 @@ CALL CUFLXN &
  & PMFU,     PMFD,     ZMFUS,    ZMFDS,&
  & ZMFUQ,    ZMFDQ,    ZMFUL,    PLUDE,&
  & ZDMFUP,   ZDMFDP,   ZDPMEL,   ZLGLAC,&
- & PMFLXR,   PMFLXS,   PRAIN )  
+ & PMFLXR,   PMFLXS,   PRAIN,    PMFDDE_RATE )  
+ 
+! rescale DD fluxes if total mass flux becomes negative
+
+ZMFS(:)=1._JPRB
+DO JK=1,KLEV
+   DO JL=KIDIA,KFDIA
+      IF ( LLDDRAF(JL) .AND. JK>=IDTOP(JL)-1 ) THEN
+         ZMFMAX=PMFU(JL,JK)*0.98_JPRB
+         IF(PMFD(JL,JK)+ZMFMAX+1.E-10_JPRB<0._JPRB) THEN
+            ZMFS(JL)=MIN(ZMFS(JL),-ZMFMAX/PMFD(JL,JK))
+         ENDIF
+      ENDIF
+   ENDDO
+ENDDO
+
+DO JK=2,KLEV
+  DO JL=KIDIA,KFDIA
+    IF ( LLDDRAF(JL) .AND. ZMFS(JL)<1._JPRB ) THEN
+      PMFD(JL,JK)=PMFD(JL,JK)*ZMFS(JL)
+      ZMFDS(JL,JK)=ZMFDS(JL,JK)*ZMFS(JL)
+      ZMFDQ(JL,JK)=ZMFDQ(JL,JK)*ZMFS(JL)
+      PMFDDE_RATE(JL,JK)=PMFDDE_RATE(JL,JK)*ZMFS(JL)
+      ZDMFDP(JL,JK)=ZDMFDP(JL,JK)*ZMFS(JL)
+    ENDIF
+  ENDDO
+ENDDO
 
 !----------------------------------------------------------------------
 
@@ -781,15 +824,17 @@ IF(LMFDUDV) THEN
     ZMFS(JL)=1.0_JPRB
     LLDDRAF2(JL)=LDCUM(JL).AND.KTYPE(JL) == 2 .AND. PTSPHY>1800._JPRB
   ENDDO
-  DO JK=2,KLEV
-    DO JL=KIDIA,KFDIA
-      IF(LLDDRAF2(JL)) THEN
-        ZMFMAX=(PAPH(JL,JK)-PAPH(JL,JK-1))*ZCONS2
-        IF(PMFU(JL,JK)>ZMFMAX.AND.JK>=KCTOP(JL)) &
-         & ZMFS(JL)=MIN(ZMFS(JL),ZMFMAX/PMFU(JL,JK))  
-      ENDIF
+! IF(RMFSOLUV<=0.5_JPRB) THEN
+    DO JK=2,KLEV
+      DO JL=KIDIA,KFDIA
+        IF(LLDDRAF2(JL)) THEN
+          ZMFMAX=(PAPH(JL,JK)-PAPH(JL,JK-1))*ZCONS2
+          IF(PMFU(JL,JK)>ZMFMAX.AND.JK>=KCTOP(JL)) &
+           & ZMFS(JL)=MIN(ZMFS(JL),ZMFMAX/PMFU(JL,JK))  
+        ENDIF
+      ENDDO
     ENDDO
-  ENDDO
+! ENDIF
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
       ZMFUUS(JL,JK)=PMFU(JL,JK)
@@ -801,6 +846,38 @@ IF(LMFDUDV) THEN
     ENDDO
   ENDDO
 
+! recompute UPdraught properties below base for Implicit
+
+  IF(RMFSOLUV>0.0_JPRB) THEN
+
+    ! add UV perturb at KLEV to correct wind bias
+
+    DO JL=KIDIA,KFDIA
+      IF(LDCUM(JL).AND.KTYPE(JL)<3) THEN
+        ZUU(JL,KLEV)=ZUU(JL,KLEV)-RUVPER*SIGN(1._JPRB,ZUU(JL,KLEV))
+        ZVU(JL,KLEV)=ZVU(JL,KLEV)-RUVPER*SIGN(1._JPRB,ZVU(JL,KLEV))
+      ENDIF
+    ENDDO
+
+    DO JK=KLEV-1,3,-1
+      IK=JK+1
+      DO JL=KIDIA,KFDIA
+        IF ( LDCUM(JL) ) THEN
+          IKB=KCBOT(JL)
+          IF (JK >IKB .AND.KTYPE(JL)<3 )  THEN
+            ZERATE=ZMFUUS(JL,JK)-ZMFUUS(JL,IK)
+            IF(ZERATE<0._JPRB) ZERATE=0._JPRB
+            ZMFA=1.0_JPRB/MAX(RMFCMIN,ZMFUUS(JL,JK))
+            ZUU(JL,JK)=( ZMFUUS(JL,IK)*ZUU(JL,IK)+ZERATE*PUEN(JL,JK) &
+             & )*ZMFA
+            ZVU(JL,JK)=( ZMFUUS(JL,IK)*ZVU(JL,IK)+ZERATE*PVEN(JL,JK) &
+             & )*ZMFA
+          ENDIF
+        ENDIF
+      ENDDO
+    ENDDO
+  ENDIF
+
 !-------------------------------------------------------------------
 ! End
 ! Intermediate Solution for stability in EPS: 
@@ -811,8 +888,8 @@ IF(LMFDUDV) THEN
 
   CALL CUDUDV &
    & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
-   & ITOPM2,   KTYPE,    KCBOT,    LDCUM,    PAPH,&
-   & PUEN,     PVEN,     ZMFUUS,   ZMFDUS,&
+   & ITOPM2,   KTYPE,    KCBOT,    KCTOP,    LDCUM,    PTSPHY,&
+   & PAPH,     PUEN,     PVEN,     ZMFUUS,   ZMFDUS,&
    & ZUU,      ZUD,      ZVU,      ZVD,&
    & PTENU,    PTENV     )  
 
@@ -863,62 +940,40 @@ IF ( LMFTRAC .AND. KTRAC>0 ) THEN
          LLDDRAF3(JL)=.FALSE.
      ENDIF
   ENDDO
-
-! rescale DD fluxes if total mass flux becomes negative
-
-  ZMFS(:)=1._JPRB
-  DO JK=1,KLEV
-     DO JL=KIDIA,KFDIA
-        IF ( LLDDRAF3(JL) .AND. JK>=IDTOP(JL)-1 ) THEN
-           ZMFDUS(JL,JK)=PMFD(JL,JK)
-           ZMFDDR(JL,JK)=PMFDDE_RATE(JL,JK)
-           ZMFMAX=PMFU(JL,JK)*0.98_JPRB
-           IF(PMFD(JL,JK)+ZMFMAX+1.E-10_JPRB<0._JPRB) THEN
-              ZMFS(JL)=MIN(ZMFS(JL),-ZMFMAX/PMFD(JL,JK))
-           ENDIF
-        ELSE
-           ZMFDDR(JL,JK)=0._JPRB
-           ZMFDUS(JL,JK)=0._JPRB
-        ENDIF
-     ENDDO
-  ENDDO
-  
-  DO JK=2,KLEV
-    DO JL=KIDIA,KFDIA
-      IF ( LLDDRAF3(JL) .AND. ZMFS(JL)<1._JPRB ) THEN
-        ZMFDUS(JL,JK)=ZMFDUS(JL,JK)*ZMFS(JL)
-        ZMFDDR(JL,JK)=ZMFDDR(JL,JK)*ZMFS(JL)
-      ENDIF
-    ENDDO
-  ENDDO
   
 ! check and correct mass fluxes for CFL criterium
 
   ZMFS(:)=1.0_JPRB
-  DO JK=2,KLEV
-    DO JL=KIDIA,KFDIA
-      IF(LLDCUM(JL).AND.JK>=KCTOP(JL)) THEN
-        ZMFMAX=(PAPH(JL,JK)-PAPH(JL,JK-1))*0.8*ZCONS2
-        IF(PMFU(JL,JK)>ZMFMAX) &
-         & ZMFS(JL)=MIN(ZMFS(JL),ZMFMAX/PMFU(JL,JK))  
-      ENDIF
-    ENDDO
+! IF(RMFSOLCT<=0.5_JPRB) THEN
+    DO JK=2,KLEV
+      DO JL=KIDIA,KFDIA
+        IF(LLDCUM(JL).AND.JK>=KCTOP(JL)) THEN
+          ZMFMAX=(PAPH(JL,JK)-PAPH(JL,JK-1))*0.8*ZCONS2
+          IF(PMFU(JL,JK)>ZMFMAX) &
+           & ZMFS(JL)=MIN(ZMFS(JL),ZMFMAX/PMFU(JL,JK))  
+        ENDIF
+      ENDDO
   ENDDO
+! ENDIF
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
       IF(LLDCUM(JL).AND.JK>=KCTOP(JL)-1) THEN
         ZMFUUS(JL,JK)=PMFU(JL,JK)*ZMFS(JL)
         ZMFUDR(JL,JK)=PMFUDE_RATE(JL,JK)*ZMFS(JL)
-        ZMFDUS(JL,JK)=ZMFDUS(JL,JK)*ZMFS(JL)
-        ZMFDDR(JL,JK)=ZMFDDR(JL,JK)*ZMFS(JL)
       ELSE
         ZMFUUS(JL,JK)=0._JPRB
         ZMFUDR(JL,JK)=0._JPRB
       ENDIF
+      IF ( LLDDRAF3(JL) .AND. JK>=IDTOP(JL)-1) THEN
+        ZMFDUS(JL,JK)=PMFD(JL,JK)*ZMFS(JL)
+        ZMFDDR(JL,JK)=PMFDDE_RATE(JL,JK)*ZMFS(JL)
+      ELSE
+        ZMFDUS(JL,JK)=0._JPRB
+        ZMFDDR(JL,JK)=0._JPRB
+      ENDIF
     ENDDO
   ENDDO
 
-  
   CALL CUCTRACER &
    & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,     KTRAC,&
    & KTYPE,    KCTOP,    KCBOT,    IDPL,     IDTOP,&

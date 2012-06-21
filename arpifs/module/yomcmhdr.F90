@@ -97,18 +97,18 @@ INTEGER(KIND=JPIM) :: NCMBRL            ! LENGTH ignore:this@please
 INTEGER(KIND=JPIM) :: NCMBRIL           ! LENGTH ignore:this@please
 INTEGER(KIND=JPIM) :: NCMBTL            ! LENGTH ignore:this@please
 INTEGER(KIND=JPIM) :: NCMBTIL           ! LENGTH ignore:this@please
-INTEGER(KIND=JPIM) :: NCMONM            ! MOBHDR int:seqno@hdr
-INTEGER(KIND=JPIM) :: NCMOTP            ! MOBHDR pk5int:obstype@hdr
-INTEGER(KIND=JPIM) :: NCMOCH            ! MOBHDR OBSCHAR_t:obschar@hdr
-INTEGER(KIND=JPIM) :: NCMDAT            ! MOBHDR YYYYMMDD:date@hdr
-INTEGER(KIND=JPIM) :: NCMETM            ! MOBHDR HHMMSS:time@hdr
+INTEGER(KIND=JPIM) :: NCMONM            ! ROBHDR int:seqno@hdr
+INTEGER(KIND=JPIM) :: NCMOTP            ! ROBHDR pk5int:obstype@hdr
+INTEGER(KIND=JPIM) :: NCMOCH            ! ROBHDR OBSCHAR_t:obschar@hdr
+INTEGER(KIND=JPIM) :: NCMDAT            ! ROBHDR YYYYMMDD:date@hdr
+INTEGER(KIND=JPIM) :: NCMETM            ! ROBHDR HHMMSS:time@hdr
 INTEGER(KIND=JPIM) :: NCMNLV            ! OMIT_MOBHDR pk5int:nlev@hdr
-INTEGER(KIND=JPIM) :: NCMRFL            ! MOBHDR REPORT_RDBFLAG_t:rdbflag@hdr
-INTEGER(KIND=JPIM) :: NCMRST            ! MOBHDR STATUS_t:status@hdr
-INTEGER(KIND=JPIM) :: NCMREV1           ! MOBHDR REPORT_EVENT1_t:event1@hdr
-INTEGER(KIND=JPIM) :: NCMRBLE           ! MOBHDR REPORT_BLACKLIST_t:blacklist@hdr
-INTEGER(KIND=JPIM) :: NCMBOX            ! MOBHDR pk9int:sortbox@hdr
-INTEGER(KIND=JPIM) :: NCMSTD            ! MOBHDR pk9int:sitedep@hdr
+INTEGER(KIND=JPIM) :: NCMRFL            ! ROBHDR REPORT_RDBFLAG_t:rdbflag@hdr
+INTEGER(KIND=JPIM) :: NCMRST            ! ROBHDR STATUS_t:status@hdr
+INTEGER(KIND=JPIM) :: NCMREV1           ! ROBHDR REPORT_EVENT1_t:event1@hdr
+INTEGER(KIND=JPIM) :: NCMRBLE           ! ROBHDR REPORT_BLACKLIST_t:blacklist@hdr
+INTEGER(KIND=JPIM) :: NCMBOX            ! ROBHDR pk9int:sortbox@hdr
+INTEGER(KIND=JPIM) :: NCMSTD            ! ROBHDR pk9int:sitedep@hdr
 INTEGER(KIND=JPIM) :: NCMSUBTYPE        ! ROBHDR pk5int:subtype@hdr
 INTEGER(KIND=JPIM) :: NCMSID            ! ROBHDR string:statid@hdr
 INTEGER(KIND=JPIM) :: NCMSID2           ! LENGTH ignore:this@please
@@ -579,9 +579,9 @@ INTEGER(KIND=JPIM) :: NCMRBLOC ! BITMAP bit1:blacklisted@STATUS_t
 INTEGER(KIND=JPIM) :: NCMOHL(JPMXOCT,JPMXOTP)  ! LENGTH ignore:this@please
 INTEGER(KIND=JPIM) :: NCMOHIL(JPMXOCT,JPMXOTP) ! LENGTH ignore:this@please
 !ODB TYPEDEF INSTRM_t AS pk9int
-INTEGER(KIND=JPIM) :: NCMINS             &! MOBHDR INSTRM_t:instspec@hdr     
+INTEGER(KIND=JPIM) :: NCMINS             &! ROBHDR INSTRM_t:instspec@hdr     
  & (JPMXOCT,JPMXOTP)  
-INTEGER(KIND=JPIM) :: NCMREV2            &! MOBHDR REPORT_EVENT2_t:event2@hdr       
+INTEGER(KIND=JPIM) :: NCMREV2            &! ROBHDR REPORT_EVENT2_t:event2@hdr       
  & (JPMXOCT,JPMXOTP)  
 INTEGER(KIND=JPIM) :: NCMMOPR(JPMXOCT,JPMXOTP) ! LENGTH ignore:this@please
 INTEGER(KIND=JPIM) :: NCMHOANS          ! ROBHDR pk9real:anemoht@hdr
@@ -664,7 +664,7 @@ INTEGER(KIND=JPIM) :: NCM1BCP13         ! SATPRED pk9real:predictor_13@rtovs_pre
 INTEGER(KIND=JPIM) :: NCM1BCP14         ! SATPRED pk9real:predictor_14@rtovs_pred
 INTEGER(KIND=JPIM) :: NCM1BCP15         ! SATPRED pk9real:predictor_15@rtovs_pred
 INTEGER(KIND=JPIM) :: NCM1BCP16         ! SATPRED pk9real:predictor_16@rtovs_pred
-INTEGER(KIND=JPIM) :: NCMSSIA           ! MOBHDR pk9int:sensor@hdr
+INTEGER(KIND=JPIM) :: NCMSSIA           ! ROBHDR pk9int:sensor@hdr
 !----SATHDR pk9int:sensor@atovs
 !----ODB pk9int:sensor@hdr AS SATHDR IN CCMA
 INTEGER(KIND=JPIM) :: NCMSCLA           ! SATHDR pk9int:scanline@atovs
@@ -937,11 +937,11 @@ INTEGER(KIND=JPIM) :: NTOYYOC(JPMXOCT) ! BITMAP bit:@
 INTEGER(KIND=JPIM) :: NTOZZBP(JPMXOCT)
 INTEGER(KIND=JPIM) :: NTOZZOC(JPMXOCT) ! BITMAP bit:@
 
-!ODB pk9int:procid@index AS MOBHDR
-!ODB pk9int:target@index AS MOBHDR
-!ODB pk9int:kset@index AS MOBHDR
-!ODB pk9int:tslot@index AS MOBHDR
-!ODB pk9int:abnob@index AS MOBHDR
+!ODB pk9int:procid@index AS ROBHDR
+!ODB pk9int:target@index AS ROBHDR
+!ODB pk9int:kset@index AS ROBHDR
+!ODB pk9int:tslot@index AS ROBHDR
+!ODB pk9int:abnob@index AS ROBHDR
 
 !ODB LINK index TO hdr
 !ODB LINK hdr TO body

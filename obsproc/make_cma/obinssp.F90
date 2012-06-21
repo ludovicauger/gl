@@ -87,7 +87,7 @@ USE YOMNMCOD , ONLY : NSBI1    ,NSBI2I2
 USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NAIREP   ,&
             &NSATOB   ,NDRIBU   ,NTEMP    ,NPILOT   ,NSATEM   ,&
             &NSTMCD   ,NSTOVS   ,NGTHRB   ,NGTHR1   ,&
-            &NGTHR2   ,NSSMI    ,NPAOB    ,NSCATT   ,NRARAD
+            &NGTHR2   ,NSSMI    ,NPAOB    ,NSCATT   ,NLIMB
 USE YOMIOD   , ONLY : NOUT
 
 IMPLICIT NONE
@@ -1832,10 +1832,10 @@ ELSEIF(KOBTYP == NSCATT)     THEN
 !*
 !-----------------------------------------------------------------------
 
-!        10.            RAW RADIANCES INSTRUMENT SPECIFICATIONS
-!                       ---------------------------------------
+!        10.            LIMB OBSERVATIONS INSTRUMENT SPECIFICATIONS
+!                       -------------------------------------------
 
-ELSEIF(KOBTYP == NRARAD)     THEN
+ELSEIF(KOBTYP == NLIMB)     THEN
 !*
 !-----------------------------------------------------------------------
 

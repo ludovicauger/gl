@@ -1,5 +1,9 @@
 PROGRAM odbtools
 
+#ifdef NAG
+use f90_unix_env, only: getarg
+#endif
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 

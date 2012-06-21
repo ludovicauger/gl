@@ -104,7 +104,7 @@ LOGICAL ::  LLO1,LLO2
 
 INTEGER(KIND=JPIM) :: IKLWMIN, JL, IK1,IK2
 
-REAL(KIND=JPRB) :: ZDPRHO, ZENTR, ZPMID
+REAL(KIND=JPRB) :: ZDPRHO, ZENTR, ZENTR2, ZPMID
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !----------------------------------------------------------------------
@@ -148,15 +148,12 @@ IF(LDWORK) THEN
       IF(LLO2) PDMFEN(JL)=ZENTR
       LLO1=PDMFEN(JL) > 0.0_JPRB.AND.(KTYPE(JL) == 1.OR.KTYPE(JL) == 2)
       IF(LLO1) THEN
-        ZENTR=ZENTR*&
+        ZENTR2=&
          & (1.0_JPRB+3._JPRB*(1.0_JPRB-MIN(1.0_JPRB,(PCBASE(JL)-PAP(JL,KK))/ &
          & 1.5E4_JPRB)))  
-        PDMFEN(JL)=PDMFEN(JL)*&
-         & (1.0_JPRB+3._JPRB*(1.0_JPRB-MIN(1.0_JPRB,(PCBASE(JL)-PAP(JL,KK))/ &
-         & 1.5E4_JPRB)))  
-        PDMFDE(JL)=PDMFDE(JL)*&
-         & (1.0_JPRB+3._JPRB*(1.0_JPRB-MIN(1.0_JPRB,(PCBASE(JL)-PAP(JL,KK))/ &
-         & 1.5E4_JPRB)))  
+        ZENTR=ZENTR*ZENTR2
+        PDMFEN(JL)=PDMFEN(JL)*ZENTR2
+        PDMFDE(JL)=PDMFDE(JL)*ZENTR2
       ENDIF
       IF(LLO2.AND.PQENH(JL,KK+1) > 1.E-5_JPRB)&
        & PDMFEN(JL)=ZENTR+MAX(PTENQ(JL,KK),0.0_JPRB)/PQENH(JL,KK+1)*&

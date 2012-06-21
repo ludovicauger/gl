@@ -249,9 +249,9 @@ IF ( LCONDWT.AND.LPROCLD ) THEN
 ELSE
   RDTFAC=1.0_JPRB
 ENDIF
-!	- - - - - - - - - -
-!	Lopez Microphysics :
-!	- - - - - - - - - -
+!        - - - - - - - - - -
+!        Lopez Microphysics :
+!        - - - - - - - - - -
 
 RAUTEFR=1.E-03_JPRB
 RAUTEFS=1.E-03_JPRB
@@ -406,17 +406,17 @@ WRITE(UNIT=KULOUT,FMT='(&
  &USHEARM,UPRETMIN,UPRETMAX,ARSCH,ARSCQ,ARSC1,ARSB2,STTBMIN,&
  &ACBRPHIM,ALMAVE,RICRET,AGREKE
 
-!	- - - - - - - - - -
-!	Lopez Microphysics :
-!	- - - - - - - - - -
+!        - - - - - - - - - -
+!        Lopez Microphysics :
+!        - - - - - - - - - -
 WRITE(UNIT=KULOUT,FMT='('' - - - - - - - - - - - '')')
 WRITE(UNIT=KULOUT,FMT='(''  Microphysics scheme  '')')
 WRITE(UNIT=KULOUT,FMT='('' - - - - - - - - - - - '')')
-WRITE(UNIT=KULOUT,FMT='( '' RAUTEFR = '',E11.4	 &
+WRITE(UNIT=KULOUT,FMT='( '' RAUTEFR = '',E11.4   &
  &,'' RAUTEFS = '',E11.4,'' RAUTSBET= '',E11.4,/ &
  &,'' RNINTR  = '',E11.4,'' RNINTS  = '',E11.4,/ &
  &,'' RQLCR   = '',E11.4,'' RQICRMAX= '',E11.4,/ &
- &,'' RQICRMIN= '',E11.4,'' RACCEF  = '',F11.4	 &
+ &,'' RQICRMIN= '',E11.4,'' RACCEF  = '',F11.4   &
  &,'' RRIMEF  = '',F11.4,/  &
  &,'' RHCRIT1 = '',F11.6,'' RHCRIT2 = '',F11.6,/ &
  &,'' RETAMIN = '',F11.6,/ &

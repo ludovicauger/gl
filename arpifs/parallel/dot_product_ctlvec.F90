@@ -1,4 +1,5 @@
-SUBROUTINE dot_product_ctlvec(YD_CV1,YD_CV2,prod1,prod2,prod3,prod4,prod5,prod6,ldnorm)
+SUBROUTINE dot_product_ctlvec(ydcv1,ydcv2,prod1,prod2,prod3,prod4,prod5, &
+  & prod6,ldnorm)
 
 !   Purpose.
 !   --------
@@ -19,20 +20,20 @@ SUBROUTINE dot_product_ctlvec(YD_CV1,YD_CV2,prod1,prod2,prod3,prod4,prod5,prod6,
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !        M.Fisher      17-Mar-2004 Wavelet Jb
 !        Y.Tremolet    23-Mar-2004 Made initial condition optional
+!        Y.Tremolet    29-Sep-2004 Model error
 ! ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMGSTATS, ONLY : LBARRIER_STATS
-
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMGSTATS, ONLY : LBARRIER_STATS
 USE YOMVAR, ONLY: LTOVSREP, LTSCV
 USE YOMCT0, ONLY: NPRTRV, NPRTRW, LELAM, NPROC
 USE YOMMP , ONLY: MYSETV, MYPROC
 USE YOMLAP, ONLY: MYMS
-USE YOMCVA, ONLY: NVATOVV, YSCALP
-USE YOMDIM, ONLY: NFLEVL, NFD2D, NFLEVG, NS2D, NS3D, NPROMA
-USE YOMDIMO, ONLY: NOBTOVG, NOBTOV, NOBTOVBP, NOBNTV
-USE YOMTVRAD, ONLY: NVATOVOFF, NVATOVINDX
+USE YOMCVA, ONLY: NVATOVV, NVATOV,YSCALP
+USE YOMDIM, ONLY: NFLEVL, NFLEVG, NPROMA
+USE YOMTVRAD, ONLY: NVATOVOFF, NVATOVINDX,NVATOVLEN,NVATOVLENP
+USE YOMDIMO, ONLY: NOBNTV
 USE YOMWAVELET, ONLY: N_WAVELET_SCALES, GRID_DEFINITION
 USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR
 USE SPECTRAL_FIELDS, ONLY : SPECTRAL_FIELD, INQ_SPEC, DEALLOCATE_SPEC
@@ -41,22 +42,23 @@ USE MPL_MODULE, ONLY : MPL_ALLGATHERV, MPL_ALL_LEVS_COMM, MPL_ALL_MS_COMM, &
 
 IMPLICIT NONE
 
-TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_CV1 
-TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_CV2 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PROD1 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PROD2 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PROD3 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PROD4 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PROD5 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PROD6 
-LOGICAL           ,INTENT(IN)    :: LDNORM 
-TYPE(SPECTRAL_FIELD) :: YL_ZSPIC, YL_ZSPME
-INTEGER(KIND=JPIM) :: ioff,ilic,ilme,iltv,ilens,ja,jb,jp,ilevl,ilevg,itvw,ileng,ii,ilts,itsw, &
- & IOMASTER, ITAG, JSCALE, JPT, JFLD, JKGLO, IGP, IPT, IPT2, IBL, ICEND, IOFFGP, IOFFPT, &
- & ifldic,ifldme
+TYPE(CONTROL_VECTOR),INTENT(IN) :: ydcv1 
+TYPE(CONTROL_VECTOR),INTENT(IN) :: ydcv2 
+REAL(KIND=JPRB)   ,INTENT(OUT)  :: PROD1 
+REAL(KIND=JPRB)   ,INTENT(OUT)  :: PROD2 
+REAL(KIND=JPRB)   ,INTENT(OUT)  :: PROD3 
+REAL(KIND=JPRB)   ,INTENT(OUT)  :: PROD4 
+REAL(KIND=JPRB)   ,INTENT(OUT)  :: PROD5 
+REAL(KIND=JPRB)   ,INTENT(OUT)  :: PROD6 
+LOGICAL           ,INTENT(IN)   :: LDNORM 
+TYPE(SPECTRAL_FIELD) :: ylic, ylme
+INTEGER(KIND=JPIM) :: ioff,ilic,ilme,iltv,ilens,ja,jb,jp,ilevl,ilevg,itvw, &
+                    & ileng,ii,jj,IOMASTER, ITAG, JSCALE, JPT, JFLD, JKGLO, &
+                    & IGP, IPT, IPT2, IBL, ICEND, IOFFGP, IOFFPT, &
+                    & ifldic,ifldme,is,jcomp,ilts,itsw
 INTEGER(KIND=JPIM) :: ilenr(NPRTRW),idisp(NPRTRW),inumlev(NPRTRV),jdisp(NPRTRV)
-REAL(KIND=JPRB), ALLOCATABLE :: zprodms(:), zallms(:), zloclevs(:), zalllevs(:), &
- & zlocgp(:),zglobgp(:,:),zprodarr(:)
+REAL(KIND=JPRB), ALLOCATABLE :: zprodms(:), zallms(:), zloclevs(:), &
+                              & zalllevs(:),zlocgp(:),zglobgp(:,:),zprodarr(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -80,51 +82,51 @@ ilevl=0
 ilevg=0
 inumlev(:)=0
 
-IF (YD_CV1%linitcv .AND. .not.YD_CV1%lwaveletjb) THEN
-  CALL inq_spec(YL_ZSPIC,YD_CV1%nsmax,YD_CV1%nmsmax,YD_CV1%ns3d,YD_CV1%ns2d,YD_CV1%ns1d)
-  ifldic=YL_ZSPIC%nflevl
-  IF (YL_ZSPIC%ns2d>0) ifldic=ifldic+1
-  ilic=ifldic*YL_ZSPIC%NUMP
+IF (ydcv1%linitcv .AND. .not.ydcv1%lwaveletjb) THEN
+  CALL inq_spec(ylic,ydcv1%nsmax,ydcv1%nmsmax,ydcv1%ns3d,ydcv1%ns2d,ydcv1%ns1d)
+  ifldic=ylic%nflevl
+  IF (ylic%ns2d>0) ifldic=ifldic+1
+  ilic=ifldic*ylic%NUMP
   ilens=ilens+ilic
-  ilenr(:)=ilenr+ifldic*YL_ZSPIC%numpp(:)
+  ilenr(:)=ilenr+ifldic*ylic%numpp(:)
   ilevl=ilevl+ifldic
-  ilevg=ilevg+YL_ZSPIC%nflevg
-  IF (YD_CV1%ns2d>0) ilevg=ilevg+1
-  inumlev(:)=inumlev(:)+YL_ZSPIC%numll(:)
-  WHERE (YL_ZSPIC%ns2l(:)>0) inumlev(:)=inumlev(:)+1
+  ilevg=ilevg+ylic%nflevg
+  IF (ydcv1%ns2d>0) ilevg=ilevg+1
+  inumlev(:)=inumlev(:)+ylic%numll(:)
+  WHERE (ylic%ns2l(:)>0) inumlev(:)=inumlev(:)+1
 ENDIF
 
-IF (YD_CV1%lmoderr) THEN
-  CALL inq_spec(YL_ZSPME,YD_CV1%nserr,YD_CV1%nserr,YD_CV1%ns3d,YD_CV1%ns2d,YD_CV1%ns1d)
-  ifldme=YL_ZSPME%nflevl
-  IF (YL_ZSPME%ns2d>0) ifldme=ifldme+1
-  ilme=ifldme*YL_ZSPME%NUMP
+IF (ydcv1%nmoderr>0) THEN
+  CALL inq_spec(ylme,ydcv1%nserr,ydcv1%nserr,ydcv1%ns3d,ydcv1%ns2d,ydcv1%ns1d)
+  ifldme=ylme%nflevl
+  IF (ylme%ns2d>0) ifldme=ifldme+1
+  ilme=ifldme*ylme%NUMP
   ilens=ilens+ilme
-  ilenr(:)=ilenr(:)+ifldme*YL_ZSPME%numpp(:)
-  ilevl=ilevl+ifldme
-  ilevg=ilevg+YL_ZSPME%nflevg
-  IF (YD_CV1%ns2d>0) ilevg=ilevg+1
-  inumlev(:)=inumlev(:)+YL_ZSPME%numll(:)
-  WHERE (YL_ZSPME%ns2l(:)>0) inumlev(:)=inumlev(:)+1
+  ilenr(:)=ilenr(:)+ifldme*ylme%numpp(:)
+  ilevl = ilevl + ifldme
+  ilevg = ilevg + ylme%nflevg
+  IF (ydcv1%ns2d>0) ilevg = ilevg + 1
+  inumlev(:)=inumlev(:)+ylme%numll(:)
+  WHERE (ylme%ns2l(:)>0) inumlev(:)=inumlev(:)+1
 ENDIF
 
-IF (YD_CV1%ltovscv) THEN
+IF (ydcv1%ltovscv) THEN
   IF (LTOVSREP) THEN
-    iltv=NOBTOV
+    iltv=NVATOVLEN
     itvw=0
     DO ja=1,NPRTRW
       CALL SET2PE(jp,0,0,ja,MYSETV)
-      ilenr(ja)=ilenr(ja)+NOBTOVBP(jp)
-      itvw=itvw+NOBTOVBP(jp)
+      ilenr(ja)=ilenr(ja)+NVATOVLENP(jp)
+      itvw=itvw+NVATOVLENP(jp)
     ENDDO
     DO jb=1,NPRTRV
       DO ja=1,NPRTRW
         CALL SET2PE(jp,0,0,ja,jb)
-        inumlev(jb)=inumlev(jb)+NOBTOVBP(jp)
+        inumlev(jb)=inumlev(jb)+NVATOVLENP(jp)
       ENDDO
     ENDDO
     ilevl=ilevl+itvw
-    ilevg=ilevg+NOBTOVG
+    ilevg=ilevg+NVATOV
   ELSE
     iltv=1
     itvw=1
@@ -136,7 +138,7 @@ IF (YD_CV1%ltovscv) THEN
   ilens=ilens+iltv
 ENDIF
 
-IF (YD_CV1%ltscv) THEN
+IF (ydcv1%ltscv) THEN
  ilts=1
  itsw=1
  ilevl=ilevl+itsw
@@ -149,35 +151,45 @@ ENDIF
 
 !cf this is needed to save place for the U**2+V**2(jlev) from pack_loc_lam
 ! (computed - hopefully - the same way on every processor)
-IF (YD_CV1%lam1d) THEN
-  IF (YD_CV1%lwaveletjb) CALL ABOR1 ('dot_product_ctlvec probably does not work for LELAM.AND.LJBWAVELET')
-  ilevl=ilevl+YL_ZSPIC%nflevl
-  ilevg=ilevg+YL_ZSPIC%nflevg
-  inumlev(:)=inumlev(:)+YL_ZSPIC%numll(:)
+IF (ydcv1%lam1d) THEN
+  IF (ydcv1%lwaveletjb) CALL ABOR1 ('dot_product_ctlvec probably does not work for LELAM.AND.LJBWAVELET')
+  ilevl=ilevl+ylic%nflevl
+  ilevg=ilevg+ylic%nflevg
+  inumlev(:)=inumlev(:)+ylic%numll(:)
 ENDIF
+
 ALLOCATE(zprodms(ilens))
+zprodms(:)=0.0_JPRB
 
 CALL GSTATS(1962,1)
 
 ioff=0
 
-IF (YD_CV1%linitcv .AND. .not.YD_CV1%lwaveletjb) THEN
-  CALL pack_loc_ms(YL_ZSPIC,YD_CV1%initcv(:),YD_CV2%initcv(:),zprodms(1:ilic))
+IF (ydcv1%linitcv .AND. .not.ydcv1%lwaveletjb) THEN
+  CALL pack_loc_ms(ylic,ydcv1%initcv(:),ydcv2%initcv(:),zprodms(1:ilic))
   ioff=ioff+ilic
 ENDIF
 
-IF (YD_CV1%lmoderr) THEN
-  CALL pack_loc_ms(YL_ZSPME,YD_CV1%moderr(:),YD_CV2%moderr(:),zprodms(ioff+1:ioff+ilme))
+IF (ydcv1%nmoderr>0) THEN
+! Sum contributions from all components here
+  ii=0
+  is=ylme%nspsizel
+  DO jcomp=1,ydcv1%nmoderr
+    CALL pack_loc_ms(ylme,ydcv1%moderr(ii+1:ii+is),ydcv2%moderr(ii+1:ii+is), &
+                   & zprodms(ioff+1:ioff+ilme))
+    ii=ii+is
+  ENDDO
+  IF (ii/=SIZE(ydcv1%moderr)) CALL ABOR1('DOT_PRODUCT_CTLVEC: Error size ME')
   ioff=ioff+ilme
 ENDIF
 
-IF (YD_CV1%ltovscv) THEN
-  CALL pack_loc_tovs(YD_CV1%tovscv(:),YD_CV2%tovscv(:),zprodms(ioff+1:ioff+iltv))
+IF (ydcv1%ltovscv) THEN
+  CALL pack_loc_tovs(ydcv1%tovscv(:),ydcv2%tovscv(:),zprodms(ioff+1:ioff+iltv))
   ioff=ioff+ilts
 ENDIF
 
-IF (YD_CV1%ltscv) THEN
-  CALL pack_loc_ts(YD_CV1%tscv(:), YD_CV2%tscv(:),zprodms(ioff+1:ioff+ilts))
+IF (ydcv1%ltscv) THEN
+  CALL pack_loc_ts(ydcv1%tscv(:), ydcv2%tscv(:),zprodms(ioff+1:ioff+ilts))
 END IF
 
 
@@ -200,31 +212,31 @@ ALLOCATE(zloclevs(ilevl))
 
 ioff=0
 
-IF (YD_CV1%linitcv .AND. .not.YD_CV1%lwaveletjb) THEN
-  CALL pack_all_ms(YL_ZSPIC,zallms,zloclevs(1:ifldic),idisp,ldnorm)
+IF (ydcv1%linitcv .AND. .not.ydcv1%lwaveletjb) THEN
+  CALL pack_all_ms(ylic,zallms,zloclevs(1:ifldic),idisp,ldnorm)
   ioff=ioff+ifldic
 ENDIF
 
-IF (YD_CV1%lmoderr) THEN
-  CALL pack_all_ms(YL_ZSPME,zallms,zloclevs(ioff+1:ioff+ifldme),idisp,ldnorm)
+IF (ydcv1%nmoderr>0) THEN
+  CALL pack_all_ms(ylme,zallms,zloclevs(ioff+1:ioff+ifldme),idisp,ldnorm)
   ioff=ioff+ifldme
 ENDIF
-IF (YD_CV1%ltovscv) THEN
+IF (ydcv1%ltovscv) THEN
   CALL pack_more_tovs(zallms,zloclevs(ioff+1:ioff+itvw),idisp)
   ioff=ioff+itvw
 ENDIF
 
-IF (YD_CV1%ltscv) THEN
+IF (ydcv1%ltscv) THEN
    CALL pack_more_ts(zallms,zloclevs(ioff+1:ioff+itsw),idisp)
    ioff=ioff+itsw
 ENDIF
 
 IF (ALLOCATED(zallms)) DEALLOCATE(zallms)
-IF (YD_CV1%lam1d) THEN
-  IF (YD_CV1%lwaveletjb) CALL ABOR1 ('dot_product_ctlvec probably does not work for LELAM.AND.LJBWAVELET')
+IF (ydcv1%lam1d) THEN
+  IF (ydcv1%lwaveletjb) CALL ABOR1 ('dot_product_ctlvec probably does not work for LELAM.AND.LJBWAVELET')
 ! Nothing until now because this stuff is already on all procs
-  CALL pack_loc_lam(YL_ZSPIC,YD_CV1%lamcv(:),YD_CV2%lamcv(:), &
-   & zloclevs(ioff+1:ioff+YL_ZSPIC%nflevl))  
+  CALL pack_loc_lam(ylic,ydcv1%lamcv(:),ydcv2%lamcv(:), &
+   & zloclevs(ioff+1:ioff+ylic%nflevl))  
 ENDIF
 
 ! Gather values for all levels
@@ -243,7 +255,7 @@ DO jb=2,NPRTRV
   jdisp(jb)=jdisp(jb-1)+inumlev(jb-1)
 ENDDO
 
-IF (YD_CV1%lwaveletjb) THEN
+IF (ydcv1%lwaveletjb) THEN
   ALLOCATE (zprodarr(N_WAVELET_SCALES+1))
   ALLOCATE (ZLOCGP(SUM(GRID_DEFINITION(1:N_WAVELET_SCALES+1)%NGPTOT)))
   ALLOCATE (ZGLOBGP(SUM(GRID_DEFINITION(1:N_WAVELET_SCALES+1)%NGPTOTG),1))
@@ -267,33 +279,35 @@ IF (YD_CV1%lwaveletjb) THEN
       ENDDO
 
 !--- This loop over fields is unrolled to improve memory access on IBM.
-      DO JFLD=1,(NFLEVG*NS3D+NFD2D)/2
+      DO JFLD=1,(NFLEVG*ydcv1%NS3D+ydcv1%NS2D)/2
         DO JPT=1,ICEND
           IGP = JPT+NPROMA*(IBL-1)+IOFFGP
-          IPT = JPT+NPROMA*(JFLD-1+(NFLEVG*NS3D+NFD2D)*(IBL-1)) &
-             & +YD_CV1%ibgn_scale(JSCALE)-1
-          IPT2= JPT+NPROMA*(JFLD+(NFLEVG*NS3D+NFD2D-1)/2 -1+(NFLEVG*NS3D+NFD2D)*(IBL-1)) &
-             & +YD_CV1%ibgn_scale(JSCALE)-1
+          IPT = JPT+NPROMA*(JFLD-1+(NFLEVG*ydcv1%NS3D+ydcv1%NS2D)*(IBL-1)) &
+             & +ydcv1%ibgn_scale(JSCALE)-1
+          IPT2= JPT+NPROMA*(JFLD-1+(NFLEVG*ydcv1%NS3D+ydcv1%NS2D)*(IBL-1)  &
+             &                    +(NFLEVG*ydcv1%NS3D+ydcv1%NS2D)/2      ) &
+             & +ydcv1%ibgn_scale(JSCALE)-1
           IF (ldnorm) THEN
             ZLOCGP(IGP) = ZLOCGP(IGP)  &
-                       & +YD_CV1%initcv(IPT )*YD_CV2%initcv(IPT )*YSCALP%initcv(IPT ) &
-                       & +YD_CV1%initcv(IPT2)*YD_CV2%initcv(IPT2)*YSCALP%initcv(IPT2)
+                       & +ydcv1%initcv(IPT )*ydcv2%initcv(IPT )*YSCALP%initcv(IPT ) &
+                       & +ydcv1%initcv(IPT2)*ydcv2%initcv(IPT2)*YSCALP%initcv(IPT2)
           ELSE
-            ZLOCGP(IGP) = ZLOCGP(IGP) + YD_CV1%initcv(IPT )*YD_CV2%initcv(IPT ) &
-                       &              + YD_CV1%initcv(IPT2)*YD_CV2%initcv(IPT2)
+            ZLOCGP(IGP) = ZLOCGP(IGP) + ydcv1%initcv(IPT )*ydcv2%initcv(IPT ) &
+                       &              + ydcv1%initcv(IPT2)*ydcv2%initcv(IPT2)
           ENDIF
         ENDDO
       ENDDO
 
-      IF (MOD(NFLEVG*NS3D+NFD2D,2)/=0) THEN
+      IF (MOD(NFLEVG*ydcv1%NS3D+ydcv1%NS2D,2)/=0) THEN
         DO JPT=1,ICEND
           IGP = JPT+NPROMA*(IBL-1)+IOFFGP
-          IPT = JPT+NPROMA*(NFLEVG*NS3D+NFD2D-1+(NFLEVG*NS3D+NFD2D)*(IBL-1)) &
-            &  +YD_CV1%ibgn_scale(JSCALE)-1
+          IPT = JPT+NPROMA*(NFLEVG*ydcv1%NS3D+ydcv1%NS2D-1 &
+            &  +(NFLEVG*ydcv1%NS3D+ydcv1%NS2D)*(IBL-1)) &
+            &  +ydcv1%ibgn_scale(JSCALE)-1
           IF (ldnorm) THEN
-            ZLOCGP(IGP) = ZLOCGP(IGP) + YD_CV1%initcv(IPT)*YD_CV2%initcv(IPT)*YSCALP%initcv(IPT)
+            ZLOCGP(IGP) = ZLOCGP(IGP) + ydcv1%initcv(IPT)*ydcv2%initcv(IPT)*YSCALP%initcv(IPT)
           ELSE
-            ZLOCGP(IGP) = ZLOCGP(IGP) + YD_CV1%initcv(IPT)*YD_CV2%initcv(IPT)
+            ZLOCGP(IGP) = ZLOCGP(IGP) + ydcv1%initcv(IPT)*ydcv2%initcv(IPT)
           ENDIF
         ENDDO
       ENDIF
@@ -350,52 +364,52 @@ IF (YD_CV1%lwaveletjb) THEN
   CALL GSTATS(1960,1)
 
 ELSE
-  IF (YD_CV1%linitcv) THEN
-    CALL sum_all_levs(YL_ZSPIC,zalllevs,jdisp,prod1)
+  IF (ydcv1%linitcv) THEN
+    CALL sum_all_levs(ylic,zalllevs,jdisp,prod1)
   ELSE
     prod1=0.0_JPRB
   ENDIF
 ENDIF
 
-IF (YD_CV1%lmoderr) THEN
-  CALL sum_all_levs(YL_ZSPME,zalllevs,jdisp,prod2)
+IF (ydcv1%nmoderr>0) THEN
+  CALL sum_all_levs(ylme,zalllevs,jdisp,prod2)
 ELSE
   prod2=0.0_JPRB
 ENDIF
 
-IF (YD_CV1%ltovscv) THEN
+IF (ydcv1%ltovscv) THEN
   CALL sum_all_tovs(zalllevs,jdisp,prod3)
 ELSE
   prod3=0.0_JPRB
 ENDIF
 
-IF (YD_CV1%lam1d) THEN
-  YL_ZSPIC%ns2g=0
-  YL_ZSPIC%ns2d=0
-  YL_ZSPIC%ns2l(:)=0
-  CALL sum_all_levs(YL_ZSPIC,zalllevs,jdisp,prod4)
+IF (ydcv1%lam1d) THEN
+  ylic%ns2g=0
+  ylic%ns2d=0
+  ylic%ns2l(:)=0
+  CALL sum_all_levs(ylic,zalllevs,jdisp,prod4)
 ELSE
   prod4=0.0_JPRB
 ENDIF
 
-IF (YD_CV1%npara>0) THEN
+IF (ydcv1%npara>0) THEN
   prod5=0.0_JPRB
-  DO ii=1,YD_CV1%npara
-    prod5=prod5+YD_CV1%params(ii)*YD_CV2%params(ii)
+  DO jj=1,ydcv1%npara
+    prod5=prod5+ydcv1%params(jj)*ydcv2%params(jj)
   ENDDO
 ELSE
   prod5=0.0_JPRB
 ENDIF
 
-IF (YD_CV1%ltscv) THEN
+IF (ydcv1%ltscv) THEN
    CALL sum_all_ts(zalllevs,jdisp,prod6)
  ELSE
    prod6=0.0_JPRB
  ENDIF
 
 
-IF (YD_CV1%linitcv .AND. .not.YD_CV1%lwaveletjb) CALL deallocate_spec(YL_ZSPIC)
-IF (YD_CV1%lmoderr) CALL deallocate_spec(YL_ZSPME)
+IF (ydcv1%linitcv .AND. .not.ydcv1%lwaveletjb) CALL deallocate_spec(ylic)
+IF (ydcv1%nmoderr>0) CALL deallocate_spec(ylme)
 IF (ALLOCATED(zalllevs)) DEALLOCATE(zalllevs)
 CALL GSTATS(1963,1)
 
@@ -410,7 +424,7 @@ CONTAINS
 SUBROUTINE pack_loc_ms(ydspec,psp1,psp2,prodms)
 
 TYPE(SPECTRAL_FIELD), INTENT(IN) :: ydspec
-REAL(KIND=JPRB), INTENT(IN) :: psp1(:), psp2(:)
+REAL(KIND=JPRB), INTENT(IN)  :: psp1(:), psp2(:)
 REAL(KIND=JPRB), INTENT(OUT) :: prodms(:)
 
 INTEGER(KIND=JPIM) :: jf, jm, jl, js, js1, iflds, im, ilen, jmoff, jfoff, jsoff, j2d,j3d
@@ -425,8 +439,6 @@ IF (ydspec%ns2d>0) iflds=iflds+1
 IF (SIZE(prodms)/=iflds*ydspec%NUMP) CALL ABOR1('prodms wrong size')
 IF (SIZE(psp1)/=ydspec%nspsizel) CALL ABOR1('psp1 wrong size')
 IF (SIZE(psp2)/=ydspec%nspsizel) CALL ABOR1('psp2 wrong size')
-
-prodms(:)=0.0_JPRB
 
 ! Partial products for local Ms in send buffer
 ! --------------------------------------------
@@ -629,7 +641,7 @@ END SUBROUTINE sum_all_levs
 
 SUBROUTINE pack_loc_tovs(P_TOVSCV1,P_TOVSCV2,prods)
 
-REAL(KIND=JPRB), INTENT(IN) :: P_TOVSCV1(NOBTOV*NVATOVV), P_TOVSCV2(NOBTOV*NVATOVV)
+REAL(KIND=JPRB), INTENT(IN) :: P_TOVSCV1(NVATOVLEN*NVATOVV), P_TOVSCV2(NVATOVLEN*NVATOVV)
 REAL(KIND=JPRB), INTENT(OUT) :: prods(:)
 INTEGER(KIND=JPIM) :: ii,jj
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -640,16 +652,16 @@ IF (LHOOK) CALL DR_HOOK('DOT_PRODUCT_CTLVEC:PACK_LOC_TOVS',0,ZHOOK_HANDLE)
 CALL GSTATS(1942,0)
 prods(:)=0.0_JPRB
 IF (LTOVSREP) THEN
-  IF (SIZE(prods)/=NOBTOV) CALL ABOR1('prods wrong size NOBTOV')
+  IF (SIZE(prods)/=NVATOVLEN) CALL ABOR1('prods wrong size NVATOVLEN')
   DO ii=1,NVATOVV
-    ioff=(ii-1)*NOBTOV
-    DO jj=1,NOBTOV
+    ioff=(ii-1)*NVATOVLEN
+    DO jj=1,NVATOVLEN
       prods(jj) = prods(jj) + P_TOVSCV1(ioff+jj) * P_TOVSCV2(ioff+jj)
     ENDDO
   ENDDO
 ELSE
   IF (SIZE(prods)/=1) CALL ABOR1('prods wrong size 1')
-  DO ii=1,NVATOVV*NOBTOV
+  DO ii=1,NVATOVV*NVATOVLEN
     prods(1) = prods(1) + P_TOVSCV1(ii)*P_TOVSCV2(ii)
   ENDDO
 ENDIF
@@ -695,11 +707,11 @@ IF (LTOVSREP) THEN
   ii=0
   DO ja=1,NPRTRW
     CALL SET2PE(jp,0,0,ja,MYSETV)
-    DO jj=1,NOBTOVBP(jp)
+    DO jj=1,NVATOVLENP(jp)
       ii=ii+1
       pallw(ii)=precvd(kdisp(ja)+jj)
     ENDDO
-    kdisp(ja)=kdisp(ja)+NOBTOVBP(jp)
+    kdisp(ja)=kdisp(ja)+NVATOVLENP(jp)
   ENDDO
 ELSE
   IF (SIZE(pallw)/=1) CALL ABOR1('pallw wrong size')
@@ -749,17 +761,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DOT_PRODUCT_CTLVEC:SUM_ALL_TOVS',0,ZHOOK_HANDLE)
 prod=0.0_JPRB
 IF (LTOVSREP) THEN
-  ALLOCATE(zalltovs(NOBTOVG))
+  ALLOCATE(zalltovs(NVATOV))
   DO jb=1,NPRTRV
     DO ja=1,NPRTRW
       CALL SET2PE(jp,0,0,ja,jb)
-      DO jj=1,NOBTOVBP(jp)
+      DO jj=1,NVATOVLENP(jp)
         zalltovs(NVATOVOFF(jp)+jj)=precvd(kdisp(jb)+jj)
       ENDDO
-      kdisp(jb)=kdisp(jb)+NOBTOVBP(jp)
+      kdisp(jb)=kdisp(jb)+NVATOVLENP(jp)
     ENDDO
   ENDDO
-  DO jj=1,NOBTOVG
+  DO jj=1,NVATOV
     prod = prod + zalltovs(NVATOVINDX(jj))
   ENDDO
   DEALLOCATE(zalltovs)

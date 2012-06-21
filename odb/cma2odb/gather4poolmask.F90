@@ -127,11 +127,11 @@ do jpool=1,nmypools
   iret = 0
   CALL getdb('GATHER4POOLMASK', iversion, iret, &
              info, size(info), zinfo, size(zinfo), &
-             -1, -1, ipoolno, -1, -1, -1) !-- allocates MOBHDR & MOBODY
+             -1, -1, ipoolno, -1, -1, -1) !-- allocates ROBHDR & ROBODY
 
   if (iret > 0) then
-    nrows = NROWS_MOBHDR
-    nrows_body = NROWS_MOBODY
+    nrows = NROWS_ROBHDR
+    nrows_body = NROWS_ROBODY
 
     locnlist = locnlist + 1
     locrows = locrows + nrows
@@ -150,12 +150,11 @@ do jpool=1,nmypools
     jset = 1    
     offset = nhead + (jset-1)*nrows
     do j=1,nrows
-      iobstype = MOBHDR(j, MDBOTP)
-!     icodetype = MOBHDR(j, MDB_OBSCHAR_D_CODETYPE_AT_HDR)
-      icodetype = MOBHDR(j, MDB_CODETYPE_AT_HDR)
-      isensor = MOBHDR(j, MDBSSIA)
+      iobstype = ROBHDR(j, MDBOTP)
+      icodetype = ROBHDR(j, MDB_CODETYPE_AT_HDR)
+      isensor = ROBHDR(j, MDBSSIA)
       if (isensor < 0 .or. abs(isensor) == abs(NMDI)) isensor = 0
-      MOBHDR(j, MDBSSIA) = isensor
+      ROBHDR(j, MDBSSIA) = isensor
       !-- There is space for 2 digits in obstype [00..99]
       !                      4 digits in sensor  [0000..9999]
       !                  ca. 4 digits in codetype [0000..1023]
@@ -169,14 +168,14 @@ do jpool=1,nmypools
     jset = 2
     offset = nhead + (jset-1)*nrows
     do j=1,nrows
-      itslot = MOBHDR(j, MDB_TSLOT_AT_INDEX)
+      itslot = ROBHDR(j, MDB_TSLOT_AT_INDEX)
       if (itslot < 0) itslot = 0
-      MOBHDR(j, MDB_TSLOT_AT_INDEX) = itslot
-      isubtype = MOBHDR(j, MDB_SUBTYPE_AT_HDR)
-      ibufrtype = MOBHDR(j, MDB_BUFRTYPE_AT_HDR)
-      isatinst = MOBHDR(j, MDB_SATINST_AT_HDR)
+      ROBHDR(j, MDB_TSLOT_AT_INDEX) = itslot
+      isubtype = ROBHDR(j, MDB_SUBTYPE_AT_HDR)
+      ibufrtype = ROBHDR(j, MDB_BUFRTYPE_AT_HDR)
+      isatinst = ROBHDR(j, MDB_SATINST_AT_HDR)
       if (isatinst < 0 .or. abs(isatinst) == abs(NMDI)) isatinst = 0
-      MOBHDR(j, MDB_SATINST_AT_HDR) = isatinst
+      ROBHDR(j, MDB_SATINST_AT_HDR) = isatinst
       !-- There is space for 3 digits in bufrtype [000..999]
       !                      3 digits in subtype  [000..999]
       !                  ca. 4 digits in tslot    [0000..1023]
@@ -188,15 +187,15 @@ do jpool=1,nmypools
 !   #-- Prepare for sets 3 .. 6
 
     do jb=1,nrows_body
-      itslot = MOBODY(jb, MDB_TSLOT_AT_INDEX)
+      itslot = ROBODY(jb, MDB_TSLOT_AT_INDEX)
       if (itslot < 0) itslot = 0
-      MOBODY(jb, MDB_TSLOT_AT_INDEX) = itslot
-      isensor = MOBODY(jb, MDBSSIA)
+      ROBODY(jb, MDB_TSLOT_AT_INDEX) = itslot
+      isensor = ROBODY(jb, MDBSSIA)
       if (isensor < 0 .or. abs(isensor) == abs(NMDI)) isensor = 0
-      MOBODY(jb, MDBSSIA) = isensor
-      isatinst = MOBODY(jb, MDB_SATINST_AT_HDR)
+      ROBODY(jb, MDBSSIA) = isensor
+      isatinst = ROBODY(jb, MDB_SATINST_AT_HDR)
       if (isatinst < 0 .or. abs(isatinst) == abs(NMDI)) isatinst = 0
-      MOBODY(jb, MDB_SATINST_AT_HDR) = isatinst
+      ROBODY(jb, MDB_SATINST_AT_HDR) = isatinst
     enddo
 
     allocate(numhdr(nrows))
@@ -205,32 +204,30 @@ do jpool=1,nmypools
 
     allocate(LLmask(nrows_body))
     do j=1,nrows
-      itslot = MOBHDR(j, MDB_TSLOT_AT_INDEX)
-      iobstype = MOBHDR(j, MDBOTP)
-!     icodetype = MOBHDR(j, MDB_OBSCHAR_D_CODETYPE_AT_HDR)
-      icodetype = MOBHDR(j, MDB_CODETYPE_AT_HDR)
-      isensor = MOBHDR(j, MDBSSIA)
+      itslot = ROBHDR(j, MDB_TSLOT_AT_INDEX)
+      iobstype = ROBHDR(j, MDBOTP)
+      icodetype = ROBHDR(j, MDB_CODETYPE_AT_HDR)
+      isensor = ROBHDR(j, MDBSSIA)
 
       LLmask(1:nrows_body) = &
-       (MOBODY(1:nrows_body, MDB_TSLOT_AT_INDEX) == itslot)               .AND. &
-       (MOBODY(1:nrows_body, MDBOTP) == iobstype)                         .AND. &
-!      (MOBODY(1:nrows_body, MDB_OBSCHAR_D_CODETYPE_AT_HDR) == icodetype) .AND. &
-       (MOBODY(1:nrows_body, MDB_CODETYPE_AT_HDR) == icodetype) .AND. &
-       (MOBODY(1:nrows_body, MDBSSIA) == isensor)
+       (ROBODY(1:nrows_body, MDB_TSLOT_AT_INDEX) == itslot)               .AND. &
+       (ROBODY(1:nrows_body, MDBOTP) == iobstype)                         .AND. &
+       (ROBODY(1:nrows_body, MDB_CODETYPE_AT_HDR) == icodetype) .AND. &
+       (ROBODY(1:nrows_body, MDBSSIA) == isensor)
 
-      isubtype = MOBHDR(j, MDB_SUBTYPE_AT_HDR)
-      ibufrtype = MOBHDR(j, MDB_BUFRTYPE_AT_HDR)
-      isatinst = MOBHDR(j, MDB_SATINST_AT_HDR)
+      isubtype = ROBHDR(j, MDB_SUBTYPE_AT_HDR)
+      ibufrtype = ROBHDR(j, MDB_BUFRTYPE_AT_HDR)
+      isatinst = ROBHDR(j, MDB_SATINST_AT_HDR)
       LLmask(1:nrows_body) = LLmask(1:nrows_body) .AND. & 
-        (MOBODY(1:nrows_body, MDB_SUBTYPE_AT_HDR)  == isubtype) .AND. &
-        (MOBODY(1:nrows_body, MDB_BUFRTYPE_AT_HDR) == ibufrtype).AND. &
-        (MOBODY(1:nrows_body, MDB_SATINST_AT_HDR) == isatinst)
+        (ROBODY(1:nrows_body, MDB_SUBTYPE_AT_HDR)  == isubtype) .AND. &
+        (ROBODY(1:nrows_body, MDB_BUFRTYPE_AT_HDR) == ibufrtype).AND. &
+        (ROBODY(1:nrows_body, MDB_SATINST_AT_HDR) == isatinst)
 
       numhdr(j)  = count(LLmask(1:nrows_body))
-      numbody(j) = sum(MOBODY(1:nrows_body, MLNK_HDR2BODY(2)), &
+      numbody(j) = sum(ROBODY(1:nrows_body, MLNK_HDR2BODY(2)), &
        & mask=LLmask(1:nrows_body)) 
       if (numbody(j) > 0) then
-        maxbody(j) = my_maxval(MOBODY(1:nrows_body, MLNK_HDR2BODY(2)), &
+        maxbody(j) = my_maxval(ROBODY(1:nrows_body, MLNK_HDR2BODY(2)), &
          & mask=LLmask(1:nrows_body)) 
         maxbody(j) = max(0,maxbody(j))
       else
@@ -272,7 +269,7 @@ do jpool=1,nmypools
     jset = 6
     offset = nhead + (jset-1)*nrows
     do j=1,nrows
-      isatinst = MOBHDR(j, MDB_SATINST_AT_HDR)
+      isatinst = ROBHDR(j, MDB_SATINST_AT_HDR)
       new%packbuf(offset+j) = isatinst
     enddo
 
@@ -284,7 +281,7 @@ do jpool=1,nmypools
   endif
 
   CALL putdb('GATHER4POOLMASK', iversion, iret, &
-   & info, size(info), zinfo, size(zinfo))  !-- deallocates MOBHDR & MOBODY 
+   & info, size(info), zinfo, size(zinfo))  !-- deallocates ROBHDR & ROBODY 
 
 !!  if (LDswapout) then
 !!    iret = ODB_swapout(ihandle, '@index', poolno=ipoolno, save=.TRUE.)
@@ -358,9 +355,9 @@ do jpool=1,nmypools
   iret = ODB_remove(ihandle, '@poolmask', poolno=ipoolno)
   INFO(1) = glbrows
   INFO(2) = ipoolno
-  CALL getatdb('@POOLMASK', -1, info, 2) ! MOBSU is now available
+  CALL getatdb('@POOLMASK', -1, info, 2) ! ROBSU is now available
 
-  if (jpool > 1) goto 100 ! Since MOBSU already in icache from jpool == 1
+  if (jpool > 1) goto 100 ! Since ROBSU already in icache from jpool == 1
 
   j = 0
   jj = 0
@@ -370,32 +367,32 @@ do jpool=1,nmypools
 
 !   #-- set#1
     j = j + nhead
-    MOBSU(jj+1:jj+nrows, MDB_POOLNO_AT_POOLMASK) = ipoolno
-    MOBSU(jj+1:jj+nrows, MDB_OBSTYPE_AT_POOLMASK) = mod(recv_buffer(j+1:j+nrows),100)
-    MOBSU(jj+1:jj+nrows, MDB_SENSOR_AT_POOLMASK) = mod(recv_buffer(j+1:j+nrows)/100,10000)
-    MOBSU(jj+1:jj+nrows, MDB_CODETYPE_AT_POOLMASK) = recv_buffer(j+1:j+nrows)/1000000
+    ROBSU(jj+1:jj+nrows, MDB_POOLNO_AT_POOLMASK) = ipoolno
+    ROBSU(jj+1:jj+nrows, MDB_OBSTYPE_AT_POOLMASK) = mod(recv_buffer(j+1:j+nrows),100)
+    ROBSU(jj+1:jj+nrows, MDB_SENSOR_AT_POOLMASK) = mod(recv_buffer(j+1:j+nrows)/100,10000)
+    ROBSU(jj+1:jj+nrows, MDB_CODETYPE_AT_POOLMASK) = recv_buffer(j+1:j+nrows)/1000000
 
 !   #-- set#2
     j = j + nrows
-    MOBSU(jj+1:jj+nrows, MDB_TSLOT_AT_POOLMASK) = recv_buffer(j+1:j+nrows)/1000000
-    MOBSU(jj+1:jj+nrows, MDB_BUFRTYPE_AT_POOLMASK) = mod(recv_buffer(j+1:j+nrows),1000)
-    MOBSU(jj+1:jj+nrows, MDB_SUBTYPE_AT_POOLMASK) = mod(recv_buffer(j+1:j+nrows)/1000,1000)
+    ROBSU(jj+1:jj+nrows, MDB_TSLOT_AT_POOLMASK) = recv_buffer(j+1:j+nrows)/1000000
+    ROBSU(jj+1:jj+nrows, MDB_BUFRTYPE_AT_POOLMASK) = mod(recv_buffer(j+1:j+nrows),1000)
+    ROBSU(jj+1:jj+nrows, MDB_SUBTYPE_AT_POOLMASK) = mod(recv_buffer(j+1:j+nrows)/1000,1000)
 
 !   #-- set#3
     j = j + nrows
-    MOBSU(jj+1:jj+nrows, MDB_HDR_COUNT_AT_POOLMASK) = recv_buffer(j+1:j+nrows)
+    ROBSU(jj+1:jj+nrows, MDB_HDR_COUNT_AT_POOLMASK) = recv_buffer(j+1:j+nrows)
 
 !   #-- set#4
     j = j + nrows
-    MOBSU(jj+1:jj+nrows, MDB_BODY_COUNT_AT_POOLMASK) = recv_buffer(j+1:j+nrows)
+    ROBSU(jj+1:jj+nrows, MDB_BODY_COUNT_AT_POOLMASK) = recv_buffer(j+1:j+nrows)
 
 !   #-- set#5
     j = j + nrows
-    MOBSU(jj+1:jj+nrows, MDB_MAX_BODYLEN_AT_POOLMASK) = recv_buffer(j+1:j+nrows)
+    ROBSU(jj+1:jj+nrows, MDB_MAX_BODYLEN_AT_POOLMASK) = recv_buffer(j+1:j+nrows)
 
 !   #-- set#6
     j = j + nrows
-    MOBSU(jj+1:jj+nrows, MDB_SATINST_AT_POOLMASK) = recv_buffer(j+1:j+nrows)
+    ROBSU(jj+1:jj+nrows, MDB_SATINST_AT_POOLMASK) = recv_buffer(j+1:j+nrows)
 
     j = j + nrows
     jj = jj + nrows
@@ -413,17 +410,17 @@ do jpool=1,nmypools
   mkey(8) = MDB_POOLNO_AT_POOLMASK
   jj = 8
 
-  CALL keysort(iret, MOBSU(:, 1:), glbrows, multikey=mkey(1:jj))
+  CALL keysort(iret, ROBSU(:, 1:), glbrows, multikey=mkey(1:jj))
 
   100  continue
 
   if (jpool == 1) then
     if (nmypools > 1) then
-      allocate(icache(size(MOBSU,dim=1),size(MOBSU,dim=2)))
-      icache = MOBSU
+      allocate(icache(size(ROBSU,dim=1),size(ROBSU,dim=2)))
+      icache = ROBSU
     endif
-  else ! MOBSU is available via copying
-    MOBSU = icache
+  else ! ROBSU is available via copying
+    ROBSU = icache
   endif
 
   ipoolno = mypools(jpool) ! reset
@@ -431,7 +428,7 @@ do jpool=1,nmypools
   INFO(2) = ipoolno
 
   if (ipoolno == 1) then
-    allocate(CLHDR(NCOLS_MOBSU))
+    allocate(CLHDR(NCOLS_ROBSU))
     do jjj=1,iulen
       ju = iu(jjj)
       write(ju,*)'=== Summary of observations and global poolmask for db='//&
@@ -449,13 +446,13 @@ do jpool=1,nmypools
       CLHDR(MDB_BODY_COUNT_AT_POOLMASK) = 'BODY-cnt'
       CLHDR(MDB_MAX_BODYLEN_AT_POOLMASK)= '  MMXBDY'
   
-      jj = NCOLS_MOBSU
+      jj = NCOLS_ROBSU
       if (jjj > 1) then ! stderr i.e. iu(1) is suppressed for *all* databases
         write(fmt,'("(",i2,"(5x,a8))")') jj
         write(ju,fmt) CLHDR(1:jj)
         write(fmt,'("(",i2,"(1x,i12))")') jj
         do j=1,glbrows
-          write(ju,fmt) MOBSU(j, 1:jj)
+          write(ju,fmt) int(ROBSU(j, 1:jj))
         enddo
       else
         write(ju,*)'*** Please look at the details from poolmask file='//trim(poolmask_file)
@@ -463,7 +460,7 @@ do jpool=1,nmypools
 
       poolno_refcount(:) = 0
       do j=1,glbrows
-        ip = MOBSU(j,MDB_POOLNO_AT_POOLMASK)
+        ip = ROBSU(j,MDB_POOLNO_AT_POOLMASK)
         if (ip >= 1 .and. ip <= maxpools) then
           poolno_refcount(ip) = poolno_refcount(ip) + 1
         endif
@@ -481,8 +478,8 @@ do jpool=1,nmypools
 
       if (glbrows > 0) then
         write(ju,'(1x,a,2i10)')'> Min & max pool number referred  :',&
-         & minval(MOBSU(1:glbrows,MDB_POOLNO_AT_POOLMASK)), &
-         & maxval(MOBSU(1:glbrows,MDB_POOLNO_AT_POOLMASK)) 
+         & int(minval(ROBSU(1:glbrows,MDB_POOLNO_AT_POOLMASK))), &
+         & int(maxval(ROBSU(1:glbrows,MDB_POOLNO_AT_POOLMASK))) 
       else
         write(ju,'(1x,a,2i10)')'> Min & max pool number referred  :',0,0
       endif
@@ -500,37 +497,37 @@ do jpool=1,nmypools
 
       if (glbrows > 0) then
         write(ju,'(1x,a,2i10)')'> Minimum and maximum time slot   :',&
-         & minval(MOBSU(1:glbrows,MDB_TSLOT_AT_POOLMASK)), &
-         & maxval(MOBSU(1:glbrows,MDB_TSLOT_AT_POOLMASK)) 
+         & int(minval(ROBSU(1:glbrows,MDB_TSLOT_AT_POOLMASK))), &
+         & int(maxval(ROBSU(1:glbrows,MDB_TSLOT_AT_POOLMASK))) 
       else
         write(ju,'(1x,a,2i10)')'> Minimum and maximum time slot   :',0,0
       endif
 
       if (glbrows > 0) then
         write(ju,'(1x,a,2i10)')'> Minimum and maximum hdr-count   :',&
-         & minval(MOBSU(1:glbrows,MDB_HDR_COUNT_AT_POOLMASK)), &
-         & maxval(MOBSU(1:glbrows,MDB_HDR_COUNT_AT_POOLMASK)) 
+         & int(minval(ROBSU(1:glbrows,MDB_HDR_COUNT_AT_POOLMASK))), &
+         & int(maxval(ROBSU(1:glbrows,MDB_HDR_COUNT_AT_POOLMASK))) 
       else
         write(ju,'(1x,a,2i10)')'> Minimum and maximum hdr-count   :',0,0
       endif
 
       if (glbrows > 0) then
         write(ju,'(1x,a,2i10)')'> Minimum and maximum body-count  :',&
-         & minval(MOBSU(1:glbrows,MDB_BODY_COUNT_AT_POOLMASK)), &
-         & maxval(MOBSU(1:glbrows,MDB_BODY_COUNT_AT_POOLMASK)) 
+         & int(minval(ROBSU(1:glbrows,MDB_BODY_COUNT_AT_POOLMASK))), &
+         & int(maxval(ROBSU(1:glbrows,MDB_BODY_COUNT_AT_POOLMASK))) 
       else
         write(ju,'(1x,a,2i10)')'> Minimum and maximum body-count  :',0,0
       endif
 
       write(ju,'(1x,a, i10)')'> Grand total no. of  hdr-entries :',&
-       & sum(MOBSU(1:glbrows,MDB_HDR_COUNT_AT_POOLMASK)) 
+       & int(sum(ROBSU(1:glbrows,MDB_HDR_COUNT_AT_POOLMASK))) 
 
       write(ju,'(1x,a, i10)')'> Grand total no. of body-entries :',&
-       & sum(MOBSU(1:glbrows,MDB_BODY_COUNT_AT_POOLMASK)) 
+       & int(sum(ROBSU(1:glbrows,MDB_BODY_COUNT_AT_POOLMASK))) 
 
       if (glbrows > 0) then
         write(ju,'(1x,a, i10)')'> Grand total maximum body-length :',&
-         & maxval(MOBSU(1:glbrows,MDB_MAX_BODYLEN_AT_POOLMASK)) 
+         & int(maxval(ROBSU(1:glbrows,MDB_MAX_BODYLEN_AT_POOLMASK))) 
       else
         write(ju,'(1x,a, i10)')'> Grand total maximum body-length :',0
       endif
@@ -546,7 +543,7 @@ do jpool=1,nmypools
     endif
   endif
 
-  CALL putatdb('@POOLMASK', -1, info, 2) ! Save MOBSU into database
+  CALL putatdb('@POOLMASK', -1, info, 2) ! Save ROBSU into database
 
 !!  iret = ODB_swapout(ihandle, '@poolmask', poolno=ipoolno, save=.TRUE.)
 enddo
@@ -563,10 +560,10 @@ iversion = 1
 iret = 0
 CALL getdb('UPDATE_DESC', iversion, iret, &
  & info, 0, zinfo, 0, &
- & -1, -1, ipoolno, -1, -1, -1) !-- Get into MOBSU 
+ & -1, -1, ipoolno, -1, -1, -1) !-- Get into ROBSU 
 
-MOBSU(1:NROWS_MOBSU,MLNK_DESC2POOLMASK(ioffset)) = 0
-MOBSU(1:NROWS_MOBSU,MLNK_DESC2POOLMASK(ilength)) = glbrows
+ROBSU(1:NROWS_ROBSU,MLNK_DESC2POOLMASK(ioffset)) = 0
+ROBSU(1:NROWS_ROBSU,MLNK_DESC2POOLMASK(ilength)) = glbrows
 
 CALL putdb('UPDATE_DESC', iversion, iret, &
  & info, 0, zinfo, 0) 
@@ -581,18 +578,18 @@ IF (LHOOK) CALL DR_HOOK('GATHER4POOLMASK',1,ZHOOK_HANDLE)
 
 contains
 
-!-- 14/10/2002 by SS: maxval on IBM RS6K didn't sometimes work with mask-vector and iarr-length == 1
-FUNCTION my_maxval(iarr,mask) RESULT(ival)
-INTEGER(KIND=JPIM), intent(in) :: iarr(:)
+!-- 14/10/2002 by SS: maxval on IBM RS6K didn't sometimes work with mask-vector and parr-length == 1
+FUNCTION my_maxval(parr,mask) RESULT(ival)
+REAL(KIND=JPRB), intent(in) :: parr(:)
 logical, intent(in)   :: mask(:)
 INTEGER(KIND=JPIM) :: ival, jes
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MY_MAXVAL',0,ZHOOK_HANDLE)
 ival = 0
 ival = -huge(ival)
-do jes=1,size(iarr)
+do jes=1,size(parr)
   if (mask(jes)) then
-    if (iarr(jes) > ival) ival = iarr(jes)
+    if (parr(jes) > ival) ival = parr(jes)
   endif
 enddo
 IF (LHOOK) CALL DR_HOOK('MY_MAXVAL',1,ZHOOK_HANDLE)

@@ -1,5 +1,9 @@
 Program Excludebufr
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
+#ifdef NAG
+use f90_unix_env,  only: iargc, getarg
+use f90_unix_proc, only: exit
+#endif
 implicit none
 !
 ! This program excludes BUFR-messages by their sequence number.
@@ -20,7 +24,9 @@ character(len=255) inbufr, outbufr
 INTEGER(KIND=JPIM) in, out, numargs
 INTEGER(KIND=JPIM) minseq, maxseq, rcin, rcout
 INTEGER(KIND=JPIM) j, actlen, nseq
+#ifndef NAG
 INTEGER(KIND=JPIM), external :: iargc
+#endif
 INTEGER(KIND=JPIM), allocatable :: seqlist(:)
 logical, allocatable :: exclude(:)
 

@@ -1,4 +1,4 @@
-MODULE yomvarbc
+MODULE YOMVARBC
 !-----------------------------------------------------------------------
 !   YOMVARBC - Module for variational bias correction
 !
@@ -14,12 +14,14 @@ MODULE yomvarbc
 !   Modifications.
 !   --------------
 !   Original    2004/03/19
+!   Paul Burton 2004/09/09 : Added parcom to type_varbc
+!   Matt Szyndel2005/03/23 : Added MSG, MTSAT, FY-2
 !-----------------------------------------------------------------------
 
 USE PARKIND1, ONLY : JPIM, JPRB
 
-USE parcma  , ONLY : JPMXTOCH 
-USE yomtvrad, ONLY : MXSENSOR
+USE PARCMA  , ONLY : JPMXTOCH 
+USE YOMTVRAD, ONLY : MXSENSOR
 
 IMPLICIT NONE
 
@@ -28,40 +30,41 @@ SAVE
 ! Table for administration of bias parameters
 ! -------------------------------------------
 TYPE type_varbc
-INTEGER(KIND=JPIM)          :: nparam      ! number of bias parameters
-INTEGER(KIND=JPIM)          :: bufrid      ! buffer code for this satellite
-INTEGER(KIND=JPIM)          :: sensor      ! sensor id
-INTEGER(KIND=JPIM)          :: channl      ! channel number
-INTEGER(KIND=JPIM)          :: ncount      ! active data count
-REAL(KIND=JPRB)             :: obserr      ! rms obs error std dev
-INTEGER(KIND=JPIM), POINTER :: predcs(:)   ! list of predictors
-REAL(KIND=JPRB), POINTER    :: params(:)   ! bias parameters
-REAL(KIND=JPRB), POINTER    :: param0(:)   ! background parameters
-REAL(KIND=JPRB), POINTER    :: param5(:)   ! trajectory parameters
-REAL(KIND=JPRB), POINTER    :: bkgerr(:)   ! background error std dev
-REAL(KIND=JPRB), POINTER    :: chgvar(:,:) ! change-of-variable operator
-REAL(KIND=JPRB), POINTER    :: cvarin(:,:) ! inverse change-of-variable
+INTEGER(KIND=JPIM)          :: NPARAM       ! number of bias parameters
+INTEGER(KIND=JPIM)          :: NBUFRID      ! buffer code for this satellite
+INTEGER(KIND=JPIM)          :: NSENSOR      ! sensor id
+INTEGER(KIND=JPIM)          :: NCHANNL      ! channel number
+INTEGER(KIND=JPIM)          :: NCOUNT       ! active data count
+REAL(KIND=JPRB)             :: OBSERR       ! rms obs error std dev
+INTEGER(KIND=JPIM), POINTER :: NPREDCS(:)   ! list of predictors
+REAL(KIND=JPRB), POINTER    :: APARAMS(:)   ! bias parameters
+REAL(KIND=JPRB), POINTER    :: APARCOM(:,:) ! component of bias parameters
+REAL(KIND=JPRB), POINTER    :: APARAM0(:)   ! background parameters
+REAL(KIND=JPRB), POINTER    :: APARAM5(:)   ! trajectory parameters
+REAL(KIND=JPRB), POINTER    :: BKGERR(:)    ! background error std dev
+REAL(KIND=JPRB), POINTER    :: ACHGVAR(:,:) ! change-of-variable operator
+REAL(KIND=JPRB), POINTER    :: ACVARIN(:,:) ! inverse change-of-variable
 END TYPE type_varbc
 
-TYPE(type_varbc), ALLOCATABLE :: yvarbc(:)
+TYPE(type_varbc), ALLOCATABLE :: YVARBC(:)
 
-INTEGER(KIND=JPIM), PARAMETER :: mxngroup = 1000 ! maximum number of bias groups
+INTEGER(KIND=JPIM), PARAMETER :: JPMXNGROUP = 1000 ! maximum number of bias groups
 
-INTEGER(KIND=JPIM) :: nobgroup  ! total number of bias parameter groups
-INTEGER(KIND=JPIM) :: nobparam  ! total number of bias parameters
+INTEGER(KIND=JPIM) :: NOBGROUP  ! total number of bias parameter groups
+INTEGER(KIND=JPIM) :: NOBPARAM  ! total number of bias parameters
 
-REAL(KIND=JPRB)    :: fjpcost = 0.0_JPRB  ! background contribution to cost function
+REAL(KIND=JPRB)    :: AFJPCOST = 0.0_JPRB  ! background contribution to cost function
 
 ! Predictor information:
 ! ---------------------
-!   mxnpred    predictors are indexed from 0 to mxnpred
-!   mxnparam   maximum number of bias parameters per group
-!   preddesc   predictor descriptions (for printing)
-!   prednorm   predictor normalization: global mean, stdv
+!   JPMXNPRED     predictors are indexed from 0 to mxnpred
+!   JPMXNPARAM    maximum number of bias parameters per group
+!   CPREDDESC   predictor descriptions (for printing)
+!   PPREDNORM   predictor normalization: global mean, stdv
 
-INTEGER(KIND=JPIM), PARAMETER :: mxnpred = 7
-INTEGER(KIND=JPIM), PARAMETER :: mxnparam = mxnpred + 1
-CHARACTER(LEN=21),  PARAMETER :: preddesc(0:mxnpred) = &
+INTEGER(KIND=JPIM), PARAMETER :: JPMXNPRED = 7
+INTEGER(KIND=JPIM), PARAMETER :: JPMXNPARAM = JPMXNPRED + 1
+CHARACTER(LEN=21),  PARAMETER :: CPREDDESC(0:JPMXNPRED) = &
                                & (/ '1 (constant)         ', &
                                &    '1000-300hPa thickness', &
                                &    '200-50hPa thickness  ', &
@@ -70,7 +73,7 @@ CHARACTER(LEN=21),  PARAMETER :: preddesc(0:mxnpred) = &
                                &    '10-1hPa thickness    ', &
                                &    '50-5hPa thickness    ', &
                                &    'surface wind speed   ' /)
-REAL(KIND=JPRB),    PARAMETER :: prednorm(2,0:mxnpred) = &
+REAL(KIND=JPRB),    PARAMETER :: PPREDNORM(2,0:JPMXNPRED) = &
                                & RESHAPE(                        &
                                & (/     1.0_JPRB,   0.0_JPRB,    &
                                &     8750.0_JPRB, 446.0_JPRB,    &
@@ -80,34 +83,48 @@ REAL(KIND=JPRB),    PARAMETER :: prednorm(2,0:mxnpred) = &
                                &    14000.0_JPRB, 518.0_JPRB,    &
                                &    12100.0_JPRB, 278.0_JPRB,    &
                                &        6.0_JPRB,   3.6_JPRB /), &
-                               & (/ 2, mxnparam /) )
+                               & (/ 2, JPMXNPARAM /) )
 
 !   arrays for computing predictor statistics
 
-INTEGER(KIND=JPIM) :: predxcnt(0:mxnpred,0:mxnpred)
-REAL(KIND=JPRB)    :: predmean(0:mxnpred)
-REAL(KIND=JPRB)    :: predxcov(0:mxnpred,0:mxnpred)
+INTEGER(KIND=JPIM) :: MPREDXCNT(0:JPMXNPRED,0:JPMXNPRED)
+INTEGER(KIND=JPIM), ALLOCATABLE :: MPREDXCNT_COMP(:,:,:) ! MPREDXCNT partial sum
+REAL(KIND=JPRB)    :: APREDMEAN(0:JPMXNPRED)
+REAL(KIND=JPRB)    :: APREDXCOV(0:JPMXNPRED,0:JPMXNPRED)
+REAL(KIND=JPRB), ALLOCATABLE :: APREDMEAN_COMP(:,:) ! APREDMEAN partial sum
+REAL(KIND=JPRB), ALLOCATABLE :: APREDXCOV_COMP(:,:,:) ! APREDXCOV ""    ""
 
 ! Group definitions
 ! -----------------
-LOGICAL :: lbc_HIRS, lbc_MSU, lbc_SSU, lbc_AMSUA, lbc_AMSUB
-LOGICAL :: lbc_SSMI, lbc_METEOSAT, lbc_GOESIMG, lbc_AIRS
-LOGICAL :: lbc_rad1c(0:MXSENSOR,JPMXTOCH)          
-LOGICAL :: lbc_pred_rad1c(0:MXSENSOR,JPMXTOCH,0:MXNPRED)
+LOGICAL :: LBC_HIRS, LBC_MSU, LBC_SSU, LBC_AMSUA, LBC_AMSUB
+LOGICAL :: LBC_SSMI, LBC_METEOSAT, LBC_GOESIMG, LBC_AIRS
+LOGICAL :: LBC_FY2 , LBC_MTSATIMG, LBC_MSG
+LOGICAL :: LBC_RAD1C(0:MXSENSOR,JPMXTOCH)          
+LOGICAL :: LBC_PRED_RAD1C(0:MXSENSOR,JPMXTOCH,0:JPMXNPRED)
 
 ! Initialisation options
 ! ----------------------
-LOGICAL            :: lcoldstart  ! force a cold start on all parameters
+LOGICAL            :: LCOLDSTART  ! force a cold start on all parameters
                                   ! cold start configuration options:
-INTEGER(KIND=JPIM) :: ncs_config  !   0: set cold-start parameters to zero
+INTEGER(KIND=JPIM) :: NCS_CONFIG  !   0: set cold-start parameters to zero
                                   !   1: use predictor coefficients
                                   !      from file when available
 ! Background constraints
 ! ----------------------
-LOGICAL            :: lbgconstr
-INTEGER(KIND=JPIM) :: nbg_HIRS, nbg_MSU, nbg_SSU
-INTEGER(KIND=JPIM) :: nbg_AMSUA, nbg_AMSUB, nbg_SSMI
-INTEGER(KIND=JPIM) :: nbg_METEOSAT, nbg_GOESIMG, nbg_AIRS
-INTEGER(KIND=JPIM) :: nbg_rad1c(0:MXSENSOR,JPMXTOCH,0:MXNPRED)
+LOGICAL            :: LBGCONSTR
+INTEGER(KIND=JPIM) :: NBG_HIRS, NBG_MSU, NBG_SSU
+INTEGER(KIND=JPIM) :: NBG_AMSUA, NBG_AMSUB, NBG_SSMI
+INTEGER(KIND=JPIM) :: NBG_METEOSAT, NBG_GOESIMG, NBG_AIRS
+INTEGER(KIND=JPIM) :: NBG_MSG     , NBG_MTSATIMG, NBG_FY2
+INTEGER(KIND=JPIM) :: NBG_RAD1C(0:MXSENSOR,JPMXTOCH,0:JPMXNPRED)
 
-END MODULE yomvarbc
+! Cloud cover switch & maximum percentage 
+! ------------------------------
+LOGICAL            :: LCLDCOVER_AIRS ! AIRS VISNIR cloud cover masking
+INTEGER(KIND=JPIM) :: NCLDCOVER_AIRS ! AIRS VISNIR cloud cover maximum percentage
+
+! Constant VARBC switch 
+! --------------------
+LOGICAL            :: LCONSTANT_VARBC ! VARBC constant over time
+
+END MODULE YOMVARBC

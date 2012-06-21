@@ -72,6 +72,10 @@ do
       ((nsql+=1))
       sqlfiles="$sqlfiles $x"
       thefile=$x
+      if [[ $views -ne 1 ]] ; then
+        views=1
+        argsnew="$argsnew -w"
+      fi
     else
       argsnew="$argsnew $x"
     fi
@@ -101,6 +105,10 @@ addargs=""
 
 setup_file="/dev/null"
 
+if [[ "$dbname" = "" ]] ; then
+  dbname=$(basename $(ls -C1 *.dd 2>/dev/null | head -1) .dd || echo "")
+fi
+
 if [[ "$IOASSIGN" = "" ]] ; then
   export IOASSIGN=IOASSIGN
 fi
@@ -117,67 +125,7 @@ fi
 
 if [[ ! -s "$IOASSIGN" ]] ; then
   rm -f *IOASSIGN*
-  export IOASSIGN=IOASSIGN.$$
-  if [[ -f "$dbname.dd" ]] ; then
-    npools=$(head -5 $dbname.dd | tail -1)
-  else
-    npools=99999
-  fi
-  mode=$dbname
-  iodef="-r 1m -w 1m -p 1m -e 1m"
-  if [[ -f 1/hdr.gz ]] ; then
-    cmd=".gz -c #gzip"
-  else
-    cmd=""
-  fi
-  exec && {
-  ioassign -s -a \$ODB_SRCPATH_$mode/$mode.dd $mode
-  ioassign -s -a \$ODB_SRCPATH_$mode/$mode.sch $mode.sch
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/QTARFILE $mode.QTARFILE.%d
-#   ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/$cmd $mode..%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/ddrs$cmd $mode.ddrs.%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/desc$cmd $mode.desc.%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/hdr$cmd $mode.hdr.%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/poolmask$cmd $mode.poolmask.%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/timeslot_index$cmd $mode.timeslot_index.%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/satem$cmd $mode.satem.%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/rtovs$cmd $mode.rtovs.%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/rtovs_slev$cmd $mode.rtovs_slev.%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/rtovs_mlev$cmd $mode.rtovs_mlev.%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/rtovs_pred$cmd $mode.rtovs_pred.%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/reo3$cmd $mode.reo3.%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/atovs$cmd $mode.atovs.%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/atovs_pred$cmd $mode.atovs_pred.%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/index$cmd $mode.index.%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/sat$cmd $mode.sat.%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/body$cmd $mode.body.%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/update$cmd $mode.update.%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/update_1$cmd $mode.update_1.%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/update_2$cmd $mode.update_2.%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/update_3$cmd $mode.update_3.%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/update_4$cmd $mode.update_4.%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/update_5$cmd $mode.update_5.%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/update_6$cmd $mode.update_6.%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/update_7$cmd $mode.update_7.%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/update_8$cmd $mode.update_8.%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/update_9$cmd $mode.update_9.%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/update_10$cmd $mode.update_10.%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/errstat$cmd $mode.errstat.%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/satob$cmd $mode.satob.%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/bufr_tables_desc$cmd $mode.bufr_tables_desc.%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/bufr_tables$cmd $mode.bufr_tables.%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/bufr$cmd $mode.bufr.%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/scatt$cmd $mode.scatt.%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/ssmi$cmd $mode.ssmi.%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/ssmi_slev$cmd $mode.ssmi_slev.%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/ssmi_mlev$cmd $mode.ssmi_mlev.%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/rtovs_body$cmd $mode.rtovs_body.%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/ssmi_body$cmd $mode.ssmi_body.%d
-  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%d/scatt_body$cmd $mode.scatt_body.%d
-  } >> $IOASSIGN
-  mv $IOASSIGN $dbname.IOASSIGN
-  ln -s $dbname.IOASSIGN IOASSIGN || :
-  ln -s $dbname.IOASSIGN IOASSIGN.$dbname || :
+  create_ioassign -l $dbname
   export IOASSIGN=$dbname.IOASSIGN
 fi
 
@@ -195,7 +143,7 @@ addargs="$addargs -l $dbname"
 viewnames=""
 
 if [[ -f "$file" ]] ; then
-  viewnames=$(cat $file | perl -ne 'print "\L$1 " if (/CREATE\s+VIEW\s+(\w+)/i);')
+  viewnames=$(perl -ne 'print "\L$1 " if (/CREATE\s+VIEW\s+(\w+)/i);' < $file)
   if [[ "$viewnames" != "" ]] ; then
     addargs="$addargs -w"
     views=1 
@@ -254,6 +202,8 @@ fi
 
 if [[ "$ODB_STATIC_LINKING" -eq 1 ]] ; then
   if [[ $views -eq 0 ]] ; then
+    create_odbglue $dbname
+    create_ioassign -l $dbname
     create_static_stubb $dbname /dev/null
     filelist=$(\ls ${dbname}.c ${dbname}_T_*.c ${dbname}_Sstatic.c)
   else

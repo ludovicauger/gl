@@ -76,8 +76,8 @@ CALL GETDB('FLAGO',0,IRET,INFO,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
 
 DO JO=1,NOBTOT
 
-  IREV1 = MOBHDR(JO,MDBREV1)
-  IRBLE = MOBHDR(JO,MDBRBLE)
+  IREV1 = ROBHDR(JO,MDBREV1)
+  IRBLE = ROBHDR(JO,MDBRBLE)
 
 !-----------------------------------------------------------------------
 
@@ -90,7 +90,7 @@ DO JO=1,NOBTOT
 !           ----------------------
 
     IF ( KO2N == 1 ) THEN
-      IFLG  = MOBODY(JW,MDBFLG)
+      IFLG  = ROBODY(JW,MDBFLG)
       ICQF  = KBITLU(IFLG,ICQFCO,4)
       ICQE  = KBITLU(IFLG,ICQECO,4)
       ICQK  = KBITLU(IFLG,ICQKCO,4)
@@ -107,9 +107,9 @@ DO JO=1,NOBTOT
       IFLG  = KBITEC(IFLG,INCQK,ICQKCO)
       IFLG  = KBITEC(IFLG,INCQV,ICQVCO)
       IFLG  = KBITEC(IFLG,INCLN,ICLNCO)
-      MOBODY(JW,MDBFLG) = IFLG
+      ROBODY(JW,MDBFLG) = IFLG
     ELSE
-      IDSTA  = MOBODY(JW,MDBDSTA)
+      IDSTA  = ROBODY(JW,MDBDSTA)
       IDSTA1 = KBITLU(IDSTA,1,1)
       IDSTA2 = KBITLU(IDSTA,2,1)
       IDSTA3 = KBITLU(IDSTA,3,1)
@@ -126,18 +126,18 @@ DO JO=1,NOBTOT
           IFLG = KBIT1OU0(IFLG,1,1)
         ENDIF
       ENDIF
-      MOBODY(JW,MDBFLG) = IFLG
+      ROBODY(JW,MDBFLG) = IFLG
     ENDIF
 
 !  - 2.2 -  data event first part flag (MDBDEV1)
 !           ------------------------------------
 
-    IDEV1 = MOBODY(JW,MDBDEV1)
+    IDEV1 = ROBODY(JW,MDBDEV1)
 
 !  - 2.3 -  data black-list event (MDBDBLE)
 !           -------------------------------
 
-    IDBLE = MOBODY(JW,MDBDBLE)
+    IDBLE = ROBODY(JW,MDBDBLE)
   ENDDO
 ENDDO
 

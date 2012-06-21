@@ -1,6 +1,5 @@
 SUBROUTINE JBVCOORD_INTERPOLATE_AD (CDCONF,KNUMB,KSTGLO,&
- & PVORT0,PDIVT0,PHGTT0,PQT0,PO3T0,PSPT0,&
- & PVORT1,PDIVT1,PHGTT1,PQT1,PO3T1,PSPT1)  
+ & PVORT0,PDIVT0,PHGTT0,PQT0,PO3T0)
 
 !      JBVCOORD_INTERPOLATE - Interpolation to and from Jb vertical
 !      levels - ADJOINT
@@ -13,19 +12,12 @@ SUBROUTINE JBVCOORD_INTERPOLATE_AD (CDCONF,KNUMB,KSTGLO,&
 !       KNUMB - number of elements for which computations
 !               are performed (used in message passing version)
 !       KSTGLO - global offset
-!     Output:
+!       Input/Output:
 !       PVORT0 - vorticity
 !       PDIVT0 - divergence
 !       PHGT0  - temperature
 !       PQT0   - specific humidity
 !       PO3T0  - ozone
-
-!     Input: 
-!       PVORT1 - vorticity
-!       PDIVT1 - divergence
-!       PHGT1  - temperature
-!       PQT1   - specific humidity
-!       PO3T1  - ozone
 
 !     Author:  M. Fisher    *ECMWF*
 !     -------
@@ -50,24 +42,20 @@ IMPLICIT NONE
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVORT0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIVT0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHGTT0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQT0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PO3T0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPT0(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVORT1(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIVT1(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PHGTT1(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQT1(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PO3T1(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT1(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVORT0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDIVT0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PHGTT0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQT0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PO3T0(NPROMA,NFLEVG) 
 
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IDIRECTION, IEND, IENDC, IPCT, IST, ISTC
 REAL(KIND=JPRB) :: Z_LEVEL(NPROMA,NFLEVG,2)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB) :: ZVORT1(NPROMA,NFLEVG), ZDIVT1(NPROMA,NFLEVG) 
+REAL(KIND=JPRB) :: ZHGTT1(NPROMA,NFLEVG), ZQT1(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZO3T1(NPROMA,NFLEVG)
 
 !     ------------------------------------------------------------------
 
@@ -100,17 +88,22 @@ CALL SC2RDG(GPBUF_JBVCOORD,IPCT,KSTGLO,ISTC,IENDC,Z_LEVEL)
 
 !       Interpolate
 
-CALL TE_INTERP_AD (PVORT0,PVORT1)
-CALL TE_INTERP_AD (PDIVT0,PDIVT1)
-CALL TE_INTERP_AD (PHGTT0,PHGTT1)
+ZVORT1(:,:)=PVORT0(:,:)
+ZDIVT1(:,:)=PDIVT0(:,:)
+ZHGTT1(:,:)=PHGTT0(:,:)
+ZQT1  (:,:)=PQT0  (:,:)
+IF (YO3%LSP) ZO3T1(:,:)=PO3T0(:,:)
+
+CALL TE_INTERP_AD (PVORT0,ZVORT1)
+CALL TE_INTERP_AD (PDIVT0,ZDIVT1)
+CALL TE_INTERP_AD (PHGTT0,ZHGTT1)
+CALL TE_INTERP_AD (PQT0  ,ZQT1  )
+
+IF (YO3%LSP) CALL TE_INTERP_AD (PO3T0,ZO3T1)
 
 ! == this part must probably be updated with a loop on 'jgfl' ==
 ! == quid in a dry model ??? ===================================
-CALL TE_INTERP_AD (PQT0  ,PQT1  )
-IF (YO3%LSP) CALL TE_INTERP_AD (PO3T0,PO3T1)
 ! ==============================================================
-
-PSPT0(IST:IEND) = PSPT1(IST:IEND)
 
 IF (LHOOK) CALL DR_HOOK('JBVCOORD_INTERPOLATE_AD',1,ZHOOK_HANDLE)
 

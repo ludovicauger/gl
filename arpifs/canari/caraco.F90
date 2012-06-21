@@ -52,11 +52,11 @@ DO JO = 1 , NOBTOT
 
   IABOX = 0
   CALL CABOTU (ROBHDR(JO,MDBLAT),ROBHDR(JO,MDBLON),IABOX)
-  MOBHDR(JO,MDBBOX) = IABOX
+  ROBHDR(JO,MDBBOX) = IABOX
 
 !  - 2.2 -  alimentation tableau MNBOTP (nb obs par type - version locale)
 
-  IOTP = MOBHDR(JO,MDBOTP)
+  IOTP = ROBHDR(JO,MDBOTP)
   MNBOTP(IOTP) = MNBOTP(IOTP) + 1
 
 !  - 2.3 -  remplissage QCAOBS

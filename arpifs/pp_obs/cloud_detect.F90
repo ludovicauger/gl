@@ -52,23 +52,23 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PALLLEVEL(KNCH) ! channel pressure level
 INTEGER(KIND=JPIM),INTENT(OUT)   :: K_PALLCLOUDF(KNCH) ! cloud flags
 !* 0.2 local variables
 
-INTEGER(KIND=JPIM) :: IST,ICOUNT,I,J,I_K
+INTEGER(KIND=JPIM) :: IST,ICOUNT,J,I_K,JBAND
 
 !* 0.3 Local variables - band splitting details
 INTEGER(KIND=JPIM) :: IBANDID(150,5),IBANDCT(5)        ! store for AIRS chan IDs per band
-LOGICAL :: LL_LMISSBAND(5),LL_LFOUND
+LOGICAL :: LL_LFOUND
 REAL(KIND=JPRB), ALLOCATABLE :: ZDBT(:),ZLEVEL(:)
-INTEGER(KIND=JPIM), ALLOCATABLE :: INDEX(:),ID(:),ICLOUDF(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: INDEX(:),IDCHAN(:),ICLOUDF(:)
 
 !* 0.4 Local variables - digital filter parameters
 INTEGER(KIND=JPIM) :: ICHAN_HIGH      ! First high channel cloud-free a-priori
 INTEGER(KIND=JPIM) :: ICHAN_LOW       ! Lowest channel considered
-REAL(KIND=JPRB) :: ZTHRESH_DT=0.5_JPRB       ! Solution contaminated threshold
-REAL(KIND=JPRB) :: ZTHRESH_GRAD=0.02_JPRB    ! Gradient threshold at which to stop filter procession
-REAL(KIND=JPRB) :: ZMAXLEV=61.0_JPRB         ! Maximum level below which channels are considered always cloudy
+REAL(KIND=JPRB),PARAMETER  :: ZTHRESH_DT=0.5_JPRB       ! Solution contaminated threshold
+REAL(KIND=JPRB),PARAMETER  :: ZTHRESH_GRAD=0.02_JPRB    ! Gradient threshold at which to stop filter procession
+REAL(KIND=JPRB),PARAMETER :: ZMAXLEV=61.0_JPRB         ! Maximum level below which channels are considered always cloudy
 ! Note: ZMAXLEV depends on RTTOV level spec.. > ideally would be pressure > RTTOV level
 
-INTEGER(KIND=JPIM) :: IWINDOW(5) = (/ 10,6,8,5,8 /) ! Window widths for smoothing filter
+INTEGER(KIND=JPIM),PARAMETER :: IWINDOW(5) = (/ 10,6,8,5,8 /) ! Window widths for smoothing filter
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cf_digital.intfb.h"
@@ -105,12 +105,12 @@ DATA IBANDID / &
  & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
  & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
  & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 1290,1301,1304,1329,1371,1382,1400,1401,1402,1403,&
- & 1415,1424,1449,1455,1466,1471,1477,1479,1488,1500,&
- & 1519,1520,1538,1545,1565,1574,1583,1593,1614,1627,&
- & 1636,1644,1652,1669,1674,1681,1694,1708,1717,1723,&
- & 1740,1748,1751,1756,1763,1766,1771,1777,1780,1783,&
- & 1794,1800,1803,1806,1812,1826,1843,   0,   0,   0,&
+ & 1290,1301,1304,1329,1371,1382,1415,1424,1449,1455,&
+ & 1466,1471,1477,1479,1488,1500,1519,1520,1538,1545,&
+ & 1565,1574,1583,1593,1614,1627,1636,1644,1652,1669,&
+ & 1674,1681,1694,1708,1717,1723,1740,1748,1751,1756,&
+ & 1763,1766,1771,1777,1780,1783,1794,1800,1803,1806,&
+ & 1812,1826,1843,   0,   0,   0,   0,   0,   0,   0,&
  & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
  & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
  & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
@@ -141,7 +141,7 @@ DATA IBANDID / &
  & 2116,2117,2118,2119,2120,2121,2122,2123,2128,2134,&
  & 2141,2145,2149,2153,2164,2189,2197,2209,2226,2234,&
  & 2280,2318,2321,2325,2328,2333,2339,2348,2353,2355,&
- & 2357,2363,2370,2371,2377,   0,   0,   0,   0,   0, &
+ & 2363,2370,2371,2377,   0,   0,   0,   0,   0,   0,&     
  & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
  & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
  & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
@@ -151,40 +151,25 @@ DATA IBANDID / &
  & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
  & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0 /  
 
-DATA IBANDCT /141, 36, 57, 25, 65 /
-DATA LL_LMISSBAND / .false.,4*.FALSE. /
+DATA IBANDCT /141, 36, 53, 25, 64 /
 
 IF (LHOOK) CALL DR_HOOK('CLOUD_DETECT',0,ZHOOK_HANDLE)
 K_PALLCLOUDF(:)=1       ! intialise ALL channels to cloudy
  
-!WRITE(nulout,*) 'KNCH=',KNCH
-!WRITE(nulout,*) 'Unsorted unbanded channels:'
-!WRITE(nulout,11) KCHANID
-!WRITE(nulout,*) 'Unsorted unbanded OBs:'
-!WRITE(nulout,10) PALLOBS
-!WRITE(nulout,*) 'Unsorted unbanded MODs:'
-!WRITE(nulout,10) PALLMOD
-!WRITE(nulout,*) 'Unsorted unbanded Levels:'
-!WRITE(nulout,10) PALLLEVEL
-!CALL FLUSH(nulout)
- 
 !1 Loop over 5 bands  
-BAND_LOOP: DO I=1,5                      ! Loop over band
-! WRITE(nulout,*) 'Allocating for band:',I
-! CALL FLUSH(nulout)
-  IF (LL_LMISSBAND(I)) CYCLE 
-  ALLOCATE (ZDBT(IBANDCT(I)))
+BAND_LOOP: DO JBAND=1,5                      ! Loop over band
+  ALLOCATE (ZDBT(IBANDCT(JBAND)))
   ZDBT(:)=0.0_JPRB
-  ALLOCATE (ZLEVEL(IBANDCT(I)))
+  ALLOCATE (ZLEVEL(IBANDCT(JBAND)))
   ZLEVEL(:)=61.0_JPRB
-  ALLOCATE (ICLOUDF(IBANDCT(I)))
-  ALLOCATE (INDEX(IBANDCT(I)))
-  ALLOCATE (ID(IBANDCT(I)))
-  ID(:)=1
+  ALLOCATE (ICLOUDF(IBANDCT(JBAND)))
+  ALLOCATE (INDEX(IBANDCT(JBAND)))
+  ALLOCATE (IDCHAN(IBANDCT(JBAND)))
+  IDCHAN(:)=1
 
 !1.1 find channels within current band
 ! K=0
-! DO J=1,IBANDCT(I)
+! DO J=1,IBANDCT(JBAND)
 !  DO WHILE (KCHANID(K) .ne. IBANDID(J,I))
 !  K=K+1
 !  IF(K > KNCH) CALL ABOR1('CLOUD_DETECT:requested AIRS-channel not in NRT')
@@ -192,70 +177,52 @@ BAND_LOOP: DO I=1,5                      ! Loop over band
 !  ZDBT(J)=PALLOBS(K)-PALLMOD(K)
 !  ZLEVEL(J)=PALLLEVEL(K)
 !  INDEX(J)=J
-!  ID(J)=K
+!  IDCHAN(J)=K
 ! ENDDO
 ! WRITE(nulout,*) 'About to load arrays for band:',I
 ! CALL FLUSH(nulout)
 !1.1 Alternative -----------------------------------------------------------
-  DO J=1,IBANDCT(I)
+  DO J=1,IBANDCT(JBAND)
     LL_LFOUND=.FALSE.
     DO I_K=1,KNCH
-      IF (KCHANID(I_K) == IBANDID(J,I)) THEN
+      IF (KCHANID(I_K) == IBANDID(J,JBAND)) THEN
         LL_LFOUND=.TRUE.
         ZDBT(J)=PALLOBS(I_K)-PALLMOD(I_K)
         ZLEVEL(J)=PALLLEVEL(I_K)
         INDEX(J)=J
-        ID(J)=I_K
+        IDCHAN(J)=I_K
       ENDIF
     ENDDO
-    IF (LL_LFOUND .EQV. .FALSE.) THEN
-      WRITE(NULOUT,*)'**WARNING: CHANNELS NOT FOUND CYCLING BAND: **',I,J,IBANDID(J,I)
-      CALL FLUSH(NULOUT)
-      DEALLOCATE (ZDBT,ZLEVEL,ICLOUDF,INDEX,ID)
+    IF (.NOT. LL_LFOUND ) THEN
+      WRITE(NULOUT,*)'**CLOUD_DETECT - WARNING: CHANNELS NOT FOUND CYCLING BAND: **',&
+       & JBAND,J,IBANDID(J,JBAND)
+      DEALLOCATE (ZDBT,ZLEVEL,ICLOUDF,INDEX,IDCHAN)
       CYCLE BAND_LOOP
     ENDIF
   ENDDO
 !----------------------------------------------------------------------------
-! WRITE(nulout,*) 'Loaded arrays for band:',I
-! CALL FLUSH(nulout)  
   IST=0
-  ICOUNT=IBANDCT(I)
+  ICOUNT=IBANDCT(JBAND)
   ICLOUDF(:)=1
-
-!WRITE(nulout,*) IBANDCT(I),' Band:',I
-!WRITE(nulout,*) 'Unsorted chans:'
-!WRITE(nulout,11) ID
-!WRITE(nulout,*) 'Unsorted dBTs:'
-!WRITE(nulout,10) ZDBT 
-!WRITE(nulout,*) 'Unsorted Levels:'
-!WRITE(nulout,10) ZLEVEL 
-!CALL FLUSH(nulout)
 
 !1. Sort according to level assignment
   CALL KEYSORT(IST,ZLEVEL,ICOUNT,INDEX=INDEX,INIT=.TRUE.)
 
-!WRITE(nulout,*) 'Sorted dBTs:'
-!WRITE(nulout,10) ZDBT(INDEX) 
-!WRITE(nulout,*) 'Sorted Levels:'
-!WRITE(nulout,10) ZLEVEL(INDEX)
-!CALL FLUSH(nulout)
-
 !1.1 Find ICHAN_LOW - lowest channel considered based on level assignment
   J=1
-  DO WHILE (J < IBANDCT(I) .AND. ZLEVEL(INDEX(J)) < ZMAXLEV)
+  DO WHILE (J < IBANDCT(JBAND) .AND. ZLEVEL(INDEX(J)) < ZMAXLEV)
     J=J+1
   ENDDO
 
-  IF (J==IBANDCT(I)) THEN
-!   WRITE(NULOUT,*)'CLOUD_DETECT:NO CHANNELS EXCEEDING MAXLEV BAND=',I   
-    ICHAN_LOW=IBANDCT(I)-1  !fix later  and link to filter padding
+  IF (J==IBANDCT(JBAND)) THEN
+    ICHAN_LOW=IBANDCT(JBAND)-1  !fix later  and link to filter padding
   ELSE
     ICHAN_LOW=J
   ENDIF
 
 !1.1a Find ICHAN_HIGH - first high channel considered cloud free a priori  
   J=1
-  DO WHILE (J < IBANDCT(I) .AND. ZLEVEL(INDEX(J)) < 30.0_JPRB)
+  DO WHILE (J < IBANDCT(JBAND) .AND. ZLEVEL(INDEX(J)) < 30.0_JPRB)
     J=J+1
   ENDDO
   ICHAN_HIGH=J
@@ -263,20 +230,20 @@ BAND_LOOP: DO I=1,5                      ! Loop over band
 !2. Call cloud detector
 
   IF (K_IMETHOD == 1) THEN
-    ICLOUDF=K_PALLCLOUDF(ID)
-    CALL CF_DIGITAL(IBANDCT(I),ZDBT,INDEX,ICHAN_HIGH,ICHAN_LOW,ZTHRESH_DT,&
-     & ZTHRESH_GRAD,IWINDOW(I),ICLOUDF)  
-!  WRITE(6,*) 'CLOUD_DETECT: cloud flags'
-!  WRITE(6,11) (ICLOUDF(J),J=1,IBANDCT(I))
-    K_PALLCLOUDF(ID)=ICLOUDF 
+    ICLOUDF(:)=K_PALLCLOUDF(IDCHAN(:))
+    CALL CF_DIGITAL(IBANDCT(JBAND),ZDBT,INDEX,ICHAN_HIGH,ICHAN_LOW,ZTHRESH_DT,&
+     & ZTHRESH_GRAD,IWINDOW(JBAND),ICLOUDF)  
+    K_PALLCLOUDF(IDCHAN(:))=ICLOUDF(:) 
   ELSE
 ! CALL CF_CHISQR()
     WRITE(6,*) 'Chi-squared not yet implemented..'
   ENDIF
+  
 ! Deallocate arrays
-  DEALLOCATE (ZDBT,ZLEVEL,ICLOUDF,INDEX,ID)
+  DEALLOCATE (ZDBT,ZLEVEL,ICLOUDF,INDEX,IDCHAN)
  
 ENDDO BAND_LOOP                      ! Loop over band
+!K_PALLCLOUDF(:)=1       ! Debug
 
 10 FORMAT(1X,10F8.3)
 11 FORMAT(1X,10I8)

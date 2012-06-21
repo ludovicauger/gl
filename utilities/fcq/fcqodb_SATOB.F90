@@ -42,20 +42,20 @@ boucle_data : do jdata=1,2
   boucle_obs : do jobs=1,I_NBOBS
     icq   = 99
     ilela = -1
-    iamend = KBITLU(MOBHDR(jobs,MDBSTD),1,4)
-    idatobs = MOBHDR(jobs,MDBDAT)
-    iheurobs = MOBHDR(jobs,MDBETM)
+    iamend = KBITLU(ROBHDR(jobs,MDBSTD),1,4)
+    idatobs = ROBHDR(jobs,MDBDAT)
+    iheurobs = ROBHDR(jobs,MDBETM)
     clindic = transfer(ROBHDR(jobs,MDBSID),clindic)
-    immv = KBITLU(MOBHDR(jobs,MDB_CODETYPE_AT_HDR),21,6)
+    immv = KBITLU(ROBHDR(jobs,MDB_CODETYPE_AT_HDR),21,6)
     if ((immv < 1).or.(immv > 4)) immv = 0
     zlat = ROBHDR(jobs,MDBLAT) * RADDEG
     zlon = ROBHDR(jobs,MDBLON) * RADDEG
     znivp=-1
     boucle_wagon : do jw=MLNKH2B(jobs),MLNKH2B(jobs+1)-1
-      ivnm = MOBODY(jw,MDBVNM)
-      iflg = MOBODY(jw,MDBFLG)
+      ivnm = ROBODY(jw,MDBVNM)
+      iflg = ROBODY(jw,MDBFLG)
       icln  = 0 ; icql  = 0 ; icu   = 0
-      idsta = MOBODY(jw,MDBDSTA)
+      idsta = ROBODY(jw,MDBDSTA)
       if (idsta /= int(RMDI)) icln = KBITLU(idsta,4,1) + 1
       if (iflg /= int(RMDI)) then
         if ( KBITLU(iflg,NCQFCO,1) == 1 ) then
@@ -66,7 +66,7 @@ boucle_data : do jdata=1,2
         if ((KBITLU(iflg,NCQFPC,1) == 1).or.(KBITLU(iflg,NCQFIN,1) == 1)) icu = 2
       endif
   
-      ip=IPOS(MOBHDR(jobs,MDBOTP),ivnm) 
+      ip=IPOS(ROBHDR(jobs,MDBOTP),ivnm) 
       if (ip /= 20 ) then
         icq(ip)= icln*10 + icql
         ilela(ip) = 0
@@ -83,7 +83,7 @@ boucle_data : do jdata=1,2
     ilela(1)=0
   
 ! mise a jour pour dd/ff a partir de u/v
-    icq(1) = KBITLU(MOBHDR(jobs,MDBSTD),5,4)
+    icq(1) = KBITLU(ROBHDR(jobs,MDBSTD),5,4)
     if ( ilela(3)+ilela(5) == 0 ) then      ! QC
       icq(3) = IDEM(icq(3)/10,icq(5)/10)*10 +  &
        & IDEM(MOD(icq(3),10),MOD(icq(5),10))  

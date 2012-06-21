@@ -10,8 +10,6 @@
 #define FORTRAN_CALL extern
 #endif
 
-#define MAXCMAIO   200
-
 typedef struct iocma_t {
   IOstuff  io;
   int      zinfolen;
@@ -28,7 +26,7 @@ typedef struct iocma_t {
   int           chunk;
 } IOcma;
 
-extern IOcma cmaio[]; 
+extern IOcma *cmaio; 
 
 extern void (*cma_perror)(const char *s);
 
@@ -223,6 +221,9 @@ CMA_fetch_ddrs(const integer4 *unit,
 
 FILE *
 CMA_get_fp(const integer4 *unit);
+
+int
+CMA_get_MAXCMAIO(void);
 
 void
 CMA_flpchecker(const char *name,

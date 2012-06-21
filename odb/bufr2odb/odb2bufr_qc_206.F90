@@ -166,7 +166,7 @@ do jhdr=1,nrows_hdr
   satinst  =hdr(jhdr,i_satinst)
 
   no_var_206=1
-  if(satinst == 161 .or. satinst == 172) then
+  if(satinst == 161 .or. satinst == 172 .or. satinst == 386) then
     novar=5
     no_var_206=3
   ENDIF
@@ -201,7 +201,7 @@ do jhdr=1,nrows_hdr
   n=n+1
   ktdlst( n)=006001
   n=n+1
-  if(satinst == 161 .or. satinst == 172) then
+  if(satinst == 161 .or. satinst == 172 .or. satinst == 386) then
     ktdlst( n)=109000 
   else    
     ktdlst( n)=107000
@@ -222,7 +222,7 @@ do jhdr=1,nrows_hdr
   ktdlst( n)=201000
   n=n+1
   ktdlst( n)=015020
-  if(satinst == 161 .or. satinst == 172) then
+  if(satinst == 161 .or. satinst == 172 .or. satinst == 386) then
 !        Add temperature and integrated water vapour
     n=n+1
     ktdlst( n)=012101
@@ -295,7 +295,7 @@ do jhdr=1,nrows_hdr
   template(n)=007004
   n=n+1
   template(n)=015020
-  if(satinst == 161 .or.satinst == 172) then
+  if(satinst == 161 .or.satinst == 172 .or. satinst == 386) then
     n=n+1
     template(n)=012101
     n=n+1
@@ -346,7 +346,7 @@ do jhdr=1,nrows_hdr
   i_007004=templateidx(n)
   n=n+1
   i_015020=templateidx(n)
-  if(satinst == 161 .or. satinst == 172) then
+  if(satinst == 161 .or. satinst == 172 .or. satinst == 386) then
     n=n+1
     i_012101=templateidx(n)
     n=n+1
@@ -404,7 +404,7 @@ do jhdr=1,nrows_hdr
   isubs=0
   i_007004old=i_007004
   i_015020old=i_015020
-  if(satinst == 161 .or. satinst == 172) then
+  if(satinst == 161 .or. satinst == 172 .or. satinst == 386) then
     i_012101old=i_012101
     i_013098old=i_013098
   ENDIF

@@ -1,18 +1,19 @@
 #-- IBM Power3 --
+# With MPI (not mpi_serial) + NetCDF enabled
 
 ARCH=rs6000
 
-#-- Installation directory
-INSTALL_DIR=/vol/odb/ODBDIR/$(ARCH)/mytest
+#-- Installation directory 
+INSTALL_DIR=/vol/odb/ODBDIR/rs6000/mytest
 
-FC=xlf90_r
+FC=mpxlf90_r
+#FC=xlf90_r
 #FCOPT=-O3 -qstrict
 FCOPT=-qnoopt # no optimization; faster compilation turnaround
 FCFLAGS=\
 -g -qextname -qarch=pwr3 $(FCOPT) \
--I /usr/lpp/ppe.poe/include/thread \
 -I /usr/local/apps/netcdf-3.4/include \
--WF,-DRS6K -WF,-DBLAS -WF,-D$(ARCH)
+-WF,-DRS6K -WF,-DBLAS -WF,-D$(ARCH) -WF,-Drs6000
 
 FCFREEFMT=-qsuffix=cpp=F90 -qfree=F90
 FCFIXEDFMT=-qsuffix=cpp=F -qfixed -qrealsize=8
@@ -22,19 +23,20 @@ CC=xlc_r
 CCOPT=-qnoopt # no optimization; faster compilation turnaround
 CCFLAGS=\
 -g -qarch=pwr3 -qhalt=e $(CCOPT) \
--DRS6K -DBLAS -DHAS_XMOTIF -D$(ARCH) \
--DINTEGER_IS_INT
+-DRS6K -DBLAS -DHAS_XMOTIF -D$(ARCH) -Drs6000 \
+-DINTEGER_IS_INT \
+-DHAS_NETCDF
 
 CCPLUS=xlC_r
 
 LDCC=xlc_r
 LDCCFLAGS=-bmaxdata:0x70000000 -qsmp=noauto
 
-#LDFC=mpxlf90_r
-LDFC=xlf90_r
+LDFC=mpxlf90_r
+#LDFC=xlf90_r
 LDFCFLAGS=-bmaxdata:0x70000000 -qsmp=noauto
-#MPILIB=
-MPILIB=-L$(ROOTDIR) -lmpi_serial
+MPILIB=
+MPILIB_SERIAL=-L$(ROOTDIR) -lmpi_serial
 
 LDMAG=$(CCPLUS)
 MAGLIB=\

@@ -1,6 +1,6 @@
 SUBROUTINE SUOBAREA(KTSLOTNO,KOBTOT)
 
-!**** *SUOBAREA* - Set up AREA in CMA-file
+!**** *SUOBAREA* - Set up group id (areatype) and satellite names for ODB
 
 !     Purpose.
 !     -------
@@ -35,7 +35,9 @@ SUBROUTINE SUOBAREA(KTSLOTNO,KOBTOT)
 !     R.Randriamampianina: 970417 : 3DVAR ALADIN
 !     E.Andersson 001013 : Area concept redundant, except for SATEM data
 !     E.Holm      000508 : Add retrieved ozone layers NSTRO3
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     M.Hamrud    01-Oct-2003 CY28 Cleaning
+!     N.Bormann   041223 : Area based on LIMBGRP for LIMB obs (prev. RARAD)
+!        S.Saarinen    09-Feb-2005 CY30 Cleaning & obtain "satellite" names
 
 !     ------------------------------------------------------------------
 
@@ -43,19 +45,24 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMTVRAD , ONLY : NSATGRP  ,SATGRP_TABLE   ,NSATOBGRP  ,SATOBGRP_TABLE
+USE YOMLIMB  , ONLY : NLIMBGRP ,Y_LIMBGRP_TABLE
 USE YOMDB
 USE YOMDIMO  , ONLY : NOBTOT
 USE YOMLUN   , ONLY : NULERR   ,NULOUT
+USE YOMCOCTP , ONLY : NSATEM   ,NSATOB         ,CCMOCTP
+USE YOMCOSJO , ONLY : JOT
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM)               :: KTSLOTNO ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOBTOT 
-INTEGER(KIND=JPIM) :: ICDTYP,ISATID,ISENSOR,II4,IIC
-INTEGER(KIND=JPIM) :: IRET,IRET_SAT,IRET_SATOB,INFO(1),IOBTOT,JGRP,JOBS,IAREA1,IMETHOD
+INTEGER(KIND=JPIM) :: ICDTYP,ISATID,ISENSOR,ICOUNT,JJ
+INTEGER(KIND=JPIM) :: IRET,IRET_SAT,IRET_SATOB,INFO(0),IOBTOT,JGRP,JOBS,IMETHOD
+INTEGER(KIND=JPIM) :: IRET_LIMB
 INTEGER(KIND=JPIM), ALLOCATABLE :: IAREA(:)
 
-REAL(KIND=JPRB) :: ZINFO(1)
+CHARACTER(LEN=8) :: CLtmp
+REAL(KIND=JPRB) :: ZINFO(0)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcobs.h"
@@ -86,19 +93,25 @@ ENDIF
 IRET = 0
 CALL GETDB('SUOBAREA', 0, IRET, INFO, 0,ZINFO,0, &
  & -1, KTSLOTNO, -1, -1, -1, -1)  
-WRITE(NULOUT,*) ' SUOBAREA: ',IRET
+WRITE(NULOUT,*) ' SUOBAREA: KTSLOTNO, IRET=', KTSLOTNO, IRET
 
-!*          2.1   Set AREA=1
+!*          2.1   Fix group id to 1 (to be used by ecset.F90 for instance)
 
-IAREA1=1
 DO JOBS = 1,IRET
-  ICDTYP = ROBSU(JOBS,MDB_CODETYPE_AT_HDR)
-  II4    = ROBSU(JOBS,MDB_RETRTYPE_AT_HDR)
-  IIC    = ROBSU(JOBS,MDB_INSTTYPE_AT_HDR)
-  ROBSU(JOBS,MDB_AREATYPE_AT_HDR) = IAREA1
+  ROBSU(JOBS,MDB_AREATYPE_AT_HDR) = 1
 ENDDO
 
-!*          2.2   Store in ODB
+!*          2.2   Obtain "SATellite NAMEs" (satname[1:4]@hdr) ; see also sualcos.F90
+
+DO JOBS = 1,IRET
+  ICDTYP = ROBSU(JOBS,MDB_CODETYPE_AT_HDR)
+  DO JJ=1,SIZE(MDB_SATNAME_AT_HDR)
+    CLtmp = CCMOCTP(ICDTYP)((JJ-1)*8+1:JJ*8)
+    ROBSU(JOBS,MDB_SATNAME_AT_HDR(JJ)) = transfer(CLtmp, ROBSU(JOBS,MDB_SATNAME_AT_HDR(JJ)))
+  ENDDO
+ENDDO
+
+!*          2.3   Store in ODB
 
 CALL PUTDB('SUOBAREA', 0, IRET, INFO, 0,ZINFO, 0)
 
@@ -109,42 +122,42 @@ CALL PUTDB('SUOBAREA', 0, IRET, INFO, 0,ZINFO, 0)
 IRET_SAT = 0
 CALL GETDB('SUOBAREA_SAT', 0, IRET_SAT, INFO, 0, ZINFO,0,&
  & -1, KTSLOTNO, -1, -1, -1, -1)  
-WRITE(NULOUT,*) ' SUOBAREA_SAT: ',IRET_SAT
+WRITE(NULOUT,*) ' SUOBAREA_SAT: KTSLOTNO, IRET=', KTSLOTNO, IRET_SAT
 
 !*       4. Loop CMA observation array
 !           --------------------------
 
-!*          4.1   Allocate and set default value
-ALLOCATE(IAREA(IRET_SAT))
-IAREA(:)=0
+!*          4.1   For SATEM data we pick up the 'Sat data group number'.
 
-!*          4.2   For SATEM data we pick up the 'Sat data group number'.
+ICOUNT = 0
 DO JGRP=1,NSATGRP
   DO JOBS = 1,IRET_SAT
+
+!-- Satellite data groups are defined by their (bufrid,codetype,sensor)-triplet.
+    ISATID = ROBSU(JOBS,MDB_IDENT_AT_HDR)
+    IF (ISATID  /= SATGRP_TABLE(JGRP)%bufrid)   CYCLE
     ICDTYP = ROBSU(JOBS,MDB_CODETYPE_AT_HDR)
-    ISATID = ROBSU(JOBS,MDB_SATID_AT_SAT)
+    IF (ICDTYP  /= SATGRP_TABLE(JGRP)%codetype) CYCLE
     ISENSOR= ROBSU(JOBS,MDBSSIA)
+    IF (ISENSOR /= SATGRP_TABLE(JGRP)%sensor)   CYCLE
 
-! Satellite data groups are defined by their (bufrid,codetype,sensor)-triplet.
+!-- Assign group id (to be used by ecset.F90 for instance)
+    ROBSU(JOBS,MDB_AREATYPE_AT_HDR) = JGRP
 
-    IF(ISATID   == SATGRP_TABLE(JGRP)%bufrid   .AND. &
-       & ICDTYP   == SATGRP_TABLE(JGRP)%codetype .AND. &
-       & ISENSOR  == SATGRP_TABLE(JGRP)%sensor           ) THEN  
-      IAREA(JOBS)=JGRP
-    ENDIF
+!-- Assign also "SATellite NAMEs" (satname[1:4]@hdr) ; see also surad.F90
+    DO JJ=1,SIZE(MDB_SATNAME_AT_HDR)
+      CLtmp = JOT(NSATEM)%jost(JGRP)%sname((JJ-1)*8+1:JJ*8)
+      ROBSU(JOBS,MDB_SATNAME_AT_HDR(JJ)) = transfer(CLtmp, ROBSU(JOBS,MDB_SATNAME_AT_HDR(JJ)))
+    ENDDO
 
+!-- This many found so far
+    ICOUNT = ICOUNT + 1
   ENDDO
 ENDDO
-IF(COUNT(IAREA(:)==0) /= 0) CALL ABOR1('SUOBAREA_SAT, SOME NOT SET to GRP-No')
+IF(ICOUNT /= IRET_SAT) CALL ABOR1('SUOBAREA_SAT, SOME NOT SET to GRP-No')
 
-!*          4.3   Put AREA in CMA
-DO JOBS = 1,IRET_SAT
-  ROBSU(JOBS,MDB_AREATYPE_AT_HDR) = IAREA(JOBS)
-ENDDO
+!*          4.2   Put back in ODB
 
-!*          4.4   Put back in ODB
-
-DEALLOCATE(IAREA)
 CALL PUTDB('SUOBAREA_SAT', 0, IRET_SAT, INFO, 0, ZINFO, 0)
 
 !     -------------------------------------------------------------
@@ -154,52 +167,98 @@ CALL PUTDB('SUOBAREA_SAT', 0, IRET_SAT, INFO, 0, ZINFO, 0)
 IRET_SATOB = 0
 CALL GETDB('SUOBAREA_SATOB', 0, IRET_SATOB, INFO, 0, ZINFO, 0,&
  & -1, KTSLOTNO, -1, -1, -1, -1)  
-WRITE(NULOUT,*) ' SUOBAREA_SATOB: ',IRET_SATOB
+WRITE(NULOUT,*) ' SUOBAREA_SATOB: KTSLOTNO, IRET=', KTSLOTNO, IRET_SATOB
 
-IF (IRET+IRET_SAT+IRET_SATOB /= IOBTOT) THEN
-  WRITE(NULERR,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM GETDB'')')
-  WRITE(NULERR,*)'Expecting IOBTOT=',IOBTOT,&
-   & ' but got =',IRET,IRET_SAT,IRET_SATOB  
-  CALL ABORTDB('SUOBAREA','INCONSISTENCIES FROM GETDB',IRET+IRET_SAT+IRET_SATOB)
-ENDIF
-
-!*       4. Loop CMA observation array
+!*       6. Loop CMA observation array
 !           --------------------------
 
-!*          4.1   Allocate and set default value
-ALLOCATE(IAREA(IRET_SATOB))
-IAREA(:)=0
+!*          4.1   For SATOB data we pick up the 'Sat data group number'.
 
-!*          4.2   For SATOB data we pick up the 'Sat data group number'.
+ICOUNT = 0
 DO JGRP=1,NSATOBGRP
   DO JOBS = 1,IRET_SATOB
+
+!-- SATOB data groups are defined by their (bufrid,codetype,method)-triplet.
+    ISATID = ROBSU(JOBS,MDB_IDENT_AT_HDR)
+    IF (ISATID  /= SATOBGRP_TABLE(JGRP)%bufrid)   CYCLE
     ICDTYP = ROBSU(JOBS,MDB_CODETYPE_AT_HDR)
-    ISATID = ROBSU(JOBS,MDB_SATID_AT_SAT)
+    IF (ICDTYP  /= SATOBGRP_TABLE(JGRP)%codetype) CYCLE
     IMETHOD= ROBSU(JOBS,MDBSBCMM)
+    IF (IMETHOD /= SATOBGRP_TABLE(JGRP)%method)   CYCLE
 
-! SATOB data groups are defined by their (bufrid,codetype,method)-triplet.
+!-- Assign group id (to be used by ecset.F90 for instance)
+    ROBSU(JOBS,MDB_AREATYPE_AT_HDR) = JGRP
 
-    IF(IAREA(JOBS) == 0) THEN
-      IF(ISATID   == SATOBGRP_TABLE(JGRP)%bufrid   .AND. &
-         & ICDTYP   == SATOBGRP_TABLE(JGRP)%codetype .AND. &
-         & IMETHOD  == SATOBGRP_TABLE(JGRP)%method           ) THEN  
-        IAREA(JOBS)=JGRP
-      ENDIF
-    ENDIF
+!-- Assign also "SATellite NAMEs" (satname[1:4]@hdr) ; see also suamv.F90
+    DO JJ=1,SIZE(MDB_SATNAME_AT_HDR)
+      CLtmp = JOT(NSATOB)%jost(JGRP)%sname((JJ-1)*8+1:JJ*8)
+      ROBSU(JOBS,MDB_SATNAME_AT_HDR(JJ)) = transfer(CLtmp, ROBSU(JOBS,MDB_SATNAME_AT_HDR(JJ)))
+    ENDDO
 
+!-- This many found so far
+    ICOUNT = ICOUNT + 1
   ENDDO
 ENDDO
-IF(COUNT(IAREA(:)==0) /= 0) CALL ABOR1('SUOBAREA_SATOB, SOME NOT SET to GRP-No')
+IF(ICOUNT /= IRET_SATOB) CALL ABOR1('SUOBAREA_SATOB, SOME NOT SET to GRP-No')
 
-!*          4.3   Put AREA in CMA
-DO JOBS = 1,IRET_SATOB
-  ROBSU(JOBS,MDB_AREATYPE_AT_HDR) = IAREA(JOBS)
-ENDDO
+!*          4.2   Put back in ODB
 
-!*          4.4   Put back in ODB
-
-DEALLOCATE(IAREA)
 CALL PUTDB('SUOBAREA_SATOB', 0, IRET_SATOB, INFO, 0, ZINFO, 0)
+
+!     -------------------------------------------------------------
+!*       7. GET SATELLITE DATA - All are NLIMB (limb observations)
+!*          -------------------------------------------------------
+
+IRET_LIMB = 0
+CALL GETDB('SUOBAREA_LIMB', 0, IRET_LIMB, INFO, 0, ZINFO, 0,&
+ & -1, KTSLOTNO, -1, -1, -1, -1)  
+WRITE(NULOUT,*) ' SUOBAREA_LIMB: ',IRET_LIMB
+
+IF (IRET+IRET_SAT+IRET_SATOB+IRET_LIMB /= IOBTOT) THEN
+  WRITE(NULERR,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM GETDB'')')
+  WRITE(NULERR,*)'Expecting IOBTOT=',IOBTOT,&
+   & ' but got =',IRET,IRET_SAT,IRET_SATOB,IRET_LIMB 
+  CALL ABORTDB('SUOBAREA','INCONSISTENCIES FROM GETDB',&
+   &   IRET+IRET_SAT+IRET_SATOB+IRET_LIMB)
+ENDIF
+
+!*       8. Loop CMA observation array
+!           --------------------------
+
+!*          8.1   Allocate and set default value
+IF( IRET_LIMB > 0 )THEN
+  ALLOCATE(IAREA(IRET_LIMB))
+  IAREA(:)=0
+
+!*          8.2   For LIMB data we pick up the 'Sat data group number'.
+  DO JGRP=1,NLIMBGRP
+    DO JOBS = 1,IRET_LIMB
+      ICDTYP = ROBSU(JOBS,MDB_CODETYPE_AT_HDR)
+      ISATID = ROBSU(JOBS,MDB_SATID_AT_SAT)
+      ISENSOR= ROBSU(JOBS,MDBSSIA)
+
+! LIMB data groups are defined by their (bufrid,codetype,sensor)-triplet.
+
+      IF(  ISATID   == Y_LIMBGRP_TABLE(JGRP)%bufrsatid  .AND. &
+         & ICDTYP   == Y_LIMBGRP_TABLE(JGRP)%codetype .AND. &
+         & ISENSOR  == Y_LIMBGRP_TABLE(JGRP)%sensor           ) THEN  
+        IAREA(JOBS)=JGRP
+      ENDIF
+
+    ENDDO
+  ENDDO
+  IF(COUNT(IAREA(:)==0) /= 0) CALL ABOR1('SUOBAREA_LIMB, SOME NOT SET to GRP-No')
+
+  !*          8.3   Put AREA in CMA
+  DO JOBS = 1,IRET_LIMB
+    ROBSU(JOBS,MDB_AREATYPE_AT_HDR) = IAREA(JOBS)
+  ENDDO
+  DEALLOCATE(IAREA)
+ENDIF
+
+!*          8.4   Put back in ODB
+
+CALL PUTDB('SUOBAREA_LIMB', 0, IRET_LIMB, INFO, 0, ZINFO, 0)
 
 IF (LHOOK) CALL DR_HOOK('SUOBAREA',1,ZHOOK_HANDLE)
 END SUBROUTINE SUOBAREA

@@ -132,7 +132,6 @@ DO I_LAY = 1, KLEV
   DO IPR = 1, JPGPT
     Z_ODEPTH = Z_SECANG * Z_TAU(IPR,I_LAY)
     P_OD(IPR,I_LAY) = Z_ODEPTH
-!   ODEPTH=MAX(0.D0,ODEPTH)
     Z_ODEPTH=0.5D0*(ABS(Z_ODEPTH)+Z_ODEPTH)
 
 !-- revised code to get the pre-computed transmission

@@ -1,4 +1,4 @@
-SUBROUTINE SUSURF(KSW,KCSS,KSIL,KNTILES,KTSW,&
+SUBROUTINE SUSURF(KSW,PTHRFRTI,KCSS,KSIL,KNTILES,KTSW,&
                 & LD_LLCCNL,LD_LLCCNO,&
                 & PRPI,PRTT,PR,PRDAY,PRLSTT,PRLMLT,PRLVTT,&
                 & PRCPD,PTSTAND,PXP,PRCCNSEA,PRCCNLND,&
@@ -40,6 +40,7 @@ SUBROUTINE SUSURF(KSW,KCSS,KSIL,KNTILES,KTSW,&
 !     P. Viterbo     99-03-26    Tiling of the land surface
 !     C. Fischer 00-12-20 Meteo-France recode initialization of rdat to avoid
 !                         memory overflow on SUN workstation
+!     P. Viterbo   ECMWF   03-12-2004  Include user-defined RTHRFRTI
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -50,6 +51,7 @@ IMPLICIT NONE
 ! Declaration of arguments
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSW 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTHRFRTI
 INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KCSS  
 INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KSIL 
 INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KNTILES 

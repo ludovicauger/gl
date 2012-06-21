@@ -18,15 +18,16 @@
 //     13  |     |     |     |     |     +---> ssmi_body
 //     14  |     |     |     |     +---> atovs
 //     15  |     |     |     |     |     +---> atovs_pred
-//     16  |     |     |     |     +---> radar_station
-//     17  |     |     |     |     +---> radar
-//     18  |     |     |     |     |     +---> radar_body
-//     19  |     |     |     +---> bufr
-//     20  |     |     |     +---> body
-//     21  |     |     |     +---> errstat
-//     22  |     |     |     +---> update_1
-//     23  |     |     |     +---> update_2
-//     24  |     |     |     +---> update_3
+//     16  |     |     |     |     +---> limb
+//     17  |     |     |     |     +---> radar_station
+//     18  |     |     |     |     +---> radar
+//     19  |     |     |     |     |     +---> radar_body
+//     20  |     |     |     +---> bufr
+//     21  |     |     |     +---> body
+//     22  |     |     |     +---> errstat
+//     23  |     |     |     +---> update_1
+//     24  |     |     |     +---> update_2
+//     25  |     |     |     +---> update_3
 //
 //  CCMA table hierarchy:
 //
@@ -42,11 +43,12 @@
 //      9  |     |     |     |     +---> satob
 //     10  v     v     v     v     +---> atovs
 //     11  |     |     |     |     |     +---> atovs_pred
-//     12  |     |     |     +---> body
-//     13  |     |     |     +---> errstat
-//     14  |     |     |     +---> update_1
-//     15  |     |     |     +---> update_2
-//     16  |     |     |     +---> update_3
+//     12  |     |     |     |     +---> limb
+//     13  |     |     |     +---> body
+//     14  |     |     |     +---> errstat
+//     15  |     |     |     +---> update_1
+//     16  |     |     |     +---> update_2
+//     17  |     |     |     +---> update_3
 //
 // Variables
 //
@@ -66,7 +68,7 @@ ALIGN(atovs,atovs_pred);
 RESET ONELOOPER;
 ONELOOPER(index,hdr);
 ONELOOPER(hdr,sat);
-ONELOOPER(sat,atovs,ssmi,scatt,satob,reo3,radar,radar_station);
+ONELOOPER(sat,atovs,ssmi,scatt,satob,reo3,limb,radar,radar_station);
 
 // Define shared links (new option; not available through command line)
 // (these aren't working properly ... yet (as of 29/8/2001 SS)
@@ -401,6 +403,8 @@ CREATE TABLE hdr AS (
   instspec INSTRM_t,                    // INST. SPEC. WORD POSITIONS
   anemoht pk9real,                      // HEIGHT OF ANEMOMETER
   baroht pk9real,                       // HEIGHT OF BAROMETRE
+  radcurv pk9real,                      // RADIUS OF CURVATURE (sbh 30/09/2003)
+  limb_azimuth pk9real,                 // AZIMUTHAL ANGLE OF LIMB (sbh 19/05/2004)
   sensor pk1int,                        // SATELLITE SENSOR INDICATOR
   numlev pk1int,                        // No. of distinct pressure levels in bodies
   numactiveb pk1int,                    // No. of active body entries (i.e. status.active@body == 1)
@@ -414,7 +418,7 @@ CREATE TABLE hdr AS (
   subtype pk1int,                       // BUFR subtype for reference
   bufrtype pk1int,                      // BUFR-type
   satinst pk1int,                       // Satellite sensor/instrument in BUFR/WMO-world
-  satname[2] string,                    // Satellite name (2 words, up to 16 bytes)
+  satname[4] string,                    // Satellite name (4 words, up to 32 bytes; see suobarea.F90)
 #ifdef ECMA
   thinningkey[$NUMTHBOX] pk9real,       // Thinning key
   thinningtimekey pk9real,              // Thinning time key
@@ -440,6 +444,7 @@ CREATE TABLE sat AS (
   atovs @LINK,  
   reo3  @LINK,  
   satob @LINK,  
+  limb  @LINK,
 #ifdef ECMA
   scatt @LINK,  
   ssmi @LINK,  
@@ -503,6 +508,7 @@ CREATE TABLE atovs AS (
   solar_azimuth pk9real,                // SOLAR AZIMUTH
   cldptop[1:3] pk9real,                 // CLOUD TOP PRESS. FROM HIRS RADIANCES
   cldne[1:3] pk9real,                   // CLOUD EMISSIVITY FROM HIRS RADIANCES
+  cldcover pk1int,                      // CLOUD PERCENTAGE FROM VISNIR FOR AIRS
   vertsign[3:4] pk1int,  
   landsea pk1int,                       // LAND/SEA QUALIFIER
   landsurf_height pk9real,              // HEIGHT OF LAND SURFACE
@@ -517,7 +523,9 @@ CREATE TABLE atovs AS (
   landsea_obs pk1int,                   //  land/sea surface from obs report
 #endif /* ECMA */
 #ifdef CCMA
+  scanline pk1int,                      // SCAN LINE NUMBER                   
   fov pk1int,                           // FIELD OF VIEW NUMBER               
+  cldcover pk1int,                      // CLOUD PERCENTAGE FROM VISNIR FOR AIRS
   zenith pk9real,                       // SATELLITE ZENITH ANGLE 
 #endif /* CCMA */
   atovs_pred @LINK,  
@@ -526,6 +534,17 @@ CREATE TABLE atovs AS (
 CREATE TABLE atovs_pred AS (
   predictor[16] pk9real,  
   skintemp[$NMXUPD] pk9real,            // SKIN TEMPERATURE, per NRESUPD
+  co2bg_s pk9real,                      // Strat. CO2 BACKGROUND
+  co2er_s pk9real,                      // Strat. CO2 BACKGROUND ERROR
+  co2aner_s pk9real,                    // Strat. CO2 ANALYSIS ERROR
+  co2inc_s pk9real,                     // Strat. CO2 INCREMENT
+  co2_s[$NMXUPD] pk9real,               // Strat. CO2, per NRESUPD
+  co2bg_t pk9real,                      // Trop. CO2 BACKGROUND
+  co2er_t pk9real,                      // Trop. CO2 BACKGROUND ERROR
+  co2aner_t pk9real,                    // Trop. CO2 ANALYSIS ERROR
+  co2inc_t pk9real,                     // Trop. CO2 INCREMENT
+  co2_t[$NMXUPD] pk9real,               // Trop. CO2, per NRESUPD
+  tropo pk9real,                        // Tropopause level
 );
 
 #ifdef ECMA
@@ -577,6 +596,21 @@ CREATE TABLE radar AS (
   radar_body  @LINK,
 );
 #endif /* ECMA */
+-- The following depends on rtlimb instruments (jpmxtan in mod_rtlimb_cparam),
+-- so watch for it!
+SET $mx_limb_tan = 17;
+
+CREATE TABLE limb AS (
+  ntan pk1int,                          // Number of sweeps
+  ztan[$mx_limb_tan] pk9real,            // Tangent height
+  ptan[$mx_limb_tan] pk9real,            // Tangent pressure
+  thtan[$mx_limb_tan] pk9real,           // Along-orbit angle, relative to lat/long
+#ifdef ECMA
+  cloud_index[$mx_limb_tan] pk9real,     // Remedios & Spang cloud index
+  window_rad[$mx_limb_tan] pk9real,      // Radiance in 960.7 cm-1 channel
+#endif /* ECMA */
+);
+
 CREATE TABLE body AS (
   varno pk1int,                         // VARIABLE NUMBER
   vertco_type pk1int,                   // VERTICAL COORDINATE TYPE
@@ -593,6 +627,7 @@ CREATE TABLE body AS (
   biascorr pk9real,                     // RADIANCE BIAS CORRECTION
   biasctrl pk9real,                     // VARIATIONAL BIAS CORRECTION
   rdbflag DATUM_RDBFLAG_t,              // OBSERVATION FLAGS (RDB)
+  tcwv_fg pk9real,                      // TCWV OBS -> MDB1BPWS
 #ifdef ECMA
   blacklist DATUM_BLACKLIST_t,          // OBSERVATION BLACKLIST EVENTS
   event2 DATUM_EVENT2_t,                // DATUM EVENTS (PART 2) WORD POS.
@@ -661,7 +696,6 @@ CREATE TABLE ssmi_body AS (
   clw[2] pk9real,          // new      , CLOUD WATER MIX. RATIO
   ciw[2] pk9real,          // new      , CLOUD ICE MIX. RATIO
   cc [2] pk9real,          // new      , CLOUD COVER, PROF.
-  tcwv_fg pk9real,        // TCWV OBS -> MDB1BPWS
   tcwv_fg_err pk9real,         // TCWV FG  -> MDB1DREP
 );
 #endif /* ECMA */

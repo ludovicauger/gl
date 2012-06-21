@@ -13,7 +13,7 @@ Subroutine rttov_ad( &
      coef,        & ! in
      addcloud,    & ! in
      switchrad,   & ! in
-     calcemiss,   & ! in
+     calcemis,   & ! in
      emissivity,     & ! inout  direct model
      profiles_ad,    & ! inout  adjoint
      emissivity_ad,  & ! inout  adjoint
@@ -53,7 +53,7 @@ Subroutine rttov_ad( &
   Logical,             Intent(in)    :: switchrad  ! true if input is BT
   Type(profile_Type),  Intent(in)    :: profiles(nprofiles)
   Type(rttov_coef),    Intent(in)    :: coef
-  Logical,             Intent(in)    :: calcemiss(nchannels)
+  Logical,             Intent(in)    :: calcemis(nchannels)
   Integer(Kind=jpim),             Intent(out)   :: errorstatus(nprofiles)
   Real(Kind=jprb),                Intent(inout) :: emissivity(nchannels)
   Type(transmission_Type), Intent(inout) :: transmission! in because of meme allocation

@@ -42,8 +42,9 @@ USE YOMSKF   , ONLY : LSKF     ,LWRISKF  ,NSKFVECS ,NWRISKF  ,&
 USE YOMDYN   , ONLY : TSTEP
 USE YOMOP    , ONLY : CFNSKFY  ,CFNSKFZ
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
+USE CONTROL_VECTORS_COMM, ONLY: SET_CVSECTION, ALLGATHER_CVSECTION, &
+                              & GET_CVINDEX
 USE CONTROL_VECTORS
-USE CONTROL_VECTORS_COMM
 
 IMPLICIT NONE
 
@@ -151,10 +152,10 @@ do jvec=1,NSKFVECS
     SPDIV(:,NASM0(0)) = 0.0_JPRB
   endif
   call CAININ (YSKFROT(jvec))
-  IF (YSKFROT(jvec)%lmoderr) YSKFROT(jvec)%moderr(:) = 0.0_JPRB
-  IF (YSKFROT(jvec)%ltovscv) YSKFROT(jvec)%tovscv(:) = 0.0_JPRB
-  IF (YSKFROT(jvec)%lam1d  ) YSKFROT(jvec)%lamcv(:)  = 0.0_JPRB
-  IF (YSKFROT(jvec)%npara>0) YSKFROT(jvec)%params(:) = 0.0_JPRB
+  IF (YSKFROT(jvec)%nmoderr>0) YSKFROT(jvec)%moderr(:) = 0.0_JPRB
+  IF (YSKFROT(jvec)%ltovscv  ) YSKFROT(jvec)%tovscv(:) = 0.0_JPRB
+  IF (YSKFROT(jvec)%lam1d    ) YSKFROT(jvec)%lamcv(:)  = 0.0_JPRB
+  IF (YSKFROT(jvec)%npara>0  ) YSKFROT(jvec)%params(:) = 0.0_JPRB
 
   LSKF   = .true.
   clfile = CINSKFZ
@@ -174,10 +175,10 @@ do jvec=1,NSKFVECS
   call CHAVARINAD (YL_ZZVECS(jvec))
   IF (YL_ZZVECS(jvec)%linitcv) YL_ZZVECS(jvec)%initcv(:) = &
                        & YL_ZZVECS(jvec)%initcv(:) * YSCALPSQRT%data(:)
-  IF (YL_ZZVECS(jvec)%lmoderr) YL_ZZVECS(jvec)%moderr(:) = 0.0_JPRB
-  IF (YL_ZZVECS(jvec)%ltovscv) YL_ZZVECS(jvec)%tovscv(:) = 0.0_JPRB
-  IF (YL_ZZVECS(jvec)%lam1d  ) YL_ZZVECS(jvec)%lamcv(:)  = 0.0_JPRB
-  IF (YL_ZZVECS(jvec)%npara>0) YL_ZZVECS(jvec)%params(:) = 0.0_JPRB
+  IF (YL_ZZVECS(jvec)%nmoderr>0) YL_ZZVECS(jvec)%moderr(:) = 0.0_JPRB
+  IF (YL_ZZVECS(jvec)%ltovscv  ) YL_ZZVECS(jvec)%tovscv(:) = 0.0_JPRB
+  IF (YL_ZZVECS(jvec)%lam1d    ) YL_ZZVECS(jvec)%lamcv(:)  = 0.0_JPRB
+  IF (YL_ZZVECS(jvec)%npara>0  ) YL_ZZVECS(jvec)%params(:) = 0.0_JPRB
 enddo
 
 WRITE (NULOUT,*) 'Eigenvalues are: ',zlam(1:NSKFVECS)

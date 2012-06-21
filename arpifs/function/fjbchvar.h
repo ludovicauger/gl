@@ -13,7 +13,7 @@
 #endif
 
 INTEGER(KIND=JPIM) :: KILEV
-REAL(KIND=JPRB) :: PRH, PO3
+REAL(KIND=JPRB) :: PRH, POZONE
 REAL(KIND=JPRB) :: FQT, FQSIGMA, FQP, FQM, FQR 
 REAL(KIND=JPRB) :: FO3SIGMA, FO3
 
@@ -41,14 +41,14 @@ FQSIGMA(KILEV,PRH) = 2.0_JPRB&
 
 #ifdef DOC
 !     Normalization coefficients for background ozone
-!     Inputs: kilev = model level
-!             po3   = ozone mass mixing ratio
+!     Inputs: kilev    = model level
+!             pozone   = ozone mass mixing ratio
 !     Note: A special treatment is needed for low ozone due
 !           to patches of constant low values  
 #endif
-FO3(KILEV,PO3)= MAX(PO3,O3MIN(KILEV))
-FO3SIGMA(KILEV,PO3) =  FO3(KILEV,PO3)*( O3STD(KILEV,0)& 
-                 &    +FO3(KILEV,PO3)*( O3STD(KILEV,1)&
-                 &    +FO3(KILEV,PO3)*( O3STD(KILEV,2)&
-                 &    +FO3(KILEV,PO3)*( O3STD(KILEV,3)&
-                 &    +FO3(KILEV,PO3)*( O3STD(KILEV,4))))))
+FO3(KILEV,POZONE)= MAX(POZONE,O3MIN(KILEV))
+FO3SIGMA(KILEV,POZONE) =  FO3(KILEV,POZONE)*( O3STD(KILEV,0)& 
+                 &       +FO3(KILEV,POZONE)*( O3STD(KILEV,1)&
+                 &       +FO3(KILEV,POZONE)*( O3STD(KILEV,2)&
+                 &       +FO3(KILEV,POZONE)*( O3STD(KILEV,3)&
+                 &       +FO3(KILEV,POZONE)*( O3STD(KILEV,4))))))

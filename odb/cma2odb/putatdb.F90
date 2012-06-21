@@ -6,7 +6,7 @@ USE odb
 USE odbgetput
 USE yomdb
 USE YOMCOCTP, only : NGTHRB, NSCAT2, NSSMI, NSTRO3, NSATEM, &
- & NSCATT, NSATOB, NRADAR
+ & NSCATT, NSATOB, NRADAR, NLIMB
 USE odbsort, only : keysort
 USE odbutil, only : ODB_getval
 USE odbmp, only : ODBMP_myproc
@@ -37,7 +37,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('PUTATDB',0,ZHOOK_HANDLE)
 
-!$ CALL COML_SET_LOCK()
+!$ CALL OML_SET_LOCK
 
 ihandle = getactivedb()
 
@@ -92,6 +92,8 @@ if (len(cdretr) >= 4) then
       ELSE
 	cltable = '@radar'
       ENDIF
+    else if (iobt == NLIMB) then
+      cltable = '@limb'
     endif
   endif
 endif
@@ -152,47 +154,47 @@ case ('@DDRS')
 case ('@POOLMASK')
   cltable = '@poolmask'
   if (llput) then
-    iret = ODB_put(ihandle, cltable, MOBSU, inrow, poolno=ipool)
+    iret = ODB_put(ihandle, cltable, ROBSU, inrow, poolno=ipool)
   endif
-  if (associated(MOBSU)) then
-    deallocate(MOBSU)
-    nullify(MOBSU)
+  if (associated(ROBSU)) then
+    deallocate(ROBSU)
+    nullify(ROBSU)
   endif
-  NROWS_MOBSU = 0
-  NCOLS_MOBSU = 0
+  NROWS_ROBSU = 0
+  NCOLS_ROBSU = 0
 
 case ('@TIMESLOT_INDEX')
   cltable = '@timeslot_index'
   if (llput) then
-    CALL ilinks('index' , MLNK_TIMESLOT_INDEX2INDEX , MOBHDR, .TRUE.)
-    iret = ODB_put(ihandle, cltable, MOBHDR, inrow, poolno=ipool)
+    CALL rlinks('index' , MLNK_TIMESLOT_INDEX2INDEX , ROBHDR, .TRUE.)
+    iret = ODB_put(ihandle, cltable, ROBHDR, inrow, poolno=ipool)
   endif
-  if (associated(MOBHDR)) then
-    deallocate(MOBHDR)
-    nullify(MOBHDR)
+  if (associated(ROBHDR)) then
+    deallocate(ROBHDR)
+    nullify(ROBHDR)
   endif
-  NROWS_MOBHDR = 0
-  NCOLS_MOBHDR = 0
+  NROWS_ROBHDR = 0
+  NCOLS_ROBHDR = 0
 
 case ('@INDEX')
   cltable = '@index'
   if (llput) then
-    CALL ilinks('hdr' , MLNK_INDEX2HDR , MOBHDR, .TRUE.)
+    CALL rlinks('hdr' , MLNK_INDEX2HDR , ROBHDR, .TRUE.)
     if (timesort_index /= 0) then
       ikey(1) =  MDB_TSLOT_AT_INDEX
       ikey(2) =  MLNK_INDEX2HDR(1)
-      CALL keysort(iret,MOBHDR(:,1:),inrow,multikey=ikey(1:2))
+      CALL keysort(iret,ROBHDR(:,1:),inrow,multikey=ikey(1:2))
     else
       write(0,*)'***Warning: @INDEX-table for pool=',ipool,' has NOT been time-sorted'
     endif
-    iret = ODB_put(ihandle, cltable, MOBHDR, inrow, poolno=ipool)
+    iret = ODB_put(ihandle, cltable, ROBHDR, inrow, poolno=ipool)
   endif
-  if (associated(MOBHDR)) then
-    deallocate(MOBHDR)
-    nullify(MOBHDR)
+  if (associated(ROBHDR)) then
+    deallocate(ROBHDR)
+    nullify(ROBHDR)
   endif
-  NROWS_MOBHDR = 0
-  NCOLS_MOBHDR = 0
+  NROWS_ROBHDR = 0
+  NCOLS_ROBHDR = 0
 
 case ('@HDR')
   cltable = '@hdr'
@@ -262,6 +264,7 @@ if (llput) then
   CALL rlinks('atovs'  , MLNK_SAT2ATOVS  , SATHDR)
   CALL rlinks('reo3'   , MLNK_SAT2REO3   , SATHDR)
   CALL rlinks('satob'  , MLNK_SAT2SATOB  , SATHDR)
+  CALL rlinks('limb'   , MLNK_SAT2LIMB   , SATHDR)
   if (LLeCMA) then
     CALL rlinks('scatt'  , MLNK_SAT2SCATT  , SATHDR)
     CALL rlinks('ssmi'   , MLNK_SAT2SSMI   , SATHDR)
@@ -282,6 +285,8 @@ if (llput) then
     if (cltable == '@atovs') then
       CALL rlinks('atovs_pred', MLNK_ATOVS2ATOVS_PRED, SATHDR)
     else if (cltable == '@satob') then
+      continue
+    else if (cltable == '@limb') then
       continue
     else if (cltable == '@scatt') then
       if (LLECMA) CALL rlinks('scatt_body', MLNK_SCATT2SCATT_BODY, SATHDR)
@@ -327,14 +332,14 @@ case ('@SATPRED')
 case ('@BUFR')
   cltable = '@bufr'
   if (llput) then
-    iret = ODB_put(ihandle, cltable, MOBHDR, inrow, poolno=ipool)
+    iret = ODB_put(ihandle, cltable, ROBHDR, inrow, poolno=ipool)
   endif
-  if (associated(MOBHDR)) then
-    deallocate(MOBHDR)
-    nullify(MOBHDR)
+  if (associated(ROBHDR)) then
+    deallocate(ROBHDR)
+    nullify(ROBHDR)
   endif
-  NROWS_MOBHDR = 0
-  NCOLS_MOBHDR = 0
+  NROWS_ROBHDR = 0
+  NCOLS_ROBHDR = 0
 
 case default
   CALL abortdb('PUTATDB','Unsupported retrieval ="'//trim(cdretr)//'"',kset)
@@ -363,7 +368,7 @@ LACTIVERETR = .FALSE.
 
 9999 continue
 
-!$ CALL COML_UNSET_LOCK()
+!$ CALL OML_UNSET_LOCK
 
 IF (LHOOK) CALL DR_HOOK('PUTATDB',1,ZHOOK_HANDLE)
 
@@ -410,49 +415,6 @@ do j=1,inrow
 enddo
 IF (LHOOK) CALL DR_HOOK('RLINKS',1,ZHOOK_HANDLE)
 end subroutine rlinks
-
-
-subroutine ilinks(clinktable, klink, karray, ldskip)
-implicit none
-character(len=*), intent(in) :: clinktable
-INTEGER(KIND=JPIM),          intent(in) :: klink(:)
-INTEGER(KIND=JPIM),       intent(inout) :: karray(:,0:)
-logical,intent(in), optional :: ldskip
-INTEGER(KIND=JPIM) :: j, ioffset, idummy, itmp
-logical :: llskip
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-IF (LHOOK) CALL DR_HOOK('ILINKS',0,ZHOOK_HANDLE)
-llskip = .FALSE.
-if (present(ldskip)) then
-  llskip = ldskip
-endif
-
-if (llskip) then
-  ioffset = 0
-else
-  iret = ODB_getsize(ihandle, '@'//clinktable,ioffset, idummy, poolno=ipool)
-endif
-
-if (L_debug) then
-  write(0,*)ipool,': ilinks='//clinktable//' : ',&
-   & ioffset, idummy, klink(:), inrow 
-endif
-
-do j=1,inrow
-  itmp = karray(j,klink(2))
-  if (itmp >= 0) then
-    if (llzerolinkptr .OR. karray(j,klink(1)) == 0) then
-      karray(j,klink(1)) = ioffset
-    else
-!--- !! Can be potentially hazardous, if klink(1)-column filled with rubbish !!
-      ioffset = karray(j,klink(1))
-    endif
-    ioffset = ioffset + itmp
-  endif
-enddo
-IF (LHOOK) CALL DR_HOOK('ILINKS',1,ZHOOK_HANDLE)
-end subroutine ilinks
 
 END SUBROUTINE putatdb
 

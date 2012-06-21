@@ -17,9 +17,9 @@ SUBROUTINE wrvarbc(cdfname,ydvarbc,kngroup,knparam)
 !      knparam   - number of bias parameters
 !
 !   Implicit output:
-!      predxcnt  - predictor sample counts
-!      predmean  - predictor means
-!      predxcov  - predictor covariances
+!      MPREDXCNT  - predictor sample counts
+!      APREDMEAN  - predictor means
+!      APREDXCOV  - predictor covariances
 !
 !   Author.
 !   -------
@@ -28,11 +28,16 @@ SUBROUTINE wrvarbc(cdfname,ydvarbc,kngroup,knparam)
 !   Modifications.
 !   --------------
 !   Original    2004/03/19
+!        P.Burton :  29-09-04 LVARBC cleanup
+!        D. Dee      22-10-04 Write expid, date, time to formatted file
+
 !-----------------------------------------------------------------------
 
 USE parkind1, ONLY : JPIM, JPRB
 USE yomhook , ONLY : lhook, dr_hook
-USE yomvarbc, ONLY : TYPE_VARBC, predxcnt, predmean, predxcov
+USE yomct0  , ONLY : cnmexp
+USE yomana  , ONLY : nandat, nantim
+USE yomvarbc, ONLY : TYPE_VARBC, MPREDXCNT, APREDMEAN, APREDXCOV
 USE yomlun  , ONLY : nulout, nultmp
 USE yommp   , ONLY : myproc
 
@@ -51,31 +56,36 @@ REAL(KIND=JPRB)    :: zhook_handle
 IF (lhook) CALL dr_hook('WRVARBC',0,zhook_handle)
 WRITE(nulout,'(/,a)') &
  & 'WRVARBC: Writing bias information to file '//trim(cdfname)  
-
+WRITE(nulout,'(/,a,a4,a,i8,a,i6)') &
+ & 'WRVARBC: expid = ', cnmexp(1:4), &
+ &          ' date = ', nandat, &
+ &          ' time = ', nantim
+ 
 !  Write the table to file
 !  -----------------------
 ioproc = 1
 IF (myproc==ioproc) THEN
 
-  OPEN(nultmp,file=trim(cdfname),form='unformatted',status='replace',iostat=ios)
+  OPEN(nultmp,file=trim(cdfname),form='formatted',status='replace',iostat=ios)
   IF (ios/=0) CALL ABOR1('WRVARBC: Cannot open file '//trim(cdfname))
-
-  WRITE(nultmp) kngroup, knparam
+  
+  WRITE(nultmp,*) cnmexp(1:4), nandat, nantim
+  WRITE(nultmp,*) kngroup, knparam
   DO jg = 1, kngroup
-    WRITE(nultmp) ydvarbc(jg)%bufrid, &
-                & ydvarbc(jg)%sensor, &
-                & ydvarbc(jg)%channl, &
-                & ydvarbc(jg)%nparam, &
-                & ydvarbc(jg)%ncount  
-    WRITE(nultmp) ydvarbc(jg)%predcs, &
-                & ydvarbc(jg)%params, &
-                & ydvarbc(jg)%param0, &
-                & ydvarbc(jg)%param5
+    WRITE(nultmp,*) ydvarbc(jg)%nbufrid, &
+                  & ydvarbc(jg)%nsensor, &
+                  & ydvarbc(jg)%nchannl, &
+                  & ydvarbc(jg)%nparam, &
+                  & ydvarbc(jg)%ncount  
+    WRITE(nultmp,*) ydvarbc(jg)%npredcs, &
+                  & ydvarbc(jg)%aparams, &
+                  & ydvarbc(jg)%aparam0, &
+                  & ydvarbc(jg)%aparam5
   ENDDO
 
 ! Predictor statistics
 
-  WRITE(nultmp) predxcnt, predmean, predxcov
+  WRITE(nultmp,*) MPREDXCNT, APREDMEAN, APREDXCOV
 
   CLOSE(nultmp)
 

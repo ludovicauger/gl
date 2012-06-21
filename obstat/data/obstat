@@ -83,7 +83,7 @@ cp -f $DATADIR/airs_channels . || \
    { echo "ERROR - cannot access file $DATADIR/airs_channels" ; exit 1 ;}
 cp -f $STATDEF stat.ref || \
    { echo "ERROR - cannot access file $STATDEF" ; exit 1 ;}
-chmod 755 general.cfg ${codefile} stat.ref
+chmod 644 general.cfg ${codefile} stat.ref
 
 
 STATFILE=${STATFILE:-stat$EXPVER.txt}
@@ -96,6 +96,8 @@ STDEV=${STDEV:-no}
 PLOT_RMS=${PLOT_RMS:-true}
 WHISKERS=${WHISKERS:-yes}
 FIXEDAXES=${FIXEDAXES:-yes}
+
+STREAM=${STREAM:-DA}
 
 DUPLICHECK=".false."  #option to check duplicates in used obs
 
@@ -197,7 +199,7 @@ if [[ $STACALC = yes ]] ; then
         if [[ ! -s $fbfile ]] ; then
           cat <<EOF >_marsreq
             retrieve,
-              class=$CLASS,expver=$EXPVERX,type=af,expect=any,
+              class=$CLASS,stream=$STREAM,expver=$EXPVERX,type=af,expect=any,
               date=$yyyymmdd,time=$hh,
               obstype=$fbname,target="$fbfile".
 EOF
@@ -218,9 +220,12 @@ EOF
 
         if [[ $RETRIEVEODB = yes ]] ; then
 
-          cd $STOREDIR/${ODBFILETYPE}_$EXPVERX/$curdate
+          cd $STOREDIR/${ODBFILETYPE}_$EXPVER/$curdate
           if [[ $CLASS = od ]] ; then
             ECDIR=/emos_backup/an/$EXPVERX/$yyyymm$ddhh
+            ECTYPE=ec
+          elif [[  $CLASS = e4 ]] ; then
+            ECDIR=/ERAS/era40/$EXPVERX/$yyyymmdd$hh
             ECTYPE=ec
           else
             ECDIR=/RDXTMP/prepIFS/$EXPVERX/$yyyymmdd$hh
@@ -239,15 +244,21 @@ EOF
               fi
             else
               ecp -o $ECTYPE:$ECDIR/$ODBFILETYPE.${fbname}.tar $ODBFILETYPE.tar || :
+              if [[ ! -f $ODBFILETYPE.tar ]] ; then
+                ecp -o $ECTYPE:$ECDIR/$ODBFILETYPE.${fbname}.tar.aa ECMA.tar.aa
+                ecp -o $ECTYPE:$ECDIR/$ODBFILETYPE.${fbname}.tar.ab ECMA.tar.ab
+                cat $ODBFILETYPE.tar.aa $ODBFILETYPE.tar.ab > $ODBFILETYPE.tar
+                /bin/rm -f $ODBFILETYPE.tar.aa $ODBFILETYPE.tar.ab
+              fi
             fi
-            if [[ -s  $ODBFILETYPE.tar ]] ; then
-              /bin/rm -rf $ODBFILETYPE$odbsuffix
-              tar -xvf $ODBFILETYPE.tar
-              /bin/rm -f $ODBFILETYPE.tar
-            else
-              echo $ODBFILETYPE.${fbname}.tar or $ODBFILETYPE.tar not found !! Skip no next ODB subtype.
-              continue
-            fi
+          fi
+          if [[ -s  $ODBFILETYPE.tar ]] ; then
+            /bin/rm -rf $ODBFILETYPE$odbsuffix
+            tar -xvf $ODBFILETYPE.tar
+            /bin/rm -f $ODBFILETYPE.tar
+          else
+            echo $ODBFILETYPE.${fbname}.tar or $ODBFILETYPE.tar not found !! Skip no next ODB subtype.
+            continue
           fi
         fi
 
@@ -294,10 +305,10 @@ EONAM
         if [[ $OBSFORMAT = ODB ]] ; then
   
           export ODB_STATIC_LINKING=1
-          export ODB_DATAPATH_${ODBFILETYPE}=$STOREDIR/${ODBFILETYPE}_$EXPVERX/$curdate/${ODBFILETYPE}$odbsuffix
-          export ODB_SRCPATH_${ODBFILETYPE}=$STOREDIR/${ODBFILETYPE}_$EXPVERX/$curdate/${ODBFILETYPE}$odbsuffix
-          export IOASSIGN=$STOREDIR/${ODBFILETYPE}_$EXPVERX/$curdate/${ODBFILETYPE}$odbsuffix/IOASSIGN.${ODBFILETYPE}
-          ODB_DATAPATH=$STOREDIR/${ODBFILETYPE}_$EXPVERX/$curdate/${ODBFILETYPE}$odbsuffix
+          export ODB_DATAPATH_${ODBFILETYPE}=$STOREDIR/${ODBFILETYPE}_$EXPVER/$curdate/${ODBFILETYPE}$odbsuffix
+          export ODB_SRCPATH_${ODBFILETYPE}=$STOREDIR/${ODBFILETYPE}_$EXPVER/$curdate/${ODBFILETYPE}$odbsuffix
+          export IOASSIGN=$STOREDIR/${ODBFILETYPE}_$EXPVER/$curdate/${ODBFILETYPE}$odbsuffix/IOASSIGN.${ODBFILETYPE}
+          ODB_DATAPATH=$STOREDIR/${ODBFILETYPE}_$EXPVER/$curdate/${ODBFILETYPE}$odbsuffix
           #export ODB_TRACE_FILE=$EXEDIR/trace.%d
           #export ODB_TRACE_FLUSH_FREQ=100
           #export ODB_TRACE_PROC=1
@@ -333,7 +344,7 @@ EONAM
           #-- Include only minimal amount of update tables
           #   Note: can't use MXUP_TRAJ, since $NMXUPD in data layout may have larger value
 
-          ddfile=$STOREDIR/${ODBFILETYPE}_$EXPVERX/$curdate//${ODBFILETYPE}$odbsuffix/${ODBFILETYPE}.dd
+          ddfile=$STOREDIR/${ODBFILETYPE}_$EXPVER/$curdate//${ODBFILETYPE}$odbsuffix/${ODBFILETYPE}.dd
           if [[ -s $ddfile ]] ; then
             jpmxup=$(egrep -i '^\$nmxupd ' $ddfile | awk '{print $2}' | sort -nru | head -1)
           else
@@ -356,9 +367,9 @@ EONAM
         ./obstat_calc.x || { echo "ERROR - obstat calcstat run failed " ; exit 1 ;}
         rm -f stat.out stat.ps _namelist core
         if [[ $OBSFORMAT = ODB ]] ; then
-          echo 'obstat has done '$STOREDIR/${ODBFILETYPE}_$EXPVERX/$curdate/${ODBFILETYPE}.$fbname
+          echo 'obstat has done '$STOREDIR/${ODBFILETYPE}_$EXPVER/$curdate/${ODBFILETYPE}.$fbname
         else
-          echo 'obstat has done '$STOREDIR/${fbname}$EXPVERX${curdate}
+          echo 'obstat has done '$STOREDIR/${fbname}$EXPVER${curdate}
         fi
 
         recycle=".true."      # ensures stats are accumulated for feedback files or ODB subtype

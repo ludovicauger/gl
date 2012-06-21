@@ -8,7 +8,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE yomdb
 USE YOMNUMC, ONLY  : RDEGREE, RADIANS
-USE str, only : sadjustr, sadjustl
+USE str, only : sadjustr, sadjustl, stransfer
 
 IMPLICIT NONE
 INTERFACE
@@ -51,16 +51,16 @@ if (LDfwd) then
   enddo
 
   do j=1,iret
-    CLstatid = transfer(ROBHDR(j, MDBSID), CLstatid)
+    CLstatid = stransfer(ROBHDR(j, MDBSID), CLstatid)
     CLstatid = sadjustr(CLstatid)
-    ROBHDR(j, MDBSID) = transfer(CLstatid, ROBHDR(j, MDBSID))
+    ROBHDR(j, MDBSID) = stransfer(CLstatid, ROBHDR(j, MDBSID))
     CALL create_statid(CLstatid, ident)
     ROBHDR(j,MDB_IDENT_AT_HDR) = ident
   enddo
 
 else
 
-!-- Reverse: Update (lat,lon) & statid : radians -> degrees & leftt shift of statid
+!-- Reverse: Update (lat,lon) & statid : radians -> degrees & left shift of statid
 !   Ignore ident@hdr
 
   do j=1,iret
@@ -69,9 +69,9 @@ else
   enddo
 
   do j=1,iret
-    CLstatid = transfer(ROBHDR(j, MDBSID), CLstatid)
+    CLstatid = stransfer(ROBHDR(j, MDBSID), CLstatid)
     CLstatid = sadjustl(CLstatid)
-    ROBHDR(j, MDBSID) = transfer(CLstatid, ROBHDR(j, MDBSID))
+    ROBHDR(j, MDBSID) = stransfer(CLstatid, ROBHDR(j, MDBSID))
   enddo
 
 endif

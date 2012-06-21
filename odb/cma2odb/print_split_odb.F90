@@ -19,7 +19,7 @@ IMPLICIT NONE
 character(len=*),intent(in):: message
 INTEGER(KIND=JPIM), intent(in) :: log_io,timeslot
 INTEGER(KIND=JPIM), intent(in) :: number_of_obs
-INTEGER(KIND=JPIM), intent(in) :: obs(:,0:)
+REAL(KIND=JPRB), intent(in)    :: obs(:,0:)
 INTEGER(KIND=JPIM), intent(in) :: split_box(4, vnprocA, vnprocB)
 INTEGER(KIND=JPIM), intent(in) :: number_of_obs_per_box(vnprocA, vnprocB)
 REAL(KIND=JPRB), intent(in)    :: box_weight(vnprocA, vnprocB)
@@ -165,10 +165,10 @@ do page=1,2+vnprocA*vnprocB
     enddo
 
     do j=1,number_of_obs
-      write(ch_w,'(i11)') obs(j,jp_key_obstype)
+      write(ch_w,'(i11)') int(obs(j,jp_key_obstype))
       write(ps_iounit,9002,advance='no')&
-       & latswap(dble(obs(j,jp_key_lat))), &
-       & dble(obs(j,jp_key_lon)),&
+       & latswap(obs(j,jp_key_lat)), &
+       & obs(j,jp_key_lon),&
        & trim(adjustl(ch_w)) 
       if (mod(j,4) == 0.or. j == number_of_obs) write(ps_iounit,*)
     enddo

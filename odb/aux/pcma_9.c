@@ -7,6 +7,79 @@
 #pragma global noalias
 #endif
 
+/* ODB_packing() moved here from ../lib/errtrap.c on 09/03/2005 by SS */
+
+int
+ODB_packing(const int *packing_method)
+{
+  static boolean first_time = 1;
+  static int packing = -1;
+  static int done[1+MAXPACKINGMETHOD];
+  static int mapped2[1+MAXPACKINGMETHOD];
+  int rc;
+
+  if (first_time) {
+    int j;
+    char *p = getenv("ODB_PACKING");
+    int value = p ? atoi(p) : packing;
+    packing = (value == 0) ? 0 : packing;
+    for (j=0; j<=MAXPACKINGMETHOD; j++) {
+      done[j] = 0;
+      /* 
+	 By default the method given in *packing_method will map to the same number/pmethod ;
+
+	 Can be altered via environment setting "ODB_PACKING_MAP_<method>=<alternate_method>",
+	 where the <method> is the default method >0 mapped to use <alternate_method>, >=0;
+
+	 Note that the no-packing situation (method=0) can *NOT* be altered afterwards,
+	 since it will lead into unstable database management
+       */
+      mapped2[j] = j; 
+    }
+    first_time = 0;
+  }
+
+  rc = packing;
+
+  if (packing_method) {
+    int pmethod = *packing_method;
+    pmethod = MAX(0,pmethod);
+    pmethod = MIN(pmethod,MAXPACKINGMETHOD);
+    rc = pmethod;
+    if (pmethod > 0 && pmethod <= MAXPACKINGMETHOD) {
+      if (!done[pmethod]) {
+	char env[64];
+	char *p;
+	int alternate_method = pmethod;
+	sprintf(env,"ODB_PACKING_MAP_%d",pmethod);
+	p = getenv(env);
+	if (p) alternate_method = atoi(p);
+	alternate_method = MAX(0,alternate_method);
+	alternate_method = MIN(alternate_method,MAXPACKINGMETHOD);
+	rc = mapped2[pmethod] = alternate_method;
+	done[pmethod] = 1;
+#if 0
+	/* No access to Myproc at the moment ; hmm ... thinking ... okay, may take years to solve ;-) */
+	if (Myproc == 1) {
+#endif
+	  if (p) {
+	    fprintf(stderr,
+		    "***Warning: Packing method#%d maps to method#%d, since environment variable %s=%s\n",
+		    pmethod, alternate_method, env, p);
+	  }
+#if 0
+	} /* if (Myproc == 1) */
+#endif
+      }
+      else {
+	rc = mapped2[pmethod];
+      } /* if (!done[pmethod]) else ... */
+    } /* if (pmethod > 0 && pmethod <= MAXPACKINGMETHOD) */
+  } /* if (packing_method) */
+
+  return rc;
+}
+
 static int
 pcma_9_similar(const double  cma[],    /* double CMA[] */
 	                int  lencma    /* length of the double CMA[] */
@@ -17,9 +90,16 @@ pcma_9_similar(const double  cma[],    /* double CMA[] */
   double refval = cma[0];
   int count = 1;
 
-  for (i=1; i<lencma; i++) {
+#ifdef VPP
+  for (i=1; i<lencma; i++) { /* Vectorizable */
     if (cma[i] == refval) count++;
   }
+#else
+  for (i=1; i<lencma; i++) { /* Scalar machines : not vectorizable */
+    if (cma[i] != refval) break; /* Get out immediately when false */
+    count++;
+  }
+#endif
 
   rc = (count == lencma);
 
@@ -56,13 +136,45 @@ pcma_9_driver(int method, /* ignored */
   }
 
   if (!similar) {
-    /* Switch to a more effective packing */
+    /*** This is where we use the filler/pseudo-method 94 ***/
+
+    /* Switch for more effective packing */
+
+    /* 
+       For better performance, change on vector machines ("VPP") to
+
+         export ODB_PACKING_MAP_94=2
+
+       This is also compatible with previous releases.
+       Databases can be 30% larger than with method#3 or #4,
+       but at least packing fully vectorizes with method#2.
+
+       In order to be compatible on scalar machines, use the following:
+
+         export ODB_PACKING_MAP_94=3
+
+    */
+
+    const int method = 94;
+    int mapped_method = ODB_packing(&method);
+
+    /* If no change method, then ... */
 #ifdef VPP
-    rc = pcma_2_driver(2, fp_out, cma, lencma, nmdi, rmdi, pbuf);
+    if (mapped_method == method) mapped_method = 2; /* Vectorizable */
 #else
-    /* Use packing#3 from 28-Feb-2003 onwards on non-VPPs/vector machines. By SS. */
-    rc = pcma_3_driver(3, fp_out, cma, lencma, nmdi, rmdi, pbuf);
+    if (mapped_method == method) mapped_method = 3; /* Scalar */
 #endif
+
+    /* Allow only these 3 methods : 2, 3 or 4 (= future default ?) */
+    if (mapped_method == 4) { /* Packs often a mixture of integers & real numbers well ; New */
+      rc = pcma_4_driver(4, fp_out, cma, lencma, nmdi, rmdi, pbuf);
+    }
+    else if (mapped_method == 2) { /* The oldest packing method in ODB ? */
+      rc = pcma_2_driver(2, fp_out, cma, lencma, nmdi, rmdi, pbuf);
+    }
+    else { /* a Lemper-Ziv-Welch -variation */
+      rc = pcma_3_driver(3, fp_out, cma, lencma, nmdi, rmdi, pbuf);
+    }
     return rc;
   }
 
@@ -109,18 +221,32 @@ pcma_9_driver(int method, /* ignored */
 
 static int 
 upcma_9(double  cma[],     /* output :  double CMA[] */
-	   int  lencma,    /* length of the double CMA[] */
+	int     stacma,    /* starting address of CMA[] */
+	int     endcma,    /* ending address of CMA[] */
+	const int idx[],
+	int       idxlen,
 	double  refval
 	)
 {
   int rc = 0;
   int i;
 
-  for (i=0; i<lencma; i++) {
-    cma[i] = refval;
+  if (idx && idxlen > 0 && idxlen < endcma-stacma) {
+    int ii;
+    for (i=0; i<idxlen; i++) { /* ultra-fast :-) */
+      ii = idx[i];
+      if (ii >= stacma && ii < endcma) {
+	cma[ii] = refval;
+      }
+    }
+  }
+  else {
+    for (i=stacma; i<endcma; i++) {
+      cma[i] = refval;
+    }
   }
 
-  rc = lencma;
+  rc = endcma-stacma;
 
  finish:
 
@@ -139,6 +265,8 @@ upcma_9_driver(int method,
 	       double nmdi,
 	       double rmdi,
 	       FILE *fp_out, 
+	       const int idx[], int idxlen,
+	       int fill_zeroth_cma,
 	       double cma[], int lencma)
 {
   int rc = 0;
@@ -146,22 +274,37 @@ upcma_9_driver(int method,
   int replen;
 
   replen = lencma;
-  cma[0] = replen;
+  if (fp_out) { /* backward compatibility */
+    idxlen = 0;
+    fill_zeroth_cma = 1;
+  }
+  if (fill_zeroth_cma) {
+    cma[0] = replen;
+    fill_zeroth_cma = 1;
+  }
   rc = 1;
 
   if (replen > 1) {
     int chunk  = replen - 1;
+    int stacma = 0;
+    int endcma = chunk;
     int dbl_align = new_version ? 0 : 1;
     int lenactive = len_packed_data - dbl_align;
     const double *data = (const double *)&packed_data[dbl_align];
     double refval = *data;
     const int one = 1;
+    double *cma_addr = &cma[fill_zeroth_cma];
 
     if (swp && can_swp_data) swap8bytes_(&refval, &one);
+    
+    STAEND_FIX();
 
-    rc += upcma_9(&cma[1],
-		  chunk,
-		  refval);
+    rc = upcma_9(cma_addr,
+		 stacma, endcma,
+		 idx, idxlen,
+		 refval);
+
+    rc = (rc == endcma-stacma) ? replen : rc;
   }
 
   if (fp_out) nwrt = fwrite(cma, sizeof(double), lencma, fp_out);

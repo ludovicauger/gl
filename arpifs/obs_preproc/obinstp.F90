@@ -51,6 +51,7 @@ SUBROUTINE OBINSTP(PLAT   ,PLON   ,KSTID  ,&
 !     MODIFICATIONS
 !     -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        N.Bormann     23-Dec-2004 RARAD becomes LIMB
 
 !-----------------------------------------------------------------------
 
@@ -62,10 +63,11 @@ USE YOMINSTP , ONLY : NSYNINTP ,NSHPINTP ,NACFINTP ,NSTBITGO ,&
  & NSTBITME ,NSTBITIN ,NSTBITJA  
 USE YOMLIM   , ONLY : NSTBSID1 ,NSTBSID2 ,NSTBSID3 ,NSTBSID4 ,NSTBSID5, &
  & NSTBSID_TERRA,NSTBSID_AQUA
-USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NAIREP   ,&
+USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NMETAR   ,NPGPS    ,&
+ & NAIREP   ,&
  & NSATOB   ,NDRIBU   ,NTEMP    ,NPILOT   ,NSATEM   ,&
  & NSTMCD   ,NSTOVS   ,NGTHRB   ,NGTHR1   ,&
- & NGTHR2   ,NPAOB    ,NSCATT   ,NRARAD  
+ & NGTHR2   ,NPAOB    ,NSCATT   ,NLIMB  
 USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
@@ -112,10 +114,15 @@ IF(KOBTYP == NSYNOP)          THEN
 
 !*          1.1.1       LAND STATIONS
 
-  IF(KCDTYP == NSRSCD.OR.KCDTYP == NATSCD    )      THEN
+  IF(KCDTYP == NSRSCD.OR.KCDTYP == NATSCD.OR.KCDTYP == NMETAR)      THEN
     KINSTP  = NSYNINTP
 
-!*          1.1.2       SEA STATIONS (SHIPS)
+!*          1.1.2       GROUND-BASED GPS
+
+  ELSEIF(KCDTYP == NPGPS) THEN
+    KINSTP  = NMDI
+
+!*          1.1.3       SEA STATIONS (SHIPS)
 
   ELSE
     KINSTP  = NSHPINTP
@@ -237,10 +244,10 @@ ELSEIF(KOBTYP == NSCATT)     THEN
 !*
 !-----------------------------------------------------------------------
 
-!        10.            RAW RADIANCES INSTRUMENT SPECIFICATIONS
-!                       ---------------------------------------
+!        10.            LIMB OBSERVATIONS INSTRUMENT SPECIFICATIONS
+!                       -------------------------------------------
 
-ELSEIF(KOBTYP == NRARAD)     THEN
+ELSEIF(KOBTYP == NLIMB)     THEN
 !*
 !-----------------------------------------------------------------------
 

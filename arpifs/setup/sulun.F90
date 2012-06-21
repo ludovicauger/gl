@@ -12,12 +12,12 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NCMAFL   ,NPOSSH   ,&
  & NULASE   ,NULASS   ,NULDILA  ,NULCONT  ,&
  & NULROTC  ,NULRCF   ,NULHWF   ,NULUSR1  ,NULUSR2  ,&
  & NULUSR3  ,NULUSR4  ,NULUSR5  ,NULCO    ,NEFLS    ,&
- & NEFLSS   ,NBIAS    ,NPDIRL   ,NULDISP  ,NULSTAT  ,&
+ & NEFLSS   ,NBIAS    ,NPDIRL   ,NULSTAT  ,&
  & NULFP01  ,NULFP02  ,NULFP03  ,NULFP04  ,NULFP05  ,&
  & NULFP06  ,NULFP07  ,NULFP08  ,NULFP09  ,NULFP10  ,&
  & NULFP11  ,NULFP12  ,NULFP13  ,NULFP14  ,NULFP15  ,&
  & NULFPOS  ,NSCRTCH  ,NULERR   ,NULREF   ,&
- & NULRAD   ,NUO3CH1  ,NUO3CH2  ,NTCSR    ,&
+ & NULRAD   ,NUO3CH1  ,NUO3CH2  ,NTCSR    ,NULRTL   ,&
  & NSCASPE  ,NSCASIG  ,NSCATAB  ,NEGASH
 
 #ifdef DOC
@@ -92,6 +92,7 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NCMAFL   ,NPOSSH   ,&
 !                   M. Janiskova    : 96-11-13 unit number for transmiss.
 !                                              coef. for simpl.rad.scheme
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!                   N. Bormann      : 04-12-23 Unit number for RTLIMB coeffs.
 !                   V. Guidard    01-Apr-2004 unit number for Jk input
 !     ------------------------------------------------------------------
 #endif
@@ -109,7 +110,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SULUN',0,ZHOOK_HANDLE)
 NULERR     =  0
 NULSTAT    =  1
-NULDISP    =  2
 
 !     If DM version diagnostic output optionally only on subset of PEs
 !     NULNAM is set in sumpini.F to JPNULNAM defined in pardim.h  
@@ -130,6 +130,7 @@ NULFP06    = 18
 NULFP05    = 19
 NULREF     = 23
 NULRAD     = 25
+NULRTL     = 26
 NCMAFL( 1) = 20
 NCMAFL( 2) = 21
 NCMAFL( 3) = 22
@@ -229,8 +230,8 @@ WRITE(UNIT=KULOUT,FMT='(&
  & NULFP07, NULFP08, NULFP09, NULFP10, NULFPOS, NSCRTCH  
 WRITE(UNIT=KULOUT,FMT='(&
  & '' NULERR = '',I3,'' NULREF = '',I3,&
- & '' NULRAD = '',I3)')&
- & NULERR, NULREF, NULRAD  
+ & '' NULRAD = '',I3,'' NULRTL = '',I3,)')&
+ & NULERR, NULREF, NULRAD, NULRTL  
 WRITE(UNIT=KULOUT,FMT='(&
  & '' NULFP11 = '',I3,'' NULFP12 = '',I3,'' NULFP13 = '',I3,&
  & '' NULFP14 = '',I3,'' NULFP15 = '',I3)')&

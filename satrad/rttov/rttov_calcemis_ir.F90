@@ -1,5 +1,5 @@
 !
-Subroutine rttov_calcemiss_ir( &
+Subroutine rttov_calcemis_ir( &
      & profiles,      &! in
      & geometry,      &! in
      & coef,          &! in
@@ -7,7 +7,7 @@ Subroutine rttov_calcemiss_ir( &
      & nprofiles,     &! in
      & channels,      &! in
      & lprofiles,     &! in
-     & calcemiss,     &! in
+     & calcemis,     &! in
      & emissivity    ) ! inout 
   ! Description:
   ! To compute IR surface emissivities for all channels and all
@@ -67,7 +67,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   Integer(Kind=jpim),             Intent(in)    :: nchannels
   Integer(Kind=jpim),             Intent(in)    :: channels(nchannels)
   Integer(Kind=jpim),             Intent(in)    :: lprofiles(nchannels)
-  Logical,             Intent(in)    :: calcemiss(nchannels)
+  Logical,             Intent(in)    :: calcemis(nchannels)
   Real(Kind=jprb),                Intent(inout) :: emissivity(nchannels)
 
 
@@ -81,9 +81,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
   !-------------------------------------------------------------------------------
 
   ! Loop on all channels
-IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMISS_IR',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_IR',0,ZHOOK_HANDLE)
   Do j = 1, nchannels
-     If ( .Not. calcemiss(j) ) Cycle
+     If ( .Not. calcemis(j) ) Cycle
 
      chan = channels(j)
 
@@ -113,8 +113,8 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMISS_IR',0,ZHOOK_HANDLE)
 
      End If
   End Do
-IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMISS_IR',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_IR',1,ZHOOK_HANDLE)
 
 
 
-End Subroutine rttov_calcemiss_ir
+End Subroutine rttov_calcemis_ir

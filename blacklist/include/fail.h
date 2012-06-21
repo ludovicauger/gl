@@ -31,6 +31,18 @@ void BL_reset_fail()
 #define BL_VAR_ARGS
 #endif
 
+#define BL_feedback_func_MACRO() \
+{ \
+  int j; \
+  for (j=0; j<VARIDX_LEN; j++) { /* Vectorizable */ \
+    int i = VARIDX[j]; /* "i" guaranteed to be in a valid range by the bl95.x-compiler */ \
+    if (NAME_INDEX[i] >= 0 && \
+	NAME_INDEX[i] < KFEEDBACK_SIZE) { /* Avoid the array bound overflow */ \
+      KFEEDBACK[NAME_INDEX[i]] = 1; \
+    } \
+  } \
+}
+
 extern void numarg_error(int numargs, int low, int high, char *function_name);
 
 
@@ -38,7 +50,9 @@ PRIVATE int fail(int reason, double seriousness
 #ifdef DONT_NEED_DEFS_H
 		 , int lineno,
 		 int *last_reason, double *last_seriousness, int *last_lineno,
-		 char *fdb_vars, char BL_feedback_vars[]
+		 const int VARIDX[], int VARIDX_LEN,
+		 const int NAME_INDEX[], int NAME_INDEX_LEN,
+		 int KFEEDBACK[], int KFEEDBACK_SIZE, int ENABLE_fill_fbv
 #endif
 )
 {
@@ -63,8 +77,8 @@ PRIVATE int fail(int reason, double seriousness
 #ifndef DONT_NEED_DEFS_H
 	BL_output_if_flagged_variables();
 #else
-	strcpy(BL_feedback_vars,fdb_vars);
 	*last_lineno = lineno;
+	if (ENABLE_fill_fbv) BL_feedback_func_MACRO();
 #endif
 	BL_last_reason      = reason;
 	BL_last_seriousness = seriousness;
@@ -75,8 +89,8 @@ PRIVATE int fail(int reason, double seriousness
 #ifndef DONT_NEED_DEFS_H
       BL_output_if_flagged_variables();
 #else
-      strcpy(BL_feedback_vars,fdb_vars);
       *last_lineno = lineno;
+      if (ENABLE_fill_fbv) BL_feedback_func_MACRO();
 #endif
 
       BL_last_reason = reason;
@@ -126,12 +140,18 @@ double BL_fail(int numargs, const double *arg BL_VAR_ARGS)
   return retval;
 }
 #else
-int C_fail(int reason, double seriousness, char *fdb_vars, int lineno,
-	   int *last_reason, double *last_seriousness,
-	   char BL_feedback_vars[], int *last_lineno)
+int C_fail(int reason, double seriousness, 
+	   int lineno, const char *fdb_vars, 
+	   int *last_reason, double *last_seriousness, int *last_lineno,
+	   const int VARIDX[], int VARIDX_LEN,
+	   const int NAME_INDEX[], int NAME_INDEX_LEN,
+	   int KFEEDBACK[], int KFEEDBACK_SIZE, int ENABLE_fill_fbv)
 {
-  return fail(reason, seriousness, lineno, 
+  return fail(reason, seriousness, 
+	      lineno, 
 	      last_reason, last_seriousness, last_lineno, 
-	      fdb_vars, BL_feedback_vars);
+	      VARIDX, VARIDX_LEN,
+	      NAME_INDEX, NAME_INDEX_LEN,
+	      KFEEDBACK, KFEEDBACK_SIZE, ENABLE_fill_fbv);
 }
 #endif

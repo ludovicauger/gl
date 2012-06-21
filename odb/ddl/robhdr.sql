@@ -15,7 +15,6 @@ CREATE VIEW robhdr AS
          sensor,                       // r/o
          body.len,                     // r/o
 	     obstype,                      // r/o
-//       obschar,                      // r/o
          codetype,                    // r/o
          insttype,              // r/o
          retrtype,               // r/o
@@ -23,10 +22,13 @@ CREATE VIEW robhdr AS
 	     date, time,                   // r/o
          instspec,                     // r/o
          stalt  UPDATED,               // possibly updated (in ECMA)
+         statid,                       // r/o
          anemoht,                      // r/o
          modoro,                       // r/o
 //       baroht,                       // not yet used (r/o)
          lat, lon,                     // r/o
+	 radcurv,                      // r/o
+	 limb_azimuth,                 // r/o
   FROM   timeslot_index, index, hdr
   WHERE	 (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
     AND  kset = $kset

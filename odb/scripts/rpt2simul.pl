@@ -8,9 +8,10 @@ my $curfile = "";
 my $dbname = $ENV{'ODB_DBNAME'};
 $dbname = "MYTMPDB" if ($dbname eq "");
 my $table = "none";
-
-print STDERR "Opening '$dbname.ddl' ...\n";
-open(DB,"> $dbname.ddl") || die "Unable to create temporary data layout '$dbname.ddl'";
+my @ddl = ();
+my $typecheck_done = 0;
+my @coltype = ();
+my @bitfield = ();
 
 for (<>) {
   next if ($hdrdone && m/^:/);
@@ -46,27 +47,86 @@ for (<>) {
 
   s/^\s+//;
   s/\s+$//;
-  my(@row) = split(/\s+/);
-  for (@row) {
-    s/\./_DOT_/g if ($hdrdone);
-    print DATA " $_";
-  }
-  print DATA "\n";
 
-  if ($hdrdone && !$do_layout) {
-    print DB "CREATE TABLE $table (\n";
+  if (!$hdrdone) {
+    s/'/"/g;
+    s/"\s*(.*?)\s*"/"$1"/g;
+  }
+
+  my(@row) = split(/\s+/);
+
+  if ($hdrdone) {
     for (@row) {
-      print DB "  $_ pk9real,\n";
+      s/\./_DOT_/g;
+      print DATA " $_";
     }
-    print DB ");\n"; 
-    close(DB);
+    print DATA "\n";
+  }
+
+  if (!$hdrdone && !$typecheck_done) {
+    my $cnt = 0;
+    for (@row) {
+      $bitfield[$cnt] = 0;
+      if (m/\"/) { # the column has character string values
+	$coltype[$cnt] = "string";
+      }
+      elsif (m/\b[0-1]{32,32}\b/) { # the columns has Bitfield values
+	$coltype[$cnt] = "pk1int";
+	$bitfield[$cnt] = 1;
+      }
+      else {
+	$coltype[$cnt] = "pk9real";
+      }
+      $cnt++;
+    }
+    $typecheck_done = 1;
+  }
+
+  if (!$hdrdone) { # data rows
+    my $cnt = 0;
+    for (@row) {
+      if ($bitfield[$cnt]) {
+	$_ = &bit2number($_);
+      }
+      print DATA " $_";
+      $cnt++;
+    }
+    print DATA "\n";
+  }
+
+  if (!$do_layout && $hdrdone) {
+    push(@ddl,"RESET ALIGN;");
+    push(@ddl,"RESET ONELOOPER;");
+    push(@ddl,"CREATE TABLE $table (");
+    my $cnt = 0;
+    for (@row) {
+      push(@ddl,"#type:$_:$cnt");
+      $cnt++;
+    }
+    push(@ddl,");"); 
     $do_layout++;
   }
-
+  
   $hdrdone = 0;
 }
 
 &close_file();
+
+if ($do_layout) {
+  print STDERR "Opening '$dbname.ddl' ...\n";
+  open(DB,"> $dbname.ddl") || die "Unable to create temporary data layout '$dbname.ddl'";
+  for (@ddl) {
+    if (m/^#type:(\S+):(\d+)/) {
+      my $name = $1;
+      my $cnt  = $2;
+      print DB "  $name $coltype[$cnt],\n";
+    }
+    else {
+      print DB "$_\n";
+    }
+  }
+  close(DB);
+}
 
 #--- subroutines ---
 
@@ -77,4 +137,20 @@ sub close_file {
     $is_open = 0;
     $curfile = "";
   }
+}
+
+sub bit2number {
+  my ($n) = @_;
+  $n =~ s/^[0]+//;
+  my $len = length($n);
+  my $number = 0;
+  my $j;
+#  print STDERR "bit2number: n=$n, len=$len";
+  for ($j=$len-1; $j>=0; $j--) {
+    $n =~ s/(\d{1,1})//;
+#    print STDERR "($1)";
+    $number += 2**$j if ($1 == 1);
+  }
+#  print STDERR " ==> number=$number\n";
+  return $number;
 }

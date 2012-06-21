@@ -42,6 +42,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !     Modifications.
 !     --------------
 
+!  Matt Szyndel 20050323 Added MTSAT and FY-2, removed MSG (to bufr2odb_msg)
+
 !          NONE.
 !---------------------------------------------------------------------------
 
@@ -593,12 +595,15 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   if(ibst >= 250 .and. ibst <260) then
     hdr(iobs,i_sensor)=22
     hdr(iobs,i_satinst)=615            ! IMAGER of NOAA 
-  elseif(ibst >= 50 .and. ibst <60) then
+  elseif((ibst >= 50 .and. ibst <55) .or. ibst==59) then
     hdr(iobs,i_sensor)=20
     hdr(iobs,i_satinst)=205            ! MVIRI Eumetsat
-  elseif(ibst >= 71 .and. ibst <73) then
-    hdr(iobs,i_sensor)=21
-    hdr(iobs,i_satinst)=207            ! SEVIRI Eumetsat
+  elseif(ibst == 171) then
+    hdr(iobs,i_sensor)=24
+    hdr(iobs,i_satinst)=294            ! MTSAT-1R Imager (Japanese)
+  elseif(ibst == 510) then
+    print*,'BUFR Values not yet known for FY-2! ',ibst
+    call bexit(2)
   else
     print*,'Not known satellite ',ibst
     call bexit(2)

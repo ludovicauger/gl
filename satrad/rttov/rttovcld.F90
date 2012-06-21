@@ -2,21 +2,21 @@
 !  Cloud package
 !
 SUBROUTINE RTTOVCLD &
-     & (knch,knpf, klenpf, klevm,     &
-      & ppres, pangl, pangs, ksurf, ksat, knchpf,&
-      & kchan, kprof, pav, psav, pssv, pcvm, pap, paph,   &
-      & pemis, ifail, prad, ptb, pradcld, ptbcld, tau, tausfc,  &
-      & pradovm, pcldemis, pait, pais, &
-      & nfrequencies, nchannels, nbtout) 
+      & (knch,knpf, klenpf, klevm,     &
+       & ppres, pangl, pangs, ksurf, ksat, knchpf,&
+       & kchan, kprof, pav, psav, pssv, pcvm, pap, paph,   &
+       & pemis, ifail, prad, ptb, pradcld, ptbcld, tau, tausfc,  &
+       & pradovm, pcldemis, pait, pais, &
+       & nfrequencies, nchannels, nbtout) 
 !
-!    This software was developed within the context of 
-!    the EUMETSAT Satellite Application Facility on 
-!    Numerical Weather Prediction (NWP SAF), under the 
-!    Cooperation Agreement dated 25 November 1998, between 
-!    EUMETSAT and the Met Office, UK, by one or more partners 
-!    within the NWP SAF. The partners in the NWP SAF are 
+!    This software was developed within the context of
+!    the EUMETSAT Satellite Application Facility on
+!    Numerical Weather Prediction (NWP SAF), under the
+!    Cooperation Agreement dated 25 November 1998, between
+!    EUMETSAT and the Met Office, UK, by one or more partners
+!    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
-! 
+!
 !    Copyright 2002, EUMETSAT, All Rights Reserved.
 !
 ! Description:
@@ -47,63 +47,63 @@ SUBROUTINE RTTOVCLD &
 ! Declarations:
 ! Modules used:
 !
- Use rttov_const, only :   &
-     nplatforms          ,&
-     ninst               ,&
-     pi                  ,&
-     errorstatus_fatal   ,&
-     errorstatus_warning ,&
-     errorstatus_success ,&
-     platform_name       ,&
-     sensor_id_mw        ,&
-     inst_name,           &
-     npolar_return,   &
-     npolar_compute
+  Use rttov_const, only :   &
+     & nplatforms          ,&
+     & ninst               ,&
+     & pi                  ,&
+     & errorstatus_fatal   ,&
+     & errorstatus_warning ,&
+     & errorstatus_success ,&
+     & platform_name       ,&
+     & sensor_id_mw        ,&
+     & inst_name,           &
+     & npolar_return,   &
+     & npolar_compute 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 
-  USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
   Use rttov_types, only : &
-    & rttov_coef           ,&
-    & geometry_Type        ,&
-    & profile_type         ,&
-    & profile_cloud_type   ,&
-    & radiance_cloud_type 
+     & rttov_coef           ,&
+     & geometry_Type        ,&
+     & profile_type         ,&
+     & profile_cloud_type   ,&
+     & radiance_cloud_type 
 
   USE MOD_CPARAM, ONLY : &
   ! Imported Scalar Variables with intent (in):
-  & njpnsat  ,   &! Total max sats to be used
-  & njplev   ,   &! No. of pressure levels
-  & njpnav   ,   &! No. of profile variables
-  & njpnsav  ,   &! No. of surface air variables
-  & njpnssv  ,   &! No. of skin variables
-  & njpncv   ,   &! No. of cloud variables
-  & q_mixratio_to_ppmv  ,&
-  & o3_mixratio_to_ppmv , &
-  & coef 
+   & njpnsat  ,   &! Total max sats to be used
+   & njplev   ,   &! No. of pressure levels
+   & njpnav   ,   &! No. of profile variables
+   & njpnsav  ,   &! No. of surface air variables
+   & njpnssv  ,   &! No. of skin variables
+   & njpncv   ,   &! No. of cloud variables
+   & q_mixratio_to_ppmv  ,&
+   & o3_mixratio_to_ppmv , &
+   & coef 
 
   Use parkind1, Only : jpim     ,jprb
   IMPLICIT NONE
 #include "rttov_cld.h"
-#include "rttov_direct.h"
-#include "rttov_errorhandling.h"
-
+#include "rttov_errorreport.h"
+#include "rttov_setupindex.h"
+!#include "rttov_setupchan.h"
 
   ! Subroutine arguments
   ! Scalar arguments with intent(in):
-  Integer(Kind=jpim) , INTENT(in) :: knch(knpf)     ! Number of channels
   Integer(Kind=jpim) , INTENT(in) :: knpf           ! Number of profiles
-  Integer(Kind=jpim) , INTENT(in) :: klenpf         ! Length of input  profile vectors 
+  Integer(Kind=jpim) , INTENT(in) :: knch(knpf)     ! Number of channels
+  Integer(Kind=jpim) , INTENT(in) :: klenpf         ! Length of input  profile vectors
   Integer(Kind=jpim) , INTENT(in) :: ksat           ! Satellite index (see rttvi)
   Integer(Kind=jpim) , INTENT(in) :: knchpf         ! Number of output radiances
-                                         !    (= channels used * profiles) 
+                                         !    (= channels used * profiles)
   Integer(Kind=jpim) , INTENT(in) :: klevm          ! Number of model(native) levels
 
   ! Array  arguments with intent(in):
   Integer(Kind=jpim) , INTENT(in) :: kchan(knchpf)  ! Channel indices
   Integer(Kind=jpim) , INTENT(in) :: kprof(knchpf)  ! Profiles indices
   Integer(Kind=jpim) , INTENT(in) :: ksurf(knpf)    ! Surface type index
-  Real(Kind=jprb) , INTENT(in)    :: ppres(njplev)  ! Pressure levels (hpa) of 
+  Real(Kind=jprb) , INTENT(in)    :: ppres(njplev)  ! Pressure levels (hpa) of
                                          !   atmospheric profile vectors
 
 
@@ -112,9 +112,9 @@ SUBROUTINE RTTOVCLD &
   Real(Kind=jprb) , INTENT(in)    :: pav(njplev,njpnav,knpf)! Atmosp. profile variables
   Real(Kind=jprb) , INTENT(in)    :: psav(njpnsav,knpf)    ! Surface air variables
   Real(Kind=jprb) , INTENT(in)    :: pssv(njpnssv,knpf)    ! Surface skin variables
-  Real(Kind=jprb) , INTENT(in)    :: pap(knpf,klevm)       ! Full-level model pressures (hPa) of 
+  Real(Kind=jprb) , INTENT(in)    :: pap(knpf,klevm)       ! Full-level model pressures (hPa) of
                                                 !   atmospheric profile vectors
-  Real(Kind=jprb) , INTENT(in)    :: paph(knpf,klevm+1)    ! Half-level model pressures (hPa) of 
+  Real(Kind=jprb) , INTENT(in)    :: paph(knpf,klevm+1)    ! Half-level model pressures (hPa) of
                                                 !   atmospheric profile vectors
   Real(Kind=jprb) , INTENT(in)    :: pcvm(knpf,klevm,4)    ! Temperature and
                                                 ! cloud variables on klevm layers
@@ -129,7 +129,7 @@ SUBROUTINE RTTOVCLD &
   ! Scalar arguments with intent(out):
 
   ! Array  arguments with intent(out):
-  Integer(Kind=jpim) , INTENT(out) :: ifail(knpf,njpnsat)  !  return flag 
+  Integer(Kind=jpim) , INTENT(out) :: ifail(knpf,njpnsat)  !  return flag
               !     0 = input profile OK
               ! 11-19 = outside profile limits
               !    11 =  temp profile
@@ -137,25 +137,25 @@ SUBROUTINE RTTOVCLD &
               !    13 =  ozone profile
               !    14 =  surface temp profile
               !    15 =  surface specific humidity profile
-              !    16 =  surface wind 
-              ! 20-29 = unphysical profile 
+              !    16 =  surface wind
+              ! 20-29 = unphysical profile
               !    20 =  input pressure levels wrong
               !    21 =  temp profile
               !    22 =  specific humidity profile
               !    23 =  ozone profile
               !    24 =  surface temp profile
               !    25 =  surface specific humidity profile
-              !    26 =  surface wind 
+              !    26 =  surface wind
               !    27 =  surface pressure
 
   Real(Kind=jprb) , INTENT(out) :: prad(knchpf)         ! clear-sky radiances (mw/cm-1/ster/sq.m)
   Real(Kind=jprb) , INTENT(out) :: ptb(knchpf)          ! clear-sky brightness temperatures (K)
   Real(Kind=jprb) , INTENT(out) :: pradcld(knchpf)      ! cloud-affected radiance
   Real(Kind=jprb) , INTENT(out) :: ptbcld(knchpf)       ! cloud-affected brightness temperature
-  Real(Kind=jprb) , INTENT(out) :: tau(knchpf,njplev)  ! clear-sky transmittance from each 
+  Real(Kind=jprb) , INTENT(out) :: tau(knchpf,njplev)  ! clear-sky transmittance from each
                                                 !   standard pressure level
   Real(Kind=jprb) , INTENT(out) :: tausfc(knchpf)      ! clear-sky transmittance from surface
-  Real(Kind=jprb) , INTENT(out) :: pradovm(knchpf,2*klevm+2)   
+  Real(Kind=jprb) , INTENT(out) :: pradovm(knchpf,2*klevm+2)
               ! RT quantities for cloud computation (see def. of radov in rttov.f90)
               ! on native levels
   Real(Kind=jprb) , INTENT(out) :: pcldemis(knchpf,klevm) ! cloud emissivity
@@ -178,10 +178,10 @@ SUBROUTINE RTTOVCLD &
 ! Local arrays
 !
 
-  Type( rttov_coef ), pointer :: coef_pointer         ! coefficients 
+  Type( rttov_coef ), pointer :: coef_pointer         ! coefficients
   Type(profile_type),allocatable          :: profiles(:)
   Type(profile_cloud_type),allocatable    :: cld_profiles(:)
-  Type(radiance_cloud_type)               :: cld_radiance    
+  Type(radiance_cloud_type)               :: cld_radiance
 
   Integer(Kind=jpim)              :: i,ich2 ,ibtout,jch,nch,j,jpol,ilev
   integer(Kind=jpim)              :: nbtout
@@ -199,13 +199,14 @@ SUBROUTINE RTTOVCLD &
   Real(Kind=jprb),    Allocatable :: input_emissivity (:)
 
 
-  Logical, Allocatable :: calcemiss  (:)
+  Logical, Allocatable :: calcemis  (:)
 
   Real(Kind=jprb), target :: p__p   (coef(ksat)%nlevels,knpf)
   Real(Kind=jprb), target :: p__t   (coef(ksat)%nlevels,knpf)
   Real(Kind=jprb), target :: p__q   (coef(ksat)%nlevels,knpf)
   Real(Kind=jprb), target :: p__o3  (coef(ksat)%nlevels,knpf)
   Real(Kind=jprb), target :: p__clw (coef(ksat)%nlevels,knpf)
+  Real(Kind=jprb), target :: p__co2 (coef(ksat)%nlevels,knpf)
 
   Real(Kind=jprb), target :: cp__p   (klevm,knpf)
   Real(Kind=jprb), target :: cp__ph   (klevm+1,knpf)
@@ -213,8 +214,8 @@ SUBROUTINE RTTOVCLD &
   Real(Kind=jprb), target :: cp__cc  (klevm,knpf)
   Real(Kind=jprb), target :: cp__clw (klevm,knpf)
   Real(Kind=jprb), target :: cp__ciw (klevm,knpf)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
   !- End of header ------------------------------------------------------
 
@@ -223,8 +224,8 @@ SUBROUTINE RTTOVCLD &
   !*         0.   Initialisation
   !               --------------
 
-  IF (LHOOK) CALL DR_HOOK('RTTOVCLD',0,ZHOOK_HANDLE)
-  errorstatus     = 0
+IF (LHOOK) CALL DR_HOOK('RTTOVCLD',0,ZHOOK_HANDLE)
+  errorstatus(:)  = 0
   alloc_status(:) = 0
 
   coef_pointer => coef(ksat)
@@ -245,12 +246,13 @@ SUBROUTINE RTTOVCLD &
   allocate( emissivity(nchannels),stat= alloc_status(7))
   allocate( profiles(knpf)      ,stat= alloc_status(2))
   allocate( cld_profiles(knpf)      ,stat= alloc_status(2))
-  
+
   If( any(alloc_status /= 0) ) then
      ifail(:,:) = 20
      Write( errMessage, '( "mem allocation error")' )
-     Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-     IF (LHOOK) CALL DR_HOOK('RTTOVCLD',1,ZHOOK_HANDLE)
+     errorstatus(1) = errorstatus_fatal
+     Call Rttov_ErrorReport (errorstatus(1), errMessage, NameOfRoutine)
+IF (LHOOK) CALL DR_HOOK('RTTOVCLD',1,ZHOOK_HANDLE)
      Return
   End If
 
@@ -264,6 +266,9 @@ SUBROUTINE RTTOVCLD &
      profiles(j) % q   => p__q  (:,j)
      profiles(j) % o3  => p__o3 (:,j)
      profiles(j) % clw => p__clw(:,j)
+     if(coef(ksat) % nco2 > 0) then
+       profiles(j) % co2 => p__co2(:,j)
+     endif
 
      cld_profiles(j) % p   => cp__p    (:,j)
      cld_profiles(j) % ph  => cp__ph   (:,j)
@@ -275,15 +280,26 @@ SUBROUTINE RTTOVCLD &
 
   Do j = 1, knpf
 
-     profiles(j) % nlevels =  coef(ksat) % nlevels 
+     profiles(j) % nlevels =  coef(ksat) % nlevels
      profiles(j) % p    (:) = ppres(:)
      profiles(j) % t    (:) = pav(:,1,j)
      profiles(j) % q    (:) = pav(:,2,j) * q_mixratio_to_ppmv
      profiles(j) % o3   (:) = pav(:,3,j) * o3_mixratio_to_ppmv
      profiles(j) % clw  (:) = pav(:,4,j)
+     if(coef(ksat) % nco2 > 0) then
+       if(njpnav < 5) then
+         profiles(j) % co2  (:) = 377.0_JPRB
+       else
+         profiles(j) % co2  (:) = pav(:,5,j)
+       endif
+     endif
      profiles(j) % ozone_data = .true.
-     profiles(j) % co2_data   = .false.
      profiles(j) % clw_data   = .false.  ! No cloud calc inside opdep
+     if(coef(ksat) % nco2 > 0) then
+       profiles(j) % co2_data   = .true.
+     else
+       profiles(j) % co2_data   = .false.
+     endif
      profiles(j) % s2m % t = psav(1,j)
      profiles(j) % s2m % q = psav(2,j) * q_mixratio_to_ppmv
      profiles(j) % s2m % p = psav(3,j)
@@ -298,7 +314,7 @@ SUBROUTINE RTTOVCLD &
      profiles(j) % azangle        = 0._JPRB
 
 
-     cld_profiles(j) % nlevels =  klevm 
+     cld_profiles(j) % nlevels =  klevm
      cld_profiles(j) % p    (:) = pap (j,:)
      cld_profiles(j) % ph   (:) = paph(j,:)
      cld_profiles(j) % t    (:) = pcvm(j,:,1)
@@ -307,10 +323,10 @@ SUBROUTINE RTTOVCLD &
      cld_profiles(j) % ciw  (:) = pcvm(j,:,4)
      cld_profiles(j) % kice   = 1   ! choose ice cristals = aggregates
      cld_profiles(j) % kradip = 3   ! choose McFarquhar et al. for ice particle radius
-     
+
   End Do
 
-  allocate( calcemiss  ( nchannels ) ,stat= alloc_status(1))
+  allocate( calcemis  ( nchannels ) ,stat= alloc_status(1))
 
     ! allocate radiance results arrays with number of channels
   allocate( cld_radiance % clear    ( nchannels ) ,stat= alloc_status(3))
@@ -335,50 +351,51 @@ SUBROUTINE RTTOVCLD &
   If( any(alloc_status /= 0) ) then
      ifail(:,:) = 20
      Write( errMessage, '( "mem allocation error")' )
-     Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-     IF (LHOOK) CALL DR_HOOK('RTTOVCLD',1,ZHOOK_HANDLE)
+     errorstatus(1) = errorstatus_fatal
+     Call Rttov_ErrorReport (errorstatus(1), errMessage, NameOfRoutine)
+IF (LHOOK) CALL DR_HOOK('RTTOVCLD',1,ZHOOK_HANDLE)
      Return
   End If
   ! Build the list of channels/profiles indices
   input_emissivity(:) = pemis(:)
   Call rttov_setupindex (knch      ,knpf ,nfrequencies,nchannels,nbtout,coef(ksat ),&
-   & input_emissivity,lprofiles,channels,polarisations,emissivity)
+    & input_emissivity,lprofiles,channels,polarisations,emissivity) 
   !
   !save input values of emissivities for all calculations
   ! calculate emissivity where the input emissivity value is less than 0.01
-  !  calcemiss(:) = emissivity(:) < 0.01_JPRB
+  !  calcemis(:) = emissivity(:) < 0.01_JPRB
 
   Do j = 1,nchannels
-     calcemiss(j)=.false.
-     if( emissivity(j)  > 1.5_JPRB )calcemiss(j)=.true.
-     if( emissivity(j)  < .01_JPRB )calcemiss(j)=.true.
+     calcemis(j)=.false.
+     if( emissivity(j)  > 1.5_JPRB )calcemis(j)=.true.
+     if( emissivity(j)  < .01_JPRB )calcemis(j)=.true.
   End Do
 
      !
   Call rttov_cld( &
-   & errorstatus,  &! out
-   & nfrequencies,    &! in
-   & nchannels,    &! in
-   & nbtout,     &! in
-   & knpf,      &! in
-   & kchan,     &! in
-   & polarisations,         &! in
-   & kprof,        &! in
-   & profiles,     &! inout  (to invalid clw absorption)
-   & cld_profiles, &! in
-   & coef_pointer, &! in
-   & calcemiss,    &! in
-   & emissivity,        &! inout
-   & cld_radiance ) ! inout 
+    & errorstatus,    &! out
+    & nfrequencies,   &! in
+    & nchannels,      &! in
+    & nbtout,         &! in
+    & knpf,           &! in
+    & kchan,          &! in
+    & polarisations,  &! in
+    & kprof,          &! in
+    & profiles,       &! inout  (to invalid clw absorption)
+    & cld_profiles,   &! in
+    & coef_pointer,   &! in
+    & calcemis,       &! in
+    & emissivity,     &! inout
+    & cld_radiance )   ! inout 
 
   tausfc(:) = -999._JPRB   ! output not available anymore
   tau(:,:)  = -999._JPRB   ! output not available anymore
 
   Do j = 1, knpf
      If( errorstatus(j) == errorstatus_fatal ) then
-        ifail(j,:) = 20 ! unphysical profile 
+        ifail(j,:) = 20 ! unphysical profile
      Else If( errorstatus(j) == errorstatus_warning ) then
-        ifail(j,:) = 11 ! outside profile limits 
+        ifail(j,:) = 11 ! outside profile limits
      Else
         ifail(j,:) = 0
      End If
@@ -390,7 +407,7 @@ SUBROUTINE RTTOVCLD &
   If( coef(ksat) % id_sensor == sensor_id_mw) then
      Do j=1,nchannels
         jpol = polarisations(j,2)
-        
+
         prad(jpol)    = cld_radiance % clear(j)
         pradcld(jpol) = cld_radiance % total(j)
 
@@ -398,7 +415,7 @@ SUBROUTINE RTTOVCLD &
         pradovm(jpol,2*klevm+2)        = cld_radiance % reflclear(j)
         pais(jpol,klevm+1)    = cld_radiance % cs_wsurf(j)
         pait(jpol,klevm+1)    = cld_radiance % cs_wtoa (j)
-        
+
         Do ilev = 1 , klevm
            pradovm(jpol,ilev   )          = cld_radiance % overcast (ilev,j)
            pradovm(jpol,ilev +klevm)  = cld_radiance % downcld  (ilev,j)
@@ -411,7 +428,7 @@ SUBROUTINE RTTOVCLD &
      Do j = 1, nfrequencies
         prad(j)    = cld_radiance % clear(j)
         pradcld(j) = cld_radiance % total(j)
-        
+
         pradovm(j,2*klevm+1)        = cld_radiance % upclear  (j)
         pradovm(j,2*klevm+2)        = cld_radiance % reflclear(j)
         pais(j,klevm+1)    = cld_radiance % cs_wsurf(j)
@@ -427,9 +444,9 @@ SUBROUTINE RTTOVCLD &
      End Do
   Endif
 
-  ifail(:,:) = 0
+! ifail(:,:) = 0
 
-  deallocate( calcemiss ,stat= alloc_status(1))
+  deallocate( calcemis ,stat= alloc_status(1))
   deallocate( cld_radiance % clear     ,stat= alloc_status(3))
   deallocate( cld_radiance % cloudy    ,stat= alloc_status(4))
   deallocate( cld_radiance % total     ,stat= alloc_status(5))
@@ -449,22 +466,23 @@ SUBROUTINE RTTOVCLD &
   deallocate( cld_radiance % wsurf     ,stat= alloc_status(14))
   deallocate( cld_radiance % cs_wtoa  ,stat= alloc_status(15))
   deallocate( cld_radiance % cs_wsurf  ,stat= alloc_status(16))
-  deallocate(polarisations  ,stat= alloc_status(17)) 
-  deallocate(frequencies    ,stat= alloc_status(18)) 
-  deallocate(channels       ,stat= alloc_status(19)) 
-  deallocate(lprofiles      ,stat= alloc_status(20)) 
-  deallocate(indexout       ,stat= alloc_status(21)) 
-  deallocate(emissivity     ,stat= alloc_status(22)) 
-  deallocate(input_emissivity,stat= alloc_status(23)) 
-  deallocate(cld_profiles   ,stat= alloc_status(23)) 
+  deallocate(polarisations  ,stat= alloc_status(17))
+  deallocate(frequencies    ,stat= alloc_status(18))
+  deallocate(channels       ,stat= alloc_status(19))
+  deallocate(lprofiles      ,stat= alloc_status(20))
+  deallocate(indexout       ,stat= alloc_status(21))
+  deallocate(emissivity     ,stat= alloc_status(22))
+  deallocate(input_emissivity,stat= alloc_status(23))
+  deallocate(cld_profiles   ,stat= alloc_status(23))
   If( any(alloc_status /= 0) ) then
      ifail(:,:) = 20
      Write( errMessage, '( "mem allocation error")' )
-     Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-     IF (LHOOK) CALL DR_HOOK('RTTOVCLD',1,ZHOOK_HANDLE)
+     errorstatus(1) = errorstatus_fatal
+     Call Rttov_ErrorReport (errorstatus(1), errMessage, NameOfRoutine)
+IF (LHOOK) CALL DR_HOOK('RTTOVCLD',1,ZHOOK_HANDLE)
      Return
   End If
+IF (LHOOK) CALL DR_HOOK('RTTOVCLD',1,ZHOOK_HANDLE)
 
-  IF (LHOOK) CALL DR_HOOK('RTTOVCLD',1,ZHOOK_HANDLE)
 
 END SUBROUTINE RTTOVCLD

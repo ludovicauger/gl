@@ -41,6 +41,7 @@ SUBROUTINE INICOU(KASTP,KEXCH,KSTEP)
 !     T. Stockdale  11-10-95  Proper unit numbers for pipes
 !     T. Stockdale  16-04-96  Re-written for OASIS2, with C i/o
 !     T. Stockdale  24-07-98  Add SVIPC option  (needs ifsaux routines)
+!     T. Stockdale  07-02-05  Add initial sea-ice, change synchronization
 
 !     -----------------------------------------------------------
 
@@ -49,8 +50,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMSC   , ONLY : NINTLEN
 USE YOMCOU   , ONLY : NCULF    ,NPIAT    ,NCULMR   ,NCULMW
-USE YOMMCC   , ONLY : NOACOMM
-USE YOMLUN   , ONLY : NULOUT   ,NCMAFL
+USE YOMMCC   , ONLY : NOACOMM  ,LMCCICEIC
+USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : MYPROC
 
 IMPLICIT NONE
@@ -61,11 +62,10 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP
 LOGICAL :: LLFILE, LLDONE
 
 INTEGER(KIND=JPIM) :: IMESS(4)
-INTEGER(KIND=JPIM) :: ICSTEP
 !        SORRY DOCTOR, THE NEXT LINE IS A CRAY/FUJITSU FUNCTION
 INTEGER(KIND=JPIM) :: GETPID
 
-INTEGER(KIND=JPIM) :: IA, ICOUNT, IRET, IRET1, IRET2, ISST1, ISST2
+INTEGER(KIND=JPIM) :: IA, ICOUNT, IRET, IRET1, IRET2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -84,10 +84,10 @@ IF(MYPROC == 1) THEN
   IF(NOACOMM == 1) THEN
 
 !  Use unit numbers reserved for atmosphere DA, for full Fortran 90 
-!  compatibility.  Note that due to a FORTRAN i/o bug, this option
-!  does not work on Fujitsu machines (yet).
-    OPEN(UNIT=NCMAFL(1),FILE='Preadm01',ACTION='WRITE',FORM='FORMATTED')
-    OPEN(UNIT=NCMAFL(2),FILE='Pwritm01',ACTION='READ',FORM='FORMATTED')
+!  compatibility. Fortran pipes often not properly supported.
+      WRITE(NULOUT,*) 'FORTRAN pipes no longer supported by IFS'
+      WRITE(NULOUT,*) 'Please use C pipes (NOACOMM=2) or another method'
+      CALL ABOR1('ABORT in INICOU')
 
   ELSEIF((NOACOMM == 2).OR.(NOACOMM == 4)) THEN
 
@@ -136,10 +136,7 @@ IF(MYPROC == 1) THEN
   IMESS(3) = KSTEP
   IMESS(4) = NPIAT
 
-  IF(NOACOMM == 1) THEN
-    WRITE(NCMAFL(1),*) IMESS
-    CALL FLUSH(NCMAFL(1))
-  ELSEIF((NOACOMM == 2).OR.(NOACOMM == 4)) THEN
+  IF((NOACOMM == 2).OR.(NOACOMM == 4)) THEN
     CALL PBWRITE(NCULMR,IMESS,4*NINTLEN,IRET)
     CALL PBFLUSH(NCULMR)
   ELSEIF(NOACOMM == 3) THEN
@@ -153,9 +150,7 @@ IF(MYPROC == 1) THEN
 !*    3. Read timestep and pid info from coupler
 !        ---------------------------------------
 
-  IF(NOACOMM == 1) THEN
-    READ(NCMAFL(2),*) IMESS
-  ELSEIF(NOACOMM == 2) THEN
+  IF(NOACOMM == 2) THEN
     CALL PBREAD(NCULMW,IMESS,4*NINTLEN,IRET)
   ELSEIF(NOACOMM == 3) THEN
     CALL SVIPC_READ(NCULMW,IMESS,4*NINTLEN,IRET)
@@ -196,15 +191,10 @@ IF(MYPROC == 1) THEN
 !  important: it must match the order of the fields given in
 !  the OASIS namelist input.
 
-  IF(NOACOMM == 1) THEN
-    OPEN(UNIT=NCMAFL(3),FILE='SSTATMOS',FORM='FORMATTED')
-    OPEN(UNIT=NCMAFL(4),FILE='ICEATMOS',FORM='FORMATTED')
-    OPEN(UNIT=NCMAFL(5),FILE='QNET_ATM',FORM='FORMATTED')
-    OPEN(UNIT=NCMAFL(6),FILE='QSOL_ATM',FORM='FORMATTED')
-    OPEN(UNIT=NCMAFL(7),FILE='TAUX_ATM',FORM='FORMATTED')
-    OPEN(UNIT=NCMAFL(8),FILE='TAUY_ATM',FORM='FORMATTED')
-    OPEN(UNIT=NCMAFL(9),FILE='PMEV_ATM',FORM='FORMATTED')
-  ELSEIF((NOACOMM == 2).OR.(NOACOMM == 4)) THEN
+  IF((NOACOMM == 2).OR.(NOACOMM == 4)) THEN
+    IF(LMCCICEIC) THEN
+      CALL PBOPEN(NCULF(0),'IICEATMO','w',IRET)
+    ENDIF
     CALL PBOPEN(NCULF(1),'SSTATMOS','r',IRET)
     CALL PBOPEN(NCULF(2),'ICEATMOS','r',IRET)
     CALL PBOPEN(NCULF(3),'QNET_ATM','w',IRET)
@@ -213,6 +203,9 @@ IF(MYPROC == 1) THEN
     CALL PBOPEN(NCULF(6),'TAUY_ATM','w',IRET)
     CALL PBOPEN(NCULF(7),'PMEV_ATM','w',IRET)
   ELSEIF(NOACOMM == 3) THEN
+    IF(LMCCICEIC) THEN
+      CALL SVIPC_OPEN(NCULF(0),'PIICEATMO',0,IRET)
+    ENDIF
     CALL SVIPC_OPEN(NCULF(1),'PSSTATMOS',0,IRET)
     CALL SVIPC_OPEN(NCULF(2),'PICEATMOS',0,IRET)
     CALL SVIPC_OPEN(NCULF(3),'PQNET_ATM',0,IRET)
@@ -229,38 +222,7 @@ IF(MYPROC == 1) THEN
 !*    5. Wait for OASIS2 signal that SST is ready
 !     -------------------------------------------
 
-  IF(NOACOMM == 1) THEN
-    READ(NCMAFL(3),*) ICSTEP
-    READ(NCMAFL(4),*) ICSTEP
-  ELSEIF(NOACOMM == 2) THEN
-    CALL PBREAD(NCULF(1),ICSTEP,NINTLEN,IRET)
-    CALL PBREAD(NCULF(2),ICSTEP,NINTLEN,IRET)
-  ELSEIF(NOACOMM == 3) THEN
-!  Read of SST will be semaphored automatically
-  ELSEIF(NOACOMM == 4) THEN
-    IA=0
-    ISST1=0
-    ISST2=0
-    LLDONE=.FALSE.
-    DO WHILE (.NOT.LLDONE)
-      IF(ISST1 == 0) CALL PBREAD(NCULF(1),ICSTEP,NINTLEN,IRET)
-      IF(IRET > 0) ISST1=1
-      IF(ISST2 == 0) CALL PBREAD(NCULF(2),ICSTEP,NINTLEN,IRET)
-      IF(IRET > 0) ISST2=1
-      IF(ISST1*ISST2 == 0) THEN
-        IA=IA+1
-        WRITE(NULOUT,*) 'Sleep ',IA*2,' seconds'
-        CALL FLUSH(NULOUT)
-        CALL SLEEP(IA*2)
-        IF(IA > 30) THEN
-          WRITE(NULOUT,*) 'Timed out waiting for coupler'
-          CALL ABOR1('ABORT in INICOU')
-        ENDIF
-      ELSE
-        LLDONE=.TRUE.
-      ENDIF
-    ENDDO
-  ENDIF
+! moved to routine UPDCLIE
 
 ENDIF
 

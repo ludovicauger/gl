@@ -5,6 +5,10 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE MPL_MODULE
 
+#ifdef NAG
+use f90_unix_env, only: getenv
+#endif
+
 IMPLICIT NONE
 
 PRIVATE

@@ -34,7 +34,7 @@ CREATE VIEW robody_gp_put_ssmi AS
          rad_obs_err@ssmi_body,  //     MDB_RAD_OBS_ERR_AT_SSMI_BODY
          rad_bias@ssmi_body,     //     MDB_RAD_BIAS_AT_SSMI_BODY
          rad_cost@ssmi_body,     //     MDB_RAD_COST_AT_SSMI_BODY
-         tcwv_fg@ssmi_body,     //     MDB1BPWS
+         tcwv_fg@body,           //     MDB1BPWS
          tcwv_fg_err@ssmi_body,      //     MDB1DREP
 
   FROM   timeslot_index, index, hdr, body, errstat, sat, ssmi, ssmi_body

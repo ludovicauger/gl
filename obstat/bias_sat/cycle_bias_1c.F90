@@ -41,31 +41,32 @@
 
   TYPE(BIAS) :: tovs
 
-  REAL(KIND=LONG) :: vmean_dep(JPCHAN), vmean_abs(JPCHAN)
-  REAL(KIND=LONG) :: vec_dep(JPCHAN), vec_abs(JPCHAN)
-  REAL(KIND=LONG) :: vstd_dep(JPCHAN), vstd_abs(JPCHAN)
-  REAL(KIND=LONG) :: vmn(JPCHAN), vstd0(JPCHAN)
+  REAL(KIND=JPIL) :: vmean_dep(JPCHAN), vmean_abs(JPCHAN)
+  REAL(KIND=JPIL) :: vec_dep(JPCHAN), vec_abs(JPCHAN)
+  REAL(KIND=JPIL) :: vstd_dep(JPCHAN), vstd_abs(JPCHAN)
+  REAL(KIND=JPIL) :: vmn(JPCHAN), vstd0(JPCHAN)
 
   REAL :: pred(JPNX)
 
-  REAL(KIND=LONG) :: xbar(JPNY,JPNX), ybar(JPNY)
-  REAL(KIND=LONG) :: xcov(JPNY,JPNX,JPNX), ycov(JPNY), xycov(JPNY,JPNX)
-  REAL(KIND=LONG) :: coef(JPNY,JPNX), coef0(JPNY)
-  REAL(KIND=LONG) :: reserr(JPNY), rescov(JPNY,JPNY)
-  REAL(KIND=LONG) :: xvec(JPNY,JPNX,JPNX)
+  REAL(KIND=JPIL) :: xbar(JPNY,JPNX), ybar(JPNY)
+  REAL(KIND=JPIL) :: xcov(JPNY,JPNX,JPNX), ycov(JPNY), xycov(JPNY,JPNX)
+  REAL(KIND=JPIL) :: coef(JPNY,JPNX), coef0(JPNY)
+  REAL(KIND=JPIL) :: reserr(JPNY), rescov(JPNY,JPNY)
+  REAL(KIND=JPIL) :: xvec(JPNY,JPNX,JPNX)
 
-  REAL(KIND=LONG) :: xreser(JPCHAN), xcoef0(JPCHAN), xcoef(JPCHAN,JPNX)
+  REAL(KIND=JPIL) :: xreser(JPCHAN), xcoef0(JPCHAN), xcoef(JPCHAN,JPNX)
 
-  REAL(KIND=LONG) :: vmnbd(JPNY,6), vstdbd(JPNY,6)
-  REAL(KIND=LONG) :: vmnbdl(JPNY,6,0:1), vstdbdl(JPNY,6,0:1)
-  REAL(KIND=LONG) :: vmnb0(JPNY,6), vstdb0(JPNY,6)
-  REAL(KIND=LONG) :: vmnbl0(JPNY,6,0:1), vstdbl0(JPNY,6,0:1)
-  REAL(KIND=LONG) :: dvmnbd(JPNY,6), dvstdb(JPNY,6)
+  REAL(KIND=JPIL) :: vmnbd(JPNY,6), vstdbd(JPNY,6)
+  REAL(KIND=JPIL) :: vmnbdl(JPNY,6,0:1), vstdbdl(JPNY,6,0:1)
+  REAL(KIND=JPIL) :: vmnb0(JPNY,6), vstdb0(JPNY,6)
+  REAL(KIND=JPIL) :: vmnbl0(JPNY,6,0:1), vstdbl0(JPNY,6,0:1)
+  REAL(KIND=JPIL) :: dvmnbd(JPNY,6), dvstdb(JPNY,6)
 
-  REAL(KIND=LONG) :: vmnRL(JPCHAN,JPSCAN) = 0.0
-  REAL(KIND=LONG) :: vmnrlb(JPCHAN,JPSCAN,JBAND) = 0.0
+  REAL(KIND=JPIL) :: vmnRL(JPCHAN,JPSCAN) = 0.0
+  REAL(KIND=JPIL) :: vmnrlb(JPCHAN,JPSCAN,JBAND) = 0.0
 
-  REAL(KIND=LONG) :: SCORR(JPCHAN)
+  REAL(KIND=JPIL) :: SCORR(JPCHAN)
+  REAL(KIND=JPIL), PARAMETER :: zero_long = 0.0
 
   INTEGER :: nsel(10),  irej8(21)
   INTEGER :: nobs(JPCHAN)
@@ -101,8 +102,8 @@
   CHARACTER(LEN=1) :: CBAND, CXEIG
   REAL             :: noise
 
-  REAL(KIND=LONG) :: facx, xcorr(JPCHAN)
-  REAL(KIND=LONG) :: coef_sat, coef_year, coef_month, coef_day
+  REAL(KIND=JPIL) :: facx, xcorr(JPCHAN)
+  REAL(KIND=JPIL) :: coef_sat, coef_year, coef_month, coef_day
 
   INTEGER :: ISAT, ICOEF, ISCAN                     ! Namelist
   LOGICAL :: RTOVS = .FALSE.
@@ -418,10 +419,10 @@ loop1:&
   WHERE (nobs(:) /= 0)
     vmean_dep(:) = vmean_dep(:)/nobs(:)
     vstd_dep(:)  = vstd_dep(:)/nobs(:) - vmean_dep(:)**2
-    vstd_dep(:)  = SQRT(MAX(0.0_LONG,vstd_dep(:)))
+    vstd_dep(:)  = SQRT(MAX(0.0_JPIL,vstd_dep(:)))
     vmean_abs(:) = vmean_abs(:)/nobs(:)
     vstd_abs(:)  = vstd_abs(:)/nobs(:) - vmean_abs(:)**2
-    vstd_abs(:)  = SQRT(MAX(0.0_LONG,vstd_abs(:)))
+    vstd_abs(:)  = SQRT(MAX(0.0_JPIL,vstd_abs(:)))
   END WHERE
 
   WRITE (6,288)
@@ -804,10 +805,10 @@ loop2:&
   WHERE (nobs(:) /= 0)
     vmean_dep(:) = vmean_dep(:)/nobs(:)
     vstd_dep(:)  = vstd_dep(:)/nobs(:) - vmean_dep(:)**2
-    vstd_dep(:)  = SQRT(MAX(0.0_LONG,vstd_dep(:)))
+    vstd_dep(:)  = SQRT(MAX(0.0_JPIL,vstd_dep(:)))
     vmean_abs(:) = vmean_abs(:)/nobs(:)
     vstd_abs(:)  = vstd_abs(:)/nobs(:) - vmean_abs(:)**2
-    vstd_abs(:)  = SQRT(MAX(0.0_LONG,vstd_abs(:)))
+    vstd_abs(:)  = SQRT(MAX(0.0_JPIL,vstd_abs(:)))
   ENDWHERE
 
   DO j=1, NY
@@ -876,9 +877,9 @@ print * ,' end of program cycbias_1c'
 !   Will need to be explicitly defined for 1DVAR, presumably #include in future.
 
     INTEGER,         INTENT(IN)  :: JPCHAN
-    REAL(KIND=LONG), INTENT(OUT) :: SCORR(JPCHAN)
+    REAL(KIND=JPIL), INTENT(OUT) :: SCORR(JPCHAN)
     REAL,            INTENT(INOUT)  :: LAT
-    REAL(KIND=LONG), INTENT(INOUT)  :: vmnrlb(JPCHAN,JPSCAN,JBAND)
+    REAL(KIND=JPIL), INTENT(INOUT)  :: vmnrlb(JPCHAN,JPSCAN,JBAND)
     INTEGER,         INTENT(IN)  :: JSCAN
 
     INTEGER :: sband,i

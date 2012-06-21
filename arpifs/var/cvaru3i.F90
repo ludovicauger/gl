@@ -17,7 +17,7 @@ SUBROUTINE CVARU3I(YD_PCV)
 
 !     EXTERNALS.
 !     ----------
-!             *STEPOTL* - division by forecast errors - grid-point space
+!             *CVARGPTL* - division by forecast errors - grid-point space
 !             *JGNRS* - division by forecast errors spectral space
 !             *JGCORI*- multiplication by SQRT of correlations (multitasked)
 
@@ -52,35 +52,38 @@ SUBROUTINE CVARU3I(YD_PCV)
 !        Y.Bouteloup   28-02-2005 Change call to stepotl (see below for explanation)
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPIM, JPRB
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 
-USE YOMDIM   , ONLY : NSMAX    ,NSPEC2   ,NFLEVL   ,NUMP
-USE YOMLAP   , ONLY : MYMS     ,NASM0
+USE YOMDIM   , ONLY : NSMAX, NSPEC2, NFLEVL, NUMP, NFLSUR
+USE YOMCVA   , ONLY : NVA3D, NVA2D
+USE YOMLAP   , ONLY : MYMS, NASM0
 USE YEMLAP   , ONLY : NESM0
-USE YOMSP    , ONLY : SPVOR    ,SPDIV, SPQ, SPO3
-USE YOMJG    , ONLY : LSPFCE   ,NGEOCOR, LJGNRSGP, FCEMN
-USE YOMCT0   , ONLY : LELAM   ,NCONF
-USE YOMLUN   , ONLY : NULDILA  ,NULCONT
+USE YOMJG    , ONLY : LSPFCE, NGEOCOR, LJGNRSGP, FCEMN
+USE YOMCT0   , ONLY : LELAM, NCONF
+USE YOMLUN   , ONLY : NULDILA, NULCONT
 USE YEMVARGP , ONLY : LEVARGP
 USE YOMMP    , ONLY : MYLEVS
+USE YOMSPJB  , ONLY : SPA3JB, SPA2JB, SPVORJB, SPDIVJB,SPQJB, SPO3JB, &
+             &SPA1JB
 USE YOM_YGFL , ONLY : YO3
 USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR
 
 IMPLICIT NONE
 
-TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PCV 
-INTEGER(KIND=JPIM) :: IDUM,IBIDON,IREP,IM,JMLOC,ILV,JLV
+TYPE(CONTROL_VECTOR),INTENT(IN) :: YD_PCV 
+
+INTEGER(KIND=JPIM) :: IDUM,IBIDON,IREP,IM,JMLOC,ILV,JLV,ISCALE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "cvargptl.intfb.h"
 #include "jgcori.intfb.h"
 #include "jgnrsi.intfb.h"
-#include "stepotl.intfb.h"
 
 !     ------------------------------------------------------------------
 
 !*    2.    SPECTRAL JG CALCULATIONS : CORRELATIONS MULTITASKED OVER 
-!           M FOR STRETCHED ROTATED COORDITATES  (NGEOCOR.EQ.2) OR
+!           M FOR STRETCHED ROTATED COORDINATES  (NGEOCOR.EQ.2) OR
 !           SUBSET OF SPECTRAL COEFFICIENTS FOR ALL OTHER CASES
 !           ---------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CVARU3I',0,ZHOOK_HANDLE)
@@ -107,10 +110,8 @@ IF (NCONF  ==  131.AND. LELAM) THEN
   IF (LSPFCE.AND.(.NOT.LEVARGP)) THEN
     CALL JGNRSI
   ELSE
-! To understand this modification read the text below. I do this one to maintain similarity
-! between LAM and global model as Claude Fischer wants (not tested)
-! Old call :    CALL STEPOTL('0AA00XAG0')
-    CALL STEPOTL('0AA00X0G0')
+    ISCALE=0
+    CALL CVARGPTL('X',ISCALE,SPA3JB,SPA2JB,SPA1JB)
   ENDIF
 ELSE
   IF (LSPFCE) THEN
@@ -119,17 +120,12 @@ ELSE
     IF (LJGNRSGP) THEN
       DO JLV=1,NFLEVL
         ILV=MYLEVS(JLV)
-        SPQ(JLV,:) = SPQ(JLV,:)*FCEMN%Q(ILV)
-        IF (YO3%LSP) SPO3(JLV,:) = SPO3(JLV,:)*FCEMN%O3(ILV)
+        SPQJB(JLV,:) = SPQJB(JLV,:)*FCEMN%Q(ILV)
+        IF (YO3%LSPJB) SPO3JB(JLV,:) = SPO3JB(JLV,:)*FCEMN%O3(ILV)
       ENDDO
     ENDIF
-    
-! Well, this modification of the call to stepotl is not as clean as Claude Fischer wants 
-! but in the case of use of new prognostic GFL variables (YL and YI) I think it's the most 
-! simple way to avoid crush by uninitialised values. This modification maintains an exact
-! reproduction (bit to bit) of the results.
-! The old call was :  CALL STEPOTL('0AA00XAG0')   
-    CALL STEPOTL('0AA00X0G0')
+    ISCALE=0
+    CALL CVARGPTL('X',ISCALE,SPA3JB,SPA2JB,SPA1JB)
   ENDIF
 ENDIF
 
@@ -137,11 +133,11 @@ DO JMLOC=1,NUMP
   IM = MYMS(JMLOC)
   IF (IM == 0) then
     IF (LELAM) THEN
-      SPVOR (1:NFLEVL,NESM0(0)) = 0.0_JPRB
-      SPDIV (1:NFLEVL,NESM0(0)) = 0.0_JPRB
+      SPVORJB(1:NFLEVL,NESM0(0)) = 0.0_JPRB
+      SPDIVJB(1:NFLEVL,NESM0(0)) = 0.0_JPRB
     ELSE
-      SPVOR (1:NFLEVL,NASM0(0)) = 0.0_JPRB
-      SPDIV (1:NFLEVL,NASM0(0)) = 0.0_JPRB
+      SPVORJB(1:NFLEVL,NASM0(0)) = 0.0_JPRB
+      SPDIVJB(1:NFLEVL,NASM0(0)) = 0.0_JPRB
     ENDIF
   ENDIF
 ENDDO

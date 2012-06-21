@@ -4,7 +4,25 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 
-IOcma cmaio[MAXCMAIO] = { 0 };
+#define MAXCMAIO_DEFAULT 200
+
+IOcma *cmaio = NULL;
+
+int CMA_get_MAXCMAIO()
+{
+  static int maxcmaio = MAXCMAIO_DEFAULT;
+  if (!cmaio) {
+    /* Potentially a non thread-safe code, but usually enters here
+       (only once per execution) from outside any OpenMP parallel region */
+    char *env = getenv("MAXCMAIO");
+    int value = 0;
+    if (env) value = atoi(env);
+    if (value <= 0) value = maxcmaio;
+    maxcmaio = value;
+    CALLOC(cmaio, maxcmaio);
+  }
+  return maxcmaio;
+}
 
 void (*cma_perror)(const char *s) = perror;
 
@@ -16,7 +34,7 @@ CMA_get_fp(const integer4 *unit)
   int bin = IOBIN(*unit);
   FILE *fp = NULL;
 
-  if (index >= 0 && index < MAXCMAIO) {
+  if (index >= 0 && index < CMA_get_MAXCMAIO()) {
     IOcma *pcmaio = &cmaio[index];
 
     if (pcmaio->io.is_inuse) {
@@ -30,7 +48,7 @@ CMA_get_fp(const integer4 *unit)
 	}
       } /* for (j=0; j<numbins; j++) */
     } /* if (pcmaio->io.is_inuse) */
-  } /* if (index >= 0 && index < MAXCMAIO) */
+  } /* if (index >= 0 && index < CMA_get_MAXCMAIO()) */
 
   return fp;
 }
@@ -39,20 +57,22 @@ CMA_get_fp(const integer4 *unit)
 static void 
 init_cmaio(IOcma *pcmaio)
 {
-  IOstuff_init(&pcmaio->io);
-
-  pcmaio->zinfolen  = 0;
-  pcmaio->zinfo     = NULL;
-  pcmaio->numddrs   = 0;
-  pcmaio->lenddrs   = 0;
-  pcmaio->numobs    = 0;
-  pcmaio->maxreplen = 0;
-  pcmaio->cmalen    = 0;
-  pcmaio->ddrs      = NULL;
-
-  pcmaio->ddr_read_counter = 0;
-  
-  pcmaio->chunk     = 0;
+  if (pcmaio) {
+    IOstuff_init(&pcmaio->io);
+    
+    pcmaio->zinfolen  = 0;
+    pcmaio->zinfo     = NULL;
+    pcmaio->numddrs   = 0;
+    pcmaio->lenddrs   = 0;
+    pcmaio->numobs    = 0;
+    pcmaio->maxreplen = 0;
+    pcmaio->cmalen    = 0;
+    pcmaio->ddrs      = NULL;
+    
+    pcmaio->ddr_read_counter = 0;
+    
+    pcmaio->chunk     = 0;
+  }
 }
 
 
@@ -67,11 +87,12 @@ cma_open_(integer4       *unit,
 {
   int rc = 0;
   Boolean found = false;
+  int maxcmaio = CMA_get_MAXCMAIO();
   int i, index = -1;
 
   *unit = -1;
 
-  for (i=0; i<MAXCMAIO; i++) {
+  for (i=0; i<maxcmaio; i++) {
     IOcma *pcmaio = &cmaio[i];
     if (pcmaio->io.is_inuse == false) {
       found = true;

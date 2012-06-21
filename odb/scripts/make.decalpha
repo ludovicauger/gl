@@ -2,6 +2,9 @@
 
 ARCH=decalpha
 
+#-- Posix make, that understands $(SHELL)
+MAKE=/bin/posix/make
+
 #-- Installation directory
 INSTALL_DIR=/vol/odb/ODBDIR/$(ARCH)/mytest
 
@@ -9,6 +12,7 @@ INSTALL_DIR=/vol/odb/ODBDIR/$(ARCH)/mytest
 FC=f90
 
 FCFLAGS=\
+-O0 -assume byterecl \
 -DALPHA -DLITTLE -D$(ARCH) \
 -I$(ROOTDIR)/odb/scripts
 
@@ -19,12 +23,14 @@ FCFIXEDFMT=-fixed -r8
 #-- C
 CC=cc -std -I/usr/include
 CCFLAGS=\
+-O0 \
 -DALPHA -DLITTLE -D$(ARCH) \
 -DINTEGER_IS_INT
 
 #-- C++
 CCPLUS=CC
 CCPLUSFLAGS=\
+-O0 \
 -DALPHA -DLITTLE -D$(ARCH)
 
 #-- C-linker

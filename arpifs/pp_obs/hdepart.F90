@@ -35,21 +35,23 @@ SUBROUTINE HDEPART(KDOBS,KLEN,KDBDY,KMXBDY,KCDTYP_TOVS,&
 !     -------------
 !     Erik Andersson  01/04/99 : Original
 !     Antje Dethof    28/04/03 : Add bias correction for REO3 data
+!        Y.Tremolet    18-Feb-2005 Generate "truth" for identical twin exp
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMVAR   , ONLY : NDIAG    ,NUPTRA
-USE YOEPHY   , ONLY : LERAIN
 USE YOMCMA   , ONLY : NRESUPD
-USE YOMCT0   , ONLY : LCANARI  ,LOBSREF  ,LOBSC1   ,NCONF
+USE YOMCT0   , ONLY : LCANARI  ,LOBSREF  ,LOBSC1   ,NCONF    ,LSCREEN
 USE YOMANCS  , ONLY : RMDI     ,RDEGREES
 USE YOMVRTL  , ONLY : LOBSTL
 USE YOMVNMB  , ONLY : NVNUMB
-USE YOMCOCTP , ONLY : NGTHRB   ,NSSMI
+USE YOMCOCTP , ONLY : NSSMI
 USE YOMDB
 USE QALBAR   , ONLY : NRESECR
+USE YOMLUN   , ONLY : NULERR
+USE YOMDIMO  , ONLY : NOBTOTG
+USE TESTVAR  , ONLY : LTWINTRUTH, TWINDEPART
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDOBS 
@@ -71,6 +73,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                 ----------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('HDEPART',0,ZHOOK_HANDLE)
+
 IF (LCANARI) THEN
   IF (NRESECR == 1) THEN
     IRESECR=MDBOMF
@@ -94,7 +97,7 @@ DO JBODY=1,KMXBDY
 
 !OCL NOVREC
   DO JOBS=1,KLEN
-    IOBSTYP = MOBHDR(JOBS,MDBOTP)
+    IOBSTYP = ROBHDR(JOBS,MDBOTP)
     ZLAT    = ROBHDR(JOBS,MDBLAT) * RDEGREES
     ZLON    = ROBHDR(JOBS,MDBLON) * RDEGREES
     IF(JBODY > KCMBDY(JOBS)) CYCLE
@@ -122,9 +125,24 @@ DO JBODY=1,KMXBDY
       ZDEP=RMDI
     ELSE
 
+!*                Over-write observed value
+
+      IF (LTWINTRUTH) THEN
+        ZOBSV=(PHOFX(JOBS,JBODY)+ZBIAS) + TWINDEPART
+        IF (KCDTYP_TOVS==NSSMI .AND. IIVNM==NVNUMB(6) .AND. LSCREEN) &
+          & ZOBSV=(ROBODY(IBODY,MDB1BPWS)+ZBIAS) + TWINDEPART
+
+        ROBODY(IBODY,MDBVAR)=ZOBSV
+      ENDIF
+
 !*          1.2.2 Compute departure. Correct for bias
 
-      ZDEP=ZOBSV-PHOFX(JOBS,JBODY)-ZBIAS
+!     The parenthesis in the next two lines do matter
+!     for identical twin experiments to be identical.
+      ZDEP=ZOBSV-(PHOFX(JOBS,JBODY)+ZBIAS)
+
+      IF(KCDTYP_TOVS == NSSMI .AND. IIVNM == NVNUMB(6) .AND. LSCREEN) &
+        & ZDEP=ZOBSV-(ROBODY(IBODY,MDB1BPWS)+ZBIAS)
 
 !*          1.2.3 For the incremental case, set ZDEP to
 !                 (y-H(xb)-Hs(xs)+Hs(xsb))
@@ -137,25 +155,24 @@ DO JBODY=1,KMXBDY
            & + ROBODY(IBODY,MDBIFC1(NUPTRA+1))  
         ENDIF
       ENDIF
+      
+    ENDIF
+
+!*          Print current departure and obs value if very few obs.
+    IF (NCONF==1.AND.NOBTOTG<=20.AND.ZDEP/=RMDI) THEN
+      WRITE(NULERR,*)'Obs value=',ZOBSV,' Departure=',ZDEP
     ENDIF
 
 !*          1.2.4 Current departure
 
     ROBODY(IBODY,IRESECR)=ZDEP
 
-!*          1.2.5 High resolution departure
-!                 If NUPTRA=0 save FG-departure. For TOVS radiances this has
-!                 been done immediately after 1D-Var.
+!*          1.2.5 High resolution departure in MDBIFC1
+!                 If NUPTRA=0 save also as FG-departure in MDBOMF
 
     IF(LOBSC1) THEN
-      IF(NUPTRA /= NRESUPD) THEN
-        ROBODY(IBODY,MDBIFC1(NUPTRA+1))=ZDEP
-      ENDIF
-      IF(NUPTRA == 0) THEN
-        IF(IIVNM /= NVNUMB(50) .OR. KCDTYP_TOVS == NGTHRB) THEN
-          ROBODY(IBODY,MDBOMF) = ZDEP
-        ENDIF
-      ENDIF
+      IF(NUPTRA /= NRESUPD)  ROBODY(IBODY,MDBIFC1(NUPTRA+1))=ZDEP
+      IF(NUPTRA == 0)        ROBODY(IBODY,MDBOMF) = ZDEP
 
 !*          1.2.6 Departure from low resolution trajectory.
 
@@ -176,9 +193,6 @@ DO JBODY=1,KMXBDY
       PHOFX(JOBS,JBODY)=ZDEP/ZOBSE
     ENDIF
 
-    IF( LERAIN .AND. KCDTYP_TOVS == NSSMI  &
-           & .AND. IIVNM == NVNUMB(6) .AND. ZOBSV /= RMDI) &
-      &    PHOFX(JOBS,JBODY)=ROBODY(IBODY,MDBOER)
   ENDDO
 ENDDO
 

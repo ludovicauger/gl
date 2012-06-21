@@ -55,6 +55,7 @@ SUBROUTINE SUEMP
 !        R. El Khatib : 04-08-05 use YEMDIM instead of calling ellips
 !        O.Spaniel     Oct-2004 phasing for AL29
 !        20-Feb-2005 J. Vivoda  GWADV scheme for PC_FULL (d3,d4)
+!        A.Bogatchev: May-2005 rm lsprt from call setup_spec
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -497,7 +498,7 @@ ENDDO
 
 CALL SETUP_SPEC(nprtrv,nprtrw,mysetv,mysetw,nflevl,nflevg,numcp,myms, &
  & nsmax,nmsmax,nallms,nptrms,numll,nptrll,npsurf,lelam, &
- & lsprt,NULOUT,NGRBVO,NGRBD,NGRBT,NGRBQ,NGRBO3,NGRBLNSP) 
+ & NULOUT,NGRBVO,NGRBD,NGRBT,NGRBQ,NGRBO3,NGRBLNSP) 
 
 ! Mapping between physical latitude number and local latitude number
 

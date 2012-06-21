@@ -338,7 +338,8 @@ DO JK=KLEV-1,3,-1
          & / PTEN5(JL,KLEV))  
 ! Reduce perturbation of w* if required
         IF (LREGCV .AND. ABS(ZWS5) < 0.5_JPRB) THEN
-          ZWS = ZWS*0.35_JPRB
+!LOP          ZWS = ZWS*0.35_JPRB
+          ZWS = 0.0_JPRB
         ENDIF
       ELSE
         ZWS = 0.0_JPRB

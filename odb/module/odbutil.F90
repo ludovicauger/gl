@@ -48,6 +48,11 @@ MODULE PROCEDURE &
   & ODB_itolsearch, ODB_dtolsearch
 END INTERFACE
 
+INTERFACE ODB_binsearch
+MODULE PROCEDURE & 
+  & ODB_ibinsearch, ODB_dbinsearch
+END INTERFACE
+
 INTERFACE ODB_aggregate
 MODULE PROCEDURE & 
   & ODB_iaggregate, ODB_daggregate
@@ -63,6 +68,7 @@ public :: ODB_poolinfo
 public :: ODB_duplchk
 public :: ODB_groupify
 public :: ODB_tolsearch
+public :: ODB_binsearch
 public :: ODB_aggregate
 public :: ODB_twindow
 public :: ODB_tdiff
@@ -171,21 +177,33 @@ character(len=*), intent(in)  :: dtname, mode
 character(len=*), intent(out), optional :: outnames(:)
 INTEGER(KIND=JPIM) :: rc
 character(len=maxstrlen) CL_str
-INTEGER(KIND=JPIM) :: what, j, istart, iend
+INTEGER(KIND=JPIM) :: what, j, istart, iend, ilen
 logical LL_alltables, LL_cached
 rc = 0
-if ( mode == 'datatype' .or.&
-     mode == 'type'     .or.&
-     mode == 'ctype' ) then
+if ( mode == 'type'      .or. &
+     mode == 'ctype'     .or. &
+     mode == 'datatype' ) then
   what = 1
-else if (mode == 'varname' .or. mode == 'name') then
+else if (mode == 'name' .or. mode == 'varname') then
   what = 2
-else if (mode == 'tablename' .or. mode == 'table') then
+else if (mode == 'table' .or. mode == 'tablename') then
   what = 3
-else if (mode == 'viewname' .or. mode == 'view') then
+else if (mode == 'view' .or. mode == 'viewname') then
   what = 4
-else if (mode == 'ftndatatype' .or. mode == 'ftntype') then
+else if (mode == 'sql' .or. mode == 'sqlname') then
+  what = 4
+else if (mode == 'query' .or. mode == 'queryname') then
+  what = 4
+else if (mode == 'ftntype' .or. mode == 'ftndatatype') then
   what = 11
+else if (mode == 'exttype'      .or. &
+         mode == 'extctype'     .or. &
+         mode == 'extdatatype' ) then
+  what = 101
+else if (mode == 'extname' .or. mode == 'extvarname') then
+  what = 102
+else if (mode == 'extftntype' .or. mode == 'extftndatatype') then
+  what = 111
 else
   what = 0
 endif
@@ -204,7 +222,7 @@ if (check(handle, 'ODB_getnames')) then
     else
       CALL codb_strblank(CL_str) ! faster initialization
       CALL fODB_checkviewreg(handle, ctrim(dtname), rc)
-      CALL cODB_getnames(handle, ctrim(dtname), what, CL_str, rc)
+      CALL cODB_getnames(handle, ctrim(dtname), what, CL_str, ilen, rc)
     endif
     if (rc < 0) then
       CALL ODB_abort('ODB_getnames',&
@@ -228,7 +246,7 @@ if (check(handle, 'ODB_getnames')) then
       rc = db(handle)%ntables
     else
       CALL fODB_checkviewreg(handle, ctrim(dtname), rc)
-      CALL cODB_getnames(handle, ctrim(dtname), what, '', rc)
+      CALL cODB_getnames(handle, ctrim(dtname), what, '', ilen, rc)
     endif
     if (rc < 0) then
       CALL ODB_abort('ODB_getnames',&
@@ -281,7 +299,7 @@ character(len=maxstrlen) CL_str
 character(len=30) CL_tmp
 INTEGER(KIND=JPIM) :: i, j, ncols, ncols_idx
 INTEGER(KIND=JPIM) :: i1
-INTEGER(KIND=JPIM) :: jleft, jright, number
+INTEGER(KIND=JPIM) :: jleft, jright, number, ilen
 INTEGER(KIND=JPIM), allocatable :: istart(:), iend(:)
 logical is_table
 
@@ -295,7 +313,7 @@ if (check(handle, 'ODB_varindex')) then
 !  CL_str = ' '
   CALL codb_strblank(CL_str) ! faster initialization
   CALL fODB_checkviewreg(handle, ctrim(dtname), rc)
-  CALL cODB_getnames(handle, ctrim(dtname), what, CL_str, rc)
+  CALL cODB_getnames(handle, ctrim(dtname), what, CL_str, ilen, rc)
   if (rc <= 0) then
     CALL ODB_abort('ODB_varindex',&
      &'Internal error: Cannot fit names'//&
@@ -503,14 +521,16 @@ END FUNCTION ODB_get_update_info
 FUNCTION ODB_sortkeys(handle, dtname, keys) RESULT(rc)
 INTEGER(KIND=JPIM), intent(in)  :: handle
 character(len=*), intent(in)    :: dtname
-INTEGER(KIND=JPIM),intent(inout) , optional :: keys(:)
+INTEGER(KIND=JPIM),intent(out) , optional :: keys(:)
 INTEGER(KIND=JPIM) rc, idummy_arr(0)
 REAL(KIND=JPRB) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_SORTKEYS',0,ZHOOK_HANDLE)
 rc = 0
 if (check(handle, 'ODB_sortkeys',abort=.FALSE.)) then
   if (present(keys)) then
-    CALL cODB_sortkeys(handle, dtname, size(keys), keys, rc)
+    if (size(keys) > 0) then
+      CALL cODB_sortkeys(handle, dtname, size(keys), keys(1), rc)
+    endif
   else
     CALL cODB_sortkeys(handle, dtname, 0, idummy_arr, rc)
   endif
@@ -546,7 +566,7 @@ if (check(handle, 'ODB_has_select_distinct',abort=.FALSE.)) then
   else
     nview_info = 0
     view_info(:) = 0
-    CALL cODB_get_view_info(handle, ctrim(dtname), view_info, size(view_info), nview_info)
+    CALL cODB_get_view_info(handle, ctrim(dtname), view_info(1), size(view_info), nview_info)
     has_select_distinct = (nview_info >= 1 .AND. view_info(1) > 0)
   endif
 endif

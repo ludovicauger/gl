@@ -10,7 +10,7 @@ IMPLICIT NONE
 
 character*(*), intent(in) :: along_what
 INTEGER(KIND=JPIM), intent(in)       :: log_io, key, np, proc_pos
-INTEGER(KIND=JPIM), intent(inout)    :: obs(:,0:)
+REAL(KIND=JPRB), intent(inout)       :: obs(:,0:)
 INTEGER(KIND=JPIM), intent(inout)    :: break_even(np)
 INTEGER(KIND=JPIM), intent(inout)    :: nobs(np)
 END SUBROUTINE merge_clusters_odb

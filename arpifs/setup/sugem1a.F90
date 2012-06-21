@@ -117,7 +117,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sunmen.intfb.h"
 #include "surgri.intfb.h"
 
-#include "fcdble.h"
 !     ------------------------------------------------------------------
 !*       1.    Initialize YOMGEM.
 !              ------------------

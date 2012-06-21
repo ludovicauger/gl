@@ -4,6 +4,7 @@
 #ifdef RS6K
 @PROCESS NOOPTIMIZE
 #endif
+!pgi$r opt=0 
 SUBROUTINE RRTM_KGB5
 
 !     Originally by Eli J. Mlawer, Atmospheric & Environmental Research.

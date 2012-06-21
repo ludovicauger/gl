@@ -261,6 +261,47 @@ char *BL_output_if_flagged_variables()
   return BL_feedback_vars;
 }
 
+int *BL_output_if_flagged_varidx(int *varidx_len)
+{
+  int *varidx = NULL;
+  int jc, count = 0;
+  BL_Symbol_Table *psym;
+  extern int BL_nested_ifs;
+
+  for (psym = BL_start_symbol(); psym != NULL; psym = psym->next) {
+    if (psym->flag == BL_REFCONST && psym->if_flagged) {
+      int i;
+      for (i=0; i<=BL_nested_ifs; i++) {
+	if (FD_ISSET(i, psym->if_flagged)) {
+	  count++;
+	  break;
+	}
+      } /* for (i=0; i<=BL_nested_ifs; i++) */
+    } /* if (psym->flag == BL_REFCONST && psym->if_flagged) */
+  } /* for (psym = BL_start_symbol(); psym != NULL; psym = psym->next) */
+
+
+  varidx = ALLOC(count, sizeof(*varidx));
+  if (varidx_len) *varidx_len = count;
+
+  count = 0;
+  jc = 0;
+  for (psym = BL_start_symbol(); psym != NULL; psym = psym->next) {
+    if (psym->flag == BL_REFCONST && psym->if_flagged) {
+      int i, found = 0;
+      for (i=0; i<=BL_nested_ifs; i++) {
+	if (FD_ISSET(i, psym->if_flagged)) {
+	  found = 1;
+	  break;
+	}
+      } /* for (i=0; i<=BL_nested_ifs; i++) */
+      if (found) varidx[count++] = jc;
+      jc++;
+    } /* if (psym->flag == BL_REFCONST && psym->if_flagged) */
+  } /* for (psym = BL_start_symbol(); psym != NULL; psym = psym->next) */
+
+  return varidx;
+}
 
 PRIVATE BL_Tree *new_node(int type)
 {
@@ -269,6 +310,7 @@ PRIVATE BL_Tree *new_node(int type)
   pnode->type    = type;
   pnode->dval    = 0.0;
   pnode->str     = NULL;
+  pnode->is_wildcard = 0;
   pnode->argc    = 0;
   pnode->argv    = NULL;
 
@@ -556,14 +598,19 @@ BL_Tree *BL_oper(int type, void *first, void *second, void *third)
       else {
 	int i;
 	int all_dvals = (BL_generate_c) ? 0 : 1;
+	int count_strcmp = 0;
+	int got_wildcard = 0;
 	BL_Tree **next_expr = ALLOC(numargs, sizeof(BL_Tree *));
 
 	pnode->argv = ALLOC(numargs, sizeof(void *));
 	for (i=numargs-1; i>=0; i--) {
 	  next_expr[i] = pop_arg();
 	  if (next_expr[i]->type == BL_STRING) {
+	    next_expr[i]->is_wildcard = strchr(next_expr[i]->str,WILDCARD) ? 1 : 0;
+	    got_wildcard |= next_expr[i]->is_wildcard;
 	    pnode->argv[i] = BL_oper(BL_STRCMP, first, next_expr[i], NULL);
 	    all_dvals = 0; /* Disables use of @oneof-func */
+	    count_strcmp++;
 	  }
 	  else
 	    pnode->argv[i] = BL_oper(BL_EQ, first, next_expr[i], NULL);
@@ -579,6 +626,22 @@ BL_Tree *BL_oper(int type, void *first, void *second, void *third)
 	  FREE(pnode);
 	  BL_nnodes--;
 	  pnode = BL_oper(BL_BLTIN, "@oneof", &numargs, NULL);
+	}
+	else if (count_strcmp == numargs && got_wildcard) { 
+	  /* All some sort of strcmp() with some of them requesting wildcard_strcmp() */
+	  /* Pick them up so that the strcmp()'s will come first, the wildcard_strcmp()'s last */
+	  for (i=0; i<numargs; i++) {
+	    if (!next_expr[i]->is_wildcard) BL_push_arg(next_expr[i]);
+	  }
+	  for (i=0; i<numargs; i++) {
+	    if (next_expr[i]->is_wildcard) BL_push_arg(next_expr[i]);
+	  }
+	  FREE(pnode->argv);
+	  pnode->argv = ALLOC(numargs, sizeof(void *));
+	  for (i=numargs-1; i>=0; i--) {
+	    BL_Tree *rhs = pop_arg();
+	    pnode->argv[i] = BL_oper(BL_STRCMP, first, rhs, NULL);
+	  }
 	}
 
 	FREE(next_expr);

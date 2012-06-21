@@ -213,7 +213,7 @@ LCORCOSU_AUTO_TEST : IF (LCORCOSU_AUTO) THEN
   WRITE(NULOUT,*) '     3 : unbalanced divergence'
   WRITE(NULOUT,*) '     4 : specific humidity'
   IVARMAX=4
-  IF(YO3%LSP)THEN
+  IF(YO3%LSPJB)THEN
     WRITE(NULOUT,*) '     5 : unbalanced ozone '
     CALL ABOR1(' SUEJBCOSU : No Ozone implemented in Aladin 3DVAR ')
     IVARMAX=5
@@ -491,7 +491,7 @@ LCORCOSU_STAT_TEST : IF (LCORCOSU_STAT) THEN
   WRITE(NULOUT,*) '     2 : unbalanced divergence'
   WRITE(NULOUT,*) '     3 : specific humidity'
   IVARMAX=3
-  IF(YO3%LSP)THEN
+  IF(YO3%LSPJB)THEN
     WRITE(NULOUT,*) '     4 : unbalanced ozone '
     CALL ABOR1(' SUEJBCOSU : No Ozone implemented in Aladin 3DVAR ')
     IVARMAX=4

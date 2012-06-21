@@ -2,6 +2,7 @@ SUBROUTINE mpsoft
 
 use msgpass
 use statsoft
+use globvar, only : zhuge
 
 implicit none
 
@@ -27,7 +28,6 @@ enddo
 CONTAINS
 
 SUBROUTINE comm_stat(idim1,idim2,idim3)
-use globvar, only : zhuge
 implicit none
 integer, intent(in) :: idim1,idim2,idim3
 real(8) :: array(idim1,idim2,idim3)

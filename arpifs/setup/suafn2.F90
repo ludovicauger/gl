@@ -68,13 +68,14 @@ SUBROUTINE SUAFN2
 !        M.Hamrud     : 03-10-01 CY28 Cleaning
 !        F. Taillefer : 04-05-26 Add ozone and aerosols fields
 !        Y.Bouteloup  : 04-03-26 Introduction of MTS radiance
+!        A. Untch     : 05-03-15 Aerosols (ECMWF)
 !        G. Hello     : 05-01-25 Adding snow, rain,graupel, tke
 !     ------------------------------------------------------------------
 #endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE PARFPOS  , ONLY : JPOSSCVA ,JPOSVX2  ,JPOSFSU
+USE PARFPOS  , ONLY : JPOSSCVA ,JPOSVX2  ,JPOSFSU  ,JPOSAERO
 USE YOMAFN
 USE YOMCT0   , ONLY : LNHDYN   ,LFPART2
 USE FULLPOS_TYPES, ONLY : TFP_SU   ,CTRL_TFP
@@ -164,6 +165,9 @@ CALL CTRL_TFP(TFP_P,   I,'B     ',LLSF,TFP_DYNDS,IMAX)
 CALL CTRL_TFP(TFP_PD,  I,'      ',LLSF,TFP_DYNDS,IMAX)
 CALL CTRL_TFP(TFP_VD,  I,'BVTHZ ',LLSF,TFP_DYNDS,IMAX)
 CALL CTRL_TFP(TFP_MG,  I,'BVSHZE',LLSF,TFP_DYNDS,IMAX)
+DO JJ=1,JPOSAERO
+  CALL CTRL_TFP(TFP_AERO(JJ),I,' ',LLSF,TFP_DYNDS,IMAX)
+ENDDO
 DO JJ=1,JPOSSCVA
   CALL CTRL_TFP(TFP_GFL(JJ),I,' ',LLSF,TFP_DYNDS,IMAX)
 ENDDO

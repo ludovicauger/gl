@@ -118,7 +118,7 @@ USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
 !     Method.
 !     -------
 
-!     Externals.    SLADJTR2 -Computes the medium point coordinates then
+!     Externals.    LARMES25 -Computes the medium point coordinates then
 !     ----------              interpolations at this point. (repeat of
 !                             LARMES2, intermediate results saved)
 !                   LAINOR2  -Computes the origin point coordinates then
@@ -142,7 +142,7 @@ USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
 !        Original : 98/10/22
 !        Modified 98-12-22 by C.Temperton: Cleaning, following LADINE.
 !        Modified 99-01-07 by C.Temperton: LCORAN option added.
-!        Modified 99-01-15 by C.Temperton: Introduction of SLADJTR2.
+!        Modified 99-01-15 by C.Temperton: Introduction of LARMES25.
 !        Modified 99-03-15 by C.Temperton: allow LELTRA for trajectory
 !         together with LSETTLS for RHS; fixes for LCUTRA
 !        Modified 99-06-23 by C.Temperton: L2TLFF option added.
@@ -156,7 +156,6 @@ USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDN 
@@ -204,7 +203,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT1(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT1(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT15(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT15(KPROMA) 
-! * INPUT/OUTPUT:
+
 !     ------------------------------------------------------------------
 
 ! - trigonometric arrays.
@@ -273,6 +272,8 @@ REAL(KIND=JPRB) :: ZCOPH, ZDEPI, ZDSTRET, ZPHI, ZPIS2, ZPP,&
  & ZPP1, ZQQ1, ZZUT1, ZZVT1, ZPP9, ZQQ9  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "lacone.intfb.h"
 #include "laconead.intfb.h"
 #include "lainor2.intfb.h"
@@ -280,14 +281,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "larche.intfb.h"
 #include "larchead.intfb.h"
 #include "larmes2ad.intfb.h"
-#include "sladjtr2.intfb.h"
+#include "larmes25.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('LADINEAD',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !*       1.    PRELIMINARY INITIALISATIONS:
 !              ----------------------------
 
-IF (LHOOK) CALL DR_HOOK('LADINEAD',0,ZHOOK_HANDLE)
 ZDEPI  =2.0_JPRB*RPI
 ZPIS2  =0.5_JPRB*RPI
 
@@ -320,7 +324,7 @@ ZLAT(1:KPROMA)=0.0_JPRB
 !              -----------------------------------
 
 LLSETTLS=LSETTLS.AND.(.NOT.LELTRA)
-CALL SLADJTR2(KASLB1,KPROMA,KSTART,KPROF,NDGSAH,NDGENH,&
+CALL LARMES25(KASLB1,KPROMA,KSTART,KPROF,NDGSAH,NDGENH,&
  & KFLDN,KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
  & NULOUT,ISTALAT,KBUFP,&
  & NVLAG,NWLAG,NITMP,&
@@ -334,7 +338,7 @@ CALL SLADJTR2(KASLB1,KPROMA,KSTART,KPROF,NDGSAH,NDGENH,&
  & PGNORDL,PGNORDM,&
  & ZCOSCO5,ZSINCO5,ZSINLA5,ZCOPHI5,&
  & ZR5,ZS5,ZUF5,ZVF5,&
- & 'SLADJTR2')  
+ & 'LARMES25')  
 
 ZCOSCO6(KSTART:KPROF)=ZCOSCO5(KSTART:KPROF,NITMP)
 ZSINCO6(KSTART:KPROF)=ZSINCO5(KSTART:KPROF,NITMP)
@@ -388,23 +392,23 @@ IF (L2TLFF) THEN
 
   ENDIF
 
-! * compute new origin point:
+  ! * compute new origin point:
   DO JROF=KSTART,KPROF
-!   * old rotation and vector deplacement:
+    !   * old rotation and vector deplacement:
     ZPP5=ZP5(JROF)*PGNORDM(JROF)-ZQ5(JROF)*PGNORDL(JROF)
     ZQQ5=ZQ5(JROF)*PGNORDM(JROF)+ZP5(JROF)*PGNORDL(JROF)
     ZPP95=ZP5(JROF)
     ZQQ95=ZQ5(JROF)
     ZPP1=PGNORDM(JROF)
     ZQQ1=-PGNORDL(JROF)
-!   * new estimate of trajectory wind:
+    !   * new estimate of trajectory wind:
     ZZUT15=0.5_JPRB*(&
      & ZPP1*(ZUT15(JROF)-PUSI5(JROF))+ZQQ1*(ZVT15(JROF)-PVSI5(JROF))&
      & +ZPP95*ZZUZ95(JROF)+ZQQ95*ZZVZ95(JROF))  
     ZZVT15=0.5_JPRB*(&
      & -ZQQ1*(ZUT15(JROF)-PUSI5(JROF))+ZPP1*(ZVT15(JROF)-PVSI5(JROF))&
      & -ZQQ95*ZZUZ95(JROF)+ZPP95*ZZVZ95(JROF))  
-!   * compute new origin point:
+    !   * compute new origin point:
     ZPHI5=0.5_JPRB*RTDT*SQRT(ZZUT15*ZZUT15+ZZVT15*ZZVT15)/RA
     ZCOPH5=1.0_JPRB-0.5_JPRB*ZPHI5*ZPHI5
     ZSINX5=ZCOPH5*RTDT*(1.0_JPRB-ZPHI5*ZPHI5/6.0_JPRB)/RA
@@ -415,7 +419,7 @@ IF (L2TLFF) THEN
     ZSINCO7(JROF)=-ZZUT15*ZSINX5
     ZCOPHI7(JROF)=2.0_JPRB*ZCOPH5*ZCOPH5-1.0_JPRB
   ENDDO
-! * compute rotation matrix and Coriolis term at the new origin point.
+  ! * compute rotation matrix and Coriolis term at the new origin point.
   CALL LARCHE(KPROMA,KSTART,KPROF,1,NSTTYP,ZDSTRET,RC2M1,RC2P1,&
    & RPI,ZDEPI,RLOCEN,RMUCEN,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,&
    & PGESLO,ZCOSCO7,ZSINCO7,ZSINLA7,ZCOPHI7,1,ZLON7,ZLAT7,ZP7,ZQ7)  
@@ -439,7 +443,7 @@ ZZVZ9(1:KPROMA)=0.0_JPRB
 
 IF (L2TLFF) THEN 
  
-! * add new estimate of advected Coriolis term:
+  ! * add new estimate of advected Coriolis term:
   DO JROF=KSTART,KPROF
     ZPP5=ZP7(JROF)*PGNORDM(JROF)-ZQ7(JROF)*PGNORDL(JROF)
     ZQQ5=ZQ7(JROF)*PGNORDM(JROF)+ZP7(JROF)*PGNORDL(JROF)
@@ -451,42 +455,43 @@ IF (L2TLFF) THEN
     ZQ(JROF)=ZQ(JROF)+PGNORDM(JROF)*ZQQ-PGNORDL(JROF)*ZPP
   ENDDO
 
-! * compute rotation matrix and Coriolis term at the new origin point.
+  ! * compute rotation matrix and Coriolis term at the new origin point.
   CALL LACONEAD(KPROMA,KSTART,KPROF,1,NSTTYP,&
    & ROMEGA,ZDSTRET,RC2M1,RC2P1,RMUCEN,&
    & RA,RPI,ZLON7,ZLAT7,ZU97,ZV97,ZLON,ZLAT,ZU9,ZV9)  
   CALL LARCHEAD(KPROMA,KSTART,KPROF,1,NSTTYP,ZDSTRET,RC2M1,RC2P1,&
    & RPI,ZDEPI,RLOCEN,RMUCEN,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,&
    & PGESLO,ZCOSCO,ZSINCO,ZSINLA,ZCOPHI,ZCOSCO7,ZSINCO7,&
-   & ZSINLA7,ZCOPHI7,1,ZLON,ZLAT,ZP,ZQ,ZLON7,ZLAT7,ZP7,ZQ7)  
+   & ZSINLA7,ZCOPHI7,1,ZLON,ZLAT,ZP,ZQ)  
   ZU9(1:KPROMA)=0.0_JPRB
   ZV9(1:KPROMA)=0.0_JPRB
 
-! * compute new origin point:
+  ! * compute new origin point:
   DO JROF=KSTART,KPROF
-!   * old rotation and vector deplacement:
+    ZPP1=PGNORDM(JROF)
+    ZQQ1=-PGNORDL(JROF)
+
+    ! * old rotation and vector deplacement for traj:
     ZPP5=ZP5(JROF)*PGNORDM(JROF)-ZQ5(JROF)*PGNORDL(JROF)
     ZQQ5=ZQ5(JROF)*PGNORDM(JROF)+ZP5(JROF)*PGNORDL(JROF)
     ZPP95=ZP5(JROF)
     ZQQ95=ZQ5(JROF)
-    ZPP1=PGNORDM(JROF)
-    ZQQ1=-PGNORDL(JROF)
-!   * new estimate of trajectory wind:
+    ! * new estimate of trajectory wind for traj:
     ZZUT15=0.5_JPRB*(&
      & ZPP1*(ZUT15(JROF)-PUSI5(JROF))+ZQQ1*(ZVT15(JROF)-PVSI5(JROF))&
      & +ZPP95*ZZUZ95(JROF)+ZQQ95*ZZVZ95(JROF))  
     ZZVT15=0.5_JPRB*(&
      & -ZQQ1*(ZUT15(JROF)-PUSI5(JROF))+ZPP1*(ZVT15(JROF)-PVSI5(JROF))&
      & -ZQQ95*ZZUZ95(JROF)+ZPP95*ZZVZ95(JROF))  
-!   * subtract old estimate of advected Coriolis term:
+    ! * subtract old estimate of advected Coriolis term for traj:
     ZUT15(JROF)=ZUT15(JROF)-ZPP5*ZU95(JROF)-ZQQ5*ZV95(JROF)
     ZVT15(JROF)=ZVT15(JROF)+ZQQ5*ZU95(JROF)-ZPP5*ZV95(JROF)
-!   * compute new origin point:
+    ! * compute new origin point for traj:
     ZPHI5=0.5_JPRB*RTDT*SQRT(ZZUT15*ZZUT15+ZZVT15*ZZVT15)/RA
     ZCOPH5=1.0_JPRB-0.5_JPRB*ZPHI5*ZPHI5
     ZSINX5=ZCOPH5*RTDT*(1.0_JPRB-ZPHI5*ZPHI5/6.0_JPRB)/RA
 
-!   * compute new origin point:
+    ! * compute new origin point:
     ZCOPH=4.0_JPRB*ZCOPH5*ZCOPHI(JROF)
     ZZUT1=-ZSINX5*ZSINCO(JROF)
     ZSINX=-ZZUT15*ZSINCO(JROF)
@@ -503,12 +508,12 @@ IF (L2TLFF) THEN
      & (RA*SQRT(ZZUT15*ZZUT15+ZZVT15*ZZVT15))  
     ZZVT1=ZZVT1+0.5_JPRB*RTDT*ZZVT15*ZPHI/&
      & (RA*SQRT(ZZUT15*ZZUT15+ZZVT15*ZZVT15))  
-!   * subtract old estimate of advected Coriolis term:
+    ! * subtract old estimate of advected Coriolis term:
     ZU9(JROF) = ZU9(JROF) -ZPP5*PUT1(JROF) +ZQQ5*PVT1(JROF)
     ZV9(JROF) = ZV9(JROF) -ZQQ5*PUT1(JROF) -ZPP5*PVT1(JROF)
     ZPP = -ZU96(JROF)*PUT1(JROF) -ZV96(JROF)*PVT1(JROF)
     ZQQ = -ZV96(JROF)*PUT1(JROF) +ZU96(JROF)*PVT1(JROF)
-!   * new estimate of trajectory wind:
+    ! * new estimate of trajectory wind:
     PUT1(JROF)=PUT1(JROF)+0.5_JPRB*(ZPP1*ZZUT1-ZQQ1*ZZVT1)
     PVT1(JROF)=PVT1(JROF)+0.5_JPRB*(ZQQ1*ZZUT1+ZPP1*ZZVT1)
     PUSI(JROF)=PUSI(JROF)-0.5_JPRB*(ZPP1*ZZUT1-ZQQ1*ZZVT1)
@@ -517,7 +522,7 @@ IF (L2TLFF) THEN
     ZQQ9=0.5_JPRB*(ZZVZ95(JROF)*ZZUT1-ZZUZ95(JROF)*ZZVT1)
     ZZUZ9(JROF)=ZZUZ9(JROF)+0.5_JPRB*(ZPP95*ZZUT1-ZQQ95*ZZVT1)
     ZZVZ9(JROF)=ZZVZ9(JROF)+0.5_JPRB*(ZQQ95*ZZUT1+ZPP95*ZZVT1)
-!   * compute new origin point:
+    ! * compute new origin point:
     ZP(JROF)=ZP(JROF)+ZPP9
     ZQ(JROF)=ZQ(JROF)+ZQQ9
     ZP(JROF)=ZP(JROF)+PGNORDM(JROF)*ZPP+PGNORDL(JROF)*ZQQ
@@ -532,7 +537,7 @@ IF (L2TLFF) THEN
 ENDIF
 
 IF (LADVF) THEN     !! LRPLANE version not done !!
-! - First run LACONE on trajectory values: (=> ZU96,ZV96)
+  ! - First run LACONE on trajectory values: (=> ZU96,ZV96)
   CALL LACONE(KPROMA,KSTART,KPROF,1,NSTTYP,&
    & ROMEGA,ZDSTRET,RC2M1,RC2P1,RMUCEN,&
    & RA,RPI,ZLON5,ZLAT5,ZU96,ZV96)  
@@ -546,7 +551,7 @@ IF (LADVF) THEN     !! LRPLANE version not done !!
     ZP(JROF)=ZP(JROF)+PGNORDM(JROF)*ZPP+PGNORDL(JROF)*ZQQ
     ZQ(JROF)=ZQ(JROF)+PGNORDM(JROF)*ZQQ-PGNORDL(JROF)*ZPP
   ENDDO
-! - N.B. ZU95 and ZV95 are not altered by LACONEAD:
+  ! - N.B. ZU95 and ZV95 are not altered by LACONEAD:
   CALL LACONEAD(KPROMA,KSTART,KPROF,1,NSTTYP,&
    & ROMEGA,ZDSTRET,RC2M1,RC2P1,RMUCEN,&
    & RA,RPI,ZLON5,ZLAT5,ZU95,ZV95,ZLON,ZLAT,ZU9,ZV9)  

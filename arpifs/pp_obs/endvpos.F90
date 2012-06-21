@@ -15,7 +15,7 @@ USE YOMVPOS  , ONLY : NXFPLEV  ,XFPLEV   ,QFPTYPE
 USE YOMAFN   , ONLY :    TFP_VW   ,TFP_WWS  ,TFP_LNSP ,TFP_FIS  , &
  & TFP_U    ,TFP_V    ,TFP_T    ,TFP_Q    ,TFP_W    ,TFP_S      , &
  & TFP_CLF  ,TFP_O3MX ,TFP_GFL  ,TFP_PD   ,TFP_SN   ,TFP_RR   , &
- & TFP_GR   ,TFP_TKE  ,GFP_ST   ,GFP_RDST , &
+ & TFP_GR   ,TFP_TKE  ,TFP_AERO ,GFP_ST   ,GFP_RDST , &
  & GFP_INCTX,GFP_INCTN,GFP_SD   ,GFP_SSW  ,GFP_FSSW ,GFP_HV   , &
  & GFP_IDZ0 ,GFP_X2T  ,GFP_X2RH ,GFP_ITZ0 ,GFP_INCHX,GFP_INCHN, &
  & GFP_GFIS ,GFP_LSM  ,GFP_VEG  ,GFP_IVEG ,GFP_ARG  ,GFP_D2   , &
@@ -73,6 +73,7 @@ USE YOMAFN   , ONLY :    TFP_VW   ,TFP_WWS  ,TFP_LNSP ,TFP_FIS  , &
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!        A. Untch      15-Mar-2005 Aerosols
 !    Y. Bouteloup      28-Jan-2005 Introduction of precipitation
 !    G. Hello          28-Jan-2005 Snow, graupel and rain too
 !     ------------------------------------------------------------------
@@ -107,6 +108,7 @@ INTEGER(KIND=JPIM) :: IWT2   ! Liquid water
 INTEGER(KIND=JPIM) :: IST2   ! Ice
 INTEGER(KIND=JPIM) :: IAT2   ! Cloud fraction
 INTEGER(KIND=JPIM) :: IO3T2  ! Ozone mixing ratio
+INTEGER(KIND=JPIM) :: IAEROT2 ! Aerosols => pointer on the first one
 INTEGER(KIND=JPIM) :: ISNT2  ! Snow
 INTEGER(KIND=JPIM) :: IRRT2  ! Rain
 INTEGER(KIND=JPIM) :: IGRT2  ! Graupel
@@ -169,6 +171,7 @@ IWT2  =QFPTYPE%IGPX(TFP_W%ICOD)
 IST2  =QFPTYPE%IGPX(TFP_S%ICOD)
 IAT2  =QFPTYPE%IGPX(TFP_CLF%ICOD)
 IO3T2 =QFPTYPE%IGPX(TFP_O3MX%ICOD)
+IAEROT2 =QFPTYPE%IGPX(TFP_AERO(1)%ICOD)
 ISNT2 =QFPTYPE%IGPX(TFP_SN%ICOD)
 IRRT2 =QFPTYPE%IGPX(TFP_RR%ICOD)
 IGRT2 =QFPTYPE%IGPX(TFP_GR%ICOD)
@@ -220,7 +223,7 @@ DO JBLOC=1,NFPBLOCS
   ZDFP(:,:) = 0.0_JPRB
   CALL ENDPOS(NFPROMA,IST,IEND,NFPDYNB,CDCONF,NXFPLEV,XFPLEV, &
    & ZGT2(1,IUT2) ,ZGT2(1,IVT2)  ,ZGT2(1,ITT2) ,ZGT2(1,IQT2) ,ZGT2(1,IWT2) , &
-   & ZGT2(1,IST2) ,ZGT2(1,ISVT2),ZGT2(1,IAT2) ,ZGT2(1,IO3T2), &
+   & ZGT2(1,IST2) ,ZGT2(1,ISVT2),ZGT2(1,IAT2) ,ZGT2(1,IO3T2),ZGT2(1,IAEROT2), &
    & ZGT2(1,ISNT2),ZGT2(1,IRRT2) ,ZGT2(1,IGRT2),ZGT2(1,ITKET2),ZGT2(1,IPDE2), &
    & ZWHT2        ,ZGT2(1,IFIST2),ZPST2, &
    & ZAUX(1,IATS0),ZAUX(1,IATSI),ZAUX(1,IASD0),ZAUX(1,IATXI),ZAUX(1,IATNI), &

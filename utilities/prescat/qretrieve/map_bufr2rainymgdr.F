@@ -149,8 +149,8 @@ c     NumberParameters
       parameter (np=npid+nprain+npwind*mwind+nptb*mtb+nb*(1+nps0))
 
 c     Input/Output interface variables
-      real  values(np,nsubsets)
       integer nsubsets
+      real  values(np,nsubsets)
       character*24  WVC_Row_Time
       real
      $              WVC_Lat(nwvc),

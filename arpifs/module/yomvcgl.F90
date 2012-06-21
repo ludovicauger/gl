@@ -21,10 +21,16 @@ SAVE
 ! RCGLEV : eigenvalues for the current minimization.
 ! NVCGLEV: the number of eigenpairs for the current minimization.
 
+#ifdef RS6K
+! xlf90 bug
 TYPE(control_vector), ALLOCATABLE, DIMENSION(:), SAVE :: YVCGLPC
+TYPE(control_vector), ALLOCATABLE, DIMENSION(:), SAVE :: YVCGLEV
+#else
+TYPE(control_vector), ALLOCATABLE, DIMENSION(:) :: YVCGLPC
+TYPE(control_vector), ALLOCATABLE, DIMENSION(:) :: YVCGLEV
+#endif
 REAL(KIND=JPRB), ALLOCATABLE :: RCGLPC(:)
 INTEGER(KIND=JPIM) :: NVCGLPC
-TYPE(control_vector), ALLOCATABLE, DIMENSION(:), SAVE :: YVCGLEV
 REAL(KIND=JPRB), ALLOCATABLE :: RCGLEV(:)
 INTEGER(KIND=JPIM) :: NVCGLEV
 

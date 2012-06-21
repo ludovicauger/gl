@@ -119,6 +119,25 @@ PRIVATE void push_cmd(BL_Cmd_List *cmd_to_stack)
 }
 
 
+PRIVATE int BL_wildcard_strcmp(const char *left_str, const char *right_str)
+{ 
+  int irc;
+  {
+    const char *pleft_str = left_str;
+    const char *pright_str = right_str;
+    irc = 
+      (strlen(pleft_str) == strlen(pright_str)); /* Strings have to have equal len */
+    for ( ; irc && *pleft_str && *pright_str; pleft_str++, pright_str++) {
+      if (*pright_str == WILDCARD) continue; /* A wildcard --> no need to compare */
+      irc = (*pleft_str == *pright_str);
+    }
+    irc = irc ? 0 : 1; /* 0 = matched, 1 = no match */
+  }
+  return irc;
+}
+
+
+
 PRIVATE double eval(BL_Tree *pnode);
 
 void BL_execute_cmd(BL_Cmd_List *start_cmd, BL_Cmd_List *stop_cmd)
@@ -286,8 +305,7 @@ PRIVATE double eval(BL_Tree *pnode)
 	    irc = (strcmp(left_str,right_str) == 0) ? 1 : 0;
 
 	    if (irc != 1 && strchr(right_str,WILDCARD)) { /* Wildcard comparison */
-	      extern int wildcard_strcmp(const char *left_str, const char *right_str);
-	      irc = wildcard_strcmp(left_str, right_str);
+	      irc = BL_wildcard_strcmp(left_str, right_str);
 	    }
 	    if (in_if_cond && irc && psym->if_flagged)
 	      FD_SET(BL_nested_ifs, psym->if_flagged);

@@ -44,8 +44,8 @@ USE YOMCMA   , ONLY : NMXOTP   ,NMXOCT
 USE YOMCOCTP , ONLY : NSYNOP   ,NSYNCT   ,NAIREP   ,NAIRCT   ,&
             &NSATOB   ,NSABCT   ,NDRIBU   ,NDRICT   ,NTEMP    ,&
             &NTEMCT   ,NPILOT   ,NPILCT   ,NSATEM   ,NSAMCT   ,&
-            &NPAOB    ,NPAOCT   ,NSCATT   ,NSCACT   ,NRARAD   ,&
-            &NRARCT
+            &NPAOB    ,NPAOCT   ,NSCATT   ,NSCACT   ,NLIMB    ,&
+            &NLIMBCT
 USE YOMIOD   , ONLY : NOUT
 
 
@@ -131,7 +131,7 @@ DO JCOT = 1 , NMXOTP
      &(IOBTYP == NSATEM.AND.JCCT > NSAMCT).OR.&
      &(IOBTYP == NPAOB .AND.JCCT > NPAOCT).OR.&
      &(IOBTYP == NSCATT.AND.JCCT > NSCACT).OR.&
-     &(IOBTYP == NRARAD.AND.JCCT > NRARCT)    )  GO TO 160
+     &(IOBTYP == NLIMB .AND.JCCT > NLIMBCT)    )  GO TO 160
 
 !*          1.3         MAP SQ. NO. TO CODES
 

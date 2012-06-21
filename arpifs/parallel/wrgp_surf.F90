@@ -62,7 +62,7 @@ IMPLICIT NONE
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBUF(NGPTOT) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPG(NGPTOTG) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KYPROC 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KCOUNTW 
+INTEGER(KIND=JPIM),INTENT(IN)   :: KCOUNTW 
 
 !     ------------------------------------------------------------------
 
@@ -97,7 +97,7 @@ IF (MYPROC == 1) THEN
 
 ENDIF
 
-CALL MPL_BARRIER(CDSTRING='WRGP_SURF:')
+!CALL MPL_BARRIER(CDSTRING='WRGP_SURF:')
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('WRGP_SURF',1,ZHOOK_HANDLE)

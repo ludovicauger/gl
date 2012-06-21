@@ -4,7 +4,7 @@
 
 MODULE odbprint
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM,JPIB,JPRB
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 
 USE odbshared
@@ -12,6 +12,10 @@ USE odbmp
 USE odbutil
 USE odb
 USE odbgetput
+
+#ifdef NAG
+use f90_unix_io, only: flush
+#endif
 
 implicit none
 
@@ -30,7 +34,8 @@ FUNCTION ODB_print(handle, dtname, &
      &setvars, values,&
      &PEvar, replicate_PE,&
      &show_DB_index, inform_progress, &
-     &open_file, close_file, append_mode) RESULT(rc)
+     &open_file, close_file, append_mode, &
+     &latitude, longitude, color, llc_idx) RESULT(rc)
 INTEGER(KIND=JPIM), intent(in)           :: handle
 character(len=*), intent(in)  :: dtname
 character(len=*), intent(in), optional :: file
@@ -39,11 +44,13 @@ REAL(KIND=JPRB)            , intent(in), optional :: values(:)
 INTEGER(KIND=JPIM), intent(in), optional :: poolno, replicate_PE, maxpoolno
 logical, intent(in), optional :: show_DB_index, inform_progress
 logical, intent(in), optional :: open_file, close_file, append_mode
+REAL(KIND=JPRB), POINTER, optional :: latitude(:), longitude(:), color(:)
+INTEGER(KIND=JPIM), intent(in), optional :: llc_idx(:)
 character(len=*), intent(in), optional :: PEvar
 character(len=1), parameter :: cr = char(13)
 INTEGER(KIND=JPIM) :: nrows, ncols, nalloc, ilow
 INTEGER(KIND=JPIM), save :: ilen = 0
-INTEGER(KIND=JPIM) :: iret, j, pe, ipoolno, inc
+INTEGER(KIND=JPIM) :: iret, j, pe, ipoolno, inc, icol
 INTEGER(KIND=JPIM) :: rc, pemin, pemax
 INTEGER(KIND=JPIM) :: nglb_rows(ODBMP_nproc)
 logical is_table, LLopen_file, LLclose_file, LLappend_mode
@@ -126,6 +133,30 @@ if (check(handle, 'ODB_print')) then
   if (nrows > 0) then
     allocate(d(nalloc, 0:ncols))
     iret = ODB_get(handle, dtname, d, nrows, poolno=ipoolno)
+    if (present(llc_idx)) then
+      if (size(llc_idx) >= 2 .and. present(latitude) .and. present(longitude)) then
+        icol = llc_idx(1)
+        if (icol >= 1 .and. icol <= ncols) then
+          if (associated(latitude)) deallocate(latitude)
+          allocate(latitude(nrows))
+          latitude(1:nrows) = d(1:nrows,icol)
+        endif
+        icol = llc_idx(2)
+        if (icol >= 1 .and. icol <= ncols) then
+          if (associated(longitude)) deallocate(longitude)
+          allocate(longitude(nrows))
+          longitude(1:nrows) = d(1:nrows,icol)
+        endif
+      endif
+      if (size(llc_idx) >= 3 .and. present(color)) then
+        icol = llc_idx(3)
+        if (icol >= 1 .and. icol <= ncols) then
+          if (associated(color)) deallocate(color)
+          allocate(color(nrows))
+          color(1:nrows) = d(1:nrows,icol)
+        endif
+      endif
+    endif
   endif
 
   iret = ODB_cancel(handle, dtname, poolno=ipoolno)
@@ -211,7 +242,7 @@ if (check(handle, 'ODB_print')) then
   do j=1,ncols
     iat = index(names(j),'@')
     if (iat > 0) then
-      inclen(j) = max(iat-1,len_trim(names(j)(iat+1:)))
+      inclen(j) = max(iat-1,len_trim(names(j)(iat:)))
     else
       inclen(j) = len_trim(names(j))
     endif
@@ -378,7 +409,7 @@ INTEGER(KIND=JPIM), parameter :: jpfirst = 6
 character(len=ilen) cline(jpfirst+nrows+1)
 INTEGER(KIND=JPIM) :: nlines, trace_info(6)
 logical, allocatable :: LLskip_this(:)
-INTEGER(KIND=JPIM), allocatable :: ctrlw(:), intd(:)
+INTEGER(KIND=JPIB), allocatable :: ctrlw(:)
 INTEGER(KIND=JPIM), parameter :: iprint_mdi_def = 1 ! print NULL=1, print value=0
 INTEGER(KIND=JPIM) iprint_mdi, iprtimm
 logical LLprint_mdi, LLprint_imm
@@ -475,12 +506,10 @@ has_members = .FALSE.
 if (ilow == 0) then
   jsta = 1
   jend = ncols + 1
-  allocate(ctrlw(nrows))
-  ctrlw(:) = 0
-  allocate(intd(nrows))
-  intd(1:nrows) = d(1:nrows,ilow)
-  CALL cODB_get_control_word(intd,0,nrows,0,ctrlw)
-  deallocate(intd)
+  if (nrows > 0) then
+    allocate(ctrlw(nrows))
+    CALL cODB_get_control_word(d(1,ilow),0,nrows,0,ctrlw)
+  endif
 else
   jsta = 1
   jend = ncols
@@ -687,7 +716,7 @@ do i=1,nrows
     j = jc
     if (jc > ncols) j = ilow
     if (itype(j) == pdbidx%id) then
-       CALL cODB_fill_trueint(iprtimm,cdelim,pdbidx%cfmt,ctrlw(i),cline(iline)(k+1:k+kinc(j)),iret)
+       CALL cODB_fill_longlongint(iprtimm,cdelim,pdbidx%cfmt,ctrlw(i),cline(iline)(k+1:k+kinc(j)),iret)
     else if (itype(j) == pint%id) then
       if (LLprint_mdi .and. abs(dtmp(j)) == ODB_NMDI) then
         CALL cODB_fill_NULL(iprtimm,cdelim,pint%len,cline(iline)(k+1:k+kinc(j)),iret)

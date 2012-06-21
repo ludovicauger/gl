@@ -15,6 +15,7 @@ MODULE TRAJECTORY
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Modified : 03-12-19 C. Temperton - case LSLAG=.F. but LSPRT=.T.
 !        Y.Tremolet    18-Mar-2004 Add lprttraj option for diagnostics
+!        L.Isaksen: 2004-11-11 Upperair grid point trajectory option added
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -28,7 +29,7 @@ USE YOMLUN, ONLY: NULOUT
 USE YOMGRB, ONLY: NGRBSTL1, NGRBSTL2, NGRBSTL3, NGRBSTL4, &
  & NGRBSWL1, NGRBSWL2, NGRBSWL3, NGRBSWL4, &
  & NGRBSD, NGRBASN, NGRBRSN, NGRBTSN, NGRBSKT, NGRBSRC, &
- & NGRBU, NGRBV, NGRBT, NGRBQ, NGRBO3, NGRBLNSP  
+ & NGRBQ, NGRBO3, NGRBLNSP  
 USE grib_header_def
 
 USE TRAJ_DATA, ONLY: LTRAJSAVE, LTRAJSLAG, LTRAJPHYS, LTRAJCST,&
@@ -141,10 +142,12 @@ IF (istep>0) THEN
 
 ! Read main trajectory either in grid point space or spectral space
 
-  CALL read_traj_spec(istep,LD_LASTRAJ)
   IF (LDREADGPTRAJ) THEN
     CALL read_traj_grid(istep,LD_LASTRAJ)
   ENDIF
+  CALL read_traj_spec(istep,LD_LASTRAJ)
+
+
 ENDIF
 IF (LPRTTRAJ) WRITE(NULOUT,*)'GREPTRAJ READ_TRAJECTORY: istep=',istep,LD_LASTRAJ
 
@@ -224,13 +227,10 @@ IF (ltrajhr) THEN
   CL_CFILE='main_gg'
   CALL init_grib_header(CL_CFILE,.true.,main_grib)
 
-  ALLOCATE(mtype_main3_traj(5))
+  ALLOCATE(mtype_main3_traj(2))
   ALLOCATE(mtype_main2_traj(1))
-  mtype_main3_traj(1)=NGRBU  
-  mtype_main3_traj(2)=NGRBV  
-  mtype_main3_traj(3)=NGRBT  
-  mtype_main3_traj(4)=NGRBQ  
-  mtype_main3_traj(5)=NGRBO3  
+  mtype_main3_traj(1)=NGRBQ  
+  mtype_main3_traj(2)=NGRBO3  
   mtype_main2_traj(1)=NGRBLNSP  
 ENDIF
 IF (LPRTTRAJ) WRITE(NULOUT,*)'GREPTRAJ End INIT_TRAJECTORY'

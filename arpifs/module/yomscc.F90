@@ -15,6 +15,10 @@ SAVE
 !        ELISABETH GERARD  ECMWF     15/01/1999 (Modification)
 !            SSM/I wind speed and total column water vapour
 !            have their own thinning parameter.
+!        DAVID TAN           ECMWF     25/11/2003 (Modification)
+!            Variables for Analysis Ensembles
+!        CHRIS PAYAN       MF        ??/04/2005
+!            addition of NICESEAMASK integer key
 
 !     NAME      TYPE                  MEANING
 !     ----      ----                  -------
@@ -42,13 +46,19 @@ SAVE
 !     RMIND_SCATT_ERS - Minimum distance (degrees) between SCAT obs
 !     RFIND_SCATT_ERS - Average distance (degrees) between SCAT obs
 !     NTHINSCA    I    Thinning parameter for ERS scatterometer
+!     NICESEAMASK - /1/2/ ice-sea mask based on /SST/ice cc/
 !     FL_MAXSPEED - Maximum speed expected for aircrafts in km/hour
 !                   (used to remove unrealistic AIREP reports)
+!
+!     LPERTURB    L    TO PERTURB IN ANALYSIS ENSEMBLE (DEFAULT = .FALSE.)
+!     NAENSEMBLE  I    ANALYSIS ENSEMBLE GROUP NUMBER
+!     NAEMEMBER   I    ANALYSIS ENSEMBLE MEMBER NUMBER
 
 LOGICAL :: LSCDPR
 LOGICAL :: LSCRE4D
 LOGICAL :: LSRERUN
 LOGICAL :: LTARGDROP
+LOGICAL :: LPERTURB
 
 REAL(KIND=JPRB) :: RMIND_TOV
 REAL(KIND=JPRB) :: RFIND_TOV
@@ -67,6 +77,8 @@ REAL(KIND=JPRB) :: RFIND_SCATT_ERS
 REAL(KIND=JPRB) :: FL_MAXSPEED
 
 INTEGER(KIND=JPIM) :: NTHINSCA
+INTEGER(KIND=JPIM) :: NICESEAMASK
+INTEGER(KIND=JPIM) :: NAENSEMBLE, NAEMEMBER
 
 !-----------------------------------------------------------------------
 

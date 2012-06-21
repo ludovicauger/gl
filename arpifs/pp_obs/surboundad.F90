@@ -55,6 +55,7 @@ SUBROUTINE SURBOUNDAD(&
 !        MODIFICATION : P. MOLL 18 juillet 1996  ACHMT transplantation
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        P. Viterbo    28-May-2004 surf library and new surface units.
+!        M. Ko"hler    03-Dec-2004 delete unsafe redefinition of RVTMP2
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -128,7 +129,6 @@ CALL SURF_INQ(PRQSNCR=ZRQSNCR,PRWLMAX=ZRWLMAX,PRQWSBCR=ZQWSBCR)
 
 !*    1.1    PHISICAL CONSTANTS
 
-RVTMP2=RCPV/RCPD-1.0_JPRB
 ZVLT=4._JPRB
 ZCPVMD=RCPV-RCPD
 

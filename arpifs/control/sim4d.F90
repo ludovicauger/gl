@@ -8,21 +8,23 @@ USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,NCNTVAR  ,&
 USE YOMCT1   , ONLY : N1SDI
 USE YOMSLREP , ONLY : LSLADREP
 USE YOMCT3   , ONLY : NSTEP
-USE YOMCOSJB , ONLY : FJBCOST
+USE YOMCOSJB , ONLY : FJBCOST, LJBZERO, LJPZERO, LJTZERO, LJLZERO
 USE YOMCVA   , ONLY : YSCALPSQRT, YRSCALPSQRT
 USE YOMVAR   , ONLY :     NSIMU    ,NSIM4D   ,NDIAG    ,&
  & NFRREF   ,NFRANA   ,NFRGRA   ,NSIM4DL  , LAVARC ,&
- & NITER4D  ,LTWGRA   ,LTWINC   ,&
+ & NITER4D  ,LTWGRA   ,LTWINC   ,LSKIPMIN ,&
  & LGRASCAL, LJCDFI   ,LMPCGL   ,LAVCGL   ,LCONGRAD  
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,&
  & SPGFL    ,SPSPD    ,&
- & SPSVD    ,SPSP     ,SPOR     ,SPUB     ,SPVB  
+ & SPSVD    ,SPSP     ,SPOR     ,SPUB     ,SPVB  , SPA2,SPA3
 USE YOMVRTL  , ONLY : L131TL   ,L801TL   ,LTLINT
 USE YOMLCZ   ,ONLY  : LFORCE   ,LFORCEWR
 USE YOMAUX   ,ONLY  : SPVDAUX
 USE YOMJG    , ONLY : LSUBBG
-USE MODEL_ERROR, ONLY: FJQCOST
-USE YOMVARBC , ONLY : FJPCOST
+USE MODEL_ERROR, ONLY: FJQCOST, NPRTMODERR, LJQZERO
+USE YOMVARBC , ONLY : AFJPCOST
+USE YOMMP    , ONLY : NPSP
+USE YOMDIM   , ONLY : NFD2D
 USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR, ASSIGNMENT(=), CTLVEC_SQNORM, &
                           & ALLOCATE_CTLVEC, DEALLOCATE_CTLVEC
 
@@ -119,9 +121,10 @@ USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR, ASSIGNMENT(=), CTLVEC_SQNORM, &
 !        Y.Tremolet    02-08-07 : Use control_vectors.
 !        P. Smolikova 02-09-30 : interface to SUSPEC for d4 in NH
 !        C. Fischer   03-09-30 : add zjblam to Jb and remove call to suellt
-!        D. Dee        03-11-25 : introduced FJPCOST for parameter estimation
+!        D. Dee        03-11-25 : introduced AFJPCOST for parameter estimation
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!        P.Burton :  29-09-04 LVARBC cleanup
 !     ----------------------------------------------------------------------
 #endif
 
@@ -195,6 +198,8 @@ CALL GSTATS(21,0)
 IDUM=-999
 NITER4D=KITER
 
+IF (LSKIPMIN.AND.NSIM4D==NSIM4DL) YDVAZX=0.0_JPRB
+
 !        1.    Initialize
 !              -----------
 
@@ -231,18 +236,42 @@ IF(LGUESS)THEN
 
   CALL CTLVEC_SQNORM(YDVAZX, FJBCOST, FJQCOST, zjbtovs, zjblam, zjbpara, zjbts)
 
-  IF (YDVAZX%LMODERR) THEN
-    WRITE(NULOUT,*)'SIM4D NORM INCR INIT, MODERR=',SQRT(FJBCOST),SQRT(FJQCOST)
+  YDVAZG%data(:) = 2.0_JPRB * YDVAZX%data(:)
+
+  IF (LJBZERO) THEN
+    FJBCOST=0.0_JPRB
+    IF (YDVAZG%linitcv) YDVAZG%initcv(:) = 0.0_JPRB
+  ENDIF
+
+  IF (LJTZERO) THEN
+    zjbtovs=0.0_JPRB
+    IF (YDVAZG%ltovscv) YDVAZG%tovscv(:) = 0.0_JPRB
+  ENDIF
+
+  IF (LJLZERO) THEN
+    zjblam=0.0_JPRB
+    IF (YDVAZG%lam1d  ) YDVAZG%lamcv (:) = 0.0_JPRB
   ENDIF
 
   FJBCOST = FJBCOST + zjbtovs + zjblam + zjbts
 
-  YDVAZG%data(:) = 2.0_JPRB * YDVAZX%data(:)
+  IF (YDVAZX%npara>0) THEN
+    IF (LJPZERO) THEN
+      AFJPCOST=0.0_JPRB
+      YDVAZG%params(:) = 0.0_JPRB
+    ELSE
+      CALL FJVARBC(AFJPCOST, YDVAZX%params, YDVAZG%params, YDVAZX%npara)  
+    ENDIF
+  ENDIF
 
-!        1.31  Background constraints for variational bias parameters
+  IF (LJQZERO) THEN
+    FJQCOST=0.0_JPRB
+    IF (YDVAZG%nmoderr>0) YDVAZG%moderr(:) = 0.0_JPRB
+  ENDIF
 
-  IF (YDVAZX%npara>0) &
-   & CALL FJVARBC(FJPCOST, YDVAZX%params, YDVAZG%params, YDVAZX%npara)  
+  IF (NPRTMODERR>=2.AND.(NSIM4D<=2.OR.NSIM4D==NSIM4DL)) THEN
+    WRITE(NULOUT,*)'SIM4D NORM INCR INIT, MODERR=',SQRT(FJBCOST),SQRT(FJQCOST)
+  ENDIF
 
 ELSE     ! if not(LGUESS) - it happens e.g. for sensitivity computations
   WRITE(NULOUT,*) '-------Simulator : no Jb, gradient set to zero ------',&
@@ -319,6 +348,11 @@ IF (L801TL) THEN
   LTWINC = .FALSE.
 ENDIF
 IF (NSIM4D==0) CALL FLUSH(NULOUT)
+
+IF (LSKIPMIN.AND.NSIM4D==NSIM4DL) THEN
+  IF (NPSP==1) SPA2(:,1:NFD2D)=0.0_JPRB
+  SPA3(:,:,:)=0.0_JPRB
+ENDIF
 
 CALL GSTATS(50,2)
 
@@ -399,6 +433,7 @@ ENDIF
 CALL GSTATS(48,0)
 CALL EVCOST(PZF)
 CALL SCAAS(IDUM,YDVAZG,YDVAZG,ZPSC)
+ZPSC=SQRT(ZPSC)/2.0
 CALL GSTATS(48,1)
 IF (.NOT.(LCONGRAD.OR.LAVCGL) .OR. NITER4D <= 5 .OR. NSIM4D==NSIM4DL) THEN
   WRITE(NULOUT,'('' GREPGRAD - LSIMPLE,ITER,SIM,GRAD,J   '',&
@@ -468,7 +503,7 @@ IF (LMPCGL .AND. .NOT.(LAVCGL .OR. LCONGRAD)) THEN
   YDVAZG%data = YDVAZG%data * YRSCALPSQRT%data
 ENDIF
 
-IF (YDVAZG%LMODERR) THEN
+IF (NPRTMODERR>=2.AND.(NSIM4D<=2.OR.NSIM4D==NSIM4DL)) THEN
   CALL CTLVEC_SQNORM(YDVAZG, zjbcost, zjqcost, zjbtovs, zjblam, zjbpara, zjbts)
   WRITE(NULOUT,*)'SIM4D NORM GRAD INIT, MODERR=',SQRT(zjbcost),SQRT(zjqcost)
 ENDIF

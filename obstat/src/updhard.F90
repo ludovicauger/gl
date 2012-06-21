@@ -9,9 +9,9 @@ use bufrcodes
 
 implicit none
 
-integer k1,k2,k3,jj,jk,ityp,ipar,iins,idxtpi,icombi,idatumevent
+integer k1,k2,k3,jj,jk,ityp,ipar,iins,idxtpi,icombi,idatumevent,itim
 real ztime,zomb,zoma,zl1,zh1,zl2
-real zpre,ztim,zlat,zlon,zval
+real zpre,zlat,zlon,zval
 logical llexist,lbestwind,llbufr
 
 character ctyp*50,cpar*50,cins*50
@@ -52,9 +52,9 @@ loopdata : do jj=1,nbdata
     lbklisted=.false.
   endif
 
-  ityp=int(rfbk(jj,irtyp))
+  ityp=mfbk(jj,irtyp)
   ipar=int(rfbk(jj,idtyp))
-  iins=int(rfbk(jj,irins))
+  iins=mfbk(jj,irins)
   zomb=rfbk(jj,ifgdp)
   zoma=rfbk(jj,iandp)
   zl1=rfbk(jj,il1dp)
@@ -214,24 +214,28 @@ loopdata : do jj=1,nbdata
     else
       zpre=0.
     endif
-    if (rfbk(jj,irtim)==rindef) then
-      ztim=rfbk(jj,irtim)
+    if (mfbk(jj,irtim)/=nindef) then
+      itim=mfbk(jj,irtim)
     else
-      ztim=99.99
+      itim=9999
     endif
     zlat=rfbk(jj,irlat)
     zlon=rfbk(jj,irlon)
     ipar=int(rfbk(jj,idtyp))
     zval=rfbk(jj,idval)
-    write(iundumpa,'(f6.2,1x,f7.2,1x,i6,'' 19990909 '',i4,1x, &
+    write(iundumpa,'(f6.2,1x,f7.2,1x,i6,'' 19990909 '',i8,1x, &
                    & g11.4,1x,i5,'' | '',i3,1x,g10.2,a10)') &
      int(zlat*100.)/100.,int(zlon*100.)/100.,int(zpre), &
-     int(ztim)*100+int(60*(ztim-int(ztim))),zval,ipar,ityp,zomb, &
+     itim,zval,ipar,ityp,zomb, &
      trim(chstid(jj))
   endif
 
-  inquire(file='/tmp/jhgjgjhgjg',exist=llexist)
-  if(llexist) call abor1(' ')
+!-- where did the following inquire come from ???
+!-- this takes loooooooots of resources (and can be used maliciously ;-)
+!   best regards: Umberto (detected on 24/3/04), Sami & Lars
+!-- commented out for now!
+!  inquire(file='/tmp/jhgjgjhgjg',exist=llexist)
+!  if(llexist) call abor1(' ')
 
 enddo loopdata
 

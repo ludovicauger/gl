@@ -74,7 +74,7 @@ C     1.  -  CONTROLES DES PARAMETRES D'APPEL, INITIALISATIONS.
 C-----------------------------------------------------------------------
 C
       IDIMNC=0
-      ZEPSIL=TINY(ZEPSIL)
+      ZEPSIL=1.E-100
       ZBIGVA=HUGE(ZBIGVA)
 C
       IF (KRANG.LE.0.OR.KRANG.GT.JPNXFA) THEN

@@ -22,7 +22,8 @@ integer, intent(out) :: iret         ! return status code to caller
 
 
 !  the following param are valid for the whole report, i.e. all data in the box
-real zreptyp,zrepsta            ! report bufr type, status bits
+integer ireptyp                 ! report bufr type
+real zrepsta                    ! status bits
 real zrepevt,zrepblk,zrepspe    ! report event bits
 real zreplat,zreplon            ! report lat, lon
 ! see module obsdata for the definition of pointers in mfbk/rfbk/mfbmess/rfbmess arrays
@@ -31,17 +32,21 @@ real zreplat,zreplon            ! report lat, lon
 integer :: idxdat(ilen)     ! index of each datum
 real    :: zverco(ilen)     ! vertical coordinate of each datum
 real zpress,zpress2         ! pressure of datum
-integer iexcept,idatapart,ico,iflag,iva,ibadflag,idxdep
+integer iexcept,idatapart,ico,iflag,iva,ibadflag,idxdep,iinst
 real zrepyea,zrepmon,zrepday,zrephou,zrepmin, &
-       zsatid,zsensor,zinst,zcloud,zmethod,zyyyymmdd
+       zsatid,zsensor,zcloud,zrepsoe,zmethod,zqi,zscanline
 real zacarid,zwmoblk,zstatid    ! used to decode station ID
 character(len=10) :: cstatid
 real zva,ztyperr,zv5,zv6
 real zu1,zu2,zv1,zv2
-integer jj,jk,k1,k2,k3,ireptyp,ioffset,idx
+integer jj,jk,k1,k2,k3,ioffset,idx,iyyyymmdd
 real ztime
 logical lera15                    ! if we parse an era15 bufr file
 logical llbufr
+
+INTEGER    :: SATID
+REAL       :: zfreqchan
+INTEGER    :: ID_FREQ
 
 ! start timer
 call system_clock(k1,k2,k3)
@@ -59,7 +64,7 @@ ztprev=ztime
 
 iret=0
 iexcept=0
-zreptyp=float(isubtyp)
+ireptyp=isubtyp
 zrepevt=rindef
 zrepblk=rindef
 zrepspe=rindef
@@ -68,13 +73,17 @@ zreplat=rindef
 zreplon=rindef
 zrepmon=rindef
 zrepyea=rindef
+zscanline=rindef
 zrepmon=rindef
 zrepday=rindef
 zrephou=rindef
 zrepmin=rindef
 zsatid=rindef
 zsensor=rindef
+zfreqchan=rindef
+zqi=rindef
 zcloud=rindef
+zrepsoe=rindef
 zmethod=rindef
 zstatid=rindef
 zacarid=rindef
@@ -98,12 +107,15 @@ do jj=1,ibox
   if (((ico==6001).or.(ico==6002)).and.(zreplon==rindef))  zreplon=zva
   if (ico==1007)  zsatid=zva
   if (ico==2048)  zsensor=zva
+  if (ico==2019)  zsensor=zva
+  if (ico==2197)  zfreqchan=zva
   if (ico==2022)  zcloud=zva
   if (ico==2023)  zmethod=zva
+  if (ico==2172)  zmethod=zva
   if ((ico==1011).or.(ico==1005).or.(ico==1007).or. &
       (ico==1194).or.(ico==1195).or.(ico==1002).or. &
-      ((zreptyp==145).and.(ico==1008)).or. &
-      ((zreptyp/=145).and.(ico==1006))               )  zstatid=zva
+      ((ireptyp==145).and.(ico==1008)).or. &
+      ((ireptyp/=145).and.(ico==1006))               )  zstatid=zva
   if (ico==1008) zacarid=zva
   if (ico==1001) zwmoblk=zva
   if ((ico==4001).and.(zrepyea==rindef))  zrepyea=zva
@@ -111,6 +123,8 @@ do jj=1,ibox
   if ((ico==4003).and.(zrepday==rindef))  zrepday=zva
   if ((ico==4004).and.(zrephou==rindef))  zrephou=zva
   if ((ico==4005).and.(zrepmin==rindef))  zrepmin=zva
+  if ((ico==5041).and.(zrepmin==rindef))  zscanline=zva
+  if (ico==7022) zrepsoe=zva
   if ((ico==33220).or.(ico==33200))  zrepevt=zva       ! 33200 for OI
   if (ico==33232)  zrepblk=zva
   if ((ico>=33221).and.(ico<=33230))  zrepspe=zva
@@ -135,30 +149,30 @@ do jj=1,ibox
   endif
 enddo
 if ((zrepyea/=rindef).and.(zrepmon/=rindef).and.(zrepday/=rindef)) then
-  zyyyymmdd=zrepyea*10000.+zrepmon*100.+zrepday
+  iyyyymmdd=nint(zrepyea)*10000+nint(zrepmon)*100+nint(zrepday)
 endif
 if (nbmess==0) then               ! exit if report is empty
   if (iverb>1) print*,'buxtract: report without data.'
   ictnobox=ictnobox+1
   return
 endif
-if ((zreptyp==rindef).or.(zreplat==rindef).or.(zreplon==rindef).or. &
+if ((ireptyp==nindef).or.(zreplat==rindef).or.(zreplon==rindef).or. &
     (zrepevt==rindef).or.(zrepblk==rindef).or.(zrepspe==rindef).or. &
     (zrepsta==rindef)) then
   !buxtract failure because of garbled box column 1: record event and give up
   ictnobox=ictnobox+1
   if (iverb>0) print*,'buxtract: essential missing info in box column 1'
-  if (iverb>0) print*,'buxtract: ilem,iapp,typ=',ilen,iapp,zreptyp
+  if (iverb>0) print*,'buxtract: ilem,iapp,typ=',ilen,iapp,ireptyp
   nbmess=0
   !!!!return
 endif
 if (iverb>2) then
   print*,'buxtract: col1(essential):typ,lat,lon,stat,evt,blk,spe,=', &
-                      zreptyp,zreplat,zreplon,zrepsta,zrepevt,zrepblk,zrepspe
+                      ireptyp,zreplat,zreplon,zrepsta,zrepevt,zrepblk,zrepspe
   print*,'buxtract: col1(date):year,month,day,hour,min,yyyymmdd=', &
-                      zrepyea,zrepmon,zrepday,zrephou,zrepmin,zyyyymmdd
-  print*,'buxtract: col1(optional):satid,sensor,cloud,method,nbmess=', &
-                      zsatid,zsensor,zcloud,zmethod,nbmess
+                      zrepyea,zrepmon,zrepday,zrephou,zrepmin,iyyyymmdd
+  print*,'buxtract: col1(optional):satid,sensor,freqchan,cloud,zrepsoe,method,nbmess=', &
+                      zsatid,zsensor,zfreqchan,zcloud,zrepsoe,zmethod,nbmess
   print*,'buxtract: col1 statid=',zstatid
   print*,'buxtract: col1 data offset=',ioffset
   print*,'buxtract: col1 datum indices=',(idxdat(jj),jj=1,nbmess)
@@ -166,23 +180,24 @@ if (iverb>2) then
 endif
 
 !     Find vertical coordinate for each datum and delete useless data
-call bucoord(zreptyp,icode,zval,ilen,iapp,zverco,idxdat,nbmess,ioffset,iret)
+if (nbmess.gt.0) then
+  call bucoord(ireptyp,icode,zval,ilen,iapp,zverco,idxdat,nbmess,ioffset,iret)
+endif
 
 !     Try to find the station ID
-call bustatid(zreptyp,zstatid,zacarid,zwmoblk,cstatid)
+call bustatid(ireptyp,zstatid,zacarid,zwmoblk,cstatid)
 
 !     Control of the instrument code
 
 ! Instrument codes are available for many observation types, but only
 ! Those implemented explicitly below are extracted.
 ! This must be kept consistent with config file bufrcodes.cfg .
-zinst=99999.            ! Default value means 'no instrument'.
-ireptyp=int(zreptyp)
+iinst=99999            ! Default value means 'no instrument'.
 if ((ireptyp==51).or.(ireptyp==53)) then   ! for TOVS/RTOVS and old geostat rads
   if (zsatid==rindef) zsatid=0.  ! security
   if (zcloud==rindef) zcloud=0.  ! security
-  zinst=100.*zsatid+zcloud
-  if (zinst==0.) zinst=rindef
+  iinst=100*nint(zsatid)+nint(zcloud)
+  if (iinst==0) iinst=nindef
 elseif (any(ireptyp==(/54,55,57/))) then  ! for 1C radiances (ATOVS/AIRS)
                                                 ! both old&new bufr codes
   if (zsatid==rindef) zsatid=0.   ! security
@@ -193,17 +208,42 @@ elseif (any(ireptyp==(/54,55,57/))) then  ! for 1C radiances (ATOVS/AIRS)
       zsensor=0. ! security
     endif
   endif
-  zinst=100.*zsatid+zsensor
-  if (zinst==0.) zinst=rindef
-elseif (ireptyp==89) then                     ! cy21r2 geostat radiances
-  zinst=zsatid
+  iinst=100*nint(zsatid)+nint(zsensor)
+  if (iinst==0) then
+    iinst=nindef
+  else
+    if ((ireptyp.eq.54.or.ireptyp.eq.55).and.zscanline.ge.8000) then
+      iinst=iinst+100000   ! Graeme: ears data is detected by scanline>8000
+    endif
+  endif
+elseif (ireptyp==89 .or. ireptyp==189) then                     ! cy21r2 geostat radiances
+  iinst=nint(zsatid)
+elseif (ireptyp==206) then                     ! reo3 type o3, q, T retrievals
+  iinst=1000000*nint(zsatid)+1000*nint(zsensor)+nint(zmethod)
 elseif (any(ireptyp==(/122,127,136,137,65/))) then ! scat,ssm/i,satem
-  zinst=zsatid ! for scat, ssm/i and satem.
+  iinst=nint(zsatid) ! for scat, ssm/i and satem.
 elseif (any(ireptyp==(/82,83,85,86,87/))) then ! old-style satobs
   if (zsatid==rindef) zsatid=0.   ! security
   if (zmethod==rindef) zmethod=0. ! security
-  zinst=10.*zsatid+zmethod
-  if (zinst==0.) zinst=rindef
+
+  SATID=INT(zsatid)
+  CALL SATOBFREQ_OBSTAT(SATID,zfreqchan,ID_FREQ)
+  zmethod=zmethod+ID_FREQ*100
+
+! combine satellite ID with computational method
+  if (zmethod.ge.100.)then
+       iinst=1000*SATID+nint(zmethod)
+  else
+       iinst=10*SATID+nint(zmethod)
+  endif
+
+  if (iinst==0) iinst=nindef
+  if (ireptyp==87) then           ! satob quality indicator (into word idspe)
+    do jj=ibox,8,-1   ! we take the first QI
+      if ((icode(jj,1)==11002).and.(icode(jj,2)==33007)) zqi=zval(jj,2)
+    enddo
+!    if (zqi==rindef) call abor1('buxtract: error, missing satob87 QI info.')
+  endif
 endif
 
 !       Allocate feedback table
@@ -236,11 +276,11 @@ do jj=1,nbmess
   mfbmess(jj,irspe)=zrepspe
   mfbmess(jj,idflg)=0       ! preset flags to zero
 
-  rfbmess(jj,irtyp)=zreptyp
+  mfbmess(jj,irtyp)=ireptyp
   rfbmess(jj,idtyp)=real(icode(idxdat(jj),1))
-  rfbmess(jj,irins)=zinst
-  rfbmess(jj,irtim)=zrephou+zrepmin/60.
-  rfbmess(jj,idate)=zyyyymmdd
+  mfbmess(jj,irins)=iinst
+  mfbmess(jj,irtim)=100*nint(zrephou)+nint(zrepmin)
+  mfbmess(jj,idate)=iyyyymmdd
   rfbmess(jj,istid)=999.
   chstidmess(jj)=cstatid
   !pack 17 report event bits with 15 blkevent bits
@@ -248,6 +288,7 @@ do jj=1,nbmess
   rfbmess(jj,irlon)=zreplon
   rfbmess(jj,idval)=zval(idxdat(jj),1)
   rfbmess(jj,idpre)=zverco(jj)
+  rfbmess(jj,isoe)=zrepsoe
   if (rfbmess(jj,idval)==rindef) then
     iret=iret+1
     print*,'buxtract error: missing data value'

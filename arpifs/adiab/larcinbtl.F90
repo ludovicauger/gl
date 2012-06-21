@@ -1,7 +1,6 @@
 SUBROUTINE LARCINBTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
  & KDLUN,KDLUX,KDGUN,KDGUX,&
- & KWISA,KXLAG,KROT,LDPLANE,&
- & LDSLPHY,LD2TLFF1,&
+ & KWISA,KXLAG,KROT,LDPLANE,LD2TLFF1,&
  & PURL0,PVRL0,PX,&
  & PUSL,PVSL,PUSL2,PVSL2,PTSL,PTSL2,PGFLSL,PCSL,&
  & PURL05,PVRL05,PX5,&
@@ -10,10 +9,7 @@ SUBROUTINE LARCINBTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
  & PDP,&
  & PUF,PVF,PTF,PGFLF,PCF,PUFZ,PVFZ,&
  & PLON5,PLAT5,PO5,PQ5,&
- & PDP5,&
- & PUF5,PVF5,PTF5,PGFLF5,PCF5,PUFZ5,PVFZ5,&
- & PUSLP,PVSLP,PTSLP,PGFLSLP,   &! ldslphy=.T.: TL not yet coded.
- & PUPF,PVPF,PTPF,PGFLPF,        &! ldslphy=.T.: TL not yet coded.
+ & PUF5,PVF5,PUFZ5,PVFZ5,&
  & KL0,KLH0,&
  & PDLO,PDLAT,PCLA,PDVER,PVINTW,&
  & PDLO5,PDLAT5,PCLA5,PDVER5,PVINTW5,&
@@ -47,19 +43,13 @@ SUBROUTINE LARCINBTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
 !          KDLUX   - last  column on the cartesian plane grid.
 !          KDGUN   - first row    on the cartesian plane grid.
 !          KDGUX   - last  row    on the cartesian plane grid.
-!          KWISA   - switch :
-!                    KWISA=1: interpolations for wind to find trajectory.
-!                    KWISA=3: origin point interp.
-!                    KWISA=4: origin point interpolations, U and V only
-!                                (used in adjoint of semi-Lagrangian scheme)
-!                    KWISA=3: 3D model.
+!          KWISA   - (obsolete variable)
 !          KXLAG   - array containing switches concerning discretisations
 !                    of equations (NVLAG,NTLAG,NWLAG,NSVDLAG,NSPDLAG).
 !          KROT    - KROT=1: computation of the elements po and pq
 !                    of the wind displacement matrix.
 !                    KROT=0: no computation.
 !          LDPLANE - switch: .T. = plane geometry; .F. = spherical geometry.
-!          LDSLPHY - split physics in semi lagrangian mode
 !          LD2TLFF1- .T./.F.: Refined treatement of (2*Omega Vec r) at
 !                    the origin point when there is t-dt (or t in SL2TL)
 !                    physics / Other cases.
@@ -114,36 +104,12 @@ SUBROUTINE LARCINBTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
 !          PLAT5   - computational sphere latitude of interpolation point.
 !          PO5     - first element of the wind displacement matrix.
 !          PQ5     - second element of the wind displacement matrix.
-!          PDP5    - Interpolated 2D term at O for continuity equation.
 !          PUF5    - Interpolated quantity at O in the U-wind eqn.
 !          PVF5    - Interpolated quantity at O in the V-wind eqn.
-!          PTF5    - Interpolated quantity at O in the temperature eqn.
-!          PGFLF5  - Interpolated quantity at O 
-!          PCF5    - Interpolated 3D quantity at O in the cont. eqn.
 !          PUFZ5 and PVFZ5 for SL2TL scheme:
 !          PUFZ5   - Interpolated U-wind at O for L2TLFF=.T. option.
 !          PVFZ5   - Interpolated V-wind at O for L2TLFF=.T. option.
 ! ----------------------------------------------------------------------------
-
-!        ADDITIONAL INPUT:
-!          PUSLP   - additional quantity in U-wind eqn for split physics
-!                    to be interpolated at O (if LDSLPHY=.T. only).
-!          PVSLP   - additional quantity in V-wind eqn for split physics
-!                    to be interpolated at O (if LDSLPHY=.T. only).
-!          PTSLP   - additional quantity in T eqn for split physics
-!                    to be interpolated at O (if LDSLPHY=.T. only).
-!          PGFLSLP - additional quantity in for split physics
-!                    to be interpolated at O (if LDSLPHY=.T. only).
-
-!        ADDITIONAL OUTPUT:
-!          PUPF    - Interpolated quantity at O in U-wind eqn
-!                    for split physics (if LDSLPHY=.T. only).
-!          PVPF    - Interpolated quantity at O in V-wind eqn
-!                    for split physics (if LDSLPHY=.T. only).
-!          PTPF    - Interpolated quantity at O in T eqn
-!                    for split physics (if LDSLPHY=.T. only).
-!          PGFLPF  - Interpolated quantity at O 
-!                    for split physics (if LDSLPHY=.T. only).
 
 !        ADDITIONAL INPUT:
 !          KL0     - index of the four western points
@@ -208,6 +174,7 @@ SUBROUTINE LARCINBTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        D.Salmond     22-Dec-2003 Karim's Larcin cleaning
+!        Modified 05-01-19 by C. Temperton: cleaning.
 !     ------------------------------------------------------------------
 #endif
 
@@ -215,9 +182,10 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
@@ -229,11 +197,10 @@ INTEGER(KIND=JPIM)               :: KDLUN ! Argument NOT used
 INTEGER(KIND=JPIM)               :: KDLUX ! Argument NOT used
 INTEGER(KIND=JPIM)               :: KDGUN ! Argument NOT used
 INTEGER(KIND=JPIM)               :: KDGUX ! Argument NOT used
-INTEGER(KIND=JPIM),INTENT(IN)    :: KWISA 
+INTEGER(KIND=JPIM)               :: KWISA ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KXLAG(6) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KROT 
 LOGICAL           ,INTENT(IN)    :: LDPLANE 
-LOGICAL           ,INTENT(IN)    :: LDSLPHY 
 LOGICAL           ,INTENT(IN)    :: LD2TLFF1 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PURL0(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRL0(KASLB1,KFLDN:KFLDX) 
@@ -273,22 +240,10 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLON5(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLAT5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PO5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQ5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDP5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUF5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVF5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTF5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGFLF5(KPROMA,KFLEV,YGFL%NUMFLDS) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCF5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUFZ5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVFZ5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)                  :: PUSLP(KASLB1,KFLDN:KFLDX) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PVSLP(KASLB1,KFLDN:KFLDX) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PTSLP(KASLB1,KFLDN:KFLDX) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PGFLSLP(KASLB1,KFLDN:KFLDX,YGFL%NUMFLDS) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PUPF(KPROMA,KFLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PVPF(KPROMA,KFLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PTPF(KPROMA,KFLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PGFLPF(KPROMA,KFLEV,YGFL%NUMFLDS) ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KPROMA,KFLEV,0:3) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLH0(KPROMA,KFLEV,0:3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO(KPROMA,KFLEV,0:3) 
@@ -302,12 +257,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA5(KPROMA,KFLEV,2:4)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVER5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTW5(KPROMA,KFLEV,2:4) 
 CHARACTER(LEN=9)  ,INTENT(IN)    :: CDLOCK 
-! * OUTPUT:
-! * ADDITIONAL INPUT:
-! * ADDITIONAL OUTPUT:
-! * ADDITIONAL INPUT:
-! * INPUT-TEST:
-! ----------------------------------------------------------------------------
+
+!     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZFUN5 (KPROMA,KFLEV,12)
 REAL(KIND=JPRB) :: ZUF     (KPROMA,KFLEV)
@@ -315,12 +266,17 @@ REAL(KIND=JPRB) :: ZVF     (KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZTF     (KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZUF5    (KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZVF5    (KPROMA,KFLEV)
-REAL(KIND=JPRB) :: ZTF5    (KPROMA,KFLEV)
+REAL(KIND=JPRB) :: ZDUM5   (KPROMA,KFLEV)
+
+! The array ZDUM5 receives interpolated values of '5' fields
+! in those cases when they are never in fact going to be used.
 
 INTEGER(KIND=JPIM) :: ITLAG, IVLAG, IWLAG, JLEV, JROF,JGFL
 
 REAL(KIND=JPRB) :: ZD1,ZD2,Z6_R
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "laidditl.intfb.h"
@@ -329,9 +285,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LARCINBTL',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('LARCINBTL',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'LARCINBTL') CALL ABOR1('LARCINBTL: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -344,164 +303,134 @@ IVLAG=KXLAG(1)
 ITLAG=KXLAG(2)
 IWLAG=KXLAG(4)
 
-!*       5.    ORIGIN POINT INTERPOLATIONS.
+!     ------------------------------------------------------------------
+
+!*       2.    ORIGIN POINT INTERPOLATIONS.
 !              ----------------------------
 
-IF (KWISA == 3) THEN
+!*        2.0 Precompute functions for cubic interpolation:
 
-!         5.1   Vertical interpolating scheme.
-
-!*        5.1.1 Tridimensional interpolations:
-!                 - for the U-wind equation quantity.
-!                 - for the V-wind equation quantity.
-!                 - for the temperature equation quantity.
-!                 - for the humidity equation quantity.
-!                 - for the prognostic ozone equation quantity.
-!                 - for the passive scalar equation quantity
-!               if vertical interpolating scheme.
-
-! * Precompute functions for cubic interpolation:
-
-  Z6_R=1.0_JPRB/6._JPRB
-  DO JLEV=1,KFLEV
-    DO JROF=KSTART,KPROF
-      ZD1=PDLO5(JROF,JLEV,1)
-      ZD2=PDLO5(JROF,JLEV,2)
-      ZFUN5(JROF,JLEV,1)=0.5_JPRB*(ZD1+1.0_JPRB)*(ZD1-2.0_JPRB)*(ZD1-1.0_JPRB)
-      ZFUN5(JROF,JLEV,2)=-0.5_JPRB*(ZD1+1.0_JPRB)*(ZD1-2.0_JPRB)*ZD1
-      ZFUN5(JROF,JLEV,3)=ZD1*(ZD1-1.0_JPRB)*(ZD1+1.0_JPRB)*Z6_R
-      ZFUN5(JROF,JLEV,4)=0.5_JPRB*(ZD2+1.0_JPRB)*(ZD2-2.0_JPRB)*(ZD2-1.0_JPRB)
-      ZFUN5(JROF,JLEV,5)=-0.5_JPRB*(ZD2+1.0_JPRB)*(ZD2-2.0_JPRB)*ZD2
-      ZFUN5(JROF,JLEV,6)=ZD2*(ZD2-1.0_JPRB)*(ZD2+1.0_JPRB)*Z6_R
-      ZFUN5(JROF,JLEV,7)=0.5_JPRB*(3._JPRB*ZD1*ZD1-4._JPRB*ZD1-1.0_JPRB)
-      ZFUN5(JROF,JLEV,8)=-0.5_JPRB*(3._JPRB*ZD1*ZD1-2.0_JPRB*ZD1-2.0_JPRB)
-      ZFUN5(JROF,JLEV,9)=(3._JPRB*ZD1*ZD1-1.0_JPRB)*Z6_R
-      ZFUN5(JROF,JLEV,10)=0.5_JPRB*(3._JPRB*ZD2*ZD2-4._JPRB*ZD2-1.0_JPRB)
-      ZFUN5(JROF,JLEV,11)=-0.5_JPRB*(3._JPRB*ZD2*ZD2-2.0_JPRB*ZD2-2.0_JPRB)
-      ZFUN5(JROF,JLEV,12)=(3._JPRB*ZD2*ZD2-1.0_JPRB)*Z6_R
-    ENDDO
+Z6_R=1.0_JPRB/6._JPRB
+DO JLEV=1,KFLEV
+  DO JROF=KSTART,KPROF
+    ZD1=PDLO5(JROF,JLEV,1)
+    ZD2=PDLO5(JROF,JLEV,2)
+    ZFUN5(JROF,JLEV,1)=0.5_JPRB*(ZD1+1.0_JPRB)*(ZD1-2.0_JPRB)*(ZD1-1.0_JPRB)
+    ZFUN5(JROF,JLEV,2)=-0.5_JPRB*(ZD1+1.0_JPRB)*(ZD1-2.0_JPRB)*ZD1
+    ZFUN5(JROF,JLEV,3)=ZD1*(ZD1-1.0_JPRB)*(ZD1+1.0_JPRB)*Z6_R
+    ZFUN5(JROF,JLEV,4)=0.5_JPRB*(ZD2+1.0_JPRB)*(ZD2-2.0_JPRB)*(ZD2-1.0_JPRB)
+    ZFUN5(JROF,JLEV,5)=-0.5_JPRB*(ZD2+1.0_JPRB)*(ZD2-2.0_JPRB)*ZD2
+    ZFUN5(JROF,JLEV,6)=ZD2*(ZD2-1.0_JPRB)*(ZD2+1.0_JPRB)*Z6_R
+    ZFUN5(JROF,JLEV,7)=0.5_JPRB*(3._JPRB*ZD1*ZD1-4._JPRB*ZD1-1.0_JPRB)
+    ZFUN5(JROF,JLEV,8)=-0.5_JPRB*(3._JPRB*ZD1*ZD1-2.0_JPRB*ZD1-2.0_JPRB)
+    ZFUN5(JROF,JLEV,9)=(3._JPRB*ZD1*ZD1-1.0_JPRB)*Z6_R
+    ZFUN5(JROF,JLEV,10)=0.5_JPRB*(3._JPRB*ZD2*ZD2-4._JPRB*ZD2-1.0_JPRB)
+    ZFUN5(JROF,JLEV,11)=-0.5_JPRB*(3._JPRB*ZD2*ZD2-2.0_JPRB*ZD2-2.0_JPRB)
+    ZFUN5(JROF,JLEV,12)=(3._JPRB*ZD2*ZD2-1.0_JPRB)*Z6_R
   ENDDO
+ENDDO
+
+!*        2.1 Tridimensional interpolations for GMV variables.
 
 ! * Momentum equation.
-  CALL LAITRITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-   & KFLDX,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,ZFUN5,&
-   & KL0(1,1,0),PDVER,PVINTW,PDVER5,PVINTW5,&
-   & PUSL,PUSL5,PUF,PUF5)  
-  CALL LAITRITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-   & KFLDX,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,ZFUN5,&
-   & KL0(1,1,0),PDVER,PVINTW,PDVER5,PVINTW5,&
-   & PVSL,PVSL5,PVF,PVF5)  
-  IF(IWLAG == 3) THEN
-    IF (LD2TLFF1) THEN
-!     Interpolate U, V at the origin point and use PUFZ, PVFZ
-!     to store the interpolated quantities.
-      CALL LAITRITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-       & KFLDX,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,ZFUN5,&
-       & KL0(1,1,0),PDVER,PVINTW,PDVER5,PVINTW5,&
-       & PURL0,PURL05,PUFZ,PUFZ5)  
-      CALL LAITRITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-       & KFLDX,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,ZFUN5,&
-       & KL0(1,1,0),PDVER,PVINTW,PDVER5,PVINTW5,&
-       & PVRL0,PVRL05,PVFZ,PVFZ5)  
-    ELSE
-!     Save PUF,PVF in case of refined treatment of
-!     Coriolis term and lagged physics in 2TL scheme:
-      PUFZ(KSTART:KPROF,1:KFLEV)=PUF(KSTART:KPROF,1:KFLEV)
-      PVFZ(KSTART:KPROF,1:KFLEV)=PVF(KSTART:KPROF,1:KFLEV)
-      PUFZ5(KSTART:KPROF,1:KFLEV)=PUF5(KSTART:KPROF,1:KFLEV)
-      PVFZ5(KSTART:KPROF,1:KFLEV)=PVF5(KSTART:KPROF,1:KFLEV)
-    ENDIF
-    CALL LAITLITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
-     & PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
-     & PDLAT5,PDLO5(1,1,1),PDVER5,&
-     & PUSL2,PUSL25,ZUF,ZUF5)  
-    CALL LAITLITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
-     & PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
-     & PDLAT5,PDLO5(1,1,1),PDVER5,&
-     & PVSL2,PVSL25,ZVF,ZVF5)  
-    DO JLEV=1,KFLEV
-      DO JROF=KSTART,KPROF
-        PUF(JROF,JLEV)=PUF(JROF,JLEV) +ZUF(JROF,JLEV)
-        PVF(JROF,JLEV)=PVF(JROF,JLEV) +ZVF(JROF,JLEV)
-        PUF5(JROF,JLEV)=PUF5(JROF,JLEV) +ZUF5(JROF,JLEV)
-        PVF5(JROF,JLEV)=PVF5(JROF,JLEV) +ZVF5(JROF,JLEV)
-      ENDDO
-    ENDDO
-!   * Linear Interpolation of physics term P for each variable
-    IF( LDSLPHY ) THEN    !!! T/L NOT YET CODED !!!
-!         CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-!          &,KFLDX,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
-!          &,PUSLP,PUPF)              
-!         CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-!          &,KFLDX,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
-!          &,PVSLP,PVPF) 
-!         CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-!          &,KFLDX,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
-!          &,PTSLP,PTPF) 
-!         CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-!          &,KFLDX,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
-!          &,PQSLP,PQPF)
-!         IF(LDADVO3) THEN
-!           CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-!            &,KFLDX,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
-!            &,PO3SLP,PO3PF) 
-!         ENDIF
-    ENDIF
-  ENDIF
-! * Temperature equation.
-  CALL LAITRITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-   & KFLDX,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,ZFUN5,&
-   & KL0(1,1,0),PDVER,PVINTW,PDVER5,PVINTW5,&
-   & PTSL,PTSL5,PTF,PTF5)  
-  IF(ITLAG == 3) THEN
-    CALL LAITLITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
-     & PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
-     & PDLAT5,PDLO5(1,1,1),PDVER5,&
-     & PTSL2,PTSL25,ZTF,ZTF5)  
-    DO JLEV=1,KFLEV
-      DO JROF=KSTART,KPROF
-        PTF(JROF,JLEV)=PTF(JROF,JLEV) + ZTF(JROF,JLEV)
-        PTF5(JROF,JLEV)=PTF(JROF,JLEV) + ZTF5(JROF,JLEV)
-      ENDDO
-    ENDDO
-  ENDIF
-  
-  DO JGFL=1,YGFL%NUMFLDS
-    IF(YGFLC(JGFL)%LADV) THEN
-      CALL LAITRITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-       & KFLDX,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,ZFUN5,&
-       & KL0(1,1,0),PDVER,PVINTW,PDVER5,PVINTW5,&
-       & PGFLSL(1,KFLDN,YGFLC(JGFL)%MP_SL1),PGFLSL5(1,KFLDN,YGFLC(JGFL)%MP_SL1),&
-       & PGFLF(1,1,JGFL),PGFLF5(1,1,JGFL))  
-    ENDIF
-  ENDDO
-
-!*        5.1.2 Tridimensional interpolation
-!               for the 3D continuity equation quantity
-!               if vertical interpolating scheme.
-
-  IF(IVLAG == 2) THEN
+CALL LAITRITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
+ & KFLDX,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,ZFUN5,&
+ & KL0(1,1,0),PDVER,PVINTW,PDVER5,PVINTW5,&
+ & PUSL,PUSL5,PUF,PUF5)  
+CALL LAITRITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
+ & KFLDX,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,ZFUN5,&
+ & KL0(1,1,0),PDVER,PVINTW,PDVER5,PVINTW5,&
+ & PVSL,PVSL5,PVF,PVF5)  
+IF(IWLAG == 3) THEN
+  IF (LD2TLFF1) THEN
+    ! Interpolate U, V at the origin point and use PUFZ, PVFZ
+    ! to store the interpolated quantities.
     CALL LAITRITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
      & KFLDX,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,ZFUN5,&
      & KL0(1,1,0),PDVER,PVINTW,PDVER5,PVINTW5,&
-     & PCSL,PCSL5,PCF,PCF5)  
+     & PURL0,PURL05,PUFZ,PUFZ5)  
+    CALL LAITRITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
+     & KFLDX,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,ZFUN5,&
+     & KL0(1,1,0),PDVER,PVINTW,PDVER5,PVINTW5,&
+     & PVRL0,PVRL05,PVFZ,PVFZ5)  
+  ELSE
+    ! Save PUF,PVF in case of refined treatment of
+    ! Coriolis term and lagged physics in 2TL scheme:
+    PUFZ(KSTART:KPROF,1:KFLEV)=PUF(KSTART:KPROF,1:KFLEV)
+    PVFZ(KSTART:KPROF,1:KFLEV)=PVF(KSTART:KPROF,1:KFLEV)
+    PUFZ5(KSTART:KPROF,1:KFLEV)=PUF5(KSTART:KPROF,1:KFLEV)
+    PVFZ5(KSTART:KPROF,1:KFLEV)=PVF5(KSTART:KPROF,1:KFLEV)
   ENDIF
-
-  IF(IVLAG == 3) THEN
-    CALL LAITLITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
-     & PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
-     & PDLAT5,PDLO5(1,1,1),PDVER5,&
-     & PCSL,PCSL5,PCF,PCF5)  
-  ENDIF
-
-!*        5.1.3 Interpolation for 2D terms of continuity equation
-!               if vertical interpolating scheme.
-
-  CALL LAIDDITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
-   & PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,ZFUN5,KLH0(1,1,0),&
-   & PX,PX5,PDP,PDP5)  
-
+  CALL LAITLITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
+   & PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+   & PDLAT5,PDLO5(1,1,1),PDVER5,&
+   & PUSL2,PUSL25,ZUF,ZUF5)  
+  CALL LAITLITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
+   & PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+   & PDLAT5,PDLO5(1,1,1),PDVER5,&
+   & PVSL2,PVSL25,ZVF,ZVF5)  
+  DO JLEV=1,KFLEV
+    DO JROF=KSTART,KPROF
+      PUF(JROF,JLEV)=PUF(JROF,JLEV) +ZUF(JROF,JLEV)
+      PVF(JROF,JLEV)=PVF(JROF,JLEV) +ZVF(JROF,JLEV)
+      PUF5(JROF,JLEV)=PUF5(JROF,JLEV) +ZUF5(JROF,JLEV)
+      PVF5(JROF,JLEV)=PVF5(JROF,JLEV) +ZVF5(JROF,JLEV)
+    ENDDO
+  ENDDO
 ENDIF
+
+! * Temperature equation.
+CALL LAITRITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
+ & KFLDX,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,ZFUN5,&
+ & KL0(1,1,0),PDVER,PVINTW,PDVER5,PVINTW5,&
+ & PTSL,PTSL5,PTF,ZDUM5)  
+IF(ITLAG == 3) THEN
+  CALL LAITLITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
+   & PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+   & PDLAT5,PDLO5(1,1,1),PDVER5,&
+   & PTSL2,PTSL25,ZTF,ZDUM5)  
+  DO JLEV=1,KFLEV
+    DO JROF=KSTART,KPROF
+      PTF(JROF,JLEV)=PTF(JROF,JLEV) + ZTF(JROF,JLEV)
+    ENDDO
+  ENDDO
+ENDIF
+
+!*        2.2 Tridimensional interpolations for GFL variables.
+  
+DO JGFL=1,YGFL%NUMFLDS
+  IF(YGFLC(JGFL)%LADV) THEN
+    CALL LAITRITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
+     & KFLDX,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,ZFUN5,&
+     & KL0(1,1,0),PDVER,PVINTW,PDVER5,PVINTW5,&
+     & PGFLSL(1,KFLDN,YGFLC(JGFL)%MP_SL1),PGFLSL5(1,KFLDN,YGFLC(JGFL)%MP_SL1),&
+     & PGFLF(1,1,JGFL),ZDUM5)  
+  ENDIF
+ENDDO
+
+!*        2.3 GMVS variables (continuity equation).
+
+!*        2.3.1 Tridimensional interpolations.
+
+IF(IVLAG == 2) THEN
+  CALL LAITRITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
+   & KFLDX,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,ZFUN5,&
+   & KL0(1,1,0),PDVER,PVINTW,PDVER5,PVINTW5,&
+   & PCSL,PCSL5,PCF,ZDUM5)  
+ENDIF
+
+IF(IVLAG == 3) THEN
+  CALL LAITLITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
+   & PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+   & PDLAT5,PDLO5(1,1,1),PDVER5,&
+   & PCSL,PCSL5,PCF,ZDUM5)  
+ENDIF
+
+!*        2.3.2 Bidimensional interpolations.
+
+CALL LAIDDITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
+ & PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,ZFUN5,KLH0(1,1,0),&
+ & PX,PX5,PDP,ZDUM5)  
 
 !     ------------------------------------------------------------------
 

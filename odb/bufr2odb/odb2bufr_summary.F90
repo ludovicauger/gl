@@ -49,6 +49,10 @@ USE bufr_module
 USE odbaccess_module
 USE odb2bufr_varindex_module
 
+#ifdef NAG
+  use f90_unix_proc, only: exit
+#endif
+
 implicit none
 
 INTEGER(KIND=JPIM) , intent(inout)    :: output_unit

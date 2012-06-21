@@ -14,7 +14,11 @@
 
 #else
 
+#ifdef NAG
+ ERROR No datatype given
+#else
 #error No datatype given
+#endif
 
 #endif
 
@@ -109,9 +113,9 @@ COMM_LOOP: do j=0,ncols
 
   CALL GSTATS(532,0)
   if (nrows > 0) then
-    CALL mpl_send(from(1:nrows,j),kdest=targetPE,ktag=msgtag_send,kerror=rc)
+    CALL MPL_SEND(from(1:nrows,j),kdest=targetPE,ktag=msgtag_send,kerror=rc)
   else
-    CALL mpl_send(zerodata,kdest=targetPE,ktag=msgtag_send,kerror=rc)
+    CALL MPL_SEND(zerodata,kdest=targetPE,ktag=msgtag_send,kerror=rc)
     LLsuppress_send = .TRUE. ! Send zero length data once only
     if (LDdebug .and. LLsuppress_send) then
       write(6,*) '#',ODBMP_myproc, ": Further send()'s suppressed"
@@ -158,10 +162,10 @@ COMM_LOOP: do j=0,ncols
 
   CALL GSTATS(533,0)
   if (freerows > 0) then
-    CALL mpl_recv(to(nlastrow+1:nlastrow+freerows,j),ksource=targetPE,ktag=msgtag_recv,&
+    CALL MPL_RECV(to(nlastrow+1:nlastrow+freerows,j),ksource=targetPE,ktag=msgtag_recv,&
                  &kount=recv_count,kfrom=recv_from,krecvtag=recv_tag,kerror=rc)
   else
-    CALL mpl_recv(zerodata,ksource=targetPE,ktag=msgtag_recv,&
+    CALL MPL_RECV(zerodata,ksource=targetPE,ktag=msgtag_recv,&
                  &kount=recv_count,kfrom=recv_from,krecvtag=recv_tag,kerror=rc)
   endif
   CALL GSTATS(533,1)

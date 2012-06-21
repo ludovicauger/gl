@@ -232,9 +232,9 @@
         INLV    = NABSO
         IRFL    = 11111
         ISTD    = 0
-        CLINDIC = 12H '        '
-        CLLAT   = 12H
-        CLLON   = 12H
+        CLINDIC = '            '
+        CLLAT   = '            '
+        CLLON   = '            '
         ILSAUTE = 0
 
         DO JA=1,JP_NBX_PAR

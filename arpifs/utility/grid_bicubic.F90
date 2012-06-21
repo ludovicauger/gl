@@ -1,5 +1,6 @@
-SUBROUTINE GRID_BICUBIC(KLAT_OUT,KLON_OUT,PLAT_OUT, &
- & PFLD_IN,KOUT,PFLD_OUT)  
+SUBROUTINE GRID_BICUBIC(KLAT_IN,KLON_IN,PLAT_IN,KIN,&
+                      & KLAT_OUT,KLON_OUT,PLAT_OUT,KOUT,&
+                      & PFLD_IN,PFLD_OUT)  
 
 !    Purpose.
 !    --------
@@ -11,11 +12,15 @@ SUBROUTINE GRID_BICUBIC(KLAT_OUT,KLON_OUT,PLAT_OUT, &
 !    -------------------
 
 !    Input:
-!      KLAT_OUT - numer of latitude rows of the output grid
+!      KLAT_IN  - number of latitude rows of the input grid
+!      KLON_IN  - number of longitudes for each row of the input grid
+!      PLAT_IN  - latitude (radians) of each row of the input grid
+!      KOUT     - size of input array
+!      KLAT_OUT - number of latitude rows of the output grid
 !      KLON_OUT - number of longitudes for each row of the output grid
 !      PLAT_OUT - latitude (radians) of each row of the output grid
-!      PFLD_IN  - array of grid values at input resolution
 !      KOUT     - size of output array
+!      PFLD_IN  - array of grid values at input resolution
 
 !    Output:
 !      PFLD_OUT - array of interpolated values
@@ -34,46 +39,38 @@ SUBROUTINE GRID_BICUBIC(KLAT_OUT,KLON_OUT,PLAT_OUT, &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM, ONLY : NDGLG
-USE YOMGEM, ONLY : NGPTOTG, NLOENG
-USE YOMLEG, ONLY : RLATIG
 USE YOMCST, ONLY : RPI
 USE YOMLUN, ONLY : nulout
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLAT_IN 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON_IN(KLAT_IN) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT_IN(KLAT_IN) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLAT_OUT 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KOUT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON_OUT(KLAT_OUT) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT_OUT(KLAT_OUT) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PFLD_IN(NGPTOTG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLD_OUT(KOUT) 
-INTEGER(KIND=JPIM) :: ilat_in
-INTEGER(KIND=JPIM) :: ilon_in(NDGLG)
-REAL(KIND=JPRB) :: Z_XLAT_IN(NDGLG)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOUT 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFLD_IN(KIN) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLD_OUT(KOUT)
 
 INTEGER(KIND=JPIM) :: jlat, jlon, ilats(4), ilat, ii, jj, jin, j1, j2, j3, j4
 REAL(KIND=JPRB) :: zlat, zout, zdlonout, zdlonin, zxi, zp0, zp1, zm1, zm2, &
  & z1,z2,z3,z4,zx1,zx2,zx3,zx4,zd1,zd2,zd3,zd4,zz1,zz2,zz3,zz4  
 REAL(KIND=JPRB), ALLOCATABLE :: ztmp(:,:)
-INTEGER(KIND=JPIM) :: ind(NDGLG)
+INTEGER(KIND=JPIM) :: ind(KLAT_IN)
 REAL(KIND=JPRB) :: zz, zminh, zmaxh, zavgh, zminl, zmaxl, zavgl
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-!!! NLOENG and RLATIG can contain extra values !!!
 IF (LHOOK) CALL DR_HOOK('GRID_BICUBIC',0,ZHOOK_HANDLE)
-ilat_in=NDGLG
-DO ii=1,ilat_in
-  ilon_in(ii)=nloeng(ii)
-  Z_XLAT_IN(ii)=rlatig(ii)
-ENDDO
 
 ii=1
-DO jlat=1,ilat_in
+DO jlat=1,KLAT_IN
   ind(jlat)=ii
-  ii=ii+ilon_in(jlat)
+  ii=ii+KLON_IN(jlat)
 ENDDO
 
 ii=klon_out(1)
@@ -86,13 +83,13 @@ ii=0
 DO jlat=1,klat_out
   zlat=plat_out(jlat)
   ilat=1
-  DO WHILE (ilat<ilat_in .AND. zlat<Z_XLAT_IN(ilat))
+  DO WHILE (ilat<KLAT_IN .AND. zlat<PLAT_IN(ilat))
     ilat=ilat+1
   ENDDO
 
 ! Check the bounds
 ! ... assuming nobody runs the IFS with less than 4 latitude rows !!!
-  ilat=MIN(ilat,ilat_in-1)
+  ilat=MIN(ilat,KLAT_IN-1)
   ilat=MAX(ilat,3)
 
   ilats(1)=ilat-2
@@ -102,14 +99,14 @@ DO jlat=1,klat_out
 
   zdlonout=2.0*RPI/klon_out(jlat)
   DO jj=1,4
-    zdlonin=2.0*RPI/ilon_in(ilats(jj))
+    zdlonin=2.0*RPI/KLON_IN(ilats(jj))
     DO jlon=1,klon_out(jlat)
       zout=(jlon-1)*zdlonout
       jin=INT(zout/zdlonin)
-      j1=MOD(jin-1,ilon_in(ilats(jj)))
-      j2=MOD(jin  ,ilon_in(ilats(jj)))
-      j3=MOD(jin+1,ilon_in(ilats(jj)))
-      j4=MOD(jin+2,ilon_in(ilats(jj)))
+      j1=MOD(jin-1,KLON_IN(ilats(jj)))
+      j2=MOD(jin  ,KLON_IN(ilats(jj)))
+      j3=MOD(jin+1,KLON_IN(ilats(jj)))
+      j4=MOD(jin+2,KLON_IN(ilats(jj)))
       zxi=(j2-1)*zdlonin
       zp0=(zout-zxi)/zdlonin
       zp1=zp0+1.0
@@ -124,10 +121,10 @@ DO jlat=1,klat_out
 
 ! zi is x_i, zxi is (x-x_i)
 
-  z1=Z_XLAT_IN(ilats(1))
-  z2=Z_XLAT_IN(ilats(2))
-  z3=Z_XLAT_IN(ilats(3))
-  z4=Z_XLAT_IN(ilats(4))
+  z1=PLAT_IN(ilats(1))
+  z2=PLAT_IN(ilats(2))
+  z3=PLAT_IN(ilats(3))
+  z4=PLAT_IN(ilats(4))
 
   zx1=zlat-z1
   zx2=zlat-z2
@@ -161,7 +158,7 @@ IF (ALLOCATED(ZTMP)) DEALLOCATE(ZTMP)
 zminh=PFLD_IN(1)
 zmaxh=PFLD_IN(1)
 zavgh=PFLD_IN(1)
-DO ii=2,NGPTOTG
+DO ii=2,KIN
   zz=PFLD_IN(ii)
   zminh=MIN(zz,zminh)
   zmaxh=MAX(zz,zmaxh)

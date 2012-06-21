@@ -1,9 +1,6 @@
-SUBROUTINE JGNRI (KNUMB,KSTGLO,&
- & PUT0,PVT0,PVORT0,PDIVT0,PTT0,PGFL,&
- & PSPT0,&
- & PUT5,PVT5,PVORT5,PDIVT5,PTT5,PGFL5,&
- & PSPT5,&
- & PVORT1,PDIVT1,PTT1,PGFLT1,PSPT1)  
+SUBROUTINE JGNRI (KNUMB,KSTGLO, &
+ & PT5,PGFL5,PSP5, &
+ & PVOR,PDIV,PT,PQ,PO3,PSP)
 
 !      JGNRI - Inverse change of variable from the control variables to
 !              the (un)balanced model variables in gridpoint space, including
@@ -12,30 +9,19 @@ SUBROUTINE JGNRI (KNUMB,KSTGLO,&
 !     Arguments :
 !     -----------
 !     Input:
-!       KNUMB    - number of elements for which computations
-!                  are performed (used in message passing version)
+!       KNUMB    - number of grid columns for which computations
+!                  are performed 
 !       KSTGLO   - global offset
-!       KMAPMOCV -
-!       PUT0     - control variable zonal wind
-!       PVT0     - control variable meridional wind
-!       PVORT0   - control variable vorticity
-!       PDIVT0   - control variable divergence
-!       PTT0     - control variable temperature
-!       PGFL     - GFL
-!       PSPT0    - control variable surface pressure
-!       PUT5     - trajectory zonal wind
-!       PVT5     - trajectory meridional wind
-!       PVORT5   - trajectory vorticity
-!       PDIVT5   - trajectory divergence
-!       PTT5     - trajectory temperature
+!       PT5      - trajectory temperature
 !       PGFL5    - trajectory GFL
-!       PSPT5    - trajectory surface pressure
-!     Output:
-!       PVORT1   - vorticity
-!       PDIVT1   - divergence
-!       PTT1     - temperature
-!       PGFLT1   - control variable GFL
-!       PSPT1    - surface pressure
+!       PSP5     - trajectory surface pressure
+!     Input and output:
+!       PVOR     - control variable vorticity
+!       PDIV     - control variable divergence
+!       PT       - control variable temperature
+!       PQ       - control variable humidity
+!       PO3      - control variable ozone
+!       PSP      - control variable surface pressure
 
 !     Author:  W. HECKLEY    *ECMWF*
 !     -------
@@ -67,9 +53,12 @@ SUBROUTINE JGNRI (KNUMB,KSTGLO,&
 !                             humidity errors and pure q analysis in
 !                             stratosphere
 !     M.Hamrud     03-08-01   GFL introduction
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!     M.Hamrud     01-Oct-2003 CY28 Cleaning
+!     M.Hamrud     01-Dec-2003 CY28R1 Cleaning
 !     E.Holm       04-01-23   Include gridpoint change of ozone variable
+!     L. Isaksen   28-06-04  Moved from scan2mtl to cvargptl; simplified
+!     E.Holm       05-04-04   Smooth transition from tropospheric RH
+!                             to stratospheric q control variable
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -95,25 +84,15 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
-REAL(KIND=JPRB)                  :: PUT0(NPROMA,NFLEVG) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PVT0(NPROMA,NFLEVG) ! Argument NOT used
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVORT0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIVT0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT0(NPROMA) 
-REAL(KIND=JPRB)                  :: PUT5(NPROMA,NFLEVG) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PVT5(NPROMA,NFLEVG) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PVORT5(NPROMA,NFLEVG) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PDIVT5(NPROMA,NFLEVG) ! Argument NOT used
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT5(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PT5(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL5(NPROMA,NFLEVG,YGFL%NDIM5) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT5(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVORT1(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIVT1(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTT1(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPT1(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP5(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVOR(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDIV(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQ(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PO3(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSP(NPROMA) 
 REAL(KIND=JPRB) :: ZPRE5 (NPROMA,0:NFLEVG  ),ZPRE5F (NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZDELP5(NPROMA,0:NFLEVG+1),ZRDELP5(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZLNPR5(NPROMA,  NFLEVG  ),ZALPH5 (NPROMA,NFLEVG)
@@ -174,7 +153,7 @@ ZFCESPU => ZFCE(:,NFCEBSPU+1)
 
 DO JLEV=1,NFLEVG
   DO JROF=IST,IEND
-    PVORT1(JROF,JLEV) = PVORT0(JROF,JLEV)*ZFCEVO(JROF,JLEV)
+    PVOR(JROF,JLEV) = PVOR(JROF,JLEV)*ZFCEVO(JROF,JLEV)
   ENDDO
 ENDDO
 
@@ -182,7 +161,7 @@ ENDDO
 
 DO JLEV=1,NFLEVG
   DO JROF=IST,IEND
-    PDIVT1(JROF,JLEV) = PDIVT0(JROF,JLEV)*ZFCED(JROF,JLEV)
+    PDIV(JROF,JLEV) = PDIV(JROF,JLEV)*ZFCED(JROF,JLEV)
   ENDDO
 ENDDO
 
@@ -190,7 +169,7 @@ ENDDO
 
 DO JLEV=1,NFLEVG
   DO JROF=IST,IEND
-    PTT1(JROF,JLEV) = PTT0(JROF,JLEV)*ZFCETU(JROF,JLEV)
+    PT(JROF,JLEV) = PT(JROF,JLEV)*ZFCETU(JROF,JLEV)
   ENDDO
 ENDDO
 
@@ -199,39 +178,25 @@ ENDDO
 IF (.NOT.LJGNRSGP) THEN
   DO JLEV=1,NFLEVG
     DO JROF=IST,IEND
-      PGFLT1(JROF,JLEV,YQ%MP1) = PGFL(JROF,JLEV,YQ%MP)*ZFCEQ(JROF,JLEV)
-    ENDDO
-  ENDDO
-ELSE
-  DO JLEV=1,NFLEVG
-    DO JROF=IST,IEND
-      PGFLT1(JROF,JLEV,YQ%MP1) = PGFL(JROF,JLEV,YQ%MP)
+      PQ(JROF,JLEV) = PQ(JROF,JLEV)*ZFCEQ(JROF,JLEV)
     ENDDO
   ENDDO
 ENDIF
 
 !                 Ozone
 
-IF (YO3%LACTIVE) THEN
-  IF (.NOT.LJGNRSGP) THEN
-    DO JLEV=1,NFLEVG
-      DO JROF=IST,IEND
-        PGFLT1(JROF,JLEV,YO3%MP1) = PGFL(JROF,JLEV,YO3%MP)*ZFCEO3(JROF,JLEV)
-      ENDDO
+IF (YO3%LACTIVE .AND. .NOT.LJGNRSGP) THEN
+  DO JLEV=1,NFLEVG
+    DO JROF=IST,IEND
+      PO3(JROF,JLEV) = PO3(JROF,JLEV)*ZFCEO3(JROF,JLEV)
     ENDDO
-  ELSE
-    DO JLEV=1,NFLEVG
-      DO JROF=IST,IEND
-        PGFLT1(JROF,JLEV,YO3%MP1) = PGFL(JROF,JLEV,YO3%MP)
-      ENDDO
-    ENDDO
-  ENDIF
+  ENDDO
 ENDIF
 
 !                                  Surface pressure
 
 DO JROF=IST,IEND
-  PSPT1(JROF) = PSPT0(JROF)*ZFCESPU(JROF)
+  PSP(JROF) = PSP(JROF)*ZFCESPU(JROF)
 ENDDO
 
 !     *    1.   INVERSE CHANGE OF VARIABLE
@@ -245,7 +210,7 @@ IF(LJB_NONLINEAR_CVHUM) THEN
 !*         1.1.0.1   Compute pressure at full levels
 
   DO JROF=IST,IEND
-    ZPRE5(JROF,NFLEVG)=EXP(PSPT5(JROF))
+    ZPRE5(JROF,NFLEVG)=EXP(PSP5(JROF))
   ENDDO
 
   CALL GPPREH(NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZPRE5)
@@ -261,7 +226,7 @@ IF(LJB_NONLINEAR_CVHUM) THEN
   ZQ5(:,:)=PGFL5(:,:,YQ%MP5)
   CALL QNEGLIM (ZQ5,1,NPROMA,1,NFLEVG,IST,IEND,1,NFLEVG)
   CALL GPRH(.FALSE.,NPROMA,IST,IEND,NFLEVG,1.0_JPRB,0.0_JPRB,&
-   & ZQ5,PTT5,ZPRE5F,ZES5,ZRH5)  
+   & ZQ5,PT5,ZPRE5F,ZES5,ZRH5)  
 !*         1.1.0.3   Compute tropopause height from lapse rate definition
 
   ILEVM2=NFLEVG-2
@@ -273,9 +238,9 @@ IF(LJB_NONLINEAR_CVHUM) THEN
     DO JROF=IST,IEND
       IF (ZPRE5F(JROF,JLEV) >= 7.E3_JPRB .AND.&
          & ZPRE5F(JROF,JLEV) <= 5.E4_JPRB) THEN  
-        ZSTAB=ZPRE5F(JROF,JLEV+1)*(PTT5(JROF,JLEV+2)-PTT5(JROF,JLEV))/&
-         & (PTT5(JROF,JLEV+1)*(ZPRE5F(JROF,JLEV+2)-ZPRE5F(JROF,JLEV)))+&
-         & RD*PTT5(JROF,JLEV+1)*2.5E-4_JPRB/(RG*RG)  
+        ZSTAB=ZPRE5F(JROF,JLEV+1)*(PT5(JROF,JLEV+2)-PT5(JROF,JLEV))/&
+         & (PT5(JROF,JLEV+1)*(ZPRE5F(JROF,JLEV+2)-ZPRE5F(JROF,JLEV)))+&
+         & RD*PT5(JROF,JLEV+1)*2.5E-4_JPRB/(RG*RG)  
         IF (ILTROP(JROF) == ILEVM2 .AND. ZSTAB > RKAPPA) THEN
           ILTROP(JROF)=JLEV
         ENDIF
@@ -289,19 +254,37 @@ IF(LJB_NONLINEAR_CVHUM) THEN
 
   DO JLEV=1,NFLEVG
     DO JROF=IST,IEND
-      ZQTBAL(JROF)=FQT(JLEV)
       ZQSIGMA(JROF)=FQSIGMA(JLEV,ZRH5(JROF,JLEV))
+      ZQTBAL(JROF)=1.0_JPRB
       IF (JLEV <= ILTROP(JROF)) THEN
         ZQTBAL(JROF)=0.0_JPRB
-        ZQSIGMA(JROF)=0.005_JPRB*ZQSIGMA(JROF)
+        ZQSIGMA(JROF)=0.000000001_JPRB*ZQSIGMA(JROF)
+      ELSEIF (JLEV == ILTROP(JROF)+1) THEN
+        ZQTBAL(JROF)=0.1_JPRB
+        ZQSIGMA(JROF)=0.1_JPRB*ZQSIGMA(JROF)
+      ELSEIF (JLEV == ILTROP(JROF)+2) THEN
+        ZQTBAL(JROF)=0.2_JPRB
+        ZQSIGMA(JROF)=0.2_JPRB*ZQSIGMA(JROF)
+      ELSEIF (JLEV == ILTROP(JROF)+3) THEN
+        ZQTBAL(JROF)=0.5_JPRB
+        ZQSIGMA(JROF)=0.5_JPRB*ZQSIGMA(JROF)
+      ELSEIF (JLEV == ILTROP(JROF)+4) THEN
+        ZQTBAL(JROF)=0.8_JPRB
+        ZQSIGMA(JROF)=0.8_JPRB*ZQSIGMA(JROF)
+      ELSEIF (JLEV == ILTROP(JROF)+5) THEN
+        ZQTBAL(JROF)=0.9_JPRB
+        ZQSIGMA(JROF)=0.9_JPRB*ZQSIGMA(JROF)
       ENDIF
     ENDDO
 
+
+   ! The normalized temperature and humidity are used here
+
     DO JROF=IST,IEND
-      PGFLT1(JROF,JLEV,YQ%MP1) = ZQ5(JROF,JLEV)&
-       & *(  (PGFLT1(JROF,JLEV,YQ%MP1)/ZRH5(JROF,JLEV))&
+      PQ(JROF,JLEV) = ZQ5(JROF,JLEV)&
+       & *(  (PQ(JROF,JLEV)/ZRH5(JROF,JLEV))&
        & *ZQSIGMA(JROF)&
-       & +PTT1(JROF,JLEV)*ZQTBAL(JROF)*FOETB(PTT5(JROF,JLEV)))  
+       & +PT(JROF,JLEV)*ZQTBAL(JROF)*FOETB(PT5(JROF,JLEV)))  
     ENDDO
   ENDDO
 
@@ -317,7 +300,7 @@ IF (YO3%LACTIVE) THEN
 
     DO JLEV=1,NFLEVG
       DO JROF=IST,IEND
-        PGFLT1(JROF,JLEV,YO3%MP1) = PGFLT1(JROF,JLEV,YO3%MP1)&
+        PO3(JROF,JLEV) = PO3(JROF,JLEV)&
          & *FO3SIGMA(JLEV,PGFL5(JROF,JLEV,YO3%MP5))
       ENDDO
     ENDDO

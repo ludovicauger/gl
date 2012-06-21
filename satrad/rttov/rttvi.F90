@@ -4,8 +4,8 @@ Subroutine RTTVI(                                          &
      & knproc,kmyproc, kerr, kppf, kpnsat, kplev, kpch, kpchus,     &
      & kpnav, kpnsav, kpnssv, kpncv,                         &
      & nrttovid, satcoef, platform, satellite, instrument , numchans, &
-     & preslev, otmin, otmax, oqmin, oqmax, oozmin, oozmax,  &
-     & ivch, niu1) 
+     & preslev, otmin, otmax, oqmin, oqmax, oozmin, oozmax, oco2min, oco2max,  &
+     & ivch, niu1, lco2) 
   !
   !    This software was developed within the context of 
   !    the EUMETSAT Satellite Application Facility on 
@@ -112,7 +112,8 @@ Subroutine RTTVI(                                          &
 
   Use rttov_const, Only :   &
        & gas_id_watervapour  ,&
-       & gas_id_ozone  
+       & gas_id_ozone    ,& 
+       & gas_id_co2  
 
   !
   Use parkind1, Only : jpim     ,jprb
@@ -134,14 +135,20 @@ Subroutine RTTVI(                                          &
   ! ............. for each RTTOVid
   Integer(Kind=jpim), Intent(in) :: knproc   ! number of procs
   Integer(Kind=jpim), Intent(in) :: kmyproc  ! logical processor id
-  Integer(Kind=jpim), Intent(in) :: satcoef (*)     ! number of rt corf for platform. 
-  Integer(Kind=jpim), Intent(in) :: platform(*)     ! number of platform. id's
-  Integer(Kind=jpim), Intent(in) :: satellite(*)    ! number of satellite. id's
-  Integer(Kind=jpim), Intent(in) :: instrument(*)   ! number of instrument. id's
+!  Integer(Kind=jpim), Intent(in) :: satcoef (*)     ! number of rt corf for platform. 
+!  Integer(Kind=jpim), Intent(in) :: platform(*)     ! number of platform. id's
+!  Integer(Kind=jpim), Intent(in) :: satellite(*)    ! number of satellite. id's
+!  Integer(Kind=jpim), Intent(in) :: instrument(*)   ! number of instrument. id's
+  Integer(Kind=jpim), Intent(in) :: satcoef (1:nrttovid)     ! number of rt corf for platform. 
+  Integer(Kind=jpim), Intent(in) :: platform(1:nrttovid)     ! number of platform. id's
+  Integer(Kind=jpim), Intent(in) :: satellite(1:nrttovid)    ! number of satellite. id's
+  Integer(Kind=jpim), Intent(in) :: instrument(1:nrttovid)   ! number of instrument. id's
+  Logical, Intent(in) :: lco2   ! column CO2 switch
 
   ! Array  arguments with intent(inout):
   ! ............. for each RTTOVid
-  Integer(Kind=jpim), Intent(inout) :: numchans(*)  ! Number of channels initialised
+!  Integer(Kind=jpim), Intent(inout) :: numchans(*)  ! Number of channels initialised
+  Integer(Kind=jpim), Intent(inout) :: numchans(1:nrttovid)  ! Number of channels initialised
   Integer(Kind=jpim), Intent(inout) :: niu1      ! optional unit number to read 
   Integer(Kind=jpim)  :: niu2(30)      ! optional unit number to read 
   ! rt_coef... files.
@@ -169,6 +176,8 @@ Subroutine RTTVI(                                          &
   Real(Kind=jprb), Intent(out) ::    oqmax(jplev)       ! max q array   (kg/kg)
   Real(Kind=jprb), Intent(out) ::    oozmin(jplev)      ! min ozone array   (kg/kg)
   Real(Kind=jprb), Intent(out) ::    oozmax(jplev)      ! max ozone array   (kg/kg)
+  Real(Kind=jprb), Intent(out) ::    oco2min(jplev)     ! min co2 array   (kg/kg)
+  Real(Kind=jprb), Intent(out) ::    oco2max(jplev)     ! max co2 array   (kg/kg)
   Integer(Kind=jpim), Intent(inout) :: ivch(jpch,jpnsat)  ! array of valid channel numbers
   !
 
@@ -190,6 +199,7 @@ Subroutine RTTVI(                                          &
   !               --- -- ------- ---------
   !
   IF (LHOOK) CALL DR_HOOK('RTTVI',0,ZHOOK_HANDLE)
+  
   iofld=0
   kerr   = 0
   kppf   = jppf
@@ -198,6 +208,7 @@ Subroutine RTTVI(                                          &
   kpch   = jpch
   kpchus = jpchus
   kpnav  = jpnav
+  if (lco2) kpnav=kpnav+1 !Add extra atmopsheric variable for CO2
   kpnsav = jpnsav
   kpnssv = jpnssv
   kpncv  = jpncv
@@ -205,6 +216,7 @@ Subroutine RTTVI(                                          &
   njpnsat = jpnsat
   njplev  = jplev
   njpnav  = jpnav
+  if (lco2) njpnav=njpnav+1 !Add extra atmopsheric variable for CO2
   njpnsav = jpnsav
   njpnssv = jpnssv
   njpncv  = jpncv
@@ -264,14 +276,14 @@ Subroutine RTTVI(                                          &
         If( niu2(msat) >0 ) Then
            iofld=iofld+1
            ioproc=mod(iofld-1,knproc)+1
-           Call rttov_readcoeffs  (kerr, coef(msat),in_inst, &
+	   Call rttov_readcoeffs  (kerr, coef(msat),in_inst, &
                   & kmyproc, ioproc,&
                   & channels = ivch(1:numchans(msat),msat), &
                   & file_id = niu2(msat) ) 
            Call rttov_initcoeffs  (kerr, coef(msat), &
                  & knproc,kmyproc, ioproc)
         Else
-           iofld=iofld+1
+	   iofld=iofld+1
            ioproc=mod(iofld-1,knproc)+1
            Call rttov_readcoeffs  (kerr, coef(msat),in_inst, &
                   & kmyproc, ioproc,&
@@ -345,6 +357,14 @@ Subroutine RTTVI(                                          &
      oozmax(1:jplev)  = coef(msat) % lim_prfl_gmax(1:jplev,ig)/rcnv ! ppmv -> kg/kg
      !oozmax(1:jplev)  = 1.0E-3_JPRB   ! ppmv -> kg/kg
    End If
+   If (coef(msat) % nco2 > 0) Then
+     ig = coef(msat) % fmv_gas_pos( gas_id_co2 )
+     oco2min(1:jplev)  = coef(msat) % lim_prfl_gmin(1:jplev,ig) ! ppmv 
+     oco2max(1:jplev)  = coef(msat) % lim_prfl_gmax(1:jplev,ig) ! ppmv 
+   Else
+     oco2min(1:jplev)  = 0.0_JPRB
+     oco2max(1:jplev)  = 600.0_JPRB
+  End If
 
    Endif
   End Do

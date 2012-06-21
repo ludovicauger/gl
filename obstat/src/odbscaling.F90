@@ -1,4 +1,4 @@
-subroutine odbscaling(podb,kfbkdim,kcols,pindef)
+subroutine odbscaling(podb,kfbkdim,kcols,kindata,pindef)
 
 !     Rescale ODB variables to they agree with BUFR definitions
 
@@ -7,13 +7,13 @@ use obsdata
 ! Convert relative humidity from fraction to percentage
 implicit none
 
-integer,      intent(in)    :: kfbkdim,kcols
+integer,      intent(in)    :: kfbkdim,kcols,kindata
 real(kind=8), intent(inout) :: podb(kfbkdim,0:kcols)
 real,         intent(in)    :: pindef
 
 ! Local variables
 
-real zgravity,zindef
+real zgravity,zindef,zmult
 integer jj
 
 if (pindef>0.) call abor1('odbscaling: rindef expected negative')
@@ -24,7 +24,7 @@ zindef=pindef*.99
 
 zgravity=9.8065
 
-do jj=1,kfbkdim
+do jj=1,kindata
 
   if (podb(jj,idtyp)==1.or.podb(jj,idtyp)==57) then
 
@@ -44,15 +44,33 @@ do jj=1,kfbkdim
 
     ! Convert relative humidity % to fraction
 
-    if (podb(jj,ifgdp)>=zindef) podb(jj,ifgdp)=podb(jj,ifgdp)*100.
-    if (podb(jj,iandp)>=zindef) podb(jj,iandp)=podb(jj,iandp)*100.
-    if (podb(jj,idval)>=zindef) podb(jj,idval)=podb(jj,idval)*100.
-    if (podb(jj,iober)>=zindef) podb(jj,iober)=podb(jj,iober)*100.
-    if (podb(jj,ifger)>=zindef) podb(jj,ifger)=podb(jj,ifger)*100.
-    if (podb(jj,il1dp)>=zindef) podb(jj,il1dp)=podb(jj,il1dp)*100.
-    if (podb(jj,ih1dp)>=zindef) podb(jj,ih1dp)=podb(jj,ih1dp)*100.
-    if (podb(jj,il2dp)>=zindef) podb(jj,il2dp)=podb(jj,il2dp)*100.
-    if (podb(jj,ibcor)>=zindef) podb(jj,ibcor)=podb(jj,ibcor)*100.
+    zmult=100.
+    if (podb(jj,ifgdp)>=zindef) podb(jj,ifgdp)=podb(jj,ifgdp)*zmult
+    if (podb(jj,iandp)>=zindef) podb(jj,iandp)=podb(jj,iandp)*zmult
+    if (podb(jj,idval)>=zindef) podb(jj,idval)=podb(jj,idval)*zmult
+    if (podb(jj,iober)>=zindef) podb(jj,iober)=podb(jj,iober)*zmult
+    if (podb(jj,ifger)>=zindef) podb(jj,ifger)=podb(jj,ifger)*zmult
+    if (podb(jj,il1dp)>=zindef) podb(jj,il1dp)=podb(jj,il1dp)*zmult
+    if (podb(jj,ih1dp)>=zindef) podb(jj,ih1dp)=podb(jj,ih1dp)*zmult
+    if (podb(jj,il2dp)>=zindef) podb(jj,il2dp)=podb(jj,il2dp)*zmult
+    if (podb(jj,ibcor)>=zindef) podb(jj,ibcor)=podb(jj,ibcor)*zmult
+
+  elseif (podb(jj,idtyp)==162) then
+
+    ! GPS measurements multiplied by 1000000.
+
+    if (podb(jj,ifgdp)>= -zindef) podb(jj,ifgdp)=-podb(jj,ifgdp)  ! Temporary fix for GPS
+    if (podb(jj,iandp)>= -zindef) podb(jj,iandp)=-podb(jj,iandp)  ! Temporary fix for GPS
+    zmult=1000000.
+    if (podb(jj,ifgdp)>=zindef) podb(jj,ifgdp)=podb(jj,ifgdp)*zmult
+    if (podb(jj,iandp)>=zindef) podb(jj,iandp)=podb(jj,iandp)*zmult
+    if (podb(jj,idval)>=zindef) podb(jj,idval)=podb(jj,idval)*zmult
+    if (podb(jj,iober)>=zindef) podb(jj,iober)=podb(jj,iober)*zmult
+    if (podb(jj,ifger)>=zindef) podb(jj,ifger)=podb(jj,ifger)*zmult
+    if (podb(jj,il1dp)>=zindef) podb(jj,il1dp)=podb(jj,il1dp)*zmult
+    if (podb(jj,ih1dp)>=zindef) podb(jj,ih1dp)=podb(jj,ih1dp)*zmult
+    if (podb(jj,il2dp)>=zindef) podb(jj,il2dp)=podb(jj,il2dp)*zmult
+    if (podb(jj,ibcor)>=zindef) podb(jj,ibcor)=podb(jj,ibcor)*zmult
 
   endif
 

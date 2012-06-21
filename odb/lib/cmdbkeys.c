@@ -53,7 +53,7 @@
 PRIVATE int CMDBKEYS_mylock = 0; /* A specific OMP-lock; initialized once only in
 				    odb/lib/codb.c, routine codb_init_omp_locks_() */
 
-XPRIVATE uint CMDBKEYS_hashsize = 0;
+PRIVATE uint CMDBKEYS_hashsize = 0;
 
 typedef struct _MDB_Hash_Table {
   char *colname;
@@ -68,7 +68,7 @@ typedef  union _MDB_Union {
   double d;
 } MDB_Union;
 
-XPRIVATE MDB_Hash_Table **CMDBKEYS_hashtable = NULL;
+PRIVATE MDB_Hash_Table **CMDBKEYS_hashtable = NULL;
 
 PRIVATE uint
 Hash(const char *s, int slen, int *lenout)

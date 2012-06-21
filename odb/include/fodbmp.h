@@ -24,7 +24,11 @@
 
 #else
 
+#ifdef NAG
+ ERROR No datatype given
+#else
 #error No datatype given
+#endif
 
 #endif
 
@@ -169,10 +173,10 @@ IF(LBARRIER_STATS)THEN
 ENDIF
 CALL GSTATS(531,0)
 if (LLcopy) then ! "v" gets updated directly
-  CALL MPL_ALLREDUCE(v,operation, LDREPROD=ldreprod)
+  CALL MPL_ALLREDUCE(v,operation,LDREPROD=ldreprod)
 else ! Do *not* update values of "v"
   tmp = v
-  CALL MPL_ALLREDUCE(tmp,operation, LDREPROD=ldreprod)
+  CALL MPL_ALLREDUCE(tmp,operation,LDREPROD=ldreprod)
 endif
 CALL GSTATS(531,1)
 99999 continue
@@ -207,7 +211,7 @@ if (ODBMP_nproc > 1) then
           & //':broadcast',info,4)
     endif
     CALL GSTATS(530,0)
-    CALL mpl_broadcast(s(:),kroot=rootPE,ktag=msgtag,kerror=rc)
+    CALL MPL_BROADCAST(s(:),kroot=rootPE,ktag=msgtag,kerror=rc)
     CALL GSTATS(530,1)
     if (mp_trace) then
       info(1) = rootPE
@@ -232,7 +236,7 @@ if (ODBMP_nproc > 1) then
           & GEN_DISTRIBUTE_1D_NAME &
           & //':send',info,4)
       endif
-      CALL mpl_send(s(:),kdest=target,ktag=msgtag,kerror=rc)
+      CALL MPL_SEND(s(:),kdest=target,ktag=msgtag,kerror=rc)
       if (rc == Success) rc = slen
     else
 !--   I'll recv()
@@ -245,7 +249,7 @@ if (ODBMP_nproc > 1) then
           & GEN_DISTRIBUTE_1D_NAME &
           & //':recv',info,4)
       endif
-      CALL mpl_recv(s(:),ksource=target,ktag=msgtag,&
+      CALL MPL_RECV(s(:),ksource=target,ktag=msgtag,&
        &kount=recv_count,kfrom=recv_from,krecvtag=recv_tag,kerror=rc)
       if (mp_trace) then
         info(1) = recv_from

@@ -10,7 +10,7 @@ cma_bin_file_(const integer4 *unit,
   int index = IOINDEX(*unit);
   int bin   = IOBIN(*unit);
 
-  if (index >= 0 && index < MAXCMAIO) {
+  if (index >= 0 && index < CMA_get_MAXCMAIO()) {
     IOcma *pcmaio = &cmaio[index];
 
     if (bin >= 0 && bin < pcmaio->io.numbins) {

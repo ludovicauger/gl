@@ -118,6 +118,7 @@ INTEGER(KIND=JPIM)                                :: i_007025, i_005022, i_00201
 INTEGER(KIND=JPIM)                                :: i_025076
 INTEGER(KIND=JPIM)                                :: i_033032, i_012163, i_005042
 INTEGER(KIND=JPIM)                                :: i_007024
+INTEGER(KIND=JPIM)                                :: i_020010
     
 
 INTEGER(KIND=JPIM)                                :: val
@@ -472,6 +473,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     i_025076=0
     i_033032=0
     i_012163=0
+    i_020010=0
       
 
 
@@ -494,6 +496,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
       if(kboxr(ix) == 005021) i_005021=ix
       if(kboxr(ix) == 007025) i_007025=ix
       if(kboxr(ix) == 005022) i_005022=ix
+      if(kboxr(ix) == 020010) i_020010=ix
 
 
 !       verical coordinates
@@ -777,6 +780,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   atovs(iobs,idx_atovs%l_bearing_azimuth)=vals(i_005021)
   atovs(iobs,idx_atovs%l_solar_zenith)   =vals(i_007025)
   atovs(iobs,idx_atovs%l_solar_azimuth)  =vals(i_005022)
+  atovs(iobs,idx_atovs%l_cldcover)       =vals(i_020010)
 
 ENDDO   ! 1 to number of subsets
 

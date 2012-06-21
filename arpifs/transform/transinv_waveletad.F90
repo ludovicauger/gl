@@ -1,4 +1,4 @@
-SUBROUTINE TRANSINV_WAVELETAD (KSCALE, PGP, PSPA3, PSPA2)
+SUBROUTINE TRANSINV_WAVELETAD (KSCALE, PGP, PSPA3JB, PSPA2JB)
 
 !**** *TRANSINV_WAVELETAD * - Adjoint of inverse transforms for wavelet Jb
 
@@ -17,8 +17,8 @@ SUBROUTINE TRANSINV_WAVELETAD (KSCALE, PGP, PSPA3, PSPA2)
 !                              grid defined by GRID_DEFINITION(KSCALE) is
 !                              used.)
 !        PGP      (input)   - Gridpoint fields
-!        PSPA3    (input and output)  - Spectral fields (arranged as SPA3)
-!        PSPA2    (input and output)  - Spectral fields (arranged as SPA2)
+!        PSPA3JB    (input and output)  - Spectral fields (arranged as SPA3)
+!        PSPA2JB    (input and output)  - Spectral fields (arranged as SPA2)
 
 !     Externals.
 !     ----------
@@ -44,7 +44,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN     , ONLY : NULOUT
 USE YOMGEM     , ONLY : NGPTOT
-USE YOMDIM     , ONLY : NPROMA, NSPEC2, NFLEVL, NFLEVG, NS3D, NS2D, NFLSUR, &
+USE YOMDIM     , ONLY : NPROMA, NSPEC2, NFLEVL, NFLEVG, NFLSUR, &
  & NUMP, NSMAX  
 USE YOMLAP     , ONLY : NASM0, MYMS
 USE YOMCVA     , ONLY : NVA3D, NVA2D
@@ -57,8 +57,8 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSCALE 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGP(:,:,:) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA3(NFLSUR,NSPEC2,NS3D) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA2(NSPEC2,NS2D) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA3JB(NFLSUR,NSPEC2,NVA3D) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA2JB(NSPEC2,NVA2D) 
 ! === END OF INTERFACE BLOCK ===
 
 
@@ -136,7 +136,7 @@ ZSP(:,:)=0.0_JPRB
 CALL INV_TRANSAD (PSPSCALAR=ZSP(:,:), PGP=PGP(:,:,:), KRESOL=IRESOL, &
  & KPROMA=NPROMA, KVSETSC=IVSETSC(:))  
 
-!     Extract spectral components from ZSP and store in PSPA3 and PSPA2
+!     Extract spectral components from ZSP and store in PSPA3JB and PSPA2JB
 
 !     NB: This assumes that the wavenumbers are distributed in the
 !     same way for all scales!
@@ -162,8 +162,8 @@ DO JF=1,NVA3D
     ILEN_SCALE = (INSMAX-IM)*2 + 2
     IOFF       = NASM0(IM)-1
 
-    PSPA3(:,IOFF+1:IOFF+ILEN_SCALE,JF) = &
-     & PSPA3(:,IOFF+1:IOFF+ILEN_SCALE,JF) +&
+    PSPA3JB(:,IOFF+1:IOFF+ILEN_SCALE,JF) = &
+     & PSPA3JB(:,IOFF+1:IOFF+ILEN_SCALE,JF) +&
      & ZSP(IL+1:IL+NFLEVL,IOFF_SCALE+1:IOFF_SCALE+ILEN_SCALE)  
   ENDDO
   IL=IL+NFLEVL
@@ -177,8 +177,8 @@ DO JF=1,NVA2D
       ILEN_SCALE = (INSMAX-IM)*2 + 2
       IOFF       = NASM0(IM)-1
 
-      PSPA2(IOFF+1:IOFF+ILEN_SCALE,JF) = &
-       & PSPA2(IOFF+1:IOFF+ILEN_SCALE,JF) + &
+      PSPA2JB(IOFF+1:IOFF+ILEN_SCALE,JF) = &
+       & PSPA2JB(IOFF+1:IOFF+ILEN_SCALE,JF) + &
        & ZSP(IL+1,IOFF_SCALE+1:IOFF_SCALE+ILEN_SCALE)  
     ENDDO
     IL=IL+1

@@ -252,8 +252,8 @@ NPSTLOC  = 1
 !*
 !-----------------------------------------------------------------------
 
-!        10.      RAW RADINACE
-!                 ------------
+!        10.      LIMB OBS
+!                 --------
 
 !*          10.1  DATUM EVENTS (PART 2)
 !                 STRUCTURE OF EVENTS WORD IS SUCH TAHT A PARTICULAR

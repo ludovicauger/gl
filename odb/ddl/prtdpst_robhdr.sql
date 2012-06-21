@@ -9,7 +9,6 @@ READONLY;
 CREATE VIEW prtdpst_robhdr AS
   SELECT seqno, body.len,
 	 obstype, 
-//   obschar,
      codetype,
      insttype,
      retrtype,

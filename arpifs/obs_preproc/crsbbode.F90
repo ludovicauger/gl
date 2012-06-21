@@ -82,7 +82,7 @@ IF(KOBTYP == NSATOB)      THEN
 
 !*          1.2.1       DATUM EVENTS (PART 2)
 
-  MOBODY(IPOS,MDBDEV2) = KDATEV2
+  ROBODY(IPOS,MDBDEV2) = KDATEV2
 
 !*          1.3         UNKNOWN OBS. TYPE
 

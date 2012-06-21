@@ -41,20 +41,20 @@ write (NULCQ,201) 'SYNOR               ',CLDATE,CLHEUR(1:6),I_NBOBS
 boucle_obs : do jobs=1,I_NBOBS
   icq   = 99
   ilela = -1
-  iamend = KBITLU(MOBHDR(jobs,MDBSTD),1,4)
-  idatobs = MOBHDR(jobs,MDBDAT)
-  iheurobs = MOBHDR(jobs,MDBETM)
+  iamend = KBITLU(ROBHDR(jobs,MDBSTD),1,4)
+  idatobs = ROBHDR(jobs,MDBDAT)
+  iheurobs = ROBHDR(jobs,MDBETM)
   clindic = transfer(ROBHDR(jobs,MDBSID),clindic)
   zlat = ROBHDR(jobs,MDBLAT) * RADDEG
   zlon = ROBHDR(jobs,MDBLON) * RADDEG
   boucle_wagon : do jw=MLNKH2B(jobs),MLNKH2B(jobs+1)-1
-    ivnm = MOBODY(jw,MDBVNM)
-    iflg = MOBODY(jw,MDBFLG)
+    ivnm = ROBODY(jw,MDBVNM)
+    iflg = ROBODY(jw,MDBFLG)
 ! traitement sur ECMA apres screening
 !----------------------------------------
     if ( CD_NOMBASE == 'ECMA' ) then
       icln  = 0 ; icql  = 0 ; icu   = 0
-      idsta = MOBODY(jw,MDBDSTA)
+      idsta = ROBODY(jw,MDBDSTA)
       if (idsta /= int(RMDI)) icln = KBITLU(idsta,4,1) + 1
       if (iflg /= int(RMDI)) then
         if ( KBITLU(iflg,NCQFCO,1) == 1 ) then
@@ -94,7 +94,7 @@ boucle_obs : do jobs=1,I_NBOBS
       endif
     endif
 
-    ip=IPOS(MOBHDR(jobs,MDBOTP),ivnm) 
+    ip=IPOS(ROBHDR(jobs,MDBOTP),ivnm) 
     if (ip /= 20 ) then
       icq(ip)= icln*10 + icql
       ilela(ip) = 0

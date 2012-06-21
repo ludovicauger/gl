@@ -524,32 +524,32 @@ do islot=1,nbslot ! boucle sur le nombre de timeslot
 ! decomptes
 !-------------------
   do jobs=1,iret
-    iobstype=MOBHDR(jobs,MDBOTP)
+    iobstype=ROBHDR(jobs,MDBOTP)
     if (iobstype == NRADAR) iobstype=10
-    icodmes=MOBHDR(jobs,MDB_CODETYPE_AT_HDR) 
+    icodmes=ROBHDR(jobs,MDB_CODETYPE_AT_HDR) 
     itnbobs(iobstype)=itnbobs(iobstype)+1
     itnbtype(iobstype,icodmes)=itnbtype(iobstype,icodmes)+1
-    itstath(iobstype,icodmes,1)=itstath(iobstype,icodmes,1)+IBITS(MOBHDR(jobs,MDBRST),0,1) ! active
-    itstath(iobstype,icodmes,2)=itstath(iobstype,icodmes,2)+IBITS(MOBHDR(jobs,MDBRST),3,1) ! liste noire
-    itpo(1,MOBHDR(jobs,MDB_PROCID_AT_INDEX))=1
-    itpo(2,MOBHDR(jobs,MDB_PROCID_AT_INDEX))=itpo(2,MOBHDR(jobs,MDB_PROCID_AT_INDEX))+1
+    itstath(iobstype,icodmes,1)=itstath(iobstype,icodmes,1)+IBITS(ROBHDR(jobs,MDBRST),0,1) ! active
+    itstath(iobstype,icodmes,2)=itstath(iobstype,icodmes,2)+IBITS(ROBHDR(jobs,MDBRST),3,1) ! liste noire
+    itpo(1,ROBHDR(jobs,MDB_PROCID_AT_INDEX))=1
+    itpo(2,ROBHDR(jobs,MDB_PROCID_AT_INDEX))=itpo(2,ROBHDR(jobs,MDB_PROCID_AT_INDEX))+1
     if (iobstype == NSATOB) then
       inbsatob=inbsatob+1
-      itnbsatob(MOBHDR(jobs,MDB_IDENT_AT_HDR))=itnbsatob(MOBHDR(jobs,MDB_IDENT_AT_HDR))+1
+      itnbsatob(ROBHDR(jobs,MDB_IDENT_AT_HDR))=itnbsatob(ROBHDR(jobs,MDB_IDENT_AT_HDR))+1
     endif
     if ((iobstype == NSATEM).and. &
        & ((icodmes == NGTHR1).or.(icodmes == NGTHR2).or.(icodmes == NGTHRB)) ) then  
       inbtovs=inbtovs+1
-      ident=MOBHDR(jobs,MDB_IDENT_AT_HDR)
-      isensor=MOBHDR(jobs,MDBSSIA)
+      ident=ROBHDR(jobs,MDB_IDENT_AT_HDR)
+      isensor=ROBHDR(jobs,MDBSSIA)
       itnbtovs(ident,isensor)=itnbtovs(ident,isensor)+1
     endif
     itnbslot(islot)=itnbslot(islot)+1
     do jw=MLNKH2B(jobs),MLNKH2B(jobs+1)-1
-      inumvar=MOBODY(jw,MDBVNM)
+      inumvar=ROBODY(jw,MDBVNM)
       itnbvar(iobstype,inumvar)=itnbvar(iobstype,inumvar)+1
-      itstatb(iobstype,inumvar,1)=itstatb(iobstype,inumvar,1)+IBITS(MOBODY(jw,MDBDSTA),0,1) ! active
-      itstatb(iobstype,inumvar,2)=itstatb(iobstype,inumvar,2)+IBITS(MOBODY(jw,MDBDSTA),3,1) ! liste noire
+      itstatb(iobstype,inumvar,1)=itstatb(iobstype,inumvar,1)+IBITS(ROBODY(jw,MDBDSTA),0,1) ! active
+      itstatb(iobstype,inumvar,2)=itstatb(iobstype,inumvar,2)+IBITS(ROBODY(jw,MDBDSTA),3,1) ! liste noire
       inbwag=inbwag+1
     enddo
   enddo

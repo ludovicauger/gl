@@ -19,24 +19,28 @@ USE YOMJG   , ONLY: LSUBBG
 USE YOMLUN  , ONLY: NULOUT
 USE YOMVAR  , ONLY: LJCDFI, NSIM4D, NITER4D
 USE YOMVRTL , ONLY: LTLINT
-USE YOMCVA  , ONLY: YSCALP
+USE YOMCVA  , ONLY: YSCALP, NVA3D, NVA2D, NGRBVAR
+USE YOMSPJB , ONLY: SPA3JB, SPA2JB
+USE YOMDIM  , ONLY: NSMAX, NMSMAX
 USE TESTVAR , ONLY: LTESTADJ
+USE SPECTRAL_FIELDS
 USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
-TYPE(control_vector) :: YLH1, YLH2, YLX, YLY
-REAL(KIND=JPRB) :: zz1, zz2, zz3
+TYPE(control_vector) :: YLCV_H1, YLCV_X
+TYPE(spectral_field) :: YLSP_H2, YLSP_Y
+REAL(KIND=JPRB) :: zz1, zz2, zz3, zsp1(1,0)
 LOGICAL :: LLDFI,LLSUB,LL1,LL0
-INTEGER(KIND=JPIM) :: iter4d,isim4d
+INTEGER(KIND=JPIM) :: iter4d,isim4d,ISEED
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "cain.intfb.h"
-#include "cainin.intfb.h"
 #include "chavarin.intfb.h"
 #include "chavarinad.intfb.h"
 #include "cnt3ad.intfb.h"
 #include "cnt3tl.intfb.h"
+#include "copy_spa2spec.intfb.h"
+#include "copy_spec2spa.intfb.h"
 #include "su2yom.intfb.h"
 #include "sucos.intfb.h"
 #include "random_ctlvec.intfb.h"
@@ -61,18 +65,20 @@ NSIM4D =1
 LJCDFI=.false.
 LSUBBG=.false.
 
-CALL ALLOCATE_CTLVEC(YLH1)
-CALL ALLOCATE_CTLVEC(YLH2)
-CALL ALLOCATE_CTLVEC(YLX)
-CALL ALLOCATE_CTLVEC(YLY)
+CALL ALLOCATE_CTLVEC(YLCV_H1)
+CALL ALLOCATE_CTLVEC(YLCV_X)
+CALL ALLOCATE_SPEC(YLSP_H2,NSMAX,NMSMAX,NVA3D,NVA2D,0,NGRBVAR)
+CALL ALLOCATE_SPEC(YLSP_Y ,NSMAX,NMSMAX,NVA3D,NVA2D,0,NGRBVAR)
 
 ! ------------------------------------------------------------------
 ! TEST CHAVARIN+CNT3TL/CNT3AD+CHAVARINAD
 ! ------------------------------------------------------------------
 ! For a true full adjoint test, ZH2 should be in the space of
 ! departures from observations (like ZHOFX in HOPTL).
-CALL RANDOM_CTLVEC(YLH1,LL1,LL1,LL0,LL0,LL0)
-CALL RANDOM_CTLVEC(YLH2,LL1,LL1,LL0,LL0,LL0)
+ISEED=1000000
+CALL RANDOM_CTLVEC(YLCV_H1,LL1,LL1,LL0,LL0,LL0,LL0,ISEED)
+ISEED=2000000
+CALL RANDOM_SPECTRAL_FIELD(YLSP_H2,ISEED)
 
 CALL SU2YOM
 CALL SUCOS
@@ -81,31 +87,31 @@ CALL SUCOS
 ! Direct integration: Calculation of <CNT3TL.ZH1,ZH2>.
 ! ----------------------------------------------------
 
-YLX=YLH1
-YLY=0.0_JPRB
+YLCV_X=YLCV_H1
 
-CALL CHAVARIN(YLX)
+CALL CHAVARIN(YLCV_X,.FALSE.)
 LTLINT=.TRUE.
 CALL CNT3TL
 LTLINT=.FALSE.
 
-CALL CAININ(YLY)
-zz1 = DOT_PRODUCT(YLY,YLH2,YSCALP)
+YLSP_Y=0.0_JPRB
+CALL COPY_SPA2SPEC (NVA3D,NVA2D,0,SPA3JB,SPA2JB,ZSP1,YLSP_Y)
+zz1 = DOT_PRODUCT(YLSP_Y,YLSP_H2,.TRUE.)
 
 ! ------------------------------------------------------------------
 ! Adjoint integration: Calculation of <ZH1,CNT3AD.ZH2>.
 ! -----------------------------------------------------
 
-YLX=0.0_JPRB
-YLY=YLH2
-CALL CAIN(YLY)
+YLCV_X=0.0_JPRB
+YLSP_Y=YLSP_H2
+CALL COPY_SPEC2SPA (NVA3D,NVA2D,0,YLSP_Y,SPA3JB,SPA2JB,ZSP1)
 
 LTESTADJ=.true.
 CALL CNT3AD
-CALL CHAVARINAD(YLX)
+CALL CHAVARINAD(YLCV_X,.FALSE.)
 LTESTADJ=.false.
 
-zz2 = DOT_PRODUCT(YLH1,YLX,YSCALP)
+zz2 = DOT_PRODUCT(YLCV_H1,YLCV_X,YSCALP)
 
 ! ------------------------------------------------------------------
 
@@ -126,10 +132,10 @@ WRITE(NULOUT,'(A,F8.1,A)')' ADTEST The difference is ',zz3, &
 WRITE(NULOUT,'(A)')' ADTEST -------------------------------'
 
 ! ------------------------------------------------------------------
-CALL DEALLOCATE_CTLVEC(YLH1)
-CALL DEALLOCATE_CTLVEC(YLH2)
-CALL DEALLOCATE_CTLVEC(YLX)
-CALL DEALLOCATE_CTLVEC(YLY)
+CALL DEALLOCATE_CTLVEC(YLCV_H1)
+CALL DEALLOCATE_CTLVEC(YLCV_X)
+CALL DEALLOCATE_SPEC(YLSP_H2)
+CALL DEALLOCATE_SPEC(YLSP_Y)
 LJCDFI=LLDFI
 LSUBBG=LLSUB
 NITER4D=iter4d

@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <unistd.h>
 
+#include "alloc.h"
 #include "privpub.h"
 #include "swapbytes.h"
 #include "magicwords.h"
@@ -18,18 +19,12 @@ const int i_am_little = 0;
 
 #define NMYIOBUF 1048576
 
-#undef RNDUP
-#define RNDUP(i,n) (( ( (i) + (n) - 1 ) / (n) ) * (n))
-
-#define strequ(s1,s2)     (strcmp(s1,s2) == 0)
-#define strnequ(s1,s2,n)  (strncmp(s1,s2,n) == 0)
-
 static int    debug = 0;
 static char **colname = NULL;
 static char **datatype = NULL;
 
 static int
-read_ddfile(const char *ddfile, const char *tablename)
+read_ddfile(const char *ddfile, const char *tablename, int *npools)
 {
   int ncols = 0;
   FILE *fp = fopen(ddfile,"r");
@@ -43,14 +38,18 @@ read_ddfile(const char *ddfile, const char *tablename)
       int nel = 0;
       lineno++;
       if (!fgets(line, sizeof(line), fp)) break;
+      if (npools && lineno == 5) { /* get npools */
+	nel = sscanf(line,"%d",npools);
+	continue;
+      }
       nel = sscanf(line,"%s %d",tbl,&n);
       if (nel != 2) continue;
       /* fprintf(stderr,"%d: %s %d\n",lineno,tbl,n); */
       if (found && *tbl == '@') break;
-      if (*tbl == '@' && strcmp(tbl+1,tablename) == 0) {
+      if (*tbl == '@' && strequ(tbl+1,tablename)) {
 	ncols = n;
-	colname = malloc(sizeof(*colname) * ncols);
-	datatype = calloc(sizeof(*datatype), ncols);
+	ALLOC(colname, ncols);
+	CALLOC(datatype, ncols);
 	found = 1;
 	jcol = 0;
       }
@@ -59,9 +58,9 @@ read_ddfile(const char *ddfile, const char *tablename)
 	if (p) {
 	  char *at = strchr(tbl,'@');
 	  if (at) *at = '\0';
-	  colname[jcol] = strdup(p+1);
+	  colname[jcol] = STRDUP(p+1);
 	  *p = '\0';
-	  datatype[jcol] = strdup(tbl);
+	  datatype[jcol] = STRDUP(tbl);
 	  jcol++;
 	  if (jcol >= ncols) break;
 	}
@@ -70,35 +69,6 @@ read_ddfile(const char *ddfile, const char *tablename)
     fclose(fp);
   }
   return ncols;
-}
-
-static uint
-get_dtnum(const char *dt)
-{
-  int len = strlen(dt);
-  if (len >= 6 && strnequ(dt,"pk",2) && strstr(dt,"int")) return DATATYPE_INT4;
-  else if (len >= 7 && strnequ(dt,"pk",2) && strstr(dt,"real")) return DATATYPE_INT4;
-  else if (strequ(dt,"yyyymmdd")) return DATATYPE_YYYYMMDD;
-  else if (strequ(dt,"hhmmss")) return DATATYPE_HHMMSS;
-  else if (strequ(dt,"Bitfield")) return DATATYPE_BITFIELD;
-  else if (strequ(dt,"linkoffset_t")) return DATATYPE_LINKOFFSET;
-  else if (strequ(dt,"linklen_t")) return DATATYPE_LINKLEN;
-  else if (strequ(dt,"string")) return DATATYPE_STRING;
-  else if (strequ(dt,"int")) return DATATYPE_INT4;
-  else if (strequ(dt,"float")) return DATATYPE_REAL4;
-  else if (strequ(dt,"real4")) return DATATYPE_REAL4;
-  else if (strequ(dt,"double")) return DATATYPE_REAL8;
-  else if (strequ(dt,"real")) return DATATYPE_REAL8;
-  else if (strequ(dt,"real8")) return DATATYPE_REAL8;
-  else if (strequ(dt,"bufr")) return DATATYPE_BUFR;
-  else if (strequ(dt,"grib")) return DATATYPE_GRIB;
-  else if (strequ(dt,"uint")) return DATATYPE_UINT4;
-  else if (strequ(dt,"char")) return DATATYPE_INT1;
-  else if (strequ(dt,"uchar")) return DATATYPE_UINT1;
-  else if (strequ(dt,"short")) return DATATYPE_INT2;
-  else if (strequ(dt,"ushort")) return DATATYPE_UINT2;
-  /* else if (strequ(dt,"")) return DATATYPE_; */
-  else return DATATYPE_UNDEF;
 }
 
 #define EVAL(type, swapfunc) \
@@ -194,6 +164,8 @@ main(int argc, char *argv[]) {
   int errflg = 0;
   int ncols_ref = 0;
   int update = 0;
+  int npools = 1;
+  int jptot = 1;
 
   while ((c = getopt(argc, argv, FLAGS)) != -1) {
     switch (c) {
@@ -201,15 +173,16 @@ main(int argc, char *argv[]) {
       debug = 1;
       break;
     case 'f':
-      if (ddfile) free(ddfile);
-      ddfile = strdup(optarg);
+      FREE(ddfile);
+      ddfile = STRDUP(optarg);
       break;
     case 'p':
       poolno = atoi(optarg);
+      jptot = poolno;
       break;
     case 't':
-      if (tablename) free(tablename);
-      tablename = strdup(optarg);
+      FREE(tablename);
+      tablename = STRDUP(optarg);
       break;
     case 'u':
       update = 1;
@@ -227,20 +200,20 @@ main(int argc, char *argv[]) {
     exit(errflg);
   }
 
-  ncols_ref = read_ddfile(ddfile, tablename);
+  ncols_ref = read_ddfile(ddfile, tablename, &npools);
 
   /* fprintf(stderr,"optind=%d, argc=%d\n",optind,argc); */
 
-  printf("#DCA: col# colname dtname dtnum file pool# offset length pmethod pmethod_actual nrows nmdis avg min max res1 res2 is_little\n");
+  printf("#DCA2: col# colname dtname dtnum file pool# offset length pmethod pmethod_actual nrows nmdis avg min max compression_ratio res1 is_little\n");
 
-  for (jarg=optind; jarg<argc; ++jarg) {
+  for (jarg=optind; jarg<argc; jarg++) {
     unsigned long long int seekpos = 0;
     int nread;
     unsigned int first_word, word;
     unsigned int hc32_ctrlw[6];
     unsigned int odb1_ctrlw[6];
     unsigned int odb1_colhdr[2];
-    int npools = 1;
+    int grpsize = 0;
     int jp;
     int nrows = 0;
     int ncols = 0;
@@ -307,7 +280,7 @@ main(int argc, char *argv[]) {
 
     byteswap_needed = ((i_am_little && big_endian) || (!i_am_little && little_endian));
 
-    for (jp=1; jp<=npools; ++jp) {
+    for (jp=1; jp<=npools; jp++) {
       int j, nelem;
       if (debug && (!is_hcat || jp > 1)) 
 	fprintf(stderr,"... Processing pool-chunk#%d of %d\n",jp,npools);
@@ -318,19 +291,24 @@ main(int argc, char *argv[]) {
 	if (nread == 0 && feof(fp)) goto finish;
 	if (nread != nelem) {
 	  fprintf(stderr,
-		  "Error: Unexpected problems to read HC32 control-words at pool-chunk#%d: nread=%d, expected=%d\n",
-		  jp,nread,nelem);	  rc++;
+	  "Error: Unexpected problems to read HC32 control-words at pool-chunk#%d: nread=%d, expected=%d\n",
+		  jp,nread,nelem);
+	  rc++;
 	  goto finish;
 	}
 	if (byteswap_needed) swap4bytes_(hc32_ctrlw, &nelem);
-	poolno = hc32_ctrlw[0];
-	npools = hc32_ctrlw[1];
-	nrows = hc32_ctrlw[2];
-	ncols = hc32_ctrlw[3];
-	if (debug && jp == 1) fprintf(stderr,"... Processing pool-chunk#%d of %d\n",jp,npools);
-	if (debug) fprintf(stderr,"... [%llu:%d] poolno=%d, npools=%d, nrows=%d, ncols=%d\n",
-			   seekpos,nread,poolno,npools,nrows,ncols);
+	/* poolno = hc32_ctrlw[0]; */
+	grpsize = hc32_ctrlw[1];
+	poolno = (grpsize < npools) ? (jptot-1)%npools + 1 : hc32_ctrlw[0]; /* ??? */
+	nbytes = hc32_ctrlw[2];
+	nrows = hc32_ctrlw[3];
+	ncols = hc32_ctrlw[4];
+	if (debug && jp == 1) fprintf(stderr,"... Processing pool-chunk#%d of %d/%d\n",jp,npools,grpsize);
+	if (debug) fprintf(stderr,
+			   "... [%llu:%d] poolno=%d, jptot=%d, grpsize=%d, npools=%d, nbytes=%d, nrows=%d, ncols=%d\n",
+			   seekpos,nread,poolno,jptot,grpsize,npools,nbytes,nrows,ncols);
 	seekpos += sizeof(hc32_ctrlw);
+	jptot++;
 
 	/* Read ODB1-word */
 	word = 0;
@@ -340,6 +318,7 @@ main(int argc, char *argv[]) {
 	  rc++;
 	  goto finish;
 	}
+	seekpos += sizeof(word);
       }
       else
 	word = first_word;
@@ -353,7 +332,6 @@ main(int argc, char *argv[]) {
 	rc++;
 	goto finish;
       }
-      if (is_hcat) seekpos += sizeof(hc32_ctrlw);
 
       /* Read control information just after ODB1-word */
       nelem = sizeof(odb1_ctrlw)/sizeof(*odb1_ctrlw);
@@ -380,10 +358,9 @@ main(int argc, char *argv[]) {
       }
 
       /* Loop over column header immediately before data */
-      for (j=0; j<ncols; ++j) {
+      for (j=0; j<ncols; j++) {
 	void *data = NULL;
 	void *data_alloc = NULL;
-	char *dtype = datatype[j];
 	int swp = byteswap_needed;
 	uint dtnum = DATATYPE_UNDEF;
 	uint dtnum_saved = dtnum;
@@ -395,6 +372,9 @@ main(int argc, char *argv[]) {
 	int jump_over;
 	int search_dtnum = 0;
 	int is_little = 0;
+	double upksize = ((double) nrows) * get_dtsize(datatype[j]); /* Unpacked size */
+	double pksize = upksize; /* The default packed size == unpacked size */
+	double cr = 1; /* The default compression ratio = upksize:pksize */
 	nelem = sizeof(odb1_colhdr)/sizeof(*odb1_colhdr);
 	nread = fread(odb1_colhdr, sizeof(*odb1_colhdr), nelem, fp);
 	if (nread != nelem) {
@@ -411,7 +391,8 @@ main(int argc, char *argv[]) {
 	else { /* the running machine is big endian */
 	  is_little = byteswap_needed ? 1 : 0;
 	}
-	nbytes = odb1_colhdr[0];
+	pksize = nbytes = odb1_colhdr[0];
+	cr = (upksize <= 0 || pksize <= 0) ? 0 : (upksize/pksize);
 	pmethod = pmethod_actual = EXTRACT_PMETHOD(odb1_colhdr[1]);
 	dtnum = EXTRACT_DATATYPE(odb1_colhdr[1]);
 	if (dtnum == DATATYPE_UNDEF) {
@@ -443,12 +424,16 @@ main(int argc, char *argv[]) {
 	else {
 	  if (pmethod == 0) { /* data just aligned into the 'double'-boundary;
 			         data may still be other than a 'double'-type */
-	    data = data_alloc = (double *)malloc(nbytes);
+	    double *dp;
+	    int ndpw = RNDUP(nbytes,sizeof(*dp))/sizeof(*dp); /* Round-up & truncate */
+	    ALLOC(dp, ndpw);
+	    data = data_alloc = dp;
 	    nread = fread(data, 1, nbytes, fp);
 	    nread = (nread == nbytes) ? 0 : -1;
 	    if (swp) swp = can_swp_data;
 	  }
 	  else {
+	    const int fill_zeroth_cma = 0; /* set this to 1 if in doubt */
 	    unsigned int hdr[PCMA_HDRLEN];
 	    int bytes_in, bytes_out;
 	    int lencma, msgbytes, new_version;
@@ -457,10 +442,14 @@ main(int argc, char *argv[]) {
 	    int rc_hdr = upcma_hdr(fp, &swpaux, hdr, 1,
 				   &pmethod_actual, &lencma, &msgbytes,
 				   &nmdi, &rmdi, &new_version);
-	    double *cma = (rc_hdr >= 0) ? (double *)malloc(lencma * sizeof(*cma)) : NULL;
-	    int numval = upcma(can_swp_data, fp, NULL, cma, lencma, hdr, &bytes_in, &bytes_out);
+	    int numval;
+	    double *cma = NULL;
+	    if (rc_hdr >= 0) ALLOC(cma, lencma);
+	    numval = upcma(can_swp_data, fp, NULL, 
+			   NULL, 0, fill_zeroth_cma,
+			   cma, lencma, hdr, &bytes_in, &bytes_out);
 	    /* This individual column can still be little endian, despite file being big endian */
-	    /* Luckily swpaux gives us that status information */
+	    /* Luckily swpaux gives us this status information */
 	    if (i_am_little) { /* the running machine is little endian */
 	      is_little = swpaux ? 0 : 1;
 	    }
@@ -469,11 +458,11 @@ main(int argc, char *argv[]) {
 	    }
 	    if (debug) {
 	      fprintf(stderr,
-"\tnumval=%d,lencma=%d,pmethod/act=%d/%d,msgbytes=%d,mdis=%.15g,%.15g,vers=%d,in/out=%d/%d,swpaux=%d,is_little=%d\n",
+"\tnumval=%d,lencma=%d,pmethod/act=%d/%d,msgbytes=%d,mdis=%.20g,%.20g,vers=%d,in/out=%d/%d,swpaux=%d,is_little=%d\n",
 		      numval,lencma,pmethod,pmethod_actual,msgbytes,nmdi,rmdi,new_version,bytes_in,bytes_out,
 		      swpaux,is_little);
 	      if (nrows >= 2) {
-		fprintf(stderr,"\t(1)=%.15g\t(nrows=%d)=%.15g\n",
+		fprintf(stderr,"\t(1)=%.20g\t(nrows=%d)=%.20g\n",
 			cma[1],nrows,cma[nrows]);
 	      }
 	    }
@@ -485,7 +474,7 @@ main(int argc, char *argv[]) {
 	    }
 	    else {
 	      data_alloc = cma;
-	      data = cma + 1;
+	      data = &cma[fill_zeroth_cma];
 	      nread = 0;
 	    }
 	    swp = 0; /* byte swap already performed in upcma => switch off */
@@ -513,28 +502,30 @@ main(int argc, char *argv[]) {
 		       &avg, &minvalue, &maxvalue);
 	  if (debug) {
 	    fprintf(stderr,
-		    "\tnrows=%d, no. of MDIs=%d, avg=%.15g, min=%.15g, max=%.15g\n",
+		    "\tnrows=%d, no. of MDIs=%d, avg=%.20g, min=%.20g, max=%.20g\n",
 		    nrows, nmdis, avg, minvalue, maxvalue);
 	  }
-	  free(data_alloc);
+	  FREE(data_alloc);
 	}
 	
-	printf("%d %s@%s %s %u %s %d %llu %d %d %d %d %d %.15g %.15g %.15g 0 0 %d\n",
+	printf("%d %s@%s %s %u %s %d %llu %d %d %d %d %d %.20g %.20g %.20g %.4f 0 %d\n",
 	        j, colname[j],tablename,
 	                 datatype[j], dtnum_saved, argv[jarg], poolno,
                                   seekpos, nbytes,
 	                                  pmethod, pmethod_actual,
                                                 nrows, nmdis,
                                                          avg,minvalue,maxvalue,
+	                                                                   cr,
 	                                                                       is_little);
 
 	seekpos += nbytes;
-      } /* for (j=1; j<=ncols; ++j) */
-    }
+      } /* for (j=1; j<=ncols; j++) */
+      if (!is_hcat) break;
+    } /* for (jp=1; jp<=npools; jp++) */
   finish:
     fclose(fp);
     if (!is_hcat) poolno++;
-  } /* for (jarg=1; jarg<=argc; ++jarg) */
+  } /* for (jarg=1; jarg<=argc; jarg++) */
 
   if (debug) fprintf(stderr,"Exiting with return code = %d\n",rc);
   exit(rc);

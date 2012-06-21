@@ -51,6 +51,10 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
  USE getval_module
  USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 
+#ifdef NAG
+ use f90_unix_env,  only: getenv, iargc, getarg
+ use f90_unix_proc, only: sleep
+#endif
     implicit none
 
 
@@ -67,7 +71,10 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
     INTEGER(KIND=JPIM)                 :: nbytpw
     INTEGER(KIND=JPIM)                 :: i,j 
     INTEGER(KIND=JPIM)                 :: n
-    INTEGER(KIND=JPIM)                 :: narg,iargc
+    INTEGER(KIND=JPIM)                 :: narg
+#ifndef NAG
+    INTEGER(KIND=JPIM)                 :: iargc
+#endif
     INTEGER(KIND=JPIM)                 :: iunit
     INTEGER(KIND=JPIM)                 :: idb_len
     INTEGER(KIND=JPIM)                 :: pool_size,pool_no
@@ -394,6 +401,17 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
         call bufr2odb_temp(h,n,ierr)
         if(ierr /= 0) then
            print*,'Error in bufr2odb_temp'
+           call bexit(2)
+        end if
+
+       case( 110 )
+
+!      PGPS 
+!      ----
+
+       call bufr2odb_pgps(h,n,ierr)
+        if(ierr /= 0) then
+           print*,'Error in bufr2odb_pgps'
            call bexit(2)
         end if
 

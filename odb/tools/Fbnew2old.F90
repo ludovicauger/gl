@@ -43,6 +43,11 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !
 !          NONE.
 !---------------------------------------------------------------------------
+
+#ifdef NAG
+ use f90_unix_env,  only: getarg, iargc
+ use f90_unix_proc, only: sleep
+#endif
  
  USE bufr_module
  USE bufr_module1
@@ -60,7 +65,9 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
     INTEGER(KIND=JPIM)                 :: j,i,k,kk,ik,iv,ivv, ijk
     INTEGER(KIND=JPIM)                 :: iret
     INTEGER(KIND=JPIM)                 :: narg
+#ifndef NAG
     INTEGER(KIND=JPIM)                 :: iargc
+#endif
     INTEGER(KIND=JPIM)                 :: iunit,iunit1,iunit2,iunit3,iunit4,iunit5
     INTEGER(KIND=JPIM)                 :: ierr
     INTEGER(KIND=JPIM)                 :: ilen

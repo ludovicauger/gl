@@ -1,6 +1,5 @@
 SUBROUTINE EJGNRGGI (LDTOUQ,KPROF,PVARGP,&
- & PVORT0,PDIVT0,PTT0,PQT0,PSPT0,&
- & PVORPP,PDIVPP,PTPP,PQPP,PSPPP)  
+ & PVORT0,PDIVT0,PTT0,PQT0,PSPT0)
 
 !**** *EJGNRGGI* - normalization of increments by the gridpoint stdev - Inverse
 
@@ -20,17 +19,11 @@ SUBROUTINE EJGNRGGI (LDTOUQ,KPROF,PVARGP,&
 !        LDTOUQ    : switch to touch specific humidity         (input)
 !        KPROF     : last  point of computations               (input)
 !        PVARGP    : weights for the projection                (input)
-!        PVORT0    : vorticity time t                          (input)
-!        PDIVT0    : divergence time t                         (input)
-!        PTT0      : temperature time t                        (input)
-!        PQT0      : specifc humidity time t                   (input)
-!        PSPT0     : surface pressure variable time t          (input)
-
-!        PVORPP    : vorticity postprocessed                   (output)
-!        PDIVPP    : divergence postprocessed                  (output)
-!        PTPP      : temperature postprocessed                 (output)
-!        PQPP      : specific humidity postprocessed           (output)
-!        PSPPP     : surface pressure variable postprocessed   (output)
+!        PVORT0    : vorticity time t                          (input/output)
+!        PDIVT0    : divergence time t                         (input/output)
+!        PTT0      : temperature time t                        (input/output)
+!        PQT0      : specifc humidity time t                   (input/output)
+!        PSPT0     : surface pressure variable time t          (input/output)
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -78,16 +71,11 @@ IMPLICIT NONE
 LOGICAL           ,INTENT(IN)    :: LDTOUQ 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVARGP(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVORT0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIVT0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQT0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT0(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVORPP(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIVPP(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTPP(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQPP(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPPP(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVORT0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDIVT0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTT0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQT0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT0(NPROMA) 
 !     DUMMY LOGICAL
 !     REAL DUMMY ARRAYS
 INTEGER(KIND=JPIM) :: JL, JLEV, JROF, IST, IEND
@@ -103,16 +91,16 @@ IEND=KPROF
 !      ------------------------------
 
 DO  JROF=IST,IEND
-  PSPPP(JROF)=PSPT0(JROF)*(FCEMN%PSU*(1.0_JPRB-PVARGP(JROF)))
+  PSPT0(JROF)=PSPT0(JROF)*(FCEMN%PSU*(1.0_JPRB-PVARGP(JROF)))
 ENDDO
 
 DO JLEV=1,NFLEVG
   DO JL=IST,IEND
-    PVORPP(JL,JLEV)=PVORT0(JL,JLEV)*(FCEMN%VO(JLEV)*(1.0_JPRB-PVARGP(JL)))
-    PDIVPP(JL,JLEV)=PDIVT0(JL,JLEV)*(FCEMN%D (JLEV)*(1.0_JPRB-PVARGP(JL)))
-    PTPP(JL,JLEV)=PTT0(JL,JLEV)*(FCEMN%TU(JLEV)*(1.0_JPRB-PVARGP(JL)))
-    IF (LDTOUQ .AND.YQ%LSP) THEN
-      PQPP(JL,JLEV)=PQT0(JL,JLEV)*(FCEMN%Q (JLEV)*(1.0_JPRB-PVARGP(JL)))
+    PVORT0(JL,JLEV)=PVORT0(JL,JLEV)*(FCEMN%VO(JLEV)*(1.0_JPRB-PVARGP(JL)))
+    PDIVT0(JL,JLEV)=PDIVT0(JL,JLEV)*(FCEMN%D (JLEV)*(1.0_JPRB-PVARGP(JL)))
+    PTT0(JL,JLEV)=PTT0(JL,JLEV)*(FCEMN%TU(JLEV)*(1.0_JPRB-PVARGP(JL)))
+    IF (LDTOUQ .AND.YQ%LSPJB) THEN
+      PQT0(JL,JLEV)=PQT0(JL,JLEV)*(FCEMN%Q (JLEV)*(1.0_JPRB-PVARGP(JL)))
     ENDIF
   ENDDO
 ENDDO

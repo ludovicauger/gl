@@ -34,6 +34,8 @@ SUBROUTINE TASKOB(CDOBJOB)
 !     F. Bouttier   :  95-12-28 Introduce CDOBJOB control to manage TL/AD
 !     Erik Andersson:  96-01-08 Prepare for RTOVS
 !     Erik Andersson:  99-04-01 Merging obs-operators into one routine
+!     Paul Burton   :  10-Sep-2004 Reproducible sat. bias parameters
+
 !****-------------------------------------------------------------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
@@ -44,13 +46,19 @@ USE YOMCT0   , ONLY : LSCREEN  ,LCANARI
 USE YOMLUN   , ONLY : NULERR
 USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MMXBDY   ,NSETOT
 USE YOMOML
+USE YOMVARBC , ONLY : YVARBC,JPMXNPRED, &
+                    & APREDMEAN, APREDMEAN_COMP, &
+                    & APREDXCOV, APREDXCOV_COMP, &
+                    & MPREDXCNT, MPREDXCNT_COMP, &
+                    & NOBGROUP
+USE YOMVAR   , ONLY : LVARBC, LCO2ANER
 
 IMPLICIT NONE
 
 CHARACTER(LEN=2)  ,INTENT(IN)    :: CDOBJOB 
 LOGICAL :: LLOBDI,LLOBTL,LLOBAD
 
-INTEGER(KIND=JPIM) :: ICSET,ITYPOB,ILEN,IDLEN,IMXBDY,JSET
+INTEGER(KIND=JPIM) :: ICSET,ITYPOB,ILEN,IDLEN,IMXBDY,JSET,JBGRP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -62,7 +70,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !****-------------------------------------------------------------------
 !        0.        Initialize job configuration
 !                  ----------------------------
-
 IF (LHOOK) CALL DR_HOOK('TASKOB',0,ZHOOK_HANDLE)
 LLOBDI = .FALSE.
 LLOBTL = .FALSE.
@@ -76,6 +83,28 @@ IF(.NOT.(LLOBDI.OR.LLOBTL.OR.LLOBAD)) THEN
 ENDIF
  
 !****-------------------------------------------------------------------
+
+! Allocate space to the component parts of the satellite bias
+! parameters (YVARBC%PARCOM) which will be summed in a 
+! reproducible manner after the JSET loop
+
+IF (LVARBC .AND. LLOBAD) THEN
+  DO JBGRP=1,NOBGROUP
+    IF ((YVARBC(JBGRP)%NPARAM > 0) .AND. (NSETOT > 0)) THEN
+      ALLOCATE(YVARBC(JBGRP)%APARCOM(YVARBC(JBGRP)%NPARAM,NSETOT))
+      YVARBC(JBGRP)%APARCOM(:,:)=0.0_JPRB
+    ENDIF
+  ENDDO
+ENDIF
+IF (LVARBC) THEN
+  ALLOCATE(APREDMEAN_COMP(0:JPMXNPRED,NSETOT))
+  ALLOCATE(APREDXCOV_COMP(0:JPMXNPRED,0:JPMXNPRED,NSETOT))
+  ALLOCATE(MPREDXCNT_COMP(0:JPMXNPRED,0:JPMXNPRED,NSETOT))
+  APREDMEAN_COMP(:,:)=0.0_JPRB
+  APREDXCOV_COMP(:,:,:)=0.0_JPRB
+  MPREDXCNT_COMP(:,:,:)=0
+ENDIF
+
 !*       1.       CALL THE AD HOC OBS ROUTINE, DEPENDING ON OBS TYPE
 !                 --------------------------------------------------
 
@@ -116,7 +145,42 @@ DO JSET=NSETOT,1,-1
   ENDIF
 ENDDO
 !$OMP END PARALLEL DO
+
+LCO2ANER=.FALSE.
+
 CALL GSTATS(1060,1)
+
+IF (LVARBC) THEN
+  DO JSET=1,NSETOT
+    APREDMEAN(:)=APREDMEAN(:)+APREDMEAN_COMP(:,JSET)
+    APREDXCOV(:,:)=APREDXCOV(:,:)+APREDXCOV_COMP(:,:,JSET)
+    MPREDXCNT(:,:)=MPREDXCNT(:,:)+MPREDXCNT_COMP(:,:,JSET)
+  ENDDO
+
+  DEALLOCATE(APREDMEAN_COMP)
+  DEALLOCATE(APREDXCOV_COMP) 
+  DEALLOCATE(MPREDXCNT_COMP)
+   
+ENDIF
+
+IF (LVARBC .AND. LLOBAD) THEN
+  ! Sum the components of the bias parameters
+  DO JBGRP=1,NOBGROUP
+    IF (YVARBC(JBGRP)%NPARAM > 0) THEN
+      DO JSET=1,NSETOT
+        YVARBC(JBGRP)%APARAMS(1:YVARBC(JBGRP)%NPARAM)= &
+         & YVARBC(JBGRP)%APARAMS(1:YVARBC(JBGRP)%NPARAM) &
+         & +YVARBC(JBGRP)%APARCOM(1:YVARBC(JBGRP)%NPARAM,JSET)
+      ENDDO
+    ENDIF
+  ENDDO
+                         
+  DO JBGRP=1,NOBGROUP
+    IF (ASSOCIATED(YVARBC(JBGRP)%APARCOM)) THEN
+      DEALLOCATE(YVARBC(JBGRP)%APARCOM)
+    ENDIF
+  ENDDO
+ENDIF
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('TASKOB',1,ZHOOK_HANDLE)

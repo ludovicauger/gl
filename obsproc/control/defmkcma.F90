@@ -30,7 +30,8 @@ SUBROUTINE DEFMKCMA
 
 !     MODIFICATIONS
 !     -------------
-!		A. Dethof	03/07/2002	Add reo3 to obs. with T and PWC values	
+!      A. Dethof	03/07/2002   Add reo3 to obs. with T and PWC values 
+!      N. Bormann       23/12/2004   RARAD becomes LIMB; new codetypes for LIMB
 !
 !-----------------------------------------------------------------------
 
@@ -43,7 +44,7 @@ USE YOMCMA   , ONLY : NMXDEP   ,NMXUPD   ,NODEPT   ,NRESUPD  ,&
             &NO1DVSLVA,NO1DVLVS ,NO1DVVAS ,NO1DSLVS ,NOMODLV  ,&
             &NOMODUV  ,NOMODSV  ,LICMAMER ,LOCMAMER ,LMODPRF  ,&
             &LMPSYNOP ,LMPAIREP ,LMPSATOB ,LMPDRIBU ,LMPTEMP  ,&
-            &LMPPILOT ,LMPSATEM ,LMPPAOB  ,LMPSCAT  ,LMPRRAWR ,&
+            &LMPPILOT ,LMPSATEM ,LMPPAOB  ,LMPSCAT  ,LMPLIMB  ,&
             &LTOVSOH  ,LTOPASS  ,LTO1DVA  ,LTO1DSL  ,LTO1DUL  ,&
             &LTOBICO  ,LSSMIOH  ,LSSPASS  ,LSS1DVA  ,LSS1DSL  ,&
             &LSS1DUL  ,LATOVOH  ,LATPASS  ,LAT1DVA  ,LAT1DSL  ,&
@@ -338,10 +339,11 @@ LCD210SC=.TRUE.
 LCD300  =.TRUE.
 LCD301  =.TRUE.
 
-!*          1.5.10 OBS. TYPE RAW RADIANCE AND ITS CODE TYPES
+!*          1.5.10 OBS. TYPE LIMB OBSERVATIONS AND ITS CODE TYPES
 
-LRARAD  =.FALSE.
-LCD001  =.FALSE.
+LALIMB  =.FALSE.
+LCD250  =.FALSE.
+LCD251  =.FALSE.
 
 !*          1.6    DATA EXCLUSION AREA
 !                  (COUPLED WITH OBS. TYPE SWITCHES)
@@ -416,7 +418,7 @@ LMPPILOT= .FALSE.
 LMPSATEM= .FALSE.
 LMPPAOB = .FALSE.
 LMPSCAT = .FALSE.
-LMPRRAWR= .FALSE.
+LMPLIMB = .FALSE.
 
 LTOVSOH = .TRUE.
 LTOPASS = .TRUE.
@@ -857,7 +859,7 @@ DO JCT = 1 , JPMXOCT
   NMKCMVSE(49,JCT,IOBTYP) = 1
 ENDDO
 
-!*          2.10   RAW RADIANCE
+!*          2.10   LIMB OBS
 
 IOBTYP =10
 !*
@@ -1279,7 +1281,7 @@ ENDIF
 IF(.NOT.LSYNOP .OR..NOT.LAIREP .OR..NOT.LSATOB .OR.&
    &.NOT.LODRIBU.OR..NOT.LTEMP  .OR..NOT.LOPILOT.OR.&
    &.NOT.LSATEM .OR..NOT.LOPAOB .OR..NOT.LSCATT .OR.&
-   &.NOT.LRARAD                                 .OR.&
+   &.NOT.LALIMB                                 .OR.&
    &.NOT.LCD011.OR..NOT.LCD014.OR..NOT.LCD021.OR.&
    &.NOT.LCD022.OR..NOT.LCD023.OR..NOT.LCD024.OR.&
    &.NOT.LCD041.OR..NOT.LCD141.OR..NOT.LCD241.OR.&

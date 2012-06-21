@@ -1,4 +1,4 @@
-SUBROUTINE GP_PUT_SSMI (KSET, KTS, KLEN, KPROMBMP, K_SSMI_CHAN, KOBTOV, &
+SUBROUTINE GP_PUT_SSMI (KSET, KTS, KLEN, KPROMBMP, K_SSMI_CHAN, KOBTOT, &
            &  KID_VAR, KIT_VAR, &
            &  PRAIN_1D_GOM, &
            &  PRAIN_2DLEV_GOM, PRAIN_2DCHAN_GOM)
@@ -22,7 +22,7 @@ SUBROUTINE GP_PUT_SSMI (KSET, KTS, KLEN, KPROMBMP, K_SSMI_CHAN, KOBTOV, &
 !                            KLEN - Number of obs in set
 !                            KPROMBMP - number of obs. on my processor (NOBTOT)
 !                            K_SSMI_CHAN - number of SSMI channels
-!                            KOBTOV - Number of rttov observations
+!                            KOBTOT - Number of  observations
 !                            KID_VAR - Q/C output
 !                            KIT_VAR - Number of iterations
 !                            PRAIN_1D_GOM - 1D output fields
@@ -34,6 +34,7 @@ SUBROUTINE GP_PUT_SSMI (KSET, KTS, KLEN, KPROMBMP, K_SSMI_CHAN, KOBTOV, &
 !     DATE  : 02-04-2004
 
 !     Modifications :
+!     M.Hamrud    : 15-Mar-2005 New GOM structures
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM, JPRB
@@ -46,6 +47,8 @@ USE YOMDB
 USE YOMOBSET , ONLY : MTYPOB, MLNSET,MTSLSET
 USE YOMTVRAD , ONLY : SATGRP_TABLE
 USE YOMNMEV  , ONLY : NR1EVENT
+USE YOMCOCTP , ONLY : NSSMI
+USE YOMONEDVAR , ONLY : LERAIN_LEV
 USE YOM_PTR_SSMI  ,ONLY : MFLDS_1D,&
                    &      M_P0,M_T0,M_U1,M_V1,M_PS_FG,M_PC_FG,M_PS_AN,M_PC_AN,&
                    &      M_WV_FG,M_WV_AN,M_ER_FG,M_ER_AN,&
@@ -63,12 +66,12 @@ INTEGER (KIND=JPIM),INTENT(IN) :: KTS
 INTEGER (KIND=JPIM),INTENT(IN) :: KLEN 
 INTEGER (KIND=JPIM),INTENT(IN) :: KPROMBMP 
 INTEGER (KIND=JPIM),INTENT(IN) :: K_SSMI_CHAN 
-INTEGER (KIND=JPIM),INTENT(IN) :: KOBTOV 
+INTEGER (KIND=JPIM),INTENT(IN) :: KOBTOT 
 
-INTEGER (KIND=JPIM),INTENT(IN), DIMENSION (KOBTOV)             :: KID_VAR, KIT_VAR
-REAL    (KIND=JPRB),INTENT(IN), DIMENSION (KOBTOV,MFLDS_1D)             :: PRAIN_1D_GOM
-REAL    (KIND=JPRB),INTENT(IN), DIMENSION (NFLEVG     ,KOBTOV,MFLDS_2DLEV) :: PRAIN_2DLEV_GOM
-REAL    (KIND=JPRB),INTENT(IN), DIMENSION (K_SSMI_CHAN,KOBTOV,MFLDS_2DCHAN) :: PRAIN_2DCHAN_GOM
+INTEGER (KIND=JPIM),INTENT(IN), DIMENSION (KOBTOT)             :: KID_VAR, KIT_VAR
+REAL    (KIND=JPRB),INTENT(IN), DIMENSION (KOBTOT,MFLDS_1D)             :: PRAIN_1D_GOM
+REAL    (KIND=JPRB),INTENT(IN), DIMENSION (NFLEVG     ,KOBTOT,MFLDS_2DLEV) :: PRAIN_2DLEV_GOM
+REAL    (KIND=JPRB),INTENT(IN), DIMENSION (K_SSMI_CHAN,KOBTOT,MFLDS_2DCHAN) :: PRAIN_2DCHAN_GOM
 
 INTEGER(KIND=JPIM) :: JOBS,IOBSTYPE,ITSLOT,ILEN,IPOSM
 INTEGER(KIND=JPIM) :: IRET,INFO,IGRP,ISENSOR,INRCH,IBODY,IMXBDY,JBODY,ICDTYP_TOVS
@@ -91,11 +94,12 @@ ITSLOT   = MTSLSET(KSET)
 IOBSTYPE = MOD(MTYPOB(KSET),100)
 IGRP     = MOD(MTYPOB(KSET)/100,100)
 
-IF (SATGRP_TABLE(IGRP)%sensor==6 .AND. ITSLOT == KTS) THEN
 
-  INRCH=SATGRP_TABLE(IGRP)%nrtchannels
-  ISENSOR=SATGRP_TABLE(IGRP)%sensor
-  ICDTYP_TOVS = SATGRP_TABLE(IGRP)%codetype
+INRCH=SATGRP_TABLE(IGRP)%nrtchannels
+ISENSOR=SATGRP_TABLE(IGRP)%sensor
+ICDTYP_TOVS = SATGRP_TABLE(IGRP)%codetype
+  
+IF (ICDTYP_TOVS == NSSMI) THEN
 
   CALL GETDB('GP_PUT_SSMI',0, IRET, INFO, 0, ZINFO, 0, &
    & KSET, ITSLOT, -1, IOBSTYPE, ICDTYP_TOVS, ISENSOR)  
@@ -116,16 +120,16 @@ IF (SATGRP_TABLE(IGRP)%sensor==6 .AND. ITSLOT == KTS) THEN
     DO JOBS=1,ILEN
      
 !* 1D-VAR q/c
-      IPOSM = MOBHDR(JOBS,MDB_MAPOMM_AT_INDEX)
-      MOBHDR (JOBS,MDB1DFIN) = KID_VAR (IPOSM)           ! Failure flag
+      IPOSM = ROBHDR(JOBS,MDB_MAPOMM_AT_INDEX)
+      ROBHDR (JOBS,MDB1DFIN) = KID_VAR (IPOSM)           ! Failure flag
       IF (KID_VAR (IPOSM) /= 0) THEN       
-        MOBHDR (JOBS,MDBRST)  = ICHSTAT_REJECT (MOBHDR (JOBS,MDBRST))
-        MOBHDR (JOBS,MDBREV1) = ICHEV1 (MOBHDR (JOBS,MDBREV1),NR1EVENT(16))
+        ROBHDR (JOBS,MDBRST)  = ZCHSTAT_REJECT (ROBHDR (JOBS,MDBRST))
+        ROBHDR (JOBS,MDBREV1) = ZCHEV1 (ROBHDR (JOBS,MDBREV1),NR1EVENT(16))
       ELSE
-        MOBHDR (JOBS,MDB1DNIT) = KIT_VAR (IPOSM)           ! No. of iterations
+        ROBHDR (JOBS,MDB1DNIT) = KIT_VAR (IPOSM)           ! No. of iterations
    
         IBODY = MLNKH2B(JOBS)+(JBODY-1)
-        IVNM  = MOBODY(IBODY,MDBVNM)
+        IVNM  = ROBODY(IBODY,MDBVNM)
  
 !* SFC & TCWV
         IF (JBODY <= ICMBDY(JOBS)) THEN          
@@ -144,11 +148,10 @@ IF (SATGRP_TABLE(IGRP)%sensor==6 .AND. ITSLOT == KTS) THEN
             ROBODY (IBODY,MDB1BPWS) = PRAIN_1D_GOM(IPOSM,M_WV_FG)                            ! TCWV, FG
             ROBODY (IBODY,MDB1DREP) = PRAIN_1D_GOM(IPOSM,M_ER_FG)                            ! TCWV, FG-Error
             ROBODY (IBODY,MDBFOE)   = PRAIN_1D_GOM(IPOSM,M_ER_AN)                            ! TCWV, AN-Error      
-            ROBODY (IBODY,MDBOER)= &
-             &(ROBODY(IBODY,MDBVAR)-ROBODY(IBODY,MDB1BPWS))/ROBODY(IBODY,MDBFOE)
+            ROBODY (IBODY,MDBOER)   = PRAIN_1D_GOM(IPOSM,M_ER_AN)
 
 !* Profiles
-          ELSEIF(IVNM == NVNUMB(70)) THEN
+          ELSEIF(IVNM == NVNUMB(70) .AND. LERAIN_LEV) THEN
             JLV = ROBODY (IBODY,MDBPPP)
       
             ROBODY (IBODY,MDB1DVPS) = PRAIN_2DLEV_GOM(JLV,IPOSM,M_P_FG)                           ! p
@@ -175,11 +178,11 @@ IF (SATGRP_TABLE(IGRP)%sensor==6 .AND. ITSLOT == KTS) THEN
               IF(ICHAN == SATGRP_TABLE(IGRP)%rtchan_list(JCH))THEN
                 ROBODY (IBODY,MDB_RAD_OBS_AT_SSMI_BODY)      = PRAIN_2DCHAN_GOM(JCH,IPOSM,M_TB_OB)     ! TB, Observation
                 ROBODY (IBODY,MDB_RAD_FG_DEPAR_AT_SSMI_BODY) = PRAIN_2DCHAN_GOM(JCH,IPOSM,M_TB_OB) &   ! TB, FG-Departure
-                                                      & - PRAIN_2DCHAN_GOM(JCH,IPOSM,M_TB_FG) & 
-                                                      & - PRAIN_2DCHAN_GOM(JCH,IPOSM,M_TB_BI)
+                                                           & - PRAIN_2DCHAN_GOM(JCH,IPOSM,M_TB_FG) & 
+                                                           & - PRAIN_2DCHAN_GOM(JCH,IPOSM,M_TB_BI)
                 ROBODY (IBODY,MDB_RAD_AN_DEPAR_AT_SSMI_BODY) = PRAIN_2DCHAN_GOM(JCH,IPOSM,M_TB_OB) &   ! TB, AN-Departure
-                                                      & - PRAIN_2DCHAN_GOM(JCH,IPOSM,M_TB_AN) &    
-                                                      & - PRAIN_2DCHAN_GOM(JCH,IPOSM,M_TB_BI)
+                                                           & - PRAIN_2DCHAN_GOM(JCH,IPOSM,M_TB_AN) &    
+                                                           & - PRAIN_2DCHAN_GOM(JCH,IPOSM,M_TB_BI)
                 ROBODY (IBODY,MDB_RAD_OBS_ERR_AT_SSMI_BODY)  = PRAIN_2DCHAN_GOM(JCH,IPOSM,M_TB_ER)     ! TB, Observation error
                 ROBODY (IBODY,MDB_RAD_BIAS_AT_SSMI_BODY)     = PRAIN_2DCHAN_GOM(JCH,IPOSM,M_TB_BI)     ! TB, Bias
                 ROBODY (IBODY,MDB_RAD_COST_AT_SSMI_BODY)     = PRAIN_2DCHAN_GOM(JCH,IPOSM,M_TB_CO)     ! Jo_1/Jo_n
@@ -193,6 +196,7 @@ IF (SATGRP_TABLE(IGRP)%sensor==6 .AND. ITSLOT == KTS) THEN
   ENDDO
   
   CALL PUTDB('GP_PUT_SSMI', NUPTRA, IRET, INFO, 0, ZINFO, 0)
+
 ENDIF
 
 DEALLOCATE(ICMBDY)

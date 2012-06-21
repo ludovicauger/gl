@@ -25,7 +25,6 @@ USE MPL_MODULE, ONLY : MPL_ALLTOALLV, MPL_SCATTERV, MPL_ALL_MS_COMM
 USE GRIB_HEADER_DEF, ONLY : GRIB_HEADER, ALLOCATE_GRIB_HEADER, DEALLOCATE_GRIB_HEADER
 USE SPECTRAL_FIELDS, ONLY : SPECTRAL_FIELD
 USE PARDIM, ONLY: JPMXLE
-USE TRAJECTORY, ONLY: LREADGPTRAJ
 
 IMPLICIT NONE
 
@@ -66,11 +65,7 @@ DO ja=1,NPRTRW
 ENDDO
 ispec2l(:)=2*ispec2l(:)
 
-IF (LREADGPTRAJ) THEN 
-  IS3D=3
-ELSE
-  IS3D=YD_SPEC%ns3d
-ENDIF
+IS3D=YD_SPEC%ns3d
 
 ALLOCATE(ilens(NPRTRW))
 ALLOCATE(ilenr(NPRTRW))
@@ -79,7 +74,7 @@ ALLOCATE(zspecg(YD_SPEC%nspec2g,IS3D))
 ALLOCATE(zbufr(YD_SPEC%nspec2g*IS3D))
 
 IF (llgrib) THEN
-  ALLOCATE(igrib(YD_SPEC%nspec2g))
+  ALLOCATE(igrib(YD_SPEC%nspec2g+4000))
   CALL allocate_grib_header(YL_GRIBH)
 ENDIF
 
@@ -118,7 +113,7 @@ DO jlev=1,imaxlev
       ENDIF
     ENDIF
 
-    ibyte=nintlen*YD_SPEC%nspec2g
+    ibyte=nintlen*SIZE(igrib)
     DO jf=1,IS3D
       IF (.NOT.llgrib) THEN
         CALL PBREAD2(IUNITML,zspecg(:,jf),NREALEN*yd_spec%nspec2g,ierr)
@@ -230,7 +225,7 @@ IF (YD_SPEC%ns2d>0) THEN
       ENDIF
     ENDIF
 
-    ibyte=nintlen*YD_SPEC%nspec2g
+    ibyte=nintlen*SIZE(igrib)
     DO jf=1,YD_SPEC%ns2d
       IF (.NOT.llgrib) THEN
         CALL PBREAD2(IUNITSL,zspecg(:,jf),NREALEN*yd_spec%nspec2g,ierr)

@@ -20,6 +20,10 @@ integer, allocatable            :: iplthick(:)   ! Magics curve thickness param
 character (len=10), allocatable :: cplstyle_airs(:)   ! Magics curve style param
 character (len=15), allocatable :: cplcolour_airs(:)  ! Magics curve colour param
 integer, allocatable            :: iplthick_airs(:)   ! Magics curve thickness param
+! Plot attribues of Magics curves for GPS data
+character (len=10), allocatable :: cplstyle_gps(:)   ! Magics curve style param
+character (len=15), allocatable :: cplcolour_gps(:)  ! Magics curve colour param
+integer, allocatable            :: iplthick_gps(:)   ! Magics curve thickness param
 
 end module general
 

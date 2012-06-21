@@ -109,7 +109,9 @@ else
    ! number, as hard-coded here below.
 
   read(iunit,fmt='(a160)',end=901,err=991) cline
-  if (cline(1:17)/='#obstat version 0'.and.cline(1:17)/='#obstat version 1') &
+  if (cline(1:17)/='#obstat version 0'.and. & 
+   &  cline(1:17)/='#obstat version 1'.and. &
+   &  cline(1:17)/='#obstat version 2') &
     call abor1('inisoft error: bad version number in soft stat file.')
 
    ! First, scan file to determine the number of stat defs
@@ -168,7 +170,8 @@ else
          ! Preinitialize soft stat arrays
 
       if ((sta(idx)%kind==1).or.(sta(idx)%kind==2).or. &
-          (sta(idx)%kind==3).or.(sta(idx)%kind==5).or.(sta(idx)%kind==6))then
+          (sta(idx)%kind==3).or.(sta(idx)%kind==5).or. &
+	  (sta(idx)%kind==6)) then
         ! Default stat preinitialization
         sta(idx)%stat(:,:,idxmin)=zhuge
         sta(idx)%stat(:,:,idxmax)=-zhuge
@@ -182,7 +185,16 @@ else
       ! Open obs listing file, if not already done.
 
       if (sta(idx)%kind==4) open(igeop,file='stat.list')
-
+      if (sta(idx)%odswrite=='y') then
+        if (lodswrite) then 
+       	   if (lscatterwrite) then
+       	 	  open(iscatterid,status='unknown',form='formatted',file='scatter.list')
+           else
+        	  open(iodsstyle,status='unknown',form='formatted',file='ods.list')
+           endif
+        endif
+      endif
+      
       ! Correct stats preinitialization for the items specified in
       ! the file, if applicable. The preinitialization information must
       ! come right after the corresponding statdef block, 

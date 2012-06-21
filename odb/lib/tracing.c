@@ -2,10 +2,10 @@
 
 /* Run-time tracing stuff */
 
-XPRIVATE FILE *fp_trace = NULL;
-XPRIVATE boolean trace_atexit_done = 0;
-XPRIVATE int trace_flush_freq = 0;
-XPRIVATE int trace_proc = -1;
+PRIVATE FILE *fp_trace = NULL;
+PRIVATE boolean trace_atexit_done = 0;
+PRIVATE int trace_flush_freq = 0;
+PRIVATE int trace_proc = -1;
 
 /* from libifsaux.a */
 extern double util_walltime_();        /* Wall clock time in seconds */
@@ -47,6 +47,9 @@ trace_stat(boolean final_call)
   extern long long int getrss_();
   extern long long int getcurheap_();
   extern long long int getpag_();
+#elif defined(LINUX)
+  extern long long int gethwm_();
+  extern long long int getrss_();
 #else
   int option = 1;
 #endif
@@ -59,32 +62,30 @@ trace_stat(boolean final_call)
   rssnow = maxrss;
   stack = getstackusage_odb();
   paging = 0;
-  wall = util_walltime_();
-  cpu = util_cputime_();
 #elif defined(SGI)
   pr_infos(&hwm, &stack); /* stack is misleading; is actually maxrss for SGI */
   maxrss = stack;
   rssnow = maxrss;
   paging = 0;
-  wall = util_walltime_();
-  cpu = util_cputime_();
 #elif defined(RS6K)
   hwm = gethwm_(); 
   maxrss = getrss_();
   rssnow = getcurheap_();
   stack = getstk_();
   paging = getpag_();
-  wall = util_walltime_();
-  cpu = util_cputime_();
+#elif defined(LINUX)
+  hwm = gethwm_(); 
+  maxrss = getrss_();
+  rssnow = getrss_();
 #else
   hwm = 8.0 * util_ihpstat_(&option);
   maxrss = hwm;
   rssnow = maxrss;
   stack = 0;
   paging = 0;
+#endif
   wall = util_walltime_();
   cpu = util_cputime_();
-#endif
 
   if (hwm > MEGA || maxrss > MEGA || rssnow > MEGA || stack > MEGA) {
     sprintf(buf,"%.1fM\t%.1fM\t%.1fM\t%.1fM\t%.0f\t%.2f\t%.2f",
@@ -114,7 +115,7 @@ PUBLIC void
 codb_trace_begin_()
 {
   if (fp_trace) {
-    char *dtbuf = odb_datetime_(NULL, NULL); /* ptr to a static variable; do NOT free */
+    const char *dtbuf = odb_datetime_(NULL, NULL); /* ptr to a static variable; do NOT free */
     int myproc, tid, pid;
     codb_procdata_(&myproc, NULL, &pid, &tid, NULL);
     fprintf(fp_trace,"%s: ",dtbuf);
@@ -127,13 +128,14 @@ PUBLIC void
 codb_trace_end_()
 {
   if (fp_trace) {
-    char *dtbuf = odb_datetime_(NULL, NULL); /* ptr to a static variable; do NOT free */
+    const char *dtbuf = odb_datetime_(NULL, NULL); /* ptr to a static variable; do NOT free */
     int myproc, tid, pid;
     codb_procdata_(&myproc, NULL, &pid, &tid, NULL);
     fprintf(fp_trace,"%s: ",dtbuf);
     fprintf(fp_trace, "%s : Tracing finished on PE#%d, pid=%d [thread#%d].\n",
 	    trace_stat(1), myproc, pid, tid);
-    fclose(fp_trace);
+    fflush(fp_trace);
+    if (fp_trace != stderr && fp_trace != stdout) fclose(fp_trace);
     fp_trace = NULL;
   }
 }
@@ -149,7 +151,7 @@ codb_trace_(const int  *handle,
 	    int msg_len)
 {
   if (fp_trace) {
-    char *dtbuf = odb_datetime_(NULL, NULL); /* ptr to a static variable; do NOT free */
+    const char *dtbuf = odb_datetime_(NULL, NULL); /* ptr to a static variable; do NOT free */
     int tid = get_thread_id_();
     static int numtabs = 0;
     int Handle = *handle;
@@ -201,28 +203,30 @@ codb_trace_(const int  *handle,
 PUBLIC void
 codb_trace_init_(int *trace_on)
 {
-  char *pfile = getenv("ODB_TRACE_FILE");
+  boolean proceed = 0;
+  int myproc;
+  char *proc = getenv("ODB_TRACE_PROC");
 
-  *trace_on = 0;
+  codb_trace_end_();
+  if (trace_on) *trace_on = 0;
 
-  if (pfile) {
-    char *proc = getenv("ODB_TRACE_PROC");
-    int myproc;
-    boolean proceed = 1;
+  codb_procdata_(&myproc, NULL, NULL, NULL, NULL);
 
-    codb_trace_end_();
+  if (proc) {
+    trace_proc = atoi(proc);
+    proceed = (trace_proc == -1 || trace_proc == myproc);
+  }
 
-    codb_procdata_(&myproc, NULL, NULL, NULL, NULL);
+  if (proceed) {
+    char *p;
+    int rc, unit;
+    char *pfile = getenv("ODB_TRACE_FILE");
+    if (!pfile) pfile = "stdout"; /* std-output, not std-error to get line buffering */
 
-    if (proc) {
-      trace_proc = atoi(proc);
-      proceed = (trace_proc == -1 || trace_proc == myproc);
+    if (strequ(pfile,"stderr") || strequ(pfile,"stdout")) {
+      fp_trace = strequ(pfile,"stderr") ? stderr : stdout;
     }
-
-    if (proceed) {
-      char *p;
-      int rc, unit;
-
+    else {
       if (strchr(pfile,'%')) {
 	ALLOC(p,strlen(pfile) + 20);
 	sprintf(p,pfile,myproc);
@@ -233,33 +237,47 @@ codb_trace_init_(int *trace_on)
       cma_open_(&unit, p, "w", &rc, strlen(p), 1);
       if (rc < 1) {
 	perror(p);
+	FREE(p);
 	return;
       }
       FREE(p);
       
       fp_trace = CMA_get_fp(&unit);
+    }
+    
+    if (fp_trace) {
+      codb_trace_begin_();
+      if (!trace_atexit_done) {
+	atexit(codb_trace_end_);
+	trace_atexit_done = 1;
+      }
+      if (trace_on) *trace_on = 1;
       
-      if (fp_trace) {
-	codb_trace_begin_();
-	if (!trace_atexit_done) {
-	  atexit(codb_trace_end_);
-	  trace_atexit_done = 1;
-	}
-	*trace_on = 1;
-	
-	{
-	  char *x = getenv("ODB_TRACE_FLUSH_FREQ");
-	  if (x) trace_flush_freq = atoi(x);
-	}
-      } /* if (fp_trace) */
-    } /* if (proceed) */
-  }
+      {
+	char *x = getenv("ODB_TRACE_FLUSH_FREQ");
+	if (x) trace_flush_freq = atoi(x);
+      }
+    } /* if (fp_trace) */
+  } /* if (proceed) */
 }
 
 PUBLIC FILE *
 ODB_trace_fp()
 {
   return fp_trace;
+}
+
+PUBLIC int
+ODB_debug_print_index()
+{
+  static int rc = 0;
+  static int first_time = 1;
+  if (first_time) {
+    char *p = getenv("ODB_DEBUG_PRINT_INDEX");
+    if (p) rc = atoi(p);
+    first_time = 0;
+  }
+  return rc;
 }
 
 PUBLIC void

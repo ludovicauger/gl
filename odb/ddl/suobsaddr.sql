@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'suobsaddr.sql'
 //
-//   Last updated:  05-Jul-2002
+//   Last updated:  02-Feb-2005
 //
 
 SET $tslot = -1;
@@ -11,7 +11,6 @@ READONLY;
 CREATE VIEW suobsaddr AS
   SELECT seqno, // for debugging purposes only
          tslot, obstype, 
-//       obschar, // for debugging purposes only
          codetype,       // for debugging purposes only
          insttype, // for debugging purposes only
          retrtype,  // for debugging purposes only
@@ -19,8 +18,7 @@ CREATE VIEW suobsaddr AS
 	 abnob UPDATED, 
 	 mapomm UPDATED,
          codetype, // r/o
-//       obschar.codetype, // r/o
-    FROM index, hdr
-   WHERE ($tslot == -1 AND tslot > 0) OR (tslot == $tslot)
+    FROM timeslot_index, index, hdr
+   WHERE ($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot)
  ORDERBY tslot, seqno
 ;

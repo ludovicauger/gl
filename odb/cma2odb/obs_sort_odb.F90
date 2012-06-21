@@ -85,7 +85,7 @@ LLprint_obs_distribution_info = (CLobs_distribution_info == '1')
 !-----------------------------------------------------------------------
 !**   Set number of obs
 
-number_of_obs = NROWS_MOBHDR
+number_of_obs = NROWS_ROBSU
 
 !-----------------------------------------------------------------------
 
@@ -102,13 +102,13 @@ do kk=1,number_of_obs
 !     LAT = +90 maps to   0
 !     LAT =   0 maps to  90
 !     LAT = -90 maps to 180
-  MOBHDR(k,jp_key_lat) = 90*one_million - MOBHDR(k,jp_key_lat)
+  ROBSU(k,jp_key_lat) = 90*one_million - int(ROBSU(k,jp_key_lat))
 
 !---  Longitude starts from Greenwich and is over the range [0..360] x million
 !     LON =    0 maps to   0
 !     LON =  180 maps to 180
 !     LON = -179 maps to 181 (for example)
-  MOBHDR(k,jp_key_lon) = mod(MOBHDR(k,jp_key_lon) + 360*one_million,&
+  ROBSU(k,jp_key_lon) = mod(int(ROBSU(k,jp_key_lon)) + 360*one_million,&
    & 360*one_million) 
 enddo
 
@@ -116,7 +116,7 @@ enddo
 
 !*    Print snapshot of (local) obs-headers
 
-allocate(title(NCOLS_MOBHDR+2))
+allocate(title(NCOLS_ROBSU+2))
 title(:) = ' '
 
 title(jp_key_lat)       = '   Latitude'
@@ -129,7 +129,7 @@ title(jp_key_dest_proc) = 'Dest. proc#'
 CALL print_obs_odb(&
  & log_io, PRINT_NFIRST_OBS,&
  & '*** After initial modifications ***',&
- & MOBHDR,number_of_obs,&
+ & ROBSU,number_of_obs,&
  & title) 
 
 !-----------------------------------------------------------------------
@@ -139,13 +139,13 @@ CALL print_obs_odb(&
 
 mkey(1) = jp_key_time  + 1
 mkey(2) = jp_key_seqno + 1
-CALL keysort(error_code, MOBHDR, number_of_obs,&
+CALL keysort(error_code, ROBSU, number_of_obs,&
  & multikey=mkey(1:2), transposed=.FALSE.) 
 
 CALL print_obs_odb(log_io,&
  & PRINT_NFIRST_OBS,&
  & '*** After keysort=([time,seqno]) ***',&
- & MOBHDR,number_of_obs,&
+ & ROBSU,number_of_obs,&
  & title) 
 
 !-----------------------------------------------------------------------
@@ -193,15 +193,15 @@ iper_tslot_obstype(:,:) = 0
 tslot = 1
 tstamp = timestamp(tslot)
 do k=1,number_of_obs
-  obs_ref_time = MOBHDR(k,jp_key_time)
+  obs_ref_time = ROBSU(k,jp_key_time)
   do while (tslot < knumtsl .and. obs_ref_time > tstamp)
     tslot = tslot + 1
     tstamp = timestamp(tslot)
   ENDDO
   obs_ref_time = obs_ref_time*TSCALE + tslot
-  MOBHDR(k,jp_key_time) = obs_ref_time
+  ROBSU(k,jp_key_time) = obs_ref_time
   iper_tslot(tslot) = iper_tslot(tslot) + 1
-  obs_type = MOBHDR(k,jp_key_obstype)
+  obs_type = ROBSU(k,jp_key_obstype)
   iper_tslot_obstype(obs_type,tslot) = iper_tslot_obstype(obs_type,tslot) + 1
 enddo
 
@@ -244,7 +244,7 @@ endif
 
 CALL print_obs_odb(log_io, PRINT_NFIRST_OBS,&
  & '*** After TIME-slotting ***',&
- & MOBHDR,number_of_obs,&
+ & ROBSU,number_of_obs,&
  & title) 
 
 !************************************
@@ -276,7 +276,7 @@ do tslot = 1,knumtsl
 !**   Sort partial OBS-table with respect to obs. sequence number
 
 !         key = jp_key_seqno + 1
-!         CALL keysort(error_code, MOBHDR(k:k+number_of_obs-1,:),
+!         CALL keysort(error_code, ROBSU(k:k+number_of_obs-1,:),
 !     $                number_of_obs, key=key,
 !     $                transposed=.FALSE.)
 
@@ -288,7 +288,7 @@ do tslot = 1,knumtsl
     key = jp_key_seqno
     CALL check_duplicates_odb(log_io, &
      & 'Timeslot #'//trim(adjustl(chnum)), key,&
-     & MOBHDR(k:k+number_of_obs-1,:), number_of_obs,&
+     & ROBSU(k:k+number_of_obs-1,:), number_of_obs,&
      & duplicates_exist) 
     if (duplicates_exist) CALL abortdb('OBS_SORT_ODB',&
      & "Duplicate obs seqno's found",-1) 
@@ -299,7 +299,7 @@ do tslot = 1,knumtsl
 
   CALL print_obs_odb(log_io, PRINT_NFIRST_OBS,&
    & '=== TIME-slot#'//trim(adjustl(chnum))//' [1] ===',&
-   & MOBHDR(k:k+number_of_obs-1,:),number_of_obs,&
+   & ROBSU(k:k+number_of_obs-1,:),number_of_obs,&
    & title) 
 
 
@@ -313,7 +313,7 @@ do tslot = 1,knumtsl
     if (number_of_obs > 0) then
       CALL globe_split_odb(log_io,&
        & 1,JPMXOTP,&
-       & MOBHDR(k:k+number_of_obs-1,:), number_of_obs,&
+       & ROBSU(k:k+number_of_obs-1,:), number_of_obs,&
        & split_box(1,1,1,tslot), &
        & number_of_obs_per_box(1,1,tslot),&
        & box_weight(1,1,tslot)) 
@@ -329,7 +329,7 @@ do tslot = 1,knumtsl
     mkey(2) = jp_key_obs_subtype + 1
 
     CALL keysort(error_code,&
-     & MOBHDR(k:k+number_of_obs-1,:),number_of_obs,&
+     & ROBSU(k:k+number_of_obs-1,:),number_of_obs,&
      & multikey=mkey(1:2), transposed=.FALSE.) 
 
     jj = 0
@@ -344,7 +344,7 @@ do tslot = 1,knumtsl
 !          if (myproc == 1) write(log_io,*) &
 !                          '$$$ ps_obstype allocated @ j=7, nn=',nn
 
-          ps_obstype(:) = MOBHDR(k+jj:k+jj+nn-1,jp_key_obs_subtype)
+          ps_obstype(:) = ROBSU(k+jj:k+jj+nn-1,jp_key_obs_subtype)
 
 !                     write(log_io,'((1x,i10,2x,i10))') 
 !     $                    (psj,ps_obstype(psj),psj=1,nn)
@@ -380,7 +380,7 @@ do tslot = 1,knumtsl
 
             CALL globe_split_odb(log_io,&
              & ps_obstype(psjj+1), ps_obstype(psjj+1),&
-             & MOBHDR(iloc:iloc+ps_len(psj)-1,:), ps_len(psj),&
+             & ROBSU(iloc:iloc+ps_len(psj)-1,:), ps_len(psj),&
              & split_box(1,1,1,tslot), &
              & local_number_of_obs_per_box,&
              & local_box_weight) 
@@ -406,7 +406,7 @@ do tslot = 1,knumtsl
 
           CALL globe_split_odb(log_io,&
            & j,j,&
-           & MOBHDR(iloc:iloc+nn-1,:), nn,&
+           & ROBSU(iloc:iloc+nn-1,:), nn,&
            & split_box(1,1,1,tslot), &
            & local_number_of_obs_per_box,&
            & local_box_weight) 
@@ -431,7 +431,7 @@ do tslot = 1,knumtsl
 
   CALL print_obs_odb(log_io, PRINT_NFIRST_OBS,&
    & '=== TIME-slot#'//trim(adjustl(chnum))//' [2] ===',&
-   & MOBHDR(k:k+number_of_obs-1,:),number_of_obs,&
+   & ROBSU(k:k+number_of_obs-1,:),number_of_obs,&
    & title) 
 
 
@@ -441,7 +441,7 @@ do tslot = 1,knumtsl
     if (LLprint_obs_distribution_info) then
       CALL print_split_odb(log_io,&
        & 'Splitting', tslot,&
-       & MOBHDR(k:k+number_of_obs-1,:), number_of_obs,&
+       & ROBSU(k:k+number_of_obs-1,:), number_of_obs,&
        & split_box(1,1,1,tslot), &
        & number_of_obs_per_box(1,1,tslot),&
        & box_weight(1,1,tslot)) 

@@ -1,6 +1,6 @@
 #include "defs.h"
 
-static char vers[] = "v1.08Mar2004";
+static char vers[] = "v1.10Mar2005";
 static char date_str[] = __DATE__;
 static char time_str[] = __TIME__;
 
@@ -48,15 +48,16 @@ static char system_name[] = SYSTEM_NAME;
 
 int pcma_blocksize = 256;
 int pcma_restore_packed = 0;
+
 #define DEVNULL "/dev/null"
 FILE *fpdevnull = NULL;
 
 static char *original_name = NULL;
 static Boolean print_help = 0;
 static Boolean views_only = 0;
-static Boolean debug = 0;
 static Boolean create_so = 1;
 static Boolean check_syntax_only = 0;
+Boolean debug = 0;
 Boolean verbose = 0;
 static Boolean print_version = 0;
 int optlevel = 2;
@@ -67,6 +68,10 @@ int reorder_tables = 1;
 int Ccompile_Sstatic_stubb = 1;
 char *one_tables = NULL;
 Boolean safeguard = 0;
+Boolean reset_align_issued = 0;
+Boolean reset_onelooper_issued = 0;
+Boolean readonly_mode = 0;
+Boolean insert_drhook = 0;
 
 char ARGH[65536];
 
@@ -432,6 +437,9 @@ ODB_getenv()
 
   p = getenv("ODB_LABEL");
   odb_label = p ? transform_label(p) : NULL;
+
+  p = getenv("ODB_READONLY");
+  if (p) readonly_mode = atoi(p);
 }
 
 
@@ -474,7 +482,7 @@ yyerror(char *errormsg)
   exit(rc);
 }
 
-#define FLAGS "1:4A:cCdD:f:Ghl:mO:o:RsSwiI:vV"
+#define FLAGS "1:A:cCdD:f:GhHl:mO:o:rRsSwiI:vV"
 #define USAGE \
   "Usage: %s\n" \
   "       [-c (compile_only)]\n" \
@@ -494,6 +502,8 @@ yyerror(char *errormsg)
   "       [-m(erge_table_indices)]\n" \
   "       [-G (turn safeGuard-tests in views' C-code back on)]\n" \
   "       [-f filter_command]\n" \
+  "       [-r]\n" \
+  "       [-H (insert Dr.Hook-calls)] \n" \
   "       DDL-file | SQL-file(s)\n"
 
 /* Supported flags:
@@ -502,6 +512,7 @@ yyerror(char *errormsg)
    -C               ! Check syntax of ddl/sql only, but don't create .o nor .so
    -d               ! Debug mode
    -h               ! Help me! Prints usage and exits
+   -H               ! Insert Dr.Hook -calls
    -l odb_label     ! Change the default label otherwise determined from 
                     !   the DDL-file name or ODB_LABEL. Must contain letters [A-Z]
    -o source_path   ! Where to place the output files (.h, .c, .o, .so, .ddl_)
@@ -520,6 +531,7 @@ yyerror(char *errormsg)
    -R               ! Do *NOT* perform reordering of TABLEs in FROM-statement
    -S               ! Suppress C-compilation of static stubb (xxx_Sstatic.c)
    -G               ! Turn safeGuard-tests in views' C-code back on (default is off)
+   -r               ! Generate read/only-code by default (as if READONLY; was given in SQL)
 
   Typically for tables :  odb98.x dbase.ddl
             for view(s):  odb98.x -w -l dbase myview.sql
@@ -734,6 +746,8 @@ main(int cmdline_argc, char *cmdline_argv[])
 				  since some yacc/lex malloc()'s are out
 				  of our control */
 
+  fixenv("IOASSIGN_INCORE","0"); /* Make sure no incore IOASSIGN gets used */
+
   ARGH[0] = '\0';
 
   set_signals();
@@ -830,6 +844,10 @@ main(int cmdline_argc, char *cmdline_argv[])
     case 'h':
       print_help = 1;
       break;
+    case 'H':
+      insert_drhook = 1;
+      strcat(ARGH,"\n\t -H");
+      break;
     case 'i':
       incremental = 1;
       strcat(ARGH,"\n\t -i");
@@ -871,6 +889,10 @@ main(int cmdline_argc, char *cmdline_argv[])
       fixenv("ODB_OUTPATH", odb_outpath);
       strcat(ARGH,"\n\t -o");
       strcat(ARGH,odb_outpath);
+      break;
+    case 'r':
+      readonly_mode = 1;
+      strcat(ARGH,"\n\t -r");
       break;
     case 'R':
       reorder_tables = 0;
@@ -930,7 +952,7 @@ main(int cmdline_argc, char *cmdline_argv[])
     fprintf(stderr,"ECMWF ODB/SQL Compiler, Revision %s, %s, %s   %s\n",
 	    vers, date_str, time_str,
 	    system_name);
-    fprintf(stderr,"Copyright (c) 1998-2004 ECMWF. All Rights Reserved. ");
+    fprintf(stderr,"Copyright (c) 1998-2005 ECMWF. All Rights Reserved. ");
     fprintf(stderr,"Author: Sami Saarinen.\n");
   }
 

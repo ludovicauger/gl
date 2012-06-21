@@ -122,7 +122,7 @@ IF ((CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY')) THEN
     ZVARTU(J1) = SUM(PCOVTPS(J1,J1,:))
     ZVARQ(J1)  = SUM(PCOVQ(J1,J1,:))
   ENDDO
-  IF(YO3%LSP)THEN
+  IF(YO3%LSPJB)THEN
     DO J1=1,NFLEVG
       ZVARO3(J1) = SUM(PCOVO3(J1,J1,:))
     ENDDO
@@ -185,7 +185,7 @@ IF ((CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY')) THEN
     FCEMN%TU(JJ)=REDNMC*SQRT(ZVARTU(JJ))
     FCEMN%Q (JJ)=       SQRT(ZVARQ(JJ))     ! No rescaling of Q
   ENDDO
-  IF(YO3%LSP)THEN
+  IF(YO3%LSPJB)THEN
     DO JJ=1,NFLEVG
       FCEMN%O3(JJ)=REDNMC*SQRT(ZVARO3(JJ))
     ENDDO
@@ -198,7 +198,7 @@ IF ((CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY')) THEN
     WRITE(NULOUT,*) 'Jb preliminary vertical stdev profiles:'
     WRITE(NULOUT,*) ' unbal ps : ',FCEMN%PSU*VP00
     WRITE(NULOUT,*) ' total ps : ',FCEMN%PS *VP00
-    IF(YO3%LSP)THEN
+    IF(YO3%LSPJB)THEN
       WRITE(NULOUT,*) '       Vor      unbal Div  '//&
        & '    Wind        mass    '//&
        & '     T       unbal T    '//&

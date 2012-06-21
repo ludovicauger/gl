@@ -1,11 +1,12 @@
 Interface
 Subroutine rttov_emiscld_ad(  &
-     & nfrequencies,    &     ! in
+     & errorstatus,  &     ! out
+     & nfrequencies, &     ! in
      & nchannels,    &     ! in
      & nprofiles,    &     ! in
      & nlevels,      &     ! in
      & channels,     &     ! in
-     & polarisations,& ! in
+     & polarisations,&     ! in
      & lprofiles,    &     ! in
      & profiles,     &     ! in  (surftype and zenangle)
      & coef,         &     ! in  (frequencies mw/ir/hi)
@@ -58,24 +59,25 @@ Subroutine rttov_emiscld_ad(  &
        rttov_coef           ,&
        profile_Type         ,&
        profile_cloud_Type   ,&
-       radiance_cloud_Type  
+       radiance_cloud_Type
 
   Use parkind1, Only : jpim     ,jprb
   Implicit None
-  Integer(Kind=jpim),		  Intent(in)	:: nfrequencies
-  Integer(Kind=jpim),		  Intent(in)	:: nchannels
-  Integer(Kind=jpim),		  Intent(in)	:: nprofiles
-  Integer(Kind=jpim),		  Intent(in)	:: nlevels
-  Integer(Kind=jpim),		  Intent(in)	:: channels(nfrequencies)
-  Integer(Kind=jpim),		  Intent(in)	:: polarisations(nchannels,3)
-  Integer(Kind=jpim),		  Intent(in)	:: lprofiles(nfrequencies)
-  Type(profile_Type),  Intent(in)    :: profiles(nprofiles)
+  Integer(Kind=jpim),        Intent(in)    :: nfrequencies
+  Integer(Kind=jpim),        Intent(in)    :: nchannels
+  Integer(Kind=jpim),        Intent(in)    :: nprofiles
+  Integer(Kind=jpim),        Intent(in)    :: nlevels
+  Integer(Kind=jpim),        Intent(out)   :: errorstatus(nprofiles)
+  Integer(Kind=jpim),        Intent(in)    :: channels(nfrequencies)
+  Integer(Kind=jpim),        Intent(in)    :: polarisations(nchannels,3)
+  Integer(Kind=jpim),        Intent(in)    :: lprofiles(nfrequencies)
+  Type(profile_Type),        Intent(in)    :: profiles(nprofiles)
   Type(profile_cloud_Type),  Intent(in)    :: cld_profiles(nprofiles)
   Type(rttov_coef),          Intent(in)    :: coef
-  Type(radiance_cloud_Type), Intent(inout) :: cld_radiance 
+  Type(radiance_cloud_Type), Intent(inout) :: cld_radiance
 
   Type(profile_cloud_Type),  Intent(inout) :: cld_profiles_ad(nprofiles)
-  Type(radiance_cloud_Type), Intent(inout) :: cld_radiance_ad 
+  Type(radiance_cloud_Type), Intent(inout) :: cld_radiance_ad
 
 
 

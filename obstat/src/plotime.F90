@@ -1,4 +1,4 @@
-subroutine plotime(js,js2,xdim,ydim,ctypar,cpif,lpublish)
+subroutine plotime(js,js2,xdim,ydim,ctypar,cpif,lpublish,ldairs,ldplotbias)
 
    ! Generate a time profile plot for stat no.js
    ! In a Magics page of size (xdim,ydim)
@@ -15,6 +15,8 @@ character (len=*), intent(in) :: ctypar,cpif  !plot title strings summarizing
                                 ! (type,area) and (param,instr,flagselector)
 real, intent(in) :: xdim,ydim   ! dimension of allocated plot page
 logical, intent(in) :: lpublish ! alters plot for publishing
+logical, intent(in) :: ldairs   ! airs data
+logical, intent(in) :: ldplotbias ! plot bias curves
 
 real, allocatable :: zvalx(:),zvaly(:)
 character (len=8), allocatable :: cpop(:),cpop2(:),ctim(:)
@@ -23,7 +25,7 @@ real, parameter :: yamtit=0.2       ! amount of y space used for title
 real, parameter :: yamsub=0.2       ! amount of y space used for subtitles
 real, parameter :: zgap=0.08      ! amount of x & y space used as margin
                                   ! for axes
-real xmin,xmax,xint,ymin,ymax,ymax2,yint             ! min,max,interval for axes
+real ymin,ymax,yint,yunit   ! min,max,interval,unit for axes
 integer idxitm,inbin              ! item index in cobit, nbbin
 logical loddbin   ! true if number of bins is odd
 character (len=80) :: cbuf       ! buffer string for subtitles
@@ -66,6 +68,7 @@ call psetc('TEXT_BORDER_COLOUR','GREEN')
 call psetc('TEXT_MODE','POSITIONAL')
 call psetc('TEXT_JUSTIFICATION','CENTRE')
 do jitm=1,min(2,sta(js)%nbitm)
+  if ((sta(js)%itm(jitm)==18 .or. (sta(js)%itm(jitm)==21)).and..not.ldplotbias) cycle
   call psetr('TEXT_BOX_X_LENGTH',xdim/2.-xdim*zgap/4.-0.1 )
   if (jitm==1) call psetr('TEXT_BOX_X_POSITION',xdim*zgap/4. )
   if (jitm==2) call psetr('TEXT_BOX_X_POSITION',xdim/2.+xdim*zgap/4. )
@@ -112,6 +115,7 @@ enddo
 ymin=0.
 ymax=0.
 do jitm=1,min(2,sta(js)%nbitm)
+  if ((sta(js)%itm(jitm)==18 .or. (sta(js)%itm(jitm)==21)).and..not.ldplotbias) cycle
   do jbin=1,sta(js)%nbbin
     ipop=sta(js)%pop(jbin,jitm)
     write(cpop(jbin),'(i8)') ipop
@@ -146,9 +150,10 @@ do jitm=1,min(2,sta(js)%nbitm)
 enddo
 ymin=0.   ! for rms
 if (abs(ymin-ymax)<1.e-6) ymax=ymin+0.9  ! security
-call defaxis(ymin,ymax,yint)
+call defaxis(ymin,ymax,yint,yunit)
 
 loopitems : do jitm=1,min(2,sta(js)%nbitm)
+  if ((sta(js)%itm(jitm)==18 .or. (sta(js)%itm(jitm)==21)).and..not.ldplotbias) cycle
 
       !  Shrink X space by a bit more than xdim*zgap, Y space by 2*ydim*zgap .
 

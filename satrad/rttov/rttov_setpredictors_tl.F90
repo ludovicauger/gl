@@ -75,10 +75,14 @@ Subroutine rttov_setpredictors_tl( &
   ! user profile
   Real(Kind=jprb) :: t(prof % nlevels)
   Real(Kind=jprb) :: w(prof % nlevels)
+  Real(Kind=jprb) :: co2(prof % nlevels)
 
   ! reference profile
   Real(Kind=jprb) :: tr(prof % nlevels)
   Real(Kind=jprb) :: wr(prof % nlevels)
+  Real(Kind=jprb) :: wwr(prof % nlevels)
+  Real(Kind=jprb) :: co2r(prof % nlevels)
+  Real(Kind=jprb) :: twr(prof % nlevels)
 
   ! user - reference
   Real(Kind=jprb) :: dt(prof % nlevels)
@@ -89,18 +93,23 @@ Subroutine rttov_setpredictors_tl( &
 
   ! intermediate variables
   Real(Kind=jprb) :: sum1,sum2
-  Real(Kind=jprb) :: oz11,oz22
+! Real(Kind=jprb) :: oz11,oz22
   Real(Kind=jprb) :: deltac(prof %nlevels)
   Real(Kind=jprb) :: sec_wr(prof %nlevels)
+  Real(Kind=jprb) :: tr_sqrt(prof % nlevels)
 
   ! TL variables
   Real(Kind=jprb) :: t_tl(prof % nlevels)
   Real(Kind=jprb) :: w_tl(prof % nlevels)
   Real(Kind=jprb) :: o_tl(prof % nlevels)
+  Real(Kind=jprb) :: co2_tl(prof % nlevels)
 
   Real(Kind=jprb) :: tr_tl(prof % nlevels)
   Real(Kind=jprb) :: wr_tl(prof % nlevels)
+  Real(Kind=jprb) :: wwr_tl(prof % nlevels)
   Real(Kind=jprb) :: or_tl(prof % nlevels)
+  Real(Kind=jprb) :: co2r_tl(prof % nlevels)
+  Real(Kind=jprb) :: twr_tl(prof % nlevels)
 
   Real(Kind=jprb) :: dt_tl(prof % nlevels)
   Real(Kind=jprb) :: dto_tl(prof % nlevels)
@@ -108,6 +117,7 @@ Subroutine rttov_setpredictors_tl( &
   Real(Kind=jprb) :: tw_tl(prof % nlevels)
   Real(Kind=jprb) :: ww_tl(prof % nlevels)
   Real(Kind=jprb) :: ow_tl(prof % nlevels)
+  Real(Kind=jprb) :: co2w_tl(prof % nlevels)
 
 
   Real(Kind=jprb) :: sec_or_tl(prof %nlevels)
@@ -129,7 +139,13 @@ Subroutine rttov_setpredictors_tl( &
 
   ! Direct value of o NOT needed for TL
 
-  ! TL variables
+  If ( prof % co2_Data .And. coef % nco2 > 0 ) Then
+     co2(1) = prof % co2(1)
+     co2(2 : prof % nlevels ) = ( prof % co2(1 : prof % nlevels-1) + &
+             & prof % co2(2 : prof % nlevels  ) ) / 2 
+  Endif
+
+    ! TL variables
   t_tl(1) = prof_tl % t(1)
   t_tl(2 : prof_tl % nlevels ) = ( prof_tl % t(1 : prof_tl % nlevels-1) + &
           & prof_tl % t(2 : prof_tl % nlevels  ) ) / 2 
@@ -142,6 +158,12 @@ Subroutine rttov_setpredictors_tl( &
      o_tl(1) = prof_tl % o3(1)
      o_tl(2 : prof_tl % nlevels ) = ( prof_tl % o3(1 : prof_tl % nlevels-1) + &
              & prof_tl % o3(2 : prof_tl % nlevels  ) ) / 2 
+  Endif
+
+  If ( prof % co2_Data .And. coef % nco2 > 0 ) Then
+    co2_tl(1) = prof_tl % co2(1)
+    co2_tl(2 : prof_tl % nlevels ) = ( prof_tl % co2(1 : prof_tl % nlevels-1) + &
+          & prof_tl % co2(2 : prof_tl % nlevels  ) ) / 2 
   Endif
 
   !3) calculate deviations from reference profile (layers)
@@ -164,6 +186,11 @@ Subroutine rttov_setpredictors_tl( &
   tr(:) = t(:) / coef % tstar(:)
   wr(:) = w(:) / coef % wstar(:)
   ! Direct value of or NOT needed for TL
+  If ( prof % co2_Data .And. coef % nco2 > 0 ) Then
+   co2r(:) = co2(:) / coef % co2star(:)
+  Else
+   co2r(:) = 1.
+  Endif
   ! TL variables
   tr_tl(:) = t_tl(:) / coef % tstar(:)
   wr_tl(:) = w_tl(:) / coef % wstar(:)
@@ -171,6 +198,11 @@ Subroutine rttov_setpredictors_tl( &
      or_tl(:) = o_tl(:) / coef % ostar(:)
   Else
      or_tl(:) = 0._JPRB
+  Endif
+  If ( prof % co2_Data .And. coef % nco2 > 0 ) Then
+     co2r_tl(:) = co2_tl(:) / coef % co2star(:)
+  Else
+     co2r_tl(:) = 0.
   Endif
 
   ! calculate profile / reference profile sums: tw ww ow
@@ -183,6 +215,18 @@ Subroutine rttov_setpredictors_tl( &
 
   ! Direct value of ww NOT needed for TL
   ! Direct value of ow NOT needed for TL
+  ! Direct value of co2w NOT needed for TL
+  If ( prof % co2_Data .And. coef % nco2 > 0 ) Then
+     sum1 = 0._JPRB
+     sum2 = 0._JPRB
+     Do level = 1, prof % nlevels
+        sum1 = sum1 + coef % dpp( level ) *     t        ( level ) 
+        sum2 = sum2 + coef % dpp( level ) * coef % tstar ( level ) 
+        twr ( level ) = sum1 / sum2
+     End Do
+  Else
+     twr(:) = 1.
+  Endif
 
 
   ! TL variables
@@ -211,6 +255,25 @@ Subroutine rttov_setpredictors_tl( &
      ow_tl(:) = 0._JPRB
   Endif
 
+  If ( prof % co2_Data .And. coef % nco2 > 0 ) Then
+     sum1 = 0.
+     sum2 = 0.
+     Do level = 1, prof_tl % nlevels
+        sum1 = sum1 + coef % dpp( level ) *     co2_tl     ( level ) 
+        sum2 = sum2 + coef % dpp( level ) * coef % co2star ( level ) 
+        co2w_tl ( level ) = sum1 / sum2
+     End Do
+     sum1 = 0.
+     sum2 = 0.
+     Do level = 1, prof_tl % nlevels
+        sum1 = sum1 + coef % dpp( level ) *     t_tl     ( level ) 
+        sum2 = sum2 + coef % dpp( level ) * coef % tstar ( level ) 
+        twr_tl ( level ) = sum1 / sum2
+     End Do
+  Else
+    co2w_tl(:) = 0.
+    twr_tl(:) = 0.
+  Endif
 
 
 
@@ -337,8 +400,8 @@ Subroutine rttov_setpredictors_tl( &
      predictors_tl % ozone(4,level)  = &
            & 2 * sec_or_tl(level) * predictors % ozone(1,level)  
 
-oz11=predictors % ozone(1,level)
-oz22=predictors % ozone(2,level)
+!oz11=predictors % ozone(1,level)
+!oz22=predictors % ozone(2,level)
 
      predictors_tl % ozone(5,level)  = &
            & 0.5_JPRB * sec_or_tl(level) * predictors % ozone(3,level) /&
@@ -388,6 +451,25 @@ oz22=predictors % ozone(2,level)
   Else
      predictors_tl % ncloud   = 0
   Endif
+
+  !5.5 carbon dioxide transmittance based on RTIASI
+  !-------------------------------------------------
+  ! 
+  If ( prof % co2_Data .And. coef % nco2 > 0 ) Then
+     tr_sqrt(:) = Sqrt(tr(:))
+     predictors_tl % co2(1,:)    = geom%seczen * co2r_tl(:)    
+     predictors_tl % co2(2,:)    = 2 * tr_tl(:) * predictors % co2(5,:)
+     predictors_tl % co2(3,:)    = geom%seczen * tr_tl(:)
+     predictors_tl % co2(4,:)    = 2 * tr_tl(:) * predictors % co2(3,:)
+     predictors_tl % co2(5,:)    = tr_tl(:)
+     predictors_tl % co2(6,:)    = 0.
+     predictors_tl % co2(7,:)    = geom%seczen * twr_tl(:)    
+     predictors_tl % co2(8,:)    = 2 * geom%seczen * Sqrt( predictors % co2(8,:)) * co2w_tl(:)
+     predictors_tl % co2(9,:)    = 3 * twr(:) * twr(:) * twr_tl(:)
+     predictors_tl % co2(10,:)   = geom%seczen * tr_sqrt(:) * twr_tl(:) + &
+                                    & 0.5 * predictors % co2(7,:) * tr_tl(:) / tr_sqrt(:) 
+  Endif
+
   IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_TL',1,ZHOOK_HANDLE)
 
 

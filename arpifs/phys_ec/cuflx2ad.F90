@@ -3,7 +3,7 @@ SUBROUTINE CUFLX2AD &
  & (  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV,&
  & PTSPHY,&
  & PTEN5,    PQEN5,    PQSEN5,   PTENH5,   PQENH5,&
- & PAPH5,    PAP5,     PGEOH5,   LDLAND,   LDCUM,&
+ & PAPH5,    PAP5,     PGEOH5,   LDLAND,   LDCUM, &
  & KCBOT,    KCTOP,    KDTOP,    KTOPM2,&
  & KTYPE,    LDDRAF,&
  & PMFU5,    PMFD5,    PMFUS5,   PMFDS5,&
@@ -52,6 +52,7 @@ SUBROUTINE CUFLX2AD &
 
 !    *LDLAND*       LAND SEA MASK (.TRUE. FOR LAND)
 !    *LDCUM*        FLAG: .TRUE. FOR CONVECTIVE POINTS
+!    *LDRAIN*       FLAG: .TRUE. FOR 1D-VAR RAIN
 
 !    INPUT PARAMETERS (REAL):
 
@@ -527,11 +528,6 @@ ENDDO
 !                 ---------------
 
 PRAIN(:)=0.0_JPRB
-
-!LOP
-PMFLXR(:,:)=0.0_JPRB
-PMFLXS(:,:)=0.0_JPRB
-!LOP
 
 !     -----------------------------------------------------------
 

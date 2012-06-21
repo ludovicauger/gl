@@ -20,7 +20,9 @@ SUBROUTINE CAININ(YDVAZX)
 !        M.Fisher 17-Mar-2004 Abort if wavelet Jb
 !        Y.Tremolet    18-Mar-2004 Fix 2D arrays
 !        D.Dee    19-Mar-2003  Variational bias correction
-!        Y.Tremolet    10-Jun-2004 Initial condition optional in control variable
+!        Y.Tremolet    10-Jun-2004 Initial condition optional in control vector
+!        Y.Tremolet    27-Jul-2004 Improve model error
+!        P.Burton :  29-09-04 LVARBC cleanup
 !     ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
@@ -28,12 +30,13 @@ USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 USE YOMDIM  , ONLY: NSPEC2, NFLEVL
 USE YOMSP   , ONLY: SPA3, SPA2, SPA1
 USE YOMMP   , ONLY: NPSP
-USE YOMTVRAD, ONLY: TOVSCVX
-USE YOMDIMO , ONLY: NOBTOV, NOBNTV
+USE YOMTVRAD, ONLY: TOVSCVX,NVATOVLEN
+USE YOMDIMO , ONLY: NOBNTV
 USE YOMCVA  , ONLY: NVA3D, NVA2D, NVA1D, NVATOVV
 USE YOMVAR  , ONLY: LVARBC
 USE YOMVARBC, ONLY: YVARBC, NOBGROUP, NOBPARAM
-USE MODEL_ERROR, ONLY: SPMODERR, GPMODERR, NVE2D, NVE3D, NGRBMERRCV
+USE MODEL_ERROR, ONLY: NCOMP_MODERR, SPMODERR, GPMODERR, &
+                     & NVE2D, NVE3D, NGRBMERRCV
 USE YOMWAVELET, ONLY: LJBWAVELET
 USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR
 USE SPECTRAL_FIELDS, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=), ALLOCATE_SPEC, DEALLOCATE_SPEC
@@ -42,7 +45,7 @@ USE YOMTS, ONLY: TSCVX
 
 IMPLICIT NONE
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDVAZX 
-INTEGER(KIND=JPIM) :: jl, js, jf, ii, jg, ibeg, iend
+INTEGER(KIND=JPIM) :: jl, js, jf, ii, jg, ibeg, iend, il, jj
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 TYPE(SPECTRAL_FIELD) :: YLSPERR
 
@@ -79,11 +82,17 @@ ENDIF
 
 ! Model error
 ! -----------
-IF (YDVAZX%lmoderr) THEN
+IF (YDVAZX%nmoderr>0) THEN
   CALL ALLOCATE_SPEC(YLSPERR,YDVAZX%NSERR,0,NVE3D,NVE2D,0,NGRBMERRCV)
-  CALL SPGP2SPEC(SPMODERR,GPMODERR,YLSPERR)
-  YDVAZX%MODERR=YLSPERR
+  ii=0
+  il=YLSPERR%nspsizel
+  DO jj=1,NCOMP_MODERR
+    CALL SPGP2SPEC(SPMODERR(jj),GPMODERR(jj),YLSPERR)
+    YDVAZX%MODERR(ii+1:ii+il)=YLSPERR
+    ii=ii+il
+  ENDDO
   CALL DEALLOCATE_SPEC(YLSPERR)
+  IF (ii/=SIZE(YDVAZX%MODERR)) CALL ABOR1('CAININ: moderr wrong length')
 ENDIF
 
 ! TOVS control variable
@@ -91,7 +100,7 @@ ENDIF
 IF (YDVAZX%ltovscv) THEN
   ii=0
   DO jf=1,NVATOVV
-    DO js=1,NOBTOV
+    DO js=1,NVATOVLEN
       ii=ii+1
       YDVAZX%tovscv(ii)=TOVSCVX(js,jf)
     ENDDO
@@ -129,12 +138,12 @@ ENDIF
 ! Obs bias parameter estimation
 ! -----------------------------
 IF (LVARBC) THEN
-  IF (nobparam/=SIZE(YDVAZX%params)) &
+  IF (NOBPARAM/=SIZE(YDVAZX%params)) &
    & CALL ABOR1('CAININ: Parameter section of control variable wrong length')  
   ibeg = 1
-  DO jg = 1, nobgroup
-    iend = ibeg + yvarbc(jg)%nparam - 1
-    YDVAZX%params(ibeg:iend) = yvarbc(jg)%params
+  DO jg = 1, NOBGROUP
+    iend = ibeg + YVARBC(jg)%NPARAM - 1
+    YDVAZX%params(ibeg:iend) = YVARBC(jg)%APARAMS
     ibeg = iend + 1
   ENDDO
 ENDIF

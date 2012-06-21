@@ -2,17 +2,16 @@ SUBROUTINE CNT3
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP    ,LNF      ,&
  & LFPOS    ,LOBSC1   ,LELAM  
 USE YEMCT0   , ONLY : LEQLIMSAT
 USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LNMIRQ   ,LSTDNMI  ,&
- & LNPROJ  
+ & LNPROJ
 USE YOMINI   , ONLY : NEINI
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
-USE YOMVAR   , ONLY : LTEST    ,LMODERR
+USE YOMVAR   , ONLY : LTEST    ,LMODERR, LINITCV
 USE YOMMP    , ONLY : NUMVMO
 USE YOEPHY   , ONLY : LEO3CH, LEPCLD, LEPHYS
 USE YOMSTOPH , ONLY : LFORCENL 
@@ -85,6 +84,7 @@ USE GFL_SUBS , ONLY : DEACT_CLOUD_GFL, REACT_CLOUD_GFL
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        C. Fischer 04-02-26 Merge Aladin into Arpege/IFS cnt3
 !        C. Fischer 04-10-20 call sueqlimsat
+!        Y.Tremolet    21-Jul-2004 Model error
 !     ------------------------------------------------------------------
 #endif
 
@@ -113,7 +113,7 @@ END INTERFACE
 #include "elsac.intfb.h"
 #include "fltmode.intfb.h"
 #include "opdis.intfb.h"
-#include "rdmoderr.intfb.h"
+#include "suinimoderr.intfb.h"
 #include "reresf.intfb.h"
 #include "spnorm.intfb.h"
 #include "su3fpos.intfb.h"
@@ -134,7 +134,6 @@ END INTERFACE
 
 IF (LHOOK) CALL DR_HOOK('CNT3',0,ZHOOK_HANDLE)
 WRITE(UNIT=NULOUT,FMT='('' START CNT3'')')
-
 CALL SU3YOM
 IF (LEPHYS) THEN
   IF (LEPCLD) THEN
@@ -177,9 +176,10 @@ IF (.NOT.LELAM) THEN
 !*       3.    START.
 !              ------
 
-  IF(LNF) THEN
+  IF (LNF) THEN
     IF (LFORCENL) CALL SUFORCE
     CALL CSTA
+    IF (LMODERR) CALL SUINIMODERR
   ENDIF
 
 !*       3.1  INITIALIZE CLIMATOLOGY FOR HORIZONTAL POST-PROCESSING
@@ -193,12 +193,7 @@ IF (.NOT.LELAM) THEN
 !              ----------------------
 
   IF (.NOT.LFPART2) THEN
-    IF (LOBSC1) THEN
-      CALL UPSPEC
-    ENDIF
-    IF (LMODERR) THEN
-      CALL RDMODERR
-    ENDIF
+    IF (LOBSC1.AND.LINITCV) CALL UPSPEC
   ENDIF
 
 !      -----------------------------------------------------------
@@ -261,6 +256,10 @@ ELSE
     IF(LTEST.AND.NCONF == 801) CALL SWAP73
   ENDIF
 
+  ! Yannick's model error term for whenever ...
+
+  IF (LMODERR) CALL SUINIMODERR
+
   ! update spectral array not active in Aladin
 
   IF (.NOT.LFPART2) THEN
@@ -268,9 +267,6 @@ ELSE
     IF (LOBSC1) THEN
 !     CALL UPSPEC
       WRITE(NULOUT,*)' CNT3: UPDATE SPECTRAL ARRAY NOT ACTIVATED'
-    ENDIF
-    IF (LMODERR) THEN
-      CALL RDMODERR
     ENDIF
   ENDIF
 

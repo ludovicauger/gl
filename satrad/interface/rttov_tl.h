@@ -12,7 +12,7 @@ Subroutine rttov_tl( &
      profiles,    & ! in
      coef,        & ! in
      addcloud,    & ! in
-     calcemiss,   & ! in
+     calcemis,   & ! in
      emissivity,  & ! inout
      profiles_tl,    & ! in
      emissivity_tl,  & ! inout
@@ -52,7 +52,7 @@ Subroutine rttov_tl( &
   Logical,             Intent(in)    :: addcloud
   Type(profile_Type),  Intent(in)    :: profiles(nprofiles)
   Type(rttov_coef),    Intent(in)    :: coef
-  Logical,             Intent(in)    :: calcemiss(nchannels)
+  Logical,             Intent(in)    :: calcemis(nchannels)
   Real(Kind=jprb),                Intent(inout) :: emissivity(nchannels)
   Type(transmission_Type), Intent(inout)   :: transmission! in because of meme allocation
   Type(radiance_Type), Intent(inout)   :: radiancedata! in because of meme allocation

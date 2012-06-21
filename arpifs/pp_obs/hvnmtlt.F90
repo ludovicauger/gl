@@ -28,6 +28,10 @@ SUBROUTINE HVNMTLT(KMXVAR,CDLV,KVARL,PLAYL)
 !     -------------
 !     Erik Andersson  01/04/99 : Original
 !     P. Moll         99/10/15 : Put Apache and ACHMT in cy22 (for MF)
+!     S. Healy        04/10/27 : Introduce GPSRO information
+!     N. Bormann      04/12/23 : Introduce limb radiances
+!     D. Tan          14-Mar-05: Introduce Aeolus information
+!     A. Benedetti    14-Mar-05: Introduce aerosol information
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -35,8 +39,10 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCOSJO , ONLY : NVAR_T,NVAR_Z,NVAR_U,NVAR_DZ,NVAR_H,&
  & NVAR_PWC,NVAR_H2,NVAR_T2,NVAR_TS,NVAR_RR,NVAR_SN,&
- & NVAR_PS,NVAR_FF,NVAR_RAD,NVAR_CC,NVAR_U10,NVAR_LH,&
- & NVAR_TCW,NVAR_Q,NVAR_TO3,NVAR_FFF,NVAR_CLW,NVAR_RFL  
+ & NVAR_PS,NVAR_DD,NVAR_FF,NVAR_RAD,NVAR_CC,NVAR_U10,NVAR_LH,&
+ & NVAR_TCW,NVAR_Q,NVAR_TO3,NVAR_FFS,NVAR_APD,NVAR_RO,&
+ & NVAR_HLS,NVAR_AEROD,&
+ & NVAR_LRA,NVAR_RFL
 
 IMPLICIT NONE
 
@@ -94,6 +100,9 @@ KVARL(46)=NVAR_SN
 CDLV(47)='PS'
 KVARL(47)=NVAR_PS
 
+!CDLV(48)='DD'   ! Wind direction (Obs operator not coded at present)
+KVARL(48)=NVAR_DD
+
 CDLV(49)='FF'   ! Wind speed.
 KVARL(49)=NVAR_FF
 
@@ -113,8 +122,10 @@ CDLV(58)='LH'   ! Layer RH
 KVARL(58)=NVAR_LH
 PLAYL(58,1:2)=(/0.5_JPRB,0.5_JPRB/)
 
-CDLV(60)='TCW'
+CDLV(60)='TCW'     ! Cloud water of a layer, or the total column
 KVARL(60)=NVAR_TCW
+!CDLV(xx)='CLW'    ! Cloud water mixing ratio
+!KVARL(xx)=NVAR_CLW
 
 CDLV(61)='V10'  ! Yes, V comes before U
 KVARL(61)=NVAR_U10
@@ -129,14 +140,28 @@ CDLV(68)='TO3'  ! O3 thickness
 KVARL(68)=NVAR_TO3
 PLAYL(68,1:2)=(/-1.0_JPRB,1.0_JPRB/)
 
-CDLV(69)='FFF'
-KVARL(69)=NVAR_FFF
-
-CDLV(70)='CLW'
-KVARL(70)=NVAR_CLW
+!CDLV(64)='DDS'     ! Surface (10m) wind direction (not coded at present)
+!KVARL(64)=NVAR_DDS ! NVAR_DDS is not yet defined
+CDLV(65)='FFS'      ! Surface (10m) wind speed
+KVARL(65)=NVAR_FFS
 
 CDLV(74)='RFL'
 KVARL(74)=NVAR_RFL
+
+CDLV(75)='APD'
+KVARL(75)=NVAR_APD
+
+CDLV(76)='RO '
+KVARL(76)=NVAR_RO
+
+CDLV(77)='HLS'
+KVARL(77)=NVAR_HLS
+
+CDLV(78)='AOD'
+KVARL(78)=NVAR_AEROD
+
+CDLV(79)='LRA'      
+KVARL(79)=NVAR_LRA  
 
 IF (LHOOK) CALL DR_HOOK('HVNMTLT',1,ZHOOK_HANDLE)
 END SUBROUTINE HVNMTLT

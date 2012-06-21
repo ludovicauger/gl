@@ -1,6 +1,6 @@
 MODULE TYPE_GFLS
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM    
 
 IMPLICIT NONE
 SAVE
@@ -26,12 +26,13 @@ INTEGER(KIND=JPIM) :: NUMFLDS9         ! Number of GFL fields in (t-dt) part
 INTEGER(KIND=JPIM) :: NUMFLDS1         ! Number of GFL fields in (t+dt) array
 INTEGER(KIND=JPIM) :: NUMSPFLDS1       ! Number of spectrally represented GFL fields (t+dt)
 INTEGER(KIND=JPIM) :: NUMFLDS5         ! Number of GFL fields (trajectory)
-INTEGER(KIND=JPIM) :: NUMFLDSSLP       ! Number of GFL fields (S.L. phys.)
+INTEGER(KIND=JPIM) :: NUMFLDSPHY       ! Number of GFL fields (phys.)
 INTEGER(KIND=JPIM) :: NUMFLDS_SPL      ! Number of GFL fields (S.L. spline interpolation)
 INTEGER(KIND=JPIM) :: NUMFLDS_SL1      ! Number of GFL fields in S.L. buffer 1
-INTEGER(KIND=JPIM) :: NUMFLDSPT        ! Number of GFL fields (phy. tend.)
+INTEGER(KIND=JPIM) :: NUMSPFLDSJB      ! Number of spectrally represented GFL fields (JB)
 INTEGER(KIND=JPIM) :: NUMFLDSPC        ! Number of GFL fields (predictor/corrector)
 INTEGER(KIND=JPIM) :: NDIM             ! Dimension of main array holding GFL fields(GFL)
+INTEGER(KIND=JPIM) :: NUMFLDSPT        ! Number of GFL fields (phy. tend.)
 INTEGER(KIND=JPIM) :: NDIM0            ! Dimension of t0 part of GFL
 INTEGER(KIND=JPIM) :: NDIM9            ! Dimension of t-dt part of GFL
 INTEGER(KIND=JPIM) :: NDIM1            ! Dimension of t+dt array (GFLT1)
@@ -57,7 +58,9 @@ LOGICAL :: LACTIVE              ! Field in use
 LOGICAL :: LT9                  ! Field in t-dt GFL
 LOGICAL :: LT1                  ! Field in t+dt GFL
 LOGICAL :: LT5                  ! Field in trajectory GFL
-LOGICAL :: LSLP                 ! Field in S.L. physics GFL
+LOGICAL :: LPHY                 ! Field in physics GFL
+LOGICAL :: LGPJB                ! JB field exists and of grid-point type
+LOGICAL :: LSPJB                ! JB field exists and of spectral type
 LOGICAL :: LPT                  ! Field in PC phy. tend. GFL (GFLPT)
 LOGICAL :: LPC                  ! Field in predictor/corrector time stepping (GFLPC)
 ! LAM specific attributes (Arome/Aladin)
@@ -77,8 +80,9 @@ INTEGER(KIND=JPIM) :: MP1                ! Basic field "pointer" t+dt
 INTEGER(KIND=JPIM) :: MP5                ! Basic field "pointer" trajectory
 INTEGER(KIND=JPIM) :: MP5L               ! zonal derivative "pointer" trajectory
 INTEGER(KIND=JPIM) :: MP5M               ! Meridional derivative "pointer" trajectory
-INTEGER(KIND=JPIM) :: MPSLP              ! Basic field "pointer" S.L physics
+INTEGER(KIND=JPIM) :: MPSLP              ! Basic field "pointer" physics
 INTEGER(KIND=JPIM) :: MPSP               ! Basic field "pointer" spectral space
+INTEGER(KIND=JPIM) :: MPSPJB             ! Basic field "pointer" spectral space JB
 INTEGER(KIND=JPIM) :: MP_SPL             ! Basic field "pointer" spline interpolation
 INTEGER(KIND=JPIM) :: MP_SL1             ! Basic field "pointer" in SLBUF1
 INTEGER(KIND=JPIM) :: MPPT               ! Physics tendency "pointer"
@@ -101,7 +105,7 @@ LOGICAL :: LCDERS               ! Derivatives required (spectral only)
 LOGICAL :: LT9                  ! Field in t-dt GFL
 LOGICAL :: LT1                  ! Field in t+dt GFL
 LOGICAL :: LT5                  ! Field in trajectory GFL
-LOGICAL :: LSLP                 ! Field in S.L. physics GFL
+LOGICAL :: LPHY                 ! Field with physics tendencies GFL
 LOGICAL :: LPT                  ! Field in PC physics tendency GFLPT
 LOGICAL :: LPC                  ! Field in predictor/corrector time stepping GFLPC
 LOGICAL :: LCOUPLING            ! True if field is coupled by Davies relaxation

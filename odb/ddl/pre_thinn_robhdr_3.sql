@@ -13,7 +13,6 @@ CREATE VIEW pre_thinn_robhdr_3 AS
          body.len,                     // r/o
          date,                         // r/o
          time,                         // r/o
-//       obschar,                      // r/o
          codetype,                    // r/o
          insttype,              // r/o
          retrtype,               // r/o
@@ -31,7 +30,5 @@ CREATE VIEW pre_thinn_robhdr_3 AS
     AND  (obstype = $satem)
     AND  ((codetype = $ssmi)
      OR   (codetype = $ssmi))
-//  AND  ((obschar.codetype = $ssmi)
-//   OR   (obschar.codetype = $ssmi))
     AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
 ;

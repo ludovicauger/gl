@@ -31,14 +31,14 @@ if (kctxid > 0) then
   if (ctx(kctxid,it)%needs_poolmask) iversion = kversion
 endif
 
-!$ CALL COML_SET_LOCK()
+!$ CALL OML_SET_LOCK
 
 CALL apply_poolmasking(khandle, iversion, &
  & cdlabel, kvlabel, &
  & ktslot, kobstype, kcodetype, ksensor, &
  & ksubtype, kbufrtype, ksatinst) 
 
-!$ CALL COML_UNSET_LOCK()
+!$ CALL OML_UNSET_LOCK
 
 IF (LHOOK) CALL DR_HOOK('SETPOOLMASKDB',1,ZHOOK_HANDLE)
 

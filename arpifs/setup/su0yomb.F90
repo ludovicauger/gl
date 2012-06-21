@@ -12,7 +12,7 @@ USE YOMCT0   , ONLY : NCONF    ,LBACKG   ,LFPART2  ,LELAM,&
 USE YOMGEM   , ONLY :    RMUCEN   ,RSTRET
 USE YOMNMIA  , ONLY : NVMODM   ,LNOINI
 USE YOMLDDH  , ONLY : LSDDH
-USE YOMVAR   , ONLY :        LMPCGL, LMODERR
+USE YOMVAR   , ONLY : LMPCGL, LMODERR
 USE YOMJG    , ONLY : NJBVERB  ,LJBENER
 USE YOMJQ    , ONLY : LSTATMERR
 USE YOMWAVELET , ONLY : LJBWAVELET
@@ -58,6 +58,7 @@ USE YEMJK    , ONLY : LEJK
 !      SUMP   - INITIALIZE MESSAGE PASIING DISTRIBUTION
 !      SUALSPA- ALLOCATE SPECTRAL SPA3 ARRAYS
 !      SUALSPA1-ALLOCATE SPECTRAL SPA2 ARRAYS
+!      SUALSPAJB-ALLOCATE SPECTRAL SPAxJB ARRAYS
 !      SUALGES- ALLOCATE SPACE FOR JB COMPUTATIONS
 !      SUALCAN- ALLOCATE SPACE FOR CANARI GRID POINTS COMPUTATIONS
 !      SULAP  - INITIALIZE LAPLACE SPACE CONSTANTS COMMONS
@@ -108,6 +109,7 @@ USE YEMJK    , ONLY : LEJK
 !      SUESC2 - INITIALIZE MULTITASKING OF SCAN2MSM (ALADIN PART)
 !      SUELCZ - INITIALIZE LANCZOS PARAMETERS AND CHECK WITH ALADIN GRID
 !      SUELGES - ALLOCATE SPACE FOR JB COMPUTATIONS (ALADIN PART)
+!      SUVAREPS - INITIALIZE VARIABLES FOR VAREPS SYSTEM         
 !      SUELLJK - ALLOCATE SPACE FOR JK COMPUTATIONS
 !      SUEJK    - INITIALIZE JK HANDLING
 !      SUEJKNORM- INITIALIZE JK NORM
@@ -188,6 +190,7 @@ USE YEMJK    , ONLY : LEJK
 !                        - historical header of the file aladinized
 !        K. Yessad     : 04-07-06  Merge Aladin SUEIOS into Arpege/IFS SUIOS.
 !        P. Termonia   : 04-08-31  - add call to SUMCUF
+!        R. Buizza     : 09-03-05 Add call to SUVAREPS to initialize VAREPS
          !        V.Guidard     : 04-04-01  Add Jk computation for ALADIN
 !     ------------------------------------------------------------------
 #endif
@@ -223,6 +226,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sualmdh.intfb.h"
 #include "sualspa.intfb.h"
 #include "sualspa1.intfb.h"
+#include "sualspajb.intfb.h"
 #include "sualtdh.intfb.h"
 #include "subfpos.intfb.h"
 #include "sucfu.intfb.h"
@@ -286,6 +290,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "susimpr.intfb.h"
 #include "suskf.intfb.h"
 #include "sutrans.intfb.h"
+#include "suvareps.intfb.h"
 #include "suvert.intfb.h"
 #include "suxfu.intfb.h"
 #include "su_subspace.intfb.h"
@@ -388,8 +393,9 @@ IF(NCONF /= 901.AND.NCONF /= 911.AND.NCONF /= 912.AND.NCONF /= 923) THEN
 ENDIF
 CALL SUALSPA1
 CALL GSTATS(1902,0)
-IF (ICONF == 1.OR.ICONF == 5.OR.ICONF == 6.OR.ICONF == 8) THEN
+IF (ICONF == 1.OR.ICONF == 4.OR.ICONF == 5.OR.ICONF == 6.OR.ICONF == 8) THEN
   CALL SUALLR
+  CALL SUALSPAJB
 ENDIF
 CALL SUALCOS
 
@@ -405,12 +411,6 @@ ENDIF
 IF (NCONF/100 /= 9 .AND. NCONF /= 1) THEN
   WRITE(NULOUT,*) '-- Allocate control variable-',CLINE
   CALL SUALCTV
-ENDIF
-
-!     Allocate model error arrays
-IF (LMODERR.OR.LSTATMERR) THEN
-  WRITE(NULOUT,*) '-- Setup model error arrays-',CLINE
-  CALL SUMODERR
 ENDIF
 
 !     Allocate Fourier arrays containing transmission coefficients.
@@ -536,6 +536,10 @@ CALL SUCFU(NULOUT)
 WRITE(NULOUT,*) '------ Set up instantaneous fluxes diags ',CLINE
 CALL SUXFU(NULOUT)
 
+!*    Initialize variables for VAREPS (NB: must be called before SUGRIB)
+WRITE(NULOUT,*) '- Set up VAREPS configuration',CLINE
+CALL SUVAREPS
+
 !*    Initialize filter for monitoring the coupling updates
 WRITE(NULOUT,*) '------ Set up monitoring coupling-updates',CLINE
 CALL SUMCUF
@@ -596,7 +600,19 @@ IF(.NOT.(ICONF == 0.OR.ICONF == 2)) THEN
 ENDIF
 CALL GSTATS(1902,1)
 
+!     Setup model error arrays
+IF (LMODERR.OR.LSTATMERR) THEN
+  WRITE(NULOUT,*) '-- Setup model error arrays-',CLINE
+  CALL SUMODERR
+ENDIF
+
 !*    Initialize Jb error covariance model
+!*    Set up coefficients for humidity change of variable
+IF (LBACKG .OR. LOBSC1) THEN
+  WRITE(NULOUT,*) '---- Set up coefficients for humidity change of variable --',CLINE
+  CALL SUJBCHVAR
+ENDIF
+
 IF (LBACKG) THEN
   IF (.NOT.LJBENER) THEN
     WRITE(NULOUT,*) '---- Set up Jb balance operators --',CLINE
@@ -621,7 +637,7 @@ IF (LBACKG) THEN
       CALL SUJBCOV
     ENDIF
   ENDIF
-
+  
   IF (LELAM) THEN
     IF (LEJK) THEN
       WRITE(NULOUT,*) '---- Set up Jk error covariances --',CLINE
@@ -642,12 +658,6 @@ IF (LBACKG) THEN
     WRITE(NULOUT,*) '---- Set up Jq error covariances --',CLINE
     CALL SUJQ
   ENDIF
-ENDIF
-IF (LBACKG .OR. LOBSC1) THEN
-  WRITE(NULOUT,*) &
-&'---- Set up coefficients for humidity change of variable --',&
-&CLINE
-  CALL SUJBCHVAR
 ENDIF
    
 !*    Initialize scalar product

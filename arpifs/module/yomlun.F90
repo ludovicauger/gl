@@ -1,6 +1,6 @@
 MODULE YOMLUN
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 IMPLICIT NONE
 
@@ -40,7 +40,6 @@ SAVE
 !     NEFLSS :   unit number for coupling ALADIN file (initialisation)
 
 !     NULUSR1:   unit numbers for user defined files
-!     NULDISP:   unit number for display file
 !     NULSTAT:   unit number for status  file
 
 !     NULASE :   unit number for CANARI statistics (forecast error s.d.)
@@ -59,6 +58,7 @@ SAVE
 !     NULERR :   unit number for comparison with reference run
 !     NULREF :   unit number for storing reference run
 !     NULRAD :   unit number for writing radiation diagnostics
+!     NULRTL :   unit number for reading RTLIMB coefficient files
 !     NUO3CH1:   unit number for reading ozone chemistry file 1
 !     NUO3CH2:   unit number for reading ozone chemistry file 2
 !     NTCSR  :   unit number for fields of radiation coefficients
@@ -100,7 +100,6 @@ INTEGER(KIND=JPIM) :: NEFLS
 INTEGER(KIND=JPIM) :: NEFLSS
 INTEGER(KIND=JPIM) :: NBIAS
 INTEGER(KIND=JPIM) :: NPDIRL
-INTEGER(KIND=JPIM) :: NULDISP
 INTEGER(KIND=JPIM) :: NULSTAT
 INTEGER(KIND=JPIM) :: NULFP01
 INTEGER(KIND=JPIM) :: NULFP02
@@ -122,6 +121,7 @@ INTEGER(KIND=JPIM) :: NSCRTCH
 INTEGER(KIND=JPIM) :: NULERR
 INTEGER(KIND=JPIM) :: NULREF
 INTEGER(KIND=JPIM) :: NULRAD
+INTEGER(KIND=JPIM) :: NULRTL
 INTEGER(KIND=JPIM) :: NUO3CH1
 INTEGER(KIND=JPIM) :: NUO3CH2
 INTEGER(KIND=JPIM) :: NTCSR

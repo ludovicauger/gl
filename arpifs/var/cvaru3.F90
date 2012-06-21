@@ -18,7 +18,7 @@ SUBROUTINE CVARU3(YD_PCV)
 
 !     EXTERNALS.
 !     ----------
-!             *STEPOTL*- division by forecast errors - grid-point space
+!             *CVARGPTL*- division by forecast errors - grid-point space
 !             *JGNRS*  - division by forecast errors spectral space
 !             *JGCOR*  - multiplication by SQRT of correlations (multitasked)
 
@@ -52,6 +52,7 @@ SUBROUTINE CVARU3(YD_PCV)
 !        02-08-05 Y.Tremolet   Use control_vectors.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Fisher      17-Mar-2004 Wavelet Jb
+!        L.Isaksen     01-July2004 Replace stepo call by cvargptl call
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -60,7 +61,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NSMAX    ,NSPEC2   ,NFLEVL   ,NUMP
 USE YOMLAP   , ONLY : MYMS     ,NASM0
 USE YEMLAP   , ONLY : NESM0
-USE YOMSP    , ONLY : SPVOR    ,SPDIV, SPQ, SPO3
+USE YOMSPJB  , ONLY : SPA3JB, SPA2JB, SPVORJB ,SPDIVJB, SPQJB, SPO3JB, &
+             &SPA1JB
 USE YOMJG    , ONLY : LSPFCE   ,NGEOCOR  , LJGNRSGP, FCEMN
 USE YOMCT0   , ONLY : LELAM   ,NCONF
 USE YOMLUN   , ONLY : NULDILA  ,NULCONT
@@ -72,13 +74,13 @@ USE YOM_YGFL , ONLY : YO3
 IMPLICIT NONE
 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PCV 
-INTEGER(KIND=JPIM) :: IM,IDUM,IBIDON,IREP,JMLOC,ILV,JLV
+INTEGER(KIND=JPIM) :: IM,IDUM,IBIDON,IREP,JMLOC,ILV,JLV,ISCALE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "jgcor.intfb.h"
 #include "jgnrs.intfb.h"
-#include "stepotl.intfb.h"
+#include "cvargptl.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -90,11 +92,11 @@ DO JMLOC=1,NUMP
   IM = MYMS(JMLOC)
   IF (IM == 0) THEN
     IF (LELAM) THEN
-      SPVOR (1:NFLEVL,NESM0(0)) = 0.0_JPRB
-      SPDIV (1:NFLEVL,NESM0(0)) = 0.0_JPRB
+      SPVORJB (1:NFLEVL,NESM0(0)) = 0.0_JPRB
+      SPDIVJB (1:NFLEVL,NESM0(0)) = 0.0_JPRB
     ELSE
-      SPVOR (1:NFLEVL,NASM0(0)) = 0.0_JPRB
-      SPDIV (1:NFLEVL,NASM0(0)) = 0.0_JPRB
+      SPVORJB (1:NFLEVL,NASM0(0)) = 0.0_JPRB
+      SPDIVJB (1:NFLEVL,NASM0(0)) = 0.0_JPRB
     ENDIF
   ENDIF
 ENDDO
@@ -103,18 +105,20 @@ IF (NCONF  ==  131.AND. LELAM) THEN
   IF (LSPFCE.AND.(.NOT.LEVARGP)) THEN
     CALL JGNRS
   ELSE
-    CALL STEPOTL('0AA00GAG0')
+    ISCALE=0
+    CALL CVARGPTL('G',ISCALE,SPA3JB,SPA2JB,SPA1JB)
   ENDIF
 ELSE
   IF (LSPFCE) THEN
     CALL JGNRS
   ELSE
-    CALL STEPOTL('0AA00GAG0')
+    ISCALE=0
+    CALL CVARGPTL('G',ISCALE,SPA3JB,SPA2JB,SPA1JB)
     IF (LJGNRSGP) THEN
       DO JLV=1,NFLEVL
         ILV=MYLEVS(JLV)
-        SPQ(JLV,:) = SPQ(JLV,:)/FCEMN%Q(ILV)
-        IF (YO3%LSP) SPO3(JLV,:) = SPO3(JLV,:)/FCEMN%O3(ILV)
+        SPQJB(JLV,:) = SPQJB(JLV,:)/FCEMN%Q(ILV)
+        IF (YO3%LSPJB) SPO3JB(JLV,:) = SPO3JB(JLV,:)/FCEMN%O3(ILV)
       ENDDO
     ENDIF
   ENDIF

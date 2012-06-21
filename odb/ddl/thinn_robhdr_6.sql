@@ -13,7 +13,6 @@ CREATE VIEW thinn_robhdr_6 AS
          body.len,                     // r/o
          date,                         // r/o
          time,                         // r/o
-//       obschar,                      // r/o
          codetype,                    // r/o
          insttype,              // r/o
          retrtype,               // r/o
@@ -27,6 +26,5 @@ CREATE VIEW thinn_robhdr_6 AS
   WHERE	 (status.passive@hdr + status.rejected@hdr + status.blacklisted@hdr == 0)
     AND  (obstype = $scatt)
     AND  (codetype =  122)
-//  AND  (obschar.codetype =  122)
     AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
 ;

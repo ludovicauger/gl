@@ -213,6 +213,7 @@ atovsname( 4)='zenith'
 atovsname( 5)='bearing_azimuth'
 atovsname( 6)='solar_zenith'
 atovsname( 7)='solar_azimuth'
+atovsname( 8)='cldcover'
 
 rc = ODB_varindex(h, '@atovs', atovsname(1:atovslen), atovsidx(1:atovslen))
 
@@ -223,6 +224,7 @@ idx_atovs%l_zenith         = atovsidx( 4)
 idx_atovs%l_bearing_azimuth= atovsidx( 5)
 idx_atovs%l_solar_zenith   = atovsidx( 6)
 idx_atovs%l_solar_azimuth  = atovsidx( 7)
+idx_atovs%l_cldcover       = atovsidx( 8)
 
 !-- Get ODBtable components for ssmi
 

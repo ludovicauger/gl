@@ -11,7 +11,7 @@ Subroutine Rttov_cld_tl ( &
      profiles,    & ! in
      cld_profiles,& ! in
      coef,        & ! in
-     calcemiss,   & ! in
+     calcemis,   & ! in
      emissivity,  & ! inout
      profiles_tl,    & ! in
      cld_profiles_tl,& ! in
@@ -47,7 +47,7 @@ Subroutine Rttov_cld_tl ( &
   Type(profile_Type),  Intent(inout)     :: profiles(nprofiles)
   Type(profile_cloud_Type), Intent(in)   :: cld_profiles(nprofiles)
   Type(rttov_coef),    Intent(in)    :: coef
-  Logical,             Intent(in)    :: calcemiss(nchannels)
+  Logical,             Intent(in)    :: calcemis(nchannels)
   Real(Kind=jprb),                Intent(inout) :: emissivity(nchannels)
   Type(radiance_cloud_type), Intent(inout)   :: cld_radiance! in because of meme allocation
 

@@ -15,7 +15,6 @@ CREATE VIEW robhdr_screen AS
          obstype,                      // r/o
          date, time,                   // r/o
          sensor,                       // r/o
-//       obschar  UPDATED,             // possibly updated
          codetype UPDATED,            // possibly updated
          insttype UPDATED,      // possibly updated
          retrtype UPDATED,       // possibly updated
@@ -26,6 +25,8 @@ CREATE VIEW robhdr_screen AS
          statid,                       // r/o
          lat,lon,                      // r/o
          anemoht,                      // r/o
+         modoro,                       // r/o
+	 radcurv,                      // r/o
   FROM   index, hdr
   WHERE	 kset = $kset
 ;

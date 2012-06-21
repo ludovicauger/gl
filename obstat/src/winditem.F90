@@ -13,12 +13,14 @@ real, intent(in) :: uobs,uitm,vobs,vitm  ! obs and item values for u,v
 real, intent(out) :: pitem             ! output item
 
 real speedobs,speedmodel
+integer iitmloc
 
+iitmloc=ifbkloc(itm)
 pitem=uitm   ! default=no processing
 
   ! for observed value or biascor, return speed.
 
-if ((itm==idval).or.(itm==ibcor)) then
+if ((iitmloc==idval).or.(iitmloc==ibcor)) then
   if ((uitm==rindef).or.(vitm==rindef)) then
     pitem=rindef
     return
@@ -26,8 +28,8 @@ if ((itm==idval).or.(itm==ibcor)) then
   pitem=sqrt(uitm**2+vitm**2)
 
   !  treatment for all departure data (obs-model)
-elseif ((itm==ifgdp).or.(itm==iandp).or.(itm==il1dp).or.(itm==ih1dp).or. &
-        (itm==il2dp).or.(itm==iubfg)) then
+elseif ((iitmloc==ifgdp).or.(iitmloc==iandp).or.(iitmloc==il1dp).or. &
+        (iitmloc==ih1dp).or. (iitmloc==il2dp).or.(iitmloc==iubfg)) then
   if ((uitm==rindef).or.(vitm==rindef)) then
     pitem=rindef
     return

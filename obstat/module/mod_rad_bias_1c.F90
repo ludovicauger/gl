@@ -3,7 +3,7 @@
 
   IMPLICIT NONE
 
-  INTEGER, PARAMETER :: LONG = SELECTED_REAL_KIND(9,99)
+  INTEGER, PARAMETER :: JPIL = SELECTED_REAL_KIND(9,99)
 
   INTEGER, PARAMETER :: max_t_levels=3, max_hum_levels=3
   INTEGER, PARAMETER :: max_channels=27, max_bias_section=16

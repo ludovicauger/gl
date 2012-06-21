@@ -4,6 +4,9 @@ Subroutine rttov_readscattcoeffs  (&
       & errorstatus,   &! out
       & coef_rttov,    &! in
       & coef_scatt,    &! inout
+      & kmyproc,       &! my proc
+      & knproc,        &! number of processors
+      & kioproc,       &! proc for io
       & file_id       ) ! in  
 
   !
@@ -50,6 +53,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
   ! subroutine arguments
   ! scalar arguments with intent(in):
+  Integer(Kind=jpim), Optional, Intent(in) :: kmyproc  ! logical processor id
+  Integer(Kind=jpim), Optional, Intent(in) :: knproc   ! Number of processors
+  Integer(Kind=jpim), Optional, Intent(in) :: kioproc  ! processor  dedicated for io
   Integer(Kind=jpim), Intent (in)  :: file_id               ! file logical unit number
 
   ! scalar arguments with intent(out):
@@ -68,11 +74,32 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   Character (len=132)   :: ErrMessage    ! error message string
   Character (len=256)   :: coeffname     ! file name for coefficient file
   Character (len=21)    :: section
+  Integer(Kind=jpim)               :: ITAG,iioproc,inproc,imyproc
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
   !- End of header --------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('RTTOV_READSCATTCOEFFS',0,ZHOOK_HANDLE)
+
+  If ( .Not. Present (kmyproc) ) Then
+     imyproc = 1
+  Else
+     imyproc = kmyproc
+  Endif
+
+  If ( .Not. Present (kioproc) ) Then
+     iioproc = 1
+  Else
+     iioproc = kioproc
+  Endif
+
+  If ( .Not. Present (knproc) ) Then
+     inproc = 1
+  Else
+     inproc = knproc
+  Endif
+
+  ITAG=1
   errorstatus     = errorstatus_success
   platform = coef_rttov % id_platform
   inst     = coef_rttov % id_inst
@@ -88,8 +115,13 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READSCATTCOEFFS',1,ZHOOK_HANDLE)
         Return
   End If
 
-  Open (unit=file_id, file = Trim(coeffname), &
+   if(imyproc == iioproc .or. inproc == 1)then
+     Open (unit=file_id, file = Trim(coeffname), &
        & form = 'formatted', status='old', action='read', iostat=io_status) 
+   endif
+   if(inproc /= 1)then
+      Call broadcint(io_status, 1,iioproc,ITAG)
+   endif
      
   If (io_status /= 0) Then
     errMessage = 'opening file '//coeffname
@@ -100,12 +132,23 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READSCATTCOEFFS',1,ZHOOK_HANDLE)
   Endif
 
   readfile: Do
+   if(imyproc == iioproc .or. inproc == 1)then
      Call rttov_findnextsection( file_id, io_status, section )
+   endif
+   if(inproc /= 1)then
+      Call broadcint(io_status, 1,iioproc,ITAG)
+      Call broadcchar(section, 21,iioproc,ITAG)
+   endif
      If ( io_status < 0 ) Exit !end-of-file
 
      ! error message if any problem when reading
      errMessage = 'io status while reading section '//section
+   if(imyproc == iioproc .or. inproc == 1)then
      Call rttov_skipcommentline ( file_id, io_status )
+   endif
+   if(inproc /= 1)then
+      Call broadcint(io_status, 1,iioproc,ITAG)
+   endif
      If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
@@ -117,17 +160,28 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READSCATTCOEFFS',1,ZHOOK_HANDLE)
 
 
      Case( 'IDENTIFICATION' )
-        Read(file_id,*)  ! platform instrument in id
-        Read(file_id,*)  ! platform instrument in letters
-        Read(file_id,*)  ! sensor type [ir,mw,hi]
-        Read(file_id,*)  ! RTTOV compatibility version
-        Read(file_id,*)  ! version
-        Read(file_id,*)  ! creation date
+        if(imyproc == iioproc .or. inproc == 1)then
+          Read(file_id,*)  ! platform instrument in id
+          Read(file_id,*)  ! platform instrument in letters
+          Read(file_id,*)  ! sensor type [ir,mw,hi]
+          Read(file_id,*)  ! RTTOV compatibility version
+          Read(file_id,*)  ! version
+          Read(file_id,*)  ! creation date
+        endif
 
      Case( 'DIMENSIONS')
-        Read(file_id,*)  coef_scatt%mfreqm,  coef_scatt%mtype,  coef_scatt%mtemp,  coef_scatt%mwc 
+        if(imyproc == iioproc .or. inproc == 1)then
+          Read(file_id,*)  coef_scatt%mfreqm,  coef_scatt%mtype,  coef_scatt%mtemp,  coef_scatt%mwc 
+        endif
+        if(inproc /= 1)then
+          Call broadcint(coef_scatt % mfreqm, 1,iioproc,ITAG)
+          Call broadcint(coef_scatt % mtype , 1,iioproc,ITAG)
+          Call broadcint(coef_scatt % mtemp , 1,iioproc,ITAG)
+          Call broadcint(coef_scatt % mwc   , 1,iioproc,ITAG)
+        endif
+
         If (coef_scatt%mtype /= 4) Then
-          Write(*,*) 'Wrond number of hydrometeors in parameter file (should ne 4)'
+          Write(*,*) 'Wrong number of hydrometeors in parameter file (should ne 4)'
               ! liquid prec., solid prec., ice water, liquid water, water vapour
           Stop
         Endif
@@ -135,25 +189,50 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READSCATTCOEFFS',1,ZHOOK_HANDLE)
 
      Case( 'FREQUENCIES')
         Allocate (coef_scatt % mie_freq(coef_scatt%mfreqm))
-        Read(file_id,*)  coef_scatt%mie_freq (:)
+        if(imyproc == iioproc .or. inproc == 1)then
+          Read(file_id,*)  coef_scatt%mie_freq (:)
+        endif
+        if(inproc /= 1)then
+          Call broadcreal(coef_scatt % mie_freq, &
+           &coef_scatt%mfreqm,&
+           &iioproc,ITAG)
+        endif
 
      Case( 'HYDROMETEOR')
-        Read(file_id,*)  
+        if(imyproc == iioproc .or. inproc == 1)then
+          Read(file_id,*)  
+        endif
 
      Case( 'CONVERSIONS')
-        Read(file_id,*) coef_scatt%conv_rain(:)
-        Read(file_id,*) coef_scatt%conv_sp  (:)
+        if(imyproc == iioproc .or. inproc == 1)then
+          Read(file_id,*) coef_scatt%conv_rain(:)
+          Read(file_id,*) coef_scatt%conv_sp  (:)
+          Read(file_id,*) coef_scatt%conv_liq(:)
+          Read(file_id,*) coef_scatt%conv_ice(:)
+          Read(file_id,*) 
+          Read(file_id,*) coef_scatt%offset_temp_rain
+          Read(file_id,*) coef_scatt%offset_temp_sp
+          Read(file_id,*) coef_scatt%offset_temp_liq
+          Read(file_id,*) coef_scatt%offset_temp_ice
+          Read(file_id,*)
+          Read(file_id,*) coef_scatt%scale_water, coef_scatt%offset_water
+        endif
+
+        if(inproc /= 1)then
+          Call broadcreal(coef_scatt % conv_rain, 2,iioproc,ITAG)
+          Call broadcreal(coef_scatt % conv_sp, 2,iioproc,ITAG)
+          Call broadcreal(coef_scatt % conv_liq, 2,iioproc,ITAG)
+          Call broadcreal(coef_scatt % conv_ice, 2,iioproc,ITAG)
+          Call broadcreal(coef_scatt % offset_temp_rain, 1,iioproc,ITAG)
+          Call broadcreal(coef_scatt % offset_temp_sp, 1,iioproc,ITAG)
+          Call broadcreal(coef_scatt % offset_temp_liq, 1,iioproc,ITAG)
+          Call broadcreal(coef_scatt % offset_temp_ice, 1,iioproc,ITAG)
+          Call broadcreal(coef_scatt % scale_water, 1,iioproc,ITAG)
+          Call broadcreal(coef_scatt % offset_water, 1,iioproc,ITAG)
+        endif
+
         coef_scatt%conv_rain(:) = 1._JPRB/coef_scatt%conv_rain(:)
         coef_scatt%conv_sp  (:) = 1._JPRB/coef_scatt%conv_sp  (:)
-        Read(file_id,*) coef_scatt%conv_liq(:)
-        Read(file_id,*) coef_scatt%conv_ice(:)
-        Read(file_id,*) 
-        Read(file_id,*) coef_scatt%offset_temp_rain
-        Read(file_id,*) coef_scatt%offset_temp_sp
-        Read(file_id,*) coef_scatt%offset_temp_liq
-        Read(file_id,*) coef_scatt%offset_temp_ice
-        Read(file_id,*)
-        Read(file_id,*) coef_scatt%scale_water, coef_scatt%offset_water
         coef_scatt%scale_water = 1._JPRB/coef_scatt%scale_water
         coef_scatt%offset_water = - coef_scatt%offset_water
         coef_scatt%from_scale_water = 10**( 1._JPRB / coef_scatt%scale_water )
@@ -161,34 +240,55 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READSCATTCOEFFS',1,ZHOOK_HANDLE)
      Case( 'EXTINCTION')
         Allocate (coef_scatt % ext(coef_scatt%mfreqm, coef_scatt%mtype, coef_scatt%mtemp, coef_scatt%mwc))
         ! The loops should be inverted for better efficiency, but generation program currently not appropriate
-        Do i = 1, coef_scatt%mfreqm
-          Do j = 1, coef_scatt%mtype
-            Do k = 1, coef_scatt%mtemp
-              Read(file_id,'(5(1x,e23.16))') coef_scatt % ext(i,j,k,:)
+        if(imyproc == iioproc .or. inproc == 1)then
+          Do i = 1, coef_scatt%mfreqm
+            Do j = 1, coef_scatt%mtype
+              Do k = 1, coef_scatt%mtemp
+                Read(file_id,'(5(1x,e23.16))') coef_scatt % ext(i,j,k,:)
+              Enddo
             Enddo
           Enddo
-        Enddo
+        endif
+        if(inproc /= 1)then
+          Call broadcreal(coef_scatt % ext, &
+           &coef_scatt%mfreqm*coef_scatt%mtype*coef_scatt%mtemp*coef_scatt%mwc,&
+           &iioproc,ITAG)
+        endif
 
      Case( 'ALBEDO')
         Allocate (coef_scatt % ssa(coef_scatt%mfreqm, coef_scatt%mtype, coef_scatt%mtemp, coef_scatt%mwc))
-        Do i = 1, coef_scatt%mfreqm
-          Do j = 1, coef_scatt%mtype
-            Do k = 1, coef_scatt%mtemp
-              Read(file_id,'(5(1x,e23.16))') coef_scatt % ssa(i,j,k,:)
+        if(imyproc == iioproc .or. inproc == 1)then
+          Do i = 1, coef_scatt%mfreqm
+            Do j = 1, coef_scatt%mtype
+              Do k = 1, coef_scatt%mtemp
+                Read(file_id,'(5(1x,e23.16))') coef_scatt % ssa(i,j,k,:)
+              Enddo
             Enddo
           Enddo
-        Enddo
+        endif
+        if(inproc /= 1)then
+          Call broadcreal(coef_scatt % ssa, &
+           &coef_scatt%mfreqm*coef_scatt%mtype*coef_scatt%mtemp*coef_scatt%mwc,&
+           &iioproc,ITAG)
+        endif
 
      Case( 'ASYMMETRY')
         Allocate (coef_scatt % asp(coef_scatt%mfreqm, coef_scatt%mtype, coef_scatt%mtemp, coef_scatt%mwc))
-        Do i = 1, coef_scatt%mfreqm
-          Do j = 1, coef_scatt%mtype
-            Do k = 1, coef_scatt%mtemp
-              Read(file_id,'(5(1x,e23.16))') coef_scatt % asp(i,j,k,:)
+        if(imyproc == iioproc .or. inproc == 1)then
+          Do i = 1, coef_scatt%mfreqm
+            Do j = 1, coef_scatt%mtype
+              Do k = 1, coef_scatt%mtemp
+                Read(file_id,'(5(1x,e23.16))') coef_scatt % asp(i,j,k,:)
+              Enddo
             Enddo
           Enddo
-        Enddo
-
+        endif
+        if(inproc /= 1)then
+          Call broadcreal(coef_scatt % asp, &
+           &coef_scatt%mfreqm*coef_scatt%mtype*coef_scatt%mtemp*coef_scatt%mwc,&
+           &iioproc,ITAG)
+        endif
+  
      Case default
         Cycle readfile
 
@@ -197,7 +297,9 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READSCATTCOEFFS',1,ZHOOK_HANDLE)
   End Do readfile
 
     
-  Close(file_id)
+  if(imyproc == iioproc .or. inproc == 1)then
+    Close(file_id)
+  endif
 
 IF (LHOOK) CALL DR_HOOK('RTTOV_READSCATTCOEFFS',1,ZHOOK_HANDLE)
   End Subroutine rttov_readscattcoeffs

@@ -191,7 +191,7 @@
           ENDDO
           IF ( I_MYSAT.EQ.0 ) THEN
             ILYEST  = 0
-            CLINDIC = 12H '        '
+            CLINDIC = '            '
             WRITE (CLINDIC(8:10),'(I3.3)') IINDIC
             DO JSAT=1,I_NB_SAT_OUT
               IF ( CLINDIC(8:10).EQ.CLSATOUT(JSAT) ) ILYEST = JSAT
@@ -296,9 +296,9 @@
         INLV     = NABSO
         IRFL     = 11111
         ISTD     = 0
-        CLINDIC  = 12H '        '
-        CLLAT    = 12H
-        CLLON    = 12H
+        CLINDIC  = '            '
+        CLLAT    = '            '
+        CLLON    = '            '
         ICQLAT   = 1
         ICQLON   = 1
         ICQDAT   = 1

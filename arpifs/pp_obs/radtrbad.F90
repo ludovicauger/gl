@@ -1,6 +1,6 @@
-SUBROUTINE radtrbad (kgrp, kmxcount, kcount, ppobs, kdlen, klen, &
+SUBROUTINE radtrbad (kset, kgrp, kmxcount, kcount, ppobs, kdlen, klen, &
                        & ppres, ptpp5, pqpp5, pts5, &
-                       & pus5, pvs5, klev, pbias )  
+                       & pus5, pvs5, klev, pbias, LDMASK_VARBC )  
 !-----------------------------------------------------------------------
 !   RADTRBAD - Adjoint of radiative transfer bias
 !
@@ -10,10 +10,11 @@ SUBROUTINE radtrbad (kgrp, kmxcount, kcount, ppobs, kdlen, klen, &
 !
 !   Interface.
 !   ----------
-!   CALL SUBROUTINE radtrbad (kgrp, kmxcount, kcount, ppobs, kdlen, klen, &
+!   CALL SUBROUTINE radtrbad (kset, kgrp, kmxcount, kcount, ppobs, kdlen, klen, &
 !                               & ppres, ptpp5, pqpp5, pts5, klev, pbias )
 !
 !   Input arguments: 
+!      kset     = Number (numero) of the obs set to be treated
 !      kgrp     = satgrp_table index
 !      kmxcount = maximum number of data per obs
 !      kcount   = actual number of data for each obs
@@ -32,7 +33,7 @@ SUBROUTINE radtrbad (kgrp, kmxcount, kcount, ppobs, kdlen, klen, &
 !      pbias    = bias estimates
 !
 !   Implicit input:  
-!      yvarbc
+!      YVARBC
 !
 !   Externals.
 !   ----------
@@ -45,17 +46,20 @@ SUBROUTINE radtrbad (kgrp, kmxcount, kcount, ppobs, kdlen, klen, &
 !   Modifications.
 !   --------------
 !   Original    2004/03/19
+!        P.Burton :  29-09-04 LVARBC cleanup
+!        P.Burton    04/09/09 : Fix reproducibility of sat. bias correction
 !-----------------------------------------------------------------------
 
 USE parkind1, ONLY : JPIM, JPRB
 USE yomhook,  ONLY : lhook, dr_hook
 USE yomtvrad, ONLY : satgrp_table
-USE yomvarbc, ONLY : yvarbc, mxnpred
+USE yomvarbc, ONLY : YVARBC, JPMXNPRED
 
 IMPLICIT NONE
 
 ! Arguments
 
+INTEGER(KIND=JPIM),INTENT(IN)  :: kset
 INTEGER(KIND=JPIM),INTENT(IN)  :: kmxcount 
 INTEGER(KIND=JPIM),INTENT(IN)  :: kdlen 
 INTEGER(KIND=JPIM),INTENT(IN)  :: klev 
@@ -70,12 +74,12 @@ REAL(KIND=JPRB)   ,INTENT(IN)  :: pts5(kdlen)
 REAL(KIND=JPRB)   ,INTENT(IN)  :: pus5(kdlen)
 REAL(KIND=JPRB)   ,INTENT(IN)  :: pvs5(kdlen)
 REAL(KIND=JPRB)   ,INTENT(IN)  :: pbias(kdlen,kmxcount) 
+LOGICAL           ,INTENT(IN)  :: LDMASK_VARBC(kdlen)
 
 ! Local arrays
 
 REAL(KIND=JPRB), ALLOCATABLE   :: zpred(:,:)         ! predictor values
-REAL(KIND=JPRB)                :: zbeta(0:mxnpred)   ! predictor coefficients
-INTEGER(KIND=JPIM)             :: ipred(1:mxnpred+1) ! predictor selection
+INTEGER(KIND=JPIM)             :: ipred(1:JPMXNPRED+1) ! predictor selection
 
 ! Etc.
 
@@ -98,9 +102,9 @@ ENDIF
 
 ! Precompute all predictors that may be needed
 ! --------------------------------------------
-inpred = mxnpred
+inpred = JPMXNPRED
 ALLOCATE(zpred(0:inpred,klen))
-CALL biaspred (kdlen, klen, ppres, ptpp5, pqpp5, &
+CALL biaspred (kset,kdlen, klen, ppres, ptpp5, pqpp5, &
             &  pts5, pus5, pvs5, klev, inpred, zpred)
 
 ! For each channel, search the data and compute the bias
@@ -110,23 +114,26 @@ DO ich = 1, satgrp_table(kgrp)%nrtchannels
   ix = satgrp_table(kgrp)%varbc_ix(ich)
   IF (ix==0) CYCLE        ! no bias correction on this channel
   ichrt = satgrp_table(kgrp)%rtchan_list(ich)  ! RTTOV channel number
+  inparam = YVARBC(IX)%NPARAM
 
-  DO ibd = 1, kmxcount    ! search ppobs for this channel number
-    DO ipf = 1, klen
-      IF (ibd>kcount(ipf)) CYCLE
-      IF (NINT(ppobs(ipf,ibd))==ichrt) THEN   ! found it
+  IF (inparam > 0) THEN
+    DO ibd = 1, kmxcount    ! search ppobs for this channel number
+      DO ipf = 1, klen
+        IF (ibd>kcount(ipf)) CYCLE
+        IF (NINT(ppobs(ipf,ibd))==ichrt) THEN   ! found it
 
-        zbeta(0:inpred)         = 0.0_JPRB
-        inparam                 = yvarbc(ix)%nparam
-        ipred(1:inparam)        = yvarbc(ix)%predcs(1:inparam)
-        zbeta(ipred(1:inparam)) = yvarbc(ix)%params(1:inparam)
+          ipred(1:inparam)        = YVARBC(ix)%NPREDCS(1:inparam) 
 
-        zbeta(0:inpred) = zbeta(0:inpred) + pbias(ipf,ibd)*zpred(0:inpred,ipf)
-        yvarbc(ix)%params(1:inparam) = zbeta(ipred(1:inparam))
+          IF (LDMASK_VARBC(ipf)) THEN
+            YVARBC(ix)%APARCOM(1:inparam,kset) = &
+             & YVARBC(ix)%APARCOM(1:inparam,kset) &
+             & + pbias(ipf,ibd)*zpred(ipred(1:inparam),ipf)
+          ENDIF
 
-      ENDIF
+        ENDIF
+      ENDDO
     ENDDO
-  ENDDO
+  ENDIF
 
 ENDDO
 

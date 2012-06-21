@@ -1,3 +1,6 @@
+#ifdef RS6K
+@PROCESS HOT
+#endif
 SUBROUTINE LWPTL &
  & ( KIDIA , KFDIA  , KLON  , KLEV , KMODE,&
  !- trajectory inputs

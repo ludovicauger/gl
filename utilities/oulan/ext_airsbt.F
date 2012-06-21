@@ -158,9 +158,9 @@
         INLV    = NABSO
         IRFL    = 11111
         ISTD    = 0
-        CLINDIC = 12H '        '
-        CLLAT   = 12H
-        CLLON   = 12H
+        CLINDIC = '            '
+        CLLAT   = '            '
+        CLLON   = '            '
         ICQLAT  = 1
         ICQLON  = 1
         ICQDAT  = 1
@@ -484,7 +484,7 @@
           IF ( INBP_2.GT.3 ) THEN
             INBRETOT       = INBRETOT + 1
             INBSAT(ILENVE) = INBSAT(ILENVE) + 1
-            CLINDIC        = 12H '     222'
+            CLINDIC        = '            '
             WRITE (NULOBI,*) IRLN,IOTP,IOCH,CLLAT,CLLON,CLINDIC,
      &                       IDAT,IETM,ZALT,INLV,IRFL,ISTD,
      &                       (IVNM_2(J),ZPOB_2(J),ZPRL_2(J),ZVAR_2(J),

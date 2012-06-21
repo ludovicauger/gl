@@ -2,6 +2,7 @@
 @PROCESS NOOPTIMIZE
 #endif
 !OCL SCALAR
+!pgi$r opt=0 
 SUBROUTINE RRTM_KGB2
 
 !     Originally by Eli J. Mlawer, Atmospheric & Environmental Research.

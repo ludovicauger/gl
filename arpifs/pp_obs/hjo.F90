@@ -38,6 +38,8 @@ SUBROUTINE HJO(KDOBS,KDBDY,KSET,KCMBDY,KOBSTYPE,KCDTYP,&
 !     Erik Andersson  01/04/99 : Original
 !     C.Cardinali     05/05/99 : Relax varQC for targeted dropsondes
 !     Xu Li           23/05/00 : Set and associate VarQC gross error with VTPR
+!     S. Healy        27/10/04 : Introduce GPSRO to JO tables
+!     Niels Bormann   23/12/04 : LIMBGRP-based JO table entries for LIMB obs
 !  -----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -48,7 +50,7 @@ USE YOMCMA   , ONLY : NRESUPD
 USE YOMANCS  , ONLY : RMDI     ,RSQRT2PI ,NMDI
 USE YOMLUN   , ONLY : NULERR   ,NULOUT
 USE YOMCOCTP , ONLY : NSCATT   ,NSYNOP   ,NDRIBU   ,NTEMP    ,NTDROP   ,NGTHRB   ,NSATEM   ,&
- & MSQBYCTP ,NSATOB   ,NSCAT5  
+ & MSQBYCTP ,NSATOB   ,NSCAT5   ,NLIMB  
 USE YOMCOSJO , ONLY : LQSCATT  ,LVARQCG  ,LVARQC   ,NITERQC  ,&
  & LTC      ,RAQC     ,RLQC     ,FJOS     ,&
  & NTCOBS_L ,NTCONM_L ,RTCNDP   ,RTCNDPHR ,NTCIXG_L ,&
@@ -122,7 +124,7 @@ IF(LLQVARQC_MIN) ZFJOS_HR(:,:)=RMDI
 IF(LTC .AND. NTCOBS_L /= 0 .AND. &
    & (KOBSTYPE == NSYNOP .OR. KOBSTYPE == NDRIBU)) THEN  
   DO JOBS=1,ILEN
-    ICMONM=MOBHDR(JOBS,MDBONM)
+    ICMONM=ROBHDR(JOBS,MDBONM)
     DO JBODY=1,KCMBDY(JOBS)
       IF(PHOFX(JOBS,JBODY) == RMDI) CYCLE   ! If ECMA in last trajectory
       IIVAR=KVAR(JOBS,JBODY)
@@ -373,13 +375,13 @@ IF(LLUPDVQC) THEN
         IFL = INT(ZPGE/0.25_JPRB)
         IFLAG = MAX(MIN(IFL,3),0)
 
-        CALL NFLGDSE(MOBODY(IBODY,MDBFLG),'VARQC',IFLAG)
+        CALL NFLGDSE(IBODY,'VARQC',IFLAG)
         IF(IFLAG == 3) THEN
-          MOBODY(IBODY,MDBDSTA) = ICHSTAT_REJECT( MOBODY(IBODY,MDBDSTA))
+          ROBODY(IBODY,MDBDSTA) = ZCHSTAT_REJECT( ROBODY(IBODY,MDBDSTA))
         ENDIF
 
 !        1.6.3    Set event to record that VarQC has been performed
-        MOBODY(IBODY,MDBDEV1) = ICHEV1( MOBODY(IBODY,MDBDEV1),ND1EVENT(27))
+        ROBODY(IBODY,MDBDEV1) = ZCHEV1( ROBODY(IBODY,MDBDEV1),ND1EVENT(27))
       ELSE
         ROBODY(IBODY,MDBFGC1)=RMDI
       ENDIF
@@ -400,7 +402,7 @@ DO JBODY=1,IMXBDY
 !       Because QuikSCAT is used at 50 km res. the weights are reduced by a factor 4
         ZFJOS(JOBS,JBODY)=ZFJOS(JOBS,JBODY)*0.25
       ENDIF
-      IABNOB = MOBHDR(JOBS,MDB_ABNOB_AT_INDEX)
+      IABNOB = ROBHDR(JOBS,MDB_ABNOB_AT_INDEX)
       FJOS(IABNOB) = FJOS(IABNOB) + ZFJOS(JOBS,JBODY)
     ENDIF
 
@@ -424,8 +426,9 @@ DO JOBS=1,ILEN
     ELSE
       IADD=1
     ENDIF
-
-    IF(KOBSTYPE == NSATEM .OR. KOBSTYPE == NSATOB) THEN
+    
+    IF(KOBSTYPE == NSATEM .OR. KOBSTYPE == NSATOB .OR. &
+       & KOBSTYPE == NLIMB ) THEN                           ! GPSRO change  
       IGRP = MOD(MTYPOB(KSET)/100,100)
       ICTPSQ  = IGRP
     ELSE
@@ -434,6 +437,7 @@ DO JOBS=1,ILEN
 
     JOT(KOBSTYPE)%jost(ICTPSQ)%cost(IIVAR)= &
      & JOT(KOBSTYPE)%jost(ICTPSQ)%cost(IIVAR) + ZFJOS(JOBS,JBODY)  
+    
     JOT(KOBSTYPE)%jost(ICTPSQ)%count(IIVAR)= &
      & JOT(KOBSTYPE)%jost(ICTPSQ)%count(IIVAR) + IADD  
     JOT(KOBSTYPE)%jost(ICTPSQ)%obserr(IIVAR)= &
@@ -449,6 +453,7 @@ DO JOBS=1,ILEN
     ENDIF
   ENDDO
 ENDDO
+
 
 !     ------------------------------------------------------------------
 

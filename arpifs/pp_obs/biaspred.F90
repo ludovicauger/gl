@@ -1,4 +1,4 @@
-SUBROUTINE biaspred (kdlen, klen, ppres, ptpp5, pqpp5, &
+SUBROUTINE biaspred (kset,kdlen, klen, ppres, ptpp5, pqpp5, &
                   &  pts5, pus5, pvs5, klev, knpred, pred)
 !-----------------------------------------------------------------------
 !   BIASPRED - Calculate bias predictors
@@ -12,6 +12,7 @@ SUBROUTINE biaspred (kdlen, klen, ppres, ptpp5, pqpp5, &
 !   CALL biaspred (kdlen, klen, ppres, ptpp5, pqpp5, pts5, klev, knpred, pred)
 !
 !   Input arguments: 
+!      kset     = Number (numero) of the obs set to be treated
 !      kdlen    = maximum number of obs (profiles)
 !      klen     = actual number of obs (profiles)
 !      ppres    = pressure levels
@@ -27,12 +28,12 @@ SUBROUTINE biaspred (kdlen, klen, ppres, ptpp5, pqpp5, &
 !      pred     = bias predictors 
 !
 !   Implicit input:  
-!      prednorm - predictor scaling constants
+!      PPREDNORM - predictor scaling constants
 !
 !   Implicit output: 
-!      predxcnt - matrix with sample counts
-!      predmean - predictor sums
-!      predxcov - predictor products
+!      MPREDXCNT - matrix with sample counts
+!      APREDMEAN - predictor sums
+!      APREDXCOV - predictor products
 !
 !   Author.
 !   -------
@@ -41,18 +42,21 @@ SUBROUTINE biaspred (kdlen, klen, ppres, ptpp5, pqpp5, &
 !   Modifications.
 !   --------------
 !   Original    2004/03/19
+!        P.Burton :  29-09-04 LVARBC cleanup & OpenMP bit-reprod fix.
 !-----------------------------------------------------------------------
 
 USE parkind1, ONLY : JPIM, JPRB
 USE yomhook , ONLY : lhook, dr_hook
 USE yomcst  , ONLY : rg, rd
 USE yomct0  , ONLY : nconf
-USE yomvarbc, ONLY : mxnpred, prednorm, predxcnt, predmean, predxcov
+USE yomvarbc, ONLY : JPMXNPRED, PPREDNORM, MPREDXCNT_COMP, &
+                   & APREDMEAN_COMP, APREDXCOV_COMP
 
 IMPLICIT NONE
 
 ! Arguments
 
+INTEGER(KIND=JPIM),INTENT(IN)  :: kset
 INTEGER(KIND=JPIM),INTENT(IN)  :: kdlen 
 INTEGER(KIND=JPIM),INTENT(IN)  :: klen 
 INTEGER(KIND=JPIM),INTENT(IN)  :: klev 
@@ -87,7 +91,7 @@ REAL(KIND=JPRB)    :: zhook_handle
 ! ------------------------------------------------------
 
 IF (lhook) CALL DR_HOOK('BIASPRED',0,zhook_handle)
-IF (knpred>mxnpred) CALL ABOR1('BIASPRED: Requesting unsupported predictors')
+IF (knpred>JPMXNPRED) CALL ABOR1('BIASPRED: Requesting unsupported predictors')
 
 ! pred(0,:) -  1 (constant)
 ! pred(1,:) -  1000-300 thickness
@@ -140,19 +144,20 @@ DEALLOCATE(zq, ztv, zp, zdp, zdlp)
 
 ! Normalize the predictors
 ! ------------------------
-DO i = 1, mxnpred
-  IF (SIZE(prednorm,1)==1) pred(i,:) = pred(i,:)/prednorm(1,i)
-  IF (SIZE(prednorm,1)==2) pred(i,:) = (pred(i,:)-prednorm(1,i))/prednorm(2,i)
+DO i = 1, JPMXNPRED
+  pred(i,:) = (pred(i,:)-PPREDNORM(1,i))/PPREDNORM(2,i)
 ENDDO
 
 ! Trajectory run: accumulate statistics (to be finalized in statpred)
 ! -------------------------------------------------------------------
+
 IF (iabs(nconf/100)==0) THEN
   DO i = 0, knpred
-    predmean(i) = predmean(i) + SUM(pred(i,:))
+    APREDMEAN_COMP(i,kset)=APREDMEAN_COMP(i,kset)+SUM(pred(i,:))
     DO j = i, knpred
-      predxcnt(i,j) = predxcnt(i,j) + klen
-      predxcov(i,j) = predxcov(i,j) + SUM(pred(i,:)*pred(j,:))
+      MPREDXCNT_COMP(i,j,kset)=MPREDXCNT_COMP(i,j,kset)+klen
+      APREDXCOV_COMP(i,j,kset) = APREDXCOV_COMP(i,j,kset) &
+                                 & + SUM(pred(i,:)*pred(j,:))
     ENDDO
   ENDDO
 ENDIF

@@ -99,7 +99,6 @@ USE YOMTRSL  , ONLY : NTRSLTYPE
 USE YOMTNEWT , ONLY : LIDMODEL
 USE YOMMASK  , ONLY : MASK_SL1
 USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_GRID
-USE YEMVARGP , ONLY : GVARGP
 USE YOMGMV , ONLY : GMV,GMVS,GMV5,GMV5S,GMVT1,GMVT1S,GMV_DEPART,GMVS_DEPART,&
  & YT0,YT1,YT5  
 USE YOMGFL     , ONLY : GFL,GFL5,GFLT1,GFL_DEPART
@@ -131,12 +130,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cobslagad.intfb.h"
 #include "ctvtot5.intfb.h"
 #include "ctvtotad.intfb.h"
-#include "ejgnrggad.intfb.h"
-#include "ejgnrggiad.intfb.h"
+
 #include "gp_model_ad.intfb.h"
-#include "jbvcoord_interpolate_ad.intfb.h"
-#include "jgnrad.intfb.h"
-#include "jgnriad.intfb.h"
 #include "lcnorggad.intfb.h"
 #include "slextpolad.intfb.h"
 
@@ -283,84 +278,6 @@ IF(CDCONF(6:6) /= '0')THEN
       ENDIF
     ENDIF
 
-!*       6.2   GRID PONT CALCULATIONS FOR JG
-
-  ELSEIF (CDCONF(6:6) == 'G' .OR.&
-     & CDCONF(6:6) == 'M' .OR. CDCONF(6:6) == 'N' .OR.&
-     & CDCONF(6:6) == 'W' .OR. CDCONF(6:6) == 'X') THEN  
-    CALL GSTATS(35,0)
-
-    CALL GSTATS(1044,0)
-!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JKGLO,ICEND,IBL,IOFF)
-    DO JKGLO=1,NGPTOT,NPROMA
-      ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-      IBL=(JKGLO-1)/NPROMA+1
-      IOFF=JKGLO
-      GMV(:,:,1:YT0%NDIM,IBL)=0.0_JPRB
-      GMVS(:,1:YT0%NDIMS,IBL)=0.0_JPRB
-      GFL(:,:,1:YGFL%NDIM0,IBL)=0.0_JPRB
-      IF (CDCONF(6:6) == 'G' .OR. CDCONF(6:6) == 'W') THEN
-        IF (LELAM) THEN
-          CALL EJGNRGGAD(.TRUE.,ICEND,GVARGP(IOFF),&
-           & GMV(1,1,YT0%MVOR,IBL),GMV(1,1,YT0%MDIV,IBL),&
-           & GMV(1,1,YT0%MT,IBL),GFL(1,1,YQ%MP,IBL),&
-           & GMVS(1,YT0%MSP,IBL),&
-           & GMVT1(1,1,YT1%MVOR,IBL),GMVT1(1,1,YT1%MDIV,IBL),&
-           & GMVT1(1,1,YT1%MT,IBL),GFLT1(1,1,YQ%MP1,IBL),&
-           & GMVT1S(1,YT1%MSP,IBL))  
-        ELSE
-          CALL JGNRAD (CDCONF(6:6),ICEND,JKGLO,&
-           & GMV(1,1,YT0%MU,IBL),GMV(1,1,YT0%MV,IBL),&
-           & GMV(1,1,YT0%MVOR,IBL),GMV(1,1,YT0%MDIV,IBL),&
-           & GMV(1,1,YT0%MT,IBL),GFL(1,1,1,IBL),&
-           & GMVS(1,YT0%MSP,IBL),&
-           & GMV5(1,1,YT5%MU,IBL),GMV5(1,1,YT5%MV,IBL),&
-           & GMV5(1,1,YT5%MVOR,IBL),GMV5(1,1,YT5%MDIV,IBL),&
-           & GMV5(1,1,YT5%MT,IBL),GFL5(1,1,1,IBL),&
-           & GMV5S(1,YT5%MSP,IBL),&
-           & GMVT1(1,1,YT1%MVOR,IBL),GMVT1(1,1,YT1%MDIV,IBL),&
-           & GMVT1(1,1,YT1%MT,IBL),GFLT1(1,1,1,IBL),&
-           & GMVT1S(1,YT1%MSP,IBL))  
-        ENDIF
-      ELSEIF (CDCONF(6:6) == 'X') THEN
-        IF (LELAM) THEN
-          CALL EJGNRGGIAD(.TRUE.,ICEND,GVARGP(IOFF),&
-           & GMV(1,1,YT0%MVOR,IBL),GMV(1,1,YT0%MDIV,IBL),&
-           & GMV(1,1,YT0%MT,IBL),GFL(1,1,YQ%MP,IBL),&
-           & GMVS(1,YT0%MSP,IBL),&
-           & GMVT1(1,1,YT1%MVOR,IBL),GMVT1(1,1,YT1%MDIV,IBL),&
-           & GMVT1(1,1,YT1%MT,IBL),GFLT1(1,1,YQ%MP1,IBL),&
-           & GMVT1S(1,YT1%MSP,IBL))  
-        ELSE
-          CALL JGNRIAD (ICEND,JKGLO,&
-           & GMV(1,1,YT0%MU,IBL),GMV(1,1,YT0%MV,IBL),&
-           & GMV(1,1,YT0%MVOR,IBL),GMV(1,1,YT0%MDIV,IBL),&
-           & GMV(1,1,YT0%MT,IBL),GFL(1,1,1,IBL),&
-           & GMVS(1,YT0%MSP,IBL),&
-           & GMV5(1,1,YT5%MU,IBL),GMV5(1,1,YT5%MV,IBL),&
-           & GMV5(1,1,YT5%MVOR,IBL),GMV5(1,1,YT5%MDIV,IBL),&
-           & GMV5(1,1,YT5%MT,IBL),GFL5(1,1,1,IBL),&
-           & GMV5S(1,YT5%MSP,IBL),&
-           & GMVT1(1,1,YT1%MVOR,IBL),GMVT1(1,1,YT1%MDIV,IBL),&
-           & GMVT1(1,1,YT1%MT,IBL),GFLT1(1,1,1,IBL),&
-           & GMVT1S(1,YT1%MSP,IBL))  
-        ENDIF
-      ELSEIF (CDCONF(6:6) == 'M' .OR. CDCONF(6:6) == 'N') THEN
-        CALL JBVCOORD_INTERPOLATE_AD &
-         & (CDCONF(6:6),ICEND,JKGLO,&
-         & GMV(1,1,YT0%MU,IBL),GMV(1,1,YT0%MV,IBL),&
-         & GMV(1,1,YT0%MT,IBL),GFL(1,1,YQ%MP,IBL),&
-         & GFL(1,1,YO3%MP,IBL),&
-         & GMVS(1,YT0%MSP,IBL),&
-         & GMVT1(1,1,YT1%MU,IBL),GMVT1(1,1,YT1%MV,IBL),&
-         & GMVT1(1,1,YT1%MT,IBL),GFLT1(1,1,YQ%MP1,IBL),&
-         & GFLT1(1,1,YO3%MP1,IBL),&
-         & GMVT1S(1,YT1%MSP,IBL))  
-      ENDIF
-    ENDDO
-!$OMP END PARALLEL DO
-    CALL GSTATS(1044,1)
-    LLALT0=.TRUE.
   ENDIF
 ELSE
   CALL GSTATS(35,0) 

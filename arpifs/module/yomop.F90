@@ -23,7 +23,8 @@ SAVE
 ! CFNRF : pfn for background=first guess/reference spectral data file
 ! CFNAN : pfn for analysis field during simulation spectral data file
 ! CFNGR : pfn for gradient field during simulation spectral data file
-! CFNIN : pfn for increment field during simulation spectral data file
+! CFNINSH : pfn for spectral part of increment field during simulation 
+! CFNINGG : pfn for grid point part of increment field during simulation
 ! CFNFUN : pfn for total 4-D cost function (by simulations)
 ! CFNSNC : pfn for 4-D cost function (by wave number and simulations)
 ! CFNIT0 : pfn for total 4-D distance at t0 (by simulations)
@@ -78,7 +79,8 @@ CHARACTER :: CFNRF*16
 CHARACTER :: CFANS*16
 CHARACTER :: CFNAN*16
 CHARACTER :: CFNGR*16
-CHARACTER :: CFNIN*16
+CHARACTER :: CFNINSH*16
+CHARACTER :: CFNINGG*16
 CHARACTER :: CFNFUN*16
 CHARACTER :: CFNSNC*16
 CHARACTER :: CFNIT0*16

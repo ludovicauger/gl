@@ -207,7 +207,8 @@ ENDDO
 if(ksec1(7) == 206 ) then
   number_of_variables=1
   if(nint(values(sat_inst_idx)) ==  161 .or. &
-   & nint(values(sat_inst_idx)) ==  172) number_of_variables=3 
+   & nint(values(sat_inst_idx)) ==  172 .or. &
+   & nint(values(sat_inst_idx)) ==  386 ) number_of_variables=3 
 else
   print*,'Wrong subtype for reo3 data ', ksec1(7)
   call bexit(2)
@@ -605,8 +606,9 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
     hdr(iobs,i_subsetno)= 0
   ENDIF
 
-  hdr(iobs,i_sensor)= nvind
-  hdr(iobs,i_satinst)=nint(vals(i_002019))
+!  hdr(iobs,i_sensor)= nvind
+  hdr(iobs,i_satinst)=vals(i_002019)
+  hdr(iobs,i_sensor)=hdr(iobs,i_satinst)
 
 !     if(ibst == 2) then
 !       hdr(iobs,i_sensor)= nvind
@@ -633,6 +635,9 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
   elseif( hdr(iobs,i_satinst) == 172) then
     start=28
     inc=5
+  elseif( hdr(iobs,i_satinst) == 386) then
+    start=28
+    inc=5
   else
     start=30
     inc=3
@@ -650,6 +655,9 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
       start=start+6
     elseif(hdr(iobs,i_satinst) == 161) then
 !        MIPAS
+      start=start+6
+    elseif(hdr(iobs,i_satinst) == 386) then
+!        MLS
       start=start+6
     else
       start=start+4

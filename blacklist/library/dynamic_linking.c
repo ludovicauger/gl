@@ -32,21 +32,21 @@ typedef struct _Symbol_Data {
 
 extern void C_blacklist_header(int   *LR          /* last_reason */,
 			       double *LS          /* last_seriousness */,
-			       char    FBV[]       /* BL_feedback_vars[] */,
 			       int   *LL          /* last_lineno */,
 			       unsigned char ENABLE_printing,
 			       unsigned char ENABLE_mditesting,
 			       const int NAME_INDEX[], int NAME_INDEX_LEN,
+			       int IWORK[],
 			       const double ZDATA[], int KDATA,
 			       int *retcode);
 
 extern void C_blacklist_body_entry(int   *LR          /* last_reason */,
 				   double *LS          /* last_seriousness */,
-				   char    FBV[]       /* BL_feedback_vars[] */,
 				   int   *LL          /* last_lineno */,
 				   unsigned char ENABLE_printing,
 				   unsigned char ENABLE_mditesting,
 				   const int NAME_INDEX[], int NAME_INDEX_LEN,
+				   int IWORK[],
 				   const double ZDATA[], int KDATA,
 				   int *retcode);
 
@@ -64,11 +64,11 @@ extern Symbol_Data symbol_DATA[];
 void (*ptr_C_blacklist_header)(
 			       int   *LR          /* last_reason */,
 			       double *LS          /* last_seriousness */,
-			       char    FBV[]       /* BL_feedback_vars[] */,
 			       int   *LL          /* last_lineno */,
 			       unsigned char ENABLE_printing,
 			       unsigned char ENABLE_mditesting,
 			       const int NAME_INDEX[], int NAME_INDEX_LEN,
+			       int IWORK[],
 			       const double ZDATA[], int KDATA,
 			       int *retcode) = 
 #ifdef STATIC_LINKING
@@ -80,11 +80,11 @@ void (*ptr_C_blacklist_header)(
 void (*ptr_C_blacklist_body_entry)(
 				   int   *LR          /* last_reason */,
 				   double *LS          /* last_seriousness */,
-				   char    FBV[]       /* BL_feedback_vars[] */,
 				   int   *LL          /* last_lineno */,
 				   unsigned char ENABLE_printing,
 				   unsigned char ENABLE_mditesting,
 				   const int NAME_INDEX[], int NAME_INDEX_LEN,
+				   int IWORK[],
 				   const double ZDATA[], int KDATA,
 				   int *retcode) =
 #ifdef STATIC_LINKING
@@ -131,11 +131,11 @@ typedef struct _Entry_Names {
     void (*C_blacklist)(
 			int   *LR          /* last_reason */,
 			double *LS          /* last_seriousness */,
-			char    FBV[]       /* BL_feedback_vars[] */,
 			int   *LL          /* last_lineno */,
 			unsigned char ENABLE_printing,
 			unsigned char ENABLE_mditesting,
 			const int NAME_INDEX[], int NAME_INDEX_LEN,
+			int IWORK[],
 			const double ZDATA[], int KDATA,
 			int *retcode);
     void (*date_and_time)(int *andate, int *antime);

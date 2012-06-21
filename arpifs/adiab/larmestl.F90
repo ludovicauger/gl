@@ -4,15 +4,14 @@ SUBROUTINE LARMESTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,&
  & KITER,LDPLANE,LDSETTLS,LDELTRA,&
  & PURL0,PVRL0,PWRL0,PURL,PVRL,PWRL,&
  & PURL05,PVRL05,PWRL05,PURL5,PVRL5,PWRL5,&
- & PVETAF,PVETAH,KVAUTF,PVCUICO,KRLEVX,PVRLEVX,&
- & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2,&
+ & PVETAF,PVETAH,PVETAON,PVETAOX,KVAUTF,PVCUICO,KRLEVX,PVRLEVX,&
+ & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,&
  & PDTSA,PDTS62,PDTS22,PDT,&
  & PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,&
  & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
  & PNORDL,PNORDM,&
- & PLON,PLAT,&
+ & PLON,PLAT,PR,PS,&
  & PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,&
- & PR,PS,&
  & PLON5,PLAT5,&
  & PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,PLEV5,&
  & PR5,PS5,PUF5,PVF5,PWF5,&
@@ -84,6 +83,10 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 ! ----------------------------------------------------------------------
 !          PVETAF  - Values of ETA at full-levels.
 !          PVETAH  - Values of ETA at half levels.
+!          PVETAON - PVETAON*PVETAF(1)+(1.-PVETAON)*PVETAH(0) is the lower
+!                    value allowed for ETA of the origin/anterior point.
+!          PVETAOX - PVETAOX*PVETAF(KFLEV)+(1.-PVETAOX)*PVETAH(KFLEV) is the
+!                    upper value allowed for ETA of the origin/anterior point.
 !          KVAUTF  - Help table for vertical box search: gives the number
 !                    of the layer immediately above eta.
 !          PVCUICO - Contains denominators of the weights of cubic
@@ -95,9 +98,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !          PC2M1   - c*c-1.
 !          PC2P1   - c*c+1.
 !          P4JP    - Approximative inverse of the differences of latitudes.
-!          PI      - number PI
-!          PDEPI   - 2 * PI
-!          PIS2    - PI / 2
 !          PDTSA   - (0.5 PDT /a)
 !          PDTS62  - (0.5 PDT /a)*(0.5 PDT /a)/6 
 !          PDTS22  - (0.5 PDT /a)*(0.5 PDT /a)/2
@@ -127,6 +127,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !        OUTPUT:
 !          PLON    - computational sphere longitude of interpolation point.
 !          PLAT    - computational sphere latitude of interpolation point.
+!          PR      - first element of the wind displacement matrix.
+!          PS      - second element of the wind displacement matrix.
 !          PCOSCO  - cos(Longitude-Longitude(grid-point))*cos(Latitude)
 !                    of the interpolation point (geographical longitude
 !                    and latitude).
@@ -137,8 +139,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !          PCOPHI  - cosine of the geographical angle between the
 !                    interpolation point and the grid-point.
 !          PLEV    - vertical coordinate of the interpolation point.
-!          PR      - first element of the wind displacement matrix.
-!          PS      - second element of the wind displacement matrix.
 ! --------------------  trajectory variables  (output) -----------------
 !          PLON5   - computational sphere longitude of interpolation point.
 !          PLAT5   - computational sphere latitude of interpolation point.
@@ -228,12 +228,14 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !      Modified 03-04-09 by C. Temperton: some trajectory recomputations
 !                                         already done by calling SLADJTR
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Modified 05-01-11 by C. Temperton: streamlining.
+!      Modified 05-01-14 by C. Temperton: transfer computations from
+!                              start of LAIDEP to end of LARMES.
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
@@ -268,6 +270,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRL5(KPROMA,KFLEV)
 REAL(KIND=JPRB)                  :: PWRL5(KPROMA,KFLEV) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAF(0:KFLEV+1) 
 REAL(KIND=JPRB)                  :: PVETAH(0:KFLEV) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAON
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAOX
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVAUTF(0:KRLEVX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCUICO(4,0:KFLEV-1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRLEVX 
@@ -276,9 +280,6 @@ REAL(KIND=JPRB)                  :: PDSTRET ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PC2M1 
 REAL(KIND=JPRB)                  :: PC2P1 ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P4JP 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PI 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDEPI 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PIS2 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTSA 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTS62 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTS22 
@@ -300,26 +301,26 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PNORDL(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNORDM(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLON(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLAT(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PR(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PS(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOSCO(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINCO(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINLA(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOPHI(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLEV(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PR(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PS(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLON5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLAT5(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLON5(KPROMA,KFLEV,KITER) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLAT5(KPROMA,KFLEV,KITER) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOSCO5(KPROMA,KFLEV,KITER) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSINCO5(KPROMA,KFLEV,KITER) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSINLA5(KPROMA,KFLEV,KITER) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOPHI5(KPROMA,KFLEV,KITER) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLEV5(KPROMA,KFLEV,KITER) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PR5(KPROMA,KFLEV,KITER-1) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PS5(KPROMA,KFLEV,KITER-1) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUF5(KPROMA,KFLEV,KITER-1) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PR5(KPROMA,KFLEV,KITER) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PS5(KPROMA,KFLEV,KITER) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUF5(KPROMA,KFLEV,KITER-1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVF5(KPROMA,KFLEV,KITER-1) 
 REAL(KIND=JPRB)                  :: PWF5(KPROMA,KFLEV,KITER-1) ! Argument NOT used
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KL0(KPROMA,KFLEV,0:3) 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KL0(KPROMA,KFLEV,0:3,KITER) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KLH0(KPROMA,KFLEV,0:3) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLO(KPROMA,KFLEV,0:3) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLAT(KPROMA,KFLEV) 
@@ -327,30 +328,18 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLA(KPROMA,KFLEV,2:4)
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KLEV(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDVER(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTW(KPROMA,KFLEV,2:4) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLO5(KPROMA,KFLEV,0:3) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLAT5(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLO5(KPROMA,KFLEV,0:3,KITER) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLAT5(KPROMA,KFLEV,KITER) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLA5(KPROMA,KFLEV,2:4) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDVER5(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDVER5(KPROMA,KFLEV,KITER) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTW5(KPROMA,KFLEV,2:4) 
 CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
-! * INPUT-TRAJECTORY (P[X]RL5 and P[X]RL05):
-! * INPUT:
-! * OUTPUT:
-! * OUTPUT-TRAJECTORY:
-! * INPUT-TRAJECTORY:
-! * OUTPUT:
-! * INPUT-OUTPUT TRAJECTORY:
-! * INPUT-TEST:
+
 !     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZUF(KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZVF(KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZWF(KPROMA,KFLEV)
-REAL(KIND=JPRB) :: ZUF5(KPROMA,KFLEV)
-REAL(KIND=JPRB) :: ZVF5(KPROMA,KFLEV)
-REAL(KIND=JPRB) :: ZWF5(KPROMA,KFLEV)
-REAL(KIND=JPRB) :: ZR5(KPROMA,KFLEV)
-REAL(KIND=JPRB) :: ZS5(KPROMA,KFLEV)
 
 INTEGER(KIND=JPIM) :: IROT, IWISA, JITER, JLEV, JROF
 
@@ -358,15 +347,21 @@ REAL(KIND=JPRB) :: ZDTS22, ZDTS62, ZDTSA, ZINT, &
  & ZLEVB, ZLEVO, ZLEVT, ZNOR2, ZPU, ZPV, ZSPHSV, &
  & ZNOR25, ZSPHSV5, ZLEVO5, ZPU5, ZPV5  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB) :: ZVETAON, ZVETAOX
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "larcinatl.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LARMESTL',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('LARMESTL',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'LARMESTL') CALL ABOR1('LARMESTL: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -374,7 +369,7 @@ IF(CDLOCK /= 'LARMESTL') CALL ABOR1('LARMESTL: BAD NUMBER OF ARGUMENTS!')
 !*       1.    PRELIMINARY INITIALISATIONS AND TESTS.
 !              --------------------------------------
 
-IF((LDSETTLS.OR.LDELTRA).AND.(KITER > 1)) THEN
+IF(LDSETTLS.OR.LDELTRA) THEN
   ZDTS22=PDTS22*4
   ZDTSA=PDTSA*2
   ZDTS62=PDTS62*4
@@ -391,15 +386,13 @@ ENDIF
 
 DO JITER=1,KITER
 
-!*       2.1   DETERMINATION OF THE MEDIUM POINT "M".
+  !*       2.1   DETERMINATION OF THE MEDIUM POINT "M".
 
-! Computation of the norm of the real wind vector.
-! Computation of the angle (PHI=DT . NORM OF V ON RADIUS)**2
-! then computation of the coordinates of the medium point "M".
-! If (LDSETTLS=T or LDELTRA=T)
-! and JITER < KITER the origin point "O" is computed
-! instead of the medium point "M", and "M" is computed only at
-! the last iteration (JITER = KITER).
+  ! Computation of the norm of the real wind vector.
+  ! Computation of the angle (PHI=DT . NORM OF V ON RADIUS)**2
+  ! then computation of the coordinates of the medium point "M".
+  ! If (LDSETTLS=T or LDELTRA=T) the origin point "O" is computed
+  ! instead of the medium point "M".
 
   ZLEVT=PVETAF(0)
   ZLEVB=PVETAF(KFLEV+1)
@@ -409,7 +402,7 @@ DO JITER=1,KITER
     DO JLEV=1,KFLEV
       DO JROF=KSTART,KPROF
 
-!       * computations on horizontal plans.
+        ! * computations on horizontal plans.
 
         ZNOR25=( PURL5(JROF,JLEV)*PURL5(JROF,JLEV)&
          & +PVRL5(JROF,JLEV)*PVRL5(JROF,JLEV) )  
@@ -439,7 +432,7 @@ DO JITER=1,KITER
         ELSEIF (ZLEVO5 >= ZLEVB) THEN
           ZLEVO=0.0_JPRB
         ENDIF
-        IF((LDSETTLS.OR.LDELTRA).AND.(KITER > 1)) THEN
+        IF(LDSETTLS.OR.LDELTRA) THEN
           PLEV(JROF,JLEV)=ZLEVO
         ELSE
           PLEV(JROF,JLEV)=0.5_JPRB*ZLEVO
@@ -453,8 +446,8 @@ DO JITER=1,KITER
     DO JLEV=1,KFLEV
       DO JROF=KSTART,KPROF
 
-!       * ZPU,ZPV are the coordinates of VM in the local repere
-!         related to F.
+        ! * ZPU,ZPV are the coordinates of VM in the local repere
+        !   related to F.
 
         IF(LDSETTLS) THEN
           ZPU5= 0.5_JPRB*(PR5(JROF,JLEV,JITER-1)*PUF5(JROF,JLEV,JITER-1)&
@@ -494,21 +487,15 @@ DO JITER=1,KITER
         ENDIF
         ZNOR25            =(ZPU5*ZPU5+ZPV5*ZPV5)
         ZNOR2             =2.0_JPRB*(ZPU*ZPU5+ZPV*ZPV5)
-        IF(JITER == KITER) THEN
-          PCOPHI(JROF,JLEV) =-PDTS22*ZNOR2
-          ZSPHSV5           =PDTSA*(1.0_JPRB-PDTS62*ZNOR25)
-          ZSPHSV            =-PDTSA*PDTS62*ZNOR2
-        ELSE
-          PCOPHI(JROF,JLEV) =-ZDTS22*ZNOR2
-          ZSPHSV5           =ZDTSA*(1.0_JPRB-ZDTS62*ZNOR25)
-          ZSPHSV            =-ZDTSA*ZDTS62*ZNOR2
-        ENDIF
+        PCOPHI(JROF,JLEV) =-ZDTS22*ZNOR2
+        ZSPHSV5           =ZDTSA*(1.0_JPRB-ZDTS62*ZNOR25)
+        ZSPHSV            =-ZDTSA*ZDTS62*ZNOR2
         ZINT              =ZPV*ZSPHSV5+ZPV5*ZSPHSV
         PSINLA(JROF,JLEV) = PGEMU(JROF)*PCOPHI(JROF,JLEV)-ZINT*PGSQM2(JROF)
         PCOSCO(JROF,JLEV) = PGSQM2(JROF)*PCOPHI(JROF,JLEV)+ZINT*PGEMU(JROF)
         PSINCO(JROF,JLEV) =-ZPU*ZSPHSV5-ZPU5*ZSPHSV
 
-!       * computations on a vertical.
+        ! * computations on a vertical.
 
         ZLEVO5=PLEV5(JROF,JLEV,JITER)
         ZLEVO=-PDT*ZWF(JROF,JLEV)
@@ -517,7 +504,7 @@ DO JITER=1,KITER
         ELSEIF (ZLEVO5 >= ZLEVB) THEN
           ZLEVO=0.0_JPRB
         ENDIF
-        IF((LDSETTLS.OR.LDELTRA).AND.(JITER /= KITER)) THEN
+        IF(LDSETTLS.OR.LDELTRA) THEN
           PLEV(JROF,JLEV)=ZLEVO
         ELSE
           PLEV(JROF,JLEV)=0.5_JPRB*ZLEVO
@@ -528,14 +515,13 @@ DO JITER=1,KITER
 
   ENDIF
 
-!*       2.2   DETERMINATION OF THE WIND AT THE MEDIUM POINT "M".
+  !*       2.2   DETERMINATION OF THE WIND AT THE MEDIUM POINT "M".
 
   IF(JITER /= KITER) THEN
 
-!   If (LDSETTLS=T or LDELTRA=T)
-!   and JITER < KITER the wind is interpolated at
-!   the origin point "O" instead of at the medium point "M".
-!   In the other cases the wind is interpolated at "M".
+    !   If (LDSETTLS=T or LDELTRA=T) the wind is interpolated at
+    !   the origin point "O" instead of at the medium point "M".
+    !   In the other cases the wind is interpolated at "M".
 
     IWISA=1
     IROT=1
@@ -544,7 +530,7 @@ DO JITER=1,KITER
      & KFLDX,KDLUN,KDLUX,KDGUN,KDGUX,&
      & KSTABUF,&
      & IWISA,IROT,LDPLANE,&
-     & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2,&
+     & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,&
      & PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,&
      & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
      & PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,&
@@ -556,18 +542,62 @@ DO JITER=1,KITER
      & PLON,PLAT,&
      & PR,PS,&
      & ZUF,ZVF,ZWF,&
-     & PLON5,PLAT5,&
-     & ZR5,ZS5,&
-     & ZUF5,ZVF5,ZWF5,&
-     & KL0,KLH0,PDLO,&
+     & PLON5(1,1,JITER),PLAT5(1,1,JITER),&
+     & PR5(1,1,JITER),PS5(1,1,JITER),&
+     & KL0(1,1,0,JITER),KLH0,PDLO,&
      & PDLAT,PCLA,KLEV,PDVER,PVINTW,&
-     & PDLO5,&
-     & PDLAT5,PCLA5,PDVER5,PVINTW5,&
+     & PDLO5(1,1,0,JITER),&
+     & PDLAT5(1,1,JITER),PCLA5,PDVER5(1,1,JITER),PVINTW5,&
      & 'LARCINATL')  
 
   ENDIF
 
 ENDDO
+
+!     ------------------------------------------------------------------
+
+!*       3.    COMPUTATION OF THE ORIGIN POINT "O" COORDINATES.
+!              ------------------------------------------------
+
+IF (.NOT.(LDSETTLS.OR.LDELTRA)) THEN
+
+  ! K.Y.: code for ldplane=T must go in elarmestl.F90
+  !       (currently not yet coded).
+
+  ZVETAON=(1.0_JPRB-PVETAON)*PVETAH(0)+PVETAON*PVETAF(1)
+  ZVETAOX=(1.0_JPRB-PVETAOX)*PVETAH(KFLEV)+PVETAOX*PVETAF(KFLEV)
+
+  DO JLEV=1,KFLEV
+    DO JROF=KSTART,KPROF
+
+      ! * computations on horizontal plans.
+
+      PSINLA(JROF,JLEV)=2.0_JPRB*(PCOPHI(JROF,JLEV)*PSINLA5(JROF,JLEV,KITER)&
+       & +PCOPHI5(JROF,JLEV,KITER)*PSINLA(JROF,JLEV))
+      PSINCO(JROF,JLEV)=2.0_JPRB*(PCOPHI(JROF,JLEV)*PSINCO5(JROF,JLEV,KITER)&
+       & +PCOPHI5(JROF,JLEV,KITER)*PSINCO(JROF,JLEV))
+      PCOSCO(JROF,JLEV)=2.0_JPRB*(PCOPHI(JROF,JLEV)*PCOSCO5(JROF,JLEV,KITER)&
+       & +PCOPHI5(JROF,JLEV,KITER)*PCOSCO(JROF,JLEV))
+
+      ! * computations on a vertical.
+
+      PLEV(JROF,JLEV)=2.0_JPRB*PLEV(JROF,JLEV)
+      IF (PLEV5(JROF,JLEV,KITER) <= ZVETAON) THEN
+        PLEV(JROF,JLEV)=0.0_JPRB
+      ELSEIF (PLEV5(JROF,JLEV,KITER) >= ZVETAOX) THEN
+        PLEV(JROF,JLEV)=0.0_JPRB
+      ENDIF
+
+      ! * Computation of the angle <0,G> before calling LARCINATL:
+
+      PCOPHI(JROF,JLEV)=4._JPRB*PCOPHI(JROF,JLEV)*PCOPHI5(JROF,JLEV,KITER)
+
+    ENDDO
+  ENDDO
+
+ENDIF
+
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LARMESTL',1,ZHOOK_HANDLE)
 END SUBROUTINE LARMESTL

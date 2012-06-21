@@ -43,11 +43,13 @@ SUBROUTINE LWPRNUAGE &
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 99-05
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud     01-Oct-2003 CY28 Cleaning
+!        J .Hague     15-Mar-2005 CY29R1 Tuning
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMJFH   , ONLY : N_VMASS
 
 IMPLICIT NONE
 
@@ -67,8 +69,14 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSORTIENO(KLON,K_NBNEURMAX)
 !              ---------
 
 REAL(KIND=JPRB) :: ZSN(KLON)
+REAL(KIND=JPRB) :: ZJP(KLON+N_VMASS)
+REAL(KIND=JPRB) :: ZJN(KLON+N_VMASS)
+REAL(KIND=JPRB) :: Z1(KLON+N_VMASS)
+REAL(KIND=JPRB) :: Z2(KLON+N_VMASS)
 
-INTEGER(KIND=JPIM) :: ILN,INN,IATM,I_N,I_NMOD
+INTEGER(KIND=JPIM) :: ILEN,ILEN1
+
+INTEGER(KIND=JPIM) :: ILN,IATM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -76,67 +84,50 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*         1.
 
 IF (LHOOK) CALL DR_HOOK('LWPRNUAGE',0,ZHOOK_HANDLE)
-I_N=1
-DO ILN=1,K_NBNEUR(I_N,K_IR)
-  ZSN=0.0_JPRB
-  DO INN=0,K_NBNEUR(I_N-1,K_IR)-1,2
+ZJP = 0.0_JPRB
+ZJN = 0.0_JPRB
+ILEN=K_NBATM
+ILEN1=ILEN-1+N_VMASS-MOD(ILEN-1,N_VMASS)
+DO ILN=1,K_NBNEUR(1,K_IR)
+
+  CALL DGEMV('N',K_NBATM,K_NBNEUR(0,K_IR)+1,1.0_JPRB,PYNXN1(1,0,0), &
+     & KLON,P_WNELN(0,ILN,1,K_IR),1,0.0_JPRB,ZSN,1)
+
+  IF(N_VMASS == 0) THEN ! DO NOT USE VECTOR MASS
+
     DO IATM = 1,K_NBATM
-      ZSN(IATM)=ZSN(IATM)&
-       & +P_WNELN(INN,ILN,I_N,K_IR)*PYNXN1(IATM,INN,I_N-1)&
-       & +P_WNELN(INN+1,ILN,I_N,K_IR)*PYNXN1(IATM,INN+1,I_N-1)  
+      PYNXN1(IATM,ILN,1)=TANH(ZSN(IATM))
     ENDDO
-  ENDDO
-  
-  I_NMOD = MOD(K_NBNEUR(I_N-1,K_IR)+1,2)
-  IF (I_NMOD /= 0) THEN
-    INN = K_NBNEUR(I_N-1,K_IR)
+
+  ELSE !  USE VECTOR MASS
+
     DO IATM = 1,K_NBATM
-      ZSN(IATM)=ZSN(IATM) &
-       & +P_WNELN(INN,ILN,I_N,K_IR)*PYNXN1(IATM,INN,I_N-1)  
+      ZJP(IATM)= ZSN(IATM)
+      ZJN(IATM)=-ZSN(IATM)
     ENDDO
+    CALL VEXP(Z1,ZJP,ILEN1)
+    CALL VEXP(Z2,ZJN,ILEN1)
+    DO IATM = 1,K_NBATM
+      PYNXN1(IATM,ILN,1)=(Z1(IATM)-Z2(IATM))/(Z1(IATM)+Z2(IATM))
+    ENDDO
+
   ENDIF
-  
-  DO IATM = 1,K_NBATM
-    PYNXN1(IATM,ILN,I_N)=TANH(ZSN(IATM))
-  ENDDO
 ENDDO
 
 !     ------------------------------------------------------------------
 
 !*         2.
 
-I_N=2
-DO ILN=1,K_NBNEUR(I_N,K_IR)
-  ZSN=0.0_JPRB
-  DO INN=0,K_NBNEUR(I_N-1,K_IR)-1,2
+CALL DGEMM('N','N',K_NBATM,K_NBNEUR(2,K_IR),K_NBNEUR(1,K_IR)+1, &
+  & 1.0_JPRB,PYNXN1(1,0,1),KLON,P_WNELN(0,1,2,K_IR),K_NBNEURMAX+1,0.0_JPRB,PSORTIENO,KLON)
+
+IF (K_NBNEUR(0,1) == 98) THEN
+  DO ILN=1,K_NBNEUR(2,K_IR)
     DO IATM = 1,K_NBATM
-      ZSN(IATM)=ZSN(IATM)&
-       & +P_WNELN(INN,ILN,I_N,K_IR)*PYNXN1(IATM,INN,I_N-1)&
-       & +P_WNELN(INN+1,ILN,I_N,K_IR)*PYNXN1(IATM,INN+1,I_N-1)  
+      PSORTIENO(IATM,ILN) = TANH(PSORTIENO(IATM,ILN))
     ENDDO
   ENDDO
-  
-  I_NMOD = MOD(K_NBNEUR(I_N-1,K_IR)+1,2)
-  IF (I_NMOD /= 0) THEN
-    INN = K_NBNEUR(I_N-1,K_IR)
-    DO IATM = 1,K_NBATM
-      ZSN(IATM)=ZSN(IATM)+P_WNELN(INN,ILN,I_N,K_IR)*PYNXN1(IATM,INN,I_N-1)
-    ENDDO
-  ENDIF
-  
-  IF (K_NBNEUR(0,1) == 98) THEN
-
-! 31-level model
-
-    DO IATM = 1,K_NBATM
-      PSORTIENO(IATM,ILN) = TANH(ZSN(IATM))
-    ENDDO
-  ELSE
-    DO IATM = 1,K_NBATM
-      PSORTIENO(IATM,ILN) = (ZSN(IATM))
-    ENDDO
-  ENDIF
-ENDDO
+ENDIF
 
 !     --------------------------------------------------------------
 

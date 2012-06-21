@@ -1,6 +1,6 @@
 SUBROUTINE CUMASTRN2 &
  & (  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
- & KSTEP,    KSTART,   LDLAND,   PTSPHY,&
+ & KSTEP,    KSTART,   LDLAND,   LDRAIN, PTSPHY,&
  & PTEN,     PQEN,     PUEN,     PVEN,&
  & PVERVEL,  PQSEN,    PQHFL,    PAHFS,&
  & psstru,   psstrv,&
@@ -183,6 +183,7 @@ INTEGER(KIND=JPIM)               :: KTDIA ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM)               :: KSTEP ! Argument NOT used
 INTEGER(KIND=JPIM)               :: KSTART ! Argument NOT used
 LOGICAL                          :: LDLAND(KLON) ! UNDETERMINED INTENT
+LOGICAL           ,INTENT(IN)    :: LDRAIN 
 REAL(KIND=JPRB)                  :: PTSPHY ! UNDETERMINED INTENT
 REAL(KIND=JPRB)                  :: PTEN(KLON,KLEV) ! UNDETERMINED INTENT
 REAL(KIND=JPRB)                  :: PQEN(KLON,KLEV) ! UNDETERMINED INTENT
@@ -488,7 +489,7 @@ CALL CUFLX2 &
 
 CALL CUDTDQN2 &
  & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
- & ITOPM2,   KTYPE,    LDLAND,   LDCUM,    PTSPHY,&
+ & ITOPM2,   KTYPE,    LDLAND,   LDRAIN, LDCUM,    PTSPHY,&
  & PAPH,     PTEN,     ZLGLAC,   PLUDE,&
  & ZMFUS,    ZMFDS,    ZMFUQ,    ZMFDQ,&
  & ZMFUL,    ZDMFUP,   ZDMFDP,   ZDPMEL,&

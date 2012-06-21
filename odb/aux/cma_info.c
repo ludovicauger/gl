@@ -4,8 +4,8 @@
 #define MaxNPES   256
 #endif
 
-XPRIVATE int ZINFOMIN = 8;
-XPRIVATE int ZINFOLEN = (32 + 1 + 1 + 2 * MaxNPES);
+PRIVATE int ZINFOMIN = 8;
+PRIVATE int ZINFOLEN = (32 + 1 + 1 + 2 * MaxNPES);
 
 /* Info-vector :
 
@@ -182,7 +182,7 @@ cma_info_(const integer4 *unit,
 
   if (iostuff_debug) fprintf(stderr,"cma_info(%d)\n",index);
 
-  if (index >= 0 && index < MAXCMAIO) {
+  if (index >= 0 && index < CMA_get_MAXCMAIO()) {
     IOcma *pcmaio = &cmaio[index];
 
     if (pcmaio->io.is_inuse && pcmaio->io.read_only) {

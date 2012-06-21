@@ -58,6 +58,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 
+INTERFACE
+#include "blackbox_init.h"
+END INTERFACE
+
 !*
 !     ------------------------------------------------------------------
 

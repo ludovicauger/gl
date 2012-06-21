@@ -3,7 +3,7 @@ SUBROUTINE sort_prepare_odb(log_io, LDtransform)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-!== This routine assumes that ROBHDR & MOBHDR are present
+!== This routine assumes that ROBHDR & ROBSU (formerly mobhdr) are present
 
 USE yomdb
 USE YOMPARALLEL, ONLY : MYPROC
@@ -50,18 +50,17 @@ CALL ref_time(TIME_INIT_YYYYMMDD,TIME_INIT_HHMMSS, init_ref_time)
 
 !-----------------------------------------------------------------------
 
-number_of_obs = NROWS_MOBHDR
+number_of_obs = NROWS_ROBSU
 
 jp_key_seqno  = MDBONM
 jp_key_time   = MDBETM
 jp_key_wt     = MDBDAT
 jp_key_obstype = MDBOTP
-!jp_key_obs_subtype = MDB_OBSCHAR_D_CODETYPE_AT_HDR
 jp_key_obs_subtype = MDB_CODETYPE_AT_HDR
 jp_key_dest_proc = MDB_TARGET_AT_INDEX
 !== We have actually overallocated two extra columns for (lat,lon)
-jp_key_lat   = NCOLS_MOBHDR + 1
-jp_key_lon   = NCOLS_MOBHDR + 2
+jp_key_lat   = NCOLS_ROBSU + 1
+jp_key_lon   = NCOLS_ROBSU + 2
 
 if (myproc == 1) then
   write(log_io,*) '*** jp_key_seqno=',jp_key_seqno
@@ -76,44 +75,42 @@ if (myproc == 1) then
 endif
 
 do j=1,number_of_obs
-  MOBHDR(j,jp_key_dest_proc) = 1
+  ROBSU(j,jp_key_dest_proc) = 1
 enddo
 
-!call dbg_print('At begin', NCOLS_MOBHDR)
+!call dbg_print('At begin', NCOLS_ROBSU)
 
 do j=1,number_of_obs
-  iodate     = MOBHDR(j, MDBDAT)
-  iotime     = MOBHDR(j, MDBETM)
+  iodate     = ROBSU(j, MDBDAT)
+  iotime     = ROBSU(j, MDBETM)
   CALL ref_time(iodate, iotime, i_reftime)
   i_reftime = i_reftime - init_ref_time
-  MOBHDR(j,jp_key_time)  = i_reftime
+  ROBSU(j,jp_key_time)  = i_reftime
 enddo
 
 if (NWTMETHOD == 107) then
   itmp1 = MLNK_HDR2BODY(2)      ! body.len (total no. of bodies in ECMA; active/rejected/...)
   itmp2 = MDB_NUMACTIVEB_AT_HDR ! active number of bodies (i.e those with status.active@body == 1)
   do j=1,number_of_obs
-    obs_type = MOBHDR(j,jp_key_obstype)
-    nbodies1 = MOBHDR(j,itmp1)
-    nbodies2 = MOBHDR(j,itmp2)
+    obs_type = ROBSU(j,jp_key_obstype)
+    nbodies1 = ROBSU(j,itmp1)
+    nbodies2 = ROBSU(j,itmp2)
     if (nbodies2 <= 0) nbodies2 = nbodies1 ! just in case it wasn't set in ifs/obs_preproc/upecma.F90
     weight = MIN(nbodies1, nbodies2)
-    MOBHDR(j,jp_key_wt) = weight
-!   code_type  = MOBHDR(j, MDB_OBSCHAR_D_CODETYPE_AT_HDR)
-    code_type  = MOBHDR(j, MDB_CODETYPE_AT_HDR)
-    isensor = MOBHDR(j, MDBSSIA)
+    ROBSU(j,jp_key_wt) = weight
+    code_type  = ROBSU(j, MDB_CODETYPE_AT_HDR)
+    isensor = ROBSU(j, MDBSSIA)
     isensor = max(0,min(10000,isensor))
-    MOBHDR(j,jp_key_obs_subtype) = code_type * 10000 + isensor
+    ROBSU(j,jp_key_obs_subtype) = code_type * 10000 + isensor
   enddo
 else
   weight = 1
   do j=1,number_of_obs
-    MOBHDR(j,jp_key_wt) = weight
-!   code_type  = MOBHDR(j, MDB_OBSCHAR_D_CODETYPE_AT_HDR)
-    code_type  = MOBHDR(j, MDB_CODETYPE_AT_HDR)
-    isensor = MOBHDR(j, MDBSSIA)
+    ROBSU(j,jp_key_wt) = weight
+    code_type  = ROBSU(j, MDB_CODETYPE_AT_HDR)
+    isensor = ROBSU(j, MDBSSIA)
     isensor = max(0,min(10000,isensor))
-    MOBHDR(j,jp_key_obs_subtype) = code_type * 10000 + isensor
+    ROBSU(j,jp_key_obs_subtype) = code_type * 10000 + isensor
   enddo
 endif
 
@@ -131,12 +128,12 @@ do j=1,number_of_obs
   latitude   = nint(one_million * rlat)
   longitude  = nint(one_million * rlon)
 
-  MOBHDR(j,jp_key_lat)  = latitude
-  MOBHDR(j,jp_key_lon)  = longitude
+  ROBSU(j,jp_key_lat)  = latitude
+  ROBSU(j,jp_key_lon)  = longitude
 enddo
 IF (LHOOK) CALL DR_HOOK('SORT_PREPARE_ODB',1,ZHOOK_HANDLE)
 
-!call dbg_print('At end', NCOLS_MOBHDR + 2)
+!call dbg_print('At end', NCOLS_ROBSU + 2)
 
 #ifdef DEBUG
 contains
@@ -156,7 +153,7 @@ else
   write(fmt,'("(",i2,"(1x,i12))")') maxcol
 endif
 do j=1,number_of_obs
-  write(log_io,fmt=fmt) MOBHDR(j,1:maxcol)
+  write(log_io,fmt=fmt) int(ROBSU(j,1:maxcol))
 enddo
 write(log_io,*)'End   SORT_PREPARE_ODB(DBG_PRINT)'
 IF (LHOOK) CALL DR_HOOK('DBG_PRINT',1,ZHOOK_HANDLE)

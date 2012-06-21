@@ -62,13 +62,13 @@ if (CACTIVERETR /= cdretr) then
    & trim(CACTIVERETR)//'"',-1) 
 endif
 
-!$ CALL COML_SET_LOCK()
+!$ CALL OML_SET_LOCK
 
 !-- Get context id for the current (database,retrieval,version)-triplet
 ifailmsg = 1
 CALL ctxid(COPENDB(NACTIVEDB), cdretr, kversion, idctx, ifailmsg, rc)
 
-!$ CALL COML_UNSET_LOCK()
+!$ CALL OML_UNSET_LOCK
 
 if (rc < 0) then
   write(0,*)'*** Error in PUTDB: Failed to obtain context id : rc =',rc
@@ -99,7 +99,7 @@ endif
 CALL unsetpoolmaskdb(ihandle, idctx)
 
 if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
-  write(0,'(i4,a,i2,a,i5,a,i8)') &
+  write(0,'(i4,a,i2,a,i5,a,i12)') &
    & ODBMP_myproc, &
    & '< PUTDB[it#',it,'](retr='//trim(cdretr)//', vers=',kversion, &
    & ', db='//trim(COPENDB(NACTIVEDB))//')::retcode=',kret 

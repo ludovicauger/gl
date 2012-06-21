@@ -1,6 +1,5 @@
 #!/bin/ksh
-#dcagen       version:  20040218
-#set -euxv
+
 set -eu
 
 #=======================================================================
@@ -12,28 +11,27 @@ set -eu
 #                   to improve post-processing & direct column access
 #                   from ODB tables
 #                               
-#     Usage       : dcagen -l dbname [-t table] [-f] [-d] [-n] [-u]
+#     Usage       : dcagen [-l dbname] [-t table] [-f] [-d] [-n] [-u] [-i dbdir] [-v]
 #                                            
-#     Parameters  : -l dbname - database name (no default)
+#     Parameters  : -l dbname - database name (default: from *.dd file name)
 #     ----------    -t table  - table name (can be supplied multiple times)
 #                   -f        - force to continue despite fatal errors
 #                   -F        - force to create despite already exists
 #                   -d        - turn debugging on
 #                   -n        - do NOT update i.e. use -u option for dcagen.x
 #                   -u        - use option -u for dcagen.x (the default)
+#                   -i dbdir  - Database directory (default: "." i.e. current dir)
+#                   -v        - Produce verbose output
 #
-#     Externals   : unpackodb - to get rid of gzip'ped data files (N/A for now)
-#     ---------
 #=======================================================================
-#set +v 
 
 if [[ $# -gt 0 ]] ; then
-  echo "$0 $*"
+  echo "$0 $*" >&2
 else
-  echo "$0"
+  echo "$0" >&2
 fi
 
-USAGE="Usage: $0 -l dbname [-t table] [-f] [-F] [-d] [-u] [-n]"
+USAGE="Usage: $0 [-l dbname] [-t table] [-f] [-F] [-d] [-u] [-n] [-i dbdir] [-v]"
 
 dbname=""
 tables=""
@@ -41,29 +39,55 @@ force2continue=0
 force2create=0
 errflg=0
 debug=""
-update="-u"
+update="-u" # An update can be 100 times slower than if -n option was used ;-(
+dbdir=.
+verbose=0
 
-while getopts dfFl:nt:u  option
+while getopts dfFi:l:nt:uv  option
 do
   case $option in
     d) debug="-d";;
     f) force2continue=1;;
     F) force2create=1;;
+    i) dbdir=$OPTARG;;
     l) dbname=$OPTARG;;
     n) update="";;
     t) tables="$tables$OPTARG ";;
     u) update="-u";;
+    v) verbose=1;;
    \?) errflg=1;;
   esac
 done
 
-[[ "$dbname" != "" ]] || errflg=2
+if [[ "$dbname" = "" ]] ; then
+  dbname=$(\ls -C1 *.dd 2>/dev/null | head -1)
+  dbname=$(basename $dbname .dd)
+fi
+
+if [[ "$dbname" = "" ]] ; then
+  echo "***Error: Unable to determine the database name. Check your '-l dbname'" >&2
+  errflg=2
+fi
+
+if [[ ! -d $dbdir ]] ; then
+  echo "***Error: Given database directory does not exist. Check your '-i dbdir'" >&2
+  errflg=3
+else
+  dbdir=$(\cd $dbdir>/dev/null 2>&1; pwd)
+fi
+
+dbname=$(echo "$dbname" | perl -pe 's/\..*//')
+ddfile=$dbdir/$dbname.dd
+if [[ ! -f $ddfile ]] ; then
+  echo "***Error: Unable to locate the main metadata file (ddfile '$ddfile')" >&2
+  errflg=4
+fi
 
 #=======================================================================
-#   Check parameters
+#   Report errors and exit
 #=======================================================================
 
-if [ $errflg -ne 0 ] ; then
+if [[ $errflg -ne 0 ]] ; then
   echo $USAGE >&2
   exit 1
 fi
@@ -72,48 +96,50 @@ fi
 # Begin processing ...
 #=======================================================================
 
-dcadir=dca
-
-#cd $WDIR/$dbname || exit 1
-
-#unpackodb -i $dbname
-
-dbname=$(echo "$dbname" | perl -pe 's/\..*//')
-
-ddfile=$dbname.dd
+dcadir_in=$dbdir/dca
+dcadir_out=./dca
 
 if [[ "$tables" = "" ]] ; then
-  tables=$(find [0-9]* -type f -print | xargs -n1 basename | sort -u | egrep -v '\.')
+  tables=$(egrep ^@ $ddfile | perl -ne 'print "$1\n" if (m/^\@(\S+)\s+\d+/)')
 fi
 
-set +xv
+[[ $verbose -eq 0 ]] || set +xv
 
-echo "dcagen: $(pwd) ..."
-[[ -d $dcadir ]] || mkdir $dcadir
-#rm -f $dcadir/*.dca
+[[ $verbose -eq 0 ]] || echo "dcagen: $(pwd) ..."
+[[ -d $dcadir_out ]] || mkdir $dcadir_out
 
 for t in $tables
 do
-  dcafile=$dcadir/$t.dca
+  dcafile_in=$dcadir_in/$t.dca
+  dcafile_out=$dcadir_out/$t.dca
   rc=0
-  egrep '^#DCA' $dcafile 2>/dev/null | egrep 'is_little$' >/dev/null 2>&1 || rc=$?
+  egrep '^#DCA' $dcafile_in 2>/dev/null | egrep 'is_little$' >/dev/null 2>&1 || rc=$?
   if [[ $rc -ne 0 ]] || [[ $force2create -eq 1 ]] ; then
-    echo "Creating DCA-information for table $t ..."
-    cat /dev/null > $dcafile
-    for f in $(find [0-9]* -type f -name $t -print | sort -n)
+    [[ $verbose -eq 0 ]] || echo "Creating DCA-information for table $t ..."
+    cat /dev/null > $dcafile_out
+    for f in $(\cd $dbdir >/dev/null 2>&1; \
+               find [0-9]* -type f -follow -name $t -print 2>/dev/null | sort -n)
     do
       poolno=$(dirname $f)
-      $ODB_BINPATH/dcagen.x $debug $update -f $ddfile -t $t -p $poolno $f >> $dcafile || {
-        echo "***Error in 'dcagen.x $debug $update -f $ddfile -t $t -p $poolno $f'" >&2
+      cmd=$(echo "$ODB_BINPATH/dcagen.x $debug $update -f $ddfile -t $t -p $poolno $f" |\
+	    perl -pe 's|(\s+)\./|\1|')
+      [[ $verbose -eq 0 ]] || echo "cd $dbdir; $cmd"
+      (\cd $dbdir >/dev/null 2>&1; $cmd) >> $dcafile_out || {
+        echo "***Error in '$cmd'" >&2
         [[ $force2continue -eq 1 ]] || exit 1
       }
     done
-    egrep '^#DCA' $dcafile | head -1 > $dcafile.$$
-    egrep -v '^#' $dcafile | sort -n +0 +4 >> $dcafile.$$
-    mv $dcafile.$$ $dcafile
+    egrep '^#DCA' $dcafile_out | head -1 > $dcafile_out.$$
+    egrep -v '^#' $dcafile_out | sort -n +0 +4 >> $dcafile_out.$$
+    mv $dcafile_out.$$ $dcafile_out
   fi
 done
 
-pwd
-ls -ltr $dcadir/*.dca || :
+if [[ $verbose -eq 1 ]] ; then
+  pwd
+  ls -ltr $dcadir_out/*.dca || :
+fi
+
+exit 0
+
 

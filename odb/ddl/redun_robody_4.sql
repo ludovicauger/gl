@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'redun_robody_4.sql'
 //
-//   Last updated:  07-Mar-2003
+//   Last updated:  02-Feb-2005
 //
 
 READONLY;
@@ -14,7 +14,7 @@ CREATE VIEW redun_robody_4 AS
          status@body  UPDATED,         // possibly updated (in ECMA)
          varno,                        // r/o
          press,                        // r/o
-  FROM   index, hdr, body
+  FROM   timeslot_index, index, hdr, body
   WHERE	 (obstype = $airep)
-    AND  (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
+    AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
 ;

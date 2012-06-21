@@ -16,6 +16,7 @@ type strucstatsoft
                                       !   4=geopoints
                                       !   5=time profile
                                       !   6=autocovariance
+  character (len=1) :: odswrite       ! write ODS file? ('y' or 'n')
   real :: north,south,east,west       ! area limits
   real :: vmin,vmax             ! min (included) and max (excluded) vert coords
   integer :: flagsel                  ! flag filter selector code
@@ -30,6 +31,7 @@ type strucstatsoft
                                       !   9=is not fg-rejected
   integer :: nbtyp,nbpar,nbins,nbitm  ! number of types,params,instruments,
                                       ! items (999=any)
+  integer :: nbbufrtyp                ! number of BUFR types
   integer, dimension(:), pointer :: typ       ! selected types
   integer, dimension(:), pointer :: bufrtyp   ! selected types as BUFR
   integer, dimension(:), pointer :: par       ! selected parameters

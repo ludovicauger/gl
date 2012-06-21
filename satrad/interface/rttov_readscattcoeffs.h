@@ -5,6 +5,9 @@ Subroutine rttov_readscattcoeffs  (&
      & errorstatus,  & ! out
      & coef_rttov,   & ! in
      & coef_scatt,   & ! inout
+     & kmyproc,       &! my proc
+     & knproc,        &! number of processors
+     & kioproc,       &! proc for io
      & file_id       ) ! in 
 
   !
@@ -50,6 +53,9 @@ Subroutine rttov_readscattcoeffs  (&
 
   ! subroutine arguments
   ! scalar arguments with intent(in):
+  Integer(Kind=jpim), Optional, Intent(in) :: kmyproc  ! logical processor id
+  Integer(Kind=jpim), Optional, Intent(in) :: knproc   ! Number of processors
+  Integer(Kind=jpim), Optional, Intent(in) :: kioproc  ! processor  dedicated for io
   Integer(Kind=jpim), Intent (in)  :: file_id               ! file logical unit number
 
   ! scalar arguments with intent(out):

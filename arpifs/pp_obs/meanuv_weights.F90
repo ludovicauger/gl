@@ -61,7 +61,7 @@ INTEGER(KIND=JPIM)               :: KDLEN ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN ! 1st dimension, number of obs
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDCOUNT ! Data per observations
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV ! Number of pressure levels
-CHARACTER(LEN=16) ,INTENT(IN)    :: CD_COBS_OPER ! Method used for weight calculation
+CHARACTER(LEN=*) ,INTENT(IN)     :: CD_COBS_OPER ! Method used for weight calculation
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAU(KDLEN,KDCOUNT,KLEV) ! Transmittances
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVPOBS(KDLEN,KDCOUNT) ! Pressure of obs
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PPRES(KDLEN,KLEV) ! Pres. of model/RTTOV levels
@@ -123,7 +123,7 @@ CASE ('Gauss average')
 !                  H(v-profile) = < PW , v-profile >)
 !           ===================================================
 
-CASE ('RT average')
+CASE ('RT average','RT median','RT max','RT median RT average','RT max RT average','RT median Gauss average','RT max Gauss average')
 
   DO JOBS = 1,KLEN
     PW(JOBS,2:KLEV-1) = PTAU(JOBS,1,1:KLEV-2) - PTAU(JOBS,1,3:KLEV)

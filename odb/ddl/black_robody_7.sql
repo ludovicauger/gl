@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'black_robody_7.sql'
 //
-//   Last updated:  17-May-2001
+//   Last updated:  02-Feb-2005
 //
 
 READONLY; // Except entries those marked with  UPDATED
@@ -25,10 +25,9 @@ CREATE VIEW black_robody_7 AS
          fg_depar,                     // r/o
          final_obs_error,              // r/o
          fg_error,                     // r/o
-  FROM   index, hdr, body, errstat
+  FROM   timeslot_index, index, hdr, body, errstat
   WHERE	 (obstype = $satem)
     AND  (codetype = $reo3)
-//  AND  (obschar.codetype = $reo3)
     AND  (kset = $kset)
-    AND  (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
+    AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
 ;

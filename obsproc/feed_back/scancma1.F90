@@ -83,7 +83,7 @@ USE YOMCMHDR , ONLY : NCMOTP   ,NCMOCH   ,NCMLAT   ,NCMLON   ,&
 USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
             &NTEMP    ,NPILOT   ,NSATEM   ,NSTMCD   ,NSTOVS   ,&
             &NGTHR1   ,NGTHR2   ,NSSMI    ,NPAOB    ,NSCATT   ,&
-            &NRARAD
+            &NLIMB
 USE YOMNUMC  , ONLY : RADIANS  ,RDEGREE  ,RTT      ,R2ES     ,&
             &R3LES    ,R3IES    ,R4LES    ,R4IES    ,RTWAT    ,&
             &RTICE    ,EPSMAC
@@ -350,9 +350,9 @@ DO JSLOT = 1 , NOCMA
      &ICOTYP  ,ICCTYP  ,PREPORT,KREPORT,&
      &POCMAREP,KOCMAREP                 )
 
-!*          3.10        RAW RADIANCES
+!*          3.10        LIMB OBSERVATIONS
 
-  ELSEIF(ICOTYP == NRARAD)     THEN
+  ELSEIF(ICOTYP == NLIMB)     THEN
   ENDIF
 !*
 !-----------------------------------------------------------------------

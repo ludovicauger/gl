@@ -1,4 +1,4 @@
-SUBROUTINE GETBCCOEF(pbcf,knpred,kseries,ksatid,ksubtype,kchan) 
+SUBROUTINE GETBCCOEF(pbcf,knpred,kseries,ksatid,ksubtype,kchan,kchoff) 
 
 !     ROUTINE.
 !     --------
@@ -34,7 +34,7 @@ USE COMBCOR , ONLY : nx, bccoef, jpsetupb
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM), INTENT(IN)  :: kseries,ksatid,ksubtype,kchan
+INTEGER(KIND=JPIM), INTENT(IN)  :: kseries,ksatid,ksubtype,kchan,kchoff
 REAL(KIND=JPRB),    INTENT(OUT) :: pbcf(0:knpred)
 INTEGER(KIND=JPIM), INTENT(IN)  :: knpred
 
@@ -56,8 +56,8 @@ DO ip = 0, knpred
   IF (jp>jmx+1) THEN
     PBCF(ip) = 0.0
   ELSE
-    IF (BCCOEF(kchan,jp)%MSETUPBCC==JPSETUPB) THEN
-      PBCF(ip) = BCCOEF(kchan,jp)%DATACO(kseries,ksatid,ksubtype)
+    IF (BCCOEF(kchan+kchoff,jp)%MSETUPBCC==JPSETUPB) THEN
+      PBCF(ip) = BCCOEF(kchan+kchoff,jp)%DATACO(kseries,ksatid,ksubtype)
     ELSE
       WRITE(NULERR,*) 'BCCOEF NOT ALLOCATED and NOT INITIALISED',&
        &   'FOR the channel',kchan,&
@@ -72,8 +72,8 @@ ENDDO
 !     Set original coefficients to zero
 !     ---------------------------------
 DO jp = 1, jmx+1
-  IF (BCCOEF(kchan,jp)%MSETUPBCC==JPSETUPB) THEN
-      BCCOEF(kchan,jp)%DATACO(kseries,ksatid,ksubtype) = 0.0_JPRB
+  IF (BCCOEF(kchan+kchoff,jp)%MSETUPBCC==JPSETUPB) THEN
+      BCCOEF(kchan+kchoff,jp)%DATACO(kseries,ksatid,ksubtype) = 0.0_JPRB
   ELSE
       WRITE(NULERR,*) 'BCCOEF NOT ALLOCATED and NOT INITIALISED',&
        &   'FOR the channel',kchan,&

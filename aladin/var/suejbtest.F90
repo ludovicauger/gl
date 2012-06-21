@@ -3,13 +3,13 @@ SUBROUTINE SUEJBTEST(KPRT)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG    ,NFLSUR   ,NSMAX    ,&
- & NSPEC2   ,NS3D     ,NS2D  
+ & NSPEC2
 USE YOMJG    , ONLY : LSUBBG
 USE YOMLUN   , ONLY : NULOUT
-USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,&
- & SPT      ,SPQ      ,SPSP     ,SPA1  
+USE YOMSPJB  , ONLY : SPA3JB   ,SPA2JB   ,SPVORJB  ,SPDIVJB  ,&
+ & SPTJB    ,SPQJB    ,SPSPJB   ,SPA1JB
 USE YEMLAP   , ONLY : NESM0    ,NESPZERO
-USE YOMCVA   , ONLY : YVAZX     ,YVAZG
+USE YOMCVA   , ONLY : YVAZX     ,YVAZG   ,NVA2D    ,NVA3D
 USE RANDOM_NUMBERS
 
 #ifdef DOC
@@ -56,10 +56,10 @@ IMPLICIT NONE
 !        Arguments
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPRT 
 REAL(KIND=JPRB) :: ZRAND(NSPEC2),ZRANDM(2)
-REAL(KIND=JPRB) ::  ZX3(NFLSUR,NSPEC2,NS3D), ZX2(NSPEC2,NS2D), ZX1(NFLEVG,2)
-REAL(KIND=JPRB) :: ZFX3(NFLSUR,NSPEC2,NS3D),ZFX2(NSPEC2,NS2D),ZFX1(NFLEVG,2)
-REAL(KIND=JPRB) ::  ZY3(NFLSUR,NSPEC2,NS3D), ZY2(NSPEC2,NS2D), ZY1(NFLEVG,2)
-REAL(KIND=JPRB) :: ZFY3(NFLSUR,NSPEC2,NS3D),ZFY2(NSPEC2,NS2D),ZFY1(NFLEVG,2)
+REAL(KIND=JPRB) ::  ZX3(NFLSUR,NSPEC2,NVA3D), ZX2(NSPEC2,NVA2D), ZX1(NFLEVG,2)
+REAL(KIND=JPRB) :: ZFX3(NFLSUR,NSPEC2,NVA3D),ZFX2(NSPEC2,NVA2D),ZFX1(NFLEVG,2)
+REAL(KIND=JPRB) ::  ZY3(NFLSUR,NSPEC2,NVA3D), ZY2(NSPEC2,NVA2D), ZY1(NFLEVG,2)
+REAL(KIND=JPRB) :: ZFY3(NFLSUR,NSPEC2,NVA3D),ZFY2(NSPEC2,NVA2D),ZFY1(NFLEVG,2)
 
 INTEGER(KIND=JPIM) :: JL, JXY, JJ
 
@@ -95,40 +95,40 @@ CALL SETRAN (0,YL_RANDOM_STREAM)
 LOOPXY : DO JXY=1,2
   DO JL=1,NFLEVG
     CALL UNIFORM_DISTRIBUTION (ZRAND,YL_RANDOM_STREAM)
-    SPVOR(JL,:) = 1.0_JPRB-2.0_JPRB*ZRAND(:)
-    SPVOR(JL,NESM0(0)) = 0.0_JPRB
+    SPVORJB(JL,:) = 1.0_JPRB-2.0_JPRB*ZRAND(:)
+    SPVORJB(JL,NESM0(0)) = 0.0_JPRB
     CALL UNIFORM_DISTRIBUTION (ZRAND,YL_RANDOM_STREAM)
-    SPDIV(JL,:) = 1.0_JPRB-2.0_JPRB*ZRAND(:)
-    SPDIV(JL,NESM0(0)) = 0.0_JPRB
+    SPDIVJB(JL,:) = 1.0_JPRB-2.0_JPRB*ZRAND(:)
+    SPDIVJB(JL,NESM0(0)) = 0.0_JPRB
     CALL UNIFORM_DISTRIBUTION (ZRAND,YL_RANDOM_STREAM)
-    SPT  (JL,:) = 1.0_JPRB-2.0_JPRB*ZRAND(:)
+    SPTJB  (JL,:) = 1.0_JPRB-2.0_JPRB*ZRAND(:)
     CALL UNIFORM_DISTRIBUTION (ZRAND,YL_RANDOM_STREAM)
-    SPQ  (JL,:) = 1.0_JPRB-2.0_JPRB*ZRAND(:)
+    SPQJB  (JL,:) = 1.0_JPRB-2.0_JPRB*ZRAND(:)
     CALL UNIFORM_DISTRIBUTION (ZRAND,YL_RANDOM_STREAM)
-    SPA1 (JL,:) = 1.0_JPRB -2.0_JPRB*ZRANDM(:)
+    SPA1JB (JL,:) = 1.0_JPRB -2.0_JPRB*ZRANDM(:)
   ENDDO
 
   CALL UNIFORM_DISTRIBUTION (ZRAND,YL_RANDOM_STREAM)
-  SPSP(:) = 1.0_JPRB-2.0_JPRB*ZRAND(:)
+  SPSPJB(:) = 1.0_JPRB-2.0_JPRB*ZRAND(:)
 
 !  force mean value coefficients to zero - only global
 
   DO JJ = 1, 2*(NSMAX+1)
-    SPA3(:,NESPZERO(JJ),:)=0.0_JPRB
-    SPSP(NESPZERO(JJ))=0.0_JPRB
+    SPA3JB(:,NESPZERO(JJ),:)=0.0_JPRB
+    SPSPJB(NESPZERO(JJ))=0.0_JPRB
   ENDDO
 
   IF (JXY==1) THEN
-    ZX3(:,:,:)=SPA3(:,:,:)
-    ZX2(:,:)  =SPA2(:,:)
-    ZX1(:,:)  =SPA1(:,:)
+    ZX3(:,:,:)=SPA3JB(:,:,:)
+    ZX2(:,:)  =SPA2JB(:,:)
+    ZX1(:,:)  =SPA1JB(:,:)
     WRITE(NULOUT,*) ' Norm of perturbation X :',&
      & SUM(ZX3(:,:,:)*ZX3(:,:,:))+SUM(ZX2(:,1)*ZX2(:,1))&
      & +SUM(ZX1(:,:)*ZX1(:,:))  
   ELSE
-    ZY3(:,:,:)=SPA3(:,:,:)
-    ZY2(:,:)  =SPA2(:,:)
-    ZY1(:,:)  =SPA1(:,:)
+    ZY3(:,:,:)=SPA3JB(:,:,:)
+    ZY2(:,:)  =SPA2JB(:,:)
+    ZY1(:,:)  =SPA1JB(:,:)
     WRITE(NULOUT,*) ' Norm of perturbation Y :',&
      & SUM(ZY3(:,:,:)*ZY3(:,:,:))+SUM(ZY2(:,1)*ZY2(:,1))&
      & +SUM(ZY1(:,:)*ZY1(:,:))  
@@ -138,24 +138,24 @@ ENDDO LOOPXY
 !        3. Test of the adjoint between CVAR2IN/CVAR2INAD
 
 WRITE(NULOUT,*) '    Testing adjoint between CVAR2IN/CVAR2INAD'
-SPA3(:,:,:)=ZX3(:,:,:)
-SPA2(:,:)  =ZX2(:,:)
-SPA1(:,:)  =ZX1(:,:)
+SPA3JB(:,:,:)=ZX3(:,:,:)
+SPA2JB(:,:)  =ZX2(:,:)
+SPA1JB(:,:)  =ZX1(:,:)
 !FB       this tests jgnr only
 !FB       call stepo('0AA00XAG0')
 CALL CVAR2IN(YVAZX)
-ZFX3(:,:,:)=SPA3(:,:,:)
-ZFX2(:,:)  =SPA2(:,:)
-ZFX1(:,:)  =SPA1(:,:)
-SPA3(:,:,:)=ZY3(:,:,:)
-SPA2(:,:)  =ZY2(:,:)
-SPA1(:,:)  =ZY1(:,:)
+ZFX3(:,:,:)=SPA3JB(:,:,:)
+ZFX2(:,:)  =SPA2JB(:,:)
+ZFX1(:,:)  =SPA1JB(:,:)
+SPA3JB(:,:,:)=ZY3(:,:,:)
+SPA2JB(:,:)  =ZY2(:,:)
+SPA1JB(:,:)  =ZY1(:,:)
 !FB      this tests jgnrad only
 !FB      call stepoad('0AA00XAG0')
 CALL CVAR2INAD(YVAZG)
-ZFY3(:,:,:)=SPA3(:,:,:)
-ZFY2(:,:)  =SPA2(:,:)
-ZFY1(:,:)  =SPA1(:,:)
+ZFY3(:,:,:)=SPA3JB(:,:,:)
+ZFY2(:,:)  =SPA2JB(:,:)
+ZFY1(:,:)  =SPA1JB(:,:)
 ZS1=SUM(ZFX3(:,:,:)*ZY3(:,:,:))+SUM(ZFX2(:,1)*ZY2(:,1))+&
  & SUM(ZFX1(:,:)*ZY1(:,:))  
 ZS2=SUM(ZX3(:,:,:)*ZFY3(:,:,:))+SUM(ZX2(:,1)*ZFY2(:,1))+&
@@ -194,17 +194,17 @@ ENDIF
 
 WRITE(NULOUT,*) ' '
 WRITE(NULOUT,*) '    Testing inverse between CVAR2/CVAR2IN'
-SPA3(:,:,:)=ZX3(:,:,:)
-SPA2(:,:)  =ZX2(:,:)
-SPA1(:,:)  =ZX1(:,:)
+SPA3JB(:,:,:)=ZX3(:,:,:)
+SPA2JB(:,:)  =ZX2(:,:)
+SPA1JB(:,:)  =ZX1(:,:)
 !FB      This tests cvaru3 only
 !FB      CALL CVARU3(YVAZX)
 !FB      CALL CVARU3I(YVAZX)
 CALL CVAR2(YVAZX)
 CALL CVAR2IN(YVAZX)
-ZFX3(:,:,:)=SPA3(:,:,:)-ZX3(:,:,:)
-ZFX2(:,:)  =SPA2(:,:)-ZX2(:,:)
-ZFX1(:,:)  =SPA1(:,:)-ZX1(:,:)
+ZFX3(:,:,:)=SPA3JB(:,:,:)-ZX3(:,:,:)
+ZFX2(:,:)  =SPA2JB(:,:)-ZX2(:,:)
+ZFX1(:,:)  =SPA1JB(:,:)-ZX1(:,:)
 ZS3D=SUM(ZFX3(:,:,:)*ZFX3(:,:,:))
 ZS2D=SUM(ZFX2(:,:)*ZFX2(:,:))
 ZS1D=SUM(ZFX1(:,:)*ZFX1(:,:))
@@ -212,17 +212,17 @@ WRITE(NULOUT,*) ' dist( CVAR2IN.CVAR2.X , X ) = ',ZS3D+ZS2D+ZS1D
 WRITE(NULOUT,*) '  breakdown 3D/2D/1D fields=',ZS3D,ZS2D,ZS1D
 IF (KPRT>=1) THEN
   ZS1V=SUM(ZX3(:,:,1)*ZX3(:,:,1))
-  ZS2V=SUM(SPA3(:,:,1)*SPA3(:,:,1))
+  ZS2V=SUM(SPA3JB(:,:,1)*SPA3JB(:,:,1))
   ZS1D=SUM(ZX3(:,:,2)*ZX3(:,:,2))
-  ZS2D=SUM(SPA3(:,:,2)*SPA3(:,:,2))
+  ZS2D=SUM(SPA3JB(:,:,2)*SPA3JB(:,:,2))
   ZS1T=SUM(ZX3(:,:,3)*ZX3(:,:,3))
-  ZS2T=SUM(SPA3(:,:,3)*SPA3(:,:,3))
+  ZS2T=SUM(SPA3JB(:,:,3)*SPA3JB(:,:,3))
   ZS1Q=SUM(ZX3(:,:,4)*ZX3(:,:,4))
-  ZS2Q=SUM(SPA3(:,:,4)*SPA3(:,:,4))
+  ZS2Q=SUM(SPA3JB(:,:,4)*SPA3JB(:,:,4))
   ZS1P=SUM(ZX2(:,1)*ZX2(:,1))
-  ZS2P=SUM(SPA2(:,1)*SPA2(:,1))
+  ZS2P=SUM(SPA2JB(:,1)*SPA2JB(:,1))
   ZS1M=SUM(ZX1(:,:)*ZX1(:,:))
-  ZS2M=SUM(SPA1(:,:)*SPA1(:,:))
+  ZS2M=SUM(SPA1JB(:,:)*SPA1JB(:,:))
   WRITE(NULOUT,*) '  VOR components : ',ZS1V,ZS2V
   WRITE(NULOUT,*) '  DIV components : ',ZS1D,ZS2D
   WRITE(NULOUT,*) '   T  components : ',ZS1T,ZS2T
@@ -232,17 +232,17 @@ IF (KPRT>=1) THEN
 ENDIF
 
 WRITE(NULOUT,*) ' '
-SPA3(:,:,:)=ZY3(:,:,:)
-SPA2(:,:)  =ZY2(:,:)
-SPA1(:,:)  =ZY1(:,:)
+SPA3JB(:,:,:)=ZY3(:,:,:)
+SPA2JB(:,:)  =ZY2(:,:)
+SPA1JB(:,:)  =ZY1(:,:)
 !FB     This tests cvaru3 only
 !FB      CALL CVARU3I(YVAZX)
 !FB      CALL CVARU3(YVAZX)
 CALL CVAR2IN(YVAZX)
 CALL CVAR2(YVAZX)
-ZFY3(:,:,:)=SPA3(:,:,:)-ZY3(:,:,:)
-ZFY2(:,:)  =SPA2(:,:)-ZY2(:,:)
-ZFY1(:,:)  =SPA1(:,:)-ZY1(:,:)
+ZFY3(:,:,:)=SPA3JB(:,:,:)-ZY3(:,:,:)
+ZFY2(:,:)  =SPA2JB(:,:)-ZY2(:,:)
+ZFY1(:,:)  =SPA1JB(:,:)-ZY1(:,:)
 ZS3D=SUM(ZFY3(:,:,:)*ZFY3(:,:,:))
 ZS2D=SUM(ZFY2(:,:)*ZFY2(:,:))
 ZS1D=SUM(ZFY1(:,:)*ZFY1(:,:))
@@ -250,17 +250,17 @@ WRITE(NULOUT,*) ' dist( CVAR2.CVAR2IN.Y , Y ) = ',ZS3D+ZS2D+ZS1D
 WRITE(NULOUT,*) '  breakdown 3D/2D/1D fields=',ZS3D,ZS2D,ZS1D
 IF (KPRT>=1) THEN
   ZS1V=SUM(ZY3(:,:,1)*ZY3(:,:,1))
-  ZS2V=SUM(SPA3(:,:,1)*SPA3(:,:,1))
+  ZS2V=SUM(SPA3JB(:,:,1)*SPA3JB(:,:,1))
   ZS1D=SUM(ZY3(:,:,2)*ZY3(:,:,2))
-  ZS2D=SUM(SPA3(:,:,2)*SPA3(:,:,2))
+  ZS2D=SUM(SPA3JB(:,:,2)*SPA3JB(:,:,2))
   ZS1T=SUM(ZY3(:,:,3)*ZY3(:,:,3))
-  ZS2T=SUM(SPA3(:,:,3)*SPA3(:,:,3))
+  ZS2T=SUM(SPA3JB(:,:,3)*SPA3JB(:,:,3))
   ZS1Q=SUM(ZY3(:,:,4)*ZY3(:,:,4))
-  ZS2Q=SUM(SPA3(:,:,4)*SPA3(:,:,4))
+  ZS2Q=SUM(SPA3JB(:,:,4)*SPA3JB(:,:,4))
   ZS1P=SUM(ZY2(:,1)*ZY2(:,1))
-  ZS2P=SUM(SPA2(:,1)*SPA2(:,1))
+  ZS2P=SUM(SPA2JB(:,1)*SPA2JB(:,1))
   ZS1M=SUM(ZY1(:,:)*ZY1(:,:))
-  ZS2M=SUM(SPA1(:,:)*SPA1(:,:))
+  ZS2M=SUM(SPA1JB(:,:)*SPA1JB(:,:))
   WRITE(NULOUT,*) '  VOR components : ',ZS1V,ZS2V
   WRITE(NULOUT,*) '  DIV components : ',ZS1D,ZS2D
   WRITE(NULOUT,*) '   T  components : ',ZS1T,ZS2T
@@ -275,17 +275,17 @@ ENDIF
 
 WRITE(NULOUT,*) ' '
 WRITE(NULOUT,*) '    Testing inverse between CVAR2AD/CVAR2INAD'
-SPA3(:,:,:)=ZX3(:,:,:)
-SPA2(:,:)  =ZX2(:,:)
-SPA1(:,:)  =ZX1(:,:)
+SPA3JB(:,:,:)=ZX3(:,:,:)
+SPA2JB(:,:)  =ZX2(:,:)
+SPA1JB(:,:)  =ZX1(:,:)
 !FB      This tests cvaru3 only
 !FB      CALL CVARU3AD(YVAZG)
 !FB      CALL CVARU3IAD(YVAZG)
 CALL CVAR2AD(YVAZG)
 CALL CVAR2INAD(YVAZG)
-ZFX3(:,:,:)=SPA3(:,:,:)-ZX3(:,:,:)
-ZFX2(:,:)  =SPA2(:,:)-ZX2(:,:)
-ZFX1(:,:)  =SPA1(:,:)-ZX1(:,:)
+ZFX3(:,:,:)=SPA3JB(:,:,:)-ZX3(:,:,:)
+ZFX2(:,:)  =SPA2JB(:,:)-ZX2(:,:)
+ZFX1(:,:)  =SPA1JB(:,:)-ZX1(:,:)
 ZS3D=SUM(ZFX3(:,:,:)*ZFX3(:,:,:))
 ZS2D=SUM(ZFX2(:,:)*ZFX2(:,:))
 ZS1D=SUM(ZFX1(:,:)*ZFX1(:,:))
@@ -293,17 +293,17 @@ WRITE(NULOUT,*) ' dist( CVAR2INAD.CVAR2AD.X , X ) = ',ZS3D+ZS2D+ZS1D
 WRITE(NULOUT,*) '  breakdown 3D/2D/1D fields=',ZS3D,ZS2D,ZS1D
 IF (KPRT>=1) THEN
   ZS1V=SUM(ZX3(:,:,1)*ZX3(:,:,1))
-  ZS2V=SUM(SPA3(:,:,1)*SPA3(:,:,1))
+  ZS2V=SUM(SPA3JB(:,:,1)*SPA3JB(:,:,1))
   ZS1D=SUM(ZX3(:,:,2)*ZX3(:,:,2))
-  ZS2D=SUM(SPA3(:,:,2)*SPA3(:,:,2))
+  ZS2D=SUM(SPA3JB(:,:,2)*SPA3JB(:,:,2))
   ZS1T=SUM(ZX3(:,:,3)*ZX3(:,:,3))
-  ZS2T=SUM(SPA3(:,:,3)*SPA3(:,:,3))
+  ZS2T=SUM(SPA3JB(:,:,3)*SPA3JB(:,:,3))
   ZS1Q=SUM(ZX3(:,:,4)*ZX3(:,:,4))
-  ZS2Q=SUM(SPA3(:,:,4)*SPA3(:,:,4))
+  ZS2Q=SUM(SPA3JB(:,:,4)*SPA3JB(:,:,4))
   ZS1P=SUM(ZX2(:,1)*ZX2(:,1))
-  ZS2P=SUM(SPA2(:,1)*SPA2(:,1))
+  ZS2P=SUM(SPA2JB(:,1)*SPA2JB(:,1))
   ZS1M=SUM(ZX1(:,:)*ZX1(:,:))
-  ZS2M=SUM(SPA1(:,:)*SPA1(:,:))
+  ZS2M=SUM(SPA1JB(:,:)*SPA1JB(:,:))
   WRITE(NULOUT,*) '  VOR components : ',ZS1V,ZS2V
   WRITE(NULOUT,*) '  DIV components : ',ZS1D,ZS2D
   WRITE(NULOUT,*) '   T  components : ',ZS1T,ZS2T
@@ -313,17 +313,17 @@ IF (KPRT>=1) THEN
 ENDIF
 
 WRITE(NULOUT,*) ' '
-SPA3(:,:,:)=ZY3(:,:,:)
-SPA2(:,:)  =ZY2(:,:)
-SPA1(:,:)  =ZY1(:,:)
+SPA3JB(:,:,:)=ZY3(:,:,:)
+SPA2JB(:,:)  =ZY2(:,:)
+SPA1JB(:,:)  =ZY1(:,:)
 !FB      This tests cvaru3 only
 !FB      CALL CVARU3IAD(YVAZG)
 !FB      CALL CVARU3AD(YVAZG)
 CALL CVAR2INAD(YVAZG)
 CALL CVAR2AD(YVAZG)
-ZFY3(:,:,:)=SPA3(:,:,:)-ZY3(:,:,:)
-ZFY2(:,:)  =SPA2(:,:)-ZY2(:,:)
-ZFY1(:,:)  =SPA1(:,:)-ZY1(:,:)
+ZFY3(:,:,:)=SPA3JB(:,:,:)-ZY3(:,:,:)
+ZFY2(:,:)  =SPA2JB(:,:)-ZY2(:,:)
+ZFY1(:,:)  =SPA1JB(:,:)-ZY1(:,:)
 ZS3D=SUM(ZFY3(:,:,:)*ZFY3(:,:,:))
 ZS2D=SUM(ZFY2(:,:)*ZFY2(:,:))
 ZS1D=SUM(ZFY1(:,:)*ZFY1(:,:))
@@ -331,17 +331,17 @@ WRITE(NULOUT,*) ' dist( CVAR2AD.CVAR2INAD.Y , Y ) = ',ZS3D+ZS2D+ZS1D
 WRITE(NULOUT,*) '  breakdown 3D/2D fields=',ZS3D,ZS2D,ZS1D
 IF (KPRT>=1) THEN
   ZS1V=SUM(ZY3(:,:,1)*ZY3(:,:,1))
-  ZS2V=SUM(SPA3(:,:,1)*SPA3(:,:,1))
+  ZS2V=SUM(SPA3JB(:,:,1)*SPA3JB(:,:,1))
   ZS1D=SUM(ZY3(:,:,2)*ZY3(:,:,2))
-  ZS2D=SUM(SPA3(:,:,2)*SPA3(:,:,2))
+  ZS2D=SUM(SPA3JB(:,:,2)*SPA3JB(:,:,2))
   ZS1T=SUM(ZY3(:,:,3)*ZY3(:,:,3))
-  ZS2T=SUM(SPA3(:,:,3)*SPA3(:,:,3))
+  ZS2T=SUM(SPA3JB(:,:,3)*SPA3JB(:,:,3))
   ZS1Q=SUM(ZY3(:,:,4)*ZY3(:,:,4))
-  ZS2Q=SUM(SPA3(:,:,4)*SPA3(:,:,4))
+  ZS2Q=SUM(SPA3JB(:,:,4)*SPA3JB(:,:,4))
   ZS1P=SUM(ZY2(:,1)*ZY2(:,1))
-  ZS2P=SUM(SPA2(:,1)*SPA2(:,1))
+  ZS2P=SUM(SPA2JB(:,1)*SPA2JB(:,1))
   ZS1M=SUM(ZY1(:,:)*ZY1(:,:))
-  ZS2M=SUM(SPA1(:,:)*SPA1(:,:))
+  ZS2M=SUM(SPA1JB(:,:)*SPA1JB(:,:))
   WRITE(NULOUT,*) '  VOR components : ',ZS1V,ZS2V
   WRITE(NULOUT,*) '  DIV components : ',ZS1D,ZS2D
   WRITE(NULOUT,*) '   T  components : ',ZS1T,ZS2T

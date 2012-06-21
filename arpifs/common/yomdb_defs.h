@@ -1,6 +1,6 @@
 !*** Note: make sure that the variable to be redefined is in UPPERCASE
 !      and MAKE SURE THAT THE REDEFINITION (o_(it)%...) IS IN lowercase !!
-!    If you want to know what is what, please look at /cc/rd/odb/cma2odb/initmdb.F90
+!    If you want to know what is what, please look at odb/cma2odb/initmdb.F90
 #define CACTIVERETR o_(it)%cactiveretr
 #define LACTIVERETR o_(it)%lactiveretr
 !***  Observational array lengths
@@ -13,14 +13,8 @@
 #define NCOLS_SATBODY o_(it)%ncols_satbody
 #define NROWS_SATHDR o_(it)%nrows_sathdr
 #define NCOLS_SATHDR o_(it)%ncols_sathdr
-#define NROWS_MOBODY o_(it)%nrows_mobody
-#define NCOLS_MOBODY o_(it)%ncols_mobody
-#define NROWS_MOBHDR o_(it)%nrows_mobhdr
-#define NCOLS_MOBHDR o_(it)%ncols_mobhdr
 #define NROWS_ROBODY o_(it)%nrows_robody
 #define NCOLS_ROBODY o_(it)%ncols_robody
-#define NROWS_MOBSU o_(it)%nrows_mobsu
-#define NCOLS_MOBSU o_(it)%ncols_mobsu
 #define NROWS_ROBSU o_(it)%nrows_robsu
 #define NCOLS_ROBSU o_(it)%ncols_robsu
 #define NROWS_ROBDDR o_(it)%nrows_robddr
@@ -30,10 +24,7 @@
 #define SATPRED o_(it)%satpred
 #define SATBODY o_(it)%satbody
 #define SATHDR o_(it)%sathdr
-#define MOBODY o_(it)%mobody
-#define MOBHDR o_(it)%mobhdr
 #define ROBODY o_(it)%robody
-#define MOBSU o_(it)%mobsu
 #define ROBSU o_(it)%robsu
 #define MLNKH2B o_(it)%mlnkh2b
 #define ROBDDR o_(it)%robddr
@@ -175,6 +166,7 @@
 #define MLNK_HDR2ERRSTAT o_(it)%mlnk_hdr2errstat
 #define MLNK_HDR2SAT o_(it)%mlnk_hdr2sat
 #define MLNK_SAT2ATOVS o_(it)%mlnk_sat2atovs
+#define MLNK_SAT2LIMB o_(it)%mlnk_sat2limb
 #define MLNK_SAT2REO3 o_(it)%mlnk_sat2reo3
 #define MLNK_SAT2SSMI o_(it)%mlnk_sat2ssmi
 #define MLNK_SAT2SCATT o_(it)%mlnk_sat2scatt
@@ -334,8 +326,6 @@
 #define MDB_SATINST_AT_HDR      o_(it)%mdb_satinst_at_hdr 
 #define MDB_SATINST_AT_POOLMASK o_(it)%mdb_satinst_at_poolmask
 #define MDB_SATNAME_AT_HDR      o_(it)%mdb_satname_at_hdr
-!*** New @satob table item suggested by Niels Bormann [7/11/2002]
-#define MDB_CHAN_FREQ_AT_SATOB o_(it)%mdb_chan_freq_at_satob
 !*** New @body & @atovs entries proposed by Christina Koepken [26/11/2002]
 #define MDB_LANDSEA_OBS_AT_ATOVS o_(it)%mdb_landsea_obs_at_atovs
 #define MDB_CLD_FG_DEPAR_AT_BODY o_(it)%mdb_cld_fg_depar_at_body
@@ -382,6 +372,10 @@
 #define MDB_RAD_BIAS_AT_SSMI_BODY o_(it)%mdb_rad_bias_at_ssmi_body
 !*** checksum@hdr-word added to get over reproducibility problems for good [18/3/04 SS]
 #define MDB_CHECKSUM_AT_HDR o_(it)%mdb_checksum_at_hdr
+!*** New item added for radio occultation SBH [27/10/2004]
+#define MDBRADCURV                        o_(it)%mdbradcurv
+!*** New item added for limb measurements SBH [27/10/2004]
+#define MDB_LIMB_AZIMUTH o_(it)%mdb_limb_azimuth
 #define MDB_ANAPROP_AT_RADAR_BODY o_(it)%mdb_anaprop_at_radar_body
 #define MDB_ANTENHT_AT_RADAR_STATION o_(it)%mdb_antenht_at_radar_station
 #define MDB_BEAMWIDTH_AT_RADAR_STATION o_(it)%mdb_beamwidth_at_radar_station
@@ -413,3 +407,28 @@
 #define MDB_RAD_BIAS_AT_SSMI_BODY o_(it)%mdb_rad_bias_at_ssmi_body
 !*** checksum@hdr-word added to get over reproducibility problems for good [18/3/04 SS]
 #define MDB_CHECKSUM_AT_HDR o_(it)%mdb_checksum_at_hdr
+!*** New item added for radio occultation SBH [27/10/2004]
+#define MDBRADCURV                        o_(it)%mdbradcurv
+!*** New item added for limb measurements SBH [27/10/2004]
+#define MDB_LIMB_AZIMUTH o_(it)%mdb_limb_azimuth
+!*** New items for limb table
+#define MDB_NTAN_AT_LIMB o_(it)%mdb_ntan_at_limb
+#define MDB_ZTAN_AT_LIMB o_(it)%mdb_ztan_at_limb
+#define MDB_PTAN_AT_LIMB o_(it)%mdb_ptan_at_limb
+#define MDB_THTAN_AT_LIMB o_(it)%mdb_thtan_at_limb
+#define MDB_CLOUD_INDEX_AT_LIMB o_(it)%mdb_cloud_index_at_limb
+#define MDB_WINDOW_RAD_AT_LIMB o_(it)%mdb_window_rad_at_limb
+!*** New @atovs entries proposed by Thomas Auligne [03/02/2005]
+#define MDB_CLDCOVER_AT_ATOVS o_(it)%mdb_cldcover_at_atovs
+!*** New items for CO2 sink variable by Richard Engelen [09/06/2004]
+#define MDB_CO2BG_S_AT_ATOVS_PRED        o_(it)%mdb_co2bg_s_at_atovs_pred
+#define MDB_CO2ER_S_AT_ATOVS_PRED        o_(it)%mdb_co2er_s_at_atovs_pred
+#define MDB_CO2ANER_S_AT_ATOVS_PRED      o_(it)%mdb_co2aner_s_at_atovs_pred
+#define MDB_CO2INC_S_AT_ATOVS_PRED       o_(it)%mdb_co2inc_s_at_atovs_pred
+#define MDB_CO2_S_AT_ATOVS_PRED          o_(it)%mdb_co2_s_at_atovs_pred
+#define MDB_CO2BG_T_AT_ATOVS_PRED        o_(it)%mdb_co2bg_t_at_atovs_pred
+#define MDB_CO2ER_T_AT_ATOVS_PRED        o_(it)%mdb_co2er_t_at_atovs_pred
+#define MDB_CO2ANER_T_AT_ATOVS_PRED      o_(it)%mdb_co2aner_t_at_atovs_pred
+#define MDB_CO2INC_T_AT_ATOVS_PRED       o_(it)%mdb_co2inc_t_at_atovs_pred
+#define MDB_CO2_T_AT_ATOVS_PRED          o_(it)%mdb_co2_t_at_atovs_pred
+#define MDB_TROPO_AT_ATOVS_PRED          o_(it)%mdb_tropo_at_atovs_pred

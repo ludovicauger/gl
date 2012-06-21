@@ -52,25 +52,25 @@
   INTEGER :: nscan(JPSCAN), nscanch(JPCHAN,JPSCAN)
   INTEGER :: nscanchb(JPCHAN,JPSCAN,JBAND), nscanchbt(JPCHAN,JPSCAN,JBAND)
 
-  REAL(KIND=LONG) :: vmean_dep(JPCHAN), vmean_abs(JPCHAN)
-  REAL(KIND=LONG) :: vstd_dep(JPCHAN), vstd_abs(JPCHAN)
-  REAL(KIND=LONG) :: vec_dep(JPCHAN), vec_abs(JPCHAN)
+  REAL(KIND=JPIL) :: vmean_dep(JPCHAN), vmean_abs(JPCHAN)
+  REAL(KIND=JPIL) :: vstd_dep(JPCHAN), vstd_abs(JPCHAN)
+  REAL(KIND=JPIL) :: vec_dep(JPCHAN), vec_abs(JPCHAN)
 
-  REAL(KIND=LONG) :: vmn(JPCHAN), vstd0(JPCHAN)
-  REAL(KIND=LONG) :: vmnsc(JPCHAN,JPSCAN), vstdsc(JPCHAN,JPSCAN), vmnrl(JPCHAN,JPSCAN)
+  REAL(KIND=JPIL) :: vmn(JPCHAN), vstd0(JPCHAN)
+  REAL(KIND=JPIL) :: vmnsc(JPCHAN,JPSCAN), vstdsc(JPCHAN,JPSCAN), vmnrl(JPCHAN,JPSCAN)
  
-  REAL(KIND=LONG) :: vmnscb(JPCHAN,JPSCAN,JBAND), vstdscb(JPCHAN,JPSCAN,JBAND)
-  REAL(KIND=LONG) :: vmnrlb(JPCHAN,JPSCAN,JBAND)
-  REAL(KIND=LONG) :: vmnscbt(JPCHAN,JPSCAN,JBAND), vstdscbt(JPCHAN,JPSCAN,JBAND)
-  REAL(KIND=LONG) :: vmnrlbt(JPCHAN,JPSCAN,JBAND)
+  REAL(KIND=JPIL) :: vmnscb(JPCHAN,JPSCAN,JBAND), vstdscb(JPCHAN,JPSCAN,JBAND)
+  REAL(KIND=JPIL) :: vmnrlb(JPCHAN,JPSCAN,JBAND)
+  REAL(KIND=JPIL) :: vmnscbt(JPCHAN,JPSCAN,JBAND), vstdscbt(JPCHAN,JPSCAN,JBAND)
+  REAL(KIND=JPIL) :: vmnrlbt(JPCHAN,JPSCAN,JBAND)
 
   CHARACTER(LEN=10) :: labsel(10) = (/' WRONG SAT','  PATH 2+3','      LAND', &
                                       '  ROGUE TB',' ROGUE DTB','  BAD CH10', &
                                       '  OUTLIERS','          ','          ', &
                                       '      GOOD'/)
 
-  REAL(KIND=LONG) :: VMAX = 350.0, VMIN =  50.0, VDMAX = 50.0
-  REAL(KIND=LONG) :: PI = 3.141592654_LONG
+  REAL(KIND=JPIL) :: VMAX = 350.0, VMIN =  50.0, VDMAX = 50.0
+  REAL(KIND=JPIL) :: PI = 3.141592654_JPIL
 
   INTEGER :: ibin, ierr, iscanm
   INTEGER :: j, jv, jscan, js, k , l
@@ -81,7 +81,7 @@
 
   CHARACTER(LEN=2) :: cchan
 
-  REAL(KIND=LONG) :: vmn0, vmn0b(JBAND), VDHL8, VDLL8
+  REAL(KIND=JPIL) :: vmn0, vmn0b(JBAND), VDHL8, VDLL8
 
   LOGICAL :: LICE
 
@@ -103,10 +103,10 @@
   INTEGER :: ICOUNT= 0                              ! connter                                
   INTEGER :: IRADDP= 0                              ! fg / an dep                            
   LOGICAL :: QC_stat = .FALSE.
-  REAL(KIND=LONG)   :: VDLL8_sea  =  -4.0, VDHL8_sea  =  4.0        ! Limits on window chan diffs
-  REAL(KIND=LONG)   :: VDLL8_land =  -6.0, VDHL8_land =  4.0        ! Limits on window chan diffs
-  REAL(KIND=LONG)   :: VDLL8_ice  = -10.0, VDHL8_ice  =  4.0        ! Limits on window chan diffs
-  REAL(KIND=LONG)   :: FAC = 3.0                                    ! Sdev factor
+  REAL(KIND=JPIL)   :: VDLL8_sea  =  -4.0, VDHL8_sea  =  4.0        ! Limits on window chan diffs
+  REAL(KIND=JPIL)   :: VDLL8_land =  -6.0, VDHL8_land =  4.0        ! Limits on window chan diffs
+  REAL(KIND=JPIL)   :: VDLL8_ice  = -10.0, VDHL8_ice  =  4.0        ! Limits on window chan diffs
+  REAL(KIND=JPIL)   :: FAC = 3.0                                    ! Sdev factor
   NAMELIST /INPUTS/ ISAT, RTOVS, reuse_clear, NY, IYREG, ICLR, INST, ICLD, LNDCH, &
                     QC, ISURF, QC_stat, ICH8, KSCAN, &
                     VDHL8_sea, VDLL8_sea, VDHL8_land, VDLL8_land, VDHL8_ice, VDLL8_ice, FAC,&
@@ -264,10 +264,10 @@ loop1:&
   WHERE (nobs(:) /= 0)
     vmean_dep(:) = vmean_dep(:)/nobs(:)
     vstd_dep(:) = vstd_dep(:)/nobs(:) - vmean_dep(:)**2
-    vstd_dep(:) = SQRT(MAX(0.0_LONG,vstd_dep(:)))
+    vstd_dep(:) = SQRT(MAX(0.0_JPIL,vstd_dep(:)))
     vmean_abs(:) = vmean_abs(:)/nobs(:)
     vstd_abs(:) = vstd_abs(:)/nobs(:) - vmean_abs(:)**2
-    vstd_abs(:) = SQRT(MAX(0.0_LONG,vstd_abs(:)))
+    vstd_abs(:) = SQRT(MAX(0.0_JPIL,vstd_abs(:)))
   END WHERE
 
   vmn(:) = vmean_dep(:)
@@ -488,22 +488,22 @@ loop2:&
   WHERE (nobs(:) /= 0)
     vmean_dep(:) = vmean_dep(:)/nobs(:)
     vstd_dep(:) = vstd_dep(:)/nobs(:) - vmean_dep(:)**2
-    vstd_dep(:) = SQRT(MAX(0.0_LONG,vstd_dep(:)))
+    vstd_dep(:) = SQRT(MAX(0.0_JPIL,vstd_dep(:)))
     vmean_abs(:) = vmean_abs(:)/nobs(:)
     vstd_abs(:) = vstd_abs(:)/nobs(:) - vmean_abs(:)**2
-    vstd_abs(:) = SQRT(MAX(0.0_LONG,vstd_abs(:)))
+    vstd_abs(:) = SQRT(MAX(0.0_JPIL,vstd_abs(:)))
   END WHERE
 
   DO j=1, JPCHAN
     WHERE (nscanch(j,:) /= 0)
       vmnsc(j,:) = vmnsc(j,:)/nscanch(j,:)
       vstdsc(j,:) = vstdsc(j,:)/nscanch(j,:) - vmnsc(j,:)**2
-      vstdsc(j,:) = SQRT(MAX(0.0_LONG,vstdsc(j,:)))
+      vstdsc(j,:) = SQRT(MAX(0.0_JPIL,vstdsc(j,:)))
     END WHERE
     WHERE (nscanchbt(j,:,:) /= 0)
       vmnscbt(j,:,:) = vmnscbt(j,:,:)/nscanchbt(j,:,:)
       vstdscbt(j,:,:) = vstdscbt(j,:,:)/nscanchbt(j,:,:) - vmnscbt(j,:,:)**2
-      vstdscbt(j,:,:) = SQRT(MAX(0.0_LONG,vstdscbt(j,:,:)))
+      vstdscbt(j,:,:) = SQRT(MAX(0.0_JPIL,vstdscbt(j,:,:)))
     END WHERE
 
     IF (MOD(KSCAN,2) == 0 ) THEN

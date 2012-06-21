@@ -137,7 +137,7 @@ C            (LFISFM)
 C-----------------------------------------------------------------------
 C
 #ifndef f77
-      USE SDL_MODULE   , ONLY : SRL_ABORT
+      USE SDL_MODULE   , ONLY : SDL_SRLABORT
 #endif
 #include "lficom0.h"
 #ifndef f77
@@ -489,7 +489,7 @@ C
 C
 C            Aborts program.
 C
-          CALL SRL_ABORT
+          CALL SDL_SRLABORT
         ENDIF
 C
       ENDIF

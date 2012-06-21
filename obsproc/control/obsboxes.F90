@@ -42,7 +42,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMCMA   , ONLY : NMXDCL
 USE YOMCMDDR , ONLY : NCD1TM   ,NCD1MOT  ,NCD1TO   ,NCD1NSY  ,&
             &NCD1NAI  ,NCD1NSA  ,NCD1NDB  ,NCD1NTE  ,NCD1NPI  ,&
-            &NCD1NSM  ,NCD1NT   ,NCD1NPA  ,NCD1SC   ,NCD1NRR  ,&
+            &NCD1NSM  ,NCD1NT   ,NCD1NPA  ,NCD1SC   ,NCD1NLM  ,&
             &NCD1AL
 USE YOMIOD   , ONLY : NOUT
 USE distio   , only : get_next_unit
@@ -182,7 +182,7 @@ do jb = 1,IPROCB
      &KCMADDR1(NCD1NSM )+KCMADDR1(NCD1NT  ),&
      &KCMADDR1(NCD1NPA )                   ,&
      &KCMADDR1(NCD1SC  )                   ,&
-     &KCMADDR1(NCD1NRR )
+     &KCMADDR1(NCD1NLM )
   ENDDO
 ENDDO
 
@@ -207,7 +207,7 @@ do Jt = 1,INOTIMSL
    &KCMADDR1(NCD1NSM )+KCMADDR1(NCD1NT  ),&
    &KCMADDR1(NCD1NPA )                   ,&
    &KCMADDR1(NCD1SC  )                   ,&
-   &KCMADDR1(NCD1NRR )
+   &KCMADDR1(NCD1NLM )
   write(ifs_iounit,'(a10,a13,a13,a16,4a9,a15)')&
    &'!   Proc#','# of obs.','    Length','    Address',&
    &'N/W-lat','N/W-lon','S/E-lat','S/E-lon','Box weight'
@@ -241,7 +241,7 @@ do Jt = 1,INOTIMSL
        &KCMADDR1(NCD1NSM )+KCMADDR1(NCD1NT  ),&
        &KCMADDR1(NCD1NPA )                   ,&
        &KCMADDR1(NCD1SC  )                   ,&
-       &KCMADDR1(NCD1NRR )
+       &KCMADDR1(NCD1NLM )
     ENDDO
   ENDDO
 ENDDO

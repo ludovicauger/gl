@@ -27,33 +27,40 @@ PROGRAM sat_monitor
 ! ---------- ---------- ----
 ! Initial    20001026   Christina K"opken
 !                       Antje Dethof
-!            20010626   Niels Bormann: Introduced "mode" switch, AMVs,nobs, 
-!                         "obs_data" structure,user-defined pres_t/b for AMVs
-!            20010712   Christina K"opken: introduction of l_bcor_ext to use
-!                          bias correction not from FB but from external source
-!            20010903   Christina K"opken: introduction of option for selection
-!                          of quality control levels in sat_monitor (sat_qc)
-!            20011108   Niels Bormann: Altered time things, allowing more 
-!                          flexible control of monitoring interval through
-!                          lgeo_tslot & tslot_h. Adjusted all reading & output
-!                          routines accordingly.
-!            20011214   Christina K"opken: rename class to class_sat to avoid
-!                          confusion
-!            20020411   Christina K"opken: introduce ssmi option
-!            20020520   Niels Bormann: New binary files from ODB for AMVs
-!            20020710   Christina K"opken: new cloud detection (satqc_hirs) for 
-!                           HIRS and changes in satqc_csr for geos CSR (GOES)
-!            20020704   Antje Dethof: Included mode PWC and TEMP, to account for
-!                       satellite retrievals of integrated water vapour and
-!                       temperature from ENVISAT (GOMOS,MIPAS) and UARS (MLS)
-!            20030205   Pauline Butterworth: add more QC for SSM/I and increase
-!                            maxsurf to 4.
-!            20030224   Antje Dethof: Included mode in ASCII file names          
-!            20030331   Jonathan Smith  Added AIRS 
-!            20030613      "       "    Skip set_lev_boundaries for AIRS 
-!                          "       "    Let tslot_h=12 for AIRS (restrain to T+3)
-!                          "       "    Use index i for AIRS geo & hov QC 
-!            20030717      "       "    move set_airs_channels call & remove prints
+!            20010626   Niels Bormann:		Introduced "mode" switch, AMVs,nobs, "obs_data"
+!						structure,user-defined pres_t/b for AMVs
+!            20010712   Christina K"opken:	introduction of l_bcor_ext to use bias
+!						correction not from FB but from external
+!						source
+!            20010903   Christina K"opken: 	introduction of option for selection of
+!						quality control levels in sat_monitor (sat_qc)
+!            20011108   Niels Bormann:		Altered time things, allowing more flexible control
+!						of monitoring interval through lgeo_tslot & tslot_h.
+!						Adjusted all reading & output routines accordingly.
+!            20011214   Christina K"opken:	rename class to class_sat to avoid confusion
+!            20020411   Christina K"opken:	introduce ssmi option
+!            20020520   Niels Bormann:		New binary files from ODB for AMVs
+!            20020710   Christina K"opken:	new cloud detection (satqc_hirs) for HIRS
+!						and changes in satqc_csr for geos CSR (GOES)
+!            20020704   Antje Dethof:		Included mode PWC and TEMP, to account for satellite
+!						retrievals of integrated water vapour and temperature
+!						from ENVISAT (GOMOS,MIPAS) and UARS (MLS)
+!            20030205   Pauline Butterworth:	add more QC for SSM/I and increase maxsurf to 4.
+!            20030224   Antje Dethof:		Included mode in ASCII file names          
+!            20030331   Jonathan Smith:		Added AIRS 
+!            20030613      "       "    	Skip set_lev_boundaries for AIRS 
+!                          "       "    	Let tslot_h=12 for AIRS (restrain to T+3)
+!                          "       "    	Use index i for AIRS geo & hov QC 
+!            20030717      "       "    	move set_airs_channels call & remove prints
+!            20040721   Gerald van der Grijn:	Added new mode EARS for data received via the
+!						EUMETSAT ATOVS Retransmission Service
+!            20040722	Gerald van der Grijn:	mode, expver, class_sat, file_in, c_sat_qc,
+!						c_sat_qc_out LEN=80 --> LEN=120
+!            20040729   Antje Dethof:		Added new mode 'o3knmi' for ozone retrievals produced
+!                                               by KNMI.
+!            20050131	Gerald van der Grijn    Added flag dimension in hov and geo netCDF files
+!            200503     Gerald van der Grijn    Added new mode 'tcwv' for Total Column Water Vapour data
+!            200504     Gerald van der Grijn    Added new mode 'dmsprainy' for rain affected microwave data
 !
 !===============================================================================
 !
@@ -75,34 +82,35 @@ IMPLICIT NONE
   INTEGER, PARAMETER  :: &
     maxsurf=4  ,&! maximal number of surface types for one single measurement
     maxarea=15 ,&! maximal number of bands/areas for history file output
-    maxflag=10+max_satqc ,&! maximal number of flag types for history file output
+!    maxflag=10+max_satqc ,&! maximal number of flag types for geo, hov and hist netCDF output
     max_alldata_flag=10    ! maximal number of flag types for count of all obs (no qc)
 
 ! 1. Steering parameters (namelist input)
 !----------------------------------------
   INTEGER :: &
-    satellite          ,&! satellite to treat
-    sensor             ,&! instrument to treat
-    codetype           ,&! subtype of data
-    tslot_h            ,&! Length [h] of the monitoring interval
-    begintime          ,&! Begin time of monitoring interval (yyyymmddhh, exclusive) 
-    endtime            ,&! End time of monitoring interval (yyyymmddhh, inclusive)
-    midtime            ,&! Mid time of monitoring interval (yyyymmddhh), shifted 
-                         ! towards later time for odd interval hours
- !  arrays for history files
-    nsurf              ,&! number of surface types to treat(1=all,2=land,3=sea,4=sea-ice)
-    isel_surf(maxsurf) ,&! list of surface types to treat
-    nselect            ,&! number of channels/levels to treat
-    isel_chan(maxchan) ,&! list of channels/levels to treat
-    narea              ,&! number of bands/areas to treat
-    isel_area(maxarea) ,&! list of bands/areas to treat
-    nflag              ,&! number of bands/areas to treat
-    isel_flag(maxflag) ,&! list of bands/areas to treat
-                         ! 1=active, 2=all, 3=not active, 4=fg rej, 5=used,
-                         ! 6=varqc rej, 7=blacklisted, 8=failed
-                         ! 11=sat_qc1, 12=sat_qc2, 13=sat_qc2, 14=sat_qc4,15=sat_qc5
-!   array for geo means/hovmoeller files
-    isel_satqc(maxchan)  ! qc-number for stats output into hov, geo, (scatter)
+    satellite            ,&! satellite to treat
+    sensor               ,&! instrument to treat
+    codetype             ,&! subtype of data
+    tslot_h              ,&! Length [h] of the monitoring interval
+    begintime            ,&! Begin time of monitoring interval (yyyymmddhh, exclusive) 
+    endtime              ,&! End time of monitoring interval (yyyymmddhh, inclusive)
+    midtime              ,&! Mid time of monitoring interval (yyyymmddhh), shifted 
+                          ! towards later time for odd interval hours
+    nsurf                ,&! number of surface types to treat(1=all,2=land,3=sea,4=sea-ice)
+    isel_surf(maxsurf)   ,&! list of surface types to treat
+    nselect              ,&! number of channels/levels to treat
+    isel_chan(maxchan)   ,&! list of channels/levels to treat
+    narea                ,&! number of bands/areas to treat
+    isel_area(maxarea)   ,&! list of bands/areas to treat
+    nflaghist            ,&! number of flags to treat for history files
+    isel_flaghist(maxflag),&! list of flags to treat for history files
+                           ! 1=active, 2=all, 3=not active, 4=fg rej, 5=used,
+                           ! 6=varqc rej, 7=blacklisted, 8=failed
+                           ! 11=sat_qc1, 12=sat_qc2, 13=sat_qc2, 14=sat_qc4,15=sat_qc5
+    nflaghov             ,&! number of flags to treat for hovmoeller files
+    isel_flaghov(maxflag),&! list of flags to treat for hovmoeller files
+    nflaggeo             ,&! number of flags to treat for geo files
+    isel_flaggeo(maxflag)  !list of flags to treat for geo files
 
   LOGICAL         :: &
     l_inter      ,&! switch for interpolation of output to 'standard' pressure levels
@@ -124,16 +132,20 @@ IMPLICIT NONE
     lgeo_an_dep  ,&! geo means file: output of mean analysis departures
     lgeo_bcor    ,&! geo means file: output of mean bias correstion
     lgeo_obs_rms ,&! geo means file: output of obs. rms
-    lgeo_fg_rms  ,&! geo means file: output of first-geuss dep. rms
+    lgeo_fg_rms  ,&! geo means file: output of first-guess dep. rms
     lgeo_an_rms  ,&! geo means file: output of analysis dep. rms
     lgeo_bcor_rms,&! geo means file: output of bias correction rms
     lhov_obs     ,&! hovmoeller time-lat file: output of observations
     lhov_fg_dep  ,&! hovmoeller time-lat file: output of first-guess dep.
     lhov_an_dep  ,&! hovmoeller time-lat file: output of analysis dep.
-    lhov_bcor      ! hovmoeller time-lat file: output of bias correction
+    lhov_bcor    ,&! hovmoeller time-lat file: output of bias correction
+    lhov_obs_rms ,&! hovmoeller time-lat file: output of obs. rms
+    lhov_fg_rms  ,&! hovmoeller time-lat file: output of first-guess dep. rms
+    lhov_an_rms  ,&! hovmoeller time-lat file: output of analysis dep. rms
+    lhov_bcor_rms  ! hovmoeller time-lat file: output of bias correction rms
 
-  CHARACTER (LEN=80):: &
-    mode                 ,&! Monitoring mode (one of 'noaa','o3','pwc','temp','amv','geos','dmsp','airs'.)
+  CHARACTER (LEN=120):: &
+    mode                 ,&! Monitoring mode (one of 'noaa','ears','o3','pwc','temp','amv','geos','dmsp','airs','tcwv','dmsprainy')
     expver               ,&! experiment ID
     class_sat                ,&! experiment class_sat (e4,od,rd)
     file_in              ,&! fb input file or ECMA file
@@ -165,10 +177,12 @@ IMPLICIT NONE
   NAMELIST /history_area/narea,lon_west,lon_east,lat_north,lat_south
   NAMELIST /geo_means/lgeo_obs,lgeo_fg_dep,lgeo_an_dep,lgeo_bcor  ,&
                       lgeo_obs_rms,lgeo_fg_rms,lgeo_an_rms,lgeo_bcor_rms
-  NAMELIST /hov_lat/lhov_obs,lhov_fg_dep,lhov_an_dep,lhov_bcor
+  NAMELIST /hov_lat/lhov_obs,lhov_fg_dep,lhov_an_dep,lhov_bcor, &
+                    lhov_obs_rms,lhov_fg_rms,lhov_an_rms,lhov_bcor_rms
   NAMELIST /sel_lev/nselect,isel_chan,l_inter,pres_t,pres_b
-  NAMELIST /sel_flag/nflag,isel_flag
-  NAMELIST /sel_satqc/isel_satqc
+  NAMELIST /sel_flaghist/nflaghist,isel_flaghist
+  NAMELIST /sel_flaggeo/nflaggeo,isel_flaggeo
+  NAMELIST /sel_flaghov/nflaghov,isel_flaghov
 ! NAMELIST /tb_monitor/
 
 ! 2. Variables for main program 
@@ -220,7 +234,11 @@ IMPLICIT NONE
   INTEGER   ::   &
     isub,nsub       ! index to count subsets in bufr message
   REAL, ALLOCATABLE ::  &
-    zheight(:)      ! additional ozone layer height information in m 
+    zheight(:)      ! additional ozone layer height information in m
+
+! Extra fields for tcwv
+!----------------------------
+  TYPE(info_tcwv), ALLOCATABLE :: obs_tcwv(:), obs_dmsprainy(:)
 
 ! Extra fields for AIRS
 !---------------------
@@ -252,9 +270,11 @@ IMPLICIT NONE
        lgeo_obs,lgeo_fg_dep,lgeo_an_dep,lgeo_bcor         ,&!NAMELIST geo_means
        lgeo_obs_rms,lgeo_fg_rms,lgeo_an_rms,lgeo_bcor_rms ,&!NAMELIST geo_means
        lhov_obs,lhov_fg_dep,lhov_an_dep,lhov_bcor         ,&!NAMELIST hov_lat
+       lhov_obs_rms,lhov_fg_rms,lhov_an_rms,lhov_bcor_rms ,&!NAMELIST hov_lat
        nselect,isel_chan,l_inter,pres_t,pres_b            ,&!NAMELIST sel_lev
-       nflag,isel_flag                                    ,&!NAMELIST sel_flag
-       isel_satqc                                         ,&!NAMELIST sel_satqc
+       nflaghist,isel_flaghist                            ,&!NAMELIST sel_flaghist
+       nflaggeo,isel_flaggeo                              ,&!NAMELIST sel_flaggeo
+       nflaghov,isel_flaghov                              ,&!NAMELIST sel_flaghov
        lgeo_weekly,lgeo_monthly,lgeo_tslot,midtime,tslot_h) !NAMELIST time_average
 
 ! other initializations
@@ -322,31 +342,28 @@ IMPLICIT NONE
   isel_surf(nsurf+1:maxsurf)=0
   WRITE(*,surface_type)
 
-  READ(*,sel_flag,END=17)
+  READ(*,sel_flaghist,END=17)
 17 CONTINUE
-  isel_flag(nflag+1:maxflag)=0
-  WRITE(*,sel_flag)
+  isel_flaghist(nflaghist+1:maxflag)=0
+  WRITE(*,sel_flaghist)
 
-  READ(*,sel_satqc,END=18)
+  READ(*,geo_means,END=18)
 18 CONTINUE
-  WRITE(*,sel_satqc)
-! reset flags choice between 11-15  to 1-5 range
-  DO i=1,nselect
-     IF (isel_satqc(i) > 0 .and. isel_satqc(i) <= 10) THEN
-        PRINT *,'isel_satqc value not valid, choose either 0 or between 11 - 15 !!'
-        PRINT *,'channel/isel_satqc :',i,isel_chan(i),isel_satqc(i)
-        CALL EXIT (1)
-     ENDIF
-     IF (isel_satqc(i) > 0) isel_satqc(i) = isel_satqc(i) - 10
-  ENDDO
-
-  READ(*,geo_means,END=19)
-19 CONTINUE
   WRITE(*,geo_means)
+  
+  READ(*,sel_flaggeo,END=19)
+19 CONTINUE
+  isel_flaggeo(nflaggeo+1:maxflag)=0
+  WRITE(*,sel_flaggeo)
 
   READ(*,hov_lat,END=20)
 20 CONTINUE
   WRITE(*,hov_lat)
+
+  READ(*,sel_flaghov,END=21)
+21 CONTINUE
+  isel_flaghov(nflaghov+1:maxflag)=0
+  WRITE(*,sel_flaghov)
 
   PRINT *,'============================================================'
 
@@ -356,7 +373,7 @@ IMPLICIT NONE
 ! Section 2a: Setup of satellite definitions (name, number of channels....)
 !-------------------------------------------------------------------------------
   n_sat_qc=max_satqc
-  CALL init_sat_info_files(mode,satellite,sensor,class_sat,l_inter,pres_t,pres_b, &
+  CALL init_sat_info_files(mode,satellite,sensor,codetype,class_sat,l_inter,pres_t,pres_b, &
                            n_sat_qc,c_sat_qc)
 
   IF (l_scatter) THEN
@@ -432,6 +449,8 @@ IMPLICIT NONE
 ! allocate extra fields for quality info in geostationary CSR
   ALLOCATE ( csr_qi(nobs) , STAT=iallo )  ; ierr = ierr + iallo
   ALLOCATE ( obs_amv(nobs) , STAT=iallo ) ; ierr = ierr + iallo
+  ALLOCATE ( obs_tcwv(nobs) , STAT=iallo ) ; ierr = ierr + iallo
+  ALLOCATE ( obs_dmsprainy(nobs) , STAT=iallo ) ; ierr = ierr + iallo
   IF (TRIM(mode) == 'geos') THEN
      csr_qi%qitot=100.  ; csr_qi%qi1=100. ; csr_qi%qi2=100.  
      csr_qi%pclear= 100.; csr_qi%pcloud=0.
@@ -474,20 +493,25 @@ IMPLICIT NONE
 
   SELECT CASE (TRIM(mode))
 
-  CASE ('o3','pwc','temp')
+  CASE ('o3','o3knmi','pwc','temp')
      PRINT *,'Opening O3/PWC/Temp fb file ',file_in
      PRINT *,'Mode: ',TRIM(mode)
      CALL PBOPEN(unit_in,file_in,'r',ierr)
      isub = 0 ! counter for bufr subsets
      nsub = 0 ! number of bufr subsets
 
-  CASE ('geos','noaa','dmsp')
+  CASE ('geos','noaa','ears')
      PRINT *,file_in
      OPEN(unit_in,FILE=file_in,ACCESS='SEQUENTIAL',FORM='UNFORMATTED', &
           STATUS='old',IOSTAT=ierr)
-
+	  
+  CASE ('dmsp')
+     PRINT *,file_in
+     OPEN(unit_in,FILE=file_in,ACCESS='SEQUENTIAL',FORM='UNFORMATTED', &
+          STATUS='old',IOSTAT=ierr)
+      
   CASE ('amv_speed','amv_dir','amv_u','amv_v','amv_vd')
-       IF (.NOT. l_odb) THEN
+     IF (.NOT. l_odb) THEN
        PRINT *,file_in
        OPEN(unit_in,FILE=file_in,FORM='UNFORMATTED', &
           STATUS='old',IOSTAT=ierr)
@@ -499,7 +523,20 @@ IMPLICIT NONE
        OPEN(unit_in,FILE=file_in,FORM='UNFORMATTED', &
           STATUS='old',IOSTAT=ierr)
      ENDIF
-
+  
+  CASE ('tcwv')
+     IF (.NOT. l_odb) THEN
+       PRINT *,file_in
+       OPEN(unit_in,FILE=file_in,FORM='UNFORMATTED', &
+          STATUS='old',IOSTAT=ierr)
+     ENDIF
+  
+  CASE ('dmsprainy')
+     IF (.NOT. l_odb) THEN
+       PRINT *,file_in
+       OPEN(unit_in,FILE=file_in,FORM='UNFORMATTED', &
+          STATUS='old',IOSTAT=ierr)
+     ENDIF
   END SELECT
 
   IF (ierr /= 0) THEN
@@ -516,7 +553,7 @@ IMPLICIT NONE
      SELECT CASE (TRIM(mode))
      CASE ('geos','dmsp')
         bcor_ext%l_scan_cor=.false. ! no scan corr. for geos, not tested for dmsp
-     CASE ('noaa')
+     CASE ('noaa','ears')
         bcor_ext%l_scan_cor=.true.
      CASE DEFAULT
         bcor_ext%l_scan_cor=.false.
@@ -562,14 +599,39 @@ IMPLICIT NONE
     icount=icount+1
 
     SELECT CASE (TRIM(mode))
-    CASE ('geos','noaa','dmsp')
+    CASE ('geos','noaa','dmsp','ears')
       CALL fbdatin_radiance(unit_in,mode,satellite,sensor,begintime,endtime,&! input
                        l_bcor_ext,bcor_ext                                 ,&! input
                        rlat,rlon,in_time,surf_typ,obs,csr_qi               ,&! output
                        ierr,lend)
+      
       IF (ierr == 1) CYCLE treat_one_record   ! wrong satellite/sensor/time/...
+    
+    CASE ('tcwv')
+      IF ( l_odb ) THEN
+        PRINT *, 'SAT_MONITOR: Direct READ from ODB for TCWV not implemented'
+        CALL EXIT(1)
+      ELSE
+        CALL odb_datin_tcwv(unit_in,begintime,endtime,        & ! input
+                             rlat,rlon,surf_typ,obs,obs_tcwv, & ! output
+			     ierr,lend)
+      END IF            
 
-    CASE ('o3')
+      IF (ierr == 1) CYCLE treat_one_record   ! wrong satellite, or sensor, or time, or.. .
+  
+    CASE ('dmsprainy')
+      IF ( l_odb ) THEN
+        PRINT *, 'SAT_MONITOR: Direct READ from ODB for DMSPRAINY not implemented'
+        CALL EXIT(1)
+      ELSE
+        CALL odb_datin_dmsprainy(unit_in,begintime,endtime,        & ! input
+                             rlat,rlon,surf_typ,obs,obs_dmsprainy, & ! output
+			     ierr,lend)
+      END IF            
+
+      IF (ierr == 1) CYCLE treat_one_record   ! wrong satellite, or sensor, or time, or.. .
+  
+    CASE ('o3','o3knmi')
 
       CALL fbdatin_o3(unit_in,satellite,sensor,begintime,endtime,l_inter,nchan_in, &! input
                     rlat,rlon,pres_t,pres_b,obs,surf_typ,zheight                  ,&! output
@@ -596,18 +658,18 @@ IMPLICIT NONE
 
     CASE ('amv_speed','amv_dir','amv_u','amv_v','amv_vd')
       IF ( l_odb ) THEN
-        CALL odb_datin_amv(mode,satellite,sensor,endtime,tslot_h      ,&! input
-                       pres_t(1:nchan),pres_b(1:nchan)                ,&!
-                       rlat,rlon,surf_typ,obs,obs_amv                 ,&! output
+        CALL odb_datin_amv(mode,satellite,sensor,endtime,tslot_h, &! input
+                       pres_t(1:nchan),pres_b(1:nchan)           ,&!
+                       rlat,rlon,surf_typ,obs,obs_amv            ,&! output
                        ierr,lend)
       ELSE
-        CALL odb_datin_amv2(unit_in,mode,satellite,sensor,begintime,endtime,&! input
-                       pres_t(1:nchan),pres_b(1:nchan)                ,&!
-                       rlat,rlon,surf_typ,obs,obs_amv                 ,&! output
+        CALL odb_datin_amv2(unit_in,mode,satellite,sensor,begintime,endtime, &! input
+                       pres_t(1:nchan),pres_b(1:nchan)                      ,&!
+                       rlat,rlon,surf_typ,obs,obs_amv                       ,&! output
                        ierr,lend)
-!        CALL fbdatin_amv(unit_in,mode,satellite,sensor,begintime,endtime,&! input
-!                       pres_t(1:nchan),pres_b(1:nchan)              ,&!
-!                       rlat,rlon,surf_typ,obs,obs_amv               ,&! output
+!        CALL fbdatin_amv(unit_in,mode,satellite,sensor,begintime,endtime, &! input
+!                       pres_t(1:nchan),pres_b(1:nchan)                   ,&!
+!                       rlat,rlon,surf_typ,obs,obs_amv                    ,&! output
 !                       ierr,lend)
       ENDIF
 
@@ -618,10 +680,8 @@ IMPLICIT NONE
         PRINT *, 'SAT_MONITOR: Direct READ from ODB for AIRS not implemented'
         CALL EXIT(1)
       ELSE
-        CALL odb_datin_airs( unit_in, airs_chan, begintime, endtime,    & ! input
-                             airs_chan_num,                             &
-                       rlat, rlon, surf_typ, obs, obs_airs, ierr, lend )  ! output
-      
+        CALL odb_datin_airs(unit_in,airs_chan,begintime,endtime,airs_chan_num, & ! input
+                             rlat,rlon,surf_typ,obs,obs_airs,ierr,lend)          ! output
       END IF            
 
       IF (ierr == 1) CYCLE treat_one_record   ! wrong satellite, or sensor, or time, or.. .
@@ -647,14 +707,14 @@ IMPLICIT NONE
 !             QC2 : additional quality check, but attention :
 !                   -> data flagged here are excluded from any statistics !!
 !             sat_QC : quality check for clouds, rain etc.
-!                   -> flags from this check may be selected using isel_satqc,
-!                      isel_flag to get stats on a restricted (QCed) data sample
+!                   -> flags from this check may be selected using values > 10 in
+!                      isel_flag...
 !-------------------------------------------------------------------------------
     obs%l_qc1 = .true.   
     obs%l_qc2 = .true.   
 
     SELECT CASE (TRIM(mode))
-    CASE ('geos','noaa','dmsp')
+    CASE ('geos','noaa','dmsp','ears')
 
       SELECT CASE (TRIM(cname_instr))
       CASE('CSR','HIRS','SSU')          ! basic check only for SSU
@@ -670,10 +730,9 @@ IMPLICIT NONE
                            max_satqc,sat_qc)
 
       CASE ('SSM/I')
-
-         CALL satqc_ssmi(cname_instr,obs,surf_typ,max_satqc,sat_qc)
-         CALL qc1_rad_mw(obs%obs_dat,obs%l_qc1,obs%nflag_qc1)  
-
+         
+	CALL satqc_ssmi(cname_instr,obs,surf_typ,max_satqc,sat_qc)
+        CALL qc1_rad_mw(obs%obs_dat,obs%l_qc1,obs%nflag_qc1)   
 
       CASE ('AMSU-A','AMSU-B','MSU')
 
@@ -681,8 +740,16 @@ IMPLICIT NONE
         CALL satqc_amsu(cname_instr,obs,surf_typ,max_satqc,sat_qc)
 
       END SELECT
-
-    CASE ('o3')
+    
+    CASE ('tcwv')
+        CALL qc1_tcwv(obs%obs_dat,obs%l_qc1,obs%nflag_qc1)
+        CALL satqc_tcwv(obs,obs_tcwv,max_satqc,sat_qc)
+    
+    CASE ('dmsprainy')
+        CALL qc1_rad_mw(obs%obs_dat,obs%l_qc1,obs%nflag_qc1)
+        CALL satqc_tcwv(obs,obs_dmsprainy,max_satqc,sat_qc)
+    
+    CASE ('o3','o3knmi')
       CALL qc1_o3(obs%obs_dat,obs%l_qc1,obs%nflag_qc1)
       CALL satqc_o3(obs,max_satqc,sat_qc)
 
@@ -701,7 +768,7 @@ IMPLICIT NONE
       CALL qc1_temp( obs%obs_dat, obs%l_qc1, obs%nflag_qc1)      ! gross BT check for QC1
       CALL qc2_airs( obs%flag%nodata, obs%l_qc2, obs%nflag_qc2) ! missing channel for QC2
       CALL satqc_airs( obs, max_satqc, sat_qc )                  ! set flags in sat_qc 
-
+      
     END SELECT
 
 !-------------------------------------------------------------------------------
@@ -733,41 +800,40 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
     IF(l_history) CALL add_hist(rlat,rlon                           ,&
                     isel_chan(1:nselect),narea                      ,&
-                    maxsurf,maxflag                                     ,&
+                    maxsurf,maxflag                                 ,&
                     obs,surf_typ,sat_qc                             ,&
                     lon_west(1:narea),lon_east(1:narea),             &
                     lat_north(1:narea),lat_south(1:narea))
 
 !-------------------------------------------------------------------------------
 ! Section 9b: hovmoeller history : lat - time
-!             !! use data according to quality check chosen in isel_satqc
 !-------------------------------------------------------------------------------
-    if (trim(mode) == 'airs') then 
-      do i=1,nselect                    ! use "do loop" index as AIRS channel numbers not continuos 
-        if (isel_satqc(i) > 0) then 
-           obs(i)%l_qc = obs(i)%l_qc .and. sat_qc(i)%l_qc(isel_satqc(i))
-        end if
-        ! print *, i, isel_satqc(i), obs(i)%l_qc, sat_qc(i)%l_qc(isel_satqc(i)), ' -?',isel_chan(i)
-      end do
-    else 
-    DO i=1,nselect 
-      IF (isel_satqc(i) > 0) &
-         obs(isel_chan(i))%l_qc = obs(isel_chan(i))%l_qc .and. &
-                                  sat_qc(isel_chan(i))%l_qc(isel_satqc(i)) 
-    ENDDO
-    end if 
+!    if (trim(mode) == 'airs') then 
+!      do i=1,nselect                    ! use "do loop" index as AIRS channel numbers not continuos 
+!        if (isel_satqc(i) > 0) then 
+!           obs(i)%l_qc = obs(i)%l_qc .and. sat_qc(i)%l_qc(isel_satqc(i))
+!        end if
+!        ! print *, i, isel_satqc(i), obs(i)%l_qc, sat_qc(i)%l_qc(isel_satqc(i)), ' -?',isel_chan(i)
+!      end do
+!    else 
+!    DO i=1,nselect 
+!      IF (isel_satqc(i) > 0) &
+!         obs(isel_chan(i))%l_qc = obs(isel_chan(i))%l_qc .and. &
+!                                  sat_qc(isel_chan(i))%l_qc(isel_satqc(i)) 
+!    ENDDO
+!    end if 
 
-    IF(l_hov) CALL add_hov(rlat,isel_chan(1:nselect)  ,&
-                         obs)
+    IF(l_hov) CALL add_hov(rlat,isel_chan(1:nselect),&
+                         maxflag                    ,& 
+                         obs,sat_qc)
 
 !-------------------------------------------------------------------------------
 ! Section 9c: means on geograhical lat/lon grid
-!             !! use data according to quality check chosen in isel_satqc
 !-------------------------------------------------------------------------------
-
-    IF(l_geomean) CALL add_geo(rlat,rlon          ,&
-                             isel_chan(1:nselect) ,&
-                             obs)
+    IF(l_geomean) CALL add_geo(rlat,rlon         ,&
+                             isel_chan(1:nselect),&
+			     maxflag             ,&
+                             obs,sat_qc)
 
 !-------------------------------------------------------------------------------
 ! Section 9d: histogram of binned departures : not implemented 
@@ -824,16 +890,18 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 ! Section 10: Update and write history files / area mean files
 !-------------------------------------------------------------------------------
-! Section 10a: hovmoeller file of zonal mean lat-time fields for nselect channels,
+! Section 10a: hovmoeller file of zonal mean lat-time fields for nselect channels, nflag flagtypes
 !              output to netCDF file
 !-------------------------------------------------------------------------------
 
   IF(l_hov) THEN
      PRINT *,'Output of Hovmoeller diagram statistics'
-     CALL out_hov_nc(file_nc_hov,satellite,sensor,codetype,expver ,&
-                     tslot_h,midtime,nselect,isel_chan(1:nselect) ,&
-                     lhov_obs,lhov_fg_dep,lhov_an_dep,lhov_bcor   ,&
-                     ierr)
+     CALL out_hov_nc(file_nc_hov,satellite,sensor,codetype,expver   ,&
+                     tslot_h,midtime,nselect,isel_chan(1:nselect)   ,&
+		     nflaghov,isel_flaghov(1:nflaghov)              ,&
+                     lhov_obs,lhov_fg_dep,lhov_an_dep,lhov_bcor     ,&
+                     lhov_obs_rms,lhov_fg_rms,lhov_an_rms,lhov_bcor_rms ,&
+		     ierr)
 
      IF (ierr /= 0) THEN
         PRINT *,'SAT_MONITOR: Error in writing to netCDF file !'
@@ -849,8 +917,8 @@ IMPLICIT NONE
      PRINT *,'Output of history file statistics'
      CALL out_hist_nc(file_nc_hist,satellite,sensor,codetype,expver          ,&
                       tslot_h,midtime                                        ,&
-                      nselect,isel_chan(1:nselect),narea,nsurf,isel_surf(1:nsurf)   ,&
-                      max_alldata_flag,nflag,isel_flag(1:nflag)              ,&
+                      nselect,isel_chan(1:nselect),narea,nsurf,isel_surf(1:nsurf),&
+                      max_alldata_flag,nflaghist,isel_flaghist(1:nflaghist)  ,&
                       lon_west(1:narea),lon_east(1:narea)                    ,&
                       lat_north(1:narea),lat_south(1:narea)                  ,&
                       lh_fg_dep,lh_an_dep                                    ,&
@@ -865,26 +933,26 @@ IMPLICIT NONE
 
 !-------------------------------------------------------------------------------
 ! Section 10c: geo files of mean fields on geograhical lat/lon grid, 
-!              for nselect channels, and QC-level chosen per channel in isel_satqc 
+!              for nselect channels, nflag flagtypes 
 !              units=50,51 for weekly/monthly means, 52-... for hourly files (-79)
 !-------------------------------------------------------------------------------
   IF(l_geomean) THEN
      IF (lgeo_weekly) THEN
         PRINT *,'Output of means on geo grid (weekly file) '
-        CALL out_geo_nc(file_nc_geo_w,satellite,sensor,codetype,expver  ,&
-                      lgeo_tslot,begintime,midtime,endtime              ,&
-                      nselect,isel_chan(1:nselect)                      ,&
-                      lgeo_obs,lgeo_fg_dep,lgeo_an_dep,lgeo_bcor        ,&
-                      lgeo_obs_rms,lgeo_fg_rms,lgeo_an_rms,lgeo_bcor_rms,&
+        CALL out_geo_nc(file_nc_geo_w,satellite,sensor,codetype,expver               ,&
+                      lgeo_tslot,begintime,midtime,endtime                           ,&
+                      nselect,isel_chan(1:nselect),nflaggeo,isel_flaggeo(1:nflaggeo) ,&
+                      lgeo_obs,lgeo_fg_dep,lgeo_an_dep,lgeo_bcor                     ,&
+                      lgeo_obs_rms,lgeo_fg_rms,lgeo_an_rms,lgeo_bcor_rms             ,&
                       ierr)
      ENDIF
      IF (lgeo_monthly) THEN
          PRINT *,'Output of means on geo grid (monthly file) '
-         CALL out_geo_nc(file_nc_geo_m,satellite,sensor,codetype,expver ,&
-                      lgeo_tslot,begintime,midtime,endtime              ,&
-                      nselect,isel_chan(1:nselect)                      ,&
-                      lgeo_obs,lgeo_fg_dep,lgeo_an_dep,lgeo_bcor        ,&
-                      lgeo_obs_rms,lgeo_fg_rms,lgeo_an_rms,lgeo_bcor_rms,&
+         CALL out_geo_nc(file_nc_geo_m,satellite,sensor,codetype,expver              ,&
+                      lgeo_tslot,begintime,midtime,endtime                           ,&
+                      nselect,isel_chan(1:nselect),nflaggeo,isel_flaggeo(1:nflaggeo) ,&
+                      lgeo_obs,lgeo_fg_dep,lgeo_an_dep,lgeo_bcor                     ,&
+                      lgeo_obs_rms,lgeo_fg_rms,lgeo_an_rms,lgeo_bcor_rms             ,&
                       ierr)
      ENDIF
   ENDIF
@@ -939,7 +1007,7 @@ IMPLICIT NONE
   INTEGER               :: chanall, chan_count,  x1,           &        ! loop counter
                            number324,       &   ! leading index out of 324 (not required)
                            io_err
-  CHARACTER (LEN=40), PARAMETER  :: channel_file = '/ws/scratch/rd/sts/airs_ch.txt'
+  CHARACTER (LEN=40), PARAMETER  :: channel_file = 'airs_ch'
 
 ! Begin Subroutine set_airs_channels 
 !-------------------------------------------------------------------------------

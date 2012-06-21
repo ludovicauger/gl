@@ -36,6 +36,11 @@ MODULE mod_sat_create_netcdf
 !                          satellite retrievals of integrated water vapour and
 !                          temperature from ENVISAT (GOMOS,MIPAS) and UARS (MLS)
 !            20030407   Jonathan Smith : added 'airs' mode (same as 'noaa', .. .)
+!            20040723   Gerald van der Grijn: added EARS mode (same as 'noaa', .. .)
+!            20040729   Antje Dethof: added o3knmi mode (same as 'o3')
+!            20050127   Gerald van der Grijn: added flag dim. for hov and geo netCDF
+!            200503     Gerald van der Grijn: added mode 'tcwv'
+!            200504     Gerald van der Grijn: added mode 'dmsprainy'
 !
 ! Code Description:
 ! Language: Fortran 90.
@@ -75,9 +80,11 @@ CONTAINS
 SUBROUTINE template_hov(file_net,satellite,sensor,codetype,expver,tslot_h  ,&
                       l_bcor_ext                                           ,&
                       nselect,isel_chan,midtime,dlat_h                     ,&
+                      nflag,isel_flag                                      ,&
                       lhov_obs,lhov_fg_dep,lhov_an_dep,lhov_bcor           ,&
+                      lhov_obs_rms,lhov_fg_rms,lhov_an_rms,lhov_bcor_rms   ,&
                       cname_sat,cname_instr,mode                           ,&
-                      lev_t,lev_b,c_sat_qc_out                             ,&
+                      lev_t,lev_b,c_sat_qc                                 ,&
                       ierr)
 !-------------------------------------------------------------------------------
 !
@@ -111,27 +118,33 @@ IMPLICIT NONE
 ! 1. Steering parameters (namelist input)
 !----------------------------------------
   INTEGER, INTENT(IN) :: &
-    satellite    ,&! satellite to treat
-    sensor       ,&! instrument to treat
-    codetype     ,&! subtype of data
-    nselect      ,&! number of channels/levels to treat
+    satellite          ,&! satellite to treat
+    sensor             ,&! instrument to treat
+    codetype           ,&! subtype of data
+    nselect            ,&! number of channels/levels to treat
     isel_chan(nselect) ,&! list of channels/levels to treat
-    tslot_h      ,&! Length [h] of monitoring interval
-    midtime        ! Mid-time (yyyymmddhh) of monitoring interval
+    nflag              ,&! number of IFS flags to treat
+    isel_flag(nflag)   ,&! list of IFS flags to treat
+    tslot_h            ,&! Length [h] of monitoring interval
+    midtime              ! Mid-time (yyyymmddhh) of monitoring interval
 
   LOGICAL, INTENT(IN) :: &
-    l_bcor_ext   ,&! flag that bcor value derived with external coefficients
-    lhov_obs     ,&! output of mean observations in hovmoeller file
-    lhov_fg_dep  ,&! output of mean first guess departures in hovmoeller file
-    lhov_an_dep  ,&! output of mean analysis departures in hovmoeller file
-    lhov_bcor      ! output of mean bias correction in hovmoeller file
+    l_bcor_ext      ,&! flag that bcor value derived with external coefficients
+    lhov_obs        ,&! output of mean observations in hovmoeller file
+    lhov_fg_dep     ,&! output of mean first guess departures in hovmoeller file
+    lhov_an_dep     ,&! output of mean analysis departures in hovmoeller file
+    lhov_bcor       ,&! output of mean bias correction in hovmoeller file
+    lhov_obs_rms    ,&! output of mean observations in hovmoeller file
+    lhov_fg_rms     ,&! output of mean first guess departures in hovmoeller file
+    lhov_an_rms     ,&! output of mean analysis departures in hovmoeller file
+    lhov_bcor_rms     ! output of mean bias correction in hovmoeller file
         
   CHARACTER (LEN=*), INTENT(IN)   :: &
     mode          ,&! Mode of monitoring 
     expver        ,&! experiment ID
     cname_sat     ,&! name of satellite
     cname_instr   ,&! name of satellite
-    c_sat_qc_out(nselect) ! comment for QC level selected for each channel
+    c_sat_qc(:)     ! comment for satqc flags
 
   REAL, INTENT(IN) :: & 
     dlat_h        ,&! latitude grid resolution for Hovmoeller plots
@@ -147,24 +160,30 @@ IMPLICIT NONE
    time_len   = NF_UNLIMITED ,&! dimension length
    nvdims_time = 1 ,&! rank (number of dims) for dates
    nvdims_axes = 1 ,&! rank (number of dims) for lat/lev
-   nvdims_field = 3  ! rank (number of dims) for fields 
+   nvdims_field = 4  ! rank (number of dims) for fields 
 
   INTEGER :: &  
-    nlat_h      ,&! dimension length
-    iret        ,&! error status return
-    ncid        ,&! netCDF id
-    id_lat      ,&! pointers for dimension info (global)
-    id_level    ,&! pointers for dimension info (global)
-    id_time     ,&! pointers for dimension info (global)
-    varid_lat   ,&! variable ids
-    varid_lev   ,&! variable ids
-    varid_t     ,&! variable ids
-    varid_date  ,&! variable ids
-    varid_num   ,&! variable ids
-    varid_obs   ,&! variable ids
-    varid_fg_dep,&! variable ids
-    varid_an_dep,&! variable ids
-    varid_bcor    ! variable ids
+    nlat_h       ,&! dimension length
+    iret         ,&! error status return
+    ncid         ,&! netCDF id
+    id_lat       ,&! pointers for dimension info (global)
+    id_level     ,&! pointers for dimension info (global)
+    id_flag      ,&! pointers for dimension info (global)
+    id_time      ,&! pointers for dimension info (global)
+    varid_lat    ,&! variable ids
+    varid_lev    ,&! variable ids
+    varid_flag   ,&! variable ids
+    varid_t      ,&! variable ids
+    varid_date   ,&! variable ids
+    varid_num    ,&! variable ids
+    varid_obs    ,&! variable ids
+    varid_fg_dep ,&! variable ids
+    varid_an_dep ,&! variable ids
+    varid_bcor   ,&! variable ids
+    varid_obs_rms,&! variable ids
+    varid_fg_rms ,&! variable ids
+    varid_an_rms ,&! variable ids
+    varid_bcor_rms ! variable ids
 
   INTEGER :: &
     vdims_axes(nvdims_axes)   ,&!variable shapes
@@ -182,10 +201,12 @@ IMPLICIT NONE
     cunit        ! character string for units of field    
 
   CHARACTER (LEN=240) :: &
-    cname        ! name of field    
-
+    cname      ,&! name of field    
+    cdummy       ! string for whatever usage
+  
   INTEGER, ALLOCATABLE, DIMENSION(:) :: &
-    level        !data variables
+    level      ,&!data variables
+    flag         !data variables
 
   REAL, ALLOCATABLE, DIMENSION(:) :: &
     lat          !data variables
@@ -205,8 +226,12 @@ IMPLICIT NONE
   SELECT CASE (TRIM(mode))
   CASE ('noaa','dmsp','geos','airs')
      title='Statistics for Radiances from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
+  CASE ('ears')
+     title='Statistics for Radiances (EARS) from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('o3')
      title='Statistics for Ozone from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
+  CASE ('o3knmi')
+     title='Statistics for Ozone from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)//' (KNMI)'
   CASE ('pwc')
      title='Statistics for Water vapour from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('temp')
@@ -221,6 +246,10 @@ IMPLICIT NONE
      title='Statistics for AMV v from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('amv_vd')
      title='Statistics for AMV VD from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
+  CASE ('tcwv')
+     title='Statistics for Total Column Water Vapour from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
+  CASE ('dmsprainy')
+     title='Statistics for Rain Affected Microwave Radiances from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   END SELECT
 
 !-------------------------------------------------------------------------------
@@ -231,6 +260,11 @@ IMPLICIT NONE
   ALLOCATE(level(nselect))
   DO i = 1,nselect  
     level(i) = isel_chan(i)
+  ENDDO
+
+  ALLOCATE(flag(nflag))
+  DO i = 1,nflag
+    flag(i) = isel_flag(i)
   ENDDO
 
   ALLOCATE(lat(nlat_h))
@@ -249,20 +283,30 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 ! Section 2b: define global attributes
 !-------------------------------------------------------------------------------
-  iret = nf_put_att_text(ncid, NF_GLOBAL, 'Datatype', LEN_TRIM(datatype), datatype)
-  iret = nf_put_att_text(ncid, NF_GLOBAL, 'title', LEN_TRIM(title),title)
-  iret = nf_put_att_text(ncid, NF_GLOBAL, 'expver',LEN_TRIM(expver), expver)
-  iret = nf_put_att_int(ncid, NF_GLOBAL, 'satellite', NF_INT, 1, satellite)
-  iret = nf_put_att_int(ncid, NF_GLOBAL, 'sensor', NF_INT, 1, sensor)
-  iret = nf_put_att_int (ncid, NF_GLOBAL, 'codetype', NF_INT, 1, codetype)
-  iret = nf_put_att_int(ncid, NF_GLOBAL, 'nlat', NF_INT, 1, nlat_h)
-  iret = nf_put_att_int(ncid, NF_GLOBAL, 'nlev', NF_INT, 1, nselect)
-  iret = nf_put_att_int(ncid, NF_GLOBAL, 'levels', NF_INT, nselect, isel_chan)
-  cname=c_sat_qc_out(1)
-  DO i=2,nselect
-     cname=TRIM(cname)//','//c_sat_qc_out(i)
+  iret = nf_put_att_text(ncid, NF_GLOBAL, 'Datatype',  LEN_TRIM(datatype),datatype)
+  iret = nf_put_att_text(ncid, NF_GLOBAL, 'title',     LEN_TRIM(title),   title)
+  iret = nf_put_att_text(ncid, NF_GLOBAL, 'expver',    LEN_TRIM(expver),  expver)
+  iret = nf_put_att_int(ncid,  NF_GLOBAL, 'satellite', NF_INT, 1,         satellite)
+  iret = nf_put_att_int(ncid,  NF_GLOBAL, 'sensor',    NF_INT, 1,         sensor)
+  iret = nf_put_att_int(ncid,  NF_GLOBAL, 'codetype',  NF_INT, 1,         codetype)
+  iret = nf_put_att_int(ncid,  NF_GLOBAL, 'nlat',      NF_INT, 1,         nlat_h)
+  iret = nf_put_att_int(ncid,  NF_GLOBAL, 'nlev',      NF_INT, 1,         nselect)
+  iret = nf_put_att_int(ncid,  NF_GLOBAL, 'levels',    NF_INT, nselect,   isel_chan)
+  iret = nf_put_att_int(ncid,  NF_GLOBAL, 'nflag',     NF_INT, 1,         nflag)
+  iret = nf_put_att_int(ncid,  NF_GLOBAL, 'flag_types',NF_INT, nflag,     isel_flag)
+  IF (TRIM(mode) == 'airs') THEN 
+    cname='1=all, 2=clear, 3=used, 4=varqc rejected, 5=blacklisted, '// &
+          '6=fg rejected, 7=not active, 8=failed' 
+  ELSE
+    cname='1=all, 2=active, 3=used, 4=varqc rejected, 5=blacklisted, '// &
+        '6=fg rejected, 7=not active, 8=failed' 
+  END IF
+  k=SIZE(c_sat_qc)
+  DO i=1,k
+     WRITE(cdummy,'(a2,i2,a1,a)') ', ',10+i,'=',TRIM(c_sat_qc(i))
+     cname=TRIM(cname)//TRIM(cdummy)
   ENDDO
-  iret = nf_put_att_text(ncid, NF_GLOBAL, 'QC_per_chan', LEN_TRIM(cname),cname)
+  iret = nf_put_att_text(ncid, NF_GLOBAL, 'flag_types_info', LEN_TRIM(cname),cname)
   call check_err(iret)
   iret = nf_put_att_int(ncid, NF_GLOBAL, 'date_start', NF_INT, 1, midtime)
   call check_err(iret)
@@ -280,19 +324,14 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 ! Section 2c: define dimensions
 !-------------------------------------------------------------------------------
-  print*,ncid,nlat_h,id_lat
-  print*,ncid,nselect,id_level
-  print*,time_len,id_time
   iret = nf_def_dim(ncid, 'lat', nlat_h, id_lat) 
-  print*,iret
   call check_err(iret)
   iret = nf_def_dim(ncid, 'level', nselect, id_level)  
-  print*,iret
+  call check_err(iret)
+  iret = nf_def_dim(ncid, 'flag', nflag, id_flag)  
   call check_err(iret)
   iret = nf_def_dim(ncid, 'time', time_len, id_time)
-  print*,iret
   call check_err(iret)
-
   print*,'dimensions defined '
 !-------------------------------------------------------------------------------
 ! Section 2d: define dimension variables
@@ -301,10 +340,17 @@ IMPLICIT NONE
   vdims_axes(1) = id_lat
   iret = nf_def_var(ncid, 'lat', NF_REAL, nvdims_axes, vdims_axes,varid_lat)
   call check_err(iret)
+
   cname='Selected Channels/Levels'
   vdims_axes(1) = id_level
   iret = nf_def_var(ncid, 'level', NF_INT, nvdims_axes, vdims_axes, varid_lev)
   call check_err(iret)
+
+  cname="Flag types"
+  vdims_axes(1)=id_flag
+  iret = nf_def_var(ncid, 'flag', NF_INT, nvdims_axes, vdims_axes, varid_flag)
+  call check_err(iret)
+  
   cname='Time'
   vdims_time(1) = id_time
   iret = nf_def_var(ncid, 'time', NF_INT, nvdims_time, vdims_time, varid_t)
@@ -320,7 +366,8 @@ IMPLICIT NONE
 
   iret = nf_put_att_text(ncid, id_level, 'units', 4, 'none')
   call check_err(iret)
-  IF (TRIM(mode) == 'o3' .OR. TRIM(mode) == 'pwc' .OR. TRIM(mode) == 'temp' &
+  IF (TRIM(mode) == 'o3' .OR. TRIM(mode) == 'o3knmi' &
+      .OR. TRIM(mode) == 'pwc' .OR. TRIM(mode) == 'temp' &
       .OR. TRIM(mode) == 'amv_vd'  &
       .OR. TRIM(mode) == 'amv_u'     .OR. TRIM(mode) == 'amv_v'  &
       .OR. TRIM(mode) == 'amv_speed' .OR. TRIM(mode) == 'amv_dir') THEN
@@ -333,6 +380,11 @@ IMPLICIT NONE
     iret = nf_put_att_text(ncid, id_level, 'level_bot_units', 2, 'Pa')
     call check_err(iret)
   ENDIF
+
+  iret = nf_put_att_text(ncid, varid_flag, 'long_name', LEN_TRIM(cname), cname)
+  call check_err(iret)
+  iret = nf_put_att_text(ncid, varid_flag, 'units', 4, 'none')
+  call check_err(iret)
 
   iret = nf_put_att_text(ncid, id_time, 'long_name', 4, 'Time from start')
   call check_err(iret)
@@ -352,12 +404,14 @@ IMPLICIT NONE
   iret = nf_put_att_text(ncid, varid_date, 'units', 10, 'YYYYMMDDHH')
   call check_err(iret)
 
-  cname='Number of Observations in Average'     
-  cunit='none'
-    
   vdims_field(1) = id_lat
   vdims_field(2) = id_level
-  vdims_field(3) = id_time
+  vdims_field(3) = id_flag
+  vdims_field(4) = id_time
+
+  cname='Number of Observations in Average'     
+  cunit='none'
+
   iret = nf_def_var(ncid, 'number', NF_INT, nvdims_field, vdims_field, varid_num)
   call check_err(iret)
   iret = nf_put_att_text(ncid, varid_num, 'long_name', LEN_TRIM(cname),cname)
@@ -370,11 +424,11 @@ IMPLICIT NONE
   call check_err(iret)
 
   SELECT CASE (TRIM(mode))
-  CASE ('o3','pwc')
+  CASE ('o3','o3knmi','pwc','tcwv')
     cunit = 'kg/m2'
   CASE ('temp')
     cunit = 'K'
-  CASE ('noaa','geos','dmsp','airs')
+  CASE ('noaa','geos','dmsp','dmsprainy','airs','ears')
     cunit = 'K'
   CASE ('amv_speed','amv_vd','amv_u','amv_v')
     cunit = 'm/s'
@@ -384,17 +438,14 @@ IMPLICIT NONE
 
   IF (lhov_obs) THEN
     cname='Zonal mean observation'
-    vdims_field(1) = id_lat
-    vdims_field(2) = id_level
-    vdims_field(3) = id_time
+
     iret = nf_def_var(ncid, 'obs', NF_REAL, nvdims_field, vdims_field, varid_obs)
     call check_err(iret)
-
     iret = nf_put_att_text(ncid, varid_obs, 'long_name', LEN_TRIM(cname), cname)
     call check_err(iret)
     iret = nf_put_att_text(ncid, varid_obs, 'units', LEN_TRIM(cunit), cunit)
     call check_err(iret)
-    iret = nf_put_att_real(ncid, varid_obs, 'missing_value', NF_FLOAT, 1, 1.e20)
+    iret = nf_put_att_real(ncid, varid_obs, 'missing_value', NF_FLOAT, 1, miss_nc)
     call check_err(iret)
     iret = nf_put_att_real(ncid, varid_obs, 'scale_factor', NF_FLOAT, 1, 1.)
     call check_err(iret)
@@ -402,17 +453,14 @@ IMPLICIT NONE
 
   IF (lhov_fg_dep) THEN
     cname='Zonal mean first guess departure (OBS-FG)'
-    vdims_field(1) = id_lat
-    vdims_field(2) = id_level
-    vdims_field(3) = id_time
+
     iret = nf_def_var(ncid, 'fg_dep', NF_REAL, nvdims_field, vdims_field, varid_fg_dep)
     call check_err(iret)
-
     iret = nf_put_att_text(ncid, varid_fg_dep, 'long_name', LEN_TRIM(cname), cname)
     call check_err(iret)
     iret = nf_put_att_text(ncid, varid_fg_dep, 'units', LEN_TRIM(cunit), cunit)
     call check_err(iret)
-    iret = nf_put_att_real(ncid, varid_fg_dep, 'missing_value', NF_FLOAT, 1, 1.e20)
+    iret = nf_put_att_real(ncid, varid_fg_dep, 'missing_value', NF_FLOAT, 1, miss_nc)
     call check_err(iret)
     iret = nf_put_att_real(ncid, varid_fg_dep, 'scale_factor', NF_FLOAT, 1, 1.)
     call check_err(iret)
@@ -420,17 +468,14 @@ IMPLICIT NONE
 
   IF (lhov_an_dep) THEN
     cname='Zonal mean analysis departure (OBS-AN)'
-    vdims_field(1) = id_lat
-    vdims_field(2) = id_level
-    vdims_field(3) = id_time
+
     iret = nf_def_var(ncid, 'an_dep', NF_REAL, nvdims_field, vdims_field, varid_an_dep)
     call check_err(iret)
-
     iret = nf_put_att_text(ncid, varid_an_dep, 'long_name', LEN_TRIM(cname), cname)
     call check_err(iret)
     iret = nf_put_att_text(ncid, varid_an_dep, 'units', LEN_TRIM(cunit), cunit)
     call check_err(iret)
-    iret = nf_put_att_real(ncid, varid_an_dep, 'missing_value', NF_FLOAT, 1, 1.e20)
+    iret = nf_put_att_real(ncid, varid_an_dep, 'missing_value', NF_FLOAT, 1, miss_nc)
     call check_err(iret)
     iret = nf_put_att_real(ncid, varid_an_dep, 'scale_factor', NF_FLOAT, 1, 1.)
     call check_err(iret)
@@ -438,21 +483,78 @@ IMPLICIT NONE
 
   IF (lhov_bcor) THEN
     cname='Zonal mean bias correction'
-    vdims_field(1) = id_lat
-    vdims_field(2) = id_level
-    vdims_field(3) = id_time
+
     iret = nf_def_var(ncid, 'bcor', NF_REAL, nvdims_field, vdims_field, varid_bcor)
     call check_err(iret)
-
     iret = nf_put_att_text(ncid, varid_bcor, 'long_name', LEN_TRIM(cname), cname)
     call check_err(iret)
     iret = nf_put_att_text(ncid, varid_bcor, 'units', LEN_TRIM(cunit), cunit)
     call check_err(iret)
-    iret = nf_put_att_real(ncid, varid_bcor, 'missing_value', NF_FLOAT, 1, 1.e20)
+    iret = nf_put_att_real(ncid, varid_bcor, 'missing_value', NF_FLOAT, 1, miss_nc)
     call check_err(iret)
     iret = nf_put_att_real(ncid, varid_bcor, 'scale_factor', NF_FLOAT, 1, 1.)
     call check_err(iret)
   ENDIF
+
+   IF (lhov_obs_rms) THEN
+    cname='STDV of Observation'
+
+    iret = nf_def_var(ncid, 'obs_stdv', NF_REAL, nvdims_field, vdims_field, varid_obs_rms)
+    call check_err(iret)
+    iret = nf_put_att_text(ncid, varid_obs_rms, 'long_name', LEN_TRIM(cname), cname)
+    call check_err(iret)
+    iret = nf_put_att_text(ncid, varid_obs_rms, 'units', LEN_TRIM(cunit), cunit)
+    call check_err(iret)
+    iret = nf_put_att_real(ncid, varid_obs_rms, 'missing_value', NF_FLOAT, 1, miss_nc)
+    call check_err(iret)
+    iret = nf_put_att_real(ncid, varid_obs_rms, 'scale_factor', NF_FLOAT, 1, 1.)
+    call check_err(iret)
+  ENDIF
+
+  IF (lhov_fg_rms) THEN
+    cname='STDV of First Guess Departures (OBS-FG)'
+
+    iret = nf_def_var(ncid, 'fg_stdv', NF_REAL, nvdims_field, vdims_field, varid_fg_rms)
+    call check_err(iret)
+    iret = nf_put_att_text(ncid, varid_fg_rms, 'long_name', LEN_TRIM(cname), cname)
+    call check_err(iret)
+    iret = nf_put_att_text(ncid, varid_fg_rms, 'units', LEN_TRIM(cunit), cunit)
+    call check_err(iret)
+    iret = nf_put_att_real(ncid, varid_fg_rms, 'missing_value', NF_FLOAT, 1, miss_nc)
+    call check_err(iret)
+    iret = nf_put_att_real(ncid, varid_fg_rms, 'scale_factor', NF_FLOAT, 1, 1.)
+    call check_err(iret)
+  ENDIF
+
+  IF (lhov_an_rms) THEN
+    cname='STDV of Analysis Departures (OBS-AN)'
+
+    iret = nf_def_var(ncid, 'an_stdv', NF_REAL, nvdims_field, vdims_field, varid_an_rms)
+    call check_err(iret)
+    iret = nf_put_att_text(ncid, varid_an_rms, 'long_name', LEN_TRIM(cname), cname)
+    call check_err(iret)
+    iret = nf_put_att_text(ncid, varid_an_rms, 'units', LEN_TRIM(cunit), cunit)
+    call check_err(iret)
+    iret = nf_put_att_real(ncid, varid_an_rms, 'missing_value', NF_FLOAT, 1, miss_nc)
+    call check_err(iret)
+    iret = nf_put_att_real(ncid, varid_an_rms, 'scale_factor', NF_FLOAT, 1, 1.)
+    call check_err(iret)
+  ENDIF
+
+  IF (lhov_bcor_rms) THEN
+    cname='STDV of Bias Correction'
+
+    iret = nf_def_var(ncid, 'bcor_stdv', NF_REAL, nvdims_field, vdims_field, varid_bcor_rms)
+    call check_err(iret)
+    iret = nf_put_att_text(ncid, varid_bcor_rms, 'long_name', LEN_TRIM(cname), cname)
+    call check_err(iret)
+    iret = nf_put_att_text(ncid, varid_bcor_rms, 'units', LEN_TRIM(cunit), cunit)
+    call check_err(iret)
+    iret = nf_put_att_real(ncid, varid_bcor_rms, 'missing_value', NF_FLOAT, 1, miss_nc)
+    call check_err(iret)
+    iret = nf_put_att_real(ncid, varid_bcor_rms, 'scale_factor', NF_FLOAT, 1, 1.)
+    call check_err(iret)
+  ENDIF 
 
 !-------------------------------------------------------------------------------
 ! Section 2g: leave define mode
@@ -473,6 +575,12 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
   iret = nf_put_var_int(ncid, id_level, level)
   call check_err(iret)
+  
+!-------------------------------------------------------------------------------
+! Section 3c: store flags
+!-------------------------------------------------------------------------------
+  iret = nf_put_var_int(ncid, id_flag, flag)
+  call check_err(iret)
        
 !-------------------------------------------------------------------------------
 ! Section 4: close netCDF file
@@ -483,6 +591,7 @@ IMPLICIT NONE
 
   DEALLOCATE(lat)
   DEALLOCATE(level)
+  DEALLOCATE(flag)
 RETURN
 !-------------------------------------------------------------------------------
 END SUBROUTINE template_hov
@@ -493,11 +602,12 @@ END SUBROUTINE template_hov
 SUBROUTINE template_geo(file_net,satellite,sensor,codetype,expver         ,&
                         midtime,tslot_h,l_bcor_ext                        ,&
                         nselect,isel_chan,lgeo_tslot                      ,&
+			nflag,isel_flag                             ,&
                         lgeo_obs,lgeo_fg_dep,lgeo_an_dep,lgeo_bcor        ,&
                         lgeo_obs_rms,lgeo_fg_rms,lgeo_an_rms,lgeo_bcor_rms,&
                         rwest,rnorth,dlon,dlat,nlon,nlat                  ,&
                         cname_sat,cname_instr,mode                        ,&
-                        lev_t,lev_b,c_sat_qc_out                          ,& ! O3
+                        lev_t,lev_b,c_sat_qc                              ,& ! O3
                         ierr)
 !-------------------------------------------------------------------------------
 !
@@ -531,6 +641,8 @@ IMPLICIT NONE
     codetype    ,&! subtype of data
     nselect     ,&! number of channels/levels to treat
     isel_chan(nselect) ,&! list of channels/levels to treat
+    nflag       ,&! number of IFS flags to treat
+    isel_flag(nflag),&! list of IFS flags to treat
     midtime     ,&! Mid-time (yyyymmddhh) of monitoring interval
     tslot_h     ,&! Length [h] of monitoring interval
     nlat        ,&! number of latitude lines in grid
@@ -550,7 +662,7 @@ IMPLICIT NONE
     expver         ,&! experiment ID
     cname_sat      ,&! name of satellite
     cname_instr    ,&! name of satellite
-    c_sat_qc_out(nselect) ! comment for QC level selected for each channel
+    c_sat_qc(:)      ! comment for QC level selected for each channel
 
   LOGICAL, INTENT(IN) :: &
     lgeo_tslot    ,&  ! switch for separate geo mean fields for each monitoring
@@ -571,13 +683,13 @@ IMPLICIT NONE
     mm1,mm2     ,&! variable for month
     dd1,dd2     ,&! variable for day
     hh1,hh2     ,&! variable for hour
-    i             ! loop index
+    i,k           ! loop indices
 
   REAL, ALLOCATABLE, DIMENSION(:)         :: &
     rlon       ,&! array with longitudes of grid (middle of grid square)
     rlat         ! array with latitudes of grid (middle of grid square)
 
-  REAL, ALLOCATABLE, DIMENSION(:,:,:)   ::  &    ! WAS DIMENSION(nselect,nlat,nlon) 
+  REAL, ALLOCATABLE, DIMENSION(:,:,:,:)   ::  &    ! WAS DIMENSION(nselect,nlat,nlon) 
     a_number                    ! array for the mean and rms fields per channel/lat/lon
     !a_obs       ,&!
     !a_fg_dep    ,&!
@@ -593,8 +705,8 @@ IMPLICIT NONE
   INTEGER, PARAMETER :: &  
     nvdims_time = 1    ,&! rank (n of dimensions) for dates
     nvdims_axes = 1    ,&! rank (n of dimensions) for axes
-    nvdims_ntot = 2    ,&! rank (n of dimensions) for total number of obs
-    nvdims_field = 3     ! rank (n of dimensions) for geo fields
+    nvdims_ntot = 3    ,&! rank (n of dimensions) for total number of obs
+    nvdims_field = 4     ! rank (n of dimensions) for geo fields
 
 ! 2a. NetCDF variables/pointers defining positions etc. of fields
 !-----------------------------------------------------------------
@@ -605,14 +717,16 @@ IMPLICIT NONE
     cunit        ! character string for units of fields
 
   CHARACTER (LEN=240) :: &
-    cname        ! title of field to write to netcdf file
- 
+    cname      ,&! title of field to write to netcdf file
+    cdummy       ! string for whatever usage
+    
   INTEGER :: &  
     ncid       ,&! netCDF id
     iret       ,&! error status return
     id_lon     ,&! pointers for dimension information longitude (global)
     id_lat     ,&! pointers for dimension information latitude (global)
     id_nchan   ,&! pointers for dimension information channels (global)
+    id_flag    ,&! pointers for dimension information flags (global)
     id_ntime   ,&! pointers for dimension information times (global)
     vdims_time(nvdims_time)  ,&! dimensions infos for time
     vdims_axes(nvdims_axes)  ,&! dimensions infos for lat/lon axes
@@ -626,6 +740,7 @@ IMPLICIT NONE
     varid_lon     ,&! pointer to longitudes array
     varid_lat     ,&! pointer to latitudes array
     varid_chan    ,&! pointer to stored channel array
+    varid_flag    ,&! pointer to stored flag array
     varid_num     ,&! pointer to grid with number of data
     varid_obs     ,&! pointer to grid with obs
     varid_fg_dep  ,&! pointer to grid with FG departures
@@ -654,8 +769,12 @@ IMPLICIT NONE
   SELECT CASE (TRIM(mode))
   CASE ('noaa','dmsp','geos','airs')
      title='Statistics for Radiances from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
+  CASE ('ears')
+     title='Statistics for Radiances (EARS) from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)   
   CASE ('o3')
      title='Statistics for Ozone from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
+  CASE ('o3knmi')
+     title='Statistics for Ozone from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)//' (KNMI)'
   CASE ('pwc')
      title='Statistics for Water Vapour from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('temp')
@@ -670,6 +789,10 @@ IMPLICIT NONE
      title='Statistics for AMV v from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('amv_vd')
      title='Statistics for AMV VD from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
+  CASE ('tcwv')
+     title='Statistics for Total Column Water Vapour from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
+  CASE ('dmsprainy')
+     title='Statistics for Rain Affected Microwave Radiances from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   END SELECT   
 
 !-------------------------------------------------------------------------------
@@ -697,12 +820,21 @@ IMPLICIT NONE
   iret = nf_put_att_int (ncid, NF_GLOBAL, 'sensor', NF_INT, 1, sensor)
   iret = nf_put_att_int (ncid, NF_GLOBAL, 'codetype', NF_INT, 1, codetype)
   iret = nf_put_att_int(ncid, NF_GLOBAL, 'channels', NF_INT, nselect, isel_chan)
-  cname=c_sat_qc_out(1)
-  DO i=2,nselect
-     cname=TRIM(cname)//','//c_sat_qc_out(i)
+  iret = nf_put_att_int(ncid, NF_GLOBAL, 'nflag', NF_INT, 1, nflag)
+  iret = nf_put_att_int(ncid, NF_GLOBAL, 'flag_types', NF_INT, nflag, isel_flag)
+  IF (TRIM(mode) == 'airs') THEN 
+    cname='1=all, 2=clear, 3=used, 4=varqc rejected, 5=blacklisted, '// &
+          '6=fg rejected, 7=not active, 8=failed' 
+  ELSE
+  cname='1=all, 2=active, 3=used, 4=varqc rejected, 5=blacklisted, '// &
+        '6=fg rejected, 7=not active, 8=failed' 
+  END IF
+  k=SIZE(c_sat_qc)
+  DO i=1,k
+     WRITE(cdummy,'(a2,i2,a1,a)') ', ',10+i,'=',TRIM(c_sat_qc(i))
+     cname=TRIM(cname)//TRIM(cdummy)
   ENDDO
-  iret = nf_put_att_text(ncid, NF_GLOBAL, 'QC_per_chan', LEN_TRIM(cname),cname)
-  call check_err(iret)
+  iret = nf_put_att_text(ncid, NF_GLOBAL, 'flag_types_info', LEN_TRIM(cname),cname)
   iret = nf_put_att_real(ncid, NF_GLOBAL, 'lon_west', NF_FLOAT, 1, rwest)
   iret = nf_put_att_real(ncid, NF_GLOBAL, 'lat_north', NF_FLOAT, 1, rnorth)
   iret = nf_put_att_real(ncid, NF_GLOBAL, 'del_lon', NF_FLOAT, 1, dlon)
@@ -765,9 +897,11 @@ IMPLICIT NONE
   call check_err(iret)
   iret = nf_def_dim(ncid, 'nchan', nselect, id_nchan)
   call check_err(iret)
+  iret = nf_def_dim(ncid, 'flag', nflag, id_flag)  
+  call check_err(iret)
 
 !-------------------------------------------------------------------------------
-! Section 4a: Define axes (dimension) variables lat,lon,nchan
+! Section 4a: Define axes (dimension) variables lat,lon,nchan,flag
 !-------------------------------------------------------------------------------
   cname='longitudes'
   vdims_axes(1)=id_lon
@@ -795,7 +929,8 @@ IMPLICIT NONE
   call check_err(iret)
   iret = nf_put_att_text(ncid, varid_chan, 'units', 4, 'none')
   call check_err(iret)
-  IF (TRIM(mode) == 'o3' .OR. TRIM(mode) == 'pwc' .OR. TRIM(mode) == 'temp' &
+  IF (TRIM(mode) == 'o3' .OR. TRIM(mode) == 'o3knmi' &
+      .OR. TRIM(mode) == 'pwc' .OR. TRIM(mode) == 'temp' &
       .OR. TRIM(mode) == 'amv_vd'  &
       .OR. TRIM(mode) == 'amv_u'     .OR. TRIM(mode) == 'amv_v'  &
       .OR. TRIM(mode) == 'amv_speed' .OR. TRIM(mode) == 'amv_dir') THEN
@@ -809,6 +944,14 @@ IMPLICIT NONE
     call check_err(iret)
   ENDIF
 
+  cname="Flag types"
+  vdims_axes(1)=id_flag
+  iret = nf_def_var(ncid, 'flag', NF_INT, nvdims_axes, vdims_axes, varid_flag)
+  call check_err(iret)
+  iret = nf_put_att_text(ncid, varid_flag, 'long_name', LEN_TRIM(cname), cname)
+  call check_err(iret)
+  iret = nf_put_att_text(ncid, varid_flag, 'units', 4, 'none')
+  call check_err(iret)
 !-------------------------------------------------------------------------------
 ! Section 5: Define array for times
 !-------------------------------------------------------------------------------
@@ -830,9 +973,10 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 ! Section 5a: Define array for total number of data per times
 !-------------------------------------------------------------------------------
-  vdims_field(1) = id_nchan
-  vdims_field(2) = id_ntime
-  iret = nf_def_var(ncid, 'num_tot', NF_INT, nvdims_ntot, vdims_field(1:2), varid_ntot)
+  vdims_field(1) = id_flag
+  vdims_field(2) = id_nchan
+  vdims_field(3) = id_ntime
+  iret = nf_def_var(ncid, 'num_tot', NF_INT, nvdims_ntot, vdims_field(1:3), varid_ntot)
   call check_err(iret)
 
   cname='Total number of data per date'
@@ -847,9 +991,10 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
   PRINT *,'Define fields/variables and their attributes'
 
-  vdims_field(1) = id_nchan
-  vdims_field(2) = id_lat
-  vdims_field(3) = id_lon
+  vdims_field(1) = id_flag
+  vdims_field(2) = id_nchan
+  vdims_field(3) = id_lat
+  vdims_field(4) = id_lon
 
   cname='Number of Observations per Grid Square'     
   cunit='none'
@@ -867,11 +1012,11 @@ IMPLICIT NONE
 
   
   SELECT CASE (TRIM(mode))
-  CASE ('o3','pwc')
+  CASE ('o3','o3knmi','pwc','tcwv')
     cunit = 'kg/m2'
   CASE ('temp')
     cunit = 'K'
-  CASE ('noaa','geos','dmsp','airs')
+  CASE ('noaa','geos','dmsp','dmsprainy','airs','ears')
     cunit = 'K'
   CASE ('amv_speed','amv_vd','amv_u','amv_v')
     cunit = 'm/s'
@@ -1032,6 +1177,9 @@ IMPLICIT NONE
 
   iret = nf_put_var_int(ncid, varid_chan, isel_chan)
   call check_err(iret)
+  
+  iret = nf_put_var_int(ncid, varid_flag, isel_flag)
+  call check_err(iret)
 
 !-------------------------------------------------------------------------------
 ! Section 8b: Store fields with defaults
@@ -1039,21 +1187,15 @@ IMPLICIT NONE
   start(1)=1
   start(2)=1
   start(3)=1
-  count(1)=nselect
-  count(2)=nlat
-  count(3)=nlon
+  start(4)=1
+  count(1)=nflag
+  count(2)=nselect
+  count(3)=nlat
+  count(4)=nlon
 
   
-  ALLOCATE( a_number(nselect,nlat,nlon) )
+  ALLOCATE( a_number(nflag,nselect,nlat,nlon) )
   a_number    = miss_nc
-!  a_obs       = miss_nc
-!  a_fg_dep    = miss_nc
-!  a_an_dep    = miss_nc
-!  a_bcor      = miss_nc
-!  a_obs_rms   = miss_nc
-!  a_fg_dep_rms= miss_nc
-!  a_an_dep_rms= miss_nc
-!  a_bcor_rms  = miss_nc
 
   PRINT *
   PRINT *,'Write : number of obs'
@@ -1271,8 +1413,12 @@ IMPLICIT NONE
   SELECT CASE (TRIM(mode))
   CASE ('noaa','dmsp','geos','airs')
      title='Statistics for Radiances from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
+  CASE ('ears')
+     title='Statistics for Radiances (EARS) from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)  
   CASE ('o3')
      title='Statistics for Ozone from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
+  CASE ('o3knmi')
+     title='Statistics for Ozone from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)//' (KNMI)'
   CASE ('pwc')
      title='Statistics for Water Vapour from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('temp')
@@ -1287,6 +1433,10 @@ IMPLICIT NONE
      title='Statistics for AMV v from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('amv_vd')
      title='Statistics for AMV VD from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
+  CASE ('tcwv')
+     title='Statistics for Total Column Water Vapour from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
+  CASE ('dmsprainy')
+     title='Statistics for Rain Affected Microwave Radiances from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   END SELECT   
 
 !-------------------------------------------------------------------------------
@@ -1430,7 +1580,8 @@ IMPLICIT NONE
   call check_err(iret)
   iret = nf_put_att_text(ncid, id_level, 'units', 4, 'none')
   call check_err(iret)
-  IF (TRIM(mode) == 'o3' .OR. TRIM(mode) == 'pwc' .OR. TRIM(mode) == 'temp' &
+  IF (TRIM(mode) == 'o3' .OR. TRIM(mode) == 'o3knmi' &
+      .OR. TRIM(mode) == 'pwc' .OR. TRIM(mode) == 'temp' &
       .OR. TRIM(mode) == 'amv_vd'  &
       .OR. TRIM(mode) == 'amv_u'     .OR. TRIM(mode) == 'amv_v'  &
       .OR. TRIM(mode) == 'amv_speed' .OR. TRIM(mode) == 'amv_dir') THEN
@@ -1529,11 +1680,11 @@ IMPLICIT NONE
   call check_err(iret)
 
   SELECT CASE (TRIM(mode))
-  CASE ('o3','pwc')
+  CASE ('o3','o3knmi','pwc','tcwv')
     cunit = 'kg/m2'
   CASE ('temp')
     cunit = 'K'
-  CASE ('noaa','geos','dmsp','airs')
+  CASE ('noaa','geos','dmsp','dmsprainy','airs','ears')
     cunit = 'K'
   CASE ('amv_speed','amv_vd','amv_u','amv_v')
     cunit = 'm/s'
@@ -1548,7 +1699,7 @@ IMPLICIT NONE
   call check_err(iret)
   iret = nf_put_att_text(ncid, varid_obs, 'units', LEN_TRIM(cunit), cunit)
   call check_err(iret)
-  iret = nf_put_att_real(ncid, varid_obs, 'missing_value', NF_FLOAT, 1, 1.e20)
+  iret = nf_put_att_real(ncid, varid_obs, 'missing_value', NF_FLOAT, 1, miss_nc)
   call check_err(iret)
   iret = nf_put_att_real(ncid, varid_obs, 'scale_factor', NF_FLOAT, 1, 1.)
   call check_err(iret)
@@ -1560,7 +1711,7 @@ IMPLICIT NONE
   call check_err(iret)
   iret = nf_put_att_text(ncid, varid_obs_std, 'units', LEN_TRIM(cunit), cunit)
   call check_err(iret)
-  iret = nf_put_att_real(ncid, varid_obs_std, 'missing_value', NF_FLOAT, 1, 1.e20)
+  iret = nf_put_att_real(ncid, varid_obs_std, 'missing_value', NF_FLOAT, 1, miss_nc)
   call check_err(iret)
   iret = nf_put_att_real(ncid, varid_obs_std, 'scale_factor', NF_FLOAT, 1, 1.)
   call check_err(iret)
@@ -1572,7 +1723,7 @@ IMPLICIT NONE
   call check_err(iret)
   iret = nf_put_att_text(ncid, varid_bcor, 'units', LEN_TRIM(cunit), cunit)
   call check_err(iret)
-  iret = nf_put_att_real(ncid, varid_bcor, 'missing_value', NF_FLOAT, 1, 1.e20)
+  iret = nf_put_att_real(ncid, varid_bcor, 'missing_value', NF_FLOAT, 1, miss_nc)
   call check_err(iret)
   iret = nf_put_att_real(ncid, varid_bcor, 'scale_factor', NF_FLOAT, 1, 1.)
   call check_err(iret)
@@ -1584,7 +1735,7 @@ IMPLICIT NONE
   call check_err(iret)
   iret = nf_put_att_text(ncid, varid_bcor_std, 'units', LEN_TRIM(cunit), cunit)
   call check_err(iret)
-  iret = nf_put_att_real(ncid, varid_bcor_std, 'missing_value', NF_FLOAT, 1, 1.e20)
+  iret = nf_put_att_real(ncid, varid_bcor_std, 'missing_value', NF_FLOAT, 1, miss_nc)
   call check_err(iret)
   iret = nf_put_att_real(ncid, varid_bcor_std, 'scale_factor', NF_FLOAT, 1, 1.)
   call check_err(iret)
@@ -1598,7 +1749,7 @@ IMPLICIT NONE
     call check_err(iret)
     iret = nf_put_att_text(ncid, varid_fg_dep, 'units', LEN_TRIM(cunit), cunit)
     call check_err(iret)
-    iret = nf_put_att_real(ncid, varid_fg_dep, 'missing_value', NF_FLOAT, 1, 1.e20)
+    iret = nf_put_att_real(ncid, varid_fg_dep, 'missing_value', NF_FLOAT, 1, miss_nc)
     call check_err(iret)
     iret = nf_put_att_real(ncid, varid_fg_dep, 'scale_factor', NF_FLOAT, 1, 1.)
     call check_err(iret)
@@ -1611,7 +1762,7 @@ IMPLICIT NONE
     call check_err(iret)
     iret = nf_put_att_text(ncid, varid_fg_dep_cor, 'units', LEN_TRIM(cunit), cunit)
     call check_err(iret)
-    iret = nf_put_att_real(ncid, varid_fg_dep_cor, 'missing_value', NF_FLOAT, 1, 1.e20)
+    iret = nf_put_att_real(ncid, varid_fg_dep_cor, 'missing_value', NF_FLOAT, 1, miss_nc)
     call check_err(iret)
     iret = nf_put_att_real(ncid, varid_fg_dep_cor, 'scale_factor', NF_FLOAT, 1, 1.)
     call check_err(iret)
@@ -1624,7 +1775,7 @@ IMPLICIT NONE
     call check_err(iret)
     iret = nf_put_att_text(ncid, varid_fg_dep_cor_std, 'units', LEN_TRIM(cunit), cunit)
     call check_err(iret)
-    iret = nf_put_att_real(ncid, varid_fg_dep_cor_std, 'missing_value', NF_FLOAT, 1, 1.e20)
+    iret = nf_put_att_real(ncid, varid_fg_dep_cor_std, 'missing_value', NF_FLOAT, 1, miss_nc)
     call check_err(iret)
     iret = nf_put_att_real(ncid, varid_fg_dep_cor_std, 'scale_factor', NF_FLOAT, 1, 1.)
     call check_err(iret)
@@ -1640,7 +1791,7 @@ IMPLICIT NONE
     call check_err(iret)
     iret = nf_put_att_text(ncid, varid_an_dep, 'units', LEN_TRIM(cunit), cunit)
     call check_err(iret)
-    iret = nf_put_att_real(ncid, varid_an_dep, 'missing_value', NF_FLOAT, 1, 1.e20)
+    iret = nf_put_att_real(ncid, varid_an_dep, 'missing_value', NF_FLOAT, 1, miss_nc)
     call check_err(iret)
     iret = nf_put_att_real(ncid, varid_an_dep, 'scale_factor', NF_FLOAT, 1, 1.)
     call check_err(iret)
@@ -1653,7 +1804,7 @@ IMPLICIT NONE
     call check_err(iret)
     iret = nf_put_att_text(ncid, varid_an_dep_cor, 'units', LEN_TRIM(cunit), cunit)
     call check_err(iret)
-    iret = nf_put_att_real(ncid, varid_an_dep_cor, 'missing_value', NF_FLOAT, 1, 1.e20)
+    iret = nf_put_att_real(ncid, varid_an_dep_cor, 'missing_value', NF_FLOAT, 1, miss_nc)
     call check_err(iret)
     iret = nf_put_att_real(ncid, varid_an_dep_cor, 'scale_factor', NF_FLOAT, 1, 1.)
     call check_err(iret)
@@ -1667,7 +1818,7 @@ IMPLICIT NONE
     call check_err(iret)
     iret = nf_put_att_text(ncid, varid_an_dep_cor_std, 'units', LEN_TRIM(cunit), cunit)
     call check_err(iret)
-    iret = nf_put_att_real(ncid, varid_an_dep_cor_std, 'missing_value', NF_FLOAT, 1, 1.e20)
+    iret = nf_put_att_real(ncid, varid_an_dep_cor_std, 'missing_value', NF_FLOAT, 1, miss_nc)
     call check_err(iret)
     iret = nf_put_att_real(ncid, varid_an_dep_cor_std, 'scale_factor', NF_FLOAT, 1, 1.)
     call check_err(iret)

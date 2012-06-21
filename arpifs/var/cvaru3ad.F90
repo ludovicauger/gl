@@ -17,7 +17,7 @@ SUBROUTINE CVARU3AD(YD_PCV)
 
 !     EXTERNALS.
 !     ----------
-!             *STEPOAD* - div by fc errors grid-point space-adjoint
+!             *CVARGPAD* - div by fc errors grid-point space-adjoint
 !             *JGNRSAD* - div by fc errors spectral space-adjoint
 !             *JGCORAD* - multiplication by sqrt of correlations (multitasked)
 !             *USER_CLOCK* - timing
@@ -50,6 +50,7 @@ SUBROUTINE CVARU3AD(YD_PCV)
 !        02-08-05 Y.Tremolet   Use control_vectors.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Fisher      17-Mar-2004 Wavelet Jb
+!        L.Isaksen     01-July2004 Replace stepo call by cvargpad call
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -58,7 +59,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NSMAX    ,NSPEC2   ,NFLEVL   ,NUMP
 USE YOMLAP   , ONLY : MYMS     ,NASM0
 USE YEMLAP   , ONLY : NESM0
-USE YOMSP    , ONLY : SPVOR    ,SPDIV, SPQ, SPO3
+USE YOMSPJB  , ONLY : SPA3JB, SPA2JB, SPVORJB, SPDIVJB, SPQJB, SPO3JB, &
+             &SPA1JB
 USE YOMJG    , ONLY : LSPFCE   ,NGEOCOR  , LJGNRSGP, FCEMN
 USE YOMLUN   , ONLY : NULDILA  ,NULCONT
 USE YOMCT0   , ONLY : LELAM   ,NCONF
@@ -70,12 +72,12 @@ USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR
 IMPLICIT NONE
 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PCV 
-INTEGER(KIND=JPIM) :: IDUM,IBIDON,IREP,IM,JMLOC,ILV,JLV
+INTEGER(KIND=JPIM) :: IDUM,IBIDON,IREP,IM,JMLOC,ILV,JLV,ISCALE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "jgcorad.intfb.h"
 #include "jgnrs.intfb.h"
-#include "stepoad.intfb.h"
+#include "cvargpad.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -105,7 +107,8 @@ IF (NCONF  ==  131.AND. LELAM) THEN
   IF (LSPFCE.AND.(.NOT.LEVARGP)) THEN
     CALL JGNRS
   ELSE
-    CALL STEPOAD('0AA00GAG0')
+    ISCALE=0
+    CALL CVARGPAD('G',ISCALE,SPA3JB,SPA2JB,SPA1JB)
   ENDIF
 ELSE
   IF (LSPFCE) THEN
@@ -114,11 +117,12 @@ ELSE
     IF (LJGNRSGP) THEN
       DO JLV=1,NFLEVL
         ILV=MYLEVS(JLV)
-        SPQ(JLV,:) = SPQ(JLV,:)/FCEMN%Q(ILV)
-        IF (YO3%LSP) SPO3(JLV,:) = SPO3(JLV,:)/FCEMN%O3(ILV)
+        SPQJB(JLV,:) = SPQJB(JLV,:)/FCEMN%Q(ILV)
+        IF (YO3%LSPJB) SPO3JB(JLV,:) = SPO3JB(JLV,:)/FCEMN%O3(ILV)
       ENDDO
     ENDIF
-    CALL STEPOAD('0AA00GAG0')
+    ISCALE=0
+    CALL CVARGPAD('G',ISCALE,SPA3JB,SPA2JB,SPA1JB)
   ENDIF
 ENDIF
 
@@ -126,11 +130,11 @@ DO JMLOC=1,NUMP
   IM = MYMS(JMLOC)
   IF (IM == 0) then
     IF (LELAM) THEN
-      SPVOR (1:NFLEVL,NESM0(0)) = 0.0_JPRB
-      SPDIV (1:NFLEVL,NESM0(0)) = 0.0_JPRB
+      SPVORJB (1:NFLEVL,NESM0(0)) = 0.0_JPRB
+      SPDIVJB (1:NFLEVL,NESM0(0)) = 0.0_JPRB
     ELSE
-      SPVOR (1:NFLEVL,NASM0(0)) = 0.0_JPRB
-      SPDIV (1:NFLEVL,NASM0(0)) = 0.0_JPRB
+      SPVORJB (1:NFLEVL,NASM0(0)) = 0.0_JPRB
+      SPDIVJB (1:NFLEVL,NASM0(0)) = 0.0_JPRB
     ENDIF
   ENDIF
 ENDDO

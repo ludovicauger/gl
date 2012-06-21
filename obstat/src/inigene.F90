@@ -70,6 +70,16 @@ loopblocks : do
                 cplstyle_airs(jj),cplcolour_airs(jj),iplthick_airs(jj)
         enddo
 
+      case ('PLOTGPS')
+        call loadcfg(nbitem)
+        allocate(cplstyle_gps(nbitem),cplcolour_gps(nbitem),iplthick_gps(nbitem))
+        do jj=1,nbitem
+          read(cval(jj),cfmt,err=993) cplstyle_gps(jj),cplcolour_gps(jj), &
+                                      iplthick_gps(jj)
+          if(iverb>1) print*,'inigene:',jj,'#', &
+                cplstyle_gps(jj),cplcolour_gps(jj),iplthick_gps(jj)
+        enddo
+
       case default
         call abor1('inigene:  unknown block name '//cline)
     end select

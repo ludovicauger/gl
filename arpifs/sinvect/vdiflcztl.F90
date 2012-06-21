@@ -153,6 +153,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTT1(KLON,KLEV)
 !                                     - Additional switch for drag on dse (LSDRDS)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!        G. Radnoti & R  Buizza 03-Dec-2004 Allow negative timestep
 !     -----------------------------------------------------------------
 
 !*    0. LOCAL VARIABLES.
@@ -214,7 +215,7 @@ IDIM=JPDIMZM*KLON
 
 !     1.3 TIME STEP
 
-ZDT=PTSTEP
+ZDT=ABS(PTSTEP)
 
 !     1.4 Control land-sea mask
 

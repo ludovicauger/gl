@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'ozone_robhdr_1.sql'
 //
-//   Last updated:  24-May-2000
+//   Last updated:  02-Feb-2005
 //
 
 SET $tslot = -1;
@@ -10,11 +10,10 @@ CREATE VIEW ozone_robhdr_1 AS
   SELECT seqno  READONLY,              // r/o; MUST BECOME FIRST
          body.len  READONLY,           // r/o
          obstype,                      // r/o
-//       obschar,                      // possibly updated (in ECMA)
-         codetype,                    // r/o
-         insttype,              // r/o
-         retrtype,               // r/o
-         areatype,                    // r/o
+         codetype,                     // r/o
+         insttype,                     // r/o
+         retrtype,                     // r/o
+         areatype,                     // r/o
          sensor,                       // possibly updated (in ECMA)
          rdbflag,                      // r/o
          status,                       // possibly updated (in ECMA)
@@ -25,9 +24,8 @@ CREATE VIEW ozone_robhdr_1 AS
          lat, lon,                     // r/o
          statid,                       // r/o
          stalt,                        // r/o
-  FROM   index, hdr
+  FROM   timeslot_index, index, hdr
   WHERE	 obstype = $satem
     AND  (codetype = $reo3)
-//  AND  (obschar.codetype = $reo3)
-    AND  (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
+    AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
 ;

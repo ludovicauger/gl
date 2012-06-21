@@ -11,6 +11,8 @@ SUBROUTINE GRID2SPEC(YDGP,YDSP)
 !   Modifications
 !   -------------
 !     Original   19-Jan-04
+!     Y.Tremolet 21-Aug-04 Remove unnecessary copies
+!     Y.Tremolet 05-Apr-05 Fix for 2D fields
 ! ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
@@ -23,17 +25,15 @@ IMPLICIT NONE
 TYPE(GRIDPOINT_FIELD),INTENT(IN)    :: YDGP
 TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSP
 
-INTEGER(KIND=JPIM) :: jf,js,jl,jj,jb,jp,ispec,iscal,iwind,igrid
-INTEGER(KIND=JPIM), ALLOCATABLE :: ivsetsc(:)
+LOGICAL :: LLWIND, LL2D
+INTEGER(KIND=JPIM) :: ivsetsc2(1)
+INTEGER(KIND=JPIM) :: jj,jf
 REAL(KIND=JPRB), ALLOCATABLE :: ZSP(:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: ZGP(:,:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-LOGICAL :: LLWIND
 
 INTERFACE
 #include "dir_trans.h"
 END INTERFACE
-
 #include "abor1.intfb.h"
 
 ! ------------------------------------------------------------------
@@ -47,83 +47,39 @@ IF (YDSP%NS2G/=YDGP%NG2D) CALL ABOR1('GRID2SPEC: Error nb 2D fields')
 ! This could be improved a lot...
 llwind=  (ASSOCIATED(YDSP%DIV).AND.ASSOCIATED(YDSP%VOR)) &
  & .AND. (ASSOCIATED(YDGP%W_U).AND.ASSOCIATED(YDGP%W_V))
+ll2d = (YDSP%NS2G>0 .AND. YDGP%NG2D>0)
 
-iwind=0
-IF (llwind) iwind=2
-iscal=YDSP%NS3D-iwind
-ISPEC = iscal*YDSP%NFLEVL + YDSP%NS2D
-
-! Grid-point work space
-! ---------------------
-igrid=YDGP%NG3D*YDGP%NFLEVG+YDGP%NG2D
-ALLOCATE(ZGP(YDGP%NPROMA,igrid,YDGP%NGPBLKS))
-jj=0
-DO jf=1,YDGP%NG3D
-  DO jb=1,YDGP%NGPBLKS
-    DO jl=1,YDGP%NFLEVG
-      DO jp=1,YDGP%NPROMA
-        ZGP(jp,jj+jl,jb)=YDGP%GP3D(jp,jl,jf,jb)
-      ENDDO
+IF (LL2D) THEN
+  IVSETSC2(1)=NBSETSP
+  ALLOCATE(ZSP(1:YDSP%NS2D,YDSP%NSPEC2))
+  IF (LLWIND) THEN
+    CALL DIR_TRANS(PSPVOR=YDSP%VOR,  PSPDIV=YDSP%DIV,  &
+                 & PGPUV =YDGP%WIND, KVSETUV=NBSETLEV, &
+                 & PSPSC3A=YDSP%SCAL , PGP3A  =YDGP%SCAL, &
+                 & KVSETSC3A=NBSETLEV, KPROMA=YDGP%NPROMA, &
+                 & PSPSC2=ZSP, PGP2=YDGP%GP2D, KVSETSC2=IVSETSC2)
+  ELSE
+    CALL DIR_TRANS(PSPSC3A=YDSP%SCAL , PGP3A  =YDGP%SCAL, &
+                 & KVSETSC3A=NBSETLEV, KPROMA=YDGP%NPROMA, &
+                 & PSPSC2=ZSP, PGP2=YDGP%GP2D, KVSETSC2=IVSETSC2)
+  ENDIF
+  DO jf=1,YDSP%NS2D
+    DO jj=1,YDSP%NSPEC2
+      YDSP%SP2D(jj,jf)=ZSP(jf,jj)
     ENDDO
   ENDDO
-  jj=jj+YDGP%NFLEVG
-ENDDO
-DO jf=1,YDGP%NG2D
-  DO jb=1,YDGP%NGPBLKS
-    DO jp=1,YDGP%NPROMA
-      ZGP(jp,jj+jf,jb)=YDGP%GP2D(jp,jf,jb)
-    ENDDO
-  ENDDO
-ENDDO
-
-! Setup stuff for DIR_TRANS
-! -------------------------
-ALLOCATE(IVSETSC(iscal*YDGP%NFLEVG+YDGP%NG2D))
-DO jf=1,iscal
-  jj=(jf-1)*YDGP%NFLEVG
-  IVSETSC(jj+1:jj+YDGP%NFLEVG)=NBSETLEV(:)
-ENDDO
-jj=iscal*YDGP%NFLEVG
-DO jf=1,YDGP%NG2D
-  IVSETSC(jj+jf)=NBSETSP
-ENDDO
-
-! Spectral work space
-! -------------------
-ALLOCATE(ZSP(ISPEC,YDSP%NSPEC2))
-
-! Call transforms
-! ---------------
-IF (LLWIND) THEN
-  CALL DIR_TRANS(PGP=ZGP, PSPVOR=YDSP%VOR, PSPDIV=YDSP%DIV, PSPSCALAR=ZSP, &
-               & KPROMA=YDGP%NPROMA, KVSETSC=IVSETSC, KVSETUV=NBSETLEV)  
+  DEALLOCATE(ZSP)
 ELSE
-  CALL DIR_TRANS(PGP=ZGP, PSPSCALAR=ZSP, &
-               & KPROMA=YDGP%NPROMA, KVSETSC=IVSETSC)  
+  IF (LLWIND) THEN
+    CALL DIR_TRANS(PSPVOR=YDSP%VOR,  PSPDIV=YDSP%DIV,  &
+                 & PGPUV =YDGP%WIND, KVSETUV=NBSETLEV, &
+                 & PSPSC3A=YDSP%SCAL , PGP3A  =YDGP%SCAL, &
+                 & KVSETSC3A=NBSETLEV, KPROMA=YDGP%NPROMA)
+  ELSE
+    CALL DIR_TRANS(PSPSC3A=YDSP%SCAL , PGP3A  =YDGP%SCAL, &
+                 & KVSETSC3A=NBSETLEV, KPROMA=YDGP%NPROMA)
+  ENDIF
 ENDIF
-
-! Store grid-point fields
-! -----------------------
-jj=0
-DO jf=1,iscal
-  DO js=1,YDSP%NSPEC2
-    DO jl=1,YDSP%NFLEVL
-      YDSP%SP3D(jl,js,iwind+jf)=ZSP(jj+jl,js)
-    ENDDO
-  ENDDO
-  jj=jj+YDSP%NFLEVL
-ENDDO
-DO jf=1,YDSP%NS2D
-  DO js=1,YDSP%NSPEC2
-    YDSP%SP2D(js,jf)=ZSP(jj+jf,js)
-  ENDDO
-ENDDO
-
-! Finishing
-! ---------
-DEALLOCATE(IVSETSC)
-DEALLOCATE(ZSP)
-DEALLOCATE(ZGP)
 
 IF (LHOOK) CALL DR_HOOK('GRID2SPEC',1,ZHOOK_HANDLE)
 END SUBROUTINE GRID2SPEC

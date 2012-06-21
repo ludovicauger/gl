@@ -12,13 +12,13 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM), intent(in) :: log_io
 INTEGER(KIND=JPIM), intent(in) :: nfirst_to_print
-character(len=*), intent(in) :: message
+character(len=*), intent(in)   :: message
 INTEGER(KIND=JPIM), intent(in) :: number_of_obs
-INTEGER(KIND=JPIM), intent(in) :: obs(:,0:)
+REAL(KIND=JPRB), intent(in)    :: obs(:,0:)
 character(len=*), intent(in), optional :: title(:)
 logical,          intent(in), optional :: is_hollerith(:)
 ! === END OF INTERFACE BLOCK ===
-INTEGER(KIND=JPIM) :: n, k, i, j, dim2
+INTEGER(KIND=JPIM) :: n, k, i, j, dim2, itmp
 CHARACTER (LEN = 80) ::  fmt
 CHARACTER (LEN = 4) ::   c
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -58,7 +58,7 @@ if (n > 0) then
     write(fmt,'("(1x,",i3,"i12)")') dim2
 
     do j=1,n
-      write(log_io,fmt=fmt) obs(j,1:dim2)
+      write(log_io,fmt=fmt) int(obs(j,1:dim2))
     enddo
 
   else
@@ -72,11 +72,12 @@ if (n > 0) then
     do j=1,n
       write(log_io,'(1x)',advance='no')
       do i=1,dim2
+        itmp = obs(j,i)
         if (is_hollerith(i)) then
-          c = transfer(obs(j,i),c)
+          c = transfer(itmp,c)
           write(log_io,'(8x,a4)',advance='no') c
         else
-          write(log_io,'(i12)',advance='no') obs(j,i)
+          write(log_io,'(i12)',advance='no') itmp
         endif
       enddo
       write(log_io,'(1x)',advance='yes')
@@ -94,7 +95,7 @@ if (n > 0) then
     fmt = trim(adjustl(fmt))//")"
 
     do j=1,n
-      write(log_io,fmt=fmt) obs(j,1:dim2)
+      write(log_io,fmt=fmt) int(obs(j,1:dim2))
     enddo
 #endif
   endif

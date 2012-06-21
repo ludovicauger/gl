@@ -133,8 +133,8 @@ c     NumberParameters_WIND, NumberParameters_Sigma0
 
 c     Input/Output interface variables
       integer np
-      real  values(np,nsubsets)
       integer nsubsets
+      real  values(np,nsubsets)
       character*24  WVC_Row_Time
       real
      $              WVC_Lat(nwvc),

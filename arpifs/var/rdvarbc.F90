@@ -20,9 +20,9 @@ SUBROUTINE rdvarbc(cdfname,ydvarbc,kngroup,knparam,kmxngroup)
 !      knparam   - number of bias parameters
 !
 !   Implicit input:
-!      predxcnt  - predictor sample counts
-!      predmean  - predictor means
-!      predxcov  - predictor covariances
+!      MPREDXCNT  - predictor sample counts
+!      APREDMEAN  - predictor means
+!      APREDXCOV  - predictor covariances
 !
 !   Author.
 !   -------
@@ -31,11 +31,14 @@ SUBROUTINE rdvarbc(cdfname,ydvarbc,kngroup,knparam,kmxngroup)
 !   Modifications.
 !   --------------
 !   Original    2004/03/19
+!        P.Burton :  29-09-04 LVARBC cleanup
+!        D. Dee      22-10-04   Read expid, date, time from formatted file
+
 !-----------------------------------------------------------------------
 
 USE parkind1, ONLY : JPIM, JPRB
 USE yomhook , ONLY : lhook, dr_hook
-USE yomvarbc, ONLY : TYPE_VARBC, predxcnt, predmean, predxcov
+USE yomvarbc, ONLY : TYPE_VARBC, MPREDXCNT, APREDMEAN, APREDXCOV
 USE yomlun  , ONLY : nulout, nultmp
 USE yomct0  , ONLY : nproc
 USE mpl_module
@@ -48,7 +51,8 @@ TYPE(TYPE_VARBC)  ,INTENT(INOUT) :: ydvarbc(kmxngroup)
 INTEGER(KIND=JPIM),INTENT(OUT)   :: kngroup 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: knparam 
 
-INTEGER(KIND=JPIM) :: ios, jg, inpred
+INTEGER(KIND=JPIM) :: ios, jg, inpred, idate, itime
+CHARACTER(LEN=4)   :: clexpid
 LOGICAL            :: llexist
 REAL(KIND=JPRB)    :: zhook_handle
 
@@ -69,31 +73,37 @@ IF (.NOT. llexist) THEN
 
 ELSE ! Read on all processors
 
-  OPEN(nultmp,file=trim(cdfname),form='unformatted',status='old',iostat=ios)
+  OPEN(nultmp,file=trim(cdfname),form='formatted',status='old',iostat=ios)
   IF (ios/=0) CALL ABOR1('RDVARBC: Cannot open file '//trim(cdfname))
 
-  READ(nultmp) kngroup, knparam
+  READ(nultmp,*) clexpid, idate, itime
+  WRITE(nulout,'(/,a,a4,a,i8,a,i6)') & 
+ & 'WRVARBC: expid = ', clexpid(1:4), &
+ &          ' date = ', itime, &
+ &          ' time = ', idate
+ 
+  READ(nultmp,*) kngroup, knparam
   IF (kngroup>kmxngroup) CALL ABOR1('RDVARBC: Insufficient allocation')
   DO jg = 1, kngroup
-    READ(nultmp) ydvarbc(jg)%bufrid, &
-               & ydvarbc(jg)%sensor, &
-               & ydvarbc(jg)%channl, &
-               & ydvarbc(jg)%nparam, &
-               & ydvarbc(jg)%ncount  
-    inpred = ydvarbc(jg)%nparam
-    ALLOCATE(ydvarbc(jg)%predcs(inpred))
-    ALLOCATE(ydvarbc(jg)%params(inpred))
-    ALLOCATE(ydvarbc(jg)%param0(inpred))
-    ALLOCATE(ydvarbc(jg)%param5(inpred))
-    READ(nultmp) ydvarbc(jg)%predcs, &
-               & ydvarbc(jg)%params, &
-               & ydvarbc(jg)%param0, &
-               & ydvarbc(jg)%param5
+    READ(nultmp,*) YDVARBC(jg)%NBUFRID, &
+               &   YDVARBC(jg)%NSENSOR, &
+               &   YDVARBC(jg)%NCHANNL, &
+               &   YDVARBC(jg)%NPARAM, &
+               &   YDVARBC(jg)%NCOUNT  
+    inpred = YDVARBC(jg)%NPARAM
+    ALLOCATE(YDVARBC(jg)%NPREDCS(inpred))
+    ALLOCATE(YDVARBC(jg)%APARAMS(inpred))
+    ALLOCATE(YDVARBC(jg)%APARAM0(inpred))
+    ALLOCATE(YDVARBC(jg)%APARAM5(inpred))
+    READ(nultmp,*) YDVARBC(jg)%NPREDCS, &
+               &   YDVARBC(jg)%APARAMS, &
+               &   YDVARBC(jg)%APARAM0, &
+               &   YDVARBC(jg)%APARAM5
   ENDDO
 
 ! Predictor statistics
 
-  READ(nultmp) predxcnt, predmean, predxcov
+  READ(nultmp,*) MPREDXCNT, APREDMEAN, APREDXCOV
 
   CLOSE(nultmp)
 

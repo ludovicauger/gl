@@ -12,9 +12,13 @@ real zzz
 
 ! security
 
-if (nbfbk_real+nbfbk_int/=nbfbk2) call abor1('inihard:modules obsdata/stathard inconsistent')
 
 print*,'inihard: preinitializing hard-coded statistics counters'
+
+if (allocated(ictitem)) deallocate(ictitem)
+if (allocated(iorall)) deallocate(iorall)
+allocate(ictitem(nbfbk_real+nbfbk_int))
+allocate(iorall(nbfbk_real+nbfbk_int))
 
 ! Initialize hard counters
 
@@ -51,3 +55,4 @@ ztpistuse(:,:,idxrms)=0.              ! stats of hr omb/oma rms
 
 end
  
+    

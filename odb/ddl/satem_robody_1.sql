@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'satem_robody_1.sql'
 //
-//   Last updated:  24-May-2000
+//   Last updated:  02-Feb-2005
 //
 
 SET $tslot = -1;
@@ -29,9 +29,8 @@ CREATE VIEW satem_robody_1 AS
          fg_check[1:2],                // possibly updated
          fg_depar,                     // possibly updated
          an_depar,                     // possibly updated
-  FROM   index, hdr, body, errstat
+  FROM   timeslot_index, index, hdr, body, errstat
   WHERE  obstype = $satem
-    AND  (codetype = $satem500 OR codetype = $satem250)
-//  AND  (obschar.codetype = $satem500 OR obschar.codetype = $satem250)
-    AND	 (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
+    AND  codetype IN ($satem500, $satem250)
+    AND	 (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
 ;

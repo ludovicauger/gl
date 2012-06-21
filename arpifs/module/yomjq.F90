@@ -14,7 +14,7 @@ MODULE YOMJQ
 !     Original    16-Jan-04  
 ! ------------------------------------------------------------------
 
-USE PARKIND1, ONLY: JPRB
+USE PARKIND1, ONLY: JPRB, JPIM
 
 IMPLICIT NONE
 SAVE
@@ -45,6 +45,9 @@ TYPE ERRMODVCOR_STRUCT
 END TYPE ERRMODVCOR_STRUCT
 
 TYPE (ERRMODVCOR_STRUCT) :: ERRVCOR, ERRVCORIN
+
+! Info local Ns
+INTEGER(KIND=JPIM), ALLOCATABLE :: NVALERR(:)
 
 ! Generate data for model error statistics
 LOGICAL :: LSTATMERR

@@ -54,15 +54,15 @@ SUBROUTINE SUVAZX
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFD2D    
+USE YOMDIM   , ONLY : NFD2D,NS3D, NS2D
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,&
  & SPT      ,SPGFL   ,&
  & SPSPD    ,SPSVD    ,SPSP     ,SPOR    ,&
- & SPA1     ,SPUB     ,SPVB  
+ & SPA1     ,SPUB     ,SPVB     ,SP7A3    ,SP7A2    ,SP7A1
 USE YOMCT0   , ONLY : NCONF    ,LGUESS   ,LSIMOB   ,LELAM
 USE YOMVAR   , ONLY : NUPTRA   ,LTOVSCV  ,LMODERR  ,LTSCV
 USE YOMPHY   , ONLY : LREASUR
-USE YOMCVA   , ONLY : NVAPARAM, YVAZX
+USE YOMCVA   , ONLY : NVAPARAM, YVAZX, NVA3D,  NVA2D, NVA1D
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : NPSP
 USE YOMVRTL  , ONLY : L801TL
@@ -70,12 +70,14 @@ USE YOMJG    , ONLY : LJGNRSGP
 USE YOMIOMI  , ONLY : LREADVAZX, LREADSP
 USE YOMTVRAD , ONLY : TOVSCVX
 USE YOMAUX   , ONLY : SPVDAUX
-USE MODEL_ERROR, ONLY: SPMODERR, GPMODERR
+USE MODEL_ERROR, ONLY: SPMODERR, GPMODERR, SPFGMODERR, GPFGMODERR, &
+                     & NCOMP_MODERR, NGRBMERRCV, LFGMODERR, LBGMODERR
 USE SPECTRAL_FIELDS
 USE GRIDPOINT_FIELDS
 USE CONTROL_VECTORS
 USE YOPHNC   , ONLY : LENCLD2
 USE YOM_YGFL , ONLY : YGFL
+!USE YOMVARBC , ONLY : LCONSTANT_VARBC
 
 USE TRAJECTORY, ONLY: ALLOCATE_TRAJECTORY,DEALLOCATE_TRAJECTORY
 USE TRAJ_DATA, ONLY: TRAJ_GMV
@@ -85,16 +87,21 @@ USE YOMTS    , ONLY : TSCVX
 IMPLICIT NONE
 
 #include "abor1.intfb.h"
-#include "addbgs.intfb.h"
 #include "chavar.intfb.h"
 #include "chavarin.intfb.h"
 #include "getmini.intfb.h"
+#include "spgp2spec.intfb.h"
+#include "sqrtq.intfb.h"
 #include "sugridf.intfb.h"
 #include "sugridu.intfb.h"
 #include "suspec.intfb.h"
 
+TYPE(SPECTRAL_FIELD) :: YLSPERR
 LOGICAL :: LLINOR,LLSPOR,LLJGNRSGP
+INTEGER(KIND=JPIM) :: ii,jj,il
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+INTEGER(KIND=JPIM) :: IDIM3, IDIM2 
+!REAL(KIND=JPRB),ALLOCATABLE :: YVAZX_PARAMS_TMP(:)
 !      ----------------------------------------------------------------
 
 !*       1.    Preinitializations.
@@ -110,14 +117,20 @@ ELSE
 ENDIF
 SPA3(:,:,:)=0.0_JPRB
 IF (LMODERR) THEN
-  SPMODERR=0.0_JPRB
-  GPMODERR=0.0_JPRB
+  DO jj=1,NCOMP_MODERR
+    SPMODERR(jj)=0.0_JPRB
+    GPMODERR(jj)=0.0_JPRB
+  ENDDO
 ENDIF
 IF (LELAM) SPA1(:,:)=0.0_JPRB
 IF (LTOVSCV) TOVSCVX(:,:)=0.0_JPRB
 IF (LTSCV) TSCVX(:)=0.0_JPRB
 
-! The control variable is preset to zero.
+! The control variable is preset to zero. (constant VARBC keeps YVAZX%PARAMS)
+!IF ((LCONSTANT_VARBC).AND.(NUPTRA==0)) THEN
+!  ALLOCATE(YVAZX_PARAMS_TMP(SIZE(YVAZX%PARAMS)))
+!  YVAZX_PARAMS_TMP(:) = YVAZX%PARAMS(:)
+!ENDIF
 YVAZX=0.0_JPRB
 
 ! Decide on orography setup.
@@ -158,12 +171,37 @@ ELSE
   IF(NUPTRA == 0) THEN
     IF(LGUESS) THEN
       WRITE(NULOUT,*) 'SUVAZX: copy first-guess from spa7 to spa3'
-      CALL ADDBGS
+      !     3-D FIELDS
+      IDIM3=MIN(NS3D,NVA3D)
+      SPA3(:,:,1:IDIM3) = SP7A3(:,:,1:IDIM3)
+      !     2-D FIELDS
+      IF(NPSP == 1) THEN
+        IDIM2=MIN(NS2D,NVA2D)
+        SPA2(:,1:IDIM2) = SP7A2(:,1:IDIM2)
+      ENDIF
+      IF(LELAM) SPA1(:,:) = SP7A1(:,:)
     ELSE
       WRITE(NULOUT,*) 'SUVAZX: read ICMSH file into SPA3'
       CALL SUSPEC(.TRUE.,1,SPVOR,SPDIV,SPT,SPGFL,&
        & SPSPD,SPSVD,SPVDAUX,SPSP,SPOR,SPUB,SPVB,LLINOR,&
        & LLSPOR)  
+    ENDIF
+    IF (LMODERR.AND.LFGMODERR.AND..NOT.LBGMODERR) THEN
+!     To be more general, should always be set to FG-BG
+!     but in first minimisation FG=BG by default.
+      WRITE(NULOUT,*)'SUVAZX: Set MODERR part of CTLVEC from first guess'
+      CALL ALLOCATE_SPEC(YLSPERR,YVAZX%nserr,0, &
+                       & YVAZX%ns3d,YVAZX%ns2d,0,NGRBMERRCV)
+      ii=0
+      il=YLSPERR%nspsizel
+      DO jj=1,NCOMP_MODERR
+        CALL SPGP2SPEC(SPFGMODERR(jj),GPFGMODERR(jj),YLSPERR)
+        CALL SQRTQ(YLSPERR)
+        YVAZX%MODERR(ii+1:ii+il)=YLSPERR
+        ii=ii+il
+      ENDDO
+      IF (ii/=SIZE(YVAZX%MODERR)) CALL ABOR1('SUVAZX: Error size model error')
+      CALL DEALLOCATE_SPEC(YLSPERR)
     ENDIF
 
 !      ----------------------------------------------------------------
@@ -207,8 +245,13 @@ ELSE
 
   ENDIF
 
-! Parameter increments initially set to zero
+! Parameter increments initially set to zero unless constant VARBC is used
 
+!  IF ((LCONSTANT_VARBC).AND.(NUPTRA==0)) THEN
+!    YVAZX%PARAMS(:) = YVAZX_PARAMS_TMP(:)
+!    DEALLOCATE(YVAZX_PARAMS_TMP)
+!    WRITE(NULOUT,*) 'SUVAZX: Parameter section of cv set to constant value'   
+!  ELSEIF (NVAPARAM>0) THEN
   IF (NVAPARAM>0) THEN
     YVAZX%PARAMS(:) = 0.0_JPRB
     WRITE(NULOUT,*) 'SUVAZX: Parameter section of cv set to zero'

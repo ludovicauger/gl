@@ -22,7 +22,8 @@ codb_test_index_range_(const int vec[],
   static int first_time = 1;
 
   if (first_time) {
-    char *env = getenv("ODB_TEST_INDEX_RANGE"); /* 0 = no test, procid [1..NPES] or -1 (= all) tests */
+    /* ODB_TEST_INDEX_RANGE : 0 = no test, procid [1..NPES] or -1 (=all procs) test(s) */
+    char *env = getenv("ODB_TEST_INDEX_RANGE"); 
     if (env) {
       int myproc = 0;
       int value = atoi(env);
@@ -57,12 +58,13 @@ codb_test_index_range_(const int vec[],
 
 
 PUBLIC void 
-codb_mask_control_word_(int vec[],
+codb_mask_control_word_(double vec[],
 			const int *k1, /* Note : C-indexing */
 			const int *k2, /* Note : C-indexing */
 			const int *doffset,
 			const int poolno[])
 {
+  ll_t *llvec = (ll_t *)vec;
   int k;
   int K1 = *k1;
   int K2 = *k2;
@@ -71,7 +73,7 @@ codb_mask_control_word_(int vec[],
   
   for (k=K1; k<K2; k++) {
     if (poolno[kk] < 0) {
-      vec[Doffset + k] = MASK_31;
+      llvec[Doffset + k] = 0x7fffffff7fffffffull; /* 0th & 32nd bit set to 0 */
     }
     kk++;
   }
@@ -79,37 +81,35 @@ codb_mask_control_word_(int vec[],
 
 
 PUBLIC void 
-codb_put_control_word_(int vec[],
+codb_put_control_word_(double vec[],
 		       const int *k1, /* Note : C-indexing */
 		       const int *k2, /* Note : C-indexing */
 		       const int *doffset,
 		       const int *poolno,
-		       const int *scalef,
 		       const int *noffset)
 {
+  ll_t *llvec = (ll_t *)vec;
   int k;
   int K1 = *k1;
   int K2 = *k2;
   int Doffset = *doffset;
-  int Poolno = *poolno;
-  int Scalef = *scalef;
-  int Noffset = *noffset;
-  int kk = 0;
+  ll_t Poolno = *poolno;
+  ll_t Noffset = *noffset;
 
   for (k=K1; k<K2; k++) {
-    vec[Doffset + k] = Scalef * Poolno + kk + Noffset;
-    kk++;
+    llvec[Doffset + k] = ((Poolno & 0x000000007fffffffull) << 32) + (k - K1) + Noffset;
   }
 }
 
 
 PUBLIC void 
-codb_get_control_word_(const int vec[],
+codb_get_control_word_(const double vec[],
 		       const int *k1, /* Note : C-indexing */
 		       const int *k2, /* Note : C-indexing */
 		       const int *doffset,
-		       int ctrlw[])
+		       ll_t ctrlw[])
 {
+  ll_t *llvec = (ll_t *)vec;
   int k;
   int K1 = *k1;
   int K2 = *k2;
@@ -117,33 +117,32 @@ codb_get_control_word_(const int vec[],
   int kk = 0;
 
   for (k=K1; k<K2; k++) {
-    ctrlw[kk++] = vec[Doffset + k];
+    ctrlw[kk++] = llvec[Doffset + k];
   }
 }
 
 
 PUBLIC void
-codb_get_pool_count_(const int vec[],
+codb_get_pool_count_(const double vec[],
 		     const int *k1, /* Note : C-indexing */
 		     const int *k2, /* Note : C-indexing */
 		     const int *doffset,
 		     const int *npools,
 		     const int poolno[],
-		     const int *scalef,
 		     int *retcode)
 {
+  ll_t *llvec = (ll_t *)vec;
   int k, jp;
   int K1 = *k1;
   int K2 = *k2;
   int Doffset = *doffset;
   int Npools = *npools;
-  int Scalef = *scalef;
   int count = 0;
 
   for (jp=0; jp<Npools; jp++) {
-    int ref_poolno = poolno[jp];
+    ll_t ref_poolno = poolno[jp];
     for (k=K1; k<K2; k++) {
-      int this_poolno = vec[Doffset + k]/Scalef;
+      ll_t this_poolno = ((llvec[Doffset+k] >> 32) & 0x000000007fffffffull);
       if (this_poolno == ref_poolno) {
 	/* Count those which belong to this pool */
 	count++;
@@ -156,46 +155,44 @@ codb_get_pool_count_(const int vec[],
 
 
 PUBLIC void
-codb_get_poolnos_(const int vec[],
+codb_get_poolnos_(const double vec[],
 		  const int *k1, /* Note : C-indexing */
 		  const int *k2, /* Note : C-indexing */
 		  const int *doffset,
-		  const int *scalef,
 		  int poolno_out[])
 {
+  ll_t *llvec = (ll_t *)vec;
   int k;
   int K1 = *k1;
   int K2 = *k2;
   int Doffset = *doffset;
-  int Scalef = *scalef;
   int jp = 0;
 
   for (k=K1; k<K2; k++) {
-    int this_poolno = vec[Doffset+k]/Scalef;
+    ll_t this_poolno = ((llvec[Doffset+k] >> 32) & 0x000000007fffffffull);
     poolno_out[jp++] = this_poolno;
   }
 }
 
 
 PUBLIC void
-codb_get_rownum_(const int vec[],
+codb_get_rownum_(const double vec[],
 		 const int *k1, /* Note : C-indexing */
 		 const int *k2, /* Note : C-indexing */
 		 const int *doffset,
-		 const int *scalef,
 		 const int *noffset,
 		 int rownum[])
 {
+  ll_t *llvec = (ll_t *)vec;
   int k;
   int K1 = *k1;
   int K2 = *k2;
   int Doffset = *doffset;
-  int Scalef = *scalef;
-  int Noffset = *noffset;
+  ll_t Noffset = *noffset;
   int jp = 0;
 
   for (k=K1; k<K2; k++) {
-    int this_rownum = vec[Doffset+k]%Scalef;
+    ll_t this_rownum = (llvec[Doffset+k] & 0x000000007fffffffull);
     rownum[jp++] = this_rownum - Noffset;
   }
 }
@@ -330,6 +327,8 @@ ODB_unpack_DBL(const uint pd[],
   int swp = 0;
   uint dtnum = (datatype << 8);
   int can_swp_data = EXTRACT_SWAPPABLE(dtnum);
+  const int idxlen = 0;
+  const int fill_zeroth_cma = 0;
 
   *dlen = 0;
 
@@ -371,7 +370,9 @@ ODB_unpack_DBL(const uint pd[],
 
     ALLOC(cma, lencma);
 
-    pcma2cma_(&can_swp_data, pd, &pdlen, cma, &lencma, &count, &rc);
+    pcma2cma_(&can_swp_data, pd, &pdlen, 
+	      NULL, &idxlen, &fill_zeroth_cma,
+	      cma, &lencma, &count, &rc);
     if (rc != lencma) {
       rc = -3; /* Error */
       goto finish;
@@ -387,15 +388,18 @@ ODB_unpack_DBL(const uint pd[],
     *dlen = 0;
 
   if (*dlen > 0) {
+    /*
     ALLOC(d, *dlen);
     dbl2dbl(d, &cma[1], *dlen);
+    */
+    d = cma; /* due to fill_zeroth_cma == 0 */
   }
   else {
     CALLOC(d, *dlen);
   }
 
  finish:
-  FREE(cma);
+  if (d != cma) FREE(cma);
 
   if (!d || rc < 0) {
     fprintf(stderr,

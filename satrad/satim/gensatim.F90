@@ -3,7 +3,6 @@ PROGRAM gensatim
 !
 ! This program
 !   - reads model data
-!   - reads a geostationary satellite GRIB image
 !   - simulates the FIR (first infrared band) and WV (water vapour band) images with RTTOV
 !   - saves the computation in GRIB
 !
@@ -15,6 +14,9 @@ PROGRAM gensatim
 !		F. Chevallier	October 2002
 !
 ! Modifications   :
+! Altered to use namelist entry, removed dependance on existing GRIB image
+! file.
+!               M. Szyndel      July 2004
 !
 
 USE PARKIND1  ,ONLY : JPIT     ,JPIM     ,JPRB     ,JPRM
@@ -37,30 +39,18 @@ IMPLICIT NONE
 ! Parameters
 !
 
-!INTEGER_M, PARAMETER    :: nbits_sto = 16          !no. of bits per output data value (< 32)
-!INTEGER_M, PARAMETER    :: nbits_sto = 8           !no. of bits per output data value (< 32)
- INTEGER(KIND=JPIM), PARAMETER    :: nbits_sto = 10          !no. of bits per output data value (< 32)
+INTEGER(KIND=JPIM), PARAMETER    :: nbits_sto = 10 ! no. of bits per output
+                                                   ! data value (< 32)
 !
-INTEGER(KIND=JPIM), PARAMETER    :: nchan = 2               !no. of channels to be processed
-INTEGER(KIND=JPIM), PARAMETER    :: nsatident = 15
+INTEGER(KIND=JPIM), PARAMETER    :: Geo_Orbit = 6610839   ! GEO orbit radius
+                                                          ! *10^6 /Re
+INTEGER(KIND=JPIM), PARAMETER    :: Channel_File_LUN=11
 REAL(KIND=JPRB), PARAMETER       :: default = 145._JPRB   !default value for Tbs
-INTEGER(KIND=JPIM), PARAMETER    :: iwmoident(nsatident) = &
-    (/ 50, 51, 52, 53, 54, 150, 151, 152, 250, 251, 252, 253, 254, 255, 256 /)  !WMO ID
-INTEGER(KIND=JPIM), PARAMETER    :: iplatdent(nsatident) = &
-    (/  3,  3,  3,  3,  3,   5,   5,   5,   4,   4,   4,   4,   4,   4,   4/)   !RTTOV platform ID
-INTEGER(KIND=JPIM), PARAMETER    :: isatident(nsatident) = &
-    (/  3,  4,  5,  6,  7,   3,   4,   5,   6,   7,   8,   9,  10,  11,  12 /)  !RTTOV satellite ID
-INTEGER(KIND=JPIM), PARAMETER    :: instrdent(nsatident) = &
-    (/ 20, 20, 20, 20, 20,  24,  24,  24,  23,  23,  23,  23,  23,  23,  23 /)  !RTTOV instrument ID
-INTEGER(KIND=JPIM), PARAMETER    :: ichanwv  (nsatident) = &
-    (/  1,  1,  1,  1,  1,   3,   3,   3,   2,   2,   2,   2,   2,   2,   2 /)  !RTTOV index for WV channel
-INTEGER(KIND=JPIM), PARAMETER    :: ichanfir (nsatident) = &
-    (/  2,  2,  2,  2,  2,   2,   2,   2,   4,   4,   4,   4,   4,   4,   4 /)  !RTTOV index for FIR channel
-INTEGER(KIND=JPIM), PARAMETER    :: inumchan (nsatident) = &
-    (/  2,  2,  2,  2,  2,   3,   3,   3,   4,   4,   4,   4,   4,   4,   4 /)  !Number of RTTOV channels
-!
-REAL(KIND=JPRB), PARAMETER       :: maxangl = 65._JPRB    ! maximum zenith angle to be processed by RTTOVCLD
-REAL(KIND=JPRB), PARAMETER       :: prd  = 6378.170_JPRB  ! earth equatorial radius (km)
+REAL(KIND=JPRB), PARAMETER       :: maxangl = 65._JPRB    ! maximum zenith angle
+                                                          ! to be processed by
+                                                          ! RTTOVCLD
+REAL(KIND=JPRB), PARAMETER       :: prd  = 6378.170_JPRB  ! earth equatorial
+                                                          !  radius (km)
 REAL(KIND=JPRB), PARAMETER       :: thepwp2 = 0.1715_JPRB !from IFS tiles
 
 !
@@ -71,10 +61,10 @@ REAL(KIND=JPRB), PARAMETER       :: thepwp2 = 0.1715_JPRB !from IFS tiles
 INTEGER(KIND=JPIM) :: isec0(2),isec1(512),isec2(1024),isec3(2),isec4(512)
 INTEGER(KIND=JPIM) :: ibytes(512)
 INTEGER(KIND=JPIM) :: isec1_m(512), isec2_m(1024), isec1_o(512)
-INTEGER(KIND=JPIM) :: jpack_im, jpack_mo
+INTEGER(KIND=JPIM) :: jpack_mo
 INTEGER(KIND=JPIM) :: kleng, jelmt, klenp, kbyt
 INTEGER(KIND=JPIM) :: lenout, kword, ierr
-INTEGER(KIND=JPIM) :: iret, lenght1, lenght2
+INTEGER(KIND=JPIM) :: iret, length1, length2
 INTEGER(KIND=JPIM) :: nfrequencies,nchannels,nbtout
 REAL(KIND=JPRM)    :: zsec2(512),zsec3(2)
 INTEGER(KIND=JPIM), ALLOCATABLE, DIMENSION(:) :: inbuff
@@ -85,7 +75,7 @@ INTEGER(KIND=JPIM) :: E_DEF_X
 ! Variables for image
 INTEGER(KIND=JPIM) :: status, satproj2geo
 REAL(KIND=JPRB)    :: zlon, zlat
-REAL(KIND=JPRB)    :: satlon, satlat, satalt
+REAL(KIND=JPRB)    :: satalt = Geo_Orbit * 1.e-6_JPRB * prd - prd
 REAL(KIND=JPRM), ALLOCATABLE, DIMENSION(:,:)          :: ztbsim
 INTEGER(KIND=JPIM), ALLOCATABLE, DIMENSION(:)         :: itbsim
 INTEGER(KIND=JPIT), ALLOCATABLE, DIMENSION(:)         :: itbobs
@@ -93,7 +83,7 @@ CHARACTER(len=1)  :: cc
 
 ! Model variables
 INTEGER(KIND=JPIM)                                 :: nvar      !Number of model variables
-INTEGER(KIND=JPIM)                                 :: klevm     !no. of model levels
+INTEGER(KIND=JPIM)                                 :: NModel_Levs=60  !no. of model levels
 REAL(KIND=JPRM), ALLOCATABLE, DIMENSION(:,:)       :: zmod      !model values
 INTEGER(KIND=JPIM), ALLOCATABLE, DIMENSION(:)      :: index, index2
 REAL(KIND=JPRB), ALLOCATABLE, DIMENSION(:)         :: zt, zq, zo3, zclfr, zlwc, ziwc
@@ -123,47 +113,191 @@ INTEGER(KIND=JPIM) :: ksat
 INTEGER(KIND=JPIM) :: klenpf, knpf, knchpf
 INTEGER(KIND=JPIM) :: kiu1, kpchus, kpnav, kpnsav, kpnssv, kpncv
 INTEGER(KIND=JPIM) :: kppf, kpnsat, kplev, kpch
-INTEGER(KIND=JPIM), DIMENSION(nchan)                          :: lchan
 
-INTEGER(KIND=JPIM)                                            :: nrttovid
-INTEGER(KIND=JPIM), DIMENSION(1)                              :: satcoef
-INTEGER(KIND=JPIM), DIMENSION(1)                              :: platform
-INTEGER(KIND=JPIM), DIMENSION(1)                              :: satellite
-INTEGER(KIND=JPIM), DIMENSION(1)                              :: instrument
-INTEGER(KIND=JPIM), DIMENSION(1)                              :: numchans
+INTEGER(KIND=JPIM)                                      :: nrttovid
+INTEGER(KIND=JPIM), DIMENSION(1)                        :: satcoef
+INTEGER(KIND=JPIM), DIMENSION(1)                        :: platform
+INTEGER(KIND=JPIM), DIMENSION(1)                        :: satellite
+INTEGER(KIND=JPIM), DIMENSION(1)                        :: instrument
+INTEGER(KIND=JPIM), DIMENSION(1)                        :: numchans
 
 !Other
-INTEGER(KIND=JPIM) :: iatm, i, j, iwmo
+INTEGER(KIND=JPIM) :: iatm, i, j
 INTEGER(KIND=JPIM) :: ichan, irec, nrec, icol, ili, ncol, nli
 INTEGER(KIND=JPIM) :: ilon, ilat, istart, istop, istep
 INTEGER(KIND=JPIM) :: ifile, ivar, igl
 INTEGER(KIND=JPIM) :: inproc,imyproc
+INTEGER(KIND=JPIM) :: Mode = 0                 ! Image type: Full or quadrant
+                                               ! 0 => full
+                                               ! 1 => Upper left quadrant
+                                               ! 2: UR, 3: LL, 4: LR
+INTEGER(KIND=JPIM) :: SatID = 54               ! Satellite WMO ID
+INTEGER(KIND=JPIM) :: InstID = 205             ! Instrument WMO ID
+INTEGER(KIND=JPIM) :: XPixels = 2500           ! Image pixels in X dirn
+INTEGER(KIND=JPIM) :: YPixels = 2500           ! Image pixels in Y dirn
+INTEGER(KIND=JPIM) :: XEarth_Dia = 2417        ! Earth Diameter in X dirn
+INTEGER(KIND=JPIM) :: YEarth_Dia = 2417        ! Earth Diameter in Y dirn
+INTEGER(KIND=JPIM) :: RT_Plat_ID = 3           ! RTTOV Platform ID
+INTEGER(KIND=JPIM) :: RT_Sat_ID = 7            ! RTTOV Satellite ID
+INTEGER(KIND=JPIM) :: RT_Inst_ID = 20          ! RTTOV Instrument ID
+INTEGER(KIND=JPIM) :: NumChan = 2              ! Total channels on instrument
+INTEGER(KIND=JPIM) :: SimChan = 2              ! Total channels on instrument
+INTEGER(KIND=JPIM) :: IOzone = 1               ! Ozone use flag
+INTEGER(KIND=JPIM) :: ICloud = 1               ! Cloud use flag
+REAL(KIND=JPRB)    :: Sat_Long = 0.0           ! SSP Longitude
+REAL(KIND=JPRB)    :: Sat_Lat = 0.0            ! SSP Latitude
 REAL(KIND=JPRB)    :: zloni, zlati, zlato
 
-LOGICAL :: firstcall
+INTEGER(KIND=JPIM), ALLOCATABLE :: Channel_List(:) ! Cloud use flag
+INTEGER(KIND=JPIM), ALLOCATABLE :: GRIB_Channel_List(:) ! Cloud use flag
+
+LOGICAL :: LOzone = .TRUE.
+LOGICAL :: LCloud = .TRUE.
+CHARACTER(LEN=5) :: Image_Type='cloud'
+CHARACTER(LEN=132) :: Channel_File
+
+!-------------------------------------------------------------------------------
+! Note that the namelist will default to MET-7 values if absent.
+
+NAMELIST /Inputs/ NModel_Levs,Image_Type, SatID, InstID, Sat_Long, XPixels,  &
+                  YPixels, XEarth_Dia, YEarth_Dia,IOzone,ICloud,             &
+                  RT_Plat_ID,RT_Sat_ID,RT_Inst_ID,NumChan, SimChan, Mode,    &
+                  Channel_File
+
+!-------------------------------------------------------------------------------
 
 ! --- FORMULA FUNCTION FOR VAPOR PRESSURE [hPa] AT GIVEN T [K]
 vaprs(t) = 6.1121 * EXP((17.502*t-4780.8463)/(t-32.19))
 
-!
-! Get number of model levels
-!
+!-------------------------------------------------------------------------------
+! Read in Namelist
+!-------------------------------------------------------------------------------
 
-READ(*,*) klevm
-nvar = 8+6*klevm   
+WRITE(6,*) 'Running gensatim'
+READ(5,nml=Inputs)
+WRITE(6,*) SimChan
+
+ALLOCATE(Channel_List(SimChan))
+ALLOCATE(GRIB_Channel_List(SimChan))
+
+OPEN(Channel_File_LUN, FILE=TRIM(Channel_File), IOSTAT=IErr)
+
+IF (IErr /= 0) THEN
+  WRITE(0,*) 'ERROR! Problem opening Channel_File. Check input file.'
+  STOP
+END IF
+
+
+READ(Channel_File_LUN,'(I4)') IErr
+WRITE(6,*) IErr
+
+IF (IErr /= SimChan) THEN
+  WRITE(0,*) 'ERROR! Discrepency between namelist INPUTS entry SimChan and', &
+       ' channel list file first line! Check Driver script satimsim and rerun! '
+  STOP
+END IF
+
+DO I=1,SimChan
+  WRITE(6,*) 'Reading channel ',I
+  READ(Channel_File_LUN,'(2I6)') Channel_List(I),GRIB_Channel_List(I)
+  WRITE(6,*) I, Channel_List(I),GRIB_Channel_List(I)
+END DO
+
+CLOSE(Channel_File_LUN)
+
+LOzone = (IOzone == 1)
+LCloud = (ICloud == 1)
+
+!-------------------------------------------------------------------------------
+! Error trapping on namelist values
+!-------------------------------------------------------------------------------
+
+IF (((Image_Type == 'Cloud') .OR.  (Image_Type == 'cloud') .OR. &
+                               (Image_Type == 'CLOUD')) .AND. .NOT. LCloud) THEN
+  WRITE(0,*) 'Cloud profile required for cloudy image simulation!'
+  STOP
+END IF
+
+!-------------------------------------------------------------------------------
+! Read in model data
+!-------------------------------------------------------------------------------
+
+nvar = 8 + 2 * NModel_Levs
+
+IF (LCloud) nvar = nvar + 3 * NModel_Levs
+IF (LOzone) nvar = nvar + NModel_Levs
 
 !
 ! Allocate corresponding arrays
 !
 
-ALLOCATE(aam(klevm+1))
-ALLOCATE(bbm(klevm+1))
-ALLOCATE(zt(klevm))
-ALLOCATE(zq(klevm))
-ALLOCATE(zo3(klevm))
-ALLOCATE(zclfr(klevm))
-ALLOCATE(zlwc(klevm))
-ALLOCATE(ziwc(klevm))
+ALLOCATE(aam(NModel_Levs+1))
+ALLOCATE(bbm(NModel_Levs+1))
+ALLOCATE(zt(NModel_Levs))
+ALLOCATE(zq(NModel_Levs))
+ALLOCATE(zo3(NModel_Levs))
+ALLOCATE(zclfr(NModel_Levs))
+ALLOCATE(zlwc(NModel_Levs))
+ALLOCATE(ziwc(NModel_Levs))
+
+IF (.NOT. LCloud) THEN
+  zclfr(:) = 0.00
+  zlwc(:) = 0.00
+  ziwc(:) = 0.00
+END IF
+
+IF (.NOT. LOzone) THEN
+  WRITE(6,*) 'WARNING! Ozone sensitive channels will be POORLY SIMULATED due'&
+ ,' to use of reference ozone profile!'
+  zo3(:) = 0.0
+  zo3int(1) = 0.969339E-05
+  zo3int(2) = 0.100043E-04
+  zo3int(3) = 0.101194E-04
+  zo3int(4) = 0.101751E-04
+  zo3int(5) = 0.102181E-04
+  zo3int(6) = 0.102463E-04
+  zo3int(7) = 0.102127E-04
+  zo3int(8) = 0.102454E-04
+  zo3int(9) = 0.101497E-04
+  zo3int(10) = 0.935746E-05
+  zo3int(11) = 0.809846E-05
+  zo3int(12) = 0.672055E-05
+  zo3int(13) = 0.519183E-05
+  zo3int(14) = 0.372400E-05
+  zo3int(15) = 0.258175E-05
+  zo3int(16) = 0.172204E-05
+  zo3int(17) = 0.119041E-05
+  zo3int(18) = 0.845131E-06
+  zo3int(19) = 0.649756E-06
+  zo3int(20) = 0.526723E-06
+  zo3int(21) = 0.412770E-06
+  zo3int(22) = 0.303262E-06
+  zo3int(23) = 0.210869E-06
+  zo3int(24) = 0.156281E-06
+  zo3int(25) = 0.123483E-06
+  zo3int(26) = 0.107569E-06
+  zo3int(27) = 0.100696E-06
+  zo3int(28) = 0.959905E-07
+  zo3int(29) = 0.916880E-07
+  zo3int(30) = 0.891324E-07
+  zo3int(31) = 0.846609E-07
+  zo3int(32) = 0.811542E-07
+  zo3int(33) = 0.778113E-07
+  zo3int(34) = 0.757306E-07
+  zo3int(35) = 0.711752E-07
+  zo3int(36) = 0.663465E-07
+  zo3int(37) = 0.616040E-07
+  zo3int(38) = 0.567638E-07
+  zo3int(39) = 0.521222E-07
+  zo3int(40) = 0.479273E-07
+  zo3int(41) = 0.443969E-07
+  zo3int(42) = 0.419678E-07
+  zo3int(43) = 0.409984E-07
+  IF (jplev /= 43) THEN
+    WRITE(0,*) 'ERROR! Reference ozone profile does not match rttov level count!'
+    STOP
+  END IF 
+END IF
 
 !
 ! Read model data
@@ -182,6 +316,8 @@ ALLOCATE(ztmp(jpack_mo))
 ALLOCATE(inbuff(jpack_mo))
 ALLOCATE(index(jpack_mo))
 
+zmod(:,:) = 0.0
+
 klenp = jpack_mo
 kleng = jpack_mo * jpim
 
@@ -196,42 +332,66 @@ DO ivar = 1, nvar
     STOP 'DECODE model fields'
   ENDIF
   SELECT CASE ( isec1(6) )
-    CASE( 130 )
-      i = 0*klevm + isec1(8)
-    CASE( 133 )
-      i = 1*klevm + isec1(8)
-    CASE( 203 )
-      i = 2*klevm + isec1(8)
-    CASE( 248 )
-      i = 3*klevm + isec1(8)
-    CASE( 246 )
-      i = 4*klevm + isec1(8)
-    CASE( 247 )
-      i = 5*klevm + isec1(8)
+    CASE( 130 ) ! Temperature
+      i = 0*NModel_Levs + isec1(8)
+    CASE( 133 ) ! Specific Humidity
+      i = 1*NModel_Levs + isec1(8)
+    CASE( 203 ) ! Ozone
+      IF (LOzone) THEN
+        i = 2*NModel_Levs + isec1(8)
+      ELSE
+        i = 0
+      END IF
+    CASE( 248 ) ! Cloud Cover
+      IF (LOzone .AND. LCloud) THEN
+        i = 3*NModel_Levs + isec1(8)
+      ELSE IF (LCloud) THEN
+        i = 2*NModel_Levs + isec1(8)
+      ELSE
+        i = 0
+      END IF
+    CASE( 246 ) ! Liquid Water
+      IF (LOzone .AND. LCloud) THEN
+        i = 4*NModel_Levs + isec1(8)
+      ELSE IF (LCloud) THEN
+        i = 3*NModel_Levs + isec1(8)
+      ELSE
+        i = 0
+      END IF
+    CASE( 247 ) ! Ice Water
+      IF (LOzone .AND. LCloud) THEN
+        i = 5*NModel_Levs + isec1(8)
+      ELSE IF (LCloud) THEN
+        i = 4*NModel_Levs + isec1(8)
+      ELSE
+        i = 0
+      END IF
     CASE( 152 )
-      i = 6*klevm + 1
+      i = nvar - 7
     CASE( 172 )
-      i = 6*klevm + 2
+      i = nvar - 6
     CASE( 235 )
-      i = 6*klevm + 3
+      i = nvar - 5
     CASE( 165 )
-      i = 6*klevm + 4
+      i = nvar - 4
     CASE( 166 )
-      i = 6*klevm + 5
+      i = nvar - 3
     CASE( 167 )
-      i = 6*klevm + 6
+      i = nvar - 2
     CASE( 168 )
-      i = 6*klevm + 7
+      i = nvar - 1
     CASE( 039 )
-      i = 6*klevm + 8
+      i = nvar
     CASE DEFAULT
       STOP 'ERROR IN INPUT MODEL GRIB FILE'
   END SELECT
-  zmod(:,i) = ztmp(:)
+  IF (i > 0) THEN
+    zmod(:,i) = ztmp(:)
+  END IF
   !get eta coefficients + save sections 1 and 2
   IF (ivar == 1) THEN
-    aam(1:klevm+1) = zsec2(11:10+klevm+1)
-    bbm(1:klevm+1) = zsec2(10+klevm+2:10+2*klevm+2)
+    aam(1:NModel_Levs+1) = zsec2(11:10+NModel_Levs+1)
+    bbm(1:NModel_Levs+1) = zsec2(10+NModel_Levs+2:10+2*NModel_Levs+2)
     isec1_m(:) = isec1(:)
     isec2_m(:) = isec2(:)
   ENDIF
@@ -241,82 +401,76 @@ DEALLOCATE(inbuff)
 CALL pbclose(ifile,ierr)
 
 !
-! Read GRIB image
-!
-
-CALL pbopen (ifile, 'gribimg',  'r',ierr)
-IF (ierr /= 0) STOP 'PBOPEN FAILED for initial image'
-
-!find out array size
-CALL pbsize(ifile, ierr)
-IF (ierr < 0) STOP 'PBSIZE FAILED for initial image'
-
-jpack_im = ierr
-ALLOCATE(itbobs(jpack_im))
-ALLOCATE(itbsim(jpack_im))
-ALLOCATE(inbuff(jpack_im))
-
-klenp = jpack_im
-kleng = jpack_im * jpit
-
-ierr = 1
-CALL pbgrib (ifile,inbuff,kleng,lenout,ierr)
-IF (ierr /= 0 ) STOP 'PBGRIB FAILED for initial image'
-
-ierr = 1
-!Decode sections 0, 1, 2 and the integer part of section 4 only
-CALL gribex (isec0,isec1,isec2,zsec2,isec3,zsec3,isec4,itbobs, &
-     klenp,inbuff,kleng,kword,'J',ierr)
-!
-IF (ierr > 0.) THEN
-  write(*,*) " INPUT FILE IERR= ", ierr
-  STOP 'DECODE initial image'
-ENDIF
-
-isec1_o(:) = isec1(:)
-
-CALL pbclose(ifile,ierr)
-DEALLOCATE(itbobs)
-DEALLOCATE(inbuff)
-
-satlon = isec2(5) * 1.e-3_JPRB
-satlat = isec2(4) * 1.e-3_JPRB
-satalt = isec2(14) * 1.e-6_JPRB * prd - prd
-
-IF (isec1(7) == 52) THEN
-  isec2(7) = isec2(7) * 0.5_JPRB
-  isec2(8) = isec2(8) * 0.5_JPRB
-  isec2(9)  = isec2(9) * 0.5_JPRB
-  isec2(10) = isec2(10) * 0.5_JPRB
-  WRITE(*,*) 'Force isec2 for Meteosat-5'
-ENDIF
-
-!
 ! Initialisations and allocations for RTTVI/RTTOV
 !
 
-iwmo = isec1(7)
-iloop : DO i = 1, nsatident
-  IF ( iwmo == iwmoident(i) ) THEN
-    nrttovid = 1
-    satcoef(1) = 1
-    platform(1) = iplatdent(i)
-    satellite(1) = isatident(i)
-    instrument(1) = instrdent(i)
-    numchans(1) = inumchan(i)
-    lchan(1) = ichanfir(i)
-    lchan(2) = ichanwv(i)
-    WRITE(*,*) iwmo,platform(1),satellite(1),instrument(1),nchan
-    EXIT iloop
-  ELSE IF (i == nsatident) THEN
-    WRITE(*,*) 'WMO SATELLITE ID : ',iwmo
-    STOP 'GRIB WMO SATELLITE ID NOT FOUND'
-  ENDIF
-ENDDO iloop
+! First set up output GRIB section 2 (image geometry). This is used in RTTOV.
+!-------------------------------------------------------------------------------
+! Section 2 - grid description section
+!-------------------------------------------------------------------------------
 
-!knpf = jppf
+isec2(1) = 90       ! Grid type: 90 => Space view perspective indication
+isec2(2) = XPixels  ! Points along x-axis
+isec2(3) = YPixels  ! Points along y-axis
+isec2(4) = 0        ! Latitude of SSP (0 for GEO)
+isec2(5) = NINT(Sat_Long * 1000.0) ! Longitude of SSP
+isec2(7) = XEarth_Dia ! Apparent diameter of Earth in Gridlengths in x dirn
+isec2(8) = YEarth_Dia ! Apparent diameter of Earth in Gridlengths in y dirn
+
+! Full image or quadrant
+SELECT CASE(Mode)
+CASE(0) ! Full image
+  isec2(9) = (XPixels + 1) / 2   ! X coordinate of SSP
+  isec2(10) = (YPixels + 1) / 2  ! Y coordinate of SSP
+CASE(1) ! Upper left quadrant
+  isec2(9) =  XPixels            ! X coordinate of SSP
+  isec2(10) = YPixels            ! Y coordinate of SSP
+CASE(2) ! Upper right quadrant
+  isec2(9) =  1                  ! X coordinate of SSP
+  isec2(10) = YPixels            ! Y coordinate of SSP
+CASE(3) ! Lower left quadrant
+  isec2(9) =  XPixels            ! X coordinate of SSP
+  isec2(10) = 1                  ! Y coordinate of SSP
+CASE(4) ! Lower right quadrant
+  isec2(9) =  1                  ! X coordinate of SSP
+  isec2(10) = 1                  ! Y coordinate of SSP
+END SELECT
+
+isec2(11) = 0  ! Scanning mode flag (0 => scan in +i, -j dirn with pts adjacent
+               ! in i dirn consecutive)
+isec2(12) = 0  ! Number of levels
+isec2(13) = 180000 ! Orientation of grid
+isec2(14) = Geo_Orbit   ! Radius of satellite orbit in millionths of earth
+                        ! radius (set to GEO altitude)
+isec2(15) = 1  ! X coordinate of the origin of the sector image
+isec2(16) = 1  ! Y coordinate of the origin of the sector image
+isec2(17) = 0  ! 0 implies regular grid
+isec2(18) = 64 ! Earth flag: 64 => oblate spheroid assumption
+isec2(19) = 0  ! Component flag: 0 => u/v components are East/North components.
+isec2(20) = 0  ! Reserved: Set to 0
+isec2(21) = 0  ! Reserved: Set to 0
+isec2(22) = 0  ! Reserved: Set to 0
+isec2(23:1024) = 0 ! Unused values
+
+! Real values are all 0 (No stretch or rotation in initial view, no levels.
+
+zsec2(:) = 0.0_JPRB
+
+!-------------------------------------------------------------------------------
+! Set up RTTOV inputs from namelist
+!-------------------------------------------------------------------------------
+
+nrttovid = 1
+satcoef(1) = 1
+platform(1) = RT_Plat_ID
+satellite(1) = RT_Sat_ID
+instrument(1) = RT_Inst_ID
+numchans(1) = NumChan
+
+WRITE(*,*) SatID,InstID,platform(1),satellite(1),instrument(1),NumChan,Channel_List
+
 knpf = 1
-knchpf = knpf * nchan
+knchpf = knpf * SimChan
 klenpf = jplev
 kpnav = jpnav
 kpnsav = jpnsav
@@ -345,22 +499,23 @@ ALLOCATE(zangl(knpf))
 ALLOCATE(zanga(knpf))
 ALLOCATE(zangs(knpf))
 ALLOCATE(zangsa(knpf))
-ALLOCATE(zcvm(knpf,klevm,4))
-ALLOCATE(zap(knpf,klevm))
-ALLOCATE(zaph(knpf,klevm+1))
-ALLOCATE(zradov(knchpf,2*klevm+2))
-ALLOCATE(zcldemis(knchpf,klevm))
-ALLOCATE(zait(knchpf,klevm+1))
-ALLOCATE(zais(knchpf,klevm+1))
+ALLOCATE(zcvm(knpf,NModel_Levs,4))
+ALLOCATE(zap(knpf,NModel_Levs))
+ALLOCATE(zaph(knpf,NModel_Levs+1))
+ALLOCATE(zradov(knchpf,2*NModel_Levs+2))
+ALLOCATE(zcldemis(knchpf,NModel_Levs))
+ALLOCATE(zait(knchpf,NModel_Levs+1))
+ALLOCATE(zais(knchpf,NModel_Levs+1))
 
 zangs(:) = 0.0_JPRB
 zangsa(:) = 0.0_JPRB
 zanga(:) = 0.0_JPRB
 zgrody(:,:) = 0.0_JPRB
 
-knch(:) = nchan
-ivch(1,1) = lchan(1)
-ivch(2,1) = lchan(2)
+knch(:) = SimChan
+DO I=1,SimChan
+  ivch(I,1) = Channel_List(I)
+END DO
 
 !
 ! Get RTTOV Coeffs
@@ -373,7 +528,7 @@ CALL rttvi(                                             &
   kpnav, kpnsav, kpnssv, kpncv,                         &
   nrttovid,satcoef,platform,satellite,instrument,numchans, &
   zxpres, ztmin, ztmax, zqmin, zqmax, zozmin, zozmax,   &
-  ivch, kiu1)
+  ivch, kiu1, .false.)
 
 IF (ierr /= 0 ) THEN
   write (*,*) 'RTTVI : ierr =',ierr
@@ -387,13 +542,14 @@ ENDIF
 ! Loop over all profiles
 !
 
-nli  = isec2(2)
-ncol = isec2(3)
+nli  = XPixels
+ncol = YPixels
 nrec = nli * ncol
 igl = isec2_m(3)
 zlato = float(isec2_m(4))*0.001_JPRB
 zlati = -2._JPRB*zlato/float(igl-1)
-ALLOCATE(ztbsim(jpack_im,nchan))
+ALLOCATE(ztbsim(nrec,SimChan))
+ALLOCATE(itbsim(nrec))
 ztbsim(:,:) = default
 index(:) = 0
 ALLOCATE(index2(nrec))
@@ -403,7 +559,6 @@ iatm = 0
 istart = 1
 istop  = nrec
 istep = 1
-firstcall = .TRUE.
 irec_loop : DO irec = istart, istop, istep
   ili  = (irec-1) / nli + 1
   icol = irec - nli * (ili - 1)
@@ -440,20 +595,28 @@ irec_loop : DO irec = istart, istop, istep
 !
 ! Fill in model arrays
 !
-    zt(:)    = zmod(jelmt,1:klevm)
-    zq(:)    = zmod(jelmt,klevm+1:2*klevm)
-    zo3(:)   = zmod(jelmt,2*klevm+1:3*klevm)
-    zclfr(:) = zmod(jelmt,3*klevm+1:4*klevm)
-    zlwc(:)  = zmod(jelmt,4*klevm+1:5*klevm)
-    ziwc(:)  = zmod(jelmt,5*klevm+1:6*klevm)
-    zlnsp    = zmod(jelmt,6*klevm + 1)
-    zlsm     = zmod(jelmt,6*klevm + 2)
-    zskt     = zmod(jelmt,6*klevm + 3)
-    z10u     = zmod(jelmt,6*klevm + 4)
-    z10v     = zmod(jelmt,6*klevm + 5)
-    z2t      = zmod(jelmt,6*klevm + 6)
-    z2d      = zmod(jelmt,6*klevm + 7)
-    zswvl1   = zmod(jelmt,6*klevm + 8)
+    zt(:)    = zmod(jelmt,1:NModel_Levs)
+    zq(:)    = zmod(jelmt,NModel_Levs+1:2*NModel_Levs)
+    IF (LOzone) zo3(:)   = zmod(jelmt,2*NModel_Levs+1:3*NModel_Levs)
+    IF (LCloud) THEN
+      IF (LOzone) THEN
+        zclfr(:) = zmod(jelmt,3*NModel_Levs+1:4*NModel_Levs)
+        zlwc(:)  = zmod(jelmt,4*NModel_Levs+1:5*NModel_Levs)
+        ziwc(:)  = zmod(jelmt,5*NModel_Levs+1:6*NModel_Levs)
+      ELSE
+        zclfr(:) = zmod(jelmt,2*NModel_Levs+1:3*NModel_Levs)
+        zlwc(:)  = zmod(jelmt,3*NModel_Levs+1:4*NModel_Levs)
+        ziwc(:)  = zmod(jelmt,4*NModel_Levs+1:5*NModel_Levs)
+      END IF
+    END IF
+    zlnsp    = zmod(jelmt,nvar - 7)
+    zlsm     = zmod(jelmt,nvar - 6)
+    zskt     = zmod(jelmt,nvar - 5)
+    z10u     = zmod(jelmt,nvar - 4)
+    z10v     = zmod(jelmt,nvar - 3)
+    z2t      = zmod(jelmt,nvar - 2)
+    z2d      = zmod(jelmt,nvar - 1)
+    zswvl1   = zmod(jelmt,nvar)
 
 ! ln(Ps) -> Ps (hPa) 
     zpsurf   = EXP ( zlnsp ) * 0.01_JPRB
@@ -467,19 +630,19 @@ irec_loop : DO irec = istart, istop, istep
     iprof(iatm) =  irec
 
 ! get vertical pressures(Pa)
-    zaph(iatm,1:klevm+1)=aam(1:klevm+1)+bbm(1:klevm+1)*zpsurf*100._JPRB
-    zap(iatm,1:klevm)=0.5*(zaph(iatm,1:klevm)+zaph(iatm,2:klevm+1))
+    zaph(iatm,1:NModel_Levs+1)=aam(1:NModel_Levs+1)+bbm(1:NModel_Levs+1)*zpsurf*100._JPRB
+    zap(iatm,1:NModel_Levs)=0.5*(zaph(iatm,1:NModel_Levs)+zaph(iatm,2:NModel_Levs+1))
 
 ! convert to hPa
-    zaph(iatm,1:klevm+1)=zaph(iatm,1:klevm+1) * 0.01_JPRB
-    zap(iatm,1:klevm)=zap(iatm,1:klevm) * 0.01_JPRB
+    zaph(iatm,1:NModel_Levs+1)=zaph(iatm,1:NModel_Levs+1) * 0.01_JPRB
+    zap(iatm,1:NModel_Levs)=zap(iatm,1:NModel_Levs) * 0.01_JPRB
 
 !
 ! Interpolate to RTTOV levels
 !
-    CALL intex(klevm,klenpf,zap(iatm,:),zxpres,zt,ztint)
-    CALL intex(klevm,klenpf,zap(iatm,:),zxpres,zq,zqint)
-    CALL intex(klevm,klenpf,zap(iatm,:),zxpres,zo3,zo3int)
+    CALL intex(NModel_Levs,klenpf,zap(iatm,:),zxpres,zt,ztint)
+    CALL intex(NModel_Levs,klenpf,zap(iatm,:),zxpres,zq,zqint)
+    IF (LOzone) CALL intex(NModel_Levs,klenpf,zap(iatm,:),zxpres,zo3,zo3int)
 
 ! Fill in RTTOV input arrays
     zav(1:klenpf,1,iatm) = ztint(1:klenpf)
@@ -507,23 +670,23 @@ irec_loop : DO irec = istart, istop, istep
 
     ksurf(iatm) = 1 + NINT( zlsm )
 
-    DO i = 1, nchan
-      kchan(nchan*(iatm-1)+i) = i
-      kprof(nchan*(iatm-1)+i) = iatm
+    DO i = 1, SimChan
+      kchan(SimChan*(iatm-1)+i) = i
+      kprof(SimChan*(iatm-1)+i) = iatm
     ENDDO
 
 !Set up IR surface emissivity
     zws = zswvl1 / thepwp2 ! < 1 => desert
     IF (zlsm < 0.5_JPRB) THEN
-      zemis(nchan*(iatm-1)+1:nchan*iatm) = 0.0_JPRB      ! sea
+      zemis(SimChan*(iatm-1)+1:SimChan*iatm) = 0.0_JPRB      ! sea
     ELSEIF ( zws > 1.0_JPRB) THEN
-      zemis(nchan*(iatm-1)+1:nchan*iatm) = 0.99_JPRB   ! moist land
+      zemis(SimChan*(iatm-1)+1:SimChan*iatm) = 0.99_JPRB   ! moist land
     ELSE
-      zemis(nchan*(iatm-1)+1:nchan*iatm) = 0.93_JPRB   ! dry land
+      zemis(SimChan*(iatm-1)+1:SimChan*iatm) = 0.93_JPRB   ! dry land
     ENDIF
 
 !Get zenith angle
-    CALL geosangl (zlat, zlon, satlon, satlat, satalt, zangl(iatm))
+    CALL geosangl (zlat, zlon, Sat_Long, Sat_Lat, satalt, zangl(iatm))
     ! RTTOV is not supposed to work for large zenith angles
     zangl(iatm) = MIN ( maxangl, zangl(iatm) )
 !
@@ -532,22 +695,26 @@ irec_loop : DO irec = istart, istop, istep
 !     eventhough less profiles may be needed (at the end of the loop only)
       ksat = 1
 
-      CALL RTTOV_PARM(knpf,nchan,ksat,nfrequencies,nchannels,nbtout)
+      CALL RTTOV_PARM(knpf,SimChan,ksat,nfrequencies,nchannels,nbtout)
 
       CALL rttovcld                                                 &
-        (knch,knpf, klenpf,  klevm,  zxpres, zangl,                 &
+        (knch,knpf, klenpf,  NModel_Levs,  zxpres, zangl,                 &
          zangs, ksurf, ksat, knchpf, kchan, kprof,                  &
          zav, zsav, zssv, zcvm, zap, zaph,                          &
          zemis, ifail, zrad, ztb, zradcld, ztbcld, ztau, ztausfc,   &
          zradov, zcldemis, zait, zais,nfrequencies,nchannels,nbtout)
       DO i = 1, iatm
-        ztbsim( iprof(i) , 1:nchan) = ztbcld(nchan*(i-1)+1:nchan*i)
+        SELECT CASE(Image_Type)
+        CASE('cloud','Cloud','CLOUD')
+          ztbsim( iprof(i) , 1:SimChan) = ztbcld(SimChan*(i-1)+1:SimChan*i)
+        CASE('clear','Clear','CLEAR')
+          ztbsim( iprof(i) , 1:SimChan) = ztb(SimChan*(i-1)+1:SimChan*i)
+        CASE DEFAULT
+          WRITE(0,*) 'Error! Undefined image type!'
+        END SELECT
       ENDDO
-!     print*,ztbcld(1)
       iatm = 0
       iprof(:) = 0
-!     IF (firstcall) STOP
-      firstcall = .FALSE.
     ENDIF
   ELSE
     index2(irec) =  irec
@@ -559,16 +726,23 @@ ENDDO irec_loop
 !
 
 IF (iatm /= 0) THEN
-  CALL RTTOV_PARM(knpf,nchan,ksat,nfrequencies,nchannels,nbtout)
+  CALL RTTOV_PARM(knpf,SimChan,ksat,nfrequencies,nchannels,nbtout)
 
   CALL rttovcld                                                     &
-        (knch,knpf, klenpf,  klevm,  zxpres, zangl,                 &
+        (knch,knpf, klenpf,  NModel_Levs,  zxpres, zangl,                 &
          zangs, ksurf, ksat, knchpf, kchan, kprof,                  &
          zav, zsav, zssv, zcvm, zap, zaph,                          &
          zemis, ifail, zrad, ztb, zradcld, ztbcld, ztau, ztausfc,   &
          zradov, zcldemis, zait, zais,nfrequencies,nchannels,nbtout)
   DO i = 1, iatm
-    ztbsim( iprof(i) , 1:nchan) = ztbcld(nchan*(i-1)+1:nchan*i)
+    SELECT CASE(Image_Type)
+    CASE('cloud','Cloud','CLOUD')
+      ztbsim( iprof(i) , 1:SimChan) = ztbcld(SimChan*(i-1)+1:SimChan*i)
+    CASE('clear','Clear','CLEAR')
+      ztbsim( iprof(i) , 1:SimChan) = ztb(SimChan*(i-1)+1:SimChan*i)
+    CASE DEFAULT
+      WRITE(0,*) 'Error! Undefined image type!'
+    END SELECT
   ENDDO
   iatm = 0
   iprof(:) = 0
@@ -579,71 +753,89 @@ ENDIF
 !
 jelmt = 0
 DO i = 1, nrec
-  IF (index2(i) /= i .AND. index2(i) > 0) ztbsim( i , 1:nchan) = ztbsim( index2(i), 1:nchan)
+  IF (index2(i) /= i .AND. index2(i) > 0) ztbsim( i , 1:SimChan) = ztbsim( index2(i), 1:SimChan)
 ENDDO
 
-!
+!-------------------------------------------------------------------------------
 ! Save simulated images
-!
+!-------------------------------------------------------------------------------
 
+!-------------------------------------------------------------------------------
 ! Section 0 - Indicator Section
+!-------------------------------------------------------------------------------
 
-!length of grib message (octets)
-isec0(1) = 0
+isec0(1) = 0 ! length of grib message (octets)
+isec0(2) = 1 ! GRIB version number
 
+!-------------------------------------------------------------------------------
 ! Section 1 - Product Definition Section
+!-------------------------------------------------------------------------------
 
 !initialise with image header
-isec1(:) = isec1_o(:)
 
-!replace part of section 1 with model info
-isec1(10:43) = isec1_m(10:43)
-
-!the product is an image
-isec1(6) = 127
-
-!the product uses multiple (two) GRIB definitions
-isec1(37) = 190
-isec1(44) = 2
-
-!the product is an analysis/forecast image
-IF ((isec1_m(39) >= 2 .AND. isec1_m(39) <= 6) .OR. isec1_m(39) == 60) THEN
-  isec1(39) = 41
-ELSE
-  isec1(39) = 42
-ENDIF
+isec1(1) = 1   ! Version number of code table 2 (reason for choice not known!)
+isec1(2) = 98  ! Centre ID (ECMWF = 98)
+isec1(3) = 254 ! Generating process ID (reason for this choice not known!)
+isec1(4) = 255 ! Grid definition (255 => non-catalogued grid, so see ksec2)
+isec1(5) = 128 ! sec 2/3 flag: 128 implies section 2 present, section 3 omitted
+isec1(6) = 127 ! Parameter indicatior (127 => image data)
+isec1(7) = SatID  ! Satellite identifier
+! isec1(8) = GRIB label later on by channel
+isec1(9) = 0   ! Blank as isec1(7) does not imply a layer
+isec1(10:23) = isec1_m(10:23) ! replace part of section 1 with model info
+isec1(24) = 1  ! Local use flag; 1 implies a local def is used
+isec1(25:36) = 0 ! Reserved for WMO use
+isec1(37) = 192  ! Local definition flag. 190 => multiple local defs used
+isec1(38) = isec1_m(38) ! Class of data
+isec1(39) = 42          ! the product is an forecast image (42)
+                  ! Use of 41 for analysis image dropped at Manuel's request.
+isec1(40) = isec1_m(40) ! Stream ID. This sets the model stream value; not sure
+                        ! why Frederic chose this rather than Satellite ID.
+isec1(41) = isec1_m(41) ! OD Version/Expt ID
+isec1(42) = 0    ! Zero for MARS compatibility
+isec1(43) = 0    ! Zero for MARS compatibility
+isec1(44) = 2    ! Number of local defs used
 
 !First local definition: satellite image data 
-! 
-! NB: That bit of code would mess up defintion 2 if the first definition lenght in bytes
-!     does not exactly correspond to a number of integers
-!     This is fortunately the case for the satellite image definition: 12 bytes = 3 4-byte integers
-!     (wait for new GRIB functions to make it more flexible)
-!
-isec1(45) = 3
-isec1_o(43) = 2 ! pixel value is temperature
-IF (nbits_sto < 16) isec1_o(43) = 1 ! pixel value is temperature - offset
-iret = E_DEF_X (isec1_o(37),isec1_o(37),ibytes)           ! actually iret is 12 for that definition
-isec1(46) = iret                              ! E_DEF returns no of bytes of definition
-lenght1 = (iret + jpim-1)/jpim                ! count number of corresponding 4-byte integers
-isec1(48+1:48+lenght1) = ibytes(1:lenght1)    ! load the octets
+
+isec1(45) = 9    ! Number of entries in first local definition
+isec1(46) = 24   ! First local definition ID; 24 => satellite image data v2.0
+isec1(47) = isec1_m(38) ! od/rd flag
+isec1(48) = 40          ! image type flag. Set to 40 at Manuel's request.
+isec1(49) = 1025        ! Daily archive
+isec1(50) = isec1_m(41) ! Expt ID
+isec1(51) = SatID       ! Satellite ID
+isec1(52) = InstID      ! Instrument ID
+isec1(53) = 0           ! Channel value (temporary value)
+isec1(54) = 2           ! Pixel value is a temperature
+IF (nbits_sto < 16) isec1(54) = 1  ! pixel value is temperature - offset
 
 !Second local definition: model data 
-isec1(47) = isec1_m(37)
-iret = E_DEF_X (isec1_m(37),isec1_m(37),ibytes)
-isec1(48) = iret                ! E_DEF returns no of bytes of definition
-lenght2 = (iret + jpim-1)/jpim  ! count number of corresponding 4-byte integers
-isec1(48+lenght1+1:48+lenght1+lenght2) = ibytes(1:lenght2)    ! load the octets
 
-! Section 2 - grid description section
-zsec2(:) = 0.0_JPRB
+isec1(55) = 7    ! Number of entries in second local definition
+isec1(56) = isec1_m(37) ! Number of entries in second local definition
+isec1(57) = isec1_m(38) ! OD/RD flag
+isec1(58) = isec1_m(39)   ! Image type flag
+isec1(59) = isec1_m(40)   ! Stream
+isec1(60) = isec1_m(41)   ! Expt ID
+isec1(61) = isec1_m(42)
+isec1(62) = isec1_m(43)
 
+!-------------------------------------------------------------------------------
+! Section 2 initialised before RTTOV to get zenith angles
+!-------------------------------------------------------------------------------
+
+!-------------------------------------------------------------------------------
 ! Section 3 - bitmap section
+!-------------------------------------------------------------------------------
+! This section is not used
 
 isec3(:) = 0
 zsec3(:) = 0.0_JPRB
 
+!-------------------------------------------------------------------------------
 ! Section 4 - Binary Data  Section
+!-------------------------------------------------------------------------------
 
 isec4(:) = 0
 
@@ -666,19 +858,9 @@ kleng = nrec * 2     ! oversized to include headers
 kword = 0
 ALLOCATE(inbuff(kleng))
 
-DO ichan = 1, nchan
-  SELECT CASE (ichan)
-  CASE(1)  !FIR
-    isec1(8) = 0
-    isec1_o(42) = 0
-  CASE(2)  !WV
-    isec1(8) = 20
-    isec1_o(42) = 20
-  END SELECT
-! Re-code the first definition, now that we know the channel
-  iret = E_DEF_X (isec1_o(37),isec1_o(37),ibytes)           ! actually iret is 12 for that definition
-  isec1(48+1:48+lenght1) = ibytes(1:lenght1)    ! load the octets
-!
+DO ichan = 1, SimChan
+  isec1(8) = GRIB_Channel_List(IChan)
+  isec1(53) = GRIB_Channel_List(IChan)
 
   WRITE(cc,'(i1.1)') ichan
   CALL pbopen (ifile, 'gribsim'//cc,  'w',ierr)
@@ -756,5 +938,7 @@ DEALLOCATE(zais)
 DEALLOCATE(index2)
 DEALLOCATE(ztbsim)
 DEALLOCATE(inbuff)
+DEALLOCATE(Channel_List)
+DEALLOCATE(GRIB_Channel_List)
 
 END PROGRAM gensatim

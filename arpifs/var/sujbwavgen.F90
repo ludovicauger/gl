@@ -29,7 +29,6 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN,     ONLY : NULOUT
 USE YOMLAP,     ONLY : NASM0    ,NSPINDXG
-USE YOMDIMO,    ONLY : NOBTOVG
 USE YOMDIM,     ONLY : NFLEVL   ,NSMAX    ,NSPEC2,&
  & NSPEC2G  ,NFLEVG   ,NS3D, NS2D  ,NPROMA  ,NFD2D, NFTHER
 USE YOMGEM,     ONLY : NGPTOT
@@ -51,7 +50,7 @@ USE MPL_MODULE, ONLY : MPL_SEND, MPL_RECV, MPL_BARRIER
 USE YOM_YGFL , ONLY : YQ, YO3
 USE YOMMP,      ONLY : NBSETLEV
 USE YOMJBCHVAR , ONLY : RQT, RHMIN, RHSTD, O3MIN, O3STD
-
+USE YOMTVRAD , ONLY : NVATOVLENG
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) ::      j, jfie, jlev, inm, jn, jm, jscale, ifl, inf3d ,&
@@ -240,7 +239,7 @@ DO jdate=1,N_BGDATES
 
         ALLOCATE (ZSPQ(NFLEVL,NSPEC2))
         CALL DIR_TRANS (PGP=ZGPRH(:,:,:,3), PSPSCALAR=ZSPQ, KPROMA=NPROMA, KVSETSC=NBSETLEV)
-        ZSP3MEM(:,:,2+NFTHER+YQ%MPSP,3-ifl) = ZSPQ
+        ZSP3MEM(:,:,2+NFTHER+YQ%MPSPJB,3-ifl) = ZSPQ
         DEALLOCATE (ZSPQ)
       ENDIF
 
@@ -362,7 +361,7 @@ DO j=1,INFCDIFFS
 
   IF (NPROC > 1) THEN
     IF(LTOVSCV) THEN
-      ALLOCATE(ZGTOVSCV(NOBTOVG,NVATOVV))
+      ALLOCATE(ZGTOVSCV(NVATOVLENG,NVATOVV))
     ELSE
       ALLOCATE(ZGTOVSCV(0,0))
     ENDIF
@@ -497,7 +496,7 @@ FCEMN%VO(:) = FCEIMN(NFCEBVO+1:NFCEBVO+NFLEVG)
 FCEMN%D (:) = FCEIMN(NFCEBD +1:NFCEBD +NFLEVG)
 FCEMN%TU(:) = FCEIMN(NFCEBTU+1:NFCEBTU+NFLEVG)
 FCEMN%Q (:) = FCEIMN(NFCEBQ +1:NFCEBQ +NFLEVG)
-IF (YO3%LSP) FCEMN%O3(:) = FCEIMN(NFCEBO3+1:NFCEBO3+NFLEVG)
+IF (YO3%LSPJB) FCEMN%O3(:) = FCEIMN(NFCEBO3+1:NFCEBO3+NFLEVG)
 FCEMN%PSU   = FCEIMN(NFCEBSPU+1)
 
 !       Calculate the covariance power spectrum as the product of the
@@ -510,7 +509,7 @@ DO jlev=1,NFLEVG
   ZPSPEC(jlev+  NFLEVG,:) = ZFGSCNM(jlev+  NFLEVG,:) * FCEMN%D (jlev)**2
   ZPSPEC(jlev+2*NFLEVG,:) = ZFGSCNM(jlev+2*NFLEVG,:) * FCEMN%TU(jlev)**2
   ZPSPEC(jlev+3*NFLEVG,:) = ZFGSCNM(jlev+3*NFLEVG,:) * FCEMN%Q (jlev)**2
-  IF (YO3%LSP) &
+  IF (YO3%LSPJB) &
    & ZPSPEC(jlev+4*NFLEVG,:)= ZFGSCNM(jlev+4*NFLEVG,:)*FCEMN%O3(jlev)**2  
 ENDDO
 
@@ -532,7 +531,7 @@ DO jlev=1,NFLEVG
   FGSCNM%DIV(jlev,:) = ZFGSCNM(jlev+  NFLEVG,:)
   FGSCNM%TU (jlev,:) = ZFGSCNM(jlev+2*NFLEVG,:)
   FGSCNM%Q  (jlev,:) = ZFGSCNM(jlev+3*NFLEVG,:)
-  IF (YO3%LSP) FGSCNM%O3(jlev,:) = ZFGSCNM(jlev+4*NFLEVG,:)
+  IF (YO3%LSPJB) FGSCNM%O3(jlev,:) = ZFGSCNM(jlev+4*NFLEVG,:)
 ENDDO
 
 FGSCNM%PSU(:) = ZFGSCNM(1+inf3d*NFLEVG,:)
@@ -555,7 +554,7 @@ DO JSCALE=1,N_WAVELET_SCALES+1
   CALL MERGE_VCOR (VCORTPS (JSCALE))
   CALL MERGE_VCOR (VCORD   (JSCALE))
   CALL MERGE_VCOR (VCORQ   (JSCALE))
-  IF (YO3%LSP) CALL MERGE_VCOR (VCORO3 (JSCALE))
+  IF (YO3%LSPJB) CALL MERGE_VCOR (VCORO3 (JSCALE))
 ENDDO
 
 !       Calculate the eigenvalues and eigenvectors of the matrices
@@ -565,7 +564,7 @@ DO JSCALE=1,N_WAVELET_SCALES+1
   CALL EIGENDECOMPOSE_VCOR (VCORTPS(JSCALE))
   CALL EIGENDECOMPOSE_VCOR (VCORD  (JSCALE))
   CALL EIGENDECOMPOSE_VCOR (VCORQ  (JSCALE))
-  IF (YO3%LSP) CALL EIGENDECOMPOSE_VCOR (VCORO3(JSCALE))
+  IF (YO3%LSPJB) CALL EIGENDECOMPOSE_VCOR (VCORO3(JSCALE))
 ENDDO
 
 !       Write out the background error statistics
@@ -621,26 +620,29 @@ DO J=1,YD_CV%NPTOTG
           INX = YD_CV%NSAMPS(IL)
           INY = NINT(ZMSG(1+YD_CV%NLEVS*(YD_CV%NLEVS+1)))
 
-          DO JJ=1,YD_CV%NLEVS
-            DO JI=1,YD_CV%NLEVS
-              YD_CV%MATS (JI,JJ,IL) = &
-               & ( REAL(INX,JPRB)*YD_CV%MATS (JI,JJ,IL)       &
-               & +REAL(INY,JPRB)*ZMSG(JI+(JJ-1)*YD_CV%NLEVS) &
-               & ) / REAL(INX+INY,JPRB)                     &
-               & + (REAL(INX*INY,JPRB)/REAL((INX+INY)*(INX+INY),JPRB)) &
-               & *(YD_CV%SAMPAV(JI,IL) - ZMSG(JI+YD_CV%NLEVS*YD_CV%NLEVS)) &
-               & *(YD_CV%SAMPAV(JJ,IL) - ZMSG(JJ+YD_CV%NLEVS*YD_CV%NLEVS))  
+          IF (INY > 0) THEN
+            DO JJ=1,YD_CV%NLEVS
+              DO JI=1,YD_CV%NLEVS
+                YD_CV%MATS (JI,JJ,IL) = &
+                 & ( REAL(INX,JPRB)*YD_CV%MATS (JI,JJ,IL)       &
+                 & +REAL(INY,JPRB)*ZMSG(JI+(JJ-1)*YD_CV%NLEVS) &
+                 & ) / REAL(INX+INY,JPRB)                     &
+                 & + (REAL(INX*INY,JPRB)/REAL((INX+INY)*(INX+INY),JPRB)) &
+                 & *(YD_CV%SAMPAV(JI,IL) - ZMSG(JI+YD_CV%NLEVS*YD_CV%NLEVS)) &
+                 & *(YD_CV%SAMPAV(JJ,IL) - ZMSG(JJ+YD_CV%NLEVS*YD_CV%NLEVS))  
+              ENDDO
             ENDDO
-          ENDDO
 
-          DO JJ=1,YD_CV%NLEVS
-            YD_CV%SAMPAV(JJ,IL) = &
-             & ( REAL(INX,JPRB)*YD_CV%SAMPAV(JJ,IL)             &
-             & +REAL(INY,JPRB)*ZMSG(JJ+YD_CV%NLEVS*YD_CV%NLEVS)  &
-             & ) / REAL(INX+INY,JPRB)  
-          ENDDO
+            DO JJ=1,YD_CV%NLEVS
+              YD_CV%SAMPAV(JJ,IL) = &
+               & ( REAL(INX,JPRB)*YD_CV%SAMPAV(JJ,IL)             &
+               & +REAL(INY,JPRB)*ZMSG(JJ+YD_CV%NLEVS*YD_CV%NLEVS)  &
+               & ) / REAL(INX+INY,JPRB)  
+            ENDDO
 
-          YD_CV%NSAMPS(IL) = INX + INY
+          ENDIF
+
+          YD_CV%NSAMPS(IL) = YD_CV%NSAMPS(IL) + INY
         ENDIF
       ENDDO
     ENDIF

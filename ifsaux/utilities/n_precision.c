@@ -32,22 +32,20 @@
 #define        D_RLEN          8
 #define        Q_RLEN          16
 
-#ifndef LITTLE_ENDIAN
-#define        H_IONE          "\000\001"
-#define        S_IONE          "\000\000\000\001"
-#define        D_IONE          "\000\000\000\000\000\000\000\001"
-#define        S_RONE          "\077\200\000\000"
-#define        D_RONE          "\077\360\000\000\000\000\000\000"
-#define        Q_RONE          "\077\377\000\000\000\000\000\000\000\000\000\000\000\000\000\000"
-#endif
-
-#ifdef LITTLE_ENDIAN
+#if defined(LITTLE_ENDIAN) || defined(LITTLE)
 #define        H_IONE          "\001\000"
 #define        S_IONE          "\001\000\000\000"
 #define        D_IONE          "\001\000\000\000\000\000\000\000"
 #define        S_RONE          "\000\000\200\077"
 #define        D_RONE          "\000\000\000\000\000\000\360\077"
 #define        Q_RONE          "\000\000\000\000\000\000\000\000\000\000\000\000\000\000\377\077"
+#else
+#define        H_IONE          "\000\001"
+#define        S_IONE          "\000\000\000\001"
+#define        D_IONE          "\000\000\000\000\000\000\000\001"
+#define        S_RONE          "\077\200\000\000"
+#define        D_RONE          "\077\360\000\000\000\000\000\000"
+#define        Q_RONE          "\077\377\000\000\000\000\000\000\000\000\000\000\000\000\000\000"
 #endif
 
 /*

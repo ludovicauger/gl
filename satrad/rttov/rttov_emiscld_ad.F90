@@ -1,84 +1,121 @@
 Subroutine rttov_emiscld_ad(  &
-      & nfrequencies,      &! in
-      & nchannels,         &! in
-      & nprofiles,         &! in
-      & nlevels,           &! in
-      & channels,          &! in
-      & polarisations,     &! in
-      & lprofiles,         &! in
-      & profiles,          &! in  (surftype and zenangle)
-      & coef,              &! in  (frequencies mw/ir/hi)
-      & cld_profiles,      &! in
-      & cld_profiles_ad,   &! inout
-      & cld_radiance,      &! inout  (cldemis part only)
-      & cld_radiance_ad)    ! inout  (cldemis part only) 
+       & errorstatus,       &! out
+       & nfrequencies,      &! in
+       & nchannels,         &! in
+       & nprofiles,         &! in
+       & nlevels,           &! in
+       & channels,          &! in
+       & polarisations,     &! in
+       & lprofiles,         &! in
+       & profiles,          &! in  (surftype and zenangle)
+       & coef,              &! in  (frequencies mw/ir/hi)
+       & cld_profiles,      &! in
+       & cld_profiles_ad,   &! inout
+       & cld_radiance,      &! inout  (cldemis part only)
+       & cld_radiance_ad)    ! inout  (cldemis part only) 
+  !
+  ! Description:
+  ! To compute adjoint of cloud emissivity in the micro-wave (0-200 GHz)
+  !                                    and in the infrared   (50-2860 cm-1)
+  !                                                          spectral ranges
+  !
+  ! Copyright:
+  !    This software was developed within the context of
+  !    the EUMETSAT Satellite Application Facility on
+  !    Numerical Weather Prediction (NWP SAF), under the
+  !    Cooperation Agreement dated 25 November 1998, between
+  !    EUMETSAT and the Met Office, UK, by one or more partners
+  !    within the NWP SAF. The partners in the NWP SAF are
+  !    the Met Office, ECMWF, KNMI and MeteoFrance.
+  !
+  !    Copyright 2002, EUMETSAT, All Rights Reserved.
+  !
+  ! Method:
+  ! See references in the comments
+  !
+  ! Current Code Owner: SAF NWP
+  !
+  ! History:
+  ! Version   Date     Comment
+  ! -------   ----     -------
+  !  ?+0.1   06/10/04  Added errorstatus to the arguments.
+  !                    Changed stop statements to returns.
+  !                    Added description/method/history header. (J Cameron)
+  !
+  ! Code Description:
+  !   Language:           Fortran 90.
+  !   Software Standards: "European Standards for Writing and
+  !     Documenting Exchangeable Fortran 90 Code".
+  ! A user guide and technical documentation is available at
+  ! http://www.metoffice.com/research/interproj/nwpsaf/rtm/index.html
+  !
+  ! Declarations:
+  ! Modules used:
 
   Use rttov_const, Only :    &
-       & pi                   ,&
-       & gravity              ,&
-       & surftype_land        ,&
-       & nvalhusta            ,&
-       & zhustaom             ,&
-       & zhustaa1             ,&
-       & zhustaa2             ,&
-       & zhustaa3             ,&
-       & zhustab1             ,&
-       & zhustab2             ,&
-       & zhustab3             ,&
-       & zhustac1             ,&
-       & zhustac2             ,&
-       & zhustac3             ,&
-       & zhustad1             ,&
-       & zhustad2             ,&
-       & zhustad3             ,&
-       & zhustae1             ,&
-       & zhustae2             ,&
-       & zhustae3             ,&
-       & zhustaf1             ,&
-       & zhustaf2             ,&
-       & zhustaf3             ,&
-       & low_re               ,&
-       & upp_re               ,&
-       & nvalice              ,&
-       & ziceom               ,&
-       & ziceclmna            ,&
-       & ziceclmnb            ,&
-       & ziceclmnc            ,&
-       & ziceclmnd            ,&
-       & ziceaggra            ,&
-       & ziceaggrb            ,&
-       & ziceaggrc            ,&
-       & ziceaggrd            ,&
-       & sensor_id_ir         ,&
-       & sensor_id_mw         ,&
-       & sensor_id_hi 
+        & pi                   ,&
+        & gravity              ,&
+        & surftype_land        ,&
+        & nvalhusta            ,&
+        & zhustaom             ,&
+        & zhustaa1             ,&
+        & zhustaa2             ,&
+        & zhustaa3             ,&
+        & zhustab1             ,&
+        & zhustab2             ,&
+        & zhustab3             ,&
+        & zhustac1             ,&
+        & zhustac2             ,&
+        & zhustac3             ,&
+        & zhustad1             ,&
+        & zhustad2             ,&
+        & zhustad3             ,&
+        & zhustae1             ,&
+        & zhustae2             ,&
+        & zhustae3             ,&
+        & zhustaf1             ,&
+        & zhustaf2             ,&
+        & zhustaf3             ,&
+        & low_re               ,&
+        & upp_re               ,&
+        & nvalice              ,&
+        & ziceom               ,&
+        & ziceclmna            , ziceclmnb            ,&
+        & ziceclmnc            , ziceclmnd            ,&
+        & ziceaggra            , ziceaggrb            ,&
+        & ziceaggrc            , ziceaggrd            ,&
+        & sensor_id_ir         ,&
+        & sensor_id_mw         ,&
+        & sensor_id_hi         ,&
+        & errorstatus_success  ,&
+        & errorstatus_fatal 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
   Use rttov_types, Only :    &
-       & rttov_coef           ,&
-       & profile_Type         ,&
-       & profile_cloud_Type   ,&
-       & radiance_cloud_Type   
+        & rttov_coef           ,&
+        & profile_Type         ,&
+        & profile_cloud_Type   ,&
+        & radiance_cloud_Type 
 
   Use parkind1, Only : jpim     ,jprb
   Implicit None
 
   !subroutine arguments:
-  Integer(Kind=jpim),             Intent(in)    :: nfrequencies
-  Integer(Kind=jpim),             Intent(in)    :: nchannels
-  Integer(Kind=jpim),             Intent(in)    :: nprofiles
-  Integer(Kind=jpim),             Intent(in)    :: nlevels
-  Integer(Kind=jpim),             Intent(in)    :: channels(nfrequencies)
-  Integer(Kind=jpim),             Intent(in)    :: polarisations(nchannels,3)
-  Integer(Kind=jpim),             Intent(in)    :: lprofiles(nfrequencies)
-  Type(profile_Type),  Intent(in)    :: profiles(nprofiles)
+  Integer(Kind=jpim),        Intent(in)    :: nfrequencies
+  Integer(Kind=jpim),        Intent(in)    :: nchannels
+  Integer(Kind=jpim),        Intent(in)    :: nprofiles
+  Integer(Kind=jpim),        Intent(in)    :: nlevels
+  Integer(Kind=jpim),        Intent(out)   :: errorstatus(nprofiles)
+  Integer(Kind=jpim),        Intent(in)    :: channels(nfrequencies)
+  Integer(Kind=jpim),        Intent(in)    :: polarisations(nchannels,3)
+  Integer(Kind=jpim),        Intent(in)    :: lprofiles(nfrequencies)
+  Type(profile_Type),        Intent(in)    :: profiles(nprofiles)
   Type(profile_cloud_Type),  Intent(in)    :: cld_profiles(nprofiles)
   Type(rttov_coef),          Intent(in)    :: coef
-  Type(radiance_cloud_Type), Intent(inout) :: cld_radiance 
+  Type(radiance_cloud_Type), Intent(inout) :: cld_radiance
 
   Type(profile_cloud_Type),  Intent(inout) :: cld_profiles_ad(nprofiles)
-  Type(radiance_cloud_Type), Intent(inout) :: cld_radiance_ad 
-
+  Type(radiance_cloud_Type), Intent(inout) :: cld_radiance_ad
 
 
 
@@ -129,6 +166,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   Real(Kind=jprb) :: zhelp_1, zbeta_1
   Real(Kind=jprb) :: zhelp_2, zbeta_2
 
+  Character (len=80) :: errMessage
+  Character (len=16) :: NameOfRoutine = 'rttov_emiscld_ad'
   !
 
 
@@ -139,7 +178,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   Real(Kind=jprb), DIMENSION(nprofiles)    :: zradlp, zradip
   Real(Kind=jprb), DIMENSION(nprofiles)    :: zlwgkg, ziwgkg, ztempc, zdp
   Real(Kind=jprb), DIMENSION(nprofiles)    :: zflwp, zfiwp, zlwc, ziwc
-  Real(Kind=jprb), DIMENSION(nprofiles)    :: zview, bwyser, zmcfarq 
+  Real(Kind=jprb), DIMENSION(nprofiles)    :: zview, bwyser, zmcfarq
   Real(Kind=jprb)                          :: zdzst(nprofiles, nlevels)
   Real(Kind=jprb), DIMENSION(nprofiles)    :: znum_1, zden_1, znum_2, zden_2
 
@@ -151,8 +190,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
   !---------------------------------------------------------------------------
   !All input NWP profiles have the same number of levels
 
+IF (LHOOK) CALL DR_HOOK('RTTOV_EMISCLD_AD',0,ZHOOK_HANDLE)
+  errorstatus(:) = errorstatus_success
 
-  ! All channels are IR or MW according to the coefficient 
+
+  ! All channels are IR or MW according to the coefficient
   ! structure information
 
   ! repeat direct code
@@ -160,7 +202,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
   !
   ! Calculate upper and lower limits for Ou-Liou effective size
   !
-IF (LHOOK) CALL DR_HOOK('RTTOV_EMISCLD_AD',0,ZHOOK_HANDLE)
   zradipou_upp=326.3_JPRB + rtou_upp*(12.42_JPRB + rtou_upp*(0.197_JPRB + rtou_upp*0.0012_JPRB))
   zradipou_low=326.3_JPRB + rtou_low*(12.42_JPRB + rtou_low*(0.197_JPRB + rtou_low*0.0012_JPRB))
   !
@@ -176,7 +217,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_EMISCLD_AD',0,ZHOOK_HANDLE)
   ! nearest Hu & Stamnes and ice cloud coefficients
   ! For IR and Hires only
   If(  coef % id_sensor == sensor_id_ir  .Or. &
-        & coef % id_sensor == sensor_id_hi ) Then 
+         & coef % id_sensor == sensor_id_hi ) Then 
      Do jc = 1, nchannels
         ido = channels(jc)
         zomega = coef % ff_cwn(ido)
@@ -199,7 +240,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_EMISCLD_AD',0,ZHOOK_HANDLE)
      End Do
   End If
 
-  ! secant of zenith angle 
+  ! secant of zenith angle
   !
   zview(:) = 1._JPRB / Cos( profiles(:)%zenangle /180._JPRB * pi )
 
@@ -306,7 +347,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_EMISCLD_AD',0,ZHOOK_HANDLE)
              !
              ztempc(jl) = cld_profiles(jl)%t(jk) - rtt
              zradip(jl)=326.3_JPRB+ &
-                       & ztempc(jl)*(12.42_JPRB + ztempc(jl)*(0.197_JPRB + ztempc(jl)*0.0012_JPRB)) 
+                        & ztempc(jl)*(12.42_JPRB + ztempc(jl)*(0.197_JPRB + ztempc(jl)*0.0012_JPRB)) 
              ! and convert this to the "generalized" effective diameter (see McFarquhar et al 2003)
              zradip0(jl) = zradip(jl)
              zradip(jl)=-1.56_JPRB + zradip(jl)*(0.388_JPRB + zradip(jl)*0.00051_JPRB)
@@ -326,8 +367,9 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_EMISCLD_AD',0,ZHOOK_HANDLE)
              ! (b) T_k should be (273-T_k) (see original Wyser paper)
              !
              bwyser(jl)=-2.0_JPRB
+             ! Wyser's IWC is in g.m-3
              if (cld_profiles(jl)%t(jk) < 273._JPRB) bwyser(jl) = bwyser(jl) &
-               & +(0.001_JPRB*((273._JPRB-cld_profiles(jl)%t(jk))**1.5_JPRB)*Log10(1000._JPRB*ziwc(jl)/50._JPRB)) ! Wyser's IWC is in g.m-3 
+                & +(0.001_JPRB*((273._JPRB-cld_profiles(jl)%t(jk))**1.5_JPRB)*Log10(1000._JPRB*ziwc(jl)/50._JPRB)) 
              zradip(jl)=377.4_JPRB + bwyser(jl)*(203.3_JPRB + bwyser(jl)*(37.91_JPRB + bwyser(jl)*2.3696_JPRB)) ! Wyser definition
              nft=(sqrt(3._JPRB)+4._JPRB)/(3._JPRB*sqrt(3._JPRB))
              zradip(jl)=zradip(jl)/nft ! convert to intermediate definition (see Table 1 of McFarquhar et al.)
@@ -349,12 +391,14 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_EMISCLD_AD',0,ZHOOK_HANDLE)
              cmcfarq=0.0177166_JPRB
              zmcfarq(jl) =1000.0_JPRB*ziwc(jl) ! Put IWC in g.m-3
              zradip(jl)=10.0_JPRB**(amcfarq+(bmcfarq*Log10(zmcfarq(jl) ))+&
-                                    & (cmcfarq*Log10(zmcfarq(jl) )*Log10(zmcfarq(jl) ))) 
+                                     & (cmcfarq*Log10(zmcfarq(jl) )*Log10(zmcfarq(jl) ))) 
              zradip(jl)=2.0_JPRB*zradip(jl) ! Includes factor of 2 to convert McFarquhar's r_ge to D_ge
              !
-           Else
-             Write(*,*) 'Wrong kradip'
-             Stop
+!           Else
+!             errMessage = 'Wrong kradip'
+!             errorstatus(:) = errorstatus_fatal
+!             Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
+!             Return
            End If
            !
         End If
@@ -401,9 +445,9 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_EMISCLD_AD',0,ZHOOK_HANDLE)
 
            zeps_r_1 = (eps0 - eps1) / fac4 + (eps1 - eps2) / fac6 + eps2
            zeps_i_1 = (eps0 - eps1) * fac3 / fac4 +&
-                 & (eps1 - eps2) * fac5 / fac6 
+                  & (eps1 - eps2) * fac5 / fac6 
 
-           znum_3  = zeps_i_1 
+           znum_3  = zeps_i_1
            zden_3  = (zeps_r_1 + 2.0_JPRB)**2 + zeps_i_1**2
 
            zhelp_1 = znum_3 / zden_3
@@ -421,12 +465,12 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_EMISCLD_AD',0,ZHOOK_HANDLE)
 
            theta    =  300.0_JPRB / tk
            a     = 1.0e-04_JPRB * (50.4_JPRB + 62.0_JPRB * (theta - 1.0_JPRB)) &
-                & * Exp (-22.1_JPRB * (theta - 1.0_JPRB)) 
+                 & * Exp (-22.1_JPRB * (theta - 1.0_JPRB)) 
            b     = 1.0e-04_JPRB * (0.633_JPRB / theta - 0.131_JPRB) &
-                & + (7.36e-04_JPRB * theta / (theta - 0.9927_JPRB)) ** 2 
+                 & + (7.36e-04_JPRB * theta / (theta - 0.9927_JPRB)) ** 2 
            zeps_i_2  = a / zfreq    + b * zfreq
 
-           znum_4  = zeps_i_2 
+           znum_4  = zeps_i_2
            zden_4  = (zeps_r_2 + 2.0_JPRB)**2 + zeps_i_2**2
            zhelp_2 = znum_4 / zden_4
            zbeta_2 = 0.18851441_JPRB * zfreq * ziwc(idp) * zhelp_2
@@ -436,7 +480,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_EMISCLD_AD',0,ZHOOK_HANDLE)
 
            ! Infra Red
         Elseif(  coef % id_sensor == sensor_id_ir  .Or. &
-              & coef % id_sensor == sensor_id_hi ) Then 
+               & coef % id_sensor == sensor_id_hi ) Then 
 
            If (zflwp(idp) > 0._JPRB) Then
 
@@ -515,17 +559,19 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_EMISCLD_AD',0,ZHOOK_HANDLE)
            If (zdom >= 0.0_JPRB) Then
             If (cld_profiles(idp)%kice == 0) Then ! Hexagonal columns
              kabs_ice_1=ziceclmna(idq)+(ziceclmnb(idq)/zradip(idp))+ &
-              & (ziceclmnc(idq)/(zradip(idp)*zradip(idp)))+(ziceclmnd(idq)*zradip(idp)) 
+               & (ziceclmnc(idq)/(zradip(idp)*zradip(idp)))+(ziceclmnd(idq)*zradip(idp)) 
              kabs_ice_2=ziceclmna(idq-1)+(ziceclmnb(idq-1)/zradip(idp))+ &
-              & (ziceclmnc(idq-1)/(zradip(idp)*zradip(idp)))+(ziceclmnd(idq-1)*zradip(idp)) 
+               & (ziceclmnc(idq-1)/(zradip(idp)*zradip(idp)))+(ziceclmnd(idq-1)*zradip(idp)) 
             Elseif (cld_profiles(idp)%kice == 1) Then ! Aggregates
              kabs_ice_1=ziceaggra(idq)+(ziceaggrb(idq)/zradip(idp))+ &
-              & (ziceaggrc(idq)/(zradip(idp)*zradip(idp)))+(ziceaggrd(idq)*zradip(idp)) 
+               & (ziceaggrc(idq)/(zradip(idp)*zradip(idp)))+(ziceaggrd(idq)*zradip(idp)) 
              kabs_ice_2=ziceaggra(idq-1)+(ziceaggrb(idq-1)/zradip(idp))+ &
-              & (ziceaggrc(idq-1)/(zradip(idp)*zradip(idp)))+(ziceaggrd(idq-1)*zradip(idp)) 
-            Else
-             Write(*,*) 'Wrong kice'
-             Stop
+               & (ziceaggrc(idq-1)/(zradip(idp)*zradip(idp)))+(ziceaggrd(idq-1)*zradip(idp)) 
+!            Else
+!             errMessage = 'Wrong kice'
+!             errorstatus(:) = errorstatus_fatal
+!             Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
+!             Return
             End If
             !
             ! Do the interpolation
@@ -534,17 +580,19 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_EMISCLD_AD',0,ZHOOK_HANDLE)
            Elseif (zdom < 0.0_JPRB) Then
             If (cld_profiles(idp)%kice == 0) Then ! Hexagonal columns
              kabs_ice_1=ziceclmna(idq)+(ziceclmnb(idq)/zradip(idp))+ &
-              & (ziceclmnc(idq)/(zradip(idp)*zradip(idp)))+(ziceclmnd(idq)*zradip(idp)) 
+               & (ziceclmnc(idq)/(zradip(idp)*zradip(idp)))+(ziceclmnd(idq)*zradip(idp)) 
              kabs_ice_2=ziceclmna(idq+1)+(ziceclmnb(idq+1)/zradip(idp))+ &
-              & (ziceclmnc(idq+1)/(zradip(idp)*zradip(idp)))+(ziceclmnd(idq+1)*zradip(idp)) 
+               & (ziceclmnc(idq+1)/(zradip(idp)*zradip(idp)))+(ziceclmnd(idq+1)*zradip(idp)) 
             Elseif (cld_profiles(idp)%kice == 1) Then ! Aggregates
              kabs_ice_1=ziceaggra(idq)+(ziceaggrb(idq)/zradip(idp))+ &
-              & (ziceaggrc(idq)/(zradip(idp)*zradip(idp)))+(ziceaggrd(idq)*zradip(idp)) 
+               & (ziceaggrc(idq)/(zradip(idp)*zradip(idp)))+(ziceaggrd(idq)*zradip(idp)) 
              kabs_ice_2=ziceaggra(idq+1)+(ziceaggrb(idq+1)/zradip(idp))+ &
-              & (ziceaggrc(idq+1)/(zradip(idp)*zradip(idp)))+(ziceaggrd(idq+1)*zradip(idp)) 
-            Else
-             Write(*,*) 'Wrong kice'
-             Stop
+               & (ziceaggrc(idq+1)/(zradip(idp)*zradip(idp)))+(ziceaggrd(idq+1)*zradip(idp)) 
+!            Else
+!             errMessage = 'Wrong kice'
+!             errorstatus(:) = errorstatus_fatal
+!             Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
+!             Return
             End If
             !
             ! Do the interpolation
@@ -561,7 +609,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_EMISCLD_AD',0,ZHOOK_HANDLE)
            !
            ! Cloud layer emissivity
            cld_radiance % cldemis(jk,jc)  =&
-                 & 1._JPRB - Exp( -zmsalu*zflwp(idp) -zmsaiu*zfiwp(idp) ) 
+                  & 1._JPRB - Exp( -zmsalu*zflwp(idp) -zmsaiu*zfiwp(idp) ) 
            !
         Else
            cld_radiance % cldemis(jk,jc) = 0._JPRB
@@ -580,7 +628,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_EMISCLD_AD',0,ZHOOK_HANDLE)
            zodi_ad = cld_radiance_ad % cldemis(jk,jc) * Exp( - zodw - zodi )
            cld_radiance_ad % cldemis(jk,jc) = 0._JPRB
 
-           zbeta_ad = zodi_ad * zview(idp) * zdz 
+           zbeta_ad = zodi_ad * zview(idp) * zdz
            zdz_ad   = zodi_ad * zbeta_2    * zview(idp)
            zodi_ad  = 0._JPRB
 
@@ -604,15 +652,15 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_EMISCLD_AD',0,ZHOOK_HANDLE)
            zeps_i_ad = 0._JPRB
 
            theta_ad = &
-                 & - 1.0e-04_JPRB * 0.633_JPRB / (theta**2) * b_ad &
-                 & - 2*(7.36e-04_JPRB * theta / (theta - 0.9927_JPRB)) &
-                 & * 7.36e-04_JPRB * 0.9927_JPRB / ((theta - 0.9927_JPRB)**2) * b_ad 
+                  & - 1.0e-04_JPRB * 0.633_JPRB / (theta**2) * b_ad &
+                  & - 2*(7.36e-04_JPRB * theta / (theta - 0.9927_JPRB)) &
+                  & * 7.36e-04_JPRB * 0.9927_JPRB / ((theta - 0.9927_JPRB)**2) * b_ad 
            b_ad     = 0._JPRB
 
            theta_ad = theta_ad &
-                 & + 1.0e-04_JPRB * 62.0_JPRB * exp (-22.1_JPRB * (theta - 1.0_JPRB)) * a_ad &
-                 & - 22.1_JPRB * 1.0e-04_JPRB * (50.4_JPRB + 62.0_JPRB * (theta - 1.0_JPRB)) &
-                 & * exp (-22.1_JPRB * (theta - 1.0_JPRB)) * a_ad 
+                  & + 1.0e-04_JPRB * 62.0_JPRB * exp (-22.1_JPRB * (theta - 1.0_JPRB)) * a_ad &
+                  & - 22.1_JPRB * 1.0e-04_JPRB * (50.4_JPRB + 62.0_JPRB * (theta - 1.0_JPRB)) &
+                  & * exp (-22.1_JPRB * (theta - 1.0_JPRB)) * a_ad 
            a_ad     = 0._JPRB
 
            If (cld_profiles(idp)%t(jk) > 273.16_JPRB) Then
@@ -630,7 +678,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_EMISCLD_AD',0,ZHOOK_HANDLE)
 
 
 
-           zbeta_ad = zodw_ad * zview(idp) * zdz 
+           zbeta_ad = zodw_ad * zview(idp) * zdz
            zdz_ad   = zdz_ad + zodw_ad * zview(idp) * zbeta_1
            zodw_ad  = 0._JPRB
 
@@ -651,15 +699,15 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_EMISCLD_AD',0,ZHOOK_HANDLE)
            znum_ad   = 0._JPRB
 
            eps0_ad   = zeps_i_ad * fac3 / fac4
-           fac3_ad   = zeps_i_ad * (eps0 - eps1) / fac4 
-           fac4_ad   =-zeps_i_ad * (eps0 - eps1) * fac3 / fac4**2 
+           fac3_ad   = zeps_i_ad * (eps0 - eps1) / fac4
+           fac4_ad   =-zeps_i_ad * (eps0 - eps1) * fac3 / fac4**2
            fac5_ad   = zeps_i_ad * (eps1 - eps2) / fac6
            fac6_ad   =-zeps_i_ad * (eps1 - eps2) * fac5 / fac6**2
            zeps_i_ad = 0._JPRB
 
            eps0_ad   = eps0_ad + zeps_r_ad / fac4
-           fac4_ad   = fac4_ad - zeps_r_ad * (eps0 - eps1) / fac4**2 
-           fac6_ad   = fac6_ad - zeps_r_ad * (eps1 - eps2) / fac6**2 
+           fac4_ad   = fac4_ad - zeps_r_ad * (eps0 - eps1) / fac4**2
+           fac6_ad   = fac6_ad - zeps_r_ad * (eps1 - eps2) / fac6**2
            zeps_r_ad = 0._JPRB
 
 
@@ -680,8 +728,8 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_EMISCLD_AD',0,ZHOOK_HANDLE)
            fac1_ad = - 1500.0_JPRB * fs_ad
            fs_ad   = 0._JPRB
 
-           fac1_ad = fac1_ad - 142.0_JPRB * fp_ad 
-           fac2_ad =           294.0_JPRB * fp_ad 
+           fac1_ad = fac1_ad - 142.0_JPRB * fp_ad
+           fac2_ad =           294.0_JPRB * fp_ad
            fp_ad   = 0._JPRB
 
            fac1_ad = fac1_ad + 103.3_JPRB * eps0_ad
@@ -693,29 +741,29 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_EMISCLD_AD',0,ZHOOK_HANDLE)
            theta_ad = fac1_ad
 
            cld_profiles_ad(idp)%t(jk) = cld_profiles_ad(idp)%t(jk)  -&
-                 & 300.0_JPRB * theta_ad / cld_profiles(idp)%t(jk)**2 
+                  & 300.0_JPRB * theta_ad / cld_profiles(idp)%t(jk)**2 
            theta_ad = 0._JPRB
 
 
            cld_profiles_ad(idp)%t(jk) = cld_profiles_ad(idp)%t(jk) +&
-                 & zdz_ad * zdzst(idp,jk) 
+                  & zdz_ad * zdzst(idp,jk) 
            zdzst_ad(idp,jk) = zdzst_ad(idp,jk) + zdz_ad * cld_profiles(idp)%t(jk)
 
 
         Elseif(  coef % id_sensor == sensor_id_ir  .Or. &
-              & coef % id_sensor == sensor_id_hi ) Then 
+               & coef % id_sensor == sensor_id_hi ) Then 
               !
               ! Cloud layer emissivity
               !
 
            zmsaiu_ad     = cld_radiance_ad % cldemis(jk,jc) * zfiwp(idp) * &
-                 & (1 - cld_radiance % cldemis(jk,jc)) 
+                  & (1 - cld_radiance % cldemis(jk,jc)) 
            zflwp_ad(idp) = zflwp_ad(idp) + &
-                 & cld_radiance_ad % cldemis(jk,jc) * zmsalu * &
-                 & (1 - cld_radiance % cldemis(jk,jc)) 
+                  & cld_radiance_ad % cldemis(jk,jc) * zmsalu * &
+                  & (1 - cld_radiance % cldemis(jk,jc)) 
            zfiwp_ad(idp) = zfiwp_ad(idp) + &
-                 & cld_radiance_ad % cldemis(jk,jc) * zmsaiu * &
-                 & (1 - cld_radiance % cldemis(jk,jc)) 
+                  & cld_radiance_ad % cldemis(jk,jc) * zmsaiu * &
+                  & (1 - cld_radiance % cldemis(jk,jc)) 
            cld_radiance_ad % cldemis(jk,jc)  = 0._JPRB
 
            !
@@ -734,20 +782,20 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_EMISCLD_AD',0,ZHOOK_HANDLE)
             kabs_ice_1_ad = (1-zdom/(ziceom(idq-1)-ziceom(idq)))*zmsaiu_ad
             If (cld_profiles(idp)%kice == 0) Then ! Hexagonal columns
              zradip_ad(idp) = zradip_ad(idp) + &
-              & (  ziceclmnd(idq) &
-               & - ziceclmnb(idq)/(zradip(idp)*zradip(idp)) &
-               & - 2*ziceclmnc(idq)/(zradip(idp)*zradip(idp)*zradip(idp)) ) * kabs_ice_1_ad + &
-              & (  ziceclmnd(idq-1) &
-               & - ziceclmnb(idq-1)/(zradip(idp)*zradip(idp)) &
-               & - 2*ziceclmnc(idq-1)/(zradip(idp)*zradip(idp)*zradip(idp)) ) * kabs_ice_2_ad  
+               & (  ziceclmnd(idq) &
+                & - ziceclmnb(idq)/(zradip(idp)*zradip(idp)) &
+                & - 2*ziceclmnc(idq)/(zradip(idp)*zradip(idp)*zradip(idp)) ) * kabs_ice_1_ad + &
+               & (  ziceclmnd(idq-1) &
+                & - ziceclmnb(idq-1)/(zradip(idp)*zradip(idp)) &
+                & - 2*ziceclmnc(idq-1)/(zradip(idp)*zradip(idp)*zradip(idp)) ) * kabs_ice_2_ad 
             Elseif (cld_profiles(idp)%kice == 1) Then ! Aggregates
              zradip_ad(idp) = zradip_ad(idp) + &
-              & (  ziceaggrd(idq) &
-               & - ziceaggrb(idq)/(zradip(idp)*zradip(idp)) &
-               & - 2*ziceaggrc(idq)/(zradip(idp)*zradip(idp)*zradip(idp)) ) * kabs_ice_1_ad + &
-              & (  ziceaggrd(idq-1) &
-               & - ziceaggrb(idq-1)/(zradip(idp)*zradip(idp)) &
-               & - 2*ziceaggrc(idq-1)/(zradip(idp)*zradip(idp)*zradip(idp)) ) * kabs_ice_2_ad  
+               & (  ziceaggrd(idq) &
+                & - ziceaggrb(idq)/(zradip(idp)*zradip(idp)) &
+                & - 2*ziceaggrc(idq)/(zradip(idp)*zradip(idp)*zradip(idp)) ) * kabs_ice_1_ad + &
+               & (  ziceaggrd(idq-1) &
+                & - ziceaggrb(idq-1)/(zradip(idp)*zradip(idp)) &
+                & - 2*ziceaggrc(idq-1)/(zradip(idp)*zradip(idp)*zradip(idp)) ) * kabs_ice_2_ad 
             End If
             !
            Elseif (zdom < 0.0_JPRB) Then
@@ -757,20 +805,20 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_EMISCLD_AD',0,ZHOOK_HANDLE)
             kabs_ice_1_ad = (1-zdom/(ziceom(idq+1)-ziceom(idq)))*zmsaiu_ad
             If (cld_profiles(idp)%kice == 0) Then ! Hexagonal columns
              zradip_ad(idp) = zradip_ad(idp) + &
-              & (  ziceclmnd(idq) &
-               & - ziceclmnb(idq)/(zradip(idp)*zradip(idp)) &
-               & - 2*ziceclmnc(idq)/(zradip(idp)*zradip(idp)*zradip(idp)) ) * kabs_ice_1_ad + &
-              & (  ziceclmnd(idq+1) &
-               & - ziceclmnb(idq+1)/(zradip(idp)*zradip(idp)) &
-               & - 2*ziceclmnc(idq+1)/(zradip(idp)*zradip(idp)*zradip(idp)) ) * kabs_ice_2_ad  
+               & (  ziceclmnd(idq) &
+                & - ziceclmnb(idq)/(zradip(idp)*zradip(idp)) &
+                & - 2*ziceclmnc(idq)/(zradip(idp)*zradip(idp)*zradip(idp)) ) * kabs_ice_1_ad + &
+               & (  ziceclmnd(idq+1) &
+                & - ziceclmnb(idq+1)/(zradip(idp)*zradip(idp)) &
+                & - 2*ziceclmnc(idq+1)/(zradip(idp)*zradip(idp)*zradip(idp)) ) * kabs_ice_2_ad 
             Elseif (cld_profiles(idp)%kice == 1) Then ! Aggregates
              zradip_ad(idp) = zradip_ad(idp) + &
-              & (  ziceaggrd(idq) &
-               & - ziceaggrb(idq)/(zradip(idp)*zradip(idp)) &
-               & - 2*ziceaggrc(idq)/(zradip(idp)*zradip(idp)*zradip(idp)) ) * kabs_ice_1_ad + &
-              & (  ziceaggrd(idq+1) &
-               & - ziceaggrb(idq+1)/(zradip(idp)*zradip(idp)) &
-               & - 2*ziceaggrc(idq+1)/(zradip(idp)*zradip(idp)*zradip(idp)) ) * kabs_ice_2_ad  
+               & (  ziceaggrd(idq) &
+                & - ziceaggrb(idq)/(zradip(idp)*zradip(idp)) &
+                & - 2*ziceaggrc(idq)/(zradip(idp)*zradip(idp)*zradip(idp)) ) * kabs_ice_1_ad + &
+               & (  ziceaggrd(idq+1) &
+                & - ziceaggrb(idq+1)/(zradip(idp)*zradip(idp)) &
+                & - 2*ziceaggrc(idq+1)/(zradip(idp)*zradip(idp)*zradip(idp)) ) * kabs_ice_2_ad 
             End If
 
            End If
@@ -800,7 +848,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_EMISCLD_AD',0,ZHOOK_HANDLE)
              ! and convert this to the "generalized" effective diameter (see McFarquhar et al 2003)
              zradip_ad(jl)=2.0_JPRB*zradip_ad(jl)
              zradip_ad(jl)=0.388_JPRB*zradip_ad(jl)+2._JPRB*0.00051_JPRB*zradip0(jl)*zradip_ad(jl)
-             
+
              ztempc_ad = ( 12.42_JPRB + 2._JPRB*0.197_JPRB*ztempc(jl) + 3._JPRB*0.0012_JPRB*ztempc(jl)*ztempc(jl) )*zradip_ad(jl)
              cld_profiles_ad(jl)%t(jk) = cld_profiles_ad(jl)%t(jk) + ztempc_ad
            Elseif (cld_profiles(jl)%kradip == 1) Then ! Wyser
@@ -810,23 +858,23 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_EMISCLD_AD',0,ZHOOK_HANDLE)
              ! (a) reference to "r" should be "4" in final equation
              ! (b) T_k should be (273-T_k) (see original Wyser paper)
              !
-             zradip_ad(jl) = 2._JPRB*4._JPRB*zradip_ad(jl)*sqrt(3._JPRB)/9._JPRB 
+             zradip_ad(jl) = 2._JPRB*4._JPRB*zradip_ad(jl)*sqrt(3._JPRB)/9._JPRB
              zradip_ad(jl)=zradip_ad(jl)/nft
              bwyser_ad = ( 203.3_JPRB + 2*bwyser(jl)*37.91_JPRB + 3*bwyser(jl)*bwyser(jl)*2.3696_JPRB ) * zradip_ad(jl)
              If (cld_profiles(jl)%t(jk) < 273._JPRB) Then
                cld_profiles_ad(jl)%t(jk) = cld_profiles_ad(jl)%t(jk) &
-                 & - 1.5_JPRB * 0.001_JPRB*((273._JPRB-cld_profiles(jl)%t(jk))**0.5_JPRB)*&
-               & Log10(1000._JPRB*ziwc(jl)/50._JPRB) * bwyser_ad 
+                  & - 1.5_JPRB * 0.001_JPRB*((273._JPRB-cld_profiles(jl)%t(jk))**0.5_JPRB)*&
+                & Log10(1000._JPRB*ziwc(jl)/50._JPRB) * bwyser_ad 
                ziwc_ad(jl) = ziwc_ad(jl) &
-                 & + 0.001_JPRB*((273._JPRB-cld_profiles(jl)%t(jk))**1.5_JPRB) / ziwc(jl) / log(10._JPRB) &
-                      & * bwyser_ad 
+                  & + 0.001_JPRB*((273._JPRB-cld_profiles(jl)%t(jk))**1.5_JPRB) / ziwc(jl) / log(10._JPRB) &
+                       & * bwyser_ad 
              Endif
            Elseif (cld_profiles(jl)%kradip == 2) Then ! Boudala et al.
              !
              ! Boudala et al., 2002, Int. J. Climatol., 22, 1267-1284.
              !
              ziwc_ad(jl) = ziwc_ad(jl) &
-                & + 53.005_JPRB*(1000._JPRB**0.06_JPRB)*(ziwc(jl)**(0.06_JPRB-1._JPRB))*exp(0.013_JPRB*ztempc(jl))*zradip_ad(jl) 
+                 & + 53.005_JPRB*(1000._JPRB**0.06_JPRB)*(ziwc(jl)**(0.06_JPRB-1._JPRB))*exp(0.013_JPRB*ztempc(jl))*zradip_ad(jl) 
              ztempc_ad = 53.005_JPRB*((ziwc(jl)*1000._JPRB)**0.06_JPRB)*exp(0.013_JPRB*ztempc(jl))*0.013_JPRB*zradip_ad(jl)
              cld_profiles_ad(jl)%t(jk) = cld_profiles_ad(jl)%t(jk) + ztempc_ad
              !
@@ -836,7 +884,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_EMISCLD_AD',0,ZHOOK_HANDLE)
              !
              zradip_ad(jl)=2.0_JPRB*zradip_ad(jl)
              zmcfarq_ad = 10.0_JPRB**(amcfarq+(bmcfarq*Log10(zmcfarq(jl) ))+ cmcfarq*Log10(zmcfarq(jl))*Log10(zmcfarq(jl)) ) &
-                          & * (bmcfarq + 2._JPRB*cmcfarq*Log10(zmcfarq(jl))) / zmcfarq(jl) *zradip_ad(jl) 
+                           & * (bmcfarq + 2._JPRB*cmcfarq*Log10(zmcfarq(jl))) / zmcfarq(jl) *zradip_ad(jl) 
              ziwc_ad(jl) = ziwc_ad(jl) + 1000._JPRB*zmcfarq_ad
            End If
         End If
@@ -849,9 +897,9 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_EMISCLD_AD',0,ZHOOK_HANDLE)
         cld_profiles_ad(jl)%t(jk) = cld_profiles_ad(jl)%t(jk) + zden_ad * rgp
         zden_ad = 0._JPRB
 
-        ziwgkg_ad = znum_ad/1000._JPRB * cld_profiles(jl)%p(jk)*100._JPRB * rm 
+        ziwgkg_ad = znum_ad/1000._JPRB * cld_profiles(jl)%p(jk)*100._JPRB * rm
         cld_profiles_ad(jl)%p(jk) = cld_profiles_ad(jl)%p(jk) + znum_ad *&
-              & ziwgkg(jl)/1000._JPRB * 100._JPRB * rm 
+               & ziwgkg(jl)/1000._JPRB * 100._JPRB * rm 
         znum_ad     =  0._JPRB
 
         znum_ad =  zlwc_ad(jl) / zden_1(jl)
@@ -863,7 +911,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_EMISCLD_AD',0,ZHOOK_HANDLE)
 
         zlwgkg_ad = znum_ad/1000._JPRB * cld_profiles(jl)%p(jk)*100._JPRB * rm
         cld_profiles_ad(jl)%p(jk) = cld_profiles_ad(jl)%p(jk) +&
-              & znum_ad * zlwgkg(jl)/1000._JPRB *100._JPRB * rm 
+               & znum_ad * zlwgkg(jl)/1000._JPRB *100._JPRB * rm 
         znum_ad =  0._JPRB
 
         ! Liquid and ice water paths (g.m-2)
@@ -899,11 +947,11 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_EMISCLD_AD',0,ZHOOK_HANDLE)
         If (cld_profiles(jl)%cc(jk) > (2._JPRB*repsc)) Then
 
            cld_profiles_ad(jl)%cc(jk) = cld_profiles_ad(jl)%cc(jk) -&
-                 & zlwgkg_ad * zlwgkg(jl) / cld_profiles(jl)%cc(jk)**2 
+                  & zlwgkg_ad * zlwgkg(jl) / cld_profiles(jl)%cc(jk)**2 
            zlwgkg_ad = zlwgkg_ad / cld_profiles(jl)%cc(jk)
 
            cld_profiles_ad(jl)%cc(jk) = cld_profiles_ad(jl)%cc(jk) -&
-                 & ziwgkg_ad * ziwgkg(jl) / cld_profiles(jl)%cc(jk)**2 
+                  & ziwgkg_ad * ziwgkg(jl) / cld_profiles(jl)%cc(jk)**2 
            ziwgkg_ad = ziwgkg_ad / cld_profiles(jl)%cc(jk)
 
         Else
@@ -945,12 +993,12 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_EMISCLD_AD',0,ZHOOK_HANDLE)
 
         If ( value2 >= repsc ) Then
            cld_profiles_ad(jl)%ph(jk+1) = cld_profiles_ad(jl)%ph(jk+1) +&
-                 & p2_ad * hundred 
+                  & p2_ad * hundred 
         End if
 
         If ( value1 >= repsc ) Then
            cld_profiles_ad(jl)%ph(jk) = cld_profiles_ad(jl)%ph(jk) +&
-                 & p1_ad * hundred 
+                  & p1_ad * hundred 
         End if
 
      End Do

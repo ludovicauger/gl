@@ -12,29 +12,36 @@
       character(len=2) ch
       character(len=30) device
       character(len=30), allocatable :: scolor(:)
+      real(4), parameter :: eps = 1.0e-8
+      real(4), parameter :: bigeps = 1.0e-3
+      integer, parameter :: maxint = 2147483647
       real(4), allocatable :: lat(:), lon(:), value1(:), value2(:), tmp(:)
       real(4), allocatable :: smintab(:), smaxtab(:)
       integer, allocatable :: smarker(:), nrows(:)
       integer j, k, nskip, nobs, ncolor, npes, jpe, jj, jlat, jlon, jdot
       character(len=80) headers(3), cline, display
       character(len=255) param, binfile, txtfile, label
+      character(len=256) user_text
       character(len=30) land_shade_color, projection, projection_params
       integer ishade_land
       real(4) OBNLAT, OBSLAT, OBWLON, OBELON
       real(4) LATDELTA, LONDELTA
+      real(4) value_min, value_max, scale(0:5)
+      real(4) delta, pixel_scaling
       real(4) grid_spacing,  rdummy
       real(4) minvalue_t, maxvalue_t
       real(4) minvalue_u, maxvalue_u
       real(4) minvalue_v, maxvalue_v
-      integer errflg, ierr, io, iptr, nobstot
+      integer errflg, ierr, io, iptr, nobstot, iscale
       logical binmode, wind_arrows, contour_shading, marker_plot
       logical accumulate, transform_latlon, read_report_file
       logical gif_conv, show_plot, filled, label_given
-      logical number_marker, zero_marker, scan_mode
+      logical number_marker, zero_marker, scan_mode, has_legend, has_scaling
       real(4), allocatable :: t(:,:), u(:,:), v(:,:)
       integer mlon, mlat
       real(4) rstep, rlonstart, rlatstart, mdi, zero
       real(4) origin_lat, origin_lon
+      real(4) ll_latlon(2), ur_latlon(2) ! lower-left & upper-right
       real(4) spacing_lat, spacing_lon
       real(4) scale_symbol_ht
       REAL(4) ZARG, rad2deg
@@ -68,15 +75,20 @@
       label_given = .FALSE.
       number_marker = .FALSE.
       zero_marker = .FALSE.
-      origin_lat = 0
-      origin_lon = 0
-      spacing_lat = 20
-      spacing_lon = 20
+      ll_latlon(1) = -90
+      ll_latlon(2) = -180
+      ur_latlon(1) =  90
+      ur_latlon(2) =  180
+      spacing_lat = 30
+      spacing_lon = 30
       scale_symbol_ht = 1
+      pixel_scaling = 1
+      iscale = 0
+      scale(:) = 0
 
       call getenv('MAGICS_DEVICE',device)
-!      if (device == ' ') device = 'PS_COL'
-      if (device == ' ') device = 'PNG'
+      if (device == ' ') device = 'PS_COL'
+!      if (device == ' ') device = 'PNG'
       
 !      do j=0,numargs
 !         call getarg(j,param)
@@ -139,9 +151,9 @@
          else if (param == '-s') then
             call getenv('DISPLAY',display)
             show_plot = (display /= ' ')
-         else if (param(1:2) == '-O') then
+         else if (param(1:2) == '-a') then
             param = trim(adjustl(param(3:)))
-            if (param /= ' ') read(param,*) origin_lat, origin_lon
+            if (param /= ' ') read(param,*) ll_latlon(1:2),ur_latlon(1:2)
          else if (param(1:2) == '-S') then
             param = trim(adjustl(param(3:)))
             if (param /= ' ') read(param,*) spacing_lat, spacing_lon
@@ -169,8 +181,8 @@
          print *,'                 [-N(umbers/values_used_as_markers)]'
          print *,'                 [-z(ero_markers_used_unless -N given)]'
          print *,'                 [-xmarker_scaling_factor]'
-         print *,'                 [-Olat_origin,lon_origin ; defaults: -O0,0]'
-         print *,'                 [-Slat_spacing,lon_spacing ; defaults: -S20,20]'
+         print *,'                 [-aOBSLAT,OBWLON,OBNLAT,OBELON ; default: -a-90,-180,90,180]'
+         print *,'                 [-Slat_spacing,lon_spacing ; default: -S30,30]'
          print *,'                 [< text_input_file]'
          goto 9999
       endif
@@ -220,36 +232,15 @@
 !         call psetc('SEGMENTATION','ON')
 !      endif
 
-      ncolor = 10
-      allocate(scolor(ncolor), smintab(ncolor), smaxtab(ncolor))
-      scolor( 1) = 'RED'     ; smintab( 1) = 0; smaxtab( 1) = 1
-      scolor( 2) = 'YELLOW'  ; smintab( 2) = 1; smaxtab( 2) = 2
-      scolor( 3) = 'GREEN'   ; smintab( 3) = 2; smaxtab( 3) = 3
-      scolor( 4) = 'MAGENTA' ; smintab( 4) = 3; smaxtab( 4) = 4
-      scolor( 5) = 'BLUE'    ; smintab( 5) = 4; smaxtab( 5) = 5
-      scolor( 6) = 'BLACK'   ; smintab( 6) = 5; smaxtab( 6) = 6
-      scolor( 7) = 'CYAN'    ; smintab( 7) = 6; smaxtab( 7) = 7
-      scolor( 8) = 'BROWN'   ; smintab( 8) = 7; smaxtab( 8) = 8
-      scolor( 9) = 'ORANGE'  ; smintab( 9) = 8; smaxtab( 9) = 9
-      scolor(10) = 'PURPLE'  ; smintab(10) = 9; smaxtab(10) =10 
-
-      allocate(smarker(ncolor))
-      smarker( 1) =  0
-      smarker( 2) =  1
-      smarker( 3) =  2
-      smarker( 4) =  4
-      smarker( 5) =  5
-      smarker( 6) = 15
-      smarker( 7) = 17
-      smarker( 8) = 18
-      smarker( 9) = 11
-      smarker(10) =  3
-      if (zero_marker) smarker(:)  =  0
-
-      OBNLAT =  origin_lat +  90 
-      OBSLAT =  origin_lat -  90 
-      OBWLON =  origin_lon - 180
-      OBELON =  origin_lon + 180
+      OBNLAT =  ur_latlon(1)
+      OBSLAT =  ll_latlon(1)
+      OBWLON =  ll_latlon(2)
+      OBELON =  ur_latlon(2)
+      origin_lat = (ur_latlon(1) + ll_latlon(1))/2
+      origin_lon = (ur_latlon(2) + ll_latlon(2))/2
+      pixel_scaling = 0.5*(180./(OBNLAT-OBSLAT+eps) + 360./(OBELON-OBWLON+eps))
+      pixel_scaling = max(1.,pixel_scaling)
+      print *,'>>Pixel scaling : ',pixel_scaling
       LATDELTA =  spacing_lat
       LONDELTA =  spacing_lon
       ishade_land = 1
@@ -279,11 +270,18 @@
 !            print *,'nobstot, nobs, iptr, scan_mode=',nobstot,nobs,iptr,scan_mode
 
             do j=1,size(headers)
-               read(io)headers(j)
+               read(io) headers(j)
             enddo
+            read(io) value_min, value_max, iscale
+            scale(0) = iscale
+            read(io) scale(1:5)
+            read(io) user_text
+
+            has_legend = (headers(size(headers)) /= ' ')
+            has_scaling = (iscale > 0)
 
             if (.not. scan_mode .and. jpool == ipools) then
-               write(headers(2),'(i12,1x,a)') nobstot_actual,' observations'
+               write(headers(2),'(a,1x,i20)') 'No. of data points ',nobstot_actual
                do j=1,size(headers)
                   if (headers(j) /= ' ') then
                      print *,'>> '//trim(headers(j))
@@ -357,7 +355,7 @@
 !            print *,'nskip=',nskip
             if (label_given) then
                headers(1) = label
-               write(headers(2),*)'No. of points ',sum(nrows)
+               write(headers(2),*)' No. of data points : ',sum(nrows)
             endif
          else
             read(io,*) nobs
@@ -404,9 +402,9 @@
                   endif
                enddo ! do jpe=1,npes
                if (.not.wind_arrows .and. .not.contour_shading .and. nskip > 2) then
-                  do k=1,nobs
-                     value1(k) = mod(value1(k) - 1.0, real(ncolor)) + 1.0
-                  enddo
+!                  do k=1,nobs
+!                     value1(k) = mod(value1(k) - 1.0, real(ncolor)) + 1.0
+!                  enddo
                   filled = .TRUE.
                endif
             else
@@ -434,8 +432,6 @@
       if (cline /= ' ') headers(1) = cline
       call getenv('TEXT_LINE_2',cline)
       if (cline /= ' ') headers(2) = cline
-      call getenv('TEXT_LINE_3',cline)
-      if (cline /= ' ') headers(3) = cline
 
       do j=1,size(headers)
          print *,trim(headers(j))
@@ -448,39 +444,73 @@
          enddo
       endif
 
-!      do j=1,ncolor
-!         print *,'Color#',j,' : '//scolor(j)//' , range=[',                 &
-!     &            smintab(j),',',smaxtab(j),'), marker#',smarker(j)
-!      enddo
+      ncolor = 1
+      if (has_legend) ncolor = 8
+      allocate(scolor(ncolor), smintab(ncolor), smaxtab(ncolor))
+      scolor( 1) = 'NAVY'
+      if (has_legend) then
+         scolor( 2) = 'BLUE'
+         scolor( 3) = 'CYAN'
+         scolor( 4) = 'GREEN'
+         scolor( 5) = 'YELLOW'
+         scolor( 6) = 'ORANGE'
+         scolor( 7) = 'RED'
+         scolor( 8) = 'PURPLE'
+      endif
+
+      allocate(smarker(ncolor))
+      if (zero_marker) then
+         smarker(:) =  0
+      else
+!         smarker(:) = 18
+         smarker(:) = 15
+      endif
 
 !==   Plot layout
 
+      call psetc('LAYOUT','POSITIONAL')
       call psetc('PLOT_START','TOP')
       call psetc('PLOT_DIRECTION','HORIZONTAL')
-      call psetr('SUPER_PAGE_Y_LENGTH',20.)
-      call psetr('SUPER_PAGE_X_LENGTH',29.)
       call psetr('PAGE_Y_LENGTH',20.)
       call psetr('PAGE_X_LENGTH',29.)
+!      call psetr('SUPER_PAGE_Y_LENGTH',20.)
+!      call psetr('SUPER_PAGE_X_LENGTH',29.)
+
 !-      call psetc('PAGE_FRAME','ON')
-!-      call psetc('PAGE_ID_LINE','ON')
       call psetc('PAGE_FRAME','OFF')
-      call psetc('PAGE_ID_LINE','OFF')
-      
+
+      call psetc('PAGE_ID_LINE','ON')
+!-      call psetc('PAGE_ID_LINE','OFF')
+
+      call psetc('PAGE_ID_LINE_QUALITY','HIGH')
+
+      call psetc('PAGE_ID_LINE_SYSTEM_PLOT','ON')
+      call psetc('PAGE_ID_LINE_DATE_PLOT','ON')
+      call psetc('PAGE_ID_LINE_ERRORS_PLOT','OFF')
+      call psetc('PAGE_ID_LINE_LOGO_PLOT','ON')
+
+      call psetc('PAGE_ID_LINE_USER_TEXT_PLOT','ON')
+      call psetc('PAGE_ID_LINE_USER_TEXT','   '//trim(user_text))
+     
 !==   Limited area & map projection
 
       call psetc('SUBPAGE_FRAME','OFF')
       call psetc('SUBPAGE_MAP_AREA_DEFINITION','CORNERS')
-      call psetr('SUBPAGE_LOWER_LEFT_LONGITUDE ',OBWLON)
       call psetr('SUBPAGE_LOWER_LEFT_LATITUDE  ',OBSLAT)
-      call psetr('SUBPAGE_UPPER_RIGHT_LONGITUDE',OBELON)
+      call psetr('SUBPAGE_LOWER_LEFT_LONGITUDE ',OBWLON)
       call psetr('SUBPAGE_UPPER_RIGHT_LATITUDE ',OBNLAT)
+      call psetr('SUBPAGE_UPPER_RIGHT_LONGITUDE',OBELON)
 
       if (projection == 'AITOFF') then
         call psetc('SUBPAGE_MAP_PROJECTION','AITOFF')
         call psetr('SUBPAGE_MAP_VERTICAL_LONGITUDE',origin_lon)
-      else if (projection == 'POLAR_STEREOGRAPHIC') then
+      else if (projection == 'POLAR_STEREOGRAPHIC' .or. &
+              &projection == 'POLAR') then
         call psetc('SUBPAGE_MAP_PROJECTION','POLAR_STEREOGRAPHIC')
-        call psetc('SUBPAGE_MAP_HEMISPHERE','NORTH')
+        call psetc('SUBPAGE_MAP_AREA_DEFINITION', 'CENTRE')
+        call psetr('SUBPAGE_MAP_CENTRE_LONGITUDE', origin_lon)
+        call psetr('SUBPAGE_MAP_CENTRE_LATITUDE', origin_lat)
+        call psetr('SUBPAGE_MAP_SCALE', 35.E6)
       else
         call psetc('SUBPAGE_MAP_PROJECTION','CYLINDRICAL')
       endif
@@ -488,10 +518,14 @@
       call psetc('MAP_GRID_COLOUR','BLACK')
       call psetr('MAP_GRID_LATITUDE_INCREMENT',LATDELTA)
       call psetr('MAP_GRID_LONGITUDE_INCREMENT',LONDELTA)
+
+      call psetc('MAP_LABEL','ON')
+      call psetc('MAP_LABEL_QUALITY','HIGH')
+      call psetr('MAP_LABEL_HEIGHT', 0.2)
       
 !==   Coastline settings
 
-      call psetc('MAP_COASTLINE_RESOLUTION','MEDIUM')
+      call psetc('MAP_COASTLINE_RESOLUTION','HIGH')
       call psetc('MAP_COASTLINE_COLOUR','BLACK')
       if (ishade_land > 0) then
          call psetc('MAP_COASTLINE_LAND_SHADE','ON')
@@ -502,11 +536,13 @@
          
 !==   Text
 
-      call psetc('TEXT_QUALITY','MEDIUM')
+      call psetc('TEXT_MODE','TITLE')
+      call psetc('TEXT_QUALITY','HIGH')
       call pseti('TEXT_LINE_COUNT',size(headers))
       
       call preset('TEXT_REFERENCE_CHARACTER_HEIGHT')
-      call preset('TEXT_JUSTIFICATION')
+      call psetc('TEXT_JUSTIFICATION','LEFT')
+!      call psetc('TEXT_JUSTIFICATION','CENTRE')
       
       do j=1,size(headers)
          ch = adjustl(char(j + ichar('0')))
@@ -514,9 +550,9 @@
          call preset('TEXT_LINE_'//ch)
       enddo
       
-!     call psetr('TEXT_LINE_HEIGHT_RATIO_1',0.3)
-!     call psetr('TEXT_LINE_HEIGHT_RATIO_2',0.75)
-!     call psetr('TEXT_LINE_HEIGHT_RATIO_3',0.5)
+     call psetr('TEXT_LINE_HEIGHT_RATIO_1',0.3)
+     call psetr('TEXT_LINE_HEIGHT_RATIO_2',0.3)
+     call psetr('TEXT_LINE_HEIGHT_RATIO_3',0.3)
 
       do j=1,size(headers)
          ch = adjustl(char(j + ichar('0')))
@@ -609,34 +645,107 @@
       if (marker_plot) then
         call psetc('SYMBOL_POSITION_MODE','GEOGRAPHIC')
         call psetc('SYMBOL_TABLE_MODE','ON')
-        if (number_marker) then
-           call psetr('SYMBOL_HEIGHT',0.20 * scale_symbol_ht)
-           call psetc('SYMBOL_TYPE','NUMBER')
-        else
-           call psetr('SYMBOL_HEIGHT',0.10 * scale_symbol_ht)
-           call psetc('SYMBOL_TYPE','MARKER')
-           call pset1i('SYMBOL_MARKER_TABLE',smarker, size(smarker))
-        endif
         if (nobs > 0) then
           call pset1r('SYMBOL_INPUT_X_POSITION',lon,nobs)
           call pset1r('SYMBOL_INPUT_Y_POSITION',lat,nobs)
-          call pset1c('SYMBOL_COLOUR_TABLE',scolor,size(scolor))
-          call pset1r('SYMBOL_MIN_TABLE', smintab, size(smintab))
-          call pset1r('SYMBOL_MAX_TABLE', smaxtab, size(smaxtab))
-          if (.not.filled) value1(:) = (ncolor-1)/2 + 0.5d0
+          if (.not.filled) value1(:) = 0
+          if (value_min > value_max) then ! automatique
+            value_min = minval(value1(:))
+            value_max = maxval(value1(:))
+          endif
+          if (has_scaling) then
+            if (iscale == 1) then
+              value_min = scale(1) * value_min + scale(2)
+              value_max = scale(1) * value_max + scale(2)
+              value1(:) = scale(1) * value1(:) + scale(2)
+            else if (iscale == 2) then
+              value_min = int(scale(1) * value_min) + scale(2)
+              value_max = int(scale(1) * value_max) + scale(2)
+              value1(:) = int(scale(1) * value1(:)) + scale(2)
+            else if (iscale == 3) then
+              value_min = mod(int(value_min), int(scale(1))) + scale(2)
+              value_max = mod(int(value_max), int(scale(1))) + scale(2)
+              value1(:) = mod(int(value1(:)), int(scale(1))) + scale(2)
+            else if (iscale == 4) then
+              value_min = IAND(int(value_min), int(scale(1))) + scale(2)
+              value_max = IAND(int(value_max), int(scale(1))) + scale(2)
+              value1(:) = IAND(int(value1(:)), int(scale(1))) + scale(2)
+            endif
+          endif
+          where (value1(:) < value_min) value1(:) = value_min
+          where (value1(:) > value_max) value1(:) = value_max
+          if (has_legend) then
+             delta=(value_max-value_min)/ncolor
+             do j=1,ncolor
+               smaxtab(j)=value_min + j*delta
+               smintab(j)=value_min + (j-1)*delta
+             enddo
+             smaxtab(ncolor) = (1+eps)*value_max
+             smintab(1) = (1-eps)*value_min
+             if (abs(value_max) < maxint .and. &
+                 abs(value_min) < maxint .and. &
+                 value_max - value_min > ncolor) then
+               do j=1,ncolor
+                 smaxtab(j) = nint(smaxtab(j))
+                 smintab(j) =  int(smintab(j))
+               enddo
+             endif
+             do j=1,ncolor-1
+               smintab(j+1) = smaxtab(j)
+             enddo
+             if (smintab(1) == smaxtab(ncolor)) then
+               smintab(1) = smintab(1) - bigeps
+               smaxtab(ncolor) = smaxtab(ncolor) + bigeps
+              endif
+          else
+             smaxtab(:) = 1 + eps
+             smintab(:) = 0
+          endif
+!-- debug
+!       do j=1,ncolor
+!          write(0,*) 'Color#',j,' : '//scolor(j)//' , range=[',                 &
+!      &               smintab(j),',', smaxtab(j),'), marker#',smarker(j)
+!       enddo
+
+          call pset1c('SYMBOL_COLOUR_TABLE',scolor,ncolor)
+          call pset1r('SYMBOL_MIN_TABLE', smintab, ncolor)
+          call pset1r('SYMBOL_MAX_TABLE', smaxtab, ncolor)
           call pset1r('SYMBOL_INPUT_NUMBER_LIST', value1, nobs)
+          if (has_legend) then
+            call psetc('LEGEND','ON')
+            call psetc('LEGEND_ENTRY','ON')
+            call psetc('LEGEND_TITLE','OFF')
+            call psetc('LEGEND_SYMBOL_HEIGHT_MODE','AS_TEXT')
+            call psetr('LEGEND_ENTRY_MINIMUM_HEIGHT',0.2)
+!            call psetc('LEGEND_BORDER','ON')
+            call psetc('LEGEND_DISPLAY_TYPE','CONTINUOUS')
+            call psetc('LEGEND_ENTRY_PLOT_DIRECTION','COLUMN')
+            call pseti('LEGEND_COLUMN_COUNT',1)
+          else
+            call psetc('LEGEND','OFF')
+          endif
         endif
+
+        if (number_marker) then
+           call psetr('SYMBOL_HEIGHT',0.1 * scale_symbol_ht * pixel_scaling)
+           call psetc('SYMBOL_TYPE','NUMBER')
+        else
+           call psetr('SYMBOL_HEIGHT',0.07 * scale_symbol_ht * pixel_scaling)
+           call psetc('SYMBOL_TYPE','MARKER')
+           call pset1i('SYMBOL_MARKER_TABLE',smarker, ncolor)
+        endif
+
       endif
 
 !==   Actions
 
       call pcoast
 
-      if (contour_shading) call pcont
-
-      if (wind_arrows)     call pwind
-
-      if (marker_plot) call psymb
+      if (nobs > 0) then
+        if (contour_shading) call pcont
+        if (wind_arrows)     call pwind
+        if (marker_plot)     call psymb
+      endif
 
       call ptext
 

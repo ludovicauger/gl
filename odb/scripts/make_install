@@ -18,22 +18,25 @@ USAGE_2="             [-e executable_name(s)] \\"
 USAGE_3="             [-l library_name(s)]    \\"
 USAGE_4="             [-i include_file(s)]    \\"
 USAGE_5="             [-m module_file(s)]     \\"
-USAGE_6="             [-s script_file(s)]     \\"
-USAGE_7="             [-r rootdir]"
+USAGE_6="             [-c color_map_or_constant_file(s)]    \\"
+USAGE_7="             [-s script_file(s)]     \\"
+USAGE_8="             [-r rootdir]"
 
 install_dir="/dev/null"
 exes=""
 libs=""
 incs=""
+cols=""
 mods=""
 scri=""
 Verbose=""
 rootdir=.
 
 errflg=0
-while getopts d:e:i:m:l:r:s:v  option
+while getopts c:d:e:i:m:l:r:s:v  option
 do
   case $option in
+    c) cols="$cols$OPTARG ";;
     d) install_dir="$OPTARG";;
     e) exes="$exes$OPTARG ";;
     i) incs="$incs$OPTARG ";;
@@ -75,6 +78,7 @@ if [[ $errflg -ne 0 ]] ; then
   echo $USAGE_5 >&2
   echo $USAGE_6 >&2
   echo $USAGE_7 >&2
+  echo $USAGE_8 >&2
   exit 1
 fi
 
@@ -94,13 +98,15 @@ destdir=$install_dir/bin
 echo "Scripts ==> $destdir"
 for f in $scri
 do
-  dir=$(cd $(dirname $f); pwd)
+  dir=$(\cd $(dirname $f) >/dev/null 2>&1; pwd)
   base=$(basename $f)
   rm -rf $destdir/$base
-  (cd $dir; $tar_create - $base | (cd $destdir; $tar_expand -))
+  (\cd $dir >/dev/null 2>&1; \
+   $tar_create - $base | (\cd $destdir >/dev/null 2>&1; $tar_expand -))
   echo "$f ok."
 done
-(cd $destdir; find . -type f -print | xargs chmod u=rwx,go=rx)
+(\cd $destdir >/dev/null 2>&1; \
+ find . -type f -print | xargs chmod u=rwx,go=rx)
 chmod u=rwx,go=rx $destdir
 
 #-- Executables
@@ -109,7 +115,7 @@ destdir=$install_dir/bin
 echo "Executables ==> $destdir"
 for f in $exes
 do
-  dir=$(cd $(dirname $f); pwd)
+  dir=$(\cd $(dirname $f) >/dev/null 2>&1; pwd)
   base=$(basename $f)
   rm -f $destdir/$base
   (cd $dir; $tar_create - $base | (cd $destdir; $tar_expand -))
@@ -118,13 +124,18 @@ done
 (cd $destdir; find . -type f -print | xargs chmod u=rwx,go=rx)
 chmod u=rwx,go=rx $destdir
 
+#-- except odbi_server.x, which should be protected from ordinary users
+#if [[ -f $destdir/odbi_server.x ]] ; then
+#  chmod u=rwx,og= $destdir/odbi_server.x
+#fi
+
 #-- Libraries
 
 destdir=$install_dir/lib
 echo "Libraries ==> $destdir"
 for f in $libs
 do
-  dir=$(cd $(dirname $f); pwd)
+  dir=$(\cd $(dirname $f) >/dev/null 2>&1; pwd)
   base=$(basename $f)
   rm -f $destdir/$base
   (cd $dir; $tar_create - $base | (cd $destdir; $tar_expand -))
@@ -139,7 +150,7 @@ destdir=$install_dir/include
 echo "Include files ==> $destdir"
 for f in $incs
 do
-  dir=$(cd $(dirname $f); pwd)
+  dir=$(\cd $(dirname $f) >/dev/null 2>&1; pwd)
   base=$(basename $f)
   rm -f $destdir/$base
   if [[ -L $f ]] ; then
@@ -152,15 +163,13 @@ done
 (cd $destdir; find . -type f -print | xargs chmod u=rw,go=r)
 chmod u=rwx,go=rx $destdir
 
-chmod u=rwx,go=rx $install_dir
-
 #-- Module files
 
 destdir=$install_dir/module
 echo "Module files ==> $destdir"
 for f in $mods
 do
-  dir=$(cd $(dirname $f); pwd)
+  dir=$(\cd $(dirname $f) >/dev/null 2>&1; pwd)
   base=$(basename $f)
   rm -f $destdir/$base
   (cd $dir; $tar_create - $base | (cd $destdir; $tar_expand -))
@@ -169,6 +178,26 @@ done
 (cd $destdir; find . -type f -print | xargs chmod u=rw,go=r)
 chmod u=rwx,go=rx $destdir
 
+#-- Color maps, and other constant files
+
+destdir=$install_dir/include
+echo "Color map files ==> $destdir"
+for f in $cols
+do
+  dir=$(\cd $(dirname $f) >/dev/null 2>&1; pwd)
+  base=$(basename $f)
+  rm -f $destdir/$base
+  (\cd $dir >/dev/null 2>&1; \
+   $tar_create - $base | (\cd $destdir >/dev/null 2>&1; $tar_expand -))
+  echo "$f ok."
+done
+(\cd $destdir >/dev/null 2>&1; \
+ find . -type f -print | xargs chmod u=rw,go=r)
+chmod u=rwx,go=rx $destdir
+
+#-- Finally, make sure protections are correct
+
 chmod u=rwx,go=rx $install_dir
+find $install_dir -type d -print | xargs chmod a+rx
 
 exit 0

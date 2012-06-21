@@ -120,6 +120,7 @@ unpack()
   rc = upcma(can_swp_data,
 	     fp_in,  /* CMA-input channel */
 	     fp_out, /* Packed output channel */
+	     NULL, 0, 1, /* No index, idxlen=0, fill_zeroth_cma=1 */
 	     NULL, 0, /* No in-core CMA available */
 	     NULL,
 	     &bytes_in, &bytes_out); /* Bytes in/out count */

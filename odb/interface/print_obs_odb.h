@@ -10,9 +10,9 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM), intent(in) :: log_io
 INTEGER(KIND=JPIM), intent(in) :: nfirst_to_print
-character(len=*), intent(in) :: message
+character(len=*), intent(in)   :: message
 INTEGER(KIND=JPIM), intent(in) :: number_of_obs
-INTEGER(KIND=JPIM), intent(in) :: obs(:,0:)
+REAL(KIND=JPRB), intent(in)    :: obs(:,0:)
 character(len=*), intent(in), optional :: title(:)
 logical,          intent(in), optional :: is_hollerith(:)
 END SUBROUTINE print_obs_odb

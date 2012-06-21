@@ -88,7 +88,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "spnorm.intfb.h"
 #include "su2yom.intfb.h"
 #include "suallt.intfb.h"
-#include "suellt.intfb.h"
 #include "supert.intfb.h"
 #include "wrtllcz.intfb.h"
 
@@ -103,7 +102,6 @@ CALL SU2YOM
 
 IF (LECMWF) THEN
   CALL SUALLT
-  IF (LELAM) CALL SUELLT
 ENDIF
 
 !     1.4 Trajectory computation (if LECMWF else -> cun1 : TB)

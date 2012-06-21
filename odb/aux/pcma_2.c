@@ -1,6 +1,9 @@
 
 /* === CMA-packing method#2 === */
 
+/* Thanks to Bob Carruthers from Cray for supplying Cray X1 (SV2) 
+   directives & mods for better vectorization (Aug-Sep/2004) */
+
 #include "pcma.h"
 
 #ifdef VPP
@@ -34,6 +37,9 @@ pcma_2_count(unsigned int i_rmdi_1,
   int rmdi_1_count = 0;
   int rmdi_2_count = 0;
 
+#if defined(SV2)
+#pragma _CRI ivdep
+#endif
   for (i=0; i<lenicma; i++) {
     /* Check if an uint CMA-word (a half of the double CMA-words) 
        contains any of the {ZERO, RMDI_1, RMDI_2} */
@@ -73,25 +79,69 @@ pcma_2(unsigned int i_rmdi_1,
   istart = 0;
   iend   = lenicma - lenicma%b16;
 
+  /*
+#if defined(SV2)
+#pragma _CRI ivdep
   for (i=istart; i<iend; i+=b16) {
+    int offset = (i >> 4) & 0x07FFFFFF;
+
+    bitmap[offset]=0u;
+  }
+#pragma _CRI unroll
+  for (k=0; k<16; k++) {
+    int mask_size = (N32BITS >> 4);
+    int mask_shift = (mask_size*k);
+#pragma _CRI concurrent
+    for (i=istart; i<iend; i+=b16) {
+      int offset = (i >> 4) & 0x07FFFFFF;
+
+      bitmap[offset] = bitmap[offset] | (IS_ONE_OF(icma[i+k]) << mask_shift);
+    }
+  }
+
+#else
+  */
+
+#if defined(SV2)
+#pragma _CRI ivdep
+#endif
+  for (i=istart; i<iend; i+=b16) {
+#if defined(SV2)
+    int offset = i >> 4;
+#else
     int offset = i/b16;
+#endif
 
     DEFMASK(0) ; DEFMASK(1) ; DEFMASK(2) ; DEFMASK(3) ;
     DEFMASK(4) ; DEFMASK(5) ; DEFMASK(6) ; DEFMASK(7) ;
     DEFMASK(8) ; DEFMASK(9) ; DEFMASK(10); DEFMASK(11);
     DEFMASK(12); DEFMASK(13); DEFMASK(14); DEFMASK(15);
 
+#if defined(SV2)
+    bitmap[offset] =   
+      mask0  |  mask1 |  mask2 |  mask3 | 
+      mask4  |  mask5 |  mask6 |  mask7 |
+      mask8  |  mask9 | mask10 | mask11 |
+      mask12 | mask13 | mask14 | mask15;
+#else
     bitmap[offset] =   
       mask0  +  mask1 +  mask2 +  mask3 + 
       mask4  +  mask5 +  mask6 +  mask7 +
       mask8  +  mask9 + mask10 + mask11 +
       mask12 + mask13 + mask14 + mask15;
+#endif
   }
+  /*
+#endif
+  */
 
   if (iend < lenicma) {
     unsigned int sum = 0;
     int offset = lenicma/b16;
 
+#if defined(SV2)
+#pragma _CRI ivdep
+#endif
     for (i=iend; i<lenicma; i++) {
       int shift = (N32BITS/b16)*(i-iend);
       unsigned int mask = IS_ONE_OF(icma[i]);
@@ -103,6 +153,9 @@ pcma_2(unsigned int i_rmdi_1,
   }
 
   k = 0;
+#if defined(SV2)
+#pragma _CRI ivdep
+#endif
   for (i=0; i<lenicma; i++) {
     if (! IS_ONE_OF(icma[i]) ) {
       outbuf[k] = icma[i];
@@ -198,7 +251,8 @@ upcma_2(int swp,
 	unsigned int i_rmdi_1,
 	unsigned int i_rmdi_2,
 	unsigned int  icma[],    /* output : uint representation of the double CMA[] */
-	int  lenicma,            /* 2 x length of the double CMA[] */
+	int  staicma,            /* 2 x stacma of the double CMA[] */
+	int  endicma,            /* 2 x endcma of the double CMA[] */
         const unsigned int  bitmap[],  /* bitmap: 0=raw uint CMA-data; 1=RMDI_2; 2=RMDI_1; 3=ZERO */
 	int lenbitmap,
         const unsigned int  inbuf[],   /* Packed input; w/o bitmap though */
@@ -215,10 +269,33 @@ upcma_2(int swp,
   }
 
   k = 0;
-  for (i=0; i<lenicma; i++) {
+  for (i=0; i<staicma; i++) { /* get the right starting point for "k" */
     int offset = i/b16;
     int shift  = ((N32BITS/b16)*i)%N32BITS;
     unsigned int bitset = ((bitmap[offset] & (3U * PWR2(shift))) / PWR2(shift));
+    if (bitset == 0) k++;
+  }
+
+#if defined(SV2)
+#pragma _CRI ivdep
+#endif
+  for (i=staicma; i<endicma; i++) {
+#if defined(SV2)
+    int mask_size = (N32BITS >> 4);
+    int offset;
+    int shift;
+    unsigned int bitset;
+
+    offset = (i >> 4) & 0x07FFFFFF;
+    shift = mask_size*i;
+    shift = (((shift >> 5) & 0x03FFFFFF) << 5) ^ shift;
+    bitset = ((bitmap[offset] & (3U << shift)) >> shift) & 0x3;
+#else
+    int offset = i/b16;
+    int shift  = ((N32BITS/b16)*i)%N32BITS;
+    unsigned int bitset = ((bitmap[offset] & (3U * PWR2(shift))) / PWR2(shift));
+#endif
+
          if (bitset ==   ZERO_BITSET) icma[i] = ZERO;
     else if (bitset == RMDI_1_BITSET) icma[i] = i_rmdi_1;
     else if (bitset == RMDI_2_BITSET) icma[i] = i_rmdi_2;
@@ -228,11 +305,11 @@ upcma_2(int swp,
     }
   }
 
-  rc = lenicma;
+  rc = endicma-staicma;
 
   if (swp) {
-    int len = lenicma/2;
-    swap8bytes_((double *)icma, &len);
+    int len = (endicma-staicma)/2;
+    swap8bytes_((double *)&icma[staicma], &len);
   }
 
  finish:
@@ -258,6 +335,8 @@ upcma_2_driver(int method,
 	       double nmdi,
 	       double rmdi,
 	       FILE *fp_out, 
+	       const int idx[], int idxlen,
+	       int fill_zeroth_cma,
 	       double cma[], int lencma)
 {
   int rc = 0;
@@ -265,11 +344,20 @@ upcma_2_driver(int method,
   int replen;
 
   replen = lencma;
-  cma[0] = replen;
+  if (fp_out) { /* backward compatibility */
+    idxlen = 0;
+    fill_zeroth_cma = 1;
+  }
+  if (fill_zeroth_cma) {
+    cma[0] = replen;
+    fill_zeroth_cma = 1;
+  }
   rc = 1;
 
   if (replen > 1) {
     int chunk  = replen - 1;
+    int stacma = 0;
+    int endcma = chunk;
     int lenbitmap = RNDUP(2*chunk,b16)/b16;
     int lenactive = len_packed_data - lenbitmap;
 
@@ -278,6 +366,7 @@ upcma_2_driver(int method,
 
     unsigned int *i_rmdi = (unsigned int *)&rmdi;
     const int one = 1;
+    double *cma_addr = &cma[fill_zeroth_cma];
 
 #ifdef DEBUG
     fprintf(stderr,"upcma_2_driver(swp=%d, new_version=%d, can_swp_data=%d) : chunk=%d\n",
@@ -296,15 +385,19 @@ upcma_2_driver(int method,
 #endif
     }
 
-    rc = 2 + upcma_2(swp,
-		     i_rmdi[0], i_rmdi[1],
-		     (unsigned int *)&cma[1],
-		     2*chunk,
-		     bitmap, lenbitmap,
-		     data, lenactive);
+    STAEND_FIX();
+
+    rc = upcma_2(swp,
+		 i_rmdi[0], i_rmdi[1],
+		 (unsigned int *)cma_addr,
+		 2*stacma, 2*endcma,
+		 bitmap, lenbitmap,
+		 data, lenactive);
     rc /= 2;
 
-    SWAP_DATA_BACK(swp,can_swap_data,cma,lencma);
+    SWAP_DATA_BACKv2(swp,can_swap_data,cma,stacma,endcma);
+
+    rc = (rc == endcma-stacma) ? replen : rc;
   }
 
   if (fp_out) nwrt = fwrite(cma, sizeof(double), lencma, fp_out);

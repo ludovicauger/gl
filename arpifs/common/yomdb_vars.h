@@ -1,6 +1,6 @@
 !*** Note: MAKE SURE ALL VARIABLES ARE IN lowercase !!
 !    Please make sure that variable lengths do not exceed 31 chars (a F90-std limit) !
-!    If you want to know what is what, please look at /cc/rd/odb/cma2odb/initmdb.F90
+!    If you want to know what is what, please look at odb/cma2odb/initmdb.F90
 CHARACTER(LEN=128) :: cactiveretr
 logical :: lactiveretr
 logical :: allocated_satpred
@@ -13,14 +13,8 @@ INTEGER(KIND=JPIM) :: nrows_satbody
 INTEGER(KIND=JPIM) :: ncols_satbody
 INTEGER(KIND=JPIM) :: nrows_sathdr
 INTEGER(KIND=JPIM) :: ncols_sathdr
-INTEGER(KIND=JPIM) :: nrows_mobody
-INTEGER(KIND=JPIM) :: ncols_mobody
-INTEGER(KIND=JPIM) :: nrows_mobhdr
-INTEGER(KIND=JPIM) :: ncols_mobhdr
 INTEGER(KIND=JPIM) :: nrows_robody
 INTEGER(KIND=JPIM) :: ncols_robody
-INTEGER(KIND=JPIM) :: nrows_mobsu
-INTEGER(KIND=JPIM) :: ncols_mobsu
 INTEGER(KIND=JPIM) :: nrows_robsu
 INTEGER(KIND=JPIM) :: ncols_robsu
 INTEGER(KIND=JPIM) :: nrows_robddr
@@ -30,11 +24,8 @@ REAL(KIND=JPRB)   , pointer :: robhdr(:,:)
 REAL(KIND=JPRB)   , pointer :: satpred(:,:)
 REAL(KIND=JPRB)   , pointer :: satbody(:,:)
 REAL(KIND=JPRB)   , pointer :: sathdr(:,:) ! sometimes TARGET
-INTEGER(KIND=JPIM), pointer :: mobody(:,:)
-INTEGER(KIND=JPIM), pointer :: mobhdr(:,:)
 REAL(KIND=JPRB)   , pointer :: robody(:,:)
 !***  for obs-setup retrievals obs_boxes, obatabs, mkglobstab, suobarea, ecset, smtov
-INTEGER(KIND=JPIM), pointer :: mobsu(:,:)
 REAL(KIND=JPRB),    pointer :: robsu(:,:)
 !***  link between header & body
 INTEGER(KIND=JPIM), pointer :: mlnkh2b(:)
@@ -225,6 +216,7 @@ INTEGER(KIND=JPIM) :: mlnk_hdr2update(2,jpmxup)
 INTEGER(KIND=JPIM) :: mlnk_hdr2errstat(2) 
 INTEGER(KIND=JPIM) :: mlnk_hdr2sat(2) 
 INTEGER(KIND=JPIM) :: mlnk_sat2atovs(2) 
+INTEGER(KIND=JPIM) :: mlnk_sat2limb(2) 
 INTEGER(KIND=JPIM) :: mlnk_sat2reo3(2)
 INTEGER(KIND=JPIM) :: mlnk_sat2ssmi(2) 
 INTEGER(KIND=JPIM) :: mlnk_sat2scatt(2) 
@@ -377,7 +369,7 @@ INTEGER(KIND=JPIM) :: mdb_segment_size_y_at_satob ! 'segment_size_y@satob'
 INTEGER(KIND=JPIM) :: mdb_zone_at_hdr ! 'zone@hdr'
 INTEGER(KIND=JPIM) :: mdb_satinst_at_hdr      ! 'satinst@hdr' 
 INTEGER(KIND=JPIM) :: mdb_satinst_at_poolmask ! 'satinst@hpoolmask' 
-INTEGER(KIND=JPIM) :: mdb_satname_at_hdr(2)      ! 'satname@hdr' 
+INTEGER(KIND=JPIM) :: mdb_satname_at_hdr(4)      ! 'satname@hdr' 
 !*** New @satob table item suggested by Niels Bormann [7/11/2002]
 INTEGER(KIND=JPIM) :: mdb_chan_freq_at_satob ! 'chan_freq@satob'
 !*** New @body & @atovs entries proposed by Christina Koepken [26/11/2002]
@@ -425,6 +417,9 @@ INTEGER(KIND=JPIM) :: mdb_rad_bias_at_ssmi_body ! 'rad_bias@ssmi_body' !n
 !    contains the SUM(obsvalue) WHERE press IS NOT NULL and obsvalue IS NOT NULL
 !    just after bufr2odb (in mergeodb; routine odb/cma2odb/update_obsdb.F90)
 INTEGER(KIND=JPIM) :: mdb_checksum_at_hdr ! 'checksum@hdr'
+!*** New item for radio occultation SBH [27/10/2004]
+INTEGER(KIND=JPIM) :: mdbradcurv            ! 'radcurv@hdr'
+INTEGER(KIND=JPIM) :: mdb_limb_azimuth      ! sbh 27-10-2004
 INTEGER(KIND=JPIM) :: mdb_anaprop_at_radar_body
 INTEGER(KIND=JPIM) :: mdb_antenht_at_radar_station
 INTEGER(KIND=JPIM) :: mdb_beamwidth_at_radar_station
@@ -452,3 +447,29 @@ INTEGER(KIND=JPIM) :: mdb_type_at_radar_station
 INTEGER(KIND=JPIM) :: mlnk_sat2radar_station(2)
 INTEGER(KIND=JPIM) :: mlnk_sat2radar(2)
 INTEGER(KIND=JPIM) :: mlnk_radar2radar_body(2)
+!*** New item for radio occultation SBH [27/10/2004]
+INTEGER(KIND=JPIM) :: mdb_ntan_at_limb      ! 'ntan@limb'
+INTEGER(KIND=JPIM) :: mdb_ztan_at_limb(jpmx_limb_tan) ! 'ztan@limb'
+INTEGER(KIND=JPIM) :: mdb_ptan_at_limb(jpmx_limb_tan) ! 'ptan@limb'
+INTEGER(KIND=JPIM) :: mdb_thtan_at_limb(jpmx_limb_tan) ! 'thtan@limb'
+INTEGER(KIND=JPIM) :: mdb_cloud_index_at_limb(jpmx_limb_tan) ! 'cloud_index@limb'
+INTEGER(KIND=JPIM) :: mdb_window_rad_at_limb(jpmx_limb_tan) ! 'window_rad@limb'
+
+
+
+
+!*** New @atovs entry proposed by Thomas Auligne [03/02/2005]
+INTEGER(KIND=JPIM) :: mdb_cldcover_at_atovs ! 'cldcover@atovs'
+
+!*** New items for CO2 sink variable by Richard Engelen [09/06/2004]
+INTEGER(KIND=JPIM) :: mdb_co2bg_s_at_atovs_pred ! 'co2bg_s@atovs_pred'
+INTEGER(KIND=JPIM) :: mdb_co2er_s_at_atovs_pred ! 'co2er_s@atovs_pred'
+INTEGER(KIND=JPIM) :: mdb_co2aner_s_at_atovs_pred ! 'co2aner_s@atovs_pred'
+INTEGER(KIND=JPIM) :: mdb_co2inc_s_at_atovs_pred ! 'co2inc_s@atovs_pred'
+INTEGER(KIND=JPIM) :: mdb_co2_s_at_atovs_pred(jpmxup) ! 'co2_s@atovs_pred'
+INTEGER(KIND=JPIM) :: mdb_co2bg_t_at_atovs_pred ! 'co2bg_t@atovs_pred'
+INTEGER(KIND=JPIM) :: mdb_co2er_t_at_atovs_pred ! 'co2er_t@atovs_pred'
+INTEGER(KIND=JPIM) :: mdb_co2aner_t_at_atovs_pred ! 'co2aner_t@atovs_pred'
+INTEGER(KIND=JPIM) :: mdb_co2inc_t_at_atovs_pred ! 'co2inc_t@atovs_pred'
+INTEGER(KIND=JPIM) :: mdb_co2_t_at_atovs_pred(jpmxup) ! 'co2_t@atovs_pred'
+INTEGER(KIND=JPIM) :: mdb_tropo_at_atovs_pred ! 'tropo@atovs_pred'

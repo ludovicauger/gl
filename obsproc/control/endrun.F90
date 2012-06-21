@@ -22,6 +22,10 @@ USE YOMIOD   , ONLY : NSTDERR,NOUT,lnewcmaio, lnewbufrio
 USE YOMMPP   , ONLY : nonparallel
 USE MPL_MODULE
 
+#ifdef NAG
+use f90_unix_io, only: flush
+#endif
+
 IMPLICIT NONE
 
 !     LOCAL INTEGER SCALARS

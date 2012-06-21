@@ -1,4 +1,4 @@
-SUBROUTINE BLACKSAT(KSET)
+SUBROUTINE BLACKSAT(KSET,KLEN)
 
 !-------------------------------------------------------------------
 !     Interface CNRM pour effectuer le "blacklisting" 
@@ -33,16 +33,16 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDB
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMLUN   , ONLY : NULOUT
-USE YOMOBSET , ONLY : MLNSET  
 USE YOMCOCTP , ONLY : NGTHRB   ,NSATEM
 USE YOMANCS  , ONLY : RDEGREES
 USE YOMTVRAD , ONLY : MXSENSOR, MSENSOR_HIRS, MSENSOR_AMSUA, &
  & MSENSOR_AIRS, MSENSOR_METEOSAT, MSENSOR_MSG_HR,&
  & MSENSOR_AMSUB,MSENSOR_SSMI
 USE YOMDIMO  , ONLY : NMXTCHU
+USE GOMS     , ONLY : YGOMEC
 
 IMPLICIT NONE
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSET 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSET, KLEN
 INTEGER(KIND=JPIM),PARAMETER :: JPTCHAN=2442 !47(ATOVS) + 2(MVIRI) +8(SEVIRI) + 2378(AIRS) + 7(SSMI)
 #include "fcobs.h"
 #include "qabitu.h"
@@ -77,7 +77,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "openmp_obs.h"
 
 IF (LHOOK) CALL DR_HOOK('BLACKSAT',0,ZHOOK_HANDLE)
-IF(KSET == 1)WRITE(NULOUT,'('' *** BLACKLISTING DES TOVS et SCATT '')')
+IF(KSET == 1)WRITE(NULOUT,'('' *** BLACKLISTING DES TOVS '')')
 
 ! initialisation par canal 0=ok  1=bl
 IBL_TERRE(:)=1
@@ -126,11 +126,11 @@ IBL_LAT(48:49)    = (/ 0, 0 /)
 
 !8 canaux  1    2    3    4    5    6    7    8
 !* MSG/SEVIRI
-IBL_TERRE(50:57)  = (/ 1, 0, 0, 0, 1, 0, 0, 0 /)
-IBL_MODORO(50:57) = (/ 1, 0, 0, 1, 1, 1, 1, 0 /)
+IBL_TERRE(50:57)  = (/ 1, 0, 0, 1, 1, 1, 1, 1 /)
+IBL_MODORO(50:57) = (/ 1, 0, 0, 1, 1, 1, 1, 1 /)
 IBL_MER(50:57)    = (/ 1, 0, 0, 0, 1, 0, 0, 0 /)
-IBL_SEAICE(50:57) = (/ 1, 0, 0, 0, 1, 0, 0, 0 /)
-IBL_NUAGEUX(50:57)= (/ 1, 0, 0, 0, 1, 0, 0, 0 /)
+IBL_SEAICE(50:57) = (/ 1, 0, 0, 1, 1, 1, 1, 1 /)
+IBL_NUAGEUX(50:57)= (/ 1, 0, 0, 1, 1, 1, 1, 1 /)
 IBL_LAT(50:57)    = (/ 1, 0, 0, 0, 1, 0, 0, 0 /)
 
 !324 channels AIRS
@@ -208,13 +208,14 @@ ICLD_CH12                = 12
 ! boucle sur le nombre d'enregistrements
 ! ============================================
 
-REPORT_LOOP: DO JOBS = 1,MLNSET(KSET)
+REPORT_LOOP: DO JOBS = 1,KLEN
 
-  IOBTYP = MOBHDR(JOBS,MDBOTP)
+  IOBTYP = ROBHDR(JOBS,MDBOTP)
 
   IF(IOBTYP /= NSATEM) CYCLE REPORT_LOOP
 
-  ICDT   = MOBHDR(JOBS,MDB_CODETYPE_AT_HDR)
+  ICDT   = ROBHDR(JOBS,MDB_CODETYPE_AT_HDR)
+
 
 ! traitement des tovs
 !------------------------
@@ -232,7 +233,7 @@ REPORT_LOOP: DO JOBS = 1,MLNSET(KSET)
     ZTS    = ROBHDR(JOBS,MDB1BCP3A)
     ZAZIM  = SATHDR(JOBS,MDBSABA) ! azimuth
     ISCPOS = SATHDR(JOBS,MDBFOVA) ! position de scan
-    ISSIOB = MOBHDR(JOBS,MDBSSIA)
+    ISSIOB = ROBHDR(JOBS,MDBSSIA)
 
     ZWCD = 1000000.0_JPRB
     IF(ISSIOB /= MSENSOR_HIRS .AND. ISSIOB /= MSENSOR_AMSUA &
@@ -524,10 +525,10 @@ REPORT_LOOP: DO JOBS = 1,MLNSET(KSET)
 ! boucle sur le nombre d'obs
 
     DATUM_LOOP2: DO JNLV = MLNKH2B(JOBS),MLNKH2B(JOBS+1)-1
-      ICMVNM = MOBODY(JNLV,MDBVNM)
+      ICMVNM = ROBODY(JNLV,MDBVNM)
 
       IF(ICMVNM == NVNUMB(6)) THEN  ! traitement pwc
-        MOBODY(JNLV,MDBDSTA)=ICHSTAT_BLACKLST(MOBODY(JNLV,MDBDSTA))
+        ROBODY(JNLV,MDBDSTA)=ZCHSTAT_BLACKLST(ROBODY(JNLV,MDBDSTA))
         CYCLE DATUM_LOOP2
       ENDIF
 
@@ -571,7 +572,7 @@ REPORT_LOOP: DO JOBS = 1,MLNSET(KSET)
 
 ! changement eventuel du status de la donnee
       IF( IBL_SET(ICMPPP+ICHOFF) > 0 )&
-       & MOBODY(JNLV,MDBDSTA)=ICHSTAT_BLACKLST(MOBODY(JNLV,MDBDSTA))  
+       & ROBODY(JNLV,MDBDSTA)=ZCHSTAT_BLACKLST(ROBODY(JNLV,MDBDSTA))  
     ENDDO DATUM_LOOP2
    ENDIF
 

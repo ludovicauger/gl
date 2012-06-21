@@ -58,7 +58,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !   Atovs table
 !   -----------
 
-    INTEGER(KIND=JPIM), parameter                       :: atovslen=7
+    INTEGER(KIND=JPIM), parameter                       :: atovslen=8
 
     character(len=64) , dimension(atovslen)  :: atovsname
     INTEGER(KIND=JPIM)           , dimension(atovslen)  :: atovsidx
@@ -66,6 +66,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
     type atovs_t
     INTEGER(KIND=JPIM)                                  :: l_scanline, l_fov, l_station_height, l_zenith
     INTEGER(KIND=JPIM)                                  :: l_bearing_azimuth, l_solar_zenith, l_solar_azimuth
+    INTEGER(KIND=JPIM)                                  :: l_cldcover
     end type atovs_t
 
     type (atovs_t) :: idx_atovs

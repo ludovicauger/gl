@@ -46,16 +46,19 @@ USE YOMSEP   , ONLY : LFINDVSEP,NVSEPC   ,NVSEPL
 USE YEMCT0   , ONLY : NFRLSG
 USE YOMXFUB  , ONLY : XFUBUF
 USE YOMGFUB  , ONLY : GFUBUF
+USE MPL_MODULE, ONLY: MPL_BARRIER
 USE MPL_MODULE, ONLY : MPL_BARRIER
 USE YOMECTAB , ONLY : NTSLOTNO ,NTSLOTNOS
 USE YOMSP    , ONLY : SPA3,   SPSP,  SPA1
 USE TRAJECTORY, ONLY: LTRAJGP, LTRAJHR, LREADGPTRAJ, LTRAJSAVE, &
  & GET_TRAJ_SPEC, READ_TRAJECTORY  
 USE YOMSIG   , ONLY : RESTART
-USE MODEL_ERROR, ONLY: LMODFORC
+USE MODEL_ERROR, ONLY: NTYPE_MODERR, NCOMP_MODERR, SPMODERR
+USE SPECTRAL_FIELDS
 USE YOMHCP   , ONLY : NHECP
 USE YOMJQ    , ONLY : LSTATMERR
-USE FDBSUBS
+USE YOMVAREPS, ONLY : LVAREPS, L_INC_HDIF, NST_HDIF_INI
+USE FDBSUBS  , ONLY : IFLUSHFDBSUBS
 USE YOMCHET  , ONLY : GCHETN
 USE YOMMCUF  , ONLY : LMCUF
 USE YOMPPC   , ONLY : LMOVPH
@@ -165,6 +168,7 @@ USE YEMJK    , ONLY : LEJK
 !   T. Kovacic    04-03-01 Diagnostics on physical tendencies
 !   M.Hamrud      01-Oct-2003 CY28 Cleaning
 !   Y.Tremolet    18-Mar-2004 Model error changes
+!   R Buizza      09-Mar-2005 Add call to SUHDFVAREPS to run with variable hor-diff in VAREPS
 !   R. El Khatib : 05-02-21 specific frequency array to reset instant. fluxes
 !   V.Guidard & C.Fischer: 01-Apr-2004 Jk event: call to EVARJKINI 
 !   K. Yessad     08-Feb-2005 SI scheme for ARPEGE NH model
@@ -186,7 +190,7 @@ PARAMETER ( CL_CPENV = "SMSNAME" )
 
 INTEGER(KIND=JPIM) :: IACTIM, ICPLEN, IFILE, IHOUR, IINC, IAVARE,&
  & IMIN, IOUTTYPE, IPPTR, ISTAT, ISTEP, &
- & ISTOP, ITIME, J, JSTEP, JSITER
+ & ISTOP, ITIME, J, JSTEP, JSITER, jj
 
 LOGICAL :: LL2D, LLCFU, LLCOLA,&
  & LLECH, LLECRAD, LLFDBOP, &
@@ -255,7 +259,7 @@ INTERFACE
 END INTERFACE
 
 #include "abor1.intfb.h"
-#include "addmoderrtl.intfb.h"
+#include "addmoderr.intfb.h"
 #include "save_merr_tend.intfb.h"
 #include "avarct.intfb.h"
 #include "chkobtim.intfb.h"
@@ -286,6 +290,7 @@ END INTERFACE
 #include "suehel.intfb.h"
 #include "sugco0dm.intfb.h"
 #include "suhdf.intfb.h"
+#include "suhdfvareps.intfb.h"
 #include "suhdu.intfb.h"
 #include "suheg.intfb.h"
 #include "suinif.intfb.h"
@@ -474,6 +479,14 @@ DO JSTEP=NSTAR2,ISTOP
 
   CALL UPDTIM(JSTEP,TDT,TSTEP,.TRUE.)
 
+!       3.3.1 Re-define HDIFF coefficient if it is a VAREPS
+!             integration (LVAREPS) with a changing hor-diffusion
+!             during the last forecast steps (after NST_HDIF_INI)
+
+  IF (LVAREPS.AND.L_INC_HDIF.AND.(JSTEP >= NST_HDIF_INI)) THEN
+    CALL SUHDFVAREPS
+  ENDIF
+
 !*       3.4   Reset semi-implicit solver in the multilevel model, and the
 !              additional horizontal diffusion operator.
 
@@ -620,7 +633,12 @@ DO JSTEP=NSTAR2,ISTOP
 
 !*       3.8.2  Diagnostics
 
-  IF(LLSPNRM) THEN
+  IF (LLSPNRM) THEN
+    IF (LMODERR.AND.JSTEP==0) THEN
+      DO jj=1,NCOMP_MODERR
+        CALL SPECTRAL_NORM(SPMODERR(jj),'CNT4 MODERR')
+      ENDDO
+    ENDIF
     IF (NSITER > 0) THEN
       WRITE(UNIT=NULOUT,FMT='('' NORMS AT NSTEP CNT4 (PREDICTOR) '',I4)')JSTEP
     ELSE
@@ -950,7 +968,7 @@ DO JSTEP=NSTAR2,ISTOP
 
 !*       3.12  Call to ADDMODERR
 
-  IF (LMODERR.AND.LMODFORC.AND.CLCONF(4:4)/='0') CALL ADDMODERRTL
+  IF (LMODERR.AND.NTYPE_MODERR>=2.AND.CLCONF(4:4)/='0') CALL ADDMODERR
 
   IF (LSTATMERR.AND.CLCONF(4:4)/='0') CALL SAVE_MERR_TEND(jstep)
 

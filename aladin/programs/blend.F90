@@ -2,19 +2,36 @@ PROGRAM BLEND
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-! program for blending two aladin files
-! before running this program copy fnam1 onto fname3!
-! On output fname3 will contain the sum (or difference) of fname1 and fname2
-! for some surface variables
-
 USE YOMRIP   , ONLY : RTIMST
 USE YOMCST   , ONLY : RDAY
 
+!**** *BLEND*  - program for blending two aladin files
+! before running this program copy fnam1 onto fname3!
+! On output fname3 will contain the linear combination fnam1+z_nsign*fnam2
+! for all 3D model fields (spectral and gridpoint) and surface pressure
+ 
+!**   Interface.
+!     ----------
+!        *MAIN PROGRAM* *BLEND*
+ 
+!     Externals.  FAITOU,FADIES,UPDCAL,SUCST,ECHIEN,FANDAR,FACILE,FAIENC,FAIRME
+!     ----------  
+ 
+!     Original: LACE Team  *Aladin Project*
+ 
+!     Modifications.
+!     --------------
+!     2000-??-??: Original
+!     2005-04-29: C. Fischer - include Lopez microphysics fields
+!     ------------------------------------------------------------------
+ 
 IMPLICIT NONE
 
 CHARACTER(len=14)         ::   CL_FNAME1,CL_FNAME2,CL_FNAME3
          
+INTEGER(KIND=JPIM), PARAMETER      ::   JPMXSPEC2=200000
+INTEGER(KIND=JPIM), PARAMETER      ::   JPMXGPTOT=200000
+INTEGER(KIND=JPIM), PARAMETER      ::   JPMXLEV=200
 INTEGER(KIND=JPIM)                 ::   IDATEF1(11),IDATEF2(11),IDATEF3(11),ILMO(12)
 INTEGER(KIND=JPIM)                 ::   INLOPA(322),INOZPA(322)  
 INTEGER(KIND=JPIM)                 ::   ISSSS,IUSSSS,ISHOUR,ISDAY,INC,IUDATE
@@ -26,7 +43,8 @@ INTEGER(KIND=JPIM)                 ::   INLATI, INXLON, INIVER,ITRONC,jlev,ITYPT
 REAL(KIND=JPRB)                    ::   zsinla(322)
 REAL(KIND=JPRB)                    ::   ZPEPS 
 REAL(KIND=JPRB)                    ::   zvalh(0:100),zvbh(0:100)     
-REAL(KIND=JPRB)                    ::   zspec1(150000),zspec2(150000),zspec3(150000)
+REAL(KIND=JPRB)                    ::   zspec1(JPMXSPEC2),zspec2(JPMXSPEC2),zspec3(JPMXSPEC2)
+REAL(KIND=JPRB)                    ::   zgp1(JPMXGPTOT),zgp2(JPMXGPTOT),zgp3(JPMXGPTOT)
 REAL(KIND=JPRB)                    ::   Z_NSIGN,Z_RINC,ZVT1,ZVT2,ZVT3  
 REAL(KIND=JPRB)                    ::     ZREF
 LOGICAL :: llmap
@@ -39,19 +57,31 @@ namelist/namblend/ CL_FNAME1,CL_FNAME2,CL_FNAME3,Z_NSIGN
 
 #include "fcttim.h"
 !      -----------------------------------------------------------------         
+
+!     ------------------------------------------------------------------
+!*       1.  Defaults and namelist initialization
+!            ---------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('BLEND',0,ZHOOK_HANDLE)
 ZPEPS=REAL(1.e-07,JPRB)
 ISHOUR=3600
 ISDAY=3600*24
 
+CL_FNAME1=''
+CL_FNAME2=''
+CL_FNAME3=''
+Z_NSIGN=0._JPRB
+
 ! reading namelist (file names and nsign to have adding or subtracting) 
 
 read (4,namblend)
          
-! opening files'ARPEGE
+!     ------------------------------------------------------------------
+!*       2.  Opening the Arpege/Aladin files - various checks
+!            ---------------------------------------
   
 inmax=1
-CALL faitou(IREP,11,.true.,CL_FNAME1,'OLD',.true.,&
+CALL faitou(IREP,11,.true.,CL_FNAME1,'OLD',.false.,&
  & .false.,0,inmax,inmax,'CADRE LECTURE   ')  
        
 IF (IREP/=0) THEN
@@ -62,7 +92,7 @@ IF (IREP/=0) THEN
 ENDIF 
          
 inmax=1
-CALL faitou(IREP,12,.true.,CL_FNAME2,'OLD',.true.,&
+CALL faitou(IREP,12,.true.,CL_FNAME2,'OLD',.false.,&
  & .false.,0,inmax,inmax,'CADRE LECTURE1  ')  
 
 IF (IREP/=0) THEN
@@ -73,7 +103,7 @@ IF (IREP/=0) THEN
 ENDIF
     
 inmax=1
-CALL faitou(IREP,13,.true.,CL_FNAME3,'OLD',.true.,&
+CALL faitou(IREP,13,.true.,CL_FNAME3,'OLD',.false.,&
  & .false.,0,inmax,inmax,'CADRE LECTURE2  ')  
 
 IF (IREP/=0) THEN
@@ -179,12 +209,40 @@ ENDIF
 
 !     checking cadre
 
+iniver=JPMXLEV
+
 CALL echien('CADRE LECTURE   ',11,ityptr,llmap,itronc,inlati,inxlon,INLOPA,&
- & INOZPA,zsinla,iniver,zref,zvalh,zvbh,1,ZPEPS,6)           
+ & INOZPA,zsinla,iniver,zref,zvalh,zvbh,1,ZPEPS,6) 
+          
+IF ((inlati*inxlon) > JPMXGPTOT) THEN
+
+  write(*,*) 'caution: nlat times nlon exceeds the prescribed size jpmxgptot'
+  write(*,*) 'this is considered a fatal error'
+  stop
+
+ENDIF
+
 CALL echien('CADRE LECTURE1  ',12,ityptr,llmap,itronc,inlati,inxlon,INLOPA,&
  & INOZPA,zsinla,iniver,zref,zvalh,zvbh,0,ZPEPS,6)  
-CALL echien('CADRE LECTURE2  ',12,ityptr,llmap,itronc,inlati,inxlon,INLOPA,&
+          
+IF ((inlati*inxlon) > JPMXGPTOT) THEN
+
+  write(*,*) 'caution: nlat times nlon exceeds the prescribed size jpmxgptot'
+  write(*,*) 'this is considered a fatal error'
+  stop
+
+ENDIF
+
+CALL echien('CADRE LECTURE2  ',13,ityptr,llmap,itronc,inlati,inxlon,INLOPA,&
  & INOZPA,zsinla,iniver,zref,zvalh,zvbh,0,ZPEPS,6)  
+          
+IF ((inlati*inxlon) > JPMXGPTOT) THEN
+
+  write(*,*) 'caution: nlat times nlon exceeds the prescribed size jpmxgptot'
+  write(*,*) 'this is considered a fatal error'
+  stop
+
+ENDIF
 
 ! correct date/hours and cadre ("analysis")
 
@@ -211,13 +269,17 @@ write(*,*) 'corrected date: ',IDATEF
 
 IF (Z_NSIGN == 1) CALL FANDAR(IREP,13,IDATEF) 
 
-!     reading and writing spectral fields
+!     ------------------------------------------------------------------
+!*       3.  Read/write fields and combine them
+!            ---------------------------------------
 
 50    continue
 
-zspec1=0.
-zspec2=0.
-zspec3=0.
+!*       3.1. Surface pressure (2D spectral field)
+
+zspec1=0._JPRB
+zspec2=0._JPRB
+zspec3=0._JPRB
 
 CALL facile(IREP,11,'SURF',0,'PRESSION',ZSPEC1,.TRUE.)
 
@@ -239,7 +301,7 @@ IF (IREP/=0) THEN
 
 ENDIF
 
-DO j=1,100000
+DO j=1,JPMXSPEC2
 
   zspec3(j)=zspec1(j)+Z_NSIGN*zspec2(j)
 
@@ -255,11 +317,13 @@ IF (IREP/=0) THEN
 
 ENDIF
 
+!*       3.2. Classical hydrostatic 3D spectral fields
+
 DO jlev=1,iniver  
 
-  zspec1=0.
-  zspec2=0.
-  zspec3=0.
+  zspec1=0._JPRB
+  zspec2=0._JPRB
+  zspec3=0._JPRB
 
   CALL facile(IREP,11,'S',jlev,'WIND.U.PHYS',ZSPEC1,.TRUE.) 
 
@@ -281,7 +345,7 @@ DO jlev=1,iniver
 
   ENDIF
 
-  DO j=1,100000
+  DO j=1,JPMXSPEC2
 
     zspec3(j)=zspec1(j)+Z_NSIGN*zspec2(j)
 
@@ -297,9 +361,9 @@ DO jlev=1,iniver
 
   ENDIF
 
-  zspec1=0.
-  zspec2=0.
-  zspec3=0.
+  zspec1=0._JPRB
+  zspec2=0._JPRB
+  zspec3=0._JPRB
 
   CALL facile(IREP,11,'S',jlev,'WIND.V.PHYS',ZSPEC1,.TRUE.)
 
@@ -321,7 +385,7 @@ DO jlev=1,iniver
 
   ENDIF
 
-  DO j=1,100000
+  DO j=1,JPMXSPEC2
 
     zspec3(j)=zspec1(j)+Z_NSIGN*zspec2(j)
 
@@ -337,9 +401,9 @@ DO jlev=1,iniver
 
   ENDIF
 
-  zspec1=0.
-  zspec2=0.
-  zspec3=0.
+  zspec1=0._JPRB
+  zspec2=0._JPRB
+  zspec3=0._JPRB
 
   CALL facile(IREP,11,'S',jlev,'TEMPERATURE',ZSPEC1,.TRUE.)
 
@@ -361,7 +425,7 @@ DO jlev=1,iniver
 
   ENDIF
 
-  DO j=1,100000
+  DO j=1,JPMXSPEC2
 
     zspec3(j)=zspec1(j)+Z_NSIGN*zspec2(j)
 
@@ -377,9 +441,9 @@ DO jlev=1,iniver
 
   ENDIF
 
-  zspec1=0.
-  zspec2=0.
-  zspec3=0.
+  zspec1=0._JPRB
+  zspec2=0._JPRB
+  zspec3=0._JPRB
 
   CALL facile(IREP,11,'S',jlev,'HUMI.SPECIFI',ZSPEC1,.TRUE.)
 
@@ -401,7 +465,7 @@ DO jlev=1,iniver
 
   ENDIF
 
-  DO j=1,100000
+  DO j=1,JPMXSPEC2
 
     zspec3(j)=zspec1(j)+Z_NSIGN*zspec2(j)
 
@@ -419,12 +483,158 @@ DO jlev=1,iniver
 
 ENDDO
 
+!*       3.3. Gridpoint 3D microphysical fields (Aladin/Lopez and Arome ?)
+
+LOOP_LIQUID_WATER : DO jlev=1,iniver  
+
+  zgp1=0._JPRB
+  zgp2=0._JPRB
+  zgp3=0._JPRB
+
+  CALL facile(IREP,11,'S',jlev,'LIQUID_WATER',ZGP1,.FALSE.) 
+
+  IF (IREP/=0) THEN
+
+    write(*,*) 'jlev=',jlev
+    write(*,*) 'pb in reading LIQUID_WATER from 11, IREP= ',IREP
+    write(*,*) 'we guess there is no LIQUID_WATER in the file and stop searching for it'
+    EXIT LOOP_LIQUID_WATER
+
+  ENDIF
+
+  CALL facile(IREP,12,'S',jlev,'LIQUID_WATER',ZGP2,.FALSE.)
+
+  IF (IREP/=0) THEN
+
+    write(*,*) 'jlev=',jlev
+    write(*,*) 'pb in reading LIQUID_WATER from 12, IREP= ',IREP
+    write(*,*) 'we guess there is no LIQUID_WATER in the file and stop searching for it'
+    EXIT LOOP_LIQUID_WATER
+
+  ENDIF
+
+  DO j=1,JPMXGPTOT
+
+    zgp3(j)=zgp1(j)+Z_NSIGN*zgp2(j)
+
+  ENDDO
+
+  CALL faienc(IREP,13,'S',jlev,'LIQUID_WATER',zgp3,.FALSE.)
+
+  IF (IREP/=0) THEN
+
+    write(*,*) 'jlev=',jlev
+    write(*,*) 'pb in writing LIQUID_WATER to 13, IREP= ',IREP
+    stop
+
+  ENDIF
+
+ENDDO LOOP_LIQUID_WATER
+
+LOOP_SOLID_WATER : DO jlev=1,iniver  
+
+  zgp1=0._JPRB
+  zgp2=0._JPRB
+  zgp3=0._JPRB
+
+  CALL facile(IREP,11,'S',jlev,'SOLID_WATER',ZGP1,.FALSE.) 
+
+  IF (IREP/=0) THEN
+
+    write(*,*) 'jlev=',jlev
+    write(*,*) 'pb in reading SOLID_WATER from 11, IREP= ',IREP
+    write(*,*) 'we guess there is no SOLID_WATER in the file and stop searching for it'
+    EXIT LOOP_SOLID_WATER
+
+  ENDIF
+
+  CALL facile(IREP,12,'S',jlev,'SOLID_WATER',ZGP2,.FALSE.)
+
+  IF (IREP/=0) THEN
+
+    write(*,*) 'jlev=',jlev
+    write(*,*) 'pb in reading SOLID_WATER from 12, IREP= ',IREP
+    write(*,*) 'we guess there is no SOLID_WATER in the file and stop searching for it'
+    EXIT LOOP_SOLID_WATER
+
+  ENDIF
+
+  DO j=1,JPMXGPTOT
+
+    zgp3(j)=zgp1(j)+Z_NSIGN*zgp2(j)
+
+  ENDDO
+
+  CALL faienc(IREP,13,'S',jlev,'SOLID_WATER',zgp3,.FALSE.)
+
+  IF (IREP/=0) THEN
+
+    write(*,*) 'jlev=',jlev
+    write(*,*) 'pb in writing SOLID_WATER to 13, IREP= ',IREP
+    stop
+
+  ENDIF
+
+ENDDO LOOP_SOLID_WATER
+
+LOOP_RAIN : DO jlev=1,iniver  
+
+  zgp1=0._JPRB
+  zgp2=0._JPRB
+  zgp3=0._JPRB
+
+  CALL facile(IREP,11,'S',jlev,'RAIN',ZGP1,.FALSE.) 
+
+  IF (IREP/=0) THEN
+
+    write(*,*) 'jlev=',jlev
+    write(*,*) 'pb in reading RAIN from 11, IREP= ',IREP
+    write(*,*) 'we guess there is no RAIN in the file and stop searching for it'
+    EXIT LOOP_RAIN
+
+  ENDIF
+
+  CALL facile(IREP,12,'S',jlev,'RAIN',ZGP2,.FALSE.)
+
+  IF (IREP/=0) THEN
+
+    write(*,*) 'jlev=',jlev
+    write(*,*) 'pb in reading RAIN from 12, IREP= ',IREP
+    write(*,*) 'we guess there is no RAIN in the file and stop searching for it'
+    EXIT LOOP_RAIN
+
+  ENDIF
+
+  DO j=1,JPMXGPTOT
+
+    zgp3(j)=zgp1(j)+Z_NSIGN*zgp2(j)
+
+  ENDDO
+
+  CALL faienc(IREP,13,'S',jlev,'RAIN',zgp3,.FALSE.)
+
+  IF (IREP/=0) THEN
+
+    write(*,*) 'jlev=',jlev
+    write(*,*) 'pb in writing RAIN to 13, IREP= ',IREP
+    stop
+
+  ENDIF
+
+ENDDO LOOP_RAIN
+
+
+
+!     ------------------------------------------------------------------
+!*       4.  Close all files / Deallocate
+!            ---------------------------------------
+
 CALL fairme(IREP,11,'KEEP')
 CALL fairme(IREP,12,'KEEP')
 CALL fairme(IREP,13,'KEEP')
 
-stop
 IF (LHOOK) CALL DR_HOOK('BLEND',1,ZHOOK_HANDLE)
 
+stop
 END
 

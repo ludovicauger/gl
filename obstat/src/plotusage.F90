@@ -1,4 +1,4 @@
-subroutine plotusage(js,js2,xdim,ydim,ctypar,cpif,lpublish)
+subroutine plotusage(js,js2,xdim,ydim,ctypar,cpif,lpublish,ldairs,ldplotbias)
 
    ! Generate a usage chart plot for stat no.js
    ! In a Magics page of size (xdim,ydim)
@@ -8,6 +8,7 @@ use general
 use obsdata
 use statsoft
 use bufrcodes
+
 implicit none
 
 integer, intent(in) :: js,js2   ! index of soft stat to plot
@@ -15,13 +16,15 @@ character (len=*), intent(in) :: ctypar,cpif  !plot title strings summarizing
                                 ! (type,area) and (param,instr,flagselector)
 real, intent(in) :: xdim,ydim   ! dimension of allocated plot page
 logical, intent(in) :: lpublish ! alters plot for publishing
+logical, intent(in) :: ldairs   ! airs data
+logical, intent(in) :: ldplotbias ! plot bias curves
 
 real, parameter :: yamtit=0.14      ! amount of y space used for title
 real, parameter :: yamsub=0.08      ! amount of y space used for subtitles
 real, parameter :: yamhis=0.3       ! amount of y space used for histograms
 real, parameter :: xgap=0.12     ! amount of x space used as margin for axes
 real, parameter :: ygap=0.2      ! amount of y space used as margin for axes
-real zmin,zmax,zint      ! min,max,interval for axes
+real zmin,zmax,zint,zunit        ! min,max,interval,unit for axes
 integer jitm,idxitm                    ! item index, number
 character (len=45) :: clab(6)    ! strings for axis labels
 character (len=45) :: clab1(6)   ! first part of strings for axis labels
@@ -31,6 +34,7 @@ real zpop  ,zbia  ,zrms  ,zstd
 real zpopu ,zbiau ,zrmsu ,zstdu
 real zpop2 ,zbia2 ,zrms2 ,zstd2
 real zpopu2,zbiau2,zrmsu2,zstdu2
+real ztmp(6)
 
    ! An observation usage chart contains 4 subpages/boxes:
    !          ------------------------------------------
@@ -155,7 +159,7 @@ zmin=0.
 zmax=sta(js)%pop(idxtot,jitm)
 if (loverlay) zmax=max(float(sta2(js2)%pop(idxtot,jitm)),zmax)
 if (abs(zmin-zmax)<1.e-6) zmax=zmin+1.  ! security
-call defaxis(zmin,zmax,zint)
+call defaxis(zmin,zmax,zint,zunit)
 call psetr('AXIS_MIN_VALUE',0. )
 call psetr('AXIS_MAX_VALUE',zmax )
 call psetr('AXIS_TICK_INTERVAL',zint )
@@ -175,13 +179,14 @@ if (loverlay) then
   call psetc('GRAPH_BAR_LINE_STYLE','SOLID')
   call pset1r('GRAPH_BAR_X_VALUES',(/1.,2.,3.,4.,5.,6./)           ,6)
   call pset1r('GRAPH_BAR_Y_LOWER_VALUES',(/0.,0.,0.,0.,0.,0./)     ,6)
-  call pset1r('GRAPH_BAR_Y_UPPER_VALUES', &
+         ztmp = &
          (/float(sta2(js2)%pop(idxtot,jitm)), &
            float(sta2(js2)%pop(idxuse,jitm)), &
            float(sta2(js2)%pop(idxvqc,jitm)), &
            float(sta2(js2)%pop(idxfai,jitm)), &
            float(sta2(js2)%pop(idxblk,jitm)), &
-           float(sta2(js2)%pop(idxpas,jitm))      /)  ,6)
+           float(sta2(js2)%pop(idxpas,jitm))      /)
+  call pset1r('GRAPH_BAR_Y_UPPER_VALUES', ztmp, 6)
   call pgraph
 endif
 !
@@ -193,18 +198,20 @@ call psetc('GRAPH_BAR_COLOUR',cplcolour(1))
 call psetc('GRAPH_BAR_LINE_STYLE','SOLID')
 call pset1r('GRAPH_BAR_X_VALUES',(/1.,2.,3.,4.,5.,6./)           ,6)
 call pset1r('GRAPH_BAR_Y_LOWER_VALUES',(/0.,0.,0.,0.,0.,0./)     ,6)
-call pset1r('GRAPH_BAR_Y_UPPER_VALUES', &
+       ztmp = &
        (/float(sta(js)%pop(idxtot,jitm)), &
          float(sta(js)%pop(idxuse,jitm)), &
          float(sta(js)%pop(idxvqc,jitm)), &
          float(sta(js)%pop(idxfai,jitm)), &
          float(sta(js)%pop(idxblk,jitm)), &
-         float(sta(js)%pop(idxpas,jitm))      /)  ,6)
+         float(sta(js)%pop(idxpas,jitm))      /)
+call pset1r('GRAPH_BAR_Y_UPPER_VALUES', ztmp, 6) 
 call pgraph
 
         ! 4. plot bar-chart of obs fits for each item (max 2)
 
 loopitems : do jitm=1,min(2,sta(js)%nbitm)
+  if ((sta(js)%itm(jitm)==18 .or. (sta(js)%itm(jitm)==21)).and..not.ldplotbias) cycle
   call pnew('SUBPAGE')
   call psetc('SUBPAGE_FRAME','OFF')
   call psetc('SUBPAGE_FRAME_COLOUR','BLACK')
@@ -283,7 +290,7 @@ loopitems : do jitm=1,min(2,sta(js)%nbitm)
   if (loverlay) zmin=min(min(zmin,zbia2),zbiau2)
   if (loverlay) zmax=max(max(zmax,zrms2),zrmsu2)
   if (abs(zmin-zmax)<1.e-6) zmax=zmin+1.  ! security
-  call defaxis(zmin,zmax,zint)
+  call defaxis(zmin,zmax,zint,zunit)
   call psetr('AXIS_MIN_VALUE',zmin)
   call psetr('AXIS_MAX_VALUE',zmax)
   call psetr('AXIS_TICK_INTERVAL',zint)

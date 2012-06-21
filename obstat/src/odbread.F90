@@ -6,13 +6,10 @@ subroutine odbread(kmaxread)
 
 !     Method: use ad hoc query obstat.sql to approximate mfbk/rfbk layout:
 ! real part:
-! irtyp is the obstype extracted below from obschar@hdr
 ! idtyp is varno@body
-! irins is generated below using obschar@hdr and sensor@hdr
 ! irlat is lat@hdr , converted to degrees
 ! irlon is lon@hdr , converted to degrees
 ! idpre is press@body, with some doctoring
-! irtim is time@hdr, converted
 ! idval is obsvalue@body
 ! ifgdp is fg_depar@body
 ! iandp is an_depar@body
@@ -24,15 +21,21 @@ subroutine odbread(kmaxread)
 ! ipbgr is fg_check_1@update
 ! ipval is fg_check_2@update
 ! ibcor is biascorr@body
-! idate is date@hdr
 ! istid is statid@hdr (only usable if rfbk is 64-bit)
+! ibcctrl is biasctrl@body
+! isoe is solar_elevation@reo3  ! Only available in the reo3 sql
 ! integer flag  part:
+! irtyp is codetype@hdr
+! irins is generated below using codetype@hdr and sensor@hdr
+! irtim is time@hdr
+! idate is date@hdr
 ! idsta is status@body , shifted
 ! irsta is status@hdr  , shifted
 ! irevt is event1@hdr  , shifted
 ! irspe is rdbflag@hdr (probably inconsistent with BUFR processing)
 ! idflg is anflag@body , shifted
 ! idevt is event1@body , shifted
+
 ! chstid is converted from statid@hdr (which is genuine 64-bit data)
 
 !     Made in collaboration between CNRM and ECMWF 2002.
@@ -50,18 +53,20 @@ integer, intent(in)  :: kmaxread
 
 !     Local variables
 integer jrep,jdat,isatid,ista,iend
-integer rc,idim,ipool,nrows,ncols,jj,jlayer,ihandle
+integer rc,idim,ipool,nrows,ncols,jj,jlayer,ihandle,ifbkpart
 save ihandle
 integer indata,inrep,iobscodetype
 integer i_twindow, i_refdate, i_reftime, i_refdt(2), i_sign, i_len
 logical LL_use_twindow
 character(len=10) CL_basedate ! in format YYYYMMDDHH
 character(len=8) :: cstatid
+character(len=11) :: clodbview
 real :: rpi=3.1415926536
 real zrlat,zrlon,zrtim,zdate,zrsta,zrevt
-real zsec,zmin,zhms,zretr,zoch,zin,zin_type
+real zoch,zscanline
 real zbuf,zu1,zv1,zu2,zv2,zcloud
 integer iskip,iinstrbufr,ictypebufr,isatidbufr
+integer ibody_chunk, ibody_min, ibody_max, ibody_limit, idummy
 integer iinstrodb,jpool,iobscount,inbdata,isens,iinst
 logical llodbtobufr
 real(kind=8), allocatable :: odbdata(:,:)
@@ -76,9 +81,18 @@ fast_physproc(xfast) = mod(xfast-1,nproc)+1
  
 iobscount=0
 
+if (ctovsornot(1:4)=='tovs' .or. ctovsornot(1:4)=='TOVS') then
+  clodbview='obstat_tovs'
+elseif (ctovsornot(1:4)=='reo3' .or. ctovsornot(1:4)=='REO3') then
+  clodbview='obstat_reo3'
+else
+  clodbview='obstat'
+endif
+
 ihandle = ODB_open(odbfiletype, 'READONLY', ntotchunk)
 print*,'odbread: number of pools=',ntotchunk
-rc=ODB_addview(ihandle, 'obstat')
+!!--call getmemstat(6,'After ODB_open()')
+rc=ODB_addview(ihandle, clodbview)
 
 !-- time window definition (if available)
 call util_cgetenv('OBSTAT_YYYYMMDDHH', ' ', CL_basedate, i_len) ! Expect format YYYYMMDDHH
@@ -98,11 +112,11 @@ if (CL_basedate /= ' ') then
                   (mod(i_refdt(jj),3600)/60) * 100 + mod(i_refdt(jj),60)
     i_refdt(jj) = i_refdt(jj) * i_sign ! Now in hhmmss, + or -
   enddo
-  rc = ODB_setval(ihandle, '$refdate', i_refdate, viewname='obstat') ! in yyyymmdd
-  rc = ODB_setval(ihandle, '$reftime', i_reftime, viewname='obstat') ! in hhmmss
-  rc = ODB_setval(ihandle, '$refdt_l', i_refdt(1), viewname='obstat') ! in +/-hhmmss
-  rc = ODB_setval(ihandle, '$refdt_r', i_refdt(2), viewname='obstat') ! in +/-hhmmss
-  rc = ODB_setval(ihandle, '$use_twindow', 1, viewname='obstat')
+  rc = ODB_setval(ihandle, '$refdate', i_refdate, viewname=clodbview) ! in yyyymmdd
+  rc = ODB_setval(ihandle, '$reftime', i_reftime, viewname=clodbview) ! in hhmmss
+  rc = ODB_setval(ihandle, '$refdt_l', i_refdt(1), viewname=clodbview) ! in +/-hhmmss
+  rc = ODB_setval(ihandle, '$refdt_r', i_refdt(2), viewname=clodbview) ! in +/-hhmmss
+  rc = ODB_setval(ihandle, '$use_twindow', 1, viewname=clodbview)
   LL_use_twindow = .TRUE.
   print '(1x,a,i8.8,1x,i6.6," ",i7.6,a,i8.8,1x,i6.6,"+",i7.6,a)',       &
     'Using time window from [',i_refdate, i_reftime, i_refdt(1),' to ', &
@@ -114,16 +128,29 @@ if (CL_basedate /= ' ') then
 !   - call fix_date_and_time.sql to retrieve erroneous DATE & TIME
 !   - substract -1 from TIME and pass back to database (memory only; db=READONLY)
 
-  rc=ODB_addview(ihandle, 'fix_date_and_time')
+!!  rc=ODB_addview(ihandle, 'fix_date_and_time')
+!
+!   New method available Jan'05 (for CY30): 
+!   - lets twindow()-function (used in SQL) to allow such errors
+!   - no need to call ODB_put and ODB_IO_METHOD=5 becomes thus available
+
+  call codb_allow_time_error(1)
 
 else ! disable use of time window altogether
   LL_use_twindow = .FALSE.
-  rc = ODB_setval(ihandle, '$use_twindow', 0, viewname='obstat')
+  rc = ODB_setval(ihandle, '$use_twindow', 0, viewname=clodbview)
   print *,'Use of time window disabled'
 endif
 
-pool_loop: do jpool=1,ntotchunk
+call util_igetenv('OBSTAT_BODY_CHUNK', -1, ibody_chunk) 
+if (ibody_chunk <= 0) ibody_chunk = -1 ! i.e. ALL in one go
+print *,'OBSTAT_BODY_CHUNK=',ibody_chunk
 
+pool_loop: do jpool=1,ntotchunk
+  ibody_max = 0
+  if (ibody_chunk > 0) then
+    rc = ODB_getsize(ihandle, '@body', ibody_limit, idummy, poolno=jpool)
+  endif
   if (iobscount>kmaxread) exit pool_loop
 
   if (fast_physproc(jpool) /= myproc) cycle pool_loop
@@ -132,24 +159,35 @@ pool_loop: do jpool=1,ntotchunk
   
   !print *,'odbread: call ODB_select, pool no.=',jpool
 
-  if (LL_use_twindow) then
-    rc = ODB_select(ihandle,'fix_date_and_time', nrows, ncols, nra=idim, poolno=jpool)
-    if (nrows > 0 .and. ncols == 2) then
-      allocate(idtfix(idim,0:ncols))
-      rc = ODB_get(ihandle,'fix_date_and_time', idtfix, nrows, ncols, poolno=jpool)
-      do jj=1,nrows
-        if (idtfix(jj,2) >= 60) idtfix(jj,2) = 59 ! A quick fix: force seconds to be 59
-      enddo
-      !-- the following does *NOT* go to disk, but memory, since dbase is READONLY
-      rc = ODB_put(ihandle,'fix_date_and_time', idtfix, nrows, ncols, poolno=jpool)
-      rc = ODB_cancel(ihandle,'fix_date_and_time', poolno=jpool)
-      deallocate(idtfix)
-    endif
-  endif ! if (LL_use_twindow)
+!-- obsolete, since codb_allow_time_error(1) was called
+!  if (LL_use_twindow) then
+!    rc = ODB_select(ihandle,'fix_date_and_time', nrows, ncols, nra=idim, poolno=jpool)
+!    if (nrows > 0 .and. ncols == 2) then
+!      allocate(idtfix(idim,0:ncols))
+!      rc = ODB_get(ihandle,'fix_date_and_time', idtfix, nrows, ncols, poolno=jpool)
+!      do jj=1,nrows
+!        if (idtfix(jj,2) >= 60) idtfix(jj,2) = 59 ! A quick fix: force seconds to be 59
+!      enddo
+!      !-- the following does *NOT* go to disk, but memory, since dbase is READONLY
+!      rc = ODB_put(ihandle,'fix_date_and_time', idtfix, nrows, ncols, poolno=jpool)
+!      rc = ODB_cancel(ihandle,'fix_date_and_time', poolno=jpool)
+!      deallocate(idtfix)
+!    endif
+!  endif ! if (LL_use_twindow)
 
-  rc = ODB_select(ihandle,'obstat', indata, ncols, nra=idim, poolno=jpool)
+ 100  continue
+  if (ibody_chunk > 0) then
+    ibody_min = ibody_max + 1
+    if (ibody_min > ibody_limit) goto 999
+    ibody_max = min(ibody_max + ibody_chunk, ibody_limit)
+    rc = ODB_setval(ihandle, '$body_min', ibody_min, viewname=clodbview)
+    rc = ODB_setval(ihandle, '$body_max', ibody_max, viewname=clodbview)
+  endif
+
+  rc = ODB_select(ihandle,clodbview, indata, ncols, nra=idim, poolno=jpool)
   print *,'odbread: total number of data/columns for chunk no. ',jpool,&
-    '  ',indata,ncols,idim
+    '  ',indata,ncols,idim,ibody_min,ibody_max
+  if (indata == 0 .and. ibody_chunk == -1) goto 999
   
   ! Prepare mfbk/rfbk arrays, enlarging as required.
   if (.not.allocated(odbdata)) allocate (odbdata(nfbkdim,0:ncols))
@@ -171,10 +209,14 @@ pool_loop: do jpool=1,ntotchunk
   rfbk(:,:)=rindef
   mfbk(:,:)=nindef
   chstid(:)=' '  ! security
+
+  odbdata(:,:)=0.
   
   ! load odbdata
-  rc = ODB_get(ihandle,'obstat', odbdata, indata, poolno=jpool)
-  
+  rc = ODB_get(ihandle,clodbview, odbdata, indata, poolno=jpool)
+  ! close view
+  rc = ODB_cancel(ihandle,clodbview, poolno=jpool)
+
   ! Conversion from ODB to obstat format & units
   
   ! bitmaps require some shifting around to reproduce BUFR practice
@@ -182,8 +224,7 @@ pool_loop: do jpool=1,ntotchunk
   odbdata(1:indata,idsta) = ishft(int(odbdata(1:indata,idsta)),1)   ! status@body
   odbdata(1:indata,irsta) = ishft(int(odbdata(1:indata,irsta)),1)   ! status@hdr
   odbdata(1:indata,irevt) = ishft(int(odbdata(1:indata,irevt)),-1)  ! status@hdr  divide by 4 !!
-  !!!odbdata(1:indata,idflg) = ishft(int(odbdata(1:indata,idflg)),1)   ! rdbflag@body
-  odbdata(1:indata,idflg) = int(odbdata(1:indata,ivirt))            ! anflag@body
+  odbdata(1:indata,idflg) = int(odbdata(1:indata,idflg))            ! anflag@body
   odbdata(1:indata,idevt) = ishft(int(odbdata(1:indata,idevt)),1)   ! event1@body
 
   
@@ -208,18 +249,22 @@ pool_loop: do jpool=1,ntotchunk
     !                              !codetype bit10// OBS. CODE TYPE
     !                              !instype bit10// INS. TYPE
     !                              !retrtype bit6// RETRIEVAL TYPE
-    !                              !geoarea bit6 // GEOGRAPHICAL AREA
-    iobscodetype=ibits(int(odbdata(jj,irtyp)),0,10)   !obstype
-    zin  =real(ibits(int(odbdata(jj,irtyp)),10,10)) !instrument type, table 658
-    zretr=real(ibits(int(odbdata(jj,irtyp)),20,5))  !retrieval type, table 659
-    zin_type=real(ibits(int(odbdata(jj,irtyp)),25,5))  !retrieval type, table 659
-    odbdata(jj,irtyp)=real(iobscodetype)
+!   iobscodetype=ibits(int(odbdata(jj,irtyp)),0,10)   !obstype
+    iobscodetype     =odbdata(jj,irtyp)  !obstype
+    
+!   Auxiliary sql values only used in odbread.F90 are at the end of the request
+!   instrument type,  retrieval type, area type and scanline
+!   are new words in ODB and will be used here, and only here, as such
+    ifbkpart=nbfbk_real+nbfbk_int
+    if (ctovsornot(1:4)=='tovs' .or. ctovsornot(1:4)=='TOVS') then
+      zscanline        =odbdata(jj,ifbkpart+1)
+    else
+      zscanline = 0.
+    endif
+
+    if (iobscodetype.eq.0) iobscodetype=1  !!!GPS related temporary modification!!!
+    odbdata(jj,irtyp)=iobscodetype
   
-    ! convert time into decimal hours
-    zhms=odbdata(jj,irtim)
-    zsec=mod(zhms,100.)
-    zmin=(mod(zhms,10000.)-zsec)/100.
-    odbdata(jj,irtim)=float(int(zhms/10000.))+zmin/60.+zsec/3600.
   
     ! station ID string
     chstid(jj)=transfer(odbdata(jj,istid),chstid(jj)(1:8))  !string:statid@hdr
@@ -243,36 +288,40 @@ pool_loop: do jpool=1,ntotchunk
     iinst=99999  ! means 'no instrument'
     isens=int(odbdata(jj,irins))   ! sensor@hdr
   
+    jlayer=0
+
     if (iobscodetype==212) then  ! for TOVS/RTOVS
       zcloud=0.
       iinst=100*isatid
     elseif (iobscodetype==210) then   ! TOVS1C: sat ID, cloudiness (0=unknown 1=clear 2=part 3=cloudy)
                                    !                and sensor (0=hirs 3=amsu-a)
   
-      if (isatid==52 .or. isatid==54 .or. isatid==252 .or. isatid==254 .or. isatid==256) then
+      if ( any(isatid==(/52,54,55,252,253,254,256/)) ) then 
         iinst=isatid
       else
         iinst=100*isatid+isens
+        if (zscanline.ge.8000.) then
+          iinst=iinst+100000   ! Graeme: EARS data is detected by scanline>8000
+        endif
       endif
-    elseif (iobscodetype==122.or.iobscodetype==300.or.iobscodetype==301.or. &
-            iobscodetype==215.or.iobscodetype==200) then
+    elseif ( any(iobscodetype==(/122,300,301,215,200/)) ) then
       iinst=isatid    ! for scat, ssm/i and satem.
-    elseif (iobscodetype==88 .or. iobscodetype==89 .or. iobscodetype==90) then    ! SATOB: sat ID and method (1=IR 2=vis 3=VW)
-      if (lodbstat) then
-        iinst=isatid*100+isens
+    elseif (iobscodetype==88 .or. iobscodetype==89 .or. iobscodetype==90) then 
+      if(isens.ge.100) then
+!for MSG the computational Method is expanded by indicating the  channel_number
+!(=100*channel_number + computational Method)
+        iinst=isatid*1000+isens
       else
-        llodbtobufr=.true.
-        iinstrodb=nint(zin_type)
-        call satob_odb_bufr(llodbtobufr,isatid,iinstrodb,iobscodetype, &
-        & isatidbufr,iinstrbufr,ictypebufr)
-  
-        iinst=isatidbufr*10+iinstrbufr
+!same treatement as before
+        iinst=isatid*10+isens
       endif
+    elseif (iobscodetype==187) then
+      iinst= 99 * 1000 + isens  ! for DWL
     else
       iinst=99999  ! Default value means 'no instrument'.
     endif
   
-    odbdata(jj,irins)=real(iinst)
+    odbdata(jj,irins)=iinst
   
     ! Compute the current datum index (used for SATEM indexing) based on lat/lon
   
@@ -287,9 +336,9 @@ pool_loop: do jpool=1,ntotchunk
       case(211)    ! RTOVS/AMSU indexed from 28 to 42
         if(isatid==206)  odbdata(jj,idpre) = odbdata(jj,idpre) - 27.
         ! SATEMs are indexed by layer
-        if(odbdata(jj,idtyp)==57) odbdata(jj,idpre) = real(jlayer)
+        if(odbdata(jj,idtyp)==57) odbdata(jj,idpre) = jlayer
       case(86)    ! SATEMs are indexed by layer
-        odbdata(jj,idpre) = real(jlayer)
+        odbdata(jj,idpre) = jlayer
     end select
   
     ! Another dirty trick required! 
@@ -300,39 +349,51 @@ pool_loop: do jpool=1,ntotchunk
       if(odbdata(jj,idtyp)==41) odbdata(jj,idtyp) = 3.
       if(odbdata(jj,idtyp)==42) odbdata(jj,idtyp) = 4.
     endif
+
+    ! To avoid problems with station ids that does not fit in 32 bit words
+    ! Obstat only uses station ids in odbread and for print out diagnostics
+
+    if (odbdata(jj,istid).gt.huge(rfbk(1,1))) then
+      odbdata(jj,istid)=rindef
+    endif
   
   enddo data_loop
 
   call odbscatamb(odbdata,nfbkdim,ncols,inbdata,rindef)
 
-  call odbscaling(odbdata,nfbkdim,ncols,rindef)
+  call odbscaling(odbdata,nfbkdim,ncols,indata,rindef)
   
   ! load mfbk and rfbk
 
   rfbk(1:indata,1:nbfbk_real)=odbdata(1:indata,1:nbfbk_real)
   mfbk(1:indata,nbfbk_real+1:nbfbk_real+nbfbk_int)= &
-     int(odbdata(1:indata,nbfbk_real+1:nbfbk_real+nbfbk_int))
-  
+   & int(odbdata(1:indata,nbfbk_real+1:nbfbk_real+nbfbk_int))
+
   ! update counters
-  
-  ! close view
-  rc = ODB_cancel(ihandle,'obstat', poolno=jpool)
-!  rc = ODB_swapout(ihandle,'*', save=.FALSE., poolno=jpool)
-  rc = ODB_release(ihandle, poolno=jpool)
-  
+
   ictchunk=ictchunk+1    ! number of decoded chunks
   ictrep=ictrep+0    ! number of decoded reports (unknown with ODB)
   ictdata=ictdata+inbdata ! total number of decoded data
   nbdata=inbdata
   
-  
   call updhard
   call updsoft
 
+  if (ibody_chunk > 0) goto 100
+
+ 999  continue
+
+  ! close view (just in case; if already "closed", the call would just be a dummy-one)
+  rc = ODB_cancel(ihandle, clodbview, poolno=jpool)
+
+!  rc = ODB_swapout(ihandle,'*', save=.FALSE., poolno=jpool)
+  rc = ODB_release(ihandle, poolno=jpool)
+  
 enddo pool_loop
 
 ! EOF condition: close ODB neatly.
 
+!!--call getmemstat(6,'Before ODB_close()')
 print *,'odbread: call ODB_close'
 rc = ODB_close(ihandle)
 

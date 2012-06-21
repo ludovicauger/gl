@@ -206,7 +206,7 @@ C
 C
 C
 
-      USE SDL_MODULE   , ONLY : SRL_ABORT
+      USE SDL_MODULE   , ONLY : SDL_SRLABORT
 
 #include "precision.h"
 C
@@ -1004,7 +1004,7 @@ C
  9002         FORMAT (1H ,'NUMBER OF BITS PER DATA VALUE, ',I3,
      C                'EXCEEDS WORD LENGTH, ',I3,' OR MAXIMUM ',
      C                ' PERMITTED VALUE, ',I3)
-              CALL SRL_ABORT
+              CALL SDL_SRLABORT
 C
       ELSEIF (LDARPE) THEN
 C
@@ -1045,7 +1045,7 @@ C
  9004         FORMAT (' OUTPUT ARRAY LENGTH (',I7,
      S                ' WORDS) TOO SHORT, START OCTET OF PACKED DATA =',
      S                I9)
-              CALL SRL_ABORT
+              CALL SDL_SRLABORT
       ENDIF
 C
 C     GET LAPLACIAN SCALING FACTOR
@@ -1154,7 +1154,7 @@ C
              WRITE (*,9003) KJLENF,KLENF
  9003        FORMAT (1H ,'NUMBER OF VALUES TO BE DECODED IS - ',I7,
      C                    ', ARRAY SIZE - ',I7)
-             CALL SRL_ABORT
+             CALL SDL_SRLABORT
          ENDIF
 C
       IF (IMISS.EQ.0.AND.ZSCALE.GT.0.) THEN

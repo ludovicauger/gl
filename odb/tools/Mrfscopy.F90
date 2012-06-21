@@ -1,6 +1,10 @@
 #define MAXLEN 256
       PROGRAM mrfscopy
 
+#ifdef NAG
+      use f90_unix_env, only: getarg, iargc
+#endif
+
       USE MPL_MODULE
 
       implicit none
@@ -8,8 +12,10 @@
       integer iret, argc
       integer vnproc, nproc, myproc
 
+#ifndef NAG
       integer  iargc
       external iargc, getarg
+#endif
       integer  x_iargc
       external x_iargc, x_getarg
 

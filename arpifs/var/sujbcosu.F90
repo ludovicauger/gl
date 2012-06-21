@@ -182,7 +182,7 @@ WRITE(NULOUT,*) '     2 : vorticity'
 WRITE(NULOUT,*) '     3 : unbalanced divergence'
 WRITE(NULOUT,*) '     4 : specific humidity'
 IVARMAX=4
-IF(YO3%LSP)THEN
+IF(YO3%LSPJB)THEN
   WRITE(NULOUT,*) '     5 : unbalanced ozone '
   IVARMAX=5
 ENDIF

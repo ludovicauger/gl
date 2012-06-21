@@ -1,4 +1,4 @@
-SUBROUTINE SUSWN (KSW)
+SUBROUTINE SUSWN (KTSW, KSW)
 
 !**** *SUSW*   - INITIALIZE COMMON YOESW
 
@@ -44,6 +44,7 @@ SUBROUTINE SUSWN (KSW)
 !        01-04-17 Ph.Dubuisson, B.Bonnel, JJ.Morcrette 6 sp.int.resolu'n
 !        01-06-28 B.Bonnel, JJ.Morcrette, Ph.Dubuisson  Rayleigh (2/4/6)
 !        01-11-05 Ph.Dubuisson, JJMorcrette (new 2 intervals for TL/AD)
+!        03-04-24 JJ Morcrette  SRTM with 14 spectral intervals
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
@@ -52,7 +53,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG
-USE YOERAD   , ONLY : LONEWSW  ,LRAYL    ,NTSW
+USE YOERAD   , ONLY : NTSW     ,LONEWSW  ,LRAYL    
 USE YOESW    , ONLY : APAD     ,BPAD     ,RRAY     ,RSUN     ,&
  & RPDH1    ,RPDU1    ,RPNH     ,RPNU     ,RSWCE    ,&
  & RSWCP    ,RTDH2O   ,RTDUMG   ,RTH2O    ,RTUMG    ,&
@@ -63,7 +64,10 @@ USE YOESW    , ONLY : APAD     ,BPAD     ,RRAY     ,RSUN     ,&
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTSW 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSW 
+INTEGER(KIND=JPIM) :: IMPSRTM(14)
+
 !     ----------------------------------------------------------------
 REAL(KIND=JPRB) :: ZAPAD2(2,3,7)  , ZBPAD2(2,3,7)  , ZD2(2,3)&
  & ,  ZRAY2(2,6)     , ZSUN2(2)       , ZSWCE2(2)  , ZSWCP2(2)&
@@ -84,7 +88,8 @@ REAL(KIND=JPRB) :: ZAPAD6(6,3,7)  , ZBPAD6(6,3,7)  , ZD6(6,3)&
  & ,  ZRD6(6)        , ZRE6(6)        , ZRF6(6)&
  & ,  ZRBY6(6,6)  
   
-INTEGER(KIND=JPIM) :: JC3, JC6, JI, JJ, JW, I_K
+
+INTEGER(KIND=JPIM) :: JC3, JC6, JI, JJ, JW, I_K, ISW6
 
 REAL(KIND=JPRB) :: ZH2O, ZPDHNIS, ZPDH2O, ZPDUNIS,&
  & ZPDUMG, ZPRHNIS, ZPRH2O, &
@@ -117,6 +122,7 @@ ZPDHNIS = 0.90_JPRB
 ZPDUNIS = 0.75_JPRB
 ZPRHNIS = 101300._JPRB
 ZPRUNIS = 101300._JPRB
+ISW6=6
 
 !     ----------------------------------------------------------------
 
@@ -1450,8 +1456,29 @@ ZRE6(1:6)= (/ 0.841_JPRB   , 0.841_JPRB   , 0.841_JPRB   , 0.821_JPRB  , 0.786_J
 ZRF6(1:6)= (/ 2.08E-3_JPRB , 2.08E-3_JPRB , 2.08E-3_JPRB , 3.06E-3_JPRB, 5.32E-3_JPRB, 5.59E-3_JPRB /)
 
 !=====================================================================
+!       3.    FOURTEEN SPECTRAL INTERVALS FOR RRTM_SW
 
-!*       2.    SET VALUES.
+! SW : 14 spectral intervals : mapping to SW6 spectral intervals
+!                                  0.185-0.25-0.44-0.69-1.19-2.38-4.00
+!  3.846 -  3.077                  6
+!  3.077 -  2.500                  6
+!  2.500 -  2.150                  5  
+!  2.150 -  1.942                  5
+!  1.942 -  1.626                  5
+!  1.626 -  1.299                  5
+!  1.299 -  1.242                  5
+!  1.242 -  0.7782                 4
+!  0.7782-  0.6250                 4
+!  0.6250-  0.4415                 3
+!  0.4415-  0.3448                 2  
+!  0.3448-  0.2632                 2 
+!  0.2632-  0.2000                 1
+! 12.195 -  3.846                  6
+
+IMPSRTM(1:14)= (/ 6,6,5,5,5,5,5,4,4,3,2,2,1,6 /)
+!=====================================================================
+
+!*       4.    SET VALUES.
 !              -----------
 
 IF (LONEWSW) THEN
@@ -1474,7 +1501,7 @@ RPNH = ZH2O/(ZPRH2O**ZPDH2O)
 
 IF(.NOT.ALLOCATED(RSUN)) ALLOCATE (RSUN(NTSW))
 
-DO JW=1,NTSW
+DO JW=1,ISW6
   RSUN(JW)=0.0_JPRB
   RSWCE(JW)=0.0_JPRB
   RSWCP(JW)=0.0_JPRB
@@ -1628,13 +1655,17 @@ ELSEIF (KSW == 6) THEN
     ENDDO
   ENDDO
   
+ELSEIF (KTSW == 14 .AND. KSW == 14) THEN
+  PRINT *,'SUSWN: 14-SPECTRAL INTERVALS --> RRTM_SW'
+  
 ELSE
+  PRINT *,'SUSWN: NTSW, NSW: ',KTSW,KSW
   CALL ABOR1('SUSWN: WRONG NUMBER OF SW INTERVALS')
 ENDIF
 
 !     ----------------------------------------------------------------
 
-!*       7.    PRINT VALUES.
+!*       5.    PRINT VALUES.
 !              ------------
 
 !     PRINT 9700,RPDH1,RPDU1,RPNU,RPNH

@@ -50,17 +50,17 @@
   INTEGER :: nscan(JPSCAN), nscanch(JPCHAN,JPSCAN)
   INTEGER :: nscanchb(JPCHAN,JPSCAN,JBAND), nscanchbt(JPCHAN,JPSCAN,JBAND)
 
-  REAL(KIND=LONG) :: vmean_dep(JPCHAN), vmean_abs(JPCHAN)
-  REAL(KIND=LONG) :: vstd_dep(JPCHAN), vstd_abs(JPCHAN)
-  REAL(KIND=LONG) :: vec_dep(JPCHAN), vec_abs(JPCHAN)
+  REAL(KIND=JPIL) :: vmean_dep(JPCHAN), vmean_abs(JPCHAN)
+  REAL(KIND=JPIL) :: vstd_dep(JPCHAN), vstd_abs(JPCHAN)
+  REAL(KIND=JPIL) :: vec_dep(JPCHAN), vec_abs(JPCHAN)
 
-  REAL(KIND=LONG) :: vmn(JPCHAN), vstd0(JPCHAN)
-  REAL(KIND=LONG) :: vmnsc(JPCHAN,JPSCAN), vstdsc(JPCHAN,JPSCAN), vmnrl(JPCHAN,JPSCAN)
+  REAL(KIND=JPIL) :: vmn(JPCHAN), vstd0(JPCHAN)
+  REAL(KIND=JPIL) :: vmnsc(JPCHAN,JPSCAN), vstdsc(JPCHAN,JPSCAN), vmnrl(JPCHAN,JPSCAN)
  
-  REAL(KIND=LONG) :: vmnscb(JPCHAN,JPSCAN,JBAND), vstdscb(JPCHAN,JPSCAN,JBAND)
-  REAL(KIND=LONG) :: vmnrlb(JPCHAN,JPSCAN,JBAND)
-  REAL(KIND=LONG) :: vmnscbt(JPCHAN,JPSCAN,JBAND), vstdscbt(JPCHAN,JPSCAN,JBAND)
-  REAL(KIND=LONG) :: vmnrlbt(JPCHAN,JPSCAN,JBAND)
+  REAL(KIND=JPIL) :: vmnscb(JPCHAN,JPSCAN,JBAND), vstdscb(JPCHAN,JPSCAN,JBAND)
+  REAL(KIND=JPIL) :: vmnrlb(JPCHAN,JPSCAN,JBAND)
+  REAL(KIND=JPIL) :: vmnscbt(JPCHAN,JPSCAN,JBAND), vstdscbt(JPCHAN,JPSCAN,JBAND)
+  REAL(KIND=JPIL) :: vmnrlbt(JPCHAN,JPSCAN,JBAND)
 
   INTEGER :: ibin, ierr, iscanm
   INTEGER :: j, jv, jscan, js, k , l
@@ -71,7 +71,7 @@
 
   CHARACTER(LEN=2) :: cchan
 
-  REAL(KIND=LONG) :: vmn0, vmn0b(JBAND)
+  REAL(KIND=JPIL) :: vmn0, vmn0b(JBAND)
 
   INTEGER :: ISAT 
   INTEGER :: IYREG(JPNY) = (/1,2,3,4,5,6,7,8,10,11,12,13,14,15,22,23,24,25,26,27,0,0,0,0,0,0,0/)
@@ -117,10 +117,10 @@
   WHERE (nobs(:) /= 0)
     vmean_dep(:) = vmean_dep(:)/nobs(:)
     vstd_dep(:) = vstd_dep(:)/nobs(:) - vmean_dep(:)**2
-    vstd_dep(:) = SQRT(MAX(0.0_LONG,vstd_dep(:)))
+    vstd_dep(:) = SQRT(MAX(0.0_JPIL,vstd_dep(:)))
     vmean_abs(:) = vmean_abs(:)/nobs(:)
     vstd_abs(:) = vstd_abs(:)/nobs(:) - vmean_abs(:)**2
-    vstd_abs(:) = SQRT(MAX(0.0_LONG,vstd_abs(:)))
+    vstd_abs(:) = SQRT(MAX(0.0_JPIL,vstd_abs(:)))
   END WHERE
 
 ! Perform smoothing on banded corrections.
@@ -161,12 +161,12 @@
     WHERE (nscanch(j,1:KSCAN) /= 0)
       vmnsc(j,1:KSCAN) = vmnsc(j,1:KSCAN)/nscanch(j,1:KSCAN)
       vstdsc(j,1:KSCAN) = vstdsc(j,1:KSCAN)/nscanch(j,1:KSCAN) - vmnsc(j,1:KSCAN)**2
-!     vstdsc(j,1:KSCAN) = SQRT(MAX(0.0_LONG,vstdsc(j,1:KSCAN)))
+!     vstdsc(j,1:KSCAN) = SQRT(MAX(0.0_JPIL,vstdsc(j,1:KSCAN)))
     END WHERE
     WHERE (nscanchbt(j,1:KSCAN,:) /= 0)
       vmnscbt(j,1:KSCAN,:) = vmnscbt(j,1:KSCAN,:)/nscanchbt(j,1:KSCAN,:)
       vstdscbt(j,1:KSCAN,:) = vstdscbt(j,1:KSCAN,:)/nscanchbt(j,1:KSCAN,:) - vmnscbt(j,1:KSCAN,:)**2
-      vstdscbt(j,1:KSCAN,:) = SQRT(MAX(0.0_LONG,vstdscbt(j,1:KSCAN,:)))
+      vstdscbt(j,1:KSCAN,:) = SQRT(MAX(0.0_JPIL,vstdscbt(j,1:KSCAN,:)))
     END WHERE
 
     IF (MOD(KSCAN,2) == 0 ) THEN

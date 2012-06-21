@@ -67,7 +67,6 @@ INTEGER(KIND=JPIM) :: JM, JN
 REAL(KIND=JPRB) :: Z
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcdble.h"
 !     ------------------------------------------------------------------
 
 !*       1. First two columns.

@@ -1,6 +1,6 @@
 SUBROUTINE CUDTDQN2 &
  & (  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
- & KTOPM2,   KTYPE,    LDLAND,   LDCUM,    PTSPHY,&
+ & KTOPM2,   KTYPE,    LDLAND,   LDRAIN, LDCUM,    PTSPHY,&
  & PAPH,     PTEN,     PLGLAC,   PLUDE,&
  & PMFUS,    PMFDS,    PMFUQ,    PMFDQ,&
  & PMFUL,    PDMFUP,   PDMFDP,   PDPMEL,&
@@ -91,6 +91,7 @@ INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTOPM2 
 INTEGER(KIND=JPIM)               :: KTYPE(KLON) ! Argument NOT used
 LOGICAL                          :: LDLAND(KLON) ! Argument NOT used
+LOGICAL           ,INTENT(IN)    :: LDRAIN
 LOGICAL           ,INTENT(IN)    :: LDCUM(KLON) 
 REAL(KIND=JPRB)                  :: PTSPHY ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH(KLON,KLEV+1) 
@@ -137,7 +138,7 @@ ENDDO
 
 LLTEST = ((.NOT.LEPCLD.AND..NOT.LENCLD2).OR.(LPHYLIN.AND..NOT.LENCLD2))
 
-IF (LLTEST) then
+IF (LLTEST .AND..NOT. LDRAIN) then
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
       PLUDE(JL,JK)=0.0_JPRB

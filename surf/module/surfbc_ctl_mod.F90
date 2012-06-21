@@ -70,6 +70,7 @@ USE YOS_VEG   , ONLY : RVCOV    ,RVLAI
 !     J.F. Estrade *ECMWF* 03-10-01 move in surf vob
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     P. Viterbo    24-05-2004      Change surface units
+!     P. Viterbo   ECMWF   03-12-2004  Include user-defined RTHRFRTI
 !     ------------------------------------------------------------------
 #endif
 
@@ -183,21 +184,23 @@ ENDDO
 
 ! FRACTIONS OF TILES ABOVE A THRESHOLD, NORMALIZED TO SUM 1
 
-ZFRAUX(KIDIA:KFDIA)=0._JPRB
+IF (RTHRFRTI > 0._JPRB) THEN
+  ZFRAUX(KIDIA:KFDIA)=0._JPRB
 
-DO JT=1,KTILES
-  DO JL=KIDIA,KFDIA
-    IF (PFRTI(JL,JT) < RTHRFRTI) THEN
-      PFRTI(JL,JT)=0._JPRB
-    ENDIF
-    ZFRAUX(JL)=ZFRAUX(JL)+PFRTI(JL,JT)
+  DO JT=1,KTILES
+    DO JL=KIDIA,KFDIA
+      IF (PFRTI(JL,JT) < RTHRFRTI) THEN
+        PFRTI(JL,JT)=0._JPRB
+      ENDIF
+      ZFRAUX(JL)=ZFRAUX(JL)+PFRTI(JL,JT)
+    ENDDO
   ENDDO
-ENDDO
-DO JT=1,KTILES
-  DO JL=KIDIA,KFDIA
-    PFRTI(JL,JT)=PFRTI(JL,JT)/ZFRAUX(JL)
+  DO JT=1,KTILES
+    DO JL=KIDIA,KFDIA
+      PFRTI(JL,JT)=PFRTI(JL,JT)/ZFRAUX(JL)
+    ENDDO
   ENDDO
-ENDDO
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('SURFBC_CTL_MOD:SURFBC_CTL',1,ZHOOK_HANDLE)
 

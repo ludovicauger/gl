@@ -56,6 +56,7 @@ SUBROUTINE CUN3
 !        C.Fischer      : 03-10-01 remove call to suellt7
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!        JJMorcrette    : 04-04-2005 SRTM
 !     ------------------------------------------------------------------
 #endif
 
@@ -79,6 +80,9 @@ USE YOEPHY   , ONLY : LEPHYS   ,LECOND   ,LECUMF   ,&
  & LEDCLD   ,LEEVAP   ,LEGWDG   ,LEOZOC  ,LEQNGT   ,&
  & LERADI   ,LERADS   ,LESICE   ,&
  & LESURF   ,LEVDIF   ,LAGPHY  
+USE YOPHNC   , ONLY : LETRAJP  ,LERADSW2
+USE YOPHLC   , ONLY : LSPHLC
+USE YOERAD   , ONLY : NTSW, NSW
 USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
 USE YOMCOSJO , ONLY : LVARQC
 USE YOMMP    , ONLY : MYPROC
@@ -127,11 +131,14 @@ REAL(KIND=JPRB) :: ZDUMMY, ZF, ZFI, ZGI, ZKAPA, ZPS01, ZPS03, ZRITZ, ZVAZGNO
 #include "sim4d.intfb.h"
 #include "su1yom.intfb.h"
 #include "su2yom.intfb.h"
+#include "suaersn.intfb.h"
 #include "suallt.intfb.h"
 #include "suallt7.intfb.h"
+#include "suclopn.intfb.h"
 #include "suobs.intfb.h"
 #include "suscal.intfb.h"
 #include "suspec.intfb.h"
+#include "suswn.intfb.h"
 #include "suunlt.intfb.h"
 #include "wrtllcz.intfb.h"
 
@@ -310,6 +317,30 @@ CALL PHYSICS_ON
 CALL CNT3
 
 CALL PHYSICS_OFF
+
+!     modify switches for healthy TL/AD configuration
+
+IF (LETRAJP.AND.LSPHLC) THEN
+  WRITE(NULOUT,*)&
+       & ' LINEAR PHYSICS ACTIVATED ',&
+       & ' ==> SIMPLIFIED VERTICAL DIFFUSION SET TO FALSE '  
+ENDIF
+
+IF (LETRAJP) THEN
+  LEPHYS=.TRUE.
+  LAGPHY=.TRUE.
+  LSPHLC=.FALSE.
+        
+  IF (LERADSW2 .AND. NSW > 2) THEN
+    !       use only 2 spectral intervals for linearized sw
+    WRITE(NULOUT,*) 'USING 2 SPEC.INTERVALS FOR LINEARIZED SW'
+    NSW=2
+    CALL SUSWN   (NTSW, NSW)
+    CALL SUCLOPN (NTSW, NSW, NFLEVG)
+    CALL SUAERSN (NTSW, NSW)
+  ENDIF
+ENDIF
+
 
 !     7.5 resetting logicals to configuration 131
 
@@ -575,7 +606,7 @@ IF (LHOOK) CALL DR_HOOK('CUN3',1,ZHOOK_HANDLE)
 CONTAINS
 SUBROUTINE PHYSICS_OFF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PHYSICS_OFF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CUN3:PHYSICS_OFF',0,ZHOOK_HANDLE)
 LLEPHYS=LEPHYS ; LEPHYS=.FALSE.
 LLEVDIF=LEVDIF ; LEVDIF=.FALSE.
 LLESURF=LESURF ; LESURF=.FALSE.
@@ -591,12 +622,12 @@ LLESICE=LESICE ; LESICE=.FALSE.
 LLEDCLD=LEDCLD ; LEDCLD=.FALSE.
 LLAGPHY=LAGPHY ; LAGPHY=.FALSE.
 CALL DEACT_CLOUD_GFL
-IF (LHOOK) CALL DR_HOOK('PHYSICS_OFF',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CUN3:PHYSICS_OFF',1,ZHOOK_HANDLE)
 END SUBROUTINE PHYSICS_OFF
 
 SUBROUTINE PHYSICS_ON
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('PHYSICS_ON',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CUN3:PHYSICS_ON',0,ZHOOK_HANDLE)
 LEPHYS=LLEPHYS
 LEVDIF=LLEVDIF
 LESURF=LLESURF
@@ -612,7 +643,7 @@ LESICE=LLESICE
 LEDCLD=LLEDCLD
 LAGPHY=LLAGPHY
 CALL REACT_CLOUD_GFL
-IF (LHOOK) CALL DR_HOOK('PHYSICS_ON',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CUN3:PHYSICS_ON',1,ZHOOK_HANDLE)
 END SUBROUTINE PHYSICS_ON
 END SUBROUTINE CUN3
 !     -----------------------------------------------------------------

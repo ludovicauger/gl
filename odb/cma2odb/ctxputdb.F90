@@ -3,6 +3,10 @@
 #endif
 SUBROUTINE ctxputdb(khandle, kctxid, kretcode)
 
+#ifdef NAG
+use f90_unix_io, only: flush
+#endif
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPIB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE yomoml
@@ -50,7 +54,7 @@ inumt = OML_MAX_THREADS()
 !== First time stuff
 
 if (first_time) then ! outer
-!$ CALL COML_SET_LOCK()
+!$ CALL OML_SET_LOCK
 
  if (first_time) then
   CALL cODB_getenv('ODB_PUT', env)
@@ -87,7 +91,7 @@ if (first_time) then ! outer
   first_time = .FALSE.
  endif
 
-!$ CALL COML_UNSET_LOCK()
+!$ CALL OML_UNSET_LOCK
 endif ! if (first_time) then ! outer
 
 if (.not.allocated(ctx)) then
@@ -132,80 +136,6 @@ imaster = ctx(kctxid,it)%master
 imaster = max(1,min(imaster,inumview))
 
 
-!== Handle shared indices (now for MOBHDR/MOBODY copying only)
-
-
-do j=1,inumview
-  if (.not.ctx(kctxid,it)%view(j)%processed) cycle
-  jref = ctx(kctxid,it)%view(j)%shared_index
-  if (jref >= 1 .and. jref <= inumview) then
-    if (.not.ctx(kctxid,it)%view(jref)%processed) cycle        ! Skip this
-    if (.not.associated(ctx(kctxid,it)%view(jref)%colput)) cycle
-    icase = ctx(kctxid,it)%view(j)%ncase
-    irows = ctx(kctxid,it)%view(jref)%nrows ! From reference view (i.e.ROBHDR/ROBODY)
-    icols = ctx(kctxid,it)%view(j)%ncols    ! Determined via intcoldb()-routine in CTXGETDB
-    ighost = ctx(kctxid,it)%view(j)%nghost  ! Has no use here, though
-    select case (icase)
-    case (JPCASE_MOBHDR)
-      if (associated(MOBHDR)) then
-#ifndef SGI
-        IF(LLP)WRITE(IU,9) 'MOBHDR    ',loc_addr(MOBHDR),SIZE(MOBHDR),SHAPE(MOBHDR)
-        if (LLP) call flush(IU)
-#endif
-        if (associated(ROBHDR)) then
-#ifndef SGI
-          if (LLdump) CALL odb_iarray_dump(khandle, 'MOBHDR ==> ROBHDR', '#iput#'//ctx(kctxid,it)%view(jref)%name, &
-           & ctx(kctxid,it)%view(jref)%colnames, ctx(kctxid,it)%view(jref)%colput, &
-           & ctx(kctxid,it)%view(jref)%mdbnames, &
-           & NCOLS_MOBHDR, IU_dump, &
-           & MOBHDR, size(MOBHDR, dim=1), &
-           & NROWS_MOBHDR, NCOLS_MOBHDR, 1) 
-#endif
-          do jloop=1,NCOLS_MOBHDR
-            if (ctx(kctxid,it)%view(jref)%colput(jloop)) then ! Taken from the ref. view
-              ROBHDR(1:NROWS_MOBHDR, jloop) = MOBHDR(1:NROWS_MOBHDR, jloop)
-            endif
-          enddo
-        endif
-        deallocate(MOBHDR)
-        nullify(MOBHDR)
-        NROWS_MOBHDR = 0
-        NCOLS_MOBHDR = 0
-      endif
-    case (JPCASE_MOBODY)
-      if (associated(MOBODY)) then
-#ifndef SGI
-        IF(LLP)WRITE(IU,9) 'MOBODY    ',loc_addr(MOBODY),SIZE(MOBODY),SHAPE(MOBODY)
-        if (LLP) call flush(IU)
-#endif
-        if (associated(ROBODY)) then
-#ifndef SGI
-          if (LLdump) CALL odb_iarray_dump(khandle, 'MOBODY ==> ROBODY', '#iput#'//ctx(kctxid,it)%view(jref)%name, &
-           & ctx(kctxid,it)%view(jref)%colnames, ctx(kctxid,it)%view(jref)%colput, &
-           & ctx(kctxid,it)%view(jref)%mdbnames, &
-           & NCOLS_MOBODY, IU_dump, &
-           & MOBODY, size(MOBODY, dim=1), &
-           & NROWS_MOBODY, NCOLS_MOBODY, 1) 
-#endif
-          do jloop=1,NCOLS_MOBODY
-            if (ctx(kctxid,it)%view(jref)%colput(jloop)) then ! Taken from the ref. view
-              ROBODY(1:NROWS_MOBODY, jloop) = MOBODY(1:NROWS_MOBODY, jloop)
-            endif
-          enddo
-        endif
-        deallocate(MOBODY)
-        nullify(MOBODY)
-        NROWS_MOBODY = 0
-        NCOLS_MOBODY = 0
-      endif
-    case default ! A "nutcase"
-      CALL abortdb('CTXPUTDB', 'Invalid case for shared indices', icase)
-      goto 9999
-    end select
-    ctx(kctxid,it)%view(j)%processed = .FALSE.
-  endif ! if (jref >= 1 .and. jref <= inumview)
-enddo
-
 !== do PUT & deallocate ==
 
 do j=1,inumview
@@ -225,16 +155,6 @@ do j=1,inumview
         deallocate(ROBHDR)
         nullify(ROBHDR)
       endif
-    case (JPCASE_MOBHDR)
-      if (associated(MOBHDR)) then
-#ifndef SGI
-        IF(LLP)WRITE(IU,9) 'MOBHDR    ',loc_addr(MOBHDR),SIZE(MOBHDR),SHAPE(MOBHDR)
-        if (LLP) call flush(IU)
-#endif
-        CALL iput('iput() MOBHDR', MOBHDR, NROWS_MOBHDR, NCOLS_MOBHDR)
-        deallocate(MOBHDR)
-        nullify(MOBHDR)
-      endif
     case (JPCASE_ROBODY)
       if (associated(ROBODY)) then
 #ifndef SGI
@@ -244,16 +164,6 @@ do j=1,inumview
         CALL dput('dput() ROBODY', ROBODY, NROWS_ROBODY, NCOLS_ROBODY)
         deallocate(ROBODY)
         nullify(ROBODY)
-      endif
-    case (JPCASE_MOBODY)
-      if (associated(MOBODY)) then
-#ifndef SGI
-        IF(LLP)WRITE(IU,9) 'MOBODY    ',loc_addr(MOBODY),SIZE(MOBODY),SHAPE(MOBODY)
-        if (LLP) call flush(IU)
-#endif
-        CALL iput('iput() MOBODY', MOBODY, NROWS_MOBODY, NCOLS_MOBODY)
-        deallocate(MOBODY)
-        nullify(MOBODY)
       endif
     case (JPCASE_SATHDR)
       if (associated(SATHDR)) then
@@ -313,16 +223,6 @@ do j=1,inumview
         CALL dput('dput() ROBSU', ROBSU, NROWS_ROBSU, NCOLS_ROBSU)
         deallocate(ROBSU)
         nullify(ROBSU)
-      endif
-    case (JPCASE_MOBSU)
-      if (associated(MOBSU)) then
-#ifndef SGI
-        IF(LLP)WRITE(IU,9) 'MOBSU     ',loc_addr(MOBSU),SIZE(MOBSU),SHAPE(MOBSU)
-        if (LLP) call flush(IU)
-#endif
-        CALL iput('iput() MOBSU', MOBSU, NROWS_MOBSU, NCOLS_MOBSU)
-        deallocate(MOBSU)
-        nullify(MOBSU)
       endif
     case default ! A "nutcase"
       CALL abortdb('CTXPUTDB', 'Invalid case to execute', icase)
@@ -455,39 +355,6 @@ NROWS_array = 0
 NCOLS_array = 0
 IF (LHOOK) CALL DR_HOOK('DPUT',1,ZHOOK_HANDLE)
 END SUBROUTINE dput
-
-SUBROUTINE iput(dump_name, array, NROWS_array, NCOLS_array)
-implicit none
-character(len=*), intent(in) :: dump_name
-INTEGER(KIND=JPIM), intent(inout)  :: array(:,0:)
-INTEGER(KIND=JPIM), intent(inout)  :: NROWS_array, NCOLS_array
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('IPUT',0,ZHOOK_HANDLE)
-if (really_put .AND. ctx(kctxid,it)%view(j)%putdb) then
-  if (ANY(ctx(kctxid,it)%view(j)%colput)) then
-#ifndef SGI
-    if (LLdump) CALL odb_iarray_dump(khandle, dump_name, '(iput)'//ctx(kctxid,it)%view(j)%name, &
-     & ctx(kctxid,it)%view(j)%colnames, ctx(kctxid,it)%view(j)%colput, &
-     & ctx(kctxid,it)%view(j)%mdbnames, &
-     & NCOLS_array, IU_dump, &
-     & array, size(array, dim=1), &
-     & NROWS_array, NCOLS_array, lbound(array, dim=2)) 
-#endif
-    iret = ODB_put(khandle, &
-     & ctx(kctxid,it)%view(j)%name, &
-     & array(:,0:NCOLS_array), &
-     & NROWS_array, &
-     & ncols=NCOLS_array, &
-     & poolno=ipoolno, &
-     & colput=ctx(kctxid,it)%view(j)%colput) 
-    ctx(kctxid,it)%view(j)%put_count = ctx(kctxid,it)%view(j)%put_count + 1
-    CALL update_timestamp(JP_TSTAMP_PUT)
-  endif
-endif
-NROWS_array = 0
-NCOLS_array = 0
-IF (LHOOK) CALL DR_HOOK('IPUT',1,ZHOOK_HANDLE)
-END SUBROUTINE iput
 
 SUBROUTINE update_timestamp(k)
 implicit none

@@ -200,6 +200,11 @@ INTEGER(KIND=JPIM) :: NBLKOUT
 !  napsets :  number of apple sets at the poles. Default is zero.
 !  nglobalindex : mapping of local grid points to global grid points
 !               : used for debugging
+!  nglobalproc  : global data structure containing proc distribution
+!                 an ngptotg array that maps owning proc
+!  nlocalindex  : global data structure containing local index
+!                 an ngptotg array that maps the local index into a
+!                 ngptot array for the owning proc
 
 !  -- SLCSET and SLRSET variables (based on NSLWIDE).
 !  naslb1  :  local inner dimension of semi-Lagrangian buffer. It is
@@ -347,6 +352,9 @@ INTEGER(KIND=JPIM),ALLOCATABLE,TARGET :: NFRSTLAT(:)
 INTEGER(KIND=JPIM),ALLOCATABLE,TARGET :: NLSTLAT(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NBSETLEV(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NGLOBALINDEX(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NGLOBALPROC(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NLOCALINDEX(:)
+
 LOGICAL,ALLOCATABLE:: LSPLITLAT(:)
 
 INTEGER(KIND=JPIM),ALLOCATABLE:: MYLATS(:)

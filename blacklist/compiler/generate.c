@@ -1,6 +1,10 @@
 
 /* generate.c */
 
+/* cfptrash is a workaround by Eric Sevault and Ryad El Khatib 02-Mar-2007 */
+/* after glibc reported error on LinuxPC & NEC TX leading to segmentation  */
+/* violation before C_blacklist_header.h is made */
+
 #include "defs.h"
 
 extern BL_Cmd_List *BL_start_cmd();
@@ -9,8 +13,11 @@ extern int BL_nested_ifs;
 extern int BL_max_if_nesting;
 extern int BL_maxargs;
 extern int BL_count_external;
+extern int BL_no_char_limit;
 
 PRIVATE FILE *cfp = NULL;
+PRIVATE FILE *cfptrash[3];
+PRIVATE int cfpcount = 0;
 PRIVATE char *cfile = NULL;
 PRIVATE void dump_c(BL_Tree *pnode);
 PRIVATE int deactivate_statement(BL_Tree *pnode);
@@ -25,6 +32,7 @@ PRIVATE int in_if_cond = 0;
   { int i; fprintf(cfp,"   "); for (i=0; i<=BL_nested_ifs; i++) fprintf(cfp,"  "); }
 /* #define STAR (psym->flag == BL_REFCONST && psym->if_flagged && !psym->str) ? "*" : "" */
 #define STAR "*"
+#define DBL  "DBL_"
 
 PRIVATE char *Capitalize(const char *name)
 {
@@ -37,22 +45,28 @@ PRIVATE char *Capitalize(const char *name)
   return Capitalized_name;
 }
 
+PRIVATE BL_close_all(void)
+{
+  int j;
+  for (j=0; j<cfpcount; j++) {
+    fclose(cfptrash[j]);
+  }
+  return;
+}
+
 PRIVATE FILE *BL_open_C_file(char *BL_cfile, char *mode)
 {
-  if (cfp) {
-    /* printf("\n"); */
-    fclose(cfp);
-  }
 
   if (!BL_cfile) cfile = "C_code.c";
   else cfile = STRDUP(BL_cfile);
 
   printf("*** Writing C-code to %sfile \"%s\"\n",
-	 (strcmp(cfile,"C_code.c") == 0) ? "" : "include-",
-	 cfile);
+         (strcmp(cfile,"C_code.c") == 0) ? "" : "include-",
+         cfile);
   fflush(stdout);
 
   cfp = fopen(cfile,mode);
+  cfptrash[cfpcount++] = cfp;
 
   return cfp;
 }
@@ -80,25 +94,31 @@ PUBLIC void BL_generate_C_code()
   if (gen_main) ncategs = 1;
 
   BL_write_function_prototypes(cfp);
-  fprintf(cfp,"extern int C_fail(int reason, double seriousness, char *fdb_vars, int lineno,\n");
-  fprintf(cfp,"                  int *last_reason, double *last_seriousness,\n");
-  fprintf(cfp,"                  char BL_feedback_vars[], int *last_lineno);\n\n");
+  fprintf(cfp,"extern int C_fail(int reason, double seriousness,\n");
+  fprintf(cfp,"                  int lineno, char *fdb_vars,\n");
+  fprintf(cfp,"                  int *last_reason, double *last_seriousness, int *last_lineno,\n");
+  fprintf(cfp,"                  const int VARIDX[], int VARIDX_LEN,\n");
+  fprintf(cfp,"                  const int NAME_INDEX[], int NAME_INDEX_LEN,\n");
+  fprintf(cfp,"                  int KFEEDBACK[], int KFEEDBACK_SIZE, int ENABLE_fill_fbv);\n\n");
 
   fprintf(cfp,"\n#define MIN(a,b) ((a) < (b) ? (a) : (b))\n");
   fprintf(cfp,"\n#define MAX(a,b) ((a) > (b) ? (a) : (b))\n");
-  fprintf(cfp,"\n\n#define NIX    NAME_INDEX\n");
+  fprintf(cfp,"\n");
   fprintf(cfp,
-	  "#define DTOD(i) (NIX[i]>=0 && NIX[i]<KDATA) ? &ZDATA[NIX[i]] : NULL\n");
+          "#define DTOD(i)   (NAME_INDEX[i]>=0 && NAME_INDEX[i]<KDATA) ? &ZDATA[NAME_INDEX[i]] : NULL\n");
   fprintf(cfp,
-	  "#define DTOS(i) (NIX[i]>=0 && NIX[i]<KDATA) ? dtos(STR[i],&ZDATA[NIX[i]]) : NULL\n");
+          "#define DTOS(i)   (NAME_INDEX[i]>=0 && NAME_INDEX[i]<KDATA) ? dtos(STR[i],&ZDATA[NAME_INDEX[i]]) : NULL\n");
 
-  fprintf(cfp,"\nextern int   wildcard_strcmp(const char *left_str, const char *right_str);\n");
-  fprintf(cfp,  "extern char *dtos(char s[], const double *dval);\n");
-  fprintf(cfp,  "extern char *dynamic_mditest(int no_of_external_symbols,\n");
-  fprintf(cfp,  "                             const unsigned char mask[],\n");
-  fprintf(cfp,  "                             const int NAME_INDEX[],\n");
-  fprintf(cfp,  "                             int NAME_INDEX_LEN,\n");
-  fprintf(cfp,  "                             const double ZDATA[], int KDATA);\n");
+  fprintf(cfp,"\n");
+  fprintf(cfp,"extern int   wildcard_strcmp(const char *left_str, const char *right_str, const int is_8);\n");
+  fprintf(cfp,"extern int   fast_strcmp(const unsigned long long int *left_str, const unsigned long long int *right_str);\n");
+  fprintf(cfp,"\n");
+  fprintf(cfp,"extern char *dtos(char s[], const double *dval);\n");
+  fprintf(cfp,"extern char *dynamic_mditest(int no_of_external_symbols,\n");
+  fprintf(cfp,"                             const unsigned char mask[],\n");
+  fprintf(cfp,"                             int VARIDX[], int *VARIDX_LEN,\n");
+  fprintf(cfp,"                             const int NAME_INDEX[], int NAME_INDEX_LEN,\n");
+  fprintf(cfp,"                             const double ZDATA[], int KDATA);\n");
 
   fprintf(cfp,"\ntypedef struct _Symbol_Data {\n");
   fprintf(cfp,"  const char *symbol_name;\n");
@@ -129,8 +149,8 @@ PUBLIC void BL_generate_C_code()
   for (psym = BL_start_symbol(); psym != NULL; psym = psym->next) {
     if (psym->flag == BL_REFCONST && psym->if_flagged) {
       fprintf(cfp,"  \"%s\", \"/%s/\", %d, %d,\n", 
-	      psym->name, psym->name, 
-	      psym->str ? 1 : 0, psym->special ? 1 : 0);
+              psym->name, psym->name, 
+              psym->str ? 1 : 0, psym->special ? 1 : 0);
       jc++;
     }
   }
@@ -144,8 +164,13 @@ PUBLIC void BL_generate_C_code()
     "{ printf(\"Failed(%%s): Line=%%d\\n\",Statid,abs(line)); return 1;}\n");
   }
 
-  fprintf(cfp,"#define SC(s,str) (!strcmp((s),(str)))\n");
-  fprintf(cfp,"#define WC(s,str) (!wildcard_strcmp((s),(str)))\n");
+  fprintf(cfp,"#if %d\n",(!BL_no_char_limit) ? 1 : 0); /* !BL_no_char_limit is the default */
+  fprintf(cfp,"#define SC(s,str) (fast_strcmp((const unsigned long long int *)%s##s,(const unsigned long long int *)(str)) == 0)\n",DBL);
+  fprintf(cfp,"#define WC(s,str) (wildcard_strcmp((s),(str),1) == 0)\n");
+  fprintf(cfp,"#else\n");
+  fprintf(cfp,"#define SC(s,str) (strcmp((s),(str)) == 0)\n");
+  fprintf(cfp,"#define WC(s,str) (wildcard_strcmp((s),(str),0) == 0)\n");
+  fprintf(cfp,"#endif\n");
 
   fprintf(cfp,"\n");
   fprintf(cfp,"/* Reserved keywords (constants) */\n");
@@ -154,19 +179,18 @@ PUBLIC void BL_generate_C_code()
   for (psym = BL_start_symbol(); psym != NULL; psym = psym->next) {
     if (psym->flag == BL_REFCONST && !psym->if_flagged) {
       if (psym->str) {
-	fprintf(cfp,"#define %s \"%s\"\n",
-		Capitalize(psym->name),psym->str);
+        fprintf(cfp,"#define %s \"%s\"\n",
+                Capitalize(psym->name),psym->str);
       }
       else {
-	fprintf(cfp,"#define %s ((double)%.15g)\n",
-		Capitalize(psym->name),psym->dval);
+        fprintf(cfp,"#define %s ((double)%.15g)\n",
+                Capitalize(psym->name),psym->dval);
       }
     }
   }
 
   if (BL_maxargs > 0) {
     BL_Cmd_List *pcmd;
-    int i;
     
     for (pcmd = BL_start_cmd(); pcmd != NULL; pcmd = pcmd->next) {
       int numfuncs = 0;
@@ -185,30 +209,30 @@ PUBLIC void BL_generate_C_code()
       fprintf(cfp,"{");
       marker = "\n";
       for (psym = BL_start_symbol(); psym != NULL; psym = psym->next) {
-	if (psym->flag == BL_REFCONST && psym->if_flagged) {
-	  if (psym->str) {
-	    fprintf(cfp,"%s    const   char %s[%d+1] = \"%s\"",marker, 
-		    psym->name, 
-		    strlen(psym->str),
-		    psym->str);
-	  }
-	  else {
-	    fprintf(cfp,"%s    const double %s = %.15g",marker,
-		    psym->name, psym->dval);
-	  }
-	  marker = ";\n";
-	}
+        if (psym->flag == BL_REFCONST && psym->if_flagged) {
+          if (psym->str) {
+            fprintf(cfp,"%s    const   char %s[%d+1] = \"%s\"",marker, 
+                    psym->name, 
+                    (int) strlen(psym->str),
+                    psym->str);
+          }
+          else {
+            fprintf(cfp,"%s    const double %s = %.15g",marker,
+                    psym->name, psym->dval);
+          }
+          marker = ";\n";
+        }
       }
       fprintf(cfp,"%s\nreturn\n",marker);
 
       fprintf(cfp,"%s(",blacklist_generic);
       marker = "\n";
       for (psym = BL_start_symbol(); psym != NULL; psym = psym->next) {
-	if (psym->flag == BL_REFCONST && psym->if_flagged) {
-	  if (psym->str) fprintf(cfp,"%s\t%s",marker, psym->name);
-	  else           fprintf(cfp,"%s\t&%s",marker,psym->name);
-	  marker = ",\n";
-	}
+        if (psym->flag == BL_REFCONST && psym->if_flagged) {
+          if (psym->str) fprintf(cfp,"%s\t%s",marker, psym->name);
+          else           fprintf(cfp,"%s\t&%s",marker,psym->name);
+          marker = ",\n";
+        }
       }
       fprintf(cfp,");\n}\n");
       fprintf(cfp,"\nvoid %s(",blacklist_generic);
@@ -216,8 +240,8 @@ PUBLIC void BL_generate_C_code()
 
     else { /* !gen_main */
       if (j==0) {
-	fprintf(cfp,"#include \"%s\"\n\n", category_file[0]);
-	fprintf(cfp,"#include \"%s\"\n\n", category_file[1]);
+        fprintf(cfp,"#include \"%s\"\n\n", category_file[0]);
+        fprintf(cfp,"#include \"%s\"\n\n", category_file[1]);
       }
 
       BL_open_C_file(category_file[j],"w");
@@ -227,10 +251,11 @@ PUBLIC void BL_generate_C_code()
     if (!gen_main) {
       fprintf(cfp,"\tint   *LR,    /* last_reason */\n");
       fprintf(cfp,"\tdouble *LS,    /* last_seriousness */\n");
-      fprintf(cfp,"\tchar    FBV[], /* BL_feedback_vars[] */\n");
       fprintf(cfp,"\tint   *LL,    /* last_lineno */\n");
-      fprintf(cfp,"\tunsigned char ENABLE_printing,\n");
-      fprintf(cfp,"\tunsigned char ENABLE_mditesting,\n");
+      fprintf(cfp,"\tint KFEEDBACK[], int KFEEDBACK_SIZE, /* F.B.-vector */\n");
+      fprintf(cfp,"\tint ENABLE_printing,\n");
+      fprintf(cfp,"\tint ENABLE_mditesting,\n");
+      fprintf(cfp,"\tint ENABLE_fill_fbv,\n");
       fprintf(cfp,"\tconst int NAME_INDEX[], int NAME_INDEX_LEN,\n");
       fprintf(cfp,"\tconst double ZDATA[], int KDATA,");
     }
@@ -245,8 +270,8 @@ PUBLIC void BL_generate_C_code()
     if (BL_maxargs > 0 && max_numfuncs > 0) {
       int i;
       for (i=1; i<=max_numfuncs; i++) {
-	fprintf(cfp,"double ARGS%d[%d];\n",i,BL_maxargs);
-	TABS;
+        fprintf(cfp,"double ARGS%d[%d];\n",i,BL_maxargs);
+        TABS;
       }
     }
     /*
@@ -264,24 +289,29 @@ PUBLIC void BL_generate_C_code()
     jc = 0;
     for (psym = BL_start_symbol(); psym != NULL; psym = psym->next) {
       if (psym->flag == BL_REFCONST && psym->if_flagged) {
-	if (!(j==1 && psym->special)) {
-	  if (psym->str) 
-	    fprintf(cfp,
-		    "const   char *%s = DTOS(%d);\n",
-		    psym->name,jc);
-	  else           
-	    fprintf(cfp,
-		    "const double %s%s = DTOD(%d);\n",
-		    STAR,psym->name,jc);
-	}
-	else {
-	  if (psym->str) 
-	    fprintf(cfp,"/* const   char *%s = NULL; */\n",psym->name);
-	  else           
-	    fprintf(cfp,"/* const double %s%s = NULL; */\n",STAR,psym->name);
-	}
-	jc++;
-	TABS;
+        if (!(j==1 && psym->special)) {
+          if (psym->str) {
+            fprintf(cfp,
+                    "const   char *%s = DTOS(%d);\n",
+                    psym->name,jc);
+            TABS;
+            fprintf(cfp,
+                    "const double %s%s%s = DTOD(%d);\n",
+                    STAR,DBL,psym->name,jc);
+          }
+          else           
+            fprintf(cfp,
+                    "const double %s%s = DTOD(%d);\n",
+                    STAR,psym->name,jc);
+        }
+        else {
+          if (psym->str) 
+            fprintf(cfp,"/* const   char *%s = NULL; */\n",psym->name);
+          else           
+            fprintf(cfp,"/* const double %s%s = NULL; */\n",STAR,psym->name);
+        }
+        jc++;
+        TABS;
       }
     }
 
@@ -290,15 +320,15 @@ PUBLIC void BL_generate_C_code()
 
       jc = 0;
       for (psym = BL_start_symbol(); psym != NULL; psym = psym->next) {
-	if (psym->flag == BL_REFCONST && psym->if_flagged) {
-	  if (!(j==1 && psym->special)) {
-	    fprintf(cfp,"1%c",(++jc<BL_count_external)?',':' ');
-	  }
-	  else {
-	    fprintf(cfp,"0%c",(++jc<BL_count_external)?',':' ');
-	  }
-	}
-      }
+        if (psym->flag == BL_REFCONST && psym->if_flagged) {
+          if (!(j==1 && psym->special)) {
+            fprintf(cfp,"1%c",(++jc<BL_count_external)?',':' ');
+          }
+          else {
+            fprintf(cfp,"0%c",(++jc<BL_count_external)?',':' ');
+          }
+        }
+      } 
 
       fprintf(cfp,"};\n");
       TABS;
@@ -306,9 +336,9 @@ PUBLIC void BL_generate_C_code()
   
     for (psym = BL_start_symbol(); psym != NULL; psym = psym->next) {
       if (psym->flag == BL_REF) {
-	if (psym->str) fprintf(cfp,"char  *%s;\n",psym->name);
-	else           fprintf(cfp,"double %s;\n",psym->name);
-	TABS;
+        if (psym->str) fprintf(cfp,"char  *%s;\n",psym->name);
+        else           fprintf(cfp,"double %s;\n",psym->name);
+        TABS;
       }
     }
 
@@ -329,7 +359,7 @@ PUBLIC void BL_generate_C_code()
       TABS;
 
       fprintf(cfp,"fprintf(stderr,\"%s:  \");\n",
-	      (j==0) ? "Body entry" : "Header");
+              (j==0) ? "Body entry" : "Header");
       TABS;
 
       fprintf(cfp,
@@ -337,38 +367,38 @@ PUBLIC void BL_generate_C_code()
       TABS;
 
       for (psym = BL_start_symbol(); psym != NULL; psym = psym->next) {
-	if (psym->flag == BL_REFCONST && psym->if_flagged) {
-	  if (!(j==1 && psym->special)) {
-	    i++;
-	    if (psym->str) {
-	      fprintf(cfp,
-		      "fprintf(stderr,\"\\t%s = \\\"%%s\\\"\",%s?%s:\"<undefined>\");\n",
-		      psym->name,
-		      psym->name,
-		      psym->name);
-	      i = ndiv;
-	    }
-	    else {
-	      fprintf(cfp,
-		      "if (%s) fprintf(stderr,\"\\t%s = %%.15g\",%s%s);\n",
-		      psym->name,
-		      psym->name,
-		      STAR,psym->name);
-	      TABS;
-	      fprintf(cfp,
-		      "else fprintf(stderr,\"\\t%s = <undefined>\");\n",
-		      psym->name);
-	    }
-	    TABS;
-	    if (i%ndiv == 0) {
-	      fprintf(cfp,"fprintf(stderr,\"\\n\");\n");
-	      TABS;
-	    }
-	  }
-	}
+        if (psym->flag == BL_REFCONST && psym->if_flagged) {
+          if (!(j==1 && psym->special)) {
+            i++;
+            if (psym->str) {
+              fprintf(cfp,
+                      "fprintf(stderr,\"\\t%s = \\\"%%s\\\"\",%s?%s:\"<undefined>\");\n",
+                      psym->name,
+                      psym->name,
+                      psym->name);
+              i = ndiv;
+            }
+            else {
+              fprintf(cfp,
+                      "if (%s) fprintf(stderr,\"\\t%s = %%.15g\",%s%s);\n",
+                      psym->name,
+                      psym->name,
+                      STAR,psym->name);
+              TABS;
+              fprintf(cfp,
+                      "else fprintf(stderr,\"\\t%s = <undefined>\");\n",
+                      psym->name);
+            }
+            TABS;
+            if (i%ndiv == 0) {
+              fprintf(cfp,"fprintf(stderr,\"\\n\");\n");
+              TABS;
+            }
+          }
+        }
       }
       if (i>0 && i%ndiv != 0) {
-	fprintf(cfp,"fprintf(stderr,\"\\n\");\n");
+        fprintf(cfp,"fprintf(stderr,\"\\n\");\n");
       }
 
       BL_nested_ifs--;
@@ -378,24 +408,47 @@ PUBLIC void BL_generate_C_code()
       TABS;
       fprintf(cfp,"if (ENABLE_mditesting) {\n");
       BL_nested_ifs++;
+
+      TABS;
+      fprintf(cfp,"int VARIDX_LEN = 0;\n");
+
+      TABS;
+      fprintf(cfp,"int *VARIDX = malloc((NAME_INDEX_LEN + 1) * sizeof(*VARIDX));\n");
+
       TABS;
       fprintf(cfp,
-	      "char *p = dynamic_mditest(MIN(%d,KDATA), mask, NAME_INDEX, NAME_INDEX_LEN, ZDATA, KDATA);\n",
-	      BL_count_external);
+              "char *p = dynamic_mditest(MIN(%d,KDATA), mask, VARIDX, &VARIDX_LEN,\n",
+              BL_count_external);
+
+      TABS;
+      TABS;
+      fprintf(cfp,
+              "NAME_INDEX, NAME_INDEX_LEN, ZDATA, KDATA);\n");
 
       TABS;
       fprintf(cfp,"if (p) {\n");
       BL_nested_ifs++;
 
       TABS;
-      fprintf(cfp,"RC=C_fail(MDI_failure, 1.0, strdup(p), 0, LR, LS, FBV, LL);\n");
+      fprintf(cfp,"RC=C_fail(MDI_failure, 1.0, 0, p, LR, LS, LL, VARIDX, VARIDX_LEN,\n");
 
       TABS;
-      fprintf(cfp,"if (RC) goto return_RC;\n");
+      TABS;
+      fprintf(cfp,"NAME_INDEX, NAME_INDEX_LEN, KFEEDBACK, KFEEDBACK_SIZE, ENABLE_fill_fbv);\n");
+
       BL_nested_ifs--;
 
       TABS;
       fprintf(cfp,"}  /* if (p) */\n");
+
+      TABS;
+      fprintf(cfp,"if (p) free(p);\n");
+      TABS;
+      fprintf(cfp,"if (VARIDX) free(VARIDX);\n");
+
+      TABS;
+      fprintf(cfp,"if (RC) goto return_RC;\n");
+
       BL_nested_ifs--;
 
       TABS;
@@ -409,17 +462,17 @@ PUBLIC void BL_generate_C_code()
       in_if_cond = 0;
 
       for (pcmd = BL_start_cmd(); pcmd != NULL; pcmd = pcmd->next) {
-	lineno = pcmd->lineno;
-	newline_required = 1;
-	next_funcno = 1;
+        lineno = pcmd->lineno;
+        newline_required = 1;
+        next_funcno = 1;
 
-	if (pcmd->active) {
-	  dump_c(pcmd->node);
-	  if (newline_required) {
-	    fprintf(cfp,";\n");
-	    TABS;
-	  }
-	}
+        if (pcmd->active) {
+          dump_c(pcmd->node);
+          if (newline_required) {
+            fprintf(cfp,";\n");
+            TABS;
+          }
+        }
       }
     }
 
@@ -429,69 +482,71 @@ PUBLIC void BL_generate_C_code()
     fprintf(cfp,"return_RC:\n");
     TABS;
     fprintf(cfp,
-	    "if (ENABLE_printing && RC) { fprintf(stderr,\"\\t\\t<%s rejected>\\n\"); }\n",
-	    (j==0) ? "Body entry" : "Report");
+            "if (ENABLE_printing && RC) { fprintf(stderr,\"\\t\\t<%s rejected>\\n\"); }\n",
+            (j==0) ? "Body entry" : "Report");
     TABS;
     fprintf(cfp,"*retcode = RC; return;}\n");
 
-    fclose(cfp);
+    /* fclose(cfp); */
 
     if (j == 0 && ncategs > 1) {
       BL_Cmd_List *pcmd;
 
       if (BL_max_if_nesting == 0) {
-	for (pcmd = BL_start_cmd(); pcmd != NULL; pcmd = pcmd->next) {
-	  if (deactivate_statement(pcmd->node)) pcmd->active = 0;
-	}
+        for (pcmd = BL_start_cmd(); pcmd != NULL; pcmd = pcmd->next) {
+          if (deactivate_statement(pcmd->node)) pcmd->active = 0;
+        }
       }
       else {
-	/* BL_Cmd_List **if_cmd = ALLOC(BL_max_if_nesting, sizeof(**if_cmd)); */
-	BL_Cmd_List *if_cmd[NCMD_STACK];
-	BL_nested_ifs = -1;
-	in_if_cond = 0;
+        /* BL_Cmd_List **if_cmd = ALLOC(BL_max_if_nesting, sizeof(**if_cmd)); */
+        BL_Cmd_List *if_cmd[NCMD_STACK];
+        BL_nested_ifs = -1;
+        in_if_cond = 0;
 
-	for (pcmd = BL_start_cmd(); pcmd != NULL; pcmd = pcmd->next) {
-	  BL_Tree *pnode = pcmd->node;
+        for (pcmd = BL_start_cmd(); pcmd != NULL; pcmd = pcmd->next) {
+          BL_Tree *pnode = pcmd->node;
 
-	  if (pnode) {
-	    int type = pnode->type;
-	    
-	    switch (type) {
-	    case BL_IF:
-	      BL_nested_ifs++;
-	      if_cmd[BL_nested_ifs] = pcmd;
-	      if (deactivate_statement(pnode)) pcmd->active = 0;
-	      break;
-	      
-	    case BL_ENDIF:
-	      {
-		BL_Cmd_List *sub_pcmd = if_cmd[BL_nested_ifs];
-		int rejected = (sub_pcmd->active == 0) ? 1 : 0;
-		if (rejected) {
-		  for ( ; sub_pcmd != pcmd; sub_pcmd = sub_pcmd->next) {
-		    sub_pcmd->active = 0;
-		  }
-		  pcmd->active = 0;
-		}
-	      }
-	      BL_nested_ifs--;
-	      break;
-	      
-	    default:
-	      if (deactivate_statement(pnode)) pcmd->active = 0;
-	      break;
+          if (pnode) {
+            int type = pnode->type;
+            
+            switch (type) {
+            case BL_IF:
+              BL_nested_ifs++;
+              if_cmd[BL_nested_ifs] = pcmd;
+              if (deactivate_statement(pnode)) pcmd->active = 0;
+              break;
+              
+            case BL_ENDIF:
+              {
+                BL_Cmd_List *sub_pcmd = if_cmd[BL_nested_ifs];
+                int rejected = (sub_pcmd->active == 0) ? 1 : 0;
+                if (rejected) {
+                  for ( ; sub_pcmd != pcmd; sub_pcmd = sub_pcmd->next) {
+                    sub_pcmd->active = 0;
+                  }
+                  pcmd->active = 0;
+                }
+              }
+              BL_nested_ifs--;
+              break;
+              
+            default:
+              if (deactivate_statement(pnode)) pcmd->active = 0;
+              break;
 
-	    } /* switch (type) */
-	  } /* if (pnode) */
+            } /* switch (type) */
+          } /* if (pnode) */
 
-	  /* FREE(if_cmd); */
+          /* FREE(if_cmd); */
 
-	} /* for (pcmd = BL_start_cmd(); pcmd != NULL; pcmd = pcmd->next) */
+        } /* for (pcmd = BL_start_cmd(); pcmd != NULL; pcmd = pcmd->next) */
 
       } /* if (BL_max_if_nesting == 0) */
     }
 
   } /* for (j=0; j<ncategs; j++) */
+
+  BL_close_all();
 
   {
     char unix_cmd[MAXLINE];
@@ -504,13 +559,13 @@ PUBLIC void BL_generate_C_code()
 
     remove(gen_main ? "./C_code.x" : "./C_code.o");
     sprintf(unix_cmd,
-	    "%s %s %s %s %s %s",
-	    pcc ? pcc : "cc", 
-	    gen_main ? "":"-c",
-	    pflags ? pflags : "",
-	    cfile,
-	    (gen_main && plib) ? plib : "",
-	    gen_main ? "-lm -o C_code.x && ./C_code.x":"");
+            "%s %s %s %s %s %s",
+            pcc ? pcc : "cc", 
+            gen_main ? "":"-c",
+            pflags ? pflags : "",
+            cfile,
+            (gen_main && plib) ? plib : "",
+            gen_main ? "-lm -o C_code.x && ./C_code.x":"");
     printf("\t%s\n",unix_cmd);
     fflush(stdout);
     system(unix_cmd);
@@ -520,19 +575,19 @@ PUBLIC void BL_generate_C_code()
       char *complain_msg = NULL;
 
       if (gen_main) {
-	if (stat("C_code.x", &buf) != 0) {
-	  complain_msg = "Unable to create executable 'C_code.x'";
-	}
+        if (stat("C_code.x", &buf) != 0) {
+          complain_msg = "Unable to create executable 'C_code.x'";
+        }
       }
       else {
-	if (stat("C_code.o", &buf) != 0) {
-	  complain_msg = "Unable to create object file 'C_code.o'";
-	}
+        if (stat("C_code.o", &buf) != 0) {
+          complain_msg = "Unable to create object file 'C_code.o'";
+        }
       }
 
       if (complain_msg) {
-	fprintf(stderr,"\n*** Error: %s\n",complain_msg);
-	exit(95);
+        fprintf(stderr,"\n*** Error: %s\n",complain_msg);
+        exit(95);
       }
     }
 
@@ -597,16 +652,16 @@ PRIVATE void dump_c(BL_Tree *pnode)
 
     case BL_NAME:
       {
-	BL_Symbol_Table *psym = pnode->argv[0];
-	if (psym->flag == BL_REFCONST && psym->if_flagged)
-	  fprintf(cfp,"%s%s",STAR, psym->name);
-	else
-	  fprintf(cfp,"%s",
-		  (psym->flag == BL_REFCONST && !psym->if_flagged) ? 
-		  Capitalize(psym->name) : psym->name);
-	if (in_if_cond && psym->if_flagged) {
-	  FD_SET(BL_nested_ifs, psym->if_flagged);
-	}
+        BL_Symbol_Table *psym = pnode->argv[0];
+        if (psym->flag == BL_REFCONST && psym->if_flagged)
+          fprintf(cfp,"%s%s",STAR, psym->name);
+        else
+          fprintf(cfp,"%s",
+                  (psym->flag == BL_REFCONST && !psym->if_flagged) ? 
+                  Capitalize(psym->name) : psym->name);
+        if (in_if_cond && psym->if_flagged) {
+          FD_SET(BL_nested_ifs, psym->if_flagged);
+        }
       }
       break;
 
@@ -643,181 +698,197 @@ PRIVATE void dump_c(BL_Tree *pnode)
 
     case BL_PRINT:
       {
-	int i, numargs = pnode->argc;
+        int i, numargs = pnode->argc;
 
-	fprintf(cfp,"printf(\" \"); ");
-	for (i=0; i<numargs; i++) {
-	  BL_Tree *expr = pnode->argv[i];
-	  int type = expr->type;
+        fprintf(cfp,"printf(\" \"); ");
+        for (i=0; i<numargs; i++) {
+          BL_Tree *expr = pnode->argv[i];
+          int type = expr->type;
 
-	  switch (type) {
-	  case BL_NUMBER:
-	    fprintf(cfp,"printf(\"");
-	    dump_c(expr);
-	    fprintf(cfp," \"");
-	    break;
-	  case BL_STRING:
-	    fprintf(cfp,"printf(\"%%s \",");
-	    dump_c(expr);
-	    break;
-	  case BL_NAME:
-	    {
-	      BL_Symbol_Table *psym = expr->argv[0];
-	      fprintf(cfp,"printf(\"");
-	      if (psym->flag == BL_REFCONST || 
-		  psym->flag == BL_VAR ||
-		  psym->flag == BL_REF) {
-		if (psym->str) {
-		  fprintf(cfp,"%s = \\\"%%s\\\" \",%s",
-			  (psym->flag == BL_REFCONST && !psym->if_flagged) ? 
-			  Capitalize(psym->name) : psym->name,
-			  (psym->flag == BL_REFCONST && !psym->if_flagged) ? 
-			  Capitalize(psym->name) : psym->name);
-		}
-		else {
-		  fprintf(cfp,"%s = %%.15g \", %s%s",
-			  (psym->flag == BL_REFCONST && !psym->if_flagged) ? 
-			  Capitalize(psym->name) : psym->name,
-			  psym->if_flagged ? "*" : "",
-			  (psym->flag == BL_REFCONST && !psym->if_flagged) ? 
-			  Capitalize(psym->name) : psym->name);
-		}
-	      }
-	      else {
-		dump_c(expr);
-		fprintf(cfp," = %%.15g \",(double)");
-		dump_c(expr);
-	      }
-	    }
-	    break;
-	  default:
-	    fprintf(cfp,"printf(\"%%.15g \",(double)");
-	    dump_c(expr);
-	    break;  
-	  }
-	  fprintf(cfp,");\n");
-	  TABS;
-	}
-	fprintf(cfp,"printf(\"\\n\");\n");
-	TABS;
-	newline_required = 0;
+          switch (type) {
+          case BL_NUMBER:
+            fprintf(cfp,"printf(\"");
+            dump_c(expr);
+            fprintf(cfp," \"");
+            break;
+          case BL_STRING:
+            fprintf(cfp,"printf(\"%%s \",");
+            dump_c(expr);
+            break;
+          case BL_NAME:
+            {
+              BL_Symbol_Table *psym = expr->argv[0];
+              fprintf(cfp,"printf(\"");
+              if (psym->flag == BL_REFCONST || 
+                  psym->flag == BL_VAR ||
+                  psym->flag == BL_REF) {
+                if (psym->str) {
+                  fprintf(cfp,"%s = \\\"%%s\\\" \",%s",
+                          (psym->flag == BL_REFCONST && !psym->if_flagged) ? 
+                          Capitalize(psym->name) : psym->name,
+                          (psym->flag == BL_REFCONST && !psym->if_flagged) ? 
+                          Capitalize(psym->name) : psym->name);
+                }
+                else {
+                  fprintf(cfp,"%s = %%.15g \", %s%s",
+                          (psym->flag == BL_REFCONST && !psym->if_flagged) ? 
+                          Capitalize(psym->name) : psym->name,
+                          psym->if_flagged ? "*" : "",
+                          (psym->flag == BL_REFCONST && !psym->if_flagged) ? 
+                          Capitalize(psym->name) : psym->name);
+                }
+              }
+              else {
+                dump_c(expr);
+                fprintf(cfp," = %%.15g \",(double)");
+                dump_c(expr);
+              }
+            }
+            break;
+          default:
+            fprintf(cfp,"printf(\"%%.15g \",(double)");
+            dump_c(expr);
+            break;  
+          }
+          fprintf(cfp,");\n");
+          TABS;
+        }
+        fprintf(cfp,"printf(\"\\n\");\n");
+        TABS;
+        newline_required = 0;
       }
       break;
 
     case BL_IN:
       {
-	int i, numargs = pnode->argc;
-	fprintf(cfp,"(\n");
-	TABS;
-	for (i=0; i<numargs; i++) {
-	  if ( i>0 && i%4 == 0 ) {
-	    fprintf(cfp,"\n");
-	    TABS;
-	  }
-	  dump_c(pnode->argv[i]);
-	  if (i<numargs-1) fprintf(cfp," %s ",BL_keymap(BL_OR));
-	}
-	fprintf(cfp," ) ");
+        int i, numargs = pnode->argc;
+        fprintf(cfp,"(\n");
+        TABS;
+        for (i=0; i<numargs; i++) {
+          if ( i>0 && i%4 == 0 ) {
+            fprintf(cfp,"\n");
+            TABS;
+          }
+          dump_c(pnode->argv[i]);
+          if (i<numargs-1) fprintf(cfp," %s ",BL_keymap(BL_OR));
+        }
+        fprintf(cfp," ) ");
       }
       break;
 
     case BL_STRCMP:
       {
-	BL_Tree *left  = pnode->argv[0]; 
-	BL_Symbol_Table *psym = left->argv[0]; /* Always a BL_NAME   */
-	BL_Tree *right = pnode->argv[1];       /* Always a BL_STRING */
+        BL_Tree *left  = pnode->argv[0]; 
+        BL_Symbol_Table *psym = left->argv[0]; /* Always a BL_NAME   */
+        BL_Tree *right = pnode->argv[1];       /* Always a BL_STRING */
 
-	if (in_if_cond && psym->if_flagged) {
-	  FD_SET(BL_nested_ifs, psym->if_flagged);
-	}
+        if (in_if_cond && psym->if_flagged) {
+          FD_SET(BL_nested_ifs, psym->if_flagged);
+        }
 
-	fprintf(cfp,"%s%s,",
-		strchr(right->str,WILDCARD) ? "WC(" : "SC(",
-		psym->name);
-	dump_c(right);
-	fprintf(cfp,")");
+        fprintf(cfp,"%s%s,",
+                right->is_wildcard ? "WC(" : "SC(",
+                psym->name);
+        dump_c(right);
+        fprintf(cfp,")");
       }
       break;
 
     case BL_ASGN:
       {
-	BL_Symbol_Table *psym = pnode->argv[0];
-	if (psym->flag == BL_REFCONST && psym->if_flagged)
-	  fprintf(cfp,"%s%s = ",STAR ,psym->name);
-	else
-	  fprintf(cfp,"%s = ",
-		  (psym->flag == BL_REFCONST && !psym->if_flagged) ?
-		  Capitalize(psym->name) : psym->name);
-	/* fprintf(cfp," %s ",BL_keymap(type)); */
-	dump_c(pnode->argv[1]);
+        BL_Symbol_Table *psym = pnode->argv[0];
+        if (psym->flag == BL_REFCONST && psym->if_flagged)
+          fprintf(cfp,"%s%s = ",STAR ,psym->name);
+        else
+          fprintf(cfp,"%s = ",
+                  (psym->flag == BL_REFCONST && !psym->if_flagged) ?
+                  Capitalize(psym->name) : psym->name);
+        /* fprintf(cfp," %s ",BL_keymap(type)); */
+        dump_c(pnode->argv[1]);
       }
       break;
 
     case BL_STRASGN:
       {
-	BL_Symbol_Table *psym = pnode->argv[0];
-	fprintf(cfp,"%s = ",
-		(psym->flag == BL_REFCONST && !psym->if_flagged) ?
-		Capitalize(psym->name) : psym->name);
-	dump_c(pnode->argv[1]);
+        BL_Symbol_Table *psym = pnode->argv[0];
+        fprintf(cfp,"%s = ",
+                (psym->flag == BL_REFCONST && !psym->if_flagged) ?
+                Capitalize(psym->name) : psym->name);
+        dump_c(pnode->argv[1]);
       }
       break;
 
     case BL_BLTIN:
       {
-	BL_Symbol_Table *psym = pnode->argv[0];
-	int i, numargs = pnode->argc - 1;
-	int is_fail = (strcmp(psym->name,"fail") == 0) && !gen_main;
+        BL_Symbol_Table *psym = pnode->argv[0];
+        int i, numargs = pnode->argc - 1;
+        int is_fail = (strcmp(psym->name,"fail") == 0) && !gen_main;
+	int varidx_len = 0;
 
-	if (is_fail) {
-	  fprintf(cfp,"{ RC=C_");
-	}
-	else {
-	  fprintf(cfp,"BL_");
-	}
-
-	fprintf(cfp,"%s(",psym->name);
-
-	if (is_fail) {
-	  extern char *BL_output_if_flagged_variables();
-	  char *p = BL_output_if_flagged_variables();
-	  if (numargs == 0)      {
-	    fprintf(cfp,"%s",Capitalize("monthly, 1.0"));
-	  }
-	  else if (numargs == 1) {
-	    dump_c(pnode->argv[1]);
-	    fprintf(cfp,", 1.0");
-	  }
-	  else {
-	    dump_c(pnode->argv[1]);
-	    fprintf(cfp,", ");
-	    dump_c(pnode->argv[2]);
-	    fprintf(cfp,"");
-	  }
-	  fprintf(cfp,", \"%s\", %d, LR, LS, FBV, LL);",p,lineno);
-	  fprintf(cfp," if (RC) goto return_RC; }\n");
+        if (is_fail) {
+	  int *varidx = BL_output_if_flagged_varidx(&varidx_len);
+          fprintf(cfp,"{ const int varidx_len = %d;\n",varidx_len);
 	  TABS;
-	  newline_required = 0;
-	}
-	else {
-	  int this_funcno = next_funcno++;
-	  fprintf(cfp,"%d",numargs);
-	  fprintf(cfp,", ARGS%d",this_funcno); /* Pass in the address of the arg-list */
-	  for (i=0; i<numargs; i++) {
-	    /* What a trick with VARARGS (...) in prototype and not using them ! */
-	    fprintf(cfp,", ARGS%d[%d]=",this_funcno,i);
-	    dump_c(pnode->argv[i+1]);
+          fprintf(cfp,"  const int varidx[%d] = {",varidx_len);
+	  for (i=0; i<varidx_len; i++) {
+	    fprintf(cfp,"%s%d", (i>0) ? ", " : " ",varidx[i]);
 	  }
-	  fprintf(cfp,")");
-	}
+          fprintf(cfp," };\n");
+	  TABS;
+          fprintf(cfp,"  RC=C_");
+	  FREE(varidx);
+        }
+        else {
+          fprintf(cfp,"BL_");
+        }
+
+        fprintf(cfp,"%s(",psym->name);
+
+        if (is_fail) {
+          extern char *BL_output_if_flagged_variables();
+          char *p = BL_output_if_flagged_variables();
+          if (numargs == 0)      {
+            fprintf(cfp,"%s",Capitalize("monthly, 1.0"));
+          }
+          else if (numargs == 1) {
+            dump_c(pnode->argv[1]);
+            fprintf(cfp,", 1.0");
+          }
+          else {
+            dump_c(pnode->argv[1]);
+            fprintf(cfp,", ");
+            dump_c(pnode->argv[2]);
+            /* fprintf(cfp,""); */
+          }
+          fprintf(cfp,", %d, \"%s\", LR, LS, LL, varidx, varidx_len,\n",lineno,p);
+	  TABS;
+	  TABS;
+          fprintf(cfp,"NAME_INDEX, NAME_INDEX_LEN, KFEEDBACK, KFEEDBACK_SIZE, ENABLE_fill_fbv);\n");
+	  TABS;
+          fprintf(cfp," if (RC) goto return_RC; }\n");
+
+          TABS;
+          newline_required = 0;
+        }
+        else {
+          int this_funcno = next_funcno++;
+          fprintf(cfp,"%d",numargs);
+          fprintf(cfp,", ARGS%d",this_funcno); /* Pass in the address of the arg-list */
+          for (i=0; i<numargs; i++) {
+            /* What a trick with VARARGS (...) in prototype and not using them ! */
+            fprintf(cfp,", ARGS%d[%d]=",this_funcno,i);
+            dump_c(pnode->argv[i+1]);
+          }
+          fprintf(cfp,")");
+        }
       }
       break;
 
     default:
       fprintf(cfp," /* N/I: '%s' (%d) */ ",
-		   BL_keymap(type), type);
+                   BL_keymap(type), type);
       fprintf(stderr,"@Line#%d: Key '%s' (%d) not implemented\n",
-	      lineno, BL_keymap(type), type);
+              lineno, BL_keymap(type), type);
       break;
     } /* switch (pnode->type) */
   }
@@ -853,7 +924,7 @@ PRIVATE int deactivate_statement(BL_Tree *pnode)
     case BL_NOT:
     case BL_IN:
       for (i=0; !rejected && i<numargs; i++) {
-	rejected = deactivate_statement(pnode->argv[i]);
+        rejected = deactivate_statement(pnode->argv[i]);
       }
       break;
 
@@ -863,8 +934,8 @@ PRIVATE int deactivate_statement(BL_Tree *pnode)
 
     case BL_NAME:
       {
-	BL_Symbol_Table *psym = pnode->argv[0];
-	rejected = psym->special;
+        BL_Symbol_Table *psym = pnode->argv[0];
+        rejected = psym->special;
       }
       break;
 
@@ -879,71 +950,71 @@ PRIVATE int deactivate_statement(BL_Tree *pnode)
 
     case BL_PRINT:
       {
-	for (i=0; !rejected && i<numargs; i++) {
-	  BL_Tree *expr = pnode->argv[i];
-	  int type = expr->type;
+        for (i=0; !rejected && i<numargs; i++) {
+          BL_Tree *expr = pnode->argv[i];
+          int type = expr->type;
 
-	  switch (type) {
+          switch (type) {
 
-	  case BL_NUMBER:
-	  case BL_STRING:
-	    rejected = deactivate_statement(expr);
-	    break;
+          case BL_NUMBER:
+          case BL_STRING:
+            rejected = deactivate_statement(expr);
+            break;
 
-	  case BL_NAME:
-	    {
-	      BL_Symbol_Table *psym = expr->argv[0];
+          case BL_NAME:
+            {
+              BL_Symbol_Table *psym = expr->argv[0];
 
-	      rejected = psym->special;
-	      if (!rejected) rejected = deactivate_statement(expr);
-	    }
-	    break;
+              rejected = psym->special;
+              if (!rejected) rejected = deactivate_statement(expr);
+            }
+            break;
 
-	  default:
-	    rejected = deactivate_statement(expr);
-	    break;  
-	  }
-	}
+          default:
+            rejected = deactivate_statement(expr);
+            break;  
+          }
+        }
       }
       break;
 
     case BL_STRCMP:
       {
-	BL_Tree *left  = pnode->argv[0]; 
-	BL_Symbol_Table *psym = left->argv[0]; /* Always a BL_NAME    */
-	BL_Tree *right = pnode->argv[1];       /* Always a BL_STRING  */
+        BL_Tree *left  = pnode->argv[0]; 
+        BL_Symbol_Table *psym = left->argv[0]; /* Always a BL_NAME    */
+        BL_Tree *right = pnode->argv[1];       /* Always a BL_STRING  */
 
-	rejected = psym->special;
+        rejected = psym->special;
 
-	if (!rejected) {
-	  rejected = deactivate_statement(left);
-	  if (!rejected) rejected = deactivate_statement(right);
-	}
+        if (!rejected) {
+          rejected = deactivate_statement(left);
+          if (!rejected) rejected = deactivate_statement(right);
+        }
       }
       break;
 
     case BL_ASGN:
     case BL_STRASGN:
       {
-	BL_Symbol_Table *psym = pnode->argv[0];
+        BL_Symbol_Table *psym = pnode->argv[0];
 
-	rejected = psym->special;
-	if (!rejected) rejected = deactivate_statement(pnode->argv[1]);
+        rejected = psym->special;
+        if (!rejected) rejected = deactivate_statement(pnode->argv[1]);
       }
       break;
 
     case BL_BLTIN:
       {
-	BL_Symbol_Table *psym = pnode->argv[0];
+        BL_Symbol_Table *psym = pnode->argv[0];
 
-	numargs  = pnode->argc - 1;
-	rejected = psym->special;
+        numargs  = pnode->argc - 1;
+        rejected = psym->special;
 
-	if (!rejected) {
-	  for (i=0; !rejected && i<numargs; i++) {
-	    rejected = deactivate_statement(pnode->argv[i+1]);
-	  }
-	}
+        if (!rejected) {
+          for (i=0; !rejected && i<numargs; i++) {
+            rejected = deactivate_statement(pnode->argv[i+1]);
+          }
+        }
       }
       break;
 
@@ -987,17 +1058,17 @@ PRIVATE void get_numfuncs(BL_Tree *pnode, int *numfuncs)
     case BL_NOT:
     case BL_IN:
       for (i=0; i<numargs; i++) {
-	get_numfuncs(pnode->argv[i], numfuncs);
+        get_numfuncs(pnode->argv[i], numfuncs);
       }
       break;
 
     case BL_STRCMP:
       {
-	BL_Tree *left  = pnode->argv[0]; 
-	BL_Tree *right = pnode->argv[1];       /* Always a BL_STRING  */
+        BL_Tree *left  = pnode->argv[0]; 
+        BL_Tree *right = pnode->argv[1];       /* Always a BL_STRING  */
 
-	get_numfuncs(left, numfuncs);
-	get_numfuncs(right, numfuncs);
+        get_numfuncs(left, numfuncs);
+        get_numfuncs(right, numfuncs);
       }
       break;
 
@@ -1008,22 +1079,22 @@ PRIVATE void get_numfuncs(BL_Tree *pnode, int *numfuncs)
 
     case BL_BLTIN:
       {
-	numargs = pnode->argc - 1;
+        numargs = pnode->argc - 1;
 
-	*numfuncs += 1; /* Itself */
+        *numfuncs += 1; /* Itself */
 
-	for (i=0; i<numargs; i++) { /* Nested funcs */
-	  get_numfuncs(pnode->argv[i+1], numfuncs);
-	}
+        for (i=0; i<numargs; i++) { /* Nested funcs */
+          get_numfuncs(pnode->argv[i+1], numfuncs);
+        }
       }
       break;
 
     case BL_POWER:
       {
-	*numfuncs += 1; /* Itself */
-	for (i=0; i<numargs; i++) { /* Nested funcs */
-	  get_numfuncs(pnode->argv[i], numfuncs);
-	}
+        *numfuncs += 1; /* Itself */
+        for (i=0; i<numargs; i++) { /* Nested funcs */
+          get_numfuncs(pnode->argv[i], numfuncs);
+        }
       }
       break;
 

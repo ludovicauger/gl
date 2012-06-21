@@ -8,25 +8,45 @@
 #        . $ODB_DIR/use_odb.sh
 #
 
-saveset=$(echo $- | sed 's/[eilu]//g')
+# save settings
+savesetx=$(echo $- | sed 's/[eilu]//g')
 
+# auto-export
 set -a
+# ignore errors & uninitialized vars
 set +eu
 
+[ "$ARCH"        = "" ] && ARCH=unknown
 [ "$IFS_CYCLE"   = "" ] && IFS_CYCLE=26r1
 [ "$ODB_VERSION" = "" ] && ODB_VERSION=latest
 [ "$ECLIB"       = "" ] && ECLIB=-lec
 
 ODB_PLATFORM=$ARCH
-if [ "$ODB_DIR" = "" ] ; then
-  #ODB_DIR=/cc/rd/ODBDIR
-  #ODB_DIR=/vol/odb/ODBDIR
-  echo "***Error: ODB_DIR not defined or is empty"
-  ODB_DIR=""
+if [ "${CPU_TYPE:-}" != "" ] ; then
+  ODB_PLATFORM="${ODB_PLATFORM}/${CPU_TYPE}"
 fi
+if [ "${OS_VERSION:-}" != "" ] ; then
+  ODB_PLATFORM="${ODB_PLATFORM}/${OS_VERSION}"
+fi
+if [ "${OBJECT_MODE:-}" != "" ] ; then
+  ODB_PLATFORM="${ODB_PLATFORM}/${OBJECT_MODE}"
+fi
+
+ODB_DIR=${ODB_DIR:=/vol/odb/ODBDIR}
+#if [ "$ODB_DIR" = "" ] ; then
+#  #ODB_DIR=/cc/rd/ODBDIR
+#  #ODB_DIR=/vol/odb/ODBDIR
+#  echo "***Error: ODB_DIR not defined or is empty"
+#  ODB_DIR=""
+#fi
 ODB_ROOT=$ODB_DIR/$ODB_PLATFORM/$ODB_VERSION
 
 if [ -d $ODB_ROOT ] ; then
+
+DR_HOOK=${DR_HOOK:=true}
+DR_HOOK_OPT=${DR_HOOK_OPT:=none}
+DR_HOOK_SHOW_PROCESS_OPTIONS=${DR_HOOK_SHOW_PROCESS_OPTIONS:=0}
+DR_HOOK_SILENT=${DR_HOOK_SILENT:=1}
 
 ODB_SYSPATH=$ODB_ROOT/include
 ODB_MODPATH=$ODB_ROOT/module
@@ -34,11 +54,7 @@ ODB_LIBPATH=$ODB_ROOT/lib
 ODB_BINPATH=$ODB_ROOT/bin
 ODB_RLDPATH=".:${ODB_SYSPATH}:${ODB_LIBPATH}"
 
-if [ "$ENVIRONMENT" = "BATCH" ] ; then
-  PATH=${ODB_BINPATH}:$ODB_DIR/$ODB_PLATFORM/bin:$ODB_DIR/bin:$PATH
-else
-  PATH=.:${ODB_BINPATH}:$ODB_DIR/$ODB_PLATFORM/bin:$ODB_DIR/bin:$PATH
-fi
+PATH=.:${ODB_BINPATH}:$ODB_DIR/$ODB_PLATFORM/bin:$ODB_DIR/bin:$PATH
 
 PATH=$(echo $PATH | perl -w $ODB_BINPATH/uniquepath.pl)
 
@@ -53,8 +69,8 @@ else
 fi
 
 ODB_NAMECFG=$ODB_SYSPATH/NAMECFG
-
-ODB_LIBS="-L $ODB_LIBPATH -lodb"
+ODBCLIENTLIB="-L$ODB_LIBPATH -lodbclient"
+ODB_LIBS="-L$ODB_LIBPATH -lodb"
 ODB_IOASSIGN_MAXPROC=32
 ODB_IOASSIGN_PARAMS="-r 1m -w 1m"
 
@@ -67,11 +83,13 @@ if [ "$ARCH" = "sgimips" ] ; then
   SGI_ABI=-n32
   ODB_F90="f90 $SGI_ABI -mips4 -DSGI -D$ARCH -I$ODB_SYSPATH -I$ODB_MODPATH -L. -L$ODB_LIBPATH -lodb"
   ODB_CC="cc $SGI_ABI -mips4 -woff 1174,1275,1552 -DSGI -D$ARCH -I$ODB_SYSPATH"
+  ODB_CPLUSPLUS="CC $SGI_ABI -mips4 -woff 1174,1275,1552 -DSGI -D$ARCH -I$ODB_SYSPATH"
   ODB_LD="ld $SGI_ABI -shared -mips4"
   LD_LIBRARYN32_PATH="${LD_LIBRARYN32_PATH}:${ODB_RLDPATH}"
 elif [ "$ARCH" = "hppa" ] ; then
   ODB_F90="f90 +cpp=yes -DHPPA +ppu +Z -I$ODB_SYSPATH -I$ODB_MODPATH -L. -L$ODB_LIBPATH -lodb"
   ODB_CC="c89 -DHPPA -D$ARCH -D_HPUX_SOURCE +e +Z -I$ODB_SYSPATH"
+  ODB_CPLUSPLUS="CC -DHPPA -D$ARCH -D_HPUX_SOURCE +e +Z -I$ODB_SYSPATH" # not tested
   ODB_LD="ld -b"
   if [ "${SHLIB_PATH:-notdef}" = "notdef" ] ; then
     SHLIB_PATH="${ODB_RLDPATH}"
@@ -83,6 +101,7 @@ elif [ "$ARCH" = "hppa" ] ; then
 elif [ "$ARCH" = "sun4" ] ; then
   ODB_F90="f90 -g -xpp=cpp -I$ODB_SYSPATH -I$ODB_MODPATH -L. -L$ODB_LIBPATH -lodb"
   ODB_CC="cc -g -I$ODB_SYSPATH -DSUN4"
+  ODB_CPLUSPLUS="CC -g -I$ODB_SYSPATH -DSUN4"
   ODB_LD="ld -dy -G"
 #  export LD_LIBRARY_PATH="/opt/SUNWspro/SC5.0/lib:/usr/ucblib:/usr/lib/:usr/local/lib"
   ODB_PLOTTER="echo Cannot plot on SUN4 : "
@@ -91,28 +110,51 @@ elif [ "$ARCH" = rs6000 -o "$ARCH" = "ibm_power4" ] ; then
   ODB_F90="$ODB_F90 -qsuffix=f=f90 -qsuffix=cpp=F90"
   ODB_F90="$ODB_F90 -I $ODB_SYSPATH -I $ODB_MODPATH -L. -L$ODB_LIBPATH -lodb"
 #  ODB_CC="xlc_r -g -O2 -qarch=pwr3 -qmaxmem=-1 -DRS6K -I$ODB_SYSPATH"
-  ODB_CC="xlc_r -g -qarch=pwr3 -qmaxmem=-1 -DRS6K -D$ARCH -I$ODB_SYSPATH"
+         ODB_CC="xlc_r -g -qarch=pwr3 -qmaxmem=-1 -DRS6K -D$ARCH -I$ODB_SYSPATH"
+  ODB_CPLUSPLUS="xlC_r -g -qarch=pwr3 -qmaxmem=-1 -DRS6K -D$ARCH -I$ODB_SYSPATH"
 #  ODB_LD="xlc_r -qarch=pwr3 -G"
   if [ "${LIBPATH:-/usr/lib:/lib}" = "/usr/lib:/lib" ] ; then
     LIBPATH=".:$ODB_LIBPATH:/usr/lib:/lib"
   else
     LIBPATH=".:$ODB_LIBPATH:$LIBPATH:/usr/lib:/lib"
   fi
-  LIBPATH=$(echo $LIBPATH | perl -w $ODB_DIR/perl/uniquepath.pl)
+  LIBPATH=$(echo $LIBPATH | perl -w $ODB_BINPATH/uniquepath.pl)
 #  ODB_LIBS="-L$ODB_LIBPATH -lodb_shr -blazy"
 #  ODB_LIBS_KEEP=1
   unset ODB_LIBS_KEEP
 elif [ "$ARCH" = "linux" ] ; then
-  export ODB_F90="pgf90 -DLINUX -D$ARCH -I $ODB_SYSPATH -I $ODB_MODPATH -L. -L$ODB_LIBPATH -lodb"
-  export ODB_CC="gcc -DLINUX -D$ARCH -DLITTLE -I$ODB_SYSPATH"
-  export DR_HOOK=true
-  export DR_HOOK_OPT=none
-  export ODB_CATCH_SIGNALS=0
+  ODB_F90="pgf90 -mp -g -O1 -DLINUX"
+  ODB_F90="$ODB_F90 -D$ARCH  -DLITTLE -I $ODB_SYSPATH -I $ODB_MODPATH -L. -L$ODB_LIBPATH -lodb"
+  ODB_F90="$ODB_F90 -Wl,-export-dynamic"
+         ODB_CC="gcc -g -O1 -rdynamic -DLINUX -D$ARCH -DLITTLE -I$ODB_SYSPATH"
+  ODB_CPLUSPLUS="g++ -g -O1 -rdynamic -DLINUX -D$ARCH -DLITTLE -I$ODB_SYSPATH"
+  if [ "${CPU_TYPE:-}" = "amd64" ] ; then
+    ODB_F90="$ODB_F90 -tp amd64"
+    ODB_CC="$ODB_CC -m64"
+    ODB_CPLUSPLUS="$ODB_CPLUSPLUS -m64"
+  elif [ "${CPU_TYPE:-}" = "ia64" ] ; then
+    ODB_F90="ifort -openmp -cpp -g -O1 -fpe0 -assume underscore -assume byterecl -DLINUX"
+    ODB_F90="$ODB_F90 -lowercase -nomixed_str_len_arg"
+    ODB_F90="$ODB_F90 -D$ARCH  -DLITTLE -I $ODB_SYSPATH -I $ODB_MODPATH -L. -L$ODB_LIBPATH -lodb"
+    ODB_F90="$ODB_F90 -Wl,-export-dynamic"
+  fi
+  ODB_CATCH_SIGNALS=0
+  # Is the following really correct/necessary ?
   if [ "${LD_LIBRARY_PATH:-}" = "" ] ; then
     LD_LIBRARY_PATH="/usr/local/apps/newgnu/lib"
   else
     LD_LIBRARY_PATH="/usr/local/apps/newgnu/lib:${LD_LIBRARY_PATH}"
   fi
+fi
+
+if [ "${ODB_FCLIBS:-}" = "" ] ; then
+  if [ -r $ODB_SYSPATH/ODB_FCLIBS ] ; then
+    ODB_FCLIBS=`head -1 $ODB_SYSPATH/ODB_FCLIBS 2>/dev/null || echo ""`
+  else
+    ODB_FCLIBS=""
+  fi
+else
+  ODB_FCLIBS=""
 fi
 
 if [ "${ODB_EDITOR:-notdef}" = "notdef" ] ; then
@@ -227,17 +269,18 @@ if [ "$ENVIRONMENT" = "INTERACTIVE" ] ; then
   tty -s || rc=$?
   if [ $rc -eq 0 ] ; then
     MANPATH=$ODB_DIR/man:$MANPATH
-    banner 0db
-    printenv | grep ^ODB_ | sort
-    echo "Some useful commands:"
-    echo "odbf90     - Compiles ODB/F90 application"
-    echo "odbcomp    - Compiles ODB data layout & view definitions"
+#-- commented out
+#    banner 0db
+#    printenv | grep ^ODB_ | sort
+#    echo "Some useful commands:"
+#    echo "odbf90     - Compiles ODB/F90 application"
+#    echo "odbcomp    - Compiles ODB data layout & view definitions"
 #    echo "odblink    - Regenerate the ODB-database specific shareadble object (<DBASE>.so)"
 #    echo "odbvlink   - Regenerate the VIEW-specific shareable object(s) (.so -file(s))"
-    echo "odbviewer  - Generates reports and coverage plots of view requests"
-    echo "cma2odb    - ECMA/ECMASCR or CCMA to ODB conversion (IFS cycle $IFS_CYCLE)"
-    echo "odb2ecma   - ODB to ECMA/ECMASCR conversion (IFS cycle $IFS_CYCLE)"
-    echo "odbshuffle - Observation shuffle tool (e.g. ECMA->CCMA and vice versa)"
+#    echo "odbviewer  - Generates reports and coverage plots of view requests"
+#    echo "cma2odb    - ECMA/ECMASCR or CCMA to ODB conversion (IFS cycle $IFS_CYCLE)"
+#    echo "odb2ecma   - ODB to ECMA/ECMASCR conversion (IFS cycle $IFS_CYCLE)"
+#    echo "odbshuffle - Observation shuffle tool (e.g. ECMA->CCMA and vice versa)"
   fi
 fi
 
@@ -250,4 +293,4 @@ fi
 set +a
 #set -eu
 
-set -$saveset
+set -$savesetx

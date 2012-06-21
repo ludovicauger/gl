@@ -23,11 +23,6 @@ SUBROUTINE LARCIN2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
  & PUFZ,PVFZ,&
  & CDLOCK)  
 
-USE PTRSLB1, ONLY: MSLB1UR0, MSLB1VR0, MSLB1U0, MSLB1V0, MSLB1SP0,  &
- & MSLB1U9, MSLB1V9, MSLB1SP9, &
- & RPARSL1  
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMSLREP, ONLY : LSLADREP, LVECADIN
 #ifdef DOC
 !**** *LARCIN2AD -semi-LAgrangian scheme:   (adjoint version)
 !                 Research of the Coordinates (of the medium or origin
@@ -230,10 +225,15 @@ USE YOMSLREP, ONLY : LSLADREP, LVECADIN
 #endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PTRSLB1, ONLY: MSLB1UR0, MSLB1VR0, MSLB1U0, MSLB1V0, MSLB1SP0,  &
+ & MSLB1U9, MSLB1V9, MSLB1SP9, RPARSL1  
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMSLREP, ONLY : LSLADREP, LVECADIN
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-! * INPUT or INPUT/OUTPUT matching with INPUT in the TL code:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGLN 
@@ -321,8 +321,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCF5(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUFZ(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVFZ(KPROMA) 
 CHARACTER(LEN=9)  ,INTENT(IN)    :: CDLOCK 
-! * INPUT, INPUT/OUTPUT and OUTPUT, matching with OUTPUT in the TL code:
-! * INPUT-TEST:
+
 !     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZDLAT(KPROMA)
@@ -359,6 +358,8 @@ REAL(KIND=JPRB) :: ZDVERUSELESS(1), &
  & ZVDERWUSELESS(1), ZHVWUSELESS(1), ZD1, ZD2  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "laiddi_init.intfb.h"
 #include "laidditlad.intfb.h"
@@ -371,9 +372,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LARCIN2AD',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('LARCIN2AD',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'LARCIN2AD') CALL ABOR1('LARCIN2AD: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -400,10 +404,10 @@ ENDDO
 
 ! * Input variable IWIS for LASCAW.
 IF (KWISA == 1) THEN
-! * trajectory research.
+  ! * trajectory research.
   IWIS=201
 ELSEIF (KWISA == 3) THEN
-! * origin point interpolations.
+  ! * origin point interpolations.
   IWIS=203
 ELSE
   IWIS=-999
@@ -504,6 +508,7 @@ IF (KWISA == 3) THEN
   ENDDO
 
 ENDIF
+
 !     ------------------------------------------------------------------
 
 !*       3.    MEDIUM POINT INTERPOLATIONS OF WIND
@@ -511,8 +516,6 @@ ENDIF
 !              -----------------------------------
 
 IF (KWISA == 1) THEN
-
-!*        3.2  2D SHALLOW WATER MODEL.
 
   INCA=1
   CALL LAIDLITLAD(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
@@ -537,9 +540,6 @@ ENDIF
 
 IF (KWISA == 3) THEN
 
-!*       7.01 Interpolations for semi lagrangian terms
-!              (2D shallow water model).
-
   INCA=1
 
   IF (IWLAG == 3) THEN
@@ -559,8 +559,8 @@ IF (KWISA == 3) THEN
      & ZDLAT,ZDLO(1,1,1),ZDLAT5,ZDLO5(1,1,1),&
      & IL0(1,1,1),INC(INCA,1),ZINC(INCA,1),KDIM,PVSL2,PVSL25,ZVF,ZVF5)  
     INCA=INCA+4
-!       Save PUF,PVF in case of refined treatment of
-!       Coriolis term in 2TL scheme:
+    ! Save PUF,PVF in case of refined treatment of
+    ! Coriolis term in 2TL scheme:
     DO JROF=KSTART,KPROF
       PUF(JROF)=PUF(JROF)+PUFZ(JROF)
       PVF(JROF)=PVF(JROF)+PVFZ(JROF)
@@ -584,23 +584,23 @@ IF (KWISA == 3) THEN
    & LVECADIN,&
    & ZDLAT,ZCLA,ZDLO,&
    & ZDLAT5,ZCLA5,ZDLO5,ZFUN5,IL0(1,1,0),&
-   & INC(INCA,1),ZINC(INCA,1),KDIM,PUSL,PUSL5,PUF,PUF5)  
+   & INC(INCA,1),ZINC(INCA,1),KDIM,PUSL,PUSL5,PUF)  
   INCA=INCA+12
   CALL LAIDDITLAD(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
    & KFLDX,MSLB1V9,ISEP,IMAP12,ZSIGN12(1,1,1,ISIGN(MSLB1V9)),&
    & LVECADIN,&
    & ZDLAT,ZCLA,ZDLO,&
    & ZDLAT5,ZCLA5,ZDLO5,ZFUN5,IL0(1,1,0),&
-   & INC(INCA,1),ZINC(INCA,1),KDIM,PVSL,PVSL5,PVF,PVF5)  
+   & INC(INCA,1),ZINC(INCA,1),KDIM,PVSL,PVSL5,PVF)  
   INCA=INCA+12
   CALL LAIDDITLAD(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
    & KFLDX,MSLB1SP9,ISEP,IMAP12,ZSIGN12(1,1,1,ISIGN(MSLB1SP9)),&
    & LVECADIN,&
    & ZDLAT,ZCLA,ZDLO,&
    & ZDLAT5,ZCLA5,ZDLO5,ZFUN5,IL0(1,1,0),&
-   & INC(INCA,1),ZINC(INCA,1),KDIM,PCSL,PCSL5,PCF,PCF5)  
+   & INC(INCA,1),ZINC(INCA,1),KDIM,PCSL,PCSL5,PCF)  
   INCA=INCA+12
-! - for completeness!   (not really necessary)
+  ! - for completeness!   (not really necessary)
   IF (IWLAG == 3) THEN
     DO JROF=KSTART,KPROF
       PUF5(JROF)=PUF5(JROF)+ZUF5(JROF)
@@ -677,8 +677,7 @@ ELSE
    & PGEMU,PGSQM2,PGECLO,PGESLO,&
    & PCOSCO,PSINCO,PSINLA,PCOPHI,&
    & PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,&
-   & KROT,PLON,PLAT,PO,PQ,&
-   & PLON5,PLAT5,PO5,PQ5)  
+   & KROT,PLON,PLAT,PO,PQ)
 
 ENDIF
 

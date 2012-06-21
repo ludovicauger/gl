@@ -21,10 +21,10 @@ USE MPL_MODULE
 
 IMPLICIT NONE
 PRIVATE
-PUBLIC DOT_PRODUCT, SPECTRAL_NORM, SPECTRAL_NORM_LEVS
+PUBLIC DOT_PRODUCT, SPECTRAL_NORM, SPECTRAL_NORM_LEVS, SPECTRAL_MAX_LEVS
 
 INTERFACE DOT_PRODUCT
-MODULE PROCEDURE dot_product_spec
+MODULE PROCEDURE DOT_PRODUCT_SPEC
 END INTERFACE
 
 INTERFACE SPECTRAL_NORM
@@ -32,18 +32,24 @@ MODULE PROCEDURE SPECNORM_PRT, SPECNORM_ARRAY, SPECNORM_ARRPRT
 END INTERFACE
 
 INTERFACE SPECTRAL_NORM_LEVS
-MODULE PROCEDURE SPECNORM_PRT_LEV
+MODULE PROCEDURE SPECNORM_PRT_LEV, SPECNORM_ARRAY_LEV
+END INTERFACE
+
+INTERFACE SPECTRAL_MAX_LEVS
+MODULE PROCEDURE SPECMAX_PRT_LEV, SPECMAX_ARRAY_LEV
 END INTERFACE
 
 ! ------------------------------------------------------------------
 CONTAINS
 ! ------------------------------------------------------------------
 
-REAL(KIND=JPRB) FUNCTION dot_product_spec(ydsp1,ydsp2)
+REAL(KIND=JPRB) FUNCTION dot_product_spec(ydsp1,ydsp2,ldweight)
 
 !   Purpose.
 !   --------
 !     Scalar product for distributed spectral variable
+!                lweight : .T. => spectral inner product (weighted with 2's and 1's)
+!                lweight : .F. (or missing) => simple, unweighted dot product
 !
 !   Author.
 !   -------
@@ -59,14 +65,22 @@ REAL(KIND=JPRB) FUNCTION dot_product_spec(ydsp1,ydsp2)
 IMPLICIT NONE
 
 TYPE(SPECTRAL_FIELD), INTENT(IN) :: ydsp1, ydsp2
+LOGICAL, OPTIONAL, INTENT(IN)    :: ldweight
 
 INTEGER(KIND=JPIM) :: ii,jb,jl,il,ifldl,ifldg,inumlev(NPRTRV),jj
 REAL(KIND=JPRB), ALLOCATABLE :: zbufl(:),zbufg(:),zprod3(:)
 REAL(KIND=JPRB) :: zprod2, zzprod
+LOGICAL :: llweight
 
 ! ------------------------------------------------------------------
 
 CALL GSTATS(671,0)
+
+IF (PRESENT(ldweight)) THEN
+  llweight=ldweight
+ELSE
+  llweight=.FALSE.
+ENDIF
 
 !yt IF (ydsp1.NEQV.ydsp2) CALL ABOR1('Spectral fields are not compatible')
 IF ((ydsp1%nsmax/=ydsp2%nsmax).OR.((ydsp1%nmsmax/=ydsp2%nmsmax).AND.LELAM)) &
@@ -84,7 +98,7 @@ WHERE (ydsp1%ns2l(:)>0) inumlev(:)=inumlev(:)+1
 
 ! Scalar product by level
 ! -----------------------
-CALL dot_prod_waves(ydsp1,ydsp2,zbufl)
+CALL dot_prod_waves(ydsp1,ydsp2,zbufl,llweight)
 
 ! Gather values for all levels
 ! ----------------------------
@@ -128,10 +142,11 @@ END FUNCTION dot_product_spec
 
 ! ------------------------------------------------------------------
 
-SUBROUTINE dot_prod_waves(ydsp1,ydsp2,prodsp)
+SUBROUTINE dot_prod_waves(ydsp1,ydsp2,prodsp,ldweight)
 
 TYPE(SPECTRAL_FIELD), INTENT(IN) :: ydsp1, ydsp2
 REAL(KIND=JPRB), INTENT(OUT) :: prodsp(:)
+LOGICAL, INTENT(IN) :: ldweight
 
 INTEGER(KIND=JPIM) :: jf, jm, jn, jl, ja, js, iflds, im, ilen, ilens, ileng, jj, j3d
 INTEGER(KIND=JPIM) :: ilenr(NPRTRW), iiismax
@@ -245,10 +260,20 @@ ENDDO
 
 ! Total scalar products
 ! ---------------------
+
 prodsp(:) = 0.0_JPRB
-DO jm=0,iiismax
-  prodsp(:) = prodsp(:) + zallms(:,jm)
-ENDDO
+
+IF (ldweight) then
+  DO jm=1,iiismax
+    prodsp(:) = prodsp(:) + zallms(:,jm)
+  ENDDO
+  
+  prodsp(:) = 2.0_JPRB*prodsp(:) + zallms(:,0)
+ELSE
+  DO jm=0,iiismax
+    prodsp(:) = prodsp(:) + zallms(:,jm)
+  ENDDO
+ENDIF
 
 DEALLOCATE(zbufs)
 DEALLOCATE(zbufr)
@@ -354,7 +379,7 @@ CHARACTER(LEN=32) :: clfmt
 ALLOCATE(znor3(ydspec%nflevg,ydspec%ns3d))
 ALLOCATE(znor2(ydspec%ns2g))
 
-CALL SPECNORMLEVS(ydspec,znor3,znor2)
+CALL SPECNORM_ARRAY_LEV(ydspec,znor3,znor2)
 
 IF (ydspec%ns2g>0) THEN
   clfmt='(2(X,A),5(X,ES18.12))'
@@ -395,7 +420,7 @@ IF (SIZE(prod3)/=ydspec%ns3d) CALL ABOR1('SPECNORM: prod3 wrong size')
 
 ALLOCATE(zprod3(ydspec%nflevg,ydspec%ns3d))
 
-CALL SPECNORMLEVS(ydspec,zprod3,prod2)
+CALL SPECNORM_ARRAY_LEV(ydspec,zprod3,prod2)
 
 ! Average levels for 3D fields
 ! ----------------------------
@@ -413,7 +438,7 @@ DEALLOCATE(zprod3)
 END SUBROUTINE SPECNORM
 
 ! ------------------------------------------------------------------
-SUBROUTINE SPECNORMLEVS(ydspec,prod3,prod2)
+SUBROUTINE SPECNORM_ARRAY_LEV(ydspec,prod3,prod2)
 ! ------------------------------------------------------------------
 !   Purpose.
 !   --------
@@ -445,9 +470,12 @@ REAL(KIND=JPRB), ALLOCATABLE :: zallms(:,:)
 
 ! ------------------------------------------------------------------
 
-IF (SIZE(prod2)/=ydspec%ns2g) CALL ABOR1('SPECNORMLEVS: prod2 wrong size')
-IF (SIZE(prod3,1)/=ydspec%nflevg) CALL ABOR1('SPECNORMLEVS: prod3 wrong size 1')
-IF (SIZE(prod3,2)/=ydspec%ns3d)   CALL ABOR1('SPECNORMLEVS: prod3 wrong size 2')
+IF (SIZE(prod2)/=ydspec%ns2g) &
+ & CALL ABOR1('SPECNORM_ARRAY_LEV: prod2 wrong size')
+IF (SIZE(prod3,1)/=ydspec%nflevg) &
+ & CALL ABOR1('SPECNORM_ARRAY_LEV: prod3 wrong size 1')
+IF (SIZE(prod3,2)/=ydspec%ns3d)   &
+ & CALL ABOR1('SPECNORM_ARRAY_LEV: prod3 wrong size 2')
 
 ifldl=ydspec%nflevl*ydspec%ns3d+ydspec%ns2d
 
@@ -532,13 +560,13 @@ ELSE
   ENDDO 
 ENDIF
 
-IF (jj/=ilens) CALL ABOR1('SPECNORMLEVS: wrong ilens')
+IF (jj/=ilens) CALL ABOR1('SPECNORM_ARRAY_LEV: wrong ilens')
 
 ! Communicate to get all the Ms
 ! -----------------------------
 CALL MPL_ALLGATHERV(PSENDBUF=zbufs,PRECVBUF=zbufr,&
                   & KRECVCOUNTS=ilenr,KCOMM=MPL_ALL_MS_COMM, &
-                  & CDSTRING='SPECTRAL_FIELDS_PARA:SPECNORMLEVS')
+                  & CDSTRING='SPECTRAL_FIELDS_PARA:SPECNORM_ARRAY_LEV')
 
 ALLOCATE(zallms(ifldl,0:iiismax))
 
@@ -593,7 +621,7 @@ ALLOCATE(zbufg(ifldg))
 
 CALL MPL_ALLGATHERV(PSENDBUF=zbufl,PRECVBUF=zbufg,&
                   & KRECVCOUNTS=inumlev,KCOMM=MPL_ALL_LEVS_COMM, &
-                  & CDSTRING='SPECTRAL_FIELDS_PARA:SPECNORMLEVS')
+                  & CDSTRING='SPECTRAL_FIELDS_PARA:SPECNORM_ARRAY_LEV')
 
 ! Reorder levels for reproducibility
 ! ----------------------------------
@@ -617,7 +645,143 @@ ENDDO
 DEALLOCATE(zbufl)
 DEALLOCATE(zbufg)
 
-END SUBROUTINE SPECNORMLEVS
+END SUBROUTINE SPECNORM_ARRAY_LEV
+
+! ------------------------------------------------------------------
+SUBROUTINE SPECMAX_PRT_LEV(ydspec,cdgrep)
+! ------------------------------------------------------------------
+
+IMPLICIT NONE
+TYPE(SPECTRAL_FIELD), INTENT(IN) :: ydspec
+CHARACTER(LEN=*), INTENT(IN) :: cdgrep
+
+INTEGER(KIND=JPIM) :: jl
+REAL(KIND=JPRB), ALLOCATABLE :: znor2(:),znor3(:,:)
+CHARACTER(LEN=32) :: clfmt
+
+! ----------------------------------------------
+
+ALLOCATE(znor3(ydspec%nflevg,ydspec%ns3d))
+ALLOCATE(znor2(ydspec%ns2g))
+
+CALL SPECMAX_ARRAY_LEV(ydspec,znor3,znor2)
+
+IF (ydspec%ns2g>0) THEN
+  clfmt='(2(X,A),5(X,ES18.12))'
+  WRITE(NULOUT,clfmt)cdgrep,'SP MAX 2D:',znor2
+ENDIF
+
+IF (ydspec%ns3d>0) THEN
+  clfmt='(2(X,A),X,I3,5(X,ES18.12))'
+  DO jl=1,ydspec%nflevg
+    WRITE(NULOUT,clfmt)cdgrep,'SP MAX 3D:',jl,znor3(jl,:)
+  ENDDO
+ENDIF
+
+DEALLOCATE(znor2)
+DEALLOCATE(znor3)
+
+END SUBROUTINE SPECMAX_PRT_LEV
+
+! ------------------------------------------------------------------
+SUBROUTINE SPECMAX_ARRAY_LEV(ydspec,prod3,prod2)
+! ------------------------------------------------------------------
+!   Purpose.
+!   --------
+!     Actual computation of max of distributed spectral fields.
+!     Returns one value per field in prod2 for 2D fields, one value
+!     per fields and per level in prod3 for 3D norms.
+!
+!   Author.
+!   -------
+!     Yannick Tremolet
+!
+!   Modifications.
+!   --------------
+!     Original   02-Nov-2004
+! ------------------------------------------------------------------
+
+IMPLICIT NONE
+
+TYPE(SPECTRAL_FIELD), INTENT(IN) :: ydspec
+REAL(KIND=JPRB), INTENT(OUT) :: prod2(:)
+REAL(KIND=JPRB), INTENT(OUT) :: prod3(:,:)
+
+INTEGER(KIND=JPIM) :: jf,jj,jl,js,ja,jb,ii,il,ifldl,ifldg
+INTEGER(KIND=JPIM) :: inumlev(NPRTRV)
+REAL(KIND=JPRB), ALLOCATABLE :: zbufl(:),zbufg(:)
+
+! ------------------------------------------------------------------
+
+IF (SIZE(prod2)/=ydspec%ns2g) &
+ & CALL ABOR1('SPECTRAL_FIELDS_PARA:SPECMAX_ARRAY_LEV: prod2 wrong size')
+IF (SIZE(prod3,1)/=ydspec%nflevg) &
+ & CALL ABOR1('SPECTRAL_FIELDS_PARA:SPECMAX_ARRAY_LEV: prod3 wrong size 1')
+IF (SIZE(prod3,2)/=ydspec%ns3d)   &
+ & CALL ABOR1('SPECTRAL_FIELDS_PARA:SPECMAX_ARRAY_LEV: prod3 wrong size 2')
+
+! -----------------------------
+! Max level by level
+! -----------------------------
+ifldl=ydspec%nflevl*ydspec%ns3d+ydspec%ns2d
+ALLOCATE(zbufl(ifldl))
+zbufl(:)=0.0_JPRB
+
+jj=0
+DO jf=1,ydspec%ns3d
+  DO js=1,ydspec%nspec2
+    DO jl=1,ydspec%nflevl
+      zbufl(jj+jl) = MAX(zbufl(jj+jl), ABS(ydspec%sp3d(jl,js,jf)))
+    ENDDO
+  ENDDO
+  jj=jj+ydspec%nflevl
+ENDDO
+
+DO jf=1,ydspec%ns2d
+  jj=jj+1
+  DO js=1,ydspec%nspec2
+    zbufl(jj) = MAX(zbufl(jj), ABS(ydspec%sp2d(js,jf)))
+  ENDDO
+ENDDO
+
+! Communicate to get global max
+! -----------------------------
+CALL MPL_ALLREDUCE(PSENDBUF=zbufl,CDOPER='MAX',KCOMM=MPL_ALL_MS_COMM, &
+                 & CDSTRING='SPECTRAL_FIELDS_PARA:SPECMAX_ARRAY_LEV')
+
+! Gather values for all levels
+! ----------------------------
+ifldg=ydspec%nflevg*ydspec%ns3d+ydspec%ns2g
+ALLOCATE(zbufg(ifldg))
+inumlev(:)=ydspec%numll(:)*ydspec%ns3d+ydspec%ns2l(:)
+
+CALL MPL_ALLGATHERV(PSENDBUF=zbufl,PRECVBUF=zbufg,&
+                  & KRECVCOUNTS=inumlev,KCOMM=MPL_ALL_LEVS_COMM, &
+                  & CDSTRING='SPECTRAL_FIELDS_PARA:SPECMAX_ARRAY_LEV')
+
+! Reorder levels
+! --------------
+ii=0
+DO jb=1,NPRTRV
+  DO jf=1,ydspec%ns3d
+    DO jl=1,ydspec%numll(jb)
+      il=ydspec%nptrll(jb)+jl-1
+      ii=ii+1
+      prod3(il,jf)=zbufg(ii)
+    ENDDO
+  ENDDO
+  DO jf=1,ydspec%ns2l(jb)
+    ii=ii+1
+    prod2(jf)=zbufg(ii)
+  ENDDO
+ENDDO
+
+! Finish
+! ------
+DEALLOCATE(zbufl)
+DEALLOCATE(zbufg)
+
+END SUBROUTINE SPECMAX_ARRAY_LEV
 ! ------------------------------------------------------------------
 
 END MODULE SPECTRAL_FIELDS_PARA

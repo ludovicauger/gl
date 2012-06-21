@@ -12,7 +12,7 @@ cma_get_ddrs_(const integer4 *unit,
 
   if (iostuff_debug)  fprintf(stderr,"cma_get_ddrs(%d)",*unit);
 
-  if (index >= 0 && index < MAXCMAIO) {
+  if (index >= 0 && index < CMA_get_MAXCMAIO()) {
     IOcma *pcmaio = &cmaio[index];
 
     if (pcmaio->io.is_inuse && pcmaio->io.read_only) {

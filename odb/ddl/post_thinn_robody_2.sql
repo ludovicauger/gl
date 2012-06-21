@@ -24,7 +24,6 @@ CREATE VIEW post_thinn_robody_2 AS
   WHERE	 (status.passive@hdr + status.rejected@hdr + status.blacklisted@hdr == 0)
     AND  (obstype = $satem)
     AND  (codetype = $atovs)
-//  AND  (obschar.codetype = $atovs)
     AND  ($sensor == -1 OR sensor == $sensor)
     AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
 ;

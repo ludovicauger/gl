@@ -1,13 +1,13 @@
 !-----------------------------------------------------------------------
 !**   Timer
 INTEGER(KIND=JPIM) :: t1, t2, t2global, iusrcl
-REAL(KIND=JPRH) :: tbytes
+REAL(KIND=JPRB) :: tbytes
 external iusrcl
-REAL(KIND=JPRH) :: timediff, MBsecs
+REAL(KIND=JPRB) :: timediff, MBsecs
 timediff(t1,t2) = (dble(t2-t1) * 0.001_JPRB)
 MBsecs(tbytes,t1,t2) = &
     &(tbytes / (max(1D-20,timediff(t1,t2)) * 1048576D0 ))
-REAL(KIND=JPRH) :: imbalance
+REAL(KIND=JPRB) :: imbalance
 imbalance(t1,t2,t2global) = (&
     &(timediff(t1,t2global) - timediff(t1,t2)) /&
     &max(1D-20,timediff(t1,t2)) ) * 100D0

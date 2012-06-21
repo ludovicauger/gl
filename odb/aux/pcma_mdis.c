@@ -8,6 +8,9 @@
 
 #include "pcma.h"
 
+double pcma_nmdi = NMDI;
+double pcma_rmdi = RMDI;
+
 void
 pcma_set_mdis_(const double *nmdi, const double *rmdi)
 {

@@ -1,16 +1,18 @@
       subroutine m1qn3_1dv (n1d_x, n1d_y, n1d_z, n_max,      
-     +                      knumb, kstglo, ktp_lev,
+     +                      knumb, kstglo,
      +                      p1d_x_fg           , 
      +                      p1d_x_xt           , 
      +                      p1d_b_evec         , 
      +                      p1d_b_eval         , 
+     +                      p1d_x_sigb         , 
      +                      p1d_y              ,      
      +                      p1d_r_inv          ,      
      +                      xj_o               , 
      +                      xj_b               , 
      +                      prosca,ctonb_1dv,ctcab_1dv , 
      +                      n,x,f,g,dxmin,df1  ,
-     +                      epsg,impres,io,mode,niter,nsim,iz,rz,nrz)
+     +                      epsg,impres,io,mode,niter,nsim,iz,rz,nrz,
+     +                      ld_inc)
 c----
 c
 c     M1QN3, Version 2.0b, December 1993
@@ -74,10 +76,11 @@ c23456789012345678901234567890123456789012345678901234567890123456789012
       implicit none
     
       integer n1d_x,n1d_y,n1d_z
-      integer n_max,knumb,kstglo,ktp_lev
+      integer n_max,knumb,kstglo
       real    p1d_b_evec (n1d_x,n1d_x)
       real    p1d_x_fg   (n1d_x) 
       real    p1d_b_eval (n1d_x) 
+      real    p1d_x_sigb (n1d_x) 
       real    p1d_x_xt   (n1d_z)
       real    p1d_y      (n1d_y)   
       real    p1d_r_inv  (n1d_y,n1d_y) 
@@ -88,6 +91,7 @@ c23456789012345678901234567890123456789012345678901234567890123456789012
       integer n,impres,io,mode,niter,nsim,iz(5),nrz       
       real    x(n),f,g(n),dxmin,df1,epsg,rz(nrz)       
       external prosca,ctonb_1dv,ctcab_1dv
+      logical ld_inc
 c
 c         variables locales
 c
@@ -215,11 +219,12 @@ c
 c---- call the optimization code
 c
       call m1qn3a_1dv (n1d_x, n1d_y, n1d_z, n_max, 
-     +                 knumb, kstglo,ktp_lev,
+     +                 knumb, kstglo,
      +                 p1d_x_fg           , 
      +                 p1d_x_xt           , 
      +                 p1d_b_evec         , 
      +                 p1d_b_eval         , 
+     +                 p1d_x_sigb         , 
      +                 p1d_y              ,      
      +                 p1d_r_inv          ,      
      +                 xj_o               , 
@@ -228,7 +233,8 @@ c
      /             n,x,f,g,dxmin,df1,epsg,
      /             impres,io,mode,niter,nsim,inmemo,iz(3),iz(4),iz(5),
      /             rz(id),rz(igg),rz(idiag),rz(iaux),rz(ialpha),
-     /             rz(iybar),rz(isbar))
+     /             rz(iybar),rz(isbar),ld_inc)
+      if (ld_inc) return
 c
 c---- impressions finales
 c

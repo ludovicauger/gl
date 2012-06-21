@@ -3,7 +3,7 @@
 #include "pcma.h"
 
 static 
-int (*unpack_func_list[])
+int (*unpack_func_list[MAXPACKFUNC])
      (int method,
       int swp, int can_swp_data,
       int new_version,
@@ -13,11 +13,13 @@ int (*unpack_func_list[])
       double nmdi,
       double rmdi,
       FILE *fp_out, 
+      const int idx[], int idxlen,
+      int fill_zeroth_cma,
       double cma[], int lencma) = 
 {
   upcma_1_driver,  /* Method 1 : adaptive, averaged */
   upcma_2_driver,  /* Method 2 : Integer ZERO, RMDI_1 & RMDI_2 packing */
-  upcma_3_driver,  /* Method 3 : Lempel-Ziv-Welch */
+  upcma_3_driver,  /* Method 3 : Lempel-Ziv-Welch (does not vectorize) */
   upcma_5_driver,  /* Method 5 : Same as 2, but also compresses small numbers [1..255] */
   upcma_9_driver,  /* Method 9 : repeated word */
   /* Methods 11..19 : 10 + # of signicant digits ; loss of flp. pnt. accurracy */
@@ -25,7 +27,8 @@ int (*unpack_func_list[])
   /* Methods 21..29 : 20 + # of signicant digits ; loss of flp. pnt. accurracy ;
      with 10^exponent scaling (a sort of merger of method#1 and methods#11..19) */
   upcma_21to29_driver, 
-  upcma_255_driver /* Method 255 : Only RMDI's will be packed */
+  upcma_4_driver,  /* Method 4 : Delta packing (does not vectorize) */
+  upcma_4_driver,  /* Method 94 : Just a filler/pseudo-method for use by pcma_9.c */
 };
 
 
@@ -173,6 +176,8 @@ int
 upcma(          int can_swp_data,
               FILE *fp_in,
               FILE *fp_out,
+	 const int  idx[], int  idxlen,
+	       int  fill_zeroth_cma,
             double  cma[],
               int   lencma,
      unsigned int  *hdr_in,
@@ -227,17 +232,29 @@ upcma(          int can_swp_data,
       case 9:
       case 11: case 12: case 13: case 14: case 15: case 16: case 17: case 18: case 19:
       case 21: case 22: case 23: case 24: case 25: case 26: case 27: case 28: case 29:
+      case 4:  case 94:
 	if (sizeof(double)/sizeof(unsigned int) != 2) {
-	  /* Error : There ain't exactly two uint words per double word */
+	  fprintf(stderr,
+		  "upcma(#%d): There ain't exactly two uint words per double prec. word\n",
+		  method);
 	  rc = -2;
 	  goto finish;
+	}
+	if (method == 4) {
+	  if (sizeof(u_ll_t)/sizeof(unsigned int) != 2) {
+	    fprintf(stderr,
+		    "upcma(#%d): There ain't exactly two uint words per unsigned long long int\n",
+		    method);
+	    rc = -7;
+	    goto finish;
+	  }
 	}
 	break;
       case 3:
 	break;
       default:
 	/* Unpacking not implemented yet for this method */
-	fprintf(stderr,"upcma(): Unpacking of method#%d not implemented\n",method);
+	fprintf(stderr,"upcma(#%d): Unpacking method not implemented\n",method);
 	rc = -3;
 	goto finish;
       } /* switch (method) */
@@ -251,7 +268,9 @@ upcma(          int can_swp_data,
       }
       else {
 	if (replen > lencma) {
-	  /* Error : Not enough space reserved for (external) CMA-array */
+	  fprintf(stderr,
+	  "upcma(#%d): Not enough space reserved for (external) CMA-array. Short %d words\n",
+		  method, replen - lencma);
 	  rc = -5;
 	  goto finish;
 	}
@@ -275,10 +294,12 @@ upcma(          int can_swp_data,
 					     msgbytes,
 					     nmdi, rmdi,
 					     fp_out, 
+					     idx, idxlen,
+					     fill_zeroth_cma,
 					     ptrcma, replen);
 
       if (rc != replen) {
-	fprintf(stderr,"upcma(): rc=%d, replen=%d\n", rc, replen);
+	fprintf(stderr,"upcma(#%d): rc=%d, replen=%d\n", method, rc, replen);
 	goto finish;
       }
 
@@ -311,6 +332,8 @@ void
 upcmaTOcma(const          int *can_swp_data,
 	   const unsigned int  packed_hdr[],
            const unsigned int  packed_stream[],
+	            const int  idx[], int  idxlen,
+	                  int  fill_zeroth_cma,
                        double  cma[],
                     const int *lencma,
                           int *retcode)
@@ -354,6 +377,8 @@ upcmaTOcma(const          int *can_swp_data,
 	|| method == 1
 	|| (method >= 11 && method <= 19)
 	|| (method >= 21 && method <= 29)
+	|| method == 4
+	|| method == 94
 	) {
       rc = unpack_func_list[look_up[method]](method,
 					     swp, *can_swp_data,
@@ -363,6 +388,8 @@ upcmaTOcma(const          int *can_swp_data,
 					     msgbytes,
 					     nmdi, rmdi,
 					     NULL,
+					     idx, idxlen,
+					     fill_zeroth_cma,
 					     cma, replen);
       if (rc != replen) {
 	/* Error: Unable to decode exactly the replen no. of CMA-words */
@@ -442,6 +469,8 @@ void
 pcma2cma_(const          int *can_swp_data,
 	  const unsigned int  packed_data[],
 	           const int *packed_len,
+	           const int  idx[], const int *idxlen,
+	           const int *fill_zeroth_cma,
                       double  cma[],
                    const int *lencma,
                          int *packed_count,
@@ -498,6 +527,8 @@ pcma2cma_(const          int *can_swp_data,
 	  || method == 1
 	  || (method >= 11 && method <= 19)
 	  || (method >= 21 && method <= 29)
+	  || method == 4
+	  || method == 94
 	  ) {
 	rc = unpack_func_list[look_up[method]](method,
 					       swp, *can_swp_data,
@@ -507,6 +538,8 @@ pcma2cma_(const          int *can_swp_data,
 					       msgbytes,
 					       nmdi, rmdi,
 					       NULL,
+					       idx, *idxlen,
+					       *fill_zeroth_cma,
 					       ptr_cma, replen);
 
 	/*

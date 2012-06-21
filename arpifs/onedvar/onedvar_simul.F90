@@ -1,16 +1,18 @@
 subroutine onedvar_simul &
- & (k1d_x, k1d_y, k1d_z, k_max, knumb, kstglo, ktp_lev, &
+ & (k1d_x, k1d_y, k1d_z, k_max, knumb, kstglo, &
  &  pxn                , &
  &  p1d_x_fg           , &
  &  p1d_x_xt           , &
  &  p1d_b_evec         , &
  &  p1d_b_eval         , &
+ &  p1d_x_sigb         , &
  &  p1d_y              , &     
  &  p1d_r_inv          , &
  &  k_iter             , &
  &  pxj_o              , &
  &  pxj_b              , &
- &  pdj                )
+ &  pdj                , &
+ &  ld_inc)
     
 !**** Interface between M1QN3 minimizer and observation operator for 
 !     1D-Var in clouds/precipitation for SSM/I radiances 
@@ -32,42 +34,39 @@ subroutine onedvar_simul &
     
 !**** MODULES      
 
-use yom_ygfl, only: ygfl, yq  
-use yomdim  , only: nflevg,nproma
-
 !* KIND     
 use parkind1, only: jpim, jprb
 use yomhook , only: lhook,   dr_hook
+use yomlun  , only: nulerr
         
+use yomdim  , only: nflevg
+
+use paronedvar, only: rt_min, rt_max, rq_min, rq_max
+
 implicit none
     
 !**** VARIABLES
 !* IN/OUTPUT
 integer (kind=jpim), intent (   in)                          :: k1d_x, k1d_y, k1d_z, k_max, k_iter
-integer (kind=jpim), intent (   in)                          :: knumb, kstglo, ktp_lev
+integer (kind=jpim), intent (   in)                          :: knumb, kstglo
 real    (kind=jprb), intent (   in), dimension (k1d_x,k1d_x) :: p1d_b_evec
-real    (kind=jprb), intent (   in), dimension (k1d_x)       :: pxn, p1d_x_fg, p1d_b_eval
+real    (kind=jprb), intent (   in), dimension (k1d_x)       :: pxn, p1d_x_fg, p1d_b_eval, p1d_x_sigb
 real    (kind=jprb), intent (inout), dimension (k1d_z)       :: p1d_x_xt
 real    (kind=jprb), intent (   in), dimension (k1d_y)       :: p1d_y   
 real    (kind=jprb), intent (   in), dimension (k1d_y,k1d_y) :: p1d_r_inv  
 real    (kind=jprb), intent (inout), dimension (0:k_max)     :: pxj_o, pxj_b
 real    (kind=jprb), intent (  out), dimension (k1d_x)       :: pdj
-
-!* JGNR(I)
-real    (kind=jprb), dimension (nproma,nflevg)            :: zut0, zvt0, zvort0, zdivt0, ztt0 
-real    (kind=jprb), dimension (nproma,nflevg)            :: zut5, zvt5, zvort5, zdivt5, ztt5
-real    (kind=jprb), dimension (nproma,nflevg)            :: zvort1, zdivt1, ztt1
-
-real    (kind=jprb), dimension (nproma,nflevg,ygfl%ndim)  :: zgfl
-real    (kind=jprb), dimension (nproma,nflevg,ygfl%ndim5) :: zgfl5
-real    (kind=jprb), dimension (nproma,nflevg,ygfl%ndim1) :: zgflt1
-real    (kind=jprb), dimension (nproma)                   :: zspt0, zspt5, zspt1
+logical            , intent (  out)                          :: ld_inc
 
 !* OTHER
-real    (kind=jprb), dimension (k1d_x)   :: zx, zdj_ox, zdj_oxn, zdj_b, zdj_x
+real    (kind=jprb), dimension (knumb,k1d_x) ::z1d_x, z1d_dj_ox
+real    (kind=jprb), dimension (knumb,k1d_z) ::z1d_x_xt
+real    (kind=jprb), dimension (knumb,k1d_y) ::z1d_y, z1d_dj_o
+
+real    (kind=jprb), dimension (k1d_x)   :: zx, zdx, zdj_ox, zdj_oxn, zdj_b, zdj_x
 real    (kind=jprb), dimension (k1d_y)   :: zy, zdj_o
 real    (kind=jprb), dimension (0:k_max) :: zdj_n
-integer (kind=jpim)                      :: ix, jx
+integer (kind=jpim)                      :: ix, jx, inumb
 real    (kind=jprb) :: zhook_handle
 
 character(len=1) :: cld_conf
@@ -75,8 +74,6 @@ character(len=1) :: cld_conf
 !* INTERFACES
 #include "onedvar_obsop.intfb.h"
 #include "onedvar_obsop_grad.intfb.h"
-#include "jgnri.intfb.h"
-#include "jgnr.intfb.h"
 #include "abor1.intfb.h"
 
 if (lhook) call dr_hook('ONEDVAR_SIMUL',0,zhook_handle)
@@ -84,8 +81,16 @@ if (lhook) call dr_hook('ONEDVAR_SIMUL',0,zhook_handle)
 if (k_iter > k_max) call abor1 ('ONEDVAR_SIMUL: Too many iterations')
 
 !* Initialize
+z1d_x     (:,:) = 0.0_JPRB
+z1d_y     (:,:) = 0.0_JPRB
+z1d_x_xt  (:,:) = 0.0_JPRB
+z1d_dj_o  (:,:) = 0.0_JPRB
+z1d_dj_ox (:,:) = 0.0_JPRB
+
 zx      (:) = 0.0_JPRB
+zdx     (:) = 0.0_JPRB
 zy      (:) = 0.0_JPRB
+zdj_o   (:) = 0.0_JPRB
 zdj_o   (:) = 0.0_JPRB
 zdj_ox  (:) = 0.0_JPRB
 zdj_oxn (:) = 0.0_JPRB
@@ -98,39 +103,48 @@ pxj_o (k_iter) = 0.0_JPRB
 pxj_b (k_iter) = 0.0_JPRB
     
 cld_conf = 'G'
+inumb    = knumb
 
 !* xn -> x 
 do ix = 1, k1d_x
    do jx = 1, k1d_x
-      zx (ix) = zx (ix) + p1d_b_evec (ix,jx) * pxn (jx) * sqrt (p1d_b_eval(jx))
+      zdx (ix) = zdx (ix) + p1d_b_evec (ix,jx) * pxn (jx) * sqrt (p1d_b_eval(jx))
    enddo
 enddo
 
-!* rh' -> q
-if (k_iter > 0) then
-   zspt0  (1)                  = p1d_x_xt (7*k1d_x/2+11)
-   ztt0   (1,1:k1d_x/2)        = zx (1:k1d_x/2)
-   zgflt1 (1,1:k1d_x/2,yq%mp1) = zx (k1d_x/2+1:k1d_x)
+zx (:) = p1d_x_fg (:) + zdx (:) 
 
-   call jgnri (knumb, kstglo                           ,&
-    &          zut0, zvt0, zvort0, zdivt0, ztt0, zgfl  ,&
-    &          zspt0                                   ,&
-    &          zut5, zvt5, zvort5, zdivt5, ztt5, zgfl5 ,&
-    &          zspt5,&
-    &          zvort1, zdivt1, ztt1, zgflt1, zspt1)
-
-   zx (k1d_x/2+1:k1d_x) = zgflt1 (1,1:k1d_x/2,yq%mp1)
-endif  
+! ensure increment size < 10*sigma_b
+ld_inc = .false.
+do ix = 1, k1d_x
+   if (abs (zdx (ix)) > p1d_x_sigb (ix) * 10.0_JPRB) then
+      ld_inc = .true.
+!     write (nulerr,*) ' ONEDVAR_SIMUL: too large increments: ', ix, zdx (ix), p1d_x_sigb (ix)
+      if (lhook) call dr_hook ('ONEDVAR_SIMUL',1,zhook_handle)
+      return
+   endif
+   if (ix <= nflevg .and. (zx (ix) < rt_min .or. zx (ix) > rt_max)) then
+      ld_inc = .true.
+!     write (nulerr,*) ' ONEDVAR_SIMUL: too extreme T: ', ix, zx (ix)
+      if (lhook) call dr_hook ('ONEDVAR_SIMUL',1,zhook_handle)
+      return
+   endif
+   if (ix >  nflevg .and. (zx (ix) < rq_min .or. zx (ix) > rq_max)) then
+      ld_inc = .true.
+!     write (nulerr,*) ' ONEDVAR_SIMUL: too extreme q: ', ix, zx (ix)
+      if (lhook) call dr_hook ('ONEDVAR_SIMUL',1,zhook_handle)
+      return
+   endif
+enddo
   
-zx (:) = p1d_x_fg (:) + zx (:) 
-where (zx (:) < 1.0e-10) zx (:) = 1.0e-10
-    
 !* new y(x), trajectory
-call onedvar_obsop (k1d_x, k1d_y, k1d_z, ktp_lev, &
- &    zx                 , &
- &    p1d_x_xt           , &
- &    zy)
-    
+z1d_x_xt (inumb,:) = p1d_x_xt (:)
+z1d_x    (inumb,:) = zx (:)
+
+call onedvar_obsop (knumb, k1d_x, k1d_y, k1d_z, z1d_x, z1d_x_xt, z1d_y)
+
+zy (:) = z1d_y (inumb,:)
+
 !* J_o
 zdj_o (:) = matmul (p1d_r_inv (:,:), zy (:) - p1d_y (:)) 
     
@@ -141,25 +155,16 @@ zdj_b (:) = pxn (:)
 pxj_b (k_iter) = 0.5_JPRB * dot_product (pxn (:), pxn (:)) 
 
 !* dJ_o in x-space
-call onedvar_obsop_grad (k1d_x, k1d_y, k1d_z, ktp_lev, &
- &  zx                   , &
- &  p1d_x_xt             , &
- &  zy                   , &
- &  zdj_o                , &
- &  zdj_ox)
+z1d_x_xt (inumb,:) = p1d_x_xt (:)
+z1d_x    (inumb,:) = zx       (:)
+z1d_dj_o (inumb,:) = zdj_o    (:)
+
+call onedvar_obsop_grad (knumb, k1d_x, k1d_y, k1d_z, &
+                      &  z1d_x, z1d_x_xt, z1d_y, z1d_dj_o, z1d_dj_ox)
+
+zy     (:) = z1d_y     (inumb,:)
+zdj_ox (:) = z1d_dj_ox (inumb,:)
                      
-!* q -> rh'
-zgflt1 (1,1:k1d_x/2,yq%mp1) = zdj_ox (k1d_x/2+1:k1d_x)                 
-
-call jgnr (cld_conf, knumb, kstglo, &
- &         zut0, zvt0, zvort0, zdivt0, ztt0, zgfl, &
- &         zspt0,&
- &         zut5, zvt5, zvort5, zdivt5, ztt5, zgfl5,&
- &         zspt5,&
- &         zvort1, zdivt1, ztt1, zgflt1, zspt1)  
-
-zdj_ox (k1d_x/2+1:k1d_x) = zgflt1 (1,1:k1d_x/2,yq%mp1)
- 
 !* zdj_o, dJ in xn-space    
 zdj_oxn (:) = sqrt (p1d_b_eval (:)) * matmul (transpose (p1d_b_evec (:,:)), zdj_ox (:))
      

@@ -8,7 +8,6 @@ READONLY;
 
 CREATE VIEW mkglobstab AS
   SELECT seqno,tslot, 
-//       obstype, obschar, 
          obstype,
          codetype,
          insttype,

@@ -1,4 +1,4 @@
-SUBROUTINE WRITE_SPEC_GRIB(CD_CFILE,YD_SPEC)
+SUBROUTINE WRITE_SPEC_GRIB(CDFILE,YDSPEC,CDMODE,KSECLOC)
 
 !     Purpose.
 !     --------
@@ -15,6 +15,11 @@ SUBROUTINE WRITE_SPEC_GRIB(CD_CFILE,YD_SPEC)
 !       21-05-02 Y.Tremolet: Use SPECTRAL_FIELD type.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!        Y.Tremolet    23-Aug-2004 Fix problem for very low resolution
+!        Y.Tremolet    04-Nov-2004 Added optional mode for appending to file
+!        Y.Tremolet    10-Nov-2004 Option to force ECMWF local GRIB definition
+!        Y.Tremolet    22-Nov-2004 Change SFC fields into ML 1 (for MARS).
+!        Y.Tremolet    30-Mar-2005 PREGRBENC -> PRESET_GRIB_HEAD
 ! ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -26,29 +31,30 @@ USE YOMMP , ONLY : NPRCIDS  ,MYPROC   ,MYLEVS
 USE YOMTAG, ONLY : MTAGDISTSP
 USE YOMLUN, ONLY : NULERR
 USE YOMMSC, ONLY : nintlen
-USE MPL_MODULE
 USE GRIB_HEADER_DEF
 USE SPECTRAL_FIELDS
+USE MPL_MODULE
 
 IMPLICIT NONE
 
-CHARACTER(LEN=*)  ,INTENT(IN)    :: CD_CFILE 
-TYPE(SPECTRAL_FIELD),INTENT(IN)    :: YD_SPEC 
-TYPE(GRIB_HEADER) :: YL_GRIB_HEAD
-REAL(KIND=JPRB),ALLOCATABLE :: zspecg(:,:)
+CHARACTER(LEN=*)    , INTENT(IN) :: CDFILE
+TYPE(SPECTRAL_FIELD), INTENT(IN) :: YDSPEC
+CHARACTER(LEN=1)  , OPTIONAL, INTENT(IN) :: CDMODE
+INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN) :: KSECLOC(:)
 
+TYPE(GRIB_HEADER) :: YLGRHEAD
+REAL(KIND=JPRB),ALLOCATABLE :: zspecg(:,:)
 REAL(KIND=JPRB) :: zbuf(NFLEVLMX*NSPEC2MX)
 INTEGER(KIND=JPIM) :: ISPINDX(NSPEC2MX)
 INTEGER(KIND=JPIM), ALLOCATABLE :: igrib(:)
 INTEGER(KIND=JPIM) :: ii,im,ITAG,irecv,ILREC,ioproc,ilen, &
- & ja,jb,IRECVLEV,ISPEC2RCV,iunit,iword,ierr, &
- & il,jsg,IA,IB,jf,jm,js,jn,jir,jl,jproc,JMN  
+ & ja,jb,IRECVLEV,ISPEC2RCV,iunit,isize,iword,ierr, &
+ & il,jsg,IA,IB,jf,jm,js,jn,jir,jl,jproc,JMN
+CHARACTER(LEN=1) :: CLMODE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
 
 #include "abor1.intfb.h"
 #include "pe2set.intfb.h"
-#include "pregrbenc.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -60,34 +66,39 @@ ioproc=1
 ! Allocate work space
 ! -------------------
 IF (myproc==ioproc) THEN
-  ALLOCATE(igrib(YD_SPEC%nspec2g))
-  CALL PBOPEN(iunit,CD_CFILE,'w',ierr)
-  IF (ierr /= 0) THEN
+  CLMODE="w"
+  IF (PRESENT(CDMODE)) CLMODE=CDMODE
+  isize=YDSPEC%nspec2g+500
+  ALLOCATE(igrib(isize))
+  CALL PBOPEN(iunit,CDFILE,CLMODE,ierr)
+  IF (ierr/=0) THEN
     write(nulerr,*)'WRITE_SPEC_GRIB: PBOPEN returned error code ',ierr
-    CALL ABOR1 ('WRITE_SPEC_GRIB: error in PBOPEN')
+    write(nulerr,*)'WRITE_SPEC_GRIB: PBOPEN CDFILE=',CDFILE
+    write(nulerr,*)'WRITE_SPEC_GRIB: PBOPEN CLMODE=',CLMODE
+    CALL ABOR1('WRITE_SPEC_GRIB: error in PBOPEN')
   ENDIF
-  CALL allocate_grib_header(YL_GRIB_HEAD)
+  CALL allocate_grib_header(YLGRHEAD)
 ENDIF
 
 ! ------------------------------------------------------------------
 ! Do 2D arrays first
 ! ------------------------------------------------------------------
 
-itag=MTAGDISTSP+YD_SPEC%ns3d+1
+itag=MTAGDISTSP+YDSPEC%ns3d+1
 
 IF (myproc /= ioproc) THEN
 
 ! Store local array in communication buffer
 ! -----------------------------------------
   ii=0
-  DO jf=1,YD_SPEC%ns2d
-    DO jm=1,YD_SPEC%nump
+  DO jf=1,YDSPEC%ns2d
+    DO jm=1,YDSPEC%nump
       im=MYMS(jm)
-      ilen=2*(YD_SPEC%nsmax-im+1)
+      ilen=2*(YDSPEC%nsmax-im+1)
       DO jn=0,ilen-1
         ii=ii+1
-        js=YD_SPEC%nasm0(im)+jn
-        zbuf(ii)=YD_SPEC%sp2d(js,jf)
+        js=YDSPEC%nasm0(im)+jn
+        zbuf(ii)=YDSPEC%sp2d(js,jf)
       ENDDO
     ENDDO
   ENDDO
@@ -95,7 +106,7 @@ IF (myproc /= ioproc) THEN
 ! Send data to processor ioproc
 ! ----------------------------
   CALL MPL_SEND(zbuf(1:ii),KDEST=NPRCIDS(ioproc),KTAG=ITAG, &
-   & CDSTRING='WRITE_SPEC_GRIB:')  
+   & CDSTRING='WRITE_SPEC_GRIB:')
 
 ! ------------------------------------------------------------------
 ELSE    ! On processor ioproc
@@ -103,7 +114,7 @@ ELSE    ! On processor ioproc
 
 ! Allocate work space
 ! -------------------
-  ALLOCATE(zspecg(YD_SPEC%nspec2g,YD_SPEC%ns2g))
+  ALLOCATE(zspecg(YDSPEC%nspec2g,YDSPEC%ns2g))
 
 ! Receive local spectral arrays on processor ioproc
 ! ------------------------------------------------
@@ -111,26 +122,26 @@ ELSE    ! On processor ioproc
     irecv=MOD(myproc+jproc,NPROC)
     IF (irecv==0) irecv=NPROC
     CALL MPL_RECV(zbuf,KSOURCE=NPRCIDS(irecv),KTAG=ITAG, &
-     & KOUNT=ILREC,CDSTRING='WRITE_SPEC_GRIB:')  
+     & KOUNT=ILREC,CDSTRING='WRITE_SPEC_GRIB:')
 
     CALL PE2SET(irecv,IA,IB,ja,jb)
     ISPEC2RCV=0
-    DO jm=1,YD_SPEC%numpp(ja)
-      im=YD_SPEC%ms_proc(jm,ja)
-      ilen=2*(YD_SPEC%nsmax-im+1)
+    DO jm=1,YDSPEC%numpp(ja)
+      im=YDSPEC%ms_proc(jm,ja)
+      ilen=2*(YDSPEC%nsmax-im+1)
       DO jn=0,ilen-1
         ISPEC2RCV=ISPEC2RCV+1
-        ISPINDX(ISPEC2RCV)=YD_SPEC%nasm0g(im)+jn
+        ISPINDX(ISPEC2RCV)=YDSPEC%nasm0g(im)+jn
       ENDDO
     ENDDO
-    IF (ILREC /= YD_SPEC%ns2l(jb)*ISPEC2RCV) THEN
-      WRITE(NULERR,*)'Lengths: ',ILREC,YD_SPEC%ns2l(jb)*ISPEC2RCV,irecv
-      WRITE(NULERR,*)'index 2D: ',ILREC,YD_SPEC%ns2g,ISPEC2RCV
+    IF (ILREC /= YDSPEC%ns2l(jb)*ISPEC2RCV) THEN
+      WRITE(NULERR,*)'Lengths: ',ILREC,YDSPEC%ns2l(jb)*ISPEC2RCV,irecv
+      WRITE(NULERR,*)'index 2D: ',ILREC,YDSPEC%ns2g,ISPEC2RCV
       CALL ABOR1('WRITE_SPEC_GRIB: RECEIVED MESSAGE WRONG LENGTH 2D')
     ENDIF
 
     ii=0
-    DO jf=1,YD_SPEC%ns2l(jb)
+    DO jf=1,YDSPEC%ns2l(jb)
       DO JMN=1,ISPEC2RCV
         ii=ii+1
         zspecg(ISPINDX(JMN),jf)=zbuf(ii)
@@ -140,14 +151,14 @@ ELSE    ! On processor ioproc
 
 ! Store local spectral arrays in global version
 ! ---------------------------------------------
-  DO jf=1,YD_SPEC%ns2d
-    DO jm=1,YD_SPEC%nump
+  DO jf=1,YDSPEC%ns2d
+    DO jm=1,YDSPEC%nump
       im=MYMS(jm)
       DO jir=0,1
-        DO jn=im,YD_SPEC%nsmax
-          jsg=YD_SPEC%nasm0g(im)+(jn-im)*2+jir
-          js =YD_SPEC%nasm0 (im)+(jn-im)*2+jir
-          zspecg(jsg,jf)=YD_SPEC%sp2d(js,jf)
+        DO jn=im,YDSPEC%nsmax
+          jsg=YDSPEC%nasm0g(im)+(jn-im)*2+jir
+          js =YDSPEC%nasm0 (im)+(jn-im)*2+jir
+          zspecg(jsg,jf)=YDSPEC%sp2d(js,jf)
         ENDDO
       ENDDO
     ENDDO
@@ -155,54 +166,59 @@ ELSE    ! On processor ioproc
 
 ! Write global array
 ! ------------------
-  DO jf=1,YD_SPEC%ns2g
-    CALL PREGRBENC(YD_SPEC%ngrib(YD_SPEC%ns3d+jf),1,'SH','SFC', &
-     & YL_GRIB_HEAD%nsec0,YL_GRIB_HEAD%nsec1,YL_GRIB_HEAD%nsec2sp, &
-     & YL_GRIB_HEAD%nsec3,YL_GRIB_HEAD%nsec4sp, &
-     & zspecg(:,jf),KSMAX=YD_SPEC%nsmax)  
+! MARS doesn't like spectral surface fields.
+  DO jf=1,YDSPEC%ns2g
+    IF (PRESENT(KSECLOC)) THEN
+      CALL PRESET_GRIB_HEAD(YLGRHEAD,YDSPEC%ngrib2(jf),1,'SH','ML', &
+       & PDATA=zspecg(:,jf),KSMAX=YDSPEC%nsmax,KSECLOC=KSECLOC)
+    ELSE
+      CALL PRESET_GRIB_HEAD(YLGRHEAD,YDSPEC%ngrib2(jf),1,'SH','ML', &
+       & PDATA=zspecg(:,jf),KSMAX=YDSPEC%nsmax)
+    ENDIF
 
     CALL GSTATS(1704,0)
-    CALL GRIBEX(YL_GRIB_HEAD%nsec0,YL_GRIB_HEAD%nsec1,YL_GRIB_HEAD%nsec2sp, &
-     & YL_GRIB_HEAD%rsec2,YL_GRIB_HEAD%nsec3,YL_GRIB_HEAD%rsec3, &
-     & YL_GRIB_HEAD%nsec4sp,zspecg(:,jf), &
-     & YD_SPEC%nspec2g,igrib,YD_SPEC%nspec2g,iword,'C',ierr)  
+    CALL GRIBEX(YLGRHEAD%nsec0,YLGRHEAD%nsec1,YLGRHEAD%nsec2sp, &
+     & YLGRHEAD%rsec2,YLGRHEAD%nsec3,YLGRHEAD%rsec3, &
+     & YLGRHEAD%nsec4sp,zspecg(:,jf), &
+     & YDSPEC%nspec2g,igrib,isize,iword,'C',ierr)
     CALL GSTATS(1704,1)
     IF (ierr /= 0) THEN
-      write(nulerr,*) 'WRITE_SPEC_GRIB: GRIBEX 2D returned error code ',ierr
-      CALL ABOR1 ('WRITE_SPEC_GRIB: error in GRIBEX')
+      write(nulerr,*)'WRITE_SPEC_GRIB: GRIBEX 2D returned error code ',ierr
+      CALL ABOR1('WRITE_SPEC_GRIB: error in GRIBEX 2D')
     ENDIF
+
     CALL PBWRITE(iunit,igrib,iword*NINTLEN,ierr)
     IF (ierr < 0) THEN
-      write(nulerr,*) 'WRITE_SPEC_GRIB: PBWRITE 2D returned error code ',ierr
-      CALL ABOR1 ('WRITE_SPEC_GRIB: error in PBWRITE')
+      write(nulerr,*)'WRITE_SPEC_GRIB: PBWRITE 2D returned error code ',ierr
+      CALL ABOR1('WRITE_SPEC_GRIB: error in PBWRITE 2D')
     ENDIF
   ENDDO
 
 ! Release memory
 ! --------------
   DEALLOCATE(zspecg)
-  ALLOCATE(zspecg(YD_SPEC%nspec2g,YD_SPEC%nflevg))
+  ALLOCATE(zspecg(YDSPEC%nspec2g,YDSPEC%nflevg))
 ENDIF
 
 ! ------------------------------------------------------------------
 ! Then do 3D arrays...
 ! ------------------------------------------------------------------
 
-DO jf=1,YD_SPEC%ns3d
+DO jf=1,YDSPEC%ns3d
   itag=MTAGDISTSP+jf
   IF (myproc /= ioproc) THEN
 
 !   Store local arrays in communication buffer
 !   ------------------------------------------
     ii=0
-    DO jm=1,YD_SPEC%nump
+    DO jm=1,YDSPEC%nump
       im=MYMS(jm)
-      ilen=2*(YD_SPEC%nsmax-im+1)
+      ilen=2*(YDSPEC%nsmax-im+1)
       DO jn=0,ilen-1
-        js=YD_SPEC%nasm0(im)+jn
-        DO jl=1,YD_SPEC%nflevl
+        js=YDSPEC%nasm0(im)+jn
+        DO jl=1,YDSPEC%nflevl
           ii=ii+1
-          zbuf(ii)=YD_SPEC%sp3d(jl,js,jf)
+          zbuf(ii)=YDSPEC%sp3d(jl,js,jf)
         ENDDO
       ENDDO
     ENDDO
@@ -210,7 +226,7 @@ DO jf=1,YD_SPEC%ns3d
 !   Send data to processor ioproc
 !   ----------------------------
     CALL MPL_SEND(zbuf(1:ii),KDEST=NPRCIDS(ioproc),KTAG=ITAG, &
-     & CDSTRING='WRITE_SPEC_GRIB:')  
+     & CDSTRING='WRITE_SPEC_GRIB:')
 
 ! ------------------------------------------------------------------
   ELSE    ! On processor ioproc
@@ -222,17 +238,17 @@ DO jf=1,YD_SPEC%ns3d
       irecv=MOD(myproc+jproc,NPROC)
       if (irecv==0) irecv=NPROC
       CALL MPL_RECV(zbuf,KSOURCE=NPRCIDS(irecv),KTAG=ITAG, &
-       & KOUNT=ILREC,CDSTRING='WRITE_SPEC_GRIB:')  
+       & KOUNT=ILREC,CDSTRING='WRITE_SPEC_GRIB:')
 
       CALL PE2SET(irecv,IA,IB,ja,jb)
-      IRECVLEV=YD_SPEC%numll(jb)
+      IRECVLEV=YDSPEC%numll(jb)
       ISPEC2RCV=0
-      DO jm=1,YD_SPEC%numpp(ja)
-        im=YD_SPEC%ms_proc(jm,ja)
-        ilen=2*(YD_SPEC%nsmax-im+1)
+      DO jm=1,YDSPEC%numpp(ja)
+        im=YDSPEC%ms_proc(jm,ja)
+        ilen=2*(YDSPEC%nsmax-im+1)
         DO jn=0,ilen-1
           ISPEC2RCV=ISPEC2RCV+1
-          ISPINDX(ISPEC2RCV)=YD_SPEC%nasm0g(im)+jn
+          ISPINDX(ISPEC2RCV)=YDSPEC%nasm0g(im)+jn
         ENDDO
       ENDDO
       IF (ILREC /= IRECVLEV*ISPEC2RCV) THEN
@@ -243,7 +259,7 @@ DO jf=1,YD_SPEC%ns3d
       ii=0
       DO JMN=1,ISPEC2RCV
         DO JL=1,IRECVLEV
-          IL=YD_SPEC%nptrll(jb)-1+JL
+          IL=YDSPEC%nptrll(jb)-1+JL
           ii=ii+1
           zspecg(ISPINDX(JMN),il)=zbuf(ii)
         ENDDO
@@ -252,41 +268,45 @@ DO jf=1,YD_SPEC%ns3d
 
 !   Store local spectral array in global version
 !   --------------------------------------------
-    DO jl=1,YD_SPEC%nflevl
+    DO jl=1,YDSPEC%nflevl
       il=MYLEVS(jl)
-      DO jm=1,YD_SPEC%nump
+      DO jm=1,YDSPEC%nump
         im=MYMS(jm)
-        ilen=2*(YD_SPEC%nsmax-im+1)
+        ilen=2*(YDSPEC%nsmax-im+1)
         DO jn=0,ilen-1
-          jsg=YD_SPEC%nasm0g(im)+jn
-          js =YD_SPEC%nasm0 (im)+jn
-          zspecg(jsg,il)=YD_SPEC%sp3d(jl,js,jf)
+          jsg=YDSPEC%nasm0g(im)+jn
+          js =YDSPEC%nasm0 (im)+jn
+          zspecg(jsg,il)=YDSPEC%sp3d(jl,js,jf)
         ENDDO
       ENDDO
     ENDDO
 
 !   Write global array
 !   ------------------
-    DO jl=1,YD_SPEC%nflevg
-      CALL PREGRBENC(YD_SPEC%ngrib(jf),jl,'SH','ML', &
-       & YL_GRIB_HEAD%nsec0,YL_GRIB_HEAD%nsec1,YL_GRIB_HEAD%nsec2sp, &
-       & YL_GRIB_HEAD%nsec3,YL_GRIB_HEAD%nsec4sp, &
-       & zspecg(:,jl),KSMAX=YD_SPEC%nsmax)  
+    DO jl=1,YDSPEC%nflevg
+      IF (PRESENT(KSECLOC)) THEN
+        CALL PRESET_GRIB_HEAD(YLGRHEAD,YDSPEC%ngrib3(jf),jl,'SH','ML', &
+         & PDATA=zspecg(:,jf),KSMAX=YDSPEC%nsmax,KSECLOC=KSECLOC)
+      ELSE
+        CALL PRESET_GRIB_HEAD(YLGRHEAD,YDSPEC%ngrib3(jf),jl,'SH','ML', &
+         & PDATA=zspecg(:,jf),KSMAX=YDSPEC%nsmax)
+      ENDIF
 
       CALL GSTATS(1704,0)
-      CALL GRIBEX(YL_GRIB_HEAD%nsec0,YL_GRIB_HEAD%nsec1,YL_GRIB_HEAD%nsec2sp, &
-       & YL_GRIB_HEAD%rsec2,YL_GRIB_HEAD%nsec3,YL_GRIB_HEAD%rsec3, &
-       & YL_GRIB_HEAD%nsec4sp,zspecg(:,jl), &
-       & YD_SPEC%nspec2g,igrib,YD_SPEC%nspec2g,iword,'C',ierr)  
+      CALL GRIBEX(YLGRHEAD%nsec0,YLGRHEAD%nsec1,YLGRHEAD%nsec2sp, &
+       & YLGRHEAD%rsec2,YLGRHEAD%nsec3,YLGRHEAD%rsec3, &
+       & YLGRHEAD%nsec4sp,zspecg(:,jl), &
+       & YDSPEC%nspec2g,igrib,isize,iword,'C',ierr)
       CALL GSTATS(1704,1)
-      IF (ierr /= 0) THEN
-        write(nulerr,*) 'WRITE_SPEC_GRIB: GRIBEX returned error code ',ierr
-        CALL ABOR1 ('WRITE_SPEC_GRIB: error in GRIBEX')
+      IF (ierr/=0) THEN
+        write(nulerr,*)'WRITE_SPEC_GRIB: GRIBEX 3D returned error code ',ierr
+        CALL ABOR1('WRITE_SPEC_GRIB: error in GRIBEX 3D')
       ENDIF
+
       CALL PBWRITE(iunit,igrib,iword*NINTLEN,ierr)
-      IF (ierr < 0) THEN
-        write(nulerr,*) 'WRITE_SPEC_GRIB: PBWRITE returned error code ',ierr
-        CALL ABOR1 ('WRITE_SPEC_GRIB: error in PBWRITE')
+      IF (ierr<0) THEN
+        write(nulerr,*)'WRITE_SPEC_GRIB: PBWRITE 3D returned error code ',ierr
+        CALL ABOR1('WRITE_SPEC_GRIB: error in PBWRITE 3D')
       ENDIF
     ENDDO
   ENDIF
@@ -305,13 +325,11 @@ IF (myproc==ioproc) THEN
   DEALLOCATE(igrib)
   CALL PBCLOSE(iunit,ierr)
   IF (ierr /= 0) THEN
-    write(nulerr,*) 'WRITE_SPEC_GRIB: PBCLOSE returned error code ',ierr
-    CALL ABOR1 ('WRITE_SPEC_GRIB: error in PBCLOSE')
+    write(nulerr,*)'WRITE_SPEC_GRIB: PBCLOSE returned error code ',ierr
+    CALL ABOR1('WRITE_SPEC_GRIB: error in PBCLOSE')
   ENDIF
-  CALL deallocate_grib_header(YL_GRIB_HEAD)
+  CALL deallocate_grib_header(YLGRHEAD)
 ENDIF
-
-CALL MPL_BARRIER(CDSTRING='WRITE_SPEC_GRIB:')
 
 IF (LHOOK) CALL DR_HOOK('WRITE_SPEC_GRIB',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SPEC_GRIB

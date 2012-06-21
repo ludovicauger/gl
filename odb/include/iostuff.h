@@ -30,14 +30,6 @@
 #define MAXLINE    4096
 #define MAXFILELEN 1024
 
-#if !defined(strequ)
-#define strequ(s1,s2)     (s1 && s2 && *s1 == *s2 && strcmp(s1,s2) == 0)
-#endif
-
-#if !defined(strnequ)
-#define strnequ(s1,s2,n)  (s1 && s2 && n > 0 && *s1 == *s2 && strncmp(s1,s2,n) == 0)
-#endif
-
 #define has_percent_sign(s)    (strchr(s,'%') != NULL)
 #define has_no_percent_sign(s) (strchr(s,'%') == NULL)
 

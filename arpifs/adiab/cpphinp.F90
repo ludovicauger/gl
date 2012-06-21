@@ -145,7 +145,13 @@ IF (.NOT.LARPHY) THEN
   !   which is proposed is:
   !   [etadot d X/d eta](l) =
   !    0.5 * [1 / Delta eta](l) * [etadot d prehyd/d eta](l) * (X(l+1)-X(l-1))
-  !   Some modifications may occur in the future.
+  !   Remark K.Y.: this discretisation is not fully consistent with the
+  !    discretisation of a vertical advection provided by ECMWF between
+  !    CY29 and CY29R2 (first coded in CPDYN, then transferred to CPEULDYN),
+  !    and it is desirable (but not urgent) to update this discretisation
+  !    in the future to make it consistent with CPEULDYN (in this case
+  !    one must use routine VERDER to compute the vertical derivative
+  !    [d X/d eta](l)).
 
   ! * Layer 1:
 

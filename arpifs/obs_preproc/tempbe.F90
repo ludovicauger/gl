@@ -134,7 +134,7 @@ ENDIF
 !        2.             TEMP SPECIFIC BODY ENTRY UPDATE/CREATION 
 !                       ----------------------------------------
 
-MOBODY(KPOINT,MDBTELID) = KLEVID
+ROBODY(KPOINT,MDBTELID) = KLEVID
 
 !*
 !-----------------------------------------------------------------------

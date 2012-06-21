@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'black_robody_1.sql'
 //
-//   Last updated:  17-May-2001
+//   Last updated:  02-Feb-2005
 //
 
 READONLY; // Except entries those marked with  UPDATED
@@ -25,16 +25,11 @@ CREATE VIEW black_robody_1 AS
          fg_depar,                     // r/o
          final_obs_error,              // r/o
          fg_error,                     // r/o
-  FROM   index, hdr, body, errstat
-  WHERE	 ((obstype = $synop)
-     OR  (obstype = $airep)
-     OR  (obstype = $dribu)
-     OR  (obstype = $temp)
-     OR  (obstype = $pilot)
-     OR  ((obstype = $satem)
-    AND   ((codetype = 86) OR (codetype = 186)))
-//  AND   ((obschar.codetype = 86) OR (obschar.codetype = 186)))
-     OR  (obstype = $paob))
+  FROM   timeslot_index, index, hdr, body, errstat
+  WHERE	 ( 
+           obstype IN ($synop, $airep, $dribu, $temp, $pilot, $paob)
+           OR  
+           ((obstype = $satem) AND codetype IN ($satem500, $satem250))
+	 )
     AND  (kset = $kset)
-    AND  (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
-;
+    AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))

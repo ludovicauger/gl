@@ -1,6 +1,6 @@
 MODULE YOEPHY
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 
 IMPLICIT NONE
 
@@ -35,8 +35,18 @@ LOGICAL :: LERA40
 LOGICAL :: LVDFTRAC
 LOGICAL :: LMFTRAC
 LOGICAL :: LERAIN
+REAL(KIND=JPRB) :: RTHRFRTI
+
+!     REFERENCE.
+!     ----------
 
 !     J.-J. MORCRETTE       E.C.M.W.F.      91/07/14
+
+!     MODIFICATIONS
+!     -------------
+
+!     P. Viterbo   ECMWF   03-12-2004  Include user-defined RTHRFRTI
+!     ------------------------------------------------------------------
 
 !  NAME     TYPE     PURPOSE
 !  ----  :  ----   : ---------------------------------------------------
@@ -64,5 +74,6 @@ LOGICAL :: LERAIN
 ! LMFTRAC: LOGICAL : TURN TRACER TRANSPORT BY MASS FLUX CONVECTION ON
 ! LERAIN : LOGICAL  : RAIN ASSIMILATION
 ! LTE... : LOGICAL : CHECK OF I/O ARGUMENTS FOR EVERY PHYSICS ROUTINE
+! RTHRFRTI : INTEGER : MINIMUM FRACTION FOR ALL SURFACE TILES
 !     -----------------------------------------------------------------
 END MODULE YOEPHY

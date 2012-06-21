@@ -11,7 +11,6 @@ CREATE VIEW robhdr_tc AS     // Time correlation; ROBHDR-part
          body.len,           // r/o
          date, time,         // r/o
          obstype,            // r/o
-//       obschar,            // r/o
          codetype,          // r/o
          insttype,    // r/o
          retrtype,     // r/o

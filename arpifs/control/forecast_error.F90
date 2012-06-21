@@ -10,7 +10,7 @@ USE YOMVAR   , ONLY : CFNSIGF  ,NSIM4D   ,NBGVECS  ,NITER    ,&
  & R_NORM_REDUCTION_ABORT_LEVEL ,L_CHECK_CONVERGENCE,&
  & NUPTRA   ,LSKIPMIN, NDIAG, RDX, LTOVSCV   ,&
  & L_INFO_CONTENT, N_INFO_CONTENT_METHOD, N_INFO_CONTENT_SEED ,&
- & EVBCGL, LVARBC  ,LTSCV  
+ & EVBCGL, LVARBC,  LPROPTL, RTOL_CHECK_GRADIENT, LTSCV
 USE YOMCMA   , ONLY : NRESUPD
 USE YOMCVA   , ONLY : YVAZX     ,YVAZG     ,YSCALPSQRT ,YRSCALPSQRT
 USE YOMCT0   , ONLY : LBACKG   ,LOBS     ,LSIMOB   ,LELAM
@@ -19,13 +19,14 @@ USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCOSJO , ONLY : NOTVAR   ,NGCVVAR
 USE YOMTNEWT , ONLY : LIDMODEL
 USE CONTROL_VECTORS
-USE YOMDIM   , ONLY : NFD2D
+USE YOMDIM   , ONLY : NFD2D,NFLSUR,NSPEC2,NS3D,NS2D,NFLEVG
 USE YOMMP    , ONLY : NPSP
-USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP7A3    ,SP7A2    ,SPA1     ,SP7A1
+USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP7A3    ,SP7A2    ,SPA1     ,SP7A1,&
+ & SPA3INI, SPA2INI, SPA1INI
 USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVBG
 USE YOMANCS  , ONLY : RMDI
 USE YOMVCGL  , ONLY : YVCGLEV   ,RCGLEV, NVCGLEV
-USE TESTVAR, ONLY: NTESTVAR, LCVTEST, LTLTEST, LADTEST, LGRTEST
+USE TESTVAR, ONLY: NTESTVAR, LCVTEST, LINTEST, LTLTEST, LADTEST, LGRTEST
 USE RANDOM_NUMBERS
 USE YOMTS    , ONLY : TSCVX, TSCVBG
 
@@ -48,7 +49,6 @@ USE YOMTS    , ONLY : TSCVX, TSCVBG
 !                  CTONB  - change of base (for M1QN3 only)
 !                  CTCAB  - change of base inverse (for M1QN3 only)
 !                  CONGRAD- minimization algorithm (X = 2 or 3)
-!                  N1CG1  - minimization algorithm
 
 !     Reference.
 !     ----------
@@ -66,6 +66,7 @@ USE YOMTS    , ONLY : TSCVX, TSCVBG
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        Y.Tremolet    18-Mar-2004 Tests of 4D-Var components
 !        D.Dee         19-Mar-2004 Variational bias correction
+!        G. Radnoti    03-Dec-2004 Backward tl propagation
 !     ------------------------------------------------------------------
 #endif
 
@@ -83,7 +84,7 @@ TYPE(randomNumberStream) :: YL_RANDOM_STREAM_INFO
 
 INTEGER(KIND=JPIM) :: INOBS, ITER, INDIC, IDUM, INVECS, J
 
-LOGICAL :: LLJC, LLJCDFI, LLGOLUB
+LOGICAL :: LLJC, LLJCDFI, LLGOLUB, LLFAIL
 
 REAL(KIND=JPRB) :: ZEPS, ZF, ZFI, ZGI, ZFE, ZGE, ZGCV, ZGOLUBL_INV, ZGOLUBU_INV, &
  & ZGOLUBL_LOG, ZGOLUBU_LOG, ZVAZGNO
@@ -100,6 +101,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "estsiga.intfb.h"
 #include "grtest.intfb.h"
 #include "savmini.intfb.h"
+#include "prt_ctlvec_norms.intfb.h"
 #include "scaas.intfb.h"
 #include "setran.intfb.h"
 #include "sim4d.intfb.h"
@@ -110,7 +112,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "tltest.intfb.h"
 #include "adtest.intfb.h"
 #include "cvtest.intfb.h"
-
+#include "litest.intfb.h"
+#include "tlprop.intfb.h"
+#include "write_ctlvec_grib.intfb.h"
 !     ------------------------------------------------------------------
 
 !        1.2 Diagnose background error setup
@@ -142,6 +146,14 @@ NSIM4D=0
 N1POS=1
 N1SDI=1
 N1GDI=1
+IF (LPROPTL) THEN
+  IF (.NOT. ALLOCATED(SPA3INI)) ALLOCATE(SPA3INI(NFLSUR,NSPEC2,NS3D))
+  IF (.NOT. ALLOCATED(SPA2INI)) ALLOCATE(SPA2INI(NSPEC2,NS2D))
+  IF (LELAM .AND. .NOT. ALLOCATED(SPA1INI)) ALLOCATE(SPA1INI(NFLEVG,2))
+  SPA3INI=0.0_JPRB
+  SPA2INI=0.0_JPRB
+  IF (LELAM) SPA1INI=0.0_JPRB
+ENDIF
 CALL SIM4D(4,IDUM,YVAZX,ZF,YVAZG,NSIM4D)
 ZVAZGNO=0.0_JPRB
 ZFI=ZF
@@ -157,6 +169,7 @@ IF (NTESTVAR==1 .OR. NTESTVAR==3) THEN
   N1SDI=1
   N1GDI=0
   IF (LCVTEST) CALL CVTEST(YVAZX)
+  IF (LINTEST) CALL LITEST(YVAZX)
   IF (LADTEST) CALL ADTEST
 ! TL test cannot be run before the minimisation without changing the
 ! result. This is in particular due to the switches and values which
@@ -164,6 +177,7 @@ IF (NTESTVAR==1 .OR. NTESTVAR==3) THEN
 ! be switched on and off easily for the test and then back again. If
 ! you don't mind this, uncomment the following line.
 ! Otherwise, just dream of a future where the IFS would be modular...
+! GR: reproducibility seems to be solved, but here tltest is still useless
 ! IF (LTLTEST) CALL TLTEST(YVAZX)
   IF (LGRTEST) CALL GRTEST(SIM4D,PROSCA,YVAZX,RDX,8,NULOUT)
   NDIAG=1
@@ -291,6 +305,9 @@ if (ALLOCATED(RCGLEV)) DEALLOCATE (RCGLEV)
 
 !        4.1   Diagnose decrease of cost-function and gradient norm.
 
+CALL ALLOCATE_CTLVEC(YL_ZLANCZOS)
+YL_ZLANCZOS%data(:) = YVAZG%data(:)
+
 WRITE(NULOUT,*) '--- Variational job : final call to simulator ',&
  & '-----------------------------'  
 N1SDI=1
@@ -316,15 +333,36 @@ WRITE(UNIT=NULOUT,FMT='('' RATIO FINAL/INITIAL  GRADIENT : ''&
  & ,E14.7,'' COST FUNCTION : '',E14.7)')&
  & ZGE/ZGI,ZFE/ZFI  
 
+! Check CONGRAD's idea of the gradient against SIM4D's.
+
+LLFAIL=.FALSE.
+
+YL_ZLANCZOS%data(:) = YL_ZLANCZOS%data(:) - YVAZG%data(:)
+CALL SCAAS(IDUM,YL_ZLANCZOS,YL_ZLANCZOS,ZVAZGNO)
+ZVAZGNO=SQRT(ZVAZGNO/MAX(ZGE,1E-20_JPRB))
+WRITE(NULOUT,*) 'Relative Error of CONGRAD''s gradient = ',ZVAZGNO
+IF (ZVAZGNO>RTOL_CHECK_GRADIENT) THEN
+  WRITE (NULERR,*) 'ACCURACY-OF-GRADIENT CHECK FAILS:'
+  LLFAIL=.TRUE.
+  CALL WRITE_CTLVEC_GRIB ('gradient_error',YL_ZLANCZOS)
+ENDIF
+CALL DEALLOCATE_CTLVEC(YL_ZLANCZOS)
+
 ! Before checking convergence because it is when the minimisation
 ! does not converge that tests are the most needed.
 IF (NTESTVAR==2 .OR. NTESTVAR==3) THEN
   NDIAG=0
   N1POS=0
   IF (LCVTEST) CALL CVTEST(YVAZX)
+  IF (LINTEST) CALL LITEST(YVAZX)
   IF (LADTEST) CALL ADTEST
   IF (LTLTEST) CALL TLTEST(YVAZX)
   IF (LGRTEST) CALL GRTEST(SIM4D,PROSCA,YVAZX,RDX,8,NULOUT)
+ENDIF
+IF (LPROPTL) THEN
+  N1SDI=1
+  N1POS=1
+  CALL TLPROP(YVAZX)
 ENDIF
 
 IF (ZGE/ZGI  >  R_NORM_REDUCTION_ABORT_LEVEL .AND. &
@@ -333,6 +371,10 @@ IF (ZGE/ZGI  >  R_NORM_REDUCTION_ABORT_LEVEL .AND. &
   WRITE (NULERR,*) 'CONVERGENCE CHECK FAILS:'
   WRITE (NULERR,*) 'REDUCTION IN GRADIENT NORM SQUARED EXCEEDS',&
    & R_NORM_REDUCTION_ABORT_LEVEL  
+  LLFAIL=.TRUE.
+ENDIF
+
+IF (LLFAIL) THEN
   IF (L_CHECK_CONVERGENCE) THEN
     CALL ABOR1 ('FORECAST_ERROR: CONVERGENCE CHECK FAILS')
   ELSE
@@ -346,6 +388,7 @@ ENDIF
 
 IF (NUPTRA /= NRESUPD-1) CALL SAVMINI(YVAZX)
 IF (LVARBC) CALL SVVARBC(YVAZX%PARAMS,YVAZX%NPARA)
+CALL PRT_CTLVEC_NORMS(YVAZX,'YVAZX')
 
 !        5.1 Estimate and write out standard dev of an/fc errors.
 
@@ -406,10 +449,10 @@ IF (LGCV) THEN
 
   CALL SIM4D(4,IDUM,YVAZX,ZF,YL_ZLANCZOS,NSIM4D)
 
-  IF (YL_ZLANCZOS%lmoderr) YL_ZLANCZOS%moderr(:) = 0.0_JPRB
-  IF (YL_ZLANCZOS%ltovscv) YL_ZLANCZOS%tovscv(:) = 0.0_JPRB
-  IF (YL_ZLANCZOS%lam1d  ) YL_ZLANCZOS%lamcv(:)  = 0.0_JPRB
-  IF (YL_ZLANCZOS%npara>0) YL_ZLANCZOS%params(:) = 0.0_JPRB
+  IF (YL_ZLANCZOS%nmoderr>0) YL_ZLANCZOS%moderr(:) = 0.0_JPRB
+  IF (YL_ZLANCZOS%ltovscv  ) YL_ZLANCZOS%tovscv(:) = 0.0_JPRB
+  IF (YL_ZLANCZOS%lam1d    ) YL_ZLANCZOS%lamcv(:)  = 0.0_JPRB
+  IF (YL_ZLANCZOS%npara>0  ) YL_ZLANCZOS%params(:) = 0.0_JPRB
 
   INOBS = NINT(ZF)
 

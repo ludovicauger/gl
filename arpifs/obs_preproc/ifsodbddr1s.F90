@@ -164,7 +164,7 @@ CALL FLUSH(NULOUT)
 
 !*          1.37  NO. OF SCATT. OBS.
 
-!*          1.38  NO. OF RAW RADIANCE OBS.
+!*          1.38  NO. OF LIMB OBS.
 
 !*          1.39  NO. OF SSMI/TRMM OBS.
 

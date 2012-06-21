@@ -84,7 +84,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "isndgpf.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('READVEC',0,ZHOOK_HANDLE)
-if (LSKF .OR. .NOT.YO3%LSP) then
+if (LSKF .OR. .NOT.YO3%LSPJB) then
   if (PRESENT(pbltop)) then
     ipncodes=6
     ALLOCATE (icodes(ipncodes))

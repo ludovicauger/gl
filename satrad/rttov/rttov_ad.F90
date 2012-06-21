@@ -11,7 +11,7 @@ Subroutine rttov_ad( &
      & coef,         &! in
      & addcloud,     &! in
      & switchrad,    &! in
-     & calcemiss,    &! in
+     & calcemis,    &! in
      & emissivity,      &! inout  direct model
      & profiles_ad,     &! inout  adjoint
      & emissivity_ad,   &! inout  adjoint
@@ -141,7 +141,7 @@ Subroutine rttov_ad( &
   Logical,             Intent(in)    :: switchrad  ! true if input is BT
   Type(profile_Type),  Intent(in)    :: profiles(nprofiles)
   Type(rttov_coef),    Intent(in)    :: coef
-  Logical,             Intent(in)    :: calcemiss(nchannels)
+  Logical,             Intent(in)    :: calcemis(nchannels)
   Integer(Kind=jpim),             Intent(out)   :: errorstatus(nprofiles)
   Real(Kind=jprb),                Intent(inout) :: emissivity(nchannels)
   Type(transmission_Type), Intent(inout) :: transmission! in because of meme allocation
@@ -184,8 +184,8 @@ Subroutine rttov_ad( &
   Real(Kind=jprb),  target :: zozone_ad(coef%nozone,coef%nlevels,nprofiles)
   Real(Kind=jprb),  target :: zwvcont   (coef%nwvcont,coef%nlevels,nprofiles)
   Real(Kind=jprb),  target :: zwvcont_ad(coef%nwvcont,coef%nlevels,nprofiles)
-  Real(Kind=jprb),  target :: zc02   (coef%nco2,coef%nlevels,nprofiles)
-  Real(Kind=jprb),  target :: zc02_ad(coef%nco2,coef%nlevels,nprofiles)
+  Real(Kind=jprb),  target :: zco2   (coef%nco2,coef%nlevels,nprofiles)
+  Real(Kind=jprb),  target :: zco2_ad(coef%nco2,coef%nlevels,nprofiles)
 
   Real(Kind=jprb),  target :: layer(coef%nlevels,nchannels)
   Real(Kind=jprb),  target :: surfair(nchannels)
@@ -234,7 +234,7 @@ Subroutine rttov_ad( &
      Do i = 1, nprofiles
         If ( errorstatus(i) == errorstatus_fatal ) Then
            ! Some unphysical values; Do not run RTTOV
-           Write( errMessage, '( "checkinput fatal error for profile",i4)' ) i
+           Write( errMessage, '( "checkinput RTTOV error for profile",i4)' ) i
            Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
         End If
      End Do
@@ -298,20 +298,20 @@ Subroutine rttov_ad( &
         predictors(i) % wvcont    => zwvcont(1:coef%nwvcont, 1:jn, i)
      End If
      If( coef%nco2 > 0 ) Then
-        predictors(i) % co2    => zc02(1:coef%nco2, 1:jn, i)
+        predictors(i) % co2    => zco2(1:coef%nco2, 1:jn, i)
      End If
 
   End Do ! Profile loop
 
   Do i = 1, nprofiles
-     If (coef%id_comp_lvl == 7) Then
+     If (coef%fmv_model_ver == 7) Then
         Call rttov_setpredictors( &
              & profiles(i),         &! in
              & angles(i),           &! in
              & coef,                &! in
              & predictors(i) )       ! inout  (in because of mem allocation) 
 
-     Else If (coef%id_comp_lvl == 8) Then
+     Else If (coef%fmv_model_ver == 8) Then
         Call rttov_setpredictors_8( &
              & profiles(i),         &! in
              & angles(i),           &! in
@@ -352,12 +352,12 @@ Subroutine rttov_ad( &
   !7. calculate channel emissivity values
   !--------------------------------------
 
-  If ( Any(calcemiss) ) Then
+  If ( Any(calcemis) ) Then
      ! calculate surface emissivity for selected channels
      ! and reflectivity
      If ( coef % id_sensor == sensor_id_ir ) Then
         !Infrared
-        Call rttov_calcemiss_ir( &
+        Call rttov_calcemis_ir( &
              & profiles,      &! in
              & angles,        &! in
              & coef,          &! in
@@ -365,7 +365,7 @@ Subroutine rttov_ad( &
              & nprofiles,     &! in
              & channels,      &! in
              & lprofiles,     &! in
-             & calcemiss,     &! in
+             & calcemis,     &! in
              & emissivity  )   ! inout 
         reflectivity(:) = 1 - emissivity(:)
 
@@ -382,7 +382,7 @@ Subroutine rttov_ad( &
              & polarisations, &! in
              & lprofiles,     &! in
              & transmission,  &! in
-             & calcemiss,     &! in
+             & calcemis,     &! in
              & emissivity,    &! inout
              & reflectivity,  &! out
              & errorstatus   ) ! out 
@@ -393,7 +393,7 @@ Subroutine rttov_ad( &
         End If
      Else
         ! Hires
-        Call rttov_calcemiss_ir( &
+        Call rttov_calcemis_ir( &
              & profiles,      &! in
              & angles,        &! in
              & coef,          &! in
@@ -401,13 +401,13 @@ Subroutine rttov_ad( &
              & nprofiles,     &! in
              & channels,      &! in
              & lprofiles,     &! in
-             & calcemiss,     &! in
+             & calcemis,     &! in
              & emissivity  )   ! inout 
         reflectivity(:) = 1 - emissivity(:)
      End If
 
      ! reflectivity for other channels
-     Where( .Not. calcemiss(:) )
+     Where( .Not. calcemis(:) )
         reflectivity(:) = 1 - emissivity(:)
      End Where
 
@@ -500,7 +500,7 @@ Subroutine rttov_ad( &
      End If
 
      If( predictors_ad(i) % nco2 > 0 ) Then
-        predictors_ad(i) % co2    => zc02_ad(1:coef%nco2, 1:jn, i)
+        predictors_ad(i) % co2    => zco2_ad(1:coef%nco2, 1:jn, i)
      End If
   End Do
 
@@ -555,7 +555,7 @@ Subroutine rttov_ad( &
        & auxrad ,          &! in
        & radiancedata_ad  ) ! inout  (output if converstion Bt -> rad) 
 
-  If ( Any(calcemiss) ) Then
+  If ( Any(calcemis) ) Then
      ! calculate surface emissivity for selected channels
      ! and reflectivity
      If ( coef % id_sensor == sensor_id_ir ) Then
@@ -577,7 +577,7 @@ Subroutine rttov_ad( &
              & lprofiles,     &! in
              & transmission,     &! in
              & transmission_ad,  &! inout
-             & calcemiss,     &! in
+             & calcemis,     &! in
              & emissivity_ad,    &! inout
              & reflectivity_ad  ) ! inout 
      Else
@@ -586,7 +586,7 @@ Subroutine rttov_ad( &
      End If
 
      ! reflectivity for other channels
-     Where( .Not. calcemiss(:) )
+     Where( .Not. calcemis(:) )
         emissivity_ad(:) = -reflectivity_ad(:) + emissivity_ad(:)
      End Where
 
@@ -616,7 +616,7 @@ Subroutine rttov_ad( &
        & transmission_ad ) ! inout 
 
   ! AD of Predictors RTTOV-7 RTTOV-8
-  If (coef%id_comp_lvl == 7) Then
+  If (coef%fmv_model_ver == 7) Then
      Do i = 1, nprofiles
         Call rttov_setpredictors_ad( &
              & profiles(i),         &! in
@@ -626,7 +626,7 @@ Subroutine rttov_ad( &
              & predictors(i),       &! in
              & predictors_ad(i) )    ! in 
      End Do
-  Else If (coef%id_comp_lvl == 8) Then
+  Else If (coef%fmv_model_ver == 8) Then
      Do i = 1, nprofiles
         Call rttov_setpredictors_8_ad( &
              & profiles(i),         &! in

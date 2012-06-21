@@ -1,1 +1,2 @@
-ROOTDIR=/ccvobs
+#ROOTDIR=/ccvobs
+ROOTDIR=../..

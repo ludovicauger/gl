@@ -27,7 +27,7 @@ USE YOMCMA   , ONLY : NMXVAR   ,NMXOTP
 USE YOMOBA   , ONLY : MOBDD1   ,MNBOTPG
 USE YOMCMDDR , ONLY : NCD1OT   ,NCD1OD
 USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,NTEMP    ,&
- & NPILOT   ,NSATEM   ,NPAOB    ,NSCATT   ,NRARAD
+ & NPILOT   ,NSATEM   ,NPAOB    ,NSCATT   ,NLIMB  
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMCT0   , ONLY : NPROC
 USE YOMMP    , ONLY : NPRCIDS  ,MYPROC
@@ -95,7 +95,7 @@ IF ( MNBOTPG(NPILOT) > 0 ) LLMPTO(NPILOT) = .TRUE.
 IF ( MNBOTPG(NSATEM) > 0 ) LLMPTO(NSATEM) = .TRUE.
 IF ( MNBOTPG(NPAOB)  > 0 ) LLMPTO(NPAOB)  = .TRUE.
 IF ( MNBOTPG(NSCATT) > 0 ) LLMPTO(NSCATT) = .TRUE.
-IF ( MNBOTPG(NRARAD) > 0 ) LLMPTO(NRARAD) = .TRUE.
+IF ( MNBOTPG(NLIMB)  > 0 ) LLMPTO(NLIMB)  = .TRUE.
 
 !--------------------------------------------------------------------
 !  - 3 -  IMPRESSIONS CONCERNANT LE CHARGEMENT DES OBS.
@@ -212,7 +212,7 @@ ENDIF
 
 !  - 4.9 -  pour la categorie NSCATT
 
-!  - 4.10 - pour la categorie NRARAD
+!  - 4.10 - pour la categorie NLIMB
 
 !--------------------------------------------------------------------
 !  - 10 -  FORMATS.

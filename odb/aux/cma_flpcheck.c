@@ -297,11 +297,11 @@ odb_intcheck_(const double d[],
 #define NFLAGLEN 2048
 #endif
 
-XPRIVATE int cmaflp_check = -1;
-XPRIVATE int cmaflp_iounit = 0;
-XPRIVATE int cmaflp_ignore_error = 0;
-XPRIVATE int cmaflp_dump_max = -1;
-XPRIVATE int cmaflp_dump_only_invalid = 0;
+PRIVATE int cmaflp_check = -1;
+PRIVATE int cmaflp_iounit = 0;
+PRIVATE int cmaflp_ignore_error = 0;
+PRIVATE int cmaflp_dump_max = -1;
+PRIVATE int cmaflp_dump_only_invalid = 0;
 
 void
 CMA_flpchecker(const char *name,

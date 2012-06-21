@@ -1,5 +1,5 @@
 !----------------------------------------------------------------------
-subroutine bucoord(zreptyp,icode,zval,ilen,iapp,zverco,idxdat,nbmess, &
+subroutine bucoord(ireptyp,icode,zval,ilen,iapp,zverco,idxdat,nbmess, &
                    ioffset,iret)
 
 !  Scan the report and try to affect a vertical coordinate to each datum.
@@ -15,7 +15,7 @@ implicit none
 integer, intent(in)  :: ilen,iapp
 integer, intent(in)  :: icode(ilen,iapp)   ! bufr box of codes
 real,    intent(in)  ::  zval(ilen,iapp)   ! bufr box of values
-real,    intent(in)  :: zreptyp            ! RDB subtype of data
+integer, intent(in)  :: ireptyp            ! RDB subtype of data
 integer, intent(inout) :: idxdat(ilen)     ! index of data
 integer, intent(inout) :: nbmess           ! number of data within
 real,    intent(out) :: zverco(ilen)       ! vert coordinate of each datum
@@ -27,13 +27,12 @@ integer jj,jk,ico,ipco,ireptyp
 integer iTb,iDz,iPwc
 
 zverco(:)=rindef
-ireptyp=nint(zreptyp)
 
 !        Special case of surface data (synop/dribu/paob)
 !        ps and z are vertical coordinate of each other
 !        (ps is sometimes used so we do not delete it)
 
-if ( any(ireptyp==(/1,3,9,11,13,19,21,164/)) ) then
+if ( any(ireptyp==(/1,3,9,11,13,19,21,140,164/)) ) then
   zpress=rindef
   zheight=rindef
   do jj=1,nbmess
@@ -52,7 +51,8 @@ if ( any(ireptyp==(/1,3,9,11,13,19,21,164/)) ) then
     jj=jj+1
     jk=jk+1
     ico=icode(idxdat(jk),1)
-    if ((ico==7004).or.(ico==10051)) then
+    !!if ((ico==7004).or.(ico==10051)) then
+    if ((ico==7004 .and. ireptyp/=140).or.(ico==10051)) then
       if (zheight/=rindef) then
         zverco(jj)=zheight
       else                      ! delete pressure datum if height not known
@@ -78,7 +78,7 @@ elseif (any(ireptyp==(/122,136,137/) )) then
 ! SSM/I or TRMM or ATOVS or GEOS data : 
 !                     Tb coordinate is channel index = offset wrt 1st Tb
 !                     one-offs (TPW, ql, wind...) coordinate is zero
-elseif (any(ireptyp==(/127,255,54,55,57,89/) )) then
+elseif (any(ireptyp==(/127,255,54,55,57,89,189/) )) then
   do jj=1,nbmess
     ico=icode(idxdat(jj),1)
     if (ico==12062) then

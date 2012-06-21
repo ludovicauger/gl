@@ -1,9 +1,8 @@
 SUBROUTINE LAIDEPTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN,&
  & KFLDX,KDLUN,KDLUX,KDGUN,KDGUX,&
- & KSTABUF,LDPLANE,&
- & PINDX,PINDY,PVETAF,PVETAH,PVETAON,PVETAOX,&
+ & KSTABUF,LDPLANE,PVETAF,PVETAH,&
  & KVAUTF,PVCUICO,KRLEVX,PVRLEVX,&
- & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2,&
+ & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,&
  & PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,&
  & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
  & PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,&
@@ -26,9 +25,9 @@ SUBROUTINE LAIDEPTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN,&
 !     Purpose.
 !     --------
 
-!      Once the medium point M is known, this subroutine determines
-!      the origin O in computing a bow on a great circle and calls
-!      a subroutine that prepares for interpolations at the origin point
+
+!      Once the origin point O is known, this subroutine 
+!      prepares for interpolations at the origin point
 !      of the SL trajectory.
 
 !**   Interface.
@@ -57,14 +56,8 @@ SUBROUTINE LAIDEPTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN,&
 !                    address of the element corresponding to
 !                    (ILON=1,IGL) in the KPROMA arrays.
 !          LDPLANE - switch: .T. = plane geometry; .F. = spherical geometry.
-!          PINDX   - x coordinate on the plane.
-!          PINDY   - y coordinate on the plane.
 !          PVETAF  - Values of ETA at full levels.
 !          PVETAH  - Values of ETA at half levels.
-!          PVETAON - PVETAON*PVETAF(1)+(1.-PVETAON)*PVETAH(0) is the lower
-!                    value allowed for ETA of the origin/anterior point.
-!          PVETAOX - PVETAOX*PVETAF(KFLEV)+(1.-PVETAOX)*PVETAH(KFLEV) is the
-!                    upper value allowed for ETA of the origin/anterior point.
 !          KVAUTF  - Help table for vertical box search: gives the number
 !                    of the layer immediately above eta.
 !          PVCUICO - Contains denominators of the weights of cubic
@@ -76,9 +69,6 @@ SUBROUTINE LAIDEPTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN,&
 !          PC2M1   - c*c-1.
 !          PC2P1   - c*c+1.
 !          P4JP    - Approximative inverse of the differences of latitudes.
-!          PI      - number PI
-!          PDEPI   - 2 * PI
-!          PIS2    - PI / 2
 !          PLOCEN  - geographical longitude of the stretching pole.
 !          PMUCEN  - sine of the geographical latitude of the stretching pole.
 !          PLSDEPI - (Number of points by latitude) / (2 * PI) .
@@ -94,8 +84,6 @@ SUBROUTINE LAIDEPTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN,&
 !          PGSQM2  - cosine of the grid-point geographical latitude.
 !          PGECLO  - cosine of the grid-point geographical longitude.
 !          PGESLO  - sine of the grid-point geographical longitude.
-
-!        INPUT/OUTPUT:
 !          PCOSCO  - cos(Longitude-Longitude(grid-point))*cos(Latitude)
 !                    of the interpolation point (geographical longitude
 !                    and latitude).
@@ -130,8 +118,6 @@ SUBROUTINE LAIDEPTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN,&
 !          PO5     - first element of the wind displacement matrix.
 !          PQ5     - second element of the wind displacement matrix.
 ! ----------------------------------------------------------------------
-
-!        ADDITIONAL INPUT/OUTPUT:
 !          KL0     - index of the four western points
 !                    of the 16 points interpolation grid.
 !          KLH0    - second value of index of the four western points
@@ -191,15 +177,19 @@ SUBROUTINE LAIDEPTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN,&
 !      Modified 00-11-09 by C. Temperton: streamlining.
 !      Modified 00-11-23 by C. Temperton: renamed _TRAJ and _INT routines.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Modified 05-01-11 by C. Temperton: streamlining.
+!      Modified 05-01-14 by C. Temperton: transfer computations from
+!                              start of LAIDEP to end of LARMES.
 !     ------------------------------------------------------------------
 #endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGLN 
@@ -216,12 +206,8 @@ INTEGER(KIND=JPIM)               :: KDGUN ! Argument NOT used
 INTEGER(KIND=JPIM)               :: KDGUX ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(KGLN:KGLX) 
 LOGICAL           ,INTENT(IN)    :: LDPLANE 
-REAL(KIND=JPRB)                  :: PINDX(KPROMA) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PINDY(KPROMA) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAF(0:KFLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAH(0:KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAON 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAOX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVAUTF(0:KRLEVX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCUICO(4,0:KFLEV-1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRLEVX 
@@ -230,9 +216,6 @@ REAL(KIND=JPRB)                  :: PDSTRET ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PC2M1 
 REAL(KIND=JPRB)                  :: PC2P1 ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P4JP 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PI 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDEPI 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PIS2 
 REAL(KIND=JPRB)                  :: PLOCEN ! Argument NOT used
 REAL(KIND=JPRB)                  :: PMUCEN ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(KGLN:KGLX) 
@@ -246,16 +229,16 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(KPROMA) 
 REAL(KIND=JPRB)                  :: PGECLO(KPROMA) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PGESLO(KPROMA) ! Argument NOT used
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOSCO(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINCO(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINLA(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOPHI(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLEV(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOSCO5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINCO5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINLA5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOPHI5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLEV5(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOSCO(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSINCO(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSINLA(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOPHI(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLEV(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOSCO5(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSINCO5(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSINLA5(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOPHI5(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLEV5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLON(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLAT(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PO(KPROMA,KFLEV) 
@@ -278,98 +261,53 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLA5(KPROMA,KFLEV,2:4)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDVER5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTW5(KPROMA,KFLEV,2:4) 
 CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
-! * INPUT/OUTPUT:
-! * OUTPUT:
-! * ADDITIONAL INPUT/OUTPUT:
-! * INPUT-TEST:
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IWISA
 
-INTEGER(KIND=JPIM) :: IROT, JLEV, JROF
+INTEGER(KIND=JPIM) :: IROT
 
-REAL(KIND=JPRB) :: ZUF0(1), ZVETAON, ZVETAOX, ZVF0(1), ZWF0(1), ZWRL0(1), &
- & ZUF05(1), ZVF05(1), ZWF05(1), ZWRL05(1), &
+REAL(KIND=JPRB) :: ZUF0(1), ZVF0(1), ZWF0(1), ZWRL0(1), &
+ & ZWRL05(1), &
  & ZURL(1),ZURL5(1),ZVRL(1),ZVRL5(1)  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "larcinatl.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LAIDEPTL',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('LAIDEPTL',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'LAIDEPTL') CALL ABOR1('LAIDEPTL: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTATION OF THE ORIGIN POINT "O" COORDINATES.
 !              ------------------------------------------------
+!              (moved to LARMESTL)
 
-IWISA=3
-
-ZVETAON=(1.0_JPRB-PVETAON)*PVETAH(0)+PVETAON*PVETAF(1)
-ZVETAOX=(1.0_JPRB-PVETAOX)*PVETAH(KFLEV)+PVETAOX*PVETAF(KFLEV)
-
-IF(LDPLANE) THEN    !!! T/L not done !!!
-
-ELSE
-
-  DO JLEV=1,KFLEV
-    DO JROF=KSTART,KPROF
-
-!     * computations on horizontal plans.
-
-      PSINLA(JROF,JLEV)=2.0_JPRB*(PCOPHI(JROF,JLEV)*PSINLA5(JROF,JLEV)&
-       & +PCOPHI5(JROF,JLEV)*PSINLA(JROF,JLEV))  
-      PSINCO(JROF,JLEV)=2.0_JPRB*(PCOPHI(JROF,JLEV)*PSINCO5(JROF,JLEV)&
-       & +PCOPHI5(JROF,JLEV)*PSINCO(JROF,JLEV))  
-      PCOSCO(JROF,JLEV)=2.0_JPRB*(PCOPHI(JROF,JLEV)*PCOSCO5(JROF,JLEV)&
-       & +PCOPHI5(JROF,JLEV)*PCOSCO(JROF,JLEV))  
-
-      PSINLA5(JROF,JLEV)=2.0_JPRB*PCOPHI5(JROF,JLEV)*PSINLA5(JROF,JLEV)&
-       & -PGEMU (JROF)  
-      PSINCO5(JROF,JLEV)=2.0_JPRB*PCOPHI5(JROF,JLEV)*PSINCO5(JROF,JLEV)
-      PCOSCO5(JROF,JLEV)=2.0_JPRB*PCOPHI5(JROF,JLEV)*PCOSCO5(JROF,JLEV)&
-       & -PGSQM2(JROF)  
-
-!     * computations on a vertical.
-
-      PLEV(JROF,JLEV)=2.0_JPRB*PLEV(JROF,JLEV)
-      PLEV5(JROF,JLEV)=2.0_JPRB*PLEV5(JROF,JLEV)-PVETAF(JLEV)
-      IF (PLEV5(JROF,JLEV) <= ZVETAON) THEN
-        PLEV5(JROF,JLEV)=ZVETAON
-        PLEV(JROF,JLEV)=0.0_JPRB
-      ELSEIF (PLEV5(JROF,JLEV) >= ZVETAOX) THEN
-        PLEV5(JROF,JLEV)=ZVETAOX
-        PLEV(JROF,JLEV)=0.0_JPRB
-      ENDIF
-
-!     * Computation of the angle <0,G> before calling LARCINATL:
-
-      PCOPHI(JROF,JLEV)=4._JPRB*PCOPHI(JROF,JLEV)*PCOPHI5(JROF,JLEV)
-      PCOPHI5(JROF,JLEV)=  &
-       & 2.0_JPRB*PCOPHI5(JROF,JLEV)*PCOPHI5(JROF,JLEV)-1.0_JPRB  
-
-    ENDDO
-  ENDDO
-
-ENDIF
 
 !     ------------------------------------------------------------------
 
 !*       2.    CALL OF LARCINATL FOR INTERPOLATIONS.
 !              -------------------------------------
 
+IWISA=3
 IROT=1
 
 CALL LARCINATL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN,KFLDX,&
  & KDLUN,KDLUX,KDGUN,KDGUX,&
  & KSTABUF,IWISA,IROT,&
  & LDPLANE,&
- & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2,&
+ & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,&
  & PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,&
  & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
  & PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,&
@@ -382,7 +320,6 @@ CALL LARCINATL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN,KFLDX,&
  & ZUF0,ZVF0,ZWF0,&
  & PLON5,PLAT5,&
  & PO5,PQ5,&
- & ZUF05,ZVF05,ZWF05,&
  & KL0,KLH0,PDLO,&
  & PDLAT,PCLA,KLEV,PDVER,PVINTW,&
  & PDLO5,&

@@ -208,7 +208,8 @@ USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RCVD     ,RETV,&
 USE YOMCT0   , ONLY : LSPRT    ,LPC_OLD  ,LPC_FULL ,LNHDYN   ,LRFRIC
 USE YOMDYN   , ONLY : BETADT   ,SITR     ,SITRA    ,NCURRENT_ITER,&
  & LIMPF   ,LSIDG    ,RKRF
-USE YOMGEM   , ONLY : RSTRET
+USE YOMGEM   , ONLY : RSTRET   ,VETAH
+USE YOMCVER  , ONLY : LVERTFE
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
 USE YOMPHY   , ONLY : NDPSFI   ,LMPHYS
 USE YOMDYNA  , ONLY : NVDVAR   ,ND4SYS
@@ -372,7 +373,12 @@ REAL(KIND=JPRB) :: ZSVDSI0(KPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZSPSI0(KPROMA) 
 REAL(KIND=JPRB) :: ZX9(KPROMA) 
 
-REAL(KIND=JPRB) :: ZFM, ZFTEND, ZUSA, ZDT
+REAL(KIND=JPRB) :: ZDUDE(KPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZDVDE(KPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZDTDE(KPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZDGFDE(KPROMA,NFLEVG,YGFL%NUMFLDS)
+
+REAL(KIND=JPRB) :: ZFM, ZFTEND, ZUSA, ZDT, ZEPS, ZEVEL
 
 LOGICAL         :: LLDPSFI
 
@@ -382,13 +388,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "gprcp.intfb.h"
+#include "gptf1pc.intfb.h"
+#include "gptf2pc.intfb.h"
 #include "seve.intfb.h"
 #include "sidd.intfb.h"
 #include "siptp.intfb.h"
 #include "sigam.intfb.h"
 #include "sitnu.intfb.h"
-#include "gptf1pc.intfb.h"
-#include "gptf2pc.intfb.h"
+#include "verder.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -440,114 +447,229 @@ ZUSA=1.0_JPRB/RA
 !     A(t) is computed during predictor (SI step) and
 !     than stored in GMV structure (PXRHS arrays in this routine)
 
-DO JLEV=1,NFLEVG-1
-  DO JROF=KSTART,KPROF
-    ZED=PDT*0.5_JPRB*PEVEL(JROF,JLEV)
-    VCFL(JLEV)=MAX(VCFL(JLEV),ABS(ZED*PRDELP(JROF,JLEV)))
+IF(LVERTFE) THEN
+  ! * VCFL is computed at full levels.
+  DO JLEV=1,NFLEVG
+    DO JROF=KSTART,KPROF
+      ZED=PDT*0.5_JPRB*PEVEL(JROF,JLEV)
+      VCFL(JLEV)=MAX(VCFL(JLEV),ABS(ZED*PRDELP(JROF,JLEV)))
+    ENDDO
   ENDDO
-ENDDO
+ELSE
+  ! * VCFL seems to be computed at half levels (other than the top and the
+  !   surface). This code has to be checked.
+  DO JLEV=1,NFLEVG-1
+    DO JROF=KSTART,KPROF
+      ZED=PDT*0.5_JPRB*PEVEL(JROF,JLEV)
+      VCFL(JLEV)=MAX(VCFL(JLEV),ABS(ZED*PRDELP(JROF,JLEV)))
+    ENDDO
+  ENDDO
+ENDIF
 
 IF( NCURRENT_ITER == 0 )THEN
 
   ! * GMV variables:
 
-  DO JLEV=1,NFLEVG-1
-    DO JROF=KSTART,KPROF
-      ZED=PDT*0.5_JPRB*PEVEL(JROF,JLEV)
-      ZUADV(JROF,JLEV  )=ZUADV(JROF,JLEV  )+&
-       & (PUT0(JROF,JLEV  )-PUT0(JROF,JLEV+1))&
-       & *ZED*PRDELP(JROF,JLEV  )  
-      ZUADV(JROF,JLEV+1)=ZUADV(JROF,JLEV+1)+&
-       & (PUT0(JROF,JLEV  )-PUT0(JROF,JLEV+1))&
-       & *ZED*PRDELP(JROF,JLEV+1)  
+  IF(LVERTFE) THEN
 
-      ZVADV(JROF,JLEV  )=ZVADV(JROF,JLEV  )+&
-       & (PVT0(JROF,JLEV  )-PVT0(JROF,JLEV+1))&
-       & *ZED*PRDELP(JROF,JLEV  )
-      ZVADV(JROF,JLEV+1)=ZVADV(JROF,JLEV+1)+&
-       & (PVT0(JROF,JLEV  )-PVT0(JROF,JLEV+1))&
-       & *ZED*PRDELP(JROF,JLEV+1)
+    ! * In this case the vertical advection of a variable X is discretized
+    !   as follows:
+    !   [etadot (dX/d eta)]_l = [etadot (d prehyd/d eta)]_l
+    !    * [Delta eta]_l * [1/[Delta prehyd]_l] * [dX/d eta]_l,
+    !   where [dX/d eta]_l is computed on the full level number "l"
+    !   from [X]_l by calling the routine VERDER.
 
-      ZTADV(JROF,JLEV  )=ZTADV(JROF,JLEV  )+&
-       & (PTT0(JROF,JLEV  )-PTT0(JROF,JLEV+1))&
-       & *ZED*PRDELP(JROF,JLEV  )  
-      ZTADV(JROF,JLEV+1)=ZTADV(JROF,JLEV+1)+&
-       & (PTT0(JROF,JLEV  )-PTT0(JROF,JLEV+1))&
-       & *ZED*PRDELP(JROF,JLEV+1)  
+    ! * remark KY: ZEPS can be replaced by a tunable variable in NAMDYN
+    !   and YOMDYN or YOMCVER.
+    ZEPS=0.25_JPRB
+
+    ! * One first computes [dX/d eta]_l (in array ZD[X]DE):
+    CALL VERDER(KPROMA,KSTART,KPROF,NFLEVG,PUT0,ZDUDE)
+    CALL VERDER(KPROMA,KSTART,KPROF,NFLEVG,PVT0,ZDVDE)
+    CALL VERDER(KPROMA,KSTART,KPROF,NFLEVG,PTT0,ZDTDE)
+
+    ! * One computes then the vertical advection, with a vertical filter
+    !   on [etadot (d prehyd/d eta)]_l in the high atmosphere.
+    DO JLEV=1,NFLEVG
+      DO JROF=KSTART,KPROF
+        ! * remark KY: it is cleaner to replace this unclean condition
+        !   "JLEV > 1 .AND. JLEV < 20" by a condition on the standard
+        !   atmosphere pressure:
+        !   "STPRE(JLEV) < (a threshold defined in NAMDYN/YOMDYN or YOMCVER)"
+        !   because what we want is to apply this filter in the high atmosphere.
+        IF(JLEV > 1 .AND. JLEV < 20) THEN
+          ZEVEL=(1._JPRB-2*ZEPS)*PEVEL(JROF,JLEV)+ZEPS*(PEVEL(JROF,JLEV-1)+&
+          & PEVEL(JROF,JLEV+1))
+        ELSE
+          ZEVEL=PEVEL(JROF,JLEV)
+        ENDIF
+        ZED=PDT*ZEVEL*(VETAH(JLEV)-VETAH(JLEV-1))*PRDELP(JROF,JLEV)
+        ZUADV(JROF,JLEV)=ZUADV(JROF,JLEV)-ZED*ZDUDE(JROF,JLEV)
+        ZVADV(JROF,JLEV)=ZVADV(JROF,JLEV)-ZED*ZDVDE(JROF,JLEV)
+        ZTADV(JROF,JLEV)=ZTADV(JROF,JLEV)-ZED*ZDTDE(JROF,JLEV)
+      ENDDO
     ENDDO
-  ENDDO
 
-  IF(LNHDYN)THEN
+  ELSE
+
     DO JLEV=1,NFLEVG-1
       DO JROF=KSTART,KPROF
         ZED=PDT*0.5_JPRB*PEVEL(JROF,JLEV)
-        ZSPDADV(JROF,JLEV  )=ZSPDADV(JROF,JLEV  )+&
-         & (PSPDT0(JROF,JLEV  )-PSPDT0(JROF,JLEV+1))&
+        ZUADV(JROF,JLEV  )=ZUADV(JROF,JLEV  )+&
+         & (PUT0(JROF,JLEV  )-PUT0(JROF,JLEV+1))&
          & *ZED*PRDELP(JROF,JLEV  )  
-        ZSPDADV(JROF,JLEV+1)=ZSPDADV(JROF,JLEV+1)+&
-         & (PSPDT0(JROF,JLEV  )-PSPDT0(JROF,JLEV+1))&
+        ZUADV(JROF,JLEV+1)=ZUADV(JROF,JLEV+1)+&
+         & (PUT0(JROF,JLEV  )-PUT0(JROF,JLEV+1))&
+         & *ZED*PRDELP(JROF,JLEV+1)  
+
+        ZVADV(JROF,JLEV  )=ZVADV(JROF,JLEV  )+&
+         & (PVT0(JROF,JLEV  )-PVT0(JROF,JLEV+1))&
+         & *ZED*PRDELP(JROF,JLEV  )
+        ZVADV(JROF,JLEV+1)=ZVADV(JROF,JLEV+1)+&
+         & (PVT0(JROF,JLEV  )-PVT0(JROF,JLEV+1))&
+         & *ZED*PRDELP(JROF,JLEV+1)
+
+        ZTADV(JROF,JLEV  )=ZTADV(JROF,JLEV  )+&
+         & (PTT0(JROF,JLEV  )-PTT0(JROF,JLEV+1))&
+         & *ZED*PRDELP(JROF,JLEV  )  
+        ZTADV(JROF,JLEV+1)=ZTADV(JROF,JLEV+1)+&
+         & (PTT0(JROF,JLEV  )-PTT0(JROF,JLEV+1))&
          & *ZED*PRDELP(JROF,JLEV+1)  
       ENDDO
     ENDDO
-    IF( NVDVAR == 4 )THEN
-      DO JLEV=1,NFLEVG-1
-        DO JROF=KSTART,KPROF
-          ZED=PDT*0.5_JPRB*PEVEL(JROF,JLEV)
-          ZSVDADV(JROF,JLEV  )=ZSVDADV(JROF,JLEV  )+&
-           & (PSVDAUXT0(JROF,JLEV  )-PSVDAUXT0(JROF,JLEV+1))&
-           & *ZED*PRDELP(JROF,JLEV  )  
-          ZSVDADV(JROF,JLEV+1)=ZSVDADV(JROF,JLEV+1)+&
-           & (PSVDAUXT0(JROF,JLEV  )-PSVDAUXT0(JROF,JLEV+1))&
-           & *ZED*PRDELP(JROF,JLEV+1)  
-        ENDDO
-      ENDDO
+
+  ENDIF
+
+  IF(LNHDYN)THEN
+    IF(LVERTFE) THEN
+      ! * For vertical finite element scheme, not yet coded for NH variables,
+      !   but the treatment is the same as for U,V,T.
+      CALL ABOR1(' CPEULDYN: NH with LVERTFE not yet coded!')
     ELSE
       DO JLEV=1,NFLEVG-1
         DO JROF=KSTART,KPROF
           ZED=PDT*0.5_JPRB*PEVEL(JROF,JLEV)
-          ZSVDADV(JROF,JLEV  )=ZSVDADV(JROF,JLEV  )+&
-           & (PSVDT0(JROF,JLEV  )-PSVDT0(JROF,JLEV+1))&
+          ZSPDADV(JROF,JLEV  )=ZSPDADV(JROF,JLEV  )+&
+           & (PSPDT0(JROF,JLEV  )-PSPDT0(JROF,JLEV+1))&
            & *ZED*PRDELP(JROF,JLEV  )  
-          ZSVDADV(JROF,JLEV+1)=ZSVDADV(JROF,JLEV+1)+&
-           & (PSVDT0(JROF,JLEV  )-PSVDT0(JROF,JLEV+1))&
+          ZSPDADV(JROF,JLEV+1)=ZSPDADV(JROF,JLEV+1)+&
+           & (PSPDT0(JROF,JLEV  )-PSPDT0(JROF,JLEV+1))&
            & *ZED*PRDELP(JROF,JLEV+1)  
         ENDDO
       ENDDO
+      IF( NVDVAR == 4 )THEN
+        DO JLEV=1,NFLEVG-1
+          DO JROF=KSTART,KPROF
+            ZED=PDT*0.5_JPRB*PEVEL(JROF,JLEV)
+            ZSVDADV(JROF,JLEV  )=ZSVDADV(JROF,JLEV  )+&
+             & (PSVDAUXT0(JROF,JLEV  )-PSVDAUXT0(JROF,JLEV+1))&
+             & *ZED*PRDELP(JROF,JLEV  )  
+            ZSVDADV(JROF,JLEV+1)=ZSVDADV(JROF,JLEV+1)+&
+             & (PSVDAUXT0(JROF,JLEV  )-PSVDAUXT0(JROF,JLEV+1))&
+             & *ZED*PRDELP(JROF,JLEV+1)  
+          ENDDO
+        ENDDO
+      ELSE
+        DO JLEV=1,NFLEVG-1
+          DO JROF=KSTART,KPROF
+            ZED=PDT*0.5_JPRB*PEVEL(JROF,JLEV)
+            ZSVDADV(JROF,JLEV  )=ZSVDADV(JROF,JLEV  )+&
+             & (PSVDT0(JROF,JLEV  )-PSVDT0(JROF,JLEV+1))&
+             & *ZED*PRDELP(JROF,JLEV  )  
+            ZSVDADV(JROF,JLEV+1)=ZSVDADV(JROF,JLEV+1)+&
+             & (PSVDT0(JROF,JLEV  )-PSVDT0(JROF,JLEV+1))&
+             & *ZED*PRDELP(JROF,JLEV+1)  
+          ENDDO
+        ENDDO
+      ENDIF
     ENDIF
   ENDIF
 
   ! * GFL variables:
   ! GFL quantities are scalars with no thermodynamics tendency terms
   ! Only dynamical process for them is advection (hor + ver). Advection 
-  ! in 3TL ICI scheme is always avalueated at time instant t and therefore
+  ! in 3TL ICI scheme is always evaluated at time instant t and therefore
   ! there is no need to iterate it here
 
-  DO JGFL=1,YGFL%NUMFLDS
-    IF(YGFLC(JGFL)%LADV) THEN
-      DO JLEV=1,NFLEVG-1
-        DO JROF=KSTART,KPROF
-          ZED=PDT*0.5_JPRB*PEVEL(JROF,JLEV)
-          PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)=&
-           & PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)+&
-           & (PGFL(JROF,JLEV,YGFLC(JGFL)%MP)-&
-           &  PGFL(JROF,JLEV+1,YGFLC(JGFL)%MP))&
-           & *ZED*PRDELP(JROF,JLEV  )  
-          PGFLT1(JROF,JLEV+1,YGFLC(JGFL)%MP1)=&
-           & PGFLT1(JROF,JLEV+1,YGFLC(JGFL)%MP1)+&
-           & (PGFL(JROF,JLEV,YGFLC(JGFL)%MP)-&
-           &  PGFL(JROF,JLEV+1,YGFLC(JGFL)%MP))&
-           & *ZED*PRDELP(JROF,JLEV+1)  
+  IF(LVERTFE) THEN
+
+    ! * remark KY: ZEPS can be replaced by a tunable variable in NAMDYN
+    !   and YOMDYN or YOMCVER.
+    ZEPS=0.25_JPRB
+
+    ! * One first computes [dX/d eta]_l (in array ZDGFDE):
+    DO JGFL=1,YGFL%NUMFLDS
+      IF(YGFLC(JGFL)%LADV) THEN
+        CALL VERDER(KPROMA,KSTART,KPROF,NFLEVG,&
+         & PGFL(1,1,YGFLC(JGFL)%MP),ZDGFDE(1,1,YGFLC(JGFL)%MP))
+      ENDIF
+    ENDDO
+
+    ! * One computes then the vertical advection, with a vertical filter
+    !   on [etadot (d prehyd/d eta)]_l in the high atmosphere.
+    DO JLEV=1,NFLEVG
+      DO JROF=KSTART,KPROF
+        ! * remark KY about the unclean condition "JLEV > 1 .AND. JLEV < 20"
+        !   (cf. my comments for GMV variables).
+        IF(JLEV > 1 .AND. JLEV < 20) THEN
+          ZEVEL=(1._JPRB-2*ZEPS)*PEVEL(JROF,JLEV)+ZEPS*(PEVEL(JROF,JLEV-1)+&
+          & PEVEL(JROF,JLEV+1))
+        ELSE
+          ZEVEL=PEVEL(JROF,JLEV)
+        ENDIF
+        ZED=PDT*ZEVEL*(VETAH(JLEV)-VETAH(JLEV-1))*PRDELP(JROF,JLEV)
+        DO JGFL=1,YGFL%NUMFLDS
+          IF(YGFLC(JGFL)%LADV) THEN
+            PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)=&
+             & PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)-&
+             & ZED*ZDGFDE(JROF,JLEV,YGFLC(JGFL)%MP)
+          ENDIF
         ENDDO
       ENDDO
-    ENDIF
-  ENDDO
+    ENDDO
+
+  ELSE
+
+    DO JGFL=1,YGFL%NUMFLDS
+      IF(YGFLC(JGFL)%LADV) THEN
+        DO JLEV=1,NFLEVG-1
+          DO JROF=KSTART,KPROF
+            ZED=PDT*0.5_JPRB*PEVEL(JROF,JLEV)
+            PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)=&
+             & PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)+&
+             & (PGFL(JROF,JLEV,YGFLC(JGFL)%MP)-&
+             &  PGFL(JROF,JLEV+1,YGFLC(JGFL)%MP))&
+             & *ZED*PRDELP(JROF,JLEV  )  
+            PGFLT1(JROF,JLEV+1,YGFLC(JGFL)%MP1)=&
+             & PGFLT1(JROF,JLEV+1,YGFLC(JGFL)%MP1)+&
+             & (PGFL(JROF,JLEV,YGFLC(JGFL)%MP)-&
+             &  PGFL(JROF,JLEV+1,YGFLC(JGFL)%MP))&
+             & *ZED*PRDELP(JROF,JLEV+1)  
+          ENDDO
+        ENDDO
+      ENDIF
+    ENDDO
+
+  ENDIF
 
   ! * Additional advection term at the bottom for case "delta m=1":
 
   LLDPSFI=((NDPSFI == 1).AND.(CDCONF /= 'E').AND.(CDCONF /= 'F') &
    & .AND.(LMPHYS.OR.LEPHYS).AND.(.NOT.LAGPHY))
 
-  IF (LLDPSFI) THEN
+  IF (LLDPSFI.AND.LVERTFE) THEN
+    ! * This case is not yet coded.
+    !   The good way to code this option is probably to:
+    !   - take properly account of the "delta m=1" correction in
+    !     [etadot d prehyd/d eta] at full levels (must be done in
+    !     routine CPMVVPS but currently not yet coded for LVERTFE).
+    !   - take properly account of the surface value of X
+    !     (additionally to the upper air full level values of X),
+    !     when computing [dX/deta]_(l=nflevg) in routine VERDER.
+    CALL ABOR1(' CPEULDYN: LVERTFE with NDPSFI=1 not yet coded')
+  ENDIF
+
+  IF (LLDPSFI.AND.(.NOT.LVERTFE)) THEN
 
     ! * GMV variables:
     DO JROF=KSTART,KPROF

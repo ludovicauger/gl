@@ -6,7 +6,7 @@ USE odb_module
 USE odbgetput, only : ODB_get
 USE yomdb
 USE YOMCOCTP, only : NGTHRB, NSCAT2, NSSMI, NSTRO3, NSATEM,&
-  & NSCATT, NSATOB, NRADAR
+  & NSCATT, NSATOB, NRADAR, NLIMB
 USE YOMCOCTP, only : NSTOVS, NSTMCD
 USE odbmp, only : ODBMP_myproc
 USE odbshared, only : ODB_lda
@@ -36,7 +36,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('GETATDB',0,ZHOOK_HANDLE)
 
-!$ CALL COML_SET_LOCK()
+!$ CALL OML_SET_LOCK
 
 ihandle = getactivedb()
 
@@ -85,6 +85,8 @@ if (len(cdretr) >= 4) then
       else
 	cltable = '@radar'
       endif
+    else if (iobt == NLIMB) then
+      cltable = '@limb'
     endif
   endif
 endif
@@ -148,59 +150,59 @@ case ('@DDRS')
 case ('@POOLMASK')
   cltable = '@poolmask'
   iret = ODB_getsize(ihandle, cltable, inrow_dummy, incol, nra=inra, poolno=ipool)
-  if (associated(MOBSU)) then
-    deallocate(MOBSU)
-    nullify(MOBSU)
+  if (associated(ROBSU)) then
+    deallocate(ROBSU)
+    nullify(ROBSU)
   endif
   if (llget) ildrow = inra
-  allocate(MOBSU(ildrow, 0:incol))
+  allocate(ROBSU(ildrow, 0:incol))
   if (llget) then
     inrow = inrow_dummy
-    iret = ODB_get(ihandle, cltable, MOBSU, inrow, poolno=ipool)
+    iret = ODB_get(ihandle, cltable, ROBSU, inrow, poolno=ipool)
     if (kinfolen >= 1) kinfo(1) = iret
   else
-    MOBSU(:,:) = 0
+    ROBSU(:,:) = 0
   endif
-  NROWS_MOBSU=inrow
-  NCOLS_MOBSU=incol
+  NROWS_ROBSU=inrow
+  NCOLS_ROBSU=incol
 
 case ('@TIMESLOT_INDEX')
   cltable = '@timeslot_index'
   iret = ODB_getsize(ihandle, cltable, inrow_dummy, incol, nra=inra, poolno=ipool)
-  if (associated(MOBHDR)) then
-    deallocate(MOBHDR)
-    nullify(MOBHDR)
+  if (associated(ROBHDR)) then
+    deallocate(ROBHDR)
+    nullify(ROBHDR)
   endif
   if (llget) ildrow = inra
-  allocate(MOBHDR(ildrow, 0:incol))
+  allocate(ROBHDR(ildrow, 0:incol))
   if (llget) then
     inrow = inrow_dummy
-    iret = ODB_get(ihandle, cltable, MOBHDR, inrow, poolno=ipool)
+    iret = ODB_get(ihandle, cltable, ROBHDR, inrow, poolno=ipool)
     if (kinfolen >= 1) kinfo(1) = iret
   else
-    MOBHDR(:,:) = 0
+    ROBHDR(:,:) = 0
   endif
-  NROWS_MOBHDR=inrow
-  NCOLS_MOBHDR=incol
+  NROWS_ROBHDR=inrow
+  NCOLS_ROBHDR=incol
 
 case ('@INDEX')
   cltable = '@index'
   iret = ODB_getsize(ihandle, cltable, inrow_dummy, incol, nra=inra, poolno=ipool)
-  if (associated(MOBHDR)) then
-    deallocate(MOBHDR)
-    nullify(MOBHDR)
+  if (associated(ROBHDR)) then
+    deallocate(ROBHDR)
+    nullify(ROBHDR)
   endif
   if (llget) ildrow = inra
-  allocate(MOBHDR(ildrow, 0:incol))
+  allocate(ROBHDR(ildrow, 0:incol))
   if (llget) then
     inrow = inrow_dummy
-    iret = ODB_get(ihandle, cltable, MOBHDR, inrow, poolno=ipool)
+    iret = ODB_get(ihandle, cltable, ROBHDR, inrow, poolno=ipool)
     if (kinfolen >= 1) kinfo(1) = iret
   else
-    MOBHDR(:,:) = 0
+    ROBHDR(:,:) = 0
   endif
-  NROWS_MOBHDR=inrow
-  NCOLS_MOBHDR=incol
+  NROWS_ROBHDR=inrow
+  NCOLS_ROBHDR=incol
 
 case ('@HDR')
   cltable = '@hdr'
@@ -356,21 +358,21 @@ case ('@SATPRED')
 case ('@BUFR')
   cltable = '@bufr'
   iret = ODB_getsize(ihandle, cltable, inrow_dummy, incol, nra=inra, poolno=ipool)
-  if (associated(MOBHDR)) then
-    deallocate(MOBHDR)
-    nullify(MOBHDR)
+  if (associated(ROBHDR)) then
+    deallocate(ROBHDR)
+    nullify(ROBHDR)
   endif
   if (llget) ildrow = inra
-  allocate(MOBHDR(ildrow, 0:incol))
+  allocate(ROBHDR(ildrow, 0:incol))
   if (llget) then
     inrow = inrow_dummy
-    iret = ODB_get(ihandle, cltable, MOBHDR, inrow, poolno=ipool)
+    iret = ODB_get(ihandle, cltable, ROBHDR, inrow, poolno=ipool)
     if (kinfolen >= 1) kinfo(1) = iret
   else
-    MOBHDR(:,:) = 0
+    ROBHDR(:,:) = 0
   endif
-  NROWS_MOBHDR=inrow
-  NCOLS_MOBHDR=incol
+  NROWS_ROBHDR=inrow
+  NCOLS_ROBHDR=incol
 
 case default
   CALL abortdb('GETATDB','Unsupported retrieval ="'//trim(cdretr)//'"',kset)
@@ -408,7 +410,7 @@ LACTIVERETR = .TRUE.
 
 9999 continue
 
-!$ CALL COML_UNSET_LOCK()
+!$ CALL OML_UNSET_LOCK
 
 IF (LHOOK) CALL DR_HOOK('GETATDB',1,ZHOOK_HANDLE)
 

@@ -107,6 +107,10 @@ INTEGER(KIND=JPIM)                                :: i_013003
 INTEGER(KIND=JPIM)                                :: i_007001, i_007004
 INTEGER(KIND=JPIM)                                :: i_013019, i_013020, i_013021
 INTEGER(KIND=JPIM)                                :: i_013022, i_013023, i_013013, i_010197
+
+INTEGER(KIND=JPIM)                                :: i_008024h
+INTEGER(KIND=JPIM)                                :: i_operator
+INTEGER(KIND=JPIM)                                :: i_bias
     
 INTEGER(KIND=JPIM)                                :: i_010063, i_020001, i_020003, i_020004, i_022042
 INTEGER(KIND=JPIM)                                :: i_020005, i_020010, i_020011, i_020012, i_020013
@@ -309,6 +313,7 @@ if(.not. allocated(csgn)) allocate(csgn(ksec3(3)))
 csgn=' '
 
 
+
 !           6. Resolve bit map
 !              ---------------
 
@@ -369,6 +374,10 @@ do i=1,ksec3(3)   !  1 to number of subsets
     i_013023=0
     i_013013=0
     i_010197=0
+
+    i_008024h=0
+    i_operator=0
+    i_bias=0
 
     i_010063=0
     i_020001=0
@@ -436,6 +445,15 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
     ENDDO
 
+    do ix=2,kapp
+      i_operator=1+(ix-1)*klen
+      if(kboxr(i_operator) == 225000) then
+         k=(ix-1)*klen
+         i_008024h=4+k
+         if(nint(vals(i_008024h)) == 40) i_bias=ix ! index to bias column
+      end if
+    ENDDO
+
     B_index = 0
 
     do iy=1,kbox 
@@ -484,6 +502,16 @@ do i=1,ksec3(3)   !  1 to number of subsets
     ibst=my_nint(vals(i_001011))/1000
     csgn(i)=cvals(ibst)
   elseif(i_001005 /= 0) then
+    if(abs(vals(i_001005)-rvind) < eps ) then
+       print*,'Missing buoy  dentifier found.'
+       print*,'This observation is skipped.'
+       deallocate(errstat)
+       deallocate(body)
+       deallocate(hdr)
+       deallocate(bufr)
+       IF (LHOOK) CALL DR_HOOK('BUFR2ODB_SYNOP',1,ZHOOK_HANDLE)
+       return
+    end if
     ibst=my_nint(vals(i_001005))
     write(csgn(i),'(i5.5)') ibst
   ENDIF
@@ -1514,6 +1542,12 @@ do i=1,ksec3(3)   !  1 to number of subsets
       body(jobs,j_fg_depar)=-nvind
       body(jobs,j_fg_check_1)=-nvind
       body(jobs,j_fg_check_2)=-nvind
+      if(i_bias /= 0) then
+!        body(jobs,j_biascorr)=vals(i_010004+(i_bias-1)*kel)  ! add biascorrection
+         body(jobs,j_biascorr)=vals(i_010004+(i_bias-1)*klen)  ! add biascorrection
+      else
+         body(jobs,j_biascorr)=-nvind
+      end if
 
       errstat(jobs, m_final_obs_error) = -nvind
       errstat(jobs, m_obs_error      ) = -nvind
@@ -1739,6 +1773,12 @@ do i=1,ksec3(3)   !  1 to number of subsets
         body(jobs,j_fg_depar)=-nvind
         body(jobs,j_fg_check_1)=-nvind
         body(jobs,j_fg_check_2)=-nvind
+        if(i_bias /= 0) then
+!          body(jobs,j_biascorr)=vals(i_010051+(i_bias-1)*kel)
+           body(jobs,j_biascorr)=vals(i_010051+(i_bias-1)*klen)
+        else
+           body(jobs,j_biascorr)=-nvind
+        end if
 
         errstat(jobs, m_final_obs_error) = -nvind
         errstat(jobs, m_obs_error      ) = -nvind
@@ -1886,7 +1926,6 @@ do i=1,ksec3(3)   !  1 to number of subsets
       entry_number=entry_number+1
 
       val= g_cpt
-      print*,'g_cpt=',g_cpt
 
       body(jobs,j_varno)  = val
       if(i_007001 /= 0 ) then
@@ -1955,7 +1994,6 @@ do i=1,ksec3(3)   !  1 to number of subsets
       entry_number=entry_number+1
 
       val= g_vv
-      print*,'g_vv=',g_vv
 
       body(jobs,j_varno)  = val
       if(i_007001 /= 0 ) then
@@ -2022,7 +2060,6 @@ do i=1,ksec3(3)   !  1 to number of subsets
       entry_number=entry_number+1
 
       val= g_ww
-      print*,'g_ww=',g_ww
 
       body(jobs,j_varno)  = val
       if(i_007001 /= 0 ) then
@@ -2089,7 +2126,6 @@ do i=1,ksec3(3)   !  1 to number of subsets
       entry_number=entry_number+1
 
       val= g_w
-      print*,'g_w=',g_w
 
       body(jobs,j_varno)  = val
       if(i_007001 /= 0 ) then
@@ -2156,7 +2192,6 @@ do i=1,ksec3(3)   !  1 to number of subsets
       entry_number=entry_number+1
 
       val= g_w2
-      print*,'g_w2=',g_w2
 
       body(jobs,j_varno)  = val
       if(i_007001 /= 0 ) then
@@ -2495,7 +2530,6 @@ do i=1,ksec3(3)   !  1 to number of subsets
       entry_number=entry_number+1
 
       val= g_tsts
-      print*,'g_tsts=',g_tsts
 
       body(jobs,j_varno)  = val
       if(i_007001 /= 0 ) then

@@ -19,22 +19,19 @@ PUBLIC
 INTEGER(KIND=JPIM) :: mctx_debug_proc = 0
 
 INTEGER(KIND=JPIM), parameter :: JPCASE_ROBHDR  =  1
-INTEGER(KIND=JPIM), parameter :: JPCASE_MOBHDR  =  2
 
-INTEGER(KIND=JPIM), parameter :: JPCASE_ROBODY  =  3
-INTEGER(KIND=JPIM), parameter :: JPCASE_MOBODY  =  4
+INTEGER(KIND=JPIM), parameter :: JPCASE_ROBODY  =  2
 
-INTEGER(KIND=JPIM), parameter :: JPCASE_SATHDR  =  5
-INTEGER(KIND=JPIM), parameter :: JPCASE_SATBODY =  6
+INTEGER(KIND=JPIM), parameter :: JPCASE_SATHDR  =  3
+INTEGER(KIND=JPIM), parameter :: JPCASE_SATBODY =  4
 
-INTEGER(KIND=JPIM), parameter :: JPCASE_SATPRED =  7
+INTEGER(KIND=JPIM), parameter :: JPCASE_SATPRED =  5
 
-INTEGER(KIND=JPIM), parameter :: JPCASE_ROBSU   =  8
-INTEGER(KIND=JPIM), parameter :: JPCASE_MOBSU   =  9
+INTEGER(KIND=JPIM), parameter :: JPCASE_ROBSU   =  6
 
-INTEGER(KIND=JPIM), parameter :: JPCASE_ROBDDR  = 10
+INTEGER(KIND=JPIM), parameter :: JPCASE_ROBDDR  =  7
 
-INTEGER(KIND=JPIM), parameter :: JPMAXCASE = 10
+INTEGER(KIND=JPIM), parameter :: JPMAXCASE = 7
 
 INTEGER(KIND=JPIM), parameter :: JP_TSTAMP_ADDVIEW = 1
 INTEGER(KIND=JPIM), parameter :: JP_TSTAMP_SELECT  = 2
@@ -53,8 +50,6 @@ TYPE context_t
   logical                  :: swapout_save    ! If .T., will also save the swapped out data
   INTEGER(KIND=JPIM)                :: get_count       ! No. of ODB_get()'s performed
   INTEGER(KIND=JPIM)                :: put_count       ! No. of ODB_put()'s performed
-  INTEGER(KIND=JPIM)                :: shared_index    ! view shares (internal) indices with another view
-  INTEGER(KIND=JPIM)                :: shared_array    ! array is not to be allocated, but referred via ptr (=>)
   INTEGER(KIND=JPIM)                :: mlnkh2b         ! create MLNKH2B-vector with a view specified here
   INTEGER(KIND=JPIM)                :: ncase           ! array to be allocated (ROBHDR, MOBHDR, ...)
   INTEGER(KIND=JPIM)                :: nra             ! current no. of rows allocated
@@ -96,7 +91,7 @@ TYPE ctx_t
   TYPE(context_t), POINTER :: view(:)        ! List of contexts
 END TYPE ctx_t
 
-INTEGER(KIND=JPIM) :: NMAXCTX     = 301 ! Overrideable via "ODB_MAXCTX" upon init
+INTEGER(KIND=JPIM) :: NMAXCTX     = 301 ! Overrideable via "ODB_MAXCTX" upon init (see ctxinitdb.F90)
 INTEGER(KIND=JPIM) :: NMAXCTX_ALLOC = 0 ! Allocated size (1st dimension) of ctx(:,:) table below
 
 TYPE(ctx_t), allocatable :: ctx(:,:)
@@ -111,14 +106,11 @@ INTEGER(KIND=JPIM), intent(in) :: icase
 character(len=STR7) str
 character(len=STR7), save :: names(JPMAXCASE) = (/ &
    'ROBHDR ', &
-   'MOBHDR ', &
    'ROBODY ', &
-   'MOBODY ', &
    'SATHDR ', &
    'SATBODY', &
    'SATPRED', &
    'ROBSU  ', &
-   'MOBSU  ', &
    'ROBDDR ' /)
 if (icase >= 1 .and. icase <= JPMAXCASE) then
   str = names(icase)

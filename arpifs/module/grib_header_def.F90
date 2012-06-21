@@ -1,111 +1,100 @@
 MODULE grib_header_def
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+!     Purpose.
+!     --------
+!       Data structure for GRIB headers.
+!
+!     Author.
+!     -------
+!        Y. Tremolet *ECMWF*
+!
+!     Modifications.
+!     --------------
+!        Original : 2001-11-08
+!        Y.Tremolet    17-Fev-2005 Allow for higher resolution fields
+!     ------------------------------------------------------------------
+
+USE PARKIND1, ONLY: JPIM     ,JPRB
+USE YOMHOOK , ONLY: LHOOK,   DR_HOOK
+USE YOMDIM  , ONLY: NFLEVG, NDGLG, NDGSUR
+USE YOMGRB  , ONLY: RSEC2, RSEC3
+USE YOMMSC  , ONLY: nintlen
+USE YOMLUN  , ONLY: NULERR
 
 IMPLICIT NONE
 
 PRIVATE
 PUBLIC grib_header, allocate_grib_header, deallocate_grib_header, &
- & init_grib_header  
+     & init_grib_header, preset_grib_head
 
 TYPE grib_header
-INTEGER(KIND=JPIM) :: nsec0(2)
-INTEGER(KIND=JPIM) :: nsec1(100)
-INTEGER(KIND=JPIM) :: nsec2sp(22)
-INTEGER(KIND=JPIM) :: nsec3(2)
-INTEGER(KIND=JPIM) :: nsec4gg(59)
-INTEGER(KIND=JPIM) :: nsec4sp(59)
-REAL(KIND=JPRB) :: rsec3(2)
-INTEGER(KIND=JPIM),POINTER :: nsec2gg(:)
-REAL(KIND=JPRB),POINTER :: rsec2(:)
+  INTEGER(KIND=JPIM) :: nsec0(2)
+  INTEGER(KIND=JPIM) :: nsec1(100)
+  INTEGER(KIND=JPIM) :: nsec2sp(22)
+  INTEGER(KIND=JPIM) :: nsec3(2)
+  INTEGER(KIND=JPIM) :: nsec4gg(59)
+  INTEGER(KIND=JPIM) :: nsec4sp(59)
+  REAL(KIND=JPRB) :: rsec3(2)
+  INTEGER(KIND=JPIM),POINTER :: nsec2gg(:)
+  REAL(KIND=JPRB),POINTER :: rsec2(:)
 END TYPE grib_header
 
+#include "pregrbenc.intfb.h"
 #include "abor1.intfb.h"
 
 CONTAINS
 
 ! ----------------------------------------------------------------------
 
-SUBROUTINE allocate_grib_header(handle)
-
-USE YOMCT0, ONLY : LFPOS
-USE YOMDIM, ONLY : NDGLG, NDGSUR
-USE YOMGRB, ONLY : RSEC2, RSEC3, SSEC2, SSEC3
+SUBROUTINE allocate_grib_header(YDHEAD)
 
 IMPLICIT NONE
 
-TYPE (grib_header) :: handle
+TYPE (grib_header), INTENT(INOUT) :: YDHEAD
+INTEGER(KIND=JPIM) :: isize
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('GRIB_HEADER_DEF:ALLOCATE_GRIB_HEADER',0,ZHOOK_HANDLE)
-ALLOCATE(handle%nsec2gg( 22+NDGLG+2*NDGSUR ))
+ALLOCATE(YDHEAD%nsec2gg( 22+NDGLG+2*NDGSUR ))
 
-IF (LFPOS) THEN  ! How to remove ?
-  ALLOCATE(handle%rsec2(SIZE(SSEC2)))
-  handle%rsec2(:)=SSEC2(:)
-  handle%rsec3(:)=SSEC3(:)
-ELSE
-  ALLOCATE(handle%rsec2(SIZE(RSEC2)))
-  handle%rsec2(:)=RSEC2(:)
-  handle%rsec3(:)=RSEC3(:)
-ENDIF
+isize=10+2*(NFLEVG+1)
+IF (ALLOCATED(RSEC2)) isize=MAX(isize,SIZE(RSEC2))
+ALLOCATE(YDHEAD%rsec2(isize))
 
 IF (LHOOK) CALL DR_HOOK('GRIB_HEADER_DEF:ALLOCATE_GRIB_HEADER',1,ZHOOK_HANDLE)
 END SUBROUTINE allocate_grib_header
 
 ! ----------------------------------------------------------------------
 
-SUBROUTINE deallocate_grib_header(handle)
+SUBROUTINE deallocate_grib_header(YDHEAD)
 
 IMPLICIT NONE
 
-TYPE (grib_header) :: handle
+TYPE (grib_header), INTENT(INOUT) :: YDHEAD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('GRIB_HEADER_DEF:DEALLOCATE_GRIB_HEADER',0,ZHOOK_HANDLE)
-DEALLOCATE(handle%nsec2gg)
-DEALLOCATE(handle%rsec2)
+DEALLOCATE(YDHEAD%nsec2gg)
+DEALLOCATE(YDHEAD%rsec2)
 
 IF (LHOOK) CALL DR_HOOK('GRIB_HEADER_DEF:DEALLOCATE_GRIB_HEADER',1,ZHOOK_HANDLE)
 END SUBROUTINE deallocate_grib_header
 
 ! ----------------------------------------------------------------------
 
-SUBROUTINE init_grib_header(CD_CFILE,ldgrid,YD_HANDLE)
-
-!     Purpose.
-!     --------
-!       Initialise GRIB header from files.
-
-!     Author.
-!     -------
-!        Y. Tremolet *ECMWF*
-
-!     Modifications.
-!     --------------
-!        Original : 2001-11-08
-
-!     ------------------------------------------------------------------
-
-USE YOMMSC, ONLY : nintlen
-USE YOMLUN, ONLY : NULERR
-USE YOMDIM, ONLY : NSMAX
-USE YOMGEM, ONLY : NGPTOTG
+SUBROUTINE init_grib_header(CD_CFILE,ldgrid,YDHEAD)
 
 IMPLICIT NONE
 CHARACTER(LEN=*),INTENT(IN) :: CD_CFILE
 LOGICAL, INTENT(IN) :: ldgrid
-TYPE(GRIB_HEADER), INTENT(OUT) :: YD_HANDLE
+TYPE(GRIB_HEADER), INTENT(OUT) :: YDHEAD
 
-INTEGER(KIND=JPIM) :: jleng, ierr, ilen, iunit, ibyte
-INTEGER(KIND=JPIM),ALLOCATABLE :: igrib(:)
-REAL(KIND=JPRB) :: zdata
+INTEGER(KIND=JPIM) :: jlen, ierr, ilen, iunit, ibyte, jsec2
+INTEGER(KIND=JPIM),ALLOCATABLE :: igrib(:), isec2(:)
+REAL(KIND=JPRB) :: zdata(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('GRIB_HEADER_DEF:INIT_GRIB_HEADER',0,ZHOOK_HANDLE)
-jleng=MAX(NSMAX*NSMAX, NGPTOTG)
-ALLOCATE(igrib(jleng))
 
 CALL PBOPEN(iunit,CD_CFILE,'r',ierr)
 IF(ierr /= 0) THEN
@@ -114,7 +103,16 @@ IF(ierr /= 0) THEN
   CALL ABOR1('INIT_GRIB_HEADER: PROBLEM IN PBOPEN')
 ENDIF
 
-ibyte=nintlen*jleng
+CALL PBSIZE(iunit,ibyte)
+IF(ibyte <= 0) THEN
+  WRITE(nulerr,*) 'INIT_GRIB_HEADER: PROBLEM IN PBSIZE'
+  WRITE(nulerr,*) 'FILENAME=''',CD_CFILE,''', ierr=',ibyte
+  CALL ABOR1('INIT_GRIB_HEADER: PROBLEM IN PBSIZE')
+ENDIF
+
+jlen=ibyte/nintlen+1
+ALLOCATE(igrib(jlen))
+
 CALL PBGRIB(iunit,igrib,ibyte,ilen,ierr)
 IF(ierr /= 0) THEN
   WRITE(nulerr,*) 'INIT_GRIB_HEADER: PROBLEM IN PBGRIB'
@@ -132,13 +130,25 @@ ilen = ilen/nintlen
 ! Header for grid point or spectral fields
 ! ----------------------------------------
 IF (LDGRID) THEN
-  CALL GRIBEX(YD_HANDLE%nsec0,YD_HANDLE%nsec1,YD_HANDLE%nsec2gg, &
-   & YD_HANDLE%rsec2,YD_HANDLE%nsec3,YD_HANDLE%rsec3, &
-   & YD_HANDLE%nsec4gg,zdata,1,igrib,jleng,ilen,'J',ierr)  
+  jsec2=jlen ! Big enough to hold all igrib...
+  ALLOCATE(isec2(jsec2))
+
+  CALL GRIBEX(YDHEAD%nsec0,YDHEAD%nsec1,isec2, &
+   & YDHEAD%rsec2,YDHEAD%nsec3,YDHEAD%rsec3, &
+   & YDHEAD%nsec4gg,zdata,1,igrib,jlen,ilen,'J',ierr)
+
+  IF (jsec2<22+isec2(3)) CALL ABOR1('INIT_GRIB_HEADER: isec2 too small')
+  jsec2=22+isec2(3)
+  IF (SIZE(YDHEAD%nsec2gg)<jsec2) THEN
+    DEALLOCATE(YDHEAD%nsec2gg)
+    ALLOCATE(YDHEAD%nsec2gg(jsec2))
+  ENDIF
+  YDHEAD%nsec2gg(1:jsec2)=isec2(1:jsec2)
+  DEALLOCATE(isec2)
 ELSE
-  CALL GRIBEX(YD_HANDLE%nsec0,YD_HANDLE%nsec1,YD_HANDLE%nsec2sp, &
-   & YD_HANDLE%rsec2,YD_HANDLE%nsec3,YD_HANDLE%rsec3, &
-   & YD_HANDLE%nsec4sp,zdata,1,igrib,jleng,ilen,'J',ierr)  
+  CALL GRIBEX(YDHEAD%nsec0,YDHEAD%nsec1,YDHEAD%nsec2sp, &
+   & YDHEAD%rsec2,YDHEAD%nsec3,YDHEAD%rsec3, &
+   & YDHEAD%nsec4sp,zdata,1,igrib,jlen,ilen,'J',ierr)
 ENDIF
 IF (ierr /= 0) THEN
   write(nulerr,*) 'INIT_GRIB_HEADER: GRIBEX returned error code ',ierr
@@ -149,6 +159,94 @@ DEALLOCATE(igrib)
 
 IF (LHOOK) CALL DR_HOOK('GRIB_HEADER_DEF:INIT_GRIB_HEADER',1,ZHOOK_HANDLE)
 END SUBROUTINE init_grib_header
+
+! ----------------------------------------------------------------------
+
+SUBROUTINE preset_grib_head(YDHEAD,KGRIB,KLEV,CDREPR,CDLTYPE, &
+                          & PDATA,KSMAX,KPTS,KSECLOC)
+
+IMPLICIT NONE
+TYPE(GRIB_HEADER) , INTENT(INOUT) :: YDHEAD
+INTEGER(KIND=JPIM), INTENT(IN)    :: KGRIB
+INTEGER(KIND=JPIM), INTENT(IN)    :: KLEV 
+CHARACTER(LEN=*)  , INTENT(IN)    :: CDREPR
+CHARACTER(LEN=*)  , INTENT(IN)    :: CDLTYPE
+REAL(KIND=JPRB)   , OPTIONAL, INTENT(IN) :: PDATA(:)
+INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN) :: KSMAX
+INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN) :: KPTS
+INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN) :: KSECLOC(:)
+
+INTEGER(KIND=JPIM) :: ibgn, iend, jj
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('GRIB_HEADER_DEF:PRESET_GRIB_HEAD',0,ZHOOK_HANDLE)
+
+IF (cdrepr=='SH') THEN
+  IF (PRESENT(PDATA)) THEN
+    IF (PRESENT(ksmax)) THEN
+      CALL PREGRBENC(kgrib,klev,cdrepr,cdltype, &
+         & YDHEAD%nsec0,YDHEAD%nsec1,YDHEAD%nsec2sp, &
+         & YDHEAD%nsec3,YDHEAD%nsec4sp, &
+         & PDATA=PDATA,KSMAX=ksmax)
+    ELSE
+      CALL PREGRBENC(kgrib,klev,cdrepr,cdltype, &
+         & YDHEAD%nsec0,YDHEAD%nsec1,YDHEAD%nsec2sp, &
+         & YDHEAD%nsec3,YDHEAD%nsec4sp, &
+         & PDATA=PDATA)
+    ENDIF
+  ELSE
+    IF (PRESENT(ksmax)) THEN
+      CALL PREGRBENC(kgrib,klev,cdrepr,cdltype, &
+         & YDHEAD%nsec0,YDHEAD%nsec1,YDHEAD%nsec2sp, &
+         & YDHEAD%nsec3,YDHEAD%nsec4sp, &
+         & KSMAX=ksmax)
+    ELSE
+      CALL PREGRBENC(kgrib,klev,cdrepr,cdltype, &
+         & YDHEAD%nsec0,YDHEAD%nsec1,YDHEAD%nsec2sp, &
+         & YDHEAD%nsec3,YDHEAD%nsec4sp)
+    ENDIF
+  ENDIF
+ELSEIF(cdrepr=='GG') THEN
+  IF (PRESENT(kpts)) THEN
+    CALL PREGRBENC(kgrib,klev,cdrepr,cdltype, &
+       & YDHEAD%nsec0,YDHEAD%nsec1,YDHEAD%nsec2gg, &
+       & YDHEAD%nsec3,YDHEAD%nsec4gg, &
+       & KPTS=kpts)
+  ELSE
+    CALL PREGRBENC(kgrib,klev,cdrepr,cdltype, &
+       & YDHEAD%nsec0,YDHEAD%nsec1,YDHEAD%nsec2gg, &
+       & YDHEAD%nsec3,YDHEAD%nsec4gg)
+  ENDIF
+ELSE
+  CALL ABOR1('GRIB_HEADER_DEF:PRESET_GRIB_HEAD: Unknown representation')
+ENDIF
+
+IF (PRESENT(KSECLOC)) THEN
+  ibgn=37
+  iend=SIZE(KSECLOC)
+
+  IF (iend<ibgn) &
+    & CALL ABOR1('GRIB_HEADER_DEF:PRESET_GRIB_HEAD: KSECLOC too short')
+  IF (iend>SIZE(YDHEAD%nsec1)) &
+    & CALL ABOR1('GRIB_HEADER_DEF:PRESET_GRIB_HEAD: KSECLOC too long')
+
+  DO jj=ibgn,iend
+    IF (KSECLOC(jj)/=-999) YDHEAD%nsec1(jj)=KSECLOC(jj)
+  ENDDO
+  IF (YDHEAD%nsec1(39)==33.OR.YDHEAD%nsec1(39)==35) THEN
+    YDHEAD%nsec1(1)=200
+  ENDIF
+ENDIF
+
+IF (ALLOCATED(RSEC2)) THEN
+  YDHEAD%rsec2(1:SIZE(RSEC2))=RSEC2(:)
+  YDHEAD%rsec3(:)=RSEC3(:)
+ELSE
+  CALL ABOR1('GRIB_HEADER_DEF:PRESET_GRIB_HEAD: RSEC2 not allocated')
+ENDIF
+
+IF (LHOOK) CALL DR_HOOK('GRIB_HEADER_DEF:PRESET_GRIB_HEAD',1,ZHOOK_HANDLE)
+END SUBROUTINE preset_grib_head
 
 ! ----------------------------------------------------------------------
 

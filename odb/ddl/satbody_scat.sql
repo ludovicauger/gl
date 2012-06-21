@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'satbody_scat.sql'
 //
-//   Last updated:  16-Apr-2002
+//   Last updated:  02-Feb-2005
 //
 
 UPDATED;
@@ -19,7 +19,7 @@ CREATE VIEW satbody_scat AS
          invresid_1,              // r/o
          invresid_2,              // r/o
          dirskill,                // r/o
-    FROM index, hdr, sat, scatt, scatt_body
+    FROM timeslot_index, index, hdr, sat, scatt, scatt_body
    WHERE obstype = $scatt
-    AND  (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
+    AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
 ;

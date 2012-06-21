@@ -47,6 +47,7 @@ Subroutine rttov_transmit( &
   !  1.1    29/01/2003  Add WV Continuum and CO2 capability (P Brunel)
   !  1.2    04/12/2003  Optimisation (J Hague and D Salmond ECMWF)
   !  1.3    26/09/2003  Modified to allow for multiple polarisations (S English)
+  !  1.4    17/08/2004    Bug fixed in setting transmission to 1 (S English)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -298,12 +299,12 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_TRANSMIT',0,ZHOOK_HANDLE)
      prof       = lprofiles(freq)       ! Profile index
      transmission % tau_layer(:,j) = 1.0_JPRB
      transmission % od_singlelayer(:,j) = 1.0_JPRB
+     transmission % tau_surf(j) = 1.0_JPRB
      od_layer(:,j) = 0.0_JPRB
      opdp_ref(:,j) = 0.0_JPRB
      If (kpol <= 2) Then
        transmission % tau_layer(:,j) = tau_layer_freq(:,freq)
        transmission % od_singlelayer(:,j) = od_singlelayer_freq(:,freq)
-        transmission % tau_surf(j) = 1.0_JPRB
        od_layer(:,j) = od_layer_freq(:,freq) 
        opdp_ref(:,j) = opdp_ref_freq(:,freq) 
         transmission % tau_surf(j) = tau_surf_freq(freq) 

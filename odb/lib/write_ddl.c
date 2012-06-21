@@ -19,7 +19,7 @@ write_ddl_(const int  *handle,
       ODB_Funcs *pf;
       char *dbname = p->dbname;
       int id;
-      char *dtbuf = odb_datetime_(NULL, NULL); /* ptr to a static variable; do NOT free */
+      const char *dtbuf = odb_datetime_(NULL, NULL); /* ptr to a static variable; do NOT free */
 
       fprintf(fp,"\n");
       fprintf(fp,"// Schema for database '%s'\n",dbname);
@@ -55,11 +55,11 @@ write_ddl_(const int  *handle,
       FORFUNC {
 	if (pf->is_table) {
 	  int k;
-	  int ncols = pf->ncols;
+	  int ntag = pf->ntag;
 	  char *table_name = pf->name;
-	  ODB_Tags *tags = pf->tags;
+	  const ODB_Tags *tags = pf->tags;
 	  table_name++;
-	  for (k=0; k<ncols; k++) {
+	  for (k=0; k<ntag; k++) {
 	    int nmem = tags[k].nmem;
 	    if (nmem > 0) {
 	      char *m = tags[k].memb[nmem-1];
@@ -93,7 +93,7 @@ write_ddl_(const int  *handle,
 
 	      fprintf(fp,");\n");
 	    } /* if (nmem > 0) */
-	  } /* for (k=0; k<ncols; k++) */
+	  } /* for (k=0; k<ntag; k++) */
 	}
       } /* FORFUNC for TYPE-definitions */
 
@@ -103,14 +103,14 @@ write_ddl_(const int  *handle,
       FORFUNC {
 	if (pf->is_table) {
 	  int k;
-	  int ncols = pf->ncols;
+	  int ntag = pf->ntag;
 	  char *table_name = pf->name;
-	  ODB_Tags *tags = pf->tags;
+	  const ODB_Tags *tags = pf->tags;
 	  table_name++;
 	  fprintf(fp,
 		  "\nCREATE TABLE %s AS (\n",
 		  table_name);
-	  for (k=0; k<ncols; k++) {
+	  for (k=0; k<ntag; k++) {
 	    int nmem = tags[k].nmem;
 	    char *name = STRDUP(tags[k].name);
 	    char *colon = strchr(name,':');
@@ -150,7 +150,7 @@ write_ddl_(const int  *handle,
 	    }
 
 	    FREE(name);
-	  } /* for (k=0; k<ncols; k++) */
+	  } /* for (k=0; k<ntag; k++) */
 	  fprintf(fp,");\n");
 	}
       } /* FORFUNC for TABLE-definitions */

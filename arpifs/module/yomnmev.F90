@@ -102,7 +102,7 @@ SAVE
 !     NR2EVENT( 3, 9)   I     REPORT NOT IN QuikSCAT SWEET SPOTS
 !     NR2EVENT( 4, 9)   I     REPORT RAIN CONTAMINATED
 
-!     RAW RADIANCE EVENTS:
+!     LIMB EVENTS:
 
 !     NAME            TYPE                   MEANING
 !     ----            ----                   -------
@@ -208,7 +208,7 @@ SAVE
 !     ----            ----                   -------
 !     NODEV2  ( 9)      I     NO. OF DEFINED EVENTS
 
-!     RAW RADIANCES EVENTS:
+!     LIMB EVENTS:
 
 !     NAME            TYPE                   MEANING
 !     ----            ----                   -------

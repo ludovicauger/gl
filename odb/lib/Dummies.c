@@ -100,6 +100,20 @@ codb_getenv_(const char *s,
   free(p);
 }
 
+codb_getcwd_(char *s, 
+	     /* Hidden arguments */
+	     int slen)
+{ /* Get current working directory */
+  if (!getcwd(s,slen)) {
+    perror("getcwd");
+    memset(s,' ',slen);
+  }
+  else {
+    int len = strlen(s);
+    if (len < slen) memset(&s[len],' ',slen-len);
+  }
+}
+
 void 
 codb_putenv_(const char *s, 
 	     /* Hidden argument */
@@ -161,6 +175,19 @@ int signal_(int *sig, void (*func)(int), int *mode)
 }
 #endif
 
+#if defined(HPPA)
+void 
+getenv_(const char *s, 
+	char *value,
+	/* Hidden arguments */
+	int slen,
+	const int valuelen) 
+{
+  codb_getenv_(s,value,slen,valuelen);
+}
+#endif
+
+
 #if defined(VPP_SYSTEM_call)
 int 
 system(const char *string)  
@@ -186,6 +213,7 @@ void     pm_error(char *where, int error)
   fprintf(stderr,"***Error in dummy pm_error(%s): error=%d\n",where,error);
 }
 int      pm_init(int filter, void *pminfo, void *pmgroups) { return 0; }
+int      pm_initialize(int filter, void *pminfo, void *pmgroups, int flag) { return 0; }
 
 int      pm_set_program_mythread(void *prog) { return 0; }
 int      pm_start_mythread(void) { return 0; }
@@ -205,3 +233,49 @@ void flush_(int *unitno)
 
 #endif /* linuxg95 */
 #endif /* LINUX */
+
+#ifndef HAS_LAPACK
+
+/* 
+   Unless you have LAPACK, use these second() and secondr() functions --
+   both meant to be REAL*8 functions in our environment 
+
+   See also util_cputime_() in ifsaux/support/drhook.c
+   and ifsaux/support/cptime.F, where the mess starts off ;-)
+*/
+
+#include <unistd.h>
+#include <sys/types.h>
+#include <sys/times.h>
+#undef MIN
+#undef MAX
+#include <sys/param.h>
+
+#include <time.h>
+
+extern clock_t times (struct tms *buffer);
+
+double second_()
+{
+  struct tms tbuf;
+  static int first_time = 1;
+  static double clock_ticks = 0;
+
+  (void) times(&tbuf);
+
+  if (first_time) {
+    clock_ticks = (double) sysconf(_SC_CLK_TCK);
+    first_time = 0;
+  }
+
+  return (tbuf.tms_utime + tbuf.tms_stime +
+          tbuf.tms_cutime + tbuf.tms_cstime) / clock_ticks; 
+}
+
+double second() { return second_(); }
+
+double secondr_() { return second_(); }
+
+double secondr() { return second_(); }
+
+#endif

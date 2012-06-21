@@ -74,9 +74,11 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   Use parkind1, Only : jpim     ,jprb
   Implicit None
 
+#include "rttov_errorreport.h"
+
   ! subroutine arguments
   ! scalar arguments with intent(in):
-  Type(profile_Type), Intent (in) :: prof    ! input profiles
+  Type(profile_Type), Intent (inout) :: prof    ! input profiles
   Type( rttov_coef ), Intent (in) :: coef    ! coefficients 
 
   ! scalar arguments with intent(out):
@@ -212,12 +214,12 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CHECKINPUT',0,ZHOOK_HANDLE)
   End If
 
   ! water vapour
-! If ( Any( prof % q(1:firstlevel) > qmax ) .Or. &
-!      Any( prof % q(1:firstlevel) < qmin )      ) Then
-!    errorstatus = errorstatus_fatal
-!    Write( errMessage, '( "some invalid atmospheric water vapour" )' ) 
-!    Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-! End If
+  If ( Any( prof % q(1:firstlevel) > qmax ) .Or. &
+       Any( prof % q(1:firstlevel) < qmin )      ) Then
+     errorstatus = errorstatus_fatal
+     Write( errMessage, '( "some invalid atmospheric water vapour" )' ) 
+     Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
+  End If
 
   ! ozone
 ! If ( prof % ozone_Data .And. coef % nozone > 0) Then

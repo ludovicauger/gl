@@ -1,5 +1,6 @@
 Interface
 Subroutine rttov_emiscld_tl(  &
+       & errorstatus,       &! out
        & nfrequencies,    &     ! in
        & nchannels,    &     ! in
        & nprofiles,    &     ! in
@@ -58,24 +59,25 @@ Subroutine rttov_emiscld_tl(  &
        rttov_coef           ,&
        profile_Type         ,&
        profile_cloud_Type   ,&
-       radiance_cloud_Type  
+       radiance_cloud_Type
 
   Use parkind1, Only : jpim     ,jprb
   Implicit None
-  Integer(Kind=jpim),		  Intent(in)	:: nfrequencies
-  Integer(Kind=jpim),		  Intent(in)	:: nchannels
-  Integer(Kind=jpim),		  Intent(in)	:: nprofiles
-  Integer(Kind=jpim),		  Intent(in)	:: nlevels
-  Integer(Kind=jpim),		  Intent(in)	:: channels(nfrequencies)
-  Integer(Kind=jpim),		  Intent(in)	:: lprofiles(nfrequencies)
-  Integer(Kind=jpim),             Intent(in)    :: polarisations(nchannels,3)      ! Channel indices
-  Type(profile_Type),             Intent(in)    :: profiles(nprofiles)
-  Type(profile_cloud_Type),       Intent(in)    :: cld_profiles(nprofiles)
-  Type(rttov_coef),               Intent(in)    :: coef
-  Type(radiance_cloud_Type),      Intent(inout) :: cld_radiance 
-  
+  Integer(Kind=jpim),        Intent(in)    :: nfrequencies
+  Integer(Kind=jpim),        Intent(in)    :: nchannels
+  Integer(Kind=jpim),        Intent(in)    :: nprofiles
+  Integer(Kind=jpim),        Intent(in)    :: nlevels
+  Integer(Kind=jpim),        Intent(out)   :: errorstatus(nprofiles)
+  Integer(Kind=jpim),        Intent(in)    :: channels(nfrequencies)
+  Integer(Kind=jpim),        Intent(in)    :: lprofiles(nfrequencies)
+  Integer(Kind=jpim),        Intent(in)    :: polarisations(nchannels,3)      ! Channel indices
+  Type(profile_Type),        Intent(in)    :: profiles(nprofiles)
+  Type(profile_cloud_Type),  Intent(in)    :: cld_profiles(nprofiles)
+  Type(rttov_coef),          Intent(in)    :: coef
+  Type(radiance_cloud_Type), Intent(inout) :: cld_radiance
+
   Type(profile_cloud_Type),  Intent(in)    :: cld_profiles_tl(nprofiles)
-  Type(radiance_cloud_Type), Intent(inout) :: cld_radiance_tl 
+  Type(radiance_cloud_Type), Intent(inout) :: cld_radiance_tl
 
 
 

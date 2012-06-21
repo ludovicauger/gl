@@ -1,10 +1,11 @@
 SUBROUTINE BIASCOR_ERA40 (LD_LBC,K_NST,P_SPP,P_ST,P_STNBC, &
- & CD_CIDENT,K_IM,K_ID,K_IH,P_RLAT,P_RLON,K_IRSTYP,  &
- & K_IMISS,P_RMISS)  
+ & CD_CIDENT,K_IY,K_IM,K_ID,K_IH,P_RLAT,P_RLON,K_IRSTYP,  &
+ & K_IMISS,P_RMISS,CD_SOLAR,CD_HOMOGEN)  
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-                     
+USE YOMOML
+                   
 !**** *BIASCOR_ERA40* 
 
 !       PURPOSE.
@@ -79,7 +80,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !       MODIFICATIONS.
 !      ----------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !        M. DRAGOSAVAC   APRIL 1993   IMPLEMENT IN PRE-PROCESSING
 !        B. NORRIS       JULY  1998   INTERFACE TO DATA ASSIMILATION
@@ -87,12 +87,19 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !        K. ONOGI      OCTOBER 2000   MAKE NUMBER OF B.COR. CATEGORIES 8 TO 4
 !                                     AS SAME AS THE CORRECTION TABLE
 !        S. SAARINEN  NOVEMBER 2000   CLEANING UP PLUS IMPLICIT NONE
+!        M. Hamrud      01-Oct-2003   CY28 Cleaning
+!      L. Haimberger  NOVEMBER 2004   Allow use of tables from  radiosonde homogenization 
+!                                    (see ERA-40 Project report series 30)
 !-------------------------------------------------------------------
 
 IMPLICIT NONE
 
 !     Table values are expected to be saved
 !     after they are read
+
+! INTEGER,PARAMETER :: JPIM=4
+! INTEGER,PARAMETER :: JPRM=4
+! INTEGER,PARAMETER :: JPRB=4
 
 SAVE
 
@@ -101,34 +108,37 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: K_NST
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_SPP(K_NST) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_ST(K_NST) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_STNBC(K_NST) 
-CHARACTER(LEN=*)  ,INTENT(IN)    :: CD_CIDENT 
+CHARACTER(LEN=5)  ,INTENT(IN)    :: CD_CIDENT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_IM 
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_ID 
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_IH 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_IY 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_RLAT 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_RLON 
 INTEGER(KIND=JPIM)               :: K_IRSTYP ! Argument NOT used
 INTEGER(KIND=JPIM)               :: K_IMISS ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_RMISS 
+CHARACTER(LEN=5)   ,INTENT(IN)    :: CD_SOLAR,CD_HOMOGEN
 INTEGER(KIND=JPIM)::I_NLEVBC   ,I_NCORBC  ,I_NCORTB   
 PARAMETER (I_NLEVBC=16,I_NCORBC=4,I_NCORTB=4)
 INTEGER(KIND=JPIM)::I_NSTNBC     ,I_NSONBC    ,I_NSSNBC     
 PARAMETER (I_NSTNBC=3100,I_NSONBC=200,I_NSSNBC=300)
 
 INTEGER(KIND=JPIM)::I_NXGC      , I_NXGP      
-PARAMETER (I_NXGC=15000, I_NXGP=3100)
+PARAMETER (I_NXGC=20000, I_NXGP=4000)
 INTEGER(KIND=JPIM)::I_NXDG    , I_NXCT      
 PARAMETER (I_NXDG=100, I_NXCT=1000)
-INTEGER(KIND=JPIM)::I_MTBL   , I_MCOR   , I_MSGT    
-PARAMETER (I_MTBL=65, I_MCOR=66, I_MSGT=67)
+INTEGER(KIND=JPIM)::I_MTBL   , I_MCOR   , I_MSGT    , I_MLEO   
+PARAMETER (I_MTBL=65, I_MCOR=66, I_MSGT=67, I_MLEO=68)
 
-REAL(KIND=JPRM)     , DIMENSION (I_NCORBC,I_NLEVBC,I_NSONBC) :: Z_RCORBC
+REAL(KIND=JPRB)     , DIMENSION (I_NCORBC,I_NLEVBC,I_NSONBC) :: Z_RCORBC
 INTEGER(KIND=JPIM)  , DIMENSION (I_NLEVBC,I_NSONBC) :: ILEVBC
-REAL(KIND=JPRM)     , DIMENSION (I_NCORTB) :: Z_WKCOR
+REAL(KIND=JPRB)     , DIMENSION (I_NCORTB) :: Z_WKCOR
 INTEGER(KIND=JPIM) :: IPLAT,IPLON,IRLAT,IRLON
 CHARACTER(LEN= 5) :: CL_YDUMMYBC
 CHARACTER(LEN=32), DIMENSION (I_NSONBC) :: CL_YSNAMBC
-CHARACTER(LEN=37) :: CL_CDATE
+CHARACTER(LEN=58) :: CL_CDATE
+CHARACTER(LEN=2) :: CL_CPMAX
 
 LOGICAL :: LL_FILES_NOT_READ = .TRUE.
 INTEGER(KIND=JPIM) :: I_NSOBC
@@ -138,10 +148,8 @@ REAL(KIND=JPRB)     , DIMENSION (I_NXGC) :: Z_PLAT,Z_PLON
 CHARACTER(LEN= 6), DIMENSION (I_NXGC) :: CL_CSNG,CL_CSNO
 CHARACTER(LEN= 6) :: CL_C1,CL_C4
 CHARACTER(LEN= 1) :: CL_C0
-CHARACTER(LEN= 5) :: CL_C2
-CHARACTER(LEN=19) :: CL_C3
 INTEGER(KIND=JPIM)  , DIMENSION (I_NXGP) :: JSGC,JEGC,I_MREP
-REAL(KIND=JPRM)     , DIMENSION (I_NXGP) :: Z_QLAT,Z_QLON
+REAL(KIND=JPRB)     , DIMENSION (I_NXGP) :: Z_QLAT,Z_QLON
 INTEGER(KIND=JPIM)  , DIMENSION (I_NXCT) :: I_NTGT
 INTEGER(KIND=JPIM)  , DIMENSION (I_NXGP,I_NXCT) :: I_MTGT
 
@@ -158,13 +166,31 @@ CHARACTER(LEN=32), DIMENSION (I_NXCT) :: CL_CATG
 
 LOGICAL, PARAMETER :: LGRP = .TRUE.
 
+! --- LEO VARIABLES
+INTEGER(KIND=JPIM) :: ierr,icsn
+LOGICAL :: CLEO_FOUND = .FALSE.
+CHARACTER(LEN=50) :: CLEONAME = 'table4'
+CHARACTER(LEN=120) :: CL_ZEILE
+CHARACTER(LEN=1)  :: CL_CCORR
+INTEGER(KIND=JPIM), PARAMETER :: IPMAX    = 16
+INTEGER(KIND=JPIM), PARAMETER :: IPARMAX   = 2
+INTEGER(KIND=JPIM), PARAMETER :: IESTATMAX = 3070
+REAL(KIND=JPRB) :: Z_RASOCORRS(IPMAX,IPARMAX,IESTATMAX)
+INTEGER(KIND=JPIM) :: IEWMONRS(IESTATMAX)
+INTEGER(KIND=JPIM) :: ISTAT,IB
+REAL(KIND=JPRB)    :: ZLEO_PLEV(IPMAX),ZIPLEVS(IPMAX),ZLEO_BIAS(IPMAX)
+real(kind=JPRB)    :: ZWMOLATS(IESTATMAX),ZWMOLONS(IESTATMAX)
+real(kind=JPRB)    :: ZHILF(IPMAX,IPARMAX),ZHILFOLD(IPMAX,IPARMAX)
+integer(KIND=JPIM) :: iyear,imonth,itime,iday,idatum,idatumold,i_datum,idum,ip,IIPMAX,istatmax
+
+      
 ! --- MISCELLANEOUS DECLARATIONS
 INTEGER(KIND=JPIM) :: IOS, I, IR,JDP,IDS,IDE,I_LAS,I_LAE,I_LOS,I_LOE
-INTEGER(KIND=JPIM) :: I_M, JDG, I_N, I_NGC, I_NGP, I1, I2
-REAL(KIND=JPRM) :: Z_R1,Z_R2
+INTEGER(KIND=JPIM) :: I_M, JDG, I_N, I_NGC, I_NGP, I1, I2,I6
+REAL(KIND=JPRB) :: Z_R1,Z_R2
 INTEGER(KIND=JPIM) :: ISY,ISM,ISD,ISH,IEY,IEM,IED,IEH,I5
 INTEGER(KIND=JPIM) :: I_NCNT, J, I_KG, I_KM, IXT, ISON, I_K, ISNG, ICOL
-REAL(KIND=JPRB) :: Z_ANGLEBC, PP, Z_POS, Z_RADD
+REAL(KIND=JPRB) :: Z_ANGLEBC, PP, Z_POS, Z_RADD, Z_LEO
 INTEGER(KIND=JPIM) :: ILOW, IHGH
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -177,7 +203,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     1.  OPEN AND READ TABLE FILES
 !     -------------------------------
 
-IF (LHOOK) CALL DR_HOOK('BIASCOR_ERA40',0,ZHOOK_HANDLE)
+ IF (LHOOK) CALL DR_HOOK('BIASCOR_ERA40',0,ZHOOK_HANDLE)
+
+!$ CALL OML_SET_LOCK()
 100 CONTINUE
 
 LD_LBC=.FALSE.
@@ -189,34 +217,40 @@ IF (LL_FILES_NOT_READ) THEN
 !        WRITE(*,*) '------------------------------'
 !        WRITE(*,*)
 
+  IF(CD_SOLAR(1:2) == 'ON' ) THEN
+
 !         OPEN(UNIT=MTBL, FILE='/era/data/erk/comtable/country.t', &
-  OPEN(UNIT=I_MTBL, FILE='table1', &
+    OPEN(UNIT=I_MTBL, FILE='table1', &
    & IOSTAT=IOS,ERR=965,STATUS='OLD')  
 
 !         OPEN(UNIT=MCOR, FILE='/era/data/erk/comtable/correct.t', &
-  OPEN(UNIT=I_MCOR, FILE='table2', &
+
+    OPEN(UNIT=I_MCOR, FILE='table2', &
    & IOSTAT=IOS,ERR=966,STATUS='OLD')  
 
 !         OPEN(UNIT=MSGT, FILE='/era/data/erk/comtable/stgroup.t', &
-  OPEN(UNIT=I_MSGT, FILE='table3', &
+    OPEN(UNIT=I_MSGT, FILE='table3', &
    & IOSTAT=IOS,ERR=967,STATUS='OLD')  
+
+
 
 !       1.1 READ CATEGORY DEFINITION TABLE
 
-  DO I=1,2000
+  I=1
+  IR=0
+  DO WHILE(I <= 2000 .and. IR /=10)
     READ(I_MTBL,'(I4)') IR
-    IF (IR == 10) GOTO 10
+    I=I+1
   ENDDO
-  10   CONTINUE
   I_NCNT = 0
   DO I=1,I_NXDG
     I_NCMB(I) = 0
   ENDDO
-  DO I=1,I_NXCT
+  NXCT: DO I=1,I_NXCT
     READ(I_MTBL,'(I4,I3,2I6,1X,2I3,2I4,1X,A64)') &
      & IR,JDP,IDS,IDE,I_LAS,I_LAE,I_LOS,I_LOE,CL_C64  
-    IF (IR == 999) GOTO 20
-    IF (IR == 1) THEN
+    IF (IR == 999) EXIT NXCT
+     IF (IR == 1) THEN
       IF (I_LAS == 0.AND.I_LAE == 0.AND.I_LOS == 0.AND.I_LOE == 0) THEN
         I_LAS =  -90
         I_LAE =   90
@@ -262,8 +296,7 @@ IF (LL_FILES_NOT_READ) THEN
         ENDIF
       ENDIF
     ENDIF
-  ENDDO
-  20   CONTINUE
+  ENDDO NXCT
 
 !       1.1.1 PUT LAT LON LIMIT ON CNTRY
 
@@ -298,22 +331,22 @@ IF (LL_FILES_NOT_READ) THEN
 !       1.1.2 GATHER SOME GROUPS INTO ONE GROUP
 
   DO I=1,I_NXCT
-    CL_CDG(I) = ''
+    CL_CDG(I) = ' '
   ENDDO
   IF (LGRP) THEN
-    DO I=1,2000
+    IR=0
+    I=1
+    DO WHILE(I <=2000 .and. IR /=20)
       READ(I_MTBL,'(I4)') IR
-      IF (IR == 20) GOTO 30
+      I=I+1
     ENDDO
-    30     CONTINUE
-    DO I=1,I_NXDG
+NXDG:    DO I=1,I_NXDG
       READ(I_MTBL,'(I4,I3,1X,A64)') IR,JDG,CL_C64
-      IF (IR == 999) GOTO 40
+      IF (IR == 999) EXIT NXDG
       IF (IR == 1) THEN
         CL_CDG(I_NCDU(JDG)) = CL_C64
       ENDIF
-    ENDDO
-    40     CONTINUE
+    ENDDO NXDG
   ELSE
     DO I=1,I_NXDG
       I_NCDU(I)=0
@@ -330,23 +363,22 @@ IF (LL_FILES_NOT_READ) THEN
 !       1.1.3 MONITOR THE CATEGORIES
 !       DO N=1,NCNT
 !         DO I=1,NXDG
-!         IF (IDSTA(I,N).NE.0) &
+!         IF (IDSTA(I,N)/=0) &
 !       & WRITE(*,'(I5,2I7,4I5,1X,A32,2X,A32)') &
 !             & I,IDSTA(I,N),IDEND(I,N),LATS(I,N),LATE(I,N), &
 !             & LONS(I,N),LONE(I,N),CNTRY(I,N)(1:32),CATG(N)
-!         END DO
-!       END DO
+!         ENDDO
+!       ENDDO
 
 !       1.2 READ STATION GROUP TABLE
-
   I_NGC = 0  ! NUMBER OF RECORD
   I_NGP = 0  ! NUMBER OF GROUP
-  350   CONTINUE
+  DO WHILE(.TRUE.)
   READ(I_MSGT, &
-   & '(I5,I4,A1,A6,F7.2,F8.2,A5,2(1X,4I2),I7,2X,A19,2X,A6)', &
+   & '(I5,I4,A1,A6,F7.2,F8.2,I8,2(1X,I4,3I2),I7,2X,A6)', &
    & END=190) &
-   & I1,I2,CL_C0,CL_C1,Z_R1,Z_R2,CL_C2, &
-   & ISY,ISM,ISD,ISH,IEY,IEM,IED,IEH,I5,CL_C3,CL_C4  
+   & I1,I2,CL_C0,CL_C1,Z_R1,Z_R2,I6, &
+   & ISY,ISM,ISD,ISH,IEY,IEM,IED,IEH,I5,CL_C4  
 !           WRITE(*, &
 !           & '(I5,I4,A1,A6,F7.2,F8.2,A5,2(1X,4I2),I7,2X,A19,2X,A6)') &
 !           &  I1,I2,C0,C1,R1,R2,C2, &
@@ -370,23 +402,36 @@ IF (LL_FILES_NOT_READ) THEN
     Z_QLAT(I_NGP) = Z_R1
     Z_QLON(I_NGP) = Z_R2
   ENDIF
-  GOTO 350
+  ENDDO
   190   CONTINUE
 
 !       1.3  READ CORRECTION TABLE
 
   I_NSOBC=0
   READ (I_MCOR,'(A)') CL_CDATE
+
+  IF(CD_HOMOGEN(1:2) == 'ON') THEN
+! If L. Haimbergers correction table is used, it has to be used with a special version of
+! solar angle bias correction tables. See ERA-40 project report series Nr. 30 by L. Haimberger
+    IF(CL_CDATE(40:58) /= 'with homogenization') THEN
+      CALL ABOR1('BIAS CORRECTION ERROR: wrong table2 for solar angle correction + homogenization')
+    ENDIF
+  ELSE
+    IF(CL_CDATE(40:58) == 'with homogenization') THEN
+      CALL ABOR1('BIAS CORRECTION ERROR: wrong table2 for solar correction only')
+    ENDIF
+  ENDIF
+
   READ (I_MCOR,*)
 
-  132   CONTINUE
-  IF (I_NSOBC < I_NSONBC) THEN
-    I_NSOBC=I_NSOBC+1
-    READ (I_MCOR,'(A)',END=138) CL_YSNAMBC(I_NSOBC)
+  DO WHILE(.TRUE.)
+    IF (I_NSOBC < I_NSONBC) THEN
+      I_NSOBC=I_NSOBC+1
+      READ (I_MCOR,'(A)',END=138) CL_YSNAMBC(I_NSOBC)
 !           WRITE(*,'(2A)') YSNAMBC(NSOBC)
 
-    DO J=1,I_NLEVBC
-      READ (I_MCOR,'(I5,8F8.2)',END=138) &
+      DO J=1,I_NLEVBC
+        READ (I_MCOR,'(I5,8F8.2)',END=138) &
        & ILEVBC(J,I_NSOBC),(Z_WKCOR(I_K),I_K=1,I_NCORTB)  
 
 !         WRITE(*,'(I5,8F8.2)') &
@@ -395,19 +440,20 @@ IF (LL_FILES_NOT_READ) THEN
 !     CORRECTION TABLE
 !     ~-7.5 : -7.5~7.5 : 7.5~22.5 : 22.5~
 
-      DO I=1,I_NCORBC
-        Z_RCORBC(I,J,I_NSOBC) = Z_WKCOR(I)
-      ENDDO
+        DO I=1,I_NCORBC
+          Z_RCORBC(I,J,I_NSOBC) = Z_WKCOR(I)
+        ENDDO
 
-    ENDDO
-    READ (I_MCOR,'(A)',END=138) CL_YDUMMYBC
-    GOTO 132
-  ELSE
-    WRITE (0,'(1X,A,I5)') &
+      ENDDO
+      READ (I_MCOR,'(A)',END=138) CL_YDUMMYBC
+    ELSE
+      WRITE (0,'(1X,A,I5)') &
      & ' BIAS CORRECTION ERROR: DIMENSION NSON TOO SMALL :', &
      & I_NSONBC  
-    CALL ABOR1('BIAS CORRECTION ERROR: DIMENSION NSON TOO SMALL')
-  ENDIF
+      CALL ABOR1('BIAS CORRECTION ERROR: DIMENSION NSON TOO SMALL')
+      CALL ABORT
+    ENDIF
+  ENDDO
   138   CONTINUE
   I_NSOBC = I_NSOBC-1
 
@@ -415,14 +461,87 @@ IF (LL_FILES_NOT_READ) THEN
 !         & ' BIAS CORRECTION: NUMBER OF CATEGORIES IN CORRECTION TABLE ', &
 !         &  NSOBC
 
+
+        !!WRITE(6,*)'SUCCESSFULLY READ TABLE 1-3'
+
   CLOSE (I_MTBL)
   CLOSE (I_MCOR)
   CLOSE (I_MSGT)
 
-        !!WRITE(6,*)'SUCCESSFULLY READ TABLE 1-3'
+  ENDIF ! CD_SOLAR
+
+  IF(CD_HOMOGEN(1:2) == 'ON') THEN
+
+!         OPEN(UNIT=MSGT, FILE='leobiascor.t', &
+  OPEN(UNIT=I_MLEO, FILE='table4', &
+   & IOSTAT=IOS,ERR=968,STATUS='OLD')  
+
+! -------------------------------------
+! 
+!     Read L. Haimbergers's homogenized temp corrections     
+! -------------------------------------
+   
+ ZLEO_PLEV=(/10.,20.,30.,50.,70.,100.,150.,200.,250.,300.,400.,500.,700.,850.,925.,1000./)
+ do ip=1,IPMAX
+    ilevbc(ip,1)=ZLEO_PLEV(IPMAX-ip+1)
+ enddo
+
+      ZLEO_BIAS=0.
+
+! read and print comment line(s) in header, if available
+  CL_ZEILE='#'
+  do while(CL_ZEILE(1:1) == '#')
+    read(I_MLEO,'(A120)') CL_ZEILE
+    if(CL_ZEILE(1:1) == '#') write(*,*) CL_ZEILE
+  enddo
+
+  read(CL_ZEILE,'(I5,I3,16F6.0)') istatmax,IIPMAX,ZIPLEVS
+
+  if(IPMAX /= IIPMAX .or. any(ZLEO_PLEV /= ZIPLEVS) .or. istatmax /= IESTATMAX) then
+     write(6,*)'istatmax,IESTATMAX',istatmax,IESTATMAX
+     write(6,*)'IPMAX,IIPMAX',IPMAX,IIPMAX
+     write(6,*)'plevs',ZLEO_PLEV
+     write(6,*)'ZIPLEVS',ZIPLEVS
+ CALL ABOR1('WRONG DIMENSIONS OF LEOBIASCOR.T')
+  endif
+
+  I_DATUM=K_IY*1000000+K_IM*10000+K_ID*100
+
+!  write(*,*) 'HOMOGENIZING BIAS CORRECTION:',i_datum
+  write(CL_CPMAX,'(I2.2)') IIPMAX
+
+  do istat=1,IESTATMAX
+    read(I_MLEO,'(I5,I6,2F9.2,1X,A1,I3)',ERR=968) idum,IEWMONRS(istat),ZWMOLATS(istat),ZWMOLONS(istat),CL_CCORR,ib
+
+    if(CL_CCORR == "Y") then
+      ZHILF=0.
+      idatum=1957010100
+      do i=1,ib
+        ZHILFOLD=ZHILF
+        idatumold=idatum
+        read(I_MLEO,'(I4,3I2.2,'//CL_CPMAX//'F6.2)',ERR=968) iyear,imonth,iday,itime,ZHILF(:,1)
+        read(I_MLEO,'(I4,3I2.2,'//CL_CPMAX//'F6.2)',ERR=968) iyear,imonth,iday,itime,ZHILF(:,2)
+        idatum=iyear*1000000+imonth*10000+iday*100
+        if(idatum > i_datum .and. idatumold <= i_datum) then
+          do ip=1,IPMAX
+            Z_RASOCORRS(ip,:,istat)=ZHILFOLD(IPMAX-ip+1,:)
+          enddo
+        endif
+      enddo
+!    write(*,*) 'read ',IEWMONRS(istat),ZWMOLATS(istat),ZWMOLONS(istat),CL_CCORR,ib,Z_RASOCORRS(5,:,istat)
+    endif
+
+  enddo
+
+  CLOSE (I_MLEO)
+
+  ENDIF ! CD_HOMOGEN
 
   LL_FILES_NOT_READ = .FALSE.
 ENDIF
+
+!-----------------------------------------------------------------------------
+
 
 !     1.4  INITIALLY SET CORRECTED = ORIGINAL
 
@@ -430,13 +549,17 @@ DO I=1,K_NST
   P_STNBC(I)=P_ST(I)
 ENDDO
 
+IF(CD_SOLAR(1:2) == 'ON') THEN
+
 !  ------------------------------------------------------------------ 
 
+!  Solar angle bias correction
+!
 !     2.   DETERMINE TABLES AND TARGET
 
 !     2.1  DETECT THE STATION GROUP
 I_KG = 0 ; I_KM = 0
-DO I=1,I_NGP
+NGP: DO I=1,I_NGP
   DO J=JSGC(I),JEGC(I)
     IPLAT = NINT(Z_PLAT(J)*100)
     IPLON = NINT(Z_PLON(J)*100)
@@ -446,31 +569,32 @@ DO I=1,I_NGP
       IF (CD_CIDENT(1:5) == CL_CSNO(J)(1:5)) THEN
         I_KG = I               ! STATION GROUP
         I_KM = J-JSGC(I)+1     ! MEMBER 
-        GOTO 440
+        EXIT NGP
       ENDIF
     ENDIF
   ENDDO
-ENDDO
-440 CONTINUE
+ENDDO NGP
 
 IF (I_KG*I_KM == 0) THEN
   WRITE(*,'(A,A6,F7.2,F8.2,I6,I3,2A)') &
    & 'BIASCOR: K_ID,LAT,LON,GRP,MEM= ',CD_CIDENT,P_RLAT,P_RLON,I_KG,I_KM, &
    & ' | THE SPECIFIED DATA WAS NOT FOUND ', &
    & 'IN THE STATION GROUP DEFINITION TABLE.'  
-  GOTO 500
       ! THE SPECIFIED DATA WAS NOT FOUND IN THE STATION GROUP DEFINITION TABLE.
+  IF (LHOOK) CALL DR_HOOK('BIASCOR_ERA40',1,ZHOOK_HANDLE)
+  RETURN
+
 ENDIF
 
 !     2.2  PICK UP THE TARGET CATEGORY
 
-DO I_M=1,I_NCNT
-  I_NTGT(I_M) = 0
-  READ(CL_CSNG(I_MREP(I_KG))(1:5),'(I5)') ISNG
-  IXT = 0
-  DO I=1,I_NCCC(I_M)
-    IF (ISNG >= IDSTA(I,I_M).AND.ISNG <= IDEND(I,I_M)) THEN
-      IF ( (I_LONS(I,I_M) <= I_LONE(I,I_M).AND. &
+  DO I_M=1,I_NCNT
+    I_NTGT(I_M) = 0
+    READ(CL_CSNG(I_MREP(I_KG))(1:5),'(I5)') ISNG
+    IXT = 0
+    DO I=1,I_NCCC(I_M)
+      IF (ISNG >= IDSTA(I,I_M).AND.ISNG <= IDEND(I,I_M)) THEN
+        IF ( (I_LONS(I,I_M) <= I_LONE(I,I_M).AND. &
          & (Z_QLAT(I_KG) >= REAL(I_LATS(I,I_M)).AND. &
          & Z_QLAT(I_KG) <= REAL(I_LATE(I,I_M)).AND. &
          & Z_QLON(I_KG) >= REAL(I_LONS(I,I_M)).AND. &
@@ -481,42 +605,42 @@ DO I_M=1,I_NCNT
          & Z_QLAT(I_KG) <= REAL(I_LATE(I,I_M)).AND. &
          & Z_QLON(I_KG) >= REAL(I_LONS(I,I_M)).OR.  &
          & Z_QLON(I_KG) <= REAL(I_LONE(I,I_M)))) ) THEN  
-        IXT = IXT+1
+          IXT = IXT+1
+        ENDIF
       ENDIF
+    ENDDO
+    IF (IXT > 0) THEN
+      I_NTGT(I_M) = I_NTGT(I_M)+1
+      I_MTGT(I_NTGT(I_M),I_M) = I_M
     ENDIF
   ENDDO
-  IF (IXT > 0) THEN
-    I_NTGT(I_M) = I_NTGT(I_M)+1
-    I_MTGT(I_NTGT(I_M),I_M) = I_M
-  ENDIF
-ENDDO
 
 !     DO M=1,NCNT
 !     DO K=1,NTGT(M)
 !       WRITE(*,*) M,K,' ',CATG(MTGT(NTGT(M),M))
-!     END DO
-!     END DO
+!     ENDDO
+!     ENDDO
 
 200 CONTINUE
 
 !     2.3  DETERMINE SECTION OF CORRECT.T
 
-DO I_M=1,I_NCNT
-  DO I_K=1,I_NTGT(I_M)
-    DO I=1,I_NSOBC
-      IF (CL_CATG(I_M) == CL_YSNAMBC(I)) THEN
-        ISON=I
-        GO TO 234
-      ENDIF
-    ENDDO
+  DO I_M=1,I_NCNT
+    DO I_K=1,I_NTGT(I_M)
+      ISON=0
+NSOBC:DO I=1,I_NSOBC
+        IF (CL_CATG(I_M) == CL_YSNAMBC(I)) THEN
+          ISON=I
+          EXIT NSOBC
+        ENDIF
+      ENDDO NSOBC
 
-    WRITE(*,'(A,A6,F7.2,F8.2,I6,I3,A,I3,2X,A)') &
+    IF(ISON == 0) THEN
+      WRITE(*,'(A,A6,F7.2,F8.2,I6,I3,A,I3,2X,A)') &
      & 'BIASCOR: K_ID,LAT,LON,P_ST-GP&MB=', &
      & CD_CIDENT,P_RLAT,P_RLON,I_KG,I_KM, &
      & ' | NO COR. TABLE FOR CATEGORY NO.',I_M,CL_CATG(I_M)    
-
-    GOTO 400
-    234   CONTINUE
+    ELSE
                                        
 !     2.4  CALCULATE SOLAR ELEVATION
 
@@ -548,17 +672,18 @@ DO I_M=1,I_NCNT
         ILOW=Z_POS
         IHGH=ILOW+1
 
+
 !  -------------------------------------------------------------
                                          
-!                3.  BIAS CORRECTION
+!                3.  Solar angle BIAS CORRECTION
 !               ---------------------
 
-        300       CONTINUE
         Z_RADD=Z_RCORBC(ICOL,ILOW,ISON)*(REAL(IHGH)-Z_POS) &
          & +Z_RCORBC(ICOL,IHGH,ISON)*(Z_POS-REAL(ILOW))  
 
+
         P_STNBC(I)=P_ST(I) - Z_RADD
-!                         !!!
+!                         !!!     
 
 !   !!! NOTICE !!!
 
@@ -592,24 +717,112 @@ DO I_M=1,I_NCNT
 !                   4.  EXIT
 !                  -----------
 
-    400   CONTINUE
+    ENDIF
 
   ENDDO
 ENDDO
 
-500 CONTINUE
+ENDIF ! CD_SOLAR
+
+IF(CD_HOMOGEN(1:2) == 'ON') THEN
+
+
+!     5. Use corrections determined by homogenization of radiosondes
+!
+
+          READ(CD_CIDENT(1:5),'(I5)',IOSTAT=IERR) ICSN
+          IF (IERR /= 0 ) THEN
+            WRITE(6,*)'Could not make integer of ',CD_CIDENT(1:5)
+          ENDIF
+     
+         cleo_found=.false.
+         ZLEO_BIAS=0.
+         ISTAT_LOOP : do istat=1,IESTATMAX
+           if(ICSN == IEWMONRS(istat)) then
+     WRITE(*,*)'Station found:',ICSN
+           if(K_IH == 0 .or. K_IH == 1 .or. K_IH == 23) then
+             ZLEO_BIAS=Z_RASOCORRS(:,1,istat)
+           endif
+           if(K_IH == 12 .or. K_IH == 11 .or. K_IH == 13) then
+             ZLEO_BIAS=Z_RASOCORRS(:,2,istat)
+           endif
+           cleo_found=.true.
+           exit istat_loop
+        endif
+     enddo ISTAT_LOOP
+
+         WRITE(*,'(A27,I5,A2,I2,16F6.2)') 'HOMOGENIZING CORRECTION FOR',ICSN,': ',K_IH,ZLEO_BIAS
+
+!     2.6  LOOP OVER LEVELS
+
+    DO I=1,K_NST
+      IF (P_SPP(I) /= P_RMISS.AND.P_ST(I) /= P_RMISS) THEN
+
+!     2.7  CALCULATE CORRECT ROW OF CORRECTION TABLE
+
+        PP=P_SPP(I)/100.0
+        CALL PNTERP (ILEVBC(1,1),I_NLEVBC,PP,Z_POS)
+        ILOW=Z_POS
+        IHGH=ILOW+1
+
+
+!        write(*,*) 'leo only',PP,ILOW,ZLEO_PLEV(IPMAX-ILOW+1),ZLEO_BIAS(ILOW),IHGH,ZLEO_PLEV(IPMAX-IHGH+1),ZLEO_BIAS(IHGH)
+
+!  -------------------------------------------------------------
+                                         
+!                6.  BIAS CORRECTION using tables from homogenization
+!               ---------------------
+
+        Z_LEO=ZLEO_BIAS(ILOW)*(REAL(IHGH)-Z_POS) &
+         & +ZLEO_BIAS(IHGH)*(Z_POS-REAL(ILOW))  
+
+        P_STNBC(I)=P_STNBC(I) - Z_LEO
+!                            !!!  
+
+!   !!! NOTICE !!!
+
+!   Please note that the values in the bias correction table have
+!   opposite sign of correction (the same sign of biases)
+!   Values taken from the tables must be subtracted.
+!   This is opposite sign from operational bias correction.
+!   In operation, values are added to observations.
+
+!   We decided to use oppsite from operational one because we need 
+!   manual adjustment of correction tables.
+!   It was decided to avoid manual errors (confusion of signs).
+
+!   Please allow us to use opposite sign from operational 'biascor'.
+
+!                                                 2000.3.22 K.ONOGI
+
+!              WRITE(*,'(2A,2X,3F10.2)') &
+!              & 'BIASCOR:',CIDENT(1:5),SPP(I),ST(I),STNBC(I)
+
+      ENDIF
+    ENDDO
+
+!       WRITE(*,'(A,10F7.2,;,/,(10(5X,10F7.2/)))') 'OBS.:',(ST(I),I=1,NST)
+!       WRITE(*,'(A,10F7.2,;,/,(10(5X,10F7.2/)))') 'COR.:',(STNBC(I),I=1,NST)
+
+    LD_LBC=.TRUE.
+
+ENDIF
 
 !          WRITE(*,*) CIDENT,LBC
 
+!$ CALL OML_UNSET_LOCK()
 IF (LHOOK) CALL DR_HOOK('BIASCOR_ERA40',1,ZHOOK_HANDLE)
 RETURN
 
 965 CONTINUE
-CALL ABOR1('ERROR ON I/O OF STGROUP.T')
+ CALL ABOR1('ERROR ON I/O OF STGROUP.T')
 966 CONTINUE
-CALL ABOR1('ERROR ON I/O OF CORRECT.T')
+ CALL ABOR1('ERROR ON I/O OF CORRECT.T')
 967 CONTINUE
-CALL ABOR1('ERROR ON I/O OF COUNTRY.T')
-IF (LHOOK) CALL DR_HOOK('BIASCOR_ERA40',1,ZHOOK_HANDLE)
+ CALL ABOR1('ERROR ON I/O OF COUNTRY.T')
+968  CONTINUE
+ CALL ABOR1('ERROR ON I/O OF LEOBIASCOR.T')
+ IF (LHOOK) CALL DR_HOOK('BIASCOR_ERA40',1,ZHOOK_HANDLE)
 
 END SUBROUTINE BIASCOR_ERA40
+

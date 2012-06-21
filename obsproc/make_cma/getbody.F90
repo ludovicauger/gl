@@ -57,7 +57,7 @@ USE YOMNUMC  , ONLY : NMDI     ,RADIANS  ,RTT      ,R2ES     ,&
 USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
             &NTEMP    ,NPILOT   ,NSATEM   ,NGTHRB   ,NGTHR1   ,&
             &NGTHR2   ,NSSMI    ,NSTRO3   ,NPAOB    ,NSCATT   ,&
-            &NRARAD
+            &NLIMB
 USE YOMCMBDY , ONLY : NCMVNM   ,NCMVCO   ,NCMRDFL  ,NCMFLG   ,&
             &NCMDSTA  ,NCMDEV1  ,NCMDBLE  ,NCMESQN  ,NCMPPP   ,&
             &NCMPRL   ,NCMVAR   ,NCMOMN   ,NCMOMF   ,NCMFOE   ,&
@@ -452,9 +452,9 @@ ELSEIF(KOBTYP == NSCATT)       THEN
 
   PBODYE(IOFFSET+NCMSCDIS) = RMDI
 
-!*          4.10        RAW RADIANCE
+!*          4.10        LIMB OBSERVATIONS
 
-ELSEIF(KOBTYP == NRARAD)       THEN
+ELSEIF(KOBTYP == NLIMB)       THEN
 
 !*          4.10.2       NOTHING YET
 

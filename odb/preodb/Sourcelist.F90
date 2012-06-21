@@ -1,8 +1,15 @@
 PROGRAM Sourcelist
 USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM
+#ifdef NAG
+use f90_unix_env,  only: iargc, getarg, getenv
+use f90_unix_proc, only: exit
+#endif
 implicit none
 character(len=255) :: bufrfile
-INTEGER(KIND=JPIM) :: io, iargc, ilen
+INTEGER(KIND=JPIM) :: io, ilen
+#ifndef NAG
+INTEGER(KIND=JPIM) :: iargc
+#endif
 REAL(KIND=JPRB) :: source
 INTEGER(KIND=JPIM), PARAMETER  :: msglen = 200000
 INTEGER(KIND=JPIM)  :: inmsg(msglen)

@@ -10,6 +10,37 @@ Subroutine rttov_aitosu_tl( &
         & profiles_tl,       &! in  (cloud cover)
         & radiance ,         &! inout (cldemis input and 
         & radiance_tl  )      ! inout  cs_wtao, cs_wsurf, wtao, wsurf in output) 
+  ! Description:
+  ! AD of routine to compute the weights of the black-body-derived radiances
+  !
+  ! Copyright:
+  !    This software was developed within the context of
+  !    the EUMETSAT Satellite Application Facility on
+  !    Numerical Weather Prediction (NWP SAF), under the
+  !    Cooperation Agreement dated 25 November 1998, between
+  !    EUMETSAT and the Met Office, UK, by one or more partners
+  !    within the NWP SAF. The partners in the NWP SAF are
+  !    the Met Office, ECMWF, KNMI and MeteoFrance.
+  !
+  !    Copyright 2002, EUMETSAT, All Rights Reserved.
+  !
+  ! Method:
+  !
+  ! Current Code Owner: SAF NWP
+  !
+  ! History:
+  ! Version   Date     Comment
+  ! -------   ----     -------
+  ! 1      07/10/2004  Added history
+  !
+  ! Code Description:
+  !   Language:           Fortran 90.
+  !   Software Standards: "European Standards for Writing and
+  !     Documenting Exchangeable Fortran 90 Code".
+  !
+  ! Declarations:
+  ! Modules used:
+  ! Imported Type Definitions:
 
   Use rttov_types, Only :    &
        & profile_cloud_Type   ,&

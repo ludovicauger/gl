@@ -43,6 +43,7 @@ SUBROUTINE SUOBS
 !     JN Thepaut 980826   : Move call to mkglobstab to SUOBS
 !     N. Bormann 21/09/2001 : Introduce call to SUAMV to set up AMV/SATOBs
 !     A. Dethof  24/04/2003 : Introduce call to SUREO3 
+!     N. Bormann 23/12/2004 : Introduce call to SULIMB to set up LIMB obs
 
 !     ------------------------------------------------------------------
 
@@ -52,7 +53,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIMO  , ONLY : NACTIM   ,NOBTOT
 USE YOMCMA   , ONLY : LECFIO
 USE YOMLUN   , ONLY : NULOUT   
-USE YOMCT0   , ONLY : LCANARI  , LSCREEN, NPROC
+USE YOMCT0   , ONLY : LCANARI  , LSCREEN, NPROC, L_SPLIT_SCREEN, L_SCREEN_CALL
 USE YOMANA   , ONLY : NANDAT
 USE YOMCST   , ONLY : RPI      ,RG
 USE YOMVAR   , ONLY :    LAVCGL
@@ -60,11 +61,12 @@ USE YOMECTAB , ONLY :    NTSLTOB  ,NTSLTOBOFF,NTSLTOV  ,&
  & NTSLTOVOFF,NTSLNTV  ,NTSLNTVOFF,NTSLSCA  ,NTSLSCAOFF,&
  & NTSLOTNO  
 USE YOMSCC   , ONLY : LSRERUN
-USE YOMOBS   , ONLY : LMKCMARPL, LMKCMARPLO, LRPLSWAPOUT
+USE YOMOBS   , ONLY : LMKCMARPL, LMKCMARPLO, LRPLSWAPOUT, LMKCMARPL_OPENMP
 USE YOMMP    , ONLY : MYPROC
 USE YOMMKODB , ONLY : LSCATINT ,NBIASCOR
 USE YOMDB    , ONLY : NPOOLS_ECMA
 USE MPL_MODULE
+USE YOMOML
 
 IMPLICIT NONE
 
@@ -75,8 +77,10 @@ INTEGER(KIND=JPIM) :: IANCDY &
 REAL(KIND=JPRB) :: ZHOUPDAY,ZDAYPYEA
 INTEGER(KIND=JPIM) :: IYMD2CD,IRET
 INTEGER(KIND=JPIM) :: itime(8),imkcmarpl_Time,imkcmarpl_Date
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-CHARACTER(LEN=64) :: CLNAME
+CHARACTER(LEN=1) :: CLSTAR
+INTEGER(KIND=JPIM) :: JSWEEP, I_NSWEEP, JS1, JS2
+INTEGER(KIND=JPIM), ALLOCATABLE :: ISWEEP(:)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZHOOK_TS_LOOP
 
 INTERFACE
 #include "swapoutdb.h"
@@ -99,6 +103,7 @@ END INTERFACE
 #include "suerrors.intfb.h"
 #include "sulevlay.intfb.h"
 #include "sulim.intfb.h"
+#include "sulimb.intfb.h"
 #include "suobarea.intfb.h"
 #include "suobsort.intfb.h"
 #include "surad.intfb.h"
@@ -138,9 +143,7 @@ CALL SUSCRE0
 
 !*       1.2.4  initialize obs. sorting interface
 
-CALL GSTATS(1978,0)
 IF (.NOT.LCANARI) CALL SUOBSORT
-CALL GSTATS(1978,1)
 
 !*       1.2.5  initialize common obs. processing parameters
 
@@ -164,7 +167,6 @@ ENDIF
 WRITE(NULOUT,'('' SUOBS; INITIALIZE '',2(l1,1x))') LMKCMARPL,LSCATINT
 CALL FLUSH(NULOUT)
 IF(LMKCMARPL)  THEN
-  CALL GSTATS(1974,0)
   WRITE(NULOUT,'(''        OBS ERRORS '')')
   CALL FLUSH(NULOUT)
   CALL SUERRORS
@@ -176,7 +178,6 @@ IF(LMKCMARPL)  THEN
   WRITE(NULOUT,'(''        SSMI PROCESSING '')')
   CALL FLUSH(NULOUT)
   CALL INISSMIP
-  CALL GSTATS(1974,1)
 ENDIF
 
 !*       1.5      PRINT RUN DESCRIPTION
@@ -209,9 +210,13 @@ IF (LECFIO) THEN
 !*          1.3.1    RE-INITIALIZE FLAGS AND EVENTS IN CASE OF RE-RUN
 
     IF(LSRERUN) THEN
+      IF(.NOT.L_SCREEN_CALL) THEN
+        IF(.NOT.L_SPLIT_SCREEN) THEN
       WRITE(NULOUT,'('' ** RE-INITIALIZE FLAGS AND EVENTS IN CASE OF RE-RUN'')')
       CALL FLUSH(NULOUT)
       CALL REINI
+        ENDIF
+      ENDIF
 
 !*          1.3.2    RUN MAKECMA REPLACEMENT
 
@@ -224,19 +229,52 @@ IF (LECFIO) THEN
         WRITE(NULOUT,'(1X,A,I8.8,2X,I6.6)') &
          & 'MAKECMA REPLACEMENT started on ',imkcmarpl_Date,imkcmarpl_Time  
         CALL FLUSH(NULOUT)
-        CALL GSTATS(1983,0)
-        POOLNO_LOOP: DO JPOOLNO = MYPROC, NPOOLS_ECMA, NPROC
-          TIMESLOT_LOOP: DO JSLOT = 1, NACTIM
-            ITSLOT = JSLOT
-            IPOOLNO = JPOOLNO
-            CALL MKCMARPL(ITSLOT, IPOOLNO)
-          ENDDO TIMESLOT_LOOP
-          IF(LRPLSWAPOUT) THEN
-            CLNAME='*' 
-            CALL SWAPOUTDB(CLNAME,IPOOLNO,.TRUE.)
+        IF (LRPLSWAPOUT) THEN
+          POOLNO_LOOP: DO JPOOLNO = MYPROC, NPOOLS_ECMA, NPROC
+            TIMESLOT_LOOP: DO JSLOT = 1, NACTIM
+              ITSLOT = JSLOT
+              IPOOLNO = JPOOLNO
+              CALL MKCMARPL(ITSLOT, IPOOLNO)
+            ENDDO TIMESLOT_LOOP
+            CLSTAR = '*'
+            CALL SWAPOUTDB(CLSTAR,IPOOLNO,.TRUE.)
+          ENDDO POOLNO_LOOP
+        ELSE ! The usual way -- and a faster one
+          IPOOLNO = -1
+
+          IF (LMKCMARPL_OPENMP) THEN
+            I_NSWEEP = 1
+!$          CALL OML_INIT_LOCK()
+          ELSE
+            I_NSWEEP = NACTIM
           ENDIF
-        ENDDO POOLNO_LOOP
-        CALL GSTATS(1983,1)
+
+          ALLOCATE(ISWEEP(I_NSWEEP+1))
+          IF (LMKCMARPL_OPENMP) THEN ! Just one sweep covers all timeslots : full OpenMP-mode
+            ISWEEP(1) = 1
+            ISWEEP(2) = NACTIM + 1
+          ELSE                  ! One-by-one
+            DO JSWEEP=1,SIZE(ISWEEP)
+              ISWEEP(JSWEEP) = JSWEEP
+            ENDDO
+          ENDIF
+
+          SWEEP_LOOP: DO JSWEEP=1,I_NSWEEP
+            JS1 = ISWEEP(JSWEEP)
+            JS2 = ISWEEP(JSWEEP+1) - 1
+!$OMP PARALLEL PRIVATE(JSLOT, ITSLOT, ZHOOK_TS_LOOP)
+            IF (LHOOK) CALL DR_HOOK('MKCMARPL>TS_LOOP',0,ZHOOK_TS_LOOP)
+!$OMP DO SCHEDULE(DYNAMIC,1)
+            TIMESLOT_LOOP2: DO JSLOT = JS1, JS2
+              ITSLOT = JSLOT
+              CALL MKCMARPL(ITSLOT, IPOOLNO)
+            ENDDO TIMESLOT_LOOP2
+!$OMP END DO
+            IF (LHOOK) CALL DR_HOOK('MKCMARPL>TS_LOOP',1,ZHOOK_TS_LOOP)
+!$OMP END PARALLEL
+          ENDDO SWEEP_LOOP
+          DEALLOCATE(ISWEEP)
+        ENDIF
         CALL DATE_AND_TIME (values=ITIME)
         imkcmarpl_Time=ITIME(5)*10000+ITIME(6)*100+ITIME(7)
         imkcmarpl_Date=ITIME(1)*10000+ITIME(2)*100+ITIME(3)
@@ -281,7 +319,6 @@ IF (LSCREEN) CALL WINDAUX !-- Create (ff,dd)/(dd,ff) into aux_1 & aux_2 -entries
 !*             SUFFICIENT TO DO THIS ONCE ONLY! THE CALLS TO OBATABS
 !*             FROM OBSVAD AND EVCOST MAY BE UN-NECESSARY.
 
-CALL GSTATS(1979,0)
 DO JTSLOT=1,NACTIM
   NTSLOTNO=JTSLOT
   ITSLOTNO=JTSLOT
@@ -300,27 +337,27 @@ DO JTSLOT=1,NACTIM
      & IOFFTOT,IOFFTOV,IOFFNTV,IOFFSCA)  
   ENDIF
 ENDDO
-CALL GSTATS(1979,1)
 
 !*       2.2      Set-up for AMV/SATOBs
-CALL GSTATS(1972,0)
 CALL SUAMV
-CALL GSTATS(1972,1)
  
 !*       2.3      Set-up for radiances
 
 CALL SURAD
-!*       2.4      Set-up observation 'area' paramter
 
-CALL GSTATS(1982,0)
+!*       2.4      Set-up for limb observations
+
+CALL SULIMB
+
+!*       2.5      Set-up observation 'area' paramter
+
 CALL SUOBAREA(-1,NOBTOT)
-CALL GSTATS(1982,1)
 
-!*       2.5   CREATE GLOBAL OBSERVATION TABLES
+!*       2.6   CREATE GLOBAL OBSERVATION TABLES
 
 IF(LECFIO) CALL MKGLOBSTAB
 
-!*       2.6      Set-up for ozone bias correction
+!*       2.7      Set-up for ozone bias correction
 
 CALL SUREO3
 

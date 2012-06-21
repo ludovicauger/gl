@@ -1,4 +1,4 @@
-SUBROUTINE NFLGDSE(KOBODY,CDFLAG,KFLAG)
+SUBROUTINE NFLGDSE(KBODY,CDFLAG,KFLAG)
 
 !**** SUBROUTINE NFLGDSE - SET DESIRED DATUM FLAG
 
@@ -13,8 +13,8 @@ SUBROUTINE NFLGDSE(KOBODY,CDFLAG,KFLAG)
 !**   INTERFACE
 !     ---------
 
-!     ***CALL NFLGDSE(KOBODY,CDFLAG,KFLAG)
-!     WHERE KOBODY  = BODY WORD
+!     ***CALL NFLGDSE(KBODY,CDFLAG,KFLAG)
+!     WHERE KBODY   = ROW NUMBER TO BODY WORD'S COLUMN MDBFLG
 !           CDFLAG  = NAME OF THE DESIRED FLAG
 !           KFLAG   = DESIRED VALUE OF THAT FLAG
 
@@ -31,6 +31,7 @@ SUBROUTINE NFLGDSE(KOBODY,CDFLAG,KFLAG)
 !**   MODIFICATIONS
 !     -------------
 !        H. Jarvinen 12 Dec 1996 : A modified subroutine call
+!        S. Saarinen 24 Feb 2005 : Changed the interface
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -41,10 +42,11 @@ USE YOMCMBDY , ONLY : NCMAFFBP ,NCMAFFOC ,NCMAGFBP ,NCMAGFOC ,&
  & NCMABFBP ,NCMABFOC  
 USE YOMLUN   , ONLY : NULERR
 USE YOMSCREE , ONLY : NDFLMX   ,NDFLMN
+USE YOMDB
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KOBODY 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KBODY 
 CHARACTER(LEN=5)  ,INTENT(IN)    :: CDFLAG 
 INTEGER(KIND=JPIM)               :: KFLAG ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM) :: ICMFLG
@@ -53,6 +55,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 #include "fcobs.h"
+
+#include "openmp_obs.h"
+
 !*
 !     ------------------------------------------------------------------
 
@@ -68,8 +73,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*          2.0   INTIALIZE AND TEST THE FLAG VALUE BEFORE INSERTING
 
 IF (LHOOK) CALL DR_HOOK('NFLGDSE',0,ZHOOK_HANDLE)
+
 2 CONTINUE
-ICMFLG = KOBODY
+
+ICMFLG = ROBODY(KBODY,MDBFLG)
+
 IF(KFLAG < NDFLMN .OR. KFLAG > NDFLMX) THEN
   WRITE(NULERR,'('' *** DATUM FLAG OUT OF RANGE '')')
   WRITE(NULERR,'(''     - flag value '',I4)') KFLAG
@@ -114,7 +122,8 @@ ENDIF
 
 !           2.7   UPDATE THE DATUM FLAG WORD
 
-KOBODY = ICMFLG
+ROBODY(KBODY,MDBFLG) = ICMFLG
+
 !*
 !     ------------------------------------------------------------------
 

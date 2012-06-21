@@ -13,13 +13,38 @@ my $nrows = 0;
 my $ncols = 0;
 my $width = 0;
 
+# Handle continuation first lines 
+# (i.e. lines ending with backslash (\) followed by 0 or more white-space
+my @in = ();
+my $buf;
+my $cont = 0;
+for (<>) {
+  chomp;
+  next if (m/^\s*$/);
+  if (m/\\\s*$/) {
+    s/\\\s*$//;
+    $buf = "" if ($cont++ == 0);
+    $buf .= $_;
+  }
+  else {
+    if ($cont > 0) {
+      $buf .= $_;
+      $cont = 0;
+    }
+    else {
+      $buf = $_;
+    }
+    push(@in, $buf);
+  }
+}
+push(@in, $buf) if ($cont > 0);
+
 my @out = ();
 my @extra = ();
 
 my $truelinecount = 0;
 my $linecount = 0;
-#for (@in) {
-for (<>) {
+for (@in) {
     chomp;
     $truelinecount++;
     next if (m/^\s*$/);
@@ -54,11 +79,13 @@ for (<>) {
     s/\s+/ /g;
     s/(\$mdi|\bnull)\b/NULL/i;
     s/^(\S+)\s*=\s*(\S+)\s*$/${1}=${2}/;
-    if (m/(\S+)=(\S+)/ && !m/.*\@.*=/) { 
-      s/(\S+)=(\S+)/${1}\@${table}=${2}/; 
+    if (m/(\S+)=(\S+)/) { 
+      s/(\S+)=(\S+)/${1}\@${table}=${2}/ if (!m/.*\@.*=/); 
       if (m/^([^=].*?)=(.*)/) {
         my $left = $1;
         $left =~ tr/A-Z/a-z/;
+        $left =~ s/(\w+)\.(length|len)\@/LINKLEN($1)\@/;
+        $left =~ s/(\w+)\.(offset|off)\@/LINKOFFSET($1)\@/;
         s/^([^=].*?)=(.*)/${left}=$2/;
       }
     }

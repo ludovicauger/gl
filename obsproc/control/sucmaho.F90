@@ -48,7 +48,7 @@ USE YOMCMA   , ONLY : NMXOTP   ,NMXOCT   ,NO1DVLV  ,NO1DVVA  ,&
             &NRESUPD  ,&
             &LMODPRF  ,LMPSYNOP ,LMPAIREP ,LMPSATOB ,LMPDRIBU ,&
             &LMPTEMP  ,LMPPILOT ,LMPSATEM ,LMPPAOB  ,LMPSCAT  ,&
-            &LMPRRAWR ,&
+            &LMPLIMB  ,&
             &LTOVSOH  ,LTOPASS  ,LTO1DVA  ,LTO1DSL  ,LTO1DUL  ,&
                       &LTOBICO  ,&
             &LSSMIOH  ,LSSPASS  ,LSS1DVA  ,LSS1DSL  ,LSS1DUL  ,&
@@ -108,8 +108,8 @@ USE YOMCMHDR , ONLY :&
 USE YOMCOCTP , ONLY : NSYNOP   ,NSYNCT   ,NAIREP   ,NAIRCT   ,&
             &NSATOB   ,NSABCT   ,NDRIBU   ,NDRICT   ,NTEMP    ,&
             &NTEMCT   ,NPILOT   ,NPILCT   ,NSATEM   ,NSAMCT   ,&
-            &NPAOB    ,NPAOCT   ,NSCATT   ,NSCACT   ,NRARAD   ,&
-            &NRARCT   ,NSTRO3SQ ,NGTHRBSQ ,NGTHR1SQ ,NGTHR2SQ ,&
+            &NPAOB    ,NPAOCT   ,NSCATT   ,NSCACT   ,NLIMB    ,&
+            &NLIMBCT  ,NSTRO3SQ ,NGTHRBSQ ,NGTHR1SQ ,NGTHR2SQ ,&
             &NSSMISQ                     
 
 
@@ -1427,8 +1427,8 @@ ENDDO
 !*
 !-----------------------------------------------------------------------
 
-!       15.       RAW RADIANCE
-!                 ------------
+!       15.       LIMB OBSERVATIONS
+!                 -----------------
 !                 AT THE MOMENT THERE ARE 2 ENTRIES:
 !                 1. INSTRUMENT SPECIFICATION
 !                 2. REPORT EVENTS (PART 2)
@@ -1436,11 +1436,11 @@ ENDDO
 
 !*      15.0       LEN. OF OPTIONAL PART HEADER
 
-DO JSET = 1 , NRARCT
-  NCMOHL (JSET,NRARAD) =  2
-  NCMOHIL(JSET,NRARAD) =  2
-  IF(LMODPRF.AND.LMPRRAWR)    THEN
-    NCMOHL(JSET,NRARAD) =  NCMOHL(JSET,NRARAD) +NOMODSV + NOMODUV*NOMODLV
+DO JSET = 1 , NLIMBCT
+  NCMOHL (JSET,NLIMB) =  2
+  NCMOHIL(JSET,NLIMB) =  2
+  IF(LMODPRF.AND.LMPLIMB)    THEN
+    NCMOHL(JSET,NLIMB) =  NCMOHL(JSET,NLIMB) +NOMODSV + NOMODUV*NOMODLV
   ENDIF
 ENDDO
 
@@ -1449,14 +1449,14 @@ ENDDO
 
 !*      15.1.1     INSTRUMENT SPECIFICATION
 
-DO JSET = 1 , NRARCT
-  NCMINS(JSET,NRARAD) = 1
+DO JSET = 1 , NLIMBCT
+  NCMINS(JSET,NLIMB) = 1
 ENDDO
 
 !*      15.1.2     EVENTS
 
-DO JSET = 1 , NRARCT
-  NCMREV2(JSET,NRARAD) = 2
+DO JSET = 1 , NLIMBCT
+  NCMREV2(JSET,NLIMB) = 2
 ENDDO
 
 !*      15.2        REAL PART
@@ -1464,8 +1464,8 @@ ENDDO
 
 !*      15.2.1     MODEL PROFILE (START WORD)
 
-DO JSET = 1 , NRARCT
-  NCMMOPR(JSET,NRARAD) =  3
+DO JSET = 1 , NLIMBCT
+  NCMMOPR(JSET,NLIMB) =  3
 ENDDO
 !*
 !-----------------------------------------------------------------------

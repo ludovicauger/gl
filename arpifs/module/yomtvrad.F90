@@ -15,7 +15,10 @@ SAVE
 ! Rose Munro (Jun 1998) Add QMAXRT, O3MAXRT and O3MINRT for new RT model
 ! Dick Dee   2004-03-19 Support for variational sat bias correction
 ! L.v.Bremen (Apr 2003) Add MSG and MODIS in character list CHGEOSATN for AMV 
+! M Szyndel  (March 2005) Add MTSAT, FY-2 and update MSG radiances
 !     TABLES DEFINING ALL THE LOGISTICS FOR TOVS RADIANCE COMPUTATION.
+! Richard Engelen (Mar 2004) Add CO2MAXRT and CO2MINRT for new RT model and
+!    CO2BGE and CO2CLRT as default values for background CO2
 
 !   COMMENTS:
 !   --------
@@ -33,15 +36,21 @@ SAVE
 !     O3MAXRT : Validity bounds of RT-regression, MAX(O3)
 !     O3MINRT : Validity bounds of RT-regression, min(O3)
 !     O3CLRT  : OZONE climatology.
+!     CO2MAXRT : Validity bounds of RT-regression, MAX(CO2)
+!     CO2MINRT : Validity bounds of RT-regression, min(CO2)
 !     TOVSCVBG: TOVS control variable, background
 !     TOVSCVER: TOVS control variable, standard deviation of error in bg
 !     TOVSCVX : TOVS control variable, value
 !     TOVSCVX5: TOVS control variable, trajectory
 !     NVATOVINDX: Index to TOVS data in control variable
 !     NVATOVOFF:  Offset to TOVS data in control variable
+!     NVATOVLEN:  Local length TOVS data in control variable
+!     NVATOVLENP:  Length TOVS data in control variable all procs
 !     TVTSBGE_LAND : TOVS Ts background error, land
 !     TVTSBGE_SEA  : TOVS Ts background error, sea
 !     TVTSBGE_ICE  : TOVS Ts background error, ice
+!     CO2BGE  : CO2 background error
+!     CO2CLRT : CO2 climatology
 !     MEMIS_SW     : switch for new ice /land classif method for emis
 !     AIRSCHAN: AIRS channels
 
@@ -49,23 +58,8 @@ SAVE
 !  RESPECTIVELY DEFINED IN COMDECKS "YOMDIMO" AND "PARDIMO".
 
 !      REAL RADPRE (NLSAT)
-!      INTEGER MNDZL  (NSATGRP)
-!      INTEGER MDZLNH (NDZLAY,NSATGRP)
-!      INTEGER MDZLNL (NDZLAY,NSATGRP)
-!      REAL VDZCOR(NDZLAY,NDZLAY,NSATGRP)
-!      REAL OERRDZ(NDZLAY,2*JPSRET)
-!      INTEGER MNPWCL  (NSATGRP)
-!      INTEGER MPWCLNH (NDZLAY,NSATGRP)
 
 REAL(KIND=JPRB),ALLOCATABLE:: RADPRE(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: MNDZL(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: MDZLNH(:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: MDZLNL(:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: VDZCOR(:,:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: OERRDZ(:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: MNPWCL(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: MPWCLNH(:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: MPWCLNL(:,:)
 
 REAL(KIND=JPRB),ALLOCATABLE:: TMINRT(:)
 REAL(KIND=JPRB),ALLOCATABLE:: TMAXRT(:)
@@ -74,27 +68,28 @@ REAL(KIND=JPRB),ALLOCATABLE:: QMINRT(:)
 REAL(KIND=JPRB),ALLOCATABLE:: O3MAXRT(:)
 REAL(KIND=JPRB),ALLOCATABLE:: O3MINRT(:)
 REAL(KIND=JPRB),ALLOCATABLE:: O3CLRT(:)
+REAL(KIND=JPRB),ALLOCATABLE:: CO2MAXRT(:)
+REAL(KIND=JPRB),ALLOCATABLE:: CO2MINRT(:)
 REAL(KIND=JPRB),ALLOCATABLE:: TOVSCVBG(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: TOVSCVER(:,:)
 REAL(KIND=JPRB),ALLOCATABLE, TARGET :: TOVSCVX(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: TOVSCVX5(:,:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NVATOVINDX(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NVATOVOFF(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NVATOVLENP(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NVALCHAN(:,:)
+INTEGER(KIND=JPIM) :: NVATOVLEN
+INTEGER(KIND=JPIM) :: NVATOVLENG
 REAL(KIND=JPRB) :: TVTSBGE_LAND
 REAL(KIND=JPRB) :: TVTSBGE_SEA
 REAL(KIND=JPRB) :: TVTSBGE_ICE
+REAL(KIND=JPRB) :: CO2BGE_S, CO2BGE_T
+REAL(KIND=JPRB) :: CO2CLRT_S, CO2CLRT_T
 INTEGER(KIND=JPIM) :: MBGE_SATID_TOVS ,MBGE_SATID_ATOVS ,MBGE_SATID_SSMI
 INTEGER(KIND=JPIM) :: MBGE_RTCOEF_TOVS,MBGE_RTCOEF_ATOVS,MBGE_RTCOEF_SSMI
 
 INTEGER(KIND=JPIM) :: NHULAY
 INTEGER(KIND=JPIM) :: NJPPF , NJPNSAT
-REAL(KIND=JPRB) :: OERRPWCREL
-REAL(KIND=JPRB) :: ORERPWC
-
-INTEGER(KIND=JPIM), PARAMETER :: JPFLAY=14
-INTEGER(KIND=JPIM), PARAMETER :: JPSLAY=7
-INTEGER(KIND=JPIM), PARAMETER :: JPSRET=3
 
 ! Define SATOB methods numbering
 INTEGER(KIND=JPIM), PARAMETER :: MXMETHOD         = 5
@@ -135,15 +130,25 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: MKSATID(:,:), MKSUBTYPE(:,:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: MBSATID(:,:), MBSUBTYPE(:,:)
 
 ! Define series numbering.
-INTEGER(KIND=JPIM), PARAMETER :: MXSERIES         =6
+INTEGER(KIND=JPIM), PARAMETER :: MXSERIES         =17
 INTEGER(KIND=JPIM), PARAMETER :: MSERIES_NOAA     =1
 INTEGER(KIND=JPIM), PARAMETER :: MSERIES_DMSP     =2
 INTEGER(KIND=JPIM), PARAMETER :: MSERIES_METEOSAT =3
 INTEGER(KIND=JPIM), PARAMETER :: MSERIES_GOES     =4
 INTEGER(KIND=JPIM), PARAMETER :: MSERIES_GMS      =5
-INTEGER(KIND=JPIM), PARAMETER :: MSERIES_NASA     =6
+INTEGER(KIND=JPIM), PARAMETER :: MSERIES_FY2      =6
+INTEGER(KIND=JPIM), PARAMETER :: MSERIES_MTSAT    =15
+INTEGER(KIND=JPIM), PARAMETER :: MSERIES_NASA     =17
+! MSERIES_NASA has been changed to allow for FY-2. Value chosen is 
+! beyond series range of RTTOV at present.
 CHARACTER(LEN=8), PARAMETER :: CHSERIES(1:MXSERIES) = &
- & (/'NOAA    ','DMSP    ','METEOSAT','GOES    ','GMS     ','NASA    '/)  
+ & (/'NOAA    ','DMSP    ','METEOSAT','GOES    ','GMS     ','FY-2    ',&
+ &   'TRMM    ','ERS     ','EOS     ','METOP   ','ENVISAT ','MSG     ',&
+ &   'FY-1    ','ADEOS   ','MTSAT   ','CORIOLIS','NASA    '/)
+! Many of the series in string CHSERIES are not implemented; the values
+! are set as a reminder that RTTOV uses these series numbers. NASA (AIRS on
+! AQUA) has been implemented, but is not yet part of RTTOV and has been moved
+! from series 6 to 17 to allow FY-2 (RTTOV series 6) to be implemented.
 
 ! Define sensor numbering.
 INTEGER(KIND=JPIM), PARAMETER :: MXSENSOR         =30
@@ -160,19 +165,21 @@ INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_METEOSAT =20
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MSG      =21
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MSG_HR   =29
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_GOESIMG  =22
+INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MTSATIMG =24
+INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_VISSR    =25
 CHARACTER(LEN=8), PARAMETER :: CHSENSOR(0:MXSENSOR) = &
  & (/'HIRS    ','MSU     ','SSU     ','AMSUA   ','AMSUB   ','        '&
  & ,'SSMI    ','VTPR1   ','VTPR2   ','        ','        '&
  & ,'AIRS    ','        ','        ','        ','        '&
  & ,'        ','        ','        ','        ','METEOSAT'&
- & ,'MSG     ','GOESIMG ','        ','        ','        '&
+ & ,'MSG     ','GOESIMG ','        ','MTSATIMG','VISSR   '&
  & ,'        ','        ','        ','MSG HR  ','        '/)  
 
 ! Define channel numbering offsets, by sensor.
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_CHANOFFL(0:MXSENSOR)= &
  & (/0,20,24,27,42,0,0,0,8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0/)  
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_CHANCOUNT(0:MXSENSOR)= &
- & (/20,4,3,15,5,0,7,8,8,0,0,2378,0,0,0,0,0,0,0,0,2,8,4,0,0,0,0,0,0,0,0/)  
+ & (/20,4,3,15,5,0,7,8,8,0,0,2378,0,0,0,0,0,0,0,0,2,8,4,0,4,4,0,0,0,8,0/)  
 ! AIRS could be 2378 or 324 ?
 
 ! Define usable AIRS channels
@@ -235,8 +242,8 @@ INTEGER(KIND=JPIM)         :: codetype                 ! Obs codetype (as in ODB
 INTEGER(KIND=JPIM)         :: method                   ! Computational method
 INTEGER(KIND=JPIM)         :: satgroup                 ! Satellite data group number
 INTEGER(KIND=JPIM)         :: ipcor                    ! Index of correction model
-LOGICAL           :: asym_fgcheck             ! Asymmetric FG-check on/off
-CHARACTER(LEN=16) :: obs_oper                 ! Obs operator method 
+LOGICAL                    :: asym_fgcheck             ! Asymmetric FG-check on/off
+CHARACTER(LEN=32)          :: obs_oper                 ! Obs operator method 
 REAL(KIND=JPRB)            :: sigma                    ! Sigma used for obs operator
 REAL(KIND=JPRB)            :: zrejmod_factor           ! Factor for fg check tuning
 REAL(KIND=JPRB)            :: oerr_factor              ! Factor for obs error tuning

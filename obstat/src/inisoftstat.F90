@@ -50,8 +50,19 @@ if (sta(idx)%kind==1) then
       lblkitm=.false.
       exit rmsstat
     endif
-    read(cline,err=994,fmt='(f7.1,i9,4(1x,g14.4))') zpress,ipop, &
+    if (llairs) then
+      read(cline,err=994,fmt='(f7.4,i9,4(1x,g14.4))') zpress,ipop, &
        zmin,zmax,zavg,zrms
+    else
+      ! Observed values are read/written with more digits
+      if (trim(cobit(sta(idx)%itm(idxitm)))=='datum observed value') then
+        read(cline,err=994,fmt='(f7.1,i9,4(1x,g14.6))') zpress,ipop, &
+         zmin,zmax,zavg,zrms
+      else
+        read(cline,err=994,fmt='(f7.1,i9,4(1x,g14.4))') zpress,ipop, &
+         zmin,zmax,zavg,zrms
+      endif
+    endif
     ! Check coordinate consistency in case of standard pressure only
     if (sta(idx)%nbbin==0) then
       do
@@ -70,7 +81,7 @@ if (sta(idx)%kind==1) then
         else
           zbin=real(ibin)
         endif
-        if (abs(zpress-zbin)>0.1) then
+        if (abs(zpress-zbin)>0.0005) then
           ibin=ibin+1
           if (ibin>sta(idx)%nbbin) exit rmsstat
           !! call abor1('inisoftstat error: bad pressure')
@@ -102,7 +113,13 @@ elseif (sta(idx)%kind==2) then
     lblkitm=.false.
     return
   endif
-  read(cline,err=994,fmt='(i12,4(1x,g14.3))') ipop,zmin,zmax,zavg,zrms
+  ! Observed values are read/written with more digits
+  if (trim(cobit(sta(idx)%itm(idxitm)))=='datum observed value') then
+    read(cline,err=994,fmt='(i12,4(1x,g14.6))') ipop,zmin,zmax,zavg,zrms
+  else
+    read(cline,err=994,fmt='(i12,4(1x,g14.3))') ipop,zmin,zmax,zavg,zrms
+  endif
+
   ! same remarks as above
   sta(idx)%stat(1,idxitm,idxmin)=zmin
   sta(idx)%stat(1,idxitm,idxmax)=zmax
@@ -159,7 +176,7 @@ elseif (sta(idx)%kind==3) then
     sta(idx)%stat(jj,idxitm,idxrms)=(zrms**2)*(float(ipop)+ztiny)
   enddo
   
-elseif (sta(idx)%kind==4) then
+elseif (sta(idx)%kind==4 .or. sta(idx)%kind==8) then
   ! nothing to initialize or recycle for obs listing
 
   ! Stat initialization in case of time profile

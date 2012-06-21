@@ -1,5 +1,5 @@
-subroutine plotrmsbias(js,js2,inbin,cbin,zvaly,ztop,zbot,xdim,ydim, &
-                       yamtitle,xampop,zgap,lairs)
+subroutine plotrmsbias(js,js2,inbin,cbin,zvaly,ztop,zbot,ztick,xdim,ydim, &
+                       yamtitle,xampop,zgap,ldairs,lgps,ldplotbias)
 
    ! Generate the 'bias' part of a classic rms plot for stat no.js
 
@@ -15,22 +15,29 @@ integer, intent(in) :: js,js2   ! index of soft stat to plot
 integer, intent(in) :: inbin    ! number of vertical bins
 character (len=7), intent(in) :: cbin(inbin) ! pressure or bin name string
 real, intent(in) :: ztop,zbot   ! top and bottom vertical limits
+real, intent(in) :: ztick       ! tick interval for vertical 
 real, intent(in) :: zvaly(inbin)    ! y-axis values (computed by plotrms)
 real zvalx(inbin)               ! x-axis values (computed here)
 real, intent(in) :: xdim,ydim  ! dimension of allocated plot page
 real, intent(in) :: yamtitle   ! amount of Y space dedicated to title
 real, intent(in) :: xampop     ! amount of X space dedicated to population
 real, intent(in) :: zgap       ! amount of x & y space used as margin
-logical, intent(in) :: lairs   ! True if AIRS data is plotted
+logical, intent(in) :: ldairs  ! True if AIRS data is plotted
+logical, intent(in) :: lgps    ! True if GPS data is plotted
+logical, intent(in) :: ldplotbias    ! True if bias curves are plotted
 
-real zval,xmin,xmax,xint             ! min,max,interval for x-axes
-integer, parameter :: itmpop=1     ! item from which the population is printed
+real zval,xmin,xmax,xint,xunit    ! min,max,interval,unit for x-axes
+integer, parameter :: itmpop=1    ! item from which the population is printed
 logical lisol                     ! true if any data is isolated
+logical lscale                    ! plot scaled x-units
+character (len=8) :: cscale       ! Text unit for x-axis
 logical llbufr
 integer jp,jitm,ipop,ipb,ipa,ipopb,ipopa
 integer ithick1, ithick2 ! Thickness of lines: general and AIRS
 character (len=10) clplstyle1,clplstyle2 ! Style of lines: general and AIRS
 character (len=15) clplcolour1,clplcolour2 ! Style of lines: general and AIRS
+character (len=8) chaxiscolour
+real xminactual,xmaxactual
 
 !if (size(zvaly)/=inbin) call abor1('ERROR plotrmsbias: bad arg dim of zvaly')
 
@@ -39,9 +46,10 @@ character (len=15) clplcolour1,clplcolour2 ! Style of lines: general and AIRS
 xmin=0.
 xmax=0.
 do jitm=1,sta(js)%nbitm
+  if ((sta(js)%itm(jitm)==18 .or. (sta(js)%itm(jitm)==21)).and..not.ldplotbias) cycle
   do jp=1,inbin
     ipop=sta(js)%pop(jp,jitm)
-    if (ipop>0) then
+    if (ipop>=minpop .and. ipop>0) then
       zval=sta(js)%stat(jp,jitm,idxavg)/float(ipop)
       xmin=min(xmin,zval)
       xmax=max(xmax,zval)
@@ -51,9 +59,11 @@ enddo
              ! Take overlay field values into account
 if (loverlay) then
   do jitm=1,sta2(js2)%nbitm
+    if ((sta(js)%itm(jitm)==18 .or. (sta(js)%itm(jitm)==21)).and..not.lplotbias) cycle
     do jp=1,inbin
       ipop=sta2(js2)%pop(jp,jitm)
-      if (ipop>0) then
+      !!if (ipop>0) then
+      if (ipop>=minpop .and. ipop>0) then
         zval=sta2(js2)%stat(jp,jitm,idxavg)/float(ipop)
         xmin=min(xmin,zval)
         xmax=max(xmax,zval)
@@ -64,7 +74,11 @@ endif
 if (xmin==xmax) xmax=xmin+0.9 ! security
 xmax=max(abs(xmin),abs(xmax))
 xmin=-xmax             ! make sure the bias interval is symmetric around zero
-call defaxis(xmin,xmax,xint)
+
+xminactual=xmin
+xmaxactual=xmax
+
+call defaxis(xmin,xmax,xint,xunit)
 
    ! option to override axes with hard-coded values that depend on obs encoding
 llbufr=(cobsformat=='BUFR')
@@ -74,28 +88,32 @@ if (lfixaxes) then            ! option to override axes with hard-coded values.
      (sta(js)%par(1)==112) ) .or. &
       llbufr.and.((sta(js)%par(1)==11003).or.(sta(js)%par(1)==11004).or.&
         (sta(js)%par(1)==11012)) ) then   ! wind bias
-    xmin=-6.
-    xmax=6.
-    xint=2.
+    xmin=-4.
+    xmax=4.
+    xint=1.
   elseif (sta(js)%typ(1)==187) then  ! DWL LOS wind speed
-    xmin=-6.                                     
-    xmax=6.
-    xint=2.
+    xmin=-4.                                     
+    xmax=4.
+    xint=1.
   elseif (.not.llbufr.and.sta(js)%par(1)==1 .or. &
           llbufr.and.sta(js)%par(1)==10195) then  ! geop bias
     xmin=-50.                                     
     xmax=50.
     xint=10.
   elseif (sta(js)%irhum) then            ! Relative humidity bias[%]
-    xmin=-20.
-    xmax=20.
+    xmin=-15.
+    xmax=15.
     xint=5.
   elseif (.not.llbufr.and.sta(js)%par(1)==2 .or. &
           llbufr.and.sta(js)%par(1)==12001) then    ! T bias
-    xmin=-3.
-    xmax=3.
-    xint=1.
-  elseif (lairs) then  ! AIRS Tb bias
+    xmin=-2.
+    xmax=2.
+    xint=0.5
+  elseif (lgps) then
+    xmin=-3000
+    xmax=3000.
+    xint=1000.
+  elseif (ldairs) then  ! AIRS Tb bias
     if (sta(js)%flagsel==5.or.sta(js)%flagsel==10) then 
       xmin=-1.                            ! AIRS used or cloud cleared
       xmax=1.
@@ -112,9 +130,9 @@ if (lfixaxes) then            ! option to override axes with hard-coded values.
   elseif (.not.llbufr.and.sta(js)%par(1)==119 .or. &
           llbufr.and.sta(js)%par(1)==12062) then    ! Tb bias
     if (sta(js)%instrum(1)/1000 == 24) then
-      xmin=-6.                ! SSM/I's are in the 24x range
-      xmax=6.
-      xint=1.5
+      xmin=-2.                ! SSM/I's are in the 24x range
+      xmax=2.
+      xint=0.5
     else
       xmin=-1.                             ! NOAA, METEOSAT
       xmax=1.
@@ -122,8 +140,8 @@ if (lfixaxes) then            ! option to override axes with hard-coded values.
     endif
   elseif (.not.llbufr.and.sta(js)%par(1)==7 .or. &
           llbufr.and.sta(js)%par(1)==13001) then    ! q bias
-    xmin=-0.0009
-    xmax=0.0009
+    xmin=-0.0006
+    xmax=0.0006
     xint=0.0003
   elseif (.not.llbufr.and.(sta(js)%par(1)==29.or.sta(js)%par(1)==58)) then ! RH bias
     xmin=-0.5
@@ -136,7 +154,31 @@ if (lfixaxes) then            ! option to override axes with hard-coded values.
   endif
 endif
 
-      !  Shrink X space by a bit more than xdim*zgap, Y space by 2*ydim*zgap .
+chaxiscolour='BLACK'
+if (lfixflex) then
+
+  ! If some values fall outside the fixed plotting ranges change the
+  ! scale and plot them red to make people aware of this
+
+  if (xminactual.lt.xmin .or. xmaxactual.gt.xmax) then
+    xmin=xminactual
+    xmax=xmaxactual
+    call defaxis(xmin,xmax,xint,xunit)
+    chaxiscolour='RED'
+  endif
+endif
+
+!Plot scaled x-variable as default. Ignore if scaling is 1.
+if (xunit==1.) then
+  lscale=.false.
+else
+  lscale=.true.
+  xmin=xmin/xunit
+  xmax=xmax/xunit
+  xint=xint/xunit
+endif
+
+!  Shrink X space by a bit more than xdim*zgap, Y space by 2*ydim*zgap .
 
 call pnew('SUBPAGE')
 call psetc('SUBPAGE_FRAME','OFF')
@@ -155,9 +197,19 @@ call psetc('AXIS_TICK', 'ON')
 call psetc('AXIS_TICK_LABEL','ON')
 call psetr('AXIS_MIN_VALUE',xmin)
 call psetr('AXIS_MAX_VALUE',xmax)
+if (xmin<-999.9 .or. xmax > 9999.9 ) then
+  call psetc('AXIS_TICK_LABEL_FORMAT','(F6.0)')
+else
+  call psetc('AXIS_TICK_LABEL_FORMAT','(AUTOMATIC)')
+endif
 call psetc('AXIS_TICK_LABEL_TYPE','NUMBER')
 call psetr('AXIS_TICK_INTERVAL',xint)
 call psetr('AXIS_TICK_LABEL_HEIGHT',ydim*zgap/5. )
+call psetc('AXIS_LINE_COLOUR',chaxiscolour)
+call psetc('AXIS_GRID_COLOUR',chaxiscolour)
+call psetc('AXIS_TITLE_COLOUR',chaxiscolour)
+call psetc('AXIS_MINOR_TICK_COLOUR',chaxiscolour)
+call psetc('AXIS_TICK_LABEL_COLOUR',chaxiscolour)
 call paxis
 ! the graph title is made with an invisible axis at the top
 call psetc('AXIS_ORIENTATION','HORIZONTAL')
@@ -175,6 +227,24 @@ else
   call psetc('AXIS_TITLE_TEXT','BIAS')
 endif
 call paxis
+if (lscale) then
+  if (xunit > 1.  .and. xunit <= 10000. ) then
+    write(cscale,'(I5)') nint(xunit)
+  elseif (xunit >= 0.01  .and. xunit < 1. ) then
+    write(cscale,'(F4.2)') xunit
+  elseif (xunit >= 0.001  .and. xunit < 0.01) then
+    write(cscale,'(F5.3)') xunit
+  else
+    write(cscale,'(e7.1)') xunit
+  endif
+  call psetr('TEXT_BOX_X_POSITION',0.85*xdim)
+  call psetr('TEXT_BOX_X_LENGTH',xdim*0.15)
+  call psetr('TEXT_BOX_Y_POSITION',0.08 )
+  call psetr('TEXT_BOX_Y_LENGTH',ydim*0.05 )
+  call pseti('TEXT_LINE_COUNT',1)
+  call psetc('TEXT_LINE_1','x '//cscale)
+  call ptext
+endif
 
 ! vertical axis = pressure classes, on the right
 call psetc('AXIS_ORIENTATION','VERTICAL')
@@ -183,9 +253,9 @@ call psetc('AXIS_TITLE','OFF')
 call psetc('AXIS_LINE', 'ON')
 call psetc('AXIS_TICK', 'ON')
 call psetc('AXIS_TICK_LABEL','ON')
-call psetr('AXIS_TICK_INTERVAL',1.)
+call psetr('AXIS_TICK_INTERVAL',ztick)
 call psetr('AXIS_TICK_LABEL_HEIGHT',ydim*zgap/5. )
-if (lairs) then
+if (ldairs.or.lgps) then
   call psetc('AXIS_TICK_LABEL_TYPE','NUMBER')
 else
   call psetc('AXIS_TICK_LABEL_TYPE','LABEL_LIST')
@@ -199,21 +269,27 @@ call paxis
 
 ! curve = one per item
 do jitm=1,sta(js)%nbitm
+  if (.not.ldplotbias) cycle
   call psetr('GRAPH_X_SUPPRESS_ABOVE',zhuge/2.)
   call psetc('GRAPH_MISSING_DATA_MODE','IGNORE')
   call psetc('GRAPH_TYPE','CURVE')
   call pset1r('GRAPH_CURVE_Y_VALUES',zvaly,inbin)
   !                        overlayed curves if applicable
-  if (loverlay) then
+  if (loverlay .and. jitm <= sta2(js2)%nbitm) then
     do jp=1,inbin
       ipop=sta2(js2)%pop(jp,jitm)
       zvalx(jp)=zhuge
-      if(ipop>=minpop)zvalx(jp)=sta2(js2)%stat(jp,jitm,idxavg)/float(ipop)
+      if(ipop>=minpop)zvalx(jp)=sta2(js2)%stat(jp,jitm,idxavg)&
+                               &/(float(ipop)*xunit)
     enddo
-    if (lairs) then
+    if (ldairs) then
       ithick2    = iplthick_airs(max(1,size(iplthick_airs)-jitm+1))
       clplstyle2 = cplstyle_airs(max(1,size(cplstyle_airs)-jitm+1))
       clplcolour2=cplcolour_airs(max(1,size(cplcolour_airs)-jitm+1 ))
+    elseif (lgps) then
+      ithick2    = iplthick_gps(max(1,size(iplthick_gps)-jitm+1))
+      clplstyle2 = cplstyle_gps(max(1,size(cplstyle_gps)-jitm+1))
+      clplcolour2=cplcolour_gps(max(1,size(cplcolour_gps)-jitm+1 ))
     else
       ithick2    = iplthick(max(1,size(iplthick)-jitm+1))
       clplstyle2 = cplstyle(max(1,size(cplstyle)-jitm+1))
@@ -231,12 +307,17 @@ do jitm=1,sta(js)%nbitm
   do jp=1,inbin
     ipop=sta(js)%pop(jp,jitm)
     zvalx(jp)=zhuge
-    if (ipop>=minpop) zvalx(jp)=sta(js)%stat(jp,jitm,idxavg)/float(ipop)
+    if (ipop>=minpop) zvalx(jp)=sta(js)%stat(jp,jitm,idxavg)&
+                               &/(float(ipop)*xunit)
   enddo
-  if (lairs) then
+  if (ldairs) then
     ithick1    = iplthick_airs(min(jitm,size(iplthick_airs)))
     clplstyle1 = cplstyle_airs(min(jitm,size(iplthick_airs)))
     clplcolour1=cplcolour_airs(min(jitm,size(iplthick_airs)))
+  elseif (lgps) then
+    ithick1    = iplthick_gps(min(jitm,size(iplthick_gps)))
+    clplstyle1 = cplstyle_gps(min(jitm,size(iplthick_gps)))
+    clplcolour1=cplcolour_gps(min(jitm,size(iplthick_gps)))
   else
     ithick1    = iplthick(min(jitm,size(iplthick)))
     clplstyle1 = cplstyle(min(jitm,size(iplthick)))
@@ -252,7 +333,7 @@ do jitm=1,sta(js)%nbitm
 
   ! Plot symbols at isolated levels if any
   !              overlayed symbols if applicable
-  if (loverlay) then
+  if (loverlay .and. jitm <= sta2(js2)%nbitm) then
     lisol=.false.
     do jp=1,inbin
       ipb=jp-1
@@ -314,7 +395,7 @@ call psetc('LEGEND','OFF')
 call psetc('GRAPH_SYMBOL','OFF')
 call psetc('GRAPH_TYPE','CURVE')
 call psetc('GRAPH_LINE_STYLE','SOLID')
-call psetc('GRAPH_LINE_COLOUR','BLACK')
+call psetc('GRAPH_LINE_COLOUR',chaxiscolour)
 call pseti('GRAPH_LINE_THICKNESS',1)
 call pset1r('GRAPH_CURVE_X_VALUES',zvalx,inbin)
 call pset1r('GRAPH_CURVE_Y_VALUES',zvaly,inbin)

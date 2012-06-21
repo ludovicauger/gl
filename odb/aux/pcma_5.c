@@ -10,7 +10,7 @@
 #pragma global noalias
 
 /* Alters vectorization pattern to prevent flp exception in certain loops */
-XPRIVATE int kdummy = 0; 
+PRIVATE int kdummy = 0; 
 
 #endif
 
@@ -18,7 +18,7 @@ XPRIVATE int kdummy = 0;
 #define HIGH 255U
 
 /* #define IS_DBL_IN_RANGE(d,low,high) (((d) >= (low)) && ((d) <= (high)) && ((d) == (int)(d))) */
-XPRIVATE double one = 1;
+PRIVATE double one = 1;
 #define IS_DBL_IN_RANGE(d,low,high) (((d) >= (low)) && ((d) <= (high)) && (fmod(d,one) == 0))
 
 #define DEFMASK(x) unsigned int mask##x = ((IS_DBL_IN_RANGE(cma[i+(x)],LOW,HIGH)) << (x))
@@ -282,7 +282,8 @@ pcma_5_driver(int method, /* ignored */
 PRIVATE int 
 upcma_5(int swp,
 	double  cma[],         /* output : double CMA[] */
-	int  lencma,           /* length of the double CMA[] */
+	int  stacma,           /* starting address of the double CMA[] */
+	int  endcma,           /* ending address of the double CMA[] */
         const unsigned int  bitmap[],      /* bitmap: 0=raw double CMA-data; 1=dbl */
 	int lenbitmap,
 	const double  indbl[],             /* Packed data: double input part; after upcma_2 */
@@ -325,7 +326,16 @@ upcma_5(int swp,
      with bitmap[] as a driver */
 
   k = 0;
-  for (i=0; i<lencma; i++) {
+  kdbl = 0;
+  for (i=0; i<stacma; i++) { /* get the right starting point for "k" and "kdb" */
+    int offset = i/b32;
+    int shift  = i%N32BITS;
+    unsigned int bitset = ((bitmap[offset] & PWR2(shift)) / PWR2(shift));
+    if (bitset) k++;
+    else kdbl++;
+  }
+
+  for (i=stacma; i<endcma; i++) {
     int offset = i/b32;
     int shift  = i%N32BITS;
     unsigned int bitset = ((bitmap[offset] & PWR2(shift)) / PWR2(shift));
@@ -336,16 +346,15 @@ upcma_5(int swp,
   }
 
   if (k > len_tmpbuf) {
-    fprintf(stderr,"upcma_5: lencma=%d, k != len_tmpbuf (k=%d, len_tmpbuf=%d)\n",
-	    lencma, k, len_tmpbuf);
+    fprintf(stderr,"upcma_5: endcma=%d, stacma=%d, k != len_tmpbuf (k=%d, len_tmpbuf=%d)\n",
+	    endcma, stacma, k, len_tmpbuf);
     RAISE(SIGABRT);
     exit(1);
   }
 
   FREE(tmpbuf);
 
-  kdbl = 0;
-  for (i=0; i<lencma; i++) {
+  for (i=stacma; i<endcma; i++) {
     int offset = i/b32;
     int shift  = i%N32BITS;
     unsigned int bitset = ((bitmap[offset] & PWR2(shift)) / PWR2(shift));
@@ -355,14 +364,14 @@ upcma_5(int swp,
     }
   }
 
-  if (k + kdbl != lencma) {
-    fprintf(stderr,"upcma_5: k + kdbl != lencma (k=%d, kdbl=%d, lencma=%d)\n",
-	    k, kdbl, lencma);
+  if (k + kdbl != endcma) {
+    fprintf(stderr,"upcma_5: k + kdbl != endcma (k=%d, kdbl=%d, endcma=%d, stacma=%d)\n",
+	    k, kdbl, endcma, stacma);
     RAISE(SIGABRT);
     exit(1);
   }
 
-  rc = lencma;
+  rc = endcma-stacma;
 
  finish:
 
@@ -386,6 +395,8 @@ upcma_5_driver(int method,
 	       double nmdi,
 	       double rmdi,
 	       FILE *fp_out, 
+	       const int idx[], int idxlen,
+	       int fill_zeroth_cma,
 	       double cma[], int lencma)
 {
   int rc = 0;
@@ -395,13 +406,20 @@ upcma_5_driver(int method,
   int numsmall = 0;
 
   replen = lencma;
+  if (fp_out) { /* backward compatibility */
+    idxlen = 0;
+    fill_zeroth_cma = 1;
+  }
+  if (fill_zeroth_cma) {
+    cma[0] = replen;
+    fill_zeroth_cma = 1;
+  }
 
   if (replen > 1) {
     numsmall = packed_data[0];
     if (swp) swap4bytes_(&numsmall, &one);
   }
 
-  cma[0] = replen;
   rc = 1;
 
   if (replen > 1) {
@@ -447,6 +465,8 @@ upcma_5_driver(int method,
 			    nmdi,
 			    rmdi,
 			    NULL, 
+			    NULL, 0, 
+			    fill_zeroth_cma,
 			    auxcma, auxreplen);
 	
 	if (rc != auxreplen) {
@@ -471,6 +491,7 @@ upcma_5_driver(int method,
 	upcmaTOcma(&can_swp_data_here,
 		   (const unsigned int *)hdr, 
 		   &pcma_auxpack_data[HDRLEN-1], 
+		   NULL, 0, fill_zeroth_cma,
 		   auxcma, &auxreplen, &rc);
       }
 	
@@ -482,16 +503,26 @@ upcma_5_driver(int method,
     }
 
     /* Handle the first level here */
-    
-    rc = 1 + upcma_5(swp,
-		     &cma[1],
-		     chunk,
-		     bitmap, lenbitmap,
-		     &auxcma[1],
-		     small_data,
-		     len_tmpbuf);
 
-    SWAP_DATA_BACK(swp,can_swap_data,cma,lencma);
+    {
+      int stacma = 0;
+      int endcma = chunk;
+      double *cma_addr = &cma[fill_zeroth_cma];
+
+      STAEND_FIX();
+
+      rc = upcma_5(swp,
+		   cma_addr,
+		   stacma,endcma,
+		   bitmap, lenbitmap,
+		   &auxcma[fill_zeroth_cma],
+		   small_data,
+		   len_tmpbuf);
+
+      SWAP_DATA_BACKv2(swp,can_swap_data,cma,stacma,endcma);
+
+      rc = (rc == endcma-stacma) ? replen : rc;
+    }
     
   finish:
     FREE(auxcma);

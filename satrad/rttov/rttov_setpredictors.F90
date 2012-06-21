@@ -70,11 +70,14 @@ Subroutine rttov_setpredictors( &
   Real(Kind=jprb) :: t(prof % nlevels)
   Real(Kind=jprb) :: w(prof % nlevels)
   Real(Kind=jprb) :: o(prof % nlevels)
+  Real(Kind=jprb) :: co2(prof % nlevels)
 
   ! reference profile
   Real(Kind=jprb) :: tr(prof % nlevels)
   Real(Kind=jprb) :: wr(prof % nlevels)
   Real(Kind=jprb) :: or(prof % nlevels)
+  Real(Kind=jprb) :: co2r(prof % nlevels)
+  Real(Kind=jprb) :: twr(prof % nlevels)
 
   ! user - reference
   Real(Kind=jprb) :: dt(prof % nlevels)
@@ -84,12 +87,15 @@ Subroutine rttov_setpredictors( &
   Real(Kind=jprb) :: tw(prof % nlevels)
   Real(Kind=jprb) :: ww(prof % nlevels)
   Real(Kind=jprb) :: ow(prof % nlevels)
+  Real(Kind=jprb) :: co2w(prof % nlevels)
 
   ! intermediate variables
   Real(Kind=jprb) :: sum1,sum2
   Real(Kind=jprb) :: deltac(prof %nlevels)
   Real(Kind=jprb) :: sec_or(prof %nlevels)
   Real(Kind=jprb) :: sec_wr(prof %nlevels)
+  Real(Kind=jprb) :: tr_sq(prof %nlevels)
+  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
   
   !-------------------------------------------------------------------------------
@@ -110,6 +116,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
              & prof % o3(2 : prof % nlevels  ) ) / 2 
   Endif
 
+  If ( prof % co2_Data .And. coef % nco2 > 0 ) Then
+     co2(1) = prof % co2(1)
+     co2(2 : prof % nlevels ) = ( prof % co2(1 : prof % nlevels-1) + &
+             & prof % co2(2 : prof % nlevels  ) ) / 2 
+  Endif
+
   ! 2 calculate deviations from reference profile (layers)
   ! if no input O3 profile, set to reference value (dto =0)
   dt(:)  = t(:) - coef % tstar(:)
@@ -128,6 +140,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
   Else
      or(:) = 1._JPRB
+  Endif
+  ! if no input CO2 profile, set to reference value (co2r=1)
+  If ( prof % co2_Data .And. coef % nco2 > 0 ) Then
+    co2r(:) = co2(:) / coef % co2star(:)
+  Else
+    co2r(:) = 1._JPRB
   Endif
 
   ! 4 calculate profile / reference profile sums: tw ww ow
@@ -157,6 +175,27 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
      ow(:) = 1._JPRB
   Endif
 
+  ! if no input co2 profile, set to reference value (co2w=1 and twr=1)
+  If ( prof % co2_Data .And. coef % nco2 > 0 ) Then
+     sum1 = 0._JPRB
+     sum2 = 0._JPRB
+     Do level = 1, prof % nlevels
+        sum1 = sum1 + coef % dpp( level ) *     co2        ( level ) 
+        sum2 = sum2 + coef % dpp( level ) * coef % co2star ( level ) 
+        co2w ( level ) = sum1 / sum2
+     End Do
+     sum1 = 0._JPRB
+     sum2 = 0._JPRB
+     Do level = 1, prof % nlevels
+        sum1 = sum1 + coef % dpp( level ) *     t        ( level ) 
+        sum2 = sum2 + coef % dpp( level ) * coef % tstar ( level ) 
+        twr ( level ) = sum1 / sum2
+     End Do
+  Else
+    co2w(:) = 1._JPRB
+    twr(:) = 1._JPRB
+  Endif
+
   ! for other minor gases do as for O3 for testing presence of
   ! coefficients and profile values
   ! 
@@ -167,6 +206,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
   !5.1 mixed gases
   !---
 
+  tr_sq(:) = tr(:) * tr(:)
   Do level = 1, prof % nlevels
     predictors % mixedgas(1,level)  = geom % seczen
     predictors % mixedgas(2,level)  = geom % seczen_sq
@@ -239,6 +279,23 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
             & deltac(2:prof % nlevels) * prof%clw(1:prof % nlevels-1) * &
             & geom%seczen ) 
      predictors % ncloud   = 1
+  Endif
+
+  !5.6 carbon dioxide transmittance based on RTTOV
+  !-------------------------------------------------
+  ! 
+  If ( prof % co2_Data .And. coef % nco2 > 0 ) Then
+     predictors % co2(:,:)    = 0.0
+     predictors % co2(1,:)    = geom%seczen * co2r(:)    
+     predictors % co2(2,:)    = tr_sq(:)
+     predictors % co2(3,:)    = geom%seczen * tr(:)
+     predictors % co2(4,:)    = geom%seczen * tr_sq(:)
+     predictors % co2(5,:)    = tr(:)
+     predictors % co2(6,:)    = geom%seczen
+     predictors % co2(7,:)    = geom%seczen * twr(:)    
+     predictors % co2(8,:)    = (geom%seczen * co2w(:))**2
+     predictors % co2(9,:)    = twr(:) * twr(:) * twr(:)
+     predictors % co2(10,:)   = geom%seczen * twr(:) * Sqrt(tr(:))   
   Endif
 
   IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS',1,ZHOOK_HANDLE)

@@ -6,7 +6,8 @@ SUBROUTINE EC_PHYS(CDCONF,&
  & PGNORDL,PGNORDM,PGSQM2,PCOLON,PSILON,PRINDX,PRINDY,PGAW,&
  & PSTOPHU,PSTOPHV,PSTOPHT,PSTOPHQ,&
  & PPBUP9, PPBVP9, PPBTP9,PPBGFLP9,&
- & PFORCEU,PFORCEV,PFORCET,PFORCEQ,PEXTRADYN)  
+ & PFORCEU,PFORCEV,PFORCET,PFORCEQ,PEXTRADYN,&  
+ & LDRAIN_LB, KCOPROCS, KHLPRDY, KT, CDPROC) 
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -69,6 +70,7 @@ USE YOMRADF  , ONLY : EMTD     ,TRSW     ,EMTC     ,TRSC     ,&
  & SRSWD    ,SRSWDCS ,EDRO     ,SRSWPAR  ,SRSWUVB  
 USE YOMGMV   , ONLY : YT1
 USE YOMMP    , ONLY : NSLCORE
+USE YOMONEDVAR , ONLY : LERAIN_LEV, RLIMIT_DTB
 USE YOM_PTR_SSMI  ,ONLY : MFLDS_1D,&
                    &      M_P0,M_T0,M_U1,M_V1,M_PS_FG,M_PC_FG,M_PS_AN,M_PC_AN,&
                    &      M_WV_FG,M_WV_AN,M_ER_FG,M_ER_AN,&
@@ -81,6 +83,7 @@ USE YOM_PTR_SSMI  ,ONLY : MFLDS_1D,&
                    &      M_SSMI_CHAN, LERAIN_ACTIVE
 USE YOM_SSMI , ONLY : RAIN_1D_GP, RAIN_2DLEV_GP, RAIN_2DCHAN_GP, &
  & MID_GP, MIT_GP
+
 
 #ifdef DOC
 !**** *EC_PHYS* - ECMWF PHYSICS
@@ -130,6 +133,8 @@ USE YOM_SSMI , ONLY : RAIN_1D_GP, RAIN_2DLEV_GP, RAIN_2DCHAN_GP, &
 !        A.Tompkins    03-feb-2004 adding TCLW,TCIW
 !        A.Untch  (Mar-2004) Passed full GFL arrays to callpar
 !        P. Viterbo  24-05-2004  ZENES as callpar/postphy argument; Change surface units
+!        J. Hague      06-Dec-2004  Load balancing for Rain assimilation
+!        J. Hague      17-Feb-2005  Multiple Helpers for Load balancing
 !     ------------------------------------------------------------------
 #endif
 
@@ -177,6 +182,12 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PFORCEV(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFORCET(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFORCEQ(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEXTRADYN(NPROMA,NFLEVG,NVEXTRDYN) 
+
+LOGICAL           ,INTENT(IN)     :: LDRAIN_LB
+INTEGER(KIND=JPIM),INTENT(IN)     :: KCOPROCS(:)
+INTEGER(KIND=JPIM),INTENT(IN)     :: KHLPRDY(:)
+INTEGER(KIND=JPIM),INTENT(IN)     :: KT
+CHARACTER(LEN=1),INTENT(IN)       :: CDPROC
 
 ! ZPRE9  : (NPROMA,0:NFLEVG)     ; HALF LEVEL PRESSURE
 ! ZPRE9F : (NPROMA,  NFLEVG)     ; FULL LEVEL PRESSURE
@@ -286,7 +297,7 @@ INTEGER(KIND=JPIM) :: IEND, IENDC, IFLD0,&
  & JFLD, JLEV, JROF, ICH
 
 LOGICAL :: LLFSTEP,&
- & LLSLPHY, LLMLPP    
+ & LLSLPHY, LLMLPP, LLRAIN    
 
 REAL(KIND=JPRB) :: ZDT, ZDTPHY
 REAL(KIND=JPRB) :: ZR_PJ, ZEPS_WV_PJ, ZCONS_PJ, ZKAPPA_PJ, ZGZNLEV_PJ
@@ -307,6 +318,17 @@ REAL(KIND=JPRB) :: ZTENQ(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: Zscan_obs(NPROMA)
 REAL(KIND=JPRB) :: Zifov_obs(NPROMA)
 
+!--------  Load Balancing Start --------------
+INTEGER(KIND=JPIM) :: JPHLP
+PARAMETER(JPHLP=4)
+INTEGER(KIND=JPIM) :: ICNT1, ICNT1X
+INTEGER(KIND=JPIM) :: IENDJ(JPHLP+1), ISTJ(JPHLP+1), ILEN(JPHLP+1), ICNTX(NPROMA)
+REAL(KIND=JPRB)    :: ZLWP
+INTEGER(KIND=JPIM) :: J, JJ, JJJ, INUM, IBEG, IFIN
+LOGICAL :: LL_PROF3, LL_PROF4
+
+!--------  Load Balancing End ----------------
+
 #include "callpar.intfb.h"
 #include "cumcoe.intfb.h"
 #include "gpgeo.intfb.h"
@@ -322,6 +344,8 @@ REAL(KIND=JPRB) :: Zifov_obs(NPROMA)
 #include "sc2rdg.intfb.h"
 #include "sc2wrg.intfb.h"
 #include "onedvar_raintb.intfb.h"
+#include "onedvar_raintb_snd.intfb.h"
+#include "onedvar_raintb_rcv.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -347,6 +371,7 @@ ELSE
   LLMLPP = .FALSE.
 ENDIF
 LLSLPHY = LSLPHY.AND.LSLAG
+LLRAIN  = .FALSE.
 IST   = 1
 IEND  = KNUMB
 ISTC  = 1
@@ -511,7 +536,7 @@ CALL CALLPAR (CDCONF,&
  & IST,IEND,NPROMA,NCSS,NTILES,KSTGLO,&
  & NCXP,NVXP,NVXP2,&
  & NCEXTR,NVEXTR,NVXTR2,NVRADF,&
- & 1,NFLEVG,NSTART,NSTEP,NVCLIS,LLSLPHY,&
+ & 1,NFLEVG,NSTART,NSTEP,NVCLIS,LLSLPHY,LLRAIN,&
  & NCSI,NCSNEC,&
  & NDHVTLS,NDHFTLS,NDHVTSS,NDHFTSS,NDHVTTS,NDHFTTS,&
  & NDHVTIS,NDHFTIS,NDHVSSS,NDHFSSS,NDHVIIS,NDHFIIS,NDHVWLS,NDHFWLS,&
@@ -591,83 +616,212 @@ IF(LERAIN_ACTIVE)THEN
          &   RAIN_2DCHAN_GP(ICH,NSLCORE(JROF),M_TB_OB)
     ENDDO
   ENDDO
-  DO JROF=1,NPROMA
+  DO JROF=IST,IEND
     ZRAIN_1D(JROF,M_U1)=ZGP(JROF,MVD10U )
     ZRAIN_1D(JROF,M_V1)=ZGP(JROF,MVD10V )
     ZRAIN_1D(JROF,M_P0)=ZPRE9F(JROF,NFLEVG)
     ZRAIN_1D(JROF,M_T0)=ZGP(JROF,MTRENU9 )
   ENDDO
   DO JLEV=1,NFLEVG
-    DO JROF=1,NPROMA
+    DO JROF=IST,IEND
       ZRAIN_2DLEV(JROF,JLEV,M_T_FG) = PTT9(JROF,JLEV)
       ZRAIN_2DLEV(JROF,JLEV,M_Q_FG) = PGFL(JROF,JLEV,YQ%MP9)
     ENDDO
   ENDDO
   DO JLEV=1,NFLEVG
-    DO JROF=1,NPROMA
+    DO JROF=IST,IEND
       ZFPLCLPSL(JROF,JLEV)=ZFPLCL(JROF,JLEV)+ZFPLSL(JROF,JLEV)
       ZFPLCNPSN(JROF,JLEV)=ZFPLCN(JROF,JLEV)+ZFPLSN(JROF,JLEV)
     ENDDO
   ENDDO
 
-IID=-1
+  IID = -1
+
+  ISTJ(1)=IST
+  IENDJ(1)=IEND
+
+
+  !------------Load Balancing Start ------------------------
+  IF(LDRAIN_LB .AND. CDPROC == 'M' .AND. KHLPRDY(1) > 0) THEN
+    ICNT1=0
+    ICNT1X=0
+    ICNTX(:)=0
+    LL_PROF3=.FALSE.
+    LL_PROF4=.FALSE.
+    JJJ=1
+    DO JJ=IST,IEND
+      IF(ZRAIN_2DCHAN(JJ,1,M_TB_OB)  > 0.0D0 ) THEN
+        ICNT1X=ICNT1X+1
+        IF(ZRAIN_2DCHAN(JJ,M_SSMI_CHAN-3,M_TB_OB) -&
+          & ZRAIN_2DCHAN(JJ,M_SSMI_CHAN-2,M_TB_OB) < RLIMIT_DTB) LL_PROF4=.TRUE.
+        ZLWP = 0.0_JPRB
+        IF(ZRAIN_2DCHAN(JJ,3,M_TB_OB) < 280.0_JPRB .AND.  &
+          & ZRAIN_2DCHAN(JJ,4,M_TB_OB) < 280.0_JPRB) THEN
+          ZLWP = 4.2993 + 0.399635 * LOG(280.0 - ZRAIN_2DCHAN(JJ,3,M_TB_OB)) &
+                    & - 1.406920 * LOG(280.0 - ZRAIN_2DCHAN (JJ,4,M_TB_OB))
+        ENDIF
+        IF(ZLWP > 0.01) LL_PROF3=.TRUE.
+        IF(LL_PROF3 .OR. LL_PROF4) THEN
+          ICNT1 = ICNT1+1
+          ICNTX(JJJ)=JJ
+          JJJ=JJJ+1
+        ENDIF
+      ENDIF
+    ENDDO
+    INUM=JJJ-1
+    ILEN(:)=0
+    ISTJ(:)=0
+    IENDJ(:)=0
+    DO WHILE( INUM > 0) 
+      DO JJ=1,KHLPRDY(1)+1
+        ILEN(JJ)=ILEN(JJ)+1
+        INUM=INUM-1
+        IF(INUM == 0) EXIT
+      ENDDO
+    ENDDO
+    IBEG=1
+    DO JJ=1,KHLPRDY(1)+1
+      IF(ILEN(JJ) > 0 ) THEN
+        ISTJ(JJ)=ICNTX(IBEG)
+        IFIN=IBEG+ILEN(JJ)-1
+        IENDJ(JJ)=ICNTX(IFIN)
+        IBEG=IFIN+1
+      ENDIF
+    ENDDO
+  ENDIF
+
+  IF(LDRAIN_LB .AND. CDPROC == 'M' .AND. KHLPRDY(1) > 0) THEN
+    !-- MASTER: Send Part NPROMA to Helper----
+    JJ=1
+    DO J=1,KCOPROCS(1)
+      IF(KHLPRDY(J+1) > 0)THEN
+        JJ=JJ+1
+        IF(IENDJ(JJ) /= 0) THEN
+          CALL ONEDVAR_RAINTB_SND( &
+           & ISTJ(JJ),IENDJ(JJ),KCOPROCS(J+1),KT,  &
+           & ZRAIN_2DLEV(1,1,M_T_FG) ,& !TEMPERATURE
+           & ZRAIN_2DLEV(1,1,M_Q_FG) ,& !HUMIDITY
+           & ZTENT            ,&  !TENDENCY BEFORE CONVECTION
+           & ZTENQ            ,&  !TENDENCY BEFORE CONVECTION
+           & ZFPLCLPSL        ,&  !PRECIPITATION AS RAIN ZFPLCL+ ZFPLSL
+           & ZFPLCNPSN        ,&  !PRECIPITATION AS SNOW ZFPLCN+ ZFPLSN
+           & ZGP(1,MVD2T)     ,&  !TEMPERATURE AT 2 METERS
+           & ZVD2Q            ,&  !SPECIFIC HUMIDITY AT 2 METERS
+           & ZGP(1,MVD2D)     ,&  !DEW POINT TEMPERATURE AT 2 METERS
+           & ZUSTRG           ,&  !GRAVITY WAVE DRAG SURFACE U-STRESS
+           & ZVSTRG           ,&  !GRAVITY WAVE DRAG SURFACE V-STRESS
+           & ZRAIN_1D(1,M_U1) ,&  !U-COMPONENT OF WIND AT 10 METERS
+           & ZRAIN_1D(1,M_V1) ,&  !V-COMPONENT OF WIND AT 10 METERS
+           & ZDIFTS(1,NFLEVG) ,&  !SURFACE SENSIBLE HEAT FLUX
+           & ZDIFTQ(1,NFLEVG) ,&  !SURFACE MOISTURE FLUX
+           & ZGP(1,MVFCI)     ,&  !SEA-ICE MASK
+           & ZGP(1,MVFITM)    ,&  !LAND/SEA MASK
+           & ZRAIN_1D(1,M_P0) ,&  !PRESSURE AT SURFACE
+           & ZRAIN_1D(1,M_T0) ,&  !SKIN TEMPERATURE
+           & ZRAIN_2DCHAN(1,1,M_TB_OB)  ,&  !OBSERVATIONS
+           & PGEMU            ,&  !SINE OF LATITUDE
+           & PGECLO           ,&  !COSINE OF LONGITUDE
+           & PGESLO           ,&  !SINE OF LONGITUDE
+           & Zscan_obs        ,&  ! not done yet????
+           & Zifov_obs        ,&  ! not done yet????
+           & ZEANG            )   !ZENITH ANGLE
+        ENDIF
+      ENDIF
+    ENDDO
+  ENDIF 
+
+!
+!------------ Load Balancing End ---------------------
+
+  IF(IENDJ(1) /= 0) THEN
+    CALL ONEDVAR_RAINTB( &
+     & IST,IENDJ(1), &
+     & ZRAIN_2DLEV(1,1,M_T_FG) ,& !TEMPERATURE
+     & ZRAIN_2DLEV(1,1,M_Q_FG) ,& !HUMIDITY
+     & ZTENT            ,&  !TENDENCY BEFORE CONVECTION
+     & ZTENQ            ,&  !TENDENCY BEFORE CONVECTION
+     & ZFPLCLPSL        ,&  !PRECIPITATION AS RAIN ZFPLCL+ ZFPLSL
+     & ZFPLCNPSN        ,&  !PRECIPITATION AS SNOW ZFPLCN+ ZFPLSN
+     & ZGP(1,MVD2T)     ,&  !TEMPERATURE AT 2 METERS
+     & ZVD2Q            ,&  !SPECIFIC HUMIDITY AT 2 METERS
+     & ZGP(1,MVD2D)     ,&  !DEW POINT TEMPERATURE AT 2 METERS
+     & ZUSTRG           ,&  !GRAVITY WAVE DRAG SURFACE U-STRESS
+     & ZVSTRG           ,&  !GRAVITY WAVE DRAG SURFACE V-STRESS
+     & ZRAIN_1D(1,M_U1) ,&  !U-COMPONENT OF WIND AT 10 METERS
+     & ZRAIN_1D(1,M_V1) ,&  !V-COMPONENT OF WIND AT 10 METERS
+     & ZDIFTS(1,NFLEVG) ,&  !SURFACE SENSIBLE HEAT FLUX
+     & ZDIFTQ(1,NFLEVG) ,&  !SURFACE MOISTURE FLUX
+     & ZGP(1,MVFCI)     ,&  !SEA-ICE MASK
+     & ZGP(1,MVFITM)    ,&  !LAND/SEA MASK
+     & ZRAIN_1D(1,M_P0) ,&  !PRESSURE AT SURFACE
+     & ZRAIN_1D(1,M_T0) ,&  !SKIN TEMPERATURE
+     & ZRAIN_2DCHAN(1,1,M_TB_OB)  ,&  !OBSERVATIONS
+     & PGEMU            ,&  !SINE OF LATITUDE
+     & PGECLO           ,&  !COSINE OF LONGITUDE
+     & PGESLO           ,&  !SINE OF LONGITUDE
+     & Zscan_obs         ,&  ! not done yet????
+     & Zifov_obs         ,&  ! not done yet????
+     & ZEANG            ,&  !ZENITH ANGLE
+     ! OUTPUTS
+     & IID           ,&
+     & IIT           ,&
+     & ZRAIN_2DLEV(1,1,M_P_FG)   ,&
+     & ZRAIN_2DLEV(1,1,M_T_AN)   ,&
+     & ZRAIN_2DLEV(1,1,M_Q_AN)   ,&
+     & ZRAIN_2DLEV(1,1,M_R_FG)   ,&
+     & ZRAIN_2DLEV(1,1,M_S_FG)   ,&
+     & ZRAIN_2DLEV(1,1,M_W_FG)   ,&
+     & ZRAIN_2DLEV(1,1,M_I_FG)   ,&
+     & ZRAIN_2DLEV(1,1,M_C_FG)   ,&
+     & ZRAIN_2DLEV(1,1,M_R_AN)   ,&
+     & ZRAIN_2DLEV(1,1,M_S_AN)   ,&
+     & ZRAIN_2DLEV(1,1,M_W_AN)   ,&
+     & ZRAIN_2DLEV(1,1,M_I_AN)   ,&
+     & ZRAIN_2DLEV(1,1,M_C_AN)   ,&
+     & ZRAIN_1D(1,M_PS_FG)         ,&
+     & ZRAIN_1D(1,M_PC_FG)         ,&
+     & ZRAIN_1D(1,M_PS_AN)         ,&
+     & ZRAIN_1D(1,M_PC_AN)         ,&
+     & ZRAIN_1D(1,M_WV_FG)         ,&
+     & ZRAIN_1D(1,M_WV_AN)         ,&
+     & ZRAIN_1D(1,M_ER_FG)         ,&
+     & ZRAIN_1D(1,M_ER_AN)         ,&
+     & ZRAIN_2DCHAN(1,1,M_TB_FG)   ,&
+     & ZRAIN_2DCHAN(1,1,M_TB_AN)   ,&
+     & ZRAIN_2DCHAN(1,1,M_TB_ER)   ,&
+     & ZRAIN_2DCHAN(1,1,M_TB_BI)   ,&
+     & ZRAIN_2DCHAN(1,1,M_TB_CO))
+  ENDIF
   
-CALL ONEDVAR_RAINTB( &
-& ZRAIN_2DLEV(1,1,M_T_FG) ,& !TEMPERATURE
-& ZRAIN_2DLEV(1,1,M_Q_FG) ,& !HUMIDITY
-& ZTENT            ,&  !TENDENCY BEFORE CONVECTION
-& ZTENQ            ,&  !TENDENCY BEFORE CONVECTION
-& ZFPLCLPSL        ,&  !PRECIPITATION AS RAIN ZFPLCL+ ZFPLSL
-& ZFPLCNPSN        ,&  !PRECIPITATION AS SNOW ZFPLCN+ ZFPLSN
-& ZGP(1,MVD2T)     ,&  !TEMPERATURE AT 2 METERS
-& ZVD2Q            ,&  !SPECIFIC HUMIDITY AT 2 METERS
-& ZGP(1,MVD2D)     ,&  !DEW POINT TEMPERATURE AT 2 METERS
-& ZUSTRG           ,&  !GRAVITY WAVE DRAG SURFACE U-STRESS
-& ZVSTRG           ,&  !GRAVITY WAVE DRAG SURFACE V-STRESS
-& ZRAIN_1D(1,M_U1) ,&  !U-COMPONENT OF WIND AT 10 METERS
-& ZRAIN_1D(1,M_V1) ,&  !V-COMPONENT OF WIND AT 10 METERS
-& ZDIFTS(1,NFLEVG) ,&  !SURFACE SENSIBLE HEAT FLUX
-& ZDIFTQ(1,NFLEVG) ,&  !SURFACE MOISTURE FLUX
-& ZGP(1,MVFCI)     ,&  !SEA-ICE MASK
-& ZGP(1,MVFITM)    ,&  !LAND/SEA MASK
-& ZRAIN_1D(1,M_P0) ,&  !PRESSURE AT SURFACE
-& ZRAIN_1D(1,M_T0) ,&  !SKIN TEMPERATURE
-& ZRAIN_2DCHAN(1,1,M_TB_OB)  ,&  !OBSERVATIONS
-& PGECLO           ,&  !COSINE OF LONGITUDE
-& PGESLO           ,&  !SINE OF LONGITUDE
-& PGEMU            ,&  !SINE OF LATITUDE
-& Zscan_obs         ,&  ! not done yet????
-& Zifov_obs         ,&  ! not done yet????
-& ZEANG            ,&  !ZENITH ANGLE
-! OUTPUTS
-& IID           ,&
-& IIT           ,&
-& ZRAIN_2DLEV(1,1,M_P_FG)   ,&
-& ZRAIN_2DLEV(1,1,M_T_AN)   ,&
-& ZRAIN_2DLEV(1,1,M_Q_AN)   ,&
-& ZRAIN_2DLEV(1,1,M_R_FG)   ,&
-& ZRAIN_2DLEV(1,1,M_S_FG)   ,&
-& ZRAIN_2DLEV(1,1,M_W_FG)   ,&
-& ZRAIN_2DLEV(1,1,M_I_FG)   ,&
-& ZRAIN_2DLEV(1,1,M_C_FG)   ,&
-& ZRAIN_2DLEV(1,1,M_R_AN)   ,&
-& ZRAIN_2DLEV(1,1,M_S_AN)   ,&
-& ZRAIN_2DLEV(1,1,M_W_AN)   ,&
-& ZRAIN_2DLEV(1,1,M_I_AN)   ,&
-& ZRAIN_2DLEV(1,1,M_C_AN)   ,&
-& ZRAIN_1D(1,M_PS_FG)         ,&
-& ZRAIN_1D(1,M_PC_FG)         ,&
-& ZRAIN_1D(1,M_PS_AN)         ,&
-& ZRAIN_1D(1,M_PC_AN)         ,&
-& ZRAIN_1D(1,M_WV_FG)         ,&
-& ZRAIN_1D(1,M_WV_AN)         ,&
-& ZRAIN_1D(1,M_ER_FG)         ,&
-& ZRAIN_1D(1,M_ER_AN)         ,&
-& ZRAIN_2DCHAN(1,1,M_TB_FG)   ,&
-& ZRAIN_2DCHAN(1,1,M_TB_AN)   ,&
-& ZRAIN_2DCHAN(1,1,M_TB_ER)   ,&
-& ZRAIN_2DCHAN(1,1,M_TB_BI)   ,&
-& ZRAIN_2DCHAN(1,1,M_TB_CO)   )
+!------------ Load Balancing Start -------------------------
+  IF(LDRAIN_LB .AND. CDPROC == 'M' .AND. KHLPRDY(1) > 0) THEN
+    !-- MASTER: Get Part NPROMA from Helper----
+    JJ=1
+    DO J=1,KCOPROCS(1)
+      IF(KHLPRDY(J+1) > 0)THEN
+        JJ=JJ+1
+        IF(IENDJ(JJ) /= 0) THEN
+          CALL ONEDVAR_RAINTB_RCV( ISTJ(JJ), IENDJ(JJ), KCOPROCS(J+1), KT, &
+           & IID           ,&
+           & IIT           ,&
+           & ZRAIN_1D(1,M_PS_FG)         ,&
+           & ZRAIN_1D(1,M_PC_FG)         ,&
+           & ZRAIN_1D(1,M_PS_AN)         ,&
+           & ZRAIN_1D(1,M_PC_AN)         ,&
+           & ZRAIN_1D(1,M_WV_FG)         ,&
+           & ZRAIN_1D(1,M_WV_AN)         ,&
+           & ZRAIN_1D(1,M_ER_FG)         ,&
+           & ZRAIN_1D(1,M_ER_AN)         ,&
+           & ZRAIN_2DCHAN(1,1,M_TB_FG)   ,&
+           & ZRAIN_2DCHAN(1,1,M_TB_AN)   ,&
+           & ZRAIN_2DCHAN(1,1,M_TB_ER)   ,&
+           & ZRAIN_2DCHAN(1,1,M_TB_BI)   ,&
+           & ZRAIN_2DCHAN(1,1,M_TB_CO))
+        ENDIF
+      ENDIF
+    ENDDO
+  ENDIF
+!------------ Load Balancing End -----------------------
 
   DO JROF=KSTGLO,MIN(KSTGLO-1+NPROMA,NGPTOT)
     MIT_GP(NSLCORE(JROF)) = &
@@ -683,16 +837,18 @@ CALL ONEDVAR_RAINTB( &
       ENDIF
     ENDDO
   ENDDO
-  DO IVB=1,MFLDS_2DLEV
-    DO JROF=KSTGLO,MIN(KSTGLO-1+NPROMA,NGPTOT)
-      IF(IID(JROF-KSTGLO+1) == 0)THEN
-        DO JLEV=1,NFLEVG
-          RAIN_2DLEV_GP(JLEV,NSLCORE(JROF),IVB) = &
-           &  ZRAIN_2DLEV(JROF-KSTGLO+1,JLEV,IVB) 
-        ENDDO
-      ENDIF
+  IF(LERAIN_LEV)THEN
+    DO IVB=1,MFLDS_2DLEV
+      DO JROF=KSTGLO,MIN(KSTGLO-1+NPROMA,NGPTOT)
+        IF(IID(JROF-KSTGLO+1) == 0)THEN
+          DO JLEV=1,NFLEVG
+            RAIN_2DLEV_GP(JLEV,NSLCORE(JROF),IVB) = &
+             &  ZRAIN_2DLEV(JROF-KSTGLO+1,JLEV,IVB) 
+          ENDDO
+        ENDIF
+      ENDDO
     ENDDO
-  ENDDO
+  ENDIF
   DO IVB=2,MFLDS_2DCHAN
     DO JROF=KSTGLO,MIN(KSTGLO-1+NPROMA,NGPTOT)
       IF(IID(JROF-KSTGLO+1) == 0)THEN
@@ -704,7 +860,7 @@ CALL ONEDVAR_RAINTB( &
     ENDDO
   ENDDO
 
-ENDIF
+ENDIF ! LERAIN_ACTIVE
 
 !*       4.3  NEW T+1, ACC. OF TEND. FOR NMI, DIAGNOSTICS
 

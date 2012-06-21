@@ -74,10 +74,14 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   Real(Kind=jprb) :: t(prof % nlevels)
   Real(Kind=jprb) :: w(prof % nlevels)
   Real(Kind=jprb) :: o(prof % nlevels)
+  Real(Kind=jprb) :: co2(prof % nlevels)
 
   ! reference profile
   Real(Kind=jprb) :: tr(prof % nlevels)
   Real(Kind=jprb) :: wr(prof % nlevels)
+  Real(Kind=jprb) :: wwr(prof % nlevels)
+  Real(Kind=jprb) :: co2r(prof % nlevels)
+  Real(Kind=jprb) :: twr(prof % nlevels)
 
   ! user - reference
   Real(Kind=jprb) :: dt(prof % nlevels)
@@ -91,15 +95,22 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   Real(Kind=jprb) :: sec_wr(prof %nlevels)
   Real(Kind=jprb) :: sum2_ww(prof %nlevels)
   Real(Kind=jprb) :: sum2_ow(prof %nlevels)
+  Real(Kind=jprb) :: sum2_twr(prof %nlevels)
+  Real(Kind=jprb) :: sum2_co2w(prof %nlevels)
+  Real(Kind=jprb) :: tr_sqrt(prof % nlevels)
 
-  ! TL variables
+  ! AD variables
   Real(Kind=jprb) :: t_ad(prof % nlevels)
   Real(Kind=jprb) :: w_ad(prof % nlevels)
   Real(Kind=jprb) :: o_ad(prof % nlevels)
+  Real(Kind=jprb) :: co2_ad(prof % nlevels)
 
   Real(Kind=jprb) :: tr_ad(prof % nlevels)
   Real(Kind=jprb) :: wr_ad(prof % nlevels)
   Real(Kind=jprb) :: or_ad(prof % nlevels)
+  Real(Kind=jprb) :: wwr_ad(prof % nlevels)
+  Real(Kind=jprb) :: co2r_ad(prof % nlevels)
+  Real(Kind=jprb) :: twr_ad(prof % nlevels)
 
   Real(Kind=jprb) :: dt_ad(prof % nlevels)
   Real(Kind=jprb) :: dto_ad(prof % nlevels)
@@ -107,6 +118,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   Real(Kind=jprb) :: tw_ad(prof % nlevels)
   Real(Kind=jprb) :: ww_ad(prof % nlevels)
   Real(Kind=jprb) :: ow_ad(prof % nlevels)
+  Real(Kind=jprb) :: co2w_ad(prof % nlevels)
 
 
   Real(Kind=jprb) :: sec_or_ad(prof %nlevels)
@@ -133,7 +145,12 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_AD',0,ZHOOK_HANDLE)
              & prof % o3(2 : prof % nlevels  ) ) / 2 
   Endif
 
-
+  If ( prof % co2_Data .And. coef % nco2 > 0 ) Then
+     co2(1) = prof % co2(1)
+     co2(2 : prof % nlevels ) = ( prof % co2(1 : prof % nlevels-1) + &
+             & prof % co2(2 : prof % nlevels  ) ) / 2  
+  Endif
+  
   !3) calculate deviations from reference profile (layers)
   ! if no input O3 profile, set to reference value (dto =0)
   ! Direct variables
@@ -143,7 +160,13 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_AD',0,ZHOOK_HANDLE)
   ! if no input O3 profile, set to reference value (or =1)
   ! Direct variables
   tr(:) = t(:) / coef % tstar(:)
+  tr_sqrt(:) = Sqrt(tr(:))
   wr(:) = w(:) / coef % wstar(:)
+  If ( prof % co2_Data .And. coef % nco2 > 0 ) Then
+   co2r(:) = co2(:) / coef % co2star(:)
+  Else
+   co2r(:) = 1.
+  Endif
 
   ! calculate profile / reference profile sums: tw ww ow
   ! if no input O3 profile, set to reference value (ow =1)
@@ -171,6 +194,25 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_AD',0,ZHOOK_HANDLE)
      End Do
   Endif
 
+  If ( prof % co2_Data .And. coef % nco2 > 0 ) Then
+     sum1 = 0.
+     sum2 = 0.
+     Do level = 1, prof % nlevels
+        sum1 = sum1 + coef % dpp( level ) *     co2        ( level ) 
+        sum2 = sum2 + coef % dpp( level ) * coef % co2star ( level ) 
+        sum2_co2w ( level ) = sum2
+     End Do
+     sum1 = 0.
+     sum2 = 0.
+     Do level = 1, prof % nlevels
+        sum1 = sum1 + coef % dpp( level ) *     t        ( level ) 
+        sum2 = sum2 + coef % dpp( level ) * coef % tstar ( level ) 
+        sum2_twr ( level ) =  sum2
+        twr( level ) = sum1 / sum2
+     End Do
+  Else
+    twr(:) = 1.
+  Endif
 
   ! Ajoint code
   !-------------
@@ -184,6 +226,28 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_AD',0,ZHOOK_HANDLE)
   tr_ad(:) = 0._JPRB
   tw_ad(:) = 0._JPRB
 
+  !5.5 CO2
+  !-------
+  If ( prof % co2_Data .And. coef % nco2 > 0 ) Then
+    co2r_ad(:)    = 0._JPRB
+    co2w_ad(:)    = 0._JPRB
+    twr_ad(:)     = 0._JPRB
+    co2_ad(:)     = 0._JPRB
+  !
+    twr_ad(:) = twr_ad(:) + predictors_ad % co2(10,:) * geom%seczen * tr_sqrt(:)
+    tr_ad(:) = tr_ad(:) + predictors_ad % co2(10,:) * 0.5 *  predictors % co2(7,:) / tr_sqrt(:)
+    twr_ad(:) = twr_ad(:) + predictors_ad % co2(9,:) * 3 * geom%seczen * predictors % co2(9,:)  &
+           & /  predictors % co2(7,:) 
+    co2w_ad(:) = co2w_ad(:) + 2 * geom%seczen * predictors_ad % co2(8,:) * Sqrt(predictors % co2(8,:))
+    twr_ad(:) = twr_ad(:) + predictors_ad % co2(7,:) * geom%seczen
+    predictors_ad % co2(6,:) = 0.
+    tr_ad(:) = tr_ad(:) + predictors_ad % co2(5,:)
+    tr_ad(:) = tr_ad(:) + 2 * predictors_ad % co2(4,:) * predictors % co2(3,:)
+    tr_ad(:) = tr_ad(:) + predictors_ad % co2(3,:) * geom%seczen
+    tr_ad(:) = tr_ad(:) + 2 * predictors_ad % co2(2,:) * predictors % co2(5,:)
+    co2r_ad(:) = co2r_ad(:) + predictors_ad % co2(1,:) * geom%seczen
+  Endif
+ 
   !5.4 cloud
   !---------
   If ( prof % clw_Data ) Then
@@ -393,6 +457,22 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_AD',0,ZHOOK_HANDLE)
     ! X1
   End Do
 
+  If ( prof % co2_Data .And. coef % nco2 > 0 ) Then
+     sum1 = 0.
+     Do level = prof_ad % nlevels, 1 , -1
+        sum1 = sum1 + co2w_ad(level) / sum2_co2w(level)
+        co2_ad( level ) = co2_ad( level ) + sum1 * coef % dpp( level ) 
+     End Do
+     sum1 = 0.
+     Do level = prof_ad % nlevels , 1, -1
+        sum1 = sum1 + twr_ad(level) / sum2_twr(level)
+        t_ad( level ) = t_ad( level ) + sum1 * coef % dpp( level ) 
+     End Do
+  Else
+    t_ad(:) = 0.
+    co2_ad(:) = 0.
+  Endif
+ !
   sum1 = 0._JPRB
   If ( prof % ozone_Data .And. coef % nozone > 0 ) Then
      Do level = prof_ad % nlevels, 1, -1        
@@ -416,6 +496,10 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_AD',0,ZHOOK_HANDLE)
   End Do
 
   
+  If ( prof % co2_Data .And. coef % nco2 > 0 ) Then
+     co2_ad(:) = co2_ad(:) + co2r_ad(:) / coef % co2star(:)
+  Endif
+
   If ( prof % ozone_Data .And. coef % nozone > 0 ) Then
      o_ad(:) = o_ad(:) + or_ad(:) / coef % ostar(:)
   Endif
@@ -424,6 +508,14 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_AD',0,ZHOOK_HANDLE)
 
   t_ad(:) = t_ad(:) + tr_ad(:) / coef % tstar(:)
 
+
+  If ( prof % co2_Data .And. coef % nco2 > 0 ) Then
+     prof_ad % co2(1 : prof_ad % nlevels-1) = prof_ad % co2(1 : prof_ad % nlevels-1) +&
+           & 0.5 *co2_ad(2 : prof_ad % nlevels ) 
+     prof_ad % co2(2 : prof_ad % nlevels)   = prof_ad % co2(2 : prof_ad % nlevels) +&
+           & 0.5 *co2_ad(2 : prof_ad % nlevels ) 
+     prof_ad % co2(1) = prof_ad % co2(1) + co2_ad(1)
+  Endif
 
   If ( prof % ozone_Data .And. coef % nozone > 0 ) Then
      t_ad(:) = t_ad(:) + dto_ad(:)

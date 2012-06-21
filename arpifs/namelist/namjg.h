@@ -19,7 +19,8 @@ NAMELIST/NAMJG/&
              &LJB_NONLINEAR_CVHUM, LJB_NONLINEAR_CVO3, &
              &LJBBALBETA, &
              &LJBENER, LCORCOSU, LSPFCE,&
-             &LCLMSFCE,LJBWAVELET, LJBWSTATS, LJBWFDMEM
+             &LCLMSFCE,LJBWAVELET, LJBWSTATS, LJBWFDMEM, &
+             &LJBZERO,LJTZERO,LJPZERO,LJLZERO
 
 !     ------------------------------------------------------------------
 

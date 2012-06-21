@@ -84,7 +84,7 @@ USE YOMSIMF  , ONLY : NSIMHEL  ,NSIRLN   ,NSIOTP   ,NSICTP   ,&
 USE YOMGLP   , ONLY : NO6HTSL  ,NOSFPTS
 USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
             &NTEMP    ,NPILOT   ,NSATEM   ,NPAOB    ,NSCATT   ,&
-            &NRARAD
+            &NLIMB
 USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,&
             &R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,&
             &RMDISIM  ,EPSMAC
@@ -502,9 +502,9 @@ DO JLEV = 1 , ILEVELS
 
   ELSEIF(ISOBTYP == NSCATT)     THEN
 
-!*          3.10        RAW RADIANCES
+!*          3.10        LIMB OBSERVATIONS
 
-  ELSEIF(ISOBTYP == NRARAD)     THEN
+  ELSEIF(ISOBTYP == NLIMB)     THEN
 
 !*          3.11        UNKNOWN SIM. OBS. TYPE
 

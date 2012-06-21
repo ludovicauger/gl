@@ -33,33 +33,40 @@ SUBROUTINE CVAR2 (YDVAZX)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Fisher    17-Mar-2004  Wavelet Jb 
 !        Y.Tremolet    18-Mar-2004 Model error change of variable
-!        Y.Tremolet    10-Jun-2004 Initial condition optional in control variable
+!        Y.Tremolet    10-Jun-2004 Initial condition optional in control vector
+!        Y.Tremolet    27-Jul-2004 Improve model error
+!        P.Burton :  29-09-04 LVARBC cleanup
+!        C. Fischer    21-May-2005 really loop on lam1d cv component and scale by 
+!                      its mean wind std dev
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMJG    , ONLY : LSUBBG
-USE YOMCVA   , ONLY : YSCALPSQRT, YRSCALPSQRT, NVATOVV, NVA1D
+USE YOMJG    , ONLY : LSUBBG, TMEANUVER
+USE YOMCVA   , ONLY : YSCALPSQRT, YRSCALPSQRT, NVATOVV, NVA3D,  NVA2D,  NVA1D
+USE YOMSPJB  , ONLY : SPA3JB, SPA2JB, SPA1JB
 USE YOMSKF   , ONLY : LSKF, NSKFVECS, YSKFROT, YSKFMAT, SKFSUBMAT
 USE YOMANCS  , ONLY : RMDI
 USE YOMVAR   , ONLY : LTOVSCV,  LVARBC,  LTSCV
 USE YOMVARBC , ONLY : YVARBC, NOBGROUP, NOBPARAM
-USE YOMTVRAD , ONLY : TOVSCVX, TOVSCVER
-USE YOMDIMO , ONLY: NOBTOV   , NOBNTV
-USE YOMSP, ONLY: SPA1
-USE YOMDIM  , ONLY: NFLEVL
-USE MODEL_ERROR, ONLY: LQEQB, ALPHAQ
+USE YOMTVRAD , ONLY : TOVSCVX, TOVSCVER,NVATOVLEN
+USE YOMDIM   , ONLY : NFLEVL, NFLSUR, NSPEC2
+USE MODEL_ERROR, ONLY: LQEQB, ALPHAQ, SPMODERR, GPMODERR, NCOMP_MODERR, &
+                     & NGRBMERRCV
+USE YOMDIMO , ONLY: NOBNTV
 USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR, DOT_PRODUCT
 USE CONTROL_VECTORS_COMM, ONLY : ALLGATHER_CVSECTION, SET_CVSECTION
+USE SPECTRAL_FIELDS
 USE YOMTS, ONLY : TSCVX, TSCVER
-
+USE YOMMP,  ONLY: MYLEVS
 
 IMPLICIT NONE
 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDVAZX 
-REAL(KIND=JPRB) :: ZWORK1(NSKFVECS), ZWORK2(NSKFVECS)
 
-INTEGER(KIND=JPIM) :: ii, JI, JJ, js, jf, jg, ibeg, iend
+TYPE(SPECTRAL_FIELD) :: YLSPERR
+INTEGER(KIND=JPIM) :: ii,ji,jj,jf,js,il,jg,ibeg,iend
+REAL(KIND=JPRB) :: ZWORK1(NSKFVECS), ZWORK2(NSKFVECS)
 REAL(KIND=JPRB) :: ZPS, zz
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -68,6 +75,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sqrtb.intfb.h"
 #include "sqrtq.intfb.h"
 #include "subbgs.intfb.h"
+#include "spgp2spec.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -75,7 +83,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !           ------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CVAR2',0,ZHOOK_HANDLE)
-IF (LSUBBG) CALL SUBBGS
+IF (LSUBBG) CALL SUBBGS(SPA3JB,SPA2JB,SPA1JB)
 
 !     3.    Apply B matrix
 !           --------------
@@ -83,13 +91,13 @@ IF (LSUBBG) CALL SUBBGS
 ! Parameters to be estimated
 
 IF (LVARBC) THEN ! Obs bias parameters
-  IF (nobparam/=SIZE(YDVAZX%params)) &
+  IF (NOBPARAM/=SIZE(YDVAZX%params)) &
    & CALL ABOR1('CVAR2: Parameter section of control variable wrong length')
   CALL CVARBC
   ibeg = 1
-  DO jg = 1, nobgroup
-    iend = ibeg + yvarbc(jg)%nparam - 1
-    YDVAZX%params(ibeg:iend) = yvarbc(jg)%params
+  DO jg = 1, NOBGROUP
+    iend = ibeg + YVARBC(jg)%NPARAM - 1
+    YDVAZX%params(ibeg:iend) = YVARBC(jg)%APARAMS
     ibeg = iend + 1
   ENDDO
 ENDIF
@@ -100,8 +108,13 @@ IF (YDVAZX%lam1d) THEN
   ii=0
   DO jf=1,NVA1D
     DO js=1,NFLEVL
+      il=MYLEVS(js)
       ii=ii+1
-      YDVAZX%lamcv(ii) = SPA1(js,jf)
+      IF (TMEANUVER(il,jf)/=0.) THEN
+        YDVAZX%lamcv(ii) = SPA1JB(js,jf) / TMEANUVER(il,jf)
+      ELSE
+        YDVAZX%lamcv(ii) = 0.0_JPRB
+      ENDIF
     ENDDO
   ENDDO
 ENDIF
@@ -111,7 +124,7 @@ ENDIF
 IF (YDVAZX%ltovscv) THEN
   ii=0
   DO jf=1,NVATOVV
-    DO js=1,NOBTOV
+    DO js=1,NVATOVLEN
       ii=ii+1
       IF (TOVSCVER(js,jf)/=RMDI) THEN
         YDVAZX%tovscv(ii) = TOVSCVX(js,jf) / TOVSCVER(js,jf)
@@ -136,16 +149,27 @@ IF (YDVAZX%ltscv) THEN
 ENDIF
 
 ! Model Error
-IF (YDVAZX%LMODERR) THEN
+IF (YDVAZX%nmoderr>0) THEN
   IF (LQEQB) THEN
     CALL ABOR1('CVAR2: SQRTB cannot be called twice anymore...')
     IF (SIZE(YDVAZX%moderr)/=SIZE(YDVAZX%initcv)) &
       & CALL ABOR1('CVAR2: Q=B impossible')
     CALL SQRTB(YDVAZX)
-    zz=1.0_JPRB*ALPHAQ
+    zz=1.0_JPRB*SQRT(ALPHAQ)
     YDVAZX%moderr(:)=zz*YDVAZX%moderr(:)
   ELSE
-    CALL SQRTQ(YDVAZX)
+    CALL ALLOCATE_SPEC(YLSPERR,YDVAZX%nserr,0, &
+                     & YDVAZX%ns3d,YDVAZX%ns2d,0,NGRBMERRCV)
+    ii=0
+    il=YLSPERR%nspsizel
+    DO jj=1,NCOMP_MODERR
+      CALL SPGP2SPEC(SPMODERR(jj),GPMODERR(jj),YLSPERR)
+      CALL SQRTQ(YLSPERR)
+      YDVAZX%MODERR(ii+1:ii+il)=YLSPERR
+      ii=ii+il
+    ENDDO
+    CALL DEALLOCATE_SPEC(YLSPERR)
+    IF (ii/=SIZE(YDVAZX%MODERR)) CALL ABOR1('CVAR2: Error size model error')
   ENDIF
 ENDIF
 

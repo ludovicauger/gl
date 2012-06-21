@@ -1,5 +1,9 @@
 SUBROUTINE check_linksdb(khandle, kpoolno, kmxupd)
 
+#ifdef NAG
+use f90_unix_proc, only: sleep
+#endif
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -56,12 +60,12 @@ endif
 !           equal to irows_body
 
 CALL GETDB('CHECK_LINKSDB', 0, rc, info, 0, ZINFO, 0, &
- & MDIDB, MDIDB, kpoolno, MDIDB, MDIDB, MDIDB)  ! -- Obtains data to MOBSU 
+ & MDIDB, MDIDB, kpoolno, MDIDB, MDIDB, MDIDB)  ! -- Obtains data to ROBSU 
 
-sum_body_len = sum(MOBSU(1:NROWS_MOBSU,MLNK_HDR2BODY(2)))
-sum_errstat_len = sum(MOBSU(1:NROWS_MOBSU,MLNK_HDR2ERRSTAT(2)))
+sum_body_len = sum(ROBSU(1:NROWS_ROBSU,MLNK_HDR2BODY(2)))
+sum_errstat_len = sum(ROBSU(1:NROWS_ROBSU,MLNK_HDR2ERRSTAT(2)))
 do jup=1,kmxupd
-  sum_update_len(jup) = sum(MOBSU(1:NROWS_MOBSU,MLNK_HDR2UPDATE(2,jup)))
+  sum_update_len(jup) = sum(ROBSU(1:NROWS_ROBSU,MLNK_HDR2UPDATE(2,jup)))
 enddo
 
 LLokay = LLokay .and. (sum_body_len == irows_body)
@@ -83,18 +87,18 @@ endif
 ioff_col = MLNK_HDR2BODY(1)
 ilen_col = MLNK_HDR2BODY(2)
 jump = 0
-do j=2,NROWS_MOBSU
-  jump = jump + MOBSU(j,ioff_col) - MOBSU(j-1,ioff_col) - MOBSU(j-1,ilen_col)
-!!  LLokay = LLokay .and. (MOBSU(j-1,ilen_col) == jump)
+do j=2,NROWS_ROBSU
+  jump = jump + ROBSU(j,ioff_col) - ROBSU(j-1,ioff_col) - ROBSU(j-1,ilen_col)
+!!  LLokay = LLokay .and. (ROBSU(j-1,ilen_col) == jump)
 enddo
 LLokay = LLokay .and. (jump == 0)
 
 ioff_col = MLNK_HDR2ERRSTAT(1)
 ilen_col = MLNK_HDR2ERRSTAT(2)
 jump = 0
-do j=2,NROWS_MOBSU
-  jump = jump + MOBSU(j,ioff_col) - MOBSU(j-1,ioff_col) - MOBSU(j-1,ilen_col)
-!!  LLokay = LLokay .and. (MOBSU(j-1,ilen_col) == jump)
+do j=2,NROWS_ROBSU
+  jump = jump + ROBSU(j,ioff_col) - ROBSU(j-1,ioff_col) - ROBSU(j-1,ilen_col)
+!!  LLokay = LLokay .and. (ROBSU(j-1,ilen_col) == jump)
 enddo
 LLokay = LLokay .and. (jump == 0)
 
@@ -102,9 +106,9 @@ do jup=1,kmxupd
   ioff_col = MLNK_HDR2UPDATE(1,jup)
   ilen_col = MLNK_HDR2UPDATE(2,jup)
   jump = 0
-  do j=2,NROWS_MOBSU
-    jump = jump + MOBSU(j,ioff_col) - MOBSU(j-1,ioff_col) - MOBSU(j-1,ilen_col)
-!!    LLokay = LLokay .and. (MOBSU(j-1,ilen_col) == jump)
+  do j=2,NROWS_ROBSU
+    jump = jump + ROBSU(j,ioff_col) - ROBSU(j-1,ioff_col) - ROBSU(j-1,ilen_col)
+!!    LLokay = LLokay .and. (ROBSU(j-1,ilen_col) == jump)
   enddo
   LLokay = LLokay .and. (jump == 0)
 enddo

@@ -86,7 +86,7 @@ USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,&
 USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
             &NTEMP    ,NPILOT   ,NSATEM   ,NSTMCD   ,NSTOVS   ,&
             &NGTHRB   ,NGTHR1   ,NGTHR2   ,NSSMI    ,NPAOB    ,&
-            &NSCATT   ,NRARAD
+            &NSCATT
 USE YOMCMHDR , ONLY : NCMOTP   ,NCMOCH   ,NCDTBP   ,NCDTOC
 
 

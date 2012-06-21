@@ -66,7 +66,7 @@ USE YOMNUMC  , ONLY : NMDI     ,RADIANS  ,RTT      ,R2ES     ,&
 USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
             &NTEMP    ,NPILOT   ,NSATEM   ,NGTHRB   ,NGTHR1   ,&
             &NGTHR2   ,NSSMI    ,NSTRO3   ,NPAOB    ,NSCATT   ,&
-            &NRARAD
+            &NLIMB
 USE YOMCMHDR , ONLY : NCMFHL   ,NCMFIHL  ,NCMFCHL  ,NCMRLN   ,&
             &NCMIRLN  ,NCMHLN   ,NCMIHLN  ,NCMHFLN  ,NCMFHILN ,&
             &NCMFHCLN ,NCMOHILN ,NCMBLN   ,NCMBILN  ,NCMBFL   ,&
@@ -457,9 +457,9 @@ ELSEIF(KOBTYP == NSCATT)       THEN
 
   KHEADER(IOFFSET+NCMSCPFL ) = 0
 
-!*          2.1.10      RAW RADIANCE
+!*          2.1.10      LIMB OBSERVATIONS
 
-ELSEIF(KOBTYP == NRARAD)       THEN
+ELSEIF(KOBTYP == NLIMB)       THEN
 
 !*          2.1.11      UNKNOWN OBS. TYPE
 
@@ -1134,9 +1134,9 @@ ELSEIF(KOBTYP == NSCATT)       THEN
     LLDOIT = .TRUE.
   ENDIF
 
-!*          2.2.14      RAW RADIANCE
+!*          2.2.14      LIMB OBSERVATIONS
 
-ELSEIF(KOBTYP == NRARAD)       THEN
+ELSEIF(KOBTYP == NLIMB)       THEN
 
 !*          2.2.14.1    MODEL PROFILE
 

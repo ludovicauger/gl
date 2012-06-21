@@ -8,6 +8,9 @@ SUBROUTINE SHUFFLE_ODB(log_io, dbase_in, dbase_out, &
 
 !== The main driver to shuffle observational data using ODB software
 
+#ifdef NAG
+use f90_unix_env, only: getenv
+#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -40,6 +43,8 @@ INTERFACE
 #include "setactivedb.h"
 #include "closedb.h"
 #include "swapoutdb.h"
+#include "sort_prepare_odb.h"
+#include "obs_sort_odb.h"
 END INTERFACE
 
 INTERFACE SETPARAM_OBSORT
@@ -84,6 +89,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
 IF (LHOOK) CALL DR_HOOK('SHUFFLE_ODB',0,ZHOOK_HANDLE)
+!===================================================================
+write (log_io,*) 'shuffle_odb called with kandat=',kandat, &
+             & ' kantim=',kantim,&
+             & ' ktbmar=',ktbmar,&
+             & ' ktfmar=',ktfmar,&
+             & ' num_time_slots=',num_time_slots
+!===================================================================
 cltransmode = trim(dbase_in)//' --> '//trim(dbase_out)
 LLshuffle = (dbase_in /= dbase_out)
 if (LECMWF) then
@@ -216,17 +228,17 @@ if (LECMWF.or.(i_time_delta==0)) then
   i_min  = mod(KANTIM/100,100) - mod(abs(KTBMAR),60)
   i_sec  = mod(KANTIM,100)
 
-  if (i_min < 0) then
-    i_min = 60 - abs(i_min)
+  do while (i_min < 0)
+    i_min = i_min + 60
     i_hour = i_hour - 1
-  endif
+  enddo
 
   i_yyyy = KANDAT/10000
   i_mm   = mod(KANDAT/100,100)
   i_day  = mod(KANDAT,100)
 
-  if (i_hour < 0) then
-    i_hour = 24 - abs(i_hour)
+  do while (i_hour < 0)
+    i_hour = i_hour + 24
 
     i_day_incr = -1
     CALL updcal2(&
@@ -237,7 +249,7 @@ if (LECMWF.or.(i_time_delta==0)) then
     i_day  = i_day_new
     i_mm   = i_mm_new
     i_yyyy = i_yyyy_new
-  endif
+  enddo
 
   i_start_time = i_hour * 10000 + i_min * 100 + i_sec
   i_start_date = i_yyyy * 10000 + i_mm  * 100 + i_day
@@ -247,6 +259,12 @@ if (LECMWF.or.(i_time_delta==0)) then
   else
     i_time_delta = (KTFMAR - KTBMAR)
   endif
+!===================================================================
+write (log_io,*) 'shuffle_odb sets: i_start_date=',i_start_date, &
+               & ' i_start_time=',i_start_time, &
+               & ' num_time_slots=',num_time_slots, &
+               & ' i_time_delta=',i_time_delta
+!===================================================================
 else
   i_yyyy = KANDAT/10000
 endif

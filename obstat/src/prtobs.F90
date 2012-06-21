@@ -27,7 +27,7 @@ do jj=1,knbdata
 
   ! Coded items : print the matching explanatory string
   !report type code
-  ityp=int(pfbk(jj,irtyp))
+  ityp=kfbk(jj,irtyp)
   cstr='??? '
   do jk=1,size(isubtypcode,dim=1)
     if (isubtypcode(jk,ndatabase)==ityp) cstr=csubtypname(jk)
@@ -43,7 +43,7 @@ do jj=1,knbdata
   print*,cobit(idtyp),' : ',ipar,' ',trim(cstr)
 
   !instrument/sensor code
-  iins=int(pfbk(jj,irins))
+  iins=int(kfbk(jj,irins))
   cstr='??? '
   do jk=1,size(iinstcode)
     if (iinstcode(jk)==iins) cstr=cinstname(jk)

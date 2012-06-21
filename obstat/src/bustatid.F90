@@ -1,4 +1,4 @@
-subroutine bustatid(zreptyp,zstatid,zacarid,zwmoblk,cstatid)
+subroutine bustatid(ireptyp,zstatid,zacarid,zwmoblk,cstatid)
 
 ! try and decode a station ID string from BUFR. 
 ! Inspired from code by Drasko & Erik.
@@ -6,14 +6,14 @@ subroutine bustatid(zreptyp,zstatid,zacarid,zwmoblk,cstatid)
 use globvar
 use bufrvar
 implicit none 
-real, intent(in) :: zreptyp,zacarid,zwmoblk,zstatid
+integer, intent(in) :: ireptyp
+real, intent(in) :: zacarid,zwmoblk,zstatid
 character(len=10), intent(out) :: cstatid
-integer ireptyp,iblk,istid,ioffset,jj
+integer iblk,istid,ioffset,jj
 !ioffset=(isec3(3)*ielem  ! only needed for multisubsets
 
 cstatid='unknown'
-if (zreptyp==rindef) return
-ireptyp=nint(zreptyp)
+if (ireptyp==nindef) return
 
 ! land synops, land pilots, profilers, land temp
 if (any( (/1,3,91,95,96,101/)==ireptyp )) then

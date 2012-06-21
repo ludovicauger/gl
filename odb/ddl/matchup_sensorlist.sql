@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'matchup_sensorlist.sql'
 //
-//   Last updated:  28-Feb-2003
+//   Last updated:  28-Jan-2005
 //
 
 READONLY;
@@ -15,6 +15,6 @@ CREATE VIEW matchup_sensorlist AS
     FROM poolmask
    WHERE ($obstype  == -1 OR obstype  == $obstype)
      AND ($codetype == -1 OR codetype == $codetype)
-     AND abs(sensor) <> $mdi
+     AND sensor is not NULL
  SORT BY tslot, sensor
 ;

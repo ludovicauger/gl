@@ -1,22 +1,22 @@
 Subroutine Rttov_cld_k  ( &
-     & errorstatus,  &! out
-     & nfrequencies,    &! in
-     & nchannels,    &! in
-     & nbtout,    &! in
-     & nprofiles,    &! in
-     & channels,     &! in
-     & polarisations,     &! in
-     & lprofiles,    &! in
-     & profiles,     &! in
-     & cld_profiles, &! in
-     & coef,         &! in
-     & switchrad,    &! in
-     & calcemiss,    &! in
-     & emissivity,   &! inout
-     & profiles_k ,     &! inout
-     & cld_profiles_k , &! inout
-     & emissivity_k ,   &! inout
-     & cld_radiance)     ! inout 
+      & errorstatus,     &! out
+      & nfrequencies,    &! in
+      & nchannels,       &! in
+      & nbtout,          &! in
+      & nprofiles,       &! in
+      & channels,        &! in
+      & polarisations,   &! in
+      & lprofiles,       &! in
+      & profiles,        &! in
+      & cld_profiles,    &! in
+      & coef,            &! in
+      & switchrad,       &! in
+      & calcemis,        &! in
+      & emissivity,      &! inout
+      & profiles_k ,     &! inout
+      & cld_profiles_k , &! inout
+      & emissivity_k ,   &! inout
+      & cld_radiance)     ! inout 
 
   ! Description:
   ! to compute microwave multi-channel radiances and brightness
@@ -27,7 +27,7 @@ Subroutine Rttov_cld_k  ( &
   ! switchrad == false   total is the input, radiance
   ! The AD outputs cld_profiles_ad, profiles_ad and emissivity_ad should be
   ! allocated and initialised before calling the subroutine
-  ! 
+  !
   ! Copyright:
   !    This software was developed within the context of
   !    the EUMETSAT Satellite Application Facility on
@@ -47,7 +47,7 @@ Subroutine Rttov_cld_k  ( &
   !
   ! The K outputs cld_profiles_k , profiles_k  and emissivity_k  should be
   ! allocated and initialised before calling the subroutine
-  ! 
+  !
   ! Current Code Owner: SAF NWP
   !
   ! History:
@@ -55,6 +55,7 @@ Subroutine Rttov_cld_k  ( &
   ! -------   ----     -------
   !  1.0       09/2003   Initial version (F. Chevallier) Note not based on RTTOV-7 code
   !  1.1       08/01/04  Added polarisation (S English)
+  !  1.2       06/10/04  Change stop to return (J Cameron)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -63,49 +64,52 @@ Subroutine Rttov_cld_k  ( &
   ! Declarations:
 
   Use rttov_const, Only :   &
-       & sensor_id_mw        ,&
-       & errorstatus_success ,&
-       & errorstatus_fatal   ,&
-       & overlap_scheme 
+        & sensor_id_mw        ,&
+        & errorstatus_success ,&
+        & errorstatus_fatal   ,&
+        & overlap_scheme 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-       
+
   Use rttov_types, Only :    &
-       & rttov_coef           ,&
-       & geometry_Type        ,&
-       & profile_Type         ,&
-       & profile_cloud_Type   ,&
-       & radiance_cloud_Type 
+        & rttov_coef           ,&
+        & geometry_Type        ,&
+        & profile_Type         ,&
+        & profile_cloud_Type   ,&
+        & radiance_cloud_Type 
 
   Use parkind1, Only : jpim     ,jprb
   Implicit None
 
+#include "rttov_cld_ad.h"
+#include "rttov_errorreport.h"
+
   !subroutine arguments:
-  Integer(Kind=jpim), Intent(in)    :: nfrequencies
-  Integer(Kind=jpim), Intent(in)    :: nchannels
-  Integer(Kind=jpim), Intent(in)    :: nbtout
-  Integer(Kind=jpim), Intent(in)    :: nprofiles
-  Integer(Kind=jpim), Intent(in)    :: channels(nfrequencies)
-  Integer(Kind=jpim), Intent(in)    :: polarisations(nchannels,3)
-  Integer(Kind=jpim), Intent(in)    :: lprofiles(nfrequencies)
-  Logical,             Intent(in)    :: switchrad  ! true if input is BT
-  Type(profile_Type),  Intent(inout)     :: profiles(nprofiles)
-  Type(profile_cloud_Type), Intent(in)   :: cld_profiles(nprofiles)
-  Type(rttov_coef),    Intent(in)    :: coef
-  Logical,             Intent(in)    :: calcemiss(nchannels)
-  Real(Kind=jprb),                Intent(inout) :: emissivity(nchannels)
-  Type(radiance_cloud_type), Intent(inout)   :: cld_radiance! in because of meme allocation
+  Integer(Kind=jpim),        Intent(in)    :: nfrequencies
+  Integer(Kind=jpim),        Intent(in)    :: nchannels
+  Integer(Kind=jpim),        Intent(in)    :: nbtout
+  Integer(Kind=jpim),        Intent(in)    :: nprofiles
+  Integer(Kind=jpim),        Intent(in)    :: channels(nfrequencies)
+  Integer(Kind=jpim),        Intent(in)    :: polarisations(nchannels,3)
+  Integer(Kind=jpim),        Intent(in)    :: lprofiles(nfrequencies)
+  Logical,                   Intent(in)    :: switchrad  ! true if input is BT
+  Type(profile_Type),        Intent(inout) :: profiles(nprofiles)
+  Type(profile_cloud_Type),  Intent(in)    :: cld_profiles(nprofiles)
+  Type(rttov_coef),          Intent(in)    :: coef
+  Logical,                   Intent(in)    :: calcemis(nchannels)
+  Real(Kind=jprb),           Intent(inout) :: emissivity(nchannels)
+  Type(radiance_cloud_type), Intent(inout) :: cld_radiance! in because of meme allocation
   Type(profile_Type),        Intent(inout) :: profiles_k(nchannels)
   Type(profile_cloud_Type),  Intent(inout) :: cld_profiles_k(nchannels)
-  Real(Kind=jprb),                      Intent(inout) :: emissivity_k(nchannels)
-  Integer(Kind=jpim),                   Intent(out)   :: errorstatus(nprofiles)
+  Real(Kind=jprb),           Intent(inout) :: emissivity_k(nchannels)
+  Integer(Kind=jpim),        Intent(out)   :: errorstatus(nprofiles)
 
   !local variables:
   Integer(Kind=jpim) :: i, j, jj, k, istart, istop, nchan, nprof ,nfreq
   Integer(Kind=jpim) :: kchan, kstart, kstop, kemis
   Integer(Kind=jpim) :: kbtout, jstart, jstop, jcount
-  Integer(Kind=jpim)         :: kpol(nchannels/nprofiles,3)      
+  Integer(Kind=jpim)         :: kpol(nchannels/nprofiles,3)
   Integer(Kind=jpim) :: kchannels(nfrequencies/nprofiles)
-  Logical            :: kcalcemiss(nchannels/nprofiles)
+  Logical            :: kcalcemis(nchannels/nprofiles)
   Real(Kind=jprb)    :: kemissivity(nchannels/nprofiles)
   Integer(Kind=jpim) :: freq
   Type(geometry_Type)   :: angles(nprofiles)    ! geometry angles
@@ -113,13 +117,16 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   Type(profile_cloud_Type)   :: cld_profiles_ad(1)
   Type(radiance_cloud_type)  :: cld_rad
   Type(radiance_cloud_type)  :: cld_radiance_ad
-  Real(Kind=jprb)                       :: emissivity_ad(nchannels/nprofiles)
-  Integer(Kind=jpim)                    :: lprof(nfrequencies/nprofiles)
-  Real(Kind=jprb)                       :: total_ref(nchannels), bt_ref(nchannels)
+  Real(Kind=jprb)            :: emissivity_ad(nchannels/nprofiles)
+  Integer(Kind=jpim)         :: lprof(nfrequencies/nprofiles)
+  Real(Kind=jprb)            :: total_ref(nchannels), bt_ref(nchannels)
+  Character (len=80) :: errMessage
+  Character (len=11) :: NameOfRoutine = 'rttov_cld_k'
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
-
 IF (LHOOK) CALL DR_HOOK('RTTOV_CLD_K',0,ZHOOK_HANDLE)
+  errorstatus(:) = errorstatus_success
+
   nprof = 1
   nfreq = nfrequencies/nprofiles
   kbtout = nbtout/nprofiles
@@ -155,14 +162,14 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CLD_K',0,ZHOOK_HANDLE)
     istop = istart + kchan - 1
     kstart = kstop + 1
     kstop = kstart + nfreq - 1
-    nchan = kchan 
+    nchan = kchan
     jstart = jstop + 1
-    jstop = jstart + kbtout -1 
+    jstop = jstart + kbtout -1
     ! transfer arrays to single profile arrays
     kpol(1:nchan,:) = polarisations(1:nchan,:) ! Note assumes first array is same for every prof
     kchannels(1:nfreq) = channels(kstart:kstop)
     kemissivity(1:nchan) = emissivity(istart:istop)
-    kcalcemiss(1:nchan) = calcemiss(istart:istop)
+    kcalcemis(1:nchan) = calcemis(istart:istop)
 
     ! Allocate structure with arrays dimensioned to nchan
     Allocate( cld_radiance_ad % clear    ( nchan ) )
@@ -277,29 +284,31 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CLD_K',0,ZHOOK_HANDLE)
       emissivity_ad(:) = 0._JPRB
 
       Call Rttov_cld_ad  ( &
-         & errorstatus,          &! out
-         & nfreq,                &! in
-         & nchan,                &! in
-         & kbtout,               &! in
-         & nprof,                &! in
-         & kchannels,            &! in
-         & kpol,                 &! in
-         & lprof,                &! in
-         & profiles(i),          &! in
-         & cld_profiles(i),      &! in
-         & coef,                 &! in
-         & switchrad,            &! in
-         & kcalcemiss,           &! in
-         & kemissivity,          &! inout
-         & profiles_ad,          &! inout
-         & cld_profiles_ad,      &! inout
-         & emissivity_ad,        &! inout
-         & cld_rad,              &! inout
-         & cld_radiance_ad )      ! inout 
+          & errorstatus(i),       &! out
+          & nfreq,                &! in
+          & nchan,                &! in
+          & kbtout,               &! in
+          & nprof,                &! in
+          & kchannels,            &! in
+          & kpol,                 &! in
+          & lprof,                &! in
+          & profiles(i),          &! in
+          & cld_profiles(i),      &! in
+          & coef,                 &! in
+          & switchrad,            &! in
+          & kcalcemis,            &! in
+          & kemissivity,          &! inout
+          & profiles_ad,          &! inout
+          & cld_profiles_ad,      &! inout
+          & emissivity_ad,        &! inout
+          & cld_rad,              &! inout
+          & cld_radiance_ad )      ! inout 
 
-      If ( errorstatus(1) == errorstatus_fatal ) Then
-         write (*,*) 'rttov_cld_k: rttov_cld_ad error for profile',i
-         Stop
+      If ( errorstatus(i) == errorstatus_fatal ) Then
+         Write( errMessage, '( "error in rttov_cld_ad")' )
+         Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
+IF (LHOOK) CALL DR_HOOK('RTTOV_CLD_K',1,ZHOOK_HANDLE)
+         Return
       End If
 
       !
@@ -319,11 +328,11 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CLD_K',0,ZHOOK_HANDLE)
        profiles_k(jcount) % s2m % p = profiles_ad(1) % s2m % p
        profiles_k(jcount) % s2m % u = profiles_ad(1) % s2m % u
        profiles_k(jcount) % s2m % v = profiles_ad(1) % s2m % v
-  
+
        ! increments for skin variables
        profiles_k(jcount) % skin % t        = profiles_ad(1) % skin % t
        profiles_k(jcount) % skin % fastem   = profiles_ad(1) % skin % fastem
- 
+
       ! Cloud profiles
        cld_profiles_k(jcount) % p  (:) = cld_profiles_ad(1) % p  (:)
        cld_profiles_k(jcount) % ph (:) = cld_profiles_ad(1) % ph (:)
@@ -336,13 +345,13 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CLD_K',0,ZHOOK_HANDLE)
        ! increments for surface emissivity
        If ( kemis <= istop )Then
          jj = kpol(j-istart+1,2)
-         Do k = 1 , kpol(jj,3) 
+         Do k = 1 , kpol(jj,3)
            emissivity_k(kemis) = emissivity_ad(kemis-istart+1)
            kemis = kemis + 1
          Enddo
        Endif
 
-       ! Save cloudy radiance/brightness temperature 
+       ! Save cloudy radiance/brightness temperature
        total_ref(istart:istop) = cld_rad % total (1:nchan)
        bt_ref   (istart:istop) = cld_rad % bt    (1:nchan)
 
@@ -391,7 +400,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CLD_K',0,ZHOOK_HANDLE)
   Do j = 1, nchan
     profiles_k(j) % p(:)   = 0._JPRB
     profiles_k(j) % clw(:) = 0._JPRB
-    profiles_k(j) % ctp       = 0._JPRB  
+    profiles_k(j) % ctp       = 0._JPRB
     profiles_k(j) % cfraction = 0._JPRB
   Enddo
 

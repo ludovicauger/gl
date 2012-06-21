@@ -20,7 +20,10 @@ character (len=60)  :: carea       ! string holding area def
 character (len=80)  :: cline       ! string holding area def
 logical lfound                     ! true if areaname found in table
 logical llbufr                     ! true if data is in BUFR format
-integer jj,jk,inb,jl1,jl2,iodbpartype,iodbcodetype
+integer jj,jk,inb,jl1,jl2,iodbpartype,iitmloc
+integer iauxcodetype(100),iauxodbcodetype(100)
+integer iauxnbtyp,iodbnbtyp,idimmin,idimmax
+
 real zzz
 
 ! Load the statdef data into structure 'sta' at position idx.
@@ -39,9 +42,9 @@ read(iunit,err=992,end=992,fmt=*) ckey, sta(idx)%kind
 
 if (ckey/='statkind=') call abor1('inisoft:bad statkind spec')
 
-if ((sta(idx)%kind<1).or.(sta(idx)%kind>7)) then
+if ((sta(idx)%kind<1).or.(sta(idx)%kind>8)) then
      print*,'inisoftdef: read statkind=',sta(idx)%kind
-     print*,'inisoftdef: it should be between 1 and 7 (1=rmsplot,2=histogram)'
+     print*,'inisoftdef: it should be between 1 and 8 (1=rmsplot,2=histogram)'
      call abor1('Error inisoftdef: unrecognized stat kind')
 endif
 
@@ -109,16 +112,7 @@ else  ! area specified by numerical N/S/E/W after the key
      call abor1('Error inisoftdef: extra items on area spec line')
    endif
 endif
-if ( (sta(idx)%north<-90.).or.(sta(idx)%north>90.).or. &
-     (sta(idx)%south<-90.).or.(sta(idx)%south>90.).or. &
-     (sta(idx)%east<-180.).or.(sta(idx)%east>180.).or. &
-     (sta(idx)%west<-180.).or.(sta(idx)%west>180.).or. &
-     (sta(idx)%north<=sta(idx)%south) ) then
-       print*,'inisoftdef: read NSEW area=', &
-         sta(idx)%north,sta(idx)%south,sta(idx)%east,sta(idx)%west
-       print*,'inisoftdef: NSEW should be -90<=S<N<=90, -180<=W<E<=180'
-       call abor1('Error inisoftdef: impossible domain definition')
-endif
+
 if (sta(idx)%vmin>sta(idx)%vmax) call abor1('Error inisoftdef:impossible layer')
 
 if (iverb>3) print*,'inisoftdef: processing spec: types'
@@ -132,30 +126,56 @@ endif
 read(cline,err=992,end=992,fmt=*) ckey
 if (ckey/='types=') call abor1('inisoft:bad types spec')
 call countlist(cline,inb)
-sta(idx)%nbtyp=inb-1
-if ( (sta(idx)%nbtyp<1).or.(sta(idx)%nbtyp>100) ) &
+iauxnbtyp=inb-1
+if ( (iauxnbtyp<1).or.(iauxnbtyp>100) ) &
   call abor1('Error inisoftdef: impossible nb types')
-allocate( sta(idx)%typ(sta(idx)%nbtyp) )   ! list of types
+iauxcodetype(:)=-999
 read(cline,err=992,end=992,fmt=*) ckey, &
-  (sta(idx)%typ(jk),jk=1,sta(idx)%nbtyp)
+  (iauxcodetype(jk),jk=1,iauxnbtyp)
+
+if (size(isubtypcode,dim=2).ge.2) then
+  idimmin=minval(isubtypcode(:,2))
+  idimmax=maxval(isubtypcode(:,2))
+  if (allocated(iodb2bufrtyp)) deallocate(iodb2bufrtyp)
+  allocate (iodb2bufrtyp(idimmin:idimmax))
+  iodb2bufrtyp(:)=-999
+  do jl2=1,size(isubtypcode,dim=1)
+    iodb2bufrtyp(isubtypcode(jl2,2))=isubtypcode(jl2,1) 
+  enddo
+endif
+
 
 llbufr=(cobsformat=='BUFR')
 if (.not.llbufr .and. .not.lodbstat) then
+
+! Not trivial because there may be more than one ODB code type for one BUFR code type
+! If lwrbufrtypes=.t. the BUFR subtypes are required for the write out of txt-files and
+!  the ODB subtypes are required for the cracking of ODB input data files 
+
+  iauxodbcodetype(:)=-999
   if (lwrbufrtypes) then
-   allocate( sta(idx)%bufrtyp(sta(idx)%nbtyp) )   ! BUFR style list of types
-   sta(idx)%bufrtyp(1:sta(idx)%nbtyp)=sta(idx)%typ(1:sta(idx)%nbtyp)
+   sta(idx)%nbbufrtyp=iauxnbtyp
+   allocate( sta(idx)%bufrtyp(sta(idx)%nbbufrtyp) )   ! BUFR style list of types
+   sta(idx)%bufrtyp(1:sta(idx)%nbbufrtyp)=iauxcodetype(1:sta(idx)%nbbufrtyp)
   endif
   if (iverb>3) print*,'inisoftdef: types redefined from bufr to odb'
-  do jl1=1,sta(idx)%nbtyp
-    iodbcodetype=-999
+  iodbnbtyp=0
+  do jl1=1,sta(idx)%nbbufrtyp
     do jl2=1,size(isubtypcode,dim=1)
-      if (sta(idx)%typ(jl1) .eq. isubtypcode(jl2,1)) then
-        iodbcodetype=isubtypcode(jl2,2)
-        exit
+      if (sta(idx)%bufrtyp(jl1) .eq. isubtypcode(jl2,1)) then
+        iodbnbtyp=iodbnbtyp+1
+        iauxodbcodetype(iodbnbtyp)=isubtypcode(jl2,2) 
       endif
     enddo
-    sta(idx)%typ(jl1)=iodbcodetype
   enddo
+
+  sta(idx)%nbtyp=iodbnbtyp
+  allocate( sta(idx)%typ(sta(idx)%nbtyp) )   ! list of types ODB style
+  sta(idx)%typ(1:sta(idx)%nbtyp)=iauxodbcodetype(1:sta(idx)%nbtyp)
+else
+  sta(idx)%nbtyp=iauxnbtyp
+  allocate( sta(idx)%typ(sta(idx)%nbtyp) )   ! list of types BUFR style
+  sta(idx)%typ(1:sta(idx)%nbtyp)=iauxcodetype(1:sta(idx)%nbtyp)
 endif
 
 if (iverb>3) print*,'inisoftdef: processing spec: params'
@@ -213,12 +233,15 @@ if ( (sta(idx)%nbitm<1).or.(sta(idx)%nbitm>100) ) &
 allocate( sta(idx)%itm(sta(idx)%nbitm) )   ! list of items
 read(cline,err=992,end=992,fmt=*) ckey, &
   (sta(idx)%itm(jk),jk=1,sta(idx)%nbitm)
-if ( (maxval(sta(idx)%itm(:))>nbfbk_real+nbfbk_int+nvirtual).or. &
-     (minval(sta(idx)%itm(:))<1) ) then
-  print*,'inisoftdef: read itemlist=',(sta(idx)%itm(jj),jj=1,sta(idx)%nbitm)
-  print*,'inisoftdef: item indices should be between 1 and ',nbfbk_real+nbfbk_int+nvirtual
-  call abor1('Error inisoftdef: impossible item list')
-endif
+do jk=1,sta(idx)%nbitm
+  iitmloc=ifbkloc(sta(idx)%itm(jk))
+  if ( iitmloc>nbfbk_real+nbfbk_int+nvirtual .or. iitmloc <1 ) then
+    print*,'inisoftdef: read itemlist=',(sta(idx)%itm(jj),jj=1,sta(idx)%nbitm)
+    print*,'inisoftdef: item indices should be between 1 and ', &
+     & nbfbk_real+nbfbk_int+nvirtual
+    call abor1('Error inisoftdef: impossible item list')
+  endif
+enddo
 
 if (iverb>3) print*,'inisoftdef: processing spec: instrument'
 read(iunit,err=992,end=992,fmt='(a80)') cline
@@ -239,11 +262,6 @@ if (iverb>3) print*,'inisoftdef: processing spec: flagfilter'
 read(iunit,err=992,end=992,fmt=*) ckey, &
   sta(idx)%flagsel
 if (ckey/='flagfilter=') call abor1('inisoft:bad flagfilter spec')
-if ( (sta(idx)%flagsel<1).or.(sta(idx)%flagsel>10) ) then
-  print*,'inisoftdef: read flagfilter=',sta(idx)%flagsel
-  print*,'inisoftdef: it should be between 1 and 10 (1=active,2=all).'
-  call abor1('Error inisoftdef: unrecognized flagfilter')
-endif
 
 ! Additional kind-specific information
 
@@ -334,6 +352,52 @@ if (ckey=='coorditem=') then
   if ((sta(idx)%coorditem>0).and.(sta(idx)%sizebin==0.)) &
     call abor1('Error inisoftdef: you need a nonzero sizebin to use coorditem.')
 endif
+
+sta(idx)%odswrite='n'  ! secure default
+read(iunit,err=992,end=992,fmt=*) ckey
+backspace(iunit)
+if (ckey=='odswrite=') then
+  if (iverb>3) print*,'inisoftdef: processing spec: odswrite'
+  read(iunit,err=992,end=992,fmt=*) ckey,sta(idx)%odswrite
+  if ( .not.(sta(idx)%odswrite=='y'.or.sta(idx)%odswrite=='n') ) then
+    print*,'inisoftdef: read odswrite=',sta(idx)%odswrite
+    print*,'inisoftdef: it should be either y or n.'
+    call abor1('Error inisoftdef: unrecognized odswrite')
+  endif
+endif
+
+if (sta(idx)%odswrite=='y') then
+  !
+  ! Statref area and flagfilter replaced by ODS namelist variables.
+  ! Areatag is set to unknown.
+  !
+  if (odsnorth > -999. ) then 
+    sta(idx)%north=odsnorth
+    sta(idx)%south=odssouth
+    sta(idx)%east=odseast
+    sta(idx)%west=odswest
+    sta(idx)%areatag='??? '
+  endif
+  if (odsflagfilter > 0)  sta(idx)%flagsel=odsflagfilter
+endif
+
+if ( (sta(idx)%north<-90.).or.(sta(idx)%north>90.).or. &
+     (sta(idx)%south<-90.).or.(sta(idx)%south>90.).or. &
+     (sta(idx)%east<-180.).or.(sta(idx)%east>180.).or. &
+     (sta(idx)%west<-180.).or.(sta(idx)%west>180.).or. &
+     (sta(idx)%north<=sta(idx)%south) ) then
+       print*,'inisoftdef: read NSEW area=', &
+         sta(idx)%north,sta(idx)%south,sta(idx)%east,sta(idx)%west
+       print*,'inisoftdef: NSEW should be -90<=S<N<=90, -180<=W<E<=180'
+       call abor1('Error inisoftdef: impossible domain definition')
+endif
+
+if ( (sta(idx)%flagsel<1).or.(sta(idx)%flagsel>10) ) then
+  print*,'inisoftdef: read flagfilter=',sta(idx)%flagsel
+  print*,'inisoftdef: it should be between 1 and 10 (1=active,2=all).'
+  call abor1('Error inisoftdef: unrecognized flagfilter')
+endif
+
 
 ! Wind vectors are processed :
 !   as speeds if param=(U,V) or (U10m,V10m)

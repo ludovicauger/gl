@@ -31,7 +31,7 @@ else
   print*,' Writing to file : ',trim(cstatoutFname)
   iout=iunit
   open(iout,file=cstatoutFname,form='formatted')
-  write(iout,'(a)') '#obstat version 1'
+  write(iout,'(a)') '#obstat version 2'
 endif
 
 llbufr= (cobsformat=='BUFR')
@@ -96,10 +96,18 @@ loopstat : do js=1,insdef
                sta(js)%stat(jp,ji,idxavg)/(float(ipop)+ztiny),      &
                sqrt( sta(js)%stat(jp,ji,idxrms)/(float(ipop)+ztiny) )
             else
-              write(iout,'(f7.1,i9,4(1x,g14.4))') float(jp),ipop, &
-               sta(js)%stat(jp,ji,idxmin),sta(js)%stat(jp,ji,idxmax),   &
-               sta(js)%stat(jp,ji,idxavg)/(float(ipop)+ztiny),      &
-               sqrt( sta(js)%stat(jp,ji,idxrms)/(float(ipop)+ztiny) )
+              ! observed values are printed with higher accuracy
+              if (trim(cobit(sta(js)%itm(ji)))=='datum observed value') then
+                write(iout,'(f7.1,i9,4(1x,g14.6))') float(jp),ipop, &
+                 sta(js)%stat(jp,ji,idxmin),sta(js)%stat(jp,ji,idxmax),   &
+                 sta(js)%stat(jp,ji,idxavg)/(float(ipop)+ztiny),      &
+                 sqrt( sta(js)%stat(jp,ji,idxrms)/(float(ipop)+ztiny) )
+              else
+                write(iout,'(f7.1,i9,4(1x,g14.4))') float(jp),ipop, &
+                 sta(js)%stat(jp,ji,idxmin),sta(js)%stat(jp,ji,idxmax),   &
+                 sta(js)%stat(jp,ji,idxavg)/(float(ipop)+ztiny),      &
+                 sqrt( sta(js)%stat(jp,ji,idxrms)/(float(ipop)+ztiny) )
+              endif
             endif
           endif
         enddo
@@ -129,9 +137,16 @@ loopstat : do js=1,insdef
         if (lldata) then
           write(iout,'(a)') &
             '#                pop      min        max        mean        rms'
-          write(iout,'(i12,4(1x,g14.3))') int(zpop), &
+          ! observed values are printed with higher accuracy
+          if (trim(cobit(sta(js)%itm(ji)))=='datum observed value') then
+            write(iout,'(i12,4(1x,g14.6))') int(zpop), &
              sta(js)%stat(1,ji,idxmin),sta(js)%stat(1,ji,idxmax),  &
              sta(js)%stat(1,ji,idxavg)/zpop,sqrt(sta(js)%stat(1,ji,idxrms)/zpop)
+          else
+            write(iout,'(i12,4(1x,g14.3))') int(zpop), &
+             sta(js)%stat(1,ji,idxmin),sta(js)%stat(1,ji,idxmax),  &
+             sta(js)%stat(1,ji,idxavg)/zpop,sqrt(sta(js)%stat(1,ji,idxrms)/zpop)
+          endif
         endif
       endif
 

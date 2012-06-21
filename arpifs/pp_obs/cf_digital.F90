@@ -43,33 +43,28 @@ IMPLICIT NONE
 !* 0.1 Global arrays
 !- parameters
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNCH! no. of channels 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDBT(KNCH) ! Input ranked DBT signal 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDBT(KNCH) ! Input ranked DBT signal 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KINDEX(KNCH) ! ranking index for DBT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCHAN_HIGH ! First channel clear of high stratospheric model errors'
 INTEGER(KIND=JPIM)               :: KCHAN_LOW ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTHRESH_DT ! Solution contaminated threshold
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTHRESH_GRAD ! Gradient threshold at which to stop filter procession
 INTEGER(KIND=JPIM),INTENT(IN)    :: KWINDOW ! Window width for smoothing filter
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KCLOUDF(KNCH) ! cloud flags
+INTEGER(KIND=JPIM),INTENT(INOUT)   :: KCLOUDF(KNCH) ! cloud flags
 REAL(KIND=JPRB) :: ZDBTA(KNCH+5)                  ! Smoothed-ranked DBT signal (extended to
                                       ! allow for detection algorithm).
 INTEGER(KIND=JPIM) :: JCH,ICLLEV,JMIN(1)
 INTEGER(KIND=JPIM) :: I_KCHAN_START     ! channel to start filtering 
-LOGICAL :: LLCOLD=.TRUE.
+LOGICAL :: LLCOLD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "movinga.intfb.h"
-!WRITE(6,*) 'CF_DIGITAL: Sorted dBTs-'
-!WRITE(6,10) PDBT(KINDEX)
 
 !1. Smooth with boxcar (Moving Average) filter and pad averaged array
 IF (LHOOK) CALL DR_HOOK('CF_DIGITAL',0,ZHOOK_HANDLE)
-CALL MOVINGA(PDBT(KINDEX),KNCH,KWINDOW,ZDBTA(6:KNCH+5))
+CALL MOVINGA(PDBT(KINDEX(:)),KNCH,KWINDOW,ZDBTA(6:KNCH+5))
 ZDBTA(1:5)=ZDBTA(6)
  
-!WRITE(6,*) 'CF_DIGITAL: Sorted/averaged dBTs-'
-!WRITE(6,10) ZDBTA(6:KNCH+5) 
-
 !3.  Detection
 
 !Find KCHAN_START - channel to start filtering process
@@ -95,29 +90,28 @@ ELSEIF (ZDBTA(I_KCHAN_START) < -1.0_JPRB * PTHRESH_DT) THEN
 ELSEIF (ZDBTA(I_KCHAN_START) > PTHRESH_DT ) THEN
   !Warm cloud start at KSTART
   LLCOLD=.FALSE.
+ELSE
+  LLCOLD=.TRUE.
 ENDIF
 
 JCH=I_KCHAN_START
  
 !3.2 if Cold then Progress towards higher channels whilst -ve difference is decreasing  
 IF (LLCOLD) THEN
-  DO WHILE ( (ZDBTA(JCH-1)-ZDBTA(JCH+1)) > PTHRESH_GRAD .or. &
+  DO WHILE (( (ZDBTA(JCH-1)-ZDBTA(JCH+1)) > PTHRESH_GRAD .or. &
      & (ZDBTA(JCH-5)-ZDBTA(JCH+1)) > PTHRESH_GRAD .or. &
-     & ABS(ZDBTA(JCH)) > PTHRESH_DT .and. &
+     & ABS(ZDBTA(JCH)) > PTHRESH_DT) .and. &
      & JCH > 1+5 )            
     JCH=JCH-1
-!    write(10,*) 'Cold:',JCH,(ZDBTA(JCH-1)-ZDBTA(JCH+1)),PTHRESH_GRAD,ABS(ZDBTA(JCH))
   ENDDO
 ELSE
 !3.2 if Warm then Progress towards higher channels whilst +ve difference is decreasing
  
-  DO WHILE ( (ZDBTA(JCH-1)-ZDBTA(JCH+1)) < -1.0_JPRB*PTHRESH_GRAD .or. &
+  DO WHILE ( ((ZDBTA(JCH-1)-ZDBTA(JCH+1)) < -1.0_JPRB*PTHRESH_GRAD .or. &
      & (ZDBTA(JCH-5)-ZDBTA(JCH+1)) < -1.0_JPRB*PTHRESH_GRAD .or. &
-     & ABS(ZDBTA(JCH)) > PTHRESH_DT .and. &
+     & ABS(ZDBTA(JCH)) > PTHRESH_DT) .and. &
      & JCH > 1+5 )              
     JCH=JCH-1 
-!    write(10,'(a6,i4,4f10.3)') 'Warm:',JCH,(ZDBTA(JCH-1)-ZDBTA(JCH+1)),&
-!               (ZDBTA(JCH-5)-ZDBTA(JCH+1)),PTHRESH_GRAD,ABS(ZDBTA(JCH))
   ENDDO
 ENDIF
 ICLLEV=JCH-5
@@ -130,12 +124,6 @@ IF (ABS(ZDBTA(JCH)) > PTHRESH_DT) ICLLEV=1 !KCHAN_HIGH
 
 !   KCLOUDF(KINDEX(ICLLEV:KNCH))=1
 IF (ICLLEV /= 1) KCLOUDF(KINDEX(1:ICLLEV-1))=0
-
-! WRITE(6,*) 'CF_DIGITAL: cloud flags'
-! WRITE(6,11) KCLOUDF(KINDEX)
-   
-10 FORMAT(1X,10F8.3)
-11 FORMAT(1X,20I3)
 
 IF (LHOOK) CALL DR_HOOK('CF_DIGITAL',1,ZHOOK_HANDLE)
 END SUBROUTINE CF_DIGITAL

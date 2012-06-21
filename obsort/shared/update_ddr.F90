@@ -22,7 +22,7 @@ USE YOMCMDDR , ONLY : NLENCD1  ,NCD1CT   ,NCD1CD   ,NCD1OT   ,&
             &NCD1OD   ,NCD1DR   ,NCD1MR   ,NCD1RM   ,NCD1MOT  ,&
             &NCD1TO   ,NCD1NSY  ,NCD1NAI  ,NCD1NSA  ,NCD1NDB  ,&
             &NCD1NTE  ,NCD1NPI  ,NCD1NSM  ,NCD1NT   ,NCD1NPA  ,&
-            &NCD1SC   ,NCD1NRR  ,NCD1NSSM ,NCD1NRO3 ,NCD1AL   ,&
+            &NCD1SC   ,NCD1NLM  ,NCD1NSSM ,NCD1NRO3 ,NCD1AL   ,&
             &NTSL_STEPSIZE,&
             &NCD1TSL_WORDS,NCD1TSL_INIT_DATE,NCD1TSL_INIT_TIME,&
             &NCD1TSL_BACKWARD_TIME,NCD1TSL_FORWARD_TIME,&
@@ -40,7 +40,7 @@ USE YOMCMHDR , ONLY : NCMRLN   ,NCMOTP   ,NCMOCH   ,NCMSID   ,&
 USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
             &NTEMP    ,NPILOT   ,NSATEM   ,NSTMCD   ,NSTOVS   ,&
             &NSTRO3   ,NGTHRB   ,NGTHR1   ,NGTHR2   ,NSSMI    ,&
-            &NPAOB    ,NSCATT   ,NRARAD
+            &NPAOB    ,NSCATT   ,NLIMB
 USE YOMNUMC  , ONLY : NMDI
 USE yomvirt  , only : is_virtual
 USE MPL_MODULE
@@ -207,7 +207,7 @@ local_DDR(p_ddr1 + NCD1NSSM) = SATEM_SSMI
 local_DDR(p_ddr1 + NCD1NRO3) = SATEM_REO3
 local_DDR(p_ddr1 + NCD1NPA)  = nobs(NPAOB)
 local_DDR(p_ddr1 + NCD1SC)   = nobs(NSCATT)
-local_DDR(p_ddr1 + NCD1NRR)  = nobs(NRARAD)
+local_DDR(p_ddr1 + NCD1NLM)  = nobs(NLIMB)
 local_DDR(p_ddr1 + NCD1AL)   = cmalength
 
 

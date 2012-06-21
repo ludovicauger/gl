@@ -139,7 +139,7 @@ Subroutine rttov_coeffname (errorstatus, instrument, coeffname, lbinary)
         & '_'                           // &
         & Trim(inst_name(inst))         // &
         & ext 
-  write(0,'("RTTOV_COEFFNAME: ",A)')coeffname
+! write(0,'("RTTOV_COEFFNAME: ",A)')coeffname
 
   IF (LHOOK) CALL DR_HOOK('RTTOV_COEFFNAME',1,ZHOOK_HANDLE)
 

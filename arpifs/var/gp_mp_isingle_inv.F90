@@ -1,4 +1,4 @@
-SUBROUTINE GP_MP_ISINGLE_INV(KTS,KPROMB,KPROMBMP,KOBTYP,KOBNUM,KOBTOV,&
+SUBROUTINE GP_MP_ISINGLE_INV(KTS,KPROMB,KPROMBMP,KOBTYP,KOBNUM,KOBTOT,&
                        & KIT_GOM,KIT_OBS)
 
 
@@ -20,7 +20,7 @@ SUBROUTINE GP_MP_ISINGLE_INV(KTS,KPROMB,KPROMBMP,KOBTYP,KOBNUM,KOBTOV,&
 !                            KPROMBMP = number of obs. on my processor (NOBTOT)
 !                            KOBTYP(KPROMBMP) = obs types
 !                            KOBNUM(KPROMBMP) = OBSHOR_CACHE(KTS)%MAPOMM
-!                            KOBTOV - number of rttov obs
+!                            KOBTOT - number of obs
 !                            KIT_GOM - onedvar output in OBS space
 !                            KIT_OBS - onedvar output in GP/OBS space
 
@@ -36,6 +36,7 @@ SUBROUTINE GP_MP_ISINGLE_INV(KTS,KPROMB,KPROMBMP,KOBTYP,KOBNUM,KOBTOV,&
 !     ------
 
 !     Modifications :
+!     M.Hamrud    : 15-Mar-2005 New GOM structures
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -58,8 +59,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMB
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMBMP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOBTYP(KPROMBMP) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOBNUM(KPROMBMP) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KOBTOV
-INTEGER(KIND=JPIM),INTENT(INOUT)   :: KIT_GOM(KOBTOV) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOBTOT
+INTEGER(KIND=JPIM),INTENT(INOUT)   :: KIT_GOM(KOBTOT) 
 INTEGER(KIND=JPIM),INTENT(IN)   :: KIT_OBS(KPROMB) 
 INTEGER(KIND=JPIM),ALLOCATABLE :: IBUFS(:) ! Send buffer
 INTEGER(KIND=JPIM),ALLOCATABLE :: IBUFR(:) ! Receive buffer

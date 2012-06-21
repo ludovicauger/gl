@@ -20,7 +20,7 @@ SUBROUTINE fjvarbc ( pfjpcost, pcvparam, pcvgrad, kncvparam )
 !      pcvgrad   = gradient of pfjpcost wrt the control parameters
 !
 !   Implicit input:
-!      yvarbc
+!      YVARBC
 !
 !   Author.
 !   -------
@@ -29,11 +29,12 @@ SUBROUTINE fjvarbc ( pfjpcost, pcvparam, pcvgrad, kncvparam )
 !   Modifications.
 !   --------------
 !   Original    2004/03/19
+!        P.Burton :  29-09-04 LVARBC cleanup
 !-----------------------------------------------------------------------
 
 USE parkind1, ONLY : JPIM, JPRB
 USE yomhook , ONLY : lhook, dr_hook
-USE yomvarbc, ONLY : yvarbc, nobgroup, nobparam, mxnparam
+USE yomvarbc, ONLY : YVARBC, NOBGROUP, NOBPARAM, JPMXNPARAM
 
 IMPLICIT NONE
 
@@ -44,7 +45,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: pcvgrad(kncvparam)
 
 INTEGER(KIND=JPIM) :: jg, jp, ibeg, iend, inparam, incount
 REAL(KIND=JPRB)    :: bkgerr
-REAL(KIND=JPRB)    :: zdbeta(mxnparam), zfjpgrad(mxnparam)
+REAL(KIND=JPRB)    :: zdb(JPMXNPARAM), zfjpgrad(JPMXNPARAM)
 REAL(KIND=JPRB)    :: zhook_handle
 
 #include "abor1.intfb.h"
@@ -52,49 +53,49 @@ REAL(KIND=JPRB)    :: zhook_handle
 ! For now, only obs bias parameters are allowed
 ! ---------------------------------------------
 IF (lhook) CALL dr_hook('FJVARBC',0,zhook_handle)
-IF (kncvparam/=nobparam) CALL ABOR1('FJVARBC: kncvparam/=nobparam')
+IF (kncvparam/=NOBPARAM) CALL ABOR1('FJVARBC: kncvparam/=NOBPARAM')
 
 pfjpcost = 0.0_JPRB
 pcvgrad  = 0.0_JPRB
 
-! By convention, yvarbc(jg)%bkgerr(jp)<=0 
+! By convention, YVARBC(jg)%bkgerr(jp)<=0 
 ! means no background constraint for this parameter,
 ! i.e., infinite background error standard deviation
 ! --------------------------------------------------
 ibeg = 1
-DO jg = 1, nobgroup
+DO jg = 1, NOBGROUP
 
-  incount = yvarbc(jg)%ncount
-  inparam = yvarbc(jg)%nparam
+  incount = YVARBC(jg)%NCOUNT
+  inparam = YVARBC(jg)%NPARAM
   iend = ibeg + inparam - 1
 
   IF (incount/=0) THEN
 
-!   Compute dbeta = B^-1/2 * L^-1 * cvparam
-!   ---------------------------------------
+!   Compute zdb = B^-1/2 * L^-1 * cvparam
+!   -------------------------------------
     DO jp = 1, inparam
 
-      zdbeta(jp) = SUM(yvarbc(jg)%cvarin(jp,:)*pcvparam(ibeg:iend))
-      bkgerr = yvarbc(jg)%bkgerr(jp)
+      zdb(jp) = SUM(YVARBC(jg)%ACVARIN(jp,:)*pcvparam(ibeg:iend))
+      bkgerr = YVARBC(jg)%BKGERR(jp)
       IF (bkgerr>0) THEN
-        zdbeta(jp) = zdbeta(jp)/bkgerr
+        zdb(jp) = zdb(jp)/bkgerr
       ELSE ! no contribution to cost function
-        zdbeta(jp) = 0.0_JPRB
+        zdb(jp) = 0.0_JPRB
       ENDIF
     ENDDO
 
-!   Cost contribution for this group is dbeta^T * dbeta 
+!   Cost contribution for this group is zdb^T * zdb 
 !   ---------------------------------------------------
-    pfjpcost = pfjpcost + SUM(zdbeta(1:inparam)*zdbeta(1:inparam))
+    pfjpcost = pfjpcost + SUM(zdb(1:inparam)*zdb(1:inparam))
 
-!   Gradient contribution for this group is 2 * (B^-1/2 * L^-1)^T * dbeta
-!   ---------------------------------------------------------------------
+!   Gradient contribution for this group is 2 * (B^-1/2 * L^-1)^T * zdb
+!   -------------------------------------------------------------------
     DO jp = 1, inparam
-      bkgerr = yvarbc(jg)%bkgerr(jp)
-      IF (bkgerr>0) zdbeta(jp) = zdbeta(jp)/bkgerr
+      bkgerr = YVARBC(jg)%BKGERR(jp)
+      IF (bkgerr>0) zdb(jp) = zdb(jp)/bkgerr
     ENDDO
     DO jp = 1, inparam
-      zfjpgrad(jp) = 2.0*SUM(yvarbc(jg)%cvarin(jp,:)*zdbeta(1:inparam))
+      zfjpgrad(jp) = 2.0*SUM(YVARBC(jg)%ACVARIN(jp,:)*zdb(1:inparam))
     ENDDO
 
     pcvgrad(ibeg:iend) = zfjpgrad(1:inparam)

@@ -1,0 +1,12 @@
+#!/bin/ksh
+set -e
+if [[ $# -gt 0 ]] ; then
+  export ODB_PROPAGATE_ENV=${ODB_PROPAGATE_ENV:=1}
+  hostname > machines.LINUX
+  args=$*
+else
+  args=""
+fi
+set -x
+exec /vol/odb/ODBDIR/linux/mpich-1.2.5.2/bin/mpirun $args
+exit $?

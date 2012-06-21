@@ -1,17 +1,15 @@
-C-----------------------------------------------------------------------
-C     Created from the file 'f_src/blackbox.F'
-C     on Mon Jan 13 12:02:32 GMT 1997 by Sami Saarinen@sorlons
-C-----------------------------------------------------------------------
-      SUBROUTINE blackbox(
-     $     KOUT, KATEGORY, KPRINT,
-     $     KTEST_MDI,
-     $     KCMBLI, ZCMCCC,
-     $     KFEEDBACK, KFEEDBACK_SIZE,
-     $     ZDATA, KDATA)
-      integer, intent(in)  :: KOUT, KATEGORY, KPRINT, KTEST_MDI
-      integer, intent(out) :: KCMBLI
-      real,    intent(out) :: ZCMCCC
-      integer, intent(in)  :: KFEEDBACK_SIZE, KDATA
-      integer, intent(out) :: KFEEDBACK(0:KFEEDBACK_SIZE-1)
-      real, intent(in)     :: ZDATA(KDATA)
-      END SUBROUTINE blackbox
+ SUBROUTINE BLACKBOX( &
+&     KOUT, KATEGORY, KPRINT, &
+&     KTEST_MDI, KFILL_FBVECTOR, &
+&     KCMBLI, ZCMCCC, &
+&     KFEEDBACK, KFEEDBACK_SIZE, &
+&     ZDATA, KDATA)
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+IMPLICIT NONE
+INTEGER(KIND=JPIM), INTENT(IN)  :: KOUT, KATEGORY, KPRINT, KTEST_MDI, KFILL_FBVECTOR
+INTEGER(KIND=JPIM), INTENT(OUT) :: KCMBLI
+REAL(KIND=JPRB),    INTENT(OUT) :: ZCMCCC
+INTEGER(KIND=JPIM), INTENT(IN)  :: KFEEDBACK_SIZE, KDATA
+INTEGER(KIND=JPIM), INTENT(OUT) :: KFEEDBACK(0:KFEEDBACK_SIZE)
+REAL(KIND=JPRB), INTENT(IN)     :: ZDATA(KDATA)
+END SUBROUTINE BLACKBOX

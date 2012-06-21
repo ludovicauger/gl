@@ -61,7 +61,6 @@ do it=1,inumt
        & ctx(idctx,it)%view(j)%processed, &
        & ctx(idctx,it)%view(j)%putdb, &
        & ctx(idctx,it)%view(j)%swapout, &
-       & ctx(idctx,it)%view(j)%shared_index, ctx(idctx,it)%view(j)%shared_array, &
        & ctx(idctx,it)%view(j)%mlnkh2b, &
        & ctx(idctx,it)%view(j)%ncase, &
        & case2str(ctx(idctx,it)%view(j)%ncase), &
@@ -123,7 +122,6 @@ enddo ! do it=1,inumt
 1100 format(5x,i5,' "',a,'" :',i12,/,&
  & 15x,'execute=',L1,', processed=',L1, &
  & ', putdb=',L1,', swapout=',L1,/,&
- & 15x,'shared_idx=',i3,', shared_arr=',i3,&
  & ', h2b=',i3,', h2sat=N/A, ncase=',i2,/,10x,' "',a,'"',&
  & 5x,'nra=',i12,'  nrows=',i12,'  ncols=',i5,'  nghost=',i5,/,&
  & 15x,'kset=',i12,'  tslot=',i12,'  obstype=',i12,'  codetype=',i10,/,&

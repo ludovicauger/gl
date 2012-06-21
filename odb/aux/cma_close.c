@@ -9,7 +9,7 @@ cma_close_(const integer4 *unit, integer4 *retcode)
 
   if (iostuff_debug) fprintf(stderr,"cma_close(%d)\n",index);
 
-  if (index >= 0 && index < MAXCMAIO) {
+  if (index >= 0 && index < CMA_get_MAXCMAIO()) {
     IOcma *pcmaio = &cmaio[index];
 
     if (pcmaio->io.is_inuse) {

@@ -80,18 +80,33 @@ int remove_file_(const char *filename);
   x = calloc(_nelem_x, sizeof(*(x))); \
   if (!x) ALLOC_ABORT(x, _nelem_x * sizeof(*(x)), "calloc()"); }
 
+#define CALLOC3(x,size,elemsize) { \
+  ll_t _nelem_x = MAX(1,(size)); \
+  x = calloc(_nelem_x, elemsize); \
+  if (!x) ALLOC_ABORT(x, _nelem_x * elemsize), "calloc()@3"); }
+
 #define ALLOC(x,size) { \
   ll_t _nelem_x = MAX(1,(size)); \
   x = malloc(_nelem_x * sizeof(*(x))); \
   if (!x) ALLOC_ABORT(x, _nelem_x * sizeof(*(x)), "malloc()"); }
+
+#define ALLOC3(x,size,elemsize) { \
+  ll_t _nelem_x = MAX(1,(size)); \
+  x = malloc(_nelem_x * elemsize); \
+  if (!x) ALLOC_ABORT(x, _nelem_x * elemsize, "malloc()@3"); }
 
 #define REALLOC(x,size) { \
   ll_t _nelem_x = MAX(1,(size)); \
   x = realloc(x, _nelem_x * sizeof(*(x))); \
   if (!x) ALLOC_ABORT(x, _nelem_x * sizeof(*(x)), "realloc()"); }
 
-#define FREE(x) \
-  if (x) { free(x); (x) = NULL; }
+#define REALLOC3(x,size,elemsize) { \
+  ll_t _nelem_x = MAX(1,(size)); \
+  x = realloc(x, _nelem_x * elemsize); \
+  if (!x) ALLOC_ABORT(x, _nelem_x * elemsize), "realloc()@3"); }
+
+#define FREE(x) ((x) ? (free(x), (x) = NULL) : NULL)
+/*  if (x) { free(x); (x) = NULL; } */
 
 #define FREEPTR_TRACE(fp, routine, onoff) 0
 
@@ -104,11 +119,20 @@ int remove_file_(const char *filename);
 #define CALLOC(x,size) \
   x = ODB_reserve_zeromem(sizeof(*(x)), (size), #x, __FILE__, __LINE__)
 
+#define CALLOC3(x,size,elemsize) \
+  x = ODB_reserve_zeromem(elemsize, (size), #x, __FILE__, __LINE__)
+
 #define  ALLOC(x,size) \
   x = ODB_reserve_mem(sizeof(*(x)), (size), #x, __FILE__, __LINE__)
 
+#define  ALLOC3(x,size,elemsize) \
+  x = ODB_reserve_mem(elemsize, (size), #x, __FILE__, __LINE__)
+
 #define REALLOC(x,size) \
   x = ODB_re_alloc(x, sizeof(*(x)), (size), #x, __FILE__, __LINE__)
+
+#define REALLOC3(x,size,elemsize) \
+  x = ODB_re_alloc(x, elemsize, (size), #x, __FILE__, __LINE__)
 
 #define FREE(x) \
   if (x) { ODB_release_mem(x, #x, __FILE__, __LINE__); (x) = NULL; }
@@ -119,6 +143,30 @@ int remove_file_(const char *filename);
 #define STRDUP(s) ODB_strdup_mem(s,  #s, __FILE__, __LINE__)
 
 #endif
+
+/* string equalities (moved here from odb.h) */
+
+#define strequ(s1,s2)     ((void *)(s1) && (void *)(s2) && *(s1) == *(s2) && strcmp(s1,s2) == 0)
+#define strnequ(s1,s2,n)  ((void *)(s1) && (void *)(s2) && *(s1) == *(s2) && strncmp(s1,s2,n) == 0)
+
+#ifndef odbA2aDIFF
+#define odbA2aDIFF 32
+#endif
+
+#define strcaseequ(s1,s2)     ((void *)(s1) && (void *)(s2) && \
+(*(s1) == *(s2) || *(s1) == (*(s2)) + odbA2aDIFF || *(s2) == (*(s1)) + odbA2aDIFF) && \
+ strcasecmp(s1,s2) == 0)
+#define strncaseequ(s1,s2,n)  ((void *)(s1) && (void *)(s2) && \
+(*(s1) == *(s2) || *(s1) == (*(s2)) + odbA2aDIFF || *(s2) == (*(s1)) + odbA2aDIFF) && \
+ strncasecmp(s1,s2,n) == 0)
+
+#define STRLEN(x)  ((x) ? strlen(x) : 0)
+
+/* For convenience & consistency */
+
+#define CALLOC2  CALLOC
+#define ALLOC2   ALLOC
+#define REALLOC2 REALLOC
 
 /* Fortran to C character string passing */
 
@@ -141,8 +189,13 @@ int remove_file_(const char *filename);
 
 #define COPY_2_FTN_CHAR(x) if ((p_##x) && (x)) { \
   ll_t _plen = MIN(x##_len, strlen(p_##x)); \
-  memset(x, ' ', x##_len); \
-  memcpy(x, p_##x, _plen); }
+  memcpy(x, p_##x, _plen); \
+  if (x##_len > _plen) memset(&x[_plen], ' ', x##_len - _plen); }
+
+#define COPY_2_FTN_CHARv2(x,len) if ((p_##x) && (x)) { \
+  ll_t _plen = MIN(x##_len, len); \
+  memcpy(x, p_##x, _plen); \
+  if (x##_len > _plen) memset(&x[_plen], ' ', x##_len - _plen); }
 
 #define FREE_FTN_CHAR(x)  FREEX(p_##x)
 

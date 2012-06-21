@@ -17,7 +17,7 @@ IMPLICIT NONE
 
 CHARACTER (LEN = *), intent(in) :: along_what
 INTEGER(KIND=JPIM), intent(in)       :: log_io, key, np, proc_pos
-INTEGER(KIND=JPIM), intent(inout)    :: obs(:,0:)
+REAL(KIND=JPRB), intent(inout)       :: obs(:,0:)
 INTEGER(KIND=JPIM), intent(inout)    :: break_even(np)
 INTEGER(KIND=JPIM), intent(inout)    :: nobs(np)
 
@@ -93,7 +93,7 @@ OUTER_LOOP: do i=1,np-1
 #endif
 
   LOOP: do k=k1+1,k2
-    if (abs(obs(k, key) - refval) >= tolerance) exit LOOP
+    if (abs(int(obs(k, key)) - refval) >= tolerance) exit LOOP
     k1 = k
   enddo LOOP
 

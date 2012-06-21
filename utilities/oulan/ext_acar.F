@@ -134,9 +134,9 @@
         INLV    = NABSO
         IRFL    = 11111
         ISTD    = 0
-        CLINDIC = 12H '        '
-        CLLAT   = 12H
-        CLLON   = 12H
+        CLINDIC = '            '
+        CLLAT   = '            '
+        CLLON   = '            '
         ICQLAT  = 1
         ICQLON  = 1
         ICQDAT  = 1

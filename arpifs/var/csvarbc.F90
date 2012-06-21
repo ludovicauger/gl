@@ -13,11 +13,11 @@ SUBROUTINE csvarbc
 !   CALL csvarbc ()
 !
 !   Implicit input:
-!      yvarbc
+!      YVARBC
 !      satgrp_table      
 !
 !   Implicit output:
-!      yvarbc
+!      YVARBC
 !
 !   Externals.
 !   ----------
@@ -34,8 +34,9 @@ SUBROUTINE csvarbc
 
 USE parkind1, ONLY : JPIM, JPRB
 USE yomhook , ONLY : lhook, dr_hook
-USE yomvarbc, ONLY : yvarbc, mxnpred, prednorm, ncs_config
-USE yomtvrad, ONLY : satgrp_table, nsatgrp, msensor_airs, airschan 
+USE yomvarbc, ONLY : YVARBC, JPMXNPRED, PPREDNORM, NCS_CONFIG
+USE yomtvrad, ONLY : satgrp_table, nsatgrp, msensor_airs, airschan, &
+                   & MSENSOR_CHANOFFL 
 USE yomlun  , ONLY : nulout
 USE yomancs , ONLY : rmdi
 
@@ -43,6 +44,7 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: j, ich, ix, jch, ip, jp
 INTEGER(KIND=JPIM) :: iseries, isatid, isubtype, isensor
+INTEGER(KIND=JPIM) :: ICHOFF
 LOGICAL            :: llprint, llcs
 REAL(KIND=JPRB)    :: zhook_handle
 
@@ -54,7 +56,7 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: iairsx(:)
 
 IF (lhook) CALL dr_hook('CSVARBC',0,zhook_handle)
 
-ALLOCATE(zbccoef(0:mxnpred),iairsx(maxval(airschan)))
+ALLOCATE(zbccoef(0:JPMXNPRED),iairsx(maxval(airschan)))
 
 ! Get indices of AIRS channels
 
@@ -74,64 +76,53 @@ DO j = 1, nsatgrp
     isubtype = satgrp_table(j)%rtsubtype_ix
     jch      = satgrp_table(j)%rtchan_list(ich)
     if (isensor==MSENSOR_AIRS) jch = iairsx(jch)
+    ICHOFF=MSENSOR_CHANOFFL(ISENSOR)
 
 !   Get predictor coefficients loaded from file and replace them
 !   by zeros - this effectively turns off the air-mass-dependent 
 !   component of GETBIAS
 !   ------------------------------------------------------------ 
-    CALL getbccoef(zbccoef,mxnpred,iseries,isatid,isubtype,jch)
+    CALL getbccoef(zbccoef,JPMXNPRED,iseries,isatid,isubtype,jch,ICHOFF)
     WRITE(nulout,'(a,i4)') &
      & 'CSVARBC: Zeroing GETBIAS predictor coefficients for group ', ix  
 
 !   See if any parameters in this group are undefined (RMDI)
 !   --------------------------------------------------------
     llcs = .false.
-    DO ip = 1, yvarbc(ix)%nparam
-      IF (yvarbc(ix)%params(ip)==RMDI) llcs = .true.
+    DO ip = 1, YVARBC(ix)%NPARAM
+      IF (YVARBC(ix)%APARAMS(ip)==RMDI) llcs = .true.
     ENDDO
 
     IF (llcs) THEN
 
 !     Cold start for this group
 !     -------------------------
-      IF (ncs_config==0) THEN
+      IF (NCS_CONFIG==0) THEN
 
 !       Initialise to zero
 !       ------------------
-        yvarbc(ix)%params = 0.0_JPRB
+        YVARBC(ix)%APARAMS = 0.0_JPRB
         WRITE(nulout,'(a,i4,a,i1)') &
          & 'CSVARBC: Zeroing bias parameters for group ', ix
 
-      ELSEIF (ncs_config==1) THEN
+      ELSEIF (NCS_CONFIG==1) THEN
 
 !       Use predictor coefficients returned by GETBCCOEF 
 !       ------------------------------------------------
-        IF (SIZE(prednorm,1)==1) THEN
 
-!         scale using global mean predictor values
-!         ----------------------------------------
-          DO ip = 1, yvarbc(ix)%nparam
-            jp = yvarbc(ix)%predcs(ip)
-            yvarbc(ix)%params(ip) = zbccoef(jp)*prednorm(1,jp)
-          ENDDO
+!       Scale using global mean and stdv of predictors.
+!       This only works if the first predictor is p0 (constant)
+!       ------------------------------------------------
+        IF (YVARBC(ix)%NPREDCS(1)/=0) &
+          & CALL ABOR1('CSVARBC: First bias predictor must be p0 (constant)')
 
-        ELSEIF (SIZE(prednorm,1)==2) THEN
-
-!         Scale using global mean and stdv of predictors.
-!         This only works if the first predictor is p0 (constant)
-!         ------------------------------------------------
-          IF (yvarbc(ix)%predcs(1)/=0) &
-            & CALL ABOR1('CSVARBC: First bias predictor must be p0 (constant)')
-
-          yvarbc(ix)%params(1) = zbccoef(0)
-          DO ip = 2, yvarbc(ix)%nparam
-            jp = yvarbc(ix)%predcs(ip)
-            yvarbc(ix)%params(ip) = zbccoef(jp)*prednorm(2,jp)
-            yvarbc(ix)%params( 1) = yvarbc(ix)%params(1) &
-                                & + zbccoef(jp)*prednorm(1,jp)
-          ENDDO
-
-        ENDIF
+        YVARBC(ix)%APARAMS(1) = zbccoef(0)
+        DO ip = 2, YVARBC(ix)%NPARAM
+          jp = YVARBC(ix)%NPREDCS(ip)
+          YVARBC(ix)%APARAMS(ip) = zbccoef(jp)*PPREDNORM(2,jp)
+          YVARBC(ix)%APARAMS( 1) = YVARBC(ix)%APARAMS(1) &
+                                & + zbccoef(jp)*PPREDNORM(1,jp)
+        ENDDO
 
         WRITE(nulout,'(a,i4)') &
           & 'CSVARBC: Adopting GETBIAS predictor coefficients for group ', ix
@@ -140,14 +131,14 @@ DO j = 1, nsatgrp
 
 !     quality control
 !     ---------------
-      IF (ABS(SUM(yvarbc(ix)%params))>30.0_JPRB) THEN 
-        yvarbc(ix)%params = 0.0_JPRB
+      IF (ABS(SUM(YVARBC(ix)%APARAMS))>30.0_JPRB) THEN 
+        YVARBC(ix)%APARAMS = 0.0_JPRB
         WRITE(nulout,'(a,i4,a,i1)') &
          & 'CSVARBC: Zeroing bias parameters for group ', ix
       ENDIF
 
-      yvarbc(ix)%param0 = yvarbc(ix)%params
-      yvarbc(ix)%param5 = yvarbc(ix)%params
+      YVARBC(ix)%APARAM0 = YVARBC(ix)%APARAMS
+      YVARBC(ix)%APARAM5 = YVARBC(ix)%APARAMS
 
       llprint = .true.
 

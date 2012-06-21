@@ -52,6 +52,7 @@ USE YOMCT0B  , ONLY : LECMWF
 ! C Koepken (Oct 01): Remove reading of 1DVAR specifications for GEOS
 ! A McNally, M Hamrud (July 02) Remove call to rttvi
 ! JF Estrade (june 03) Introduce TYPE structure for TMP BCCOEF SCCOEF arrays
+! M Szyndel (March 2005) Add MTSAT and FY-2
 
 
       USE YOMLUN2 , ONLY : NULOUT
@@ -190,7 +191,7 @@ USE YOMCT0B  , ONLY : LECMWF
                          985.88, 1005.43, 1013.25 /)
 
 !****************
-LLP = .TRUE.
+LLP = .FALSE.
 
 ! Check maximum number of series, satellites and subtypes
 ! -------------------------------------------------------
@@ -310,10 +311,9 @@ LLP = .TRUE.
         SERIES = KSERIES(ISERIES)
 
         IF (SERIES == 2) CYCLE SERIES_LOOP1   ! Exclude DMSP so far
-        IF (SERIES == 6) CYCLE SERIES_LOOP1   ! Exclude NASA so far
-        IF (SERIES == 3 .OR. SERIES == 4) CYCLE SERIES_LOOP1 
-                                                   ! Exclude METEOSAT, MSG, GOES
-
+        IF (SERIES == 17) CYCLE SERIES_LOOP1   ! Exclude NASA so far
+        IF (SERIES == 3 .OR. SERIES == 4 .OR. SERIES == 6 .OR. SERIES == 15) CYCLE SERIES_LOOP1 
+                                      ! Exclude METEOSAT, MSG, GOES, MTSAT, FY-2
         CALL MRFSFILE(RMTBERR_FILE(SERIES), filename)
 
         ERR_MSSG = 'TOVSCODE: '//trim(filename)//' FILE OPEN PROBLEM'
@@ -422,9 +422,9 @@ LLP = .TRUE.
         SERIES = KSERIES(ISERIES)
 
         IF (SERIES == 2) CYCLE SERIES_LOOP2  ! Exclude DMSP so far
-        IF (SERIES == 6) CYCLE SERIES_LOOP2  ! Exclude NASA so far
-        IF (SERIES == 3 .OR. SERIES == 4) CYCLE SERIES_LOOP2
-                                                   ! Exclude METEOSAT, MSG, GOES
+        IF (SERIES == 17) CYCLE SERIES_LOOP2  ! Exclude NASA so far
+        IF (SERIES == 3 .OR. SERIES == 4 .OR. SERIES == 6 .OR. SERIES == 15) CYCLE SERIES_LOOP2 
+                                      ! Exclude METEOSAT, MSG, GOES, MTSAT, FY-2
 
         CALL MRFSFILE(CSTLIM_FILE(SERIES), filename)
 
@@ -492,9 +492,9 @@ LLP = .TRUE.
         SERIES = KSERIES(ISERIES)
 
         IF (SERIES == 2) CYCLE SERIES_LOOP3  ! Exclude DMSP so far
-        IF (SERIES == 6) CYCLE SERIES_LOOP3  ! Exclude NASA so far
-        IF (SERIES == 3 .OR. SERIES == 4) CYCLE SERIES_LOOP3
-                                                   ! Exclude METEOSAT, MSG, GOES
+        IF (SERIES == 17) CYCLE SERIES_LOOP3  ! Exclude NASA so far
+        IF (SERIES == 3 .OR. SERIES == 4 .OR. SERIES == 6 .OR. SERIES == 15) CYCLE SERIES_LOOP3
+                                      ! Exclude METEOSAT, MSG, GOES, MTSAT, FY-2
 
         CALL MRFSFILE(CHANSPEC_FILE(SERIES), filename)
 
@@ -626,9 +626,9 @@ LLP = .TRUE.
         SERIES = KSERIES(ISERIES)
 
 !       IF (SERIES == 2) CYCLE SERIES_LOOP4  ! Exclude DMSP so far
-        IF ((SERIES == 6) .AND. (.NOT. LECMWF)) CYCLE SERIES_LOOP4  ! Exclude NASA so far
-        IF ((SERIES == 3) .AND. (.NOT. LECMWF)) CYCLE SERIES_LOOP4  ! Exclude MSG/METEOSAT
-        IF (SERIES == 6) write(nulout,*)'NASA BIAS CORRECTION NOW ON:',JPTCHAN 
+        IF ((SERIES == 17) .AND. (.NOT. LECMWF)) CYCLE SERIES_LOOP4  ! Exclude NASA so far
+        !IF ((SERIES == 3) .AND. (.NOT. LECMWF)) CYCLE SERIES_LOOP4  ! Exclude MSG/METEOSAT
+        IF (SERIES == 17) write(nulout,*)'NASA BIAS CORRECTION NOW ON:',JPTCHAN 
 
         CALL MRFSFILE(BCOR_FILE(SERIES), filename)
 

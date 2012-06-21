@@ -26,6 +26,7 @@ character(len=40) :: cfmt
 END TYPE prt_t
 
 INTEGER(KIND=JPIM), parameter :: ODB_MAXBITS = 32
+INTEGER(KIND=JPIM), parameter :: ODB_MAXROWS = 2147483647
 INTEGER(KIND=JPIM), parameter :: ODB_SIZEOF_INT   = 4
 INTEGER(KIND=JPIM), parameter :: ODB_SIZEOF_REAL4 = 4
 INTEGER(KIND=JPIM), parameter :: ODB_SIZEOF_REAL8 = 8
@@ -107,8 +108,6 @@ INTEGER(KIND=JPIM) :: glbNpools
 !               otherwise up to glbNpools before (the first) ODB_addpools()
 INTEGER(KIND=JPIM) :: glbMaxpoolno
 INTEGER(KIND=JPIM) :: locNpools
-INTEGER(KIND=JPIM) :: scalef
-INTEGER(KIND=JPIM) :: maxrows
 INTEGER(KIND=JPIM) :: iounit
 INTEGER(KIND=JPIM) :: ntables
 INTEGER(KIND=JPIM) :: naid  ! 0 or 5 for io_method=4
@@ -145,7 +144,9 @@ FUNCTION ODB_lda(n, method) RESULT(lda)
 !-- Leading dimension
 INTEGER(KIND=JPIM), intent(in) :: n
 INTEGER(KIND=JPIM), intent(in), OPTIONAL :: method
-INTEGER(KIND=JPIM) :: lda, m, use_method
+INTEGER(KIND=JPIM) :: lda, m, use_method, iarg
+logical :: isPowerOfTwo
+isPowerOfTwo(iarg) = (IAND(iarg,-iarg) == iarg)
 
 m = max(1,n) ! make sure at least one row gets allo-gated
 
@@ -162,10 +163,12 @@ else if (use_method == 1) then
 else if (use_method == 2) then
 !-- the same as #1, but also checks that m is not a power of 2 
 !   i.e. 2**int_x, int_x = [1..31] ; otherwise bad on some RISC-machines
-  if (ANY(m == (/2,4,8,16,32,64,128,256,512,&
-          &1024,2048,4096,8192,16384,32768,65536,131072,262144,&
-          &524288,1048576,2097152,4194304,8388608,16777216,33554432,67108864,&
-          &134217728,268435456,536870912,1073741824/))) m = m + 1
+!  if (ANY(m == (/2,4,8,16,32,64,128,256,512,&
+!          &1024,2048,4096,8192,16384,32768,65536,131072,262144,&
+!          &524288,1048576,2097152,4194304,8388608,16777216,33554432,67108864,&
+!          &134217728,268435456,536870912,1073741824/))) m = m + 1
+!-- Hey, the following is much better (09/03/2005 by SS) !!
+  if (isPowerOfTwo(m)) m = m + 1
   lda = m
 else
   lda = m
@@ -298,7 +301,8 @@ END FUNCTION get_handle
 
 SUBROUTINE init_db()
 implicit none
-INTEGER(KIND=JPIM) :: j, trace_on
+INTEGER(KIND=JPIM) :: j, trace_on, rc, idummy(1), ilen, ibytes
+INTEGER(KIND=JPIM), allocatable :: ioassign(:)
 external odb_inlist, odb_notinlist, odb_debug_print
 external cma_open, cma_close, cma_readb, cma_writeb
 external codb_twindow, codb_tdiff
@@ -316,11 +320,35 @@ CALL cODB_register_abort_func('cmpl_abort')
 
 CALL ODBMP_init()
 
-CALL cODB_init(ODBMP_myproc, ODBMP_nproc)
-
-if (ODBMP_myproc < 1.or. ODBMP_nproc < 1) then
+if (ODBMP_myproc < 1 .or. ODBMP_nproc < 1) then
   CALL ODB_abort('init_db','Invalid myproc and/or nproc')
   return
+endif
+
+CALL codb_putenv('IOASSIGN_INCORE=0')
+if (ODBMP_nproc > 1) then
+!-- Make sure that only one MPI-task reads the IOASSIGN
+!   and then replicates the contents to other tasks
+  CALL ODBMP_trace(.FALSE.)
+  if (ODBMP_myproc == 1) then
+    CALL get_incore_ioassign(idummy,0,rc) ! rc = # of bytes in IOASSIGN-file
+  else
+    rc = 0
+  endif
+  CALL ODBMP_global('MAX',rc)
+  ibytes = rc
+  ilen = (ibytes + ODB_SIZEOF_INT - 1) / ODB_SIZEOF_INT
+  if (ilen > 0) then
+    allocate(ioassign(ilen))
+    ioassign(:) = 0
+    if (ODBMP_myproc == 1) then
+      CALL get_incore_ioassign(ioassign,ibytes,rc)
+    endif
+    CALL ODBMP_distribute(ioassign,ilen,0,rc)
+    CALL put_incore_ioassign(ioassign,ibytes,rc)
+    deallocate(ioassign)
+    CALL codb_putenv('IOASSIGN_INCORE=1')
+  endif
 endif
 
 trace_on = 0
@@ -350,6 +378,7 @@ CALL util_igetenv('ODB_LDA_METHOD', def_lda_method, lda_method)
 
 CALL util_igetenv('ODB_MAXHANDLE', def_maxhandle, maxhandle)
 if (maxhandle <= 0) maxhandle = def_maxhandle
+CALL cODB_alloc_poolmask(maxhandle)
 
 allocate(db(maxhandle))
 
@@ -361,8 +390,6 @@ do j=1,maxhandle
   db(j)%io_method = 1
   db(j)%glbNpools = 0
   db(j)%locNpools = 0
-  db(j)%scalef = 0
-  db(j)%maxrows = 0
   db(j)%iounit = -1
   db(j)%ntables = 0
   db(j)%naid = 0

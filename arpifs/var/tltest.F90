@@ -11,27 +11,29 @@ SUBROUTINE TLTEST(YDINCR)
 !     Modifications.
 !     --------------
 !       Original 31-Oct-2003
+!     G Radnoti: 03/12/2004 reproducibility: reset rad. intervals after tltest 
+!       JJMorcrette 04-04-2005 SRTM
 !     ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 USE YOMLUN  , ONLY: NULOUT, NULERR
-USE YOMCT0  , ONLY: NCONF, NSTART, NSTOP, LOBSREF
+USE YOMCT0  , ONLY: NCONF, NSTART, NSTOP, LOBS
 USE YOMCT1  , ONLY: N1SDI
 USE YOMVRTL , ONLY: LTLINT
 USE YOMJG   , ONLY: LSUBBG
-USE YOMDIM  , ONLY: NSMAX, NMSMAX, NS1D
+USE YOMDIM  , ONLY: NSMAX, NMSMAX, NS1D,NFLEVG
 USE YOMCVA  , ONLY: NVA3D, NVA2D, NGRBVAR
 USE YOMSP   , ONLY: SPA3, SPA2
 USE YOMVAR  , ONLY: NSIM4D, NITER4D, LJCDFI
 USE YOEPHY  , ONLY: LEPHYS
-USE YOPHNC  , ONLY: LETRAJP
+USE YOPHNC  , ONLY: LETRAJP, LERADSW2
 USE YOEPHLI , ONLY: LPHYLIN
 USE TESTVAR , ONLY: NSTOP_TLTEST, NPHYS_TLTEST
 USE TRAJECTORY, ONLY: LTRAJHR, LTRAJSAVE, LPRTTRAJ, LTRAJRESET
 USE SPECTRAL_FIELDS
 USE CONTROL_VECTORS
-
+USE YOERAD  , ONLY: NTSW, NSW
 ! ----------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -42,7 +44,7 @@ INTEGER(KIND=JPIM), PARAMETER :: idia=5
 INTEGER(KIND=JPIM), PARAMETER :: itermax=8
 TYPE(control_vector) :: YLX
 TYPE(spectral_field) :: YLSPTLM, YLSPNL0, YLSPNL1, YLSPDIF, YLSPERR
-LOGICAL :: llsub, lldfi, lltra, llphy, llpli, lltrap
+LOGICAL :: llsub, lldfi, lltra, llphy, llpli, lltrap,llobs
 INTEGER(KIND=JPIM) :: iter4d,isim4d,istop,iter,jter,jf,js,jl,jdia
 INTEGER(KIND=JPIM) :: incs,incl,il,is
 REAL(KIND=JPRB) :: za,zd,ze
@@ -58,7 +60,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "copy_spa2spec.intfb.h"
 #include "addfgs.intfb.h"
 #include "restart_cnt3.intfb.h"
-
+#include "suaersn.intfb.h"
+#include "suclopn.intfb.h"
+#include "suswn.intfb.h"
 ! ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('TLTEST',0,ZHOOK_HANDLE)
@@ -78,6 +82,7 @@ lltra =LTRAJHR
 llphy =LEPHYS
 lltrap=LETRAJP
 llpli =LPHYLIN
+llobs=LOBS
 NITER4D=1
 NSIM4D =1
 LSUBBG =.false.
@@ -104,7 +109,6 @@ DO jdia=1,idia
   IF (il>YLSPTLM%NFLEVL) il=il-YLSPTLM%NFLEVL
   ilev(jdia)=il
 ENDDO
-
 SELECT CASE (NPHYS_TLTEST)
 CASE(0)
   LEPHYS =.false.
@@ -120,7 +124,6 @@ CASE DEFAULT
   WRITE(NULERR,*)'TLTEST NPHYS_TLTEST=',NPHYS_TLTEST
   CALL ABOR1('TLTEST: Error NPHYS_TLTEST')
 END SELECT
-
 IF (NSTOP_TLTEST>=0) THEN
   istop = NSTOP
   NSTOP = NSTART + NSTOP_TLTEST - 1
@@ -136,6 +139,7 @@ WRITE(NULOUT,*)'TLTEST LETRAJP,LEPHYS,LPHYLIN=',LETRAJP,LEPHYS,LPHYLIN
 LTRAJHR   =.false.
 LTRAJSAVE =.true.
 LTRAJRESET=.true.
+LOBS=.false.
 N1SDI=1
 
 WRITE(NULOUT,*)'TLTEST Calling nonlinear model 0'
@@ -259,26 +263,31 @@ LTRAJHR=lltra
 LEPHYS =llphy
 LPHYLIN=llpli
 LETRAJP=lltrap
-
-!WRITE(NULOUT,*)'TLTEST ----------------------------------'
-!WRITE(NULOUT,*)'TLTEST Restoring trajectory'
+!rg uncomment following lines
+WRITE(NULOUT,*)'TLTEST ----------------------------------'
+WRITE(NULOUT,*)'TLTEST Restoring trajectory'
 !
-!N1SDI=1
-!NITER4D=0
-!NSIM4D =0
-!LOBSREF   =.true.
-!LPRTTRAJ  =.true.
-!LTRAJSAVE =.true.
-!LTRAJRESET=.true.
-!CALL RESTART_CNT3
+N1SDI=1
+NITER4D=0
+NSIM4D =0
+LPRTTRAJ  =.true.
+LTRAJSAVE =.true.
+LTRAJRESET=.true.
+CALL RESTART_CNT3
 !
-!CALL CNT3
-
-LOBSREF   =.false.
+CALL CNT3
+!rg uncomment finished
 LPRTTRAJ  =.false.
 LTRAJSAVE =.false.
 LTRAJRESET=.false.
-
+LOBS=llobs
+!reset  radiation setting like in cva1
+IF (LEPHYS.AND.LERADSW2) THEN
+    IF (NSW > 2) NSW=2
+    CALL SUSWN  (NTSW, NSW)
+    CALL SUCLOPN(NTSW, NSW, NFLEVG)
+    CALL SUAERSN(NTSW, NSW)
+ENDIF
 ! ------------------------------------------------------------------
 
 CALL DEALLOCATE_CTLVEC(YLX)

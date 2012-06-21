@@ -1,6 +1,6 @@
 MODULE odbgetput
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM,JPIB,JPRB
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 
 USE odbshared ! The shared (mainly internal) stuff
@@ -24,17 +24,16 @@ PRIVATE
 
 INTERFACE ODB_put
 MODULE PROCEDURE &
-  & ODB_dput, ODB_iput
+  & ODB_dput
 END INTERFACE
 
 INTERFACE ODB_get
 MODULE PROCEDURE &
-  & ODB_dget, ODB_iget
+  & ODB_dget
 END INTERFACE
 
 INTERFACE ODB_ctrlw_sort
 MODULE PROCEDURE &
-  & ODB_ictrlw_sort, &
   & ODB_dctrlw_sort
 END INTERFACE
 
@@ -44,12 +43,7 @@ public :: ODB_ctrlw_sort
 
 CONTAINS
 
-#undef INT_VERSION
 #undef REAL_VERSION
-
-#define INT_VERSION 4
-#include "fodb.h"
-#undef INT_VERSION
 
 #define REAL_VERSION 8
 #include "fodb.h"

@@ -15,10 +15,10 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMDIM   , ONLY : NSMAX    ,NFLEVG
 USE YOECUMF  , ONLY : ENTRPEN  ,ENTRSCV  ,ENTRMID  ,ENTRDD   ,&
- & RMFCTOP  ,RMFCMAX  ,RMFCMIN  ,RMFDEPS  ,RHCDD    ,&
- & RPRCON   ,RTAU     ,RCUCOV   ,RCPECONS ,RTAUMEL  ,&
+ & RMFCTOP  ,RMFCMAX  ,RMFCMIN  ,RMFDEPS  ,RHCDD   ,RDEPTHS  ,&
+ & RPRCON   ,RTAU     ,RCUCOV   ,RCPECONS ,RTAUMEL ,RHEBC    ,&
  & LMFPEN   ,LMFSCV   ,LMFMID   ,&
- & LMFDD    ,LMFDUDV  ,RMFSOLCT ,&
+ & LMFDD    ,LMFDUDV  ,RMFSOLUV ,RMFSOLCT ,RMFCFL  ,RUVPER   ,&
  & NJKT1    ,NJKT2   ,NJKT3  
 USE YOMCST  , ONLY : RG
 USE YOMSTA  , ONLY : STPRE
@@ -81,6 +81,11 @@ RMFCMIN=1.E-10_JPRB
 
 RMFDEPS=0.3_JPRB
 
+!     RDEPTHS:   MAXIMUM ALLOWED SHALLOW CLOUD DEPTH (Pa)
+!     -------
+
+RDEPTHS=2.E4_JPRB
+
 !     RPRCON:    COEFFICIENTS FOR DETERMINING CONVERSION FROM CLOUD WATE
 !     ------
 
@@ -93,10 +98,12 @@ RPRCON =1.5E-3_JPRB !increased value to avoid UTropo warm bias
 !     RCPECONS:  KESSLER COEFFICIENT
 !     RCUCOV:    ASSUMED CONVECTIVE CLOUD COVER
 !     RTAUMEL:   MELTING TIME SCALE
+!     RHEBC:     CRITICAL RELATIVE HUMIDITY BELOW CLOUD  FOR EVAPORATION
 
 RCUCOV=0.05_JPRB
 RCPECONS=5.44E-4_JPRB/RG
 RTAUMEL=5._JPRB*3.6E3_JPRB
+RHEBC=0.8_JPRB
 
 !     NEXT VALUE IS RELATIVE SATURATION IN DOWNDRAFRS
 !     BUT IS NO LONGER USED ( FORMULATION IMPLIES SATURATION)
@@ -129,12 +136,22 @@ LMFMID  =.TRUE.   ! mid-level convection
 LMFDD   =.TRUE.   ! use downdrafts
 LMFDUDV =.TRUE.   ! use convective momentum transport
 
-!     MASSFLUX SOLVER
-!     0: EXPLICIT 0-1 SEMI-IMPLICIT   1: IMPLICIT
-!     ------------------------------------------
-! (option yet only available for Tracers)
+!     RMFCFL:     MASSFLUX MULTIPLE OF CFL STABILITY CRITERIUM
+!     -------
 
-RMFSOLCT=0._JPRB  ! mass flux solver for chemical tracers
+RMFCFL=1._JPRB
+
+!     MASSFLUX SOLVERs FOR MOMEMTUM AND TRACERS
+!     0: EXPLICIT 0-1 SEMI-IMPLICIT >=1: IMPLICIT
+!     -------------------------------------------
+
+RMFSOLUV=0._JPRB  ! mass flux solver for momentum
+RMFSOLCT=1._JPRB  ! mass flux solver for chemical tracers
+
+!     UPDRAUGHT VELOCITY PERTURBATION AT KLEV FOR IMPLICIT (M/S)
+!     ----------------------------------------------------------
+
+RUVPER=1._JPRB
 
 NJKT1=2
 NJKT2=2

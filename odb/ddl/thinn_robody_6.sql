@@ -18,6 +18,5 @@ CREATE VIEW thinn_robody_6 AS
   WHERE	 (status.passive@hdr + status.rejected@hdr + status.blacklisted@hdr == 0)
     AND  (obstype = $scatt)
     AND  (codetype =  122)
-//  AND  (obschar.codetype =  122)
     AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
 ;

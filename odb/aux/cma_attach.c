@@ -13,6 +13,7 @@ cma_attach_(integer4       *unit,
   Boolean found = false;
   Boolean re_open = false;
   Boolean read_only = false;
+  int maxcmaio = CMA_get_MAXCMAIO();
   int i, index = -1;
   char *tmp_filename, *s;    
   char Mode;
@@ -44,7 +45,7 @@ cma_attach_(integer4       *unit,
 
   read_only = (Mode == 'r') ? true : false;
 
-  for (i=0; i<MAXCMAIO; i++) {
+  for (i=0; i<maxcmaio; i++) {
     IOcma *pcmaio = &cmaio[i];
     if (pcmaio->io.is_inuse && 
 	pcmaio->io.is_detached && 

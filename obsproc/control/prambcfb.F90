@@ -50,7 +50,7 @@ USE YOMGLP   , ONLY : L3DVAR   ,LINCREM  ,LSYNOP   ,LCD011   ,&
             &LCD185   ,LCD184   ,LCD200   ,LCD201   ,LCD202   ,&
             &LCD210   ,LCD211   ,LCD212   ,LCD215   ,LOPAOB   ,&
             &LCD180   ,LSCATT   ,LCD008   ,LCD122   ,LCD210SC ,&
-            &LRARAD   ,LCD001   ,NANDAT   ,NANTIM   ,NOTSL    ,&
+            &LALIMB   ,LCD250   ,LCD251   ,NANDAT   ,NANTIM   ,NOTSL    ,&
             &NOCMA    ,NTIMSL   ,NCENDA   ,NCENHO   ,OBNLAT   ,&
             &OBSLAT   ,OBWLON   ,OBELON   ,EXNLAT   ,EXSLAT   ,&
             &EXWLON   ,EXELON   ,LCD300   ,LCD301
@@ -189,8 +189,8 @@ ENDIF
 IF(.NOT.LSCATT)        THEN
   WRITE(NOUT,'('' SCATT '')')
 ENDIF
-IF(.NOT.LRARAD)        THEN
-  WRITE(NOUT,'('' RAW RADIANCE '')')
+IF(.NOT.LALIMB)        THEN
+  WRITE(NOUT,'('' LIMB '')')
 ENDIF
 IF(.NOT.LCD011)             THEN
   WRITE(NOUT,'('' SYNOP CODE TYPE 11 '')')
@@ -327,8 +327,11 @@ ENDIF
 IF(.NOT.LCD301)             THEN
   WRITE(NOUT,'('' SCAT. CODE TYPE 301 '')')
 ENDIF
-IF(.NOT.LCD001)             THEN
-  WRITE(NOUT,'('' R. RADIANCE CODE TYPE 1 '')')
+IF(.NOT.LCD250)             THEN
+  WRITE(NOUT,'('' LIMB CODE TYPE 250 '')')
+ENDIF
+IF(.NOT.LCD251)             THEN
+  WRITE(NOUT,'('' LIMB CODE TYPE 251 '')')
 ENDIF
 
 !*          2.3.2 OBS. EXTRACTION AREA

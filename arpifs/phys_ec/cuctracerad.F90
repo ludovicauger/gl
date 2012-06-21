@@ -134,13 +134,13 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENC(KLON,KLEV,KTRAC)
 
 ! Tangent-linear perturbation arrays
 
-INTEGER(KIND=JPIM) :: IK, JK, JL, JN, JITER, JIT 
+INTEGER(KIND=JPIM) :: IK, IKB, JK, JL, JN, JITER, JIT 
 
-REAL(KIND=JPRB) :: ZIMP
+REAL(KIND=JPRB) :: ZIMP, ZTSPHY
 REAL(KIND=JPRB) :: ZZP , ZMFA , ZERATE , ZFACT, ZPOSI5, ZMFA5
 
 !     ALLOCATABLE ARAYS
-REAL(KIND=JPRB), DIMENSION(:,:),   ALLOCATABLE :: ZMFC15, ZDP5, ZR15,  ZZP35, ZCD15
+REAL(KIND=JPRB), DIMENSION(:,:),   ALLOCATABLE :: ZMFC15, ZDP5, ZR15, ZZP15, ZZP25, ZZP35, ZCD15
 REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE :: ZCEN5, ZCU5, ZCD5, ZTENC5
 REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE :: ZMFA15, ZMFA25
 REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE :: ZERATE15, ZERATE25, ZERATE35, ZERATE45
@@ -158,7 +158,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CUCTRACERAD',0,ZHOOK_HANDLE)
-ZIMP=MAX(0.0_JPRB,1.0_JPRB-RMFSOLCT)
+ZIMP=1.0_JPRB-RMFSOLCT
+ZTSPHY=1._JPRB/PTSPHY
 
 
 ! Trajectory arrays
@@ -188,6 +189,8 @@ IF (RMFSOLCT > 0._JPRB) THEN
   ALLOCATE(ZR15(KLON,KLEV))   
   ALLOCATE(ZTENC15(KLON,KLEV,KTRAC,2))
   ALLOCATE(LLCUMBAS(KLON,KLEV))
+  LLCUMBAS=.FALSE.
+  ZB5=1._JPRB
 ENDIF
 
 
@@ -289,12 +292,11 @@ ENDDO
 ZMFC5(:,:,:,:)=0._JPRB
 
 JITER=1
-IF(RMFSOLCT>0._JPRB) JITER=2
+!IF(RMFSOLCT>0._JPRB) JITER=2
 !----------------------------------------------------------------------
  
 DO JIT=1,JITER
 
-  ZIMP=MAX(0._JPRB,1._JPRB-RMFSOLCT)
   IF(JIT==2) ZIMP=1._JPRB
   
 
@@ -387,15 +389,20 @@ DO JIT=1,JITER
 
    ! Fill vectors A, B and RHS
  
-    DO JK=2,KLEV-1
+    DO JK=2,KLEV
        IK=JK+1
        DO JL=KIDIA,KFDIA
-         LLCUMBAS(JL,JK)=LLCUMASK(JL,JK).AND.JK<=KCBOT(JL)
+       ! LLCUMBAS(JL,JK)=LLCUMASK(JL,JK).AND.JK<=KCBOT(JL)
+         LLCUMBAS(JL,JK)=LLCUMASK(JL,JK)
          IF(LLCUMBAS(JL,JK)) THEN
            ZZP35(JL,JK)=RMFSOLCT*ZDP5(JL,JK)*PTSPHY
            ZMFC45(JL,JK,JN,JIT)=-ZZP35(JL,JK)*(PMFU5(JL,JK)+PMFD5(JL,JK))
            ZTENC5(JL,JK,JN) = ZTENC5(JL,JK,JN)*PTSPHY+PCEN5(JL,JK,JN)
-           ZB5(JL,JK,JN,JIT)=1._JPRB+ZZP35(JL,JK)*(PMFU5(JL,IK)+PMFD5(JL,IK))
+           IF(JK<KLEV) THEN
+             ZB5(JL,JK,JN,JIT)=1._JPRB+ZZP35(JL,JK)*(PMFU5(JL,IK)+PMFD5(JL,IK))
+           ELSE
+             ZB5(JL,JK,JN,JIT)=1._JPRB
+           ENDIF
          ENDIF
        ENDDO
     ENDDO
@@ -405,19 +412,19 @@ DO JIT=1,JITER
     ZTENC15(:,:,JN,JIT)=ZTENC5(:,:,JN)
 
     CALL CUBIDIAG &
-       &( KIDIA, KFDIA, KLON, KLEV ,&
-       & KCTOP, LLCUMBAS ,&
-       & ZMFC45(:,:,JN,JIT),  ZB5(:,:,JN,JIT),   ZTENC5(:,:,JN),   ZR15 )
+       &( KIDIA, KFDIA, KLON, KLEV, &
+       &  KCTOP, LLCUMBAS, &
+       &  ZMFC45(:,:,JN,JIT),  ZB5(:,:,JN,JIT),   ZTENC5(:,:,JN),   ZR15 )
  
-   ! Compute tendencies
-   ! The new values below cloud base are replaced by the explicit solution, i.e.
-   ! linear decrease of total flux from base to surface
+     ! Compute tendencies
+     ! If second iteration was used, the values below cloud base would be
+     ! replaced by the explicit solution
  
     DO JK=2,KLEV
        DO JL=KIDIA,KFDIA
          IF(LLCUMBAS(JL,JK)) THEN
-          !PTENC5(JL,JK,JN)=PTENC5(JL,JK,JN)+(ZR15(JL,JK)-PCEN5(JL,JK,JN))/PTSPHY
-           ZCEN5(JL,JK,JN)=ZR15(JL,JK)
+           PTENC5(JL,JK,JN)=PTENC5(JL,JK,JN)+(ZR15(JL,JK)-PCEN5(JL,JK,JN))*ZTSPHY
+         ! ZCEN5(JL,JK,JN)=ZR15(JL,JK)
          ENDIF
        ENDDO
     ENDDO
@@ -502,38 +509,39 @@ DO JIT=JITER,1,-1
      ZR1(:,:)=0._JPRB
      ZB(:,:)=0._JPRB
 
-   ! Compute tendencies
-   ! The new values below cloud base are replaced by the explicit solution, i.e.
-   ! linear decrease of total flux from base to surface
+     ! Compute tendencies
+     ! If second iteration was used, the values below cloud base would be 
+     ! replaced by the explicit solution
 
      DO JK=KLEV,2,-1
        DO JL=KIDIA,KFDIA
          IF(LLCUMBAS(JL,JK)) THEN
-           ZR1(JL,JK) = ZR1(JL,JK) + ZCEN(JL,JK,JN)
-           ZCEN(JL,JK,JN)=0._JPRB
-
-!           ZR1 (JL,JK)=ZR1 (JL,JK)+PTENC (JL,JK,JN)/PTSPHY 
-!           PCEN(JL,JK,JN)=PCEN(JL,JK,JN) - PTENC(JL,JK,JN)/PTSPHY 
+            ZR1(JL,JK)=ZR1(JL,JK)+PTENC(JL,JK,JN)*ZTSPHY 
+            PCEN(JL,JK,JN)=PCEN(JL,JK,JN)-PTENC(JL,JK,JN)*ZTSPHY 
          ENDIF
        ENDDO
-    ENDDO
+     ENDDO
     
-    CALL CUBIDIAGAD &
-       &( KIDIA, KFDIA, KLON, KLEV &
-       &, KCTOP, LLCUMBAS &
-       &, ZMFC45(:,:,JN,JIT), ZB5(:,:,JN,JIT), ZTENC15(:,:,JN,JIT), ZR15 &
-       &, ZMFC (:,:,JN), ZB , ZTENC (:,:,JN),  ZR1  )
+     CALL CUBIDIAGAD &
+       &( KIDIA, KFDIA, KLON, KLEV, &
+       &  KCTOP, LLCUMBAS, &
+       &  ZMFC45(:,:,JN,JIT), ZB5(:,:,JN,JIT), ZTENC15(:,:,JN,JIT), ZR15, &
+       &  ZMFC (:,:,JN), ZB , ZTENC (:,:,JN),  ZR1  )
        
-    DO JK=KLEV-1,2,-1
+     DO JK=KLEV,2,-1
        IK=JK+1
        DO JL=KIDIA,KFDIA
          IF(LLCUMBAS(JL,JK)) THEN
-           ZZP=0._JPRB
+           IF(JK<KLEV) THEN
+             ZZP=0._JPRB
 
-           PMFU(JL,IK)=PMFU(JL,IK)+ZZP35(JL,JK)*ZB(JL,JK)
-           PMFD(JL,IK)=PMFD(JL,IK)+ZZP35(JL,JK)*ZB(JL,JK)
-           ZZP=ZZP+(PMFU5(JL,IK)+PMFD5(JL,IK))*ZB(JL,JK)
-           ZB(JL,JK)=0._JPRB
+             PMFU(JL,IK)=PMFU(JL,IK)+ZZP35(JL,JK)*ZB(JL,JK)
+             PMFD(JL,IK)=PMFD(JL,IK)+ZZP35(JL,JK)*ZB(JL,JK)
+             ZZP=ZZP+(PMFU5(JL,IK)+PMFD5(JL,IK))*ZB(JL,JK)
+             ZB(JL,JK)=0._JPRB
+           ELSE
+             ZB(JL,JK)=0._JPRB
+           ENDIF
 
            PCEN (JL,JK,JN)=PCEN (JL,JK,JN)+ZTENC(JL,JK,JN)
            ZTENC(JL,JK,JN)=ZTENC(JL,JK,JN)*PTSPHY
@@ -622,7 +630,7 @@ DO JIT=JITER,1,-1
           ZCEN(JL,IK,JN)= ZCEN(JL,IK,JN)- ZMFA35(JL,JK,JN,JIT)*ZIMP*ZMFC(JL,JK,JN)
           ZMFA          = ZMFA          - ZCEN5(JL,IK,JN)*ZIMP*ZMFC(JL,JK,JN) 
           ZMFC(JL,JK,JN)=0._JPRB
-     
+
           PMFU(JL,JK)=PMFU(JL,JK)+ZMFA
           PMFD(JL,JK)=PMFD(JL,JK)+ZMFA
           ZMFA=0._JPRB
@@ -702,12 +710,12 @@ DO JN=1,KTRAC
           PCEN(JL,IK,JN)= PCEN(JL,IK,JN)- ZFACT * ZERATE25(JL,JK,JN)
           PDDRATE(JL,JK)= PDDRATE(JL,JK)+ ZFACT * ZCD5(JL,IK,JN)
           ZCD(JL,JK,JN)=0._JPRB
-     
+
           IF (PMFD5(JL,JK) < -RMFCMIN) THEN
             PMFD(JL,JK)=PMFD(JL,JK)-ZMFA/(PMFD5(JL,JK)*PMFD5(JL,JK))
           ENDIF
           ZMFA=0._JPRB
-     
+
           IF (ZERATE45(JL,JK,JN)<0._JPRB) ZERATE=0._JPRB
 
           PMFD(JL,JK)=PMFD(JL,JK)-ZERATE

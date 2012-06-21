@@ -1,0 +1,52 @@
+#!/bin/ksh
+# 
+# Usage: dcagen [-i datapath] [-v] [dca/hdr.dca [dca/body.dca] ... ]
+#
+
+set -eu
+
+datapath="."
+datapath_opt=""
+verbose=0
+verbose_opt=""
+
+while getopts i:v  option
+do
+  case $option in
+    i) datapath="$OPTARG";;
+    v) verbose=1; verbose_opt="-v";;
+   \?) errflg=1;;
+  esac
+done
+
+datapath_opt="-i $datapath"
+
+shift $(expr $OPTIND - 1)
+
+if [[ $# -gt 0 ]] ; then
+  args=$*
+else
+  args="dca/*.dca"
+fi
+
+for f in $args
+do
+  if [[ -f $f ]] ; then
+    line=$(egrep '^#DCA:' $f 2>/dev/null | head -1)
+    if [[ "$line" != "" ]] ; then
+      [[ $verbose -eq 0 ]] || echo "Fixing DCA for file $f ..."
+      check=$(echo "$line" | sed 's/^.*\(is_little\).*/\1/') # a further check; a 28R1-bug
+      [[ $verbose -eq 0 ]] || echo "line='$line'"
+      [[ $verbose -eq 0 ]] || echo "check='$check'"
+      if [[ "$check" = "is_little" ]] ; then
+        env DATAPATH=$datapath perl -w $ODB_BINPATH/dcafix.pl < $f > $f.new
+        mv $f $f.old
+        mv $f.new $f
+      else # Re-generate quickly ...
+        table=$(basename $f | sed 's/\..*//')
+        dcagen -F -n -t $table $datapath_opt $verbose_opt
+      fi
+    fi
+  fi
+done
+

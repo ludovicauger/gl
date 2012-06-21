@@ -1,11 +1,12 @@
 
-/* Lempel-Ziv-Welch -style of packing (non-vectorizable) */
+/* Lempel-Ziv-Welch -style of packing (non-vectorizable; some routines are ... now!) */
 
 #include "pcma.h"
 #include <signal.h>
 
 /*
    ECMWF's LZW packing bugfixed by Sami Saarinen 1-Dec-2000
+   Added OpenMP safety & some vectorization 30-Nov-2004
  */
 
 #define MAXCODE(n)      ((1 << (n)) - 1)
@@ -25,19 +26,7 @@
 #define HSHIFT          (8-(16-12))
 #endif
 
-#define NUM8 8L
-
-PRIVATE int   incount = 0;
-PRIVATE int   outcount = 0;
-PRIVATE int   bitio_used   = 0;
-PRIVATE unsigned int bitio_buffer = 0;
-
-PRIVATE int     errflg = 0;
-PRIVATE int     outlen = 0;
-PRIVATE int     inlen = 0;
-PRIVATE unsigned char *outbuffer = 0;
-
-PRIVATE unsigned char masks[] =  {
+PRIVATE const unsigned char masks[] =  {
   0x00, 0x01, 0x03, 0x07, 0x0F, 0x1F, 0x3F, 0x7F, 0xFF,
 };
 
@@ -46,6 +35,11 @@ PRIVATE unsigned char masks[] =  {
 #define OUT(x,str,fail) \
 {unsigned char _c = x; \
  if (++outcount>outlen) {errflg++; if (fail) Rabort(str,__FILE__,__LINE__);} \
+ else *outbuffer++ = _c; }
+
+#define PTROUT(x,str,fail) \
+{unsigned char _c = x; \
+ if (++(*outcount)>(*outlen)) {(*errflg)++; if (fail) Rabort(str,__FILE__,__LINE__);} \
  else *outbuffer++ = _c; }
 
 #define NEXTBYTE(c,buf,str) \
@@ -60,53 +54,64 @@ PRIVATE unsigned char masks[] =  {
 PRIVATE int
 Rabort(const char *str, const char *file, int line)
 {
-  fprintf(stderr,"***Error: LZW packing/unpacking failed at %s:%s, line %d\n",file,str,line);
+  fprintf(stderr,"***Error: LZW packing/unpacking failed at %s:%s, line#%d\n",file,str,line);
   RAISE(SIGABRT);
   exit(1);
   return 0;
 }
 
-PRIVATE void 
+PRIVATE unsigned char *
 write_code(unsigned int code,
-	   int nbits,
+           int nbits,
+	   int           *errflg,
+	   unsigned char *outbuffer,
+	   int           *outlen,
+           int           *bitio_used,
+	   unsigned int  *bitio_buffer,
+	   int           *outcount,
 	   const char *str)
 {
-  if (nbits + bitio_used > sizeof(bitio_buffer)*NUM8) {
-    while (bitio_used >= NUM8) {
-      unsigned char c = (bitio_buffer >> (NUM8*sizeof(bitio_buffer) - NUM8));
-      OUT(c,str,0);
-      bitio_buffer <<= NUM8;
-      bitio_used    -= NUM8;
+  if (nbits + (*bitio_used) > sizeof(*bitio_buffer)*8) {
+    while (*bitio_used >= 8) {
+      unsigned char c = ((*bitio_buffer) >> (8*sizeof(*bitio_buffer) - 8));
+      PTROUT(c,str,0);
+      *bitio_buffer <<= 8;
+      *bitio_used    -= 8;
     }
   }
-  code <<= (sizeof(code)*NUM8 - nbits - bitio_used);
-  bitio_buffer += code;
-  bitio_used   += nbits;
+  code <<= (sizeof(code)*8 - nbits - (*bitio_used));
+  *bitio_buffer += code;
+  *bitio_used   += nbits;
+  return outbuffer;
 }
 
-PRIVATE void 
-flush_code(void)
-{
-  while (bitio_used > 0) {
-    unsigned char c = (bitio_buffer >> (NUM8*sizeof(bitio_buffer) - NUM8));
-    OUT(c,"flush_code",0);
-    bitio_buffer <<= NUM8;
-    bitio_used    -= NUM8;
-  }
+#define \
+flush_code() \
+{ \
+  while (bitio_used > 0) { \
+    unsigned char c = (bitio_buffer >> (8*sizeof(bitio_buffer) - 8)); \
+    OUT(c,"flush_code",0); \
+    bitio_buffer <<= 8; \
+    bitio_used    -= 8; \
+  } \
 }
 
-PRIVATE void 
-init_table(register int *table,
-	   register int size)
-{
-  while (size--) *table++ = -1;
+#define \
+init_table(table, \
+	   size) \
+{ \
+  int j; \
+  /* The following routine is now inlined & vectorized (size == HSIZE) */ \
+  /* while (size--) *table++ = -1; */ \
+  for (j=0; j<size; j++) table[j] = -1; \
 }
 
 
 PRIVATE unsigned int 
 read_code(const unsigned char *p,
 	  int *bitp,
-	  int nbits)
+	  int nbits,
+	  int inlen)
 {
   int    len  = nbits;
   int    skip = *bitp;
@@ -116,18 +121,18 @@ read_code(const unsigned char *p,
   const unsigned char *p_orig = p;
 
   skip = (skip >> 3);
-  if (skip >= inlen) return CODE_EOI;
+  if (skip >= inlen) { ret=CODE_EOI; goto finish; }
 
   p += skip; /* skip the bytes */
   
   if (s) {
-    if (p - p_orig + 1 == inlen) return CODE_EOI;
+    if (p - p_orig + 1 == inlen) { ret=CODE_EOI; goto finish; }
     ret = masks[n] & *p++;
     len -= n;
   }
   
   while (len >= 8) {
-    if (p - p_orig + 1 == inlen) return CODE_EOI;
+    if (p - p_orig + 1 == inlen) { ret=CODE_EOI; goto finish; }
     ret = (ret<<8) + *p++;
     len -= 8;
   }
@@ -141,7 +146,8 @@ read_code(const unsigned char *p,
 	    p - p_orig - inlen + 1);
     Rabort("read_code",__FILE__,__LINE__);
   }
-  
+
+ finish:  
   return ret;
 }
 
@@ -155,7 +161,7 @@ lzw_unpack_(const unsigned char ibuf[],
 {
   int ilen = *Ilen;
   int olen = *Olen;
-  short  prefix[HSIZE];
+  int prefix[HSIZE];
   unsigned char suffix[CODE_MAX+1];
   unsigned char stack [HSIZE];
   
@@ -164,27 +170,26 @@ lzw_unpack_(const unsigned char ibuf[],
   int i;
   int bitp = 0;
   int maxcode;
-  int  first_free;
-  int  nbits;
+  int first_free;
+  int nbits;
 
-  for(i=0;i<256;i++) suffix[i] = (unsigned char)i;
+  /* "globals" that used to be non-threadsafe */
+  int            errflg       = 0;
+  unsigned char *outbuffer    = obuf;
+  int            outlen       = olen;
+  int            inlen        = ilen;
+  int            bitio_used   = 0;
+  unsigned int   bitio_buffer = 0;
+  int            outcount     = 0;
+  int            incount      = 0;
+
+  for (i=0; i<256; i++) suffix[i] = (unsigned char)i;
   
-  /* Initialize globals */
-
-  errflg       = 0;
-  outbuffer    = obuf;
-  outlen       = olen;
-  inlen        = ilen;
-  bitio_used   = 0;
-  bitio_buffer = 0;
-  outcount     = 0;
-  incount      = 0;
-
   maxcode    = MAXCODE(BITS_MIN) - 1;
   nbits      = BITS_MIN;
   first_free = CODE_FIRST;
 
-  while ((code = read_code(ibuf,&bitp,nbits)) != CODE_EOI) {
+  while ((code = read_code(ibuf,&bitp,nbits,inlen)) != CODE_EOI) {
     if (code == CODE_CLEAR) {
       bzero(prefix, sizeof(prefix));
       
@@ -192,9 +197,9 @@ lzw_unpack_(const unsigned char ibuf[],
       maxcode    = MAXCODE(BITS_MIN) - 1;
       first_free = CODE_FIRST;
       
-      if ((code = read_code(ibuf,&bitp,nbits)) == CODE_EOI) break;
+      if ((code = read_code(ibuf,&bitp,nbits,inlen)) == CODE_EOI) break;
       
-      OUT(code,"lzw_decode[code]",1);
+      OUT(code,"lzw_unpack_[code]",1);
       
       oldcode = firstchar = code;
       continue;
@@ -230,7 +235,7 @@ lzw_unpack_(const unsigned char ibuf[],
 
     do {
       if (outcount >= outlen) break;
-      OUT(*--stackp,"lzw_decode[stackp]",1);
+      OUT(*--stackp,"lzw_unpack_[stackp]",1);
     } while (stackp > stack);
 
     if ((code = first_free) < CODE_MAX) {
@@ -246,7 +251,7 @@ lzw_unpack_(const unsigned char ibuf[],
     }
 
     oldcode = incode;
-  } /* while ((code = read_code(ibuf,&bitp,nbits)) != CODE_EOI) */
+  } /* while ((code = read_code(ibuf,&bitp,nbits,inlen)) != CODE_EOI) */
 
   *retcode = errflg ? -outcount : outcount;
 }
@@ -264,40 +269,42 @@ lzw_pack_(const unsigned char ibuf[],
   int string;
   int h,disp,ent;
   int maxcode;
-  int  first_free;
-  int  nbits;
+  int first_free;
+  int nbits;
   
-  int   stringtab[HSIZE];
-  short codetab[HSIZE];
+  int stringtab[HSIZE];
+  int codetab[HSIZE];
+
+  /* "globals" that used to be non-threadsafe */
+  int            errflg       = 0;
+  unsigned char *outbuffer    = obuf;
+  int            outlen       = olen;
+  int            inlen        = ilen;
+  int            bitio_used   = 0;
+  unsigned int   bitio_buffer = 0;
+  int            outcount     = 0;
+  int            incount      = 0;
 
   bzero(codetab, sizeof(codetab));
 
-  /* Initialize globals */
-  
-  errflg       = 0;
-  outbuffer    = obuf;
-  outlen       = olen;
-  inlen        = ilen;
-  bitio_used   = 0;
-  bitio_buffer = 0;
-  outcount     = 0;
-  incount      = 0;
-  
   nbits      = BITS_MIN;
   
   init_table(stringtab,HSIZE);
   first_free = CODE_FIRST;
   
   maxcode = MAXCODE(BITS_MIN);
-  
-  write_code(CODE_CLEAR,nbits,"lzw_encode[write_code(CODE_CLEAR)]");
 
-  NEXTBYTE(ent,ibuf,"lzw_encode[ent]");
+  outbuffer =
+    write_code(CODE_CLEAR,nbits,
+	       &errflg, outbuffer, &outlen, &bitio_used, &bitio_buffer, &outcount,
+	       "lzw_pack_[write_code(CODE_CLEAR)]");
+
+  NEXTBYTE(ent,ibuf,"lzw_pack_[ent]");
 
   while (--ilen > 0) {
     int c;
     
-    NEXTBYTE(c,ibuf,"lzw_encode[c]");
+    NEXTBYTE(c,ibuf,"lzw_pack_[c]");
 
     string = ((int)c << BITS_MAX) + ent;
     h = (c << HSHIFT) ^ ent;        /* xor hashing */
@@ -330,7 +337,10 @@ lzw_pack_(const unsigned char ibuf[],
      * New entry, emit code and add to table.
      */
 
-    write_code(ent,nbits,"lzw_encode[write_code(ent)]");
+    outbuffer =
+      write_code(ent,nbits,
+		 &errflg, outbuffer, &outlen, &bitio_used, &bitio_buffer, &outcount,
+		 "lzw_pack_[write_code(ent)]");
     
     ent          = c;
     codetab[h]   = first_free++;
@@ -342,8 +352,10 @@ lzw_pack_(const unsigned char ibuf[],
       /* ratio = 0; */
       init_table(stringtab,HSIZE);
       first_free = CODE_FIRST;
-      write_code(CODE_CLEAR,nbits,
-      "lzw_encode[write_code(CODE_CLEAR;'if (first_free == CODE_MAX - 1)')]");
+      outbuffer =
+	write_code(CODE_CLEAR,nbits,
+		   &errflg, outbuffer, &outlen, &bitio_used, &bitio_buffer, &outcount,
+		   "lzw_pack_[write_code(CODE_CLEAR;'if (first_free == CODE_MAX - 1)')]");
       nbits   = BITS_MIN;
       maxcode =  MAXCODE(BITS_MIN);
       
@@ -365,8 +377,14 @@ hit:
     ;
   }
 
-  write_code(ent,nbits,"lzw_encode[write_code(ent) at end]");
-  write_code(CODE_EOI,nbits,"lzw_encode[write_code(CODE_EOI)]");
+  outbuffer =
+    write_code(ent,nbits,
+	       &errflg, outbuffer, &outlen, &bitio_used, &bitio_buffer, &outcount,
+	       "lzw_pack_[write_code(ent) at end]");
+  outbuffer =
+    write_code(CODE_EOI,nbits,
+	       &errflg, outbuffer, &outlen, &bitio_used, &bitio_buffer, &outcount,
+	       "lzw_pack_[write_code(CODE_EOI)]");
   flush_code();
 
   *retcode = errflg ? -outcount : outcount;

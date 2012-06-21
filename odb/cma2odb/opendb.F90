@@ -101,14 +101,8 @@ if (.not.ALLOCATED(o_)) then
   o_(:)%ncols_satbody = 0
   o_(:)%nrows_sathdr = 0
   o_(:)%ncols_sathdr = 0
-  o_(:)%nrows_mobody = 0
-  o_(:)%ncols_mobody = 0
-  o_(:)%nrows_mobhdr = 0
-  o_(:)%ncols_mobhdr = 0
   o_(:)%nrows_robody = 0
   o_(:)%ncols_robody = 0
-  o_(:)%nrows_mobsu = 0
-  o_(:)%ncols_mobsu = 0
   o_(:)%nrows_robsu = 0
   o_(:)%ncols_robsu = 0
   o_(:)%nrows_robddr = 0
@@ -118,10 +112,7 @@ if (.not.ALLOCATED(o_)) then
     nullify(o_(jj)%satpred)
     nullify(o_(jj)%satbody)
     nullify(o_(jj)%sathdr)
-    nullify(o_(jj)%mobody)
-    nullify(o_(jj)%mobhdr)
     nullify(o_(jj)%robody)
-    nullify(o_(jj)%mobsu)
     nullify(o_(jj)%robsu)
     nullify(o_(jj)%robddr)
     nullify(o_(jj)%mlnkh2b)
@@ -132,7 +123,7 @@ IF (L_debug) THEN
 ENDIF
 
 if (first_time) then
-!$  CALL COML_INIT_LOCK()
+!$  CALL OML_INIT_LOCK()
   CALL util_igetenv('ODB_CTX_DEBUG', 0, mctx_debug_proc)
   if (imxupd < 1) imxupd = JPMXUP
   imxupd = MIN(imxupd,JPMXUP)

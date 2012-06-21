@@ -65,7 +65,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('GP_OFFSETS',0,ZHOOK_HANDLE)
 IUNDEF=-1
 
-!     First locate the fields in SPA3 and SPA2
+!     First locate the fields in SPA3JB and SPA2JB
 
 ISPVOR = 1
 ISPDIV = 2
@@ -78,14 +78,14 @@ ELSE
   ISPT   = IUNDEF
 ENDIF
 
-IF (YQ%LSP) THEN
+IF (YQ%LSPJB) THEN
   I=I+1
   ISPQ   = I
 ELSE
   ISPQ   = IUNDEF
 ENDIF
 
-IF (YO3%LSP) THEN
+IF (YO3%LSPJB) THEN
   I=I+1
   ISPO3   = I
 ELSE

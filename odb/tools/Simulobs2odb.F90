@@ -1,16 +1,23 @@
 PROGRAM Simulobs2odb
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 use odb_module
+#ifdef NAG
+use f90_unix_env,  only: getarg, iargc
+use f90_unix_proc, only: sleep
+#endif
 implicit none
 
 INTEGER(KIND=JPIM) :: myproc,nproc,pid,rc,h,errflg,io,width
 INTEGER(KIND=JPIM) :: i,j,k,narg,nfiles,npools,jf,jp,jtbl,jcol
 INTEGER(KIND=JPIM) :: ilen, ilenvar,ncols_all,nra,thinning,nrows,ncols
+#ifndef NAG
 INTEGER(KIND=JPIM), external :: iargc
+#endif
 logical :: LL_error, LL_const
 character(len=512), allocatable :: carg(:),input_file(:)
 character(len=20) copen
-INTEGER(KIND=JPIM) :: ntables
+INTEGER(KIND=JPIM) :: ntables, io_method
 character(len=128), allocatable :: ctable(:), cvar(:), ctype(:)
 character(len=64) tblname, dbname
 INTEGER(KIND=JPIM), allocatable :: pool_number(:), colmap(:), is_string(:)
@@ -19,6 +26,8 @@ REAL(KIND=JPRB) :: rblank8, mdi
 character(len=8), parameter :: cblank8 = '        '
 character(len=maxstrlen) :: cvarall
 logical, allocatable :: LL_offset(:)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SIMULOBS2ODB',0,ZHOOK_HANDLE)
 
 !----------------------------------------------------------------------------------
 !   Initialize parallel processing
@@ -92,6 +101,8 @@ if(h <= 0) then
   call ODB_abort('MAIN','Invalid handle',h)
   call bexit(2)
 end if
+
+io_method = ODB_io_method(h)
 
 !----------------------------------------------------------------------------------
 ! Parallel PEs (myproc > 1) do nothing
@@ -211,7 +222,7 @@ IO_LOOP: do jf=1,nfiles
     endif
   enddo
 
-  write(0,*)myproc,': Downloading ',nrows,&
+  write(0,'(i3,a,i7,a,i4,i4,i6)') myproc,': Downloading ',nrows,&
             ' rows of data for table='//trim(tblname)//', ncols, ncols_all, pool#',&
             ncols,ncols_all,jp
   write(0,*)myproc,': The following columns affected:'
@@ -273,6 +284,9 @@ IO_LOOP: do jf=1,nfiles
   enddo
 
   rc = ODB_put(h, tblname, x, nrows, ncols_all, poolno=jp)
+  if (io_method /= 4) then
+    rc = ODB_swapout(h, tblname, poolno=jp, save=.TRUE.)
+  endif
 
  999  continue
   if (allocated(x)) deallocate(x)
@@ -298,6 +312,8 @@ endif
 rc = ODB_close(h, save=.TRUE.)
 
 rc = ODB_end()
+
+IF (LHOOK) CALL DR_HOOK('SIMULOBS2ODB',1,ZHOOK_HANDLE)
 
 CONTAINS
 

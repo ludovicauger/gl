@@ -1,16 +1,4 @@
-#if INT_VERSION == 4
-
-#define GEN_TYPE       int
-#define GEN_TYPE_CAST  int
-#define GEN_GET        codb_iget_
-#define GEN_PUT        codb_iput_
-#define GEN_GETFUNC    iget
-#define GEN_PUTFUNC    iput
-#define GEN_GETNAME    "codb_iget_"
-#define GEN_PUTNAME    "codb_iput_"
-#define GEN_BYTES      4
-
-#elif REAL_VERSION == 8
+#if REAL_VERSION == 8
 
 #define GEN_TYPE       double
 #define GEN_TYPE_CAST  GEN_TYPE
@@ -28,7 +16,7 @@
 
 #endif
 
-#if defined(INT_VERSION) || defined(REAL_VERSION)
+#if defined(REAL_VERSION)
 
 PUBLIC void
 GEN_GET(const int *handle,
@@ -39,7 +27,6 @@ GEN_GET(const int *handle,
 	const int *ldimd,
 	const int *nrows,
 	const int *ncols,
-	const int *scalef,
 	const int  flag[],
 	const int *procid,
 	int *retcode,
@@ -57,7 +44,6 @@ GEN_GET(const int *handle,
   int Ncols = *ncols;
   int Neff_rows = 0;
   int Neff_cols = 0;
-  int Scalef = *scalef;
   int Nrows_total = 0;
   int k1 = Doffset;
   ODB_Pool *p;
@@ -134,20 +120,14 @@ GEN_GET(const int *handle,
 	    int jj;
 	    int offset = 0;
 	    int kk1=0, kk2=nr;
-	    int *intd = NULL;
-	    ALLOC(intd, nr);
 	    
-	    codb_put_control_word_(intd, 
+	    codb_put_control_word_(&d[k1], 
 				   &kk1, 
 				   &kk2, 
 				   &offset, 
 				   &pool, 
-				   &Scalef, 
 				   &noffset);
 
-	    for (jj=k1; jj<k2; jj++) d[jj] = intd[jj-k1];
-
-	    FREE(intd);
 	  }
 	  
 	  Nrows_total += rc;
@@ -190,7 +170,6 @@ GEN_PUT(const int *handle,
 	const int *ldimd,
 	const int *nrows,
 	const int *ncols,
-	const int *scalef,
 	const int  flag[],
 	const int *procid,
 	int *retcode,
@@ -209,7 +188,6 @@ GEN_PUT(const int *handle,
   int Ncols = *ncols;
   int Neff_rows = 0;
   int Neff_cols = 0;
-  int Scalef = *scalef;
   int Nrows_total = 0;
   int k1 = Doffset;
   ODB_Pool *p;
@@ -279,21 +257,14 @@ GEN_PUT(const int *handle,
 	    int k2 = k1 + nr;
 	    int kk1=0, kk2=nr;
 	    int count = 0;
-	    int *intd = NULL;
-	    ALLOC(intd, nr);
 
-	    for (jj=k1; jj<k2; jj++) intd[jj-k1] = d[jj];
-
-	    codb_get_pool_count_(intd, 
+	    codb_get_pool_count_(&d[k1], 
 				 &kk1, 
 				 &kk2,
 				 &offset,
 				 &Npools, 
 				 &pool, 
-				 &Scalef,
 				 &count);
-
-	    FREE(intd);
 
 	    if (do_debug) {
 	      printf("<3>%s(myproc=%d): k1=%d, k2=%d, nr=%d, nc=%d, count=%d ; LdimD=%d, LdimD + k1=%d ; putfunc()=0x%x\n",

@@ -20,10 +20,10 @@
 
 /* these below are "brilliant" for thread-safeness ... sigh! */
 
-XPRIVATE int maxbits = 0;
-XPRIVATE int *I_inc = NULL;
-XPRIVATE int *J_inc = NULL;
-XPRIVATE int *Mask  = NULL;
+PRIVATE int maxbits = 0;
+PRIVATE int *I_inc = NULL;
+PRIVATE int *J_inc = NULL;
+PRIVATE int *Mask  = NULL;
 
 PRIVATE void init();
 

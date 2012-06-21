@@ -1,51 +1,51 @@
 !
 Subroutine rttov_readcoeffs  (&
-      & errorstatus,   &! out
-      & coef,          &! out
-      & instrument,    &! in Optional
-      & kmyproc,       &! in Optional
-      & kioproc,       &! in Optional
-      & file_id,       &! in Optional
-      & channels      ) ! in Optional 
+       & errorstatus,   &! out
+       & coef,          &! out
+       & instrument,    &! in Optional
+       & kmyproc,       &! in Optional
+       & kioproc,       &! in Optional
+       & file_id,       &! in Optional
+       & channels      ) ! in Optional 
   ! Description:
   !
-  ! Read an ASCII or binary coefficient file and allocate coeff structure 
-  !   arrays according to the optional list of channels. 
+  ! Read an ASCII or binary coefficient file and allocate coeff structure
+  !   arrays according to the optional list of channels.
   !!!!!!!
   ! This version can run in a distibuted mode :
   ! IO PE will read the data which are broadcasted to the other pes.
   ! Be careful any 'reading' modifications in rttov_readcoeffs_ascii or
   ! rttov_readcoeffs_binary may have to be reported in rttov_distribcoeffs
   !!!!!!!
-  ! The optional arguments instrument and file_id determines whether the 
+  ! The optional arguments instrument and file_id determines whether the
   !   file is already opened or not
-  ! if  "instrument" is present the routine will try to open 
-  !         the corresponding binary file  (extension .bin) in read only mode. 
+  ! if  "instrument" is present the routine will try to open
+  !         the corresponding binary file  (extension .bin) in read only mode.
   !         If it fails then it tries to open the ASCII file (extension .dat)
   !         File is closed before return.
-  ! if  "instrument" is not present but file_id is present the  routine will 
+  ! if  "instrument" is not present but file_id is present the  routine will
   !  access to the coefficient file already opened with the logical unit file_id.
-  !  The ASCII/binary test is performed by reading the first characters, binary 
+  !  The ASCII/binary test is performed by reading the first characters, binary
   !  files will always start by "%RTTOV_COEFF" characters. An ASCII file cannot
-  !  contain such a string at the beginning of the file because it will be 
-  !  considered as a section name which will not be recognised. File is NOT 
+  !  contain such a string at the beginning of the file because it will be
+  !  considered as a section name which will not be recognised. File is NOT
   !  closed on return.
-  ! The user can provide an optional list of channels in "channels" argument 
+  ! The user can provide an optional list of channels in "channels" argument
   !  array to reduce the output coefficient structure to this list. This
   ! can be important for reducing the memory allocation required when running
-  ! with advanced IR sounders (e.g. AIRS or IASI). If the user 
+  ! with advanced IR sounders (e.g. AIRS or IASI). If the user
   !  wants all channels the "channels" argument shall not be present.
   !
   !
   ! Copyright:
-  !    This software was developed within the context of 
-  !    the EUMETSAT Satellite Application Facility on 
-  !    Numerical Weather Prediction (NWP SAF), under the 
-  !    Cooperation Agreement dated 25 November 1998, between 
-  !    EUMETSAT and the Met Office, UK, by one or more partners 
-  !    within the NWP SAF. The partners in the NWP SAF are 
+  !    This software was developed within the context of
+  !    the EUMETSAT Satellite Application Facility on
+  !    Numerical Weather Prediction (NWP SAF), under the
+  !    Cooperation Agreement dated 25 November 1998, between
+  !    EUMETSAT and the Met Office, UK, by one or more partners
+  !    within the NWP SAF. The partners in the NWP SAF are
   !    the Met Office, ECMWF, KNMI and MeteoFrance.
-  ! 
+  !
   !    Copyright 2002, EUMETSAT, All Rights Reserved.
   !
   ! Method:
@@ -56,7 +56,10 @@ Subroutine rttov_readcoeffs  (&
   ! Version   Date     Comment
   ! -------   ----     -------
   !  1.0       01/12/2002  New F90 code with structures (P Brunel A Smith)
-  !  1.1       02/01/2003  A few comments added (R Saunders) 
+  !  1.1       02/01/2003  A few comments added (R Saunders)
+  !  1.2       03/05/2004  Add specific RTTOV8 CO2 variable (P. Brunel)
+  !  1.3       02/06/2004  Change tests on id_comp_lvl == 7 by tests on fmv_model_ver (P. Brunel)
+  !  1.4       08/09/2004  Change ascii/binary file test to use Inquire (J. Cameron)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -67,19 +70,18 @@ Subroutine rttov_readcoeffs  (&
   ! Modules used:
   ! Imported Parameters:
   Use rttov_const, Only :   &
-       & version             ,&
-       & release             ,&
-       & minor_version       ,&
-       & rttov_magic_string  ,&
-       & errorstatus_info    ,&
-       & errorstatus_success ,&
-       & errorstatus_fatal
-  USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+        & version             ,&
+        & release             ,&
+        & minor_version       ,&
+        & errorstatus_info    ,&
+        & errorstatus_success ,&
+        & errorstatus_fatal 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 
   ! Imported Type Definitions:
   Use rttov_types, Only : &
-       & rttov_coef 
+        & rttov_coef 
 
   Use parkind1, Only : jpim     ,jprb
   Implicit None
@@ -87,8 +89,6 @@ Subroutine rttov_readcoeffs  (&
 #include "rttov_coeffname.h"
 #include "rttov_opencoeff.h"
 #include "rttov_errorreport.h"
-#include "rttov_skipcommentline.h"
-#include "rttov_deletecomment.h"
 #include "rttov_readcoeffs_binary.h"
 #include "rttov_readcoeffs_ascii.h"
 
@@ -102,8 +102,8 @@ Subroutine rttov_readcoeffs  (&
 
 
   ! scalar arguments with intent(out):
-  Integer(Kind=jpim), Intent (out) :: errorstatus       ! return code 
-  Type( rttov_coef ), Intent (out) :: coef   ! coefficients 
+  Integer(Kind=jpim), Intent (out) :: errorstatus       ! return code
+  Type( rttov_coef ), Intent (out) :: coef   ! coefficients
 
   ! Local Scalars:
   Logical           :: file_toclose
@@ -112,21 +112,19 @@ Subroutine rttov_readcoeffs  (&
   Logical,save      :: first=.true.
   Integer(Kind=jpim)   :: file_lu
   Integer(Kind=jpim)   :: imyproc,iioproc
-  Integer(Kind=jpim)   :: io_status
-  Integer(Kind=jpim)   :: i
 
   Character (len=256):: coeffname  ! file name for coefficient file
-  Character (len=12) :: bin_check
+  Character (len=20) :: file_form
   Character (len=80) :: errMessage
-  Character (len=16) :: NameOfRoutine = 'rttov_readcoeff '
+  Character (len=16) :: NameOfRoutine = 'rttov_readcoeffs'
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
   !- End of header --------------------------------------------------------
 
   ! 0 Initialise variables
   !---------------------------------------------
-  IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',0,ZHOOK_HANDLE)
   errorstatus     = errorstatus_success
 
   If ( .Not. Present (kmyproc) ) Then
@@ -153,7 +151,7 @@ Subroutine rttov_readcoeffs  (&
 
      If( first ) Then
         Write( errMessage, '( "RTTOV library version ",i2,1x,i1,".",i1 )' )&
-              & version, release, minor_version 
+               & version, release, minor_version 
         Call Rttov_ErrorReport (errorstatus_info, errMessage, NameOfRoutine)
         first = .false.
      End If
@@ -164,17 +162,20 @@ Subroutine rttov_readcoeffs  (&
      ! test arguments instrument and file_id to decide whether to open
      ! the file or not.
      If ( Present (instrument ) ) Then
-  
+
         ! Binary filename
         Call rttov_coeffname ( errorstatus, instrument, coeffname, lbinary = .True.  )
         If ( errorstatus /= errorstatus_success ) Then
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1,ZHOOK_HANDLE)
            Return
         Endif
-     
+
         ! test existence of binary file
         Inquire( FILE = coeffname, EXIST = existence )
         If ( existence ) Then
+           Write( errMessage, '( "open binary coefficient file ",a )' )&
+            & Trim(coeffname) 
+           Call Rttov_ErrorReport (errorstatus_info, errMessage, NameOfRoutine)
            ! Open binary file
            Call rttov_opencoeff ( errorstatus, coeffname, file_lu, lbinary = .True. )
            If ( errorstatus /= errorstatus_success ) Then
@@ -182,13 +183,13 @@ Subroutine rttov_readcoeffs  (&
               ! ASCII filename
               Call rttov_coeffname ( errorstatus, instrument, coeffname )
               If ( errorstatus /= errorstatus_success ) Then
-                 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1,ZHOOK_HANDLE)
                  Return
               Endif
               ! Open ASCII file
               Call rttov_opencoeff ( errorstatus, coeffname, file_lu)
               If ( errorstatus /= errorstatus_success ) Then
-                 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1,ZHOOK_HANDLE)
                  Return
               Endif
            Endif
@@ -198,13 +199,16 @@ Subroutine rttov_readcoeffs  (&
            ! ASCII filename
            Call rttov_coeffname ( errorstatus, instrument, coeffname )
            If ( errorstatus /= errorstatus_success ) Then
-              IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1,ZHOOK_HANDLE)
               Return
            Endif
+           Write( errMessage, '( "open ASCII coefficient file ",a )' )&
+            & Trim(coeffname) 
+           Call Rttov_ErrorReport (errorstatus_info, errMessage, NameOfRoutine)
            ! Open ASCII file
-           Call rttov_opencoeff ( errorstatus, coeffname, file_lu)
+	   Call rttov_opencoeff ( errorstatus, coeffname, file_lu)
            If ( errorstatus /= errorstatus_success ) Then
-              IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1,ZHOOK_HANDLE)
               Return
            Endif
 
@@ -218,38 +222,25 @@ Subroutine rttov_readcoeffs  (&
            errorstatus = errorstatus_fatal
            Write( errMessage, '( "instrument and file_id missing arguments." )' )
            Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1,ZHOOK_HANDLE)
            Return
         Endif
      Endif
 
-     ! Test binary file by reading first characters
-     ! If the file was opened by the calling program we do not know
-     ! whether it is binary or ascii
-     Read( file_lu, iostat=io_status ) bin_check
-     If ( io_status /= 0 ) Then
-        ! try formatted IO
-        Read( file_lu, "(a)", iostat=io_status ) bin_check
-        If ( io_status /= 0 ) Then
-           errorstatus = errorstatus_fatal
-           Write( errMessage, '( "Error reading coeff file. IOSTAT = ", i5 )' ) &
-                & io_status 
-           Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1,ZHOOK_HANDLE)
-           Return
-        Endif
-     Endif
-     Rewind ( file_lu )
-
-     ! Verify if the binary RTTOV header is correct
-     If ( bin_check == rttov_magic_string ) Then
-        file_binary = .True.
-        Write( errMessage, '( "reading binary coefficent file" )' )
-     Else
-        file_binary = .False.
-        Write( errMessage, '( "reading ascii coefficent file" )' )
-     Endif
-     Call Rttov_ErrorReport (errorstatus_info, errMessage, NameOfRoutine)
+     ! Find out if the file is ascii or binary
+     ! The inquire should work even if the file was opened externally
+     INQUIRE(file_lu,FORM=file_form)
+     IF ( file_form == 'FORMATTED' ) THEN
+       file_binary = .FALSE.
+     ELSEIF ( file_form == 'UNFORMATTED' ) THEN
+       file_binary = .TRUE.
+     ELSE
+       errorstatus = errorstatus_fatal
+       Write( errMessage, '(a)' ) 'Unknown file format: '//file_form
+       CALL Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1,ZHOOK_HANDLE)
+       RETURN
+     ENDIF
 
      ! End of coefficient opening sequence
      !-------------------------------------
@@ -267,6 +258,7 @@ Subroutine rttov_readcoeffs  (&
   coef % id_creation       = 'xxxx'
   coef % id_Common_name    = 'xxxx'
   coef % fmv_model_def     = 'xxxx'
+  coef % fmv_model_ver     = 0
   coef % fmv_chn           = 0
   coef % fmv_gas           = 0
   coef % nmixed            = 0
@@ -323,43 +315,42 @@ Subroutine rttov_readcoeffs  (&
   Nullify(coef % ref_prfl_p)
 
   If (imyproc == iioproc ) then
-    ! 3 Read binary file 
+    ! 3 Read binary file
     !-------------------
     If( file_binary ) Then
        If( Present ( channels ) ) Then
           Call rttov_readcoeffs_binary  (&
-                & errorstatus,   &! out
-                & coef,          &! inout
-                & file_lu,       &! in
-                & channels = channels ) ! in Optional 
+                 & errorstatus,   &! out
+                 & coef,          &! inout
+                 & file_lu,       &! in
+                 & channels = channels ) ! in Optional 
        Else
           Call rttov_readcoeffs_binary  (&
-                & errorstatus,   &! out
-                & coef,          &! inout
-                & file_lu       ) ! in 
+                 & errorstatus,   &! out
+                 & coef,          &! inout
+                 & file_lu       ) ! in 
        Endif
 
-    ! 4 If no Binary file then read ASCII file 
+    ! 4 If no Binary file then read ASCII file
     !-----------------------------------------
     Else
        If( Present ( channels ) ) Then
           Call rttov_readcoeffs_ascii  (&
-                & errorstatus,   &! out
-                & coef,          &! inout
-                & file_lu,       &! in
-                & channels = channels ) ! in Optional 
+                 & errorstatus,   &! out
+                 & coef,          &! inout
+                 & file_lu,       &! in
+                 & channels = channels ) ! in Optional 
        Else
           Call rttov_readcoeffs_ascii  (&
-                & errorstatus,   &! out
-                & coef,          &! inout
-                & file_lu       ) ! in 
+                 & errorstatus,   &! out
+                 & coef,          &! inout
+                 & file_lu       ) ! in 
        Endif
-
     Endif
 
     If( errorstatus /= errorstatus_success ) then
        ! Do not add any fatal/warning messages
-       IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1,ZHOOK_HANDLE)
        Return
     End If
 
@@ -367,8 +358,10 @@ Subroutine rttov_readcoeffs  (&
        Close ( unit = file_lu )
     Endif
 
+  Write( errMessage, '( "fast model version compatibility ",i2 )' )coef % fmv_model_ver
+  Call Rttov_ErrorReport (errorstatus_info, errMessage, NameOfRoutine)
   Endif
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1,ZHOOK_HANDLE)
 
-  IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1,ZHOOK_HANDLE)
 
 End Subroutine rttov_readcoeffs

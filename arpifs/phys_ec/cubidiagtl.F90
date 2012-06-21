@@ -103,12 +103,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CUBIDIAGTL',0,ZHOOK_HANDLE)
-PU5(KIDIA:KFDIA,:)=0._JPRB
-PU (KIDIA:KFDIA,:)=0._JPRB
+PU5(:,:)=0._JPRB
+PU (:,:)=0._JPRB
 
 ! Forward Substitution
 
-IF (LHOOK) CALL DR_HOOK('CUBIDIAGTL',0,ZHOOK_HANDLE)
 DO JK = 2, KLEV
   DO JL = KIDIA,KFDIA
     IF ( LD_LCUMASK(JL,JK) ) THEN

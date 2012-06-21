@@ -51,7 +51,8 @@ NAMELIST/NAMAFN/ &
 & TFP_MOCO  ,TFP_UGST  ,TFP_VGST  ,TFP_FGST  ,TFP_HCLP  ,TFP_UJET  , &
 & TFP_VJET  ,TFP_PJET  ,TFP_TCAO  ,TFP_PCAO  ,TFP_FSU   ,TFP_TX    , &
 & TFP_TN    ,TFP_PT0B  ,TFP_HT0B  ,TFP_HTPW  ,TFP_HUN   ,TFP_IET   , &
-& TFP_PT1B  ,TFP_HT1B  ,TFP_SMC   ,TFP_ASMC  ,TFP_CPF   ,TFP_SPF
+& TFP_PT1B  ,TFP_HT1B  ,TFP_SMC   ,TFP_ASMC  ,TFP_CPF   ,TFP_SPF   , &
+& TFP_HT1B  ,TFP_SMC   ,TFP_ASMC  ,TFP_CPF   ,TFP_SPF   ,TFP_AERO
 
 !    -----------------------------------------------------------------
 

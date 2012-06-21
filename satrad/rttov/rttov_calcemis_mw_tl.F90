@@ -388,7 +388,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW_TL',0,ZHOOK_HANDLE)
               & zc(12) * windsec_tl) /100._JPRB 
 
         ! For Fastem-3 do not compute rough surface effects if theta > 60 degrees
-        If ( wanted_fastem_ver <= 2.0_JPRB .or. (wanted_fastem_ver == 3 .And. geom%seczen <= 2.0_JPRB)) then            
+        If (wanted_fastem_ver <= 2.0_JPRB .or. (wanted_fastem_ver == 3 .And. geom%seczen <= 2.0_JPRB)) then            
            emissstokes(i,1) = 1.0_JPRB - fresnel_v * small_rough_cor + large_rough_cor(1)
            emissstokes(i,2) = 1.0_JPRB - fresnel_h * small_rough_cor + large_rough_cor(2)
            emissstokes_tl(i,1) = - fresnel_v_tl * small_rough_cor    &
@@ -514,7 +514,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW_TL',0,ZHOOK_HANDLE)
         End If
      
 ! Only apply non-specular correction for Fastem-3 if theta < 60 degrees  
-        If (wanted_fastem_ver == 2 .or. (wanted_fastem_ver == 3 .And. geom%seczen <= 2.0_JPRB) .And. &
+        If ((wanted_fastem_ver == 2 .or. (wanted_fastem_ver == 3 .And. geom%seczen <= 2.0_JPRB)) .And. &
              & transmission % tau_surf(ichannel) < 0.9999_JPRB .And. transmission % tau_surf(ichannel) > 0.00001_JPRB ) Then 
 
            !Convert windspeed to slope variance using the Cox and Munk model

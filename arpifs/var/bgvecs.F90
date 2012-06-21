@@ -86,13 +86,11 @@ IMPLICIT NONE
 !    DUMMY REAL
 REAL(KIND=JPRB) :: ZDUM(1,1)
 REAL(KIND=JPRB) :: zane(NPROMA,NOANEF),zfce(NPROMA,NOFCEF)
-REAL(KIND=JPRB), ALLOCATABLE :: zchi(:),ZSPA3(:,:,:),ZSPA2(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSPA3(:,:,:),ZSPA2(:,:)
 
 type(control_vector) :: YL_ZCHI_DV
 
-TYPE(randomNumberStream) :: YL_RANDOM_STREAM
-
-INTEGER(KIND=JPIM) :: iendc, IOUTTYPE, ipct, istc, jk, jkglo, jlev, jn
+INTEGER(KIND=JPIM) :: iendc, IOUTTYPE, ipct, istc, jk, jkglo, jlev, jn, ISEED
 
 LOGICAL :: LL131TL, llfdbop, LLOBS, LLPPTSF
 
@@ -105,6 +103,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fltbgerr.intfb.h"
 #include "ppclose.intfb.h"
 #include "ppflush.intfb.h"
+#include "random_ctlvec.intfb.h"
 #include "scaleae.intfb.h"
 #include "sc2rdg.intfb.h"
 #include "sc2wrg.intfb.h"
@@ -154,9 +153,7 @@ IF (NBGVECS > 0) THEN
     call STEPO('0E0000000')
   ENDIF
 
-!--- loop over random vectors
   call allocate_ctlvec(YL_ZCHI_DV)
-  ALLOCATE(zchi(YL_ZCHI_DV%nsizeg))
 
   LL131TL=L131TL
   LLOBS=LOBS
@@ -165,15 +162,18 @@ IF (NBGVECS > 0) THEN
     LOBS=.FALSE.
   ENDIF
   IF(LANOBS .OR. LBGM) CALL SUALLDFI(NULOUT)
+
+!--- generate a date-dependent seed
+  CALL SETRAN (96753,KOUTSEED=ISEED)
+
+!--- loop over random vectors
   do jn=1,NBGVECS
     MBGVEC = jn
 
-!--- generate random vector in 'chi' space
+!--- generate random vector in control space (and update ISEED)
 
-    CALL SETRAN (jn,yl_random_stream)
     CALL GSTATS(1958,0)
-    call gaussian_distribution (zchi,yl_random_stream)
-    YL_ZCHI_DV = zchi
+    CALL RANDOM_CTLVEC (YL_ZCHI_DV,.TRUE.,.FALSE.,.TRUE.,.TRUE.,.FALSE.,.FALSE.,ISEED)
     YL_ZCHI_DV%data = YL_ZCHI_DV%data * YRSCALPSQRT%data
     CALL GSTATS(1958,1)
 
@@ -208,7 +208,8 @@ IF (NBGVECS > 0) THEN
 
 !--- radiance computation needs trajectory, so use TL routines.
 
-    CALL SETRAN (jn+10000,yd_random_stream_scan2mtl)
+    CALL INITIALIZE_RANDOM_NUMBERS (ISEED,yd_random_stream_scan2mtl)
+    ISEED=ISEED+1
     call STEPOTL('0AA00A000')
 
 !--- write out vector
@@ -221,7 +222,6 @@ IF (NBGVECS > 0) THEN
   enddo
 
   call deallocate_ctlvec(YL_ZCHI_DV)
-  DEALLOCATE(zchi)
   IF(LANOBS) CALL SUDEALLDFI(NULOUT)
   L131TL=LL131TL
   LOBS=LLOBS

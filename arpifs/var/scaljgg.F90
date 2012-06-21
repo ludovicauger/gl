@@ -45,15 +45,17 @@ SUBROUTINE SCALJGG
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPRB
+USE PARKIND1  ,ONLY : JPIM,    JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
+USE YOMSPJB  , ONLY : SPA3JB, SPA2JB, SPA1JB
 
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+INTEGER(KIND=JPIM) :: ISCALE
 
-#include "stepotl.intfb.h"
+#include "cvargptl.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -86,7 +88,8 @@ WRITE(NULOUT,'('' SCALJGG'')')
 !*    INPUT IN T + DT GRID POINT ARRAYS, OUTPUT IN SP ARRAYS
 !*    : STEPOTL("000000AA0")
 
-CALL STEPOTL('0AA00GAA0')
+ISCALE=0
+CALL CVARGPTL('G',ISCALE,SPA3JB,SPA2JB,SPA1JB)
 
 !     ------------------------------------------------------------------
 

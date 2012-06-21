@@ -84,7 +84,7 @@ USE YOMSIMF  , ONLY : NSIOTP   ,NSICTP   ,NSILAT   ,NSILON
 USE YOMGLP   , ONLY : NO6HTSL  ,NOSFPTS
 USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
             &NTEMP    ,NPILOT   ,NSATEM   ,NSTMCD   ,NSTOVS   ,&
-            &NGTHR1   ,NGTHR2   ,NPAOB    ,NSCATT   ,NRARAD
+            &NGTHR1   ,NGTHR2   ,NPAOB    ,NSCATT   ,NLIMB
 USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,&
             &R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,&
             &EPSMAC
@@ -413,9 +413,9 @@ ELSEIF(ISOBTYP == NSCATT)     THEN
 !    5                PBODYE ,KBODYE ,IBODYEL ,IBODYEFL,IBODYERL,
 !    6                                                  IBODYETL )
 
-!*          3.10        RAW RADIANCES
+!*          3.10        LIMB OBSERVATIONS
 
-ELSEIF(ISOBTYP == NRARAD)     THEN
+ELSEIF(ISOBTYP == NLIMB)     THEN
 
 !*          3.11        UNKNOWN SIM. OBS. TYPE
 

@@ -31,7 +31,7 @@ USAGE2="   [-x (to expand ioassign) -t task1 [-t task2] ...]"
 WDIR=${WDIR:=.}
 
 dbname=none
-dir=""
+dir=.
 npools=0
 expand=0
 alltasks=""
@@ -57,7 +57,7 @@ done
 #=======================================================================
 
 if [[ $dbname = none ]] ; then
-  echo "$0: An invalid dbname=$dbname was supplied via -l option" >&2
+  echo "$0: An invalid (or none) dbname=$dbname was supplied via -l option" >&2
   errflg=1
 fi
 
@@ -73,7 +73,7 @@ if [[ ! -d $dir ]] ; then
 fi
 
 if [[ $expand -eq 1 && "$alltasks" = "" ]] ; then
-  alltasks=$(cd $dir/.. ; \ls -C1pd $dbname.* | \
+  alltasks=$(\cd $dir/.. >/dev/null 2>&1 ; \ls -C1pd $dbname.* | \
              awk -F/ '{print $1}' | sed "s/^$dbname\.//g" | sort -u)
 fi
 
@@ -90,7 +90,7 @@ if [[ $npools -le 0 ]] ; then # try to find out correct no. of pools
   if [[ -s $ddfile ]] ; then
     npools=$(head -5 $ddfile | tail -1)
   else
-    npools=0 # Can be a very bad thing ;-(
+    npools=${ODB_IOASSIGN_MAXPROC:=0} # Can be a very bad thing ;-(
   fi
   echo "$0: Total no. of pools was detected automatically from file '$ddfile' ;" >&2
   echo "    Using value for npools='$npools'" >&2
@@ -100,8 +100,8 @@ export ODB_IO_METHOD=${ODB_IO_METHOD:=1}
 
 io_method=$ODB_IO_METHOD
 if [[ -s $ddfile ]] ; then
-  iom=$(head -1 $ddfile | awk 'BEGIN {n=0;} {if (NF >= 3) n=$3;} END {print $n;}')
-  [[ $iom -eq 0 ]] || io_method=$iom
+  iom=$(head -1 $ddfile | awk 'BEGIN {n=0;} {if (NF >= 3) n=$3;} END {print n;}')
+  [[ $iom -ne 0 ]] || io_method=$iom
 fi
 
 #-- More I/O-buffering when either less pools or I/O-method found to be horizontal concatenation
@@ -123,7 +123,7 @@ else
   tables="$tables rtovs rtovs_body rtovs_mlev rtovs_pred rtovs_slev"
   tables="$tables sat satem satob scatt scatt_body"
   tables="$tables ssmi ssmi_body ssmi_mlev ssmi_slev"
-  tables="$tables timeslot_index update"
+  tables="$tables timeslot_index update limb"
 
   #-- Include only minimal amount of update tables
   #   Note: can't use MXUP_TRAJ, since $NMXUPD in data layout may have a larger value
@@ -227,7 +227,7 @@ cp $tmpfile $dir/$dbname.IOASSIGN
 rm -f $tmpfile
 
 # for compatibility & convenience
-(cd $dir ; ln -s $dbname.IOASSIGN IOASSIGN.$dbname)
-(cd $dir ; ln -s $dbname.IOASSIGN IOASSIGN)
+(\cd $dir >/dev/null 2>&1 ; ln -s $dbname.IOASSIGN IOASSIGN.$dbname)
+(\cd $dir >/dev/null 2>&1 ; ln -s $dbname.IOASSIGN IOASSIGN)
 
 exit 0

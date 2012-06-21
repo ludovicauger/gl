@@ -21,7 +21,9 @@ PROGRAM sat_overview_hist_plot
 ! ---------- ---------- ----
 ! Initial    20030207   P. Butterworth: adapted from sat_hist_plot
 !            20030429   Jonathan Smith :  use of mod_sat_common added 
+!            20030617   Jonathan Smith :  changes made for mode = 'airs'  
 !            20030804   G. v/d Grijn: Adapted to cope with 20 plots on one page
+!            20040729   Antje Dethof: Added new mode o3knmi
 !
 !===============================================================================
 !
@@ -127,6 +129,10 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 
   LOGICAL, ALLOCATABLE :: &
     mask(:)
+!AIRS temporary fix for wavelength 
+  INTEGER  :: airs_channels(maxchan)            ! channel numbers - out of 2,378  
+  REAL  :: airs_wavelengths(maxchan)            !    "    wavelengths (microns) 
+  REAL  :: wave_sel                             ! chosen wavelength (microns) 
 
 ! 4. Variables for plotting
 !-------------------------------------------------------------------------------
@@ -219,7 +225,9 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
   READ(*,plot,END=13)
 13 CONTINUE
 !  WRITE(*,plot)
-
+  if ( TRIM(mode) == 'airs' ) then 
+    call set_airs_channels( airs_channels, airs_wavelengths, maxchan, 122 )
+  end if
 
 !-------------------------------------------------------------------------------
 ! Section 1.2: Set up the date information
@@ -488,7 +496,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
      ist=INDEX(TRIM(ctitle),'from')
      IF(TRIM(mode)=='geos') &
          ctitle1=(TRIM(ctitle(:ist+4)))//' Geostationary Satellites'
-     IF((TRIM(mode)=='noaa') .OR. (TRIM(mode)=='dmsp')) &
+     IF((TRIM(mode)=='noaa') .OR. (TRIM(mode)=='dmsp') .OR. (TRIM(mode)=='ears')) &
          ctitle1=(TRIM(ctitle(:ist+4)))//' Polar-orbiting Satellites'
   ENDIF
 
@@ -501,7 +509,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
   IF (ANY(isel_flag == 3)) THEN
      ncurves(2) = ncurves(2) + 1
   ENDIF
-  IF(TRIM(mode) == 'o3') THEN
+  IF(TRIM(mode) == 'o3' .OR. TRIM(mode) == 'o3knmi') THEN
      IF (ANY(isel_flag == 7)) THEN
         ncurves(2) = ncurves(2) + 1
      ENDIF
@@ -524,11 +532,11 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
         IF (plot_flag == 1) cdata='All data'
         IF (plot_flag == 2) THEN 
           IF(TRIM(mode) == 'airs') THEN
-	    cdata='Clear data'
-	  ELSE 
+            cdata='Clear data'
+          ELSE 
             cdata='Active data'
-	  END IF
-	END IF
+          END IF
+        END IF
         IF (plot_flag == 3) cdata='Used data'
         IF (plot_flag == 4) cdata='Varqc rej data'
         IF (plot_flag == 5) cdata='Blackl data'
@@ -548,8 +556,8 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 
 ! Set index where to find field for selected plot_flag in array_num
 !---------------------------------------------------------
-        !PRINT *,numflag
-        !PRINT *,isel_flag(1:numflag)
+!         PRINT *,'Numflag=', numflag
+!         PRINT *,'isel_flags = ', isel_flag(1:numflag)
           DO i=1,numflag
              IF ( isel_flag(i) == plot_flag ) indflag=i
           ENDDO
@@ -559,12 +567,13 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 ! See if channel needs plotting in red using imp
 !-------------------------------------------------------------------------------
      isel=isel_chan(ichan)
+! print *, isel, ichan, isel_chan(ichan)
      if (TRIM(mode) == 'airs') then  !for AIRS use array index to get scaling (set out of 324, not 2377)
        chan_index = ind_chan(ichan) 
      else 
        chan_index = isel 
      end if 
-
+ 
      cmin(1)=cmin_1(chan_index)    ; cmax(1)=cmax_1(chan_index)  ; cint(1)=cint_1(chan_index)
      cmin(2)=cmin_2(chan_index)    ; cmax(2)=cmax_2(chan_index)  ; cint(2)=cint_2(chan_index)
      red_chan=imp(chan_index) 
@@ -590,6 +599,16 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
      chold=" "
      chold2=" "
      SELECT CASE (TRIM(mode))
+     CASE('airs')
+       forall (jj=1:maxchan,  airs_channels(jj) == isel ) 
+         wave_sel = airs_wavelengths(jj)
+       end forall
+       write(chold,'(F7.3)') wave_sel
+       chold2 = "\\HG0.7\\ \\CLGREY\\" 
+       chan_title = TRIM(ADJUSTL(chan_title)) // " " // TRIM(ADJUSTL(chold2)) // TRIM(ADJUSTL(chold)) // " #265m"
+       print *, chan_title, mode, chold, isel
+       !stop
+
      CASE('geos')
        IF (satid >= 50 .and. satid < 60) THEN  !Meteosats
           IF      (satid == 52) THEN
@@ -674,8 +693,10 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
          PRINT*,'sat_overview_hist_plot: Need to code title details for satid ',satid
       ENDIF
 
-     CASE('noaa')
-       IF      (satid == 208) THEN
+     CASE('noaa','ears')
+       IF      (satid == 222) THEN
+          chold='AQUA-'
+       ELSE IF (satid == 208) THEN
           chold='N17-'
        ELSE IF (satid == 207) THEN
          chold='N16-'
@@ -709,7 +730,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 
 !---------------------------------------------------
 ! This type of plot not optimum for level data - needs work if required
-     CASE('o3','pwc')
+     CASE('o3','o3knmi','pwc')
 !        WRITE(chan_title,'(a,i2,a)') 'Layer = ',isel,', '//TRIM(chpres)
         WRITE(chan_title,'(a)') TRIM(chpres)
         ctitle2=TRIM(cdata)
@@ -825,15 +846,16 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
   ENDDO ! for cycling through flags/channels
  
 
-!leave empty space between ncfiles unless at beginning of column
-! based on 14 page ps file
+! leave empty space between ncfiles unless at beginning of column
+! based on 14 page ps file. At the moment commented out because of change to 20
+! plots on one page.
 !-------------------------------------------------------------------------------
   PRINT*, 'finished one ncfile'
   PRINT*, 'noverview=',noverview
   
 
-  IF ((noverview /= 1) .AND. (noverview /= 8) .AND. (noverview /= 15))  noverview=noverview+1 
-  PRINT*, 'finished increment, noverview=',noverview
+!  IF ((noverview /= 1) .AND. (noverview /= 8) .AND. (noverview /= 15))  noverview=noverview+1 
+!  PRINT*, 'finished increment, noverview=',noverview
 
  
 
@@ -1600,6 +1622,9 @@ SUBROUTINE in_hist_nc(file_nc                                            ,&
   ALLOCATE (data_num(varsize_flag,count_t) )
   ALLOCATE(maskt_num(varsize_flag,count_t) ) 
   maskt_num=.true.
+  ALLOCATE(maskt(count_t) ) 
+  maskt=.true.
+
 
   DO ichan=1,nselect
   DO iarea=1,narea  
@@ -1621,21 +1646,22 @@ SUBROUTINE in_hist_nc(file_nc                                            ,&
 
      iret=nf_get_vara_real(ncid, varid_num,start,count,data_num)
      call check_err(iret)
-!     WHERE(data_num(:,:) == miss_nc) maskt=.false.
-!     zmin=MINVAL( data_num, MASK=maskt_num)
-!     zmax=MAXVAL( data_num, MASK=maskt_num)
-!     PRINT *,' min/max of data_num: ',zmin,zmax
+     maskt_num = .true.
+     WHERE(data_num(:,:) == miss_nc) maskt_num=.false.
+     zmin=MINVAL( data_num, MASK=maskt_num)
+     zmax=MAXVAL( data_num, MASK=maskt_num)
+     PRINT *,' min/max of data_num: ',zmin,zmax
 
      DO iflag=1,numflag
         array_num_in(ichan,iarea,isurf,iflag,:) = &
             data_num(ind_flag(iflag),:)
 
          print*,'array_num_in ',array_num_in(ichan,iarea,isurf,iflag,1)
-         mask=.true.
-!         WHERE(array_num(ichan,iarea,isurf,iflag,:) == miss_nc) mask=.false.
-!         zmin=MINVAL(array_num(ichan,iarea,isurf,iflag,:),MASK=mask)
-!         zmax=MAXVAL(array_num(ichan,iarea,isurf,iflag,:),MASK=mask)
-!         PRINT *,'   min/max of numbers: ',zmin,zmax
+         maskt = .true.
+          WHERE(array_num(ichan,iarea,isurf,iflag,:) == miss_nc) maskt=.false.
+          zmin=MINVAL(array_num(ichan,iarea,isurf,iflag,:),MASK=maskt)
+          zmax=MAXVAL(array_num(ichan,iarea,isurf,iflag,:),MASK=maskt)
+         PRINT *, iflag, '   min/max of numbers: ',zmin,zmax
      ENDDO
 
   ENDDO
@@ -1644,6 +1670,7 @@ SUBROUTINE in_hist_nc(file_nc                                            ,&
 
   DEALLOCATE (data_num)
   DEALLOCATE(maskt_num) 
+  DEALLOCATE(maskt) 
 
 !-------------------------------------------------------------------------------
 ! Section 5.2: Read other fields. Read the selected channels of the requested field
@@ -1674,14 +1701,14 @@ SUBROUTINE in_hist_nc(file_nc                                            ,&
         PRINT *,'Read field: ',TRIM(cfieldname(jf)),varid_field(jf)
         iret=nf_get_vara_real(ncid, varid_field(jf),start,count,data)
         call check_err(iret)
-!        WHERE(data(:) == miss_nc) maskt=.false.
-!        zmin=MINVAL( data, MASK=maskt)
-!        zmax=MAXVAL( data, MASK=maskt)
-!        PRINT *,' min/max of data: ',zmin,zmax
+         WHERE(data(:) == miss_nc) maskt=.false.
+         zmin=MINVAL( data, MASK=maskt)
+         zmax=MAXVAL( data, MASK=maskt)
+         PRINT *,' min/max of data: ',zmin,zmax
 
-!         PRINT *,'   selected channel indices:',ichan,isel(ichan),ind_chan(ichan)
-!         PRINT *,'   selected area indices:',iarea,isel_a(iarea)
-!         PRINT *,'   selected surface indices:',isurf,isel_s(isurf),ind_surf(isurf)
+          PRINT *,'   selected channel indices:',ichan,isel(ichan),ind_chan(ichan)
+          PRINT *,'   selected area indices:',iarea,isel_a(iarea)
+          PRINT *,'   selected surface indices:',isurf,isel_s(isurf),ind_surf(isurf)
          array_in(ichan,iarea,isurf,:,jf) =  data(:)
 
 ! Scaling for plotting
@@ -1689,10 +1716,10 @@ SUBROUTINE in_hist_nc(file_nc                                            ,&
                array_in(ichan,iarea,isurf,:,jf) = array_in(ichan,iarea,isurf,:,jf) * fac(jf)
 
          maskt=.true.
-!        WHERE(array_in(ichan,iarea,isurf,:,jf) == miss_nc) maskt=.false.
-!        zmin=MINVAL(array_in(ichan,iarea,isurf,:,jf),MASK=maskt)
-!        zmax=MAXVAL(array_in(ichan,iarea,isurf,:,jf),MASK=maskt)
-!        PRINT *,'   min/max of fac*field: ',zmin,zmax
+         WHERE(array_in(ichan,iarea,isurf,:,jf) == miss_nc) maskt=.false.
+         zmin=MINVAL(array_in(ichan,iarea,isurf,:,jf),MASK=maskt)
+         zmax=MAXVAL(array_in(ichan,iarea,isurf,:,jf),MASK=maskt)
+         PRINT *,'   min/max of fac*field: ',zmin,zmax
 
 ! read stdv of requested field and select then channels required
 
@@ -1701,9 +1728,9 @@ SUBROUTINE in_hist_nc(file_nc                                            ,&
            iret=nf_get_vara_real(ncid, varid_field_stdv(jf),start,count,data)
            call check_err(iret)
 
-!           PRINT *,'   selected channel indices:',ichan,isel(ichan),ind_chan(ichan)
-!           PRINT *,'   selected area indices:',iarea,isel_a(iarea)
-!           PRINT *,'   selected surface indices:',isurf,isel_s(isurf),ind_surf(isurf)
+            PRINT *,'   selected channel indices:',ichan,isel(ichan),ind_chan(ichan)
+            PRINT *,'   selected area indices:',iarea,isel_a(iarea)
+            PRINT *,'   selected surface indices:',isurf,isel_s(isurf),ind_surf(isurf)
            array_stdv_in(ichan,iarea,isurf,:,jf) = data(:)
 
 ! Scaling for plotting
@@ -1712,10 +1739,10 @@ SUBROUTINE in_hist_nc(file_nc                                            ,&
                            array_stdv_in(ichan,iarea,isurf,:,jf) * fac(jf)
 
            maskt=.true.
-!          WHERE(array_stdv_in(ichan,iarea,isurf,:,jf) == miss_nc) maskt=.false.
-!          zmin=MINVAL(array_stdv_in(ichan,iarea,isurf,:,jf),MASK=maskt)
-!          zmax=MAXVAL(array_stdv_in(ichan,iarea,isurf,:,jf),MASK=maskt)
-!          PRINT *,'   min/max of fac*field: ',zmin,zmax
+           WHERE(array_stdv_in(ichan,iarea,isurf,:,jf) == miss_nc) maskt=.false.
+           zmin=MINVAL(array_stdv_in(ichan,iarea,isurf,:,jf),MASK=maskt)
+           zmax=MAXVAL(array_stdv_in(ichan,iarea,isurf,:,jf),MASK=maskt)
+           PRINT *,'   min/max of fac*field: ',zmin,zmax
         ENDIF
 
 ! read bias correction of requested field and select then channels required
@@ -1725,9 +1752,9 @@ SUBROUTINE in_hist_nc(file_nc                                            ,&
            iret=nf_get_vara_real(ncid, varid_field_cor(jf),start,count,data)
            call check_err(iret)
 
-!           PRINT *,'   selected channel indices:',ind_chan(ichan)
-!           PRINT *,'   selected area indices:',isel_a(iarea)
-!           PRINT *,'   selected surface indices:',ind_surf(isurf)
+            PRINT *,'   selected channel indices:',ind_chan(ichan)
+            PRINT *,'   selected area indices:',isel_a(iarea)
+            PRINT *,'   selected surface indices:',ind_surf(isurf)
            array_cor_in(ichan,iarea,isurf,:,jf) = data(:)
 
 ! Scaling for plotting
@@ -1736,10 +1763,10 @@ SUBROUTINE in_hist_nc(file_nc                                            ,&
                         array_cor_in(ichan,iarea,isurf,:,jf) * fac(jf)
 
            maskt=.true.
-!           WHERE(array_cor_in(ichan,iarea,isurf,:,jf) == miss_nc) maskt=.false.
-!           zmin=MINVAL(array_cor_in(ichan,iarea,isurf,:,jf),MASK=maskt)
-!           zmax=MAXVAL(array_cor_in(ichan,iarea,isurf,:,jf),MASK=maskt)
-!           PRINT *,'   min/max of fac*field: ',zmin,zmax
+            WHERE(array_cor_in(ichan,iarea,isurf,:,jf) == miss_nc) maskt=.false.
+            zmin=MINVAL(array_cor_in(ichan,iarea,isurf,:,jf),MASK=maskt)
+            zmax=MAXVAL(array_cor_in(ichan,iarea,isurf,:,jf),MASK=maskt)
+            PRINT *,'   min/max of fac*field: ',zmin,zmax
         ELSE
            array_cor_in(:,:,:,:,jf) = array_in(:,:,:,:,jf)
         ENDIF
@@ -1771,6 +1798,8 @@ SUBROUTINE in_hist_nc(file_nc                                            ,&
 !-------------------------------------------------------------------------------
 ! Section 7: Search for missing time slots and fill those slots with missing values
 !-------------------------------------------------------------------------------
+  print *, 'ndates / varsize_t /date_start / times_in(1) / date_end / times_in(varsize_t)'
+  print *, ndates,  varsize_t , date_start , times_in(1) , date_end , times_in(varsize_t) 
   IF(ndates == varsize_t .AND. date_start == times_in(1) .AND. &
                                date_end   == times_in(varsize_t)) THEN
      array(:,:,:,:,:) = array_in(:,:,:,:,:)
@@ -1778,6 +1807,7 @@ SUBROUTINE in_hist_nc(file_nc                                            ,&
      array_stdv(:,:,:,:,:) = array_stdv_in(:,:,:,:,:)
      array_cor(:,:,:,:,:) = array_cor_in(:,:,:,:,:)
   ELSE
+     print *, 'Setting missing time slots as missing data'
      array(:,:,:,:,:) = 1.e20
      array_num(:,:,:,:,:) = 1.e20
      array_stdv(:,:,:,:,:) = 1.e20
@@ -1804,7 +1834,7 @@ SUBROUTINE in_hist_nc(file_nc                                            ,&
         ELSE
            index=-1             ! data not selected
         ENDIF
-        IF(index >= 1 .AND. index <= ndates) THEN
+       IF(index >= 1 .AND. index <= ndates) THEN
            array(:,:,:,index,:) = array_in(:,:,:,ii,:)
            array_num(:,:,:,:,index) = array_num_in(:,:,:,:,ii)
            array_stdv(:,:,:,index,:) = array_stdv_in(:,:,:,ii,:)
@@ -1919,7 +1949,6 @@ IMPLICIT NONE
 ! Check paper sizes
 !-------------------------------------------------------------------------------
 
- !lpap='A4'
  lpap='t'
   IF ((lpap(1:1) == 't') .OR. (lpap(1:1) == 'T')) THEN
     lpap = 'PS_COL'
@@ -2092,11 +2121,11 @@ PRINT*,'noverview=',noverview
      IF (type_plot == 1) &
       CALL PSETC('TEXT_LINE_4',&
          'Departures: blue = uncorrected, red = bias corrected @TEXT_CHARACTER_2@1 SD (dots)')
-     IF (type_plot == 2) THEN
+     IF (type_plot == 2) THEN 
        IF(TRIM(mode) == 'airs') THEN
-       	 CALL PSETC('TEXT_LINE_4','Numbers:  pink = displayed, blue = total, red = clear, green = used')
+         CALL PSETC('TEXT_LINE_4','Numbers:  pink = displayed, blue = total, red = clear, green = used')
        ELSE 
-      CALL PSETC('TEXT_LINE_4','Numbers:  pink = displayed, blue = total, red = active, green = used')
+         CALL PSETC('TEXT_LINE_4','Numbers:  pink = displayed, blue = total, red = active, green = used')
        END IF
      END IF
      CALL PTEXT
@@ -2311,8 +2340,11 @@ PRINT*,'In subroutine panel_plot'
     CALL PSETR('GRAPH_Y_SUPPRESS_ABOVE',ymax)
 
 
-    IF ((TRIM(MODE) == 'geos') .OR. (TRIM(MODE) == 'noaa') &
-         .OR.  (TRIM(MODE) == 'dmsp'))   THEN
+    IF (      (TRIM(MODE) == 'geos')  & 
+         .OR. (TRIM(MODE) == 'noaa')  &
+	 .OR. (TRIM(MODE) == 'ears')  &
+         .OR. (TRIM(MODE) == 'dmsp')  & 
+         .OR. (TRIM(MODE) == 'airs')    )   THEN
       CALL PSETC('GRAPH_MISSING_DATA_MODE','IGNORE')  ! set missing data to white 
                                                       !   space in radiance departures
                                                       !    geos only
@@ -2340,8 +2372,64 @@ PRINT*,'In subroutine panel_plot'
   RETURN
   END SUBROUTINE panel_plot
 
+  SUBROUTINE   set_airs_channels( airs_channels, airs_wavelengths,  airs_chan_num, chan_io_unit )
+!-------------------------------------------------------------------------------
+!
+! Description:
+!   Read in the numbers of the AIRS channels in the 324 subset stored in ODB and
+!   at the same time store the wavelength for each. (AIRS has 2,378 channels in total)
+!   Output as two arrays 
+!   Required by odb_datin_airs to assign data to correct slots. 
+!                                       
+! Author : Jonathan Smith 
+!
+! History:
+! Version    Date       Name
+! ---------- ---------- ----
+! initial    20030403   sts / Jonathan Smith 
+!===============================================================================
+
+! Declarations:
+IMPLICIT NONE
+!===============================================================================
+  INTEGER, INTENT(INOUT)  :: airs_channels(:)           ! channel numbers - out of 2,378  
+  REAL,    INTENT(INOUT)  :: airs_wavelengths(:)        !    "    wavelengths (microns) 
+  INTEGER, INTENT(IN)   :: airs_chan_num,   &   ! number of AIRS channels to be read in 
+                           chan_io_unit  
+
+! internal variables 
+  REAL :: x2
+  INTEGER               :: chanall, chan_count,  x1,           &        ! loop counter
+                           number324,       &   ! leading index out of 324 (not required)
+                           io_err
+  CHARACTER (LEN=40), PARAMETER  :: channel_file = 'airs_ch'
+
+! Begin Subroutine set_airs_channels 
+!-------------------------------------------------------------------------------
+    PRINT *, 'Opening AIRS channel data file : unit=', chan_io_unit, '##', channel_file, '##' 
+    OPEN( chan_io_unit, file=channel_file, form='formatted', status='old', action='read', iostat=io_err )
+    print *, io_err
+    do chan_count=1,airs_chan_num
+      ! print*, chan_count 
+      READ( chan_io_unit, FMT='(2I8,F16.)' ) number324, x1, x2 
+      ! print *, number324,  x1, x2
+      airs_channels(chan_count) = x1 
+      airs_wavelengths(chan_count) = x2   
+    end do 
+    CLOSE( chan_io_unit )
+    IF (io_err /= 0) THEN 
+      FORALL (chanall=1:airs_chan_num)
+        airs_channels(chanall) = -9999
+        airs_wavelengths(chanall) = -9999.
+      END FORALL 
+      PRINT *, 'I/O error for AIRS channel data in', channel_file, ' and unit ', chan_io_unit 
+    ELSE 
+      PRINT *, 'AIRS channel data read in and closed unit ', chan_io_unit     
+    END IF
+  RETURN
+!-------------------------------------------------------------------------------
+END SUBROUTINE set_airs_channels
+
+
 
 END PROGRAM sat_overview_hist_plot
-
-
-

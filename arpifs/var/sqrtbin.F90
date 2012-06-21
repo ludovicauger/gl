@@ -3,11 +3,11 @@ SUBROUTINE SQRTBIN(YD_PCV)
 !     Purpose:
 !     --------
 !       Apply SQRT(B) matrix to control vector.
-!       Result is returned in SPA3, SPA2, SPA1, TOVSCVX, ESTPARAM, etc.
+!       Result is returned in SPA3JB, SPA2JB, SPA1JB, TOVSCVX, ESTPARAM, etc.
 
 !     Author.
 !     -------
-!       Y. Tremolet
+!         Y. Tremolet
 
 !     Modifications.
 !     --------------
@@ -25,18 +25,22 @@ USE YOMJG    , ONLY : LJBENER  ,L_JBVCOORD, &
  & RAMENER  ,BFACT1   ,BFACT2   ,BFACT, &
  & LJB_NONLINEAR_BALANCE, LJB_OMEGA_BALANCE, &
  & LJBBALBETA  
-USE YOMSP    , ONLY :  SPVOR, SPDIV, SPT, SP7VOR, SP7T
+USE YOMSP    , ONLY : SP7VOR, SP7T
+USE YOMSPJB  , ONLY : SPA3JB, SPA2JB, SPVORJB, SPDIVJB, SPTJB, SPA1JB
 USE YOMCT0   , ONLY : LELAM
 USE YEMLAP   , ONLY : NESM0
 USE YOMLAP   , ONLY : NASM0
 USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSMAX    ,NMSMAX   ,NSPEC2
+USE YOMCVA   , ONLY : NVA3D,  NVA2D
 USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR
 
 IMPLICIT NONE
 
 TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PCV 
+
 REAL(KIND=JPRB) :: ZZP(NFLSUR,NSPEC2), ZDIV(NFLEVL,NSPEC2)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+INTEGER(KIND=JPIM) :: ISCALE
 
 #include "balnonlintl.intfb.h"
 #include "balomegatl.intfb.h"
@@ -46,7 +50,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ebalbeta.intfb.h"
 #include "ebalstat.intfb.h"
 #include "ebalvert.intfb.h"
-#include "stepo.intfb.h"
+#include "cvargptl.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -56,8 +60,8 @@ IF (LHOOK) CALL DR_HOOK('SQRTBIN',0,ZHOOK_HANDLE)
 CALL CVARU3I(YD_PCV)
 
 !     2.5   Interpolate from Jb vertical coordinate to model levels
-
-IF (L_JBVCOORD) CALL STEPO ('0AA00MAA0')
+ISCALE=0
+IF (L_JBVCOORD) CALL CVARGPTL('M',ISCALE,SPA3JB,SPA2JB,SPA1JB)
 
 !     2.    P to (T,ps) and balance transforms
 !           ----------------------------------
@@ -67,21 +71,22 @@ IF (.NOT.(LJBENER.OR.(RAMENER >= 0))) THEN
 !         Infer balanced part of (T,ps) and divergence from vorticity
   IF (LELAM) THEN
     IF (LJBBALBETA) THEN
-      CALL EBALBETA(SPVOR,ZZP)
+      CALL EBALBETA(SPVORJB,ZZP)
     ELSE
-      CALL EBALSTAT(NMSMAX,NESM0,NSPEC2,SPVOR,ZZP,BFACT)
+      CALL EBALSTAT(NMSMAX,NESM0,NSPEC2,SPVORJB,ZZP,BFACT)
     ENDIF
     CALL EBALVERT(ZZP)
   ELSE
     IF (LJB_NONLINEAR_BALANCE) THEN
-      CALL BALNONLINTL (SPVOR,SP7VOR,ZZP)
+      CALL BALNONLINTL (SPVORJB,SP7VOR,ZZP)
     ELSE
-      CALL BALSTAT(NFLEVL,NSMAX,NASM0,NSPEC2,SPVOR,SPDIV,ZZP,BFACT1,BFACT2)
+      CALL BALSTAT(NFLEVL,NSMAX,NASM0,NSPEC2,SPVORJB,&
+       & SPDIVJB,ZZP,BFACT1,BFACT2)
     ENDIF
     CALL BALVERT(ZZP)
     IF (LJB_OMEGA_BALANCE) THEN
-      CALL BALOMEGATL (SPVOR,SPT,SP7VOR,SP7T,ZDIV)
-      SPDIV(:,:) = SPDIV(:,:) + ZDIV(:,:)
+      CALL BALOMEGATL (SPVORJB,SPTJB,SP7VOR,SP7T,ZDIV)
+      SPDIVJB(:,:) = SPDIVJB(:,:) + ZDIV(:,:)
     ENDIF
   ENDIF
 ENDIF

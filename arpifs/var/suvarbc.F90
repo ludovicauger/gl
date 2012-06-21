@@ -13,12 +13,12 @@ SUBROUTINE suvarbc
 !   CALL SUVARBC ()
 !
 !   Implicit input:  
-!      yvarbc
+!      YVARBC
 !      other contents of MODULE yomvarbc
 !      NAMELIST namvarbc
 !
 !   Implicit output: 
-!      yvarbc
+!      YVARBC
 !
 !   Externals.
 !   ----------
@@ -31,6 +31,8 @@ SUBROUTINE suvarbc
 !   Modifications.
 !   --------------
 !   Original    2004/03/19
+!        P.Burton :  29-09-04 LVARBC cleanup
+!        M Szyndel:  23-03-05 Add MSG, MTSAT and FY-2
 !-----------------------------------------------------------------------
 
 USE parkind1, ONLY : JPIM, JPRB
@@ -43,18 +45,24 @@ USE yomtvrad, ONLY : mxsensor, &
                    & msensor_HIRS, msensor_MSU, msensor_SSU, &
                    & msensor_AMSUA, msensor_AMSUB, msensor_SSMI, &
                    & msensor_METEOSAT, msensor_GOESIMG, msensor_AIRS, &
+                   & msensor_MTSATIMG, msensor_MSG, msensor_VISSR, &
                    & airschan  
-USE yomvarbc, ONLY : yvarbc, nobgroup, nobparam, &
-                   & mxngroup, mxnpred, mxnparam, &
-                   & predxcnt, predmean, predxcov, &
-                   & lbc_rad1c, lbc_pred_rad1c, &
-                   & lbc_HIRS, lbc_MSU, lbc_SSU, &
-                   & lbc_AMSUA, lbc_AMSUB, lbc_SSMI, &
-                   & lbc_METEOSAT, lbc_GOESIMG, lbc_AIRS, &
-                   & lcoldstart, ncs_config, lbgconstr, nbg_rad1c, &
-                   & nbg_HIRS, nbg_MSU, nbg_SSU, &
-                   & nbg_AMSUA, nbg_AMSUB, nbg_SSMI, &
-                   & nbg_METEOSAT, nbg_GOESIMG, nbg_AIRS
+USE yomvarbc, ONLY : YVARBC, NOBGROUP, NOBPARAM, &
+                   & JPMXNGROUP, JPMXNPRED, JPMXNPARAM, &
+                   & MPREDXCNT, APREDMEAN, APREDXCOV, &
+                   & LBC_RAD1C, LBC_PRED_RAD1C, &
+                   & LBC_HIRS, LBC_MSU, LBC_SSU, &
+                   & LBC_AMSUA, LBC_AMSUB, LBC_SSMI, &
+                   & LBC_METEOSAT, LBC_GOESIMG, LBC_AIRS, &
+                   & LBC_MSG     , LBC_MTSATIMG, LBC_FY2, &
+                   & LCOLDSTART, NCS_CONFIG, LBGCONSTR, NBG_RAD1C, &
+                   & NBG_HIRS, NBG_MSU, NBG_SSU, &
+                   & NBG_AMSUA, NBG_AMSUB, NBG_SSMI, &
+                   & NBG_METEOSAT, NBG_GOESIMG, NBG_FY2, &
+                   & NBG_MTSATIMG, NBG_MSG, NBG_AIRS, &
+                   & LCLDCOVER_AIRS, NCLDCOVER_AIRS, &
+                   & LCONSTANT_VARBC
+
 USE yomdb
 USE mpl_module
 
@@ -80,11 +88,11 @@ llmin  = (iabs(nconf/100)==1)
 
 ! Allocate table for administration of bias groups
 ! ------------------------------------------------
-ALLOCATE(yvarbc(mxngroup))
+ALLOCATE(YVARBC(JPMXNGROUP))
 
 ! Load table with cycled group definitions and parameter info
 ! -----------------------------------------------------------
-CALL rdvarbc('VARBC.cycle',yvarbc,nobgroup,nobparam,mxngroup)
+CALL rdvarbc('VARBC.cycle',YVARBC,NOBGROUP,NOBPARAM,JPMXNGROUP)
 
 IF (lltraj) THEN
 
@@ -109,7 +117,7 @@ ELSEIF (llmin) THEN
 ! Set up for minimization
 ! -----------------------
   CALL suvarbc_min
-
+  
 ! Print the table
 ! ---------------
   CALL prvarbc(2)
@@ -125,11 +133,11 @@ CONTAINS
 !-----------------------------------------------------------------------------
 SUBROUTINE suvarbc_groups
 
-INTEGER(KIND=JPIM) :: bufrid, sensor, channl, predcs, nparam
+INTEGER(KIND=JPIM) :: ibufrid, isensor, ichannl, ipredcs, inparam
 INTEGER(KIND=JPIM) :: j, jg, jp, ig, ip, ing, iret, info, ic, inc
 REAL(KIND=JPRB)    :: zinfo
 LOGICAL            :: llkeep, llfound
-INTEGER(KIND=JPIM) :: jgkeep(mxngroup)
+INTEGER(KIND=JPIM) :: jgkeep(JPMXNGROUP)
 REAL(KIND=JPRB)    :: zhook_handle
 
 INTEGER(KIND=JPIM), ALLOCATABLE :: isbcomb(:,:)
@@ -148,19 +156,25 @@ lbc_AMSUB    = .true.
 lbc_SSMI     = .true.
 lbc_METEOSAT = .true.
 lbc_GOESIMG  = .true.
+lbc_MSG      = .true.
+lbc_MTSATIMG = .true.
+lbc_FY2      = .true.
 lbc_AIRS     = .true.
 
 ! default predictor switches:
 ! --------------------------
 lbc_pred_rad1c(:,:,:) = .false.
-lbc_pred_rad1c(msensor_HIRS    , 1:15, (/0,1,2,3,4  /)) = .true.
-lbc_pred_rad1c(msensor_MSU     , 1:4 , (/0,1,2,3,4  /)) = .true.
-lbc_pred_rad1c(msensor_SSU     , 1   , (/0,1,2,3,4  /)) = .true.
-lbc_pred_rad1c(msensor_AMSUA   , 4:14, (/0,1,2,3,4  /)) = .true.
-lbc_pred_rad1c(msensor_AMSUB   , 2:5 , (/0,1,2,3,4  /)) = .true.
+lbc_pred_rad1c(msensor_HIRS    , 1:15, (/0,1,2  /)) = .true.
+lbc_pred_rad1c(msensor_MSU     , 1:4 , (/0,1,2  /)) = .true.
+lbc_pred_rad1c(msensor_SSU     , 1   , (/0,1,2  /)) = .true.
+lbc_pred_rad1c(msensor_AMSUA   , 4:14, (/0  /)) = .true.
+lbc_pred_rad1c(msensor_AMSUB   , 2:5 , (/0,1,2  /)) = .true.
 lbc_pred_rad1c(msensor_SSMI    , 1:7 , (/0,    3,4,7/)) = .true.
 lbc_pred_rad1c(msensor_METEOSAT, 1   , (/0,1,2,  4  /)) = .true.
+lbc_pred_rad1c(msensor_MSG     , 2:3 , (/0,1,2,  4  /)) = .true.
 lbc_pred_rad1c(msensor_GOESIMG , 2   , (/0,1,2,  4  /)) = .true.
+lbc_pred_rad1c(msensor_MTSATIMG, 3  ,  (/0,1,2,  4  /)) = .true.
+lbc_pred_rad1c(msensor_VISSR   , 3   , (/0,1,2,  4  /)) = .true.
 lbc_pred_rad1c(msensor_AIRS    , (/airschan/), 0      ) = .true.
 
 ! default cold-start configuration:
@@ -176,39 +190,45 @@ CALL posnam(nulnam,'NAMVARBC')
 READ(nulnam,NAMVARBC)
 
 lbc_rad1c(:,:) = .false.
-DO j = 1, SIZE(lbc_rad1c,2)
-  lbc_rad1c(msensor_HIRS,    j) = lbc_HIRS     .AND. &
-   & ANY(lbc_pred_rad1c(msensor_HIRS,    j,:))  
-  lbc_rad1c(msensor_MSU,     j) = lbc_MSU      .AND. &
-   & ANY(lbc_pred_rad1c(msensor_MSU,     j,:))  
-  lbc_rad1c(msensor_SSU,     j) = lbc_SSU      .AND. &
-   & ANY(lbc_pred_rad1c(msensor_SSU,     j,:))  
-  lbc_rad1c(msensor_AMSUA,   j) = lbc_AMSUA    .AND. &
-   & ANY(lbc_pred_rad1c(msensor_AMSUA,   j,:))  
-  lbc_rad1c(msensor_AMSUB,   j) = lbc_AMSUB    .AND. &
-   & ANY(lbc_pred_rad1c(msensor_AMSUB,   j,:))  
-  lbc_rad1c(msensor_SSMI,    j) = lbc_SSMI     .AND. &
-   & ANY(lbc_pred_rad1c(msensor_SSMI,    j,:))  
-  lbc_rad1c(msensor_METEOSAT,j) = lbc_METEOSAT .AND. &
-   & ANY(lbc_pred_rad1c(msensor_METEOSAT,j,:))  
-  lbc_rad1c(msensor_GOESIMG, j) = lbc_GOESIMG  .AND. &
-   & ANY(lbc_pred_rad1c(msensor_GOESIMG, j,:))  
-  lbc_rad1c(msensor_AIRS,    j) = lbc_AIRS     .AND. &
-   & ANY(lbc_pred_rad1c(msensor_AIRS,    j,:))  
+DO j = 1, SIZE(LBC_RAD1C,2)
+  LBC_RAD1C(msensor_HIRS,    j) = LBC_HIRS     .AND. &
+   & ANY(LBC_PRED_RAD1C(msensor_HIRS,    j,:))  
+  LBC_RAD1C(msensor_MSU,     j) = LBC_MSU      .AND. &
+   & ANY(LBC_PRED_RAD1C(msensor_MSU,     j,:))  
+  LBC_RAD1C(msensor_SSU,     j) = LBC_SSU      .AND. &
+   & ANY(LBC_PRED_RAD1C(msensor_SSU,     j,:))  
+  LBC_RAD1C(msensor_AMSUA,   j) = LBC_AMSUA    .AND. &
+   & ANY(LBC_PRED_RAD1C(msensor_AMSUA,   j,:))  
+  LBC_RAD1C(msensor_AMSUB,   j) = LBC_AMSUB    .AND. &
+   & ANY(LBC_PRED_RAD1C(msensor_AMSUB,   j,:))  
+  LBC_RAD1C(msensor_SSMI,    j) = LBC_SSMI     .AND. &
+   & ANY(LBC_PRED_RAD1C(msensor_SSMI,    j,:))  
+  LBC_RAD1C(msensor_METEOSAT,j) = LBC_METEOSAT .AND. &
+   & ANY(LBC_PRED_RAD1C(msensor_METEOSAT,j,:))  
+  LBC_RAD1C(msensor_MSG, j) = LBC_MSG  .AND. &
+   & ANY(LBC_PRED_RAD1C(msensor_MSG, j,:))  
+  LBC_RAD1C(msensor_GOESIMG, j) = LBC_GOESIMG  .AND. &
+   & ANY(LBC_PRED_RAD1C(msensor_GOESIMG, j,:))  
+  LBC_RAD1C(msensor_MTSATIMG, j) = LBC_MTSATIMG  .AND. &
+   & ANY(LBC_PRED_RAD1C(msensor_MTSATIMG, j,:))  
+  LBC_RAD1C(msensor_VISSR, j) = LBC_FY2  .AND. &
+   & ANY(LBC_PRED_RAD1C(msensor_VISSR, j,:))  
+  LBC_RAD1C(msensor_AIRS,    j) = LBC_AIRS     .AND. &
+   & ANY(LBC_PRED_RAD1C(msensor_AIRS,    j,:))  
 ENDDO
 
 ! switch on/off individual sensor/channel/predictor combinations:
 ! --------------------------------------------------------------
 WRITE(nulout,'(a)') &
- & 'SUVARBC: Reading namelist NAMVARBC for LBC_RAD1C'
+ & 'SUVARBC: Reading namelist NAMVARBC for LBC_RAD1C, LBC_PRED_RAD1C'
 CALL posnam(nulnam,'NAMVARBC')
 READ(nulnam,NAMVARBC)
 
 ! Ignore the cycled table if LBC_coldstart (force a cold start)
 ! -------------------------------------------------------------
-IF (lcoldstart) THEN
-  nobgroup = 0
-  nobparam = 0
+IF (LCOLDSTART) THEN
+  NOBGROUP = 0
+  NOBPARAM = 0
   WRITE(nulout,'(a)') &
    & 'SUVARBC: Ignoring any cycled bias information - forcing a cold start'
 ENDIF
@@ -216,21 +236,21 @@ ENDIF
 ! Delete any groups from the cycled varbc table that are
 ! not consistent with the current bias group definitions
 ! ------------------------------------------------------
-IF (nobgroup>0) THEN
+IF (NOBGROUP>0) THEN
 
   WRITE(nulout,'(a)') 'SUVARBC: Checking cycled bias group table'
    
   ig = 0
-  DO jg = 1, nobgroup
-    sensor = yvarbc(jg)%sensor
-    channl = yvarbc(jg)%channl
-    nparam = yvarbc(jg)%nparam
-    llkeep = lbc_rad1c(sensor,channl) .AND. &
-           & nparam==COUNT(lbc_pred_rad1c(sensor,channl,:))  
+  DO jg = 1, NOBGROUP
+    isensor = YVARBC(jg)%NSENSOR
+    ichannl = YVARBC(jg)%NCHANNL
+    inparam = YVARBC(jg)%NPARAM
+    llkeep = LBC_RAD1C(isensor,ichannl) .AND. &
+           & inparam==COUNT(LBC_PRED_RAD1C(isensor,ichannl,:))  
     IF (llkeep) THEN ! must have all the right predictors
-      DO ip = 1, nparam
-        predcs = yvarbc(jg)%predcs(ip)
-        llkeep = llkeep .AND. lbc_pred_rad1c(sensor,channl,predcs)
+      DO ip = 1, inparam
+        ipredcs = YVARBC(jg)%NPREDCS(ip)
+        llkeep = llkeep .AND. LBC_PRED_RAD1C(isensor,ichannl,ipredcs)
       ENDDO
     ENDIF
     IF (llkeep) THEN
@@ -244,40 +264,40 @@ IF (nobgroup>0) THEN
 
 ! If there are any groups to delete, then push the table entries
 
-  IF (ing/=nobgroup) THEN
-    nobgroup = 0
-    nobparam = 0
+  IF (ing/=NOBGROUP) THEN
+    NOBGROUP = 0
+    NOBPARAM = 0
     DO ig = 1, ing
       jg = jgkeep(ig)
-      nparam = yvarbc(jg)%nparam
+      inparam = YVARBC(jg)%NPARAM
       IF (ig/=jg) THEN
-        yvarbc(ig)%sensor = yvarbc(jg)%sensor
-        yvarbc(ig)%bufrid = yvarbc(jg)%bufrid
-        yvarbc(ig)%channl = yvarbc(jg)%channl
-        yvarbc(ig)%ncount = yvarbc(jg)%ncount
-        IF (nparam/=yvarbc(ig)%nparam) THEN
-          DEALLOCATE(yvarbc(ig)%predcs) 
-          DEALLOCATE(yvarbc(ig)%params) 
-          DEALLOCATE(yvarbc(ig)%param0) 
-          DEALLOCATE(yvarbc(ig)%param5) 
-          yvarbc(ig)%nparam = nparam
-          ALLOCATE(yvarbc(ig)%predcs(nparam))
-          ALLOCATE(yvarbc(ig)%params(nparam))
-          ALLOCATE(yvarbc(ig)%param0(nparam))
-          ALLOCATE(yvarbc(ig)%param5(nparam))
+        YVARBC(ig)%NSENSOR = YVARBC(jg)%NSENSOR
+        YVARBC(ig)%NBUFRID = YVARBC(jg)%NBUFRID
+        YVARBC(ig)%NCHANNL = YVARBC(jg)%NCHANNL
+        YVARBC(ig)%NCOUNT  = YVARBC(jg)%NCOUNT
+        IF (inparam/=YVARBC(ig)%NPARAM) THEN
+          DEALLOCATE(YVARBC(ig)%NPREDCS) 
+          DEALLOCATE(YVARBC(ig)%APARAMS) 
+          DEALLOCATE(YVARBC(ig)%APARAM0) 
+          DEALLOCATE(YVARBC(ig)%APARAM5) 
+          YVARBC(ig)%NPARAM = inparam
+          ALLOCATE(YVARBC(ig)%NPREDCS(inparam))
+          ALLOCATE(YVARBC(ig)%APARAMS(inparam))
+          ALLOCATE(YVARBC(ig)%APARAM0(inparam))
+          ALLOCATE(YVARBC(ig)%APARAM5(inparam))
         ENDIF
-        yvarbc(ig)%predcs = yvarbc(jg)%predcs
-        yvarbc(ig)%params = yvarbc(jg)%params
-        yvarbc(ig)%param0 = yvarbc(jg)%params
+        YVARBC(ig)%NPREDCS = YVARBC(jg)%NPREDCS
+        YVARBC(ig)%APARAMS = YVARBC(jg)%APARAMS
+        YVARBC(ig)%APARAM0 = YVARBC(jg)%APARAMS
       ENDIF
-      nobgroup = nobgroup + 1
-      nobparam = nobparam + nparam
+      NOBGROUP = NOBGROUP + 1
+      NOBPARAM = NOBPARAM + inparam
     ENDDO
   ENDIF
 
   WRITE(nulout,'(a,i4,a,i5,a)') &
-   & 'SUVARBC: Retaining ', nobgroup, ' groups with ', &
-   &                          nobparam, ' parameters'  
+   & 'SUVARBC: Retaining ', NOBGROUP, ' groups with ', &
+   &                          NOBPARAM, ' parameters'  
 
 ENDIF
 
@@ -292,74 +312,74 @@ WRITE(nulout,'(a)') &
 CALL getdb('GETSATID', 0, iret, info, 0, zinfo, 0, &
           & -1, -1, -1, -1, -1, -1)  
 
-! MOBSU(:,MDB_SATID_AT_SAT) contains bufrid
-! MOBSU(:,MDBSSIA) contains sensor
+! ROBSU(:,MDB_SATID_AT_SAT) contains bufrid
+! ROBSU(:,MDBSSIA) contains sensor
 
-ALLOCATE(isbcomb(SIZE(MOBSU,1),2))
+ALLOCATE(isbcomb(SIZE(ROBSU,1),2))
 
 ic = 0
-DO sensor = 0, MXSENSOR ! For each sensor, ..
-  bufrid = -1
-  DO j = 1, SIZE(MOBSU,1) ! .. find all bufrid's
-    IF (MOBSU(j,MDBSSIA         )/=sensor) CYCLE
-    IF (MOBSU(j,MDB_SATID_AT_SAT)==bufrid) CYCLE ! duplicate
-    bufrid = MOBSU(j,MDB_SATID_AT_SAT)
+DO isensor = 0, MXSENSOR ! For each sensor, ..
+  ibufrid = -1
+  DO j = 1, SIZE(ROBSU,1) ! .. find all bufrid's
+    IF (ROBSU(j,MDBSSIA         )/=isensor) CYCLE
+    IF (ROBSU(j,MDB_SATID_AT_SAT)==ibufrid) CYCLE ! duplicate
+    ibufrid = ROBSU(j,MDB_SATID_AT_SAT)
     ic = ic + 1
-    isbcomb(ic,1) = sensor
-    isbcomb(ic,2) = bufrid
+    isbcomb(ic,1) = isensor
+    isbcomb(ic,2) = ibufrid
   ENDDO 
 ENDDO
 inc = ic
 
 CALL putdb('GETSATID', 0, iret, info, 0, zinfo, 0)
 
-jg = nobgroup
+jg = NOBGROUP
 DO ic = 1, inc ! loop over sensor/bufrid combinations
-  sensor = isbcomb(ic,1)
-  bufrid = isbcomb(ic,2)
-  IF (.NOT. ANY(lbc_rad1c(sensor,:))) CYCLE
-  DO channl = 1, SIZE(lbc_rad1c,2)
-    IF (.NOT. lbc_rad1c(sensor,channl)) CYCLE
+  isensor = isbcomb(ic,1)
+  ibufrid = isbcomb(ic,2)
+  IF (.NOT. ANY(LBC_RAD1C(isensor,:))) CYCLE
+  DO ichannl = 1, SIZE(LBC_RAD1C,2)
+    IF (.NOT. LBC_RAD1C(isensor,ichannl)) CYCLE
 
     llfound = .false.
-    DO ig = 1, nobgroup
-      IF (yvarbc(ig)%bufrid==bufrid .AND. &
-        & yvarbc(ig)%sensor==sensor .AND. &
-        & yvarbc(ig)%channl==channl       ) llfound = .true.  
+    DO ig = 1, NOBGROUP
+      IF (YVARBC(ig)%NBUFRID==ibufrid .AND. &
+        & YVARBC(ig)%NSENSOR==isensor .AND. &
+        & YVARBC(ig)%NCHANNL==ichannl       ) llfound = .true.  
       IF (llfound) CYCLE
     ENDDO
     IF (llfound) CYCLE
     jg = jg + 1
-    IF (jg>mxngroup) &
-      & CALL ABOR1('SUVARBC: Insufficient allocation - increase mxngroup')
+    IF (jg>JPMXNGROUP) &
+      & CALL ABOR1('SUVARBC: Insufficient allocation - increase JPMXNGROUP')
     WRITE(nulout,'(a,i4)') 'SUVARBC: Adding group ', jg
-    yvarbc(jg)%bufrid = bufrid
-    yvarbc(jg)%sensor = sensor
-    yvarbc(jg)%channl = channl 
-    yvarbc(jg)%ncount = 0 
-    nparam = COUNT(lbc_pred_rad1c(sensor,channl,:))
-    yvarbc(jg)%nparam = nparam
-    ALLOCATE(yvarbc(jg)%predcs(nparam))
-    ALLOCATE(yvarbc(jg)%params(nparam))
-    ALLOCATE(yvarbc(jg)%param0(nparam))
-    ALLOCATE(yvarbc(jg)%param5(nparam))
+    YVARBC(jg)%NBUFRID = ibufrid
+    YVARBC(jg)%NSENSOR = isensor
+    YVARBC(jg)%NCHANNL = ichannl 
+    YVARBC(jg)%NCOUNT = 0 
+    inparam = COUNT(LBC_PRED_RAD1C(isensor,ichannl,:))
+    YVARBC(jg)%NPARAM = inparam
+    ALLOCATE(YVARBC(jg)%NPREDCS(inparam))
+    ALLOCATE(YVARBC(jg)%APARAMS(inparam))
+    ALLOCATE(YVARBC(jg)%APARAM0(inparam))
+    ALLOCATE(YVARBC(jg)%APARAM5(inparam))
     ip = 0
-    DO predcs = 0, mxnpred
-      IF (.NOT. lbc_pred_rad1c(sensor,channl,predcs)) CYCLE
+    DO ipredcs = 0, JPMXNPRED
+      IF (.NOT. LBC_PRED_RAD1C(isensor,ichannl,ipredcs)) CYCLE
       ip = ip + 1
-      yvarbc(jg)%predcs(ip) = predcs
-      yvarbc(jg)%params(ip) = rmdi
-      yvarbc(jg)%param0(ip) = rmdi
+      YVARBC(jg)%NPREDCS(ip) = ipredcs
+      YVARBC(jg)%APARAMS(ip) = rmdi
+      YVARBC(jg)%APARAM0(ip) = rmdi
     ENDDO
-    nobgroup = nobgroup + 1
-    nobparam = nobparam + nparam
+    NOBGROUP = NOBGROUP + 1
+    NOBPARAM = NOBPARAM + inparam
   ENDDO
 ENDDO
 
 DEALLOCATE(isbcomb)
 
-WRITE(nulout,'(a,i5)') 'SUVARBC: Number of bias groups = ', nobgroup
-WRITE(nulout,'(a,i5)') 'SUVARBC: Number of parameters  = ', nobparam
+WRITE(nulout,'(a,i5)') 'SUVARBC: Number of bias groups = ', NOBGROUP
+WRITE(nulout,'(a,i5)') 'SUVARBC: Number of parameters  = ', NOBPARAM
 
 IF (lhook) CALL dr_hook('SUVARBC_GROUPS',1,zhook_handle)
 
@@ -376,15 +396,15 @@ IF (lhook) CALL dr_hook('SUVARBC_UPDATE',0,zhook_handle)
 ! Background = estimate from previous cycle
 ! -----------------------------------------
 IF (nuptra==0) THEN
-  DO jg = 1, nobgroup
-    yvarbc(jg)%param0 = yvarbc(jg)%params
+  DO jg = 1, NOBGROUP
+    YVARBC(jg)%APARAM0 = YVARBC(jg)%APARAMS
   ENDDO
 ENDIF
 
 ! Trajectory = latest estimate
 ! ----------------------------
-DO jg = 1, nobgroup
-  yvarbc(jg)%param5 = yvarbc(jg)%params
+DO jg = 1, NOBGROUP
+  YVARBC(jg)%APARAM5 = YVARBC(jg)%APARAMS
 ENDDO
 
 IF (lhook) CALL dr_hook('SUVARBC_UPDATE',1,zhook_handle)
@@ -402,9 +422,9 @@ IF (lhook) CALL dr_hook('SUVARBC_PREDSTAT',0,zhook_handle)
 ! calculation. They are finalized in STATPRED and then saved
 ! for use in the mimimization.
 
-predxcnt(0:mxnpred,0:mxnpred) = 0
-predmean(0:mxnpred)           = 0.0_JPRB
-predxcov(0:mxnpred,0:mxnpred) = 0.0_JPRB
+mpredxcnt(0:JPMXNPRED,0:JPMXNPRED) = 0
+apredmean(0:JPMXNPRED)           = 0.0_JPRB
+apredxcov(0:JPMXNPRED,0:JPMXNPRED) = 0.0_JPRB
 
 IF (lhook) CALL dr_hook('SUVARBC_PREDSTAT',1,zhook_handle)
 
@@ -432,20 +452,29 @@ INTEGER(KIND=JPIM) :: iret, info, ilen, ich, inobs
 REAL(KIND=JPRB)    :: zinfo, zobserr, zbkgerr
 REAL(KIND=JPRB)    :: zhook_handle
 
-INTEGER(KIND=JPIM) :: indata(mxngroup)
-REAL(KIND=JPRB)    :: zsfoesq(mxngroup)
+INTEGER(KIND=JPIM) :: indata(JPMXNGROUP)
+REAL(KIND=JPRB)    :: zsfoesq(JPMXNGROUP)
 
-REAL(KIND=JPRB)    :: zhessian(mxnparam,mxnparam)
-REAL(KIND=JPRB)    :: zeignvec(mxnparam,mxnparam)
-REAL(KIND=JPRB)    :: zeignval(mxnparam)
-REAL(KIND=JPRB)    :: zsubdiag(mxnparam-1), ztau(mxnparam-1) 
-REAL(KIND=JPRB)    :: zwork(mxnparam*mxnparam)
+REAL(KIND=JPRB)    :: zhessian(JPMXNPARAM,JPMXNPARAM)
+REAL(KIND=JPRB)    :: zeignvec(JPMXNPARAM,JPMXNPARAM)
+REAL(KIND=JPRB)    :: zeignval(JPMXNPARAM)
+REAL(KIND=JPRB)    :: zsubdiag(JPMXNPARAM-1), ztau(JPMXNPARAM-1) 
+REAL(KIND=JPRB)    :: zwork(JPMXNPARAM*JPMXNPARAM)
 
 IF (lhook) CALL dr_hook('SUVARBC_MIN',0,zhook_handle)
 
 WRITE(nulout,'(/,a)') 'SUVARBC: Setting up for minimization'
 
-! Define nbg_rad1c (background constraints)
+! Default AIRS VISNIR cloud cover masking for updating VARBC:
+! -----------------------------------------------------------
+LCLDCOVER_AIRS=.FALSE.
+NCLDCOVER_AIRS=100
+
+! Default constant VARBC in minimisation:
+! ---------------------------------------
+LCONSTANT_VARBC = .FALSE.
+
+! Define NBG_RAD1C (background constraints)
 ! -----------------------------------------------
 
 !    default settings:
@@ -458,7 +487,10 @@ nbg_AMSUA    = 10000
 nbg_AMSUB    = 10000
 nbg_SSMI     = 10000
 nbg_METEOSAT = 10000
+nbg_MSG      = 10000
 nbg_GOESIMG  = 10000
+nbg_MTSATIMG = 10000
+nbg_FY2      = 10000
 nbg_AIRS     = 10000
 
 !    override sensors:
@@ -468,18 +500,24 @@ WRITE(nulout,'(a)') &
 CALL posnam(nulnam,'NAMVARBC')
 READ(nulnam,NAMVARBC)
 
-! nbg_rad1c<0 means no background constraint
+! NBG_RAD1C<0 means no background constraint
 
-IF (.NOT. lbgconstr) nbg_rad1c(:,:,:) = -1
-nbg_rad1c(msensor_HIRS,    :,:) = nbg_HIRS
-nbg_rad1c(msensor_MSU,     :,:) = nbg_MSU 
-nbg_rad1c(msensor_SSU,     :,:) = nbg_SSU 
-nbg_rad1c(msensor_AMSUA,   :,:) = nbg_AMSUA 
-nbg_rad1c(msensor_AMSUB,   :,:) = nbg_AMSUB 
-nbg_rad1c(msensor_SSMI,    :,:) = nbg_SSMI 
-nbg_rad1c(msensor_METEOSAT,:,:) = nbg_METEOSAT 
-nbg_rad1c(msensor_GOESIMG, :,:) = nbg_GOESIMG 
-nbg_rad1c(msensor_AIRS,    :,:) = nbg_AIRS 
+IF (LBGCONSTR) THEN
+  NBG_RAD1C(msensor_HIRS,    :,:) = NBG_HIRS
+  NBG_RAD1C(msensor_MSU,     :,:) = NBG_MSU 
+  NBG_RAD1C(msensor_SSU,     :,:) = NBG_SSU 
+  NBG_RAD1C(msensor_AMSUA,   :,:) = NBG_AMSUA 
+  NBG_RAD1C(msensor_AMSUB,   :,:) = NBG_AMSUB 
+  NBG_RAD1C(msensor_SSMI,    :,:) = NBG_SSMI 
+  NBG_RAD1C(msensor_METEOSAT,:,:) = NBG_METEOSAT 
+  NBG_RAD1C(msensor_MSG     ,:,:) = NBG_MSG 
+  NBG_RAD1C(msensor_GOESIMG, :,:) = NBG_GOESIMG 
+  NBG_RAD1C(msensor_MTSATIMG,:,:) = NBG_MTSATIMG 
+  NBG_RAD1C(msensor_VISSR   ,:,:) = NBG_FY2
+  NBG_RAD1C(msensor_AIRS,    :,:) = NBG_AIRS
+ELSE
+  NBG_RAD1C(:,:,:) = -1
+ENDIF
 
 !    override individual channels:
 
@@ -497,13 +535,13 @@ CALL GETDB('SUVARBC',0,iret,info,0,zinfo,0, &
 ilen    = iret
 indata  = 0
 zsfoesq = 0.0_JPRB
-DO jg = 1, nobgroup
-  ibufrid = yvarbc(jg)%bufrid
-  isensor = yvarbc(jg)%sensor
-  ichannl = yvarbc(jg)%channl 
+DO jg = 1, NOBGROUP
+  ibufrid = YVARBC(jg)%NBUFRID
+  isensor = YVARBC(jg)%NSENSOR
+  ichannl = YVARBC(jg)%NCHANNL 
   DO jobs = 1, ilen
-    IF (MOBHDR(jobs,MDB_SATID_AT_SAT)==ibufrid .AND. &
-      & MOBHDR(jobs,MDBSSIA         )==isensor) THEN  
+    IF (ROBHDR(jobs,MDB_SATID_AT_SAT)==ibufrid .AND. &
+      & ROBHDR(jobs,MDBSSIA         )==isensor) THEN  
       DO jlev = MLNKH2B(jobs), MLNKH2B(jobs+1)-1
         ich = NINT(ROBODY(jlev,MDBPPP))
         IF (ich==ichannl) THEN
@@ -519,53 +557,53 @@ CALL PUTDB('SUVARBC',0,iret,info,0,zinfo,0)
 
 ! Sum over all PE's
 
-CALL mpl_allreduce(indata ,'sum',ldreprod=.false.,CDSTRING='SUVARBC_MIN:')
-CALL mpl_allreduce(zsfoesq,'sum',ldreprod=.false.,CDSTRING='SUVARBC_MIN:')
-DO jg = 1, nobgroup
+CALL mpl_allreduce(indata ,'sum',ldreprod=.true.,CDSTRING='SUVARBC:SUVARBC_MIN')
+CALL mpl_allreduce(zsfoesq,'sum',ldreprod=.true.,CDSTRING='SUVARBC:SUVARBC_MIN')
+DO jg = 1, NOBGROUP
   incount = indata(jg)
   zobserr = 0.0_JPRB
   IF (incount>0) THEN
     zobserr = SQRT(zsfoesq(jg)/incount)
     IF (zobserr==0) CALL ABOR1('SUVARBC: Active data with zero obs error')
   ENDIF
-  yvarbc(jg)%ncount = incount
-  yvarbc(jg)%obserr = zobserr
+  YVARBC(jg)%NCOUNT = incount
+  YVARBC(jg)%OBSERR = zobserr
 ENDDO
 
 ! For each parameter group, set the background error std dev and
 ! precompute the transformation needed for change-of-variable routines
 ! --------------------------------------------------------------------
-DO jg = 1, nobgroup
+DO jg = 1, NOBGROUP
 
-  incount = yvarbc(jg)%ncount
-  inparam = yvarbc(jg)%nparam
-  ALLOCATE(yvarbc(jg)%chgvar(inparam,inparam))
-  ALLOCATE(yvarbc(jg)%cvarin(inparam,inparam))
+  incount = YVARBC(jg)%NCOUNT
+  inparam = YVARBC(jg)%NPARAM
+  ALLOCATE(YVARBC(jg)%ACHGVAR(inparam,inparam))
+  ALLOCATE(YVARBC(jg)%ACVARIN(inparam,inparam))
 
   IF (incount==0) THEN ! this parameter group is not active in minimization;
                        ! use the identity for change-of-variable routines
-    yvarbc(jg)%chgvar = 0.0_JPRB
-    yvarbc(jg)%cvarin = 0.0_JPRB
+    YVARBC(jg)%ACHGVAR = 0.0_JPRB
+    YVARBC(jg)%ACVARIN = 0.0_JPRB
     DO ip = 1, inparam
-      yvarbc(jg)%chgvar(ip,ip) = 1.0_JPRB
-      yvarbc(jg)%cvarin(ip,ip) = 1.0_JPRB
+      YVARBC(jg)%ACHGVAR(ip,ip) = 1.0_JPRB
+      YVARBC(jg)%ACVARIN(ip,ip) = 1.0_JPRB
     ENDDO
     CYCLE
   ENDIF
 
 ! Set the background error, based on equivalent number of observations
 
-  ALLOCATE(yvarbc(jg)%bkgerr(inparam))
-  isensor = yvarbc(jg)%sensor
-  ichannl = yvarbc(jg)%channl 
-  zobserr = yvarbc(jg)%obserr
+  ALLOCATE(YVARBC(jg)%BKGERR(inparam))
+  isensor = YVARBC(jg)%NSENSOR
+  ichannl = YVARBC(jg)%NCHANNL 
+  zobserr = YVARBC(jg)%OBSERR
   DO ip = 1, inparam
-    i = yvarbc(jg)%predcs(ip)
-    inobs = nbg_rad1c(isensor,ichannl,i)
+    i = YVARBC(jg)%NPREDCS(ip)
+    inobs = NBG_RAD1C(isensor,ichannl,i)
     IF (inobs>0) THEN
-      yvarbc(jg)%bkgerr(ip) = zobserr/SQRT(REAL(inobs))
+      YVARBC(jg)%BKGERR(ip) = zobserr/SQRT(REAL(inobs))
     ELSE
-      yvarbc(jg)%bkgerr(ip) = -1.0_JPRB
+      YVARBC(jg)%BKGERR(ip) = -1.0_JPRB
     ENDIF
   ENDDO
   
@@ -573,14 +611,14 @@ DO jg = 1, nobgroup
 ! statistics collected in the previous trajectory run
 
   DO ip = 1, inparam
-    i = yvarbc(jg)%predcs(ip)
+    i = YVARBC(jg)%NPREDCS(ip)
     DO jp = ip, inparam
-      j = yvarbc(jg)%predcs(jp)
-      zhessian(ip,jp) = (incount/zobserr**2)*(predxcov(i,j) + &
-                                            & predmean(i)*predmean(j))
+      j = YVARBC(jg)%NPREDCS(jp)
+      zhessian(ip,jp) = (incount/zobserr**2)*(APREDXCOV(i,j) + &
+                                            & APREDMEAN(i)*APREDMEAN(j))
       zhessian(jp,ip) = zhessian(ip,jp) ! (not necessary)
     ENDDO
-    zbkgerr = yvarbc(jg)%bkgerr(ip)
+    zbkgerr = YVARBC(jg)%BKGERR(ip)
     IF (zbkgerr>0) zhessian(ip,ip) = 1.0_JPRB/zbkgerr**2 + zhessian(ip,ip)
   ENDDO
 
@@ -592,16 +630,16 @@ DO jg = 1, nobgroup
       WRITE(nulerr,*) 'SUVARBC: group ', jg, ' eigenvalue: ', zeignval(1)
       CALL ABOR1('SUVARBC: non-positive hessian')
     ENDIF
-    yvarbc(jg)%chgvar(1,1) =          SQRT(zeignval(1))
-    yvarbc(jg)%cvarin(1,1) = 1.0_JPRB/SQRT(zeignval(1))
+    YVARBC(jg)%ACHGVAR(1,1) =          SQRT(zeignval(1))
+    YVARBC(jg)%ACVARIN(1,1) = 1.0_JPRB/SQRT(zeignval(1))
   ELSE
-    CALL dsytrd('U',inparam,zhessian,mxnparam,zeignval,zsubdiag,&
-               &    ztau,zwork,mxnparam*mxnparam,info)
+    CALL dsytrd('U',inparam,zhessian,JPMXNPARAM,zeignval,zsubdiag,&
+               &    ztau,zwork,JPMXNPARAM*JPMXNPARAM,info)
     IF (info/=0) THEN
       WRITE(nulerr,*) 'SUVARBC: info = ', info, ' on return from DSYTRD'
       CALL ABOR1('SUVARBC: problem with DSYTRD')
     ENDIF
-    CALL dsteqr('I',inparam,zeignval,zsubdiag,zeignvec,mxnparam,zwork,info)
+    CALL dsteqr('I',inparam,zeignval,zsubdiag,zeignvec,JPMXNPARAM,zwork,info)
     IF (info/=0) THEN
       WRITE(nulerr,*) 'SUVARBC: info = ', info, ' on return from DSTEQR'
       CALL ABOR1('SUVARBC: problem with DSTEQR')
@@ -613,12 +651,12 @@ DO jg = 1, nobgroup
     ENDIF
     DO ip = 1, inparam
       DO jp = ip, inparam
-        yvarbc(jg)%chgvar(ip,jp) = SUM(zeignvec(ip,1:inparam) * &
+        YVARBC(jg)%ACHGVAR(ip,jp) = SUM(zeignvec(ip,1:inparam) * &
          & SQRT(         zeignval(1:inparam))*zeignvec(jp,1:inparam))  
-        yvarbc(jg)%chgvar(jp,ip) = yvarbc(jg)%chgvar(ip,jp)
-        yvarbc(jg)%cvarin(ip,jp) = SUM(zeignvec(ip,1:inparam) * &
+        YVARBC(jg)%ACHGVAR(jp,ip) = YVARBC(jg)%ACHGVAR(ip,jp)
+        YVARBC(jg)%ACVARIN(ip,jp) = SUM(zeignvec(ip,1:inparam) * &
          & SQRT(1.0_JPRB/zeignval(1:inparam))*zeignvec(jp,1:inparam))  
-        yvarbc(jg)%cvarin(jp,ip) = yvarbc(jg)%cvarin(ip,jp)
+        YVARBC(jg)%ACVARIN(jp,ip) = YVARBC(jg)%ACVARIN(ip,jp)
       ENDDO
     ENDDO
   ENDIF

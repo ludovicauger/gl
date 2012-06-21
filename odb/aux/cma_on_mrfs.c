@@ -7,7 +7,7 @@ cma_on_mrfs_(const integer4 *unit,
   int rc = 0;
   int index = IOINDEX(*unit);
 
-  if (index >= 0 && index < MAXCMAIO) {
+  if (index >= 0 && index < CMA_get_MAXCMAIO()) {
     IOcma *pcmaio = &cmaio[index];
 
     rc = pcmaio->io.on_mrfs;

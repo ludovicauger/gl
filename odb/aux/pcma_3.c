@@ -93,38 +93,50 @@ upcma_3_driver(int method,
 	       double nmdi,
 	       double rmdi,
 	       FILE *fp_out, 
+	       const int idx[], int idxlen,
+	       int fill_zeroth_cma,
 	       double cma[], int lencma)
 {
   int rc = 0;
   int replen;
 
   replen = lencma;
-  cma[0] = replen;
+  if (fp_out) { /* backward compatibility */
+    idxlen = 0;
+    fill_zeroth_cma = 1;
+  }
+  if (fill_zeroth_cma) {
+    cma[0] = replen;
+    fill_zeroth_cma = 1;
+  }
   rc = 1;
 
   if (replen > 1) {
-    int chunk = (replen - 1) * sizeof(double);
+    int chunk = replen - 1;
+    int endcma = chunk;
+    double *cma_addr = &cma[fill_zeroth_cma];
 
+    chunk = endcma * sizeof(double);
     lzw_unpack_((const unsigned char *)packed_data, &msgbytes,
-		(unsigned char *)&cma[1], &chunk,
+		(unsigned char *)cma_addr, &chunk,
 		&rc);
 
     if (rc != chunk) {
       /* Error : Not all data was unpacked */
-      return rc;
+      goto finish;
     }
 
     rc /= sizeof(double);
-
-    rc++; /* To account the replen itself ... */
+    rc = (rc == endcma) ? replen : rc;
 
     if (swp && can_swp_data) {
-      int len = replen - 1;
-      swap8bytes_(&cma[1], &len);
+      int len = endcma;
+      swap8bytes_(cma_addr, &len);
     }
   }
 
   if (fp_out) (void) fwrite(cma, sizeof(double), lencma, fp_out);
 
+ finish:
   return rc;
 }

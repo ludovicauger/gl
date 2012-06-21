@@ -7,8 +7,7 @@ SUBROUTINE LARCHEAD(KPROMA,KSTART,KPROF,KFLEV,&
  & PGEMU,PGSQM2,PGECLO,PGESLO,&
  & PCOSCO,PSINCO,PSINLA,PCOPHI,&
  & PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,&
- & KROT,PLON,PLAT,PO,PQ,&
- & PLON5,PLAT5,PO5,PQ5)  
+ & KROT,PLON,PLAT,PO,PQ)
 
 #ifdef DOC
 !**** *LARCHEAD - semi-LAgrangian scheme:   (adjoint version)
@@ -76,16 +75,6 @@ SUBROUTINE LARCHEAD(KPROMA,KSTART,KPROF,KFLEV,&
 !                    of the wind displacement matrix.
 !                    KROT=0: no computation.
 
-!        OUTPUT:
-! ----------------------- trajectory variables -------------------------
-!          PLON5   - longitude of the interpolation point in the
-!                    work sphere.
-!          PLAT5   - latitude of the interpolation point in the
-!                    work sphere.
-!          PO5     - first element of the wind displacement matrix.
-!          PQ5     - second element of the wind displacement matrix.
-! ----------------------------------------------------------------------
-
 !        INPUT/OUTPUT:
 !          PCOSCO  - cos(Longitude-Longitude(grid-point))*cos(Latitude)
 !                    of the interpolation point (geographic longitude
@@ -126,10 +115,11 @@ SUBROUTINE LARCHEAD(KPROMA,KSTART,KPROF,KFLEV,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
-!     INPUT:
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -164,14 +154,15 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLON(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLAT(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PO(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQ(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLON5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLAT5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PO5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQ5(KPROMA,KFLEV) 
-!     OUTPUT:
-!     INPUT/OUTPUT:
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JLEV, JROF
 
+REAL(KIND=JPRB) :: ZO5(KPROMA,KFLEV)
+REAL(KIND=JPRB) :: ZQ5(KPROMA,KFLEV)
+REAL(KIND=JPRB) :: ZLON5(KPROMA,KFLEV)
+REAL(KIND=JPRB) :: ZLAT5(KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZCOSLA5(KPROMA)
 REAL(KIND=JPRB) :: ZXX5(KPROMA)
 REAL(KIND=JPRB) :: ZYY5(KPROMA)
@@ -181,15 +172,17 @@ REAL(KIND=JPRB) :: ZCOSLR5(KPROMA)
 REAL(KIND=JPRB) :: ZCOSLR(KPROMA)
 REAL(KIND=JPRB) :: ZDECO5(KPROMA)
 REAL(KIND=JPRB) :: Z1ST5(KPROMA)
-REAL(KIND=JPRB) :: Z1ST, ZCOSLA,  &
- & ZDECO, ZEPS,  &
- & ZMU, &
- & ZXX, ZYY, ZZA, &
- & ZZW  
+REAL(KIND=JPRB) :: Z1ST, ZCOSLA, ZDECO, ZEPS, ZMU, ZXX, ZYY, ZZA, ZZW  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "larche5.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('LARCHEAD',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
@@ -203,7 +196,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                  *( sin(TG)+sin(T) ) * sin(L-LG)
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('LARCHEAD',0,ZHOOK_HANDLE)
 ZEPS=1.E-14_JPRB
 
 IF(KSTTYP == 1.AND.ABS(PC2M1) < ZEPS) THEN
@@ -217,14 +209,16 @@ IF(KSTTYP == 1.AND.ABS(PC2M1) < ZEPS) THEN
      & PLOCEN,PMUCEN,PCOLON,PSILON,&
      & PGEMU,PGSQM2,PGECLO,PGESLO,&
      & PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,&
-     & KROT,PLON5,PLAT5,PO5,PQ5,&
-     & ZCOSLR5,ZCOSLA5,ZXX5,ZYY5,ZZW5,ZZA5,ZDECO5,Z1ST5)  
+     & KROT,ZLON5,ZLAT5,ZO5,ZQ5,&
+     & ZCOSLR5,ZCOSLA5,ZXX5,ZYY5,ZZW5,ZZA5,ZDECO5,Z1ST5)
 
     ZCOSLR(:) = 0.0_JPRB
 
     IF (KROT == 1) THEN
       DO JROF=KSTART,KPROF
 
+        ZDECO5(JROF)=1.0_JPRB/(1.0_JPRB+PCOPHI5(JROF,JLEV))
+        Z1ST5(JROF) = 1.0_JPRB/ZCOSLA5(JROF)
         PSINLA(JROF,JLEV)=PSINLA(JROF,JLEV)&
          & -PSINCO5(JROF,JLEV)*Z1ST5(JROF)*ZDECO5(JROF)*PQ(JROF,JLEV)  
         ZDECO=-(PGEMU(JROF)+PSINLA5(JROF,JLEV))*&

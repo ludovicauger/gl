@@ -210,7 +210,6 @@ if (LSCREEN) then
 endif! if (LSCREEN) then ...
 
 !-- Always SAVE DB (unless database opened as READONLY ;-) by S.Saarinen 12/03/2003
-CALL GSTATS(1714,0)
 CLNAME='*'
 CALL SWAPOUTDB(CLNAME,-1,.TRUE.)
 CALL CLOSEDB(LLSAVE)  

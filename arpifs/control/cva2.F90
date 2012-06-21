@@ -37,6 +37,8 @@ SUBROUTINE CVA2
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        Y.Tremolet    18-Mar-2004 Tests of 4D-Var components
 !        D. Dee        19-Mar-2004 Variational bias correction
+!        G. Radnoti    03-Dec-2004 Backward tl propagation + tltest enabling
+!        Y.Tremolet    04_Nov-2004 Save eigenvectors and diags if bad conv.
 !     ------------------------------------------------------------------
 #endif
 
@@ -50,7 +52,8 @@ USE YOMVAR   , ONLY : NITER    ,NSIMU    ,NINFRA   ,NMIMP    ,&
  & NPRECO   ,NBFGSB   ,LWRIEVEC ,LSKIPMIN           ,&
  & L_INFO_CONTENT     ,N_INFO_CONTENT_METHOD        ,&
  & N_INFO_CONTENT_SEED          ,LTOVSCV  ,EVBCGL   ,&
- & LVARBC   ,LTSCV 
+ & LVARBC, N_DIAGS_CONVERGENCE, N_DIAGS_EIGENVECS   ,&
+ & LPROPTL, RTOL_CHECK_GRADIENT, LTSCV
 USE YOMCVA   , ONLY : YVAZX     ,YVAZG, YSCALPSQRT ,YRSCALPSQRT
 USE YOMCT0   , ONLY : NCONF    ,LOBS     ,&
  & NSTOP ,LELAM  
@@ -61,12 +64,14 @@ USE YOMCOSJO , ONLY : LVARQC   ,NITERQC
 USE YOMMP    , ONLY : MYPROC   ,NPSP
 USE YOMTNEWT , ONLY : LIDMODEL
 USE YOMCMA   , ONLY : NRESUPD
-USE YOMDIM   , ONLY : NFD2D
-USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP7A3    ,SP7A2    ,SPA1     ,SP7A1
+USE YOMDIM   , ONLY : NFD2D,NFLSUR,NSPEC2,NS3D,NS2D,NFLEVG
+USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP7A3    ,SP7A2    ,SPA1     ,SP7A1,&
+ & SPA3INI, SPA2INI, SPA1INI
 USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVBG
 USE YOMANCS  , ONLY : RMDI
 USE YOMVCGL  , ONLY : YVCGLEV, RCGLEV, NVCGLEV
-USE TESTVAR, ONLY: NTESTVAR, LCVTEST, LTLTEST, LADTEST, LGRTEST
+USE TESTVAR, ONLY: NTESTVAR, LCVTEST, LINTEST, LTLTEST, LADTEST, LGRTEST
+USE YOMJG    , ONLY : LSUBBG
 USE CONTROL_VECTORS
 USE RANDOM_NUMBERS
 USE YOMTS    , ONLY : TSCVX    ,TSCVBG
@@ -81,7 +86,7 @@ EXTERNAL CTONB,CTCAB
 TYPE(control_vector) :: YL_ZYBAR0(NMUPD),YL_ZSBAR0(NMUPD)
 TYPE(control_vector) :: YL_ZYBAR1(NMUPD),YL_ZSBAR1(NMUPD)
 TYPE(control_vector) :: YL_ZYBAR(NMUPD),YL_ZSBAR(NMUPD)
-TYPE(control_vector) :: YL_ZDIAG, YL_ZLANCZOS, YL_ZVAZXAN, YL_ZVAZGAN
+TYPE(control_vector) :: YL_ZDIAG, YL_ZLANCZOS, YL_ZVAZXAN, YL_ZVAZGAN, YLX
 
 TYPE(randomNumberStream) :: YL_RANDOM_STREAM_INFO
 
@@ -97,7 +102,7 @@ REAL(KIND=JPRB) :: ZSIZE0,ZSIZE1
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZRAND(:)
 
-LOGICAL :: LLGOLUB
+LOGICAL :: LLGOLUB, LLSUBBG, LLFAIL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -110,6 +115,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "prosca.intfb.h"
 #include "savhess.intfb.h"
 #include "savmini.intfb.h"
+#include "prt_ctlvec_norms.intfb.h"
 #include "setran.intfb.h"
 #include "sim4d.intfb.h"
 #include "suhess.intfb.h"
@@ -119,7 +125,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "tltest.intfb.h"
 #include "adtest.intfb.h"
 #include "cvtest.intfb.h"
-
+#include "litest.intfb.h"
+#include "prt_conv_diags.intfb.h"
+#include "save_evecs.intfb.h"
+#include "tlprop.intfb.h"
+#include "write_ctlvec_grib.intfb.h"
 !     ------------------------------------------------------------------
 
 !        1.  Compute initial cost-function and gradient.
@@ -139,6 +149,22 @@ NSIM4D=0
 N1POS=1
 N1SDI=1
 N1GDI=1
+IF (LPROPTL) THEN
+  CALL ALLOCATE_CTLVEC(YLX)
+  YLX=YVAZX
+  LLSUBBG=LSUBBG
+  LSUBBG=.FALSE.
+  CALL CHAVARIN(YLX)
+  IF (.NOT. ALLOCATED(SPA3INI)) ALLOCATE(SPA3INI(NFLSUR,NSPEC2,NS3D))
+  IF (.NOT. ALLOCATED(SPA2INI)) ALLOCATE(SPA2INI(NSPEC2,NS2D))
+  IF (LELAM .AND. .NOT. ALLOCATED(SPA1INI)) ALLOCATE(SPA1INI(NFLEVG,2))
+  SPA3INI=SPA3
+  SPA2INI=SPA2
+  IF (LELAM) SPA1INI=SPA1
+  LSUBBG=LLSUBBG
+  CALL DEALLOCATE_CTLVEC(YLX)
+ENDIF
+
 CALL SIM4D(4,IDUM,YVAZX,ZF,YVAZG,NSIM4D)
 ZVAZGNO=0.0_JPRB
 ZFI=ZF
@@ -156,6 +182,7 @@ IF (NTESTVAR==1 .OR. NTESTVAR==3) THEN
   N1SDI=1
   N1GDI=0
   IF (LCVTEST) CALL CVTEST(YVAZX)
+  IF (LINTEST) CALL LITEST(YVAZX)
   IF (LADTEST) CALL ADTEST
 ! TL test cannot be run before the minimisation without changing the
 ! result. This is in particular due to the switches and values which
@@ -163,7 +190,8 @@ IF (NTESTVAR==1 .OR. NTESTVAR==3) THEN
 ! be switched on and off easily for the test and then back again. If
 ! you don't mind this, uncomment the following line.
 ! Otherwise, just dream of a future where the IFS would be modular...
-! IF (LTLTEST) CALL TLTEST(YVAZX)
+! GR: Problem seems to be solved...==> next line uncommented
+  IF (LTLTEST) CALL TLTEST(YVAZX)
   IF (LGRTEST) CALL GRTEST(SIM4D,PROSCA,YVAZX,RDX,8,NULOUT)
   NDIAG=1
 ENDIF
@@ -343,16 +371,6 @@ ELSEIF (LCONGRAD) THEN
     INEVECS = NPCVECS + NVCGLEV
     IF (INEVECS>0) CALL XFORMEV (INEVECS,.FALSE.)
   ENDIF
-
-!--- deallocate the eigenvector arrays
-
-  IF (ALLOCATED(YVCGLEV)) THEN
-    DO J=1,SIZE(YVCGLEV)
-      CALL deallocate_ctlvec(YVCGLEV(J))
-    ENDDO
-    DEALLOCATE (YVCGLEV)
-  ENDIF
-  IF (ALLOCATED(RCGLEV)) DEALLOCATE (RCGLEV)
 ELSE
 
   WRITE(NULOUT,*) '--- Variational job : minimization ',&
@@ -390,11 +408,8 @@ ELSE
 
       WRITE (NULERR,*) 'CONVERGENCE CHECK FAILS: '//&
        & 'OUTPUT MODE OF M1QN3 UNACCEPTABLE ',INFO  
-      IF (L_CHECK_CONVERGENCE .OR. INFO==2) THEN
-        CALL ABOR1 ('CVA2: CONVERGENCE CHECK FAILS')
-      ELSE
-        WRITE (NULOUT,*)'ABORT DISABLED BECAUSE L_CHECK_CONVERGENCE==.FALSE.'
-      ENDIF
+      LLFAIL=.TRUE.
+      IF (INFO==2) L_CHECK_CONVERGENCE=.TRUE.
     ENDIF
   ENDIF
 
@@ -421,6 +436,11 @@ WRITE(NULOUT,*) ' '
 
 !        3.1   Diagnose decrease of cost-function and gradient norm.
 
+IF (LCONGRAD) THEN
+  CALL ALLOCATE_CTLVEC(YL_ZLANCZOS)
+  YL_ZLANCZOS%data(:) = YVAZG%data(:)
+ENDIF
+
 WRITE(NULOUT,*) '--- Variational job : final call to simulator ',&
  & '-----------------------------'  
 N1SDI=1
@@ -446,15 +466,38 @@ WRITE(UNIT=NULOUT,FMT='('' RATIO FINAL/INITIAL  GRADIENT : ''&
  & ,E14.7,'' COST FUNCTION : '',E14.7)')&
  & ZGE/ZGI,ZFE/ZFI  
 
+! Check CONGRAD's idea of the gradient against SIM4D's.
+
+LLFAIL=.FALSE.
+
+IF (LCONGRAD) THEN
+  YL_ZLANCZOS%data(:) = YL_ZLANCZOS%data(:) - YVAZG%data(:)
+  CALL PROSCA(IDUM,YL_ZLANCZOS,YL_ZLANCZOS,ZVAZGNO)
+  ZVAZGNO=SQRT(ZVAZGNO/MAX(ZGE,1E-20_JPRB))
+  WRITE(NULOUT,*) 'Relative Error of CONGRAD''s gradient = ',ZVAZGNO
+  IF (ZVAZGNO>RTOL_CHECK_GRADIENT) THEN
+    WRITE (NULERR,*) 'ACCURACY-OF-GRADIENT CHECK FAILS:'
+    LLFAIL=.TRUE.
+    CALL WRITE_CTLVEC_GRIB ('gradient_error',YL_ZLANCZOS)
+  ENDIF
+  CALL DEALLOCATE_CTLVEC(YL_ZLANCZOS)
+ENDIF
+
 ! Before checking convergence because it is when the minimisation
-! does not converge that tests are the most needed.
+! does not converge that these tests are needed the most.
 IF (NTESTVAR==2 .OR. NTESTVAR==3) THEN
   NDIAG=0
   N1POS=0
   IF (LCVTEST) CALL CVTEST(YVAZX)
+  IF (LINTEST) CALL LITEST(YVAZX)
   IF (LADTEST) CALL ADTEST
   IF (LTLTEST) CALL TLTEST(YVAZX)
   IF (LGRTEST) CALL GRTEST(SIM4D,PROSCA,YVAZX,RDX,8,NULOUT)
+ENDIF
+IF (LPROPTL) THEN
+  N1SDI=1
+  N1POS=1
+  CALL TLPROP(YVAZX)
 ENDIF
 
 IF (ZGE/ZGI  >  R_NORM_REDUCTION_ABORT_LEVEL .AND. &
@@ -463,13 +506,35 @@ IF (ZGE/ZGI  >  R_NORM_REDUCTION_ABORT_LEVEL .AND. &
   WRITE (NULERR,*) 'CONVERGENCE CHECK FAILS:'
   WRITE (NULERR,*) 'REDUCTION IN GRADIENT NORM SQUARED EXCEEDS',&
    & R_NORM_REDUCTION_ABORT_LEVEL  
+  LLFAIL=.TRUE.
+  IF (N_DIAGS_CONVERGENCE>=1) CALL PRT_CONV_DIAGS
+ELSE
+  IF (N_DIAGS_CONVERGENCE>=2) CALL PRT_CONV_DIAGS
+  IF (N_DIAGS_EIGENVECS  >=2) CALL SAVE_EVECS
+ENDIF
+
+IF (LLFAIL) THEN
   IF (L_CHECK_CONVERGENCE) THEN
+    IF (N_DIAGS_EIGENVECS>=1) CALL SAVE_EVECS
     CALL ABOR1 ('CVA2: CONVERGENCE CHECK FAILS')
   ELSE
     WRITE (NULOUT,*)'ABORT DISABLED BECAUSE L_CHECK_CONVERGENCE==.FALSE.'
   ENDIF
 ENDIF
 
+!--- deallocate the eigenvector arrays
+IF (LCONGRAD) THEN
+  IF (ALLOCATED(YVCGLEV)) THEN
+    DO J=1,SIZE(YVCGLEV)
+      CALL deallocate_ctlvec(YVCGLEV(J))
+    ENDDO
+    DEALLOCATE (YVCGLEV)
+  ENDIF
+  IF (ALLOCATED(RCGLEV)) DEALLOCATE (RCGLEV)
+ENDIF
+IF (ALLOCATED(SPA3INI)) DEALLOCATE(SPA3INI)
+IF (ALLOCATED(SPA2INI)) DEALLOCATE(SPA2INI)
+IF (ALLOCATED(SPA1INI)) DEALLOCATE(SPA1INI)
 !     ------------------------------------------------------------------
 
 !      4.  Save results of variational job.
@@ -488,6 +553,7 @@ IF (NCONF==131) THEN
     CALL SAVMINI (YVAZX)
   ENDIF
   IF (LVARBC) CALL SVVARBC(YVAZX%PARAMS,YVAZX%NPARA)
+  IF (N_DIAGS_CONVERGENCE<=1) CALL PRT_CTLVEC_NORMS(YVAZX,'YVAZX')
 ENDIF
 
 !      4.2 Save observation files with feed-back diagnostics.

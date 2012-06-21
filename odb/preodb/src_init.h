@@ -2,6 +2,9 @@ subroutine src_init()
 !-- Common ERA40 subroutine to assign source-id number w.r.t. source names
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE str
+#ifdef NAG
+use f90_unix_env, only: getenv
+#endif
 implicit none
 #include "srcs.h"
 character(len=256) srcsfile

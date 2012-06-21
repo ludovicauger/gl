@@ -1,6 +1,6 @@
 SUBROUTINE CUCALLN2 &
  & (  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV,&
- & KSTEP,    KSTART,   LDLAND, LDSLPHY,&
+ & KSTEP,    KSTART,   LDLAND, LDSLPHY, LDRAIN, &
  & PTSPHY,&
  & PTM1,     PQM1,     PUM1,     PVM1,&
  & PVERVEL,  PQHFL,    PAHFS,    psstru,&
@@ -161,6 +161,7 @@ INTEGER(KIND=JPIM)               :: KSTEP ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM)               :: KSTART ! UNDETERMINED INTENT
 LOGICAL                          :: LDLAND(KLON) ! UNDETERMINED INTENT
 LOGICAL           ,INTENT(IN)    :: LDSLPHY 
+LOGICAL           ,INTENT(IN)    :: LDRAIN 
 REAL(KIND=JPRB)                  :: PTSPHY ! UNDETERMINED INTENT
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTM1(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQM1(KLON,KLEV) 
@@ -303,7 +304,7 @@ ENDDO
 
 CALL CUMASTRN2 &
  & (  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
- & KSTEP,    KSTART,   LDLAND,   PTSPHY,&
+ & KSTEP,    KSTART,   LDLAND,   LDRAIN, PTSPHY,&
  & ZTP1,     ZQP1,     ZUP1,     ZVP1,&
  & PVERVEL,  ZQSAT,    PQHFL,    PAHFS,&
  & psstru,   psstrv,&
@@ -334,7 +335,7 @@ CALL CUCCDIA &
 
 LLTEST = (.NOT.LEPCLD.AND..NOT.LENCLD2).OR.(LPHYLIN.AND..NOT.LENCLD2)
 
-IF (LLTEST) THEN
+IF (LLTEST .AND..NOT. LDRAIN) THEN
 !---------------------------------------------------------------------
 
 !*    4.0          CALL 'CUSTRAT' FOR PARAMETERIZATION OF PBL-CLOUDS

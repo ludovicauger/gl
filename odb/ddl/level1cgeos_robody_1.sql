@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'level1cgeos_robody_1.sql'
 //
-//   Last updated:  24-May-2000
+//   Last updated:  02-Feb-2005
 //
 
 SET $tslot = -1;
@@ -29,8 +29,7 @@ CREATE VIEW level1cgeos_robody_1 AS
          fg_check[1:2],                // possibly updated
          fg_depar,                     // possibly updated
          an_depar,                     // possibly updated
-  FROM   index, hdr, body, errstat
+  FROM   timeslot_index, index, hdr, body, errstat
   WHERE  ((obstype = $satem) AND (codetype = $rad1c))
-//WHERE  ((obstype = $satem) AND (obschar.codetype = $rad1c))
-    AND	 (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
+    AND	 (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
 ;

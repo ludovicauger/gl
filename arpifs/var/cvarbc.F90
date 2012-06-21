@@ -12,10 +12,10 @@ SUBROUTINE cvarbc
 !   CALL cvarbc ()
 !
 !   Implicit input:
-!      yvarbc
+!      YVARBC
 !
 !   Implicit output:
-!      yvarbc
+!      YVARBC
 !
 !   Author.
 !   -------
@@ -24,24 +24,25 @@ SUBROUTINE cvarbc
 !   Modifications.
 !   --------------
 !   Original    2004/03/19
+!        P.Burton :  29-09-04 LVARBC cleanup
 !-----------------------------------------------------------------------
 
 USE parkind1, ONLY : JPIM, JPRB
 USE yomhook,  ONLY : lhook, dr_hook
-USE yomvarbc, ONLY : yvarbc, nobgroup, mxnparam
+USE yomvarbc, ONLY : YVARBC, NOBGROUP, JPMXNPARAM
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: jg, jp, inp
-REAL(KIND=JPRB)    :: zp(mxnparam)
+REAL(KIND=JPRB)    :: zp(JPMXNPARAM)
 REAL(KIND=JPRB)    :: zhook_handle
 
 IF (lhook) CALL DR_HOOK('CVARBC',0,zhook_handle)
-DO jg = 1, nobgroup
-  inp = yvarbc(jg)%nparam
-  zp(1:inp) = yvarbc(jg)%params + yvarbc(jg)%param5 - yvarbc(jg)%param0  
+DO jg = 1, NOBGROUP
+  inp = YVARBC(jg)%NPARAM
+  zp(1:inp) = YVARBC(jg)%APARAMS + YVARBC(jg)%APARAM5 - YVARBC(jg)%APARAM0  
   DO jp = 1, inp
-    yvarbc(jg)%params(jp) = SUM(yvarbc(jg)%chgvar(jp,:) * zp(1:inp))
+    YVARBC(jg)%APARAMS(jp) = SUM(YVARBC(jg)%ACHGVAR(jp,:) * zp(1:inp))
   ENDDO
 ENDDO
 IF (lhook) CALL DR_HOOK('CVARBC',1,zhook_handle)

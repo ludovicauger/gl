@@ -3,18 +3,18 @@ Subroutine rttov_dealloc_coef (errorstatus, coef)
   ! Description:
   ! de-allocation of a coefficient structure
   ! The allocation is done by the readcoef subroutine called by the user
-  ! this subroutine should be called once per coef structure when 
+  ! this subroutine should be called once per coef structure when
   ! all rttov calls are completed.
   !
   ! Copyright:
-  !    This software was developed within the context of 
-  !    the EUMETSAT Satellite Application Facility on 
-  !    Numerical Weather Prediction (NWP SAF), under the 
-  !    Cooperation Agreement dated 25 November 1998, between 
-  !    EUMETSAT and the Met Office, UK, by one or more partners 
-  !    within the NWP SAF. The partners in the NWP SAF are 
+  !    This software was developed within the context of
+  !    the EUMETSAT Satellite Application Facility on
+  !    Numerical Weather Prediction (NWP SAF), under the
+  !    Cooperation Agreement dated 25 November 1998, between
+  !    EUMETSAT and the Met Office, UK, by one or more partners
+  !    within the NWP SAF. The partners in the NWP SAF are
   !    the Met Office, ECMWF, KNMI and MeteoFrance.
-  ! 
+  !
   !    Copyright 2002, EUMETSAT, All Rights Reserved.
   !
   ! Method:
@@ -24,7 +24,9 @@ Subroutine rttov_dealloc_coef (errorstatus, coef)
   ! History:
   ! Version   Date     Comment
   ! -------   ----     -------
-  !  1.0       01/12/2002  New F90 code with structures (P Brunel A Smith) 
+  !  1.0       01/12/2002  New F90 code with structures (P Brunel A Smith)
+  !  1.1       03/05/2004  Add specific RTTOV8 CO2 variable (P. Brunel)
+  !  1.2       02/06/2004  Update for RTTOV8 coefS (P. Brunel)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -32,19 +34,19 @@ Subroutine rttov_dealloc_coef (errorstatus, coef)
   !     Documenting Exchangeable Fortran 90 Code".
   !
   ! Declarations:
-  ! Modules used: 
+  ! Modules used:
   ! Imported Parameters:
   Use rttov_const, Only :     &
-        & sensor_id_mw        ,&
-        & errorstatus_info    ,&
-        & errorstatus_success ,&
-        & errorstatus_fatal   ,&
-        & errorstatus_warning 
+         & sensor_id_mw        ,&
+         & errorstatus_info    ,&
+         & errorstatus_success ,&
+         & errorstatus_fatal   ,&
+         & errorstatus_warning 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
   ! Imported Type Definitions:
   Use rttov_types, Only : &
-       & rttov_coef 
+        & rttov_coef 
 
   Use parkind1, Only : jpim     ,jprb
   Implicit None
@@ -53,13 +55,13 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
   ! subroutine arguments
   ! scalar arguments with intent(out):
-  Integer(Kind=jpim)           , Intent (out)   :: errorstatus    ! return code 
-  Type( rttov_coef ), Intent (inout) :: coef           ! coefficients 
+  Integer(Kind=jpim), Intent (out)   :: errorstatus    ! return code
+  Type( rttov_coef ), Intent (inout) :: coef           ! coefficients
 
 
 
   ! Local Arrays and Scalars:
-  Integer(Kind=jpim), Parameter :: n_ios = 44
+  Integer(Kind=jpim), Parameter :: n_ios = 45
   Integer(Kind=jpim)            :: io_status(n_ios)
   Integer(Kind=jpim)            :: ios
   Character (len=80) :: errMessage
@@ -72,91 +74,139 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_DEALLOC_COEF',0,ZHOOK_HANDLE)
   io_status(:) = 0
   errorstatus = errorstatus_success
 
-  Deallocate ( coef % fmv_gas_id , stat=io_status( 1) )
-  Deallocate ( coef % fmv_gas_pos, stat=io_status( 2) )
-  Deallocate ( coef % fmv_var    , stat=io_status( 3) )
-  Deallocate ( coef % fmv_lvl    , stat=io_status( 4) )
-  Deallocate ( coef % ff_ori_chn , stat=io_status( 5) )
-  Deallocate ( coef % ff_val_chn , stat=io_status( 6) )
-  Deallocate ( coef % ff_cwn     , stat=io_status( 7) )
-  Deallocate ( coef % ff_bco     , stat=io_status( 8) )
-  Deallocate ( coef % ff_bcs     , stat=io_status( 9) )
-  Deallocate ( coef % ff_gam     , stat=io_status(10) )
-  Deallocate ( coef % gaz_units  , stat=io_status(11) )
+  If(Associated(coef % fmv_gas_id)) &
+     & Deallocate ( coef % fmv_gas_id , stat=io_status( 1) )
+  If(Associated(coef % fmv_gas_pos)) &
+     & Deallocate ( coef % fmv_gas_pos, stat=io_status( 2) )
+  If(Associated(coef % fmv_var)) &
+     & Deallocate ( coef % fmv_var    , stat=io_status( 3) )
+  If(Associated(coef % fmv_lvl)) &
+     & Deallocate ( coef % fmv_lvl    , stat=io_status( 4) )
+  If(Associated(coef % ff_ori_chn)) &
+     & Deallocate ( coef % ff_ori_chn , stat=io_status( 5) )
+  If(Associated(coef % ff_val_chn)) &
+     & Deallocate ( coef % ff_val_chn , stat=io_status( 6) )
+  If(Associated(coef % ff_cwn)) &
+     & Deallocate ( coef % ff_cwn     , stat=io_status( 7) )
+  If(Associated(coef % ff_bco)) &
+     & Deallocate ( coef % ff_bco     , stat=io_status( 8) )
+  If(Associated(coef % ff_bcs)) &
+     & Deallocate ( coef % ff_bcs     , stat=io_status( 9) )
+  If(Associated(coef % ff_gam)) &
+     & Deallocate ( coef % ff_gam     , stat=io_status(10) )
+  If(Associated(coef % gaz_units)) &
+     & Deallocate ( coef % gaz_units  , stat=io_status(11) )
 
   If( coef % fastem_ver >= 1 ) Then
-     Deallocate ( coef % fastem_coef   , stat=io_status(12) ) 
-     Deallocate ( coef % fastem_polar  , stat=io_status(13) ) 
+     If(Associated(coef % fastem_coef)) &
+     & Deallocate ( coef % fastem_coef   , stat=io_status(12) )
+     If(Associated(coef % fastem_polar)) &
+     & Deallocate ( coef % fastem_polar  , stat=io_status(13) )
   End If
   If( coef % ssirem_ver >= 1 ) Then
-     Deallocate ( coef % ssirem_chn , stat=io_status(14) ) 
-     Deallocate ( coef % ssirem_a0  , stat=io_status(15) ) 
-     Deallocate ( coef % ssirem_a1  , stat=io_status(16) ) 
-     Deallocate ( coef % ssirem_a2  , stat=io_status(17) ) 
-     Deallocate ( coef % ssirem_xzn1, stat=io_status(18) ) 
-     Deallocate ( coef % ssirem_xzn2, stat=io_status(19) ) 
+     If(Associated(coef % ssirem_chn)) &
+     & Deallocate ( coef % ssirem_chn , stat=io_status(14) )
+     If(Associated(coef % ssirem_a0)) &
+     & Deallocate ( coef % ssirem_a0  , stat=io_status(15) )
+     If(Associated(coef % ssirem_a1)) &
+     & Deallocate ( coef % ssirem_a1  , stat=io_status(16) )
+     If(Associated(coef % ssirem_a2)) &
+     & Deallocate ( coef % ssirem_a2  , stat=io_status(17) )
+     If(Associated(coef % ssirem_xzn1)) &
+     & Deallocate ( coef % ssirem_xzn1, stat=io_status(18) )
+     If(Associated(coef % ssirem_xzn2)) &
+     & Deallocate ( coef % ssirem_xzn2, stat=io_status(19) )
   End If
 
-  Deallocate ( coef % ref_prfl_p , stat=io_status(20) )
-  Deallocate ( coef % ref_prfl_t , stat=io_status(21) )
-  Deallocate ( coef % ref_prfl_mr, stat=io_status(22) )
+  If(Associated(coef % ref_prfl_p)) &
+     & Deallocate ( coef % ref_prfl_p , stat=io_status(20) )
+  If(Associated(coef % ref_prfl_t)) &
+     & Deallocate ( coef % ref_prfl_t , stat=io_status(21) )
+  If(Associated(coef % ref_prfl_mr)) &
+     & Deallocate ( coef % ref_prfl_mr, stat=io_status(22) )
 
-  Deallocate ( coef % lim_prfl_p   , stat=io_status(23) )
-  Deallocate ( coef % lim_prfl_tmax, stat=io_status(24) )
-  Deallocate ( coef % lim_prfl_tmin, stat=io_status(25) )
-  Deallocate ( coef % lim_prfl_gmin, stat=io_status(26) )
-  Deallocate ( coef % lim_prfl_gmax, stat=io_status(27) )
+  If(Associated(coef % lim_prfl_p)) &
+     & Deallocate ( coef % lim_prfl_p   , stat=io_status(23) )
+  If(Associated(coef % lim_prfl_tmax)) &
+     & Deallocate ( coef % lim_prfl_tmax, stat=io_status(24) )
+  If(Associated(coef % lim_prfl_tmin)) &
+     & Deallocate ( coef % lim_prfl_tmin, stat=io_status(25) )
+  If(Associated(coef % lim_prfl_gmin)) &
+     & Deallocate ( coef % lim_prfl_gmin, stat=io_status(26) )
+  If(Associated(coef % lim_prfl_gmax)) &
+     & Deallocate ( coef % lim_prfl_gmax, stat=io_status(27) )
 
 
   If ( coef % nmixed > 0 ) Then
-     Deallocate ( coef % mixedgas , stat= io_status(28) ) 
+     If(Associated(coef % mixedgas)) &
+     & Deallocate ( coef % mixedgas , stat= io_status(28) )
   End If
 
 
   If ( coef % nwater > 0 ) Then
-     Deallocate ( coef % watervapour, stat= io_status(29) ) 
+     If(Associated(coef % watervapour)) &
+     & Deallocate ( coef % watervapour, stat= io_status(29) )
   End If
 
   If ( coef % nozone > 0 ) Then
-     Deallocate ( coef % ozone , stat= io_status(30) ) 
+     If(Associated(coef % ozone)) &
+     & Deallocate ( coef % ozone , stat= io_status(30) )
   End If
 
   If ( coef % nwvcont > 0 ) Then
-     Deallocate ( coef % wvcont , stat= io_status(31) ) 
+     If(Associated(coef % wvcont)) &
+     & Deallocate ( coef % wvcont , stat= io_status(31) )
   End If
 
   If ( coef % nco2 > 0 ) Then
-     Deallocate ( coef % co2 , stat= io_status(32) ) 
+     If(Associated(coef % co2)) &
+     & Deallocate ( coef % co2 , stat= io_status(32) )
   End If
 
   If ( coef % nn2o > 0 ) Then
-     Deallocate ( coef % n2o , stat= io_status(33) ) 
+     If(Associated(coef % n2o)) &
+     & Deallocate ( coef % n2o , stat= io_status(33) )
   End If
 
   If ( coef % nco > 0 ) Then
-     Deallocate ( coef % co , stat= io_status(34) ) 
+     If(Associated(coef % co)) &
+     & Deallocate ( coef % co , stat= io_status(34) )
   End If
 
   If ( coef % nch4 > 0 ) Then
-     Deallocate ( coef % ch4 , stat= io_status(35) ) 
+     If(Associated(coef % ch4)) &
+     & Deallocate ( coef % ch4 , stat= io_status(35) )
   End If
 
   ! planck variables
-  Deallocate ( coef % planck1 , stat= io_status(36) ) 
-  Deallocate ( coef % planck2 , stat= io_status(37) ) 
+  If(Associated(coef % planck1)) &
+     & Deallocate ( coef % planck1 , stat= io_status(36) )
+  If(Associated(coef % planck2)) &
+     & Deallocate ( coef % planck2 , stat= io_status(37) )
   ! frequency in GHz for MicroWaves
   If( coef % id_sensor == sensor_id_mw ) Then
-     Deallocate ( coef % frequency_ghz , stat= io_status(38) ) 
+     If(Associated(coef % frequency_ghz)) &
+     & Deallocate ( coef % frequency_ghz , stat= io_status(38) )
   Endif
 
-  ! Compute specific variables for RTTOV7
-  Deallocate ( coef % dp      , stat= io_status(39) ) 
-  Deallocate ( coef % dpp     , stat= io_status(40) ) 
-  Deallocate ( coef % tstar   , stat= io_status(41) ) 
-  Deallocate ( coef % to3star , stat= io_status(42) ) 
-  Deallocate ( coef % wstar   , stat= io_status(43) ) 
-  Deallocate ( coef % ostar   , stat= io_status(44) ) 
-
+  ! Compute specific variables for RTTOV7/8
+  If(Associated(coef % dp)) &
+     & Deallocate ( coef % dp      , stat= io_status(39) )
+  If(Associated(coef % dpp)) &
+     & Deallocate ( coef % dpp     , stat= io_status(40) )
+  If(Associated(coef % tstar)) &
+     & Deallocate ( coef % tstar   , stat= io_status(41) )
+  If(Associated(coef % to3star)) &
+     & Deallocate ( coef % to3star , stat= io_status(42) )
+  If(Associated(coef % wstar)) &
+     & Deallocate ( coef % wstar   , stat= io_status(43) )
+  If(Associated(coef % ostar)) &
+     & Deallocate ( coef % ostar   , stat= io_status(44) )
+  ! Specific variables for RTTOV8
+  If( coef % fmv_model_ver == 8 ) Then
+     If(Associated(coef % co2star)) &
+     & Deallocate ( coef % co2star   , stat= io_status(45) )
+  End If
 
   ! reinitialize coef structure for all single types
   coef % id_platform       = 0
@@ -168,6 +218,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_DEALLOC_COEF',0,ZHOOK_HANDLE)
   coef % id_creation       = 'xxxx'
   coef % id_Common_name    = 'xxxx'
   coef % fmv_model_def     = 'xxxx'
+  coef % fmv_model_ver     = 0
   coef % fmv_chn           = 0
   coef % fmv_gas           = 0
   coef % nmixed            = 0
@@ -217,8 +268,8 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_DEALLOC_COEF',0,ZHOOK_HANDLE)
   Nullify(coef % n2o)
   Nullify(coef % co)
   Nullify(coef % ch4)
-
 IF (LHOOK) CALL DR_HOOK('RTTOV_DEALLOC_COEF',1,ZHOOK_HANDLE)
+
 
 
 End Subroutine rttov_dealloc_coef

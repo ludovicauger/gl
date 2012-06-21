@@ -57,6 +57,7 @@ subroutine xformev(kmxvec,ldanerr)
 !       C.Cardinali 03-12-03 - Analysis Sensitivity to Observations
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!        Y.Tremolet    24-Aug-2004 Model error diagnostics
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -67,7 +68,7 @@ USE YOMSP    , ONLY : SP5A3    ,SP5A2   ,SPA3     ,SPA2
 USE YOMCT0   , ONLY : LFDBOP   ,LOBS
 USE YOMCVA   , ONLY : YRSCALPSQRT
 USE YOMVAR   , ONLY : MCGLVEC  ,LMPCGL   ,LTWCGL   ,LWRIEVEC ,LBGM ,NOANEF ,&
- & LEVECCNTL,LEVECGRIB,NWRIEVEC ,NSSHEV_COUNT   ,NHEVECS, LANOBS  
+ & LEVECCNTL,LEVECGRIB,NWRIEVEC ,NSSHEV_COUNT   ,NHEVECS, LANOBS
 USE YOMJG    , ONLY : LSUBBG
 USE YOMLUN   , ONLY :    NULERR, NULOUT
 USE YOMVCGL  , ONLY : YVCGLPC   ,RCGLPC   ,YVCGLEV   ,&
@@ -78,6 +79,7 @@ USE YOMVRTL  , ONLY : L131TL   ,LTLINT
 USE YOMANEB  , ONLY : ANEBUF
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
 USE TRAJECTORY, ONLY: ltrajgp, get_traj_spec
+USE MODEL_ERROR, ONLY: NPRTMODERR
 USE YOMOP    , ONLY : CFNCGL
 USE CONTROL_VECTORS
 
@@ -111,6 +113,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ppclose.intfb.h"
 #include "ppflush.intfb.h"
 #include "savmini.intfb.h"
+#include "prt_ctlvec_norms.intfb.h"
 #include "sc2rdg.intfb.h"
 #include "sc2wrg.intfb.h"
 #include "stepo.intfb.h"
@@ -262,6 +265,8 @@ DO jj=1,NHEVECS
       CLFCGL = CFNCGL
       WRITE(CLFCGL(7:),'(I3.3)') jj
       call SAVMINI (YL_ZY,CLFCGL)
+!     Should use something like NPRTCOND in YOMVAR
+      IF (NPRTMODERR>=3) CALL PRT_CTLVEC_NORMS(YL_ZY,CLFCGL)
     endif
   endif
 
@@ -279,6 +284,7 @@ DO jj=1,NHEVECS
       CLFCGL = CFNCGL
       WRITE(CLFCGL(7:),'(I3.3)') jj
       call savmini (YL_ZY,CLFCGL)
+      IF (NPRTMODERR>=3) CALL PRT_CTLVEC_NORMS(YL_ZY,CLFCGL)
     endif
   endif
 

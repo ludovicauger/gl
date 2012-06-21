@@ -70,10 +70,14 @@ USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,NSDITS   , &
  &                    LOLDPP   ,LGUESS   ,LOBS     ,LOBSC1   ,LSIMOB   , &
  &                    LELAM    ,LRPLANE  ,LFBDAP   ,LMPOFF   ,LBACKG   , &
  &                    LSCREEN  ,LREFOUT  ,LRUBC    ,LRFRIC   ,LMPDIAG  , &
+ &                    L_SCREEN_CALL, L_SPLIT_SCREEN, &
  &                    LALLOPR  ,LSITRIC  ,LNOBGON  ,LREFGEN  ,LRETCFOU , &
  &                    LWRTCFOU ,LRFOUTCNORM        ,LRGPTCNORM         , &
  &                    LVERCOR  ,LPC_OLD  ,LPC_NESC ,LPC_FULL , &
- &                    LTENC    ,LALLTC   ,RTENC    ,LAROME  
+ &                    LTENC    ,LALLTC   ,RTENC    ,NINTERPTRAJ, &
+ &                    NINTERPINCR, NINTERPINCRORDER, NINTERPINCRLIMIT, &
+ &                    NINTERPTRAJORDER, NINTERPTRAJLIMIT, LSCREEN_OPENMP, &
+ &                    LAROME
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCVER  , ONLY : LVERTFE  ,NVSCH    ,LVSPLIP
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
@@ -86,7 +90,6 @@ USE YOMSLREP , ONLY : LSLADREP ,LVECADIN
 USE YOMOP    , ONLY : CFPATH      !cvj otherwise ca chie dans namct0
 USE YOMPLDSW , ONLY : LOPT_SCALAR  ,LOPT_RS6K
 USE YOMTAG   , ONLY : MT_DISTRIBUTED_VECTOR
-
 USE MPL_MODULE, ONLY : MPL_BUFFER_METHOD ,MPL_INIT          ,&
  &  MPL_GROUPS_CREATE ,JP_BLOCKING_STANDARD
 USE YOM_DISTRIBUTED_VECTORS

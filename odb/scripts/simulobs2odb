@@ -10,13 +10,15 @@ set -euxv
 #     Purpose     : Create ODB from the given text files
 #                               
 #     Usage       : simulobs2odb  [-l dbname] [-i file] [-n npools] [-c]
-#     -----                       [-r rptfile]
+#     -----                       [-r rptfile] [-h]
 #                                            
 #     Parameters  : -l dbname  - database name (default = 'ECMA')
 #     ----------    -i file    - input text file(s) (supplied for each files)
-#                   -r rptfile - input file (just one) are produced by ODB_print()/odbviewer
+#                   -r rptfile - input file(s) are produced by ODB_print()/odbviewer
 #                   -n npools  - number of pools to be created
 #                   -c         - clean start (removes *.a,*.x,*.o files)
+#                   -h         - copy *.h -files to database directory
+#                   -x alternate perl executable (default=perl)
 #
 #=======================================================================
 set +xv 
@@ -25,25 +27,31 @@ WDIR=${WDIR:=.}
 
 export PBIO_BUFSIZE=4000000
 
-USAGE="$0 -l dbname [-i file] [-n npools] [-c] [-r rptfile]"
+USAGE="$0 -l dbname [-i file] [-n npools] [-c] [-r rptfile] [-h] [-x perl_executable]"
+
+#exedir=$(\cd $(dirname $0) >/dev/null 2>&1; pwd)
 
 NPES=1
 errflg=0
+hfiles=0
 dbname=""
 input=""
 rptinput=""
 npools=0
 thinning=1 # take all obs. -- that's what we only support for now
 clean=0
+perl=perl
 
-while getopts l:i:s:n:cr:  option
+while getopts hl:i:s:n:cr:x:  option
 do
   case $option in
+    h) hfiles=1;;
     l) dbname=$OPTARG;;
     i) input="${input}$(echo $OPTARG) ";;
-    r) rptinput="$OPTARG";;
+    r) rptinput="${rptinput}$(echo $OPTARG) ";;
     n|s) npools=$OPTARG;;
     c) clean=1;;
+    x) perl=$OPTARG;;
    \?) errflg=1;;
   esac
 done
@@ -87,7 +95,7 @@ set +x
 
 function get_filesize {
   [[ $# -lt 1 ]] && echo 0
-  echo $(echo $1 | perl -ne 'chomp; $a=(-s $_); $a=0 if (!$a); print $a;')
+  echo $(echo $1 | $perl -ne 'chomp; $a=(-s $_); $a=0 if (!$a); print $a;')
 }
 
 function print_output {
@@ -117,14 +125,15 @@ function print_output {
 
 thisdir=$(pwd)
 
+[[ $clean -eq 0 ]] || rm -rf $WDIR/$dbname
 mkdir -p $WDIR/$dbname 2>/dev/null || :
 
 #=======================================================================
-# Generate input file(s) from report files (if present)
+# Generate input file(s) directly from report files (if present)
 #=======================================================================
 
-if [[ "$rptinput" != "" ]] && [[ -f $rptinput ]] ; then
-  filelist=$(env ODB_DBNAME=$dbname perl -w $ODB_BINPATH/rpt2simul.pl < $rptinput)
+if [[ "$rptinput" != "" ]] ; then
+  filelist=$(cat $rptinput | env ODB_DBNAME=$dbname $perl -w $ODB_BINPATH/rpt2simul.pl)
   input="${input}$filelist "
   mv $dbname.ddl $WDIR/$dbname
 else
@@ -134,6 +143,10 @@ else
       cp $dbname.ddl $WDIR/$dbname/$dbname.ddl
     fi
     chmod u+w $WDIR/$dbname/$dbname.ddl
+    if [[ $hfiles -eq 1 ]] ; then
+      cp $WDIR/*.h $WDIR/$dbname/ 2>/dev/null || :
+      chmod u+rw $WDIR/$dbname/*.h 2>/dev/null || :
+    fi
   fi
   filelist=""
 fi
@@ -150,10 +163,12 @@ for f in $input
 do
   if [[ -f $f ]] ; then
     tmp=$(basename $f).$$.__
-    perl -w $ODB_BINPATH/simulobs.pl < $f > $WDIR/$dbname/$tmp || {
+    $perl -w $ODB_BINPATH/simulobs.pl < $f > $WDIR/$dbname/$tmp || {
+      rc=$?
+      echo "***Error: $ODB_BINPATH/simulobs.pl on file '$f' failed. Error code = $rc"
       errflg=1
     }
-    poolno=$(egrep -i '^#/poolno=' $WDIR/$dbname/$tmp | perl -pe 's|^#/poolno=\s*(\d+)\s*.*|$1|')
+    poolno=$(egrep -i '^#/poolno=' $WDIR/$dbname/$tmp | $perl -pe 's|^#/poolno=\s*(\d+)\s*.*|$1|')
     if [[ "$poolno" != "" ]] ; then
        if [[ $poolno -gt $maxpoolno ]] ; then
           maxpoolno=$poolno
@@ -161,16 +176,21 @@ do
     fi
     prep_input="${prep_input}-i $tmp "
     tmp_filelist="$tmp_filelist$tmp "
+  else
+    echo "***Error: Unable to locate input file '$f'"
+    errflg=1
   fi
 done
 
 if [[ $errflg -ne 0 ]] ; then
-  echo "***Error: Input file(s) failed the syntax test"
+  echo "***Error: Error(s) input file(s) or file(s) not found"
   exit 1
 fi
 
 npools=$maxpoolno
-echo "simulobs2odb -l $dbname -i '$input' -n $npools"
+#echo "simulobs2odb -l $dbname -i '$input' -n $npools"
+
+export ODB_IOASSIGN_MAXPROC=$npools
 
 #=======================================================================
 
@@ -187,6 +207,8 @@ cd $WDIR/$dbname || {
 export EC_PROFILE_HEAP=0  # Disabled
 
 #=======================================================================
+
+export ODB_SETUP_SHELL=/bin/ksh
 
 stdout=$WDIR/simulobs2odb.out
 cat /dev/null > $stdout
@@ -234,8 +256,8 @@ fi
 #  export ODB_MEMORY_CUSHION=0
 #  export ODB_MEMORY_TRACE=100000
 
-export ODB_MIN_ALLOC=10000
-export ODB_INC_ALLOC=1000
+export ODB_MIN_ALLOC=${ODB_MIN_ALLOC:=10000}
+export ODB_INC_ALLOC=${ODB_INC_ALLOC:=1000}
 
 export DR_HOOK=true
 #export DR_HOOK_OPT=prof
@@ -250,7 +272,7 @@ else
 fi
 
 if [[ -f $dbname.setup ]] ; then
-  perl -pe "s/-n\s*\d+\s*/-n $npools /" < $dbname.setup > $dbname.setup.$$
+  $perl -pe "s/-n\s*\d+\s*/-n $npools /" < $dbname.setup > $dbname.setup.$$
   chmod u+x $dbname.setup.$$
   $dbname.setup.$$ > $dbname.IOASSIGN
   rm -f $dbname.setup.$$
@@ -275,7 +297,7 @@ export IOASSIGN=$dbname.IOASSIGN
 
 #=======================================================================
 
-export ODB_TRACE_PROC=0
+#export ODB_TRACE_PROC=0
 #  export ODB_TRACE_PROC=1
 #  export ODB_TRACE_PROC=-1
 #  export ODB_TRACE_FILE=$WDIR/trace.simulobs2odb.%d
@@ -294,10 +316,12 @@ ${BINS}/simulobs2odb.x $prep_input -s $npools -d $thinning -l $dbname -n \
 set +x
 
 if [[ -f $dbname.ddl_ ]] ; then
-  perl -w $ODB_BINPATH/ddl2flags.pl < $dbname.ddl_ >> $dbname.flags
+  $perl -w $ODB_BINPATH/ddl2flags.pl < $dbname.ddl_ >> $dbname.flags
 fi
 
 print_output $stdout
+
+dcagen -F -n 2>/dev/null || :
 
 rm -f $tmp_filelist
 

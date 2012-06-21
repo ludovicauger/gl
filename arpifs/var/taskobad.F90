@@ -23,6 +23,7 @@ SUBROUTINE TASKOBAD
 !     MODIFICATIONS
 !     -------------
 !     E. Gerard     :  99-05-05 If NSSMI call tovclrad instead if satemad
+!     Paul Burton   :  10-Sep-2004 Reproducible sat. bias parameters  
 !****-------------------------------------------------------------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
@@ -31,16 +32,42 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MMXBDY   ,NSETOT
 USE YOMOML
+USE YOMVARBC , ONLY : YVARBC,JPMXNPRED, &
+                    & APREDMEAN, APREDMEAN_COMP,  &
+                    & APREDXCOV, APREDXCOV_COMP,  &
+                    & MPREDXCNT, MPREDXCNT_COMP,  &
+                    & NOBGROUP
+USE YOMVAR   , ONLY : LVARBC
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: ICSET,ITYPOB,ILEN,IDLEN,IMXBDY,JSET
+INTEGER(KIND=JPIM) :: ICSET,ITYPOB,ILEN,IDLEN,IMXBDY,JSET,JBGRP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "hopad.intfb.h"
 
+IF (LHOOK) CALL DR_HOOK('TASKOBAD',0,ZHOOK_HANDLE)
+
 !        0.        Initialize job configuration
 !                  ----------------------------
+! Allocate space to the component parts of the satellite bias
+! parameters (YVARBC%PARCOM) which will be summed in a 
+! reproducible manner after the JSET loop
+
+IF (LVARBC) THEN
+  DO JBGRP=1,NOBGROUP
+    IF ((YVARBC(JBGRP)%NPARAM > 0) .AND. (NSETOT > 0)) THEN
+      ALLOCATE(YVARBC(JBGRP)%APARCOM(YVARBC(JBGRP)%NPARAM,NSETOT))
+      YVARBC(JBGRP)%APARCOM(:,:)=0.0_JPRB
+    ENDIF
+  ENDDO
+  ALLOCATE(APREDMEAN_COMP(0:JPMXNPRED,NSETOT))  
+  ALLOCATE(APREDXCOV_COMP(0:JPMXNPRED,0:JPMXNPRED,NSETOT))
+  ALLOCATE(MPREDXCNT_COMP(0:JPMXNPRED,0:JPMXNPRED,NSETOT))
+  APREDMEAN_COMP(:,:)=0.0_JPRB
+  APREDXCOV_COMP(:,:,:)=0.0_JPRB
+  MPREDXCNT_COMP(:,:,:)=0
+ENDIF
 
 !*       1.       CALL THE AD HOC OBS ROUTINE, DEPENDING ON OBS TYPE
 !                 --------------------------------------------------
@@ -51,7 +78,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !ss: Lines with "!ss:" have been commented out as 'suspecious' for OPENMP-runs (23r4+).
 !ss: Please remove these comments, when their function under OPENMP is understood properly.
 
-IF (LHOOK) CALL DR_HOOK('TASKOBAD',0,ZHOOK_HANDLE)
+
 CALL GSTATS(1062,0)
 !$ CALL OML_INIT_LOCK()
 
@@ -101,6 +128,35 @@ DO JSET=NSETOT,1,-1
 ENDDO
 !$OMP END PARALLEL DO
 CALL GSTATS(1062,1)
+
+IF (LVARBC) THEN
+  
+  ! Sum the components of the bias parameters
+  DO JBGRP=1,NOBGROUP
+    IF (YVARBC(JBGRP)%NPARAM > 0) THEN
+      DO JSET=1,NSETOT
+        YVARBC(JBGRP)%APARAMS(1:YVARBC(JBGRP)%NPARAM)= &
+         & YVARBC(JBGRP)%APARAMS(1:YVARBC(JBGRP)%NPARAM) &
+         & +YVARBC(JBGRP)%APARCOM(1:YVARBC(JBGRP)%NPARAM,JSET)
+      ENDDO
+    ENDIF
+  ENDDO
+  DO JSET=1,NSETOT
+    APREDMEAN(:)=APREDMEAN(:)+APREDMEAN_COMP(:,JSET)
+    APREDXCOV(:,:)=APREDXCOV(:,:)+APREDXCOV_COMP(:,:,JSET)
+    MPREDXCNT(:,:)=MPREDXCNT(:,:)+MPREDXCNT_COMP(:,:,JSET)
+  ENDDO
+  
+  DEALLOCATE(APREDMEAN_COMP)
+  DEALLOCATE(APREDXCOV_COMP)
+  DEALLOCATE(MPREDXCNT_COMP)
+
+  DO JBGRP=1,NOBGROUP
+    IF (ASSOCIATED(YVARBC(JBGRP)%APARCOM)) THEN
+      DEALLOCATE(YVARBC(JBGRP)%APARCOM)
+    ENDIF
+  ENDDO
+ENDIF
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('TASKOBAD',1,ZHOOK_HANDLE)

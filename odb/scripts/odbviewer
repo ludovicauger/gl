@@ -1,11 +1,12 @@
 #!/bin/ksh
+trap 'echo "Received signal, aborting ..."; wait; exit 1' 1 2 3 15 
+#begin
 #
 # Usage: odbviewer [-i database_input_dir]   : default = current dir
 #                  [-o report_output_dir]    : default = $SCRATCH/My_Views/db.xxx.yyy.zzz
 #                  [-v viewname]             : default = <none>
 #                  [-e editor]               : default = that of in $ODB_EDITOR
-#                  [-n number_of_PEs]        : default = 1 or value of $NPES
-#                  [-N number_of_PEs]        : default = 1 or value of $NPES
+#                  [-n number_of_PEs]        : default = 1 or value of $NPES (NPES > 1 broken)
 #                  [-D debugger]             : default = none (f.ex. 'cvd' or 'dbx')
 #                  [-s memory_size in MB]    : default = 100
 #                  [-x x_coord_column_#]     : default = $ODB_XY_COL_X
@@ -14,17 +15,25 @@
 #                  [-f alternate_layout_file]: default = <none>
 #                  [-p specific_pool_number(s)] : default = <none> ; comma separated list
 #                  [-a]                      : default = no ; append to existing plotfile/rptfile
-#                  [-P]                      : default = no ; print SQL 
 #                  [-c]                      : clean all
 #                  [-d]                      : run dcagen for tables mentioned in SQL (optional for now)
+#                  [-r]                      : radians to degrees conversion for (lat,lon)
+#                                              (or columns ($ODB_VIEWER_LAT, $ODB_VIEWER_LON))
+#                  [-5]                      : de-activate I/O-method#5 (i.e. do not use fast DCA-access)
+#                  [-S]                      : do *not* suggest default SQL-file (default = suggest)
+#                  [-R]                      : set ODB_VIEWER_RAD2DEG=0 regardless of database name
+#                  [-T]                      : set ODB tracing on
+#                  [-I]                      : do *NOT* plot immediately (i.e. do not use plotobs.x -s option)
+#                  [-N]                      : turn ODB_REPORTER off i.e. no report-files (maybe only plots)
+#                  [-C color_map_file]       : supply marker colors via ODB_VIEWER_COLOR_MAP_FILE
+#                  [-A plot_area]            : plotting area; default = -90,-180,90,180
+#                  [-P projection]           : default = CYLINDRICAL (other: AITOFF & POLAR_STEREOGRAPHIC)
+#                  [-O other_options]        : Passes on additional options for the plotobs.x
+#                  [-q 'select_data_query']  : Supply your data query straight here!
+#                  [-b]                      : Report-file is written in binary format
 #                  database_name
 #
-#
-#
-#
-#
-#
-#
+#end
 
 [[ "$DISPLAY" = "" ]] && {
 	echo "***Error: DISPLAY not defined"
@@ -43,12 +52,13 @@
 	exit 1
 }
 
-FLAGS=acdD:e:f:i:N:n:o:p:Ps:x:y:t:v:
+FLAGS=aA:bcC:dD:e:f:i:INn:o:O:p:P:q:rRs:Sx:y:t:Tv:5
 
-cmd=$(cd $(dirname $0); echo $(pwd))/$(basename $0)
+cmd=$(\cd $(dirname $0); echo $(pwd))/$(basename $0)
 
 dcagen=0
-dcagen_arg=""
+suggest=1
+suggest_arg=""
 clean=0
 dbdir=$(pwd)
 outdir=$(pwd)
@@ -61,7 +71,20 @@ layout=
 f_layout=
 poolmask=""
 append=0
-printsql=${ODB_PRINT_SQL:=0}
+rad2deg=0
+rad2deg_zeroed=0
+io_method=5
+trace=0
+trace_arg=""
+plot_immed=1
+#plot_area=-90,-180,90,180
+#plot_proj=CYLINDRICAL
+plot_area=""
+plot_proj=""
+plot_opt=""
+binary=0
+query=""
+query_given=0
 
 tty -s || {
   export ODB_EDITOR=pipe
@@ -74,58 +97,61 @@ while getopts ${FLAGS} i
 do
   case $i in
   a)    append=1;;
+  A)    plot_area="$OPTARG";;
+  b)    binary=1;;
   c)    clean=1;;
+  C)    export ODB_VIEWER_COLOR_MAP_FILE="$OPTARG";;
   d)    dcagen=1;;
   D)	debugger=$OPTARG;;
   e)	export ODB_EDITOR="$OPTARG";;
   f)	layout="$OPTARG";;
   i)	dbdir="$OPTARG";;
-  n|N)	export NPES="$OPTARG";;
+  I)    plot_immed=0;;
+  n)	export NPES="$OPTARG";;
+  N)    export ODB_REPORTER=0;;
   o)	outdir="$OPTARG";;
+  O)    plot_opt="$plot_opt $OPTARG";;
 #  p)    poolmask="$poolmask $(echo "$OPTARG" |\
 #                  perl -pe 's/(\S+)\s*/$1\n/g;' |\
 #                  perl -ne 'if (/(\d+)[:-](\d+)/) {for ($1..$2) {print "$_ ";}} else {print;}')";;
   p)    poolmask="$poolmask $OPTARG";;
-  P)    printsql=1;;
+  P)    plot_proj=$(echo $OPTARG | perl -pe 'tr/a-z/A-Z/');;
+  q)    suggest=0; query_given=1; query="$OPTARG";;
+  r)    rad2deg=1;;
+  R)    rad2deg=0; rad2deg_zeroed=1;;
   s)	memsize=$OPTARG;;
+  S)    suggest=0; suggest_arg="-S";;
   x)	export ODB_XY_COL_X="$OPTARG";;
   y)	export ODB_XY_COL_Y="$OPTARG";;
   t)	export ODB_XY_COL_T="$OPTARG";;
+  T)    trace=1; trace_arg="-T";;
   v)	viewname="$OPTARG";;
+  5)    io_method=1;;
   \?)	abort=yes; break;;
   esac
 done
 
-export ODB_PRINT_SQL=$printsql
+export ODB_READONLY=1
 
 if [[ "$ODB_EDITOR" = "batch" ]] ; then
   export ODB_EDITOR=pipe
 fi
 
 if [[ "$ODB_EDITOR" != "pipe" ]] ; then
-  banner odbviewer
+  banner odbviewer 2>/dev/null || :
   echo "ODB_VERSION=$ODB_VERSION"
   echo "ODB_SYSPATH=$ODB_SYSPATH"
   echo "ODB_BINPATH=$ODB_BINPATH"
 fi
 
-shift `expr $OPTIND - 1`
+shift $(expr $OPTIND - 1)
 
 if [[ $# -gt 1 || "$abort" = "yes" ]] ; then
-  head -22 $cmd | tail -20
+  awk '/#begin/,/#end/' $cmd | egrep -v '#(begin|end)' | sed 's/^#//'
   exit 1
 fi
 
 export PWD=$(pwd)
-if [[ $# -eq 0 ]] ; then
-  dbname=$(basename $PWD | perl -pe 's/^\s*(.*)\..*/\U$1/;')
-else
-  dbname=$1
-fi
-
-if [[ "$ODB_EDITOR" != "pipe" ]] ; then
-  echo "dbname=$dbname"
-fi
 #echo "dbdir=$dbdir"
 
 cd $dbdir || {
@@ -133,6 +159,17 @@ cd $dbdir || {
 	exit 2
 }
 dbdir=$(pwd)
+
+if [[ $# -eq 0 ]] ; then
+#  dbname=$(basename $PWD | perl -pe 's/^\s*(.*)\..*/\U$1/;')
+  dbname=$(basename "$(\ls -C1 *.dd 2>/dev/null | head -1)" .dd)
+else
+  dbname=$1
+fi
+
+if [[ "$ODB_EDITOR" != "pipe" ]] ; then
+  echo "dbname=$dbname"
+fi
 
 if [[ $clean -eq 1 ]] ; then
   \rm -f *.o *.ddl_ *.a *.so *.x 2>/dev/null || :
@@ -154,8 +191,25 @@ if [[ ! -f $ddfile ]] ; then
   exit 3
 fi
 
+if [[ $NPES -ne 1 ]] ; then
+  echo "***Warning: Sorry, but odbviewer is temporarely broken for NPES not equal to 1; NPES reset to 1"
+  export NPES=1
+fi
+
 npools=$(head -5 $ddfile | tail -1)
 [[ $NPES -gt $npools ]] && export NPES=$npools
+
+if [[ -s $ddfile ]] ; then
+  iom=$(head -1 $ddfile | awk 'BEGIN {n=1;} {if (NF >= 3) n=$3;} END {print n;}')
+else
+  iom=1
+fi
+
+export ODB_IO_METHOD=${ODB_IO_METHOD:=$io_method}
+if [[ $io_method -eq 5 && ! -d $dbdir/dca ]] ; then
+  ODB_IO_METHOD=$iom
+fi
+echo "ODB_IO_METHOD=$ODB_IO_METHOD"
 
 #
 # Compile new layout ?
@@ -184,12 +238,13 @@ if [[ "$layout" = "" ]] ; then
   layout=$dbname.sch
 fi
 
-errfile=`pwd`/__errors__
+errfile=$(pwd)/__errors__
 rm -f $errfile
 
 if [[ ! -f lib$dbname.a ]] || \
    [[ ! -f $dbname.ddl_ ]] || \
    [[ ! -f ${dbname}.h  ]] || \
+   [[ $ODB_BINPATH/odb98.x -nt $dbname.ddl_ ]] || \
    [[ $dbname.ddl -nt $dbname.ddl_ ]] ; then
   if [[ ! -f $dbname.ddl ]] && [[ "$layout" != "$dbname.ddl" ]] ; then
     cp -p $layout $dbname.ddl
@@ -223,12 +278,14 @@ if [[ "$ODB_EDITOR" != "pipe" ]] ; then
 fi
 
 [[ -d $outdir ]] || mkdir -p $outdir
+thisdir=$(pwd)
 cd $outdir || {
 	echo "***Error: Cannot cd to output directory outdir='$outdir'"
 	wait
 	exit 3
 }
 outdir=$(pwd)
+cd $thisdir
 if [[ "$ODB_EDITOR" != "pipe" ]] ; then
   echo "outdir=$outdir"
   #echo "Report output directory is $(pwd)"
@@ -302,7 +359,7 @@ else
 #      cat $MP_HOSTFILE
     fi
     obj=Viewer.o
-    if [[ ! -f $obj ]] ; then
+    if [[ ! -f $obj ]] || [[ $ODB_LIBPATH/libodbmain.a -nt $obj ]] ; then
       ar xv $ODB_LIBPATH/libodbmain.a $obj || {
         obj=viewer.o
         ar xv $ODB_LIBPATH/libodbmain.a $obj || {
@@ -375,9 +432,8 @@ else
     else
       sqlfile=$viewname.sql
     fi
-    if [[ ! -f $sqlfile ]] ; then
+    if [[ $suggest -eq 1 && ! -f $sqlfile ]] ; then
       cat > $sqlfile <<EOF
-READONLY;
 CREATE VIEW $viewname AS
     SELECT lat, lon
 //UNIQUEBY ?column_names?
@@ -385,29 +441,17 @@ CREATE VIEW $viewname AS
 //   WHERE ?condition?
 // ORDERBY ?column_names?
 ;
-
-//-- Plot view: Not necessary required, but if used, then
-//   must be the same as above, but SELECT only (lat,lon) and use
-//   the same WHERE-condition as above;
-//   No ORDERBY is needed
-//   If you don't need (lat,lon), then you can remove this view altogether
-
-READONLY;
-CREATE VIEW ${viewname}_latlon AS
-    SELECT lat, lon
-//UNIQUEBY ?column_names?
-      FROM hdr
-//   WHERE ?condition?
-;
 EOF
     fi
 
     if [[ "$suffix" != ".so" ]] || \
-       [[ compiled = true    ]] || \
+       [[ $compiled = true    ]] || \
        [[ ! -f ${dbname}_$viewname.o ]] ; then
       was_so=0
-      if [[ $is_table -eq 0 && "$ODB_EDITOR" != "pipe" ]] ; then
+      if [[ $is_table -eq 0 && "$ODB_EDITOR" != "pipe" && $query_given -eq 0 ]] ; then
         $ODB_EDITOR $sqlfile
+      elif [[ $query_given -eq 1 ]] ; then
+        echo "$query" > $sqlfile
       fi
     else
       was_so=1
@@ -419,14 +463,11 @@ EOF
       exit 1
     }
 
-    libfile=lib$dbname.a
+    libfile=$(pwd)/lib$dbname.a
     if [[ ! -f $libfile ]] ; then
-      cp $ODB_LIBPATH/$libfile . || {
-        echo "***Error: Unable to locate precompiled database library $ODB_LIBPATH/$libfile"
-	wait
-        exit 1
-      }
-      chmod u+w $libfile
+      echo "***Error: Unable to locate database library $libfile"
+      wait
+      exit 1
     fi
 
     if [[ $is_table -eq 0 && $was_so -eq 0 ]] ; then
@@ -434,13 +475,14 @@ EOF
     fi
 
     if [[ $is_table -eq 1 ]] ; then
-      export ODB_CONSIDER_TABLES=$(echo $viewname | perl -pe 's#\@(\w+)#/$1/#')
+      export ODB_CONSIDER_TABLES=$(echo $viewname | perl -pe 's#\@(\w+)#/\L$1/#')
     elif [[ -f $sqlfile ]] ; then
       export ODB_CONSIDER_TABLES=`egrep -i FROM $sqlfile | \
 perl -ne 's/^.*\bFROM\b\s*//i; s#(\bsort|\border|\bwhere|//|;).*##i; s/\s+//g; s#,#/#g; if ($_ ne "*") { print "/$_\n"; } else { print "*"; }' | sort -u`"/"
     else
       export ODB_CONSIDER_TABLES="*"
     fi
+    ODB_CONSIDER_TABLES=$(echo $ODB_CONSIDER_TABLES | perl -pe 'tr/A-Z/a-z/')
     echo "==> ODB_CONSIDER_TABLES=$ODB_CONSIDER_TABLES"
 
     if [[ $dcagen -eq 1 ]] ; then
@@ -449,8 +491,15 @@ perl -ne 's/^.*\bFROM\b\s*//i; s#(\bsort|\border|\bwhere|//|;).*##i; s/\s+//g; s
       else
         tables=$(echo $ODB_CONSIDER_TABLES | perl -pe 's#/(\w+)# -t $1#g; s#/##g;')
       fi
-      dcagen -l $dbname $tables &
-      dcagen_arg="-d"
+      [[ ! -d $dbdir/dca ]] || mkdir $dbdir/dca
+      dcagen -l $dbname $tables -F -n &
+    fi
+
+    if [[ $ODB_IO_METHOD -eq 5 && -d $dbdir/dca ]] ; then 
+      # apply DCA-fix, if applicable
+      # echo "***Warning: Fixing DCA (where applicable)"
+      [[ $dcagen -ne 1 ]] || wait
+      dcafix $dbdir/dca/*.dca 2>/dev/null &
     fi
 
     if [[ ! -x $Exe ]] || [[ $libfile -nt $Exe ]] ; then
@@ -477,12 +526,18 @@ perl -ne 's/^.*\bFROM\b\s*//i; s#(\bsort|\border|\bwhere|//|;).*##i; s/\s+//g; s
 fi
 
 #-- Automagic radians to degree conversion needed for coverage plots ?
-if [[ "$ODB_VIEWER_RAD2DEG" = "" ]] ; then
-  if [[ "$dbname" = "ECMA" || \
-        "$dbname" = "CCMA" || \
-        "$dbname" = "ECMASCR" ]] ; then
-    export ODB_VIEWER_RAD2DEG=1
+if [[ $rad2deg_zeroed -eq 1 ]] ; then # -R used ==> overrides everything in 1st place
+  export ODB_VIEWER_RAD2DEG=0
+elif [[ $rad2deg -eq 0 ]] ; then
+  if [[ "$ODB_VIEWER_RAD2DEG" = "" ]] ; then
+    if [[ "$dbname" = "ECMA" || \
+          "$dbname" = "CCMA" || \
+          "$dbname" = "ECMASCR" ]] ; then
+      export ODB_VIEWER_RAD2DEG=1
+    fi
   fi
+else # -r command line flag was used ==> overrides everything
+  export ODB_VIEWER_RAD2DEG=1
 fi
 
 #-- Disable progress bar ? Set the following to 0
@@ -500,6 +555,43 @@ fi
 
 #-- Append (lat,lon)'s to the end of existing plotfile ?
 export ODB_VIEWER_PLOTFILE_APPEND=$append
+
+#-- Plot immediately ?
+export ODB_PLOTTER=${ODB_PLOTTER:=0}
+if [[ $plot_immed -eq 1 ]] ; then # Essentially: Add the -s(how) option to plotobs.x
+  export ODB_PLOTTER=$(echo $ODB_PLOTTER | sed 's/ -b/ -s -b/')
+fi
+
+if [[ "$ODB_EDITOR" = "pipe" ]] ; then # strip out the possible -s from pipe/batch mode
+  export ODB_PLOTTER=$(echo $ODB_PLOTTER | perl -pe 's/-s\b//g')
+fi
+
+if [[ "$plot_area" != "" ]] ; then
+  export ODB_PLOTTER=$(echo $ODB_PLOTTER | sed "s/ -b/ -a$plot_area -b/")
+fi
+
+if [[ "$plot_proj" != "" ]] ; then
+  export ODB_PLOTTER=$(echo $ODB_PLOTTER | sed "s/ -b/ -p$plot_proj -b/")
+fi
+
+if [[ "$plot_opt" != "" ]] ; then
+  export ODB_PLOTTER=$(echo $ODB_PLOTTER | sed "s/ -b/ $plot_opt -b/")
+fi
+
+if [[ "$ODB_VIEWER_COLOR_MAP_FILE" != "" ]] ; then
+  if [[ ! -f $ODB_VIEWER_COLOR_MAP_FILE ]] ; then
+    tmp=$(basename $ODB_VIEWER_COLOR_MAP_FILE)
+    if [[ -f $ODB_SYSPATH/$tmp ]] ; then
+      export ODB_VIEWER_COLOR_MAP_FILE=$ODB_SYSPATH/$tmp
+    fi
+  fi
+  if [[ ! -f $ODB_VIEWER_COLOR_MAP_FILE ]] ; then
+    echo "***Warning: Cannot locate color map file '$ODB_VIEWER_COLOR_MAP_FILE'"
+    unset ODB_VIEWER_COLOR_MAP_FILE
+  else
+    echo "*** Using color map file '$ODB_VIEWER_COLOR_MAP_FILE'"
+  fi
+fi
 
 [[ "$ODB_GHOSTVIEW" = "" ]] && export ODB_GHOSTVIEW="ghostview -land"
 
@@ -524,6 +616,14 @@ fi
 export ODB_RLDPATH="$dbdir:${ODB_RLDPATH}"
 #export ODB_COMPILER="$ODB_COMPILER -v"
 
+if [[ $trace -eq 1 ]] ; then
+  export ODB_TRACE_PROC=-1
+  tracename=$(echo $viewname | sed 's#/.*##; s#\..*##')
+  export ODB_TRACE_FILE=$tracename.%d
+  export ODB_TRACE_FLUSH_FREQ=1000
+  echo "***Warning: ODB-tracing is ON and goes to file(s) $ODB_TRACE_FILE"
+fi
+
 #printenv | grep ^ODB_ | sort
 
 if [[ "$ARCH" = "hppa" ]] ; then
@@ -531,12 +631,17 @@ if [[ "$ARCH" = "hppa" ]] ; then
   ln -s /dev/tty ftn00 || :
 fi
 
+cd $outdir || {
+	echo "***Error: Cannot cd to output directory outdir='$outdir'"
+	wait
+	exit 3
+}
 abort=no
 if [[ "$debugger" = "" ]] ; then
  if [[ "$ARCH" = @(rs6000|ibm_power4|linux) ]] ; then
    export ODB_WILL_PAUSE=0
    if [[ "$ARCH" = linux && $NPES -gt 1 ]] ; then
-     Exe="mpirun -np $NPES $Exe"
+     Exe="mpirun.linux -np $NPES $Exe"
    fi
    rm -f $errfile
    cat __input__ > __real_input__ 2>/dev/null || :
@@ -550,8 +655,8 @@ if [[ "$debugger" = "" ]] ; then
      if [[ $was_so -eq 0 ]] ; then
        viewname=$(echo $viewname | sed 's/\.so//')
      fi
-     exec $cmd -i $dbdir -o $outdir -v $viewname -N $NPES -s $memsize \
-          $f_layout $poolmask_arg $dcagen_arg $dbname
+     exec $cmd -i $dbdir -o $outdir -v $viewname -n $NPES -s $memsize \
+          $f_layout $poolmask_arg $suggest_arg $trace_arg $dbname
    fi
  else
    $Exe $dbname . $PATH $viewname || abort=yes
@@ -572,8 +677,8 @@ rm -f  __input__
 if [[ "$abort" = "yes" ]] ; then
   if [[ -f RecoverY && "$ODB_EDITOR" != "pipe" ]] ; then
     viewname=$(head -1 RecoverY | sed 's/ //g')
-    exec $cmd -i $dbdir -o $outdir -v $viewname -N $NPES -s $memsize \
-         $f_layout $poolmask_arg $dcagen_arg $dbname
+    exec $cmd -i $dbdir -o $outdir -v $viewname -n $NPES -s $memsize \
+         $f_layout $poolmask_arg $suggest_arg $trace_arg $dbname
   else
     echo "***Error: Cannot automatically recover from error(s)"
     exit 1

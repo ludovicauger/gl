@@ -1,16 +1,19 @@
-SUBROUTINE VDFEXCU(KIDIA,KFDIA,KLON,KLEV,PTMST,&
- & PZ0MM,&
- & PUM1,PVM1,PTM1,PQM1,PAPHM1,PGEOM1,PCPTGZ,&
- & PKMFL,PKHFL,PKQFL,PCFM,PCFH,PKH)  
+SUBROUTINE VDFEXCU(KIDIA  , KFDIA  , KLON   , KLEV   , PTMST  , PZ0MM  , &
+                  &PHRLW  , PHRSW  , PUM1   , PVM1   , PTM1   , PQM1   , &
+                  &PAPHM1 , PAPM1  , PGEOM1 , PGEOH  , PCPTGZ , &
+                  &PKMFL  , PKHFL  , PKQFL  , PCFM   , PCFH   , &
+                  &PZINV  , KHPBL  , PKH    , PZCLDBASE       , KPBLTYPE)
 !     ------------------------------------------------------------------
 
 !**   *VDFEXCU* - DETERMINES THE EXCHANGE COEFFICIENTS BETWEEN THE
 !                 UPPER MODEL LEVELS WITH STABILITY AS A FUNCTION OF
 !                 OBUKHOV-L
 
-!     Original  A.C.M. BELJAARS       E.C.M.W.F.    26/03/90.
-!     Modified  A.C.M. BELJAARS   26/03/99   Tiling of the land surface.
-!     Modified  J.HAGUE           13/01/03   MASS Vector Functions
+!     A.C.M. BELJAARS  26/03/90.  Original
+!     A.C.M. BELJAARS  26/03/99   Tiling of the land surface.
+!     J.HAGUE          13/01/2003 MASS Vector Functions
+!     M. Ko"hler        3/12/2004 Moist Advection-Diffusion incl.
+!                                 K,cloud and cloud top entrainment
 
 !     PURPOSE
 !     -------
@@ -36,12 +39,14 @@ SUBROUTINE VDFEXCU(KIDIA,KFDIA,KLON,KLEV,PTMST,&
 !     *PVM1*         Y-VELOCITY COMPONENT AT T-1
 !     *PTM1*         TEMPERATURE AT T-1
 !     *PQM1*         SPECIFIC HUMUDITY AT T-1
-!     *PAPHM1*       PRESSURE AT T-1
+!     *PAPHM1*       PRESSURE AT HALF LEVELS AT T-1
+!     *PAPM1*        PRESSURE AT FULL LEVELS AT T-1
 !     *PGEOM1*       GEOPOTENTIAL AT T-1
 !     *PCPTGZ*       DRY STATIC ENERGY
 !     *PKMFL*        KINEMATIC MOMENTUM FLUX                [#]
 !     *PKHFL*        KINEMATIC HEAT FLUX                    [#]
 !     *PKQFL*        KINEMATIC MOISTURE FLUX                [#]
+!     *PZINV*        INVERSION HEIGHT              	    [M]
 !     *PKH*          TURB. DIFF. COEFF. FOR HEAT ABOVE SURF. LAY.  (M2/S)
 
 !     OUTPUT PARAMETERS (REAL):
@@ -66,17 +71,18 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV
 USE YOETHF   , ONLY : RVTMP2
-USE YOEVDF   , ONLY : RLAM     ,RKAP     ,RVDIFTS  ,REPDU2   ,&
- & REPUST   ,RENTR    ,RPAR     ,RPAR1    ,RPARSRF  ,&
- & RPARZI  
+USE YOEVDF   , ONLY : RLAM     ,RKAP     ,RVDIFTS  ,REPDU2   ,REPUST      
 USE YOEVDFS  , ONLY : JPRITBL  ,RITBL    ,ARITBL   ,RCHBA    ,&
- & RCHBB    ,RCHBD    ,RCHB23A  ,RCHBBCD  ,RCHBCD   ,&
- & RCHETA   ,RCHETB   ,RCDHALF  ,RCDHPI2  ,RIMAX    ,&
- & DRITBL   ,DRI26  
+                    & RCHBB    ,RCHBD    ,RCHB23A  ,RCHBBCD  ,RCHBCD   ,&
+                    & RCHETA   ,RCHETB   ,RCDHALF  ,RCDHPI2  ,RIMAX    ,&
+                    & DRITBL   ,DRI26  
 USE YOEPHLI  , ONLY : LPHYLIN  ,RLPCC    ,RLPMIXL  ,RLPBETA
 USE YOMJFH   , ONLY : N_VMASS
 
 IMPLICIT NONE
+
+
+!*         0.1    GLOBAL VARIABLES
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
@@ -84,159 +90,122 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTMST 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PZ0MM(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PHRLW(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PHRSW(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUM1(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVM1(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTM1(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQM1(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHM1(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHM1(KLON,0:KLEV) 
+REAL(KIND=JPRB)                  :: PAPM1(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOM1(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOH(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCPTGZ(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKMFL(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKHFL(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKQFL(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCFM(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCFH(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PZINV(KLON) 
+INTEGER(KIND=JPIM)               :: KHPBL(KLON) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKH(KLON,KLEV) 
-!*            LOCAL STORAGE
-!             ----- -------
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PZCLDBASE(KLON) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPBLTYPE(KLON) 
 
-LOGICAL :: LLDONE(KLON)
-INTEGER(KIND=JPIM) :: IHPBL(KLON)
+!*         0.2    LOCAL VARIABLES
+
 REAL(KIND=JPRB) ::    ZRI(KLON),ZMGEOM(KLON),ZUST(KLON),&
- & ZSVBOT(KLON),ZSVINC(KLON),ZKHVFL(KLON),ZHPBL(KLON),&
- & ZPR(KLON),ZDTV(KLON),ZWS(KLON),ZL(KLON),ZPHIM(KLON),&
- & ZPHIH(KLON)  
-REAL(KIND=JPRB) :: ZDU2(KLON+N_VMASS)
+                    & ZDTV(KLON),ZKHVFL(KLON),ZL(KLON),ZPHIM(KLON),&
+                    & ZPHIH(KLON)  
+REAL(KIND=JPRB) ::    ZDU2(KLON+N_VMASS)
 
-INTEGER(KIND=JPIM) :: IILEV, ILEVM1, IRIB, JK, JL, JLEN
+INTEGER(KIND=JPIM) :: IRIB, JK, JL, JLEN
+REAL(KIND=JPRB) ::    ZENTRSFC, ZENTRRAD, &
+                    & Z2GEOMF, ZA, ZALH2, ZALM2, ZB, ZCB, &
+                    & ZCD, ZCFNC, ZCFNC1, &
+                    & ZCONS13, ZCONS1, ZRG, &
+                    & ZDH, ZDL, ZDRORO, ZEPS, ZETA, ZHLM2, &
+                    & ZLIM, ZLIM2, ZPHIKH, ZPHIKM, ZSCF, &
+                    & ZX2, ZZ, ZZI, ZZI2, ZWTVENTR, ZKH, ZCFHNEW, &
+                    & ZCLDDEPTH, ZML, ZBASE, ZVSC, ZKCLD, ZDRADFLX(KLON)  
 
-REAL(KIND=JPRB) :: Z2GEOMF, ZA, ZALH2, ZALM2, ZB, ZCB, ZCC,&
- & ZCD, ZCFHNEW, ZCFNC, ZCFNC1, ZCON1, ZCON2, &
- & ZCONS10, ZCONS11, ZCONS12, ZCONS13, ZCONS14, &
- & ZCONS15, ZCONS16, ZCONS2, ZCONS23, ZCONS24, &
- & ZCONS3, ZCONS4, ZCONS7, ZCONS8, ZCONS9, ZCONSHG, &
- & ZDH, ZDRORO, ZEPS, ZETA, ZHLM, ZHLM2, ZIPBL, &
- & ZKH, ZLIM, ZLIM2, ZSCF, ZSV, ZTPFAC1, ZUMBETA, &
- & ZWTVENTR, ZX2, ZZ, ZZI, ZZI2  
-
-REAL(KIND=JPRB) :: ZTMP0(KFDIA-KIDIA+1+N_VMASS)
-REAL(KIND=JPRB) :: ZTMP1(KFDIA-KIDIA+1+N_VMASS)
-REAL(KIND=JPRB) :: ZTMP2(KFDIA-KIDIA+1+N_VMASS)
-REAL(KIND=JPRB) :: ZTMP3(KFDIA-KIDIA+1+N_VMASS)
-REAL(KIND=JPRB) :: ZTMP4(KFDIA-KIDIA+1+N_VMASS)
-REAL(KIND=JPRB) :: ZTMP5(KFDIA-KIDIA+1+N_VMASS)
-REAL(KIND=JPRB) :: ZTMP6(KFDIA-KIDIA+1+N_VMASS)
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB) ::    ZTMP1(KFDIA-KIDIA+1+N_VMASS)
+REAL(KIND=JPRB) ::    ZTMP2(KFDIA-KIDIA+1+N_VMASS)
+REAL(KIND=JPRB) ::    ZTMP3(KFDIA-KIDIA+1+N_VMASS)
+REAL(KIND=JPRB) ::    ZTMP4(KFDIA-KIDIA+1+N_VMASS)
+REAL(KIND=JPRB) ::    ZTMP5(KFDIA-KIDIA+1+N_VMASS)
+REAL(KIND=JPRB) ::    ZHOOK_HANDLE
 
 #include "fcvdfs.h"
 
+
 !     ------------------------------------------------------------------
 
-!*       1.     INITIALIZE CONSTANTS
-!               ---------- ----------
+!*         1.     INITIALIZE CONSTANTS
+!                 --------------------
 
 IF (LHOOK) CALL DR_HOOK('VDFEXCU',0,ZHOOK_HANDLE)
-ZTPFAC1= RVDIFTS
 
-ZCONS2 = 0.5_JPRB*RKAP/RG
-ZCONS3 = 1.0_JPRB/RLAM
-ZCONS7 = ZTPFAC1*PTMST*RG**3/(0.5_JPRB*RD)
-ZIPBL  = RPARZI
-ZCONS10= ZTPFAC1*PTMST*RG**2/(0.5_JPRB*RD)
-ZCONS12= RETV-RVTMP2
-ZCONS13= 1.0_JPRB/3._JPRB
-ZCONS14= RCPD*RPAR
-ZCONS15= RPAR1*RG
-ZCONS16= RKAP*RG
-ZCONS23= ZCONS2*ZCONS3
-ZEPS   = 1.E-10_JPRB
+ZENTRSFC  = 0.2_JPRB       ! factor for surface based top entrainment 
+ZENTRRAD  = 0.2_JPRB       ! factor for radiative based top entrainment 
+ZCD       = 1.0_JPRB
+ZCB       = 5.0_JPRB
+ZEPS      = 1.E-10_JPRB
 
-ZCON1  = RVTMP2-RETV
-ZCON2  = ZCON1*0.5_JPRB
-
-ZCD=1.0_JPRB
-ZCB=5._JPRB
-ZCC=RLPCC
-ZCONSHG=2.0_JPRB*RG
-ZCONS4 = 1.0_JPRB/(RLAM*SQRT(1.5_JPRB*ZCD))
-ZCONS8=2.0_JPRB*ZCB
-ZCONS9=3._JPRB*ZCB
-ZCONS11=3._JPRB*ZCB*ZCC/SQRT(27._JPRB)
-ZUMBETA = 1.0_JPRB - RLPBETA
-ZCONS24= ZCONS2*ZCONS4
-ZHLM=ZCONSHG*RLPMIXL
-ZHLM2 = ZHLM*ZHLM
-
-ILEVM1 = KLEV-1
+! optimization
+ZRG       = 1.0_JPRB/RG
+ZCONS13   = 1.0_JPRB/3._JPRB
+ZCONS1    = 0.5_JPRB*RKAP*ZRG/RLAM
+ZHLM2     = 1.0_JPRB / ((2.0_JPRB*RG*RLPMIXL)**2)
 
 IF(N_VMASS > 0) THEN
   JLEN=KFDIA-KIDIA+N_VMASS-MOD(KFDIA-KIDIA,N_VMASS)
 ENDIF
 
+
 !*************************************************************************
 IF (.NOT.LPHYLIN) THEN
 !*************************************************************************
 
-!        1.1    PREPARE FOR MIXED LAYER DEPTH
-!               ------- --- ----- ----- -----
-
-  DO JL=KIDIA,KFDIA
-    ZUST(JL)=MAX(SQRT(PKMFL(JL)),REPUST)
-    ZKHVFL(JL)=PKHFL(JL)+RETV*PTM1(JL,KLEV)*PKQFL(JL)
-    IHPBL(JL)=KLEV
-    IF (ZKHVFL(JL)  <  0.0_JPRB) THEN
-      ZWS(JL)=(ZUST(JL)**3-ZCONS15*ZKHVFL(JL)*ZIPBL/PTM1(JL,KLEV))**ZCONS13
-      ZSVBOT(JL)=PCPTGZ(JL,KLEV)*(1.0_JPRB+ZCONS12*PQM1(JL,KLEV))
-      ZSVINC(JL)=-ZCONS14*ZKHVFL(JL)/ZWS(JL)
-      LLDONE(JL)=.FALSE.
-    ELSE
-      LLDONE(JL)=.TRUE.
-    ENDIF
-  ENDDO
-
-!        1.2    VERTICAL SCAN TO DETERMINE MIXED LAYER DEPTH
-!               -------- ---- -- --------- ----- ----- -----
-
-!***
-  DO JK=ILEVM1,1,-1
-!***
-    DO JL=KIDIA,KFDIA
-      IF (.NOT. LLDONE(JL)) THEN
-        ZSV =PCPTGZ(JL,JK)*(1.0_JPRB+ZCONS12*PQM1(JL,JK))
-        IF (ZSV  >  ZSVBOT(JL)+ZSVINC(JL)) THEN
-          IHPBL(JL)=JK
-          LLDONE(JL)=.TRUE.
-        ELSE
-          IF (ZSV  <=  ZSVBOT(JL)) ZSVBOT(JL)=ZSV
-        ENDIF
-      ENDIF
-    ENDDO
-!***
-  ENDDO
-!***
-
-!        1.3    PREPARE SCALING COEFFICIENTS FOR MIXED LAYER
-!               ------- ------- ------------ --- ----- -----
-
-  DO JL=KIDIA,KFDIA
-    IF (ZKHVFL(JL)  <  0.0_JPRB) THEN
-      ZL(JL) =ZUST(JL)**3*PTM1(JL,KLEV)/(ZCONS16*(ZKHVFL(JL)-ZEPS))
-      IILEV  =IHPBL(JL)
-      ZHPBL(JL)=(PGEOM1(JL,IILEV)+PGEOM1(JL,IILEV+1))/(2.0_JPRB*RG)
-      ZWS(JL)=(ZUST(JL)**3-ZCONS15*ZKHVFL(JL)*ZHPBL(JL)&
-       & /PTM1(JL,KLEV))**ZCONS13  
-      ZETA=RPARSRF*ZHPBL(JL)/ZL(JL)
-      ZPR(JL)=PHIHU(ZETA)/PHIMU(ZETA)
-      LLDONE(JL)=.FALSE.
-    ELSE
-      LLDONE(JL)=.TRUE.
-    ENDIF
-  ENDDO
 
 !     ------------------------------------------------------------------
 
-!        2. VERTICAL LOOP
-!           -------- ----
+!*         2.     PREPARE SCALING COEFFICIENTS FOR MIXED LAYER
+!                 --------------------------------------------
+
+  DO JL=KIDIA,KFDIA
+    ZUST  (JL)=MAX(SQRT(PKMFL(JL)),REPUST)
+    ZKHVFL(JL)=PKHFL(JL)+RETV*PTM1(JL,KLEV)*PKQFL(JL)
+    IF (ZKHVFL(JL)  <  0.0_JPRB) THEN
+      ZL(JL)  = ZUST (JL)**3*PTM1(JL,KLEV)/(RKAP*RG*(ZKHVFL(JL)-ZEPS))
+    ENDIF
+  ENDDO
+
+!          Calculate PBL cloud top radiative flux jump [Km/s] (cooling)
+!          for top-driven K and entrainment velocity formulations.
+
+  ZDRADFLX(:) = 0.0_JPRB
+  DO JK=KLEV-1,1,-1
+    DO JL=KIDIA,KFDIA
+      IF ( KPBLTYPE(JL) == 2 ) THEN
+        IF ( PGEOH(JL,JK)*ZRG <= PZINV(JL) .AND. PZINV(JL) < PGEOH(JL,JK-1)*ZRG ) THEN
+!         ZDRADFLX(JL) = -  PHRLW(JL,JK+1)                 * (PGEOH(JL,JK)-PGEOH(JL,JK+1))*ZRG
+          ZDRADFLX(JL) = - (PHRLW(JL,JK+1)+PHRSW(JL,JK+1)) * (PGEOH(JL,JK)-PGEOH(JL,JK+1))*ZRG
+!         ... add solar heating 2nd cld level
+          IF ( PZCLDBASE(JL)*ZRG < PGEOH(JL,JK+1) .AND. JK < KLEV-1 ) THEN 
+            ZDRADFLX(JL) = ZDRADFLX(JL) - PHRSW(JL,JK+2)   * (PGEOH(JL,JK+1)-PGEOH(JL,JK+2))*ZRG
+          ENDIF
+          ZDRADFLX(JL) = MAX( ZDRADFLX(JL), 0.0_JPRB )    !safety against rad. heating cases
+        ENDIF
+      ENDIF
+    ENDDO
+  ENDDO
+
+
+!     ------------------------------------------------------------------
+
+!*         3.     VERTICAL LOOP - non-linear physics
+!                 ----------------------------------
 
   IF(N_VMASS > 0) THEN
     IF(KFDIA-KIDIA+1 /= JLEN) THEN
@@ -248,28 +217,29 @@ IF (.NOT.LPHYLIN) THEN
   ENDIF
 
 !***
-  DO JK=ILEVM1,1,-1
+  DO JK=KLEV-1,1,-1
 !***
 
     DO JL=KIDIA,KFDIA
       PCFM(JL,JK)=0.0_JPRB
       PCFH(JL,JK)=0.0_JPRB
-      PKH(JL,JK)=0.0_JPRB
+      PKH(JL,JK) =0.0_JPRB
     ENDDO
 
-    IF(N_VMASS <= 0) THEN
+    IF(N_VMASS <= 0) THEN   ! efficiency of exponentials
+
+!          COMPUTE RI-NUMBER
 
       DO JL=KIDIA,KFDIA
-!*            COMPUTE RI-NUMBER
-        ZDU2(JL)=MAX(REPDU2,(PUM1(JL,JK)-PUM1(JL,JK+1))**2+(PVM1(JL,&
-         & JK)-PVM1(JL,JK+1))**2)  
-        ZDRORO= 2.0_JPRB*( PCPTGZ(JL,JK)-PCPTGZ(JL,JK+1))&
-         & /( PCPTGZ(JL,JK)+PCPTGZ(JL,JK+1)&
-         & -PGEOM1(JL,JK)-PGEOM1(JL,JK+1))&
-         & -ZCON1*(PQM1(JL,JK)  -PQM1(JL,JK+1))  
-        ZDTV(JL)=(    ( PCPTGZ(JL,JK)-PCPTGZ(JL,JK+1))&
-         & -ZCON2*(PQM1(JL,JK) - PQM1(JL,JK+1))&
-         & *( PCPTGZ(JL,JK)+PCPTGZ(JL,JK+1)) )*(1.0_JPRB/RCPD)  
+        ZDU2(JL)=MAX(REPDU2,(PUM1(JL,JK)-PUM1(JL,JK+1))**2&
+                         & +(PVM1(JL,JK)-PVM1(JL,JK+1))**2)  
+        ZDRORO= 2.0_JPRB * (PCPTGZ(JL,JK)-PCPTGZ(JL,JK+1))&
+         & / ( PCPTGZ(JL,JK)+PCPTGZ(JL,JK+1)&
+         &   - PGEOM1(JL,JK)-PGEOM1(JL,JK+1))&
+         & - (RVTMP2-RETV)*(PQM1(JL,JK)-PQM1(JL,JK+1))
+        ZDTV(JL)=( (PCPTGZ(JL,JK)-PCPTGZ(JL,JK+1))&
+         & - (RVTMP2-RETV)*0.5_JPRB * (PQM1(JL,JK)-PQM1(JL,JK+1))&
+         & * (PCPTGZ(JL,JK)+PCPTGZ(JL,JK+1)) ) * (1.0_JPRB/RCPD)  
         ZMGEOM(JL)=PGEOM1(JL,JK)-PGEOM1(JL,JK+1)
         ZRI(JL)=ZMGEOM(JL)*ZDRORO/ZDU2(JL)
       ENDDO
@@ -277,14 +247,13 @@ IF (.NOT.LPHYLIN) THEN
     ELSE
 
       DO JL=KIDIA,KFDIA
-!*          COMPUTE RI-NUMBER
         ZDU2(JL)=MAX(REPDU2,(PUM1(JL,JK)-PUM1(JL,JK+1))**2&
-         & +(PVM1(JL,JK)-PVM1(JL,JK+1))**2)  
+                         & +(PVM1(JL,JK)-PVM1(JL,JK+1))**2)
         ZTMP2(JL-KIDIA+1)= PCPTGZ(JL,JK)+PCPTGZ(JL,JK+1)&
-         & -PGEOM1(JL,JK)-PGEOM1(JL,JK+1)  
-        ZDTV(JL)=(    ( PCPTGZ(JL,JK)-PCPTGZ(JL,JK+1))&
-         & -ZCON2*(PQM1(JL,JK) - PQM1(JL,JK+1))&
-         & *( PCPTGZ(JL,JK)+PCPTGZ(JL,JK+1)) )*(1.0_JPRB/RCPD)  
+                        & -PGEOM1(JL,JK)-PGEOM1(JL,JK+1)
+        ZDTV(JL)=( (PCPTGZ(JL,JK)-PCPTGZ(JL,JK+1))&
+         & -(RVTMP2-RETV)*0.5_JPRB* (PQM1(JL,JK)-PQM1(JL,JK+1))&
+         & *(PCPTGZ(JL,JK)+PCPTGZ(JL,JK+1)) ) * (1.0_JPRB/RCPD)
         ZMGEOM(JL)=PGEOM1(JL,JK)-PGEOM1(JL,JK+1)
       ENDDO
 
@@ -292,8 +261,9 @@ IF (.NOT.LPHYLIN) THEN
       CALL VREC(ZTMP5,ZTMP2,JLEN)
 
       DO JL=KIDIA,KFDIA
-        ZDRORO= 2.0_JPRB*( PCPTGZ(JL,JK)-PCPTGZ(JL,JK+1))*ZTMP5(JL-KIDIA+1)&
-         & - ZCON1*(PQM1(JL,JK)-PQM1(JL,JK+1))  
+        ZDRORO= 2.0_JPRB * (PCPTGZ(JL,JK)-PCPTGZ(JL,JK+1))&
+         & *ZTMP5(JL-KIDIA+1)&
+         & - (RVTMP2-RETV)*(PQM1(JL,JK)-PQM1(JL,JK+1))  
         ZRI(JL)=ZMGEOM(JL)*ZDRORO*ZTMP4(JL-KIDIA+1)
       ENDDO
 
@@ -301,7 +271,7 @@ IF (.NOT.LPHYLIN) THEN
 
     DO JL=KIDIA,KFDIA
 
-!*          COMPUTE STABILITY FUNCTIONS
+!          COMPUTE STABILITY FUNCTIONS
 
       IF (ZRI(JL)  >  0.0_JPRB) THEN
 
@@ -318,7 +288,7 @@ IF (.NOT.LPHYLIN) THEN
           ZB   = 1.0_JPRB-ZA
           ZETA = ZA*RITBL(IRIB) + ZB*RITBL(IRIB+1)&
            & +( (ZA**3-ZA)*ARITBL(IRIB)&
-           & +(ZB**3-ZB)*ARITBL(IRIB+1) )*DRI26  
+           & +(  ZB**3-ZB)*ARITBL(IRIB+1) )*DRI26  
         ENDIF
 
 !        STABLE PHI-FUNCTIONS
@@ -335,161 +305,142 @@ IF (.NOT.LPHYLIN) THEN
       ENDIF
     ENDDO
 
-    IF(N_VMASS <= 0) THEN ! Not using Vector MASS
-
-      DO JL=KIDIA,KFDIA
-
-!       COMMON FACTORS FOR STABLE AND UNSTABLE
-
-        Z2GEOMF=PGEOM1(JL,JK)+PGEOM1(JL,JK+1)+ZCONSHG*PZ0MM(JL)
-        ZLIM=RLPBETA + ZUMBETA/(1.0_JPRB+Z2GEOMF*Z2GEOMF/ZHLM2)
-        ZLIM2=ZLIM*ZLIM
-        ZALM2=ZLIM2*(ZCONS2*Z2GEOMF/(1.0_JPRB+ZCONS23*Z2GEOMF))**2
-        ZALH2=ZALM2
-        ZCFNC1=ZCONS10*PAPHM1(JL,JK+1)&
-         & /( ZMGEOM(JL)&
-         & *( PTM1(JL,JK  )*(1.0_JPRB+RETV*PQM1(JL,JK  ))&
-         & +PTM1(JL,JK+1)*(1.0_JPRB+RETV*PQM1(JL,JK+1))))  
-        ZTMP1(JL-KIDIA+1)=ZCFNC1
-        ZCFNC=RG*ZCFNC1*SQRT(ZDU2(JL))/ZMGEOM(JL)
-
-!       DIMENSIONLESS COEFFICIENTS MULTIPLIED BY PRESSURE
-!       THICKNESSES FOR MOMENTUM AND HEAT EXCHANGE.
-!       Put old diffusion back in diagnosed PBL
-
-        IF (ZRI(JL)  >  0.0_JPRB) THEN
-          ZSCF=SQRT(1.0_JPRB+ZCD*ZRI(JL))
-          PCFM(JL,JK)=ZCFNC*ZALM2/((1.0_JPRB+ZCONS8*ZRI(JL)/ZSCF))
-          PCFH(JL,JK)=ZCFNC*ZALH2/((1.0_JPRB+ZCONS8*ZRI(JL)*ZSCF))
-        ELSE
-          PCFM(JL,JK)=ZCFNC*ZALM2/((ZPHIM(JL)**2))
-          PCFH(JL,JK)=ZCFNC*ZALM2/((ZPHIM(JL)*ZPHIH(JL)))
-        ENDIF
-
-      ENDDO
-
-    ELSE  ! Using Vector MASS
-
-      DO JL=KIDIA,KFDIA
-        Z2GEOMF=PGEOM1(JL,JK)+PGEOM1(JL,JK+1)+ZCONSHG*PZ0MM(JL)
-        ZTMP0(JL-KIDIA+1) = Z2GEOMF
-        ZTMP1(JL-KIDIA+1) = 1.0_JPRB+Z2GEOMF*Z2GEOMF*(1.0_JPRB/ZHLM2)
-        ZTMP2(JL-KIDIA+1) = 1.0_JPRB+ZCONS23*Z2GEOMF
-        ZTMP3(JL-KIDIA+1) = ZMGEOM(JL)&
-         & *( PTM1(JL,JK  )*(1.0_JPRB+RETV*PQM1(JL,JK  ))&
-         & +PTM1(JL,JK+1)*(1.0_JPRB+RETV*PQM1(JL,JK+1)))  
-      ENDDO
-
-      CALL VREC(ZTMP4,ZTMP1,JLEN)
-      CALL VREC(ZTMP5,ZTMP2,JLEN)
-      CALL VREC(ZTMP6,ZTMP3,JLEN)
-
-      DO JL=KIDIA,KFDIA
-
-!       COMMON FACTORS FOR STABLE AND UNSTABLE
-
-        ZLIM=RLPBETA + ZUMBETA*ZTMP4(JL-KIDIA+1)
-        ZLIM2=ZLIM*ZLIM
-        ZALM2=ZLIM2*(ZCONS2*ZTMP0(JL-KIDIA+1)*(ZTMP5(JL-KIDIA+1)))**2
-        ZALH2=ZALM2
-        ZCFNC1=ZCONS10*PAPHM1(JL,JK+1)*ZTMP6(JL-KIDIA+1)
-        ZCFNC=RG*ZCFNC1*SQRT(ZDU2(JL))
-        ZTMP1(JL-KIDIA+1)=ZCFNC1
-
-!       DIMENSIONLESS COEFFICIENTS MULTIPLIED BY PRESSURE
-!       THICKNESSES FOR MOMENTUM AND HEAT EXCHANGE.
-!       Put old diffusion back in diagnosed PBL
-
-        IF (ZRI(JL)  >  0.0_JPRB) THEN
-          ZSCF=SQRT(1.0_JPRB+ZCD*ZRI(JL))
-          PCFM(JL,JK)=ZCFNC*ZALM2*ZSCF/((ZSCF+ZCONS8*ZRI(JL))*ZMGEOM(JL))
-          PCFH(JL,JK)=ZCFNC*ZALH2/((1.0_JPRB+ZCONS8*ZRI(JL)*ZSCF)*ZMGEOM(JL))
-        ELSE
-          PCFM(JL,JK)=ZCFNC*ZALM2/((ZPHIM(JL)**2)*ZMGEOM(JL))
-          PCFH(JL,JK)=ZCFNC*ZALM2/((ZPHIM(JL)*ZPHIH(JL))*ZMGEOM(JL))
-        ENDIF
-      ENDDO
-
-    ENDIF
+!   IF(N_VMASS <= 0) THEN ! Vector MASS taken out because completely changed code
 
     DO JL=KIDIA,KFDIA
 
-!     ADD MIXED LAYER PARAMETRIZATION (SURF. AND OUTER LAYER)
+!          COMMON FACTORS FOR STABLE AND UNSTABLE
 
-      ZCFNC1=ZTMP1(JL-KIDIA+1)
-      IF (JK  >  IHPBL(JL)) THEN
-        ZZ=(PGEOM1(JL,JK)+PGEOM1(JL,JK+1))*(0.5_JPRB/RG)
-        ZDH=ZZ/ZHPBL(JL)
-        IF (ZDH  <  RPARSRF) THEN
-          ZETA=ZZ/ZL(JL)
-          ZPHIM(JL)=PHIMU(ZETA)
-          ZPHIH(JL)=PHIHU(ZETA)
-          PCFM(JL,JK)=ZCFNC1*RKAP*ZZ*ZUST(JL)*(1.0_JPRB-ZDH)**2/ZPHIM(JL)
-          PCFH(JL,JK)=ZCFNC1*RKAP*ZZ*ZUST(JL)*(1.0_JPRB-ZDH)**2/ZPHIH(JL)
-        ELSE
-          PCFM(JL,JK)=ZCFNC1*RKAP*ZZ*ZWS(JL)*(1.0_JPRB-ZDH)**2
-          PCFH(JL,JK)=PCFM(JL,JK)/ZPR(JL)
+      Z2GEOMF=PGEOM1(JL,JK)+PGEOM1(JL,JK+1)+2.0_JPRB*RG*PZ0MM(JL)
+      ZLIM=RLPBETA + (1.0_JPRB-RLPBETA)/(1.0_JPRB+Z2GEOMF*Z2GEOMF*ZHLM2)
+      ZLIM2=ZLIM*ZLIM
+      ZALM2=ZLIM2*(0.5_JPRB*RKAP*ZRG*Z2GEOMF/(1.0_JPRB+ZCONS1*Z2GEOMF))**2
+      ZALH2=ZALM2
+      ZCFNC1=RVDIFTS*PTMST*RG**2 * PAPHM1(JL,JK)&
+       & /( 0.5_JPRB*RD * ZMGEOM(JL)&
+       & *( PTM1(JL,JK  )*(1.0_JPRB+RETV*PQM1(JL,JK  ))&
+       & +  PTM1(JL,JK+1)*(1.0_JPRB+RETV*PQM1(JL,JK+1))))  
+      ZCFNC=RG*ZCFNC1*SQRT(ZDU2(JL))/ZMGEOM(JL)
+
+!          DIMENSIONLESS COEFFICIENTS MULTIPLIED BY PRESSURE
+!          THICKNESSES FOR MOMENTUM AND HEAT EXCHANGE.
+
+      IF (ZRI(JL)  >  0.0_JPRB) THEN
+        ZSCF=SQRT(1.0_JPRB+ZCD*ZRI(JL))
+        PCFM(JL,JK)=ZCFNC*ZALM2/(1.0_JPRB+2.0_JPRB*ZCB*ZRI(JL)/ZSCF)
+        PCFH(JL,JK)=ZCFNC*ZALH2/(1.0_JPRB+2.0_JPRB*ZCB*ZRI(JL)*ZSCF)
+      ELSE
+        PCFM(JL,JK)=ZCFNC*ZALM2/(ZPHIM(JL)**2)
+        PCFH(JL,JK)=ZCFNC*ZALM2/(ZPHIM(JL)*ZPHIH(JL))
+      ENDIF
+
+!          ADD MIXED LAYER PARAMETRIZATION (SURF. AND OUTER LAYER)
+
+!     IF (PGEOH(JL,JK)*ZRG < PZINV(JL) ) THEN     ! up to entrainment level
+      IF (PGEOH(JL,JK-1)*ZRG <= PZINV(JL) ) THEN  ! up to level below entr. level
+
+        ZZ     = PGEOH(JL,JK)*ZRG
+        ZDH    = ZZ/PZINV(JL)
+        ZDL    = ZZ/ZL(JL)
+        ZETA   = ZZ/ZL(JL)
+        ZPHIKH = (1-39._JPRB*ZDL)**(-ZCONS13)
+        ZPHIKM = (1-15._JPRB*ZDL)**(-ZCONS13)
+
+!          K,surface
+
+        PCFH(JL,JK)  = ZCFNC1 * RKAP / ZPHIKH * ZUST(JL) * ZZ * (1.0_JPRB-ZDH)**2
+        PCFM(JL,JK)  = ZCFNC1 * RKAP / ZPHIKM * ZUST(JL) * ZZ * (1.0_JPRB-ZDH)**2
+
+!          add cloud-top driven K (Lock et al. 2000, MWR p3187f, equ. 5)
+!          (using simplified radiative velocity scale as in Lock, 1998, equ. 12
+!          and ignore buoyancy reversal velocity scale)
+
+!          apply K-cloud up to 0.2*dz,cloud below cloud base
+!       ZCLDDEPTH = PZINV(JL) - PZCLDBASE(JL)           ! cloud depth
+!       ZML   = MIN( ZCLDDEPTH * 1.2_JPRB , PZINV(JL) ) ! mixing depth
+!       ZBASE = PZINV(JL) - ZML                         ! mixing base
+
+!          apply K-cloud throughout full PBL (only for stratocumulus)
+        ZML   = PZINV(JL)                               ! mixing depth
+        ZBASE = 0.0_JPRB                                ! mixing base
+
+        IF ( KPBLTYPE(JL) == 2  .AND.  ZZ >= ZBASE  .AND.  ZZ <= PZINV(JL) ) THEN  
+          ZVSC  = ( RG / PTM1(JL,JK) * ZML * ZDRADFLX(JL) ) ** ZCONS13 
+          ZKCLD = 0.85_JPRB * RKAP * ZVSC &
+              & * (ZZ-ZBASE) ** 2 / ZML &
+              & * ( 1 - (ZZ-ZBASE) / ZML ) ** 0.5_JPRB  
+          PCFH(JL,JK)  = PCFH(JL,JK) + ZCFNC1 * ZKCLD
+          PCFM(JL,JK)  = PCFM(JL,JK) + ZCFNC1 * ZKCLD * 0.75_JPRB
+
         ENDIF
+
       ENDIF
 
-!     ADD ENTRAINMENT
+!          ADD ENTRAINMENT
+!          entrainment velocity * T,v jump due to lw-radiative cooling & sfc flux
+!          (Lock & MacVean, 1999, equ. 11)
 
-      IF (JK  ==  IHPBL(JL)) THEN
-        ZWTVENTR=-RENTR*ZKHVFL(JL)
-        ZKH=ZWTVENTR*ZMGEOM(JL)/(RG*ZDTV(JL))
-        ZCFHNEW=ZCFNC1*ZKH
-        PCFH(JL,JK)=MAX(PCFH(JL,JK),ZCFHNEW)
-        PCFM(JL,JK)=MAX(PCFM(JL,JK),ZCFHNEW)
+      IF ( PGEOH(JL,JK)*ZRG <= PZINV(JL)  .AND.  PZINV(JL) < PGEOH(JL,JK-1)*ZRG ) THEN
+        IF ( KPBLTYPE(JL) == 3 ) THEN                     !no entrainment below cumulus
+          ZWTVENTR = 0.0_JPRB
+        ELSE
+          ZWTVENTR = - ZENTRSFC * ZKHVFL(JL)              !sfc flux (little impact)
+          IF ( KPBLTYPE(JL) == 2 ) THEN
+            ZWTVENTR = ZWTVENTR + ZENTRRAD * ZDRADFLX(JL) !radiation flux jump
+          ENDIF
+        ENDIF
+        ZWTVENTR = MAX(0.0_JPRB,ZWTVENTR)
+
+        ZKH     = ZWTVENTR * ZMGEOM(JL) / ( RG * ZDTV(JL) )
+        ZKH     = MAX(0.0_JPRB,ZKH)
+        ZCFHNEW = ZCFNC1 * ZKH
+
+        PCFH(JL,JK)  = MAX(PCFH(JL,JK),ZCFHNEW)           !protection against K=0
+        PCFM(JL,JK)  = MAX(PCFM(JL,JK),ZCFHNEW * 0.75_JPRB)
+
       ENDIF
 
-!     DIFFUSION COEFFICIENT FOR HEAT FOR POSTPROCESSING ONLY IN (M2/S)
+!          DIFFUSION COEFFICIENT FOR HEAT FOR POSTPROCESSING ONLY IN (M2/S)
 
-!     PKH(JL,JK)=PCFH(JL,JK)/ZCFNC1
+      PKH(JL,JK) = PCFH(JL,JK) / ZCFNC1
 
     ENDDO
-
-    IF(N_VMASS > 0) THEN
-      CALL VREC(ZTMP4,ZTMP1,JLEN)
-      DO JL=KIDIA,KFDIA
-        PKH(JL,JK)=PCFH(JL,JK)*ZTMP4(JL-KIDIA+1)
-      ENDDO
-    ELSE
-      DO JL=KIDIA,KFDIA
-        PKH(JL,JK)=PCFH(JL,JK)/ZTMP1(JL-KIDIA+1)
-      ENDDO
-    ENDIF
 
 !***
   ENDDO
 !***
 
+
 !*************************************************************************
 ELSE
 !*************************************************************************
 
-!        3. VERTICAL LOOP
-!           -------- ----
+
+!     ------------------------------------------------------------------
+
+!*         4.     VERTICAL LOOP - linear physics
+!                 ------------------------------
 
 !***
-  DO JK=ILEVM1,1,-1
+  DO JK=KLEV-1,1,-1
 !***
 
     DO JL=KIDIA,KFDIA
       PCFM(JL,JK)=0.0_JPRB
       PCFH(JL,JK)=0.0_JPRB
-      PKH(JL,JK)=0.0_JPRB
+      PKH(JL,JK) =0.0_JPRB
     ENDDO
 
-!*          COMPUTE RI-NUMBER
+!          COMPUTE RI-NUMBER
 
     DO JL=KIDIA,KFDIA
       ZDU2(JL)=MAX(REPDU2,(PUM1(JL,JK)-PUM1(JL,JK+1))**2+(PVM1(JL,&
        & JK)&
        & -PVM1(JL,JK+1))**2)  
-      ZDRORO= 2.0_JPRB*( PCPTGZ(JL,JK)-PCPTGZ(JL,JK+1))&
-       & /( PCPTGZ(JL,JK)+PCPTGZ(JL,JK+1)&
-       & -PGEOM1(JL,JK)-PGEOM1(JL,JK+1))&
-       & -ZCON1*(PQM1(JL,JK)  -PQM1(JL,JK+1))  
+      ZDRORO= 2.0_JPRB * (PCPTGZ(JL,JK)-PCPTGZ(JL,JK+1))&
+       & / (PCPTGZ(JL,JK)+PCPTGZ(JL,JK+1)&
+       &   -PGEOM1(JL,JK)-PGEOM1(JL,JK+1))&
+       & -(RVTMP2-RETV)*(PQM1(JL,JK)  -PQM1(JL,JK+1))  
       ZMGEOM(JL)=PGEOM1(JL,JK)-PGEOM1(JL,JK+1)
       ZRI(JL)=ZMGEOM(JL)*ZDRORO/ZDU2(JL)
     ENDDO
@@ -498,33 +449,33 @@ ELSE
 
 !          COMMON FACTORS FOR STABLE AND UNSTABLE
 
-      Z2GEOMF=PGEOM1(JL,JK)+PGEOM1(JL,JK+1)+ZCONSHG*PZ0MM(JL)
-      ZLIM=RLPBETA + ZUMBETA/(1.0_JPRB+Z2GEOMF*Z2GEOMF/ZHLM2)
+      Z2GEOMF=PGEOM1(JL,JK)+PGEOM1(JL,JK+1)+2.0_JPRB*RG*PZ0MM(JL)
+      ZLIM=RLPBETA + (1.0_JPRB-RLPBETA)/(1.0_JPRB+Z2GEOMF*Z2GEOMF*ZHLM2)
       ZLIM2=ZLIM*ZLIM
-      ZALM2=ZLIM2*(ZCONS2*Z2GEOMF/(1.0_JPRB+ZCONS23*Z2GEOMF))**2
+      ZALM2=ZLIM2*(0.5_JPRB*RKAP*ZRG*Z2GEOMF/(1.0_JPRB+ZCONS1*Z2GEOMF))**2
       ZALH2=ZALM2
-      ZCFNC1=ZCONS10*PAPHM1(JL,JK+1)&
-       & /( ZMGEOM(JL)&
+      ZCFNC1=RVDIFTS*PTMST*RG**2 * PAPHM1(JL,JK)&
+       & /( 0.5_JPRB*RD * ZMGEOM(JL)&
        & *( PTM1(JL,JK  )*(1.0_JPRB+RETV*PQM1(JL,JK  ))&
-       & +PTM1(JL,JK+1)*(1.0_JPRB+RETV*PQM1(JL,JK+1))))  
+       & +  PTM1(JL,JK+1)*(1.0_JPRB+RETV*PQM1(JL,JK+1)))) 
       ZCFNC=RG*ZCFNC1*SQRT(ZDU2(JL))/ZMGEOM(JL)
 
-!         DIMENSIONLESS COEFFICIENTS MULTIPLIED BY PRESSURE
-!         THICKNESSES FOR MOMENTUM AND HEAT EXCHANGE.
+!          DIMENSIONLESS COEFFICIENTS MULTIPLIED BY PRESSURE
+!          THICKNESSES FOR MOMENTUM AND HEAT EXCHANGE.
 
       IF (ZRI(JL)  >=  0.0_JPRB) THEN
         ZSCF=SQRT(1.0_JPRB+ZCD*ZRI(JL))
-        PCFM(JL,JK)=ZCFNC*ZALM2/(1.0_JPRB+ZCONS8*ZRI(JL)/ZSCF)
-        PCFH(JL,JK)=ZCFNC*ZALH2/(1.0_JPRB+ZCONS9*ZRI(JL)*ZSCF)
+        PCFM(JL,JK)=ZCFNC*ZALM2/(1.0_JPRB+2.0_JPRB*ZCB*ZRI(JL)/ZSCF)
+        PCFH(JL,JK)=ZCFNC*ZALH2/(1.0_JPRB+3.0_JPRB*ZCB*ZRI(JL)*ZSCF)
       ELSE
-        ZZI=ZCONSHG/Z2GEOMF
+        ZZI=2.0_JPRB*RG/Z2GEOMF
         ZZI2=ZZI*ZZI
         PCFM(JL,JK)=ZCFNC*ZALM2*&
-         & (1.0_JPRB-ZCONS8*ZRI(JL)/&
-         & (1.0_JPRB+ZCONS11*ZALM2*ZZI2*SQRT(ABS(ZRI(JL)))))  
+         & (1.0_JPRB-2.0_JPRB*ZCB*ZRI(JL)/&
+         & (1.0_JPRB+3.0_JPRB*ZCB*RLPCC/SQRT(27._JPRB)*ZALM2*ZZI2*SQRT(ABS(ZRI(JL)))))  
         PCFH(JL,JK)=ZCFNC*ZALH2*&
-         & (1.0_JPRB-ZCONS9*ZRI(JL)/&
-         & (1.0_JPRB+ZCONS11*ZALH2*ZZI2*SQRT(ABS(ZRI(JL)))))  
+         & (1.0_JPRB-3.0_JPRB*ZCB*ZRI(JL)/&
+         & (1.0_JPRB+3.0_JPRB*ZCB*RLPCC/SQRT(27._JPRB)*ZALH2*ZZI2*SQRT(ABS(ZRI(JL)))))  
       ENDIF
 
     ENDDO
@@ -533,8 +484,11 @@ ELSE
   ENDDO
 !***
 
+
 !*************************************************************************
 ENDIF
 !*************************************************************************
+
+
 IF (LHOOK) CALL DR_HOOK('VDFEXCU',1,ZHOOK_HANDLE)
 END SUBROUTINE VDFEXCU

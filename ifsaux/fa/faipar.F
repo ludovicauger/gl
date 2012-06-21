@@ -139,7 +139,7 @@ C   -128 ==> Message GRIB incorrect dans l'appel a DECF10
 C <-1000 ==> Erreur rapportee par GRIBEX
 C
 
-      USE SDL_MODULE   , ONLY : SRL_ABORT
+      USE SDL_MODULE   , ONLY : SDL_SRLABORT
 
 #include "precision.h"
 C
@@ -815,7 +815,7 @@ C
 C
         PRINT*,CLMESA
         IF (LDFATA.AND.KCODE.NE.0) THEN
-          CALL SRL_ABORT
+          CALL SDL_SRLABORT
         ENDIF
 C
       ENDIF

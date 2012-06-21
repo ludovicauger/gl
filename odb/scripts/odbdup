@@ -1,0 +1,176 @@
+#!/bin/ksh
+#begin
+#
+# Usage: odbdup [-c] [-F] -i input_db_dir -o output_db_dir [-l output_dbname]
+#
+# Purpose: Duplicates existing database with a different name
+#          The duplicate is a copy only if "-c" option used, otherwise
+#          actual data (i.e. not metadata) is symbolically linked to the
+#          originating database.
+#          The use of this facility enables (say) a concurrent access two databases
+#          which originally had the same name, since now two ODB_open()'s are
+#          applied to different database names -- thus bypassing one of the ODB
+#          limitations not being able to concurrently ODB_open() two databases of
+#          a similar name.
+#
+# Notes: 1) Any recompilations must take place outside this script
+#        2) If the copy-option is used, then the resulting database is self-contained
+#           and can be tar'red up or modified without consequences to the originating
+#           database
+#        3) Output database name is guessed from output database directory name,
+#           but can be bypassed by use of -l option
+#        4) Input database name is determined from the .dd-file name residing in
+#           the input (originating) database directory
+#
+#
+# Author: Sami Saarinen, ECMWF, 15-Mar-2005
+#
+#end
+#-----------------------------------------------------------------------
+
+set +xv
+set -eu
+
+cmd=$0
+
+#-----------------------------------------------------------------------
+
+FLAGS=cFl:i:o:
+
+copy=0
+enforce=0
+input=
+output=
+outdb=
+
+abort=no
+while getopts ${FLAGS} i
+do
+  case $i in
+  c)    copy=1;;
+  F)    enforce=1;;
+  i)    input="$OPTARG";;
+  l)    outdb="$OPTARG";;
+  o)    output="$OPTARG";;
+  \?)	abort=yes; break;;
+  esac
+done
+
+shift $(expr $OPTIND - 1)
+
+if [[ $# -gt 0 ]] ; then
+  abort=yes
+fi
+
+#-----------------------------------------------------------------------
+
+if [[ -d "$input" ]] ; then
+  ddfile=$(set +e ; \cd $input >/dev/null 2>&1 ; \ls -C1 *.dd 2>/dev/null | head -1)
+else
+  ddfile="$(basename "$input" |  perl -pe 's/\..*//; tr/[a-z]/[A-Z]/; s/_//g').dd"
+fi
+indb=$(basename "$ddfile" .dd)
+indb=$(echo "$indb" | perl -pe 's/\..*//; tr/[a-z]/[A-Z]/; s/_//g')
+ddfile="$indb.dd"
+
+if [[ "$input" = "" ]] ; then
+  echo "***Error: Input database directory must be defined given" >&2
+  abort=yes
+elif [[ ! -d $input ]] ; then
+  echo "***Error: Input database directory does not exist" >&2
+  abort=yes
+elif [[ ! -f $input/$ddfile ]] ; then
+  echo "***Error: Main metadata input file '$input/$ddfile' not found" >&2
+  abort=yes
+fi
+
+if [[ "$outdb" = "" ]] ; then
+  outdb=$(basename "$output")
+fi
+outdb=$(echo "$outdb" | perl -pe 's/\..*//; tr/[a-z]/[A-Z]/; s/_//g')
+
+if [[ "$output" = "" ]] ; then
+  echo "***Error: Output database directory must be defined given" >&2
+  abort=yes
+elif [[ -d $output && $enforce -eq 0 ]] ; then
+  echo "***Error: Output database directory already exists. Use -F flag to enforce overwrite" >&2
+  abort=yes
+fi
+
+if [[ "$input" = "$output" ]] ; then
+  echo "***Error: Input and output directories must differ" >&2
+  abort=yes
+fi
+
+if [[ $abort = yes ]] ; then
+  awk '/#begin/,/#end/' $cmd | egrep -v '#(begin|end)' | sed 's/^#//' >&2
+  exit 1
+fi
+
+#-----------------------------------------------------------------------
+
+rm -rf $output
+mkdir -p $output || {
+  echo "***Error: Cannot create output database directory" >&2
+  exit 2
+}
+
+#-----------------------------------------------------------------------
+
+input=$(\cd $input >/dev/null 2>&1 ; echo $(pwd))
+output=$(\cd $output >/dev/null 2>&1 ; echo $(pwd))
+
+#-----------------------------------------------------------------------
+
+echo " Input database=$indb  at '$input'"
+echo "Output database=$outdb at '$output'"
+echo "Copy option (on=1/off=1) : $copy"
+echo "Enforce option           : $enforce"
+
+#-----------------------------------------------------------------------
+
+cd $input
+for sfx in dd sch flags iomap
+do
+  filein=$indb.$sfx
+  fileout=$outdb.$sfx
+  if [[ -f $filein ]] ; then
+    cp $filein $output/$fileout
+    chmod u+w $output/$fileout
+  fi
+done
+
+cd $input
+if [[ $copy -eq 1 ]] ; then # copying
+  for d in [0-9]*
+  do
+    if [[ -d $d ]] ; then
+      cp -r $d $output &
+    fi
+  done
+  wait
+  find $output -print | xargs chmod u+w
+else # symbolic links (the default)
+  for d in [0-9]*
+  do
+    if [[ -d $d ]] ; then
+      ln -s $input/$d $output
+    fi
+  done
+fi
+
+cd $input
+if [[ -d dca ]] ; then
+  cp -r dca $output
+  cd $output
+  find dca -print | xargs chmod u+w
+  dcafix
+fi
+
+cd $output
+if [[ ! -d dca ]] ; then
+  dcagen -F -n
+fi
+create_ioassign -l $outdb
+
+exit 0

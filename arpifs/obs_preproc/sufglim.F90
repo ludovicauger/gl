@@ -25,6 +25,7 @@ SUBROUTINE SUFGLIM
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning 
 !     04-06-26 C. Payan       - fix RSCATLI with SST for MF
+!     05-05    C. Payan       - use of NICESEAMASK for fixing RSCATLI
 
 !     ------------------------------------------------------------------
 
@@ -34,10 +35,10 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMFGLIM , ONLY : RAVRWS   ,RDF060   ,RDF090   ,RDF120
 USE YOMRPLIM , ONLY : RH300    ,RH800    ,RH1700   ,RH2300   ,&
  & RH3700   ,RP500    ,RP700    ,RP850    ,RP1000  
+USE YOMSCC   , ONLY : NICESEAMASK
 USE YOMTHLIM , ONLY : RSCAWLI  ,RSCATLI  ,RREDTSL  ,RSHIDIS  ,&
  & RSCAFAC  ,NSCIND1  ,NSCIND2  ,NSCADIS  ,NSCAMIN  ,&
  & RSCADIS  ,NNSCMLE  ,RNSCMLE  ,NQSCMLE  ,RQSCMLE  
-USE YOMOBS   , ONLY : LMFSCREEN
 
 IMPLICIT NONE
 
@@ -85,12 +86,12 @@ RH3700 =   3700._JPRB
 
 RSCAWLI = 35._JPRB
 
-!*          3.2   SEA ICE CONCENTRATION LIMIT FOR USE OF SCATT. WIND (IN K)
+!*          3.2   SEA ICE CONCENTRATION LIMIT FOR USE OF SCATT. WIND
 
-!if EC, in fraction of ice
-RSCATLI = 0.01_JPRB
 !if MF, in K
-IF (LMFSCREEN) RSCATLI = 278._JPRB
+IF (NICESEAMASK==1) RSCATLI = 278.0_JPRB
+!if EC, in fraction of ice
+IF (NICESEAMASK==2) RSCATLI = 0.01_JPRB
 
 !*          3.3   LIMIT FOR SCATT AVERAGE DISTANCE TO THE CONE
 

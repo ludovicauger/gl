@@ -11,7 +11,7 @@ SUBROUTINE CARNAK(KLNKH2B,POBHDR,KOBODY,POBODY,KOB1,KOB2,KOB3,KINDSIZ,&
 !  ------------------
 !    KLNKH2B : equivalent MLNKH2B pour les obs de mon processeur
 !    POBHDR  : equivalent ROBHDR pour les obs de mon processeur
-!    KOBODY  : equivalent MOBODY pour les obs de mon processeur
+!    KOBODY  : equivalent ROBODY pour les obs de mon processeur
 !    POBODY  : equivalent ROBODY pour les obs de mon processeur
 !    KOB1    : 2eme dimension POBHDR
 !    KOB2    : 2eme dimension KOBODY

@@ -129,11 +129,11 @@ IF (MYSETW == NPROCM(0)) THEN
   ENDDO
 ENDIF
 
-IF (YD_PVIN%linitcv) YD_PVOUT%initcv(:) = YL_ZSPECOUT
-IF (YD_PVIN%lmoderr) YD_PVOUT%moderr(:) = YD_PVIN%moderr(:)
-IF (YD_PVIN%ltovscv) YD_PVOUT%tovscv(:) = YD_PVIN%tovscv(:)
-IF (YD_PVIN%lam1d  ) YD_PVOUT%lamcv (:) = YD_PVIN%lamcv (:)
-IF (YD_PVIN%npara>0) YD_PVOUT%params(:) = YD_PVIN%params(:)
+IF (YD_PVIN%linitcv  ) YD_PVOUT%initcv(:) = YL_ZSPECOUT
+IF (YD_PVIN%nmoderr>0) YD_PVOUT%moderr(:) = YD_PVIN%moderr(:)
+IF (YD_PVIN%ltovscv  ) YD_PVOUT%tovscv(:) = YD_PVIN%tovscv(:)
+IF (YD_PVIN%lam1d    ) YD_PVOUT%lamcv (:) = YD_PVIN%lamcv (:)
+IF (YD_PVIN%npara>0  ) YD_PVOUT%params(:) = YD_PVIN%params(:)
 
 CALL DEALLOCATE_SPEC(YL_ZSPECIN)
 CALL DEALLOCATE_SPEC(YL_ZSPECOUT)

@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
+#include "drhook.h"
 
 #define PRIVATE static
 
@@ -47,8 +48,10 @@ const char *get_symbol_name2(int i)
 
 char *dtos(char s[], const double *dval)
 {
+  /* DRHOOK_START(dtos); */
   memcpy(s,dval,sizeof(double));
   s[sizeof(double)]='\0';
+  /* DRHOOK_END(0); */
   return s;
 }
 
@@ -58,12 +61,14 @@ char *dtos(char s[], const double *dval)
 
 char *dynamic_mditest(int no_of_external_symbols,
 		      const unsigned char mask[],
-		      const int NAME_INDEX[],
-		      int NAME_INDEX_LEN,
+		      int VARIDX[], int *VARIDX_LEN,
+		      const int NAME_INDEX[], int NAME_INDEX_LEN,
 		      const double ZDATA[], int KDATA)
 {
   char *ptr_to_return = NULL;
+  /* DRHOOK_START(dynamic_mditest); */
 
+  *VARIDX_LEN = 0;
   if (no_of_external_symbols > 0) {
     char *ptr = NULL;
     int i;
@@ -88,6 +93,8 @@ char *dynamic_mditest(int no_of_external_symbols,
 	  strcat(ptr,p);
 	  last_slash = strrchr(ptr,'/');
 	  if (last_slash) *last_slash = '\0';
+	  VARIDX[(*VARIDX_LEN)++] = i; /* Generated code makes sure the
+					  VARIDX[] dimension is big enough */
 	}
       } /* if (mask[i]) */
     } /* for (i=0; i<NAME_INDEX_LEN; i++) */
@@ -100,6 +107,7 @@ char *dynamic_mditest(int no_of_external_symbols,
     } /* if (ptr) */
   }
 
+  /* DRHOOK_END(0); */
   return ptr_to_return;
 }
 

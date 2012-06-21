@@ -33,14 +33,24 @@
 !     -------
 !      
 
-      REAL    (KIND=JPRB), DIMENSION (KVALS) :: ZVALUES (KVALS)         
-      REAL    (KIND=JPRB), DIMENSION (7)     :: ZTB
+      REAL    (KIND=JPRB), DIMENSION (KVALS)  :: ZVALUES (KVALS)         
+      REAL    (KIND=JPRB), DIMENSION (7)      :: ZTB
+      REAL    (KIND=JPRB), DIMENSION (241:249,7,64) :: ZSCANBIAS
       
       REAL    (KIND=JPRB) :: ZLAT, ZLON
       INTEGER (KIND=JPIM) :: ISSMI_LINE_THIN, ISSMI_FOV_THIN, ISSMI_DTLIM
       INTEGER (KIND=JPIM) :: IUNIT, IOUNIT, I_MESSAGE, I_SUBSET, IEL, IK, IC, IE
-      INTEGER (KIND=JPIM) :: IRET, IERR, JERR, KDLEN, IFOV, ISCAN, ISFC
+      INTEGER (KIND=JPIM) :: IRET, IERR, JERR, KDLEN, IFOV, ISCAN, ISFC, ISAT, ICHAN, II, JJ
     
+!* get scan-bias data (241:F-8 ...249:F-16)
+      OPEN (10, FILE = 'scanbias.ssmi', FORM = 'FORMATTED', STATUS = 'OLD')  
+      DO ISAT = 241, 249
+         DO ICHAN = 1, 7
+	    READ (10,*) II, JJ, ZSCANBIAS (ISAT,ICHAN,:)
+	 ENDDO
+      ENDDO
+      CLOSE (10)
+      WRITE (*,*) 'Read SSM/I scan-bias corrections'
                                                                        
 !*  set parameters for pre-screening
       ISSMI_LINE_THIN = 5
@@ -96,10 +106,12 @@
                     ZLON  = VALUES ((IK-1)*IEL+12)
                     IFOV  = VALUES ((IK-1)*IEL+ 4)
                     ISCAN = VALUES ((IK-1)*IEL+ 3)
+		    ISAT  = VALUES ((IK-1)*IEL+ 1)
                     ISFC  = VALUES ((IK-1)*IEL+24)
                     
                     DO IC = 1, 7  
                        ZTB (IC) = VALUES ((IK-1)*IEL+15+(IC-1))
+		       VALUES ((IK-1)*IEL+15+(IC-1)) = ZTB (IC) - ZSCANBIAS (ISAT,IC,IFOV)
                     ENDDO
                     
                     IF (ZLAT  <=  90.0  .AND. ZLAT  >=  -90.0 .AND. &
@@ -108,7 +120,7 @@
                     &   ISCAN <= 100000 .AND. ISCAN >=      1 .AND. &
                     &   ALL (ZTB (:) >= 50.0) .AND. ALL (ZTB (:) <= 350.0) .AND. &
                     &   ISFC == 5                             .AND. &
-                    &   MOD (ISCAN,ISSMI_LINE_THIN) == 0       .AND. &
+                    &   MOD (ISCAN,ISSMI_LINE_THIN) == 0      .AND. &
                     &   MOD (IFOV ,ISSMI_FOV_THIN ) == 0) THEN         
                         VALUES((IK-1)*IEL+1) = 244
 

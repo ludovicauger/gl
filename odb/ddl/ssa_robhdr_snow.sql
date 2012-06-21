@@ -11,7 +11,6 @@ CREATE VIEW ssa_robhdr_snow AS // SSA-analysis (snow only); ROBHDR-part
          body.len,           // r/o
          date, time,         // r/o
          obstype,            // r/o
-//       obschar,            // r/o
          codetype,          // r/o
          insttype,    // r/o
          retrtype,     // r/o

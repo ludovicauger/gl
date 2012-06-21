@@ -17,15 +17,15 @@
 #define WILDCARD '.'
 
 #ifndef NCMD_STACK
-#define NCMD_STACK   64
+#define NCMD_STACK 1024
 #endif
 
 #ifndef NARG_STACK
-#define NARG_STACK  512
+#define NARG_STACK 8192
 #endif
 
 #ifndef MAXLINE
-#define MAXLINE    1024
+#define MAXLINE    4096
 #endif
 
 #define BL_SCALE 10000
@@ -74,6 +74,7 @@ typedef struct _BL_Tree {
   int    type;      /* BL_NAME, BL_NUMBER, BL_STRING etc. or BL_ oper-types */
   double dval;      /* Direct numeric (floating point) value */
   char   *str;      /* Direct string value */
+  int    is_wildcard; /* Set to one, if direct string value (str) contains a WILDCARD */
   int    argc;
   void **argv;
 } BL_Tree;
@@ -92,6 +93,7 @@ typedef struct _BL_Cmd_List {
 
 extern void BL_zero_if_flag();
 extern char *BL_output_if_flagged_variables();
+extern int *BL_output_if_flagged_varidx(int *varidx_len);
 extern char *BL_lowercase(char *s);
 extern BL_Tree *BL_oper(int type, void *first, void *second, void *third);
 extern BL_Cmd_List *BL_new_cmd(BL_Tree *node);

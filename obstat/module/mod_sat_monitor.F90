@@ -37,14 +37,17 @@ MODULE mod_sat_monitor
 !      fbdatin_amv      : input of AMVs from cracked fb
 !      odb_datin_amv    : input of AMVs from ODB
 !      odb_datin_airs   : input of AIRS radiances from ODB 
+!      odb_datin_tcwv   : input of Total Column Water Vapour from ODB
+!      odb_datin_dmsprainy: input of rain affected radiances
 !      read_bcor_ext    : subroutine to read external bias correction : not fully tested
 !                         for satellites other than GEOS, use at your own risk...
 !
 !      qc1_rad_ir       : basic qc (nonsense values?) for IR radiances
-!      qc1_rad_mw       : basic qc (nonsense values?) for MW radiances
+!      qc1_rad_mw       : basic qc (nonsense values?) for (rain affected) MW radiances
 !      qc1_o3           : basic qc (nonsense values?) for O3 data  
 !      qc1_pwc          : basic qc (nonsense values?) for water vapour data
 !      qc1_temp         : basic qc (nonsense values?) for temp data
+!      qc1_tcwv		: basic qc (nonsense values?) for Total Column Water Vapour data
 !      satqc_hirs       : cloud check for HIRS data (check using all HIRS LW as in IFS)
 !      satqc_hirs_win   : cloud check for HIRS data (HIRS-8 channel check)
 !      satqc_amsu       : rain check for AMSU-A/B data
@@ -55,6 +58,7 @@ MODULE mod_sat_monitor
 !      satqc_pwc        : additional quality checks for water vapour
 !      satqc_temp       : additional quality checks for temp
 !      satqc_ssmi       : additional quality checks for SSM/I
+!      satqc_tcwv	: additional quality checks for rain affected microwave data (radiances and TCWV)
 !
 !      add_alldata_flag : sum up the alldata_flags (regardless of qc)
 !      add_hist         : bin data into areas for history file output
@@ -114,6 +118,14 @@ MODULE mod_sat_monitor
 !            20030205   Pauline Butterworth: Include satqc_ssmi.
 !            20030613   Jonathan Smith  Add in AIRS types
 !            20030724   Gerald v/d Grijn: Introduced AMSU-A onboard Aqua (mode=NOAA)
+!            20031104   Matthew Szyndel: Revise MSG setup
+!            20040722	Gerald van der Grijn: expver, class_sat, file_in, mode LEN=80 --> LEN=120
+!            20040728   Gerald van der Grijn: Add mode EARS
+!            20040729   Antje Dethof: Add new mode 'o3knmi'
+!            20041102   Antje Dethof: Introduce layers for MLS (Aura) data
+!            20050127   Gerald van der Grijn: added flag dimension in hov and geo netCDF file.
+!            200503	Gerald van der Grijn: Added mode 'tcwv' (Total Column Water Vapour)
+!            200504     Gerald van der Grijn: Added mode 'dmsprainy' (rain affected radiances from DMSP)
 !
 ! Code Description:
 ! Language: Fortran 90.
@@ -199,9 +211,9 @@ IMPLICIT NONE
     INTEGER  :: nbands         ! number of latitude bands (for scan corr.)
     REAL     :: band_div       ! divider for calculating lat band (for scan corr.)
     INTEGER  :: band_off       ! offset for calculating lat band (for scan corr.)
-    REAL(KIND=LONG) :: coef0(maxcoeffchan)       ! offset in each channel
-    REAL(KIND=LONG) :: coef(maxcoeffchan,maxpreds)! coefficient for each predictor
-    REAL(KIND=LONG) :: scancoef(maxcoeffchan,maxscanpos,maxbands)! scan corr. coefficients
+    REAL(KIND=JPIL) :: coef0(maxcoeffchan)       ! offset in each channel
+    REAL(KIND=JPIL) :: coef(maxcoeffchan,maxpreds)! coefficient for each predictor
+    REAL(KIND=JPIL) :: scancoef(maxcoeffchan,maxscanpos,maxbands)! scan corr. coefficients
   END TYPE bcor
 
   TYPE(bcor) :: bcor_ext       ! structure for external bias correction
@@ -234,15 +246,22 @@ IMPLICIT NONE
     REAL     :: tb
   END TYPE info_amv
 
-! 4a. Structure for additional input data for AIRS 
+! 5. Structure for additional input data for AIRS 
 !--------------------------------------------------
   TYPE info_airs      
     INTEGER  :: scan_pos                   ! position across scan, "fov" in ODB
     REAL     :: solar_zenith  
     REAL     :: trip_level(airs_chan_num)  ! array, element for each channel of model level 
   END TYPE info_airs                         ! => where sensitive to cloud, "lores[1]" in ODB
-     
-! 5. Structures for flag information on data usage (from IFS)
+
+! 6. Structure for additional input data for TCWV 
+!-------------------------------------------------------
+  TYPE info_tcwv
+    INTEGER  :: ifail_1dvar                ! Failure flag of 1DVAR
+    INTEGER  :: iiter                      ! number of 1DVAR iterations
+  END TYPE info_tcwv
+
+! 8. Structures for flag information on data usage (from IFS)
 !------------------------------------------------------------
   TYPE info_flag     
     INTEGER   :: active      ,&! active data          
@@ -271,7 +290,7 @@ IMPLICIT NONE
   END TYPE info_alldata_flag     
   TYPE(info_alldata_flag), ALLOCATABLE :: alldata_flag(:,:) ! accumulated alldata_flag information
 
-! 6. Structures for observational data                       
+! 9. Structures for observational data                       
 !-------------------------------------
   TYPE obs_data
     REAL    :: obs_dat       ,&! Obs value
@@ -287,14 +306,14 @@ IMPLICIT NONE
                nflag_qc2       ! Number of data flagged by QC2
   END TYPE obs_data 
 
-! 7. Structures for quality check within sat_monitor
+! 10. Structures for quality check within sat_monitor
 !------------------------------------------------------
   TYPE qc_checks
     INTEGER, DIMENSION(max_satqc)  :: nflag_qc
     LOGICAL, DIMENSION(max_satqc)  :: l_qc
   END TYPE qc_checks
 
-! 8. File names for the input and different statistical output files
+! 11. File names for the input and different statistical output files
 !-------------------------------------------------------------------------------
   CHARACTER (LEN=80):: &
     file_nc_hist ,&! history netcdf file template
@@ -321,7 +340,7 @@ IMPLICIT NONE
     rwest       ,&! western edge of grid
     rnorth        ! northern edge of grid
 
-  REAL, ALLOCATABLE, DIMENSION(:,:,:)   ::  &
+  REAL, ALLOCATABLE, DIMENSION(:,:,:,:)   ::  &
     g_number    ,&! grid with number of data in each grid square
     g_obs       ,&! gridded observations (summed up, NOT normalized with g_number)
     g_fg_dep    ,&! gridded first guess departures (summed up)
@@ -333,7 +352,7 @@ IMPLICIT NONE
     g_bcor_rms    ! gridded rms**2 of bias corrections (summed up)
 
   INTEGER, ALLOCATABLE      :: &
-    ngeo(:)       ! total number of obs on grid for one channel/time
+    ngeo(:,:)       ! total number of obs on grid for channel/flag
 
 !-------------------------------------------------------------------------------
 ! 2. Variables for subroutines treating Hovmoeller lat-time calculations
@@ -341,17 +360,21 @@ IMPLICIT NONE
   REAL      :: &
     dlat_h        ! grid resolution in latitude for Hovmoeller plots
 
-  REAL, ALLOCATABLE, DIMENSION(:,:)   ::  &
+  REAL, ALLOCATABLE, DIMENSION(:,:,:)   ::  &
     h_obs       ,&! gridded observations (summed up, NOT normalized with h_number)
     h_fg_dep    ,&! gridded first guess departures (summed up)
     h_an_dep    ,&! gridded analysis departures (summed up)
-    h_bcor        ! gridded bias corrections (summed up)
+    h_bcor      ,&! gridded bias corrections (summed up)
+    h_obs_rms   ,&! gridded rms**2 of observations (summed up)
+    h_fg_dep_rms,&! gridded rms**2 of first guess departures (summed up)
+    h_an_dep_rms,&! gridded rms**2 of analysis departures (summed up)
+    h_bcor_rms    ! gridded rms**2 of bias corrections (summed up)
 
-  INTEGER, ALLOCATABLE, DIMENSION(:,:)   ::  &
-    h_number      ! grid with number of data in each grid square
+  INTEGER, ALLOCATABLE, DIMENSION(:,:,:)   ::  &
+    h_number      ! grid with number of data for each grid square
 
   INTEGER, ALLOCATABLE      :: &
-    nhov(:)     ! total number of obs on grid for one channel
+    nhov(:,:)     ! total number of obs on grid for channel/flag
 
 !-------------------------------------------------------------------------------
 ! 3. Variables for subroutines treating history files
@@ -389,9 +412,11 @@ SUBROUTINE  init_var(satellite,sensor,codetype,mode         ,&!NAMELIST input
        lgeo_obs,lgeo_fg_dep,lgeo_an_dep,lgeo_bcor           ,&
        lgeo_obs_rms,lgeo_fg_rms,lgeo_an_rms,lgeo_bcor_rms   ,&!NAMELIST geo_means
        lhov_obs,lhov_fg_dep,lhov_an_dep,lhov_bcor           ,&!NAMELIST hov_lat
+       lhov_obs_rms,lhov_fg_rms,lhov_an_rms,lhov_bcor_rms   ,&!NAMELIST hov_lat
        nselect,isel_chan,l_inter,pres_t,pres_b              ,&!NAMELIST sel_lev
-       nflag,isel_flag                                      ,&!NAMELIST sel_flag
-       isel_satqc                                           ,&!NAMELIST sel_satqc
+       nflaghist,isel_flaghist                              ,&!NAMELIST sel_flaghist
+       nflaggeo,isel_flaggeo                                ,&!NAMELIST sel_flaggeo
+       nflaghov,isel_flaghov                                ,&!NAMELIST sel_flaghov       
        lgeo_weekly,lgeo_monthly,lgeo_tslot,midtime,tslot_h)   !NAMELIST time_average
 
 !-------------------------------------------------------------------------------
@@ -422,29 +447,36 @@ IMPLICIT NONE
                  ! at a certain lat/lon/time
     maxsurf    ,&! maximal number of surface types for one single measurement
     maxarea    ,&! maximal number of bands/areas for history file output
-    maxflag      ! maximal number of flag types for history file output
+    maxflag      ! maximal number of flag types for output
 
   INTEGER :: &
-    satellite    ,&! satellite to treat
-    sensor       ,&! instrument to treat
-    codetype     ,&! subtype of data
-    nsurf        ,&! number of surface types to treat (1=all,2=land,3=sea,4=sea-ice)
+    satellite             ,&! satellite to treat
+    sensor                ,&! instrument to treat
+    codetype              ,&! subtype of data
+    nsurf                 ,&! number of surface types to treat (1=all,2=land,3=sea,4=sea-ice)
     isel_surf(maxsurf)    ,&! list of surface types to trea
-    nselect      ,&! number of channels/levels to treat
+    nselect               ,&! number of channels/levels to treat
     isel_chan(maxchan)    ,&! list of channels/levels to treat
-    narea        ,&! number of bands/areas to treat
-    isel_area(maxarea) ,&! list of bands/areas to treat
-    midtime      ,&! Mid time of monitoring interval (yyyymmddhh), shifted 
-                           ! towards later time for odd interval hours
-    tslot_h      ,&! Length [h] of the monitoring interval
-    begintime    ,&! Begin time of monitoring interval (to be deleted)
-    endtime      ,&! End time of monitoring interval (to be deleted)
-    nflag        ,&! number of bands/areas to treat
-    isel_flag(maxflag) ,&! list of bands/areas to treat
-                         ! 1=active, 2=all, 3=not active, 4=fg rej, 5=used,
-                         ! 6=varqc rej, 7=blacklisted, 8=failed
-    isel_satqc(maxchan)
-
+    narea                 ,&! number of bands/areas to treat
+    isel_area(maxarea)    ,&! list of bands/areas to treat
+    midtime               ,&! Mid time of monitoring interval (yyyymmddhh), shifted 
+                            ! towards later time for odd interval hours
+    tslot_h               ,&! Length [h] of the monitoring interval
+    begintime             ,&! Begin time of monitoring interval (to be deleted)
+    endtime               ,&! End time of monitoring interval (to be deleted)
+    nflaghist             ,&! number of bands/areas to treat
+    isel_flaghist(maxflag),&! list of bands/areas to treat for history output
+                            ! 1=active, 2=all, 3=not active, 4=fg rej, 5=used,
+                            ! 6=varqc rej, 7=blacklisted, 8=failed
+    nflaggeo              ,&! number of bands/areas to treat for geographical output
+    isel_flaggeo(maxflag) ,&! list of bands/areas to treat for geographical output
+                            ! 1=active, 2=all, 3=not active, 4=fg rej, 5=used,
+                            ! 6=varqc rej, 7=blacklisted, 8=failed
+    nflaghov              ,&! number of bands/areas to treat for hovmoeller output    
+    isel_flaghov(maxflag)   ! list of bands/areas to treat for hovmoeller output
+                            ! 1=active, 2=all, 3=not active, 4=fg rej, 5=used,
+                            ! 6=varqc rej, 7=blacklisted, 8=failed
+			    
   LOGICAL         :: &
     l_inter      ,&! switch for intepolation of output to 'standard' pressure levels
     l_odb        ,&! switch for ODB or not ODB
@@ -471,9 +503,13 @@ IMPLICIT NONE
     lhov_obs     ,&! output of observations for hovmoeller time-lat plot
     lhov_fg_dep  ,&! output of first guess dep. for hovmoeller time-lat plot
     lhov_an_dep  ,&! output of analysis dep. for hovmoeller time-lat plot
-    lhov_bcor      ! output of bias correction for hovmoeller time-lat plot
+    lhov_bcor    ,&! output of bias correction for hovmoeller time-lat plot
+    lhov_obs_rms ,&! output of obs. rms for hovmoeller time-lat plot
+    lhov_fg_rms  ,&! output of fg-dep rms for hovmoeller time-lat plot
+    lhov_an_rms  ,&! output of an-dep rms for hovmoeller time-lat plot
+    lhov_bcor_rms  ! output of bcor rms for hovmoeller time-lat plot
 
-  CHARACTER (LEN=80):: &
+  CHARACTER (LEN=120):: &
     expver        ,&! experiment ID
     class_sat         ,&! experiment class_sat (e4,od,rd)
     file_in       ,&! input file
@@ -565,6 +601,10 @@ IMPLICIT NONE
   lhov_fg_dep=.true.
   lhov_an_dep=.false.
   lhov_bcor=.false.
+  lhov_obs_rms=.true.
+  lhov_fg_rms=.true.
+  lhov_an_rms=.false.
+  lhov_bcor_rms=.false.
 
 ! namelist sel_lev
 !---------------------
@@ -573,15 +613,21 @@ IMPLICIT NONE
   pres_t(:)=rundef
   pres_b(:)=rundef    
 
-! namelist sel_flag
+! namelist sel_flaghist
 !---------------------
-  nflag=1
-  isel_flag(:)=iundef    
+  nflaghist=1
+  isel_flaghist(:)=iundef    
   l_inter=.false.
 
-! namelist sel_satqc
+! namelist sel_flaggeo
 !---------------------
-  isel_satqc(:)=0    
+  nflaggeo=1
+  isel_flaggeo(:)=iundef
+  
+! namelist sel_flaghov
+!---------------------
+  nflaghov=1
+  isel_flaghov(:)=iundef   
 
 ! namelist time_average
 !---------------------
@@ -596,7 +642,7 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 END SUBROUTINE init_var
 
-SUBROUTINE  init_sat_info_files(mode,satellite,sensor,class_sat,l_inter,&
+SUBROUTINE  init_sat_info_files(mode,satellite,sensor,codetype,class_sat,l_inter,&
               pres_t,pres_b,n_sat_qc,c_sat_qc)
 !-------------------------------------------------------------------------------
 !
@@ -620,6 +666,8 @@ SUBROUTINE  init_sat_info_files(mode,satellite,sensor,class_sat,l_inter,&
 !                                          cname_sat, cname_instr LEN=8-->LEN=16
 !              20030401  Jonathan Smith    Add in AIRS
 !              20030724  Gerald v/d Grijn  Added AMSU-A onboard AQUA
+!              20050210  Elias Holm        Add MLS on AURA
+!              200503    Gerald v/d Grijn  Add in TCWV
 !
 !===============================================================================
 
@@ -635,7 +683,8 @@ IMPLICIT NONE
 
   INTEGER, INTENT(IN)  :: &
     satellite    ,&     ! Satellite ID
-    sensor              ! Sensor ID
+    sensor       ,&     ! Sensor ID
+    codetype            ! subtype of data
 
   INTEGER, INTENT(INOUT) :: &
     n_sat_qc            ! Number of additional sat_qcs supposingly implemented
@@ -676,18 +725,22 @@ IMPLICIT NONE
                 5              ,5                       ,& ! 52      METEOSAT
                 6              ,6                       ,& ! 53      METEOSAT
                 7              ,7                       ,& ! 54      METEOSAT
-                4*-9           ,4*-9        ,& ! 55-58 
+                8              ,8                       ,& ! 55      METEOSAT
+                9              ,9                       ,& ! 56      METEOSAT
+                10             ,10                      ,& ! 57      METEOSAT
+                11             ,11                      ,& ! 58      METEOSAT
                 2              ,2                       ,& ! 59      METEOSAT
                 1              ,1                       ,& ! 60      ENVISAT
-                10*-9          ,10*-9       ,& ! 61-70
-                1              ,1           ,& ! 71      MSG
-                2              ,2           ,& ! 72      MSG
-                3              ,3           ,& ! 73      MSG
-                46*-9          ,46*-9       ,& ! 74-119
-                1              ,1           ,& ! 120     ADEOS
-                31*-9          ,31*-9       ,& ! 121-151
-                5              ,5           ,& ! 152     GMS
-                47*-9          ,47*-9       ,& ! 153-199
+                10*-9          ,10*-9                   ,& ! 61-70
+                1              ,1                       ,& ! 71      MSG
+                2              ,2                       ,& ! 72      MSG
+                3              ,3                       ,& ! 73      MSG
+                4              ,4                       ,& ! 74      MSG
+                45*-9          ,45*-9                   ,& ! 75-119
+                1              ,1                       ,& ! 120     ADEOS
+                31*-9          ,31*-9                   ,& ! 121-151
+                5              ,5                       ,& ! 152     GMS
+                47*-9          ,47*-9                   ,& ! 153-199
                 -9             ,8                       ,& ! 200     NOAA
                 11             ,9                       ,& ! 201     NOAA
                 -9             ,10                      ,& ! 202     NOAA
@@ -699,11 +752,11 @@ IMPLICIT NONE
                 17             ,17                      ,& ! 208     NOAA
                 13*-9          ,13*-9                   ,& ! 209-221
                 20             ,20                      ,& ! 222     AQUA
-                18*-9          ,18*-9       ,& ! 223-240
+                18*-9          ,18*-9                   ,& ! 223-240
                 -9             ,8                       ,& ! 241     DMSP
                 -9             ,-9                      ,& ! 242     DMSP
                 -9             ,10                      ,& ! 243     DMSP
-                -9             ,11                      ,& ! 244     DMSP
+                11             ,11                      ,& ! 244     DMSP
                 -9             ,-9                      ,& ! 245     DMSP
                 13             ,13                      ,& ! 246     DMSP
                 14             ,14                      ,& ! 247     DMSP
@@ -737,7 +790,10 @@ IMPLICIT NONE
                 13*-9          ,13*-9       ,& ! 768-780
                 1              ,1           ,& ! 781    UARS
                 1              ,1           ,& ! 782    Earthprobe
-                218*-9         ,218*-9/        ! 783-1000
+                -9             ,-9          ,& ! 783
+                -9             ,-9          ,& ! 784
+                1              ,1           ,& ! 785    AURA
+                215*-9         ,215*-9/        ! 783-1000
 
 
 !               Real - life series name       IFS number
@@ -750,14 +806,18 @@ IMPLICIT NONE
                 'MET'          ,'MET'       ,& ! 52      METEOSAT
                 'MET'          ,'MET'       ,& ! 53      METEOSAT
                 'MET'          ,'MET'       ,& ! 54      METEOSAT
-                4*'-9'         ,4*'-9'      ,& ! 55-58
+                'MET'          ,'MET'       ,& ! 55      METEOSAT
+                'MET'          ,'MET'       ,& ! 56      METEOSAT
+                'MET'          ,'MET'       ,& ! 57      METEOSAT
+                'MET'          ,'MET'       ,& ! 58      METEOSAT
                 'MET'          ,'MET'       ,& ! 59      METEOSAT
                 'ENVISAT'      ,'ENVISAT'   ,& ! 60      ENVISAT
                 10*'-9'        ,10*'-9'     ,& ! 61-70
                 'MSG'          ,'MSG'       ,& ! 71      MSG
                 'MSG'          ,'MSG'       ,& ! 72      MSG
                 'MSG'          ,'MSG'       ,& ! 73      MSG
-                46*'-9'        ,46*'-9'     ,& ! 74-119
+                'MSG'          ,'MSG'       ,& ! 74      MSG
+                45*'-9'        ,45*'-9'     ,& ! 75-119
                 'ADEOS'        ,'ADEOS'     ,& ! 120     ADEOS
                 31*'-9'        ,31*'-9'     ,& ! 121-151
                 'GMS'          ,'GMS'       ,& ! 152     GMS
@@ -777,7 +837,7 @@ IMPLICIT NONE
                 '-9'           ,'DMSP'      ,& ! 241     DMSP
                 '-9'           ,'DMSP'      ,& ! 242     DMSP
                 '-9'           ,'DMSP'      ,& ! 243     DMSP
-                '-9'           ,'DMSP'      ,& ! 244     DMSP
+                'DMSP'         ,'DMSP'      ,& ! 244     DMSP
                 '-9'           ,'-9'        ,& ! 245     DMSP
                 'DMSP'         ,'DMSP'      ,& ! 246     DMSP
                 'DMSP'         ,'DMSP'      ,& ! 247
@@ -812,7 +872,9 @@ IMPLICIT NONE
                 13*'-9'        ,13*'-9'     ,& ! 768-780
                 'UARS'         ,'UARS'      ,& ! 781    UARS
                 'EARTHPR'      ,'EARTHPR'   ,& ! 782    Earthprobe
-                218*'-9'       ,218*'-9'/      ! 783-1000
+                2*'-9'         ,2*'-9'      ,& ! 783-784
+                'AURA'         ,'AURA'      ,& ! 785    AURA
+                215*'-9'       ,215*'-9'/   ! 786-1000
 
 !-------------------------------------------------------------------------------
 ! Begin Subroutine init_sat_info_files
@@ -857,7 +919,7 @@ IMPLICIT NONE
         nchan = COUNT( pres_t /= rundef .AND. pres_b /= rundef )
       ENDIF
       SELECT CASE (satellite)
-      CASE (52,53,54,71,252,253,254,256,152)               ! BUFR-satids
+      CASE (52,53,54,55,56,57,58,71,72,73,74,252,253,254,256,152)  ! BUFR-satids
           WRITE(cname_sat,'(a,a1,i2)') &
             TRIM(csat_num(index,satellite)),'-',isat_num(index,satellite)
       CASE (105,125,145)                              ! IFS-invented satids
@@ -882,6 +944,14 @@ IMPLICIT NONE
         cname_sat = 'MODIS (TERRA)'
       CASE (784)
         cname_sat = 'MODIS (AQUA)'
+      CASE (773)
+        cname_sat = 'MODISTERRA CIMSS'
+      CASE (774)
+        cname_sat = 'MODISAQUA CIMSS'
+      CASE (793)
+        cname_sat = 'MODISTERRA NOAA'
+      CASE (794)
+        cname_sat = 'MODISAQUA NOAA'
       CASE DEFAULT
         PRINT*, 'init_sat_info_files: Unimplemented satellite for mode '//TRIM(mode)
         CALL EXIT(1)
@@ -925,6 +995,15 @@ IMPLICIT NONE
       c_sat_qc(3) = ' clearIR = 100%'
       c_sat_qc(4) = '      used data'
       c_sat_qc(5) = '    FG+VaQC rej'
+    CASE(21)    ! METEOSAT (diff. sat_qc per channel, therefore default c_sat_qc kept)
+      nchan=8
+      nobs=8
+      n_sat_qc=5                         ! currently defined QCs in subroutine satqc_csr
+      c_sat_qc(1) = 'clear < 70%/80%'
+      c_sat_qc(2) = 'clear>= 70%/80%'
+      c_sat_qc(3) = ' clearIR = 100%'
+      c_sat_qc(4) = '      used data'
+      c_sat_qc(5) = '    FG+VaQC rej'
     CASE(22)    ! GOES
       nchan=4
       nobs=4
@@ -942,7 +1021,7 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 ! Section 1.1.3: NOAA data
 !-------------------------------------------------------------------------------
-  ELSEIF (TRIM(mode) == 'noaa') THEN
+  ELSEIF (TRIM(mode) == 'noaa' .OR. TRIM(mode) == 'ears') THEN
     IF(satellite == 222) THEN
       WRITE(cname_sat,'(a4)')'AQUA'
     ELSE
@@ -1005,7 +1084,7 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
   ELSEIF (TRIM(mode) == 'dmsp') THEN
     WRITE(cname_sat,'(a5,a1,i2)') &
-          TRIM(csat_num(index,satellite)),'-',isat_num(index,satellite)
+        TRIM(csat_num(index,satellite)),'-',isat_num(index,satellite)
     SELECT CASE (sensor)
     CASE(6)
       cname_instr='SSM/I'
@@ -1023,9 +1102,52 @@ IMPLICIT NONE
     END SELECT
 
 !-------------------------------------------------------------------------------
-! Section 1.1.3: Ozone
+! Section 1.1.5: dmsprainy data
 !-------------------------------------------------------------------------------
-  ELSEIF (TRIM(mode) == 'o3') THEN
+  ELSEIF (TRIM(mode) == 'dmsprainy') THEN
+    WRITE(cname_sat,'(a5,a1,i2)') &
+          TRIM(csat_num(index,satellite)),'-',isat_num(index,satellite)
+    SELECT CASE (sensor)
+    CASE(6)
+      cname_instr='SSM/I'
+      nchan=7
+      nobs=7
+      n_sat_qc=5                    ! currently defined QCs in subroutine satqc_dmsprainy
+      c_sat_qc(1) = ' iter <= 5'
+      c_sat_qc(2) = 'iter <= 10'
+      c_sat_qc(3) = 'iter <= 15'
+      c_sat_qc(4) = ' iter > 15'
+      c_sat_qc(5) = 'good 1dvar' 
+    CASE DEFAULT
+      PRINT*, 'init_sat_info_files: Unimplemented sensor for mode '//TRIM(mode)
+      CALL EXIT(1)
+    END SELECT
+!-------------------------------------------------------------------------------
+! Section 1.1.6: TCWV data
+!-------------------------------------------------------------------------------
+  ELSEIF (TRIM(mode) == 'tcwv') THEN
+    WRITE(cname_sat,'(a5,a1,i2)') &
+          TRIM(csat_num(index,satellite)),'-',isat_num(index,satellite)
+    SELECT CASE (sensor)
+    CASE(6)
+      cname_instr='SSM/I'
+      nchan=1
+      nobs=1
+      n_sat_qc=5                    ! currently defined QCs in subroutine satqc_tcwv
+      c_sat_qc(1) = ' iter <= 5'
+      c_sat_qc(2) = 'iter <= 10'
+      c_sat_qc(3) = 'iter <= 15'
+      c_sat_qc(4) = ' iter > 15'
+      c_sat_qc(5) = 'good 1dvar' 
+    CASE DEFAULT
+      PRINT*, 'init_sat_info_files: Unimplemented sensor for mode '//TRIM(mode)
+      CALL EXIT(1)
+    END SELECT
+
+!-------------------------------------------------------------------------------
+! Section 1.1.7: Ozone
+!-------------------------------------------------------------------------------
+  ELSEIF (TRIM(mode) == 'o3' .OR. TRIM(mode) == 'o3knmi') THEN
     n_sat_qc=5
     c_sat_qc(1) = '    used'  ! Currently defined sat_qcs for o3 (see satqc_o3)
     c_sat_qc(2) = '   black'  ! Have leading blanks to get same length as 'Basic QC'
@@ -1041,7 +1163,7 @@ IMPLICIT NONE
     ELSEIF (satellite >= 763 .and. satellite <= 767) THEN    !NIMBUS
        WRITE(cname_sat,'(a6,a1,i1)') &
              TRIM(csat_num(index,satellite)),'-',isat_num(index,satellite)
-    ELSEIF (satellite == 781 ) THEN    !UARS
+    ELSEIF (satellite == 781 .OR. satellite == 785) THEN    !UARS or AURA
        WRITE(cname_sat,'(a4,a1,i2)') &
              TRIM(csat_num(index,satellite)),'-',isat_num(index,satellite)
     ELSEIF(satellite == 782) THEN
@@ -1071,8 +1193,14 @@ IMPLICIT NONE
       nobs=1
     CASE(386)
       cname_instr='MLS'
-      nchan=13
-      nobs=13
+      SELECT CASE (satellite)
+      CASE(781) !UARS
+        nchan=13
+        nobs=13
+      CASE(785) !AURA
+        nchan=21
+        nobs=21
+      END SELECT
     CASE(431)
       cname_instr='TOMS'
       nchan=1
@@ -1095,7 +1223,7 @@ IMPLICIT NONE
 
     IF(satellite == 60) THEN
        WRITE(cname_sat,'(a7)')'ENVISAT'
-    ELSEIF (satellite == 781 ) THEN    !UARS
+    ELSEIF (satellite == 781 .OR. satellite == 785 ) THEN    !UARS or AURA
        WRITE(cname_sat,'(a4,a1,i2)') &
              TRIM(csat_num(index,satellite)),'-',isat_num(index,satellite)
     ENDIF
@@ -1115,8 +1243,14 @@ IMPLICIT NONE
       nobs=1
     CASE(386)
       cname_instr='MLS'
-      nchan=13
-      nobs=13
+      SELECT CASE (satellite)
+      CASE(781) !UARS
+        nchan=13
+        nobs=13
+      CASE(785) !AURA
+        nchan=21
+        nobs=21
+      END SELECT
     CASE DEFAULT
       PRINT*, 'init_sat_info_files: Unimplemented sensor for mode '//TRIM(mode)
       CALL EXIT(1)
@@ -1131,7 +1265,7 @@ IMPLICIT NONE
 
     IF(satellite == 60) THEN
        WRITE(cname_sat,'(a7)')'ENVISAT'
-    ELSEIF (satellite == 781 ) THEN    !UARS
+    ELSEIF (satellite == 781 .OR. satellite == 785 ) THEN    !UARS or AURA
        WRITE(cname_sat,'(a4,a1,i2)') &
              TRIM(csat_num(index,satellite)),'-',isat_num(index,satellite)
     ENDIF
@@ -1151,15 +1285,21 @@ IMPLICIT NONE
       nobs=1
     CASE(386)
       cname_instr='MLS'
-      nchan=13
-      nobs=13
+      SELECT CASE (satellite)
+      CASE(781) !UARS
+        nchan=13
+        nobs=13
+      CASE(785) !AURA
+        nchan=21
+        nobs=21
+      END SELECT
     CASE DEFAULT
       PRINT*, 'init_sat_info_files: Unimplemented sensor for mode '//TRIM(mode)
       CALL EXIT(1)
     END SELECT
   
 !-------------------------------------------------------------------------------
-! Section 1.1.5: AIRS data
+! Section 1.1.8: AIRS data
 !-------------------------------------------------------------------------------
   ELSEIF (TRIM(mode) == 'airs') THEN
     WRITE(cname_sat,'(a4)') 'Aqua'
@@ -1168,7 +1308,7 @@ IMPLICIT NONE
       cname_instr='AIRS' 
       nchan= 324     
       nobs = nchan 
-      n_sat_qc=5                    ! currently defined QCs in subroutine satqc_ssmi
+      n_sat_qc=5                    ! currently defined QCs in subroutine satqc_airs
       c_sat_qc(1) = 'clear'
       c_sat_qc(2) = ' used'
       c_sat_qc(3) = 'black'
@@ -1199,6 +1339,15 @@ IMPLICIT NONE
      IF ( sensor == 624)                       nchan=7           !SBUV
      IF ( satellite == 60 .and. sensor == 161) nchan=16          !MIPAS on ENVISAT
      IF ( satellite == 60 .and. sensor == 172) nchan=16          !GOMOS on ENVISAT
+     IF ( satellite ==785 .and. sensor == 386) nchan=21          !MLS on AURA
+     nobs=nchan
+  ENDIF
+
+  IF(TRIM(mode)=='o3knmi'.and.l_inter) THEN
+     nchan=nchan_in
+     IF ( sensor == 624)                       nchan=7           !SBUV
+     IF ( satellite == 60 .and. sensor == 161) nchan=16          !MIPAS on ENVISAT
+     IF ( satellite == 60 .and. sensor == 172) nchan=16          !GOMOS on ENVISAT
      nobs=nchan
   ENDIF
 
@@ -1206,6 +1355,7 @@ IMPLICIT NONE
      nchan=nchan_in
      IF ( satellite == 60 .and. sensor == 161) nchan=16          !MIPAS on ENVISAT
      IF ( satellite == 60 .and. sensor == 172) nchan=16          !GOMOS on ENVISAT
+     IF ( satellite ==785 .and. sensor == 386) nchan=21          !MLS on AURA
      nobs=nchan
   ENDIF
 
@@ -1213,6 +1363,7 @@ IMPLICIT NONE
      nchan=nchan_in
      IF ( satellite == 60 .and. sensor == 161) nchan=16          !MIPAS on ENVISAT
      IF ( satellite == 60 .and. sensor == 172) nchan=16          !GOMOS on ENVISAT
+     IF ( satellite ==785 .and. sensor == 386) nchan=21          !MLS on AURA
      nobs=nchan
   ENDIF
 
@@ -1285,16 +1436,16 @@ IMPLICIT NONE
 !--------------------------------------------------------------------------------
 ! allocate fields for subroutine add_geo
   IF (l_geomean) THEN
-     ALLOCATE ( g_number(nselect,nlat,nlon), STAT=iallo )     ; ierr=ierr+iallo
-     ALLOCATE ( g_obs(nselect,nlat,nlon), STAT=iallo )        ; ierr=ierr+iallo
-     ALLOCATE ( g_fg_dep(nselect,nlat,nlon), STAT=iallo )     ; ierr=ierr+iallo
-     ALLOCATE ( g_an_dep(nselect,nlat,nlon), STAT=iallo )     ; ierr=ierr+iallo
-     ALLOCATE ( g_bcor(nselect,nlat,nlon), STAT=iallo )       ; ierr=ierr+iallo
-     ALLOCATE ( g_obs_rms(nselect,nlat,nlon), STAT=iallo )    ; ierr=ierr+iallo
-     ALLOCATE ( g_fg_dep_rms(nselect,nlat,nlon), STAT=iallo ) ; ierr=ierr+iallo
-     ALLOCATE ( g_an_dep_rms(nselect,nlat,nlon), STAT=iallo ) ; ierr=ierr+iallo
-     ALLOCATE ( g_bcor_rms(nselect,nlat,nlon), STAT=iallo )   ; ierr=ierr+iallo
-     ALLOCATE ( ngeo(nselect), STAT=iallo) ; ierr=ierr+iallo
+     ALLOCATE ( g_number(maxflag,nselect,nlat,nlon), STAT=iallo )     ; ierr=ierr+iallo
+     ALLOCATE ( g_obs(maxflag,nselect,nlat,nlon), STAT=iallo )        ; ierr=ierr+iallo
+     ALLOCATE ( g_fg_dep(maxflag,nselect,nlat,nlon), STAT=iallo )     ; ierr=ierr+iallo
+     ALLOCATE ( g_an_dep(maxflag,nselect,nlat,nlon), STAT=iallo )     ; ierr=ierr+iallo
+     ALLOCATE ( g_bcor(maxflag,nselect,nlat,nlon), STAT=iallo )       ; ierr=ierr+iallo
+     ALLOCATE ( g_obs_rms(maxflag,nselect,nlat,nlon), STAT=iallo )    ; ierr=ierr+iallo
+     ALLOCATE ( g_fg_dep_rms(maxflag,nselect,nlat,nlon), STAT=iallo ) ; ierr=ierr+iallo
+     ALLOCATE ( g_an_dep_rms(maxflag,nselect,nlat,nlon), STAT=iallo ) ; ierr=ierr+iallo
+     ALLOCATE ( g_bcor_rms(maxflag,nselect,nlat,nlon), STAT=iallo )   ; ierr=ierr+iallo
+     ALLOCATE ( ngeo(maxflag,nselect), STAT=iallo) ; ierr=ierr+iallo
      g_number=0
      g_obs   =0.        ; g_obs_rms=0.
      g_fg_dep=0.        ; g_fg_dep_rms=0.
@@ -1308,17 +1459,21 @@ IMPLICIT NONE
 !--------------------------------------------------------------------------------
 ! allocate fields for subroutine add_hov
   IF (l_hov) THEN
-     ALLOCATE ( h_number(nlat_h,nselect), STAT=iallo )     ; ierr=ierr+iallo
-     ALLOCATE ( h_obs(nlat_h,nselect), STAT=iallo )        ; ierr=ierr+iallo
-     ALLOCATE ( h_fg_dep(nlat_h,nselect), STAT=iallo )     ; ierr=ierr+iallo
-     ALLOCATE ( h_an_dep(nlat_h,nselect), STAT=iallo )     ; ierr=ierr+iallo
-     ALLOCATE ( h_bcor(nlat_h,nselect), STAT=iallo )       ; ierr=ierr+iallo
-     ALLOCATE ( nhov(nselect), STAT=iallo) ; ierr=ierr+iallo
+     ALLOCATE ( h_number(nlat_h,nselect,maxflag), STAT=iallo )     ; ierr=ierr+iallo
+     ALLOCATE ( h_obs(nlat_h,nselect,maxflag), STAT=iallo )        ; ierr=ierr+iallo
+     ALLOCATE ( h_fg_dep(nlat_h,nselect,maxflag), STAT=iallo )     ; ierr=ierr+iallo
+     ALLOCATE ( h_an_dep(nlat_h,nselect,maxflag), STAT=iallo )     ; ierr=ierr+iallo
+     ALLOCATE ( h_bcor(nlat_h,nselect,maxflag), STAT=iallo )       ; ierr=ierr+iallo
+     ALLOCATE ( h_obs_rms(nlat_h,nselect,maxflag), STAT=iallo )        ; ierr=ierr+iallo
+     ALLOCATE ( h_fg_dep_rms(nlat_h,nselect,maxflag), STAT=iallo )     ; ierr=ierr+iallo
+     ALLOCATE ( h_an_dep_rms(nlat_h,nselect,maxflag), STAT=iallo )     ; ierr=ierr+iallo
+     ALLOCATE ( h_bcor_rms(nlat_h,nselect,maxflag), STAT=iallo )       ; ierr=ierr+iallo
+     ALLOCATE ( nhov(nselect,maxflag), STAT=iallo) ; ierr=ierr+iallo
      h_number=0
-     h_obs   =0.        
-     h_fg_dep=0.       
-     h_an_dep=0.      
-     h_bcor=0.       
+     h_obs   =0.	; h_obs_rms=0.        
+     h_fg_dep=0.	; h_fg_dep_rms=0.
+     h_an_dep=0.	; h_an_dep_rms=0.
+     h_bcor=0.		; h_bcor_rms=0.
      nhov=0
   ENDIF
 
@@ -1543,9 +1698,9 @@ IMPLICIT NONE
     zheight_in(maxchan_in)  ,&! height of o3 measurement read from fb file
     p_b,p_t               ,&! place holders for p_top,p_bot
     dp ,&
-    kapp_old, klen_old , kbox_old ,&
     VALUES(JVALS),&!
-    VALS(JVALS)  
+    VALS(JVALS)
+  INTEGER :: kapp_old, klen_old , kbox_old
 
   CHARACTER (LEN=64) :: CNAMES(JELEM), CBOXN(JELEM*4)  
   CHARACTER (LEN=24) :: CUNITS(JELEM), CBOXU(JELEM*4)
@@ -2443,9 +2598,9 @@ IMPLICIT NONE
     zheight_in(maxchan_in)  ,&! height of o3 measurement read from fb file
     p_b,p_t               ,&! place holders for p_top,p_bot
     dp ,&
-    kapp_old, klen_old , kbox_old ,&
     VALUES(JVALS),&!
     VALS(JVALS)  
+  INTEGER :: kapp_old, klen_old , kbox_old
 
   CHARACTER (LEN=64) :: CNAMES(JELEM), CBOXN(JELEM*4)  
   CHARACTER (LEN=24) :: CUNITS(JELEM), CBOXU(JELEM*4)
@@ -3348,9 +3503,9 @@ IMPLICIT NONE
     pres_out(nchan)    ,&! pressure at top of o3 input layer read from fb file
     p_b,p_t               ,&! place holders for p_top,p_bot
     dp ,&
-    kapp_old, klen_old , kbox_old ,&
     VALUES(JVALS),&!
     VALS(JVALS)  
+  INTEGER :: kapp_old, klen_old , kbox_old
 
   CHARACTER (LEN=64) :: CNAMES(JELEM), CBOXN(JELEM*4)  
   CHARACTER (LEN=24) :: CUNITS(JELEM), CBOXU(JELEM*4)
@@ -4268,8 +4423,8 @@ IMPLICIT NONE
       END SUBROUTINE app3v
 
 SUBROUTINE fbdatin_radiance(iunit,mode,satellite,sensor,begintime,endtime,&! input
-                            l_bcor_ext,bcor_ext                          ,&! input
-                            rlat,rlon,in_time,surf_typ,obs,csr_qi        ,&! output
+                            l_bcor_ext,bcor_ext                       ,&! input
+                            rlat,rlon,in_time,surf_typ,obs,csr_qi     ,&! output
                             ierr,lend)
 !-------------------------------------------------------------------------------
 !
@@ -4302,6 +4457,8 @@ SUBROUTINE fbdatin_radiance(iunit,mode,satellite,sensor,begintime,endtime,&! inp
 !            20011108   Niels Bormann: Revised selection by (begintime,endtime]
 !            20011120   Christina K"opken: updated for GOES radiances
 !            20030205   Pauline Butterworth: test for sea-ice added
+!            20040209   Matthew Szyndel : Updated for MSG radiances
+!            20040721	Gerald van der Grijn: Updated for mode EARS
 !===============================================================================
 !
 ! Declarations:
@@ -4316,7 +4473,7 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 
   CHARACTER (LEN=*), INTENT(IN)  :: &
-    mode         ! monitoring mode, here it can have values: geos,noaa,dmsp
+    mode         ! monitoring mode, here it can have values: geos,noaa,dmsp,ears
 
   INTEGER, INTENT(IN)  :: &
     iunit      ,&! unit number
@@ -4394,7 +4551,7 @@ IMPLICIT NONE
       ierr=1
       RETURN
     ENDIF
-  CASE('noaa','dmsp')
+  CASE('noaa','dmsp','ears')
     IF (tovs%sat_no /= satellite .or. tovs%sensor /= sensor ) THEN
       ierr=1
       RETURN
@@ -4452,13 +4609,28 @@ IMPLICIT NONE
 !     csr_qi%qitot=            ! QI for CSR data
 !     csr_qi%qi1  =
 !     csr_qi%qi2  =
-    csr_qi(1)%pclear=tovs%mod_hum(1)
-    csr_qi(1)%pcloud=tovs%mod_hum(2)
-    csr_qi(1)%stdv  =tovs%mod_hum(3)
-    csr_qi(2)%pclear=tovs%mod_dry(1)
-    csr_qi(2)%pcloud=tovs%mod_dry(2)
-    csr_qi(2)%stdv  =tovs%mod_dry(3)
-  CASE('noaa')
+    IF (((tovs%sat_no >= 55) .AND. (tovs%sat_no <= 58)) .OR. &
+        ((tovs%sat_no >= 71) .AND. (tovs%sat_no <= 74))) THEN
+      csr_qi(1)%pclear=tovs%mod_hum(1)
+      csr_qi(1)%pcloud=tovs%mod_hum(2)
+      ! Channel 2 has less cloud than other channels
+      csr_qi(2)%pclear=tovs%mod_dry(1)
+      csr_qi(2)%pcloud=tovs%mod_dry(2)
+      DO I=3,8
+        csr_qi(I)%pclear=tovs%mod_hum(1)
+        csr_qi(I)%pcloud=tovs%mod_hum(2)
+      END DO
+      csr_qi(1)%stdv  =tovs%mod_hum(3)
+      csr_qi(2)%stdv  =tovs%mod_dry(3)
+    ELSE
+      csr_qi(1)%pclear=tovs%mod_hum(1)
+      csr_qi(1)%pcloud=tovs%mod_hum(2)
+      csr_qi(1)%stdv  =tovs%mod_hum(3)
+      csr_qi(2)%pclear=tovs%mod_dry(1)
+      csr_qi(2)%pcloud=tovs%mod_dry(2)
+      csr_qi(2)%stdv  =tovs%mod_dry(3)
+    ENDIF
+  CASE('noaa','ears')
     data_tovs%iscan_pos=tovs%scan_pos
 !   data_tovs%iproc_flag=tovs%proc_flag
   CASE('dmsp')
@@ -4977,6 +5149,7 @@ IMPLICIT NONE
                                                 ! to work
   REAL, ALLOCATABLE, SAVE  :: data(:,:)   ! Data array
   INTEGER, ALLOCATABLE, SAVE  :: data_flag(:,:) ! ODB-array for flag info
+  REAL(8), ALLOCATABLE, SAVE  :: zdata_flag(:,:) ! ODB-array for flag info
 
 
   INTEGER, SAVE              ::  &
@@ -5070,6 +5243,7 @@ IMPLICIT NONE
       IF(ALLOCATED(data)) DEALLOCATE(data)
       IF(ALLOCATED(data8)) DEALLOCATE(data8)
       IF(ALLOCATED(data_flag)) DEALLOCATE(data_flag)
+      IF(ALLOCATED(zdata_flag)) DEALLOCATE(zdata_flag)
       lend = .TRUE.
       ierr = 1
       RETURN
@@ -5109,13 +5283,18 @@ IMPLICIT NONE
     IF(ALLOCATED(data)) DEALLOCATE(data)
     IF(ALLOCATED(data8)) DEALLOCATE(data8)
     IF(ALLOCATED(data_flag)) DEALLOCATE(data_flag)
+    IF(ALLOCATED(zdata_flag)) DEALLOCATE(zdata_flag)
 
     ALLOCATE(data8(nra, 0:ncols))
     ALLOCATE(data(namv, 0:ncols+4))
-    ALLOCATE(data_flag(nra_flag, 0:ncols_flag))
+    ALLOCATE(zdata_flag(nra_flag, 0:ncols_flag)) ! odb_get is now REAL(8)-only
 
     rc = odb_get(h, view, data8, nrows, poolno=poolno)
-    rc = odb_get(h, view_flag, data_flag, nrows_flag, poolno=poolno)
+    rc = odb_get(h, view_flag, zdata_flag, nrows_flag, poolno=poolno)
+
+    ALLOCATE(data_flag(nra_flag, ncols_flag))
+    data_flag(1:nra_flag, 1:ncols_flag) = zdata_flag(1:nra_flag, 1:ncols_flag)
+    DEALLOCATE(zdata_flag)
 
   !----------------------------------------------
   ! Close database
@@ -5385,7 +5564,7 @@ IMPLICIT NONE
     ilat           = 3              ,&  ! items retrieved from binary file
     ilon           = 4              ,&
     icomp_method   = 5              ,&
-    iqi            = 6              ,&
+    iqi1           = 6              ,&  ! FIRST GUESS QI
     ip             = 7              ,&
     iu             = 8              ,&  ! u in odd rows
     iv             = 9              ,&  ! v in even rows
@@ -5395,6 +5574,7 @@ IMPLICIT NONE
     ian_dep_v      = 13             ,&  ! v in even rows
     iu_old         = 14             ,&  ! uncorrected FG u 
     iv_old         = 15             ,&  ! uncorrected FG v
+    iqi3           = 16             ,&  ! NO FIRST GUESS QI
     iactive        = 1              ,&
     ipassive       = 2              ,&
     irejected      = 3              ,&
@@ -5411,14 +5591,15 @@ IMPLICIT NONE
   ! Local variables:
   !-----------------
 
-  REAL(8) :: data8(15)     ! Data array
+  REAL(8) :: data8(16)     ! Data array
   INTEGER :: data_flag(12) ! ODB-array for flag info
 
   REAL(KIND=8)   :: &
     in_time                    ! Time of input data (yyyymmddhh.{min/60})
   
   INTEGER irerr
-  INTEGER j
+  INTEGER j,iqi
+
 
 !-------------------------------------------------------------------------------
 ! Begin Subroutine odb_datin_amv2
@@ -5516,6 +5697,7 @@ IMPLICIT NONE
   ENDIF
 
   surf_typ = iundef
+  iqi=iqi1
   obs_amv%qi  = REAL(data8(iqi),KIND=KIND(obs_amv%qi))
   obs_amv%p   = REAL(data8(ip),KIND=KIND(obs_amv%p))
   obs_amv%u   = REAL(data8(iu),KIND=KIND(obs_amv%u))
@@ -5853,6 +6035,509 @@ END SUBROUTINE odb_datin_airs
 !-------------------------------------------------------------------------------
 
 
+SUBROUTINE odb_datin_tcwv( unit_in, begintime, endtime,              & ! input
+                           rlat, rlon, surf_typ, obs, obs_tcwv,      & ! output
+                           ierr, lend)
+!-------------------------------------------------------------------------------
+!
+! Description:
+!   Reads TCWV information for one view from binary file extracted from the ODB. 
+! Author : Gerald van der Grijn
+!
+! History:
+! Version    Date      Name
+! ---------- --------- ----
+! Original   200503    Gerald van der Grijn (based on odb_datin_airs by Jonathan Smith)
+!
+!
+!===============================================================================
+!
+! Declarations:
+!-------------------------------------------------------------------------------
+! Modules used:   
+!===============================================================================
+
+IMPLICIT NONE
+
+!===============================================================================
+! Local parameters, scalars, arrays:
+!-------------------------------------------------------------------------------
+
+  INTEGER, INTENT(IN)  :: &
+    unit_in         ,& ! Input file unit
+    begintime       ,& ! End time (yyyymmddhh) of monitoring interval (inclusive)
+    endtime            ! End time (yyyymmddhh) of monitoring interval (inclusive)
+  
+  REAL, INTENT(OUT)    :: &
+    rlat, rlon         ! location of data
+
+  INTEGER, INTENT(OUT) :: &
+    surf_typ           ! surface type (2=land,3=sea) Sea ice not implemented
+
+  TYPE(obs_data),  INTENT(OUT) ::  & 
+    obs(:)             ! Data for all channels
+
+  TYPE(info_tcwv), INTENT(OUT) ::  & 
+    obs_tcwv(:)  ! Additional TCWV specific data
+
+  INTEGER, INTENT(OUT) :: &
+    ierr               ! error flag 0/1=ok/error
+
+  LOGICAL, INTENT(OUT) ::  &
+    lend               ! .false.=end of file
+
+! Local Parameters:
+!-----------------
+
+  INTEGER, PARAMETER    ::        &     
+    itime          = 1              ,&
+    isatid         = 2              ,& 
+    ilat           = 3              ,&
+    ilon           = 4              ,&
+    isurface       = 5              ,&
+    iobsval        = 6 - isurface   ,&
+    ifgdep         = 7 - isurface   ,&
+    iandep         = 8 - isurface   ,&
+    ibcor          = 9 - isurface   ,&
+    i1dvar         = 10 - isurface  ,&
+    iiterno        = 11 - isurface  ,&
+    iactive        = 12 - isurface  ,&
+    ipassive       = 13 - isurface  ,&
+    irejected      = 14 - isurface  ,&
+    iblacklisted   = 15 - isurface  ,&
+    irdb_rejected  = 16 - isurface  ,&
+    idat_redundant = 17 - isurface  ,&
+    ilev_redundant = 18 - isurface  ,&
+    iduplicate     = 19 - isurface  ,&
+    iredundant     = 20 - isurface  ,&
+    ivarqc         = 21 - isurface  ,&
+    ifg            = 22 - isurface  ,&
+    odb_sea        = 5              ,& ! value of sea in ODB
+    odb_land       = 2              ,& !   "   "  land "  "
+    odb_ice        = 4              ,& !   "   "  ice  "  " 
+    sat_sea        = 3              ,& ! value of sea for sat_mon
+    sat_land       = 2              ,& !   "   "  land "     "
+    sat_ice        = 4              ,& !   "   "  ice  "     "
+    max_tcwv_ch    = 1                 ! Maximum number of channels expected in data file
+     
+  REAL (KIND=8), PARAMETER :: &
+    hundred        =100.            ,& !to multiply date to give an offset from time 
+    tenthousand    =10000.             !to  divide  time  "   "   "    "     "  date 
+
+! Local variables:
+!-----------------
+  REAL (KIND=8)     :: in_time                       ! time & date combined 
+  REAL (KIND=8)     :: date                          ! date as a number to be read in from file
+
+  REAL              :: data_header( 1:isurface )     ! "Header" array of data for one fov
+  REAL              :: ch_data( iobsval:ifg )   ! data per channel (per fov)
+  REAL, PARAMETER   :: badvalue=2147483647
+
+  INTEGER           :: ioerr, num_chan, channel, skip, chanid, varno, surface, onedvar
+
+!-------------------------------------------------------------------------------
+! Begin Subroutine odb_datin_tcwv
+!-------------------------------------------------------------------------------
+
+!-------------------------------------------------------------------------------
+! Section 1: Read one record from binary file
+!-------------------------------------------------------------------------------
+  ierr = 0
+  lend = .FALSE.
+  READ(unit_in, IOSTAT=ioerr) date, data_header
+  IF (ioerr /= 0) THEN
+      PRINT *, ioerr, '=err from read @ ', date, data_header
+      lend=.true.
+      ierr=1
+      RETURN
+  END IF
+
+! Number of TCWV channels is 'hard coded' as 1
+!---------------------------------------------
+  num_chan = max_tcwv_ch
+  
+
+! Check time. When time is outside the requited time window set the cursor at
+! the start of the next FOV before exiting this subroutine.
+!----------------------------------------------------------------------------
+  in_time = (date*100.)+(DBLE(data_header(itime))/10000)
+  IF (begintime >= in_time .OR. endtime < in_time) THEN
+    ierr=1
+    
+    ! Read until start of next FOV
+    !-----------------------------
+    skip_all : DO skip = 1, num_chan
+      read( unit_in, IOSTAT=ioerr) ch_data
+    END DO skip_all
+    RETURN
+  END IF
+
+!-------------------------------------------------------------------------------
+! Section 2: Within odb_datin_tcwv
+!-------------------------------------------------------------------------------
+
+! Read rest of data for this view
+!--------------------------------
+  channels : DO channel = 1, num_chan
+    READ( unit_in, IOSTAT=ioerr) ch_data
+    IF (ioerr /= 0) THEN
+      PRINT*, 'WARNING: end of I/O on TCWV data file'
+      lend=.true.
+      ierr=1
+      RETURN
+    END IF 
+    
+    chanid=channel
+        
+    ! Do simple channel check
+    !---------------------------------------------------------------
+    good_id : IF ((chanid > max_tcwv_ch) .OR. (chanid < 1)) THEN 
+      PRINT*, 'WARNING: rejecting TCWV with unrealistic channel number ',chanid,' ch_data: ',ch_data
+      ierr=1
+    ELSE
+      onedvar = NINT(ch_data( i1dvar ))
+      
+      !
+      ! Store standard obs and departures info
+      !---------------------------------------
+      obs(chanid)%obs_dat  = ch_data( iobsval )
+      obs(chanid)%fg_dep   = ch_data( ifgdep ) + ch_data( ibcor )  ! remove bias to match rest of Satmon
+      obs(chanid)%an_dep   = ch_data( iandep ) + ch_data( ibcor )                                        
+      obs(chanid)%bias_cor = ch_data( ibcor )
+
+      ! Store TCWV specific info
+      !-------------------------
+      obs_tcwv(chanid)%ifail_1dvar = NINT(ch_data( i1dvar ))
+      obs_tcwv(chanid)%iiter = NINT(ch_data( iiterno ))
+      obs(chanid)%level    = chanid
+      obs(chanid)%flag%nodata = 0                     !this channel was found 
+      IF ( NINT(ch_data(idat_redundant)) == 0 ) THEN 
+        obs(chanid)%flag%active = 1            
+      ELSE 
+        obs(chanid)%flag%active = 0 
+      END IF
+    ! used flag from active & NOT rejected 
+      IF ( NINT(ch_data(irejected)) == 0 .AND. NINT(ch_data(iactive)) == 1 ) THEN 
+        obs(chanid)%flag%used = 1
+      ELSE
+        obs(chanid)%flag%used=0
+      END IF
+    ! VarQC-Flag
+      IF ( NINT(ch_data(ivarqc)) > 0 ) THEN
+        obs(chanid)%flag%varqc     = 1
+        obs(chanid)%flag%varqc_num = NINT(ch_data(ivarqc))
+      ELSE
+        obs(chanid)%flag%varqc=0
+        obs(chanid)%flag%varqc_num=0
+      END IF
+    ! redundancy
+      obs(chanid)%flag%redundant =  NINT(ch_data(iredundant))     + NINT(ch_data(idat_redundant))  &
+                                  + NINT(ch_data(ilev_redundant)) + NINT(ch_data(iduplicate))
+    ! FG-rejection
+      IF (  (NINT(ch_data(irejected)) == 1) .AND.  &
+         ( NINT(ch_data(ifg)) == 2 .OR. NINT(ch_data(ifg)) == 3) ) THEN
+        obs(chanid)%flag%fgrej   =  1
+      ELSE    
+        obs(chanid)%flag%fgrej   =  0
+      END IF
+    ! RDB-rejection
+      obs(chanid)%flag%rdbrej      = NINT(ch_data(irdb_rejected))
+    ! blacklisted
+      obs(chanid)%flag%blacklisted = NINT(ch_data(iblacklisted))
+    ! passsive
+      obs(chanid)%flag%passive     = NINT(ch_data(ipassive))
+    END IF good_id
+  END DO channels
+  
+!-------------------------------------------------------------------------------
+! Section 3. (within odb_datin_tcwv)
+!-------------------------------------------------------------------------------
+
+! Now assign the fov data
+!-----------------------------
+
+! Lat/lon
+!--------
+  rlat  = data_header(ilat)
+  rlon  = data_header(ilon)
+  IF(rlat > 90. .OR. rlat < -90. .OR. rlon > 360. .OR. rlon < -360.)THEN
+    PRINT*, 'WARNING: rejecting FOV with unrealistic lat/lon'
+    ierr = 1
+    RETURN
+  END IF
+
+! Surface 
+!--------
+  surface  = NINT( data_header( isurface ) )
+  IF (surface == odb_sea) THEN
+    surf_typ = sat_sea
+  ELSE
+    IF (surface == odb_land) THEN
+      surf_typ = sat_land
+    ELSE IF (surface == odb_ice) THEN
+      surf_typ = sat_ice
+    ELSE
+      surf_typ = iundef
+    END IF
+  END IF
+  
+  RETURN
+
+END SUBROUTINE odb_datin_tcwv
+!-------------------------------------------------------------------------------
+
+
+SUBROUTINE odb_datin_dmsprainy( unit_in, begintime, endtime,              & ! input
+                           rlat, rlon, surf_typ, obs, obs_dmsprainy,      & ! output
+                           ierr, lend)
+!-------------------------------------------------------------------------------
+!
+! Description:
+!   Reads rain affected radiance (from DMSP) information for one view from
+!   binary file extracted from the ODB. 
+! Author : Gerald van der Grijn
+!
+! History:
+! Version    Date      Name
+! ---------- --------- ----
+! Original   200503    Gerald van der Grijn (based on odb_datin_airs by Jonathan Smith)
+!
+!
+!===============================================================================
+!
+! Declarations:
+!-------------------------------------------------------------------------------
+! Modules used:   
+!===============================================================================
+
+IMPLICIT NONE
+
+!===============================================================================
+! Local parameters, scalars, arrays:
+!-------------------------------------------------------------------------------
+
+  INTEGER, INTENT(IN)  :: &
+    unit_in         ,& ! Input file unit
+    begintime       ,& ! End time (yyyymmddhh) of monitoring interval (inclusive)
+    endtime            ! End time (yyyymmddhh) of monitoring interval (inclusive)
+  
+  REAL, INTENT(OUT)    :: &
+    rlat, rlon         ! location of data
+
+  INTEGER, INTENT(OUT) :: &
+    surf_typ           ! surface type (2=land,3=sea) Sea ice not implemented
+
+  TYPE(obs_data),  INTENT(OUT) ::  & 
+    obs(:)             ! Data for all channels
+
+  TYPE(info_tcwv), INTENT(OUT) ::  & 
+    obs_dmsprainy(:)  ! Additional dmsprainy specific data
+
+  INTEGER, INTENT(OUT) :: &
+    ierr               ! error flag 0/1=ok/error
+
+  LOGICAL, INTENT(OUT) ::  &
+    lend               ! .false.=end of file
+
+! Local Parameters:
+!-----------------
+
+  INTEGER, PARAMETER    ::        &     
+    itime          = 1              ,&
+    isatid         = 2              ,&
+    ilat           = 3              ,&
+    ilon           = 4              ,&
+    isurface       = 5              ,&
+    ichanid        = 6 - isurface   ,&
+    iobsval        = 7 - isurface   ,&
+    ifgdep         = 8 - isurface   ,&
+    iandep         = 9  - isurface  ,&
+    ibcor          = 10 - isurface  ,&
+    i1dvar         = 11 - isurface  ,&
+    iiterno        = 12 - isurface  ,&
+    iactive        = 13 - isurface  ,&
+    ipassive       = 14 - isurface  ,&
+    irejected      = 15 - isurface  ,&
+    iblacklisted   = 16 - isurface  ,&
+    irdb_rejected  = 17 - isurface  ,&
+    idat_redundant = 18 - isurface  ,&
+    ilev_redundant = 19 - isurface  ,&
+    iduplicate     = 20 - isurface  ,&
+    iredundant     = 21 - isurface  ,&
+    ivarqc         = 22 - isurface  ,&
+    ifg            = 23 - isurface  ,&
+    odb_sea        = 5              ,& ! value of sea in ODB
+    odb_land       = 2              ,& !   "   "  land "  "
+    odb_ice        = 4              ,& !   "   "  ice  "  "
+    sat_sea        = 3              ,& ! value of sea for sat_mon
+    sat_land       = 2              ,& !   "   "  land "     "
+    sat_ice        = 4              ,& !   "   "  ice  "     "
+    max_dmsprainy_ch = 7              ! Maximum number of channels expected in data file
+     
+  REAL (KIND=8), PARAMETER :: &
+    hundred        =100.            ,& !to multiply date to give an offset from time 
+    tenthousand    =10000.             !to  divide  time  "   "   "    "     "  date 
+
+! Local variables:
+!-----------------
+  REAL (KIND=8)     :: in_time                       ! time & date combined 
+  REAL (KIND=8)     :: date                          ! date as a number to be read in from file
+
+  REAL              :: data_header( 1:isurface )     ! "Header" array of data for one fov
+  REAL              :: ch_data( ichanid:ifg )        ! data per channel (per fov)
+  REAL, PARAMETER   :: badvalue=2147483647
+
+  INTEGER           :: ioerr, num_chan, channel, skip, chanid, varno, surface, onedvar
+
+!-------------------------------------------------------------------------------
+! Begin Subroutine odb_datin_dmsprainy
+!-------------------------------------------------------------------------------
+
+!-------------------------------------------------------------------------------
+! Section 1: Read one record from binary file
+!-------------------------------------------------------------------------------
+  ierr = 0
+  lend = .FALSE.
+  READ(unit_in, IOSTAT=ioerr) date, data_header
+  IF (ioerr /= 0) THEN
+      PRINT *, ioerr, '=err from read @ ', date, data_header
+      lend=.true.
+      ierr=1
+      RETURN
+  END IF
+
+  num_chan = max_dmsprainy_ch
+
+! Check time. When time is outside the requited time window set the cursor at
+! the start of the next FOV before exiting this subroutine.
+!----------------------------------------------------------------------------
+  in_time = (date*100.)+(DBLE(data_header(itime))/10000)
+  IF (begintime >= in_time .OR. endtime < in_time) THEN
+    ierr=1
+    
+    ! Read until start of next FOV
+    !-----------------------------
+    skip_all : DO skip = 1, num_chan
+      read( unit_in, IOSTAT=ioerr) ch_data
+    END DO skip_all
+    RETURN
+  END IF
+
+!-------------------------------------------------------------------------------
+! Section 2: Within odb_datin_dmsprainy
+!-------------------------------------------------------------------------------
+
+! Read rest of data for this view
+!--------------------------------
+  channels : DO channel = 1, num_chan
+    READ( unit_in, IOSTAT=ioerr) ch_data
+    IF (ioerr /= 0) THEN
+      PRINT*, 'WARNING: end of I/O on dmsprainy data file'
+      lend=.true.
+      ierr=1
+      RETURN
+    END IF 
+    
+    chanid = NINT(ch_data( ichanid )) 
+        
+    ! Do simple channel check
+    !---------------------------------------------------------------
+    good_id : IF ((chanid > max_dmsprainy_ch) .OR. (chanid < 1)) THEN 
+      PRINT*, 'WARNING: rejecting dmsprainy with unrealistic channel number ',chanid,' ch_data: ',ch_data
+      ierr=1
+    ELSE
+      onedvar = NINT(ch_data( i1dvar ))
+       
+      !
+      ! Store standard obs and departures info
+      !---------------------------------------
+      obs(chanid)%obs_dat  = ch_data( iobsval )
+      obs(chanid)%fg_dep   = ch_data( ifgdep ) + ch_data( ibcor )  ! remove bias to match rest of Satmon
+      obs(chanid)%an_dep   = ch_data( iandep ) + ch_data( ibcor )
+      obs(chanid)%bias_cor = ch_data( ibcor )
+      obs(chanid)%level = chanid
+      
+      ! Store dmsprainy specific info
+      !-------------------------
+      obs_dmsprainy(chanid)%ifail_1dvar = NINT(ch_data( i1dvar ))
+      obs_dmsprainy(chanid)%iiter = NINT(ch_data( iiterno ))
+      
+      ! Store flag info
+      !-------------------------
+      obs(chanid)%flag%nodata = 0
+      IF (ch_data(idat_redundant) == 0 ) THEN 
+        obs(chanid)%flag%active = 1            
+      ELSE 
+        obs(chanid)%flag%active = 0 
+      END IF
+    ! used flag from active & NOT rejected 
+      IF ( ch_data(irejected) == 0 .AND. ch_data(iactive) == 1) THEN 
+        obs(chanid)%flag%used = 1
+      ELSE
+        obs(chanid)%flag%used=0
+      END IF
+    ! VarQC-Flag
+      IF ( ch_data(ivarqc) > 0 ) THEN
+        obs(chanid)%flag%varqc     = 1
+        obs(chanid)%flag%varqc_num = ch_data(ivarqc)
+      ELSE
+        obs(chanid)%flag%varqc=0
+        obs(chanid)%flag%varqc_num=0
+      END IF
+    ! redundancy
+      obs(chanid)%flag%redundant =  ch_data(iredundant)     + ch_data(idat_redundant)  &
+                                   + ch_data(ilev_redundant) + ch_data(iduplicate)
+    ! FG-rejection
+      IF (  (ch_data(irejected) == 1) .AND.  &
+         ( ch_data(ifg) == 2 .OR. ch_data(ifg) == 3) ) THEN
+        obs(chanid)%flag%fgrej   =  1
+      ELSE    
+        obs(chanid)%flag%fgrej   =  0
+      END IF
+    ! RDB-rejection
+      obs(chanid)%flag%rdbrej      = ch_data(irdb_rejected)
+    ! blacklisted
+      obs(chanid)%flag%blacklisted = ch_data(iblacklisted)
+    ! passsive
+      obs(chanid)%flag%passive     = ch_data(ipassive)
+    END IF good_id
+  END DO channels
+  
+!-------------------------------------------------------------------------------
+! Section 3. (within odb_datin_dmsprainy)
+!-------------------------------------------------------------------------------
+
+! Now assign the fov data
+!-----------------------------
+
+! Lat/lon
+!--------
+  rlat  = data_header(ilat)
+  rlon  = data_header(ilon)
+  IF(rlat > 90. .OR. rlat < -90. .OR. rlon > 360. .OR. rlon < -360.)THEN
+    PRINT*, 'WARNING: rejecting FOV with unrealistic lat/lon'
+    ierr = 1
+    RETURN
+  END IF
+
+! Surface 
+!--------
+  surface  = NINT( data_header( isurface ) )
+  IF (surface == odb_sea) THEN
+    surf_typ = sat_sea
+  ELSE
+    IF (surface == odb_land) THEN
+      surf_typ = sat_land
+    ELSE 
+      surf_typ = iundef
+    END IF
+  END IF
+  
+  RETURN
+
+END SUBROUTINE odb_datin_dmsprainy
+!-------------------------------------------------------------------------------
+
 
 SUBROUTINE qc1_rad_ir(obs_dat,l_qc,n_qc)
 !-------------------------------------------------------------------------------
@@ -6004,6 +6689,78 @@ IMPLICIT NONE
 
 !-------------------------------------------------------------------------------
 END SUBROUTINE qc1_rad_mw
+
+
+SUBROUTINE qc1_tcwv(obs_dat,l_qc,n_qc)
+!-------------------------------------------------------------------------------
+!
+! Description:
+!   Check of TCWV data for gross errors.
+!
+! Method: Observed values outside rather wide min,max values.
+!         Values outside that range are flagged as bad data (l_qc=false).
+!
+! Author : Gerald van der Grijn
+!
+! History:
+! Version    Date       Name
+! ---------- ---------- ----
+! Initial    200503	Gerald van der Grijn (based on qc1_rad_mw)
+!
+!===============================================================================
+!
+! Declarations:
+!===============================================================================
+
+IMPLICIT NONE
+
+!===============================================================================
+! Input/output scalars, arrays:
+!-------------------------------------------------------------------------------
+   
+  REAL, INTENT(IN)    :: &
+    obs_dat(:)  ! observed data for each channel
+
+  LOGICAL, INTENT(OUT)  :: &
+    l_qc(:)     ! .true./.false. = data ok/bad
+  INTEGER, INTENT(INOUT)  :: &
+    n_qc(:)     ! total number of rejected data in each channel
+
+! Local parameters, scalars, arrays:
+!------------------------------------
+  INTEGER  :: ich     ! 
+ 
+  REAL, PARAMETER :: &
+    tcwvmin=0.      ,& ! minimum tolerated value
+    tcwvmax=100.       ! maximum tolerated value
+      
+!-------------------------------------------------------------------------------
+! Begin Subroutine qc1_tcwv
+!-------------------------------------------------------------------------------
+  IF (SIZE(obs_dat) > 1) THEN
+    PRINT*, 'qc1_tcwv: Too many channels for subroutine qc1_tcwv'
+    CALL EXIT(1)
+  ENDIF
+
+!-------------------------------------------------------------------------------
+! Section 1: check for missing/bad data
+!-------------------------------------------------------------------------------
+
+  l_qc = .true.
+  
+  DO ich=1,SIZE(obs_dat)
+
+    IF ( obs_dat(ich) < tcwvmin .or. obs_dat(ich) > tcwvmax ) THEN
+         l_qc(ich)=.false.
+         n_qc(ich)=n_qc(ich)+1
+    ENDIF
+
+  ENDDO
+
+  RETURN
+
+!-------------------------------------------------------------------------------
+END SUBROUTINE qc1_tcwv
 
 SUBROUTINE satqc_hirs(obs,nobs,max_satqc,sat_qc)
 !-------------------------------------------------------------------------------
@@ -6418,6 +7175,65 @@ IMPLICIT NONE
          sat_qc(ich)%l_qc(3) = .true.
          sat_qc(ich)%nflag_qc(3)=sat_qc(ich)%nflag_qc(3) + 1
     ENDIF
+
+  ! Selection depending on data usage: fg+varQC rejected data
+  !----------------------------------------------------------
+    WHERE ( obs(:)%flag%fgrej == 1 .or. &
+          ( obs(:)%flag%varqc == 1 .and. obs(:)%flag%varqc_num == 3) )
+         sat_qc(:)%l_qc(5) = .true.
+         sat_qc(:)%nflag_qc(5)=sat_qc(:)%nflag_qc(5) + 1
+    ENDWHERE
+
+  CASE(21)  ! MSG
+    ich_window=6
+
+  ! WV channel
+  !------------
+    DO ich=2,3
+      IF ( csr_qi(ich)%pclear <  70. ) THEN
+           sat_qc(ich)%l_qc(1) = .true.
+           sat_qc(ich)%nflag_qc(1)=sat_qc(ich)%nflag_qc(1) + 1
+      ENDIF
+      IF ( csr_qi(ich)%pclear >= 70. ) THEN
+           sat_qc(ich)%l_qc(2) = .true.
+           sat_qc(ich)%nflag_qc(2)=sat_qc(ich)%nflag_qc(2) + 1
+      ENDIF
+      IF ( csr_qi(ich_window)%pclear >= 100. ) THEN
+           sat_qc(ich)%l_qc(3) = .true.
+           sat_qc(ich)%nflag_qc(3)=sat_qc(ich)%nflag_qc(3) + 1
+      ENDIF
+    END DO
+
+  ! IR channel
+  !------------
+    ich = 1
+    IF ( csr_qi(ich)%pclear <  80. ) THEN
+         sat_qc(ich)%l_qc(1) = .true.
+         sat_qc(ich)%nflag_qc(1)=sat_qc(ich)%nflag_qc(1) + 1
+    ENDIF
+    IF ( csr_qi(ich)%pclear >= 80. ) THEN
+         sat_qc(ich)%l_qc(2) = .true.
+         sat_qc(ich)%nflag_qc(2)=sat_qc(ich)%nflag_qc(2) + 1
+    ENDIF
+    IF ( csr_qi(ich_window)%pclear >= 100. ) THEN
+         sat_qc(ich)%l_qc(3) = .true.
+         sat_qc(ich)%nflag_qc(3)=sat_qc(ich)%nflag_qc(3) + 1
+    ENDIF
+
+    DO ich=4,8
+      IF ( csr_qi(ich)%pclear <  80. ) THEN
+           sat_qc(ich)%l_qc(1) = .true.
+           sat_qc(ich)%nflag_qc(1)=sat_qc(ich)%nflag_qc(1) + 1
+      ENDIF
+      IF ( csr_qi(ich)%pclear >= 80. ) THEN
+           sat_qc(ich)%l_qc(2) = .true.
+           sat_qc(ich)%nflag_qc(2)=sat_qc(ich)%nflag_qc(2) + 1
+      ENDIF
+      IF ( csr_qi(ich_window)%pclear >= 100. ) THEN
+           sat_qc(ich)%l_qc(3) = .true.
+           sat_qc(ich)%nflag_qc(3)=sat_qc(ich)%nflag_qc(3) + 1
+      ENDIF
+    END DO
 
   ! Selection depending on data usage: fg+varQC rejected data
   !----------------------------------------------------------
@@ -7126,6 +7942,88 @@ ENDIF
 !-------------------------------------------------------------------------------
 END SUBROUTINE satqc_ssmi
 
+SUBROUTINE satqc_tcwv(obs,obs_spec,max_satqc,sat_qc)
+!-------------------------------------------------------------------------------
+!
+! Description:
+!   Select TCWV data according to following criteria :
+!   1. iterations <= 5
+!   2. iterations <= 10
+!   3. iterations <= 15
+!   4. iterations > 15
+!   5. good 1dvar
+!
+! Author : Gerald van der Grijn
+!
+! History:
+! Version    Date       Name
+! ---------- ---------- ----
+! Initial    200503	Gerald van der Grijn
+!
+!===============================================================================
+!
+! Declarations:
+!===============================================================================
+
+IMPLICIT NONE
+
+!===============================================================================
+! Input/output scalars, arrays:
+!-------------------------------------------------------------------------------
+   
+  TYPE(obs_data), INTENT(IN)    ::   &
+    obs(:)                  ! obs data, fg_dep, bcor etc per channel
+  TYPE(info_tcwv), INTENT(IN)    ::   &
+    obs_spec(:)       ! additional specific information
+
+  INTEGER, INTENT(IN) ::   &
+    max_satqc               ! number of additional QCs possible
+  TYPE(qc_checks), INTENT(OUT)    ::   &
+    sat_qc(:)               ! quality flagging results on each channel
+
+  INTEGER      :: i
+
+!-------------------------------------------------------------------------------
+! Begin Subroutine satqc_tcwv
+!-------------------------------------------------------------------------------
+
+  DO i=1,max_satqc
+     sat_qc(:)%l_qc(i) = .false.
+  ENDDO
+
+! Selection depending on number of iterations
+!--------------------------------------------
+  WHERE ( obs_spec(:)%iiter <= 5 )
+       sat_qc(:)%l_qc(1) = .true.
+       sat_qc(:)%nflag_qc(1)=sat_qc(:)%nflag_qc(1) + 1
+  END WHERE
+
+  WHERE ( obs_spec(:)%iiter <= 10 )
+       sat_qc(:)%l_qc(2) = .true.
+       sat_qc(:)%nflag_qc(2)=sat_qc(:)%nflag_qc(2) + 1
+  END WHERE
+
+  WHERE ( obs_spec(:)%iiter <= 15 )
+       sat_qc(:)%l_qc(3) = .true.
+       sat_qc(:)%nflag_qc(3)=sat_qc(:)%nflag_qc(3) + 1
+  ENDWHERE
+  
+  WHERE ( obs_spec(:)%iiter > 15 )
+       sat_qc(:)%l_qc(4) = .true.
+       sat_qc(:)%nflag_qc(4)=sat_qc(:)%nflag_qc(4) + 1
+  END WHERE
+  
+  WHERE ( obs_spec(:)%ifail_1dvar == 0 )
+       sat_qc(:)%l_qc(5) = .true.
+       sat_qc(:)%nflag_qc(5)=sat_qc(:)%nflag_qc(5) + 1
+  END WHERE
+  
+  RETURN
+
+!-------------------------------------------------------------------------------
+END SUBROUTINE satqc_tcwv
+
+
 SUBROUTINE satqc_airs( obs, max_satqc, sat_qc )
 !-------------------------------------------------------------------------------
 !
@@ -7743,7 +8641,7 @@ END SUBROUTINE add_hist
 ! Module procedure for calculating time means on a geographical grid.
 !-------------------------------------------------------------------------------
 
-SUBROUTINE  add_geo(rlat,rlon,isel,obs)
+SUBROUTINE  add_geo(rlat,rlon,isel,maxflag,obs,sat_qc)
 !-------------------------------------------------------------------------------
 !
 ! Description:
@@ -7776,16 +8674,20 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 
   INTEGER, INTENT(IN)   ::  &
-    isel(:)       ! selected channels
+    isel(:)       ,&! selected channels
+    maxflag
 
   TYPE(obs_data), INTENT(IN) :: obs(:)
-
+  TYPE(qc_checks), INTENT(IN) :: sat_qc(:)
+  
   REAL, INTENT(IN)::  &
     rlat,rlon     ! lat/lon position of the current set of data
 
   INTEGER     :: &
     ilon,ilat   ,&! indices of data position in regular lon/lat grid
-    i             ! loop index
+    is          ,&! channel counter
+    iflag,if    ,&! flag index
+    i,j,jj        ! loop index
 
   REAL        :: &
     xlon          ! longitute adjusted to lie in interval [0.,360.]
@@ -7812,45 +8714,71 @@ IMPLICIT NONE
 ! Section 2: add data to average grid 
 !-------------------------------------------------------------------------------
 
- chan_loop: DO i = 1,SIZE(obs)
+ chan_loop: DO i = 1,SIZE(obs)                        ! i-th observation
+!-----------------------------
 
+! check if channel selected and if good data in this channel/level
    IF(.NOT.ANY(isel == obs(i)%level)) CYCLE chan_loop
-
-! check if good/selected data in this channel/level
    IF (.not.obs(i)%l_qc) CYCLE chan_loop    
+   DO j = 1,SIZE(isel)
+       IF( isel(j) == obs(i)%level ) is = j       ! index in netcdf file
+   ENDDO  
+   
+   flag_loop: DO if=1,maxflag
+   !---------------------------
+     iflag=0
+     ! flags from IFS (analysis usage)
+     !--------------------------------
+     IF(if == 1 .and. obs(i)%flag%nodata == 0) iflag=if                                   !all data
+     IF(if == 2 .and. obs(i)%flag%active ==1 ) iflag=if                                   !active data
+     IF(if == 3 .and. obs(i)%flag%used ==1   ) iflag=if                                   !used data
+     IF(if == 4 .and. obs(i)%flag%varqc ==1 .and. obs(i)%flag%varqc_num == 3) iflag=if    !varqc rej
+     IF(if == 5 .and. obs(i)%flag%blacklisted ==1) iflag=if                               !blacklisted
+     IF(if == 6 .and. obs(i)%flag%fgrej ==1      ) iflag=if                               !fg rej
+     IF(if == 7 .and.(obs(i)%flag%passive == 1 .or. obs(i)%flag%blacklisted == 1 .or.  &  !not active
+             obs(i)%flag%fgrej == 1)             ) iflag=if
+     IF(if == 8 .and. (obs(i)%flag%rdbrej ==1 .or. obs(i)%flag%redundant == 1 .or.  &     !failed
+        (obs(i)%flag%varqc == 1 .and. obs(i)%flag%varqc_num == 3))) iflag=if
 
-   WHERE (isel == obs(i)%level)
-! total number of data and for grid square
-     g_number(:,ilat,ilon)    = g_number(:,ilat,ilon) + 1.
-     ngeo(:) = ngeo(:)+1
+     ! flags from sat monitor (any QC on obs)
+     !---------------------------------------
+     DO jj=1,max_satqc
+        IF(if == 10+jj .and. sat_qc(i)%l_qc(jj) ) iflag=if                                   !all data
+     ENDDO
 
-! observation
-     g_obs(:,ilat,ilon)     = g_obs(:,ilat,ilon) + obs(i)%obs_dat
-     g_obs_rms(:,ilat,ilon) = g_obs_rms(:,ilat,ilon) + obs(i)%obs_dat*obs(i)%obs_dat
+     IF (iflag == 0) CYCLE flag_loop
 
-! FG - deviation (uncorrected)
-     g_fg_dep(:,ilat,ilon)     = g_fg_dep(:,ilat,ilon) + obs(i)%fg_dep
-     g_fg_dep_rms(:,ilat,ilon) = g_fg_dep_rms(:,ilat,ilon) + obs(i)%fg_dep*obs(i)%fg_dep
+   ! total number of data and for grid square
+     g_number(iflag,is,ilat,ilon)    = g_number(iflag,is,ilat,ilon) + 1.
+     ngeo(iflag,is) = ngeo(iflag,is)+1
 
-! ANA - deviation
-     g_an_dep(:,ilat,ilon)     = g_an_dep(:,ilat,ilon) + obs(i)%an_dep
-     g_an_dep_rms(:,ilat,ilon) = g_an_dep_rms(:,ilat,ilon) + obs(i)%an_dep*obs(i)%an_dep
+   ! observation
+     g_obs(iflag,is,ilat,ilon)     = g_obs(iflag,is,ilat,ilon) + obs(i)%obs_dat
+     g_obs_rms(iflag,is,ilat,ilon) = g_obs_rms(iflag,is,ilat,ilon) + obs(i)%obs_dat*obs(i)%obs_dat
 
-! bias correction
-     g_bcor(:,ilat,ilon)     = g_bcor(:,ilat,ilon) + obs(i)%bias_cor
-     g_bcor_rms(:,ilat,ilon) = g_bcor_rms(:,ilat,ilon) + obs(i)%bias_cor*obs(i)%bias_cor
+   ! FG - deviation (uncorrected)
+     g_fg_dep(iflag,is,ilat,ilon)     = g_fg_dep(iflag,is,ilat,ilon) + obs(i)%fg_dep
+     g_fg_dep_rms(iflag,is,ilat,ilon) = g_fg_dep_rms(iflag,is,ilat,ilon) + obs(i)%fg_dep*obs(i)%fg_dep
+          
+   ! ANA - deviation
+     g_an_dep(iflag,is,ilat,ilon)     = g_an_dep(iflag,is,ilat,ilon) + obs(i)%an_dep
+     g_an_dep_rms(iflag,is,ilat,ilon) = g_an_dep_rms(iflag,is,ilat,ilon) + obs(i)%an_dep*obs(i)%an_dep
 
-    END WHERE
-  ENDDO chan_loop
+   ! bias correction
+     g_bcor(iflag,is,ilat,ilon)     = g_bcor(iflag,is,ilat,ilon) + obs(i)%bias_cor
+     g_bcor_rms(iflag,is,ilat,ilon) = g_bcor_rms(iflag,is,ilat,ilon) + obs(i)%bias_cor*obs(i)%bias_cor
 
-  RETURN
+   ENDDO flag_loop
+ ENDDO chan_loop
+ 
+ RETURN
 
 !-------------------------------------------------------------------------------
 END SUBROUTINE add_geo
 
 ! Module procedure for calculating zonal mean fields for hovmoeller plots
 !-------------------------------------------------------------------------------
-SUBROUTINE  add_hov(rlat,isel,obs)
+SUBROUTINE  add_hov(rlat,isel,maxflag,obs,sat_qc)
 !-------------------------------------------------------------------------------
 !
 ! Description:
@@ -7883,17 +8811,21 @@ IMPLICIT NONE
 ! Local parameters, scalars, arrays:
 !-------------------------------------------------------------------------------
   INTEGER, INTENT(IN)   ::  &
-    isel(:)      ! selected channels
+    isel(:)      ,&! selected channels
+    maxflag
 
   REAL, INTENT(IN)::  &
     rlat         ! lat position of the current set of data
 
   TYPE(obs_data), INTENT(IN) :: obs(:)
-
+  TYPE(qc_checks), INTENT(IN) :: sat_qc(:)
+  
   INTEGER     :: &
     nlat_h      ,&! number of latitude lines in grid (=180/dlat_h)
     ilat        ,&! index in regular lat grid
-    i             ! loop index
+    is          ,&! channel counter
+    iflag,if    ,&! flag index
+    i,j,jj        ! loop index
 
 !-------------------------------------------------------------------------------
 ! Begin Subroutine add_hov
@@ -7914,31 +8846,67 @@ IMPLICIT NONE
   chan_loop: DO i = 1,SIZE(obs)                    ! i-th observation
  !-----------------------------
 
+! check if channel selected and if good data in this channel
      IF(.NOT.ANY(isel == obs(i)%level)) CYCLE chan_loop
+     IF (.not.obs(i)%l_qc) CYCLE chan_loop    
+     DO j = 1,SIZE(isel)
+       IF( isel(j) == obs(i)%level ) is = j       ! index in netcdf file
+     ENDDO  
+    
 
 ! check if good/selected data in this channel/level
       IF (.not.obs(i)%l_qc) CYCLE chan_loop
+   
+      flag_loop: DO if=1,maxflag
+      !---------------------------
+        iflag=0
+        ! flags from IFS (analysis usage)
+        !--------------------------------
+        IF(if == 1 .and. obs(i)%flag%nodata == 0) iflag=if                                   !all data
+        IF(if == 2 .and. obs(i)%flag%active ==1 ) iflag=if                                    !active data
+        IF(if == 3 .and. obs(i)%flag%used ==1   ) iflag=if                                   !used data
+        IF(if == 4 .and. obs(i)%flag%varqc ==1 .and. obs(i)%flag%varqc_num == 3) iflag=if    !varqc rej
+        IF(if == 5 .and. obs(i)%flag%blacklisted ==1) iflag=if                               !blacklisted
+        IF(if == 6 .and. obs(i)%flag%fgrej ==1      ) iflag=if                               !fg rej
+        IF(if == 7 .and.(obs(i)%flag%passive == 1 .or. obs(i)%flag%blacklisted == 1 .or. &   !not active
+                         obs(i)%flag%fgrej == 1)) iflag=if
+        IF(if == 8 .and.(obs(i)%flag%rdbrej ==1 .or. obs(i)%flag%redundant == 1 .or. &       !failed
+                        (obs(i)%flag%varqc == 1 .and. obs(i)%flag%varqc_num == 3))) iflag=if
 
-     WHERE (isel == obs(i)%level)
-! total number of data and for grid square
-         h_number(ilat,:)    = h_number(ilat,:) + 1
-         nhov(:) = nhov(:)+1
+        ! flags from sat monitor (any QC on obs)
+        !---------------------------------------
+        DO jj=1,max_satqc
+           IF(if == 10+jj .and. sat_qc(i)%l_qc(jj) ) iflag=if                                !all data
+        ENDDO
 
-! observation
-         h_obs(ilat,:)           = h_obs(ilat,:) + obs(i)%obs_dat
+        IF (iflag == 0) CYCLE flag_loop
+	
+!	WHERE (isel == obs(i)%level)
+          
+      ! total number of data and for grid square
+          h_number(ilat,is,iflag)    = h_number(ilat,is,iflag) + 1
+          nhov(is,iflag) = nhov(is,iflag)+1
 
-! FG - deviation 
-         h_fg_dep(ilat,:)      = h_fg_dep(ilat,:) + obs(i)%fg_dep
+      ! observation
+          h_obs(ilat,is,iflag)           = h_obs(ilat,is,iflag) + obs(i)%obs_dat
+          h_obs_rms(ilat,is,iflag)       = h_obs_rms(ilat,is,iflag) + obs(i)%obs_dat*obs(i)%obs_dat
 
-! ANA - deviation
-         h_an_dep(ilat,:)      = h_an_dep(ilat,:) + obs(i)%an_dep
+      ! FG - deviation 
+          h_fg_dep(ilat,is,iflag)      = h_fg_dep(ilat,is,iflag) + obs(i)%fg_dep
+          h_fg_dep_rms(ilat,is,iflag)  = h_fg_dep_rms(ilat,is,iflag) + obs(i)%fg_dep*obs(i)%fg_dep
 
-! bias correction
-         h_bcor(ilat,:)       = h_bcor(ilat,:) + obs(i)%bias_cor
+      ! ANA - deviation
+          h_an_dep(ilat,is,iflag)      = h_an_dep(ilat,is,iflag) + obs(i)%an_dep
+          h_an_dep_rms(ilat,is,iflag)  = h_an_dep_rms(ilat,is,iflag) + obs(i)%an_dep*obs(i)%an_dep
 
-      END WHERE
+      ! bias correction
+          h_bcor(ilat,is,iflag)       = h_bcor(ilat,is,iflag) + obs(i)%bias_cor
+          h_bcor_rms(ilat,is,iflag)   = h_bcor_rms(ilat,is,iflag) + obs(i)%bias_cor*obs(i)%bias_cor
 
-  ENDDO chan_loop
+!       END WHERE
+      
+      ENDDO flag_loop
+    ENDDO chan_loop
 
   RETURN
 !-------------------------------------------------------------------------------
@@ -8044,7 +9012,7 @@ IMPLICIT NONE
         if (data_o3%cc == iundef)           data_o3%cc = -9
 
         SELECT CASE (TRIM(mode))
-        CASE ('o3')
+        CASE ('o3','o3knmi')
           WRITE(unit,'(I10.10,1x,2F8.2,1x,F8.2,(3(1x,E10.3)),x,I2,x,I5,x,I3,x,I6,x,I3,6(1x,i1))') &
                midtime,rlat,rlon,data_o3%sol_elev,zdat,z_fg,z_an, &
                data_o3%iqc,data_o3%fov ,&
@@ -8107,7 +9075,7 @@ WRITE(unit,'(i10.10,1x,f6.2,1x,f7.2,1x,i1,1x,f4.1,3(1x,f5.1),1x,f5.1,2(1x,f5.1),
                 obs(ich)%flag%blacklisted,obs(ich)%flag%used           ,& ! blackl, used
                 isat_qc(1:3)                                              ! satqc 1-3
           ENDIF
-        CASE('noaa','dmsp','airs')
+        CASE('noaa','dmsp','airs','ears')
           WRITE(unit,'(i8.8,1x,i2.2,1x,f6.2,1x,f7.2,i3,(5(1x,f8.3)),7i2)') &
                day,hh,rlat,rlon,surf_typ,      &
                zdat,z_fg,z_an,zdat-bcor,obs(ich)%fg_dep-bcor    ,&
@@ -8145,7 +9113,7 @@ END SUBROUTINE out_scatter
 !-------------------------------------------------------------------------------
 SUBROUTINE out_geo_nc(file_nc,satellite,sensor,codetype,expver       ,&
                    lgeo_tslot,begintime,midtime,endtime              ,&
-                   nselect,isel                                      ,&
+                   nselect,isel_chan,nflag,isel_f                    ,&
                    lgeo_obs,lgeo_fg_dep,lgeo_an_dep,lgeo_bcor        ,&
                    lgeo_obs_rms,lgeo_fg_rms,lgeo_an_rms,lgeo_bcor_rms,&
                    ierr)
@@ -8193,22 +9161,23 @@ IMPLICIT NONE
     lgeo_an_rms,lgeo_bcor_rms
 
   INTEGER, INTENT(IN)   ::  &
-    midtime     ,&! Mid time of monitoring interval
-    begintime   ,&! Begin time (yyyymmddhh) of monitoring interval
-    endtime     ,&! End-time (yyyymmddhh) of monitoring interval
+    midtime                    ,&! Mid time of monitoring interval
+    begintime                  ,&! Begin time (yyyymmddhh) of monitoring interval
+    endtime                    ,&! End-time (yyyymmddhh) of monitoring interval
     satellite, sensor, codetype,&! instrument identification
-    nselect,isel(nselect)         ! number and indicators of selecte channels/levels
+    nselect,isel_chan(nselect) ,&! number and indicators of selecte channels/levels
+    nflag,isel_f(nflag)       ! number and indicators of selected flags
 
   INTEGER, INTENT(OUT)  ::  ierr  ! error flag
 
 ! 2. Local variables
 !-------------------------------------------------------------------------------
   INTEGER       :: &
-    i,j,k,ich    ,&! loop indices
-    date_start     ! first date (time_start) in netCDF file/means
+    i,if,j,k,ich  ,&! loop indices
+    date_start      ! first date (time_start) in netCDF file/means
 
-  REAL, DIMENSION(:,:,:), ALLOCATABLE    ::  &
-    a_number    ,&! arrays for the mean and rms fields per channel/lat/lon
+  REAL, DIMENSION(:,:,:,:), ALLOCATABLE    ::  &
+    a_number    ,&! arrays for the mean and rms fields per channel/flag/lat/lon
     a_obs       ,&!
     a_fg_dep    ,&!
     a_an_dep    ,&!
@@ -8253,7 +9222,7 @@ IMPLICIT NONE
     varid_num=-1       ,&! pointer to grid with number of data
     varid_obs=-1       ,&! pointer to grid with obs
     varid_fg_dep=-1    ,&! pointer to grid with FG departures
-    varid_an_dep=-1    ,&! pointer to grid with analysis departures
+    varid_an_dep=-1    ,&! pointer to grid with analysis departures    
     varid_bcor=-1      ,&! pointer to grid with bias cirrections
     varid_obs_rms=-1   ,&! pointer to grid with rms of obs
     varid_fg_rms=-1    ,&! pointer to grid with rms of FG departures
@@ -8264,7 +9233,8 @@ IMPLICIT NONE
     varsize_lon        ,&! dimension of array with longitudes
     varsize_lat        ,&! dimension of array with latitudes
     varsize_nchan      ,&! dimension of array with channels
-    ival1(nselect)       ! dummy array for reading integers from netCDF file
+    varsize_flag       ,&! dimension of array with flags
+    ival1(nselect+nflag) ! dummy array for reading integers from netCDF file
 
   INTEGER, ALLOCATABLE     :: &
     start(:)    ,&! indices for start of each dimension of the 3D field arrays
@@ -8300,7 +9270,7 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 ! Section 1:  Open netCDF file and read global info
 !             Get number of dimensions, variables, and read global attributes.
-!             Check grid and selected channels of the field
+!             Check grid and selected channels and flags of the field
 !-------------------------------------------------------------------------------
 
   PRINT *
@@ -8310,8 +9280,8 @@ IMPLICIT NONE
   IF(iret /= nf_noerr) CALL check_err(iret)
 
   iret=nf_inq(ncid,ndims,nvars,natts,recdim)
-
   DO j=1,natts
+
     iret=nf_inq_attname(ncid,NF_GLOBAL,j,attnam)       ! Get attribute names.
     iret=nf_inq_atttype(ncid,NF_GLOBAL,attnam,attype)  ! Get attribute types
     iret=nf_inq_attlen(ncid,NF_GLOBAL,attnam,attlen)   ! Get attribute lengths
@@ -8322,7 +9292,7 @@ IMPLICIT NONE
     IF (attype.eq.2) THEN                                 ! charater attr. type
       allocate(text(attlen))
       iret=nf_get_att_text(ncid,NF_GLOBAL,attnam,text)
-!      PRINT *,attnam,(text(k),k=1,attlen)
+      PRINT *,attnam,(text(k),k=1,attlen)
       DO k=1,attlen
         text1(k:k)=text(k)
       ENDDO
@@ -8330,9 +9300,8 @@ IMPLICIT NONE
     ELSEIF(attype.eq.4) THEN                              ! any numerical attr.
       allocate(ival(attlen))
       iret=nf_get_att_int(ncid,NF_GLOBAL,attnam,ival)
-!      PRINT *,attnam,(ival(k),k=1,attlen)
-      IF (attlen > nselect) THEN
-         PRINT*,'OUT_GEO_NC: problem ival1: attlen larger nchan'
+      PRINT *,attnam,(ival(k),k=1,attlen)
+      IF (attlen > nselect+nflag) THEN
          CALL EXIT(1)
       ENDIF
       ival1(1:attlen)=ival(1:attlen)
@@ -8340,7 +9309,6 @@ IMPLICIT NONE
     ELSE                                                  ! any numerical attr.
       allocate(rval(attlen))
       iret=nf_get_att_real(ncid,NF_GLOBAL,attnam,rval)
-!      PRINT *,attnam,(rval(k),k=1,attlen)
       rval1=rval(1)
       deallocate(rval)
     ENDIF
@@ -8380,14 +9348,31 @@ IMPLICIT NONE
       ierr=0
       IF (attlen /= nselect) ierr=ierr+1
       DO i=1,attlen
-         IF (isel(i) /= ival1(i)) ierr=ierr+1
+         IF (isel_chan(i) /= ival1(i)) ierr=ierr+1
       ENDDO
-        PRINT *, 'Channels In netCDF : ',ival1(1:attlen)
-        PRINT *, 'Channels In program: ',isel(1:attlen)
+        PRINT *, 'Channels in netCDF : ',ival1(1:attlen)
+        PRINT *, 'Channels in program: ',isel_chan(1:attlen)
       IF (ierr /= 0) THEN
         PRINT *, 'OUT_GEO_NC: Wrong channels/order in netCDF file grid'
         PRINT *, 'In netCDF : ',ival1(1:attlen)
-        PRINT *, 'In program: ',isel(1:attlen)
+        PRINT *, 'In program: ',isel_chan(1:attlen)
+        CALL EXIT(1)  
+      ENDIF
+    ELSEIF (attnam == 'nflag'.and. nflag /= ival1(1)) THEN
+       PRINT*, 'OUT_GEO_NC: Wrong number of flag types in netCDF file'
+       CALL EXIT(1)
+    ELSEIF (attnam == 'flag_types') THEN
+      ierr=0
+      IF (attlen /= nflag) ierr=ierr+1
+      DO i=1,attlen
+         IF (isel_f(i) /= ival1(i)) ierr=ierr+1
+      ENDDO
+        PRINT *, 'Flags in netCDF : ',ival1(1:attlen)
+        PRINT *, 'Flags in program: ',isel_f(1:attlen)
+      IF (ierr /= 0) THEN
+        PRINT *, 'OUT_GEO_NC: Wrong flag order in netCDF file'
+        PRINT *, 'In netCDF : ',ival1(1:attlen)
+        PRINT *, 'In program: ',isel_f(1:attlen)
         CALL EXIT(1)  
       ENDIF
     ELSEIF (attnam == 'date_start') THEN
@@ -8421,6 +9406,7 @@ IMPLICIT NONE
   varsize_lon=-1
   varsize_lat=-1
   varsize_nchan=-1
+  varsize_flag=-1
 
   varid_loop: DO i=1,nvars
 
@@ -8438,26 +9424,27 @@ IMPLICIT NONE
       varid_t=varid
       varsize_t=dimsiz
     ELSEIF(varnam == 'num_tot' ) THEN
-      IF (nvdims /= 2 ) THEN
+      IF (nvdims /= 3 ) THEN
          PRINT*, 'OUT_GEO_NC: Error in dimension of total number of data array'
          CALL EXIT(1)
       ENDIF
       iret=nf_inq_dim(ncid,vdims(j),dimnam,dimsiz)
       varid_ntot=varid             ! size equals varsize_t*varsize_nchan
-    ELSEIF(varnam /= 'lon' .and. varnam /= 'lat' .and. varnam /= 'nchan') THEN
-      IF (nvdims /= 3 ) THEN
+    ELSEIF(varnam /= 'lon' .and. varnam /= 'lat' .and. varnam /= 'nchan' .and. varnam /= 'flag') THEN
+      IF (nvdims /= 4 ) THEN
          PRINT*, 'OUT_GEO_NC: Wrong number of dimension of geo arrays (1)'
          CALL EXIT(1)
       ENDIF
       DO j=1,nvdims
          iret=nf_inq_dim(ncid,vdims(j),dimnam,dimsiz)
-         IF (dimnam == 'lon' .and. j== 3) varsize_lon=dimsiz
-         IF (dimnam == 'lat' .and. j== 2) varsize_lat=dimsiz
-         IF (dimnam == 'nchan' .and. j== 1) varsize_nchan=dimsiz
+         IF (dimnam == 'lon' .and. j== 4)   varsize_lon=dimsiz
+         IF (dimnam == 'lat' .and. j== 3)   varsize_lat=dimsiz
+	 IF (dimnam == 'nchan'.and. j== 2)  varsize_nchan=dimsiz
+         IF (dimnam == 'flag' .and. j== 1)  varsize_flag=dimsiz
       ENDDO
 ! check that dimensions of the different fields are as in current run
       IF (varsize_lon /= nlon .or. varsize_lat /= nlat .or.  &
-          varsize_nchan /= nselect) THEN
+          varsize_nchan /= nselect .or. varsize_flag /= nflag) THEN
           PRINT*, 'OUT_GEO_NC: Error in dimension of geo array '
           CALL EXIT(1)
       ENDIF
@@ -8562,12 +9549,14 @@ IMPLICIT NONE
 ! Section 3a: Update field for total number of data per time (and chan)
 !-------------------------------------------------------------------------------
 
-  ALLOCATE(start(2))
-  ALLOCATE(count(2))
+  ALLOCATE(start(3))
+  ALLOCATE(count(3))
   start(1)=1
-  start(2)=nrec
-  count(1)=nselect
-  count(2)=1
+  start(2)=1
+  start(3)=nrec
+  count(1)=nflag
+  count(2)=nselect
+  count(3)=1
 
   iret=nf_put_vara_int(ncid,varid_ntot,start,count,ngeo)
   call check_err(iret)
@@ -8579,29 +9568,29 @@ IMPLICIT NONE
 ! Section 4: Read fields 
 !-------------------------------------------------------------------------------
 
-  ALLOCATE(start(3))
-  ALLOCATE(count(3))
+  ALLOCATE(start(4))
+  ALLOCATE(count(4))
 
 !  PRINT *
 !  PRINT *,'Read data fields '
 
-  ALLOCATE(a_obs(nselect,nlat,nlon)         , STAT = iret )   ; ierr=ierr+iret
+  ALLOCATE(a_obs(nflag,nselect,nlat,nlon)         , STAT = iret )   ; ierr=ierr+iret
   a_obs = 0.
-  ALLOCATE(a_fg_dep(nselect,nlat,nlon)      , STAT = iret )   ; ierr=ierr+iret
+  ALLOCATE(a_fg_dep(nflag,nselect,nlat,nlon)      , STAT = iret )   ; ierr=ierr+iret
   a_fg_dep = 0.
-  ALLOCATE(a_an_dep(nselect,nlat,nlon)      , STAT = iret )   ; ierr=ierr+iret
+  ALLOCATE(a_an_dep(nflag,nselect,nlat,nlon)      , STAT = iret )   ; ierr=ierr+iret
   a_an_dep = 0.
-  ALLOCATE(a_bcor(nselect,nlat,nlon)        , STAT = iret )   ; ierr=ierr+iret
+  ALLOCATE(a_bcor(nflag,nselect,nlat,nlon)        , STAT = iret )   ; ierr=ierr+iret
   a_bcor = 0.
-  ALLOCATE(a_obs_rms(nselect,nlat,nlon)     , STAT = iret )   ; ierr=ierr+iret
+  ALLOCATE(a_obs_rms(nflag,nselect,nlat,nlon)     , STAT = iret )   ; ierr=ierr+iret
   a_obs_rms = 0.
-  ALLOCATE(a_fg_dep_rms(nselect,nlat,nlon)  , STAT = iret )   ; ierr=ierr+iret
+  ALLOCATE(a_fg_dep_rms(nflag,nselect,nlat,nlon)  , STAT = iret )   ; ierr=ierr+iret
   a_fg_dep_rms = 0.
-  ALLOCATE(a_an_dep_rms(nselect,nlat,nlon)  , STAT = iret )   ; ierr=ierr+iret
+  ALLOCATE(a_an_dep_rms(nflag,nselect,nlat,nlon)  , STAT = iret )   ; ierr=ierr+iret
   a_an_dep_rms = 0.
-  ALLOCATE(a_bcor_rms(nselect,nlat,nlon)    , STAT = iret )   ; ierr=ierr+iret
+  ALLOCATE(a_bcor_rms(nflag,nselect,nlat,nlon)    , STAT = iret )   ; ierr=ierr+iret
   a_bcor_rms = 0.
-  ALLOCATE(a_number(nselect,nlat,nlon)      , STAT = iret )   ; ierr=ierr+iret
+  ALLOCATE(a_number(nflag,nselect,nlat,nlon)      , STAT = iret )   ; ierr=ierr+iret
   a_number = 0.
   IF (ierr /= 0) THEN
      PRINT*, 'OUT_GEO_NC: Error in allocating fields'
@@ -8611,9 +9600,11 @@ IMPLICIT NONE
   start(1)=1
   start(2)=1
   start(3)=1
-  count(1)=nselect
-  count(2)=nlat
-  count(3)=nlon
+  start(4)=1
+  count(1)=nflag
+  count(2)=nselect
+  count(3)=nlat
+  count(4)=nlon
 
 ! read the required fields
   iret=nf_get_var_real(ncid, varid_num, a_number)
@@ -8641,7 +9632,7 @@ IMPLICIT NONE
     a_an_dep_rms = 0.
     a_bcor_rms   = 0.
   ENDWHERE
-
+   
 !   PRINT *,MAXVAL(g_number),MINVAL(g_number)
 !   PRINT *,MAXVAL(g_obs),MINVAL(g_obs)
 !   PRINT *,MAXVAL(g_fg_dep),MINVAL(g_fg_dep)
@@ -8652,19 +9643,21 @@ IMPLICIT NONE
 !   PRINT *,MAXVAL(g_fg_dep_rms),MINVAL(g_fg_dep_rms)
 !   PRINT *,MAXVAL(g_bcor_rms),MINVAL(g_bcor_rms)
 
-    a_obs               = a_obs               + g_obs
-    a_fg_dep            = a_fg_dep            + g_fg_dep
-    a_an_dep            = a_an_dep            + g_an_dep
-    a_bcor              = a_bcor              + g_bcor
-    a_obs_rms           = a_obs_rms           + g_obs_rms
-    a_fg_dep_rms        = a_fg_dep_rms        + g_fg_dep_rms
-    a_an_dep_rms        = a_an_dep_rms        + g_an_dep_rms
-    a_bcor_rms          = a_bcor_rms          + g_bcor_rms
-    a_number            = a_number            + g_number
+   DO if=1, nflag
+    a_obs(if,:,:,:)        = a_obs(if,:,:,:)        + g_obs(isel_f(if),:,:,:)
+    a_fg_dep(if,:,:,:)     = a_fg_dep(if,:,:,:)     + g_fg_dep(isel_f(if),:,:,:)
+    a_an_dep(if,:,:,:)     = a_an_dep(if,:,:,:)     + g_an_dep(isel_f(if),:,:,:)
+    a_bcor(if,:,:,:)       = a_bcor(if,:,:,:)       + g_bcor(isel_f(if),:,:,:)
+    a_obs_rms(if,:,:,:)    = a_obs_rms(if,:,:,:)    + g_obs_rms(isel_f(if),:,:,:)
+    a_fg_dep_rms(if,:,:,:) = a_fg_dep_rms(if,:,:,:) + g_fg_dep_rms(isel_f(if),:,:,:)
+    a_an_dep_rms(if,:,:,:) = a_an_dep_rms(if,:,:,:) + g_an_dep_rms(isel_f(if),:,:,:)
+    a_bcor_rms(if,:,:,:)   = a_bcor_rms(if,:,:,:)   + g_bcor_rms(isel_f(if),:,:,:)
+    a_number(if,:,:,:)     = a_number(if,:,:,:)     + g_number(isel_f(if),:,:,:)
+   ENDDO
 
 !   PRINT *,MAXVAL(a_number),MINVAL(a_number)
 !   PRINT *,MAXVAL(a_obs),MINVAL(a_obs)
-!   PRINT *,MAXVAL(a_fg_dep),MINVAL(a_fg_dep)
+!   PRINT *,MAXVAL(a_fg_dep,MINVAL(a_fg_dep)
 !   PRINT *,MAXVAL(a_an_dep),MINVAL(a_an_dep)
 !   PRINT *,MAXVAL(a_bcor),MINVAL(a_bcor)
 !   PRINT *,MAXVAL(a_obs_rms),MINVAL(a_obs_rms)
@@ -8686,7 +9679,7 @@ IMPLICIT NONE
 
 !   PRINT *,MAXVAL(a_number),MINVAL(a_number)
 !   PRINT *,MAXVAL(a_obs),MINVAL(a_obs)
-!   PRINT *,MAXVAL(a_fg_dep),MINVAL(a_fg_dep)
+!   PRINT *,MAXVAL(a_fg_dep,MINVAL(a_fg_dep)
 !   PRINT *,MAXVAL(a_an_dep),MINVAL(a_an_dep)
 !   PRINT *,MAXVAL(a_bcor),MINVAL(a_bcor)
 !   PRINT *,MAXVAL(a_obs_rms),MINVAL(a_obs_rms)
@@ -8701,13 +9694,15 @@ IMPLICIT NONE
   start(1)=1
   start(2)=1
   start(3)=1
-  count(1)=nselect
-  count(2)=nlat
-  count(3)=nlon
+  start(4)=1
+  count(1)=nflag
+  count(2)=nselect
+  count(3)=nlat
+  count(4)=nlon
 
 ! write the fields
   iret=nf_put_vara_real(ncid, varid_num, start, count, a_number)
-  call check_err(iret)
+  call check_err(iret)  
   IF (lgeo_obs) THEN
     iret=nf_put_vara_real(ncid, varid_obs, start, count, a_obs)
     call check_err(iret)
@@ -8757,15 +9752,16 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 END SUBROUTINE out_geo_nc
 
-SUBROUTINE out_hov_nc(file_nc,satellite,sensor,codetype,expver  ,&
-                   tslot_h,midtime,nselect,isel                ,&
-                   lhov_obs,lhov_fg_dep,lhov_an_dep,lhov_bcor   ,&
+SUBROUTINE out_hov_nc(file_nc,satellite,sensor,codetype,expver       ,&
+                   tslot_h,midtime,nselect,isel_chan,nflag,isel_flag ,&
+                   lhov_obs,lhov_fg_dep,lhov_an_dep,lhov_bcor        ,&
+		   lhov_obs_rms,lhov_fg_rms,lhov_an_rms,lhov_bcor_rms,&
                    ierr)
 !-------------------------------------------------------------------------------
 !
 ! Description:
 ! Program for writing a new time slice to a netCDF file
-!
+
 ! Namelist parameters used: 
 !
 ! Method: Open netcdf file, check attributes, get variables and dimensions,
@@ -8800,20 +9796,37 @@ INCLUDE 'netcdf.inc'
     file_nc
 
   LOGICAL, INTENT(IN)   ::  &
-    lhov_obs,lhov_fg_dep,lhov_an_dep,lhov_bcor        
+    lhov_obs,lhov_fg_dep,lhov_an_dep,lhov_bcor,&
+    lhov_obs_rms,lhov_fg_rms,lhov_an_rms,lhov_bcor_rms     
 
   INTEGER, INTENT(IN)   ::  &
-    tslot_h,midtime,nselect,isel(nselect),satellite, sensor, codetype 
+    tslot_h,midtime           ,&
+    nselect,isel_chan(nselect),&
+    nflag,isel_flag(nflag)    ,&
+    satellite, sensor, codetype 
 
   INTEGER, INTENT(OUT)  ::  ierr
 
 ! 2. Local variables
 !-------------------------------------------------------------------------------
-  INTEGER    ::  &
-    unit       ,&! current file unit
-    imm,idd,ihh,&! month, hour, day to be treated
-    ival1(nselect)      ,&! 
-    i,j,ich      ! loop index
+  INTEGER    ::           &
+    unit                 ,&! current file unit
+    imm,idd,ihh          ,&! month, hour, day to be treated
+    ival1(nselect+nflag) ,&! 
+    i,if,j,ich                ! loop index
+    
+  INTEGER, DIMENSION(:,:,:), ALLOCATABLE :: &
+    a_number      ! array for the number of obs per lat/channel/flag
+    
+  REAL, DIMENSION(:,:,:), ALLOCATABLE    ::  &
+    a_obs       ,&! arrays for the mean and rms fields per lat/channel/flag
+    a_fg_dep    ,&!
+    a_an_dep    ,&!
+    a_bcor      ,&!
+    a_obs_rms   ,&!
+    a_fg_dep_rms,&!
+    a_an_dep_rms,&!
+    a_bcor_rms    !
   
   INTEGER :: &
     iret           ,&! read code
@@ -8822,24 +9835,31 @@ INCLUDE 'netcdf.inc'
     nvars          ,&! # of variables
     natts          ,&! # of attributes
     recdim         ,&! record dimension
-    varid          ,&! variable handle
-    varid_t=-1     ,&! variable handle
-    varid_lev=-1   ,&! variable handle
-    varid_lat=-1   ,&! variable handle
-    varid_date=-1  ,&! variable handle
-    varid_num=-1   ,&! variable handle
-    varid_obs=-1   ,&! variable handle
-    varid_fg_dep=-1,&! variable handle
-    varid_an_dep=-1,&! variable handle
-    varid_bcor=-1  ,&! variable handle
+    varid             ,&! variable handle
+    varid_t=-1        ,&! variable handle
+    varid_lev=-1      ,&! variable handle
+    varid_flag=-1     ,&! variable handle
+    varid_lat=-1      ,&! variable handle
+    varid_date=-1     ,&! variable handle
+    varid_num=-1      ,&! variable handle
+    varid_obs=-1      ,&! variable handle
+    varid_fg_dep=-1   ,&! variable handle
+    varid_an_dep=-1   ,&! variable handle
+    varid_bcor=-1     ,&! variable handle
+    varid_obs_rms=-1  ,&! variable handle
+    varid_fg_rms=-1   ,&! variable handle
+    varid_an_rms=-1   ,&! variable handle
+    varid_bcor_rms=-1 ,&! variable handle
     vartyp         ,&! netCDF variable type
     var_size       ,&! variable handle
     varsize_t      ,&! variable handle
     varsize_lev    ,&! variable handle
+    varsize_flag   ,&! variable handle
     varsize_lat    ,&! variable handle
     varsize_date   ,&! variable handle
     nvatts         ,&! # of attributes assoc to given var
     nvatts_t       ,&! # of attributes assoc to given var
+    nvatts_flag    ,&! # of attributes assoc to given var
     dimsiz         ,&! array holding dimension sizes
     nvdims         ,&! # of variable dimensions
     attype         ,&! netCDF attribute type
@@ -8921,7 +9941,7 @@ INCLUDE 'netcdf.inc'
       allocate(ival(attlen))
       iret=nf_get_att_int(ncid,NF_GLOBAL,attnam,ival)
 !      PRINT *,attnam,(ival(k),k=1,attlen)
-      IF (attlen > nselect ) THEN
+      IF (attlen > nselect+nflag ) THEN
          PRINT*, 'OUT_HOV_NC: problem ival1: attlen larger nchan'
          CALL EXIT(1)
       ENDIF
@@ -8958,16 +9978,33 @@ INCLUDE 'netcdf.inc'
       ierr=0
       IF (attlen /= nselect) ierr=ierr+1
       DO i=1,attlen
-         IF (isel(i) /= ival1(i)) ierr=ierr+1
+         IF (isel_chan(i) /= ival1(i)) ierr=ierr+1
       ENDDO
-!        PRINT *, 'Channels In netCDF : ',ival1(1:attlen)
-!        PRINT *, 'Channels In program: ',isel(1:attlen)
+        PRINT *, 'Channels in netCDF : ',ival1(1:attlen)
+        PRINT *, 'Channels in program: ',isel_chan(1:attlen)
       IF (ierr /= 0) THEN
         PRINT *, 'OUT_HOV_NC: Wrong channels/order in netCDF file grid'
         PRINT *, 'In netCDF : ',ival1(1:attlen)
-        PRINT *, 'In program: ',isel(1:attlen)
+        PRINT *, 'In program: ',isel_chan(1:attlen)
         CALL EXIT(1) 
       ENDIF
+    ELSEIF (attnam == 'nflag'.and. nflag /= ival1(1)) THEN
+       PRINT*, 'OUT_HOV_NC: Wrong number of flag types in netCDF file'
+       CALL EXIT(1)
+    ELSEIF (attnam == 'flag_types') THEN
+      ierr=0
+      IF (attlen /= nflag) ierr=ierr+1
+      DO i=1,attlen
+         IF (isel_flag(i) /= ival1(i)) ierr=ierr+1
+      ENDDO
+        PRINT *, 'Channels in netCDF : ',ival1(1:attlen)
+        PRINT *, 'Channels in program: ',isel_flag(1:attlen)
+      IF (ierr /= 0) THEN
+        PRINT *, 'OUT_HOV_NC: Wrong flag order in netCDF file'
+        PRINT *, 'In netCDF : ',ival1(1:attlen)
+        PRINT *, 'In program: ',isel_flag(1:attlen)
+        CALL EXIT(1)  
+      ENDIF  
     ELSEIF (attnam == 'date_start') THEN
         IF( midtime < ival1(1)) THEN
            PRINT*, 'OUT_HOV_NC: Current date earlier than initial date'
@@ -9012,6 +10049,7 @@ INCLUDE 'netcdf.inc'
 !-------------------------------------------------------------------------------
   varsize_lat =-1
   varsize_lev =-1
+  varsize_flag=-1
 
   varid_loop: DO i=1,nvars
 
@@ -9023,7 +10061,6 @@ INCLUDE 'netcdf.inc'
 ! Section 2a: get info about the dimension
 !-------------------------------------------------------------------------------
     iret=nf_inq_var(ncid,varid,varnam,vartyp,nvdims,vdims,nvatts)
-!    PRINT*,ncid,varid,varnam,vartyp,nvdims,vdims,nvatts
 ! get pointers and dimensions of the variables/field arrays
     IF(varnam == 'time' ) THEN
       IF (nvdims /= 1 ) THEN
@@ -9034,6 +10071,15 @@ INCLUDE 'netcdf.inc'
       varid_t=varid
       varsize_t=dimsiz
       nvatts_t=nvatts
+    ELSEIF(varnam == 'flag' ) THEN
+      IF (nvdims /= 1 ) THEN
+         PRINT*, 'OUT_HOV_NC: Error in dimension of flag array'
+         CALL EXIT(1)
+      ENDIF
+      iret=nf_inq_dim(ncid,vdims,dimnam,dimsiz)
+      varid_flag=varid
+      varsize_flag=dimsiz
+      nvatts_flag=nvatts
     ELSEIF(varnam == 'lat') THEN
       IF (nvdims /= 1 ) THEN
          PRINT*, 'OUT_HOV_NC: Wrong number of dimension of hov lat arrays'
@@ -9069,7 +10115,7 @@ INCLUDE 'netcdf.inc'
       varid_date=varid
       varsize_date=dimsiz
     ELSE
-      IF (nvdims /= 3 ) THEN
+      IF (nvdims /= 4 ) THEN
          PRINT*, 'OUT_HOV_NC: Wrong number of dimension of hov field arrays'
          CALL EXIT(1)
       ENDIF
@@ -9080,10 +10126,14 @@ INCLUDE 'netcdf.inc'
         iret=nf_get_att_real(ncid,varid_num,'missing_value',miss_nc)
 !        PRINT *,'Missing data value from field ''number'' :',miss_nc
       ENDIF
-      IF(varnam == 'obs' ) varid_obs=varid
-      IF(varnam == 'fg_dep' ) varid_fg_dep=varid
-      IF(varnam == 'an_dep' ) varid_an_dep=varid
-      IF(varnam == 'bcor' ) varid_bcor=varid
+      IF(varnam == 'obs' )       varid_obs=varid
+      IF(varnam == 'fg_dep' )    varid_fg_dep=varid
+      IF(varnam == 'an_dep' )    varid_an_dep=varid
+      IF(varnam == 'bcor' )      varid_bcor=varid
+      IF(varnam == 'obs_stdv' )  varid_obs_rms=varid
+      IF(varnam == 'fg_stdv' )   varid_fg_rms=varid
+      IF(varnam == 'an_stdv' )   varid_an_rms=varid
+      IF(varnam == 'bcor_stdv' ) varid_bcor_rms=varid
     ENDIF
 
   ENDDO varid_loop   
@@ -9098,6 +10148,30 @@ INCLUDE 'netcdf.inc'
    ENDIF
 
    IF (lhov_obs .AND. varid_obs == -1) THEN
+     ierr=1
+     print*,'NetCDF template does not contain the correct fields'
+     RETURN
+   ENDIF
+
+   IF (lhov_fg_dep .AND. varid_fg_dep == -1) THEN
+     ierr=1
+     print*,'NetCDF template does not contain the correct fields'
+     RETURN
+   ENDIF
+
+   IF (lhov_an_dep .AND. varid_an_dep == -1) THEN
+     ierr=1
+     print*,'NetCDF template does not contain the correct fields'
+     RETURN
+   ENDIF
+
+   IF (lhov_bcor .AND. varid_an_dep == -1) THEN
+     ierr=1
+     print*,'NetCDF template does not contain the correct fields'
+     RETURN
+   ENDIF
+   
+   IF (lhov_obs_rms .AND. varid_obs == -1) THEN
      ierr=1
      print*,'NetCDF template does not contain the correct fields'
      RETURN
@@ -9158,48 +10232,95 @@ INCLUDE 'netcdf.inc'
 !-------------------------------------------------------------------------------
 ! Section 3: write field(s) for new time slot to netcdf file
 !-------------------------------------------------------------------------------
-  ALLOCATE(start(3))
-  ALLOCATE(count(3))
+  ALLOCATE(start(4))
+  ALLOCATE(count(4))
+  
+  ALLOCATE(a_obs(nlat_h,nselect,nflag)         , STAT = iret )   ; ierr=ierr+iret
+  a_obs = 0.
+  ALLOCATE(a_fg_dep(nlat_h,nselect,nflag)      , STAT = iret )   ; ierr=ierr+iret
+  a_fg_dep = 0.
+  ALLOCATE(a_an_dep(nlat_h,nselect,nflag)      , STAT = iret )   ; ierr=ierr+iret
+  a_an_dep = 0.
+  ALLOCATE(a_bcor(nlat_h,nselect,nflag)        , STAT = iret )   ; ierr=ierr+iret
+  a_bcor = 0.
+  ALLOCATE(a_obs_rms(nlat_h,nselect,nflag)     , STAT = iret )   ; ierr=ierr+iret
+  a_obs_rms = 0.
+  ALLOCATE(a_fg_dep_rms(nlat_h,nselect,nflag)  , STAT = iret )   ; ierr=ierr+iret
+  a_fg_dep_rms = 0.
+  ALLOCATE(a_an_dep_rms(nlat_h,nselect,nflag)  , STAT = iret )   ; ierr=ierr+iret
+  a_an_dep_rms = 0.
+  ALLOCATE(a_bcor_rms(nlat_h,nselect,nflag)    , STAT = iret )   ; ierr=ierr+iret
+  a_bcor_rms = 0.
+  ALLOCATE(a_number(nlat_h,nselect,nflag)      , STAT = iret )   ; ierr=ierr+iret
+  a_number = 0
+  IF (ierr /= 0) THEN
+     PRINT*, 'OUT_HOV_NC: Error in allocating fields'
+     CALL EXIT(1)
+  ENDIF
 
   start(1)=1
   start(2)=1
-  start(3)=nrec
+  start(3)=1
+  start(4)=nrec
 
   count(1)=varsize_lat
   count(2)=varsize_lev
-  count(3)=1
-
+  count(3)=varsize_flag
+  count(4)=1
+      
 !-------------------------------------------------------------------------------
 ! Section 3a: write number of observations to netcdf file
 !-------------------------------------------------------------------------------
-  iret=nf_put_vara_int(ncid,varid_num,start,count,h_number)  
-
+  DO if=1, nflag
+    
+    WHERE(h_number(:,:,isel_flag(if)) /= 0)
+      a_number(:,:,if)=h_number(:,:,isel_flag(if))
+    ELSEWHERE
+      a_number(:,:,if)=0
+    END WHERE
+    
+    iret=nf_put_vara_int(ncid,varid_num,start,count,a_number)  
+    CALL check_err(iret)
+    
+  ENDDO
 !-------------------------------------------------------------------------------
 ! Section 3b: write obs to netcdf file
 !-------------------------------------------------------------------------------
   IF (lhov_obs) THEN
-
-    WHERE(h_number(:,:) /= 0) 
-      h_obs(:,:)=h_obs(:,:)/h_number(:,:)
-    ELSEWHERE
-      h_obs(:,:)=1.e20
-    END WHERE
-
-    iret=nf_put_vara_real(ncid,varid_obs,start,count,h_obs)   !write array of values at new time
+    
+    DO if=1, nflag
+    
+      WHERE(h_number(:,:,isel_flag(if)) /= 0) 
+        a_obs(:,:,if)=h_obs(:,:,isel_flag(if))/h_number(:,:,isel_flag(if))
+      ELSEWHERE
+        a_obs(:,:,if)=miss_nc
+      END WHERE
+  
+    ENDDO
+    
+    iret=nf_put_vara_real(ncid,varid_obs,start,count,a_obs)   !write array of values at new time
+    CALL check_err(iret)
+    
   ENDIF
 
 !-------------------------------------------------------------------------------
 ! Section 3c: write fg departures to netcdf file
 !-------------------------------------------------------------------------------
   IF (lhov_fg_dep) THEN
+    
+    DO if=1, nflag
+    
+      WHERE(h_number(:,:,isel_flag(if)) /= 0) 
+        a_fg_dep(:,:,if)=h_fg_dep(:,:,isel_flag(if))/h_number(:,:,isel_flag(if))
+      ELSEWHERE
+        a_fg_dep(:,:,if)=miss_nc
+      END WHERE
 
-    WHERE(h_number(:,:) /= 0) 
-      h_fg_dep(:,:)=h_fg_dep(:,:)/h_number(:,:)
-    ELSEWHERE
-      h_fg_dep(:,:)=1.e20
-    END WHERE
+    ENDDO
 
-    iret=nf_put_vara_real(ncid,varid_fg_dep,start,count,h_fg_dep)   !write array of values at new time
+    iret=nf_put_vara_real(ncid,varid_fg_dep,start,count,a_fg_dep)   !write array of values at new time
+    CALL check_err(iret)
+    
   ENDIF
 
 !-------------------------------------------------------------------------------
@@ -9207,13 +10328,19 @@ INCLUDE 'netcdf.inc'
 !-------------------------------------------------------------------------------
   IF (lhov_an_dep) THEN
 
-    WHERE(h_number(:,:) /= 0) 
-      h_an_dep(:,:)=h_an_dep(:,:)/h_number(:,:)
-    ELSEWHERE
-      h_an_dep(:,:)=1.e20
-    END WHERE
+    DO if=1, nflag
 
-    iret=nf_put_vara_real(ncid,varid_an_dep,start,count,h_an_dep)   !write array of values at new time
+      WHERE(h_number(:,:,isel_flag(if)) /= 0) 
+        a_an_dep(:,:,if)=h_an_dep(:,:,isel_flag(if))/h_number(:,:,isel_flag(if))
+      ELSEWHERE
+        a_an_dep(:,:,if)=miss_nc
+      END WHERE
+
+    ENDDO
+
+    iret=nf_put_vara_real(ncid,varid_an_dep,start,count,a_an_dep)   !write array of values at new time
+    CALL check_err(iret)
+    
   ENDIF
 
 !-------------------------------------------------------------------------------
@@ -9221,15 +10348,105 @@ INCLUDE 'netcdf.inc'
 !-------------------------------------------------------------------------------
   IF (lhov_bcor) THEN
 
-    WHERE(h_number(:,:) /= 0) 
-      h_bcor(:,:)=h_bcor(:,:)/h_number(:,:)
-    ELSEWHERE
-      h_bcor(:,:)=1.e20
-    END WHERE
+    DO if=1, nflag
 
-    iret=nf_put_vara_real(ncid,varid_bcor,start,count,h_bcor)   !write array of values at new time
+      WHERE(h_number(:,:,isel_flag(if)) /= 0) 
+        a_bcor(:,:,if)=h_bcor(:,:,isel_flag(if))/h_number(:,:,isel_flag(if))
+      ELSEWHERE
+        a_bcor(:,:,if)=1.e20
+      END WHERE
+
+    ENDDO
+
+    iret=nf_put_vara_real(ncid,varid_bcor,start,count,a_bcor)   !write array of values at new time
+    CALL check_err(iret)
+    
   ENDIF
 
+!-------------------------------------------------------------------------------
+! Section 3f: write stdv of obs to netcdf file
+!-------------------------------------------------------------------------------
+  IF (lhov_obs_rms) THEN
+    
+    DO if=1, nflag
+
+      WHERE(h_number(:,:,isel_flag(if)) /= 0) 
+	a_obs_rms(:,:,if)=h_obs_rms(:,:,isel_flag(if))/a_number(:,:,if) - a_obs(:,:,if)*a_obs(:,:,if)
+	a_obs_rms(:,:,if)=sqrt(MAX(0.0,a_obs_rms(:,:,if)))
+      ELSEWHERE
+        a_obs_rms(:,:,if)=miss_nc
+      END WHERE
+
+    ENDDO
+    
+    iret=nf_put_vara_real(ncid,varid_obs_rms,start,count,a_obs_rms)   !write array of values at new time
+    CALL check_err(iret)
+    
+  ENDIF
+
+!-------------------------------------------------------------------------------
+! Section 3g: write stdv of fg departures to netcdf file
+!-------------------------------------------------------------------------------
+  IF (lhov_fg_rms) THEN
+
+    DO if=1, nflag
+
+    WHERE(h_number(:,:,isel_flag(if)) /= 0) 
+      a_fg_dep_rms(:,:,if)=h_fg_dep_rms(:,:,isel_flag(if))/a_number(:,:,if) - a_fg_dep(:,:,if)*a_fg_dep(:,:,if)
+      a_fg_dep_rms(:,:,if)=sqrt(MAX(0.0,a_fg_dep_rms(:,:,if)))
+    ELSEWHERE
+      a_fg_dep_rms(:,:,if)=miss_nc
+    END WHERE
+
+    ENDDO
+
+    iret=nf_put_vara_real(ncid,varid_fg_rms,start,count,a_fg_dep_rms)   !write array of values at new time
+    CALL check_err(iret)
+
+  ENDIF
+
+!-------------------------------------------------------------------------------
+! Section 3h: write stdv of an departures to netcdf file
+!-------------------------------------------------------------------------------
+  IF (lhov_an_rms) THEN
+
+    DO if=1, nflag
+
+    WHERE(h_number(:,:,isel_flag(if)) /= 0) 
+      a_an_dep_rms(:,:,if)=h_an_dep_rms(:,:,isel_flag(if))/a_number(:,:,if) - a_an_dep(:,:,if)*a_an_dep(:,:,if)
+      a_an_dep_rms(:,:,if)=sqrt(MAX(0.0,a_an_dep_rms(:,:,if)))
+    ELSEWHERE
+      a_an_dep_rms(:,:,if)=miss_nc
+    END WHERE
+
+    ENDDO
+
+    iret=nf_put_vara_real(ncid,varid_an_rms,start,count,a_an_dep_rms)   !write array of values at new time
+    CALL check_err(iret)
+
+  ENDIF
+
+!-------------------------------------------------------------------------------
+! Section 3i: write stdv of bias correction to netcdf file
+!-------------------------------------------------------------------------------
+  IF (lhov_bcor_rms) THEN
+
+    DO if=1, nflag
+
+    WHERE(h_number(:,:,isel_flag(if)) /= 0) 
+      a_bcor_rms(:,:,if)=h_bcor_rms(:,:,isel_flag(if))/a_number(:,:,if) - a_bcor(:,:,if)*a_bcor(:,:,if)
+      a_bcor_rms(:,:,if)=sqrt(MAX(0.0,a_bcor_rms(:,:,if)))
+    ELSEWHERE
+      a_bcor_rms(:,:,if)=miss_nc
+    END WHERE
+
+    ENDDO
+
+    iret=nf_put_vara_real(ncid,varid_bcor_rms,start,count,a_bcor_rms)   !write array of values at new time
+    CALL check_err(iret)
+  
+  ENDIF
+  
   DEALLOCATE(count)
   DEALLOCATE(start)
 
@@ -10060,6 +11277,7 @@ SUBROUTINE set_lev_boundaries(mode,satellite,sensor   ,&
 ! ---------- --------  ----
 ! Original   200010??  Antje Dethof
 !            20010703  Niels Bormann: Introduced AMVs
+!            20050210  Elias Holm: Introduced MLS on AURA
 !
 !===============================================================================
 !
@@ -10110,7 +11328,7 @@ IMPLICIT NONE
     ENDIF
     IF ( ALL(def_lev_b == rundef) .OR. ALL(def_lev_t == rundef) )THEN
 !-------------------------------------------------------------------------------
-! Section 1.1.6: MIPAS from ENVISAT
+! Section 1.1: MIPAS from ENVISAT
 !-------------------------------------------------------------------------------
       IF (sensor == 161 .and. satellite == 60) THEN
         def_lev_t(1) = 10
@@ -10148,7 +11366,7 @@ IMPLICIT NONE
         def_lev_b(16) = 15000
 
 !-------------------------------------------------------------------------------
-! Section 1.1.7: GOMOS from ENVISAT
+! Section 1.2: GOMOS from ENVISAT
 !-------------------------------------------------------------------------------
       ELSEIF (sensor == 172 .and. satellite == 60) THEN
         def_lev_t(1) = 10
@@ -10185,6 +11403,53 @@ IMPLICIT NONE
         def_lev_b(15) = 12000
         def_lev_b(16) = 15000
 
+!-------------------------------------------------------------------------------
+! Section 1.1.8: MLS from AURA
+!-------------------------------------------------------------------------------
+      ELSEIF (sensor == 386 .and. satellite == 785) THEN
+        def_lev_t(1) = 21544
+        def_lev_t(2) = 14678
+        def_lev_t(3) = 10000
+        def_lev_t(4) = 6813
+        def_lev_t(5) = 4642
+        def_lev_t(6) = 3162
+        def_lev_t(7) = 2154
+        def_lev_t(8) = 1468
+        def_lev_t(9) = 1000
+        def_lev_t(10) = 681
+        def_lev_t(11) = 464
+        def_lev_t(12) = 316
+        def_lev_t(13) = 215
+        def_lev_t(14) = 147
+        def_lev_t(15) = 100
+        def_lev_t(16) = 68.1
+        def_lev_t(17) = 46.4
+        def_lev_t(18) = 31.6
+        def_lev_t(19) = 21.5
+        def_lev_t(20) = 14.7
+        def_lev_t(21) = 10
+
+        def_lev_b(1) = 31623
+        def_lev_b(2) = 21544
+        def_lev_b(3) = 14678
+        def_lev_b(4) = 10000
+        def_lev_b(5) = 6813
+        def_lev_b(6) = 4642
+        def_lev_b(7) = 3162
+        def_lev_b(8) = 2154
+        def_lev_b(9) = 1468
+        def_lev_b(10) = 1000
+        def_lev_b(11) = 681
+        def_lev_b(12) = 464
+        def_lev_b(13) = 316
+        def_lev_b(14) = 215
+        def_lev_b(15) = 147
+        def_lev_b(16) = 100
+        def_lev_b(17) = 68.1
+        def_lev_b(18) = 46.4
+        def_lev_b(19) = 31.6
+        def_lev_b(20) = 21.5
+        def_lev_b(21) = 14.7
       ELSE
         PRINT*, 'SET_LEV_BOUNDARIES: option not realised yet for temp'
         CALL EXIT(1)
@@ -10193,7 +11458,7 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 ! Section 2: Set default values for ozone or pwc layers
 !-------------------------------------------------------------------------------
-  CASE('o3','pwc')
+  CASE('o3','o3knmi','pwc')
 
     IF(     SIZE(def_lev_b) /= SIZE(def_lev_t))THEN
       PRINT*, 'SET_LEV_BOUNDARIES: Should have SIZE(def_lev_b)=SIZE(def_lev_t)'
@@ -10385,7 +11650,55 @@ IMPLICIT NONE
         def_lev_b(16) = 7500      ! integrated column between 1 and 75 hPa
 
 !-------------------------------------------------------------------------------
-! Section 2.1.8: other instruments
+! Section 2.1.8: MLS from AURA
+!-------------------------------------------------------------------------------
+      ELSEIF (sensor == 386 .and. satellite == 785) THEN
+        def_lev_t(1) = 21544
+        def_lev_t(2) = 14678
+        def_lev_t(3) = 10000
+        def_lev_t(4) = 6813
+        def_lev_t(5) = 4642
+        def_lev_t(6) = 3162
+        def_lev_t(7) = 2154
+        def_lev_t(8) = 1468
+        def_lev_t(9) = 1000
+        def_lev_t(10) = 681
+        def_lev_t(11) = 464
+        def_lev_t(12) = 316
+        def_lev_t(13) = 215
+        def_lev_t(14) = 147
+        def_lev_t(15) = 100
+        def_lev_t(16) = 68.1
+        def_lev_t(17) = 46.4
+        def_lev_t(18) = 31.6
+        def_lev_t(19) = 21.5
+        def_lev_t(20) = 14.7
+        def_lev_t(21) = 10
+
+        def_lev_b(1) = 31623
+        def_lev_b(2) = 21544
+        def_lev_b(3) = 14678
+        def_lev_b(4) = 10000
+        def_lev_b(5) = 6813
+        def_lev_b(6) = 4642
+        def_lev_b(7) = 3162
+        def_lev_b(8) = 2154
+        def_lev_b(9) = 1468
+        def_lev_b(10) = 1000
+        def_lev_b(11) = 681
+        def_lev_b(12) = 464
+        def_lev_b(13) = 316
+        def_lev_b(14) = 215
+        def_lev_b(15) = 147
+        def_lev_b(16) = 100
+        def_lev_b(17) = 68.1
+        def_lev_b(18) = 46.4
+        def_lev_b(19) = 31.6
+        def_lev_b(20) = 21.5
+        def_lev_b(21) = 14.7
+
+!-------------------------------------------------------------------------------
+! Section 2.1.9: other instruments
 !-------------------------------------------------------------------------------
       ELSE
         PRINT*, &
@@ -10495,6 +11808,54 @@ IMPLICIT NONE
         def_lev_b(14) = 10000
         def_lev_b(15) = 15000
         def_lev_b(16) = 7500      ! integrated column between 1 and 75 hPa
+
+!-------------------------------------------------------------------------------
+! Section 2.1.8: MLS from AURA
+!-------------------------------------------------------------------------------
+      ELSEIF (sensor == 386 .and. satellite == 785) THEN
+        def_lev_t(1) = 21544
+        def_lev_t(2) = 14678
+        def_lev_t(3) = 10000
+        def_lev_t(4) = 6813
+        def_lev_t(5) = 4642
+        def_lev_t(6) = 3162
+        def_lev_t(7) = 2154
+        def_lev_t(8) = 1468
+        def_lev_t(9) = 1000
+        def_lev_t(10) = 681
+        def_lev_t(11) = 464
+        def_lev_t(12) = 316
+        def_lev_t(13) = 215
+        def_lev_t(14) = 147
+        def_lev_t(15) = 100
+        def_lev_t(16) = 68.1
+        def_lev_t(17) = 46.4
+        def_lev_t(18) = 31.6
+        def_lev_t(19) = 21.5
+        def_lev_t(20) = 14.7
+        def_lev_t(21) = 10
+
+        def_lev_b(1) = 31623
+        def_lev_b(2) = 21544
+        def_lev_b(3) = 14678
+        def_lev_b(4) = 10000
+        def_lev_b(5) = 6813
+        def_lev_b(6) = 4642
+        def_lev_b(7) = 3162
+        def_lev_b(8) = 2154
+        def_lev_b(9) = 1468
+        def_lev_b(10) = 1000
+        def_lev_b(11) = 681
+        def_lev_b(12) = 464
+        def_lev_b(13) = 316
+        def_lev_b(14) = 215
+        def_lev_b(15) = 147
+        def_lev_b(16) = 100
+        def_lev_b(17) = 68.1
+        def_lev_b(18) = 46.4
+        def_lev_b(19) = 31.6
+        def_lev_b(20) = 21.5
+        def_lev_b(21) = 14.7
       ELSE
         PRINT*, 'SET_LEV_BOUNDARIES: option not realised yet'
         CALL EXIT(1)
@@ -10693,7 +12054,7 @@ IMPLICIT NONE
   INTEGER          ::     &
     i,ii,j,jband,nchan_read       ! indices
 
-  REAL(KIND=LONG)     ::   &
+  REAL(KIND=JPIL)     ::   &
     coef_sat             ,&! satellite in coefficients file
     coef_year            ,&! date of coeffs : year
     coef_month           ,&! date of coeffs : month
@@ -10825,7 +12186,7 @@ IMPLICIT NONE
     rlat                 ,& ! latitude of OBS
     banddiv                 ! value to compute position in lat band
 
-  REAL(KIND=LONG), INTENT(IN)          ::    &
+  REAL(KIND=JPIL), INTENT(IN)          ::    &
     scan_cor_coef(mchan,mscan,mband)     ! coefficients per channel/scan/band
 
   REAL, INTENT(OUT)       ::    &

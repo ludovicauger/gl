@@ -1,6 +1,6 @@
 Interface
 !
-Subroutine rttov_calcemiss_ir( &
+Subroutine rttov_calcemis_ir( &
      profiles,     & ! in
      geometry,     & ! in
      coef,         & ! in
@@ -8,7 +8,7 @@ Subroutine rttov_calcemiss_ir( &
      nprofiles,    & ! in
      channels,     & ! in
      lprofiles,    & ! in
-     calcemiss,    & ! in
+     calcemis,    & ! in
      emissivity    ) ! inout
 
   Use rttov_const, Only : &
@@ -30,10 +30,10 @@ Subroutine rttov_calcemiss_ir( &
   Integer(Kind=jpim),             Intent(in)    :: nchannels
   Integer(Kind=jpim),             Intent(in)    :: channels(nchannels)
   Integer(Kind=jpim),             Intent(in)    :: lprofiles(nchannels)
-  Logical,             Intent(in)    :: calcemiss(nchannels)
+  Logical,             Intent(in)    :: calcemis(nchannels)
   Real(Kind=jprb),                Intent(inout) :: emissivity(nchannels)
 
 
 
-End Subroutine rttov_calcemiss_ir
+End Subroutine rttov_calcemis_ir
 End Interface

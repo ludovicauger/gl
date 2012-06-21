@@ -31,6 +31,7 @@ SUBROUTINE SUCMAHOP(KMDI)
 
 !**   MODIFICATIONS
 !     -------------
+!      Niels Bormann   23/12/2004    RARAD becomes LIMB
 
 !-----------------------------------------------------------------------
 
@@ -50,8 +51,8 @@ USE YOMCMHDR , ONLY : NCMITBP  ,NCMITOC  ,NPHFLBP  ,NPHFLOC  ,&
 USE YOMCOCTP , ONLY : NSYNOP   ,NSYNCT   ,NAIREP   ,NAIRCT   ,&
  & NSATOB   ,NSABCT   ,NDRIBU   ,NDRICT   ,NTEMP    ,&
  & NTEMCT   ,NPILOT   ,NPILCT   ,NSATEM   ,NSAMCT   ,&
- & NPAOB    ,NPAOCT   ,NSCATT   ,NSCACT   ,NRARAD   ,&
- & NRARCT  
+ & NPAOB    ,NPAOCT   ,NSCATT   ,NSCACT   ,NLIMB    ,&
+ & NLIMBCT  
 
 IMPLICIT NONE
 
@@ -462,14 +463,14 @@ ENDDO
 !*
 !-----------------------------------------------------------------------
 
-!        10.      RAW RADIANCE
-!                 ------------
+!        10.      LIMB OBSERVATIONS
+!                 -----------------
 
 !*          10.1  INSTRIMENT SPECIFICATION STRUCTURE
 
-DO JSET = 1 , NRARCT
-  NCMITBP(JSET,NRARAD) =  0
-  NCMITOC(JSET,NRARAD) = 10
+DO JSET = 1 , NLIMBCT
+  NCMITBP(JSET,NLIMB) =  0
+  NCMITOC(JSET,NLIMB) = 10
 ENDDO
 
 !*          10.2  EVENTS STRUCTURE

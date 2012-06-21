@@ -152,7 +152,7 @@ WRITE(NULOUT,*) ' ZPOID1=',ZPOID1,' ZPOID2=',ZPOID2
 
 !*    1.2 Set equivalent Chlorine content for the present year
 
-PPEECL = ZEECL(IA0)
+PPEECL = ZEECL(IAN)
 
 !*
 !       2. READING MONTHLY VALUES AND TIME INTERPOLATION 

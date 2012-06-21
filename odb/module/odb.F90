@@ -3,6 +3,11 @@ MODULE odb
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 
+#ifdef NAG
+use f90_unix_io,  only: flush
+use f90_unix_env, only: getarg
+#endif
+
 USE odbshared ! The shared (mainly internal) stuff
 USE odbmp ! The message passing module
 USE odbutil ! Misc utilities
@@ -360,7 +365,7 @@ if (check(handle, 'ODB_close')) then
     db(handle)%altered = .FALSE.
   else
     tmp = 0
-    if (db(handle)%altered) tmp = 1
+    if (db(handle)%altered .or. db(handle)%newdb) tmp = 1
     CALL ODBMP_global('MAX', tmp)
     db(handle)%altered = (tmp == 1)
   endif
@@ -376,7 +381,7 @@ if (check(handle, 'ODB_close')) then
 
 !-- Update I/O-map file(s)
     CALL GSTATS(1780,0)
-    if (db(handle)%naid > 0 .AND. isave(1) == 1) then
+    if (db(handle)%naid > 0) then
       CALL write_iomap(handle, rc)
     endif
     CALL GSTATS(1780,1)
@@ -547,12 +552,13 @@ INTEGER(KIND=JPIM) :: iret
 character(len=len(status)) CL_status
 INTEGER(KIND=JPIM) :: j, iounit, prev_npools, max_poolno, io_method
 INTEGER(KIND=JPIM) :: shared_info(3) ! 1=newdb, 2=readonly, 3=io_method
+INTEGER(KIND=JPIM) :: io_method_env
 logical newdb, okay
 logical readonly
 character(len=len(dbname) + 40) :: srcpath, datapath
 character(len=1024)             :: pwd, env_srcpath, env_datapath
 INTEGER(KIND=JPIM) :: idummy, idummy_arr(1), ilen
-character(len=2048) clinfo, ioassign, try_names(3)
+character(len=2048) clinfo
 REAL(KIND=JPRB) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_OPEN',0,ZHOOK_HANDLE)
 
@@ -566,7 +572,8 @@ endif
 
 if (.not. okay) goto 99999
 
-call util_cgetenv('PWD', '.', pwd, idummy)
+!call util_cgetenv('PWD', '.', pwd, idummy)
+call codb_getcwd(pwd)
 srcpath = 'ODB_SRCPATH_'//trim(dbname)
 ilen = len_trim(srcpath)
 call util_cgetenv(srcpath(1:ilen), ' ', env_srcpath, idummy)
@@ -581,27 +588,6 @@ if (env_datapath == ' ') then
   call codb_putenv(clinfo)
 endif
 
-call codb_getenv('IOASSIGN', ioassign)
-if (ioassign == ' ') then
-!-- check whether file IOASSIGN is readable
-  if (ODBMP_myproc == 1) then ! Only PE#1 does this
-    iounit = 1
-    try_names(1) = 'IOASSIGN'
-    try_names(2) = trim(dbname)//'.IOASSIGN'
-    try_names(3) = 'IOASSIGN.'//trim(dbname)
-    j = 1
-    do while (ioassign == ' ' .AND. j <= size(try_names))
-      open(iounit, file=try_names(j), status='old', action='read', err=97)
-      ioassign='IOASSIGN'
-      close(iounit, err=97)
- 97   continue
-      j = j + 1
-    enddo
-  endif
-  iret = ODB_distribute(ioassign)
-  if (ioassign /= ' ') call codb_putenv('IOASSIGN='//trim(ioassign))
-endif
-
 CL_status = trim(sadjustl(status))
 CALL toupper(CL_status)
 
@@ -611,13 +597,13 @@ rc = 1
 iounit = -1
 shared_info(:) = 0
 
-if (ODBMP_myproc == 1) then ! Only PE#1 does this
-
-! more sophistication later on ...
 CALL util_igetenv('ODB_IO_METHOD_'//trim(dbname), -1, io_method)
 if (io_method == -1) then ! i.e. still undefined; try another env-variable
   CALL util_igetenv('ODB_IO_METHOD', def_io_method, io_method)
 endif
+io_method_env = io_method
+
+if (ODBMP_myproc == 1) then ! Only PE#1 does this
 
 100 continue
 rc = 1
@@ -695,7 +681,7 @@ iret = 0
 if (rc == 1) then
   CALL open_db(handle, dbname, &
                npools, prev_npools, max_poolno, &
-               iounit, newdb, readonly, io_method, rc)
+               iounit, newdb, readonly, io_method, io_method_env, rc)
   if (rc > 0) then
     if (present(old_npools)) old_npools = prev_npools
     if (present(maxpoolno))  maxpoolno = max_poolno
@@ -1258,7 +1244,7 @@ if (check(handle, 'ODB_swapout')) then
 
   rctot = 0
   if (is_table) then
-    CALL cODB_swapout(handle, ipoolno, ctrim(dtname), isave, rc)
+    CALL cODB_swapout(handle, ipoolno, ctrim(dtname), isave, 0, rc)
     if (isave == 1) then
       CALL newio_flush32(handle, ipoolno, enforce, 1, trim(dtname), rc) ! puts THIS table to disk, if not already
     endif
@@ -1268,7 +1254,7 @@ if (check(handle, 'ODB_swapout')) then
     allocate(cltable(ntables))
     ntables = ODB_getnames(handle, '*', 'table', cltable)
     do j=1,ntables
-      CALL cODB_swapout(handle, ipoolno, ctrim(cltable(j)), isave, rc)
+      CALL cODB_swapout(handle, ipoolno, ctrim(cltable(j)), isave, 0, rc)
       if (rc < 0) then
         CLname = cltable(j)
         goto 99
@@ -1283,7 +1269,7 @@ if (check(handle, 'ODB_swapout')) then
     allocate(cltable(ntables))
     ntables = ODB_getnames(handle, dtname, 'table', cltable)
     do j=1,ntables
-      CALL cODB_swapout(handle, ipoolno, ctrim(cltable(j)), isave, rc)
+      CALL cODB_swapout(handle, ipoolno, ctrim(cltable(j)), isave, 0, rc)
       if (rc < 0) then
         CLname = cltable(j)
         goto 99
@@ -1503,7 +1489,11 @@ else
   recip = 0
 endif
 lens = len(s) * size(s)
-CALL cODB_distribute_vecstr(s,cODB_idistribute,recip,size(s),rc)
+if (lens > 0) then
+  CALL cODB_distribute_vecstr(s(1),cODB_idistribute,recip,size(s),rc)
+else
+  rc = 0
+endif
 if (rc /= lens) then
   CALL ODB_abort('ODB_distribute_vecstr','Data delivery failed',rc)
   goto 99999
@@ -1519,9 +1509,9 @@ END FUNCTION ODB_distribute_vecstr
 
 SUBROUTINE open_db(handle, dbname, &
                  npools, old_npools, maxpoolno, &
-                 iounit, newdb, readonly, io_method, rc)
+                 iounit, newdb, readonly, io_method, io_method_env, rc)
 implicit none
-INTEGER(KIND=JPIM), intent(in)  :: handle, iounit, io_method
+INTEGER(KIND=JPIM), intent(in)  :: handle, iounit, io_method, io_method_env
 logical, intent(in)  :: newdb, readonly
 INTEGER(KIND=JPIM), intent(inout) :: npools
 INTEGER(KIND=JPIM), intent(out) :: old_npools, maxpoolno
@@ -1602,6 +1592,8 @@ if (.not. newdb) old_npools = npools
 io_method_updated = tmp(2)
 db(handle)%io_method = io_method_updated
 
+if (readonly .and. io_method_env == 5) db(handle)%io_method = 5 ! Via DCA; read/only access !
+
 npoolidx = 0
 do j=1,npools
   if (ODBMP_physproc(j) == ODBMP_myproc) npoolidx = npoolidx + 1
@@ -1628,7 +1620,7 @@ CALL codb_init_poolmask(handle, db(handle)%name, glbNpools)
 
 do j=1,locNpools
   npoolidx = db(handle)%poolidx(j)
-  CALL cODB_create_pool(handle, db(handle)%name, npoolidx, is_new, rc)
+  CALL cODB_create_pool(handle, db(handle)%name, npoolidx, is_new, db(handle)%io_method, rc)
   if (rc /= npoolidx) then
     rc = -(1000 + abs(npoolidx))
     goto 99999
@@ -1663,31 +1655,6 @@ endif
 !!endif
 
 
-!     Internal key (user column#0) : Formula to be satisfied:
-
-!     a) npools * scalef + maxrows = rmaxint
-!     b) maxrows = scalef - 1
-
-!     ==> scalef = (rmaxint + 1)/(npools + 1)
-
-
-#ifndef DEBUG
-db(handle)%scalef = int((rmaxint + 1)/max(2,npools + 1))
-#else
-!--   For testing ... we do not expect more than 100 million entries per pool
-if (npools <= 21) then
-  db(handle)%scalef = 100000000
-else if (npools <= 210) then
-  db(handle)%scalef = 10000000
-else if (npools <= 2100) then
-  db(handle)%scalef = 1000000
-else if (npools <= 21000) then
-  db(handle)%scalef = 100000
-else if (npools <= 210000) then
-  db(handle)%scalef = 10000
-endif
-#endif
-db(handle)%maxrows = db(handle)%scalef - 1
 db(handle)%inuse = .TRUE.
 db(handle)%newdb = newdb
 db(handle)%altered = .FALSE.
@@ -1710,8 +1677,7 @@ if (ODBMP_myproc == 1) then
   write(0,*) 'no. of global pools = ',db(handle)%glbNpools
   write(0,*) 'global max poolno = ',db(handle)%glbMaxpoolno
   write(0,*) 'no. of local pools = ',db(handle)%locNpools
-  write(0,*) 'sequence no. scaling factor = ',db(handle)%scalef
-  write(0,*) 'max. no. of rows per pool = ',db(handle)%maxrows
+  write(0,*) 'max. no. of rows per pool = ',ODB_MAXROWS
   write(0,*) 'I/O-method = ',db(handle)%io_method
   write(0,*) 'iounit = ',iounit
   write(0,*) 'ntables = ',ntables
@@ -1972,7 +1938,7 @@ CALL codb_init_poolmask(handle, db(handle)%name, glbNpools)
 is_new = 1
 do j=old_locNpools+1,locNpools ! ... just for the NEW local pools
   npoolidx = db(handle)%poolidx(j)
-  CALL cODB_create_pool(handle, db(handle)%name, npoolidx, is_new, rc)
+  CALL cODB_create_pool(handle, db(handle)%name, npoolidx, is_new, db(handle)%io_method, rc)
   if (rc /= npoolidx) then
     rc = -(1000 + abs(npoolidx))
     goto 99999
@@ -1997,39 +1963,12 @@ ntables = db(handle)%ntables
 !!  db(handle)%fsize(:,:) = 0
 !!endif
 
-!     Internal key (user column#0) : Formula to be satisfied:
-
-!     a) npools * scalef + maxrows = rmaxint
-!     b) maxrows = scalef - 1
-
-!     ==> scalef = (rmaxint + 1)/(npools + 1)
-
-
-#ifndef DEBUG
-db(handle)%scalef = int((rmaxint + 1)/max(2,npools + 1))
-#else
-!--   For testing ... we do not expect more than 100 million entries per pool
-if (npools <= 21) then
-  db(handle)%scalef = 100000000
-else if (npools <= 210) then
-  db(handle)%scalef = 10000000
-else if (npools <= 2100) then
-  db(handle)%scalef = 1000000
-else if (npools <= 21000) then
-  db(handle)%scalef = 100000
-else if (npools <= 210000) then
-  db(handle)%scalef = 10000
-endif
-#endif
-db(handle)%maxrows = db(handle)%scalef - 1
-
 if (ODBMP_myproc == 1) then
   write(0,*) 'DataBase-name="'//trim(db(handle)%name)//'" : Situation after ODB_addpools()'
   write(0,*) 'New no. of global pools = ',db(handle)%glbNpools
   write(0,*) 'New global max poolno = ',db(handle)%glbMaxpoolno
   write(0,*) 'New no. of local pools = ',db(handle)%locNpools
-  write(0,*) 'sequence no. scaling factor = ',db(handle)%scalef
-  write(0,*) 'max. no. of rows per pool = ',db(handle)%maxrows
+  write(0,*) 'max. no. of rows per pool = ',ODB_MAXROWS
 endif
 
 if (present(maxpoolno))  maxpoolno = db(handle)%glbMaxpoolno

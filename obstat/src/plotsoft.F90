@@ -24,6 +24,7 @@ logical lpublish             ! to activate EPS publishing options
                              ! i.e. no frames, no title, one plot per A4 page
 integer js,jk,ityp,ipar,iins,ipoptot,is2
 logical lloverlay_save, llfirstplot
+logical llairs, llplotbias
 
 if (myproc > 1) return
 if (insdef==0) return
@@ -111,7 +112,7 @@ loopstat : do js=1,insdef
     is2=js
   endif
   if ( (ipoptot==0).and. .not.(lplotempty) ) then
-    print*, 'plotsoft: No data. SKIPPING plot for soft stat no.',js
+    !!print*, 'plotsoft: No data. SKIPPING plot for soft stat no.',js
     cycle
   endif
 
@@ -148,8 +149,13 @@ loopstat : do js=1,insdef
     carea=sta(js)%areatag
   endif
   if ((sta(js)%vmin/=-abs(rindef)).or.(sta(js)%vmax/=abs(rindef))) then
-    write(clayer,'('' layer='',i6,''/'',i6)' ) &
+    if (ipar==12062 .or. ipar==12063 .or. ipar==162) then
+      write(clayer,'('' channel range='',i6,''/'',i6)' ) &
        nint(sta(js)%vmin),nint(sta(js)%vmax)
+    else
+      write(clayer,'('' layer='',i6,''/'',i6)' ) &
+       nint(sta(js)%vmin),nint(sta(js)%vmax)
+    endif
     carea=trim(carea)//clayer
   endif
      
@@ -233,31 +239,37 @@ loopstat : do js=1,insdef
   lloverlay_save=loverlay
   loverlay=loverlay .and. is2 > 0
 
+  if  (iins==78411) then
+    llairs=.true.
+  else
+    llairs=.false.
+  endif 
+  llplotbias= (lplotbias .and. .not.llairs) .or. (lplotairsbias .and. llairs)
   select case (sta(js)%kind)
     case(1)
-      print*, 'plotsoft: generate rms plot for soft stat no.',js
-      call plotrms(js,is2,xsize,ysize,ctypar,cpif,lpublish)
+      !!print*, 'plotsoft: generate rms plot for soft stat no.',js
+      call plotrms(js,is2,xsize,ysize,ctypar,cpif,lpublish,llairs,llplotbias)
       call pnew('PAGE')
     case(2)
-      print*, 'plotsoft: generate histogram plot for soft stat no.',js
-      call plothis(js,is2,xsize,ysize,ctypar,cpif,lpublish)
+      !!print*, 'plotsoft: generate histogram plot for soft stat no.',js
+      call plothis(js,is2,xsize,ysize,ctypar,cpif,lpublish,llairs,lplothistbias)
       call pnew('PAGE')
     case(3)
-      print*, 'plotsoft: generate usage chart plot for soft stat no.',js
-      call plotusage(js,is2,xsize,ysize,ctypar,cpif,lpublish)
+      !!print*, 'plotsoft: generate usage chart plot for soft stat no.',js
+      call plotusage(js,is2,xsize,ysize,ctypar,cpif,lpublish,llairs,llplotbias)
       call pnew('PAGE')
     case(4)
       ! Nothing to plot for obs listing
     case(5)
-      print*, 'plotsoft: generate timeprofile plot for soft stat no.',js
-      call plotime(js,is2,xsize,ysize,ctypar,cpif,lpublish)
+      !!print*, 'plotsoft: generate timeprofile plot for soft stat no.',js
+      call plotime(js,is2,xsize,ysize,ctypar,cpif,lpublish,llairs,llplotbias)
       call pnew('PAGE')
     case(6)
-      print*, 'plotsoft: generate autocov plot for soft stat no.',js
-      call plotcov(js,xsize,ysize,ctypar,cpif,lpublish)
+      !!print*, 'plotsoft: generate autocov plot for soft stat no.',js
+      call plotcov(js,xsize,ysize,ctypar,cpif,lpublish,llairs,llplotbias)
       call pnew('PAGE')
     case(7)
-      print*, 'plotsoft: pagebreak'
+      !!print*, 'plotsoft: pagebreak'
       xsize=0.
       ysize=0.
       if (clayout=='A3') then

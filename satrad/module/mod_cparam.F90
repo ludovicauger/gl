@@ -76,6 +76,7 @@ MODULE MOD_CPARAM
   Real(Kind=jprb), PARAMETER :: deg2rad = PI/180.0_JPRB        ! Degrees to radians conversion factor
   Real(Kind=jprb), PARAMETER :: rcnv = 6.03504E+5_JPRB          ! kg/kg--> ppmv ozone
   Real(Kind=jprb), PARAMETER :: rcnw = 1.60771704E+6_JPRB       ! kg/kg--> ppmv water vapour
+  Real(Kind=jprb), PARAMETER :: rcnvco2 = 6.58132E+5_JPRB       ! kg/kg--> ppmv co2
   Real(Kind=jprb), PARAMETER :: gravity = 9.81_JPRB            ! m/s^2
   Real(Kind=jprb), PARAMETER :: speedl = 29979245800.0_JPRB    ! speed of light cm/sec
   Real(Kind=jprb), PARAMETER :: plcon1 = 1.1910659E-05_JPRB    ! first plank constant mW/(m^2._JPRBster.cm^-4)
@@ -85,6 +86,8 @@ MODULE MOD_CPARAM
   Real(Kind=jprb), Parameter :: q_ppmv_to_mixratio  = 1.0_JPRB/1.60771704e+6_JPRB
   Real(Kind=jprb), Parameter :: o3_mixratio_to_ppmv = 6.03504e+5_JPRB
   Real(Kind=jprb), Parameter :: o3_ppmv_to_mixratio = 1.0_JPRB/6.03504e+5_JPRB
+  Real(Kind=jprb), Parameter :: co2_mixratio_to_ppmv = 6.58132e+5_JPRB
+  Real(Kind=jprb), Parameter :: co2_ppmv_to_mixratio = 1.0_JPRB/6.58132e+5_JPRB
   !
   ! Module arguments:
 

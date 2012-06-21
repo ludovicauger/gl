@@ -19,26 +19,27 @@ PROGRAM sat_normalize_geo
 ! Author : Christina K"opken, stc@ecmwf.int
 !
 ! History:
-! Version    Date       Name
-! ---------- ---------- ----
+! Version    Date       Name			Change
+! ---------- ---------- ----------------------- ----------------
 ! Initial               Christina K"opken
-!
-!===============================================================================
+!            Jan. 2005  Gerald van der Grijn	Added extra dimension (flag) to netCDF
+!=====================================================================================
 
   USE mod_netcdf
 
   IMPLICIT NONE
 
-  CHARACTER (LEN=80)  :: file_nc, comment=" "
+  CHARACTER (LEN=100)  :: file_nc, comment=" "
 
   INTEGER       :: &
     nlon     ,&!
     nlat     ,&!
     nselect  ,&!
+    nflag    ,&!
     i,j,k    ,&!
     ierr
 
-  REAL, DIMENSION(:,:,:), ALLOCATABLE    ::  &
+  REAL, DIMENSION(:,:,:,:), ALLOCATABLE    ::  &
     a_number    ,&!
     a_obs       ,&!
     a_fg_dep    ,&!
@@ -58,8 +59,8 @@ PROGRAM sat_normalize_geo
     nvars       ,&! # of ariables in netCDF file
     natts       ,&! # of global attributes
     recdim      ,&! record dimension
-    start(3)    ,&! indices for start of each dimension of the 3D field arrays
-    count(3)    ,&! size of each of the dimensionss of the 3D field arrays
+    start(4)    ,&! indices for start of each dimension of the 3D field arrays
+    count(4)    ,&! size of each of the dimensionss of the 3D field arrays
 
     nvatts      ,&! # of attributes assoc to given var
     nvdims      ,&! # of variable dimensions
@@ -86,8 +87,9 @@ PROGRAM sat_normalize_geo
     varsize_t   ,&!
     varsize_lat,&!
     varsize_lon,&!
-    varsize_nchan !
-
+    varsize_nchan,&!
+    varsize_flag
+    
   INTEGER, DIMENSION(100) :: &
     vdims     ! variable dimensions
 
@@ -108,7 +110,7 @@ PROGRAM sat_normalize_geo
   INTEGER, DIMENSION(:), ALLOCATABLE :: &
     ival      ! numerical data area
 
-  LOGICAL, ALLOCATABLE :: mask(:,:,:)
+  LOGICAL, ALLOCATABLE :: mask(:,:,:,:)
   REAL                 :: zmin, zmax, zsum
 
 !-------------------------------------------------------------------------------
@@ -146,7 +148,7 @@ PROGRAM sat_normalize_geo
       allocate(ival(attlen))
       iret=nf_get_att_int(ncid,NF_GLOBAL,attnam,ival)
       PRINT *,attnam,(ival(k),k=1,attlen)
-! Check that fields have not been normalized elready !
+! Check that fields have not been normalized already !
       IF (attnam == 'date_end' .and. ival(1) /= 0 ) THEN
          PRINT *,'Fields are already normalized ?!?! date_end != 0 ',ival(1)
          STOP 'I STOP'
@@ -173,6 +175,8 @@ PROGRAM sat_normalize_geo
   nlon =-1 ; varsize_lon =-1
   nlat =-1 ; varsize_lat =-1
   nselect=-1 ; varsize_nchan=-1
+  nflag=-1 ; varsize_flag=-1
+
 
   varid_loop: DO i=1,nvars
 
@@ -187,20 +191,23 @@ PROGRAM sat_normalize_geo
       varid_t=varid
       varsize_t=dimsiz
     ELSEIF(varnam /= 'lon' .and. varnam /= 'lat' .and. varnam /= 'nchan' &
-           .and. varnam /= 'date' .and. varnam /= 'num_tot') THEN
-      IF (nvdims /= 3 ) STOP 'Error in dimension of geo arrays (1)'
+           .and. varnam /= 'flag' .and. varnam /= 'date' &
+	   .and. varnam /= 'num_tot') THEN
+      IF (nvdims /= 4 ) STOP 'Error in dimension of geo arrays (1)'
       DO j=1,nvdims
          iret=nf_inq_dim(ncid,vdims(j),dimnam,dimsiz)
          IF (dimnam == 'lon') varsize_lon=dimsiz
          IF (dimnam == 'lat') varsize_lat=dimsiz
          IF (dimnam == 'nchan') varsize_nchan=dimsiz
+	 IF (dimnam == 'flag') varsize_flag=dimsiz
          IF (nlon  == -1) nlon =varsize_lon
          IF (nlat  == -1) nlat =varsize_lat
          IF (nselect== -1) nselect=varsize_nchan
+	 IF (nflag== -1) nflag=varsize_flag
       ENDDO
 ! check that dimensions of the different fields are identical
       IF (varsize_lon /= nlon .or. varsize_lat /= nlat .or.  &
-          varsize_nchan /= nselect) STOP 'Error in dimension of geo arrays (2)'
+          varsize_nchan /= nselect .or. varsize_flag /= nflag) STOP 'Error in dimension of geo arrays (2)'
 ! assign pointers to fields
       IF(varnam == 'number' ) THEN
          varid_num=varid
@@ -236,12 +243,14 @@ PROGRAM sat_normalize_geo
   start(1)=1
   start(2)=1
   start(3)=1
-  count(1)=nselect
-  count(2)=nlat
-  count(3)=nlon
+  start(4)=1
+  count(1)=nflag
+  count(2)=nselect
+  count(3)=nlat
+  count(4)=nlon
 
-  ALLOCATE(a_number(nselect,nlat,nlon)      , STAT = iret )   ; ierr=ierr+iret
-  ALLOCATE(mask(nselect,nlat,nlon)      , STAT = iret )   ; ierr=ierr+iret
+  ALLOCATE(a_number(nflag,nselect,nlat,nlon)      , STAT = iret )   ; ierr=ierr+iret
+  ALLOCATE(mask(nflag,nselect,nlat,nlon)      , STAT = iret )   ; ierr=ierr+iret
 
   iret=nf_get_var_real(ncid, varid_num, a_number)
   mask=.true.
@@ -254,7 +263,7 @@ PROGRAM sat_normalize_geo
   call check_err(iret)
 
   IF(varid_obs /= -1) THEN
-     ALLOCATE(a_obs(nselect,nlat,nlon)         , STAT = iret )   ; ierr=ierr+iret
+     ALLOCATE(a_obs(nflag,nselect,nlat,nlon)         , STAT = iret )   ; ierr=ierr+iret
      iret=nf_get_var_real(ncid, varid_obs, a_obs)
      WHERE (a_number /= miss_nc) a_obs        =  a_obs / a_number
      zmin=MINVAL(a_obs, MASK=mask)
@@ -265,7 +274,7 @@ PROGRAM sat_normalize_geo
   ENDIF
 
   IF(varid_fg_dep /= -1) THEN
-     ALLOCATE(a_fg_dep(nselect,nlat,nlon)      , STAT = iret )   ; ierr=ierr+iret
+     ALLOCATE(a_fg_dep(nflag,nselect,nlat,nlon)      , STAT = iret )   ; ierr=ierr+iret
      iret=nf_get_var_real(ncid, varid_fg_dep, a_fg_dep)
      WHERE (a_number /= miss_nc) a_fg_dep     = a_fg_dep / a_number
      zmin=MINVAL(a_fg_dep, MASK=mask)
@@ -276,7 +285,7 @@ PROGRAM sat_normalize_geo
   ENDIF
 
   IF(varid_an_dep /= -1) THEN
-     ALLOCATE(a_an_dep(nselect,nlat,nlon)      , STAT = iret )   ; ierr=ierr+iret
+     ALLOCATE(a_an_dep(nflag,nselect,nlat,nlon)      , STAT = iret )   ; ierr=ierr+iret
      iret=nf_get_var_real(ncid, varid_an_dep, a_an_dep)
      WHERE (a_number /= miss_nc) a_an_dep     = a_an_dep / a_number
      zmin=MINVAL(a_an_dep, MASK=mask)
@@ -287,7 +296,7 @@ PROGRAM sat_normalize_geo
   ENDIF
 
   IF(varid_bcor /= -1) THEN
-     ALLOCATE(a_bcor(nselect,nlat,nlon)        , STAT = iret )   ; ierr=ierr+iret
+     ALLOCATE(a_bcor(nflag,nselect,nlat,nlon)        , STAT = iret )   ; ierr=ierr+iret
      iret=nf_get_var_real(ncid, varid_bcor, a_bcor)
      WHERE (a_number /= miss_nc) a_bcor       = a_bcor / a_number
      zmin=MINVAL(a_bcor, MASK=mask)
@@ -298,7 +307,7 @@ PROGRAM sat_normalize_geo
   ENDIF
 
   IF(varid_obs_stdv /= -1) THEN
-     ALLOCATE(a_obs_stdv(nselect,nlat,nlon)     , STAT = iret )   ; ierr=ierr+iret
+     ALLOCATE(a_obs_stdv(nflag,nselect,nlat,nlon)     , STAT = iret )   ; ierr=ierr+iret
      iret=nf_get_var_real(ncid, varid_obs_stdv, a_obs_stdv)
      zmin=MINVAL(a_obs_stdv, MASK=mask)
      zmax=MAXVAL(a_obs_stdv, MASK=mask)
@@ -314,7 +323,7 @@ PROGRAM sat_normalize_geo
   ENDIF
 
   IF(varid_fg_stdv /= -1) THEN
-     ALLOCATE(a_fg_dep_stdv(nselect,nlat,nlon)  , STAT = iret )   ; ierr=ierr+iret
+     ALLOCATE(a_fg_dep_stdv(nflag,nselect,nlat,nlon)  , STAT = iret )   ; ierr=ierr+iret
      iret=nf_get_var_real(ncid, varid_fg_stdv, a_fg_dep_stdv)
      WHERE (a_number /= miss_nc)
        a_fg_dep_stdv = a_fg_dep_stdv/a_number - a_fg_dep*a_fg_dep
@@ -328,7 +337,7 @@ PROGRAM sat_normalize_geo
   ENDIF
 
   IF(varid_an_stdv /= -1) THEN
-     ALLOCATE(a_an_dep_stdv(nselect,nlat,nlon)  , STAT = iret )   ; ierr=ierr+iret
+     ALLOCATE(a_an_dep_stdv(nflag,nselect,nlat,nlon)  , STAT = iret )   ; ierr=ierr+iret
      iret=nf_get_var_real(ncid, varid_an_stdv, a_an_dep_stdv)
      WHERE (a_number /= miss_nc) 
        a_an_dep_stdv = a_an_dep_stdv/a_number - a_an_dep*a_an_dep
@@ -342,7 +351,7 @@ PROGRAM sat_normalize_geo
   ENDIF
 
   IF(varid_bcor_stdv /= -1) THEN
-     ALLOCATE(a_bcor_stdv(nselect,nlat,nlon)    , STAT = iret )   ; ierr=ierr+iret
+     ALLOCATE(a_bcor_stdv(nflag,nselect,nlat,nlon)    , STAT = iret )   ; ierr=ierr+iret
      iret=nf_get_var_real(ncid, varid_bcor_stdv, a_bcor_stdv)
      WHERE (a_number /= miss_nc)
        a_bcor_stdv   = a_bcor_stdv/a_number - a_bcor*a_bcor

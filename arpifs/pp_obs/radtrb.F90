@@ -1,6 +1,6 @@
-SUBROUTINE radtrb (kgrp, kmxcount, kcount, ppobs, kdlen, klen, &
+SUBROUTINE radtrb (kset, kgrp, kmxcount, kcount, ppobs, kdlen, klen, &
                        & ppres, ptpp5, pqpp5, pts5, &
-                       & pus5, pvs5, klev, pbias )  
+                       & pus5, pvs5, klev, pbias)  
 !-----------------------------------------------------------------------
 !   RADTRB - Radiative transfer bias
 !
@@ -14,6 +14,7 @@ SUBROUTINE radtrb (kgrp, kmxcount, kcount, ppobs, kdlen, klen, &
 !                               & ppres, ptpp5, pqpp5, pts5, klev, pbias )
 !
 !   Input arguments: 
+!      kset     = Number (numero) of the obs set to be treated
 !      kgrp     = satgrp_table index
 !      kmxcount = maximum number of data per obs
 !      kcount   = actual number of data for each obs
@@ -32,7 +33,7 @@ SUBROUTINE radtrb (kgrp, kmxcount, kcount, ppobs, kdlen, klen, &
 !      pbias    = bias estimates
 !
 !   Implicit input:  
-!      yvarbc
+!      YVARBC
 !
 !   Externals.
 !   ----------
@@ -45,17 +46,19 @@ SUBROUTINE radtrb (kgrp, kmxcount, kcount, ppobs, kdlen, klen, &
 !   Modifications.
 !   --------------
 !   Original    2004/03/19
+!        P.Burton :  29-09-04 LVARBC cleanup
 !-----------------------------------------------------------------------
 
 USE parkind1, ONLY : JPIM, JPRB
 USE yomhook,  ONLY : lhook, dr_hook
 USE yomtvrad, ONLY : satgrp_table
-USE yomvarbc, ONLY : yvarbc, mxnpred
+USE YOMVARBC, ONLY : YVARBC, JPMXNPRED
 
 IMPLICIT NONE
 
 ! Arguments
 
+INTEGER(KIND=JPIM),INTENT(IN)  :: kset
 INTEGER(KIND=JPIM),INTENT(IN)  :: kmxcount 
 INTEGER(KIND=JPIM),INTENT(IN)  :: kdlen 
 INTEGER(KIND=JPIM),INTENT(IN)  :: klev 
@@ -74,8 +77,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT) :: pbias(kdlen,kmxcount)
 ! Local arrays
 
 REAL(KIND=JPRB), ALLOCATABLE   :: zpred(:,:)         ! predictor values
-REAL(KIND=JPRB)                :: zbeta(0:mxnpred)   ! predictor coefficients
-INTEGER(KIND=JPIM)             :: ipred(1:mxnpred+1) ! predictor selection
+REAL(KIND=JPRB)                :: zbeta(0:JPMXNPRED)   ! predictor coefficients
+INTEGER(KIND=JPIM)             :: ipred(1:JPMXNPRED+1) ! predictor selection
 
 ! Etc.
 
@@ -99,9 +102,9 @@ ENDIF
 
 ! Precompute all predictors that may be needed
 ! --------------------------------------------
-inpred = mxnpred
+inpred = JPMXNPRED
 ALLOCATE(zpred(0:inpred,klen))
-CALL biaspred (kdlen, klen, ppres, ptpp5, pqpp5, &
+CALL biaspred (kset,kdlen, klen, ppres, ptpp5, pqpp5, &
             &  pts5, pus5, pvs5, klev, inpred, zpred)
 
 ! For each channel, search the data and compute the bias
@@ -118,9 +121,9 @@ DO ich = 1, satgrp_table(kgrp)%nrtchannels
       IF (NINT(ppobs(ipf,ibd))==ichrt) THEN   ! found it
 
         zbeta(0:inpred)         = 0.0_JPRB
-        inparam                 = yvarbc(ix)%nparam
-        ipred(1:inparam)        = yvarbc(ix)%predcs(1:inparam)
-        zbeta(ipred(1:inparam)) = yvarbc(ix)%params(1:inparam)
+        inparam                 = YVARBC(ix)%NPARAM
+        ipred(1:inparam)        = YVARBC(ix)%NPREDCS(1:inparam)
+        zbeta(ipred(1:inparam)) = YVARBC(ix)%APARAMS(1:inparam)
 
         pbias(ipf,ibd) = SUM(zbeta(0:inpred)*zpred(0:inpred,ipf))
 

@@ -1,33 +1,33 @@
 PROGRAM rttovcld_test
   !
-  !    This software was developed within the context of 
-  !    the EUMETSAT Satellite Application Facility on 
-  !    Numerical Weather Prediction (NWP SAF), under the 
-  !    Cooperation Agreement dated 25 November 1998, between 
-  !    EUMETSAT and the Met Office, UK, by one or more partners 
-  !    within the NWP SAF. The partners in the NWP SAF are 
+  !    This software was developed within the context of
+  !    the EUMETSAT Satellite Application Facility on
+  !    Numerical Weather Prediction (NWP SAF), under the
+  !    Cooperation Agreement dated 25 November 1998, between
+  !    EUMETSAT and the Met Office, UK, by one or more partners
+  !    within the NWP SAF. The partners in the NWP SAF are
   !    the Met Office, ECMWF, KNMI and MeteoFrance.
-  ! 
+  !
   !    Copyright 2002, EUMETSAT, All Rights Reserved.
-  !    
+  !
   !
   ! Description:
   ! 1- read ECMWF profiles on model levels
   ! 2- interpolate the T, q, o3 profiles to the 43-level RTTOV grid
   ! 4- run rttovcld direct model
   ! 5- test TL, AD and K codes of the rttovcld package
-  !       
+  !
   ! Method:
   ! see comments in program
-  !       
+  !
   ! Current Code Owner: SAF NWP
-  !       
+  !
   ! History:
   ! Version   Date        Comment
   ! -------   ----        -------
   !           03/2001     Initial version (F. Chevallier)
   !           23/07/2001  Modified for use to test RTTOV-7 (R.Saunders)
-  !           01/12/2002  New F90 code with structures (P Brunel A Smith) 
+  !           01/12/2002  New F90 code with structures (P Brunel A Smith)
   !           10/10/2003  Update cloud inputs + Further clean up +Add K (F. Chevallier)
   !           03/02/2004  Merged in polarimetry code (R Saunders)
   !
@@ -40,23 +40,24 @@ PROGRAM rttovcld_test
   ! Modules used:
   !
   Use rttov_const, only :   &
-       & errorstatus_fatal,   &
-       & errorstatus_success, &
-       & default_err_unit,    &
-       & sensor_id_mw,        &
-       & npolar_return,       &
-       & npolar_compute        
+        & errorstatus_fatal,   &
+        & errorstatus_success, &
+        & default_err_unit,    &
+        & sensor_id_mw,        &
+        & npolar_return,       &
+        & npolar_compute 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
   Use rttov_types, only : &
-       & geometry_type  ,&
-       & rttov_coef     ,&
-       & profile_type   ,&
-       & profile_cloud_type   ,&
-       & radiance_cloud_type 
+        & geometry_type  ,&
+        & rttov_coef     ,&
+        & profile_type   ,&
+        & profile_cloud_type   ,&
+        & radiance_cloud_type 
 
   Use parkind1, Only : jpim     ,jprb
   IMPLICIT NONE
+#include "rttov_errorhandling.h"
 #include "rttov_readcoeffs.h"
 #include "rttov_initcoeffs.h"
 #include "rttov_cld.h"
@@ -64,7 +65,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 #include "rttov_cld_ad.h"
 #include "rttov_cld_k.h"
 #include "rttov_intex.h"
-#include "rttov_intext_prof.h"
+!#include "rttov_intext_prof.h"
 
   ! Program arguments:
 
@@ -72,7 +73,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   Integer(Kind=jpim), parameter :: idim=100
   Integer(Kind=jpim), parameter :: nwp_levels=60
 
-  type( rttov_coef )                    :: coef        ! (Only one instrument) 
+  type( rttov_coef )                    :: coef        ! (Only one instrument)
   type(profile_type), allocatable       :: profiles(:)
   type(profile_type), allocatable       :: input_profiles(:)
   type(profile_cloud_type), allocatable :: cld_profiles(:)
@@ -130,8 +131,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   Real(Kind=jprb),    Allocatable :: radiance_total_ref (:)
   integer(Kind=jpim), Allocatable :: polarisations   (:,:)
   integer(Kind=jpim), Allocatable :: frequencies   (:)
-  logical, Allocatable :: calcemiss  (:)
- 
+  logical,            Allocatable :: calcemis  (:)
+
   Real(Kind=jprb), dimension(nwp_levels)     :: t, q, o3, co2, cc, clw, ciw
   !
   ! Local scalars:
@@ -161,14 +162,14 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   Real(Kind=jprb) ::  z, eps, threshold, prec_factor
 
   Integer(Kind=jpim) :: Err_Unit        ! Logical error unit (<0 for default)
-  Integer(Kind=jpim) :: verbosity_level ! (<0 for default)    
+  Integer(Kind=jpim) :: verbosity_level ! (<0 for default)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
   ! End of program arguments
 
   !-----End of header-----------------------------------------------------
 
   !Initialise error management with default value for
-  ! the error unit number and 
+  ! the error unit number and
   ! Fatal error message output
 IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
   Err_unit = -1
@@ -179,8 +180,8 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
   !eps = 1._JPRB
   !do while ((1+eps) > 1._JPRB)
   !  eps = eps /2._JPRB
-  !enddo 
-  !   'threshold' is the maximum difference which is tolerated 
+  !enddo
+  !   'threshold' is the maximum difference which is tolerated
   ! between two real numbers for them to be considered equal
   !   On some systems, 'threshold' can be set to a value as low as 10*eps
   !   Some other systems are not rigorous enough and larger values
@@ -200,14 +201,14 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
   !
   ! Set satellite configuration
   !      only one satellite processed
-  instrument(1)=1  ! NOAA      
+  instrument(1)=1  ! NOAA
   write(*,*) ' NOAA sat id?'
   read(*,*) isatid
   instrument(2)=isatid
 
   !
   ! Choose instrument
-  !      
+  !
   write(*,*) ' HIRS (0) or AMSUA (3)?'
   read(*,*) instrument(3)
 
@@ -220,7 +221,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
      stop
   endif
 
-  if( any(coef%ff_val_chn( 1 : coef%fmv_chn ) /= 1 )) then 
+  if( any(coef%ff_val_chn( 1 : coef%fmv_chn ) /= 1 )) then
      WRITE(*,*) ' some requested channels have bad validity parameter'
      do i = 1, coef%fmv_chn
         write(*,*) i, coef%ff_val_chn(i)
@@ -253,7 +254,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
   !
   do iatm = 1,idim
      do i = 1,38
-        read(ioin,*,end=50) 
+        read(ioin,*,end=50)
      enddo
   enddo
 50 continue
@@ -275,11 +276,11 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
            End If
            If( coef % id_sensor == sensor_id_mw) then
               pol_id = coef % fastem_polar(jch) + 1
-        ichannels=ichannels+npolar_compute(pol_id)
-        ibtout=ibtout+npolar_return(pol_id)
+              ichannels=ichannels+npolar_compute(pol_id)
+              ibtout=ibtout+npolar_return(pol_id)
            End If
         End Do
-   End Do  
+   End Do
    nchannels = ichannels
    nbtout = ibtout
   ! Set list of channels and corresponding emissivities
@@ -302,7 +303,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
   allocate( frequencies ( nbtout ) )
   allocate( polarisations ( nchannels ,3) )
   allocate( input_emissivity ( nchannels ) )
-  allocate( calcemiss  ( nchannels ) )
+  allocate( calcemis  ( nchannels ) )
 
   allocate( rttov_errorstatus(nprofiles))
 
@@ -310,7 +311,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
   allocate( profiles(nprofiles))
   do j = 1, nprofiles
      ! allocate model profiles atmospheric arrays with model levels dimension
-     profiles(j) % nlevels =  coef % nlevels 
+     profiles(j) % nlevels =  coef % nlevels
      allocate( profiles(j) % p  ( coef % nlevels ) )
      allocate( profiles(j) % t  ( coef % nlevels ) )
      allocate( profiles(j) % q  ( coef % nlevels ) )
@@ -323,7 +324,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
   allocate(input_profiles(nprofiles))
   do j = 1, nprofiles
      ! allocate model profiles atmospheric arrays with model levels dimension
-     input_profiles(j) % nlevels =  nwp_levels 
+     input_profiles(j) % nlevels =  nwp_levels
      allocate( input_profiles(j) % p  ( nwp_levels ) )
      allocate( input_profiles(j) % t  ( nwp_levels ) )
      allocate( input_profiles(j) % q  ( nwp_levels ) )
@@ -335,7 +336,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
   allocate( cld_profiles(nprofiles))
   do j = 1, nprofiles
      ! allocate model profiles atmospheric arrays with model levels dimension
-     cld_profiles(j) % nlevels =  nwp_levels 
+     cld_profiles(j) % nlevels =  nwp_levels
      allocate( cld_profiles(j) % p  ( nwp_levels ) )
      allocate( cld_profiles(j) % ph ( nwp_levels+1 ) )
      allocate( cld_profiles(j) % t  ( nwp_levels ) )
@@ -373,12 +374,12 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
   iatmloop : do iatm = 1,nprofiles
      read(ioin,'(i12)') jdat                ! date yyyymmddhh
      read(ioin,'(10e16.6)') rlon,         &! longitude (deg)
-          & rlat,         &! latitude (deg)
-          & rlsm,         &! land-sea mask (1=land)
-          & st,           &! surface temperature (K)
-          & psurf,        &! surface pressure (Pa)
-          & t2m,          &! 2-meter temperature (K)
-          & q2m            ! 2-meter specific humidity (kg/kg) 
+           & rlat,         &! latitude (deg)
+           & rlsm,         &! land-sea mask (1=land)
+           & st,           &! surface temperature (K)
+           & psurf,        &! surface pressure (Pa)
+           & t2m,          &! 2-meter temperature (K)
+           & q2m            ! 2-meter specific humidity (kg/kg) 
      read(ioin,'(10e16.6)') t   ! temperature (K)
      read(ioin,'(10e16.6)') q   ! specific humidity (kg/kg)
      read(ioin,'(10e16.6)') o3  ! specific ozone (kg/kg)
@@ -405,9 +406,9 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
 
      !*get model vertical pressures from surface pressure (all Pa)
      call ec_p60l(                    &
-           & psurf                    ,&
-           & cld_profiles( iatm ) % p ,&
-           & cld_profiles( iatm ) % ph ) 
+            & psurf                    ,&
+            & cld_profiles( iatm ) % p ,&
+            & cld_profiles( iatm ) % ph ) 
 
      ! Convert to hPa
      cld_profiles( iatm ) % p(:)  = cld_profiles( iatm ) % p(:)  /100._JPRB
@@ -425,8 +426,8 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
 !    input_profiles( iatm ) % s2m % t = t2m
 !    input_profiles( iatm ) % s2m % u = 5.   ! constant for this run
 !    input_profiles( iatm ) % s2m % v = 2.   ! constant for this run
-!    input_profiles( iatm ) % skin % surftype = Int(1.0 - rlsm)   
-!    input_profiles( iatm ) % skin % t        = st 
+!    input_profiles( iatm ) % skin % surftype = Int(1.0 - rlsm)
+!    input_profiles( iatm ) % skin % t        = st
 !    input_profiles( iatm ) % skin % fastem(:) = (/ 3.0, 5.0, 15.0, 0.1, 0.3 /)
 
 !    input_profiles( iatm ) % ozone_data = .true.
@@ -475,19 +476,19 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
 
      ! convert input profile to RTTOV pressure levels
      call rttov_intex (                  &
-         & nwp_levels,                     &
-         & coef%nlevels,                   &
-         & cld_profiles(iatm) % p,         &
-         & profiles(iatm) % p,             &
-         & t(:),                           &
-         & profiles(iatm) % t) 
+          & nwp_levels,                     &
+          & coef%nlevels,                   &
+          & cld_profiles(iatm) % p,         &
+          & profiles(iatm) % p,             &
+          & t(:),                           &
+          & profiles(iatm) % t) 
      call rttov_intex (                  &
-         & nwp_levels,                     &
-         & coef%nlevels,                   &
-         & cld_profiles(iatm) % p,         &
-         & profiles(iatm) % p,             &
-         & q(:),                           &
-         & profiles(iatm) % q) 
+          & nwp_levels,                     &
+          & coef%nlevels,                   &
+          & cld_profiles(iatm) % p,         &
+          & profiles(iatm) % p,             &
+          & q(:),                           &
+          & profiles(iatm) % q) 
 
   enddo iatmloop
 
@@ -504,13 +505,13 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
      !
      DO  JCH=1,nchan
        nch = nch +1
-       polarisations(nch,1)=ichannels+1    
+       polarisations(nch,1)=ichannels+1
        If( coef % id_sensor /= sensor_id_mw) then
           ! Note if input polarisation used this is only valid for a single polarisation option.
           emissivity( ichannels+1 ) = emis(jch)
           ichannels=ichannels+1
-          polarisations(nch,2) = nch  
-          polarisations(nch,3) = 1    
+          polarisations(nch,2) = nch
+          polarisations(nch,3) = 1
           frequencies(ibtout+1) = nch
           ibtout=ibtout+1
        End If
@@ -528,41 +529,41 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
           End Do
           polarisations(nch,3)=npolar_compute(pol_id)
           ! Note if input polarisation used this is only valid for a single polarisation option.
-          ! We will need to know which frequency each element in the output array corresponds to     
+          ! We will need to know which frequency each element in the output array corresponds to
           ibtout=ibtout+npolar_return(pol_id)
        End If
      End Do
   End do
   nchannels = ichannels
-  nbtout = ibtout     
-  calcemiss(:)        = emissivity(:) < 0.01_JPRB
+  nbtout = ibtout
+  calcemis(:)         = emissivity(:) < 0.01_JPRB
   input_emissivity(:) = emissivity(:)
 
   !
   ! Call RTTOV_CLD
   !
 
-  write(ioout,*) 
+  write(ioout,*)
   write(ioout,*) 'Call to RTTOV_CLD'
   write(ioout,*) '-----------------'
-  write(ioout,*) 
+  write(ioout,*)
   write(6,*)' nfreq=',nfrequencies,' nchannels=',nchannels,' nbtout=',nbtout
 
   Call rttov_cld( &
-       & rttov_errorstatus,  &! out
-       & nfrequencies, &! in
-       & nchannels,    &! in
-       & nbtout,       &! in         
-       & nprofiles,    &! in
-       & channels,     &! in
-       & polarisations, &! in
-       & lprofiles,    &! in
-       & profiles,     &! inout  (to invalid clw absorption)
-       & cld_profiles, &! in
-       & coef,         &! in
-       & calcemiss,    &! in
-       & emissivity,   &! inout
-       & radiance )     ! inout 
+        & rttov_errorstatus,  &! out
+        & nfrequencies,   &! in
+        & nchannels,      &! in
+        & nbtout,         &! in
+        & nprofiles,      &! in
+        & channels,       &! in
+        & polarisations,  &! in
+        & lprofiles,      &! in
+        & profiles,       &! inout  (to invalid clw absorption)
+        & cld_profiles,   &! in
+        & coef,           &! in
+        & calcemis,       &! in
+        & emissivity,     &! inout
+        & radiance )       ! inout 
 
   If ( any( rttov_errorstatus(:) == errorstatus_fatal ) ) Then
      Do iatm = 1, nprofiles
@@ -577,7 +578,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
   !
   ! radiance%total_out  = cloud-affected radiances
   ! radiance%clear_out  = clear-sky radiances
-  ! radiance%out        = cloud-affected Tbs 
+  ! radiance%out        = cloud-affected Tbs
   ! radiance%out_clear  = clear-sky Tbs
   !
 
@@ -585,44 +586,44 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
      write(ioout,*) 'Channel  cloudy Tb    clear Tb'
      do ichan = 1, nbtout
         write(ioout,'(i4,3x,30e23.16)')      &
-              & ichan                       ,&
-              & radiance%out(ichan)      ,&
-              & radiance%out_clear(ichan) 
+               & ichan                       ,&
+               & radiance%out(ichan)      ,&
+               & radiance%out_clear(ichan) 
      enddo
   else
      write(ioout,*) 'Channel cloudy Rad   clear Rad'
      do ichan = 1, nbtout
         write(ioout,'(i4,3x,30e23.16)')     &
-              & ichan                      ,&
-              & radiance%total_out(ichan)  ,&
-              & radiance%clear_out(ichan) 
+               & ichan                      ,&
+               & radiance%total_out(ichan)  ,&
+               & radiance%clear_out(ichan) 
      enddo
   endif
 !  go to 9999  !#########
   !---------------------------------------------------------------------
   ! Test of TL
   !---------------------------------------------------------------------
-  write(ioout,*) 
+  write(ioout,*)
   write(ioout,*) 'Test TL'
   write(ioout,*) '-------'
-  write(ioout,*) 
-  
+  write(ioout,*)
+
   ! Set perturbation of initial profile
   lambda0 = 0.01_JPRB
   !
   allocate ( prof_inc(     nprofiles ))
   allocate ( cld_prof_inc( nprofiles ))
-    Do j = 1, nprofiles
-     prof_inc(j) % nlevels =  coef % nlevels 
+  Do j = 1, nprofiles
+     prof_inc(j) % nlevels =  coef % nlevels
      allocate( prof_inc(j) % p  ( coef % nlevels ) )
      allocate( prof_inc(j) % t  ( coef % nlevels ) )
      allocate( prof_inc(j) % q  ( coef % nlevels ) )
      allocate( prof_inc(j) % o3 ( coef % nlevels ) )
      allocate( prof_inc(j) % clw( coef % nlevels ) )
-       
+
      prof_inc(j) % ozone_Data = .False.  ! no meaning
      prof_inc(j) % co2_Data   = .False.  ! no meaning
-     prof_inc(j) % clw_Data   = .False.  ! no meaning 
+     prof_inc(j) % clw_Data   = .False.  ! no meaning
      prof_inc(j) % zenangle   = -1  ! no meaning
      prof_inc(j) % azangle   = -1  ! no meaning
 
@@ -650,7 +651,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
      prof_inc(j) % cfraction = profiles(j) % cfraction *lambda0
 
      ! increments for cloud variables
-     cld_prof_inc(j) % nlevels =  nwp_levels 
+     cld_prof_inc(j) % nlevels =  nwp_levels
      allocate( cld_prof_inc(j) % p  ( nwp_levels ) )
      allocate( cld_prof_inc(j) % ph ( nwp_levels+1 ) )
      allocate( cld_prof_inc(j) % t  ( nwp_levels ) )
@@ -669,8 +670,8 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
   allocate( emissivity_inc( nchannels ))
   emissivity_inc(:) = emissivity(:) * lambda0
   ! The set up of rttov_calcemis_mw_tl prevents any straightforwrd TL and AD
-  !   test with calcemiss(:) = true. So set it to false.
-  calcemiss(:)      = .false.
+  !   test with calcemis(:) = true. So set it to false.
+  calcemis(:)       = .false.
 
   ! allocate radiance results arrays with number of channels
   allocate( radiance_tl % clear    ( nchannels ) )
@@ -694,24 +695,24 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
 
   !---------------------------
   Call Rttov_cld_tl ( &
-     & rttov_errorstatus,  &! out
-     & nfrequencies, &! in
-     & nchannels,    &! in
-     & nbtout,       &! in
-     & nprofiles,    &! in
-     & channels,     &! in
-     & polarisations,&! in
-     & lprofiles,    &! in
-     & profiles,     &! in
-     & cld_profiles, &! in
-     & coef,         &! in
-     & calcemiss,    &! in
-     & emissivity,   &! inout
-     & prof_inc,     &! in
-     & cld_prof_inc,    &! in
-     & emissivity_inc,  &! inout
-     & radiance,        &! inout
-     & radiance_tl     ) ! inout 
+      & rttov_errorstatus,  &! out
+      & nfrequencies,    &! in
+      & nchannels,       &! in
+      & nbtout,          &! in
+      & nprofiles,       &! in
+      & channels,        &! in
+      & polarisations,   &! in
+      & lprofiles,       &! in
+      & profiles,        &! in
+      & cld_profiles,    &! in
+      & coef,            &! in
+      & calcemis,        &! in
+      & emissivity,      &! inout
+      & prof_inc,        &! in
+      & cld_prof_inc,    &! in
+      & emissivity_inc,  &! inout
+      & radiance,        &! inout
+      & radiance_tl     ) ! inout 
 
   If ( any( rttov_errorstatus(:) == errorstatus_fatal ) ) Then
      Do iatm = 1, nprofiles
@@ -723,36 +724,36 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
   End If
 
   ! Save radiance as a reference for the trajectory
-  ! TL is used instead of rttov_cld because 
-  !   calcemiss = F and reflectivities have not been saved
-  radiance_total_ref(:) = radiance%total(:) 
+  ! TL is used instead of rttov_cld because
+  !   calcemis = F and reflectivities have not been saved
+  radiance_total_ref(:) = radiance%total(:)
 
   !---------------------------
-  ! second run of TL 
+  ! second run of TL
   !---------------------------
   lambda = 0.5_JPRB
   allocate ( prof_inc2(     nprofiles ))
   allocate ( cld_prof_inc2( nprofiles ))
-    Do j = 1, nprofiles
-     prof_inc2(j) % nlevels =  coef % nlevels 
+  Do j = 1, nprofiles
+     prof_inc2(j) % nlevels =  coef % nlevels
      allocate( prof_inc2(j) % p  ( coef % nlevels ) )
      allocate( prof_inc2(j) % t  ( coef % nlevels ) )
      allocate( prof_inc2(j) % q  ( coef % nlevels ) )
      allocate( prof_inc2(j) % o3 ( coef % nlevels ) )
      allocate( prof_inc2(j) % clw( coef % nlevels ) )
-       
+
      prof_inc2(j) % ozone_Data = .False.  ! no meaning
      prof_inc2(j) % co2_Data   = .False.  ! no meaning
-     prof_inc2(j) % clw_Data   = .False.  ! no meaning 
+     prof_inc2(j) % clw_Data   = .False.  ! no meaning
      prof_inc2(j) % zenangle   = -1  ! no meaning
      prof_inc2(j) % azangle    = -1  ! no meaning
 
      ! increments for atmospheric variables
      prof_inc2(j) % p(:)   = 0._JPRB    ! no tl on pressure levels
-     prof_inc2(j) % t(:)   = prof_inc(j) % t(:)  *lambda   
-     prof_inc2(j) % o3(:)  = prof_inc(j) % o3(:) *lambda   
-     prof_inc2(j) % clw(:) = prof_inc(j) % clw(:)*lambda   
-     prof_inc2(j) % q(:)   = prof_inc(j) % q(:)  *lambda   
+     prof_inc2(j) % t(:)   = prof_inc(j) % t(:)  *lambda
+     prof_inc2(j) % o3(:)  = prof_inc(j) % o3(:) *lambda
+     prof_inc2(j) % clw(:) = prof_inc(j) % clw(:)*lambda
+     prof_inc2(j) % q(:)   = prof_inc(j) % q(:)  *lambda
 
      ! increments for air surface variables
      prof_inc2(j) % s2m % t = prof_inc(j) % s2m % t  *lambda
@@ -771,7 +772,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
      prof_inc2(j) % cfraction = prof_inc(j) % cfraction *lambda
 
      ! increments for cloud variables
-     cld_prof_inc2(j) % nlevels =  nwp_levels 
+     cld_prof_inc2(j) % nlevels =  nwp_levels
      allocate( cld_prof_inc2(j) % p  ( nwp_levels ) )
      allocate( cld_prof_inc2(j) % ph ( nwp_levels+1 ) )
      allocate( cld_prof_inc2(j) % t  ( nwp_levels ) )
@@ -789,7 +790,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
   ! emissivity
   allocate( emissivity_inc2( nchannels ))
   emissivity_inc2(:) = emissivity_inc(:) * lambda
-  calcemiss(:)       = .false.
+  calcemis(:)        = .false.
 
   ! allocate radiance results arrays with number of channels
   allocate( radiance_tl2 % clear    ( nchannels ) )
@@ -813,24 +814,24 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
 
   !---------------------------
   Call Rttov_cld_tl ( &
-     & rttov_errorstatus,  &! out
-     & nfrequencies,  &! in
-     & nchannels,     &! in
-     & nbtout,        &! in
-     & nprofiles,     &! in
-     & channels,      &! in
-     & polarisations,  &! in
-     & lprofiles,    &! in
-     & profiles,     &! in
-     & cld_profiles, &! in
-     & coef,         &! in
-     & calcemiss,    &! in
-     & emissivity,   &! inout
-     & prof_inc2,       &! in
-     & cld_prof_inc2,   &! in
-     & emissivity_inc2, &! inout
-     & radiance,        &! inout
-     & radiance_tl2     ) ! inout 
+      & rttov_errorstatus,  &! out
+      & nfrequencies,    &! in
+      & nchannels,       &! in
+      & nbtout,          &! in
+      & nprofiles,       &! in
+      & channels,        &! in
+      & polarisations,   &! in
+      & lprofiles,       &! in
+      & profiles,        &! in
+      & cld_profiles,    &! in
+      & coef,            &! in
+      & calcemis,        &! in
+      & emissivity,      &! inout
+      & prof_inc2,       &! in
+      & cld_prof_inc2,   &! in
+      & emissivity_inc2, &! inout
+      & radiance,        &! inout
+      & radiance_tl2    ) ! inout 
 
   If ( any( rttov_errorstatus(:) == errorstatus_fatal ) ) Then
      Do iatm = 1, nprofiles
@@ -866,13 +867,13 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
 
   ! Now run the Taylor test
   !-------------------------
-  
+
   !Allocate new profiles for direct code
   ! Profiles on RTTOV pressure levels
   allocate( profiles2(nprofiles))
   do j = 1, nprofiles
      ! allocate model profiles atmospheric arrays with model levels dimension
-     profiles2(j) % nlevels =  coef % nlevels 
+     profiles2(j) % nlevels =  coef % nlevels
      allocate( profiles2(j) % p  ( coef % nlevels ) )
      allocate( profiles2(j) % t  ( coef % nlevels ) )
      allocate( profiles2(j) % q  ( coef % nlevels ) )
@@ -885,7 +886,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
   allocate( cld_profiles2(nprofiles))
   do j = 1, nprofiles
      ! allocate model profiles atmospheric arrays with model levels dimension
-     cld_profiles2(j) % nlevels =  nwp_levels 
+     cld_profiles2(j) % nlevels =  nwp_levels
      allocate( cld_profiles2(j) % p  ( nwp_levels ) )
      allocate( cld_profiles2(j) % ph ( nwp_levels+1 ) )
      allocate( cld_profiles2(j) % t  ( nwp_levels ) )
@@ -926,90 +927,90 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
 
   Do ichan = 1, nchannels
 
-  write(ioout,*) 
-  write(ioout,*) '(Profile x channel) no. ',ichan
-  write(ioout,*) '         Lambda       Clear Rad      Cloudy Rad' &
-               & //'        Clear Tb       Cloudy Tb' 
-  do iexp = -10, 0
-     lambda = 10**(real(iexp))
+     write(ioout,*)
+     write(ioout,*) '(Profile x channel) no. ',ichan
+     write(ioout,*) '         Lambda       Clear Rad      Cloudy Rad' &
+                   & //'        Clear Tb       Cloudy Tb' 
+     do iexp = -10, 0
+        lambda = 10**(real(iexp))
 
-  do j = 1, nprofiles
-     profiles2(j) % ozone_Data = profiles(j) % ozone_Data
-     profiles2(j) % co2_Data   = profiles(j) % co2_Data
-     profiles2(j) % clw_Data   = profiles(j) % clw_Data
-     profiles2(j) % zenangle   = profiles(j) % zenangle
-     profiles2(j) % azangle    = profiles(j) % azangle  
+        do j = 1, nprofiles
+           profiles2(j) % ozone_Data = profiles(j) % ozone_Data
+           profiles2(j) % co2_Data   = profiles(j) % co2_Data
+           profiles2(j) % clw_Data   = profiles(j) % clw_Data
+           profiles2(j) % zenangle   = profiles(j) % zenangle
+           profiles2(j) % azangle    = profiles(j) % azangle
 
-     ! increments for atmospheric variables
-     profiles2(j) % p(:)   = profiles(j) % p(:)
-     profiles2(j) % t(:)   = profiles(j) % t(:)  + prof_inc(j) % t(:)  *lambda  
-     profiles2(j) % o3(:)  = profiles(j) % o3(:) + prof_inc(j) % o3(:) *lambda
-     profiles2(j) % clw(:) = profiles(j) % clw(:)+ prof_inc(j) % clw(:)*lambda  
-     profiles2(j) % q(:)   = profiles(j) % q(:)  + prof_inc(j) % q(:)  *lambda 
+           ! increments for atmospheric variables
+           profiles2(j) % p(:)   = profiles(j) % p(:)
+           profiles2(j) % t(:)   = profiles(j) % t(:)  + prof_inc(j) % t(:)  *lambda
+           profiles2(j) % o3(:)  = profiles(j) % o3(:) + prof_inc(j) % o3(:) *lambda
+           profiles2(j) % clw(:) = profiles(j) % clw(:)+ prof_inc(j) % clw(:)*lambda
+           profiles2(j) % q(:)   = profiles(j) % q(:)  + prof_inc(j) % q(:)  *lambda
 
-     ! increments for air surface variables
-     profiles2(j) % s2m % t = profiles(j) % s2m % t + prof_inc(j) % s2m % t  *lambda
-     profiles2(j) % s2m % q = profiles(j) % s2m % q + prof_inc(j) % s2m % q  *lambda
-     profiles2(j) % s2m % p = profiles(j) % s2m % p + prof_inc(j) % s2m % p  *lambda
-     profiles2(j) % s2m % u = profiles(j) % s2m % u + prof_inc(j) % s2m % u  *lambda
-     profiles2(j) % s2m % v = profiles(j) % s2m % v + prof_inc(j) % s2m % v  *lambda
+           ! increments for air surface variables
+           profiles2(j) % s2m % t = profiles(j) % s2m % t + prof_inc(j) % s2m % t  *lambda
+           profiles2(j) % s2m % q = profiles(j) % s2m % q + prof_inc(j) % s2m % q  *lambda
+           profiles2(j) % s2m % p = profiles(j) % s2m % p + prof_inc(j) % s2m % p  *lambda
+           profiles2(j) % s2m % u = profiles(j) % s2m % u + prof_inc(j) % s2m % u  *lambda
+           profiles2(j) % s2m % v = profiles(j) % s2m % v + prof_inc(j) % s2m % v  *lambda
 
-     ! increments for skin variables
-     profiles2(j) % skin % surftype = profiles(j) % skin % surftype
-     profiles2(j) % skin % t        = profiles(j) % skin % t  + prof_inc(j) % skin % t  *lambda
-     profiles2(j) % skin % fastem(:)= profiles(j) % skin % fastem(:) + prof_inc(j) % skin % fastem(:) *lambda
+           ! increments for skin variables
+           profiles2(j) % skin % surftype = profiles(j) % skin % surftype
+           profiles2(j) % skin % t        = profiles(j) % skin % t  + prof_inc(j) % skin % t  *lambda
+           profiles2(j) % skin % fastem(:)= profiles(j) % skin % fastem(:) + prof_inc(j) % skin % fastem(:) *lambda
 
-     ! increments for cloud variables
-     profiles2(j) % ctp       = profiles(j) % ctp       + prof_inc(j) % ctp       *lambda
-     profiles2(j) % cfraction = profiles(j) % cfraction + prof_inc(j) % cfraction *lambda
+           ! increments for cloud variables
+           profiles2(j) % ctp       = profiles(j) % ctp       + prof_inc(j) % ctp       *lambda
+           profiles2(j) % cfraction = profiles(j) % cfraction + prof_inc(j) % cfraction *lambda
 
-     ! increments for cloud variables
-     cld_profiles2(j) % nlevels =  nwp_levels 
-     cld_profiles2(j) % p(:)   = cld_profiles(j) % p(:)   + cld_prof_inc(j) % p(:)   *lambda
-     cld_profiles2(j) % ph(:)  = cld_profiles(j) % ph(:)  + cld_prof_inc(j) % ph(:)  *lambda
-     cld_profiles2(j) % t(:)   = cld_profiles(j) % t(:)   + cld_prof_inc(j) % t(:)   *lambda
-     cld_profiles2(j) % cc(:)  = cld_profiles(j) % cc(:)  + cld_prof_inc(j) % cc(:)  *lambda
-     cld_profiles2(j) % clw(:) = cld_profiles(j) % clw(:) + cld_prof_inc(j) % clw(:) *lambda
-     cld_profiles2(j) % ciw(:) = cld_profiles(j) % ciw(:) + cld_prof_inc(j) % ciw(:) *lambda
-  end do
-     emissivity2(:) = emissivity(:) + emissivity_inc(:) * lambda
-     calcemiss(:)   = .false.
+           ! increments for cloud variables
+           cld_profiles2(j) % nlevels =  nwp_levels
+           cld_profiles2(j) % p(:)   = cld_profiles(j) % p(:)   + cld_prof_inc(j) % p(:)   *lambda
+           cld_profiles2(j) % ph(:)  = cld_profiles(j) % ph(:)  + cld_prof_inc(j) % ph(:)  *lambda
+           cld_profiles2(j) % t(:)   = cld_profiles(j) % t(:)   + cld_prof_inc(j) % t(:)   *lambda
+           cld_profiles2(j) % cc(:)  = cld_profiles(j) % cc(:)  + cld_prof_inc(j) % cc(:)  *lambda
+           cld_profiles2(j) % clw(:) = cld_profiles(j) % clw(:) + cld_prof_inc(j) % clw(:) *lambda
+           cld_profiles2(j) % ciw(:) = cld_profiles(j) % ciw(:) + cld_prof_inc(j) % ciw(:) *lambda
+        end do
+        emissivity2(:) = emissivity(:) + emissivity_inc(:) * lambda
+        calcemis(:)    = .false.
 
-     !---------------------------
-     Call rttov_cld( &
-     & rttov_errorstatus,  &! out
-     & nfrequencies,     &! in
-     & nchannels,     &! in
-     & nbtout,     &! in
-     & nprofiles,     &! in
-     & channels,      &! in
-     & polarisations,      &! in
-     & lprofiles,     &! in
-     & profiles2,     &! inout  (to invalid clw absorption)
-     & cld_profiles2, &! in
-     & coef,          &! in
-     & calcemiss,     &! in
-     & emissivity2,   &! inout
-     & radiance2     ) ! inout 
+        !---------------------------
+        Call rttov_cld( &
+         & rttov_errorstatus,  &! out
+         & nfrequencies,  &! in
+         & nchannels,     &! in
+         & nbtout,        &! in
+         & nprofiles,     &! in
+         & channels,      &! in
+         & polarisations, &! in
+         & lprofiles,     &! in
+         & profiles2,     &! inout  (to invalid clw absorption)
+         & cld_profiles2, &! in
+         & coef,          &! in
+         & calcemis,      &! in
+         & emissivity2,   &! inout
+         & radiance2     ) ! inout 
 
-     If ( any( rttov_errorstatus(:) == errorstatus_fatal ) ) Then
-        Do iatm = 1, nprofiles
-           If ( rttov_errorstatus(iatm) == errorstatus_fatal ) Then
-              write ( ioout, * ) 'rttov_cld error for profile',iatm
-           End If
-        End Do
-        Stop
-     End If
+        If ( any( rttov_errorstatus(:) == errorstatus_fatal ) ) Then
+           Do iatm = 1, nprofiles
+              If ( rttov_errorstatus(iatm) == errorstatus_fatal ) Then
+                 write ( ioout, * ) 'rttov_cld error for profile',iatm
+              End If
+           End Do
+           Stop
+        End If
 
-      !---------------------------
+         !---------------------------
 
-     ratio(1) = (radiance2 % clear(ichan) - radiance % clear(ichan)) / (lambda * radiance_tl % clear(ichan))
-     ratio(2) = (radiance2 % total(ichan) - radiance % total(ichan)) / (lambda * radiance_tl % total(ichan))
-     ratio(3) = (radiance2 % bt_clear(ichan) - radiance % bt_clear(ichan)) / (lambda * radiance_tl % bt_clear(ichan))
-     ratio(4) = (radiance2 % bt(ichan)    - radiance % bt(ichan))    / (lambda * radiance_tl % bt(ichan))
-     write(ioout,'(5f16.10)') lambda, ratio
+        ratio(1) = (radiance2 % clear(ichan) - radiance % clear(ichan)) / (lambda * radiance_tl % clear(ichan))
+        ratio(2) = (radiance2 % total(ichan) - radiance % total(ichan)) / (lambda * radiance_tl % total(ichan))
+        ratio(3) = (radiance2 % bt_clear(ichan) - radiance % bt_clear(ichan)) / (lambda * radiance_tl % bt_clear(ichan))
+        ratio(4) = (radiance2 % bt(ichan)    - radiance % bt(ichan))    / (lambda * radiance_tl % bt(ichan))
+        write(ioout,'(5f16.10)') lambda, ratio
 
-  End do
+     End do
 
   End do
 
@@ -1020,14 +1021,14 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
   !---------------------------------------------------------------------
   ! Test of AD
   !---------------------------------------------------------------------
-  write(ioout,*) 
+  write(ioout,*)
   write(ioout,*) 'Test AD'
   write(ioout,*) '-------'
-  write(ioout,*) 
+  write(ioout,*)
 
   write(ioout,*) '1- Test linearity'
-  write(ioout,*) 
-      
+  write(ioout,*)
+
 !
 
   !Allocate new profiles for AD code
@@ -1035,7 +1036,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
   allocate( profiles_ad(nprofiles))
   do j = 1, nprofiles
      ! allocate model profiles atmospheric arrays with model levels dimension
-     profiles_ad(j) % nlevels =  coef % nlevels 
+     profiles_ad(j) % nlevels =  coef % nlevels
      allocate( profiles_ad(j) % p  ( coef % nlevels ) )
      allocate( profiles_ad(j) % t  ( coef % nlevels ) )
      allocate( profiles_ad(j) % q  ( coef % nlevels ) )
@@ -1048,7 +1049,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
   allocate( cld_profiles_ad(nprofiles))
   do j = 1, nprofiles
      ! allocate model profiles atmospheric arrays with model levels dimension
-     cld_profiles_ad(j) % nlevels =  nwp_levels 
+     cld_profiles_ad(j) % nlevels =  nwp_levels
      allocate( cld_profiles_ad(j) % p  ( nwp_levels ) )
      allocate( cld_profiles_ad(j) % ph ( nwp_levels+1 ) )
      allocate( cld_profiles_ad(j) % t  ( nwp_levels ) )
@@ -1059,7 +1060,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
   Do j = 1, nprofiles
      profiles_ad(j) % ozone_Data = .False.  ! no meaning
      profiles_ad(j) % co2_Data   = .False.  ! no meaning
-     profiles_ad(j) % clw_Data   = .False.  ! no meaning 
+     profiles_ad(j) % clw_Data   = .False.  ! no meaning
      profiles_ad(j) % zenangle   = -1       ! no meaning
      profiles_ad(j) % azangle    = -1       ! no meaning
 
@@ -1148,25 +1149,25 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
 
   !---------------------------
   Call Rttov_cld_ad ( &
-     & rttov_errorstatus,  &! out
-     & nfrequencies,     &! in
-     & nchannels,     &! in
-     & nbtout,     &! in
-     & nprofiles,    &! in
-     & channels,     &! in
-     & polarisations,     &! in
-     & lprofiles,    &! in
-     & profiles,     &! in
-     & cld_profiles, &! in
-     & coef,         &! in
-     & switchrad,    &! in
-     & calcemiss,    &! in
-     & emissivity,   &! inout
-     & profiles_ad,     &! inout
-     & cld_profiles_ad, &! inout
-     & emissivity_ad,   &! inout
-     & radiance2,       &! inout
-     & radiance_inc    ) ! inout 
+      & rttov_errorstatus,  &! out
+      & nfrequencies,    &! in
+      & nchannels,       &! in
+      & nbtout,          &! in
+      & nprofiles,       &! in
+      & channels,        &! in
+      & polarisations,   &! in
+      & lprofiles,       &! in
+      & profiles,        &! in
+      & cld_profiles,    &! in
+      & coef,            &! in
+      & switchrad,       &! in
+      & calcemis,        &! in
+      & emissivity,      &! inout
+      & profiles_ad,     &! inout
+      & cld_profiles_ad, &! inout
+      & emissivity_ad,   &! inout
+      & radiance2,       &! inout
+      & radiance_inc    ) ! inout 
 
   If ( any( rttov_errorstatus(:) == errorstatus_fatal ) ) Then
      Do iatm = 1, nprofiles
@@ -1180,7 +1181,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
   If ( Any( abs(radiance_total_ref(:) - radiance2%total(:)) > eps * radiance_total_ref(:)  ))  Then
     ! If ( Any( abs(radiance_total_ref(:) - radiance2%total(:)) > threshold ))  Then
     write(default_err_unit,*) 'wrong forward model in AD'
-    write(default_err_unit,*) radiance_total_ref(:) 
+    write(default_err_unit,*) radiance_total_ref(:)
     write(default_err_unit,*) abs(radiance_total_ref(:) - radiance2%total(:)) / ( eps * radiance_total_ref(:))
     Stop
   Endif
@@ -1193,7 +1194,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
   allocate( profiles_ad2(nprofiles))
   do j = 1, nprofiles
      ! allocate model profiles atmospheric arrays with model levels dimension
-     profiles_ad2(j) % nlevels =  coef % nlevels 
+     profiles_ad2(j) % nlevels =  coef % nlevels
      allocate( profiles_ad2(j) % p  ( coef % nlevels ) )
      allocate( profiles_ad2(j) % t  ( coef % nlevels ) )
      allocate( profiles_ad2(j) % q  ( coef % nlevels ) )
@@ -1206,7 +1207,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
   allocate( cld_profiles_ad2(nprofiles))
   do j = 1, nprofiles
      ! allocate model profiles atmospheric arrays with model levels dimension
-     cld_profiles_ad2(j) % nlevels =  nwp_levels 
+     cld_profiles_ad2(j) % nlevels =  nwp_levels
      allocate( cld_profiles_ad2(j) % p  ( nwp_levels ) )
      allocate( cld_profiles_ad2(j) % ph ( nwp_levels+1 ) )
      allocate( cld_profiles_ad2(j) % t  ( nwp_levels ) )
@@ -1218,7 +1219,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
   Do j = 1, nprofiles
      profiles_ad2(j) % ozone_Data = .False.  ! no meaning
      profiles_ad2(j) % co2_Data   = .False.  ! no meaning
-     profiles_ad2(j) % clw_Data   = .False.  ! no meaning 
+     profiles_ad2(j) % clw_Data   = .False.  ! no meaning
      profiles_ad2(j) % zenangle   = -1       ! no meaning
      profiles_ad2(j) % azangle    = -1       ! no meaning
 
@@ -1306,25 +1307,25 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
 
   !---------------------------
   Call Rttov_cld_ad ( &
-     & rttov_errorstatus,  &! out
-     & nfrequencies,     &! in
-     & nchannels,     &! in
-     & nbtout,     &! in
-     & nprofiles,    &! in
-     & channels,     &! in
-     & polarisations,     &! in
-     & lprofiles,    &! in
-     & profiles,     &! in
-     & cld_profiles, &! in
-     & coef,         &! in
-     & switchrad,    &! in
-     & calcemiss,    &! in
-     & emissivity,   &! inout
-     & profiles_ad2,     &! inout
-     & cld_profiles_ad2, &! inout
-     & emissivity_ad2,   &! inout
-     & radiance2,        &! inout
-     & radiance_inc2    ) ! inout 
+      & rttov_errorstatus,  &! out
+      & nfrequencies,     &! in
+      & nchannels,        &! in
+      & nbtout,           &! in
+      & nprofiles,        &! in
+      & channels,         &! in
+      & polarisations,    &! in
+      & lprofiles,        &! in
+      & profiles,         &! in
+      & cld_profiles,     &! in
+      & coef,             &! in
+      & switchrad,        &! in
+      & calcemis,         &! in
+      & emissivity,       &! inout
+      & profiles_ad2,     &! inout
+      & cld_profiles_ad2, &! inout
+      & emissivity_ad2,   &! inout
+      & radiance2,        &! inout
+      & radiance_inc2    ) ! inout 
 
   If ( any( rttov_errorstatus(:) == errorstatus_fatal ) ) Then
      Do iatm = 1, nprofiles
@@ -1423,19 +1424,19 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
 
 
   write(ioout,*) '2- Test equality of norms'
-  write(ioout,*) 
+  write(ioout,*)
 !
 ! Set perturbations
 !
 
   ! Set perturbation of initial profile
   lambda0 = 0.05_JPRB
-    Do j = 1, nprofiles
-     prof_inc(j) % nlevels =  coef % nlevels 
-      
+  Do j = 1, nprofiles
+     prof_inc(j) % nlevels =  coef % nlevels
+
      prof_inc(j) % ozone_Data = .False.  ! no meaning
      prof_inc(j) % co2_Data   = .False.  ! no meaning
-     prof_inc(j) % clw_Data   = .False.  ! no meaning 
+     prof_inc(j) % clw_Data   = .False.  ! no meaning
      prof_inc(j) % zenangle   = -1  ! no meaning
      prof_inc(j) % azangle    = -1  ! no meaning
 
@@ -1463,7 +1464,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
      prof_inc(j) % cfraction = profiles(j) % cfraction *lambda0
 
      ! increments for cloud variables
-     cld_prof_inc(j) % nlevels =  nwp_levels 
+     cld_prof_inc(j) % nlevels =  nwp_levels
      cld_prof_inc(j) % p(:)   = cld_profiles(j) % p(:)   *lambda0
      cld_prof_inc(j) % ph(:)  = cld_profiles(j) % ph(:)  *lambda0
      cld_prof_inc(j) % t(:)   = cld_profiles(j) % t(:)   *lambda0
@@ -1474,28 +1475,28 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
 
   ! emissivity
   emissivity_inc(:) = emissivity(:) * lambda0
-  calcemiss(:)      = .false.
+  calcemis(:)       = .false.
 
   !---------------------------
   Call Rttov_cld_tl ( &
-     & rttov_errorstatus,  &! out
-     & nfrequencies,     &! in
-     & nchannels,     &! in
-     & nbtout,     &! in
-     & nprofiles,    &! in
-     & channels,     &! in
-     & polarisations,     &! in
-     & lprofiles,    &! in
-     & profiles,     &! in
-     & cld_profiles, &! in
-     & coef,         &! in
-     & calcemiss,    &! in
-     & emissivity,   &! inout
-     & prof_inc,     &! in
-     & cld_prof_inc,    &! in
-     & emissivity_inc,  &! inout
-     & radiance,        &! inout
-     & radiance_tl     ) ! inout 
+      & rttov_errorstatus,  &! out
+      & nfrequencies,    &! in
+      & nchannels,       &! in
+      & nbtout,          &! in
+      & nprofiles,       &! in
+      & channels,        &! in
+      & polarisations,   &! in
+      & lprofiles,       &! in
+      & profiles,        &! in
+      & cld_profiles,    &! in
+      & coef,            &! in
+      & calcemis,        &! in
+      & emissivity,      &! inout
+      & prof_inc,        &! in
+      & cld_prof_inc,    &! in
+      & emissivity_inc,  &! inout
+      & radiance,        &! inout
+      & radiance_tl     ) ! inout 
 
   If ( any( rttov_errorstatus(:) == errorstatus_fatal ) ) Then
      Do iatm = 1, nprofiles
@@ -1518,8 +1519,8 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
   zdelta1 = 0._JPRB
   do j = 1, nbtout
     zdelta1 = zdelta1 + radiance_tl % total_out(j)**2 + radiance_tl % clear_out(j)**2
-    zdelta1 = zdelta1 + radiance_tl % out(j)**2 + radiance_tl % out_clear(j)**2 
-  enddo 
+    zdelta1 = zdelta1 + radiance_tl % out(j)**2 + radiance_tl % out_clear(j)**2
+  enddo
   write(ioout,fmt='('' delta1 = '',2e24.17)') zdelta1
 
   !---------------------------
@@ -1527,7 +1528,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
   Do j = 1, nprofiles
      profiles_ad(j) % ozone_Data = .False.  ! no meaning
      profiles_ad(j) % co2_Data   = .False.  ! no meaning
-     profiles_ad(j) % clw_Data   = .False.  ! no meaning 
+     profiles_ad(j) % clw_Data   = .False.  ! no meaning
      profiles_ad(j) % zenangle   = -1       ! no meaning
      profiles_ad(j) % azangle    = -1       ! no meaning
 
@@ -1593,25 +1594,25 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
   radiance_inc % clear    (:)   = 0._JPRB
 
   Call Rttov_cld_ad ( &
-     & rttov_errorstatus,  &! out
-     & nfrequencies,     &! in
-     & nchannels,     &! in
-     & nbtout,     &! in
-     & nprofiles,    &! in
-     & channels,     &! in
-     & polarisations,     &! in
-     & lprofiles,    &! in
-     & profiles,     &! in
-     & cld_profiles, &! in
-     & coef,         &! in
-     & switchrad,    &! in
-     & calcemiss,    &! in
-     & emissivity,   &! inout
-     & profiles_ad,     &! inout
-     & cld_profiles_ad, &! inout
-     & emissivity_ad,   &! inout
-     & radiance2,       &! inout
-     & radiance_inc    ) ! inout 
+      & rttov_errorstatus,  &! out
+      & nfrequencies,    &! in
+      & nchannels,       &! in
+      & nbtout,          &! in
+      & nprofiles,       &! in
+      & channels,        &! in
+      & polarisations,   &! in
+      & lprofiles,       &! in
+      & profiles,        &! in
+      & cld_profiles,    &! in
+      & coef,            &! in
+      & switchrad,       &! in
+      & calcemis,        &! in
+      & emissivity,      &! inout
+      & profiles_ad,     &! inout
+      & cld_profiles_ad, &! inout
+      & emissivity_ad,   &! inout
+      & radiance2,       &! inout
+      & radiance_inc    ) ! inout 
 
   If ( any( rttov_errorstatus(:) == errorstatus_fatal ) ) Then
      Do iatm = 1, nprofiles
@@ -1627,68 +1628,68 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
   do j = 1, nprofiles
      do lev = 1, prof_inc(j) % nlevels
         zdelta2 = zdelta2 + &
-              & prof_inc(j)%t(lev)  * profiles_ad(j)%t(lev)   +&
-              & prof_inc(j)%q(lev)  * profiles_ad(j)%q(lev)   +&
-              & prof_inc(j)%o3(lev) * profiles_ad(j)%o3(lev) 
+               & prof_inc(j)%t(lev)  * profiles_ad(j)%t(lev)   +&
+               & prof_inc(j)%q(lev)  * profiles_ad(j)%q(lev)   +&
+               & prof_inc(j)%o3(lev) * profiles_ad(j)%o3(lev) 
     enddo
-  enddo 
+  enddo
 
   do j = 1, nprofiles
      do lev = 1, cld_prof_inc(j) % nlevels
         zdelta2 = zdelta2 + &
-              & cld_prof_inc(j)%p(lev)* cld_profiles_ad(j)%p(lev)   +&
-              & cld_prof_inc(j)%ph(lev)* cld_profiles_ad(j)%ph(lev)   +&
-              & cld_prof_inc(j)%t(lev)* cld_profiles_ad(j)%t(lev)   +&
-              & cld_prof_inc(j)%cc(lev)* cld_profiles_ad(j)%cc(lev)   +&
-              & cld_prof_inc(j)%clw(lev)* cld_profiles_ad(j)%clw(lev)   +&
-              & cld_prof_inc(j)%ciw(lev)* cld_profiles_ad(j)%ciw(lev) 
-    enddo
-    lev = cld_prof_inc(j) % nlevels+1
-        zdelta2 = zdelta2 + &
-              & cld_prof_inc(j)%ph(lev) * cld_profiles_ad(j)%ph(lev)  
-  enddo 
+               & cld_prof_inc(j)%p(lev)* cld_profiles_ad(j)%p(lev)   +&
+               & cld_prof_inc(j)%ph(lev)* cld_profiles_ad(j)%ph(lev)   +&
+               & cld_prof_inc(j)%t(lev)* cld_profiles_ad(j)%t(lev)   +&
+               & cld_prof_inc(j)%cc(lev)* cld_profiles_ad(j)%cc(lev)   +&
+               & cld_prof_inc(j)%clw(lev)* cld_profiles_ad(j)%clw(lev)   +&
+               & cld_prof_inc(j)%ciw(lev)* cld_profiles_ad(j)%ciw(lev) 
+     enddo
+     lev = cld_prof_inc(j) % nlevels+1
+     zdelta2 = zdelta2 + &
+               & cld_prof_inc(j)%ph(lev) * cld_profiles_ad(j)%ph(lev) 
+  enddo
 
   do j = 1, nprofiles
      zdelta2 = zdelta2 + &
-           & prof_inc(j)%s2m%t * profiles_ad(j)%s2m%t  + &
-           & prof_inc(j)%s2m%q * profiles_ad(j)%s2m%q + &
-           & prof_inc(j)%s2m%p * profiles_ad(j)%s2m%p  + &
-           & prof_inc(j)%s2m%u * profiles_ad(j)%s2m%u  + &
-           & prof_inc(j)%s2m%v * profiles_ad(j)%s2m%v  + &
-           & prof_inc(j)%skin%t * profiles_ad(j)%skin%t 
-  enddo 
+            & prof_inc(j)%s2m%t * profiles_ad(j)%s2m%t  + &
+            & prof_inc(j)%s2m%q * profiles_ad(j)%s2m%q + &
+            & prof_inc(j)%s2m%p * profiles_ad(j)%s2m%p  + &
+            & prof_inc(j)%s2m%u * profiles_ad(j)%s2m%u  + &
+            & prof_inc(j)%s2m%v * profiles_ad(j)%s2m%v  + &
+            & prof_inc(j)%skin%t * profiles_ad(j)%skin%t 
+  enddo
 
   do j = 1, nchannels
      zdelta2 = zdelta2 + &
-           & emissivity_inc(j) * emissivity_ad(j)  
-  enddo 
+            & emissivity_inc(j) * emissivity_ad(j) 
+  enddo
   write(ioout,fmt='('' delta2 = '',2e24.17)') zdelta2
 
   if (zdelta2 == 0._JPRB) then
     z = 1._JPRB
-  else  
+  else
     z = zdelta2
-  endif 
-        
+  endif
+
   write (ioout, fmt= &
-   & '('' The difference is '', f9.3, '' times the zero of the machine '')') &
-    & abs(zdelta2-zdelta1)/eps/z 
+    & '('' The difference is '', f9.3, '' times the zero of the machine '')') &
+     & abs(zdelta2-zdelta1)/eps/z 
 
   !---------------------------------------------------------------------
   ! Test of K
   !---------------------------------------------------------------------
-! 9999 continue 
-  write(ioout,*) 
+! 9999 continue
+  write(ioout,*)
   write(ioout,*) 'Test K'
   write(ioout,*) '------'
-  write(ioout,*) 
+  write(ioout,*)
 
   !Allocate new profiles for K code
   ! Profiles on RTTOV pressure levels
   allocate( profiles_k(nchannels))
   do j = 1, nchannels
      ! allocate model profiles atmospheric arrays with model levels dimension
-     profiles_k(j) % nlevels =  coef % nlevels 
+     profiles_k(j) % nlevels =  coef % nlevels
      allocate( profiles_k(j) % p  ( coef % nlevels ) )
      allocate( profiles_k(j) % t  ( coef % nlevels ) )
      allocate( profiles_k(j) % q  ( coef % nlevels ) )
@@ -1701,7 +1702,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
   allocate( cld_profiles_k(nchannels))
   do j = 1, nchannels
      ! allocate model profiles atmospheric arrays with model levels dimension
-     cld_profiles_k(j) % nlevels =  nwp_levels 
+     cld_profiles_k(j) % nlevels =  nwp_levels
      allocate( cld_profiles_k(j) % p  ( nwp_levels ) )
      allocate( cld_profiles_k(j) % ph ( nwp_levels+1 ) )
      allocate( cld_profiles_k(j) % t  ( nwp_levels ) )
@@ -1712,29 +1713,29 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
   allocate( emissivity_k( nchannels ))
 
   Call Rttov_cld_k    ( &
-     & rttov_errorstatus,  &! out
-     & nfrequencies,     &! in
-     & nchannels,     &! in
-     & nbtout,     &! in
-     & nprofiles,    &! in
-     & channels,     &! in
-     & polarisations,     &! in
-     & lprofiles,    &! in
-     & profiles,           &! in
-     & cld_profiles,       &! in
-     & coef,               &! in
-     & switchrad,          &! in
-     & calcemiss,          &! in
-     & emissivity,         &! inout
-     & profiles_k ,        &! inout
-     & cld_profiles_k,     &! inout
-     & emissivity_k,       &! inout
-     & radiance)            ! inout 
+      & rttov_errorstatus,  &! out
+      & nfrequencies,       &! in
+      & nchannels,          &! in
+      & nbtout,             &! in
+      & nprofiles,          &! in
+      & channels,           &! in
+      & polarisations,      &! in
+      & lprofiles,          &! in
+      & profiles,           &! in
+      & cld_profiles,       &! in
+      & coef,               &! in
+      & switchrad,          &! in
+      & calcemis,           &! in
+      & emissivity,         &! inout
+      & profiles_k ,        &! inout
+      & cld_profiles_k,     &! inout
+      & emissivity_k,       &! inout
+      & radiance)            ! inout 
 
   If ( Any( abs(radiance_total_ref(:) - radiance%total(:)) > eps * radiance_total_ref(:)  ))  Then
     ! If ( Any( abs(radiance_total_ref(:) - radiance%total(:)) > threshold ))  Then
     write(default_err_unit,*) 'wrong forward model in K'
-    write(default_err_unit,*) radiance_total_ref(:) 
+    write(default_err_unit,*) radiance_total_ref(:)
     write(default_err_unit,*) abs(radiance_total_ref(:) - radiance%total(:)) / ( eps * radiance_total_ref(:))
     Stop
   Endif
@@ -1809,25 +1810,25 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
   endif
 
   Call Rttov_cld_ad ( &
-     & rttov_errorstatus,  &! out
-     & nfrequencies,     &! in
-     & nchannels,     &! in
-     & nbtout,     &! in
-     & nprofiles,    &! in
-     & channels,     &! in
-     & polarisations,     &! in
-     & lprofiles,    &! in
-     & profiles,     &! in
-     & cld_profiles, &! in
-     & coef,         &! in
-     & switchrad,    &! in
-     & calcemiss,    &! in
-     & emissivity,   &! inout
-     & profiles_ad,     &! inout
-     & cld_profiles_ad, &! inout
-     & emissivity_ad,   &! inout
-     & radiance2,       &! inout
-     & radiance_inc    ) ! inout 
+      & rttov_errorstatus,  &! out
+      & nfrequencies,    &! in
+      & nchannels,       &! in
+      & nbtout,          &! in
+      & nprofiles,       &! in
+      & channels,        &! in
+      & polarisations,   &! in
+      & lprofiles,       &! in
+      & profiles,        &! in
+      & cld_profiles,    &! in
+      & coef,            &! in
+      & switchrad,       &! in
+      & calcemis,        &! in
+      & emissivity,      &! inout
+      & profiles_ad,     &! inout
+      & cld_profiles_ad, &! inout
+      & emissivity_ad,   &! inout
+      & radiance2,       &! inout
+      & radiance_inc    ) ! inout 
 
 
   If ( any( rttov_errorstatus(:) == errorstatus_fatal ) ) Then
@@ -1927,34 +1928,35 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',0,ZHOOK_HANDLE)
   Enddo
 
   write(ioout,*) 'K is ok'
-  write(ioout,*) 
+  write(ioout,*)
   write(ioout,*) 'End of RTTOVCLD tests'
 
   Stop
 IF (LHOOK) CALL DR_HOOK('RTTOVCLD_TEST',1,ZHOOK_HANDLE)
-END PROGRAM rttovcld_test
+
+
+CONTAINS
 !
 ! ----------------------------------------
 !
       SUBROUTINE EC_P60l(spres,pap,paph)
 !
-!    This software was developed within the context of 
-!    the EUMETSAT Satellite Application Facility on 
-!    Numerical Weather Prediction (NWP SAF), under the 
-!    Cooperation Agreement dated 25 November 1998, between 
-!    EUMETSAT and the Met Office, UK, by one or more partners 
-!    within the NWP SAF. The partners in the NWP SAF are 
+!    This software was developed within the context of
+!    the EUMETSAT Satellite Application Facility on
+!    Numerical Weather Prediction (NWP SAF), under the
+!    Cooperation Agreement dated 25 November 1998, between
+!    EUMETSAT and the Met Office, UK, by one or more partners
+!    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
-! 
+!
 !    Copyright 2002, EUMETSAT, All Rights Reserved.
-!        
+!
 !     Description:
 !     Computes the 60-level vertical pressure grid
 !       associated to the input surface pressure
 !     All pressures are in Pa
-        
+
   Use parkind1, Only : jpim     ,jprb
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
       implicit none
   Integer(Kind=jpim), parameter    :: nlev=60
   Integer(Kind=jpim)               :: jk
@@ -1962,54 +1964,54 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   Real(Kind=jprb)          :: aam(nlev+1), bbm(nlev+1)
   Real(Kind=jprb)          :: pap(nlev), paph(nlev+1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-        
+
       data aam / &
-          & 0.000000_JPRB,    20.000000_JPRB,    38.425343_JPRB, &
-         & 63.647804_JPRB,    95.636963_JPRB,   134.483307_JPRB, &
-        & 180.584351_JPRB,   234.779053_JPRB,   298.495789_JPRB, &
-        & 373.971924_JPRB,   464.618134_JPRB,   575.651001_JPRB, &
-        & 713.218079_JPRB,   883.660522_JPRB,  1094.834717_JPRB, &
-       & 1356.474609_JPRB,  1680.640259_JPRB,  2082.273926_JPRB, &
-       & 2579.888672_JPRB,  3196.421631_JPRB,  3960.291504_JPRB, &
-       & 4906.708496_JPRB,  6018.019531_JPRB,  7306.631348_JPRB, &
-       & 8765.053711_JPRB, 10376.126953_JPRB, 12077.446289_JPRB, &
-      & 13775.325195_JPRB, 15379.805664_JPRB, 16819.474609_JPRB, &
-      & 18045.183594_JPRB, 19027.695313_JPRB, 19755.109375_JPRB, &
-      & 20222.205078_JPRB, 20429.863281_JPRB, 20384.480469_JPRB, &
-      & 20097.402344_JPRB, 19584.330078_JPRB, 18864.750000_JPRB, &
-      & 17961.357422_JPRB, 16899.468750_JPRB, 15706.447266_JPRB, &
-      & 14411.124023_JPRB, 13043.218750_JPRB, 11632.758789_JPRB, &
-      & 10209.500977_JPRB,  8802.356445_JPRB,  7438.803223_JPRB, &
-       & 6144.314941_JPRB,  4941.778320_JPRB,  3850.913330_JPRB, &
-       & 2887.696533_JPRB,  2063.779785_JPRB,  1385.912598_JPRB, &
-        & 855.361755_JPRB,   467.333588_JPRB,   210.393890_JPRB, &
-         & 65.889244_JPRB,     7.367743_JPRB,     0.000000_JPRB, &
-          & 0.000000_JPRB &
-              & / 
+           & 0.000000_JPRB,    20.000000_JPRB,    38.425343_JPRB, &
+          & 63.647804_JPRB,    95.636963_JPRB,   134.483307_JPRB, &
+         & 180.584351_JPRB,   234.779053_JPRB,   298.495789_JPRB, &
+         & 373.971924_JPRB,   464.618134_JPRB,   575.651001_JPRB, &
+         & 713.218079_JPRB,   883.660522_JPRB,  1094.834717_JPRB, &
+        & 1356.474609_JPRB,  1680.640259_JPRB,  2082.273926_JPRB, &
+        & 2579.888672_JPRB,  3196.421631_JPRB,  3960.291504_JPRB, &
+        & 4906.708496_JPRB,  6018.019531_JPRB,  7306.631348_JPRB, &
+        & 8765.053711_JPRB, 10376.126953_JPRB, 12077.446289_JPRB, &
+       & 13775.325195_JPRB, 15379.805664_JPRB, 16819.474609_JPRB, &
+       & 18045.183594_JPRB, 19027.695313_JPRB, 19755.109375_JPRB, &
+       & 20222.205078_JPRB, 20429.863281_JPRB, 20384.480469_JPRB, &
+       & 20097.402344_JPRB, 19584.330078_JPRB, 18864.750000_JPRB, &
+       & 17961.357422_JPRB, 16899.468750_JPRB, 15706.447266_JPRB, &
+       & 14411.124023_JPRB, 13043.218750_JPRB, 11632.758789_JPRB, &
+       & 10209.500977_JPRB,  8802.356445_JPRB,  7438.803223_JPRB, &
+        & 6144.314941_JPRB,  4941.778320_JPRB,  3850.913330_JPRB, &
+        & 2887.696533_JPRB,  2063.779785_JPRB,  1385.912598_JPRB, &
+         & 855.361755_JPRB,   467.333588_JPRB,   210.393890_JPRB, &
+          & 65.889244_JPRB,     7.367743_JPRB,     0.000000_JPRB, &
+           & 0.000000_JPRB &
+               & / 
       data bbm / &
-      & 0.0000000000_JPRB, 0.0000000000_JPRB, 0.0000000000_JPRB, &
-      & 0.0000000000_JPRB, 0.0000000000_JPRB, 0.0000000000_JPRB, &
-      & 0.0000000000_JPRB, 0.0000000000_JPRB, 0.0000000000_JPRB, &
-      & 0.0000000000_JPRB, 0.0000000000_JPRB, 0.0000000000_JPRB, &
-      & 0.0000000000_JPRB, 0.0000000000_JPRB, 0.0000000000_JPRB, &
-      & 0.0000000000_JPRB, 0.0000000000_JPRB, 0.0000000000_JPRB, &
-      & 0.0000000000_JPRB, 0.0000000000_JPRB, 0.0000000000_JPRB, &
-      & 0.0000000000_JPRB, 0.0000000000_JPRB, 0.0000000000_JPRB, &
-      & 0.0000758235_JPRB, 0.0004613950_JPRB, 0.0018151561_JPRB, &
-      & 0.0050811190_JPRB, 0.0111429105_JPRB, 0.0206778757_JPRB, &
-      & 0.0341211632_JPRB, 0.0516904071_JPRB, 0.0735338330_JPRB, &
-      & 0.0996746942_JPRB, 0.1300225109_JPRB, 0.1643843204_JPRB, &
-      & 0.2024759352_JPRB, 0.2439331412_JPRB, 0.2883229554_JPRB, &
-      & 0.3351548910_JPRB, 0.3838921487_JPRB, 0.4339629412_JPRB, &
-      & 0.4847715795_JPRB, 0.5357099175_JPRB, 0.5861684084_JPRB, &
-      & 0.6355474591_JPRB, 0.6832686067_JPRB, 0.7287858129_JPRB, &
-      & 0.7715966105_JPRB, 0.8112534285_JPRB, 0.8473749161_JPRB, &
-      & 0.8796569109_JPRB, 0.9078838825_JPRB, 0.9319403172_JPRB, &
-      & 0.9518215060_JPRB, 0.9676452279_JPRB, 0.9796627164_JPRB, &
-      & 0.9882701039_JPRB, 0.9940194488_JPRB, 0.9976301193_JPRB, &
-      & 1.0000000000_JPRB &
-              & / 
-        
+       & 0.0000000000_JPRB, 0.0000000000_JPRB, 0.0000000000_JPRB, &
+       & 0.0000000000_JPRB, 0.0000000000_JPRB, 0.0000000000_JPRB, &
+       & 0.0000000000_JPRB, 0.0000000000_JPRB, 0.0000000000_JPRB, &
+       & 0.0000000000_JPRB, 0.0000000000_JPRB, 0.0000000000_JPRB, &
+       & 0.0000000000_JPRB, 0.0000000000_JPRB, 0.0000000000_JPRB, &
+       & 0.0000000000_JPRB, 0.0000000000_JPRB, 0.0000000000_JPRB, &
+       & 0.0000000000_JPRB, 0.0000000000_JPRB, 0.0000000000_JPRB, &
+       & 0.0000000000_JPRB, 0.0000000000_JPRB, 0.0000000000_JPRB, &
+       & 0.0000758235_JPRB, 0.0004613950_JPRB, 0.0018151561_JPRB, &
+       & 0.0050811190_JPRB, 0.0111429105_JPRB, 0.0206778757_JPRB, &
+       & 0.0341211632_JPRB, 0.0516904071_JPRB, 0.0735338330_JPRB, &
+       & 0.0996746942_JPRB, 0.1300225109_JPRB, 0.1643843204_JPRB, &
+       & 0.2024759352_JPRB, 0.2439331412_JPRB, 0.2883229554_JPRB, &
+       & 0.3351548910_JPRB, 0.3838921487_JPRB, 0.4339629412_JPRB, &
+       & 0.4847715795_JPRB, 0.5357099175_JPRB, 0.5861684084_JPRB, &
+       & 0.6355474591_JPRB, 0.6832686067_JPRB, 0.7287858129_JPRB, &
+       & 0.7715966105_JPRB, 0.8112534285_JPRB, 0.8473749161_JPRB, &
+       & 0.8796569109_JPRB, 0.9078838825_JPRB, 0.9319403172_JPRB, &
+       & 0.9518215060_JPRB, 0.9676452279_JPRB, 0.9796627164_JPRB, &
+       & 0.9882701039_JPRB, 0.9940194488_JPRB, 0.9976301193_JPRB, &
+       & 1.0000000000_JPRB &
+               & / 
+
 IF (LHOOK) CALL DR_HOOK('EC_P60L',0,ZHOOK_HANDLE)
       do jk=1,nlev+1
       paph(jk)=aam(jk)+bbm(jk)*spres
@@ -2018,5 +2020,8 @@ IF (LHOOK) CALL DR_HOOK('EC_P60L',0,ZHOOK_HANDLE)
       pap(jk)=0.5_JPRB*(paph(jk)+paph(jk+1))
       end do
 IF (LHOOK) CALL DR_HOOK('EC_P60L',1,ZHOOK_HANDLE)
-        
+
       end subroutine ec_p60l
+
+
+END PROGRAM rttovcld_test

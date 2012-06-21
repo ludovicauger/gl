@@ -135,7 +135,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENC(KLON,KLEV,KTRAC)
 
 INTEGER(KIND=JPIM) :: IK, IKB, JK, JL, JN, JITER, JIT 
 
-REAL(KIND=JPRB) :: ZZP5, ZMFA5, ZERATE5, ZPOSI5, ZIMP
+REAL(KIND=JPRB) :: ZZP5, ZMFA5, ZERATE5, ZPOSI5, ZIMP, ZTSPHY
 REAL(KIND=JPRB) :: ZZP , ZMFA , ZERATE , ZFACT
 
 !     ALLOCATABLE ARAYS
@@ -150,7 +150,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CUCTRACERTL',0,ZHOOK_HANDLE)
-ZIMP=MAX(0.0_JPRB,1.0_JPRB-RMFSOLCT)
+ZIMP=1.0_JPRB-RMFSOLCT
+ZTSPHY=1._JPRB/PTSPHY
 
 ! Trajectory arrays
 
@@ -273,7 +274,7 @@ DO JN=1,KTRAC
              ZMFA=0._JPRB
            ENDIF
            ZCD5(JL,JK,JN)=( PMFD5(JL,IK)*ZCD5(JL,IK,JN)-ZERATE5*PCEN5(JL,IK,JN) &
-            &            + PDDRATE5(JL,JK)*ZCD5(JL,IK,JN) )*ZMFA5 
+                       & + PDDRATE5(JL,JK)*ZCD5(JL,IK,JN) )*ZMFA5 
            ZCD (JL,JK,JN)= ZMFA*( PMFD5(JL,IK)*ZCD5(JL,IK,JN)-ZERATE5*PCEN5(JL,IK,JN) &
                   &      + PDDRATE5(JL,JK)*ZCD5(JL,IK,JN) ) + ZMFA5 & 
                   &      * ( PMFD (JL,IK)*ZCD5(JL,IK,JN) + PMFD5(JL,IK)*ZCD (JL,IK,JN) &
@@ -310,18 +311,17 @@ DO JN=1,KTRAC
     ENDIF
   ENDDO
 
-ENDDO   
+ENDDO
 
 ZMFC5(:,:,:)=0._JPRB
 
 
 JITER=1
-IF(RMFSOLCT>0._JPRB) JITER=2
+!IF(RMFSOLCT>0._JPRB) JITER=2
 !----------------------------------------------------------------------
  
 DO JIT=1,JITER
 
-   ZIMP=MAX(0._JPRB,1._JPRB-RMFSOLCT)
    IF(JIT==2) ZIMP=1._JPRB
 
   DO JN=1,KTRAC
@@ -420,18 +420,22 @@ DO JIT=1,JITER
     ALLOCATE(ZB5(KLON,KLEV))
     ALLOCATE(ZR15(KLON,KLEV))   
     ALLOCATE(LLCUMBAS(KLON,KLEV))
+    LLCUMBAS(:,:)=.FALSE.
+    ZB5(:,:)=1._JPRB
 
     ALLOCATE(ZB(KLON,KLEV))
     ALLOCATE(ZR1(KLON,KLEV))   
+    ZB(:,:)=0._JPRB
  
   DO JN=1,KTRAC
 
    ! Fill vectors A, B and RHS
  
-    DO JK=2,KLEV-1
+    DO JK=2,KLEV
        IK=JK+1
        DO JL=KIDIA,KFDIA
-         LLCUMBAS(JL,JK)=LLCUMASK(JL,JK).AND.JK<=KCBOT(JL)
+       ! LLCUMBAS(JL,JK)=LLCUMASK(JL,JK).AND.JK<=KCBOT(JL)
+         LLCUMBAS(JL,JK)=LLCUMASK(JL,JK)
          IF(LLCUMBAS(JL,JK)) THEN
            ZZP5=RMFSOLCT*ZDP5(JL,JK)*PTSPHY
            ZZP =RMFSOLCT*ZDP (JL,JK)*PTSPHY
@@ -443,30 +447,35 @@ DO JIT=1,JITER
            ZTENC5(JL,JK,JN) = ZTENC5(JL,JK,JN)*PTSPHY+PCEN5(JL,JK,JN)
            ZTENC (JL,JK,JN) = ZTENC (JL,JK,JN)*PTSPHY+PCEN (JL,JK,JN)
 
-           ZB5(JL,JK)=1._JPRB+ZZP5*(PMFU5(JL,IK)+PMFD5(JL,IK))
-           ZB(JL,JK)=ZZP5*(PMFU (JL,IK)+PMFD (JL,IK)) &
-                  & +ZZP *(PMFU5(JL,IK)+PMFD5(JL,IK))
+           IF(JK<KLEV) THEN
+             ZB5(JL,JK)=1._JPRB+ZZP5*(PMFU5(JL,IK)+PMFD5(JL,IK))
+             ZB(JL,JK)=ZZP5*(PMFU (JL,IK)+PMFD (JL,IK)) &
+                    & +ZZP *(PMFU5(JL,IK)+PMFD5(JL,IK))
+           ELSE
+             ZB5(JL,JK)=1._JPRB
+             ZB(JL,JK)=0._JPRB
+           ENDIF
          ENDIF
        ENDDO
     ENDDO
  
     CALL CUBIDIAGTL&
        &( KIDIA, KFDIA, KLON, KLEV, &
-       & KCTOP, LLCUMBAS, &
-       & ZMFC5(:,:,JN),  ZB5,   ZTENC5(:,:,JN),   ZR15, &
-       & ZMFC (:,:,JN),  ZB ,   ZTENC (:,:,JN),   ZR1  )
+       &  KCTOP, LLCUMBAS, &
+       &  ZMFC5(:,:,JN),  ZB5,   ZTENC5(:,:,JN),   ZR15, &
+       &  ZMFC (:,:,JN),  ZB ,   ZTENC (:,:,JN),   ZR1  )
  
-   ! Compute tendencies
-   ! The new values below cloud base are replaced by the explicit solution, i.e.
-   ! linear decrease of total flux from base to surface
+     ! Compute tendencies
+     ! If second iteration was used, the values below cloud base would be 
+     ! replaced by the explicit solution
  
     DO JK=2,KLEV
        DO JL=KIDIA,KFDIA
          IF(LLCUMBAS(JL,JK)) THEN
-          !PTENC5(JL,JK,JN)=PTENC5(JL,JK,JN)+(ZR15(JL,JK)-PCEN5(JL,JK,JN))/PTSPHY
-          !PTENC (JL,JK,JN)=PTENC (JL,JK,JN)+(ZR1 (JL,JK)-PCEN (JL,JK,JN))/PTSPHY
-           ZCEN5(JL,JK,JN)=ZR15(JL,JK)
-           ZCEN (JL,JK,JN)=ZR1 (JL,JK)
+           PTENC5(JL,JK,JN)=PTENC5(JL,JK,JN)+(ZR15(JL,JK)-PCEN5(JL,JK,JN))*ZTSPHY
+           PTENC (JL,JK,JN)=PTENC (JL,JK,JN)+(ZR1 (JL,JK)-PCEN (JL,JK,JN))*ZTSPHY
+         ! ZCEN5(JL,JK,JN)=ZR15(JL,JK)
+         ! ZCEN (JL,JK,JN)=ZR1 (JL,JK)
          ENDIF
        ENDDO
     ENDDO

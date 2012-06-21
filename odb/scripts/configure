@@ -2,7 +2,26 @@
 
 set -eu
 
-export ARCH=${ARCH:=none}
+USAGE="Usage: $0 [-a ARCH]"
+
+errflg=0
+
+arch=${ARCH:=none}
+
+while getopts a:  option
+do
+  case $option in
+    a) arch=$OPTARG;;
+   \?) errflg=1;;
+  esac
+done
+
+if [[ $errflg -ne 0 ]] ; then
+  echo $USAGE >&2
+  exit 1
+fi
+
+export ARCH=$arch
 
 makearch=make.$ARCH
 makerootdir=make.rootdir
@@ -10,14 +29,16 @@ makerootdir=make.rootdir
 rm -f $makearch
 cat /dev/null > $makearch
 
-rm -f makefile make.dep.none make.extra make_depend make_install
+rm -f makefile make.dep.none make.extra make_depend make_install make_fclibs
 ln -s odb/scripts/makefile .
 ln -s odb/scripts/make.dep.none .
 ln -s odb/scripts/make.extra .
 ln -s odb/scripts/make_depend .
 ln -s odb/scripts/make_install .
+ln -s odb/scripts/make_fclibs .
 chmod a+rx odb/scripts/make_depend
 chmod a+rx odb/scripts/make_install
+chmod a+rx odb/scripts/make_fclibs
 
 rm -f $makerootdir
 echo "ROOTDIR=." > $makerootdir
@@ -43,4 +64,6 @@ if [[ -r odb/scripts/$makearch ]] ; then
   fi
 fi
 
-make depend
+make ARCH=$ARCH -i fclibs
+
+make ARCH=$ARCH depend

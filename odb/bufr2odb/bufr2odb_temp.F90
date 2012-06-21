@@ -636,11 +636,19 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
         ival=0
         irval=0
-        ival = vals(i_008001)
-        if(abs(vals(i_007004)- rvind) < eps) then
-          body(jobs,j_level)=b2o_f008001(100.0_JPRB*p(vals(i_010003)/g),ival )
+        if(abs(vals(i_008001)-rvind) < eps) then
+           body(jobs,j_level)= nvind
         else
-          body(jobs,j_level)=b2o_f008001(vals(i_007004),ival)
+           ival = vals(i_008001)
+           if(abs(vals(i_007004)- rvind) < eps) then
+             if(abs(vals(i_010003)-rvind)< eps) then
+                body(jobs,j_level)=nvind
+             else
+                body(jobs,j_level)=b2o_f008001(100.0_JPRB*p(vals(i_010003)/g),ival )
+             end if
+           else
+             body(jobs,j_level)=b2o_f008001(vals(i_007004),ival)
+           end if
         ENDIF
 
         body(jobs,j_an_depar)=-nvind
@@ -703,12 +711,22 @@ do i=1,ksec3(3)   !  1 to number of subsets
         body(jobs,j_obsvalue)=vals(i_011002)
         irval=0
 
-        ival = vals(i_008001)
-        if(abs(vals(i_007004)- rvind) < eps) then
-          body(jobs,j_level)=b2o_f008001(100.0_JPRB*p(vals(i_010003)/g),ival )
+
+        if(abs(vals(i_008001)-rvind) < eps) then
+           body(jobs,j_level)= nvind
         else
-          body(jobs,j_level)=b2o_f008001(vals(i_007004),ival)
+           ival = vals(i_008001)
+           if(abs(vals(i_007004)- rvind) < eps) then
+             if(abs(vals(i_010003)-rvind)< eps) then
+                body(jobs,j_level)=nvind
+             else
+                body(jobs,j_level)=b2o_f008001(100.0_JPRB*p(vals(i_010003)/g),ival )
+             end if
+           else
+             body(jobs,j_level)=b2o_f008001(vals(i_007004),ival)
+           end if
         ENDIF
+
         body(jobs,j_an_depar)=-nvind
         body(jobs,j_fg_depar)=-nvind
         body(jobs,j_fg_check_1)=-nvind
@@ -755,12 +773,21 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
         irval=0
 
-        ival = vals(i_008001)
-        if(abs(vals(i_007004)- rvind) < eps) then
-          body(jobs,j_level)=b2o_f008001(100.0_JPRB*p(vals(i_010003)/g),ival )
+        if(abs(vals(i_008001)-rvind) < eps) then
+           body(jobs,j_level)= nvind
         else
-          body(jobs,j_level)=b2o_f008001(vals(i_007004),ival)
+           ival = vals(i_008001)
+           if(abs(vals(i_007004)- rvind) < eps) then
+             if(abs(vals(i_010003)-rvind)< eps) then
+                body(jobs,j_level)=nvind
+             else
+                body(jobs,j_level)=b2o_f008001(100.0_JPRB*p(vals(i_010003)/g),ival )
+             end if
+           else
+             body(jobs,j_level)=b2o_f008001(vals(i_007004),ival)
+           end if
         ENDIF
+
         body(jobs,j_an_depar)=-nvind
         body(jobs,j_fg_depar)=-nvind
         body(jobs,j_fg_check_1)=-nvind
@@ -808,12 +835,21 @@ do i=1,ksec3(3)   !  1 to number of subsets
         body(jobs,j_obsvalue)=-nvind
 
         irval=0
-        ival = vals(i_008001)
-        if(abs(vals(i_007004)- rvind) < eps) then
-          body(jobs,j_level)=b2o_f008001(100.0_JPRB*p(vals(i_010003)/g),ival )
+        if(abs(vals(i_008001)-rvind) < eps) then
+           body(jobs,j_level)= nvind
         else
-          body(jobs,j_level)=b2o_f008001(vals(i_007004),ival)
+           ival = vals(i_008001)
+           if(abs(vals(i_007004)- rvind) < eps) then
+             if(abs(vals(i_010003)-rvind)< eps) then
+                body(jobs,j_level)=nvind
+             else
+                body(jobs,j_level)=b2o_f008001(100.0_JPRB*p(vals(i_010003)/g),ival )
+             end if
+           else
+             body(jobs,j_level)=b2o_f008001(vals(i_007004),ival)
+           end if
         ENDIF
+
         body(jobs,j_an_depar)=-nvind
         body(jobs,j_fg_depar)=-nvind
         body(jobs,j_fg_check_1)=-nvind
@@ -874,14 +910,25 @@ do i=1,ksec3(3)   !  1 to number of subsets
           ENDIF
           body(jobs,j_press_rl)=-nvind
           body(jobs,j_obsvalue)=vals(i_012001)
+
           ival=0
           irval=0
-          ival = vals(i_008001)
-          if(abs(vals(i_007004)- rvind) < eps) then
-            body(jobs,j_level)=b2o_f008001(100.0_JPRB*p(vals(i_010003)/g),ival )
+
+          if(abs(vals(i_008001)-rvind) < eps) then
+             body(jobs,j_level)= nvind
           else
-            body(jobs,j_level)=b2o_f008001(vals(i_007004),ival)
+             ival = vals(i_008001)
+             if(abs(vals(i_007004)- rvind) < eps) then
+               if(abs(vals(i_010003)-rvind)< eps) then
+                  body(jobs,j_level)=nvind
+               else
+                  body(jobs,j_level)=b2o_f008001(100.0_JPRB*p(vals(i_010003)/g),ival )
+               end if
+             else
+               body(jobs,j_level)=b2o_f008001(vals(i_007004),ival)
+             end if
           ENDIF
+
           body(jobs,j_an_depar)=-nvind
           body(jobs,j_fg_depar)=-nvind
           body(jobs,j_fg_check_1)=-nvind
@@ -946,12 +993,21 @@ do i=1,ksec3(3)   !  1 to number of subsets
           body(jobs,j_obsvalue)=vals(i_012003)
 
           irval=0
-          ival = vals(i_008001)
-          if(abs(vals(i_007004)- rvind) < eps) then
-            body(jobs,j_level)=b2o_f008001(100.0_JPRB*p(vals(i_010003)/g),ival )
+          if(abs(vals(i_008001)-rvind) < eps) then
+             body(jobs,j_level)= nvind
           else
-            body(jobs,j_level)=b2o_f008001(vals(i_007004),ival)
+             ival = vals(i_008001)
+             if(abs(vals(i_007004)- rvind) < eps) then
+               if(abs(vals(i_010003)-rvind)< eps) then
+                  body(jobs,j_level)=nvind
+               else
+                  body(jobs,j_level)=b2o_f008001(100.0_JPRB*p(vals(i_010003)/g),ival )
+               end if
+             else
+               body(jobs,j_level)=b2o_f008001(vals(i_007004),ival)
+             end if
           ENDIF
+
           body(jobs,j_an_depar)=-nvind
           body(jobs,j_fg_depar)=-nvind
           body(jobs,j_fg_check_1)=-nvind
@@ -1001,12 +1057,21 @@ do i=1,ksec3(3)   !  1 to number of subsets
           ival=0
           irval=0
 
-          ival = vals(i_008001)
-          if(abs(vals(i_007004)- rvind) < eps) then
-            body(jobs,j_level)=b2o_f008001(100.0_JPRB*p(vals(i_010003)/g),ival )
+          if(abs(vals(i_008001)-rvind) < eps) then
+             body(jobs,j_level)= nvind
           else
-            body(jobs,j_level)=b2o_f008001(vals(i_007004),ival)
+             ival = vals(i_008001)
+             if(abs(vals(i_007004)- rvind) < eps) then
+               if(abs(vals(i_010003)-rvind)< eps) then
+                  body(jobs,j_level)=nvind
+               else
+                  body(jobs,j_level)=b2o_f008001(100.0_JPRB*p(vals(i_010003)/g),ival )
+               end if
+             else
+               body(jobs,j_level)=b2o_f008001(vals(i_007004),ival)
+             end if
           ENDIF
+
           body(jobs,j_an_depar)=-nvind
           body(jobs,j_fg_depar)=-nvind
           body(jobs,j_fg_check_1)=-nvind
@@ -1054,12 +1119,21 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
           ival=0
           irval=0
-          ival = vals(i_008001)
-          if(abs(vals(i_007004)- rvind) < eps) then
-            body(jobs,j_level)=b2o_f008001(100.0_JPRB*p(vals(i_010003)/g),ival )
+          if(abs(vals(i_008001)-rvind) < eps) then
+             body(jobs,j_level)= nvind
           else
-            body(jobs,j_level)=b2o_f008001(vals(i_007004),ival)
+             ival = vals(i_008001)
+             if(abs(vals(i_007004)- rvind) < eps) then
+               if(abs(vals(i_010003)-rvind)< eps) then
+                  body(jobs,j_level)=nvind
+               else
+                  body(jobs,j_level)=b2o_f008001(100.0_JPRB*p(vals(i_010003)/g),ival )
+               end if
+             else
+               body(jobs,j_level)=b2o_f008001(vals(i_007004),ival)
+             end if
           ENDIF
+
           body(jobs,j_an_depar)=-nvind
           body(jobs,j_fg_depar)=-nvind
           body(jobs,j_fg_check_1)=-nvind
@@ -1135,12 +1209,21 @@ do i=1,ksec3(3)   !  1 to number of subsets
         ENDIF
         ival=0
         irval=0
-        ival = vals(i_008001)
-        if(abs(vals(i_007004)- rvind) < eps) then
-          body(jobs,j_level)=b2o_f008001(100.0_JPRB*p(vals(i_010003)/g),ival )
+        if(abs(vals(i_008001)-rvind) < eps) then
+           body(jobs,j_level)= nvind
         else
-          body(jobs,j_level)=b2o_f008001(vals(i_007004),ival)
+           ival = vals(i_008001)
+           if(abs(vals(i_007004)- rvind) < eps) then
+             if(abs(vals(i_010003)-rvind)< eps) then
+                body(jobs,j_level)=nvind
+             else
+                body(jobs,j_level)=b2o_f008001(100.0_JPRB*p(vals(i_010003)/g),ival )
+             end if
+           else
+             body(jobs,j_level)=b2o_f008001(vals(i_007004),ival)
+           end if
         ENDIF
+
         body(jobs,j_an_depar)=-nvind
         body(jobs,j_fg_depar)=-nvind
         body(jobs,j_fg_check_1)=-nvind

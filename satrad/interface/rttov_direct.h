@@ -12,7 +12,7 @@ Subroutine rttov_direct( &
      profiles,         & ! in
      coef,             & ! in
      addcloud,         & ! in
-     calcemiss,        & ! in
+     calcemis,        & ! in
      emissivity,       & ! inout
      transmission,     & ! inout
      radiancedata ) ! inout
@@ -50,7 +50,7 @@ Subroutine rttov_direct( &
   Logical,             Intent(in)    :: addcloud	! switch for cloud computations
   Type(profile_Type),  Intent(in)    :: profiles(nprofiles) ! Atmospheric profiles
   Type(rttov_coef),    Intent(in)    :: coef                ! RT Coefficients
-  Logical,             Intent(in)    :: calcemiss(nchannels)! switch for emmissivity calc.
+  Logical,             Intent(in)    :: calcemis(nchannels)! switch for emmissivity calc.
   Real(Kind=jprb),                Intent(inout) :: emissivity(nchannels) ! surface emmissivity 
   Type(transmission_type), Intent(inout)   :: transmission ! transmittances and layer optical depths
   Type(radiance_Type), Intent(inout) :: radiancedata   ! radiances (mw/cm-1/ster/sq.m) and degK

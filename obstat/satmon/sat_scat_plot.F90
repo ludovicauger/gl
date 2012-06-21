@@ -26,6 +26,7 @@ PROGRAM sat_scat_plot
 ! Version    Date       Name
 ! ---------- ---------- ----
 ! Initial    20010806   Christina Ko"pken
+!            20040729   Antje Dethof: Added option l_rel
 !
 !===============================================================================
 ! Local parameters, scalars, arrays:
@@ -112,6 +113,7 @@ IMPLICIT NONE
     txt1=" "        ! help string
 
   LOGICAL :: &
+    l_rel =.false.   ,& ! switch to plot relative differences
     l_mean=.true.    ,& ! switch to get dots at mean y for each z bin
     l_corr=.false.   ,& ! switch to add additional text on stats
                         ! (e.g. for fg versus ana : bias,rms,corr coeff)
@@ -140,7 +142,7 @@ IMPLICIT NONE
                  col_zz,fac_zz,ctext_zz
   NAMELIST /select/date_start,date_end,l_hour,hour,col_sel,col_sel_min,col_sel_max
   NAMELIST /bins/bin_min_yx,bin_max_yx,bin_inc_yx,bin_tic_yx
-  NAMELIST /plot/l_level_list,nlevels,level,l_corr,l_mean, &
+  NAMELIST /plot/l_level_list,nlevels,level,l_rel,l_corr,l_mean, &
                  ctitle1,ctitle2,ctitle3,ctext
 
 !-------------------------------------------------------------------------------
@@ -217,6 +219,8 @@ IMPLICIT NONE
   title_yx(2)=TRIM(titlep_yx(2))
   IF ( LEN_TRIM(titlem_yx(1)) > 0) &
        title_yx(1)=TRIM(titlep_yx(1))//'-'//TRIM(titlem_yx(1))
+  IF (LEN_TRIM(unit_yx(1)) > 0 .AND. l_rel) &
+      title_yx(1)='('//TRIM(title_yx(1))//')/'//TRIM(titlem_yx(1))
   IF ( LEN_TRIM(titlem_yx(2)) > 0) &
        title_yx(2)=TRIM(titlep_yx(2))//'-'//TRIM(titlem_yx(2))
   IF (LEN_TRIM(unit_yx(1)) > 0) &
@@ -324,6 +328,7 @@ IMPLICIT NONE
        zym=data_in(colm_dat_yx(1))
        IF ( zym >= miss_nc ) CYCLE read_loop
        zy = zy - zym
+       IF(l_rel) zy = zy/(zy+zym)*100.
     ENDIF
     IF (colm_dat_yx(2) > 0 ) THEN
        zxm=data_in(colm_dat_yx(2))

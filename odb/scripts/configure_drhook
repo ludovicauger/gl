@@ -1,0 +1,63 @@
+#!/bin/ksh
+
+set -eu
+
+USAGE="Usage: $0 [-a ARCH]"
+
+errflg=0
+
+arch=${ARCH:=none}
+
+while getopts a:  option
+do
+  case $option in
+    a) arch=$OPTARG;;
+   \?) errflg=1;;
+  esac
+done
+
+if [[ $errflg -ne 0 ]] ; then
+  echo $USAGE >&2
+  exit 1
+fi
+
+export ARCH=$arch
+
+makearch=make.$ARCH
+makerootdir=make.rootdir
+
+rm -f $makearch
+cat /dev/null > $makearch
+
+rm -f makefile make.dep.none make.extra make_depend
+ln -s odb/scripts/makefile .
+ln -s odb/scripts/make.dep.none .
+ln -s odb/scripts/make.extra .
+ln -s odb/scripts/make_depend .
+chmod a+rx odb/scripts/make_depend
+
+rm -f $makerootdir
+echo "ROOTDIR=." > $makerootdir
+
+if [[ -r odb/scripts/$makearch ]] ; then
+  #-- Search for ARCH, if any
+  rc=0
+  egrep "^ARCH=" odb/scripts/$makearch >/dev/null 2>&1 || rc=$?
+  if [[ $rc -eq 0 ]] ; then # Found
+    egrep "^ARCH=" odb/scripts/$makearch >> $makerootdir
+  fi
+  #-- Search for SHELL, if any
+  rc=0
+  egrep "^SHELL=" odb/scripts/$makearch >/dev/null 2>&1 || rc=$?
+  if [[ $rc -eq 0 ]] ; then # Found
+    egrep "^SHELL=" odb/scripts/$makearch >> $makerootdir
+  fi
+  #-- Search for MODUPCASE and MOD_EXT, if any
+  rc=0
+  egrep "^(MODUPCASE|MOD_EXT)=" odb/scripts/$makearch >/dev/null 2>&1 || rc=$?
+  if [[ $rc -eq 0 ]] ; then # Found
+    egrep "^(MODUPCASE|MOD_EXT)=" odb/scripts/$makearch >> $makerootdir
+  fi
+fi
+
+make depend OPTS="-D -l drhook"

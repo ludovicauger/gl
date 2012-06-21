@@ -173,7 +173,7 @@ USE YOMCMHDR , ONLY : NCMOTP   ,NCMOCH   ,NCMDAT   ,NCMETM   ,&
 USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
             &NTEMP    ,NPILOT   ,NSATEM   ,NSTMCD   ,NSTOVS   ,&
             &NGTHRB   ,NGTHR1   ,NGTHR2   ,NSSMI    ,NSTRO3   ,&
-            &NPAOB    ,NSCATT   ,NRARAD
+            &NPAOB    ,NSCATT   ,NLIMB
 USE YOMBOCTP , ONLY : NBOTLSUR ,NBLSSTSY ,NBLSSTH1 ,NBLSSTSA ,&
             &NBLSSTH2 ,NBLSSTAS ,NBLSSTH3 ,&
             &NBOTERS1 ,NBERST01 ,NBERST02 ,NBERST03 ,NBERST04 ,&
@@ -1331,9 +1331,9 @@ DO JSLOT = 1 , NOCMA
       CLUNIT  = CSCATIO(ISLOTOUT)
     ENDIF
 
-!*          3.10        RAW RADIANCES
+!*          3.10        LIMB OBSERVATIONS
 
-  ELSEIF(ICOTYP == NRARAD)     THEN
+  ELSEIF(ICOTYP == NLIMB)     THEN
   ENDIF
 !*
 !-----------------------------------------------------------------------

@@ -35,38 +35,48 @@ SUBROUTINE CVAR2AD (YDVAZG)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Fisher    17-Mar-2004  Wavelet Jb
 !        Y.Tremolet    18-Mar-2004 Model error change of variable
-!        Y.Tremolet    10-Jun-2004 Initial condition optional in control variable
+!        Y.Tremolet    10-Jun-2004 Initial condition optional in control vector
+!        Y.Tremolet    27-Jul-2004 Improve model error
+!        P.Burton :  29-09-04 LVARBC cleanup
+!        C. Fischer    21-May-2005 really loop on lam1d cv component and scale by 
+!                      its mean wind std dev
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCVA   , ONLY : YSCALPSQRT, YRSCALPSQRT, NVATOVV, NVA1D
+USE YOMJG    , ONLY : TMEANUVER
 USE YOMSKF   , ONLY : LSKF     ,NSKFVECS ,YSKFROT   ,YSKFMAT   ,SKFSUBMAT
 USE YOMANCS  , ONLY : RMDI
 USE YOMVAR   , ONLY : LTOVSCV, LVARBC, LTSCV
 USE YOMVARBC , ONLY : YVARBC, NOBGROUP, NOBPARAM
-USE YOMTVRAD , ONLY : TOVSCVX, TOVSCVER
-USE YOMDIMO , ONLY: NOBTOV, NOBNTV
-USE YOMSP   , ONLY: SPA3, SPA2, SPA1
+USE YOMTVRAD , ONLY : TOVSCVX, TOVSCVER,NVATOVLEN
+USE YOMSPJB , ONLY: SPA3JB, SPA2JB, SPA1JB
+USE YOMDIMO , ONLY: NOBNTV
 USE YOMDIM  , ONLY: NFLEVL
-USE MODEL_ERROR, ONLY: LQEQB, ALPHAQ
+USE MODEL_ERROR, ONLY: LQEQB, ALPHAQ, SPMODERR, GPMODERR, NCOMP_MODERR, &
+                     & NGRBMERRCV
 USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR, DOT_PRODUCT
 USE CONTROL_VECTORS_COMM, ONLY : ALLGATHER_CVSECTION, SET_CVSECTION
+USE SPECTRAL_FIELDS
 USE YOMTS, ONLY: TSCVX, TSCVER
-
+USE YOMMP,  ONLY: MYLEVS
 
 IMPLICIT NONE
 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDVAZG 
+
+TYPE(SPECTRAL_FIELD) :: YLSPERR
+INTEGER(KIND=JPIM) :: ii,ji,jj,jf,js,il,jg,ibeg,iend
 REAL(KIND=JPRB) :: ZWORK1(NSKFVECS), ZWORK2(NSKFVECS)
 REAL(KIND=JPRB) :: ZPS, zz
-INTEGER(KIND=JPIM) :: ii, JI, JJ, jf, js,  jg, ibeg, iend
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "cvarbcad.intfb.h"
 #include "sqrtbad.intfb.h"
 #include "sqrtqad.intfb.h"
+#include "spec2spgp.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -119,32 +129,43 @@ ENDIF
 IF (YDVAZG%LINITCV) THEN
   CALL SQRTBAD(YDVAZG)
 ELSE
-  SPA3(:,:,:)=0.0_JPRB
-  SPA2(:,:)  =0.0_JPRB
+  SPA3JB(:,:,:)=0.0_JPRB
+  SPA2JB(:,:)  =0.0_JPRB
 ENDIF
 
 ! Model Error
-IF (YDVAZG%LMODERR) THEN
+IF (YDVAZG%nmoderr>0) THEN
   IF (LQEQB) THEN
     CALL ABOR1('CVAR2AD: SQRTBAD cannot be called twice anymore...')
     IF (SIZE(YDVAZG%moderr)/=SIZE(YDVAZG%initcv)) &
       & CALL ABOR1('CVAR2AD: Q=B impossible')
-    zz=1.0_JPRB*ALPHAQ
+    zz=1.0_JPRB*SQRT(ALPHAQ)
     YDVAZG%moderr(:)=zz*YDVAZG%moderr(:)
     CALL SQRTBAD(YDVAZG)
   ELSE
-    CALL SQRTQAD(YDVAZG)
+    CALL ALLOCATE_SPEC(YLSPERR,YDVAZG%nserr,0, &
+                     & YDVAZG%ns3d,YDVAZG%ns2d,0,NGRBMERRCV)
+    ii=0
+    il=YLSPERR%nspsizel
+    DO jj=1,NCOMP_MODERR
+      YLSPERR=YDVAZG%MODERR(ii+1:ii+il)
+      ii=ii+il
+      CALL SQRTQAD(YLSPERR)
+      CALL SPEC2SPGP(YLSPERR,SPMODERR(jj),GPMODERR(jj))
+    ENDDO
+    CALL DEALLOCATE_SPEC(YLSPERR)
+    IF (ii/=SIZE(YDVAZG%MODERR)) CALL ABOR1('CVAR2AD: Error size model error')
   ENDIF
 ENDIF
 ! Parameters to be estimated
 
 IF (LVARBC) THEN ! Obs bias parameters
-  IF (nobparam/=SIZE(YDVAZG%params)) &
+  IF (NOBPARAM/=SIZE(YDVAZG%params)) &
    & CALL ABOR1('CVAR2AD: Parameter section of control variable wrong length')
   ibeg = 1
-  DO jg = 1, nobgroup
-    iend = ibeg + yvarbc(jg)%nparam - 1
-    yvarbc(jg)%params = YDVAZG%params(ibeg:iend)
+  DO jg = 1, NOBGROUP
+    iend = ibeg + YVARBC(jg)%NPARAM - 1
+    YVARBC(jg)%APARAMS = YDVAZG%params(ibeg:iend)
     ibeg = iend + 1
   ENDDO
   CALL CVARBCAD
@@ -158,8 +179,11 @@ IF (YDVAZG%lam1d) THEN
   ii=0
   DO jf=1,NVA1D
     DO js=1,NFLEVL
+      il=MYLEVS(js)
       ii=ii+1
-      SPA1(js,jf) = SPA1(js,jf) + YDVAZG%lamcv(ii)
+      IF (TMEANUVER(il,jf)/=0.) THEN
+        SPA1JB(js,jf) = SPA1JB(js,jf) + YDVAZG%lamcv(ii) / TMEANUVER(il,jf)
+      ENDIF
     ENDDO
   ENDDO
 ENDIF
@@ -169,7 +193,7 @@ ENDIF
 IF (YDVAZG%ltovscv) THEN
   ii=0
   DO jf=1,NVATOVV
-    DO js=1,NOBTOV
+    DO js=1,NVATOVLEN
       ii=ii+1
       IF (TOVSCVER(js,jf)/=RMDI) THEN
         TOVSCVX(js,jf) = TOVSCVX(js,jf) + YDVAZG%tovscv(ii) / TOVSCVER(js,jf)

@@ -12,10 +12,10 @@ SUBROUTINE cvarbcad
 !   CALL cvarbcad ()
 !
 !   Implicit input:
-!      yvarbc
+!      YVARBC
 !
 !   Implicit output:
-!      yvarbc
+!      YVARBC
 !
 !   Author.
 !   -------
@@ -24,17 +24,19 @@ SUBROUTINE cvarbcad
 !   Modifications.
 !   --------------
 !   Original    2004/03/19
+!        P.Burton :  29-09-04 LVARBC cleanup and
+!                             changed MPL_ALLREDUCE to LDREPROD=.true.
 !-----------------------------------------------------------------------
 
 USE parkind1, ONLY : JPIM, JPRB
 USE yomhook,  ONLY : lhook, dr_hook
-USE yomvarbc, ONLY : yvarbc, nobgroup, mxnparam, nobparam
+USE yomvarbc, ONLY : YVARBC, NOBGROUP, JPMXNPARAM, NOBPARAM
 USE mpl_module
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: ibeg, iend, jg, jp, inp
-REAL(KIND=JPRB)    :: zp(mxnparam)
+REAL(KIND=JPRB)    :: zp(JPMXNPARAM)
 REAL(KIND=JPRB)    :: zhook_handle
 
 REAL(KIND=JPRB), ALLOCATABLE :: zparams(:)
@@ -42,27 +44,27 @@ REAL(KIND=JPRB), ALLOCATABLE :: zparams(:)
 ! Sum across processors
 
 IF (lhook) CALL DR_HOOK('CVARBCAD',0,zhook_handle)
-ALLOCATE(zparams(nobparam))
+ALLOCATE(zparams(NOBPARAM))
 ibeg = 1
-DO jg = 1, nobgroup
-  iend = ibeg + yvarbc(jg)%nparam - 1
-  zparams(ibeg:iend) = yvarbc(jg)%params
+DO jg = 1, NOBGROUP
+  iend = ibeg + YVARBC(jg)%NPARAM - 1
+  zparams(ibeg:iend) = YVARBC(jg)%APARAMS
   ibeg = iend + 1
 ENDDO
-CALL MPL_ALLREDUCE(zparams, 'sum', ldreprod=.false.,CDSTRING='CVARBCAD:')
+CALL MPL_ALLREDUCE(zparams, 'sum', ldreprod=.true.,CDSTRING='CVARBCAD:')
 ibeg = 1
-DO jg = 1, nobgroup
-  iend = ibeg + yvarbc(jg)%nparam - 1
-  yvarbc(jg)%params = zparams(ibeg:iend)
+DO jg = 1, NOBGROUP
+  iend = ibeg + YVARBC(jg)%NPARAM - 1
+  YVARBC(jg)%APARAMS = zparams(ibeg:iend)
   ibeg = iend + 1
 ENDDO
 DEALLOCATE(zparams)
 
-DO jg = 1, nobgroup
-  inp = yvarbc(jg)%nparam
-  zp(1:inp) = yvarbc(jg)%params + yvarbc(jg)%param5 - yvarbc(jg)%param0  
+DO jg = 1, NOBGROUP
+  inp = YVARBC(jg)%NPARAM
+  zp(1:inp) = YVARBC(jg)%APARAMS + YVARBC(jg)%APARAM5 - YVARBC(jg)%APARAM0  
   DO jp = 1, inp
-    yvarbc(jg)%params(jp) = SUM(yvarbc(jg)%chgvar(jp,:) * zp(1:inp))
+    YVARBC(jg)%APARAMS(jp) = SUM(YVARBC(jg)%ACHGVAR(jp,:) * zp(1:inp))
   ENDDO
 ENDDO
 IF (lhook) CALL DR_HOOK('CVARBCAD',1,zhook_handle)

@@ -374,7 +374,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW_AD',0,ZHOOK_HANDLE)
 
   emissstokes(i,:) = emiss_save(:) - foam_cor(:)*emiss_save(:) + foam_cor(:)
   
-  If (wanted_fastem_ver == 2 .or. (wanted_fastem_ver == 3 .And. geom%seczen <= 2.0_JPRB) .And. &
+  If ((wanted_fastem_ver == 2 .or. (wanted_fastem_ver == 3 .And. geom%seczen <= 2.0_JPRB)) .And. &
           & transmission % tau_surf(ichannel) < 0.9999_JPRB .And.  &
           & transmission % tau_surf(ichannel) > 0.00001_JPRB ) Then 
 
@@ -430,7 +430,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW_AD',0,ZHOOK_HANDLE)
            ! * Now run adjoint code of fastem
            !
         ! Only apply non-specular correction for Fastem-3 if theta < 60 degrees  
-        If (wanted_fastem_ver == 2 .or. (wanted_fastem_ver == 3 .And. geom%seczen <= 2.0_JPRB) .And. &
+        If ((wanted_fastem_ver == 2 .or. (wanted_fastem_ver == 3 .And. geom%seczen <= 2.0_JPRB)) .And. &
              & transmission % tau_surf(ichannel) < 0.9999_JPRB .And. transmission % tau_surf(ichannel) > 0.00001_JPRB ) Then 
 
            zreflmod_v_ad = reflectstokes_ad(i,1) * (1.0_JPRB-emissstokes(i,1))

@@ -4,6 +4,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
+USE YOMDIM   , ONLY : NFLEVG
 USE YOMCT0   , ONLY : LELAM    ,NCONF, LOPDIS
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT1   , ONLY : N1POS    ,N1HIS    ,N1GDI    ,N1SDI
@@ -12,6 +13,10 @@ USE YOMLCZ   , ONLY : NITERL   ,NEIGEVO  ,XKAPA    ,LANCZOS  ,LEVOLC,&
  & LFORCE   ,LFORCEWR ,LOCNORM  ,LSPTRLC1 ,NWTRMAX1, LSYMCHECK, &
  & NWTRMIN1 ,NLANTYPE, NSEC1STORE, LRAIN    ,LSELSP, L_USE_CONGRAD, &
  & NWEIGL  
+USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
+USE YOPHNC   , ONLY : LETRAJP  ,LERADSW2
+USE YOPHLC   , ONLY : LSPHLC
+USE YOERAD   , ONLY : NTSW, NSW
 USE YOMGRB   , ONLY : NSEC1
 USE YOMMP    , ONLY : MYPROC
 USE YOMSP    , ONLY : SPSP
@@ -85,6 +90,7 @@ USE GFL_SUBS ,ONLY  : DEACT_CLOUD_GFL
 !                      Y Tremolet 02-08-08 Use control_vectors.
 !        C. Fischer 03-09-30 remove call to suellt
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        JJMorcrette 04-04-2005 SRTM
 !     ------------------------------------------------------------------
 #endif
 
@@ -122,8 +128,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "spnorm.intfb.h"
 #include "sptrlcz.intfb.h"
 #include "su2yom.intfb.h"
+#include "suaersn.intfb.h"
 #include "suallt.intfb.h"
+#include "suclopn.intfb.h"
 #include "supert.intfb.h"
+#include "suswn.intfb.h"
 #include "wrtllcz.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -159,6 +168,29 @@ IF(LECMWF) THEN
 
   WRITE(NULOUT,'('' >> Sub CUN2 : COMPUTE TRAJECTORY'')')
   CALL CNT3
+
+  ! modifications for running TL/AD
+  IF (LETRAJP.AND.LSPHLC) THEN
+    WRITE(NULOUT,*)&
+         & ' LINEAR PHYSICS ACTIVATED ',&
+         & ' ==> SIMPLIFIED VERTICAL DIFFUSION SET TO FALSE '  
+  ENDIF
+
+  IF (LETRAJP) THEN
+    LEPHYS=.TRUE.
+    LAGPHY=.TRUE.
+    LSPHLC=.FALSE.
+        
+    IF (LERADSW2 .AND. NSW > 2) THEN
+      !       use only 2 spectral intervals for linearized sw
+      WRITE(NULOUT,*) 'USING 2 SPEC.INTERVALS FOR LINEARIZED SW'
+      NSW=2
+      CALL SUSWN   (NTSW, NSW)
+      CALL SUCLOPN (NTSW, NSW, NFLEVG)
+      CALL SUAERSN (NTSW, NSW)
+    ENDIF
+  ENDIF
+
 ENDIF
 !     -----------------------------------------------------------------
 

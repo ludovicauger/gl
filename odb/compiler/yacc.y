@@ -4,15 +4,24 @@
 
 #undef yywrap
 
+#define ODBURO_EMPTY 0x1
+#define ODBREADONLY  0x2
+#define ODBUPDATED   0x4
+#define ODBAS        0x8
+
 extern int yywrap();
 extern void LEX_prev_state();
-extern Boolean LEX_select_distinct;
 extern Boolean verbose;
 extern int reorder_tables;
 extern FILE *LEX_open_include(const char *filename);
 extern int ODB_maxcols();
 
-Boolean YACC_readonly_mode = 0;
+extern Boolean readonly_mode;
+
+extern int LEX_convflag;
+extern double LEX_unconv_value;
+
+PRIVATE Boolean select_distinct = 0;
 
 PRIVATE int tmp_view_num = 0;
 
@@ -53,20 +62,19 @@ PRIVATE int cmptable(const Cmptable_t *a, const Cmptable_t *b) {
 %token <dval> ODB_NUMBER
 %token <str>  ODB_NAME ODB_USDNAME ODB_HASHNAME
 %token <str>  ODB_STRING ODB_FUNC ODB_WC_STRING ODB_FILE
-%token <id>   ODB_READONLY ODB_UPDATED ODB_URO_EMPTY
 
 %type  <cmd>     stmt stmtlist
-%type  <node>    expr cond where
+%type  <node>    expr cond where selexpr
 %type  <numargs> as star arrname
-%type  <numargs> decllist fromlist uniqlist sortlist arglist alignlist
+%type  <numargs> decllist fromlist uniqlist sortlist arglist alignlist selarglist
 %type  <numargs> decl from uniqueby orderby arrsort
-%type  <str>     name xname USDname HASHname type string opt_table_name 
+%type  <str>     name xname USDname extUSDname HASHname type string opt_table_name 
 %type  <str>     filename
-%type  <id>	 opt_sel_param
+%type  <id>	 opt_sel_param is_null_or_is_not_null select2 opt_as_nickname
 %type  <type>    typedef
 %type  <table>   tabledef
 %type  <view>    viewdef
-%type  <dval>    number snumber
+%type  <dval>    number const_expr pure_const_expr
 %type  <arridx>  arrindex
 %type  <onechar> align
 %type  <select>  select sellist selname
@@ -77,7 +85,6 @@ PRIVATE int cmptable(const Cmptable_t *a, const Cmptable_t *b) {
 %token ODB_TYPE
 %token ODB_TABLE
 %token ODB_VIEW ODB_SELECT ODB_FROM ODB_WHERE ODB_UNIQUEBY ODB_ORDERBY
-%token ODB_AS
 %token ODB_SEMICOLON ODB_COMMA ODB_COLON
 %token ODB_LP ODB_RP
 %token ODB_LB ODB_RB
@@ -87,7 +94,9 @@ PRIVATE int cmptable(const Cmptable_t *a, const Cmptable_t *b) {
 %token ODB_ASC ODB_DESC ODB_ABS
 %token ODB_ALIGN ODB_ONELOOPER ODB_SHAREDLINK ODB_RESET
 %token ODB_LIKE ODB_NOTLIKE
-%token ODB_IS_NULL ODB_IS_NOT_NULL
+%token ODB_OFFSET ODB_IS ODB_NULL
+%token ODB_SELECT_DISTINCT ODB_SELECT_ALL
+%token ODB_AS ODB_READONLY ODB_UPDATED
 
 %left  ODB_OR
 %left  ODB_AND
@@ -108,10 +117,10 @@ odbsql  : { /* a hack to get "$mdi" always defined */
 	    double mdi = 2147483647;
 	    ODB_Symbol *name = ODB_lookup(ODB_USDNAME,pname,NULL);
 	    if (!name) {
-	      ODB_Tree *expr = ODB_oper(ODB_NUMBER,&mdi,NULL,NULL);
+	      ODB_Tree *expr = ODBOPER(ODB_NUMBER,&mdi,NULL,NULL);
 	      ODB_Tree *p;
 	      name = ODB_new_symbol(ODB_USDNAME,pname);
-	      p = ODB_oper(ODB_SET, name, expr, NULL);
+	      p = ODBOPER(ODB_SET, name, expr, NULL);
 	      (void) ODB_new_cmd(p); 
 	    }
 	} stmtlist
@@ -133,9 +142,9 @@ stmt	: /* empty */			{ $$ = NULL; }
 		return 0;
 	}
 	| ODB_EXIT { return 1; }
-	| ODB_READONLY	{ YACC_readonly_mode = 1; }
-	| ODB_UPDATED	{ YACC_readonly_mode = 0; }
-	| ODB_SET USDname ODB_EQ expr {
+	| ODB_READONLY	{ readonly_mode = 1; }
+	| ODB_UPDATED	{ readonly_mode = 0; }
+	| ODB_SET extUSDname ODB_EQ expr {
 		char *pname = $2;
 		ODB_Symbol *name = ODB_lookup(ODB_USDNAME,pname,NULL);
 		if (!name) {
@@ -143,7 +152,7 @@ stmt	: /* empty */			{ $$ = NULL; }
 		  ODB_Tree *p;
 
 		  name = ODB_new_symbol(ODB_USDNAME,pname);
-		  p = ODB_oper(ODB_SET, name, expr, NULL);
+		  p = ODBOPER(ODB_SET, name, expr, NULL);
 
 		  $$ = ODB_new_cmd(p); 
 		}
@@ -159,10 +168,18 @@ stmt	: /* empty */			{ $$ = NULL; }
 	}
 	| ODB_RESET align {
 		extern char *one_tables;
+		char c = $2;
 		if (one_tables) {
-		  char c = $2;
 		  char *p = one_tables;
 		  while (*p) { if (*p == c) *p = '#'; p++; }
+		}
+		if (c == '=') {
+		  extern Boolean reset_align_issued;
+		  reset_align_issued = 1;
+		}
+		else if (c == '@') {
+		  extern Boolean reset_onelooper_issued;
+		  reset_onelooper_issued = 1;
 		}
 	}
 	| align ODB_LP alignlist ODB_RP {
@@ -258,14 +275,14 @@ stmt	: /* empty */			{ $$ = NULL; }
 		int nsym = $3;
 		ODB_Type *type = $1;
 		ODB_Tree *p;
-		p = ODB_oper(ODB_TYPE, type, &nsym, NULL);
+		p = ODBOPER(ODB_TYPE, type, &nsym, NULL);
 		$$ = ODB_new_cmd(p); 
 	}
 	| typedef ODB_LCB decllist ODB_RCB {
 		int nsym = $3;
 		ODB_Type *type = $1;
 		ODB_Tree *p;
-		p = ODB_oper(ODB_TYPE, type, &nsym, NULL);
+		p = ODBOPER(ODB_TYPE, type, &nsym, NULL);
 		$$ = ODB_new_cmd(p); 
 	}
 	| typedef name {
@@ -280,7 +297,7 @@ stmt	: /* empty */			{ $$ = NULL; }
 		ODB_pushstr($2);         /* type string to stack */
 		ODB_pushstr(empty_member);  /* member name string to stack */
 
-		p = ODB_oper(ODB_TYPE, type, &nsym, NULL);
+		p = ODBOPER(ODB_TYPE, type, &nsym, NULL);
 
 		$$ = ODB_new_cmd(p); 
 	}
@@ -457,7 +474,7 @@ stmt	: /* empty */			{ $$ = NULL; }
 		  table->expname[j] = s;
 		}
 
-		p = ODB_oper(ODB_TABLE, table, NULL, NULL);
+		p = ODBOPER(ODB_TABLE, table, NULL, NULL);
 
 		pcmd = ODB_new_cmd(p);
 	  }
@@ -468,7 +485,7 @@ stmt	: /* empty */			{ $$ = NULL; }
 		ODB_Table *table = list->tables[jlist];
 		char *tname = table ? table->table->name : NIL;
 		table = list->tables[jlist] = ODB_copy_table(table0, tname);
-		p = ODB_oper(ODB_TABLE, table, NULL, NULL);
+		p = ODBOPER(ODB_TABLE, table, NULL, NULL);
 		pcmd = ODB_new_cmd(p);
 	    }
 	  }
@@ -654,14 +671,14 @@ stmt	: /* empty */			{ $$ = NULL; }
 
 		/* === UNIQUEBY === */
 
-		if (nuniqueby != 0 && LEX_select_distinct) {
+		if (nuniqueby != 0 && select_distinct) {
 		  SETMSG3("The keywords in '%s' and '%s' have to be mutually exclusive in view '%s'\n",
 			  "SELECT UNIQUE", "UNIQUE BY", vname);
 		  PRTMSG(msg);
 		  error++;
 		}
 
-		if (!LEX_select_distinct) {
+		if (!select_distinct) {
 		  if (nuniqueby < 0) {
 		    nuniqueby = ODB_pick_symbols(view->from, nfrom);
 		  }
@@ -680,7 +697,7 @@ stmt	: /* empty */			{ $$ = NULL; }
 
 		if (nselect < 0) {
 		  int j;
-		  Boolean is_readonly = sdef->readonly[0];
+		  Boolean readonly_flag = sdef->readonly[0];
 		  sdef->nselect = nselect = ODB_pick_symbols(view->from, nfrom) + more_from_orderby;
 		  ALLOC(sdef->select_items, nselect);
 		  FREE(sdef->readonly);
@@ -692,7 +709,7 @@ stmt	: /* empty */			{ $$ = NULL; }
 		  for (j=nselect-1; j>=0; j--) {
 		    char *s = ODB_popstr();
 		    sdef->select_items[j] = s;
-		    sdef->readonly[j] = is_readonly;
+		    sdef->readonly[j] = readonly_flag;
 		  }
 		  readonly = sdef->readonly;
 		  if (more_from_orderby == 0) {
@@ -719,7 +736,7 @@ stmt	: /* empty */			{ $$ = NULL; }
 		  jj = more_from_orderby;
 		  for (j=sdef->nselect; j<new_sdef->nselect; j++) {
 		    new_sdef->select_items[j] = from_orderby[--jj];
-		    new_sdef->readonly[j] = YACC_readonly_mode;
+		    new_sdef->readonly[j] = readonly_mode;
 		  }
 		  readonly = new_sdef->readonly;
 		  FREE(sdef->select_items);
@@ -863,7 +880,7 @@ stmt	: /* empty */			{ $$ = NULL; }
 
 		/* Take UNIQUEBY elements from the SELECT-list directly */
 
-		if (LEX_select_distinct) {
+		if (select_distinct) {
 		  nuniqueby = nselect;
 		  ALLOC(puniqueby, nuniqueby);
 		  for (j=nuniqueby-1; j>=0; j--) {
@@ -901,15 +918,15 @@ stmt	: /* empty */			{ $$ = NULL; }
 
 		  /*** Add expression with AND ***/
 
-		  expr = ODB_oper(ODB_NUMBER,&Dnuniqueby,NULL,NULL);
+		  expr = ODBOPER(ODB_NUMBER,&Dnuniqueby,NULL,NULL);
 		  ODB_pushexpr(expr);
 		  for (j=0; j<nuniqueby; j++) {
-		    expr = ODB_oper(ODB_NAME,puniqueby[j]->name,NULL,NULL);
+		    expr = ODBOPER(ODB_NAME,puniqueby[j]->name,NULL,NULL);
 		    ODB_pushexpr(expr);
 		  }
-		  func = ODB_oper(ODB_FUNC,"Unique",&numargs,NULL);
+		  func = ODBOPER(ODB_FUNC,"Unique",&numargs,NULL);
 
-		  if (cond)  cond = ODB_oper(ODB_AND,cond,func,NULL);
+		  if (cond)  cond = ODBOPER(ODB_AND,cond,func,NULL);
 		  else       cond = func;
 
 		  /*** Re-create list of WHERE-symbols added by the UNIQUEBY symbols ***/
@@ -1008,7 +1025,7 @@ stmt	: /* empty */			{ $$ = NULL; }
 
 		/* === Wrap up === */
 
-		p = ODB_oper(ODB_VIEW, view, NULL, NULL);
+		p = ODBOPER(ODB_VIEW, view, NULL, NULL);
 
 		/* Get the fully resolved UNIQUEBY symbols from WHERE-symbols */
 		{
@@ -1030,7 +1047,9 @@ stmt	: /* empty */			{ $$ = NULL; }
 		  ODB_setup_where(view);
 		}
 
-		LEX_select_distinct = 0;
+		select_distinct = 0;
+		LEX_convflag = 0;
+		LEX_unconv_value = 0;
 		pcmd = ODB_new_cmd(p); 
 		if (verbose) 
 			fprintf(stderr,"yacc: VIEW='%s' done.\n",vname);
@@ -1120,7 +1139,7 @@ viewdef	: ODB_VIEW arrname as {
 	}
 	;
 
-select	: ODB_SELECT sellist	{ 
+select	: select2 sellist	{ 
 		Selectdef_t *sdef = NULL;
 		Selectdef_t *p_sdef = $2;
 		int i, n = 0;
@@ -1151,29 +1170,43 @@ select	: ODB_SELECT sellist	{
 		  }
 		}
 		/* fprintf(stderr,"<<ODB_SELECT sellist\n"); */
+		select_distinct = $1;
 		$$ = sdef;
 	}
-	| ODB_SELECT star opt_sel_param	{ 
+	| select2 star opt_sel_param	{ 
 		int mode = $3;
-		Boolean is_readonly = (mode == ODB_URO_EMPTY) ? 
-				YACC_readonly_mode : (mode == ODB_READONLY);
+		Boolean readonly_flag = 
+		  IS_SET(mode,ODBURO_EMPTY) ? readonly_mode : IS_SET(mode,ODBREADONLY);
 		Selectdef_t *sdef;
 		ALLOC(sdef,1);
 		sdef->nselect = -1;
 		sdef->select_items = NULL;
 		ALLOC(sdef->readonly, 1);
-		sdef->readonly[0] = is_readonly;
+		sdef->readonly[0] = readonly_flag;
 		sdef->next = NULL;
+		select_distinct = $1;
+		if (IS_SET(mode,ODBAS)) { /* Disregard, but warn */
+		  char *s = ODB_popstr();
+		  SETMSG1("Nickname not applicable in 'SELECT * AS %s'",s);
+		  PRTMSG(msg);
+		}
 		$$ = sdef;
 	}
 	;
 
-opt_sel_param : /* empty */ { $$ = ODB_URO_EMPTY; }
-	| ODB_COLON ODB_READONLY { $$ = ODB_READONLY; }
-	| ODB_COLON ODB_UPDATED	 { $$ = ODB_UPDATED; }
-	| ODB_READONLY	{ $$ = ODB_READONLY; }
-	| ODB_UPDATED	{ $$ = ODB_UPDATED; }
+select2	: ODB_SELECT_DISTINCT { $$ = 1; }
+	| ODB_SELECT_ALL      { $$ = 0; }
+	| ODB_SELECT          { $$ = 0; }
 	;
+
+opt_sel_param 	: opt_as_nickname 		{ $$ = (ODBURO_EMPTY | $1); }
+		| opt_as_nickname ODB_READONLY	{ $$ = (ODBREADONLY  | $1); }
+		| opt_as_nickname ODB_UPDATED	{ $$ = (ODBUPDATED   | $1); }
+		;
+
+opt_as_nickname	: /* empty */ { $$ = 0; }
+	      	| ODB_AS name { ODB_pushstr($2); $$ = ODBAS; }
+		;
 
 uniqueby: /* empty */			{ $$ = 0; }
 	| ODB_UNIQUEBY uniqlist		{ $$ = $2; }
@@ -1186,7 +1219,7 @@ from	: ODB_FROM fromlist		{ $$ = $2; }
 
 where	: /* empty */			{
 		/* Have at least one condition to get started with */
-		$$ = ODB_oper(ODB_NUMBER,&YACC_TruE,NULL,NULL);
+		$$ = ODBOPER(ODB_NUMBER,&YACC_TruE,NULL,NULL);
 	}
 	| ODB_WHERE cond		{ $$ = $2; }
 	;
@@ -1202,60 +1235,50 @@ star	: ODB_STAR			{ $$ = -1; }
 cond	: expr				{ $$ = $1; }
 	| ODB_LP cond ODB_RP		{ $$ = $2; }
 	| xname ODB_LIKE string		{ 
-		ODB_Tree *lhs = ODB_oper(ODB_NAME,$1,NULL,NULL);
-		ODB_Tree *rhs = ODB_oper(ODB_WC_STRING,$3,NULL,NULL);
-		$$ = ODB_oper(ODB_LIKE, lhs, rhs, NULL);
+		ODB_Tree *lhs = ODBOPER(ODB_NAME,$1,NULL,NULL);
+		ODB_Tree *rhs = ODBOPER(ODB_WC_STRING,$3,NULL,NULL);
+		$$ = ODBOPER(ODB_LIKE, lhs, rhs, NULL);
 	}
 	| xname ODB_NOTLIKE string		{ 
-		ODB_Tree *lhs = ODB_oper(ODB_NAME,$1,NULL,NULL);
-		ODB_Tree *rhs = ODB_oper(ODB_WC_STRING,$3,NULL,NULL);
-		ODB_Tree *like = ODB_oper(ODB_LIKE, lhs, rhs, NULL);
-		$$ = ODB_oper(ODB_NOT, like, NULL, NULL);
+		ODB_Tree *lhs = ODBOPER(ODB_NAME,$1,NULL,NULL);
+		ODB_Tree *rhs = ODBOPER(ODB_WC_STRING,$3,NULL,NULL);
+		ODB_Tree *like = ODBOPER(ODB_LIKE, lhs, rhs, NULL);
+		$$ = ODBOPER(ODB_NOT, like, NULL, NULL);
 	}
-	| xname ODB_IS_NULL		{
-		ODB_Tree *arg = ODB_oper(ODB_NAME,$1,NULL,NULL);
+	| expr is_null_or_is_not_null		{
+		int is_what = $2 ? ODB_EQ : ODB_NE;
+		ODB_Tree *arg = $1;
 		int nargs = 1;
 		ODB_pushexpr(arg);
 		{
-		  ODB_Tree *lhs = ODB_oper(ODB_FUNC,"abs",&nargs,NULL);
+		  ODB_Tree *lhs = ODBOPER(ODB_FUNC,"abs",&nargs,NULL);
 		  char *pname = "$mdi";
 		  ODB_Symbol *name = ODB_lookup(ODB_USDNAME,pname,NULL);
 		  double mdi = name ? ABS(name->dval) : 2147483647;
-		  ODB_Tree *rhs = ODB_oper(ODB_NUMBER,&mdi,NULL,NULL);
-		  $$ = ODB_oper(ODB_EQ, lhs, rhs, NULL);
+		  ODB_Tree *rhs = ODBOPER(ODB_NUMBER,&mdi,NULL,NULL);
+		  $$ = ODBOPER(is_what, lhs, rhs, NULL);
 		}
 	}
-	| xname ODB_IS_NOT_NULL		{
-		ODB_Tree *arg = ODB_oper(ODB_NAME,$1,NULL,NULL);
-		int nargs = 1;
-		ODB_pushexpr(arg);
-		{
-		  ODB_Tree *lhs = ODB_oper(ODB_FUNC,"abs",&nargs,NULL);
-		  char *pname = "$mdi";
-		  ODB_Symbol *name = ODB_lookup(ODB_USDNAME,pname,NULL);
-		  double mdi = name ? ABS(name->dval) : 2147483647;
-		  ODB_Tree *rhs = ODB_oper(ODB_NUMBER,&mdi,NULL,NULL);
-		  $$ = ODB_oper(ODB_NE, lhs, rhs, NULL);
-		}
-	}
-	| ODB_NOT cond			{ $$ = ODB_oper(ODB_NOT,$2,NULL,NULL); }
-	| cond ODB_AND cond		{ $$ = ODB_oper(ODB_AND,$1,$3,NULL); }
-	| cond ODB_OR cond		{ $$ = ODB_oper(ODB_OR,$1,$3,NULL); }
-	| expr ODB_BETWEEN expr ODB_AND expr { $$ = ODB_oper(ODB_LELE,$3,$1,$5); }
-	| expr ODB_GT expr		{ $$ = ODB_oper(ODB_GT,$1,$3,NULL); }
-	| expr ODB_GE expr		{ $$ = ODB_oper(ODB_GE,$1,$3,NULL); }
-	| expr ODB_EQ expr		{ $$ = ODB_oper(ODB_EQ,$1,$3,NULL); }
-	| expr ODB_LE expr		{ $$ = ODB_oper(ODB_LE,$1,$3,NULL); }
-	| expr ODB_LT expr		{ $$ = ODB_oper(ODB_LT,$1,$3,NULL); }
-	| expr ODB_NE expr		{ $$ = ODB_oper(ODB_NE,$1,$3,NULL); }
-	| expr ODB_GT expr ODB_GT expr	{ $$ = ODB_oper(ODB_GTGT,$1,$3,$5); }
-	| expr ODB_GT expr ODB_GE expr	{ $$ = ODB_oper(ODB_GTGE,$1,$3,$5); }
-	| expr ODB_GE expr ODB_GE expr	{ $$ = ODB_oper(ODB_GEGE,$1,$3,$5); }
-	| expr ODB_GE expr ODB_GT expr	{ $$ = ODB_oper(ODB_GEGT,$1,$3,$5); }
-	| expr ODB_LT expr ODB_LT expr	{ $$ = ODB_oper(ODB_LTLT,$1,$3,$5); }
-	| expr ODB_LT expr ODB_LE expr	{ $$ = ODB_oper(ODB_LTLE,$1,$3,$5); }
-	| expr ODB_LE expr ODB_LE expr	{ $$ = ODB_oper(ODB_LELE,$1,$3,$5); }
-	| expr ODB_LE expr ODB_LT expr	{ $$ = ODB_oper(ODB_LELT,$1,$3,$5); }
+	| ODB_NOT cond			{ $$ = ODBOPER(ODB_NOT,$2,NULL,NULL); }
+	| cond ODB_AND cond		{ $$ = ODBOPER(ODB_AND,$1,$3,NULL); }
+	| cond ODB_OR cond		{ $$ = ODBOPER(ODB_OR,$1,$3,NULL); }
+	| expr ODB_BETWEEN expr ODB_AND expr { $$ = ODBOPER(ODB_LELE,$3,$1,$5); }
+	| expr ODB_GT expr		{ $$ = ODBOPER(ODB_GT,$1,$3,NULL); }
+	| expr ODB_GE expr		{ $$ = ODBOPER(ODB_GE,$1,$3,NULL); }
+	| expr ODB_EQ expr		{ $$ = ODBOPER(ODB_EQ,$1,$3,NULL); }
+	| expr ODB_IS expr		{ $$ = ODBOPER(ODB_EQ,$1,$3,NULL); }
+	| expr ODB_LE expr		{ $$ = ODBOPER(ODB_LE,$1,$3,NULL); }
+	| expr ODB_LT expr		{ $$ = ODBOPER(ODB_LT,$1,$3,NULL); }
+	| expr ODB_NE expr		{ $$ = ODBOPER(ODB_NE,$1,$3,NULL); }
+	| expr ODB_IS ODB_NOT expr	{ $$ = ODBOPER(ODB_NE,$1,$4,NULL); }
+	| expr ODB_GT expr ODB_GT expr	{ $$ = ODBOPER(ODB_GTGT,$1,$3,$5); }
+	| expr ODB_GT expr ODB_GE expr	{ $$ = ODBOPER(ODB_GTGE,$1,$3,$5); }
+	| expr ODB_GE expr ODB_GE expr	{ $$ = ODBOPER(ODB_GEGE,$1,$3,$5); }
+	| expr ODB_GE expr ODB_GT expr	{ $$ = ODBOPER(ODB_GEGT,$1,$3,$5); }
+	| expr ODB_LT expr ODB_LT expr	{ $$ = ODBOPER(ODB_LTLT,$1,$3,$5); }
+	| expr ODB_LT expr ODB_LE expr	{ $$ = ODBOPER(ODB_LTLE,$1,$3,$5); }
+	| expr ODB_LE expr ODB_LE expr	{ $$ = ODBOPER(ODB_LELE,$1,$3,$5); }
+	| expr ODB_LE expr ODB_LT expr	{ $$ = ODBOPER(ODB_LELT,$1,$3,$5); }
 	| ODB_ALIGN ODB_LP fromlist ODB_RP {
 		int numargs = $3;
 		if (numargs >= 2) {
@@ -1271,17 +1294,17 @@ cond	: expr				{ $$ = $1; }
 			int len = strlen(s) + 2;
 			ALLOC(t,len);
 			sprintf(t,"#%s",s);
-			hexpr[j] = ODB_oper(ODB_HASHNAME, t, NULL, NULL);
+			hexpr[j] = ODBOPER(ODB_HASHNAME, t, NULL, NULL);
 			FREE(t);
 		  }
 		  target = hexpr[0];
 		  ALLOC(equexpr, nequ);
 		  for (j=0; j<nequ; j++) {
-			equexpr[j] = ODB_oper(ODB_EQ, target, hexpr[j+1], NULL);
+			equexpr[j] = ODBOPER(ODB_EQ, target, hexpr[j+1], NULL);
 		  }
 		  andchain = equexpr[0];
 		  for (j=1; j<nequ; j++) {
-			andchain = ODB_oper(ODB_AND, andchain, equexpr[j], NULL);
+			andchain = ODBOPER(ODB_AND, andchain, equexpr[j], NULL);
 		  }
 		  $$ = andchain;
 		}
@@ -1302,10 +1325,10 @@ cond	: expr				{ $$ = $1; }
 		    ODB_Tree *this = ODB_popexpr();
 		    args[j+2] = this;
 		  }
-		  args[1] = ODB_oper(ODB_NUMBER,&Dnumargs,NULL,NULL);
+		  args[1] = ODBOPER(ODB_NUMBER,&Dnumargs,NULL,NULL);
 		  args[0] = target;
 		  for (j=0; j<n; j++) ODB_pushexpr(args[j]);
-		  $$ = ODB_oper(ODB_FUNC,"InList",&n,NULL);
+		  $$ = ODBOPER(ODB_FUNC,"InList",&n,NULL);
 		  FREE(args);
 		}
 		else { /* No args ==> error */
@@ -1325,10 +1348,10 @@ cond	: expr				{ $$ = $1; }
 		    ODB_Tree *this = ODB_popexpr();
 		    args[j+2] = this;
 		  }
-		  args[1] = ODB_oper(ODB_NUMBER,&Dnumargs,NULL,NULL);
+		  args[1] = ODBOPER(ODB_NUMBER,&Dnumargs,NULL,NULL);
 		  args[0] = target;
 		  for (j=0; j<n; j++) ODB_pushexpr(args[j]);
-		  $$ = ODB_oper(ODB_FUNC,"NotInList",&n,NULL);
+		  $$ = ODBOPER(ODB_FUNC,"NotInList",&n,NULL);
 		  FREE(args);
 		}
 		else { /* No args ==> error */
@@ -1339,12 +1362,12 @@ cond	: expr				{ $$ = $1; }
 	| expr ODB_INFILE filename {
 	  ODB_Tree *expr = $1;
 	  char *filename = STRDUP($3);
-	  $$ = ODB_oper(ODB_FILE,"InFile",filename,expr);
+	  $$ = ODBOPER(ODB_FILE,"InFile",filename,expr);
 	}
 	| expr ODB_NOTINFILE filename {
 	  ODB_Tree *expr = $1;
 	  char *filename = STRDUP($3);
-	  $$ = ODB_oper(ODB_FILE,"NotInFile",filename,expr);
+	  $$ = ODBOPER(ODB_FILE,"NotInFile",filename,expr);
 	}
 	;
 
@@ -1354,69 +1377,112 @@ filename: string			{ $$ = $1; }
 
 uniqlist: /* empty */			{ $$ = 0; }
 	| arrname			{ $$ = $1; }
-	| snumber			{ 
+	| const_expr			{ 
 		char *s; ALLOC(s,50); sprintf(s,"%.20g",$1); ODB_pushstr(s);
 		$$ = 1;
 	}
 	| uniqlist ODB_COMMA arrname	{ $$ = $1 + $3; }
-	| uniqlist ODB_COMMA snumber	{ 
+	| uniqlist ODB_COMMA const_expr	{ 
 		char *s; ALLOC(s,50); sprintf(s,"%.20g",$3); ODB_pushstr(s);
 		$$ = $1 + 1; 
 	}
 	| uniqlist ODB_COMMA		{ $$ = $1; }
-	| ODB_LP uniqlist ODB_RP	{ $$ = $2; }
 	;
 
 fromlist: /* empty */			{ $$ = 0; }
 	| arrname			{ $$ = $1; }
 	| fromlist ODB_COMMA arrname	{ $$ = $1 + $3; }
 	| fromlist ODB_COMMA		{ $$ = $1; }
-	| ODB_LP fromlist ODB_RP	{ $$ = $2; }
 	;
 
-sellist:  selname			{ $$ = $1; }
+sellist : selname			{ $$ = $1; }
 	| sellist ODB_COMMA selname { 
 		Selectdef_t *sdef = $3;
 		sdef->next = $1;
 		$$ = sdef;
 	}
 	| sellist ODB_COMMA		{ $$ = $1; }
-	| ODB_LP sellist ODB_RP		{ $$ = $2; }
 	;
 
-selname : arrname opt_sel_param		{ 
+selname : arrname opt_sel_param	{ 
 		int mode = $2;
-		Boolean is_readonly = (mode == ODB_URO_EMPTY) ? 
-				YACC_readonly_mode : (mode == ODB_READONLY);
+		Boolean readonly_flag =
+		  IS_SET(mode,ODBURO_EMPTY) ? readonly_mode : IS_SET(mode,ODBREADONLY);
 		Selectdef_t *sdef;
 		int j, n = $1;
 		ALLOC(sdef, 1);
 		sdef->nselect = n;
 		ALLOC(sdef->select_items, n);
 		ALLOC(sdef->readonly, n);
+		sdef->nicknames = NULL;
+		if (IS_SET(mode,ODBAS)) { /* Nicknames (these are first in the stack) */
+		  char *s = ODB_popstr();
+		  if (n > 1) { /* not applicable/bad if n > 1 */
+		    SETMSG1("Multiple colnames in 'SELECT arrayname[lo:hi] AS %s' get the same nickname",s);
+		    PRTMSG(msg);
+		  }
+		  ALLOC(sdef->nicknames,n);
+		  for (j=0; j<n; j++) sdef->nicknames[j] = STRDUP(s);		    
+		}
 		for (j=0; j<n; j++) {
 		  char *s = ODB_popstr();
 		  sdef->select_items[j] = STRDUP(s);
-		  sdef->readonly[j] = is_readonly;
+		  sdef->readonly[j] = readonly_flag;
 		}
 		sdef->next = NULL;
 		$$ = sdef;
 	}
-	| string opt_sel_param	{ 
+	| selexpr opt_sel_param { 
+		/* (parsing problem; not supported yet) */ 
 		int mode = $2;
-		Boolean is_readonly = (mode == ODB_URO_EMPTY) ? 
-				YACC_readonly_mode : (mode == ODB_READONLY);
+		ODB_Tree *expr = $1;
+		Boolean symbol_found = 0;
 		Selectdef_t *sdef;
 		int j, n = 1;
 		ALLOC(sdef, 1);
 		sdef->nselect = n;
 		ALLOC(sdef->select_items, n);
 		ALLOC(sdef->readonly, n);
-		sdef->select_items[0] = STRDUP($1);
-		sdef->readonly[0] = is_readonly;
+		sdef->nicknames = NULL;
+		if (IS_SET(mode,ODBAS)) { /* Nicknames */
+		  char *s = ODB_popstr();
+		  ALLOC(sdef->nicknames,1);
+		  sdef->nicknames[0] = STRDUP(s);		    
+		}
+		if (!symbol_found) { /* Fails now always */
+		  if (sdef->nicknames) {
+		    SETMSG1("'SELECT expression AS %s' not supported yet",sdef->nicknames[0]);
+		  }
+		  else {
+		    SETMSG0("'SELECT expression' not supported yet");
+		  }
+		  YYerror(msg);
+		}
+		sdef->readonly[0] = 1; /* Always unconditionally R/O */
 		sdef->next = NULL;
 		$$ = sdef;
 	}
+        | string opt_sel_param  {
+                int mode = $2;
+		Boolean readonly_flag =
+		  IS_SET(mode,ODBURO_EMPTY) ? readonly_mode : IS_SET(mode,ODBREADONLY);
+                Selectdef_t *sdef;
+                int n = 1;
+                ALLOC(sdef, 1);
+                sdef->nselect = n;
+                ALLOC(sdef->select_items, n);
+                ALLOC(sdef->readonly, n);
+                sdef->select_items[0] = STRDUP($1);
+                sdef->readonly[0] = readonly_flag;
+		sdef->nicknames = NULL;
+		if (IS_SET(mode,ODBAS)) { /* Nicknames */
+		  char *s = ODB_popstr();
+		  ALLOC(sdef->nicknames,1);
+		  sdef->nicknames[0] = STRDUP(s);		    
+		}
+                sdef->next = NULL;
+                $$ = sdef;
+        }
 	;
 
 number	: ODB_NUMBER		{ $$ = $1; }
@@ -1431,12 +1497,17 @@ number	: ODB_NUMBER		{ $$ = $1; }
 	}
 	;
 
-snumber	: number		{ $$ = $1; }
-	| ODB_ADD number	{ $$ = $2; }
-	| ODB_SUB number	{ $$ = -$2; }
-	;
+const_expr	: number		{ $$ = $1; }
+		| ODB_ADD number	{ $$ = $2; }
+		| ODB_SUB number	{ $$ = -$2; }
+		;
 
-arrindex: ODB_LB snumber ODB_RB {
+pure_const_expr	: ODB_NUMBER		{ $$ = $1; }
+		| ODB_ADD ODB_NUMBER	{ $$ = $2; }
+		| ODB_SUB ODB_NUMBER	{ $$ = -$2; }
+		;
+
+arrindex: ODB_LB const_expr ODB_RB {
 		double d = $2; double flr = floor(d);
 		ODB_Arridx *a; ALLOC(a,1);
 		if (d != flr || flr > INT_MAX || flr < -INT_MAX) {
@@ -1450,7 +1521,7 @@ arrindex: ODB_LB snumber ODB_RB {
 		a->only_high = 1;
 		$$ = a;
 	}
-	|  ODB_LB snumber ODB_COLON snumber ODB_RB {
+	|  ODB_LB const_expr ODB_COLON const_expr ODB_RB {
 		double low = $2; double flrlow = floor(low);
 		double high = $4; double flrhigh = floor(high);
 		ODB_Arridx *a; ALLOC(a,1);
@@ -1466,7 +1537,7 @@ arrindex: ODB_LB snumber ODB_RB {
 		a->only_high = 0;
 		$$ = a;
 	}
-	|  ODB_LB snumber ODB_COLON snumber ODB_COLON snumber ODB_RB {
+	|  ODB_LB const_expr ODB_COLON const_expr ODB_COLON const_expr ODB_RB {
 		double low = $2; double flrlow = floor(low);
 		double high = $4; double flrhigh = floor(high);
 		double inc = $6; double flrinc = floor(inc);
@@ -1488,7 +1559,7 @@ arrindex: ODB_LB snumber ODB_RB {
 	;
 
 xname	: name				{ $$ = $1; }
-	| name ODB_LB snumber ODB_RB opt_table_name {
+	| name ODB_LB const_expr ODB_RB opt_table_name {
 		char *s;
 		int namelen = strlen($1) + strlen($5);
 		int n = 0;
@@ -1509,7 +1580,7 @@ opt_table_name:	/* empty */	{ $$ = STRDUP(""); }
 	| name { $$ = $1; }
 	;
 
-arrname	: name				{ ODB_pushstr($1); $$ = 1; }
+arrname	: name	 { ODB_pushstr($1); $$ = 1; }
 	| name arrindex	{
 		ODB_Arridx *a = $2;
 		int low = a->low, high = a->high, inc = a->inc;
@@ -1548,7 +1619,6 @@ sortlist: /* empty */			{ $$ = 0; }
 	| arrsort			{ $$ = $1; }
 	| sortlist ODB_COMMA arrsort	{ $$ = $1 + $3; }
 	| sortlist ODB_COMMA		{ $$ = $1; }
-	| ODB_LP sortlist ODB_RP	{ $$ = $2; }
 	;
 
 arrsort	: arrname opt_ascdesc { 
@@ -1606,7 +1676,7 @@ arrsort	: arrname opt_ascdesc {
 		FREE(s);
 		$$ = n; 
 	}
-	| snumber {
+	| const_expr {
 		double d = $1;
 		char *s; ALLOC(s,50); sprintf(s,"%.20g",ABS(d)); 
 		ODB_pushi((d >= 0) ? YACC_PlusOne : YACC_MinusOne); 
@@ -1707,35 +1777,93 @@ decl	: name type		{
 	;
 
 expr	: ODB_LP expr ODB_RP	{ $$ = $2; }
-        | xname				{ $$ = ODB_oper(ODB_NAME,$1,NULL,NULL); }
-	| xname ODB_LP arglist ODB_RP	{ $$ = ODB_oper(ODB_FUNC,$1,&$3,NULL); }
-        | USDname		{ $$ = ODB_oper(ODB_USDNAME,$1,NULL,NULL); }
-        | HASHname		{ $$ = ODB_oper(ODB_HASHNAME,$1,NULL,NULL); }
-        | ODB_NUMBER		{ $$ = ODB_oper(ODB_NUMBER,&$1,NULL,NULL); }
-	| string		{ $$ = ODB_oper(ODB_STRING,$1,NULL,NULL); }
-        | expr ODB_ADD expr	{ $$ = ODB_oper(ODB_ADD,$1,$3,NULL); }
-        | expr ODB_SUB expr	{ $$ = ODB_oper(ODB_SUB,$1,$3,NULL); }
-        | expr ODB_STAR expr	{ $$ = ODB_oper(ODB_STAR,$1,$3,NULL); }
-        | expr ODB_DIV expr	{ $$ = ODB_oper(ODB_DIV,$1,$3,NULL); }
+        | xname				{ $$ = ODBOPER(ODB_NAME,$1,NULL,NULL); }
+	| name ODB_LP arglist ODB_RP	{ $$ = ODBOPER(ODB_FUNC,$1,&$3,NULL); }
+        | USDname		{ $$ = ODBOPER(ODB_USDNAME,$1,NULL,NULL); }
+        | HASHname		{ $$ = ODBOPER(ODB_HASHNAME,$1,NULL,NULL); }
+        | ODB_NUMBER		{ $$ = ODBOPER(ODB_NUMBER,&$1,NULL,NULL); }
+	| string		{ $$ = ODBOPER(ODB_STRING,$1,NULL,NULL); }
+        | expr ODB_ADD expr	{ $$ = ODBOPER(ODB_ADD,$1,$3,NULL); }
+        | expr ODB_SUB expr	{ $$ = ODBOPER(ODB_SUB,$1,$3,NULL); }
+        | expr ODB_STAR expr	{ $$ = ODBOPER(ODB_STAR,$1,$3,NULL); }
+        | expr ODB_DIV expr	{ $$ = ODBOPER(ODB_DIV,$1,$3,NULL); }
 	| expr ODB_MODULO expr { 
 		int numargs = 2;
 		ODB_pushexpr($1); ODB_pushexpr($3);
-		$$ = ODB_oper(ODB_FUNC,"mod",&numargs,NULL); }
+		$$ = ODBOPER(ODB_FUNC,"mod",&numargs,NULL); }
 	| expr ODB_POWER expr { 
 		int numargs = 2;
 		ODB_pushexpr($1); ODB_pushexpr($3);
-		$$ = ODB_oper(ODB_FUNC,"pow",&numargs,NULL); }
+		$$ = ODBOPER(ODB_FUNC,"pow",&numargs,NULL); }
 	| ODB_ADD expr %prec ODB_UNARY_PLUS  { 
-		$$ = ODB_oper(ODB_UNARY_PLUS,$2,NULL,NULL); 
+		$$ = $2;
 	}
 	| ODB_SUB expr %prec ODB_UNARY_MINUS { 
-		$$ = ODB_oper(ODB_UNARY_MINUS,$2,NULL,NULL); 
+		if (ODB_fixconv($2)) {
+		  $$ = $2;
+		}
+		else {
+		  $$ = ODBOPER(ODB_UNARY_MINUS,$2,NULL,NULL); 
+		}
 	}
+	| ODB_OFFSET ODB_LP xname ODB_COMMA pure_const_expr ODB_RP {
+		$$ = ODBOPER(ODB_OFFSET, $3, &$5, NULL);
+       	}
+	| ODB_OFFSET ODB_LP xname ODB_COMMA USDname ODB_RP {
+		ODB_Tree *usd_expr = ODBOPER(ODB_USDNAME,$5,NULL,NULL);
+		$$ = ODBOPER(ODB_OFFSET, $3, NULL, usd_expr);
+       	}
         ;
 
 arglist : /* empty */		 { $$ = 0; }
 	| expr			 { ODB_pushexpr($1);   $$ = 1; }
 	| arglist ODB_COMMA expr { ODB_pushexpr($3);   $$ = $1 + 1; }
+	;
+
+selexpr	: ODB_LP selexpr ODB_RP	        { $$ = $2; }
+	| name ODB_LP selarglist ODB_RP	{ $$ = ODBOPER(ODB_FUNC,$1,&$3,NULL); }
+        | USDname			{ 
+		/* Perform compile time evaluation (i.e. get current value of $variable) */
+		double value = 0;
+		char *pname = $1;
+		ODB_Symbol *name = ODB_lookup(ODB_USDNAME,pname,NULL);
+		if (!name) {
+		  SETMSG1("Variable '%s' has not been set",pname);
+		  YYerror(msg);
+		}
+		value = name->dval;
+		$$ = ODBOPER(ODB_NUMBER,&value,NULL,NULL); 
+	}
+        | HASHname			{ $$ = ODBOPER(ODB_HASHNAME,$1,NULL,NULL); }
+        | ODB_NUMBER			{ $$ = ODBOPER(ODB_NUMBER,&$1,NULL,NULL); }
+        | selexpr ODB_ADD selexpr	{ $$ = ODBOPER(ODB_ADD,$1,$3,NULL); }
+        | selexpr ODB_SUB selexpr	{ $$ = ODBOPER(ODB_SUB,$1,$3,NULL); }
+        | selexpr ODB_STAR selexpr	{ $$ = ODBOPER(ODB_STAR,$1,$3,NULL); }
+        | selexpr ODB_DIV selexpr	{ $$ = ODBOPER(ODB_DIV,$1,$3,NULL); }
+	| selexpr ODB_MODULO selexpr { 
+		int numargs = 2;
+		ODB_pushexpr($1); ODB_pushexpr($3);
+		$$ = ODBOPER(ODB_FUNC,"mod",&numargs,NULL); }
+	| selexpr ODB_POWER selexpr { 
+		int numargs = 2;
+		ODB_pushexpr($1); ODB_pushexpr($3);
+		$$ = ODBOPER(ODB_FUNC,"pow",&numargs,NULL); }
+	| ODB_ADD selexpr %prec ODB_UNARY_PLUS  { 
+		$$ = $2;
+	}
+	| ODB_SUB selexpr %prec ODB_UNARY_MINUS { 
+		if (ODB_fixconv($2)) {
+		  $$ = $2;
+		}
+		else {
+		  $$ = ODBOPER(ODB_UNARY_MINUS,$2,NULL,NULL); 
+		}
+	}
+        ;
+
+selarglist : /* empty */		 { $$ = 0; }
+	| selexpr			 { ODB_pushexpr($1);   $$ = 1; }
+	| selarglist ODB_COMMA selexpr	 { ODB_pushexpr($3);   $$ = $1 + 1; }
 	;
 
 alignlist : /* empty */			{ $$ = 0; }
@@ -1744,6 +1872,24 @@ alignlist : /* empty */			{ $$ = 0; }
 	;
 
 USDname	: ODB_USDNAME		{ $$ = $1; }
+	;
+
+extUSDname : USDname		{ $$ = $1; }
+	   | name		{
+	     char *s = $1;
+	     int slen;
+	     /* Check that no '.' or '@' exist in the "name",
+	        since they are invalid in USDname-proper */
+	     if (strchr(s,'.') || strchr(s,'@')) {
+		SETMSG1("Parameter '%s' cannot contain '.' or '@' characters in this context",s);
+		YYerror(msg);
+	     }
+	     /* Now prepend with a 'dollar'-sign and return */
+	     slen = strlen(s);
+	     ALLOC(s,slen+2);
+	     sprintf(s,"$%s",$1);
+	     $$ = s; 
+	   }
 	;
 
 HASHname: ODB_HASHNAME		{ $$ = $1; }
@@ -1762,3 +1908,7 @@ align	: ODB_ALIGN		{ $$ = '@'; }
 	| ODB_ONELOOPER		{ $$ = '='; }
 	| ODB_SHAREDLINK	{ $$ = '&'; }
 	;
+
+is_null_or_is_not_null	: ODB_IS ODB_NULL	  { $$ = 1; }
+			| ODB_IS ODB_NOT ODB_NULL { $$ = 0; }
+			;

@@ -84,7 +84,7 @@ SAVE
 !     ----            ----                   -------
 !     CR2EVENT( 1, 9)   C     ' 1=THINNED REPORT'
 
-!     RAW RADIANCE EVENTS:
+!     LIMB EVENTS:
 
 !     NAME            TYPE                   MEANING
 !     ----            ----                   -------
@@ -174,7 +174,7 @@ SAVE
 !     NAME            TYPE                   MEANING
 !     ----            ----                   -------
 
-!     RAW RADIANCES EVENTS:
+!     LIMB EVENTS:
 
 !     NAME            TYPE                   MEANING
 !     ----            ----                   -------

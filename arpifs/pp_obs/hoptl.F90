@@ -75,7 +75,7 @@ SUBROUTINE HOPTL(KDLEN,KDBDY,KSET)
 !        PPOBSAZTL  - Equivalents of observed values, surface pressure
 !        HRADPTL    - Radiance preparations
 !        RADTRTL    - Interface to radiative transfer code.
-!        RADTRB     - Bias correction for radiative transfer operator
+!        RADTRBTL   - TL of Bias correction for radiative transfer operator
 !        HDEPART    - Obs. departures, vectorized version
 !        HJO        - Cost function calculation, with VarQC
 !        MEANUV_WEIGHTS - Calculation of weights for AMV/SATOB obs operator
@@ -92,6 +92,9 @@ SUBROUTINE HOPTL(KDLEN,KDBDY,KSET)
 !     A. Dethof       02/07/02 : Remove check on summing up of DZ and PWC layers
 !     D. Dee          03/10/22 : Support variational bias correction
 !     C. Cardinali    03/12/03 : Analysis Sensitivity To Observations 
+!     P. Burton       14/10/04 : Added kset arg to radtrbtl
+!     S. Healy        2004/10/27 : Call to GPSRO operator
+!     N. Bormann      2004/12/23 : Call RTLIMB for limb rad.; RARAD becomes LIMB 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -99,9 +102,10 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARCMA   , ONLY : JPMXVAR
 USE YOMDIM   , ONLY : NFLEVG   ,NPPM
-USE YOMDIMO  , ONLY : NLSAT
+USE YOMDIMO  , ONLY : NLSAT, NPNAV
 USE YOMVAR   , ONLY : NUPTRA   ,LGCVJO   ,LVARBC   ,NBGVECS  ,&
- & NSSBGV_COUNT,NSSHEV_COUNT    ,LANOBS  ,LTSCV    ,NSIM4D
+ & NSSBGV_COUNT,NSSHEV_COUNT    ,LANOBS, LCO2, LCO2ANER ,&
+ & LANOBS  ,LTSCV
 USE YOMCST   , ONLY : RG
 USE YOMOBS   , ONLY : LCAPACH  ,LCACHMT
 USE YOMVNMB  , ONLY : NVNUMB
@@ -110,16 +114,19 @@ USE YOMCOSJO , ONLY : LQSCATT  ,NOTVAR
 USE YOMCOCTP , ONLY : NSATOB   ,NTEMP    ,NPILOT   ,&
  & NSSMI    ,NGTHRB   ,&
  & NSCATT   ,NSYNOP   ,NDRIBU   ,NPAOB    ,&
- & NSATEM   ,NSTRO3
+ & NSATEM   ,NSTRO3   ,NLIMB
 USE YOMLUN   , ONLY : NULERR
 USE YOMANCS  , ONLY : RMDI     ,NMDI
 USE YOMTVRAD , ONLY : RADPRE   ,SATGRP_TABLE,SATOBGRP_TABLE,MXSENSOR ,&
  & MSENSOR_AIRS
+USE YOMLIMB,   ONLY : Y_LIMBGRP_TABLE
 USE RANDOM_NUMBERS
 USE YOMDB
+USE GOMS     , ONLY : YGOMUA,YGOMS,YGOMUA5,YGOMS5
 USE YOMNNE   , ONLY : LNNHC    ,LNNJAC
+USE YOMVARBC , ONLY : LCLDCOVER_AIRS, NCLDCOVER_AIRS,&
+ & LCONSTANT_VARBC
 USE YOMTS    , ONLY : TSCVX
-USE YOMMVO   , ONLY : GOMT    ,GOMT5,   GOSTS5, GOSTS
 
 
 IMPLICIT NONE
@@ -226,12 +233,13 @@ INTEGER(KIND=JPIM) :: ILEN,IOBSTYPE,ICDTYP_TOVS,IGRP,IMXBDY,&
  & ICOEF,IDF,IDFS,IRET,INFO(1),ISENSOR,ITSLOT,ISENSOR_GETDB
 INTEGER(KIND=JPIM) :: JOBS,JBODY,JVNM,JNLV,JLEV
 REAL(KIND=JPRB) :: Z500HPA,ZLAYL(JPMXVAR,2),ZCMALT,ZSPEED5,ZINFO(1),ZPERT2
-LOGICAL :: LLRAD1C,LLSSMI,LLAPACH,LL_LAYER,LL_WIND,&
+LOGICAL :: LLRAD1C,LLSSMI_1D,LLAPACH,LL_LAYER,LL_WIND,&
  & LLEXTLI,LL_SFC_OP,LL_RAD_OP,&
  & LL_SPEED,LL_NONLINEAR,LL_MEAN_UV
 
 ! For AIRS radiances
 REAL(KIND=JPRB), ALLOCATABLE :: ZNNBIAS(:,:)
+LOGICAL, ALLOCATABLE :: LLMASK_VARBC(:)  
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -244,6 +252,7 @@ INTERFACE
 END INTERFACE
 
 #include "abor1.intfb.h"
+#include "gpsro_tl.intfb.h"
 #include "hdepart.intfb.h"
 #include "hinth.intfb.h"
 #include "hjo.intfb.h"
@@ -268,9 +277,11 @@ END INTERFACE
 #include "qneglim.intfb.h"
 #include "qneglimtl.intfb.h"
 #include "rad1cnnetl.intfb.h"
-#include "radtrb.intfb.h"
+#include "radtrbtl.intfb.h"
+#include "radtrk.intfb.h"
 #include "radtrtl.intfb.h"
 #include "setran.intfb.h"
+#include "rtl_hop_1d_tl.intfb.h"
 
 #include "fcobs.h"
 
@@ -302,6 +313,9 @@ ELSEIF(IOBSTYPE == NSATOB)THEN
    & .OR.SATOBGRP_TABLE(IGRP)%obs_oper == 'RT average'
   ICDTYP_TOVS = SATOBGRP_TABLE(IGRP)%codetype
   ISENSOR     = 1
+ELSEIF(IOBSTYPE == NLIMB)THEN
+  ICDTYP_TOVS = Y_LIMBGRP_TABLE(IGRP)%codetype  ! For ODB
+  ISENSOR     = 1                             ! Not used
 ELSE
   ICDTYP_TOVS=-1
   ISENSOR=1
@@ -341,12 +355,12 @@ LLAPACH=LCAPACH .AND. (IOBSTYPE == NTEMP .OR. IOBSTYPE == NPILOT)
 !                 SSMI is LLTOVCC. METEOSAT is LLRAD1C
 
 LLRAD1C= ICDTYP_TOVS == NGTHRB
-LLSSMI = ICDTYP_TOVS == NSSMI
+LLSSMI_1D = ICDTYP_TOVS == NSSMI
 
 !*          1.5.3 Are surface/cloud/radiance operators required or not
 
 LL_SFC_OP=ANY(IOBSTYPE == (/NSYNOP,NDRIBU,NTEMP,NPILOT,NPAOB,NSCATT/)) &
- & .OR. LLSSMI
+ & .OR. LLSSMI_1D  
 LL_RAD_OP=LLRAD1C
 
 !*          1.5.4 Make connection between CMA-variable number,
@@ -376,20 +390,14 @@ CALL PREINTTL(KDLEN,ILEN,KSET,ZOROG5,&
  & ZTSTAR5,ZT05,ZDELP5,ZRDELP5,ZLNPR5,ZALPH5,ZRTGR5,ZRPRE5,ZRPP5)
 
 !*          Ts control variable
-IF (LTSCV.AND.(NSIM4D/=0)) THEN
+IF (LTSCV) THEN
    DO JOBS = 1,ILEN
-     IPOSM  = MOBHDR(JOBS,MDB_MAPOMM_AT_INDEX)
-     GOSTS(IPOSM)=TSCVX(IPOSM)+GOMT(NFLEVG,IPOSM)
+     IPOSM  = ROBHDR(JOBS,MDB_MAPOMM_AT_INDEX)
+     YGOMS(IPOSM)%TS=TSCVX(IPOSM)+YGOMUA(IPOSM)%T(NFLEVG)
    ENDDO
- ENDIF
-
-IF (LTSCV.AND.(NSIM4D==0)) THEN
-  DO JOBS = 1,ILEN
-    IPOSM  = MOBHDR(JOBS,MDB_MAPOMM_AT_INDEX)
-    TSCVX(IPOSM)=-GOMT(41,IPOSM)-GOMT5(41,IPOSM)+GOSTS5(IPOSM)
-  ENDDO
 ENDIF
 
+ 
 !*          2.2   Surface
 
 IF(LL_SFC_OP) CALL PREINTS(KDLEN,ILEN,KSET,&
@@ -430,7 +438,7 @@ ENDIF
 DO JOBS = 1,ILEN
   ICMBDY(JOBS)=MLNKH2B(JOBS+1)-MLNKH2B(JOBS)
 
-  ICDTYP(JOBS)=MOBHDR(JOBS,MDB_CODETYPE_AT_HDR)
+  ICDTYP(JOBS)=ROBHDR(JOBS,MDB_CODETYPE_AT_HDR)
 
   ZCMALT=ROBHDR(JOBS,MDBALT)
   IF(ZCMALT == RMDI .OR. ABS(ZCMALT) >  10000._JPRB) THEN
@@ -455,23 +463,28 @@ BODY_LOOP: DO JBODY=1,IMXBDY
     IF(JBODY > ICMBDY(JOBS)) CYCLE CMA_LOOP
     IBODY = MLNKH2B(JOBS)+(JBODY-1)
 
-    IVNMRQ(JOBS,JBODY) = MOBODY(IBODY,MDBVNM)
+    IVNMRQ(JOBS,JBODY) = ROBODY(IBODY,MDBVNM)
 
 !*          3.3.0 Surface analysis variables:
 !                 1. SNOW DEPTH (NVNUMB(25)=71)
 !                 2. SNOWFALL (NVNUMB(46)=92)
 !                 3. RAIN (NVNUMB(34)=80)
 
-    IF(MOBODY(IBODY,MDBVNM) == NVNUMB(25) .OR.&
-     & MOBODY(IBODY,MDBVNM) == NVNUMB(46) .OR.&
-     & MOBODY(IBODY,MDBVNM) == NVNUMB(34)      ) THEN  
+    IF(ROBODY(IBODY,MDBVNM) == NVNUMB(25) .OR.&
+     & ROBODY(IBODY,MDBVNM) == NVNUMB(46) .OR.&
+     & ROBODY(IBODY,MDBVNM) == NVNUMB(34)      ) THEN  
       IVNMRQ(JOBS,JBODY) = 0
     ELSE
-      IVNMRQ(JOBS,JBODY) = MOBODY(IBODY,MDBVNM)
+      IVNMRQ(JOBS,JBODY) = ROBODY(IBODY,MDBVNM)
     ENDIF
 
     ZVERTP(JOBS,JBODY)  = ROBODY(IBODY,MDBPPP)
     ZVERTP_L(JOBS,JBODY)= ROBODY(IBODY,MDBPRL)
+    IF(LLSSMI_1D)THEN
+     ZVERTP(JOBS,JBODY)  = ZPRESF5(JOBS,1)
+     ZVERTP_L(JOBS,JBODY)  = ZPRESF5(JOBS,NFLEVG)
+    ENDIF
+
   ENDDO CMA_LOOP
 
 ENDDO BODY_LOOP
@@ -507,6 +520,9 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
   IF(CLV(JVNM) == 'V' .OR. CLV(JVNM) == 'V10') CYCLE VNM_LOOP
   IF(IVARL(JVNM) == 0) CYCLE VNM_LOOP
   IF(NOTVAR(IVARL(JVNM),IOBSTYPE) == -1) CYCLE VNM_LOOP
+! SCAT and SSMI wind speeds require 10m surface-version of wind-speed
+  IF((LLSSMI_1D .OR. IOBSTYPE == NSCATT) &
+   & .AND. CLV(JVNM) == 'FF') CLV(JVNM) = 'FFS'
 
 !*          4.2   Extract positions in the volume JOBS*JBODY which
 !                 contain IIVNM. Positions are in INPLV and counts in ICOUNT.
@@ -529,7 +545,7 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
 
   LL_LAYER=.NOT.(ZLAYL(JVNM,1) == 1.0_JPRB .AND. ZLAYL(JVNM,2) == 0.0_JPRB)
   LL_WIND =CLV(JVNM) == 'U'   .OR. CLV(JVNM) == 'U10' .OR. CLV(JVNM) == 'AUV'
-  LL_SPEED=CLV(JVNM) == 'FF'
+  LL_SPEED=(CLV(JVNM) == 'FF' .OR. CLV(JVNM) == 'FFS')
   LL_NONLINEAR=CLV(JVNM) == 'H2' .OR. LL_SPEED
 
 !*          4.4   Now that we know the number of data, of this variable,
@@ -578,9 +594,8 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
 !*          4.5   Call the appropriate PPOBSA routine
 
 !*          4.5.1 Upper air operators
-
-  IF( (CLV(JVNM) == 'U' .AND. .NOT.LL_MEAN_UV)  .OR.&
-     & CLV(JVNM) == 'T'  .OR. CLV(JVNM) == 'H'  .OR.&
+  IF( (CLV(JVNM) == 'U' .AND. .NOT.LL_MEAN_UV)  .OR.                       &
+     & CLV(JVNM) == 'T'  .OR. CLV(JVNM) == 'H'  .OR. CLV(JVNM) == 'FF' .OR.&
      & CLV(JVNM) == 'LH' .OR. CLV(JVNM) == 'PWC'.OR. CLV(JVNM) == 'Q'  .OR.&
      & CLV(JVNM) == 'Z'  .OR. CLV(JVNM) == 'DZ' .OR. CLV(JVNM) == 'TO3'.OR.&
      & CLV(JVNM) == 'CLW'.OR. CLV(JVNM) == 'CIW'.OR. CLV(JVNM) == 'CC' ) THEN
@@ -605,7 +620,7 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
 
   ELSEIF(CLV(JVNM) == 'U10' .OR. CLV(JVNM) == 'T2' .OR.&
      &   CLV(JVNM) == 'H2'  .OR. CLV(JVNM) == 'AUV'.OR.&
-     &   CLV(JVNM) == 'FF'  .OR. CLV(JVNM) == 'TS') THEN
+     &   CLV(JVNM) == 'FFS'  .OR. CLV(JVNM) == 'TS') THEN
     IF(LL_WIND .OR. LL_SPEED) THEN
       ZINTH(1:ILEN)=ZINTHUV(1:ILEN)
     ELSE
@@ -664,7 +679,7 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
     IF(.NOT.LL_RAD_OP) CALL ABOR1('HOPTL: RADTR requires LL_RAD_OP=.T.')
     ICOUNTX(1:ILEN)=NLSAT
 
-    IDFS=3
+    IDFS=NPNAV-1
     ALLOCATE(ZPRES(KDLEN,NLSAT))
     ALLOCATE(ZTQOPP(KDLEN,NLSAT,IDFS))
     ALLOCATE(ZPS (KDLEN))
@@ -711,6 +726,12 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
      & ZTQOPP5,ZPS5,ZTS5,ZLS5,ZT2M5,ZQ2M5,ZUF5(1,NFLEVG),ZVF5(1,NFLEVG),ZEM5,&
      & ZXPP)
 
+!*          AIRS Jacobians
+    IF (LCO2ANER .AND. LCO2 .AND. ISENSOR == MSENSOR_AIRS) THEN
+    CALL RADTRK(ZZEANG,ICOEF,IMXCOUNT,ICOUNT,ZVPOBS,KDLEN,ILEN,&
+     & ZTQOPP, ZPS, ZTS,      ZT2M, ZQ2M, ZUF (1,NFLEVG),ZVF (1,NFLEVG),ZEM,&
+     & ZTQOPP5,ZPS5,ZTS5,ZLS5,ZT2M5,ZQ2M5,ZUF5(1,NFLEVG),ZVF5(1,NFLEVG),ZEM5)  
+    ENDIF
 !*          4.5.5e AIRS NN Bias Correction
 
     IF(LNNHC .AND. LNNJAC .AND. ISENSOR == MSENSOR_AIRS) THEN
@@ -727,18 +748,26 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
 !*          4.5.5f Variational bias correction
 
     IF (LVARBC) THEN
-      ALLOCATE(ZXPPB(KDLEN,IMXCOUNT,1))
-      CALL RADTRB (IGRP, IMXCOUNT, ICOUNT, ZVPOBS, KDLEN, ILEN, &
+      ALLOCATE(ZXPPB(KDLEN,IMXCOUNT,1),LLMASK_VARBC(KDLEN))
+      !! AIRS VISNIR cloud cover masking !!
+      LLMASK_VARBC(:) = .TRUE.
+      IF (LCONSTANT_VARBC) THEN 
+        LLMASK_VARBC(:) = .FALSE.
+      ELSEIF ((ISENSOR == MSENSOR_AIRS) .AND. (LCLDCOVER_AIRS))  THEN
+        WHERE(SATHDR(1:ILEN,MDB_CLDCOVER_AT_ATOVS) > NCLDCOVER_AIRS) &
+        & LLMASK_VARBC(1:ILEN) = .FALSE.
+      ENDIF 
+      CALL RADTRBTL (KSET,IGRP, IMXCOUNT, ICOUNT, ZVPOBS, KDLEN, ILEN, &
        & ZPRES, ZTQOPP5(:,:,1), ZTQOPP5(:,:,2), ZTS5_REF, &
        & ZUF5(1,NFLEVG), ZVF5(1,NFLEVG), NLSAT, &
-       & ZXPPB )
+       & ZXPPB, LLMASK_VARBC )
       DO JNLV = 1,IMXCOUNT
         DO JOBS = 1,ILEN
           IF (JNLV>ICOUNT(JOBS)) CYCLE
           ZXPP(JOBS,JNLV,1) = ZXPP(JOBS,JNLV,1) + ZXPPB(JOBS,JNLV,1)
         ENDDO
       ENDDO
-      DEALLOCATE(ZXPPB)
+      DEALLOCATE(ZXPPB,LLMASK_VARBC)
     ENDIF
 
 !*          4.5.5g Deallocate radiance arrays
@@ -791,7 +820,25 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
        & ZW,ZXPP)
 
       DEALLOCATE(ZPRES,ZUV,ZW)
-    END SELECT
+    END SELECT    
+
+!*           4.5.7  Call the GPSRO forward model
+  ELSEIF (CLV(JVNM) =='RO ') THEN
+
+    CALL GPSRO_TL(KDLEN,KDBDY,IMXCOUNT,ILEN,IVNMRQ,ZPRESF5,ZPRESF,&
+     & ZTF5,ZTF,ZQF5,ZQF,ZGEOPF5,ZGEOPF,ZXPP)  
+
+ !*           4.5.8  Limb radiances
+  ELSEIF (CLV(JVNM) =='LRA') THEN
+ 
+    CALL RTL_HOP_1D_TL(&
+      & KDLEN,ILEN,IMXCOUNT,ICOUNT,IOBSTYPE,Y_LIMBGRP_TABLE(IGRP),           &
+      & ZVPOBS,ZVPOBS_L,ZOROG5,                                              & 
+      & ZPRESH, ZPRESF, ZPXP, ZPXPD,  ZUF, ZVF,   ZTF,   ZQF, ZO3F,          &
+      & ZCLWF,  ZCIWF,  ZCCF, ZTSTAR, ZT0, ZLNPR, ZALPH,                     &
+      & ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5, ZUF5,ZVF5,  ZTF5,  ZQF5,ZO3F5,         &
+      & ZCLWF5, ZCIWF5, ZCCF5,ZTSTAR5,ZT05,ZLNPR5,ZALPH5,ZXPP)
+           
   ENDIF
 
 !*          4.6   Transfer PP-values to their location in ZHOFX
@@ -800,6 +847,7 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
     DO JOBS=1,ILEN
       IF(JNLV > ICOUNT(JOBS)) CYCLE
       IBDY=IPNLV(JOBS,JNLV)
+      IBODY = MLNKH2B(JOBS)+(IBDY-1)
 
       IF(LL_WIND) THEN
         ZHOFX(JOBS,IBDY  )=ZXPP(JOBS,JNLV,1)
@@ -873,7 +921,7 @@ CALL HDEPART(KDLEN,ILEN,KDBDY,IMXBDY,ICDTYP_TOVS,&
 
 IF(LGCVJO) THEN
   DO JOBS=1,ILEN
-    CALL SETRAN(MOBHDR(JOBS,MDBONM),YL_RANDOM_STREAM)
+    CALL SETRAN(INT(ROBHDR(JOBS,MDBONM)),YL_RANDOM_STREAM)
     CALL UNIFORM_DISTRIBUTION (ZRANDOM(1:ICMBDY(JOBS)),YL_RANDOM_STREAM)
 
     WHERE (ZRANDOM(1:ICMBDY(JOBS)) > 0.5_JPRB)

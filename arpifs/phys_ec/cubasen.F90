@@ -115,7 +115,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST   , ONLY : RCPD     ,RETV, RD, RG,&
  & RLVTT    ,RLSTT    ,RTT  
 USE YOEVDF   , ONLY : RKAP   
-USE YOECUMF  , ONLY : LMFDUDV, ENTRPEN, NJKT1, NJKT2
+USE YOECUMF  , ONLY : LMFDUDV, ENTRPEN, RDEPTHS, NJKT1, NJKT2
 USE YOECLDP  , ONLY : RLMIN
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
@@ -204,7 +204,8 @@ REAL(KIND=JPRB) :: ZTVEN1, ZTVEN2, ZTVU1, ZTVU2 ! pseudoadiabatique T_v
 REAL(KIND=JPRB) :: ZDTVTRIG(KLON) ! virtual temperatures
 REAL(KIND=JPRB) :: ZWORK1, ZWORK2! work arrays for T and w perturbations
 REAL(KIND=JPRB) :: ZRCPD, ZRG, ZTMP
-REAL(KIND=JPRB) :: ZTINY, TINY
+!REAL(KIND=JPRB) :: ZTINY, TINY
+REAL(KIND=JPRB) :: ZTINY
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cuadjtq.intfb.h"
@@ -442,7 +443,14 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
    
    ! add condensation to water
    
-        ZLU(JL,JK)=ZLU(JL,JK+1)+MAX(ZQOLD(JL)-ZQU(JL,JK),0.0_JPRB)
+        ZDQ=MAX(ZQOLD(JL)-ZQU(JL,JK),0.0_JPRB)
+        ZLU(JL,JK)=ZLU(JL,JK+1)+ZDQ
+
+   ! freezing
+   
+        ZLGLAC=ZDQ*((1.0_JPRB-FOEALFCU(ZTU(JL,JK)))-&
+         & (1.0_JPRB-FOEALFCU(ZTU(JL,JK+1))))  
+              
    
    ! pseudo-microphysics
    
@@ -454,11 +462,6 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
           ZLU(JL,JK)=0.5_JPRB*ZLU(JL,JK) 
         endif
    
-   ! freezing
-   
-        ZLGLAC=ZLU(JL,JK)*((1.0_JPRB-FOEALFCU(ZTU(JL,JK)))-&
-         & (1.0_JPRB-FOEALFCU(ZTU(JL,JK+1))))  
-              
    ! update dry static energy after condensation + freezing
    
         ZSUH(JL,JK)    = RCPD*(ZTU(JL,JK)+RALFDCP*ZLGLAC)+PGEOH(JL,JK)
@@ -501,7 +504,7 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
           ZQSU=MIN(0.5_JPRB,ZQSU)
           ZCOR=1.0_JPRB/(1.0_JPRB-RETV  *ZQSU)
           ZQSU=ZQSU*ZCOR
-          ZDQ=ZQU(JL,IK)-ZQSU
+          ZDQ=MIN(0._JPRB,ZQU(JL,IK)-ZQSU)
           ZALFAW=FOEALFA(ZTU(JL,IK))
           ZFACW=R5LES/((ZTU(JL,IK)-R4LES)**2)
           ZFACI=R5IES/((ZTU(JL,IK)-R4IES)**2)
@@ -600,7 +603,7 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
       LLGO_ON(JL) = .FALSE.
       JKT=ICTOP(JL)
       JKB=ICBOT(JL)
-      LLDEEP(JL)=PAPH(JL,JKB)-PAPH(JL,JKT)>2.E4_JPRB
+      LLDEEP(JL)=PAPH(JL,JKB)-PAPH(JL,JKT)>RDEPTHS
       IF(LLDEEP(JL)) LLDCUM(JL)=.FALSE. ! no deep allowed for KLEV
       lldeep(jl)=.false. ! for deep convection start only at level KLEV-1
                             ! and form mixed layer, so go on
@@ -639,9 +642,6 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
           ZZ=1.0_JPRB/(PAPH(JL,JKK+1)-PAPH(JL,IKB))
           PUU(JL,JKK)=ZUU(JL,JKK)*ZZ
           PVU(JL,JKK)=ZVU(JL,JKK)*ZZ
-        ELSE
-          PUU(JL,JKK)=PUEN(JL,JKK-1)
-          PVU(JL,JKK)=PVEN(JL,JKK-1)
         ENDIF
       ENDDO
     ENDIF
@@ -654,8 +654,8 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
         JKT=ICTOP(JL)
         JKB=ICBOT(JL)
            ! test on cloud thickness and buoyancy
-        LLDEEP(JL)=PAPH(JL,JKB)-PAPH(JL,JKT)>=2.E4_JPRB 
-       ! LLDEEP(JL)=PAPH(JL,JKB)-PAPH(JL,JKT)>=2.E4_JPRB &
+        LLDEEP(JL)=PAPH(JL,JKB)-PAPH(JL,JKT)>=RDEPTHS 
+       ! LLDEEP(JL)=PAPH(JL,JKB)-PAPH(JL,JKT)>=RDEPTHS &
        !   &.AND. ZDTVTRIG(JL)>0._JPRB
       ENDIF
       LLRESETJL(JL)=LLDEEP(JL).AND.LLFIRST(JL)
@@ -698,17 +698,8 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
         KBOTSC(JL)= -1
         JKB=KCBOT(JL)
         PWUBASE(JL)=SQRT(MAX(ZWU2H(JL,JKB),0.0_JPRB))
-        IF(LMFDUDV) THEN
-              ! IKB=KCBOT(JL)
-              ! ZZ=_ONE_/(PAPH(JL,JKK+1)-PAPH(JL,IKB))
-              ! PUU(JL,JKK)=ZUU(JL,JKK)*ZZ
-              ! PVU(JL,JKK)=ZVU(JL,JKK)*ZZ
-          puu(jl,jkk)=puen(jl,jkk-1)
-          pvu(jl,jkk)=pven(jl,jkk-1)
-        ELSE
-          PUU(JL,JKK)=PUEN(JL,JKK-1)
-          PVU(JL,JKK)=PVEN(JL,JKK-1)
-        ENDIF
+!  no initialization of wind for deep here, this is done in
+!  CUINI and CUASCN
         LLFIRST(JL)=.FALSE.
       ENDIF
       LLGO_ON(JL) = .NOT.LLDEEP(JL)

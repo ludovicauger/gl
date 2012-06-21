@@ -63,7 +63,6 @@ if (.not. LLfound) then
 
   pv%handle = ihandle
   pv%vhandle = ODB_addview(ihandle, cdview)
-  pv%vhandle = 0
   pv%view = cdview
   pv%dbname = cdname
   nullify(pv%next)

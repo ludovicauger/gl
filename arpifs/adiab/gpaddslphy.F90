@@ -78,26 +78,24 @@ IF(.NOT.LDLFSTEP) THEN
   ENDDO
 
   DO JGFL=1,YGFL%NUMFLDS
-    IF(YGFLC(JGFL)%LSLP) THEN
-      IF(YGFLC(JGFL)%LADV) THEN
+    IF(YGFLC(JGFL)%LPHY .AND. YGFLC(JGFL)%LADV) THEN
         ! PTENL and PTENI contain the total amount of liquid water and ice
-        IF(YGFLC(JGFL)%MPSLP == YL%MPSLP .OR. YGFLC(JGFL)%MPSLP == YI%MPSLP) THEN
-          DO JLEV=1,NFLEVG
-            IPT1=JLEV+(JGFL-1)*(NFLEVG+2)
-            DO JROF=KST,KEND
-              PSLB1GFL0(JROF,IPT1)=PSLB1GFL0(JROF,IPT1)+ &
-               & PGFLSLP(JROF,JLEV,YGFLC(JGFL)%MPSLP)  
-            ENDDO
+      IF(YGFLC(JGFL)%MPSLP == YL%MPSLP .OR. YGFLC(JGFL)%MPSLP == YI%MPSLP) THEN
+        DO JLEV=1,NFLEVG
+          IPT1=JLEV+(JGFL-1)*(NFLEVG+2)
+          DO JROF=KST,KEND
+            PSLB1GFL0(JROF,IPT1)=PSLB1GFL0(JROF,IPT1)+ &
+             & PGFLSLP(JROF,JLEV,YGFLC(JGFL)%MPSLP)  
           ENDDO
-        ELSE
-          DO JLEV=1,NFLEVG
-            IPT1=JLEV+(JGFL-1)*(NFLEVG+2)
-            DO JROF=KST,KEND
-              PSLB1GFL0(JROF,IPT1)=PSLB1GFL0(JROF,IPT1)+ &
-               & PGFLSLP(JROF,JLEV,YGFLC(JGFL)%MPSLP)*PTMST  
-            ENDDO
+        ENDDO
+      ELSE
+        DO JLEV=1,NFLEVG
+          IPT1=JLEV+(JGFL-1)*(NFLEVG+2)
+          DO JROF=KST,KEND
+            PSLB1GFL0(JROF,IPT1)=PSLB1GFL0(JROF,IPT1)+ &
+             & PGFLSLP(JROF,JLEV,YGFLC(JGFL)%MPSLP)*PTMST  
           ENDDO
-        ENDIF
+        ENDDO
       ENDIF
     ENDIF
   ENDDO

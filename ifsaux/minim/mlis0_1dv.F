@@ -1,16 +1,18 @@
        subroutine mlis0_1dv (n1d_x, n1d_y, n1d_z, n_max,       
-     +                       knumb, kstglo, ktp_lev,
+     +                       knumb, kstglo,
      +                       p1d_x_fg           , 
      +                       p1d_x_xt           , 
      +                       p1d_b_evec         , 
      +                       p1d_b_eval         , 
+     +                       p1d_x_sigb         , 
      +                       p1d_y              ,      
      +                       p1d_r_inv          ,      
      +                       xj_o               , 
      +                       xj_b               , 
      +                       prosca             , 
      +                       n,xn,fn,fpn,t,tmin,tmax,d,g,
-     1                       amd,amf,imp,io,logic,nap,napmax,x,niter)
+     +                       amd,amf,imp,io,logic,nap,napmax,x,niter,
+     +                       ld_inc)
 c ----
 c
 c     mlis0 + minuscules + commentaires
@@ -40,10 +42,11 @@ c23456789012345678901234567890123456789012345678901234567890123456789012
       implicit none
  
       integer n1d_x,n1d_y,n1d_z
-      integer n_max,knumb,kstglo,ktp_lev
+      integer n_max,knumb,kstglo
       real    p1d_b_evec (n1d_x,n1d_x)
       real    p1d_x_fg   (n1d_x)
       real    p1d_b_eval (n1d_x)
+      real    p1d_x_sigb (n1d_x)
       real    p1d_x_xt   (n1d_z)
       real    p1d_y      (n1d_y) 
       real    p1d_r_inv  (n1d_y,n1d_y)  
@@ -53,7 +56,8 @@ c23456789012345678901234567890123456789012345678901234567890123456789012
 
       external prosca
       integer n,imp,io,logic,nap,napmax,niter      
-      real xn(n),fn,fpn,t,tmin,tmax,d(n),g(n),amd,amf,x(n)       
+      real xn(n),fn,fpn,t,tmin,tmax,d(n),g(n),amd,amf,x(n)   
+      logical ld_inc    
 c
 c --- variables locales
 c
@@ -136,18 +140,22 @@ c
 c     --- appel simulateur
 c
       call onedvar_simul (n1d_x, n1d_y, n1d_z, n_max,
-     +                    knumb, kstglo, ktp_lev,
+     +                    knumb, kstglo,
      +                    x                  , 
      +                    p1d_x_fg           , 
      +                    p1d_x_xt           , 
      +                    p1d_b_evec         ,
      +                    p1d_b_eval         ,
+     +                    p1d_x_sigb         ,
      +                    p1d_y              ,      
      +                    p1d_r_inv          ,
      +                    niter              , 
      +                    xj_o               , 
      +                    xj_b               , 
-     +                    g                 )
+     +                    g                  ,
+     +                    ld_inc)
+      if (ld_inc) return
+     
       f=xj_b(niter)+xj_o(niter)
       if(indic.eq.0) then
 c

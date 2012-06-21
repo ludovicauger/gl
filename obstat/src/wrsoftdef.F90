@@ -74,7 +74,7 @@ if (.not.lhuman) write(iout,'(''nbtypparitm='',3(i10))') &
 
 if (lwrbufrtypes.and..not.llbufr) then
   write(iout,'(''types='',10(i6))')  &
-   (sta(idx)%bufrtyp(jj),jj=1,sta(idx)%nbtyp)
+   (sta(idx)%bufrtyp(jj),jj=1,sta(idx)%nbbufrtyp)
 else
   write(iout,'(''types='',10(i6))')  &
    (sta(idx)%typ(jj),jj=1,sta(idx)%nbtyp)
@@ -82,12 +82,21 @@ endif
 
 if (lhuman) then
   ctyp='(unknown type)'
-  do jj=1,sta(idx)%nbtyp
-    do jk=1,size(isubtypcode,dim=1)
-      if (isubtypcode(jk,ndatabase)==sta(idx)%typ(jj)) ctyp=csubtypname(jk)
+  if (lwrbufrtypes.and..not.llbufr) then
+    do jj=1,sta(idx)%nbbufrtyp
+      do jk=1,size(isubtypcode,dim=1)
+        if (isubtypcode(jk,1)==sta(idx)%bufrtyp(jj)) ctyp=csubtypname(jk)
+      enddo
+      write(iout,*) '  (',trim(ctyp),')'
     enddo
-    write(iout,*) '  (',trim(ctyp),')'
-  enddo
+  else
+    do jj=1,sta(idx)%nbtyp
+      do jk=1,size(isubtypcode,dim=1)
+        if (isubtypcode(jk,2)==sta(idx)%typ(jj)) ctyp=csubtypname(jk)
+      enddo
+      write(iout,*) '  (',trim(ctyp),')'
+    enddo
+  endif
 endif
 
 if (lwrbufrtypes.and..not.llbufr) then
@@ -116,7 +125,7 @@ if (lhuman) then
   enddo
 endif
 
-write(iout,'(''instrument='',10(i6))') &
+write(iout,'(''instrument='',10(i10))') &
       (sta(idx)%instrum(jj),jj=1,sta(idx)%nbins)
 
 if (lhuman) then
@@ -156,6 +165,13 @@ if (sta(idx)%nbbin/=0) &
   write(iout,'(''nbbin='',i6)') sta(idx)%nbbin
 if (sta(idx)%coorditem/=0) &
   write(iout,'(''coorditem='',i6)') sta(idx)%coorditem
+
+if (lhuman) then
+  if (sta(idx)%odswrite=='y') write(iout,*) 'odswrite=y (create ODS input file)'
+  if (sta(idx)%odswrite=='n') write(iout,*) 'odswrite=n (do not create ODS input file)'
+else
+  write(iout,'(''odswrite= '',a1)') sta(idx)%odswrite
+endif
 
 if (lhuman.and.sta(idx)%ispeed) &
   write(iout,*) 'ispeed=true (data processed as vector norms)'

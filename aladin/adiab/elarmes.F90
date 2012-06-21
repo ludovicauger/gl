@@ -6,8 +6,8 @@ SUBROUTINE ELARMES(KASLB1,KPROMA,KSTART,KPROF,&
  & LDPLANE,LDSETTLS,LDELTRA,&
  & PURL0,PVRL0,PWRL0,PWRLA,PURL,PVRL,PWRL,&
  & PINDX,PINDY,PGMDTX,PGMDTY,&
- & PVETAF,PVETAH,KRLEVX,KVAUTF,PVCUICO,PVRLEVX,&
- & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2,&
+ & PVETAF,PVETAH,PVETAON,PVETAOX,KRLEVX,KVAUTF,PVCUICO,PVRLEVX,&
+ & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,&
  & PDT,&
  & PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,&
  & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
@@ -32,6 +32,7 @@ SUBROUTINE ELARMES(KASLB1,KPROMA,KSTART,KPROF,&
 !     method described by Robert and adapted to the sphere by M. Rochas.
 !     Trajectories are great circles for spherical geometry.
 !      In ELARMES the trajectories are straight lines on the plane.
+!     Finally we find the departure (origin) point "O".
 
 !**   Interface.
 !     ----------
@@ -81,6 +82,10 @@ SUBROUTINE ELARMES(KASLB1,KPROMA,KSTART,KPROF,&
 !          PGMDTY  - m * DELTA t / DELTA y.
 !          PVETAF  - Values of ETA at full-levels.
 !          PVETAH  - Values of ETA at half levels.
+!          PVETAON - PVETAON*PVETAF(1)+(1.-PVETAON)*PVETAH(0) is the lower
+!                    value allowed for ETA of the origin/anterior point.
+!          PVETAOX - PVETAOX*PVETAF(KFLEV)+(1.-PVETAOX)*PVETAH(KFLEV) is the
+!                    upper value allowed for ETA of the origin/anterior point.
 !          KRLEVX  - Dimension of KVAUTF.
 !          KVAUTF  - Help table for vertical box search: gives the number
 !                    of the layer immediately above eta.
@@ -92,9 +97,6 @@ SUBROUTINE ELARMES(KASLB1,KPROMA,KSTART,KPROF,&
 !          PC2M1   - c*c-1.
 !          PC2P1   - c*c+1.
 !          P4JP    - Approximative inverse of the differences of latitudes.
-!          PI      - number PI
-!          PDEPI   - 2 * PI
-!          PIS2    - PI / 2
 !          PDT     - For leap-frog scheme (EU or 3TLSL):
 !                      Delta t at the first time-step.
 !                      2 * Delta t otherwise.
@@ -221,6 +223,7 @@ SUBROUTINE ELARMES(KASLB1,KPROMA,KSTART,KPROF,&
 !        R. Zaaboul   : Dec 2003 correct shape and size for zuseless1/2
 !        A. Bogatchev : 06-Oct-2004 Phasing CY29
 !        F. Vana      : Nov-2004 one more field for spline + cleaning
+!        O. Spaniel   : 05-2005 phasing al30
 
 !     ------------------------------------------------------------------
 #endif
@@ -273,6 +276,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMDTX(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMDTY(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAF(0:KFLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAH(0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAON
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAOX
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVAUTF(0:KRLEVX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCUICO(4,0:KFLEV-1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRLEVX 
@@ -281,9 +286,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDSTRET
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PC2M1 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PC2P1 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P4JP 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PI 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDEPI 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PIS2 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLOCEN 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMUCEN 
@@ -352,6 +354,7 @@ REAL(KIND=JPRB) :: ZVMAX1, ZVMAX2
 REAL(KIND=JPRB) :: ZXPM, ZYPM
 
 REAL(KIND=JPRB) :: ZEPS
+REAL(KIND=JPRB) :: ZVETAON, ZVETAOX
 
 REAL(KIND=JPRB) :: ZWF(KPROMA,KFLEV), ZWFSM(KPROMA,KFLEV), ZWFASM(KPROMA,KFLEV)
 REAL(KIND=JPRB)  :: ZSINLA(KPROMA,KFLEV)
@@ -498,7 +501,7 @@ IF(LSVTSM) THEN
    & KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX,&
    & IHVI,KSTABUF,LDFINDVSEP,LLINTV,&
    & ITIP,IROT,LDPLANE,&
-   & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2,&
+   & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,&
    & PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,&
    & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
    & ZCOSCO,ZSINCO,ZSINLA,ZCOPHI,ZPLEV,&
@@ -523,10 +526,8 @@ DO JITER=1,KITER
 !*       2.1   DETERMINATION OF THE MEDIUM POINT "M".
 
 ! Computation of the coordinates of the medium point "M".
-! If (LLO=T or LDELTRA=T)
-! and JITER < KITER the origin point "O" is computed
-! instead of the medium point "M", and "M" is computed only at
-! the last iteration (JITER = KITER).
+! If (LLO=T or LDELTRA=T) the origin point "O" is computed
+! instead of the medium point "M".
 
   ZLEVT=PVETAF(0)
   ZLEVB=PVETAF(KFLEV+1)
@@ -569,7 +570,7 @@ DO JITER=1,KITER
 !           Set the middle point to the arrival point if it is left or right
 !           out of C+I zone
 
-        IF((LLO.OR.LDELTRA).AND.(KITER /= 1)) THEN
+        IF((LLO.OR.LDELTRA)) THEN
           PCOSCO(JROF,JLEV) = ZTXO*ZINEZ+ZINDX*(1.0_JPRB-ZINEZ)
           PSINCO(JROF,JLEV) = ZTYO*ZINEZ+ZINDY*(1.0_JPRB-ZINEZ)
         ELSE
@@ -590,7 +591,7 @@ DO JITER=1,KITER
         ISTEST=ISTEST-MIN(0,MAX(-1,NINT(ZLEVO-ZLEVT-0.5_JPRB)))
         ISTESB=ISTESB-MIN(0,MAX(-1,NINT(ZLEVB-ZLEVO-0.5_JPRB)))
         ZLEVO=MIN(ZLEVB,MAX(ZLEVT,ZLEVO))
-        IF((LLO.OR.LDELTRA).AND.(KITER /= 1)) THEN
+        IF((LLO.OR.LDELTRA)) THEN
           PLEV(JROF,JLEV)=ZLEVO
         ELSE
           PLEV(JROF,JLEV)=0.5_JPRB*(ZLEVO+PVETAF(JLEV))
@@ -648,7 +649,7 @@ DO JITER=1,KITER
 !           Set the middle point to the arrival point if it is left or right
 !           out of C+I zone
 
-        IF((LLO.OR.LDELTRA).AND.(JITER /= KITER)) THEN
+        IF((LLO.OR.LDELTRA)) THEN
           PCOSCO(JROF,JLEV) = ZTXO*ZINEZ+ZINDX*(1.0_JPRB-ZINEZ)
           PSINCO(JROF,JLEV) = ZTYO*ZINEZ+ZINDY*(1.0_JPRB-ZINEZ)
         ELSE
@@ -670,7 +671,7 @@ DO JITER=1,KITER
         ISTEST=ISTEST-MIN(0,MAX(-1,NINT(ZLEVO-ZLEVT-0.5_JPRB)))
         ISTESB=ISTESB-MIN(0,MAX(-1,NINT(ZLEVB-ZLEVO-0.5_JPRB)))
         ZLEVO=MIN(ZLEVB,MAX(ZLEVT,ZLEVO))
-        IF((LLO.OR.LDELTRA).AND.(JITER /= KITER)) THEN
+        IF((LLO.OR.LDELTRA)) THEN
           PLEV(JROF,JLEV)=ZLEVO
         ELSE
           PLEV(JROF,JLEV)=0.5_JPRB*(ZLEVO+PVETAF(JLEV))
@@ -708,7 +709,7 @@ DO JITER=1,KITER
      & KGLN,KGLX,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX,&
      & IHVI,KSTABUF,LDFINDVSEP,LLINTV,&
      & ITIP,IROT,LDPLANE,&
-     & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2,&
+     & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,&
      & PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,&
      & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
      & PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,&
@@ -734,6 +735,32 @@ DO JITER=1,KITER
 ENDDO
 
 !     ------------------------------------------------------------------
+                                                                                            
+!*       3.    COMPUTATION OF THE ORIGIN POINT "O" COORDINATES.
+!              ------------------------------------------------
+! (Transferred from the start of LAIDEP)
+                                                                                            
+IF (.NOT.(LLO.OR.LDELTRA)) THEN
+                                                                                            
+  ZVETAON=(1.0_JPRB-PVETAON)*PVETAH(0)+PVETAON*PVETAF(1)
+  ZVETAOX=(1.0_JPRB-PVETAOX)*PVETAH(KFLEV)+PVETAOX*PVETAF(KFLEV)
+                                                                                            
+    DO JLEV=1,KFLEV
+      DO JROF=KSTART,KPROF
+                                                                                            
+        ! computations on horizontal plans.
+        PSINCO(JROF,JLEV)=2.0_JPRB*PSINCO(JROF,JLEV)-PINDY(JROF)
+        PCOSCO(JROF,JLEV)=2.0_JPRB*PCOSCO(JROF,JLEV)-PINDX(JROF)
+                                                                                            
+        ! computations on a vertical.
+                                                                                            
+        PLEV(JROF,JLEV)=2.0_JPRB*PLEV(JROF,JLEV)-PVETAF(JLEV)
+        PLEV(JROF,JLEV)=MAX(ZVETAON,MIN(ZVETAOX,PLEV(JROF,JLEV)))
+         
+      ENDDO
+    ENDDO
+
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('ELARMES',1,ZHOOK_HANDLE)
 END SUBROUTINE ELARMES

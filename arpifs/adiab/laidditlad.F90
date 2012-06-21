@@ -1,10 +1,7 @@
 SUBROUTINE LAIDDITLAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
  & KFLDN,KFLDX,KFLD,KSEP,KMAP,PSIGN,LDVECADIN,&
  & PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,PFUN5,KL0,&
- & KINC,PZINC,KDIM,PXSL,PXSL5,PXF,PXF5)  
-
-USE YOMSLREP, ONLY : LSLADREP
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+ & KINC,PZINC,KDIM,PXSL,PXSL5,PXF)  
 
 #ifdef DOC
 !**** *LAIDDITLAD - semi-LAgrangian scheme:    (adjoint version)
@@ -21,7 +18,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !        *CALL* *LAIDDITLAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV
 !                      ,KFLDN,KFLDX,KFLD,KSEP,KMAP,PSIGN,LDVECADIN
 !                      ,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,PFUN5,KL0
-!                      ,KINC,PZINC,KDIM,PXSL,PXSL5,PXF,PXF5)
+!                      ,KINC,PZINC,KDIM,PXSL,PXSL5,PXF)
 
 !        Explicit arguments :
 !        --------------------
@@ -59,7 +56,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !        OUTPUT:
 !          KINC    - addresses for increments.
 !          PZINC   - increments (saved for later).
-!          PXF5    - interpolated variable.    (trajectory)
 
 !        INPUT/OUTPUT:
 !          PDLAT   - latitudinal distance [not used, not changed]
@@ -100,14 +96,19 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !      Modified 00-07-11 by G. Mozdzynski: bit reproducibility support
 !      Modified 01-02-27 by C. Temperton: LVECADIN option.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      Modified 05-02-18 by C. Temperton: Removed redundant computation
+!                         and output of interpolated trajectory variable.
 !     ------------------------------------------------------------------
 #endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMSLREP, ONLY : LSLADREP
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-! * DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
@@ -134,7 +135,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZINC(KDIM*KFLEV+1,KPROMB)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXSL(KPROMA*(KFLDX-KFLDN+1)) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXSL5(KPROMA*(KFLDX-KFLDN+1)) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXF(KPROMB,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXF5(KPROMB,KFLEV) 
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IB, ILEV, JJLEV, JLEV, JROF, IBASE
@@ -152,10 +153,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LAIDDITLAD',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       1.    INTERPOLATIONS.
 !              ---------------
 
-IF (LHOOK) CALL DR_HOOK('LAIDDITLAD',0,ZHOOK_HANDLE)
 IBASE=(KFLD-1)*KPROMA
 ILEV=1
 
@@ -217,11 +221,6 @@ IF( LSLADREP )THEN
          & ( PXSL5(KL0(JROF,JLEV,2)+3)-PXSL5(KL0(JROF,JLEV,2)  ) )  
         ZVALLO35=PXSL5(KL0(JROF,JLEV,3)+1) + ZDLO35*&
          & ( PXSL5(KL0(JROF,JLEV,3)+2)-PXSL5(KL0(JROF,JLEV,3)+1) )  
-
-!         May not need this, but keep it for now:
-        PXF5(JROF,JLEV)= ZVALLO5  + ZCLA25 * (ZVALLO15-ZVALLO5 )&
-         & + ZCLA35 * (ZVALLO25-ZVALLO5 )&
-         & + ZCLA45 * (ZVALLO35-ZVALLO5 )  
 
 !        interpolation (adjoint).
 
@@ -352,11 +351,6 @@ IF( LSLADREP )THEN
           ZVALLO35=PXSL5(KL0(JROF,JLEV,3)+1) + ZDLO35*&
            & ( PXSL5(KL0(JROF,JLEV,3)+2)-PXSL5(KL0(JROF,JLEV,3)+1) )  
 
-!         May not need this, but keep it for now:
-          PXF5(JROF,JLEV)= ZVALLO5  + ZCLA25 * (ZVALLO15-ZVALLO5 )&
-           & + ZCLA35 * (ZVALLO25-ZVALLO5 )&
-           & + ZCLA45 * (ZVALLO35-ZVALLO5 )  
-
 !        interpolation (adjoint).
 
           KINC(IB+1,JROF)=IBASE+KMAP(JROF,1,JLEV)
@@ -484,11 +478,6 @@ ELSE         !(non-reproducible)
         ZVALLO35=PXSL5(KL0(JROF,JLEV,3)+1) + ZDLO35*&
          & ( PXSL5(KL0(JROF,JLEV,3)+2)-PXSL5(KL0(JROF,JLEV,3)+1) )  
 
-!         May not need this, but keep it for now:
-        PXF5(JROF,JLEV)= ZVALLO5  + ZCLA25 * (ZVALLO15-ZVALLO5 )&
-         & + ZCLA35 * (ZVALLO25-ZVALLO5 )&
-         & + ZCLA45 * (ZVALLO35-ZVALLO5 )  
-
 !        interpolation (adjoint).
 
         ZVALLO=(1.0_JPRB-ZCLA25-ZCLA35-ZCLA45)*PXF(JROF,JLEV)
@@ -611,11 +600,6 @@ ELSE         !(non-reproducible)
           ZVALLO35=PXSL5(KL0(JROF,JLEV,3)+1) + ZDLO35*&
            & ( PXSL5(KL0(JROF,JLEV,3)+2)-PXSL5(KL0(JROF,JLEV,3)+1) )  
 
-!         May not need this, but keep it for now:
-          PXF5(JROF,JLEV)= ZVALLO5  + ZCLA25 * (ZVALLO15-ZVALLO5 )&
-           & + ZCLA35 * (ZVALLO25-ZVALLO5 )&
-           & + ZCLA45 * (ZVALLO35-ZVALLO5 )  
-
 !        interpolation (adjoint).
 
           KINC(IB+1,JROF)=IBASE+KL0(JROF,JLEV,0)+1
@@ -685,6 +669,8 @@ ELSE         !(non-reproducible)
   ENDIF
 
 ENDIF
+
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LAIDDITLAD',1,ZHOOK_HANDLE)
 END SUBROUTINE LAIDDITLAD

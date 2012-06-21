@@ -31,6 +31,7 @@ INTEGER(KIND=JPIM), intent(out) :: kret    ! return code
 INTEGER(KIND=JPIM) io_method, jt, j, jj, ntables, iret, j1, j2, maxbytes, iwrite_empty
 INTEGER(KIND=JPIM) nw, nwmax, nbytes, nrows, ncols, npad, igrpsize, ipoolno, npools
 INTEGER(KIND=JPIM) itag, itag_offset, pe, destPE, io, isendreq, max_iope, iprev, idx
+INTEGER(KIND=JPIM) iexpect_len
 INTEGER(KIND=JPIM), allocatable :: iope_map(:,:)
 character(len=maxvarlen), allocatable :: cltable(:)
 logical, allocatable :: LL_mypool(:), LL_include_tbl(:), LL_has_backup(:,:)
@@ -42,7 +43,10 @@ INTEGER(KIND=JPIM), save :: io_filesize = 1
 INTEGER(KIND=JPIM), save :: io_grpsize = -1
 INTEGER(KIND=JPIM), parameter :: io_trace_default = 0
 INTEGER(KIND=JPIM), save :: io_trace = 0
+INTEGER(KIND=JPIM), parameter :: io_msgpass_trace_default = 0
+INTEGER(KIND=JPIM), save :: io_msgpass_trace = 0
 logical, save :: LLiotrace = .FALSE.
+logical, save :: LLiomsgpasstrace = .FALSE.
 character(len=1), parameter :: CLtab = char(9)
 character(len=1) :: CLmode, CLtmp
 character(len=maxvarlen) :: dbname, CLtbl, CLbytes
@@ -126,6 +130,9 @@ if (LL_first_time) then
   !-- I/O tracing
   CALL util_igetenv('ODB_IO_TRACE', io_trace_default, io_trace)
   LLiotrace = (io_trace /= 0)
+  !-- Message pass tracing
+  CALL util_igetenv('ODB_IO_MSGPASS_TRACE', io_msgpass_trace_default, io_msgpass_trace)
+  LLiomsgpasstrace = (io_msgpass_trace /= 0)
   !-- Make sure these stay consistent with the ones obtained in ../aux/newio.c !
   CALL util_igetenv('ODB_IO_FILESIZE', io_filesize_default, io_filesize) ! in megabytes
   if (io_filesize <= 0) io_filesize = io_filesize_default
@@ -140,6 +147,7 @@ if (LL_first_time) then
   if (ODBMP_myproc == 1) then
     write(0,*)'                 HC32=',hc32
     write(0,*)'         ODB_IO_TRACE=',io_trace
+    write(0,*)' ODB_IO_MSGPASS_TRACE=',io_msgpass_trace
     write(0,*)'      ODB_IO_FILESIZE=',io_filesize,' MBytes'
     write(0,*)'       ODB_IO_GRPSIZE=',io_grpsize
     write(0,*)'ODB_WRITE_EMPTY_FILES=',iwrite_empty
@@ -196,7 +204,8 @@ endif
 
 if (ODBMP_myproc == 1) then
   if (ALL(LL_poolmask(j1:j2))) then
-    write(0,*)'MSGPASS_OBSDATA: All pools in range [',j1,'..',j2,'] will processed'
+    write(0,'(1x,a,i5,a,i5,a)') &
+      & 'MSGPASS_OBSDATA: All pools in range [',j1,'..',j2,'] will processed'
   else
     write(0,*)'MSGPASS_OBSDATA: Only the following pools will be processed:'
     jj = 0
@@ -274,7 +283,7 @@ if (LL_load) then
     if (.not.LL_include_tbl(jt)) i_consider = 0
     CALL cODB_consider_table(khandle, trim(cltable(jt)), i_consider, iret)
   enddo
-endif
+endif ! if (LL_load)
 
 if (nactive_tables <= 0) then
   if (ODBMP_myproc == 1) write(0,*)'***WARNING: No active tables'
@@ -446,15 +455,30 @@ if (LL_store) then
 
           if (iope /= ODBMP_myproc) then ! I am *not* an I/O-PE ==> send to the I/O-PE
             destPE = iope
+            if (LLiomsgpasstrace) &
+              & write(0,'(i5,a,i5,a,2i12)') &
+              & ODBMP_myproc,':STORE: Sending to ',destPE,', tag,nw=',itag,nw
             CALL mpl_send(incore(1:nw), KDEST=destPE, KTAG=itag, &
              & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=ISENDREQ, &
              & CDSTRING='STORE: Send data to I/O-PE; table=@'//trim(CLtbl)) 
+            if (LLiomsgpasstrace) &
+              & write(0,'(i5,a,i5,a,2i12)') &
+              & ODBMP_myproc,':STORE: Sent to ',destPE,', tag,isendreq=',itag,isendreq
             CALL mpl_wait(incore, KREQUEST=ISENDREQ)
+            if (LLiomsgpasstrace) &
+              & write(0,'(i5,a,i12)') &
+              & ODBMP_myproc,':STORE: Wait finished on isendreq=',ISENDREQ
           endif
         else                   ! Other PE owns this pool
           if (iope == ODBMP_myproc) then
+            if (LLiomsgpasstrace) &
+              & write(0,'(i5,a,i5,a,2i12)') &
+              & ODBMP_myproc,':STORE: Receiving from ',pe,', tag,nw(max)=',itag,size(incore)
             CALL mpl_recv(incore, KSOURCE=pe, KTAG=itag, KOUNT=nw, &
              & CDSTRING='STORE: Recv data for I/O-PE; table=@'//trim(CLtbl)) 
+            if (LLiomsgpasstrace) &
+              & write(0,'(i5,a,i5,a,2i12)') &
+              & ODBMP_myproc,':STORE: Received from ',pe,', tag,nw=',itag,nw
           endif
         endif
       endif ! if (nbytes > 0 .OR. (nbytes <= 0 .AND. ...
@@ -498,7 +522,7 @@ if (LL_store) then
 
     itables = itables + 1
   enddo STORE_TABLE
-endif
+endif ! if (LL_store)
 
 !-- Get iope_map for ALL applicable tables in one go
 if (LL_load) then
@@ -518,11 +542,40 @@ if (LL_load) then
 
 !-- Determine which pools have files present ==> pool owner-PEs become I/O-PEs
     do j=j1,j2
-      if (LL_mypool(j)) then
-        CALL codb_tablesize(dbname, CLtbl, j, iret)
-        if (iret > 0) then
-          iope_map(j,jtact) = ODBMP_myproc
-          data_bytes(jtact) = data_bytes(jtact) + iret
+      if ( LL_mypool(j) .and. &
+         & ioaid(j,jt,IOAID_POOLNO) == ioaid(j,jt,IOAID_FILENO) ) then
+
+!-- The expected length in bytes can be calculated as follows :
+        iexpect_len = SUM(ioaid(:,jt,IOAID_LENGTH), &
+                    &     mask=(ioaid(:,jt,IOAID_FILENO) == ioaid(j,jt,IOAID_POOLNO) .and. &
+                    &           ioaid(:,jt,IOAID_FBLOCK) == ioaid(j,jt,IOAID_FBLOCK)))
+
+        if (iexpect_len > 0) then
+          iexpect_len = iexpect_len + sizeof_int   ! Plus length of the MAGIC-word (HC32)
+          CALL codb_tablesize(dbname, CLtbl, j, iret)
+        else
+          iret = 0
+        endif
+
+        if (LLiotrace .or. LLiomsgpasstrace) then 
+          write(0,'(1x,i5,a,2i12,4i7)') &
+          & ODBMP_myproc,': tablesize for "'//trim(CLtbl)//'" & poolno=',&
+          & iret,ioaid(j,jt,IOAID_LENGTH),j,ioaid(j,jt,IOAID_POOLNO),&
+          & ioaid(j,jt,IOAID_FILENO),jtact
+        endif
+
+        if (iret == iexpect_len) then
+          if (iret > 0) then
+            iope_map(j,jtact) = ODBMP_myproc
+            data_bytes(jtact) = data_bytes(jtact) + iret
+          endif
+        else
+          write(0,*) ODBMP_myproc,': Expected length disagrees with the actual'
+          write(0,'(1x,i5,a,3i12)') ODBMP_myproc,': table, poolno, iret, iexpect_len : "'// &
+          &                                   trim(CLtbl)//'"', j, iret, iexpect_len
+          CALL ODB_abort('MSGPASS_OBSDATA', &
+                        &'Expected length disagrees with the actual', &
+                        & iret)
         endif
       endif
     enddo
@@ -533,7 +586,22 @@ if (LL_load) then
 
 !-- Make data_bytes-information available for PE#1
   CALL ODBMP_global('SUM', data_bytes, LDREPROD=.false., root=1)
-endif
+
+!-- Debug output
+  if ( (LLiotrace .or. LLiomsgpasstrace) .and. ODBMP_myproc == 1) then 
+    jtact = 0
+    do jt=1,ntables
+      if (.not.LL_include_tbl(jt)) cycle
+      jtact = jtact + 1
+      CLtbl = cltable(jt)(2:)
+      write(0,'(1x,2(a,i5),a,f20.1,a)') &
+      & 'I/O-pe map for table "'//trim(CLtbl)//'", pool range=[',j1,',',j2,'], total ',&
+      & data_bytes(jtact),' bytes :'
+      write(0,'((10(1x,i5)))' ) (iope_map(j,jtact),j=j1,j2)
+    enddo
+  endif
+
+endif ! if (LL_load)
 
 !-- A procedure for loading data from disk (horizontal concatenation; io_method=4)
 if (LL_load) then
@@ -596,7 +664,7 @@ if (LL_load) then
     j=min(npools,j)
     if (iprev > 0) LL_lastpool(iprev+1:j) = .TRUE. ! skip the reading these pools
 
-    if (LLiotrace .AND. ODBMP_myproc == 1) then
+    if ( (LLiotrace .or. LLiomsgpasstrace) .AND. ODBMP_myproc == 1) then
       write(0,*)'LL_filemask='
       write(0,'((32(1x,L1)))') (LL_filemask(j),j=j1,j2)
       write(0,*)'LL_poolmask='
@@ -688,10 +756,19 @@ if (LL_load) then
                                 iret, nbytes, j)
                 endif
               else
+                if (LLiomsgpasstrace) &
+                  & write(0,'(i5,a,i5,a,2i12)') &
+                  & ODBMP_myproc,':LOAD: Sending to ',destPE,', tag,nw=',itag,nw
                 CALL mpl_send(incore(1:nw), KDEST=destPE, KTAG=itag, &
                               KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=ISENDREQ, &
                               CDSTRING='LOAD: Send data to data-owner PE; table=@'//trim(CLtbl))
+                if (LLiomsgpasstrace) &
+                  & write(0,'(i5,a,i5,a,2i12)') &
+                  & ODBMP_myproc,':LOAD: Sent to ',destPE,', tag,isendreq=',itag,isendreq
                 CALL mpl_wait(incore, KREQUEST=ISENDREQ)
+                if (LLiomsgpasstrace) &
+                  & write(0,'(i5,a,i12)') &
+                  & ODBMP_myproc,':LOAD: Wait finished on isendreq=',ISENDREQ
               endif
 !            else
 !              if (LL_mypool(j) .AND. LLiotrace) &
@@ -722,6 +799,9 @@ if (LL_load) then
 
         if (LL_poolmask(j) .AND. nw > 0) then
           CALL allocate_incore(nw + 1, iret)
+          if (LLiomsgpasstrace) &
+            & write(0,'(i5,a,i5,a,2i12)') &
+            & ODBMP_myproc,':LOAD: Receiving from ',pe,', tag,nw=',itag,nw
           if (pe == -1) then ! "ANY"-source : at present KSOURCE-parameter must be left out
             CALL mpl_recv(incore(1:nw), KTAG=itag, KOUNT=iret, &
              & KFROM=pe,   &! Upon return the "pe" contains the actual "from-PE"
@@ -730,6 +810,9 @@ if (LL_load) then
             CALL mpl_recv(incore(1:nw), KSOURCE=pe, KTAG=itag, KOUNT=iret, &
              & CDSTRING='LOAD: Recv data from I/O-PE; table=@'//trim(CLtbl)) 
           endif
+          if (LLiomsgpasstrace) &
+            & write(0,'(i5,a,i5,a,2i12)') &
+            & ODBMP_myproc,':LOAD: Received from ',pe,', tag,iret=',itag,iret
 
           if (iret /= nw) then
             CALL io_error('Unable to receive correct amount of data from I/O-PE', &
@@ -758,7 +841,7 @@ if (LL_load) then
 
     itables = itables + 1
   enddo LOAD_TABLE
-endif
+endif ! if (LL_load)
 
 kret = itables ! No. of tables stored/loaded
 

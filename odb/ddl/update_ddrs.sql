@@ -8,7 +8,6 @@ READONLY;
 
 CREATE VIEW update_ddrs AS
      SELECT obstype,          // r/o
-//          obschar,          // r/o
             codetype,        // r/o
             insttype,  // r/o
             retrtype,   // r/o

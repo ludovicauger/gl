@@ -20,8 +20,5 @@ CREATE VIEW post_thinn_robody_4 AS
     AND  ((codetype =  88)
     OR    (codetype =  89)
     OR    (codetype =  90))
-//  AND  ((obschar.codetype =  88)
-//  OR    (obschar.codetype =  89)
-//  OR    (obschar.codetype =  90))
     AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
 ;

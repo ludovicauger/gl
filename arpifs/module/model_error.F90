@@ -13,42 +13,62 @@ MODULE MODEL_ERROR
 !       Original    18-Mar-2004
 ! ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1, ONLY: JPIM, JPRB
 USE GRIDPOINT_FIELDS
 USE SPECTRAL_FIELDS
 
 IMPLICIT NONE
 SAVE
 
-LOGICAL :: LMODFORC   ! Model error is forcing error
-LOGICAL :: LMODBIAS   ! Model error is systematic error
-LOGICAL :: LQEQB      ! Q matrix is a ALPHAQ times B matrix
+INTEGER(KIND=JPIM) :: NTYPE_MODERR  ! Type of model error
+                                    ! 0 - No model error
+                                    ! 1 - Bias-like error
+                                    ! 2 - Forcing (specified time dependance)
+                                    ! 3 - Periodic forcing
 
-INTEGER(KIND=JPIM) :: NSERR   ! Spectral truncation for model error control variable
-                              ! Arrays are always allocated with same size as NSMAX,
-                              ! with some coefficients set to zero if NSERR<NSMAX.
-                              ! They should be set to zero in routines sqrtq*.
-                              ! Output is done using NSERR.
-INTEGER(KIND=JPIM) :: NSERRIN ! Spectral truncation of model error input file
+LOGICAL :: LFGMODERR                ! Use BG as model error first guess
+LOGICAL :: LBGMODERR                ! Compute Jq from background
+LOGICAL :: LINIERRBG                ! Use BG for model error at initial time
+REAL(KIND=JPRB) :: TAUERR           ! Transtion time between components
+                                    ! or period.
+REAL(KIND=JPRB) :: ALPHAQ           ! Coef. model error term in cost function
+REAL(KIND=JPRB) :: TSTEP_ERR        ! Forcing time-step
+LOGICAL :: LQEQB                    ! Q matrix is a ALPHAQ times B matrix
+LOGICAL :: LJQZERO                  ! Model error without a Jq term (dangerous)
 
-INTEGER(KIND=JPIM) :: NVE3D   ! Number of 3D          fields in model error variable
-INTEGER(KIND=JPIM) :: NVE3SP  ! Number of 3D spectral fields in model error variable
-INTEGER(KIND=JPIM) :: NVE3GP  ! Number of 3D grid pt  fields in model error variable
-INTEGER(KIND=JPIM) :: NVE2D   ! Number of 2D          fields in model error variable
-INTEGER(KIND=JPIM) :: NVE2SP  ! Number of 2D spectral fields in model error variable
-INTEGER(KIND=JPIM) :: NVE2GP  ! Number of 2D grid pt  fields in model error variable
+INTEGER(KIND=JPIM) :: NCOMP_MODERR  ! Number of components in model error
 
-REAL(KIND=JPRB) :: FJQCOST    ! Model error term of cost function
-REAL(KIND=JPRB) :: ALPHAQ     ! Coefficient for model error term of cost function
+INTEGER(KIND=JPIM) :: NSERR         ! Spectral truncation for model error
+INTEGER(KIND=JPIM) :: NVE3D         ! Number of model error 3D          fields
+INTEGER(KIND=JPIM) :: NVE3SP        ! Number of model error 3D spectral fields
+INTEGER(KIND=JPIM) :: NVE3GP        ! Number of model error 3D grid pt  fields
+INTEGER(KIND=JPIM) :: NVE2D         ! Number of model error 2D          fields
+INTEGER(KIND=JPIM) :: NVE2SP        ! Number of model error 2D spectral fields
+INTEGER(KIND=JPIM) :: NVE2GP        ! Number of model error 2D grid pt  fields
 
-TYPE(SPECTRAL_FIELD)  :: SPMODERR    ! Spectral   model error control variable
-TYPE(GRIDPOINT_FIELD) :: GPMODERR    ! Grid point model error control variable
+REAL(KIND=JPRB) :: FJQCOST          ! Model error term of cost function
+INTEGER(KIND=JPIM) :: NPRTMODERR    ! Printing level for diagnostics
 
-TYPE(SPECTRAL_FIELD)  :: SPMODERRFG  ! Spectral   model error first guess
-TYPE(GRIDPOINT_FIELD) :: GPMODERRFG  ! Grid point model error first guess
+TYPE(SPECTRAL_FIELD) , ALLOCATABLE :: SPMODERR(:)   ! Spectral  model error
+TYPE(GRIDPOINT_FIELD), ALLOCATABLE :: GPMODERR(:)   ! Gridpoint model error
 
-INTEGER(KIND=JPIM), ALLOCATABLE :: NGRBMERRCV(:) ! Grib code model error ctl vector
-INTEGER(KIND=JPIM), ALLOCATABLE :: NGRBMERRSP(:) ! Grib code spectral model error
-INTEGER(KIND=JPIM), ALLOCATABLE :: NGRBMERRGP(:) ! Grib code grid point model error
+! First guess is needed in inner loop because
+! Jq computation requires total model error.
+TYPE(SPECTRAL_FIELD) , ALLOCATABLE :: SPFGMODERR(:) ! Spectral   ME first guess
+TYPE(GRIDPOINT_FIELD), ALLOCATABLE :: GPFGMODERR(:) ! Grid point ME first guess
+
+! Background
+TYPE(SPECTRAL_FIELD) , ALLOCATABLE :: SPBGMODERR(:) ! Spectral   ME background
+TYPE(GRIDPOINT_FIELD), ALLOCATABLE :: GPBGMODERR(:) ! Grid point ME background
+
+TYPE(SPECTRAL_FIELD)  :: SPINIERR                   ! SP Model Error at t=0
+TYPE(GRIDPOINT_FIELD) :: GPINIERR                   ! GP Model Error at t=0
+
+INTEGER(KIND=JPIM), ALLOCATABLE :: NGRBMERRCV(:)    ! Grib code model error
+INTEGER(KIND=JPIM), ALLOCATABLE :: NGRBMERRSP(:)    ! Grib spectral model error
+INTEGER(KIND=JPIM), ALLOCATABLE :: NGRBMERRGP(:)    ! Grib gridpoint model error
+
+REAL(KIND=JPRB), ALLOCATABLE :: FACTERR(:,:)        ! ME forcing factor
+REAL(KIND=JPRB), ALLOCATABLE :: FACTINI(:)          ! BG forcing factor
 
 END MODULE MODEL_ERROR

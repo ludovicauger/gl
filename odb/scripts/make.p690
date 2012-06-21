@@ -43,6 +43,7 @@ LDCCFLAGS=-b64 -bbigtoc -bmaxstack:0x8000000000 -qsmp=noauto
 LDFC=mpxlf90_r
 LDFCFLAGS=-b64 -bbigtoc -bmaxstack:0x8000000000 -qsmp=omp
 MPILIB=
+MPILIB_SERIAL=-L$(ROOTDIR) -lmpi_serial
 
 YACC=yacc -d
 LEX=flex -lv

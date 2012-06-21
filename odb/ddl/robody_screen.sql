@@ -10,7 +10,8 @@ SET $kset = 0;
 
 CREATE VIEW robody_screen AS
   SELECT seqno  READONLY,              // r/o; MUST BECOME FIRST
-         entryno  READONLY,                  // r/o
+         entryno  READONLY,            // r/o
+         ppcode READONLY,              // r/o               
          anflag, varno,                // possibly updated
          event1@body,                  // possibly updated
     	 event2@body, status@body,     // possibly updated
@@ -20,11 +21,14 @@ CREATE VIEW robody_screen AS
          final_obs_error,              // possibly updated
          obs_error,                    // possibly updated
          pers_error,                   // possibly updated
+         repres_error,                 // possibly updated
          obsvalue,                     // possibly updated
          fg_depar,                     // possibly updated
          press, press_rl,              // possibly updated
          biascorr,                     // possibly updated
-	 lores,                        // possibly updated
+         biasctrl,                     // possibly updated
+	     lores,                        // possibly updated
+	     aux_1 READONLY,               // r/o
          cld_fg_depar                  // possibly updated
   FROM   index, hdr, body, update[1], errstat
   WHERE	 kset = $kset

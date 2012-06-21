@@ -104,6 +104,9 @@ INTEGER(KIND=JPIM)                                :: i_007006, i_010004
 INTEGER(KIND=JPIM)                                :: i_011001, i_011002, i_012001, i_012003
 INTEGER(KIND=JPIM)                                :: i_007001 
     
+INTEGER(KIND=JPIM)                                :: i_008024h
+INTEGER(KIND=JPIM)                                :: i_operator
+INTEGER(KIND=JPIM)                                :: i_bias
 
 
 
@@ -336,6 +339,10 @@ do i=1,ksec3(3)   !  1 to number of subsets
     i_011001=0
     i_011002=0
 
+    i_008024h=0
+    i_operator=0
+    i_bias=0
+
     do ix=1,kbox 
       if(kboxr(ix) == 001063) i_001063=ix
       if(kboxr(ix) == 002001) i_002001=ix
@@ -360,6 +367,15 @@ do i=1,ksec3(3)   !  1 to number of subsets
       if(kboxr(ix) == 007001) i_007001=ix         ! Height or altitude
 
 
+    ENDDO
+
+    do ix=1,kbox
+      i_operator=1+(ix-1)*klen
+      if(kboxr(i_operator) == 225000) then
+         k=(ix-1)*klen
+         i_008024h=4+k
+         if(nint(vals(i_008024h)) == 40) i_bias=ix  ! index to bias column
+      end if
     ENDDO
 
     B_index = 0
@@ -1002,6 +1018,12 @@ do i=1,ksec3(3)   !  1 to number of subsets
       body(jobs,j_fg_depar)=-nvind
       body(jobs,j_fg_check_1)=-nvind
       body(jobs,j_fg_check_2)=-nvind
+      if(i_bias /= 0) then
+!        body(jobs,j_biascorr)=vals(i_010004+(i_bias-1)*kel)   ! add bias correction
+         body(jobs,j_biascorr)=vals(i_010004+(i_bias-1)*klen)   ! add bias correction
+      else
+         body(jobs,j_biascorr)=-nvind
+      end if
 
       errstat(jobs, m_final_obs_error) = -nvind
       errstat(jobs, m_obs_error      ) = -nvind

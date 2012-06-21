@@ -1,6 +1,10 @@
 program fetchdupl
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 use odb_module
+#ifdef NAG
+use f90_unix_env,  only: iargc, getarg, getenv
+use f90_unix_proc, only: exit
+#endif
 implicit none
 !
 ! After performing duplicate checking, 
@@ -16,9 +20,13 @@ character(len=255) srcstr, notsrcstr, add
 INTEGER(KIND=JPIM) nrows, ncols, nra, errflg
 INTEGER(KIND=JPIM) iodbg, iptr
 INTEGER(KIND=JPIM) nsrows, nscols, nsra, slen
-INTEGER(KIND=JPIM), allocatable :: msg(:,:)
+INTEGER(KIND=JPIM), allocatable :: msg(:)
+REAL(KIND=JPRB), allocatable :: zmsg(:,:)
 INTEGER(KIND=JPIM) maxmsglen, outmode
-INTEGER(KIND=JPIM) iargc, andate, antime
+INTEGER(KIND=JPIM) andate, antime
+#ifndef NAG
+INTEGER(KIND=JPIM) iargc
+#endif
 logical recompile, mangle_id, chkdupl
 REAL(KIND=JPRB), allocatable :: source(:,:)
 REAL(KIND=JPRB), allocatable :: array(:,:)
@@ -209,20 +217,23 @@ endif
 if (outmode >= 1) write(0,*)'nrows, ncols, nra=',nrows, ncols, nra
 
 if (nrows > 0 .and. ncols == 1 .and. nrows == slen) then
-  allocate(msg(nra,0:ncols))
-  rc = ODB_get(h, viewname, msg, nrows)
+  allocate(zmsg(nra,0:ncols))
+  rc = ODB_get(h, viewname, zmsg, nrows)
+  allocate(msg(nrows))
+  msg(1:nrows) = zmsg(1:nrows,1)
+  deallocate(zmsg)
   rc = ODB_cancel(h, viewname)
   write(0,*)'Writing BUFR-messages to "'//trim(bufrfile)//'"'
   write(0,*)'  mangle_id=',mangle_id
   if (.not.mangle_id) then
     CALL pbopen(iodbg, bufrfile, 'w', rc)
-    CALL pbwrite(iodbg, msg(1,1), nrows * 4, rc)
+    CALL pbwrite(iodbg, msg(1), nrows * 4, rc)
     CALL pbclose(iodbg, rc)
   else
     CALL pbopen(io, bufrfile, 'w', rc)
     iptr = 0
     do j=1,nsrows
-      CALL mangle(io, outmode, msg(iptr+1,1), int(source(j,2)), source(j,1))
+      CALL mangle(io, outmode, msg(iptr+1), int(source(j,2)), source(j,1))
       iptr = iptr + int(source(j,2))
     enddo 
     CALL pbclose(io, rc)
@@ -330,6 +341,9 @@ end subroutine mangle_stat
 subroutine mangle(&
       io, outmode, inmsg, msglen, source)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
+#ifdef NAG
+use f90_unix_proc, only: exit
+#endif
 implicit none
 INTEGER(KIND=JPIM), intent(in) :: io, outmode, msglen
 REAL(KIND=JPRB), intent(in) :: source
@@ -543,6 +557,10 @@ end subroutine duplchk
 
 subroutine duplobs(io,outmode,addview,recompile,srcstr,notsrcstr,add,h,poolno)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
+#ifdef NAG
+use f90_unix_env,  only: getenv
+use f90_unix_proc, only: exit
+#endif
 use odb_module
 implicit none
 #include "srcs.h"
@@ -1659,6 +1677,9 @@ end function source_index
 
 subroutine parse_arg(io, param, j, numargs, errflg, rc)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
+#ifdef NAG
+use f90_unix_env, only: getarg
+#endif
 implicit none
 character(len=*), intent(inout) :: param
 INTEGER(KIND=JPIM), intent(inout) :: j, errflg

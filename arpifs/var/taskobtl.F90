@@ -25,12 +25,18 @@ SUBROUTINE TASKOBTL
 !     E. Gerard     :  99-05-05 If NSSMI call tovclrtl instead if satemtl
 !****-------------------------------------------------------------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        P.Burton   :  09/11/04 Thread-safe LVARBC code
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MMXBDY   ,NSETOT
 USE YOMOML
+USE YOMVAR   , ONLY : LVARBC, LCO2ANER
+USE YOMVARBC , ONLY : JPMXNPRED, &
+                    & APREDMEAN, APREDMEAN_COMP, &
+                    & APREDXCOV, APREDXCOV_COMP, &
+                    & MPREDXCNT, MPREDXCNT_COMP
 
 IMPLICIT NONE
 
@@ -38,6 +44,18 @@ INTEGER(KIND=JPIM) :: ICSET,ITYPOB,ILEN,IDLEN,IMXBDY,JSET
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "hoptl.intfb.h"
+
+IF (LHOOK) CALL DR_HOOK('TASKOBTL',0,ZHOOK_HANDLE)
+CALL GSTATS(1061,0)
+
+IF (LVARBC) THEN
+  ALLOCATE(APREDMEAN_COMP(0:JPMXNPRED,NSETOT))
+  ALLOCATE(APREDXCOV_COMP(0:JPMXNPRED,0:JPMXNPRED,NSETOT))
+  ALLOCATE(MPREDXCNT_COMP(0:JPMXNPRED,0:JPMXNPRED,NSETOT))
+  APREDMEAN_COMP(:,:)=0.0_JPRB
+  APREDXCOV_COMP(:,:,:)=0.0_JPRB
+  MPREDXCNT_COMP(:,:,:)=0
+ENDIF
 
 !*       1.       CALL THE AD HOC OBS ROUTINE, DEPENDING ON OBS TYPE
 !                 --------------------------------------------------
@@ -48,8 +66,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !ss: Lines with "!ss:" have been commented out as 'suspecious' for OPENMP-runs (23r4+).
 !ss: Please remove these comments, when their function under OPENMP is understood properly.
 
-IF (LHOOK) CALL DR_HOOK('TASKOBTL',0,ZHOOK_HANDLE)
-CALL GSTATS(1061,0)
+
 !$ CALL OML_INIT_LOCK()
 
 !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1)&
@@ -97,7 +114,23 @@ DO JSET=NSETOT,1,-1
 
 ENDDO
 !$OMP END PARALLEL DO
+
+LCO2ANER=.FALSE.
+
 CALL GSTATS(1061,1)
+
+IF (LVARBC) THEN
+  DO JSET=1,NSETOT
+    APREDMEAN(:)=APREDMEAN(:)+APREDMEAN_COMP(:,JSET)
+    APREDXCOV(:,:)=APREDXCOV(:,:)+APREDXCOV_COMP(:,:,JSET)
+    MPREDXCNT(:,:)=MPREDXCNT(:,:)+MPREDXCNT_COMP(:,:,JSET)
+  ENDDO
+  
+  DEALLOCATE(APREDMEAN_COMP)
+  DEALLOCATE(APREDXCOV_COMP) 
+  DEALLOCATE(MPREDXCNT_COMP)
+   
+ENDIF
 
 !-----------------------------------------------------------------------
 

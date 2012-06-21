@@ -4,8 +4,8 @@ SUBROUTINE VPOS(CDCONF,KST,KEND,KSTGLO,                                   &
  & LDI,   PI,   LDIDER,   PIL,  PIM,  LDA,   PA,   LDADER,   PAL,  PAM,   &
  & LDS,   PS,   LDSDER,   PSL,  PSM,  LDR,   PR,   LDRDER,   PRL,  PRM,   &
  & LDGR,  PGR,  LDGRDER,  PGRL, PGRM, LDTKE, PTKE, LDTKEDER, PTKEL,PTKEM, &
- & LDO3,  PO3,  LDO3DER,  PO3L, PO3M, LDEXT, PEXT, LDEXTDER, PEXTL,PEXTM, &
- & POROG,PRCORI,PGM,POROGL,POROGM)  
+ & LDO3,  PO3,  LDO3DER,  PO3L, PO3M, LDAERO,PAERO,LDEXT,    PEXT, LDEXTDER,&
+ & PEXTL, PEXTM,POROG,PRCORI,PGM,POROGL,POROGM)  
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -29,7 +29,7 @@ USE PTRXFU   , ONLY : MXRHCLS   ,MXTCLS  ,MXUCLS   ,MXVCLS
 USE YOMFPG   , ONLY : FPVALH   ,FPVBH    ,NFPLEV
 USE YOMVPOS  , ONLY : XFPLEV   ,NXFPLEV
 USE YOMOMPDIST , ONLY : GPP
-USE YOM_YGFL , ONLY : NGFL_EXT
+USE YOM_YGFL , ONLY : NGFL_EXT, NAERO
 
 #ifdef DOC
 
@@ -92,6 +92,8 @@ USE YOM_YGFL , ONLY : NGFL_EXT
 ! PO3          : Ozone
 ! LDO3DER      : .TRUE. if ozone derivatives present
 ! PO3L,PO3M    : Ozone longitudinal/x and meridional/y derivatives
+! LDAERO       : .TRUE. if aerosols present
+! PAERO        : Aerosols
 ! LDEXT        : .TRUE. if extra fields present
 ! PEXT         : Extra fields
 ! LDEXTDER     : .TRUE. if extra fields derivatives present
@@ -141,6 +143,7 @@ USE YOM_YGFL , ONLY : NGFL_EXT
 !    R. El Khatib : 03-04-17 Fullpos improvments
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!        A. Untch      15-Mar-2005 Aerosols
 !    G. Hello     : 05-01-26 arome gfl
 !     ------------------------------------------------------------------
 #endif
@@ -211,6 +214,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PO3(NPROMA,NFLEVG)
 LOGICAL                          :: LDO3DER ! Argument NOT used
 REAL(KIND=JPRB)                  :: PO3L(NPROMA,NFLEVG) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PO3M(NPROMA,NFLEVG) ! Argument NOT used
+LOGICAL           ,INTENT(IN)    :: LDAERO(NAERO)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAERO(NPROMA,NFLEVG,NAERO)
 LOGICAL           ,INTENT(IN)    :: LDEXT(NGFL_EXT) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEXT(NPROMA,NFLEVG,NGFL_EXT)
 LOGICAL           ,INTENT(IN)    :: LDEXTDER(NGFL_EXT) ! Argument NOT used
@@ -319,9 +324,9 @@ ENDIF
 CALL POS(CDCONF,KST,KEND,XFPLEV,NXFPLEV,KSTGLO,FPVALH,FPVBH,NFPLEV,ZIOROG,ZTSI,ZTSO, &
  & PU,PUL,PVID,PV,PVL,PVOR,PT,PTL,PTM,LDQ,PQ,LDQDER,PQL,PQM,LDL,PL,LDI,PI,    &
  & LDS,PS,LDR,PR,LDGR,PGR,LDTKE,PTKE,&
- & PSP,PSPL,PSPM,LDEXT,PEXT,LDEXTDER,PEXTL,PEXTM,LDA,PA,LDO3,PO3,PSPD,PSVD,   &
- & PEV,ZOROG,ZRCORI,ZGM,ZOROGL,ZOROGM,GPP(1,1,IBL),NFPGT1,ZAUX,NFPAUXB,       &
- & ZGPP(1,IEXTPTR))  
+ & PSP,PSPL,PSPM,LDEXT,PEXT,LDEXTDER,PEXTL,PEXTM,LDA,PA,LDO3,PO3,LDAERO,PAERO,&
+ & PSPD,PSVD,PEV,ZOROG,ZRCORI,ZGM,ZOROGL,ZOROGM,GPP(1,1,IBL),NFPGT1,ZAUX,     &
+ & NFPAUXB,ZGPP(1,IEXTPTR))  
 
 !*       5.    PERFORM PHYSICO-DYNAMIC POST-PROCESSING OVER THE MODEL SURFACE
 !              --------------------------------------------------------------

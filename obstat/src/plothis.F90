@@ -1,4 +1,4 @@
-subroutine plothis(js,js2,xdim,ydim,ctypar,cpif,lpublish)
+subroutine plothis(js,js2,xdim,ydim,ctypar,cpif,lpublish,ldairs,ldplothistbias)
 
    ! Generate a classic histogram plot for stat no.js
    ! In a Magics page of size (xdim,ydim)
@@ -15,22 +15,26 @@ character (len=*), intent(in) :: ctypar,cpif  !plot title strings summarizing
                                 ! (type,area) and (param,instr,flagselector)
 real, intent(in) :: xdim,ydim   ! dimension of allocated plot page
 logical, intent(in) :: lpublish ! alters plot for publishing
+logical, intent(in) :: ldairs   ! airs data
+logical, intent(in) :: ldplothistbias   ! plot bias histogram
 
-real, allocatable :: zvalx(:),zvaly(:)
+real, allocatable :: zvalx(:),zvaly(:),zvalxx(:)
 
 real, parameter :: yamtit=0.2       ! amount of y space used for title
 real, parameter :: yamsub=0.2       ! amount of y space used for subtitles
 real, parameter :: zgap=0.08      ! amount of x & y space used as margin
                                   ! for axes
-real xmin,xmax,xint,ymin,ymax,ymax2,yint             ! min,max,interval for axes
+real xmin,xmax,xint,ymin,ymax,yint,yunit  ! min,max,interval, unit for axes
 integer idxitm                    ! item index in cobit
 logical loddbin   ! true if number of bins is odd
+logical llgps
 character (len=80) :: cbuf       ! buffer string for subtitles
 
-integer jitm,jbin,ibin
+integer jitm,jbin,ibin,ipar
 real zpop,zpop2,zlo,xsubdim,zzz,zylen
 real zavg,zstd,zavg2,zstd2
 real zx(14),zy(14),zx2(14),zy2(14),zxz(2),zyz(2)
+real zmult
 
    ! A classic histogram plot contains 5 subpages/text boxes :
    !          ------------------------------------------
@@ -41,7 +45,15 @@ real zx(14),zy(14),zx2(14),zy2(14),zxz(2),zyz(2)
    !          !   histog omb       !  histog oma       !
    !          ------------------------------------------
 
+ipar=sta(js)%par(1)  ! parameter type (well, the first in the list, really)
+if  (ipar==162) then
+  llgps=.true.
+else
+  llgps=.false.
+endif 
+
 !       1. Title
+
 
 call psetc('SUBPAGE_FRAME','OFF')
 call psetc('TEXT_BORDER','ON')
@@ -67,6 +79,7 @@ call psetc('TEXT_BORDER_COLOUR','GREEN')
 call psetc('TEXT_MODE','POSITIONAL')
 call psetc('TEXT_JUSTIFICATION','CENTRE')
 do jitm=1,min(2,sta(js)%nbitm)
+  if ((sta(js)%itm(jitm)==18 .or. (sta(js)%itm(jitm)==21)).and..not.ldplothistbias) cycle
   call psetr('TEXT_BOX_X_LENGTH',xdim/2.-xdim*zgap/4.-0.1 )
   if (jitm==1) call psetr('TEXT_BOX_X_POSITION',xdim*zgap/4. )
   if (jitm==2) call psetr('TEXT_BOX_X_POSITION',xdim/2.+xdim*zgap/4. )
@@ -80,23 +93,35 @@ do jitm=1,min(2,sta(js)%nbitm)
   zpop=float(sum(sta(js)%pop(:,jitm)))
   if (zpop==0.) zpop=ztiny      ! security
   zavg=sta(js)%stat(1,jitm,idxavg)/zpop
-  zstd=sqrt( sta(js)%stat(1,jitm,idxrms)/zpop - zavg**2  ) 
+  zstd=sqrt( max(0.,sta(js)%stat(1,jitm,idxrms)/zpop - zavg**2  )) 
   if (.not.loverlay) then
-    
-    write(cbuf,'(''nb='',i12,''      rms='',g14.3)') &
+   
+    !observed values are printed with higher precision
+    if (trim(cobit(sta(js)%itm(jitm)))=='datum observed value') then
+      write(cbuf,'(''nb='',i12,''      rms='',g14.6)') &
         sum(sta(js)%pop(:,jitm)),sqrt(sta(js)%stat(1,jitm,idxrms)/zpop)
-    call psetc('TEXT_LINE_2',cbuf)
-    write(cbuf,'(''mean='',g14.3,''    std='',g14.3)') zavg,zstd
-    call psetc('TEXT_LINE_3',cbuf)
-    write(cbuf,'('' min='',g14.3,''    max='',g14.3)')  &
+      call psetc('TEXT_LINE_2',cbuf)
+      write(cbuf,'(''mean='',g14.6,''    std='',g14.6)') zavg,zstd
+      call psetc('TEXT_LINE_3',cbuf)
+      write(cbuf,'('' min='',g14.6,''    max='',g14.6)')  &
             sta(js)%stat(1,jitm,idxmin),sta(js)%stat(1,jitm,idxmax)
-    call psetc('TEXT_LINE_4',cbuf)
+      call psetc('TEXT_LINE_4',cbuf)
+    else
+      write(cbuf,'(''nb='',i12,''      rms='',g14.3)') &
+        sum(sta(js)%pop(:,jitm)),sqrt(sta(js)%stat(1,jitm,idxrms)/zpop)
+      call psetc('TEXT_LINE_2',cbuf)
+      write(cbuf,'(''mean='',g14.3,''    std='',g14.3)') zavg,zstd
+      call psetc('TEXT_LINE_3',cbuf)
+      write(cbuf,'('' min='',g14.3,''    max='',g14.3)')  &
+            sta(js)%stat(1,jitm,idxmin),sta(js)%stat(1,jitm,idxmax)
+      call psetc('TEXT_LINE_4',cbuf)
+    endif
 
-  else                            ! More complex & compact text if overlay.
+  elseif (jitm<=sta2(js2)%nbitm) then ! More complex & compact text if overlay.
     zpop2=float(sum(sta2(js2)%pop(:,jitm)))
     if (zpop2==0.) zpop2=ztiny      ! security
     zavg2=sta2(js2)%stat(1,jitm,idxavg)/zpop2
-    zstd2=sqrt( sta2(js2)%stat(1,jitm,idxrms)/zpop2 - zavg2**2  )
+    zstd2=sqrt( max(0.,sta2(js2)%stat(1,jitm,idxrms)/zpop2 - zavg2**2  ))
     write(cbuf,'('' nb='',i9,'' (ref='',i9,'')  rms='',g12.3, &
                                               & ''('',g12.3,'')'')') &
              sum(sta(js)%pop(:,jitm)),sum(sta2(js2)%pop(:,jitm)), &
@@ -126,6 +151,8 @@ if (allocated(zvalx)) deallocate(zvalx)
 allocate(zvalx(sta(js)%nbbin))
 if (allocated(zvaly)) deallocate(zvaly)
 allocate(zvaly(sta(js)%nbbin))
+if (allocated(zvalxx)) deallocate(zvalxx)
+allocate(zvalxx(sta(js)%nbbin))
 loddbin=.false.
 if (mod(sta(js)%nbbin,2)==1) loddbin=.true.
 do jbin=1,sta(js)%nbbin
@@ -141,18 +168,27 @@ do jbin=1,sta(js)%nbbin
   zvalx(jbin)=zlo+sta(js)%sizebin/2.     ! middle of class
 enddo
 
+zmult=1.
+zvalxx(:)=zvalx(:)*zmult
+
       ! 4. Graphs of two items.
 
 ! Find absolute max value for common y-axis definition
 ymin=0.
-ymax=maxval(sta(js)%pop(:,1:min(2,sta(js)%nbitm)))
-if (loverlay) ymax2=maxval(sta2(js2)%pop(:,1:min(2,sta2(js2)%nbitm)))
-if (loverlay) ymax=max(ymax,ymax2)
+ymax=-99999999.
+do jitm=1,min(2,sta(js)%nbitm)
+  if ((sta(js)%itm(jitm)==18 .or. (sta(js)%itm(jitm)==21)).and..not.ldplothistbias) cycle
+  if (ymax<maxval(sta(js)%pop(:,jitm))) ymax=maxval(sta(js)%pop(:,jitm))
+  if (loverlay .and. jitm<=sta2(js2)%nbitm) then
+    if (ymax<maxval(sta2(js2)%pop(:,jitm))) ymax=maxval(sta2(js2)%pop(:,jitm))
+  endif
+enddo
 if (abs(ymin-ymax)<1.e-6) ymax=ymin+0.9  ! security
 if (lwhiskers) ymax=ymax*1.08
-call defaxis(ymin,ymax,yint)
+call defaxis(ymin,ymax,yint,yunit)
 
 loopitems : do jitm=1,min(2,sta(js)%nbitm)
+  if ((sta(js)%itm(jitm)==18 .or. (sta(js)%itm(jitm)==21)).and..not.ldplothistbias) cycle
 
           ! Histogram layout and axes
 
@@ -175,10 +211,11 @@ call psetc('AXIS_TITLE','OFF')
 call psetc('AXIS_LINE', 'ON')
 call psetc('AXIS_TICK', 'ON')
 call psetc('AXIS_TICK_LABEL','ON')
-call psetr('AXIS_MIN_VALUE',zvalx(1) )
-call psetr('AXIS_MAX_VALUE',zvalx(sta(js)%nbbin) )
-call psetr('AXIS_TICK_INTERVAL',sta(js)%sizebin*5 )
+call psetr('AXIS_MIN_VALUE',zvalxx(1) )
+call psetr('AXIS_MAX_VALUE',zvalxx(sta(js)%nbbin) )
 call psetc('AXIS_TICK_LABEL_TYPE','NUMBER')
+call psetc('AXIS_TICK_LABEL_FORMAT','(AUTOMATIC)')
+call psetr('AXIS_TICK_INTERVAL',sta(js)%sizebin*5 )
 call psetr('AXIS_TICK_LABEL_HEIGHT',ydim*zgap/4. )
 call paxis
 ! vertical axis = population
@@ -201,8 +238,8 @@ call psetc('GRAPH_TYPE','BAR')
 call psetc('GRAPH_SHADE','OFF')
 ! width is nbbin-1 because the edge bars have half-width only
 call psetr('GRAPH_BAR_WIDTH',xsubdim/abs(sta(js)%nbbin-1+ztiny) )
-call pset1r('GRAPH_BAR_X_VALUES',zvalx,sta(js)%nbbin)
-if (loverlay) then
+call pset1r('GRAPH_BAR_X_VALUES',zvalxx,sta(js)%nbbin)
+if (loverlay .and. jitm<=sta2(js2)%nbitm) then
   do jbin=1,sta2(js2)%nbbin
     zvaly(jbin)=sta2(js2)%pop(jbin,jitm)
   enddo
@@ -228,23 +265,24 @@ if(lwhiskers)then
   zpop=float(sum(sta(js)%pop(:,jitm)))
   if (zpop==0.) zpop=ztiny      ! security
   zavg=sta(js)%stat(1,jitm,idxavg)/zpop
-  zstd=sqrt( sta(js)%stat(1,jitm,idxrms)/zpop - zavg**2  ) 
+  zstd=sqrt( max(0., sta(js)%stat(1,jitm,idxrms)/zpop - zavg**2  ))
 
   zx(:)=(/max(sta(js)%stat(1,jitm,idxmin),zvalx(1)), &
         zavg-zstd,zavg-zstd,zavg-zstd, &
         zavg,zavg,zavg-zstd,zavg+zstd,zavg,zavg, &
         zavg+zstd,zavg+zstd,zavg+zstd, &
         min(sta(js)%stat(1,jitm,idxmax),zvalx(sta(js)%nbbin)) /)
+  zx(:)=zx(:)*zmult
   zy(:)=(/.97, &
         .97,.94,1., &
         1.,.94,.94,.94,.94,1., &
         1.,.94,.97, &
         .97/)*ymax
-  if(loverlay)then
+  if (loverlay .and. jitm<=sta2(js2)%nbitm) then
     zpop2=float(sum(sta2(js2)%pop(:,jitm)))
     if (zpop2==0.) zpop2=ztiny      ! security
     zavg2=sta2(js2)%stat(1,jitm,idxavg)/zpop2
-    zstd2=sqrt( sta2(js2)%stat(1,jitm,idxrms)/zpop2 - zavg2**2  )
+    zstd2=sqrt( max(0., sta2(js2)%stat(1,jitm,idxrms)/zpop2 - zavg2**2  ))
     zx2(:)=(/max(sta2(js2)%stat(1,jitm,idxmin),zvalx(1)), &
         zavg2-zstd2,zavg2-zstd2,zavg2-zstd2, &
         zavg2,zavg2,zavg2-zstd2,zavg2+zstd2,zavg2,zavg2, &
@@ -254,6 +292,7 @@ if(lwhiskers)then
     call pseti('GRAPH_LINE_THICKNESS',iplthick(max(1,size(iplthick)  )))
     call psetc('GRAPH_LINE_COLOUR',cplcolour(  max(1,size(cplcolour) )))
     call pset1r('GRAPH_CURVE_X_VALUES',zx2,14)
+    zx2(:)=zx2(:)*zmult
     zy2(:)=zy(:)*.98
     call pset1r('GRAPH_CURVE_Y_VALUES',zy2,14)
     call pgraph
@@ -264,6 +303,26 @@ if(lwhiskers)then
   call pset1r('GRAPH_CURVE_X_VALUES',zx,14)
   call pset1r('GRAPH_CURVE_Y_VALUES',zy,14)
   call pgraph
+
+  if (llgps) then
+    call psetc('TEXT_BORDER','OFF')
+    call psetr('TEXT_BOX_X_POSITION',0.22*xdim)
+    call psetr('TEXT_BOX_X_LENGTH',xdim*0.10)
+    call psetr('TEXT_BOX_Y_POSITION',0.08 )
+    call psetr('TEXT_BOX_Y_LENGTH',ydim*0.04 )
+    call pseti('TEXT_LINE_COUNT',1)
+    call psetc('TEXT_LINE_1','x 1.E6')
+    call ptext
+
+    call psetr('TEXT_BOX_X_POSITION',0.72*xdim)
+    call psetr('TEXT_BOX_X_LENGTH',xdim*0.10)
+    call psetr('TEXT_BOX_Y_POSITION',0.08 )
+    call psetr('TEXT_BOX_Y_LENGTH',ydim*0.04 )
+    call pseti('TEXT_LINE_COUNT',1)
+    call psetc('TEXT_LINE_1','x 1.E6')
+    call ptext
+    call psetc('TEXT_BORDER','ON')
+  endif
 
              ! Plot zero line
 

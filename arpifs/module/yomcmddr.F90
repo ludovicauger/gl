@@ -55,7 +55,7 @@ SAVE
 !        35     NCD1NT       I     NO. OF SATEM (TOVS RADIANCE) OBS.
 !        36     NCD1NPA      I     NO. OF PAOB OBS.
 !        37     NCD1SC       I     NO. OF SCATT. OBS.
-!        38     NCD1NRR      I     NO. OF RAW RADIANCE OBS.
+!        38     NCD1NLM      I     NO. OF LIMB OBS.
 !        39     NCD1NSSM     I     NO. OF SSMI OBS.
 !        40     NCD1NAT      I     NO. OF SATEM (ATOVS; LEVEL 1C/GEOS
 !                                  RADIANCE) OBS.
@@ -252,7 +252,7 @@ INTEGER(KIND=JPIM) :: NCD1NSM           ! I
 INTEGER(KIND=JPIM) :: NCD1NT            ! I
 INTEGER(KIND=JPIM) :: NCD1NPA           ! I
 INTEGER(KIND=JPIM) :: NCD1SC            ! I
-INTEGER(KIND=JPIM) :: NCD1NRR           ! I
+INTEGER(KIND=JPIM) :: NCD1NLM           ! I
 INTEGER(KIND=JPIM) :: NCD1NSSM          ! I
 INTEGER(KIND=JPIM) :: NCD1NAT           ! I
 INTEGER(KIND=JPIM) :: NCD1NRO3          ! I
@@ -465,8 +465,8 @@ INTEGER(KIND=JPIM) :: NCD2SD            ! I
 !ODB pk5int:wordno@ddrs AS ROBDDR
 !ODB pk2real:bulkdata@ddrs AS ROBDDR
 
-!ODB YYYYMMDD:andate@desc AS MOBHDR
-!ODB HHMMSS:antime@desc AS MOBHDR
+!ODB YYYYMMDD:andate@desc AS ROBHDR
+!ODB HHMMSS:antime@desc AS ROBHDR
 !ODB LINK desc TO ddrs
 !ODB LINK desc TO index
 

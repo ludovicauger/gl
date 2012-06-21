@@ -1,28 +1,28 @@
 Subroutine Rttov_cld_ad ( &
-     & errorstatus,  &! out
-     & nfrequencies, &! in
-     & nchannels,    &! in
-     & nbtout,       &! in
-     & nprofiles,    &! in
-     & channels,     &! in
-     & polarisations,&! in
-     & lprofiles,    &! in
-     & profiles,     &! in
-     & cld_profiles, &! in
-     & coef,         &! in
-     & switchrad,    &! in
-     & calcemiss,    &! in
-     & emissivity,   &! inout
-     & profiles_ad,     &! inout
-     & cld_profiles_ad, &! inout
-     & emissivity_ad,   &! inout
-     & cld_radiance,    &! inout
-     & cld_radiance_ad ) ! inout 
+      & errorstatus,     &! out
+      & nfrequencies,    &! in
+      & nchannels,       &! in
+      & nbtout,          &! in
+      & nprofiles,       &! in
+      & channels,        &! in
+      & polarisations,   &! in
+      & lprofiles,       &! in
+      & profiles,        &! in
+      & cld_profiles,    &! in
+      & coef,            &! in
+      & switchrad,       &! in
+      & calcemis,        &! in
+      & emissivity,      &! inout
+      & profiles_ad,     &! inout
+      & cld_profiles_ad, &! inout
+      & emissivity_ad,   &! inout
+      & cld_radiance,    &! inout
+      & cld_radiance_ad ) ! inout 
   !
   ! Description:
   ! to compute multi-channel radiances and brightness
   ! temperatures for many profiles per call in a cloudy sky.
-  ! Note that cld_radiance_ad can be used for all its structure elements 
+  ! Note that cld_radiance_ad can be used for all its structure elements
   ! In normal case the element total or bt is the only one initialised but
   ! for some particular cases like for rttov_cld_ad some other elements
   ! have been already init.
@@ -32,23 +32,23 @@ Subroutine Rttov_cld_ad ( &
   !
   ! The AD outputs cld_profiles_ad, profiles_ad and emissivity_ad should be
   ! allocated and initialised before calling the subroutine
-  ! 
+  !
   !
   ! Copyright:
-  !    This software was developed within the context of 
-  !    the EUMETSAT Satellite Application Facility on 
-  !    Numerical Weather Prediction (NWP SAF), under the 
-  !    Cooperation Agreement dated 25 November 1998, between 
-  !    EUMETSAT and the Met Office, UK, by one or more partners 
-  !    within the NWP SAF. The partners in the NWP SAF are 
+  !    This software was developed within the context of
+  !    the EUMETSAT Satellite Application Facility on
+  !    Numerical Weather Prediction (NWP SAF), under the
+  !    Cooperation Agreement dated 25 November 1998, between
+  !    EUMETSAT and the Met Office, UK, by one or more partners
+  !    within the NWP SAF. The partners in the NWP SAF are
   !    the Met Office, ECMWF, KNMI and MeteoFrance.
-  ! 
+  !
   !    Copyright 2002, EUMETSAT, All Rights Reserved.
   !
   ! Method:
-  ! See Chevallier, F., P. Bauer, G. A. Kelly, C. Jakob, 
-  ! and T. McNally, 2001 Model clouds over oceans as seen 
-  ! from space: comparison with HIRS/2 and MSU radiances. 
+  ! See Chevallier, F., P. Bauer, G. A. Kelly, C. Jakob,
+  ! and T. McNally, 2001 Model clouds over oceans as seen
+  ! from space: comparison with HIRS/2 and MSU radiances.
   ! J. Climate 14 4216-4229.
   !
   ! Current Code Owner: SAF NWP
@@ -58,9 +58,10 @@ Subroutine Rttov_cld_ad ( &
   ! -------   ----     -------
   !  1.0       03/2001   Initial version (F. Chevallier)
   !  1.1     19/7/2001   Version for testing RTTOV-7 (R. Saunders)
-  !  2.0    01/12/2002   New F90 code with structures (P Brunel A Smith) 
+  !  2.0    01/12/2002   New F90 code with structures (P Brunel A Smith)
   !  2.1    02/01/2002   Comments added (R Saunders)
   !  2.2    08/01/04     Added polarisation (S English)
+  !  2.3    06/10/04     Add errorstatus to rttov_emiscld_ad call (J Cameron)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -72,51 +73,60 @@ Subroutine Rttov_cld_ad ( &
   ! Imported Parameters:
 
   Use rttov_const, Only :   &
-       & sensor_id_mw        ,&
-       & errorstatus_success ,&
-       & errorstatus_fatal   ,&
-       & overlap_scheme 
-  USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-       
+        & sensor_id_mw        ,&
+        & errorstatus_success ,&
+        & errorstatus_fatal   ,&
+        & overlap_scheme 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
   Use rttov_types, Only :    &
-       & rttov_coef           ,&
-       & geometry_Type        ,&
-       & profile_Type         ,&
-       & profile_cloud_Type   ,&
-       & transmission_Type    ,&
-       & radiance_Type        ,&
-       & radiance_cloud_Type 
+        & rttov_coef           ,&
+        & geometry_Type        ,&
+        & profile_Type         ,&
+        & profile_cloud_Type   ,&
+        & transmission_Type    ,&
+        & radiance_Type        ,&
+        & radiance_cloud_Type 
 
   Use parkind1, Only : jpim     ,jprb
   Implicit None
+#include "rttov_errorreport.h"
+#include "rttov_direct.h"
 #include "rttov_ad.h"
+#include "rttov_intex.h"
 #include "rttov_intex_ad.h"
+#include "rttov_emiscld.h"
 #include "rttov_emiscld_ad.h"
+#include "rttov_aitosu.h"
 #include "rttov_aitosu_ad.h"
+#include "rttov_calcbt.h"
 #include "rttov_calcbt_ad.h"
+#include "rttov_setgeometry.h"
+#include "rttov_calcpolarisation.h"
+#include "rttov_calcpolarisation_ad.h"
 
   !subroutine arguments:
-  Integer(Kind=jpim),  Intent(in)    :: nfrequencies
-  Integer(Kind=jpim),  Intent(in)    :: nchannels
-  Integer(Kind=jpim),  Intent(in)    :: nbtout
-  Integer(Kind=jpim),  Intent(in)    :: nprofiles
-  Integer(Kind=jpim),  Intent(in)    :: channels(nfrequencies)
-  Integer(Kind=jpim),  Intent(in)    :: polarisations(nchannels,3)
-  Integer(Kind=jpim),  Intent(in)    :: lprofiles(nfrequencies)
-  Logical,             Intent(in)    :: switchrad  ! true if input is BT
-  Type(profile_Type),  Intent(inout)     :: profiles(nprofiles)
-  Type(profile_cloud_Type), Intent(in)   :: cld_profiles(nprofiles)
-  Type(rttov_coef),    Intent(in)    :: coef
-  Logical,             Intent(in)    :: calcemiss(nchannels)
-  Real(Kind=jprb),                Intent(inout) :: emissivity(nchannels)
-  Type(radiance_cloud_type), Intent(inout)   :: cld_radiance! in because of meme allocation
+  Integer(Kind=jpim),        Intent(in)    :: nfrequencies
+  Integer(Kind=jpim),        Intent(in)    :: nchannels
+  Integer(Kind=jpim),        Intent(in)    :: nbtout
+  Integer(Kind=jpim),        Intent(in)    :: nprofiles
+  Integer(Kind=jpim),        Intent(in)    :: channels(nfrequencies)
+  Integer(Kind=jpim),        Intent(in)    :: polarisations(nchannels,3)
+  Integer(Kind=jpim),        Intent(in)    :: lprofiles(nfrequencies)
+  Logical,                   Intent(in)    :: switchrad  ! true if input is BT
+  Type(profile_Type),        Intent(inout) :: profiles(nprofiles)
+  Type(profile_cloud_Type),  Intent(in)    :: cld_profiles(nprofiles)
+  Type(rttov_coef),          Intent(in)    :: coef
+  Logical,                   Intent(in)    :: calcemis(nchannels)
+  Real(Kind=jprb),           Intent(inout) :: emissivity(nchannels)
+  Type(radiance_cloud_type), Intent(inout) :: cld_radiance! in because of meme allocation
 
 
   Type(profile_Type),        Intent(inout) :: profiles_ad(nprofiles)
   Type(profile_cloud_Type),  Intent(inout) :: cld_profiles_ad(nprofiles)
-  Real(Kind=jprb),                      Intent(inout) :: emissivity_ad(nchannels)
+  Real(Kind=jprb),           Intent(inout) :: emissivity_ad(nchannels)
   Type(radiance_cloud_type), Intent(inout) :: cld_radiance_ad
-  Integer(Kind=jpim),             Intent(out)   :: errorstatus(nprofiles)
+  Integer(Kind=jpim),        Intent(out)   :: errorstatus(nprofiles)
 
   !local variables:
   Logical :: addcloud
@@ -131,17 +141,17 @@ Subroutine Rttov_cld_ad ( &
   Character (len=80) :: errMessage
   Character (len=12) :: NameOfRoutine = 'rttov_cld_ad'
 
-  Real(Kind=jprb)                :: null_press(coef%nlevels)
-  Real(Kind=jprb)                :: total_ref(nchannels), bt_ref(nchannels)
-  Real(Kind=jprb)                :: tau_surf(nchannels)
-  Real(Kind=jprb)                :: tau_layer(coef%nlevels,nchannels)
+  Real(Kind=jprb)     :: null_press(coef%nlevels)
+  Real(Kind=jprb)     :: total_ref(nchannels), bt_ref(nchannels)
+  !Real(Kind=jprb)     :: tau_surf(nchannels)
+  !Real(Kind=jprb)     :: tau_layer(coef%nlevels,nchannels)
   Type(radiance_Type) :: radiance
   Type(radiance_Type) :: radiance_ad
   Type(transmission_Type) :: transmission
   Type(transmission_Type) :: transmission_ad
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-  IF (LHOOK) CALL DR_HOOK('RTTOV_CLD_AD',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_CLD_AD',0,ZHOOK_HANDLE)
   errorstatus(:)  = errorstatus_success
   alloc_status(:) = 0
 
@@ -170,7 +180,7 @@ Subroutine Rttov_cld_ad ( &
      errorstatus(:) = errorstatus_fatal
      Write( errMessage, '( "mem allocation error")' )
      Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
-     IF (LHOOK) CALL DR_HOOK('RTTOV_CLD_AD',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_CLD_AD',1,ZHOOK_HANDLE)
      Return
   End If
 
@@ -178,7 +188,7 @@ Subroutine Rttov_cld_ad ( &
   !*         1.   Gas absorption
 
   addcloud = .true.
-  
+
   ! No calculation of CLW absorption inside "classical" RTTOV
   if ( any(.not.profiles(:)%clw_data) ) then
      ! warning message
@@ -191,25 +201,25 @@ Subroutine Rttov_cld_ad ( &
      profiles(:)%cfraction = 0._JPRB
   End If
   Call rttov_direct( &
-        & errorstatus,  &! out
-        & nfrequencies,    &! in
-        & nchannels,    &! in
-        & nbtout,    &! in
-        & nprofiles,    &! in
-        & channels,     &! in
-        & polarisations,   &! in
-        & lprofiles,    &! in
-        & profiles,     &! in
-        & coef,         &! in
-        & addcloud,     &! in
-        & calcemiss,    &! in
-        & emissivity,   &! inout
-        & transmission, &! inout
-        & radiance     ) ! inout 
+         & errorstatus,    &! out
+         & nfrequencies,   &! in
+         & nchannels,      &! in
+         & nbtout,         &! in
+         & nprofiles,      &! in
+         & channels,       &! in
+         & polarisations,  &! in
+         & lprofiles,      &! in
+         & profiles,       &! in
+         & coef,           &! in
+         & addcloud,       &! in
+         & calcemis,       &! in
+         & emissivity,     &! inout
+         & transmission,   &! inout
+         & radiance     )   ! inout 
   If ( any( errorstatus(:) == errorstatus_fatal ) ) Then
      Write( errMessage, '( "error in rttov_direct")' )
      Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
-     IF (LHOOK) CALL DR_HOOK('RTTOV_CLD_AD',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_CLD_AD',1,ZHOOK_HANDLE)
      Return
   End If
 
@@ -222,11 +232,11 @@ Subroutine Rttov_cld_ad ( &
   ! Be carefull that inside routines local arrays have a different
   ! shape as structures (see rttov_types)
   ! For RTTOV8 all arrays with channels and levels dimensions have the
-  ! following shape (nlevels, nchannels). This is the reverse 
+  ! following shape (nlevels, nchannels). This is the reverse
 
 
   ! for local arrays of cloud routines.
-  
+
 
   !*         2.   Interpolate cloud contribution to model levels
   ! compute arrays overcast, downcld of type cld_radiancedata
@@ -237,48 +247,55 @@ Subroutine Rttov_cld_ad ( &
      freq = polarisations(jl,2)
      ipf = lprofiles(freq)
      call rttov_intex( &
-        & nrt_levels,        &! in
-        & nwp_levels,        &! in
-        & profiles(ipf)     % p,      &! in
-        & cld_profiles(ipf) % p,      &! in
-        & radiance     % overcast(1:nrt_levels,jl),      &! in
-        & cld_radiance % overcast(1:nwp_levels,jl)  )     ! inout 
+         & nrt_levels,        &! in
+         & nwp_levels,        &! in
+         & profiles(ipf)     % p,      &! in
+         & cld_profiles(ipf) % p,      &! in
+         & radiance     % overcast(1:nrt_levels,jl),      &! in
+         & cld_radiance % overcast(1:nwp_levels,jl)  )     ! inout 
 
      call rttov_intex( &
-        & nrt_levels,        &! in
-        & nwp_levels,        &! in
-        & profiles(ipf)     % p,      &! in
-        & cld_profiles(ipf) % p,      &! in
-        & radiance     % downcld(1:nrt_levels,jl),      &! in
-        & cld_radiance % downcld(1:nwp_levels,jl)  )     ! inout 
+         & nrt_levels,        &! in
+         & nwp_levels,        &! in
+         & profiles(ipf)     % p,      &! in
+         & cld_profiles(ipf) % p,      &! in
+         & radiance     % downcld(1:nrt_levels,jl),      &! in
+         & cld_radiance % downcld(1:nwp_levels,jl)  )     ! inout 
   End Do
 
   !*         3.   Calculate cloud emissivity
   call rttov_emiscld(  &
-        & nfrequencies,      &! in
-        & nchannels,         &! in
-        & nprofiles,         &! in
-        & nwp_levels,        &! in
-        & channels,          &! in
-        & polarisations,     &! in
-        & lprofiles,         &! in
-        & profiles,          &! in  (surftype and zenangle)
-        & coef,              &! in  (frequencies mw/ir/hi)
-        & cld_profiles,      &! in
-        & cld_radiance)       ! inout  (cldemis part only) 
+         & errorstatus,       &! out
+         & nfrequencies,      &! in
+         & nchannels,         &! in
+         & nprofiles,         &! in
+         & nwp_levels,        &! in
+         & channels,          &! in
+         & polarisations,     &! in
+         & lprofiles,         &! in
+         & profiles,          &! in  (surftype and zenangle)
+         & coef,              &! in  (frequencies mw/ir/hi)
+         & cld_profiles,      &! in
+         & cld_radiance)       ! inout  (cldemis part only) 
+  If ( any( errorstatus(:) == errorstatus_fatal ) ) Then
+     Write( errMessage, '( "error in rttov_emiscld")' )
+     Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
+IF (LHOOK) CALL DR_HOOK('RTTOV_CLD_AD',1,ZHOOK_HANDLE)
+     Return
+  End If
 
   !*         4.   Compute the weights of the cloud layers
   !               ---------------------------------------
   call rttov_aitosu( &
-        & nfrequencies,      &! in
-        & nchannels,         &! in
-        & nprofiles,         &! in
-        & nwp_levels,        &! in
-        & polarisations,     &! in
-        & lprofiles,         &! in
-        & overlap_scheme,    &! in
-        & cld_profiles,      &! in  (cloud cover)
-        & cld_radiance  )     ! inout  (cldemis input and  
+         & nfrequencies,      &! in
+         & nchannels,         &! in
+         & nprofiles,         &! in
+         & nwp_levels,        &! in
+         & polarisations,     &! in
+         & lprofiles,         &! in
+         & overlap_scheme,    &! in
+         & cld_profiles,      &! in  (cloud cover)
+         & cld_radiance  )     ! inout  (cldemis input and 
            ! cs_wtao, cs_wsurf, wtao, wsurf in output)
 
   !*         5.   Integrate *rt* equation.
@@ -286,37 +303,37 @@ Subroutine Rttov_cld_ad ( &
   ! clear-sky contribution
   ! without the surface reflection
   cld_radiance % total (:) = cld_radiance % cs_wtoa(:) *&
-        & cld_radiance % upclear (:)  
+         & cld_radiance % upclear (:) 
   ! with the surface-reflected clear-sky downward radiance
   cld_radiance % total (:) = cld_radiance % total (:) +&
-        & cld_radiance % cs_wsurf(:) *&
-        & cld_radiance % cs_wtoa(:)  *&
-        & cld_radiance % reflclear (:)  
+         & cld_radiance % cs_wsurf(:) *&
+         & cld_radiance % cs_wtoa(:)  *&
+         & cld_radiance % reflclear (:) 
 
   !
   ! cloud contribution
   DO jk = 1, nwp_levels
      ! cloud upward emission
      cld_radiance % total (:) = cld_radiance % total (:) +&
-           & cld_radiance % wtoa(jk,:)  *&
-           & cld_radiance % overcast(jk,:)  
+            & cld_radiance % wtoa(jk,:)  *&
+            & cld_radiance % overcast(jk,:) 
 
      ! cloud downward emission, reflected at the surface
      cld_radiance % total (:) = cld_radiance % total (:) +&
-           & cld_radiance % wsurf(jk,:)  *&
-           & cld_radiance % cs_wtoa(:)   *&
-           & cld_radiance % downcld(jk,:)  
+            & cld_radiance % wsurf(jk,:)  *&
+            & cld_radiance % cs_wtoa(:)   *&
+            & cld_radiance % downcld(jk,:) 
   END DO
 
   ! Remember that radiance struture is mainly pointing on cld_radiance
   ! so we can use radiance struture for conversion of radiance to brightness temperatue.
   Call rttov_calcbt( &
-    &    nfrequencies,    &! in
-    &    nchannels,       &! in
-    &    channels,        &! in
-    &    polarisations,   &! in
-         & coef,            &! in
-         & radiance        ) ! inout 
+        & nfrequencies,    &! in
+        & nchannels,       &! in
+        & channels,        &! in
+        & polarisations,   &! in
+          & coef,            &! in
+          & radiance        ) ! inout 
 
   ! Save cloudy radiance/brightness temperature since they are overwritten in rttov_ad
   total_ref(:) = cld_radiance % total (:)
@@ -326,7 +343,7 @@ Subroutine Rttov_cld_ad ( &
   ! AD code
   !-----------------------------------------------------------
 
-  ! Initialise AD variables 
+  ! Initialise AD variables
   ! allocate radiance AD results arrays with number of channels
   radiance_ad % clear     => cld_radiance_ad % clear
   radiance_ad % clear_out => cld_radiance_ad % clear_out
@@ -349,7 +366,7 @@ Subroutine Rttov_cld_ad ( &
      errorstatus(:) = errorstatus_fatal
      Write( errMessage, '( "mem allocation error")' )
      Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
-     IF (LHOOK) CALL DR_HOOK('RTTOV_CLD_AD',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_CLD_AD',1,ZHOOK_HANDLE)
      Return
   End If
   radiance_ad % overcast (:,:) = 0._JPRB
@@ -361,33 +378,33 @@ Subroutine Rttov_cld_ad ( &
  If (coef % id_sensor == sensor_id_mw) Then
      Do ipf = 1, nprofiles
        Call rttov_setgeometry( &
-          & profiles(ipf),   &! in
-          & coef,          &! in
-          & angles(ipf) )     ! out 
+           & profiles(ipf),   &! in
+           & coef,            &! in
+           & angles(ipf) )     ! out 
      End Do
-     !   
+     !
      Call rttov_calcpolarisation( &
-        & nfrequencies,       &! in
-        & nchannels,          &! in
-        & nprofiles,     &! in
-        & angles,      &! in
-        & channels,      &! in
-        & polarisations,      &! in
-        & lprofiles,     &! in
-        & coef,          &! in
-        & radiance        )      ! inout  
+         & nfrequencies,      &! in
+         & nchannels,         &! in
+         & nprofiles,         &! in
+         & angles,            &! in
+         & channels,          &! in
+         & polarisations,     &! in
+         & lprofiles,         &! in
+         & coef,              &! in
+         & radiance        )   ! inout 
      Call rttov_calcpolarisation_ad( &
-        & nfrequencies,       &! in
-        & nchannels,          &! in
-        & nbtout,             &! in
-        & profiles,      &! in
-        & nprofiles,     &! in
-        & angles,      &! in
-        & channels,      &! in
-        & polarisations,      &! in
-        & lprofiles,     &! in
-        & coef,          &! in
-        & radiance_ad      )      ! inout 
+         & nfrequencies,      &! in
+         & nchannels,         &! in
+         & nbtout,            &! in
+         & profiles,          &! in
+         & nprofiles,         &! in
+         & angles,            &! in
+         & channels,          &! in
+         & polarisations,     &! in
+         & lprofiles,         &! in
+         & coef,              &! in
+         & radiance_ad     )   ! inout 
   Else
   radiance%out         = radiance%bt
         radiance%out_clear   = radiance%bt_clear
@@ -402,13 +419,13 @@ Subroutine Rttov_cld_ad ( &
 ! if input AD unit is temperature, convert it in radiance
   if ( switchrad )  then
      Call rttov_calcbt_ad( &
-     &     nfrequencies,    &! in
-    &     nchannels,       &! in
-    &     channels,        &! in
-    &     polarisations,   &! in
-          & coef,            &! in
-          & radiance,        &! in
-          & radiance_ad     ) ! inout   output is only radiance_ad%total 
+         & nfrequencies,      &! in
+         & nchannels,         &! in
+         & channels,          &! in
+         & polarisations,     &! in
+         & coef,              &! in
+         & radiance,          &! in
+         & radiance_ad     )   ! inout   output is only radiance_ad%total 
   endif
 
   !*         5.   Integrate *rt* equation.
@@ -417,94 +434,100 @@ Subroutine Rttov_cld_ad ( &
   DO jk = 1, nwp_levels
      ! cloud downward emission, reflected at the surface
      cld_radiance_ad%downcld(jk,:) = cld_radiance_ad%downcld(jk,:) +&
-           & cld_radiance_ad % total (:) *&
-           & cld_radiance %wsurf(jk,:) *&
-           & cld_radiance %cs_wtoa(:)  
+            & cld_radiance_ad % total (:) *&
+            & cld_radiance %wsurf(jk,:) *&
+            & cld_radiance %cs_wtoa(:) 
 
      cld_radiance_ad%cs_wtoa(:)    = cld_radiance_ad%cs_wtoa(:)    +&
-           & cld_radiance_ad % total (:) *&
-           & cld_radiance %wsurf(jk,:)   *&
-           & cld_radiance %downcld(jk,:) 
+            & cld_radiance_ad % total (:) *&
+            & cld_radiance %wsurf(jk,:)   *&
+            & cld_radiance %downcld(jk,:) 
 
      cld_radiance_ad%wsurf(jk,:)   = cld_radiance_ad%wsurf(jk,:)   +&
-           & cld_radiance_ad % total (:) *&
-           & cld_radiance %cs_wtoa(:)    *&
-           & cld_radiance %downcld(jk,:)                                
-                          
+            & cld_radiance_ad % total (:) *&
+            & cld_radiance %cs_wtoa(:)    *&
+            & cld_radiance %downcld(jk,:) 
+
      ! cloud upward emission
      cld_radiance_ad % wtoa(jk,:) = cld_radiance_ad % wtoa(jk,:) +&
-           & cld_radiance_ad % total (:) *&
-           & cld_radiance    % overcast(jk,:)  
+            & cld_radiance_ad % total (:) *&
+            & cld_radiance    % overcast(jk,:) 
 
      cld_radiance_ad % overcast(jk,:) = cld_radiance_ad % overcast(jk,:) +&
-           & cld_radiance_ad % total (:) *&
-           & cld_radiance    % wtoa(jk,:)  
+            & cld_radiance_ad % total (:) *&
+            & cld_radiance    % wtoa(jk,:) 
 
   END DO
 
   ! with the surface-reflected clear-sky downward radiance
   cld_radiance_ad%cs_wsurf(:) = cld_radiance_ad%cs_wsurf(:) +&
-        & cld_radiance_ad % total (:) *&
-        & cld_radiance %cs_wtoa(:)    *&
-        & cld_radiance %reflclear(:) 
+         & cld_radiance_ad % total (:) *&
+         & cld_radiance %cs_wtoa(:)    *&
+         & cld_radiance %reflclear(:) 
 
   cld_radiance_ad%cs_wtoa(:)  = cld_radiance_ad%cs_wtoa(:)  +&
-        & cld_radiance_ad % total (:) *&
-        & cld_radiance %cs_wsurf(:)   *&
-        & cld_radiance %reflclear(:) 
- 
+         & cld_radiance_ad % total (:) *&
+         & cld_radiance %cs_wsurf(:)   *&
+         & cld_radiance %reflclear(:) 
+
   cld_radiance_ad%reflclear(:) = cld_radiance_ad%reflclear(:) +&
-        & cld_radiance_ad % total (:) *&
-        & cld_radiance %cs_wsurf(:)   *&
-        & cld_radiance %cs_wtoa(:)  
+         & cld_radiance_ad % total (:) *&
+         & cld_radiance %cs_wsurf(:)   *&
+         & cld_radiance %cs_wtoa(:) 
 
 
   ! clear-sky contribution
   ! without the surface reflection
   cld_radiance_ad % cs_wtoa(:)  = cld_radiance_ad % cs_wtoa(:)  +&
-        & cld_radiance_ad % total (:) *&
-        & cld_radiance % upclear (:) 
+         & cld_radiance_ad % total (:) *&
+         & cld_radiance % upclear (:) 
 
   cld_radiance_ad % upclear (:) = cld_radiance_ad % upclear (:) +&
-        & cld_radiance_ad % total (:) *&
-        & cld_radiance    % cs_wtoa(:)  
+         & cld_radiance_ad % total (:) *&
+         & cld_radiance    % cs_wtoa(:) 
 
   cld_radiance_ad % total (:) = 0._JPRB
 
   !*         4.   Compute the weights of the cloud layers
   !               ---------------------------------------
   call rttov_aitosu_ad( &
-        & nfrequencies,      &! in
-        & nchannels,         &! in
-        & nprofiles,         &! in
-        & nwp_levels,        &! in
-        & polarisations,     &! in
-        & lprofiles,         &! in
-        & overlap_scheme,    &! in
-        & cld_profiles,      &! in  (cloud cover)
-        & cld_profiles_ad,   &! inout  (cloud cover updated)
-        & cld_radiance ,     &! inout  (cldemis in input and 
-                             !   cs_wtao, cs_wsurf, wtao, wsurf in output are zeroed)
-        & cld_radiance_ad  )  ! inout  (cldemis updated and  
-                             !   cs_wtao, cs_wsurf, wtao, wsurf in output are zeroed)
+         & nfrequencies,      &! in
+         & nchannels,         &! in
+         & nprofiles,         &! in
+         & nwp_levels,        &! in
+         & polarisations,     &! in
+         & lprofiles,         &! in
+         & overlap_scheme,    &! in
+         & cld_profiles,      &! in  (cloud cover)
+         & cld_profiles_ad,   &! inout  (cloud cover updated)
+         & cld_radiance ,     &! inout  (cldemis in input and
+                              !   cs_wtao, cs_wsurf, wtao, wsurf in output are zeroed)
+         & cld_radiance_ad  )  ! inout  (cldemis updated and 
+                              !   cs_wtao, cs_wsurf, wtao, wsurf in output are zeroed)
 
 
   !*         3.   Calculate cloud emissivity
   call rttov_emiscld_ad(  &
-        & nfrequencies,         &! in
-        & nchannels,         &! in
-        & nprofiles,         &! in
-        & nwp_levels,        &! in
-        & channels,          &! in
-        & polarisations,     &! in
-        & lprofiles,         &! in
-        & profiles,          &! in  (surftype and zenangle)
-        & coef,              &! in  (frequencies mw/ir/hi)
-        & cld_profiles,      &! in
-        & cld_profiles_ad,   &! inout
-        & cld_radiance,      &! inout  (cldemis part only)
-        & cld_radiance_ad)    ! inout  (cldemis part only) 
-
+         & errorstatus,       &! out
+         & nfrequencies,      &! in
+         & nchannels,         &! in
+         & nprofiles,         &! in
+         & nwp_levels,        &! in
+         & channels,          &! in
+         & polarisations,     &! in
+         & lprofiles,         &! in
+         & profiles,          &! in  (surftype and zenangle)
+         & coef,              &! in  (frequencies mw/ir/hi)
+         & cld_profiles,      &! in
+         & cld_profiles_ad,   &! inout
+         & cld_radiance,      &! inout  (cldemis part only)
+         & cld_radiance_ad)    ! inout  (cldemis part only) 
+  If ( any( errorstatus(:) == errorstatus_fatal ) ) Then
+     Write( errMessage, '( "error in rttov_emiscld")' )
+     Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
+IF (LHOOK) CALL DR_HOOK('RTTOV_CLD_AD',1,ZHOOK_HANDLE)
+     Return
+  End If
 
   !*         2.   Interpolate cloud contribution to model levels
   ! compute arrays overcast, downcld of type cld_radiancedata
@@ -513,29 +536,29 @@ Subroutine Rttov_cld_ad ( &
      ipf = lprofiles(freq)
      null_press(:) = 0._JPRB
      call rttov_intex_ad( &
-        & nrt_levels,        &! in
-        & nwp_levels,        &! in
-        & null_press,        &! inout
-        & cld_profiles_ad(ipf) % p,                     &! inout
-        & radiance_ad     % downcld(1:nrt_levels,jl),   &! inout
-        & cld_radiance_ad % downcld(1:nwp_levels,jl),   &! inout
-        & profiles(ipf)     % p,                        &! in
-        & cld_profiles(ipf) % p,                        &! in
-        & radiance     % downcld(1:nrt_levels,jl),      &! in
-        & cld_radiance % downcld(1:nwp_levels,jl)  )     ! out 
+         & nrt_levels,        &! in
+         & nwp_levels,        &! in
+         & null_press,        &! inout
+         & cld_profiles_ad(ipf) % p,                     &! inout
+         & radiance_ad     % downcld(1:nrt_levels,jl),   &! inout
+         & cld_radiance_ad % downcld(1:nwp_levels,jl),   &! inout
+         & profiles(ipf)     % p,                        &! in
+         & cld_profiles(ipf) % p,                        &! in
+         & radiance     % downcld(1:nrt_levels,jl),      &! in
+         & cld_radiance % downcld(1:nwp_levels,jl)  )     ! out 
 
      null_press(:) = 0._JPRB
      call rttov_intex_ad( &
-        & nrt_levels,        &! in
-        & nwp_levels,        &! in
-        & null_press,        &! inout
-        & cld_profiles_ad(ipf) % p,                      &! inout
-        & radiance_ad     % overcast(1:nrt_levels,jl),   &! inout
-        & cld_radiance_ad % overcast(1:nwp_levels,jl),   &! inout
-        & profiles(ipf)     % p,                         &! in
-        & cld_profiles(ipf) % p,                         &! in
-        & radiance     % overcast(1:nrt_levels,jl),      &! in
-        & cld_radiance % overcast(1:nwp_levels,jl)  )     ! out 
+         & nrt_levels,        &! in
+         & nwp_levels,        &! in
+         & null_press,        &! inout
+         & cld_profiles_ad(ipf) % p,                      &! inout
+         & radiance_ad     % overcast(1:nrt_levels,jl),   &! inout
+         & cld_radiance_ad % overcast(1:nwp_levels,jl),   &! inout
+         & profiles(ipf)     % p,                         &! in
+         & cld_profiles(ipf) % p,                         &! in
+         & radiance     % overcast(1:nrt_levels,jl),      &! in
+         & cld_radiance % overcast(1:nwp_levels,jl)  )     ! out 
 
   End Do
 
@@ -544,7 +567,7 @@ Subroutine Rttov_cld_ad ( &
   ! "clear" arrays
   ! Cloudy part has been considered above, now just consider the gas absorption
   ! and run rttov_ad in clear conditions
-  ! Overcast arrays have been interpolated to rttov levels and are part on the 
+  ! Overcast arrays have been interpolated to rttov levels and are part on the
   ! input of rttov_ad. They are represented by structure elements
   ! upclear, reflclear, overcast and downcld
   if( switchrad ) then
@@ -567,7 +590,7 @@ Subroutine Rttov_cld_ad ( &
   !*         1.   Gas absorption
 
   addcloud = .true.
-  
+
   ! No calculation of CLW absorption inside "classical" RTTOV
   if ( any(.not.profiles(:)%clw_data) ) then
      ! warning message
@@ -575,37 +598,37 @@ Subroutine Rttov_cld_ad ( &
   End If
 
   Call rttov_ad( &
-     & errorstatus,  &! out
-     & nfrequencies,    &! in
-     & nchannels,    &! in
-     & nbtout,    &! in
-     & nprofiles,    &! in
-     & channels,     &! in
-     & polarisations,     &! in
-     & lprofiles,    &! in
-     & profiles,     &! in
-     & coef,         &! in
-     & addcloud,     &! in
-     & switchrad,    &! in
-     & calcemiss,    &! in
-     & emissivity,   &! inout
-     & profiles_ad,     &! inout
-     & emissivity_ad,   &! inout
-     & transmission,    &! inout
-     & transmission_ad, &! inout
-     & radiance,        &! inout
-     & radiance_ad     ) ! inout 
+      & errorstatus,     &! out
+      & nfrequencies,    &! in
+      & nchannels,       &! in
+      & nbtout,          &! in
+      & nprofiles,       &! in
+      & channels,        &! in
+      & polarisations,   &! in
+      & lprofiles,       &! in
+      & profiles,        &! in
+      & coef,            &! in
+      & addcloud,        &! in
+      & switchrad,       &! in
+      & calcemis,        &! in
+      & emissivity,      &! inout
+      & profiles_ad,     &! inout
+      & emissivity_ad,   &! inout
+      & transmission,    &! inout
+      & transmission_ad, &! inout
+      & radiance,        &! inout
+      & radiance_ad     ) ! inout 
 
   If ( any( errorstatus(:) == errorstatus_fatal ) ) Then
      Write( errMessage, '( "error in rttov_ad")' )
      Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
-     IF (LHOOK) CALL DR_HOOK('RTTOV_CLD_AD',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_CLD_AD',1,ZHOOK_HANDLE)
      Return
   End If
 
-  ! Get correct values of cloudy radiance/brightness temperature 
-  cld_radiance % total (:) = total_ref(:) 
-  cld_radiance % bt    (:) = bt_ref   (:) 
+  ! Get correct values of cloudy radiance/brightness temperature
+  cld_radiance % total (:) = total_ref(:)
+  cld_radiance % bt    (:) = bt_ref   (:)
 
 
   ! deallocate radiance structure for overcast and dowcld arrays
@@ -624,10 +647,10 @@ Subroutine Rttov_cld_ad ( &
      errorstatus(:) = errorstatus_fatal
      Write( errMessage, '( "mem deallocation error")' )
      Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
-     IF (LHOOK) CALL DR_HOOK('RTTOV_CLD_AD',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_CLD_AD',1,ZHOOK_HANDLE)
      Return
   End If
+IF (LHOOK) CALL DR_HOOK('RTTOV_CLD_AD',1,ZHOOK_HANDLE)
 
-  IF (LHOOK) CALL DR_HOOK('RTTOV_CLD_AD',1,ZHOOK_HANDLE)
 
 End Subroutine Rttov_cld_ad

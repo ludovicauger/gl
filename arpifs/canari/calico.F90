@@ -92,8 +92,8 @@ LLSATEM=.FALSE.
 !         -------------------------------
 
 DO JO = 1 , NOBTOT
-  IOBTYP = MOBHDR(JO,MDBOTP)
-  ICDT   = MOBHDR(JO,MDB_CODETYPE_AT_HDR)
+  IOBTYP = ROBHDR(JO,MDBOTP)
+  ICDT   = ROBHDR(JO,MDB_CODETYPE_AT_HDR)
 
 !--------------------------------------------------------------------
 !  - 3 -  Recherche du sous-type d'observation
@@ -111,7 +111,7 @@ DO JO = 1 , NOBTOT
       IOSTYP = 2
     ENDIF
   ELSEIF ( IOBTYP == NSATOB ) THEN
-    ITPSB = MOBHDR(JO,MDB_INSTTYPE_AT_HDR)
+    ITPSB = ROBHDR(JO,MDB_INSTTYPE_AT_HDR)
     IF ( ITPSB == 60 ) THEN
       IOSTYP = 2
     ELSEIF ( ITPSB == 62 ) THEN
@@ -144,7 +144,7 @@ DO JO = 1 , NOBTOT
 !  - 4.1 -  recherche de l'indice correspondant au parametre traite
 
     IWAG = MLNKH2B(JO)+(J1-1)
-    INOVAR = MOBODY(IWAG,MDBVNM)
+    INOVAR = ROBODY(IWAG,MDBVNM)
     IF ( INOVAR == NVNUMB( 3) ) THEN
       IOPARO = 1
     ELSEIF ( INOVAR == NVNUMB( 8) .OR.INOVAR == NVNUMB(10)      ) THEN
@@ -263,7 +263,7 @@ DO JO = 1 , NOBTOT
 !  - 4.6 -  reinitialisation des codes qualite pour CANARI/ALADIN (via LELAM)
 
     IF ( LELAM .AND. .NOT. LVERAL ) THEN
-      IFLG = MOBODY(IWAG,MDBFLG)
+      IFLG = ROBODY(IWAG,MDBFLG)
       IVAL = 0
       IFLG = KBIT1OU0(IFLG,IVAL,NCQFCO)
       IFLG = KBIT1OU0(IFLG,IVAL,NCQFPC)
@@ -286,7 +286,7 @@ DO JO = 1 , NOBTOT
       IFLG = KBIT1OU0(IFLG,IVAL,NCURR)
       IFLG = KBIT1OU0(IFLG,IVAL,NCUSN)
       IFLG = KBIT1OU0(IFLG,IVAL,NCUSST)
-      MOBODY(IWAG,MDBFLG) = IFLG
+      ROBODY(IWAG,MDBFLG) = IFLG
     ENDIF
 
 !  - 4.7 -  modification PPP pour eviter explosion (valeur manquante --> 1.)
@@ -295,10 +295,10 @@ DO JO = 1 , NOBTOT
        & ROBODY(IWAG,MDBPPP) <= 0.0_JPRB      .OR.&
        & ROBODY(IWAG,MDBPPP) == RMDI       ) THEN  
       ROBODY(IWAG,MDBPPP) = 1.0_JPRB
-      IRDFL = MOBODY(IWAG,MDBRDFL)
+      IRDFL = ROBODY(IWAG,MDBRDFL)
       IFLG = 1
       IRDFL = KBIT1OU0(IRDFL,IFLG,NDBCVF)
-      MOBODY(IWAG,MDBRDFL) = IRDFL
+      ROBODY(IWAG,MDBRDFL) = IRDFL
     ENDIF
 
 ! id pour PRL pour les donnees de couches
@@ -309,10 +309,10 @@ DO JO = 1 , NOBTOT
          & ROBODY(IWAG,MDBPRL) <= 0.0_JPRB      .OR.&
          & ROBODY(IWAG,MDBPRL) == RMDI       ) THEN  
         ROBODY(IWAG,MDBPRL) = 1.0_JPRB
-        IRDFL = MOBODY(IWAG,MDBRDFL)
+        IRDFL = ROBODY(IWAG,MDBRDFL)
         IFLG = 1
         IRDFL = KBIT1OU0(IRDFL,IFLG,NDBCVF)
-        MOBODY(IWAG,MDBRDFL) = IRDFL
+        ROBODY(IWAG,MDBRDFL) = IRDFL
       ENDIF
     ENDIF
 

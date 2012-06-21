@@ -53,12 +53,14 @@ SUBROUTINE SUJB
 !        Y.Tremolet     05-01-01 : Remove NEINI
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Y.Tremolet    10-Jun-2004 Initial condition optional in control variable
+!        C. Fischer    21-May-2005 Aladin mean (U,V) components std dev (2 profiles)
+!                      come in sujb just as spa1 now is in yomsp (so arp/ifs do see it)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    
-USE YOMCT0   , ONLY : NCONF    ,NCNTVAR  ,LGUESS   ,LOBSC1   ,LBACKG  
+USE YOMCT0   , ONLY : NCONF    ,NCNTVAR  ,LGUESS   ,LOBSC1   ,LBACKG   ,LELAM
 USE YOMVAR   , ONLY : LINITCV
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
@@ -66,16 +68,18 @@ USE YOMJG    , ONLY : &
  & L3DBGERR ,LCFCE    ,&
  & LSUBBG   ,&
  & LRDQERR  ,&
+ & LJB_SPINDOWN  ,&
  & LJBTEST  ,LSPFCE   ,LJBENER  ,LFACHRO  ,&
  & LCLMSFCE ,LCORCOSU ,&
  & LJB_OMEGA_BALANCE  ,LJB_NONLINEAR_BALANCE ,&
  & LJB_NONLINEAR_CVHUM, LJB_NONLINEAR_CVO3, &
  & LJBBALBETA ,NPSMAX   ,&
  & NGEOBAL  ,NGEOCOR  ,NJBVERB  ,&
- & REDNMC   ,&
+ & REDNMC   ,TMEANUVER,&
  & RAMENER  ,&
  & RSCENER  ,NOFCEF   ,&
  & LJGNRSGP ,L_JBVCOORD  
+USE YOMCOSJB, ONLY: LJBZERO, LJPZERO, LJLZERO, LJTZERO
 USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMODF   ,NVMODF1  ,&
  & NVMODF2  ,NVMODM   ,NVMOD    ,NVMODJB  ,LNMIRQ   ,&
  & LRPIMP   ,LCONMO   ,LCOIMP  
@@ -114,6 +118,7 @@ LJB_OMEGA_BALANCE = .FALSE.
 LJB_NONLINEAR_BALANCE = .FALSE.
 LJB_NONLINEAR_CVHUM = .FALSE.
 LJB_NONLINEAR_CVO3 = .FALSE.
+LJB_SPINDOWN = .FALSE.
 LJBBALBETA = .FALSE.
 NPSMAX = 15
 LJGNRSGP= .FALSE.
@@ -130,6 +135,20 @@ N_BGMEMBERS  = 0
 N_BGDATES    = 0
 NSMIN_WAVELET = MIN(15_JPIM, NSMAX)
 SKYLINE_TOL=0.05_JPRB
+LJBZERO=.false.
+LJPZERO=.false.
+LJLZERO=.false.
+LJTZERO=.false.
+
+IF(ALLOCATED(TMEANUVER)) DEALLOCATE(TMEANUVER)
+IF (.NOT.LELAM) THEN
+  ALLOCATE(TMEANUVER(1,1))
+  TMEANUVER=0.0_JPRB
+ELSE
+  ALLOCATE(TMEANUVER(NFLEVG,2))
+!cf will be set intelligently later on, in suejbstd
+  TMEANUVER=0.0_JPRB
+ENDIF
 
 !        1.2 Modify default values according to LECMWF
 
@@ -148,10 +167,12 @@ IF (LECMWF) THEN
     LCLMSFCE= .FALSE.
     LCORCOSU= .FALSE.
   ENDIF
+  IF (NCONF == 131) LJBWAVELET = .TRUE.
   LJB_OMEGA_BALANCE = .TRUE.
   LJB_NONLINEAR_BALANCE = .TRUE.
   LJB_NONLINEAR_CVHUM = .TRUE.
   LJB_NONLINEAR_CVO3 = .FALSE.
+  LJB_SPINDOWN = .TRUE.
 ELSE
   L3DBGERR= .FALSE.
   LCLMSFCE= .FALSE.
@@ -214,7 +235,7 @@ WRITE(NULOUT,FMT='('' NVMODJB ='',I3)') NVMODJB
 
 !        3.3 Size of Background Error Buffer
 
-IF (YO3%LSP) THEN
+IF (YO3%LSPJB) THEN
   NOFCEF = 5*NFLEVG+1
 ELSE
   NOFCEF = 4*NFLEVG+1
@@ -272,6 +293,9 @@ IF (LJB_NONLINEAR_CVHUM) &
 IF (LJB_NONLINEAR_CVO3) &
  & WRITE(NULOUT,'('' Nonlinear normalized  control variable'')')  
 
+IF (LJB_SPINDOWN) &
+ & WRITE(NULOUT,'('' Limiting q increments to reduce spindown'')')  
+
 IF (LJBBALBETA) &
  & WRITE(NULOUT,'('' Mass-wind balance is beta-plane linear balance'')')  
 
@@ -287,6 +311,9 @@ WRITE(NULOUT,*)'SUJB: LJB_OMEGA_BALANCE=',LJB_OMEGA_BALANCE
 WRITE(NULOUT,*)'SUJB: LJB_NONLINEAR_BALANCE=',LJB_NONLINEAR_BALANCE
 WRITE(NULOUT,*)'SUJB: LJB_NONLINEAR_CVHUM=',LJB_NONLINEAR_CVHUM
 WRITE(NULOUT,*)'SUJB: LJB_NONLINEAR_CVO3=',LJB_NONLINEAR_CVO3
+WRITE(NULOUT,*)'SUJB: LJB_SPINDOWN=',LJB_SPINDOWN
+WRITE(NULOUT,*)'SUJB: LJBZERO=',LJBZERO,'LJPZERO=',LJPZERO, &
+                   & 'LJTZERO=',LJTZERO,'LJLZERO=',LJLZERO
 
 !      -----------------------------------------------------------------
 

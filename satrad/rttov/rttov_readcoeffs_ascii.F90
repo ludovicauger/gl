@@ -1,30 +1,30 @@
 !
 Subroutine rttov_readcoeffs_ascii  (&
-      & errorstatus,   &! out
-      & coef,          &! inout
-      & file_lu,       &! in
-      & channels      ) ! in Optional 
+       & errorstatus,   &! out
+       & coef,          &! inout
+       & file_lu,       &! in
+       & channels      ) ! in Optional 
   ! Description:
   !
-  ! Read an ASCII coefficient file and fills coeff structure 
-  !   arrays according to the optional list of channels. 
+  ! Read an ASCII coefficient file and fills coeff structure
+  !   arrays according to the optional list of channels.
   !
-  ! The user can provide an optional list of channels in "channels" argument 
+  ! The user can provide an optional list of channels in "channels" argument
   !  array to reduce the output coefficient structure to this list. This
   ! can be important for reducing the memory allocation required when running
-  ! with advanced IR sounders (e.g. AIRS or IASI). If the user 
+  ! with advanced IR sounders (e.g. AIRS or IASI). If the user
   !  wants all channels the "channels" argument shall not be present.
   !
   !
   ! Copyright:
-  !    This software was developed within the context of 
-  !    the EUMETSAT Satellite Application Facility on 
-  !    Numerical Weather Prediction (NWP SAF), under the 
-  !    Cooperation Agreement dated 25 November 1998, between 
-  !    EUMETSAT and the Met Office, UK, by one or more partners 
-  !    within the NWP SAF. The partners in the NWP SAF are 
+  !    This software was developed within the context of
+  !    the EUMETSAT Satellite Application Facility on
+  !    Numerical Weather Prediction (NWP SAF), under the
+  !    Cooperation Agreement dated 25 November 1998, between
+  !    EUMETSAT and the Met Office, UK, by one or more partners
+  !    within the NWP SAF. The partners in the NWP SAF are
   !    the Met Office, ECMWF, KNMI and MeteoFrance.
-  ! 
+  !
   !    Copyright 2002, EUMETSAT, All Rights Reserved.
   !
   ! Method:
@@ -35,10 +35,12 @@ Subroutine rttov_readcoeffs_ascii  (&
   ! Version   Date     Comment
   ! -------   ----     -------
   !  1.0       01/12/2002  New F90 code with structures (P Brunel A Smith)
-  !  1.1       02/01/2003  A few comments added (R Saunders) 
-  !  1.2       24/01/2003  Add return when section END encountered (P Brunel) 
+  !  1.1       02/01/2003  A few comments added (R Saunders)
+  !  1.2       24/01/2003  Add return when section END encountered (P Brunel)
   !                        any I/O error is coded as fatal
   !                        Add GAZ_UNITS section
+  !  1.3       02/06/2004  New format for FMV section with RTTOV8 (P. Brunel)
+  !  1.4       15/06/2004  Corrected array dimension for coef % fmv_gas_pos (R Saunders)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -49,31 +51,31 @@ Subroutine rttov_readcoeffs_ascii  (&
   ! Modules used:
   ! Imported Parameters:
   Use rttov_const, Only :   &
-       & version_compatible_min  ,&
-       & version_compatible_max  ,&
-       & sensor_id_hi        ,&
-       & sensor_id_mw        ,&
-       & sensor_id_ir        ,&
-       & errorstatus_success ,&
-       & errorstatus_fatal   ,&
-       & gas_id_mixed        ,&
-       & gas_id_watervapour  ,&
-       & gas_id_ozone        ,&
-       & gas_id_wvcont       ,&
-       & gas_id_co2          ,&
-       & gas_id_n2o          ,&
-       & gas_id_co           ,&
-       & gas_id_ch4          ,&
-       & sensor_name         , &
-       & ngases_max          ,&
-       & gas_name            , &
-       & gas_unit_specconc
-  USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+        & version_compatible_min  ,&
+        & version_compatible_max  ,&
+        & sensor_id_hi        ,&
+        & sensor_id_mw        ,&
+        & sensor_id_ir        ,&
+        & errorstatus_success ,&
+        & errorstatus_fatal   ,&
+        & gas_id_mixed        ,&
+        & gas_id_watervapour  ,&
+        & gas_id_ozone        ,&
+        & gas_id_wvcont       ,&
+        & gas_id_co2          ,&
+        & gas_id_n2o          ,&
+        & gas_id_co           ,&
+        & gas_id_ch4          ,&
+        & sensor_name         , &
+        & ngases_max          ,&
+        & gas_name            , &
+        & gas_unit_specconc 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 
   ! Imported Type Definitions:
   Use rttov_types, Only : &
-       & rttov_coef 
+        & rttov_coef 
 
   Use parkind1, Only : jpim     ,jprb
   Implicit None
@@ -82,6 +84,8 @@ Subroutine rttov_readcoeffs_ascii  (&
 #include "rttov_errorreport.h"
 #include "rttov_skipcommentline.h"
 #include "rttov_deletecomment.h"
+#include "rttov_cmpuc.h"
+#include "rttov_findnextsection.h"
 
   ! subroutine arguments
   ! scalar arguments with intent(in):
@@ -89,10 +93,10 @@ Subroutine rttov_readcoeffs_ascii  (&
   Integer(Kind=jpim), Optional, Intent (in) :: channels(:)  ! list of channels to extract
 
   ! scalar arguments with intent(inout):
-  Type( rttov_coef ), Intent (inout) :: coef   ! coefficients 
+  Type( rttov_coef ), Intent (inout) :: coef   ! coefficients
 
   ! scalar arguments with intent(out):
-  Integer(Kind=jpim), Intent (out) :: errorstatus       ! return code 
+  Integer(Kind=jpim), Intent (out) :: errorstatus       ! return code
 
 
 
@@ -122,17 +126,14 @@ Subroutine rttov_readcoeffs_ascii  (&
   Character(len=32)  :: gas_Type
   Character(len=21)  :: section
   Character (len=80) :: errMessage
-  Character (len=22) :: NameOfRoutine = 'rttov_readcoeff_ascii '
-
-  ! Functions:
-  Logical :: rttov_cmpuc
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  Character (len=22) :: NameOfRoutine = 'rttov_readcoeffs_ascii'
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
   !- End of header --------------------------------------------------------
 
   ! 0 Initialise variables
   !---------------------------------------------
-  IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',0,ZHOOK_HANDLE)
   errorstatus     = errorstatus_success
   alloc_status(:) = 0
 
@@ -157,23 +158,23 @@ Subroutine rttov_readcoeffs_ascii  (&
 
      Case( 'IDENTIFICATION' )
         ! Identification section
-        ! 6 lines 
+        ! 6 lines
         Call rttov_skipcommentline ( file_lu, io_status )
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
            Return
         Endif
 
         Read( file_lu, *, iostat = io_status )&
-              & coef % id_platform,&
-              & coef % id_sat,&
-              & coef % id_inst 
+               & coef % id_platform,&
+               & coef % id_sat,&
+               & coef % id_inst 
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
            Return
         Endif
 
@@ -181,7 +182,7 @@ Subroutine rttov_readcoeffs_ascii  (&
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
            Return
         Endif
 
@@ -189,7 +190,7 @@ Subroutine rttov_readcoeffs_ascii  (&
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
            Return
         Endif
         Select Case (input_string)
@@ -207,18 +208,18 @@ Subroutine rttov_readcoeffs_ascii  (&
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
            Return
         Endif
         ! Error if the compatibility version of the coefficient file
         ! is not in the range defined by the constant module
         If(    coef % id_comp_lvl < version_compatible_min .Or.&
-              & coef % id_comp_lvl > version_compatible_max ) Then 
+               & coef % id_comp_lvl > version_compatible_max ) Then 
            errorstatus = errorstatus_fatal
            Write( errMessage,&
-                 & '( "Version of coefficient file is incompatible with RTTOV library")' ) 
+                  & '( "Version of coefficient file is incompatible with RTTOV library")' ) 
            Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
            Return
         Endif
 
@@ -226,7 +227,7 @@ Subroutine rttov_readcoeffs_ascii  (&
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
            Return
         Endif
 
@@ -234,7 +235,7 @@ Subroutine rttov_readcoeffs_ascii  (&
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
            Return
         Endif
 
@@ -245,7 +246,7 @@ Subroutine rttov_readcoeffs_ascii  (&
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
            Return
         Endif
 
@@ -254,8 +255,21 @@ Subroutine rttov_readcoeffs_ascii  (&
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
            Return
+        Endif
+
+        If( coef % id_comp_lvl > 7 ) then
+          ! fast model variables version
+          Read( file_lu, *, iostat = io_status ) coef % fmv_model_ver
+          If(io_status /= 0) Then
+             Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
+             errorstatus = errorstatus_fatal
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+             Return
+          Endif
+        Else
+          coef % fmv_model_ver = 7
         Endif
 
         ! number of channels stored
@@ -263,7 +277,7 @@ Subroutine rttov_readcoeffs_ascii  (&
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
            Return
         Endif
 
@@ -275,25 +289,25 @@ Subroutine rttov_readcoeffs_ascii  (&
            coef % fmv_chn = Size( channels )
         Endif
 
-        ! number of gases in file 
+        ! number of gases in file
         Read( file_lu, *, iostat = io_status ) coef % fmv_gas
-        If(io_status /= 0) Then
+	If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
            Return
         Endif
 
         ! allocate arrays of FAST_MODEL_VARIABLES section
         Allocate ( coef % fmv_gas_id ( coef % fmv_gas ), stat=alloc_status(1))
-        Allocate ( coef % fmv_gas_pos( ngases_max ), stat=alloc_status(2)) 
+        Allocate ( coef % fmv_gas_pos( ngases_max ), stat=alloc_status(2))
         Allocate ( coef % fmv_var ( coef % fmv_gas ), stat=alloc_status(3))
         Allocate ( coef % fmv_lvl ( coef % fmv_gas ), stat=alloc_status(4))
         If( Any(alloc_status /= 0) ) Then
            errorstatus = errorstatus_fatal
            Write( errMessage, '( "allocation of fmv coefs arrays")' )
            Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
            Return
         End If
 
@@ -304,7 +318,7 @@ Subroutine rttov_readcoeffs_ascii  (&
            If(io_status /= 0) Then
               Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
               errorstatus = errorstatus_fatal
-              IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
               Return
            Endif
            Call Rttov_deletecomment(gas_Type)
@@ -317,8 +331,8 @@ Subroutine rttov_readcoeffs_ascii  (&
               End If
            End Do
            If ( index == 0 ) Write(*,'(a)') &
-                & 'Error: gas type ' // Trim(gas_Type) // ' not recognised' 
-           ! store also the indice of this gas in the 
+                 & 'Error: gas type ' // Trim(gas_Type) // ' not recognised' 
+           ! store also the indice of this gas in the
            ! identification list
            ! so fmv_gas_pos(1) will give position of MxG in the file
            coef % fmv_gas_pos(coef % fmv_gas_id(index)) = index
@@ -326,15 +340,15 @@ Subroutine rttov_readcoeffs_ascii  (&
            ! number of variables/predictors by gaz
            ! number of levels(pres/absorber) by gaz (fmv_gas
            Read(file_lu,* ,iostat=io_status)&
-                 & coef % fmv_var(index), coef % fmv_lvl(index)  
+                  & coef % fmv_var(index), coef % fmv_lvl(index) 
            If(io_status /= 0) Then
               Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
               errorstatus = errorstatus_fatal
-              IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
               Return
            Endif
 
-           ! Transfer information to some "classical" variables 
+           ! Transfer information to some "classical" variables
            ! with more common names
            ! Note that the number of levels is taken from the Mixed Gases line
            Select Case( coef % fmv_gas_id(index) )
@@ -358,13 +372,13 @@ Subroutine rttov_readcoeffs_ascii  (&
            End Select
         End Do
 
-        ! Initialise the gaz units arary with defaults values 
+        ! Initialise the gaz units arary with defaults values
         ! (specific concetration kg/kg)
         Allocate ( coef % gaz_units  ( coef % fmv_gas ), stat=alloc_status(1) )
         If( Any(alloc_status /= 0) ) Then
            Write( errMessage, '( "allocation of gaz units coefs arrays")' )
            Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
            Return
         End If
         coef % gaz_units( : ) = gas_unit_specconc
@@ -374,7 +388,7 @@ Subroutine rttov_readcoeffs_ascii  (&
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
            Return
         Endif
 
@@ -389,7 +403,7 @@ Subroutine rttov_readcoeffs_ascii  (&
            errorstatus = errorstatus_fatal
            Write( errMessage, '( "allocation of ff coefs arrays")' )
            Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
            Return
         End If
 
@@ -397,17 +411,17 @@ Subroutine rttov_readcoeffs_ascii  (&
         If ( all_channels ) Then
            Do i = 1, coef % fmv_chn
               Read( file_lu, *, iostat = io_status )&
-                    & coef % ff_ori_chn(i), &
-                    & coef % ff_val_chn(i), &
-                    & coef % ff_cwn(i),     &
-                    & coef % ff_bco(i),     &
-                    & coef % ff_bcs(i),     &
-                    & coef % ff_gam(i) 
+                     & coef % ff_ori_chn(i), &
+                     & coef % ff_val_chn(i), &
+                     & coef % ff_cwn(i),     &
+                     & coef % ff_bco(i),     &
+                     & coef % ff_bcs(i),     &
+                     & coef % ff_gam(i) 
               If(io_status /= 0) Then
                  errorstatus = errorstatus_fatal
                  Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
                  errorstatus = errorstatus_fatal
-                 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
                  Return
               Endif
            End Do
@@ -422,21 +436,21 @@ Subroutine rttov_readcoeffs_ascii  (&
               errorstatus = errorstatus_fatal
               Write( errMessage, '( "allocation of ff coefs arrays")' )
               Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-              IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
               Return
            End If
            Do i = 1, file_channels
               Read( file_lu, *, iostat = io_status )&
-                    & ivalues0(i),&
-                    & ivalues1(i),&
-                    & values0(i) ,&
-                    & values1(i) ,&
-                    & values2(i) ,&
-                    & values3(i) 
+                     & ivalues0(i),&
+                     & ivalues1(i),&
+                     & values0(i) ,&
+                     & values1(i) ,&
+                     & values2(i) ,&
+                     & values3(i) 
               If(io_status /= 0) Then
                  Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
                  errorstatus = errorstatus_fatal
-                 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
                  Return
               Endif
            End Do
@@ -456,7 +470,7 @@ Subroutine rttov_readcoeffs_ascii  (&
               errorstatus = errorstatus_fatal
               Write( errMessage, '( "deallocation of ff coefs arrays")' )
               Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-              IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
               Return
            End If
         Endif
@@ -467,7 +481,7 @@ Subroutine rttov_readcoeffs_ascii  (&
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
            Return
         Endif
 
@@ -476,7 +490,7 @@ Subroutine rttov_readcoeffs_ascii  (&
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
            Return
         Endif
 
@@ -486,7 +500,7 @@ Subroutine rttov_readcoeffs_ascii  (&
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
            Return
         Endif
 
@@ -495,7 +509,7 @@ Subroutine rttov_readcoeffs_ascii  (&
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
            Return
         Endif
 
@@ -504,7 +518,7 @@ Subroutine rttov_readcoeffs_ascii  (&
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
            Return
         Endif
 
@@ -513,7 +527,7 @@ Subroutine rttov_readcoeffs_ascii  (&
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
            Return
         Endif
 
@@ -522,18 +536,18 @@ Subroutine rttov_readcoeffs_ascii  (&
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
            Return
         Endif
 
 
-        Allocate ( coef % fastem_coef  ( coef % fastem_coef_nb ), stat=alloc_status(1) ) 
-        Allocate ( coef % fastem_polar ( coef % fmv_chn ), stat=alloc_status(2) ) 
+        Allocate ( coef % fastem_coef  ( coef % fastem_coef_nb ), stat=alloc_status(1) )
+        Allocate ( coef % fastem_polar ( coef % fmv_chn ), stat=alloc_status(2) )
         If( Any(alloc_status /= 0) ) Then
            errorstatus = errorstatus_fatal
            Write( errMessage, '( "allocation of fastem coefs arrays")' )
            Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
            Return
         End If
 
@@ -542,7 +556,7 @@ Subroutine rttov_readcoeffs_ascii  (&
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
            Return
         Endif
 
@@ -555,7 +569,7 @@ Subroutine rttov_readcoeffs_ascii  (&
               errorstatus = errorstatus_fatal
               Write( errMessage, '( "allocation of fastem coefs arrays")' )
               Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-              IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
               Return
            End If
            Read(file_lu,*,iostat=io_status) ( ivalues0(i), i= 1, file_channels)
@@ -565,14 +579,14 @@ Subroutine rttov_readcoeffs_ascii  (&
               errorstatus = errorstatus_fatal
               Write( errMessage, '( "deallocation of fastem coefs arrays")' )
               Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-              IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
               Return
            End If
         Endif
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
            Return
         Endif
 
@@ -583,7 +597,7 @@ Subroutine rttov_readcoeffs_ascii  (&
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
            Return
         Endif
 
@@ -592,21 +606,21 @@ Subroutine rttov_readcoeffs_ascii  (&
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
            Return
         Endif
 
-        Allocate ( coef % ssirem_chn ( coef % fmv_chn ), stat=alloc_status(1) ) 
-        Allocate ( coef % ssirem_a0  ( coef % fmv_chn ), stat=alloc_status(2) ) 
-        Allocate ( coef % ssirem_a1  ( coef % fmv_chn ), stat=alloc_status(3) ) 
-        Allocate ( coef % ssirem_a2  ( coef % fmv_chn ), stat=alloc_status(4) ) 
-        Allocate ( coef % ssirem_xzn1( coef % fmv_chn ), stat=alloc_status(5) ) 
-        Allocate ( coef % ssirem_xzn2( coef % fmv_chn ), stat=alloc_status(6) ) 
+        Allocate ( coef % ssirem_chn ( coef % fmv_chn ), stat=alloc_status(1) )
+        Allocate ( coef % ssirem_a0  ( coef % fmv_chn ), stat=alloc_status(2) )
+        Allocate ( coef % ssirem_a1  ( coef % fmv_chn ), stat=alloc_status(3) )
+        Allocate ( coef % ssirem_a2  ( coef % fmv_chn ), stat=alloc_status(4) )
+        Allocate ( coef % ssirem_xzn1( coef % fmv_chn ), stat=alloc_status(5) )
+        Allocate ( coef % ssirem_xzn2( coef % fmv_chn ), stat=alloc_status(6) )
         If( Any(alloc_status /= 0) ) Then
            errorstatus = errorstatus_fatal
            Write( errMessage, '( "allocation of ssirem coefs arrays")' )
            Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
            Return
         End If
 
@@ -614,22 +628,22 @@ Subroutine rttov_readcoeffs_ascii  (&
            Do i = 1, coef % fmv_chn
 
               ! original chan number
-              ! constant coef 
+              ! constant coef
               ! first order coef
               ! second order coef
               ! 1st exponent on zenith angle
               ! 2nd exponent on zenith angle
               Read(file_lu,*,iostat=io_status)&
-                    & coef % ssirem_chn(i), &
-                    & coef % ssirem_a0(i),  &
-                    & coef % ssirem_a1(i),  &
-                    & coef % ssirem_a2(i),  &
-                    & coef % ssirem_xzn1(i),&
-                    & coef % ssirem_xzn2(i) 
+                     & coef % ssirem_chn(i), &
+                     & coef % ssirem_a0(i),  &
+                     & coef % ssirem_a1(i),  &
+                     & coef % ssirem_a2(i),  &
+                     & coef % ssirem_xzn1(i),&
+                     & coef % ssirem_xzn2(i) 
               If(io_status /= 0) Then
                  Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
                  errorstatus = errorstatus_fatal
-                 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
                  Return
               Endif
 
@@ -645,22 +659,22 @@ Subroutine rttov_readcoeffs_ascii  (&
               errorstatus = errorstatus_fatal
               Write( errMessage, '( "allocation of ssirem coefs arrays")' )
               Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-              IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
               Return
            End If
            Do i = 1, file_channels
               Read( file_lu, *, iostat = io_status )&
-                    & ivalues0(i),&
-                    & values0(i) ,&
-                    & values1(i) ,&
-                    & values2(i) ,&
-                    & values3(i) ,&
-                    & values4(i) 
+                     & ivalues0(i),&
+                     & values0(i) ,&
+                     & values1(i) ,&
+                     & values2(i) ,&
+                     & values3(i) ,&
+                     & values4(i) 
               If(io_status /= 0) Then
                  errorstatus = errorstatus_fatal
                  Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
                  errorstatus = errorstatus_fatal
-                 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
                  Return
               Endif
            End Do
@@ -680,27 +694,27 @@ Subroutine rttov_readcoeffs_ascii  (&
               errorstatus = errorstatus_fatal
               Write( errMessage, '( "deallocation of ssirem coefs arrays")' )
               Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-              IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
               Return
            End If
         Endif
 
         !-------------------------------------------------------
      Case ('GAZ_UNITS')
-        ! the array has already been allocated and initialised 
+        ! the array has already been allocated and initialised
         ! to specific concentration (kg/kg)
         !
-        ! This section needs one input line per gaz 
-        ! in the same order as the gaz list defined inside 
-        ! 
-        ! This is defining the units used for the sections 
+        ! This section needs one input line per gaz
+        ! in the same order as the gaz list defined inside
+        !
+        ! This is defining the units used for the sections
         ! REFERENCE_PROFILE and PROFILE_LIMITS
         !
         Call rttov_skipcommentline ( file_lu, io_status )
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
            Return
         Endif
 
@@ -708,7 +722,7 @@ Subroutine rttov_readcoeffs_ascii  (&
            Call rttov_skipcommentline (file_lu, io_status)
            If(io_status /= 0) Then
               errorstatus = errorstatus_fatal
-              IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
               Return
            Endif
 
@@ -716,7 +730,7 @@ Subroutine rttov_readcoeffs_ascii  (&
            If(io_status /= 0) Then
               Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
               errorstatus = errorstatus_fatal
-              IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
               Return
            Endif
 
@@ -728,7 +742,7 @@ Subroutine rttov_readcoeffs_ascii  (&
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
            Return
         Endif
 
@@ -738,7 +752,7 @@ Subroutine rttov_readcoeffs_ascii  (&
         If( Any(alloc_status /= 0) ) Then
            Write( errMessage, '( "allocation of ref profile coefs arrays")' )
            Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
            Return
         End If
 
@@ -746,22 +760,22 @@ Subroutine rttov_readcoeffs_ascii  (&
            Call rttov_skipcommentline (file_lu, io_status)
            If(io_status /= 0) Then
               errorstatus = errorstatus_fatal
-              IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
               Return
            Endif
 
-           ! units for reference gaz concentration is 
+           ! units for reference gaz concentration is
            ! specified in GAZ_UNITS section (default is specific concentration (kg/kg))
            !
            Do i = 1, coef % nlevels
               Read( file_lu, *, iostat=io_status ) &
-                    & pres                        ,&
-                    & coef % ref_prfl_t  ( i, n )  ,&
-                    & coef % ref_prfl_mr ( i, n ) 
+                     & pres                        ,&
+                     & coef % ref_prfl_t  ( i, n )  ,&
+                     & coef % ref_prfl_mr ( i, n ) 
               If(io_status /= 0) Then
                  Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
                  errorstatus = errorstatus_fatal
-                 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
                  Return
               Endif
               If( coef % fmv_gas_id(n) == gas_id_mixed) coef % ref_prfl_p( i ) = pres
@@ -775,7 +789,7 @@ Subroutine rttov_readcoeffs_ascii  (&
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
            Return
         Endif
 
@@ -788,7 +802,7 @@ Subroutine rttov_readcoeffs_ascii  (&
            errorstatus = errorstatus_fatal
            Write( errMessage, '( "allocation of profile limits arrays")' )
            Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
            Return
         End If
 
@@ -797,11 +811,11 @@ Subroutine rttov_readcoeffs_ascii  (&
            ! max temperature (K)   (levels)
            ! min temperature (K)   (levels)
            Read(file_lu,*,iostat=io_status)&
-                 & coef % lim_prfl_p(l), coef % lim_prfl_tmax(l), coef % lim_prfl_tmin(l)  
+                  & coef % lim_prfl_p(l), coef % lim_prfl_tmax(l), coef % lim_prfl_tmin(l) 
            If(io_status /= 0) Then
               Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
               errorstatus = errorstatus_fatal
-              IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
               Return
            Endif
         End Do
@@ -811,7 +825,7 @@ Subroutine rttov_readcoeffs_ascii  (&
            If(io_status /= 0) Then
               Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
               errorstatus = errorstatus_fatal
-              IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
               Return
            Endif
 
@@ -824,11 +838,11 @@ Subroutine rttov_readcoeffs_ascii  (&
               ! according to
               ! units specified in GAZ_UNITS section (default is specific concentration (kg/kg))
               Read(file_lu,*,iostat=io_status) &
-                    & pres, coef % lim_prfl_gmax( i , n ), coef % lim_prfl_gmin( i , n)  
+                     & pres, coef % lim_prfl_gmax( i , n ), coef % lim_prfl_gmin( i , n) 
               If(io_status /= 0) Then
                  Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
                  errorstatus = errorstatus_fatal
-                 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
                  Return
               Endif
            End Do
@@ -841,7 +855,7 @@ Subroutine rttov_readcoeffs_ascii  (&
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
            Return
         Endif
 
@@ -849,11 +863,11 @@ Subroutine rttov_readcoeffs_ascii  (&
         ! in separate files.
         ! This possibility could be used to store very large coefficient files
         ! (large number of channels or gases)
-        ! Section contains 1 line per gaz in the same order as the 
+        ! Section contains 1 line per gaz in the same order as the
         ! FAST_MODEL_VARIABLES section
         ! line indicates the filename of the coefficient for that gas
         !
-        ! No verification is done on the file. 
+        ! No verification is done on the file.
         ! header lines starting with "!" sign are skipped
 
         ! loop on gases
@@ -862,7 +876,7 @@ Subroutine rttov_readcoeffs_ascii  (&
            If(io_status /= 0) Then
               Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
               errorstatus = errorstatus_fatal
-              IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
               Return
            Endif
 
@@ -871,7 +885,7 @@ Subroutine rttov_readcoeffs_ascii  (&
            If(io_status /= 0) Then
               Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
               errorstatus = errorstatus_fatal
-              IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
               Return
            Endif
 
@@ -883,18 +897,18 @@ Subroutine rttov_readcoeffs_ascii  (&
               Call rttov_opencoeff (errorstatus, input_string, file_lu_coef,  for_output)
               If ( errorstatus /= 0 ) Then
                  errorstatus = errorstatus_fatal
-                 Write( errMessage, '( "Error opening sub_coef file" )' ) 
+                 Write( errMessage, '( "Error opening sub_coef file" )' )
                  Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-                 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
                  Return
               Endif
               Call rttov_skipcommentline ( file_lu_coef, io_status )
               If(io_status /= 0) Then
                  Write( errMessage, &
-                       & '( "I/O error while reading sub_coef file ",i5 )' ) io_status 
+                        & '( "I/O error while reading sub_coef file ",i5 )' ) io_status 
                  Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
                  errorstatus = errorstatus_fatal
-                 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
                  Return
               Endif
            Else
@@ -905,12 +919,12 @@ Subroutine rttov_readcoeffs_ascii  (&
 
            Case(gas_id_mixed)
               nvalues      = coef % nmixed
-              Allocate ( coef % mixedgas ( coef % nlevels, coef % fmv_chn, coef % nmixed), stat= alloc_status(1)) 
+              Allocate ( coef % mixedgas ( coef % nlevels, coef % fmv_chn, coef % nmixed), stat= alloc_status(1))
               If( Any(alloc_status /= 0) ) Then
                  errorstatus = errorstatus_fatal
                  Write( errMessage, '( "allocation of MxG coefs arrays")' )
                  Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-                 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
                  Return
               End If
               If( all_channels ) Then
@@ -921,7 +935,7 @@ Subroutine rttov_readcoeffs_ascii  (&
                     errorstatus = errorstatus_fatal
                     Write( errMessage, '( "allocation of MxG coefs arrays")' )
                     Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-                    IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
                     Return
                  End If
 
@@ -929,161 +943,161 @@ Subroutine rttov_readcoeffs_ascii  (&
 
            Case(gas_id_watervapour)
               nvalues      = coef % nwater
-              Allocate ( coef % watervapour ( coef % nlevels, coef % fmv_chn, coef % nwater), stat= io_status) 
+              Allocate ( coef % watervapour ( coef % nlevels, coef % fmv_chn, coef % nwater), stat= io_status)
               If( Any(alloc_status /= 0) ) Then
                  errorstatus = errorstatus_fatal
                  Write( errMessage, '( "allocation of WV coefs arrays")' )
                  Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-                 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
                  Return
               End If
               If( all_channels ) Then
                  coeffsarray => coef % watervapour
               Else
-                 Allocate( coeffsarray( coef % nlevels, file_channels, coef % nwater ), stat= alloc_status(1)) 
+                 Allocate( coeffsarray( coef % nlevels, file_channels, coef % nwater ), stat= alloc_status(1))
                  If( Any(alloc_status /= 0) ) Then
                     errorstatus = errorstatus_fatal
                     Write( errMessage, '( "allocation of WV coefs arrays")' )
                     Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-                    IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
                     Return
                  End If
               Endif
 
            Case(gas_id_ozone)
               nvalues      = coef % nozone
-              Allocate ( coef % ozone ( coef % nlevels, coef % fmv_chn, coef % nozone), stat= alloc_status(1)) 
+              Allocate ( coef % ozone ( coef % nlevels, coef % fmv_chn, coef % nozone), stat= alloc_status(1))
               If( Any(alloc_status /= 0) ) Then
                  errorstatus = errorstatus_fatal
                  Write( errMessage, '( "allocation of O3 coefs arrays")' )
                  Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-                 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
                  Return
               End If
               If( all_channels ) Then
                  coeffsarray => coef % ozone
               Else
-                 Allocate( coeffsarray( coef % nlevels, file_channels, coef % nozone ), stat= alloc_status(1)) 
+                 Allocate( coeffsarray( coef % nlevels, file_channels, coef % nozone ), stat= alloc_status(1))
                  If( Any(alloc_status /= 0) ) Then
                     errorstatus = errorstatus_fatal
                     Write( errMessage, '( "allocation of O3 coefs arrays")' )
                     Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-                    IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
                     Return
                  End If
               Endif
 
            Case(gas_id_wvcont)
               nvalues      = coef % nwvcont
-              Allocate ( coef % wvcont ( coef % nlevels, coef % fmv_chn, coef % nwvcont), stat= alloc_status(1)) 
+              Allocate ( coef % wvcont ( coef % nlevels, coef % fmv_chn, coef % nwvcont), stat= alloc_status(1))
               If( Any(alloc_status /= 0) ) Then
                  errorstatus = errorstatus_fatal
                  Write( errMessage, '( "allocation of WV continuum coefs arrays")' )
                  Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-                 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
                  Return
               End If
               If( all_channels ) Then
                  coeffsarray => coef % wvcont
               Else
-                 Allocate( coeffsarray( coef % nlevels, file_channels, coef % nwvcont ), stat= alloc_status(1)) 
+                 Allocate( coeffsarray( coef % nlevels, file_channels, coef % nwvcont ), stat= alloc_status(1))
                  If( Any(alloc_status /= 0) ) Then
                     errorstatus = errorstatus_fatal
                     Write( errMessage, '( "allocation of WV continuum coefs arrays")' )
                     Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-                    IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
                     Return
                  End If
               Endif
 
            Case(gas_id_co2)
               nvalues      = coef % nco2
-              Allocate ( coef % co2 ( coef % nlevels, coef % fmv_chn, coef % nco2), stat= alloc_status(1)) 
+              Allocate ( coef % co2 ( coef % nlevels, coef % fmv_chn, coef % nco2), stat= alloc_status(1))
               If( Any(alloc_status /= 0) ) Then
                  errorstatus = errorstatus_fatal
                  Write( errMessage, '( "allocation of CO2 coefs arrays")' )
                  Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-                 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
                  Return
               End If
               If( all_channels ) Then
                  coeffsarray => coef % co2
               Else
-                 Allocate( coeffsarray( coef % nlevels, file_channels, coef % nco2 ), stat= alloc_status(1)) 
+                 Allocate( coeffsarray( coef % nlevels, file_channels, coef % nco2 ), stat= alloc_status(1))
                  If( Any(alloc_status /= 0) ) Then
                     errorstatus = errorstatus_fatal
                     Write( errMessage, '( "allocation of CO2 coefs arrays")' )
                     Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-                    IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
                     Return
                  End If
               Endif
 
            Case(gas_id_n2o)
               nvalues      = coef % nn2o
-              Allocate ( coef % n2o ( coef % nlevels, coef % fmv_chn, coef % nn2o), stat= alloc_status(1)) 
+              Allocate ( coef % n2o ( coef % nlevels, coef % fmv_chn, coef % nn2o), stat= alloc_status(1))
               If( Any(alloc_status /= 0) ) Then
                  errorstatus = errorstatus_fatal
                  Write( errMessage, '( "allocation of N2O coefs arrays")' )
                  Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-                 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
                  Return
               End If
               If( all_channels ) Then
                  coeffsarray => coef % n2o
               Else
-                 Allocate( coeffsarray( coef % nlevels, file_channels, coef % nn2o ), stat= alloc_status(1)) 
+                 Allocate( coeffsarray( coef % nlevels, file_channels, coef % nn2o ), stat= alloc_status(1))
                  If( Any(alloc_status /= 0) ) Then
                     errorstatus = errorstatus_fatal
                     Write( errMessage, '( "allocation of N2O coefs arrays")' )
                     Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-                    IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
                     Return
                  End If
               Endif
 
            Case(gas_id_co)
               nvalues      = coef % nco
-              Allocate ( coef % co ( coef % nlevels, coef % fmv_chn, coef % nco), stat= alloc_status(1)) 
+              Allocate ( coef % co ( coef % nlevels, coef % fmv_chn, coef % nco), stat= alloc_status(1))
               If( Any(alloc_status /= 0) ) Then
                  errorstatus = errorstatus_fatal
                  Write( errMessage, '( "allocation of CO coefs arrays")' )
                  Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-                 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
                  Return
               End If
               If( all_channels ) Then
                  coeffsarray => coef % co
               Else
-                 Allocate( coeffsarray( coef % nlevels, file_channels, coef % nco ), stat= alloc_status(1)) 
+                 Allocate( coeffsarray( coef % nlevels, file_channels, coef % nco ), stat= alloc_status(1))
                  If( Any(alloc_status /= 0) ) Then
                     errorstatus = errorstatus_fatal
                     Write( errMessage, '( "allocation of CO coefs arrays")' )
                     Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-                    IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
                     Return
                  End If
               Endif
 
            Case(gas_id_ch4)
               nvalues      = coef % nch4
-              Allocate ( coef % ch4 ( coef % nlevels, coef % fmv_chn, coef % nch4), stat= alloc_status(1)) 
+              Allocate ( coef % ch4 ( coef % nlevels, coef % fmv_chn, coef % nch4), stat= alloc_status(1))
               If( Any(alloc_status /= 0) ) Then
                  errorstatus = errorstatus_fatal
                  Write( errMessage, '( "allocation of CH4 coefs arrays")' )
                  Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-                 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
                  Return
               End If
               If( all_channels ) Then
                  coeffsarray => coef % ch4
               Else
-                 Allocate( coeffsarray( coef % nlevels, file_channels, coef % nch4 ), stat= alloc_status(1)) 
+                 Allocate( coeffsarray( coef % nlevels, file_channels, coef % nch4 ), stat= alloc_status(1))
                  If( Any(alloc_status /= 0) ) Then
                     errorstatus = errorstatus_fatal
                     Write( errMessage, '( "allocation of CH4 coefs arrays")' )
                     Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-                    IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
                     Return
                  End If
               Endif
@@ -1092,14 +1106,14 @@ Subroutine rttov_readcoeffs_ascii  (&
            End Select
 
            Read( file_lu_coef, *, iostat=io_status ) (((coeffsarray(i,j,k), &
-                 & i = 1, coef % nlevels),&
-                 & j = 1, file_channels),&
-                 & k = 1, nvalues) 
+                  & i = 1, coef % nlevels),&
+                  & j = 1, file_channels),&
+                  & k = 1, nvalues) 
            If(io_status /= 0) Then
               errmessage = 'erreur lecture'
               Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
               errorstatus = errorstatus_fatal
-              IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
               Return
            Endif
 
@@ -1129,7 +1143,7 @@ Subroutine rttov_readcoeffs_ascii  (&
                  errorstatus = errorstatus_fatal
                  Write( errMessage, '( "deallocation of intermediate coefs array")' )
                  Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-                 IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
                  Return
               End If
            Endif
@@ -1144,7 +1158,7 @@ Subroutine rttov_readcoeffs_ascii  (&
 
         !-------------------------------------------------------
      Case ('END')
-        IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
         Return
 
      Case default
@@ -1154,9 +1168,9 @@ Subroutine rttov_readcoeffs_ascii  (&
      End Select
 
   End Do readfile
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
 
 
-  IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1,ZHOOK_HANDLE)
 
 
 End Subroutine rttov_readcoeffs_ascii

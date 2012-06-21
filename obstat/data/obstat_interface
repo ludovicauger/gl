@@ -23,7 +23,7 @@ fi
 
 if [[ "$CLASS1" = 'e4' ]] ; then
   # ERA-40 expver is by default taken from "best experiment list", unless an explicit experiment is specified
-  if [[ "$EXPVER1" = '' ]] ; then
+  if [[ "$EXPVER1" = '' || "$EXPVER1" = 0001  || "$EXPVER1" = 1 ]] ; then
     EXPVER1='BestERA'
   fi
 fi
@@ -60,6 +60,7 @@ do
       # ERA-40 expver is by default taken from "best experiment list"
     EXPVER=$EXPVER1 
     CLASS=$CLASS1
+    STREAM=${STREAM1:-DA}
     if [ $CLASS2 ] ; then
       #  OVERFILE only used if two experiments are specified, and then only used to add the control experiment
       if [[ "$EXEDIR_DEFINED" = 'no' ]] ; then
@@ -78,6 +79,7 @@ do
   else
     EXPVER=$EXPVER2
     CLASS=$CLASS2
+    STREAM=${STREAM2:-DA}
     OVERFILE=''
     SHOWPLOT='no'
   fi
@@ -186,6 +188,7 @@ do
       ecfsopslogdate1=20030501
       newtypeesuitelogdate=20020225
       ecfsesuitelogdate=20020424
+      ecfsesuitelogdate1=20030501
 
       if [[ $actualdate -lt $ecfsopslogdate ]] ; then
         ecd ec:/emos/$EXPVER
@@ -227,7 +230,11 @@ do
               ecd $ecsfdir
               ecp -o ec:${dd}.tar.Z ${actualdate}.tar.Z
             else
-              ecp -o ec:/emos/epop/${EXPVER}${actualdate}??DAobstat.txt .
+              if [[ $actualdate -lt $ecfsesuitelogdate1 ]] ; then
+                ecp -o ec:/emos/epop/${EXPVER}${actualdate}??DAobstat.txt .
+              else
+                ecp -o ec:/emos/obstat/${EXPVER}/${yyyy}${mm}/${EXPVER}${actualdate}??DAobstat.txt .
+              fi
               for cycle in 00 06 12 18
               do
                 if [[ -f ${EXPVER}${actualdate}${cycle}DAobstat.txt ]] ; then
@@ -297,7 +304,9 @@ do
     if [[ "$TSTEP" = '' ]] ; then
       TSTEP=$TSTEP_MINIMUM
     else
-      [[ $TSTEP -lt $TSTEP_MINIMUM ]] && TSTEP=$TSTEP_MINIMUM
+      if [[ $USE_ECFSLOG = 'yes' || $USE_ECFSLOG = 'YES' ]] ; then
+        [[ $TSTEP -lt $TSTEP_MINIMUM ]] && TSTEP=$TSTEP_MINIMUM
+      fi
     fi
   else
     # Feedback files are stored with a 6 hour frequency

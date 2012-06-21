@@ -26,21 +26,21 @@
   INTEGER :: nscan(JPSCAN), nscanch(JPCHAN,JPSCAN)
   INTEGER :: nscanchb(JPCHAN,JPSCAN,JBAND)
 
-  REAL(KIND=LONG) :: vmean_abs(JPCHAN), vmean_dep(JPCHAN)
-  REAL(KIND=LONG) :: vstd_abs(JPCHAN),  vstd_dep(JPCHAN)
+  REAL(KIND=JPIL) :: vmean_abs(JPCHAN), vmean_dep(JPCHAN)
+  REAL(KIND=JPIL) :: vstd_abs(JPCHAN),  vstd_dep(JPCHAN)
  
-  REAL(KIND=LONG) :: vmnsc(JPCHAN,JPSCAN), vstdsc(JPCHAN,JPSCAN)
-  REAL(KIND=LONG) :: vmnscb(JPCHAN,JPSCAN,JBAND), vstdscb(JPCHAN,JPSCAN,JBAND)
+  REAL(KIND=JPIL) :: vmnsc(JPCHAN,JPSCAN), vstdsc(JPCHAN,JPSCAN)
+  REAL(KIND=JPIL) :: vmnscb(JPCHAN,JPSCAN,JBAND), vstdscb(JPCHAN,JPSCAN,JBAND)
 
   INTEGER :: nobst(JPCHAN)
   INTEGER :: nscant(JPSCAN), nscancht(JPCHAN,JPSCAN)
   INTEGER :: nscanchbt(JPCHAN,JPSCAN,JBAND)
 
-  REAL(KIND=LONG) :: vmean_abst(JPCHAN), vmean_dept(JPCHAN)
-  REAL(KIND=LONG) :: vstd_abst(JPCHAN),  vstd_dept(JPCHAN)
+  REAL(KIND=JPIL) :: vmean_abst(JPCHAN), vmean_dept(JPCHAN)
+  REAL(KIND=JPIL) :: vstd_abst(JPCHAN),  vstd_dept(JPCHAN)
  
-  REAL(KIND=LONG) :: vmnsct(JPCHAN,JPSCAN), vstdsct(JPCHAN,JPSCAN)
-  REAL(KIND=LONG) :: vmnscbt(JPCHAN,JPSCAN,JBAND), vstdscbt(JPCHAN,JPSCAN,JBAND)
+  REAL(KIND=JPIL) :: vmnsct(JPCHAN,JPSCAN), vstdsct(JPCHAN,JPSCAN)
+  REAL(KIND=JPIL) :: vmnscbt(JPCHAN,JPSCAN,JBAND), vstdscbt(JPCHAN,JPSCAN,JBAND)
 
 ! Start of Routine.
 ! -----------------

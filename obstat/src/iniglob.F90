@@ -8,7 +8,16 @@ use globvar
 use obsdata
 use msgpass
 implicit none
-integer k1,k2,k3,jj
+integer k1,k2,k3,jj,iloc
+integer imodoro
+integer irtyp_item, idtyp_item, irins_item, irlat_item, irlon_item
+integer idpre_item, irtim_item, idval_item, ifgdp_item, iandp_item
+integer iober_item, ifger_item, il1dp_item, ih1dp_item, il2dp_item
+integer ipbgr_item, ipval_item, ibcor_item, idate_item, istid_item
+integer ibcctrl_item, idsta_item, irsta_item, irevt_item, irspe_item
+integer idflg_item, idevt_item, iubfg_item, iwind_item, inccv_item
+integer ibent_item, iafit_item, ihbhr_item, isoe_item, ibfit_item
+integer iarfit_item, ibrfit_item
 real ztime,zzz
 character(len=100) cbufrcfgFname   ! old name for ccodecfgFname
 character(len=10) CL_myproc
@@ -18,10 +27,12 @@ character(len=80) CL_filename
 namelist/namobstat/ctitle, &
          cfbFname,cstatoutFname,cstatinFname,cgenecfgFname, &
          cbufrcfgFname,ccodecfgFname,cstat2Fname, &
-         lrecycle,lupdstat,lprthard,lplot,lfixaxes,lmerge, &
+         lrecycle,lupdstat,lprthard,lplot,lfixaxes,lfixflex,lmerge, &
          loldrms,loverlay,lstdev,lwhiskers,lasciidump,lbindump,lsavemem, &
-         lplotisol,lplotempty,clayout,minpop,iverb,imaxread,cobsformat,&
-         odbfiletype,humminlev,lodbstat,lwrbufrtypes
+         lplotisol,lplotempty,clayout,minpop,iverb,imaxread,idatecycle, &
+	 cobsformat,odbfiletype,humminlev,lodbstat,lwrbufrtypes, &
+	 odsnorth,odssouth,odseast,odswest,odsflagfilter,ctovsornot, &
+         lplotbias, lplotairsbias, lodswrite, lscatterwrite
 
 ztiny=sqrt(tiny(zzz))  ! globvar constant initialization (smallest real)
 zhuge=sqrt(huge(zzz))  ! globvar constant initialization (big real)
@@ -54,6 +65,7 @@ cstat2Fname='none'
 cgenecfgFname='general.cfg'
 cbufrcfgFname='undef'
 ccodecfgFname='bufrcodes.cfg'
+ctovsornot='not_tovs'
 lrecycle=.false.
 lmerge=.false.
 if (nproc > 1) lmerge=.false.
@@ -62,6 +74,7 @@ lprthard=.true.
 lplot=.true.
 if (nproc > 1) lplot=.false.
 lfixaxes=.false.
+lfixflex=.true.
 loldrms=.false.
 loverlay=.false.
 lstdev=.false.
@@ -73,13 +86,24 @@ lwrbufrtypes=.true.
 lsavemem=.true.
 lplotisol=.true.
 lplotempty=.false.
-humminlev=300.
+lplotbias=.true.
+lplotairsbias=.false.
+lodswrite=.true.
+lscatterwrite=.true.
+lplothistbias=.false.
+humminlev=70.
 clayout='A4'
-minpop=3
+minpop=5
 iverb=1
 imaxread=999999999
+idatecycle=1900010100
 cobsformat='undefined'
-odbfiletype='undefined'
+odbfiletype='undf'
+odsnorth=-999.
+odssouth=-999.
+odseast=-999.
+odswest=-999.
+odsflagfilter=-999
 
 iunit=67
 iunitairs=68
@@ -93,40 +117,52 @@ if (cbufrcfgFname/='undef') &
       ccodecfgFname=cbufrcfgFname   !use old name for backwards compatibility
 
 if (myproc==1) then
-print*,'iniglob: Input namelist values :'
-print*,'iniglob:ctitle=',trim(ctitle)
-print*,'iniglob:cfbFname=',trim(cfbFname)
-print*,'iniglob:cstatoutFname=',trim(cstatoutFname)
-print*,'iniglob:cstatinFname =',trim(cstatinFname)
-print*,'iniglob:cstat2Fname =',trim(cstat2Fname)
-print*,'iniglob:cgenecfgFname=',trim(cgenecfgFname)
-print*,'iniglob:cbufrcfgFname=',trim(cbufrcfgFname)
-print*,'iniglob:ccodecfgFname=',trim(ccodecfgFname)
-print*,'iniglob:lrecycle=',lrecycle
-print*,'iniglob:lmerge=',lmerge
-print*,'iniglob:lupdstat=',lupdstat
-print*,'iniglob:lprthard=',lprthard
-print*,'iniglob:lplot=',lplot
-print*,'iniglob:lfixaxes=',lfixaxes
-print*,'iniglob:loldrms=',loldrms
-print*,'iniglob:loverlay=',loverlay
-print*,'iniglob:lstdev=',lstdev
-print*,'iniglob:lwhiskers=',lwhiskers
-print*,'iniglob:lasciidump=',lasciidump
-print*,'iniglob:lbindump=',lbindump
-print*,'iniglob:lsavemem=',lsavemem
-print*,'iniglob:lplotisol=',lplotisol
-print*,'iniglob:lplotempty=',lplotempty
-print*,'iniglob:humminlev=',humminlev
-print*,'iniglob:lodbstat=',lodbstat
-print*,'iniglob:lwrbufrtypes=',lwrbufrtypes
-print*,'iniglob:clayout=',clayout
-print*,'iniglob:minpop=',minpop
-print*,'iniglob:iverb=',iverb
-print*,'iniglob:imaxread=',imaxread
-print*,'iniglob:cobsformat=',cobsformat
-print*,'iniglob:odbfiletype=',odbfiletype
-print*,' '
+  print*,'iniglob: Input namelist values :'
+  print*,'iniglob:ctitle=',trim(ctitle)
+  print*,'iniglob:cfbFname=',trim(cfbFname)
+  print*,'iniglob:cstatoutFname=',trim(cstatoutFname)
+  print*,'iniglob:cstatinFname =',trim(cstatinFname)
+  print*,'iniglob:cstat2Fname =',trim(cstat2Fname)
+  print*,'iniglob:cgenecfgFname=',trim(cgenecfgFname)
+  print*,'iniglob:cbufrcfgFname=',trim(cbufrcfgFname)
+  print*,'iniglob:ccodecfgFname=',trim(ccodecfgFname)
+  print*,'iniglob:ctovsornot=',trim(ctovsornot)
+  print*,'iniglob:lrecycle=',lrecycle
+  print*,'iniglob:lmerge=',lmerge
+  print*,'iniglob:lupdstat=',lupdstat
+  print*,'iniglob:lprthard=',lprthard
+  print*,'iniglob:lplot=',lplot
+  print*,'iniglob:lfixaxes=',lfixaxes
+  print*,'iniglob:lfixflex=',lfixflex
+  print*,'iniglob:loldrms=',loldrms
+  print*,'iniglob:loverlay=',loverlay
+  print*,'iniglob:lstdev=',lstdev
+  print*,'iniglob:lwhiskers=',lwhiskers
+  print*,'iniglob:lasciidump=',lasciidump
+  print*,'iniglob:lbindump=',lbindump
+  print*,'iniglob:lsavemem=',lsavemem
+  print*,'iniglob:lplotisol=',lplotisol
+  print*,'iniglob:lplotempty=',lplotempty
+  print*,'iniglob:humminlev=',humminlev
+  print*,'iniglob:lodbstat=',lodbstat
+  print*,'iniglob:lplotbias=',lplotbias
+  print*,'iniglob:lplotairsbias=',lplotairsbias
+  print*,'iniglob:lodswrite=',lodswrite
+  print*,'iniglob:lscatterwrite=',lscatterwrite
+  print*,'iniglob:lwrbufrtypes=',lwrbufrtypes
+  print*,'iniglob:clayout=',clayout
+  print*,'iniglob:minpop=',minpop
+  print*,'iniglob:iverb=',iverb
+  print*,'iniglob:imaxread=',imaxread
+  print*,'iniglob:idatecycle=',idatecycle
+  print*,'iniglob:cobsformat=',cobsformat
+  print*,'iniglob:odbfiletype=',odbfiletype
+  print*,'iniglob:odsnorth=',odsnorth
+  print*,'iniglob:odssouth=',odssouth
+  print*,'iniglob:odseast=',odseast
+  print*,'iniglob:odswest=',odswest
+  print*,'iniglob:odsflagfilter=',odsflagfilter
+  print*,' '
 endif
 
 if (nproc > 1 .and. lplot) then
@@ -158,78 +194,300 @@ select case (cobsformat)
 end select
 
 !! Setup obs pointers EXACTLY like in module obsdata with their comments !!
+!! It is expected that all real variables are first in the ODB request,
+!! followed by all the integer requests. This allows obstat to be run 
+!! at 32 bit real precision in order to save space.
+!! The variables nbfbk_real, nbfbk_int and nvirtual that control
+!! dimensioning of rfbk and mfbk in odbread are calcuted in this 
+!! routine based on the assumption that this real, integer and 
+!! virtual data split rule is conformed to.
+
+! ifbkloc links the item number with the location in the rfbk and mfbk files
 
 print*,'iniglob:Setting up pointers of obs feedback items'
-irtyp =1 
-cobit(1)='report type'
-idtyp =2 
-cobit(2)='datum parameter code'
-irins =3 
-cobit(3)='report instrument/sensor type'
-irlat =4 
-cobit(4)='report latitude'
-irlon =5 
-cobit(5)='report longitude'
-idpre =6 
-cobit(6)='datum vertical coordinate'
-irtim =7 
-cobit(7)='report time (hours)'
-idval =8 
-cobit(8)='datum observed value'
-ifgdp =9
-cobit(9)='background departure o-b'
-iandp =10
-cobit(10)='analysis departure o-a'
-iober =11
-cobit(11)='observation standard error'
-ifger =12
-cobit(12)='background standard error'
-il1dp =13
-cobit(13)='lo-res departure update 1'
-ih1dp =14
-cobit(14)='hi-res departure update 1'
-il2dp =15
-cobit(15)='lo-res departure update 2'
-ipbgr =16
-cobit(16)='probability of gross error'
-ipval =17
-cobit(17)='range of possible values'
-ibcor =18
-cobit(18)='bias correction of obs'
-idate =19
-cobit(19)='date yyyymmdd'
-istid =20
-cobit(20)='integer station ID'
 
-! Integer part follows here
-idsta =21
-cobit(21)='datum status (bits 27-30)'
-irsta =22
-cobit(22)='report status (bits 27-30)'
-irevt =23
-cobit(23)='report/blk events (17+15bits)'
-irspe =24
-cobit(24)='report-type specific events'
-idflg =25
-cobit(25)='datum flags (4+4+4+4bits 16-31)'
-idevt =26
-cobit(26)='datum events (bits 4-30)'
-ivirt=27
-cobit(27)='datum-type specific information'
+! Over-dimension cobit and ifbkloc
+if (allocated(cobit)) deallocate(cobit)
+allocate (cobit(10000))
+allocate (ifbkloc(10000))
 
-! These are virtual items, computed only in updsoft
-iubfg =28
-cobit(28)='background dept (no bias cor.) o-b'
-iwind =29
-cobit(29)='wind speed'
-inccv =30
-cobit(30)='incremental convergence'
-ibent =31
-cobit(31)='Bennett''s diagnostic'
-iafit =32
-cobit(32)='normalised analysis fit'
-ihbhr =33
-cobit(33)='sqrt(HBH+R)'
+cobit(:)='Undefined item'
+ifbkloc(:)=nindef
+
+iloc=0
+! idtyp is varno@body      SQL location  1
+idtyp_item =2
+iloc=iloc+1
+idtyp=iloc 
+cobit(idtyp_item)='datum parameter code'
+ifbkloc(idtyp_item)=iloc
+
+! irlat is lat@hdr , converted to degrees      SQL location  2
+irlat_item =4 
+iloc=iloc+1
+irlat=iloc
+cobit(irlat_item)='report latitude'
+ifbkloc(irlat_item)=iloc
+
+! irlon is lon@hdr , converted to degrees      SQL location  3
+irlon_item =5 
+iloc=iloc+1
+irlon=iloc
+cobit(irlon_item)='report longitude'
+ifbkloc(irlon_item)=iloc
+
+! idpre is press@body, with some doctoring      SQL location  4
+idpre_item =6 
+iloc=iloc+1
+idpre=iloc
+cobit(idpre_item)='datum vertical coordinate'
+ifbkloc(idpre_item)=iloc
+
+! idval is obsvalue@body      SQL location  5
+idval_item =8 
+iloc=iloc+1
+idval=iloc
+cobit(idval_item)='datum observed value'
+ifbkloc(idval_item)=iloc
+
+! ifgdp is fg_depar@body      SQL location  6
+ifgdp_item =9
+iloc=iloc+1
+ifgdp=iloc
+cobit(ifgdp_item)='background departure o-b'
+ifbkloc(ifgdp_item)=iloc
+
+! iandp is an_depar@body      SQL location  7
+iandp_item =10
+iloc=iloc+1
+iandp=iloc
+cobit(iandp_item)='analysis departure o-a'
+ifbkloc(iandp_item)=iloc
+
+! iober is obs_error@errstat      SQL location  8
+iober_item =11
+iloc=iloc+1
+iober =iloc
+cobit(iober_item)='observation standard error'
+ifbkloc(iober_item)=iloc
+
+! ifger is fg_error@errstat      SQL location  9
+ifger_item =12
+iloc=iloc+1
+ifger=iloc
+cobit(ifger_item)='background standard error'
+ifbkloc(ifger_item)=iloc
+
+! il1dp is lores[1]@update      SQL location 10
+il1dp_item =13
+iloc=iloc+1
+il1dp=iloc
+cobit(il1dp_item)='lo-res departure update 1'
+ifbkloc(il1dp_item)=iloc
+
+! ih1dp is hires[1]@update      SQL location 11
+ih1dp_item =14
+iloc=iloc+1
+ih1dp=iloc
+cobit(ih1dp)='hi-res departure update 1'
+ifbkloc(ih1dp_item)=iloc
+
+! il2dp is lores[2]@update      SQL location 12
+il2dp_item =15
+iloc=iloc+1
+il2dp=iloc
+cobit(il2dp_item)='lo-res departure update 2'
+ifbkloc(il2dp_item)=iloc
+
+! ipbgr is fg_check_1@update      SQL location 13
+ipbgr_item =16
+iloc=iloc+1
+ipbgr=iloc
+cobit(ipbgr_item)='probability of gross error'
+ifbkloc(ipbgr_item)=iloc
+
+! ipval is fg_check_2@update      SQL location 14
+ipval_item =17
+iloc=iloc+1
+ipval=iloc
+cobit(ipval_item)='range of possible values'
+ifbkloc(ipval_item)=iloc
+
+! ibcor is biascorr@body      SQL location 15
+ibcor_item =18
+iloc=iloc+1
+ibcor=iloc
+cobit(ibcor_item)='bias correction of obs'
+ifbkloc(ibcor_item)=iloc
+
+! istid is statid@hdr (only usable if rfbk is 64-bit)      SQL location 16
+istid_item =20
+iloc=iloc+1
+istid=iloc
+cobit(istid_item)='integer station ID'
+ifbkloc(istid_item)=iloc
+
+! Variational bias correction of obs is biasctrl@body      SQL location 17
+ibcctrl_item=21
+iloc=iloc+1
+ibcctrl=iloc
+cobit(ibcctrl_item)='Variational bias correction of obs'
+ifbkloc(ibcctrl_item)=iloc
+
+if (ctovsornot(1:4)=='reo3' .or. ctovsornot(1:4)=='REO3') then
+  ! Solar elevation is solar_elevation@hdr      SQL location 18
+  ! Only retrieved for ozone data, otherwise missing data indicator
+  isoe_item=34
+  iloc=iloc+1
+  isoe=iloc
+  cobit(isoe_item)='Solar elevation'
+  ifbkloc(isoe_item)=iloc
+else
+  isoe_item=nindef
+  isoe=nindef
+endif
+
+nbfbk_real=iloc
+print*,'iniglob:Calculated nbfbk_real=',nbfbk_real
+
+
+! Integer part of ODB request follows here  ----------------------- 
+
+! irtyp is the obstype extracted below from codetype@hdr    SQL location 19
+irtyp_item =1 
+iloc=iloc+1
+irtyp=iloc 
+cobit(irtyp_item)='report type'
+ifbkloc(irtyp_item)=iloc
+
+! irins is generated below using codetype@hdr and sensor@hdr    SQL location 20
+irins_item =3 
+iloc=iloc+1
+irins=iloc
+cobit(irins_item)='report instrument/sensor type'
+ifbkloc(irins_item)=iloc
+
+! irtim is time@hdr, converted    SQL location 21
+irtim_item =7 
+iloc=iloc+1
+irtim=iloc
+cobit(irtim_item)='report time (hours)'
+ifbkloc(irtim_item)=iloc
+
+! idate is date@hdr    SQL location 22
+idate_item =19
+iloc=iloc+1
+idate=iloc
+cobit(idate_item)='date yyyymmdd'
+ifbkloc(idate_item)=iloc
+
+! idsta is status@body , shifted    SQL location 23
+idsta_item =22
+iloc=iloc+1
+idsta=iloc
+cobit(idsta_item)='datum status (bits 27-30)'
+ifbkloc(idsta_item)=iloc
+
+! irsta is status@hdr  , shifted    SQL location 24
+irsta_item =23
+iloc=iloc+1
+irsta=iloc
+cobit(irsta_item)='report status (bits 27-30)'
+ifbkloc(irsta_item)=iloc
+
+! irevt is event1@hdr  , shifted    SQL location 25
+irevt_item =24
+iloc=iloc+1
+irevt=iloc
+cobit(irevt_item)='report/blk events (17+15bits)'
+ifbkloc(irevt_item)=iloc
+
+! irspe is rdbflag@hdr (probably inconsistent with BUFR processing)    SQL location 26
+irspe_item =25
+iloc=iloc+1
+irspe=iloc
+cobit(irspe_item)='report-type specific events'
+ifbkloc(irspe_item)=iloc
+
+! idflg is anflag@body     SQL location 27
+idflg_item =26
+iloc=iloc+1
+idflg=iloc
+cobit(idflg_item)='datum flags (4+4+4+4bits 16-31)'
+ifbkloc(idflg_item)=iloc
+
+! idevt is event1@body , shifted    SQL location 28
+idevt_item =27
+iloc=iloc+1
+idevt=iloc
+cobit(idevt_item)='datum events (bits 4-30)'
+ifbkloc(idevt_item)=iloc
+
+nbfbk_int=iloc-nbfbk_real 
+
+print*,'iniglob:Calculated nbfbk_int=',nbfbk_int
+
+
+! These are virtual items, computed only in updsoft. They are not
+! read from ODB.
+
+iubfg_item =28
+iloc=iloc+1
+iubfg=iloc
+cobit(iubfg_item)='background dept (no bias cor.) o-b'
+ifbkloc(iubfg_item)=iloc
+
+iwind_item =29
+iloc=iloc+1
+iwind=iloc
+cobit(iwind_item)='wind speed'
+ifbkloc(iwind_item)=iloc
+
+inccv_item =30
+iloc=iloc+1
+inccv=iloc
+cobit(inccv_item)='incremental convergence'
+ifbkloc(inccv_item)=iloc
+
+ibent_item =31
+iloc=iloc+1
+ibent=iloc
+cobit(ibent_item)='Bennett''s diagnostic'
+ifbkloc(ibent_item)=iloc
+
+iafit_item =32
+iloc=iloc+1
+iafit=iloc
+cobit(iafit_item)='normalised analysis fit'
+ifbkloc(iafit_item)=iloc
+
+ihbhr_item =33
+iloc=iloc+1
+ihbhr=iloc
+cobit(ihbhr_item)='sqrt(HBH+R)'
+ifbkloc(ihbhr_item)=iloc
+
+ibfit_item =35
+iloc=iloc+1
+ibfit=iloc
+cobit(ibfit_item)='normalised background fit'
+ifbkloc(ibfit_item)=iloc
+
+iarfit_item =36
+iloc=iloc+1
+iarfit=iloc
+cobit(iarfit_item)='relative analysis fit (%)'
+ifbkloc(iarfit_item)=iloc
+
+ibrfit_item =37
+iloc=iloc+1
+ibrfit=iloc
+cobit(ibrfit_item)='relative background fit (%)'
+ifbkloc(ibrfit_item)=iloc
+
+nvirtual=iloc-nbfbk_real-nbfbk_int
+
+print*,'iniglob:Calculated nvirtual=',nvirtual
 
 ! Preinitialize obsdata array dimensions to reasonable values.
 nfbkdim=10000   ! for mfbk/rfbk
@@ -258,7 +516,7 @@ endif
 
 if (iverb>0.and.myproc==1) then
   do jj=1,nbfbk_real+nbfbk_int
-    print*,'iniglob:',jj,'  ',cobit(jj)
+    print*,'iniglob:',jj,'  ',ifbkloc(jj), cobit(jj)
   enddo
 endif
 print*,' '
@@ -269,3 +527,4 @@ print*,'iunitairs ' ,iunitairs
 
 end
  
+    

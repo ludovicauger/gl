@@ -80,8 +80,6 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: mtype_phys_traj(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: mtype_main3_traj(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: mtype_main2_traj(:)
 
-INTEGER(KIND=JPIM) :: NINTERPTRAJ = 1
-
 !-----------------------------------------------------------------------
 
 END MODULE TRAJ_DATA

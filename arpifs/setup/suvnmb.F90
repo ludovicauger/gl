@@ -27,7 +27,8 @@ SUBROUTINE SUVNMB(KOUT)
 !     See also : ifs/module/pardimo.F90 for JPNUMV (defines JPMXVAR)
 !          and   odb/ddl/varno.h for variable numbering in ECMA/CCMA-ODB
 !     Modified : Eric Wattrelot 04/09/27 Add variable VARNO for reflectivity
-
+!                David Tan    14-Mar-05    Add HLS wind (Doppler wind lidar)
+!                A. Benedetti 14-Mar-05    Add aerosol optical depth
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -50,7 +51,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SUVNMB',0,ZHOOK_HANDLE)
 NVNUMB(:)=-1
-NOVARIB     =  72
+NOVARIB     =  79
 NVNUMAX     = 215
 IF(NOVARIB > JPMXVAR)        THEN
   WRITE(KOUT,'(''0ERROR IN SUBROUTINE SUVNMB'')')
@@ -312,11 +313,11 @@ NVNUMB( 62) = 125
 
 NVNUMB( 63) =   7
 
-!*          1.64  AMBIGUOUS WIND DIRECTION
+!*          1.64  Surface WIND DIRECTION
 
 NVNUMB( 64) = 126
 
-!*          1.65  AMBIGUOUS WIND SPEED
+!*          1.65  Surface WIND SPEED
 
 NVNUMB( 65) = 127
 
@@ -352,9 +353,30 @@ NVNUMB( 72) = 130
 
 NVNUMB( 73) = 12
 
-!*          1.74  RADAR REFLECTIVITY
+!*          1.74  Radar Reflectivity
 
 NVNUMB( 74) = 192
+
+!*          1.75  ATM. PATH DELAY IN SATELLITE SIGNAL
+
+NVNUMB( 75) = 128
+
+!*          1.76 Radio occultation bending angle
+
+NVNUMB( 76) = 162 
+
+!*          1.77  Horizontal line-of-sight wind component
+
+NVNUMB( 77) = 187
+
+!*          1.77 Aerosol optical depth 
+
+NVNUMB( 78) = 174 
+
+
+!*          1.79 Limb Radiances
+
+NVNUMB( 79) = 163 
 
 !*
 !-----------------------------------------------------------------------

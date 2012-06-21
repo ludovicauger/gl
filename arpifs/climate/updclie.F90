@@ -61,14 +61,16 @@ SUBROUTINE UPDCLIE(PTSTEP)
 !         P. Viterbo   13.01.03   Fix for Sea-Ice Gribex.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!        T.Stockdale   08-Feb-2005 Initial sea-ice to OASIS
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST   , ONLY : RDAY
 USE YOMCT0   , ONLY : NSTOP    ,CNMEXP   ,LTWOTL
+USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDGNH    ,&
- & NFLEVG   ,NPROMA  
+ & NFLEVG   ,NPROMA  ,NDLON  
 USE YOMDPHY  , ONLY : NGP
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTMX ,NHTYP    ,&
  & NLOENG   ,NGPTOTG  
@@ -76,7 +78,7 @@ USE YOMGPPB  , ONLY : GPPBUF
 USE YOMLUN   , ONLY : NULOUT   ,NULCO    ,NULERR
 USE YOMMCC   , ONLY : NCLIMR   ,NCLIGC   ,NDIFC    ,&
  & NJDCR    ,NP1      ,NP2      ,NUNITC   ,CLIMR    ,&
- & LMCC04   ,LMCCIEC  ,NOACOMM  
+ & LMCC04   ,LMCCIEC  ,NOACOMM  ,LMCCICEIC
 USE YOMCOU   , ONLY : NCULF
 USE YOMMP    , ONLY : MYPROC
 USE YOMMSC   , ONLY : NINTLEN  ,NREALEN
@@ -98,6 +100,7 @@ END INTERFACE
 #include "ircvgpf.intfb.h"
 #include "isndgpf.intfb.h"
 #include "updcal.intfb.h"
+#include "gathergpf.intfb.h"
 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTEP 
 INTEGER(KIND=JPIM) :: ILMOIS(12),IDM(3)
@@ -110,6 +113,8 @@ REAL(KIND=JPRB) :: ZBUF (NGPTOTG)
 REAL(KIND=JPRB) :: ZSST (NGPTOTG), ZICE (NGPTOTG)
 REAL(KIND=JPRB) :: ZGP (NPROMA,NGP)
 REAL(KIND=JPRB) :: ZFLD (NGPTOTMX)  , ZFLDB (NGPTOTMX)
+REAL(KIND=JPRB) :: ZINIICE(NGPTOT)  , ZINIICEG(NGPTOTG,1)
+REAL(KIND=JPRB) :: ZREAL(NDLON*NDGLG)
 CHARACTER :: CLNOMF*13
 CHARACTER :: CLFIELD*8
 LOGICAL :: LLICEO(0:NGPTOT),LLICEN(0:NGPTOT)
@@ -123,12 +128,14 @@ INTEGER(KIND=JPIM) :: IA, IA0, IADD, IAE, IAN, ICCYY0, ICCYYE,&
  & IM0, IME, IMM0, IMME, IMOIS, IMT1, &
  & IPAR, IPAR31, IPAR139, IPAR174, IPARAM, IPARAM1, IPARAM2, &
  & IPCT, IPOI, IPOIN, &
- & IRCV, IREPRT, IRET, IST, ISTADDE, &
+ & IREPRT, IRET, IST, ISTADDE, &
  & ITAG, ITIM, ITIME, IUNITC, IWORD, &
  & IYYM0, IYYMD, IZTE, J, JCL, JF, JGL, &
- & JM, JROF, JSTGLO, JTIM, JY, II  
+ & JM, JROF, JSTGLO, JTIM, JY, II, ISST1, ISST2, ICSTEP, ISTEP, JL
 
-LOGICAL :: LLFIRST, LLFOUND, LLREAD
+LOGICAL :: LLFIRST, LLFOUND, LLREAD, LLDONE
+INTEGER(KIND=JPIM),SAVE :: IDATEREF=0
+INTEGER(KIND=JPIM) :: IDATE
 
 REAL(KIND=JPRB) :: ZPOID1, ZPOID2, ZTS, ZCI
 REAL(KIND=JPRB) :: ZRTFREEZSICE,ZRTMELTSICE,ZRCIMIN
@@ -471,10 +478,13 @@ READIF: IF(NCLIMR >= 1) THEN
 
   IF (LMCCIEC) THEN
     IF (LLFIRST) THEN
+      IDATEREF=0
       LLREAD=.TRUE.
       IFIRST=2
     ELSE
-      IF (IJOUR == 16) THEN
+      IDATE=IAN*10000+IMOIS*100+IJOUR
+      WRITE(NULOUT,*) 'IDATE=',IDATE,IDATEREF
+      IF (IJOUR == 16 .AND. IDATE > IDATEREF) THEN
         LLREAD=.TRUE.
         IFIRST=1
       ELSE
@@ -533,6 +543,8 @@ READIF: IF(NCLIMR >= 1) THEN
            & 'UPDCLIE: PARAMETER ',IPARAM, ' FOR DATE ',&
            & IYYMD,' READ FROM CLIMATE FILE'  
 
+          IDATEREF=IYYMD
+
 !        distribute field to nodes
 
           CALL ISNDGPF(ZBUF,ZFLD)
@@ -559,10 +571,106 @@ ENDIF READIF
 
 OASISGET: IF(LMCC04) THEN
 
-  IRCV=1
+!  Pass the initial ice field to OASIS, if requested
+
+  IF(LLFIRST.AND.LMCCICEIC) THEN
+! disable for restarts - not yet done
+
+    DO JSTGLO=1,NGPTOT,NPROMA
+      IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+      IST=1
+      IPCT=1
+      CALL SC2RDG(GPPBUF,IPCT,JSTGLO,IST,IEND,ZGP)
+      DO JROF=1,IEND
+        ZINIICE(JSTGLO+JROF-1)=ZGP(JROF,MVFCI)
+      ENDDO
+    ENDDO
+
+    CALL GATHERGPF(ZINIICE,ZINIICEG,1,1)
+
+    IF (MYPROC == 1) THEN
+      ZREAL(:)=0.0_JPRB
+      IF((NOACOMM <= 2).OR.(NOACOMM == 4)) THEN
+        OPEN(UNIT=NULCO,FILE='flxatmos',FORM='UNFORMATTED',POSITION='REWIND')
+      ENDIF
+      DO JL=1,NGPTOTG
+        ZREAL(JL)=ZINIICEG(JL,1)
+      ENDDO
+      IF((NOACOMM <= 2).OR.(NOACOMM == 4)) THEN
+        WRITE(NULCO) 'IICEATMO'
+        WRITE(NULCO) ZREAL
+      ELSEIF(NOACOMM == 3) THEN
+        CALL SVIPC_WRITE(NCULF(0),ZREAL,NDLON*NDGLG*NREALEN,IRET)
+        IF(IRET <= 0) THEN
+          WRITE(NULERR,*) 'SVIPC retcode is ',IRET
+          CALL ABOR1('UPDCLIE: fatal error in SVIPC_WRITE')
+        ELSE
+          WRITE(NULOUT,*) 'SVIPC number of bytes written is ',IRET
+        ENDIF
+      ENDIF
+      IF((NOACOMM == 2).OR.(NOACOMM == 4)) THEN
+        CLOSE(NULCO)
+      ENDIF
+
+      WRITE(NULOUT,*) 'Initial sea-ice field written to coupling files'
+
+      ISTEP=NSTEP
+      IF((NOACOMM == 2).OR.(NOACOMM == 4)) THEN
+        CALL PBWRITE(NCULF(0),ISTEP,NINTLEN,IRET)
+        CALL PBFLUSH(NCULF(0))
+        IF(IRET <= 0) THEN
+          WRITE(NULERR,*) 'PBWRITE retcode is ',IRET
+          CALL ABOR1('UPDCLIE: fatal error in PBWRITE')
+        ELSE
+          WRITE(NULOUT,*) 'PBWRITE number of bytes written is ',IRET
+        ENDIF
+        WRITE(NULOUT,*) 'OASIS signalled via pipes'
+      ENDIF
+    ENDIF
+
+  ENDIF
+
+!  Wait for OASIS to signal that SST fields are ready to read
+
+  IF (MYPROC == 1) THEN
+    IF(LLFIRST) THEN
+      IF(NOACOMM == 2) THEN
+        CALL PBREAD(NCULF(1),ICSTEP,NINTLEN,IRET)
+        CALL PBREAD(NCULF(2),ICSTEP,NINTLEN,IRET)
+      ELSEIF(NOACOMM == 3) THEN
+!      Read of SST will be semaphored automatically
+      ELSEIF(NOACOMM == 4) THEN
+        IA=0
+        ISST1=0
+        ISST2=0
+        LLDONE=.FALSE.
+        DO WHILE (.NOT.LLDONE)
+          IF(ISST1 == 0) CALL PBREAD(NCULF(1),ICSTEP,NINTLEN,IRET)
+          IF(IRET > 0) ISST1=1
+          IF(ISST2 == 0) CALL PBREAD(NCULF(2),ICSTEP,NINTLEN,IRET)
+          IF(IRET > 0) ISST2=1
+          IF(ISST1*ISST2 == 0) THEN
+            IA=IA+1
+            WRITE(NULOUT,*) 'Sleep ',IA*2,' seconds'
+            CALL FLUSH(NULOUT)
+            CALL SLEEP(IA*2)
+            IF(IA > 30) THEN
+              WRITE(NULOUT,*) 'Timed out waiting for coupler initial SST'
+              CALL ABOR1('ABORT in UPDCLIE')
+            ENDIF
+          ELSE
+            LLDONE=.TRUE.
+          ENDIF
+        ENDDO
+      ENDIF
+    ENDIF
+  ENDIF
+
+!  Read SST and sea-ice from OASIS
+
   IPARAM1=139
   IPARAM2=31
-  IF(MYPROC == IRCV)THEN
+  IF(MYPROC == 1)THEN
     IF((NOACOMM == 2).OR.(NOACOMM == 4)) THEN
       OPEN(UNIT=NULCO,FILE='sstatmos',FORM='UNFORMATTED',POSITION='REWIND')
       READ(NULCO) CLFIELD
@@ -591,8 +699,8 @@ OASISGET: IF(LMCC04) THEN
     WRITE(NULOUT,'("UPDCLIE: data read from OASIS")')
   ENDIF
 
-  CALL IRCVGPF(CLIMR(1,NP2,NCLIMR+1),ZFLD ,IRCV)
-  CALL IRCVGPF(CLIMR(1,NP2,NCLIMR+2),ZFLDB,IRCV)
+  CALL IRCVGPF(CLIMR(1,NP2,NCLIMR+1),ZFLD ,1)
+  CALL IRCVGPF(CLIMR(1,NP2,NCLIMR+2),ZFLDB,1)
 
   NCLIGC(NCLIMR+1)=IPARAM1
   NCLIGC(NCLIMR+2)=IPARAM2

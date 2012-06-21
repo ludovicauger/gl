@@ -19,7 +19,7 @@ PROGRAM sat_histo_plot
 ! Version    Date       Name
 ! ---------- ---------- ----
 ! Initial    20011126   Antje Dethof     
-!
+!            20040722	Gerald van der Grijn: file_in LEN=80 --> LEN=120
 !===============================================================================
 ! Local parameters, scalars, arrays:
 !-------------------------------------------------------------------------------
@@ -41,7 +41,7 @@ IMPLICIT NONE
 !--------------
   INTEGER            :: &
     unit_in=10    ! input unit number
-  CHARACTER(LEN=80)  ::  &
+  CHARACTER(LEN=120)  ::  &
     file_in       ! input file
 
 ! 3. Arrays for column selection and data

@@ -32,12 +32,21 @@ INTEGER(KIND=JPIM) :: NVATOV
 INTEGER(KIND=JPIM) :: NVATOVV
 INTEGER(KIND=JPIM) :: NVAPARAM
 
+#ifdef RS6K
 TYPE(control_vector), SAVE :: YVAZX  ! SAVE is already the default for the
 TYPE(control_vector), SAVE :: YVAZG  ! module but the IBM compiler complains.
 TYPE(control_vector), SAVE :: YSCALP
 TYPE(control_vector), SAVE :: YRSCALP
 TYPE(control_vector), SAVE :: YSCALPSQRT
 TYPE(control_vector), SAVE :: YRSCALPSQRT
+#else
+TYPE(control_vector) :: YVAZX
+TYPE(control_vector) :: YVAZG
+TYPE(control_vector) :: YSCALP
+TYPE(control_vector) :: YRSCALP
+TYPE(control_vector) :: YSCALPSQRT
+TYPE(control_vector) :: YRSCALPSQRT
+#endif
 
 INTEGER(KIND=JPIM), ALLOCATABLE :: NGRBVAR(:)
 

@@ -176,7 +176,7 @@
         ZALT     = RABSO
         IRFL     = 11111
         ISTD     = 0
-        CLINDIC  = 12H '        '
+        CLINDIC  = '            '
 
 !  parametres de la loco. identiques quelles que soient les cellules
 !  -----------------------------------------------------------------
@@ -244,8 +244,8 @@
           IRLN     = NABSO
           ZLAT     = RABSO
           ZLON     = RABSO
-          CLLAT    = 12H
-          CLLON    = 12H
+          CLLAT    = '            '
+          CLLON    = '            '
           INLV     = NABSO
 
           IF ( WVC_Lat(JWVC)          == Z_MISSV      .OR.

@@ -56,7 +56,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   ! error return code for subroutines
   Integer(Kind=jpim) :: errorstatus
   ! character string for file name
-  Character*128 :: coeffname
+  Character(len=128) :: coeffname
   ! number of channels to prosess
   Integer(Kind=jpim) :: nchannels
   Integer(Kind=jpim), Pointer :: channels(:)

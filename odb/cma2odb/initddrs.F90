@@ -141,8 +141,8 @@ SATEM_REO3 = 0
 !-----------------------------------------------------------------------
 !**   Gather additional information for DDR (mainly #1)
 
-do j=1,NROWS_MOBHDR
-  obs_type = MOBHDR(j,MDBOTP)
+do j=1,NROWS_ROBHDR
+  obs_type = ROBHDR(j,MDBOTP)
   if ( obs_type < 1 .or. obs_type > JPMXOTP) then
     write(0,*)'INITDDRS: Invalid obs_type=',obs_type,' found in row#',j
     CALL abortdb('INITDDRS','Invalid obs_type',obs_type)
@@ -150,9 +150,7 @@ do j=1,NROWS_MOBHDR
 
   max_obstype = max(max_obstype, obs_type)
   nobs(obs_type) = nobs(obs_type) + 1
-! code_type  = MOBHDR(j,MDBOCH)
-! code_type  = IBITS(code_type,NCDTBP,NCDTOC)
-  code_type  = MOBHDR(j,MDB_CODETYPE_AT_HDR)
+  code_type  = ROBHDR(j,MDB_CODETYPE_AT_HDR)
 
   if (obs_type == NSATEM) then
     if (code_type == NSTMCD .or. code_type == NSTOVS) then
@@ -189,7 +187,7 @@ do j=1,NROWS_MOBHDR
     CALL o2e_initlong(obs_type, code_type, IREPORT, IHEADERL, IBODYEL)
   endif
 
-  ilev = MOBHDR(j,MLNK_HDR2BODY(2))
+  ilev = ROBHDR(j,MLNK_HDR2BODY(2))
 
   report_len = IHEADERL + ilev * IBODYEL
   max_report_len = max(max_report_len, report_len)
@@ -236,7 +234,7 @@ if(.not.llnewddrsty) then
   enddo
 
 !**   Gathered infos
-  pddr(NCD1DR)   = NROWS_MOBHDR
+  pddr(NCD1DR)   = NROWS_ROBHDR
   pddr(NCD1MR)   = max_report_len
   pddr(NCD1RM)   = max_report_len
   pddr(NCD1MOT)  = max_obstype
@@ -254,7 +252,7 @@ if(.not.llnewddrsty) then
   pddr(NCD1NRO3) = SATEM_REO3
   pddr(NCD1NPA)  = nobs(NPAOB)
   pddr(NCD1SC)   = nobs(NSCATT)
-  pddr(NCD1NRR)  = nobs(NRARAD)
+  pddr(NCD1NLM)  = nobs(NLIMB)
   pddr(NCD1AL)   = cmalength
   pddr(NCD1OT)   = KANTIM
   pddr(NCD1OD)   = KANDAT
@@ -267,10 +265,10 @@ else
    & knmxupd,kpools,knumtsl,1,max_obstype,&
    & TIME_INIT_YYYYMMDD,TIME_INIT_HHMMSS,tsl,&
    & iddr1,zddr1,NLENCD1,&
-   & NROWS_MOBHDR,max_report_len,max_report_len,ireps,&
+   & NROWS_ROBHDR,max_report_len,max_report_len,ireps,&
    & nobs(NSYNOP),nobs(NAIREP),nobs(NSATOB),nobs(NDRIBU),&
    & nobs(NTEMP),nobs(NPILOT),SATEM_NONRAD,SATEM_RAD,SATEM_ARAD,&
-   & nobs(NPAOB),nobs(NSCATT),nobs(NRARAD),SATEM_SSMI,SATEM_REO3,&
+   & nobs(NPAOB),nobs(NSCATT),nobs(NLIMB),SATEM_SSMI,SATEM_REO3,&
    & cmalength) 
   iIntSTA = 1
   iIntEnD = iddr1(NCD1IL)

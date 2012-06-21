@@ -3,6 +3,8 @@
 #define GEN_TYPE             INTEGER(KIND=JPIM)
 #define GEN_TOLSEARCH        ODB_itolsearch
 #define GEN_TOLSEARCH_NAME  'ODB_itolsearch'
+#define GEN_BINSEARCH        ODB_ibinsearch
+#define GEN_BINSEARCH_NAME  'ODB_ibinsearch'
 #define GEN_DUPL0            iduplchk0
 #define GEN_DUPL0_NAME      'iduplchk0'
 #define GEN_UI_RATIO         1
@@ -19,6 +21,8 @@
 #define GEN_TYPE             REAL(KIND=JPRB)
 #define GEN_TOLSEARCH        ODB_dtolsearch
 #define GEN_TOLSEARCH_NAME  'ODB_dtolsearch'
+#define GEN_BINSEARCH        ODB_dbinsearch
+#define GEN_BINSEARCH_NAME  'ODB_dbinsearch'
 #define GEN_DUPL0            dduplchk0
 #define GEN_DUPL0_NAME      'dduplchk0'
 #define GEN_UI_RATIO         2
@@ -32,7 +36,11 @@
 
 #else
 
+#ifdef NAG
+ ERROR No datatype given
+#else
 #error No datatype given
+#endif
 
 #endif
 
@@ -156,18 +164,18 @@ END FUNCTION
 
 FUNCTION GEN_TOLSEARCH(&
     &tol, v, &
-    &ksta, kend, idx)&
+    &ksta, kend, index)&
     &RESULT(loc)
 implicit none
 
 INTEGER(KIND=JPIM), intent(in)  :: ksta, kend
 GEN_TYPE, intent(in) :: tol, v(:)
-INTEGER(KIND=JPIM), intent(in), OPTIONAL :: idx(:)
+INTEGER(KIND=JPIM), intent(in), OPTIONAL :: index(:)
 INTEGER(KIND=JPIM) :: n, k, low, high, loc
 GEN_TYPE refval, value, delta, ztol
 
 n = size(v)
-if (present(idx)) n = min(n,size(idx))
+if (present(index)) n = min(n,size(index))
 
 loc = ksta
 
@@ -181,10 +189,10 @@ low  = ksta
 high = kend
 ztol = tol
 
-if (present(idx)) then
-  refval = v(idx(low))
+if (present(index)) then
+  refval = v(index(low))
   do k=low+1,high
-    delta = abs(refval-v(idx(k)))
+    delta = abs(refval-v(index(k)))
     if (delta > ztol) then
       loc = k-1
       return
@@ -202,6 +210,104 @@ else
 endif
 
 loc = high
+
+END FUNCTION
+
+FUNCTION GEN_BINSEARCH(&
+    &refval, v, &
+    &ksta, kend, &
+    &index, &
+    &cluster_start, cluster_end) &
+    &RESULT(loc)
+implicit none
+
+INTEGER(KIND=JPIM), intent(in)  :: ksta, kend
+GEN_TYPE, intent(in) :: v(:), refval
+INTEGER(KIND=JPIM), intent(in) , OPTIONAL :: index(:)
+INTEGER(KIND=JPIM), intent(out), OPTIONAL :: cluster_start, cluster_end
+INTEGER(KIND=JPIM) :: n, k, low, high, loc, mid
+
+n = size(v)
+if (present(index)) n = min(n,size(index))
+
+loc = 0
+
+if (present(cluster_start)) cluster_start = 0
+if (present(cluster_end)) cluster_end = 0
+
+if (n <= 0) return
+if (ksta > kend) return
+if (ksta < 1 .or. ksta > n) return
+if (kend < 1 .or. kend > n) return
+
+low  = ksta
+high = kend
+
+if (present(index)) then
+  do while (low <= high)
+    mid = (low+high)/2
+    k = mid
+    if (refval < v(index(k))) then
+      high = mid - 1
+    else if (refval > v(index(k))) then
+      low = mid + 1
+    else ! Match found
+      loc = k
+      if (present(cluster_start)) then
+        cluster_start = loc
+        do k=loc-1,ksta,-1
+          if (refval > v(index(k))) then
+            cluster_start = k + 1
+            exit
+          endif
+        enddo
+      endif
+      if (present(cluster_end)) then
+        cluster_end = loc
+        do k=loc+1,kend
+          if (refval < v(index(k))) then
+            cluster_end = k - 1
+            exit
+          endif
+        enddo
+      endif
+      return
+    endif
+  enddo ! do while (low <= high)
+else
+  do while (low <= high)
+    mid = (low+high)/2
+    k = mid
+    if (refval < v(k)) then
+      high = mid - 1
+    else if (refval > v(k)) then
+      low = mid + 1
+    else ! Match found
+      loc = k
+      if (present(cluster_start)) then
+        cluster_start = loc
+        do k=loc-1,ksta,-1
+          if (refval > v(k)) then
+            cluster_start = k + 1
+            exit
+          endif
+        enddo
+      endif
+      if (present(cluster_end)) then
+        cluster_end = loc
+        do k=loc+1,kend
+          if (refval < v(k)) then
+            cluster_end = k - 1
+            exit
+          endif
+        enddo
+      endif
+      return
+    endif
+  enddo ! do while (low <= high)
+endif
+
+loc = 0
 
 END FUNCTION
 
@@ -351,7 +457,7 @@ do jj=1,npkcols
     if (ii < nhigh) then
       iloc = GEN_TOLSEARCH(&
              toler, a(1:nrows,j),&
-             ii, nhigh, index)
+             ii, nhigh, index=index)
     else
       iloc = ii
     endif
@@ -682,6 +788,8 @@ END FUNCTION
 #undef GEN_TYPE
 #undef GEN_TOLSEARCH
 #undef GEN_TOLSEARCH_NAME
+#undef GEN_BINSEARCH
+#undef GEN_BINSEARCH_NAME
 #undef GEN_DUPL0
 #undef GEN_DUPL0_NAME
 #undef GEN_UI_RATIO

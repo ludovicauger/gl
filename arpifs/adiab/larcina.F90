@@ -4,7 +4,7 @@ SUBROUTINE LARCINA( &
  & KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX,&
  & KHVI,KSTABUF,LDFINDVSEP,LDINTV,&
  & KTIP,KROT,LDPLANE,&
- & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2,&
+ & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,&
  & PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,&
  & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
  & PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,&
@@ -84,9 +84,6 @@ SUBROUTINE LARCINA( &
 !          PC2M1   - c*c-1.
 !          PC2P1   - c*c+1.
 !          P4JP    - Approximative inverse of the differences of latitudes.
-!          PI      - number PI
-!          PDEPI   - 2 * PI
-!          PIS2    - PI / 2
 !          PLOCEN  - geographical longitude of the stretching pole.
 !          PMUCEN  - sine of the geographical latitude of the stretching pole.
 !          PLSDEPI - (Number of points by latitude) / (2 * PI) .
@@ -285,6 +282,7 @@ SUBROUTINE LARCINA( &
 !        Modified 03-05-01 by A. Bogatchev: add arg in call elascaw
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hortal      01-Dec-2003 Vertical trajectory smoothing
+!        Modified 05-01-11 by C. Temperton: streamlining.
 !        F. Vana   2004-Nov: new arguments PVINTDS for (E)LASCAW
 !     ------------------------------------------------------------------
 #endif
@@ -293,6 +291,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCVER  , ONLY : LVSPLIP  ,LSVTSM
+USE YOMCST   , ONLY : RPI
 
 !     ------------------------------------------------------------------
 
@@ -324,9 +323,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDSTRET
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PC2M1 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PC2P1 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P4JP 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PI 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDEPI 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PIS2 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLOCEN 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMUCEN 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(KGLN:KGLX) 
@@ -384,6 +380,7 @@ INTEGER(KIND=JPIM) :: IUSELESS1(KGLN:KGLX)
 INTEGER(KIND=JPIM) :: IHOR, IMINSEP, IVSEP, IWIS, JLEV, JROF
 LOGICAL :: LLDONE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB) :: ZDEPI, ZPIS2
 
 !     ------------------------------------------------------------------
 
@@ -410,17 +407,21 @@ IF(CDLOCK /= 'LARCINA') CALL ABOR1('LARCINA: BAD NUMBER OF ARGUMENTS!')
 !*       1.    PRELIMINARY INITIALISATIONS.
 !              ----------------------------
 
-IHOR=1
+ZDEPI=2.0_JPRB*RPI
+ZPIS2=0.5_JPRB*RPI
 ! * Input variable IWIS for LASCAW.
 IF (KTIP == 1) THEN
 ! * trajectory research.
   IWIS=101
+  IHOR=1
 ELSEIF (KTIP == 2) THEN
 ! * origin point interpolations.
   IWIS=103+KHVI
   IF (LVSPLIP) IWIS=105
+  IHOR=1
 ELSEIF (KTIP == 3) THEN
   IWIS=103
+  IHOR=0    ! Used by adjoint - I wish I could remember why ! CT
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -459,7 +460,7 @@ IF (LDPLANE) THEN
 ELSE
 
   CALL LARCHE(KPROMA,KSTART,KPROF,KFLEV,&
-   & KSTTYP,PDSTRET,PC2M1,PC2P1,PI,PDEPI,&
+   & KSTTYP,PDSTRET,PC2M1,PC2P1,RPI,ZDEPI,&
    & PLOCEN,PMUCEN,PCOLON,PSILON,&
    & PGEMU,PGSQM2,PGECLO,PGESLO,&
    & PCOSCO,PSINCO,PSINLA,PCOPHI,&
@@ -467,7 +468,7 @@ ELSE
 
   CALL LASCAW(KASLB1,KPROMA,KSTART,KPROF,1,KFLEV,KGLN,KGLX,&
    & KFLDN,KFLDX,KSTABUF,IUSELESS1,IWIS,IHOR,KHVI,&
-   & P4JP,PIS2,PLSDEPI,PLATI,&
+   & P4JP,ZPIS2,PLSDEPI,PLATI,&
    & PIPI0,PIPI1,PIPI2,PLON,PLAT,PLEV,&
    & PVETAF,PVETAH,KVAUTF,PVCUICO,KRLEVX,PVRLEVX,&
    & PDLAT,PCLA(1,1,2),PDLO(1,1,0),KL0(1,1,0),KLH0(1,1,0),&

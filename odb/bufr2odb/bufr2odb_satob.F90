@@ -131,6 +131,9 @@ character(len=256), dimension(:), allocatable :: csgn
 
 INTEGER(KIND=JPIM)                                :: ID_FREQ
 
+INTEGER(KIND=JPIM)                                :: idataproc
+INTEGER(KIND=JPIM)                                :: IKTDEXL,offset_subset,kk
+
 
 ! subroutine arguments
 
@@ -370,7 +373,18 @@ do i=1,ksec3(3)   !  1 to number of subsets
 !     ---------
 
   if(B_header_idx(1)  /= 0) then
-    ibst=my_nint(vals(B_header_idx(1)))         ! satellite identifier
+
+      ibst = my_nint(vals(B_header_idx(1))) ! satellite identifier
+      idataproc = vals(2+klen) 
+
+
+         IF(ibst.eq.783 .or. ibst.eq.784 ) THEN        
+            IF(idataproc .eq. 98) THEN
+! skew the satid number to 773/774 for CIMSS MODIS WINDS (MCIDAS)
+               ibst=ibst-10          
+            ENDIF         
+         ENDIF            
+
     write(csgn(i),'(i3.3)') ibst
   else
     print*,'Satellite identifier not found'
@@ -940,6 +954,14 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
   if(B_header_idx(2) /= 0 ) then
     satob(iobs,idx_satob%l_comp_method   ) = vals(B_header_idx(2))
+
+! map comp. method=8 (reserved value) to 1 = IR as 3.9um IR winds are meant by NOAA/NESDIS
+! satobfreq.F90 is changed:channel number will be added to the computational method 
+! this remapping from 8 --> 1 is only temporarily!! It should be done during acquisition.
+       IF( (ibst.eq.254. .or. ibst.eq.256.).and. &
+      (satob(iobs,idx_satob%l_comp_method   ).eq.8.) ) THEN
+         satob(iobs,idx_satob%l_comp_method   )=1.
+      ENDIF
 
 ! update of the computational Method for satellites with more than one channel per band (computational Method)
       CALL SATOBFREQ(ibst,vals(B_header_idx(25)),ID_FREQ)

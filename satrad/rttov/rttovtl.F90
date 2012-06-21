@@ -208,12 +208,14 @@ SUBROUTINE RTTOVTL &
   Real(Kind=jprb), target :: p__t   (coef(ksat)%nlevels,knpf)
   Real(Kind=jprb), target :: p__q   (coef(ksat)%nlevels,knpf)
   Real(Kind=jprb), target :: p__o3  (coef(ksat)%nlevels,knpf)
+  Real(Kind=jprb), target :: p__co2 (coef(ksat)%nlevels,knpf)
   Real(Kind=jprb), target :: p__clw (coef(ksat)%nlevels,knpf)
 
   Real(Kind=jprb), target :: p_tl__p   (coef(ksat)%nlevels,knpf)
   Real(Kind=jprb), target :: p_tl__t   (coef(ksat)%nlevels,knpf)
   Real(Kind=jprb), target :: p_tl__q   (coef(ksat)%nlevels,knpf)
   Real(Kind=jprb), target :: p_tl__o3  (coef(ksat)%nlevels,knpf)
+  Real(Kind=jprb), target :: p_tl__co2 (coef(ksat)%nlevels,knpf)
   Real(Kind=jprb), target :: p_tl__clw (coef(ksat)%nlevels,knpf)
 
   Real(Kind=jprb), target :: t__tau_surf         (nchannels)
@@ -289,6 +291,10 @@ SUBROUTINE RTTOVTL &
      profiles_tl(j) % o3  => p_tl__o3 (:,j)
      profiles_tl(j) % clw => p_tl__clw(:,j)
 
+     if(coef(ksat) % nco2 > 0) then
+       profiles(j) % co2 => p__co2(:,j)
+       profiles_tl(j) % co2 => p_tl__co2(:,j)
+     endif
   End Do
 
   Do j = 1, knpf
@@ -299,8 +305,19 @@ SUBROUTINE RTTOVTL &
      profiles(j) % q    (:) = pav_d(:,2,j) * q_mixratio_to_ppmv
      profiles(j) % o3   (:) = pav_d(:,3,j) * o3_mixratio_to_ppmv
      profiles(j) % clw  (:) = pav_d(:,4,j)
+     if(coef(ksat) % nco2 > 0) then
+       if(njpnav < 5) then
+         profiles(j) % co2  (:) = 377.0_JPRB
+       else
+         profiles(j) % co2  (:) = pav_d(:,5,j)
+       endif
+     endif
      profiles(j) % ozone_data = .true.
-     profiles(j) % co2_data   = .false.
+     if(coef(ksat) % nco2 > 0) then
+       profiles(j) % co2_data   = .true.
+     else
+       profiles(j) % co2_data   = .false.
+     endif
      profiles(j) % clw_data   = profiles(j) % clw(1) > 0.0_JPRB
      profiles(j) % s2m % t = psav_d(1,j)
      profiles(j) % s2m % q = psav_d(2,j) * q_mixratio_to_ppmv
@@ -326,8 +343,19 @@ SUBROUTINE RTTOVTL &
      profiles_tl(j) % q    (:) = pav(:,2,j) * q_mixratio_to_ppmv
      profiles_tl(j) % o3   (:) = pav(:,3,j) * o3_mixratio_to_ppmv
      profiles_tl(j) % clw  (:) = pav(:,4,j)
+     if(coef(ksat) % nco2 > 0) then
+       if(njpnav < 5) then
+         profiles_tl(j) % co2  (:) = 0.0_JPRB
+       else
+         profiles_tl(j) % co2  (:) = pav(:,5,j)
+       endif
+     endif
      profiles_tl(j) % ozone_data = .true.
-     profiles_tl(j) % co2_data   = .false.
+     if(coef(ksat) % nco2 > 0) then
+       profiles_tl(j) % co2_data   = .true.
+     else
+       profiles_tl(j) % co2_data   = .false.
+     endif
      profiles_tl(j) % clw_data   = profiles(j) % clw(1) > 0.0_JPRB
      profiles_tl(j) % s2m % t = psav(1,j)
      profiles_tl(j) % s2m % q = psav(2,j) * q_mixratio_to_ppmv

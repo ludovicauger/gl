@@ -1,5 +1,5 @@
-SUBROUTINE GP_MP_SINGLE_INV(KTS,KPROMB,KPROMBMP,KOBTYP,KOBNUM,KOBTOV,&
-                       & KFLDS,PZEANG_GOM,PZEANG_OBS,KID_GOM,KID_OBS)
+SUBROUTINE GP_MP_SINGLE_INV(KTS,KPROMB,KPROMBMP,KOBTYP,KOBNUM,KOBTOT,&
+                       & KFLDS,PZEANG_GOM,PZEANG_OBS,KID_GOM,KID_OBS) 
 
 !**** *GP_MP_SINGLE_INV* Message passing of 1D ssm/i (OBS -> GOM)
 !     1D-Var in clouds/precipitation for SSM/I radiances
@@ -19,7 +19,7 @@ SUBROUTINE GP_MP_SINGLE_INV(KTS,KPROMB,KPROMBMP,KOBTYP,KOBNUM,KOBTOV,&
 !                            KPROMBMP = number of obs. on my processor (NOBTOT)
 !                            KOBTYP(KPROMBMP) = obs types
 !                            KOBNUM(KPROMBMP) = OBSHOR_CACHE(KTS)%MAPOMM
-!                            KOBTOV - number of rttov obs
+!                            KOBTOT - number of obs
 !                            PZOBSV_GOM - onedvar output in OBS space
 !                            PZOBSV_OBS - onedvar output in GP/OBS space
 
@@ -33,6 +33,7 @@ SUBROUTINE GP_MP_SINGLE_INV(KTS,KPROMB,KPROMBMP,KOBTYP,KOBNUM,KOBTOV,&
 !     ------
 
 !     Modifications :
+!     M.Hamrud    : 15-Mar-2005 New GOM structures
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -55,11 +56,11 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMB
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMBMP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOBTYP(KPROMBMP) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOBNUM(KPROMBMP) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KOBTOV
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOBTOT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDS
-REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PZEANG_GOM(KOBTOV,KFLDS) 
+REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PZEANG_GOM(KOBTOT,KFLDS) 
 REAL(KIND=JPRB)   ,INTENT(IN)   :: PZEANG_OBS(KPROMB,KFLDS) 
-INTEGER(KIND=JPIM),INTENT(IN)   :: KID_GOM(KOBTOV)
+INTEGER(KIND=JPIM),INTENT(IN)   :: KID_GOM(KOBTOT)
 INTEGER(KIND=JPIM),INTENT(IN)   :: KID_OBS(KPROMB)
 
 REAL(KIND=JPRB),ALLOCATABLE :: ZBUFS(:) ! Send buffer
@@ -150,7 +151,7 @@ DO JROC=1,NPROC-1
         IGRP = MOD(NTYPSEND(IOFF+JOBS)/100,100)
         IF(SATGRP_TABLE(IGRP)%sensor == 6 )THEN
 !            Copy model variables for SATEM/TOVS obs operators
-          IF(KID_OBS(IOBS)==0)THEN
+          IF(KID_OBS(IOBS)/=-1)THEN
             DO IFLD=1,KFLDS
               IBP=IBP+1
               ZBUFS(IBP) = PZEANG_OBS(IOBS,IFLD)
@@ -217,7 +218,7 @@ DO JOBS = 1,NOBSSEND(MYPROC,KTS)
   IF (ITYP == NSATEM) THEN
     IGRP = MOD(KOBTYP(IOBS)/100,100)
     IF(SATGRP_TABLE(IGRP)%sensor == 6 )THEN
-      IF(KID_OBS(IOBSL)==0)THEN
+      IF(KID_OBS(IOBSL)/=-1)THEN
         DO IFLD=1,KFLDS
           PZEANG_GOM(INUM,IFLD) = PZEANG_OBS(IOBSL,IFLD)
         ENDDO
@@ -242,7 +243,7 @@ DO JROC=1,NPROC-1
         IGRP = MOD(KOBTYP(IOBS)/100,100)
         IF(SATGRP_TABLE(IGRP)%sensor == 6 )THEN
 !            Copy model variables for SATEM/TOVS obs operators
-          IF(KID_GOM(INUM)==0)THEN
+          IF(KID_GOM(INUM)/=-1)THEN
             DO IFLD=1,KFLDS
               IBP=IBP+1
               PZEANG_GOM(INUM,IFLD) = ZBUFR(IBP)

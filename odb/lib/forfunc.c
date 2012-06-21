@@ -34,7 +34,7 @@
 PRIVATE int FORFUNC_mylock = 0; /* A specific OMP-lock; initialized once only in
 				   odb/lib/codb.c, routine codb_init_omp_locks_() */
 
-XPRIVATE uint FORFUNC_hashsize = 0;
+PRIVATE uint FORFUNC_hashsize = 0;
 
 typedef struct _FORFUNC_Hash_Table {
   int handle;
@@ -44,7 +44,7 @@ typedef struct _FORFUNC_Hash_Table {
   struct _FORFUNC_Hash_Table *collision;
 } FORFUNC_Hash_Table;
 
-XPRIVATE FORFUNC_Hash_Table **FORFUNC_hashtable = NULL;
+PRIVATE FORFUNC_Hash_Table **FORFUNC_hashtable = NULL;
 
 PRIVATE uint
 Hash(int handle, int poolno, const char *s)

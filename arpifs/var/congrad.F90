@@ -72,13 +72,14 @@ subroutine congrad (YD_PX,YD_PGRAD,YD_PLANC1,preduc,pkappa,kmaxit,kmaxevecs,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !        M.Fisher     17-Mar-2004 Optimizations (OpenMP and loop unrolling)
+!        M.Fisher     04-Mar-2005 Added L_CHECK_GRADIENT
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : NCONF
 USE YOMCVA   , ONLY : YSCALPSQRT, YRSCALPSQRT
-USE YOMVAR   , ONLY : LMPCGL, L_OPENMP_CV
+USE YOMVAR   , ONLY : LMPCGL, L_OPENMP_CV, L_CHECK_GRADIENT, RTOL_CHECK_GRADIENT
 USE YOMLUN   , ONLY : NULOUT
 USE YOMLCZ   , ONLY : XMIN_RITZ
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
@@ -105,7 +106,7 @@ REAL(KIND=JPRB) :: zbeta(2:kmaxit+1),zdelta(kmaxit),zv(kmaxit+1,kmaxit+1),&
  & zbnds(kmaxit),zritz(kmaxit+1),zwork(kmaxit+1,4),ztheta(kmaxit),&
  & zqg0(kmaxit+1),zdummy, zsstwrk(2*kmaxit)  
 
-REAL(KIND=JPRB) :: Z_DLA
+REAL(KIND=JPRB) :: Z_DLA, ZTOL
 
 type(control_vector) ::YL_ZX0,YL_ZGRAD0,YL_ZW,YL_ZCGLWK(kmaxit+1)
 
@@ -124,6 +125,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "predict_runtime.intfb.h"
 #include "sim4d.intfb.h"
 #include "wrevecs.intfb.h"
+#include "write_ctlvec_grib.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('CONGRAD',0,ZHOOK_HANDLE)
 write (NULOUT,*) '---- Lanczos Solver ----'
@@ -167,7 +169,7 @@ endif
 zgnorm  = SQRT( DOT_PRODUCT (YD_PGRAD,YD_PGRAD))
 
 if (ldsolve) then
-  write (NULOUT,'('' GREPMIN: Starting point. Estimated gradient norm='',E22.16,1X,Z17)') &
+  write (NULOUT,'('' GREPMIN: Starting point : Estimated gradient norm='',1X,E22.16,1X,Z17)') &
    & zgnorm, zgnorm  
 endif
 
@@ -269,6 +271,9 @@ Lanczos_loop : DO
     call ptsv
 
     CALL GSTATS(1918,0)
+    if (L_CHECK_GRADIENT) then
+      YD_PX = YL_ZX0
+    endif
     YL_ZW%data = YL_ZGRAD0%data + (zbeta(iter+1)*zwork(iter,3))*YL_ZCGLWK(iter+1)%data
     CALL GSTATS(1918,1)
 
@@ -285,6 +290,9 @@ Lanczos_loop : DO
 !$OMP DO SCHEDULE(STATIC)
       do ji=1,YL_ZW%nsizel
         YL_ZW%data(ji) = YL_ZW%data(ji) - YL_ZCGLWK(1)%data(ji)*zqg0(1)
+        if (L_CHECK_GRADIENT) then
+          YD_PX%data(ji)  = YD_PX%data(ji) + YL_ZCGLWK(1)%data(ji)*zwork(1,3)
+        endif
       enddo
 !$OMP END DO NOWAIT
 !     Warning: NOWAIT is correct here for STATIC scheduling only.
@@ -292,6 +300,10 @@ Lanczos_loop : DO
     do j=istart,iter-1,2
 !$OMP DO SCHEDULE(STATIC)
       do ji=1,YL_ZW%nsizel
+        if (L_CHECK_GRADIENT) then
+          YD_PX%data(ji)    = YD_PX%data(ji) + YL_ZCGLWK(j  )%data(ji) * zwork(j  ,3) &
+                      &                      + YL_ZCGLWK(j+1)%data(ji) * zwork(j+1,3)
+        endif
         YL_ZW%data(ji) = YL_ZW%data(ji) - YL_ZCGLWK(j  )%data(ji)*zqg0(j  ) &
                       &                 - YL_ZCGLWK(j+1)%data(ji)*zqg0(j+1)
       enddo
@@ -301,11 +313,36 @@ Lanczos_loop : DO
 !$OMP END PARALLEL
     CALL GSTATS(1231,1)
 
-    if (LMPCGL) call precond(YL_ZW,+2)
+    if (LMPCGL) then
+      if (L_CHECK_GRADIENT) then
+        call precond(YD_PX,-2)
+      endif
+      call precond(YL_ZW,+2)
+    endif
 
     preduc = SQRT(DOT_PRODUCT(YL_ZW,YL_ZW))
-    write (NULOUT,'('' GREPMIN: Iteration '',I4,''. Estimated gradient norm='',E22.16,1X,Z17)') &
+    write (NULOUT,'('' GREPMIN: Iteration '',I4,'' : Estimated gradient norm='',1X,E22.16,1X,Z17)') &
      & iter, preduc, preduc  
+
+    if (L_CHECK_GRADIENT) then
+      CALL GSTATS(1918,0)
+      YD_PX%data = YD_PX%data * YRSCALPSQRT%data
+      CALL GSTATS(1918,1)
+      idum = -999
+      indic = 4
+      call sim4d(indic,idum,YD_PX,zdummy,YD_PGRAD,iter)
+      CALL GSTATS(1918,0)
+      YD_PGRAD%data = YL_ZW%data - 0.5_JPRB * YD_PGRAD%data * YSCALPSQRT%data
+      CALL GSTATS(1918,1)
+
+      ztol=SQRT(DOT_PRODUCT(YD_PGRAD,YD_PGRAD))/preduc
+      write (NULOUT,*) 'Relative accuracy of gradient is : ',ztol
+
+      if (ztol>RTOL_CHECK_GRADIENT) then
+        CALL WRITE_CTLVEC_GRIB ('gradient_error',YD_PGRAD)
+        CALL ABOR1 ('Gradient Error Exceeds Tolerance')
+      endif
+    endif
 
     preduc = preduc/zgnorm
     write (NULOUT,*) 'Estimated reduction in norm of gradient is: ',preduc

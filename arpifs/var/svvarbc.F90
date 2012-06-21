@@ -15,7 +15,7 @@ SUBROUTINE svvarbc(pcvparam,knparam)
 !      knparam   - length of pcvparam
 !
 !   Implicit input:
-!      yvarbc
+!      YVARBC
 !
 !   Author.
 !   -------
@@ -24,11 +24,13 @@ SUBROUTINE svvarbc(pcvparam,knparam)
 !   Modifications.
 !   --------------
 !   Original    2004/03/19
+!        P.Burton :  29-09-04 LVARBC cleanup
 !-----------------------------------------------------------------------
 
 USE parkind1, ONLY : JPIM, JPRB
 USE yomhook , ONLY : lhook, dr_hook
-USE yomvarbc, ONLY : yvarbc, nobgroup, nobparam
+USE yomvarbc, ONLY : YVARBC, NOBGROUP, NOBPARAM
+USE yomvar,   ONLY : LINITCV, LTOVSCV
 
 IMPLICIT NONE
 
@@ -45,14 +47,14 @@ REAL(KIND=JPRB)    :: zhook_handle
 
 IF (lhook) CALL dr_hook('SVVARBC',0,zhook_handle)
 
-IF (knparam/=nobparam) CALL ABOR1('SVVARBC: knparam/=nobparam')
+IF (knparam/=NOBPARAM) CALL ABOR1('SVVARBC: knparam/=NOBPARAM')
 
 ! Put cv parameters into table
 ! ----------------------------
 ibeg = 1
-DO jg = 1, nobgroup
-  iend = ibeg + yvarbc(jg)%nparam - 1
-  yvarbc(jg)%params = pcvparam(ibeg:iend)
+DO jg = 1, NOBGROUP
+  iend = ibeg + YVARBC(jg)%NPARAM - 1
+  YVARBC(jg)%APARAMS = pcvparam(ibeg:iend)
   ibeg = iend + 1
 ENDDO
 
@@ -62,17 +64,21 @@ CALL cvarbcin
 
 ! Update the estimates
 ! --------------------
-DO jg = 1, nobgroup
-  IF (yvarbc(jg)%ncount>0) THEN
-      yvarbc(jg)%params = yvarbc(jg)%param5 + yvarbc(jg)%params  
+DO jg = 1, NOBGROUP
+  IF (YVARBC(jg)%NCOUNT>0) THEN
+      YVARBC(jg)%APARAMS = YVARBC(jg)%APARAM5 + YVARBC(jg)%APARAMS  
   ELSE
-      yvarbc(jg)%params = yvarbc(jg)%param5
+      YVARBC(jg)%APARAMS = YVARBC(jg)%APARAM5
+  ENDIF
+  IF ((.NOT.LINITCV).AND.(.NOT.LTOVSCV)) THEN
+    YVARBC(jg)%APARAM0 = YVARBC(jg)%APARAMS
+    YVARBC(jg)%APARAM5 = YVARBC(jg)%APARAMS
   ENDIF
 ENDDO
 
 ! Write to file
 ! -------------
-CALL wrvarbc('VARBC.cycle',yvarbc,nobgroup,nobparam)
+CALL wrvarbc('VARBC.cycle',YVARBC,NOBGROUP,NOBPARAM)
 
 ! Print the table
 ! ---------------

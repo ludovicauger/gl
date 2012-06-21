@@ -6,11 +6,11 @@ FORTRAN_CALL void
 cma_wrapup_(integer4  *retcode)
 {
   int rc = 0;
-  int i;
+  int i, maxcmaio = CMA_get_MAXCMAIO();
 
   if (iostuff_debug) fprintf(stderr,"cma_wrapup\n");
 
-  for (i=0; i<MAXCMAIO; i++) {
+  for (i=0; i<maxcmaio; i++) {
     IOcma *pcmaio = &cmaio[i];
     if (pcmaio->io.is_inuse) {
       integer4 unit = i;

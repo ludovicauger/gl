@@ -24,7 +24,7 @@
 PRIVATE int VAR_mylock = 0; /* A specific OMP-lock; initialized once only in
 			       odb/lib/codb.c, routine codb_init_omp_locks_() */
 
-XPRIVATE uint VAR_hashsize = 0;
+PRIVATE uint VAR_hashsize = 0;
 
 typedef struct _VAR_Hash_Table {
   char *dbname;
@@ -34,7 +34,7 @@ typedef struct _VAR_Hash_Table {
   struct _VAR_Hash_Table *collision;
 } VAR_Hash_Table;
 
-XPRIVATE VAR_Hash_Table **VAR_hashtable = NULL;
+PRIVATE VAR_Hash_Table **VAR_hashtable = NULL;
 
 PRIVATE uint
 Hash(const char *dbname, 

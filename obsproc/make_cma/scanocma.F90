@@ -84,7 +84,7 @@ USE YOMGLP   , ONLY : NO6HTSL  ,NOCFPTS
 USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
             &NTEMP    ,NPILOT   ,NSATEM   ,NSTMCD   ,NSTOVS   ,&
             &NGTHR1   ,NGTHR2   ,NSSMI    ,NPAOB    ,NSCATT   ,&
-            &NRARAD
+            &NLIMB
 USE YOMNUMC  , ONLY : RADIANS  ,RDEGREE  ,RTT      ,R2ES     ,&
             &R3LES    ,R3IES    ,R4LES    ,R4IES    ,RTWAT    ,&
             &RTICE    ,EPSMAC
@@ -407,9 +407,9 @@ ELSEIF(IOOBTYP == NSCATT)     THEN
    &PBODYE  ,KBODYE ,IBODYEL ,IBODYEFL,IBODYERL,&
    &IBODYETL )
 
-!*          3.10        RAW RADIANCES
+!*          3.10        LIMB OBSERVATIONS
 
-ELSEIF(IOOBTYP == NRARAD)     THEN
+ELSEIF(IOOBTYP == NLIMB)     THEN
 
 !*          3.11        UNKNOWN OLD CMA OBS. TYPE
 

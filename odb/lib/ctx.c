@@ -28,7 +28,7 @@
 PRIVATE int CTX_mylock = 0; /* A specific OMP-lock; initialized once only in
 			       odb/lib/codb.c, routine codb_init_omp_locks_() */
 
-XPRIVATE uint CTX_hashsize = 0;
+PRIVATE uint CTX_hashsize = 0;
 
 typedef struct _CTX_Hash_Table {
   uint  version;
@@ -38,10 +38,10 @@ typedef struct _CTX_Hash_Table {
   struct _CTX_Hash_Table *collision;
 } CTX_Hash_Table;
 
-XPRIVATE CTX_Hash_Table **CTX_hashtable = NULL;
+PRIVATE CTX_Hash_Table **CTX_hashtable = NULL;
 
-XPRIVATE uint CTX_hashmin = INT_MAX;
-XPRIVATE uint CTX_hashmax = 0;
+PRIVATE uint CTX_hashmin = INT_MAX;
+PRIVATE uint CTX_hashmax = 0;
 
 PRIVATE uint
 Hash(const uint u, const char *s1, const char *s2)

@@ -12,7 +12,7 @@ IMPLICIT NONE
 character,intent(in):: message*(*)
 INTEGER(KIND=JPIM), intent(in) :: log_io,timeslot
 INTEGER(KIND=JPIM), intent(in) :: number_of_obs
-INTEGER(KIND=JPIM), intent(in) :: obs(:, 0:)
+REAL(KIND=JPRB), intent(in)    :: obs(:, 0:)
 INTEGER(KIND=JPIM), intent(in) :: split_box(4, vnprocA, vnprocB)
 INTEGER(KIND=JPIM), intent(in) :: number_of_obs_per_box(vnprocA, vnprocB)
 REAL(KIND=JPRB), intent(in)    :: box_weight(vnprocA, vnprocB)

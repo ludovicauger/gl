@@ -53,6 +53,7 @@ SUBROUTINE OBINSSP(PLAT   ,PLON,&
 !     -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning 
+!        N.Bormann     23-Dec-2004 RARAD becomes LIMB
 
 !-----------------------------------------------------------------------
 
@@ -77,7 +78,7 @@ USE YOMNMCOD , ONLY : NSBI1    ,NSBI2I2
 USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NAIREP   ,&
  & NSATOB   ,NDRIBU   ,NTEMP    ,NPILOT   ,NSATEM   ,&
  & NSTMCD   ,NSTOVS   ,NSTRO3   ,NGTHRB   ,NGTHR1   ,&
- & NGTHR2   ,NSSMI    ,NPAOB    ,NSCATT   ,NRARAD  
+ & NGTHR2   ,NSSMI    ,NPAOB    ,NSCATT   ,NLIMB  
 USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
@@ -1800,10 +1801,10 @@ ELSEIF(KOBTYP == NSCATT)     THEN
 !*
 !-----------------------------------------------------------------------
 
-!        10.            RAW RADIANCES INSTRUMENT SPECIFICATIONS
+!        10.             LIMB OBSERVATIONS INSTRUMENT SPECIFICATIONS
 !                       ---------------------------------------
 
-ELSEIF(KOBTYP == NRARAD)     THEN
+ELSEIF(KOBTYP == NLIMB)     THEN
 !*
 !-----------------------------------------------------------------------
 

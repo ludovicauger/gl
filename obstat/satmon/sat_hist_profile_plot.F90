@@ -207,7 +207,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 !            Define panel legends (corresponding field selection is done
 !                                  in plot section below, see plotarray(...)= )
 !-------------------------------------------------------------------------------
-  IF (TRIM(mode) /= 'o3' .AND. TRIM(mode) /= 'temp' .AND. TRIM(mode) /= 'pwc') THEN
+  IF (TRIM(mode) /= 'o3' .AND. TRIM(mode) /= 'o3knmi' .AND. TRIM(mode) /= 'temp' .AND. TRIM(mode) /= 'pwc') THEN
      PRINT*,'sat_hist_profile_plot.f90 currently only designed for modes o3, temp, pwc'
      PRINT*,'You try to use it for mode= ',TRIM(mode)
      PRINT*,'Check the source code and modify for mode ',TRIM(mode)
@@ -426,7 +426,7 @@ print*,'indflag ',indflag
      CASE('geos')
         WRITE(ctitle2,'(a,i2)') 'Channel = ',isel
         ctitle2=TRIM(ctitle2)//'  ,  '//TRIM(cdata)
-     CASE('o3')
+     CASE('o3','o3knmi')
         WRITE(ctitle2,'(a,i2,a,i2,a,a)') 'Layers = ',1,' - ',nselect,', ',TRIM(chpres)
         ctitle2=TRIM(ctitle2)//'  ,  '//TRIM(cdata)
         caxis_title(1)='Ozone in '//TRIM(y_tit)
@@ -1621,12 +1621,17 @@ SUBROUTINE mag_profile_plot(nlines,array,numbers,pres,pres_b,nselect,ncurves    
 ! Section 3: Plot graph
 !-------------------------------------------------------------------------------
   SELECT CASE (TRIM(mode))
-  CASE('o3','pwc')
+  CASE('o3','o3knmi','pwc')
      DO i=1,ncurves
         DO j=1,nselect
            jj=2*j
            xx(jj-1)=array(j,i)
            xx(jj)=array(j,i)
+           xx(jj)=array(j,i)
+           IF (xx(jj) > cmax(1) .AND. xx(jj) < 100000.) xx(jj)=cmax(1)
+           IF (xx(jj-1) > cmax(1)) xx(jj-1)=cmax(1)
+           IF (xx(jj) < cmin(1)) xx(jj)=cmin(1)
+           IF (xx(jj-1) < cmin(1)) xx(jj-1)=cmin(1)
            yy(jj-1)=pres(j)
            yy(jj)=pres_b(j)
         ENDDO
@@ -1634,7 +1639,7 @@ SUBROUTINE mag_profile_plot(nlines,array,numbers,pres,pres_b,nselect,ncurves    
         CALL PSETC('GRAPH_SYMBOL','OFF')
         CALL PSETC('GRAPH_LINE_STYLE',cstyle(i))
         CALL PSETC('GRAPH_LINE_COLOUR',ccolor(i))
-        CALL PSETI('GRAPH_LINE_THICKNESS',2)
+        CALL PSETI('GRAPH_LINE_THICKNESS',3)
         CALL PSET1R('GRAPH_CURVE_X_VALUES',xx,nselect*2)
         CALL PSET1R('GRAPH_CURVE_Y_VALUES',yy,nselect*2)
         CALL PSETR('GRAPH_X_SUPPRESS_ABOVE',10000.)
@@ -1653,7 +1658,7 @@ SUBROUTINE mag_profile_plot(nlines,array,numbers,pres,pres_b,nselect,ncurves    
         CALL PSETC('GRAPH_SYMBOL','OFF')
         CALL PSETC('GRAPH_LINE_STYLE',cstyle(i))
         CALL PSETC('GRAPH_LINE_COLOUR',ccolor(i))
-        CALL PSETI('GRAPH_LINE_THICKNESS',2)
+        CALL PSETI('GRAPH_LINE_THICKNESS',3)
         CALL PSET1R('GRAPH_CURVE_X_VALUES',xxt,nselect)
         CALL PSET1R('GRAPH_CURVE_Y_VALUES',yyt,nselect)
         CALL PSETR('GRAPH_X_SUPPRESS_ABOVE',10000.)
@@ -1749,6 +1754,12 @@ SUBROUTINE mag_profile_plot(nlines,array,numbers,pres,pres_b,nselect,ncurves    
      WRITE(cbot(i),'(F7.2)') pres_b(i)
      WRITE(cnum(i),'(I7)') INT(numbers(i))
   ENDDO
+  Do i=nselect+1,16
+     ctop(i)=""
+     cbot(i)=""
+     cnum(i)=""
+  ENDDO
+
   CALL PSETI ('TEXT_LINE_COUNT', 8)
   CALL PSETR ('TEXT_REFERENCE_CHARACTER_HEIGHT', 1.0)
   CALL PSETC ('TEXT_QUALITY', 'MEDIUM')
@@ -1763,7 +1774,7 @@ SUBROUTINE mag_profile_plot(nlines,array,numbers,pres,pres_b,nselect,ncurves    
 
 
   SELECT CASE (TRIM(mode))
-  CASE('o3','pwc')
+  CASE('o3','o3knmi','pwc')
 !second text box: write first 7 layers
      CALL PSETR ('TEXT_BOX_Y_POSITION', 7.5)
      CALL PSETR ('TEXT_BOX_Y_LENGTH', 4.0)

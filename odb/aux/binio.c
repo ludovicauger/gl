@@ -19,7 +19,7 @@ typedef struct binio_ {
   int kind;
 } Binio_t;
 
-XPRIVATE Binio_t bin[FOPEN_MAX] = { 0 };
+PRIVATE Binio_t bin[FOPEN_MAX] = { 0 };
 
 void 
 binary_open_(int *channel,

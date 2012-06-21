@@ -34,9 +34,10 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 ! Local parameters:
 !--------------
-  INTEGER, PARAMETER  :: airs_chan_num = 324       !set to number of AIRS channels in ODB => 324 (IR only)
-  INTEGER, PARAMETER  :: maxchan = airs_chan_num  ! maximal number of channels/levels for one single measurement at a certain lat/lon/time
- 
+  INTEGER, PARAMETER  :: airs_chan_num = 324       ! set to number of AIRS channels in ODB => 324 (IR only)
+  INTEGER, PARAMETER  :: maxchan = airs_chan_num   ! maximal number of channels/levels for one single measurement at a certain lat/lon/time
+  INTEGER, PARAMETER  :: maxflag = 15              ! maximum number of flags
+
 ! End of module
 !-------------------------------------------------------------------------------
 END MODULE mod_sat_common

@@ -18,9 +18,15 @@
 
 #define PCMA_NEW_VERSION(h) ((*(h+1))%MAXSHIFT == 0) ? (PCMA_HDRLEN-HDRLEN) : 0
 
+/* Change the following every time you add a new method to the look_up[]
+   Also keep track which is/has the max at any given moment by moving around
+   the comment "The current MAXPACKFUNC minus 1" */
+
+#define MAXPACKFUNC 9
+
 #if defined(PCMA_C) || defined(UPCMA_C)
 #define BAD_IDX 0x8B8B8B8B
-static int look_up[1+MAXPACKINGMETHOD /* packing_methods [1..255] ; including zero i.e. no packing */] = 
+static const int look_up[1+MAXPACKINGMETHOD /* packing_methods [1..255] ; including zero i.e. no packing */] = 
 {
   BAD_IDX, /* method#0, undefined (since means no packing) */
 
@@ -28,7 +34,7 @@ static int look_up[1+MAXPACKINGMETHOD /* packing_methods [1..255] ; including ze
   1, /* method#2 */
   2, /* method#3 */
 
-  BAD_IDX, /* method#4, undefined */
+  7, /* method#4 */
 
   3, /* method#5 */
 
@@ -54,7 +60,7 @@ static int look_up[1+MAXPACKINGMETHOD /* packing_methods [1..255] ; including ze
 
   6, 6, 6, 6, 6, 6, 6, 6, 6,
 
-  /* methods #30..100 */
+  /* methods #30..93 */
 
   BAD_IDX,
   BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX,
@@ -63,8 +69,15 @@ static int look_up[1+MAXPACKINGMETHOD /* packing_methods [1..255] ; including ze
   BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX,
   BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX,
   BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX,
-  BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX,
+  BAD_IDX, BAD_IDX, BAD_IDX, 
 
+  /* method #94 (pseudo) */
+
+                             8,  /* The current MAXPACKFUNC minus 1 */
+
+  /* methods #95..100 */
+
+                                      BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX,
   /* methods #101..200 */
 
   BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX, BAD_IDX,
@@ -89,7 +102,7 @@ static int look_up[1+MAXPACKINGMETHOD /* packing_methods [1..255] ; including ze
 
   /* method#255 */
 
-  7
+  BAD_IDX
 };
 #undef BAD_IDX
 #endif
@@ -137,18 +150,42 @@ static const unsigned int pwr2[32+1] =
 #define SWAP_DATA_BACK(swp,can_swap_data,cma,lencma) \
 if (swp && !can_swp_data && lencma > 1) { /* swap data back */ \
   int len = lencma - 1; \
-  swap8bytes_(&cma[1], &len); \
+  swap8bytes_(&cma[fill_zeroth_cma], &len); \
 }
 
+#define SWAP_DATA_BACKv2(swp,can_swap_data,cma,stacma,endcma) \
+if (swp && !can_swp_data && endcma-stacma > 0) { /* swap data back, vers#2 */ \
+  int len = endcma-stacma; \
+  swap8bytes_(&cma[fill_zeroth_cma+stacma], &len); \
+}
+
+#define STAEND_FIX() \
+    if (idx && idxlen > 0) { \
+      int j; \
+      int minidx = chunk+1; \
+      int maxidx = 0; \
+      for (j=0; j<idxlen; j++) { \
+	if (idx[j] < minidx) minidx = idx[j]; \
+	if (idx[j] > maxidx) maxidx = idx[j]; \
+      } \
+      stacma = minidx; \
+      stacma = MAX(0,stacma); \
+      endcma = maxidx+1; \
+      endcma = MIN(chunk,endcma); \
+    }
+
+#define END_FIX() \
+    if (idx && idxlen > 0) { \
+      int j; \
+      int maxidx = 0; \
+      for (j=0; j<idxlen; j++) { \
+	if (idx[j] > maxidx) maxidx = idx[j]; \
+      } \
+      endcma = maxidx+1; \
+      endcma = MIN(chunk,endcma); \
+    }
+
 #define FCLOSE(fp)        if (fp) { fclose(fp); fp = NULL; }
-
-#if !defined(strequ)
-#define strequ(s1,s2)     (s1 && s2 && *s1 == *s2 && strcmp(s1,s2) == 0)
-#endif
-
-#if !defined(strnequ)
-#define strnequ(s1,s2,n)  (s1 && s2 && n > 0 && *s1 == *s2 && strncmp(s1,s2,n) == 0)
-#endif
 
 extern int
 pcma_1_driver(          int method,
@@ -170,6 +207,15 @@ pcma_2_driver(          int method,
 
 extern int
 pcma_3_driver(          int method,
+	              FILE *fp_out,
+	      const double  cma[],
+                       int  lencma,
+	            double  nmdi,
+	            double  rmdi,
+	           Packbuf *pbuf);
+
+extern int
+pcma_4_driver(          int method,
 	              FILE *fp_out,
 	      const double  cma[],
                        int  lencma,
@@ -214,15 +260,6 @@ pcma_21to29_driver(         int method,
 	           Packbuf *pbuf);
 
 extern int
-pcma_255_driver(          int method,
-	                FILE *fp_out,
-	        const double  cma[],
-                         int  lencma,
-	              double  nmdi,
-	              double  rmdi,
-	             Packbuf *pbuf);
-
-extern int
 upcma_1_driver(int method,
 	       int swp, int can_swp_data,
 	       int new_version,
@@ -232,6 +269,8 @@ upcma_1_driver(int method,
 	                   double  nmdi,
 	                   double  rmdi,
                 	     FILE *fp_out, 
+	                const int  idx[], int  idxlen,
+              	              int  fill_zeroth_cma,
 	                   double  cma[], int lencma);
 
 extern int
@@ -244,6 +283,8 @@ upcma_2_driver(int method,
 	                   double  nmdi,
 	                   double  rmdi,
                 	     FILE *fp_out, 
+	                const int  idx[], int  idxlen,
+              	              int  fill_zeroth_cma,
 	                   double  cma[], int lencma);
 
 extern int
@@ -256,6 +297,22 @@ upcma_3_driver(int method,
 	                   double  nmdi,
 	                   double  rmdi,
 	                     FILE *fp_out, 
+	                const int  idx[], int  idxlen,
+              	              int  fill_zeroth_cma,
+	                   double  cma[], int lencma);
+
+extern int
+upcma_4_driver(int method,
+	       int swp, int can_swp_data,
+	       int new_version,
+	       const unsigned int  packed_data[],
+   	                      int  len_packed_data,	
+	                      int  msgbytes,
+	                   double  nmdi,
+	                   double  rmdi,
+	                     FILE *fp_out, 
+	                const int  idx[], int  idxlen,
+              	              int  fill_zeroth_cma,
 	                   double  cma[], int lencma);
 
 extern int
@@ -268,6 +325,8 @@ upcma_5_driver(int method,
 	                   double  nmdi,
 	                   double  rmdi,
                 	     FILE *fp_out, 
+	                const int  idx[], int  idxlen,
+              	              int  fill_zeroth_cma,
 	                   double  cma[], int lencma);
 
 extern int
@@ -280,6 +339,8 @@ upcma_9_driver(int method,
 	                   double  nmdi,
 	                   double  rmdi,
                 	     FILE *fp_out, 
+	                const int  idx[], int  idxlen,
+              	              int  fill_zeroth_cma,
 	                   double  cma[], int lencma);
 
 extern int
@@ -287,36 +348,28 @@ upcma_11to19_driver(int method,
 		    int swp, int can_swp_data,
 		    int new_version,
 		    const unsigned int  packed_data[],
-		    int  len_packed_data,	
-		    int  msgbytes,
-		    double  nmdi,
-		    double  rmdi,
-		    FILE *fp_out, 
-		    double  cma[], int lencma);
+		                   int  len_packed_data,	
+		                   int  msgbytes,
+		                double  nmdi,
+                                double  rmdi,
+		                  FILE *fp_out, 
+		             const int  idx[], int  idxlen,
+		                   int  fill_zeroth_cma,
+		                double  cma[], int lencma);
 
 extern int
 upcma_21to29_driver(int method,
 		    int swp, int can_swp_data,
 		    int new_version,
 		    const unsigned int  packed_data[],
-		    int  len_packed_data,	
-		    int  msgbytes,
-		    double  nmdi,
-		    double  rmdi,
-		    FILE *fp_out, 
-		    double  cma[], int lencma);
-
-extern int
-upcma_255_driver(int method,
-	         int swp, int can_swp_data,
-	         int new_version,
-	         const unsigned int  packed_data[],
-	                        int  len_packed_data,	
-	                        int  msgbytes,
-	                     double  nmdi,
-	                     double  rmdi,
-                	       FILE *fp_out, 
-	                     double  cma[], int lencma);
+		                   int  len_packed_data,	
+		                   int  msgbytes,
+		                double  nmdi,
+		                double  rmdi,
+		                  FILE *fp_out, 
+		             const int  idx[], int  idxlen,
+		                   int  fill_zeroth_cma,
+		                double  cma[], int lencma);
 
 /* Utilities */
 

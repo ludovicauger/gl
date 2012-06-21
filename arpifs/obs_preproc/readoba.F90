@@ -37,6 +37,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,LALLOPR  ,LSCREEN  ,LCANARI
+USE YOMCT0B, ONLY : LECMWF
 USE YOMOBA   , ONLY : ROBDD1   ,ROBDD2   ,MOBDD1   ,&
  & MOBDD2   ,COBDD1   ,COBDD2  
 USE YOMCMDDR
@@ -64,6 +65,7 @@ REAL(KIND=JPRB) :: ZINFO(0)
 character(len=1) ::  CL_print_ddrs
 INTEGER(KIND=JPIM) :: imxupd, inantim, inandat
 INTEGER(KIND=JPIM) :: itslots, ileft_margin, iright_margin
+INTEGER(KIND=JPIM) :: i_date, i_time, ioffset, iref0 , iref
 character(len=20) ::  clenv
 LOGICAL   :: LLSAVE, LLSWAPOUT
 INTEGER(KIND=JPIM) :: inproca, inprocb, idummy, ienv
@@ -116,7 +118,7 @@ if (CL_dbname /= ' ') then
       LLSAVE    = .TRUE.
       LLSWAPOUT = .FALSE. ! to avoid I/O-burst
 
-      !-- Reserved no. of updates from MXUP_TRAJ or rely on $NMXUPD in database layout
+    !-- Reserved no. of updates from MXUP_TRAJ or rely on $NMXUPD in database layout
       CALL getenv('MXUP_TRAJ', clenv)
       NRESUPD = info(2) ! from OPENDB; the best we can offer as an initial value
       imxupd = -1
@@ -124,29 +126,48 @@ if (CL_dbname /= ' ') then
         read(clenv,*) imxupd
         NRESUPD = imxupd
       endif
-
-      !-- Share some settings from CCMA (small change to ifstraj-script required)
-      CALL getenv('ODB_CCMA_TSLOTS', clenv)
-      itslots = 1
-      if (clenv /= ' ') read(clenv,*) itslots
-    
-      CALL getenv('ODB_CCMA_LEFT_MARGIN', clenv)
-      ileft_margin = 0
-      if (clenv /= ' ') read(clenv,*) ileft_margin
-
-      CALL getenv('ODB_CCMA_RIGHT_MARGIN', clenv)
-      iright_margin = 0
-      if (clenv /= ' ') read(clenv,*) iright_margin
-
-      !-- Analysis date & time (note: NANTIM & NANDAT not available at this stage yet !!)
-      CALL getenv('BASETIME', clenv) ! Format: YYYYMMDDHH --> dat=YYYYMMDD, tim=HH * 10000
-      if (clenv /= ' ') then
-        read(clenv,'(i8,i2)') inandat, inantim
-        inantim = inantim * 10000
-      else
-        WRITE(NULERR,*) 'READOBA: Warning : BASETIME environment variable not defined !'
-        inandat = -1
-        inantim = -1
+  
+      if (LECMWF) then
+        !-- Share some settings from CCMA (small change to ifstraj-script required)
+        CALL getenv('ODB_CCMA_TSLOTS', clenv)
+        itslots = 1
+        if (clenv /= ' ') read(clenv,*) itslots
+      
+        CALL getenv('ODB_CCMA_LEFT_MARGIN', clenv)
+        ileft_margin = 0
+        if (clenv /= ' ') read(clenv,*) ileft_margin
+  
+        CALL getenv('ODB_CCMA_RIGHT_MARGIN', clenv)
+        iright_margin = 0
+        if (clenv /= ' ') read(clenv,*) iright_margin
+  
+        !-- Analysis date & time (note: NANTIM & NANDAT not available at this stage yet !!)
+        CALL getenv('BASETIME', clenv) ! Format: YYYYMMDDHH --> dat=YYYYMMDD, tim=HH * 10000
+        if (clenv /= ' ') then
+          read(clenv,'(i8,i2)') inandat, inantim
+          inantim = inantim * 10000
+        else
+          WRITE(NULERR,*) 'READOBA: Warning : BASETIME environment variable not defined !'
+          inandat = -1
+          inantim = -1
+        endif
+      else  ! meteo-france lecture directe sur la base
+        iret=0
+        CALL GETDB('DDRS',0,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
+        inandat=int(ROBDDR(NCD1OD,MDB_BULKDATA_AT_DDRS))
+        inantim=int(ROBDDR(NCD1OT,MDB_BULKDATA_AT_DDRS))
+	CALL ref_time(inandat,inantim,iref0)
+        itslots=int(ROBDDR(NCD1TSL_NUMSLOTS,MDB_BULKDATA_AT_DDRS))
+        i_date=int(ROBDDR(NCD1TSL_INIT_DATE,MDB_BULKDATA_AT_DDRS))
+        i_time=int(ROBDDR(NCD1TSL_INIT_TIME,MDB_BULKDATA_AT_DDRS))
+        CALL ref_time(i_date,i_time,iref)
+	ileft_margin = iref - iref0
+        ioffset=int(ROBDDR(NCD1TSL_WORDS,MDB_BULKDATA_AT_DDRS))
+        i_date=int(ROBDDR(NCD1TSL_END_DATE+ioffset*(itslots-1),MDB_BULKDATA_AT_DDRS))
+        i_time=int(ROBDDR(NCD1TSL_END_TIME+ioffset*(itslots-1),MDB_BULKDATA_AT_DDRS))
+        CALL ref_time(i_date,i_time,iref)
+	iright_margin = iref - iref0
+        CALL PUTDB('DDRS',0,iret,info,0,ZINFO,0)
       endif
 
       !-- dummies --
@@ -204,7 +225,7 @@ DO JCHUNK=2,ICHUNKS
   ZDDRS(NCD1NT)   = ZDDRS(NCD1NT)   + ROBDDR(IPT + NCD1NT, MDB_BULKDATA_AT_DDRS)
   ZDDRS(NCD1NPA)  = ZDDRS(NCD1NPA)  + ROBDDR(IPT + NCD1NPA, MDB_BULKDATA_AT_DDRS)
   ZDDRS(NCD1SC)   = ZDDRS(NCD1SC)   + ROBDDR(IPT + NCD1SC, MDB_BULKDATA_AT_DDRS)
-  ZDDRS(NCD1NRR)  = ZDDRS(NCD1NRR)  + ROBDDR(IPT + NCD1NRR, MDB_BULKDATA_AT_DDRS)
+  ZDDRS(NCD1NLM)  = ZDDRS(NCD1NLM)  + ROBDDR(IPT + NCD1NLM, MDB_BULKDATA_AT_DDRS)
   ZDDRS(NCD1NSSM) = ZDDRS(NCD1NSSM) + ROBDDR(IPT + NCD1NSSM, MDB_BULKDATA_AT_DDRS)
   ZDDRS(NCD1NAT)  = ZDDRS(NCD1NAT)  + ROBDDR(IPT + NCD1NAT, MDB_BULKDATA_AT_DDRS)
   ZDDRS(NCD1NRO3) = ZDDRS(NCD1NRO3) + ROBDDR(IPT + NCD1NRO3, MDB_BULKDATA_AT_DDRS)

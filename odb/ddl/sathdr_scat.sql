@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'sathdr_scat.sql'
 //
-//   Last updated:  24-May-2000
+//   Last updated:  02-Feb-2005
 //
 
 SET $tslot = -1;
@@ -13,7 +13,7 @@ CREATE VIEW sathdr_scat AS
          cellno,                  // r/o
          prodflag,                // r/o
          uwi_esa[1:2],            // r/o
-  FROM   index, hdr, sat, scatt
+  FROM   timeslot_index, index, hdr, sat, scatt
   WHERE	 obstype = $scatt
-    AND  (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
+    AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
 ;

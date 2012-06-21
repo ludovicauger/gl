@@ -177,6 +177,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW',0,ZHOOK_HANDLE)
 
      c => coef % fastem_coef
 
+
      !---------------
      !1. Sea surfaces
      !---------------
@@ -379,7 +380,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW',0,ZHOOK_HANDLE)
         End If
 
         ! Only apply non-specular correction for Fastem-3 if theta < 60 degrees  
-        If (wanted_fastem_ver == 2 .or. (wanted_fastem_ver == 3 .And. geom%seczen <= 2.0_JPRB) .And. &
+        If ((wanted_fastem_ver == 2 .or. (wanted_fastem_ver == 3 .And. geom%seczen <= 2.0_JPRB)) .And. &
              & transmission % tau_surf(ichannel) < 0.9999_JPRB .And. &
              & transmission % tau_surf(ichannel) > 0.00001_JPRB ) Then 
 
@@ -524,6 +525,8 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW',1,ZHOOK_HANDLE)
         reflectivity(ichannel)=reflectstokes(i,2)
      End If
     ! End loop over channels
+
   End Do
+
 IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW',1,ZHOOK_HANDLE)
 End Subroutine rttov_calcemis_mw

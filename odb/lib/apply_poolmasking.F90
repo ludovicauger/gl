@@ -10,6 +10,10 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE odb_module
 
+#ifdef NAG
+use f90_unix_io, only: flush
+#endif
+
 implicit none
 
 INTEGER(KIND=JPIM), intent(in) :: khandle, kversion, kvlabel
@@ -20,6 +24,7 @@ INTEGER(KIND=JPIM), intent(in) :: ksubtype, kbufrtype, ksatinst
 INTEGER(KIND=JPIM), parameter :: OFF = 0
 INTEGER(KIND=JPIM) :: oldvalue, rc, poolno, nrows, ncols, nra, onoff, npools
 INTEGER(KIND=JPIM), allocatable :: pool_list(:,:)
+REAL(KIND=JPRB), allocatable :: zpool_list(:,:)
 INTEGER(KIND=JPIM) :: j, j1, j2
 character(len=9), save :: cvar(7) = (/'$obstype ',  &! 1
  & '$codetype',  &! 2
@@ -234,8 +239,11 @@ rc = ODB_select(khandle, viewname, nrows, ncols, nra=nra, poolno=poolno, &
 if (nrows > 0) then
 !-- ODB_select() found something ==> found pools must be turned ON
   onoff = 1
-  allocate(pool_list(nra, 0:ncols))
-  rc = ODB_get(khandle, viewname, pool_list, nrows, ncols, poolno=poolno)
+  allocate(zpool_list(nra, 0:ncols))
+  rc = ODB_get(khandle, viewname, zpool_list, nrows, ncols, poolno=poolno)
+  allocate(pool_list(nra, ncols))
+  pool_list(1:nrows,1:ncols) = zpool_list(1:nrows,1:ncols)
+  deallocate(zpool_list)
   CALL keysort(rc, pool_list(1:nrows,1), nrows)
 else
 !-- ODB_select() found nothing ==> ALL pools must be turned OFF

@@ -1,11 +1,9 @@
 SUBROUTINE LAIDEP(KASLB1,KPROMA,KSTART,KPROF,KFLEV,&
  & KGLN,KGLX,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX,&
  & KHVI,LDFINDVSEP,KSTABUF,&
- & LDADJO,LDPLANE,&
- & PINDX,PINDY,&
- & PVETAF,PVETAH,PVETAON,PVETAOX,&
+ & LDADJO,LDPLANE,PVETAF,PVETAH,&
  & KRLEVX,KVAUTF,PVCUICO,PVRLEVX,&
- & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2,&
+ & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,&
  & PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,&
  & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
  & KVSEPC,KVSEPL,&
@@ -25,9 +23,8 @@ SUBROUTINE LAIDEP(KASLB1,KPROMA,KSTART,KPROF,KFLEV,&
 !     Purpose.
 !     --------
 
-!      Once the medium point M is known, this subroutine determines
-!      the origin O in computing a bow on a great circle and calls
-!      a subroutine that prepares for interpolations at the origin point
+!      Once the origin point O is known, this subroutine
+!      prepares for interpolations at the origin point
 !      of the SL trajectory (computes interpolation grid and weights).
 
 !**   Interface.
@@ -60,14 +57,8 @@ SUBROUTINE LAIDEP(KASLB1,KPROMA,KSTART,KPROF,KFLEV,&
 !          LDADJO  - .T.: called from LAPINEAD: only U and V to be interpolated.
 !                    .F.: called from LAPINEA, normal set of interpolations.
 !          LDPLANE - switch: .T. = plane geometry; .F. = spherical geometry.
-!          PINDX   - x coordinate on the plane.
-!          PINDY   - y coordinate on the plane.
 !          PVETAF  - Values of ETA at full levels.
 !          PVETAH  - Values of ETA at half levels.
-!          PVETAON - PVETAON*PVETAF(1)+(1.-PVETAON)*PVETAH(0) is the lower
-!                    value allowed for ETA of the origin/anterior point.
-!          PVETAOX - PVETAOX*PVETAF(KFLEV)+(1.-PVETAOX)*PVETAH(KFLEV) is the
-!                    upper value allowed for ETA of the origin/anterior point.
 !          KRLEVX  - Dimension of KVAUTF
 !          KVAUTF  - Help table for vertical box search: gives the number
 !                    of the layer immediately above eta.
@@ -79,9 +70,6 @@ SUBROUTINE LAIDEP(KASLB1,KPROMA,KSTART,KPROF,KFLEV,&
 !          PC2M1   - c*c-1.
 !          PC2P1   - c*c+1.
 !          P4JP    - Approximative inverse of the differences of latitudes.
-!          PI      - number PI
-!          PDEPI   - 2 * PI
-!          PIS2    - PI / 2
 !          PLOCEN  - geographical longitude of the stretching pole.
 !          PMUCEN  - sine of the geographical latitude of the stretching pole.
 !          PLSDEPI - (Number of points by latitude) / (2 * PI) .
@@ -97,10 +85,6 @@ SUBROUTINE LAIDEP(KASLB1,KPROMA,KSTART,KPROF,KFLEV,&
 !          PGSQM2  - cosine of the grid-point geographical latitude.
 !          PGECLO  - cosine of the grid-point geographical longitude.
 !          PGESLO  - sine of the grid-point geographical longitude.
-
-!        INPUT AND OUTPUT:
-!          KVSEPC  - vertical separation (used in S/L adjoint, cubic interp.)
-!          KVSEPL  - vertical separation (used in S/L adjoint, linear interp.)
 !          PCOSCO  - cos(Longitude-Longitude(grid-point))*cos(Latitude)
 !                    of the interpolation point (geographical longitude
 !                    and latitude).
@@ -111,6 +95,10 @@ SUBROUTINE LAIDEP(KASLB1,KPROMA,KSTART,KPROF,KFLEV,&
 !          PCOPHI  - cosine of the geographical angle between the
 !                    interpolation point and the grid-point.
 !          PLEV    - vertical coordinate of the interpolation point.
+
+!        INPUT AND OUTPUT:
+!          KVSEPC  - vertical separation (used in S/L adjoint, cubic interp.)
+!          KVSEPL  - vertical separation (used in S/L adjoint, linear interp.)
 
 !        OUTPUT:
 !          PLON    - computational sphere longitude of interpolation point.
@@ -152,7 +140,7 @@ SUBROUTINE LAIDEP(KASLB1,KPROMA,KSTART,KPROF,KFLEV,&
 !     Externals.
 !     ----------
 !        Calls LARCINA.
-!        Is called by LAPINEA and LAPINE5 (3D model) 
+!        Is called by LAPINEA and LAPINEA5 (3D model) 
 
 !     Reference.
 !     ----------
@@ -234,6 +222,9 @@ SUBROUTINE LAIDEP(KASLB1,KPROMA,KSTART,KPROF,KFLEV,&
 !         Restore options using Hermite vertical interpolations.
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Modified 05-01-11 by C. Temperton: streamlining.
+!        Modified 05-01-14 by C. Temperton: transfer computations from
+!                                start of LAIDEP to end of LARMES.
 !        Modified 2004-Nov by F. Vana: new argument PVINTDS
 !     ------------------------------------------------------------------
 #endif
@@ -264,12 +255,8 @@ LOGICAL           ,INTENT(IN)    :: LDFINDVSEP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(KGLN:KGLX) 
 LOGICAL           ,INTENT(IN)    :: LDADJO 
 LOGICAL           ,INTENT(IN)    :: LDPLANE 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PINDX(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PINDY(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAF(0:KFLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAH(0:KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAON 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAOX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVAUTF(0:KRLEVX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCUICO(4,0:KFLEV-1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRLEVX 
@@ -278,9 +265,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDSTRET
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PC2M1 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PC2P1 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P4JP 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PI 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDEPI 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PIS2 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLOCEN 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMUCEN 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(KGLN:KGLX) 
@@ -296,13 +280,13 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(KPROMA) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPC 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPL 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOSCO(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINCO(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINLA(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOPHI(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLEV(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOSCO(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSINCO(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSINLA(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOPHI(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLEV(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLON(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLAT(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLAT(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PO(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQ(KPROMA,KFLEV) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KL0(KPROMA,KFLEV,0:3) 
@@ -321,12 +305,12 @@ CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IROT, ITIP, JLEV, JROF
+INTEGER(KIND=JPIM) :: IROT, ITIP
 
 ! * LOC(1)(1)AL LOGICAL SCALARS:
 LOGICAL :: LLINTV
 
-REAL(KIND=JPRB) :: ZUF0(1), ZURL0(1), ZVETAON, ZVETAOX, ZVF0(1)
+REAL(KIND=JPRB) :: ZUF0(1), ZURL0(1), ZVF0(1)
 REAL(KIND=JPRB) :: ZVRL0(1), ZWF0(1), ZWFSM(1), ZWRL0(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -347,60 +331,7 @@ IF(CDLOCK /= 'LAIDEP') CALL ABOR1('LAIDEP: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
-!*       1.    COMPUTATION OF THE ORIGIN POINT "O" COORDINATES.
-!              ------------------------------------------------
-
-ZVETAON=(1.0_JPRB-PVETAON)*PVETAH(0)+PVETAON*PVETAF(1)
-ZVETAOX=(1.0_JPRB-PVETAOX)*PVETAH(KFLEV)+PVETAOX*PVETAF(KFLEV)
-
-IF(LDPLANE) THEN
-
-  DO JLEV=1,KFLEV
-    DO JROF=KSTART,KPROF
-
-!             computations on horizontal plans.
-
-      PSINCO(JROF,JLEV)=2.0_JPRB*PSINCO(JROF,JLEV)-PINDY(JROF)
-      PCOSCO(JROF,JLEV)=2.0_JPRB*PCOSCO(JROF,JLEV)-PINDX(JROF)
-
-!             computations on a vertical.
-
-      PLEV(JROF,JLEV)=2.0_JPRB*PLEV(JROF,JLEV)-PVETAF(JLEV)
-      PLEV(JROF,JLEV)=MAX(ZVETAON,MIN(ZVETAOX,PLEV(JROF,JLEV)))
-
-    ENDDO
-  ENDDO
-
-ELSE
-
-  DO JLEV=1,KFLEV
-    DO JROF=KSTART,KPROF
-
-!             computations on horizontal plans.
-
-      PSINLA(JROF,JLEV)=2.0_JPRB*PCOPHI(JROF,JLEV)*PSINLA(JROF,JLEV)&
-       & -PGEMU (JROF)  
-      PSINCO(JROF,JLEV)=2.0_JPRB*PCOPHI(JROF,JLEV)*PSINCO(JROF,JLEV)
-      PCOSCO(JROF,JLEV)=2.0_JPRB*PCOPHI(JROF,JLEV)*PCOSCO(JROF,JLEV)&
-       & -PGSQM2(JROF)  
-
-!             computations on a vertical.
-
-      PLEV(JROF,JLEV)=2.0_JPRB*PLEV(JROF,JLEV)-PVETAF(JLEV)
-      PLEV(JROF,JLEV)=MAX(ZVETAON,MIN(ZVETAOX,PLEV(JROF,JLEV)))
-
-!             Computation of the angle <0,G> before calling LARCIN:
-
-      PCOPHI(JROF,JLEV)=2.0_JPRB*PCOPHI(JROF,JLEV)*PCOPHI(JROF,JLEV)-1.0_JPRB
-
-    ENDDO
-  ENDDO
-
-ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       2.    CALL OF LARCINA TO COMPUTE INTERPOLATION GRID AND WEIGHTS.
+!*       1.    CALL OF LARCINA TO COMPUTE INTERPOLATION GRID AND WEIGHTS.
 !              ----------------------------------------------------------
 
 IROT=1
@@ -419,7 +350,7 @@ CALL LARCINA(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,&
  & KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX,&
  & KHVI,KSTABUF,LDFINDVSEP,LLINTV,&
  & ITIP,IROT,LDPLANE,&
- & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2,&
+ & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,&
  & PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,&
  & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
  & PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,&

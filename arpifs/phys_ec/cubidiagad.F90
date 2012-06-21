@@ -101,9 +101,9 @@ REAL(KIND=JPRB) :: ZBET
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !----------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('CUBIDIAGAD',0,ZHOOK_HANDLE)
-PU5(KIDIA:KFDIA,:)=0._JPRB
+
+PU5(:,:)=0._JPRB
 
 ! Forward Substitution
 
@@ -158,7 +158,7 @@ DO JK = KLEV,2,-1
   ENDDO
 ENDDO
 
-PU(KIDIA:KFDIA,:)=0._JPRB
+PU(:,:)=0._JPRB
 
 IF (LHOOK) CALL DR_HOOK('CUBIDIAGAD',1,ZHOOK_HANDLE)
 END SUBROUTINE CUBIDIAGAD

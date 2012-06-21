@@ -946,7 +946,7 @@ IF (LLEXIST) THEN
             ENDDO
           ENDDO
 
-          DO IFLD=1,YGFL%NUMFLDSSLP
+          DO IFLD=1,YGFL%NUMFLDSPHY
             IF( MYPROC == 1 )THEN
               CALL PBREAD(IUNIT,ZBUF,NGPTOTG*NREALEN,IRET)
               IF( IRET < 0 )THEN

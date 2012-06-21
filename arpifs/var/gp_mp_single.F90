@@ -1,4 +1,4 @@
-SUBROUTINE GP_MP_SINGLE(KTS,KPROMB,KPROMBMP,KOBTYP,KOBNUM,KOBTOV,&
+SUBROUTINE GP_MP_SINGLE(KTS,KPROMB,KPROMBMP,KOBTYP,KOBNUM,KOBTOT,&
                        & PZEANG_GOM,PZEANG_OBS)
 
 !**** *GP_MP_SINGLE* Message passing of 1D ssm/i
@@ -19,7 +19,7 @@ SUBROUTINE GP_MP_SINGLE(KTS,KPROMB,KPROMBMP,KOBTYP,KOBNUM,KOBTOV,&
 !                            KPROMBMP = number of obs. on my processor (NOBTOT)
 !                            KOBTYP(KPROMBMP) = obs types
 !                            KOBNUM(KPROMBMP) = OBSHOR_CACHE(KTS)%MAPOMM
-!                            KOBTOV - number of rttov obs
+!                            KOBTOT - number of obs
 !                            PZEANG_GOM - zenith angle in OBS space
 !                            PZEANG_OBS - zenith angle in GP/OBS space
 
@@ -34,6 +34,7 @@ SUBROUTINE GP_MP_SINGLE(KTS,KPROMB,KPROMBMP,KOBTYP,KOBNUM,KOBTOV,&
 !     ------
 
 !     Modifications :
+!     M.Hamrud    : 15-Mar-2005 New GOM structures
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -56,8 +57,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMB
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMBMP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOBTYP(KPROMBMP) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOBNUM(KPROMBMP) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KOBTOV
-REAL(KIND=JPRB)   ,INTENT(IN)   :: PZEANG_GOM(KOBTOV) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOBTOT
+REAL(KIND=JPRB)   ,INTENT(IN)   :: PZEANG_GOM(KOBTOT) 
 REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PZEANG_OBS(KPROMB) 
 REAL(KIND=JPRB),ALLOCATABLE :: ZBUFS(:) ! Send buffer
 REAL(KIND=JPRB),ALLOCATABLE :: ZBUFR(:) ! Receive buffer

@@ -10,7 +10,6 @@ SET $all = 1;
 
 CREATE VIEW mobhdr_obsort AS
   SELECT seqno,              //  r/o
-//       obstype , obschar.codetype,  sensor, //  r/o
          obstype , codetype,  sensor, //  r/o
          date, time,         //  r/o
          body.len,           //  r/o

@@ -53,7 +53,7 @@ if (db(khandle)%naid > 0 .AND. ODBMP_myproc == 1) then ! Metadata written by PE#
       ipools = 0
     endif
     
-    if (ipools <= 0) cycle IOMAP_BLOCK_LOOP ! Quite bad ;-( Shouldn't we abort ??
+!!    if (ipools <= 0) cycle IOMAP_BLOCK_LOOP ! Quite bad ;-( Shouldn't we abort ??
 
     CLiomap_file = db(khandle)%ciomap(jfblk)
     ngrpsize = db(khandle)%grpsize(jfblk)

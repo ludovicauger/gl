@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'screen_robody_1.sql'
 //
-//   Last updated:  17-May-2001
+//   Last updated:  02-Feb-2005
 //
 
 READONLY; // For printing statistics only
@@ -15,6 +15,6 @@ CREATE VIEW screen_robody_1 AS
          status@body,                  // r/o
          varno,                        // r/o
          fg_depar,                     // r/o
-  FROM   index, hdr, body, errstat
-  WHERE  (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
+  FROM   timeslot_index, index, hdr, body, errstat
+  WHERE  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
 ;

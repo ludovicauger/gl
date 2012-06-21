@@ -37,6 +37,10 @@ REAL(KIND=JPRB),ALLOCATABLE,TARGET:: SP7A1(:,:)    ! mean values of (U,V).
 REAL(KIND=JPRB),ALLOCATABLE:: SPA3SAVE(:,:,:)      ! 3D variables.
 REAL(KIND=JPRB),ALLOCATABLE:: SPA2SAVE(:,:)        ! 2D variables.
 
+REAL(KIND=JPRB),ALLOCATABLE:: SPSPSAVE(:)          ! SPSP variable.
+REAL(KIND=JPRB),ALLOCATABLE:: SPA3INI(:,:,:)       ! 3D variables.
+REAL(KIND=JPRB),ALLOCATABLE:: SPA2INI(:,:)         ! 2D variables.
+REAL(KIND=JPRB),ALLOCATABLE:: SPA1INI(:,:)         ! mean values of (U,V).
 !     ------------------------------------------------------------------
 
 ! -   Splitting of the array SPA3,SP5A3,SP7A3

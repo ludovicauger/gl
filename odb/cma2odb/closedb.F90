@@ -1,4 +1,7 @@
 SUBROUTINE closedb(ldsave)
+#ifdef NAG
+use f90_unix_io, only: flush
+#endif
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE yomdb

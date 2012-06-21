@@ -13,6 +13,7 @@ SUBROUTINE WRITE_SPEC(cdfile, YD_SPEC, ldfirst, LDGRIB)
 !       Original  : 02-03-21
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!        Y.Tremolet    30-Mar-2005 PREGRBENC -> PRESET_GRIB_HEAD
 ! ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -22,7 +23,8 @@ USE YOMMSC, ONLY: NINTLEN, NREALEN
 USE YOMCT0, ONLY: NPRTRW, LELAM
 USE YOMMP , ONLY:  MYSETV, MYSETW
 USE MPL_MODULE, ONLY : MPL_ALLTOALLV, MPL_GATHERV, MPL_ALL_MS_COMM
-USE GRIB_HEADER_DEF, ONLY : GRIB_HEADER, ALLOCATE_GRIB_HEADER, DEALLOCATE_GRIB_HEADER
+USE GRIB_HEADER_DEF, ONLY : GRIB_HEADER, ALLOCATE_GRIB_HEADER, &
+                          & DEALLOCATE_GRIB_HEADER, PRESET_GRIB_HEAD
 USE SPECTRAL_FIELDS, ONLY : SPECTRAL_FIELD
 
 IMPLICIT NONE
@@ -45,7 +47,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
 #include "abor1.intfb.h"
-#include "pregrbenc.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -62,7 +63,7 @@ ELSE
 ENDIF
 
 IF (llgrib) THEN
-  ALLOCATE(igrib(YD_SPEC%nspec2g))
+  ALLOCATE(igrib(YD_SPEC%nspec2g+4000))
   CALL allocate_grib_header(YL_GRIB_HEAD)
 ENDIF
 
@@ -178,16 +179,13 @@ DO jlev=1,imaxlev
           CALL ABOR1 ('WRITE_SPEC: error in PBWRITE')
         ENDIF
       ELSE
-        CALL PREGRBENC(YD_SPEC%ngrib(jf),il,'SH','ML', &
-         & YL_GRIB_HEAD%nsec0,YL_GRIB_HEAD%nsec1,YL_GRIB_HEAD%nsec2sp, &
-         & YL_GRIB_HEAD%nsec3,YL_GRIB_HEAD%nsec4sp, &
-         & zspecg(:,jf),KSMAX=YD_SPEC%nsmax)  
-
+        CALL PRESET_GRIB_HEAD(YL_GRIB_HEAD,YD_SPEC%ngrib3(jf),il,'SH','ML', &
+                            & PDATA=zspecg(:,jf),KSMAX=YD_SPEC%nsmax)  
         CALL GSTATS(1704,0)
         CALL GRIBEX(YL_GRIB_HEAD%nsec0,YL_GRIB_HEAD%nsec1,YL_GRIB_HEAD%nsec2sp, &
          & YL_GRIB_HEAD%rsec2,YL_GRIB_HEAD%nsec3,YL_GRIB_HEAD%rsec3, &
          & YL_GRIB_HEAD%nsec4sp,zspecg(:,jf), &
-         & YD_SPEC%nspec2g,igrib,YD_SPEC%nspec2g,iword,'C',ierr)  
+         & YD_SPEC%nspec2g,igrib,SIZE(igrib),iword,'C',ierr)  
         CALL GSTATS(1704,1)
         IF (ierr /= 0) THEN
           write(nulerr,*) 'WRITE_SPEC_GRIB: GRIBEX returned error code ',ierr
@@ -297,16 +295,13 @@ IF (YD_SPEC%ns2d>0) THEN
           CALL ABOR1 ('WRITE_SPEC: error in PBWRITE')
         ENDIF
       ELSE
-        CALL PREGRBENC(YD_SPEC%ngrib(YD_SPEC%ns3d+jf),1,'SH','SFC', &
-         & YL_GRIB_HEAD%nsec0,YL_GRIB_HEAD%nsec1,YL_GRIB_HEAD%nsec2sp, &
-         & YL_GRIB_HEAD%nsec3,YL_GRIB_HEAD%nsec4sp, &
-         & zspecg(:,jf),KSMAX=YD_SPEC%nsmax)  
-
+        CALL PRESET_GRIB_HEAD(YL_GRIB_HEAD,YD_SPEC%ngrib2(jf),1,'SH','SFC', &
+                            & PDATA=zspecg(:,jf),KSMAX=YD_SPEC%nsmax)  
         CALL GSTATS(1704,0)
         CALL GRIBEX(YL_GRIB_HEAD%nsec0,YL_GRIB_HEAD%nsec1,YL_GRIB_HEAD%nsec2sp, &
          & YL_GRIB_HEAD%rsec2,YL_GRIB_HEAD%nsec3,YL_GRIB_HEAD%rsec3, &
          & YL_GRIB_HEAD%nsec4sp,zspecg(:,jf), &
-         & YD_SPEC%nspec2g,igrib,YD_SPEC%nspec2g,iword,'C',ierr)  
+         & YD_SPEC%nspec2g,igrib,SIZE(igrib),iword,'C',ierr)  
         CALL GSTATS(1704,1)
         IF (ierr /= 0) THEN
           write(nulerr,*) 'WRITE_SPEC_GRIB: GRIBEX 2D returned error code ',ierr

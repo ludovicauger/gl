@@ -257,10 +257,10 @@ DO JH = 1 , KNBPH
         DO JVAR = 1 , JPNVY
           DO JSEL = 1 , INSELV(JVAR)
             IAD  = IASELV(JVAR,JSEL)
-            IFLG = MOBODY(IAD,MDBFLG)
+            IFLG = ROBODY(IAD,MDBFLG)
             IFLG = KBIT1OU0(IFLG,IFLAG,IBP)
-            MOBODY(IAD,MDBFLG) = IFLG
-            INUW = MOBODY(IAD,MDBESQN)
+            ROBODY(IAD,MDBFLG) = IFLG
+            INUW = ROBODY(IAD,MDBESQN)
             MUTILW(INUW) = MUTILW(INUW) + 1
           ENDDO
         ENDDO
@@ -428,10 +428,10 @@ DO JH = 1 , KNBPH
           DO JVAR = 1 , JPNVY
             DO JSEL = 1 , INSELS(JVAR)
               IAD  = IASELS(JVAR,JSEL)
-              IFLG = MOBODY(IAD,MDBFLG)
+              IFLG = ROBODY(IAD,MDBFLG)
               IFLG = KBIT1OU0(IFLG,IFLAG,IBP)
-              MOBODY(IAD,MDBFLG) = IFLG
-              INUW = MOBODY(IAD,MDBESQN)
+              ROBODY(IAD,MDBFLG) = IFLG
+              INUW = ROBODY(IAD,MDBESQN)
               MUTILW(INUW) = MUTILW(INUW) + 1
             ENDDO
           ENDDO

@@ -53,10 +53,10 @@ CALL GETDB('CARCFO',0, IRET, INFO, 0, ZINFO, 0, -1, -1, -1, -1, -1, -1)
 !  - 2 -  Conversion des pressions ( Log P en P ).
 !         ------------------------
 
-INWAG=SIZE(MOBODY,1)-1
+INWAG=SIZE(ROBODY,1)-1
 
 DO JW = 1 , INWAG
-  IVNM = MOBODY(JW,MDBVNM)
+  IVNM = ROBODY(JW,MDBVNM)
   IF ( ROBODY(JW,MDBRBPIO) /= RMDI ) &
    & ROBODY(JW,MDBRBPIO) = EXP (ROBODY(JW,MDBRBPIO))  
   IF ( IVNM == NVNUMB(4) .AND. ROBODY(JW,MDBPRL) /= RMDI ) &

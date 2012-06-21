@@ -134,7 +134,7 @@ ENDIF
 !        2.             PILOT SPECIFIC BODY ENTRY UPDATE/CREATION 
 !                       -----------------------------------------
 
-MOBODY(KPOINT,MDBPILID) = KLEVID
+ROBODY(KPOINT,MDBPILID) = KLEVID
 
 !*
 !-----------------------------------------------------------------------

@@ -46,6 +46,7 @@ subroutine wrevecs (knits,kmaxit,pevals,pbnds,pblim,pmineval,&
 !       Y.Tremolet 02-08-06: Use control_vectors.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!       J.Hague       24-Feb-2004 CY29R1 Tuning
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -69,7 +70,7 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KNGOOD
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTHETA(KMAXIT) 
 REAL(KIND=JPRB) :: Z_DLA
 
-INTEGER(KIND=JPIM) :: i, ij, jk, jm
+INTEGER(KIND=JPIM) :: i, ij, jk, jm, jj, isize
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !--- Count and collect converged eigenvalues
@@ -117,15 +118,28 @@ do jm=knits,1,-1
     ij = ij+1
     call gstats(1865,0)
     YVCGLEV(ij) = 0.0_JPRB
-    do jk=1,knits
-      YVCGLEV(ij)%data = YVCGLEV(ij)%data + YD_PLANCV(jk)%data * pv(jk,jm)
+    isize=size(YVCGLEV(ij)%data)
+    do jk=1,knits-1,2
+      do jj = 1,isize
+        YVCGLEV(ij)%data(jj) = YVCGLEV(ij)%data(jj) &
+           & + YD_PLANCV(jk  )%data(jj) * pv(jk  ,jm) &
+           & + YD_PLANCV(jk+1)%data(jj) * pv(jk+1,jm)
+      enddo
     enddo
+    if(mod(knits,2) /= 0) then
+      do jj = 1,isize
+        YVCGLEV(ij)%data(jj) = YVCGLEV(ij)%data(jj) &
+           & + YD_PLANCV(knits)%data(jj) * pv(knits,jm) 
+      enddo
+    endif
     call gstats(1865,1)
 
     do jk=1,ij-1
       Z_DLA=DOT_PRODUCT (YVCGLEV(jk),YVCGLEV(ij))
       call gstats(1865,0)
-      YVCGLEV(ij)%data = YVCGLEV(ij)%data - Z_DLA*YVCGLEV(jk)%data
+      do jj = 1,isize
+        YVCGLEV(ij)%data(jj) = YVCGLEV(ij)%data(jj) - Z_DLA*YVCGLEV(jk)%data(jj)
+      enddo
       call gstats(1865,1)
     enddo
 

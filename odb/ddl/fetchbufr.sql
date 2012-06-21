@@ -22,7 +22,6 @@ CREATE VIEW fetchbufr AS
 	(obstype = $obstype)
        AND
      (codetype = $codetype)
-//   (obschar.codetype = $codetype)
 		OR
 	(rdbtype = $rdbtype AND subtype = $subtype AND bufrtype = $bufrtype)
 ;

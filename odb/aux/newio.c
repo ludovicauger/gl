@@ -3,6 +3,8 @@
 
 #include "newio.h"
 #include "swapbytes.h"
+#include "dca.h"
+#include "drhook.h"
 
 extern char *IOtruename(const char *name);
 #ifdef RS6K
@@ -26,6 +28,7 @@ PRIVATE int io_lock = 0;
    2 = use read/write directly  -- 1) lacks I/O-buffering 2) not tested really well
    3 = use QTAR-facility (via pipe i.e. popen()/pclose()) -- 1) slow 2) not tested well
    4 = assume data has been written into memory (horizontal concatenation) -- is working
+   5 = Access to individual columns via DCA-files
 
    For method#4, you may need to understand the coding in ../lib/msgpass_obsdata.F90, too.
  */
@@ -59,7 +62,7 @@ PRIVATE const int badnum = 2147483647;
 #define Free_INCORE(ptbl, keep_incore) \
 { if (ptbl) { \
     if (!keep_incore) { \
-      if (!ptbl->incore) FREE(ptbl->incore); \
+      FREE(ptbl->incore); \
       ptbl->n_incore = -1; ptbl->n_alloc = 0; \
       ptbl->incore_ptr = 0; ptbl->in_use = 0; \
     } \
@@ -91,6 +94,7 @@ PRIVATE const int badnum = 2147483647;
 PRIVATE void
 init_IOs()
 {
+  DRHOOK_START(init_IOs);
   if (first_time) {
     char *env = NULL;
     /* Get myproc */
@@ -104,7 +108,7 @@ init_IOs()
     /* Change I/O method */
     env = getenv("ODB_IO_METHOD");
     if (env) io_method = atoi(env);
-    if (io_method < 1 || io_method > 4) io_method = 1;
+    if (io_method < 1 || io_method > 5) io_method = 1;
     /* Write "empty" file i.e. table files w/o any rows */
     env = getenv("ODB_WRITE_EMPTY_FILES");
     if (env) io_write_empty_files = atoi(env);
@@ -153,6 +157,7 @@ init_IOs()
       fprintf(stderr,"*********************\n");
     }
   }
+  DRHOOK_END(0);
 }
 
 PRIVATE void
@@ -208,6 +213,7 @@ LocateTable(const char *table, IO_pool_t *ppool, int create_new_entry)
   int maxtables = ppool->maxtables;
   int ntables = ppool->ntables;
   int jtbl;
+  DRHOOK_START(LocateTable);
   for (jtbl=0; jtbl<ntables; jtbl++) {
     IO_tbl_t *ptbl = &ppool->tbl[jtbl];
     if (ptbl->tblname && strequ(ptbl->tblname,table)) {
@@ -232,6 +238,7 @@ LocateTable(const char *table, IO_pool_t *ppool, int create_new_entry)
     } /* for (jtbl=0; jtbl<maxtables; jtbl++) */
   } /* if (!found) */
 
+  DRHOOK_END(0);
   /* if (!found) --> error [when create_new_entry]; should be impossible, though */
   return rc;
 }
@@ -279,6 +286,7 @@ newio_Error32(const char *what,
 	      const char *format,
 	      ...) 
 {
+  DRHOOK_START(newio_Error32);
   if (io_profile) Profile_newio32_flush();
   if (io_method_used == 1 || 
       io_method_used == 2) perror(filename);
@@ -297,8 +305,9 @@ newio_Error32(const char *what,
     DB_IO_DEF(handle, poolno);
     TableDump(stderr, ppool, NULL);
   }
-  RAISE(SIGABRT); 
+  RAISE(SIGABRT);
   exit(1);
+  DRHOOK_END(0);
 }
 
 
@@ -312,20 +321,25 @@ newio_Size32(const char *filename,
   DB_IO_DEF(handle, poolno);
   int size = 0;
   int this_io_method = pdb ? pdb->io_method : 0;
+  DRHOOK_START(newio_Size32);
 
-  if (this_io_method == 0) return -2;
+  if (this_io_method == 0) size = -2;
 
-  if (this_io_method == 3 ||
-      this_io_method == 4) { /* QTAR or horizontal concat */
-    int jtbl = LocateTable(table, ppool, 0);
-    if (jtbl >= 0) {
-      IO_tbl_t *ptbl = &ppool->tbl[jtbl];
-      size = ptbl->known_size;
-    } /* if (jtbl >= 0) */
+  if (size == 0) {
+    if (this_io_method == 3 ||
+	this_io_method == 4) { /* QTAR or horizontal concat */
+      int jtbl = LocateTable(table, ppool, 0);
+      if (jtbl >= 0) {
+	IO_tbl_t *ptbl = &ppool->tbl[jtbl];
+	size = ptbl->known_size;
+      } /* if (jtbl >= 0) */
+    }
+    else {
+      codb_filesize_(filename, &size, strlen(filename));
+    }
   }
-  else {
-    codb_filesize_(filename, &size, strlen(filename));
-  }
+
+  DRHOOK_END(0);
   return size;
 }
 
@@ -337,6 +351,7 @@ ReadData32(int fd, void *data, int bytes)
   char *c = data;
   int rem = bytes;
   int rc = 0;
+  DRHOOK_START(ReadData32);
   for (;;) {
     len = MIN(io_bufsize, rem);
     if (len <= 0) break;
@@ -349,6 +364,7 @@ ReadData32(int fd, void *data, int bytes)
     else /* Error (the stmt "rc != bytes" below will catch it) */
       break;
   }
+  DRHOOK_END(rc);
   return rc;
 } 
 
@@ -393,6 +409,7 @@ newio_Read32(int *fp_idx,
   int bytes = sizeof_data * n;
   int this_io_method = pdb ? pdb->io_method : 0;
   int req_byteswap = pdb ? pdb->req_byteswap : -1;
+  DRHOOK_START(newio_Read32);
 
   if (this_io_method == 0) goto finish;
 
@@ -437,6 +454,7 @@ newio_Read32(int *fp_idx,
 		  sizeof_data, n, *fp_idx, data, req_byteswap); 
   }
 
+  DRHOOK_END(bytes);
   return bytes;
 }
 
@@ -448,6 +466,7 @@ WriteData32(int fd, const void *data, int bytes)
   const char *c = data;
   int rem = bytes;
   int rc = 0;
+  DRHOOK_START(WriteData32);
   for (;;) {
     len = MIN(io_bufsize, rem);
     if (len <= 0) break;
@@ -460,6 +479,7 @@ WriteData32(int fd, const void *data, int bytes)
     else /* Error (the stmt "rc != bytes" below will catch it) */
       break;
   }
+  DRHOOK_END(rc);
   return rc;
 } 
 
@@ -480,6 +500,7 @@ newio_Write32(int *fp_idx,
   int bytes = sizeof_data * n;
   int this_io_method = pdb ? pdb->io_method : 0;
   int req_byteswap = pdb ? pdb->req_byteswap : -1;
+  DRHOOK_START(newio_Write32);
 
   if (this_io_method == 0) goto finish;
 
@@ -530,6 +551,7 @@ newio_Write32(int *fp_idx,
 		  sizeof_data, n, *fp_idx, data, req_byteswap); 
   }
 
+  DRHOOK_END(bytes);
   return bytes;
 }
 
@@ -552,6 +574,7 @@ newio_Close32(int *fp_idx,
   int nrows = (infolen >= 2) ? info[1] : -1;
   int ncols = (infolen >= 3) ? info[2] : -1;
   int this_io_method = pdb ? pdb->io_method : 0;
+  DRHOOK_START(newio_Close32);
 
   if (this_io_method == 0) goto finish;
 
@@ -597,6 +620,7 @@ newio_Close32(int *fp_idx,
 
  finish:
   *fp_idx = -1;
+  DRHOOK_END(0);
   return rc;
 }
 
@@ -624,6 +648,7 @@ newio_Open32(int *fp_idx,
   int reading = (*mode == 'r') ? 1 : 0;
   int writing = (reading == 0);
   int this_io_method = pdb ? pdb->io_method : 0;
+  DRHOOK_START(newio_Open32);
 
   *fp_idx = -1;
   if (this_io_method == 0) goto finish;
@@ -992,6 +1017,7 @@ newio_Open32(int *fp_idx,
 				 entry, handle, poolno, info, infolen); }
 
  finish:
+  DRHOOK_END(0);
   return Nbytes;
 }
 
@@ -1000,6 +1026,7 @@ newio_Open32(int *fp_idx,
 PRIVATE int
 init_IO_struct(int maxhandle)
 {
+  DRHOOK_START(init_IO_struct);
   if (!db_io) {
     int jdb;
     db_io_size = MAX(1,maxhandle);
@@ -1019,6 +1046,7 @@ init_IO_struct(int maxhandle)
       pdb->poolaccess = NULL;
     }
   }
+  DRHOOK_END(0);
   return db_io_size;
 }
 
@@ -1030,6 +1058,7 @@ end_IO_struct(int handle)
   IO_db_t *pdb = NULL;
   int maxsize = 0;
   int npools;
+  DRHOOK_START(end_IO_struct);
   
   maxsize = init_IO_struct(handle);
 
@@ -1064,6 +1093,7 @@ end_IO_struct(int handle)
   pdb->maxpools = 0;
   FREE(pdb->poolaccess);
 
+  DRHOOK_END(0);
   return handle;
 }
 
@@ -1071,6 +1101,7 @@ end_IO_struct(int handle)
 PRIVATE void
 copy_IO_dbstr(IO_db_t *to, IO_db_t *from)
 {
+  DRHOOK_START(copy_IO_dbstr);
   if (to && from && to != from) {
     int npools = to->npools;
     int old_npools = from->npools;
@@ -1106,6 +1137,7 @@ copy_IO_dbstr(IO_db_t *to, IO_db_t *from)
       }
     } /* for (jpool=0; jpool<np; jpool++) */
   } /* if (to && from && to != from) */
+  DRHOOK_END(0);
 }
 
 
@@ -1117,6 +1149,7 @@ init_IO_dbstr(IO_db_t *pdb,
 	      int maxpools, int npools, const int poolnos[])
 {
   int jpool;
+  DRHOOK_START(init_IO_dbstr);
 
   pdb->dbname = STRDUP(dbname);
   pdb->in_use = 0;
@@ -1169,6 +1202,7 @@ init_IO_dbstr(IO_db_t *pdb,
     ppool->file_exist = 0; /* initially */
     ppool->last_write_cmd = NULL; /* initially */
   } /* for (jpool=0; jpool<npools; jpool++) */
+  DRHOOK_END(0);
 }
 
 
@@ -1180,6 +1214,7 @@ copy_IO_struct(IO_db_t *curdb,
 	       int maxpools, int npools, const int poolnos[])
 {
   IO_db_t *pdb = NULL;
+  DRHOOK_START(copy_IO_struct);
 
   if (curdb) {
     int jdb; 
@@ -1242,6 +1277,7 @@ copy_IO_struct(IO_db_t *curdb,
     }
   }
 
+  DRHOOK_END(0);
   return pdb;
 }
 
@@ -1255,6 +1291,7 @@ start_IO_struct(const char *dbname,
   int jdb, jpool; 
   int maxsize = 0;
   IO_db_t *pdb = NULL;
+  DRHOOK_START(start_IO_struct);
 
   maxsize = init_IO_struct(maxhandle);
 
@@ -1291,6 +1328,7 @@ start_IO_struct(const char *dbname,
 			 
   }
 
+  DRHOOK_END(0);
   return pdb;
 }
 
@@ -1306,6 +1344,7 @@ newio_start32_(const char *dbname,
 	       , int dbname_len)
 {
   DECL_FTN_CHAR(dbname);
+  DRHOOK_START(newio_start32_);
 
   ALLOC_FTN_CHAR(dbname);
 
@@ -1319,6 +1358,7 @@ newio_start32_(const char *dbname,
   FREE_FTN_CHAR(dbname);
 
   /* for now */
+  DRHOOK_END(0);
   *rc = 0;
 }
 
@@ -1333,6 +1373,7 @@ TableList(const char table[], int Ntables_in, int *Ntables)
   char **t = NULL;
   int m = Ntables_in;
   int n = 0;
+  DRHOOK_START(TableList);
 
   if (table && m > 0) {
     char *p = STRDUP(table);
@@ -1351,6 +1392,7 @@ TableList(const char table[], int Ntables_in, int *Ntables)
   }
 
   if (Ntables) *Ntables = n;
+  DRHOOK_END(0);
   return t;
 }
 
@@ -1386,7 +1428,7 @@ newio_flush32_(const int *handle,
     if (io_keep_incore > 1) ef2d = 0;
   }
 
-  if (pdb->in_use && this_io_method == 3) { /* QTAR-only */
+  if (pdb && pdb->in_use && this_io_method == 3) { /* QTAR-only */
     if (Poolno > 0) { 
       /* A specific pool (macro DB_IO_DEF sorted out some pointers) */
       int Ntables = *ntbl;
@@ -1578,10 +1620,12 @@ newio_end32_(const int *handle, int *rc)
   const int Ntables = -1;
   const int Enforce_to_disk = 1; /* A must */
   int Retcode = 0;
+  DRHOOK_START(newio_end32_);
   /* Finish all outstanding I/O (except for io_method==4) */
   newio_flush32_(handle, &Poolno, &Enforce_to_disk, &Ntables, all, &Retcode, all_len);
   (void) end_IO_struct(*handle);
   /* for now */
+  DRHOOK_END(0);
   *rc = 0;
 }
 
@@ -1602,6 +1646,7 @@ newio_get_incore32_(const int *handle,
   int Poolno = *poolno;
   DB_IO_DEF(Handle, Poolno);
   int this_io_method = pdb ? pdb->io_method : 0;
+  DRHOOK_START(newio_get_incore32_);
 
   if (this_io_method == 0) goto finish;
 
@@ -1637,6 +1682,7 @@ newio_get_incore32_(const int *handle,
   }
 
  finish:
+  DRHOOK_END(retcode >= 0 ? retcode : 0);
   *rc = retcode;
 }
 
@@ -1658,6 +1704,7 @@ newio_put_incore32_(const int *handle,
   int Poolno = *poolno;
   DB_IO_DEF(Handle, Poolno);
   int this_io_method = pdb ? pdb->io_method : 0;
+  DRHOOK_START(newio_put_incore32_);
 
   if (io_verbose == newio_myproc) {
     fprintf(stderr,
@@ -1715,6 +1762,7 @@ newio_put_incore32_(const int *handle,
   }
 
  finish:
+  DRHOOK_END(retcode >= 0 ? retcode : 0);
   *rc = retcode;
 }
 
@@ -1746,6 +1794,7 @@ newio_status_incore32_(const int *handle,
   int Poolno = *poolno;
   DB_IO_DEF(Handle, Poolno);
   int this_io_method = pdb ? pdb->io_method : 0;
+  DRHOOK_START(newio_status_incore32_);
 
   if (this_io_method == 0) goto finish;
 
@@ -1775,6 +1824,7 @@ newio_status_incore32_(const int *handle,
   }
   
  finish:
+  DRHOOK_END(0);
   *rc = retcode;
 }
 
@@ -1789,6 +1839,7 @@ newio_release_pool32_(const int *handle,
   int Poolno = *poolno;
   DB_IO_DEF(Handle, Poolno);
   int this_io_method = pdb ? pdb->io_method : 0;
+  DRHOOK_START(newio_release_pool32_);
 
   if (this_io_method == 0) goto finish;
 
@@ -1818,5 +1869,6 @@ newio_release_pool32_(const int *handle,
   }
     
   finish:
+  DRHOOK_END(0);
   *rc = retcode;
 }

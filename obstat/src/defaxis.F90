@@ -1,12 +1,12 @@
-subroutine defaxis(xmin,xmax,xint)
+subroutine defaxis(xmin,xmax,xint,xunit)
 
    ! given min and max of a dataset, find nice values for min,max & interval.
 
 implicit none
 real,intent(inout) :: xmin,xmax
-real,intent(out) :: xint
+real,intent(out) :: xint,xunit
 real, parameter :: epsilon=1.e-6   ! smallest interval diameter allowed
-real zlog,zunit,zamp
+real zlog,zamp
 
 if (abs(xmin-xmax)<epsilon) xmax=xmin+epsilon
 if (xmin>xmax) call abor1('Error defaxis: min greater than max')
@@ -18,16 +18,16 @@ if (xmin>xmax) call abor1('Error defaxis: min greater than max')
 
 if ((xmax*xmin>0).and.(abs(xmax-xmin)>abs(xmax+xmin)/2.)) then
   zlog=float(int(log10(abs(xmin+xmax)/2.) ))
-  zunit=10.**(zlog)
+  xunit=10.**(zlog)
 else
   zamp=abs(xmax-xmin)
   zlog=float(int(log10(zamp)))
-  zunit=10.**(zlog)
+  xunit=10.**(zlog)
 endif
-if (xmin>0.) xmin=zunit*(int(xmin/zunit)-0)
-if (xmin<0.) xmin=zunit*(int(xmin/zunit)-1)
-if (xmax>0.) xmax=zunit*(int(xmax/zunit)+1)
-if (xmax<0.) xmax=zunit*(int(xmax/zunit)+0)
+if (xmin>0.) xmin=xunit*(int(xmin/xunit)-0)
+if (xmin<0.) xmin=xunit*(int(xmin/xunit)-1)
+if (xmax>0.) xmax=xunit*(int(xmax/xunit)+1)
+if (xmax<0.) xmax=xunit*(int(xmax/xunit)+0)
 
    ! Set interval to a nice value:
    ! One fifth of interval if same sign, One tenth otherwise.
@@ -37,6 +37,9 @@ if (xmin*xmax>=0.) then
 else
   xint=abs(xmax-xmin)/10.
 endif
+
+! To have enough space to write the tick label
+if (xmin < -999.) xint=xint*5./4.
 
 return
 end

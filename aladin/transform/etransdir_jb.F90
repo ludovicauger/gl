@@ -1,0 +1,186 @@
+SUBROUTINE ETRANSDIR_JB(KSCALE,PGP,PSPA3,PSPA2,PSPA1)
+
+!**** *ETRANSDIR_JB * - Direct transforms for control vector Jb
+
+!     Purpose.  Perform direct transform (gridpoint to spectral)
+!     --------
+
+!**   Interface.  CALL ETRANSDIR_JB(KSCALE,PGP,PSPA3,PSPA2,PSPA1)
+!     ---------- 
+
+!     Explicit arguments : 
+!     --------------------
+!        KSCALE  : wavelet scale
+!        PGP     : gridpoint data (input)
+!        PSPA3   : 3D spectral data (output)
+!        PSPA2   : 2D spectral data (output)
+!        PSPA1   : 1D spectral data (output)
+!        Called by CVARGPTL.
+
+!     Externals.
+!     ----------
+!     EDIR_TRANS - direct transforms (TAL library)
+
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     Author.
+!     -------
+!        Claude Fischer *Meteo-France/CNRM/GMAP*
+
+!     Modifications.
+!     --------------
+!        Original : 05-05-24
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMDIM   , ONLY : NFTHER   ,NFLSUR   ,NSPEC2   ,NPROMA   ,NFLEVG   ,NUNDEFLD ,&
+ & NFLEVL
+USE YOMCVA   , ONLY : NVA3D, NVA2D, NVA1D
+USE YOM_YGFL , ONLY : YGFL, YQ
+USE YOMMP     ,ONLY : NBSETLEV ,NBSETSP
+USE YOMLUN   , ONLY : NULOUT
+
+!     ------------------------------------------------------------------
+
+IMPLICIT NONE
+
+!     ------------------------------------------------------------------
+
+! * DUMMY:
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSCALE
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGP  (:,:,:)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA3(NFLSUR,NSPEC2,NVA3D)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA2(       NSPEC2,NVA2D)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA1(NFLSUR,       NVA1D)
+
+!     ------------------------------------------------------------------
+
+INTEGER(KIND=JPIM) :: IOFF,IOFFLEV,IVOR,IDIV,IT,IQ,IO3,ISP
+INTEGER(KIND=JPIM), ALLOCATABLE :: IVSETSC(:)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB), ALLOCATABLE :: ZSPSCA(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSPVOR(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSPDIV(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZMEANU(:), ZMEANV(:)
+
+INTERFACE
+#include "edir_trans.h"
+END INTERFACE
+
+#include "gp_offsets.intfb.h"
+#include "abor1.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('ETRANSDIR_JB',0,ZHOOK_HANDLE)
+
+!     -----------------------------------
+!*    1. Miscellaneous consistency checks
+!     -----------------------------------
+
+IF (KSCALE /= 0) THEN
+!cf waiting for Alex and Loik (and someone nice to code all this...)
+  CALL ABOR1('ETRANSDIR_JB: LAM wavelets not yet supported')
+ENDIF
+IF (.NOT.YQ%LSPJB) THEN
+! if Q were gridpoint, then it should not be transformed below but simply copied
+  CALL ABOR1('ETRANSDIR_JB: Spectral Q in Jb required')
+ENDIF
+IF (YGFL%NUMSPFLDSJB /= 1) THEN
+  WRITE(NULOUT,*) ' YGFL%NUMSPFLDSJB = ',YGFL%NUMSPFLDSJB,' SUSPICIOUS '
+  CALL ABOR1('ETRANSDIR_JB: Unexpected number of spectral GFL variables in Jb')
+ENDIF
+IF (SIZE(PSPA3,3) < 2+NFTHER+YQ%MPSPJB) THEN
+  WRITE(NULOUT,*) ' Third dimension of PSPA3 is ',SIZE(PSPA3,3),' while it should '&
+   &'at least be ',2+NFTHER+YQ%MPSPJB
+  CALL ABOR1('ETRANSDIR_JB: Too few spectral fields declared in Jb buffer ')
+ENDIF
+IF (NVA1D < 2) CALL ABOR1('ETRANSDIR_JB: nva1d too small ')
+
+!     -----------------------------------
+!*    2. Allocations for local arrays
+!     -----------------------------------
+
+! all fields go into zspsca, so vor div and mean u/v are not needed
+!ALLOCATE(ZSPVOR(NFLEVL,NSPEC2))
+!ALLOCATE(ZSPDIV(NFLEVL,NSPEC2))
+ALLOCATE(ZSPSCA(4*NFLEVL+1,NSPEC2))
+ALLOCATE(ZMEANU(NFLEVL))
+ALLOCATE(ZMEANV(NFLEVL))
+
+ALLOCATE(IVSETSC(4*NFLEVL+1))
+IVSETSC(1:NFLEVL) = NBSETLEV(1:NFLEVL)
+IOFFLEV = NFLEVL
+IVSETSC(IOFFLEV+1:IOFFLEV+NFLEVL) = NBSETLEV(1:NFLEVL)
+IOFFLEV = IOFFLEV + NFLEVL
+IVSETSC(IOFFLEV+1:IOFFLEV+NFLEVL) = NBSETLEV(1:NFLEVL)
+IOFFLEV = IOFFLEV + NFLEVL
+IVSETSC(IOFFLEV+1:IOFFLEV+NFLEVL) = NBSETLEV(1:NFLEVL)
+IOFFLEV = IOFFLEV + NFLEVL
+IVSETSC(IOFFLEV+1) = NBSETSP
+
+!     -----------------------------------------------------------
+!*    5. No copy back into output needed: PGP should just be fine
+!     -----------------------------------------------------------
+
+! in the PGP output, care must be taken that all fields are stored according to gp_offsets
+! which is called by cvargptl/ad
+! we check this here for security as well (what an incredibly bug-proof code ...)
+
+CALL GP_OFFSETS (IVOR, IDIV, IT, IQ, IO3, ISP)
+IF ((IVOR/=1).OR.(IDIV/=1+NFLEVG).OR.(IT/=1+2*NFLEVG).OR.(IQ/=1+3*NFLEVG).OR.&
+ &(IO3/=NUNDEFLD).OR.(ISP/=1+4*NFLEVG)) THEN
+  CALL ABOR1('ETRANSDIR_JB: Probably bad addresses into PGP - ejgnrgg* would fail ')
+ENDIF
+
+!     -----------------------------------
+!*    4. Spectral transforms using TAL
+!     -----------------------------------
+
+CALL EDIR_TRANS(PSPSCALAR=ZSPSCA(:,:),&
+   & KPROMA=NPROMA,KVSETSC=IVSETSC,PGP=PGP(:,:,:))
+
+!     ----------------------------------------------
+!*    3. Transfer into working arrays for transforms
+!     ----------------------------------------------
+
+! order following sualspajb and pointers into Jb spectral buffers
+! this could have been done easier using directly spa3jb and its pointers, but ... ?
+
+! vortivity
+PSPA3(1:NFLEVL,:,1) = ZSPSCA(1:NFLEVL,:)
+! divergence
+IOFFLEV = NFLEVL
+PSPA3(1:NFLEVL,:,2) = ZSPSCA(IOFFLEV+1:IOFFLEV+NFLEVL,:)
+! temperature
+IOFFLEV = IOFFLEV + NFLEVL
+PSPA3(1:NFLEVL,:,3) = ZSPSCA(IOFFLEV+1:IOFFLEV+NFLEVL,:)
+! specific humidity
+IOFFLEV = IOFFLEV + NFLEVL
+IOFF = 2+NFTHER
+PSPA3(1:NFLEVL,:,IOFF+YQ%MPSPJB) = ZSPSCA(IOFFLEV+1:IOFFLEV+NFLEVL,:)
+! surface pressure
+IOFFLEV = IOFFLEV + NFLEVL
+PSPA2(:,1) = ZSPSCA(IOFFLEV+1,:)
+
+! needless as long as u and v are not required in the transforms
+!PSPA1(:,1) = ZMEANU(:)
+!PSPA1(:,2) = ZMEANV(:)
+
+
+IF (ALLOCATED(ZSPVOR)) DEALLOCATE(ZSPVOR)
+IF (ALLOCATED(ZSPDIV)) DEALLOCATE(ZSPDIV)
+IF (ALLOCATED(ZSPSCA)) DEALLOCATE(ZSPSCA)
+IF (ALLOCATED(ZMEANU)) DEALLOCATE(ZMEANU)
+IF (ALLOCATED(ZMEANV)) DEALLOCATE(ZMEANV)
+
+IF (ALLOCATED(IVSETSC)) DEALLOCATE(IVSETSC)
+
+IF (LHOOK) CALL DR_HOOK('ETRANSDIR_JB',1,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+RETURN
+END SUBROUTINE ETRANSDIR_JB

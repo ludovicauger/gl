@@ -12,10 +12,10 @@ SUBROUTINE cvarbcin
 !   CALL cvarbcin ()
 !
 !   Implicit input:
-!      yvarbc
+!      YVARBC
 !
 !   Implicit output:
-!      yvarbc
+!      YVARBC
 !
 !   Author.
 !   -------
@@ -24,25 +24,26 @@ SUBROUTINE cvarbcin
 !   Modifications.
 !   --------------
 !   Original    2004/03/19
+!        P.Burton :  29-09-04 LVARBC cleanup
 !-----------------------------------------------------------------------
 
 USE parkind1, ONLY : JPIM, JPRB
 USE yomhook,  ONLY : lhook, dr_hook
-USE yomvarbc, ONLY : yvarbc, nobgroup, mxnparam
+USE yomvarbc, ONLY : YVARBC, NOBGROUP, JPMXNPARAM
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: jg, jp, inp
-REAL(KIND=JPRB)    :: zp(mxnparam)
+REAL(KIND=JPRB)    :: zp(JPMXNPARAM)
 REAL(KIND=JPRB)    :: zhook_handle
 
 IF (lhook) CALL DR_HOOK('CVARBCIN',0,zhook_handle)
-DO jg = 1, nobgroup
-  inp = yvarbc(jg)%nparam
+DO jg = 1, NOBGROUP
+  inp = YVARBC(jg)%NPARAM
   DO jp = 1, inp
-    zp(jp) = SUM(yvarbc(jg)%cvarin(jp,:) * yvarbc(jg)%params(1:inp))
+    zp(jp) = SUM(YVARBC(jg)%ACVARIN(jp,:) * YVARBC(jg)%APARAMS(1:inp))
   ENDDO
-  yvarbc(jg)%params = zp(1:inp) + yvarbc(jg)%param0 - yvarbc(jg)%param5  
+  YVARBC(jg)%APARAMS = zp(1:inp) + YVARBC(jg)%APARAM0 - YVARBC(jg)%APARAM5  
 ENDDO
 IF (lhook) CALL DR_HOOK('CVARBCIN',1,zhook_handle)
 

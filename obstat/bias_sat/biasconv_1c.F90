@@ -9,7 +9,7 @@
 
   IMPLICIT NONE
 
-  REAL (KIND=LONG)  :: z1,z2,z3,zsat,zyy,zmm,zdd 
+  REAL (KIND=JPIL)  :: z1,z2,z3,zsat,zyy,zmm,zdd 
   INTEGER, PARAMETER :: max_sat  = 20             ! Maximum number of sats           
   INTEGER, PARAMETER :: max_pred = 8              ! Maximum number of predictors.
   INTEGER, PARAMETER :: lat_band = 18             ! Maximum number of lat bands
@@ -183,8 +183,8 @@
             do k=1,no_sub
               if(bccoef(i1,j,i2,k) < -1.e10 )bccoef(i1,j,i2,k) = 0.0
               if(bccoef(i1,j,i2,k) >  1.e10 )bccoef(i1,j,i2,k) = 0.0
-              if(bccoef(i1,j,i2,k) == Z'7FF7FFFFFFFFFFFF' )print * ,' nan found'   
-              if(bccoef(i1,j,i2,k) == Z'7FF7FFFFFFFFFFFF' )bccoef(i1,j,i2,k) = 0.0
+!             if(bccoef(i1,j,i2,k) == Z'7FF7FFFFFFFFFFFF' )print * ,' nan found'   
+!             if(bccoef(i1,j,i2,k) == Z'7FF7FFFFFFFFFFFF' )bccoef(i1,j,i2,k) = 0.0
             enddo
            enddo
           enddo

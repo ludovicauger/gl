@@ -10,7 +10,7 @@
 
 #include "odb.h"
 
-#define DUMP_HDRLEN 10
+#define DUMP_HDRLEN 9
 
 static boolean first_time = 1;
 
@@ -60,7 +60,6 @@ codb_init_ae_dump_(int *retcode)
 void
 codb_ae_dump_(const int *handle,
 	      const int *is_get,
-	      const int *scalef,
 	      const int *poolno,
 	      const char *dtname,
 	      const int *datatype,
@@ -151,8 +150,7 @@ codb_ae_dump_(const int *handle,
       hdr[5] = total;
       hdr[6] = intlen;
       hdr[7] = realen;
-      hdr[8] = *scalef;
-      hdr[9] = *poolno;
+      hdr[8] = *poolno;
 
       size = sizeof(hdr);
       cma_writeb_(&unit, (const unsigned char *)hdr, &size, &rc); 

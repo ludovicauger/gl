@@ -11,15 +11,15 @@ SUBROUTINE statpred
 !   CALL STATPRED ()
 !
 !   Implicit input:  
-!      preddesc - predictor descriptors
-!      prednorm - predictor scaling constants
-!      predxcnt - matrix with sample counts
-!      predmean - predictor sums
-!      predxcov - predictor products
+!      CPREDDESC - predictor descriptors
+!      PPREDNORM - predictor scaling constants
+!      MPREDXCNT - matrix with sample counts
+!      APREDMEAN - predictor sums
+!      APREDXCOV - predictor products
 !
 !   Implicit output: 
-!      predmean - predictor means
-!      predxcov - predictor covariances
+!      APREDMEAN - predictor means
+!      APREDXCOV - predictor covariances
 !
 !   Author.
 !   -------
@@ -28,22 +28,23 @@ SUBROUTINE statpred
 !   Modifications.
 !   --------------
 !   Original    2004/03/19
+!        P.Burton :  29-09-04 LVARBC cleanup
 !-----------------------------------------------------------------------
 
 USE parkind1, ONLY : JPIM, JPRB
 USE yomhook , ONLY : lhook, dr_hook
 USE yomlun ,  ONLY : nulout
 USE yomancs,  ONLY : rmdi 
-USE yomvarbc, ONLY : mxnpred , preddesc, prednorm, &
-                   & predxcnt, predmean, predxcov
+USE yomvarbc, ONLY : JPMXNPRED , CPREDDESC, PPREDNORM, &
+                   & MPREDXCNT, APREDMEAN, APREDXCOV
 USE mpl_module
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM), PARAMETER :: nw = (mxnpred+1)*(mxnpred+1)
+INTEGER(KIND=JPIM), PARAMETER :: nw = (JPMXNPRED+1)*(JPMXNPRED+1)
 REAL(KIND=JPRB)               :: zcorr, zwork(nw)
 INTEGER(KIND=JPIM)            :: i, j, ii, iwork(nw)
-CHARACTER(LEN=8)              :: clpred(0:mxnpred)
+CHARACTER(LEN=8)              :: clpred(0:JPMXNPRED)
 REAL(KIND=JPRB)               :: zhook_handle
 
 !------------------------------------------------------------------------
@@ -52,87 +53,87 @@ REAL(KIND=JPRB)               :: zhook_handle
 ! ---------------------
 IF (lhook) CALL dr_hook('STATPRED',0,zhook_handle)
 ii = 0
-DO i = 0, mxnpred
-  DO j = i, mxnpred
+DO i = 0, JPMXNPRED
+  DO j = i, JPMXNPRED
     ii = ii + 1
-    iwork(ii) = predxcnt(i,j)
-    zwork(ii) = predxcov(i,j)
+    iwork(ii) = MPREDXCNT(i,j)
+    zwork(ii) = APREDXCOV(i,j)
   ENDDO
 ENDDO
 CALL mpl_allreduce(   iwork,'sum',ldreprod=.false.,CDSTRING='STATPRED:')
-CALL mpl_allreduce(predmean,'sum',ldreprod=.false.,CDSTRING='STATPRED:')
-CALL mpl_allreduce(   zwork,'sum',ldreprod=.false.,CDSTRING='STATPRED:')
+CALL mpl_allreduce(APREDMEAN,'sum',ldreprod=.true.,CDSTRING='STATPRED:')
+CALL mpl_allreduce(   zwork,'sum',ldreprod=.true.,CDSTRING='STATPRED:')
 ii = 0
-DO i = 0, mxnpred
-  DO j = i, mxnpred
+DO i = 0, JPMXNPRED
+  DO j = i, JPMXNPRED
     ii = ii + 1
-    predxcnt(i,j) = iwork(ii)
-    predxcov(i,j) = zwork(ii)
+    MPREDXCNT(i,j) = iwork(ii)
+    APREDXCOV(i,j) = zwork(ii)
   ENDDO
 ENDDO
 
 ! Compute predictor means
 ! ----------------------- 
-DO i = 0, mxnpred
-  IF (predxcnt(i,i)>0) THEN
-    predmean(i) = predmean(i)/predxcnt(i,i)
+DO i = 0, JPMXNPRED
+  IF (MPREDXCNT(i,i)>0) THEN
+    APREDMEAN(i) = APREDMEAN(i)/MPREDXCNT(i,i)
   ELSE
-    predmean(i) = rmdi
+    APREDMEAN(i) = rmdi
   ENDIF
 ENDDO
 
 ! Compute predictor covariances
 ! -----------------------------
-DO i = 0, mxnpred
-  DO j = i, mxnpred
-    IF (predxcnt(i,j)>0) THEN
-      predxcov(i,j) = predxcov(i,j)/predxcnt(i,j) - predmean(i)*predmean(j)
+DO i = 0, JPMXNPRED
+  DO j = i, JPMXNPRED
+    IF (MPREDXCNT(i,j)>0) THEN
+      APREDXCOV(i,j) = APREDXCOV(i,j)/MPREDXCNT(i,j) - APREDMEAN(i)*APREDMEAN(j)
     ELSE
-      predxcov(i,j) = rmdi
+      APREDXCOV(i,j) = rmdi
     ENDIF
-    predxcov(j,i) = predxcov(i,j)
+    APREDXCOV(j,i) = APREDXCOV(i,j)
   ENDDO
-  predxcov(i,i) = max(0.0_JPRB,predxcov(i,i))
+  APREDXCOV(i,i) = max(0.0_JPRB,APREDXCOV(i,i))
 ENDDO
 
 ! Print predictor descriptions and statistics
 ! ------------------------------------------- 
 WRITE(nulout,'(/,a,/)') 'STATPRED: Bias predictor information:'
-DO i = 0, mxnpred
+DO i = 0, JPMXNPRED
   IF (i<10) THEN
     WRITE(clpred(i),'(a1,i1,6x)') 'p', i
   ELSE
     WRITE(clpred(i),'(a1,i2,5x)') 'p', i
   ENDIF
   IF (i==0) THEN
-     WRITE(nulout,'(3a)') TRIM(clpred(0)), ': ', preddesc(0)
+     WRITE(nulout,'(3a)') TRIM(clpred(0)), ': ', CPREDDESC(0)
   ELSE
-    IF (SIZE(prednorm,1)==1) &
+    IF (SIZE(PPREDNORM,1)==1) &
      & WRITE(nulout,'(4a,f8.1)') &
-     & TRIM(clpred(i)), ': ', preddesc(i), ' divided by ', prednorm(1,i)
-    IF (SIZE(prednorm,1)==2) &
+     & TRIM(clpred(i)), ': ', CPREDDESC(i), ' divided by ', PPREDNORM(1,i)
+    IF (SIZE(PPREDNORM,1)==2) &
      & WRITE(nulout,'(4a,f8.1,a,f8.1)') &
-     & TRIM(clpred(i)), ': ', preddesc(i), ' minus ', prednorm(1,i), &
-     &                                     ' divided by ', prednorm(2,i)
+     & TRIM(clpred(i)), ': ', CPREDDESC(i), ' minus ', PPREDNORM(1,i), &
+     &                                     ' divided by ', PPREDNORM(2,i)
   ENDIF
 ENDDO
 
 WRITE(nulout,'(/,29x,a)') 'cross-correlations:'    
 WRITE(nulout,'(3x,a,4x,a,4x,a,3x,99a8)') 'nsample','mean','stdv', clpred
 
-DO i = 0, mxnpred
-  IF (predxcnt(i,i)>0) THEN
-    clpred(0:mxnpred) = '      '
-    DO j = 0, mxnpred
-      IF (predxcnt(i,j)>0 .AND. predxcov(i,i)*predxcov(j,j)>0) THEN
-        zcorr = predxcov(i,j)/sqrt(predxcov(i,i)*predxcov(j,j))
+DO i = 0, JPMXNPRED
+  IF (MPREDXCNT(i,i)>0) THEN
+    clpred(0:JPMXNPRED) = '      '
+    DO j = 0, JPMXNPRED
+      IF (MPREDXCNT(i,j)>0 .AND. APREDXCOV(i,i)*APREDXCOV(j,j)>0) THEN
+        zcorr = APREDXCOV(i,j)/sqrt(APREDXCOV(i,i)*APREDXCOV(j,j))
         WRITE(clpred(j),'(f8.3)') zcorr
       ENDIF
     ENDDO
     WRITE(nulout,'(a,i1,i8,2f8.3,99a8)') &
-     & 'p',i,predxcnt(i,i),predmean(i),sqrt(predxcov(i,i)),clpred  
+     & 'p',i,MPREDXCNT(i,i),APREDMEAN(i),sqrt(APREDXCOV(i,i)),clpred  
   ELSE
-    WRITE(nulout,'(a,i1,i8)') 'p',i,predxcnt(i,i)
+    WRITE(nulout,'(a,i1,i8)') 'p',i,MPREDXCNT(i,i)
   ENDIF 
 ENDDO
 IF (lhook) CALL dr_hook('STATPRED',1,zhook_handle)

@@ -43,14 +43,13 @@ SUBROUTINE CVARU2IAD
 !     E Holm       20:08:97  - Call to trmtos/trstom includes ozone
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        K. Yessad     08-Feb-2005 NH in ARPEGE
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFLSUR   ,NSPEC2
+USE YOMDIM   , ONLY : NFLEVG
 USE YOMLAP   , ONLY : NVALUE
-USE YOMSP    , ONLY : SPT      ,SPSP
+USE YOMSPJB  , ONLY : SPTJB    ,SPSPJB
 USE YOMJG    , ONLY : FP2TPS
 USE YOMMP    , ONLY : MYSETN   ,NPTRSV   ,NSPEC2V
 
@@ -62,16 +61,6 @@ INTEGER(KIND=JPIM) :: IN, JSP
 
 REAL(KIND=JPRB) :: ZTPS(NFLEVG+1)
 REAL(KIND=JPRB) :: ZSPTG(NFLEVG,NSPEC2V), ZSPSPG(NSPEC2V)
-REAL(KIND=JPRB) :: ZDUMG(NFLEVG,NSPEC2V), ZDUML(NFLSUR,NSPEC2)
-REAL(KIND=JPRB) :: ZDUMG3(NFLEVG,NSPEC2V,1), ZDUML3(NFLSUR,NSPEC2,1)
-
-REAL(KIND=JPRB) :: ZDUML_SPD(NFLEVL,NSPEC2)
-REAL(KIND=JPRB) :: ZDUML_SVD(NFLEVL,NSPEC2)
-REAL(KIND=JPRB) :: ZDUML_SVDAUX(NFLEVL,NSPEC2)
-REAL(KIND=JPRB) :: ZDUMG_SPD(NFLEVG,NSPEC2V)
-REAL(KIND=JPRB) :: ZDUMG_SVD(NFLEVG,NSPEC2V)
-REAL(KIND=JPRB) :: ZDUMG_SVDAUX(NFLEVG,NSPEC2V)
-
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -89,10 +78,8 @@ IF (LHOOK) CALL DR_HOOK('CVARU2IAD',0,ZHOOK_HANDLE)
 !*    1.    Transpose data to vertical columns
 !           ----------------------------------
 
-CALL TRMTOS(&
- & ZDUML,ZDUML,SPT,ZDUML_SPD,ZDUML_SVD,ZDUML_SVDAUX,ZDUML3,SPSP,&
- & ZDUMG,ZDUMG,ZSPTG,ZDUMG_SPD,ZDUMG_SVD,ZDUMG_SVDAUX,ZDUMG3,ZSPSPG,&
- & 2,.FALSE.)  
+CALL TRMTOS(PSPT =SPTJB  ,PSPSP =SPSPJB,&
+ &          PSPTG=ZSPTG,PSPSPG=ZSPSPG)
 
 !*    2.    Convert from P to T and ln(Ps)
 !           ------------------------------
@@ -106,8 +93,6 @@ DO JSP=1,NSPEC2V
   ZTPS(NFLEVG+1) = ZSPSPG(JSP)
   ZSPSPG(JSP) = 0.0_JPRB
 
-!EA     ZSPTG(1:NFLEVG,JSP) =
-!EA  &    MATMUL(ZTPS(1:NFLEVG+1),FP2TPS(1:NFLEVG+1,1:NFLEVG,IN))
   CALL MXMAOP(FP2TPS(1,1,IN),NFLEVG+1,1,&
    & ZTPS,1,NFLEVG+1,ZSPTG(1,JSP),1,NFLEVG,&
    & NFLEVG,NFLEVG+1,1)  
@@ -117,10 +102,8 @@ ENDDO
 !*    3.    Transpose data from vertical columns back to level structure
 !           ------------------------------------------------------------
 
-CALL TRSTOM(&
- & ZDUMG,ZDUMG,ZSPTG,ZDUMG_SPD,ZDUMG_SVD,ZDUMG_SVDAUX,ZDUMG3,ZSPSPG,&
- & ZDUML,ZDUML,SPT,ZDUML_SPD,ZDUML_SVD,ZDUML_SVDAUX,ZDUML3,SPSP,&
- & 2,.FALSE.,.FALSE.)  
+CALL TRSTOM(PSPTG=ZSPTG,PSPSPG=ZSPSPG,&
+ &          PSPT =SPTJB  ,PSPSP =SPSPJB)
 
 !     ------------------------------------------------------------------
 

@@ -9,11 +9,11 @@ USE yomoml
 USE context, only : ctx
 USE yomdb
 USE odbshared, only : db_trace
-USE YOMCOCTP, only : NSATEM, NSSMI, NSCATT, NSATOB, NRADAR
-USE YOMCOCTP, only : NGTHRB, NSTRO3
+USE YOMCOCTP, only : NSATEM, NSSMI, NSCATT, NSATOB, NLIMB, NGTHRB, &
+ & NSTRO3, NLRAD, NRADAR
 USE yomct0 , only : LSCREEN, NCONF
 USE yomdimo, only : NACTIM
-USE yomobset, only : MTYPOB
+USE yomobset_thsafe
 USE odbutil, only : ODB_getval
 USE odbmp, only : ODBMP_myproc
 USE odbshared, ONLY : UNDEFDB_actual
@@ -25,7 +25,7 @@ INTERFACE
 #include "abortdb.h"
 #include "ctxinitdb.h"
 #include "ctxgetdb.h"
-#include "lnkdb.h"
+#include "rlnkdb.h"
 END INTERFACE
 
 character(len=*),   intent(in) :: cdretr
@@ -40,7 +40,7 @@ logical :: LLexecv(JPMAXSIMVIEWS)
 logical :: LLobsort, LLtarget_is_ECMA, LLskipthis
 logical :: LLobs_boxes, LLmkglobstab, LLblack
 logical :: LLhop, LLhoptl, LLhopad, LLhretr, LLhopxx
-logical :: LLRAD1C, LLSATEM, LLSATOB, LLREO3
+logical :: LLRAD1C, LLSATEM, LLSATOB, LLREO3, LLLRAD
 logical :: LLminim, LLtraj
 character(len=80) ::  clinfo
 INTEGER(KIND=JPIM) :: iexecv, ihandle, itmp, lenretr, imxupd
@@ -70,10 +70,10 @@ if (icodetype == MDIDB) icodetype = -1
 isensor = ksensor
 if (isensor == MDIDB) isensor = -1
 
-if (kset >= 1 .and. allocated(MTYPOB)) then
-  if (kset <= size(MTYPOB)) then
+if (kset >= 1 .and. allocated(obset)) then
+  if (kset <= size(obset(it)%MTYPOB)) then ! "it" (lowercase) defined via "openmp_obs.h"
 !-- Change only if undefined (-1 or MDIDB)
-    if (iobstype == -1) iobstype = mod(MTYPOB(kset),100)
+    if (iobstype == -1) iobstype = mod(obset(it)%MTYPOB(kset),100)
   endif
 endif
 
@@ -108,7 +108,7 @@ if (LACTIVERETR) then
    & trim(cdretr)//'"; kset in retcode',kset) 
 endif
 
-!$ CALL COML_SET_LOCK()
+!$ CALL OML_SET_LOCK
 
 !-- Get context id for the current (database,retrieval,version)-triplet
 ifailmsg = 0
@@ -132,15 +132,18 @@ if (rc < 0) then
    & kversion) 
 endif
 
-!$ CALL COML_UNSET_LOCK()
+!$ CALL OML_UNSET_LOCK
 
-!-- The following may evolve ... (also: must include multiple threads ;-)
+!-- The following may still evolve ... 
+!   Active only if ODB_POOLMASKING set to 1 (by default 0)
+
 CALL setpoolmaskdb(ihandle, idctx, &
  ! We want to use the poolmask-view, version#1, where the tslot is NOT present
+ ! since this is cheaper to manage
  & 1, &
  & trim(cdretr), kversion, &
  & -1, iobstype, icodetype, isensor,  &! Note: -1 ==> any tslot
- & -1, -1, -1)  ! We don't care about (subtype, bufrtype, satinst) now 
+ & -1, -1, -1)  ! We don't care about (subtype, bufrtype, satinst) for now
 
 kret = 0
 
@@ -197,6 +200,7 @@ else
   LLRAD1C = .FALSE.
   LLREO3  = .FALSE.
 endif
+LLLRAD = (iobstype == NLIMB .AND. icodetype == NLRAD)
 
 LLskipthis = .FALSE.
 
@@ -304,11 +308,13 @@ SUBROUTINE preproc_hopxx()
 implicit none
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('PREPROC_HOPXX',0,ZHOOK_HANDLE)
-LLexecv(5:6) = .FALSE.
+LLexecv(3:5) = .FALSE.
 if (LLRAD1C) then
-  LLexecv(5) = .TRUE.   ! for 'sat_atovs'
+  LLexecv(3) = .TRUE.   ! for 'sat_atovs'
 else if (LLSATOB) then
-  LLexecv(6) = .TRUE.   ! for 'sat_satob'
+  LLexecv(4) = .TRUE.   ! for 'sat_satob'
+else if (LLLRAD) then
+  LLexecv(5) = .TRUE.   ! for 'sat_lrad'
 endif
 IF (LHOOK) CALL DR_HOOK('PREPROC_HOPXX',1,ZHOOK_HANDLE)
 END SUBROUTINE preproc_hopxx
@@ -317,13 +323,15 @@ SUBROUTINE preproc_hretr()
 implicit none
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('PREPROC_HRETR',0,ZHOOK_HANDLE)
-LLexecv(5:9) = .FALSE.
+LLexecv(3:6) = .FALSE.
 if (LLRAD1C) then
-  LLexecv(5) = .TRUE.   ! for 'sathdr_screen_atovs'
+  LLexecv(3) = .TRUE.   ! for 'sathdr_screen_atovs'
 else if (LLSATOB) then
-  LLexecv(6) = .TRUE.   ! for 'sathdr_screen_satob'
+  LLexecv(4) = .TRUE.   ! for 'sathdr_screen_satob'
 else if (LLREO3) then
-  LLexecv(7) = .TRUE.   ! for 'sathdr_screen_reo3'
+  LLexecv(5) = .TRUE.   ! for 'sathdr_screen_reo3'
+else if (LLLRAD) then
+  LLexecv(6) = .TRUE.   ! for 'sathdr_screen_lrad'
 endif
 IF (LHOOK) CALL DR_HOOK('PREPROC_HRETR',1,ZHOOK_HANDLE)
 END SUBROUTINE preproc_hretr
@@ -332,11 +340,11 @@ SUBROUTINE preproc_black()
 implicit none
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('PREPROC_BLACK',0,ZHOOK_HANDLE)
-LLexecv(5:6) = .FALSE. ! Deactivate views 5..6, except for ...
+LLexecv(3:4) = .FALSE. ! Deactivate views 3..4, except for ...
 if (LLRAD1C) then
-  LLexecv(5) = .TRUE.  ! ... 'black_atovs...'
+  LLexecv(3) = .TRUE.  ! ... 'black_atovs...'
 else if (LLSATOB) then
-  LLexecv(6) = .TRUE.  ! ... 'black_satob...'
+  LLexecv(4) = .TRUE.  ! ... 'black_satob...'
 endif
 IF (LHOOK) CALL DR_HOOK('PREPROC_BLACK',1,ZHOOK_HANDLE)
 END SUBROUTINE preproc_black
@@ -376,7 +384,7 @@ implicit none
 logical :: LLabort
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('POSTPROC_BLACK',0,ZHOOK_HANDLE)
-LLabort = (ANY(LLexecv(5:7)) .and. NROWS_ROBHDR /= NROWS_SATHDR)
+LLabort = (ANY(LLexecv(3:4)) .and. NROWS_ROBHDR /= NROWS_SATHDR)
 if (LLabort) CALL abortdb('GETDB(BLACK)','ROBHDR & SATHDR lengths disagree', kversion)
 IF (LHOOK) CALL DR_HOOK('POSTPROC_BLACK',1,ZHOOK_HANDLE)
 END SUBROUTINE postproc_black
@@ -386,7 +394,7 @@ SUBROUTINE postproc_obsort()
 USE yomdb, ONLY : L_canari
 implicit none
 INTEGER(KIND=JPIM) :: jloop, ilen, ipa, ich, iret, jup
-INTEGER(KIND=JPIM), allocatable :: iparent(:)
+REAL(KIND=JPRB), allocatable :: zparent(:)
 character(len=20) ::  cla
 CHARACTER (LEN = 9) ::  maxobsort
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -413,6 +421,8 @@ if (lenretr >= 10) then
          cla = 'obsort_satob'
       else if (kobstype == NSCATT) then
          cla = 'obsort_scatt'
+      else if (kobstype == NLIMB) then
+         cla = 'obsort_limb'
       else if (kobstype == NRADAR) then
          cla = 'obsort_radar'
       endif
@@ -421,7 +431,7 @@ endif
 
 if (cdretr == trim(maxobsort)//'HDR') then
   ipa = NROWS_ROBSU
-  ich = NROWS_MOBSU
+  ich = NROWS_SATHDR
 
   if (associated(MLNKH2B)) then
     deallocate(MLNKH2B)
@@ -429,10 +439,10 @@ if (cdretr == trim(maxobsort)//'HDR') then
   endif
   allocate(MLNKH2B(ipa+1))
 
-  allocate(iparent(ipa))
-  iparent(1:ipa) = ROBSU(1:ipa,MDBONM)
-  CALL lnkdb(iparent, ipa, MOBSU(1:,MDBONM), ich, MLNKH2B, iret)
-  deallocate(iparent)
+  allocate(zparent(ipa))
+  zparent(1:ipa) = ROBSU(1:ipa,MDBONM)
+  CALL rlnkdb(zparent, ipa, SATHDR(1:,MDBONM), ich, MLNKH2B, iret)
+  deallocate(zparent)
 
   DO JLOOP=1,NROWS_ROBSU
     ILEN = MLNKH2B(JLOOP+1) - MLNKH2B(JLOOP)
@@ -452,9 +462,9 @@ if (cdretr == trim(maxobsort)//'HDR') then
     ENDDO
   ENDDO
 
-  if (associated(MOBSU)) then
-    deallocate(MOBSU)
-    nullify(MOBSU)
+  if (associated(SATHDR)) then
+    deallocate(SATHDR)
+    nullify(SATHDR)
   endif
   if (associated(MLNKH2B)) then
     deallocate(MLNKH2B)
@@ -473,6 +483,8 @@ ELSEIF (cdretr == 'OBSORT_SAT') then
 !    ROBSU(JLOOP, MLNK_SAT2ATOVS(2)) = <LEAVE UNCHANGED>
      ROBSU(JLOOP, MLNK_SAT2REO3(1)) = 0
 !    ROBSU(JLOOP, MLNK_SAT2REO3(2)) = <LEAVE UNCHANGED>
+     ROBSU(JLOOP, MLNK_SAT2LIMB(1)) = 0
+!    ROBSU(JLOOP, MLNK_SAT2LIMB(2)) = <LEAVE UNCHANGED>
   ENDDO
 
   if (LLtarget_is_ECMA) then
@@ -509,6 +521,8 @@ ELSEIF (cdretr == 'OBSORT_SATHDR') then
 !         ROBSU(JLOOP, MLNK_SCATT2SCATT_BODY(2)) =  <LEAVE UNCHANGED>
        ENDDO
     else if (cla == 'obsort_satob') then
+       continue ! No sub-tables
+    else if (cla == 'obsort_limb') then
        continue ! No sub-tables
     else if (cla == 'obsort_radar') then
        DO JLOOP=1,NROWS_ROBSU
@@ -547,15 +561,15 @@ IOBSTYP(:,:,:) = 0
 
 !write(6,'(i5,a,i10,a)') imyproc,': postproc_obs_boxes(krows=',krows,')'
 !do jloop=1,krows
-!  write(6,'(i5,a,i10,(3i12))') imyproc, ': ', jloop, MOBSU(jloop,0:)
+!  write(6,'(i5,a,i10,(3i12))') imyproc, ': ', jloop, ROBSU(jloop,0:)
 !enddo
 !call flush(6)
 
 jroc = imyproc
 icount = 0
 do jloop=1,krows
-  jts = MOBSU(jloop, MDB_TSLOT_AT_INDEX)
-  jot = MOBSU(jloop, MDBOTP)
+  jts = ROBSU(jloop, MDB_TSLOT_AT_INDEX)
+  jot = ROBSU(jloop, MDBOTP)
   if (jts < 1 .or. jts > ktslot .or. &
      & jot < 1 .or. jot > kobstype) then 
     icount = icount + 1

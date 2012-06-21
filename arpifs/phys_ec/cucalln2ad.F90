@@ -1,6 +1,6 @@
 SUBROUTINE CUCALLN2AD &
  & (  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV,&
- & KSTEP,    KSTART,   LDLAND,&
+ & KSTEP,    KSTART,   LDLAND, LDRAIN, &
  & PTSPHY,&
  & PTM15,    PQM15,    PUM15,    PVM15,&
  & PVERVEL5, PQHFL5,   PAHFS5,   psstru5,&
@@ -204,6 +204,7 @@ INTEGER(KIND=JPIM)               :: KTDIA ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM)               :: KSTEP ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM)               :: KSTART ! UNDETERMINED INTENT
 LOGICAL                          :: LDLAND(KLON) ! UNDETERMINED INTENT
+LOGICAL           ,INTENT(IN)    :: LDRAIN 
 REAL(KIND=JPRB)                  :: PTSPHY ! UNDETERMINED INTENT
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTM15(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQM15(KLON,KLEV) 
@@ -399,7 +400,7 @@ ZQSAT55A(:,:)=ZQSAT5(:,:)
 
 !      CALL CUMASTRN2
 !     *  (  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV 
-!     *  ,  KSTEP,    KSTART,   LDLAND,   PTSPHY 
+!     *  ,  KSTEP,    KSTART,   LDLAND,   LDRAIN, PTSPHY 
 !     *  ,  ZTP15,    ZQP15,    ZUP15,    ZVP15 
 !     *  ,  PVERVEL5, ZQSAT5,   PQHFL5,   PAHFS5 
 !     &  ,  psstru5,  psstrv5 &
@@ -420,7 +421,7 @@ ZQSAT55A(:,:)=ZQSAT5(:,:)
 
 LLTEST = (.NOT.LEPCLD.AND..NOT.LENCLD2).OR.(LPHYLIN.AND..NOT.LENCLD2)
 
-IF (LLTEST) THEN
+IF (LLTEST .AND. .NOT. LDRAIN) THEN
 !-----------------------------------------------------------------------
 
 !*    3.0       CALL 'CUCCDIA' TO UPDATE CLOUD PARAMETERS FOR RADIATION
@@ -500,10 +501,11 @@ PFCQLF(:,:)=0.0_JPRB
 PFCQIF(:,:)=0.0_JPRB
 PFHPCL(:,:)=0.0_JPRB
 PFHPCN(:,:)=0.0_JPRB
-! P. Lopez: Two next lines need to be commented out 
-! for use of adjoint in 1DVAR rain only !!
-!PFPLCL(:,:)=0.0_JPRB
-!PFPLCN(:,:)=0.0_JPRB
+
+IF (.NOT. LDRAIN) THEN
+   PFPLCL(:,:)=0.0_JPRB
+   PFPLCN(:,:)=0.0_JPRB
+ENDIF
 
 DO JK=KLEV,1,-1
   DO JL=KIDIA,KFDIA
@@ -616,7 +618,7 @@ DO JL=KIDIA,KFDIA
   ZCONDFLN (JL)=0.0_JPRB
 ENDDO
 
-IF (LLTEST) THEN
+IF (LLTEST .AND. .NOT. LDRAIN) THEN
 !-----------------------------------------------------------------------
 
 !*    4.0          CALL 'CUSTRATAD' FOR PARAMETERIZATION OF PBL-CLOUDS
@@ -642,7 +644,7 @@ ENDIF
 
 CALL CUMASTRN2AD &
  & (  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
- & KSTEP,    KSTART,   LDLAND,   PTSPHY,&
+ & KSTEP,    KSTART,   LDLAND,   LDRAIN, PTSPHY,&
  & ZTP15,    ZQP15,    ZUP15,    ZVP15,&
  & PVERVEL5, ZQSAT55A, PQHFL5,   PAHFS5,&
  & psstru5,  psstrv5,&

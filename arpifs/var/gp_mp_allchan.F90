@@ -1,4 +1,4 @@
-SUBROUTINE GP_MP_ALLCHAN(KTS,KPROMB,KPROMBMP,KOBTYP,KOBNUM,KOBTOV,K_SSMI_CHAN,&
+SUBROUTINE GP_MP_ALLCHAN(KTS,KPROMB,KPROMBMP,KOBTYP,KOBNUM,KOBTOT,K_SSMI_CHAN,&
                        & PZOBSV_GOM,PZOBSV_OBS)
 
 !**** *GP_MP_ALLCHAN* Message passing of 2D ssm/i 
@@ -19,7 +19,7 @@ SUBROUTINE GP_MP_ALLCHAN(KTS,KPROMB,KPROMBMP,KOBTYP,KOBNUM,KOBTOV,K_SSMI_CHAN,&
 !                            KPROMBMP = number of obs. on my processor (NOBTOT)
 !                            KOBTYP(KPROMBMP) = obs types
 !                            KOBNUM(KPROMBMP) = OBSHOR_CACHE(KTS)%MAPOMM
-!                            KOBTOV - number of rttov obs
+!                            KOBTOT - number of obs
 !                            K_SSMI_CHAN - number of ssmi channels
 !                            PZOBSV_GOM - ssmi obs in OBS space
 !                            PZOBSV_OBS - ssmi obs in GP/OBS space
@@ -35,6 +35,7 @@ SUBROUTINE GP_MP_ALLCHAN(KTS,KPROMB,KPROMBMP,KOBTYP,KOBNUM,KOBTOV,K_SSMI_CHAN,&
 !     ------
 
 !     Modifications :
+!     M.Hamrud    : 15-Mar-2005 New GOM structures
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -57,9 +58,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMB
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMBMP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOBTYP(KPROMBMP) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOBNUM(KPROMBMP) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KOBTOV
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOBTOT
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_SSMI_CHAN
-REAL(KIND=JPRB)   ,INTENT(IN)   :: PZOBSV_GOM(K_SSMI_CHAN,KOBTOV) 
+REAL(KIND=JPRB)   ,INTENT(IN)   :: PZOBSV_GOM(K_SSMI_CHAN,KOBTOT) 
 REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PZOBSV_OBS(K_SSMI_CHAN,KPROMB) 
 
 REAL(KIND=JPRB),ALLOCATABLE :: ZBUFS(:) ! Send buffer
@@ -86,12 +87,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('GP_MP_ALLCHAN',0,ZHOOK_HANDLE)
 
-ISTARTS(:)=0
-ISTARTR(:)=0
-IENDS(:)=0
-IENDR(:)=0
-
-ISU  =0
+ISTARTS (:) = 0
+ISTARTR (:) = 0
+IENDS   (:) = 0
+IENDR   (:) = 0
+ISU         = 0
 
 !    -------------------------------------------------------------------
 !*       2.  EXCHANGE OBS.EQ. WITH OTHER PROCESSORS.
@@ -100,9 +100,9 @@ ISU  =0
 IOBSSEND = SUM(NOBSSEND(:,KTS))-NOBSSEND(MYPROC,KTS)
 IOBSRECV = SUM(NOBSRECV(:,KTS))-NOBSRECV(MYPROC,KTS)
 
-IENDS(:) = 0
+IENDS (:) = 0
 
-ITAG  = MTAGOBSEQ
+ITAG = MTAGOBSEQ
 
 IBUFLENP = K_SSMI_CHAN  ! set to max channels
       

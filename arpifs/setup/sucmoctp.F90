@@ -33,7 +33,8 @@ SUBROUTINE SUCMOCTP(KOUT)
 !     -------------
 !     10-09-1998 : JN Thepaut : initialisation of the french SYNOR
 !     02-11-2000 : E Andersson: Descriptive char. strings for Jo-table.
-
+!     14-Mar-05  : D. Tan: Introduce Aeolus information
+!     23-12-2004 : RARAD becomes LIMB; new codetypes for LIMB
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -45,7 +46,7 @@ USE YOMCOCTP , ONLY : NOOBST   ,NOCODT   ,NSYNOP   ,NSYNOPSQ ,&
  & NSYNCT   ,NSRSCD   ,NSRSCDSQ ,NATSCD   ,NATSCDSQ ,&
  & NSHSCD   ,NSHSCDSQ ,NABSCD   ,NABSCDSQ ,NSHRED   ,&
  & NSHREDSQ ,NATSHS   ,NATSHSSQ ,&
- & NMETAR   ,NMETARSQ ,NAIREP   ,NAIREPSQ ,&
+ & NMETAR   ,NMETARSQ ,NPGPS    ,NPGPSSQ  ,NAIREP   ,NAIREPSQ ,&
  & NAIRCT   ,NAIRCD   ,NAIRCDSQ ,NCODAR   ,NCODARSQ ,&
  & NCOLBA   ,NCOLBASQ ,NAMDAR   ,NAMDARSQ ,NACARS   ,&
  & NACARSSQ ,NSIMAI   ,NSIMAISQ ,NSATOB   ,NSATOBSQ ,&
@@ -58,7 +59,8 @@ USE YOMCOCTP , ONLY : NOOBST   ,NOCODT   ,NSYNOP   ,NSYNOPSQ ,&
  & NTDROP   ,NTDROPSQ ,NROCOB   ,NROCOBSQ ,NROCSH   ,&
  & NROCSHSQ ,NMBTMP   ,NMBTMPSQ ,NSIMTE   ,NSIMTESQ ,&
  & NPILOT   ,NPILOTSQ ,NPILCT   ,NLDPCD   ,NLDPCDSQ ,&
- & NSHPCD   ,NSHPCDSQ ,NWPPCD   ,NWPPCDSQ ,NSATEM   ,&
+ & NSHPCD   ,NSHPCDSQ ,NWPPCD   ,NWPPCDSQ ,&
+ & NDWLPCD  ,NDWLPCDSQ,NSATEM   ,&
  & NSATEMSQ ,NSAMCT   ,NSTMCD   ,NSTMCDSQ ,NSTOVS   ,&
  & NSTOVSSQ ,NSTRO3   ,NSTRO3SQ ,NSTDWL   ,NSTDWLSQ ,&
  & NSTTOV   ,NSTTOVSQ ,NGTSTB   ,NGTSTBSQ ,NGTST1   ,&
@@ -67,13 +69,14 @@ USE YOMCOCTP , ONLY : NOOBST   ,NOCODT   ,NSYNOP   ,NSYNOPSQ ,&
  & NGTHR2   ,NGTHR2SQ ,NSSMI    ,NSSMISQ  ,NPAOB    ,&
  & NPAOBSQ  ,NPAOCT   ,NPABCD   ,NPABCDSQ ,NSCATT   ,&
  & NSCATTSQ ,NSCACT   ,NSCAT1   ,NSCAT1SQ ,NSCAT2   ,&
- & NSCAT2SQ ,NSCAT3   ,NSCAT3SQ ,NRARAD   ,NRARADSQ ,&
- & NRARCT   ,NRARA1   ,NRARA1SQ ,NSCAT4   ,NSCAT4SQ ,&
+ & NSCAT2SQ ,NSCAT3   ,NSCAT3SQ ,NLIMB    ,NLIMBSQ  ,&
+ & NLIMBCT  ,NSCAT4   ,NSCAT4SQ ,&
  & NSCAT5   ,NSCAT5SQ ,NEWPPCD  ,NEWPPCDSQ,          &
- & NJWPPCD  ,NJWPPCDSQ,NMBPLT   ,&
- & CCMOOTP  ,CCMOCTP  ,MSQBYCTP ,MNOCTP   ,NMBPLTSQ ,&
- & NRADOH   ,NRADOHSQ ,NTYPHO   ,NTYPHOSQ,NRADAR    ,&  
- & NRADARSQ ,NRDRCT   ,NRADA1   ,NRADA1SQ
+ & NJWPPCD  ,NJWPPCDSQ,&
+ & CCMOOTP  ,CCMOCTP  ,MSQBYCTP ,MNOCTP   ,&
+ & NRADOH   ,NRADOHSQ ,NTYPHO   ,NTYPHOSQ ,          &
+ & NGPSRO   ,NGPSROSQ ,NLRAD    ,NLRADSQ            ,&
+ & NRADAR   ,NRADARSQ ,NRDRCT   ,NRADA1   ,NRADA1SQ
 
 !*
 
@@ -124,7 +127,7 @@ CCMOCTP(:)='                                '
 
 NSYNOP   =   1
 NSYNOPSQ =   1
-NSYNCT   =   9
+NSYNCT   =   10
 MNOCTP(NSYNOP)=NSYNCT
 CCMOOTP(NSYNOP)='SYNOP, Land stations and ships  '
 
@@ -190,6 +193,13 @@ NMETAR   =  140
 NMETARSQ =   9
 MSQBYCTP(NMETAR)=NMETARSQ
 CCMOCTP(NMETAR)='SYNOP METAR                     '
+
+!*          1.1.10 Ground-based GPS
+
+NPGPS    =  110
+NPGPSSQ  =   10
+MSQBYCTP(NPGPS)=NPGPSSQ
+CCMOCTP(NPGPS)='Ground-based GPS                '
 
 !*          1.2    AIREP
 
@@ -374,7 +384,7 @@ CCMOCTP(NSIMTE)='Simulated TEMP Station Report   '
 
 NPILOT   =   6
 NPILOTSQ =   6
-NPILCT   =   5
+NPILCT   =   6
 MNOCTP(NPILOT)=NPILCT
 CCMOOTP(NPILOT)='PILOT, Balloons and profilers   '
 
@@ -413,10 +423,17 @@ NJWPPCDSQ=   5
 MSQBYCTP(NJWPPCD)=NJWPPCDSQ
 CCMOCTP(NJWPPCD)='Japanese Wind Profiler          '
 
-!*          1.6.6  MOBILE WIND PILOT
+!*          1.6.6a  MOBILE WIND PILOT - OBSOLETE
+!
+!NMBPLT  =  132
+!NMBPLTSQ=   6
 
-NMBPLT  =  132
-NMBPLTSQ=   6
+!*          1.6.6b  DOPPLER WIND LIDAR
+
+NDWLPCD  =  187
+NDWLPCDSQ=   6
+MSQBYCTP(NDWLPCD)=NDWLPCDSQ
+CCMOCTP(NDWLPCD)='Doppler Wind Lidar              '
 
 !*          1.7    SATEM
 
@@ -579,20 +596,28 @@ NSCAT5SQ =   5
 MSQBYCTP(NSCAT5)=NSCAT5SQ
 CCMOCTP(NSCAT5)='QuikSCAT                        '
 
-!*          1.10   RAW RADIANCES
+!*          1.10   Limb observations
 
-NRARAD   =  10
-NRARADSQ =  10
-NRARCT   =   1
-MNOCTP(NRARAD)=NRARCT
-CCMOOTP(NRARAD)='RARAD, Raw Radiances            '
+NLIMB    =  10
+NLIMBSQ  =  10
+NLIMBCT  =   2
+MNOCTP(NLIMB)=NLIMBCT
+CCMOOTP(NLIMB)='LIMB, Limb observations        '
 
-!*          1.10.1 RAW RADIANCES 1
+!*          1.10.1 GPS Radio occultation
 
-NRARA1   =   1
-NRARA1SQ =   1
-MSQBYCTP(NRARA1)=NRARA1SQ
-CCMOCTP(NRARA1)='RAW Radiances 1                 '
+NGPSRO   =   250
+NGPSROSQ =   1
+MSQBYCTP(NGPSRO)=NGPSROSQ
+CCMOCTP(NGPSRO)='GPS Radio occultation           '
+
+!*          1.10.2 Limb radiances
+
+NLRAD    =   251
+NLRADSQ  =   2
+MSQBYCTP(NLRAD)=NLRADSQ
+CCMOCTP(NLRAD)='Limb radiances                  '
+
 
 !*          1.13   RADAR
 

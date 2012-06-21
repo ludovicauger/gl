@@ -7,15 +7,14 @@ implicit none
 save
 
 integer (kind=jpim), parameter :: n_max     = 20    ! max. number of 1d-var iterations
-integer (kind=jpim), parameter :: nchan_obs =  7    ! SSM/I channels
+integer (kind=jpim), parameter :: nchan_obs =  7    ! number of SSM/I channels
+integer (kind=jpim), parameter :: n_bias    =  2    ! polyn. degree for bias correction
+integer (kind=jpim), parameter :: n_err     =  2    ! polyn. degree for AN error fit
+integer (kind=jpim), parameter :: n_mode    =  0
 
-real    (kind=jprb), parameter :: rr_limit  = 0.05_jprb               ! rr limit for fg
-real    (kind=jprb), parameter :: dtb_limit = 40.0_jprb               ! tb37v-tb37h limit for obs
-real    (kind=jprb), parameter :: rls_limit = 0.01_jprb               ! land-sea limit 
-real    (kind=jprb), parameter :: sd_limit  = 10000.0_jprb            ! search distance limit 
-
-integer (kind=jpim), parameter :: nch_obs (nchan_obs) = (/   0,   0,   1,   0,   0,   0,   0 /)
-real    (kind=jprb), parameter :: std_obs (nchan_obs) = (/ 3.0_jprb, 6.0_jprb, 3.0_jprb, 3.0_jprb, 6.0_jprb, 3.0_jprb, 6.0_jprb /)
-integer (kind=jpim), parameter :: n_mode  = 0
+real (kind=jprb) :: rt_min = 100.0_JPRB             ! minimum allowed T, see satrad/module/rttov_const
+real (kind=jprb) :: rt_max = 350.0_JPRB             ! maximum allowed T
+real (kind=jprb) :: rq_min = 1.0E-10_JPRB           ! minimum allowed q
+real (kind=jprb) :: rq_max = 0.373_JPRB             ! maximum allowed q
 
 end module paronedvar

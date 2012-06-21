@@ -12,18 +12,18 @@ extern void xl__trce_(int sig, siginfo_t *sigcode, void *sigcontextptr);
 
 /* Error trapping */
 
-XPRIVATE char *abfunc_name = NULL;
+PRIVATE char *abfunc_name = NULL;
 
-XPRIVATE int Myproc = 0;
-XPRIVATE int Nproc = 0;
-XPRIVATE int Pid = 0;
-XPRIVATE int Ppid = 0;
+PRIVATE int Myproc = 0;
+PRIVATE int Nproc = 0;
+PRIVATE int Pid = 0;
+PRIVATE int Ppid = 0;
 
 PUBLIC void
 ODB_packing_trace(int mode,
 		  const char *type, const char *name, const char *table,
 		  int pmethod, int pmethod_from_datatype,
-		  int dlen, int sizeof_dlen, int pdlen)
+		  int dlen, int sizeof_dlen, int pdlen, uint datatype)
 {
   FILE *fp = ODB_trace_fp();
   if (fp) {
@@ -36,7 +36,7 @@ ODB_packing_trace(int mode,
     TracE.mode = mode;
     TracE.msg = NULL;
     TracE.msglen = 64;
-    TracE.numargs = 6;
+    TracE.numargs = 7;
 
     TracE.args[0] = pmethod;
     TracE.args[1] = pmethod_from_datatype;
@@ -44,6 +44,7 @@ ODB_packing_trace(int mode,
     TracE.args[3] = sizeof_dlen;
     TracE.args[4] = packed;
     TracE.args[5] = unpacked;
+    TracE.args[6] = datatype;
     
     ratio = PKRATIO(unpacked, packed);
     
@@ -73,66 +74,7 @@ ODB_packing_trace(int mode,
   }
 }
 
-PUBLIC int
-ODB_packing(const int *packing_method)
-{
-  static boolean first_time = 1;
-  static int packing = 1;
-  static int done[1+MAXPACKINGMETHOD];
-  static int mapped2[1+MAXPACKINGMETHOD];
-  int rc;
-
-  if (first_time) {
-    int j;
-    char *p = getenv("ODB_PACKING");
-    int value = p ? atoi(p) : packing;
-    packing = (value == 0) ? 0 : packing;
-    for (j=0; j<=MAXPACKINGMETHOD; j++) {
-      done[j] = 0;
-      /* By default method given in *packing_method maps to the same number ;
-	 Can be altered via environment setting "ODB_PACKING_MAP_<method>=<alternate_method>",
-	 where the <method> is the default method >=0 mapped to use <alternate_method>, >=0;
-	 Note that also the no-packing (method=0) can be altered to get mapped into 
-	 method=3, say.
-       */
-      mapped2[j] = j; 
-    }
-    first_time = 0;
-  }
-
-  rc = packing;
-
-  if (packing_method) {
-    int pmethod = *packing_method;
-    rc = pmethod;
-    if (pmethod >= 0 && pmethod <= MAXPACKINGMETHOD) {
-      if (!done[pmethod]) {
-	char env[64];
-	char *p;
-	int alternate_method = pmethod;
-	sprintf(env,"ODB_PACKING_MAP_%d",pmethod);
-	p = getenv(env);
-	if (p) alternate_method = atoi(p);
-	alternate_method = MAX(0,alternate_method);
-	alternate_method = MIN(alternate_method,MAXPACKINGMETHOD);
-	rc = mapped2[pmethod] = alternate_method;
-	done[pmethod] = 1;
-	if (Myproc == 1) {
-	  if (p) {
-	    fprintf(stderr,
-		    "***Warning: Packing method#%d maps to method#%d, since environment variable %s=%s\n",
-		    pmethod, alternate_method, env, p);
-	  }
-	} /* if (Myproc == 1) */
-      }
-      else {
-	rc = mapped2[pmethod];
-      } /* if (!done[pmethod]) else ... */
-    } /* if (pmethod >= 0 && pmethod <= MAXPACKINGMETHOD) */
-  } /* if (packing_method) */
-
-  return rc;
-}
+/* ODB_packing() moved here to ../aux/pcma_9.c on 09/03/2005 by SS */
 
 PUBLIC void
 ODB_packing_setup(int *Prtmsg, int *Threshold, double *Factor)

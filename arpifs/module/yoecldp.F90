@@ -13,6 +13,8 @@ SAVE
 !     * E.C.M.W.F. PHYSICS PACKAGE *
 
 !     C. JAKOB        E.C.M.W.F.          94/02/07
+!     A. Tompkins     E.C.M.W.F.        2004/12/03 total water variance setup for
+!                                                  moist advection-diffusion PBL
 
 !      NAME     TYPE      PURPOSE
 !      ----     ----      -------
@@ -56,4 +58,10 @@ REAL(KIND=JPRB) :: RLMIN
 REAL(KIND=JPRB) :: RSATQ
 REAL(KIND=JPRB) :: RASMICE
 REAL(KIND=JPRB) :: RBSMICE
+! variance arrays
+REAL(KIND=JPRB) :: NSHAPEP
+REAL(KIND=JPRB) :: NSHAPEQ
+INTEGER(KIND=JPIM) :: NBETA
+REAL(KIND=JPRB) :: RBETA(0:100)
+REAL(KIND=JPRB) :: RBETAP1(0:100)
 END MODULE YOECLDP

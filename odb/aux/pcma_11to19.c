@@ -15,7 +15,7 @@
 
 #define DEFMASK(x) unsigned int mask##x = ( IS_RMDI(cma[i+(x)]) << (x) )
 
-XPRIVATE int Nbits[10] = { 0, 4, 7, 10, 14, 17, 20, 24, 27, 30 };
+PRIVATE int Nbits[10] = { 0, 4, 7, 10, 14, 17, 20, 24, 27, 30 };
 
 /* pcma_11to19_prepare: Prepare for compression */
 
@@ -281,7 +281,10 @@ upcma_11to19(int swp,
 	     double vmax,
 	     double rmdi,
 	     double  cma[],   /* double CMA[] */
-	     int    lencma,   /* length of the double CMA[] */
+	     int    stacma,   /* starting address of the double CMA[] */
+	     int    endcma,   /* ending address of the double CMA[] */
+	     const int idx[],
+	     int       idxlen,
 	     unsigned int Offset[],    /* preprocessed offset data */
 	     int noffset,     /* no. of elements in offset data */
 	     int nbits,       /* no. of bits involved */
@@ -322,7 +325,14 @@ upcma_11to19(int swp,
       fprintf(stderr,"vmax=%f, mult=%f, p2=%u 0x%8.8x, nbits=%d\n",vmax,mult,p2,p2,nbits);
 #endif
 
-      for (i=0; i<lencma; i++) {
+      for (i=0; i<stacma; i++) { /* get the right starting point for "j" */
+	int offset = i/b32;
+	int shift  = i%N32BITS;
+	unsigned int bitset = (bitmap[offset] & PWR2(shift));
+	if (!bitset) j++;
+      }
+
+      for (i=stacma; i<endcma; i++) {
 	int offset = i/b32;
 	int shift  = i%N32BITS;
 	unsigned int bitset = (bitmap[offset] & PWR2(shift));
@@ -343,21 +353,40 @@ upcma_11to19(int swp,
 	}
       }
     }
-    else { /* All non-RMDIs must be zero */
-      for (i=0; i<lencma; i++) {
-	int offset = i/b32;
-	int shift  = i%N32BITS;
-	unsigned int bitset = (bitmap[offset] & PWR2(shift));
-	if (bitset) {
-	  cma[i] = rmdi;
-	}
-	else {
-	  cma[i] = vmax;
+    else { /* All non-RMDIs must be the same */
+      if (idx && idxlen > 0 && idxlen < endcma-stacma) {
+	int ii;
+	for (i=0; i<idxlen; i++) { /* ultra-fast :-) */
+	  ii = idx[i];
+	  if (ii >= stacma && ii < endcma) {
+	    int offset = ii/b32;
+	    int shift  = ii%N32BITS;
+	    unsigned int bitset = (bitmap[offset] & PWR2(shift));
+	    if (bitset) {
+	      cma[ii] = rmdi;
+	    }
+	    else {
+	      cma[ii] = vmax;
+	    }
+	  } /* if (ii >= stacma && ii < endcma) */
+	} /* for (i=0; i<idxlen; i++) */
+      }
+      else {
+	for (i=stacma; i<endcma; i++) {
+	  int offset = i/b32;
+	  int shift  = i%N32BITS;
+	  unsigned int bitset = (bitmap[offset] & PWR2(shift));
+	  if (bitset) {
+	    cma[i] = rmdi;
+	  }
+	  else {
+	    cma[i] = vmax;
+	  }
 	}
       }
     }
     
-    rc = lencma;
+    rc = endcma-stacma;
   }
   else
     rc = -1;
@@ -366,11 +395,11 @@ upcma_11to19(int swp,
 
   /* Upon successful completion returns no. of uint CMA-words unpacked */
 
-  if (rc != lencma) {
-    perror("upcma_11to19: (rc != lencma)");
+  if (rc != endcma-stacma) {
+    perror("upcma_11to19: (rc != endcma-stacma)");
   }
 
-  if (rc == lencma && swp && pcma_restore_packed) { /* restore */
+  if (rc == endcma-stacma && swp && pcma_restore_packed) { /* restore */
     swap4bytes_((unsigned int *)bitmap,&lenbitmap);
     swap4bytes_((unsigned int *)outbuf,&noutbuf);
   }
@@ -388,6 +417,8 @@ upcma_11to19_driver(int method,
 		    double nmdi,
 		    double rmdi,
 		    FILE *fp_out, 
+		    const int idx[], int idxlen,
+		    int fill_zeroth_cma,
 		    double cma[], int lencma)
 {
   int rc = 0;
@@ -395,11 +426,20 @@ upcma_11to19_driver(int method,
   int replen;
 
   replen = lencma;
-  cma[0] = replen;
+  if (fp_out) { /* backward compatibility */
+    idxlen = 0;
+    fill_zeroth_cma = 1;
+  }
+  if (fill_zeroth_cma) {
+    cma[0] = replen;
+    fill_zeroth_cma = 1;
+  }
   rc = 1;
 
   if (replen > 1) {
     int chunk  = replen - 1;
+    int stacma = 0;
+    int endcma = chunk;
     int lenextra  = 1 + 1 + 1 * (sizeof(double)/sizeof(int)); /* i.e. 4 */
     int lenbitmap =  RNDUP(chunk,b32)/b32;
     int lenactive = len_packed_data - lenbitmap - lenextra;
@@ -439,18 +479,23 @@ upcma_11to19_driver(int method,
       data = NULL;
     }
 
-    rc = upcma_11to19(swp,
-		      vmax,rmdi,
-		      &cma[1], chunk,
-		      Offset, noffset, nbits,
-		      bitmap, lenbitmap,
-		      data, lenactive);
-    
-    SWAP_DATA_BACK(swp,can_swap_data,cma,lencma);
+    STAEND_FIX();
+
+    {
+      double *cma_addr = &cma[fill_zeroth_cma];
+      rc = upcma_11to19(swp,
+			vmax,rmdi,
+			cma_addr, 
+			stacma, endcma,
+			idx, idxlen,
+			Offset, noffset, nbits,
+			bitmap, lenbitmap,
+			data, lenactive);
+    }
 
     FREE(Offset);
     
-    rc = (rc == chunk) ? replen : rc;
+    rc = (rc == endcma-stacma) ? replen : rc;
   }
 
   if (fp_out) nwrt = fwrite(cma, sizeof(double), lencma, fp_out);

@@ -26,7 +26,7 @@ USE YOEPHY   , ONLY : LEPHYS    ,&
  & LESHCV   ,LESICE   ,LESURF   ,LEVDIF   ,&
  & LAGPHY   ,LEPCLD   ,&
  & LEO3CH   ,LBUD23   ,LEMETHOX ,LERA40   ,LVDFTRAC ,&
- & LMFTRAC  ,LERAIN
+ & LMFTRAC  ,LERAIN   ,RTHRFRTI
 USE YOEWCOU  , ONLY : NSTPW    ,RSOUTW   ,RNORTW   ,RDEGREW  ,&
  & LWCOU    ,LWCOU2W  
 USE YOPHLC   , ONLY : ALPHA    ,AH0      ,USTARL   ,&
@@ -135,6 +135,7 @@ USE YOMDYNA  , ONLY : LGWADV
 !        Modified by E. Bazile      : 2003-02-18 LNOIAS
 !        Modified by M. Janiskova : 2003-05 set-up for ECMWF stat.cloud scheme
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        P. Viterbo   ECMWF   03-12-2004  Include user-defined RTHRFRTI
 !        Modified by Y Seity      : 2004-11-16 For AROME setup, default values 
 !            for namarphy keys,read namarphy, switch off arp/ald physics keys
 !        Modified by R. Brozkova : 2004-11 modifs for Xu-Randall cloud. scheme
@@ -313,6 +314,7 @@ LERA40=.FALSE.
 LVDFTRAC=.TRUE.
 LMFTRAC=.TRUE.
 LERAIN=.FALSE.
+RTHRFRTI=0.0_JPRB
 
 !*     1.2.2  Set-up linearized physical parametrization of ECMWF
 !             ---------------------------------------------------

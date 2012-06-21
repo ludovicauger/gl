@@ -16,13 +16,13 @@
 PRIVATE int HASHING_mylock = 0; /* A specific OMP-lock; initialized once only in
 				   odb/lib/codb.c, routine codb_init_omp_locks_() */
 
-XPRIVATE uint Hashsize = HASHSIZE;
+PRIVATE uint Hashsize = HASHSIZE;
 
 #ifndef HASHHITS
 #define HASHHITS 5
 #endif
 
-XPRIVATE int  Hashhits = HASHHITS;
+PRIVATE int  Hashhits = HASHHITS;
 
 typedef struct _ODB_Hash_Table {
   int tag;
@@ -32,13 +32,13 @@ typedef struct _ODB_Hash_Table {
   struct _ODB_Hash_Table *next;
 } ODB_Hash_Table;
 
-XPRIVATE ODB_Hash_Table **ODB_hashptr = NULL;
+PRIVATE ODB_Hash_Table **ODB_hashptr = NULL;
 
 PUBLIC int  ODB_hashmin = INT_MAX;
 PUBLIC int  ODB_hashmax = 0;
-XPRIVATE int  ODB_hashdebug = 0;
-XPRIVATE int  ODB_hashcalls = 0;
-XPRIVATE int *ODB_hashhits = NULL;
+PRIVATE int  ODB_hashdebug = 0;
+PRIVATE int  ODB_hashcalls = 0;
+PRIVATE int *ODB_hashhits = NULL;
 
 
 PRIVATE uint

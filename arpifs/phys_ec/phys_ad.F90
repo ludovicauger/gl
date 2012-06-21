@@ -1,4 +1,4 @@
-SUBROUTINE PHYS_AD (KPRINT, KLEV, KLON, KTP_LEV, &       
+SUBROUTINE PHYS_AD (KPRINT, KLEV, KLON, &       
                  &  PT5               , & 
                  &  PQ5               , &
                  &  PP5               , &
@@ -44,11 +44,10 @@ SUBROUTINE PHYS_AD (KPRINT, KLEV, KLON, KTP_LEV, &
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK,   DR_HOOK
 USE YOMDYN  , ONLY: TSTEP
-USE YOEPHY  , ONLY: LEPCLD
 
 IMPLICIT NONE
 
-INTEGER (KIND=JPIM), INTENT   ( IN)                          :: KPRINT, KLEV, KLON, KTP_LEV
+INTEGER (KIND=JPIM), INTENT   ( IN)                          :: KPRINT, KLEV, KLON
 REAL    (KIND=JPRB), INTENT   ( IN), DIMENSION (KLON,KLEV+1) :: PPH5
 REAL    (KIND=JPRB), INTENT   ( IN), DIMENSION (KLON,KLEV)   :: PP5, PT5, PQ5
 REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON,KLEV)   :: PTENQ5, PTENT5
@@ -65,7 +64,7 @@ REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON)        :: PFLS, PFLC
 
 !* Local 
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZU5, ZV5, ZW5, ZTENU5, ZTENV5, ZQSAT5, ZCAPE5
-REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZGEOM15, ZARPRC5, ZMFUDE_RATE5, ZMFDDE_RATE5
+REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZGEOM15, ZMFUDE_RATE5, ZMFDDE_RATE5
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZLU5, ZLUDE5, ZMFU5, ZMFD5 
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV+1) :: ZGEOMH5, ZFPLCL5, ZFPLCN5, ZFHPCL5, ZFHPCN5 
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV+1) :: ZFHPSL5, ZFHPSN5, ZFPLSL5, ZFPLSN5
@@ -73,12 +72,15 @@ REAL (KIND=JPRB), DIMENSION (KLON,KLEV+1) :: ZDIFTQ5, ZDIFTS5, ZDIFCQ5, ZDIFCS5
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV+1) :: ZSTRCU5, ZSTRCV5, ZFCCQL5, ZFCCQN5
 
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZU , ZV , ZW , ZTENU , ZTENV , ZQSAT 
-REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZGEOM1 , ZARPRC
+REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZGEOM1
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZLU , ZLUDE , ZMFU , ZMFD  
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV+1) :: ZGEOMH , ZFPLCL , ZFPLCN , ZFHPCL , ZFHPCN  
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV+1) :: ZFHPSL , ZFHPSN , ZFPLSL , ZFPLSN 
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV+1) :: ZDIFTQ , ZDIFTS , ZDIFCQ , ZDIFCS 
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV+1) :: ZSTRCU , ZSTRCV , ZFCCQL , ZFCCQN 
+
+REAL (KIND=JPRB), DIMENSION (KLON)        :: ZARPRC5
+REAL (KIND=JPRB), DIMENSION (KLON)        :: ZARPRC
 
 REAL (KIND=JPRB) :: ZTSPHY 
 
@@ -92,7 +94,7 @@ INTEGER (KIND=JPIM) :: ISTEP, ISTART, IIDIA, IFDIA, ITDIA
 INTEGER (KIND=JPIM) :: JL, JK 
      
 LOGICAL, DIMENSION (KLON) :: LLLAND, LLCUM, LLSC 
-LOGICAL :: LLSLPHY
+LOGICAL :: LLSLPHY, LLRAIN
       
 REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -113,12 +115,15 @@ ISTART =    1
 ITOPC  = KLEV
 IBASC  =    1
 
-LEPCLD  = .FALSE.
+LLRAIN  = .TRUE.
 LLSLPHY = .FALSE.
 LLLAND  = .FALSE. ! Force the estimation of precipitation over oceans
 
 !   TIME STEP
 ZTSPHY = TSTEP
+
+ZMFUDE_RATE5 (:,:) = 0.0_JPRB
+ZMFDDE_RATE5 (:,:) = 0.0_JPRB
          
 ZU5    (:,:) = 0.0_JPRB
 ZV5    (:,:) = 0.0_JPRB 
@@ -151,7 +156,7 @@ ZTENV55D(:,:)=ZTENV5(:,:)
 
 !* Simplified convection scheme
 CALL CUCALLN2 (IIDIA   , IFDIA  , KLON   , ITDIA , KLEV             , &
-            &  ISTEP   , ISTART , LLLAND , LLSLPHY                  , &
+            &  ISTEP   , ISTART , LLLAND , LLSLPHY, LLRAIN          , &
             &  ZTSPHY                                               , &
             &  PT5     , PQ5    , ZU5    , ZV5                      , &
             &  ZW5     , ZDIFTQ5, ZDIFTS5, PSTRTU5, PSTRTV5         , &
@@ -174,7 +179,7 @@ ZTENV55F(:,:)=ZTENV5(:,:)
 
 !* Simplified clouds scheme
 CALL CLOUDST (IIDIA  , IFDIA  , KLON   , ITDIA,  KLEV, &
-            & LLSLPHY, ZTSPHY                        , &
+            & LLSLPHY, LLRAIN , ZTSPHY               , &
             & PPH5   , PP5    , PQ5    , ZQSAT5, PT5 , &
             & ZLUDE5 , ZLU5                          , &
             & PTENT5 , PTENQ5                        , &
@@ -190,18 +195,10 @@ DO JL = 1, KLON
 !       ZFPLSN5 (JL,JK) = MAX (0.0_JPRB, ZFPLSN5 (JL,JK))
 !    ENDDO   
   DO JK = 1, KLEV
-    IF (JK > KTP_LEV) THEN
-      PRAIN3D5(JL,JK) = (ZFPLSL5(JL,JK  ) + ZFPLCL5(JL,JK  ) &
-       & +  ZFPLSL5(JL,JK+1) + ZFPLCL5(JL,JK+1))*0.5_JPRB
-      PSNOW3D5(JL,JK) = (ZFPLSN5(JL,JK  ) + ZFPLCN5(JL,JK  ) &
-       & +  ZFPLSN5(JL,JK+1) + ZFPLCN5(JL,JK+1))*0.5_JPRB
-    ELSE
-      PRAIN3D5 (JL,JK) = 0.0_JPRB          
-      PSNOW3D5 (JL,JK) = 0.0_JPRB        
-      PDQL5    (JL,JK) = 0.0_JPRB
-      PDQI5    (JL,JK) = 0.0_JPRB
-      PDCC5    (JL,JK) = 0.0_JPRB
-    ENDIF
+     PRAIN3D5(JL,JK) = (ZFPLSL5(JL,JK  ) + ZFPLCL5(JL,JK  ) &
+       &             +  ZFPLSL5(JL,JK+1) + ZFPLCL5(JL,JK+1))*0.5_JPRB
+     PSNOW3D5(JL,JK) = (ZFPLSN5(JL,JK  ) + ZFPLCN5(JL,JK  ) &
+       &             +  ZFPLSN5(JL,JK+1) + ZFPLCN5(JL,JK+1))*0.5_JPRB
   ENDDO
   PFLC5 (JL) = ZFPLCL5 (JL,KLEV+1) + ZFPLCN5 (JL,KLEV+1)
   PFLS5 (JL) = ZFPLSL5 (JL,KLEV+1) + ZFPLSN5 (JL,KLEV+1)
@@ -212,7 +209,8 @@ ZU (:,:) = 0.0_JPRB
 ZV (:,:) = 0.0_JPRB
 ZW (:,:) = 0.0_JPRB
 
-ZARPRC (:,:) = 0.0_JPRB
+!LOP ZARPRC (:,:) = 0.0_JPRB
+ZARPRC (:) = 0.0_JPRB
 
 ZFPLCL (:,:) = 0.0_JPRB
 ZFPLCN (:,:) = 0.0_JPRB
@@ -248,30 +246,22 @@ DO JL = 1, KLON
   PFLC (JL) = 0.0_JPRB
       
   DO JK = KLEV, 1, -1
-    IF (JK > KTP_LEV) THEN 
-      ZFPLSN  (JL,JK+1) = ZFPLSN (JL,JK+1) + 0.5_JPRB*PSNOW3D (JL,JK)
-      ZFPLCN  (JL,JK+1) = ZFPLCN (JL,JK+1) + 0.5_JPRB*PSNOW3D (JL,JK)
-      ZFPLSN  (JL,JK  ) = ZFPLSN (JL,JK  ) + 0.5_JPRB*PSNOW3D (JL,JK)
-      ZFPLCN  (JL,JK  ) = ZFPLCN (JL,JK  ) + 0.5_JPRB*PSNOW3D (JL,JK)
-      PSNOW3D (JL,JK) = 0.0_JPRB
+     ZFPLSN  (JL,JK+1) = ZFPLSN (JL,JK+1) + 0.5_JPRB*PSNOW3D (JL,JK)
+     ZFPLCN  (JL,JK+1) = ZFPLCN (JL,JK+1) + 0.5_JPRB*PSNOW3D (JL,JK)
+     ZFPLSN  (JL,JK  ) = ZFPLSN (JL,JK  ) + 0.5_JPRB*PSNOW3D (JL,JK)
+     ZFPLCN  (JL,JK  ) = ZFPLCN (JL,JK  ) + 0.5_JPRB*PSNOW3D (JL,JK)
+     PSNOW3D (JL,JK) = 0.0_JPRB
 
-      ZFPLSL  (JL,JK+1) = ZFPLSL (JL,JK+1) + 0.5_JPRB*PRAIN3D (JL,JK)
-      ZFPLCL  (JL,JK+1) = ZFPLCL (JL,JK+1) + 0.5_JPRB*PRAIN3D (JL,JK)
-      ZFPLSL  (JL,JK  ) = ZFPLSL (JL,JK  ) + 0.5_JPRB*PRAIN3D (JL,JK)
-      ZFPLCL  (JL,JK  ) = ZFPLCL (JL,JK  ) + 0.5_JPRB*PRAIN3D (JL,JK)
-      PRAIN3D (JL,JK) = 0.0_JPRB
-    ELSE
-      PRAIN3D (JL,JK) = 0.0_JPRB          
-      PSNOW3D (JL,JK) = 0.0_JPRB        
-      PDQL    (JL,JK) = 0.0_JPRB
-      PDQI    (JL,JK) = 0.0_JPRB
-      PDCC    (JL,JK) = 0.0_JPRB              
-    ENDIF
+     ZFPLSL  (JL,JK+1) = ZFPLSL (JL,JK+1) + 0.5_JPRB*PRAIN3D (JL,JK)
+     ZFPLCL  (JL,JK+1) = ZFPLCL (JL,JK+1) + 0.5_JPRB*PRAIN3D (JL,JK)
+     ZFPLSL  (JL,JK  ) = ZFPLSL (JL,JK  ) + 0.5_JPRB*PRAIN3D (JL,JK)
+     ZFPLCL  (JL,JK  ) = ZFPLCL (JL,JK  ) + 0.5_JPRB*PRAIN3D (JL,JK)
+     PRAIN3D (JL,JK) = 0.0_JPRB
   ENDDO
 ENDDO
  
 CALL CLOUDSTAD (IIDIA  , IFDIA  , KLON   , ITDIA  , KLEV, &
-             &  ZTSPHY                                  , &
+             &  LLRAIN , ZTSPHY                         , &
              &  PPH5   , PP5    , PQ5    , ZQSAT5 , PT5 , &
              &  ZLUDE5 , ZLU5                           , &
              &  ZTENT55E, ZTENQ55E                      , &
@@ -284,7 +274,7 @@ CALL CLOUDSTAD (IIDIA  , IFDIA  , KLON   , ITDIA  , KLEV, &
              &  ZFPLSL , ZFPLSN , ZFHPSL , ZFHPSN)
     
 CALL CUCALLN2AD (IIDIA   , IFDIA   , KLON   , ITDIA  , KLEV            , &
-              &  ISTEP   , ISTART  , LLLAND                            , &
+              &  ISTEP   , ISTART  , LLLAND , LLRAIN                   , &
               &  ZTSPHY                                                , &
               &  PT5     , PQ5     , ZU5,     ZV5                      , & 
               &  ZW5     , ZDIFTQ5 , ZDIFTS5, PSTRTU5, PSTRTV5         , & 

@@ -4,8 +4,6 @@ module stathard
 
 ! generic, hard-wired obs counters
 
-integer, parameter :: nbfbk2=27  ! should be nbfbk in obsdata but $%!@ f90 won't
-                                 ! use a parameter from another module...
 
 integer ictchunk   ! number of i/o chunks
 integer ictrep     ! number of reports
@@ -20,8 +18,8 @@ integer ictfai    ! number of failed data (non-blacklisted and rejected)
 integer icthr     ! number with hr fbk
 integer ictlr     ! number with lr fbk
 integer ictnobox    ! reports with failed box parsing
-integer ictitem(nbfbk2)      ! data items that are not indef (nbfbk in obsdata)
-integer iorall(nbfbk2)      ! logical OR of all data (not meaningful for all)
+integer, allocatable :: ictitem(:)      ! data items that are not indef (nbfbk in obsdata)
+integer, allocatable :: iorall(:)       ! logical OR of all data (not meaningful for all)
 integer ictstat(0:15)   ! counter of all datum status bit combinations
 
 ! stats stratified per (type,param,instrument) triplet

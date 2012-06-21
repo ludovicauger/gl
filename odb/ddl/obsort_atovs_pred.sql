@@ -15,7 +15,6 @@ CREATE VIEW obsort_atovs_pred AS
     FROM index, hdr, sat, atovs, atovs_pred
    WHERE obstype = $satem
      AND codetype = $atovs
-//   AND obschar.codetype = $atovs
      AND (   ($all = 1)
 	  OR ($all = 0 AND status.active = 1)
 	  OR ($all = 2 AND zone@hdr = 1) )

@@ -1,3 +1,4 @@
+!!RECURSIVE &
 SUBROUTINE fODB_checkviewreg(khandle, cdview, kret)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

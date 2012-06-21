@@ -1,4 +1,4 @@
-subroutine plotcov(js,xdim,ydim,ctypar,cpif,lpublish)
+subroutine plotcov(js,xdim,ydim,ctypar,cpif,lpublish,ldairs,ldplotbias)
 
    ! Generate an autocovariance plot for stat no.js
    ! In a Magics page of size (xdim,ydim)
@@ -15,6 +15,8 @@ character (len=*), intent(in) :: ctypar,cpif  !plot title strings summarizing
                                 ! (type,area) and (param,instr,flagselector)
 real, intent(in) :: xdim,ydim   ! dimension of allocated plot page
 logical, intent(in) :: lpublish ! alters plot for publishing
+logical, intent(in) :: ldairs   ! airs data
+logical, intent(in) :: ldplotbias ! plot bias curves
 
 real, allocatable :: zvalx(:),zvaly(:)
 

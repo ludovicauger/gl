@@ -1,0 +1,123 @@
+SUBROUTINE CUANCAPE(KIDIA,  KFDIA,  KLON,  KTDIA,  KLEV,&
+                   &PAP,    PAPH,   PT,    PQ,     PCAPE)
+
+!***** CUANCAPE - COMPUTE APPROXIMATE CAPE USING THETAE AND THETAES
+
+!     E. HOLM + P. BECHTOLD     E.C.M.W.F.     11/02/2005
+
+!     PURPOSE 
+!     -------
+!                 ESTIMATE CAPE IN ANALYSIS FOR A MIXED-LAYER PARCEL
+!                 Theta_e =Theta*exp[L q_v/(C_p T)] 
+!                         = T*(P0/P)**(R_d/C_p) * exp[L q_v/(C_p T)]
+!                 COMPUTE Theta_e OF MIXED LAYER PARCEL OVER LOWEST 50 hPa
+!                 -> THIS WILL BE THE UPDRAUGHT PARCEL (CONSERVING ITS
+!                 PROPERTIES)
+!                 CAPE    = Int ( g dTheta_v/Theta_v dz ) = 
+!                   aprox = Int ( g (Theta_e_up-Theta_e_sat)/Theta_e_sat ) dz
+!                 WITH THIS FORMULATION THE ACTUAL CAPE IS OVERESTIMATED  BY
+!                 ROUGHLY 30%. DEEP CONVECTION CAN BE CONSIDERED FOR CAPE
+!                 VALUES ABOVE 200-500 J/KG            
+
+
+!     PARAMETER     DESCRIPTION                              UNITS
+!     ---------     -----------                              -----
+!     INPUT PARAMETERS (INTEGER):
+
+!    *KIDIA*        START POINT
+!    *KFDIA*        END POINT
+!    *KLON*         NUMBER OF GRID POINTS PER PACKET
+!    *KTDIA*        START OF THE VERTICAL LOOP
+!    *KLEV*         NUMBER OF LEVELS
+
+!    INPUT PARAMETERS (REAL):
+
+!    *PAP*          PRESSURE ON FULL LEVELS                    PA
+!    *PAPH*         PRESSURE ON HALF LEVELS                    PA
+!    *PT*           TEMPERATURE ON FULL LEVELS                 K   
+!    *PQ*           SPECIFIC HUMIDITY ON FULL LEVELS          KG/KG
+
+!    OUTPUT PARAMETERS (REAL):
+
+!    *CAPE*         CONVECTIVE AVAILABLE POT. ENERGY          J/KG
+
+!-------------------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
+ & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
+ & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
+ & RTWAT_RTICE_R      ,RTWAT_RTICECU_R
+
+USE YOMCST   , ONLY : RETV     ,RLVTT    ,RLSTT    ,RTT,&
+                     &RD       ,RKAPPA   ,RATM
+
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
+INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAP(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH(KLON,KLEV+1)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCAPE(KLON)
+
+REAL(KIND=JPRB), DIMENSION(KLON) :: ZPMIX, ZTMIX, ZQMIX, ZTHETEU
+REAL(KIND=JPRB) :: ZDP, ZTHETES, ZQS, ZDZ
+INTEGER(KIND=JPIM) :: JK, JL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "fcttre.h"
+!-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CUANCAPE',0,ZHOOK_HANDLE)
+
+PCAPE(:)=0.0_JPRB
+ZTMIX(:)=0.0_JPRB
+ZQMIX(:)=0.0_JPRB
+ZPMIX(:)=0.0_JPRB
+DO JK=KLEV,2,-1
+  DO JL=KIDIA,KFDIA
+    IF(ZPMIX(JL)<50.E2_JPRB) THEN
+      ZDP=PAPH(JL,JK+1)-PAPH(JL,JK)
+      ZPMIX(JL)=ZPMIX(JL)+ZDP
+      ZTMIX(JL)=ZTMIX(JL)+PT(JL,JK)*ZDP
+      ZQMIX(JL)=ZQMIX(JL)+PQ(JL,JK)*ZDP
+    ENDIF
+  ENDDO
+ENDDO
+DO JL=KIDIA,KFDIA
+  ZDP=1._JPRB/ZPMIX(JL)
+  ZTMIX(JL)=ZTMIX(JL)*ZDP
+  ZQMIX(JL)=ZQMIX(JL)*ZDP
+  ZPMIX(JL)=PAPH(JL,KLEV+1)-0.5_JPRB*ZPMIX(JL)
+ ! ZTHETEU(JL)=ZTMIX(JL)*(RATM/ZPMIX(JL))**RKAPPA*&
+ !            &( 1._JPRB+( FOELDCP(ZTMIX(JL))*ZQMIX(JL)/ZTMIX(JL) ) )
+ !or more precisely
+  ZTHETEU(JL)=ZTMIX(JL)*(RATM/ZPMIX(JL))**RKAPPA*&
+             &EXP( FOELDCP(ZTMIX(JL))*ZQMIX(JL)/ZTMIX(JL) )
+ENDDO
+
+DO JK=KLEV-1,2,-1
+   DO JL=KIDIA,KFDIA
+      IF(PAP(JL,JK)>80.E2) THEN
+         ZQS = FOEEWM(PT(JL,JK))/PAP(JL,JK)
+         ZQS = ZQS/(1.0_JPRB-RETV*ZQS) ! small correction
+        ! ZTHETES=PT(JL,JK)*(RATM/PAP(JL,JK))**RKAPPA*&
+        !        &( 1._JPRB+( FOELDCP(PT(JL,JK))*ZQS/PT(JL,JK) ) )
+         ZTHETES=PT(JL,JK)*(RATM/PAP(JL,JK))**RKAPPA*&
+                &EXP( FOELDCP(PT(JL,JK))*ZQS/PT(JL,JK) ) 
+         ZDZ=(PAPH(JL,JK+1)-PAPH(JL,JK))/(PAP(JL,JK))*RD*PT(JL,JK)*&
+            &(1.0_JPRB+RETV*PQ(JL,JK))
+         PCAPE(JL)=PCAPE(JL)+MAX(0._JPRB,ZTHETEU(JL)/ZTHETES-1._JPRB)*ZDZ
+      ENDIF
+   ENDDO
+ENDDO
+
+!-------------------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('CUANCAPE',1,ZHOOK_HANDLE)
+END SUBROUTINE CUANCAPE

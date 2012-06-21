@@ -16,8 +16,8 @@
 #define LARGEPOW 305
 #define POW10LEN (2*LARGEPOW+1)
 
-XPRIVATE int pow10_created = 0;
-XPRIVATE double pow10[POW10LEN];
+PRIVATE int pow10_created = 0;
+PRIVATE double pow10[POW10LEN];
 
 #define INRANGE(x) ((int)(x) >= -LARGEPOW && (int)(x) <= LARGEPOW)
 
@@ -294,6 +294,8 @@ upcma_21to29_driver(int method,
 		    double nmdi,
 		    double rmdi,
 		    FILE *fp_out, 
+		    const int idx[], int idxlen,
+		    int fill_zeroth_cma,
 		    double cma[], int lencma)
 {
   int rc = 0;
@@ -301,12 +303,21 @@ upcma_21to29_driver(int method,
   int replen;
 
   replen = lencma;
-  cma[0] = replen;
+  if (fp_out) { /* backward compatibility */
+    idxlen = 0;
+    fill_zeroth_cma = 1;
+  }
+  if (fill_zeroth_cma) {
+    cma[0] = replen;
+    fill_zeroth_cma = 1;
+  }
   rc = 1;
 
   if (replen > 1) {
     int can_swp_data_here = 1;
-    int chunk  = replen - 1;
+    int chunk = replen - 1;
+    int stacma = 0;
+    int endcma = chunk;
     int j;
     int lenextra  = 1 + 1;
     double *power = NULL;
@@ -327,6 +338,8 @@ upcma_21to29_driver(int method,
       swap4bytes_(&lenfrac, &one);
     }
 
+    STAEND_FIX();
+
     if (lenfrac > 0) {
       const unsigned int *frac_packed;
 
@@ -340,6 +353,8 @@ upcma_21to29_driver(int method,
 			       nmdi,
 			       rmdi,
 			       NULL, 
+			       idx, idxlen, 
+			       fill_zeroth_cma,
 			       cma, replen);
 
       if (rc != replen) {
@@ -362,6 +377,8 @@ upcma_21to29_driver(int method,
 			    nmdi,
 			    rmdi,
 			    NULL, 
+			    idx, idxlen, 
+			    fill_zeroth_cma,
 			    power, replen);
 
 	if (rc != replen) {
@@ -371,22 +388,38 @@ upcma_21to29_driver(int method,
 
 	if (!pow10_created) pow10_init();
 
-	for (j=1; j<replen; j++) {
-	  if (IS_RMDI(cma[j])) {
-	    cma[j] = rmdi;
-	  }
-	  else if (INRANGE(power[j])) {
-	    cma[j] *= POW10(power[j]); /* Use the cached 10^power's */
-	  }
-	  else {
-	    cma[j] *= pow(10,power[j]); /* Calculate explicitly the 10^power */
-	  }
-	} /* for (j=1; j<replen; j++) */
+	{
+	  int jj;
+	  for (jj=stacma; jj<endcma; jj++) {
+	    j = fill_zeroth_cma + jj;
+	    if (IS_RMDI(cma[j])) {
+	      cma[j] = rmdi;
+	    }
+	    else if (INRANGE(power[j])) {
+	      cma[j] *= POW10(power[j]); /* Use the cached 10^power's */
+	    }
+	    else {
+	      cma[j] *= pow(10,power[j]); /* Calculate explicitly the 10^power */
+	    }
+	  } /* for (jj=stacma; jj<endcma; jj++) */
+	}
       } /* if (lenpower > 0) */
     }
     else {
-      for (j=1; j<replen; j++) {
-	cma[j] = rmdi;
+      int jj;
+      if (idx && idxlen > 0 && idxlen < endcma-stacma) {
+	for (jj=0; jj<idxlen; jj++) { /* ultra-fast :-) */
+	  j = idx[jj];
+	  if (j >= stacma && j < endcma) {
+	    cma[fill_zeroth_cma+j] = rmdi;
+	  }
+	} /* for (jj=0; jj<idxlen; jj++) */
+      }
+      else {
+	for (jj=stacma; jj<endcma; jj++) {
+	  j = fill_zeroth_cma + jj;
+	  cma[j] = rmdi;
+	} /* for (jj=stacma; jj<endcma; jj++) */
       }
       rc = replen;
     }

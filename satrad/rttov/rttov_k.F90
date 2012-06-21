@@ -1,62 +1,62 @@
 !
 Subroutine rttov_k( &
-     & errorstatus,  &! out
-     & nfrequencies, &! in
-     & nchannels,    &! in
-     & nbtout,       &! in
-     & nprofiles,    &! in
-     & channels,     &! in
-     & polarisations, &! in
-     & lprofiles,    &! in
-     & profiles,     &! in
-     & coef,         &! in
-     & addcloud,     &! in
-     & switchrad,    &! in
-     & calcemiss,    &! in
-     & emissivity,     &! inout  direct model
-     & profiles_k,     &! inout  K mat on profile variables
-     & emissivity_k,   &! inout  K mat on surface emissivity
-     & transmission,   &! inout  K model
-     & transmission_k, &! inout  K input
-     & radiancedata,   &! inout  direct model   (input due to pointers alloc)
-     & radiance_k     ) ! inout OPTIONAL K radiances 
+      & errorstatus,    &! out
+      & nfrequencies,   &! in
+      & nchannels,      &! in
+      & nbtout,         &! in
+      & nprofiles,      &! in
+      & channels,       &! in
+      & polarisations,  &! in
+      & lprofiles,      &! in
+      & profiles,       &! in
+      & coef,           &! in
+      & addcloud,       &! in
+      & switchrad,      &! in
+      & calcemis,       &! in
+      & emissivity,     &! inout  direct model
+      & profiles_k,     &! inout  K mat on profile variables
+      & emissivity_k,   &! inout  K mat on surface emissivity
+      & transmission,   &! inout  K model
+      & transmission_k, &! inout  K input
+      & radiancedata,   &! inout  direct model   (input due to pointers alloc)
+      & radiance_k     ) ! inout OPTIONAL K radiances 
   !
   ! Description:
   ! K matrix of rttov_direct
   ! to compute multi-channel level to space transmittances,
   ! top of atmosphere and level to space radiances and brightness
-  ! temperatures and optionally surface emissivities, for many 
+  ! temperatures and optionally surface emissivities, for many
   ! profiles in a single call, for satellite
-  ! infrared or microwave sensors. The code requires a coefficient file 
+  ! infrared or microwave sensors. The code requires a coefficient file
   ! for each sensor for which simulated radiances are requested.
   !
   ! Copyright:
-  !    This software was developed within the context of 
-  !    the EUMETSAT Satellite Application Facility on 
-  !    Numerical Weather Prediction (NWP SAF), under the 
-  !    Cooperation Agreement dated 25 November 1998, between 
-  !    EUMETSAT and the Met Office, UK, by one or more partners 
-  !    within the NWP SAF. The partners in the NWP SAF are 
+  !    This software was developed within the context of
+  !    the EUMETSAT Satellite Application Facility on
+  !    Numerical Weather Prediction (NWP SAF), under the
+  !    Cooperation Agreement dated 25 November 1998, between
+  !    EUMETSAT and the Met Office, UK, by one or more partners
+  !    within the NWP SAF. The partners in the NWP SAF are
   !    the Met Office, ECMWF, KNMI and MeteoFrance.
-  ! 
+  !
   !    Copyright 2002, EUMETSAT, All Rights Reserved.
   !
-  ! Method: The methodology is described in the following: 
+  ! Method: The methodology is described in the following:
   !
-  ! Eyre J.R. and H.M. Woolf  1988 Transmittance of atmospheric gases 
+  ! Eyre J.R. and H.M. Woolf  1988 Transmittance of atmospheric gases
   ! in the microwave region: a fast model. Applied Optics 27  3244-3249
   !
-  ! Eyre J.R. 1991 A fast radiative transfer model for satellite sounding 
-  ! systems.  ECMWF Research Dept. Tech. Memo. 176 (available from the 
+  ! Eyre J.R. 1991 A fast radiative transfer model for satellite sounding
+  ! systems.  ECMWF Research Dept. Tech. Memo. 176 (available from the
   ! librarian at ECMWF).
   !
-  ! Saunders R.W., M. Matricardi and P. Brunel 1999 An Improved Fast Radiative 
-  ! Transfer Model for Assimilation of Satellite Radiance Observations. 
-  ! QJRMS, 125, 1407-1425. 
+  ! Saunders R.W., M. Matricardi and P. Brunel 1999 An Improved Fast Radiative
+  ! Transfer Model for Assimilation of Satellite Radiance Observations.
+  ! QJRMS, 125, 1407-1425.
   !
-  ! Matricardi, M., F. Chevallier and S. Tjemkes 2001 An improved general 
-  ! fast radiative transfer model for the assimilation of radiance 
-  ! observations. ECMWF Research Dept. Tech. Memo. 345 
+  ! Matricardi, M., F. Chevallier and S. Tjemkes 2001 An improved general
+  ! fast radiative transfer model for the assimilation of radiance
+  ! observations. ECMWF Research Dept. Tech. Memo. 345
   ! (available from the librarian at ECMWF).
   !
   ! Current Code Owner: SAF NWP
@@ -64,10 +64,11 @@ Subroutine rttov_k( &
   ! History:
   ! Version   Date     Comment
   ! -------   ----     -------
-  !        01/12/2002  New F90 code with structures (P Brunel A Smith) 
-  !        02/01/2003  More comments added (R Saunders)
-  !        24/01/2003  Error return code by input profile (P Brunel)
+  !  1.1   01/12/2002  New F90 code with structures (P Brunel A Smith)
+  !  1.2   02/01/2003  More comments added (R Saunders)
+  !  1.3   24/01/2003  Error return code by input profile (P Brunel)
   !                    Add WV Continuum and CO2 capability
+  !  1.4   02/06/2004  Change tests on id_comp_lvl == 7 by tests on fmv_model_ver (P. Brunel)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -75,33 +76,35 @@ Subroutine rttov_k( &
   !     Documenting Exchangeable Fortran 90 Code".
   ! A user guide and technical documentation is available at
   ! http://www.metoffice.com/research/interproj/nwpsaf/rtm/index.html
-  ! 
+  !
   ! Declarations:
   ! Modules used:
   ! Imported Parameters:
   Use rttov_const, Only :   &
-       & errorstatus_success ,&
-       & errorstatus_warning ,&
-       & errorstatus_fatal   ,&
-       & max_optical_depth   ,&
-       & sensor_id_mw        ,&
-       & sensor_id_ir         
+        & errorstatus_success ,&
+        & errorstatus_warning ,&
+        & errorstatus_fatal   ,&
+        & max_optical_depth   ,&
+        & sensor_id_mw        ,&
+        & sensor_id_ir 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
   ! Imported Type Definitions:
   Use rttov_types, Only : &
-       & rttov_coef     ,&
-       & profile_Type   ,&
-       & geometry_Type  ,&
-       & predictors_Type,&
-       & profile_aux    ,&
-       & transmission_Type  ,&
-       & radiance_Type  ,&
-       & radiance_aux 
+        & rttov_coef     ,&
+        & profile_Type   ,&
+        & geometry_Type  ,&
+        & predictors_Type,&
+        & profile_aux    ,&
+        & transmission_Type  ,&
+        & radiance_Type  ,&
+        & radiance_aux 
 
   Use parkind1, Only : jpim     ,jprb
   Implicit None
 
+#include "rttov_errorreport.h"
+#include "rttov_profout_k.h"
 #include "rttov_checkinput.h"
 #include "rttov_profaux.h"
 #include "rttov_setgeometry.h"
@@ -119,29 +122,29 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 #include "rttov_integrate_k.h"
 
   !subroutine arguments:
-  Integer(Kind=jpim),             Intent(in)    :: nfrequencies
-  Integer(Kind=jpim),             Intent(in)    :: nchannels
-  Integer(Kind=jpim),             Intent(in)    :: nbtout
-  Integer(Kind=jpim),             Intent(in)    :: nprofiles
-  Integer(Kind=jpim),             Intent(in)    :: channels(nfrequencies)
-  Integer(Kind=jpim),             Intent(in)    :: polarisations(nchannels,3)
-  Integer(Kind=jpim),             Intent(in)    :: lprofiles(nfrequencies)
+  Integer(Kind=jpim),      Intent(in)    :: nfrequencies
+  Integer(Kind=jpim),      Intent(in)    :: nchannels
+  Integer(Kind=jpim),      Intent(in)    :: nbtout
+  Integer(Kind=jpim),      Intent(in)    :: nprofiles
+  Integer(Kind=jpim),      Intent(in)    :: channels(nfrequencies)
+  Integer(Kind=jpim),      Intent(in)    :: polarisations(nchannels,3)
+  Integer(Kind=jpim),      Intent(in)    :: lprofiles(nfrequencies)
 
-  Logical,             Intent(in)    :: addcloud
-  Logical,             Intent(in)    :: switchrad  ! true if input is BT
-  Type(profile_Type),  Intent(in)    :: profiles(nprofiles)
-  Type(rttov_coef),    Intent(in)    :: coef
-  Logical,             Intent(in)    :: calcemiss(nchannels)
-  Integer(Kind=jpim),             Intent(out)   :: errorstatus(nprofiles)
-  Real(Kind=jprb),                Intent(inout) :: emissivity(nchannels)
+  Logical,                 Intent(in)    :: addcloud
+  Logical,                 Intent(in)    :: switchrad  ! true if input is BT
+  Type(profile_Type),      Intent(in)    :: profiles(nprofiles)
+  Type(rttov_coef),        Intent(in)    :: coef
+  Logical,                 Intent(in)    :: calcemis(nchannels)
+  Integer(Kind=jpim),      Intent(out)   :: errorstatus(nprofiles)
+  Real(Kind=jprb),         Intent(inout) :: emissivity(nchannels)
   Type(transmission_Type), Intent(inout) :: transmission! in because of meme allocation
-  Type(radiance_Type), Intent(inout) :: radiancedata! in because of meme allocation
+  Type(radiance_Type),     Intent(inout) :: radiancedata! in because of meme allocation
 
 
-  Type(profile_Type),  Intent(inout) :: profiles_k(nbtout)
-  Real(Kind=jprb),                Intent(inout) :: emissivity_k(nchannels)
+  Type(profile_Type),      Intent(inout) :: profiles_k(nbtout)
+  Real(Kind=jprb),         Intent(inout) :: emissivity_k(nchannels)
   Type(transmission_Type), Intent(inout) :: transmission_k ! in because of meme allocation
-  Type(radiance_Type), Intent(inout), optional :: radiance_k
+  Type(radiance_Type),     Intent(inout), optional :: radiance_k
 
 
 
@@ -191,13 +194,13 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_K',0,ZHOOK_HANDLE)
   Do i = 1, nprofiles
 
      Call rttov_checkinput( &
-          & profiles( i ),     &!in
-          & coef,              &!in
-          & errorstatus(i)    ) !out 
+           & profiles( i ),     &!in
+           & coef,              &!in
+           & errorstatus(i)    ) !out 
 
   End Do
 
-  ! 1.1 test check input return code 
+  ! 1.1 test check input return code
   !-----------------------------_---
   If ( any( errorstatus(:) == errorstatus_warning ) ) Then
      Do i = 1, nprofiles
@@ -217,7 +220,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_K',0,ZHOOK_HANDLE)
         End If
      End Do
      ! nothing processed so all profiles get the fatal error code
-     ! user will know which profile 
+     ! user will know which profile
      errorstatus(:) = errorstatus_fatal
 IF (LHOOK) CALL DR_HOOK('RTTOV_K',1,ZHOOK_HANDLE)
      Return
@@ -240,9 +243,9 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_K',1,ZHOOK_HANDLE)
         End If
      Endif
      Call rttov_profaux( &
-          & profiles(i),   &! in
-          & coef,          &! in
-          & aux_prof(i))    ! inout 
+           & profiles(i),   &! in
+           & coef,          &! in
+           & aux_prof(i))    ! inout 
   End Do
 
 
@@ -253,9 +256,9 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_K',1,ZHOOK_HANDLE)
 
   Do i = 1, nprofiles
      Call rttov_setgeometry( &
-          & profiles(i),   &! in
-          & coef,          &! in
-          & angles(i) )     ! out 
+           & profiles(i),   &! in
+           & coef,          &! in
+           & angles(i) )     ! out 
   End Do
 
 
@@ -274,22 +277,22 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_K',1,ZHOOK_HANDLE)
      predictors(i) % ncloud   = 0 ! (can be set to 1 inside setpredictors)
 
      Allocate( predictors(i) % mixedgas&
-           & ( coef%nmixed , coef%nlevels ) ,stat= alloc_status(1)) 
+            & ( coef%nmixed , coef%nlevels ) ,stat= alloc_status(1)) 
      Allocate( predictors(i) % watervapour&
-           & ( coef%nwater , coef%nlevels ) ,stat= alloc_status(2)) 
+            & ( coef%nwater , coef%nlevels ) ,stat= alloc_status(2)) 
      Allocate( predictors(i) % clw&
-           & ( coef%nlevels )  ,stat= alloc_status(3)) 
+            & ( coef%nlevels )  ,stat= alloc_status(3)) 
      If( coef%nozone > 0 ) Then
         Allocate( predictors(i) % ozone&
-              & ( coef%nozone , coef%nlevels ) ,stat= alloc_status(4)) 
+               & ( coef%nozone , coef%nlevels ) ,stat= alloc_status(4)) 
      End If
      If( coef%nwvcont > 0 ) Then
         Allocate( predictors(i) % wvcont&
-              & ( coef%nwvcont , coef%nlevels ) ,stat= alloc_status(5)) 
+               & ( coef%nwvcont , coef%nlevels ) ,stat= alloc_status(5)) 
      End If
      If( coef%nco2 > 0 ) Then
         Allocate( predictors(i) % co2&
-              & ( coef%nco2 , coef%nlevels ) ,stat= alloc_status(6)) 
+               & ( coef%nco2 , coef%nlevels ) ,stat= alloc_status(6)) 
      End If
      If( Any(alloc_status /= 0) ) Then
         errorstatus(:) = errorstatus_fatal
@@ -299,24 +302,24 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_K',1,ZHOOK_HANDLE)
         Return
      End If
 
-     If (coef%id_comp_lvl == 7) Then
+     If (coef%fmv_model_ver == 7) Then
         Call rttov_setpredictors( &
-             & profiles(i),         &! in
-             & angles(i),           &! in
-             & coef,                &! in
-             & predictors(i) )       ! inout  (in because of mem allocation) 
+              & profiles(i),         &! in
+              & angles(i),           &! in
+              & coef,                &! in
+              & predictors(i) )       ! inout  (in because of mem allocation) 
 
-     Else If (coef%id_comp_lvl == 8) Then
+     Else If (coef%fmv_model_ver == 8) Then
         Call rttov_setpredictors_8( &
-             & profiles(i),         &! in
-             & angles(i),           &! in
-             & coef,                &! in
-             & predictors(i) )       ! inout  (in because of mem allocation) 
+              & profiles(i),         &! in
+              & angles(i),           &! in
+              & coef,                &! in
+              & predictors(i) )       ! inout  (in because of mem allocation) 
 
      Else
         errorstatus(:) = errorstatus_fatal
         Write( errMessage,&
-              & '( "Unexpected RTTOV compatibility version number" )' ) 
+               & '( "Unexpected RTTOV compatibility version number" )' ) 
         Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
 IF (LHOOK) CALL DR_HOOK('RTTOV_K',1,ZHOOK_HANDLE)
         Return
@@ -330,58 +333,58 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_K',1,ZHOOK_HANDLE)
   !----------------------------------------------
 
   Call rttov_transmit( &
-       & nfrequencies,    &! in
-       & nchannels,       &! in
-       & nprofiles,       &! in
-       & coef%nlevels,    &! in
-       & channels,        &! in
-       & polarisations,   &! in
-       & lprofiles,       &! in
-       & predictors,      &! in
-       & aux_prof,        &! in
-       & coef,            &! in
-       & transmission,    &! inout
-       & od_layer,        &! out
-       & opdp_ref)         ! out 
+        & nfrequencies,    &! in
+        & nchannels,       &! in
+        & nprofiles,       &! in
+        & coef%nlevels,    &! in
+        & channels,        &! in
+        & polarisations,   &! in
+        & lprofiles,       &! in
+        & predictors,      &! in
+        & aux_prof,        &! in
+        & coef,            &! in
+        & transmission,    &! inout
+        & od_layer,        &! out
+        & opdp_ref)         ! out 
 
   !--------------------------------------
   !7. calculate channel emissivity values
   !--------------------------------------
 
-  If ( Any(calcemiss) ) Then
+  If ( Any(calcemis) ) Then
      ! calculate surface emissivity for selected channels
      ! and reflectivity
      If ( coef % id_sensor == sensor_id_ir ) Then
         !Infrared
-        Call rttov_calcemiss_ir( &
-             & profiles,      &! in
-             & angles,        &! in
-             & coef,          &! in
-             & nfrequencies,  &! in
-             & nprofiles,     &! in
-             & channels,      &! in
-             & lprofiles,     &! in
-             & calcemiss,     &! in
-             & emissivity  )   ! inout 
+        Call rttov_calcemis_ir( &
+              & profiles,      &! in
+              & angles,        &! in
+              & coef,          &! in
+              & nfrequencies,  &! in
+              & nprofiles,     &! in
+              & channels,      &! in
+              & lprofiles,     &! in
+              & calcemis,      &! in
+              & emissivity  )   ! inout 
         reflectivity(:) = 1 - emissivity(:)
 
         Elseif ( coef % id_sensor == sensor_id_mw ) Then
            !Microwave
         Call rttov_calcemis_mw ( &
-             & profiles,      &! in
-             & angles,        &! in
-             & coef,          &! in
-             & nfrequencies,  &! in
-             & nchannels,     &! in
-             & nprofiles,     &! in
-             & channels,      &! in
-             & polarisations, &! in
-             & lprofiles,     &! in
-             & transmission,  &! in
-             & calcemiss,     &! in
-             & emissivity,    &! inout
-             & reflectivity,  &! out
-             & errorstatus   ) ! out 
+              & profiles,      &! in
+              & angles,        &! in
+              & coef,          &! in
+              & nfrequencies,  &! in
+              & nchannels,     &! in
+              & nprofiles,     &! in
+              & channels,      &! in
+              & polarisations, &! in
+              & lprofiles,     &! in
+              & transmission,  &! in
+              & calcemis,      &! in
+              & emissivity,    &! inout
+              & reflectivity,  &! out
+              & errorstatus   ) ! out 
         If ( Any( errorstatus == errorstatus_fatal ) ) Then
            errorstatus(:) = errorstatus_fatal
 IF (LHOOK) CALL DR_HOOK('RTTOV_K',1,ZHOOK_HANDLE)
@@ -389,21 +392,21 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_K',1,ZHOOK_HANDLE)
         End If
      Else
         ! Hires
-        Call rttov_calcemiss_ir( &
-             & profiles,      &! in
-             & angles,        &! in
-             & coef,          &! in
-             & nfrequencies,  &! in
-             & nprofiles,     &! in
-             & channels,      &! in
-             & lprofiles,     &! in
-             & calcemiss,     &! in
-             & emissivity  )   ! inout 
+        Call rttov_calcemis_ir( &
+              & profiles,      &! in
+              & angles,        &! in
+              & coef,          &! in
+              & nfrequencies,  &! in
+              & nprofiles,     &! in
+              & channels,      &! in
+              & lprofiles,     &! in
+              & calcemis,      &! in
+              & emissivity  )   ! inout 
         reflectivity(:) = 1 - emissivity(:)
      End If
 
      ! reflectivity for other channels
-     Where( .Not. calcemiss(:) )
+     Where( .Not. calcemis(:) )
         reflectivity(:) = 1 - emissivity(:)
      End Where
 
@@ -435,31 +438,31 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_K',1,ZHOOK_HANDLE)
 
   addcosmic = ( coef % id_sensor == sensor_id_mw )
   Call rttov_integrate( &
-       & addcloud,      &! in
-       & addcosmic,     &! in
-       & nfrequencies,  &! in
-       & nchannels,     &! in
-       & nbtout,        &! in
-       & nprofiles,     &! in
-       & angles,        &! in
-       & channels,      &! in
-       & polarisations, &! in
-       & lprofiles,     &! in
-       & emissivity,    &! in
-       & reflectivity,  &! in
-       & transmission,  &! in
-       & profiles,      &! in
-       & aux_prof,      &! in
-       & coef,          &! in
-       & radiancedata,  &! inout
-       & auxrad        ) ! inout 
+        & addcloud,      &! in
+        & addcosmic,     &! in
+        & nfrequencies,  &! in
+        & nchannels,     &! in
+        & nbtout,        &! in
+        & nprofiles,     &! in
+        & angles,        &! in
+        & channels,      &! in
+        & polarisations, &! in
+        & lprofiles,     &! in
+        & emissivity,    &! in
+        & reflectivity,  &! in
+        & transmission,  &! in
+        & profiles,      &! in
+        & aux_prof,      &! in
+        & coef,          &! in
+        & radiancedata,  &! inout
+        & auxrad        ) ! inout 
 
 
 
   ! K matrix
   !----------------
 
-  ! 
+  !
   ! allocate memory for intermediate variables
   Do i = 1, nchannels
      aux_prof_k(i) % nearestlev_surf = 0   ! no meaning
@@ -490,10 +493,12 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_K',1,ZHOOK_HANDLE)
      Allocate( profiles_k_all(i) % t(coef%nlevels ) ,stat= alloc_status(1))
      Allocate( profiles_k_all(i) % q(coef%nlevels ) ,stat= alloc_status(1))
      Allocate( profiles_k_all(i) % o3(coef%nlevels ) ,stat= alloc_status(1))
+     Allocate( profiles_k_all(i) % co2(coef%nlevels ) ,stat= alloc_status(1))
      Allocate( profiles_k_all(i) % clw(coef%nlevels ) ,stat= alloc_status(1))
-     
+
      Do ii=1, coef%nlevels
         profiles_k_all(i) % clw (ii) = 0.0_JPRB
+        profiles_k_all(i) % co2 (ii) = 0.0_JPRB
         profiles_k_all(i) % o3 (ii) = 0.0_JPRB
         profiles_k_all(i) % t (ii) = 0.0_JPRB
         profiles_k_all(i) % q (ii) = 0.0_JPRB
@@ -534,7 +539,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_K',1,ZHOOK_HANDLE)
 
      If( predictors_k(i) % nozone > 0 ) Then
         Allocate( predictors_k(i) % ozone&
-              & ( coef%nozone , coef%nlevels ) ,stat= alloc_status(1)) 
+               & ( coef%nozone , coef%nlevels ) ,stat= alloc_status(1)) 
         If( Any(alloc_status /= 0) ) Then
            errorstatus(:) = errorstatus_fatal
            Write( errMessage, '( "allocation of K predictors")' )
@@ -547,7 +552,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_K',1,ZHOOK_HANDLE)
 
      If( predictors_k(i) % nwvcont > 0 ) Then
         Allocate( predictors_k(i) % wvcont&
-              & ( coef%nwvcont , coef%nlevels ) ,stat= alloc_status(1)) 
+               & ( coef%nwvcont , coef%nlevels ) ,stat= alloc_status(1)) 
         If( Any(alloc_status /= 0) ) Then
            errorstatus(:) = errorstatus_fatal
            Write( errMessage, '( "allocation of K predictors")' )
@@ -560,7 +565,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_K',1,ZHOOK_HANDLE)
 
      If( predictors_k(i) % nco2 > 0 ) Then
         Allocate( predictors_k(i) % co2&
-              & ( coef%nco2 , coef%nlevels ) ,stat= alloc_status(1)) 
+               & ( coef%nco2 , coef%nlevels ) ,stat= alloc_status(1)) 
         If( Any(alloc_status /= 0) ) Then
            errorstatus(:) = errorstatus_fatal
            Write( errMessage, '( "allocation of K predictors")' )
@@ -584,31 +589,31 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_K',1,ZHOOK_HANDLE)
      ! use the subroutine argument for K radiances
      addcosmic = ( coef % id_sensor == sensor_id_mw )
      Call rttov_integrate_k( &
-          & addcloud,      &! in
-          & addcosmic,     &! in
-          & switchrad,     &! in
-          & nfrequencies,  &! in
-          & nchannels,     &! in
-          & nbtout,        &! in
-          & nprofiles,     &! in
-          & angles,        &! in
-          & channels,      &! in
-          & polarisations, &! in
-          & lprofiles,     &! in
-          & emissivity,    &! in
-          & emissivity_k,    &! inout
-          & reflectivity,    &! in
-          & reflectivity_k,  &! inout
-          & transmission,    &! in
-          & transmission_k,  &! inout
-          & profiles,        &! in
-          & profiles_k_all,  &! inout  (input only due to mem alloc)
-          & aux_prof,        &! in
-          & aux_prof_k,      &! inout
-          & coef,            &! in
-          & radiancedata,    &! in
-          & auxrad ,         &! in
-          & radiance_k      ) ! inout  (output if converstion Bt -> rad) 
+           & addcloud,      &! in
+           & addcosmic,     &! in
+           & switchrad,     &! in
+           & nfrequencies,  &! in
+           & nchannels,     &! in
+           & nbtout,        &! in
+           & nprofiles,     &! in
+           & angles,        &! in
+           & channels,      &! in
+           & polarisations, &! in
+           & lprofiles,     &! in
+           & emissivity,    &! in
+           & emissivity_k,    &! inout
+           & reflectivity,    &! in
+           & reflectivity_k,  &! inout
+           & transmission,    &! in
+           & transmission_k,  &! inout
+           & profiles,        &! in
+           & profiles_k_all,  &! inout  (input only due to mem alloc)
+           & aux_prof,        &! in
+           & aux_prof_k,      &! inout
+           & coef,            &! in
+           & radiancedata,    &! in
+           & auxrad ,         &! in
+           & radiance_k      ) ! inout  (output if converstion Bt -> rad) 
 
   Else
 
@@ -654,35 +659,35 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_K',1,ZHOOK_HANDLE)
 
      addcosmic = ( coef % id_sensor == sensor_id_mw )
      Call rttov_integrate_k( &
-          & addcloud,      &! in
-          & addcosmic,     &! in
-          & switchrad,     &! in
-          & nfrequencies,  &! in
-          & nchannels,     &! in
-          & nbtout,        &! in
-          & nprofiles,     &! in
-          & angles,        &! in
-          & channels,      &! in
-          & polarisations, &! in
-          & lprofiles,     &! in
-          & emissivity,    &! in
-          & emissivity_k,    &! inout
-          & reflectivity,    &! in
-          & reflectivity_k,  &! inout
-          & transmission,     &! in
-          & transmission_k,   &! inout
-          & profiles,        &! in
-          & profiles_k_all,  &! inout  (input only due to mem alloc)
-          & aux_prof,        &! in
-          & aux_prof_k,      &! inout
-          & coef,            &! in
-          & radiancedata,    &! in
-          & auxrad ,         &! in
-          & radiancedata_k  ) ! inout  (output if converstion Bt -> rad) 
+           & addcloud,        &! in
+           & addcosmic,       &! in
+           & switchrad,       &! in
+           & nfrequencies,    &! in
+           & nchannels,       &! in
+           & nbtout,          &! in
+           & nprofiles,       &! in
+           & angles,          &! in
+           & channels,        &! in
+           & polarisations,   &! in
+           & lprofiles,       &! in
+           & emissivity,      &! in
+           & emissivity_k,    &! inout
+           & reflectivity,    &! in
+           & reflectivity_k,  &! inout
+           & transmission,    &! in
+           & transmission_k,  &! inout
+           & profiles,        &! in
+           & profiles_k_all,  &! inout  (input only due to mem alloc)
+           & aux_prof,        &! in
+           & aux_prof_k,      &! inout
+           & coef,            &! in
+           & radiancedata,    &! in
+           & auxrad ,         &! in
+           & radiancedata_k  ) ! inout  (output if converstion Bt -> rad) 
   Endif
 
 
-  If ( Any(calcemiss) ) Then
+  If ( Any(calcemis) ) Then
      ! calculate surface emissivity for selected channels
      ! and reflectivity
      If ( coef % id_sensor == sensor_id_ir ) Then
@@ -692,28 +697,28 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_K',1,ZHOOK_HANDLE)
         Elseif ( coef % id_sensor == sensor_id_mw ) Then
            !Microwave
         Call rttov_calcemis_mw_k ( &
-             & profiles,      &! in
-             & profiles_k_all, &! inout
-             & angles,        &! in
-             & coef,          &! in
-             & nfrequencies,  &! in
-             & nchannels,     &! in
-             & nprofiles,     &! in
-             & channels,      &! in
-             & polarisations, &! in
-             & lprofiles,     &! in
-             & transmission,     &! in
-             & transmission_k,   &! inout
-             & calcemiss,     &! in
-             & emissivity_k,     &! inout
-             & reflectivity_k   ) ! inout 
+              & profiles,         &! in
+              & profiles_k_all,   &! inout
+              & angles,           &! in
+              & coef,             &! in
+              & nfrequencies,     &! in
+              & nchannels,        &! in
+              & nprofiles,        &! in
+              & channels,         &! in
+              & polarisations,    &! in
+              & lprofiles,        &! in
+              & transmission,     &! in
+              & transmission_k,   &! inout
+              & calcemis,         &! in
+              & emissivity_k,     &! inout
+              & reflectivity_k   ) ! inout 
      Else
         ! Hires
         emissivity_k(:) = -reflectivity_k(:) + emissivity_k(:)
      End If
 
      ! reflectivity for other channels
-     Where( .Not. calcemiss(:) )
+     Where( .Not. calcemis(:) )
         emissivity_k(:) = -reflectivity_k(:) + emissivity_k(:)
      End Where
 
@@ -725,48 +730,48 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_K',1,ZHOOK_HANDLE)
   !K of optical depths and transmittances
 
   Call rttov_transmit_k( &
-       & nfrequencies,    &! in
-       & nchannels,       &! in
-       & nprofiles,       &! in
-       & coef%nlevels,    &! in
-       & polarisations,   &! in
-       & channels,        &! in
-       & lprofiles,       &! in
-       & predictors,      &! in
-       & predictors_k,    &! inout
-       & aux_prof,        &! in
-       & aux_prof_k,      &! inout
-       & coef,            &! in
-       & od_layer,        &! in
-       & opdp_ref,        &! in
-       & transmission,    &! in
-       & transmission_k  ) ! inout 
+        & nfrequencies,    &! in
+        & nchannels,       &! in
+        & nprofiles,       &! in
+        & coef%nlevels,    &! in
+        & polarisations,   &! in
+        & channels,        &! in
+        & lprofiles,       &! in
+        & predictors,      &! in
+        & predictors_k,    &! inout
+        & aux_prof,        &! in
+        & aux_prof_k,      &! inout
+        & coef,            &! in
+        & od_layer,        &! in
+        & opdp_ref,        &! in
+        & transmission,    &! in
+        & transmission_k  ) ! inout 
 
   ! AD of Predictors RTTOV-7 RTTOV-8
-  If (coef%id_comp_lvl == 7) Then
+  If (coef%fmv_model_ver == 7) Then
      Do i = 1, nchannels
         freq=polarisations(i, 2)
         j = lprofiles(freq)
         Call rttov_setpredictors_ad( &
-             & profiles(j),         &! in
-             & profiles_k_all(i),   &! inout
-             & angles(j),           &! in
-             & coef,                &! in
-             & predictors(j),       &! in
-             & predictors_k(i) )     ! in 
+              & profiles(j),         &! in
+              & profiles_k_all(i),   &! inout
+              & angles(j),           &! in
+              & coef,                &! in
+              & predictors(j),       &! in
+              & predictors_k(i) )     ! in 
 
      End Do
-  Else If (coef%id_comp_lvl == 8) Then
+  Else If (coef%fmv_model_ver == 8) Then
      Do i = 1, nchannels
         freq=polarisations(i, 2)
         j = lprofiles(freq)
         Call rttov_setpredictors_8_ad( &
-             & profiles(j),         &! in
-             & profiles_k_all(i),   &! inout
-             & angles(j),           &! in
-             & coef,                &! in
-             & predictors(j),       &! in
-             & predictors_k(i) )     ! in 
+              & profiles(j),         &! in
+              & profiles_k_all(i),   &! inout
+              & angles(j),           &! in
+              & coef,                &! in
+              & predictors(j),       &! in
+              & predictors_k(i) )     ! in 
      End Do
   End If
 
@@ -777,11 +782,11 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_K',1,ZHOOK_HANDLE)
      freq=polarisations(i, 2)
      j = lprofiles(freq)
      Call rttov_profaux_ad( &
-          & profiles(j),      &! in
-          & profiles_k_all(i),   &! inout
-          & coef,             &! in
-          & aux_prof(j),      &! in
-          & aux_prof_k(i))     ! inout 
+           & profiles(j),      &! in
+           & profiles_k_all(i),   &! inout
+           & coef,             &! in
+           & aux_prof(j),      &! in
+           & aux_prof_k(i))     ! inout 
   End Do
 
   If (coef % id_sensor == sensor_id_mw) Then
@@ -789,21 +794,43 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_K',1,ZHOOK_HANDLE)
   ! instrument channels, so K code only requires an extra routine to modify
   ! output. In AD code we simply exclude unused channels. Note only required
   ! for microwave calculations.
-  
+
      Call rttov_profout_k( &
-            & nfrequencies,      &! in
-            & nchannels,         &! in
-            & nbtout,            &! in
-            & nprofiles,         &! in
-&       channels,          &! in
-&       lprofiles,         &! in
-&       polarisations,     &! in
-&       coef,              &! in
-&       angles,            &! in
-&       profiles_k_all,    &! in
-&       profiles_k)         ! Out       
+	    & nfrequencies,	 &! in
+	    & nchannels,	 &! in
+	    & nbtout,		 &! in
+	    & nprofiles,	 &! in
+	    & channels, 	 &! in
+	    & lprofiles,	 &! in
+	    & polarisations,	 &! in
+	    & coef,		 &! in
+	    & angles,		 &! in
+	    & profiles_k_all,	 &! in
+	    & profiles_k)	  ! Out       
   Else
-     profiles_k  = profiles_k_all
+!     profiles_k  = profiles_k_all
+     Do i = 1, nchannels
+	profiles_k(i) % nlevels 	 = profiles_k_all(i) % nlevels
+	profiles_k(i) % s2m % t 	 = profiles_k_all(i) % s2m % t
+	profiles_k(i) % s2m % q 	 = profiles_k_all(i) % s2m % q
+	profiles_k(i) % s2m % p 	 = profiles_k_all(i) % s2m % p
+	profiles_k(i) % s2m % u 	 = profiles_k_all(i) % s2m % u
+	profiles_k(i) % s2m % v 	 = profiles_k_all(i) % s2m % v
+	profiles_k(i) % skin % t	 = profiles_k_all(i) % skin % t
+	profiles_k(i) % skin % fastem(1) = profiles_k_all(i) % skin % fastem(1)
+	profiles_k(i) % skin % fastem(2) = profiles_k_all(i) % skin % fastem(2)
+	profiles_k(i) % skin % fastem(3) = profiles_k_all(i) % skin % fastem(3)
+	profiles_k(i) % skin % fastem(4) = profiles_k_all(i) % skin % fastem(4)
+	profiles_k(i) % skin % fastem(5) = profiles_k_all(i) % skin % fastem(5)
+	profiles_k(i) % ctp		 = profiles_k_all(i) % ctp
+	profiles_k(i) % cfraction	 = profiles_k_all(i) % cfraction
+	Do  ii=1,coef%nlevels
+	   profiles_k(i) % t(ii)	 = profiles_k_all(i) % t(ii)
+	   profiles_k(i) % q(ii)	 = profiles_k_all(i) % q(ii)
+	   profiles_k(i) % o3(ii)	 = profiles_k_all(i) % o3(ii)
+	   profiles_k(i) % clw(ii)	 = profiles_k_all(i) % clw(ii)
+	End Do
+     End Do
   End If
 
   !--------------------
@@ -895,7 +922,22 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_K',1,ZHOOK_HANDLE)
      Endif
   End Do
 
-
+  Do i = 1, nchannels
+     If( Associated(  profiles_k_all(i) % p )) Then
+        Deallocate( profiles_k_all(i) % p ,stat= alloc_status(1))
+        Deallocate( profiles_k_all(i) % t ,stat= alloc_status(2))
+        Deallocate( profiles_k_all(i) % q ,stat= alloc_status(3))
+        Deallocate( profiles_k_all(i) % o3  ,stat= alloc_status(4))
+        Deallocate( profiles_k_all(i) % clw ,stat= alloc_status(5))
+        If( Any(alloc_status /= 0) ) Then
+           errorstatus(:) = errorstatus_fatal
+           Write( errMessage, '( "deallocation of profiles_k_all")' )
+           Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
+IF (LHOOK) CALL DR_HOOK('RTTOV_K',1,ZHOOK_HANDLE)
+           Return
+        End If
+     End If
+  End do
 
   If( local_rad_k ) Then
      Deallocate( radiancedata_k % clear     ,stat= alloc_status(1))

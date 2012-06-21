@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'conventional_robody_1.sql'
 //
-//   Last updated:  24-May-2000
+//   Last updated:  02-Feb-2005
 //
 
 SET $tslot = -1;
@@ -21,8 +21,7 @@ CREATE VIEW conventional_robody_1 AS
          obsvalue,                     // possibly updated
          press,                        // possibly updated
          press_rl,                     // possibly updated
-//         aux[1:$NUMAUX]@body,          // possibly updated (syntax error; must be fixed)
-         aux[1:$NUMAUX],          // possibly updated (workaround for now)
+         aux[1:$NUMAUX],               // possibly updated (workaround for now)
          final_obs_error,              // possibly updated
          obs_error,                    // possibly updated
          pers_error,                   // possibly updated
@@ -31,12 +30,8 @@ CREATE VIEW conventional_robody_1 AS
          fg_check[1:2],                // possibly updated
          fg_depar,                     // possibly updated
          an_depar,                     // possibly updated
-  FROM   index, hdr, body, errstat
-  WHERE  ((obstype = $synop)
-     OR   (obstype = $airep)
-     OR   (obstype = $dribu)
-     OR   (obstype = $temp)
-     OR   (obstype = $pilot)
-     OR   (obstype = $paob))
-    AND	 (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
+         biascorr,                     // possibly updated
+  FROM   timeslot_index, index, hdr, body, errstat
+  WHERE  obstype IN ($synop, $airep, $dribu, $temp, $pilot, $paob)
+    AND	 (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
 ;

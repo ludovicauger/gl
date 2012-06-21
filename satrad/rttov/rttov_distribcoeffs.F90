@@ -54,7 +54,7 @@ Subroutine rttov_distribcoeffs  (&
   Type( rttov_coef ), Intent (inout) :: coef   ! coefficients 
 
   ! Local Scalars:
-  Integer(Kind=jpim)  :: kcoef(57)
+  Integer(Kind=jpim)  :: kcoef(58)
   Real(Kind=JPRB)     :: zcoef(4)
   Character (len=144) :: ccoef
   Integer(Kind=jpim)  :: kdim,itag
@@ -96,6 +96,7 @@ Subroutine rttov_distribcoeffs  (&
     kcoef(20)= coef % fastem_ver
     kcoef(21)= coef % fastem_coef_nb
     kcoef(22)= coef % ssirem_ver
+    kcoef(58)= coef%fmv_model_ver
 
 ! Check if array are associated in PE1 to send the information to other PEs
 
@@ -148,7 +149,7 @@ Subroutine rttov_distribcoeffs  (&
 ! Send 'constant' information to other PEs
 
     itag=7000
-    Call broadcint(kcoef,57,kioproc,ITAG+1)
+    Call broadcint(kcoef,58,kioproc,ITAG+1)
     Call broadcreal(zcoef,4,kioproc,ITAG+2)
     Call broadcchar(ccoef,144,kioproc,ITAG+3)
 
@@ -173,6 +174,7 @@ Subroutine rttov_distribcoeffs  (&
       coef % fastem_ver=kcoef(20)
       coef % fastem_coef_nb=kcoef(21)
       coef % ssirem_ver=kcoef(22)
+      coef % fmv_model_ver=kcoef(58)
   
       coef % id_creation=ccoef(1:80)
       coef % id_Common_name=ccoef(81:112)
@@ -187,211 +189,318 @@ Subroutine rttov_distribcoeffs  (&
 ! Send 'arrays' information if associated to other PEs
 
   If( kcoef(23) == 1 ) Then
-    if (lallo) Allocate(coef % fmv_gas_id ( coef % fmv_gas ))
+    if (lallo) then
+       if(Associated(coef % fmv_gas_id)) Deallocate( coef % fmv_gas_id)
+       Allocate(coef % fmv_gas_id ( coef % fmv_gas ))
+    endif
     Call broadcint(coef % fmv_gas_id,coef % fmv_gas,kioproc,ITAG+23)
   End If
 
   If( kcoef(24) == 1 ) Then
-    if (lallo) Allocate(coef % fmv_gas_pos (  ngases_max ))
+    if (lallo) then
+      if(Associated(coef % fmv_gas_pos))  Deallocate(coef % fmv_gas_pos)
+      Allocate(coef % fmv_gas_pos ( ngases_max ))
+    endif
     Call broadcint(coef % fmv_gas_pos, ngases_max,kioproc,ITAG+24)
   End If
 
   If( kcoef(25) == 1 ) Then
-    if (lallo) Allocate(coef % fmv_var ( coef % fmv_gas ))
+    if (lallo) then
+      if(Associated(coef % fmv_var)) Deallocate(coef % fmv_var)
+      Allocate(coef % fmv_var ( coef % fmv_gas ))
+    endif
     Call broadcint(coef % fmv_var,coef % fmv_gas,kioproc,ITAG+25)
   End If
 
   If( kcoef(26) == 1 ) Then
-    if (lallo) Allocate(coef % fmv_lvl ( coef % fmv_gas ))
+    if (lallo) then
+      if(Associated(coef % fmv_lvl)) Deallocate(coef % fmv_lvl)
+      Allocate(coef % fmv_lvl ( coef % fmv_gas ))
+    endif
     Call broadcint(coef % fmv_lvl,coef % fmv_gas,kioproc,ITAG+26)
   End If
 
   If( kcoef(27) == 1 ) Then
-    if (lallo) Allocate(coef % ff_ori_chn ( coef % fmv_chn ))
+    if (lallo) then
+      if(Associated(coef % ff_ori_chn)) Deallocate(coef % ff_ori_chn)
+      Allocate(coef % ff_ori_chn ( coef % fmv_chn ))
+    endif
     Call broadcint(coef % ff_ori_chn,coef % fmv_chn,kioproc,ITAG+27)
   End If
 
   If( kcoef(28) == 1 ) Then
-    if (lallo) Allocate(coef % ff_val_chn ( coef % fmv_chn ))
+    if (lallo) then
+      if(Associated(coef % ff_val_chn)) Deallocate(coef % ff_val_chn)
+      Allocate(coef % ff_val_chn ( coef % fmv_chn ))
+    endif
     Call broadcint(coef % ff_val_chn,coef % fmv_chn,kioproc,ITAG+28)
   End If
 
   If( kcoef(29) == 1 ) Then
-    if (lallo) Allocate(coef % ff_cwn ( coef % fmv_chn ))
+    if (lallo) then
+      if(Associated(coef % ff_cwn)) Deallocate(coef % ff_cwn)
+      Allocate(coef % ff_cwn ( coef % fmv_chn ))
+    endif
     Call broadcreal(coef % ff_cwn,coef % fmv_chn,kioproc,ITAG+29)
   End If
 
   If( kcoef(30) == 1 ) Then
-    if (lallo) Allocate(coef % ff_bco ( coef % fmv_chn ))
+    if (lallo) then
+      if(Associated(coef % ff_bco)) Deallocate(coef % ff_bco)
+      Allocate(coef % ff_bco ( coef % fmv_chn ))
+    endif
     Call broadcreal(coef % ff_bco,coef % fmv_chn,kioproc,ITAG+30)
   End If
 
   If( kcoef(31) == 1 ) Then
-    if (lallo) Allocate(coef % ff_bcs ( coef % fmv_chn ))
+    if (lallo) then
+      if(Associated(coef % ff_bcs)) Deallocate(coef % ff_bcs)
+      Allocate(coef % ff_bcs ( coef % fmv_chn ))
+    endif
     Call broadcreal(coef % ff_bcs,coef % fmv_chn,kioproc,ITAG+31)
   End If
 
   If( kcoef(32) == 1 ) Then
-    if (lallo) Allocate(coef % ff_gam ( coef % fmv_chn ))
+    if (lallo) then
+      if(Associated(coef % ff_gam)) Deallocate(coef % ff_gam)
+      Allocate(coef % ff_gam ( coef % fmv_chn ))
+    endif
     Call broadcreal(coef % ff_gam,coef % fmv_chn,kioproc,ITAG+32)
   End If
 
   If( kcoef(33) == 1 ) Then
-    if (lallo) Allocate(coef % fastem_polar ( coef % fmv_chn ))
+    if (lallo) then
+      if(Associated(coef % fastem_polar)) Deallocate(coef % fastem_polar)
+      Allocate(coef % fastem_polar ( coef % fmv_chn ))
+    endif
     Call broadcint(coef % fastem_polar,coef % fmv_chn,kioproc,ITAG+33)
   End If
 
   If( kcoef(34) == 1 ) Then
-    if (lallo) Allocate(coef % ssirem_chn ( coef % fmv_chn ))
+    if (lallo) then
+      if(Associated(coef % ssirem_chn)) Deallocate(coef % ssirem_chn)
+      Allocate(coef % ssirem_chn ( coef % fmv_chn ))
+    endif
     Call broadcint(coef % ssirem_chn,coef % fmv_chn,kioproc,ITAG+34)
   End If
 
   If( kcoef(35) == 1 ) Then
-    if (lallo) Allocate(coef % ssirem_a0 ( coef % fmv_chn ))
+    if (lallo) then
+      if(Associated(coef % ssirem_a0)) Deallocate(coef % ssirem_a0)
+      Allocate(coef % ssirem_a0 ( coef % fmv_chn ))
+    endif
     Call broadcreal(coef % ssirem_a0,coef % fmv_chn,kioproc,ITAG+35)
   End If
 
   If( kcoef(36) == 1 ) Then
-    if (lallo) Allocate(coef % ssirem_a1 ( coef % fmv_chn ))
+    if (lallo) then
+      if(Associated(coef % ssirem_a1)) Deallocate(coef % ssirem_a1)
+      Allocate(coef % ssirem_a1 ( coef % fmv_chn ))
+    endif
     Call broadcreal(coef % ssirem_a1,coef % fmv_chn,kioproc,ITAG+36)
   End If
 
   If( kcoef(37) == 1 ) Then
-    if (lallo) Allocate(coef % ssirem_a2 ( coef % fmv_chn ))
+    if (lallo) then
+      if(Associated(coef % ssirem_a2)) Deallocate(coef % ssirem_a2)
+      Allocate(coef % ssirem_a2 ( coef % fmv_chn ))
+    endif
     Call broadcreal(coef % ssirem_a2,coef % fmv_chn,kioproc,ITAG+37)
   End If
 
   If( kcoef(38) == 1 ) Then
-    if (lallo) Allocate(coef % ssirem_xzn1 ( coef % fmv_chn ))
+    if (lallo) then
+      if(Associated(coef % ssirem_xzn1)) Deallocate(coef % ssirem_xzn1)
+      Allocate(coef % ssirem_xzn1 ( coef % fmv_chn ))
+    endif
     Call broadcreal(coef % ssirem_xzn1,coef % fmv_chn,kioproc,ITAG+38)
   End If
 
   If( kcoef(39) == 1 ) Then
-    if (lallo) Allocate(coef % ssirem_xzn2 ( coef % fmv_chn ))
+    if (lallo) then
+      if(Associated(coef % ssirem_xzn2)) Deallocate(coef % ssirem_xzn2)
+      Allocate(coef % ssirem_xzn2 ( coef % fmv_chn ))
+    endif
     Call broadcreal(coef % ssirem_xzn2,coef % fmv_chn,kioproc,ITAG+39)
   End If
 
   If( kcoef(40) == 1 ) Then
-    if (lallo) Allocate(coef % fastem_coef ( coef % fastem_coef_nb ))
+    if (lallo) then
+      if(Associated(coef % fastem_coef)) Deallocate(coef % fastem_coef)
+      Allocate(coef % fastem_coef ( coef % fastem_coef_nb ))
+    endif
     Call broadcreal(coef % fastem_coef,coef % fastem_coef_nb,kioproc,ITAG+40)
   End If
 
   If( kcoef(41) == 1 ) Then
-    if (lallo) Allocate(coef % gaz_units ( coef % fmv_gas ))
+    if (lallo) then
+      if(Associated(coef % gaz_units)) Deallocate(coef % gaz_units)
+      Allocate(coef % gaz_units ( coef % fmv_gas ))
+    endif
     Call broadcint(coef % gaz_units,coef % fmv_gas,kioproc,ITAG+41)
   End If
 
   If( kcoef(42) == 1 ) Then
-    if (lallo) Allocate(coef % ref_prfl_t ( &
+    if (lallo) then
+      if(Associated(coef % ref_prfl_t)) Deallocate(coef % ref_prfl_t) 
+        Allocate(coef % ref_prfl_t ( &
                      & coef % fmv_lvl(gas_id_mixed),coef % fmv_gas ) )
+    endif
     Kdim= coef % fmv_lvl(gas_id_mixed)*coef % fmv_gas
     Call broadcreal(coef % ref_prfl_t,kdim,kioproc,ITAG+42)
   End If
 
   If( kcoef(43) == 1 ) Then
-    if (lallo) Allocate(coef % ref_prfl_mr ( &
+    if (lallo) then
+      if(Associated(coef % ref_prfl_mr)) Deallocate(coef % ref_prfl_mr)
+       Allocate(coef % ref_prfl_mr ( &
                      & coef % fmv_lvl(gas_id_mixed),coef % fmv_gas ) )
+    endif
     Kdim= coef % fmv_lvl(gas_id_mixed)*coef % fmv_gas
     Call broadcreal(coef % ref_prfl_mr,kdim,kioproc,ITAG+43)
   End If
 
   If( kcoef(44) == 1 ) Then
-    if (lallo) Allocate(coef % lim_prfl_p ( &
+    if (lallo) then
+      if(Associated(coef % lim_prfl_p)) Deallocate(coef % lim_prfl_p)
+      Allocate(coef % lim_prfl_p ( &
                      & coef % fmv_lvl(gas_id_mixed)))
+    endif
     Kdim= coef % fmv_lvl(gas_id_mixed)
     Call broadcreal(coef % lim_prfl_p,kdim,kioproc,ITAG+44)
   End If
 
   If( kcoef(45) == 1 ) Then
-    if (lallo) Allocate(coef % lim_prfl_tmax ( &
+    if (lallo) then
+      if(Associated(coef % lim_prfl_tmax)) Deallocate(coef % lim_prfl_tmax)
+      Allocate(coef % lim_prfl_tmax ( &
                      & coef % fmv_lvl(gas_id_mixed)))
+    endif
     Kdim= coef % fmv_lvl(gas_id_mixed)
     Call broadcreal(coef % lim_prfl_tmax,kdim,kioproc,ITAG+45)
   End If
 
   If( kcoef(46) == 1 ) Then
-    if (lallo) Allocate(coef % lim_prfl_tmin ( &
+    if (lallo) then
+      if(Associated(coef % lim_prfl_tmin)) Deallocate(coef % lim_prfl_tmin)
+      Allocate(coef % lim_prfl_tmin ( &
                      & coef % fmv_lvl(gas_id_mixed)))
+    endif
     Kdim= coef % fmv_lvl(gas_id_mixed)
     Call broadcreal(coef % lim_prfl_tmin,kdim,kioproc,ITAG+46)
   End If
 
   If( kcoef(47) == 1 ) Then
-    if (lallo) Allocate(coef % lim_prfl_gmax ( &
+    if (lallo) then
+      if(Associated(coef % lim_prfl_gmax)) Deallocate(coef % lim_prfl_gmax)
+      Allocate(coef % lim_prfl_gmax ( &
                      & coef % fmv_lvl(gas_id_mixed),coef % fmv_gas ) )
+    endif
     Kdim= coef % fmv_lvl(gas_id_mixed)*coef % fmv_gas
     Call broadcreal(coef % lim_prfl_gmax,kdim,kioproc,ITAG+47)
   End If
 
   If( kcoef(48) == 1 ) Then
-    if (lallo) Allocate(coef % lim_prfl_gmin ( &
+    if (lallo) then
+      if(Associated(coef % lim_prfl_gmin)) Deallocate(coef % lim_prfl_gmin)
+      Allocate(coef % lim_prfl_gmin ( &
                      & coef % fmv_lvl(gas_id_mixed),coef % fmv_gas ) )
+    endif
     Kdim= coef % fmv_lvl(gas_id_mixed)*coef % fmv_gas
     Call broadcreal(coef % lim_prfl_gmin,kdim,kioproc,ITAG+48)
   End If
 
   If( kcoef(49) == 1 ) Then
-    if (lallo) Allocate(coef % mixedgas ( coef % nlevels, &
+    if (lallo) then
+      if(Associated(coef % mixedgas)) Deallocate(coef % mixedgas)
+      Allocate(coef % mixedgas ( coef % nlevels, &
                      & coef % fmv_chn, coef % nmixed)) 
+    endif
     Kdim=  coef % nlevels*coef % fmv_chn*coef % nmixed
     Call broadcreal(coef % mixedgas,kdim,kioproc,ITAG+49)
   End If
 
   If( kcoef(50) == 1 ) Then
-    if (lallo) Allocate(coef % watervapour ( coef % nlevels, &
+    if (lallo) then
+      if(Associated(coef % watervapour)) Deallocate(coef % watervapour)
+      Allocate(coef % watervapour ( coef % nlevels, &
                      & coef % fmv_chn, coef % nwater)) 
+    endif
     Kdim=  coef % nlevels*coef % fmv_chn*coef % nwater
     Call broadcreal(coef % watervapour,kdim,kioproc,ITAG+50)
   End If
 
   If( kcoef(51) == 1 ) Then
-    if (lallo) Allocate(coef % ozone ( coef % nlevels, &
+    if (lallo) then
+      if(Associated(coef % ozone)) Deallocate(coef % ozone)
+      Allocate(coef % ozone ( coef % nlevels, &
                      & coef % fmv_chn, coef % nozone)) 
+    endif
     Kdim=  coef % nlevels*coef % fmv_chn*coef % nozone
     Call broadcreal(coef % ozone,kdim,kioproc,ITAG+51)
   End If
 
   If( kcoef(52) == 1 ) Then
-    if (lallo) Allocate(coef % wvcont ( coef % nlevels, &
+    if (lallo) then
+      if(Associated(coef % wvcont)) Deallocate(coef % wvcont)
+      Allocate(coef % wvcont ( coef % nlevels, &
                      & coef % fmv_chn, coef % nwvcont)) 
+    endif
     Kdim=  coef % nlevels*coef % fmv_chn*coef % nwvcont
     Call broadcreal(coef % wvcont,kdim,kioproc,ITAG+52)
   End If
 
   If( kcoef(53) == 1 ) Then
-    if (lallo) Allocate(coef % co2 ( coef % nlevels, &
+    if (lallo) then
+      if(Associated(coef % co2)) Deallocate(coef % co2)
+      Allocate(coef % co2 ( coef % nlevels, &
                      & coef % fmv_chn, coef % nco2)) 
+    endif
     Kdim=  coef % nlevels*coef % fmv_chn*coef % nco2
     Call broadcreal(coef % co2,kdim,kioproc,ITAG+53)
   End If
 
   If( kcoef(54) == 1 ) Then
-    if (lallo) Allocate(coef % n2o ( coef % nlevels, &
+    if (lallo) then
+      if(Associated(coef % n2o)) Deallocate(coef % n2o)
+      Allocate(coef % n2o ( coef % nlevels, &
                      & coef % fmv_chn, coef % nn2o)) 
+    endif
     Kdim=  coef % nlevels*coef % fmv_chn*coef % nn2o
     Call broadcreal(coef % n2o,kdim,kioproc,ITAG+54)
   End If
 
   If( kcoef(55) == 1 ) Then
-    if (lallo) Allocate(coef % co ( coef % nlevels, &
+    if (lallo) then
+      if(Associated(coef % co)) Deallocate(coef % co)
+      Allocate(coef % co ( coef % nlevels, &
                      & coef % fmv_chn, coef % nco)) 
+    endif
     Kdim=  coef % nlevels*coef % fmv_chn*coef % nco
     Call broadcreal(coef % co,kdim,kioproc,ITAG+55)
   End If
 
   If( kcoef(56) == 1 ) Then
-    if (lallo) Allocate(coef % ch4 ( coef % nlevels, &
+    if (lallo) then
+      if(Associated(coef % ch4)) Deallocate(coef % ch4)
+      Allocate(coef % ch4 ( coef % nlevels, &
                      & coef % fmv_chn, coef % nch4)) 
+    endif
     Kdim=  coef % nlevels*coef % fmv_chn*coef % nch4
     Call broadcreal(coef % ch4,kdim,kioproc,ITAG+56)
   End If
 
   If( kcoef(57) == 1 ) Then
-    if (lallo) Allocate(coef % ref_prfl_p ( &
+    if (lallo) then
+      if(Associated(coef % ref_prfl_p)) Deallocate(coef % ref_prfl_p)
+      Allocate(coef % ref_prfl_p ( &
                      & coef % fmv_lvl(gas_id_mixed)))
+    endif
     Kdim= coef % fmv_lvl(gas_id_mixed)
     Call broadcreal(coef % ref_prfl_p,kdim,kioproc,ITAG+57)
   End If
+
+
 
   IF (LHOOK) CALL DR_HOOK('RTTOV_DISTRIBCOEFFS',1,ZHOOK_HANDLE)
 

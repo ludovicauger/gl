@@ -54,11 +54,30 @@ SUBROUTINE CUCTRACER &
 !          METHOD
 !          -------
 !     EXPLICIT UPSTREAM AND IMPLICIT SOLUTION OF VERTICAL ADVECTION
-!     DEPENDING ON VALUE OF RMFSOLCT: 0=EXPLICIT 1=IMPLICIT 0-1 SEMI-IMPLICIT
+!     DEPENDING ON VALUE OF RMFSOLCT: 0=EXPLICIT 0-1 SEMI-IMPLICIT >=1 IMPLICIT
 
 !     FOR EXPLICIT SOLUTION: ONLY ONE SINGLE ITERATION
 !     FOR IMPLICIT SOLUTION: FIRST IMPLICIT SOLVER, THEN EXPLICIT SOLVER
 !                            TO CORRECT TENDENCIES BELOW CLOUD BASE
+
+
+!------------------------------------------------------------------------------------
+!     COMMENTS FOR OFFLINE USERS IN CHEMICAL TRANSPORT MODELS
+!     (i.e. reading mass fluxes and detrainment rates from ECMWF archive:
+!      ------------------------------------------------------------------
+!     KCTOP IS FIRST LEVEL FROM TOP WHERE PMFU>0      
+!     KDTOP IS FIRST LEVEL FROM TOP WHERE PMFD<0      
+!     KCBOT IS NOT NEEDED FOR EXPLICIT SOLUTION
+!     ATTENTION: ON ARCHIVE DETRAINMENT RATES HAVE UNITS KG/(M3*S), SO FOR USE
+!                IN CURRENT ROUTINE YOU HAVE TO MULTIPLY ARCHIVED VALUES BY DZ
+!     LDCUM  IS TRUE IF CONVECTION EXISTS, i.e. IF PMFU>0 IN COLUMN OR IF
+!                       KCTOP>0 AND KCTOP<KLEV
+!     LDDRAF IS TRUE IF DOWNDRAUGHTS EXIST IF PMFD<0 IN COLUMN OR IF
+!                       KDTOP>0 AND KDTOP<KLEV
+!     IF MASSFLUX SATISFIES CFL CRITERIUM M<=DP/Dt IT IS SUFFICIENT TO 
+!     ONLY CONSIDER EXPLICIT SOLUTION (RMFSOLCT=0), IN THIS CASE
+!     YOU CAN IGNORE IMPLICIT PART 7.0 OF CURRENT ROUTINE
+!------------------------------------------------------------------------------------
 
 !          EXTERNALS
 !          ---------
@@ -99,9 +118,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PUDRATE(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDDRATE(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCEN(KLON,KLEV,KTRAC) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENC(KLON,KLEV,KTRAC) 
-INTEGER(KIND=JPIM) :: IK, JK, JL, JN, JITER, JIT 
+INTEGER(KIND=JPIM) :: IK, IKB, JK, JL, JN, JITER, JIT 
 
-REAL(KIND=JPRB) :: ZZP, ZMFA,  ZIMP, ZERATE, ZPOSI
+REAL(KIND=JPRB) :: ZZP, ZMFA, ZIMP, ZERATE, ZPOSI, ZTSPHY
 
 !     ALLOCATABLE ARAYS
 REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE :: ZCEN, ZCU, ZCD, ZTENC, ZMFC
@@ -113,7 +132,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CUCTRACER',0,ZHOOK_HANDLE)
-ZIMP=MAX(0.0_JPRB,1.0_JPRB-RMFSOLCT)
+ZIMP=1.0_JPRB-RMFSOLCT
+ZTSPHY=1._JPRB/PTSPHY
 
 ALLOCATE(ZCEN(KLON,KLEV,KTRAC)) !Half-level environmental values
 ALLOCATE(ZCU(KLON,KLEV,KTRAC))  !Updraft values
@@ -196,11 +216,11 @@ DO JN=1,KTRAC
              IF(ZERATE<0._JPRB) ZERATE=0._JPRB 
              ZMFA=1._JPRB/MIN(-RMFCMIN,PMFD(JL,JK))
              ZCD(JL,JK,JN)=( PMFD(JL,IK)*ZCD(JL,IK,JN)-ZERATE*PCEN(JL,IK,JN) &
-              &             +PDDRATE(JL,JK)*ZCD(JL,IK,JN) )*ZMFA 
+                           &+PDDRATE(JL,JK)*ZCD(JL,IK,JN) )*ZMFA 
 ! if you have a source term dc/dt=dcdt write 
 !             ZCD(JL,JK,JN)=( PMFD(JL,IK)*ZCD(JL,IK,JN)-ZERATE*PCEN(JL,IK,JN) &
-!                            +PDDRATE(JL,JK)*ZCU(JL,IK,JN) &
-!                           +dcdt(jl,ik,jn)*ptsphy
+!                           &+PDDRATE(JL,JK)*ZCD(JL,IK,JN) &
+!                           &+dcdt(jl,ik,jn)*ptsphy
         ENDIF
     ENDDO
   ENDDO
@@ -223,12 +243,11 @@ DO JN=1,KTRAC
 ENDDO
 
 JITER=1
-IF(RMFSOLCT>0.0_JPRB) JITER=2
+!IF(RMFSOLCT>0.0_JPRB) JITER=2
 !----------------------------------------------------------------------
  
 DO JIT=1,JITER
 
-  ZIMP=MAX(0.0_JPRB,1.0_JPRB-RMFSOLCT)
   IF(JIT==2) ZIMP=1.0_JPRB
 
   DO JN=1,KTRAC
@@ -257,8 +276,6 @@ DO JIT=1,JITER
 
 !*    5.0          COMPUTE TENDENCIES = RHS
 !                  ------------------------
-
-    ! compute first for lowest model level and correct flux if necessary
 
     DO JK=2,KLEV-1
       IK=JK+1
@@ -309,20 +326,29 @@ DO JIT=1,JITER
     ALLOCATE(ZB(KLON,KLEV))
     ALLOCATE(ZR1(KLON,KLEV))   
     ALLOCATE(LLCUMBAS(KLON,KLEV))
+    LLCUMBAS(:,:)=.FALSE.
+    ZB(:,:)=1._JPRB
  
     DO JN=1,KTRAC
 
    ! Fill vectors A, B and RHS
  
-      DO JK=2,KLEV-1
+      DO JK=2,KLEV
         IK=JK+1
         DO JL=KIDIA,KFDIA
-          LLCUMBAS(JL,JK)=LLCUMASK(JL,JK).AND.JK<=KCBOT(JL)
+        ! LLCUMBAS(JL,JK)=LLCUMASK(JL,JK).AND.JK<=KCBOT(JL)
+          LLCUMBAS(JL,JK)=LLCUMASK(JL,JK)
           IF(LLCUMBAS(JL,JK)) THEN
             ZZP=RMFSOLCT*ZDP(JL,JK)*PTSPHY
             ZMFC(JL,JK,JN)=-ZZP*(PMFU(JL,JK)+PMFD(JL,JK))
             ZTENC(JL,JK,JN) = ZTENC(JL,JK,JN)*PTSPHY+PCEN(JL,JK,JN)
-            ZB(JL,JK)=1.0_JPRB+ZZP*(PMFU(JL,IK)+PMFD(JL,IK))
+         !  for implicit solution including tendency source term
+         !  ZTENC(JL,JK,JN) = (ZTENC(JL,JK,JN)+PTENC(JL,JK,JN))*PTSPHY+PCEN(JL,JK,JN)
+            IF(JK<KLEV) THEN
+              ZB(JL,JK)=1.0_JPRB+ZZP*(PMFU(JL,IK)+PMFD(JL,IK))
+            ELSE
+              ZB(JL,JK)=1.0_JPRB
+            ENDIF
           ENDIF
         ENDDO
       ENDDO
@@ -332,15 +358,17 @@ DO JIT=1,JITER
        & KCTOP, LLCUMBAS,&
        & ZMFC(:,:,JN),  ZB,   ZTENC(:,:,JN),   ZR1 )  
  
-   ! Compute tendencies
-   ! The new values below cloud base are replaced by the explicit solution, i.e.
-   ! linear decrease of total flux from base to surface
+     ! Compute tendencies
+     ! If second iteration was used, the values below cloud base would be 
+     ! replaced by the explicit solution
  
       DO JK=2,KLEV
         DO JL=KIDIA,KFDIA
           IF(LLCUMBAS(JL,JK)) THEN
-          !PTENC(JL,JK,JN)=PTENC(JL,JK,JN)+(ZR1(JL,JK)-PCEN(JL,JK,JN))/PTSPHY
-            ZCEN(JL,JK,JN)=ZR1(JL,JK)
+            PTENC(JL,JK,JN)=PTENC(JL,JK,JN)+(ZR1(JL,JK)-PCEN(JL,JK,JN))*ZTSPHY
+         !  for implicit solution including tendency source term
+         !  PTENC(JL,JK,JN)=(ZR1(JL,JK)-PCEN(JL,JK,JN))*ZTSPHY
+           !ZCEN(JL,JK,JN)=ZR1(JL,JK)
           ENDIF
         ENDDO
       ENDDO

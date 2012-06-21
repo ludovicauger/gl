@@ -35,42 +35,47 @@ if (first_time) then
 endif
 
 !-- Obtain tslot@index
+ilen=0
 CALL GETDB('TSLOT', 0, iret, info, 0, ZINFO, 0, &
- & MDIDB, MDIDB, KPOOLNO, MDIDB, MDIDB, MDIDB) !-- data goes to MOBSU 
+ & MDIDB, MDIDB, KPOOLNO, MDIDB, MDIDB, MDIDB) !-- data goes to ROBSU 
 
-if (timesort_index /= 0) then
-  allocate(icounts(KNUMTSL))
-  allocate(itsl(KNUMTSL))
-  do jts=1,KNUMTSL
-    icounts(jts) = count(MOBSU(1:NROWS_MOBSU,MDB_TSLOT_AT_INDEX) == jts)
-    itsl(jts) = jts
-  enddo
-  ilen = KNUMTSL
-else ! @index NOT sorted w.r.t. tslot => each individual entry must be recorded
-  allocate(icounts(NROWS_MOBSU))
-  allocate(itsl(NROWS_MOBSU))
-  icounts(:) = 1
-  do jts=1,NROWS_MOBSU
-    itsl(jts) = MOBSU(jts,MDB_TSLOT_AT_INDEX)
-  enddo
-  ilen = NROWS_MOBSU
+if (iret /= 0) then
+  if (timesort_index /= 0) then
+    allocate(icounts(KNUMTSL))
+    allocate(itsl(KNUMTSL))
+    do jts=1,KNUMTSL
+      icounts(jts) = count(ROBSU(1:NROWS_ROBSU,MDB_TSLOT_AT_INDEX) == jts)
+      itsl(jts) = jts
+    enddo
+    ilen = KNUMTSL
+  else ! @index NOT sorted w.r.t. tslot => each individual entry must be recorded
+    allocate(icounts(NROWS_ROBSU))
+    allocate(itsl(NROWS_ROBSU))
+    icounts(:) = 1
+    do jts=1,NROWS_ROBSU
+      itsl(jts) = ROBSU(jts,MDB_TSLOT_AT_INDEX)
+    enddo
+    ilen = NROWS_ROBSU
+  endif
 endif
 
 CALL PUTDB('TSLOT', 0, iret, info, 0, ZINFO, 0)
 
 !-- Timeslot_index for faster/direct access to timeslotted data
 iret = ODB_remove(ihandle, '@timeslot_index', poolno=KPOOLNO)
-INFO(1) = ilen
-INFO(2) = KPOOLNO
-CALL GETATDB('@TIMESLOT_INDEX', -1, INFO, 2)
-DO JTS=1,ilen
-  MOBHDR(JTS,MDB_TIMESLOT_AT_TIMESLOT_INDEX) = itsl(jts)
-  MOBHDR(JTS,MLNK_TIMESLOT_INDEX2INDEX(2)) = icounts(jts)
-ENDDO
-CALL PUTATDB('@TIMESLOT_INDEX', -1, INFO, 2)
+if (ilen /= 0) then
+  INFO(1) = ilen
+  INFO(2) = KPOOLNO
+  CALL GETATDB('@TIMESLOT_INDEX', -1, INFO, 2)
+  DO JTS=1,ilen
+    ROBHDR(JTS,MDB_TIMESLOT_AT_TIMESLOT_INDEX) = itsl(jts)
+    ROBHDR(JTS,MLNK_TIMESLOT_INDEX2INDEX(2)) = icounts(jts)
+  ENDDO
+  CALL PUTATDB('@TIMESLOT_INDEX', -1, INFO, 2)
+  deallocate(icounts)
+  deallocate(itsl)
+endif
 
-deallocate(icounts)
-deallocate(itsl)
 IF (LHOOK) CALL DR_HOOK('MAKETIMESLOT_INDEX',1,ZHOOK_HANDLE)
 
 END SUBROUTINE maketimeslot_index

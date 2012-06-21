@@ -57,6 +57,7 @@ SUBROUTINE MONIO(KPOSTS,KPISPS,KHISTS,KGDITS,KSDITS,KDHFGTS,&
 !        K. YESSAD   : 98-10-08 Modifs to allow tstep=0 or very small
 !                      without 'overflow abort'.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        G. Radnoti  : 25-Aug-2004 Allow tstep<0
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -150,11 +151,9 @@ DO JS=NSTART,NSTOP/NFRRAZ
 ENDDO
 
 !*    2.1   POST-PROCESSING EVENTS
-
-IF(ABS(TSTEP) < TINY(ZLS))THEN
+ZTSTEP=ABS(TSTEP)
+IF(ZTSTEP < TINY(ZLS))THEN
   ZTSTEP=TINY(ZLS)
-ELSE
-  ZTSTEP=TSTEP
 ENDIF
 ZISSX=REAL(HUGE(ILS),JPRB)
 

@@ -38,9 +38,12 @@ PROGRAM sat_add_geo
 ! Version    Date       Name
 ! ---------- ---------- ----
 ! Initial    20010705   Christina K"opken
-!            20030227  Lueder v. Bremen  cname_sat, cname_instr LEN=8 --> LEN=16
-!            20030508  Jonathan Smith declaration of maxchan moved to mod_sat_common
-!===============================================================================
+!            20030227	Lueder v. Bremen: cname_sat, cname_instr LEN=8 --> LEN=16
+!            20030508	Jonathan Smith: declaration of maxchan moved to mod_sat_common
+!            20040722	Gerald van der Grijn: file_in, cfieldname, cfieldtitle LEN=80 --> LEN=120
+!            20040728	Gerald van der Grijn: added mode EARS
+!            20050327   Matt Szyndel: added MTSAT
+!==================================================================================================
 
 ! Modules used:    
 !-------------------------------------------------------------------------------
@@ -92,7 +95,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
     nselect      ,&! number of channels/levels to treat
     isel_chan(maxchan)=0   ! list of channels/levels to treat
 
-  CHARACTER (LEN=80):: &
+  CHARACTER (LEN=120):: &
     file_in(maxfile)=" "       ,& ! names of input files
     cfieldname(maxfields)=" "  ,& ! selected fields
     cfieldtitle(maxfields)=" "    ! selected fields
@@ -1308,18 +1311,24 @@ IMPLICIT NONE
                 5              ,5			,& ! 52      METEOSAT
                 6              ,6			,& ! 53      METEOSAT
                 7              ,7			,& ! 54      METEOSAT
-                4*-9           ,4*-9                    ,& ! 55-58 
+                8              ,8			,& ! 55      METEOSAT
+                9              ,9			,& ! 56      METEOSAT
+                10             ,10			,& ! 57      METEOSAT
+                11             ,11			,& ! 58      METEOSAT
                 2              ,2                       ,& ! 59      METEOSAT
                 1              ,1			,& ! 60      ENVISAT
                 10*-9          ,10*-9                   ,& ! 61-70
                 1              ,1                       ,& ! 71      MSG
                 2              ,2                       ,& ! 72      MSG
                 3              ,3                       ,& ! 73      MSG
-                46*-9          ,46*-9                   ,& ! 74-119
+                4              ,4                       ,& ! 74      MSG
+                45*-9          ,45*-9                   ,& ! 75-119
                 1              ,1                       ,& ! 120     ADEOS
                 31*-9          ,31*-9                   ,& ! 121-151
                 5              ,5                       ,& ! 152     GMS
-                47*-9          ,47*-9                   ,& ! 153-199
+                18*-9          ,18*-9                   ,& ! 153-170
+                1              ,1           ,& ! 171     MTSAT
+                28*-9          ,28*-9                   ,& ! 172-199
                 -9             ,8			,& ! 200     NOAA
                 11             ,9			,& ! 201     NOAA
                 -9             ,10			,& ! 202     NOAA
@@ -1375,18 +1384,24 @@ IMPLICIT NONE
                 'MET'          ,'MET'       ,& ! 52      METEOSAT
                 'MET'          ,'MET'       ,& ! 53      METEOSAT
                 'MET'          ,'MET'       ,& ! 54      METEOSAT
-                4*'-9'         ,4*'-9'      ,& ! 55-58
+                'MET'          ,'MET'       ,& ! 55      METEOSAT
+                'MET'          ,'MET'       ,& ! 56      METEOSAT
+                'MET'          ,'MET'       ,& ! 57      METEOSAT
+                'MET'          ,'MET'       ,& ! 58      METEOSAT
                 'MET'          ,'MET'       ,& ! 59      METEOSAT
                 'ENVISAT'      ,'ENVISAT'   ,& ! 60      ENVISAT
                 10*'-9'        ,10*'-9'     ,& ! 61-70
                 'MSG'          ,'MSG'       ,& ! 71      MSG
                 'MSG'          ,'MSG'       ,& ! 72      MSG
                 'MSG'          ,'MSG'       ,& ! 73      MSG
-                46*'-9'        ,46*'-9'     ,& ! 74-119
+                'MSG'          ,'MSG'       ,& ! 74      MSG
+                45*'-9'        ,45*'-9'     ,& ! 75-119
                 'ADEOS'        ,'ADEOS'     ,& ! 120     ADEOS
                 31*'-9'        ,31*'-9'     ,& ! 121-151
                 'GMS'          ,'GMS'       ,& ! 152     GMS
-                47*'-9'        , 47*'-9'    ,& ! 153-199
+                18*'-9'        , 18*'-9'    ,& ! 153-170
+                'MTSAT'        ,'MTSAT'     ,& ! 171     MTSAT
+                28*'-9'        , 28*'-9'    ,& ! 172-199
                 '-9'           ,'NOAA'      ,& ! 200     NOAA
                 'NOAA'         ,'NOAA'      ,& ! 201     NOAA
                 '-9'           ,'NOAA'      ,& ! 202     NOAA
@@ -1456,7 +1471,7 @@ IMPLICIT NONE
 !       nchan = COUNT( pres_t /= rundef .AND. pres_b /= rundef )
 !     ENDIF
       SELECT CASE (satellite)
-      CASE (52,53,54,71,252,253,254,256,152)               ! BUFR-satids
+      CASE (52,53,54,55,56,57,58,71,72,73,74,171,252,253,254,256,152)  ! BUFR-satids
           WRITE(cname_sat,'(a4,a1,i2)') &
             TRIM(csat_num(index,satellite)),'-',isat_num(index,satellite)
       CASE (105,125,145)                              ! IFS-invented satids
@@ -1504,7 +1519,7 @@ IMPLICIT NONE
     WRITE(cname_sat,'(a3,a1,i2)') &
           TRIM(csat_num(index,satellite)),'-',isat_num(index,satellite)
     cname_instr='CSR'
-  ELSEIF (TRIM(mode) == 'noaa') THEN
+  ELSEIF (TRIM(mode) == 'noaa' .OR. TRIM(mode) == 'ears') THEN
     WRITE(cname_sat,'(a4,a1,i2)') &
           TRIM(csat_num(index,satellite)),'-',isat_num(index,satellite)
     SELECT CASE (sensor)

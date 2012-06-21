@@ -186,7 +186,7 @@ END STATDEF
 BEGIN STATDEF
 comment= 'AMprofiler-Uwind'
 statkind= 1
-areaNSEW= Globe
+areaNSEW= N.Amer
 types= 95
 params= 11003
 items=     9    10
@@ -197,7 +197,7 @@ END STATDEF
 BEGIN STATDEF
 comment= 'AMprofiler-Vwind'
 statkind= 1
-areaNSEW= Globe
+areaNSEW= N.Amer
 types= 95
 params= 11004
 items=     9    10
@@ -208,7 +208,7 @@ END STATDEF
 BEGIN STATDEF
 comment= 'AMprofiler-wind'
 statkind= 1
-areaNSEW= Globe
+areaNSEW= N.Amer
 types= 95
 params= 11003 11004
 items=     9    10
@@ -248,7 +248,40 @@ items=     9    10
 instrument=       999
 flagfilter= 5
 END STATDEF
-################################
+##############################
+BEGIN STATDEF
+comment= 'JPprofiler-Uwind'
+statkind= 1
+areaNSEW= Japan
+types= 96
+params= 11003
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'JPprofiler-Vwind'
+statkind= 1
+areaNSEW= Japan
+types= 96
+params= 11004
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'JPprofiler-wind'
+statkind= 1
+areaNSEW= Japan
+types= 96
+params= 11003 11004
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+##############################
 BEGIN STATDEF
 comment= 'TEMP-T'
 statkind= 1
@@ -271,8 +304,33 @@ instrument=       999
 flagfilter= 5
 END STATDEF
 ################################# RMS for 1C ATOVS data ###############
+##################################### NESDIS and EARS data split begin
 BEGIN STATDEF
-comment= 'TOVS-1C noaa-15 AMSU-A Tb'
+comment= 'NESDIS TOVS-1C noaa-14 MSU Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10
+instrument= 20601
+flagfilter= 5
+nbbin= 4
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'EARS TOVS-1C noaa-14 MSU Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10
+instrument= 120601
+flagfilter= 5
+nbbin= 4
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'NESDIS TOVS-1C noaa-15 AMSU-A Tb'
 statkind= 1
 areaNSEW= NH.Tr.SH
 types= 54 55
@@ -284,7 +342,19 @@ nbbin= 15
 END STATDEF
 #####################################
 BEGIN STATDEF
-comment= 'TOVS-1C noaa-16 AMSU-A Tb'
+comment= 'EARS TOVS-1C noaa-15 AMSU-A Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10
+instrument= 120503
+flagfilter= 5
+nbbin= 15
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'NESDIS TOVS-1C noaa-16 AMSU-A Tb'
 statkind= 1
 areaNSEW= NH.Tr.SH
 types= 54 55
@@ -296,7 +366,19 @@ nbbin= 15
 END STATDEF
 #####################################
 BEGIN STATDEF
-comment= 'TOVS-1C noaa-17 AMSU-A Tb'
+comment= 'EARS TOVS-1C noaa-16 AMSU-A Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10
+instrument= 120703
+flagfilter= 5
+nbbin= 15
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'NESDIS TOVS-1C noaa-17 AMSU-A Tb'
 statkind= 1
 areaNSEW= NH.Tr.SH
 types= 54 55
@@ -307,6 +389,186 @@ flagfilter= 5
 nbbin= 15
 END STATDEF
 #####################################
+BEGIN STATDEF
+comment= 'EARS TOVS-1C noaa-17 AMSU-A Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10
+instrument= 120803
+flagfilter= 5
+nbbin= 15
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'NESDIS TOVS-1C noaa-17 AMSU-B Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10
+instrument= 20804
+flagfilter= 5
+nbbin= 15
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'EARS TOVS-1C noaa-17 AMSU-B Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10
+instrument= 120804
+flagfilter= 5
+nbbin= 15
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'NESDIS TOVS-1C noaa-15 AMSU-B Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10
+instrument= 20504
+flagfilter= 5
+nbbin= 15
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'EARS TOVS-1C noaa-15 AMSU-B Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10
+instrument= 120504
+flagfilter= 5
+nbbin= 15
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'NESDIS TOVS-1C noaa-16 AMSU-B Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10
+instrument= 20704
+flagfilter= 5
+nbbin= 15
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'EARS TOVS-1C noaa-16 AMSU-B Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10
+instrument= 120704
+flagfilter= 5
+nbbin= 15
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'NESDIS TOVS-1C noaa-14 HIRS Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10
+instrument= 20600
+flagfilter= 5
+nbbin= 15
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'EARS TOVS-1C noaa-14 HIRS Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10
+instrument= 120600
+flagfilter= 5
+nbbin= 15
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'NESDIS TOVS-1C noaa-15 HIRS Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10
+instrument= 20500
+flagfilter= 5
+nbbin= 15
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'EARS TOVS-1C noaa-15 HIRS Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10
+instrument= 120500
+flagfilter= 5
+nbbin= 15
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'NESDIS TOVS-1C noaa-16 HIRS Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10
+instrument= 20700
+flagfilter= 5
+nbbin= 15
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'EARS TOVS-1C noaa-16 HIRS Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10
+instrument= 120700
+flagfilter= 5
+nbbin= 15
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'NESDIS TOVS-1C noaa-17 HIRS Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10
+instrument= 20800
+flagfilter= 5
+nbbin= 15
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'EARS TOVS-1C noaa-17 HIRS Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10
+instrument= 120800
+flagfilter= 5
+nbbin= 15
+END STATDEF
+##################################### NESDIS and EARS data split ends
 BEGIN STATDEF
 comment= 'TOVS-1C aqua-20 AMSU-A Tb'
 statkind= 1
@@ -320,104 +582,6 @@ nbbin= 15
 END STATDEF
 #####################################
 BEGIN STATDEF
-comment= 'TOVS-1C aqua-20 AMSU-A Tb'
-statkind= 1
-areaNSEW= NH.Tr.SH
-types= 54 55
-params= 12062
-items=  9 10
-instrument= 22203
-flagfilter= 9
-nbbin= 15
-END STATDEF
-#####################################
-BEGIN STATDEF
-comment= 'TOVS-1C noaa-15 AMSU-B Tb'
-statkind= 1
-areaNSEW= NH.Tr.SH
-types= 54 55
-params= 12062
-items=  9 10
-instrument= 20504
-flagfilter= 5
-nbbin= 15
-END STATDEF
-#####################################
-BEGIN STATDEF
-comment= 'TOVS-1C noaa-16 AMSU-B Tb'
-statkind= 1
-areaNSEW= NH.Tr.SH
-types= 54 55
-params= 12062
-items=  9 10
-instrument= 20704
-flagfilter= 5
-nbbin= 15
-END STATDEF
-#####################################
-BEGIN STATDEF
-comment= 'TOVS-1C noaa-17 AMSU-B Tb'
-statkind= 1
-areaNSEW= NH.Tr.SH
-types= 54 55
-params= 12062
-items=  9 10
-instrument= 20804
-flagfilter= 5
-nbbin= 15
-END STATDEF
-#####################################
-BEGIN STATDEF
-comment= 'TOVS-1C noaa-14 HIRS Tb'
-statkind= 2
-areaNSEW= NH.Tr.SH 11.9 12.1
-types= 54 55
-params= 12062
-items=  9 10
-instrument= 20600
-flagfilter= 5
-sizebin= 1.
-nbbin= 40
-END STATDEF
-#####################################
-BEGIN STATDEF
-comment= 'TOVS-1C noaa-15 HIRS Tb'
-statkind= 1
-areaNSEW= NH.Tr.SH 11.9 12.1
-types= 54 55
-params= 12062
-items=  9 10
-instrument= 20500
-flagfilter= 5
-sizebin= 1.
-nbbin= 15
-END STATDEF
-#####################################
-BEGIN STATDEF
-comment= 'TOVS-1C noaa-16 HIRS Tb'
-statkind= 1
-areaNSEW= NH.Tr.SH
-types= 54 55
-params= 12062
-items=  9 10
-instrument= 20700
-flagfilter= 5
-nbbin= 15
-END STATDEF
-#####################################
-BEGIN STATDEF
-comment= 'TOVS-1C noaa-17 HIRS Tb'
-statkind= 1
-areaNSEW= NH.Tr.SH
-types= 54 55
-params= 12062
-items=  9 10
-instrument= 20800
-flagfilter= 5
-nbbin= 15
-END STATDEF
-#####################################
-BEGIN STATDEF
 comment= 'AIRS NASA-1 Tb'
 statkind= 1
 areaNSEW= NH.Tr.SH
@@ -427,6 +591,43 @@ items=  9 10
 instrument= 78411
 flagfilter= 5
 nbbin= 327
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'CHAMP GPS Bending Angle'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 401
+params= 162
+items=  9 10
+instrument= 999
+flagfilter= 5
+nbbin= 250
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'CHAMP GPS Bending Angle'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 401
+params= 162
+items=  9 10
+instrument= 999
+flagfilter= 9
+nbbin= 250
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'CHAMP GPS Bending Angle'
+statkind= 2
+areaNSEW= NH.Tr.SH  1.9 17.1
+types= 401
+params= 162
+items=  9 10
+instrument= 999
+flagfilter= 5
+sizebin= 0.0005 
+nbbin= 40
 END STATDEF
 #####################################
 BEGIN STATDEF
@@ -469,7 +670,7 @@ nbbin= 7
 END STATDEF
 #####################################
 BEGIN STATDEF
-comment= 'Meteosat-5 Tb'
+comment= 'Meteosat-5 Tb WV'
 statkind= 2
 areaNSEW= NH.Tr.SH 0.9 1.1
 types= 89
@@ -477,33 +678,33 @@ params= 12062
 items=  9 10
 instrument= 52
 flagfilter= 5
-sizebin= 1.
+sizebin= 0.5
 nbbin= 40
 END STATDEF
 #####################################
 BEGIN STATDEF
-comment= 'Meteosat-7 Tb'
+comment= 'Meteosat-8 Tb WV6.2'
 statkind= 2
-areaNSEW= NH.Tr.SH 0.9 1.1
+areaNSEW= NH.Tr.SH 1.9 2.1
 types= 89
 params= 12062
 items=  9 10
-instrument= 54
+instrument= 5521
 flagfilter= 5
-sizebin= 1. 
+sizebin= 0.5
 nbbin= 40
 END STATDEF
 #####################################
 BEGIN STATDEF
-comment= 'Ozone'
+comment= 'Meteosat-8 Tb WV7.3'
 statkind= 2
-areaNSEW= NH.Tr.SH
-types= 206
-params= 15020
+areaNSEW= NH.Tr.SH 2.9 3.1
+types= 89
+params= 12062
 items=  9 10
-instrument= 999
+instrument= 5521
 flagfilter= 5
-sizebin= 0.0001
+sizebin= 0.5
 nbbin= 40
 END STATDEF
 ####################################
@@ -516,7 +717,20 @@ params= 12062
 items=  9 10
 instrument= 252
 flagfilter= 5
-sizebin= 1. 
+sizebin= 0.5
+nbbin= 40
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'GOES-9 TB WV'
+statkind= 2
+areaNSEW= NH.Tr.SH 1.9 2.1
+types= 89
+params= 12062
+items=  9 10
+instrument= 25322
+flagfilter= 5
+sizebin= 0.5
 nbbin= 40
 END STATDEF
 #####################################
@@ -529,7 +743,7 @@ params= 12062
 items=  9 10
 instrument= 254
 flagfilter= 5
-sizebin= 1. 
+sizebin= 0.5
 nbbin= 40
 END STATDEF
 ####################################
@@ -542,7 +756,20 @@ params= 12062
 items=  9 10
 instrument= 256
 flagfilter= 5
-sizebin= 1.
+sizebin= 0.5
+nbbin= 40
+END STATDEF
+#################################### 
+BEGIN STATDEF
+comment= 'Ozone'
+statkind= 2
+areaNSEW= NH.Tr.SH
+types= 206
+params= 15020
+items=  9 10
+instrument= 999
+flagfilter= 5
+sizebin= 0.0001
 nbbin= 40
 END STATDEF
 #################################### HISTOGRAMS for CONVENTIONAL DATA ####
@@ -695,6 +922,19 @@ nbbin= 40
 END STATDEF
 ##############################
 BEGIN STATDEF
+comment= 'METAR-Ps (Pa)'
+statkind= 2
+areaNSEW= Globe
+types= 140
+params= 7004
+items=     9    10
+instrument=       999
+flagfilter= 5
+sizebin= 60.
+nbbin= 40
+END STATDEF
+##############################
+BEGIN STATDEF
 comment= 'DRIBU-Ps (Pa)'
 statkind= 2
 areaNSEW= NH.Tr.SH
@@ -770,86 +1010,131 @@ nbbin= 7
 END STATDEF
 #####################################
 BEGIN STATDEF
-comment= 'AIRS NASA-1 Tb'
-statkind= 1
-areaNSEW= NH.Tr.SH
-types= 57
-params= 12063
-items=  9 10
-instrument= 78411
-flagfilter= 9
-nbbin= 327
-END STATDEF
-#####################################
-BEGIN STATDEF
-comment= 'AIRS NASA-1 Tb'
-statkind= 1
-areaNSEW= NH.Tr.SH
-types= 57
-params= 12063
-items=  9 10
-instrument= 78411
-flagfilter= 10
-nbbin= 327
-END STATDEF
-#####################################
-BEGIN STATDEF
-comment= 'Meteosat-5 Tb'
+comment= 'Meteosat-7 Tb WV'
 statkind= 2
 areaNSEW= NH.Tr.SH 0.9 1.1
 types= 89
 params= 12062
 items=  9 10
-instrument= 52
+instrument= 54
 flagfilter= 9
 sizebin= 1. 
 nbbin= 40
 END STATDEF
 #####################################
 BEGIN STATDEF
-comment= 'GOES-12 TB WV'
+comment= 'MSG-1 Tb'
 statkind= 2
 areaNSEW= NH.Tr.SH 1.9 2.1
-types= 89
-params= 12062
+types= 189
+params= 12063
 items=  9 10
-instrument= 256
+instrument= 7121
 flagfilter= 9
-sizebin= 1.
+sizebin= 0.5
 nbbin= 40
 END STATDEF
-##############################
+#####################################
 BEGIN STATDEF
-comment= 'JPprofiler-Uwind'
+comment= 'MSG-1 Tb'
+statkind= 2
+areaNSEW= NH.Tr.SH 2.9 3.1
+types= 189
+params= 12063
+items=  9 10
+instrument= 7121
+flagfilter= 9
+sizebin= 0.5
+nbbin= 40
+END STATDEF
+############### Radiosonde statistics for the polar regions
+#####################################
+BEGIN STATDEF
+comment= 'TEMP-Uwind'
 statkind= 1
-areaNSEW= Japan
-types= 96
+areaNSEW= N.PolarC
+types= 101 102 106
 params= 11003
 items=     9    10
 instrument=       999
-flagfilter= 9
+flagfilter= 5
 END STATDEF
-##############################
+################################
 BEGIN STATDEF
-comment= 'JPprofiler-Vwind'
+comment= 'TEMP-Vwind'
 statkind= 1
-areaNSEW= Japan
-types= 96
+areaNSEW= N.PolarC
+types= 101 102 106
 params= 11004
 items=     9    10
 instrument=       999
-flagfilter= 9
+flagfilter= 5
 END STATDEF
 ##############################
 BEGIN STATDEF
-comment= 'JPprofiler-wind'
+comment= 'TEMP-T'
 statkind= 1
-areaNSEW= Japan
-types= 96
-params= 11003 11004
+areaNSEW= N.PolarC
+types= 101 102 106
+params= 12001
 items=     9    10
 instrument=       999
-flagfilter= 9
+flagfilter= 5
+END STATDEF
+#################################
+BEGIN STATDEF
+comment= 'TEMP-q'
+statkind= 1
+areaNSEW= N.PolarC
+types= 101 102 106
+params= 13001
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'TEMP-Uwind'
+statkind= 1
+areaNSEW= S.PolarC
+types= 101 102 106
+params= 11003
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+################################
+BEGIN STATDEF
+comment= 'TEMP-Vwind'
+statkind= 1
+areaNSEW= S.PolarC
+types= 101 102 106
+params= 11004
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'TEMP-T'
+statkind= 1
+areaNSEW= S.PolarC
+types= 101 102 106
+params= 12001
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+#################################
+BEGIN STATDEF
+comment= 'TEMP-q'
+statkind= 1
+areaNSEW= S.PolarC
+types= 101 102 106
+params= 13001
+items=     9    10
+instrument=       999
+flagfilter= 5
 END STATDEF
 ############################################## USAGE CHARTS #####
 BEGIN STATDEF
@@ -882,7 +1167,7 @@ END STATDEF
 BEGIN STATDEF
 comment= 'AMprofiler-Uwind'
 statkind= 3
-areaNSEW= Globe
+areaNSEW= N.Amer
 types= 95
 params= 11003
 items=     9    10

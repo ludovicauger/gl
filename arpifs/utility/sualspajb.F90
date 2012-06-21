@@ -1,0 +1,128 @@
+SUBROUTINE SUALSPAJB
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR,LNHDYN
+USE YOMDIM   , ONLY : NFTHER   ,NFLSUR   ,NSPEC2
+USE YOMCVA   , ONLY : NVA3D, NVA2D, NVA1D
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOM_YGFL , ONLY : YGFL, YQ, YO3
+USE YOMSPJB  , ONLY : SPA3JB, SPA2JB, SPA1JB, SPVORJB, SPDIVJB, SPTJB, &
+                 &    SPSPDJB, SPSVDJB, &
+                 &    SPGFLJB, SPQJB, SPO3JB, SPSPJB , SPUBJB , SPVBJB
+
+#ifdef DOC
+
+!**** *SUALSPAJB * - Routine to allocate space for SPA3JB
+
+!     Purpose.
+!     --------
+!           Allocate space for SPA3JB
+
+!**   Interface.
+!     ----------
+!        *CALL* *SUALSPAJB*
+
+!     Explicit arguments :  None
+!     --------------------
+
+!     Implicit arguments :
+!     --------------------
+
+!     Method.
+!     -------
+!     Externals.
+!     ----------
+
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     Author.
+!     -------
+!        L. Isaksen  *ECMWF*
+
+!     Modifications.
+!     --------------
+!        Original : 04-07-01  Based on sualspa.F90
+!        C. Fischer 05-05-23  add pointers to mean wind for Aladin
+!     ------------------------------------------------------------------
+
+#endif
+
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM) :: IOFF
+
+LOGICAL :: LLP
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('SUALSPAJB',0,ZHOOK_HANDLE)
+LLP = NPRINTLEV >= 1.OR. LALLOPR
+
+IF (.NOT.ALLOCATED(SPA3JB)) ALLOCATE(SPA3JB(NFLSUR,NSPEC2,NVA3D))
+SPA3JB(:,:,:)=0.0_JPRB
+IF(LLP) WRITE(NULOUT,9990) 'SPA3JB   ',SIZE(SPA3JB   ),SHAPE(SPA3JB   )
+
+SPVORJB => SPA3JB(1:NFLSUR,1:NSPEC2,1)
+SPDIVJB => SPA3JB(1:NFLSUR,1:NSPEC2,2)
+
+SPTJB => SPA3JB(1:NFLSUR,1:NSPEC2,3)
+
+IF (LNHDYN) THEN
+  SPSPDJB => SPA3JB(1:NFLSUR,1:NSPEC2,4)
+  SPSVDJB => SPA3JB(1:NFLSUR,1:NSPEC2,5)
+ELSE
+  SPSPDJB => SPA3JB(1:1,1:1,1)
+  SPSVDJB => SPA3JB(1:1,1:1,1)
+ENDIF
+
+IOFF=2+NFTHER
+IF(YGFL%NUMSPFLDSJB > 0) THEN
+  SPGFLJB => SPA3JB(1:NFLSUR,1:NSPEC2,IOFF+1:IOFF+YGFL%NUMSPFLDSJB)
+ELSE
+  SPGFLJB => SPA3JB(1:1,1:1,1:1)
+ENDIF
+IF(YQ%LSPJB) THEN
+  SPQJB => SPA3JB(1:NFLSUR,1:NSPEC2,IOFF+YQ%MPSPJB)
+ELSE
+  SPQJB => SPA3JB(1:1,1:1,1)
+ENDIF
+IF(YO3%LSPJB) THEN
+  SPO3JB => SPA3JB(1:NFLSUR,1:NSPEC2,IOFF+YO3%MPSPJB)
+ELSE
+  SPO3JB => SPA3JB(1:1,1:1,1)
+ENDIF
+
+IF (.NOT.ALLOCATED(SPA2JB)) ALLOCATE(SPA2JB(NSPEC2,NVA2D))
+SPA2JB(:,:)=0.
+IF(LLP) WRITE(NULOUT,9990) 'SPA2JB   ',SIZE(SPA2JB   ),SHAPE(SPA2JB   )
+SPSPJB  => SPA2JB(1:NSPEC2,1)
+
+IF (.NOT.ALLOCATED(SPA1JB)) THEN
+  IF (NVA1D > 0) THEN
+    ALLOCATE(SPA1JB(NFLSUR,NVA1D))
+  ELSE
+    ALLOCATE(SPA1JB(1,2))
+  ENDIF
+ENDIF
+
+SPA1JB(:,:)=0.
+IF(LLP) WRITE(NULOUT,9990) 'SPA1JB   ',SIZE(SPA1JB   ),SHAPE(SPA1JB   )
+IF (NVA1D > 0) THEN
+  SPUBJB  => SPA1JB(1:NFLSUR,1)
+  SPVBJB  => SPA1JB(1:NFLSUR,2)
+ELSE
+  SPUBJB  => SPA1JB(1:1,1)
+  SPVBJB  => SPA1JB(1:1,2)
+ENDIF
+
+IF (LHOOK) CALL DR_HOOK('SUALSPAJB',1,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+
+END SUBROUTINE SUALSPAJB
+

@@ -1,17 +1,17 @@
 #!/bin/ksh
 #
-# A script to invoke C-compilation with correct ODB-include path.
+# A script to invoke C/C++-compilation with correct ODB-include path.
 #
 # Usage: odbcc [flags] c-file(s) [object(s)]
+#        odbCC [flags] c++-file(s) [object(s)]
 #
-# Note: does ONLY compilation, no linking
+# Author: Sami Saarinen, ECMWF, 2003-2004
 #
-# Author: Sami Saarinen, ECMWF, 2003
-#
+# Now also for linking C/C++-programs (yet to be tested thoroughly)
 #
 
 if [[ $# -lt 1 ]] ; then
-  head -8 $0 | tail -7
+  head -10 $0 | tail -9
   exit 1
 fi
 
@@ -22,5 +22,100 @@ if [[ -f /usr/local/apps/netcdf/include/netcdf.h ]] ; then
   netcdfinc="-I/usr/local/apps/netcdf/include"
 fi
 
-echo $ODB_CC $netcdfinc -c $*
-exec $ODB_CC $netcdfinc -c $*
+#MPICH_ROOT=${MPICH_ROOT:=/vol/odb/ODBDIR/$ARCH/mpich-1.2.5.2}
+#[[ -d "$MPICH_ROOT" ]] || MPICH_ROOT="/not/available"
+MPICH_ROOT="/not/available"
+
+ECLIB=${ECLIB:=-lec}
+CPU_TYPE=${CPU_TYPE:=""}
+
+netcdflib=""
+if [[ "$CPU_TYPE" != "amd64" && "$CPU_TYPE" != "ia64" ]] ; then
+  if [[ -f /usr/local/apps/netcdf/lib/libnetcdf.a ]] ; then
+    netcdflib="-L/usr/local/apps/netcdf/lib -lnetcdf"
+  fi
+fi
+
+odbglue="_odb_glue.o"
+[[ -f $odbglue ]] || odbglue=""
+
+dummylib="$netcdflib -lodb -lifsaux -ldrhook -lodbdummy $ECLIB"
+if [[ "$ARCH" = "sgimips" ]] ; then
+  dummylib="$dummylib -lmpi_serial -lgen"
+elif [[ "$ARCH" = "sgimips_openmp" ]] ; then
+  dummylib="-mp -MP:dsm=OFF:old_mp=ON:open_mp=ON $dummylib -lmpi_serial -lgen"
+elif [[ "$ARCH" = @(rs6000|ibm_power4) ]] ; then
+  dummylib="$dummylib -lessl"
+  check_mp=$(basename $0 | sed 's/.*\(mp\)$/\1/')
+  if [[ "$check_mp" = mp ]] ; then
+    export ODB_CC=$(echo $ODB_CC | perl -pe 's/\bxlc/mpxlc/')
+  fi
+  check_mp=$(echo ${ODB_CC} | cut -c1-5)
+  if [[ "$check_mp" != mpxlc ]] ; then
+    dummylib="$dummylib -lmpi_serial"
+  fi
+  if [[ $ARCH = ibm_power4 ]] ; then
+    LDRFLG="-b64 -bbigtoc -bmaxstack:0x8000000000 -qsmp=noauto"
+  else
+    LDRFLG="-bmaxdata:0x70000000 -qsmp=noauto"
+  fi
+  dummylib="$dummylib $LDRFLG"
+elif [[ "$ARCH" = "linux" ]] ; then
+  check_mp=$(basename $0 | sed 's/.*\(mp\)$/\1/')
+  if [[ "$check_mp" = mp && -d "$MPICH_ROOT" ]] ; then
+    dummylib="$dummylib -L$MPICH_ROOT/lib -lmpich -ldl"
+  else
+    dummylib="$dummylib -lmpi_serial -ldl"
+  fi
+fi
+
+compile_only=0
+for arg in $*
+do
+  if [[ "$arg" = "-c" ]] ; then
+    dummylib=""
+    odbglue=""
+    compile_only=1
+    break
+  fi
+done
+
+args=""
+for arg in $*
+do 
+  if [[ "$arg" = "-glue" ]] ; then
+    args="$args$odbglue "
+    odbglue=""
+  elif [[ "$(echo $arg | perl -pe 's/^.*\.(o|c|cc|F|F90|f|f90)\b$/$1/')" = @(o|c|cc|F90|F|f|f90) ]] ; then
+    args="$args$arg $odbglue "
+    odbglue=""
+  else
+    args="$args$arg "
+  fi
+done
+
+check_cplusplus=$(basename $0 | sed 's/.*\(CC\)$/\1/')
+if [[ "$check_cplusplus" = CC ]] ; then
+  export ODB_CPLUSPLUS=${ODB_CPLUSPLUS:=CC}
+  cmd=${ODB_CPLUSPLUS}
+else
+  cmd=${ODB_CC}
+fi
+
+if [[ $compile_only -eq 1 ]] ; then
+  echo $cmd $netcdfinc $args
+  exec $cmd $netcdfinc $args
+else
+  if [[ "$ODB_FCLIBS" = "" ]] ; then
+    if [[ -r $ODB_SYSPATH/ODB_FCLIBS ]] ; then
+      export ODB_FCLIBS=$(head -1 $ODB_SYSPATH/ODB_FCLIBS 2>/dev/null || echo "")
+    fi
+  fi
+  #loadmap="-bmap:load.map -bloadmap:load.map"
+  loadmap=""
+  echo $cmd $netcdfinc -L . -L \$ODB_LIBPATH $args $odbglue $dummylib $loadmap $ODB_FCLIBS
+  exec $cmd $netcdfinc -L . -L  $ODB_LIBPATH $args $odbglue $dummylib $loadmap $ODB_FCLIBS
+fi
+
+#-- should never end up here
+exit 1

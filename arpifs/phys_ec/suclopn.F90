@@ -1,4 +1,4 @@
-SUBROUTINE SUCLOPN (KSW, KLEV)
+SUBROUTINE SUCLOPN (KTSW, KSW, KLEV)
 
 !**** *SUCLOP*  - INITIALIZE COMMON YOECLOP
 
@@ -71,11 +71,12 @@ USE YOESW    , ONLY : RYFWCA   ,RYFWCB   ,RYFWCC   ,RYFWCD   ,&
  & RFUETA   ,RFULIO   ,RFLAA0   ,RFLAA1   ,RFLBB0   ,&
  & RFLBB1   ,RFLBB2   ,RFLBB3   ,RFLCC0   ,RFLCC1   ,&
  & RFLCC2   ,RFLCC3   ,RFLDD0   ,RFLDD1   ,RFLDD2   ,&
- & RFLDD3   ,RLINLI   ,RTIW     ,RRIW  
-USE YOERAD   , ONLY : RAOVLP   ,RBOVLP
+ & RFLDD3   ,RLILIA   ,RLILIB   ,RTIW     ,RRIW  
+USE YOERAD   , ONLY : RAOVLP   ,RBOVLP   ,LSRTM
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTSW 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSW 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM) ::  JNU
@@ -121,6 +122,20 @@ REAL(KIND=JPRB) :: ZEBCUA6(6)  ,ZEBCUB6(6)  ,ZEBCUC6(6)  ,ZEBCUD6(6)&
  & ,  ZFUAA06(6)  ,ZFUAA16(6)  ,ZFUBB06(6)  ,ZFUBB16(6)&
  & ,  ZFUBB26(6)  ,ZFUBB36(6)  ,ZFUCC06(6)  ,ZFUCC16(6)&
  & ,  ZFUCC26(6)  ,ZFUCC36(6)    
+
+REAL(KIND=JPRB) :: ZEBCUA14(14)  ,ZEBCUB14(14)  ,ZEBCUC14(14)  ,ZEBCUD14(14)&
+ & ,  ZEBCUE14(14)  ,ZEBCUF14(14)  ,ZYFWCA14(14)  ,ZYFWCB14(14)&
+ & ,  ZYFWCC14(14)  ,ZYFWCD14(14)  ,ZYFWCE14(14)  ,ZYFWCF14(14)&
+ & ,  ZASWCA14(14)  ,ZASWCB14(14)  ,ZASWCC14(14)  ,ZASWCD14(14)&
+ & ,  ZASWCE14(14)  ,ZASWCF14(14)  ,ZSUSHE14(14)  ,ZSUSHF14(14)&
+ & ,  ZSUSHH14(14)  ,ZSUSHK14(14)  ,ZSUSHA14(14)  ,ZSUSHG14(14)&
+ & ,  ZFLAA014(14)  ,ZFLAA114(14)  ,ZFLBB014(14)  ,ZFLBB114(14)&
+ & ,  ZFLBB214(14)  ,ZFLBB314(14)  ,ZFLCC014(14)  ,ZFLCC114(14)&
+ & ,  ZFLCC214(14)  ,ZFLCC314(14)  ,ZFLDD014(14)  ,ZFLDD114(14)&
+ & ,  ZFLDD214(14)  ,ZFLDD314(14)&
+ & ,  ZFUAA014(14)  ,ZFUAA114(14)  ,ZFUBB014(14)  ,ZFUBB114(14)&
+ & ,  ZFUBB214(14)  ,ZFUBB314(14)  ,ZFUCC014(14)  ,ZFUCC114(14)&
+ & ,  ZFUCC214(14)  ,ZFUCC314(14)    
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -158,29 +173,29 @@ ZEBCUF2 = (/ 5.851E-04_JPRB , 5.937E-04_JPRB /)
 
 !* Water cloud properties - from Fouquart (1987)
 
-ZYFWCA2 = (/ 0.0_JPRB         , 0.0_JPRB         /)
+ZYFWCA2 = (/ 0.0_JPRB       , 0.0_JPRB       /)
 ZYFWCB2 = (/ 1.5_JPRB       , 1.5_JPRB       /)
 ZYFWCC2 = (/ 0.9999_JPRB    , 0.9988_JPRB    /)
 ZYFWCD2 = (/ 5.000E-04_JPRB , 2.500E-03_JPRB /)
-ZYFWCE2 = (/ 0.5_JPRB         , 0.05_JPRB      /)
+ZYFWCE2 = (/ 0.5_JPRB       , 0.05_JPRB      /)
 ZYFWCF2 = (/ 0.865_JPRB     , 0.910_JPRB     /)
 
 !* Water cloud properties - from Slingo (1989)
 
-ZASWCA2 = (/ 2.817_JPRB     , 2.4584_JPRB    /)
-ZASWCB2 = (/ 1.305_JPRB     , 1.3994_JPRB    /)
-ZASWCC2 = (/-5.62E-08_JPRB  , 1.111E-02_JPRB /)
-ZASWCD2 = (/ 1.63E-07_JPRB  , 8.613E-04_JPRB /)
-ZASWCE2 = (/ 0.829_JPRB     , 0.7819_JPRB    /)
-ZASWCF2 = (/ 2.482_JPRB     , 5.0150_JPRB    /)
+ZASWCA2 = (/ 2.817_JPRB     , 2.455_JPRB    /)
+ZASWCB2 = (/ 1.305_JPRB     , 1.400_JPRB    /)
+ZASWCC2 = (/-5.62E-08_JPRB  , 1.28E-02_JPRB /)
+ZASWCD2 = (/ 1.63E-07_JPRB  , 8.97E-04_JPRB /)
+ZASWCE2 = (/ 0.829_JPRB     , 0.783_JPRB    /)
+ZASWCF2 = (/ 2.482_JPRB     , 4.988_JPRB    /)
 
 !* Ice cloud properties - from Sun and Shine (1995)
 
-ZSUSHE2 = (/ 0.0_JPRB         , 8.6822_JPRB    /)
-ZSUSHF2 = (/ 0.0_JPRB         , 9.6277_JPRB    /)
+ZSUSHE2 = (/ 0.0_JPRB       , 8.6822_JPRB    /)
+ZSUSHF2 = (/ 0.0_JPRB       , 9.6277_JPRB    /)
 ZSUSHH2 = (/ 0.8522_JPRB    , 0.8819_JPRB    /)
 ZSUSHK2 = (/ 0.1620_JPRB    , 0.1630_JPRB    /)
-ZSUSHA2 = (/ 0.0_JPRB         , 23.204_JPRB    /)
+ZSUSHA2 = (/ 0.0_JPRB       , 23.204_JPRB    /)
 ZSUSHG2 = (/ 0.3270_JPRB    , 0.4180_JPRB    /)
 
 !* Ice cloud properties - from Fu and Liou (1993)
@@ -235,23 +250,23 @@ ZFLDD32 = (/-.69565E-7_JPRB ,-.62779E-7_JPRB /)
 ZEBCUA4 = (/ 3.448E-03_JPRB , 3.448E-03_JPRB , 3.448E-03_JPRB , 3.448E-03_JPRB /)
 ZEBCUB4 = (/ 2.431_JPRB     , 2.431_JPRB     , 2.431_JPRB     , 2.431_JPRB     /)
 ZEBCUC4 = (/ 0.00001_JPRB   , 0.00011_JPRB   , 0.0197796_JPRB , 0.46658_JPRB   /)
-ZEBCUD4 = (/ 0.0_JPRB         , 1.405E-05_JPRB , 7.95513E-4_JPRB, 2.050E-05_JPRB /)
+ZEBCUD4 = (/ 0.0_JPRB       , 1.405E-05_JPRB , 7.95513E-4_JPRB, 2.050E-05_JPRB /)
 ZEBCUE4 = (/ 0.7661_JPRB    , 0.7730_JPRB    , 0.795653_JPRB  , 0.9595_JPRB    /)
 ZEBCUF4 = (/ 5.851E-04_JPRB , 5.665E-04_JPRB , 7.267E-04_JPRB , 1.076E-04_JPRB /)
 
 !* Water cloud properties - from Fouquart (1987)
 
-ZYFWCA4 = (/ 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          /)
+ZYFWCA4 = (/ 0.0_JPRB       , 0.0_JPRB       , 0.0_JPRB      , 0.0_JPRB        /)
 ZYFWCB4 = (/ 1.5_JPRB       , 1.5_JPRB       , 1.5_JPRB      , 1.5_JPRB        /)
 ZYFWCC4 = (/ 0.9999_JPRB    , 0.9988_JPRB    , 0.9988_JPRB   , 0.9988_JPRB     /)
 ZYFWCD4 = (/ 5.000E-04_JPRB , 2.500E-03_JPRB , 2.500E-03_JPRB, 2.500E-03_JPRB  /)
-ZYFWCE4 = (/ 0.5_JPRB         , 0.05_JPRB      , 0.05_JPRB     , 0.05_JPRB       /)
+ZYFWCE4 = (/ 0.5_JPRB       , 0.05_JPRB      , 0.05_JPRB     , 0.05_JPRB       /)
 ZYFWCF4 = (/ 0.865_JPRB     , 0.910_JPRB     , 0.910_JPRB    , 0.910_JPRB      /)
 
 !* Water cloud properties - from Slingo (1989)
 
 ZASWCA4 = (/ 2.817_JPRB     , 2.682_JPRB     , 2.264_JPRB    , 1.281_JPRB      /)
-ZASWCB4 = (/ 1.305_JPRB     , 1.346_JPRB     , 1.455_JPRB    , 1.641_JPRB      /)
+ZASWCB4 = (/ 1.305_JPRB     , 1.346_JPRB     , 1.454_JPRB    , 1.641_JPRB      /)
 ZASWCC4 = (/-5.62E-08_JPRB  ,-6.94E-06_JPRB  , 4.64E-04_JPRB , 2.01E-01_JPRB   /)
 ZASWCD4 = (/ 1.63E-07_JPRB  , 2.35E-05_JPRB  , 1.24E-03_JPRB , 7.56E-03_JPRB   /)
 ZASWCE4 = (/ 0.829_JPRB     , 0.794_JPRB     , 0.754_JPRB    , 0.826_JPRB      /)
@@ -259,11 +274,11 @@ ZASWCF4 = (/ 2.482_JPRB     , 4.226_JPRB     , 6.560_JPRB    , 4.353_JPRB      /
 
 !* Ice cloud properties - from Sun and Shine (1995)
 
-ZSUSHE4 = (/ 0.0_JPRB       , 7.2471E-02_JPRB , 17.5933_JPRB  , 48.7166_JPRB  /)
-ZSUSHF4 = (/ 0.0_JPRB       , 4.01511_JPRB    , 21.1249_JPRB  , 1.20890_JPRB  /)
+ZSUSHE4 = (/ 0.0_JPRB     , 7.2471E-02_JPRB , 17.5933_JPRB  , 48.7166_JPRB  /)
+ZSUSHF4 = (/ 0.0_JPRB     , 4.01511_JPRB    , 21.1249_JPRB  , 1.20890_JPRB  /)
 ZSUSHH4 = (/ 0.8522_JPRB  , 0.85841_JPRB    , 0.90778_JPRB  ,0.982046_JPRB  /)
 ZSUSHK4 = (/ 0.1620_JPRB  , 0.160048_JPRB   , 0.188521_JPRB ,0.0411446_JPRB /)
-ZSUSHA4 = (/ 0.0_JPRB       , 0.273455_JPRB   , 41.7675_JPRB  , 161.104_JPRB  /)
+ZSUSHA4 = (/ 0.0_JPRB     , 0.273455_JPRB   , 41.7675_JPRB  , 161.104_JPRB  /)
 ZSUSHG4 = (/ 0.3270_JPRB  , 0.343668_JPRB   , 0.526192_JPRB , 0.574040_JPRB /)
 
 !* Ice cloud properties - from Fu and Liou (1993)
@@ -314,29 +329,29 @@ ZEBCUF6 = (/ 5.851E-04_JPRB , 5.851E-04_JPRB , 5.851E-04_JPRB , 5.665E-04_JPRB ,
 
 !* Water cloud properties - from Fouquart (1987)
 
-ZYFWCA6 = (/ 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          /)
+ZYFWCA6 = (/ 0.0_JPRB       , 0.0_JPRB       , 0.0_JPRB       , 0.0_JPRB       , 0.0_JPRB      , 0.0_JPRB        /)
 ZYFWCB6 = (/ 1.5_JPRB       , 1.5_JPRB       , 1.5_JPRB       , 1.5_JPRB       , 1.5_JPRB      , 1.5_JPRB        /)
 ZYFWCC6 = (/ 0.9999_JPRB    , 0.9999_JPRB    , 0.9999_JPRB    , 0.9988_JPRB    , 0.9988_JPRB   , 0.9988_JPRB     /)
 ZYFWCD6 = (/ 5.000E-04_JPRB , 5.000E-04_JPRB , 5.000E-04_JPRB , 2.500E-03_JPRB , 2.500E-03_JPRB, 2.500E-03_JPRB  /)
-ZYFWCE6 = (/ 0.5_JPRB         , 0.5_JPRB         , 0.5_JPRB         , 0.05_JPRB      , 0.05_JPRB     , 0.05_JPRB       /)
+ZYFWCE6 = (/ 0.5_JPRB       , 0.5_JPRB       , 0.5_JPRB       , 0.05_JPRB      , 0.05_JPRB     , 0.05_JPRB       /)
 ZYFWCF6 = (/ 0.865_JPRB     , 0.865_JPRB     , 0.865_JPRB     , 0.910_JPRB     , 0.910_JPRB    , 0.910_JPRB      /)
 
 !* Water cloud properties - from Slingo (1989)
 
-ZASWCA6 = (/ 2.817_JPRB     , 2.817_JPRB     , 2.817_JPRB     , 2.682_JPRB     , 2.264_JPRB    , 1.281_JPRB      /)
-ZASWCB6 = (/ 1.305_JPRB     , 1.305_JPRB     , 1.305_JPRB     , 1.346_JPRB     , 1.455_JPRB    , 1.641_JPRB      /)
-ZASWCC6 = (/-5.62E-08_JPRB  ,-5.62E-08_JPRB  ,-5.62E-08_JPRB  ,-6.94E-06_JPRB  , 4.64E-04_JPRB , 2.01E-01_JPRB   /)
-ZASWCD6 = (/ 1.63E-07_JPRB  , 1.63E-07_JPRB  , 1.63E-07_JPRB  , 2.35E-05_JPRB  , 1.24E-03_JPRB , 7.56E-03_JPRB   /)
-ZASWCE6 = (/ 0.829_JPRB     , 0.829_JPRB     , 0.829_JPRB     , 0.794_JPRB     , 0.754_JPRB    , 0.826_JPRB      /)
-ZASWCF6 = (/ 2.482_JPRB     , 2.482_JPRB     , 2.482_JPRB     , 4.226_JPRB     , 6.560_JPRB    , 4.353_JPRB      /)
+ZASWCA6 = (/ 3.094_JPRB     , 2.881_JPRB     , 2.790_JPRB     , 2.682_JPRB     , 2.254_JPRB    , 1.281_JPRB      /)
+ZASWCB6 = (/ 1.252_JPRB     , 1.284_JPRB     , 1.313_JPRB     , 1.346_JPRB     , 1.456_JPRB    , 1.641_JPRB      /)
+ZASWCC6 = (/ 7.90E-07_JPRB  , 1.77E-07_JPRB  ,-1.55E-07_JPRB  ,-6.94E-06_JPRB  , 4.75E-04_JPRB , 2.01E-01_JPRB   /)
+ZASWCD6 = (/ 3.69E-07_JPRB  , 1.23E-07_JPRB  , 1.80E-07_JPRB  , 2.35E-05_JPRB  , 1.26E-03_JPRB , 7.56E-03_JPRB   /)
+ZASWCE6 = (/ 0.844_JPRB     , 0.839_JPRB     , 0.824_JPRB     , 0.794_JPRB     , 0.754_JPRB    , 0.826_JPRB      /)
+ZASWCF6 = (/ 1.558_JPRB     , 1.914_JPRB     , 2.723_JPRB     , 4.226_JPRB     , 6.561_JPRB    , 4.353_JPRB      /)
 
 !* Ice cloud properties - from Sun and Shine (1995)
 
-ZSUSHE6 = (/ 0.0_JPRB       , 0.0_JPRB       , 0.0_JPRB       , 7.2471E-02_JPRB , 17.5933_JPRB  , 48.7166_JPRB  /)
-ZSUSHF6 = (/ 0.0_JPRB       , 0.0_JPRB       , 0.0_JPRB       , 4.01511_JPRB    , 21.1249_JPRB  , 1.20890_JPRB  /)
+ZSUSHE6 = (/ 0.0_JPRB     , 0.0_JPRB     , 0.0_JPRB     , 7.2471E-02_JPRB , 17.5933_JPRB  , 48.7166_JPRB  /)
+ZSUSHF6 = (/ 0.0_JPRB     , 0.0_JPRB     , 0.0_JPRB     , 4.01511_JPRB    , 21.1249_JPRB  , 1.20890_JPRB  /)
 ZSUSHH6 = (/ 0.8522_JPRB  , 0.8522_JPRB  , 0.8522_JPRB  , 0.85841_JPRB    , 0.90778_JPRB  ,0.982046_JPRB  /)
 ZSUSHK6 = (/ 0.1620_JPRB  , 0.1620_JPRB  , 0.1620_JPRB  , 0.160048_JPRB   , 0.188521_JPRB ,0.0411446_JPRB /)
-ZSUSHA6 = (/ 0.0_JPRB       , 0.0_JPRB       , 0.0_JPRB       , 0.273455_JPRB   , 41.7675_JPRB  , 161.104_JPRB  /)
+ZSUSHA6 = (/ 0.0_JPRB     , 0.0_JPRB     , 0.0_JPRB     , 0.273455_JPRB   , 41.7675_JPRB  , 161.104_JPRB  /)
 ZSUSHG6 = (/ 0.3270_JPRB  , 0.3270_JPRB  , 0.3270_JPRB  , 0.343668_JPRB   , 0.526192_JPRB , 0.574040_JPRB /)
 
 !* Ice cloud properties - from Fu and Liou (1993)
@@ -371,147 +386,355 @@ ZFUCC36 = (/-1.05910E-08_JPRB,-1.05910E-08_JPRB,-1.05910E-08_JPRB,-3.03712E-09_J
 
 !     ------------------------------------------------------------------
 
+!*          1.4    FOURTEEN SPECTRAL INTERVALS FOR RRTM_SW
+!                  ---------------------------------------
+
+! SW : 14 spectral intervals 
+!  3.846 -  3.077
+!  3.077 -  2.500
+!  2.500 -  2.150
+!  2.150 -  1.942
+!  1.942 -  1.626
+!  1.626 -  1.299
+!  1.299 -  1.242
+!  1.242 -  0.7782
+!  0.7782-  0.6250
+!  0.6250-  0.4415
+!  0.4415-  0.3448
+!  0.3448-  0.2632
+!  0.2632-  0.2000
+! 12.195 -  3.846
+
+!* Ice cloud properties - crystal: remapped from Ebert and Curry, 1992
+
+ZEBCUA14 = (/ &
+ & 3.448E-03_JPRB , 3.448E-03_JPRB , 3.448E-03_JPRB , 3.448E-03_JPRB , 3.448E-03_JPRB , 3.448E-03_JPRB &
+ & , 3.448E-03_JPRB , 3.448E-03_JPRB , 3.448E-03_JPRB , 3.448E-03_JPRB , 3.448E-03_JPRB , 3.448E-03_JPRB &
+ & , 3.448E-03_JPRB , 3.448E-03_JPRB /)  
+
+ZEBCUB14 = (/ &
+ & 2.431_JPRB     , 2.431_JPRB     , 2.431_JPRB     , 2.431_JPRB     , 2.431_JPRB     , 2.431_JPRB     &
+ & , 2.431_JPRB     , 2.431_JPRB     , 2.431_JPRB     , 2.431_JPRB     , 2.431_JPRB     , 2.431_JPRB     &
+ & , 2.431_JPRB     , 2.431_JPRB     /)  
+
+ZEBCUC14 = (/ &
+ & 0.46658_JPRB   , 0.46658_JPRB   , 0.03779_JPRB   , 0.03779_JPRB   , 0.01240_JPRB   , 0.01240_JPRB   &
+ & , 0.00011_JPRB   , 0.00011_JPRB   , 0.00001_JPRB   , 0.00001_JPRB   , 0.00001_JPRB   , 0.00001_JPRB   &
+ & , 0.00001_JPRB   , 0.46658_JPRB   /)  
+
+ZEBCUD14 = (/ &
+ & 2.050E-05_JPRB , 2.050E-05_JPRB , 1.284E-03_JPRB , 1.284E-03_JPRB , 6.867E-04_JPRB , 6.867E-04_JPRB &
+ & , 1.405E-05_JPRB , 1.405E-05_JPRB , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB          &
+ & , 0.0_JPRB         , 2.050E-05_JPRB /)  
+
+ZEBCUE14 = (/ &
+ & 0.9595_JPRB    , 0.9595_JPRB    , 0.8172_JPRB    , 0.8172_JPRB    , 0.7865_JPRB    , 0.7865_JPRB    &
+ & , 0.7730_JPRB    , 0.7730_JPRB    , 0.7661_JPRB    , 0.7661_JPRB    , 0.7661_JPRB    , 0.7661_JPRB    &
+ & , 0.7661_JPRB    , 0.9595_JPRB    /)  
+
+ZEBCUF14 = (/ &
+ & 1.076E-04_JPRB , 1.076E-04_JPRB , 7.463E-04_JPRB , 7.463E-04_JPRB , 7.204E-04_JPRB , 7.204E-04_JPRB &
+ & , 5.665E-04_JPRB , 5.665E-04_JPRB , 5.851E-04_JPRB , 5.851E-04_JPRB , 5.851E-04_JPRB , 5.851E-04_JPRB &
+ & , 5.851E-04_JPRB , 1.076E-04_JPRB /)  
+
+!* Water cloud properties - from Fouquart (1987)
+
+ZYFWCA14 = (/ &
+ & 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         /)  
+ 
+ZYFWCB14 = (/ &
+ & 1.5_JPRB       , 1.5_JPRB       , 1.5_JPRB       , 1.5_JPRB       , 1.5_JPRB      , 1.5_JPRB        &
+ & , 1.5_JPRB       , 1.5_JPRB       , 1.5_JPRB       , 1.5_JPRB       , 1.5_JPRB      , 1.5_JPRB        &
+ & , 1.5_JPRB       , 1.5_JPRB       /)  
+ 
+ZYFWCC14 = (/ &
+ & 0.9988_JPRB    , 0.9988_JPRB    , 0.9988_JPRB    , 0.9988_JPRB    , 0.9988_JPRB    , 0.9988_JPRB    &
+ & , 0.9988_JPRB    , 0.9988_JPRB    , 0.9999_JPRB    , 0.9999_JPRB    , 0.9999_JPRB    , 0.9999_JPRB    &
+ & , 0.9999_JPRB    , 0.9988_JPRB    /)  
+
+ZYFWCD14 = (/ &
+ & 2.500E-03_JPRB , 2.500E-03_JPRB , 2.500E-03_JPRB , 2.500E-03_JPRB , 2.500E-03_JPRB , 2.500E-03_JPRB &
+ & , 2.500E-03_JPRB , 2.500E-03_JPRB , 5.000E-04_JPRB , 5.000E-04_JPRB , 5.000E-04_JPRB , 5.000E-04_JPRB &
+ & , 5.000E-04_JPRB , 2.500E-03_JPRB /)  
+
+ZYFWCE14 = (/ &
+ & 0.05_JPRB      , 0.05_JPRB      , 0.05_JPRB      , 0.05_JPRB      , 0.05_JPRB      , 0.05_JPRB      &
+ & , 0.05_JPRB      , 0.05_JPRB      , 0.5_JPRB         , 0.5_JPRB         , 0.5_JPRB         , 0.5_JPRB               &
+ & , 0.5_JPRB         , 0.05_JPRB      /)  
+
+ZYFWCF14 = (/ &
+ & 0.910_JPRB     , 0.910_JPRB     , 0.910_JPRB     , 0.910_JPRB     , 0.910_JPRB     , 0.910_JPRB     &
+ & , 0.910_JPRB     , 0.910_JPRB     , 0.865_JPRB     , 0.865_JPRB     , 0.865_JPRB     , 0.865_JPRB      &
+ & , 0.865_JPRB     , 0.910_JPRB     /)  
+
+!* Water cloud properties - from Slingo (1989)
+
+ZASWCA14 = (/ &
+ & -1.023_JPRB     , 1.950_JPRB     , 1.850_JPRB     , 1.970_JPRB     , 1.970_JPRB     , 2.463_JPRB     &
+ & , 2.551_JPRB     , 2.622_JPRB     , 2.895_JPRB     , 2.672_JPRB     , 2.801_JPRB    , 2.944_JPRB     &
+ & , 3.094_JPRB     ,-1.023_JPRB     /)  
+
+ZASWCB14 = (/ &
+ & 1.933_JPRB     , 1.540_JPRB     , 1.556_JPRB     , 1.501_JPRB     , 1.501_JPRB     , 1.420_JPRB     &
+ & , 1.401_JPRB     , 1.362_JPRB     , 1.315_JPRB     , 1.320_JPRB     , 1.293_JPRB     , 1.270_JPRB     &
+ & , 1.252_JPRB     , 1.933_JPRB     /)  
+   
+ZASWCC14 = (/ &
+ & 2.50E-02_JPRB  , 4.49E-01_JPRB  , 1.90E-04_JPRB  , 1.20E-03_JPRB  , 1.20E-03_JPRB  , 2.40E-04_JPRB  &
+ & , 6.20E-05_JPRB  , 3.30E-06_JPRB  ,-1.20E-07_JPRB  , 0.0_JPRB         , 1.00E-06_JPRB  ,-6.50E-07_JPRB  &
+ & , 7.90E-07_JPRB  , 2.50E-02_JPRB  /)  
+    
+ZASWCD14 = (/ &
+ & 1.22E-02_JPRB  , 1.54E-03_JPRB  , 2.54E-03_JPRB  , 2.16E-03_JPRB  , 2.16E-03_JPRB  , 8.56E-04_JPRB  &
+ & , 2.60E-04_JPRB  , 2.80E-06_JPRB  , 4.40E-07_JPRB  , 0.0_JPRB         , 0.0_JPRB         , 4.33E-07_JPRB  &
+ & , 3.69E-07_JPRB  , 1.22E-02_JPRB  /)  
+
+ZASWCE14 = (/ &
+ & 0.726_JPRB     , 0.831_JPRB     , 0.769_JPRB     , 0.740_JPRB     , 0.740_JPRB     , 0.754_JPRB     &
+ & , 0.773_JPRB     , 0.806_JPRB     , 0.818_JPRB     , 0.828_JPRB     , 0.836_JPRB     , 0.841_JPRB     &
+ & , 0.844_JPRB     , 0.726_JPRB     /)  
+
+ZASWCF14 = (/ &
+ & 6.652_JPRB     , 6.102_JPRB     , 5.171_JPRB     , 7.469_JPRB     , 7.469_JPRB     , 6.555_JPRB     &
+ & , 5.405_JPRB     , 3.355_JPRB     , 2.989_JPRB     , 2.467_JPRB     , 2.153_JPRB     , 1.680_JPRB     &
+ & , 1.558_JPRB     , 6.652_JPRB     /)  
+
+!* Ice cloud properties - from Sun and Shine (1995)
+
+ZSUSHE14 = (/ &
+ & 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         /)  
+ZSUSHF14 = (/ &
+ & 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         /)  
+ZSUSHH14 = (/ &
+ & 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         /)  
+ZSUSHK14 = (/ &
+ & 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         /)  
+ZSUSHA14 = (/ &
+ & 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         /)  
+ZSUSHG14 = (/ &
+ & 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         /)  
+
+!* Ice cloud properties - from Fu and Liou (1993)
+
+ZFLAA014 = (/ &
+ & 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         /)  
+ZFLAA114 = (/ &
+ & 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         /)  
+ZFLBB014 = (/ &
+ & 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         /)  
+ZFLBB114 = (/ &
+ & 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         /)  
+ZFLBB214 = (/ &
+ & 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         /)  
+ZFLBB314 = (/ &
+ & 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         /)  
+ZFLCC014 = (/ &
+ & 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         /)  
+ZFLCC114 = (/ &
+ & 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         /)  
+ZFLCC214 = (/ &
+ & 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         /)  
+ZFLCC314 = (/ &
+ & 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         /)  
+ZFLDD014 = (/ &
+ & 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         /)  
+ZFLDD114 = (/ &
+ & 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         /)  
+ZFLDD214 = (/ &
+ & 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         /)  
+ZFLDD314 = (/ &
+ & 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
+ & , 0.0_JPRB         , 0.0_JPRB         /)  
+
+!* Ice cloud properties - from Fu (1996) 
+
+ZFUAA014 = (/ &
+ & 1.87598E-04_JPRB, 2.97295E-04_JPRB, 4.89477E-04_JPRB,-8.37325E-06_JPRB,-8.37325E-06_JPRB,-8.05155E-04_JPRB  &
+ & , 6.51659E-05_JPRB, 8.10443E-05_JPRB, 1.61983E-04_JPRB,-9.45458E-05_JPRB,-2.58858E-04_JPRB,-2.66955E-04_JPRB &
+ & ,-2.36447E-04_JPRB,-2.54823E-04_JPRB /)  
+
+ZFUAA114 = (/ &
+ & 2.51396E+00_JPRB, 2.48895E+00_JPRB, 2.48776E+00_JPRB, 2.52504E+00_JPRB, 2.52504E+00_JPRB, 2.57600E+00_JPRB &
+ & , 2.51660E+00_JPRB, 2.51619E+00_JPRB, 2.50746E+00_JPRB, 2.52061E+00_JPRB, 2.53815E+00_JPRB, 2.54179E+00_JPRB &
+ & , 2.53817E+00_JPRB, 2.52909E+00_JPRB /)  
+
+ZFUBB014 = (/ &
+ & 1.96793E-01_JPRB, 4.64416E-01_JPRB, 5.83469E-04_JPRB, 2.53234E-03_JPRB, 2.53234E-03_JPRB,-2.85518E-05_JPRB &
+ & ,-1.48012E-07_JPRB,-1.57963E-07_JPRB,-7.78001E-08_JPRB, 5.08447E-07_JPRB,-1.98529E-07_JPRB,-1.00570E-07_JPRB &
+ & ,-2.69916E-07_JPRB, 2.60155E-01_JPRB /)   
+
+ZFUBB114 = (/ &
+ & 5.75235E-03_JPRB, 2.04716E-05_JPRB, 1.18127E-03_JPRB, 1.75078E-03_JPRB, 1.75078E-03_JPRB, 1.71993E-03_JPRB &
+ & , 9.02355E-05_JPRB, 1.72475E-06_JPRB, 2.53360E-07_JPRB, 2.73206E-08_JPRB, 9.39480E-08_JPRB, 1.60441E-07_JPRB &
+ & , 2.12909E-07_JPRB, 5.45547E-03_JPRB /)  
+
+ZFUBB214 = (/ &
+ & -5.29220E-05_JPRB,-4.60375E-07_JPRB,-3.40011E-06_JPRB,-8.00994E-06_JPRB,-8.00994E-06_JPRB,-7.43697E-06_JPRB &
+ & ,-1.98190E-08_JPRB, 9.02156E-11_JPRB,-1.15489E-10_JPRB, 4.96553E-11_JPRB,-2.54540E-10_JPRB,-2.05663E-10_JPRB &
+ & ,-2.65397E-10_JPRB,-5.58760E-05_JPRB /)  
+
+ZFUBB314 = (/ &
+ & 1.76618E-07_JPRB, 2.03198E-09_JPRB, 8.78549E-09_JPRB, 2.31309E-08_JPRB, 2.31309E-08_JPRB, 2.09647E-08_JPRB &
+ & , 4.01914E-11_JPRB,-3.79423E-13_JPRB, 4.65084E-13_JPRB,-1.86001E-13_JPRB, 1.10876E-12_JPRB, 8.88595E-13_JPRB &
+ & , 1.12983E-12_JPRB, 1.97086E-07_JPRB /)  
+
+ZFUCC014 = (/ &
+ & 0.759183_JPRB   , 0.919599_JPRB   , 0.775916_JPRB   , 0.758748_JPRB   , 0.758748_JPRB   , 0.752528_JPRB    &
+ & , 0.751277_JPRB   , 0.752318_JPRB   , 0.749693_JPRB   , 0.749856_JPRB   , 0.743546_JPRB   , 0.737809_JPRB    &
+ & , 0.733260_JPRB   , 0.799084_JPRB   /)  
+   
+ZFUCC114 = (/ &
+ & 4.93765E-03_JPRB, 5.03025E-04_JPRB, 1.74517E-03_JPRB, 2.02709E-03_JPRB, 2.02709E-03_JPRB, 1.95748E-03_JPRB &
+ & , 1.29824E-03_JPRB, 1.04224E-03_JPRB, 1.05446E-03_JPRB, 8.89161E-04_JPRB, 9.08674E-04_JPRB, 8.97515E-04_JPRB &
+ & , 9.18317E-04_JPRB, 4.81706E-03_JPRB /)  
+
+ZFUCC214 = (/ &
+ & -4.84059E-05_JPRB,-5.74771E-06_JPRB,-9.21314E-06_JPRB,-1.17029E-05_JPRB,-1.17029E-05_JPRB,-1.02495E-05_JPRB &
+ & ,-4.99075E-06_JPRB,-2.26618E-06_JPRB,-2.32576E-06_JPRB,-3.49578E-07_JPRB,-4.65326E-07_JPRB,-2.17099E-07_JPRB &
+ & ,-4.22974E-07_JPRB,-5.13220E-05_JPRB /)  
+
+ZFUCC314 = (/ &
+ & 1.65801E-07_JPRB, 2.01731E-08_JPRB, 2.15003E-08_JPRB, 2.95195E-08_JPRB, 2.95195E-08_JPRB, 2.35479E-08_JPRB &
+ & , 6.33757E-09_JPRB,-3.68283E-09_JPRB,-3.58307E-09_JPRB, 1.09913E-08_JPRB,-1.05786E-08_JPRB,-1.16090E-08_JPRB &
+ & ,-1.07976E-08_JPRB, 1.84420E-07_JPRB /)  
+
+!     ------------------------------------------------------------------
+
 ! LW : absorption coefficient as a function of effective radius in RRTM
 
 ! water clouds from Savijarvi
 
-RHSAVI( 1, :) = (/&
- & 0.1651082_JPRB  , -0.003494839_JPRB  , 0.0_JPRB              /)  
-RHSAVI( 2, :) = (/&
- & 0.327820597_JPRB, -0.0219634383_JPRB , 0.000506783898_JPRB /)   
-RHSAVI( 3, :) = (/&
- & 0.504805453_JPRB, -0.0478602354_JPRB , 0.00141521102_JPRB  /)  
-RHSAVI( 4, :) = (/&
- & 0.513169093_JPRB, -0.0508960145_JPRB , 0.00155498711_JPRB  /)  
-RHSAVI( 5, :) = (/&
- & 0.448042082_JPRB, -0.0431857592_JPRB , 0.00130848978_JPRB  /)  
-RHSAVI( 6, :) = (/&
- & 0.249547237_JPRB, -0.0185273835_JPRB , 0.00050361258_JPRB  /)  
-RHSAVI( 7, :) = (/&
- & 0.135486796_JPRB, -0.00585852322_JPRB, 0.00011873119_JPRB  /)  
-RHSAVI( 8, :) = (/&
- & 0.126668819_JPRB, -0.00497949082_JPRB, 0.0000927679172_JPRB/)  
-RHSAVI( 9, :) = (/&
- & 0.130938752_JPRB, -0.00531814674_JPRB, 0.0000984953029_JPRB/)  
-RHSAVI(10, :) = (/&
- & 0.147024519_JPRB, -0.00671655774_JPRB, 0.000130885091_JPRB /)  
-RHSAVI(11, :) = (/&
- & 0.241463914_JPRB, -0.0174486461_JPRB , 0.000457756556_JPRB /)  
-RHSAVI(12, :) = (/&
- & 0.07576579_JPRB , -0.001695588_JPRB  , 0.0_JPRB              /)  
-RHSAVI(13, :) = (/&
- & 0.1032178_JPRB  , -0.00293412_JPRB   , 0.0_JPRB              /)  
-RHSAVI(14, :) = (/&
- & 0.07342832_JPRB , -0.001775135_JPRB  , 0.0_JPRB              /)  
-RHSAVI(15, :) = (/&
- & 0.04649514_JPRB , -0.0009165462_JPRB , 0.0_JPRB              /)  
-RHSAVI(16, :) = (/&
- & 0.06893519_JPRB , -0.0001245402_JPRB , 0.0_JPRB              /)  
+RHSAVI( 1, :) = (/  0.1651082_JPRB  , -0.003494839_JPRB  , 0.0_JPRB            /)  
+RHSAVI( 2, :) = (/  0.327820597_JPRB, -0.0219634383_JPRB , 0.000506783898_JPRB /)   
+RHSAVI( 3, :) = (/  0.504805453_JPRB, -0.0478602354_JPRB , 0.00141521102_JPRB  /)  
+RHSAVI( 4, :) = (/  0.513169093_JPRB, -0.0508960145_JPRB , 0.00155498711_JPRB  /)  
+RHSAVI( 5, :) = (/  0.448042082_JPRB, -0.0431857592_JPRB , 0.00130848978_JPRB  /)  
+RHSAVI( 6, :) = (/  0.249547237_JPRB, -0.0185273835_JPRB , 0.00050361258_JPRB  /)  
+RHSAVI( 7, :) = (/  0.135486796_JPRB, -0.00585852322_JPRB, 0.00011873119_JPRB  /)  
+RHSAVI( 8, :) = (/  0.126668819_JPRB, -0.00497949082_JPRB, 0.0000927679172_JPRB/)  
+RHSAVI( 9, :) = (/  0.130938752_JPRB, -0.00531814674_JPRB, 0.0000984953029_JPRB/)  
+RHSAVI(10, :) = (/  0.147024519_JPRB, -0.00671655774_JPRB, 0.000130885091_JPRB /)  
+RHSAVI(11, :) = (/  0.241463914_JPRB, -0.0174486461_JPRB , 0.000457756556_JPRB /)  
+RHSAVI(12, :) = (/  0.07576579_JPRB , -0.001695588_JPRB  , 0.0_JPRB            /)  
+RHSAVI(13, :) = (/  0.1032178_JPRB  , -0.00293412_JPRB   , 0.0_JPRB            /)  
+RHSAVI(14, :) = (/  0.07342832_JPRB , -0.001775135_JPRB  , 0.0_JPRB            /)  
+RHSAVI(15, :) = (/  0.04649514_JPRB , -0.0009165462_JPRB , 0.0_JPRB            /)  
+RHSAVI(16, :) = (/  0.06893519_JPRB , -0.0001245402_JPRB , 0.0_JPRB            /)  
     
 ! water clouds from Lindner & Li (2000)
 
-RLINLI( 1, :) = (/   &
- & 0.88116E-01_JPRB,-0.12857E-02_JPRB, 0.81658E+00_JPRB,-0.39428E+01_JPRB, 0.46652E+01_JPRB /)        
-RLINLI( 2, :) = (/      &
- & 0.41307E-03_JPRB,-0.59631E-04_JPRB, 0.24275E+01_JPRB,-0.90838E+01_JPRB, 0.96069E+01_JPRB /)     
-RLINLI( 3, :) = (/      &
- & -0.57709E-01_JPRB, 0.99071E-03_JPRB, 0.31118E+01_JPRB,-0.95540E+01_JPRB, 0.90189E+01_JPRB /)     
-RLINLI( 4, :) = (/         &
- & -0.53069E-01_JPRB, 0.99992E-03_JPRB, 0.28045E+01_JPRB,-0.72836E+01_JPRB, 0.62573E+01_JPRB /)  
-RLINLI( 5, :) = (/    &
- & -0.23627E-01_JPRB, 0.55291E-03_JPRB, 0.21785E+01_JPRB,-0.54664E+01_JPRB, 0.47379E+01_JPRB /)       
-RLINLI( 6, :) = (/         &
- & 0.29022E-01_JPRB,-0.39657E-03_JPRB, 0.14902E+01_JPRB,-0.50777E+01_JPRB, 0.52170E+01_JPRB /)  
-RLINLI( 7, :) = (/         &
- & -0.24901E-01_JPRB, 0.16195E-03_JPRB, 0.29375E+02_JPRB,-0.11437E+02_JPRB, 0.12273E+02_JPRB /)  
-RLINLI( 8, :) = (/         &
- & -0.14269E+00_JPRB, 0.22282E-02_JPRB, 0.46478E+01_JPRB,-0.16369E+02_JPRB, 0.16533E+02_JPRB /)  
-RLINLI( 9, :) = (/   &
- & -0.20398E+00_JPRB, 0.34708E-02_JPRB, 0.52858E+01_JPRB,-0.16603E+02_JPRB, 0.15392E+02_JPRB /)        
-RLINLI(10, :) = (/         &
- & -0.18318E+00_JPRB, 0.33080E-02_JPRB, 0.46120E+01_JPRB,-0.11550E+02_JPRB, 0.87086E+01_JPRB /)  
-RLINLI(11, :) = (/   &
- & -0.20420E+00_JPRB, 0.37167E-02_JPRB, 0.48566E+01_JPRB,-0.11972E+02_JPRB, 0.86344E+01_JPRB /)        
-RLINLI(12, :) = (/         &
- & -0.14037E+00_JPRB, 0.28058E-02_JPRB, 0.34969E+01_JPRB,-0.33770E+01_JPRB,-0.23541E+01_JPRB /)  
-RLINLI(13, :) = (/ &
- & -0.14037E+00_JPRB, 0.28058E-02_JPRB, 0.34969E+01_JPRB,-0.33770E+01_JPRB,-0.23541E+01_JPRB /)  
-RLINLI(14, :) = (/         &
- & -0.14037E+00_JPRB, 0.28058E-02_JPRB, 0.34969E+01_JPRB,-0.33770E+01_JPRB,-0.23541E+01_JPRB /)  
-RLINLI(15, :) = (/         &
- & -0.14037E+00_JPRB, 0.28058E-02_JPRB, 0.34969E+01_JPRB,-0.33770E+01_JPRB,-0.23541E+01_JPRB /)  
-RLINLI(16, :) = (/         &
- & -0.14037E+00_JPRB, 0.28058E-02_JPRB, 0.34969E+01_JPRB,-0.33770E+01_JPRB,-0.23541E+01_JPRB /)  
-    
- ! ice clouds From Fu & Liou (1993)
+RLILIA( 1, :) = (/ 0.88116E-01_JPRB,-0.12857E-02_JPRB, 0.81658E+00_JPRB,-0.39428E+01_JPRB, 0.46652E+01_JPRB /)        
+RLILIA( 2, :) = (/ 0.41307E-03_JPRB,-0.59631E-04_JPRB, 0.24275E+01_JPRB,-0.90838E+01_JPRB, 0.96069E+01_JPRB /)     
+RLILIA( 3, :) = (/-0.57709E-01_JPRB, 0.99071E-03_JPRB, 0.31118E+01_JPRB,-0.95540E+01_JPRB, 0.90189E+01_JPRB /)     
+RLILIA( 4, :) = (/-0.53069E-01_JPRB, 0.99992E-03_JPRB, 0.28045E+01_JPRB,-0.72836E+01_JPRB, 0.62573E+01_JPRB /)  
+RLILIA( 5, :) = (/-0.23627E-01_JPRB, 0.55291E-03_JPRB, 0.21785E+01_JPRB,-0.54664E+01_JPRB, 0.47379E+01_JPRB /)       
+RLILIA( 6, :) = (/ 0.29022E-01_JPRB,-0.39657E-03_JPRB, 0.14902E+01_JPRB,-0.50777E+01_JPRB, 0.52170E+01_JPRB /)  
+RLILIA( 7, :) = (/-0.24901E-01_JPRB, 0.16195E-03_JPRB, 0.29375E+02_JPRB,-0.11437E+02_JPRB, 0.12273E+02_JPRB /)  
+RLILIA( 8, :) = (/-0.14269E+00_JPRB, 0.22282E-02_JPRB, 0.46478E+01_JPRB,-0.16369E+02_JPRB, 0.16533E+02_JPRB /)  
+RLILIA( 9, :) = (/-0.20398E+00_JPRB, 0.34708E-02_JPRB, 0.52858E+01_JPRB,-0.16603E+02_JPRB, 0.15392E+02_JPRB /)        
+RLILIA(10, :) = (/-0.18318E+00_JPRB, 0.33080E-02_JPRB, 0.46120E+01_JPRB,-0.11550E+02_JPRB, 0.87086E+01_JPRB /)  
+RLILIA(11, :) = (/-0.20420E+00_JPRB, 0.37167E-02_JPRB, 0.48566E+01_JPRB,-0.11972E+02_JPRB, 0.86344E+01_JPRB /)        
+RLILIA(12, :) = (/-0.14037E+00_JPRB, 0.28058E-02_JPRB, 0.34969E+01_JPRB,-0.33770E+01_JPRB,-0.23541E+01_JPRB /)  
+RLILIA(13, :) = (/-0.14037E+00_JPRB, 0.28058E-02_JPRB, 0.34969E+01_JPRB,-0.33770E+01_JPRB,-0.23541E+01_JPRB /)  
+RLILIA(14, :) = (/-0.14037E+00_JPRB, 0.28058E-02_JPRB, 0.34969E+01_JPRB,-0.33770E+01_JPRB,-0.23541E+01_JPRB /)  
+RLILIA(15, :) = (/-0.14037E+00_JPRB, 0.28058E-02_JPRB, 0.34969E+01_JPRB,-0.33770E+01_JPRB,-0.23541E+01_JPRB /)  
+RLILIA(16, :) = (/-0.14037E+00_JPRB, 0.28058E-02_JPRB, 0.34969E+01_JPRB,-0.33770E+01_JPRB,-0.23541E+01_JPRB /)  
 
-RFULIO( 1, :) = (/&
- & -7.752E-03_JPRB, 4.624_JPRB, -42.01_JPRB /)  
-RFULIO( 2, :) = (/&
- & -1.741E-02_JPRB, 5.541_JPRB, -58.42_JPRB /)  
-RFULIO( 3, :) = (/&
- & -1.704E-02_JPRB, 4.830_JPRB,  16.27_JPRB /)  
-RFULIO( 4, :) = (/&
- & -1.151E-02_JPRB, 4.182_JPRB,  31.13_JPRB /)  
-RFULIO( 5, :) = (/&
- & -1.026E-02_JPRB, 4.105_JPRB,  16.36_JPRB /)  
-RFULIO( 6, :) = (/&
- & -8.294E-03_JPRB, 3.925_JPRB,  1.315_JPRB /)  
-RFULIO( 7, :) = (/&
- & -1.153E-02_JPRB, 4.109_JPRB,  17.32_JPRB /)  
-RFULIO( 8, :) = (/&
- & -9.609E-03_JPRB, 3.768_JPRB,  34.11_JPRB /)  
-RFULIO( 9, :) = (/&
- & -9.061E-03_JPRB, 3.741_JPRB,  26.48_JPRB /)  
-RFULIO(10, :) = (/&
- & -8.441E-03_JPRB, 3.715_JPRB,  19.48_JPRB /)  
-RFULIO(11, :) = (/&
- & -8.088E-03_JPRB, 3.717_JPRB,  17.17_JPRB /)  
-RFULIO(12, :) = (/&
- & -8.088E-03_JPRB, 3.717_JPRB,  17.17_JPRB /)  
-RFULIO(13, :) = (/&
- & -7.770E-03_JPRB, 3.734_JPRB,  11.85_JPRB /)  
-RFULIO(14, :) = (/&
- & -6.656E-03_JPRB, 3.686_JPRB,  0.0_JPRB     /)  
-RFULIO(15, :) = (/&
- & -6.656E-03_JPRB, 3.686_JPRB,  0.0_JPRB     /)  
-RFULIO(16, :) = (/&
- & -6.656E-03_JPRB, 3.686_JPRB,  0.0_JPRB     /)  
+RLILIB( 1, :) = (/ 0.76110E+00_JPRB, 0.57048E+00_JPRB,-0.16721E-01_JPRB, 0.27886E-03_JPRB /)
+RLILIB( 2, :) = (/ 0.51897E+00_JPRB, 0.86352E+00_JPRB,-0.29099E-02_JPRB, 0.63126E-04_JPRB /)
+RLILIB( 3, :) = (/ 0.50964E+00_JPRB, 0.76057E+00_JPRB,-0.15630E-02_JPRB, 0.26245E-04_JPRB /)
+RLILIB( 4, :) = (/ 0.55180E+00_JPRB, 0.65812E+00_JPRB,-0.41768E-02_JPRB, 0.64243E-04_JPRB /)
+RLILIB( 5, :) = (/ 0.60890E+00_JPRB, 0.59525E+00_JPRB,-0.74557E-02_JPRB, 0.11757E-03_JPRB /)
+RLILIB( 6, :) = (/ 0.49787E+00_JPRB, 0.74581E+00_JPRB,-0.37379E-02_JPRB, 0.90555E-04_JPRB /)
+RLILIB( 7, :) = (/ 0.46323E-01_JPRB, 0.10131E+01_JPRB, 0.18692E-01_JPRB,-0.21898E-03_JPRB /)
+RLILIB( 8, :) = (/-0.43354E-01_JPRB, 0.78454E+00_JPRB, 0.26449E-01_JPRB,-0.36385E-03_JPRB /) 
+RLILIB( 9, :) = (/-0.27033E-01_JPRB, 0.54717E+00_JPRB, 0.27903E-01_JPRB,-0.41074E-03_JPRB /)
+RLILIB(10, :) = (/ 0.11595E+00_JPRB, 0.30559E+00_JPRB, 0.22727E-01_JPRB,-0.36032E-03_JPRB /)
+RLILIB(11, :) = (/-0.14764E-01_JPRB, 0.28331E+00_JPRB, 0.23515E-01_JPRB,-0.33662E-03_JPRB /)
+RLILIB(12, :) = (/ 0.68056E-02_JPRB, 0.59837E-01_JPRB, 0.21125E-01_JPRB,-0.29740E-03_JPRB /)
+RLILIB(13, :) = (/ 0.68056E-02_JPRB, 0.59837E-01_JPRB, 0.21125E-01_JPRB,-0.29740E-03_JPRB /)
+RLILIB(14, :) = (/ 0.68056E-02_JPRB, 0.59837E-01_JPRB, 0.21125E-01_JPRB,-0.29740E-03_JPRB /)
+RLILIB(15, :) = (/ 0.68056E-02_JPRB, 0.59837E-01_JPRB, 0.21125E-01_JPRB,-0.29740E-03_JPRB /)
+RLILIB(16, :) = (/ 0.68056E-02_JPRB, 0.59837E-01_JPRB, 0.21125E-01_JPRB,-0.29740E-03_JPRB /)
+
+! ice clouds from Fu & Liou (1993)
+
+RFULIO( 1, :) = (/ -7.752E-03_JPRB, 4.624_JPRB, -42.01_JPRB /)  
+RFULIO( 2, :) = (/ -1.741E-02_JPRB, 5.541_JPRB, -58.42_JPRB /)  
+RFULIO( 3, :) = (/ -1.704E-02_JPRB, 4.830_JPRB,  16.27_JPRB /)  
+RFULIO( 4, :) = (/ -1.151E-02_JPRB, 4.182_JPRB,  31.13_JPRB /)  
+RFULIO( 5, :) = (/ -1.026E-02_JPRB, 4.105_JPRB,  16.36_JPRB /)  
+RFULIO( 6, :) = (/ -8.294E-03_JPRB, 3.925_JPRB,  1.315_JPRB /)  
+RFULIO( 7, :) = (/ -1.153E-02_JPRB, 4.109_JPRB,  17.32_JPRB /)  
+RFULIO( 8, :) = (/ -9.609E-03_JPRB, 3.768_JPRB,  34.11_JPRB /)  
+RFULIO( 9, :) = (/ -9.061E-03_JPRB, 3.741_JPRB,  26.48_JPRB /)  
+RFULIO(10, :) = (/ -8.441E-03_JPRB, 3.715_JPRB,  19.48_JPRB /)  
+RFULIO(11, :) = (/ -8.088E-03_JPRB, 3.717_JPRB,  17.17_JPRB /)  
+RFULIO(12, :) = (/ -8.088E-03_JPRB, 3.717_JPRB,  17.17_JPRB /)  
+RFULIO(13, :) = (/ -7.770E-03_JPRB, 3.734_JPRB,  11.85_JPRB /)  
+RFULIO(14, :) = (/ -6.656E-03_JPRB, 3.686_JPRB,  0.0_JPRB   /)  
+RFULIO(15, :) = (/ -6.656E-03_JPRB, 3.686_JPRB,  0.0_JPRB   /)  
+RFULIO(16, :) = (/ -6.656E-03_JPRB, 3.686_JPRB,  0.0_JPRB   /)  
  
 ! ice clouds from Fu et al. (1998) 
 
-RFUETA( 1, :) = (/&
- & 4.919685E-03_JPRB, 2.327741E+00_JPRB,-1.390858E+01_JPRB /)  
-RFUETA( 2, :) = (/&
- & 3.325756E-03_JPRB, 2.601360E+00_JPRB,-1.909602E+01_JPRB /)  
-RFUETA( 3, :) = (/&
- & -1.334860E-02_JPRB, 4.043808E+00_JPRB,-2.171029E+01_JPRB /)  
-RFUETA( 4, :) = (/&
- & -9.524174E-03_JPRB, 3.587742E+00_JPRB,-1.068895E+01_JPRB /)  
-RFUETA( 5, :) = (/&
- & -4.159424E-03_JPRB, 3.047325E+00_JPRB,-5.061568E+00_JPRB /)  
-RFUETA( 6, :) = (/&
- & -1.691632E-03_JPRB, 2.765756E+00_JPRB,-8.331033E+00_JPRB /)  
-RFUETA( 7, :) = (/&
- & -8.372696E-03_JPRB, 3.455018E+00_JPRB,-1.516692E+01_JPRB /)  
-RFUETA( 8, :) = (/&
- & -8.178608E-03_JPRB, 3.401245E+00_JPRB,-8.812820E+00_JPRB /)  
-RFUETA( 9, :) = (/&
- & -4.936610E-03_JPRB, 3.087764E+00_JPRB,-3.884262E+00_JPRB /)  
-RFUETA(10, :) = (/&
- & -3.034573E-03_JPRB, 2.900043E+00_JPRB,-1.849911E+00_JPRB /)  
-RFUETA(11, :) = (/&
- & -3.034573E-03_JPRB, 2.900043E+00_JPRB,-1.849911E+00_JPRB /)  
-RFUETA(12, :) = (/&
- & -2.465236E-03_JPRB, 2.833187E+00_JPRB,-4.227573E-01_JPRB /)  
-RFUETA(13, :) = (/&
- & -2.308881E-03_JPRB, 2.814002E+00_JPRB, 1.072211E+00_JPRB /)  
-RFUETA(14, :) = (/&
- & -2.308881E-03_JPRB, 2.814002E+00_JPRB, 1.072211E+00_JPRB /)  
-RFUETA(15, :) = (/&
- & -2.308881E-03_JPRB, 2.814002E+00_JPRB, 1.072211E+00_JPRB /)  
-RFUETA(16, :) = (/&
- & -2.308881E-03_JPRB, 2.814002E+00_JPRB, 1.072211E+00_JPRB /)  
+RFUETA( 1, :) = (/  4.919685E-03_JPRB, 2.327741E+00_JPRB,-1.390858E+01_JPRB /)  
+RFUETA( 2, :) = (/  3.325756E-03_JPRB, 2.601360E+00_JPRB,-1.909602E+01_JPRB /)  
+RFUETA( 3, :) = (/ -1.334860E-02_JPRB, 4.043808E+00_JPRB,-2.171029E+01_JPRB /)  
+RFUETA( 4, :) = (/ -9.524174E-03_JPRB, 3.587742E+00_JPRB,-1.068895E+01_JPRB /)  
+RFUETA( 5, :) = (/ -4.159424E-03_JPRB, 3.047325E+00_JPRB,-5.061568E+00_JPRB /)  
+RFUETA( 6, :) = (/ -1.691632E-03_JPRB, 2.765756E+00_JPRB,-8.331033E+00_JPRB /)  
+RFUETA( 7, :) = (/ -8.372696E-03_JPRB, 3.455018E+00_JPRB,-1.516692E+01_JPRB /)  
+RFUETA( 8, :) = (/ -8.178608E-03_JPRB, 3.401245E+00_JPRB,-8.812820E+00_JPRB /)  
+RFUETA( 9, :) = (/ -4.936610E-03_JPRB, 3.087764E+00_JPRB,-3.884262E+00_JPRB /)  
+RFUETA(10, :) = (/ -3.034573E-03_JPRB, 2.900043E+00_JPRB,-1.849911E+00_JPRB /)  
+RFUETA(11, :) = (/ -3.034573E-03_JPRB, 2.900043E+00_JPRB,-1.849911E+00_JPRB /)  
+RFUETA(12, :) = (/ -2.465236E-03_JPRB, 2.833187E+00_JPRB,-4.227573E-01_JPRB /)  
+RFUETA(13, :) = (/ -2.308881E-03_JPRB, 2.814002E+00_JPRB, 1.072211E+00_JPRB /)  
+RFUETA(14, :) = (/ -2.308881E-03_JPRB, 2.814002E+00_JPRB, 1.072211E+00_JPRB /)  
+RFUETA(15, :) = (/ -2.308881E-03_JPRB, 2.814002E+00_JPRB, 1.072211E+00_JPRB /)  
+RFUETA(16, :) = (/ -2.308881E-03_JPRB, 2.814002E+00_JPRB, 1.072211E+00_JPRB /)  
  
 !     ----------------------------------------------------------------
 ! Ebert-Curry
@@ -735,6 +958,69 @@ ELSEIF (KSW == 6) THEN
     RFUCC3(JNU)=ZFUCC36(JNU)
     
   ENDDO
+ELSEIF (KTSW == 14 .AND. LSRTM) THEN
+    PRINT *,'SUCLOPN: 14-SPECTRAL INTERVALS --> RRTM_SW'
+!  DO JNU=1,KSW
+!    RASWCA(JNU)=ZASWCA14(JNU)*1.E-02_JPRB
+!    RASWCB(JNU)=ZASWCB14(JNU)
+!    RASWCC(JNU)=ZASWCC14(JNU)
+!    RASWCD(JNU)=ZASWCD14(JNU)
+!    RASWCE(JNU)=ZASWCE14(JNU)
+!    RASWCF(JNU)=ZASWCF14(JNU)*1.E-03_JPRB
+!
+!    REBCUA(JNU)=ZEBCUA14(JNU)
+!    REBCUB(JNU)=ZEBCUB14(JNU)
+!    REBCUC(JNU)=ZEBCUC14(JNU)
+!    REBCUD(JNU)=ZEBCUD14(JNU)
+!    REBCUE(JNU)=ZEBCUE14(JNU)
+!    REBCUF(JNU)=ZEBCUF14(JNU)
+!
+!    RYFWCA(JNU)=ZYFWCA14(JNU)
+!    RYFWCB(JNU)=ZYFWCB14(JNU)
+!    RYFWCC(JNU)=ZYFWCC14(JNU)
+!    RYFWCD(JNU)=ZYFWCD14(JNU)
+!    RYFWCE(JNU)=ZYFWCE14(JNU)
+!    RYFWCF(JNU)=ZYFWCF14(JNU)
+!
+!    RSUSHE(JNU)=ZSUSHE14(JNU)*1.E-02_JPRB
+!    RSUSHF(JNU)=ZSUSHF14(JNU)*1.E-02_JPRB
+!    RSUSHH(JNU)=ZSUSHH14(JNU)
+!    RSUSHK(JNU)=ZSUSHK14(JNU)*1.E-01_JPRB
+!    RSUSHA(JNU)=ZSUSHA14(JNU)*1.E-03_JPRB
+!    RSUSHG(JNU)=ZSUSHG14(JNU)*1.E-01_JPRB
+!    
+!    RFLAA0(JNU)=ZFLAA014(JNU)
+!    RFLAA1(JNU)=ZFLAA114(JNU)
+!    RFLBB0(JNU)=ZFLBB014(JNU)
+!    RFLBB1(JNU)=ZFLBB114(JNU)
+!    RFLBB2(JNU)=ZFLBB214(JNU)
+!    RFLBB3(JNU)=ZFLBB314(JNU)
+!    RFLCC0(JNU)=ZFLCC014(JNU)
+!    RFLCC1(JNU)=ZFLCC114(JNU)
+!    RFLCC2(JNU)=ZFLCC214(JNU)
+!    RFLCC3(JNU)=ZFLCC314(JNU)
+!    RFLDD0(JNU)=ZFLDD014(JNU)
+!    RFLDD1(JNU)=ZFLDD114(JNU)
+!    RFLDD2(JNU)=ZFLDD214(JNU)
+!    RFLDD3(JNU)=ZFLDD314(JNU)
+!    
+!    RFUAA0(JNU)=ZFUAA014(JNU)
+!    RFUAA1(JNU)=ZFUAA114(JNU)
+!    RFUBB0(JNU)=ZFUBB014(JNU)
+!    RFUBB1(JNU)=ZFUBB114(JNU)
+!    RFUBB2(JNU)=ZFUBB214(JNU)
+!    RFUBB3(JNU)=ZFUBB314(JNU)
+!    RFUCC0(JNU)=ZFUCC014(JNU)
+!    RFUCC1(JNU)=ZFUCC114(JNU)
+!    RFUCC2(JNU)=ZFUCC214(JNU)
+!    RFUCC3(JNU)=ZFUCC314(JNU)
+!!    RFUDD0(JNU)=ZFUDD014(JNU)
+!!    RFUDD1(JNU)=ZFUDD114(JNU)
+!!    RFUDD2(JNU)=ZFUDD214(JNU)
+!!    RFUDD3(JNU)=ZFUDD314(JNU)
+!
+!    PRINT *,'SUCLOPN: 14-SPECTRAL INTERVALS --> RRTM_SW'     
+!  ENDDO
 ELSE
   CALL ABOR1('SUCLOPN: WRONG SW SPECTRAL RESOLUTION')
 ENDIF

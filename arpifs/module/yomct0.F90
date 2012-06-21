@@ -201,6 +201,9 @@ SAVE
 ! LSIMOB  : .T. = if simulated observations
 ! LOBSC1  : .T. = term of observations included in configuration 1
 ! LSCREEN : .T. = observation screening for variational assimilation
+! LSCREEN_OPENMP : .T. = 4DVAR screening runs in OpenMP-parallel mode over timeslots
+! L_SPLIT_SCREEN .T. = to split screenng
+! L_SCREEN_CALL: .T. = call to screening routine SCREEN
 ! LOBSREF : .T. = comparison to observation for the trajectory (NCONF=131)
 ! LIFSMIN : .T. = if running minimisation
 ! LIFSTRAJ: .T. = if running high resolution trajectory integration
@@ -214,6 +217,16 @@ SAVE
 !           at the beginning of 4D-Var trajectory (usually 3 hours).
 !           It is used to update the step while saving the FCs along
 !           the first trajectory.
+! NINTERPTRAJ : Interpolation method applied to increments
+! NINTERPINCR : Interpolation method applied to increments
+!           = 1 ===> Bi-linear interpolation (default)
+!           = 2 ===> Bi-cubic Rinterpolation
+!           = 3 ===> Conserving interpolation
+! For Conserving interpolation the style is defined by:
+! NINTERPTRAJORDER : order of interpolation for trajectories
+! NINTERPINCRORDER : order of interpolation for increments
+! NINTERPTRAJLIMIT : 0 if limiter is NOT used (default), 1 if used for trajectory interpolation
+! NINTERPINCRLIMIT : 0 if limiter is NOT used (default), 1 if used for increment interpolation
 
 !========== ALADIN SWITCHES ===================================================
 
@@ -309,7 +322,7 @@ LOGICAL :: LRGPTCNORM(3)
 LOGICAL :: LNF
 LOGICAL :: LSMSSIG
 LOGICAL :: LOPDIS
-INTEGER(KIND=JPIM) :: NCYCLE=124
+INTEGER(KIND=JPIM) :: NCYCLE=126
 CHARACTER (LEN = 16) ::  CNMEXP
 CHARACTER (LEN = 2) ::  CFCLASS
 CHARACTER (LEN = 2) ::  CTYPE
@@ -364,12 +377,21 @@ LOGICAL :: LOBS
 LOGICAL :: LSIMOB
 LOGICAL :: LOBSC1
 LOGICAL :: LSCREEN
+LOGICAL :: LSCREEN_OPENMP
+LOGICAL :: L_SPLIT_SCREEN
+LOGICAL :: L_SCREEN_CALL
 LOGICAL :: LOBSREF
 LOGICAL :: LIFSMIN
 LOGICAL :: LIFSTRAJ
 INTEGER(KIND=JPIM) :: NCNTVAR
 LOGICAL :: LOLDPP
 INTEGER(KIND=JPIM) :: NSTEPINI
+INTEGER(KIND=JPIM) :: NINTERPTRAJ
+INTEGER(KIND=JPIM) :: NINTERPINCR
+INTEGER(KIND=JPIM) :: NINTERPTRAJLIMIT
+INTEGER(KIND=JPIM) :: NINTERPINCRLIMIT
+INTEGER(KIND=JPIM) :: NINTERPTRAJORDER
+INTEGER(KIND=JPIM) :: NINTERPINCRORDER
 
 ! * ALADIN:
 LOGICAL :: LELAM

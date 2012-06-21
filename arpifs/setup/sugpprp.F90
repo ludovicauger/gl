@@ -155,7 +155,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !           ----------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUGPPRP',0,ZHOOK_HANDLE)
-INDEF=NUNDEFLD
+INDEF=-99999999
 IPTR=1
 IPT5=1
 MGP0=IPTR

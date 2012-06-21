@@ -2,6 +2,9 @@ MODULE odbmp
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 
+#ifdef NAG
+use f90_unix_io, only: flush
+#endif
 USE str, only : sadjustl, sadjustr
 
 IMPLICIT NONE
@@ -25,6 +28,7 @@ INTEGER(KIND=JPIM), parameter :: block = 0
 INTEGER(KIND=JPIM) :: ODBMP_nproc  = 0
 INTEGER(KIND=JPIM) :: ODBMP_myproc = 0
 logical :: mp_trace = .FALSE.
+logical :: mp_initialized_here = .FALSE.
 
 INTERFACE ODBMP_global
 MODULE PROCEDURE &
@@ -116,7 +120,6 @@ mp_trace = trace_on
 END SUBROUTINE ODBMP_trace
 
 FUNCTION ODBMP_locking(lockid, onoff) RESULT(rc)
-USE MPL_MODULE
 implicit none
 INTEGER(KIND=JPIM), intent(in) :: lockid, onoff
 INTEGER(KIND=JPIM) rc, info(2), i
@@ -162,7 +165,7 @@ END FUNCTION ODBMP_locking
 
 
 SUBROUTINE ODBMP_abort(routine, s, code, really_abort)
-USE MPL_MODULE
+USE YOMOML, ONLY : OML_MY_THREAD
 implicit none
 character(len=*), intent(in) :: routine
 character(len=*), intent(in), optional :: s
@@ -180,7 +183,8 @@ if (present(really_abort)) then
   do_abort = really_abort
 endif
 
-write(0,*)trim(errwarn)//' in routine "'//trimadjL(routine)//'"'
+write(0,'(1x,a,i3,a)')trim(errwarn)//' in routine "'//trimadjL(routine)//&
+          '" (thread#',OML_MY_THREAD(),')'
 
 if (present(s))    write(0,*) trimadjL(s)
 if (present(code)) write(0,*) 'Message code =',code
@@ -214,20 +218,32 @@ SUBROUTINE ODBMP_init(LDsync)
 USE MPL_MODULE
 implicit none
 logical, intent(in), optional :: LDsync
-INTEGER(KIND=JPIM) :: rc
+INTEGER(KIND=JPIM) :: rc, mbxsize, ienforce, iverbose
 logical, save :: first_time = .TRUE.
+logical :: LLinit
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODBMP:ODBMP_INIT',0,ZHOOK_HANDLE)
 if (first_time) then
-  CALL mpl_init
-  ODBMP_nproc = mpl_nproc()
-  ODBMP_myproc = mpl_myrank()
+  if (MPL_NUMPROC == -1) then
+    !-- Thanks to Andreas Rhodin, DWD 27/08/2004
+    CALL MPI_INITIALIZED (LLinit, rc) ! A direct call to MPI-routine, not via MPL ;-(
+    CALL MPL_INIT(KUNIT=0) ! Regardless of LLinit, still need to get ECMWF MPL local variables in sync
+    mp_initialized_here = .not.LLinit
+  endif
+  ODBMP_nproc = MPL_NPROC()
+  ODBMP_myproc = MPL_MYRANK()
+  first_time = .FALSE.
+  CALL cODB_init(ODBMP_myproc, ODBMP_nproc)
+  if (ODBMP_nproc > 1) then
+    ienforce = 0
+    iverbose = 0
+    CALL fODB_propagate_env(ienforce, iverbose)
+  endif
   if (present(LDsync)) then
     if (LDsync) CALL ODBMP_sync()
   else
     CALL ODBMP_sync()
   endif
-  first_time = .FALSE.
 endif
 IF (LHOOK) CALL DR_HOOK('ODBMP:ODBMP_INIT',1,ZHOOK_HANDLE)
 END SUBROUTINE ODBMP_init
@@ -244,7 +260,7 @@ IF (LHOOK) CALL DR_HOOK('ODBMP:ODBMP_END',0,ZHOOK_HANDLE)
 if (mp_trace) then
   CALL cODB_trace(-1, 2,'ODBMP_end',iperform, 1)
 endif
-CALL mpl_end(KERROR=rc)
+if (mp_initialized_here) CALL MPL_END(KERROR=rc)
 IF (LHOOK) CALL DR_HOOK('ODBMP:ODBMP_END',1,ZHOOK_HANDLE)
 END FUNCTION ODBMP_end
 
@@ -269,7 +285,7 @@ if (ODBMP_nproc > 1) then
     endif
     CALL cODB_trace(-1, 2,'ODBMP_sync',trace_data,trace_len)
   endif
-  CALL mpl_barrier
+  CALL MPL_BARRIER
 endif
 IF (LHOOK) CALL DR_HOOK('ODBMP:ODBMP_SYNC',1,ZHOOK_HANDLE)
 END SUBROUTINE ODBMP_sync
@@ -301,7 +317,7 @@ if (target /= ODBMP_myproc) then
       info(3) = msgtag
       CALL cODB_trace(-1, 2,'ODBMP_testready:send',info,3)
     endif
-    CALL mpl_send(msg,kdest=target,ktag=msgtag)
+    CALL MPL_SEND(msg,kdest=target,ktag=msgtag)
   else if (with < 0) then
 !--   I'll wait in recv() until the recipient is ready
     if (mp_trace) then
@@ -310,7 +326,7 @@ if (target /= ODBMP_myproc) then
       info(3) = msgtag
       CALL cODB_trace(-1, 1,'ODBMP_testready:recv',info,3)
     endif
-    CALL mpl_recv(msg,ksource=target,ktag=msgtag,&
+    CALL MPL_RECV(msg,ksource=target,ktag=msgtag,&
      &kount=recv_count,kfrom=recv_from,krecvtag=recv_tag,kerror=rc)
     if (mp_trace) then
       info(1) = recv_from

@@ -3,7 +3,7 @@ SUBROUTINE SUAFN3
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE PARFPOS  , ONLY : JPOSSCVA ,JPOSVX2  ,JPOSFSU
+USE PARFPOS  , ONLY : JPOSSCVA ,JPOSVX2  ,JPOSFSU  ,JPOSAERO
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LARPEGEF ,NPRINTLEV,LFPOS
 USE YOMAFN
@@ -67,6 +67,7 @@ USE TYPE_FPDSPHYS, ONLY : FPDSPHY
 !      F. Taillefer : 04-05-26 Add ozone and aerosols fields
 !      Y. Bouteloup : 04-03-26 Introduction of MTS radiance
 !        A. Tompkins : 11-02-04 TCLW, TCLW
+!      A. Untch     : 05-03-15 Aerosols (ECMWF)
 !      Y. Bouteloup : 05-01-20 Introduction of atmospheric rain
 !      G. Hello     : 05-01-25 Adding snow, rain,graupel, tke
 !     ------------------------------------------------------------------
@@ -131,6 +132,16 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_TFP('Montgomery potential.....','TFP_MG  ',TFP_MG  )
   CALL PRINT_TFP('Pseudo Vertic. Divergence','TFP_VD  ',TFP_VD  )
   CALL PRINT_TFP('True Vertical NH Velocity','TFP_VW  ',TFP_VW  )
+  DO JVAR=1,JPOSAERO
+    WRITE(CLTEXT,FMT='(A18,I2.2,A5)') 'Aerosol nr ',JVAR,'.....'
+    WRITE(CLVARN,FMT='(A9,I2.2,A1)') 'TFP_AERO(',JVAR,')'
+    CALL PRINT_TFP(CLTEXT,CLVARN,TFP_AERO(JVAR))
+    IF (JVAR > ILIMIT) THEN
+      WRITE(UNIT=NULOUT, &
+       & FMT='(29X,''(truncated list - '',I2,'' variables)'')') JPOSAERO  
+      EXIT
+    ENDIF    
+  ENDDO
   DO JVAR=1,JPOSSCVA
     WRITE(CLTEXT,FMT='(A18,I2.2,A5)') 'Passive scalar nr ',JVAR,'.....'
     WRITE(CLVARN,FMT='(A9,I2.2,A1)') 'TFP_GFL(',JVAR,')'

@@ -17,6 +17,7 @@ program get_airs_odb
 !                         x_odb_ibm.f90 from Graeme Kelly & 
 !                         get_amv_odb.F90 by Neils Bormann
 ! 1.1        20030717  Jonathan Smith removed several print statements
+! 1.1?       20040309  Sami Saarinen : USE odb_module instead of odb & odbutil
 !===============================================================================
 !
 ! Declarations:
@@ -24,8 +25,7 @@ program get_airs_odb
 ! Modules used:   
 !===============================================================================
 
-  use odb
-  use odbutil            
+  USE odb_module
 
   IMPLICIT NONE
 ! Parameters:
@@ -79,6 +79,7 @@ program get_airs_odb
                   date_dbl                   ! date of observation 
 
   INTEGER, ALLOCATABLE :: data_flag(:,:) ! ODB-array for flag info
+  REAL(8), ALLOCATABLE :: zdata_flag(:,:) ! ODB-array for flag info
   INTEGER :: rc, handle, npools, pool, nrows, ncols, nra,     &  !ODB input variables 
               nrows_date, ncols_date, nrows_flag, ncols_flag, nra_flag
   INTEGER :: iobs, jobs, irec, nchans, next_fov
@@ -136,8 +137,12 @@ print *, 'added ', view_date, ' with rc = ', rc
     !get flags 
     rc = ODB_select( handle, view_flag, nrows_flag, ncols_flag, nra=nra_flag, poolno=pool )
     print *, 'ODB pool selected', pool
-    allocate( data_flag(nra_flag,0:ncols_flag) )   
-    rc = ODB_get( handle, view_flag, data_flag, nrows_flag, poolno=pool )
+    allocate(zdata_flag(nra_flag,0:ncols_flag) )   
+    rc = ODB_get( handle, view_flag, zdata_flag, nrows_flag, poolno=pool )
+    allocate( data_flag(nra_flag,ncols_flag) )   
+    data_flag(1:nra_flag, 1:ncols_flag) = zdata_flag(1:nra_flag, 1:ncols_flag)
+    deallocate(zdata_flag)
+
     !loop over each field of view in this pool 
     iobs=1 
     fovs: DO WHILE (iobs < nrows)  ! NOT NOW 324*200 )   ! was "nrows)" but just take first 200 fov or so from each pool 

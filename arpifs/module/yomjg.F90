@@ -42,8 +42,10 @@ SAVE
 !     LJB_NONLINEAR_CVO3: .T. => use the nonlinearly normalized ozone
 !                                 control variable
 !                                 (linearized in the inner loops)
+!     LJB_SPINDOWN: .T. => limit q-increments to reduce spindown
 !     LJBBALBETA: .T. => use the beta-plane balance for Aladin Jb
 !     NPSMAX: truncation of the bi-Fourier f for the beta-plane in Aladin Jb
+!     TMEANUVER: Vertical profiles of std dev for Aladin mean wind components (U,V)
 
 !     --------------------  Jb Internal arrays ------------------------
 
@@ -117,6 +119,7 @@ LOGICAL :: LJB_OMEGA_BALANCE
 LOGICAL :: LJB_NONLINEAR_BALANCE
 LOGICAL :: LJB_NONLINEAR_CVHUM
 LOGICAL :: LJB_NONLINEAR_CVO3
+LOGICAL :: LJB_SPINDOWN
 LOGICAL :: LJBBALBETA
 
 INTEGER(KIND=JPIM) :: NGEOBAL
@@ -153,6 +156,7 @@ REAL(KIND=JPRB),ALLOCATABLE:: FGEDVNO3(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: FGEGVNO3(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: EPSBALM(:)
 REAL(KIND=JPRB),ALLOCATABLE:: EPSBALW(:)
+REAL(KIND=JPRB),ALLOCATABLE:: TMEANUVER(:,:)
 
 TYPE FCEMN_STRUCT
 REAL(KIND=JPRB) :: PS

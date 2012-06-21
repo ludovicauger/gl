@@ -60,6 +60,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "suvertfe1.intfb.h"
 #include "suvertfe3.intfb.h"
+#include "suvertfe3d.intfb.h"
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUVERTFE',0,ZHOOK_HANDLE)
@@ -70,6 +71,7 @@ IF(LVERTFE) THEN
   ELSEIF(NVSCH == 3) THEN
 ! setup cubic finite element scheme
     CALL SUVERTFE3
+    CALL SUVERTFE3D
   ELSE
     WRITE(NULERR,*) ' SUVERTFE: INVALID VALUE OF NVSCH: ',NVSCH
   ENDIF

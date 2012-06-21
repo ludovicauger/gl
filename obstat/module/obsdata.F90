@@ -1,15 +1,15 @@
 !-----------------------------------------------------------------------
 
+
 module obsdata         ! holds the definition of the obs data structure 
                        ! and the decoded obs feedback data
 
 implicit none
-integer, parameter :: nbfbk_real=20 ! hard-wired number of feedback real items per data
-integer, parameter :: nbfbk_int=7   ! hard-wired number of feedback integer items per data
-integer, parameter :: nvirtual=6    ! hard-wired number of virtual items per data
 
-integer nbdata                ! number of data items in mfbk/afbk
-integer nfbkdim               ! first dimension of mfbk/afbk (only 1:nbdata used)
+integer nbdata                ! number of data items in rfbk/mfbk
+integer nfbkdim               ! first dimension of rfbk/mfbk (only 1:nbdata used)
+integer nbfbk_real, nbfbk_int, nvirtual ! number of real, integer and
+                          ! virtual items in rfbk, mfbk and local arrays
 integer, allocatable :: mfbk(:,:)  ! to hold the data
 real,    allocatable :: rfbk(:,:)  ! to hold the data
                                    ! when allocated it is rfbk(nfbkdim,nbfbk)
@@ -30,13 +30,15 @@ integer ntotchunk  ! expected total number of i/o chunks (=nb of ODB pools)
 real(kind=8), allocatable :: robsar(:)  ! CMA observation subarray
 
 
-character(len=40) :: cobit(nbfbk_real+nbfbk_int+nvirtual)     ! array naming each obs item + virtual items
+character(len=40), allocatable :: cobit(:)   ! array naming each obs item + virtual items
 ! list of nbfbk indices in array
 ! the values of these indices and their comment strings are defined in routine iniglob
-integer idsta,irsta,irevt,irspe,idflg,idevt,ivirt,irtyp,idtyp,irins   !  1..10
+integer, allocatable :: ifbkloc(:) ! ifbkloc links the item number 
+  ! with the location in the rfbk and mfbk files
+integer idsta,irsta,irevt,irspe,idflg,idevt,irtyp,idtyp,irins   !  1..10
 integer irlat,irlon,idpre,irtim,idval,ifgdp,iandp,iober,ifger,il1dp   ! 11..20
-integer ih1dp,il2dp,ipbgr,ipval,ibcor,idate,istid                     ! 20..27
-integer iubfg,iwind,inccv,ibent,iafit,ihbhr                           ! 28..33, virtual
+integer ih1dp,il2dp,ipbgr,ipval,ibcor,idate,istid,ibcctrl             ! 20..27
+integer iubfg,iwind,inccv,ibent,iafit,ihbhr,isoe,ibfit,iarfit,ibrfit  ! 28..37
 
 end module obsdata
 

@@ -13,7 +13,16 @@ SAVE
 
 ! FJBCOST  :  VALUE OF THE COST-FUNCTION
 
+! The following allows more control than LGUESS which
+! switches off all of the following and Jq.
+! LJBZERO : Runs 4D-Var without Jb
+! LJPZERO : Runs 4D-Var without background term for parameters
+!           (this is here because it can contain more than VARBC)
+! LJTZERO : Runs 4D-Var without background term for TOVS cv
+! LJLZERO : Runs 4D-Var without background term for LELAM cv
+
 REAL(KIND=JPRB) :: FJBCOST
+LOGICAL :: LJBZERO, LJPZERO, LJLZERO, LJTZERO
 
 !     ------------------------------------------------------------------
 END MODULE YOMCOSJB

@@ -74,7 +74,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE yom_amv_reassign, ONLY : tpc_info, npc_info, &
- & jpmax_nam_len, jpmax_npreds, amv_pc_info  
+ & jpmax_nam_len, jpmax_npreds, amv_pc_info,jpmax_regfiles
 USE yomlun   , ONLY : nulout, nulerr
 USE yomana   , ONLY : nandat
 USE YOMANCS  , ONLY : NMDI
@@ -102,7 +102,7 @@ CHARACTER(LEN=256)     :: cldum
 LOGICAL, ALLOCATABLE, DIMENSION(:)   :: llgood_pc_info
 LOGICAL               :: llfileok
 INTEGER(KIND=JPIM)    :: IDCHANNEL_PER_METHOD
-CHARACTER(LEN=8)      :: CHIDCHANNEL_PER_METHOD
+CHARACTER(LEN=8)      :: CLIDCHANNEL_PER_METHOD
 
 INTEGER(KIND=JPIM) :: IRET_SATOB,IMETHOD,INFO(1),ILEN,ICDTYP,ICDTYP_LAST,J,IGEOSATN
 REAL(KIND=JPRB)    :: ZINFO(1)
@@ -112,10 +112,10 @@ INTEGER(KIND=JPIM)                   :: isat_id          ! SATID for which cor. 
 INTEGER(KIND=JPIM)                   :: icomp_method_number! Comp. method number
 INTEGER(KIND=JPIM)                   :: ipreds             ! Number of predictors used
 CHARACTER(LEN=jpmax_nam_len),       &
- & DIMENSION(jpmax_npreds)   :: clpred_names       ! Names of predictors used  
+ & DIMENSION(jpmax_npreds)           :: clpred_names       ! Names of predictors used  
 REAL(KIND=JPRB)                      :: zsat_lon           ! Longitude of satellite
-LOGICAL                     :: lasym_fgcheck      ! Asym check on/off
-CHARACTER(LEN=16)           :: clobs_oper         ! Obs operator method
+LOGICAL                              :: lasym_fgcheck      ! Asym check on/off
+CHARACTER(LEN=32)                    :: clobs_oper         ! Obs operator method
 REAL(KIND=JPRB)                      :: zsigma             ! Sigma used for obs operator
 REAL(KIND=JPRB)                      :: zrejmod_factor     ! Factor for fg check tuning
 REAL(KIND=JPRB)                      :: zoerr_factor       ! Factor for obs error tuning
@@ -150,26 +150,26 @@ JOT(NSATOB)%size=0
 
 CALL GETDB('GETSATOBID', 0, IRET_SATOB, INFO, 0, ZINFO,0,-1,-1,-1,-1,-1,-1)
 
-!     1.1.2 The MOBSU-array may contain duplicates; one per PE
+!     1.1.2 The ROBSU-array may contain duplicates; one per PE
 !           The duplicates are removed in this loop.
 ILEN=0
 IF(IRET_SATOB > 0) THEN
-  ICDTYP_LAST=MOBSU(1,MDB_CODETYPE_AT_HDR)
+  ICDTYP_LAST=ROBSU(1,MDB_CODETYPE_AT_HDR)
   ILEN=1
 ENDIF
 DO J=2,IRET_SATOB
-  ICDTYP=MOBSU(J,MDB_CODETYPE_AT_HDR)
-  IF(MOBSU(J,MDB_SATID_AT_SAT) /= MOBSU(ILEN,MDB_SATID_AT_SAT) .OR. &
+  ICDTYP=ROBSU(J,MDB_CODETYPE_AT_HDR)
+  IF(ROBSU(J,MDB_SATID_AT_SAT) /= ROBSU(ILEN,MDB_SATID_AT_SAT) .OR. &
      & ICDTYP                    /= ICDTYP_LAST .OR. &
-     & MOBSU(J,MDBSBCMM)         /= MOBSU(ILEN,MDBSBCMM) ) THEN  
+     & ROBSU(J,MDBSBCMM)         /= ROBSU(ILEN,MDBSBCMM) ) THEN  
     ILEN=ILEN+1
-    MOBSU(ILEN,MDB_SATID_AT_SAT)   =MOBSU(J,MDB_SATID_AT_SAT)
-    MOBSU(ILEN,MDB_INSTTYPE_AT_HDR)=MOBSU(J,MDB_INSTTYPE_AT_HDR)
-    MOBSU(ILEN,MDB_RETRTYPE_AT_HDR)=MOBSU(J,MDB_RETRTYPE_AT_HDR)
-    MOBSU(ILEN,MDB_AREATYPE_AT_HDR)=MOBSU(J,MDB_AREATYPE_AT_HDR)
-    MOBSU(ILEN,MDB_CODETYPE_AT_HDR)=MOBSU(J,MDB_CODETYPE_AT_HDR)
-    MOBSU(ILEN,MDBSBCMM)           =MOBSU(J,MDBSBCMM)
-    ICDTYP_LAST=MOBSU(ilen,MDB_CODETYPE_AT_HDR)
+    ROBSU(ILEN,MDB_SATID_AT_SAT)   =ROBSU(J,MDB_SATID_AT_SAT)
+    ROBSU(ILEN,MDB_INSTTYPE_AT_HDR)=ROBSU(J,MDB_INSTTYPE_AT_HDR)
+    ROBSU(ILEN,MDB_RETRTYPE_AT_HDR)=ROBSU(J,MDB_RETRTYPE_AT_HDR)
+    ROBSU(ILEN,MDB_AREATYPE_AT_HDR)=ROBSU(J,MDB_AREATYPE_AT_HDR)
+    ROBSU(ILEN,MDB_CODETYPE_AT_HDR)=ROBSU(J,MDB_CODETYPE_AT_HDR)
+    ROBSU(ILEN,MDBSBCMM)           =ROBSU(J,MDBSBCMM)
+    ICDTYP_LAST=ROBSU(ilen,MDB_CODETYPE_AT_HDR)
   ENDIF
 ENDDO
 NSATOBGRP=ILEN
@@ -191,10 +191,10 @@ JOT(NSATOB)%name=CCMOOTP(NSATOB)
 NJOTTSZ = NJOTTSZ + NSATOBGRP * (NJOTITEMS*JPXVAR)
 
 do J=1,NSATOBGRP
-  ICDTYP=MOBSU(J,MDB_CODETYPE_AT_HDR)
-  IMETHOD=MOBSU(J,MDBSBCMM)
+  ICDTYP=ROBSU(J,MDB_CODETYPE_AT_HDR)
+  IMETHOD=ROBSU(J,MDBSBCMM)
 
-  SATOBGRP_TABLE(J)%bufrid   = MOBSU(j,MDB_SATID_AT_SAT)
+  SATOBGRP_TABLE(J)%bufrid   = ROBSU(j,MDB_SATID_AT_SAT)
   SATOBGRP_TABLE(J)%codetype = ICDTYP
   SATOBGRP_TABLE(J)%method   = IMETHOD
   SATOBGRP_TABLE(J)%satgroup = J
@@ -230,18 +230,20 @@ do J=1,NSATOBGRP
       IDCHANNEL_PER_METHOD=IMETHOD/100
       IMETHOD=MOD(IMETHOD,100)
       IF(IMETHOD >= 0 .AND. IMETHOD <= MXMETHOD) THEN
-         CHIDCHANNEL_PER_METHOD='        '
+         CLIDCHANNEL_PER_METHOD='        '
          IF(IDCHANNEL_PER_METHOD > 0 .AND. IDCHANNEL_PER_METHOD <= 9) THEN
-            WRITE(CHIDCHANNEL_PER_METHOD,'(I1)') IDCHANNEL_PER_METHOD
+            WRITE(CLIDCHANNEL_PER_METHOD,'(I1)') IDCHANNEL_PER_METHOD
          ELSEIF(IDCHANNEL_PER_METHOD >= 10 .AND. IDCHANNEL_PER_METHOD <= 99) THEN
-            WRITE(CHIDCHANNEL_PER_METHOD,'(I2)') IDCHANNEL_PER_METHOD
+            WRITE(CLIDCHANNEL_PER_METHOD,'(I2)') IDCHANNEL_PER_METHOD
          ELSEIF(IDCHANNEL_PER_METHOD >= 100 .AND. IDCHANNEL_PER_METHOD <= 999) THEN
-            WRITE(CHIDCHANNEL_PER_METHOD,'(I3)') IDCHANNEL_PER_METHOD
+            WRITE(CLIDCHANNEL_PER_METHOD,'(I3)') IDCHANNEL_PER_METHOD
          ENDIF
-         JOT(NSATOB)%jost(J)%sname(22:32) = TRIM(CHMETHOD(IMETHOD))//TRIM(CHIDCHANNEL_PER_METHOD)
+         JOT(NSATOB)%jost(J)%sname(22:32) = TRIM(CHMETHOD(IMETHOD))//TRIM(CLIDCHANNEL_PER_METHOD)
       ELSE
-         WRITE(nulerr,*) '***ERROR IN SUAMV: IMETHOD=',IMETHOD,' OUT OF RANGE'
-         CALL ABORTDB('SUAMV','IMETHOD OUT OF RANGE', IMETHOD)
+         JOT(NSATOB)%jost(J)%sname(22:32) = 'UNKNOWN'
+         WRITE(nulerr,*) '***WARNING IN SUAMV: IMETHOD=',IMETHOD,' OUT OF RANGE', &
+    &                   'CHECK IS NEEDED !'
+!         CALL ABORTDB('SUAMV','IMETHOD OUT OF RANGE', IMETHOD)
       ENDIF
   ENDIF
 enddo
@@ -276,7 +278,7 @@ ELSE
    & FILE=TRIM(clamv_reassign_info))  
 ENDIF
 
-npc_info = 20     ! Maximum number of correction models
+npc_info =  jpmax_regfiles   ! Maximum number of correction models
 ALLOCATE(YL_TMP_PC_INFO(npc_info))
 ALLOCATE(llgood_pc_info(npc_info))
 llgood_pc_info = .FALSE.
@@ -427,7 +429,7 @@ WRITE(nulout,*) '==================================='
 DO j=1,nsatobgrp
   WRITE(nulout,*) 'Satellite ID: ', satobgrp_table(j)%bufrid
   WRITE(nulout,*) 'Computational method: '//     &
-   & TRIM(chmethod(satobgrp_table(j)%method))  
+   & TRIM(chmethod(MOD(satobgrp_table(j)%method,100)))  
   WRITE(nulout,*) '  (',satobgrp_table(j)%method,')'
   WRITE(nulout,*) 'Asymmetric check: ',satobgrp_table(j)%asym_fgcheck
   WRITE(nulout,*) 'Obs operator method: ',satobgrp_table(j)%obs_oper

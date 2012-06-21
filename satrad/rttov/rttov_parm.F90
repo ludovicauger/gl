@@ -50,8 +50,8 @@ Subroutine rttov_parm (&
   Implicit None
   !
   ! Subroutine arguments
-  Integer(Kind=jpim),  Intent(in)    :: nchan           ! Number of channels requested  
   Integer(Kind=jpim),  Intent(in)    :: nprofiles       ! Number of profiles
+  Integer(Kind=jpim),  Intent(in)    :: nchan(nprofiles)! Number of channels requested  
   Integer(Kind=jpim),  Intent(in)    :: ksat
   Integer(Kind=jpim),  Intent(out)   :: nchannels       ! Number of radiances computed  
   Integer(Kind=jpim),  Intent(out)   :: nfrequencies    ! Number of frequencies

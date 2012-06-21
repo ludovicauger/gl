@@ -11,14 +11,20 @@ SUBROUTINE CVTEST(YDINCR)
 !     Modifications.
 !     --------------
 !       Original 20-Nov-2003
+!       Y.Tremolet    28-Sep-2004 Print test for each component
+!       C.Fischer  30-May-2005 Add Ts control variable
 !     ------------------------------------------------------------------
 
-USE PARKIND1, ONLY: JPRB
+USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 USE YOMLUN  , ONLY: NULOUT
 USE YOMJG   , ONLY: LSUBBG
-USE YOMCVA  , ONLY: YSCALP
+USE YOMCVA  , ONLY: YSCALP, NVA3D, NVA2D, NGRBVAR
+USE YOMSPJB , ONLY: SPA3JB, SPA2JB
+USE YOMDIM  , ONLY: NSMAX, NMSMAX
+USE YOMWAVELET, ONLY: LJBWAVELET
 USE CONTROL_VECTORS
+USE SPECTRAL_FIELDS
 
 ! ----------------------------------------------------------------------
 
@@ -26,17 +32,24 @@ IMPLICIT NONE
 
 TYPE(CONTROL_VECTOR),INTENT(IN) :: YDINCR
 
-TYPE(control_vector) :: YLX, YLY, YLA, YLB
-REAL(KIND=JPRB) :: zz1, zz2, zz3
-LOGICAL :: llsub, ll1, ll0
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+TYPE(control_vector) :: YLCV_Y, YLCV_A
+TYPE(spectral_field) :: YLSP_X, YLSP_B
 
-#include "cain.intfb.h"
-#include "cainin.intfb.h"
+REAL(KIND=JPRB) :: zz1, zz2, zz3, znorm(6,5), zsp1(1,0)
+INTEGER(KIND=JPIM) :: jj
+LOGICAL :: llsub, ll1, ll0
+INTEGER(KIND=JPIM) :: ISEED
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+CHARACTER(LEN=30) :: clfmt
+
 #include "chavar.intfb.h"
 #include "chavarin.intfb.h"
 #include "chavarinad.intfb.h"
+#include "copy_spa2spec.intfb.h"
+#include "copy_spec2spa.intfb.h"
 #include "random_ctlvec.intfb.h"
+#include "prt_ctlvec_norms.intfb.h"
+#include "spnorm.intfb.h"
 
 ! ------------------------------------------------------------------
 
@@ -49,29 +62,68 @@ LSUBBG =.false.
 LL1=.true.
 LL0=.false.
 
+znorm(:,:)=0.0_JPRB
+clfmt='(A,4(ES12.6,2X),F8.1)'
+
+CALL ALLOCATE_CTLVEC(YLCV_Y)
+CALL ALLOCATE_CTLVEC(YLCV_A)
+CALL ALLOCATE_SPEC(YLSP_X,NSMAX,NMSMAX,NVA3D,NVA2D,0,NGRBVAR)
+CALL ALLOCATE_SPEC(YLSP_B,NSMAX,NMSMAX,NVA3D,NVA2D,0,NGRBVAR)
+
 ! ------------------------------------------------------------------
 ! TEST CHAVARIN/CHAVAR
 ! ------------------------------------------------------------------
 
-CALL ALLOCATE_CTLVEC(YLX)
-CALL ALLOCATE_CTLVEC(YLY)
-CALL ALLOCATE_CTLVEC(YLA)
-CALL ALLOCATE_CTLVEC(YLB)
-YLX%data=YDINCR%data
+YLCV_A=YDINCR
 
-CALL CHAVARIN(YLX)
-CALL CHAVAR(YLY)
+!--- remove the component of YDINCR that projects onto the null space
+IF (LJBWAVELET) THEN
+  CALL CHAVARIN(YLCV_A,.FALSE.)
+  CALL CHAVAR(YLCV_A)
+ENDIF
 
-YLA%data(:)=YLY%data(:)-YLX%data(:)
-zz1=CTLVEC_NORM(YLX)
-zz2=CTLVEC_NORM(YLY)
-zz3=CTLVEC_NORM(YLA)
+!--- test
+CALL CHAVARIN(YLCV_A,.FALSE.)
+CALL CHAVAR(YLCV_Y)
+
+CALL CTLVEC_SQNORM(YLCV_A,znorm(1,1),znorm(2,1),znorm(3,1),znorm(4,1),znorm(5,1),znorm(6,1))
+CALL CTLVEC_SQNORM(YLCV_Y,znorm(1,2),znorm(2,2),znorm(3,2),znorm(4,2),znorm(5,2),znorm(6,2))
+
+YLCV_Y%data(:)=YLCV_Y%data(:)-YLCV_A%data(:)
+CALL CTLVEC_SQNORM(YLCV_Y,znorm(1,3),znorm(2,3),znorm(3,3),znorm(4,3),znorm(5,3),znorm(6,3))
+
+zz1=SQRT(SUM(znorm(:,1)))
+zz2=SQRT(SUM(znorm(:,2)))
+zz3=SQRT(SUM(znorm(:,3)))
+znorm(:,:)=SQRT(znorm(:,:))
+
+DO jj=1,6
+  IF (znorm(jj,1)>TINY(zz1)) THEN
+    znorm(jj,4)=znorm(jj,3)/znorm(jj,1)
+  ELSE
+    znorm(jj,4)=-1.0_JPRB
+  ENDIF
+  IF (znorm(jj,4)>0.0_JPRB) znorm(jj,5)=znorm(jj,4)/EPSILON(zz1)
+ENDDO
+
+WRITE(NULOUT,'(A)') ' CVTEST ------------------------'
+WRITE(NULOUT,'(A)') ' CVTEST Test of CHAVARIN inverse'
+WRITE(NULOUT,'(A)') ' CVTEST ------------------------'
+WRITE(NULOUT,'(2A)')' CVTEST           Input         Output',&
+                           & '        Error        Rel. Err    /EPSILON'
+IF (YLCV_A%linitcv)   WRITE(NULOUT,clfmt)' CVTEST INITCV ',znorm(1,:)
+IF (YLCV_A%nmoderr>0) WRITE(NULOUT,clfmt)' CVTEST MODERR ',znorm(2,:)
+IF (YLCV_A%ltovscv)   WRITE(NULOUT,clfmt)' CVTEST TOVSCV ',znorm(3,:)
+IF (YLCV_A%lam1d)     WRITE(NULOUT,clfmt)' CVTEST LAMCV  ',znorm(4,:)
+IF (YLCV_A%npara>0)   WRITE(NULOUT,clfmt)' CVTEST PARACV ',znorm(5,:)
+IF (YLCV_A%ltscv)     WRITE(NULOUT,clfmt)' CVTEST TSCV   ',znorm(6,:)
+
 WRITE(NULOUT,'(A)')' CVTEST ------------------------'
 WRITE(NULOUT,'(A)')' CVTEST Test of CHAVARIN inverse'
 WRITE(NULOUT,'(A)')' CVTEST ------------------------'
-WRITE(NULOUT,'(A,E22.16)')' CVTEST norm ZX   =',zz1
-WRITE(NULOUT,'(A,E22.16)')' CVTEST norm ZY   =',zz2
-WRITE(NULOUT,'(A,E22.16)')' CVTEST norm error=',zz3
+WRITE(NULOUT,'(A,ES22.16)')' CVTEST norm ZX   =',zz1
+WRITE(NULOUT,'(A,ES22.16)')' CVTEST norm ZY   =',zz2
+WRITE(NULOUT,'(A,ES22.16)')' CVTEST norm error=',zz3
 IF (zz1>TINY(zz1)) THEN
   zz2=zz3/zz1*100.0_JPRB
   WRITE(NULOUT,'(A,F9.1,A)')' CVTEST Relative Error=',zz2,'%'
@@ -80,26 +132,31 @@ ENDIF
 ! ------------------------------------------------------------------
 ! TEST CHAVARIN/CHAVARINAD
 ! ------------------------------------------------------------------
-CALL RANDOM_CTLVEC(YLA,LL1,LL1,LL0,LL0,LL0)
-CALL RANDOM_CTLVEC(YLB,LL1,LL1,LL0,LL0,LL0)
+ISEED=1
+CALL RANDOM_CTLVEC(YLCV_A,LL1,LL1,LL0,LL0,LL0,LL0,ISEED)
+ISEED=101
+CALL RANDOM_SPECTRAL_FIELD(YLSP_B,ISEED)
 
 ! ------------------------------------------------------------------
 ! Direct integration: Calculation of <CHAVARIN.ZA,ZB>.
 ! ------------------------------------------------------
 
-YLX = 0.0_JPRB
-CALL CHAVARIN(YLA)
-CALL CAININ(YLX)
-zz1 = DOT_PRODUCT(YLX,YLB,YSCALP)
+CALL CHAVARIN(YLCV_A,.FALSE.)
+
+YLSP_X = 0.0_JPRB
+CALL COPY_SPA2SPEC (NVA3D,NVA2D,0,SPA3JB,SPA2JB,ZSP1,YLSP_X)
+zz1 = DOT_PRODUCT(YLSP_X,YLSP_B,.TRUE.)
 
 ! ------------------------------------------------------------------
 ! Adjoint integration: Calculation of <ZA,CHAVARINAD.ZB>.
 ! ---------------------------------------------------------
 
-YLY = 0.0_JPRB
-CALL CAIN(YLB)
-CALL CHAVARINAD(YLY)
-zz2 = DOT_PRODUCT(YLA,YLY,YSCALP)
+CALL COPY_SPEC2SPA (NVA3D,NVA2D,0,YLSP_B,SPA3JB,SPA2JB,ZSP1)
+call spnorm(1)
+YLCV_Y = 0.0_JPRB
+CALL CHAVARINAD(YLCV_Y,.FALSE.)
+CALL PRT_CTLVEC_NORMS(YLCV_Y,'YLCV_Y')
+zz2 = DOT_PRODUCT(YLCV_A,YLCV_Y,YSCALP)
 
 ! ------------------------------------------------------------------
 
@@ -121,10 +178,10 @@ WRITE(NULOUT,'(A)')' CVTEST ------------------------'
 
 ! ------------------------------------------------------------------
 
-CALL DEALLOCATE_CTLVEC(YLX)
-CALL DEALLOCATE_CTLVEC(YLY)
-CALL DEALLOCATE_CTLVEC(YLA)
-CALL DEALLOCATE_CTLVEC(YLB)
+CALL DEALLOCATE_CTLVEC(YLCV_Y)
+CALL DEALLOCATE_CTLVEC(YLCV_A)
+CALL DEALLOCATE_SPEC(YLSP_X)
+CALL DEALLOCATE_SPEC(YLSP_B)
 LSUBBG =llsub
 WRITE(NULOUT,'(A)')' CVTEST End CHAVAR Test'
 WRITE(NULOUT,'(A)')' CVTEST ------------------------'

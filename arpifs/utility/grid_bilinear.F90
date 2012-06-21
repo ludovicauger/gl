@@ -1,5 +1,6 @@
-SUBROUTINE GRID_BILINEAR(KLAT_OUT,KLON_OUT,PLAT_OUT, &
- & PFLD_IN,KOUT,PFLD_OUT)  
+SUBROUTINE GRID_BILINEAR(KLAT_IN,KLON_IN,PLAT_IN,KIN,&
+                       & KLAT_OUT,KLON_OUT,PLAT_OUT,KOUT,&
+                       & PFLD_IN,PFLD_OUT)  
 
 !    Purpose.
 !    --------
@@ -11,11 +12,15 @@ SUBROUTINE GRID_BILINEAR(KLAT_OUT,KLON_OUT,PLAT_OUT, &
 !    -------------------
 
 !    Input:
-!      KLAT_OUT - numer of latitude rows of the output grid
+!      KLAT_IN  - number of latitude rows of the input grid
+!      KLON_IN  - number of longitudes for each row of the input grid
+!      PLAT_IN  - latitude (radians) of each row of the input grid
+!      KOUT     - size of input array
+!      KLAT_OUT - number of latitude rows of the output grid
 !      KLON_OUT - number of longitudes for each row of the output grid
 !      PLAT_OUT - latitude (radians) of each row of the output grid
-!      PFLD_IN  - array of grid values at input resolution
 !      KOUT     - size of output array
+!      PFLD_IN  - array of grid values at input resolution
 
 !    Output:
 !      PFLD_OUT - array of interpolated values
@@ -34,55 +39,47 @@ SUBROUTINE GRID_BILINEAR(KLAT_OUT,KLON_OUT,PLAT_OUT, &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM, ONLY : NDGLG
-USE YOMGEM, ONLY : NGPTOTG, NLOENG
-USE YOMLEG, ONLY : RLATIG
 USE YOMCST, ONLY : RPI
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLAT_IN 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON_IN(KLAT_IN) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT_IN(KLAT_IN) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLAT_OUT 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KOUT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON_OUT(KLAT_OUT) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT_OUT(KLAT_OUT) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PFLD_IN(NGPTOTG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLD_OUT(KOUT) 
-INTEGER(KIND=JPIM) :: ilat_in
-INTEGER(KIND=JPIM) :: ilon_in(NDGLG)
-REAL(KIND=JPRB) :: Z_XLAT_IN(NDGLG)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOUT 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFLD_IN(KIN) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLD_OUT(KOUT)
 
 INTEGER(KIND=JPIM) :: jlat, jlon, ilats, ilatn, isw, inw, ise, ine, ii
 REAL(KIND=JPRB) :: zlat, zlon, zdlon, zdlonn, zdlons, zwgtlat, zwgtnw, zwgtsw, &
  & zlonnw, zlonsw  
-INTEGER(KIND=JPIM) :: ind(NDGLG)
+INTEGER(KIND=JPIM) :: ind(KLAT_IN)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-!!! NLOENG and RLATIG can contain extra values !!!
 IF (LHOOK) CALL DR_HOOK('GRID_BILINEAR',0,ZHOOK_HANDLE)
-ilat_in=NDGLG
-DO ii=1,ilat_in
-  ilon_in(ii)=nloeng(ii)
-  Z_XLAT_IN(ii)=rlatig(ii)
-ENDDO
 
 ii=0
-DO jlat=1,ilat_in
+DO jlat=1,klat_in
   ind(jlat)=ii
-  ii=ii+ilon_in(jlat)
+  ii=ii+klon_in(jlat)
 ENDDO
 
 ii=0
 CALL GSTATS(1989,0)
 DO jlat=1,klat_out
   zlat = plat_out(jlat)
-  IF (zlat <= Z_XLAT_IN(ilat_in)) THEN
-    ilats = ilat_in
-    ilatn = ilat_in
+  IF (zlat <= PLAT_IN(klat_in)) THEN
+    ilats = klat_in
+    ilatn = klat_in
   ELSE
     ilats = 1
-    DO WHILE (zlat < Z_XLAT_IN(ilats))
+    DO WHILE (zlat < PLAT_IN(ilats))
       ilats = ilats+1
     ENDDO
     ilatn = MAX(1,ilats-1)
@@ -91,20 +88,20 @@ DO jlat=1,klat_out
   IF (ilatn == ilats) THEN
     zwgtlat = 0.
   ELSE
-    zwgtlat = (zlat-Z_XLAT_IN(ilatn))/(Z_XLAT_IN(ilats)-Z_XLAT_IN(ilatn))
+    zwgtlat = (zlat-PLAT_IN(ilatn))/(PLAT_IN(ilats)-PLAT_IN(ilatn))
   ENDIF
 
   zdlon  = 2.0*RPI/klon_out(jlat)
-  zdlons = 2.0*RPI/ilon_in(ilats)
-  zdlonn = 2.0*RPI/ilon_in(ilatn)
+  zdlons = 2.0*RPI/klon_in(ilats)
+  zdlonn = 2.0*RPI/klon_in(ilatn)
 
   DO jlon=1,klon_out(jlat)
     zlon=(jlon-1)*zdlon
 
-    isw = 1+MOD(INT(zlon/zdlons), ilon_in(ilats))
-    inw = 1+MOD(INT(zlon/zdlonn), ilon_in(ilatn))
-    ise = 1+MOD(isw, ilon_in(ilats) )
-    ine = 1+MOD(inw, ilon_in(ilatn) )
+    isw = 1+MOD(INT(zlon/zdlons), klon_in(ilats))
+    inw = 1+MOD(INT(zlon/zdlonn), klon_in(ilatn))
+    ise = 1+MOD(isw, klon_in(ilats) )
+    ine = 1+MOD(inw, klon_in(ilatn) )
 
     zlonsw = zdlons*(isw-1)
     zlonnw = zdlonn*(inw-1)

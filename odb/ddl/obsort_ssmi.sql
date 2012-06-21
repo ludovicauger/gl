@@ -14,7 +14,6 @@ CREATE VIEW obsort_ssmi AS
     FROM index, hdr, sat, ssmi
    WHERE obstype = $satem
      AND codetype = $ssmi
-//   AND obschar.codetype = $ssmi
      AND (   ($all = 1)
 	  OR ($all = 0 AND status.active = 1)
 	  OR ($all = 2 AND zone@hdr = 1) )

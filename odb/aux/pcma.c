@@ -6,11 +6,13 @@ int pcma_blocksize = MINBLOCK;
 int pcma_verbose   = 0;
 int pcma_restore_packed = 0;
 
+/* These two following lines moved to pcma_mdis.c on 23-Nov-2004 by SS
 double pcma_nmdi = NMDI;
 double pcma_rmdi = RMDI;
+ */
 
 static 
-int (*pack_func_list[])
+int (*pack_func_list[MAXPACKFUNC])
 (int method,
  FILE *fp_out, 
  const double cma[], int lencma, 
@@ -20,7 +22,7 @@ int (*pack_func_list[])
 {
   pcma_1_driver,  /* Method 1 : adaptive, averaged */
   pcma_2_driver,  /* Method 2 : Integer ZERO, RMDI_1 & RMDI_2 packing */
-  pcma_3_driver,  /* Method 3 : Lempel-Ziv-Welch */
+  pcma_3_driver,  /* Method 3 : Lempel-Ziv-Welch  (does not vectorize) */
   pcma_5_driver,  /* Method 5 : Same as 2, but also compresses small numbers [1..255] */
   pcma_9_driver,  /* Method 9 : repeated word */
   /* Methods 11..19 : 10 + # of signicant digits ; loss of flp. pnt. accurracy */
@@ -28,7 +30,8 @@ int (*pack_func_list[])
   /* Methods 21..29 : 20 + # of signicant digits ; loss of flp. pnt. accurracy ;
      with 10^exponent scaling (a sort of merger of method#1 and methods#11..19) */
   pcma_21to29_driver,
-  pcma_255_driver, /* Method 255 : Only RMDI's will be packed */
+  pcma_4_driver,   /* Method  4 : Delta packing (does not vectorize) */
+  pcma_4_driver,   /* Method 94 : Just a filler/pseudo-method for use by pcma_9.c */
 };
 
 
@@ -63,10 +66,22 @@ pcma(        FILE *fp_in,
   case 9:
   case 11: case 12: case 13: case 14: case 15: case 16: case 17: case 18: case 19:
   case 21: case 22: case 23: case 24: case 25: case 26: case 27: case 28: case 29:
+  case 4:  case 94:
     if (sizeof(double)/sizeof(unsigned int) != 2) {
-      /* Error : There ain't exactly two uint words per double word */
+      fprintf(stderr,
+	      "pcma(#%d): There ain't exactly two uint words per double prec. word\n",
+	      method);
       rc = -2;
       goto finish;
+    }
+    if (method == 4) {
+      if (sizeof(u_ll_t)/sizeof(unsigned int) != 2) {
+      fprintf(stderr,
+	      "pcma(#%d): There ain't exactly two uint words per unsigned long long int\n",
+	      method);
+	rc = -7;
+	goto finish;
+      }
     }
     break;
  
@@ -75,7 +90,7 @@ pcma(        FILE *fp_in,
 
   default:
     /* Error : Unrecognized packing method */
-    fprintf(stderr,"pcma(): Invalid packing method#%d\n",method);
+    fprintf(stderr,"pcma(#%d): Invalid packing method\n",method);
     rc = -1;
     goto finish;
   } /* switch (method) */
@@ -125,8 +140,8 @@ pcma(        FILE *fp_in,
     ALLOC(report, pcma_blocksize);
     if (!report) {
       fprintf(stderr,
-	      "pcma(): Unable to allocate initial space (%d DP-words) for a CMA-data\n",
-	      pcma_blocksize);
+	      "pcma(#%d): Unable to allocate initial space (%d DP-words) for a CMA-data\n",
+	      method, pcma_blocksize);
       rc = errno;
       goto finish;
     }
@@ -143,7 +158,7 @@ pcma(        FILE *fp_in,
 	jack.d = oneword;
 	if (jack.PCMA_word == PCMA) {
 	  /* Sorry, this ain't going to work; file is PCMA-packed already */
-	  fprintf(stderr,"pcma(): File has already been packed\n");
+	  fprintf(stderr,"pcma(#%d): File has already been packed\n",method);
 	  rc = -3;
 	  break;
 	}
@@ -158,8 +173,8 @@ pcma(        FILE *fp_in,
 
       if (!report) {
 	fprintf(stderr,
-		"pcma(): Unable to allocate space (%d DP-words) for a CMA-report\n",
-		replen);
+		"pcma(#%d): Unable to allocate space (%d DP-words) for a CMA-report\n",
+		method, replen);
 	rc = errno;
 	break;
       }

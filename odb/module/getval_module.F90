@@ -44,6 +44,7 @@ USE odb_module
  INTEGER(KIND=JPIM)   :: g_scatdd
  INTEGER(KIND=JPIM)   :: g_o3lay
  INTEGER(KIND=JPIM)   :: g_height
+ INTEGER(KIND=JPIM)   :: g_apdss
  INTEGER(KIND=JPIM)   :: g_vv
  INTEGER(KIND=JPIM)   :: g_ww
  INTEGER(KIND=JPIM)   :: g_w
@@ -116,7 +117,7 @@ g_ch=ODB_getval(h,'$ch')
 g_cpt=ODB_getval(h,'$cpt')
 g_tsts=ODB_getval(h,'$tsts')
 g_vv=ODB_getval(h,'$vv')
-
+g_apdss=ODB_getval(h,'$apdss')
 
 return
 

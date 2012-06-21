@@ -49,6 +49,10 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE odb_module, only : ODB_tdiff
 USE bufr_module
 
+#ifdef NAG
+use f90_unix_env, only: iargc, getarg
+#endif
+
 implicit none
 
 
@@ -69,7 +73,10 @@ INTEGER(KIND=JPIM), DIMENSION(maxtsl)          :: time2
 INTEGER(KIND=JPIM), DIMENSION(maxtsl)          :: tperiod
 INTEGER(KIND=JPIM), allocatable                :: tdiff1(:), tdiff2(:), icnt(:,:)
 INTEGER(KIND=JPIM)                           :: n
-INTEGER(KIND=JPIM)                           :: narg,iargc
+INTEGER(KIND=JPIM)                           :: narg
+#ifndef NAG
+INTEGER(KIND=JPIM)                           :: iargc
+#endif
 INTEGER(KIND=JPIM)                           :: iunit,iunitout
 INTEGER(KIND=JPIM)                           :: i
 INTEGER(KIND=JPIM)                           :: number_of_timeslots

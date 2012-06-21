@@ -137,7 +137,7 @@ IF(o3bc_info(jcor)%npreds > 0)THEN
 !         --------------------
 
   DO JBODY= MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1      ! loop body entries 
-    IF(MOBODY(JBODY,MDBVNM) == NVNUMB(68)) THEN  ! Found reo3 datum
+    IF(ROBODY(JBODY,MDBVNM) == NVNUMB(68)) THEN  ! Found reo3 datum
       IF(ROBODY(JBODY,MDBVAR) /= RMDI) THEN 
         ROBODY(JBODY,MDBTORB)= ROBODY(JBODY,MDBVAR)*zbias !Bias estimate
       ELSE

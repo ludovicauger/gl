@@ -1,7 +1,7 @@
 /* 
    ODB to NETCDF -interface (SS/7-Jul-2003)
 
-   Note: If you haven't got NETCDF, the compile this file with -DNO_NETCDF
+   Only applicable if you compile with -DHAS_NETCDF
 
 */
 
@@ -468,13 +468,13 @@ void codb_putheader_netcdf_(const int *ncid,
 	}
 	break;
       case NC_BYTE:
-	ASSIGN_FV_MDI(signed char, schar, NC_BYTE, -128);
+	ASSIGN_FV_MDI(signed char, schar, NC_BYTE, -127-1);
 	break;
       case NC_SHORT:
-	ASSIGN_FV_MDI(short, short, NC_SHORT, -32768);
+	ASSIGN_FV_MDI(short, short, NC_SHORT, -32767-1);
 	break;
       case NC_INT:
-	ASSIGN_FV_MDI(int, int, NC_INT, -2147483648);
+	ASSIGN_FV_MDI(int, int, NC_INT, -2147483647-1);
 	break;
       case NC_FLOAT:
 	ASSIGN_FV_MDI(float, float, NC_FLOAT, 1.7e+38);

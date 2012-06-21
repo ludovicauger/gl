@@ -61,13 +61,12 @@ ELSE
 ENDIF
 ZRMS_BGERR=0.0_JPRB
 
-WRITE(NULOUT,*)
-WRITE(NULOUT,'(A,A,A,I4.4,3(A,I5))') &
+WRITE(NULOUT,'(/,A,A,A,I4.4,3(A,I5))') &
  & ' Diagnostic JO-table (JOT) ',CLJOB,' T',NSMAX,&
  & ' NCONF= ',NCONF,' NSIM4D= ',NSIM4D,' NUPTRA= ',NUPTRA  
 WRITE(NULOUT,*) &
- & ' ====================================================================='&
- & ,'===================='  
+ & '====================================================================='//&
+ & '===================='
 
 ZJOTOT=0.0_JPRB
 IJOTOT=0

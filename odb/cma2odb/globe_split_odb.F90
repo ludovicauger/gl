@@ -28,7 +28,7 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM), intent(in)    :: log_io
 INTEGER(KIND=JPIM), intent(in)    :: min_obstype_used, max_obstype_used
 INTEGER(KIND=JPIM), intent(in)    :: number_of_obs
-INTEGER(KIND=JPIM), intent(inout) :: obs(:, 0:)
+REAL(KIND=JPRB), intent(inout)    :: obs(:, 0:)
 INTEGER(KIND=JPIM), intent(out)   :: split_box(4, vnprocA, vnprocB)
 INTEGER(KIND=JPIM), intent(out)   :: number_of_obs_per_box(vnprocA, vnprocB)
 REAL(KIND=JPRB),    intent(out)   :: box_weight(vnprocA, vnprocB)

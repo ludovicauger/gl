@@ -19,6 +19,5 @@ CREATE VIEW pre_thinn_robody_7 AS
     AND  (obstype = $satem)
 //WHERE  (obstype = $satem)
     AND  (codetype = $satem500)
-//  AND  (obschar.codetype = $satem500)
     AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
 ;

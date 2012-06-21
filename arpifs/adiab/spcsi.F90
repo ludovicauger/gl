@@ -7,10 +7,10 @@ SUBROUTINE SPCSI(&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMMP    , ONLY : MYSETV   ,MYSETW   ,NPROCM   ,NPTRSV   ,NPTRSVF  
+USE YOMMP    , ONLY : MYSETV   ,MYSETW   ,NPROCM   ,NPTRSV   ,NPTRSVF
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
 USE YOMCST   , ONLY : ROMEGA
-USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL   ,LSITRIC  
+USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL   ,LSITRIC
 USE YOMDYN   , ONLY : SCGMAP   ,SIRDEL   ,SIMO     ,SIMI     ,&
  & SIVP     ,SIHEG    ,SIHEG2   ,SITRICA  ,SITRICB  ,&
  & SITRICC  ,TDT      ,BETADT   ,VESL     ,LSIDG    ,&
@@ -79,6 +79,7 @@ USE YOMGEM   , ONLY : RSTRET
 !        C. Temperton 97-02-24: modified first timestep when XIDT>0
 !        R. El Khatib : 01-08-07 Pruning options
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        N.Wedi        08-Mar-2005 remove mass correction      
 !        K.Yessad 09-Dec-2004: move mass correction in SPCMASCOR + cleanings.
 !     ------------------------------------------------------------------
 #endif

@@ -7,8 +7,8 @@ extern char *IOresolve_env(const char *str); /* from libioassign.a */
 
 extern int ODBstatic_mode;
 
-XPRIVATE const char spath[] = "ODB_SRCPATH";
-XPRIVATE const char outpath[] = "ODB_OUTPATH";
+PRIVATE const char spath[] = "ODB_SRCPATH";
+PRIVATE const char outpath[] = "ODB_OUTPATH";
 
 PRIVATE void
 fixenv(const char *name, const char *value)
@@ -28,8 +28,8 @@ typedef struct _ODB_StatFunc {
   struct _ODB_StatFunc *next;
 } ODB_StatFunc;
 
-XPRIVATE ODB_StatFunc *first_st = NULL;
-XPRIVATE ODB_StatFunc *last_st = NULL;
+PRIVATE ODB_StatFunc *first_st = NULL;
+PRIVATE ODB_StatFunc *last_st = NULL;
 
 typedef struct _Dyn_Handles {
   void *handle;
@@ -45,8 +45,8 @@ typedef struct _Dyn_Handles {
   struct _Dyn_Handles *next;
 } Dyn_Handles;
 
-XPRIVATE Dyn_Handles *dynlink_start = NULL;
-XPRIVATE Dyn_Handles *dynlink_last  = NULL;
+PRIVATE Dyn_Handles *dynlink_start = NULL;
+PRIVATE Dyn_Handles *dynlink_last  = NULL;
 
 
 #ifdef STATIC_LINKING
@@ -240,7 +240,8 @@ PRIVATE ODB_Pool *
 ODB_create_pool_static(int handle, 
 		       const char *dbname, 
 		       int poolno, 
-		       int is_new)
+		       int is_new,
+		       int io_method)
 {
   ODB_Pool *p = NULL;
 
@@ -279,7 +280,7 @@ ODB_create_pool_static(int handle,
       
       p->funcs  = NULL;
       p->nfuncs = 0;
-      p->nfuncs = func.create_funcs(p, is_new, 0);
+      p->nfuncs = func.create_funcs(p, is_new, io_method, 0);
       
       p->next = NULL;
       p->inuse = 1;
@@ -884,12 +885,13 @@ PUBLIC ODB_Pool *
 ODB_create_pool(int handle, 
 		const char *dbname, 
 		int poolno, 
-		int is_new)
+		int is_new,
+		int io_method)
 {
   ODB_Pool *p = NULL;
 
   if (ODBstatic_mode) {
-    return ODB_create_pool_static(handle, dbname, poolno, is_new);
+    return ODB_create_pool_static(handle, dbname, poolno, is_new, io_method);
   }
 
   if (dbname) {
@@ -974,7 +976,7 @@ ODB_create_pool(int handle,
 
     p->funcs  = NULL;
     p->nfuncs = 0;
-    p->nfuncs = func.create_funcs(p, is_new, 0);
+    p->nfuncs = func.create_funcs(p, is_new, io_method, 0);
 
     p->next = NULL;
     p->inuse = 1;

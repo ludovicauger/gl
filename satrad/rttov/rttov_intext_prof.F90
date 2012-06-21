@@ -1,14 +1,14 @@
 !
 Subroutine rttov_intext_prof( &
-      & profile_in     ,  &! in
-      & profile_out     )  ! inout 
+       & profile_in     ,  &! in
+       & profile_out     )  ! inout 
   ! Description:
   ! This routine is for use with the cloud test programs (main_testad and main_testk)
   !
   ! Interpolate and extrapolate an input profile to an output profile
   ! pressure levels
   ! Interpoaltion is spline (or log if rttov_intex is uncommented)
-  ! Extrapolation below lowest input level : 
+  ! Extrapolation below lowest input level :
   !    adiabatic heating, constant relative humidity, constant O3, CO2 profiles
   ! Extrapolation above highest input level
   !    linear extrapolation in T, Q, O3, CO2
@@ -17,14 +17,14 @@ Subroutine rttov_intext_prof( &
   ! Cloud liquid water is NOT interpolated/extrapolated
   !
   ! Copyright:
-  !    This software was developed within the context of 
-  !    the EUMETSAT Satellite Application Facility on 
-  !    Numerical Weather Prediction (NWP SAF), under the 
-  !    Cooperation Agreement dated 25 November 1998, between 
-  !    EUMETSAT and the Met Office, UK, by one or more partners 
-  !    within the NWP SAF. The partners in the NWP SAF are 
+  !    This software was developed within the context of
+  !    the EUMETSAT Satellite Application Facility on
+  !    Numerical Weather Prediction (NWP SAF), under the
+  !    Cooperation Agreement dated 25 November 1998, between
+  !    EUMETSAT and the Met Office, UK, by one or more partners
+  !    within the NWP SAF. The partners in the NWP SAF are
   !    the Met Office, ECMWF, KNMI and MeteoFrance.
-  ! 
+  !
   !    Copyright 2002, EUMETSAT, All Rights Reserved.
   !
   ! Method:
@@ -35,8 +35,8 @@ Subroutine rttov_intext_prof( &
   ! Version   Date     Comment
   ! -------   ----     -------
   !  1.0      2002   original (F. Chevalier)
-  !  1.1   01/2003   change rh calculation, add CO2 and 
-  !                  insert rttov_intex calls in comment (P Brunel) 
+  !  1.1   01/2003   change rh calculation, add CO2 and
+  !                  insert rttov_intex calls in comment (P Brunel)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -47,11 +47,13 @@ Subroutine rttov_intext_prof( &
   ! Modules used:
   ! Imported Type Definitions:
   Use rttov_types, Only : &
-       & profile_Type   
-  USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+        & profile_Type 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
   Use parkind1, Only : jpim     ,jprb
   Implicit None
+
+!#include "rttov_intex.h"
 
   !subroutine arguments:
   Type(profile_Type), Intent(in)    :: profile_in
@@ -84,19 +86,16 @@ Subroutine rttov_intext_prof( &
   Real(Kind=jprb)    :: const
   Real(Kind=jprb)    :: psurf
   Real(Kind=jprb)    :: gradt, gradq, grado, gradco2
-
-  Real(Kind=jprb)    :: svp
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  External svp
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
   !- End of header --------------------------------------------------------
 
   ! Profile_out should have pressure array and the
-  ! number of levels already filled 
+  ! number of levels already filled
 
   ! Q and O3 units are ppmv
 
-  IF (LHOOK) CALL DR_HOOK('RTTOV_INTEXT_PROF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_INTEXT_PROF',0,ZHOOK_HANDLE)
   klevm   = profile_in  % nlevels
   nlevels = profile_out % nlevels
   psurf   = profile_in % s2m % p
@@ -216,9 +215,9 @@ Subroutine rttov_intext_prof( &
      Do jlev=1,levtop-1
         presfin(jlev) = profile_out % p(jlev)
         tfin(jlev) = tfin(levtop)  &
-             & + gradt * (presfin(jlev) - presfin(levtop)) 
+              & + gradt * (presfin(jlev) - presfin(levtop)) 
         wvvmfin(jlev) = wvvmfin(levtop)  &
-             & + gradq * (presfin(jlev) - presfin(levtop)) 
+              & + gradq * (presfin(jlev) - presfin(levtop)) 
      Enddo
   Endif
 
@@ -231,7 +230,7 @@ Subroutine rttov_intext_prof( &
      Do jlev=1,levtop-1
         presfin(jlev) = profile_out % p(jlev)
         o3vmfin(jlev) = o3vmfin(levtop)  &
-             & + grado * (presfin(jlev) - presfin(levtop)) 
+              & + grado * (presfin(jlev) - presfin(levtop)) 
      Enddo
   Endif
 
@@ -244,7 +243,7 @@ Subroutine rttov_intext_prof( &
      Do jlev=1,levtop-1
         presfin(jlev) = profile_out % p(jlev)
         co2vmfin(jlev) = co2vmfin(levtop)  &
-             & + gradco2 * (presfin(jlev) - presfin(levtop)) 
+              & + gradco2 * (presfin(jlev) - presfin(levtop)) 
      Enddo
   Endif
 
@@ -291,111 +290,112 @@ Subroutine rttov_intext_prof( &
         If (profile_out%co2(i) <= 0._JPRB ) profile_out%co2(i) = 1.e-06_JPRB
      Enddo
   Endif
+IF (LHOOK) CALL DR_HOOK('RTTOV_INTEXT_PROF',1,ZHOOK_HANDLE)
 
-  IF (LHOOK) CALL DR_HOOK('RTTOV_INTEXT_PROF',1,ZHOOK_HANDLE)
 
-
-End Subroutine rttov_intext_prof
+CONTAINS
+!------------------------------------
 !     Saturated vapour pressure im mb
-      function svp(temp)
+     function svp(temp)
 !
-!    This software was developed within the context of 
-!    the EUMETSAT Satellite Application Facility on 
-!    Numerical Weather Prediction (NWP SAF), under the 
-!    Cooperation Agreement dated 25 November 1998, between 
-!    EUMETSAT and the Met Office, UK, by one or more partners 
-!    within the NWP SAF. The partners in the NWP SAF are 
+!    This software was developed within the context of
+!    the EUMETSAT Satellite Application Facility on
+!    Numerical Weather Prediction (NWP SAF), under the
+!    Cooperation Agreement dated 25 November 1998, between
+!    EUMETSAT and the Met Office, UK, by one or more partners
+!    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
-! 
+!
 !    Copyright 2002, EUMETSAT, All Rights Reserved.
-!     
+!
 !     Description:
 !     Calculates saturated vapour pressure in mb given temperature in K.
 !     Value corresponds to SVP over water for temperatures grater than 5 DEG,
 !     to SVP over ice for temperatures less that 8 DEG., and to transitional
 !     values between.
-!       
+!
 !     Method:
 !     This is the formula used by MET.O.11 AND MET.O.2B.
-!       
+!
 !     Owner:
 !     Marco Matricardi
-!       
+!
 !     History:
 !     Version      Date       Comment
 !     1            16-8-1999  Marco Matricardi. ECMWF
-!       
+!
 !     Code description:
 !       Language:              Fortran 90.
 !       Software Standards:    "European Standards for Writing and Documenting
 !                              Exchangeable Fortran 90 code".
-!       
-        
-        
+!
+
+
   Use parkind1, Only : jpim     ,jprb
-  USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
       implicit none
-        
+
+!     Function type:
+  Real(Kind=jprb) :: svp
+
 !     Function arguments:
-        
+
 !       Scalar arguments with intent in:
   Real(Kind=jprb),   intent(in)    ::  temp
-        
+
 !     End of function arguments
-        
-        
+
+
 
 
 !       Local arrays:
   Real(Kind=jprb)        ::  estab(156)
-        
+
 
 
 !       Local scalars:
   Real(Kind=jprb)        ::  tt
   Real(Kind=jprb)        ::  e0
   Real(Kind=jprb)        ::  e1
-  Real(Kind=jprb)        ::  svp
   Integer(Kind=jpim)             ::  ind
   Integer(Kind=jpim)             ::  t0
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-        
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 !-----End of header-----------------------------------------------------
-        
+
       data  estab(1:60) / &
-     & 9.672e-5_JPRB,1.160e-4_JPRB,1.388e-4_JPRB,1.658e-4_JPRB,1.977e-4_JPRB,2.353e-4_JPRB, &
-     & 2.796e-4_JPRB,3.316e-4_JPRB,3.925e-4_JPRB,4.638e-4_JPRB,5.472e-4_JPRB,6.444e-4_JPRB, &
-     & 7.577e-4_JPRB,8.894e-4_JPRB,1.042e-3_JPRB,1.220e-3_JPRB,1.425e-3_JPRB,1.662e-3_JPRB, &
-     & 1.936e-3_JPRB,2.252e-3_JPRB,2.615e-3_JPRB,3.032e-3_JPRB,3.511e-3_JPRB,4.060e-3_JPRB, &
-     & 4.688e-3_JPRB,5.406e-3_JPRB,6.225e-3_JPRB,7.159e-3_JPRB,8.223e-3_JPRB,9.432e-3_JPRB, &
-     & 1.080e-2_JPRB,1.236e-2_JPRB,1.413e-2_JPRB,1.612e-2_JPRB,1.838e-2_JPRB,2.092e-2_JPRB, &
-     & 2.380e-2_JPRB,2.703e-2_JPRB,3.067e-2_JPRB,3.476e-2_JPRB,3.935e-2_JPRB,4.449e-2_JPRB, &
-     & 5.026e-2_JPRB,5.671e-2_JPRB,6.393e-2_JPRB,7.198e-2_JPRB,8.097e-2_JPRB,9.098e-2_JPRB, &
-     & 1.021e-1_JPRB,1.145e-1_JPRB,1.283e-1_JPRB,1.436e-1_JPRB,1.606e-1_JPRB,1.794e-1_JPRB, &
-     & 2.002e-1_JPRB,2.233e-1_JPRB,2.488e-1_JPRB,2.769e-1_JPRB,3.079e-1_JPRB,3.421e-1_JPRB/ 
-        
+      & 9.672e-5_JPRB,1.160e-4_JPRB,1.388e-4_JPRB,1.658e-4_JPRB,1.977e-4_JPRB,2.353e-4_JPRB, &
+      & 2.796e-4_JPRB,3.316e-4_JPRB,3.925e-4_JPRB,4.638e-4_JPRB,5.472e-4_JPRB,6.444e-4_JPRB, &
+      & 7.577e-4_JPRB,8.894e-4_JPRB,1.042e-3_JPRB,1.220e-3_JPRB,1.425e-3_JPRB,1.662e-3_JPRB, &
+      & 1.936e-3_JPRB,2.252e-3_JPRB,2.615e-3_JPRB,3.032e-3_JPRB,3.511e-3_JPRB,4.060e-3_JPRB, &
+      & 4.688e-3_JPRB,5.406e-3_JPRB,6.225e-3_JPRB,7.159e-3_JPRB,8.223e-3_JPRB,9.432e-3_JPRB, &
+      & 1.080e-2_JPRB,1.236e-2_JPRB,1.413e-2_JPRB,1.612e-2_JPRB,1.838e-2_JPRB,2.092e-2_JPRB, &
+      & 2.380e-2_JPRB,2.703e-2_JPRB,3.067e-2_JPRB,3.476e-2_JPRB,3.935e-2_JPRB,4.449e-2_JPRB, &
+      & 5.026e-2_JPRB,5.671e-2_JPRB,6.393e-2_JPRB,7.198e-2_JPRB,8.097e-2_JPRB,9.098e-2_JPRB, &
+      & 1.021e-1_JPRB,1.145e-1_JPRB,1.283e-1_JPRB,1.436e-1_JPRB,1.606e-1_JPRB,1.794e-1_JPRB, &
+      & 2.002e-1_JPRB,2.233e-1_JPRB,2.488e-1_JPRB,2.769e-1_JPRB,3.079e-1_JPRB,3.421e-1_JPRB/ 
+
         data  estab(61:120) / &
-     & 3.798e-1_JPRB,4.213e-1_JPRB,4.669e-1_JPRB,5.170e-1_JPRB,5.720e-1_JPRB,6.323e-1_JPRB, &
-     & 6.985e-1_JPRB,7.709e-1_JPRB,8.502e-1_JPRB,9.370e-1_JPRB,   1.032_JPRB,   1.135_JPRB, &
-        & 1.248_JPRB,   1.371_JPRB,   1.506_JPRB,   1.652_JPRB,   1.811_JPRB,   1.984_JPRB, &
-        & 2.172_JPRB,   2.376_JPRB,   2.597_JPRB,   2.889_JPRB,   3.097_JPRB,   3.522_JPRB, &
-       & 3.8619_JPRB,  4.2148_JPRB,  4.5451_JPRB,  4.8981_JPRB,  5.2753_JPRB,   5.678_JPRB, &
-       & 6.1078_JPRB,  6.5662_JPRB,  7.0547_JPRB,  7.5753_JPRB,  8.1294_JPRB,  8.7192_JPRB, &
-       & 9.3465_JPRB,  10.013_JPRB,  10.722_JPRB,  11.474_JPRB,  12.272_JPRB,  13.119_JPRB, &
-       & 14.017_JPRB,  14.969_JPRB,  15.977_JPRB,  17.044_JPRB,  18.173_JPRB,  19.367_JPRB, &
-       & 20.630_JPRB,  21.964_JPRB,  23.373_JPRB,  24.861_JPRB,  26.430_JPRB,  28.086_JPRB, &
-       & 29.831_JPRB,  31.671_JPRB,  33.608_JPRB,  35.649_JPRB,  37.796_JPRB,  40.055_JPRB/ 
-        
+      & 3.798e-1_JPRB,4.213e-1_JPRB,4.669e-1_JPRB,5.170e-1_JPRB,5.720e-1_JPRB,6.323e-1_JPRB, &
+      & 6.985e-1_JPRB,7.709e-1_JPRB,8.502e-1_JPRB,9.370e-1_JPRB,   1.032_JPRB,   1.135_JPRB, &
+         & 1.248_JPRB,   1.371_JPRB,   1.506_JPRB,   1.652_JPRB,   1.811_JPRB,   1.984_JPRB, &
+         & 2.172_JPRB,   2.376_JPRB,   2.597_JPRB,   2.889_JPRB,   3.097_JPRB,   3.522_JPRB, &
+        & 3.8619_JPRB,  4.2148_JPRB,  4.5451_JPRB,  4.8981_JPRB,  5.2753_JPRB,   5.678_JPRB, &
+        & 6.1078_JPRB,  6.5662_JPRB,  7.0547_JPRB,  7.5753_JPRB,  8.1294_JPRB,  8.7192_JPRB, &
+        & 9.3465_JPRB,  10.013_JPRB,  10.722_JPRB,  11.474_JPRB,  12.272_JPRB,  13.119_JPRB, &
+        & 14.017_JPRB,  14.969_JPRB,  15.977_JPRB,  17.044_JPRB,  18.173_JPRB,  19.367_JPRB, &
+        & 20.630_JPRB,  21.964_JPRB,  23.373_JPRB,  24.861_JPRB,  26.430_JPRB,  28.086_JPRB, &
+        & 29.831_JPRB,  31.671_JPRB,  33.608_JPRB,  35.649_JPRB,  37.796_JPRB,  40.055_JPRB/ 
+
         data  estab(121:156) / &
-       & 42.430_JPRB,  44.927_JPRB,  47.551_JPRB,  50.307_JPRB,  53.200_JPRB,  56.236_JPRB, &
-       & 59.422_JPRB,  62.762_JPRB,  66.264_JPRB,  69.934_JPRB,  73.777_JPRB,  77.803_JPRB, &
-       & 82.015_JPRB,  86.423_JPRB,  91.034_JPRB,  95.855_JPRB,  100.89_JPRB,  106.16_JPRB, &
-       & 111.66_JPRB,  117.40_JPRB,  123.40_JPRB,  129.65_JPRB,  136.17_JPRB,  142.98_JPRB, &
-       & 150.07_JPRB,  157.46_JPRB,  165.16_JPRB,  173.18_JPRB,  181.53_JPRB,  190.22_JPRB, &
-       & 199.26_JPRB,  208.67_JPRB,  218.45_JPRB,  228.61_JPRB,  239.18_JPRB,  250.16_JPRB/ 
-        
-        
-        IF (LHOOK) CALL DR_HOOK('SVP',0,ZHOOK_HANDLE)
+        & 42.430_JPRB,  44.927_JPRB,  47.551_JPRB,  50.307_JPRB,  53.200_JPRB,  56.236_JPRB, &
+        & 59.422_JPRB,  62.762_JPRB,  66.264_JPRB,  69.934_JPRB,  73.777_JPRB,  77.803_JPRB, &
+        & 82.015_JPRB,  86.423_JPRB,  91.034_JPRB,  95.855_JPRB,  100.89_JPRB,  106.16_JPRB, &
+        & 111.66_JPRB,  117.40_JPRB,  123.40_JPRB,  129.65_JPRB,  136.17_JPRB,  142.98_JPRB, &
+        & 150.07_JPRB,  157.46_JPRB,  165.16_JPRB,  173.18_JPRB,  181.53_JPRB,  190.22_JPRB, &
+        & 199.26_JPRB,  208.67_JPRB,  218.45_JPRB,  228.61_JPRB,  239.18_JPRB,  250.16_JPRB/ 
+
+
+IF (LHOOK) CALL DR_HOOK('SVP',0,ZHOOK_HANDLE)
       tt=temp-183.15_JPRB             ! 183.15_JPRB = 273.15_JPRB - 90
         if (tt.le.0._JPRB) then
           svp=estab(1)
@@ -407,16 +407,15 @@ End Subroutine rttov_intext_prof
           e1=estab(ind+1)
           svp=e0+(tt-t0)*(e1-e0)
         endif
-        
-        IF (LHOOK) CALL DR_HOOK('SVP',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SVP',1,ZHOOK_HANDLE)
+
       end function svp
 !
 !
       subroutine spline(xi,yi,xo,yo,as,ni,no,ii)
-        
+
 !     SPLINE, VERSION OF 17 JUL 81
   Use parkind1, Only : jpim     ,jprb
-  USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
       implicit none
   Integer(Kind=jpim)                      :: ni, no, ii
   Real(Kind=jprb)                 :: xi(ni)
@@ -424,13 +423,13 @@ End Subroutine rttov_intext_prof
   Real(Kind=jprb)                 :: xo(no)
   Real(Kind=jprb)                 :: yo(no)
   Real(Kind=jprb)                 :: as(5,ni)
-        
+
   Integer(Kind=jpim)                      :: nim1, i, j, k, l, m
   Real(Kind=jprb)                 :: xm, xn, xx
   Real(Kind=jprb)                 :: c(4)
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-        
-  IF (LHOOK) CALL DR_HOOK('SPLINE',0,ZHOOK_HANDLE)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('SPLINE',0,ZHOOK_HANDLE)
       if(ii.eq.1) call cubist(ni,xi,yi,as)
       nim1=ni-1
       m=1
@@ -457,31 +456,30 @@ End Subroutine rttov_intext_prof
       yo(j)=c(1)+xx*(c(2)+xx*(c(3)+xx*c(4)))
       m=l
   150 continue
-      IF (LHOOK) CALL DR_HOOK('SPLINE',1,ZHOOK_HANDLE)
-      end
-        
+IF (LHOOK) CALL DR_HOOK('SPLINE',1,ZHOOK_HANDLE)
+      end subroutine spline
+
       subroutine cubist(n,x,y,as)
-        
+
 !     CUBIST, VERSION OF 17 JUL 81
 !     CALLED BY 'SPLINE'
 !     CUBIC SPLINE GENERATOR BY W.HIBBARD, MOD'D BY H.WOOLF.  SECOND DERIV.
 !     NOT CONTINUOUS. THE DEGREES OF FREEDOM GAINED ARE USED IN AN
 !     ATTEMPT TO AVOID  OSCILLATIONS.
 !     FIT TO THE POINTS (X(I),Y(I)) I=1,...,N .
-        
+
   Use parkind1, Only : jpim     ,jprb
-  USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
       implicit none
   Integer(Kind=jpim)                      :: n
   Real(Kind=jprb)                 :: x(n),y(n),as(5,n)
-        
+
   Integer(Kind=jpim)                      :: m,i
   Real(Kind=jprb)                 :: t, w, z, s, u, v
   Real(Kind=jprb)                 :: zs, zq, ws, wq
   Real(Kind=jprb)                 :: aa, ba, ca, da
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-        
-  IF (LHOOK) CALL DR_HOOK('CUBIST',0,ZHOOK_HANDLE)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('CUBIST',0,ZHOOK_HANDLE)
       m=n-1
       do   i=1,m
       if(i .eq. 1) go to 110
@@ -520,5 +518,8 @@ End Subroutine rttov_intext_prof
       as(4,i)=da
       as(5,i)=0._JPRB
       enddo
-      IF (LHOOK) CALL DR_HOOK('CUBIST',1,ZHOOK_HANDLE)
-      end
+IF (LHOOK) CALL DR_HOOK('CUBIST',1,ZHOOK_HANDLE)
+      end subroutine cubist
+
+
+End Subroutine rttov_intext_prof

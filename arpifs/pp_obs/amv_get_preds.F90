@@ -60,7 +60,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDB                
 USE yomlun   , ONLY : nulout
 USE yomdim   , ONLY : nflevg, nppm
-USE yomcst   , ONLY : rg, rpi, ra
+USE yomcst   , ONLY : rg, rpi
 
 IMPLICIT NONE
 
@@ -99,7 +99,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDP(KDLEN) ! Assigned pressure of obs [Pa]
 REAL(KIND=JPRB), PARAMETER                     :: zdeltap = 5000._JPRB  ! [Pa]
 
 ! Local variables
-REAL(KIND=JPRB), DIMENSION(kdlen)              :: za, zb    ! Used for zenith angle 
+!REAL(KIND=JPRB), DIMENSION(kdlen)              :: za, zb    ! Used for zenith angle 
 REAL(KIND=JPRB), DIMENSION(kdlen)              :: zff, zdd  ! Speed/direction of AMV
 REAL(KIND=JPRB), DIMENSION(kdlen,nflevg)       :: zvdf5     ! Vector difference (AMV-FG)
 REAL(KIND=JPRB), DIMENSION(kdlen,0:nflevg)     :: zfff5,zddf5 ! FG speed /dir
@@ -289,19 +289,21 @@ SATHDR(1:klen,MDB_SHEAR_AT_SATOB) =     &
 DEALLOCATE(zpres,zresult)
 
 !   2.8 Satellite zenith angle [deg]
+! just take the zenith angle given in the bufr message that is already stored  in ODB
 ! Angle on sphere [rad]
-zb(1:klen) = (1._JPRB -   SIN(plat(1:klen)/180._JPRB*rpi)    &
- & * SIN(psatlat/180._JPRB*rpi)         &
- & -   COS(plat(1:klen)/180._JPRB*rpi)    &
- & * COS(psatlat/180._JPRB*rpi)         &
- & * COS((plon(1:klen) - psatlon)/180._JPRB*rpi))/2.  
-WHERE(zb(1:klen)<0._JPRB) zb(1:klen) = 0._JPRB
-WHERE(zb(1:klen)>1._JPRB) zb(1:klen) = 1._JPRB
-za(1:klen)= 2._JPRB * ASIN(zb(1:klen)**(.5))
-! Easy trigonometry
-zb(1:klen) = ATAN((ra * SIN(za(1:klen)))/(ra + psatalt - ra * COS(za(1:klen))))
-SATHDR(1:klen,MDB_ZENITH_AT_SATOB) =    &
- & ABS((za(1:klen) + zb(1:klen))/rpi*180._JPRB)  
+!zb(1:klen) = (1._JPRB -   SIN(plat(1:klen)/180._JPRB*rpi)    &
+! & * SIN(psatlat/180._JPRB*rpi)         &
+! & -   COS(plat(1:klen)/180._JPRB*rpi)    &
+! & * COS(psatlat/180._JPRB*rpi)         &
+! & * COS((plon(1:klen) - psatlon)/180._JPRB*rpi))/2.  
+!WHERE(zb(1:klen)<0._JPRB) zb(1:klen) = 0._JPRB
+!WHERE(zb(1:klen)>1._JPRB) zb(1:klen) = 1._JPRB
+!za(1:klen)= 2._JPRB * ASIN(zb(1:klen)**(.5))
+!! Easy trigonometry
+!zb(1:klen) = ATAN((ra * SIN(za(1:klen)))/(ra + psatalt - ra * COS(za(1:klen))))
+!SATHDR(1:klen,MDB_ZENITH_AT_SATOB) =    &
+! & ABS((za(1:klen) + zb(1:klen))/rpi*180._JPRB)  
+
 
 !   2.9 Best fit pressure [Pa]
 DO jobs = 1, klen

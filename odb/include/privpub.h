@@ -9,16 +9,6 @@
 #define PRIVATE static
 #define PUBLIC
 
-#if !defined(XPRIVATE)
-
-#if defined(RS6K)
-#define XPRIVATE PUBLIC
-#else
-#define XPRIVATE PRIVATE
-#endif
-
-#endif
-
 /* Some common things ... */
 
 #undef MIN
@@ -95,9 +85,9 @@ typedef int number;
 typedef int pk1int;
 typedef int pk2int;
 typedef int pk3int;
+typedef int pk4int;
 typedef int pk5int;
 typedef int pk9int;
-typedef int pk255int;
 
 typedef pk1int linkoffset_t; /* also follows packing#1 */
 typedef pk1int linklen_t;    /* also follows packing#1 */
@@ -137,6 +127,7 @@ typedef pk1int hhmmss;
 
 typedef double pk2real;
 typedef double pk3real;
+typedef double pk4real;
 typedef double pk5real;
 typedef double pk9real;
 typedef pk3real string;
@@ -161,8 +152,6 @@ typedef double pk26real;
 typedef double pk27real;
 typedef double pk28real;
 typedef double pk29real;
-
-typedef double pk255real;
 
 typedef real8 real;
 
@@ -227,6 +216,7 @@ typedef struct {
            IAND((int)(x), ISHFTL(MASK(len), pos)))
 
 #define BYTESIZE(x) (x##len * sizeof(*x))
+#define BYTESIZE2(x,elemsize) (x##len * (elemsize))
 
 typedef struct {
 #ifdef LITTLE
@@ -261,9 +251,9 @@ typedef struct {
 				 (note: preferably unsigned)
 				 hhmmss      = 00 000 000 001 000 =     8 = 0x8
 				 (note: preferably unsigned)
-				 link_offset = 00 000 000 010 000 =    16 = 0x10
+				 linkoffset_t = 00 000 000 010 000 =    16 = 0x10
 				 (note: preferably unsigned)
-				 link_length = 00 000 000 100 000 =    32 = 0x20
+				 linklen_t    = 00 000 000 100 000 =    32 = 0x20
 				 (note: preferably unsigned)
 				 bufr-data   = 00 000 001 000 000 =    64 = 0x40
 				 (note: also byte_swappable must be == 0 i.e. raw;
@@ -295,6 +285,9 @@ typedef struct {
   unsigned int pmethod:8;
 #endif
 } odb_types_t;
+
+PUBLIC uint get_dtnum(const char *dt);
+PUBLIC  int get_dtsize(const char *dt);
 
 #define EXTRACT_PMETHOD(x)   GET_BITS(x,0,8)
 #define EXTRACT_DATATYPE(x)  GET_BITS(x,8,24)
@@ -367,10 +360,10 @@ typedef struct {
 #define DATATYPE_HHMMSS               0x2016       /* (8214 dec) hhmmss : 32 bits, 4 bytes */
 
 /* signbit=1, byte_swappable=1, precision_bits=5, base_type=0, other_type=0x10 (16) */
-#define DATATYPE_LINKOFFSET           0x4017       /* (16407 dec) link_offset : 32 bits, 4 bytes */
+#define DATATYPE_LINKOFFSET           0x4017       /* (16407 dec) linkoffset_t : 32 bits, 4 bytes */
 
 /* signbit=1, byte_swappable=1, precision_bits=5, base_type=0, other_type=0x20 (32) */
-#define DATATYPE_LINKLEN              0x8017       /* (32791 dec) link_length : 32 bits, 4 bytes */
+#define DATATYPE_LINKLEN              0x8017       /* (32791 dec) linklen_t : 32 bits, 4 bytes */
 
 /* signbit=0, byte_swappable=1, precision_bits=5, base_type=0, other_type=0x40 (64) */
 #define DATATYPE_BUFR                 0x10016      /* (65558 dec) bufr : 32 bits, 4 bytes */

@@ -11,7 +11,7 @@ Subroutine rttov_calcemis_mw ( &
      polarisations,& ! in
      lprofiles,    & ! in
      transmission, & ! in
-     calcemiss,    & ! in
+     calcemis,    & ! in
      emissivity,   & ! inout
      reflectivity, & ! out
      errorstatus   ) ! inout
@@ -39,7 +39,7 @@ Subroutine rttov_calcemis_mw ( &
   Integer(Kind=jpim),             Intent(in)    :: polarisations(nchannels,3)
   Integer(Kind=jpim),             Intent(in)    :: lprofiles(nfrequencies)
   Type(transmission_Type), Intent(in):: transmission
-  Logical,             Intent(in)    :: calcemiss(nchannels)
+  Logical,             Intent(in)    :: calcemis(nchannels)
   Real(Kind=jprb),                Intent(inout) :: emissivity(nchannels)
   Real(Kind=jprb),                Intent(out)   :: reflectivity(nchannels)
   Integer(Kind=jpim),             Intent(inout) :: errorstatus(nprofiles)

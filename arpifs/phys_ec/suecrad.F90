@@ -28,7 +28,7 @@ SUBROUTINE SUECRAD (KULOUT, KLEV, PETAH )
 !     EXTERNALS.
 !     ----------
 !        SUAER, SUAERH, SUAERV, SULW, SUSW, SUOCST, SUSAT
-!        SUAERL, SUAERSN
+!        SUAERL, SUAERSN, SUSRTAER, SRTM_INIT, SUSRTCOP
 
 !     REFERENCE.
 !     ----------
@@ -55,10 +55,12 @@ SUBROUTINE SUECRAD (KULOUT, KLEV, PETAH )
 !        R. El Khatib 01-02-02 LRRTM=lecmwf by default
 !        020909 GMozdzynski support NRADRES to specify radiation grid
 !        021001 GMozdzynski support on-demand radiation communications
-!        030331 GMozdzynski determine minimum halo for radiation comms
+!        030422 GMozdzynski automatic min-halo
 !        030501 JJMorcrette new radiation grid on, new aerosols on (default)
 !        030513 JJMorcrette progn. O3 / radiation interactions off (default)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        041214 JJMorcrette SRTM
+!        050111 JJMorcrette new cloud optical properties
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -74,21 +76,25 @@ USE YOMDIM   , ONLY : NDLON    ,NSMAX    ,NDGENL    ,&
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMDYN   , ONLY : TSTEP
 USE YOMLUN   , ONLY : NULNAM   ,NULRAD   ,NULOUT
-USE YOMCST   , ONLY : RDAY     ,RG       ,RCPD,    RPI
+USE YOMCST   , ONLY : RDAY     ,RG       ,RCPD     ,RPI     ,RI0
 USE YOMPHY   , ONLY : LRAYFM
 USE YOEPHY   , ONLY : LEPHYS   ,LERADI
-USE YOERAD   , ONLY : NAER     ,NMODE    ,NOZOCL   ,&
+USE YOERDI   , ONLY : RCCO2, RCCH4, RCN2O, RCCFC11, RCCFC12, RSOLINC
+USE YOERAD   , ONLY : NAER     , NOZOCL   ,&
  & NRADFR   ,NRADPFR  ,NRADPLA  ,NRINT    ,&
  & NRADNFR  ,NRADSFR  ,NOVLP    ,NRPROMA  ,&
  & NLW      ,NSW      ,NTSW     ,NCSRADF  ,&
- & NLNGR1H  , NSWNL, NSWTL, &
- & LERAD1H  ,LERADHS  ,LEPO3RA  ,LRADLB   ,LONEWSW  ,&
- & LOWASYF  ,LOWHSSS  ,LOIFUEC  ,LECO2VAR ,LCCNL ,LCCNO ,&
- & LECSRAD  ,LHVOLCA  ,LNEWAER  ,LRRTM    ,LINHOM   ,&
- & NRADINT  ,NRADRES  ,CRTABLEDIR,CRTABLEFIL        ,&
- & NICEOPT  ,NLIQOPT  ,NRADIP   ,NRADLP   ,&
- & LRADIP   ,LRADLP   ,LRAYL    ,LOPTRPROMA,&
- & RCCNLND  ,RCCNSEA  
+ & NMODE    ,NLNGR1H  ,NSWNL    ,NSWTL, &
+ & LERAD1H  ,LERADHS  ,LEPO3RA  ,LRADLB   ,LONEWSW ,&
+ & LECO2VAR ,LCCNL    ,LCCNO    ,&
+ & LECSRAD  ,LHVOLCA  ,LNEWAER  ,LRRTM    ,LSRTM   ,LDIFFC  ,&
+ & NRADINT  ,NRADRES  ,CRTABLEDIR,CRTABLEFIL       ,&
+ & NICEOPT  ,NLIQOPT  ,NRADIP   ,NRADLP   ,NINHOM  ,NLAYINH ,&
+ & LRAYL    ,LOPTRPROMA,&
+ & RCCNLND  ,RCCNSEA  ,RLWINHF  ,RSWINHF  ,RRe2De  ,&
+ & RPERTOZ  ,NPERTOZ  ,&
+ & LNOTROAER,NPERTAER ,LHGHG    ,NHINCSOL,NSCEN ,&
+ & LEDBUG
 USE YOERDU   , ONLY : NUAER    ,NTRAER   ,RCDAY    ,R10E     ,&
  & REPLOG   ,REPSC    ,REPSCO   ,REPSCQ   ,REPSCT   ,&
  & REPSCW   ,DIFF  
@@ -137,6 +143,7 @@ INTEGER(KIND=JPIM) :: IRORPTSUR,IROSPTSUR,IROMAPLEN
 INTEGER(KIND=JPIM) :: ILBRLATI,IUBRLATI,IGLGLO,IDUM,IU
 INTEGER(KIND=JPIM) :: J,JROC,IGPTOT,IROWIDEMAX,IRIWIDEMAX
 INTEGER(KIND=JPIM) :: IWIDE(2)
+INTEGER(KIND=JPIM) :: ISW
 
 LOGICAL :: LLINEAR_GRID
 LOGICAL :: LLDEBUG,LLP
@@ -208,6 +215,9 @@ END INTERFACE
 #include "surrtrf.intfb.h"
 #include "susat.intfb.h"
 #include "suswn.intfb.h"
+#include "susrtaer.intfb.h"
+#include "srtm_init.intfb.h"
+#include "susrtcop.intfb.h"
 
 !      ----------------------------------------------------------------
 
@@ -235,7 +245,6 @@ NLNGR1H=6
 LERADHS=.TRUE.
 LONEWSW=.TRUE.
 LECSRAD=.FALSE.
-LECO2VAR=.FALSE.
 
 !- default setting of cloud optical properties
 !  liquid water cloud 0: Fouquart    (SW), Smith-Shi   (LW)
@@ -246,7 +255,9 @@ LECO2VAR=.FALSE.
 !                     2: Fu-Liou'93  (SW), Fu-Liou'93  (LW)
 !                     3: Fu'96       (SW), Fu et al'98 (LW)
 NLIQOPT=0  ! 25r1 default=0
-NICEOPT=1  ! 25r1 default=1
+NICEOPT=1  ! 25r1 default=1   3 is the new for L91
+!-L91: NICEOPT=3
+
 !- default setting of cloud effective radius/diameter
 !  liquid water cloud 0: f(P) 10 to 45
 !                     1: 13: ocean; 10: land
@@ -255,47 +266,52 @@ NICEOPT=1  ! 25r1 default=1
 !                     1: f(T) 40 to 130 microns
 !                     2: f(T) 30 to 60
 !                     3: f(T,IWC) Sun'01: 22.5 to 175 microns
-NRADIP=2  ! 25r1 default=2
+!  conversion factor between effective radius and particle size for ice
+NRADIP=2  ! 25r1 default=2   3 is the new for L91
+!-L91: NRADIP=3
 NRADLP=2  ! 25r1 default=2
+RRe2De=0.5_JPRB
+!-L91: RRe2De=0.64952_JPRB
 
 !- RRTM as LW scheme
 LRRTM  = LECMWF
+!- SRTM as SW scheme
+LSRTM = .FALSE.
 
-!- LW optical properties for water clouds (T=H.Savijarvi or F=Smith-Shi)
-LOWHSSS=.FALSE.
-
-!- SW optical properties for water clouds (T=A.Slingo or F=Y.Fouquart)
-LOWASYF=.FALSE.
-
-!- LW & SW optical properties for ice clouds (T=Fu or F=Ebert-Curry)
-LOIFUEC=.FALSE.
-
-!- Inhomogeneity factors in LW and SW (F=1.0, T=0.7 in both)
-LINHOM =.TRUE.
-
-!- diagnosed effective radius for ice and water clouds
-LRADIP =.TRUE.
-LRADLP =.TRUE.
+!- Inhomogeneity factors in LW and SW (0=F, 1=0.7 in both, 2=Barker's, 3=Cairns)
+NINHOM = 1
+NLAYINH= 0
+RLWINHF = 0.7_JPRB  ! 25r1 default=0.7
+RSWINHF = 0.7_JPRB  ! 25r1 default=0.7  0.5 is the new for L91
+!-L91: RSWINHF = 0.5_JPRB
+!- Diffusivity correction a la Savijarvi
+LDIFFC = .FALSE.    ! 25r1 default=.FALSE.   .TRUE. is the new for L91
+!-L91: LDIFFC = .TRUE.
 
 !- history of volcanic aerosols
 LHVOLCA=.FALSE.
 !- monthly climatol. of tropospheric aerosols from Tegen et al. (1997)
 LNEWAER=.TRUE.
+LNOTROAER=.FALSE.
+NPERTAER=0
 
 !- New Rayleigh formulation
 LRAYL=.TRUE.
 
 !- Number concentration of aerosols if specified
-LCCNL=.FALSE.
-LCCNO=.FALSE.
-RCCNLND=900._JPRB
-RCCNSEA=50._JPRB
+LCCNL=.FALSE.       ! 25r1 default=.FALSE.
+LCCNO=.FALSE.       ! 25r1 default=.FALSE.  .TRUE. is the new for L91
+!-L91: LCCNO=.TRUE.
+RCCNLND=900._JPRB   ! 25r1 default=900.
+RCCNSEA=50._JPRB    ! 25r1 default=50.
 
 !- interaction radiation / prognostic O3 off by default
 LEPO3RA=.FALSE.
 IF (.NOT.YO3%LGP) THEN
   LEPO3RA=.FALSE.
 ENDIF
+RPERTOZ=0._JPRB
+NPERTOZ=0
 
 NAER   =1
 NMODE  =0
@@ -307,8 +323,10 @@ NRADPLA=15
 
 !- radiation interpolation (George M's grid on by default)
 LLDEBUG=.FALSE.
+LEDBUG=.FALSE.
 NRADINT=3
 NRADRES=0
+
 NRINT  =4
 
 LRADLB=.TRUE.
@@ -327,7 +345,7 @@ NUAER  = 24
 NTRAER = 15
 NOVLP = 1
 NLW    = 6
-NTSW   = 6
+NTSW   = 14
 NSW    = 6
 NSWNL  = 6
 NSWTL  = 2
@@ -349,6 +367,22 @@ REPSCQ = 1.E-12_JPRB
 REPSCT = 1.E-12_JPRB
 REPSCW = 1.E-12_JPRB
 REPLOG = 1.E-12_JPRB
+
+
+!*          2.4     BACKGROUND GAS CONCENTRATIONS (IPCC/SACC, 1990)
+!                   -----------------------------------------------
+
+LECO2VAR=.FALSE.
+LHGHG   =.FALSE.
+NHINCSOL= 0
+NSCEN   = 1
+RSOLINC = RI0
+
+RCCO2   = 353.E-06_JPRB
+RCCH4   = 1.72E-06_JPRB
+RCN2O   = 310.E-09_JPRB
+RCCFC11 = 280.E-12_JPRB
+RCCFC12 = 484.E-12_JPRB
 
 !     ------------------------------------------------------------------
 
@@ -432,6 +466,8 @@ IF( LERADI )THEN   ! START OF LERADI BLOCK
         IF( NSMAX ==  639 ) NRADRES=  319   ! 3.92
         IF( NSMAX ==  799 ) NRADRES=  399   ! 3.94
         IF( NSMAX == 1023 ) NRADRES=  511   ! 3.94
+        IF( NSMAX == 1279 ) NRADRES=  639       ! 
+        IF( NSMAX == 2047 ) NRADRES= 1023       ! 
       ELSE ! NOT LINEAR GRID                
         IF( NSMAX ==   21 ) NRADRES=   21   ! 1.00
         IF( NSMAX ==   42 ) NRADRES=   21   ! 3.62
@@ -849,7 +885,7 @@ IF( LERADI )THEN   ! START OF LERADI BLOCK
       ALLOCATE(IRIRECVPTR(NPROC+1))
       ALLOCATE(IRICOMM(NPROC))
       ALLOCATE(IRIMAP(4,NDGLG))
-      CALL SLCSET('RI',NRIWIDE,IRIRPTSUR,IRISPTSUR,&
+      CALL SLCSET('RI',NRIWIDE,IRIRPTSUR,IRISPTSUR,MYSETA,MYSETB,&
        & NDGLG,NDLON,NDGSAG,NDGENG,IDUM,IDUM,NDGSAL,NDGENL,&
        & NDSUR1,NDLSUR,NDGSUR,NGPTOT,IDUM,&
        & NPTRFLOFF,NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
@@ -896,7 +932,7 @@ IF( LERADI )THEN   ! START OF LERADI BLOCK
       ALLOCATE(IRORECVPTR(NPROC+1))
       ALLOCATE(IROCOMM(NPROC))
       ALLOCATE(IROMAP(4,RADGRID%NDGLG))
-      CALL SLCSET('RO',NROWIDE,IRORPTSUR,IROSPTSUR,&
+      CALL SLCSET('RO',NROWIDE,IRORPTSUR,IROSPTSUR,MYSETA,MYSETB,&
        & RADGRID%NDGLG,RADGRID%NDLON,RADGRID%NDGSAG,&
        & RADGRID%NDGENG,IDUM,IDUM,RADGRID%NDGSAL,RADGRID%NDGENL,&
        & RADGRID%NDSUR1,RADGRID%NDLSUR,RADGRID%NDGSUR,RADGRID%NGPTOT,IDUM,&
@@ -949,6 +985,11 @@ R10E   = 0.4342945_JPRB
 CALL GSTATS(1818,0)
 CALL SURDI
 
+IF (NINHOM == 0) THEN
+  RLWINHF=1._JPRB
+  RSWINHF=1._JPRB
+END IF
+
 !      ----------------------------------------------------------------
 
 !*       5.    INITIALIZE RADIATION ABSORPTION COEFFICIENTS
@@ -999,21 +1040,40 @@ ELSE
 ENDIF
 
 CALL SULWN
-CALL SUSWN   (NSW)
-CALL SUCLOPN (NSW, KLEV)
-WRITE(UNIT=KULOUT,FMT='('' NLW,NSW SET EQUAL TO:'',2I3)') INBLW,NSW
-IF (.NOT.LONEWSW .OR. ((NSW /= 2).AND.(NSW /= 4).AND.(NSW /= 6)) ) THEN
-  WRITE(UNIT=KULOUT,FMT='(''Wrong SW Configuration'',L8,I3)')LONEWSW,NSW
+CALL SUSWN   (NTSW, NSW)
+CALL SUCLOPN (NTSW, NSW, KLEV)
+
+!-- routines specific to SRTM
+IF (LSRTM) THEN
+  NTSW=14
+!  NSW =14
+  ISW =14
+  CALL SRTM_INIT
+  CALL SUSRTAER
+!  CALL SUSRTALB (NTSW,NSW)
+  CALL SUSRTCOP
+  WRITE(UNIT=KULOUT,FMT='(''SRTM Configuration'',L8,2I3)')LSRTM,NTSW,ISW
+
+ELSE
+  IF (.NOT.LONEWSW .OR. ((NSW /= 2).AND.(NSW /= 4).AND.(NSW /= 6)) ) THEN
+    WRITE(UNIT=KULOUT,FMT='(''Wrong SW Configuration'',L8,I3)')LONEWSW,NSW
+  ENDIF
+
+  CALL SUSWN   (NTSW,NSW)
+!  CALL SUCLOPN (NTSW,NSW, KLEV)
+  CALL SUAERSN (NTSW,NSW)
 ENDIF
+WRITE(UNIT=KULOUT,FMT='('' NLW,NTSW,NSW SET EQUAL TO:'',3I3)') INBLW,NTSW,NSW
 
 !      ----------------------------------------------------------------
 
 !*       6.    INITIALIZE AEROSOL OPTICAL PARAMETERS AND DISTRIBUTION
 !              ------------------------------------------------------
 
-!- optical properties
+!- LW optical properties
 CALL SUAERL
-CALL SUAERSN (NSW)
+!- SW optical properties moved above
+!CALL SUAERSN (NTSW,NSW)
 
 !- horizontal distribution      
 CALL SUAERH
@@ -1140,12 +1200,31 @@ IF (LOUTPUT) THEN
    & NRPROMA  
   WRITE(UNIT=KULOUT,FMT='('' LERADHS= '',L5 &
    & ,'' LRRTM = '',L5 &
-   & ,'' LINHOM= '',L5 &
+   & ,'' LSRTM = '',L5 &
    & ,'' NMODE = '',I1 &
    & ,'' NOZOCL= '',I1 &
    & ,'' NAER  = '',I1 &
+   & ,'' NHINCSOL='',I2 &
    & )')&
-   & LERADHS,LRRTM,LINHOM,NMODE,NOZOCL,NAER  
+   & LERADHS,LRRTM,LSRTM,NMODE,NOZOCL,NAER,NHINCSOL
+  IF (.NOT.LECO2VAR) WRITE(UNIT=KULOUT,FMT='('' RCCO2= '',E10.3 &
+    &,'' RCCH4= '',E10.3,'' RCN2O= '',E10.3,'' RCCFC11= '',E10.3,'' RCFC12= '',E10.3 &
+    &)')&
+    & RCCO2,RCCH4,RCN2O,RCCFC11,RCCFC12
+  WRITE(UNIT=KULOUT,FMT='('' NINHOM = '',I1 &
+   & ,'' NLAYINH='',I1   &
+   & ,'' RLWINHF='',F4.2 &
+   & ,'' RSWINHF='',F4.2 &
+   & )')&
+   & NINHOM,NLAYINH,RLWINHF,RSWINHF  
+  IF (NPERTAER /= 0 .OR. NPERTOZ /= 0) THEN
+    WRITE(UNIT=KULOUT,FMT='('' NPERTAER= '',I2 &
+   & ,'' LNOTROAER='',L5 &
+   & ,'' NPERTOZ = '',I1 &
+   & ,'' RPERTOZ = '',F5.0 &
+   & )')&
+   & NPERTAER,LNOTROAER,NPERTOZ,RPERTOZ
+  ENDIF
   WRITE(UNIT=KULOUT,FMT='('' NRADINT = '',I2)')NRADINT
   WRITE(UNIT=KULOUT,FMT='('' NRADRES = '',I4)')NRADRES
   WRITE(UNIT=KULOUT,FMT='('' LRADONDEM = '',L5)')LRADONDEM
@@ -1165,11 +1244,13 @@ IF (LOUTPUT) THEN
     WRITE(UNIT=KULOUT,FMT='('' HISTORY OF VOLCANIC AEROSOLS= '',L5)')LHVOLCA
   ENDIF
   WRITE(UNIT=KULOUT,FMT='('' LONEWSW= '',L5 &
-   & ,'' LOWASYF = '',L5 &
-   & ,'' LOWHSSS = '',L5 &
-   & ,'' LOIFUEC= '',L5 &
+   & ,'' NRADIP = '',I1 &
+   & ,'' NRADLP = '',I1 &
+   & ,'' NICEOPT= '',I1 &
+   & ,'' NLIQOPT= '',I1 &
+   & ,'' LDIFFC = '',L5 &
    & )')&
-   & LONEWSW,LOWASYF,LOWHSSS,LOIFUEC  
+   & LONEWSW,NRADIP,NRADLP,NICEOPT,NLIQOPT,LDIFFC
   WRITE(UNIT=KULOUT,FMT='('' WARNING! CLOUD OVERLAP ASSUMPT. IS''&
    & ,'' NOVLP   = '',I2 &
    & )')&

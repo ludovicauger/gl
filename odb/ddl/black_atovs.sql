@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'black_atovs.sql'
 //
-//   Last updated:  24-May-2000
+//   Last updated:  02-Feb-2005
 //
 
 READONLY; // the view is entirely read/only
@@ -11,10 +11,9 @@ SET $tslot = -1;
 
 CREATE VIEW black_atovs AS
   SELECT fov, zenith, scanline, bearing_azimuth      // r/o
-  FROM   index, hdr, sat, atovs
+  FROM   timeslot_index, index, hdr, sat, atovs
   WHERE	 (obstype = $satem)
     AND  (codetype = $atovs)
-//  AND  (obschar.codetype = $atovs)
     AND  (kset = $kset)
-    AND  (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
+    AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
 ;

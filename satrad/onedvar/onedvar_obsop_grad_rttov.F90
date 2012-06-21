@@ -1,12 +1,13 @@
-    subroutine onedvar_obsop_grad_rttov (n1d_x, n1d_y, n1d_z, &        
-                                      &  kflevg             , &            ! in: levels
+    subroutine onedvar_obsop_grad_rttov (k1d_x, k1d_y, k1d_z, kchan_obs, kch_obs, &        
+                                      &  nfrequencies, nchannels, nbtout , &
+                                      &  kflevg, kproma     , &            ! in: levels, profiles
                                       &  p1d_x_d            , &            ! in: control vector
                                       &  p1d_x_xt_d         , &            ! in: extra fields
                                       &  p1d_x              , &            ! inout: control vector AD
                                       &  p1d_x_xt           , &            ! inout: extra fields AD
                                       &  phys_p_d           , &            ! in: pressure
                                       &  phys_ph_d          , &            ! in: pressure at i/f
-                                      &  p1d_y              , &
+                                      &  p1d_y              , & 
                                       &  pdj_o)
 
 !**** Adjoint of observation operator for interface with RTTOV-8
@@ -35,8 +36,8 @@
     use yomhook      , only: lhook,   dr_hook
 
 !* IFS
-    use onedvar_const, only: zenangle, fastem_ocean, fastem_land_coeff, rl, &
-                           & coef_rttov, coef_scatt, nchan_obs, nch_obs
+    use onedvar_const, only: zenangle, fastem_ocean, fastem_land_coeff, &
+                           & coef_rttov, coef_scatt
     
     use rttov_const  , only: errorstatus_success , errorstatus_fatal, &
                            & npolar_return       , npolar_compute
@@ -52,36 +53,98 @@
          
 !**** VARIABLES
 !* IN/OUTPUT
-    integer (kind=jpim), intent    (in)                       :: n1d_x, n1d_y, n1d_z, kflevg
-    real    (kind=jprb), intent    (in), dimension (n1d_y)    :: pdj_o   
-    real    (kind=jprb), intent   (out), dimension (n1d_y)    :: p1d_y   
-    real    (kind=jprb), intent    (in), dimension (n1d_x)    :: p1d_x_d
-    real    (kind=jprb), intent (inout), dimension (n1d_x)    :: p1d_x
-    real    (kind=jprb), intent (inout), dimension (n1d_z)    :: p1d_x_xt_d
-    real    (kind=jprb), intent (inout), dimension (n1d_z)    :: p1d_x_xt
-    real    (kind=jprb), intent    (in), dimension (kflevg+1) :: phys_ph_d
-    real    (kind=jprb), intent    (in), dimension (kflevg)   :: phys_p_d
+    integer (kind=jpim), intent    (in) :: k1d_x, k1d_y, k1d_z, kflevg, kproma, kchan_obs
+    integer (kind=jpim), intent    (in) :: nfrequencies, nchannels, nbtout
+    integer (kind=jpim), intent    (in), dimension (kchan_obs)       :: kch_obs
+    real    (kind=jprb), intent    (in), dimension (kproma,k1d_y)    :: pdj_o   
+    real    (kind=jprb), intent   (out), dimension (kproma,k1d_y)    :: p1d_y   
+    real    (kind=jprb), intent    (in), dimension (kproma,k1d_x)    :: p1d_x_d
+    real    (kind=jprb), intent (inout), dimension (kproma,k1d_x)    :: p1d_x
+    real    (kind=jprb), intent (inout), dimension (kproma,k1d_z)    :: p1d_x_xt_d
+    real    (kind=jprb), intent (inout), dimension (kproma,k1d_z)    :: p1d_x_xt
+    real    (kind=jprb), intent    (in), dimension (kproma,kflevg+1) :: phys_ph_d
+    real    (kind=jprb), intent    (in), dimension (kproma,kflevg)   :: phys_p_d
    
 !* RTTOV/RTTOVSCATT   
-    type (profile_type)       , allocatable :: profiles_d     (:), profiles     (:)
-    type (profile_cloud_type) , allocatable :: cld_profiles_d (:), cld_profiles (:)
-    type (radiance_cloud_type)              :: radiance_d        , radiance    
-    type (transmission_type)                :: transmission_d
+    type (profile_type)       :: profiles_d     (kproma), profiles     (kproma)
+    type (profile_cloud_type) :: cld_profiles_d (kproma), cld_profiles (kproma)
+    type (radiance_cloud_type):: radiance_d        , radiance    
     
     type (rttov_coef      ), pointer :: coef_pointer         ! coefficients 
     type (rttov_scatt_coef), pointer :: scatt_coef_pointer   ! coefficients 
 
-    real    (kind=jprb), allocatable :: emissivity_d (:), emissivity (:)
-    integer (kind=jpim), allocatable :: polarisations (:,:)   
-    integer (kind=jpim), allocatable :: frequencies   (:) 
-    integer (kind=jpim), allocatable :: channels      (:), lchan     (:)
-    integer (kind=jpim), allocatable :: lprofiles     (:)
-    logical            , allocatable :: calcemiss     (:)
+    real (Kind=jprb), target :: p__p   (coef_rttov%nlevels,kproma)
+    real (Kind=jprb), target :: p__t   (coef_rttov%nlevels,kproma)
+    real (Kind=jprb), target :: p__q   (coef_rttov%nlevels,kproma)
+    real (Kind=jprb), target :: p__o3  (coef_rttov%nlevels,kproma)
+    real (Kind=jprb), target :: p__clw (coef_rttov%nlevels,kproma)
+
+    real (Kind=jprb), target :: cp__p    (kflevg,kproma)
+    real (Kind=jprb), target :: cp__ph   (kflevg+1,kproma)
+    real (Kind=jprb), target :: cp__t    (kflevg,kproma)
+    real (Kind=jprb), target :: cp__cc   (kflevg,kproma)
+    real (Kind=jprb), target :: cp__clw  (kflevg,kproma)
+    real (Kind=jprb), target :: cp__ciw  (kflevg,kproma)
+    real (Kind=jprb), target :: cp__rain (kflevg,kproma)
+    real (Kind=jprb), target :: cp__sp   (kflevg,kproma)
+
+    real (Kind=jprb), target :: p_d__p   (coef_rttov%nlevels,kproma)
+    real (Kind=jprb), target :: p_d__t   (coef_rttov%nlevels,kproma)
+    real (Kind=jprb), target :: p_d__q   (coef_rttov%nlevels,kproma)
+    real (Kind=jprb), target :: p_d__o3  (coef_rttov%nlevels,kproma)
+    real (Kind=jprb), target :: p_d__clw (coef_rttov%nlevels,kproma)
+
+    real (Kind=jprb), target :: cp_d__p    (kflevg,kproma)
+    real (Kind=jprb), target :: cp_d__ph   (kflevg+1,kproma)
+    real (Kind=jprb), target :: cp_d__t    (kflevg,kproma)
+    real (Kind=jprb), target :: cp_d__cc   (kflevg,kproma)
+    real (Kind=jprb), target :: cp_d__clw  (kflevg,kproma)
+    real (Kind=jprb), target :: cp_d__ciw  (kflevg,kproma)
+    real (Kind=jprb), target :: cp_d__rain (kflevg,kproma)
+    real (Kind=jprb), target :: cp_d__sp   (kflevg,kproma)
+
+    real (Kind=jprb), target :: r__clear_out (nbtout)
+    real (Kind=jprb), target :: r__out       (nbtout)
+    real (Kind=jprb), target :: r__out_clear (nbtout)
+    real (Kind=jprb), target :: r__total_out (nbtout)
+    real (Kind=jprb), target :: r__clear     (nchannels)
+    real (Kind=jprb), target :: r__cloudy    (nchannels)
+    real (Kind=jprb), target :: r__total     (nchannels)
+    real (Kind=jprb), target :: r__bt        (nchannels)
+    real (Kind=jprb), target :: r__bt_clear  (nchannels)
+    real (Kind=jprb), target :: r__upclear   (nchannels)
+    real (Kind=jprb), target :: r__dnclear   (nchannels)
+    real (Kind=jprb), target :: r__reflclear (nchannels)
+    real (Kind=jprb), target :: r__overcast  (kflevg,nchannels)
+    real (Kind=jprb), target :: r__downcld   (kflevg,nchannels)
+
+    real (Kind=jprb), target :: r_d__clear_out (nbtout)
+    real (Kind=jprb), target :: r_d__out       (nbtout)
+    real (Kind=jprb), target :: r_d__out_clear (nbtout)
+    real (Kind=jprb), target :: r_d__total_out (nbtout)
+    real (Kind=jprb), target :: r_d__clear     (nchannels)
+    real (Kind=jprb), target :: r_d__cloudy    (nchannels)
+    real (Kind=jprb), target :: r_d__total     (nchannels)
+    real (Kind=jprb), target :: r_d__bt        (nchannels)
+    real (Kind=jprb), target :: r_d__bt_clear  (nchannels)
+    real (Kind=jprb), target :: r_d__upclear   (nchannels)
+    real (Kind=jprb), target :: r_d__dnclear   (nchannels)
+    real (Kind=jprb), target :: r_d__reflclear (nchannels)
+    real (Kind=jprb), target :: r_d__overcast  (kflevg,nchannels)
+    real (Kind=jprb), target :: r_d__downcld   (kflevg,nchannels)
+
+    real    (kind=jprb) :: emissivity_d  (nchannels)
+    real    (kind=jprb) :: emissivity    (nchannels)
+    integer (kind=jpim) :: polarisations (nchannels,3)
+    integer (kind=jpim) :: frequencies   (nchannels)
+    integer (kind=jpim) :: channels      (nfrequencies)
+    integer (kind=jpim) :: lprofiles     (nfrequencies)
+    integer (kind=jpim) :: lsprofiles    (nchannels)
+    logical             :: calcemiss     (nchannels)
 
 !* OTHER                      
-    integer (kind=jpim) :: nchan_act    
-    integer (kind=jpim) :: nprofiles, nfrequencies, nchannels, nbtout, errorstatus(1)
-    integer (kind=jpim) :: i_y, i_lev, i_print, i_prof, i_chan, i_polid, i_channels, i_btout
+    integer (kind=jpim) :: errorstatus (kproma)
+    integer (kind=jpim) :: i_y, i_lev, i_proma, i_chan, i_polid, i_btout
     real    (kind=jprb) :: t_2m, q_2m, td_2m, u_10m, v_10m, ls, p_sfc, t_sfc
     real    (kind=jprb), dimension (kflevg) :: q_ppmv_d, q_ppmv
             
@@ -99,294 +162,262 @@
     if (lhook) call dr_hook ('ONEDVAR_OBSOP_GRAD_RTTOV',0,zhook_handle)
 
 !* Set-up
-    i_print         = 0
     errorstatus (:) = errorstatus_success
-    p1d_y       (:) = 0.0_JPRB    
-    nprofiles       = 1        
+    p1d_y     (:,:) = 0.0_JPRB    
 
     coef_pointer       => coef_rttov
     scatt_coef_pointer => coef_scatt
     
-!* Set-up RTTOV dimensions/indices
-    i_channels = 0
-    i_btout    = 0
-    
-    do i_prof = 1, nprofiles
-       do i_y = 1, n1d_y
-          i_polid    = coef_rttov % fastem_polar (i_y) + 1
-          i_channels = i_channels + npolar_compute (i_polid)
-          i_btout    = i_btout    + npolar_return  (i_polid)
-       end do
-    end do
-          
-    nchannels    = i_channels
-    nbtout       = i_btout
-    nfrequencies = nprofiles * nchannels
-  
-    allocate (channels         (nfrequencies))
-    allocate (polarisations    (nchannels,3))
-    allocate (frequencies      (nbtout))
-    allocate (lprofiles        (nfrequencies))
-    allocate (emissivity_d     (nchannels))
-    allocate (emissivity       (nchannels))
-    allocate (calcemiss        (nchannels))
-    allocate (lchan            (nfrequencies))
-
-!* Set active channels
-    nchan_act = 0
-    lchan (:) = 0
-    do i_chan = 1, nchan_obs
-       if (nch_obs (i_chan) /= 0) then
-           nchan_act = nchan_act + 1
-           lchan (nchan_act) = i_chan
-       end if 
-    end do
-    if (nchan_act /= nchannels) then
-        write (nulerr,*) ' ONEDVAR_OBSOP_GRAD_RTTOV: Mismatch in channel number dimensions',&
-	&  nchan_act, nchannels
-        return
-    endif
-    
 !* Set index arrays
-    channels  (1:n1d_y) = lchan (1:n1d_y)
-    lprofiles (1:n1d_y) = nprofiles
-    
-    call onedvar_set_rtindex (nprofiles, n1d_y, nchannels, nfrequencies, nbtout, &
-                            & coef_pointer, &
-                            & polarisations, frequencies, emissivity_d)
+    call onedvar_set_rtindex (kproma, kchan_obs, kch_obs, coef_pointer, &
+                            & nfrequencies, nchannels        , &
+                            & lprofiles                      , & 
+                            & lsprofiles                     , & 
+                            & channels                       , & 
+                            & frequencies                    , & 
+                            & polarisations                  , & 
+                            & emissivity_d)       
 
-    lprofiles (1:n1d_y) = nprofiles
-    calcemiss (1:n1d_y) = emissivity_d (1:n1d_y) < 0.01_JPRB
+    calcemiss (1:nchannels) = emissivity_d (1:nchannels) < 0.01_JPRB
 
-!* Allocate RTTOV/RTTOVSCATT arrays
-    allocate (transmission_d % tau_surf       (nchannels))
-    allocate (transmission_d % tau_layer      (coef_rttov % nlevels, nchannels))
-    allocate (transmission_d % od_singlelayer (coef_rttov % nlevels, nchannels))
+!*  RTTOV/RTTOVSCATT arrays
  
-    allocate (profiles (nprofiles))
-    profiles (nprofiles) % nlevels = coef_rttov % nlevels 
-    allocate (profiles (nprofiles) % p   (coef_rttov % nlevels))
-    allocate (profiles (nprofiles) % t   (coef_rttov % nlevels))
-    allocate (profiles (nprofiles) % q   (coef_rttov % nlevels))
-    allocate (profiles (nprofiles) % o3  (coef_rttov % nlevels))
-    allocate (profiles (nprofiles) % clw (coef_rttov % nlevels))
-    profiles (nprofiles) % p (:) = coef_rttov % ref_prfl_p (:)
+    do i_proma = 1, kproma
+       profiles (i_proma) % nlevels = coef_rttov % nlevels 
+       profiles (i_proma) % p   => p__p   (:,i_proma)
+       profiles (i_proma) % t   => p__t   (:,i_proma)
+       profiles (i_proma) % q   => p__q   (:,i_proma)
+       profiles (i_proma) % o3  => p__o3  (:,i_proma)
+       profiles (i_proma) % clw => p__clw (:,i_proma)
+    enddo
 
-    allocate (profiles_d (nprofiles))
-    profiles_d (nprofiles) % nlevels =  coef_rttov % nlevels 
-    allocate   (profiles_d (nprofiles) % p   (coef_rttov % nlevels))
-    allocate   (profiles_d (nprofiles) % t   (coef_rttov % nlevels))
-    allocate   (profiles_d (nprofiles) % q   (coef_rttov % nlevels))
-    allocate   (profiles_d (nprofiles) % o3  (coef_rttov % nlevels))
-    allocate   (profiles_d (nprofiles) % clw (coef_rttov % nlevels))
-    profiles_d (nprofiles) % p (:) = coef_rttov % ref_prfl_p (:)
+    do i_proma = 1, kproma
+       profiles_d (i_proma) % nlevels =  coef_rttov % nlevels 
+       profiles_d (i_proma) % p   => p_d__p   (:,i_proma)
+       profiles_d (i_proma) % t   => p_d__t   (:,i_proma)
+       profiles_d (i_proma) % q   => p_d__q   (:,i_proma)
+       profiles_d (i_proma) % o3  => p_d__o3  (:,i_proma)
+       profiles_d (i_proma) % clw => p_d__clw (:,i_proma)
+    enddo
 
-    allocate (cld_profiles (nprofiles))
-    cld_profiles (nprofiles) % nlevels = kflevg 
-    allocate (cld_profiles (nprofiles) % p    (kflevg  ))
-    allocate (cld_profiles (nprofiles) % ph   (kflevg+1))
-    allocate (cld_profiles (nprofiles) % t    (kflevg  ))
-    allocate (cld_profiles (nprofiles) % cc   (kflevg  ))
-    allocate (cld_profiles (nprofiles) % clw  (kflevg  ))
-    allocate (cld_profiles (nprofiles) % ciw  (kflevg  ))
-    allocate (cld_profiles (nprofiles) % rain (kflevg  ))
-    allocate (cld_profiles (nprofiles) % sp   (kflevg  ))
+    do i_proma = 1, kproma
+       cld_profiles  (i_proma) % nlevels = kflevg 
+       cld_profiles  (i_proma) % p   => cp__p    (:,i_proma)
+       cld_profiles  (i_proma) % ph  => cp__ph   (:,i_proma)
+       cld_profiles  (i_proma) % t   => cp__t    (:,i_proma)
+       cld_profiles  (i_proma) % cc  => cp__cc   (:,i_proma)
+       cld_profiles  (i_proma) % clw => cp__clw  (:,i_proma)
+       cld_profiles  (i_proma) % ciw => cp__ciw  (:,i_proma)
+       cld_profiles  (i_proma) % rain=> cp__rain (:,i_proma)
+       cld_profiles  (i_proma) % sp  => cp__sp   (:,i_proma)
+    enddo
  
-    allocate (cld_profiles_d (nprofiles))
-    cld_profiles_d (nprofiles) % nlevels = kflevg 
-    allocate (cld_profiles_d (nprofiles) % p    (kflevg  ))
-    allocate (cld_profiles_d (nprofiles) % ph   (kflevg+1))
-    allocate (cld_profiles_d (nprofiles) % t    (kflevg  ))
-    allocate (cld_profiles_d (nprofiles) % cc   (kflevg  ))
-    allocate (cld_profiles_d (nprofiles) % clw  (kflevg  ))
-    allocate (cld_profiles_d (nprofiles) % ciw  (kflevg  ))
-    allocate (cld_profiles_d (nprofiles) % rain (kflevg  ))
-    allocate (cld_profiles_d (nprofiles) % sp   (kflevg  ))
+    do i_proma = 1, kproma
+       cld_profiles_d(i_proma) % nlevels = kflevg 
+       cld_profiles_d(i_proma) % p   => cp_d__p    (:,i_proma)
+       cld_profiles_d(i_proma) % ph  => cp_d__ph   (:,i_proma)
+       cld_profiles_d(i_proma) % t   => cp_d__t    (:,i_proma)
+       cld_profiles_d(i_proma) % cc  => cp_d__cc   (:,i_proma)
+       cld_profiles_d(i_proma) % clw => cp_d__clw  (:,i_proma)
+       cld_profiles_d(i_proma) % ciw => cp_d__ciw  (:,i_proma)
+       cld_profiles_d(i_proma) % rain=> cp_d__rain (:,i_proma)
+       cld_profiles_d(i_proma) % sp  => cp_d__sp   (:,i_proma)
+    enddo
 
-    allocate (radiance % clear     (nchannels))
-    allocate (radiance % cloudy    (nchannels))
-    allocate (radiance % total     (nchannels))
-    allocate (radiance % bt        (nchannels))
-    allocate (radiance % bt_clear  (nchannels))
-    allocate (radiance % upclear   (nchannels))
-    allocate (radiance % dnclear   (nchannels))
-    allocate (radiance % reflclear (nchannels))
-    allocate (radiance % overcast  (kflevg, nchannels))
-    allocate (radiance % freq_used (nchannels))
+    radiance   % clear_out   => r__clear_out
+    radiance   % out         => r__out
+    radiance   % out_clear   => r__out_clear
+    radiance   % total_out   => r__total_out
+    radiance   % clear       => r__clear
+    radiance   % cloudy      => r__cloudy
+    radiance   % total       => r__total
+    radiance   % bt          => r__bt
+    radiance   % bt_clear    => r__bt_clear
+    radiance   % upclear     => r__upclear
+    radiance   % dnclear     => r__dnclear
+    radiance   % reflclear   => r__reflclear
+    radiance   % overcast    => r__overcast
+    radiance   % downcld     => r__downcld
 
-    allocate (radiance % clear_out (nbtout))
-    allocate (radiance % out       (nbtout))
-    allocate (radiance % out_clear (nbtout))
-    allocate (radiance % total_out (nbtout))
-
-    allocate (radiance_d % clear     (nchannels))
-    allocate (radiance_d % cloudy    (nchannels))
-    allocate (radiance_d % total     (nchannels))
-    allocate (radiance_d % bt        (nchannels))
-    allocate (radiance_d % bt_clear  (nchannels))
-    allocate (radiance_d % upclear   (nchannels))
-    allocate (radiance_d % dnclear   (nchannels))  
-    allocate (radiance_d % reflclear (nchannels))
-    allocate (radiance_d % overcast  (kflevg, nchannels))
-    allocate (radiance_d % freq_used (nchannels))
-
-    allocate (radiance_d % clear_out (nbtout))
-    allocate (radiance_d % out       (nbtout))
-    allocate (radiance_d % out_clear (nbtout))
-    allocate (radiance_d % total_out (nbtout))
+    radiance_d % clear_out   => r_d__clear_out
+    radiance_d % out         => r_d__out
+    radiance_d % out_clear   => r_d__out_clear
+    radiance_d % total_out   => r_d__total_out
+    radiance_d % clear       => r_d__clear
+    radiance_d % cloudy      => r_d__cloudy
+    radiance_d % total       => r_d__total
+    radiance_d % bt          => r_d__bt
+    radiance_d % bt_clear    => r_d__bt_clear
+    radiance_d % upclear     => r_d__upclear
+    radiance_d % dnclear     => r_d__dnclear
+    radiance_d % reflclear   => r_d__reflclear
+    radiance_d % overcast    => r_d__overcast
+    radiance_d % downcld     => r_d__downcld
 
 !* Fill in RTTOV/RTTOVSCATT arrays once per profile
-    t_2m  = p1d_x_xt_d (7*kflevg+1)
-    q_2m  = p1d_x_xt_d (7*kflevg+2)
-    td_2m = p1d_x_xt_d (7*kflevg+3)
-    u_10m = p1d_x_xt_d (7*kflevg+4)
-    v_10m = p1d_x_xt_d (7*kflevg+5)
-    ls    = p1d_x_xt_d (7*kflevg+10)
-    p_sfc = p1d_x_xt_d (7*kflevg+11)
-    t_sfc = p1d_x_xt_d (7*kflevg+12)
+    do i_proma = 1, kproma
+       t_2m  = p1d_x_xt_d (i_proma,7*kflevg+1)
+       q_2m  = p1d_x_xt_d (i_proma,7*kflevg+2)
+       td_2m = p1d_x_xt_d (i_proma,7*kflevg+3)
+       u_10m = p1d_x_xt_d (i_proma,7*kflevg+4)
+       v_10m = p1d_x_xt_d (i_proma,7*kflevg+5)
+       ls    = p1d_x_xt_d (i_proma,7*kflevg+10)
+       p_sfc = p1d_x_xt_d (i_proma,7*kflevg+11)
+       t_sfc = p1d_x_xt_d (i_proma,7*kflevg+12)
        
-    call satur (1, 1, 1, 1, 1, p_sfc, td_2m, q_2m, 2)
+       call satur (1, 1, 1, 1, 1, p_sfc, td_2m, q_2m, 2)
        
-    profiles_d (nprofiles) % clw (:) = 0.0_JPRB   ! warning
-    profiles_d (nprofiles) % o3  (:) = 0.0_JPRB   ! warning
-    profiles_d (nprofiles) % s2m % p = p_sfc / 100.0_JPRB
-    profiles_d (nprofiles) % s2m % q = q_2m * q_mixratio_to_ppmv
-    profiles_d (nprofiles) % s2m % o = 0.0_JPRB
-    profiles_d (nprofiles) % s2m % t = t_2m  
-    profiles_d (nprofiles) % s2m % u = u_10m 
-    profiles_d (nprofiles) % s2m % v = v_10m 
-    profiles_d (nprofiles) % skin % surftype  = int (1.0_JPRB - ls)   
-    profiles_d (nprofiles) % skin % t         = t_sfc 
-    profiles_d (nprofiles) % skin % fastem(:) = fastem_land_coeff (:)
+       profiles_d (i_proma) % p   (:) = coef_rttov % ref_prfl_p (:)
+       profiles_d (i_proma) % clw (:) = 0.0_JPRB   ! warning
+       profiles_d (i_proma) % o3  (:) = 1.0e-7_JPRB    ! warning
+       profiles_d (i_proma) % s2m % p = p_sfc / 100.0_JPRB
+       profiles_d (i_proma) % s2m % q = q_2m * q_mixratio_to_ppmv
+       profiles_d (i_proma) % s2m % o = 0.0_JPRB
+       profiles_d (i_proma) % s2m % t = t_2m  
+       profiles_d (i_proma) % s2m % u = u_10m 
+       profiles_d (i_proma) % s2m % v = v_10m 
+       profiles_d (i_proma) % skin % surftype  = int (1.0_JPRB - ls)   
+       profiles_d (i_proma) % skin % t         = t_sfc 
+       profiles_d (i_proma) % skin % fastem(:) = fastem_land_coeff (:)
 
-    profiles_d (nprofiles) % ozone_data = .false. ! warning
-    profiles_d (nprofiles) % co2_data   = .false.
-    profiles_d (nprofiles) % clw_data   = .false.
-    profiles_d (nprofiles) % zenangle   = zenangle
-    profiles_d (nprofiles) % azangle    =   0.0_JPRB  ! default value
-    profiles_d (nprofiles) % ctp        = 500.0_JPRB  ! default value
-    profiles_d (nprofiles) % cfraction  =   0.0_JPRB  ! default value
-
-    cld_profiles_d (nprofiles) % ph (1:kflevg+1) = phys_ph_d (1:kflevg+1) / 100.0_JPRB
-    cld_profiles_d (nprofiles) % p  (1:kflevg)   = phys_p_d  (1:kflevg)   / 100.0_JPRB       
+       profiles_d (i_proma) % ozone_data = .false. ! warning
+       profiles_d (i_proma) % co2_data   = .false.
+       profiles_d (i_proma) % clw_data   = .false.
+       profiles_d (i_proma) % zenangle   = zenangle
+       profiles_d (i_proma) % azangle    =   0.0_JPRB  ! default value
+       profiles_d (i_proma) % ctp        = 500.0_JPRB  ! default value
+       profiles_d (i_proma) % cfraction  =   0.0_JPRB  ! default value
 
 !* Control variable + other fields 
-    cld_profiles_d (nprofiles) % t    (1:kflevg) = p1d_x_d    (         1:  kflevg)  
-    cld_profiles_d (nprofiles) % rain (1:kflevg) = p1d_x_xt_d (2*kflevg+1:3*kflevg)
-    cld_profiles_d (nprofiles) % sp   (1:kflevg) = p1d_x_xt_d (3*kflevg+1:4*kflevg)                                           
-    cld_profiles_d (nprofiles) % clw  (1:kflevg) = p1d_x_xt_d (4*kflevg+1:5*kflevg)
-    cld_profiles_d (nprofiles) % ciw  (1:kflevg) = p1d_x_xt_d (5*kflevg+1:6*kflevg)                                         
-    cld_profiles_d (nprofiles) % cc   (1:kflevg) = p1d_x_xt_d (6*kflevg+1:7*kflevg)
+       cld_profiles_d (i_proma) % ph   (1:kflevg+1) = phys_ph_d  (i_proma,1:kflevg+1) / 100.0_JPRB
+       cld_profiles_d (i_proma) % p    (1:kflevg)   = phys_p_d   (i_proma,1:kflevg)   / 100.0_JPRB       
+       cld_profiles_d (i_proma) % t    (1:kflevg)   = p1d_x_d    (i_proma,         1:  kflevg)  
+       cld_profiles_d (i_proma) % rain (1:kflevg)   = p1d_x_xt_d (i_proma,2*kflevg+1:3*kflevg)
+       cld_profiles_d (i_proma) % sp   (1:kflevg)   = p1d_x_xt_d (i_proma,3*kflevg+1:4*kflevg)                                           
+       cld_profiles_d (i_proma) % clw  (1:kflevg)   = p1d_x_xt_d (i_proma,4*kflevg+1:5*kflevg)
+       cld_profiles_d (i_proma) % ciw  (1:kflevg)   = p1d_x_xt_d (i_proma,5*kflevg+1:6*kflevg)                                         
+       cld_profiles_d (i_proma) % cc   (1:kflevg)   = p1d_x_xt_d (i_proma,6*kflevg+1:7*kflevg)
 
 !* Convert kg/kg to ppmv
-    q_ppmv_d (1:kflevg) = p1d_x_d (kflevg+1:2*kflevg) * q_mixratio_to_ppmv
+       q_ppmv_d (1:kflevg) = p1d_x_d (i_proma,kflevg+1:2*kflevg) * q_mixratio_to_ppmv
 
 ! Interpolate input profile to rttov pressure levels
-    call rttov_intex (kflevg                        , &                        
-                   &  coef_rttov%nlevels            , &             
-                   &  cld_profiles_d (nprofiles) % p, &   
-                   &  profiles_d     (nprofiles) % p, &   
-                   &  p1d_x_d        (1:kflevg)     , &    
-                   &  profiles_d     (nprofiles) % t)
-     
-    call rttov_intex (kflevg                        , &
-                   &  coef_rttov%nlevels            , &
-                   &  cld_profiles_d (nprofiles) % p, &
-                   &  profiles_d     (nprofiles) % p, &
-                   &  q_ppmv_d       (:)            , &
-                   &  profiles_d     (nprofiles) % q)
+       call rttov_intex (kflevg                        , &                        
+                      &  coef_rttov%nlevels            , &             
+                      &  cld_profiles_d (i_proma) % p, &   
+                      &  profiles_d     (i_proma) % p, &   
+                      &  p1d_x_d        (i_proma,1:kflevg)     , &    
+                      &  profiles_d     (i_proma) % t)
+    
+       call rttov_intex (kflevg                        , &
+                      &  coef_rttov%nlevels            , &
+                      &  cld_profiles_d (i_proma) % p, &
+                      &  profiles_d     (i_proma) % p, &
+                      &  q_ppmv_d       (:)            , &
+                      &  profiles_d     (i_proma) % q)
+    enddo
+    
 !* RTTOVSCATT
-    call rttov_scatt (errorstatus,        & ! out
-                    & nfrequencies,       & ! in
-                    & nchannels,          & ! in
-                    & nbtout,             & ! in
-                    & nprofiles,          & ! in
-                    & channels,           & ! in
-                    & polarisations,      & ! in
-                    & lprofiles,          & ! in
-                    & profiles_d,         & ! inout  (to invalid clw absorption)
-                    & cld_profiles_d,     & ! in
-                    & coef_pointer      , & ! in
-                    & scatt_coef_pointer, & ! in
-                    & calcemiss,          & ! in
-                    & emissivity_d,       & ! inout
-                    & transmission_d,     & ! inout
-                    & radiance_d )          ! inout 
+    call rttov_scatt (errorstatus,          & ! out 
+                    & kflevg,               & ! in
+		    & coef_rttov % nlevels, & ! in
+                    & nfrequencies,         & ! in
+                    & nchannels,            & ! in
+                    & nbtout,               & ! in
+                    & kproma,               & ! in
+                    & polarisations,        & ! in
+                    & channels,             & ! in
+                    & frequencies,          & ! in
+                    & lprofiles,            & ! in
+                    & lsprofiles,           & ! in
+                    & profiles_d,           & ! inout  (to invalid clw absorption)
+                    & cld_profiles_d,       & ! in
+                    & coef_pointer      ,   & ! in
+                    & scatt_coef_pointer,   & ! in
+                    & calcemiss,            & ! in
+                    & emissivity_d,         & ! inout
+                    & radiance_d )            ! inout 
 
-    p1d_y (1:n1d_y) = radiance_d % out (1:n1d_y)
-    
-    if (errorstatus (nprofiles) == errorstatus_fatal) then
-        write (nulerr,*) 'ONEDVAR_OBSOP_GRAD_RTTOV: rttov_scatt error for profile', nprofiles
-        return
-    endif	
-    
 !* ADJOINTS    
 !* increments for radiance
+    radiance % clear_out (:)   = 0.0_JPRB
+    radiance % out       (:)   = 0.0_JPRB
+    radiance % out_clear (:)   = 0.0_JPRB
+    radiance % total_out (:)   = 0.0_JPRB
+    radiance % clear     (:)   = 0.0_JPRB
+    radiance % cloudy    (:)   = 0.0_JPRB
     radiance % total     (:)   = 0.0_JPRB
     radiance % bt        (:)   = 0.0_JPRB
     radiance % bt_clear  (:)   = 0.0_JPRB
-    radiance % out       (:)   = pdj_o (:)
-    radiance % clear     (:)   = 0.0_JPRB
-    radiance % cloudy    (:)   = 0.0_JPRB
     radiance % upclear   (:)   = 0.0_JPRB
     radiance % dnclear   (:)   = 0.0_JPRB
     radiance % reflclear (:)   = 0.0_JPRB
     radiance % overcast  (:,:) = 0.0_JPRB
-    radiance % clear_out (:)   = 0.0_JPRB
-    radiance % out_clear (:)   = 0.0_JPRB
-    radiance % total_out (:)   = 0.0_JPRB
+    radiance % downcld   (:,:) = 0.0_JPRB
+
+!* increments for emissivity
+    emissivity (:) = 0.0_JPRB  
 
 !* increments for atmospheric variables
-    profiles (nprofiles) % ozone_Data = .False.  ! no meaning
-    profiles (nprofiles) % co2_Data   = .False.  ! no meaning
-    profiles (nprofiles) % clw_Data   = .False.  ! no meaning 
-    profiles (nprofiles) % zenangle   = -1       ! no meaning
-    profiles (nprofiles) % azangle    = -1       ! no meaning
-    profiles (nprofiles) % p   (:)    = 0.0_JPRB ! no tl on pressure levels
-    profiles (nprofiles) % t   (:)    = 0.0_JPRB  
-    profiles (nprofiles) % o3  (:)    = 0.0_JPRB 
-    profiles (nprofiles) % clw (:)    = 0.0_JPRB  
-    profiles (nprofiles) % q   (:)    = 0.0_JPRB
+    do i_proma = 1, kproma    
+       if (errorstatus (i_proma) == errorstatus_fatal) then
+           write (nulerr,*) 'ONEDVAR_OBSOP_GRAD_RTTOV: rttov_scatt error for profile', kproma
+       endif       	
+
+       radiance % bt  (1:k1d_y) = pdj_o   (i_proma,1:k1d_y)
+       p1d_y  (i_proma,1:k1d_y) = radiance_d % bt (1:k1d_y)       
+
+       profiles (i_proma) % ozone_Data = .False.  ! no meaning
+       profiles (i_proma) % co2_Data   = .False.  ! no meaning
+       profiles (i_proma) % clw_Data   = .False.  ! no meaning 
+       profiles (i_proma) % zenangle   = -1       ! no meaning
+       profiles (i_proma) % azangle    = -1       ! no meaning
+       profiles (i_proma) % p   (:)    = 0.0_JPRB ! no tl on pressure levels
+       profiles (i_proma) % t   (:)    = 0.0_JPRB  
+       profiles (i_proma) % o3  (:)    = 0.0_JPRB 
+       profiles (i_proma) % clw (:)    = 0.0_JPRB  
+       profiles (i_proma) % q   (:)    = 0.0_JPRB
     
 !* increments for surface variables
-    profiles (nprofiles) % s2m % t = 0.0_JPRB
-    profiles (nprofiles) % s2m % q = 0.0_JPRB
-    profiles (nprofiles) % s2m % o = 0.0_JPRB
-    profiles (nprofiles) % s2m % p = 0.0_JPRB
-    profiles (nprofiles) % s2m % u = 0.0_JPRB 
-    profiles (nprofiles) % s2m % v = 0.0_JPRB
+       profiles (i_proma) % s2m % t = 0.0_JPRB
+       profiles (i_proma) % s2m % q = 0.0_JPRB
+       profiles (i_proma) % s2m % o = 0.0_JPRB
+       profiles (i_proma) % s2m % p = 0.0_JPRB
+       profiles (i_proma) % s2m % u = 0.0_JPRB 
+       profiles (i_proma) % s2m % v = 0.0_JPRB
 
 !* increments for skin variables
-    profiles (nprofiles) % skin % surftype  = -1  ! no meaning
-    profiles (nprofiles) % skin % t         = 0.0_JPRB
-    profiles (nprofiles) % skin % fastem(:) = 0.0_JPRB
+       profiles (i_proma) % skin % surftype  = -1  ! no meaning
+       profiles (i_proma) % skin % t         = 0.0_JPRB
+       profiles (i_proma) % skin % fastem(:) = 0.0_JPRB
 
 !* increments for cloud variables
-    profiles (nprofiles) % ctp       = 0.0_JPRB
-    profiles (nprofiles) % cfraction = 0.0_JPRB
+       profiles (i_proma) % ctp       = 0.0_JPRB
+       profiles (i_proma) % cfraction = 0.0_JPRB
  
 !* increments for cloud variables
-    cld_profiles (nprofiles) % nlevels =  kflevg 
-    cld_profiles (nprofiles) % p    (:) = 0.0_JPRB
-    cld_profiles (nprofiles) % ph   (:) = 0.0_JPRB
-    cld_profiles (nprofiles) % t    (:) = 0.0_JPRB
-    cld_profiles (nprofiles) % cc   (:) = 0.0_JPRB
-    cld_profiles (nprofiles) % clw  (:) = 0.0_JPRB
-    cld_profiles (nprofiles) % ciw  (:) = 0.0_JPRB
-    cld_profiles (nprofiles) % rain (:) = 0.0_JPRB
-    cld_profiles (nprofiles) % sp   (:) = 0.0_JPRB 
- 
-!* increments for emissivity
-    emissivity (:) = 0.0_JPRB
-  
+       cld_profiles (i_proma) % p    (:) = 0.0_JPRB
+       cld_profiles (i_proma) % ph   (:) = 0.0_JPRB
+       cld_profiles (i_proma) % t    (:) = 0.0_JPRB
+       cld_profiles (i_proma) % cc   (:) = 0.0_JPRB
+       cld_profiles (i_proma) % clw  (:) = 0.0_JPRB
+       cld_profiles (i_proma) % ciw  (:) = 0.0_JPRB
+       cld_profiles (i_proma) % rain (:) = 0.0_JPRB
+       cld_profiles (i_proma) % sp   (:) = 0.0_JPRB 
+    end do 
+         
     call rttov_scatt_ad (errorstatus,        & ! out
+                      &  kflevg,               & ! in
+		      &  coef_rttov % nlevels, & ! in
                       &  nfrequencies,       & ! in
                       &  nchannels,          & ! in
                       &  nbtout,             & ! in
-                      &  nprofiles,          & ! in
-                      &  channels,           & ! in
+                      &  kproma,             & ! in
                       &  polarisations,      & ! in
+                      &  channels,           & ! in
+                      &  frequencies,        & ! in
                       &  lprofiles,          & ! in
+                      &  lsprofiles,         & ! in
                       &  profiles_d,         & ! in
                       &  cld_profiles_d,     & ! in
                       &  coef_pointer,       & ! in
@@ -399,54 +430,52 @@
                       &  radiance_d,         & ! inout
                       &  radiance            ) ! inout
 
-    if (errorstatus (nprofiles) == errorstatus_fatal) then
-        write (nulerr,*) 'ONEDVAR_OBSOP_GRAD: rttov_scatt_ad error for profile', nprofiles
-        return
-    endif	
+    do i_proma = 1, kproma
+       if (errorstatus (i_proma) == errorstatus_fatal) then
+           write (nulerr,*) 'ONEDVAR_OBSOP_GRAD: rttov_scatt_ad error for profile', kproma
+       endif	
 
 !* convert (T,q)-input RTTOV profiles to model levels             
-    call rttov_intex_ad (kflevg                        , & !in
-                      &  coef_rttov % nlevels          , & !in 
-                      &  cld_profiles   (nprofiles) % p, & !inout AD
-                      &  profiles       (nprofiles) % p, & !inout AD
-                      &  cld_profiles   (nprofiles) % t, & !inout AD
-                      &  profiles       (nprofiles) % t, & !inout AD
-                      &  cld_profiles_d (nprofiles) % p, & !in
-                      &  profiles_d     (nprofiles) % p, & !in
-                      &  p1d_x_d        (1:kflevg)     , & !in
-                      &  profiles_d     (nprofiles) % t)   !out
+       call rttov_intex_ad (kflevg                        ,      & !in
+                         &  coef_rttov % nlevels          ,      & !in 
+                         &  cld_profiles   (i_proma) % p  ,      & !inout AD
+                         &  profiles       (i_proma) % p  ,      & !inout AD
+                         &  cld_profiles   (i_proma) % t  ,      & !inout AD
+                         &  profiles       (i_proma) % t  ,      & !inout AD
+                         &  cld_profiles_d (i_proma) % p  ,      & !in
+                         &  profiles_d     (i_proma) % p  ,      & !in
+                         &  p1d_x_d        (i_proma,1:kflevg),   & !in
+                         &  profiles_d     (i_proma) % t)          !out
       
-    q_ppmv (:) = 0.0_JPRB       
+       q_ppmv (:) = 0.0_JPRB       
     
-    call rttov_intex_ad (kflevg                        , & !in
-                      &  coef_rttov % nlevels          , & !in
-                      &  cld_profiles   (nprofiles) % p, & !inout AD
-                      &  profiles       (nprofiles) % p, & !inout AD
-                      &  q_ppmv         (:)            , & !inout AD
-                      &  profiles       (nprofiles) % q, & !inout AD
-                      &  cld_profiles_d (nprofiles) % p, & !in
-                      &  profiles_d     (nprofiles) % p, & !in
-                      &  q_ppmv_d       (:)            , & !in
-                      &  profiles_d     (nprofiles) % q)   !out
+       call rttov_intex_ad (kflevg                        ,      & !in
+                         &  coef_rttov % nlevels          ,      & !in
+                         &  cld_profiles   (i_proma) % p  ,      & !inout AD
+                         &  profiles       (i_proma) % p  ,      & !inout AD
+                         &  q_ppmv         (:)            ,      & !inout AD
+                         &  profiles       (i_proma) % q  ,      & !inout AD
+                         &  cld_profiles_d (i_proma) % p  ,      & !in
+                         &  profiles_d     (i_proma) % p  ,      & !in
+                         &  q_ppmv_d       (:)            ,      & !in
+                         &  profiles_d     (i_proma) % q)          !out
 
-    p1d_x    (         1:  kflevg) = p1d_x    (         1:  kflevg) + cld_profiles (nprofiles) % t    (1:kflevg)    
-    p1d_x    (  kflevg+1:2*kflevg) = p1d_x    (  kflevg+1:2*kflevg) + q_ppmv (1:kflevg) * q_mixratio_to_ppmv    
-    p1d_x_xt (2*kflevg+1:3*kflevg) = p1d_x_xt (2*kflevg+1:3*kflevg) + cld_profiles (nprofiles) % rain (1:kflevg)
-    p1d_x_xt (3*kflevg+1:4*kflevg) = p1d_x_xt (3*kflevg+1:4*kflevg) + cld_profiles (nprofiles) % sp   (1:kflevg)
-    p1d_x_xt (4*kflevg+1:5*kflevg) = p1d_x_xt (4*kflevg+1:5*kflevg) + cld_profiles (nprofiles) % clw  (1:kflevg)
-    p1d_x_xt (5*kflevg+1:6*kflevg) = p1d_x_xt (5*kflevg+1:6*kflevg) + cld_profiles (nprofiles) % ciw  (1:kflevg)
-    p1d_x_xt (6*kflevg+1:7*kflevg) = p1d_x_xt (6*kflevg+1:7*kflevg) + cld_profiles (nprofiles) % cc   (1:kflevg)
+       p1d_x    (i_proma,         1:  kflevg) = p1d_x    (i_proma,         1:  kflevg) + cld_profiles (i_proma) % t    (1:kflevg)    
+       p1d_x    (i_proma,  kflevg+1:2*kflevg) = p1d_x    (i_proma,  kflevg+1:2*kflevg) + q_ppmv (1:kflevg) * q_mixratio_to_ppmv    
+       p1d_x_xt (i_proma,2*kflevg+1:3*kflevg) = p1d_x_xt (i_proma,2*kflevg+1:3*kflevg) + cld_profiles (i_proma) % rain (1:kflevg)
+       p1d_x_xt (i_proma,3*kflevg+1:4*kflevg) = p1d_x_xt (i_proma,3*kflevg+1:4*kflevg) + cld_profiles (i_proma) % sp   (1:kflevg)
+       p1d_x_xt (i_proma,4*kflevg+1:5*kflevg) = p1d_x_xt (i_proma,4*kflevg+1:5*kflevg) + cld_profiles (i_proma) % clw  (1:kflevg)
+       p1d_x_xt (i_proma,5*kflevg+1:6*kflevg) = p1d_x_xt (i_proma,5*kflevg+1:6*kflevg) + cld_profiles (i_proma) % ciw  (1:kflevg)
+       p1d_x_xt (i_proma,6*kflevg+1:7*kflevg) = p1d_x_xt (i_proma,6*kflevg+1:7*kflevg) + cld_profiles (i_proma) % cc   (1:kflevg)
 
-    q_ppmv (:) = 0.0_JPRB             
-    cld_profiles (nprofiles) % rain (:) = 0.0_JPRB
-    cld_profiles (nprofiles) % sp   (:) = 0.0_JPRB
-    cld_profiles (nprofiles) % clw  (:) = 0.0_JPRB
-    cld_profiles (nprofiles) % ciw  (:) = 0.0_JPRB
-    cld_profiles (nprofiles) % cc   (:) = 0.0_JPRB
-    cld_profiles (nprofiles) % t    (:) = 0.0_JPRB
-
-    deallocate (channels, polarisations, frequencies, lprofiles, calcemiss, lchan)
-    deallocate (profiles_d, cld_profiles_d, profiles, cld_profiles, emissivity, emissivity_d)       
+       q_ppmv (:) = 0.0_JPRB             
+       cld_profiles (i_proma) % rain (:) = 0.0_JPRB
+       cld_profiles (i_proma) % sp   (:) = 0.0_JPRB
+       cld_profiles (i_proma) % clw  (:) = 0.0_JPRB
+       cld_profiles (i_proma) % ciw  (:) = 0.0_JPRB
+       cld_profiles (i_proma) % cc   (:) = 0.0_JPRB
+       cld_profiles (i_proma) % t    (:) = 0.0_JPRB
+    enddo
 
     if (lhook) call dr_hook ('ONEDVAR_OBSOP_GRAD_RTTOV',1,zhook_handle)
     END SUBROUTINE onedvar_obsop_grad_rttov

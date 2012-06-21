@@ -1,14 +1,13 @@
 !      
-Subroutine rttov_integratesource (&
+Subroutine rttov_integratesource (&        
      & nwp_levels,    &! in
-     & nprofiles,     &! in
-     & nfrequencies,  &! in
      & nchannels,     &! in
+     & nprofiles,     &! in
      & lprofiles,     &! in
      & angles,        &! in
      & scatt_aux,     &! in
      & dp,            &! in
-     & dm,           &! in
+     & dm,            &! in
      & j_do,          &! inout
      & j_up)           ! inout 
 
@@ -27,6 +26,9 @@ Subroutine rttov_integratesource (&
   !    Copyright 2002, EUMETSAT, All Rights Reserved.
   !
   ! Method:
+  ! - Bauer, P., 2002: Microwave radiative transfer modeling in clouds and precipitation.
+  !     Part I: Model description.
+  !     NWP SAF Report No. NWPSAF-EC-TR-005, 27 pp.
   ! - Chevallier, F., and P. Bauer, 2003:
   !     Model rain and clouds over oceans: comparison with SSM/I observations.
   !     Mon. Wea. Rev., 131, 1240-1255.
@@ -41,99 +43,107 @@ Subroutine rttov_integratesource (&
   ! -------   ----     -------
   !  1.0       09/2002   Initial version (P. Bauer, E. Moreau)
   !  1.1       05/2003   RTTOV7.3 compatible (F. Chevallier)
-  !  1.2       07/2003   E. Moreau
-  !  1.3       03/2004   Added polarimetry (R Saunders)
+  !  1.2       03/2004   Added polarimetry   (R. Saunders)
+  !  1.3       08/2004   Polarimetry fixes   (U. O'Keefe)
+  !  1.4       11/2004   Clean-up            (P. Bauer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
   !   Software Standards: "European Standards for Writing and
-  !     Documenting Exchangeable Fortran 90 Code".
+  !   Documenting Exchangeable Fortran 90 Code".
   !
   ! Declarations:
   ! Modules used:
   ! Imported Type Definitions:
+  
   Use rttov_types, Only :    &
        & profile_scatt_aux    ,&
        & geometry_Type 
-  USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+  USE YOMLUN , ONLY: NULOUT, NULERR  
+  USE YOMHOOK, ONLY: LHOOK , DR_HOOK
 
   Use parkind1, Only : jpim     ,jprb
+
   Implicit None
 
-  !subroutine arguments:
-  Integer(Kind=jpim),                  Intent(in)    :: nwp_levels                   ! Number of levels
-  Integer(Kind=jpim),                  Intent(in)    :: nprofiles                    ! Number of profiles
-  Integer(Kind=jpim),                  Intent(in)    :: nfrequencies                 ! Number of channels
-  Integer(Kind=jpim),                  Intent(in)    :: nchannels                    ! Number of radiances
-  !  (= channels used * profiles)
-  Integer(Kind=jpim),                  Intent(in)    :: lprofiles(nfrequencies)      ! Profiles indices
-  Type(profile_scatt_aux),  Intent(in)    :: scatt_aux                    ! auxiliary profile variables for RTTOV_SCATT
-  Type(geometry_Type),      Intent(in)    :: angles(nprofiles)            ! angles  
-  Real(Kind=jprb),                     Intent(in)  , dimension (nchannels,nwp_levels) :: dp     !D+ for boundary conditions
-  Real(Kind=jprb),                     Intent(in)  , dimension (nchannels,nwp_levels) :: dm     !D- for boundary conditions
-  Real(Kind=jprb),                     Intent(inout), dimension (nchannels,nwp_levels) :: j_do   !Downward source terms 
-  Real(Kind=jprb),                     Intent(inout), dimension (nchannels,nwp_levels) :: j_up   !Upward source terms
+!* Subroutine arguments:
+  Integer (Kind=jpim), Intent (in) :: nwp_levels                              ! Number of levels
+  Integer (Kind=jpim), Intent (in) :: nprofiles                               ! Number of profiles
+  Integer (Kind=jpim), Intent (in) :: nchannels                               ! Number of channels*profiles=radiances
+  Integer (Kind=jpim), Intent (in) :: lprofiles (nchannels)                   ! Profile indices
 
-  !local variables
-  Real(Kind=jprb), dimension (nwp_levels) :: ja, jb, jc, jd, aa, bb, cp, cm, ztmp
-  Integer(Kind=jpim) :: j, ipf
+  Type (profile_scatt_aux), Intent (in) :: scatt_aux                          ! Auxiliary profile variables for RTTOV_SCATT
+  Type (geometry_Type),     Intent (in) :: angles (nprofiles)                 ! Zenith angles  
+
+  Real (Kind=jprb), Intent (in)   , dimension (nchannels,nwp_levels) :: dp    ! D+ for boundary conditions
+  Real (Kind=jprb), Intent (in)   , dimension (nchannels,nwp_levels) :: dm    ! D- for boundary conditions
+  Real (Kind=jprb), Intent (inout), dimension (nchannels,nwp_levels) :: j_do  ! Downward source terms 
+  Real (Kind=jprb), Intent (inout), dimension (nchannels,nwp_levels) :: j_up  ! Upward source terms
+
+!* Local variables
+  Real    (Kind=jprb), dimension (nwp_levels) :: ja, jb, jc, jd, aa, bb, cp, cm, ztmp
+  Integer (Kind=jpim) :: iprof, ichan
+ 
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
   !- End of header --------------------------------------------------------
 
-  !# reset
   IF (LHOOK) CALL DR_HOOK('RTTOV_INTEGRATESOURCE',0,ZHOOK_HANDLE)
-  ja(:) = 0.0_JPRB
-  jb(:) = 0.0_JPRB
-  jc(:) = 0.0_JPRB
-  jd(:) = 0.0_JPRB
+  
+!* Channels * Profiles      
+  do ichan = 1, nchannels
+     iprof = lprofiles (ichan)
 
-  !# Loop over nchannels
-  do j = 1, nfrequencies
-     ipf = lprofiles(j)
+!* Reset      
+     ja (:) = 0.0_JPRB
+     jb (:) = 0.0_JPRB
+     jc (:) = 0.0_JPRB
+     jd (:) = 0.0_JPRB
 
-     !# coeffs.
-     aa(:) = scatt_aux % b0(ipf,:) - 1.5_JPRB * scatt_aux % asm(j,:) * scatt_aux % ssa(j,:) * &
-          & angles(ipf) % coszen * scatt_aux % b1(ipf,:) / scatt_aux % h(j,:) 
-     bb(:) = scatt_aux % b1(ipf,:)
-     cp(:) = dp(j,:) * scatt_aux % ssa(j,:) * (1.0_JPRB - 1.5_JPRB * scatt_aux % asm(j,:) * &
-          & angles(ipf) % coszen * scatt_aux % lambda(j,:) / scatt_aux % h(j,:)) 
-     cm(:) = dm(j,:) * scatt_aux % ssa(j,:) * (1.0_JPRB + 1.5_JPRB * scatt_aux % asm(j,:) * &
-          & angles(ipf) % coszen * scatt_aux % lambda(j,:) / scatt_aux % h(j,:)) 
+!* Coefficients
+     aa (:) = scatt_aux % b0 (iprof,:) - 1.5_JPRB * scatt_aux % asm (ichan,:) * scatt_aux % ssa (ichan,:) &
+          & * angles (iprof) % coszen * scatt_aux % b1 (iprof,:) / scatt_aux % h (ichan,:) 
+     bb (:) = scatt_aux % b1 (iprof,:)
+     cp (:) = dp (ichan,:) * scatt_aux % ssa (ichan,:) * (1.0_JPRB - 1.5_JPRB * scatt_aux % asm (ichan,:) &
+          & * angles (iprof) % coszen * scatt_aux % lambda (ichan,:) / scatt_aux % h (ichan,:)) 
+     cm (:) = dm (ichan,:) * scatt_aux % ssa (ichan,:) * (1.0_JPRB + 1.5_JPRB * scatt_aux % asm (ichan,:) &
+          & * angles (iprof) % coszen * scatt_aux % lambda (ichan,:) / scatt_aux % h (ichan,:)) 
 
-     !# downward source terms    
-     where (scatt_aux % ssa(j,:) > 1.E-08_JPRB)    ! limit depends on mie tables 
-        ja(:) = 1.0_JPRB - scatt_aux % tau(j,:)
-        jb(:) = angles(ipf) % coszen / scatt_aux % ext(j,:) *(1.0_JPRB - scatt_aux % tau(j,:)) - &
-             & scatt_aux % tau(j,:) * scatt_aux % dz(ipf,:) 
+!* Downward radiance source terms    
+     where (scatt_aux % ssa (ichan,:) > 1.0E-08_JPRB)    ! limit depends on mie tables 
+        ja (:) = 1.0_JPRB - scatt_aux % tau (ichan,:)
+        jb (:) = angles (iprof) % coszen / scatt_aux % ext (ichan,:) * (1.0_JPRB - scatt_aux % tau (ichan,:)) &
+             & - scatt_aux % tau (ichan,:) * scatt_aux % dz (iprof,:) 
 
-        ztmp(:) = exp (scatt_aux % dz(ipf,:) * (scatt_aux % lambda(j,:) - scatt_aux % ext(j,:) / angles(ipf) % coszen))
-        jc(:) = scatt_aux % ext(j,:) / &
-             & (scatt_aux % lambda(j,:) * angles(ipf) % coszen - scatt_aux % ext(j,:)) * ( ztmp(:) - 1.0_JPRB ) 
+        ztmp (:) = exp (scatt_aux % dz (iprof,:) * (scatt_aux % lambda (ichan,:) - scatt_aux % ext (ichan,:) /&
+         & angles (iprof) % coszen))
+        jc (:) = scatt_aux % ext (ichan,:) &
+             & / (scatt_aux % lambda (ichan,:) * angles (iprof) % coszen - scatt_aux % ext (ichan,:)) *&
+             & (ztmp(:) - 1.0_JPRB) 
 
-        ztmp(:) = exp (scatt_aux % dz(ipf,:) * (scatt_aux % lambda(j,:) + scatt_aux % ext(j,:) / angles(ipf) % coszen))
-        jd(:) = scatt_aux % ext(j,:) / &
-             & (scatt_aux % lambda(j,:) * angles(ipf) % coszen + scatt_aux % ext(j,:)) * (1.0_JPRB - 1.0_JPRB / ztmp(:) ) 
+        ztmp (:) = exp (scatt_aux % dz (iprof,:) * (scatt_aux % lambda (ichan,:) + scatt_aux % ext (ichan,:) / &
+         &angles (iprof) % coszen))
+        jd (:) = scatt_aux % ext (ichan,:) &
+             & / (scatt_aux % lambda (ichan,:) * angles (iprof) % coszen + scatt_aux % ext (ichan,:)) * &
+             &(1.0_JPRB - 1.0_JPRB / ztmp(:)) 
 
-        j_do(j,:) = ja(:) * aa(:) + jb(:) * bb(:) + jc(:) * cp(:) + jd(:) * cm(:)
+        j_do (ichan,:) = ja (:) * aa (:) + jb (:) * bb (:) + jc (:) * cp (:) + jd (:) * cm (:)
+
+!* Upward radiance source terms    
+        ja (:) = 1.0_JPRB - scatt_aux % tau (ichan,:)
+        jb (:) = scatt_aux % dz (iprof,:) - angles (iprof) % coszen / scatt_aux % ext (ichan,:) &
+             & * (1.0_JPRB - scatt_aux % tau (ichan,:)) 
+
+        ztmp (:) = exp (scatt_aux % dz (iprof,:) * scatt_aux % lambda (ichan,:))
+        jc (:) = scatt_aux % ext (ichan,:) / (scatt_aux % ext (ichan,:) + scatt_aux % lambda (ichan,:) &
+             & * angles (iprof) % coszen) * (ztmp (:) - scatt_aux % tau (ichan,:)) 
+        jd (:) = scatt_aux % ext (ichan,:) / (scatt_aux % ext (ichan,:) - scatt_aux % lambda (ichan,:) &
+             & * angles (iprof) % coszen) * (1.0_JPRB / ztmp (:) - scatt_aux % tau (ichan,:)) 
+
+        j_up (ichan,:) = ja (:) * aa (:) + jb (:) * bb (:) + jc (:) * cp (:) + jd (:) * cm (:)    
      end where
-
-     !# upward source terms
-     where (scatt_aux % ssa(j,:) > 1.E-08_JPRB)    ! limit depends on mie tables
-        ja(:) = 1.0_JPRB - scatt_aux % tau(j,:)
-        jb(:) = scatt_aux % dz(ipf,:) - angles(ipf) % coszen / scatt_aux % ext(j,:) * &
-             & (1.0_JPRB - scatt_aux % tau(j,:)) 
-
-        ztmp(:) = exp (scatt_aux % dz(ipf,:) * scatt_aux % lambda(j,:))
-        jc(:) = scatt_aux % ext(j,:) / (scatt_aux % ext(j,:) + scatt_aux % lambda(j,:) * &
-             & angles(ipf) % coszen) * ( ztmp(:) - scatt_aux % tau(j,:) ) 
-        jd(:) = scatt_aux % ext(j,:) / (scatt_aux % ext(j,:) - scatt_aux % lambda(j,:) * &
-             & angles(ipf) % coszen) * (1.0_JPRB / ztmp(:) - scatt_aux % tau(j,:)) 
-
-        j_up(j,:) = ja(:) * aa(:) + jb(:) * bb(:) + jc(:) * cp(:) + jd(:) * cm(:)    
-     end where
-
-  end do
+  end do 
 
   IF (LHOOK) CALL DR_HOOK('RTTOV_INTEGRATESOURCE',1,ZHOOK_HANDLE)
 

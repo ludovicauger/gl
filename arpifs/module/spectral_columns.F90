@@ -19,6 +19,7 @@ USE YOMGRB  , ONLY: NGRBD, NGRBVO, NGRBT, NGRBQ, NGRBO3, NGRBLNSP
 USE YOMDIM  , ONLY: NFLEVL, NFLEVG
 USE YOMCT0  , ONLY: NPRTRV
 USE YOMMP   , ONLY: MYSETV, NUMLL
+USE INDEXFIND, ONLY: INDXFIND
 
 IMPLICIT NONE
 SAVE
@@ -39,7 +40,7 @@ TYPE SPECTRAL_COLS
   INTEGER(KIND=JPIM), POINTER :: NUMLL(:)
   INTEGER(KIND=JPIM), POINTER :: NPTRLL(:)
   INTEGER(KIND=JPIM), POINTER :: NPTRSV(:)
-  INTEGER(KIND=JPIM), POINTER :: NGRIB(:)
+  INTEGER(KIND=JPIM), POINTER :: NGRIB(:), NGRIB2(:), NGRIB3(:)
   REAL(KIND=JPRB), POINTER :: DIV(:,:)
   REAL(KIND=JPRB), POINTER :: VOR(:,:)
   REAL(KIND=JPRB), POINTER :: TEM(:,:)
@@ -90,6 +91,8 @@ ENDDO
 ydcols%nspec2v=ydcols%NPTRSV(MYSETV+1)-ydcols%NPTRSV(MYSETV)
 
 ydcols%ngrib(:)=kgrib(:)
+ydcols%ngrib3 => ydcols%ngrib(1:ks3d)
+ydcols%ngrib2 => ydcols%ngrib(ks3d+1:ks3d+ks2d)
 
 ALLOCATE(ydcols%sp2v(ydcols%nspec2v,ydcols%ns2d))
 ALLOCATE(ydcols%sp3v(ydcols%nflevg,ydcols%nspec2v,ydcols%ns3d))
@@ -102,37 +105,21 @@ NULLIFY(ydcols%TEM)
 NULLIFY(ydcols%HUM)
 NULLIFY(ydcols%OZN)
 NULLIFY(ydcols%SPR)
-indd=IFIND(ydcols%ns3d,ydcols%ngrib,NGRBD)
-indv=IFIND(ydcols%ns3d,ydcols%ngrib,NGRBVO)
-indt=IFIND(ydcols%ns3d,ydcols%ngrib,NGRBT)
-indq=IFIND(ydcols%ns3d,ydcols%ngrib,NGRBQ)
-indo=IFIND(ydcols%ns3d,ydcols%ngrib,NGRBO3)
-inds=IFIND(ydcols%ns2d,ydcols%ngrib(ks3d+1:ks3d+ks2d),NGRBLNSP)
+indd=INDXFIND(ydcols%ngrib3,NGRBD)
+indv=INDXFIND(ydcols%ngrib3,NGRBVO)
+indt=INDXFIND(ydcols%ngrib3,NGRBT)
+indq=INDXFIND(ydcols%ngrib3,NGRBQ)
+indo=INDXFIND(ydcols%ngrib3,NGRBO3)
 IF (indd>0) ydcols%DIV => ydcols%sp3v(:,:,indd)
 IF (indv>0) ydcols%VOR => ydcols%sp3v(:,:,indv)
 IF (indt>0) ydcols%TEM => ydcols%sp3v(:,:,indt)
 IF (indq>0) ydcols%HUM => ydcols%sp3v(:,:,indq)
 IF (indo>0) ydcols%OZN => ydcols%sp3v(:,:,indo)
+
+inds=INDXFIND(ydcols%ngrib2,NGRBLNSP)
 IF (inds>0) ydcols%SPR => ydcols%sp2v(:,inds)
 
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_COLUMNS:ALLOCATE_SPCOLS',1,ZHOOK_HANDLE)
-
-CONTAINS
-  INTEGER(KIND=JPIM) FUNCTION IFIND(kdim,kindx,kval)
-  INTEGER(KIND=JPIM), INTENT(IN) :: kdim,kindx(:),kval
-  INTEGER(KIND=JPIM) :: ii,jj
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-  IF (LHOOK) CALL DR_HOOK('SPECTRAL_COLUMNS:IFIND',0,ZHOOK_HANDLE)
-  jj=0
-  ii=1
-  DO WHILE (ii<=kdim .AND. jj==0)
-    IF (kindx(ii)==kval) jj=ii
-    ii=ii+1
-  ENDDO
-  ifind=jj
-  IF (LHOOK) CALL DR_HOOK('SPECTRAL_COLUMNS:IFIND',1,ZHOOK_HANDLE)
-  END FUNCTION IFIND
 END SUBROUTINE allocate_spcols
 
 ! ------------------------------------------------------------------
@@ -149,6 +136,8 @@ NULLIFY(ydcols%tem)
 NULLIFY(ydcols%hum)
 NULLIFY(ydcols%ozn)
 NULLIFY(ydcols%spr)
+NULLIFY(ydcols%ngrib2)
+NULLIFY(ydcols%ngrib3)
 
 IF (ASSOCIATED(ydcols%sp2v  )) DEALLOCATE(ydcols%sp2v)
 IF (ASSOCIATED(ydcols%sp3v  )) DEALLOCATE(ydcols%sp3v)

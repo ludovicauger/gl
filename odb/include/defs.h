@@ -57,9 +57,7 @@
 #define ODB_LELE  ODB_LE * ODB_SCALE + ODB_LE
 #define ODB_LELT  ODB_LE * ODB_SCALE + ODB_LT
 
-#define strequ(s1,s2)   (strcmp(s1,s2) == 0)
-#define strnequ(s1,s2,n)   (strncmp(s1,s2,n) == 0)
-
+#define IS_SET(mode,val) ( ((mode)&(val)) == (val) )
 #define IS_DOLLAR(s) (*s == '$')
 #define IS_HASH(s)   (*s == '#')
 #define IS_LINK(s)    strequ(s,"Link")
@@ -84,15 +82,35 @@
 PUBLIC void yyerror(char *errormsg);
 
 PRIVATE char msg[MAXLINE];
+
 #define PRTMSG(s) \
-{ extern char *odb_source;\
+{ \
+  extern char *odb_source;\
   extern int ODB_lineno; \
-if (odb_source && ODB_lineno > 0) { \
-  fprintf(stderr,"\"%s\":%d [%s:%d] : ",odb_source, ODB_lineno, __FILE__, __LINE__); \
-} else { \
-  fprintf(stderr,"[%s:%d] : ", __FILE__, __LINE__); \
-} \
-fprintf(stderr,s); }
+  if (odb_source && ODB_lineno > 0) { \
+    fprintf(stderr,"\"%s\":%d [%s:%d] : ",odb_source, ODB_lineno, __FILE__, __LINE__); \
+  } else { \
+    fprintf(stderr,"[%s:%d] : ", __FILE__, __LINE__); \
+  } \
+  fprintf(stderr,s); \
+}
+
+#define PRTMSG3(s,filename,lineno) \
+{ \
+  extern char *odb_source;\
+  extern int ODB_lineno; \
+  if (odb_source && ODB_lineno > 0) { \
+    fprintf(stderr,"\"%s\":%d [%s:%d called from %s:%d] : ",odb_source, ODB_lineno, \
+            __FILE__, __LINE__, \
+            filename, lineno); \
+  } else { \
+    fprintf(stderr,"[%s:%d called from %s:%d] : ", \
+            __FILE__, __LINE__, \
+            filename, lineno); \
+  } \
+  fprintf(stderr,s); \
+}
+
 #define YYerror(s) { \
   if (s != NULL) { \
     int len=strlen(s); \
@@ -101,11 +119,23 @@ fprintf(stderr,s); }
   } \
   yyerror(NULL); \
 }
+
+#define YYerror3(s,filename,lineno) { \
+  if (s != NULL) { \
+    int len=strlen(s); \
+    PRTMSG3(s,filename,lineno); \
+    if (s[len-1] != '\n') fprintf(stderr,"\n"); \
+  } \
+  yyerror(NULL); \
+}
+
 #define SETMSG0(s) sprintf(msg,(s))
 #define SETMSG1(s,var1) sprintf(msg,(s),(var1))
 #define SETMSG2(s,var1,var2) sprintf(msg,(s),(var1),(var2))
 #define SETMSG3(s,var1,var2,var3) sprintf(msg,(s),(var1),(var2),(var3))
 #define SETMSG4(s,var1,var2,var3,var4) sprintf(msg,(s),(var1),(var2),(var3),(var4))
+
+#define ODBOPER(what, p1, p2, p3) ODB_oper(what, p1, p2, p3, __FILE__, __LINE__)
 
 typedef struct _ODB_Arridx {
   int low;
@@ -197,6 +227,10 @@ typedef struct _ODB_View {
   Boolean *readonly;   /* Read/Only symbols in SELECT-clause */
   Boolean all_readonly;/* when true, then do not generate code for put()-routines at all */
   ODB_Symbol **select; /* Ptrs to SELECT-symbols */
+
+  ODB_Symbol **nickname; /* Ptrs to SELECT-symbols'/expressions' nicknames */
+  ODB_Tree **selexpr;   /* Ptrs to SELECT-expressions (when present) */
+
   Boolean select_distinct; /* SELECT DISTINCT (or SELECT UNIQUE) was used */
 
   int nfrom;           /* No. of tables in FROM-clause */
@@ -227,7 +261,7 @@ typedef struct _ODB_View {
   char **def_get;      /* RHS name to be used when addressing SELECT/WHERE-variables in C-code */
   char **alias_get;    /* Alias or the actual name as in #define for RHS */
 
-  ODB_Tree *cond;      /* Pointer to condition code */
+  ODB_Tree *cond;      /* Pointer to WHERE-condition code */
   ODB_AndList *andlist;  /* A list of AND-expressions */
   int andlen;            /* No. of AND-expressions */
 
@@ -248,7 +282,10 @@ typedef struct viewdef_t {
 typedef struct selectdef_t {
   int nselect;
   char **select_items;
+  char **nicknames;
+  ODB_Tree **select_expr;
   Boolean *readonly;
+  int select_flag;
   struct selectdef_t *next;
 } Selectdef_t;
 
@@ -281,7 +318,8 @@ extern ODB_Table    *ODB_new_table(const char *p, Boolean reuse_okay);
 extern ODB_Table    *ODB_copy_table(const ODB_Table *from, const char *table_name);
 extern ODB_View     *ODB_new_view(const char *p, Boolean reuse_okay);
 extern ODB_Cmd      *ODB_new_cmd(ODB_Tree *pnode);
-extern ODB_Tree     *ODB_oper(int what, void *p1, void *p2, void *p3);
+extern ODB_Tree     *ODB_oper(int what, void *p1, void *p2, void *p3,
+			      const char *filename, int lineno);
 
 extern void          ODB_pushFILE(FILE *fp);
 extern void          ODB_pushexpr(ODB_Tree *expr);
@@ -386,6 +424,12 @@ extern double ODB_get_define(const char *s);
 extern int ODB_copyfile(FILE *fpout, const char *file,
 			const char *start_mark, const char *end_mark,
 			Boolean backslash_dblquote);
+
+extern int ODB_grepfile(FILE *fpout, const char *pattern, const char *file,
+			const char *start_mark, const char *end_mark,
+			Boolean backslash_dblquote);
+
+extern Boolean ODB_fixconv(ODB_Tree *pnode);
 
 #ifndef THIS_IS_YACC_FILE
 #include "y.tab.h"

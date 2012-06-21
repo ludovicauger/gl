@@ -3,7 +3,6 @@
 #include <signal.h>
 
 #ifdef HAS_XMOTIF
-#include <string.h>
 #include <stdlib.h>
 #include <sys/types.h>
 #include <sys/stat.h>
@@ -22,23 +21,23 @@
 #define NAL 20
 
 /* integer values used to distinguish the call to menuCB. */
-#define MENU_FILE_OPEN     11
-#define MENU_FILE_QUIT     13
+#define MENU_FILE_OPEN     (XtPointer)11
+#define MENU_FILE_QUIT     (XtPointer)13
 
-#define MENU_EDIT_SEARCH   21
+#define MENU_EDIT_SEARCH   (XtPointer)21
 
-#define MENU_FONT_DEFAULT  31
-#define MENU_FONT_FIXED    32
-#define MENU_FONT_SMALL    33
-#define MENU_FONT_MEDIUM   34
-#define MENU_FONT_LARGE    35
+#define MENU_FONT_DEFAULT  (XtPointer)31
+#define MENU_FONT_FIXED    (XtPointer)32
+#define MENU_FONT_SMALL    (XtPointer)33
+#define MENU_FONT_MEDIUM   (XtPointer)34
+#define MENU_FONT_LARGE    (XtPointer)35
 
-#define MENU_PLOT_COVERAGE  41
-#define MENU_PLOT_XY        42
+#define MENU_PLOT_COVERAGE  (XtPointer)41
+#define MENU_PLOT_XY        (XtPointer)42
 
 /* integer values used to distinguish the call to dialogCBs. */
-#define OK            1
-#define CANCEL        2
+#define OK            (XtPointer)1
+#define CANCEL        (XtPointer)2
 
 XtAppContext context;
 XmStringCharSet char_set=XmSTRING_DEFAULT_CHARSET;
@@ -75,7 +74,7 @@ char *search_ptr = NULL;
 #undef MAX
 #define MAX(a,b) ( ((a) > (b)) ? (a) : (b) )
 
-int 
+static int 
 filesize(FILE *fp)
 {
   struct stat buf;
@@ -90,7 +89,7 @@ filesize(FILE *fp)
 }
 
 
-void
+static void
 pass_input()
 {
   if (filename) {
@@ -99,10 +98,22 @@ pass_input()
     char *p = NULL;
     int len_iobuf = 1048576;
     char *iobuf = NULL;
+    char *env = getenv("ODB_REPORTER_MAXBYTES");
+    int maxbytes = 100000000; /* Read max this many bytes from file to avoid paging */
+    const char trunc_msg[] = "\n\n\n\n.....(this file has been truncated; Increase max. size via ODB_REPORTER_MAXBYTES).....\n";
+    int trunc_len = 0;
     
     if (!fp) {
       perror(filename);
       exit(1);
+    }
+
+    if (env) {
+      int ienv = atoi(env);
+      if (ienv >= 0) maxbytes = ienv;
+      else if (ienv == -1) {
+	maxbytes = 2147483647;
+      }
     }
 
     if (file_contents) {
@@ -111,15 +122,26 @@ pass_input()
     }
     
     lenp = filesize(fp);
-    ALLOC(p, lenp + 1);
+    if (lenp > maxbytes) {
+      fprintf(stderr,
+	      "***Warning: Only the first %d bytes will be read from file '%s', length %d bytes\n",
+	      maxbytes, filename, lenp);
+      fprintf(stderr,
+	      "            Can be increased via ODB_REPORTER_MAXBYTES\n");
+      lenp = maxbytes;
+      trunc_len = strlen(trunc_msg);
+    }
+    ALLOC(p, lenp + trunc_len + 1);
     
     len_iobuf = MIN(len_iobuf, lenp);
     ALLOC(iobuf, len_iobuf);
     setvbuf(fp, iobuf, _IOFBF, len_iobuf);
     
     fread(p, sizeof(*p), lenp, fp);
-    p[lenp] = '\0';
-    
+    if (trunc_len > 0) memcpy(&p[lenp],trunc_msg,trunc_len);
+    p[lenp+trunc_len] = '\0';
+    fclose(fp);
+
     FREE(iobuf);
     
     XmTextSetString(text, p);
@@ -130,8 +152,6 @@ pass_input()
     XmTextSetEditable(text,False);
     XmTextSetCursorPosition(text,0);
     
-    fclose(fp);
-
     FREE(filename);
 
     XtSetSensitive(search_option,True);
@@ -164,7 +184,7 @@ openCB(Widget w,
   XmFileSelectionBoxCallbackStruct *s =
       (XmFileSelectionBoxCallbackStruct *) call_data;
 
-  if ((int)client_data==CANCEL) {
+  if (client_data==CANCEL) {
     /* do nothing if cancel is selected. */
     XtUnmanageChild(open_dialog);
     return;
@@ -183,7 +203,6 @@ openCB(Widget w,
 
   pass_input();
 
-
   XtUnmanageChild(open_dialog);
 }
 
@@ -197,7 +216,7 @@ plotCB(Widget w,
   XmFileSelectionBoxCallbackStruct *s =
       (XmFileSelectionBoxCallbackStruct *) call_data;
 
-  if ((int)client_data==CANCEL) {
+  if (client_data==CANCEL) {
     /* do nothing if cancel is selected. */
     XtUnmanageChild(plot_coverage_dialog);
     return;
@@ -241,7 +260,7 @@ xyplotCB(Widget w,
   XmFileSelectionBoxCallbackStruct *s =
       (XmFileSelectionBoxCallbackStruct *) call_data;
 
-  if ((int)client_data==CANCEL) {
+  if (client_data==CANCEL) {
     /* do nothing if cancel is selected. */
     XtUnmanageChild(plot_xy_dialog);
     return;
@@ -311,8 +330,7 @@ searchCB(Widget w,
     hlpos[1] = -1;
   }
 
-  switch ((int)client_data) {
-  case OK:
+  if (client_data == OK) {
     /* get the string from the event structure. */
     XmStringGetLtoR(call_data->value,char_set,&s);
     /* printf("Searching for '%s' ...\n",s); */
@@ -340,12 +358,11 @@ searchCB(Widget w,
 
     XtFree(s);
     /* XtManageChild(w); */
-    break;
-  case CANCEL:
+  }
+  else if (client_data == CANCEL) {
     /* printf("CANCEL selected\n"); */
     /* make the dialog box invisible */
     XtUnmanageChild(w);
-    break;
   }
 }
 
@@ -356,62 +373,49 @@ menuCB(Widget w,
        XmAnyCallbackStruct *call_data)
 /* handles menu options. */
 {
-  int cld = (int)client_data;
-
-  switch (cld) {
-  case MENU_FILE_OPEN:
-    /* make the file selection box appear. */
+  if (client_data==MENU_FILE_OPEN) {
+    /* make the file selection box to appear */
     XtManageChild(open_dialog);
-    break;
-
-  case MENU_FILE_QUIT:
+  }
+  else if (client_data==MENU_FILE_QUIT) {
     exit(0);
-
-  case MENU_EDIT_SEARCH:
+  }
+  else if (client_data==MENU_EDIT_SEARCH) {
     XtManageChild(search_dialog);
-    break;
-
-  case MENU_FONT_DEFAULT:
+  }
+  else if (client_data==MENU_FONT_DEFAULT) {
     /* selects the default font */
     change_font(text, NULL);
-    break;
-
-  case MENU_FONT_FIXED:
+  }
+  else if (client_data==MENU_FONT_FIXED) {
     /* selects the fixed font */
     change_font(text, fontname_fixed);
-    break;
-
-  case MENU_FONT_SMALL:
+  }
+  else if (client_data==MENU_FONT_SMALL) {
     /* selects the small font */
     change_font(text, fontname_small);
-    break;
-
-  case MENU_FONT_MEDIUM:
+  }
+  else if (client_data==MENU_FONT_MEDIUM) {
     /* selects the medium font */
     change_font(text, fontname_medium);
-    break;
-
-  case MENU_FONT_LARGE:
+  }
+  else if (client_data==MENU_FONT_LARGE) {
     /* selects the large font */
     change_font(text, fontname_large);
-    break;
-
-  case MENU_PLOT_COVERAGE:
-    /* make the plot file selection box appear. */
+  }
+  else if (client_data==MENU_PLOT_COVERAGE) {
+    /* make the plot file selection box to appear */
     XtManageChild(plot_coverage_dialog);
-    break;
-
-  case MENU_PLOT_XY:
-    /* make the xy-plot file selection box appear. */
+  }
+  else if (client_data==MENU_PLOT_XY) {
+    /* make the xy-plot file selection box to appear */
     XtManageChild(plot_xy_dialog);
-    break;
-
-  } /* switch (client_data) */
+  }
 }
 
 Widget 
 make_menu_option(char *option_name,
-		 int client_data,
+		 XtPointer client_data,
 		 Widget menu)
 {
   int ac;
@@ -424,13 +428,13 @@ make_menu_option(char *option_name,
   b=XmCreatePushButton(menu,option_name,al,ac);
   XtManageChild(b);
 
-  XtAddCallback (b, XmNactivateCallback, (XtCallbackProc)menuCB, (XtPointer)client_data);
+  XtAddCallback (b, XmNactivateCallback, (XtCallbackProc)menuCB, client_data);
   return(b);
 }
 
 Widget 
 make_menu_toggle(char *option_name,
-		 int client_data,
+		 XtPointer client_data,
 		 Widget menu,
 		 Boolean set)
 {
@@ -445,7 +449,7 @@ make_menu_toggle(char *option_name,
   b=XmCreateToggleButton(menu,option_name,al,ac);
   XtManageChild(b);
 
-  XtAddCallback (b, XmNvalueChangedCallback, (XtCallbackProc)menuCB, (XtPointer)client_data);
+  XtAddCallback (b, XmNvalueChangedCallback, (XtCallbackProc)menuCB, client_data);
   XtSetSensitive(b,True);
   return(b);
 }
@@ -571,8 +575,8 @@ main(int argc, char *argv[])
   XtSetArg(al[ac],XmNmustMatch,True); ac++;
   XtSetArg(al[ac],XmNautoUnmanage,False); ac++;
   open_dialog=XmCreateFileSelectionDialog(toplevel,"open_dialog",al,ac);
-  XtAddCallback (open_dialog, XmNokCallback,(XtCallbackProc)openCB,(XtPointer)OK);
-  XtAddCallback (open_dialog, XmNcancelCallback,(XtCallbackProc)openCB,(XtPointer)CANCEL);
+  XtAddCallback (open_dialog, XmNokCallback,(XtCallbackProc)openCB,OK);
+  XtAddCallback (open_dialog, XmNcancelCallback,(XtCallbackProc)openCB,CANCEL);
   XtUnmanageChild(XmSelectionBoxGetChild(open_dialog,
 					 XmDIALOG_HELP_BUTTON));
 
@@ -583,8 +587,8 @@ main(int argc, char *argv[])
   XtSetArg(al[ac],XmNpattern,
 	   XmStringCreateLtoR("*.jpg", char_set)); ac++;
   plot_coverage_dialog=XmCreateFileSelectionDialog(toplevel,"plot_coverage_dialog",al,ac);
-  XtAddCallback (plot_coverage_dialog, XmNokCallback,(XtCallbackProc)plotCB,(XtPointer)OK);
-  XtAddCallback (plot_coverage_dialog, XmNcancelCallback,(XtCallbackProc)plotCB,(XtPointer)CANCEL);
+  XtAddCallback (plot_coverage_dialog, XmNokCallback,(XtCallbackProc)plotCB,OK);
+  XtAddCallback (plot_coverage_dialog, XmNcancelCallback,(XtCallbackProc)plotCB,CANCEL);
   XtUnmanageChild(XmSelectionBoxGetChild(plot_coverage_dialog,
 					 XmDIALOG_HELP_BUTTON));
 
@@ -595,8 +599,8 @@ main(int argc, char *argv[])
   XtSetArg(al[ac],XmNpattern,
 	   XmStringCreateLtoR("*.rpt", char_set)); ac++;
   plot_xy_dialog=XmCreateFileSelectionDialog(toplevel,"plot_xy_dialog",al,ac);
-  XtAddCallback (plot_xy_dialog, XmNokCallback,(XtCallbackProc)xyplotCB,(XtPointer)OK);
-  XtAddCallback (plot_xy_dialog, XmNcancelCallback,(XtCallbackProc)xyplotCB,(XtPointer)CANCEL);
+  XtAddCallback (plot_xy_dialog, XmNokCallback,(XtCallbackProc)xyplotCB,OK);
+  XtAddCallback (plot_xy_dialog, XmNcancelCallback,(XtCallbackProc)xyplotCB,CANCEL);
   XtUnmanageChild(XmSelectionBoxGetChild(plot_xy_dialog,
 					 XmDIALOG_HELP_BUTTON));
 
@@ -606,8 +610,8 @@ main(int argc, char *argv[])
   XtSetArg(al[ac], XmNselectionLabelString,
 	   XmStringCreateLtoR("Search for ",char_set)); ac++;
   search_dialog = XmCreatePromptDialog(toplevel,"search_dialog",al,ac);
-  XtAddCallback(search_dialog,XmNokCallback,(XtCallbackProc)searchCB,(XtPointer)OK);
-  XtAddCallback(search_dialog,XmNcancelCallback,(XtCallbackProc)searchCB,(XtPointer)CANCEL);
+  XtAddCallback(search_dialog,XmNokCallback,(XtCallbackProc)searchCB,OK);
+  XtAddCallback(search_dialog,XmNcancelCallback,(XtCallbackProc)searchCB,CANCEL);
   XtUnmanageChild(XmSelectionBoxGetChild(search_dialog,
 					 XmDIALOG_HELP_BUTTON));
 

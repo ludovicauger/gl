@@ -1,19 +1,16 @@
 !
-Subroutine rttov_eddington_ad ( &
-     & nfrequencies,      &! in
+Subroutine rttov_eddington_ad ( & 
+     & nwp_levels,        &! in
      & nchannels,         &! in
      & nprofiles,         &! in
      & lprofiles,         &! in
      & angles,            &! in
      & profiles,          &! in
      & profiles_ad,       &! inout
-     & cld_profiles,      &! in
-     & coef,              &! in
      & scatt_aux,         &! in
      & scatt_aux_ad,      &! inout
      & cld_radiance,      &! inout
      & cld_radiance_ad)    ! inout 
-
 
   ! Description:
   ! AD of routine 
@@ -31,6 +28,9 @@ Subroutine rttov_eddington_ad ( &
   !    Copyright 2002, EUMETSAT, All Rights Reserved.
   !
   ! Method:
+  ! - Bauer, P., 2002: Microwave radiative transfer modeling in clouds and precipitation.
+  !     Part I: Model description.
+  !     NWP SAF Report No. NWPSAF-EC-TR-005, 27 pp.
   ! - Chevallier, F., and P. Bauer, 2003:
   !     Model rain and clouds over oceans: comparison with SSM/I observations.
   !     Mon. Wea. Rev., 131, 1240-1255.
@@ -43,252 +43,280 @@ Subroutine rttov_eddington_ad ( &
   ! History:
   ! Version   Date     Comment
   ! -------   ----     -------
-  !  1.0       09/2002   Initial version (E. Moreau)
+  !  1.0       09/2002   Initial version     (P. Bauer, E. Moreau)
   !  1.1       05/2003   RTTOV7.3 compatible (F. Chevallier)
-  !  1.2       07/2003   E. Moreau
-  !  1.3       03/2004   Polarimetry added (R Saunders)
+  !  1.2       03/2004   Added polarimetry   (R. Saunders)
+  !  1.3       08/2004   Polarimetry fixes   (U. O'Keefe)
+  !  1.4       11/2004   Clean-up            (P. Bauer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
   !   Software Standards: "European Standards for Writing and
-  !     Documenting Exchangeable Fortran 90 Code".
+  !   Documenting Exchangeable Fortran 90 Code".
   !
   ! Declarations:
   ! Modules used:
   ! Imported Type Definitions:
-  Use rttov_types, Only :    &
-       & rttov_scatt_coef     ,&
+  
+  USE YOMLUN , ONLY: NULOUT, NULERR  
+  USE YOMHOOK, ONLY: LHOOK , DR_HOOK
+
+  Use rttov_types, Only :      &
        & geometry_Type        ,&
        & profile_Type         ,&
        & profile_cloud_Type   ,&
        & profile_scatt_aux    ,&
        & radiance_cloud_Type 
-  USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-  ! Imported Parameters:
-  Use rttov_const, Only: &
+  Use rttov_const, Only:       &
        & tcosmic 
 
   Use parkind1, Only : jpim     ,jprb
+  
   Implicit None
 
-  !subroutine arguments:
-  Integer(Kind=jpim),                  Intent(in)    :: nprofiles                    ! Number of profiles
-  Integer(Kind=jpim),                  Intent(in)    :: nfrequencies                 ! Number of channels
-  Integer(Kind=jpim),                  Intent(in)    :: nchannels                    ! Number of radiances
-  !  (= channels used * profiles)
-  Integer(Kind=jpim),                  Intent(in)    :: lprofiles(nfrequencies)      ! Profiles indices
-  Type(geometry_Type),      Intent(in)    :: angles(nprofiles)            ! angles
-  Type(profile_Type),       Intent(in)    :: profiles(nprofiles)          ! Profiles on RTTOV levels
-  Type(profile_Type),       Intent(inout) :: profiles_ad(nprofiles)          ! Profiles on RTTOV levels
-  Type(profile_cloud_Type), Intent(in)    :: cld_profiles(nprofiles)      ! Cloud profiles on NWP levels
-  Type(rttov_scatt_coef),   Intent(in)    :: coef                         ! RTTOV_SCATT Coefficients
-  Type(profile_scatt_aux),  Intent(in)    :: scatt_aux                    ! auxiliary profile variables for RTTOV_SCATT
-  Type(profile_scatt_aux),  Intent(inout) :: scatt_aux_ad                 ! auxiliary profile variables for RTTOV_SCATT
-  Type(radiance_cloud_Type),Intent(inout) :: cld_radiance                 ! radiances
-  Type(radiance_cloud_Type),Intent(inout) :: cld_radiance_ad              ! radiances
+!* Subroutine arguments:
+  Integer (Kind=jpim), Intent (in) :: nwp_levels                              ! Number of NWP-levels
+  Integer (Kind=jpim), Intent (in) :: nprofiles                               ! Number of profiles
+  Integer (Kind=jpim), Intent (in) :: nchannels                               ! Number of channels*profiles=radiances
+  Integer (Kind=jpim), Intent (in) :: lprofiles (nchannels)                   ! Profile indices
 
-  !local variables
-  Real(Kind=jprb), Dimension (nchannels, cld_profiles(1) % nlevels ) :: dp           !D+ for boundary conditions
-  Real(Kind=jprb), Dimension (nchannels, cld_profiles(1) % nlevels ) :: dm           !D- for boundary conditions
-  Real(Kind=jprb), Dimension (nchannels, cld_profiles(1) % nlevels ) :: j_up         !Upward source terms
-  Real(Kind=jprb), Dimension (nchannels, cld_profiles(1) % nlevels ) :: j_do         !Downward source terms
-  Real(Kind=jprb), Dimension (nchannels, cld_profiles(1) % nlevels ) :: dp_ad           !D+ for boundary conditions
-  Real(Kind=jprb), Dimension (nchannels, cld_profiles(1) % nlevels ) :: dm_ad           !D- for boundary conditions
-  Real(Kind=jprb), Dimension (nchannels, cld_profiles(1) % nlevels ) :: j_up_ad         !Upward source terms
-  Real(Kind=jprb), Dimension (nchannels, cld_profiles(1) % nlevels ) :: j_do_ad         !Downward source terms
-  Real(Kind=jprb), Dimension (nchannels, cld_profiles(1) % nlevels ) :: bt_sto
+  Type (geometry_Type),       Intent (in)    :: angles       (nprofiles)      ! Zenith angles
+  Type (profile_Type),        Intent (in)    :: profiles     (nprofiles)      ! Profiles on RTTOV levels
+  Type (profile_Type),        Intent (inout) :: profiles_ad  (nprofiles)      ! Profiles on RTTOV levels
+  Type (profile_scatt_aux),   Intent (in)    :: scatt_aux                     ! Auxiliary profile variables for RTTOV_SCATT
+  Type (profile_scatt_aux),   Intent (inout) :: scatt_aux_ad                  ! Auxiliary profile variables for RTTOV_SCATT
+  Type (radiance_cloud_Type), Intent (inout) :: cld_radiance                  ! Radiances
+  Type (radiance_cloud_Type), Intent (inout) :: cld_radiance_ad               ! Radiances
+
+!* Local variables
+  Real (Kind=jprb), Dimension (nchannels,nwp_levels) :: dp                    ! D+ for boundary conditions
+  Real (Kind=jprb), Dimension (nchannels,nwp_levels) :: dm                    ! D- for boundary conditions
+  Real (Kind=jprb), Dimension (nchannels,nwp_levels) :: j_up                  ! Upward radiance source terms
+  Real (Kind=jprb), Dimension (nchannels,nwp_levels) :: j_do                  ! Downward radiance source terms
+  Real (Kind=jprb), Dimension (nchannels,nwp_levels) :: dp_ad                 ! D+ for boundary conditions
+  Real (Kind=jprb), Dimension (nchannels,nwp_levels) :: dm_ad                 ! D- for boundary conditions
+  Real (Kind=jprb), Dimension (nchannels,nwp_levels) :: j_up_ad               ! Upward radiance source terms
+  Real (Kind=jprb), Dimension (nchannels,nwp_levels) :: j_do_ad               ! Downward radiance source terms
 
 
-  Real(Kind=jprb), Dimension (nchannels, 0:cld_profiles(1)%nlevels ) :: irad_do1     !Downward radiance above cloud top
-  Real(Kind=jprb), Dimension (nchannels, 0:cld_profiles(1)%nlevels ) :: irad_do2     !Downward radiance above cloud top
-  Real(Kind=jprb), Dimension (nchannels)                             :: irad_sfc     !Inward radiances at surface
-  Real(Kind=jprb), Dimension (nchannels)                             :: irad_space   !Downward radiances from space
-  Real(Kind=jprb), Dimension (nchannels, cld_profiles(1)%nlevels+1 ) :: tau_t        !Optical depths integreated over all levels
-  Real(Kind=jprb), Dimension (nchannels)                             :: irad_do_ad      !Downward radiance above cloud top
-  Real(Kind=jprb), Dimension (nchannels)                             :: irad_sfc_ad     !Inward radiances at surface
-  Real(Kind=jprb), Dimension (nchannels)                             :: tau_t_ad        !Optical depths integreated over all levels
+  Real (Kind=jprb), Dimension (nchannels,0:nwp_levels) :: irad_do1            ! Downward radiances 
+  Real (Kind=jprb), Dimension (nchannels,0:nwp_levels) :: irad_do2            ! Downward radiances
+  Real (Kind=jprb), Dimension (nchannels,nwp_levels+1) :: irad_up             ! Downward radiances 
+  Real (Kind=jprb), Dimension (nchannels)              :: irad_sfc            ! Inward radiances at surface
+  Real (Kind=jprb), Dimension (nchannels)              :: irad_space          ! Inward radiances from space
+  Real (Kind=jprb), Dimension (nchannels,nwp_levels+1) :: tau_t               ! Transmittances integrated over all levels
+  Real (Kind=jprb), Dimension (nchannels)              :: ftop, ftop_ad       ! Downward radiances 
+  Real (Kind=jprb), Dimension (nchannels,0:nwp_levels) :: irad_do2_ad         ! Downward radiances 
+  Real (Kind=jprb), Dimension (nchannels,0:nwp_levels) :: irad_do1_ad         ! Downward radiances 
+  Real (Kind=jprb), Dimension (nchannels,nwp_levels+1) :: irad_up_ad          ! Upward radiances 
+  Real (Kind=jprb), Dimension (nchannels)              :: irad_sfc_ad         ! Inward radiances at surface
+  Real (Kind=jprb), Dimension (nchannels)              :: irad_space_ad       ! Inward radiances from space
+  Real (Kind=jprb), Dimension (nchannels,nwp_levels+1) :: tau_t_ad            ! Transmittances integrated over all levels
 
-  Integer(Kind=jpim)  :: ilayer, jlayer, ipf,  j, nwp_levels 
+  Integer (Kind=jpim) :: ilayer, jlayer, iprof, ichan
+  
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-
 
   !- End of header --------------------------------------------------------
 
-  IF (LHOOK) CALL DR_HOOK('RTTOV_EDDINGTON_AD',0,ZHOOK_HANDLE)
-  nwp_levels = cld_profiles(1) % nlevels                 
+#include "rttov_boundaryconditions.h"
+#include "rttov_integratesource.h"
+#include "rttov_boundaryconditions_ad.h"
+#include "rttov_integratesource_ad.h"
 
-  !# Inward radiances at boundaries
-  Do j = 1, nfrequencies
-     ipf = lprofiles(j)
-     irad_sfc(j) = scatt_aux % ems_cld(j) * profiles(ipf) % skin % t
-  End do
-  irad_space(1:nchannels) = tcosmic
-  cld_radiance % bt(1:nchannels) = 0.0_JPRB
+  IF (LHOOK) CALL DR_HOOK('RTTOV_EDDINGTON_AD',0,ZHOOK_HANDLE)        
+  
+!  cld_radiance % bt (:) = 0.0_JPRB
 
-  Do j = 1, nfrequencies
-     ipf = lprofiles(j)
-     !# Source terms w/o scattering, B = linear w.r.t. depth. B(t) = B(t0)
-     j_up(j,:) = scatt_aux % b0(ipf,:) * (1.0_JPRB - scatt_aux % tau(j,:)) 
-     j_do(j,:) = j_up(j,:)
-  Enddo
+!* Channels * Profiles      
+  do ichan = 1, nchannels
+     iprof = lprofiles (ichan)
 
-  !# Downward radiance above cloud top
-  irad_do1(1:nchannels,0) = irad_space(1:nchannels)
-  Do j = 1, nchannels
-     Do ilayer = 1, scatt_aux % mclayer(j)-1
-     irad_do1(j,ilayer) = irad_do1(j,ilayer-1)*scatt_aux % tau(j,ilayer)+j_do(j,ilayer)
+!* Top/bottom
+     irad_sfc   (ichan) = scatt_aux % ems_cld (ichan) * profiles (iprof) % skin % t
+     irad_space (ichan) = tcosmic
+
+!* Clear-sky source terms
+     j_up (ichan,:) = scatt_aux % b0 (iprof,:) * (1.0_JPRB - scatt_aux % tau (ichan,:)) 
+     j_do (ichan,:) = scatt_aux % b0 (iprof,:) * (1.0_JPRB - scatt_aux % tau (ichan,:)) 
+
+!* Downward radiance at cloud top
+     irad_do1 (ichan,0) = irad_space (ichan)
+
+     Do ilayer = 1, scatt_aux % mclayer (ichan) - 1
+        irad_do1 (ichan,ilayer) = irad_do1 (ichan,ilayer-1) * scatt_aux % tau (ichan,ilayer) + j_do (ichan,ilayer)
      End do
-     irad_do1(j,nwp_levels) = irad_do1(j,scatt_aux % mclayer(j)-1)
+  
+     ftop (ichan) = irad_do1 (ichan,scatt_aux % mclayer (ichan) - 1)
   End do
 
-  !# Get D+, D- from bounday conditions
   If (maxval(scatt_aux % mclayer) > 0) Then
+!* Get D+, D- from boundary conditions
 
      Call rttov_boundaryconditions (&
-      & nwp_levels,    &! in
-      & nprofiles,     &! in
-      & nfrequencies,  &! in
-      & nchannels,     &! in
-      & lprofiles,     &! in
-      & scatt_aux,     &! in
-      & profiles ,     &! in
-      & irad_do1(:,nwp_levels),          &! in
-      & dp,            &! out
-      & dm)             ! out 
+      & nwp_levels,            &! in
+      & nchannels,             &! in
+      & nprofiles,             &! in
+      & lprofiles,             &! in
+      & scatt_aux,             &! in
+      & profiles,              &! in
+      & ftop,                  &! in
+      & dp,                    &! out
+      & dm)                     ! out 
 
-     !# Integrate source terms
+!* Integrate radiance source terms
      Call rttov_integratesource (&
-      & nwp_levels,    &! in
-      & nprofiles,     &! in
-      & nchannels,     &! in
-      & nfrequencies,  &! in
-      & lprofiles,     &! in
-      & angles,        &! in
-      & scatt_aux,     &! in
-      & dp,            &! in
-      & dm,            &! in
-      & j_do,          &! inout
-      & j_up)           ! inout 
+      & nwp_levels,            &! in
+      & nchannels,             &! in
+      & nprofiles,             &! in
+      & lprofiles,             &! in
+      & angles,                &! in
+      & scatt_aux,             &! in
+      & dp,                    &! in
+      & dm,                    &! in
+      & j_do,                  &! inout
+      & j_up)                   ! inout 
 
   Endif
 
-  !# Integrate radiances
-  irad_do2(1:nchannels,0) = irad_space(1:nchannels)
+!* Integrate downward radiances/transmittance
+  irad_do2 (:,0)            = irad_space (:)
+  irad_up  (:,nwp_levels+1) = irad_sfc   (:)
+  tau_t    (:,nwp_levels+1) = 1.0_JPRB
+  
   Do ilayer = 1, nwp_levels
-     irad_do2(:,ilayer) = irad_do2(:,ilayer-1) * scatt_aux % tau(:,ilayer) + j_do(:,ilayer)
+     jlayer = nwp_levels + 1 - ilayer
+  
+     irad_do2 (:,ilayer) = irad_do2 (:,ilayer-1) * scatt_aux % tau (:,ilayer) + j_do (:,ilayer)
+     irad_up  (:,jlayer) = irad_up  (:,jlayer+1) * scatt_aux % tau (:,jlayer) + j_up (:,jlayer)
+     
+     tau_t    (:,jlayer) = tau_t    (:,jlayer+1) * scatt_aux % tau (:,jlayer)
   Enddo
 
-  !# Calculate upwelling radiances at the top of each layer
-  tau_t(:,nwp_levels+1) = 1._JPRB
-  Do  jlayer = nwp_levels, 1, -1
-     tau_t(:,jlayer) = tau_t(:,jlayer+1) * scatt_aux % tau(:,jlayer)
-     bt_sto(:,jlayer) = cld_radiance % bt(:)
-     cld_radiance % bt(:)  = cld_radiance % bt(:) * scatt_aux % tau(:,jlayer) + j_up(:,jlayer)
-  Enddo
-  cld_radiance % bt(:) = cld_radiance % bt(:) + (irad_sfc(:)+scatt_aux % ref_cld(:) *  &
-  & irad_do2(:,nwp_levels)) * tau_t(:,1) 
+  cld_radiance % bt (:) = irad_up (:,1) + scatt_aux % ref_cld (:) * irad_do2 (:,nwp_levels) * tau_t (:,1)
 
-  !#
-  !# Start of AD computations
-  !#
+!* ADJOINT PART
+  irad_up_ad    (:,:) = 0.0_JPRB
+  irad_do1_ad   (:,:) = 0.0_JPRB
+  irad_do2_ad   (:,:) = 0.0_JPRB
+  tau_t_ad      (:,:) = 0.0_JPRB
+  j_up_ad       (:,:) = 0.0_JPRB
+  j_do_ad       (:,:) = 0.0_JPRB 
+  irad_sfc_ad   (:)   = 0.0_JPRB
+  irad_space_ad (:)   = 0.0_JPRB
+  dp_ad         (:,:) = 0.0_JPRB
+  dm_ad         (:,:) = 0.0_JPRB 
+  ftop_ad       (:)   = 0.0_JPRB 
 
-  dp_ad = 0._JPRB
-  dm_ad = 0._JPRB
-
-  !# Calculate upwelling radiances at the top of each layer
-  irad_sfc_ad(:) = tau_t(:,1) * cld_radiance_ad % out(:)
-  tau_t_ad(:) = (irad_sfc(:) + scatt_aux % ref_cld(:) * irad_do2(:,nwp_levels)) * cld_radiance_ad % out(:)
-  irad_do_ad(:) = scatt_aux % ref_cld(:) * tau_t(:,1) * cld_radiance_ad % out(:)
-  scatt_aux_ad % ref_cld(:) = scatt_aux_ad % ref_cld(:) + irad_do2(:,nwp_levels) * tau_t(:,1) * cld_radiance_ad % out(:)
-  Do  jlayer = 1, nwp_levels
-     j_up_ad(:,jlayer) = cld_radiance_ad % out(:)
-     scatt_aux_ad % tau(:,jlayer) = scatt_aux_ad % tau(:,jlayer) + bt_sto(:,jlayer) * cld_radiance_ad % out(:)
-     cld_radiance_ad % out(:) = scatt_aux % tau(:,jlayer) * cld_radiance_ad % out(:)
-     scatt_aux_ad % tau(:,jlayer) = scatt_aux_ad % tau(:,jlayer) + tau_t_ad(:) * tau_t(:,jlayer+1)
-     tau_t_ad(:) = tau_t_ad(:) * scatt_aux % tau(:,jlayer)
-  Enddo
-  tau_t_ad(:) = 0._JPRB
-
-  !# Integrate radiances
+!* Integrate downward radiances/transmittance
+  irad_up_ad (:,1) = irad_up_ad (:,1) + cld_radiance_ad % bt (:) 
+  scatt_aux_ad % ref_cld (:) = scatt_aux_ad % ref_cld (:) + irad_do2 (:,nwp_levels) * tau_t (:,1) * cld_radiance_ad % bt (:) 
+  irad_do2_ad (:,nwp_levels) = irad_do2_ad (:,nwp_levels) + scatt_aux % ref_cld (:) * tau_t (:,1) * cld_radiance_ad % bt (:)
+  tau_t_ad (:,1)             = tau_t_ad (:,1)             + scatt_aux % ref_cld (:) * irad_do2 (:,nwp_levels) * cld_radiance_ad % bt (:)
+  cld_radiance_ad % bt (:)   = 0.0_JPRB
+  
   Do ilayer = nwp_levels, 1, -1
-     j_do_ad(:,ilayer) = irad_do_ad(:)
-     scatt_aux_ad % tau(:,ilayer) = scatt_aux_ad % tau(:,ilayer) + irad_do2(:,ilayer-1) * irad_do_ad(:)
-     irad_do_ad(:) = irad_do_ad(:) * scatt_aux % tau(:,ilayer)
+     jlayer = nwp_levels + 1 - ilayer
+  
+     tau_t_ad           (:,jlayer+1) = tau_t_ad (:,jlayer+1) + scatt_aux % tau (:,jlayer) * tau_t_ad (:,jlayer)
+     scatt_aux_ad % tau (:,jlayer)   = scatt_aux_ad % tau (:,jlayer) + tau_t (:,jlayer+1) * tau_t_ad (:,jlayer)
+     tau_t_ad           (:,jlayer)   = 0.0_JPRB
+     
+     irad_up_ad         (:,jlayer+1) = irad_up_ad (:,jlayer+1) + scatt_aux % tau (:,jlayer) * irad_up_ad (:,jlayer)
+     scatt_aux_ad % tau (:,jlayer)   = scatt_aux_ad % tau (:,jlayer) + irad_up  (:,jlayer+1) * irad_up_ad (:,jlayer)
+     j_up_ad            (:,jlayer)   = j_up_ad (:,jlayer) + irad_up_ad (:,jlayer)
+     irad_up_ad         (:,jlayer)   = 0.0_JPRB
+     
+     irad_do2_ad        (:,ilayer-1) = irad_do2_ad (:,ilayer-1) + scatt_aux % tau (:,ilayer) * irad_do2_ad (:,ilayer)
+     scatt_aux_ad % tau (:,ilayer)   = scatt_aux_ad % tau (:,ilayer) + irad_do2 (:,ilayer-1) * irad_do2_ad (:,ilayer)
+     j_do_ad            (:,ilayer)   = j_do_ad (:,ilayer) + irad_do2_ad (:,ilayer)
+     irad_do2_ad        (:,ilayer)   = 0.0_JPRB     
   Enddo
-  irad_do_ad(1:nchannels) = 0._JPRB
 
-  !# Get D+, D- from bounday conditions
+  tau_t_ad (:,nwp_levels+1) = 0.0_JPRB
+
+  irad_sfc_ad (:)              = irad_sfc_ad (:) + irad_up_ad (:,nwp_levels+1)
+  irad_up_ad  (:,nwp_levels+1) = 0.0_JPRB 
+  
+  irad_space_ad (:)   = irad_space_ad (:) + irad_do2_ad (:,0) 
+  irad_do2_ad   (:,0) = 0.0_JPRB
+
   If (maxval(scatt_aux % mclayer) > 0) Then
+!* Get D+, D- from boundary conditions
 
-     !# Integrate source terms
      Call rttov_integratesource_ad (&
-      & nwp_levels,    &! in
-      & nprofiles,     &! in
-      & nfrequencies,  &! in
-      & nchannels,     &! in
-      & lprofiles,     &! in
-      & angles,        &! in
-      & scatt_aux,     &! in
-      & scatt_aux_ad,     &! in
-      & dp,            &! in
-      & dp_ad,         &! in
-      & dm,           &! in
-      & dm_ad,       &! in
-      & j_do,          &! inout
-      & j_do_ad,       &! inout
-      & j_up,          &! inout
-      & j_up_ad)        ! inout 
+      & nwp_levels,            &! in
+      & nchannels,             &! in
+      & nprofiles,             &! in
+      & lprofiles,             &! in
+      & angles,                &! in
+      & scatt_aux,             &! in
+      & scatt_aux_ad,          &! in
+      & dp,                    &! in
+      & dp_ad,                 &! in
+      & dm,                    &! in
+      & dm_ad,                 &! in
+      & j_do,                  &! inout
+      & j_do_ad,               &! inout
+      & j_up,                  &! inout
+      & j_up_ad)                ! inout 
 
      Call rttov_boundaryconditions_ad (&
-      & nwp_levels,    &! in
-      & nprofiles,     &! in
-      & nfrequencies,  &! in
-      & nchannels,     &! in
-      & lprofiles,     &! in
-      & scatt_aux,        &! in
-      & scatt_aux_ad,     &! in
-      & profiles,         &! in
-      & profiles_ad ,     &! in
-      & irad_do1(:,nwp_levels),          &! in
-      & irad_do_ad,       &! in
-      & dp,               &! out
-      & dp_ad,            &! out
-      & dm,               &! out
-      & dm_ad)           ! out 
-
+      & nwp_levels,            &! in
+      & nchannels,             &! in
+      & nprofiles,             &! in
+      & lprofiles,             &! in
+      & scatt_aux,             &! in
+      & scatt_aux_ad,          &! in
+      & profiles,              &! in
+      & profiles_ad ,          &! in
+      & ftop,                  &! in
+      & ftop_ad,               &! in
+      & dp,                    &! out
+      & dp_ad,                 &! out
+      & dm,                    &! out
+      & dm_ad)                  ! out 
   Endif
 
-  !# Downward radiance above cloud top
-  Do j = 1, nchannels
-     Do ilayer = scatt_aux % mclayer(j)-1, 1, -1
-        j_do_ad(j,ilayer) = j_do_ad(j,ilayer) + irad_do_ad(j)
-        scatt_aux_ad % tau(j,ilayer) = scatt_aux_ad % tau(j,ilayer) + irad_do1(j,ilayer-1) * irad_do_ad(j)
-        irad_do_ad(j) = irad_do_ad(j) * scatt_aux % tau(j,ilayer)
+!* Channels * Profiles      
+  do ichan = 1, nchannels
+     iprof = lprofiles (ichan)
+     
+!* Downward radiance at cloud top
+     irad_do1_ad (ichan,scatt_aux % mclayer (ichan) - 1) = irad_do1_ad (ichan,scatt_aux % mclayer (ichan) - 1) + &
+      &  ftop_ad (ichan)
+     ftop_ad (ichan) = 0.0_JPRB
+     
+     Do ilayer = scatt_aux % mclayer (ichan) - 1, 1, -1
+        irad_do1_ad        (ichan,ilayer-1) = irad_do1_ad (ichan,ilayer-1) + &
+         & scatt_aux % tau (ichan,ilayer) * irad_do1_ad (ichan,ilayer)
+        scatt_aux_ad % tau (ichan,ilayer)   = scatt_aux_ad % tau (ichan,ilayer) + &
+         & irad_do1 (ichan,ilayer-1) * irad_do1_ad (ichan,ilayer)
+        j_do_ad            (ichan,ilayer)   = j_do_ad (ichan,ilayer) + irad_do1_ad (ichan,ilayer)
+        irad_do1_ad (ichan,ilayer)   = 0.0_JPRB
      End do
+     
+     irad_space_ad (ichan) = irad_space_ad (ichan) + irad_do1_ad (ichan,0)
+     irad_do1_ad (ichan,0) = 0.0_JPRB         
+     
+!* Clear-sky source terms
+     j_up_ad (ichan,:) = j_up_ad (ichan,:) + j_do_ad (ichan,:)
+     j_do_ad (ichan,:) = 0.0_JPRB
+     
+     scatt_aux_ad % b0  (iprof,:) = scatt_aux_ad % b0  (iprof,:) + &
+      & (1.0_JPRB - scatt_aux    % tau (ichan,:)) * j_up_ad (ichan,:)
+     scatt_aux_ad % tau (ichan,:) = scatt_aux_ad % tau (ichan,:) - scatt_aux % b0 (iprof,:) * j_up_ad (ichan,:)
+     j_up_ad (ichan,:) = 0.0_JPRB
+               
+!* Top/bottom
+     irad_space_ad (ichan) = 0.0_JPRB
+     
+     scatt_aux_ad % ems_cld (ichan) = scatt_aux_ad % ems_cld (ichan) + profiles (iprof) % skin % t * irad_sfc_ad (ichan)
+     profiles_ad (iprof) % skin % t = profiles_ad (iprof) % skin % t + scatt_aux % ems_cld (ichan) * irad_sfc_ad (ichan)
+     irad_sfc_ad (ichan) = 0.0_JPRB
   End do
-  irad_do_ad(1:nchannels) = 0._JPRB
 
-  !# Inward radiances at boundaries
-  Do j = nfrequencies, 1, -1
-     ipf = lprofiles(j)
-     !# Source terms w/o scattering, B = linear w.r.t. depth. B(t) = B(t0)
-     j_up_ad(j,:) = j_up_ad(j,:) + j_do_ad(j,:) 
-     j_do_ad(j,:) = 0._JPRB
-     scatt_aux_ad % tau(j,:)  = scatt_aux_ad % tau(j,:)  - scatt_aux % b0(ipf,:)        * j_up_ad(j,:)
-     scatt_aux_ad % b0(ipf,:) = scatt_aux_ad % b0(ipf,:) + (1.0_JPRB - scatt_aux % tau(j,:)) * j_up_ad(j,:)
-     j_up_ad(j,:) = 0._JPRB
-  Enddo
-
-  Do j = 1, nfrequencies
-     ipf = lprofiles(j)
-     scatt_aux_ad % ems_cld(j) = scatt_aux_ad % ems_cld(j) + profiles(ipf) % skin % t * irad_sfc_ad(j)
-     profiles_ad(ipf) % skin % t = profiles_ad(ipf) % skin % t + scatt_aux % ems_cld(j) * irad_sfc_ad(j)
-     irad_sfc_ad(j) = 0._JPRB
-  End do
-  irad_space(1:nchannels) = 0._JPRB
-  cld_radiance_ad % out(1:nchannels) = 0.0_JPRB
-  IF (LHOOK) CALL DR_HOOK('RTTOV_EDDINGTON_AD',1,ZHOOK_HANDLE)
+  if (lhook) call dr_hook('RTTOV_EDDINGTON_AD',1,zhook_handle)
 
 End Subroutine rttov_eddington_ad

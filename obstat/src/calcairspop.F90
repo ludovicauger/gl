@@ -1,7 +1,7 @@
 subroutine calcairspop(js,js2,itmpop,zbot,ztop,zbinsize,loverlay,inbin, &
-                       inbinairspop,cpop,cpop2)
+                       inbinpop,cpop,cpop2,ldairs)
 
-! Accumulate airs populaion statistics according to wavenumber bands
+! Accumulate airs or GPS populaion statistics according to wavenumber bands or channel number band
 
 use statsoft
 
@@ -10,31 +10,39 @@ implicit none
 integer, intent(in) :: js,js2,itmpop
 real, intent(in) :: zbot,ztop,zbinsize
 logical, intent(in) :: loverlay
-integer, intent(in) :: inbin,inbinairspop  
-character (len=9), intent(out) :: cpop(inbinairspop),cpop2(inbinairspop)
+integer, intent(in) :: inbin,inbinpop  
+character (len=9), intent(out) :: cpop(inbinpop),cpop2(inbinpop)
+logical, intent(in) :: ldairs
 
 ! Local variables
 
-integer ipopbinairs(inbinairspop),ipopbinairs2(inbinairspop)
+integer ipopbin(inbinpop),ipopbin2(inbinpop)
 integer jp,jbin,ibin
+real zval
 
-ipopbinairs(:)=0
-ipopbinairs2(:)=0
+ipopbin(:)=0
+ipopbin2(:)=0
 
 do jp=1,inbin
-  ibin=nint((airsfreq(jp)-zbot)/zbinsize+1.000001)
-  if (ibin.le.0 .or. ibin.gt.inbinairspop) then
-    print*,'calcairspop: ipopbinairs outside dimensioning',ibin,airsfreq(jp)
-    call abor1('calcairspop: ipopbinairs outside dimensioning')
+  if (ldairs) then
+    zval=airsfreq(jp)
+    ibin=nint((zval-zbot)/zbinsize+1.000001)
+  else
+    zval=jp
+    ibin=max(1,nint((zval-zbot+0.5)/zbinsize))
   endif
-  ipopbinairs(ibin)=ipopbinairs(ibin)+sta(js)%pop(jp,itmpop)
-  if (loverlay) ipopbinairs2(ibin)=ipopbinairs2(ibin)+sta2(js2)%pop(jp,itmpop)
+  if (ibin.le.0 .or. ibin.gt.inbinpop) then
+    print*,'calcairspop: ipopbin outside dimensioning',ibin,zval
+    call abor1('calcairspop: ipopbin outside dimensioning')
+  endif
+  ipopbin(ibin)=ipopbin(ibin)+sta(js)%pop(jp,itmpop)
+  if (loverlay) ipopbin2(ibin)=ipopbin2(ibin)+sta2(js2)%pop(jp,itmpop)
 enddo
 
-do jbin=1,inbinairspop
-  write(cpop(jbin),'(i9)') ipopbinairs(jbin)
+do jbin=1,inbinpop
+  write(cpop(jbin),'(i9)') ipopbin(jbin)
   ! for overlay, red pop is the signed difference w.r.t to the ref dataset.
-  if(loverlay) write(cpop2(jbin),'(sp,i9)') ipopbinairs(jbin)-ipopbinairs2(jbin)
+  if(loverlay) write(cpop2(jbin),'(sp,i9)') ipopbin(jbin)-ipopbin2(jbin)
 enddo
 
 end

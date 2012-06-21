@@ -41,6 +41,11 @@ C
 C          NONE.
 C
 C
+
+#ifdef NAG
+      use f90_unix_env, only: getenv
+#endif
+
       IMPLICIT LOGICAL(L,O,G), CHARACTER*8(C,H,Y)
 C
 C
@@ -131,7 +136,9 @@ C
       INTEGER EMOSNUM
       EXTERNAL EMOSNUM
 #ifndef rs6000
+#ifndef NAG
       EXTERNAL GETENV
+#endif
 #endif
 C
 C     ------------------------------------------------------------------

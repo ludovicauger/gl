@@ -1,30 +1,30 @@
 !
 Subroutine rttov_readcoeffs_binary  (&
-      & errorstatus,   &! out
-      & coef,          &! inout
-      & file_lu,       &! in 
-      & channels      ) ! in Optional 
+       & errorstatus,   &! out
+       & coef,          &! inout
+       & file_lu,       &! in
+       & channels      ) ! in Optional 
   ! Description:
   !
-  ! Read an binary coefficient file and fills coeff structure 
-  !   arrays according to the optional list of channels. 
+  ! Read an binary coefficient file and fills coeff structure
+  !   arrays according to the optional list of channels.
   !
-  ! The user can provide an optional list of channels in "channels" argument 
+  ! The user can provide an optional list of channels in "channels" argument
   !  array to reduce the output coefficient structure to this list. This
   ! can be important for reducing the memory allocation required when running
-  ! with advanced IR sounders (e.g. AIRS or IASI). If the user 
+  ! with advanced IR sounders (e.g. AIRS or IASI). If the user
   !  wants all channels the "channels" argument shall not be present.
   !
   !
   ! Copyright:
-  !    This software was developed within the context of 
-  !    the EUMETSAT Satellite Application Facility on 
-  !    Numerical Weather Prediction (NWP SAF), under the 
-  !    Cooperation Agreement dated 25 November 1998, between 
-  !    EUMETSAT and the Met Office, UK, by one or more partners 
-  !    within the NWP SAF. The partners in the NWP SAF are 
+  !    This software was developed within the context of
+  !    the EUMETSAT Satellite Application Facility on
+  !    Numerical Weather Prediction (NWP SAF), under the
+  !    Cooperation Agreement dated 25 November 1998, between
+  !    EUMETSAT and the Met Office, UK, by one or more partners
+  !    within the NWP SAF. The partners in the NWP SAF are
   !    the Met Office, ECMWF, KNMI and MeteoFrance.
-  ! 
+  !
   !    Copyright 2002, EUMETSAT, All Rights Reserved.
   !
   ! Method:
@@ -35,11 +35,13 @@ Subroutine rttov_readcoeffs_binary  (&
   ! Version   Date     Comment
   ! -------   ----     -------
   !  1.0       01/12/2002  New F90 code with structures (P Brunel A Smith)
-  !  1.1       02/01/2003  A few comments added (R Saunders) 
+  !  1.1       02/01/2003  A few comments added (R Saunders)
   !  1.2       24/01/2003  add tests on all read statements (P Brunel)
   !                        one record per channel for coefficients in binary format
   !                        New header to allow checking R4<->R8
   !  1.3       06/05/2003  Remove "optional" attribute of argument file_lu (P Brunel)
+  !  1.4       02/06/2004  New format for FMV section with RTTOV8  (P. Brunel)
+  !  1.5       15/06/2004  Corrected array dimension for coef % fmv_gas_pos (R Saunders)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -50,33 +52,31 @@ Subroutine rttov_readcoeffs_binary  (&
   ! Modules used:
   ! Imported Parameters:
   Use rttov_const, Only :   &
-       & rttov_magic_string  ,&
-       & rttov_magic_number  ,&
-       & version_compatible_min  ,&
-       & version_compatible_max  ,&
-       & errorstatus_success ,&
-       & errorstatus_fatal   ,&
-       & gas_id_mixed        ,&
-       & gas_id_watervapour  ,&
-       & gas_id_ozone        ,&
-       & gas_id_wvcont       ,&
-       & gas_id_co2          ,&
-       & gas_id_n2o          ,&
-       & gas_id_co           ,&
-       & gas_id_ch4          ,&
-       & ngases_max          ,&
-       & inst_name
+        & rttov_magic_string  ,&
+        & rttov_magic_number  ,&
+        & version_compatible_min  ,&
+        & version_compatible_max  ,&
+        & errorstatus_success ,&
+        & errorstatus_fatal   ,&
+        & gas_id_mixed        ,&
+        & gas_id_watervapour  ,&
+        & gas_id_ozone        ,&
+        & gas_id_wvcont       ,&
+        & gas_id_co2          ,&
+        & gas_id_n2o          ,&
+        & gas_id_co           ,&
+        & gas_id_ch4          ,&
+        & ngases_max 
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-  USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
   ! Imported Type Definitions:
   Use rttov_types, Only : &
-       & rttov_coef 
+        & rttov_coef 
 
   Use parkind1, Only : jpim     ,jprb
   Implicit None
 
-#include "rttov_opencoeff.h"
 #include "rttov_errorreport.h"
 
   ! subroutine arguments
@@ -85,10 +85,10 @@ Subroutine rttov_readcoeffs_binary  (&
   Integer(Kind=jpim), Optional, Intent (in) :: channels(:) ! list of channels to extract
 
   ! scalar arguments with intent(inout):
-  Type( rttov_coef ), Intent (inout) :: coef    ! coefficients 
+  Type( rttov_coef ), Intent (inout) :: coef    ! coefficients
 
   ! scalar arguments with intent(out):
-  Integer(Kind=jpim), Intent (out) :: errorstatus          ! return code 
+  Integer(Kind=jpim), Intent (out) :: errorstatus          ! return code
 
   ! Local Scalars:
   Integer(Kind=jpim)           :: file_channels
@@ -112,14 +112,14 @@ Subroutine rttov_readcoeffs_binary  (&
   Real(Kind=jprb)    :: bin_check_number
   Real(Kind=jprb)    :: bin_check_value
   Character (len=80) :: errMessage
-  Character (len=22) :: NameOfRoutine = 'rttov_readcoeff_binary'
-  REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+  Character (len=23) :: NameOfRoutine = 'rttov_readcoeffs_binary'
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
   !- End of header --------------------------------------------------------
 
   ! 0 Initialise variables
   !---------------------------------------------
-  IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',0,ZHOOK_HANDLE)
   errorstatus     = errorstatus_success
   alloc_status(:) = 0
 
@@ -131,7 +131,7 @@ Subroutine rttov_readcoeffs_binary  (&
   Endif
 
 
-  ! 3 Read binary file 
+  ! 3 Read binary file
   !-------------------
   ! Binary file
   Read(file_lu, iostat = io_status ) bin_check_string, bin_check_number
@@ -139,7 +139,7 @@ Subroutine rttov_readcoeffs_binary  (&
      errMessage = 'io status while reading header'
      Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
      errorstatus = errorstatus_fatal
-     IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
      Return
   Endif
 
@@ -148,7 +148,7 @@ Subroutine rttov_readcoeffs_binary  (&
      errMessage = 'Wrong header string in file'
      errorstatus = errorstatus_fatal
      Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-     IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
      Return
   End If
 
@@ -160,55 +160,65 @@ Subroutine rttov_readcoeffs_binary  (&
      errMessage = 'File created with a different real precision (R4<->R8)'
      errorstatus = errorstatus_fatal
      Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-     IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
      Return
   End If
 
   errMessage = 'io status while reading IDENTIFICATION'
   Read(file_lu, iostat = io_status )&
-        & coef % id_platform, &
-        & coef % id_sat,      &
-        & coef % id_inst,     &
-        & coef % id_sensor 
+         & coef % id_platform, &
+         & coef % id_sat,      &
+         & coef % id_inst,     &
+         & coef % id_sensor 
   If(io_status /= 0) Then
      Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
      errorstatus = errorstatus_fatal
-     IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
      Return
   Endif
   Read(file_lu, iostat = io_status )&
-        & coef % id_comp_lvl,      &
-        & coef % id_creation_date, &
-        & coef % id_creation,      &
-        & coef % id_Common_name 
+         & coef % id_comp_lvl,      &
+         & coef % id_creation_date, &
+         & coef % id_creation,      &
+         & coef % id_Common_name 
   If(io_status /= 0) Then
      Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
      errorstatus = errorstatus_fatal
-     IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
      Return
   Endif
 
   errMessage = 'io status while reading FAST_MODEL_VARIABLES'
-  Read(file_lu, iostat = io_status )&
+  If( coef % id_comp_lvl <= 7 ) then
+    Read(file_lu, iostat = io_status )&
         & coef % fmv_model_def, &
         & coef % fmv_chn,       &
         & coef % fmv_gas 
+    coef % fmv_model_ver = 7
+  Else
+    Read(file_lu, iostat = io_status )&
+        & coef % fmv_model_def, &
+        & coef % fmv_model_ver, &
+        & coef % fmv_chn,       &
+        & coef % fmv_gas 
+  Endif
+
   If(io_status /= 0) Then
      Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
      errorstatus = errorstatus_fatal
-     IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
      Return
   Endif
 
   ! Error if the compatibility version of the coefficient file
   ! is not in the range defined by the constant module
   If(    coef % id_comp_lvl < version_compatible_min .Or.&
-        & coef % id_comp_lvl > version_compatible_max ) Then 
+         & coef % id_comp_lvl > version_compatible_max ) Then 
      errorstatus = errorstatus_fatal
      Write( errMessage,&
-           & '( "Version of coefficient file is incompatible with RTTOV library")' ) 
+            & '( "Version of coefficient file is incompatible with RTTOV library")' ) 
      Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-     IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
      Return
   Endif
 
@@ -221,7 +231,7 @@ Subroutine rttov_readcoeffs_binary  (&
   Endif
 
   Allocate ( coef % fmv_gas_id ( coef % fmv_gas ), stat=alloc_status(1))
-  Allocate ( coef % fmv_gas_pos( ngases_max ), stat=alloc_status(2)) 
+  Allocate ( coef % fmv_gas_pos( ngases_max ), stat=alloc_status(2))
   Allocate ( coef % fmv_var ( coef % fmv_gas ), stat=alloc_status(3))
   Allocate ( coef % fmv_lvl ( coef % fmv_gas ), stat=alloc_status(4))
   Allocate ( coef % ff_ori_chn( coef % fmv_chn ), stat=alloc_status(5) )
@@ -235,20 +245,20 @@ Subroutine rttov_readcoeffs_binary  (&
      errorstatus = errorstatus_fatal
      Write( errMessage, '( "allocation of coefs arrays")' )
      Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-     IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
      Return
   End If
 
 
   Read(file_lu, iostat = io_status )&
-        & coef % fmv_gas_id,  &
-        & coef % fmv_gas_pos, &
-        & coef % fmv_var,     &
-        & coef % fmv_lvl 
+         & coef % fmv_gas_id,  &
+         & coef % fmv_gas_pos, &
+         & coef % fmv_var,     &
+         & coef % fmv_lvl 
   If(io_status /= 0) Then
      Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
      errorstatus = errorstatus_fatal
-     IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
      Return
   Endif
 
@@ -276,27 +286,27 @@ Subroutine rttov_readcoeffs_binary  (&
 
   errMessage = 'io status while reading GAZ_UNITS'
   Read(file_lu, iostat = io_status )&
-        & coef % gaz_units 
+         & coef % gaz_units 
   If(io_status /= 0) Then
      Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
      errorstatus = errorstatus_fatal
-     IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
      Return
   Endif
 
   errMessage = 'io status while reading FILTER_FUNCTIONS'
   If( all_channels ) Then
      Read(file_lu, iostat = io_status )&
-           & coef % ff_ori_chn, &
-           & coef % ff_val_chn, &
-           & coef % ff_cwn,     &
-           & coef % ff_bco,     &
-           & coef % ff_bcs,     &
-           & coef % ff_gam 
+            & coef % ff_ori_chn, &
+            & coef % ff_val_chn, &
+            & coef % ff_cwn,     &
+            & coef % ff_bco,     &
+            & coef % ff_bcs,     &
+            & coef % ff_gam 
      If(io_status /= 0) Then
         Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
         errorstatus = errorstatus_fatal
-        IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
         Return
      Endif
   Else
@@ -310,21 +320,21 @@ Subroutine rttov_readcoeffs_binary  (&
         errorstatus = errorstatus_fatal
         Write( errMessage, '( "allocation of ff coefs arrays")' )
         Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-        IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
         Return
      End If
 
      Read(file_lu, iostat = io_status )&
-           & ivalues0, &
-           & ivalues1, &
-           & values0,  &
-           & values1,  &
-           & values2,  &
-           & values3 
+            & ivalues0, &
+            & ivalues1, &
+            & values0,  &
+            & values1,  &
+            & values2,  &
+            & values3 
      If(io_status /= 0) Then
         Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
         errorstatus = errorstatus_fatal
-        IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
         Return
      Endif
      coef % ff_ori_chn(:) = ivalues0 ( channels(:) )
@@ -343,32 +353,32 @@ Subroutine rttov_readcoeffs_binary  (&
         errorstatus = errorstatus_fatal
         Write( errMessage, '( "deallocation of ff coefs arrays")' )
         Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-        IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
         Return
      End If
   Endif
 
   errMessage = 'io status while reading FUNDAMENTAL_CONSTANTS'
   Read(file_lu, iostat = io_status )&
-        & coef % fc_speedl,    &
-        & coef % fc_planck_c1, &
-        & coef % fc_planck_c2, &
-        & coef % fc_sat_height 
+         & coef % fc_speedl,    &
+         & coef % fc_planck_c1, &
+         & coef % fc_planck_c2, &
+         & coef % fc_sat_height 
   If(io_status /= 0) Then
      Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
      errorstatus = errorstatus_fatal
-     IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
      Return
   Endif
 
   errMessage = 'io status while reading EMISSIVITY model versions'
   Read(file_lu, iostat = io_status )&
-        & coef % fastem_ver, &
-        & coef % ssirem_ver 
+         & coef % fastem_ver, &
+         & coef % ssirem_ver 
   If(io_status /= 0) Then
      Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
      errorstatus = errorstatus_fatal
-     IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
      Return
   Endif
 
@@ -378,27 +388,27 @@ Subroutine rttov_readcoeffs_binary  (&
      If(io_status /= 0) Then
         Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
         errorstatus = errorstatus_fatal
-        IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
         Return
      Endif
-     Allocate ( coef % fastem_coef  ( coef % fastem_coef_nb ), stat=alloc_status(1) ) 
-     Allocate ( coef % fastem_polar ( coef % fmv_chn ), stat=alloc_status(2) ) 
+     Allocate ( coef % fastem_coef  ( coef % fastem_coef_nb ), stat=alloc_status(1) )
+     Allocate ( coef % fastem_polar ( coef % fmv_chn ), stat=alloc_status(2) )
      If( Any(alloc_status /= 0) ) Then
         errorstatus = errorstatus_fatal
         Write( errMessage, '( "allocation of fastem coefs arrays")' )
         Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-        IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
         Return
      End If
 
      If( all_channels ) Then
         Read(file_lu, iostat = io_status )&
-              & coef % fastem_coef ,&
-              & coef % fastem_polar 
+               & coef % fastem_coef ,&
+               & coef % fastem_polar 
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
            Return
         Endif
      Else
@@ -407,16 +417,16 @@ Subroutine rttov_readcoeffs_binary  (&
            errorstatus = errorstatus_fatal
            Write( errMessage, '( "allocation of fastem coefs arrays")' )
            Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
            Return
         End If
         Read(file_lu, iostat = io_status )&
-              & coef % fastem_coef,&
-              & ivalues0 
+               & coef % fastem_coef,&
+               & ivalues0 
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
            Return
         Endif
         coef % fastem_polar(:) = ivalues0( channels (:) )
@@ -425,7 +435,7 @@ Subroutine rttov_readcoeffs_binary  (&
            errorstatus = errorstatus_fatal
            Write( errMessage, '( "deallocation of fastem coefs arrays")' )
            Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
            Return
         End If
      Endif
@@ -433,32 +443,32 @@ Subroutine rttov_readcoeffs_binary  (&
 
   errMessage = 'io status while reading SSIREM'
   If( coef % ssirem_ver >= 1 ) Then
-     Allocate ( coef % ssirem_chn ( coef % fmv_chn ), stat=alloc_status(1) ) 
-     Allocate ( coef % ssirem_a0  ( coef % fmv_chn ), stat=alloc_status(2) ) 
-     Allocate ( coef % ssirem_a1  ( coef % fmv_chn ), stat=alloc_status(3) ) 
-     Allocate ( coef % ssirem_a2  ( coef % fmv_chn ), stat=alloc_status(4) ) 
-     Allocate ( coef % ssirem_xzn1( coef % fmv_chn ), stat=alloc_status(5) ) 
-     Allocate ( coef % ssirem_xzn2( coef % fmv_chn ), stat=alloc_status(6) ) 
+     Allocate ( coef % ssirem_chn ( coef % fmv_chn ), stat=alloc_status(1) )
+     Allocate ( coef % ssirem_a0  ( coef % fmv_chn ), stat=alloc_status(2) )
+     Allocate ( coef % ssirem_a1  ( coef % fmv_chn ), stat=alloc_status(3) )
+     Allocate ( coef % ssirem_a2  ( coef % fmv_chn ), stat=alloc_status(4) )
+     Allocate ( coef % ssirem_xzn1( coef % fmv_chn ), stat=alloc_status(5) )
+     Allocate ( coef % ssirem_xzn2( coef % fmv_chn ), stat=alloc_status(6) )
      If( Any(alloc_status /= 0) ) Then
         errorstatus = errorstatus_fatal
         Write( errMessage, '( "allocation of ssirem coefs arrays")' )
         Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-        IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
         Return
      End If
 
      If( all_channels ) Then
         Read(file_lu, iostat = io_status )&
-              & coef % ssirem_chn, &
-              & coef % ssirem_a0,  &
-              & coef % ssirem_a1,  &
-              & coef % ssirem_a2,  &
-              & coef % ssirem_xzn1,&
-              & coef % ssirem_xzn2 
+               & coef % ssirem_chn, &
+               & coef % ssirem_a0,  &
+               & coef % ssirem_a1,  &
+               & coef % ssirem_a2,  &
+               & coef % ssirem_xzn1,&
+               & coef % ssirem_xzn2 
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
            Return
         Endif
      Else
@@ -472,20 +482,20 @@ Subroutine rttov_readcoeffs_binary  (&
            errorstatus = errorstatus_fatal
            Write( errMessage, '( "allocation of ssirem coefs arrays")' )
            Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
            Return
         End If
         Read(file_lu, iostat = io_status )&
-              & ivalues0, &
-              & values0,  &
-              & values1,  &
-              & values2,  &
-              & values3,  &
-              & values4 
+               & ivalues0, &
+               & values0,  &
+               & values1,  &
+               & values2,  &
+               & values3,  &
+               & values4 
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
            Return
         Endif
         coef % ssirem_chn(:)    = ivalues0 ( channels(:) )
@@ -504,7 +514,7 @@ Subroutine rttov_readcoeffs_binary  (&
            errorstatus = errorstatus_fatal
            Write( errMessage, '( "deallocation of ssirem coefs arrays")' )
            Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
            Return
         End If
      Endif
@@ -523,33 +533,33 @@ Subroutine rttov_readcoeffs_binary  (&
      errorstatus = errorstatus_fatal
      Write( errMessage, '( "allocation of fmv coefs arrays")' )
      Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-     IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
      Return
   End If
 
   errMessage = 'io status while reading REFERENCE PROFILE'
   Read(file_lu, iostat = io_status )&
-        & coef % ref_prfl_p, &
-        & coef % ref_prfl_t, &
-        & coef % ref_prfl_mr 
+         & coef % ref_prfl_p, &
+         & coef % ref_prfl_t, &
+         & coef % ref_prfl_mr 
   If(io_status /= 0) Then
      Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
      errorstatus = errorstatus_fatal
-     IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
      Return
   Endif
 
   errMessage = 'io status while reading PROFILE LIMITS'
   Read(file_lu, iostat = io_status )&
-        & coef % lim_prfl_p,    &
-        & coef % lim_prfl_tmax, &
-        & coef % lim_prfl_tmin, &
-        & coef % lim_prfl_gmax, &
-        & coef % lim_prfl_gmin 
+         & coef % lim_prfl_p,    &
+         & coef % lim_prfl_tmax, &
+         & coef % lim_prfl_tmin, &
+         & coef % lim_prfl_gmax, &
+         & coef % lim_prfl_gmin 
   If(io_status /= 0) Then
      Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
      errorstatus = errorstatus_fatal
-     IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
      Return
   Endif
 
@@ -557,16 +567,16 @@ Subroutine rttov_readcoeffs_binary  (&
   errMessage = 'io status while reading Mixed gases coefs'
   If ( coef % nmixed > 0 ) Then
      Allocate (                &
-           & coef % mixedgas (  &
-           & coef % nlevels  ,  &
-           & coef % fmv_chn  ,  &
-           & coef % nmixed   ), &
-           & stat= alloc_status(1))  
+            & coef % mixedgas (  &
+            & coef % nlevels  ,  &
+            & coef % fmv_chn  ,  &
+            & coef % nmixed   ), &
+            & stat= alloc_status(1)) 
      If( Any(alloc_status /= 0) ) Then
         errorstatus = errorstatus_fatal
         Write( errMessage, '( "allocation of mixed gaz coefs array")' )
         Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-        IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
         Return
      End If
 
@@ -585,7 +595,7 @@ Subroutine rttov_readcoeffs_binary  (&
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
            Return
         Endif
      End Do
@@ -596,16 +606,16 @@ Subroutine rttov_readcoeffs_binary  (&
   errMessage = 'io status while reading Water vapour coefs'
   If ( coef % nwater > 0 ) Then
      Allocate (                &
-           & coef % watervapour (  &
-           & coef % nlevels  ,  &
-           & coef % fmv_chn  ,  &
-           & coef % nwater   ), &
-           & stat= alloc_status(1))  
+            & coef % watervapour (  &
+            & coef % nlevels  ,  &
+            & coef % fmv_chn  ,  &
+            & coef % nwater   ), &
+            & stat= alloc_status(1)) 
      If( Any(alloc_status /= 0) ) Then
         errorstatus = errorstatus_fatal
         Write( errMessage, '( "allocation of water vapour coefs array")' )
         Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-        IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
         Return
      End If
 
@@ -624,7 +634,7 @@ Subroutine rttov_readcoeffs_binary  (&
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
            Return
         Endif
      End Do
@@ -634,16 +644,16 @@ Subroutine rttov_readcoeffs_binary  (&
   errMessage = 'io status while reading Ozone coefs'
   If ( coef % nozone > 0 ) Then
      Allocate (                &
-           & coef % ozone (  &
-           & coef % nlevels  ,  &
-           & coef % fmv_chn  ,  &
-           & coef % nozone   ), &
-           & stat= alloc_status(1))  
+            & coef % ozone (  &
+            & coef % nlevels  ,  &
+            & coef % fmv_chn  ,  &
+            & coef % nozone   ), &
+            & stat= alloc_status(1)) 
      If( Any(alloc_status /= 0) ) Then
         errorstatus = errorstatus_fatal
         Write( errMessage, '( "allocation of ozone coefs array")' )
         Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-        IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
         Return
      End If
 
@@ -662,7 +672,7 @@ Subroutine rttov_readcoeffs_binary  (&
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
            Return
         Endif
      End Do
@@ -671,16 +681,16 @@ Subroutine rttov_readcoeffs_binary  (&
   errMessage = 'io status while reading WV continuum coefs'
   If ( coef % nwvcont > 0 ) Then
      Allocate (                &
-           & coef % wvcont (  &
-           & coef % nlevels  ,  &
-           & coef % fmv_chn  ,  &
-           & coef % nwvcont   ), &
-           & stat= alloc_status(1))  
+            & coef % wvcont (  &
+            & coef % nlevels  ,  &
+            & coef % fmv_chn  ,  &
+            & coef % nwvcont   ), &
+            & stat= alloc_status(1)) 
      If( Any(alloc_status /= 0) ) Then
         errorstatus = errorstatus_fatal
         Write( errMessage, '( "allocation of WV continuum coefs array")' )
         Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-        IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
         Return
      End If
 
@@ -699,7 +709,7 @@ Subroutine rttov_readcoeffs_binary  (&
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
            Return
         Endif
      End Do
@@ -708,16 +718,16 @@ Subroutine rttov_readcoeffs_binary  (&
   errMessage = 'io status while reading CO2 coefs'
   If ( coef % nco2 > 0 ) Then
      Allocate (                &
-           & coef % co2      (  &
-           & coef % nlevels  ,  &
-           & coef % fmv_chn  ,  &
-           & coef % nco2     ), &
-           & stat= alloc_status(1))  
+            & coef % co2      (  &
+            & coef % nlevels  ,  &
+            & coef % fmv_chn  ,  &
+            & coef % nco2     ), &
+            & stat= alloc_status(1)) 
      If( Any(alloc_status /= 0) ) Then
         errorstatus = errorstatus_fatal
         Write( errMessage, '( "allocation of CO2 coefs array")' )
         Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-        IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
         Return
      End If
 
@@ -736,7 +746,7 @@ Subroutine rttov_readcoeffs_binary  (&
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
            Return
         Endif
      End Do
@@ -745,16 +755,16 @@ Subroutine rttov_readcoeffs_binary  (&
   errMessage = 'io status while reading N2O coefs'
   If ( coef % nn2o > 0 ) Then
      Allocate (                &
-           & coef % n2o      (  &
-           & coef % nlevels  ,  &
-           & coef % fmv_chn  ,  &
-           & coef % nn2o     ), &
-           & stat= alloc_status(1))  
+            & coef % n2o      (  &
+            & coef % nlevels  ,  &
+            & coef % fmv_chn  ,  &
+            & coef % nn2o     ), &
+            & stat= alloc_status(1)) 
      If( Any(alloc_status /= 0) ) Then
         errorstatus = errorstatus_fatal
         Write( errMessage, '( "allocation of N2O coefs array")' )
         Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-        IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
         Return
      End If
 
@@ -773,7 +783,7 @@ Subroutine rttov_readcoeffs_binary  (&
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
            Return
         Endif
      End Do
@@ -782,16 +792,16 @@ Subroutine rttov_readcoeffs_binary  (&
   errMessage = 'io status while reading CO coefs'
   If ( coef % nco > 0 ) Then
      Allocate (                &
-           & coef % co       (  &
-           & coef % nlevels  ,  &
-           & coef % fmv_chn  ,  &
-           & coef % nco      ), &
-           & stat= alloc_status(1))  
+            & coef % co       (  &
+            & coef % nlevels  ,  &
+            & coef % fmv_chn  ,  &
+            & coef % nco      ), &
+            & stat= alloc_status(1)) 
      If( Any(alloc_status /= 0) ) Then
         errorstatus = errorstatus_fatal
         Write( errMessage, '( "allocation of CO coefs array")' )
         Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-        IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
         Return
      End If
 
@@ -810,7 +820,7 @@ Subroutine rttov_readcoeffs_binary  (&
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
            Return
         Endif
      End Do
@@ -819,16 +829,16 @@ Subroutine rttov_readcoeffs_binary  (&
   errMessage = 'io status while reading CH4 coefs'
   If ( coef % nch4 > 0 ) Then
      Allocate (                &
-           & coef % ch4      (  &
-           & coef % nlevels  ,  &
-           & coef % fmv_chn  ,  &
-           & coef % nch4     ), &
-           & stat= alloc_status(1))  
+            & coef % ch4      (  &
+            & coef % nlevels  ,  &
+            & coef % fmv_chn  ,  &
+            & coef % nch4     ), &
+            & stat= alloc_status(1)) 
      If( Any(alloc_status /= 0) ) Then
         errorstatus = errorstatus_fatal
         Write( errMessage, '( "allocation of CH4 coefs array")' )
         Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-        IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
         Return
      End If
 
@@ -847,18 +857,18 @@ Subroutine rttov_readcoeffs_binary  (&
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
            Return
         Endif
      End Do
   Endif
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
 
   !
   ! Here add reading of new sections for binary format in order to keep compatibility with
   ! previous versions
   !
 
-  IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_BINARY',1,ZHOOK_HANDLE)
 
 
 End Subroutine rttov_readcoeffs_binary

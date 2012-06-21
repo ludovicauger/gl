@@ -16,7 +16,11 @@
 
 #else
 
+#ifdef NAG 
+ ERROR No datatype given
+#else
 #error No datatype given
+#endif
 
 #endif
 
@@ -27,6 +31,7 @@ SUBROUTINE GEN_XCHANGE2 &
     &from, nrows, ncols, &
     &takethis)
 USE MPL_MODULE
+USE YOMOML, ONLY : OML_SET_LOCK, OML_UNSET_LOCK
 implicit none
 
 INTEGER(KIND=JPIM), intent(in)  :: nrows(:), ncols
@@ -55,7 +60,10 @@ ldimfrom = size(from, dim=1)
 nlastrow = sum(nrows(:))
 
 !-- nobody sends/receives anything ==> suppress message passing
-if (nlastrow <= 0) return 
+if (nlastrow <= 0) then
+  IF (LHOOK) CALL DR_HOOK(GEN_XCHANGE2_NAME,1,ZHOOK_HANDLE)
+  return 
+endif
 
 if (nlastrow > ldimto) then
   write(0,*)'***Error: Recv-array is too small in '// &
@@ -64,6 +72,8 @@ if (nlastrow > ldimto) then
 endif
 
 if (first_time) then
+!$ CALL OML_SET_LOCK()
+ if (first_time) then
   CALL cODB_getenv('ODB_MPEXCHANGE2_PACKMAX', CLenv) ! in bytes
   if (CLenv == ' ') then
 !-- the default: a rudimentary control to prevent excessive memory usage on recv-side
@@ -74,6 +84,8 @@ if (first_time) then
     imax = imax/GEN_SIZEOF_DATA ! now in respective words
   endif
   first_time =.FALSE.
+ endif
+!$ CALL OML_UNSET_LOCK()
 endif
 
 ilen_from = 0
@@ -119,8 +131,8 @@ if (icols > 1 .and. ilen_to < imax) then
   nrows_tmp(:) = icols * nrows(:)
 
   CALL GSTATS(534,0)
-  CALL mpl_allgatherv(tmp_from, tmp_to, nrows_tmp, &
-                      cdstring= GEN_XCHANGE2_NAME )
+  CALL MPL_ALLGATHERV(tmp_from, tmp_to, nrows_tmp, &
+                     & cdstring= GEN_XCHANGE2_NAME )
   CALL GSTATS(534,1)
 
   deallocate(tmp_from)
@@ -147,8 +159,9 @@ else
   CALL GSTATS(534,0)
   do j=0,ncols
     if (j > 0 .and. .not. takethis(j)) cycle ! Always take col#0, however!
-    CALL mpl_allgatherv(from(1:nrows(ODBMP_myproc),j), to(1:nlastrow,j), nrows, &
-                        cdstring= GEN_XCHANGE2_NAME )
+    CALL MPL_ALLGATHERV(from(1:nrows(ODBMP_myproc),j), &
+                       & to(1:nlastrow,j), nrows, &
+                       & cdstring= GEN_XCHANGE2_NAME )
   enddo
   CALL GSTATS(534,1)
 endif

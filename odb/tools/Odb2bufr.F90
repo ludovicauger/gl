@@ -52,6 +52,11 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
  USE getval_module
  USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 
+#ifdef NAG
+ use f90_unix_env,  only: getenv, iargc, getarg
+ use f90_unix_proc, only: sleep
+#endif
+
     implicit none
 INTERFACE
 #include "append_num.h"
@@ -63,7 +68,9 @@ END INTERFACE
     INTEGER(KIND=JPIM)                 :: j
     INTEGER(KIND=JPIM)                 :: iret
     INTEGER(KIND=JPIM)                 :: narg
+#ifndef NAG
     INTEGER(KIND=JPIM)                 :: iargc
+#endif
     INTEGER(KIND=JPIM),save            :: iunit1
     INTEGER(KIND=JPIM),save            :: iunit2
     INTEGER(KIND=JPIM),save            :: iunit3
@@ -89,7 +96,10 @@ END INTERFACE
     INTEGER(KIND=JPIM), parameter :: nfb_views_max = 20
     character(len=32) fb_views(nfb_views_max)
     INTEGER(KIND=JPIM) nfb_views
-    INTEGER(KIND=JPIM), allocatable :: idtfix(:,:)
+    REAL(KIND=JPRB), allocatable :: idtfix(:,:)
+
+    REAL(KIND=JPRB), allocatable :: ztypes(:,:)
+    REAL(KIND=JPRB), allocatable :: zbufr(:,:)
 
     REAL(KIND=JPRB)                    :: ZHOOK_HANDLE
 
@@ -345,26 +355,41 @@ END INTERFACE
   print*, myproc,': Processing pool#',poolno
 
   if (LL_use_twindow) then
-    rc = ODB_select(h,'fix_date_and_time', nrows_hdr, ncols_hdr, nra=nra, poolno=poolno)
-    if (nrows_hdr > 0 .and. ncols_hdr == 2) then
-      allocate(idtfix(nra,0:ncols_hdr))
-      rc = ODB_get(h,'fix_date_and_time', idtfix, nrows_hdr, ncols_hdr, poolno=poolno)
-      do j=1,nrows_hdr
-        if (idtfix(j,2) >= 60) idtfix(j,2) = 59 ! A quick fix: force seconds to be 59
-      enddo
-      !-- the following does *NOT* go to disk, but memory, since dbase is READONLY
-      rc = ODB_put(h,'fix_date_and_time', idtfix, nrows_hdr, ncols_hdr, poolno=poolno)
-      rc = ODB_cancel(h,'fix_date_and_time', poolno=poolno)
-      deallocate(idtfix)
+    if (ODB_io_method(h) == 5) then
+
+!   New method available Jan'05 (for CY30): 
+!   - lets twindow()-function (used in SQL) to allow such errors
+!   - no need to call ODB_put and ODB_IO_METHOD=5 becomes thus available
+
+      call codb_allow_time_error(1)
+
+    else ! not I/O-method 5
+
+!   As before: update (to in-memory database) the fixed date & time 
+      rc = ODB_select(h,'fix_date_and_time', nrows_hdr, ncols_hdr, nra=nra, poolno=poolno)
+      if (nrows_hdr > 0 .and. ncols_hdr == 2) then
+        allocate(idtfix(nra,0:ncols_hdr))
+        rc = ODB_get(h,'fix_date_and_time', idtfix, nrows_hdr, ncols_hdr, poolno=poolno)
+        do j=1,nrows_hdr
+          if (idtfix(j,2) >= 60) idtfix(j,2) = 59 ! A quick fix: force seconds to be 59
+        enddo
+        !-- the following does *NOT* go to disk, but memory, since dbase is READONLY
+        rc = ODB_put(h,'fix_date_and_time', idtfix, nrows_hdr, ncols_hdr, poolno=poolno)
+        rc = ODB_cancel(h,'fix_date_and_time', poolno=poolno)
+        deallocate(idtfix)
+      endif
+
     endif
   endif ! if (LL_use_twindow)
 
   viewname = 'fb_gettypes'
   rc = ODB_select(h, viewname, nrows_types, ncols_types, nra=nra, poolno=poolno)
-  allocate(types(nra,0:ncols_types))
-  rc = ODB_get(h, viewname, types, nrows_types, ncols_types, poolno=poolno)
+  allocate(ztypes(nra,0:ncols_types))
+  rc = ODB_get(h, viewname, ztypes, nrows_types, ncols_types, poolno=poolno)
   rc = ODB_cancel(h, viewname, poolno=poolno)
-
+  allocate(types(nra,ncols_types))
+  types(1:nrows_types,1:ncols_types) = ztypes(1:nrows_types,1:ncols_types)
+  deallocate(ztypes)
 
   !-- Sweep over unique (subtype,bufrtype,satinst)-triplet
 
@@ -437,11 +462,14 @@ END INTERFACE
     viewname = 'fb_getbufr'
     rc = ODB_select(h, viewname, nrows_bufr, ncols_bufr, nra=nra, poolno=poolno, &
                     setvars=cvar, values=z)
-    allocate(bufr(nra,0:ncols_bufr))
-    rc = ODB_get(h, viewname, bufr, nrows_bufr, ncols_bufr, poolno=poolno)
 
-    
+    allocate(zbufr(nra,0:ncols_bufr))
+    rc = ODB_get(h, viewname, zbufr, nrows_bufr, ncols_bufr, poolno=poolno)
     rc = ODB_cancel(h, viewname, poolno=poolno)
+
+    allocate(bufr(nra,ncols_bufr))
+    bufr(1:nrows_bufr,1:ncols_bufr) = zbufr(1:nrows_bufr,1:ncols_bufr)
+    deallocate(zbufr)
 
     !-- Get the TRUE no. of multisubset BUFR-messages fetched in
     CALL util_numprod_array(BUFR(1,1), nrows_bufr*sizeof_int, 'BUFR', rc) ! from libodb !!

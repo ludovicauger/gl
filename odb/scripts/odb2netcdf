@@ -12,9 +12,10 @@
 #                  [-r]             ; re-use executable from previous call -> no compilations
 #                  [-P]             ; for switching NetCDF packing off 
 #                  [-d]             ; for debug mode
+#                  [-5]             ; do NOT use fast I/O-method#5
 #
 
-set -e
+set -eu
 
 #echo "$0 is under construction"
 #exit 1
@@ -31,8 +32,9 @@ maxpes=8
 jobid=$$
 reuse=0
 errflg=0
+io_method=5
 
-while getopts CdPrc:l:v:p:n:N:j: option
+while getopts CdPrc:l:v:p:n:N:j:5 option
 do
   case $option in
     C) no_namecfg=1;;
@@ -46,6 +48,7 @@ do
     j) jobid=$OPTARG;;
     n) npes=$OPTARG;;
     N) npes=$OPTARG; maxpes=99999;;
+    5) io_method=0;;
    \?) errflg=1;;
   esac
 done
@@ -96,15 +99,15 @@ for sql in $sqlfiles
 do
   prefix=$(basename $sql | sed 's/\..*//')
   if [[ -f $sql ]] ; then
-    tmp=$(perl -ne 'print if (m/^\s*FROM/)' < $sql | \
-          perl -ne 's/^\s*FROM\s*//; s/\s+//g; s#,# #g; if ($_ ne "*") { print "$_"; } else { print "*"; }')
-    consider="$consider $tmp"
+    consider=`egrep -i FROM $sql | \
+perl -ne 's/^.*\bFROM\b\s*//i; s#(\bsort|\border|\bwhere|//|;).*##i; s/\s+//g; s#,#/#g; if ($_ ne "*") { print "/$_\n"; } else { print "*"; }' | sort -u`"/"
+    consider=$(echo "$consider" | perl -pe 'tr/A-Z/a-z/; s|/| |g;')
     views="$views -v $prefix"
     if [[ -f $Exe && $sql -nt $Exe ]] ; then
       reuse=0
     fi
   else
-    tbl=$(echo $prefix | sed 's/@//')
+    tbl=$(echo "$prefix" | sed 's/@//')
     consider="$consider $tbl"
     views="$views -v @$tbl"
   fi
@@ -125,11 +128,11 @@ if [[ $reuse -eq 0 ]] ; then
 fi
 
 if [[ "$consider" != "" ]] ; then
-  star=$(echo $consider | perl -pe 's/^.*\*.*/*/')
+  star=$(echo "$consider" | perl -pe 's/^.*\*.*/*/')
   if [[ "$star" = "*" ]] ; then
     export ODB_CONSIDER_TABLES="*"
   else
-    export ODB_CONSIDER_TABLES=$(echo $consider | perl -pe 's/\s*(\w+)\b/$1\n/g;' |\
+    export ODB_CONSIDER_TABLES=$(echo "$consider" | perl -pe 's/\s*(\w+)\b/$1\n/g;' |\
                                  sort -u | perl -pe 's/\n//g; s#\s*(\w+)\b#/$1#g; END {print "/";}')
   fi
 else
@@ -162,9 +165,9 @@ poolargs=""
 if [[ "$pools" != "" ]] ; then
   export ODB_PERMANENT_POOLMASK="$pools"
   echo "==> ODB_PERMANENT_POOLMASK=$ODB_PERMANENT_POOLMASK"
-  export ODB_IGNORE_POOLMASKING=0
-  echo "==> ODB_IGNORE_POOLMASKING=$ODB_IGNORE_POOLMASKING"
-  poolargs=$(echo $pools | perl -pe 's/,/ /g; s/\s*(\d+)/ -p $1/g')
+  export ODB_POOLMASKING=1
+  echo "==> ODB_POOLMASKING=$ODB_POOLMASKING"
+  poolargs=$(echo "$pools" | perl -pe 's/,/ /g; s/\s*([+-]?\d+)/ -p $1/g')
 fi
 
 if [[ $debug -eq 1 ]] ; then
@@ -193,6 +196,23 @@ if [[ $reuse -eq 0 ]] ; then
   fi
 
   odbf90mp -o $Exe $obj -L. -l$dbname
+fi
+
+if [[ $io_method -eq 5 ]] ; then
+  if [[ "$ODB_CONSIDER_TABLES" = "*" ]] ; then
+    tables=""
+  else
+    tables=$(echo $ODB_CONSIDER_TABLES | perl -pe 's#/(\w+)# -t $1#g; s#/##g;')
+  fi
+  dbdir=.
+  if [[ ! -d $dbdir/dca ]] ; then
+    mkdir $dbdir/dca
+  else
+    dcafix $dbdir/dca/*.dca 2>/dev/null
+  fi
+  dcagen -l $dbname $tables -n
+  export ODB_IO_METHOD=5
+  unset ODB_CONSIDER_TABLES
 fi
 
 export ODB_CATCH_SIGNALS=1

@@ -2,7 +2,7 @@
 
 /* Author: Sami Saarinen, ECMWF, 1995-96 */
 
-/* Last modified: 03-Apr-2002 by SS */
+/* Last modified: 02-Dec-2004 by SS */
 
 PRIVATE int max_error_count = 1;
 PRIVATE int error_count = 0;
@@ -198,7 +198,7 @@ int BL_compile(char *blfile)
   printf("\nECMWF Blacklist Compiler, Revision %s, %s, %s   %s\n",
 	 vers, date_str, time_str,
 	 system_name);
-  printf("Copyright (c) 1995-98, 2002 ECMWF. All Rights Reserved. Author: Sami Saarinen.\n\n");
+  printf("Copyright (c) 1995-1998, 2002-2004 ECMWF. All Rights Reserved. Author: Sami Saarinen.\n\n");
 
   BL_aux_yyin = fopen(blfile,"r");
   AUX_GETS;

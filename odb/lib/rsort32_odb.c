@@ -3,7 +3,7 @@
 #pragma options optimize=2
 #endif
 
-#include "odb.h"
+#include "alloc.h"
 
 /* rsort32_odb_() : 32-bit Fortran-callable RADIX-sort */
 
@@ -17,6 +17,8 @@
          - " -            ??/9?/2001 : Speedup in rsort32 [hmmm ... under investigation]
          - " -             14/3/2002 : rsort32_func implemeted to enable to run alternative sorting
                                        routine than rsort32
+         - " -            18/02/2005 : Handle 64-bit (signed) ints
+         - " -            22/02/2005 : Some optimization & endian detection on-the-fly
 
    Thanks to Mike Fisher, ECMWF
    and Cray SCILIB ORDERS()-function developers
@@ -29,6 +31,7 @@
    1 :   Signed 32-bit ints
    2 :          64-bit doubles (IEEE) : signbit + 11-bit exp + 52-bits mantissa
    3 :          32-bit floats  (IEEE) : signbit +  8-bit exp + 23-bits mantissa
+   4 :   Signed 64-bit ints
 
 */
 
@@ -58,16 +61,7 @@ PUBLIC int rsort32_odb_SpeedUp = 1;
 #define SORT_INT  1
 #define SORT_R64  2
 #define SORT_R32  3
-
-/* Offset adjustment for 64-bit double handling on big/little endian machines */
-
-#ifdef LITTLE
-static const int lsw   =  0;
-static const int msw   =  1;
-#else
-static const int lsw   =  1;
-static const int msw   =  0;
-#endif
+#define SORT_I64  4
 
 #define BITSUM(x) bitsum[x] += ((item & (1U << x)) >> x)
 
@@ -96,19 +90,20 @@ rsort32_odb_(const    int *Mode,
   int inc = *Inc;
   int addr = (*Start_addr) - 1; /* Fortran to C */
   int index_adj = *Index_adj;
-  int i, j, jj, nbits;
-  Uint maxval;
+  int i, j, jj;
   Uchar xorit = 0;
   Uchar copytmp = 0;
   Uchar alloc_data = 0;
   Uint *data = NULL;
   int *tmp = NULL;
   Uint bitsum[N32BITS];
+  int lsw, msw;
 
-  if (method != SORT_UINT &&
-      method != SORT_INT  &&
-      method != SORT_R64  &&
-      method != SORT_R32) {
+  if (method != SORT_UINT   &&
+      method != SORT_INT    &&
+      method != SORT_R64    &&
+      method != SORT_R32    &&
+      method != SORT_I64 ) {
     rc = -1;
     goto finish;
   }
@@ -123,12 +118,27 @@ rsort32_odb_(const    int *Mode,
     goto finish;
   }
 
-  if (method == SORT_R64) {
+  { /* Little/big-endian selection */
+    const Uint ulbtest = 0x12345678;
+    const unsigned char *clbtest = (const unsigned char *)&ulbtest;
+
+    if (*clbtest == 0x78) { /* We are on little-endian machine */
+      lsw   =  0;
+      msw   =  1;
+    }
+    else { /* We are on big-endian machine */
+      lsw   =  1;
+      msw   =  0;
+    }
+  }
+
+  if (method == SORT_R64    || 
+      method == SORT_I64) {
     inc  *= 2;
     addr *= 2;
   }
 
-#ifdef DEBUG
+#if 0
   printf("rsort32(%d/%d): data[length=%d, inc=%d, addr=%d, index_adj=%d] : \n",
 	 mode,method,n,inc,addr,index_adj);
 #endif
@@ -144,7 +154,11 @@ rsort32_odb_(const    int *Mode,
     }
   }
 
-  alloc_data = ((inc > 1) || (method == SORT_R32) || (method == SORT_R64));
+  alloc_data = ((inc > 1) 
+		|| (method == SORT_R32) 
+		|| (method == SORT_R64)
+		|| (method == SORT_I64)
+		);
   if (alloc_data) ALLOC(data, n);
 
   if (method == SORT_R32) {
@@ -159,10 +173,10 @@ rsort32_odb_(const    int *Mode,
   }
   else if (method == SORT_R64) {
     int Method = 10 + SORT_UINT;
-    int Start_addr = 1;
-    int N = n;
-    int Inc = 1;
-    int Index_adj = 0;
+    const int aStart_addr = 1;
+    int aN = n;
+    const int aInc = 1;
+    const int aIndex_adj = 0;
 
     /* Least significant word */
     j  = addr + lsw;
@@ -174,7 +188,7 @@ rsort32_odb_(const    int *Mode,
       jj += inc;
     }
 
-    rsort32_odb_(&Method, &N, &Inc, &Start_addr, data, index, &Index_adj, &rc);
+    rsort32_odb_(&Method, &aN, &aInc, &aStart_addr, data, index, &aIndex_adj, &rc);
 
     if (rc != n) goto finish;
 
@@ -183,6 +197,33 @@ rsort32_odb_(const    int *Mode,
     for (i=0; i<n; i++) {
       Uint mask = CVMGM(MASKALL32, SIGNBIT32, Data[jj]);
       data[i] = Data[jj] ^ mask;
+      jj += inc;
+    }
+
+    method = SORT_UINT;
+  }
+  else if (method == SORT_I64) {
+    int Method = 10 + SORT_UINT;
+    const int aStart_addr = 1;
+    int aN = n;
+    const int aInc = 1;
+    const int aIndex_adj = 0;
+
+    /* Least significant word */
+    j  = addr + lsw;
+    for (i=0; i<n; i++) {
+      data[i] = Data[j];
+      j += inc;
+    }
+
+    rsort32_(&Method, &aN, &aInc, &aStart_addr, data, index, &aIndex_adj, &rc);
+
+    if (rc != n) goto finish;
+
+    /* Most significant word */
+    jj = addr + msw;
+    for (i=0; i<n; i++) {
+      data[i] = Data[jj] ^ SIGNBIT32;
       jj += inc;
     }
 
@@ -199,7 +240,7 @@ rsort32_odb_(const    int *Mode,
     data = &Data[addr];
   }
 
-#ifdef DEBUG
+#if 0
   /*
   for (i=0; i<n; i++) {
     printf("%12u ; %12d ; ordered=%12u\n",data[i], data[i], data[index[i]]);
@@ -207,44 +248,20 @@ rsort32_odb_(const    int *Mode,
   */
 #endif
 
-  maxval = data[0];
-#ifdef VPP
-/* 5/2/1998 : Vectorization suppressed due to a bug in "vcc" */
-#pragma loop scalar
+  xorit = (method == SORT_INT);
+
+#if 0
+  printf("nbits = %d, xorit = %d\n",N32BITS,(int)xorit);
 #endif
-  for (i=1; i<n; i++) {
-    if (data[i] > maxval) maxval = data[i];
-  }
-
-#ifdef DEBUG
-  printf("maxval = %u, UINT_MAX = %u, SIGNBIT32 = %u, %d\n",
-	 maxval,UINT_MAX,SIGNBIT32,SIGNBIT32);
-#endif
-
-  if (maxval < SIGNBIT32) {
-    nbits =  (maxval > 0);
-    while ((maxval/=2) > 0) nbits++;
-  }
-  else {
-    nbits = N32BITS;
-    xorit = (method == SORT_INT);
-  }
-
-#ifdef DEBUG
-  printf("nbits = %d, xorit = %d\n",nbits, (int)xorit);
-#endif
-
-  if (xorit) {
-    /* 32-bit signed ints : forward */
-    for (i=0; i<n; i++) data[i] ^= SIGNBIT32;
-  }
 
   /* Check whether particular "bit-columns" are all zero or one */
 
   for (j=0; j<N32BITS; j++) bitsum[j] = 0;
 
   for (i=0; i<n; i++) {
-    Uint item = data[i];
+    Uint item;
+    if (xorit) data[i] ^= SIGNBIT32;
+    item = data[i];
     /* Unrolled, full vector */
     BITSUM(0) ; BITSUM(1) ; BITSUM(2) ; BITSUM(3) ;
     BITSUM(4) ; BITSUM(5) ; BITSUM(6) ; BITSUM(7) ;
@@ -256,7 +273,7 @@ rsort32_odb_(const    int *Mode,
     BITSUM(28); BITSUM(29); BITSUM(30); BITSUM(31);
   }
 
-#ifdef DEBUG
+#if 0
   printf(">> bitsum : (n=%d)\n",n);
   for (j=0; j<N32BITS; j++) {
      printf("%u ",bitsum[j]);
@@ -267,9 +284,9 @@ rsort32_odb_(const    int *Mode,
   ALLOC(tmp, n);
 
   jj = 0;
-  for (j=0; j<nbits; j++) {
+  for (j=0; j<N32BITS; j++) {
     int sum = bitsum[j];
-    if (sum > 0 && sum < n) {
+    if (sum > 0 && sum < n) { /* if 0 or n, then the whole column of bits#j 0's or 1's */
       Uint mask = (1U << j);
       int *i1, *i2;
       

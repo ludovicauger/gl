@@ -130,7 +130,6 @@ ELSE
   NRESUPD  = 0
   CALL OBADAT
 ENDIF
-CALL GSTATS(1934,0)
 
 !*    ------------------------------------------------------------------
 !        3.        Set up the arrays organising the obs sets
@@ -171,7 +170,6 @@ WRITE(UNIT=KULOUT,FMT='('' NOBTOT  ='',I7,'' NOBTOV  ='',I7,&
  & NOBTOT,NOBTOV,NOBNTV,NOBSCA,NACTIM,NOBSLN &
  & ,NOBTOVG,NOBTOVMX,NOBTOVBP  
 WRITE(UNIT=KULOUT,FMT='('' NMXSET  ='',I7,'' NMXLEN  ='',I7)')NMXSET,NMXLEN
-CALL GSTATS(1934,1)
 
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 !----------------------------------------------------------------------

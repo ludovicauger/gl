@@ -15,7 +15,7 @@ INTEGER(KIND=JPIM), intent(in) :: log_io
 character(len=*), intent(in) :: name
 INTEGER(KIND=JPIM), intent(in) :: key
 INTEGER(KIND=JPIM), intent(in) :: number_of_obs
-INTEGER(KIND=JPIM), intent(in) :: obs(:,0:)
+REAL(KIND=JPRB), intent(in)    :: obs(:,0:)
 logical , intent(out) :: duplicates_exist
 ! === END OF INTERFACE BLOCK ===
 INTEGER(KIND=JPIM) :: n_duplicates, k
@@ -42,7 +42,7 @@ if (number_of_obs > 1) then
     do k=2,number_of_obs
       if (obs(k,key) == obs(k-1,key)) then
         write(log_io,*)myproc,': Duplicate entry @',k,', value=',&
-         & obs(k,key) 
+         & int(obs(k,key))
       endif
     enddo
   endif

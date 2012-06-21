@@ -136,7 +136,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST   , ONLY : RCPD     ,RETV, RD, RG,&
  & RLVTT    ,RLSTT    ,RTT  
 USE YOEVDF   , ONLY : RKAP   
-USE YOECUMF  , ONLY : LMFDUDV, ENTRPEN, NJKT1, NJKT2
+USE YOECUMF  , ONLY : LMFDUDV, ENTRPEN, RDEPTHS, NJKT1, NJKT2
 USE YOECLDP  , ONLY : RLMIN
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
@@ -240,9 +240,10 @@ REAL(KIND=JPRB) :: zqsu5, ZCOR5, zdq5, zalfaw5, zfacw5, zfaci5, zfac5,&
  & zesdp5, zdqsdt5, zdtdp5, zdp5,zpdifftop5,zpdiffbot5,ZSF5,ZQF5,&
  & zaw5,zbw5  
 REAL(KIND=JPRB) :: ZDTVTRIG5(KLON) ! virtual temperatures
-REAL(KIND=JPRB) :: ZWORK15, ZWORK25, ZWSIGN5! work arrays for T and w perturbations
+REAL(KIND=JPRB) :: ZWORK15, ZWORK25 ! work arrays for T and w perturbations
 REAL(KIND=JPRB) :: ZRCPD5, ZRG5, ZTMP5
-REAL(KIND=JPRB) :: ZTINY5, TINY
+!REAL(KIND=JPRB) :: ZTINY5, TINY
+REAL(KIND=JPRB) :: ZTINY5
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cuadjtq.intfb.h"
@@ -487,8 +488,17 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
       IF(LLGO_ON(JL)) THEN
    
    ! add condensation to water
+        ZDQ5=MAX(ZQOLD5(JL)-ZQU5(JL,JK),0.0_JPRB)
+        ZLU5(JL,JK)=ZLU5(JL,JK+1)+ZDQ5
+
+   ! freezing
    
-        ZLU5(JL,JK)=ZLU5(jl,jk+1)+max(ZQOLD5(JL)-ZQU5(JL,JK),0.0_JPRB)
+   ! note: thermodynamic functions (FOE) need changing when 
+   ! this becomes a proper TL
+   
+        ZLGLAC5=ZDQ5*((1.0_JPRB-FOEALFCU(ZTU5(JL,JK)))-&
+         & (1.0_JPRB-FOEALFCU(ZTU5(JL,JK+1))))  
+              
    
    ! pseudo-microphysics
    
@@ -500,14 +510,6 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
           ZLU5(JL,JK)=0.5_JPRB*ZLU5(JL,JK)
         endif
    
-   ! freezing
-   
-   ! note: thermodynamic functions (FOE) need changing when 
-   ! this becomes a proper TL
-   
-        ZLGLAC5=ZLU5(JL,JK)*((1.0_JPRB-FOEALFCU(ZTU5(JL,JK)))-&
-         & (1.0_JPRB-FOEALFCU(ZTU5(JL,JK+1))))  
-              
    ! update dry static energy after condensation + freezing
    
         ZSUH5(JL,JK)    = RCPD*(ZTU5(jl,jk)+RALFDCP*ZLGLAC5)+PGEOH5(JL,JK)
@@ -539,7 +541,7 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
           ZQSU5=MIN(0.5_JPRB,ZQSU5)
           ZCOR5=1.0_JPRB/(1.0_JPRB-RETV  *ZQSU5)
           ZQSU5=ZQSU5*ZCOR5
-          ZDQ5=ZQU5(JL,IK)-ZQSU5
+          ZDQ5=MIN(0._JPRB,ZQU5(JL,IK)-ZQSU5)
           ZALFAW5=FOEALFA(ZTU5(JL,IK))
           ZFACW5=R5LES/((ZTU5(jl,ik)-R4LES)**2)
           ZFACI5=R5IES/((ZTU5(jl,ik)-R4IES)**2)
@@ -638,7 +640,7 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
       LLGO_ON(JL) = .FALSE.
       JKT=ICTOP(JL)
       JKB=ICBOT(JL)
-      LLDEEP(JL)=PAPH5(JL,JKB)-PAPH5(JL,JKT)>2.E4_JPRB
+      LLDEEP(JL)=PAPH5(JL,JKB)-PAPH5(JL,JKT)>RDEPTHS
       IF(LLDEEP(JL)) LLDCUM(JL)=.FALSE. ! no deep allowed for KLEV
       lldeep(jl)=.false. ! for deep convection start only at level KLEV-1
                             ! and form mixed layer, so go on
@@ -677,9 +679,6 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
           ZZ5=1.0_JPRB/(PAPH5(JL,JKK+1)-PAPH5(JL,IKB))
           PUU5(JL,JKK)=ZUU5(JL,JKK)*ZZ5
           PVU5(JL,JKK)=ZVU5(JL,JKK)*ZZ5
-        ELSE
-          PUU5(JL,JKK)=PUEN5(JL,JKK-1)
-          PVU5(JL,JKK)=PVEN5(JL,JKK-1)
         ENDIF
       ENDDO
     ENDIF
@@ -692,8 +691,8 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
         JKT=ICTOP(JL)
         JKB=ICBOT(JL)
            ! test on cloud thickness and buoyancy
-        LLDEEP(JL)=PAPH5(JL,JKB)-PAPH5(JL,JKT)>=2.E4_JPRB
-       ! LLDEEP(JL)=PAPH5(JL,JKB)-PAPH5(JL,JKT)>=2.E4_JPRB &
+        LLDEEP(JL)=PAPH5(JL,JKB)-PAPH5(JL,JKT)>=RDEPTHS
+       ! LLDEEP(JL)=PAPH5(JL,JKB)-PAPH5(JL,JKT)>=RDEPTHS &
        !   &.AND. ZDTVTRIG5(JL)>0._JPRB
       ENDIF
       LLRESETJL(JL)=LLDEEP(JL).AND.LLFIRST(JL)
@@ -736,17 +735,8 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
         KBOTSC(JL)= -1
         JKB=KCBOT(JL)
         PWUBASE5(JL)=SQRT(MAX(ZWU2H5(JL,JKB),0.0_JPRB))
-        IF(LMFDUDV) THEN
-              ! IKB=KCBOT(JL)
-              ! ZZ5=_ONE_/(PAPH5(JL,JKK+1)-PAPH5(JL,IKB))
-              ! PUU5(JL,JKK)=ZUU5(JL,JKK)*ZZ5
-              ! PVU5(JL,JKK)=ZVU5(JL,JKK)*ZZ5
-          PUU5(JL,JKK)=PUEN5(JL,JKK-1)
-          PVU5(JL,JKK)=PVEN5(JL,JKK-1)
-        ELSE
-          PUU5(JL,JKK)=PUEN5(JL,JKK-1)
-          PVU5(JL,JKK)=PVEN5(JL,JKK-1)
-        ENDIF
+!  no initialization of wind for deep here, this is done in
+!  CUINI and CUASCN
         LLFIRST(JL)=.FALSE.
       ENDIF
       LLGO_ON(JL) = .NOT.LLDEEP(JL)

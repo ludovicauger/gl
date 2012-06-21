@@ -4,6 +4,13 @@
 !        ELISABETH GERARD    ECMWF     15/01/1999 (Modification)
 !            SSM/I wind speed and total column water vapour 
 !            have their own thinning parameter.
+!        DAVID TAN           ECMWF     25/11/2003 (Modification)
+!            Variables for Analysis Ensembles
+!        CHRISTOPHE PAYAN    MF        ??/04/2005
+!            introduction of NICESEAMASK integer key
+!                 =0 : default value
+!                 =1 : based on SST
+!                 =2 : based on ice-sea concentration
 
 
 NAMELIST/NAMSCC/&
@@ -13,7 +20,8 @@ NAMELIST/NAMSCC/&
 &RMIND_SATAM, RFIND_SATAM ,&
 &RMIND_SATOB, RFIND_SATOB, RFIND_AIREP ,&
 &RMIND_RAD1C, RFIND_RAD1C, FL_MAXSPEED ,&
-&RMIND_SCATT_ERS, RFIND_SCATT_ERS, NTHINSCA
+&RMIND_SCATT_ERS, RFIND_SCATT_ERS, NTHINSCA, NICESEAMASK,&
+&LPERTURB, NAENSEMBLE, NAEMEMBER
 
 !     ------------------------------------------------------------------
 

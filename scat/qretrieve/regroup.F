@@ -234,7 +234,7 @@ c  QSCAT 50 km Data Storage Arrays
      &        Sigma0_Qual_Flag_s, Sigma0_Mode_Flag_s, 
      &        Sigma0_Surface_Flag_s,
      &        MP_Rain_Index_s,NOF_Rain_Index_s,
-     &        L_Rain_s,L_Dist_s,Rn_s
+     &        L_Rain_s,L_Dist_s,Rn_s,Rev_Number_s
 
       real, parameter :: MISSING = -777.77
       real, parameter :: DEFAULT = 1.7E38

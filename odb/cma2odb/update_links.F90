@@ -53,16 +53,18 @@ INTEGER(KIND=JPIM), parameter :: ioffset = 1
 INTEGER(KIND=JPIM), parameter :: ilength = 2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('FILL_LINKS',0,ZHOOK_HANDLE)
-if (iaddr(ioffset) == UNDEFDB_actual .or. iaddr(ilength) == UNDEFDB_actual .AND. LHOOK) CALL DR_HOOK('FILL_LINKS',1,ZHOOK_HANDLE)
-if (iaddr(ioffset) == UNDEFDB_actual .or. iaddr(ilength) == UNDEFDB_actual) return
+if (iaddr(ioffset) == UNDEFDB_actual .or. iaddr(ilength) == UNDEFDB_actual) then
+   IF (LHOOK) CALL DR_HOOK('FILL_LINKS',1,ZHOOK_HANDLE)
+   return
+endif
 if (len_block >= 0) then
-  MOBSU(1:irows, iaddr(ilength)) = len_block
+  ROBSU(1:irows, iaddr(ilength)) = len_block
   do j=1,irows
-    MOBSU(j, iaddr(ioffset)) = (j-1) * len_block
+    ROBSU(j, iaddr(ioffset)) = (j-1) * len_block
   enddo
 else
-  MOBSU(1:irows, iaddr(ilength)) = 0
-  MOBSU(1:irows, iaddr(ioffset)) = 0
+  ROBSU(1:irows, iaddr(ilength)) = 0
+  ROBSU(1:irows, iaddr(ioffset)) = 0
 endif
 IF (LHOOK) CALL DR_HOOK('FILL_LINKS',1,ZHOOK_HANDLE)
 

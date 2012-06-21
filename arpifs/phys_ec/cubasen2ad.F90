@@ -619,7 +619,8 @@ DO JK=3,KLEV-1
       IF (ZFACT3(JL) > 0.0_JPRB) THEN
 ! Reduce perturbation of w* if required
         IF (LREGCV .AND. ABS(ZWS5(JL)) < 0.5_JPRB) THEN
-          ZWS = ZWS*0.35_JPRB
+!LOP          ZWS = ZWS*0.35_JPRB
+          ZWS=0.0_JPRB
         ENDIF
 
         ZFACT7=1.0_JPRB/(ZWS5(JL)*ZWS5(JL))

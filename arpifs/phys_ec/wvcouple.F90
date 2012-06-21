@@ -26,6 +26,8 @@ SUBROUTINE WVCOUPLE(PSTEP,KSTPW,LDSTOP,LDWRRE)
 !                            7. deallocate unused wave model arrays
 
 !     S. Abdalla (ECMWF) 27/11/01: Generalized ATM-WAVE interface
+!     J. Bidlot  (ECMWF) 20/11/03: limit interpolation to local grid points
+!     G. Mozdzynski      14/01/05: Optimise coupling communications
 
 !     PURPOSE.
 !     --------
@@ -101,11 +103,11 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LFDBOP
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NDGLG    
-USE YOMGEM   , ONLY : NGPTOTG
+USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG
 USE YOMLUN   , ONLY : NULOUT
 USE YOEWCOU  , ONLY : NLONW    ,NLATW    ,NLON1W   ,NLAT1W   ,&
  & NNORXW  ,RDEGREW  ,RNORTW   ,RSOUTW   ,NDURAT   ,&
- & LWCOU   ,LWCOU2W  ,CBEGDAT  
+ & LWCOU   ,LWCOU2W  ,LWCOUNORMS,CBEGDAT ,MASK_WAVE_IN  ,MASK_WAVE_OUT
 USE YOEVDF   , ONLY : RCHAR
 
 IMPLICIT NONE
@@ -171,7 +173,7 @@ ALLOCATE (ISEC2(22+NDGLG))
 ALLOCATE (Z_FIELDS(NGPTOTG,I_NFIELDS))
 
 CALL WVXF2GB(I_NFIELDS, I_NWVFIELDS, I_NC, I_NR, Z_FCRANGE,&
- & ISEC1, ISEC2, Z_FIELDS)
+ & ISEC1, ISEC2, LWCOUNORMS, Z_FIELDS)
 
 !*       2.    ALLOCATE WAVE RELATED ARRAYS.
 !              -------- ---- ------- -------
@@ -180,7 +182,7 @@ CALL GSTATS(1924,0)
 CALL WVALLOC(LFDBOP,.TRUE.,LWCOU,LWCOU2W)
 CALL GSTATS(1924,1)
 
-ALLOCATE (Z_WVFLDRG(NGPTOTG,I_NWVFIELDS), Z_WVFLDWN(NLONW,NLATW,I_NWVFIELDS) )
+ALLOCATE (Z_WVFLDRG(NGPTOT,I_NWVFIELDS), Z_WVFLDWN(NLONW,NLATW,I_NWVFIELDS) )
 
 !     ------------------------------------------------------------------
 
@@ -193,7 +195,7 @@ IDELWI=NINT(PSTEP)*KSTPW
 CALL WAVEMDL (CBEGDAT, IDELWI, IDURAT,&
  & I_NFIELDS,NGPTOTG, I_NC, I_NR, Z_FCRANGE, ISEC1, ISEC2, Z_FIELDS,&
  & I_NWVFIELDS, Z_WVFLDWN, NLONW, NLATW, LDSTOP, LDWRRE,&
- & LLRESTARTED, ZDELLO, I_QGAUSS)  
+ & LLRESTARTED, ZDELLO, I_QGAUSS, LWCOUNORMS, MASK_WAVE_IN, MASK_WAVE_OUT)  
 
 DEALLOCATE (ISEC1)
 DEALLOCATE (ISEC2)
@@ -334,16 +336,7 @@ IF (LWCOU2W) THEN
 !*       6.    PUT THE FIELD IN THE SURFACE WORK FILE
 !              --- --- ----- -- --- ------- ---- ----
 
-!RMIT!   WRITE(6,'(A,3G23.16)') '_M_ Charnock: Min., Max., Mean: ', &
-!RMIT!        & MINVAL(WVFLDRG(:,1),MASK=WVFLDRG(:,1).GT.0.0) ,     &
-!RMIT!        & MAXVAL(WVFLDRG(:,1),MASK=WVFLDRG(:,1).GT.0.0        &
-!RMIT!        &                    .AND. WVFLDRG(:,1).NE.RCHAR) ,   &
-!RMIT!        &    SUM(WVFLDRG(:,1),MASK=WVFLDRG(:,1).GT.0.0        &
-!RMIT!        &                    .AND. WVFLDRG(:,1).NE.RCHAR) /   &
-!RMIT!        &  COUNT(WVFLDRG(:,1).GT.0.0                          &
-!RMIT!        &                    .AND. WVFLDRG(:,1).NE.RCHAR)
-
-  CALL WVRG2XF(Z_WVFLDRG,I_NWVFIELDS,NGPTOTG)
+  CALL WVRG2XF(Z_WVFLDRG,I_NWVFIELDS)
   
 ENDIF
 

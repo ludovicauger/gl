@@ -47,8 +47,8 @@ USE YOMCMBDY , ONLY : NCMTBLN  ,NCMTBLNI ,NCMDEV2  ,NCMSYPC  ,&
 USE YOMCOCTP , ONLY : NSYNOP   ,NSYNCT   ,NAIREP   ,NAIRCT   ,&
             &NSATOB   ,NSABCT   ,NDRIBU   ,NDRICT   ,NTEMP    ,&
             &NTEMCT   ,NPILOT   ,NPILCT   ,NSATEM   ,NSAMCT   ,&
-            &NPAOB    ,NPAOCT   ,NSCATT   ,NSCACT   ,NRARAD   ,&
-            &NRARCT
+            &NPAOB    ,NPAOCT   ,NSCATT   ,NSCACT   ,NLIMB    ,&
+            &NLIMBCT
 
 IMPLICIT NONE
 
@@ -554,17 +554,17 @@ NCMSCDIS = 7
 !*
 !-----------------------------------------------------------------------
 
-!        10.      RAW RADIANCE
-!                 ------------
+!        10.      LIMB OBSERVATIONS
+!                 -----------------
 !                 AT THE MOMENT THERE IS ONLY 1 ENTRY:
 !                 1. DATUM EVENTS (PART 2)
 
 
 !*          10.0  BODY LEN.
 
-DO JSET = 1 , NRARCT
-  NCMTBLN (JSET,NRARAD) = 1
-  NCMTBLNI(JSET,NRARAD) = 1
+DO JSET = 1 , NLIMBCT
+  NCMTBLN (JSET,NLIMB) = 1
+  NCMTBLNI(JSET,NLIMB) = 1
 ENDDO
 
 !*          10.1  INTEGER PART
@@ -572,8 +572,8 @@ ENDDO
 
 !*          10.1.1 DATUM EVENTS (PART 2) WORD POSITION 
 
-DO JSET = 1 , NRARCT
-  NCMDEV2(JSET,NRARAD) = 1
+DO JSET = 1 , NLIMBCT
+  NCMDEV2(JSET,NLIMB) = 1
 ENDDO
 
 !*          10.2  REAL PART

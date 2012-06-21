@@ -15,7 +15,7 @@ SAVE
 INTEGER(KIND=JPIM), PARAMETER     :: jpmax_nam_len=10     ! Length of predictor names
 INTEGER(KIND=JPIM), PARAMETER     :: jpmax_regfile_len=128! Length of correction file names
 INTEGER(KIND=JPIM), PARAMETER     :: jpmax_npreds=4       ! Maximum number of predictors
-INTEGER(KIND=JPIM), PARAMETER     :: jpmax_regfiles=20    ! Maximum number of correction files
+INTEGER(KIND=JPIM), PARAMETER     :: jpmax_regfiles=60    ! Maximum number of correction files
 
 TYPE amv_pc_info                 ! Structure for the pressure reassignment info
 INTEGER(KIND=JPIM)                              :: sat_id   ! Satellite ID

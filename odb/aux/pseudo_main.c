@@ -24,9 +24,9 @@
   "       [-D directive_file] [-n virtual_no_of_PEs]\n" \
   "        -i input_file -o output_file\n"
 
-XPRIVATE char *program = NULL;
-XPRIVATE char *input_file = NULL;
-XPRIVATE char *output_file = NULL;
+PRIVATE char *program = NULL;
+PRIVATE char *input_file = NULL;
+PRIVATE char *output_file = NULL;
 
 /* Distribute arguments (originated either from the cmdline or directive file) */
 

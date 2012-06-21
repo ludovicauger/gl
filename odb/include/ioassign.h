@@ -40,6 +40,12 @@ IOassign_read(const char  *IOASSIGN,
 	        Ioassign **ioassign_out);
 
 extern int 
+IOassign_read_incore(const char  *IOASSIGN, 
+	             int  *pbcount_out, 
+		     Ioassign **ioassign_start_out, 
+		     Ioassign **ioassign_out);
+
+extern int 
 IOassign_write(const char *IOASSIGN, 
                       int  pbcount,
 	         Ioassign *ioassign_start); 

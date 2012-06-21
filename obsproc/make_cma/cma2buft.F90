@@ -48,7 +48,7 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NSHSCD   ,&
             &NLDPCD   ,NSHPCD   ,NWPPCD   ,NSATEM   ,NSTMCD   ,&
             &NSTOVS   ,NSTRO3   ,NGTHRB   ,NGTHR1   ,NGTHR2   ,&
             &NSSMI    ,NPAOB    ,NPABCD   ,NSCATT   ,NSCAT1   ,&
-            &NSCAT2   ,NRARAD   ,NROCOB   ,NROCSH   ,NSYRCD   ,&
+            &NSCAT2   ,NLIMB    ,NROCOB   ,NROCSH   ,NSYRCD   ,&
             &NEWPPCD
 USE YOMBOCTP , ONLY : NBOTLSUR ,NBLSSTSY ,NBLSSTAS ,NBOTSSUR ,&
             &NBSSSTD1 ,NBSSSTAS ,NBSSSTRS ,NBSSSTS1 ,NBSSSTD2 ,&
@@ -448,10 +448,10 @@ ELSEIF(KOBTYP == NSCATT  )            THEN
 !*
 !-----------------------------------------------------------------------
 
-!        10.            R. RADIANCE
-!                       -----------
+!        10.            LIMB OBSERVATIONS
+!                       -----------------
 
-ELSEIF(KOBTYP == NRARAD  )            THEN
+ELSEIF(KOBTYP == NLIMB  )            THEN
 !*
 !-----------------------------------------------------------------------
 

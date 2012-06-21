@@ -85,7 +85,8 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_ERRORREPORT',0,ZHOOK_HANDLE)
         Write(Error_Unit,"(1X,a4,'/',a2,'/',a2,2x,2(a2,':'),a2,2x,a,a,a)") &
               & date(1:4), date(5:6), date(7:8), &
               & time(1:2), time(3:4), time(5:6), &
-              & ErrorStatus_text(errstatus),&
+! Remove fatal message
+!             & ErrorStatus_text(errstatus),&
               & " in module ",Trim(NameOfRoutine) 
         Write(Error_Unit,"(5X,A)") Trim(ErrMessage)
      Endif

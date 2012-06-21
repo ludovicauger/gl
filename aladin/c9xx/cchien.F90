@@ -37,6 +37,7 @@ SUBROUTINE CCHIEN(CD_CLNOCA,KFILE,KINF)
 !       J. Vivoda   : 99-06-04 Switch off subtr. packaing for 2D plane model
 !       M. Janousek : 01-04-11 Port of new domain definition parameters
 !       M.Hamrud      01-Oct-2003 CY28 Cleaning
+!       JD. GRIL    : 05-05-12 add Mercator Rotated/Tilted case
 !****--------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -50,7 +51,7 @@ USE YEMDIM   , ONLY : NBZONG   ,NBZONL   ,NEDOM
 USE YEMGEO   , ONLY : ERPK     ,&
  & ELONC    ,ELATC    ,ELON1    ,ELAT1    ,ELON2    ,&
  & ELAT2    ,ELON0    ,ELAT0    ,EDELX    ,EDELY    ,&
- & ELX      ,ELY      ,EXWN     ,EYWN     ,LMAP  
+ & ELX      ,ELY      ,EXWN     ,EYWN     ,LMAP     ,LMRT
 
 !------------------------------------------------------------------------------
 
@@ -104,7 +105,8 @@ ENDIF
 
 !*       3. Read model geometry
 
-Z2SINLA(1)  = -1
+Z2SINLA(1)  = -1.0_JPRB
+IF (LMRT) Z2SINLA(1) = Z2SINLA(1) - 1.0_JPRB ! Mercator Rotated/Tilted
 Z2SINLA(2)  = ERPK
 Z2SINLA(3)  = ELON0
 Z2SINLA(4)  = ELAT0

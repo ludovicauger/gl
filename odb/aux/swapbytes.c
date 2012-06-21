@@ -68,7 +68,7 @@ swapANYbytes(void *v, int elsize, int n, unsigned int dtype,
     }
     else {
       fprintf(stderr,
-	      " ***Error in swapANYbytes() [elsize=%d]: Can't swap bytes for dtype=0x%x (type=%s, var=%d)\n",
+	      " ***Error in swapANYbytes() [elsize=%d]: Can't swap bytes for dtype=0x%x (type=%s, var='%s')\n",
 	      elsize, dtype, dtype_name, varname);
       fprintf(stderr,
 	      "signbit=%u, byte_swappable=%u, precision_bits=%u, base_type=%u, other_type=0x%x (%u)\n",

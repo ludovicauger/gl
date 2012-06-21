@@ -7,7 +7,8 @@ NAMELIST/NAEPHY/&
  &,     LAGPHY ,LEO3CH &
  &,     LWCOU  ,LWCOU2W, LBUD23,LEMETHOX,LERA40,LERAIN &
  &,     LVDFTRAC,LMFTRAC,NSTPW &
- &,     RSOUTW ,RNORTW ,RDEGREW
+ &,     RSOUTW ,RNORTW ,RDEGREW &
+ &,     RTHRFRTI
 !     -----------------------------------------------------------------
 
 

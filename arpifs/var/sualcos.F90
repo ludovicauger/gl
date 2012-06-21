@@ -30,6 +30,7 @@ SUBROUTINE SUALCOS
 !     L. Dragulanescu : 97-05-24 3DVAR ALADIN
 !     E.Andersson     : 94-03-28 Introduce new Jo-table JOT
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     N.Bormann       : 04-12-23 Move JOT allocation for LIMB obs to sulimb
 !        V. Guidard    01-Apr-2004 bugfix on FUVB + add Jk event
 !     ------------------------------------------------------------------
 
@@ -49,7 +50,8 @@ USE YEMCOSJR , ONLY : FUVB     ,FUVBSEL
 USE YOMMP    , ONLY : NPSP
 USE YOMVAR   , ONLY :       LAVARC
 USE YOMCVA   , ONLY : NVATOVV
-USE YOMCOCTP , ONLY : CCMOOTP  ,CCMOCTP  ,MNOCTP   ,NSATOB   ,NSATEM   
+USE YOMCOCTP , ONLY : CCMOOTP  ,CCMOCTP  ,MNOCTP   ,NSATOB   ,NSATEM, &
+ & NLIMB  
 USE YEMJK    , ONLY : LEJK
 IMPLICIT NONE
 
@@ -88,7 +90,7 @@ IF((.NOT.LSIMOB.AND.NCONF/100 == 1).OR.NCONF/100 == 7 &
       IDUM=1
       CALL CMOCTMAP('SQTOCODE',NULOUT,IOBTYP,ICDTYP,JOTP,IDUM)
       JOT(IOBTYP)%name=CCMOOTP(IOBTYP)
-      IF(IOBTYP == NSATEM .OR. IOBTYP == NSATOB) CYCLE
+      IF(IOBTYP == NSATEM .OR. IOBTYP == NSATOB .OR. IOBTYP == NLIMB) CYCLE
 
       INOCTP=MNOCTP(IOBTYP)
       ALLOCATE(JOT(IOBTYP)%jost(INOCTP))

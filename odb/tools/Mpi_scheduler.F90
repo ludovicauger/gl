@@ -1,7 +1,14 @@
 PROGRAM mpi_scheduler
+#ifdef NAG
+use f90_unix_env,  only: getarg, iargc
+use f90_unix_proc, only: exit
+#endif
 use mpl_module
 implicit none
-integer numargs, iargc
+integer numargs
+#ifndef NAG
+integer iargc
+#endif
 character(len=8192), allocatable :: argv(:)
 character(len=8192) allargs
 integer rc, j, nproc, myproc

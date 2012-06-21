@@ -1,4 +1,4 @@
-      subroutine onedvar_get_rtcoeff (kerror)      
+      subroutine onedvar_get_rtcoeff (knproc, kmyproc, kerror, kfile_id)      
       
 !**** Read scattering coefficients required for RTTOVSCATT
 !     1D-Var in clouds/precipitation for SSM/I radiances 
@@ -28,17 +28,21 @@
       implicit none                       
       
 !* RTTOV/RTTOVSCATT 
+      integer (kind=jpim), intent ( in) :: kmyproc
+      integer (kind=jpim), intent ( in) :: knproc
+      integer (kind=jpim), intent ( in) :: kfile_id
       integer (kind=jpim), intent (out) :: kerror
 
       integer (kind=jpim) :: Err_Unit                                             ! Logical error unit (<0 for default)
       integer (kind=jpim) :: verbosity_level                                      ! (< 0 for default)            
-      integer (kind=jpim) :: i_coef , ioin, errorstatus
+      integer (kind=jpim) :: i_coef, errorstatus, ioproc
                    
       real (kind=jprb) :: zhook_handle
       
 !* INTERFACES
 #include "rttov_errorhandling.h"
 #include "rttov_readcoeffs.h"
+#include "rttov_initcoeffs.h"
 #include "rttov_readscattcoeffs.h"
 
       if (lhook) call dr_hook('ONEDVAR_GET_RTCOEFF',0,zhook_handle)
@@ -50,9 +54,15 @@
       errorstatus     = errorstatus_success
    
       call rttov_errorhandling (Err_unit, verbosity_level)
-   
+         
 !* Read RTTOV coef file for gaseous absorption
-      call rttov_readcoeffs (errorstatus, coef_rttov, instrument)
+
+      ioproc=1
+      call rttov_readcoeffs (errorstatus, coef_rttov, instrument, &
+                  & kmyproc, ioproc,&
+                  &  file_id = kfile_id)
+      call rttov_initcoeffs (errorstatus, coef_rttov, &
+                  & knproc, kmyproc, ioproc)
 
       if (errorstatus /= errorstatus_success ) then
           kerror = errorstatus
@@ -70,8 +80,10 @@
       write (nulout,*) 'ONEDVAR_GET_RTCOEFF: Read absorption coefficients'
 
 !* Read RTTOV coef file for cloud/rain absorption/scattering
-      ioin = 1
-      call rttov_readscattcoeffs (errorstatus, coef_rttov, coef_scatt, ioin)
+      ioproc=1
+      call rttov_readscattcoeffs (errorstatus, coef_rttov, coef_scatt, &
+       & kmyproc, knproc, ioproc, &
+       &  file_id = kfile_id)
 
       if (errorstatus /= errorstatus_success ) then
           kerror = errorstatus

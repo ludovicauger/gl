@@ -122,7 +122,6 @@ IMPLICIT NONE
 
 !     ------------------------------------------------------------------
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
@@ -159,10 +158,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PZW5(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PZA5(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDECO5(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P1ST5(KPROMA) 
-! ------- (trajectory) ---------------------------
-! ------------------------------------------------
 
-! * OUTPUT (trajectory):
 !     ------------------------------------------------------------------
 
 ! Vector MASS unrolling factor
@@ -178,7 +174,13 @@ INTEGER(KIND=JPIM) :: JROF, JLEN
 REAL(KIND=JPRB) :: ZEPS,ZMU5
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('LARCHE5',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
@@ -192,7 +194,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                  *( sin(TG)+sin(T) ) * sin(L-LG)
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('LARCHE5',0,ZHOOK_HANDLE)
 ZEPS=1.E-14_JPRB
 
 IF(KSTTYP == 1.AND.ABS(PC2M1) < ZEPS) THEN

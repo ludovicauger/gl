@@ -42,7 +42,8 @@ USE YOMJG    , ONLY : LJBENER  ,L_JBVCOORD, &
  & RAMENER  ,BFACT1   ,BFACT2   ,BFACT, &
  & LJB_NONLINEAR_BALANCE, LJB_OMEGA_BALANCE, &
  & LJBBALBETA  
-USE YOMSP    , ONLY :  SPVOR, SPDIV, SPT, SP7VOR, SP7T
+USE YOMSP    , ONLY : SP7VOR, SP7T
+USE YOMSPJB  , ONLY : SPA3JB, SPA2JB, SPVORJB, SPDIVJB, SPTJB, SPA1JB
 USE YOMCT0   , ONLY : LELAM
 USE YEMLAP   , ONLY : NESM0
 USE YOMLAP   , ONLY : NASM0
@@ -54,6 +55,7 @@ IMPLICIT NONE
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PCV 
 REAL(KIND=JPRB) :: ZZP(NFLSUR,NSPEC2), ZDIV(NFLEVL,NSPEC2)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+INTEGER(KIND=JPIM) :: ISCALE
 
 #include "balnonlintl.intfb.h"
 #include "balomegatl.intfb.h"
@@ -63,7 +65,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ebalbeta.intfb.h"
 #include "ebalstat.intfb.h"
 #include "ebalverti.intfb.h"
-#include "stepo.intfb.h"
+#include "cvargptl.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -78,20 +80,20 @@ IF (.NOT.(LJBENER.OR.(RAMENER >= 0))) THEN
 !         Infer unbalanced part of (T,ps) and divergence from vorticity
   IF (LELAM) THEN
     IF (LJBBALBETA) THEN
-      CALL EBALBETA(SPVOR,ZZP)
+      CALL EBALBETA(SPVORJB,ZZP)
     ELSE
-      CALL EBALSTAT(NMSMAX,NESM0,NSPEC2,SPVOR,ZZP,BFACT)
+      CALL EBALSTAT(NMSMAX,NESM0,NSPEC2,SPVORJB,ZZP,BFACT)
     ENDIF
     CALL EBALVERTI(ZZP)
   ELSE
     IF (LJB_OMEGA_BALANCE) THEN
-      CALL BALOMEGATL (SPVOR,SPT,SP7VOR,SP7T,ZDIV)
-      SPDIV(:,:) = SPDIV(:,:) - ZDIV(:,:) 
+      CALL BALOMEGATL (SPVORJB,SPTJB,SP7VOR,SP7T,ZDIV)
+      SPDIVJB(:,:) = SPDIVJB(:,:) - ZDIV(:,:) 
     ENDIF
     IF (LJB_NONLINEAR_BALANCE) THEN
-      CALL BALNONLINTL (SPVOR,SP7VOR,ZZP)
+      CALL BALNONLINTL (SPVORJB,SP7VOR,ZZP)
     ELSE
-      CALL BALSTAT(NFLEVL,NSMAX,NASM0,NSPEC2,SPVOR,SPDIV,ZZP,BFACT1,BFACT2)
+      CALL BALSTAT(NFLEVL,NSMAX,NASM0,NSPEC2,SPVORJB,SPDIVJB,ZZP,BFACT1,BFACT2)
     ENDIF
     CALL BALVERTI(ZZP)
   ENDIF
@@ -99,7 +101,8 @@ ENDIF
 
 !     2.5   Interpolate from model levels to Jb vertical coordinate
 
-IF (L_JBVCOORD) CALL STEPO ('0AA00NAA0')
+ISCALE=0
+IF (L_JBVCOORD) CALL CVARGPTL('N',ISCALE,SPA3JB,SPA2JB,SPA1JB)
 
 !     3.    Square root of correlation operator
 !           -----------------------------------

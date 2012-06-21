@@ -1,4 +1,4 @@
-SUBROUTINE WVRG2XF(PBETARG,K_NWVFIELDS,KLEN)
+SUBROUTINE WVRG2XF(P_ZFLOCAL,K_NWVFIELDS)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -19,13 +19,14 @@ USE YOMGPPB  , ONLY : GPPBUF
 
 !**   Interface.
 !     ----------
-!        *CALL* *WVRG2XF(PBETARG,NWVFIELDS,KLEN)*
+!        *CALL* *WVRG2XF(ZFLOCAL,NWVFIELDS)*
 
 !        Explicit arguments : 
 !        ------------------
-!            PBETARG   - The fields to be passed from WAVE to ATM
+!            ZFLOCAL   - The fields to be passed from WAVE to ATM
+!                        It only contains the contribution for local
+!                        grid points.
 !            NWVFIELDS - Number of fields passed from WAVE to ATM
-!            KLEN      - Number of grid points
 
 !        Implicit arguments :
 !        --------------------
@@ -49,6 +50,7 @@ USE YOMGPPB  , ONLY : GPPBUF
 !     --------------
 !        J. Bidlot  97-06-13: Use of the wave specific parts of the work array.
 !        S. Abdalla 01-11-27: Generalised interface.
+!        J. Bidlot  01-11-20: work only on local grid points.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
@@ -57,55 +59,54 @@ USE YOMGPPB  , ONLY : GPPBUF
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_NWVFIELDS 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PBETARG(KLEN,K_NWVFIELDS) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_ZFLOCAL(NGPTOT,K_NWVFIELDS) 
 INTEGER(KIND=JPIM) :: IFLD
 
-INTEGER(KIND=JPIM) :: ICHFLD, ICHFLD9, IEND, IPCT, IST, JROF, JSTGLO
+INTEGER(KIND=JPIM) :: ICHFLD, ICHFLD9, IEND, IPCT, IST, JROF, JSTGLO, IFST, IFEND
 
-REAL(KIND=JPRB) :: ZFLOCAL(NGPTOT,K_NWVFIELDS)
 REAL(KIND=JPRB) :: ZGP(NPROMA,NGP)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "idisgpf.intfb.h"
 #include "sc2rdg.intfb.h"
 #include "sc2wrg.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('WVRG2XF',0,ZHOOK_HANDLE)
-DO IFLD=1,K_NWVFIELDS
-  CALL IDISGPF(PBETARG(1,IFLD),ZFLOCAL(1,IFLD))
-ENDDO
-
-!*       READ WORK FILE
 CALL GSTATS(1426,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC)&
-!$OMP&PRIVATE(JSTGLO,IST,IEND,IPCT,IFLD,ICHFLD,ICHFLD9,JROF,ZGP)
+!$OMP&PRIVATE(JSTGLO,IST,IEND,IFST,IFEND,IPCT,IFLD,ICHFLD,ICHFLD9,JROF,ZGP)
 DO JSTGLO=1,NGPTOT,NPROMA
   IST    = 1
   IEND   = MIN(NPROMA,NGPTOT-JSTGLO+1)
   IPCT   = 1
 
-  CALL SC2RDG(GPPBUF,IPCT,JSTGLO,IST,IEND,ZGP)
+  IFST=MWAVES0
+  IFEND=MWAVES0+K_NWVFIELDS-1
+  CALL SC2RDG(GPPBUF,IPCT,JSTGLO,IST,IEND,ZGP,IFST,IFEND)
 
 !*       COPY DATA INTO WORKFILE
   DO IFLD=1, K_NWVFIELDS
     ICHFLD = MWAVES0+IFLD-1
-    ICHFLD9 = MWAVES9+IFLD-1
     DO JROF =IST,IEND
-      ZGP(JROF,ICHFLD) = ZFLOCAL(JSTGLO+JROF-1,IFLD)
-      ZGP(JROF,ICHFLD9) = ZFLOCAL(JSTGLO+JROF-1,IFLD)
+      ZGP(JROF,ICHFLD) = P_ZFLOCAL(JSTGLO+JROF-1,IFLD)
     ENDDO
   ENDDO
-  CALL SC2WRG(GPPBUF,IPCT,JSTGLO,IST,IEND,ZGP)
+  CALL SC2WRG(GPPBUF,IPCT,JSTGLO,IST,IEND,ZGP,IFST,IFEND)
+
+  IFST=MWAVES9
+  IFEND=MWAVES9+K_NWVFIELDS-1
+  CALL SC2RDG(GPPBUF,IPCT,JSTGLO,IST,IEND,ZGP,IFST,IFEND)
+!*       COPY DATA INTO WORKFILE
+  DO IFLD=1, K_NWVFIELDS
+    ICHFLD9 = MWAVES9+IFLD-1
+    DO JROF =IST,IEND
+      ZGP(JROF,ICHFLD9) = P_ZFLOCAL(JSTGLO+JROF-1,IFLD)
+    ENDDO
+  ENDDO
+  CALL SC2WRG(GPPBUF,IPCT,JSTGLO,IST,IEND,ZGP,IFST,IFEND)
+
 ENDDO
 !$OMP END PARALLEL DO
 CALL GSTATS(1426,1)
-
-!!! for efficiency the norm is now computed in WAM
-!!! But it is the norm on the wave model grid !!!!
-!!!WRITE(NULOUT,*) ' In WVRG2XF : Grid point norm for Charnock '
-!!!ICHFLD = MWAVES0
-!!!CALL GPNORM2(1,ICHFLD,GPPBUF)
 
 !     ------------------------------------------------------------------
 

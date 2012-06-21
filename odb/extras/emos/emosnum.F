@@ -63,6 +63,11 @@ C*    Section 0.   Variables.
 C ------------------------------------------------------------------
 C
 C
+
+#ifdef NAG
+      use f90_unix_env, only: getenv
+#endif
+
       IMPLICIT NONE
 C
 #include "grprs.h"

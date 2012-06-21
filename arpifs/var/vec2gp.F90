@@ -161,8 +161,8 @@ IF(LBGOBS) THEN
   zanev10=> zane(:,NANEBV10+1)
   zanet2 => zane(:,NANEBT2 +1)
 ENDIF
-IF(YO3%LSP) zaneo3 => zane(:,NANEBO3+1 : NANEBO3+NFLEVG)
-IF(YO3%LSP.AND. LBGOBS)  zaneto3=> zane(:,NANEBTO3+1)
+IF(YO3%LSPJB) zaneo3 => zane(:,NANEBO3+1 : NANEBO3+NFLEVG)
+IF(YO3%LSPJB.AND. LBGOBS)  zaneto3=> zane(:,NANEBTO3+1)
 
 IF(MBGE_RTCOEF_TOVS > 0 .OR. MBGE_RTCOEF_ATOVS > 0 &
    & .OR. MBGE_RTCOEF_SSMI  > 0) THEN  
@@ -240,7 +240,7 @@ ELSE
       ZVPP(jrof,jlev)=pv(jrof,jlev)
       ZTPP(jrof,jlev)=pt(jrof,jlev)
       ZQPP(jrof,jlev)=pq(jrof,jlev)
-      IF(YO3%LSP) ZO3PP(jrof,jlev)=po3(jrof,jlev)
+      IF(YO3%LSPJB) ZO3PP(jrof,jlev)=po3(jrof,jlev)
     enddo
   enddo
 ENDIF
@@ -257,7 +257,7 @@ do jlev=1,NFLEVG
     zaner  (jrof,jlev) = zaner(jrof,jlev)+zsign*ZRPP(jrof,jlev)**2
     zaneq  (jrof,jlev) = zaneq(jrof,jlev)+zsign*ZQPP(jrof,jlev)**2
     zanevor(jrof,jlev) = zanevor(jrof,jlev)+zsign*pvor(jrof,jlev)**2
-    IF(YO3%LSP) zaneo3(jrof,jlev) = zaneo3(jrof,jlev)+zsign*ZO3PP(jrof,jlev)**2
+    IF(YO3%LSPJB) zaneo3(jrof,jlev) = zaneo3(jrof,jlev)+zsign*ZO3PP(jrof,jlev)**2
   enddo
 enddo
 
@@ -283,7 +283,7 @@ do jrof=ist,iend
     zaneu10(jrof) = zaneu10(jrof) + zsign*ZU10M(jrof)**2
     zanev10(jrof) = zanev10(jrof) + zsign*ZV10M(jrof)**2
     zanet2 (jrof) = zanet2 (jrof) + zsign*ZT2M(jrof)**2
-    IF(YO3%LSP) zaneto3(jrof) = zaneto3(jrof) + zsign*ZTO3(jrof)**2
+    IF(YO3%LSPJB) zaneto3(jrof) = zaneto3(jrof) + zsign*ZTO3(jrof)**2
   ENDIF
 enddo
 

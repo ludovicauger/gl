@@ -13,7 +13,7 @@ Subroutine rttov_calcemis_mw_ad ( &
      lprofiles,    & ! in
      transmission,    & ! in
      transmission_ad, & ! inout
-     calcemiss,    & ! in
+     calcemis,    & ! in
      emissivity_ad,   & ! inout
      reflectivity_ad  ) ! inout
   Use rttov_const, Only :   &
@@ -39,7 +39,7 @@ Subroutine rttov_calcemis_mw_ad ( &
   Integer(Kind=jpim),             Intent(in)    :: polarisations(nchannels,3)
   Integer(Kind=jpim),             Intent(in)    :: lprofiles(nfrequencies)
   Type(transmission_Type), Intent(in):: transmission
-  Logical,             Intent(in)    :: calcemiss(nchannels)
+  Logical,             Intent(in)    :: calcemis(nchannels)
 
   Type(profile_Type),  Intent(inout) ,Target   :: profiles_ad(nprofiles)
   Type(transmission_Type), Intent(inout):: transmission_ad

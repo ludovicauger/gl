@@ -24,7 +24,7 @@
 #define COPY_FROM(to_ftn,from,len) \
 { strncpy(_fcdtocp(to_ftn),(from),(len)); }
 
-#define STRLEN(x) strlen(_fcdtocp(x))
+#define STRINGLEN(x) strlen(_fcdtocp(x))
 
 /* Not needed; We use -qextname while linking with Fortran (SS/23.07.2001)
 #ifdef RS6K
@@ -78,7 +78,7 @@ void util_cgetenv_(_fcd envname, _fcd def, _fcd output,
 
   COPY_FROM(output, p, output_len);
 
-  *actual_len = (strlen(p) < output_len) ? STRLEN(output) : output_len;
+  *actual_len = (strlen(p) < output_len) ? STRINGLEN(output) : output_len;
   if (*actual_len < output_len) {
     memset(&_fcdtocp(output)[*actual_len],' ',output_len - *actual_len);
   }

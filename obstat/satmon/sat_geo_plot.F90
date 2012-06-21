@@ -21,17 +21,22 @@ PROGRAM sat_geo_plot
 !            20021031   Antje Dethof: Introduce modes temp and pwc.  
 !            20030205   Pauline Butterworth: introduce mode dmsp.  
 !            20030429   Jonathan Smith :  use of mod_sat_common added 
+!            20030701   Jonathan Smith :  autorange for plot scale added 
+!            20040319   Gerald v/d Grijn: METEOSAT-8 added
+!            20050323   Matthew Szyndel: MTSAT added
 !
 !===============================================================================
 !
 ! Declarations:
 !-------------------------------------------------------------------------------
+
 ! Module used:    
 !-------------------------------------------------------------------------------
 
-USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for one single measurement
+USE  mod_sat_common, ONLY : maxchan,maxflag ! maximal number of channels/levels for one single measurement
+USE  mod_sat_plot                           ! for autoranging plots 
  
-  IMPLICIT NONE
+   IMPLICIT NONE
 
 ! 1. Variables for grid specification
 !-------------------------------------------------------------------------------
@@ -49,25 +54,28 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
     rnorth=90.    ! northern edge of grid
 
   INTEGER, PARAMETER  ::  maxfields=10
-
+  
 ! 2. Namelist variables 
 !-------------------------------------------------------------------------------
   INTEGER :: &
-    nfields      ,&! number of fields to plot
-    nselect      ,&! number of channels/levels to treat
+    nfields              ,&! number of fields to plot
+    nflag                ,&! number of flags to plot
+    isel_flag(maxflag)=0 ,&! list of flags to plot
+    nselect              ,&! number of channels/levels to treat
     isel_chan(maxchan)=0   ! list of channels/levels to treat
 
   REAL    :: dotsize=0.12
 
   CHARACTER (LEN=240):: &
     mode         ,&! data type mode
-!   expver       ,&! experiment ID
     file_nc1=""  ,&! fb input file or ECMA file
     file_nc2=""  ,&! fb input file or ECMA file
     cfieldname(maxfields)=" "  ,&! selected fields
     cfieldname2(maxfields)=" "  ,&  ! selected fields
     cfieldname_in(maxfields)=" " ,&  ! selected fields
-    cfield_num(1)=" "   ! dummy for reading routine call
+    cfield_num(1)=" ",&   ! dummy for reading routine call
+    projection , &
+    hemisphere
 
 ! LOGICAL         :: &
 !   l_hourly       ! weekly/monthly file of geo means for each hour of the day
@@ -75,19 +83,24 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 
 ! 3. Data variables
 !-------------------------------------------------------------------------------
-  INTEGER  ::     &
-    satellite    ,&! satellite to treat
-    sensor         ! instrument to treat
+  INTEGER  ::  &
+    satellite               ,& ! satellite to treat
+    ind_chan(maxchan)       ,& ! array positions of found channels
+    ind_flag(maxflag)       ,& ! array positions of found flags
+    chan_index              ,& ! index of array position ('airs') or ichan (the rest)
+    dummy_ind_chan(maxchan) ,& ! for second call to in_geo_nc
+    dummy_ind_flag(maxflag) ,&       
+    sensor                     ! instrument to treat
 
   REAL, ALLOCATABLE ::  &    
-    ndata(:,:,:,:)  ,&! number of data per grid box (needed for calculating means)
-    ndata2(:,:,:,:) ,&! number of data per grid box
-    array(:,:,:,:)  ,&! all data fields as (lat,lon,channels,field)
-    array2(:,:,:,:) ,&! all data fields as (lat,lon,channels,field)
+    ndata(:,:,:,:,:)  ,&! number of data per grid box (needed for calculating means)
+    ndata2(:,:,:,:,:) ,&! number of data per grid box
+    array(:,:,:,:,:)  ,&! all data fields as (lat,lon,channels,,flags,field)
+    array2(:,:,:,:,:) ,&! all data fields as (lat,lon,channels,flags,field)
     pres_t(:),pres_b(:) ,&!top and bottom values of ozone layers as (channels)
-    zmin(:,:),zmax(:,:),zmean(:,:),zmin2(:,:),zmax2(:,:),zmean2(:,:)  ! min,max,mean
+    zmin(:,:,:),zmax(:,:,:),zmean(:,:,:),zmin2(:,:,:),zmax2(:,:,:),zmean2(:,:,:)  ! min,max,mean
 
-  LOGICAL :: mask_lonlat(nlon,nlat),mask_latlon(nlat,nlon)
+  LOGICAL :: mask_lonlat(nlon,nlat),mask_lonlat1(nlon,nlat),mask_latlon(nlat,nlon)
   REAL    :: default, default2, dummy(nlon,nlat), pres_bb,pres_tt
 
   CHARACTER (LEN=80):: ctitle=" ",ctitle1=" ", ctitle2=" ", ctitle3=" ",&
@@ -98,17 +111,17 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
   CHARACTER (LEN=6) :: chour=" "
   CHARACTER (LEN=4) :: cexp=" "
   CHARACTER (LEN=2) :: clev=" "
-  CHARACTER (LEN=40):: csat_qc(maxchan)=" "
+  CHARACTER (LEN=40):: cflag(maxflag)=" "
 
   CHARACTER (LEN=50)  :: cdummy=" "
   CHARACTER (LEN=50)  :: cdummy2=" "
 
 ! 4. Variables for plotting
 !-------------------------------------------------------------------------------
-  INTEGER   ::  i,ichan,jf
+  INTEGER   ::  i,f,ichan,iflag,jf,plot_margin,level
   INTEGER   :: &
     ind_fgdep=-1,ind_andep=-1,ind_bcor=-1
-
+    
   REAL      :: &
     anwlon,aselon,anwlat,aselat ,&! selected geo area
     cint_1(maxchan)=-99.   ,&! contour interval (for field 1)
@@ -120,7 +133,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
     cint_7(maxchan)=-99.   ,&! contour interval (for field 7)
     cint_8(maxchan)=-99.   ,&! contour interval (for field 8)
     cint_9(maxchan)=-99.   ,&! contour interval (for field 9)
-    cint_10(maxchan)=-99.   ,&! contour interval (for field 10)
+    cint_10(maxchan)=-99.  ,&! contour interval (for field 10)
     cmin_1(maxchan)=-99.   ,&! minimum value for field 1 (=-99. if +/- plot)
     cmin_2(maxchan)=-99.   ,&! minimum value for field 2 (=-99. if +/- plot)
     cmin_3(maxchan)=-99.   ,&! minimum value for field 3 (=-99. if +/- plot)
@@ -133,21 +146,33 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
     cmin_10(maxchan)=-99.   ,&! minimum value for field 10 (=-99. if +/- plot)
     cint=0.5    ,&! contour interval
     cmin=-99.   ,&! minimal value  (=-99. if +/- plot)
+    cmax        ,&! maximum value used to auto-calculate cint 
     offset(maxfields)=0.   ,&! offset for each field
     fac(maxfields)=1.        ! scaling factor for plotting
 
   CHARACTER (LEN=80) :: unit=" "
+  CHARACTER(LEN=20) :: colours1(22),colours2(21)
+  REAL, DIMENSION(23) :: levels
 
 !....oldies from original program, tidy up if some time left....
   LOGICAL :: plot_land = .true.
 
   NAMELIST /input/mode,file_nc1,file_nc2
-  NAMELIST /selection/nselect,isel_chan,nfields,cfieldname
+  NAMELIST /selection/nselect,isel_chan,nflag,isel_flag,nfields,cfieldname
   NAMELIST /plot/anwlon,aselon,anwlat,aselat ,&
            cint_1,cint_2,cint_3,cint_4,cint_5,cint_6,cint_7,cint_8,cint_9,cint_10, &
            cmin_1,cmin_2,cmin_3,cmin_4,cmin_5,cmin_6,cmin_7,cmin_8,cmin_9,cmin_10, &
-           ctext,fac,unit,offset,dotsize
-
+           ctext,fac,unit,offset,dotsize,projection,hemisphere
+  
+  DATA colours1 /"PURPLE","BLUISH_PURPLE","BLUE_PURPLE","BLUE","GREENISH_BLUE","SKY","CYAN",&
+                "KELLY_GREEN","AVOCADO","GREEN","GREENISH_YELLOW","CREAM","BEIGE",&
+		"GOLD","KHAKI","YELLOW","ORANGE_YELLOW","ORANGE","ORANGISH_RED",&
+		"CORAL","BRICK","BLACK"/
+  DATA colours2 /"PURPLE","BLUE_PURPLE","BLUE","GREENISH_BLUE","SKY","CYAN",&
+                "KELLY_GREEN","AVOCADO","GREEN","GREENISH_YELLOW","CREAM","BEIGE",&
+		"GOLD","KHAKI","YELLOW","ORANGE_YELLOW","ORANGE","ORANGISH_RED",&
+		"CORAL","BRICK","BLACK"/
+ 
 !-------------------------------------------------------------------------------
 ! Begin program sat_geo_plot
 !-------------------------------------------------------------------------------
@@ -176,13 +201,28 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 ! WRITE(*,plot)
 
 !-------------------------------------------------------------------------------
+! Section 1a: Define mask which Hemisphere to handel
+!-------------------------------------------------------------------------------
+  IF(projection=='POLAR_STEREOGRAPHIC')THEN
+      mask_lonlat1=.false.
+      IF(hemisphere.eq.'NORTH')THEN
+         mask_lonlat1(1:NLON,1:NLAT/2)=.true.
+      ELSEIF(hemisphere.eq.'SOUTH')THEN
+         mask_lonlat1(1:NLON,NLAT/2+1:NLAT)=.true.
+      ELSE
+         STOP 'Error sat_geo_plot: no Hemisphere defined for polar-stereographic plot '
+      ENDIF
+  ELSE
+     mask_lonlat1=.true.
+  ENDIF
+
+!-------------------------------------------------------------------------------
 ! Section 2: Read the data
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 ! Section 2a: Check if a composed field is requested and retain position
 !             for fields in data array
 !-------------------------------------------------------------------------------
-
   cfieldname_in=cfieldname
 
   DO jf=1,nfields
@@ -205,49 +245,48 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
   cfieldname_in=cfieldname
   cfieldname2=cfieldname
 
-PRINT *,'ind :',ind_fgdep,ind_andep,ind_bcor
-PRINT *,cfieldname
-
-  ALLOCATE (array(nlon,nlat,nselect,nfields) )
-  ALLOCATE (ndata(nlon,nlat,nselect,1) )
-  ALLOCATE (ndata2(nlon,nlat,nselect,1) )
+  ALLOCATE (array(nlon,nlat,nselect,nflag,nfields) )
+  ALLOCATE (ndata(nlon,nlat,nselect,nflag,1) )
+  ALLOCATE (ndata2(nlon,nlat,nselect,nflag,1) )
   ALLOCATE(pres_t(nselect))
   ALLOCATE(pres_b(nselect))
-  ALLOCATE(zmin(nselect,nfields))
-  ALLOCATE(zmin2(nselect,nfields))
-  ALLOCATE(zmax(nselect,nfields))
-  ALLOCATE(zmax2(nselect,nfields))
-  ALLOCATE(zmean(nselect,nfields))
-  ALLOCATE(zmean2(nselect,nfields))
+  ALLOCATE(zmin(nselect,nflag,nfields))
+  ALLOCATE(zmin2(nselect,nflag,nfields))
+  ALLOCATE(zmax(nselect,nflag,nfields))
+  ALLOCATE(zmax2(nselect,nflag,nfields))
+  ALLOCATE(zmean(nselect,nflag,nfields))
+  ALLOCATE(zmean2(nselect,nflag,nfields))
 
 !-------------------------------------------------------------------------------
 ! Section 2b: Read the data
 !-------------------------------------------------------------------------------
   cfield_num='number'
   CALL in_geo_nc(file_nc1   ,&
-                 maxchan,nselect,isel_chan,nfields,cfieldname           ,&
-                 pres_t,pres_b,cexp, csat_qc, satellite, sensor         ,&
-                 array,default,ctitle,cdate_start,cdate_end,chour)
+                 maxchan,nselect,isel_chan,nflag,isel_flag,nfields,cfieldname ,&
+                 pres_t,pres_b,cexp, cflag, satellite, sensor               ,&
+                 array,default,ctitle,cdate_start,cdate_end,chour, ind_chan, ind_flag)
   CALL in_geo_nc(file_nc1   ,&
-                 maxchan,nselect,isel_chan,1,cfield_num                 ,&
-                 pres_t,pres_b,cexp, csat_qc, satellite, sensor         ,&
-                 ndata,default,ctitle,cdate_start,cdate_end,chour)
+                 maxchan,nselect,isel_chan,nflag,isel_flag,1,cfield_num       ,&
+                 pres_t,pres_b,cexp, cflag, satellite, sensor               ,&
+                 ndata,default,ctitle,cdate_start,cdate_end,chour, dummy_ind_chan, dummy_ind_flag)
   default = default
 
 ! compute any derived fields
   IF (ind_fgdep > 0 .or. ind_andep > 0) THEN
-     mask_lonlat=.true.
-     DO ichan=1,nselect
-       IF (ind_fgdep > 0) THEN
-          WHERE (array(:,:,ichan,ind_fgdep) == default ) mask_lonlat=.false.
-          WHERE (mask_lonlat) &
-          array(:,:,ichan,ind_fgdep)=array(:,:,ichan,ind_fgdep)-array(:,:,ichan,ind_bcor)
-       ENDIF
-       IF (ind_andep > 0) THEN
-          WHERE (array(:,:,ichan,ind_andep) == default ) mask_lonlat=.false.
-          WHERE (mask_lonlat) &
-          array(:,:,ichan,ind_andep)=array(:,:,ichan,ind_andep)-array(:,:,ichan,ind_bcor)
-       ENDIF
+     mask_lonlat=mask_lonlat1
+     DO iflag=1,nflag
+       DO ichan=1,nselect
+         IF (ind_fgdep > 0) THEN
+            WHERE (array(:,:,ichan,iflag,ind_fgdep) == default ) mask_lonlat=.false.
+            WHERE (mask_lonlat) &
+            array(:,:,ichan,iflag,ind_fgdep)=array(:,:,ichan,iflag,ind_fgdep)-array(:,:,ichan,iflag,ind_bcor)
+         ENDIF
+         IF (ind_andep > 0) THEN
+            WHERE (array(:,:,ichan,iflag,ind_andep) == default ) mask_lonlat=.false.
+            WHERE (mask_lonlat) &
+            array(:,:,ichan,iflag,ind_andep)=array(:,:,ichan,iflag,ind_andep)-array(:,:,ichan,iflag,ind_bcor)
+         ENDIF
+       ENDDO
      ENDDO
      IF (LEN_TRIM(file_nc2) <=0 .and. ind_bcor > 0) nfields=nfields-1
   ENDIF
@@ -255,27 +294,29 @@ PRINT *,cfieldname
 ! compute min,max,means (=arithmetic mean taking number of data points per
 !    grid box into account, for field=number straight mean of num per box)
   DO ichan=1,nselect
-   DO jf=1,nfields
-    mask_lonlat=.true.
-    WHERE (array(:,:,ichan,jf) == default ) mask_lonlat=.false.
-    zmin(ichan,jf)=MINVAL(array(:,:,ichan,jf),MASK=mask_lonlat)
-    zmax(ichan,jf)=MAXVAL(array(:,:,ichan,jf),MASK=mask_lonlat)
-    IF (INDEX(cfieldname_in(jf),'stdv') == 0) THEN
-      PRINT *,'mean field ',INDEX(cfieldname_in(jf),'stdv'),cfieldname_in(jf)
-      dummy(:,:) = array(:,:,ichan,jf) * ndata(:,:,ichan,1)
-      zmean(ichan,jf)=  SUM(dummy,MASK=mask_lonlat)                &
-!                    / SUM(ndata(:,:,ichan,jf),MASK=mask_lonlat)
-                    / SUM(ndata(:,:,ichan,1),MASK=mask_lonlat)
-    ELSE
-      PRINT *,'stdv field ',INDEX(cfieldname_in(jf),'stdv'),cfieldname_in(jf)
-      zmean(ichan,jf) = default
-    ENDIF
-    IF (INDEX(cfieldname_in(jf),'number') > 0) THEN
-      zmean(ichan,jf)=  SUM(array(:,:,ichan,jf),MASK=mask_lonlat)
-      dummy(:,:) = 1.
-      zmean(ichan,jf)=  zmean(ichan,jf) &
-                      / SUM(dummy(:,:),MASK=mask_lonlat) != number of valid boxes
-    ENDIF
+   DO iflag=1,nflag
+    DO jf=1,nfields
+     mask_lonlat=mask_lonlat1
+     WHERE (array(:,:,ichan,iflag,jf) == default ) mask_lonlat=.false.
+     zmin(ichan,iflag,jf)=MINVAL(array(:,:,ichan,iflag,jf),MASK=mask_lonlat)
+     zmax(ichan,iflag,jf)=MAXVAL(array(:,:,ichan,iflag,jf),MASK=mask_lonlat)
+     IF (INDEX(cfieldname_in(jf),'stdv') == 0) THEN
+       PRINT *,'mean field ',INDEX(cfieldname_in(jf),'stdv'),cfieldname_in(jf)
+       dummy(:,:) = array(:,:,ichan,iflag,jf) * ndata(:,:,ichan,iflag,1)
+       zmean(ichan,iflag,jf)=  SUM(dummy,MASK=mask_lonlat)                &
+!                            / SUM(ndata(:,:,ichan,iflag,jf),MASK=mask_lonlat)
+                             / SUM(ndata(:,:,ichan,iflag,1),MASK=mask_lonlat)
+     ELSE
+       PRINT *,'stdv field ',INDEX(cfieldname_in(jf),'stdv'),cfieldname_in(jf)
+       zmean(ichan,iflag,jf) = default
+     ENDIF
+     IF (INDEX(cfieldname_in(jf),'number') > 0) THEN
+       zmean(ichan,iflag,jf)=  SUM(array(:,:,ichan,iflag,jf),MASK=mask_lonlat)
+       dummy(:,:) = 1.
+       zmean(ichan,iflag,jf)=  zmean(ichan,iflag,jf) &
+                       / SUM(dummy(:,:),MASK=mask_lonlat) != number of valid boxes
+     ENDIF
+    ENDDO
    ENDDO
   ENDDO
 
@@ -283,26 +324,26 @@ PRINT *,cfieldname
   IF (LEN_TRIM(file_nc2) > 0) THEN
 
      PRINT *,'Difference plot, read in second set of fields '
-     ALLOCATE (array2(nlon,nlat,nselect,nfields) )
+     ALLOCATE (array2(nlon,nlat,nselect,nflag,nfields) )
      cfield_num='number'
      CALL in_geo_nc(file_nc2   ,&
-                 maxchan,nselect,isel_chan,nfields,cfieldname2          ,&
-                 pres_t,pres_b,cexp, csat_qc, satellite, sensor                              ,&
-                 array2,default2,ctitle,cdate_start,cdate_end,chour)
+                 maxchan,nselect,isel_chan,nflag,isel_flag,nfields,cfieldname2 ,&
+                 pres_t,pres_b,cexp, cflag, satellite, sensor                ,&
+                 array2,default2,ctitle,cdate_start,cdate_end,chour, ind_chan, ind_flag)
      CALL in_geo_nc(file_nc2   ,&
-                 maxchan,nselect,isel_chan,1,cfield_num                 ,&
-                 pres_t,pres_b,cexp, csat_qc, satellite, sensor         ,&
-                 ndata2,default,ctitle,cdate_start,cdate_end,chour)
+                 maxchan,nselect,isel_chan,nflag,isel_flag,1,cfield_num        ,&
+                 pres_t,pres_b,cexp, cflag, satellite, sensor                ,&
+                 ndata2,default,ctitle,cdate_start,cdate_end,chour, dummy_ind_chan, dummy_ind_flag)
 
 ! compute any derived fields
      IF (ind_fgdep > 0 .or. ind_andep > 0) THEN
-        mask_lonlat=.true.
+        mask_lonlat=mask_lonlat1
         DO ichan=1,nselect
-           WHERE (array2(:,:,ichan,ind_fgdep) == default ) mask_lonlat=.false.
+           WHERE (array2(:,:,ichan,iflag,ind_fgdep) == default ) mask_lonlat=.false.
            IF (ind_fgdep > 0) WHERE (mask_lonlat) &
-               array2(:,:,ichan,ind_fgdep)=array2(:,:,ichan,ind_fgdep)-array2(:,:,ichan,ind_bcor)
+               array2(:,:,ichan,iflag,ind_fgdep)=array2(:,:,ichan,iflag,ind_fgdep)-array2(:,:,ichan,iflag,ind_bcor)
            IF (ind_andep > 0) WHERE (mask_lonlat) &
-               array2(:,:,ichan,ind_andep)=array2(:,:,ichan,ind_andep)-array2(:,:,ichan,ind_bcor)
+               array2(:,:,ichan,iflag,ind_andep)=array2(:,:,ichan,iflag,ind_andep)-array2(:,:,ichan,iflag,ind_bcor)
         ENDDO
         IF (ind_bcor > 0) nfields=nfields-1
      ENDIF
@@ -311,41 +352,41 @@ PRINT *,cfieldname
      DO jf=1,nfields
         DO ichan=1,nselect
 
-           mask_lonlat=.true.
-           WHERE (array(:,:,ichan,jf) == default ) mask_lonlat=.false.
-           WHERE (array2(:,:,ichan,jf) == default2 ) mask_lonlat=.false.
+           mask_lonlat=mask_lonlat1
+           WHERE (array(:,:,ichan,iflag,jf) == default ) mask_lonlat=.false.
+           WHERE (array2(:,:,ichan,iflag,jf) == default2 ) mask_lonlat=.false.
 
            WHERE (mask_lonlat)
-              array(:,:,ichan,jf) = array(:,:,ichan,jf) - array2(:,:,ichan,jf)
+              array(:,:,ichan,iflag,jf) = array(:,:,ichan,iflag,jf) - array2(:,:,ichan,iflag,jf)
            ELSEWHERE
-              array(:,:,ichan,jf) = default
+              array(:,:,ichan,iflag,jf) = default
            ENDWHERE
-           zmin(ichan,jf)=MINVAL(array(:,:,ichan,jf),MASK=mask_lonlat)
-           zmax(ichan,jf)=MAXVAL(array(:,:,ichan,jf),MASK=mask_lonlat)
+           zmin(ichan,iflag,jf)=MINVAL(array(:,:,ichan,iflag,jf),MASK=mask_lonlat)
+           zmax(ichan,iflag,jf)=MAXVAL(array(:,:,ichan,iflag,jf),MASK=mask_lonlat)
            IF (INDEX(cfieldname_in(jf),'stdv') == 0) THEN
              PRINT *,'mean field ',INDEX(cfieldname_in(jf),'stdv'),cfieldname_in(jf)
-             dummy(:,:) = array(:,:,ichan,jf) * ndata(:,:,ichan,jf)
-             zmean(ichan,jf)=  SUM(dummy,MASK=mask_lonlat)                &
-                             / SUM(ndata(:,:,ichan,jf),MASK=mask_lonlat)
-             array2(:,:,ichan,jf) = array2(:,:,ichan,jf) * ndata2(:,:,ichan,jf)
-             zmean2(ichan,jf)=  SUM(array2(:,:,ichan,jf),MASK=mask_lonlat)  &
-                              / SUM(ndata2(:,:,ichan,jf),MASK=mask_lonlat)
-             zmean(ichan,jf)=zmean(ichan,jf)-zmean2(ichan,jf)
+             dummy(:,:) = array(:,:,ichan,iflag,jf) * ndata(:,:,ichan,iflag,jf)
+             zmean(ichan,iflag,jf)=  SUM(dummy,MASK=mask_lonlat)                &
+                             / SUM(ndata(:,:,ichan,iflag,jf),MASK=mask_lonlat)
+             array2(:,:,ichan,iflag,jf) = array2(:,:,ichan,iflag,jf) * ndata2(:,:,ichan,iflag,jf)
+             zmean2(ichan,iflag,jf)=  SUM(array2(:,:,ichan,iflag,jf),MASK=mask_lonlat)  &
+                              / SUM(ndata2(:,:,ichan,iflag,jf),MASK=mask_lonlat)
+             zmean(ichan,iflag,jf)=zmean(ichan,iflag,jf)-zmean2(ichan,iflag,jf)
            ELSE
              PRINT *,'stdv field ',INDEX(cfieldname_in(jf),'stdv'),cfieldname_in(jf)
-             zmean(ichan,jf) = default
+             zmean(ichan,iflag,jf) = default
            ENDIF
            IF (INDEX(cfieldname_in(jf),'number') > 0) THEN
-             zmean(ichan,jf)=  SUM(array(:,:,ichan,jf),MASK=mask_lonlat)
+             zmean(ichan,iflag,jf)=  SUM(array(:,:,ichan,iflag,jf),MASK=mask_lonlat)
              dummy(:,:) = 1.
-             zmean(ichan,jf)=  zmean(ichan,jf) &
+             zmean(ichan,iflag,jf)=  zmean(ichan,iflag,jf) &
                            / SUM(dummy(:,:),MASK=mask_lonlat) != number of valid boxes
            ENDIF
         ENDDO
      ENDDO
 
-! Change csat_qc for difference plot
-!    csat_qc='Difference plot'
+! Change cflag for difference plot
+!    cflag='Difference plot'
   ENDIF
 
 !-------------------------------------------------------------------------------
@@ -355,9 +396,16 @@ PRINT *,cfieldname
   CALL POPEN
 
   DO i=1,nselect
-
+  
      ichan=isel_chan(i)
-
+     
+     if (TRIM(mode) == 'airs') then  !for AIRS use array index to get scaling (set out of 324, not 2377)
+       chan_index = ind_chan(i) 
+     else 
+       chan_index = ichan 
+     end if 
+     print *,'DEBUG IT*******', i, ichan, chan_index, ' for ', mode
+     print *, 'ind ', ind_chan
      write(clev,'(I2.2)') ichan
      pres_tt=pres_t(i)/100.
      pres_bb=pres_b(i)/100.
@@ -367,128 +415,165 @@ PRINT *,cfieldname
 
      print*,'cpres ',cpres
 
+     DO f=1,nflag
+       iflag=isel_flag(f)
+       
+       DO jf=1,nfields
 
-     DO jf=1,nfields
+         PRINT *,'Plot : Channel/Layer, field :',i,TRIM(cfieldname_in(jf))
 
-     PRINT *,'Plot : Channel/Layer, field :',i,TRIM(cfieldname_in(jf))
+         IF (cfieldname_in(jf) == 'number') THEN
+           cmin = cmin_1(chan_index)
+           cint = cint_1(chan_index)
+         ELSEIF (cfieldname_in(jf) == 'obs') THEN
+           cmin = cmin_2(chan_index)
+           cint = cint_2(chan_index)
+         ELSEIF (cfieldname_in(jf) == 'fg_dep') THEN
+           cmin = cmin_3(chan_index)
+           cint = cint_3(chan_index)
+         ELSEIF (cfieldname_in(jf) == 'fg_dep_bcor') THEN
+           cmin = cmin_3(chan_index)
+           cint = cint_3(chan_index)
+         ELSEIF (cfieldname_in(jf) == 'an_dep') THEN
+           cmin = cmin_4(chan_index)
+           cint = cint_4(chan_index)
+         ELSEIF (cfieldname_in(jf) == 'an_dep_bcor') THEN
+           cmin = cmin_4(chan_index)
+           cint = cint_4(chan_index)
+         ELSEIF (cfieldname_in(jf) == 'bcor') THEN
+           cmin = cmin_5(chan_index)
+           cint = cint_5(chan_index)
+         ELSEIF (cfieldname_in(jf) == 'obs_stdv') THEN
+           cmin = cmin_6(chan_index)
+           cint = cint_6(chan_index)
+         ELSEIF (cfieldname_in(jf) == 'fg_stdv') THEN
+           cmin = cmin_7(chan_index)
+           cint = cint_7(chan_index)
+         ELSEIF (cfieldname_in(jf) == 'an_stdv') THEN
+           cmin = cmin_8(chan_index)
+           cint = cint_8(chan_index)
+         ELSEIF (cfieldname_in(jf) == 'bcor_stdv') THEN
+           cmin = cmin_9(chan_index)
+           cint = cint_9(chan_index)
+         ENDIF
 
-     IF (cfieldname_in(jf) == 'number') THEN
-       cmin = cmin_1(ichan)
-       cint = cint_1(ichan)
-     ELSEIF (cfieldname_in(jf) == 'obs') THEN
-       cmin = cmin_2(ichan)
-       cint = cint_2(ichan)
-     ELSEIF (cfieldname_in(jf) == 'fg_dep') THEN
-       cmin = cmin_3(ichan)
-       cint = cint_3(ichan)
-     ELSEIF (cfieldname_in(jf) == 'fg_dep_bcor') THEN
-       cmin = cmin_3(ichan)
-       cint = cint_3(ichan)
-     ELSEIF (cfieldname_in(jf) == 'an_dep') THEN
-       cmin = cmin_4(ichan)
-       cint = cint_4(ichan)
-     ELSEIF (cfieldname_in(jf) == 'an_dep_bcor') THEN
-       cmin = cmin_4(ichan)
-       cint = cint_4(ichan)
-     ELSEIF (cfieldname_in(jf) == 'bcor') THEN
-       cmin = cmin_5(ichan)
-       cint = cint_5(ichan)
-     ELSEIF (cfieldname_in(jf) == 'obs_stdv') THEN
-       cmin = cmin_6(ichan)
-       cint = cint_6(ichan)
-     ELSEIF (cfieldname_in(jf) == 'fg_stdv') THEN
-       cmin = cmin_7(ichan)
-       cint = cint_7(ichan)
-     ELSEIF (cfieldname_in(jf) == 'an_stdv') THEN
-       cmin = cmin_8(ichan)
-       cint = cint_8(ichan)
-     ELSEIF (cfieldname_in(jf) == 'bcor_stdv') THEN
-       cmin = cmin_9(ichan)
-       cint = cint_9(ichan)
-     ENDIF
+!        autorange: if (TRIM(mode) == 'airs') then  !for AIRS only 
+!      ! set autoranges - always for now but use -999. later on as a flag for this 
+!        if (cfieldname_in(jf) == 'obs') then 
+!           plot_margin = 5                 ! set to 5 Kelvin limits for obs
+!        else 
+!           plot_margin = -1                ! rest are automatic
+!        end if
+!        call set_range( zmax(i,jf), zmin(i,jf), cmax, cmin, plot_margin)
+!        if (cfieldname_in(jf) == 'number') cmin = 1  ! special for number, start at 1 
+!          cint = (cmax - cmin) / 20.0
+!        end if autorange
 
 ! make up the plot titles, basic setting - and mode-dependent choices
-     ctitle1=TRIM(ctitle)
-     ctitle2=TRIM(cfieldname(jf))
-     IF (LEN_TRIM(ctext) == 0) THEN
-        ctitle3='Data Period = '//cdate_start//' - '//cdate_end//' ,  Hour = '//chour
-        ctext_h='EXP = '//cexp
-     ELSE
-        ctitle3='Data Period = '//cdate_start//' - '//cdate_end
-        ctext_h=TRIM(ctext)
-     ENDIF
-
-     SELECT CASE(TRIM(mode))
-     CASE('geos')
-       write(cdummy,'(I2.2)') ichan
-       cdummy2=""
-       IF (TRIM(csat_qc(i)) /= "basic") cdummy2=TRIM(csat_qc(i))
-       IF (satellite >= 50 .and. satellite < 60) THEN
-          IF(ichan == 1) write(cdummy,'(a)')' ,  Channel = WV'
-          IF(ichan == 2) write(cdummy,'(a)')' ,  Channel = IR'
-       ELSEIF (satellite >= 250 .and. satellite <= 255) THEN
-          IF(ichan == 1) write(cdummy,'(a)')' , Channel = IR3.9'
-          IF(ichan == 2) write(cdummy,'(a)')' , Channel = WV6.7'
-          IF(ichan == 3) write(cdummy,'(a)')' , Channel = IR10.7'
-          IF(ichan == 4) write(cdummy,'(a)')' , Channel = IR12.0'
-       ELSEIF (satellite >= 256 .and. satellite <= 260) THEN
-          IF(ichan == 1) write(cdummy,'(a)')' , Channel = IR3.9'
-          IF(ichan == 2) write(cdummy,'(a)')' , Channel = WV6.7'
-          IF(ichan == 3) write(cdummy,'(a)')' , Channel = IR10.7'
-          IF(ichan == 4) write(cdummy,'(a)')' , Channel = IR13.3'
-       ENDIF
-       ctitle1=TRIM(ctitle1)//TRIM(cdummy)
-       IF (ind_bcor > 0) ctitle2=TRIM(cfieldname(jf))//' (bcorr.)'
-       ctitle2=TRIM(ctitle2)//' '//TRIM(unit)//' '//TRIM(cdummy2)
-     CASE('noaa')
-       write(cdummy,'(a3,I2.2)')' - ',ichan
-       ctitle1=TRIM(ctitle1)//TRIM(cdummy)
-       cdummy2=""
-       IF (TRIM(csat_qc(i)) /= "basic") cdummy2=TRIM(csat_qc(i))
-       IF (ind_bcor > 0) ctitle2=TRIM(cfieldname(jf))//' (bcorr.)'
-       ctitle2=TRIM(ctitle2)//' '//TRIM(unit)//' '//TRIM(cdummy2)
-     CASE('dmsp')
-       write(cdummy,'(a3,I2.2)')' - ',ichan
-       ctitle1=TRIM(ctitle1)//TRIM(cdummy)
-       cdummy2=""
-       IF (TRIM(csat_qc(i)) /= "basic") cdummy2=TRIM(csat_qc(i))
-       IF (ind_bcor > 0) ctitle2=TRIM(cfieldname(jf))//' (bcorr.)'
-       ctitle2=TRIM(ctitle2)//' '//TRIM(unit)//' '//TRIM(cdummy2)
-     CASE('o3','pwc')
-       cdummy2=""
-       IF (TRIM(csat_qc(i)) /= "(basic QC)") cdummy2=TRIM(csat_qc(i))
-       IF (cfieldname_in(jf) == 'number') THEN
-           ctitle2=TRIM(cfieldname(jf))//' '//cdummy2
-       ELSE
-           ctitle2=TRIM(cfieldname(jf))//' '//TRIM(unit)//' '//cdummy2
-       ENDIF
-       ctitle1=TRIM(ctitle1)//TRIM(cdummy)
-       ctext_h='EXP = '//cexp//', Layer = '//clev//', '//TRIM(cpres)
-     CASE('temp')
-       cdummy2=""
-       IF (TRIM(csat_qc(i)) /= "(basic QC)") cdummy2=TRIM(csat_qc(i))
-       IF (cfieldname_in(jf) == 'number') THEN
-           ctitle2=TRIM(cfieldname(jf))//' '//cdummy2
-       ELSE
-           ctitle2=TRIM(cfieldname(jf))//' '//TRIM(unit)//' '//cdummy2
-       ENDIF
-       ctitle1=TRIM(ctitle1)//TRIM(cdummy)
-       ctext_h='EXP = '//cexp//', Level = '//clev//', '//TRIM(ADJUSTL(ctop))//' hPa'
-     CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir')
-       cdummy='Level = '//TRIM(cpres)
-       ctext_h=TRIM(ctext_h)//', '//TRIM(cdummy)
-       cdummy2=""
-       IF (TRIM(csat_qc(i)) /= "basic") cdummy2=TRIM(csat_qc(i))
-     END SELECT
+         ctitle1=TRIM(ctitle)
+         ctitle2=TRIM(cfieldname(jf))
+         IF (LEN_TRIM(ctext) == 0) THEN
+            ctitle3='Data Period = '//cdate_start//' - '//cdate_end//' ,  Hour = '//chour
+            ctext_h='EXP = '//cexp
+         ELSE
+            ctitle3='Data Period = '//cdate_start//' - '//cdate_end
+            ctext_h=TRIM(ctext)
+         ENDIF
+         SELECT CASE(TRIM(mode))
+         CASE('geos')
+         write(cdummy,'(I2.2)') ichan
+         cdummy2=""
+         IF (TRIM(cflag(f)) /= "basic") cdummy2=TRIM(cflag(f))
+         IF (satellite >= 50 .and. satellite < 55) THEN
+           IF(ichan == 1) write(cdummy,'(a)')' ,  Channel = WV'
+           IF(ichan == 2) write(cdummy,'(a)')' ,  Channel = IR'
+         ELSEIF ((satellite >= 71 .and. satellite <= 74) .OR. &
+           (satellite >= 55 .and. satellite <= 58))  THEN
+           IF(ichan == 1) write(cdummy,'(a)')' ,  Channel = IR3.9'
+           IF(ichan == 2) write(cdummy,'(a)')' ,  Channel = WV6.2'
+           IF(ichan == 3) write(cdummy,'(a)')' ,  Channel = WV7.3'
+           IF(ichan == 4) write(cdummy,'(a)')' ,  Channel = IR8.7'
+           IF(ichan == 5) write(cdummy,'(a)')' ,  Channel = IR9.7'
+           IF(ichan == 6) write(cdummy,'(a)')' ,  Channel = IR10.8'
+           IF(ichan == 7) write(cdummy,'(a)')' ,  Channel = IR12.0'
+           IF(ichan == 8) write(cdummy,'(a)')' ,  Channel = IR13.4'
+         ELSEIF (satellite == 171) THEN ! MTSAT
+           IF(ichan == 1) write(cdummy,'(a)')' ,  Channel = 10.8'
+           IF(ichan == 2) write(cdummy,'(a)')' ,  Channel = 12.0'
+           IF(ichan == 3) write(cdummy,'(a)')' ,  Channel = 6.8'
+           IF(ichan == 4) write(cdummy,'(a)')' ,  Channel = 3.8'
+         ELSEIF (satellite >= 250 .and. satellite <= 255) THEN
+           IF(ichan == 1) write(cdummy,'(a)')' , Channel = IR3.9'
+           IF(ichan == 2) write(cdummy,'(a)')' , Channel = WV6.7'
+           IF(ichan == 3) write(cdummy,'(a)')' , Channel = IR10.7'
+           IF(ichan == 4) write(cdummy,'(a)')' , Channel = IR12.0'
+         ELSEIF (satellite >= 256 .and. satellite <= 260) THEN
+           IF(ichan == 1) write(cdummy,'(a)')' , Channel = IR3.9'
+           IF(ichan == 2) write(cdummy,'(a)')' , Channel = WV6.7'
+           IF(ichan == 3) write(cdummy,'(a)')' , Channel = IR10.7'
+           IF(ichan == 4) write(cdummy,'(a)')' , Channel = IR13.3'
+         ENDIF
+         ctitle1=TRIM(ctitle1)//TRIM(cdummy)
+         IF (ind_bcor > 0) ctitle2=TRIM(cfieldname(jf))//' (bcorr.)'
+         ctitle2=TRIM(ctitle2)//' '//TRIM(unit)//' '//TRIM(cdummy2)
+         CASE('noaa','ears')
+           write(cdummy,'(a3,I2.2)')' - ',ichan
+	   ctitle1=TRIM(ctitle1)//TRIM(cdummy)
+           cdummy2=""
+           IF (TRIM(cflag(f)) /= "basic") cdummy2=TRIM(cflag(f))
+           IF (ind_bcor > 0) ctitle2=TRIM(cfieldname(jf))//' (bcorr.)'
+           ctitle2=TRIM(ctitle2)//' '//TRIM(unit)//' '//TRIM(cdummy2)
+         CASE('airs')
+           write(cdummy,'(I6)') ichan
+           ctitle1 = TRIM(ctitle1)//' - '//TRIM(ADJUSTL(cdummy))
+           cdummy2 = ""
+           IF (TRIM(cflag(f)) /= "basic") cdummy2=TRIM(cflag(f))
+           IF (ind_bcor > 0) ctitle2=TRIM(cfieldname(jf))//' (bcorr.)'
+           ctitle2=TRIM(ctitle2)//' '//TRIM(unit)//' '//TRIM(cdummy2)
+         CASE('dmsp')
+           write(cdummy,'(a3,I2.2)')' - ',ichan
+           ctitle1=TRIM(ctitle1)//TRIM(cdummy)
+           cdummy2=""
+           IF (TRIM(cflag(f)) /= "basic") cdummy2=TRIM(cflag(f))
+           IF (ind_bcor > 0) ctitle2=TRIM(cfieldname(jf))//' (bcorr.)'
+           ctitle2=TRIM(ctitle2)//' '//TRIM(unit)//' '//TRIM(cdummy2)
+         CASE('o3','o3knmi','pwc')
+           cdummy2=""
+           IF (TRIM(cflag(f)) /= "(basic QC)") cdummy2=TRIM(cflag(f))
+           IF (cfieldname_in(jf) == 'number') THEN
+             ctitle2=TRIM(cfieldname(jf))//' '//cdummy2
+           ELSE
+             ctitle2=TRIM(cfieldname(jf))//' '//TRIM(unit)//' '//cdummy2
+           ENDIF
+           ctitle1=TRIM(ctitle1)//TRIM(cdummy)
+           ctext_h='EXP = '//cexp//', Layer = '//clev//', '//TRIM(cpres)
+         CASE('temp')
+           cdummy2=""
+           IF (TRIM(cflag(f)) /= "(basic QC)") cdummy2=TRIM(cflag(f))
+           IF (cfieldname_in(jf) == 'number') THEN
+             ctitle2=TRIM(cfieldname(jf))//' '//cdummy2
+           ELSE
+             ctitle2=TRIM(cfieldname(jf))//' '//TRIM(unit)//' '//cdummy2
+           ENDIF
+           ctitle1=TRIM(ctitle1)//TRIM(cdummy)
+           ctext_h='EXP = '//cexp//', Level = '//clev//', '//TRIM(ADJUSTL(ctop))//' hPa'
+         CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir')
+           cdummy='Level = '//TRIM(cpres)
+           ctext_h=TRIM(ctext_h)//', '//TRIM(cdummy)
+           cdummy2=""
+           IF (TRIM(cflag(f)) /= "basic") cdummy2=TRIM(cflag(f))
+         END SELECT
 
 ! do the plotting for one channel and field
-     array(:,:,i,jf) = array(:,:,i,jf) + offset(jf)
-     CALL magplt(array(:,:,i,jf),zmin(i,jf),zmax(i,jf),zmean(i,jf) ,&
+        array(:,:,i,f,jf) = array(:,:,i,f,jf) + offset(jf)
+        CALL magplt(array(:,:,i,f,jf),zmin(i,f,jf),zmax(i,f,jf),zmean(i,f,jf) ,&
                  cmin,cint,dotsize,default                 ,&
-                 plot_land,anwlon,aselon,anwlat,aselat     ,&
+                 plot_land,anwlon,aselon,anwlat,aselat  ,&
+                 projection,hemisphere                 ,&
                  TRIM(ctitle1),TRIM(ctitle2),TRIM(ctitle3),TRIM(ctext_h))
   
-     ENDDO
+      ENDDO
+    ENDDO
   ENDDO
 
   CALL PCLOSE
@@ -496,11 +581,11 @@ PRINT *,cfieldname
 CONTAINS
 
 !-------------------------------------------------------------------------------
-SUBROUTINE in_geo_nc(file_nc                                         ,&
-                     maxchan,nselect,isel,nfields,cfieldname         ,&
-                     pres_t,pres_b, cexp, csat_qc, satellite, sensor ,&
-                     array,default                                   ,&
-                     ctitle,cdate_start,cdate_end,chour)
+SUBROUTINE in_geo_nc(file_nc                                                       ,&
+                     maxchan,nselect,isel_chan,nflag,isel_flag,nfields,cfieldname  ,&
+                     pres_t,pres_b, cexp, cflag, satellite, sensor               ,&
+                     array,default                                                 ,&
+                     ctitle,cdate_start,cdate_end,chour, ind_chan, ind_flag)
 !-------------------------------------------------------------------------------
 
   IMPLICIT NONE
@@ -515,35 +600,40 @@ SUBROUTINE in_geo_nc(file_nc                                         ,&
   CHARACTER (LEN=*), INTENT(INOUT) :: &
     cfieldname(nfields)    ! long_name of field to select
 
-  INTEGER, INTENT(IN)   ::  &
-    nfields,nselect,isel(nselect),maxchan
+  INTEGER, INTENT(IN)   ::              &
+    nfields                            ,&
+    nselect,isel_chan(nselect),maxchan ,&
+    nflag,isel_flag(nflag)
 
 ! LOGICAL, INTENT(IN)   :: l_hourly
 
   INTEGER, INTENT(OUT)   ::  &
-    satellite    ,&! satellite to treat
-    sensor         ! instrument to treat
+    satellite         ,&! satellite to treat
+    ind_chan(nselect) ,&! position of selected channel in netCDF file arrays
+    ind_flag(nflag)   ,&
+    sensor              ! instrument to treat
 
   CHARACTER (LEN=80), INTENT(OUT)  ::  ctitle
   CHARACTER (LEN=10), INTENT(OUT)  ::  cdate_start,cdate_end
   CHARACTER (LEN=6),  INTENT(OUT)  ::  chour
   CHARACTER (LEN=4),  INTENT(OUT)  ::  cexp
-  CHARACTER (LEN=40), INTENT(OUT)  ::  csat_qc(nselect)
+  CHARACTER (LEN=40), INTENT(OUT)  ::  cflag(maxflag)
 
   REAL, INTENT(OUT)     ::  &
-     array(nlon,nlat,nselect,nfields)     ,&!
-     pres_t(nselect),pres_b(nselect)      ,&!
+     array(nlon,nlat,nselect,nflag,nfields) ,&!
+     pres_t(nselect),pres_b(nselect)        ,&!
      default
 
 ! 2. Local variables
 !-------------------------------------------------------------------------------
   INTEGER       :: &
     varid_field(nfields)    ,&!
-    ind_chan(nselect)       ,&! position of selected channel in netCDF file arrays
-    i,j,k,ich,ii,jj, &!
-    ioffset         ,&! length of string of sat_qc per channel (including comma)
+    i,j,k,ich,ii,jj,iflag   ,&!
+    istart,iend             ,&!
     date_start   ,&! first date (time_start) in netCDF file/means
     ierr
+
+  CHARACTER (LEN=10) :: ctem,cdummy
 
 ! 3. Variables for netCDF
 !-----------------------
@@ -554,8 +644,8 @@ SUBROUTINE in_geo_nc(file_nc                                         ,&
     nvars       ,&! # of ariables in netCDF file
     natts       ,&! # of global attributes
     recdim      ,&! record dimension
-    start(3)    ,&! indices for start of each dimension of the 3D field arrays
-    count(3)    ,&! size of each of the dimensionss of the 3D field arrays
+    start(4)    ,&! indices for start of each dimension of the 4D field arrays
+    count(4)    ,&! size of each of the dimensionss of the 4D field arrays
     nvatts      ,&! # of attributes assoc to given var
     nvatts_l    ,&! # of attributes assoc to given var
     nvdims      ,&! # of variable dimensions
@@ -578,10 +668,11 @@ SUBROUTINE in_geo_nc(file_nc                                         ,&
     varid_bcor_rms=-1  ,&! pointer to  bias cirrections
 
     varsize_t          ,&!
-    varsize_lon       ,&!
-    varsize_lat       ,&!
-    varsize_nchan      ,&!
+    varsize_lon        ,&!
+    varsize_lat        ,&!
+    varsize_chan      ,&!
     varsize_lev        ,&!
+    varsize_flag       ,&!
     ival1(maxchan)       !
 
   INTEGER, DIMENSION(100) :: &
@@ -598,7 +689,7 @@ SUBROUTINE in_geo_nc(file_nc                                         ,&
     dimnam      ! dimension names
 
   CHARACTER (LEN=250) :: &
-    csat_qc_all ,&! text of satQC for all channels
+    cflag_all ,&! text of all possible flags
     text1
 
   CHARACTER, DIMENSION(:), ALLOCATABLE :: &
@@ -610,8 +701,8 @@ SUBROUTINE in_geo_nc(file_nc                                         ,&
   REAL   :: zmin,zmax
 
   INTEGER, DIMENSION(:), ALLOCATABLE :: &
-    ival        ! numerical data area
-
+    ival      ! numerical data area
+    
   REAL, ALLOCATABLE   ::  data(:,:)
 
 
@@ -623,6 +714,7 @@ SUBROUTINE in_geo_nc(file_nc                                         ,&
 
   varid_field(1:nfields)=-1
   ind_chan(1:nselect)=-1
+  ind_flag(1:nflag)=-1
 
   ierr = 0
 !-------------------------------------------------------------------------------
@@ -637,12 +729,12 @@ SUBROUTINE in_geo_nc(file_nc                                         ,&
   IF(iret /= nf_noerr) CALL check_err(iret)
 
   iret=nf_inq(ncid,ndims,nvars,natts,recdim)
-
+  
   DO j=1,natts
     iret=nf_inq_attname(ncid,NF_GLOBAL,j,attnam)       ! Get attribute names.
     iret=nf_inq_atttype(ncid,NF_GLOBAL,attnam,attype)  ! Get attribute types
     iret=nf_inq_attlen(ncid,NF_GLOBAL,attnam,attlen)   ! Get attribute lengths
-
+    
 ! read a global attribute
     ival1 = iundef
     rval1 = rundef
@@ -678,9 +770,6 @@ SUBROUTINE in_geo_nc(file_nc                                         ,&
 !      STOP 'Wrong codetype in netCDF file'
     ELSEIF (attnam == 'expver') THEN
        cexp=text1(1:attlen)
-    ELSEIF (attnam == 'QC_per_chan') THEN
-       IF (attlen > 250) STOP "increase length of csat_qc_all string"
-       csat_qc_all=text1(1:attlen)
     ELSEIF (attnam == 'lon_west'.and. rwest /= rval1) THEN
        STOP 'Wrong western longitude in netCDF file grid'
     ELSEIF (attnam == 'lat_north' .and. rnorth /= rval1) THEN
@@ -696,14 +785,28 @@ SUBROUTINE in_geo_nc(file_nc                                         ,&
     ELSEIF (attnam == 'channels') THEN
       DO i=1,nselect
         DO k=1,attlen
-           IF (isel(i) == ival1(k)) ind_chan(i) = k
+           IF (isel_chan(i) == ival1(k)) ind_chan(i) = k
         ENDDO
       ENDDO
       IF (MINVAL(ind_chan(1:nselect)) < 0) THEN
          PRINT *, 'Channels In netCDF : ',ival1(1:attlen)
-         PRINT *, 'Channels required  : ',isel(1:nselect)
+         PRINT *, 'Channels required  : ',isel_chan(1:nselect)
          STOP 'I stop'
       ENDIF
+    ELSEIF (attnam == 'flag_types') THEN
+      DO i=1,nflag
+        DO k=1,attlen
+           IF (isel_flag(i) == ival1(k)) ind_flag(i) = k
+        ENDDO
+      ENDDO
+      IF (MINVAL(ind_flag(1:nflag)) < 0) THEN
+         PRINT *, 'Flags In netCDF : ',ival1(1:attlen)
+         PRINT *, 'Flags required  : ',isel_flag(1:nflag)
+         STOP 'I stop'
+      ENDIF
+    ELSEIF (attnam == 'flag_types_info') THEN
+       IF (attlen > 250) STOP "increase length of cflag_all string"
+       cflag_all=text1(1:attlen)
     ELSEIF (attnam == 'title') THEN
       WRITE(ctitle,'(a)') text1(1:attlen) 
     ELSEIF (attnam == 'date_start') THEN
@@ -724,27 +827,29 @@ SUBROUTINE in_geo_nc(file_nc                                         ,&
   ENDDO
 
 !-------------------------------------------------------------------------------
-! Section 1a: get info on satQC applied for each channel
+! Section 1a: get info on applied flags
 !-------------------------------------------------------------------------------
-  ! for meteosat: length of QC comment is 15+comma
-  IF (sensor == 20) ioffset=16
-  ! for goes : length of QC comment is 11+comma
-  IF (sensor == 21 .OR. sensor == 22) ioffset=12
-  ! for noaa : normal length of QC comment is 5+comma
-  IF (sensor == 0 .OR. sensor == 1 .OR. sensor == 3 .OR. sensor == 4) ioffset=6
-  ! for noaa SSU : length of QC comment is 8+comma
-  IF (sensor == 2) ioffset=9
-  ! for dmsp : length of QC comment is 5+comma
-  IF (sensor == 6) ioffset=6
-  ! for o3 : length of QC comment is 8+comma
-  IF (TRIM(mode) == 'o3' .or. TRIM(mode) == 'pwc' .or.TRIM(mode) == 'temp') ioffset=9
-
-  DO i=1,nselect
-     j=(ind_chan(i)-1)*ioffset+1
-     k=(ind_chan(i)-1)*ioffset+(ioffset-1)
-     csat_qc(i)='('//csat_qc_all(j:k)//')'
-!    PRINT *,'iselect :',i,ind_chan(i),j,k,csat_qc(i)
+  DO iflag=1,nflag
+    IF (isel_flag(iflag) == 1) cflag(iflag)='('//'All'//')'
+    IF (isel_flag(iflag) == 2) cflag(iflag)='('//'Active'//')'
+    IF (isel_flag(iflag) == 3) cflag(iflag)='('//'Used'//')'
+    IF (isel_flag(iflag) == 4) cflag(iflag)='('//'Varqc Rej.'//')'
+    IF (isel_flag(iflag) == 5) cflag(iflag)='('//'Blacklisted'//')'
+    IF (isel_flag(iflag) == 6) cflag(iflag)='('//'FG Rej.'//')'
+    IF (isel_flag(iflag) == 7) cflag(iflag)='('//'Not Active'//')'
+    IF (isel_flag(iflag) == 8) cflag(iflag)='('//'Failed'//')'
+    IF (isel_flag(iflag) >= 11 .AND. isel_flag(iflag) <= 15) THEN
+! convert maxflag to string for string concatenation below (//)
+      WRITE(cdummy,'(i2)') maxflag+1     
+      WRITE (ctem,'(A,i2,A)') ', ',isel_flag(iflag),'='
+      istart=INDEX(cflag_all,TRIM(ctem))+5
+      WRITE(ctem,'(A,i2,A)') ', ',isel_flag+1,'='
+      iend=INDEX(cflag_all//', '//TRIM(cdummy)//'=',TRIM(ctem))-1
+!     iend=INDEX(cflag_all//', maxflag=',TRIM(ctem))-1
+      cflag(iflag)='('//cflag_all(istart:iend)//')'
+    ENDIF
   ENDDO
+
 !-------------------------------------------------------------------------------
 ! Section 2: Get variable names, set pointers to the fields
 !            Check variable types and dimensions
@@ -756,7 +861,8 @@ SUBROUTINE in_geo_nc(file_nc                                         ,&
 ! same dimensions
   varsize_lon=-1
   varsize_lat=-1
-  varsize_nchan=-1
+  varsize_chan=-1
+  varsize_flag=-1
 
   varid_loop: DO i=1,nvars
 
@@ -790,7 +896,7 @@ SUBROUTINE in_geo_nc(file_nc                                         ,&
           allocate(ival(attlen))
           iret=nf_get_att_int(ncid,varid_lev,attnam,ival)
           PRINT *,attnam,(ival(k),k=1,attlen)
-          IF (attlen > 100 ) STOP 'problem ival1: attlen larger nchan'
+          IF (attlen > maxchan+maxflag ) STOP 'problem ival1: attlen larger nchan'
           ival1(1:attlen)=ival(1:attlen)
           deallocate(ival)
         ELSE                                                  ! any numerical attr.
@@ -805,14 +911,14 @@ SUBROUTINE in_geo_nc(file_nc                                         ,&
           ierr=0
           DO ii=1,nselect
             DO k=1,attlen
-               IF (isel(ii) == k) pres_t(ii) = rval2(k)
+               IF (isel_chan(ii) == k) pres_t(ii) = rval2(k)
             ENDDO
           ENDDO
         ELSEIF (attnam == 'level_bot') THEN
           ierr=0
           DO ii=1,nselect
             DO k=1,attlen
-               IF (isel(ii) == k) pres_b(ii) = rval2(k)
+               IF (isel_chan(ii) == k) pres_b(ii) = rval2(k)
             ENDDO
           ENDDO
         ENDIF
@@ -821,13 +927,14 @@ SUBROUTINE in_geo_nc(file_nc                                         ,&
 
 ! get pointers and dimensions of the variables/field arrays
     IF(varnam /= 'lon' .and. varnam /= 'lat' .and. varnam /= 'nchan' &
-       .and. varnam /= 'date' .and. varnam /= 'num_tot' ) THEN
-      IF (nvdims /= 3 ) STOP 'Wrong number of dimension of geo arrays (1)'
+       .and. varnam /= 'flag' .and. varnam /= 'date' .and. varnam /= 'num_tot' ) THEN
+      IF (nvdims /= 4 ) STOP 'Wrong number of dimension of geo arrays (1)'
       DO j=1,nvdims
          iret=nf_inq_dim(ncid,vdims(j),dimnam,dimsiz)
-         IF (dimnam == 'lon' .and. j== 3) varsize_lon=dimsiz
-         IF (dimnam == 'lat' .and. j== 2) varsize_lat=dimsiz
-         IF (dimnam == 'nchan' .and. j== 1) varsize_nchan=dimsiz
+         IF (dimnam == 'lon' .and. j== 4) varsize_lon=dimsiz
+         IF (dimnam == 'lat' .and. j== 3) varsize_lat=dimsiz
+	 IF (dimnam == 'flag'.and. j== 2)   varsize_flag=dimsiz
+         IF (dimnam == 'nchan' .and. j== 1) varsize_chan=dimsiz
       ENDDO
 ! check that lat/lon dimensions of the different fields are as here
       IF (varsize_lon /= nlon .or. varsize_lat /= nlat) &
@@ -851,7 +958,7 @@ SUBROUTINE in_geo_nc(file_nc                                         ,&
 
   IF (MINVAL(varid_field) < 0) THEN
      PRINT *, 'Not all fields found in netCDF file, please check !'
-     PRINT *, 'fields required  : ',isel(1:nselect),cfieldname(1:nfields)
+     PRINT *, 'fields required  : ',isel_chan(1:nselect),isel_flag(1:nflag),cfieldname(1:nfields)
      STOP 'I stop'
   ENDIF
 
@@ -867,62 +974,71 @@ SUBROUTINE in_geo_nc(file_nc                                         ,&
   ALLOCATE ( data(nlat,nlon) )
 
   DO ichan=1,nselect
-     PRINT *,'   selected channel indices:',ichan,isel(ichan),ind_chan(ichan)
+  
+     DO iflag=1,nflag
+     
+        PRINT *,'   selected channel indices:',ichan,isel_chan(ichan),ind_chan(ichan)
+	PRINT *,'   selected flag indices:',iflag,isel_flag(iflag),ind_flag(iflag)
 
-     start(1)=ind_chan(ichan)
-     start(2)=1
-     start(3)=1
-     count(1)=1
-     count(2)=nlat
-     count(3)=nlon
-
-! read all chennels of requested field and select then channels required
-     DO jf=1,nfields
-
-        PRINT *,'Read field: ',TRIM(cfieldname(jf)),varid_field(jf)
-        iret=nf_get_vara_real(ncid, varid_field(jf), start, count, data)
-        call check_err(iret)
-
-        IF (cfieldname_in(jf) == 'number') THEN
-          factor = fac(1)
-        ELSEIF (cfieldname_in(jf) == 'obs') THEN
-          factor = fac(2)
-        ELSEIF (cfieldname_in(jf) == 'fg_dep') THEN
-          factor = fac(3)
-        ELSEIF (cfieldname_in(jf) == 'an_dep') THEN
-          factor = fac(4)
-        ELSEIF (cfieldname_in(jf) == 'bcor') THEN
-          factor = fac(5)
-        ELSEIF (cfieldname_in(jf) == 'obs_stdv') THEN
-          factor = fac(6)
-        ELSEIF (cfieldname_in(jf) == 'fg_stdv') THEN
-          factor = fac(7)
-        ELSEIF (cfieldname_in(jf) == 'an_stdv') THEN
-          factor = fac(8)
-        ELSEIF (cfieldname_in(jf) == 'bcor_stdv') THEN
-          factor = fac(9)
-        ENDIF
-
-        DO i=1,nlat
-          array(1:nlon,i,ichan,jf) = data(i,1:nlon)
-        ENDDO
+        start(1)=ind_flag(iflag)
+        start(2)=ind_chan(ichan)
+        start(3)=1
+        start(4)=1
+        count(1)=1
+        count(2)=1
+        count(3)=nlat
+        count(4)=nlon
+        
+	PRINT *,start
+	PRINT *,count
+! read all channels of requested field and select then channels required
+        DO jf=1,nfields
+           PRINT *,'Read field: ',TRIM(cfieldname(jf)),varid_field(jf)
+           iret=nf_get_vara_real(ncid, varid_field(jf), start, count, data)
+           call check_err(iret)
+           
+	   IF (cfieldname_in(jf) == 'number') THEN
+             factor = fac(1)
+           ELSEIF (cfieldname_in(jf) == 'obs') THEN
+             factor = fac(2)
+           ELSEIF (cfieldname_in(jf) == 'fg_dep') THEN
+             factor = fac(3)
+           ELSEIF (cfieldname_in(jf) == 'an_dep') THEN
+             factor = fac(4)
+           ELSEIF (cfieldname_in(jf) == 'bcor') THEN
+             factor = fac(5)
+           ELSEIF (cfieldname_in(jf) == 'obs_stdv') THEN
+             factor = fac(6)
+           ELSEIF (cfieldname_in(jf) == 'fg_stdv') THEN
+             factor = fac(7)
+           ELSEIF (cfieldname_in(jf) == 'an_stdv') THEN
+             factor = fac(8)
+           ELSEIF (cfieldname_in(jf) == 'bcor_stdv') THEN
+             factor = fac(9)
+           ENDIF
+           
+           DO i=1,nlat
+             array(1:nlon,i,ichan,iflag,jf) = data(i,1:nlon)
+           ENDDO
 ! check arrays
-!       mask_latlon=.true.
-!       WHERE (data(:,:) == miss_nc) mask_latlon=.false.
-!       zmin=MINVAL(data(:,:),MASK=mask_latlon)
-!       zmax=MAXVAL(data(:,:),MASK=mask_latlon)
-!       PRINT *,'   min/max of field: ',zmin,zmax
+!           mask_latlon=.true.
+!           WHERE (data(:,:) == miss_nc) mask_latlon=.false.
+!           zmin=MINVAL(data(:,:),MASK=mask_latlon)
+!           zmax=MAXVAL(data(:,:),MASK=mask_latlon)
+!           PRINT *,'   min/max of field: ',zmin,zmax
 
-        mask_lonlat=.true.
-        WHERE (array(:,:,ichan,jf) == miss_nc) mask_lonlat=.false.
-        WHERE (array(:,:,ichan,jf) /= miss_nc) array(:,:,ichan,jf) = array(:,:,ichan,jf) * factor
+           mask_lonlat=mask_lonlat1
+           WHERE (array(:,:,ichan,iflag,jf) == miss_nc) mask_lonlat=.false.
+           WHERE (array(:,:,ichan,iflag,jf) /= miss_nc) array(:,:,ichan,iflag,jf) = array(:,:,ichan,iflag,jf) * factor
 
-        zmin=MINVAL(array(:,:,ichan,jf),MASK=mask_lonlat)
-        zmax=MAXVAL(array(:,:,ichan,jf),MASK=mask_lonlat)
-        PRINT *,'   min/max of fac*field: ',zmin,zmax
-        PRINT *,'   sum ',SUM(array(:,:,ichan,jf),MASK=mask_lonlat)
+           zmin=MINVAL(array(:,:,ichan,iflag,jf),MASK=mask_lonlat)
+           zmax=MAXVAL(array(:,:,ichan,iflag,jf),MASK=mask_lonlat)
+           PRINT *,'   min/max of fac*field: ',zmin,zmax
+           PRINT *,'   sum ',SUM(array(:,:,ichan,iflag,jf),MASK=mask_lonlat)
+        ENDDO
+
      ENDDO
-
+     
   ENDDO
 
   DEALLOCATE ( data )
@@ -933,7 +1049,8 @@ SUBROUTINE in_geo_nc(file_nc                                         ,&
 !---------------------------------------------------------------------------------
   SUBROUTINE MAGPLT(array,zmin,zmax,zmean                  ,&
                  cmin,cint,dotsize,defo                    ,&
-                 plot_land,anwlon,aselon,anwlat,aselat     ,&
+                 plot_land,anwlon,aselon,anwlat,aselat     ,& 
+                 projection,hemisphere                     ,&   
                  ctitle1,ctitle2,ctitle3,ctext)
 !---------------------------------------------------------------------------------
     IMPLICIT NONE
@@ -944,12 +1061,12 @@ SUBROUTINE in_geo_nc(file_nc                                         ,&
       array(nlon,nlat)          ,&!
       defo                      ,&! missing data
       cmin,cint                 ,&! 
-      dotsize                   ,&!
-      anwlon,aselon,anwlat,aselat ! section to plot
+      dotsize                  
+    REAL::anwlon,aselon,anwlat,aselat ! section to plot
 
     LOGICAL,      INTENT(IN) :: plot_land  
 
-    CHARACTER(LEN=*),INTENT(IN) :: ctitle1,ctitle2,ctitle3,ctext
+    CHARACTER(LEN=*),INTENT(IN) :: ctitle1,ctitle2,ctitle3,ctext,projection,hemisphere 
 
 ! 2. specifications for plot layout
 !-----------------------------------
@@ -970,7 +1087,7 @@ SUBROUTINE in_geo_nc(file_nc                                         ,&
 ! 4. others
 !------------
     INTEGER :: plt, i,j,num_valid
-    REAL    :: zmin,zmax,zmean,data(nlon,nlat)
+    REAL    :: zmin,zmax,zmean,data(nlon,nlat),dummy
     LOGICAL :: mask(nlon,nlat)
 
     DATA IMAR/30*18/
@@ -999,17 +1116,25 @@ SUBROUTINE in_geo_nc(file_nc                                         ,&
 !   num_valid=SUM(data,MASK=mask)
 !   zmean=zmean/num_valid
     PRINT *,'MAGPLT min/max/mean of field: ',zmin,zmax,zmean
-  
+
+
+! setup plotting area for POLAR_STEREOGRAPHIC plot
+    IF(projection=='POLAR_STEREOGRAPHIC')THEN
+       IF(hemisphere=='NORTH')aselat=anwlat
+       IF(hemisphere=='SOUTH')THEN
+          anwlat=aselat
+!          dummy=anwlon
+!          anwlon=aselon
+!          aselon=dummy
+       ENDIF
+
+    ENDIF
+
 !Initialise the MAGICS plot package
 !-----------------------------------
 
     IF (nplot == 1) THEN
-      CALL PSETC('ps_device','ps_vax_c')                   !!! change to ps
-!     CALL PSETR('ps_scale',0.8)                           !!! change to ps
-!     CALL PSETC('LAYOUT','POSITIONAL')
-!     CALL PSETC('PLOT_DIRECTION','HORIZONTAL')
-!     CALL PSETC('PLOT_DIRECTION','VERTICAL')
-
+      CALL PSETC('ps_device','ps_vax_c')                   !!! POSTSCRIPT
       CALL PSETR('SUPER_PAGE_X_LENGTH',px)
       CALL PSETR('SUPER_PAGE_Y_LENGTH',py)
 
@@ -1025,23 +1150,21 @@ SUBROUTINE in_geo_nc(file_nc                                         ,&
 
       CALL PSETC('SUBPAGE_FRAME','ON')
       CALL PSETC('SUBPAGE_FRAME_COLOUR','TAN')
-      CALL PSETC('SUBPAGE_MAP_PROJECTION','CYLINDRICAL')
+      CALL PSETC('SUBPAGE_MAP_PROJECTION',TRIM(projection))
+      CALL PSETC('SUBPAGE_MAP_HEMISPHERE',TRIM(hemisphere))
       CALL PSETR('SUBPAGE_Y_LENGTH',16.5)
 !ck   CALL PSETR('SUBPAGE_X_LENGTH',23.)
 
-!   rectangular section for geos : results in continuous legend
       IF (ABS(anwlat-aselat) <= 150.) THEN
         CALL PSETR('PAGE_Y_LENGTH',py/nploty)
-!   global section : results in continuous legend, but why .... ?!?!?!
       ELSE
         CALL PSETR('PAGE_Y_LENGTH',(py-2.)/nploty)
-        CALL PSETC('LEGEND_DISPLAY_TYPE','DISJOINT')
+        CALL PSETC('LEGEND_DISPLAY_TYPE','CONTINUOUS')
         CALL PSETR('PAGE_Y_POSITION',1.0)
         CALL PSETR('SUBPAGE_X_LENGTH',23.)
       ENDIF
 
       CALL PSETC('LEGEND','ON')
-!      CALL PSETC('LEGEND_DISPLAY_TYPE','CONTINUOUS')
       CALL PSETC('LEGEND_TEXT_FORMAT','(F6.1)')
       CALL PSETI('LEGEND_COLUMN_COUNT',10)
       CALL PSETR('LEGEND_TEXT_MAXIMUM_HEIGHT',0.5)
@@ -1092,18 +1215,22 @@ PRINT *,'geo_plot : plot section lon/lat:',anwlon,aselon,aselat,anwlat
 !     ENDIF
 
       CALL PSETC('CONTOUR','OFF')
-      CALL PSETC('CONTOUR_LEVEL_SELECTION_TYPE','INTERVAL')
+      CALL PSETC('CONTOUR_LEVEL_SELECTION_TYPE','LEVEL_LIST')
       CALL PSETC('CONTOUR_HILO','OFF')
       CALL PSETC('CONTOUR_SHADE','ON')
-!     CALL PSETC('CONTOUR_SHADE_TECHNIQUE','CELL_SHADING')
-      CALL PSETC('CONTOUR_SHADE_TECHNIQUE','MARKER')
-      CALL PSETR('SYMBOL_HEIGHT',dotsize)
-      CALL PSET1I('CONTOUR_SHADE_MARKER_TABLE',IMAR,30)
-      CALL PSETC('CONTOUR_SHADE_COLOUR_DIRECTION','CLOCKWISE')
+      
+!!!    UNCOMMENT TO PRODUCE MAKER PLOTS (> FILESIZE!)    !!!
+!       CALL PSETC('CONTOUR_SHADE_TECHNIQUE','MARKER')
+!       CALL PSETR('SYMBOL_HEIGHT',dotsize)
+!       CALL PSET1I('CONTOUR_SHADE_MARKER_TABLE',IMAR,30)
+
+!!!   CELL SHADING (SHOULD MATCH THE SAME RESOL. AS FOR MARKER SHADING) !!!
+      CALL PSETC('CONTOUR_SHADE_TECHNIQUE','CELL_SHADING')
+      CALL PSETC('CONTOUR_SHADE_CELL_METHOD','NEAREST')
+      CALL PSETR('CONTOUR_SHADE_CELL_RESOLUTION',15.3)
+      
       CALL PSETC('CONTOUR_LABEL_QUALITY','HIGH')
       CALL PSETR('CONTOUR_LABEL_HEIGHT',0.15)
-!     CALL PSETC('CONTOUR_GRID_VALUE_PLOT','ON')
-  
 !     CALL PSETC('INPUT_FIELD_ORGANIZATION','GAUSSIAN')
       CALL PSETC('INPUT_FIELD_ORGANIZATION','REGULAR')
       CALL PSETR('INPUT_FIELD_INITIAL_LONGITUDE',0.0)
@@ -1153,35 +1280,31 @@ PRINT *,'geo_plot : plot section lon/lat:',anwlon,aselon,aselat,anwlat
 ! set contour intervals
 ! check if field with +/- values
       IF (cmin == -99.) THEN
-!       negative contours
-        IF (zmin < 0) THEN
-         CALL PSETR('CONTOUR_INTERVAL',cint)
-         CALL PSETR('CONTOUR_REFERENCE_LEVEL',0.)
-         CALL PSETR('CONTOUR_SHADE_MIN_LEVEL',-cint*11.0)
-         CALL PSETR('CONTOUR_SHADE_MAX_LEVEL',0.)
-         CALL PSETC('CONTOUR_SHADE_MIN_LEVEL_COLOUR','PURPLE')
-         CALL PSETC('CONTOUR_SHADE_MAX_LEVEL_COLOUR','YELLOW_GREEN')
-         CALL PCONT
-        ENDIF
-!       positive contours
-         CALL PSETR('CONTOUR_INTERVAL',cint)
-         CALL PSETR('CONTOUR_REFERENCE_LEVEL',0.)
-         CALL PSETR('CONTOUR_SHADE_MIN_LEVEL',0.)
-         CALL PSETR('CONTOUR_SHADE_MAX_LEVEL',cint*12.0)
-         CALL PSETC('CONTOUR_SHADE_MIN_LEVEL_COLOUR','YELLOW')
-         CALL PSETC('CONTOUR_SHADE_MAX_LEVEL_COLOUR','RED')
-         CALL PCONT
-
+         levels(1)=-1000.
+         DO level=2,22
+	    levels(level)=(-cint*10.0)+((level-2)*cint)
+	 ENDDO
+	 levels(23)=1000.
+	 
+         CALL PSET1R('CONTOUR_LEVEL_LIST', levels, 23)
+	 CALL PSETC('CONTOUR_SHADE_COLOUR_METHOD', 'LIST')
+!!!      COLOUR TABLE FOR MARKER !!!
+!        CALL PSET1C('CONTOUR_SHADE_COLOUR_TABLE', colours1, 22)
+!!!      COLOUR LIST FOR CELL SHADING !!!
+	 CALL PSET1C('CONTOUR_SHADE_COLOUR_LIST', colours1, 22)
+	 CALL PCONT
       ELSE
-         CALL PSETR('CONTOUR_INTERVAL',cint)
-         CALL PSETR('CONTOUR_REFERENCE_LEVEL',cint)
-         CALL PSETR('CONTOUR_SHADE_MIN_LEVEL',cmin)
-         CALL PSETR('CONTOUR_SHADE_MAX_LEVEL',cmin+cint*21.0)
-         CALL PSETC('CONTOUR_SHADE_MIN_LEVEL_COLOUR','PURPLE')
-         CALL PSETC('CONTOUR_SHADE_MAX_LEVEL_COLOUR','RED')
-!        CALL PSETC('CONTOUR_SHADE_MIN_LEVEL_COLOUR','YELLOW')
-!        CALL PSETC('CONTOUR_SHADE_MAX_LEVEL_COLOUR','RED')
-         CALL PCONT
+         DO level=1,21
+	    levels(level)=cmin+cint*(level-1)
+	 ENDDO
+	 levels(22)=1000.
+         CALL PSET1R('CONTOUR_LEVEL_LIST', levels, 22)
+	 CALL PSETC('CONTOUR_SHADE_COLOUR_METHOD', 'LIST')
+!!!      COLOUR TABLE FOR MARKER !!!
+!	 CALL PSET1C('CONTOUR_SHADE_COLOUR_TABLE', colours2, 21)
+!!!      COLOUR LIST FOR CELL SHADING !!!
+	 CALL PSET1C('CONTOUR_SHADE_COLOUR_LIST', colours2, 21)
+	 CALL PCONT
       ENDIF
 
 ! plot coastline
@@ -1208,4 +1331,3 @@ PRINT *,'geo_plot : plot section lon/lat:',anwlon,aselon,aselat,anwlat
 !---------------------------------------------------------------------------- ---
 
 END PROGRAM sat_geo_plot
-

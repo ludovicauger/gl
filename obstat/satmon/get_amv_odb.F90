@@ -48,7 +48,7 @@ IMPLICIT NONE
     ilon           = 4              ,&
     isat_id        = 5              ,&
     icomp_method   = 6              ,&
-    iqi            = 7              ,&
+    iqi1           = 7              ,&  ! qi with FG information
     ip             = 8              ,&
     iu             = 9              ,&  ! u in odd rows
     iv             = 9              ,&  ! v in even rows
@@ -58,6 +58,7 @@ IMPLICIT NONE
     ian_dep_v      = 11             ,&  ! v in even rows
     iu_old         = 12             ,&  ! uncorrected FG u 
     iv_old         = 13             ,&  ! uncorrected FG v
+    iqi3           = 14             ,&  ! qi without FG information
     iactive        = 1              ,&
     ipassive       = 2              ,&
     irejected      = 3              ,&
@@ -85,6 +86,7 @@ IMPLICIT NONE
   REAL(8), ALLOCATABLE :: data8(:,:)   ! ODB-data array, need kind 8 for ODB
                                                 ! to work
   INTEGER, ALLOCATABLE :: data_flag(:,:) ! ODB-array for flag info
+  REAL(8), ALLOCATABLE :: zdata_flag(:,:) ! ODB-array for flag info (same as data_flag)
   REAL(8), ALLOCATABLE :: data_info(:,:) ! ODB-array for exp info
 
 
@@ -219,12 +221,17 @@ DO poolno=1, npools
 
     IF(ALLOCATED(data8)) DEALLOCATE(data8)
     IF(ALLOCATED(data_flag)) DEALLOCATE(data_flag)
+    IF(ALLOCATED(zdata_flag)) DEALLOCATE(zdata_flag)
 
     ALLOCATE(data8(nra, 0:ncols))
-    ALLOCATE(data_flag(nra_flag, 0:ncols_flag))
+    ALLOCATE(zdata_flag(nra_flag, 0:ncols_flag)) ! odb_get is now REAL(8)-only
 
     rc = odb_get(h, view, data8, nrows, poolno=poolno)
-    rc = odb_get(h, view_flag, data_flag, nrows_flag, poolno=poolno)
+    rc = odb_get(h, view_flag, zdata_flag, nrows_flag, poolno=poolno)
+
+    ALLOCATE(data_flag(nra_flag, ncols_flag))
+    data_flag(1:nra_flag, 1:ncols_flag) = zdata_flag(1:nra_flag, 1:ncols_flag)
+    DEALLOCATE(zdata_flag)
 
   !----------------------------------------------
   ! Close pool
@@ -253,7 +260,7 @@ DO poolno=1, npools
                    data8(irow,ilat)/pi180, &
                    data8(irow,ilon)/pi180, &
                    data8(irow,icomp_method), &
-                   data8(irow,iqi),      &
+                   data8(irow,iqi1),      &
                    data8(irow,ip),      &
                    data8(irow,iu),      &
                    data8(irow+1,iv),      &
@@ -263,6 +270,7 @@ DO poolno=1, npools
                    data8(irow+1,ian_dep_v),      &
                    data8(irow,iu_old),      &
                    data8(irow,iv_old),      &
+                   data8(irow,iqi3),      &
                    data_flag(iamv,iactive), &
                    data_flag(iamv,ipassive), &
                    data_flag(iamv,irejected), &

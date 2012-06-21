@@ -14,10 +14,10 @@ integer, intent(in) :: kfbHandle
 !     Local variables
 integer k1,k2,k3,iret,jc,jj,jbod,iadd,idx,ipos,ia
 integer ilenrobs,ilenrep,inbrep,inbvar,ilenhead,ilenbody,isatid
-real zreptyp,zreplat,zreplon,zreptim,zrepday,zrepflg,zrepsta,zrepevt,zrepblk
+real zreplat,zreplon,zreptim,zrepflg,zrepsta,zrepevt,zrepblk
 real zdtyp,zdpre,zdval,zfgdp,zandp,zober,zfger,zdsta,zdflg,zdevt
-real zinst,zretr,zinstrum
-real zhhmmss,zsec,zmin,ztime
+integer ireptyp,iinst,iretr,iinstrum,irepday,ireptim
+real ztime
 real :: rpi=3.14159265358979
 character(len=8) :: cstatid
 real(kind=8) :: zr8,zindef
@@ -133,22 +133,22 @@ do jj=1,inbrep
   ilenbody=robsar(iadd+9)   ! length of body   (ncmbln)
 
   ! extract and remember header info
-  zreptyp=real(ibits(int(robsar(iadd+19)),0,10)) ! obstype   (ncmoch)
-  zinst=real(ibits(int(robsar(iadd+19)),10,10)) ! instrument  table 658
-  zretr=real(ibits(int(robsar(iadd+19)),20,6))  ! retrieval type table 659
+  ireptyp=ibits(int(robsar(iadd+19)),0,10) ! obstype   (ncmoch)
+  iinst=ibits(int(robsar(iadd+19)),10,10) ! instrument  table 658
+  iretr=ibits(int(robsar(iadd+19)),20,6)  ! retrieval type table 659
   zreplat=robsar(iadd+37) ! latitude  (ncmlat)
   zreplon=robsar(iadd+38) ! longitude (ncmlon)
-  zhhmmss=robsar(iadd+21) ! hhmmss time (ncmetm)
-  zrepday=robsar(iadd+20) ! yyyymmdd day (ncmdat)
+  ireptim=nint(robsar(iadd+21)) ! hhmmss time (ncmetm)
+  irepday=nint(robsar(iadd+20)) ! yyyymmdd day (ncmdat)
   zrepflg=robsar(iadd+23) ! report flags (ncmrfl)
   zrepsta=robsar(iadd+24) ! report status (ncmrst)
   zrepevt=robsar(iadd+25) ! report events (ncmevt)
   zrepblk=robsar(iadd+26) ! report blacklist events (ncmrble)
-  if(zreptyp==rindef) call abor1('cmaread: Error, undefined report code type')
+  if(ireptyp==nindef) call abor1('cmaread: Error, undefined report code type')
   if(zreplat==rindef) call abor1('cmaread: Error, undefined report latitude')
   if(zreplon==rindef) call abor1('cmaread: Error, undefined report longitude')
-  if(zhhmmss==rindef) call abor1('cmaread: Error, undefined report time')
-  if(zrepday==rindef) call abor1('cmaread: Error, undefined report date')
+  if(ireptim==nindef) call abor1('cmaread: Error, undefined report time')
+  if(irepday==nindef) call abor1('cmaread: Error, undefined report date')
 
   ! Extract station ID string
   do jc=1,8
@@ -158,33 +158,30 @@ do jj=1,inbrep
   ! convert lat/lon into degrees, time into decimal hours
   zreplat=zreplat*180./rpi
   zreplon=zreplon*180./rpi
-  zsec=mod(zhhmmss,100.)
-  zmin=(mod(zhhmmss,10000.)-zsec)/100.
-  zreptim=float(int(zhhmmss/10000.))+zmin/60.+zsec/3600.
 
   ! Generate composite instrument number
-  zinstrum=99999.  ! this value means 'no instrument'
-  select case(int(zreptyp))
+  iinstrum=99999   ! this value means 'no instrument'
+  select case(ireptyp)
     case(8)    ! ERS: sat ID
       read(cstatid,fmt='(i8)',err=995) isatid
-      zinstrum=float(isatid)
+      iinstrum=isatid
     case(86)    ! SATEM: sat ID
       read(cstatid,fmt='(i8)',err=995) isatid
-      zinstrum=float(isatid)
+      iinstrum=isatid
     case(88)    ! SATOB: sat ID and method (1=IR 2=vis 3=VW)
       read(cstatid,fmt='(i8)',err=995) isatid
-      zinstrum=float(isatid*10)+zretr
+      iinstrum=isatid*10+iretr
     case(89)    ! SATOBHD: sat ID (1=IR 2=vis 3=VW)
       read(cstatid,fmt='(i8)',err=995) isatid
-      zinstrum=float(isatid*10)+zretr
+      iinstrum=isatid*10+iretr
     case(211)   ! RTOVS: sat ID and cloudiness (1=clear 2=part 3=cloudy)
       read(cstatid,fmt='(i8)',err=995) isatid
-      zinstrum=float(isatid*10)+zretr
+      iinstrum=isatid*10+iretr
   end select
 
-  if(iverb>2) print*,'cmaread: zreptyp,zreplat,zreplon,zhhmmss,zrepday=', &
-                               zreptyp,zreplat,zreplon,zhhmmss,zrepday
-  if(iverb>2) print*,'cmaread: zinst,zretr=',zinst,zretr
+  if(iverb>2) print*,'cmaread: ireptyp,zreplat,zreplon,ireptim,irepday=', &
+                               ireptyp,zreplat,zreplon,ireptim,irepday
+  if(iverb>2) print*,'cmaread: iinst,iretr=',iinst,iretr
 
   do jbod=1,inbvar
     ia=iadd+ilenhead+(jbod-1)*ilenbody
@@ -206,21 +203,18 @@ do jj=1,inbrep
     if ((zdtyp==rindef).or.(zdval==rindef)) cycle   
 
     ! rectify vertical coordinate for some special obstypes
-    if(zreptyp==86.) zdpre=jbod  ! satem-7 layers -> layer index
+    if(ireptyp==86) zdpre=jbod  ! satem-7 layers -> layer index
     ! RTOVS= mixture of 4 satem-dz and 27 Tb (correctly indexed by zdpre)
-    if((zreptyp==211.).and.(zdtyp==57.)) zdpre=jbod  ! satem-4 layers
+    if((ireptyp==211).and.(zdtyp==57.)) zdpre=jbod  ! satem-4 layers
 
     ! Load data into mfbk/rfbk array
     idx=idx+1
     if (idx>nbdata) call abor1('cmaread: internal mfbk/rfbk indexing error.')
     ! Real part:
-    rfbk(idx,irtyp)=zreptyp
     rfbk(idx,idtyp)=zdtyp
-    rfbk(idx,irins)=zinstrum
     rfbk(idx,irlat)=zreplat
     rfbk(idx,irlon)=zreplon
     rfbk(idx,idpre)=zdpre   ! might be undefined
-    rfbk(idx,irtim)=zreptim
     rfbk(idx,idval)=zdval
     rfbk(idx,ifgdp)=zfgdp
     rfbk(idx,iandp)=zandp
@@ -233,8 +227,11 @@ do jj=1,inbrep
     rfbk(idx,ipbgr)=robsar(ia+19)
     rfbk(idx,ipval)=robsar(ia+20)
     rfbk(idx,ibcor)=0.  ! not supported yet
-    rfbk(idx,idate)=zrepday
     ! Integer part:
+    mfbk(idx,idate)=irepday
+    mfbk(idx,irtim)=ireptim
+    mfbk(idx,irtyp)=ireptyp
+    mfbk(idx,irins)=iinstrum
     mfbk(idx,idsta)=ishft(int(zdsta),1)
     mfbk(idx,irsta)=int(zrepsta) ! ditto
     mfbk(idx,irevt)=int(zrepevt) ! ditto

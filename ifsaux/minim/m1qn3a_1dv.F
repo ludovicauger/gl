@@ -1,9 +1,10 @@
       subroutine m1qn3a_1dv (n1d_x, n1d_y, n1d_z, n_max,       
-     +                       knumb, kstglo, ktp_lev,
+     +                       knumb, kstglo,
      +                       p1d_x_fg           , 
      +                       p1d_x_xt           , 
      +                       p1d_b_evec         , 
      +                       p1d_b_eval         , 
+     +                       p1d_x_sigb         , 
      +                       p1d_y              ,      
      +                       p1d_r_inv          ,      
      +                       xj_o               , 
@@ -11,7 +12,7 @@
      +                   prosca, ctonb_1dv, ctcab_1dv , 
      /                   n,x,f,g,dxmin,df1,
      /                   epsg,impres,io,mode,niter,nsim,inmemo,m,jmin,
-     /                   jmax,d,gg,diag,aux,alpha,ybar,sbar)
+     /                   jmax,d,gg,diag,aux,alpha,ybar,sbar, ld_inc)
 c----
 c
 c     Code d'optimisation proprement dit.
@@ -24,17 +25,18 @@ c23456789012345678901234567890123456789012345678901234567890123456789012
       implicit none
  
       integer n1d_x,n1d_y,n1d_z
-      integer n_max,knumb,kstglo,ktp_lev
+      integer n_max,knumb,kstglo
       real    p1d_b_evec (n1d_x,n1d_x)
       real    p1d_x_fg   (n1d_x) 
       real    p1d_b_eval (n1d_x)
+      real    p1d_x_sigb (n1d_x)
       real    p1d_x_xt   (n1d_z)  
       real    p1d_y      (n1d_y) 
       real    p1d_r_inv  (n1d_y,n1d_y) 
       real    xj_o (0:n_max), xj_b (0:n_max)
  
  
-      logical inmemo
+      logical inmemo, ld_inc
       integer n,impres,io,mode,niter,nsim,m,jmin,jmax        
       real    x(n),f,g(n),dxmin,df1,epsg,d(n),gg(n),
      /     diag(n),aux(n),
@@ -177,18 +179,22 @@ c
           if (mod(niter,-impres).eq.0) then
               indic=1
               call onedvar_simul (n1d_x, n1d_y, n1d_z, n_max, 
-     +                            knumb, kstglo, ktp_lev,
+     +                            knumb, kstglo,
      +                            x                  , 
      +                            p1d_x_fg           , 
      +                            p1d_x_xt           , 
      +                            p1d_b_evec         , 
      +                            p1d_b_eval         , 
+     +                            p1d_x_sigb         , 
      +                            p1d_y              ,      
      +                            p1d_r_inv          , 
      +                            niter              , 
      +                            xj_o               , 
      +                            xj_b               , 
-     +                            g                 )
+     +                            g                  ,
+     +                            ld_inc)
+              if (ld_inc) return
+     
               f=xj_b(niter)+xj_o(niter)
               goto 100
           endif
@@ -219,18 +225,21 @@ c
       r1=sngl(hp0)
 c
       call mlis0_1dv (n1d_x, n1d_y, n1d_z, n_max,
-     +                knumb, kstglo, ktp_lev,
+     +                knumb, kstglo,
      +                p1d_x_fg           , 
      +                p1d_x_xt           , 
      +                p1d_b_evec         , 
      +                p1d_b_eval         , 
+     +                p1d_x_sigb         , 
      +                p1d_y              ,      
      +                p1d_r_inv          ,      
      +                xj_o               , 
      +                xj_b               , 
      +                prosca             , 
      +                n,x,f,r1,t,tmin,tmax,d,g,rm2,rm1,
-     /                impres,io,moderl,isim,nsim,aux,niter)
+     +                impres,io,moderl,isim,nsim,aux,niter, 
+     +                ld_inc)
+      if (ld_inc) return
 c
 c         --- mlis0 renvoie les nouvelles valeurs de x, f et g
 c

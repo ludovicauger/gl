@@ -165,7 +165,7 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NSTBCD   ,&
             &NSTB86   ,NSTB87   ,NSST     ,NDRIBU   ,&
             &NTEMP    ,NPILOT   ,NSATEM   ,NSTMCD   ,NSTOVS   ,&
             &NSTRO3   ,NGTHRB   ,NGTHR1   ,NGTHR2   ,NSSMI    ,&
-            &NPAOB    ,NSCATT   ,NRARAD
+            &NPAOB    ,NSCATT   ,NLIMB
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMNUMC  , ONLY : RADIANS  ,RDEGREE  ,RTT      ,R2ES     ,&
             &R3LES    ,R3IES    ,R4LES    ,R4IES    ,RTWAT    ,&
@@ -1516,9 +1516,9 @@ ELSEIF(IOBTYP == NSCATT)                THEN
     ENDDO
   ENDIF
 
-!*          1.12        RAW RADIANCE
+!*          1.12        LIMB OBSERVATIONS
 
-ELSEIF(IOBTYP == NRARAD)                THEN
+ELSEIF(IOBTYP == NLIMB)                THEN
 ENDIF
 !*
 !-----------------------------------------------------------------------
@@ -1951,9 +1951,9 @@ DO J = ISTART,IEND,ISKIP
 
     WRITE(NOUT,'('' '',6(F9.2,1X))')ZBEAMAZ,ZBEAMIA,ZKP,ZRESFS,ZRESSS,ZDIRSK
 
-!*          2.13        RAW RADIANCE
+!*          2.13        LIMB OBSERVATIONS
 
-  ELSEIF(IOBTYP == NRARAD)                THEN
+  ELSEIF(IOBTYP == NLIMB)                THEN
   ENDIF
 
 !*          2.15        ADJUST INNER POINTER

@@ -96,6 +96,7 @@ C
       NVIND=2147483647
       IOBS=0
       KRQL=0
+      N=0
       NR=0
       KREQ(1)=0
       KREQ(2)=0

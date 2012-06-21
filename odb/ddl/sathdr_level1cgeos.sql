@@ -1,13 +1,10 @@
 //
 //-- ODB/SQL file 'sathdr_level1cgeos.sql'
 //
-//   Last updated:  24-May-2000
+//   Last updated:  02-Feb-2005
 //
 
 SET $tslot = -1;
-// SET $kset = 0;
-SET $obstype = 0;
-SET $codetype = 0;
 
 CREATE VIEW sathdr_level1cgeos AS
   SELECT seqno  READONLY,         // r/o; MUST BECOME FIRST
@@ -32,9 +29,8 @@ CREATE VIEW sathdr_level1cgeos AS
          landsurf_height,         // r/o
          skintemp,                // r/o
          press_2,                 // r/o
-  FROM   index, hdr, sat, atovs
+  FROM   timeslot_index, index, hdr, sat, atovs
   WHERE	 obstype = $satem
     AND  codetype = $rad1c
-//  AND  obschar.codetype = $rad1c
-    AND  (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
+    AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
 ;

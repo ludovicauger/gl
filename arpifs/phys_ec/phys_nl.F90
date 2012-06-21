@@ -1,4 +1,4 @@
-SUBROUTINE PHYS_NL (KPRINT, KLEV, KLON, KTP_LEV, &        
+SUBROUTINE PHYS_NL (KPRINT, KLEV, KLON, &        
                  &  PT                , &
                  &  PQ                , &
                  &  PP                , &
@@ -28,11 +28,10 @@ SUBROUTINE PHYS_NL (KPRINT, KLEV, KLON, KTP_LEV, &
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK,   DR_HOOK
 USE YOMDYN  , ONLY: TSTEP
-USE YOEPHY  , ONLY: LEPCLD
 
 IMPLICIT NONE
 
-INTEGER (KIND=JPIM), INTENT ( IN)                            :: KPRINT, KLEV, KLON, KTP_LEV
+INTEGER (KIND=JPIM), INTENT ( IN)                            :: KPRINT, KLEV, KLON
 REAL    (KIND=JPRB), INTENT ( IN),   DIMENSION (KLON,KLEV)   :: PP, PT, PQ
 REAL    (KIND=JPRB), INTENT ( IN),   DIMENSION (KLON,KLEV+1) :: PPH
 REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON,KLEV)   :: PTENQ, PTENT
@@ -43,12 +42,14 @@ REAL    (KIND=JPRB), INTENT (OUT),   DIMENSION (KLON)        :: PFLS, PFLC
 
 !* Local
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZU, ZV, ZW, ZTENU, ZTENV, ZQSAT, ZCAPE
-REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZGEOM1, ZARPRC, ZMFUDE_RATE, ZMFDDE_RATE
+REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZGEOM1, ZMFUDE_RATE, ZMFDDE_RATE
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZLU, ZLUDE, ZMFU, ZMFD 
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV+1) :: ZGEOMH, ZFPLCL, ZFPLCN, ZFHPCL, ZFHPCN 
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV+1) :: ZFHPSL, ZFHPSN, ZFPLSL, ZFPLSN
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV+1) :: ZDIFTQ, ZDIFTS, ZDIFCQ, ZDIFCS
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV+1) :: ZSTRCU, ZSTRCV, ZFCCQL, ZFCCQN
+
+REAL (KIND=JPRB), DIMENSION (KLON)        :: ZARPRC
 
 REAL (KIND=JPRB) :: ZTSPHY
 
@@ -57,7 +58,7 @@ INTEGER (KIND=JPIM) :: ISTEP, ISTART, IIDIA, IFDIA, ITDIA
 INTEGER (KIND=JPIM) :: JL, JK 
      
 LOGICAL, DIMENSION (KLON) :: LLLAND, LLCUM, LLSC 
-LOGICAL :: LLSLPHY
+LOGICAL :: LLSLPHY, LLRAIN
       
 REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -75,12 +76,15 @@ ISTART =    1
 ITOPC  = KLEV
 IBASC  =    1
 
-LEPCLD  = .FALSE.
+LLRAIN  = .TRUE.
 LLSLPHY = .FALSE.
 LLLAND  = .FALSE. ! Force the estimation of precipitation over oceans
 
 !   TIME STEP
 ZTSPHY = TSTEP
+
+ZMFUDE_RATE (:,:) = 0.0_JPRB
+ZMFDDE_RATE (:,:) = 0.0_JPRB
          
 ZU    (:,:) = 0.0_JPRB
 ZV    (:,:) = 0.0_JPRB 
@@ -108,7 +112,7 @@ CALL SATUR (IIDIA, IFDIA, KLON, ITDIA, KLEV, PP, PT, ZQSAT, 2)
 
 !* Simplified convection scheme     
 CALL CUCALLN2 (IIDIA  , IFDIA , KLON  , ITDIA , KLEV          , &
-            &  ISTEP  , ISTART, LLLAND, LLSLPHY               , &
+            &  ISTEP  , ISTART, LLLAND, LLSLPHY, LLRAIN       , &
             &  ZTSPHY                                         , &
             &  PT     , PQ    , ZU    , ZV                    , &
             &  ZW     , ZDIFTQ, ZDIFTS, PSTRTU, PSTRTV        , &
@@ -123,7 +127,7 @@ CALL CUCALLN2 (IIDIA  , IFDIA , KLON  , ITDIA , KLEV          , &
 
 !* Simplified clouds scheme
 CALL CLOUDST (IIDIA,  IFDIA,  KLON,    ITDIA, KLEV, &
-            & LLSLPHY, ZTSPHY                     , &
+            & LLSLPHY, LLRAIN, ZTSPHY             , &
             & PPH    , PP  ,    PQ,    ZQSAT, PT  , &
             & ZLUDE  , ZLU                        , &
             & PTENT  , PTENQ                      , &
@@ -139,18 +143,10 @@ DO JL = 1, KLON
 !       ZFPLSN (JL,JK) = MAX (0.0_JPRB, ZFPLSN (JL,JK))
 !    ENDDO
     DO JK = 1, KLEV
-       IF (JK > KTP_LEV) THEN
-          PRAIN3D (JL,JK) = (ZFPLSL (JL,JK  ) + ZFPLCL (JL,JK  ) &
-                        & +  ZFPLSL (JL,JK+1) + ZFPLCL (JL,JK+1))*0.5_JPRB
-          PSNOW3D (JL,JK) = (ZFPLSN (JL,JK  ) + ZFPLCN (JL,JK  ) &
-                        & +  ZFPLSN (JL,JK+1) + ZFPLCN (JL,JK+1))*0.5_JPRB
-       ELSE
-          PRAIN3D (JL,JK) = 0.0_JPRB          
-          PSNOW3D (JL,JK) = 0.0_JPRB        
-          PDQL    (JL,JK) = 0.0_JPRB
-          PDQI    (JL,JK) = 0.0_JPRB
-          PDCC    (JL,JK) = 0.0_JPRB
-       ENDIF
+       PRAIN3D (JL,JK) = (ZFPLSL (JL,JK  ) + ZFPLCL (JL,JK  ) &
+                     & +  ZFPLSL (JL,JK+1) + ZFPLCL (JL,JK+1))*0.5_JPRB
+       PSNOW3D (JL,JK) = (ZFPLSN (JL,JK  ) + ZFPLCN (JL,JK  ) &
+                     & +  ZFPLSN (JL,JK+1) + ZFPLCN (JL,JK+1))*0.5_JPRB
     ENDDO
     PFLC (JL) = ZFPLCL (JL,KLEV+1) + ZFPLCN (JL,KLEV+1)
     PFLS (JL) = ZFPLSL (JL,KLEV+1) + ZFPLSN (JL,KLEV+1)

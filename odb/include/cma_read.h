@@ -17,7 +17,7 @@ FUNC_NAME(const integer4 *unit,
   if (iostuff_debug) 
     fprintf(stderr,"%s(%d,w=%d) ", FUNC_STR, *unit, *kbufsize);
 
-  if (index >= 0 && index < MAXCMAIO) {
+  if (index >= 0 && index < CMA_get_MAXCMAIO()) {
     IOcma *pcmaio = &cmaio[index];
 
     if (pcmaio->io.is_inuse) {
@@ -67,6 +67,7 @@ FUNC_NAME(const integer4 *unit,
 
 	    ALLOC(tmpbuf, chunk);
 	    rc = upcma(can_swp_data, fp, NULL,
+		       NULL, 0, 1,
 		       tmpbuf, chunk,
 		       pcmaio->hdr,
 		       &bytes_in, &bytes_out);
@@ -81,6 +82,7 @@ FUNC_NAME(const integer4 *unit,
 	  else {
 	    int bytes_in, bytes_out;
 	    rc = upcma(can_swp_data, fp, NULL,
+		       NULL, 0, 1,
 		       pbuf, bufsize,
 		       NULL,
 		       &bytes_in, &bytes_out);

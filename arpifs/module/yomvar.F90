@@ -14,6 +14,14 @@ SAVE
 ! L_CHECK_CONVERGENCE : .T. = ABORT IF THE MINIMIZATION FAILS
 ! R_NORM_REDUCTION_ABORT_LEVEL: = ABORT IF THE RATIO OF FINAL/INITIAL
 !                            GRADIENT NORM SQUARED EXCEEDS THIS FACTOR
+! L_CHECK_GRADIENT: .T. => CONGRAD checks its gradient each iteration.
+!                          (This performs an additional call to SIM4D each iteration.
+!                           If a problem is found, the gradient is written out and
+!                           the minimization aborts.)
+! RTOL_CHECK_GRADIENT: Gradient error norm (relative to gradient norm) required
+!                      to trigger an abort if L_CHECK_GRADIENT==.T..
+! LCO2    : .T. = SWITCH FOR CO2 SINK VARIABLE
+! LCO2ANER: .T. = SWITCH FOR CO2 ANALYSIS ERROR
 ! LTOVSCV : .T. = SWITCH FOR TOVS CONTROL VARIABLE
 ! LTSCV : .T. = SWITCH FOR TS CONTROL VARIABLE
 ! LTOVSREP: .T. = Reproducible TOVS scalar product
@@ -68,6 +76,14 @@ SAVE
 ! NWRIEVEC: Maximum number of Hessian eigenvectors to write
 ! LEVECCNTL : .T. ===> write eigenvectors in control space (before CHAVARIN)
 ! LEVECGRIB : .T. ===> write eigenvectors in GRIB format
+! N_DIAGS_CONVERGENCE: Convergence diagnostics level
+!                      0 - No diagnostics
+!                      1 - Print diagnostics if bad convergence
+!                      2 - Print diagnostics
+! N_DIAGS_EIGENVECS  : Save eigenvectors in GRIB (could replace LEVECGRIB)
+!                      0 - Don't save eigenvectors
+!                      1 - Save eigenvectors if bad convergence
+!                      2 - Save eigenvectors
 ! LWRISIGB: .T. ===> write standard deviation of background error
 ! LWRISIGA: .T. ===> write standard deviation of analysis   error
 ! LWRISIGF: .T. ===> write standard deviation of forecast   error
@@ -149,7 +165,10 @@ SAVE
 ! N_INFO_CONTENT_METHOD : 1 => Use Bai et al's algorthm
 !                         2 => Use analysis-difference method
 ! N_INFO_CONTENT_SEED : Random number seed for randomized trace estimate.
-
+! LPROPTL: .T. => 3DFGAT through 4DVAR looping with backward TL propagation
+! LAEOLUSAMD  : .F. = include Aeolus production of auxiliary met data
+! LAEOLUSL2BP : .F. = include Aeolus L2B processing
+! LAEROD     : .F. = include Aerosol optical depth processing
 INTEGER(KIND=JPIM), PARAMETER :: JPNRFT=40
 INTEGER(KIND=JPIM) :: NREFTS(0:JPNRFT)
 INTEGER(KIND=JPIM) :: NANATS(0:JPNRFT)
@@ -185,6 +204,8 @@ INTEGER(KIND=JPIM) :: NITER4D
 INTEGER(KIND=JPIM) :: NBGTRUNC
 INTEGER(KIND=JPIM) :: NITERGCV
 INTEGER(KIND=JPIM) :: NWRIEVEC
+INTEGER(KIND=JPIM) :: N_DIAGS_CONVERGENCE
+INTEGER(KIND=JPIM) :: N_DIAGS_EIGENVECS
 REAL(KIND=JPRB) :: RDX
 REAL(KIND=JPRB) :: ALPHAG
 REAL(KIND=JPRB) :: ALPHAV
@@ -195,6 +216,7 @@ REAL(KIND=JPRB) :: R_NORM_REDUCTION_ABORT_LEVEL
 REAL(KIND=JPRB) :: GCVJO
 REAL(KIND=JPRB) :: ZEPSNEG
 REAL(KIND=JPRB) :: R_MAX_CNUM_PC
+REAL(KIND=JPRB) :: RTOL_CHECK_GRADIENT
 LOGICAL :: LTEST
 LOGICAL :: LREPRO4DVAR
 LOGICAL :: LTRREF
@@ -227,6 +249,7 @@ LOGICAL :: LBGOBS
 LOGICAL :: LBGM
 LOGICAL :: LANOBS
 LOGICAL :: L_CHECK_CONVERGENCE
+LOGICAL :: L_CHECK_GRADIENT
 LOGICAL :: LJCDFI
 LOGICAL :: LUSEJCDFI
 LOGICAL :: LUSEJCNMI
@@ -244,8 +267,14 @@ LOGICAL :: LAVARC
 LOGICAL :: LAMV_REASSIGN_PASSIVE
 LOGICAL :: LREO3_BCOR
 LOGICAL :: L_INFO_CONTENT
+LOGICAL :: LCO2
+LOGICAL :: LCO2ANER
 LOGICAL :: L_GUESS_RUNTIME
 LOGICAL :: L_OPENMP_CV
+LOGICAL :: LPROPTL
+LOGICAL :: LAEOLUSAMD
+LOGICAL :: LAEOLUSL2BP
+LOGICAL :: LAEROD
 INTEGER(KIND=JPIM) :: N_INFO_CONTENT_METHOD
 INTEGER(KIND=JPIM) :: N_INFO_CONTENT_SEED
 INTEGER(KIND=JPIM) :: N1IMP

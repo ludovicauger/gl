@@ -1,8 +1,15 @@
       PROGRAM hex2bufr
+#ifdef NAG
+      use f90_unix_env,  only: iargc, getarg
+      use f90_unix_proc, only: exit
+#endif
       implicit none
       integer, allocatable :: msg(:)
       integer n, io, rc
-      integer numargs, iargc
+      integer numargs
+#ifndef NAG
+      integer iargc
+#endif
       character(len=256) filename, arg
 
       numargs = iargc()

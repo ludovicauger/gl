@@ -14,22 +14,22 @@
   INTEGER, PARAMETER :: JPNX=8
   INTEGER, PARAMETER :: JPCHAN=27
   INTEGER         :: nobs(JPCHAN)
-  REAL(KIND=LONG) :: vmean_dep(JPCHAN), vmean_abs(JPCHAN)
-  REAL(KIND=LONG) :: vstd_dep(JPCHAN), vstd_abs(JPCHAN)
+  REAL(KIND=JPIL) :: vmean_dep(JPCHAN), vmean_abs(JPCHAN)
+  REAL(KIND=JPIL) :: vstd_dep(JPCHAN), vstd_abs(JPCHAN)
   INTEGER         :: nobst(JPCHAN)
-  REAL(KIND=LONG) :: vmean_dept(JPCHAN), vmean_abst(JPCHAN)
-  REAL(KIND=LONG) :: vstd_dept(JPCHAN), vstd_abst(JPCHAN)
+  REAL(KIND=JPIL) :: vmean_dept(JPCHAN), vmean_abst(JPCHAN)
+  REAL(KIND=JPIL) :: vstd_dept(JPCHAN), vstd_abst(JPCHAN)
 
   INTEGER :: nband(6), nbandl(6,0:1), n_band_ch(3,6,JPNY,0:1)
   INTEGER :: nbandt(6), nbandlt(6,0:1), n_band_cht(3,6,JPNY,0:1)
 
   INTEGER         :: nobsy(JPNY)
-  REAL(KIND=LONG) :: xbar(JPNY,JPNX), ybar(JPNY)
-  REAL(KIND=LONG) :: xcov(JPNY,JPNX,JPNX), ycov(JPNY), xycov(JPNY,JPNX)
+  REAL(KIND=JPIL) :: xbar(JPNY,JPNX), ybar(JPNY)
+  REAL(KIND=JPIL) :: xcov(JPNY,JPNX,JPNX), ycov(JPNY), xycov(JPNY,JPNX)
 
   INTEGER         :: nobsyt(JPNY)
-  REAL(KIND=LONG) :: xbart(JPNY,JPNX), ybart(JPNY)
-  REAL(KIND=LONG) :: xcovt(JPNY,JPNX,JPNX), ycovt(JPNY), xycovt(JPNY,JPNX)
+  REAL(KIND=JPIL) :: xbart(JPNY,JPNX), ybart(JPNY)
+  REAL(KIND=JPIL) :: xcovt(JPNY,JPNX,JPNX), ycovt(JPNY), xycovt(JPNY,JPNX)
 
 ! Start of Routine.
 ! -----------------

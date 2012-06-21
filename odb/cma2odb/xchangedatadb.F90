@@ -158,21 +158,21 @@ do jpool=1,kpools
     allocate(ROBHDR(nra,0:ncols))
     CALL fillin(ROBHDR)
   ELSEIF (LLmobhdr) then
-    allocate(MOBHDR(nra,0:ncols))
-    CALL ifillin(MOBHDR)
+    allocate(ROBHDR(nra,0:ncols))
+    CALL fillin(ROBHDR)
     if (clwhat == 'INDEX' .and. MDB_ABNOB_AT_INDEX /= UNDEFDB_actual) then
       !-- Don't inherit ABNOB-values, but reset them as would have been done in tslotindex.F90
-      MOBHDR(:,MDB_ABNOB_AT_INDEX) = -abs(MDIDB) ! This abs() convention has to go !!
+      ROBHDR(:,MDB_ABNOB_AT_INDEX) = -abs(MDIDB) ! This abs() convention has to go !!
     endif
     if (clwhat == 'INDEX' .and. MDB_KSET_AT_INDEX /= UNDEFDB_actual) then
       !-- Don't inherit KSET-values, but reset them as would have been done in tslotindex.F90
-      MOBHDR(:,MDB_KSET_AT_INDEX) = 0
+      ROBHDR(:,MDB_KSET_AT_INDEX) = 0
     endif
     if (clwhat == 'INDEX' .and. MDB_MAPOMM_AT_INDEX /= UNDEFDB_actual) then
       !-- Don't inherit MAPOMM-values, but reset them as would have been done in tslotindex.F90
-      MOBHDR(:,MDB_MAPOMM_AT_INDEX) = -abs(MDIDB) ! This abs() convention has to go !!
+      ROBHDR(:,MDB_MAPOMM_AT_INDEX) = -abs(MDIDB) ! This abs() convention has to go !!
     endif
-    if ((L_canari).and.(clwhat == 'INDEX')) MOBHDR(:,MDB_TSLOT_AT_INDEX)=1
+    if ((L_canari).and.(clwhat == 'INDEX')) ROBHDR(:,MDB_TSLOT_AT_INDEX)=1
   ELSEIF (LLrobody) then
     allocate(ROBODY(nra,0:ncols))
     CALL fillin(ROBODY)
@@ -243,25 +243,6 @@ if (jpool == 1) CALL quick_mapvardb(cltable, ncols)
 
 IF (LHOOK) CALL DR_HOOK('FILLIN',1,ZHOOK_HANDLE)
 END SUBROUTINE fillin
-
-SUBROUTINE ifillin(array)
-implicit none
-INTEGER(KIND=JPIM), intent(out) :: array(:,0:)
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('IFILLIN',0,ZHOOK_HANDLE)
-do jcol=1,ncols
-  jrow = 0
-!OCL NOVREC
-  do j=1,NROWS_ROBSU
-    if (ROBSU(j,MDB_TARGET_AT_INDEX) == jpoolid) then
-      jrow = jrow + 1
-      array(jrow,jcol) = ROBSU(j,idx(jcol))
-    endif
-  enddo
-enddo
-if (jpool == 1) CALL quick_mapvardb(cltable, ncols)
-IF (LHOOK) CALL DR_HOOK('IFILLIN',1,ZHOOK_HANDLE)
-END SUBROUTINE ifillin
 
 SUBROUTINE quick_mapvardb(cdtable, kcols)
 implicit none

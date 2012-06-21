@@ -40,7 +40,7 @@ SUBROUTINE OBADAT
 !        H. Jarvinen   14/01/98 : Support re-running IFS with used CMA
 !        E. Gerard     05/05/99 : LSSPASS can be .FALSE.
 !        S. Saarinen   19/06/02 : Call a new routine SUOBSADDR
-
+!        N. Bormann    23/12/04 : RARAD becomes LIMB
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -127,7 +127,6 @@ ENDIF
 
 !*          1.1.1 GET NAMELISTS AND FIX DDRS HERE FOR NOW
 
-CALL GSTATS(1935,0)
 CALL POSNAM(NULNAM,'NAMOBS')
 READ(NULNAM,NAMOBS)
 CALL POSNAM(NULNAM,'NAMMKODB')
@@ -144,7 +143,7 @@ IF(LODBDDRMOD) THEN
      & IDDR1(NCD1NSY),IDDR1(NCD1NAI),IDDR1(NCD1NSA),IDDR1(NCD1NDB ),&
      & IDDR1(NCD1NTE),IDDR1(NCD1NPI),IDDR1(NCD1NSM),IDDR1(NCD1NT  ),&
      & IDDR1(NCD1NAT ),&
-     & IDDR1(NCD1NPA),IDDR1(NCD1SC ),IDDR1(NCD1NRR),IDDR1(NCD1NSSM),&
+     & IDDR1(NCD1NPA),IDDR1(NCD1SC ),IDDR1(NCD1NLM),IDDR1(NCD1NSSM),&
      & IDDR1(NCD1NRO3),&
      & IDDR1(NCD1AL  )                                               )  
     CALL IFSODBDDR2F(IDDR2,15,15,15)
@@ -305,7 +304,7 @@ LMPPILOT= BTEST(IMODPFI,6)
 LMPSATEM= BTEST(IMODPFI,7)
 LMPPAOB = BTEST(IMODPFI,8)
 LMPSCAT = BTEST(IMODPFI,9)
-LMPRRAWR= BTEST(IMODPFI,10)
+LMPLIMB = BTEST(IMODPFI,10)
 
 !*          1.10.8  NO. OF MODEL SURFACE VARIABLES
 
@@ -437,7 +436,6 @@ WRITE(NULOUT,'('' NO1DVLVS= '',I4,'' NO1DVVAS= '',I4,&
 WRITE(NULOUT,'('' NOMODSV= '',I4,'' NOMODLV= '',I4,&
  & '' NOMODUV= '',I4)')&
  & NOMODSV,NOMODLV,NOMODUV  
-CALL GSTATS(1935,1)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('OBADAT',1,ZHOOK_HANDLE)

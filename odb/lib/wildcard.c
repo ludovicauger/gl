@@ -8,6 +8,9 @@
 #define REGEX(p,s)        status = regexec(&p,s,0,NULL,0)
 #define REGFREE(p)        regfree(&p)
 #else
+#ifdef ALPHA
+#define _XOPEN_SOURCE_EXTENDED 1
+#endif
 #include <libgen.h>
 #define REGEX_DEF(p)      char *p
 #define REGCMP(p,pattern) p = regcmp(pattern,NULL), status = (p ? 0 : 1)

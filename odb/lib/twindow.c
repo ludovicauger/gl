@@ -7,10 +7,12 @@
 #include <stdlib.h>
 #define boolean int
 #define PUBLIC
+#define PRIVATE static
 #else
 #include "odb.h"
 #endif
 
+PRIVATE int allow_sec_error = 0; /* When non-zero, allows seconds to be > 59 ==> fixed to 59s */
 
 /* secdiff() from Y2K-compliant ECLIB */
 
@@ -37,7 +39,13 @@ secdiff(const _int32_t *const year1,
 	_int32_t *const seconds,
 	_int32_t *const ret);
 
-XPRIVATE _int32_t RC_tdiff = 0;
+PRIVATE _int32_t RC_tdiff = 0;
+
+PUBLIC void
+codb_allow_time_error_(int *p_allow_sec_error)
+{
+  if (p_allow_sec_error) allow_sec_error = *p_allow_sec_error;
+}
 
 PUBLIC int
 ODB_tdiff(int target_date,  /* Date to be checked */   
@@ -97,7 +105,10 @@ ODB_twindow(int target_date,  /* Date to be checked */
   left_margin *= sign;
 
   if (min > 59) rc++;
-  if (sec > 59) rc++;
+  if (sec > 59) {
+    if (allow_sec_error) sec = 59;
+    else rc++;
+  }
 
   if (rc == 0) {
     leftsec = hour * 3600 + min * 60 + sec;
@@ -112,7 +123,10 @@ ODB_twindow(int target_date,  /* Date to be checked */
   right_margin *= sign;
 
   if (min > 59) rc++;
-  if (sec > 59) rc++;
+  if (sec > 59) {
+    if (allow_sec_error) sec = 59;
+    else rc++;
+  }
 
   if (rc == 0) {
     rightsec = hour * 3600 + min * 60 + sec;

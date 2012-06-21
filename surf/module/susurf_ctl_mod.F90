@@ -1,6 +1,6 @@
 MODULE SUSURF_CTL_MOD
 CONTAINS
-SUBROUTINE SUSURF_CTL
+SUBROUTINE SUSURF_CTL(PTHRFRTI)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -60,6 +60,7 @@ USE CPTAVE_MOD
 !     J.F. Estrade *ECMWF* 03-10-01 move in surf vob
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     P. Viterbo    24-05-2004      Change surface units
+!     P. Viterbo   ECMWF   03-12-2004  Include user-defined RTHRFRTI
 !     ------------------------------------------------------------------
 
 #endif
@@ -67,6 +68,8 @@ USE CPTAVE_MOD
 IMPLICIT NONE
 
 ! Declaration of arguments
+
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTHRFRTI
 
 REAL(KIND=JPRB) :: ZTHECAP(JPTEXT),ZTHEPWP(JPTEXT),ZTHESAT(JPTEXT),&
  & ZWB(JPTEXT),ZWCONS(JPTEXT),ZWPSIS(JPTEXT)  
@@ -195,7 +198,7 @@ RDSNMAX=1._JPRB
 
 ! Tiles constants
 
-RTHRFRTI=0.01_JPRB
+RTHRFRTI=PTHRFRTI
 IF (LHOOK) CALL DR_HOOK('SUSURF_CTL_MOD:SUSURF_CTL',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------

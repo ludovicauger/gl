@@ -17,11 +17,13 @@ SUBROUTINE CAININAD(YDVAZG)
 !        Original : 2002-08-05
 !     C.Fischer   03-04-02 Aladin spectral treatment added.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Fisher 17-Mar-2004 Abort if wavelet Jb
+!        M.Fisher      17-Mar-2004 Abort if wavelet Jb
 !        Y.Tremolet    18-Mar-2004 Fix 2D arrays
-!        D.Dee    19-Mar-2003  Variational bias correction
-!        Y.Tremolet    10-Jun-2004 Initial condition optional in control variable
-!        C.Soci   07-Oct-2004 set Im coef for n=0 to 0 moved in SPECIMZERO
+!        D.Dee         19-Mar-2003  Variational bias correction
+!        Y.Tremolet    10-Jun-2004 Initial condition optional in control vector
+!        Y.Tremolet    27-Jul-2004 Improve model error
+!        C.Soci        07-Oct-2004 set Im coef for n=0 to 0 moved in SPECIMZERO
+!        P.Burton :  29-09-04 LVARBC cleanup
 !     ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
@@ -31,12 +33,13 @@ USE YOMCT0  , ONLY: NCONF, LELAM
 USE YOMMP   , ONLY: MYSETW, NPROCM, NPSP
 USE YOMLAP  , ONLY: NASM0
 USE YOMSP   , ONLY: SPA3, SPA2, SPA1
-USE YOMTVRAD, ONLY: TOVSCVX
-USE YOMDIMO , ONLY: NOBTOV,  NOBNTV
+USE YOMTVRAD, ONLY: TOVSCVX,NVATOVLEN
+USE YOMDIMO , ONLY: NOBNTV
 USE YOMCVA  , ONLY: NVA3D, NVA2D, NVA1D, NVATOVV, YSCALP
 USE YOMVAR  , ONLY: LVARBC
 USE YOMVARBC, ONLY: YVARBC, NOBGROUP, NOBPARAM
-USE MODEL_ERROR, ONLY: SPMODERR, GPMODERR, NVE2D, NVE3D, NGRBMERRCV
+USE MODEL_ERROR, ONLY: NCOMP_MODERR, SPMODERR, GPMODERR, &
+                     & NVE2D, NVE3D, NGRBMERRCV
 USE YOMWAVELET, ONLY: LJBWAVELET
 USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR
 USE SPECTRAL_FIELDS, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=), ALLOCATE_SPEC, DEALLOCATE_SPEC
@@ -47,7 +50,7 @@ IMPLICIT NONE
 
 TYPE(CONTROL_VECTOR),INTENT(IN)    :: YDVAZG 
 REAL(KIND=JPRB) :: ZMULM(NSPEC2)
-INTEGER(KIND=JPIM) ::  JN, JS, JL, JF, II, JG, IBEG, IEND
+INTEGER(KIND=JPIM) ::  jn, js, jl, jf, ii, jg, ibeg, iend, il, jj
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 TYPE(SPECTRAL_FIELD) :: YLSPERR
 
@@ -105,11 +108,17 @@ ENDIF
 
 ! Model error
 ! -----------
-IF (YDVAZG%lmoderr) THEN
+IF (YDVAZG%nmoderr>0) THEN
   CALL ALLOCATE_SPEC(YLSPERR,YDVAZG%NSERR,0,NVE3D,NVE2D,0,NGRBMERRCV)
-  YLSPERR=YDVAZG%MODERR
-  CALL SPEC2SPGP(YLSPERR,SPMODERR,GPMODERR)
+  ii=0
+  il=YLSPERR%nspsizel
+  DO jj=1,NCOMP_MODERR
+    YLSPERR=YDVAZG%MODERR(ii+1:ii+il)
+    CALL SPEC2SPGP(YLSPERR,SPMODERR(jj),GPMODERR(jj))
+    ii=ii+il
+  ENDDO
   CALL DEALLOCATE_SPEC(YLSPERR)
+  IF (ii/=SIZE(YDVAZG%MODERR)) CALL ABOR1('CAININAD: moderr wrong length')
 ENDIF
 
 ! TOVS control variable
@@ -117,7 +126,7 @@ ENDIF
 IF (YDVAZG%ltovscv) THEN
   ii=0
   DO jf=1,NVATOVV
-    DO js=1,NOBTOV
+    DO js=1,NVATOVLEN
       ii=ii+1
       TOVSCVX(js,jf)=YDVAZG%tovscv(ii)
     ENDDO
@@ -156,12 +165,12 @@ ENDIF
 ! Obs bias parameter estimation
 ! -----------------------------
 IF (LVARBC) THEN
-  IF (nobparam/=SIZE(YDVAZG%params)) &
+  IF (NOBPARAM/=SIZE(YDVAZG%params)) &
    & CALL ABOR1('CAININAD: Parameter section of control variable wrong length')  
   ibeg = 1
-  DO jg = 1, nobgroup
-    iend = ibeg + yvarbc(jg)%nparam - 1
-    yvarbc(jg)%params = YDVAZG%params(ibeg:iend)
+  DO jg = 1, NOBGROUP
+    iend = ibeg + YVARBC(jg)%NPARAM - 1
+    YVARBC(jg)%APARAMS = YDVAZG%params(ibeg:iend)
     ibeg = iend + 1
   ENDDO
 ENDIF

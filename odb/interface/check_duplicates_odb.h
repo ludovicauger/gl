@@ -11,6 +11,6 @@ INTEGER(KIND=JPIM), intent(in) :: log_io
 character(len=*), intent(in) :: name
 INTEGER(KIND=JPIM), intent(in) :: key
 INTEGER(KIND=JPIM), intent(in) :: number_of_obs
-INTEGER(KIND=JPIM), intent(in) :: obs(:, 0:)
+REAL(KIND=JPRB), intent(in)    :: obs(:, 0:)
 logical , intent(out) :: duplicates_exist
 END SUBROUTINE check_duplicates_odb

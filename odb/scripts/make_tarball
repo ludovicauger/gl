@@ -9,6 +9,12 @@
 #                               19-Feb-2004 : Support for obstat (but not satmon yet)
 #                               26-Feb-2004 : Handling of extras/emos & extras/emos
 #                               08-Mar-2004 : Include automatic interface blocks (ifs)
+#                               29-Sep-2004 : Got rid of *.contrib* -files
+#                               19-Oct-2004 : Memory utilities (getstatm) for LINUX
+#                               04-Nov-2004 : Include f90_unix_*.F90 [pseudo]modules in ifsaux (NAG)
+#                               04-Nov-2004 : Separate sources for Dr.Hook
+#                               24-Jan-2005 : Added yomabrt.F90 for ifsaux
+#                               17-Feb-2005 : cksum (crc32) and cmpl_binding added to distribution
 #
 
 set -eu
@@ -27,10 +33,11 @@ export SCRATCH=${SCRATCH:=/tmp}
 
 USAGE="make_tarball [-c cycle] [-d dbname] [-f tarfile] [-l libname] [-r rootdir]"
 
-Cycle=CY28R2
+Cycle=CY29R1
 DBs="CCMA ECMA ECMASCR PREODB"
-Libs="ifsaux odbsqlcompiler odb odbdummy odbmain odbport obstat mpi_serial emos ec scripts"
-RootDir=/ccvobs
+Libs="drhook ifsaux odbsqlcompiler odb odbdummy odbmain odbport obstat mpi_serial emos ec scripts"
+#RootDir=/ccvobs
+RootDir=$(\cd ../.. >/dev/null 2>&1; pwd)
 TarFile=\$SCRATCH/odb_\$Cycle.tar
 Verbose=""
 
@@ -69,6 +76,7 @@ done
 DBs=$(echo $DBs | perl -pe 'tr/a-z/A-Z/; s/_//g;')
 Libs=$(echo $Libs | perl -pe 's/\blib//g;')
 TarFile=$(eval echo $TarFile)
+RootDir=$(\cd $RootDir >/dev/null 2>&1; pwd)
 
 #=======================================================================
 #   Show parameters
@@ -149,7 +157,7 @@ function tarpipe {
   fi
   $tar_create - $* | (cd $destdir; $tar_expand -) &
   typeset pid_tarpipe=$!
-  typeset c=$(ls -C1 $* | wc -l)
+  typeset c=$(ls -C1 $* | egrep -v '\.contrib' | wc -l)
   ((count += c))
   wait $pid_tarpipe
 }
@@ -174,6 +182,36 @@ function perms {
     done
   fi
   wait $pid_list
+  echo "Removing the *.contrib*-files (if any)"
+  (cd $destdir; find . -name '*.contrib*' -print | xargs rm -f)
+}
+
+function libdrhook {
+  cd $RootDir
+  typeset lib=libdrhook
+  echo "Creating contribution for $lib ..."
+  typeset f
+  for f in     "ifsaux/module/parkind*.F90" \
+               "ifsaux/module/mpl_data_module.F90" \
+               "ifsaux/module/yommpi.F90" \
+               "ifsaux/module/yomabrt.F90" \
+               "ifsaux/module/f90_unix_*.F90" \
+               "ifsaux/module/yomhook.F90 ifsaux/module/yomoml.F90" \
+               "ifsaux/module/yomwatch.F90" \
+               "ifsaux/include/drhook.h" \
+               "ifsaux/include/dr_hook*.h" \
+               "ifsaux/include/getstatm.h" \
+               "ifsaux/include/crc.h" \
+               "ifsaux/support/crc.c" \
+               "ifsaux/support/*hook*.F90 ifsaux/support/*hook*.c" \
+               "ifsaux/support/coml_binding.F90" \
+               "ifsaux/utilities/get_thread_id.F90" \
+               "ifsaux/utilities/get_max_threads.F90" \
+               "ifsaux/utilities/get*.c"
+  do
+    tarpipe $f
+  done
+  perms ifsaux
 }
 
 function libifsaux {
@@ -197,26 +235,25 @@ function libifsaux {
     done
   fi
   for f in     "ifsaux/module/distio.F90 ifsaux/module/ecsort.F90" \
-               "ifsaux/module/parkind*.F90" \
-               "ifsaux/module/mpl_*.F90" \
+               $(ls -C1 ifsaux/module/mpl_*.F90 | \
+                 egrep -v '^ifsaux/module(mpl_data_module)') \
                "ifsaux/module/strhandler.F90" \
                "ifsaux/module/yomerrtrap.F90 ifsaux/module/yomgstats.F90" \
-               "ifsaux/module/yomhook.F90 ifsaux/module/yomoml.F90" \
-               "ifsaux/include/drhook.h" \
                "ifsaux/include/grib_internal.h" \
                "ifsaux/include/user_clock.h" \
-               "ifsaux/include/dr_hook*.h" \
 	       "ifsaux/grib_io/*.F" \
-               "ifsaux/support/*hook*.F90 ifsaux/support/*hook*.c" \
-               "ifsaux/support/cmpl_binding.F90" \
                "ifsaux/support/conv*.F90" \
                "ifsaux/support/gstats.F90" \
+               "ifsaux/support/cmpl_binding.F90" \
                "ifsaux/support/mpe_locking.c" \
+               "ifsaux/support/user_clock.F90" \
+               "ifsaux/support/cptime.F ifsaux/support/timef.F" \
+               "ifsaux/utilities/getheapstat.F90" \
+               "ifsaux/utilities/getmemstat.F90" \
+               "ifsaux/utilities/getmemvals.F90" \
                "ifsaux/utilities/iusrcl.F" \
-               "ifsaux/utilities/*.F90" \
                "ifsaux/utilities/jsort.F" \
-               "ifsaux/utilities/get*.c" \
-               "ifsaux/utilities/addrdiff.c ifsaux/utilities/rsort32.c" \
+               "ifsaux/utilities/addrdiff.c ifsaux/utilities/rsort*.c" \
                "ifs/common/*.h" \
                "ifs/module/yomdb.F90" \
                "ifs/module/yomtvrad.F90" \
@@ -228,7 +265,7 @@ function libifsaux {
                "ifs/module/yomct0b.F90" \
                "ifs/module/yomdimo.F90" \
                "ifs/module/yomlun.F90" \
-               "ifs/module/yomobset.F90" \
+               "ifs/module/yomobset*.F90" \
                "ifs/module/yomvar.F90" \
                "ifs/module/yomvnmb.F90" \
                "ifs/module/yomlim.F90" \
@@ -238,6 +275,11 @@ function libifsaux {
                "ifs/module/yomfltxt.F90" \
                "ifs/module/*ersca.F90" \
                "ifs/module/yomchev.F90 ifs/module/yomnmev.F90" \
+               "ifs/module/parssmi.F90 ifs/module/yomssmi.F90" \
+               "ifs/module/partrmm.F90 ifs/module/yomtrmm.F90" \
+               "ifs/module/parerr.F90 ifs/module/yomerr.F90 ifs/module/yomoerr.F90" \
+               "ifs/module/parlvly.F90 ifs/module/yomlvly.F90" \
+               "ifs/module/yomstre.F90" \
                "ifs/setup/cmoctmap.F90 ifs/setup/sucmoctp.F90 ifs/setup/suevents.F90" \
                "obsproc/common/*.h" \
                "obsproc/namelist/*.h" \
@@ -264,7 +306,6 @@ function libifsaux {
   done
   perms ifsaux ifs obsort obsproc
 }
-
 
 function libodbsqlcompiler {
   cd $RootDir
@@ -377,7 +418,7 @@ function libemos {
   do
     tarpipe $f
   done
-  perms odb/extras/emos
+  perms odb/extras/emos odb/extras/gribex
 }
 
 function libec {

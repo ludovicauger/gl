@@ -20,8 +20,9 @@ SUBROUTINE CAINAD(YDVAZG)
 !        M.Fisher 17-03-2004 Abort if wavelet Jb
 !        Y.Tremolet    18-Mar-2004 Fix 2D arrays
 !        D.Dee    19-Mar-2003  Variational bias correction
-!        Y.Tremolet    10-Jun-2004 Initial condition optional in control variable
-
+!        Y.Tremolet    10-Jun-2004 Initial condition optional in control vector
+!        Y.Tremolet    27-Jul-2004 Improve model error
+!        P.Burton :  29-09-04 LVARBC cleanup
 !     ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
@@ -31,12 +32,13 @@ USE YOMMP   , ONLY: NPSP
 USE YOMCT0  , ONLY: LELAM
 USE YOMLAP  , ONLY: MYMS, NASM0
 USE YOMSP   , ONLY: SPA3, SPA2, SPA1
-USE YOMTVRAD, ONLY: TOVSCVX
-USE YOMDIMO , ONLY: NOBTOV, NOBNTV
+USE YOMTVRAD, ONLY: TOVSCVX,NVATOVLEN
+USE YOMDIMO , ONLY: NOBNTV
 USE YOMCVA  , ONLY: NVA3D, NVA2D, NVA1D, NVATOVV, YRSCALP
 USE YOMVAR  , ONLY: LVARBC
 USE YOMVARBC, ONLY: YVARBC, NOBGROUP, NOBPARAM
-USE MODEL_ERROR, ONLY: SPMODERR, GPMODERR, NVE2D, NVE3D, NGRBMERRCV
+USE MODEL_ERROR, ONLY: NCOMP_MODERR, SPMODERR, GPMODERR, &
+                     & NVE2D, NVE3D, NGRBMERRCV
 USE YOMWAVELET, ONLY: LJBWAVELET
 USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR
 USE SPECTRAL_FIELDS, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=), ALLOCATE_SPEC, DEALLOCATE_SPEC
@@ -46,7 +48,7 @@ USE YOMTS   , ONLY:TSCVX
 IMPLICIT NONE
 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDVAZG 
-INTEGER(KIND=JPIM) :: jl, jm, im, jf, js, ii, jg, ibeg, iend
+INTEGER(KIND=JPIM) :: jl, jm, im, jf, js, ii, jg, ibeg, iend, il, jj
 REAL(KIND=JPRB) :: zmulm(NSPEC2)
 REAL(KIND=JPRB), ALLOCATABLE :: ZTMP(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -101,16 +103,20 @@ ENDIF
 
 ! Model error
 ! -----------
-IF (YDVAZG%lmoderr) THEN
+IF (YDVAZG%nmoderr>0) THEN
   CALL ALLOCATE_SPEC(YLSPERR,YDVAZG%NSERR,0,NVE3D,NVE2D,0,NGRBMERRCV)
-  CALL SPGP2SPEC(SPMODERR,GPMODERR,YLSPERR)
-
-  ii=SIZE(YDVAZG%moderr)
-  ALLOCATE(ZTMP(ii))
-  ZTMP=YLSPERR
-  YDVAZG%moderr(:)=YDVAZG%moderr(:)+ZTMP(:)
+  ii=0
+  il=YLSPERR%nspsizel
+  ALLOCATE(ZTMP(il))
+  DO jj=1,NCOMP_MODERR
+    CALL SPGP2SPEC(SPMODERR(jj),GPMODERR(jj),YLSPERR)
+    ZTMP=YLSPERR
+    YDVAZG%moderr(ii+1:ii+il)=YDVAZG%moderr(ii+1:ii+il)+ZTMP(:)
+    ii=ii+il
+  ENDDO
   DEALLOCATE(ZTMP)
   CALL DEALLOCATE_SPEC(YLSPERR)
+  IF (ii/=SIZE(YDVAZG%MODERR)) CALL ABOR1('CAINAD: moderr wrong length')
 ENDIF
 
 ! TOVS control variable
@@ -118,7 +124,7 @@ ENDIF
 IF (YDVAZG%ltovscv) THEN
   ii=0
   DO jf=1,NVATOVV
-    DO js=1,NOBTOV
+    DO js=1,NVATOVLEN
       ii=ii+1
       YDVAZG%tovscv(ii) = YDVAZG%tovscv(ii) + TOVSCVX(js,jf)
     ENDDO
@@ -156,12 +162,12 @@ ENDIF
 ! Variational bias parameters
 ! ---------------------------
 IF (LVARBC) THEN
-  IF (nobparam/=SIZE(YDVAZG%params)) &
+  IF (NOBPARAM/=SIZE(YDVAZG%params)) &
    & CALL ABOR1('CAINAD: Parameter section of control variable wrong length')  
   ibeg = 1
-  DO jg = 1, nobgroup
-    iend = ibeg + yvarbc(jg)%nparam - 1
-    YDVAZG%params(ibeg:iend) = YDVAZG%params(ibeg:iend) + yvarbc(jg)%params
+  DO jg = 1, NOBGROUP
+    iend = ibeg + YVARBC(jg)%NPARAM - 1
+    YDVAZG%params(ibeg:iend) = YDVAZG%params(ibeg:iend) + YVARBC(jg)%APARAMS
     ibeg = iend + 1
   ENDDO
 ENDIF

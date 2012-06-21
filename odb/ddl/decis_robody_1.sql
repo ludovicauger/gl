@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'decis_robody_1.sql'
 //
-//   Last updated:  07-Mar-2003
+//   Last updated:  02-Feb-2005
 //
 
 READONLY; // .. except those marked with  UPDATED
@@ -12,19 +12,19 @@ SET $tslot = -1;
 CREATE VIEW decis_robody_1 AS
   SELECT seqno,                        // r/o; MUST BECOME FIRST
          entryno,                      // r/o
-         event1@body  UPDATED,                  // possibly updated (in ECMA)
-         status@body  UPDATED,                  // possibly updated (in ECMA)
+         event1@body  UPDATED,         // possibly updated (in ECMA)
+         status@body  UPDATED,         // possibly updated (in ECMA)
          level,                        // r/o
          vertco_type,                  // r/o
          varno,                        // r/o
          ppcode,                       // r/o
-         press  UPDATED,                        // possibly updated (in ECMA)
+         press  UPDATED,               // possibly updated (in ECMA)
          obsvalue,                     // r/o
          fg_depar,                     // r/o
          pers_error,                   // r/o
-         final_obs_error  UPDATED,              // possibly updated (in ECMA)
-         obs_error  UPDATED,                    // possibly updated (in ECMA)
-  FROM   index, hdr, body, errstat
+         final_obs_error  UPDATED,     // possibly updated (in ECMA)
+         obs_error  UPDATED,           // possibly updated (in ECMA)
+  FROM   timeslot_index, index, hdr, body, errstat
   WHERE	 (kset = $kset)
-    AND  (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
+    AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
 ;

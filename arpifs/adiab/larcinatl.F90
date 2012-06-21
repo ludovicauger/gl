@@ -5,7 +5,7 @@ SUBROUTINE LARCINATL( &
  & KFLDX,KDLUN,KDLUX,KDGUN,KDGUX,&
  & KSTABUF,&
  & KWISA,KROT,LDPLANE,&
- & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2,&
+ & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,&
  & PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,&
  & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
  & PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,&
@@ -17,7 +17,6 @@ SUBROUTINE LARCINATL( &
  & PLON,PLAT,PO,PQ,&
  & PUF0,PVF0,PWF0,&
  & PLON5,PLAT5,PO5,PQ5,&
- & PUF05,PVF05,PWF05,&
  & KL0,KLH0,PDLO,&
  & PDLAT,PCLA,KLEV,PDVER,PVINTW,&
  & PDLO5,&
@@ -72,12 +71,8 @@ SUBROUTINE LARCINATL( &
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
 !                    address of the element corresponding to
 !                    (ILON=1,IGL) in the KPROMA arrays.
-!          KWISA   - array containing switches.
-!                    KWISA=1: interpolations for wind to find trajectory.
-!                    KWISA=3          : 3D model.
-!                    KWISA=0 (resp. 1): linear (resp. cubic) interpolations
-!                                          to find trajectory [N.B. KWISA=1
-!                                          only valid for 2D model]
+!          KWISA   - KWISA=1: interpolations for wind to find trajectory.
+!                    KWISA=3: (E)LASCAWTL for origin point.
 !          KROT    - KROT=1: computation of the elements po and pq
 !                    of the wind displacement matrix.
 !                    KROT=0: no computation.
@@ -87,9 +82,6 @@ SUBROUTINE LARCINATL( &
 !          PC2M1   - c*c-1.
 !          PC2P1   - c*c+1.
 !          P4JP    - Approximative inverse of the differences of latitudes.
-!          PI      - number PI
-!          PDEPI   - 2 * PI
-!          PIS2    - PI / 2
 !          PLOCEN  - geographical longitude of the stretching pole.
 !          PMUCEN  - sine of the geographical latitude of the stretching pole.
 !          PLSDEPI - (Number of points by latitude) / (2 * PI) .
@@ -161,9 +153,6 @@ SUBROUTINE LARCINATL( &
 !          PLAT5   - computational sphere latitude of interpolation point.
 !          PO5     - first element of the wind displacement matrix.
 !          PQ5     - second element of the wind displacement matrix.
-!          PUF05   - Interpolated U-wind at the medium point.
-!          PVF05   - Interpolated V-wind at the medium point.
-!          PWF05   - Interpolated "etadot"-wind at the medium point.
 ! ----------------------------------------------------------------------------
 !          KL0     - index of the four western points
 !                    of the 16 points interpolation grid.
@@ -228,15 +217,18 @@ SUBROUTINE LARCINATL( &
 !        Modified 00-11-23 by C. Temperton: renamed _TRAJ and _INT routines.
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Modified 05-01-11 by C. Temperton: streamlining.    
 !     ------------------------------------------------------------------
 #endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMCST    ,ONLY : RPI
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
@@ -260,9 +252,6 @@ REAL(KIND=JPRB)                  :: PDSTRET ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PC2M1 
 REAL(KIND=JPRB)                  :: PC2P1 ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P4JP 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PI 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDEPI 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PIS2 
 REAL(KIND=JPRB)                  :: PLOCEN ! Argument NOT used
 REAL(KIND=JPRB)                  :: PMUCEN ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(KGLN:KGLX) 
@@ -308,9 +297,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLON5(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLAT5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PO5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQ5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUF05(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVF05(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWF05(KPROMA,KFLEV) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KL0(KPROMA,KFLEV,0:3) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KLH0(KPROMA,KFLEV,0:3) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLO(KPROMA,KFLEV,0:3) 
@@ -325,12 +311,17 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLA5(KPROMA,KFLEV,2:4)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDVER5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTW5(KPROMA,KFLEV,2:4) 
 CHARACTER(LEN=9)  ,INTENT(IN)    :: CDLOCK 
-! * OUTPUT (declaration INOUT for some output data to avoid some problems):
-! * INPUT-TEST:
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IUSELESS1(KGLN:KGLX)
 
 INTEGER(KIND=JPIM) :: IHOR, IWIS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB) :: ZDEPI, ZPIS2
+REAL(KIND=JPRB) :: ZDUM5(KPROMA,KFLEV)
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "laitlitl.intfb.h"
@@ -339,9 +330,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LARCINATL',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('LARCINATL',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'LARCINATL') CALL ABOR1('LARCINATL: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -349,14 +343,16 @@ IF(CDLOCK /= 'LARCINATL') CALL ABOR1('LARCINATL: BAD NUMBER OF ARGUMENTS!')
 !*       1.    PRELIMINARY INITIALISATIONS.
 !              ----------------------------
 
+ZDEPI=2.0_JPRB*RPI
+ZPIS2=0.5_JPRB*RPI
 IHOR=1
 
 ! * Input variable IWIS for LASCAW.
 IF (KWISA == 1) THEN
-! * trajectory research.
+  ! * trajectory research.
   IWIS=101
 ELSEIF (KWISA == 3) THEN
-! * origin point interpolations.
+  ! * origin point interpolations.
   IWIS=103
 ELSE
   IWIS=-999
@@ -396,7 +392,7 @@ IF (LDPLANE) THEN
 ELSE
 
   CALL LARCHETL(KPROMA,KSTART,KPROF,KFLEV,&
-   & KSTTYP,PDSTRET,PC2M1,PC2P1,PI,PDEPI,&
+   & KSTTYP,PDSTRET,PC2M1,PC2P1,RPI,ZDEPI,&
    & PLOCEN,PMUCEN,PCOLON,PSILON,&
    & PGEMU,PGSQM2,PGECLO,PGESLO,&
    & PCOSCO,PSINCO,PSINLA,PCOPHI,&
@@ -406,7 +402,7 @@ ELSE
 
   CALL LASCAWTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,&
    & KFLDN,KFLDX,KSTABUF,IUSELESS1,IWIS,IHOR,&
-   & P4JP,PIS2,PLSDEPI,PLATI,&
+   & P4JP,ZPIS2,PLSDEPI,PLATI,&
    & PIPI0,PIPI1,PIPI2,PLON,PLAT,PLEV,PLON5,PLAT5,PLEV5,&
    & PVETAF,PVETAH,KVAUTF,PVCUICO,KRLEVX,PVRLEVX,&
    & PDLAT,PCLA(1,1,2),PDLO(1,1,0),KL0(1,1,0),KLH0(1,1,0),&
@@ -422,25 +418,25 @@ ENDIF
 
 IF (KWISA == 1) THEN
 
-!*      Trilinear interpolations.
+  !*      Trilinear interpolations.
 
   CALL LAITLITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
    & KFLDX,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
    & PDLAT5,PDLO5(1,1,1),PDVER5,&
-   & PURL0,PURL05,PUF0,PUF05)  
+   & PURL0,PURL05,PUF0,ZDUM5)  
   CALL LAITLITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
    & KFLDX,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
    & PDLAT5,PDLO5(1,1,1),PDVER5,&
-   & PVRL0,PVRL05,PVF0,PVF05)  
+   & PVRL0,PVRL05,PVF0,ZDUM5)  
   CALL LAITLITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
    & KFLDX,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
    & PDLAT5,PDLO5(1,1,1),PDVER5,&
-   & PWRL0,PWRL05,PWF0,PWF05)  
+   & PWRL0,PWRL05,PWF0,ZDUM5)  
 
 ENDIF
-IF (LHOOK) CALL DR_HOOK('LARCINATL',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LARCINATL',1,ZHOOK_HANDLE)
 END SUBROUTINE LARCINATL
 

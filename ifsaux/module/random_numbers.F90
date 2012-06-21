@@ -59,7 +59,8 @@ MODULE random_numbers
 !          31        13
 !          24        10
 
-!        The initial q values of x are set using a simple linear congruential generator.
+!        The initial q values of x are set using the binary shirt register method of
+!        Burns and Pryor 1999.
 
 !        Mascagni et al (1995) show how to choose different sets of initial values that
 !        are guaranteed to be drawn from different maximal-length cycles. This requires
@@ -73,9 +74,14 @@ MODULE random_numbers
 
 !     Reference.
 !     ----------
+!        Burns P.J. and Pryor D.V. 1999,
+!                             Surface Radiative Transport at Large Scale via Monte Carlo.
+!                             Annual Review of Heat Transfer, Vol 9.
+!
 !        Petersen W.P., 1994, Lagged Fibonacci Series Random Number Generator
 !                             for the NEC SX-3. International Journal of High Speed Computing
 !                             Vol. 6, No. 3, pp387-398.
+!
 !        Mascagni M., Cuccaro S.A., Pryor D.V., Robinson M.L., 1995,
 !                             A Fast, High Quality and Reproducible Parallel Lagged-Fibonacci
 !                             Pseudorandom Number Generator. Journal of Computational Physics
@@ -90,6 +96,7 @@ MODULE random_numbers
 !        Original : 2002-09-25
 !        Made parallel friendly: 2003-08-11 Robert Pincus
 !        M Leutbecher: 2004-05-10 restart capability
+!        M Fisher:     2005-03-30 replaced LCG initialization with shift register
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -127,31 +134,48 @@ subroutine initialize_random_numbers (kseed, yd_stream)
   INTEGER(KIND=JPIM),                INTENT(in   ) :: kseed
   type(randomNumberStream), intent(inout) :: yd_stream
   
-  INTEGER(KIND=JPIM), PARAMETER     :: jpa=16807, jpb=2147483647, jpc=127773, jpr=2836, &
-                                  &    jpmask=123459876
-  INTEGER(KIND=JPIM)                :: idum,jk,jj
-  REAL(KIND=JPRB), DIMENSION(9999)  :: zwarmup
+  INTEGER, PARAMETER :: jpmask=123459876
+  INTEGER(KIND=JPIM), PARAMETER     :: jpwarmup_shft=64, jpwarmup_lfg=999
+  INTEGER(KIND=JPIM)                :: idum,jk,jj,jbit
+  REAL(KIND=JPRB), DIMENSION(jpwarmup_lfg)   :: zwarmup
 
   !-------------------------------------------------------------------------------
-  ! Initialize the buffer using a linear congruential generator
-  ! (RAN0 from Numerical Recipies).
+  ! Initialize the buffer using a binary shift register (Burns and Pryor, 1999).
+  ! The Galois representation is used for the shift register as it is more
+  ! efficient than the Fibonacci representation. The magic numbers 31 and 87
+  ! define the shift register primitive polynomial=(32,7,5,3,2,1,0).
+  !
   ! To ensure that different seeds produce distinct initial buffer states in
-  ! canonical form, bits 0...jpmm-2 of the initial seed (after XORing with jpmask)
-  ! are used to construct x(2), and the remaining bits are used to construct x(jpq).
+  ! canonical form, bits 0...jpmm-2 of the initial seed (after XORing with jpmask
+  ! and spinning up using the linear congruential generator) are used to construct
+  ! x(2), and the remaining bits are used to construct x(jpq).
   !-------------------------------------------------------------------------------
   
   idum = ABS(IEOR(kseed,jpmask))
   if (idum==0) idum=jpmask
-  
-  yd_stream%ix(1)   = 0
-  yd_stream%ix(jpq) = IBITS(idum,jpmm-1,BIT_SIZE(idum)+1-jpmm)
 
-  DO jj=2,jpq-1
-    jk=idum/jpc
-    idum=jpa*(idum-jk*jpc)-jpr*jk
-    if (idum<0) idum=idum+jpb
-    yd_stream%ix(jj)=ISHFT(IBITS(idum,0,jpmm-1),1)
-  ENDDO
+  do jj=1,jpwarmup_shft
+    if (btest(idum,31)) then
+      idum=ibset(ishft(ieor(idum,87),1),0)
+    else
+      idum=ibclr(ishft(idum,1),0)
+    endif
+  enddo
+
+  yd_stream%ix(1:jpq-1)= 0
+  yd_stream%ix(2)      = ISHFT(IBITS(idum,0,jpmm-1),1)
+  yd_stream%ix(jpq)    = IBITS(idum,jpmm-1,BIT_SIZE(idum)+1-jpmm)
+
+  do jbit=1,jpmm-1
+    do jj=3,jpq-1
+      if (btest(idum,31)) then
+        idum=ibset(ishft(ieor(idum,87),1),0)
+        yd_stream%ix(jj)=ibset(yd_stream%ix(jj),jbit)
+      else
+        idum=ibclr(ishft(idum,1),0)
+      endif
+    enddo
+  enddo
 
   yd_stream%ix(jpq-jps) = IBSET(yd_stream%ix(jpq-jps),0)
   

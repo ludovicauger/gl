@@ -8,14 +8,25 @@ SET $tslot = -1;
 SET $kset = 0;
 
 CREATE VIEW sat_atovs AS
-  SELECT seqno  READONLY,                   // r/o; MUST BECOME FIRST
+  SELECT seqno  READONLY,         // r/o; MUST BECOME FIRST
+         cldcover READONLY,       // r/o; MUST BECOME FIRST
          predictor[13:14],        // possibly updated
          skintemp[1:$NMXUPD],     // possibly updated
+         co2bg_s,
+         co2er_s,
+         co2aner_s,
+         co2inc_s,
+         co2_s[1:$NMXUPD],
+         co2bg_t,
+         co2er_t,
+         co2aner_t,
+         co2inc_t,
+         co2_t[1:$NMXUPD],
+         tropo,
          fov  READONLY, zenith  READONLY,             // r/o
     FROM timeslot_index, index, hdr, sat, atovs, atovs_pred
    WHERE (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
      AND kset = $kset
      AND obstype = $satem 
      AND codetype = $atovs
-//   AND obschar.codetype = $atovs
 ;

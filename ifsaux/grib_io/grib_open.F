@@ -8,6 +8,9 @@ c***  SUBROUTINE GRIB_OPEN(kunit, cdfilnam, cdmode, kinfo, kinfo_len, kret)
 c
 c     Sami Saarinen, ECMWF, 27/11/95
 c
+c     Mofifications
+c     Pedro Viterbo, ECMWF,  9/01/2005   Handle files with different grib lengths
+c   
 c***  Purpose:
 c
 c     To open GRIB file for read/write or append
@@ -40,7 +43,9 @@ c-----------------------------------------------------------------------
 ! === END OF INTERFACE BLOCK ===
 
       logical ll_open_read, ll_buffer_data, ll_file_exist
-      integer iret_pbio, ifile_size
+      integer iret_pbio, ifile_size, itotl
+      integer pbgtotl
+      external pbgtotl
 
 c-----------------------------------------------------------------------
 c
@@ -85,6 +90,9 @@ c
 
       if (kret == 0 .and. ll_open_read .and. kinfo_len > 0) then
          call GRIB_INFO(kunit, kinfo, kinfo_len, kret)
+
+         itotl=PBGTOTL(cdfilnam)
+         kinfo(9)=itotl
 
          call GRIB_REWIND(kunit, iret_pbio)
       endif

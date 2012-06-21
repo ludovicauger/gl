@@ -71,7 +71,41 @@ IF (LHOOK) CALL DR_HOOK('SATOBFREQ',0,ZHOOK_HANDLE)
                ID_FREQ=3        ! IR3
             endif
          endif
+         if (SATID == 254) then  ! GOES-10
+            if(FREQ .gt. 0.461538D15-epsilon     .and. FREQ .lt. 0.461538D15+epsilon ) then
+               ID_FREQ=1        ! VIS1 (0.65um)
+            elseif(FREQ .gt. 0.405405D14-epsilon .and. FREQ .lt. 0.405405D14+epsilon ) then
+               ID_FREQ=1        ! WV1 (7.4um)
+            elseif(FREQ .gt. 0.428571D14-epsilon .and. FREQ .lt. 0.428571D14+epsilon ) then
+               ID_FREQ=2        ! WV2 (7.0um)
+            elseif(FREQ .gt. 0.441176D14-epsilon .and. FREQ .lt. 0.441176D14+epsilon ) then
+               ID_FREQ=3        ! WV3 (6.8um)
+            elseif(FREQ .gt. 0.280374D14-epsilon .and. FREQ .lt. 0.280374D14+epsilon ) then 
+               ID_FREQ=1        ! IR1 (10.7um)
+            elseif(FREQ .gt. 0.768699D14-epsilon .and. FREQ .lt. 0.768699D14+epsilon ) then 
+               ID_FREQ=2        ! IR2 (3.9um)
+            else 
+               WRITE(*,*) '%E SATOBFREQ: channel frequency for',SATID,' has not been recognized',FREQ
+            endif
+         endif
 
+         if (SATID == 256) then ! GOES-12
+            if(FREQ .gt. 0.461538D15-epsilon     .and. FREQ .lt. 0.461538D15+epsilon ) then
+               ID_FREQ=1        ! VIS1 (0.65um)
+            elseif(FREQ .gt. 0.405405D14-epsilon .and. FREQ .lt. 0.405405D14+epsilon ) then
+               ID_FREQ=1        ! WV1 (7.4um)
+            elseif(FREQ .gt. 0.428571D14-epsilon .and. FREQ .lt. 0.428571D14+epsilon ) then
+               ID_FREQ=2        ! WV2 (7.0um)
+            elseif(FREQ .gt. 0.441176D14-epsilon .and. FREQ .lt. 0.441176D14+epsilon ) then
+               ID_FREQ=3        ! WV3 (6.8um)
+            elseif(FREQ .gt. 0.280374D14-epsilon .and. FREQ .lt. 0.280374D14+epsilon ) then 
+               ID_FREQ=1        ! IR1 (10.7um)
+            elseif(FREQ .gt. 0.768699D14-epsilon .and. FREQ .lt. 0.768699D14+epsilon ) then 
+               ID_FREQ=2        ! IR2 (3.9um)
+            else 
+               WRITE(*,*) '%E SATOBFREQ: channel frequency for',SATID,' has not been recognized',FREQ
+            endif
+         endif
 IF (LHOOK) CALL DR_HOOK('SATOBFREQ',1,ZHOOK_HANDLE)
 
 END SUBROUTINE SATOBFREQ

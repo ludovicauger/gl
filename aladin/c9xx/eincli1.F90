@@ -17,7 +17,7 @@ USE YOMGEM   , ONLY : NTSTAGP  ,VALH     ,VBH      ,NGPTOT   ,VP00
 USE YEMGEO   , ONLY : ERPK     ,ELONC    ,ELATC    ,ELON1    ,&
  & ELAT1    ,ELON2    ,ELAT2    ,ELON0    ,ELAT0    ,&
  & EDELX    ,EDELY    ,ELX      ,ELY      ,EXWN     ,&
- & EYWN     ,LMAP  
+ & EYWN     ,LMAP     ,LMRT  
 USE YOMLUN   , ONLY : NULOUT
 USE PTRSPOR  , ONLY : XRNM     ,XREV
 USE YOMOP    , ONLY : NCADFORM
@@ -110,7 +110,8 @@ USE YOMOP    , ONLY : NCADFORM
 !     D. Giard 04-01-07 : diagnostics moved to EINCLI1, simpler code
 !     D. Giard 05-04-04 : update and cleaning, semi-envelope suppressed
 !     D. Giard 05-04-07 : no packing for roughness lengths, new EBICLI
-
+!     JD. Gril 05-05-12 : add LMRT=true => NROTEQ/ZSINLA(1) = -2
+!
 #endif
 
 IMPLICIT NONE
@@ -795,6 +796,7 @@ IF(NCADFORM == 0) THEN
   ZSINLA(18) = EYWN
 ELSE
   ZSINLA(1)  = -1.0_JPRB
+  IF (LMRT) ZSINLA(1)  = ZSINLA(1) - 1.0_JPRB ! Mercator Rot/Tilted = -2
   ZSINLA(2)  = ERPK
   ZSINLA(3)  = ELON0
   ZSINLA(4)  = ELAT0

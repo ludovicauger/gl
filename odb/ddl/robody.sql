@@ -27,6 +27,8 @@ CREATE VIEW robody AS
          pers_error,                   // r/o
          press, press_rl,              // r/o
          biascorr,                     // r/o
+         tcwv_fg, 
+         aux_1,                    // r/o
   FROM   timeslot_index, index, hdr, body, update[1:$NMXUPD], errstat
   WHERE	 (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
     AND  kset = $kset

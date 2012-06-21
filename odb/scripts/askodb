@@ -1,0 +1,685 @@
+#!/bin/ksh
+trap 'echo "Received signal, aborting ..."; wait; exit 123' 1 2 3 15
+# Save current fd#1 (stdout) to #3
+exec 3>&1
+# Save current fd#2 (stderr) to #4
+exec 4>&2
+# Redirect globally stdout (#1) to stderr (#2)
+exec 1>&2
+#begin
+#
+# askodb -- A utility to launch ODB data queries away from database directory, 
+#           so that multiple users can share the same database. Database
+#           can reside on a remote machine, but then its server-process must be running
+#
+# Options:				Description and defaults
+# --------				------------------------
+#
+# (N/A = Not available or not tested properly yet)
+#
+#	-b				The actual data is returned in binary mode (the default is text-mode)
+#	-B bufsize			Buffer size for retrieval, in double's (default=max(ncols,1000))
+#	-c				Automatic (re-)compilation & cleaning, if necessary
+#	-D				Return data only (i.e. as from ODBI_fetch_row_array())
+#	-f sqlfile[.sql|.so] 		SQL-query file; by default=myview (use .so-sfx to avoid recompilation)
+#	-h				Help! Displays this output
+# 	-H {host[:port]|[host]:port}	Reserved for client/server. Denotes server hostname & port
+#	-i database_dir		        Database directory. No defaults
+# 	-i [host:]database_dir		Database directory on the target (host) machine
+#	-k				Keep all temporary stuff in workdir (default: do NOT keep)
+#	-l [start_row,]maxrows		Limit option. Returns only maxrows, starting from output row start_row
+# N/A   -L /database/path               A template database from which to take the libraries, .ddl_ etc.
+#	-m				Return database level metadata only, no data
+#	-N                              In text-mode do not print NULL's, but the value of missing data
+#	-o working_directory		Working directory. Determined from database_dir
+#	-p poolmask			Which pools to scan (by default all pools included)
+#	-P port				Port number for client/server
+#	-r                              Re-execute the program without any recompilations
+#	-q sql_query_string		Data query string (default: <empty> and -f sqlfile takes then precedence)
+#	-s 			        Run in silent mode i.e. suppress all irrelevant output
+#	-S			        Show row numbers in text-mode output
+#	-T timeout			Timeout value for C/S communications to avoid hanging (default:600 sec)
+#	-U use_application		Runs 'use applic'; canbe supplied many times; say -U pgf90
+# 	-u username			Changes the default username
+#	-v 				Be just a little more verbose while running the askobd-script
+#	-V '$var1=1.5; var2=2.3'	Overrides $-variable defaults; The '$' can be omitted.
+#	-x specific_executable_name	Use specific executable (found & already created under $workdir)
+#	-5				Abandon fast ODB data access (i.e. don't use I/O-method 5 => high memory usage)
+#	--				The query will be read from standard input
+#       {dbname}			ODB-database name (figured out from -i option). Required in client/server
+#
+#end
+#
+# Author: Sami Saarinen, Sep/Oct-2004
+# 
+
+set +xv
+set -eu
+
+thisdir=$(\cd .; echo $(pwd))
+cmd=$(\cd $(dirname $0); echo $(pwd))/$(basename $0)
+
+export DR_HOOK=0
+export DR_HOOK_SHOW_PROCESS_OPTIONS=${DR_HOOK_SHOW_PROCESS_OPTIONS:=0}
+export DR_HOOK_SILENT=${DR_HOOK_SILENT:=1}
+
+export ARCH=${ARCH:=unknown}
+export SCRATCH=${SCRATCH:=/tmp}
+user=$(whoami 2>/dev/null || echo "unknown")
+export USER=${USER:=$user}
+
+FLAGS="bB:cDf:hH:i:kl:L:mNo:p:P:rq:sST:u:U:vV:x:5-"
+
+prog=odbi_direct_main
+
+objs="$prog.o"
+
+binmode=""		# -b
+bufsize="-B 1000"	# -B bufsize
+compile=0		# -c
+clean_too=0		# (cleaning takes place only if -c is supplied explicitly)
+data_only=""		# -D
+data_only_given=0	# (a flag to see whether -D was given; to disable possible -m)
+viewname=myview		# -f viewname[.so]
+relink=0		# (need for re-linking decided on-the-fly)
+abort=no		# -h (help option => activated by setting abort=yes)
+hostport=""		# -H host[:port] or -H [host]:port or -P port)
+cliserv=0		# (flag whether -H option was used or -i host:/data/path was given)
+datapath=""		# -i datapath
+dbname=""		# (figured out from .dd-file in datapath or from the last parameter)
+keep=0			# -k
+limit=""		# -l 100 alias -l 1,100 (or -l 200,10)
+liblink=""              # -L /database/path
+metadata=""		# -m
+request_metadata=0	# (set to 1, if -m given)
+nulls=""		# -N
+workdir=""		# -o workdir
+poolmask=""		# -p 1-10 -p 12,13 -p "15-17,20"
+defport=11998		# -P default_port
+query=""		# -q 'select x,y from t1,t2 where $x > 2'
+query_given=0		# (to record whether -q option was given)
+reexec=0		# -r
+silent=0		# -s
+showrows=""		# -S
+timeout=600		# -T 100
+user=$USER		# -u username
+use_appl=""		# -U pgf90
+is_verbose=0		# -v
+varvalue=""		# -V '$var = value'
+varargs=""		# (filled at the end based on $varvalue(s))
+my_a_out=""		# -x executable_file
+my_a_out_given=0	# (stems from the previous)
+io_method=5		# -5  (to turn *off* the fast I/O-method 5)
+stdin=0			# --
+
+while getopts ${FLAGS} i
+do
+  case $i in
+	b)	binmode="-b";;
+	B)	bufsize="-B $OPTARG";;
+	c)	compile=1; clean_too=1;;
+	D)	data_only="-D"; data_only_given=1;;
+	f)	viewname="$OPTARG";;
+	h)	abort=yes;;
+	H)	hostport="$OPTARG"; cliserv=1;;
+	i)	datapath="$OPTARG";;
+	k)	keep=1;;
+	l)	limit="$OPTARG";;
+	L)	liblink="$OPTARG";;
+	m)	metadata="-m"; request_metadata=1;;
+	N)	nulls="-N";;
+	o)	workdir="$OPTARG";;
+	p)	poolmask="$poolmask $OPTARG";;
+	P)	defport="$OPTARG";;
+	q)	query="$OPTARG"; query_given=1;;
+	r)	reexec=1;;
+	s)	silent=1;;
+	S)	showrows="-S";;
+	T)	timeout="$OPTARG";;
+	u)	user="$OPTARG";;
+	U)	use_appl="$use_appl $OPTARG";;
+	v)	is_verbose=1;;
+	V)	varvalue="$OPTARG ; $varvalue";;
+	x)	my_a_out="$OPTARG";;
+	5)	io_method=1;;
+	-)	stdin=1;;
+	\?)	abort=yes; break;;
+  esac
+done
+
+#set -x
+
+shift $(expr $OPTIND - 1)
+
+if [[ $# -gt 0 ]] ; then
+  dbname=$1
+  shift
+fi
+
+if [[ $stdin -eq 1 ]] ; then
+  query="$(\cat);"
+  query_given=1
+fi
+
+if [[ $silent -eq 1 ]] ; then
+# You asked for silence, you've got it!
+# Closing stdout & stderr
+  exec 1>/dev/null
+  exec 2>/dev/null
+fi
+
+if [[ $# -gt 0 ]] ; then
+  echo "***Error: Too many args. The not understood were : $*" >&4
+  abort=yes
+fi
+
+if [[ "$datapath" = "" ]] ; then
+  echo "***Error: Database path not given. Use -i option" >&4
+  abort=yes
+fi
+
+#-- Prune poolmask
+
+if [[ "$poolmask" != "" ]] ; then
+  poolmask=$(echo "$poolmask" | perl -pe 's/^\s+//; s/\s+$//; s/\s+/,/g')
+  export ODB_PERMANENT_POOLMASK_$dbname="$poolmask"
+fi
+
+#-- Handle $-variables
+
+if [[ "$varvalue" != "" ]] ; then
+  varargs=$(echo "$varvalue" | \
+            perl -pe 's/\s+//g; s/\$//g; s/^/;/; s/;(\w+=\w+)/ -V $1\n/g; s/\n//g; s/;/ /g; s/\s+/ /g')
+fi
+
+#-- Check limit
+
+if [[ "$limit" != "" ]] ; then
+  limit=$(echo "$limit" | perl -pe 's/^(,|\d+\s*$)/1 $1/; s/,/ /g; s/^\s+//; s/\s+$//; s/\s+/,/')
+  limit="-L $limit"
+fi
+
+#-- Check the mutually exclusive requests
+
+if [[ $request_metadata -eq 1 && $data_only_given -eq 1 ]] ; then
+  request_metadata=0
+  metadata=""
+fi
+
+# Detect if client/server from datapath (unless -H already given)
+# Create host & port
+host=""
+port=$defport
+
+nargs=$(echo "$datapath" | awk -F: '{print NF}')
+if [[ $cliserv -eq 0 ]] ; then
+  if [[ $nargs -eq 2 ]] ; then
+    cliserv=1
+    host=$(echo "$datapath" | awk -F: '{print $1}')
+    datapath=$(echo "$datapath" | sed 's/^.*://')
+  fi
+else
+  if [[ $nargs -eq 2 ]] ; then
+    host=$(echo "$datapath" | awk -F: '{print $1}')
+    datapath=$(echo "$datapath" | sed 's/^.*://')
+  fi
+  ahost=$(echo "$hostport" | awk -F: '{print $1}')
+  aport=$(echo "$hostport" | awk -F: '{print $2}')
+  if [[ "$ahost" != "" ]] ; then
+    host=$ahost # takes precedence
+  fi
+  if [[ "$aport" != "" ]] ; then
+    port=$aport
+  fi
+fi
+
+if [[ $cliserv -eq 1 && "$host" = "" ]] ; then
+  host="localhost"
+fi
+
+if [[ $abort = no && $cliserv -eq 1 ]] ; then 
+#
+# resolve host IP-address for convenience (obsolete; resolve done by the client):
+#  is_ipv4=$(echo "$host" | awk -F. '{print NF}')
+#  if [[ "$host" = localhost ]] || [[ "$host" = "$(hostname)" ]] ; then
+#    host="127.0.0.1"
+#  elif [[ "$is_ipv4" != "4" ]] ; then
+#    nonexist=$(nslookup -timeout=1 $host < /dev/null 2>&1 | grep "Non-existent" | sed 's/^.*\(Non-existent\).*$/\1/')
+#    if [[ "$nonexist" = "" ]] ; then
+#      host=$(nslookup -timeout=1 $host < /dev/null |\
+#             egrep "^Address:" | perl -pe 's/^\s*\n//; s/^[>].*$//' | tail -1 | awk '{print $2}')
+#    else
+#      echo "***Error: IP-address for host '$host' does not exist. Check your -H or -i option(s)" >&4
+#      abort=yes
+#    fi
+#  fi
+#
+  if [[ "$dbname" = "" ]] ; then
+    echo "***Error: Database name must be given explicitly in client/server-runs" >&4
+    abort=yes
+  fi
+fi
+
+#----------------------------------------------------------------------------#
+# Branch off to the client/server-world and never return back to this script #
+#----------------------------------------------------------------------------#
+
+if [[ $abort = no && $cliserv -eq 1 ]] ; then
+  prog=$ODB_BINPATH/odbi_client.x
+# the following works too; even if -i & -H not given
+#  cmd="$prog -l ${host}:$datapath/$dbname -i $datapath -H $host -P $port -T $timeout"
+  cmd="$prog -l $dbname -i $datapath -H $host -P $port -T $timeout -Oclihost=$(hostname)"
+  cmd="$cmd $binmode $data_only $bufsize"
+  cmd="$cmd $nulls $limit $showrows $varargs $metadata"
+  [[ "$poolmask" = ""  ]] || cmd="$cmd -p $poolmask"
+  [[ $is_verbose -eq 0 ]] || cmd="$cmd -Overbose"
+  [[ $clean_too  -eq 0 ]] || cmd="$cmd -Oclean"
+  [[ $keep       -eq 0 ]] || cmd="$cmd -Okeep"
+  if [[ $silent -eq 1 ]] ; then
+    cmd="$cmd -Osilent"
+  else
+    cmd="$cmd -Onosilent"
+  fi
+  [[ $io_method -eq 5 ]] || cmd="$cmd -Oio_method=$io_method"
+  cmd="$cmd -Ouser=$user"
+  [[ "$my_a_out" = "" ]] || cmd="$cmd -Oexe=$my_a_out"
+  [[ "$workdir"  = "" ]] || cmd="$cmd -Oworkdir=$workdir"
+  if [[ $request_metadata -eq 1 ]] ; then
+    viewname="@" # A dummy table
+    cmd="$cmd -v $viewname"
+  else
+    sqldir=$(dirname $viewname)
+    sfx=$(basename $viewname | perl -ne 'print $1 if (/.*(\.\w+)/);')
+    viewname=$(basename $viewname | perl -pe 's/\..*//; tr/A-Z/a-z/')
+    is_table=$(echo $viewname | perl -ne 'if (m/^\@/) {print 1;} else {print 0;}')
+    if [[ $is_table -eq 1 ]] ; then
+      cmd="$cmd -v $viewname"
+      query_given=0
+    elif [[ "$sfx" = ".so" ]] ; then
+      cmd="$cmd -v $viewname.so"
+      query_given=0
+    else
+      sqlfile=$viewname.sql
+      sqldir=$(\cd $thisdir; \cd $sqldir; pwd)
+      if [[ $query_given -eq 0 && -r $sqldir/$sqlfile ]] ; then
+        query="$(cat $sqldir/$sqlfile);"
+        query_given=1
+      fi
+      if [[ $query_given -eq 1 ]] ; then
+        cmd="$cmd -v $viewname"
+      fi
+    fi
+  fi
+  if [[ $query_given -eq 1 ]] ; then
+    thecmd="$cmd -q '$query'"
+  else
+    thecmd="$cmd"
+  fi
+  [[ $is_verbose -eq 0 ]] || echo "$thecmd" >&4
+
+  #-- Redirect stdout back to its original state (#1) and close the temporary fd#3
+  #   (stderr still flows as usual to #2, unless silenced with -s)
+  exec 1>&3
+  exec 3>/dev/null
+
+  #-- Run the extraction 
+  # (output comes to stdout; errors still go to stderr, unless silenced with -s)
+
+  if [[ $silent -eq 1 ]] ; then
+    exec 2>&4
+  fi
+  
+  rc=0
+  if [[ $query_given -eq 1 ]] ; then
+  #-- have to do this way for now, since the shell eats -q '$query' if embedded in the $cmd ;-(
+    $cmd -q "$query" || rc=$?
+  else
+    $cmd || rc=$?
+  fi
+
+  if [[ $rc -ne 0 ]] ; then
+    echo "***Error(s) were encountered in your client/server-run :" >&4
+    echo "$thecmd" >&4
+    exit $rc
+  fi
+  exit 0
+fi
+
+#----------------------------------------------------------------------------#
+
+if [[ "$datapath" = "" && ! -d "$datapath" ]] ; then
+  datapath=$(dirname $datapath || :)
+  if [[ ! -d "$datapath" ]] ; then
+    echo "***Error: Invalid database path '$datapath'. Check your -i option" >&4
+    abort=yes
+  fi
+fi
+
+if [[ "$dbname" = "" && -d "$datapath" ]] ; then
+  cd $datapath
+  rc=0
+  ls -C1 *.dd >/dev/null || rc=$?
+  if [[ $rc -eq 0 ]] ; then
+    dbname=$(ls -C1 *.dd | head -1)
+    dbname=$(basename $dbname .dd)
+  else
+    echo "***Error: Cannot locate any metadata files '*.dd' under $datapath" >&4
+    abort=yes
+  fi
+  cd $thisdir
+  datapath=$(\cd $datapath; pwd)
+fi
+
+if [[ "$dbname" = "" ]] ; then
+  echo "***Error: Invalid database '$dbname'. Check -i option and existence of <dbname>.dd file" >&4
+  abort=yes
+fi
+
+#-- Abort, if necessary
+
+if [[ $abort = yes ]] ; then
+  awk '/#begin/,/#end/' $cmd | egrep -v '#(begin|end)' | sed 's/^#//' >&4
+  exit 1
+fi
+
+#-- Run use-commands (check, whether your environment has 'use'-command at all!)
+
+if [[ "$use_appl" != "" ]] ; then
+  set +eu
+  for u in $use_appl
+  do
+    use $u >/dev/null 2>&1
+  done
+  set -eu
+fi
+
+#-- Going to the business
+
+slash2dot="askodb.$user.$ARCH$(echo $datapath | sed 's%/%\.%g')"
+if [[ "$workdir" = "" ]] ; then
+  workdir=$SCRATCH
+fi
+workdir=$workdir/$slash2dot
+
+if [[ $clean_too -eq 1 && -d $workdir ]] ; then
+  [[ $is_verbose -eq 0 ]] || echo "Cleaning $workdir" >&4
+  rm -rf $workdir
+fi
+
+if [[ ! -d $workdir ]] ; then
+  [[ $is_verbose -eq 0 ]] || echo "Creating $workdir" >&4
+  mkdir -p $workdir
+  compile=1
+fi
+[[ $is_verbose -eq 0 ]] || echo "cd $workdir" >&4
+cd $workdir
+
+export ODB_DATAPATH_$dbname=$datapath
+export ODB_SRCPATH_$dbname=$workdir
+
+# but *not* IOASSIGN 
+for sfx in dd sch flags iomap
+do
+  if [[ -f $datapath/$dbname.$sfx ]] ; then 
+    if [[ ! -f $dbname.$sfx ]] || \
+       [[ $datapath/$dbname.$sfx -nt $dbname.$sfx ]] ; then
+      cp $datapath/$dbname.$sfx .
+      chmod u+w $dbname.$sfx
+    fi
+  fi
+done
+
+ddfile=$dbname.dd
+
+if [[ ! -f $ddfile ]] ; then
+  echo "***Error: The main metadata file '$ddfile' not found" >&4
+  exit 1
+fi
+
+#-- Create fresh IOASSIGN
+
+if [[ ! -f $dbname.IOASSIGN ]] ; then
+  create_ioassign -l $dbname
+  export IOASSIGN=$dbname.IOASSIGN
+fi
+
+#-- Determine need for recompilation of data layout
+
+if [[ $compile -eq 0 ]] ; then
+  if [[ ! -f lib$dbname.a ]] || \
+     [[ ! -f $dbname.ddl_ ]] || \
+     [[ ! -f $dbname.h    ]] || \
+     [[ -f $dbname.sch && $dbname.sch -nt $dbname.ddl_ ]] || \
+     [[ -f $dbname.ddl && $dbname.ddl -nt $dbname.ddl_ ]] || \
+     [[ $ODB_BINPATH/odb98.x -nt $dbname.ddl_ ]] || \
+     [[ -f lib$dbname.a && $ODB_BINPATH/odb98.x -nt lib$dbname.a ]]; then
+    compile=1
+  fi
+fi
+
+#-- Recompile data layout
+
+if [[ $request_metadata -eq 1 ]] ; then
+  viewname="@" # A dummy table
+fi
+
+sqldir=$(dirname $viewname)
+sfx=$(basename $viewname | perl -ne 'print $1 if (/.*(\.\w+)/);')
+viewname=$(basename $viewname | perl -pe 's/\..*//; tr/A-Z/a-z/')
+a_out=./$viewname.x
+if [[ "$my_a_out" != "" ]] ; then
+  my_a_out=./$(basename $my_a_out)
+  if [[ -x $my_a_out ]] ; then
+    [[ $is_verbose -eq 0 ]] || echo "Using user supplied executable '$my_a_out'" >&4
+    a_out=$my_a_out
+    my_a_out_given=1
+  fi
+fi
+a_out_table=./@.x
+cachefile=$viewname.cache # saves pairs of (poolno,nrows) [not implemented yet]
+lastquery=Last_Query
+
+if [[ ! -x $a_out ]] ; then
+  reexec=0
+fi
+
+if [[ $compile -eq 1 ]] ; then
+  reexec=0
+fi
+
+if [[ $compile -eq 1 ]] ; then
+  rm -f *.o *.ddl_ *.a *.so *.x 2>/dev/null || :
+  if [[ ! -f $dbname.sch ]] ; then
+    [[ $is_verbose -eq 0 ]] || echo "Creating data layout $dbname.sch from metadata $dbname.dd ..." >&4
+    dd2ddl $dbname
+  fi
+  [[ $is_verbose -eq 0 ]] || echo "Compiling data layout $dbname.sch ..." >&4
+  odbcomp $dbname.sch
+  if [[ $keep -eq 0 ]] ; then # remove "clutter"
+    rm -f ${dbname}.o ${dbname}_T_*.o
+    rm -f ${dbname}.c ${dbname}_T_*.c
+  fi
+  rm -f $cachefile $lastquery
+fi
+
+#-- Fiddle with the I/O-method and dca
+
+if [[ -s $ddfile ]] ; then
+  iom=$(head -1 $ddfile | awk 'BEGIN {n=1;} {if (NF >= 3) n=$3;} END {print n;}')
+else
+  iom=1
+fi
+export ODB_IO_METHOD=$io_method
+if [[ $io_method -eq 5 && ! -d dca ]] ; then
+  # Try copying first
+  if [[ -d $datapath/dca ]] ; then
+    cp -r $datapath/dca .
+    chmod -R u+rw dca
+    dcafix -i $datapath
+  else # Generate (but using non-update [-n] option; ca. 100 x quicker than -u(pdate) option)
+    dcagen -n -i $datapath
+  fi
+  if [[ ! -d dca ]] ; then # Switch back to database specific I/O-method
+    ODB_IO_METHOD=$iom
+  fi
+elif [[ -d dca ]] ; then
+  dcafix -i $datapath
+fi
+
+#-- Compile SQL
+
+is_table=$(echo $viewname | perl -ne 'if (m/^\@/) {print 1;} else {print 0;}')
+if [[ $is_table -eq 1 ]] ; then
+  sqlfile=/dev/null
+  sqldir=""
+else
+  sqlfile=$viewname.sql
+  sqldir=$(\cd $thisdir; \cd $sqldir; pwd)
+fi
+
+if [[ $is_table       -eq 0 && \
+      $reexec         -eq 0 && \
+      $query_given    -eq 0 && \
+      $my_a_out_given -eq 0 && \
+      "$sfx" != ".so" ]] ; then
+  if [[ ! -f $sqldir/$sqlfile ]] ; then
+    echo "***Error: Cannot locate input SQL-file '$sqldir/$sqlfile'" >&4
+    exit 1
+  fi
+fi
+
+if [[ $is_table -eq 0 && \
+      $my_a_out_given -eq 0 && \
+      "$sfx" != ".so" ]] ; then
+  if [[ $query_given -eq 1 ]] ; then
+    echo "$query" > $sqlfile.new
+  else
+    cp $sqldir/$sqlfile $sqlfile.new
+  fi
+  chmod u+w $sqlfile.new
+  #-- check the last query first
+  lq=$(cat $lastquery 2>/dev/null || echo "")
+  if [[ "$lq" = "$viewname" && -f $sqlfile ]] ; then
+    rc=0
+    cmp -s $sqlfile $sqlfile.new || rc=$?
+    if [[ $rc -eq 0 ]] ; then # SQL has not changed
+      rm -f $sqlfile.new
+      sfx=".so"
+    else
+      mv $sqlfile.new $sqlfile
+    fi
+  else
+    mv $sqlfile.new $sqlfile
+  fi
+fi
+
+if [[ $is_table -eq 1 ]] ; then
+  export ODB_CONSIDER_TABLES=$(echo $viewname | perl -pe 's#\@(\w+)#/\L$1/#')
+elif [[ -f $sqlfile ]] ; then
+  export ODB_CONSIDER_TABLES=`egrep -i from $sqlfile | \
+    perl -ne 's/^.*\bfrom\b\s*//i; s#(\bsort|\border|\bwhere|//|;).*##i; s/\s+//g; s#,#/#g; if ($_ ne "*") { print "/$_\n"; } else { print "*"; }' | \
+    sort -u | perl -pe 's/\s+//g'`"/"
+else
+  export ODB_CONSIDER_TABLES="*"
+fi
+export ODB_CONSIDER_TABLES=$(echo "$ODB_CONSIDER_TABLES" | perl -pe 'tr/A-Z/a-z/')
+
+was_so=1
+if [[ $is_table -eq 0 && \
+      $my_a_out_given -eq 0 ]] ; then
+  if [[ $compile -eq 1  ]] || \
+     [[ "$sfx" != ".so" ]] || \
+     [[ ! -f ${dbname}_$viewname.o ]] || \
+     [[ $sqlfile -nt ${dbname}_$viewname.o ]] ; then
+    was_so=0
+  fi
+fi
+
+if [[ $reexec -eq 0 && \
+      $is_table -eq 0 && \
+      $was_so -eq 0 ]] ; then
+  export ODB_READONLY=1
+  [[ $is_verbose -eq 0 ]] || echo "Compiling data query $sqlfile for database $dbname ..." >&4
+  odbcomp -w -l $dbname $sqlfile
+  if [[ $keep -eq 0 ]] ; then # remove "clutter"
+    rm -f ${dbname}_$viewname.c
+  fi
+  rm -f $cachefile $lastquery
+fi
+
+if [[ $compile -eq 1 ]] || \
+   [[ ! -x $a_out    ]] || \
+   [[ lib$dbname.a -nt $a_out ]] ; then
+  relink=1
+fi
+
+#-- Re-link (if necessary)
+if [[ ! -f $prog.o ]] || \
+   [[ $ODB_LIBPATH/libodbmain.a -nt $prog.o ]] ; then
+  ar xv $ODB_LIBPATH/libodbmain.a $objs
+  relink=1
+fi
+
+if [[ $is_table -eq 1 ]] ; then
+  if [[ ! -x $a_out_table ]] || \
+     [[ $prog.o -nt $a_out_table ]] || \
+     [[ $ODB_LIBPATH/libodb.a -nt $a_out_table ]] || \
+     [[ lib$dbname.a -nt $a_out_table ]] ; then
+    [[ $is_verbose -eq 0 ]] || echo "Creating the executable for direct table accesses $a_out_table ..." >&4
+    odbcc $objs -o $a_out_table -l$dbname
+  fi
+  a_out=$a_out_table
+  relink=0
+else
+  if [[ ! -x $a_out ]] || \
+     [[ $prog.o -nt $a_out ]] || \
+     [[ $ODB_LIBPATH/libodb.a -nt $a_out ]] ; then
+    relink=1
+  fi
+fi
+
+if [[ $relink -eq 1 ]] ; then
+  [[ $is_verbose -eq 0 ]] || echo "Re-linking the executable $a_out ..." >&4
+  odbcc $objs -o $a_out -l$dbname
+else
+  [[ $is_verbose -eq 0 ]] || echo "Using pre-linked executable $a_out ..." >&4
+  reexec=1
+fi
+
+#-- Remove cache-file, unless reexec
+
+if [[ $reexec -eq 0 ]] ; then
+  rm -f $cachefile $lastquery
+fi
+
+#-- Record the last query
+
+if [[ $is_table -eq 0 ]] ; then
+  echo "$viewname" > $lastquery
+fi
+
+#-- The command-line will now be:
+cmd="$a_out -l $dbname -v $viewname $binmode $data_only $bufsize \
+     $nulls $limit $showrows $varargs $metadata"
+[[ $is_verbose -eq 0 ]] || echo "$cmd" >&4
+
+#-- Redirect stdout back to its original state (#1) and close the temporary fd#3
+#   (stderr still flows as usual to #2, unless silenced with -s)
+exec 1>&3
+exec 3>/dev/null
+
+#-- Run the extraction 
+# (output comes to stdout; errors still go to stderr, unless silenced with -s)
+
+if [[ $silent -eq 1 ]] ; then
+  exec 2>/dev/null
+fi
+
+$cmd || {
+  rc=$?
+  echo "***Error(s) were encountered while executing command :" >&4
+  echo "$cmd" >&4
+  exit $rc
+}
+
+exit 0

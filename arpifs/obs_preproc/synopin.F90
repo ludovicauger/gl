@@ -55,7 +55,8 @@ USE YOMDB
 USE YOMANCS  , ONLY :           RADIANS  ,EPSMAC   ,&
  & RTICE    ,RTWAT    ,R2ES     ,R3IES    ,&
  & R3LES    ,R4IES    ,R4LES    ,RTT        
-USE YOMCOCTP , ONLY : NSHSCD   ,NABSCD   ,NSHRED   ,NATSHS   ,NMETAR
+USE YOMCOCTP , ONLY : NSHSCD   ,NABSCD   ,NSHRED   ,&
+ & NATSHS   ,NMETAR  ,NPGPS
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -74,6 +75,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "lansyin.intfb.h"
 #include "metarin.intfb.h"
+#include "pgpsin.intfb.h"
 #include "shipin.intfb.h"
 
 !-----------------------------------------------------------------------
@@ -95,6 +97,10 @@ IF(KCDTYP == NSHSCD .OR. &
    & LDMESAGE,LDTAKEN)  
 ELSEIF(KCDTYP == NMETAR) THEN
   CALL METARIN(KSYNP,&
+   & KOBTYP,KCDTYP,KOBSQNO,KCDSQNO,&
+   & LDMESAGE,LDTAKEN)
+ELSEIF(KCDTYP == NPGPS) THEN
+  CALL PGPSIN(KSYNP,&
    & KOBTYP,KCDTYP,KOBSQNO,KCDSQNO,&
    & LDMESAGE,LDTAKEN)
 ELSE

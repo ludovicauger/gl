@@ -71,7 +71,7 @@ USE YOMBOCTP , ONLY :&
             &NBSSSTD2I,NBSSD2SQI,NBSSSTD3I,NBSSD3SQI,NBERST04 ,&
             &NBER04SQ ,NBERST05 ,NBER05SQ ,NBSO189SQ,NBSOST189, &
             &NBUSSTWPE,NBUSWPESQ,&
-            &NBMETAR,NBMETARSQ
+            &NBMETAR,NBMETARSQ,NBPGPS,NBPGPSSQ
 
 !*
 
@@ -156,7 +156,7 @@ NBMETARSQ  =   7
 
 NBOTSSUR   =   1
 NBOTSSSQ   =   2
-NBSSST     =  14
+NBSSST     =  15
 
 !*          1.2.1  DRIBU 1
 
@@ -227,6 +227,11 @@ NBSSD3SQ   =   7
 
 NBSSSTD3I  = 265
 NBSSD3SQI  =  14
+
+!*          1.2.7  Ground-based GPS
+
+NBPGPS     = 110
+NBPGPSSQ   =  15
 
 !*          1.3    UPPER AIR SOUNDINGS
 

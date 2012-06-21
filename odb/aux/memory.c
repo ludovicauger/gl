@@ -7,6 +7,7 @@
 #include <signal.h>
 
 #include "alloc.h"
+#include "magicwords.h"
 
 #define WORDLEN   sizeof(ll_t)
 
@@ -30,13 +31,28 @@
 #define STD_MEM_ALLOC 1
 #endif
 
-XPRIVATE int memory_set_up = 0;
-XPRIVATE int cushion = CUSHION_DEFAULT;
-XPRIVATE int std_mem_alloc = STD_MEM_ALLOC;
-XPRIVATE int memory_trace = 0;
-XPRIVATE int init_memory_area = 0;
-XPRIVATE int freeptr_trace = 0;
-XPRIVATE FILE *fp_freeptr_trace = NULL;
+PRIVATE int memory_set_up = 0;
+PRIVATE int cushion = CUSHION_DEFAULT;
+PRIVATE int std_mem_alloc = STD_MEM_ALLOC;
+PRIVATE int memory_trace = 0;
+PRIVATE int memory_trace_with_traceback = 0;
+PRIVATE int init_memory_area = 0;
+PRIVATE int freeptr_trace = 0;
+PRIVATE FILE *fp_freeptr_trace = NULL;
+
+PRIVATE const void *pmon = NULL;
+
+PUBLIC void 
+ODB_monitor_memory_addr(const void *p, const char *pwhat, 
+			const char *file, int linenum)
+{
+  if (!memory_trace) return;
+  if (!pmon) {
+    pmon = p;
+    fprintf(stderr,"--> ODB_monitor_memory_addr(p=0x%x, pwhat=%s) activated in %s:%d\n",
+	    p,pwhat,file,linenum);
+  }
+}
 
 PRIVATE void 
 memory_exit(const char *routine, int size_in_bytes, void *addr,
@@ -72,9 +88,11 @@ set_up_memory(const char *var, const char *file, int linenum)
     char *s = getenv("ODB_MEMORY_ALLOC_STANDARD");
     char *m = getenv("ODB_MEMORY_CUSHION");
     char *t = getenv("ODB_MEMORY_TRACE");
+    char *tbk = getenv("ODB_MEMORY_TRACE_WITH_TRACEBACK");
     char *x = getenv("ODB_MEMORY_INIT");
     char *z = getenv("ODB_MEMORY_FREEPTR_TRACE");
     memory_trace = t ? atoi(t) : 0;
+    memory_trace_with_traceback = tbk ? atoi(tbk) : 0;
     cushion = m ? atoi(m) : CUSHION_DEFAULT;
     if (cushion < 0) cushion = 0;
     std_mem_alloc = s ? atoi(s) : STD_MEM_ALLOC;
@@ -102,7 +120,13 @@ set_up_memory(const char *var, const char *file, int linenum)
 
 /* Routines available with non-standard memory allocation method only */
 
-#define MAGIC_WORD 1296912985U /* "MMRY" */
+/* Set magic word to "MMRY" */
+
+#ifdef LITTLE
+#define MAGIC_WORD YRMM
+#else
+#define MAGIC_WORD MMRY
+#endif
 
 typedef struct {
   u_ll_t magics;
@@ -135,23 +159,31 @@ current_alloc_start(u_ll_t *addr, int *len,
 
 PRIVATE void
 free_mem(void *addr,
-	 const char *var, const char *file, int linenum)
+	 const char *var, const char *file, int linenum,
+	 int do_free)
 {
   u_ll_t *p;
   int size_in_bytes;
   u_ll_t pad;
   char msg[256];
+  unsigned int do_abort = 0;
 
   /* Check that the initial padding is reasonable (not necessarely okay) */
   
   p = current_alloc_start(addr, &size_in_bytes,var,file,linenum);
 
+  if (do_free && memory_trace > 0) {
+    fprintf(stderr,"free_mem(%d): Size=%d, True address of '%s' at 0x%x at %s:%d\n",
+	    do_free,size_in_bytes,var,p,file,linenum);
+  }
+
   if (size_in_bytes <= 0) {
     sprintf(msg,
 	    "Error: Attempted to free corrupted memory: size_in_bytes=%d", size_in_bytes);
     memory_exit("free_mem", size_in_bytes, addr, 
-		msg, 1,
+		msg, do_free, /* No abort unless *really* free'ing call */
 		var,file,linenum);
+    do_abort++;
   }
 
   /* Check the cushion area */
@@ -164,11 +196,12 @@ free_mem(void *addr,
     }
     if (count > 0) {
       sprintf(msg,
-      "Warning: Overwrote into the cushion area? Start of expected pattern=0x%llx, but found=0x%llx",
+      "Error: Overwrote into the cushion area? Start of expected pattern=0x%llx, but found=0x%llx",
 	      CUSH, p[2 + size_in_bytes/WORDLEN]);
       memory_exit("free_mem", size_in_bytes, addr, 
-		  msg, 0, /* No abort */
+		  msg, 0, /* No abort ... yet */
 		  var,file,linenum);
+      do_abort++;
     }
   }
 
@@ -182,11 +215,30 @@ free_mem(void *addr,
 	    "Error: Memory overwrite problem: pad=0x%llx (expected 0x%llx)",
 	    pad, PAD);
     memory_exit("free_mem", size_in_bytes, addr, 
-		msg, 1,
+		msg, 0, /* No abort ... yet */
 		var,file,linenum);
+    do_abort++;
   }
 
-  free(p);
+  if (do_abort) RAISE(SIGABRT);
+
+  if (do_free) {
+    if (pmon && pmon == addr) {
+      pmon = NULL;
+      fprintf(stderr,"--> ODB_monitor_memory_addr(addr=0x%x) disabled\n",addr);
+    }
+    free(p);
+  }
+}
+
+PUBLIC void 
+ODB_check_memory_overwrite(const char *file, int linenum)
+{
+  if (pmon && memory_trace > 0) {
+    free_mem((void *)pmon,
+	     "<ODB_monitor_memory_address>",
+	     file, linenum, 0);
+  }
 }
 
 
@@ -232,10 +284,17 @@ ODB_reserve_mem(int size_elem, int num_elem,
       fprintf(stderr,
 	      "ODB_reserve_mem[std]: malloc(%d >= %d x %d) for '%s' at %s:%d\n",
 	      total_len, size_elem, num_elem, var, file, linenum);
+#ifdef RS6K
+      if (memory_trace_with_traceback) { xl__trbk_(); }
+#endif
     }
     
     dp = (double *)malloc(total_len);
     p = (u_ll_t *)dp;
+    if (memory_trace > 0 && total_len >= memory_trace) {
+      fprintf(stderr,"ODB_reserve_mem(std): Size=%d, True address of '%s' at 0x%x at %s:%d\n",
+	      size_in_bytes, var, p, file, linenum);
+    }
     if (!p) memory_exit("ODB_reserve_mem[std]",size_in_bytes,p,
 			NULL,1,
 			var,file,linenum);
@@ -249,10 +308,17 @@ ODB_reserve_mem(int size_elem, int num_elem,
       fprintf(stderr,
 	      "ODB_reserve_mem[non-std]: malloc(%d >= %d x %d) for '%s' at %s:%d\n",
 	      total_len, size_elem, num_elem, var, file, linenum);
+#ifdef RS6K
+      if (memory_trace_with_traceback) {  xl__trbk_(); }
+#endif
     }
     
     dp = (double *)malloc(total_len);
     p = (u_ll_t *)dp;
+    if (memory_trace > 0 && total_len >= memory_trace) {
+      fprintf(stderr,"ODB_reserve_mem(non-std): Size=%d, True address of '%s' at 0x%x at %s:%d\n",
+	      size_in_bytes, var, p, file, linenum);
+    }
     if (!p) memory_exit("ODB_reserve_mem[non-std]",total_len,p,
 			NULL,1,
 			var,file,linenum);
@@ -271,6 +337,9 @@ ODB_reserve_mem(int size_elem, int num_elem,
 
     /* End padding */
     p[2 + size_in_bytes/WORDLEN + cushion] = PAD;
+
+    ODB_check_memory_overwrite(file,linenum);
+
     return p + 2;
   }
 }
@@ -287,7 +356,7 @@ ODB_reserve_zeromem(int size_elem, int num_elem,
 }
 
 #if defined(RS6K) && defined(__64BIT__)
-static int
+PRIVATE int
 check_freeptr(const void *p,
 	      const char *var, const char *file, int linenum)
 {
@@ -332,7 +401,10 @@ ODB_release_mem(void *p,
     if (p) free(p); 
   }
   else {
-    if (p) free_mem(p,var,file,linenum); 
+    if (p) {
+      if (pmon && p != pmon) ODB_check_memory_overwrite(file,linenum);
+      free_mem(p,var,file,linenum,1); 
+    }
   }
 }
 
@@ -383,6 +455,9 @@ ODB_strdup_mem(const char *s,
     if (memory_trace > 0 && size_in_bytes >= memory_trace && s) {
       fprintf(stderr,"ODB_strdup_mem(%s) : len=%d\n",
 	      s, size_in_bytes);
+#ifdef RS6K
+      if (memory_trace_with_traceback) { xl__trbk_(); }
+#endif
     }
     p = ODB_reserve_mem(sizeof(*p),size_in_bytes+1,var,file,linenum);
     if (p && s) memcpy(p,s,size_in_bytes); 
@@ -488,4 +563,17 @@ codb_zerofill_(void *x, const int *nbytes)
 #else
   memset(c,0,len_c);
 #endif
+}
+
+
+void
+codb_str2dbl_(const char str[], const int *nstr, 
+	      double dbl[], const int *ndbl)
+{
+  if (str && nstr && *nstr > 0 &&
+      dbl && ndbl && *ndbl > 0) {
+    int nbytes = (*ndbl) * sizeof(*dbl);
+    if (*nstr < nbytes) nbytes = *nstr;
+    memcpy(dbl,str,nbytes);
+  }
 }

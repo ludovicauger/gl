@@ -38,8 +38,8 @@ typedef struct _Iobuf {
   int   length;
 } Iobuf;
 
-XPRIVATE Iobuf *iobuf_data = NULL;
-XPRIVATE int maxfdsize      = 0;
+PRIVATE Iobuf *iobuf_data = NULL;
+PRIVATE int maxfdsize      = 0;
 
 PRIVATE void allocate_iobuf_data()
 {
