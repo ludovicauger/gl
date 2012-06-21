@@ -7,6 +7,8 @@
 CREATE VIEW carcfo AS
   SELECT  varno,
           press_rl,
+#ifdef CANARI
           mf_log_p
+#endif
   FROM    body, update
 ;

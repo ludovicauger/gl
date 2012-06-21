@@ -1,4 +1,4 @@
-SUBROUTINE SHUFFLE_ODB(log_io, shuffle_all, &
+SUBROUTINE SHUFFLE_ODB(log_io, shuffle_all, force_writable, force_swapout, &
                        kandat, kantim, &
                        ktbmar, ktfmar, &
                        num_time_slots, &
@@ -10,12 +10,13 @@ SUBROUTINE SHUFFLE_ODB(log_io, shuffle_all, &
 #include "tsmbkind.h"
 
 USE yomwt, only : NWTMETHOD, LWTINDEP, LWTREMAP
-USE yomdb, only : NPOOLSDB, MDIDB, L_canari
+USE yomdb
 USE yomstdin, only : MIN_YEAR, WRITE_MAP
 USE YOMSTDIN , ONLY : CLUSTER_CHECK, CLUSTER_TOL
 USE yomparallel, only : COLLECT_NODE, MYPROC
 USE yomvirt  , ONLY : vnproc, vnprocA, vnprocB
 USE YOMSTDIN , ONLY : NULOUT, DUPLICATE_CHECK, PRINT_NFIRST_OBS
+USE yomvar, only : NUPTRA
 USE MPL_MODULE, ONLY : MPL_MYRANK
 
 implicit none
@@ -34,15 +35,48 @@ INTEGER_M :: info(6), iversion
 INTEGER_M, external :: isopendb
 INTEGER_M, intent(in) :: log_io, kandat, kantim, kprocA, kprocB
 INTEGER_M, intent(in) :: ktbmar, ktfmar, num_time_slots
-logical  , intent(in) :: shuffle_all
-character(len=20) :: dbase, dbase_in, dbase_out
-INTEGER_M :: iall, iret, npools, j
+logical  , intent(in) :: shuffle_all, force_writable, force_swapout
+character(len=20) :: dbase_in, dbase_out
+INTEGER_M :: iall, iret, npools, j, iuptra
 INTEGER_M :: i_hour, i_min, i_sec
 INTEGER_M :: i_start_time, i_start_date, i_time_delta
 INTEGER_M :: i_yyyy,     i_mm,     i_day,     i_day_incr
 INTEGER_M :: i_yyyy_new, i_mm_new, i_day_new
 logical opened_here, is_writable
 REAL_B :: ZINFO
+character(len=30) :: cltransmode
+
+!== The following database combinations are valid
+!   Valid for : ECMASCR --> ECMA  (everything will be shuffled)
+!               ECMA    --> CCMA  (only the active ones are shuffled)
+!
+
+if (shuffle_all) then
+  dbase_in  = 'ECMASCR'
+  dbase_out = 'ECMA'
+  cltransmode = 'ECMASCR --> ECMA'
+  if (.not.L_reduc) then
+    iall = 1
+  else
+    iall = 2
+  endif
+else
+  dbase_in  = 'ECMA'
+  dbase_out = 'CCMA'
+  cltransmode = 'ECMA --> CCMA'
+  if (.not.L_canari) then
+    iversion = 0
+    iall = 0  
+  else
+    iversion = 1
+    iall = 1
+    if (L_reduc) iall=0
+  endif
+endif
+
+
+MYPROC = mpl_myrank()
+write(0,*) MYPROC,': Entering SHUFFLE_ODB for '//trim(cltransmode)
 
 !== Initialize obsproc (routine is in ODB-lib)
 
@@ -56,26 +90,9 @@ vnproc  = vnprocA * vnprocB
 
 COLLECT_NODE = -1
 
-MYPROC = mpl_myrank()
-
 NULOUT = log_io
 PRINT_NFIRST_OBS = 0
 WRITE_MAP = .false.
-
-!== The following database combinations are valid
-!   Valid for : ECMASCR --> ECMA  (everything will be shuffled)
-!               ECMA    --> CCMA  (only the active ones are shuffled)
-!
-
-if (shuffle_all) then
-  dbase_in  = 'ECMASCR'
-  dbase_out = 'ECMA'
-  iall = 1
-else
-  dbase_in  = 'ECMA'
-  dbase_out = 'CCMA'
-  iall = 0
-endif
 
 !==   Calculate start time & date to be supplied for OBSORT
 
@@ -136,21 +153,31 @@ CLUSTER_CHECK = .false. ! Spatial cluster checking across proc. boundaries
 !CLUSTER_CHECK = .true. ! Spatial cluster checking across proc. boundaries
 CLUSTER_TOL = 10000    ! Spatial cluster checking tolerance in microdegrees
 
-!== Establish destination processors
+!== Open input database (if not already open)
+
+iuptra = NUPTRA
+NUPTRA = -9999 ! Turn translator mode on
 
 j = isopendb(dbase_in)
+is_writable = force_writable
+L_swapout = force_swapout
+
 if (j == 0) then
-  dbase = dbase_in
   info(1) = 0  ! The actual no. of pools upon return
-  CALL OPENDB(dbase, 'OLD', info, 1) ! Writable !!
+  if (is_writable) then
+    CALL OPENDB(dbase_in, 'OLD', info, 1)
+  else
+    CALL OPENDB(dbase_in, 'READONLY', info, 1)
+  endif
   npools = info(1)
   opened_here = .TRUE.
-  is_writable = .TRUE.
 else
+  CALL ctxinitdb(dbase_in, ' ', 0)
   npools = NPOOLSDB(j)
   opened_here = .FALSE.
-  is_writable = .FALSE. ! The safest option at present
 endif
+
+!== Establish destination processors
 
 info(:) =  0
 info(1) =  0
@@ -158,11 +185,6 @@ info(2) = -1
 info(6) = iall
 
 iret = 0
-if (.not.L_canari) then
-  iversion = 0
-else
-  iversion = 1
-endif
 CALL GETDB('OBSORT', iversion, iret, info(4), 3, ZINFO, 0, &
            -1, MDIDB, -1, MDIDB, MDIDB)
 
@@ -172,29 +194,41 @@ if (iret > 0) then
   CALL PUTDB('OBSORT', iversion, iret, info, 0, ZINFO, 0)
 endif
 
+!== Open output database
+
+info(1) = vnproc ! *** ?? What if vnproc < ODBMP_nproc ? Answer: ODB currently aborts ;-(
+CALL OPENDB(dbase_out, 'NEW', info, 1)
 
 !== Do the actual shuffle
-
-dbase = dbase_out
-info(1) = vnproc ! *** ?? What if vnproc < ODBMP_nproc ? Ans: ODB blows up !!
-CALL OPENDB(dbase, 'NEW', info, 1)
 
 CALL SHUFFLEDB(dbase_in, dbase_out, iall, kandat, kantim)
 
 !== Handle the remaining tables
+
 CALL UPDATE_DDR_ODB(log_io, dbase_in, dbase_out, kandat, kantim)
 
 !== Save outgoing DB
+
 CALL setactivedb(dbase_out)
 CALL CLOSEDB(.TRUE.)
 
-!== Close source (in) database
-if (opened_here) then
-  CALL setactivedb(dbase_in)
-  if (is_writable) then
-    CALL swapoutdb('@index', -1, .TRUE.) ! Save physically the modified "target@index"
-  endif
-  CALL CLOSEDB(.FALSE.) ! Do not attempt to save anything
+!== Switch back to source (in) database and update "target@index" (if allowed)
+
+CALL setactivedb(dbase_in)
+
+if (is_writable) then
+  CALL swapoutdb('@index', -1, .TRUE.) ! Save physically the modified "target@index"
 endif
+
+!== Close source (in) database
+
+if (opened_here) then
+  CALL CLOSEDB(is_writable) ! Do not attempt to save anything (else than "target@index" above)
+endif
+
+!== Restore non-translator (or whatever was previous) mode
+NUPTRA = iuptra
+
+write(0,*) MYPROC,': Leaving SHUFFLE_ODB for '//trim(cltransmode)
 
 END SUBROUTINE SHUFFLE_ODB

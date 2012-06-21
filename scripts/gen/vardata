@@ -1,0 +1,175 @@
+:
+#vardata              version:  20010405
+set  -euxv
+
+#=======================================================================
+#
+#     Script vardata
+#     --------------
+#
+#     Purpose     : Fetch data for variational analysis
+#     -------
+#
+#     Usage       : vardata
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+#=======================================================================
+#   If the blacklist has changed since the previous cycle, the IFS
+#   absolute binary must be remade
+#=======================================================================
+
+bl_changed=no
+prevtime=`newdate  $BASETIME  -$PERIOD`
+
+[[ -d $OLDWDIR ]]  ||  { oldw=`dirname $OLDWDIR`
+                         [[ -d $oldw ]]  ||  mkdir $oldw
+                         mkdir $OLDWDIR ; }
+
+if [[ ${BLACK_DS} = ops ]] ; then
+  [[ -f $OLDWDIR/bl_data_sel ]]  ||  \
+               get_ds_black  -d $prevtime  -f $OLDWDIR/bl_data_sel
+  [[ -f $WDIR/bl_data_sel ]]     ||  \
+               get_ds_black  -d $BASETIME  -f $WDIR/bl_data_sel
+
+  diff  $WDIR/bl_data_sel  $OLDWDIR/bl_data_sel  ||  bl_changed=yes
+fi
+
+if [[ ${BLACK_MM} = ops ]] ; then
+  [[ -f $OLDWDIR/monthly_bl_mon_monit.b ]]  ||  \
+               get_mm_black  -d $prevtime  -f $OLDWDIR/monthly_bl_mon_monit.b
+  [[ -f $WDIR/monthly_bl_mon_monit.b ]]     ||  \
+               get_mm_black  -d $BASETIME  -f $WDIR/monthly_bl_mon_monit.b
+
+  diff  $WDIR/monthly_bl_mon_monit.b  $OLDWDIR/monthly_bl_mon_monit.b  || \
+        bl_changed=yes
+fi
+
+if [[ ${bl_changed} = yes  &&  $FSFAMILY != "/sv" ]] ; then
+  echo "Blacklist changed"
+  mkabs_an
+fi
+
+#=======================================================================
+#   Prepare the high resolution input fields. Define the date, hour, 
+#   step and type of the input data.
+#=======================================================================
+
+if [[ $IFSMODE = 4d_inc || $IFSMODE = 4d_skf || $IFSMODE = 3d_fgat ]] ; then
+  hinc=$PERIOD_4D
+  hinc_fgat=$PERIOD_4D
+  step=$(( PERIOD / 2 ))
+else
+  hinc=$PERIOD
+  step=$PERIOD
+fi
+type=fc
+
+if [[ $LOZONE = true ]] ; then
+  o3type="both"
+  o3ml="/o3"
+else
+  o3type="none"
+  o3ml=""
+fi
+
+startdate=$( newdate  $BASETIME  -$hinc )
+date=$( echo $startdate | cut -c1-8 )
+hour=$( echo $startdate | cut -c9-10 )
+
+getgrb  -t $type  -d $date  -h $hour  -p $step  \
+        -s $WDIR/reftrajshml  -g $WDIR/reftrajggsfc  \
+        -u $WDIR/reftrajggml  -q both -o ${o3type}
+
+if [[ $IFSMODE = 3d_fgat ]] ; then
+  startdate=$( newdate  $BASETIME  -$hinc_fgat )
+  date_fgat=$( echo $startdate | cut -c1-8 )
+  hour_fgat=$( echo $startdate | cut -c9-10 )
+  getgrb  -t $type  -d $date_fgat  -h $hour_fgat  -p $PERIOD  \
+          -s $WDIR/reftrajshml_fgat  -g $WDIR/reftrajggsfc_fgat  \
+          -u $WDIR/reftrajggml_fgat  -q both -o ${o3type}
+fi
+
+#==================================================
+#    Retrieve initial data for ocean waves and sst 
+#==================================================
+
+if [[ "$WAVE" = "yes" ]] ; then
+  wave_getgrb -t $type  -d $date  -h $hour  -p $step  
+fi
+
+#=======================================================================
+#   Prepare the low resolution background fields for the minimisation
+#   and the error processing.  NB q is needed as a spectral field.
+#
+#   If fullpos is used, interpolate in a separate multi-processed task.
+#=======================================================================
+
+if [[ $FPOSINC = false ]] ; then
+
+  # use sgint_fast for interpolation. Set flags for full or linear grid.
+  gflag=""
+  [[ $GTYPE = "_full" ]] && gflag="-t f"
+
+  if [[ $FSFAMILY = "/sv" ]] ; then
+    set -A resol  $RESOLSV
+    set -A suffix ""
+    list="0"
+  else
+    set -A resol  $RESOLINC  $RESOLFCE
+    set -A suffix ""         "_fce"
+    list="0 1"
+  fi
+
+  for i in $list ; do
+    if [[ ${resol[$i]} -eq $RESOL ]] ; then
+      fcp  $WDIR/reftrajshml  $WDIR/backgroundshml${suffix[$i]}
+      fcp  $WDIR/reftrajggsfc $WDIR/backgroundggsfc${suffix[$i]}
+    else
+      sgint_fast  -s $WDIR/reftrajshml  -g $WDIR/reftrajggsfc  \
+                  -S $WDIR/backgroundshml${suffix[$i]}         \
+                  -G $WDIR/backgroundggsfc${suffix[$i]}        \
+                  -r ${resol[$i]}  $gflag
+
+#=======================================================================
+#  For coupled wave model, add a charnock field to backgroundggsfc and
+#  backgroundggsfc_fce, if sgint_fast was used
+#=======================================================================
+
+      if [[ $WAVE = yes ]] ; then
+        export MARS_PACK_BITS=16
+
+        mars  <<EOFF
+          read,
+            source="$WDIR/backgroundggsfc${suffix[$i]}",
+            param=stl1,
+            fieldset=f1
+          compute,
+            fieldset=f2,
+            FORMULA="0*f1+0.018"
+          write,
+            fieldset=f2,
+            target="_charnock"
+EOFF
+  
+        cat >nam_chhea <<EOF
+ &USHEAD
+          IUSEC1(6)=148
+ /
+EOF
+
+        changeGrib  nam_chhea  _charnock  grib_out
+        cat grib_out $WDIR/backgroundggsfc${suffix[$i]} > tempfile
+        mv tempfile $WDIR/backgroundggsfc${suffix[$i]}
+        rm _charnock grib_out
+      fi
+    fi
+  done
+fi
+
+exit

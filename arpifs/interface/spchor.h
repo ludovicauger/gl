@@ -5,8 +5,8 @@ SUBROUTINE SPCHOR(CDCONF,KSTA,KEND,PSPVOR,PSPDIV,PSPT,&
 #include "tsmbkind.h"
 
 USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NPTRLL   ,MYLEVS   ,NPSP
-USE YOMDIM   , ONLY : NFLEVL   ,NFTHER   ,NFPASS   ,NSMAX    ,&
-            &NUMP     ,LSPQ    ,LSPO3
+USE YOMDIM   , ONLY : NFLEVG   ,NFLEVL   ,NFTHER   ,NFPASS   ,NSMAX    ,&
+            &NUMP    ,LGPQ     ,LSPQ     ,LSPO3
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,LFULLIMP
 USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIQ     ,&
@@ -17,7 +17,6 @@ USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,NSE0     ,&
             &RLAPDI   ,RLAPIN   ,RLGRIDFAC
 USE YOMNMIA  , ONLY : LNMIRQ
 USE YOMVAR   , ONLY : LJC
-USE YOMJG    , ONLY : LFGNMI
 USE YOMVX    , ONLY : VMAX
 USE YOMPPW   , ONLY : NFPP3E
 USE YOMNUD   , ONLY : NFNUDG   ,NTNUDG   ,LNUDG    ,LNUDDI   ,&
@@ -90,6 +89,7 @@ USE YOMSNU   , ONLY : XPNUDG   ,TNUDTE   ,TNUDSH   ,TNUDDI   ,&
 !        M. Tolstykh 96-10-14: Fourier space horizontal diffusion
 !        L. Isaksen 96-12-12: Merged with message passing version.
 !                             Renamed and recoded. Based on J. Latour version
+!        R. EL Khatib 00-12-04 spectral enhanced diff. from the jet level to the top
 !        M. Szczech 00-04-18: Add horizontal diffusion for thermodynamic ozon
 
 !     ------------------------------------------------------------------

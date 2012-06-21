@@ -6,10 +6,12 @@ USE PARDIMO  , ONLY : JPNOTP   ,JPXVAR
 USE YOMVAR   , ONLY : CFNSIGF  ,NSIM4D   ,NBGVECS  ,NITER    ,&
            &CFNSIGA  ,LWRISIGA ,CFNSIGB  ,LWRISIGB ,NSIM4DL  ,&
            &LWRISIGF ,LGCV     ,LGCVJO   ,LJC      ,LJCDFI   ,&
-           &LADJUSTAE,NITERGCV ,GCVJO    ,RCVGE    ,L3DFGAT  ,&
-           &R_NORM_REDUCTION_ABORT_LEVEL ,L_CHECK_CONVERGENCE
+           &NITERGCV ,GCVJO    ,RCVGE    ,L3DFGAT  ,&
+           &R_NORM_REDUCTION_ABORT_LEVEL ,L_CHECK_CONVERGENCE,&
+           &NUPTRA
+USE YOMCMA   , ONLY : NRESUPD
 USE YOMCVA   , ONLY : NVADIM   ,VAZX     ,VAZG     ,NVAFRE   ,NVAFIE
-USE YOMCT0   , ONLY : LBACKG
+USE YOMCT0   , ONLY : LBACKG   ,LOBS     ,LSIMOB
 USE YOMCT1   , ONLY : N1POS    ,N1GDI    ,N1SDI
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCOSJO , ONLY : NOTVAR   ,NGCVVAR
@@ -60,7 +62,7 @@ INTEGER_M , ALLOCATABLE, DIMENSION(:,:) :: IGCVVAR
 TYPE (DISTRIBUTED_VECTOR) :: ZLANCZOS, ZVAZXAN, ZVAZGAN
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: INOBS, ITER, INDIC
+INTEGER_M :: INOBS, ITER, INDIC, ISTAT, IADDRC
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLJC,LLJCDFI
@@ -68,9 +70,14 @@ LOGICAL :: LLJC,LLJCDFI
 !     LOCAL REAL SCALARS
 REAL_B :: ZEPS, ZF, ZFI, ZGI, ZFE, ZGE, ZGCV, ZGOLUBL, ZGOLUBU, ZVAZGNO
 
+
+INTERFACE
+#include "savmini.h"
+END INTERFACE
+
 !     ------------------------------------------------------------------
 
-!        1.  Diagnose background error setup
+!        1.2 Diagnose background error setup
 !            -------------------------------
 
 IF (LBACKG) THEN
@@ -126,7 +133,8 @@ WRITE(NULOUT,*) '--- Variational job : minimization ',&
 
 CALL ALLOCATE_VECTOR(ZLANCZOS,NVADIM)
 ZLANCZOS = VAZG
-CALL CONGRAD (VAZX,VAZG,ZLANCZOS,ZEPS,ITER,ZGOLUBU,ZGOLUBL,.TRUE., .TRUE.)
+CALL CONGRAD (VAZX,VAZG,ZLANCZOS,ZEPS,ITER,ZGOLUBU,ZGOLUBL, &
+            & .TRUE., .TRUE., .TRUE.)
 CALL DEALLOCATE_VECTOR(ZLANCZOS)
 
 !     ------------------------------------------------------------------
@@ -177,13 +185,17 @@ N1GDI=0
 
 !     ------------------------------------------------------------------
 
+!        5.0 Write the control vector
+!        (Note: CVA2 does not call SAVMINI if NSTOP is zero. Why not?)
+
+IF (NUPTRA /= NRESUPD-1) CALL SAVMINI (VAZX)
+
 !        5.1 Estimate and write out standard dev of an/fc errors.
 
 IF (LWRISIGA .OR. LWRISIGF) THEN
   WRITE(NULOUT,*) '--- Variational job : write estimates of ',&
    &'analysis/forecast errors-----------------'
 
-  IF (LADJUSTAE) CALL ADJUSTAE
 
   IF (NBGVECS==0) CALL ESTSIGA ('an')
   IF (LWRISIGA) CALL WRITESD (CFNSIGA,'ea')
@@ -192,6 +204,18 @@ IF (LWRISIGA .OR. LWRISIGF) THEN
     CALL ESTSIG
     CALL WRITESD(CFNSIGF,'ef')
   ENDIF
+ENDIF
+
+!        5.15 Save the observation data base
+!             ------------------------------
+
+IF (LOBS .AND. (.NOT.LSIMOB) ) THEN
+  CALL GSTATS(47,0)
+  WRITE(NULOUT,*) '--- Variational job : write final obs ',&
+   &'files -------------------------------'
+  WRITE(NULOUT,'('' ** WRITE-OUT OBS. '')')
+  CALL WRITEOBA
+  CALL GSTATS(47,1)
 ENDIF
 
 !        5.2  Calculate Generalized Cross-Validation function
@@ -259,7 +283,7 @@ IF (LGCV) THEN
   ITER = NITERGCV
 
   CALL CONGRAD (VAZX,VAZG,ZLANCZOS,ZEPS,ITER,ZGOLUBU,ZGOLUBL,&
-   &.FALSE., .FALSE.)
+              & .FALSE., .FALSE., .FALSE.)
   CALL DEALLOCATE_VECTOR(ZLANCZOS)
 
   WRITE (NULOUT,'(''---- Summary of GCV calculation ----''/)')

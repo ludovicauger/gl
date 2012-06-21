@@ -1,0 +1,469 @@
+:
+#preobs         version:  20010918
+set -euxv
+
+#=======================================================================
+#
+#     Script preobs
+#     -------------    
+#                         
+#     Purpose     : Preprocess observations
+#     -------              
+#                               
+#     Usage       : preobs
+#     -----                    
+#                                            
+#     Parameters  : -m mode   - default 'not1crad' - everything except
+#     ----------                                     prescreening of
+#                                                    level 1C radiances
+#                               or      '1crad'    - prescreen level 1C
+#                                                    radiance data
+#
+#     Externals   : newdate   - calculate new date $2 hours
+#     ---------                 before/after $1           
+#                   bufr_nt1  - split multiple BUFR reports into   
+#                               single reports                    
+#                   bufr_ntm  - change BUFR edition
+#                   bufr_merge_tovs - merge separate parts of SATEM
+#                               into a single report              
+#                                                                
+#=======================================================================
+set +v 
+
+USAGE="$0  [-m mode]"
+
+errflg=0
+mode=not1crad
+
+while getopts m:  option
+do
+  case $option in
+    m) mode=$OPTARG;;
+   \?) errflg=1;;
+  esac
+done
+
+#=======================================================================
+#   Check parameters
+#=======================================================================
+
+if [[ $errflg -ne 0 ]] ; then
+  echo $USAGE >&2
+  exit 1
+fi
+
+if [[ $mode != not1crad  &&  $mode != 1crad ]] ; then
+  echo $USAGE >&2
+  echo "Invalid value for parameter 'mode'"
+  echo "Valid values are 'not1crad' or '1crad'"
+  exit 2
+fi
+
+#=======================================================================
+#   Dates of:
+#   1. introduction of BUFR edition 3 (+ 2 weeks, in case any old
+#      data was still around for a little while)
+#   2. introduction of unblocked bufr files
+#   3. whatever stops filter_bufr working
+#   4. pre-processing inserting correct anemometer heights in surface
+#      observations
+#=======================================================================
+
+date_bufr_ed3=1998031500
+date_block=1996070100
+date_filter_bufr=2010123100
+date_anemometer=2000020100
+
+#=======================================================================
+#  Re Initialization needed for BC-project
+#=======================================================================
+
+if [[ $REINITIALIZE = true ]] ; then
+  expver=$REINIEXPVER
+else
+  expver=$EXPVER
+fi
+
+#=======================================================================
+#   Define the geographical area for which observations are required
+#=======================================================================
+
+if [[ $(echo "$OBNLAT - 90.00"  |bc) != 0 ]] || \
+   [[ $(echo "$OBSLAT + 90.00"  |bc) != 0 ]] || \
+   [[ $(echo "$OBWLON + 180.00" |bc) != 0 ]] || \
+   [[ $(echo "$OBELON - 180.00" |bc) != 0 ]] ; then
+  area="${OBNLAT}/${OBWLON}/${OBSLAT}/${OBELON}"
+  printf "AREA    4 %%14s %%14s %%14s %%14s\n" \
+         $OBNLAT $OBWLON $OBSLAT $OBELON         >filter_request
+else
+  area=G
+fi
+
+#=======================================================================
+#   Remove any files left by a previous run
+#=======================================================================
+
+if [[ $mode = not1crad ]] ; then
+  rm  -f  $WDIR/CONVIO*  $WDIR/TOVSIO*  $WDIR/SSMIIO*
+  rm  -f  $WDIR/GEOSIO*  $WDIR/REO3IO*  $WDIR/A1BUFIO* $WDIR/SIMUIO*
+  [[ $LPRERAD1C = true ]]  &&  rm  -f  $WDIR/ATOVIO*
+else
+  rm  -f  $WDIR/ATOVIO*
+fi
+
+#=======================================================================
+#   Input BUFR file types
+#=======================================================================
+
+conventional_bufr=.true.
+auxil_bufr=.false.
+simul_obs=.false.
+
+#=======================================================================
+#   Loop over 6 hour time slots
+#=======================================================================
+
+i=1
+no6htsl=$(( PERIOD_4D / PERIOD ))
+if [[ $no6htsl = 1 ]] ; then
+  hinc=0
+  yyyymmddhh=$BASETIME
+else
+  hinc=$(( PERIOD_4D - PERIOD ))
+  yyyymmddhh=`newdate $BASETIME -$hinc`
+fi
+
+while [[ $i -le $no6htsl ]] 
+do
+  wdir=$( NEWWDIR  -$hinc )
+
+#=======================================================================
+#   Conventional BUFR data
+#
+#   If there is good data available, split multiple reports into
+#   single reports, and merge SATEMS
+#=======================================================================
+
+  if [[ $mode = not1crad ]] ; then
+    if [[ ${conventional_bufr} = ".true." ]] ; then
+      if [[ -s $wdir/bufr ]] ; then
+        fcp  $wdir/bufr  bufr
+
+        if [[ $OBPATH = era40 ]] ; then
+          Sourcelist.x  bufr
+        else
+          if [[ $yyyymmddhh -lt $date_block ]] ; then
+            unblock  bufr  bufr_unbl   &&   mv  bufr_unbl  bufr
+          fi
+
+          if [[ $BASETIME -lt $date_bufr_ed3 ]] || \
+             [[ $BASETIME -lt $date_filter_bufr  &&  $area != G ]] ; then
+            bufr_ntm  -i bufr  -o bufr_latest_edition
+            mv bufr_latest_edition bufr
+          fi
+        fi
+
+        if [[ $area != G ]] ; then
+          mv  bufr  bufr_globe
+          bufr_filter  -i bufr_globe  -o bufr  -r filter_request
+        fi
+
+        bufr_nt1  -i bufr -o split
+        bufr_merge_tovs  -i split  -o merged_satem
+
+        if [[ ${ANEMOM_HT} = true  &&  \
+              $yyyymmddhh -lt $date_anemometer ]] ; then
+          rm -f ship_anemometer_heights
+          ln -s $DATA/an/ship_anemometer_heights ship_anemometer_heights
+          bufr_ship_anmh  -f ship_anemometer_heights  -i merged_satem  \
+                          -o _CONVIO0${i}
+        else
+          mv merged_satem _CONVIO0${i}
+        fi
+
+        fcp  _CONVIO0${i}  $WDIR/CONVIO0${i}
+      else
+        set +x
+        echo  '******************************************'
+        echo  '***                                    ***'
+        echo  '***     NO INPUT CONVENTIONAL DATA     ***'
+        echo  '***                                    ***'
+        echo  '******************************************'
+        set -x
+      fi
+    fi
+
+#=======================================================================
+#   TOVS BUFR data
+#
+#   Don't split multiple reports into single reports, unless there is
+#   a suspected BUFR problem
+#
+#=======================================================================
+
+    if [[ $LTOVS = ".true." ]] ; then
+      if [[ -s $wdir/tovh ]] ; then
+        fcp  $wdir/tovh  tovh
+
+        if [[ $yyyymmddhh -lt $date_block ]] ; then
+          unblock  tovh  tovh_unbl   &&   mv  tovh_unbl  tovh
+        fi
+
+        if [[ $BASETIME -lt $date_bufr_ed3 ]] ; then
+          bufr_ntm  -i tovh  -o tovh_latest_edition
+          mv tovh_latest_edition tovh
+        fi
+
+        if [[ $area != G ]] ; then
+          mv  tovh  tovh_globe
+          bufr_filter  -i tovh_globe  -o tovh  -r filter_request
+        fi
+
+        fcp tovh $WDIR/TOVSIO0${i}
+      else
+        set +x
+        echo  '******************************************'
+        echo  '***                                    ***'
+        echo  '***     NO INPUT TOVS DATA             ***'
+        echo  '***                                    ***'
+        echo  '******************************************'
+        set -x
+      fi
+    fi
+
+#=======================================================================
+#   Pre-screened ATOVS BUFR data
+#=======================================================================
+
+    if [[ $LATOVS = true  &&  $LPRERAD1C = true ]] ; then
+      if [[ -s $wdir/atov_prescreen ]] ; then
+        if [[ $area != G ]] ; then
+          bufr_filter  -i $wdir/atov_prescreen  -o $WDIR/ATOVIO0${i}  \
+                       -r filter_request
+        else
+          fcp  $wdir/atov_prescreen  $WDIR/ATOVIO0${i}
+        fi
+      else
+        set +x
+        echo  '******************************************'
+        echo  '***                                    ***'
+        echo  '***     NO INPUT ATOVS DATA            ***'
+        echo  '***                                    ***'
+        echo  '******************************************'
+        set -x
+      fi
+    fi
+
+#=======================================================================
+#   Meteosat Radiance BUFR Data
+#=======================================================================
+
+    if [[ $LMETEOSAT = true ]] ; then
+      if [[ -s $wdir/grad ]] ; then
+        if [[ $area != G ]] ; then
+          bufr_filter  -i $wdir/grad  -o $WDIR/GEOSIO0${i}  \
+                       -r filter_request
+        else
+          fcp  $wdir/grad  $WDIR/GEOSIO0${i}
+        fi
+      else
+        set +x
+        echo  '******************************************'
+        echo  '***                                    ***'
+        echo  '***  NO INPUT METEOSAT RADIANCE DATA   ***'
+        echo  '***                                    ***'
+        echo  '******************************************'
+        set -x
+      fi
+    fi
+
+#=======================================================================
+#   SSMI BUFR data
+#
+#   If there is good data available, split multiple reports into
+#   single reports
+#=======================================================================
+
+    if [[ $LSSMI = ".true." ]] ; then
+      if [[ -s $wdir/ssbt ]] ; then
+        fcp  $wdir/ssbt  ssbt
+
+        if [[ $OBPATH != era40 ]] ; then
+          if [[ $BASETIME -lt $date_bufr_ed3 ]] ; then
+            bufr_ntm  -i ssbt  -o ssbt_latest_edition
+            mv  ssbt_latest_edition  ssbt
+          fi
+        fi
+
+        if [[ $area != G ]] ; then
+          mv  ssbt  ssbt_globe
+          bufr_filter  -i ssbt_globe  -o ssbt  -r filter_request
+        fi
+
+        fcp ssbt  $WDIR/SSMIIO0${i}
+      else 
+        set +x
+        echo  '******************************************'
+        echo  '***                                    ***'
+        echo  '***     NO INPUT SSMI DATA             ***'
+        echo  '***                                    ***'
+        echo  '******************************************'
+        set -x
+      fi
+    fi
+
+#=======================================================================
+#   REO3 BUFR data
+#=======================================================================
+
+    if [[ $LREO3 = true ]] ; then
+      if [[ -s $wdir/reo3 ]] ; then
+        fcp  $wdir/reo3  $WDIR/REO3IO0${i}
+      else
+        set +x
+        echo  '******************************************'
+        echo  '***                                    ***'
+        echo  '***     NO INPUT REO3 DATA             ***'
+        echo  '***                                    ***'
+        echo  '******************************************'
+        set -x
+      fi
+    fi
+
+#=======================================================================
+#   Auxiliary BUFR data
+#
+#   If there is good data available, split multiple reports into
+#   single reports, and merge SATEMS
+#=======================================================================
+
+    if [[ ${auxil_bufr} = ".true." ]] ; then
+      if [[ -s $wdir/auxl ]] ; then
+        fcp  $wdir/auxl  auxl
+
+        if [[ $BASETIME -lt $date_bufr_ed3 ]] ; then
+          bufr_ntm  -i auxl  -o auxl_latest_edition
+          mv auxl_latest_edition auxl
+        fi
+
+        bufr_nt1  -i auxl  -o split
+        bufr_merge_tovs  -i split  -o _A1BUFIO0${i}
+        fcp _A1BUFIO0${i}  $WDIR/A1BUFIO0${i}
+      else
+        set +x
+        echo  '******************************************'
+        echo  '***                                    ***'
+        echo  '***     NO INPUT AUXILIARY DATA        ***'
+        echo  '***                                    ***'
+        echo  '******************************************'
+        set -x
+      fi
+    fi
+
+#=======================================================================
+#   Fetch simulated observation files
+#=======================================================================
+
+    if [[ ${simul_obs} = ".true." ]] ; then
+      if [[ -s $wdir/siml ]] ; then
+        fcp  $wdir/siml  $WDIR/SIMUIO0${i}
+      else
+        set +x
+        echo  '******************************************'
+        echo  '***                                    ***'
+        echo  '***     NO INPUT SIMULATED DATA        ***'
+        echo  '***                                    ***'
+        echo  '******************************************'
+        set -x
+      fi
+    fi
+  fi
+
+#=======================================================================
+#   Level-1C radiances
+#   Perform pre-screening to reduce data volume
+#=======================================================================
+
+  if [[ $mode = 1crad ]] ; then
+    if [[ $LATOVS = true ]] ; then
+      if [[ -s $wdir/atov ]] ; then
+        if [[ $area != G ]] ; then
+          fcp  $wdir/atov  atov_globe
+          bufr_filter  -i atov_globe  -o bufr.full  -r filter_request
+        else
+          fcp  $wdir/atov  bufr.full
+        fi
+
+        if [[ $OBPATH = era40 ]] ; then
+          hirslthin=2
+        else
+          hirslthin=3
+        fi
+
+# pre-screening control parameters
+# --------------------------------
+# The following parameters control the pre-screening of the level-1c 
+# satellite data. For each instrument there are 4 numbers:
+#
+#   1) on/off switch, setting to 0 will exclude the instrument completely
+#   2) line thinning parameter, to take every nth scan line
+#   3) spot thinning parameter, to take every nth field of view           
+#   4) window channel departure threshold (only currently applicable to HIRS)
+#
+cat  > pre_screen_input  <<EOF
+1 $hirslthin $hirslthin 100 ! parameters for HIRS instrument
+1 1 1 0   ! parameters for MSU instrument
+1 1 1 0   ! parameters for SSU instrument
+1 1 1 0   ! parameters for AMSU-A instrument
+1 10 10 0 ! parameters for AMSU-B instrument
+EOF
+#
+
+        screen_1c  < pre_screen_input
+        fcp  bufr.psc  $wdir/atov_prescreen
+        fcp  bufr.psc  $WDIR/ATOVIO0${i}
+      else
+        set +x
+        echo  '******************************************'
+        echo  '***                                    ***'
+        echo  '***     NO INPUT LEVEL-1C DATA         ***'
+        echo  '***                                    ***'
+        echo  '******************************************'
+        set -x
+      fi
+    fi
+  fi
+#=======================================================================
+#   Pre-process wave altimeter data and synthetic aperture radar data
+#=======================================================================
+
+  if [[ "$WAVE" = "yes"  &&  $mode = not1crad ]] ; then
+    if [[ "$WAMALT" = "yes" ]] ; then
+      if [[ $area != G && -s $wdir/ralt ]] ; then
+        fcp  $wdir/ralt  ralt_globe
+        bufr_filter  -i ralt_globe  -o ralt  -r filter_request
+        mv  ralt  $wdir/ralt
+      fi
+      wave_getalt -t $yyyymmddhh
+    fi
+    
+    if [[ "$WAMSAR" = "yes" ]] ; then
+      if [[ $area != G && -s $wdir/wavescat ]] ; then
+        fcp  $wdir/wavescat  wavescat_globe
+        bufr_filter  -i wavescat_globe  -o wavescat  -r filter_request
+        mv  wavescat  $wdir/wavescat
+      fi
+      wave_getsar -t $yyyymmddhh
+    fi
+  fi
+
+#=======================================================================
+#   End of loop over time slots
+#=======================================================================
+
+  i=$(( i+1 ))
+  yyyymmddhh=`newdate  $yyyymmddhh  $PERIOD`
+  hinc=$(( hinc - PERIOD ))
+done
+
+exit

@@ -1,0 +1,137 @@
+subroutine wrsoftdef(iout,lhuman,idx)
+
+! Low-level routines to print the definition of a soft statistics
+
+!   argument lhuman : .f. -> raw dump to ascii file
+!                     .t. -> beautified printout for human eyes on stdout
+!            iout = logical unit
+!   argument idx = index of statdef in structure sta (see module statsoft)
+
+use globvar
+use obsdata
+use statsoft
+use bufrcodes
+implicit none
+integer ilen,jj,jk,ins
+
+integer, intent(in) :: iout,idx
+logical, intent(in) :: lhuman
+
+character ctyp*50,cpar*50,citm*50,cins*50
+
+
+    ! Dump the soft stat definition
+    ! The format for lhuman=.false. must match exactly the inisoftdef routine.
+
+  ilen=len_trim(sta(idx)%comment)
+  write(iout,'(''comment= '',a)') ''''//sta(idx)%comment(1:ilen)//''''
+  if (lhuman) then
+    if (sta(idx)%kind==1) write(iout,*) 'statkind= 1  (rms profile)'
+    if (sta(idx)%kind==2) write(iout,*) 'statkind= 2  (histogram)'
+    if (sta(idx)%kind==3) write(iout,*) 'statkind= 3  (usage chart)'
+    if (sta(idx)%kind==4) write(iout,*) 'statkind= 4  (geopoints)'
+    if (sta(idx)%kind==5) write(iout,*) 'statkind= 5  (time profile)'
+    if (sta(idx)%kind==6) write(iout,*) 'statkind= 6  (autocovariances)'
+    if (sta(idx)%kind==7) write(iout,*) 'statkind= 7  (pagebreak)'
+  else
+    write(iout,'(''statkind='',i2)') sta(idx)%kind
+  endif
+  if (sta(idx)%kind==7) return
+  ! Write area name if available, else bounds.
+  ! Write layer only if non-default.
+  if (sta(idx)%areatag/='??? ') then
+    if ((sta(idx)%vmin/=-rindef).and.(sta(idx)%vmax/=rindef)) then
+      write(iout,'(''areaNSEW= '',a,2(2x,f10.1))') &
+        sta(idx)%areatag,sta(idx)%vmin,sta(idx)%vmax
+    else
+      write(iout,'(''areaNSEW= '',a)') sta(idx)%areatag
+    endif
+  else
+    if ((sta(idx)%vmin/=-rindef).and.(sta(idx)%vmax/=rindef)) then
+      write(iout,'(''areaNSEW= '',4(f10.1),2(2x,f10.1))') &
+       sta(idx)%north,sta(idx)%south,sta(idx)%east,sta(idx)%west, &
+          sta(idx)%vmin,sta(idx)%vmax
+    else
+    write(iout,'(''areaNSEW= '',4(f10.1),a1)') &
+       sta(idx)%north,sta(idx)%south,sta(idx)%east,sta(idx)%west
+    endif
+  endif
+
+  ! Humans do not need to know how long the typ,par,itm arrays are.
+  ! but they like to know all the names of typ,par,ins.
+  if (.not.lhuman) write(iout,'(''nbtypparitm='',3(i10))') &
+          sta(idx)%nbtyp,sta(idx)%nbpar,sta(idx)%nbitm
+  write(iout,'(''types='',10(i6))')  (sta(idx)%typ(jj),jj=1,sta(idx)%nbtyp)
+  if (lhuman) then
+    ctyp='(unknown type)'
+    do jj=1,sta(idx)%nbtyp ; do jk=1,size(isubtypcode)
+      if (isubtypcode(jk)==sta(idx)%typ(jj)) ctyp=csubtypname(jk)
+    enddo ; write(iout,*) '  (',trim(ctyp),')' ; enddo
+  endif
+  !
+  write(iout,'(''params='',10(i6))') (sta(idx)%par(jj),jj=1,sta(idx)%nbpar)
+  if (lhuman) then
+    cpar='(unknown param)'
+    do jj=1,sta(idx)%nbpar ; do jk=1,size(iparcode)
+      if (iparcode(jk)==sta(idx)%par(jj)) cpar=cparname(jk)
+    enddo ; write(iout,*) '  (',trim(cpar),')' ; enddo
+  endif
+  !
+  write(iout,'(''items='',10(i6))')  (sta(idx)%itm(jj),jj=1,sta(idx)%nbitm)
+  if (lhuman) then
+    do jj=1,sta(idx)%nbitm ; citm=cobit(sta(idx)%itm(jj))
+      write(iout,*) '  (',trim(citm),')' ; enddo
+  endif
+  !
+  write(iout,'(''instrument='',10(i6))') &
+        (sta(idx)%instrum(jj),jj=1,sta(idx)%nbins)
+  if (lhuman) then
+    if (sta(idx)%instrum(1)==999.) then
+      write(iout,*) '  (any instrument)'
+    else
+      cins='(unknown instrument)'
+      do jj=1,sta(idx)%nbins ; do jk=1,size(iinstcode)
+        if (iinstcode(jk)==sta(idx)%instrum(jj)) cins=cinstname(jk)
+      enddo ; write(iout,*) '  (',trim(cins),')' ; enddo
+    endif
+  endif
+
+  if (lhuman) then
+    if (sta(idx)%flagsel==1) write(iout,*) 'flagfilter=1 (active data only)'
+    if (sta(idx)%flagsel==2) write(iout,*) 'flagfilter=2 (all data with fbk)'
+    if (sta(idx)%flagsel==3) write(iout,*) 'flagfilter=3 (not active data only)'
+    if (sta(idx)%flagsel==4) write(iout,*) 'flagfilter=4(best active data only)'
+    if (sta(idx)%flagsel==5) write(iout,*) 'flagfilter=5 (used data only)'
+    if (sta(idx)%flagsel==6) write(iout,*) 'flagfilter=6 (varqc-rejected data)'
+    if (sta(idx)%flagsel==7) write(iout,*) 'flagfilter=7 (blacklisted data)'
+    if (sta(idx)%flagsel==8) write(iout,*) 'flagfilter=8 (failed data only)'
+    if (sta(idx)%flagsel==9) write(iout,*) 'flagfilter=9 (not fg-rejected data)'
+  else
+    write(iout,'(''flagfilter='',i2)') sta(idx)%flagsel
+  endif
+
+!  if (sta(idx)%kind==1) then
+!    if (sta(idx)%nbbin/=0) write(iout,'(''nbbin='',i6)') sta(idx)%nbbin
+!  elseif ((sta(idx)%kind==2).or.(sta(idx)%kind==3).or. &
+!          (sta(idx)%kind==5).or.(sta(idx)%kind==6)) then
+!    write(iout,'(''sizebin='',g15.3)') sta(idx)%sizebin
+!    write(iout,'(''refval='',g15.3)') sta(idx)%refval
+!    write(iout,'(''nbbin='',i6)') sta(idx)%nbbin
+!  endif
+
+  if (sta(idx)%sizebin/=0) &
+    write(iout,'(''sizebin='',g15.3)') sta(idx)%sizebin
+  if (sta(idx)%refval/=0) &
+    write(iout,'(''refval='',g15.3)') sta(idx)%refval
+  if (sta(idx)%nbbin/=0) &
+    write(iout,'(''nbbin='',i6)') sta(idx)%nbbin
+  if (sta(idx)%coorditem/=0) &
+    write(iout,'(''coorditem='',i6)') sta(idx)%coorditem
+
+  if (lhuman.and.sta(idx)%ispeed) &
+    write(iout,*) 'ispeed=true (data processed as vector norms)'
+  if (lhuman.and.sta(idx)%isvect) &
+    write(iout,*) 'isvect=true (data processed as vector diffs)'
+
+return
+end

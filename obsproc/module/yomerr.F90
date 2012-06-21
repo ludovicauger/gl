@@ -22,6 +22,7 @@ IMPLICIT NONE
 !                         ROUTINES SWITCH
 !     LFINERCO    L       FINAL OBS. ERROR EVALUATIN VIA IFS 
 !                         ROUTINES SWITCH
+!     ERR_PAOB    R       
 
 LOGICAL LERRTHI
 LOGICAL LERRPWC
@@ -29,6 +30,7 @@ LOGICAL LHEAREAD
 LOGICAL LRHERRMO
 LOGICAL LPERERCO
 LOGICAL LFINERCO
+REAL_B :: ERR_PAOB
 
 !-----------------------------------------------------------------------
 

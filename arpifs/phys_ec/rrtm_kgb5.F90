@@ -1,4 +1,9 @@
+#ifdef VPP
 !OCL SCALAR
+#endif
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
 SUBROUTINE RRTM_KGB5
 
 !     Originally by Eli J. Mlawer, Atmospheric & Environmental Research.

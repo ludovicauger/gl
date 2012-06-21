@@ -97,14 +97,15 @@ SUBROUTINE SATOBIN(KN,&
 
 !     MODIFICATIONS
 !     -------------
-
-
+!     Niels Bormann   21/09/2001  Added coldest cluster brightness temperature
+!                                 for AMVs
 !-----------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
-USE COMBUFR  , ONLY : NPELEM   ,NBCCMPOS ,NBSIPPOS ,NBSPTPOS
+USE COMBUFR  , ONLY : NPELEM   ,NBCCMPOS ,NBSIPPOS ,NBSPTPOS ,NBTEMPOS
+
 USE YOMCMA   , ONLY : NMXBEL   ,NMXHEL   ,NMXCRL
 USE YOMBOCTP , ONLY : NBOTSATO ,NBSOSTTW ,NBSOSTWO ,NBSOSTT1 ,&
             &NBSOSTT2 ,NBSOST86
@@ -499,16 +500,18 @@ CALL GETWDF(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,KFLPOS,KSBPOS,&
             &LLQC,LLBIAS,IOFFSET,&
             &ZDIR,ZSPD,IDIFLG,ISPFLG,LLBIASCWT)
 
-!*          2.3         AIR TEMPERATURE
+!*          2.3         COLDEST CLUSTER BRIGHTNESS TEMPERATURE
 
 230 CONTINUE
 ZTEMP     = RMDI
 ITEMFLG   = 0
 LLBIASCTT = .FALSE.
-IF(NBUFRVSE(  8,KBCDSQNO,KBOTSQNO) == 0)             GO TO 3
-CALL GETTEMP(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,KFLPOS,KSBPOS,&
-             &KN,PVALUES,KDIM1,KDIM2,&
-             &LLQC,LLBIAS,IOFFSET,ZTEMP,ITEMFLG,LLBIASCTT)
+IF( NBTEMPOS(KBCDSQNO,KBOTSQNO) /= NMDI ) THEN
+  CALL GETTEMP(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,KFLPOS,KSBPOS,&
+               &KN,PVALUES,KDIM1,KDIM2,&
+               &LLQC,LLBIAS,IOFFSET,ZTEMP,ITEMFLG,LLBIASCTT)
+ENDIF
+
 !*
 !-----------------------------------------------------------------------
 
@@ -609,7 +612,7 @@ IEV2WR = NCMFHL + NCMREV2(KCCDSQNO,KCOBSQNO)
 CALL SATOBOHD(KCOBTYP ,KCCDTYP         ,KCOBSQNO,KCCDSQNO,&
               &KHEADER ,PHEADER         ,KHEADERL,&
               &INSSPEC ,KHEADER(IEV2WR ),&
-              &ZCLMCM  ,ZIDUIP          ,ZDPTU             )
+              &ZCLMCM  ,ZIDUIP          ,ZDPTU   , ZTEMP)
 
 !*          3.6         STORE HEADER INTO THE REPORT'S ARRAY
 

@@ -1,4 +1,4 @@
-SUBROUTINE GAVGE(PAVE,PGPNAUX,PSTOBUF)
+SUBROUTINE GAVGE(PAVE,PSTOBUF)
 
 
 !**** *gavge * - Routine to calculate reproducible global average
@@ -9,12 +9,11 @@ SUBROUTINE GAVGE(PAVE,PGPNAUX,PSTOBUF)
 
 !**   Interface.
 !     ----------
-!        *CALL* *GAVGE(GAVGE(PAVE,PGPNAUX,PSTOBUF)*
+!        *CALL* *GAVGE(GAVGE(PAVE,PSTOBUF)*
 
 !        Explicit arguments :
 !        --------------------
 !        PAVE      : The global average of the field (output)
-!        PGPNAUX   : Global field
 !        PSTOBUF   : Local field
 
 !        Implicit arguments :
@@ -65,7 +64,8 @@ IMPLICIT NONE
 !     DUMMY INTEGER SCALARS
 
 
-REAL_B :: PGPNAUX (NGPTOTG), PSTOBUF(NGPTOTMX)
+REAL_B :: PSTOBUF(NGPTOTMX)
+REAL_B :: ZGPNAUX(NGPTOTG)
 REAL_B,INTENT(OUT)   :: PAVE
 
 REAL_B,ALLOCATABLE :: ZCOMBUF(:)
@@ -143,7 +143,7 @@ IF (NPROC > 1) THEN
             ISTLOOP=MAX(1,IST-ILEN)
             IENLOOP=MIN(NONL(IGLG,JB),IEND-ILEN)
             DO JLON=ISTLOOP,IENLOOP
-              PGPNAUX(IOFF+ILOFF+NSTA(IGLG,JB)+JLON-1)=PSTOBUF(ILEN+JLON)
+              ZGPNAUX(IOFF+ILOFF+NSTA(IGLG,JB)+JLON-1)=PSTOBUF(ILEN+JLON)
             ENDDO
             ILEN = ILEN + NONL(IGLG,JB)
             ILOFF = ILOFF + NLOENG(JGL)
@@ -154,6 +154,8 @@ IF (NPROC > 1) THEN
     CALL MPL_BARRIER(CDSTRING='GAVGE:')
   ENDDO
   DEALLOCATE (ZCOMBUF)
+ELSE
+  ZGPNAUX(:) = PSTOBUF(:)
 ENDIF
 
 ! Now PGPNAUX contains the core region for the whole Globe organised
@@ -168,7 +170,7 @@ IF (MYPROC == IGPNMASTER.OR.NPROC == 1) THEN
   DO JGL=1,NDGL
     ZLATOT=_ZERO_
     DO JLON=1,NLOENG(JGL)
-      ZLATOT=ZLATOT+PGPNAUX(IPOS)
+      ZLATOT=ZLATOT+ZGPNAUX(IPOS)
       IPOS=IPOS+1
     ENDDO
     ZAVE=ZAVE+ZLATOT*RW(JGL)/NLOENG(JGL)

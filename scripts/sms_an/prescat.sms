@@ -1,0 +1,58 @@
+%manual
+DESCRIPTION
+
+  prescat - Preprocess scatterometer observations
+
+DEPENDS ON
+
+  family obs, task fetchobs
+
+CONSOLE
+
+  Do NOT set the task complete.
+  This requires analyst call-out.
+   
+METAPS 
+
+  To run without various observation types, do the following in XCdp:
+
+    Edit the task with Pre-process switch on in order to get the
+    script included.
+
+    LSCAT=.false.
+
+    Submit the jobs. (This will not change the script for other cycles)
+
+%end
+%include <qsub.h>
+# QSUB -lT 1500
+# QSUB -lt 1490
+# QSUB -lM 400Mb 
+# QSUB -lV 250Mb
+# QSUB -ls 20Mb
+
+[[ $ARCH != sgimips ]]  &&  TMPDIR=$MRFSDIR
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/prescat  <<\_eof_prescat
+%include <prescat>
+_eof_prescat
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Single processor part of observation preparation
+#========================================================================
+
+prescat
+
+%include <endt.h>

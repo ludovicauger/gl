@@ -1,0 +1,102 @@
+:
+#mkabs_odbtools        version:  20010607
+set  -euxv
+
+#=======================================================================
+#
+#     Script mkabs_odbtools
+#     ---------------------
+#
+#     Purpose     : Build ODB tools
+#     -------
+#
+#     Usage       : mkabs_odbtools
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+libselect -r64
+CHECK_DIR $LOGS
+
+#-- Create odbtools-executable (covers to_odb, to_ecma & shuffle executables)
+
+ar -xv $LIBS/libodbmain.a Odbtools.o
+
+if [[ $ARCH = fujitsu ]] ; then
+  if [[ $SCHOST = vpp5000 ]] ; then
+    $FRT -Wl,-m,-P  -X9 -o ${BINS}/odbtools.x Odbtools.o \
+      -L$LIBS -lodbport -lodb -lCCMA -lECMA -lECMASCR \
+      -lobsort -lobsproc -lifs -lifsaux -lodb -lifsaux \
+      -lec -lemos -ldummy -lblas -lmpi \
+      -Wl,-dy -lmpvp -lssl2vp -llang0 -ldl \
+      -lodbdummy -lgen \
+      > ${LOGS}/load.map.odbtools
+  else
+    $FRT -Wl,-m,-P -X9 -o ${BINS}/odbtools.x Odbtools.o \
+      -L$LIBS -lodbport -lodb -lCCMA -lECMA -lECMASCR \
+      -lobsort -lobsproc -lifs -lifsaux -lodb -lifsaux \
+      -lec -lemos -lmpi \
+      -Wl,-dy /usr/lang/lib/libcvp.a -ldl \
+      -L/opt/tools/lib -lmp2.2.1x -lssl2vp \
+      -lodbdummy -lgen \
+      >${LOGS}/load.map.odbtools
+  fi
+else
+  $FRT -mp -o ${BINS}/odbtools.x Odbtools.o -mips4 -Wl,-m \
+    -L$LIBS -lodbport -lodb -lCCMA -lECMA -lECMASCR \
+    -lobsort -lobsproc -lifs -lifsaux -lodb -lifsaux \
+    -lec -lemos -lblas \
+    -lmpi -ldummy -ldl \
+    -lodbdummy -lgen \
+    > ${LOGS}/load.map.odbtools
+fi
+
+cat ${LOGS}/load.map.odbtools
+
+cd ${BINS}
+for x in to_odb to_ecma shuffle
+do
+  ln -s odbtools.x ${x}.x 2>/dev/null || :
+done
+
+#=======================================================================
+#  Specific for ERA40 project only (serial executables)
+#=======================================================================
+
+if [[ $OBPATH = era40 ]] ; then
+  if [[ $ARCH = fujitsu ]] ; then # Both flavors of VPP
+    objs="Sourcelist.o"
+  else
+    objs="Fetchdupl.o Excludebufr.o Sourcelist.o"
+  fi
+
+  ar -xv $LIBS/libodbmain.a $objs
+
+  for o in $objs
+  do
+    obj=$(basename $o .o)
+    if [[ $ARCH = fujitsu ]] ; then
+      if [[ $SCHOST = vpp5000 ]] ; then # VPP5000
+        $FRT -X9 -o ${BINS}/$obj.x $o -L$LIBS -lodb -lemos \
+             -Wl,-dy -llang0 -lifsaux -lodb -lmpi \
+	      -ldl -lodbdummy -lgen 
+      else
+        $FRT -X9 -o ${BINS}/$obj.x $o -L$LIBS -lodb -lemos \
+             -Wl,-dy /usr/lang/lib/libcvp.a -lifsaux -lodb -lmpi \
+	      -ldl -lodbdummy -lgen 
+      fi
+    else
+      $FRT -mips4 -o ${BINS}/$obj.x $o -L$LIBS -lodb -lemos \
+           -lifsaux -lodb -lmpi \
+	   -ldl -lodbdummy -lgen
+    fi
+  done
+fi
+
+ls  -lat
+
+exit

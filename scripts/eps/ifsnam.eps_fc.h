@@ -1,0 +1,133 @@
+&NAMSTOPH
+LSTOPH=true,
+/
+&NAMRES
+NFRRES=1,
+NRESTS=-1,-32767,
+/
+&NAERAD
+NRADFR=-3,
+NRINT=4,
+NRPROMA=3000,
+NOZOCL=1,
+LEPO3RA=false,
+/
+&NAEPHY
+LEPHYS=true,
+LEVDIF=true,
+LESURF=true,
+LECOND=true,
+LECUMF=true,
+LEPCLD=true,
+LEEVAP=true,
+LEGWDG=true,
+LEOZOC=true,
+LEQNGT=true,
+LERADI=true,
+LERADS=true,
+LESICE=true,
+LEO3CH=false,
+LEDCLD=true,
+LWCOU=true,
+LWCOU2W=true,
+NSTPW=$EPSWAMNSTPW,
+RDEGREW=1.0,
+RSOUTW=-78.0,
+RNORTW=81.0,
+/
+&NAMPAR1
+LSPLIT=true,
+NFLDIN=0,
+NSTRIN=1,
+/
+&NAMPAR0
+NPROC=$NPES,
+NOUTPUT=1,
+/
+&NAMNMI
+LNMIRQ=true,
+LASSI=true,
+LNMIDB=false,
+LEXTIDE=false,
+/
+&NAMINI
+NEINI=1,
+/
+&NAMGRIB
+NLOCGRB=1,
+NENSFNB=$EPSMEMBER,
+NTOTENS=$EPSMEMBERS,
+/
+&NAMFPSC2
+NFPROMAG=2047,
+/
+&NAMFPIOS
+NFPXFLD=10,
+/
+&NAMFPG
+NFPHTYP=2,
+NFPLEV=$EPSFCLEV,
+NFPMAX=$EPSFCRES,
+/
+&NAMCT0
+NCONF=1,
+CTYPE="cf",
+CNMEXP="$EXPVER",
+LECMWF=true,
+LARPEGEF=false,
+LFDBOP=true,
+LFPOS=true,
+LSMSSIG=true,
+LSPRT=true,
+LSLAG=true,
+LTWOTL=true,
+LSLPHY=true,
+LVENIN=false,
+LRFRIC=false,
+NFRDHP=12,
+NFRDHFD=4,
+NFRSDI=1,
+NFRMASSCON=32767,
+NMASSCONS=0,
+NFRCO=0,
+NFRDHFZ=48,
+NDHFZTS=0,
+NDHFDTS=0,
+NFRPOS=1,
+NPOSTS =  $post0
+          $post1
+          $post2
+          $post3
+          $post4
+NFRHIS = 1,
+NHISTS =  $post0
+          $post1
+          $post2
+          $post3
+          $post4
+CFCLASS = '$CLASS',
+CFDIRLST = 'dirlist',
+CNPPATH  = 'postins',
+CNDISPP  = './',
+/
+&NAMDDH
+NDHKD=120,
+LHDZON=false,
+LHDEFZ=false,
+LHDDOP=false,
+LHDEFD=false,
+LHDGLB=false,
+LHDPRG=false,
+LHDHKS=false,
+/
+&NAMDIM
+NPROMA=8930,
+LGPQ=true,
+LSPQ=false,
+LGPL=true,
+LGPI=true,
+LGPA=true,
+LGPO3=false,
+LGPQIN=true,
+LCLDPIN=true,
+/

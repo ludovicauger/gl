@@ -1,13 +1,10 @@
 SUBROUTINE LAIDEP(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
           &,KGLN,KGLX,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
           &,KHVI,LDFINDVSEP,KBUF,KSTABUF &
-! === begin of obsolete SLNI3TL scheme ========================================
-          &,LDVENIN &
-! ===  end  of obsolete SLNI3TL scheme ========================================
           &,LDADJO,LDPLANE &
           &,PINDX,PINDY &
           &,PVETAF,PVETAH,PVETAON,PVETAOX &
-          &,KRLEVX,KVAUTF,KVAUTN,PVCUICO,PVRLEVX &
+          &,KRLEVX,KVAUTF,PVCUICO,PVRLEVX &
           &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
           &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2 &
           &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
@@ -62,10 +59,6 @@ SUBROUTINE LAIDEP(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
 !                    address of the element corresponding to
 !                    (ILON=1,IGL) in the KPROMA arrays.
-! === begin of obsolete SLNI3TL scheme ========================================
-!          LDVENIN - .T.: non interpolating vertical scheme.
-!                    .F.: interpolating vertical scheme.
-! ===  end  of obsolete SLNI3TL scheme ========================================
 !          LDADJO  - .T.: called from LAPINEAD: only U and V to be interpolated.
 !                    .F.: called from LAPINEA, normal set of interpolations.
 !          LDPLANE - switch: .T. = plane geometry; .F. = spherical geometry.
@@ -77,11 +70,9 @@ SUBROUTINE LAIDEP(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
 !                    value allowed for ETA of the origin/anterior point.
 !          PVETAOX - PVETAOX*PVETAF(KFLEV)+(1.-PVETAOX)*PVETAH(KFLEV) is the
 !                    upper value allowed for ETA of the origin/anterior point.
-!          KRLEVX  - Dimension of KVAUTF and KVAUTN.
+!          KRLEVX  - Dimension of KVAUTF
 !          KVAUTF  - Help table for vertical box search: gives the number
 !                    of the layer immediately above eta.
-!          KVAUTN  - Help table for vertical box search: gives the number
-!                    of the closest layer.
 !          PVCUICO - Contains denominators of the weights of cubic
 !                    vertical interpolations.
 !          PVRLEVX - REAL(KRLEVX).
@@ -268,9 +259,6 @@ INTEGER_M,INTENT(IN) ::  KHVI
 LOGICAL,INTENT(IN) ::  LDFINDVSEP
 INTEGER_M,INTENT(IN) ::  KBUF
 INTEGER_M,INTENT(IN) ::  KSTABUF(KGLN:KGLX)
-! === begin of obsolete SLNI3TL scheme ========================================
-LOGICAL,INTENT(IN) ::  LDVENIN
-! ===  end  of obsolete SLNI3TL scheme ========================================
 LOGICAL,INTENT(IN) ::  LDADJO
 LOGICAL,INTENT(IN) ::  LDPLANE
 REAL_B,INTENT(IN) ::  PINDX(KPROMA)
@@ -281,7 +269,6 @@ REAL_B,INTENT(IN) ::  PVETAON
 REAL_B,INTENT(IN) ::  PVETAOX
 INTEGER_M,INTENT(IN) ::  KRLEVX
 INTEGER_M,INTENT(IN) ::  KVAUTF(0:KRLEVX)
-INTEGER_M,INTENT(IN) ::  KVAUTN(0:KRLEVX)
 REAL_B,INTENT(IN) ::  PVCUICO(4,0:KFLEV-1)
 REAL_B,INTENT(IN) ::  PVRLEVX
 INTEGER_M,INTENT(IN) ::  KSTTYP
@@ -422,15 +409,12 @@ LLINTV=.FALSE.
 CALL LARCINA(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX &
            &,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
            &,KHVI,KBUF,KSTABUF,LDFINDVSEP,LLINTV &
-! === begin of obsolete SLNI3TL scheme ========================================
-           &,LDVENIN &
-! ===  end  of obsolete SLNI3TL scheme ========================================
            &,ITIP,IROT,LDPLANE &
            &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
            &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2 &
            &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
            &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV &
-           &,PVETAF,PVETAH,KRLEVX,KVAUTF,KVAUTN,PVCUICO,PVRLEVX &
+           &,PVETAF,PVETAH,KRLEVX,KVAUTF,PVCUICO,PVRLEVX &
            &,ZURL0,ZVRL0,ZWRL0 &
            &,KVSEPC,KVSEPL &
            &,PLON,PLAT,PO,PQ &

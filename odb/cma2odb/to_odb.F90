@@ -2,7 +2,7 @@ SUBROUTINE to_odb(myproc, nproc, pid)
 
 #include "tsmbkind.h"
 
-USE yomdb, only : MDIDB, L_swapout, L_debug, L_degrees
+USE yomdb
 USE yomcmddr
 USE yomcma
 USE yomglp, only : NANDAT, NANTIM

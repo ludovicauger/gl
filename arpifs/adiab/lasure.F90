@@ -2,13 +2,11 @@ SUBROUTINE LASURE(CDCONF,PBETADT,LDSIDG &
                  &,KPROMA,KSTART,KPROF,KFLEV,PSTRET,PDT,PVESL &
                  &,LDSPL,LDSPI,LDSPA &
                  &,LDGPL,LDGPI,LDGPA,LDADVAMV &
-                 &,LDVENIN &
                  &,LDEPHYS,LDMPHYS,LDAGPHY,KNDPSFI,LD2TLFF &
-                 &,PGM,PVETAH,PVETAF,PRDELP &
+                 &,PGM &
                  &,PDTS2,PBETA,PBT &
                  &,LDADVL,LDADVI,LDADVA,KDPSFI,LD2TLFF1 &
-                 &,PBDT,PREDIV,PESGP,PESGM &
-                 &,PUSDE,PUSDP )
+                 &,PBDT,PREDIV,PESGP,PESGM )
 
 #ifdef DOC
 !**** *LASURE*   Semi-Lagrangian scheme.
@@ -55,8 +53,6 @@ SUBROUTINE LASURE(CDCONF,PBETADT,LDSIDG &
 !                    on cloudiness.
 !          LDADVAMV- .T./.F.: advection/no advection of liquid water, ice,
 !                    ozone, cloudiness.
-!          LDVENIN - .T./.F.: Vertical non-interpolating/vertical interpolating
-!                    SL scheme.
 !          LDEPHYS - .T./.F.: ECMWF physics/no ECMWF physics activated.
 !          LDMPHYS - .T./.F.: MF physics/no MF physics activated.
 !          LDAGPHY - .T./.F.: Physics at final/origin point.
@@ -64,9 +60,6 @@ SUBROUTINE LASURE(CDCONF,PBETADT,LDSIDG &
 !          LD2TLFF - option "refined evaluation of the origin point for
 !                    Coriolis term".
 !          PGM     - mapping factor.
-!          PVETAH  - hybrid vertical coordinate eta on half layers.
-!          PVETAF  - hybrid vertical coordinate eta on full layers.
-!          PRDELP  - 1/(delta p) on full layers.
 
 !        OUTPUT:
 !          PDTS2   - 0.5*PDT.
@@ -85,8 +78,6 @@ SUBROUTINE LASURE(CDCONF,PBETADT,LDSIDG &
 !          PREDIV  - 1. or c**2/GM**2 according to LDSIDG.
 !          PESGP   - (1 + uncentering factor).
 !          PESGM   - (1 - uncentering factor).
-!          PUSDE   - 1/(delta eta)
-!          PUSDP   - 1/(delta p)
 
 
 !        Implicit arguments :
@@ -151,16 +142,12 @@ LOGICAL,INTENT(IN) ::  LDGPL
 LOGICAL,INTENT(IN) ::  LDGPI
 LOGICAL,INTENT(IN) ::  LDGPA
 LOGICAL,INTENT(IN) ::  LDADVAMV
-LOGICAL,INTENT(IN) ::  LDVENIN
 LOGICAL,INTENT(IN) ::  LDEPHYS
 LOGICAL,INTENT(IN) ::  LDMPHYS
 LOGICAL,INTENT(IN) ::  LDAGPHY
 INTEGER_M,INTENT(IN) ::  KNDPSFI
 LOGICAL,INTENT(IN) ::  LD2TLFF
 REAL_B,INTENT(IN) ::  PGM   (KPROMA)
-REAL_B,INTENT(IN) ::  PVETAH(0:KFLEV)
-REAL_B,INTENT(IN) ::  PVETAF(0:KFLEV+1)
-REAL_B,INTENT(IN) ::  PRDELP(KPROMA,KFLEV)
 
 !     OUTPUT:
 REAL_B,INTENT(OUT) ::  PDTS2
@@ -175,8 +162,6 @@ REAL_B,INTENT(OUT) ::  PBDT(KPROMA)
 REAL_B,INTENT(OUT) ::  PREDIV(KPROMA)
 REAL_B,INTENT(OUT) ::  PESGP
 REAL_B,INTENT(OUT) ::  PESGM
-REAL_B,INTENT(OUT) ::  PUSDE(KFLEV)
-REAL_B,INTENT(OUT) ::  PUSDP(KPROMA,KFLEV)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: JLEV, JROF
@@ -225,17 +210,6 @@ IF (LDADVAMV) THEN
   IF(LDSPL.OR.LDGPL) LDADVL = .TRUE.
   IF(LDSPI.OR.LDGPI) LDADVI = .TRUE.
   IF(LDSPA.OR.LDGPA) LDADVA = .TRUE.
-ENDIF
-
-!     * 1/(delta p) and 1/(delta eta) for vertical non interpolating scheme.
-
-IF (LDVENIN) THEN
-  DO JLEV=1,KFLEV
-      PUSDE(JLEV)=_HALF_/(PVETAH(JLEV)-PVETAH(JLEV-1))
-    DO JROF=KSTART,KPROF
-      PUSDP(JROF,JLEV)=PRDELP(JROF,JLEV)
-    ENDDO
-  ENDDO
 ENDIF
 
 !     * Switch to activate option "delta m = 1".

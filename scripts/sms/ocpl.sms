@@ -1,0 +1,113 @@
+%manual
+Pressure levels
+
+Seasonal suite.
+Acts on all forecasts in the local group.
+
+%include <marsman.h>
+%end
+%include <qsub.h>
+# QSUB -lT 6000
+# QSUB -lM 500Mb
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <ocean.h>
+%include <setup_oc.h>
+
+%include <mars.h>
+
+if [[ `hostname|cut -c1-3` = vpp ]] ; then
+  fdbtempdir=${FDBDIR}_$OCMETHOD/${TASK}_$OCFCPERT
+  [ -d $fdbtempdir ] || (umask 022 ; mkdir -p -m 755 $fdbtempdir )
+  cd $fdbtempdir
+fi
+
+# Create list of forecasts to be archived by this task
+
+[[ -n $FCGROUP ]] && fcnum=${FCGROUP#fc}
+[[ -n $OCGROUP ]] && ocnum=${OCGROUP#an}
+
+#if (( fcnum != 0 )) ; then
+#  echo "Archiving now only done by fc0"
+#  echo "This task should not have been executed"
+#  exit 1
+#fi
+
+fccount=0
+fcpertlist=""
+while (( fccount < FCTOTAL )) ; do
+  fcpert=$(( fccount * OCTOTAL + ocnum ))
+  fcpertlist="${fcpertlist}/$fcpert"
+  ((fccount = fccount+1))
+done
+fcpertlist=${fcpertlist#/}
+echo $fcpertlist
+
+
+export MARS_LABEL_DHS=files
+
+fclength=%FCLENGTH%
+hfdays=$((fclength / 12))
+
+steps="12"
+hfday=1
+
+set +x
+while [[ $hfday -lt $hfdays ]] ; do
+  hfday=$((hfday + 1))
+  step=$((hfday * 12))
+  steps="$steps/$step"
+done
+echo $steps
+set -x
+
+marsgen $mars_check << EOF > marsshell
+
+verb,
+  archive@database      = %MARS_DB%,
+  ibm_retrieve@database = %MARS_DB%,
+  stream  = seas,
+  system  = $OCSYSTEM,
+  method  = $OCMETHOD,
+  number  = $fcpertlist,
+  step      = $steps,
+  class     = $CLASS,
+  type      = forecast,
+  repres  = sh,
+  levtype = pl,
+  expver  = $EXPVER,
+  time    = 00,
+  date    = $MARS_DATE,
+  level   = 1000/925/850/700/500/200,
+  param   = 129/138/155,
+  archive@resol   = $OCFCRESOL,
+  pass    = "runda"
+verb,
+  level   = 1000/925/850/700/500/400/300/200,
+  param   = 130
+verb,
+  repres  = gg,
+  level   = 1000/925/850/700/500/200,
+  param   = 133
+verb,
+  levtype = pt,
+  level   = 315/330,
+  repres  = gg,
+  param   = 60
+EOF
+
+
+. marsshell
+
+ls -l
+
+
+if [[ `hostname|cut -c1-3` = vpp ]] ; then
+  cd ${FDBDIR}_$OCMETHOD
+  /bin/rm -rf $fdbtempdir || true
+fi
+
+%include <endt.h>

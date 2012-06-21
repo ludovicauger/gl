@@ -34,6 +34,7 @@ subroutine writesd (cdfile,cdtype)
 !      E. Holm     98-06-16  Ozone added
 !      E. Andersson98-08-18  Radiance and tcw Bg errors
 !      D.Dent      00-09-01  MPE to MPL conversion
+!      M.Hamrud    02-01-10  Use PREGRBENC instead of MODNSEC
 !      R. El Khatib : 01-08-07 Pruning options
 !-----------------------------------------------------------------------
 
@@ -41,7 +42,7 @@ subroutine writesd (cdfile,cdtype)
 #include "tsmbkind.h"
 
 USE YOMMSC   , ONLY : NINTLEN
-USE YOMCT0   , ONLY : CTYPE    ,NPROC    ,LFDBOP
+USE YOMCT0   , ONLY : CTYPE    ,NPROC
 USE YOMCST   , ONLY : RDAY     ,RG
 USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG   ,NPROMA   ,LSPO3
 USE YOMLUN   , ONLY : NULOUT
@@ -50,7 +51,7 @@ USE YOMGRB   , ONLY : NSEC0    ,NSEC1    ,NSEC3    ,NSEC4    ,&
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG  ,NGPTOTMX
 USE YOMOP    , ONLY : NFDBREF
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-USE YOMVAR   , ONLY : NOANEF   ,NFGFCLEN ,LBGM
+USE YOMVAR   , ONLY : NOANEF   ,NFGFCLEN ,LBGM     ,LFDBERR
 USE YOMANEB  , ONLY : NANEBU   ,NANEBV   ,NANEBZ   ,&
             &NANEBQ   ,NANEBT   ,NANEBVO  ,NANEBO3  ,NANEBSP  ,&
             &NANEVARS ,ANEBUF   ,NANEBRAD ,NANEBTCW ,&
@@ -66,6 +67,8 @@ USE MPL_MODULE
 
 IMPLICIT NONE
 
+!     EXTERNAL INTEGER FUNCTIONS
+INTEGER_M, EXTERNAL :: ISETVALFDB
 
 CHARACTER*(*), INTENT(IN) :: cdfile
 CHARACTER*2,   INTENT(IN) :: cdtype
@@ -74,6 +77,8 @@ REAL_B,    ALLOCATABLE         :: zsig(:), zsigl(:)
 REAL_B ::                            zane(NPROMA,NOANEF)
 INTEGER_M, ALLOCATABLE         :: igrib(:)
 INTEGER_M, DIMENSION(NOANEF)   :: isendu
+INTEGER_M :: ISEC0(SIZE(NSEC0)),ISEC1(SIZE(NSEC1)),ISEC2(SIZE(NSEC2GG))
+INTEGER_M :: ISEC3(SIZE(NSEC3)),ISEC4(SIZE(NSEC4))
 CHARACTER*2   cltime,cltype
 CHARACTER*3   clpar,cllevt
 CHARACTER*4   clevel,clchannel
@@ -86,19 +91,20 @@ CHARACTER*4   clstep
 
 INTEGER_M, PARAMETER :: JPVARS=15
 INTEGER_M, DIMENSION(JPVARS) :: ioff_l,icodes
-INTEGER_M :: istrout,imaxrecs,ireads,idum,imaxrexcs &
-       &,iyymmdd,iyyyy,imm,idd,ihour,imin,icc,iyy &
-       &,ISETVALFDB,iret,ifile,ioff,ilevx,igrcode &
-       &,ipct,istc,iendc,ikl,ipt,istrow,iendrow,ilon,irof &
-       &,ilevc,ilenp,ileng,iword,IWRITEFDB,ierr,istep,iwritepe &
-       &,j,JVAR,jkglo,jkg,jjpct,jlat,jlon,jlev
-REAL_B :: zdum
+INTEGER_M :: istrout &
+       &,iyymmdd,imm,idd,ihour,imin,icc,iyy &
+       &,iret,ifile,ioff,ilevx,igrcode &
+       &,ipct,istc,iendc,ikl &
+       &,ilevc,ilenp,ileng,iword,IWRITEFDB,istep,iwritepe &
+       &,j,JVAR,jkglo,jkg,jlev
+REAL_B :: zdum(1)
 LOGICAL LLRAD,LLSFC
 
 #include "fcttim.h"
 
 INTERFACE
 #include "sc2rdg.h"
+#include "pregrbenc.h"
 END INTERFACE
 
 ioff_l=(/NANEBSP,NANEBT,NANEBU,NANEBV,NANEBVO &
@@ -112,7 +118,7 @@ icodes(1)=NGRBLNSP
 ! Now determine which nodes will be responsible for performing output
 ! using a simple modulo function
 
-if (LFDBOP) then
+if (LFDBERR) then
   istrout = min(NSTROUT,NPROC)
 else
   istrout = 1
@@ -132,7 +138,6 @@ ALLOCATE (igrib(ngptotg))
 !--- calculate the date for the GRIB header and the FDB
 
 iyymmdd = NAMD (NINDAT)
-iyyyy   = NCCAA (NINDAT)
 imm     = NMM   (NINDAT)
 idd     = NDD   (NINDAT)
 ihour   = NCTH (NSSSSS)
@@ -145,14 +150,14 @@ cltype=cdtype
 if(cdtype == 'ef') then
   istep=NFGFCLEN
 elseif(cdtype == 'eb') then
-  if(LFDBOP) cltype='ef'      ! type eb is not known to fdb.
+  if(LFDBERR) cltype='ef'      ! type eb is not known to fdb.
 else
   if(LBGM) istep=NFGFCLEN
 endif
 
 !--- set up FDB parameters or open output file
 
-if (LFDBOP) then
+if (LFDBERR) then
 
   write (cldate,'(i6.6)') iyymmdd
   iret = ISETVALFDB (NFDBREF,'DATE',cldate)
@@ -189,7 +194,7 @@ VARIABLE_LOOP : do jvar=1,JPVARS
     ELSE
       ilevx=NANERADS
     ENDIF
-    if(LFDBOP) iret = ISETVALFDB (NFDBREF,'LEVT','s')
+    if(LFDBERR) iret = ISETVALFDB (NFDBREF,'LEVT','s')
     cllevt='SFC'
   ELSE
     IF(ioff == NANEBSP) THEN
@@ -197,7 +202,7 @@ VARIABLE_LOOP : do jvar=1,JPVARS
     ELSE
       ilevx=NFLEVG
     ENDIF
-    if(LFDBOP) iret = ISETVALFDB (NFDBREF,'LEVT','m')
+    if(LFDBERR) iret = ISETVALFDB (NFDBREF,'LEVT','m')
     cllevt='ML '
   ENDIF
 
@@ -219,61 +224,64 @@ VARIABLE_LOOP : do jvar=1,JPVARS
 !   The iwritepe handles the writing of this variable/level
 
     iwritepe=isendu(jlev+ioff)
-    call OSNDGPF(zsigl,igrcode,jlev,iwritepe)
+    call OSNDGPF(zsigl,iwritepe)
 
     if (MYPROC == iwritepe) then
 
 !  zsigl is the local subset and zsig is the global gathered data
 
-      call ORCVGPF(zsig,zsigl,igrcode,jlev)
+      call ORCVGPF(zsig,zsigl)
 
       if(LLRAD) then
         ilevc=NANERADL(jlev)
       else
         ilevc=jlev
       endif
-      call MODNSEC (igrcode,ilevc,'GG',cllevt,zdum)
+      CALL PREGRBENC(IGRCODE,ILEVC,'GG',CLLEVT,&
+       & ISEC0,ISEC1,ISEC2,ISEC3,ISEC4,&
+       & ZDUM)
+       call MODNSEC (igrcode,ilevc,'GG',cllevt,zdum)
 
-      NSEC1(15) = 1
-      NSEC1(16) = istep
-      NSEC1(18) = 0
-      NSEC1(21) = icc
-      NSEC1(10) = iyy
-      NSEC1(11) = imm
-      NSEC1(12) = idd
-      NSEC1(13) = ihour
-      NSEC1(14) = imin
-      NSEC1(24) = 1
+      ISEC1(15) = 1
+      ISEC1(16) = istep
+      ISEC1(18) = 0
+      ISEC1(21) = icc
+      ISEC1(10) = iyy
+      ISEC1(11) = imm
+      ISEC1(12) = idd
+      ISEC1(13) = ihour
+      ISEC1(14) = imin
+      ISEC1(24) = 1
       IF(LLRAD) THEN
-        NSEC1(37) = 14
-        NSEC1(44) = ilevc
-        NSEC1(45) = 1                    ! Scaling factor
-        NSEC1(46) = 27                   ! No of channels
-        NSEC1(47:47+NSEC1(46)-1) = 123   ! Frequencies
+        ISEC1(37) = 14
+        ISEC1(44) = ilevc
+        ISEC1(45) = 1                    ! Scaling factor
+        ISEC1(46) = 27                   ! No of channels
+        ISEC1(47:47+ISEC1(46)-1) = 123   ! Frequencies
       ELSE
-        NSEC1(37) = 1
+        ISEC1(37) = 1
       ENDIF
       if (cltype == 'ef') then
-        NSEC1(39) = 12
+        ISEC1(39) = 12
       else
-        NSEC1(39) = 13
+        ISEC1(39) = 13
       endif
 
       ilenp = ngptotg
       ileng = ngptotg
       iret  = 0
-      call gribex (NSEC0,NSEC1,NSEC2GG,RSEC2,NSEC3,RSEC3,NSEC4,&
+      call gribex (ISEC0,ISEC1,ISEC2,RSEC2,ISEC3,RSEC3,ISEC4,&
        &zsig,ilenp,igrib,ileng,iword,'C',iret)
 
 !--- output
 
-      if (LFDBOP) then
-        write (clpar,'(i3.3)') NSEC1(6)
+      if (LFDBERR) then
+        write (clpar,'(i3.3)') ISEC1(6)
         iret = ISETVALFDB (NFDBREF,'PARAMETER',clpar)
-        write (clevel,'(i4.4)') NSEC1(8)
+        write (clevel,'(i4.4)') ISEC1(8)
         iret = ISETVALFDB (NFDBREF,'LEVEL',clevel)
         IF(LLRAD) THEN
-          write(clchannel,'(i4.4)') NSEC1(44)
+          write(clchannel,'(i4.4)') ISEC1(44)
           iret = ISETVALFDB (NFDBREF,'CHANNEL',clchannel)
         ENDIF
         iret = IWRITEFDB(NFDBREF,igrib,iword)
@@ -301,7 +309,7 @@ enddo VARIABLE_LOOP
 
 !--- close output file or reset FDB parameters
 
-if (LFDBOP) then
+if (LFDBERR) then
   iyymmdd = NAMD (NINDAT)
   ihour   = NCTH (NSSSSS)
   write (cldate,'(i6.6)') iyymmdd

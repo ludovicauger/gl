@@ -161,13 +161,13 @@ mrealt=krealt
 MT_distributed_vector=ktag
 ndv_chunk_size=kdv_chunk_size
 nprcids(:)=kprcids(:)
-return
+
 end SUBROUTINE setup_distvec
 
 INTEGER_M FUNCTION nchunks (klen)
 INTEGER_M, INTENT(IN) :: klen
 nchunks = (klen+ndv_chunk_size-1)/ndv_chunk_size
-RETURN
+
 END FUNCTION nchunks
 
 INTEGER_M FUNCTION jend (kproc,klen)
@@ -176,13 +176,13 @@ jend = MIN(  ndv_chunk_size &
                 &*NINT( REAL(kproc)&
                       &*(REAL(nchunks(klen))/REAL(NPROC)))&
                &,klen)
-RETURN
+
 END FUNCTION jend
 
 INTEGER_M FUNCTION jstart (kproc,klen)
 INTEGER_M, INTENT(IN) :: kproc,klen
 jstart = 1+jend(kproc-1,klen)
-RETURN
+
 END FUNCTION jstart
 
 SUBROUTINE allocate_vector (handle,klen)
@@ -192,13 +192,16 @@ SUBROUTINE allocate_vector (handle,klen)
 TYPE (distributed_vector), INTENT(OUT) :: handle
 INTEGER_M, INTENT(IN)  :: klen
 
+IF(nchunks(klen) < nproc) CALL ABOR1&
+ & ('ALLOCATE_VECTOR : NCHUNKS<NPROC, REDUCE CHUNK SIZE!')
+  
 handle%global_length = klen
 handle%local_start   = jstart(MYPROC,klen)
 handle%local_end     = jend  (MYPROC,klen)
 handle%nchnks  = nchunks(klen)
 
 ALLOCATE (handle%local(handle%local_start:handle%local_end))
-RETURN
+
 END SUBROUTINE allocate_vector
 
 SUBROUTINE deallocate_vector (handle)
@@ -207,7 +210,7 @@ SUBROUTINE deallocate_vector (handle)
 
 TYPE (distributed_vector), INTENT(OUT) :: handle
 DEALLOCATE (handle%local)
-RETURN
+
 END SUBROUTINE deallocate_vector
 
 SUBROUTINE assign_ar_dv (handle,pvec)
@@ -228,7 +231,6 @@ else
   call ABOR1 ('error: distributed_vector size mismatch')
 endif
 
-RETURN
 END SUBROUTINE assign_ar_dv
 
 FUNCTION multiply_ar_dv (pvec,handle)
@@ -251,7 +253,6 @@ else
   call ABOR1 ('error: distributed_vector size mismatch')
 endif
 
-RETURN
 END FUNCTION multiply_ar_dv
 
 FUNCTION divide_ar_dv (pvec,handle)
@@ -273,7 +274,6 @@ else
   call ABOR1 ('error: distributed_vector size mismatch')
 endif
 
-RETURN
 END FUNCTION divide_ar_dv
 
 FUNCTION power_ar_dv (pvec,handle)
@@ -295,7 +295,6 @@ else
   call ABOR1 ('error: distributed_vector size mismatch')
 endif
 
-RETURN
 END FUNCTION power_ar_dv
 
 FUNCTION add_ar_dv (pvec,handle)
@@ -317,7 +316,6 @@ else
   call ABOR1 ('error: distributed_vector size mismatch')
 endif
 
-RETURN
 END FUNCTION add_ar_dv
 
 FUNCTION subtract_ar_dv (pvec,handle)
@@ -340,7 +338,6 @@ else
   call ABOR1 ('error: distributed_vector size mismatch')
 endif
 
-RETURN
 END FUNCTION subtract_ar_dv
 
 FUNCTION negate_dv (handle)
@@ -355,7 +352,6 @@ if (.not.ASSOCIATED(handle%local))&
 
 negate_dv =  -handle%local(:)
 
-RETURN
 END FUNCTION negate_dv
 
 SUBROUTINE assign_dv_dv (handle1,handle2)
@@ -377,7 +373,6 @@ else
   call ABOR1 ('error: distributed_vector size mismatch')
 endif
 
-RETURN
 END SUBROUTINE assign_dv_dv
 
 FUNCTION multiply_dv_dv (handle1,handle2)
@@ -398,7 +393,6 @@ else
   call ABOR1 ('error: distributed_vector size mismatch')
 endif
 
-RETURN
 END FUNCTION multiply_dv_dv
 
 FUNCTION divide_dv_dv (handle1,handle2)
@@ -419,7 +413,6 @@ else
   call ABOR1 ('error: distributed_vector size mismatch')
 endif
 
-RETURN
 END FUNCTION divide_dv_dv
 
 FUNCTION power_dv_dv (handle1,handle2)
@@ -440,7 +433,6 @@ else
   call ABOR1 ('error: distributed_vector size mismatch')
 endif
 
-RETURN
 END FUNCTION power_dv_dv
 
 FUNCTION add_dv_dv (handle1,handle2)
@@ -461,7 +453,6 @@ else
   call ABOR1 ('error: distributed_vector size mismatch')
 endif
 
-RETURN
 END FUNCTION add_dv_dv
 
 FUNCTION subtract_dv_dv (handle1,handle2)
@@ -482,7 +473,6 @@ else
   call ABOR1 ('error: distributed_vector size mismatch')
 endif
 
-RETURN
 END FUNCTION subtract_dv_dv
 
 SUBROUTINE assign_scalar_dv (handle,scalar)
@@ -497,7 +487,6 @@ if (.not.ASSOCIATED(handle%local))&
 
 handle%local(:) = scalar
 
-RETURN
 END SUBROUTINE assign_scalar_dv
 
 FUNCTION multiply_dv_scalar (handle,scalar)
@@ -514,7 +503,6 @@ if (.not.ASSOCIATED(handle%local))&
 
 multiply_dv_scalar = handle%local(:) * scalar
 
-RETURN
 END FUNCTION multiply_dv_scalar
 
 FUNCTION divide_dv_scalar (handle,scalar)
@@ -530,7 +518,6 @@ if (.not.ASSOCIATED(handle%local))&
 
 divide_dv_scalar = handle%local(:) / scalar
 
-RETURN
 END FUNCTION divide_dv_scalar
 
 FUNCTION power_dv_scalar (handle,scalar)
@@ -546,7 +533,6 @@ if (.not.ASSOCIATED(handle%local))&
 
 power_dv_scalar = handle%local(:) ** scalar
 
-RETURN
 END FUNCTION power_dv_scalar
 
 FUNCTION add_dv_scalar (handle,scalar)
@@ -562,7 +548,6 @@ if (.not.ASSOCIATED(handle%local))&
 
 add_dv_scalar = handle%local(:) + scalar
 
-RETURN
 END FUNCTION add_dv_scalar
 
 FUNCTION subtract_dv_scalar (handle,scalar)
@@ -579,7 +564,6 @@ if (.not.ASSOCIATED(handle%local))&
 
 subtract_dv_scalar = handle%local(:) - scalar
 
-RETURN
 END FUNCTION subtract_dv_scalar
 
 FUNCTION multiply_scalar_dv (scalar,handle)
@@ -596,7 +580,6 @@ if (.not.ASSOCIATED(handle%local))&
 
 multiply_scalar_dv = scalar * handle%local(:)
 
-RETURN
 END FUNCTION multiply_scalar_dv
 
 FUNCTION divide_scalar_dv (scalar,handle)
@@ -612,7 +595,6 @@ if (.not.ASSOCIATED(handle%local))&
 
 divide_scalar_dv = scalar / handle%local(:)
 
-RETURN
 END FUNCTION divide_scalar_dv
 
 FUNCTION power_scalar_dv (scalar,handle)
@@ -628,7 +610,6 @@ if (.not.ASSOCIATED(handle%local))&
 
 power_scalar_dv = scalar ** handle%local(:)
 
-RETURN
 END FUNCTION power_scalar_dv
 
 FUNCTION add_scalar_dv (scalar,handle)
@@ -644,7 +625,6 @@ if (.not.ASSOCIATED(handle%local))&
 
 add_scalar_dv = scalar + handle%local(:)
 
-RETURN
 END FUNCTION add_scalar_dv
 
 FUNCTION subtract_scalar_dv (scalar,handle)
@@ -661,7 +641,6 @@ if (.not.ASSOCIATED(handle%local))&
 
 subtract_scalar_dv = scalar - handle%local(:)
 
-RETURN
 END FUNCTION subtract_scalar_dv
 
 SUBROUTINE assign_dv_ar (pvec,handle)
@@ -680,7 +659,7 @@ else if (SIZE(pvec) == handle%global_length) then
 else
   call ABOR1 ('error: distributed_vector size mismatch')
 endif
-RETURN
+
 END SUBROUTINE assign_dv_ar
 
 FUNCTION dvsection (handle,kstart,kend)
@@ -712,7 +691,6 @@ iend   = MIN(kend  ,handle%local_end  )
 
 call MPL_ALLGATHER (handle%local(istart:iend),dvsection,irecv_counts)
 
-RETURN
 END FUNCTION dvsection
 
 FUNCTION multiply_dv_ar (handle,pvec)
@@ -735,7 +713,6 @@ else
   call ABOR1 ('error: distributed_vector size mismatch')
 endif
 
-RETURN
 END FUNCTION multiply_dv_ar
 
 FUNCTION divide_dv_ar (handle,pvec)
@@ -757,7 +734,6 @@ else
   call ABOR1 ('error: distributed_vector size mismatch')
 endif
 
-RETURN
 END FUNCTION divide_dv_ar
 
 FUNCTION power_dv_ar (handle,pvec)
@@ -779,7 +755,6 @@ else
   call ABOR1 ('error: distributed_vector size mismatch')
 endif
 
-RETURN
 END FUNCTION power_dv_ar
 
 FUNCTION add_dv_ar (handle,pvec)
@@ -801,7 +776,6 @@ else
   call ABOR1 ('error: distributed_vector size mismatch')
 endif
 
-RETURN
 END FUNCTION add_dv_ar
 
 FUNCTION subtract_dv_ar (handle,pvec)
@@ -824,72 +798,51 @@ else
   call ABOR1 ('error: distributed_vector size mismatch')
 endif
 
-RETURN
 END FUNCTION subtract_dv_ar
 
 REAL_B FUNCTION dot_product_helper (pvec1,pvec2,mystart,myend,klen,nchnks)
 REAL_B,    INTENT(IN), DIMENSION(:) :: pvec1,pvec2
 INTEGER_M, INTENT(IN)  :: mystart,myend,klen,nchnks
 
-INTEGER_M :: j,istart,iend,itag,jroc,ierr,imsglen,isendr,itagr,&
-            &ichnk1,ichnk2,i2,iprocs,iroc,jj
+INTEGER_M :: j,istart,iend,jroc,ierr,imsglen,&
+            &ichnk1,ichnk2,i2,iprocs,jj,ichnk
 REAL_B, DIMENSION(nchnks) :: partial,zbuf
-
-itag    = mt_distributed_vector
+INTEGER_M :: IRECVCOUNTS(NPROC)
 
 
 !   calculate the partial dot products for the local chunks
 
-IF (myend >= mystart) THEN
-  ichnk1 = 1+(mystart-1)/ndv_chunk_size
-  ichnk2 = ichnk1-1
+ichnk = 0
 
-  DO j=1,myend-mystart+1,ndv_chunk_size
-    i2=MIN(j-1+ndv_chunk_size,myend-mystart+1)
-    ichnk2 = ichnk2+1
+DO j=1,myend-mystart+1,ndv_chunk_size
+  i2=MIN(j-1+ndv_chunk_size,myend-mystart+1)
+  ichnk = ichnk+1
 !              partial(ichnk2)= DOT_PRODUCT (pvec1(j:i2),pvec2(j:i2))
-    partial(ichnk2)=_ZERO_
-    do jj=j,i2
-      partial(ichnk2)=partial(ichnk2)+pvec1(jj)*pvec2(jj)
-    enddo
-  ENDDO
-
-!   broadcast the partial dot products for the local chunks
-
-  DO jroc=0,NPROC-2
-    iroc=mod(myproc+jroc,nproc)+1
-    CALL MPL_SEND (partial(ichnk1:ichnk2),KDEST=NPRCIDS(iroc), &
-     &   KTAG=itag,CDSTRING='DISTRIBUTED VECTOR:')
-  ENDDO
-ENDIF
-
-!   gather the partial dot products from the other PEs
-
-IF (myend >= mystart) THEN
-  iprocs=min(nchnks,nproc)-1
-else
-  iprocs=min(nchnks,nproc)
-endif
-
-DO jroc=1,iprocs
-  CALL MPL_RECV(zbuf(1:nchnks),KFROM=isendr, &
-   & KTAG=itag,CDSTRING='DISTRIBUTED VECTOR:')
-  istart = jstart (isendr,klen)
-  iend   = jend   (isendr,klen)
-  ichnk1 = 1+(istart-1)/ndv_chunk_size
-  ichnk2 = (iend-1+ndv_chunk_size)/ndv_chunk_size
-  partial(ichnk1:ichnk2)=zbuf(1:ichnk2+1-ichnk1)
+  zbuf(ichnk) = _ZERO_
+  do jj=j,i2
+    zbuf(ichnk)=zbuf(ichnk)+pvec1(jj)*pvec2(jj)
+  enddo
 ENDDO
+
+
+IF(NPROC > 1) THEN  
+  DO jroc=1,NPROC 
+    istart = jstart (JROC,klen)
+    iend   = jend   (JROC,klen)
+    ichnk1 = 1+(istart-1)/ndv_chunk_size
+    ichnk2 = (iend-1+ndv_chunk_size)/ndv_chunk_size
+    IRECVCOUNTS(JROC) = ichnk2-ichnk1+1
+  ENDDO
+  CALL MPL_ALLGATHER(zbuf(1:ichnk),partial,IRECVCOUNTS,&
+   & CDSTRING='DISTRIBUTED VECTOR(DOT_PRODUCT):')
+ELSE
+  partial(:) = zbuf(:)
+ENDIF
 
 !   calculate the full dot product
 
 dot_product_helper = SUM (partial)
 
-
-!   synchronize
-CALL MPL_BARRIER (CDSTRING='DISTRIBUTED VECTOR:')
-
-RETURN
 END FUNCTION dot_product_helper
 
 REAL_B FUNCTION dot_product_dv_dv (handle1,handle2)
@@ -907,373 +860,334 @@ dot_product_dv_dv =&
       &dot_product_helper (handle1%local,handle2%local,&
                           &handle1%local_start,handle1%local_end,&
                           &handle1%global_length,handle1%nchnks)
-  RETURN
-  END FUNCTION  dot_product_dv_dv
+END FUNCTION  dot_product_dv_dv
 
-  REAL_B FUNCTION dot_product_ar_dv (pvec,handle2)
-  REAL_B,                      INTENT(IN) :: pvec(:)
-  TYPE (distributed_vector), INTENT(IN) :: handle2
+REAL_B FUNCTION dot_product_ar_dv (pvec,handle2)
+REAL_B,                      INTENT(IN) :: pvec(:)
+TYPE (distributed_vector), INTENT(IN) :: handle2
 
-  IF (.not.ASSOCIATED(handle2%local)     ) call ABOR1 &
-   &('error: dot_product with unallocated distributed_vector')
+IF (.not.ASSOCIATED(handle2%local)     ) call ABOR1 &
+ &('error: dot_product with unallocated distributed_vector')
 
-  if (SIZE(pvec)  ==  SIZE(handle2%local)) then
-    dot_product_ar_dv =&
-     &dot_product_helper (pvec,handle2%local,&
-     &handle2%local_start,handle2%local_end,&
-     &handle2%global_length,handle2%nchnks)
-    else if (SIZE(pvec)  ==  handle2%global_length) then
-      dot_product_ar_dv =&
-       &dot_product_helper (pvec(handle2%local_start:&
-       &handle2%local_end),handle2%local,&
-       &handle2%local_start,handle2%local_end,&
-       &handle2%global_length,handle2%nchnks)
-    else
-      call ABOR1('error: dot_product different length distributed_vectors')
-    endif
+if (SIZE(pvec)  ==  SIZE(handle2%local)) then
+  dot_product_ar_dv =&
+   &dot_product_helper (pvec,handle2%local,&
+   &handle2%local_start,handle2%local_end,&
+   &handle2%global_length,handle2%nchnks)
+elseif (SIZE(pvec)  ==  handle2%global_length) then
+  dot_product_ar_dv =&
+   &dot_product_helper (pvec(handle2%local_start:&
+   &handle2%local_end),handle2%local,&
+   &handle2%local_start,handle2%local_end,&
+   &handle2%global_length,handle2%nchnks)
+else
+  call ABOR1('error: dot_product different length distributed_vectors')
+endif
 
-    RETURN
-    END FUNCTION dot_product_ar_dv
+END FUNCTION dot_product_ar_dv
 
-    REAL_B FUNCTION dot_product_dv_ar (handle1,pvec)
-    TYPE (distributed_vector), INTENT(IN) :: handle1
-    REAL_B,                      INTENT(IN) :: pvec(:)
+REAL_B FUNCTION dot_product_dv_ar (handle1,pvec)
+TYPE (distributed_vector), INTENT(IN) :: handle1
+REAL_B,                    INTENT(IN) :: pvec(:)
 
-    IF (.not.ASSOCIATED(handle1%local)     ) call ABOR1 &
-     &('error: dot_product with unallocated distributed_vector')
+IF (.not.ASSOCIATED(handle1%local)     ) call ABOR1 &
+ &('error: dot_product with unallocated distributed_vector')
 
-    if (SIZE(handle1%local)  ==  SIZE(pvec)) then
-      dot_product_dv_ar =&
-       &dot_product_helper (handle1%local,pvec,&
-       &handle1%local_start,handle1%local_end,&
-       &handle1%global_length,handle1%nchnks)
-      else if (handle1%global_length  ==  SIZE(pvec)) then
-        dot_product_dv_ar =&
-         &dot_product_helper (handle1%local,&
-         &pvec(handle1%local_start:&
-         &handle1%local_end),&
-         &handle1%local_start,handle1%local_end,&
-         &handle1%global_length,handle1%nchnks)
-        else
-          call ABOR1('error: dot_product different length  &
-           &distributed_vectors')
-        endif
+if (SIZE(handle1%local)  ==  SIZE(pvec)) then
+  dot_product_dv_ar =&
+   &dot_product_helper (handle1%local,pvec,&
+   &handle1%local_start,handle1%local_end,&
+   &handle1%global_length,handle1%nchnks)
+else if (handle1%global_length  ==  SIZE(pvec)) then
+  dot_product_dv_ar =&
+   &dot_product_helper (handle1%local,&
+   &pvec(handle1%local_start:&
+   &handle1%local_end),&
+   &handle1%local_start,handle1%local_end,&
+   &handle1%global_length,handle1%nchnks)
+else
+  call ABOR1('error: dot_product different length  &
+   &distributed_vectors')
+endif
 
-        RETURN
-        END FUNCTION dot_product_dv_ar
+END FUNCTION dot_product_dv_ar
 
-        REAL_B FUNCTION sum_helper (pvec,mystart,myend,klen,nchnks)
-        REAL_B,    INTENT(IN), DIMENSION(:) :: pvec
-        INTEGER_M, INTENT(IN)  :: mystart,myend,klen,nchnks
+REAL_B FUNCTION sum_helper (pvec,mystart,myend,klen,nchnks)
+REAL_B,    INTENT(IN), DIMENSION(:) :: pvec
+INTEGER_M, INTENT(IN)  :: mystart,myend,klen,nchnks
 
-        INTEGER_M :: j,istart,iend,itag,jroc,ierr,&
-         &ichnk1,ichnk2,i2,iprocs,iroc,jj,isendr
-        REAL_B, DIMENSION(nchnks) :: partial,zbuf
+INTEGER_M :: j,istart,iend,itag,jroc,ierr,&
+ &ichnk1,ichnk2,i2,iprocs,iroc,jj,isendr
+REAL_B, DIMENSION(nchnks) :: partial,zbuf
 
-        itag    = mt_distributed_vector
+itag    = mt_distributed_vector
 
 !   calculate the partial sums for the local chunks
 
-        IF (myend >= mystart) THEN
-          ichnk1 = 1+(mystart-1)/ndv_chunk_size
-          ichnk2 = ichnk1-1
-
-          DO j=1,myend-mystart+1,ndv_chunk_size
-            i2=MIN(j-1+ndv_chunk_size,myend-mystart+1)
-            ichnk2 = ichnk2+1
-!              partial(ichnk2)= SUM (pvec(j:i2))
-            partial(ichnk2)=_ZERO_
-            do jj=j,i2
-              partial(ichnk2)=partial(ichnk2)+pvec(jj)
-            enddo
-
-          ENDDO
+IF (myend >= mystart) THEN
+  ichnk1 = 1+(mystart-1)/ndv_chunk_size
+  ichnk2 = ichnk1-1
+  
+  DO j=1,myend-mystart+1,ndv_chunk_size
+    i2=MIN(j-1+ndv_chunk_size,myend-mystart+1)
+    ichnk2 = ichnk2+1
+    !              partial(ichnk2)= SUM (pvec(j:i2))
+    partial(ichnk2)=_ZERO_
+    do jj=j,i2
+      partial(ichnk2)=partial(ichnk2)+pvec(jj)
+    enddo
+    
+  ENDDO
 
 !   broadcast the partial dot products for the local chunks
 
-          DO jroc=0,NPROC-2
-            iroc=mod(myproc+jroc,nproc)+1
-            CALL MPL_SEND (partial(ichnk1:ichnk2),KDEST=NPRCIDS(iroc), &
-             &   KTAG=itag,CDSTRING='DISTRIBUTED VECTOR:')
-          ENDDO
-        ENDIF
+  DO jroc=0,NPROC-2
+    iroc=mod(myproc+jroc,nproc)+1
+    CALL MPL_SEND (partial(ichnk1:ichnk2),KDEST=NPRCIDS(iroc), &
+     &   KTAG=itag,CDSTRING='DISTRIBUTED VECTOR:')
+  ENDDO
+ENDIF
 
 !   gather the partial dot products from the other PEs
 
 
-        IF (myend >= mystart) THEN
-          iprocs=min(nchnks,nproc)-1
-        else
-          iprocs=min(nchnks,nproc)
-        endif
+IF (myend >= mystart) THEN
+  iprocs=min(nchnks,nproc)-1
+else
+  iprocs=min(nchnks,nproc)
+endif
 
-        DO jroc=1,iprocs
-          CALL MPL_RECV(zbuf(1:nchnks),KFROM=isendr, &
-           & KTAG=itag,CDSTRING='DISTRIBUTED VECTOR:')
-          istart = jstart (isendr,klen)
-          iend   = jend   (isendr,klen)
-          ichnk1 = 1+(istart-1)/ndv_chunk_size
-          ichnk2 = (iend-1+ndv_chunk_size)/ndv_chunk_size
-          partial(ichnk1:ichnk2)=zbuf(1:ichnk2+1-ichnk1)
-        ENDDO
+DO jroc=1,iprocs
+  CALL MPL_RECV(zbuf(1:nchnks),KFROM=isendr, &
+   & KTAG=itag,CDSTRING='DISTRIBUTED VECTOR:')
+  istart = jstart (isendr,klen)
+  iend   = jend   (isendr,klen)
+  ichnk1 = 1+(istart-1)/ndv_chunk_size
+  ichnk2 = (iend-1+ndv_chunk_size)/ndv_chunk_size
+  partial(ichnk1:ichnk2)=zbuf(1:ichnk2+1-ichnk1)
+ENDDO
 
 !   calculate the full sum
 
-        sum_helper = SUM (partial)
+sum_helper = SUM (partial)
 
 !   synchronize
-        CALL MPL_BARRIER (CDSTRING='DISTRIBUTED VECTOR SUM:')
+CALL MPL_BARRIER (CDSTRING='DISTRIBUTED VECTOR SUM:')
 
-        RETURN
-        END FUNCTION sum_helper
+END FUNCTION sum_helper
 
-        REAL_B FUNCTION sum_dv (handle)
-        TYPE (distributed_vector), INTENT(IN) :: handle
+REAL_B FUNCTION sum_dv (handle)
+TYPE (distributed_vector), INTENT(IN) :: handle
 
-        IF (.not.ASSOCIATED(handle%local)) call ABOR1 &
-         &('error: sum with unallocated distributed_vector')
+IF (.not.ASSOCIATED(handle%local)) call ABOR1 &
+ &('error: sum with unallocated distributed_vector')
 
 
-        sum_dv =&
-         &sum_helper (handle%local,&
-         &handle%local_start,handle%local_end,&
-         &handle%global_length,handle%nchnks)
-        RETURN
-        END FUNCTION  sum_dv
+sum_dv =&
+ &sum_helper (handle%local,&
+ &handle%local_start,handle%local_end,&
+ &handle%global_length,handle%nchnks)
 
-        REAL_B FUNCTION maxval_helper (pvec,mystart,myend,klen,nchnks)
-        REAL_B,    INTENT(IN), DIMENSION(:) :: pvec
-        INTEGER_M, INTENT(IN)  :: mystart,myend,klen,nchnks
+END FUNCTION  sum_dv
 
-        INTEGER_M :: j,istart,iend,itag,jroc,ierr,imsglen,isendr,itagr,&
-         &ichnk1,ichnk2,i2,iprocs,iroc,jj
-        REAL_B, DIMENSION(nchnks) :: partial,zbuf
+REAL_B FUNCTION maxval_helper (pvec,mystart,myend,klen,nchnks)
+REAL_B,    INTENT(IN), DIMENSION(:) :: pvec
+INTEGER_M, INTENT(IN)  :: mystart,myend,klen,nchnks
 
-        itag    = mt_distributed_vector
+INTEGER_M :: j,istart,iend,itag,jroc,ierr,imsglen,isendr,itagr,&
+ &ichnk1,ichnk2,i2,iprocs,iroc,jj
+REAL_B, DIMENSION(nchnks) :: partial,zbuf
+
+itag    = mt_distributed_vector
 
 !   calculate the partial maxvals for the local chunks
 
-        IF (myend >= mystart) THEN
-          ichnk1 = 1+(mystart-1)/ndv_chunk_size
-          ichnk2 = ichnk1-1
+IF (myend >= mystart) THEN
+  ichnk1 = 1+(mystart-1)/ndv_chunk_size
+  ichnk2 = ichnk1-1
 
-          DO j=1,myend-mystart+1,ndv_chunk_size
-            i2=MIN(j-1+ndv_chunk_size,myend-mystart+1)
-            ichnk2 = ichnk2+1
-            partial(ichnk2)= MAXVAL (pvec(j:i2))
-          ENDDO
+  DO j=1,myend-mystart+1,ndv_chunk_size
+    i2=MIN(j-1+ndv_chunk_size,myend-mystart+1)
+    ichnk2 = ichnk2+1
+    partial(ichnk2)= MAXVAL (pvec(j:i2))
+  ENDDO
 
 !   broadcast the partial max values for the local chunks
 
 
-          DO jroc=0,NPROC-2
-            iroc=mod(myproc+jroc,nproc)+1
-            CALL MPL_SEND (partial(ichnk1:ichnk2),KDEST=NPRCIDS(iroc), &
-             &   KTAG=itag,CDSTRING='DISTRIBUTED VECTOR:')
-          ENDDO
-        ENDIF
+  DO jroc=0,NPROC-2
+    iroc=mod(myproc+jroc,nproc)+1
+    CALL MPL_SEND (partial(ichnk1:ichnk2),KDEST=NPRCIDS(iroc), &
+     &   KTAG=itag,CDSTRING='DISTRIBUTED VECTOR:')
+  ENDDO
+ENDIF
 
 !   gather the partial max values from the other PEs
 
 
-        IF (myend >= mystart) THEN
-          iprocs=min(nchnks,nproc)-1
-        else
-          iprocs=min(nchnks,nproc)
-        endif
+IF (myend >= mystart) THEN
+  iprocs=min(nchnks,nproc)-1
+else
+  iprocs=min(nchnks,nproc)
+endif
 
-        DO jroc=1,iprocs
-          CALL MPL_RECV(zbuf(1:nchnks),KFROM=isendr, &
-           & KTAG=itag,CDSTRING='DISTRIBUTED VECTOR:')
-          istart = jstart (isendr,klen)
-          iend   = jend   (isendr,klen)
-          ichnk1 = 1+(istart-1)/ndv_chunk_size
-          ichnk2 = (iend-1+ndv_chunk_size)/ndv_chunk_size
-          partial(ichnk1:ichnk2)=zbuf(1:ichnk2+1-ichnk1)
-        ENDDO
+DO jroc=1,iprocs
+  CALL MPL_RECV(zbuf(1:nchnks),KFROM=isendr, &
+   & KTAG=itag,CDSTRING='DISTRIBUTED VECTOR:')
+  istart = jstart (isendr,klen)
+  iend   = jend   (isendr,klen)
+  ichnk1 = 1+(istart-1)/ndv_chunk_size
+  ichnk2 = (iend-1+ndv_chunk_size)/ndv_chunk_size
+  partial(ichnk1:ichnk2)=zbuf(1:ichnk2+1-ichnk1)
+ENDDO
 
 !   calculate the full max value
 
-        maxval_helper = MAXVAL (partial)
+maxval_helper = MAXVAL (partial)
 
 !   synchronize
-        CALL MPL_BARRIER (CDSTRING='MAXVAL:')
+CALL MPL_BARRIER (CDSTRING='MAXVAL:')
 
-        RETURN
-        END FUNCTION maxval_helper
+END FUNCTION maxval_helper
 
-        REAL_B FUNCTION maxval_dv (handle)
-        TYPE (distributed_vector), INTENT(IN) :: handle
+REAL_B FUNCTION maxval_dv (handle)
+TYPE (distributed_vector), INTENT(IN) :: handle
 
-        IF (.not.ASSOCIATED(handle%local)) call ABOR1 &
-         &('error: maxval with unallocated distributed_vector')
+IF (.not.ASSOCIATED(handle%local)) call ABOR1 &
+ &('error: maxval with unallocated distributed_vector')
 
 
-        maxval_dv =&
-         &maxval_helper (handle%local,&
-         &handle%local_start,handle%local_end,&
-         &handle%global_length,handle%nchnks)
-        RETURN
-        END FUNCTION  maxval_dv
+maxval_dv =&
+ &maxval_helper (handle%local,&
+ &handle%local_start,handle%local_end,&
+ &handle%global_length,handle%nchnks)
 
-        SUBROUTINE scatter_vector_dv (handle,pvec)
+END FUNCTION  maxval_dv
+
+SUBROUTINE scatter_vector_dv (handle,kroot,pvec)
 
 !         distribute vector
 
-        TYPE (distributed_vector), INTENT(OUT)    :: handle
-        REAL_B,OPTIONAL,             INTENT(IN)     :: pvec(:)
-        INTEGER_M :: itag,jroc,istart,iend,ierr,imsglen,isendr,itagr
+TYPE (distributed_vector), INTENT(OUT)  :: handle
+INTEGER_M, INTENT(IN)                   :: kroot
+REAL_B,OPTIONAL,           INTENT(IN)   :: pvec(:)
+INTEGER_M :: itag,jroc,istart,iend,ierr,imsglen,isendr,itagr
 
-        if (.not.ASSOCIATED(handle%local))&
-         &call ABOR1 &
-         &('scatter_vector: copy to unallocated distributed_vector')
+if (.not.ASSOCIATED(handle%local))&
+ &call ABOR1 &
+ &('scatter_vector: copy to unallocated distributed_vector')
 
-        itag = mt_distributed_vector
+itag = mt_distributed_vector
 
-        if(PRESENT(pvec)) then
-          if (SIZE(pvec) /= handle%global_length)&
-           &call ABOR1 &
-           &('scatter_vector: unequal size')
+if(kroot == MYPROC) then 
+  if(.NOT. PRESENT(pvec)) &
+   & call ABOR1 ('scatter_vector: pvec missing from kroot')
+  if (SIZE(pvec) /= handle%global_length)&
+   &call ABOR1 &
+   &('scatter_vector: unequal size')
 
 !         broadcast the local part to the other PEs
 
 
-          DO jroc=1,NPROC
-            IF (jroc /= MYPROC) THEN
-              istart=jstart(jroc,handle%global_length)
-              iend=jend(jroc,handle%global_length)
-              if (iend >= istart) then
-                CALL MPL_SEND (pvec(istart:iend),KDEST=NPRCIDS(jroc), &
-                 &   KTAG=itag,CDSTRING='DISTRIBUTED VECTOR:')
-              ENDIF
-            ENDIF
-          ENDDO
+  DO jroc=1,NPROC
+    IF (jroc /= MYPROC) THEN
+      istart=jstart(jroc,handle%global_length)
+      iend=jend(jroc,handle%global_length)
+      if (iend >= istart) then
+        CALL MPL_SEND (pvec(istart:iend),KDEST=NPRCIDS(jroc), &
+         &   KTAG=itag,CDSTRING='DISTRIBUTED VECTOR:')
+      ENDIF
+    ENDIF
+  ENDDO
 
 !         copy the local part from pvec
 
-          handle%local(:)=pvec(handle%local_start:handle%local_end)
-        ELSE
+  handle%local(:)=pvec(handle%local_start:handle%local_end)
+ELSE
 
 !         collect the local parts from the distributing PE
+  
+  istart = jstart (myproc,handle%global_length)
+  iend   = jend   (myproc,handle%global_length)
+  IF (iend >= istart) THEN
+    CALL MPL_RECV(handle%local(istart:iend),KOUNT=imsglen, &
+     & KTAG=itag,CDSTRING='DISTRIBUTED VECTOR:')
+    IF (imsglen /= iend+1-istart)&
+     &CALL ABOR1('SCATTER_VECTOR:WRONG LENGTH IN MPL_RECV')
+  ENDIF
+ENDIF
 
-          istart = jstart (myproc,handle%global_length)
-          iend   = jend   (myproc,handle%global_length)
-          IF (iend >= istart) THEN
-            CALL MPL_RECV(handle%local(istart:iend),KOUNT=imsglen, &
-             & KTAG=itag,CDSTRING='DISTRIBUTED VECTOR:')
-            IF (imsglen /= iend+1-istart)&
-             &CALL ABOR1('SCATTER_VECTOR:WRONG LENGTH IN MPL_RECV')
-          ENDIF
-        ENDIF
+CALL MPL_BARRIER (CDSTRING='SCATTER_VECTOR:')
 
-        CALL MPL_BARRIER (CDSTRING='SCATTER_VECTOR:')
+END SUBROUTINE scatter_vector_dv
 
-        RETURN
-
-        END SUBROUTINE scatter_vector_dv
-
-        SUBROUTINE scatter_vector_ar (parray,pvec)
+SUBROUTINE scatter_vector_ar (parray,kroot,pvec)
 
 !         distribute vector
 
-        REAL_B, INTENT(OUT)             :: parray(:)
-        REAL_B,OPTIONAL, INTENT(IN)     :: pvec(:)
-        INTEGER_M :: itag,jroc,ilen,ierr,imsglen,isendr,itagr
+REAL_B, INTENT(OUT)             :: parray(:)
+INTEGER_M, INTENT(IN)           :: kroot
+REAL_B,OPTIONAL, INTENT(IN)     :: pvec(:)
+INTEGER_M :: itag,ilen,ierr
 
 
-        itag = mt_distributed_vector
-        ilen=size(parray)
+itag = mt_distributed_vector
+ilen = size(parray)
 
-        if(PRESENT(pvec)) then
-          if (SIZE(pvec) /= ilen) call ABOR1('scatter_vector: unequal size')
-
-!         broadcast the array to the other PEs
-
-          DO jroc=1,NPROC
-            IF (jroc /= MYPROC) THEN
-              CALL MPL_SEND (pvec(1:ilen),KDEST=NPRCIDS(jroc), &
-               &   KTAG=itag,CDSTRING='DISTRIBUTED VECTOR:')
-            ENDIF
-          ENDDO
+if(kroot == MYPROC) then 
+  if(.NOT. PRESENT(pvec))& 
+   & call ABOR1 ('scatter_vector: pvec missing from kroot')
+  if (SIZE(pvec) /= ilen) call ABOR1('scatter_vector: unequal size')
 
 !         copy  from pvec
 
-          parray(:)=pvec(:)
-        ELSE
+  parray(:)=pvec(:)
 
-!         collect the local parts from the distributing PE
+ENDIF
 
-          CALL MPL_RECV(parray(1:ilen),KOUNT=imsglen, &
-           & KTAG=itag,CDSTRING='DISTRIBUTED VECTOR:')
-          IF (imsglen /= ilen)&
-           &CALL ABOR1('SCATTER_VECTOR:WRONG LENGTH IN MPL_RECV')
-        ENDIF
+CALL MPL_BROADCAST(parray,itag,KROOT=kroot,&
+ & CDSTRING='DISTRIBUTED VECTOR (SCATTER_VECTOR):')
 
-        CALL MPL_BARRIER (CDSTRING='SCATTER_VECTOR:')
+END SUBROUTINE scatter_vector_ar
 
-        RETURN
-
-        END SUBROUTINE scatter_vector_ar
-
-        SUBROUTINE gather_vector (handle,pvec)
+SUBROUTINE gather_vector (handle,kroot,pvec)
 
 !         distribute vector
 
-        TYPE (distributed_vector), INTENT(IN)    :: handle
-        REAL_B,OPTIONAL,             INTENT(OUT)     :: pvec(:)
-        INTEGER_M :: itag,jroc,istart,iend,ierr,imsglen,isendr,itagr,iroc
+TYPE (distributed_vector), INTENT(IN)   :: handle
+INTEGER_M, INTENT(IN)                   :: kroot
+REAL_B,OPTIONAL,           INTENT(OUT)  :: pvec(:)
+INTEGER_M :: itag,jroc,istart,iend,ist,ien
+INTEGER_M :: IRECVCOUNTS(NPROC)
 
-        if (.not.ASSOCIATED(handle%local))&
-         &call ABOR1 &
-         &('gather_vector: copy to unallocated distributed_vector')
+if (.not.ASSOCIATED(handle%local))&
+ &call ABOR1('gather_vector: copy to unallocated distributed_vector')
 
-        itag = mt_distributed_vector
-
-        if(PRESENT(pvec)) then
-          if (SIZE(pvec) /= handle%global_length)&
-           &call ABOR1 &
-           &('gather_vector: unequal size')
-
-!         broadcast the local part to the other PEs
+DO jroc=1,NPROC
+  ist=jstart(jroc,handle%global_length)
+  ien=jend(jroc,handle%global_length)
+  irecvcounts(jroc) = ien-ist+1
+ENDDO
 
 
-          DO jroc=1,NPROC
-            IF (jroc /= MYPROC) THEN
-              istart=jstart(jroc,handle%global_length)
-              iend=jend(jroc,handle%global_length)
-              if (iend >= istart) then
-                CALL MPL_SEND (MYPROC,KDEST=NPRCIDS(jroc), &
-                 &   KTAG=itag)
-                CALL MPL_RECV(pvec(istart:iend),KSOURCE=NPRCIDS(jroc), &
-                 & KOUNT=imsglen,KTAG=itag,CDSTRING='gather_VECTOR:')
-                IF (imsglen /= iend+1-istart)&
-                 &CALL ABOR1('gather_VECTOR:WRONG LENGTH IN MPL_RECV')
-              ENDIF
-            ENDIF
-          ENDDO
+if(kroot == MYPROC) then 
+  if(.NOT. PRESENT(pvec)) &
+   & call ABOR1('gather_vector: pvec missing from kroot')
+  if (SIZE(pvec) /= handle%global_length)&
+   &call ABOR1('gather_vector: unequal size')
+  
+!         collect the local parts from all other PEs
+  
+  call MPL_GATHERV(handle%local,kroot=kroot,&
+   & KRECVCOUNTS=irecvcounts,PRECVBUF=pvec,&
+   & CDSTRING='DISTRIBUTED VECTOR(gather_VECTOR):')
+  
+ELSE
+  call MPL_GATHERV(handle%local,kroot=kroot,&
+   & KRECVCOUNTS=irecvcounts,&
+   & CDSTRING='DISTRIBUTED VECTOR(gather_VECTOR):')
+ENDIF
 
-!         copy the local part from pvec
+END SUBROUTINE gather_vector
 
-          pvec(handle%local_start:handle%local_end)=handle%local(:)
-        ELSE
-
-!         collect the local parts from the distributing PE
-
-          istart = jstart (myproc,handle%global_length)
-          iend   = jend   (myproc,handle%global_length)
-          IF (iend >= istart) THEN
-            CALL MPL_RECV(iroc,KFROM=isendr, &
-             & KTAG=itag,CDSTRING='GATHER_VECTOR:')
-            IF(NPRCIDS(iroc) /= isendr)&
-             &CALL ABOR1('GATHER_VECTOR : NPRCIDS(iroc) /= isendr')
-            CALL MPL_SEND (handle%local(istart:iend),KTAG=itag, &
-             & KDEST=NPRCIDS(iroc),CDSTRING='DISTRIBUTED VECTOR:')
-          ENDIF
-        ENDIF
-
-        CALL MPL_BARRIER (CDSTRING='GATHER_VECTOR:')
-
-        RETURN
-
-        END SUBROUTINE gather_vector
-        END MODULE yom_distributed_vectors
+END MODULE yom_distributed_vectors

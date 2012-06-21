@@ -1,4 +1,4 @@
-SUBROUTINE READOBA(KUNIT,CDUNIT,KADDR)
+SUBROUTINE READOBA
 
 !*    ROUTINE TO READ AND EXTRACT OBSERVATIONS FROM OBS. (CMA) ARRAY
 !     FILE
@@ -14,10 +14,7 @@ SUBROUTINE READOBA(KUNIT,CDUNIT,KADDR)
 !**   INTERFACE
 !     ---------
 
-!     CALL READOBA(KUNIT,CDUNIT,KADDR)
-!        WHERE KUNIT  = OBS. (CMA) ARRAY FILE NUMBER
-!              CDUNIT = UNIT NAME
-!              KADDR  = AN ADDRESS STARTING) OF OBS. (CMA) ARRAY
+!     CALL READOBA()
 
 !**   EXTERNALS
 !     ---------
@@ -39,17 +36,11 @@ SUBROUTINE READOBA(KUNIT,CDUNIT,KADDR)
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,LALLOPR
-USE YOMDIMO  , ONLY : NOBSLN
-USE YOMOBA   , ONLY : ROBSAR   ,ROBDD1   ,ROBDD2   ,MOBDD1   ,&
+USE YOMOBA   , ONLY : ROBDD1   ,ROBDD2   ,MOBDD1   ,&
             &MOBDD2   ,COBDD1   ,COBDD2
-USE YOMECTAB , ONLY : NTSLLEN
 USE YOMCMDDR , ONLY : NLENCD1  ,NLENCD2  ,NCD1AL   ,NCD1NF,&
             &NLEND1I  ,NLEND2I  ,NLEND1R  ,NLEND2R
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMMP    , ONLY : LOCKIO   ,MYPROC   ,NPRCIDS  ,NCOMBFLEN
-USE YOMMSC   , ONLY : NINTLEN  ,NREALEN
-USE YOMMPI   , ONLY : MINTET   ,MREALT
-USE YOMCUN   , ONLY : NCMA_IO
 USE YOMDB
 USE YOMCMA   , ONLY : LECFIO
 USE MPL_MODULE
@@ -57,23 +48,13 @@ USE MPL_MODULE
 
 IMPLICIT NONE
 
-INTEGER_M :: KUNIT,KADDR
-CHARACTER*(*) CDUNIT
 REAL_B :: ZDDRS (NLENCD1+NLENCD2)
 INTEGER_M :: INFO(34+2*NPROC)
-INTEGER_M :: IOLDSTAT
 LOGICAL LLP
-INTEGER_M :: IRETLOCK,IRET,IRET2,ILENDDRS,IMAXLEN,ITAG,ILENBUF
-INTEGER_M :: ICHUNKS,ILREC,INEXT,ILEN,IPT,IEND,IWHAT,IOBFNUM
-INTEGER_M :: IU,ILENREAD
-INTEGER_M :: JROC,JCHUNK
-REAL_B,ALLOCATABLE :: ZOBSAR(:)
-INTEGER_M :: ioldebug, idummy, mpe_myrank
-INTEGER_M :: IOMODE
-INTEGER_M :: IS_PACKED, iplenmax, iplen(NPROC), J, II, IPKRET
-INTEGER_M,ALLOCATABLE :: IPKCMA(:)
-INTEGER_M :: IBYTES_IN,IBYTES_OUT
-INTEGER_M :: inf, itiny, inan, iflag, ienv
+INTEGER_M :: IRET,IRET2,ILENDDRS,IMAXLEN,ITAG
+INTEGER_M :: IPT,IEND
+INTEGER_M :: IU
+INTEGER_M :: J, II
 character(len=20) chenv
 logical, save :: LLflpcheck = .FALSE.
 logical, save :: LLfirst_time = .TRUE.
@@ -84,358 +65,34 @@ REAL_B :: ZINFO
 !*       1.       INITIAL DEFINITIONS
 !                 -------------------
 
-IF (NCMA_IO == 1) THEN
-  IOMODE = 1
-ELSEIF (NCMA_IO == 2) THEN
-  if (LLfirst_time) then
-    CALL getenv('CMAFLP_CHECK', chenv)
-    if (chenv == ' ') then
-      LLflpcheck = .FALSE.
-    else
-      read(chenv,*) ienv
-      LLflpcheck = (IAND(ienv,1) > 0)
-    endif
-    LLfirst_time = .FALSE.
-  endif
-
-  CALL CMA_GET_CONCAT_BYNAME(CDUNIT,IRET)
-  IF (IRET > 0) THEN
-    IOMODE = 3
-  ELSE
-    IOMODE = 2
-  ENDIF
-ELSEIF (NCMA_IO == 3) THEN
 !--ODB
-  IOMODE = 4
-  CALL getenv('ODB_CMA', chenv)
-  if (chenv /= ' ') then
-    CALL OPENDB(trim(chenv), 'OLD', INFO, 0)
-  else
-    WRITE(NULERR,*) CDUNIT,' Undefined ODB_CMA'
-    CALL ABOR1('READOBA: Undefined ODB_CMA')
-  endif
-ELSE
-  WRITE(NULERR,*) CDUNIT,' NCMA_IO =',NCMA_IO
-  CALL ABOR1('READOBA: INVALID NCMA_IO')
-ENDIF
+CALL getenv('ODB_CMA', chenv)
+if (chenv /= ' ') then
+  CALL OPENDB(trim(chenv), 'OLD', INFO, 0)
+else
+  CALL ABOR1('READOBA: Undefined ODB_CMA')
+endif
 
-!*          1.0   OPEN OBS. FILE
 
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 IU = NULOUT
 ILENDDRS = NLENCD1+NLENCD2
 
-IF (LOCKIO) CALL MPE_LOCK  (0, IRETLOCK)
 
-IF(IOMODE==2.OR.(MYPROC==1.AND.IOMODE==3)) THEN
-  CALL CMA_STAT(NULOUT, 1, IOLDSTAT)
-!        IF (MPL_MYRANK()==1) CALL CMA_DEBUG(1, IOLDEBUG)
-  IRET = 0
-  CALL CMA_ATTACH(KUNIT,CDUNIT,'R',IRET)
-  IRET2 = 0
-  INFO(:) = 0
-  CALL CMA_INFO(KUNIT,INFO,SIZE(INFO),IRET2)
-  IF(IRET < 1.or. IRET2 /= SIZE(INFO)) THEN
-    WRITE(NULERR,*) CDUNIT,' IRET & IRET2=',IRET, IRET2
-    CALL ABOR1('READOBA: PROBLEM OPENING CMAFILE')
-  ENDIF
-!DBG       IF (MPL_MYRANK()==1) CALL CMA_DEBUG(IOLDEBUG, IDUMMY)
-  IF(INFO(2) /= ILENDDRS) THEN
-    WRITE(NULERR,*) CDUNIT,' INFO=',INFO
-    CALL ABOR1('READOBA: FUNNY DDR LENGTH')
-  ENDIF
-ELSEIF(IOMODE == 1) THEN
-  CALL OLDCMA_OPEN(KUNIT,CDUNIT,'R',INFO,SIZE(INFO),IRET)
-  IF(IRET /= 0) THEN
-    WRITE(NULERR,*) CDUNIT,' IRET & IRET2=',IRET, IRET2
-    CALL ABOR1('READOBA: PROBLEM OPENING CMAFILE')
-  ENDIF
-  IF(INFO(2) /= ILENDDRS) THEN
-    WRITE(NULERR,*) CDUNIT,' INFO=',INFO
-    CALL ABOR1('READOBA: FUNNY DDR LENGTH')
-  ENDIF
-ENDIF
-
-IF (LOCKIO) CALL MPE_UNLOCK(0, IRETLOCK)
-
-!*          1.1   READ IN CMA-FILES FOR ALL OTHER PROCESSORS
-
-IF(IOMODE == 3.AND. NPROC > 1) THEN
-
-!                Negotiate the packing mode     
-  ITAG=7777
-  if (myproc == 1) then
-    CALL CMA_IS_PACKED(KUNIT,IS_PACKED)
-    DO JROC=NPROC,2,-1
-      CALL MPL_SEND(IS_PACKED,KDEST=NPRCIDS(JROC),KTAG=ITAG, &
-             &   CDSTRING='READOBA:')
-    ENDDO
-  else
-    CALL MPL_RECV(IS_PACKED,KSOURCE=NPRCIDS(1),KTAG=ITAG, &
-     & CDSTRING='READOBA:')
-  endif
-
-!                If packed, then get the PE-wise (packed) chunk sizes
-  if (is_packed > 0) then
-    ITAG=7778
-    IPLEN(:) = 0
-    if (myproc == 1) then
-      II = 34
-      do JROC=1,NPROC
-        J = INFO(II+1)
-        iplen(J) = INFO(II+2) / nintlen
-        II = II+2
-      enddo
-      iplenmax = maxval(iplen)
-      DO JROC=2,NPROC
-        CALL MPL_SEND(IPLEN(JROC:JROC),KDEST=NPRCIDS(JROC),KTAG=ITAG, &
-             &   CDSTRING='READOBA:')
-      ENDDO
-    else
-      CALL MPL_RECV(IPLENMAX,KSOURCE=NPRCIDS(1),KTAG=ITAG, &
-                  & CDSTRING='READOBA:')
-      IPLEN(MYPROC) = iplenmax
-    endif
-    ALLOCATE(IPKCMA(iplenmax))
-  endif
-
-  ITAG=6666
-  if (is_packed > 0) then
-    IMAXLEN = NCOMBFLEN*NREALEN/NINTLEN
-  else
-    IMAXLEN = NCOMBFLEN
-  endif
-
-  IF(MYPROC == 1) THEN
-    if (is_packed > 0) then
-!           Since we have already called the CMA_INFO(), the
-!           very first DDRs have implicitly been read in.
-!           Therefore, the very first CMA_READI() should read
-!           slightly less data than the rest of the calls.
-
-      CALL CMA_GET_DDRS(KUNIT,ZDDRS,ILENDDRS,IRET)
-
-      CALL CMA2PCMA(&
-       &is_packed,ZDDRS,ILENDDRS,&
-       &IPKCMA, size(IPKCMA),&
-       &IBYTES_IN,IBYTES_OUT,IRET)
-
-      IF(IRET /= 0) THEN
-        WRITE(NULERR,*) 'CMA2PCMA RETURNS IRET=',IRET
-        CALL ABOR1('READOBA : ERROR IN CMA2PCMA')
-      ENDIF
-
-      IPT = IBYTES_OUT/NINTLEN
-
-      DO JROC=NPROC,2,-1
-        ILENBUF = IPLEN(JROC) - IPT
-        if(ILENBUF > 0) THEN
-          CALL CMA_READI(KUNIT, IPKCMA(IPT + 1), ILENBUF, IRET)
-          IF(IRET /= ILENBUF) THEN
-            WRITE(NULERR,*)&
-             &CDUNIT,' JROC=',JROC,&
-             &' IRET=',IRET,' ILENBUF=',ILENBUF
-            CALL ABOR1('READOBA:PROBLEM READING CMAFILE PACKED MSG')
-          ENDIF
-        endif
-        ILENBUF = IPLEN(JROC)
-        ICHUNKS = (ILENBUF-1)/IMAXLEN+1
-        DO JCHUNK=1,ICHUNKS
-          CALL MPL_RECV(INEXT,KSOURCE=NPRCIDS(JROC),KTAG=ITAG, &
-                  & CDSTRING='READOBA:')
-          ILEN=MIN(IMAXLEN,ILENBUF-(JCHUNK-1)*IMAXLEN)
-          IPT=1+(JCHUNK-1)*IMAXLEN
-          IEND=IPT+ILEN-1
-          CALL MPL_SEND(IPKCMA(IPT:IEND),KDEST=NPRCIDS(JROC),KTAG=ITAG, &
-             &   CDSTRING='READOBA:')
-        ENDDO
-        IPT = 0
-      ENDDO
-    else
-      DO JROC=NPROC,2,-1
-        CALL CMA_GET_DDRS(KUNIT,ZDDRS,ILENDDRS,IRET)
-        IF(IRET /= ILENDDRS) THEN
-          WRITE(NULERR,*)&
-           &CDUNIT,' JROC=',JROC,&
-           &' IRET=',IRET,' ILENDDRS=',ILENDDRS
-          CALL ABOR1('READOBA:PROBLEM READING CMAFILE DDRs')
-        ENDIF
-        CALL MPL_SEND(ZDDRS(1:ILENDDRS),KDEST=NPRCIDS(JROC),KTAG=ITAG, &
-           &   CDSTRING='READOBA:')
-        ILENBUF = INT(ZDDRS(NCD1AL))
-        IF(ILENBUF > 0) THEN
-          ALLOCATE(ZOBSAR(ILENBUF))
-          CALL CMA_READ(KUNIT,ZOBSAR,ILENBUF,IRET)
-          IF(IRET < 0) THEN
-            WRITE(NULERR,*) CDUNIT,' IRET=',IRET,' JROC= ',JROC
-            CALL ABOR1('READOBA:PROBLEM READING CMAFILE ')
-          ENDIF
-          ICHUNKS = (ILENBUF-1)/IMAXLEN+1
-          DO JCHUNK=1,ICHUNKS
-            CALL MPL_RECV(INEXT,KSOURCE=NPRCIDS(JROC),KTAG=ITAG, &
-                  & CDSTRING='READOBA:')
-            ILEN=MIN(IMAXLEN,ILENBUF-(JCHUNK-1)*IMAXLEN)
-            IPT=1+(JCHUNK-1)*IMAXLEN
-            IEND=IPT+ILEN-1
-            CALL MPL_SEND(ZOBSAR(IPT:IEND),KDEST=NPRCIDS(JROC),KTAG=ITAG, &
-               &   CDSTRING='READOBA:')
-          ENDDO
-          DEALLOCATE(ZOBSAR)
-        ENDIF
-      ENDDO
-    endif
-  ELSE
-    if (is_packed > 0) then
-      ILENBUF = IPLEN(MYPROC)
-      IF(ILENBUF > 0) THEN
-        ICHUNKS=(ILENBUF-1)/IMAXLEN+1
-        DO JCHUNK=1,ICHUNKS
-          CALL MPL_SEND(INEXT,KDEST=NPRCIDS(1),KTAG=ITAG, &
-             &   CDSTRING='READOBA:')
-          IPT=1+(JCHUNK-1)*IMAXLEN
-          ILEN=MIN(IMAXLEN,ILENBUF-(JCHUNK-1)*IMAXLEN)
-          IEND=IPT+ILEN-1
-          CALL MPL_RECV(IPKCMA(IPT:IEND),KSOURCE=NPRCIDS(1),KTAG=ITAG, &
-                & KOUNT=ILREC,CDSTRING='READOBA:')
-          IF(ILREC /= ILEN) THEN
-            WRITE(NULERR,*) MYPROC,JCHUNK,ILEN,ILREC
-            CALL ABOR1(' READOBA : MESSAGE INCORRECT LENGTH')
-          ENDIF
-        ENDDO
-      ENDIF
-!234567890c234567890c234567890c234567890c234567890c234567890c234567890--
-!           Unpack DDRs
-
-      CALL pcma2cma(IPKCMA, IPLEN(MYPROC),ZDDRS, size(ZDDRS),IPKRET, IRET)
-
-      if (IRET /= size(ZDDRS)) then
-        WRITE(NULERR,*) MYPROC,' IRET=',IRET,&
-         &' IPKRET=',IPKRET,&
-         &' IPLEN(MYPROC)=',IPLEN(MYPROC),&
-         &' IPT=',IPT
-        CALL ABOR1(' READOBA : UNABLE TO UNPACK DDRs')
-      endif
-
-!           Check for flp validity of the DDRs (if requested)
-
-      if (LLflpcheck) then
-        CALL cma_flpcheck(ZDDRS, size(ZDDRS),iflag, 0,inf, itiny, inan)
-
-        if (inf > 0.or. itiny > 0.or. inan > 0) then
-          CALL cma_flperr(&
-           &NULERR, 1, 100, 0,&
-           &'READOBA:pcma2cma(DDRs)', CDUNIT,&
-           &ZDDRS, size(ZDDRS),&
-           &iflag, 0,&
-           &0,&
-           &inf, itiny, inan)
-          CALL ABOR1('READOBA: Invalid flps in DDRs')
-        endif
-      endif
-
-!           Unpack CMA-data
-
-      IPT = IPKRET
-
-      ILENBUF = INT(ZDDRS(NCD1AL))
-      IF(ILENBUF > 0) THEN
-        ALLOCATE(ROBSAR(ILENBUF))
-        CALL pcma2cma(&
-         &IPKCMA(IPT+1), IPLEN(MYPROC) - IPT,&
-         &ROBSAR, size(ROBSAR),&
-         &IPKRET, IRET)
-
-        if (IRET /= size(ROBSAR) .or.IPKRET /= IPLEN(MYPROC) - IPT) then
-          WRITE(NULERR,*) MYPROC,' IRET=',IRET,&
-           &' IPKRET=',IPKRET,&
-           &' IPLEN(MYPROC)=',IPLEN(MYPROC),&
-           &' IPT=',IPT
-          CALL ABOR1(' READOBA : UNABLE TO UNPACK CMA-data')
-        endif
-        WRITE(NULOUT,'(A,I8,A)')' READOBA : ',ILENBUF,&
-         &' DP WORDS UNPACKED INTO ROBSAR'
-
-!           Check for flp validity of the ROBSAR (if requested)
-
-        if (LLflpcheck) then
-          CALL cma_flpcheck(ROBSAR, size(ROBSAR),iflag, 0,inf, itiny, inan)
-
-          if (inf > 0.or. itiny > 0.or. inan > 0) then
-            CALL cma_flperr(&
-             &NULERR, 1, 100, 0,&
-             &'READOBA:pcma2cma(ROBSAR)', CDUNIT,&
-             &ROBSAR, size(ROBSAR),&
-             &iflag, 0,&
-             &0,&
-             &inf, itiny, inan)
-            CALL ABOR1('READOBA: Invalid flps in ROBSAR')
-          endif
-        endif
-
-      ENDIF
-    else
-      CALL MPL_RECV(ZDDRS(1:ILENDDRS),KSOURCE=NPRCIDS(1),KTAG=ITAG, &
-            & KOUNT=ILREC,CDSTRING='READOBA:')
-      IF(ILREC /= ILENDDRS) THEN
-        WRITE(NULERR,*) 'ILENDDRS,ILREC ',ILENDDRS,ILREC
-        CALL ABOR1(' READOBA : MESSAGE INCORRECT LENGTH')
-      ENDIF
-      ILENBUF = INT(ZDDRS(NCD1AL))
-      IF(ILENBUF > 0) THEN
-        ALLOCATE(ROBSAR(ILENBUF))
-        ICHUNKS=(ILENBUF-1)/IMAXLEN+1
-        DO JCHUNK=1,ICHUNKS
-          CALL MPL_SEND(INEXT,KDEST=NPRCIDS(1),KTAG=ITAG, &
-             &   CDSTRING='READOBA:')
-          IPT=1+(JCHUNK-1)*IMAXLEN
-          IEND=IPT+ILEN-1
-          ILEN=MIN(IMAXLEN,ILENBUF-(JCHUNK-1)*IMAXLEN)
-          CALL MPL_RECV(ROBSAR(IPT:IEND),KSOURCE=NPRCIDS(1),KTAG=ITAG, &
-            & KOUNT=ILREC,CDSTRING='READOBA:')
-          IF(ILREC /= ILEN) THEN
-            WRITE(NULERR,*) JROC,JCHUNK,ILEN,ILREC
-            CALL ABOR1(' READOBA : MESSAGE INCORRECT LENGTH')
-          ENDIF
-        ENDDO
-        WRITE(NULOUT,'(A,I8,A)')' READOBA : ',ILENBUF,&
-         &' DP WORDS RECEIVED INTO ROBSAR'
-      ENDIF
-    endif
-  ENDIF
-ENDIF
-
-if (allocated(IPKCMA)) deallocate(IPKCMA)
 
 !*          1.1   READ DDRS
 
-IF(IOMODE==2.OR.(MYPROC==1.AND.IOMODE==3)) THEN
-  CALL CMA_GET_DDRS(KUNIT,ZDDRS,ILENDDRS,IRET)
-  IF(IRET /= ILENDDRS) THEN
-    WRITE(NULERR,*) CDUNIT,' IRET=',IRET ,' ILENDDRS=',ILENDDRS
-    CALL ABOR1('RDCMADDR:PROBLEM READING CMAFILE')
-  ENDIF
-ELSEIF(IOMODE == 1) THEN
-  IWHAT = 0
-  IF (LOCKIO) CALL MPE_LOCK  (0,IRETLOCK)
-  CALL OLDCMA_READ(KUNIT,ZDDRS,ILENDDRS,IWHAT,IRET)
-  IF (LOCKIO) CALL MPE_UNLOCK(0,IRETLOCK)
-  IF(IRET /= ILENDDRS) THEN
-    WRITE(NULERR,*) CDUNIT,' IRET=',IRET ,' ILENDDRS=',ILENDDRS
-    CALL ABOR1('RDCMADDR:PROBLEM READING CMAFILE')
-  ENDIF
-ELSEIF(IOMODE == 4) THEN
 !--ODB
-  IRET = 0
-  CALL GETDB('DDRS', 0, IRET, INFO, 0,ZINFO,0, &
-              -1, -1, -1, -1, -1)
-  IF(IRET /= ILENDDRS) THEN
-    LECFIO=.FALSE.
-    WRITE(NULERR,*) CDUNIT,' IRET=',IRET ,' ILENDDRS=',ILENDDRS
+IRET = 0
+CALL GETDB('DDRS', 0, IRET, INFO, 0,ZINFO,0, &
+ & -1, -1, -1, -1, -1)
+IF(IRET /= ILENDDRS) THEN
+  LECFIO=.FALSE.
+  WRITE(NULERR,*) 'READOBA: ',' IRET=',IRET ,' ILENDDRS=',ILENDDRS
 !    CALL ABORTDB('READOBA','PROBLEM READING DDRS FROM ODB',IRET)
-  ENDIF
-  IF (LECFIO) ZDDRS(1:ILENDDRS) = ROBDDR(1:ILENDDRS,MDB_BULKDATA_AT_DDRS)
-  CALL PUTDB('DDRS', 0, ILENDDRS, INFO, 0,ZINFO,0)
 ENDIF
+IF (LECFIO) ZDDRS(1:ILENDDRS) = ROBDDR(1:ILENDDRS,MDB_BULKDATA_AT_DDRS)
+CALL PUTDB('DDRS', 0, ILENDDRS, INFO, 0,ZINFO,0)
 
 IF(.NOT.ALLOCATED(MOBDD1)) THEN
   ALLOCATE(MOBDD1(NLEND1I))
@@ -452,71 +109,7 @@ IF (LECFIO) CALL CONVDDR(1,ZDDRS,&
                         &MOBDD1(1),ROBDD1(1),COBDD1,&
                         &MOBDD2(1),ROBDD2(1),COBDD2)
 
-IF (IOMODE == 4) THEN
-!--ODB
-  IF(.NOT.ALLOCATED(ROBSAR)) THEN
-    WRITE(NULOUT,*) CDUNIT,': ALLOCATING ZERO LENGTH ROBSAR FOR ODB'
-    ALLOCATE(ROBSAR(0))
-    IF(LLP)WRITE(IU,9) 'ROBSAR   ',SIZE(ROBSAR   ),SHAPE(ROBSAR   )
-  ENDIF
-ELSE
-  IF(.NOT.ALLOCATED(ROBSAR)) THEN
-    ALLOCATE(ROBSAR(INT(ZDDRS(NCD1AL))))
-    IF(LLP)WRITE(IU,9) 'ROBSAR   ',SIZE(ROBSAR   ),SHAPE(ROBSAR   )
-  ENDIF
-ENDIF
 
-IF (LOCKIO) CALL MPE_LOCK  (0, IRETLOCK)
-IF(MYPROC == 1.AND.IOMODE == 3) THEN
-  ILENBUF = INT(ZDDRS(NCD1AL))
-  IF(ILENBUF > 0) THEN
-    CALL CMA_READ(KUNIT,ROBSAR(KADDR),ILENBUF,      IRET)
-  ENDIF
-ELSEIF(IOMODE == 2) THEN
-  ILENBUF = INT(ZDDRS(NCD1AL))
-  IF(ILENBUF > 0) THEN
-    CALL CMA_READ(KUNIT,ROBSAR(KADDR),ILENBUF,      IRET)
-  ENDIF
-ELSEIF(IOMODE == 1) THEN
-  IWHAT   = -1
-  ILENBUF = NOBSLN-KADDR+1
-  CALL OLDCMA_READ(KUNIT,ROBSAR(KADDR),ILENBUF,IWHAT,IRET)
-ELSEIF(IOMODE == 4) THEN
-!--ODB
-  IRET = 0  
-ENDIF
-IF (LOCKIO) CALL MPE_UNLOCK(0, IRETLOCK)
-
-IF( .NOT. (IOMODE == 3.AND. MYPROC /= 1)) THEN
-  IF(IRET < 0) THEN
-    WRITE(NULERR,*) CDUNIT,' IRET=',IRET
-    CALL ABOR1('READOBA:PROBLEM READING CMAFILE ')
-  ELSE
-    ILENREAD=IRET
-    WRITE(NULOUT,'(A,I8,A)')' READOBA : ',ILENREAD,&
-     &' DP WORDS READ INTO ROBSAR'
-  ENDIF
-ENDIF
-
-!*          2.0   CLOSE OBS. FILE
-
-IF(IOMODE == 2.OR.(MYPROC == 1.AND. IOMODE == 3)) THEN
-  CALL    CMA_CLOSE(KUNIT,IRET)
-  IF(IRET /= 0) THEN
-    WRITE(NULERR,*) CDUNIT,' IRET=',IRET
-    CALL ABOR1('READOBA:PROBLEM CLOSING CMAFILE')
-  ENDIF
-ELSEIF(IOMODE == 1) THEN
-  CALL OLDCMA_CLOSE(KUNIT,IRET)
-  IF(IRET /= 0) THEN
-    WRITE(NULERR,*) CDUNIT,' IRET=',IRET
-    CALL ABOR1('READOBA:PROBLEM CLOSING CMAFILE')
-  ENDIF
-ENDIF
-
-!*          2.1   UPDATE ADDRESSES
-
-KADDR          =   KADDR + ILENREAD
 
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 !    -------------------------------------------------------------------

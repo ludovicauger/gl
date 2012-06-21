@@ -1,0 +1,160 @@
+#run_parallel         version:  20010919
+
+#=======================================================================
+#
+#     Script run_parallel
+#     -------------------
+#
+#     Purpose     : Run a parallel executable, possibly under mpirun
+#     -------       and/or totalview debugger
+#
+#     Usage       : run_parallel <cmd> <args>
+#     -----
+#
+#     Parameters  : the command to be run, and its arguments.
+#     ----------
+#
+#     Environment : RUN_PARALLEL   -   if "true" and $ARCH is not
+#     -----------                      fujitsu then the executable is
+#                                      run under mpirun.
+#                   DEBUG          -   if DEBUG is set to the name of
+#                                      the executable with the initial
+#                                      path deleted, then the executable
+#                                      is run under totalview.
+#
+#=======================================================================
+set  -eu
+
+if [[ $# -lt 1 ]] ; then
+  echo "run_parallel must be invoked with at least one argument"
+  exit 1
+elif [[ $# -eq 1 ]] ; then
+  cmd=$1
+  args=""
+else
+  cmd=$1
+  args=$*
+  args=${args#$cmd }
+fi
+
+view=${VIEW_IFS:-none}
+[[ $view = none ]] && view=ifs_CY$(echo $IFS_CYCLE | tr "r" "R")
+
+npes=${NPES:-1}
+[[ $npes > 1 ]] || npes=1
+
+
+#-- IFS
+searchpath="/cc/rd/ifs/adiab/,/cc/rd/ifs/c9xx/,/cc/rd/ifs/canari/,\
+/cc/rd/ifs/climate/,/cc/rd/ifs/control/,/cc/rd/ifs/dfi/,/cc/rd/ifs/dia/,\
+/cc/rd/ifs/function/,/cc/rd/ifs/kalman/,/cc/rd/ifs/module/,/cc/rd/ifs/nmi/,\
+/cc/rd/ifs/obs_preproc/,/cc/rd/ifs/ocean/,/cc/rd/ifs/parallel/,\
+/cc/rd/ifs/phys_dmn/,/cc/rd/ifs/phys_ec/,/cc/rd/ifs/pp_obs/,\
+/cc/rd/ifs/setup/,/cc/rd/ifs/sinvect/,/cc/rd/ifs/transform/,\
+/cc/rd/ifs/utility/,/cc/rd/ifs/var/"
+
+#-- IFSAUX
+searchpath="${searchpath},\
+/cc/rd/ifsaux/module/,/cc/rd/ifsaux/support/,/cc/rd/ifsaux/utilities/,\
+/cc/rd/ifsaux/include/,/cc/rd/ifsaux/minim/,/cc/rd/ifsaux/lanczos/"
+
+#-- OBSPROC
+searchpath="${searchpath},\
+/cc/rd/obsproc/module/,/cc/rd/obsproc/make_cma/,/cc/rd/obsproc/feed_back/,\
+/cc/rd/obsproc/control/"
+
+#-- OBSORT
+searchpath="${searchpath},\
+/cc/rd/obsort/module/,/cc/rd/obsort/shared/,/cc/rd/obsort/util/,\
+/cc/rd/obsort/network/,/cc/rd/obsort/mapsort/,/cc/rd/obsort/matchup/,\
+/cc/rd/obsort/io/"
+
+#-- ODB
+searchpath="${searchpath},\
+/cc/rd/odb/cma2odb/,/cc/rd/odb/module/,/cc/rd/odb/include/,\
+/cc/rd/odb/lib/,/cc/rd/odb/aux/,/cc/rd/odb/y2k/,/cc/rd/odb/tools/,/cc/rd/odb/preodb/"
+
+#-- TRANS
+searchpath="${searchpath},\
+/cc/rd/trans/module/,/cc/rd/trans/external/,/cc/rd/trans/programs/"
+
+#-- SATRAD
+searchpath="${searchpath},\
+/cc/rd/satrad/bias/,/cc/rd/satrad/emiss/,/cc/rd/satrad/module/,\
+/cc/rd/satrad/rttov/"
+
+echo "=== Starting $cmd on $npes PEs at `date` ==="
+echo "=== Command-line arguments are: \"$args\" ==="
+
+if [[ $ARCH = fujitsu ]] ; then
+  if [[ $DEBUG = ${cmd##*/} ]] ; then
+    export ODB_ERRTRA=0
+    echo "YOU NEED TO GET A NEW PROGRAM WINDOW (character \'n\') in totalview."
+    echo "ENTER THE USER DEFINED ID WHICH IS YOUR EXPERIMENT IDENTIFIER $EXPVER."
+    echo "PRESS ok, if you want source code access you need to put it into $SCRATCH/$EXPVER."
+    chmod 775 $SCRATCH/$EXPVER || true
+    if [[ $SCHOST = vpp5000 ]] ; then
+       totalview -searchPath=$SCRATCH/$EXPVER &
+       jdebug -i $EXPVER -q 1800 $cmd $args
+       exit 1
+    else
+       ttv -searchPath=$SCRATCH/$EXPVER &
+       jdebug -i $EXPVER -q 1800 $cmd $args
+    fi
+  else
+    eval $cmd $args
+  fi
+
+else
+
+  if [[ $RUN_PARALLEL = true || $cmd = mrfs2disk || $cmd = disk2mrfs ]] ; then
+    ulimit -m 1000000
+    ulimit -s 1000000
+    ulimit -d 1000000
+    ulimit -v 1000000
+    export MPI_BUFS_PER_PROC=256
+    export MPI_NAP=yes
+    export OMP_NUM_THREADS=${OMP_NUM_THREADS:=1}
+    echo "System load: $(uptime)"
+
+    if [[ $DEBUG = ${cmd##*/} ]] ; then
+      export ODB_ERRTRA=0
+      export TRAP_FPE="INT_OVERFL=ABORT;OVERFL=ABORT;UNDERFL=ZERO;DIVZERO=ABORT;INVALID=ABORT;DEBUG"
+      export F90_CONFORM_CHECK_ABORT=YES
+
+#=== Uncomment the following to abort on a bounds check.
+#=== You should also set NUNDEFLD=1 in NAMDIM to avoid trivial bounds checks.
+#     export F90_BOUNDS_CHECK_ABORT=YES
+
+      set +u ; use totalview ; set -u
+
+      eval cleartool setview \
+               -exec \"totalview mpirun -searchPath=$searchpath \
+                           -signalHandlingMode="Resend=SIGFPE" \
+                           -a -np $npes $(whence $cmd) $args\"  $view
+    else
+      eval mpirun -np $npes $(whence $cmd) $args
+    fi
+  else
+    if [[ $DEBUG = ${cmd##*/} ]] ; then
+      export ODB_ERRTRA=0
+      export TRAP_FPE="INT_OVERFL=ABORT;OVERFL=ABORT;UNDERFL=ZERO;DIVZERO=ABORT;INVALID=ABORT;DEBUG"
+      export F90_CONFORM_CHECK_ABORT=YES
+
+#=== Uncomment the following to abort on bounds a check.
+#=== You should also set NUNDEFLD=1 in NAMDIM to avoid trivial bounds checks.
+#     export F90_BOUNDS_CHECK_ABORT=YES
+
+      set +u ; use totalview ; set -u
+
+      eval cleartool setview -exec \"totalview $cmd -searchPath=$searchpath \
+                                         -signalHandlingMode="Resend=SIGFPE" \
+                                         -a $args\" $view
+    else
+      eval $cmd $args
+    fi
+  fi
+fi
+
+echo "=== Ending $cmd at `date` ==="
+exit

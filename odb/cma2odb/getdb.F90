@@ -38,6 +38,11 @@ INTEGER_M :: iexecv, ihandle, itmp, lenretr
 INTEGER_M :: infotrace(10), iobstype, icodetype
 INTEGER_M :: rc, idctx, ihdr_min, ihdr_max, iall
 INTEGER_M,external :: getactivedb
+
+#include "openmp_obs.h"
+
+!$ CALL OML_SET_LOCK()
+
 ihandle = getactivedb()
 
 lenretr = len(cdretr)
@@ -88,7 +93,7 @@ endif
 
 kret = 0
 
-iexecv = ctx(idctx)%numview
+iexecv = ctx(idctx,it)%numview
 LLexecv(:) = .FALSE.
 LLexecv(1:iexecv) = .TRUE. ! Reasonable defaults
 
@@ -111,7 +116,7 @@ if (kinfolen >= 3 .and. lenretr >= 6) then
   if (cdretr(1:6) == 'OBSORT') then
     LLobsort = .TRUE.
     iall = kinfo(3)
-    LLtarget_is_ECMA = (iall == 1)
+    LLtarget_is_ECMA = (iall > 1)
   endif
 endif
 
@@ -237,24 +242,28 @@ if (db_trace) then
                   infotrace, 9)
 endif
 
+!$ CALL OML_UNSET_LOCK()
+
 CONTAINS
 
 !=================== Internal SUBROUTINEs ==========================
 
 SUBROUTINE preproc_hopxx()
 implicit none
-LLexecv(5:7) = .FALSE.
+LLexecv(5:8) = .FALSE.
 if (LLRAD1C) then
   LLexecv(5) = .TRUE.   ! for 'sat_atovs'
 else if (LLTOVCC) then
   LLexecv(6) = .TRUE.   ! for 'sat_rtovs'
   LLexecv(7) = .TRUE.   ! for 'sat_rtovs_mlev'
+else if (LLSATOB) then
+  LLexecv(8) = .TRUE.   ! for 'sat_satob'
 endif
 END SUBROUTINE preproc_hopxx
 
 SUBROUTINE preproc_hretr()
 implicit none
-LLexecv(5:11) = .FALSE.
+LLexecv(5:12) = .FALSE.
 if (LLRAD1C) then
   LLexecv(5) = .TRUE.   ! for 'sathdr_screen_atovs'
 else if (LLTOVCC) then
@@ -265,6 +274,8 @@ else if (LLSSMI) then
   LLexecv(9) = .TRUE.   ! for 'sathdr_screen_ssmi'
   LLexecv(10) = .TRUE.  ! for 'satbody_screen_ssmi'
   LLexecv(11) = .TRUE.  ! for 'satmlev_screen_ssmi'
+else if (LLSATOB) then
+  LLexecv(12) = .TRUE.  ! for 'sathdr_screen_satob'
 endif
 END SUBROUTINE preproc_hretr
 
@@ -394,7 +405,7 @@ else if (LLTOVCC) then
 endif
 LLabort = ( NROWS_ROBHDR /= NROWS_SATHDR .and. &
            (LLRAD1C .or. LLTOVCC))
-if (LLabort) CALL abortdb('GETDB(HOP'//trim(cdretr)//')',&
+if (LLabort) CALL abortdb('GETDB(HOP)',&
       'ROBHDR & SATHDR lengths disagree', kversion)
 END SUBROUTINE postproc_hopxx
 
@@ -463,7 +474,10 @@ if (cdretr == trim(maxobsort)//'HDR') then
   ipa = NROWS_ROBSU
   ich = NROWS_MOBSU
 
-  if (allocated(MLNKH2B)) deallocate(MLNKH2B)
+  if (associated(MLNKH2B)) then
+    deallocate(MLNKH2B)
+    nullify(MLNKH2B)
+  endif
   allocate(MLNKH2B(ipa+1))
 
   allocate(iparent(ipa))
@@ -471,47 +485,53 @@ if (cdretr == trim(maxobsort)//'HDR') then
   CALL lnkdb(iparent, ipa, MOBSU(1,MDBONM), ich, MLNKH2B, iret)
   deallocate(iparent)
 
-  do jloop=1,NROWS_ROBSU
-     ilen = MLNKH2B(jloop+1) - MLNKH2B(jloop)
-     ROBSU(jloop, MLNK_hdr2body(1)) = 0
-     ROBSU(jloop, MLNK_hdr2body(2)) = ilen
-     ROBSU(jloop, MLNK_hdr2errstat(1)) = 0
-     ROBSU(jloop, MLNK_hdr2errstat(2)) = ilen
-     ROBSU(jloop, MLNK_hdr2update(1)) = 0
-     ROBSU(jloop, MLNK_hdr2update(2)) = ilen
-     ROBSU(jloop, MLNK_hdr2sat(1)) = 0
-!    ROBSU(jloop, MLNK_hdr2sat(2)) = <leave unchanged>
-  enddo
+  DO JLOOP=1,NROWS_ROBSU
+     ILEN = MLNKH2B(JLOOP+1) - MLNKH2B(JLOOP)
+     ROBSU(JLOOP, MLNK_HDR2BODY(1)) = 0
+     ROBSU(JLOOP, MLNK_HDR2BODY(2)) = ILEN
+     ROBSU(JLOOP, MLNK_HDR2ERRSTAT(1)) = 0
+     ROBSU(JLOOP, MLNK_HDR2ERRSTAT(2)) = ILEN
+     ROBSU(JLOOP, MLNK_HDR2UPDATE(1)) = 0
+     ROBSU(JLOOP, MLNK_HDR2UPDATE(2)) = ILEN
+     ROBSU(JLOOP, MLNK_HDR2SAT(1)) = 0
+!    ROBSU(JLOOP, MLNK_HDR2SAT(2)) = <LEAVE UNCHANGED>
+  ENDDO
 
-  if (allocated(MOBSU)) deallocate(MOBSU)
-  if (allocated(MLNKH2B)) deallocate(MLNKH2B)
+  if (associated(MOBSU)) then
+    deallocate(MOBSU)
+    nullify(MOBSU)
+  endif
+  if (associated(MLNKH2B)) then
+    deallocate(MLNKH2B)
+    nullify(MLNKH2B)
+  endif
 
 else if (cdretr == trim(maxobsort)//'INDEX') then
-  do jloop=1,NROWS_ROBSU
-     ROBSU(jloop, MLNK_index2hdr(1)) = 0
-!    ROBSU(jloop, MLNK_index2hdr(2)) = <leave unchanged>
-  enddo
+  DO JLOOP=1,NROWS_ROBSU
+     ROBSU(JLOOP, MLNK_INDEX2HDR(1)) = 0
+!    ROBSU(JLOOP, MLNK_INDEX2HDR(2)) = <LEAVE UNCHANGED>
+  ENDDO
 
 else if (cdretr == 'OBSORT_SAT') then
-  do jloop=1,NROWS_ROBSU
-     ROBSU(jloop, MLNK_sat2atovs(1)) = 0
-!    ROBSU(jloop, MLNK_sat2atovs(2)) = <leave unchanged>
-     ROBSU(jloop, MLNK_sat2reo3(1)) = 0
-!    ROBSU(jloop, MLNK_sat2reo3(2)) = <leave unchanged>
-     ROBSU(jloop, MLNK_sat2rtovs(1)) = 0
-!    ROBSU(jloop, MLNK_sat2rtovs(2)) = <leave unchanged>
-  enddo
+  DO JLOOP=1,NROWS_ROBSU
+     ROBSU(JLOOP, MLNK_SAT2ATOVS(1)) = 0
+!    ROBSU(JLOOP, MLNK_SAT2ATOVS(2)) = <LEAVE UNCHANGED>
+     ROBSU(JLOOP, MLNK_SAT2RTOVS(1)) = 0
+!    ROBSU(JLOOP, MLNK_SAT2RTOVS(2)) = <LEAVE UNCHANGED>
+  ENDDO
+     ROBSU(jloop, MLNK_SAT2REO3(1)) = 0
+!    ROBSU(jloop, MLNK_SAT2REO3(2)) = <leave unchanged>
 
   if (LLtarget_is_ECMA) then
 !-- The following are present for ECMA only
-    do jloop=1,NROWS_ROBSU
-       ROBSU(jloop, MLNK_sat2satob(1)) = 0
-!      ROBSU(jloop, MLNK_sat2satob(2)) = <leave unchanged>
-       ROBSU(jloop, MLNK_sat2scatt(1)) = 0
-!      ROBSU(jloop, MLNK_sat2scatt(2)) = <leave unchanged>
-       ROBSU(jloop, MLNK_sat2ssmi(1)) = 0
-!      ROBSU(jloop, MLNK_sat2ssmi(2)) = <leave unchanged>
-    enddo
+    DO JLOOP=1,NROWS_ROBSU
+       ROBSU(JLOOP, MLNK_SAT2SATOB(1)) = 0
+!      ROBSU(JLOOP, MLNK_SAT2SATOB(2)) = <LEAVE UNCHANGED>
+       ROBSU(JLOOP, MLNK_SAT2SCATT(1)) = 0
+!      ROBSU(JLOOP, MLNK_SAT2SCATT(2)) = <LEAVE UNCHANGED>
+       ROBSU(JLOOP, MLNK_SAT2SSMI(1)) = 0
+!      ROBSU(JLOOP, MLNK_SAT2SSMI(2)) = <LEAVE UNCHANGED>
+    ENDDO
   endif
 
 else if (cdretr == 'OBSORT_SATHDR') then
@@ -519,54 +539,54 @@ else if (cdretr == 'OBSORT_SATHDR') then
   if (LLtarget_is_ECMA) then
 !== ECMASCR --> ECMA
     if (cla == 'obsort_atovs') then
-       do jloop=1,NROWS_ROBSU
-          ROBSU(jloop, MLNK_atovs2atovs_pred(1)) = 0
-!         ROBSU(jloop, MLNK_atovs2atovs_pred(2)) =  <leave unchanged>
-       enddo
+       DO JLOOP=1,NROWS_ROBSU
+          ROBSU(JLOOP, MLNK_ATOVS2ATOVS_PRED(1)) = 0
+!         ROBSU(JLOOP, MLNK_ATOVS2ATOVS_PRED(2)) =  <LEAVE UNCHANGED>
+       ENDDO
     else if (cla == 'obsort_rtovs') then
-       do jloop=1,NROWS_ROBSU
-          ROBSU(jloop, MLNK_rtovs2rtovs_pred(1)) = 0
-!         ROBSU(jloop, MLNK_rtovs2rtovs_pred(2)) =  <leave unchanged>
-          ROBSU(jloop, MLNK_rtovs2rtovs_body(1)) = 0
-!         ROBSU(jloop, MLNK_rtovs2rtovs_body(2)) =  <leave unchanged>
-          ROBSU(jloop, MLNK_rtovs2rtovs_slev(1)) = 0
-!         ROBSU(jloop, MLNK_rtovs2rtovs_slev(2)) =  <leave unchanged>
-          ROBSU(jloop, MLNK_rtovs2rtovs_mlev(1)) = 0
-!         ROBSU(jloop, MLNK_rtovs2rtovs_mlev(2)) =  <leave unchanged>
-       enddo
+       DO JLOOP=1,NROWS_ROBSU
+          ROBSU(JLOOP, MLNK_RTOVS2RTOVS_PRED(1)) = 0
+!         ROBSU(JLOOP, MLNK_RTOVS2RTOVS_PRED(2)) =  <LEAVE UNCHANGED>
+          ROBSU(JLOOP, MLNK_RTOVS2RTOVS_BODY(1)) = 0
+!         ROBSU(JLOOP, MLNK_RTOVS2RTOVS_BODY(2)) =  <LEAVE UNCHANGED>
+          ROBSU(JLOOP, MLNK_RTOVS2RTOVS_SLEV(1)) = 0
+!         ROBSU(JLOOP, MLNK_RTOVS2RTOVS_SLEV(2)) =  <LEAVE UNCHANGED>
+          ROBSU(JLOOP, MLNK_RTOVS2RTOVS_MLEV(1)) = 0
+!         ROBSU(JLOOP, MLNK_RTOVS2RTOVS_MLEV(2)) =  <LEAVE UNCHANGED>
+       ENDDO
     else if (cla == 'obsort_ssmi') then
-       do jloop=1,NROWS_ROBSU
-          ROBSU(jloop, MLNK_ssmi2ssmi_body(1)) = 0
-!         ROBSU(jloop, MLNK_ssmi2ssmi_body(2)) =  <leave unchanged>
-          ROBSU(jloop, MLNK_ssmi2ssmi_slev(1)) = 0
-!         ROBSU(jloop, MLNK_ssmi2ssmi_slev(2)) =  <leave unchanged>
-          ROBSU(jloop, MLNK_ssmi2ssmi_mlev(1)) = 0
-!         ROBSU(jloop, MLNK_ssmi2ssmi_mlev(2)) =  <leave unchanged>
-       enddo
+       DO JLOOP=1,NROWS_ROBSU
+          ROBSU(JLOOP, MLNK_SSMI2SSMI_BODY(1)) = 0
+!         ROBSU(JLOOP, MLNK_SSMI2SSMI_BODY(2)) =  <LEAVE UNCHANGED>
+          ROBSU(JLOOP, MLNK_SSMI2SSMI_SLEV(1)) = 0
+!         ROBSU(JLOOP, MLNK_SSMI2SSMI_SLEV(2)) =  <LEAVE UNCHANGED>
+          ROBSU(JLOOP, MLNK_SSMI2SSMI_MLEV(1)) = 0
+!         ROBSU(JLOOP, MLNK_SSMI2SSMI_MLEV(2)) =  <LEAVE UNCHANGED>
+       ENDDO
     else if (cla == 'obsort_scatt') then
-       do jloop=1,NROWS_ROBSU
-          ROBSU(jloop, MLNK_scatt2scatt_body(1)) = 0
-!         ROBSU(jloop, MLNK_scatt2scatt_body(2)) =  <leave unchanged>
-       enddo
+       DO JLOOP=1,NROWS_ROBSU
+          ROBSU(JLOOP, MLNK_SCATT2SCATT_BODY(1)) = 0
+!         ROBSU(JLOOP, MLNK_SCATT2SCATT_BODY(2)) =  <LEAVE UNCHANGED>
+       ENDDO
     else if (cla == 'obsort_satob') then
        continue ! No sub-tables
     endif
   else
 !== ECMA --> CCMA (not all tables that are in ECMA are available in CCMA)
     if (cla == 'obsort_atovs') then
-       do jloop=1,NROWS_ROBSU
-          ROBSU(jloop, MLNK_atovs2atovs_pred(1)) = 0
-!         ROBSU(jloop, MLNK_atovs2atovs_pred(2)) =  <leave unchanged>
-       enddo
+       DO JLOOP=1,NROWS_ROBSU
+          ROBSU(JLOOP, MLNK_ATOVS2ATOVS_PRED(1)) = 0
+!         ROBSU(JLOOP, MLNK_ATOVS2ATOVS_PRED(2)) =  <LEAVE UNCHANGED>
+       ENDDO
     else if (cla == 'obsort_rtovs') then
-       do jloop=1,NROWS_ROBSU
-          ROBSU(jloop, MLNK_rtovs2rtovs_pred(1)) = 0
-!         ROBSU(jloop, MLNK_rtovs2rtovs_pred(2)) =  <leave unchanged>
-          ROBSU(jloop, MLNK_rtovs2rtovs_slev(1)) = 0
-!         ROBSU(jloop, MLNK_rtovs2rtovs_slev(2)) =  <leave unchanged>
-          ROBSU(jloop, MLNK_rtovs2rtovs_mlev(1)) = 0
-!         ROBSU(jloop, MLNK_rtovs2rtovs_mlev(2)) =  <leave unchanged>
-       enddo
+       DO JLOOP=1,NROWS_ROBSU
+          ROBSU(JLOOP, MLNK_RTOVS2RTOVS_PRED(1)) = 0
+!         ROBSU(JLOOP, MLNK_RTOVS2RTOVS_PRED(2)) =  <LEAVE UNCHANGED>
+          ROBSU(JLOOP, MLNK_RTOVS2RTOVS_SLEV(1)) = 0
+!         ROBSU(JLOOP, MLNK_RTOVS2RTOVS_SLEV(2)) =  <LEAVE UNCHANGED>
+          ROBSU(JLOOP, MLNK_RTOVS2RTOVS_MLEV(1)) = 0
+!         ROBSU(JLOOP, MLNK_RTOVS2RTOVS_MLEV(2)) =  <LEAVE UNCHANGED>
+       ENDDO
     endif
   endif
 
@@ -589,7 +609,7 @@ IOBSTYP(:,:,:) = 0
 
 jroc = imyproc
 do jloop=1,krows
-  jts = MOBSU(jloop, MDB_tslot_AT_index)
+  jts = MOBSU(jloop, MDB_TSLOT_AT_INDEX)
   jot = MOBSU(jloop, MDBOTP)
   IOBSTYP(jroc,jts,jot) = IOBSTYP(jroc,jts,jot) + 1
 enddo
@@ -615,7 +635,10 @@ USE YOMCMHDR, ONLY : NCDTBP, NCDTOC
 implicit none
 INTEGER_M, intent(in) :: krows
 INTEGER_M :: i, j, iobstype, icodetype
-if (allocated(MLNKH2SAT)) deallocate(MLNKH2SAT)
+if (associated(MLNKH2SAT)) then
+  deallocate(MLNKH2SAT)
+  nullify(MLNKH2SAT)
+endif
 allocate(MLNKH2SAT(krows+1))  ! The length by definition : NROWS_ROBHDR plus 1
 MLNKH2SAT(:) = UNDEFDB
 i = 0

@@ -46,6 +46,7 @@
 
 #include "tsmbkind.h"
 
+USE YOMLUN    , ONLY : NULOUT
 USE YOMDIMO   , ONLY : NMXTCH
 USE YOMTVRAD  , ONLY : MSENSOR_CHANOFFL,&
                      & MSENSOR_MSU,MSENSOR_AMSUA,MSENSOR_AMSUB
@@ -146,12 +147,11 @@ IF(NINT(PLS) == 0 .AND. PIC <= .6_JPRB) THEN
     CALL REFL(ZWSP,RZANGL,'H',PTS,36.5_JPRB,89.0_JPRB*1E9_JPRB,REF,EH)
     PEM(IOFF+15) = EV*COS2 + EH*SIN2
 
-!  call AMSU_SFCX only for rain and cloud check 
+!  call AMSU_SFC only for rain and cloud check 
  
     ZFREQ(1:4)=(/P23R,P31R,P50R,P89R/)
 
-    CALL AMSU_SFCX (COS1  , NINT(PLS), PTS, ZFREQ , &
-&                           ID_SFC, Z_ICE, ZLPW, ZE_RET, TB_ERR )       
+    CALL AMSU_SFC (COS1, NINT(PLS), PTS, ZFREQ, ID_SFC, Z_ICE, ZLPW, ZE_RET, TB_ERR)       
 
     ISUR_M=ID_SFC
 
@@ -182,21 +182,17 @@ ENDIF
 
 IF(ISENSOR == MSENSOR_AMSUA) THEN 
  
-  ZFREQ(1:4)=(/P23R,P31R,P50R,P89R/)
-  CALL AMSU_SFCX (COS1  , NINT(PLS), PTS, ZFREQ , &
-&                           ID_SFC, Z_ICE, ZLPW, ZE_RET, TB_ERR )       
+    ZFREQ(1:4)=(/P23R,P31R,P50R,P89R/)
+    
+    CALL AMSU_SFC (COS1, NINT(PLS), PTS, ZFREQ, ID_SFC, Z_ICE, ZLPW, ZE_RET, TB_ERR)       
 
-  IF( ZE_RET(1) > .99_JPRB ) ZE_RET(1) = 1.0_JPRB
-  IF( ZE_RET(2) > .99_JPRB ) ZE_RET(2) = 1.0_JPRB
-  IF( ZE_RET(3) > .99_JPRB ) ZE_RET(3) = 1.0_JPRB
-  IF( ZE_RET(4) > .99_JPRB ) ZE_RET(4) = 1.0_JPRB
     PEM(IOFF+1)=ZE_RET(1)
     PEM(IOFF+2)=ZE_RET(2)
     PEM(IOFF+3:IOFF+14)=ZE_RET(3)
     PEM(IOFF+15)=ZE_RET(4)
     ISUR_M=ID_SFC
-  RETURN   
-
+    
+    RETURN   
 ENDIF
 
 !     2.0 Sea ice

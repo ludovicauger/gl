@@ -1,0 +1,233 @@
+%manual
+
+Description:  Plume plot for 10 days ago plus verifying analysis
+
+Mainframe:    styx/hades ( family mc/plot )
+
+Related tasks: none
+
+
+Synopsis:
+
+        . Use mars and magics program to create plotfile
+
+Anticipated problems:
+
+  CONSOLE
+             If no clue, call METAPS during morning.
+
+
+  METAPS
+             Libraries:
+                       Source - ~emos/src/plume/*
+                       Binary - ~emos/lib/sgimips/libplum9.a
+                       Main program - VISUH
+ 
+             Output :  Plot
+
+%end
+%include <qsub.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <tmpdir.h>
+
+#==========================================================================
+#  Probability plumes
+#==========================================================================
+PLUMELIB=~emos/lib/sgimips/libplum9.a
+
+ASDATE=`newdate $BASETIME +12 | cut -c1-8`
+ALDATE=`newdate $BASETIME +240 | cut -c1-8`
+export YYYYMMDD=$(substring $BASETIME 1 8)
+#==========================================================================
+#       Build absolute and directives for plumes
+#==========================================================================
+ar x $PLUMELIB visuh.o
+f90 -o visuh visuh.o $PLUMELIB $MAGLIB $EMOSLIB $ECLIB -lver
+
+cat > mars1 << EOF
+RETRIEVE,
+ PARAM=Z,LEVTYPE=PL,LEVELIST=500,
+ DATE=$YYYYMMDD,TIME=12,STEP=0/12/24/36/48/60/72/84/96/108/120/
+ 132/144/156/168/180/192/204/216/228/240,
+ CLASS=$CLASS,TYPE=CF,STREAM=EF,EXPVER=$EXPVER,REPRES=SH,GRID=2.5/2.5,
+ ENSEMBLE=0,
+ FIELDSET="fcon500"
+WRITE,FIELDSET="fcon500",TARGET="con500"
+RETRIEVE,
+ TYPE=PF,STREAM=EF,
+ ENSEMBLE=1/to/$EPSNENS,
+ FIELDSET="fens500"
+WRITE,FIELDSET="fens500",TARGET="ens500"
+END
+EOF
+
+cat > mars2 << EOF
+RETRIEVE,
+ PARAM=Z,LEVTYPE=PL,LEVELIST=500,
+ DATE=$YYYYMMDD,TIME=12,STEP=0,
+ CLASS=OD,TYPE=AN,STREAM=DA,EXPVER=01,REPRES=SH,GRID=2.5/2.5,
+ FIELDSET="f1ope500"
+RETRIEVE,
+ STEP=12/24/36/48/60/72/84/96/108/120/132/144/156/168/180/192/204/216/228/240,
+ TYPE=FC,FIELDSET="f2ope500"
+WRITE,FIELDSET="f1ope500",TARGET="ope500"
+WRITE,FIELDSET="f2ope500",TARGET="ope500"
+END
+EOF
+
+cat > mars3 << EOF
+RETRIEVE,
+ PARAM=T,LEVTYPE=PL,LEVELIST=850,
+ DATE=$YYYYMMDD,TIME=12,STEP=0/12/24/36/48/60/72/84/96/108/120/
+ 132/144/156/168/180/192/204/216/228/240,
+ CLASS=$CLASS,TYPE=CF,STREAM=EF,EXPVER=$EXPVER,REPRES=SH,GRID=2.5/2.5,
+ ENSEMBLE=0,
+ FIELDSET="fcon850"
+WRITE,FIELDSET="fcon850",TARGET="con850"
+RETRIEVE,
+ TYPE=PF,STREAM=EF,
+ ENSEMBLE=1/to/$EPSNENS,
+ FIELDSET="fens850"
+WRITE,FIELDSET="fens850",TARGET="ens850"
+END
+EOF
+
+cat > mars4 << EOF
+RETRIEVE,
+ PARAM=T,LEVTYPE=PL,LEVELIST=850,
+ DATE=$YYYYMMDD,TIME=12,STEP=0,
+ CLASS=OD,TYPE=AN,STREAM=DA,EXPVER=01,REPRES=SH,GRID=2.5/2.5,
+ FIELDSET="f1ope850"
+RETRIEVE,
+ STEP=12/24/36/48/60/72/84/96/108/120/132/144/156/168/180/192/204/216/228/240,
+ TYPE=FC,FIELDSET="f2ope850"
+WRITE,FIELDSET="f1ope850",TARGET="ope850"
+WRITE,FIELDSET="f2ope850",TARGET="ope850"
+END
+EOF
+
+cat > mars5 << EOF
+RETRIEVE,
+ PARAM=Z,LEVTYPE=PL,LEVELIST=500,
+ DATE=$YYYYMMDD,TIME=12,STEP=0,
+ CLASS=OD,TYPE=AN,STREAM=DA,EXPVER=01,REPRES=SH,GRID=2.5/2.5,
+ FIELDSET="f1ana500"
+RETRIEVE,
+ DATE=$ASDATE/TO/$ALDATE,TIME=00/12,
+ FIELDSET="f2ana500"
+WRITE,FIELDSET="f1ana500",TARGET="ana500"
+WRITE,FIELDSET="f2ana500",TARGET="ana500"
+END
+EOF
+
+cat > mars6 << EOF
+RETRIEVE,
+ PARAM=T,LEVTYPE=PL,LEVELIST=850,
+ DATE=$YYYYMMDD,TIME=12,STEP=0,
+ CLASS=OD,TYPE=AN,STREAM=DA,EXPVER=01,REPRES=SH,GRID=2.5/2.5,
+ FIELDSET="f1ana850"
+RETRIEVE,
+ DATE=$ASDATE/TO/$ALDATE,TIME=00/12,
+ FIELDSET="f2ana850"
+WRITE,FIELDSET="f1ana850",TARGET="ana850"
+WRITE,FIELDSET="f2ana850",TARGET="ana850"
+END
+EOF
+
+cat > mars7 << EOF
+RETRIEVE,
+ PARAM=LSP,LEVTYPE=SFC,LEVELIST=OFF,
+ DATE=$YYYYMMDD,TIME=12,
+ STEP=12/24/36/48/60/72/84/96/108/120/132/144/156/168/180/192/204/216/228/240,
+ CLASS=$CLASS,TYPE=CF,STREAM=EF,EXPVER=$EXPVER,REPRES=GG,GRID=2.5/2.5,
+ ENSEMBLE=0,
+ FIELDSET="fconlsc"
+WRITE,FIELDSET="fconlsc",TARGET="conlsc"
+RETRIEVE,
+ TYPE=PF,STREAM=EF,
+ ENSEMBLE=1/to/$EPSNENS,
+ FIELDSET="fenslsc"
+WRITE,FIELDSET="fenslsc",TARGET="enslsc"
+END
+EOF
+
+cat > mars8 << EOF
+RETRIEVE,
+ PARAM=LSP,LEVTYPE=SFC,LEVELIST=OFF,
+ DATE=$YYYYMMDD,TIME=12,
+ STEP=12/24/36/48/60/72/84/96/108/120/132/144/156/168/180/192/204/216/228/240,
+ CLASS=OD,TYPE=FC,STREAM=DA,EXPVER=01,REPRES=GG,GRID=2.5/2.5,
+ FIELDSET="fopelsc"
+WRITE,FIELDSET="fopelsc",TARGET="opelsc"
+END
+EOF
+
+cat > mars9 << EOF
+RETRIEVE,
+ PARAM=CP,LEVTYPE=SFC,LEVELIST=OFF,
+ DATE=$YYYYMMDD,TIME=12,
+ STEP=12/24/36/48/60/72/84/96/108/120/132/144/156/168/180/192/204/216/228/240,
+ CLASS=$CLASS,TYPE=CF,STREAM=EF,EXPVER=$EXPVER,REPRES=GG,GRID=2.5/2.5,
+ ENSEMBLE=0,
+ FIELDSET="fconcov"
+WRITE,FIELDSET="fconcov",TARGET="concov"
+RETRIEVE,
+ TYPE=PF,STREAM=EF,
+ ENSEMBLE=1/to/$EPSNENS,
+ FIELDSET="fenscov"
+WRITE,FIELDSET="fenscov",TARGET="enscov"
+END
+EOF
+
+cat > mars0 << EOF
+RETRIEVE,
+ PARAM=CP,LEVTYPE=SFC,LEVELIST=OFF,
+ DATE=$YYYYMMDD,TIME=12,
+ STEP=12/24/36/48/60/72/84/96/108/120/132/144/156/168/180/192/204/216/228/240,
+ CLASS=OD,TYPE=FC,STREAM=DA,EXPVER=01,REPRES=GG,GRID=2.5/2.5,
+ FIELDSET="fopecov"
+WRITE,FIELDSET="fopecov",TARGET="opecov"
+END
+EOF
+
+mars mars1
+mars mars2
+mars mars3
+mars mars4
+mars mars5
+mars mars6
+mars mars7
+mars mars8
+mars mars9
+mars mars0
+
+#==========================================================================
+#  Plot the colour
+#==========================================================================
+cat > dirs_colour << EOF
+1
+2
+$YYYYMMDD
+COLOUR
+YES
+$EXPVER
+EOF
+
+cp $XDATA$FSFAMILY/mc_plume_cl pos
+
+./visuh < dirs_colour > visuh.l || { cat visuh.l ; exit 1 ; }
+cat visuh.l || true
+
+mv ps plume.ps
+PUT plume.ps
+gksplot -f ps -c -d ps -p a3 -n -j ${EXPVER}${TASK} -u ${OWNER} plume.ps
+/bin/rm -f plume.ps
+
+cd $TROOT
+/bin/rm -rf $TMPDIR || true
+
+%include <endt.h>

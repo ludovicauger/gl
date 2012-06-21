@@ -60,6 +60,7 @@ IF(.NOT.LSIMOB) THEN
       JOT(JOTP)%jost(JCTP)%cost(:)=_ZERO_
       JOT(JOTP)%jost(JCTP)%count(:)=0
       JOT(JOTP)%jost(JCTP)%obserr(:)=_ZERO_
+      JOT(JOTP)%jost(JCTP)%bgerr(:)=_ZERO_
     ENDDO
   ENDDO
 
@@ -67,11 +68,7 @@ ENDIF
 
 !*       4.    SETUP OF SPECTRAL OBS J
 IF(LSIMOB)THEN
-  IF(NCONF == 821)THEN
-    CALL SUJR2
-  ELSE
-    CALL SUJR
-  ENDIF
+  CALL SUJR
 ENDIF
 
 !     ------------------------------------------------------------------

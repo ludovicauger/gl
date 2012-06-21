@@ -101,7 +101,7 @@ SUBROUTINE RADLSWTL &
 
 USE YOMCST   , ONLY : RG       ,RD       ,RTT      ,RPI
 USE YOERAD   , ONLY : NSW      ,LRRTM    ,LINHOM   ,LRADIP   ,LRADLP ,&
-            &LOIFUEC, LTEMPDS, LOWASYF, LOWHSSS
+            &LOIFUEC, LOWASYF, LOWHSSS
 USE YOELW    , ONLY : NSIL     ,NTRA     ,NUA      ,TSTAND   ,XP
 USE YOESW    , ONLY : RYFWCA   ,RYFWCB   ,RYFWCC   ,RYFWCD   ,&
             &RYFWCE   ,RYFWCF   ,REBCUA   ,REBCUB  ,REBCUC   ,&
@@ -443,30 +443,10 @@ IF (LLINTRP) THEN
     PTH5(JL,1)=PT5(JL,1)-PAP5(JL,1)*(PT5(JL,1)-PTH5(JL,2))&
      &/(PAP5(JL,1)-PAPH5(JL,2))
   ENDDO
-  IF (LTEMPDS) THEN
-    DO JL=KIDIA,KFDIA
-      PTH (JL,KLEV+1)= PT (JL,KLEV)&
-       &             +(PAPH (JL,KLEV+1)-PAP (JL,KLEV))&
-       &             *(PT5(JL,KLEV)-PTH5(JL,KLEV))&
-       &             /(PAP5(JL,KLEV)-PAPH5(JL,KLEV))&
-       &             +(PAPH5(JL,KLEV+1)-PAP5(JL,KLEV))&
-       &             *(PT (JL,KLEV)-PTH (JL,KLEV))&
-       &             /(PAP5(JL,KLEV)-PAPH5(JL,KLEV))&
-       &             +(PAPH5(JL,KLEV+1)-PAP5(JL,KLEV))&
-       &             *(PT5(JL,KLEV)-PTH5(JL,KLEV))&
-       &             *(-1)*(PAP (JL,KLEV)-PAPH (JL,KLEV))&
-       &             /((PAP5(JL,KLEV)-PAPH5(JL,KLEV))**2)
-      PTH5(JL,KLEV+1)= PT5(JL,KLEV)&
-       &             +(PAPH5(JL,KLEV+1)-PAP5(JL,KLEV))&
-       &             *(PT5(JL,KLEV)-PTH5(JL,KLEV))&
-       &             /(PAP5(JL,KLEV)-PAPH5(JL,KLEV))  
-    ENDDO
-  ELSE
-    DO JL=KIDIA,KFDIA
-      PTH (JL,KLEV+1)= PTS (JL)
-      PTH5(JL,KLEV+1)= PTS5(JL)
-    ENDDO
-  ENDIF
+  DO JL=KIDIA,KFDIA
+    PTH (JL,KLEV+1)= PTS (JL)
+    PTH5(JL,KLEV+1)= PTS5(JL)
+  ENDDO
 ENDIF
 
 DO JK=1,KLEV

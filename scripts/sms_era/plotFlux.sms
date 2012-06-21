@@ -1,0 +1,36 @@
+%manual
+DESCRIPTION
+
+  plotFlux - Plot monthly mean and departure from ERA15 flux fields
+
+DEPENDS ON
+
+  monthlyMean/monthlyPlots/maps/plotFlux
+
+%end
+
+%include <qsub.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+cd $TMPDIR
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/plotFlux  <<\_eof_plotFlux
+%include <plotFlux>
+_eof_plotFlux
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Plot monthly mean and departure from ERA15 flux fields
+#========================================================================
+
+plotFlux
+
+%include <endt.h>

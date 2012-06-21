@@ -10,6 +10,8 @@ SUBROUTINE UPDVPOS(CDCONF,&
 
 #include "tsmbkind.h"
 
+USE YOMCT0B  , ONLY : LECMWF
+USE YOMCT0   , ONLY : LFPART2
 USE PARFPOS  , ONLY : JPOSDYN
 USE YOMDIM   , ONLY : NFLEVG   ,NFPXLEV
 USE YOMFPC   , ONLY : CFPFMT   ,RFP3P    ,RFP3H    ,RFP3TH   ,&
@@ -204,6 +206,15 @@ ELSE
 ENDIF
 
 LLSURF = (CDCONF == CL2VH .OR. CDCONF == CL2CP)
+
+! The following statements are there because of obscure historical reasons 
+! At ECMWF we can't store spectral fields as level type surface so some 
+! spectral fields (151 and 152) are arbitrarely stored at pressure level 1000mb
+IF(LECMWF) THEN
+  IF(.NOT. LFPART2) THEN
+    IF(CFPFMT == 'MODEL' .AND. CDCONF == 'B') LLSURF=.TRUE.
+  ENDIF
+ENDIF
 
 
 !*       2.    INITIALIZE REQUEST FOR A GIVEN LEVEL TYPE

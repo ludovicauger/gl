@@ -8,13 +8,13 @@
 /*--- Defines functions:
 
   Registration: [returns hash index]
-  put_forfunc(funcs, handle, poolno, "dataname");
+  put_forfunc(funcs, handle, poolno, it, "dataname");
 
   Get funcs pointer:
-  funcs = get_forfunc(handle, poolno, "dataname");
+  funcs = get_forfunc(handle, poolno, it, "dataname");
 
   Disable particular funcs at triplet: [returns nothing; may become active again (dyn.linking)]
-  nullify_forfunc(handle, poolno, "dataname");
+  nullify_forfunc(handle, poolno, it, "dataname");
   
   Print contents of hash-tables: (is also Fortran-callable)
   integer enforce
@@ -33,6 +33,7 @@ PRIVATE uint hashsize = 0;
 typedef struct _FORFUNC_Hash_Table {
   int handle;
   int poolno;
+  int it; /* thread id */
   char *dataname;
   ODB_Funcs *key;
   struct _FORFUNC_Hash_Table *collision;
@@ -44,9 +45,11 @@ PRIVATE uint hashmin = INT_MAX;
 PRIVATE uint hashmax = 0;
 
 PRIVATE uint
-Hash(int handle, int poolno, const char *s)
+Hash(int handle, int poolno, int *it, const char *s)
 { 
-  uint hashval = poolno + 100 * handle; /* handle typically << 100 */
+  uint hashval;
+  if (IS_TABLE(s)) *it = 0;
+  hashval = poolno + 100 * (handle + 100 * (*it)); /* it & handle typically << 100 */
   for (; *s ; s++) {
     hashval = (*s) + 31U * hashval;
   }
@@ -77,6 +80,7 @@ NewEntry(void)
   ALLOC(p, 1);
   p->handle    = 0;
   p->poolno    = 0;
+  p->it        = -1;
   p->dataname  = NULL;
   p->key       = NULL;
   p->collision = NULL;
@@ -92,6 +96,7 @@ PUBLIC int
 put_forfunc(ODB_Funcs *funcs,
             int handle, 
             int poolno, 
+	    int it,
             const char *dataname)
 {
   int rc = 0;
@@ -100,7 +105,7 @@ put_forfunc(ODB_Funcs *funcs,
 
   if (!hashtable) HashInit();
 
-  rc = index = Hash(handle, poolno, dataname);
+  rc = index = Hash(handle, poolno, &it, dataname);
   hashmin = MIN(hashmin, index);
   hashmax = MAX(hashmax, index);
 
@@ -114,13 +119,14 @@ put_forfunc(ODB_Funcs *funcs,
   while (p->dataname) {
     if (p->handle == handle &&
 	p->poolno == poolno &&
+	p->it == it &&
 	strequ(p->dataname, dataname)) {
       extern int static_mode;
       if (p->key && static_mode) {
 	/* Do not allow reassignment in static mode; be more relaxed in dynamic one */
 	fprintf(stderr,
-		"put_forfunc: (handle,poolno,dataname)=(%d,%d,'%s') already assigned to address=0x%x\n",
-		p->handle, p->poolno, p->dataname, p->key);
+		"put_forfunc: (handle,poolno,it,dataname)=(%d,%d,%d,'%s') already assigned to address=0x%x\n",
+		p->handle, p->poolno, p->it, p->dataname, p->key);
 	rc = -1;
 	goto finish; /* Already in list */
       }
@@ -140,6 +146,7 @@ put_forfunc(ODB_Funcs *funcs,
 
   p->handle   = handle;
   p->poolno   = poolno;
+  p->it       = it;
   p->dataname = STRDUP(dataname);
   p->key      = funcs;
 
@@ -150,13 +157,14 @@ put_forfunc(ODB_Funcs *funcs,
 
 /*---
   Get funcs pointer:
-  funcs = get_forfunc(handle, poolno, "dataname");
+  funcs = get_forfunc(handle, poolno, it, "dataname");
   ---*/
 
 
 PUBLIC ODB_Funcs *
 get_forfunc(int handle, 
             int poolno, 
+            int it, 
             const char *dataname)
 {
   ODB_Funcs *retfunc = NULL;
@@ -165,23 +173,24 @@ get_forfunc(int handle,
 
   if (!hashtable) HashInit();
 
-  index = Hash(handle, poolno, dataname);
+  index = Hash(handle, poolno, &it, dataname);
   p = hashtable[index];
 
   if (!p) {
     fprintf(stderr,
-	    "get_forfunc: Unregistered (handle,poolno,dataname)=(%d,%d,'%s')\n",
-	    handle,poolno,dataname);
+	    "get_forfunc: Unregistered (handle,poolno,it,dataname)=(%d,%d,%d,'%s')\n",
+	    handle,poolno,it,dataname);
   }
   else {
     while (p->dataname) {
       if (p->handle == handle &&
 	  p->poolno == poolno &&
+	  p->it == it &&
 	  strequ(p->dataname, dataname)) {
 	if (!p->key) {
 	  fprintf(stderr,
-		  "get_forfunc: In (handle,poolno,dataname)=(%d,%d,'%s') key-address was NULL\n",
-		  handle,poolno,dataname);
+		  "get_forfunc: In (handle,poolno,it,dataname)=(%d,%d,%d,'%s') key-address was NULL\n",
+		  handle,poolno,it,dataname);
 	}
 	else {
 	  /* Valid and found */
@@ -193,8 +202,8 @@ get_forfunc(int handle,
 	p = p->collision;
       else {
 	fprintf(stderr,
-		"get_forfunc: (handle,poolno,dataname)=(%d,%d,'%s') unregistered\n",
-		handle,poolno,dataname);
+		"get_forfunc: (handle,poolno,dataname)=(%d,%d,%d,'%s') unregistered\n",
+		handle,poolno,it,dataname);
 	break;
       }
     } /* while (p->dataname) */
@@ -205,12 +214,13 @@ get_forfunc(int handle,
 
 /*---
   Disable particular funcs at triplet: [returns nothing; may become active again (dyn.linking)]
-  nullify_forfunc(handle, poolno, "dataname");
+  nullify_forfunc(handle, poolno, it, "dataname");
   ---*/
 
 PUBLIC void
 nullify_forfunc(int handle, 
 		int poolno, 
+		int it,
 		const char *dataname)
 {
   uint index;
@@ -218,13 +228,14 @@ nullify_forfunc(int handle,
 
   if (!hashtable) HashInit();
 
-  index = Hash(handle, poolno, dataname);
+  index = Hash(handle, poolno, &it, dataname);
   p = hashtable[index];
 
   if (p) {
     while (p->dataname) {
       if (p->handle == handle &&
 	  p->poolno == poolno &&
+	  p->it == it &&
 	  strequ(p->dataname, dataname)) {
 	p->key = NULL; /* Disable (this entry should be the only one) */
 	break;
@@ -279,10 +290,11 @@ print_forfunc_(const int *enforce,
       if (p) entries++;
       while (p) {
 	fprintf(stderr,
-		"hash#%d [hit#%d] : (hdle=%d,pool=%d,'%s') maps to address=0x%x\n",
+		"hash#%d [hit#%d] : (hdle=%d,pool=%d,it=%d,'%s') maps to address=0x%x\n",
 		j,k,
 		p->handle, 
 		p->poolno, 
+		p->it, 
 		p->dataname ? p->dataname : NIL, 
 		p->key);
 	p = p->collision;

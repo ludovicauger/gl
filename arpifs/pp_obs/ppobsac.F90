@@ -78,7 +78,6 @@ USE YOMPHY1  , ONLY : EWFC     ,GWFC
 USE YOMPHY2  , ONLY : HTCLS    ,HVCLS
 USE YOMPHY   , ONLY : LSOLV    ,LFGEL
 USE YOMDPHY  , ONLY : NVCLIV
-USE YOMCMA   , ONLY : NMXNVO
 USE YOMCOCTP , ONLY : NSATEM   ,NSCATT
 USE YOMDB
 
@@ -194,8 +193,8 @@ IF ( LSOLV ) THEN
 ENDIF
 
 ! Prise en compte du masque terre/mer pour le rejet des T2m et des Hu2m des
-! observations terrestres entourees par 4 points de mer.
-IF ( CDPAR == 'H2' .OR. CDPAR == 'T2' ) THEN
+! observations terrestres entourees par 4 points de mer et des Ts entourees de terre.
+IF ( CDPAR == 'H2' .OR. CDPAR == 'T2' .OR. CDPAR == 'TS' ) THEN
   IF ( LCANARI .AND. LSLREJ ) THEN
     ZSEUIL=50._JPRB
     DO JROF = 1 , ILEN

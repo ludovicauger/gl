@@ -62,6 +62,8 @@
             ENDIF
          ELSE IF ( CDTYPM.EQ.'SYNOR     ' ) THEN
             KNCMOCH = NSYNOR
+         ELSE IF ( CDTYPM.EQ.'RADOMEH   ' ) THEN
+            KNCMOCH = NRADOH
          ELSE IF ( CDTYPM.EQ.'SPEMET    ' ) THEN
             KNCMOCH = NABSI
          ELSE IF ( CDTYPM.EQ.'AIREP     ' ) THEN

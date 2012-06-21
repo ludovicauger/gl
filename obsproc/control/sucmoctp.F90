@@ -267,28 +267,28 @@ NDRIBU   =   4
 NDRIBUSQ =   4
 NDRICT   =   4
 MNOCTP(NDRIBU)=NDRICT
-CCMOOTP(NDRIBU)='DRIBU, Drifing bouys            '
+CCMOOTP(NDRIBU)='DRIBU, Drifing Buoys            '
 
 !*          1.4.1  DRIBU REPORT
 
 NDRBCD   = 165
 NDRBCDSQ =   1
 MSQBYCTP(NDRBCD)=NDRBCDSQ
-CCMOCTP(NDRBCD)='DRIBU Bouy Report               '
+CCMOCTP(NDRBCD)='DRIBU Buoy Report               '
 
 !*          1.4.2  BATHY REPORT
 
 NBATHY   =  63
 NBATHYSQ =   2
 MSQBYCTP(NBATHY)=NBATHYSQ
-CCMOCTP(NBATHY)='BATHY Bouy Report               '
+CCMOCTP(NBATHY)='BATHY Buoy Report               '
 
 !*          1.4.3  TESAC REPORT
 
 NTESAC   =  64
 NTESACSQ =   3
 MSQBYCTP(NTESAC)=NTESACSQ
-CCMOCTP(NTESAC)='TESAC Bouy Report               '
+CCMOCTP(NTESAC)='TESAC Buoy Report               '
 
 !*          1.4.4  ERS1 AS DRIBU
 
@@ -360,7 +360,7 @@ NPILOT   =   6
 NPILOTSQ =   6
 NPILCT   =   4
 MNOCTP(NPILOT)=NPILCT
-CCMOOTP(NPILOT)='PILOT, Baloons and profilers   '
+CCMOOTP(NPILOT)='PILOT, Balloons and profilers   '
 
 !*          1.6.1  LAND PILOT REPORT
 
@@ -554,7 +554,7 @@ CCMOCTP(NSCAT4)='NSCAT ADEOS-1                   '
 NSCAT5   = 301
 NSCAT5SQ =   5
 MSQBYCTP(NSCAT5)=NSCAT5SQ
-CCMOCTP(NSCAT5)='QUICKSCAT                       '
+CCMOCTP(NSCAT5)='QuikSCAT                        '
 
 !*          1.10   RAW RADIANCES
 

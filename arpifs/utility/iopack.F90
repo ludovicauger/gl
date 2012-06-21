@@ -65,7 +65,7 @@ SUBROUTINE IOPACK(CDCONF)
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : LARPEGEF ,NCONF   ,NSTOP   ,LFDBOP  ,LELAM , &
-                    & LRPLANE  ,LWRTC   ,LTRAJ   ,LWRTCFOU
+                    & LRPLANE  ,LWRTCFOU
 USE YOMCT3   , ONLY : NSTEP
 USE YOMVRTL  , ONLY : LTLINT
 USE YOMFPC   , ONLY : CFPFMT
@@ -126,7 +126,7 @@ ENDIF
 
 IF(LLB) THEN
   IF (LL801.AND. NJROPT == 1) THEN
-    IF (.NOT.LTRREF.AND..NOT.LTRAJ) THEN
+    IF (.NOT.LTRREF) THEN
       CALL COPTRA(CDCONF)
       IF (LELAM) CALL ECOPTRA(CDCONF)
     ELSE
@@ -138,7 +138,7 @@ IF(LLB) THEN
   ENDIF
 ENDIF
 IF(LLV) THEN
-  IF(NCONF == 821.OR.((NCONF == 801).AND.(NJROPT == 1)))THEN
+  IF((NCONF == 801).AND.(NJROPT == 1))THEN
     IF(.NOT. LTRREF) THEN
       CALL COPTRA(CDCONF)
       IF (LELAM) THEN
@@ -269,12 +269,6 @@ ENDIF
 !*       9.  WRITE DATA FOR SIMPLIFIED RADIATION SCHEME
 
 
-! * storage in spectral coefficients.
-IF (LWRTC.AND.NSTEP == 2) THEN
-  CALL WRMLPPTC
-ELSE
-  LWRTC=.FALSE.
-ENDIF
 
 ! * storage in Fourier coefficients.
 IF (LWRTCFOU.AND.NSTEP == 2) THEN
@@ -283,5 +277,8 @@ IF (LWRTCFOU.AND.NSTEP == 2) THEN
 ENDIF
 
 CALL GSTATS(11,1)
+
+!     ------------------------------------------------------------------
+
 RETURN
 END SUBROUTINE IOPACK

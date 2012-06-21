@@ -44,8 +44,6 @@ SUBROUTINE SUVWRK(KULOUT)
 
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMVWRK  , ONLY : CFVWRK   ,CFVCMA   ,NPCKFTR  ,NEXPBTR  ,&
-            &NPCKGPTRAJ    ,LURWRK
 USE YOMTRSL  , ONLY : NTRSLTYPE, NPCKSLTRAJ
 
 
@@ -62,33 +60,21 @@ INTEGER_M :: KULOUT
 !*       1.    SET DEFAULT VALUES.
 !              -------------------
 
-
 !        1.1 Set implicit default values
 
-CFVWRK='.'
-CFVCMA=' '
-NEXPBTR=6
 NTRSLTYPE=2
 NPCKSLTRAJ=1
 
 !        1.2 Modify default values according to LECMWF
 
-
 IF (LECMWF) THEN
-  LURWRK=.TRUE.
-  NPCKFTR=1
-  NPCKGPTRAJ=1
 ELSE
-  LURWRK=.FALSE.
-  NPCKFTR=1
-  NPCKGPTRAJ=1
 ENDIF
 
 !      ----------------------------------------------------------------
 
 !*       2.    Modifies default values.
 !              ------------------------
-
 
 CALL POSNAM(NULNAM,'NAMVWRK')
 READ(NULNAM,NAMVWRK)
@@ -98,24 +84,12 @@ READ(NULNAM,NAMVWRK)
 !              (and possibly modify the namelist values)
 !              -----------------------------------------
 
-IF(.NOT.LURWRK) THEN
-  CFVWRK='.'
-  CFVCMA=' '
-ENDIF
-NPCKFTR=MIN(4,NPCKFTR)
-NPCKGPTRAJ=MIN(2,NPCKGPTRAJ)
 NPCKSLTRAJ=MIN(2,NPCKSLTRAJ)
 !      ----------------------------------------------------------------
 
 !*       4.    Print final values.
 !              -------------------
 
-WRITE(UNIT=KULOUT,FMT='('' COMMON YOMVWRK '')')
-WRITE(UNIT=KULOUT,FMT='('' LURWRK = '',L2)') LURWRK
-WRITE(UNIT=KULOUT,FMT='('' CFVWRK = '',A25,'' CFVCMA = '',&
- &A25)') CFVWRK,CFVCMA
-WRITE(UNIT=KULOUT,FMT='('' NPCKFTR ='',I2,'' NEXPBTR= '',&
- &I2,'' NPCKGPTRAJ ='',I2)') NPCKFTR,NEXPBTR,NPCKGPTRAJ
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOMTRSL '')')
 WRITE(UNIT=KULOUT,FMT='('' NTRSLTYPE ='',I2,'' NPCKSLTRAJ= '',I2)')&
   &NTRSLTYPE,NPCKSLTRAJ

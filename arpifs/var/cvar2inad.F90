@@ -38,6 +38,7 @@ SUBROUTINE CVAR2INAD (PVAZG)
 
 USE YOMJG    , ONLY : LSUBFG   ,LJBENER  ,L_JBVCOORD, &
                       &RAMENER  ,BFACT1   ,BFACT2   ,BFACT
+USE YOMJGPV  , ONLY : LBALPV
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPQ
 USE YOMCT0   , ONLY : LELAM
 USE YEMLAP   , ONLY : NESM0
@@ -64,6 +65,7 @@ REAL_B :: ZPS
 
 !     ------------------------------------------------------------------
 
+
 IF (PVAZG%global_length  /=  NVADIM)&
   &CALL ABOR1 ('CVAR2INAD: PVAZG%global_length  /=  NVADIM')
 
@@ -82,6 +84,8 @@ IF (.NOT.(LJBENER.OR.(RAMENER >= 0))) THEN
   IF (LELAM) THEN
     CALL EBALVERTAD(ZZP)
     CALL EBALSTATAD(NMSMAX,NESM0,NSPEC2,SPVOR,ZZP,BFACT)
+  ELSEIF (LBALPV) THEN
+    CALL BALSTATPVAD
   ELSE
     CALL BALVERTAD(ZZP)
     CALL BALSTATAD(NFLEVL,NSMAX,NASM0,NSPEC2,SPVOR,SPDIV,ZZP,BFACT1,BFACT2)
@@ -94,6 +98,7 @@ IF (L_JBVCOORD) CALL STEPOAD ('0AA00MAA0')
 
 !     3.    Square root of correlation operator
 !           -----------------------------------
+
 
 IF (.NOT.LSKF) THEN
   CALL CVARU3IAD (PVAZG)

@@ -59,7 +59,7 @@ SUBROUTINE SAVHESS (KTBMIN,PDIAG,PYBAR,PSBAR,KDPROB,KMUPD,&
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : NPROC    ,LCRAYPVP
+USE YOMCT0   , ONLY : NPROC
 USE YOMVAR   , ONLY : LN1CG1
 USE YOMLUN   , ONLY : NULOUT   ,NULUSR3
 USE YOMIOMI  , ONLY : CFVATRA
@@ -86,25 +86,8 @@ INTEGER_M :: IDIMR, IERR, ILEN, IOMASTER, IRET, IVATR, J
 
 !     ------------------------------------------------------------------
 
-!*       0.1   DEFINE LENGTH OF BUFFER AND FILE NAME.
-!              ---------------------------------------
 
-IF(LCRAYPVP) THEN
-!     ------------------------------------------------------------------
-
-!*    1.  SAVE THE REFERENCE TABLE (MINIMISATION).
-!     -------------------------------------------
-
-  REWIND(NULUSR3)
-  WRITE (NULUSR3) KTBMIN
-
-
-!     --------------------------------------------------------------------
-
-
-ELSE
-
-!*    9.  WRITE THE DIAGONAL OF THE HESSIAN (Dk) AND TBMIN.
+!*    1.  WRITE THE DIAGONAL OF THE HESSIAN (Dk) AND TBMIN.
 !     -----------------------------------------------------
 
   IOMASTER=MIN(1,NPROC)
@@ -139,7 +122,7 @@ ELSE
     ALLOCATE(ZBUF2(KDPROB))
     IDIMR=KDPROB*NREALEN
     IF (.NOT.LN1CG1) THEN
-      CALL GATHER_VECTOR(PDIAG,PVEC=ZBUF2)
+      CALL GATHER_VECTOR(PDIAG,IOMASTER,PVEC=ZBUF2)
       CALL PBWRITE(IVATR,ZBUF2,IDIMR,IERR)
       IF(IERR < 0) THEN
         WRITE(NULOUT,'('' >> Sub SAVHESS:PBWRITE FAILED on '',A20)') CFVATRA
@@ -148,14 +131,14 @@ ELSE
       ENDIF
     ENDIF
     DO J=1,KMUPD
-      CALL GATHER_VECTOR(PYBAR(J),PVEC=ZBUF2)
+      CALL GATHER_VECTOR(PYBAR(J),IOMASTER,PVEC=ZBUF2)
       CALL PBWRITE(IVATR,ZBUF2,IDIMR,IERR)
       IF(IERR < 0) THEN
         WRITE(NULOUT,'('' >> Sub SAVHESS:PBWRITE FAILED on '',A20)') CFVATRA
         WRITE(NULOUT,'(''              IERR='',I10)') IERR
         CALL ABOR1('SAVHESS: PBWRITE FAILED')
       ENDIF
-      CALL GATHER_VECTOR(PSBAR(J),PVEC=ZBUF2)
+      CALL GATHER_VECTOR(PSBAR(J),IOMASTER,PVEC=ZBUF2)
       CALL PBWRITE(IVATR,ZBUF2,IDIMR,IERR)
       IF(IERR < 0) THEN
         WRITE(NULOUT,'('' >> Sub SAVHESS:PBWRITE FAILED on '',A20)') CFVATRA
@@ -172,14 +155,13 @@ ELSE
     ENDIF
   ELSE
     IF (.NOT.LN1CG1) THEN
-      CALL GATHER_VECTOR(PDIAG)
+      CALL GATHER_VECTOR(PDIAG,IOMASTER)
     ENDIF
     DO J=1,KMUPD
-      CALL GATHER_VECTOR(PYBAR(J))
-      CALL GATHER_VECTOR(PSBAR(J))
+      CALL GATHER_VECTOR(PYBAR(J),IOMASTER)
+      CALL GATHER_VECTOR(PSBAR(J),IOMASTER)
     ENDDO
   ENDIF
-ENDIF
 
 !     ------------------------------------------------------------------
 

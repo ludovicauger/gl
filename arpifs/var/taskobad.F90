@@ -29,6 +29,7 @@ SUBROUTINE TASKOBAD
 
 USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MMXBDY   ,NSETOT
 USE YOMGSTATS, ONLY : JPOBCOUNT_BASE
+USE YOMOML
 
 IMPLICIT NONE
 
@@ -48,6 +49,8 @@ INTEGER_M :: ICSET,ITYPOB,ILEN,IDLEN,IMXBDY,JSET,IOBCOUNT, &
 
 !ss: Lines with "!ss:" have been commented out as 'suspecious' for OPENMP-runs (23r4+).
 !ss: Please remove these comments, when their function under OPENMP is understood properly.
+
+!$ CALL OML_INIT_LOCK()
 
 !$OMP PARALLEL PRIVATE(JSET,ICSET,ITYPOB,ILEN,IDLEN,IMXBDY)
 !$OMP DO SCHEDULE(RUNTIME)

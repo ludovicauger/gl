@@ -17,7 +17,6 @@ SAVE
 ! NDGLG  : Global version of NDGL (identical to NDGL) to be removed !
 ! NDGLL  : number of rows of latitudes for which this process is
 !          performing Fourier Space calculations
-! NDGLLF : Should be the same as NDGLL - so not needed !
 ! NDGNH  : number of rows in the northern hemisphere
 ! NDGSUR : number of additional rows at each pole for semi-lagrangian
 !          job or calculation of observation equivalents
@@ -114,14 +113,6 @@ SAVE
 ! NG2C  :  number of 2D fields in the boundary array
 ! NG2D5 :  number of 2D fields in the trajectory array
 ! NG3D5 :  number of 3D fields in the  trajectory array
-! NG3D1N:  number of 3D fields in the  t+dt  array
-!          (NG3D1 and NG3D1N may be different as t+dt array also used
-!          for post-processing)
-! NFLILT0: total number of fields coming out from inverse Legendre
-!          transform (t) (NG3D0*NFLEVL+NG2D0 minus E-W derivatives)
-! NFLILT5: total number of fields coming out from inverse Legendre
-!          transform (trajectory)
-! NFLTGT : number of fields in the Fourier coefficient file GTxBUF
 ! NGT0   : maximum number of fields in t array
 ! NGT1   : maximum number of fields in t+dt array
 ! LVOR  : controls the allocation of vorticity
@@ -135,8 +126,6 @@ SAVE
 ! LSPL  : .TRUE. if liquid water spectral field
 ! LSPI  : .TRUE. if ice water as spectral field
 ! LSPA  : .TRUE. if cloud fraction as spectral field
-! LOZSP : .TRUE. if ozone coefficients are read as spectral fields (.FALSE. if
-!                they are read as grid-point fields)
 
 ! LGPUA : .TRUE. if any non-spectral upper air fields
 ! LGPQ  : .TRUE. if q as upper air grid-point field
@@ -173,10 +162,6 @@ SAVE
 ! NTCMAX : truncation order for transmission coefficients.
 ! NMTCMAX: truncation order for transmission coefficients
 !          in longitude.
-! NTCPEC2: 2*number of complex spectral coefficients
-!          for transmission coefficients.
-! NTCEFRE: number of degrees of freedom in the spectral space
-!          for transmission coefficients.
 
 ! === SPECTRAL SPACE (REAL SPHERE) ===
 
@@ -203,10 +188,6 @@ SAVE
 ! NLEI4  = second dimension of Legendre polynomials
 ! NLTI6  = offset for PIA and PxOA1
 ! NLTI7  = depth of work for MXMA
-! NLEITC1= first dimension of input array PIATC
-! NLEITC2= second    "          "     "    "   and PxOATC1
-! NLEITC4= second dimension of Legendre polynomials (part used
-!          to transform transmission coefficients).
 
 ! === LEGENDRE TRANSFORM WORKING SPACE (DIRECT TRANSFORM) ===
 
@@ -216,9 +197,6 @@ SAVE
 ! NLED4  = first dimension of POA1 and POA2
 ! NLED5  = second dimension POA2
 ! NLTD1N = 2*NFLEVL*(2+NFTHER+NFPASS+NFAUX)+2  (FOR COMPUTATIONS)
-! NLEDTC2= second dimension of arrays PSIATC, PAIATC and POATC1
-! NLEDTC3= first dimension of PLEPOTC
-! NLEDTC4= first dimension of POATC1 and POATC2
 
 ! === Full-POS DIMENSIONNING ====
 
@@ -361,7 +339,6 @@ INTEGER_M :: NFLPFLPSUR
 INTEGER_M :: NFTC1
 INTEGER_M :: NFTC2
 INTEGER_M :: NGTC
-INTEGER_M :: NXXXXX
 INTEGER_M :: NPPM
 INTEGER_M :: NG2D0
 INTEGER_M :: NG2D1
@@ -372,14 +349,10 @@ INTEGER_M :: NG3D9
 INTEGER_M :: NG2C
 INTEGER_M :: NG2D5
 INTEGER_M :: NG3D5
-INTEGER_M :: NG3D1N
 INTEGER_M :: NG3L0
 INTEGER_M :: NG3L9
 INTEGER_M :: NGT0
 INTEGER_M :: NGT1
-INTEGER_M :: NFLILT0
-INTEGER_M :: NFLILT5
-INTEGER_M :: NFLTGT
 INTEGER_M :: NPROMB
 INTEGER_M :: NPROMC
 INTEGER_M :: NPROMP
@@ -408,8 +381,6 @@ INTEGER_M :: NPMAX
 INTEGER_M :: NCMAX
 INTEGER_M :: NTCMAX
 INTEGER_M :: NMTCMAX
-INTEGER_M :: NTCEFRE
-INTEGER_M :: NTCPEC2
 INTEGER_M :: NDGUNL
 INTEGER_M :: NDGUXL
 INTEGER_M :: NDGUNG
@@ -432,12 +403,6 @@ INTEGER_M :: NLEI7
 INTEGER_M :: NLED1
 INTEGER_M :: NLED2
 INTEGER_M :: NLED3
-INTEGER_M :: NLEITC1
-INTEGER_M :: NLEITC2
-INTEGER_M :: NLEITC4
-INTEGER_M :: NLEDTC2
-INTEGER_M :: NLEDTC3
-INTEGER_M :: NLEDTC4
 INTEGER_M :: NLED4
 INTEGER_M :: NLED5
 INTEGER_M :: NLTD1N
@@ -450,7 +415,6 @@ INTEGER_M :: NUMXP
 INTEGER_M :: NUMCP
 INTEGER_M :: NUMTP
 INTEGER_M :: NGPBLKS
-INTEGER_M :: NDGLLF
 INTEGER_M :: NUNDEFLD
 LOGICAL LVOR
 LOGICAL LGRAQ
@@ -469,7 +433,6 @@ LOGICAL LSPO3
 LOGICAL LSPL
 LOGICAL LSPI
 LOGICAL LSPA
-LOGICAL LOZSP
 LOGICAL LGPQIN
 LOGICAL LCLDPIN
 LOGICAL LOPTPROMA

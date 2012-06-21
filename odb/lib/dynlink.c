@@ -60,6 +60,11 @@ PRIVATE int dlclose(void *handle) { return 1; /* Indicates error */ }
 PRIVATE void *dlsym(void *handle, const char *name) { return NULL; }
 PRIVATE char *dlerror(void) { return dl_errmsg; }
 
+#define DYNAMIC_ERROR(where,error_text)         fprintf(stderr,"%s : %s\n",where,error_text); perror(dlerror())
+#define DYNAMIC_OPEN(handle, path)              handle = dlopen(path, 0); DYNAMIC_ERROR("dlopen", path);
+#define DYNAMIC_CLOSE(handle, rc)               rc = dlclose(handle); DYNAMIC_ERROR("dlclose", "");
+#define DYNAMIC_SYMBOL(handle, name, entry, rc) entry = dlsym(handle, name); rc = -1; DYNAMIC_ERROR("dlsym", name);
+
 #else
 
 /* Genuinely a dynamic version (relies on -ldl) */
@@ -180,8 +185,14 @@ ODB_linkview_static(const int *handle,
     /* Anchor the static view and register it to the pools it belongs to */
     FORPOOL {
       if (p->inuse && p->handle == Handle) {
-	ODB_Funcs *pf = st->anchor(NULL, p, NULL);
-	ODB_add_funcs(p, pf);
+	int inumt = get_max_threads_();
+	int it;
+	for (it = 1; it <= inumt ; it++) {
+	  ODB_Funcs *pf;
+	  pf = st->anchor(NULL, p, NULL);
+	  pf->it = it;
+	  ODB_add_funcs(p, pf);
+	} /* for (it = 1; it <= inumt ; it++) */
       }
     } /* FORPOOL */
   }
@@ -746,11 +757,15 @@ codb_linkview_(const int *handle,
 
   if (dynlink) {
     /* Anchor the dynamic view and register it to the pools it concerns */
-
     FORPOOL {
       if (p->inuse && p->handle == Handle) {
-	ODB_Funcs *pf = dynlink->anchor(NULL, p, NULL);
-	ODB_add_funcs(p, pf);
+	int inumt = get_max_threads_();
+	int it;
+	for (it = 1; it <= inumt ; it++) {
+	  ODB_Funcs *pf = dynlink->anchor(NULL, p, NULL);
+	  pf->it = it;
+	  ODB_add_funcs(p, pf);
+	} /* for (it = 1; it <= inumt ; it++) */
       }
     } /* FORPOOL */
   }

@@ -25,12 +25,8 @@ SAVE
 !                      - CONTROLS THE AMOUNT OF PRINTOUT IN SCREENING RUN
 !     LSCRE4D     L    OBSERVATION SCREENING IN 4D-MODE (DEFAULT .F. = 3D-MODE)
 !     LSRERUN     L    RE-RUNNING IFS WITH A SECOND-HAND CMA-FILE (F)
-!     LSIGL       L    USE SIGNIFICANT LEVEL DATA (R/S AND PILOT), not Z! (T)
-!     LSUMUPTOVS  L    SUM UP 211 AND 212 TOVS TO 7 LAYERS (F)
 !     LTARGDROP   L    RELAX BACKGROUND CHECK FOR TARGETED DROPSONDES
-!     LFIRST      L    DO A FIRST GUESS CHECK
 
-!     RFIND_AIREP- Average distance ( degrees )  between AIREP obs
 !     RMIND_TOV  - Minimum distance ( degrees ) between TOVS obs
 !     RFIND_TOV  - Average distance ( degrees ) between TOVS obs
 !     RMIND_SSMI - Minimum distance ( degrees ) between SSMI obs
@@ -45,17 +41,15 @@ SAVE
 !     RMIND_SATAM - Minimum distance (degrees) between SATAM obs
 !     RFIND_SATAM - Average distance (degrees) between SATAM obs
 !     RFIND_AIREP - Average distance (degrees) between AIREP obs
+!     FL_MAXSPEED - Maximum speed expected for aircrafts in km/hour
+!                   (used to remove unrealistic AIREP reports)
 
 
 LOGICAL LSCDPR
 LOGICAL LSCRE4D
 LOGICAL LSRERUN
-LOGICAL LSIGL
-LOGICAL LSUMUPTOVS
 LOGICAL LTARGDROP
-LOGICAL LFIRST
 
-REAL_B :: RFIND_AIREP
 REAL_B :: RMIND_TOV
 REAL_B :: RFIND_TOV
 REAL_B :: RMIND_RAD1C(0:MXSENSOR)
@@ -67,6 +61,8 @@ REAL_B :: RMIND_SATOB
 REAL_B :: RFIND_SATOB
 REAL_B :: RMIND_SATAM
 REAL_B :: RFIND_SATAM
+REAL_B :: RFIND_AIREP
+REAL_B :: FL_MAXSPEED
 
 !-----------------------------------------------------------------------
 

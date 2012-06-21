@@ -128,6 +128,7 @@
       INBSYNOP      = 0
       INBSHIP       = 0 
       INBSYNOR      = 0
+      INBRADOMEH    = 0
       INBAIREP      = 0
       INBAMDAR      = 0
       INBACAR       = 0
@@ -177,6 +178,7 @@
 !     CLNMS( 11) = 'SYNOP     '      SYNOP
 !     CLNMS( 14) = 'SYNOP     '      SYNOP automatique
 !     CLNMS( 15) = 'SYNOR     '      SYNOR
+!     CLNMS( 16) = 'RADOMEH   '      RADOMEH
 !     CLNMS( 21) = 'SHIP      '      SHIP
 !     CLNMS( 24) = 'SHIP      '      SHIP automatique
 !     CLNMS( 32) = 'PILOT     '      PILOT
@@ -201,6 +203,7 @@
       CLNMS( 11) = 'SYNOP     '
       CLNMS( 14) = 'SYNOP     '
       CLNMS( 15) = 'SYNOR     '
+      CLNMS( 16) = 'RADOMEH   '
       CLNMS( 21) = 'SHIP      '
       CLNMS( 24) = 'SHIP      '
       CLNMS( 32) = 'PILOT     '
@@ -341,6 +344,7 @@
      &  LSSMIOH,LSSPASS,LSS1DVA,LSS1DSL,LSS1DUL,
      &  LMODPRF,LMPSYNOP,LMPAIREP,LMPSATOB,LMPDRIBU,LMPTEMP,
      &  LMPPILOT,LMPSATEM,LMPSCAT,LMPPAOB,LMPRRAWR
+      WRITE (NULOUT,103) NCTRDAT,LPBDATSTOP
 
  101  FORMAT(/,' Date du fichier           : ',I10,/,
      &         ' Reseau traite             : ',I10,//)
@@ -361,7 +365,24 @@
      &  '   LMPDRIBU    .',L1,'.',/,'   LMPTEMP     .',L1,'.',/,
      &  '   LMPPILOT    .',L1,'.',/,'   LMPSATEM    .',L1,'.',/,
      &  '   LMPSCAT     .',L1,'.',/,'   LMPPAOB     .',L1,'.',/,
-     &  '   LMPRRAWR    .',L1,'.',///)
+     &  '   LMPRRAWR    .',L1,'.',/)
+ 103  FORMAT('   Date pour le controle     : ',I10,/,
+     &       '   LPBDATSTOP                : .',L1,'.',//)
+
+!  controle des dates
+!  ------------------
+
+      IF ( LPBDATSTOP ) THEN
+        IDATOBS = NDATE*100 + NRESO
+        IF ( IDATOBS.NE.NCTRDAT ) THEN
+          WRITE (NULOUT,104) NCTRDAT,IDATOBS
+          STOP 60
+        ENDIF
+      ENDIF
+
+ 104  FORMAT(///,75('='),//,' ATTENTION   incoherence de dates    ',
+     &       'reseau attendu  : ',I10,/,' ---------',27X,'fichier ',
+     &       'd''obs.  : ',I10,//,75('='),//)
 
       IHEURE = NRESO * 10000
 
@@ -370,7 +391,7 @@
 
       DO JOBS=1,INMXOBS
         IOADRO(JOBS) = IFIN
-        READ (NULOBI,*,END=103) 
+        READ (NULOBI,*,END=105) 
      &     IOBIN(IFIN+NCIRLN),IOBIN(IFIN+NCIOTP),IOBIN(IFIN+NCIOCH),
      &     ZOBIN(IFIN+NCILAT),ZOBIN(IFIN+NCILON),CLNSID(JOBS),
      &     IOBIN(IFIN+NCIDAT),IOBIN(IFIN+NCIETM),ZOBIN(IFIN+NCIALT),
@@ -391,7 +412,7 @@
         INBOBS = INBOBS + 1
       ENDDO
 
- 103  CLOSE(NULOBI)
+ 105  CLOSE(NULOBI)
 
       IFININ = IFIN
 
@@ -1000,8 +1021,9 @@
           ZOBS(INADWRDI+NCMRBVC)  = FLOAT(NPRESVC)
 !         ZOBS(INADWRDR+NCMRBPIO) = ZOBS(INADW+NCMPPP)
           DO JWTO=1,NLNOBI(IOOTP)
-            ZOBS(INADWTOI+JWTO) = FLOAT(0)
+            ZOBS(INADWTOI+JWTO) = FLOAT(NABSO)
           ENDDO
+          ZOBS(INADWTOI+1) = FLOAT(0)
           IF ( IOOTP.EQ.NTEMP .OR. IOOTP.EQ.NPILOT ) THEN
             IBFLG = IOBIN(IOADW+NCIFLG)
             IBNSV = KBITLU(IBFLG, 5,1)
@@ -1018,6 +1040,39 @@
             IIDNV = KBITEC(IIDNV,IBNSV,8)
             IIDNV = KBITEC(IIDNV,IBNST,9)
             ZOBS(INADWTOI+2) = FLOAT(IIDNV)
+          ELSE IF ( IOOTP.EQ.NSYNOP ) THEN
+! provisoirement on saute (01.08.2001)
+            ILSAUTE = 1
+            IF ( ILSAUTE.NE.1 ) THEN
+              IBFLG = IOBIN(IOADW+NCIFLG)
+              INVP1 = KBITLU(IBFLG, 5,1)
+              INVP2 = KBITLU(IBFLG, 6,1)
+              INVP3 = KBITLU(IBFLG, 7,1)
+              INVP4 = KBITLU(IBFLG, 8,1)
+              INVP5 = KBITLU(IBFLG, 9,1)
+              INVP6 = KBITLU(IBFLG,10,1)
+              INVP7 = KBITLU(IBFLG,11,1)
+              INVP8 = KBITLU(IBFLG,14,1)
+              IF ( INVP1.EQ.1 ) THEN
+                ZOBS(INADWTOI+2) = FLOAT( 0)
+              ELSE IF ( INVP2.EQ.1 ) THEN
+                ZOBS(INADWTOI+2) = FLOAT( 1)
+              ELSE IF ( INVP3.EQ.1 ) THEN
+                ZOBS(INADWTOI+2) = FLOAT(10)
+              ELSE IF ( INVP4.EQ.1 ) THEN
+                ZOBS(INADWTOI+2) = FLOAT(12)
+              ELSE IF ( INVP5.EQ.1 ) THEN
+                ZOBS(INADWTOI+2) = FLOAT( 9)
+              ELSE IF ( INVP6.EQ.1 ) THEN
+                ZOBS(INADWTOI+2) = FLOAT( 2)
+              ELSE IF ( INVP7.EQ.1 ) THEN
+                ZOBS(INADWTOI+2) = FLOAT( 3)
+              ELSE IF ( INVP8.EQ.1 ) THEN
+                ZOBS(INADWTOI+2) = FLOAT(11)
+              ELSE
+                ZOBS(INADWTOI+2) = FLOAT( 1)
+              ENDIF
+            ENDIF
           ENDIF
           DO JWTO=NLNOBI(IOOTP)+1,NLNOBI(IOOTP)+NLNOBR(IOOTP)
             ZOBS(INADWTOI+JWTO) = RABSO
@@ -1060,16 +1115,18 @@
         IOAD   = IADRO(JO)
         ICMLET = INT(ZOBS(IADO+NCMHLN))
         ICMLBO = INT(ZOBS(IADO+NCMBLN))
+        ITPM   = MOD( IOBIN(IOAD+NCIOCH) , 1000 )
         IONLV  = IOBIN(IOAD+NCINLV)
 
         DO JW=1,IONLV
-          IOADW  = IOAD + NCILET + (JW-1)*NCILBO
-          INADW  = IADO + ICMLET + (IADWNT(IPWNT(JO)+JW)-1)*ICMLBO
-          IRDFL  = 0
-          IPCV   = 4
-          IPPA   = 19
-          IVCV   = 0
-          IVPA   = 0
+          ILFORCE = 0
+          IOADW   = IOAD + NCILET + (JW-1)*NCILBO
+          INADW   = IADO + ICMLET + (IADWNT(IPWNT(JO)+JW)-1)*ICMLBO
+          IRDFL   = 0
+          IPCV    = 4
+          IPPA    = 19
+          IVCV    = 0
+          IVPA    = 0
 
           IF ( IOBIN(IOADW+NCIFLG).NE.NABSI ) THEN
             IFLGCV = KBITLU(IOBIN(IOADW+NCIFLG),1,2)
@@ -1081,8 +1138,21 @@
           IRDFL = KBITEC(IRDFL,IVCV,IPCV)
           IRDFL = KBITEC(IRDFL,IVPA,IPPA)
 
+! forcage des donnees CYCLONE
+!
+!         IF ( ITPM.EQ.NTYPHO ) THEN
+!           ILFORCE = 1
+!           IRDFL   = KBITEC(IRDFL,IUN,18)
+!         ENDIF
+
           ZOBS(INADW+NCMRDFL) = FLOAT(IRDFL)
         ENDDO
+
+        IF ( ILFORCE.EQ.1 ) THEN
+          IRST = 0
+          IRST = KBITEC(IRST,IUN,1)
+          ZOBS(IADO+NCMRST) = FLOAT(IRST)
+        ENDIF
 
       ENDDO
                       
@@ -1162,6 +1232,12 @@
 ! "noir-listage" des donnees ERS1
 
         ELSE IF ( ICODM.EQ.NSCAT1 ) THEN
+            ISIDOR = 1
+            LLOBLN = .TRUE.
+
+! "noir-listage" des donnees RADOMEH
+
+        ELSE IF ( ICODM.EQ.NRADOH ) THEN
             ISIDOR = 1
             LLOBLN = .TRUE.
 
@@ -1258,7 +1334,10 @@
      &        ZOBS(INADW+NCMPRL) = ZOBS(INADW+NCMPRL) + ZALTSTA
             ZALT = ZOBS(INADW+NCMPRL)
             IF ( IOTP.EQ.NPILOT .AND. ICODM.NE.NWPPCD .AND. 
-     &        ICODM.NE.NEWPCD ) ZALT = ZALT / RG
+     &           ICODM.NE.NEWPCD ) THEN
+              ZALT               = ZALT / RG
+              ZOBS(INADW+NCMPRL) = ZALT
+            ENDIF
 
             IF ( ZALT.LE.RATMSZ(2) ) THEN
               INIV = 1
@@ -1612,6 +1691,8 @@
             INBSHIP = INBSHIP + 1
           ELSE IF ( ICDM.EQ.NSYNOR ) THEN
             INBSYNOR = INBSYNOR + 1
+          ELSE IF ( ICDM.EQ.NRADOH ) THEN
+            INBRADOMEH = INBRADOMEH + 1
           ENDIF
         ELSE IF ( IOTP.EQ.NAIREP ) THEN
           INCD1NAI = INCD1NAI + 1
@@ -1834,6 +1915,7 @@
       ENDIF
 
       INBOCOP = INBSYNOP      + INBSHIP       + INBSYNOR      +
+     &          INBRADOMEH    +
      &          INBAIREP      + INBAMDAR      + INBACAR       +
      &          INBSATOB      + INBSATGEO     + 
      &          INBBUOY       + INBBATHY      + INBTESAC      +
@@ -1848,65 +1930,66 @@
       IF ( INBSYNOP > 0       ) WRITE (CLNOEC( 1),'(I6)') INBSYNOP
       IF ( INBSHIP > 0        ) WRITE (CLNOEC( 2),'(I6)') INBSHIP 
       IF ( INBSYNOR > 0       ) WRITE (CLNOEC( 3),'(I6)') INBSYNOR
-      IF ( INBSYNOP+INBSHIP+INBSYNOR > 0 ) 
-     &   WRITE (CLNOEC( 4),'(I6)') INBSYNOP + INBSHIP + INBSYNOR
-      IF ( INBAIREP > 0       ) WRITE (CLNOEC( 5),'(I6)') INBAIREP
-      IF ( INBAMDAR > 0       ) WRITE (CLNOEC( 6),'(I6)') INBAMDAR
-      IF ( INBACAR > 0        ) WRITE (CLNOEC( 7),'(I6)') INBACAR 
+      IF ( INBRADOMEH > 0     ) WRITE (CLNOEC( 4),'(I6)') INBRADOMEH
+      INBSURFACE = INBSYNOP + INBSHIP + INBSYNOR + INBRADOMEH
+      IF ( INBSURFACE > 0 ) WRITE (CLNOEC( 5),'(I6)') INBSURFACE
+      IF ( INBAIREP > 0       ) WRITE (CLNOEC( 6),'(I6)') INBAIREP
+      IF ( INBAMDAR > 0       ) WRITE (CLNOEC( 7),'(I6)') INBAMDAR
+      IF ( INBACAR > 0        ) WRITE (CLNOEC( 8),'(I6)') INBACAR 
       IF ( INBAIREP+INBAMDAR+INBACAR > 0 )
-     &   WRITE (CLNOEC( 8),'(I6)') INBAIREP + INBAMDAR + INBACAR
-      IF ( INBSATOB > 0       ) WRITE (CLNOEC( 9),'(I6)') INBSATOB
-      IF ( INBSATGEO > 0      ) WRITE (CLNOEC(10),'(I6)') INBSATGEO
+     &   WRITE (CLNOEC( 9),'(I6)') INBAIREP + INBAMDAR + INBACAR
+      IF ( INBSATOB > 0       ) WRITE (CLNOEC(10),'(I6)') INBSATOB
+      IF ( INBSATGEO > 0      ) WRITE (CLNOEC(11),'(I6)') INBSATGEO
       IF ( INBSATOB+INBSATGEO.GT.0 )
-     &   WRITE (CLNOEC(11),'(I6)') INBSATOB + INBSATGEO
-      IF ( INBBUOY > 0        ) WRITE (CLNOEC(12),'(I6)') INBBUOY 
-      IF ( INBBATHY > 0       ) WRITE (CLNOEC(13),'(I6)') INBBATHY
-      IF ( INBTESAC > 0       ) WRITE (CLNOEC(14),'(I6)') INBTESAC
+     &   WRITE (CLNOEC(12),'(I6)') INBSATOB + INBSATGEO
+      IF ( INBBUOY > 0        ) WRITE (CLNOEC(13),'(I6)') INBBUOY 
+      IF ( INBBATHY > 0       ) WRITE (CLNOEC(14),'(I6)') INBBATHY
+      IF ( INBTESAC > 0       ) WRITE (CLNOEC(15),'(I6)') INBTESAC
       IF ( INBBUOY+INBBATHY+INBTESAC > 0 )
-     &   WRITE (CLNOEC(15),'(I6)') INBBUOY + INBBATHY + INBTESAC
-      IF ( INBTEMP > 0        ) WRITE (CLNOEC(16),'(I6)') INBTEMP 
-      IF ( INBTEMPSHIP > 0    ) WRITE (CLNOEC(17),'(I6)') INBTEMPSHIP
-      IF ( INBTEMPDROP > 0    ) WRITE (CLNOEC(18),'(I6)') INBTEMPDROP
-      IF ( INBTEMPMOBIL > 0   ) WRITE (CLNOEC(19),'(I6)') INBTEMPMOBIL
+     &   WRITE (CLNOEC(16),'(I6)') INBBUOY + INBBATHY + INBTESAC
+      IF ( INBTEMP > 0        ) WRITE (CLNOEC(17),'(I6)') INBTEMP 
+      IF ( INBTEMPSHIP > 0    ) WRITE (CLNOEC(18),'(I6)') INBTEMPSHIP
+      IF ( INBTEMPDROP > 0    ) WRITE (CLNOEC(19),'(I6)') INBTEMPDROP
+      IF ( INBTEMPMOBIL > 0   ) WRITE (CLNOEC(20),'(I6)') INBTEMPMOBIL
       IF ( INBTEMP+INBTEMPSHIP+INBTEMPDROP+INBTEMPMOBIL > 0 )
-     &   WRITE (CLNOEC(20),'(I6)') INBTEMP + INBTEMPSHIP +
+     &   WRITE (CLNOEC(21),'(I6)') INBTEMP + INBTEMPSHIP +
      &                             INBTEMPSIMUL + INBTEMPDROP
-      IF ( INBPILOT > 0       ) WRITE (CLNOEC(21),'(I6)') INBPILOT
-      IF ( INBPILOTSHIP > 0   ) WRITE (CLNOEC(22),'(I6)') INBPILOTSHIP
-      IF ( INBEUROPROFIL > 0  ) WRITE (CLNOEC(23),'(I6)') INBEUROPROFIL
-      IF ( INBPROFILER > 0    ) WRITE (CLNOEC(24),'(I6)') INBPROFILER
+      IF ( INBPILOT > 0       ) WRITE (CLNOEC(22),'(I6)') INBPILOT
+      IF ( INBPILOTSHIP > 0   ) WRITE (CLNOEC(23),'(I6)') INBPILOTSHIP
+      IF ( INBEUROPROFIL > 0  ) WRITE (CLNOEC(24),'(I6)') INBEUROPROFIL
+      IF ( INBPROFILER > 0    ) WRITE (CLNOEC(25),'(I6)') INBPROFILER
       IF ( INBPILOT+INBPILOTSHIP+INBEUROPROFIL+INBPROFILER > 0 )
-     &  WRITE (CLNOEC(25),'(I6)') 
+     &  WRITE (CLNOEC(26),'(I6)') 
      &    INBPILOT+INBPILOTSHIP+INBEUROPROFIL+INBPROFILER
-      IF ( INBSATEM > 0       ) WRITE (CLNOEC(26),'(I6)') INBSATEM   
-      IF ( INBTOVS120 > 0     ) WRITE (CLNOEC(27),'(I6)') INBTOVS120 
-      IF ( INBATOVS > 0       ) WRITE (CLNOEC(28),'(I6)') INBATOVS
-      IF ( INBTOVSHIRS > 0    ) WRITE (CLNOEC(29),'(I6)') INBTOVSHIRS
-      IF ( INBTOVSMSU > 0     ) WRITE (CLNOEC(30),'(I6)') INBTOVSMSU
-      IF ( INBTOVSAMSUA > 0   ) WRITE (CLNOEC(31),'(I6)') INBTOVSAMSUA
-      IF ( INBSSMI > 0        ) WRITE (CLNOEC(32),'(I6)') INBSSMI
+      IF ( INBSATEM > 0       ) WRITE (CLNOEC(27),'(I6)') INBSATEM   
+      IF ( INBTOVS120 > 0     ) WRITE (CLNOEC(28),'(I6)') INBTOVS120 
+      IF ( INBATOVS > 0       ) WRITE (CLNOEC(29),'(I6)') INBATOVS
+      IF ( INBTOVSHIRS > 0    ) WRITE (CLNOEC(30),'(I6)') INBTOVSHIRS
+      IF ( INBTOVSMSU > 0     ) WRITE (CLNOEC(31),'(I6)') INBTOVSMSU
+      IF ( INBTOVSAMSUA > 0   ) WRITE (CLNOEC(32),'(I6)') INBTOVSAMSUA
+      IF ( INBSSMI > 0        ) WRITE (CLNOEC(33),'(I6)') INBSSMI
       IF ( INBSATEM+INBTOVS120+INBATOVS+INBSSMI+INBTOVSHIRS+
-     &     INBTOVSMSU+INBTOVSAMSUA > 0 ) WRITE (CLNOEC(33),'(I6)')
+     &     INBTOVSMSU+INBTOVSAMSUA > 0 ) WRITE (CLNOEC(34),'(I6)')
      &   INBSATEM+INBTOVS120+INBATOVS+INBSSMI+INBTOVSHIRS+INBTOVSMSU+
      &   INBTOVSAMSUA
-      IF ( INBERS1UWI > 0     ) WRITE (CLNOEC(34),'(I6)') INBERS1UWI
-      IF ( INBERS1UWI > 0     ) CLNOEC(35) = CLNOEC(34)
+      IF ( INBERS1UWI > 0     ) WRITE (CLNOEC(35),'(I6)') INBERS1UWI
+      IF ( INBERS1UWI > 0     ) CLNOEC(36) = CLNOEC(35)
 
-      IF ( INBOCOP > 0        ) WRITE (CLNOEC(36),'(I6)') INBOCOP
+      IF ( INBOCOP > 0        ) WRITE (CLNOEC(37),'(I6)') INBOCOP
 
-      WRITE (NULOUT,601) (CLNOEC(J),J=1,36)
+      WRITE (NULOUT,601) (CLNOEC(J),J=1,37)
 
  601  FORMAT(/,5X,'Nombres de messages copies',50X,'total cat.',//,
      &    ' SYNOP      : ',A6,'  SHIP',8X,': ',A6,'  SYNOR      : ',
-     &    A6,24X,A6,/,' AIREP      : ',A6,'  AMDAR       : ',A6,
-     &    '  ACAR       : ',A6,24X,A6,/,' SATOB      : ',A6,'  SAT',
-     &    'GEO      : ',A6,45X,A6,/,' BUOY',7X,': ',A6,'  BATHY   ',
-     &    '    : ',A6,'  TESAC      : ',A6,24X,A6,/,' TEMP       : ',
-     &    A6,'  TEMPSHIP    : ',A6,'  TEMPDROP   : ',A6,'  TEMPMOB',
-     &    'IL  : ',A6,3X,A6,/,' PILOT      : ',A6,'  PILOTSHIP   : ',
-     &    A6,'  EUROPROFIL : ',A6,'  PROFILER   : ',A6,3X,A6,/,
-     &    ' SATEM      : ',A6,'  TOVS120     : ',A6,'  ATOVS      : '
-     &    ,A6,/,
+     &    A6,'  RADOMEH    : ',A6,3X,A6,/,' AIREP      : ',A6,
+     &    '  AMDAR       : ',A6,'  ACAR       : ',A6,24X,A6,/,
+     &    ' SATOB      : ',A6,'  SATGEO      : ',A6,45X,A6,/,' BUOY',
+     &    7X,': ',A6,'  BATHY       : ',A6,'  TESAC      : ',A6,24X,
+     &    A6,/,' TEMP       : ',A6,'  TEMPSHIP    : ',A6,'  TEMPDROP',
+     &    '   : ',A6,'  TEMPMOBIL  : ',A6,3X,A6,/,' PILOT      : ',A6,
+     &    '  PILOTSHIP   : ',A6,'  EUROPROFIL : ',A6,'  PROFILER   : '
+     &    ,A6,3X,A6,/,' SATEM      : ',A6,'  TOVS120     : ',A6,
+     &    '  ATOVS      : ',A6,/,
      &    ' TOVSHIRS   : ',A6,'  TOVSMSU     : ',A6,'  TOVSAMSUA  : '
      &    ,A6,'  SSMI       : ',A6,3X,A6,/,' ERS1UWI    :',A6,67X,
      &    A6,//,' nombre total d''observations copiees  : ',A6,//)

@@ -3108,8 +3108,9 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 		TAB(2); fprintf(cfp,"FREEINDEX(%s); /* !!! Got possibly rid of an existing good index !!!*/\n",s);
 		TAB(2); fprintf(cfp,"if (by_address) {\n");
 		TAB(3); fprintf(cfp,"P->Index_%s = idx; P->Allocated_%s = 0;\n",s,s);
-		TAB(2); fprintf(cfp,"} else {\n");
+		TAB(2); fprintf(cfp,"} else { int j;\n");
 		TAB(3); fprintf(cfp,"ALLOC(P->Index_%s, Nidx); P->Allocated_%s = 1;\n",s,s);
+		TAB(3); fprintf(cfp,"for (j=0; j<Nidx; j++) P->Index_%s[j] = idx[j];\n",s);
 		TAB(2); fprintf(cfp,"}\n");
 		TAB(2); fprintf(cfp,"P->Nrows = Nidx; /* !!! Resets Nrows just like that !!! */\n");
 		TAB(2); fprintf(cfp,"{ /* Perform delayed load of this table -- if necessary */\n");

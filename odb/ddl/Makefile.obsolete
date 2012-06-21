@@ -1,74 +1,101 @@
 #
-# A makefile to build 
-#
-#	libioassign.a (I/O-assign library)
-#
-# Author: Sami Saarinen, ECMWF, 12/11/1997
-#                                8/12/1997 (version 1.5)
-#                               12/ 1/1998 (version 1.6)
-#                               21/ 1/1998 (version 1.7)
-#                                4/11/1998 (version 1.9)
-#
-# Version: 1.3
-#          1.5 : Support for FUJITSU preallocation
-#          1.6 : -k flag added to detect file concatenation
-#          1.7 : Negative number accepted for -k's argument
-#          1.9 : Resolves filenames containing environment variables
-#                Automatic mkdir if requested
-#
-# Dependencies on other libs: NONE (except C-libraries)
+# Makefile to build database specific objects (from CREATE TABLEs and VIEWs)
 #
 
-include ../build/config.$(ARCH)
-include ../build/options.$(ARCH)
+include $(ROOT)/build/config.$(ARCH)
 
-INCLUDE_FILES=iostuff.h ioassign.h
+ENV	=env 	ODB_CC="$(ODB_CC)" \
+		ODB_IOASSIGN_PARAMS="$(ODB_IOASSIGN_PARAMS)" \
+		ODB_IOASSIGN_MAXPROC=$(ODB_IOASSIGN_MAXPROC) \
+		ODB_SETUP_FILE=$(DBASE).setup \
+		ODB_SETUP_SHELL=$(SHELL) \
+		ODB_COMPILER_FLAGS=$(ODB_COMPILER_FLAGS)
 
-SRCC	=	 \
-		iostuff_init.c \
-		iogetattr.c \
-		ioassign_write.c \
-		ioassign_read.c \
-		iogetsize.c \
-		iotimes.c \
-		iostrdup.c \
-		iocopy.c \
-		ioknowncmd.c \
-		iosetbuf.c \
-		ioprealloc.c \
-		ioconcat.c
+COMPILE	=$(ENV) $(ODBSQL) -c -I $(INCL) $(ODBSQLFLAGS) -l $(DBASE)
+COMPILE_TABLES=$(COMPILE)
+COMPILE_VIEWS=$(COMPILE) -i -s -w -S
 
-OBJS=$(SRCC:.c=.o)
+include $(ROOT)/ddl.$(DBASE)/$(DBASE).dep
 
-OBJLIB=libioassign.a
+INSTALL_DIR=no
+INSTALL_FILE=$(INSTALL_DIR)/$(DBASE)_Install.tar
 
-# Object library
+all:	$(DBASE)
 
-$(OBJLIB): $(OBJS)
-	-@rm -f $(OBJLIB)
-	ar qv $(OBJLIB) $(OBJS)
+$(DBASE):	tables views
+	chmod u+x $(DBASE).setup
+	-@rm -f IOASSIGN.$(DBASE)
+	@[[ $(DBASE) != PREODB ]] || ( \
+		mv $(DBASE).setup $(DBASE).setup_tmp && \
+		cat $(DBASE).setup_tmp | \
+		sed "s|\(d/[a-z]*\) P|\1 -c '#gzip -1' P|" > $(DBASE).setup && \
+		chmod u+x $(DBASE).setup; \
+		rm -f $(DBASE).setup_tmp )
+	[[ -x ioassign ]] || ln -s $(ROOT)/tools/ioassign . 2>/dev/null
+	env IOASSIGN=IOASSIGN.$(DBASE) $(DBASE).setup
+	cat IOASSIGN.$(DBASE)
+	@[[ "$(INSTALL_DIR)" = no ]] || ( \
+	  echo "Creating tar-file $(INSTALL_FILE) ..." ; \
+	  tar -cf $(INSTALL_FILE) \
+		IOASSIGN.$(DBASE) $(DBASE).ddl_ \
+		$(DBASE).h $(DBASE)_Sstatic.c ; \
+	  [[ -d sql/$(DBASE) ]] || mkdir -p sql/$(DBASE) ; \
+	  for V in $(VIEWS) ; do \
+		cp $$V.sql sql/$(DBASE)/ ; \
+		chmod u+w sql/$(DBASE)/$$V.sql ; \
+		tar -uf $(INSTALL_FILE) sql/$(DBASE)/$$V.sql ; \
+	  done )
+	@[[ "$(ASO)" != so ]] || ( \
+	  [[ $(DBASE).so -nt $(DBASE).o ]] || \
+	    $(LDSHARED) $(DBASE).o $(DBASE)_T_*.o $(LIBSHARED) -o $(DBASE).so; \
+	  for V in $(VIEWS) ; do \
+	    [[ $(DBASE)_$$V.so -nt $(DBASE)_$$V.o ]] || \
+	      $(LDSHARED) $(DBASE)_$$V.o $(DBASE).so -o $(DBASE)_$$V.so; \
+	  done ; ls -ltr $(DBASE)*.so; \
+	  [[ "$(INSTALL_DIR)" = no ]] || tar -uf $(INSTALL_FILE) $(DBASE).so )
+#	  [[ "$(INSTALL_DIR)" = no ]] || tar -uf $(INSTALL_FILE) $(DBASE)*.so )
+	@[[ "$(INSTALL_DIR)" = no ]] || ( \
+	  echo "Listing of the tar-file $(INSTALL_FILE)" ; \
+	  ls  -ltr $(INSTALL_FILE); \
+	  tar -tvf $(INSTALL_FILE))
 
-# Rules
+#-- Dependencies (for both TABLES and VIEWS)
 
-.c.o:
-	$(CC) -c $(CCFLAGS) $(CP_OPT) $<
+TABLE_DEPEND=$(DDLS) $(INCL)/odb.h $(ODB_COMPILER_FLAGS)
 
-# Dependencies
+TABLE_TARGET=$(DBASE).o $(DBASE).ddl_ $(DBASE).h
 
-iostuff_init.o:	iogetsize.c iostuff.h
-iogetattr.o:	iogetattr.c iostuff.h ioassign.h
-iogetsize.o:	iogetsize.c iostuff.h
-iotimes.o:	iotimes.c iostuff.h
-iostrdup.o:	iostrdup.c iostuff.h
-iocopy.o:	iocopy.c iostuff.h
-ioknowncmd.o:	ioknowncmd.c iostuff.h
-iosetbuf.o:	iosetbuf.c iostuff.h
-ioassign.o:		ioassign.c iostuff.h ioassign.h
-ioassign_read.o:	ioassign_read.c iostuff.h ioassign.h
-ioassign_write.o:	ioassign_write.c iostuff.h ioassign.h
-ioprealloc.o:	ioprealloc.c iostuff.h
-ioconcat.o:	ioconcat.c iostuff.h
+$(TABLE_TARGET):	$(TABLE_DEPEND)	$(ODBSQL)
+	-rm -f $(TABLE_TARGET)
+	-rm -f $(DBASE)*.c
+	-rm -f $(DBASE)*.o
+	$(COMPILE_TABLES) $(DBASE).ddl || (rm -f $(TABLE_TARGET) ; exit 1)
+
+views:		$(TABLE_TARGET)
+	@for V in $(VIEWS) ; do \
+	  [[ $(DBASE)_$$V.o -nt $$V.sql ]] || ( \
+		echo $(COMPILE_VIEWS) $$V.sql ; \
+		     $(COMPILE_VIEWS) $$V.sql ) ; \
+	done
+	@[[ $(DBASE)_Sstatic.o -nt $(DBASE)_Sstatic.c ]] || ( \
+		echo $(ODB_CC) -c $(DBASE)_Sstatic.c ; \
+		     $(ODB_CC) -c $(DBASE)_Sstatic.c )
+
+tables:		$(TABLE_TARGET)
+	@for T in $(TABLES) ; do \
+	  [[ -f $(DBASE)_T_$$T.o ]] || (rm -f $(TABLE_TARGET) ; exit 1) \
+	done
+
+#--
 
 clean:
-	-rm -f *.o
-	-rm -f *.a
+	-rm -f *.lst
+	-rm -f $(DBASE).ddl_
+	-rm -f $(DBASE)*.o
+	-rm -f $(DBASE)*.so
+	-rm -f $(DBASE).setup
+	-rm -f IOASSIGN.$(DBASE)
+	-rm -f $(DBASE).h
+	-rm -f $(DBASE)*.c
+	-rm -f $(DBASE)_Sstatic.c.old
+	-rm -f ioassign

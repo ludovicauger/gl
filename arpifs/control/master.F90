@@ -2,10 +2,13 @@ PROGRAM MASTER
 
 #include "tsmbkind.h"
 
+USE YOMSTACK
+
 IMPLICIT NONE
+
+CALL INIT_STACK(1)
+
 CALL CNT0
+
 STOP
 END
-
-
-

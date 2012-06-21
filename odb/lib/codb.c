@@ -559,7 +559,7 @@ codb_close_(const int *handle,
 	int j, nchain = 0;
 
 	for (pf = p->funcs; pf; pf = pf->next) {
-	  nullify_forfunc(p->handle, p->poolno, pf->name);
+	  nullify_forfunc(p->handle, p->poolno, pf->it, pf->name);
 	  nchain++;
 	} /* for (pf = p->funcs; pf; pf = pf->next) */
 
@@ -620,6 +620,7 @@ codb_swapout_(const int  *handle,
   boolean AnyPool = (Poolno == -1);
   boolean Save = *save;
   ODB_Pool *p;
+  int it = get_thread_id_();
   DECL_FTN_CHAR(dataname);
 
   ALLOC_FTN_CHAR(dataname);
@@ -628,7 +629,7 @@ codb_swapout_(const int  *handle,
 
   FORPOOL {
     if (MATCHING) { 
-      ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, p_dataname);
+      ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, it, p_dataname);
       
       if (pf) {
 	void *data = pf->data;
@@ -720,13 +721,14 @@ codb_select_(const int *handle,
   int Poolno = *poolno;
   boolean AnyPool = (Poolno == -1);
   ODB_Pool *p;
+  int it = get_thread_id_();
   DECL_FTN_CHAR(dataname);
 
   ALLOC_FTN_CHAR(dataname);
 
   FORPOOL {
     if (MATCHING) {
-      ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, p_dataname);
+      ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, it, p_dataname);
 
       if(pf) {
 	void *data = pf->data;
@@ -794,6 +796,7 @@ codb_mp_select_(const int *handle,
   char *dbname = NULL;
   ODB_PE_Info PEinfo;
   ODB_Pool *p;
+  int it = get_thread_id_();
   DECL_FTN_CHAR(dataname);
   DECL_FTN_CHAR(pevar);
 
@@ -816,7 +819,7 @@ codb_mp_select_(const int *handle,
 
   FORPOOL {
     if (MATCHING) {
-      ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, p_dataname);
+      ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, it, p_dataname);
 	
       if (pf) {
 	void *data = pf->data;
@@ -828,24 +831,25 @@ codb_mp_select_(const int *handle,
 				    NULL, &oldvalue);
 
 	rc = pf->select(data, &PEinfo, -1, NULL);
-	
+
 	if (rc < 0) goto finish;
 	
 	Nrows += rc;
 	
 	pf->dim(data, NULL, &nc, NULL, -1);
-	Ncols  = nc;
+	Ncols = nc;
+
+	if (PEinfo.addr) {
+	  (void) ODB_alter_var(dbname, p_pevar, 
+			       is_table ? NULL : p_dataname,
+			       &oldvalue, NULL);
+	}
       } /* if (pf) */
     } /* if (MATCHING) */
   } /* FORPOOL */
     
  finish:
   if (rc >= 0) {
-    if (PEinfo.addr) {
-      (void) ODB_alter_var(dbname, p_pevar, 
-			   is_table ? NULL : p_dataname,
-			   &oldvalue, NULL);
-    }
     Npes = PEinfo.npes;
     for (PE=1; PE<=Npes; PE++) nrows[PE-1] = PEinfo.nrowvec[PE-1];
     FREE(PEinfo.nrowvec);
@@ -894,13 +898,14 @@ codb_get_npes_(const int *handle,
   int Replicate_PE = 0;
   boolean AnyPool = (Poolno == -1);
   ODB_Pool *p;
+  int it = get_thread_id_();
   DECL_FTN_CHAR(dataname);
 
   ALLOC_FTN_CHAR(dataname);
 
   FORPOOL {
     if (MATCHING) {
-      ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, p_dataname);
+      ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, it, p_dataname);
 
       if (pf) {
 	void *data = pf->data;
@@ -939,6 +944,7 @@ codb_get_rowvec_(const int *handle,
   int PE;
   boolean AnyPool = (Poolno == -1);
   ODB_Pool *p;
+  int it = get_thread_id_();
   DECL_FTN_CHAR(dataname);
 
   ALLOC_FTN_CHAR(dataname);
@@ -947,7 +953,7 @@ codb_get_rowvec_(const int *handle,
 
   FORPOOL {
     if (MATCHING) {
-      ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, p_dataname);
+      ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, it, p_dataname);
 
       if (pf) {
 	void *data = pf->data;
@@ -984,13 +990,14 @@ codb_cancel_(const int *handle,
   int Poolno = *poolno;
   boolean AnyPool = (Poolno == -1);
   ODB_Pool *p;
+  int it = get_thread_id_();
   DECL_FTN_CHAR(dataname);
 
   ALLOC_FTN_CHAR(dataname);
 
   FORPOOL {
     if (MATCHING) {
-      ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, p_dataname);
+      ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, it, p_dataname);
 
       if (pf) {
 	void *data = pf->data;
@@ -1001,6 +1008,116 @@ codb_cancel_(const int *handle,
 
  finish:
   FREE_FTN_CHAR(dataname);
+
+  *retcode = rc;
+}
+
+
+PUBLIC void
+codb_getindex_(const int *handle,
+	       const int  *poolno,
+	       const char *viewname,
+	       const char *tablename,
+	       const int *idxlen,
+	       int idx[],
+	       int *retcode,
+	       /* Hidden arguments */
+	       int viewname_len,
+	       int tablename_len)
+{
+  int rc = 0;
+  int Handle = *handle;
+  int Poolno = *poolno;
+  boolean AnyPool = (Poolno == -1); /* Actually works only for one pool at a time */
+  ODB_Pool *p;
+  int it = get_thread_id_();
+  DECL_FTN_CHAR(viewname);
+  DECL_FTN_CHAR(tablename);
+
+  ALLOC_FTN_CHAR(viewname);
+  ALLOC_FTN_CHAR(tablename);
+
+  FORPOOL {
+    if (MATCHING) {
+      ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, it, p_viewname);
+
+      if (pf) {
+	void *data = pf->data;
+	int *this_idx = pf->getindex(data, p_tablename, &rc);
+	if (rc <= *idxlen && this_idx) {
+	  int i;
+	  for (i=0; i<rc; i++) {
+	    idx[i] = this_idx[i];
+	  }
+	}
+	else if (!this_idx) {
+	  rc = -2; /* No index vector was not found */
+	  goto finish;
+	}
+	else {
+	  rc = -1; /* Not enough space left for outgoing index-vector */
+	  goto finish;
+	}
+	break;  /* for now (... since works only for one pool at a time) */
+      } /* if (pf) */
+    } /* if (MATCHING) */
+  } /* FORPOOL */
+
+ finish:
+  FREE_FTN_CHAR(viewname);
+  FREE_FTN_CHAR(tablename);
+
+  *retcode = rc;
+}
+
+/* 
+   A very dangerous routine: 
+   == With the following routine you can easily destroy/crash
+   your database handling software 
+
+ */
+
+PUBLIC void
+codb_putindex_(const int *handle,
+	       const int  *poolno,
+	       const char *viewname,
+	       const char *tablename,
+	       const int *idxlen,
+	       const int idx[],
+	       int *retcode,
+	       /* Hidden arguments */
+	       int viewname_len,
+	       int tablename_len)
+{
+  int rc = 0;
+  int Handle = *handle;
+  int Poolno = *poolno;
+  boolean AnyPool = (Poolno == -1); /* Actually works only for one pool at a time */
+  ODB_Pool *p;
+  int it = get_thread_id_();
+  DECL_FTN_CHAR(viewname);
+  DECL_FTN_CHAR(tablename);
+
+  ALLOC_FTN_CHAR(viewname);
+  ALLOC_FTN_CHAR(tablename);
+
+  FORPOOL {
+    if (MATCHING) {
+      ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, it, p_viewname);
+
+      if (pf) {
+	if (*idxlen > 0) {
+	  void *data = pf->data;
+         rc = pf->putindex(data, p_tablename, *idxlen, (int *)idx, 0);
+	  break; /* for now (... since works only for one pool at a time) */
+	}
+      } /* if (pf) */
+    } /* if (MATCHING) */
+  } /* FORPOOL */
+
+ finish:
+  FREE_FTN_CHAR(viewname);
+  FREE_FTN_CHAR(tablename);
 
   *retcode = rc;
 }
@@ -1038,6 +1155,7 @@ codb_getsize_(const int *handle,
   int Poolno = *poolno;
   boolean AnyPool = (Poolno == -1);
   ODB_Pool *p;
+  int it = get_thread_id_();
   int Nrows = 0;
   int Ncols = 0;
   DECL_FTN_CHAR(dataname);
@@ -1046,7 +1164,7 @@ codb_getsize_(const int *handle,
 
   FORPOOL {
     if (MATCHING) {
-      ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, p_dataname);
+      ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, it, p_dataname);
 
       if (pf) {
 	void *data = pf->data;
@@ -1198,7 +1316,6 @@ codb_getnames_(const int *handle,
   DECL_FTN_CHAR(dataname);
   DECL_FTN_CHAR(output);
 
-
   ALLOC_FTN_CHAR(dataname);
   if (output_len > 0) ALLOC_OUTPUT_FTN_CHAR(output);
 
@@ -1222,7 +1339,7 @@ codb_getnames_(const int *handle,
 	  char *s = pf->name;
 	  int lens = strlen(s);
 	  if ((What == 3 &&  pf->is_table)||
-	      (What == 4 && !pf->is_table)) {
+	      (What == 4 && !pf->is_table && pf->it == 1)) {
 	    len += lens + 1;
 	    kcols++;
 	  }
@@ -1238,7 +1355,7 @@ codb_getnames_(const int *handle,
 	  FORFUNC {
 	    char *s = pf->name;
 	    if ((What == 3 &&  pf->is_table)||
-		(What == 4 && !pf->is_table)) {
+		(What == 4 && !pf->is_table && pf->it == 1)) {
 	      strcat(p_output,s);
 	      strcat(p_output,"/");
 	    }
@@ -1386,6 +1503,7 @@ codb_getprecision_(const int *handle,
   int rc = 0;
   int Handle = *handle;
   ODB_Pool *p;
+  int it = get_thread_id_();
   DECL_FTN_CHAR(dataname);
 
   ALLOC_FTN_CHAR(dataname);
@@ -1395,7 +1513,7 @@ codb_getprecision_(const int *handle,
 
   FORPOOL {
     if (p->inuse && p->handle == Handle) {
-      ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, p_dataname);
+      ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, it, p_dataname);
 
       if (pf) {
 	void *data = pf->data;
@@ -1510,6 +1628,7 @@ codb_packer_(const int  *handle,
   int rc = 0;
   int Poolno = *poolno;
   boolean AnyPool = (Poolno == -1);
+  int it = get_thread_id_();
   DECL_FTN_CHAR(dataname);
 
   ALLOC_FTN_CHAR(dataname);
@@ -1522,7 +1641,7 @@ codb_packer_(const int  *handle,
 
     FORPOOL {
       if (MATCHING) {
-	ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, p_dataname);
+	ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, it, p_dataname);
 	
 	if (pf) {
 	  void *data = pf->data;  
@@ -1553,16 +1672,21 @@ ODB_add_funcs(ODB_Pool *p, ODB_Funcs *funcs)
     nfuncs = p->nfuncs;
 
     if (funcs) {
+      boolean is_table = IS_TABLE(funcs->name);
       ODB_Funcs *plast  = NULL;
       ODB_Funcs *pf, *this = NULL, *next;
+      int ret = 0;
 
       FORFUNC {
-	if (strequ(pf->name,funcs->name)) {
+	if (strequ(pf->name,funcs->name) &&
+	    (is_table || (!is_table && pf->it == funcs->it))) {
 	  this = pf;
 	  break;
 	}
 	plast = pf;
       }
+
+      if (is_table) funcs->it = 0;
 
       if (!this) { /* Create a new entry */
 	this = funcs;
@@ -1574,23 +1698,21 @@ ODB_add_funcs(ODB_Pool *p, ODB_Funcs *funcs)
 	this = funcs;
       }
 
-      {
-	int ret = put_forfunc(this, p->handle, p->poolno, funcs->name);
-	if (ret < 0) {
-	  char msg[] = "put_forfunc failed";
-	  codb_abort_func_(msg, strlen(msg));
-	}
+      ret = put_forfunc(this, p->handle, p->poolno, funcs->it, funcs->name);
+      if (ret < 0) {
+	char msg[] = "put_forfunc failed";
+	codb_abort_func_(msg, strlen(msg));
       }
 
       this->next = next;
 
       if (plast) plast->next = this;
-
-      p->nfuncs = nfuncs;
-
+      
       if (!p->funcs) p->funcs = this; /* Start chaining now */
-    }
-  }
+	
+      p->nfuncs = nfuncs;
+    } /* if (funcs) */
+  } /* if (p) */
 
   return nfuncs;
 }
@@ -1606,13 +1728,14 @@ codb_gethandle_(const int *handle,
   int rc = -1;
   int Handle = *handle;
   ODB_Pool *p;
+  int it = get_thread_id_();
   DECL_FTN_CHAR(dataname);
 
   ALLOC_FTN_CHAR(dataname);
   
   FORPOOL {
     if (p->inuse && p->handle == Handle) {
-      ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, p_dataname);
+      ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, it, p_dataname);
 
       if (pf) {
 	rc = pf->vhandle; /* Return VIEW or TABLE handle */
@@ -1641,13 +1764,14 @@ codb_get_view_info_(const int *handle,
   int Nview_info = *nview_info;
   int Handle = *handle;
   ODB_Pool *p;
+  int it = get_thread_id_();
   DECL_FTN_CHAR(dataname);
 
   ALLOC_FTN_CHAR(dataname);
 
   FORPOOL {
     if (p->inuse && p->handle == Handle) {
-      ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, p_dataname);
+      ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, it, p_dataname);
 	
       if (pf) {
 	if (Nview_info >= 1) {
@@ -1679,6 +1803,7 @@ codb_sortkeys_(const int *handle,
   int Nkeys = *nkeys;
   int Handle = *handle;
   ODB_Pool *p;
+  int it = get_thread_id_();
   DECL_FTN_CHAR(dataname);
 
   ALLOC_FTN_CHAR(dataname);
@@ -1686,7 +1811,7 @@ codb_sortkeys_(const int *handle,
   if (!IS_TABLE(p_dataname)) {
     FORPOOL {
       if (p->inuse && p->handle == Handle) {
-	ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, p_dataname);
+	ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, it, p_dataname);
 	
 	if (pf) {
 	  void *data = pf->data;
@@ -1731,13 +1856,14 @@ codb_sqlprint_(const int *handle,
       int Poolno = -1;
       boolean AnyPool = 1;
       ODB_Pool *p;
+      int it = get_thread_id_();
       DECL_FTN_CHAR(dataname);
       
       ALLOC_FTN_CHAR(dataname);
       
       FORPOOL {
 	if (MATCHING) {
-	  ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, p_dataname);
+	  ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, it, p_dataname);
 	  
 	  if (pf) {
 	    rc = pf->sql(fp, 0, ": ", NULL, NULL);

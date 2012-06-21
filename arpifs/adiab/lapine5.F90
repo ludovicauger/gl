@@ -22,10 +22,7 @@ USE YOMDIM   , ONLY : NDGSAG   ,NDGSAL   ,&
             &NRLEVX   ,LGPO3    ,LGPL     ,LGPI     ,&
             &LGPA     ,LSPL     ,LSPI     ,LSPA     ,LSPO3
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LNHDYN   ,LRPLANE  ,&
-! === begin of obsolete SLNI3TL scheme ========================================
-            &LVENIN
-! ===  end  of obsolete SLNI3TL scheme ========================================
+USE YOMCT0   , ONLY : LNHDYN   ,LRPLANE
 USE YOMDYN   , ONLY : NITMP    ,&
             &VMAX1    ,VMAX2    ,VESL     ,VETAON   ,&
             &VETAOX   ,LADVAMV  ,LADVF    ,&
@@ -33,7 +30,7 @@ USE YOMDYN   , ONLY : NITMP    ,&
 USE YOMCST   , ONLY : RPI      ,ROMEGA   ,RA
 USE YOMLEG   , ONLY : RLATI    ,RIPI0    ,RIPI1    ,RIPI2
 USE YOMGEM   , ONLY : NLOENG   ,VETAH    ,VDELB    ,VETAF    ,&
-            &VCUICO   ,NVAUTF   ,NVAUTN   ,&
+            &VCUICO   ,NVAUTF   ,&
             &NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,R4JP     ,&
             &RC2P1    ,RC2M1    ,VRLEVX
 USE YEMGEO   , ONLY : EDELX    ,EDELY
@@ -316,7 +313,7 @@ CALL SLADJTR(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,NDGSAH,NDGENH &
            &,NULOUT,KBUF,ISTALAT,KBUFP,NITMP &
            &,LRPLANE,LLSETTLS,LELTRA &
            &,PURL05,PVRL05,PWRL05,PURL5,PVRL5,PWRL5 &
-           &,VETAF,VETAH,NVAUTF,NVAUTN,VCUICO,NRLEVX,VRLEVX &
+           &,VETAF,VETAH,NVAUTF,VCUICO,NRLEVX,VRLEVX &
            &,NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,RPI,ZDEPI,ZPIS2 &
            &,RDTSA,RDTS62,RDTS22,RTDT &
            &,RLOCEN,RMUCEN,ZLSDEPI,RLATI(NDGSAH),RIPI0(NDGSAH)&
@@ -341,13 +338,10 @@ LLVSEP=.FALSE.
 CALL LAIDEP(KASLB1,KPROMA,KSTART,KPROF,NFLEVG &
  &,NDGSAH,NDGENH,KFLDN,KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG &
  &,IHVIO,LLVSEP,KBUF,ISTALAT &
-! === begin of obsolete SLNI3TL scheme ========================================
- &,LVENIN &
-! ===  end  of obsolete SLNI3TL scheme ========================================
  &,LLADJO,LRPLANE &
  &,PINDX,PINDY &
  &,VETAF,VETAH,VETAON,VETAOX &
- &,NRLEVX,NVAUTF,NVAUTN,VCUICO,VRLEVX &
+ &,NRLEVX,NVAUTF,VCUICO,VRLEVX &
  &,NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,RPI,ZDEPI,ZPIS2 &
  &,RLOCEN,RMUCEN,ZLSDEPI,RLATI(NDGSAH),RIPI0(NDGSAH)&
  &,RIPI1(NDGSAH),RIPI2(NDGSAH) &

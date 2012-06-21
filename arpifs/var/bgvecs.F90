@@ -60,10 +60,11 @@ subroutine bgvecs
 
 USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG   ,NPROMA
 USE YOMCT0   , ONLY : LFDBOP   ,LOBS
-USE YOMCVA   , ONLY : NVADIM   ,SCALP    ,SCALPSQRT
+USE YOMCVA   , ONLY : NVADIM   ,SCALPSQRT_DV
 USE YOMVAR   , ONLY : NBGVECS  ,MBGVEC   ,NOANEF    ,LTWBGV   ,LWRIBVEC ,&
             &LBGTRUNC ,LBGM     ,LBGOBS
 USE YOMJG    , ONLY : LSUBFG    ,NOFCEF
+USE YOMJGPV  , ONLY : LBALPV
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMFCEB  , ONLY : NFCEBVO  ,NFCEBQ   ,FCEBUF
 USE YOMANEB  , ONLY : NANEBQ   ,NANEBVO  ,ANEBUF
@@ -78,20 +79,17 @@ IMPLICIT NONE
 
 
 REAL_B :: zchi(NVADIM),zane(NPROMA,NOANEF),zfce(NPROMA,NOFCEF)
-REAL_B :: zmult(NVADIM)
 
 type (distributed_vector) :: zchi_dv
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: idum, iendc, iendrow, ilon, imaxrecs, IOUTTYPE,&
-             &ipct, ireads, irof, istc, istrow, ji, jjpct, &
-             &jk, jkglo, jlat, jlev, jlon, jn
+INTEGER_M :: iendc, IOUTTYPE, ipct, istc, jk, jkglo, jlev, jn
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LL131TL, llfdbop, LLOBS, LLPPTSF
 
 !     LOCAL REAL SCALARS
-REAL_B :: zdum, zrnbg
+REAL_B :: zrnbg
 
 
 INTERFACE
@@ -128,13 +126,6 @@ IF (NBGVECS > 0) THEN
     CALL SUPP (' ')
   endif
 
-  zmult(:)=scalp(:)
-  do ji=1,NVADIM
-    if (zmult(ji) /= _ZERO_) then
-      zmult(ji) = _ONE_/sqrt(zmult(ji))
-    endif
-  enddo
-
 !--- Take Bg to Fourier space.
   IF(.NOT.(LBGM .OR. LTRAJGP)) THEN
     CALL get_traj_spec(SP5A3,SP5A2)
@@ -155,12 +146,12 @@ IF (NBGVECS > 0) THEN
 
     CALL SETRAN (jn)
     call gasdev (zchi,NVADIM)
-    zchi(:) = zmult(:)*zchi(:)
+    zchi_dv = zchi(:)
+    zchi_dv%local(:) = zchi_dv%local(:) / SCALPSQRT_DV%local(:)
 
 !--- transform to model variable space
 
     LSUBFG = .false.
-    zchi_dv = zchi(:)
     call CHAVARIN (zchi_dv)
     LSUBFG = .true.
 
@@ -168,6 +159,11 @@ IF (NBGVECS > 0) THEN
     IF(LBGM) call CNT3TL
 
 !--- transform to grid space and accumulate variances
+
+    IF (LBALPV) THEN
+!   Eliminate unbalanced vorticity
+      call balstpvinv
+    ENDIF
 !--- radiance computation needs trajectory, so use TL routines.
 
     CALL SETRAN (jn+10000)

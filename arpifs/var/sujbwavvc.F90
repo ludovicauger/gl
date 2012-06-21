@@ -1,21 +1,25 @@
-SUBROUTINE SUJBWAVVC (KPROMA,KMAXFLDS,KNGPBLKS,PGPP,&
-                      &KVORT0,KDIVT0,KTT0,KQT0,KO3T0,KSVT0,KSPT0)
+SUBROUTINE SUJBWAVVC (KSCALE,KNUMB,PLON,PLAT,PVOR,PDIV,PT,PQ,PO3,PSV,PSP)
 
 !      SUJBWAVVC - Calculate vertical correlations for wavelet Jb
+
+!     NB: This routine does not give bit-identical results if you change
+!     the number of processors. This is OK because it is only called when
+!     calculating the Jb statistics.
 
 !     Arguments :
 !     -----------
 !     Input:
-!       KPROMA,KMAXFLDS,KNGPBLKS - dimensioning for PGPP
+!       KSCALE - Wavelet scale
+!       KNUMB - number of elements for which computations are performed
 !       PLON   - longitudes of gridpoints
 !       PLAT   - latitudes of gridpoints
-!       KVORT0 - index to zonal wind at time t
-!       KDIVT0 - index to meridional wind at time t
-!       KTT0   - index to temperature at time t
-!       KQT0   - index to specific humidity at time t
-!       KO3T0  - index to ozone at time t
-!       KSVT0  - index to passive tracer at time t
-!       KSPT0  - index to surface pressure variable at time t
+!       PVOR - zonal wind
+!       PDIV - meridional wind
+!       PT   - temperature
+!       PQ   - specific humidity
+!       PO3  - ozone
+!       PSV  - passive tracer
+!       PSP  - surface pressure
 
 !     Implicit Output: VCORVO, etc. vertical correlation structures
 
@@ -26,52 +30,50 @@ SUBROUTINE SUJBWAVVC (KPROMA,KMAXFLDS,KNGPBLKS,PGPP,&
 !     --------------
 !     ORIGINAL   1998-06-23.
 !     M. Fisher :2000-08-24 - Distributed the matrices
+!     M. Fisher :2001-10-09 - Reordered the calculation to avoid excessive
+!                             message passing.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,LSPO3
+USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,NPROMA   ,LSPO3
 USE YOMJG    , ONLY : LNOQ
-USE YOMWAVELET,ONLY : MSCALE   ,WAVELET_VCOR_STRUCT,&
-                      &VCORVO, VCORTPS, VCORD, VCORQ, VCORO3
-USE MPL_MODULE
+USE YOMWAVELET,ONLY : VCORVO, VCORTPS, VCORD, VCORQ, VCORO3
 
+INTEGER_M, INTENT(IN) :: KSCALE, KNUMB
+REAL_B, DIMENSION(NPROMA,NFLEVG), INTENT(IN)  :: PVOR, PDIV,  PT,   PQ,  PO3
+REAL_B, DIMENSION(NPROMA),        INTENT(IN)  :: PSP, PLON, PLAT
+REAL_B, DIMENSION(NPROMA,NFLEVG,NFPASS), INTENT(IN)  :: PSV
 
-IMPLICIT NONE
-
-INTEGER_M, INTENT(IN) :: KPROMA,KMAXFLDS,KNGPBLKS, &
-                       & KVORT0,KDIVT0,KTT0,KQT0,KO3T0,KSVT0,KSPT0
-REAL_B, DIMENSION(KPROMA,KMAXFLDS,KNGPBLKS), INTENT(IN) :: PGPP
-
-REAL_B :: ZTPS0(KPROMA,NFLEVG+1,KNGPBLKS)
+REAL_B :: ZTPS0(NPROMA,NFLEVG+1)
 
 !     ------------------------------------------------------------------
 
 !                   Vorticity
 
-CALL UPDM (PGPP,KVORT0,NFLEVG,VCORVO(MSCALE))
+CALL UPDM (PVOR,NFLEVG,VCORVO(KSCALE))
 
 !                 Divergence
 
-CALL UPDM (PGPP,KDIVT0,NFLEVG,VCORD(MSCALE))
+CALL UPDM (PDIV,NFLEVG,VCORD(KSCALE))
 
 !                 Unbalanced Mass
 
-ZTPS0(:,1:NFLEVG,:) = PGPP(:,KTT0:KTT0+NFLEVG-1,:)
-ZTPS0(:,NFLEVG+1,:) = PGPP(:,KSPT0,:)
+ZTPS0(1:KNUMB,1:NFLEVG) = PT(1:KNUMB,:)
+ZTPS0(1:KNUMB,NFLEVG+1) = PSP(1:KNUMB)
 
-CALL UPDM (ZTPS0,1,NFLEVG+1,VCORTPS(MSCALE))
+CALL UPDM (ZTPS0,NFLEVG+1,VCORTPS(KSCALE))
 
 !                 Specific humidity
 
 IF (.NOT.LNOQ) THEN
-  CALL UPDM (PGPP,KQT0,NFLEVG,VCORQ(MSCALE))
+  CALL UPDM (PQ,NFLEVG,VCORQ(KSCALE))
 ENDIF
 
 !                 Ozone
 
 IF (LSPO3) THEN
-  CALL UPDM (PGPP,KO3T0,NFLEVG,VCORO3(MSCALE))
+  CALL UPDM (PO3,NFLEVG,VCORO3(KSCALE))
 ENDIF
 
 !                 Passive Tracer
@@ -79,169 +81,74 @@ ENDIF
 RETURN
 
 CONTAINS
-SUBROUTINE UPDM (PGPBUF,KPLEV1,KNLEVG,PVC)
+SUBROUTINE UPDM (PGPBUF,KNLEVG,PVC)
 
 USE YOMCST   , ONLY : RPI
-USE YOMMP    , ONLY : MYPROC, NPRCIDS, MYSETA, MYSETB, NPTRFRSTLAT
+USE YOMMP    , ONLY : MYPROC, NPRCIDS, MYSETA, MYSETB
 USE YOMCT0   , ONLY : NPROC,  NPRGPNS
-USE YOMGEM   , ONLY : NSTAGP, NLOENG, NGPTOT, NGPTOTG, NBDYSZ
-USE YOMDIM   , ONLY : NDGLG
-USE YOMGC    , ONLY : GELAM, GELAT
-USE YOMTAG   , ONLY : MTAGDISTGP
 USE YOMMPI   , ONLY : MREALT
+USE YOMWAVELET,ONLY : WAVELET_VCOR_STRUCT, GRID_DEFINITION
+USE MPL_MODULE
 
-REAL_B, DIMENSION(:,:,:), INTENT(IN) :: PGPBUF
-INTEGER_M, INTENT(IN) :: KPLEV1, KNLEVG
 
-TYPE(WAVELET_VCOR_STRUCT), INTENT(INOUT) :: PVC
+IMPLICIT NONE
 
-INTEGER_M, PARAMETER :: JP_BATCH_SIZE=20000
+INTEGER, INTENT(IN) :: KNLEVG
+REAL_B, DIMENSION(NPROMA,KNLEVG), INTENT(IN) :: PGPBUF
+TYPE (WAVELET_VCOR_STRUCT):: PVC
 
-INTEGER_M :: JLATGP, JLONGP, ILAT, ILON, JLON, JLAT, JI, JJ, ILM, &
-           & ITAG, IGP, ILATN, I_BATCH_SIZE, &
-           & JRECEIVER, IRECEIVER, JSENDER, ISENDER, JCOL, ICHUNK, I
-INTEGER_M :: IGM(JP_BATCH_SIZE), IPE(JP_BATCH_SIZE), IL(JP_BATCH_SIZE)
-REAL_B    :: ZLONGP, ZLATGP, ZDLON
-REAL_B    :: ZCOLUMN(KNLEVG,JP_BATCH_SIZE), ZGELAMG(NGPTOTG), ZGELATG(NGPTOTG)
+!     ------------------------------------------------------------------
 
-INTERFACE
-#include "gatherbdy.h"
-END INTERFACE
+INTEGER_M :: ILM, JGP, ILATN, JJ, JI, JLAT, JLON
+REAL_B    :: ZLONGP, ZLATGP, ZCOLUMN(KNLEVG)
 
-!     Gather the longitudes and latitudes of all gridpoints
+!     Loop over gridpoints
 
-CALL GATHERBDY (GELAM,ZGELAMG)
-CALL GATHERBDY (GELAT,ZGELATG)
+DO JGP=1,KNUMB
+  ZLONGP=PLON(JGP)
+  ZLATGP=PLAT(JGP)
 
-!     Loop over all gridpoints
+!         Find which matrix is updated by the gridpoint
 
-ITAG=MTAGDISTGP
-IGP=0
-I_BATCH_SIZE=0
-
-DO JLATGP=1,NDGLG
-  DO JLONGP=1,NLOENG(JLATGP)
-    IGP =IGP +1
-    I_BATCH_SIZE = I_BATCH_SIZE+1
-    ZLONGP=ZGELAMG(IGP)
-    ZLATGP=ZGELATG(IGP)
-
-!     Translate global indices to local indices and processor number
-
-    CALL GL2LL (JLATGP,JLONGP,IPE(I_BATCH_SIZE),ILAT,ILON)
-
-    IL(I_BATCH_SIZE)=ILON+NSTAGP(ILAT)-1
-
-!     Find out which processor needs the column, and which matrix is
-!     updated by the column.
-
-    ILATN=1
-    DO JLAT=1,PVC%NLATSG-1
-      IF (ZLATGP>0.5_JPRB*(PVC%LATSG(JLAT)+PVC%LATSG(JLAT+1))) EXIT
-      ILATN=ILATN+1
-    ENDDO
-
-    I=SUM(PVC%NLONSG(1:ILATN-1))+1
-    ZDLON  = 2.0_JPRB * RPI / PVC%NLONSG(ILATN)
-    DO JLON=1,PVC%NLONSG(ILATN)-1
-      IF (ABS(PVC%LON0G(ILATN)+REAL(JLON-1,JPRB)*ZDLON - ZLONGP) &
-        &   <=0.5_JPRB*ZDLON  .OR.  &
-        & ABS(PVC%LON0G(ILATN)+REAL(JLON-1,JPRB)*ZDLON - ZLONGP) &
-        &   >=2.0_JPRB*RPI-0.5*ZDLON ) EXIT
-      I=I+1
-    ENDDO
-    IGM(I_BATCH_SIZE)=I
-
-!     Cycle the loop until we have processed JP_BATCH_SIZE gridpoints
-
-    IF (I_BATCH_SIZE<JP_BATCH_SIZE .AND. IGP/=NGPTOTG) CYCLE
-
-!     Send all the columns which I own and which IRECEIVE wants
-
-    ITAG=ITAG+1
-    IRECEIVER=MYPROC
-
-    DO JRECEIVER=1,NPROC-1
-      IRECEIVER=1+MOD(IRECEIVER,NPROC)
-
-      ICHUNK=0
-      DO JCOL=1,I_BATCH_SIZE
-        IF (MYPROC == IPE(JCOL) .AND. PVC%NPELIST(IGM(JCOL))==IRECEIVER) THEN
-          ICHUNK=ICHUNK+1
-          ZCOLUMN(:,ICHUNK) = &
-    &      PGPBUF(1+MOD(IL(JCOL)-1,KPROMA),KPLEV1:KPLEV1+KNLEVG-1, &
-    &             1+(IL(JCOL)-1)/KPROMA)
-        ENDIF
-      ENDDO
-
-      IF (ICHUNK>0) THEN
-        CALL MPL_SEND (ZCOLUMN(:,1:ICHUNK), KDEST=NPRCIDS(IRECEIVER), &
-               &       KTAG=ITAG, CDSTRING='SUJBWAVVC:')
-      ENDIF
-    ENDDO
-
-!     Loop over processors which are sending me stuff, starting with myself
-
-    ISENDER=MYPROC-1
-
-    SENDER_LOOP: DO JSENDER=1,NPROC
-      ISENDER=1+MOD(ISENDER,NPROC)
-
-      ICHUNK=0
-      DO JCOL=1,I_BATCH_SIZE
-        IF (ISENDER == IPE(JCOL) .AND. PVC%NPELIST(IGM(JCOL))==MYPROC) THEN
-          ICHUNK=ICHUNK+1
-          IF (ISENDER==MYPROC) THEN
-            ZCOLUMN(:,ICHUNK) = &
-    &        PGPBUF(1+MOD(IL(JCOL)-1,KPROMA),KPLEV1:KPLEV1+KNLEVG-1, &
-    &               1+(IL(JCOL)-1)/KPROMA)
-          ENDIF
-        ENDIF
-      ENDDO
-
-      IF (ICHUNK>0 .AND. ISENDER/=MYPROC) THEN
-        CALL MPL_RECV (ZCOLUMN(:,1:ICHUNK), KSOURCE=NPRCIDS(ISENDER), &
-               &       KTAG=ITAG, CDSTRING='SUJBWAVVC:')
-      ENDIF
-
-!     Update the covariances and means using running-mean formulae
-!     (with Bessel's correction in the casse of the covariances).
-
-      ICHUNK=0
-      DO JCOL=1,I_BATCH_SIZE
-        IF (ISENDER == IPE(JCOL) .AND. PVC%NPELIST(IGM(JCOL))==MYPROC) THEN
-          ICHUNK=ICHUNK+1
-
-          ILM=PVC%INDEXG2L(IGM(JCOL))
-          PVC%NSAMPS(ILM)=PVC%NSAMPS(ILM)+1
-
-          IF (PVC%NSAMPS(ILM)>1) THEN
-!OCL NOVREC
-            DO JJ=1,KNLEVG
-              DO JI=1,KNLEVG
-                PVC%MATS(JI,JJ,ILM) =                            &
-                   &  ( REAL(PVC%NSAMPS(ILM)-2,JPRB)             &
-                   &   /REAL(PVC%NSAMPS(ILM)-1,JPRB))            &
-                   & *PVC%MATS(JI,JJ,ILM)                        &
-                   & + (ZCOLUMN(JI,ICHUNK)-PVC%SAMPAV(JI,ILM))   &
-                   &  *(ZCOLUMN(JJ,ICHUNK)-PVC%SAMPAV(JJ,ILM))   &
-                   &  /REAL(PVC%NSAMPS(ILM),JPRB)
-              ENDDO
-            ENDDO
-          ENDIF
-
-          PVC%SAMPAV(:,ILM) = PVC%SAMPAV(:,ILM)            &
-                 & + (ZCOLUMN(:,ICHUNK)-PVC%SAMPAV(:,ILM)) &
-                 &  /REAL(PVC%NSAMPS(ILM),JPRB)
-        ENDIF
-      ENDDO
-
-    ENDDO SENDER_LOOP
-
-!    End of global loop over gridpoints
-
-    I_BATCH_SIZE=0
+  ILATN = 1
+  DO JLAT=1,PVC%NLATS-1
+    IF (ZLATGP > 0.5_JPRB*( PVC%LATSG(JLAT+PVC%NLAT_OFFSET  ) &
+                           +PVC%LATSG(JLAT+PVC%NLAT_OFFSET+1))) EXIT
+    ILATN=ILATN+1
   ENDDO
+
+  ILM=SUM(PVC%NLONS(1:ILATN-1))+1
+  DO JLON=1,PVC%NLONS(ILATN)-1
+    IF (ABS( PVC%LON0G(ILATN+PVC%NLAT_OFFSET) &
+      &     +REAL(JLON-1+PVC%NLON_OFFSET(ILATN),JPRB)*PVC%DLON(ILATN) &
+      &     -ZLONGP) <=0.5_JPRB*PVC%DLON(ILATN)  .OR.  &
+      & ABS( PVC%LON0G(ILATN+PVC%NLAT_OFFSET) &
+      &     +REAL(JLON-1+PVC%NLON_OFFSET(ILATN),JPRB)*PVC%DLON(ILATN) &
+      &     -ZLONGP) >=2.0_JPRB*RPI-0.5*PVC%DLON(ILATN) ) EXIT
+    ILM=ILM+1
+  ENDDO
+
+!         Update the matrix using a running mean formula
+
+  PVC%NSAMPS(ILM) = PVC%NSAMPS(ILM) + 1
+
+  ZCOLUMN(:) = PGPBUF(JGP,:)
+
+!OCL NOVREC
+  DO JJ=1,KNLEVG
+    DO JI=1,KNLEVG
+      PVC%MATS(JI,JJ,ILM) =                            &
+         &   (REAL(PVC%NSAMPS(ILM)-1,JPRB)/REAL(PVC%NSAMPS(ILM),JPRB))  &
+         &  *PVC%MATS(JI,JJ,ILM)                        &
+         & + (ZCOLUMN(JI)-PVC%SAMPAV(JI,ILM))   &
+         &  *(ZCOLUMN(JJ)-PVC%SAMPAV(JJ,ILM))   &
+         &  *( REAL(PVC%NSAMPS(ILM)-1,JPRB) &
+         &    /(REAL(PVC%NSAMPS(ILM),JPRB)*REAL(PVC%NSAMPS(ILM),JPRB)))
+    ENDDO
+  ENDDO
+
+  PVC%SAMPAV(:,ILM) = PVC%SAMPAV(:,ILM)            &
+      & + (ZCOLUMN(:)-PVC%SAMPAV(:,ILM))/REAL(PVC%NSAMPS(ILM),JPRB)
 ENDDO
 
 RETURN

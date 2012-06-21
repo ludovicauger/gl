@@ -8,9 +8,9 @@ USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NSPEC2   ,NCPEC    ,&
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPSP
 USE YOMDYN   , ONLY : TSTEP    ,TDT
 USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMODM   ,NVMOD    ,&
-            &NVMODPP  ,LRPIMP   ,LSPNDG   ,LRSPSL
+            &NVMODPP  ,LRPIMP   ,LSPNDG   ,LRSPSL   ,LEULNMI
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NSTART
+USE YOMCT0   , ONLY : NSTART   ,LSLAG    ,LTWOTL
 USE YOMCT1   , ONLY : N1SDI
 USE YOMCT3   , ONLY : NSTEP
 USE YOMLAP   , ONLY : NASM0    ,NSTREL   ,NSPZERO
@@ -25,7 +25,7 @@ IMPLICIT NONE
 INTEGER_M :: I, IMODE, IMODES, ISPACE, J, JITER, JK, JN
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLRSPSL
+LOGICAL :: LLRSPSL, LLSLAGX, LLTWOTLX
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZT1, ZT2
@@ -89,7 +89,8 @@ REAL_B :: ZT1, ZT2
 !        D. Giard  : 95-09-06 : corrections
 !        M.Hamrud  : 95-10-30 : Changed CLCONF def.
 !        L Isaksen : 96-02-02 : Message Passing option added
-D.Dent     : 97-10-03 : Changed SECOND to USER_CLOCK
+!        D.Dent     : 97-10-03 : Changed SECOND to USER_CLOCK
+!        C.Temperton: 01-01-24 : Add LEULNMI to TL code
 !***************************************************************************
 #endif
 
@@ -158,6 +159,18 @@ ENDIF
 IF (LRPIMP) THEN
   IMODES = NVMOD
   CALL RDPINMI(IMODES,ZFP,ZFQ,ZB,ZLOW,ZUP,ZC,ZDIAG)
+ENDIF
+
+!*    0.5    RESET SEMI-LAGRANGIAN SWITCH.
+
+! Convert to Eulerian model for computation of tendencies,
+! having first saved the value of the semi-Lagrangian switch.
+
+IF (LEULNMI) THEN
+  LLSLAGX  = LSLAG
+  LSLAG  = .FALSE.
+  LLTWOTLX = LTWOTL
+  LTWOTL = .FALSE.
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -313,6 +326,13 @@ ITERATION_LOOP: DO JITER=1,NITNMI
 ENDDO ITERATION_LOOP
 
 CALL UPDTIM(0,TDT,TSTEP,.FALSE.)
+
+!*    5.1   RESET SEMI-LAGRANGIAN SWITCH.
+
+IF (LEULNMI) THEN
+  LSLAG  = LLSLAGX
+  LTWOTL = LLTWOTLX
+ENDIF
 
 997 FORMAT (1X,A,'':'',A,'':'',A,1X,F11.5,' CPU S IN ITERATION')
 998 FORMAT (' INITIAL. , 3D NNMI : ITERATION ',I2,' / ',I2)

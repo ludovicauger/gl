@@ -74,9 +74,10 @@ SUBROUTINE FGWND(KSET,KCURRPO,KCURLPO)
 
 !**   MODIFICATIONS
 !     -------------
-!        H. Jarvinen 12 Dec 1996 : A modified subroutine call
-!     98-05-15 Erik Andersson - Changed BgQC limits, in namelist.
-
+!        H. Jarvinen    12 Dec 1996 : A modified subroutine call
+!        Erik Andersson 15 May 1998 : Changed BgQC limits, in namelist.
+!        Niels Bormann  22 June 2001 : Optional SATOB FG check
+!     
 !     ------------------------------------------------------------------
 
 
@@ -102,6 +103,9 @@ USE YOMRPLIM , ONLY : RP700
 USE YOMTHLIM , ONLY : RSCAWLI  ,RSCATLI
 USE YOMCOSJO , ONLY : RBGQC    ,NVAR_U10 ,NVAR_U
 USE YOMDB
+USE YOMTVRAD , ONLY : SATOBGRP_TABLE
+USE YOMOBSET , ONLY : MTYPOB
+USE yom_amv_reassign, ONLY : tpc_info, npc_info
 
 IMPLICIT NONE
 
@@ -110,13 +114,11 @@ INTEGER_M :: KCURRPO
 INTEGER_M :: KSET
 INTEGER_M :: KCURLPO
 
-CHARACTER(LEN=8) CLSTID
-
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IABNOB, ICDTYP, ICMOCH, IDIRFL, IFLAG,&
             &IOBTYP, IPOSM, IU,&
             &IV, IVAR, IVARU, IVARV, IVCO
-INTEGER_M :: JFLAG
+INTEGER_M :: JFLAG, IGRP
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLFAIL, LLPRINT
@@ -147,6 +149,7 @@ ZLS     = ECLSMA(IABNOB)
 ZCI     = ECCI(IABNOB)
 LLFAIL  = .FALSE.
 LLPRINT = .FALSE.
+IGRP    = MOD(MTYPOB(KSET)/100,100)
 !*
 !     ------------------------------------------------------------------
 
@@ -332,6 +335,10 @@ ELSEIF(IOBTYP == NTEMP .AND. ICDTYP == NTDROP .AND. LTARGDROP)   THEN
 !           4.5  SATOB
 
 ELSEIF(IOBTYP == NSATOB) THEN
+  IF(ABS(ZOBLAT) > 20._JPRB) THEN
+    ZREJMOD = ZREJMOD * SATOBGRP_TABLE(IGRP)%zrejmod_factor
+  ENDIF
+
 !*
 !              4.5.1   RELAX FLAG LIMIT FOR LOW LEVEL SATOB
 
@@ -339,25 +346,13 @@ ELSEIF(IOBTYP == NSATOB) THEN
     ZREJMOD = _TWO_
   ENDIF
 !*
-!              4.5.2   RELAX FLAG LIMIT FOR METEOSAT IN SH EXTRATROPICS
+!              4.5.2   ASYMMETRIC SATOB-FIRST-GUESS CHECK
 
   ZREJLAT = 20._JPRB
-  IF(ZOBLAT <= -ZREJLAT) THEN
-    CLSTID = TRANSFER(ROBHDR(KCURRPO,MDBSID), CLSTID)
-    IF(CLSTID == '     004'.OR.CLSTID == '     005') THEN
-      ZREJMOD = _TWO_
-      IF(LSCDPR) THEN
-        WRITE(*,*) ' FGWND: RELAX FLAG LIMIT FOR METEOSAT 4&5 '
-      ENDIF
-    ENDIF
-  ENDIF
-!*
-!              4.5.3   ASYMMETRIC SATOB-FIRST-GUESS CHECK
-
   ZWDIFF = 4._JPRB
   ZWNDOB = SQRT(ZU*ZU + ZV*ZV)
   ZWNDFG = SQRT(ZUFG*ZUFG + ZVFG*ZVFG)
-  IF((ZWNDFG-ZWNDOB) > ZWDIFF) THEN
+  IF((ZWNDFG-ZWNDOB) > ZWDIFF .AND. SATOBGRP_TABLE(IGRP)%asym_fgcheck) THEN
     MOBODY(IU,MDBDEV1) = ICHEV1( MOBODY(IU,MDBDEV1),ND1EVENT(10))
     MOBODY(IV,MDBDEV1) = ICHEV1( MOBODY(IV,MDBDEV1),ND1EVENT(10))
 !*

@@ -1,43 +1,20 @@
 SUBROUTINE SUIOS
 
-
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLSUR   ,&
-            &NFLEVL   ,NFLEVG   ,NFTHER   ,NFPASS   ,NPROMA   ,&
-            &NFGPUA   ,NGTC     ,NG2D9    ,NG3D9    ,NG3D5    ,&
-            &NG3D1N   ,NFLILT0  ,NFLILT5  ,NSMAX    ,NSPOLEG  ,&
-            &NCMAX    ,NXMAX    ,NLEI3    ,NLED1    ,NLED3    ,&
-            &NFPGT1   ,NFPAUXB  ,NFPGT0B
-USE YOMCT0   , ONLY : CNMEXP   ,NCONF    ,NSTART   ,&
-            &NSTOP    ,NPRTRW   ,&
-            &LFPOS    ,LOBSC1
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMIOS   , ONLY : JPLWFIO  ,&
-            &CIOSPRF  ,CIOTMRF  ,CIOISPRF ,&
+USE YOMDIM   , ONLY :  NFLEVL   ,NFLEVG   ,NFTHER   ,NFPASS   ,&
+            &NSPOLEG  ,&
+            &NLEI3
+USE YOMCT0   , ONLY :  CNMEXP   ,NPRTRW
+USE YOMCT0B  , ONLY :  LECMWF
+USE YOMIOS   , ONLY :  CIOSPRF  ,CIOTMRF  ,CIOGUARF ,&
+            &CIOISPRF ,&
             &CIOSURF  ,CIOFURF  ,CIODDHRF ,CIOXURF  ,CFRCF    ,&
-            &CIOGUARF ,&
-            &NBLIOLP  ,&
             &NLEI3D   ,NSPOLEGD ,&
-            &NUBLITB  ,NUBLITD  ,NUBLITP  ,&
-            &NUBLITB5 ,NUBLITD5 ,&
-            &NUBLDTCA ,NUBLDTCB ,NUBLDTCC ,&
-            &NUBLDTCP ,&
-            &NBLMIO   ,&
-            &NPCKFT9  ,NEXPBT9  ,&
-            &NPCKFGU  ,NEXPBGU  ,&
-            &NPCKFGP  ,NEXPBGP  ,&
-            &NPCKFGP5 ,NEXPBGP5 ,&
-            &NPCKFCF  ,NEXPBCF  ,&
-            &NPCKFXF  ,NEXPBXF  ,&
-            &NPCKFGX  ,NEXPBGX  ,&
-            &NUBLITTC ,NUBLDTTC
+            &NPCKFT9  ,NPCKFGU  ,NPCKFGP  ,NPCKFGP5 ,NPCKFCF  ,&
+            &NPCKFXF  ,NPCKFGX
 USE YOMPPW   , ONLY : NG3D1P   ,NG3D1M
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMCFU   , ONLY : NFDCFU   ,LCUMFU
-USE YOMXFU   , ONLY : NFDXFU   ,LXFU
-USE YOMNMIA  , ONLY : NITNMI   ,NVMODM   ,LRPIMP   ,LNOINI
-USE YOMCVA   , ONLY : NVADIM
 USE YOMMP    , ONLY : NPSP
 
 #ifdef DOC
@@ -127,19 +104,12 @@ CIODDHRF = 'ddhrf'
 CIOISPRF = 'isprf'
 
 NPCKFGP  = 1
-NEXPBGP  = 6
 NPCKFGP5 = 1
-NEXPBGP5 = 6
 NPCKFT9  = 1
-NEXPBT9  = 6
 NPCKFGU  = 1
-NEXPBGU  = 6
 NPCKFCF  = 1
-NEXPBCF  = 6
 NPCKFXF  = 1
-NEXPBXF  = 6
 NPCKFGX  = 1
-NEXPBGX  = 6
 
 !        1.1.2 Modify default values according to LECMWF
 
@@ -161,16 +131,15 @@ CALL POSNAM(NULNAM,'NAMIOS')
 READ(NULNAM,NAMIOS)
 
 WRITE(NULOUT,'('' SUIOS PRINTS '')')
-WRITE(NULOUT,'('' NPCKFGP = '',I2,'' NEXPBGP= '',I2,&
-              &'' NPCKFT9 = '',I2,'' NEXPBT9= '',I2,&
-              &'' NPCKFGU = '',I2,'' NEXPBGU= '',I2,&
-              &'' NPCKFGP5= '',I2,'' NEXPBGP5='',I2)')&
-   &NPCKFGP,NEXPBGP,NPCKFT9,NEXPBT9,NPCKFGU,NEXPBGU,&
-   &NPCKFGP5,NEXPBGP5
-WRITE(NULOUT,'('' NPCKFCF = '',I2,'' NEXPBCF= '',I2,&
-              &'' NPCKFXF = '',I2,'' NEXPBXF= '',I2,&
-              &'' NPCKFGX = '',I2,'' NEXPBGX= '',I2)')&
-   &NPCKFCF,NEXPBCF,NPCKFXF,NEXPBXF,NPCKFGX,NEXPBGX
+WRITE(NULOUT,'('' NPCKFGP = '',I2,&
+              &'' NPCKFT9 = '',I2,&
+              &'' NPCKFGU = '',I2,&
+              &'' NPCKFGP5= '',I2 )')&
+   &NPCKFGP,NPCKFT9,NPCKFGU,NPCKFGP5
+WRITE(NULOUT,'('' NPCKFCF = '',I2,&
+              &'' NPCKFXF = '',I2,&
+              &'' NPCKFGX = '',I2 )')&
+   &NPCKFCF,NPCKFXF,NPCKFGX
 
 !     ------------------------------------------------------------------
 
@@ -179,50 +148,6 @@ WRITE(NULOUT,'('' NPCKFCF = '',I2,'' NEXPBCF= '',I2,&
 
 NLEI3D   = (NLEI3-1)/NPRTRW+1
 NSPOLEGD = NSPOLEG
-
-!     ------------------------------------------------------------------
-
-
-!*       3.    FOURIER WORKFILES.
-!              ------------------
-
-!*       3.1   FOURIER WORK FILE (INVERSE TRANSFORM)
-NUBLITB = 2*2*NFLEVL+NFLEVL*2*(NFTHER+NFPASS)+2*NPSP
-NUBLITD = 2*NFLILT0
-NUBLITP = 2*NFPGT0B
-NUBLITTC= 2*NGTC
-
-
-
-
-!*       3.2   FOURIER WORK FILE (DIRECT TRANSFORM)
-NUBLDTCA = 2*NFLEVL*NG3D1N+2*NPSP
-IF(NFLEVG > 1) THEN
-  NUBLDTCB = 2*NFLEVL*NG3D1P+2*NPSP
-ELSE
-  NUBLDTCB = NUBLDTCA
-ENDIF
-IF(NFLEVG > 1) THEN
-  NUBLDTCC = 2*NFLEVL*NG3D1M+2*NPSP
-ELSE
-  NUBLDTCC = NUBLDTCA
-ENDIF
-NUBLDTCP = 2*NFPGT1
-NUBLDTTC = 2*NGTC
-
-!*       3.3   FOURIER WORK FILE 15 (TRAJECTORY)
-NUBLITB5=2*2*NFLEVL+NFLEVL*2*(NFTHER+NFPASS)+2*NPSP
-NUBLITD5=2*NFLILT5
-
-!     ------------------------------------------------------------------
-
-!*       16.    COMPUTE TOTAL BUFFER LENGTH NEEDED.
-!              -----------------------------------
-
-NBLMIO=1
-WRITE(NULOUT,'('' NBLMIO= '',I9)') NBLMIO
-
-!     ------------------------------------------------------------------
 
 
 ! -------------------------------------------------------------------

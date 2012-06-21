@@ -1,4 +1,7 @@
 !OCL SCALAR
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
 SUBROUTINE RRTM_KGB7
 
 !     Originally by Eli J. Mlawer, Atmospheric & Environmental Research.

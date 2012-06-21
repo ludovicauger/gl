@@ -27,6 +27,7 @@
       INBSYNOPA     = 0
       INBSHIP       = 0
       INBSYNOR      = 0
+      INBRADOMEH    = 0
       INBAIREP      = 0
       INBAMDAR      = 0
       INBACAR       = 0
@@ -49,11 +50,10 @@
       INBATOVS      = 0
       INBSSMI       = 0
       INBERS1UWI    = 0
-      IINBERS1      = 0
       INBCYCLONE    = 0
-      INBTOVSHIRS   = 0
-      INBTOVSMSU    = 0
-      INBTOVSAMSUA  = 0
+      INBTHIRS      = 0
+      INBTMSU       = 0
+      INBTAMSUA     = 0
 
       INBWAG        = 0
 
@@ -103,6 +103,7 @@
       CLMES(28) = ' TOVSHIRS   '
       CLMES(29) = ' TOVSMSU    '
       CLMES(30) = ' TOVSAMSUA  '
+      CLMES(31) = ' RADOMEH    '
 
 !-----------------------------------------------------------------------
 
@@ -456,11 +457,22 @@
      &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
      &                 ACCESS='APPEND',STATUS='UNKNOWN')
                CLTYPM     = 'ERS1UWI   '
-               IINBERS1   = (NBERS1UWI-1)/361 + 1
-               INBERS1UWI = NBERS1UWI
-               CALL EXT_ERS1(IINBERS1,INBERS1UWI,CLTYPM,INBWAG,
+               CALL EXT_ERS1(NBERS1UWI,INBERS1UWI,CLTYPM,INBWAG,
      &                       ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(24))
                IF ( INBERS1UWI.GT.0 ) INBOBS = INBOBS + INBERS1UWI
+               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+            ENDIF
+
+!  Extraction des donnees RADOMEH
+
+            IF ( LRADOMEH .AND. NBRADOMEH.GT.0 ) THEN
+               IF ( NINIT.EQ.0 )
+     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                 ACCESS='APPEND',STATUS='UNKNOWN')
+               CLTYPM     = 'RADOMEH   '
+               CALL EXT_RADOMEH(NBRADOMEH,INBRADOMEH,CLTYPM,INBWAG,
+     &                       ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(31))
+               IF ( INBRADOMEH.GT.0 ) INBOBS = INBOBS + INBRADOMEH
                IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
             ENDIF
 
@@ -480,16 +492,24 @@
 !  Extraction des donnees TOVSHIRS
 
             IF ( LTOVSHIRS .AND. NBTOVSHIRS.GT.0 ) THEN
-               IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
-     &                 ACCESS='APPEND',STATUS='UNKNOWN')
-               CLTYPM     = 'TOVSHIRS  '
-               IINBTHIRS  = (NBTOVSHIRS-1)/56 + 1
-               INBTHIRS   = NBTOVSHIRS
-               CALL EXT_TOVSHIRS(IINBTHIRS,INBTHIRS,CLTYPM,INBWAG,
-     &                           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(28))
-               IF ( INBTHIRS.GT.0 ) INBOBS = INBOBS + INBTHIRS
-               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+              CLTYPM    = 'TOVSHIRS  '
+              INBT      = ( ZLATN - ZLATS ) / 20 + 1
+              INBTHIRSE = MIN( NBTOVSHIRS , 100000 )
+              DO JHIRS=1,INBT
+                IF ( INBTHIRS.GE.NBTOVSHIRS ) CYCLE
+                IF ( NINIT.EQ.0 )
+     &            OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                  ACCESS='APPEND',STATUS='UNKNOWN')
+                ZLATNP    = ZLATN - (JHIRS-1)*20.
+                ZLATSP    = ZLATNP - 19.999999
+                CALL EXT_TOVSHIRS(INBTHIRSE,INBTHIRSP,CLTYPM,
+     &            INBWAG,ZLATNP,ZLATSP,ZLONO,ZLONE,IPLEIN(28))
+                IF ( INBTHIRSP.GT.0 ) THEN
+                  INBTHIRS = INBTHIRS + INBTHIRSP
+                  INBOBS   = INBOBS + INBTHIRSP
+                ENDIF
+                IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+              ENDDO
             ENDIF
 
 !  Extraction des donnees TOVSMSU
@@ -499,9 +519,7 @@
      &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
      &                 ACCESS='APPEND',STATUS='UNKNOWN')
                CLTYPM     = 'TOVSMSU   '
-               IINBTMSU   = (NBTOVSMSU-1)/100 + 1
-               INBTMSU    = NBTOVSMSU
-               CALL EXT_TOVSMSU(IINBTMSU,INBTMSU,CLTYPM,INBWAG,
+               CALL EXT_TOVSMSU(NBTOVSMSU,INBTMSU,CLTYPM,INBWAG,
      &                          ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(29))
                IF ( INBTMSU.GT.0 ) INBOBS = INBOBS + INBTMSU
                IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
@@ -514,9 +532,7 @@
      &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
      &                 ACCESS='APPEND',STATUS='UNKNOWN')
                CLTYPM     = 'TOVSAMSUA '
-               IINBTAMSUA = (NBTOVSAMSUA-1)/30 + 1
-               INBTAMSUA  = NBTOVSAMSUA
-               CALL EXT_TOVSAMSUA(IINBTAMSUA,INBTAMSUA,CLTYPM,INBWAG,
+               CALL EXT_TOVSAMSUA(NBTOVSAMSUA,INBTAMSUA,CLTYPM,INBWAG,
      &                           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(30))
                IF ( INBTAMSUA.GT.0 ) INBOBS = INBOBS + INBTAMSUA
                IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
@@ -528,16 +544,14 @@
               CLTYPM   = 'SSMI      '
               INBT     = ( ZLATN - ZLATS ) / 5 + 1
               INBSSMIE = MIN( NBSSMI , 50000 )
-              IINBSSMI = (INBSSMIE-1)/64 + 1
               DO JSSMI=1,INBT
                 IF ( INBSSMI.GE.NBSSMI ) CYCLE
                 IF ( NINIT.EQ.0 )
      &            OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
      &                  ACCESS='APPEND',STATUS='UNKNOWN')
-                INBSSMIP = INBSSMIE
                 ZLATNP   = ZLATN - (JSSMI-1)*5.
                 ZLATSP   = ZLATNP - 4.999999
-                CALL EXT_SSMI(IINBSSMI,INBSSMIP,CLTYPM,INBWAG,
+                CALL EXT_SSMI(IINBSSMIE,INBSSMIP,CLTYPM,INBWAG,
      &            ZLATNP,ZLATSP,ZLONO,ZLONE,INBSATEL,IPLEIN(26))
                 IF ( INBSSMIP.GT.0 ) THEN
                   INBSSMI = INBSSMI + INBSSMIP
@@ -578,7 +592,7 @@
      &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
      &                 ACCESS='APPEND',STATUS='UNKNOWN')
                CLTYPM = 'TESAC     '
-               ILON   = 650
+               ILON   = 3650
                CALL EXT_BATHY(ILON,NBTESAC,INBTESAC,CLTYPM,INBWAG,
      &                        ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(13))
                IF ( INBTESAC.GT.0 ) INBOBS = INBOBS + INBTESAC
@@ -623,70 +637,70 @@
 !  Impressions
 !  -----------
 
- 200  CONTINUE
-
       IF ( LSYNOP      ) WRITE (CLNOEC( 1),'(I6)') INBSYNOP
       IF ( LSHIP       ) WRITE (CLNOEC( 2),'(I6)') INBSHIP
       IF ( LSYNOR      ) WRITE (CLNOEC( 3),'(I6)') INBSYNOR
-      IF ( LSYNOP.OR.LSHIP.OR.LSYNOR )
-     &   WRITE (CLNOEC( 4),'(I6)') INBSYNOP + INBSHIP + INBSYNOR
-      IF ( LAIREP      ) WRITE (CLNOEC( 5),'(I6)') INBAIREP
-      IF ( LAMDAR      ) WRITE (CLNOEC( 6),'(I6)') INBAMDAR
-      IF ( LACAR       ) WRITE (CLNOEC( 7),'(I6)') INBACAR
+      IF ( LRADOMEH    ) WRITE (CLNOEC( 4),'(I6)') INBRADOMEH
+      IF ( LSYNOP.OR.LSHIP.OR.LSYNOR.OR.LRADOMEH )
+     &   WRITE (CLNOEC( 5),'(I6)') INBSYNOP + INBSHIP + INBSYNOR +
+     &                             INBRADOMEH
+      IF ( LAIREP      ) WRITE (CLNOEC( 6),'(I6)') INBAIREP
+      IF ( LAMDAR      ) WRITE (CLNOEC( 7),'(I6)') INBAMDAR
+      IF ( LACAR       ) WRITE (CLNOEC( 8),'(I6)') INBACAR
       IF ( LAIREP.OR.LAMDAR.OR.LACAR )
-     &   WRITE (CLNOEC( 8),'(I6)') INBAIREP + INBAMDAR + INBACAR
-      IF ( LSATOB      ) WRITE (CLNOEC( 9),'(I6)') INBSATOB
-      IF ( LSATGEO     ) WRITE (CLNOEC(10),'(I6)') INBSATGEO
+     &   WRITE (CLNOEC( 9),'(I6)') INBAIREP + INBAMDAR + INBACAR
+      IF ( LSATOB      ) WRITE (CLNOEC(10),'(I6)') INBSATOB
+      IF ( LSATGEO     ) WRITE (CLNOEC(11),'(I6)') INBSATGEO
       IF ( LSATOB.OR.LSATGEO )
-     &   WRITE (CLNOEC(11),'(I6)') INBSATOB + INBSATGEO
-      IF ( LBUOY       ) WRITE (CLNOEC(12),'(I6)') INBBUOY
-      IF ( LBATHY      ) WRITE (CLNOEC(13),'(I6)') INBBATHY
-      IF ( LTESAC      ) WRITE (CLNOEC(14),'(I6)') INBTESAC
+     &   WRITE (CLNOEC(12),'(I6)') INBSATOB + INBSATGEO
+      IF ( LBUOY       ) WRITE (CLNOEC(13),'(I6)') INBBUOY
+      IF ( LBATHY      ) WRITE (CLNOEC(14),'(I6)') INBBATHY
+      IF ( LTESAC      ) WRITE (CLNOEC(15),'(I6)') INBTESAC
       IF ( LBUOY.OR.LBATHY.OR.LTESAC )
-     &   WRITE (CLNOEC(15),'(I6)') INBBUOY + INBBATHY + INBTESAC
-      IF ( LTEMP       ) WRITE (CLNOEC(16),'(I6)') INBTEMP
-      IF ( LTEMPSHIP   ) WRITE (CLNOEC(17),'(I6)') INBTEMPSHIP
-      IF ( LTEMPMOBIL  ) WRITE (CLNOEC(18),'(I6)') INBTEMPMOBIL
-      IF ( LTEMPDROP   ) WRITE (CLNOEC(19),'(I6)') INBTEMPDROP
+     &   WRITE (CLNOEC(16),'(I6)') INBBUOY + INBBATHY + INBTESAC
+      IF ( LTEMP       ) WRITE (CLNOEC(17),'(I6)') INBTEMP
+      IF ( LTEMPSHIP   ) WRITE (CLNOEC(18),'(I6)') INBTEMPSHIP
+      IF ( LTEMPMOBIL  ) WRITE (CLNOEC(19),'(I6)') INBTEMPMOBIL
+      IF ( LTEMPDROP   ) WRITE (CLNOEC(20),'(I6)') INBTEMPDROP
       IF ( LTEMP.OR.LTEMPSHIP.OR.LTEMPMOBIL.OR.LTEMPDROP )
-     &   WRITE (CLNOEC(20),'(I6)') INBTEMP + INBTEMPSHIP +
+     &   WRITE (CLNOEC(21),'(I6)') INBTEMP + INBTEMPSHIP +
      &                             INBTEMPMOBIL + INBTEMPDROP
-      IF ( LPILOT      ) WRITE (CLNOEC(21),'(I6)') INBPILOT
-      IF ( LPILOTSHIP  ) WRITE (CLNOEC(22),'(I6)') INBPILOTSHIP
-      IF ( LPILOTMOBIL ) WRITE (CLNOEC(23),'(I6)') INBPILOTMOBIL
-      IF ( LEUROPROFIL ) WRITE (CLNOEC(24),'(I6)') INBEUROPROFIL
-      IF ( LPROFILER   ) WRITE (CLNOEC(25),'(I6)') INBPROFILER
+      IF ( LPILOT      ) WRITE (CLNOEC(22),'(I6)') INBPILOT
+      IF ( LPILOTSHIP  ) WRITE (CLNOEC(23),'(I6)') INBPILOTSHIP
+      IF ( LPILOTMOBIL ) WRITE (CLNOEC(24),'(I6)') INBPILOTMOBIL
+      IF ( LEUROPROFIL ) WRITE (CLNOEC(25),'(I6)') INBEUROPROFIL
+      IF ( LPROFILER   ) WRITE (CLNOEC(26),'(I6)') INBPROFILER
       IF ( LPILOT .OR. LPILOTSHIP .OR. LPILOTMOBIL .OR. 
      &     LEUROPROFIL .OR. LPROFILER )
-     &   WRITE (CLNOEC(26),'(I6)') INBPILOT+INBPILOTSHIP+INBPILOTMOBIL+
+     &   WRITE (CLNOEC(27),'(I6)') INBPILOT+INBPILOTSHIP+INBPILOTMOBIL+
      &                             INBEUROPROFIL+INBPROFILER
-      IF ( LSATEM      ) WRITE (CLNOEC(27),'(I6)') INBSATEM
-      IF ( LTOVS120    ) WRITE (CLNOEC(28),'(I6)') INBTOVS120
-      IF ( LATOVS      ) WRITE (CLNOEC(29),'(I6)') INBATOVS
-      IF ( LSSMI       ) WRITE (CLNOEC(30),'(I6)') INBSSMI
-      IF ( LTOVSHIRS   ) WRITE (CLNOEC(31),'(I6)') INBTHIRS
-      IF ( LTOVSMSU    ) WRITE (CLNOEC(32),'(I6)') INBTMSU
-      IF ( LTOVSAMSUA  ) WRITE (CLNOEC(33),'(I6)') INBTAMSUA
+      IF ( LSATEM      ) WRITE (CLNOEC(28),'(I6)') INBSATEM
+      IF ( LTOVS120    ) WRITE (CLNOEC(29),'(I6)') INBTOVS120
+      IF ( LATOVS      ) WRITE (CLNOEC(30),'(I6)') INBATOVS
+      IF ( LSSMI       ) WRITE (CLNOEC(31),'(I6)') INBSSMI
+      IF ( LTOVSHIRS   ) WRITE (CLNOEC(32),'(I6)') INBTHIRS
+      IF ( LTOVSMSU    ) WRITE (CLNOEC(33),'(I6)') INBTMSU
+      IF ( LTOVSAMSUA  ) WRITE (CLNOEC(34),'(I6)') INBTAMSUA
       IF ( LSATEM.OR.LTOVS120.OR.LATOVS.OR.LSSMI.OR.LTOVSHIRS.OR.
-     &     LTOVSMSU.OR.LTOVSAMSUA ) WRITE (CLNOEC(34),'(I6)')
+     &     LTOVSMSU.OR.LTOVSAMSUA ) WRITE (CLNOEC(35),'(I6)')
      &   INBSATEM + INBTOVS120 + INBATOVS + INBSSMI + INBTHIRS +
      &   INBTMSU  + INBTAMSUA
       IF ( LCYCLONE ) THEN
-        WRITE (CLNOEC(35),'(I6)') INBCYCLONE
-        CLNOEC(36) = CLNOEC(35)
+        WRITE (CLNOEC(36),'(I6)') INBCYCLONE
+        CLNOEC(37) = CLNOEC(36)
       ENDIF
       IF ( LERS1UWI) THEN
-        WRITE (CLNOEC(37),'(I6)') INBERS1UWI
-        CLNOEC(38) = CLNOEC(37)
+        WRITE (CLNOEC(38),'(I6)') INBERS1UWI
+        CLNOEC(39) = CLNOEC(38)
       ENDIF
-      IF ( INBOBS.GE.0 ) WRITE (CLNOEC(39),'(I6)') INBOBS
+      IF ( INBOBS.GE.0 ) WRITE (CLNOEC(40),'(I6)') INBOBS
 
       WRITE (NULOUT,302)
-      DO J=1,30
-         IF ( IPLEIN(J).NE.0 ) WRITE (NULOUT,303) IPLEIN(J),CLMES(J)
+      DO J=1,JP_MAX_MES
+        IF ( IPLEIN(J).NE.0 ) WRITE (NULOUT,303) IPLEIN(J),CLMES(J)
       ENDDO
       WRITE (NULOUT,302)
-      WRITE (NULOUT,301) (CLNOEC(J),J=1,39)
+      WRITE (NULOUT,301) (CLNOEC(J),J=1,40)
 
 !-----------------------------------------------------------------------
 
@@ -697,7 +711,8 @@
 
  301  FORMAT(/,5X,'Nombres de messages extraits',48X,'total cat.',//,
      &  ' SYNOP      : ',A6,'  SHIP',8X,': ',A6,'  SYNOR      : ',A6,
-     &  24X,A6,/,' AIREP      : ',A6,'  AMDAR       : ',A6,'  ACAR   ',
+     &  '  RADOMEH    : ',A6,3X,A6,/,' AIREP      : ',A6,'  AMDAR    ',
+     &  '   : ',A6,'  ACAR   ',
      &  '    : ',A6,24X,A6,/,' SATOB      : ',A6,'  SATGEO      : ',A6,
      &  45X,A6,/,' BUOY',7X,': ',A6,'  BATHY       : ',A6,'  TESAC   ',
      &  '   : ',A6,24X,A6,/,' TEMP       : ',A6,'  TEMPSHIP    : ',A6,

@@ -4,7 +4,7 @@ SUBROUTINE SLADJTR(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN &
           &,KITER,LDPLANE,LDSETTLS &
           &,LDELTRA &
           &,PURL05,PVRL05,PWRL05,PURL5,PVRL5,PWRL5 &
-          &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
+          &,PVETAF,PVETAH,KVAUTF,PVCUICO,KRLEVX,PVRLEVX &
           &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
           &,PDTSA,PDTS62,PDTS22,PDT &
           &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2 &
@@ -83,11 +83,9 @@ USE YOMMP    , ONLY : NSLCORE
 !          PVETAH  - Values of ETA at half levels.
 !          KVAUTF  - Help table for vertical box search: gives the number
 !                    of the layer immediately above eta.
-!          KVAUTN  - Help table for vertical box search: gives the number
-!                    of the closest layer.
 !          PVCUICO - Contains denominators of the weights of cubic
 !                    vertical interpolations.
-!          KRLEVX  - Dimension of KVAUTF and KVAUTN.
+!          KRLEVX  - Dimension of KVAUTF
 !          PVRLEVX - REAL(KRLEVX).
 !          KSTTYP  - 1: Not tilted pole;  2: Tilted pole.
 !          PDSTRET - 2*c (where c is the stretching factor).
@@ -208,7 +206,6 @@ REAL_B,INTENT(IN) ::  PVETAF(0:KFLEV+1)
 REAL_B,INTENT(IN) ::  PVETAH(0:KFLEV)
 INTEGER_M,INTENT(IN) ::  KRLEVX
 INTEGER_M,INTENT(IN) ::  KVAUTF(0:KRLEVX)
-INTEGER_M,INTENT(IN) ::  KVAUTN(0:KRLEVX)
 REAL_B,INTENT(IN) ::  PVCUICO(4,0:KFLEV-1)
 REAL_B,INTENT(IN) ::  PVRLEVX
 INTEGER_M,INTENT(IN) ::  KSTTYP
@@ -259,27 +256,27 @@ REAL_B :: ZLON5(KPROMA,KFLEV)
 REAL_B :: ZLAT5(KPROMA,KFLEV)
 
 ! * LOCAL INTEGER ARRAYS:
-INTEGER_M :: IWISA(4)
+INTEGER_M :: IWISA
 INTEGER_M :: IXLAG(6)
 
 ! * LOCAL INTEGER SCALARS:
 INTEGER_M :: IROT, JITER, JLEV, JROF, IDUM
 
 ! * LOCAL REAL SCALARS:
-REAL_B :: ZA0, ZAL0, ZALP9, ZAP9, ZAZ0, ZC0, ZCL0,&
+REAL_B :: ZA0, ZAL0, ZALP9, ZAP9, ZC0, ZCL0,&
           &ZDP, ZDP0, ZDTS22, ZDTS62, ZDTSA, &
-          &ZI0, ZIL0, ZILP9, ZINT5, ZIP9, ZIZ0, &
+          &ZI0, ZIL0, ZILP9, ZINT5, ZIP9, &
           &ZL0, ZLEVB, ZLEVO5, ZLEVT, ZLL0, ZLLP9, ZLP9, &
-          &ZLZ0, ZNOR25, ZO30, &
-          &ZO3L0, ZO3LP9, ZO3P9, ZO3Z0, ZPU5, ZPV5, ZPW5, ZQ0, &
-          &ZQL0, ZQLP9, ZQP9, ZQZ0, &
+          &ZNOR25, ZO30, &
+          &ZO3L0, ZO3LP9, ZO3P9, ZPU5, ZPV5, ZPW5, ZQ0, &
+          &ZQL0, ZQLP9, ZQP9, &
           &ZSPD0, ZSPDL0, ZSPHSV5, ZSV0, ZSVD0, ZSVDL0, &
-          &ZSVL0, ZSVZ0, ZT0, ZTL0, ZTLP9, ZTP9, ZTZ0, &
+          &ZSVL0, ZT0, ZTL0, ZTLP9, ZTP9, &
           &ZU0, ZUL0, ZULP9, ZUP9, &
-          &ZUZ0, ZV0, ZVL0, ZVLP9, &
-          &ZVP9, ZVZ0, ZX, &
-          &ZX0, ZY0, ZYL0, ZZAZ0, ZZIZ0, ZZLZ0, ZZO3Z0, &
-          &ZZQZ0, ZZSVZ0, ZZTZ0, ZZUZ0, ZZVZ0
+          &ZV0, ZVL0, ZVLP9, &
+          &ZVP9, ZX, &
+          &ZX0, ZY0, ZYL0, &
+          &ZZUZ0, ZZVZ0
 
 ! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LDUM, LLFULLIMP
@@ -300,9 +297,6 @@ IF(CDLOCK /= 'SLADJTR') CALL ABOR1('SLADJTR: BAD NUMBER OF ARGUMENTS!')
 
 CLCONF='A'
 LLFULLIMP=.FALSE.
-
-IWISA(3)=0
-IWISA(4)=0
 
 IXLAG(:)=0
 
@@ -434,8 +428,7 @@ DO JITER=1,KITER
 !   the origin point "O" instead of at the medium point "M".
 !   In the other cases the wind is interpolated at "M".
 
-    IWISA(1)=1
-    IWISA(2)=3
+    IWISA=1
     IROT=1
     IDUM=0
     LDUM=.FALSE.
@@ -443,13 +436,10 @@ DO JITER=1,KITER
 !          Warning: ZX,ZX0,ZUL0,ZVL0,ZTL0,ZQL0,
 !                   ZO3L0,ZLL0,ZIL0,ZAL0,ZSVL0,ZCL0,
 !                   ZSVDL0,ZSPDL0,ZYL0,
-!                   ZUZ0,ZVZ0,ZTZ0,ZQZ0,
-!                   ZO3Z0,ZLZ0,ZIZ0,ZAZ0,ZSVZ0,
 !                   ZDP,ZDP0,
 !                   ZU0,ZV0,ZT0,ZQ0,
 !                   ZO30,ZL0,ZI0,ZA0,ZSV0,ZC0,ZSVD0,ZSPD0,ZY0,
-!                   ZZUZ0,ZZVZ0,ZZTZ0,ZZQZ0,
-!                   ZZO3Z0,ZZLZ0,ZZIZ0,ZZAZ0,ZZSVZ0
+!                   ZZUZ0,ZZVZ0,
 !                   ZULP9,ZVLP9,ZTLP9,ZQLP9,ZLLP9,ZILP9,ZALP9,ZO3LP9
 !                   ZUP9,ZVP9,ZTP9,ZQP9,ZLP9,ZIP9,ZAP9,ZO3P9
 !                   are not used in this call of LARCIN.
@@ -468,18 +458,11 @@ DO JITER=1,KITER
      &,PCOSCO5(1,1,JITER),PSINCO5(1,1,JITER) &
      &,PSINLA5(1,1,JITER),PCOPHI5(1,1,JITER) &
      &,PLEV5(1,1,JITER) &
-! === begin of obsolete SLNI3TL scheme ========================================
-     &,IDUM &
-! ===  end  of obsolete SLNI3TL scheme ========================================
-     &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
+     &,PVETAF,PVETAH,KVAUTF,PVCUICO,KRLEVX,PVRLEVX &
      &,PURL05,PVRL05,PWRL05,ZX,ZX0 &
      &,ZUL0,ZVL0,ZUL0,ZVL0,ZTL0,ZTL0,ZQL0 &
      &,ZO3L0,ZLL0,ZIL0,ZAL0,ZSVL0,ZCL0 &
      &,ZSVDL0,ZSVDL0,ZSPDL0,ZSPDL0,ZYL0 &
-! === begin of obsolete SLNI3TL scheme ========================================
-     &,ZUZ0,ZVZ0,ZTZ0,ZQZ0 &
-     &,ZO3Z0,ZLZ0,ZIZ0,ZAZ0,ZSVZ0 &
-! ===  end  of obsolete SLNI3TL scheme ========================================
      &,ZULP9,ZVLP9,ZTLP9,ZQLP9,ZO3LP9,ZLLP9,ZILP9,ZALP9 &
      &,ZLON5,ZLAT5 &
      &,PR5(1,1,JITER),PS5(1,1,JITER) &
@@ -487,10 +470,6 @@ DO JITER=1,KITER
      &,ZU0,ZV0,ZT0,ZQ0 &
      &,ZO30,ZL0,ZI0,ZA0,ZSV0,ZC0,ZSVD0,ZSPD0,ZY0 &
      &,ZZUZ0,ZZVZ0 &
-! === begin of obsolete SLNI3TL scheme ========================================
-     &,ZZTZ0,ZZQZ0 &
-     &,ZZO3Z0,ZZLZ0,ZZIZ0,ZZAZ0,ZZSVZ0 &
-! ===  end  of obsolete SLNI3TL scheme ========================================
      &,ZUP9,ZVP9,ZTP9,ZQP9,ZO3P9,ZLP9,ZIP9,ZAP9 &
      &,'LARCIN')
 

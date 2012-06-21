@@ -1,0 +1,56 @@
+:
+#ifssv                version:  20001218
+set  -euxv
+
+#=======================================================================
+#
+#     Script ifssv
+#     ------------
+#
+#     Purpose     : Control singular vector calculation for the SKF
+#     -------
+#
+#     Usage       : ifssv
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+#=======================================================================
+#   Link constant files
+#=======================================================================
+
+varconsts
+
+#=======================================================================
+#   Create CCMA-database from ECMA-database using odbshuffle-procedure
+#=======================================================================
+
+odbshuffle -iECMA -oCCMA  || {
+    echo "*** ERROR: odbshuffle failed while creating CCMA from ECMA"
+    exit 1
+    }
+
+#=======================================================================
+#   Singular vector calculation
+#=======================================================================
+
+export LOZONE=.false.
+export LOZONECH=.false.
+
+ifsmin  -m hsv  -u 0
+
+#=======================================================================
+#   Save the vectors
+#=======================================================================
+
+rm $WDIR/singular_vectors.ar $WDIR/skf_vectors.ar || true
+mv fort.98 checkeig
+ar -qv singular_vectors.ar checkeig svifs svevo
+ar -qv skf_vectors.ar M[YZ]VA00???
+cp  singular_vectors.ar skf_vectors.ar $WDIR
+
+exit

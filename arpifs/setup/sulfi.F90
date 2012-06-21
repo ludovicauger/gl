@@ -93,8 +93,9 @@ NIMES = 1
 ! Facteur de granularite/Granularity factor
 
 CALL SUFRAG(KNMAX,KNCMAX,PSTRET,NFACTD,NFACTR)
-NFACTD=MAX(NFACTD,1)
-NFACTR=MAX(NFACTR,1)
+! * upper bound to 120 to be consistent with the limits of the LFI software.
+NFACTD=MIN(MAX(NFACTD,1),120)
+NFACTR=MIN(MAX(NFACTR,1),120)
 
 ! ------------------------------------------------------------------
 

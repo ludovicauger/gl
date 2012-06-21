@@ -71,8 +71,6 @@ INTEGER_M , DIMENSION(JPXVAR  ,JPNOTP) :: NGCVVAR
 
 !* Variational Quality Control
 !     NITERQC     I    ITERATION NO. AT WHICH VARQC KICKS IN
-!     NODRQC1     I    HIGHEST ORDER TERM IN VARQC FOR CORR DATA
-!     NODRQC2     I    - " -           , SECOND SCAN
 !     RAQC        R    VAR QC, PROB. FOR GROSS ERROR BY VAR. AND OBS-TYPE
 !     RLQC        R    VAR QC, RANGE BY VARIABLE AND OBS-TYPE
 !     RBGQC       R    BACKGROUND CHECK LIMITS
@@ -81,8 +79,6 @@ INTEGER_M , DIMENSION(JPXVAR  ,JPNOTP) :: NGCVVAR
 !     LVARQCG     L    SWITCH VARIATIONAL QC ON/OFF GLOBALLY
 !     LVARQC      L    SWITCH VARIATIONAL QC ON/OFF BY VAR. AND OBS-TYPE
 INTEGER_M :: NITERQC
-INTEGER_M :: NODRQC1
-INTEGER_M :: NODRQC2
 REAL_B :: RAQC(JPXVAR,JPNOTP)
 REAL_B :: RLQC(JPXVAR,JPNOTP)
 REAL_B :: RBGQC(JPXVAR,JPNOTP,3)
@@ -94,11 +90,6 @@ LOGICAL LVARQCG
 LOGICAL LVARQC(JPXVAR,JPNOTP)
 LOGICAL LVARQC_RAD1C(0:MXSENSOR)
 
-!* Radiosonde vertical correlation
-!     LRSVCZ      L    SWITCH FOR VERTICAL CORRELATION OF R/S HEIGHT
-!     RRSZPART    R    CORRELATED PART OF RADIOSONDE Z OBS ERROR
-LOGICAL LRSVCZ
-REAL_B :: RRSZPART
 
 !* SYNOP/DRIBU time correlation
 !     LTC         L    SWITCH FOR TIME CORRELATION
@@ -151,6 +142,7 @@ TYPE jotsub_t
   REAL_B            :: cost(JPXVAR)              ! cost function value
   INTEGER_M         :: count(JPXVAR)             ! data count
   REAL_B            :: obserr(JPXVAR)            ! Sum of (obs error)**2
+  REAL_B            :: bgerr(JPXVAR)             ! Sum of (bg error)**2
   INTEGER_M         :: codetype                  ! obs codetype from ODB
 END TYPE jotsub_t
 
@@ -161,6 +153,7 @@ TYPE jot_t
 END TYPE jot_t
 TYPE(jot_t) :: jot(JPNOTP)                       ! Jo-table
 INTEGER_M      NJOTTSZ                           ! Total size of cost and count
+INTEGER_M, PARAMETER :: NJOTITEMS=4              ! No. of array items in JOT
 
 !     ------------------------------------------------------------------
 END MODULE YOMCOSJO

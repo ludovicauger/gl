@@ -46,9 +46,9 @@ USE YOMCT0   , ONLY : NCONF    ,NPROC    , LELAM    ,&
             &NPRINTLEV,LFDBOP   ,LALLOPR  ,LWRTCFOU
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMMP    , ONLY : NPRCIDS  ,LSPLIT    ,&
-            &LSPLITIN ,LSPLITOUT,NLAGA    ,NVALAG   ,&
-            &NCOSTLAG ,NLAGB    ,NSTRIN   ,NSTROUT  ,NFLDIN   ,&
-            &NFLDOUT  ,NSLPAD   ,NLAGBDY  ,NINTYPE  ,NOUTTYPE ,&
+            &LSPLITOUT,&
+            &NSTRIN   ,NSTROUT  ,NFLDIN   ,&
+            &NFLDOUT  ,NSLPAD   ,NINTYPE  ,NOUTTYPE ,&
             &NUMLL    ,NPSURF   ,NAPSETS  ,&
             &NCOMBFLEN,LOCKIO
 USE YOMOMPDIST , ONLY : LOMPDIST
@@ -95,22 +95,11 @@ else
   lslondem=.false.
 endif
 lslondem_active=.false.
-if ( lecmwf ) then
-  lsplitin=.false.
-  lsplitout=.true.
-else
-  lsplitin=.false.
-  lsplitout=.false.
-endif
+lsplitout=.false.
 lockio=.true.
 lpptsf=.true.
 nslpad=0
 napsets=0
-nlaga=0
-nlagb=0
-nvalag=0
-ncostlag=0
-nlagbdy=0
 nintype=1
 nouttype=-1
 nfldin=0
@@ -161,6 +150,7 @@ if( nouttype > 0) then
 else
   if(lfdbop) then
     nouttype=2
+    lsplitout=.true.
   else
     nouttype=1
   endif
@@ -189,6 +179,9 @@ if(llp)write(iu,9) 'NPRCIDS  ',size(nprcids  ),shape(nprcids  )
 
 write(iu,'('' NCOMBFLEN  '',I12)') ncombflen
 write(iu,'('' LOMPDIST = '',L2,'' LSLONDEM = '',L2)')LOMPDIST,LSLONDEM
+write(iu,'('' NOUTTYPE = '',I2,'' NSTRIN = '',I2,'' NSTROUT = '',I2)') &
+ NOUTTYPE,NSTRIN,NSTROUT
+write(iu,'('' NFLDIN = '',I2,'' NFLDOUT = '',I2)') NFLDIN,NFLDOUT
 
 
 return

@@ -1,0 +1,49 @@
+%manual
+DESCRIPTION
+
+  fdbksave - Save feedback files into CFS
+
+DEPENDS ON
+
+  feedback
+
+CONSOLE
+
+  Do NOT set the task complete.
+  Check if the IMB is ok, if no clue, leave untill next morning,
+  Then call the analyst.
+ 
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+# QSUB -lT 200
+# QSUB -lM 50Mb 
+# QSUB -lV 10Mb
+
+[[ $ARCH != sgimips ]]  &&  TMPDIR=$MRFSDIR
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/fdbksave  <<\_eof_fdbksave
+%include <fdbksave>
+_eof_fdbksave
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Save feedback files on ECFS
+#========================================================================
+
+fdbksave
+
+%include <endt.h>

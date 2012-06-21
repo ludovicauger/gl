@@ -53,6 +53,8 @@ IMPLICIT NONE
 INTEGER_M,intent(in)  :: kglatno, kglonno
 INTEGER_M,intent(out) :: kpe, klolatno, klolonno
 
+! === END OF INTERFACE BLOCK ===
+
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: iaset, ibset, iend, ifirst, igl1, igl2, igloff, ist, ja, jb, jgl
 

@@ -1,0 +1,202 @@
+:
+#wave_setup    version:  20010731
+set -exuv
+#======================================================================
+#                                                               
+#     Script wave_setup                                         
+#     -----------------                                         
+#                                                               
+#     Purpose     : Setup of the wave model grid and input files
+#     -------                                                   
+#                                                               
+#     Usage       : wave_setup                                  
+#     -----                                                     
+#                                                               
+#     Parameters  : None                                        
+#     ----------                                                
+#                                                               
+#  PETER JANSSEN     KNMI/ECMWF       FEB  1992                
+#  PETER JANSSEN     ECMWF            FEB  1997                
+#  Bjorn Hansen      ECMWF            May  1997                
+#  Bjorn Hansen      ECMWF            July 1997                
+#  Jean  Bidlot      ECMWF            August 1997
+#  Jean  Bidlot      ECMWF            November 1997
+#  Jean  Bidlot      ECMWF            February : use namelist 
+#                                                              
+#======================================================================
+
+set +v
+pwd
+
+#======================================================================
+#   1.  Define local variables
+#======================================================================
+
+xidw=$EXPVER
+
+typeset -Z7 ppfreq=$PPFRQ
+
+if [ $FSFAMILY = "/mc" ] ; then
+  # get ensemble parameters
+  typeset -Z3 nensfnb=$EPSMEMBER
+  typeset -Z3 ntotens=$EPSMEMBERS
+else
+  typeset -Z3 nensfnb=0
+  typeset -Z3 ntotens=0
+fi
+
+ls -asl
+
+# remove fort's from previous runs 
+
+rm -f fort.26 fort.27 fort.29 fort.31
+rm -f sfctempin sfcwindin cdwavein uwavein specwavein
+
+
+#======================================================================
+#
+#   2.  Link sstdata file.
+#
+#======================================================================
+
+ln -s ${ADIR}/SSTDATA${BASETIME} sfctempin 
+
+#======================================================================
+#
+#   3.  Create WAMINPUT file for coupled run.
+#
+#======================================================================
+
+iassi=0
+idelpro=900
+idelwi=$idelpro
+idelwo=$idelpro
+idelt=900
+begindate=${BASETIME}00
+enddate=000000000000
+cdatef=${BASETIME}00
+cdater=000000000000
+lwcou=T
+lfdbioout=T
+itest=0
+lnocdin=F
+laltcor=F
+xkappa2=0.07
+laltlrgr=F
+hscoefcor=1
+hsconscor=0
+l4vtype=F
+lfrstfld=F
+laltas=F
+lsaras=F
+ncall=1
+storage_path=$WDIR
+
+if [ $FSFAMILY = "/assim" ] || [ $FSFAMILY ="/control" ] ; then
+  nsysnb=$OCSYSTEM
+  nmetnb=$OCMETHOD
+  typeset -Z3 nensfnb=$OCFCPERT
+  gflag_fc="F"
+  gflag_an="F"
+else
+  nsysnb=-1
+  nmetnb=-1
+  if [[ $CLASS = od ]] ; then
+    gflag_fc="T"
+    gflag_an="T"
+  else
+    gflag_fc="T"
+    gflag_an="F"
+  fi
+fi
+
+manncep=0
+manmfr=0
+mandwd=0
+manukm=0
+inimacons=0
+nlocgrb=1
+if [[ "$STREAM" = "MAED" || "$STREAM" = "MAWV" ]] ; then
+  manncep=$MANNCEP
+  manmfr=$MANMFR
+  mandwd=$MANDWD
+  manukm=$MANUKM
+  inimacons=$INIMACONS
+  nlocgrb=18
+fi
+
+#
+# In mc don't produce wave spectra
+#
+
+idelres=6
+if [[ $CLASS = od ]] ; then
+  cdates=$(newdate $BASETIME 120)
+  cdates=${cdates}00
+  irest=1
+else
+  idelres=240
+  cdates=000000000000
+  irest=0
+fi
+cfdbsf=$FDB_ROOT
+cfdb2dsp=$FDB_ROOT
+
+if [[ $WAMRESOL = global50 ]] ; then
+    ishallow=0
+elif [[ $WAMRESOL = global100 ]] ; then
+    ishallow=0
+elif [[ $WAMRESOL = global150 ]] ; then
+    ishallow=1
+elif [[ $WAMRESOL = global300 ]] ; then
+    ishallow=1
+else
+    print - "$0: ERROR -  WAMRESOL=$WAMRESOL.  Invalid resolution."
+    print - "$0: ERROR -  EXIT"
+    exit
+fi
+
+
+cat > ${ADIR}/WAMINPUT_CPLD_${nensfnb} <<EOF
+%include <wam_input>
+EOF
+
+chmod g+w ${ADIR}/WAMINPUT_CPLD_${nensfnb} || true
+chgrp ifs_users ${ADIR}/WAMINPUT_CPLD_${nensfnb} || true
+
+ln -s  ${ADIR}/WAMINPUT_CPLD_${nensfnb} fort.26
+
+#======================================================================
+#
+#  5.  General grid information and model constants.
+#
+#======================================================================
+
+ln -s $DATA/$WAMRESOL/gridglou fort.29
+
+#======================================================================
+#
+#  6.  Common UBUF.
+#
+#======================================================================
+
+ln -s $DATA/$WAMRESOL/ubufglou fort.31
+
+#======================================================================
+#
+#  7.  Get restart files.
+#
+#======================================================================
+
+ln -s ${WDIR}/SGS${BASETIME} specwavein
+ln -s $ADIR/CD${BASETIME} cdwavein
+if [[ -r $ADIR/UWAVE${BASETIME} ]] ; then
+  ln -s $ADIR/UWAVE${BASETIME} uwavein
+fi
+ln -s $ADIR/WIND${BASETIME} sfcwindin
+
+#======================================================================
+#
+#  End of Wave_setup.
+#
+#======================================================================

@@ -38,6 +38,7 @@
       NSRSCD   =   11
       NATSCD   =   14
       NSYNOR   =   15
+      NRADOH   =   16
       NSHSCD   =   21
       NABSCD   =   22
       NSHRED   =   23
@@ -189,6 +190,7 @@
       N_CYCLONE     = 27
       N_SSMI        = 28
       N_ERS1UWI     = 29
+      N_RADOMEH     = 30
 
       DO J=1,40
         CDTPMBDM(J)  = '          '
@@ -223,6 +225,7 @@
       CDTPMBDM(27)  = 'CYCLONE   '
       CDTPMBDM(28)  = 'SSMI      '
       CDTPMBDM(29)  = 'ERS1UWI   '
+      CDTPMBDM(30)  = 'RADOMEH   '
 
 !--------------------------------------------------------------------
 
@@ -346,6 +349,7 @@
       LSYNOP          = .FALSE.
       LSHIP           = .FALSE.
       LSYNOR          = .FALSE.
+      LRADOMEH        = .FALSE.
       LCYCLONE        = .FALSE.
       LAIREP          = .FALSE.
       LAMDAR          = .FALSE.
@@ -384,6 +388,10 @@
       LSSMI           = .FALSE.
       LSSMIECH        = .TRUE.
       NSSMISAUT       = 4
+      LAMSUAECH       = .TRUE.
+      NAMSUASAUT      = 2
+      LHIRSECH        = .TRUE.
+      NHIRSSAUT       = 4
       LZONEA          = .TRUE.
       LZONEB          = .FALSE.
       LZONEC          = .FALSE.
@@ -527,6 +535,7 @@
       NBSYNOP         = 0
       NBSHIP          = 0
       NBSYNOR         = 0
+      NBRADOMEH       = 0
       NBAIREP         = 0
       NBAMDAR         = 0
       NBACAR          = 0

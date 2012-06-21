@@ -11,16 +11,14 @@ USE YOMPHY   , ONLY : NBITER   ,NOIR, NDPSFI, NPHYREP ,LMPHYS   ,LREASUR  ,&
             &LGWDC    ,LHMTO    ,LNEBCO   ,LNEBN    ,LNEBR    ,&
             &LNEBT    ,LOZONE   ,LRAY     ,LRAYFM   ,LRAYFM15 ,&
             &LRRMES   ,LSFHYD   ,LSNV     ,LSOLV    ,LFGEL    ,&
-            &LSRCON   ,LSTRA    ,LSTRAS   ,LTHERMO  ,LVDIF    ,&
+            &LSRCON   ,LSRCONT  ,&
+            &LSTRA    ,LSTRAS   ,LTHERMO  ,LVDIF    ,&
             &LRAYLU   ,LRAYPL   ,LCVLIS   ,LCVCAS   ,LVGSN
-USE YOEPHY   , ONLY : LEPHYS    ,LEAERO   ,&
+USE YOEPHY   , ONLY : LEPHYS    ,&
             &LECOND   ,LECUMF   ,LEDCLD   ,LEEVAP   ,LEGWDG   ,&
-            &LEOZOC   ,LEQNGT   ,LERADC   ,LERADI   ,LERADS   ,&
-            &LESATU   ,LESHCV   ,LESICE   ,LESURF   ,LEVDIF   ,&
-            &LTEAERO  ,LTECOND  ,&
-            &LTECUMF  ,LTEDCLD  ,LTEEVAP  ,LTEGWDG  ,LTEOZOC  ,&
-            &LTEQNGT  ,LTERADI  ,LTERADS  ,LTESATU  ,LTESHCV  ,&
-            &LTESICE  ,LTESURF  ,LTEVDIF  ,LAGPHY   ,LEPCLD   ,&
+            &LEOZOC   ,LEQNGT   ,LERADI   ,LERADS   ,&
+            &LESHCV   ,LESICE   ,LESURF   ,LEVDIF   ,&
+            &LAGPHY   ,LEPCLD   ,&
             &LEO3CH   ,LBUD23   ,LEMETHOX ,LERA40
 USE YOEWCOU  , ONLY : NSTPW    ,RSOUTW   ,RNORTW   ,RDEGREW  ,&
             &LWCOU    ,LWCOU2W
@@ -28,7 +26,7 @@ USE YOPHLC   , ONLY : ALPHA    ,AH0      ,USTARL   ,&
             &USTARS   ,ALANDZ0  ,ASEAZ0   ,LSPHLC   ,LVDFLC   ,&
             &LSDRLC   ,LCZDEB   ,LZMCON   ,LKEXP    ,LVDFDS   ,&
             &LSDRDS
-USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL   ,LRETC    ,LWRTC    ,&
+USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL   ,&
             &LRETCFOU ,LWRTCFOU
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMNMIA  , ONLY : LNMIRQ   ,LNMIDB   ,LTIDCEP
@@ -113,10 +111,12 @@ USE YOMIOP   , ONLY : NPCKFT95 ,NEXPBT95
 !        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
 !        Modified by J.M. Piriou  : 99-06-18 LCVLIS and LCVCAS
 !        Modified by J.M. Piriou  : 99-07-07 Introduce reproductibility in physics (NPHYREP).
-!        Modified by D. Giard     : 00-10-25 LVGSN (snow and vegetation)
-!        Modified by E. Bazile    : 00-11-12 CYCORA's defaul value.      
-!        Modified by F. Bouyssel  : 01-03-03 LRRMESSP     
-!        R. El Khatib : 01-08-07 Pruning options
+!        Modified by D. Giard     : 2000-10-25 LVGSN (snow and vegetation)
+!        Modified by E. Bazile    : 2000-11-12 CYCORA's defaul value.      
+!        Modified by F. Bouyssel  : 2001-03-03 LRRMESSP     
+!        Modified by J.M. Piriou  : 2001-11-27 LSRCONT
+!        R. El Khatib : 2001-08-07 Pruning options
+!        J.M. Piriou  : 2002-01-10 set default values to operational ones.
 !     ------------------------------------------------------------------
 #endif
 
@@ -182,6 +182,7 @@ LSNV=.FALSE.
 LSOLV=.FALSE.
 LFGEL=.FALSE.
 LSRCON=.FALSE.
+LSRCONT=.FALSE.
 LSTRA=.FALSE.
 LSTRAS=.FALSE.
 LTHERMO=.FALSE.
@@ -222,7 +223,6 @@ LGLOBRAD=.FALSE.
 LEPHYS=.FALSE.
 LAGPHY=.TRUE.
 
-LEAERO=.FALSE.
 LECOND=.FALSE.
 LEPCLD=.FALSE.
 LECUMF=.FALSE.
@@ -231,10 +231,8 @@ LEEVAP=.TRUE.
 LEGWDG=.FALSE.
 LEOZOC=.FALSE.
 LEQNGT=.FALSE.
-LERADC=.FALSE.
 LERADI=.FALSE.
 LERADS=.FALSE.
-LESATU=.FALSE.
 LESHCV=.FALSE.
 LESICE=.TRUE.
 LESURF=.FALSE.
@@ -285,20 +283,6 @@ ASEAZ0  = 0.0005_JPRB
 NSTPW=2
 !     NSTPW=30
 
-LTEAERO=.FALSE.
-LTECOND=.FALSE.
-LTECUMF=.FALSE.
-LTEDCLD=.FALSE.
-LTEGWDG=.FALSE.
-LTEOZOC=.FALSE.
-LTEQNGT=.FALSE.
-LTERADI=.FALSE.
-LTERADS=.FALSE.
-LTESATU=.FALSE.
-LTESHCV=.FALSE.
-LTESICE=.FALSE.
-LTESURF=.FALSE.
-LTEVDIF=.FALSE.
 LWCOU=.FALSE.
 LWCOU2W=.FALSE.
 
@@ -329,17 +313,20 @@ IF (LECMWF) THEN
     LEGWDG=.TRUE.
     LEOZOC=.TRUE.
     LEQNGT=.TRUE.
-    LERADC=.FALSE.
     LERADI=.TRUE.
     LERADS=.TRUE.
     LESICE=.TRUE.
-    LEAERO=.TRUE.
     LEDCLD=.TRUE.
-    LESATU=.TRUE.
     LEO3CH=.FALSE.
     LEMETHOX=.TRUE.
   ENDIF
   IF(NCONF == 131) THEN
+    LERADI2 = .TRUE.
+    LERADS2 = .TRUE.
+    LEVDIF2 = .TRUE.
+    LEGWDG2 = .TRUE.
+    LECUMF2 = .TRUE.
+    LECOND2 = .TRUE.
     IF(L131TL) THEN
       LEPHYS=.TRUE.
       LEVDIF=.TRUE.
@@ -350,13 +337,10 @@ IF (LECMWF) THEN
       LEGWDG=.TRUE.
       LEOZOC=.TRUE.
       LEQNGT=.TRUE.
-      LERADC=.FALSE.
       LERADI=.TRUE.
       LERADS=.TRUE.
       LESICE=.TRUE.
-      LEAERO=.TRUE.
       LEDCLD=.TRUE.
-      LESATU=.TRUE.
     ENDIF
     LSPHLC=.TRUE.
     LVDFLC=.TRUE.
@@ -378,13 +362,10 @@ IF (LECMWF) THEN
     LEGWDG=.TRUE.
     LEOZOC=.TRUE.
     LEQNGT=.TRUE.
-    LERADC=.FALSE.
     LERADI=.TRUE.
     LERADS=.TRUE.
     LESICE=.TRUE.
-    LEAERO=.TRUE.
     LEDCLD=.TRUE.
-    LESATU=.TRUE.
     LEO3CH=.FALSE.
     LEMETHOX=.TRUE.
 
@@ -407,34 +388,32 @@ IF (LECMWF) THEN
 
   ENDIF
 ELSE
-  IF ((NCONF == 1).OR.(NCONF == 131).OR.(NCONF == 701)&
-   &.OR.(NCONF == 351).OR.(NCONF == 801)&
-   &.OR.(NCONF == 601)) THEN
-    LMPHYS=.TRUE.
-    LTHERMO=.TRUE.
-    LVDIF=.TRUE.
+  IF ((NCONF == 1).OR.(NCONF == 131).OR.(NCONF == 601)&
+   &.OR.(NCONF == 701).OR.(NCONF == 801)) THEN
+    LAGPHY=.FALSE.
+    LCVCAS=.TRUE.
+    LCVDD=.TRUE.
+    LCVLIS=.TRUE.
     LCVPP=.TRUE.
+    LSRCONT=.FALSE.
+    LCVRA=.TRUE.
+    LFGEL=.TRUE.
+    LGWD=.TRUE.
+    LHMTO=.TRUE.
+    LMPHYS=.TRUE.
+    LNEBN=.TRUE.
+    LNEBT=.FALSE.
+    LNEIGE=.TRUE.
     LRAY=.TRUE.
     LRAYLU=.TRUE.
     LRAYPL=.TRUE.
-    LGWD=.TRUE.
-    LSRCON=.TRUE.
-    LCVRA=.TRUE.
-    LCVDD=.TRUE.
-    LCVCAS=.TRUE.
-    LSTRA=.TRUE.
+    LRRMES=.TRUE.
     LSFHYD=.TRUE.
-    LNEBT=.FALSE.
-    LNEBN=.TRUE.
-    LNEIGE=.TRUE.
-    LHMTO=.TRUE.
-    LAGPHY=.FALSE.
     LSOLV=.TRUE.
-    LFGEL=.TRUE.
-  ENDIF
-  IF ((NCONF == 1).OR.(NCONF == 131).OR.(NCONF == 601)&
-   &.OR.(NCONF == 801)) THEN
-    LNEBCO=.FALSE.
+    LSRCON=.TRUE.
+    LSTRA=.TRUE.
+    LTHERMO=.TRUE.
+    LVDIF=.TRUE.
   ENDIF
   IF ((NCONF == 401).OR.(NCONF == 501)) THEN
     LAGPHY=.FALSE.
@@ -452,13 +431,9 @@ READ(NULNAM,NAMPHY)
 
 CALL POSNAM(NULNAM,'NAEPHY')
 READ(NULNAM,NAEPHY)
-IF(    NCONF == 121.OR.NCONF == 122.OR.NCONF == 123 &
-   &.OR.NCONF == 201.OR.NCONF == 202.OR.NCONF == 203 &
-   &.OR.NCONF == 321.OR.NCONF == 322.OR.NCONF == 323 &
-   &.OR.NCONF == 421.OR.NCONF == 422.OR.NCONF == 423 &
-   &.OR.NCONF == 521.OR.NCONF == 522.OR.NCONF == 523 &
-   &.OR.NCONF == 621.OR.NCONF == 622.OR.NCONF == 623 &
-                                    &)THEN
+IF(     NCONF == 201.OR.NCONF == 202 &
+   &.OR.NCONF == 421.OR.NCONF == 422 &
+   &.OR.NCONF == 521.OR.NCONF == 522  )THEN
   LREASUR=.FALSE.
 ENDIF
 IF(.NOT.(LEPHYS.OR.LMPHYS)) THEN
@@ -489,8 +464,8 @@ IF (LTRAJPS) THEN
 ENDIF
 
 ! * Test that adequate physics is activated when at least one of the
-!   options LRETC, LWRTC, LRETCFOU, LWRTCFOU, LRCOEF,is set to .TRUE.
-IF( (LWRTC.OR.LWRTCFOU) .AND. ((.NOT.LMPHYS).OR.LEPHYS.OR.LAGPHY) ) THEN
+!   options LRETCFOU, LWRTCFOU, LRCOEF,is set to .TRUE.
+IF( LWRTCFOU .AND. ((.NOT.LMPHYS).OR.LEPHYS.OR.LAGPHY) ) THEN
   WRITE(KULOUT,'(1X,A,A,A)') ' SU0PHY: options ',&
    &'LWRTC, LWRTCFOU ',&
    &'require the following options for physics:'
@@ -498,18 +473,17 @@ IF( (LWRTC.OR.LWRTCFOU) .AND. ((.NOT.LMPHYS).OR.LEPHYS.OR.LAGPHY) ) THEN
   WRITE(KULOUT,'(1X,A)') '         - LEPHYS=.FALSE. '
   WRITE(KULOUT,'(1X,A)') '         - LAGPHY=.FALSE. '
   IF(.NOT.LRAYSP) THEN
-    WRITE(KULOUT,'(1X,A,A,A)') ' SU0PHY: options ',&
-     &'LWRTC, LWRTCFOU ',&
+    WRITE(KULOUT,'(1X,A,A,A)') ' SU0PHY: option ',&
+     &' LWRTCFOU ',&
      &'require the following option for simplified physics:'
     WRITE(KULOUT,'(1X,A)') '         - LRAYSP=.TRUE. '
   ENDIF
   CALL FLUSH(KULOUT)
   CALL ABOR1(' SU0PHY: ABOR1 CALLED')
 ENDIF
-IF( (LRETC.OR.LRETCFOU) .AND.&
- &((.NOT.(LMPHYS.OR.LSIMPH)).OR.LEPHYS.OR.LAGPHY) ) THEN
-  WRITE(KULOUT,'(1X,A,A,A)') ' SU0PHY: options ',&
-   &'LRETC, LRETCFOU ',&
+IF( LRETCFOU .AND. ((.NOT.(LMPHYS.OR.LSIMPH)).OR.LEPHYS.OR.LAGPHY) ) THEN
+  WRITE(KULOUT,'(1X,A,A,A)') ' SU0PHY: option ',&
+   &' LRETCFOU ',&
    &'require the following options for physics:'
   WRITE(KULOUT,'(1X,A)') '         - LMPHYS=.TRUE. or LSIMPH=.TRUE.'
   WRITE(KULOUT,'(1X,A)') '         - LEPHYS=.FALSE. '
@@ -534,14 +508,12 @@ IF( LRCOEF .AND. ((.NOT.LMPHYS).OR.LEPHYS.OR.LAGPHY) ) THEN
   CALL ABOR1(' SU0PHY: ABOR1 CALLED')
 ENDIF
 
-! * Test that options LRETC, LWRTC, LRETCFOU, LWRTCFOU are set to .FALSE.
+! * Test that options LRETCFOU, LWRTCFOU are set to .FALSE.
 !   when at least LRCOEF=.TRUE. 
-IF( (LRCOEF) .AND. (LRETC.OR.LWRTC.OR.LRETCFOU.OR.LWRTCFOU) ) THEN
+IF( (LRCOEF) .AND. (LRETCFOU.OR.LWRTCFOU) ) THEN
   WRITE(KULOUT,'(1X,A,A,A)') ' SU0PHY: options ',&
    &'LRCOEF ',&
    &'require that:'
-  WRITE(KULOUT,'(1X,A)') '         - LRETC=.FALSE. '
-  WRITE(KULOUT,'(1X,A)') '         - LWRTC=.FALSE. '
   WRITE(KULOUT,'(1X,A)') '         - LRETCFOU=.FALSE. '
   WRITE(KULOUT,'(1X,A)') '         - LWRTCFOU=.FALSE. '
   CALL FLUSH(KULOUT)
@@ -560,10 +532,10 @@ WRITE(UNIT=KULOUT,FMT='('' LCONDWT='',L5,'' LCVPP = '',L5,&
       &'' LNEIGE = '',L5,'' LRNUMX = '',L5,'' LHUNEG = '',L5,&
       &'' L2PHYS = '',L5,'' LCVEVAP = '',L5,&
       &'' LCVDD = '',L5,'' LCAPE= '',L5,'' LSRCON = '',L5,&
-      &'' LCVLIS = '',L5,'' LCVCAS= '',L5 &
+      &'' LCVLIS = '',L5,'' LCVCAS= '',L5,'' LSRCONT= '',L5 &
      &)')&
  &LCONDWT,LCVPP,LNEIGE,LRNUMX,LHUNEG,L2PHYS,LCVEVAP,LCVDD,&
- &LCAPE, LSRCON, LCVLIS, LCVCAS
+ &LCAPE, LSRCON, LCVLIS, LCVCAS, LSRCONT
 WRITE(UNIT=KULOUT,FMT='('' LCVRA = '',L5 &
      &,'' LGWD = '',L5,'' LHMTO = '',L5,'' LRAY = '',L5 &
      &,'' LSFHYD = '',L5,'' LSTRA = '',L5,'' LTHERMO = '',L5,/&
@@ -636,17 +608,17 @@ ENDIF
 
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOEPHY '')')
 WRITE(UNIT=KULOUT,FMT='('' LEPHYS = '',L5, &
-     &'' LEAERO = '',L5,'' LECOND = '',L5,'' LECUMF = '',L5 &
+     &'' LECOND = '',L5,'' LECUMF = '',L5 &
      &)')&
- &LEPHYS,LEAERO,LECOND,LECUMF
+ &LEPHYS,LECOND,LECUMF
 WRITE(UNIT=KULOUT,FMT='('' LEDCLD = '',L5,'' LEGWDG = '',L5 &
-     &,'' LEOZOC = '',L5,'' LEQNGT = '',L5,'' LERADC = '',L5 &
+     &,'' LEOZOC = '',L5,'' LEQNGT = '',L5 &
      &,'' LEO3CH = '',L5)')&
- &LEDCLD,LEGWDG,LEOZOC,LEQNGT,LERADC,LEO3CH
-WRITE(UNIT=KULOUT,FMT='('' LERADI = '',L5,'' LESATU = '',L5 &
+ &LEDCLD,LEGWDG,LEOZOC,LEQNGT,LEO3CH
+WRITE(UNIT=KULOUT,FMT='('' LERADI = '',L5 &
      &,'' LESHCV = '',L5,'' LESURF = '',L5,'' LEVDIF = '',L5 &
      &)')&
- &LERADI,LESATU,LESHCV,LESURF,LEVDIF
+ &LERADI,LESHCV,LESURF,LEVDIF
 WRITE(UNIT=KULOUT,FMT='('' LEPCLD = '',L5,'' LEMETHOX= '',L5 &
      &)')&
  &LEPCLD,LEMETHOX

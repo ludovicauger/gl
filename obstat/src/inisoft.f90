@@ -1,0 +1,196 @@
+subroutine inisoft(cFname)
+
+!     Define soft statistics filters and preset arrays
+
+use globvar
+use general
+use obsdata
+use statsoft
+implicit none
+integer jj,js,idx,idxitm
+real zzz
+
+character (len=*), intent(in) :: cFname  ! input file that contains soft stats
+logical lexist  ! check if soft file def exists
+logical ldummy  ! activates a dummy internal soft stat def (used for testing)
+logical lblkdef,lblkitm  ! signals if we are inside a statdef/itemstats block
+character (len=160) :: cline      ! buffer string for reading file
+character (len=40) :: ckey        ! string holding input keyword
+
+!       Global soft stats properties
+
+print*,' '
+! classic rms plot pressures in hPa
+inpress=size(rmsp)
+if (.not.allocated(zrmspress)) allocate(zrmspress(inpress))
+zrmspress=rmsp(1:inpress)
+if (.not.allocated(zrmstop)) allocate(zrmstop(inpress))
+if (.not.allocated(zrmsbot)) allocate(zrmsbot(inpress))
+zrmstop(1)=0.                 ! top pressure
+zrmsbot(inpress)=1100.     ! bottom pressure
+do jj=1,inpress-1
+  if (zrmspress(jj)>=zrmspress(jj+1)) &
+       call abor1('inisoft:input pressures not in ascending order')
+  zrmsbot(jj)  =(zrmspress(jj)+zrmspress(jj+1))/2.
+  zrmstop(jj+1)=zrmsbot(jj)
+enddo
+
+! fudge to reproduce rmsstat binning
+if ((inpress==15).and.(loldrms)) then
+  print*,'iniglob: fudging 700/850 limit to 800 to mimic old rmsstat'
+  print*,'iniglob: natural rmstop(14),zrmsbot(13)=',zrmstop(14),zrmsbot(13)
+  zrmstop(14)=800. ; zrmsbot(13)=800.
+  print*,'iniglob: reset to rmstop(14),zrmsbot(13)=',zrmstop(14),zrmsbot(13)
+endif
+
+if (iverb>0) then
+  print*,' pressure bounds of vertical RMS plots:'
+  print*,'           top           nominal          bottom'
+  do jj=1,inpress
+    print '(3(4x,f12.1))',zrmstop(jj),zrmspress(jj),zrmsbot(jj)
+  enddo
+endif
+print*,' '
+
+!       Soft stats definition : optional precoded softstats, for testing.
+
+ldummy=.false. ; if (ldummy) then ; call inisoftest
+  
+!      Soft stats definition : parse specification file if available.
+
+else
+  inquire(file=cFname,exist=lexist)
+  if (.not.lexist) then
+    print*,'inisoft: NO SOFT STATISTICS were required.'
+    insdef=0
+  else
+    print*,'inisoft: opening for reading soft statspec file=',trim(cFname)
+    open(iunit,file=cFname,form='formatted',err=991)
+
+     ! The first line of the file must indicate the correct softstat version
+     ! number, as hard-coded here below.
+
+    read(iunit,fmt='(a160)',end=901,err=991) cline
+    if (cline(1:17)/='#obstat version 0') &
+      call abor1('inisoft error: bad version number in soft stat file.')
+  
+     ! First, scan file to determine the number of stat defs
+     ! i.e. the number of opened and closed STATDEF blocks.
+     ! this is needed to allocate the sta array.
+
+    insdef=0
+    lblkdef=.false.
+    do
+      read(iunit,fmt='(a160)',end=901,err=991) cline
+      if (iverb>2) print*,'inisoft: (first scan) read line=',cline(1:30)
+      if (cline(1:13)=='BEGIN STATDEF') then          ! opening of a block
+        if (lblkdef) call abor1('inisoft error: statdef block not closed')
+        lblkdef=.true.
+      elseif (cline(1:11)=='END STATDEF') then        ! closing of a block
+        if (.not.lblkdef) call abor1('inisoft error: statdef block not opened')
+        lblkdef=.false.
+        insdef=insdef+1
+      endif
+    enddo
+901 continue   ! exit loop on EOF
+    if (lblkdef) call abor1('inisoft error: statdef block still open at EOF.')
+    print*,'inisoft: found ',insdef,' STATDEF blocks in input file.'
+    allocate(sta(insdef))
+
+      ! Then, parse the file for softstat defs and previous stats.
+      ! (note that we do not care about the ordering of the blocks)
+
+    rewind(iunit)
+    idx=0
+    lblkdef=.false.
+    lblkitm=.false.
+    loopdefs : do
+      read(iunit,fmt='(a160)',end=902,err=991) cline
+      if (iverb>2) print*,'inisoft: (second scan) read line=',cline(1:30)
+
+          ! Load the statdef data into structure 'sta' at position idx.
+
+      if (cline(1:13)=='BEGIN STATDEF') then          ! opening of a block
+        if (lblkdef) call abor1('inisoft error: statdef block not closed')
+        lblkdef=.true.
+        idx=idx+1
+        if (iverb>2) print*,'inisoft: loading statdef no.',idx
+        call inisoftdef(idx)
+        if (iverb>2) call wrsoftdef(6,.true.,idx)
+
+           ! Allocate soft stats arrays
+
+        if (iverb>0) print*,'inisoft: allocating softstat storage sta'
+        call allocsoft(idx,'sta')
+
+           ! Preinitialize soft stat arrays
+
+        if ((sta(idx)%kind==1).or.(sta(idx)%kind==2).or. &
+            (sta(idx)%kind==3).or.(sta(idx)%kind==5).or.(sta(idx)%kind==6))then
+          ! Default stat preinitialization
+          sta(idx)%stat(:,:,idxmin)=zhuge
+          sta(idx)%stat(:,:,idxmax)=-zhuge
+          sta(idx)%stat(:,:,idxavg)=0.
+          sta(idx)%stat(:,:,idxrms)=0.
+        else   ! Security
+          sta(idx)%stat(:,:,:)=0.
+        endif
+        sta(idx)%pop(:,:)=0.
+
+        ! Open obs listing file, if not already done.
+        if (sta(idx)%kind==4) open(igeop,file='stat.list')
+
+           ! Correct stats preinitialization for the items specified in
+           ! the file, if applicable. The preinitialization information must
+           ! come right after the corresponding statdef block, 
+           ! one block per item, in the statdef ordering (array sta(idx)%itm).
+
+      elseif (lrecycle.and.(cline(1:14)=='BEGIN STATITEM')) then
+        if (lblkitm) call abor1('inisoft error: statitem block not closed')
+        lblkitm=.true.
+        if ((idx<1).or.(idx>insdef)) &
+          call abor1('error inisoft:statdef index for statitem out of range')
+        read(cline(15:),err=993,fmt=*) idxitm
+        if (iverb>0) print*,'inisoft: loading statitem no.',idxitm
+        if (idxitm>sta(idx)%nbitm) call abor1('inisoft error:item out of range')
+        call inisoftstat(idx,idxitm)     ! parse & load the statitem block
+
+           ! ensure statdef and item blocks are properly closed.
+
+      elseif (cline(1:11)=='END STATDEF') then
+        if (.not.lblkdef) call abor1('inisoft error: statdef block not opened')
+        lblkdef=.false.
+      elseif (lrecycle.and.(cline(1:12)=='END STATITEM')) then
+        if (.not.lblkitm) call abor1('inisoft error: statitem block not opened')
+        lblkitm=.false.
+      endif
+    enddo loopdefs
+902 continue
+    if (lblkdef) call abor1('inisoft error: statdef block still open at EOF.')
+    if (lblkitm) call abor1('inisoft error: statitem block still open at EOF.')
+    close(iunit)
+  endif
+endif
+
+!         Expand meta-area specifications if any
+call inisoftarea
+
+!         Print soft stat defs
+
+print*,' '
+if (iverb>0) then
+  print*,'inisoft:summary of requested statistics definitions:'
+  do js=1,insdef
+    print '(''-------------- custom stat def nb'',i3,'' --------------'')',js
+    call wrsoftdef(6,.true.,js)      ! print the stat def for human eyes
+    print*,' data array shape: ',shape(sta(js)%stat)
+    print*,'  pop array shape: ',shape(sta(js)%pop)
+  enddo
+  print*,' '
+endif
+print*,'----------------------------------------------------------'
+  
+return
+991 call abor1('inisoft:abnormal i/o event when reading statdef file')
+993 call abor1('inisoft:problem when parsing the statitem header.')
+end

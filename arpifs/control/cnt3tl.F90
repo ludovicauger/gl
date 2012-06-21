@@ -46,7 +46,6 @@ SUBROUTINE CNT3TL
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMSENS  , ONLY : NGNMI
 USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LNMIRQ   ,LNPROJ
 USE YOMDIM   , ONLY : LGPUA, LGPL, LGPI, LGPA, NFGPUA
 USE YOMMP    , ONLY : NUMVMO
@@ -76,12 +75,10 @@ CALL CSTA
 !*       4.1   NORMAL MODE INITIALIZATION.
 !              ---------------------------
 
-IF (NGNMI == 0)THEN
-  IF (LNMIRQ) THEN
-    CALL CNMITL
-  ELSEIF (LNPROJ) THEN
-    CALL FLTMODE(NVMOD,NVMODPP,NUMVMO)
-  ENDIF
+IF (LNMIRQ) THEN
+  CALL CNMITL
+ELSEIF (LNPROJ) THEN
+  CALL FLTMODE(NVMOD,NVMODPP,NUMVMO)
 ENDIF
 
 !      -----------------------------------------------------------
@@ -92,12 +89,6 @@ ENDIF
 CALL CNT4TL
 !      -----------------------------------------------------------
 
-!*       6.    NORMAL MODE INITIALIZATION.
-!              ---------------------------
-
-IF (LNMIRQ.AND.NGNMI == 1) THEN
-  CALL CNMITL
-ENDIF
 WRITE(UNIT=NULOUT,FMT='('' END CNT3TL'')')
 
 RETURN

@@ -28,6 +28,10 @@ SUBROUTINE SUEVENTS(KOUT)
 
 !       CMOCTMAP - MAP OBS. CODE TYPES
 
+!     MODIFICATIONS
+!     -------------
+!     A. DETHOF 21/09/2001: SET NMXRBLE = 31
+!
 !-----------------------------------------------------------------------
 
 
@@ -608,7 +612,7 @@ NODEV2(IOTSQN)  =  0
 
 !*          5.0.1   MAX. NO. OF REPORT BLACKLIST EVENTS
 
-NMXRBLE  = 30
+ NMXRBLE  = 31
 
 !*          5.0.2   SET THEM TO MISSING OR EMPTY
 

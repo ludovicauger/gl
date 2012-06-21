@@ -19,7 +19,7 @@ CREATE VIEW decis_robhdr_1 AS
          status,                       // possibly updated (in ECMA)
          rdbflag,                      // r/o
          stalt,                        // r/o
-         trlat, trlon,                 // r/o
+         lat, lon,                     // r/o
          modoro,                       // possibly updated (in ECMA)
   FROM   index, hdr
   WHERE	 (kset = $kset)

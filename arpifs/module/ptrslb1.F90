@@ -46,44 +46,6 @@ SAVE
 !                   linearly at O.
 !     * MSLB1C0   : pointer for 3D continuity eqn term to be interpolated
 !                   linearly at O.
-! === begin of obsolete SLNI3TL scheme ========================================
-!     * MSLB1UZ9  : pointer for U-wind eqn term to be interpolated at O:
-!                   residual vertical advection contribution (case LVENIN=T).
-!     * MSLB1VZ9  : pointer for V-wind eqn term to be interpolated at O:
-!                   residual vertical advection contribution (case LVENIN=T).
-!     * MSLB1TZ9  : pointer for T eqn term to be interpolated at O:
-!                   residual vertical advection contribution (case LVENIN=T).
-!     * MSLB1QZ9  : pointer for q eqn term to be interpolated at O:
-!                   residual vertical advection contribution (case LVENIN=T).
-!     * MSLB1O3Z9 : pointer for g.p. ozon eqn term to be interpolated at O:
-!                   residual vertical advection contribution (case LVENIN=T).
-!     * MSLB1LZ9  : pointer for liquid water eqn term to be interpolated at O:
-!                   residual vertical advection contribution (case LVENIN=T).
-!     * MSLB1IZ9  : pointer for ice eqn term to be interpolated at O:
-!                   residual vertical advection contribution (case LVENIN=T).
-!     * MSLB1AZ9  : pointer for cloudiness eqn term to be interpolated at O:
-!                   residual vertical advection contribution (case LVENIN=T).
-!     * MSLB1SVZ9 : pointer for pass. scalar eqn term to be interpolated at O:
-!                   residual vertical advection contribution (case LVENIN=T).
-!     * MSLB1UZ0  : pointer for U-wind eqn term to be evaluated at F:
-!                   residual vertical advection contribution (case LVENIN=T).
-!     * MSLB1VZ0  : pointer for V-wind eqn term to be evaluated at F:
-!                   residual vertical advection contribution (case LVENIN=T).
-!     * MSLB1TZ0  : pointer for T eqn term to be evaluated at F:
-!                   residual vertical advection contribution (case LVENIN=T).
-!     * MSLB1QZ0  : pointer for q eqn term to be evaluated at F:
-!                   residual vertical advection contribution (case LVENIN=T).
-!     * MSLB1O3Z0 : pointer for g.p. ozon eqn term to be evaluated at F:
-!                   residual vertical advection contribution (case LVENIN=T).
-!     * MSLB1LZ0  : pointer for liquid water eqn term to be evaluated at F:
-!                   residual vertical advection contribution (case LVENIN=T).
-!     * MSLB1IZ0  : pointer for ice eqn term to be evaluated at F:
-!                   residual vertical advection contribution (case LVENIN=T).
-!     * MSLB1AZ0  : pointer for cloudiness eqn term to be evaluated at F:
-!                   residual vertical advection contribution (case LVENIN=T).
-!     * MSLB1SVZ0 : pointer for pass. scalar eqn term to be evaluated at F:
-!                   residual vertical advection contribution (case LVENIN=T).
-! ===  end  of obsolete SLNI3TL scheme ========================================
 !     * MSLB1UR05 : as MSLB1UR0 but for trajectory (used in TL/AD)
 !     * MSLB1VR05 : as MSLB1VR0 but for trajectory (used in TL/AD)
 !     * MSLB1WR05 : as MSLB1WR0 but for trajectory (used in TL/AD)
@@ -148,26 +110,6 @@ INTEGER_M :: MSLB1C9
 INTEGER_M :: MSLB1SP9
 INTEGER_M :: MSLB1SP0
 INTEGER_M :: MSLB1C0
-! === begin of obsolete SLNI3TL scheme ========================================
-INTEGER_M :: MSLB1UZ9
-INTEGER_M :: MSLB1VZ9
-INTEGER_M :: MSLB1TZ9
-INTEGER_M :: MSLB1QZ9
-INTEGER_M :: MSLB1O3Z9
-INTEGER_M :: MSLB1LZ9
-INTEGER_M :: MSLB1IZ9
-INTEGER_M :: MSLB1AZ9
-INTEGER_M :: MSLB1SVZ9
-INTEGER_M :: MSLB1UZ0
-INTEGER_M :: MSLB1VZ0
-INTEGER_M :: MSLB1TZ0
-INTEGER_M :: MSLB1QZ0
-INTEGER_M :: MSLB1O3Z0
-INTEGER_M :: MSLB1LZ0
-INTEGER_M :: MSLB1IZ0
-INTEGER_M :: MSLB1AZ0
-INTEGER_M :: MSLB1SVZ0
-! ===  end  of obsolete SLNI3TL scheme ========================================
 INTEGER_M :: MSLB1UR05
 INTEGER_M :: MSLB1VR05
 INTEGER_M :: MSLB1WR05

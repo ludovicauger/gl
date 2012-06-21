@@ -126,6 +126,7 @@
         IF(PLONW.GT.180.) PLONW=PLONW -360.0
 	PLATS=PGEOM5*180./ZPI
         PLONE=PGEOM6*180./ZPI
+        IF(PLONE.GT.180.) PLONE=PLONE -360.0
         PLATN=PGEOM7*180./ZPI
 !
 !       3.0 Recherche des coordonnees pour donner le domaine

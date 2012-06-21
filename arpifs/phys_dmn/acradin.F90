@@ -4,14 +4,14 @@ SUBROUTINE ACRADIN(KIDIA,KFDIA,KLON,KGL1,KGL2,KTDIA,KLEV &
 !-----------------------------------------------------------------------
 !        ENTREES
          &, KRPROMA &
-         &, KMODE , KFLUX , KRAD  , KWORK &
+         &, KMODE , KFLUX , KRAD &
          &, LDLAND &
          &, PALBD , PALBP , PAPRS , PAPRSF, PCCO2 , PNEB &
          &, PQO3  , PAER &
          &, PCCC  , PHCC  , PLCC  , PMCC  , PTCC &
          &, PCLON , PSLON &
          &, PDELP , PEMIS , PGEMU , PMU0  , PQ   , PQSAT &
-         &, PQICE , PQLI  , PITM  , PT    , PTS   , PWORK &
+         &, PQICE , PQLI  , PITM  , PT    , PTS &
 !        SORTIES
          &, PEMTD , PEMTU , PTRSO &
          &, PFRTHC, PFRTH , PFRSOC, PFRSO &
@@ -96,7 +96,6 @@ INTEGER_M :: KMODE
 INTEGER_M :: KRAD
 INTEGER_M :: KRPROMA
 INTEGER_M :: KTDIA
-INTEGER_M :: KWORK
 
 
 
@@ -117,7 +116,6 @@ REAL_B :: PITM(KLON)
 REAL_B :: PNEB(KLON,KLEV )
 REAL_B :: PQO3(KLON,KLEV)
 REAL_B :: PAER(KLON,KLEV,5)
-REAL_B :: PWORK(KWORK)
 
 ! - 2D (0:KLEV) FLUXES .
 
@@ -177,7 +175,7 @@ IF (LRAYFM) THEN
    &, PDELP  , PEMIS , PGEMU , PMU0  , PQ &
    &, PQSAT  , PQICE , PQLI  , PITM  , PT &
    &, ZECPO3 &
-   &, PTS    , PWORK , KWORK &
+   &, PTS    &
    &, PEMTD  , PEMTU , PTRSO &
    &, ZTH    , ZCTRSO, ZCEMTR, ZTRSOD)
 ELSEIF (LRAYFM15) THEN

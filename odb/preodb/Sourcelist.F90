@@ -116,7 +116,7 @@ write(*,fmt='('//trim(posfmt1)//')') 'SRC/SUBTYPE>', 'Total',(kthis(k),k=1,maxpo
 write(*,fmt='('//trim(posfmt2)//')') '============', '*****',(' ',k=1,maxpos)
 do isrc=-1,nsrcs
   matrix(1:maxpos) = '     --'
-  matrix(maxpos+1:) = '???????'
+  matrix(maxpos+1:) = '       '
   summa = sum(subtype_count(:,isrc))
   if (summa > 0) then
      do isubtype=0,nsubtypes

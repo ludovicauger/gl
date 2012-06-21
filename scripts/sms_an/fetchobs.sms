@@ -1,0 +1,31 @@
+%manual
+DESCRIPTION
+
+  fetchobs - Prefetch observations
+
+  Prefetch the raw observation files to $WDIR
+  Build links for the snow analysis to use the same files
+
+%end
+%include <qsub.h>
+# QSUB -lT 500
+# QSUB -lM 200Mb
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/fetchobs  <<\_eof_fetchobs
+%include <fetchobs>
+_eof_fetchobs
+
+chmod u+x $TMPDIR/*
+
+fetchobs
+
+%include <endt.h>

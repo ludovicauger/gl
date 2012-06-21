@@ -75,13 +75,13 @@ USE YOMLUN  , ONLY : NULOUT
 !                    address of the element corresponding to
 !                    (ILON=1,IGL) in the KPROMA arrays.
 !          KBUFP   - position of the latitudes in the buffer.
-!          KWISA   - array containing switches.
-!                    KWISA(1)=1: medium point interpolations for wind
+!          KWISA   - switch :
+!                    KWISA=1: medium point interpolations for wind
 !                                to find trajectory.
-!                    KWISA(1)=3: origin point interp.
-!                    KWISA(2)=2: 2D model.
-!                    KWISA(4)=0 (resp. 1): linear (resp. cubic) interpolations
-!                                          to find trajectory [N.B. KWISA(4)=1
+!                    KWISA=3: origin point interp.
+!                    KWISA=2: 2D model.
+!                    KWISA=0 (resp. 1): linear (resp. cubic) interpolations
+!                                          to find trajectory [N.B. KWISA=1
 !                                          only valid for 2D model]
 !          KXLAG   - array containing switches concerning discretisations
 !                    of equations (NVLAG,NTLAG,NWLAG,NSVDLAG,NSPDLAG).
@@ -251,7 +251,7 @@ INTEGER_M,INTENT(IN) ::  KDGUX
 INTEGER_M,INTENT(IN) ::  KBUF
 INTEGER_M,INTENT(IN) ::  KSTABUF(KGLN:KGLX)
 INTEGER_M,INTENT(IN) ::  KBUFP(KGLN:KGLX)
-INTEGER_M,INTENT(IN) ::  KWISA(4)
+INTEGER_M,INTENT(IN) ::  KWISA
 INTEGER_M,INTENT(IN) ::  KXLAG(6)
 INTEGER_M,INTENT(IN) ::  KROT
 LOGICAL,INTENT(IN) ::  LDPLANE
@@ -359,7 +359,7 @@ INTEGER_M :: IMAP12(KPROMA,12,1)
 INTEGER_M :: ISIGN(KFLDSLB1)
 
 ! * LOCAL INTEGER SCALARS:
-INTEGER_M :: IHOR, ILEVUSELESS, IVAUTFUSELESS, IVAUTNUSELESS,&
+INTEGER_M :: IHOR, ILEVUSELESS, IVAUTFUSELESS,&
              &INCA, ISEP, IVLAG, IWIS, IWLAG, JINC, JROF, JFLD
 
 ! * LOCAL REAL SCALARS:
@@ -398,10 +398,10 @@ DO JFLD=1,KFLDSLB1
 ENDDO
 
 ! * Input variable IWIS for LASCAW.
-IF (KWISA(1) == 1) THEN
+IF (KWISA == 1) THEN
 ! * trajectory research.
   IWIS=201
-ELSEIF (KWISA(1) == 3) THEN
+ELSEIF (KWISA == 3) THEN
 ! * origin point interpolations.
   IWIS=203
 ELSE
@@ -443,7 +443,7 @@ IF (LDPLANE) THEN    !! AD not yet coded !!
 !  &,KFLDN,KFLDX,KSTABUF,KBUFP,IWIS,IHOR,0 &
 !  &,PCOSCO5,PSINCO5,ZLEVUSELESS &
 !  &,ZVETAFUSELESS,ZVETAHUSELESS,IVAUTFUSELESS &
-!  &,IVAUTNUSELESS,ZVCUICOUSELESS,1,_ONE_ &
+!  &,ZVCUICOUSELESS,1,_ONE_ &
 !  &,ZDLAT5,ZCLA5(1,1,2),ZDLO5(1,1,0),IL0(1,1,0),ILH0(1,1,0)&
 !  &,ILEVUSELESS,ZDVERUSELESS,ZVINTWUSELESS,ZVDERWUSELESS &
 !  &,ZHVWUSELESS)
@@ -462,7 +462,7 @@ ELSE
    &,P4JP,PIS2,PLSDEPI,PLATI &
    &,PIPI0,PIPI1,PIPI2,PLON5,PLAT5 &
    &,ZLEVUSELESS,ZVETAFUSELESS,ZVETAHUSELESS &
-   &,IVAUTFUSELESS,IVAUTNUSELESS,ZVCUICOUSELESS,1,_ONE_ &
+   &,IVAUTFUSELESS,ZVCUICOUSELESS,1,_ONE_ &
    &,ZDLAT5,ZCLA5(1,1,2),ZDLO5(1,1,0),IL0(1,1,0),ILH0(1,1,0)&
    &,ILEVUSELESS,ZDVERUSELESS,ZVINTWUSELESS &
    &,ZVDERWUSELESS,ZHVWUSELESS)
@@ -482,7 +482,7 @@ ENDIF
 
 !     Precompute functions for cubic interpolation:
 
-IF (KWISA(1) == 3) THEN
+IF (KWISA == 3) THEN
 
   DO JROF=KSTART,KPROF
     ZD1=ZDLO5(JROF,1,1)
@@ -508,7 +508,7 @@ ENDIF
 !              FOR COMPUTATION OF MEDIUM POINT.
 !              -----------------------------------
 
-IF (KWISA(1) == 1) THEN
+IF (KWISA == 1) THEN
 
 !*        3.2  2D SHALLOW WATER MODEL.
 
@@ -531,7 +531,7 @@ ENDIF
 !*       7.    ORIGIN POINT INTERPOLATIONS. 2D MODEL.
 !              --------------------------------------
 
-IF (KWISA(1) == 3) THEN
+IF (KWISA == 3) THEN
 
 !*       7.01 Interpolations for semi lagrangian terms
 !              (2D shallow water model).
@@ -644,7 +644,7 @@ IF (LDPLANE) THEN                  !! AD not done yet !!
 !  &,KDLUN,KDLUX,KDGUN,KDGUX &
 !  &,KFLDN,KFLDX,KSTABUF,KBUFP,IWIS,IHOR &
 !  &,PCOSCO,PSINCO,ZLEVUSELESS,ZVETAFUSELESS &
-!  &,ZVETAHUSELESS,IVAUTFUSELESS,IVAUTNUSELESS &
+!  &,ZVETAHUSELESS,IVAUTFUSELESS &
 !  &,ZVCUICOUSELESS,1,_ONE_ &
 !  &,ZDLAT,ZCLA(1,1,2),ZDLO(1,1,0),IL0(1,1,0),ILH0(1,1,0)&
 !  &,ILEVUSELESS,ZDVERUSELESS,ZVINTWUSELESS,ZVDERWUSELESS &
@@ -657,7 +657,7 @@ ELSE
    &,P4JP,PIS2,PLSDEPI,PLATI &
    &,PIPI0,PIPI1,PIPI2,PLON,PLAT,ZLEV,PLON5,PLAT5 &
    &,ZLEV5USELESS,ZVETAFUSELESS,ZVETAHUSELESS &
-   &,IVAUTFUSELESS,IVAUTNUSELESS,ZVCUICOUSELESS,1,_ONE_ &
+   &,IVAUTFUSELESS,ZVCUICOUSELESS,1,_ONE_ &
    &,ZDLAT,ZCLA,ZDLO,ZDVERUSELESS,ZVINTWUSELESS)
 
   CALL LARCHEAD(KPROMA,KSTART,KPROF,1 &

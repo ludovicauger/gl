@@ -3,12 +3,9 @@ SUBROUTINE LARMES(KASLB1,KPROMA,KSTART,KPROF &
  &,LDVERCOR,LDFINDVSEP &
  &,KULOUT,KBUF,KSTABUF &
  &,KITER,PVMAX1,PVMAX2 &
-! === begin of obsolete SLNI3TL scheme ========================================
- &,LDVENIN &
-! ===  end  of obsolete SLNI3TL scheme ========================================
  &,LDPLANE,LDSETTLS,LDELTRA &
  &,PURL0,PVRL0,PWRL0,PURL,PVRL,PWRL &
- &,PVETAF,PVETAH,KRLEVX,KVAUTF,KVAUTN,PVCUICO,PVRLEVX &
+ &,PVETAF,PVETAH,KRLEVX,KVAUTF,PVCUICO,PVRLEVX &
  &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
  &,PDTSA,PDTS62,PDTS22,PDT &
  &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2 &
@@ -17,9 +14,6 @@ SUBROUTINE LARMES(KASLB1,KPROMA,KSTART,KPROF &
  &,KVSEPC,KVSEPL &
  &,PLON,PLAT &
  &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV &
-! === begin of obsolete SLNI3TL scheme ========================================
- &,KDLX &
-! ===  end  of obsolete SLNI3TL scheme ========================================
  &,PR,PS  &
  &,PUF,PVF &
  &,KL0,KLH0,PDLO &
@@ -73,10 +67,6 @@ SUBROUTINE LARMES(KASLB1,KPROMA,KSTART,KPROF &
 !          KITER   - Number of iterations for computing the medium point.
 !          PVMAX1  - For "(a/rs)*wind" above this value, print of a warning.
 !          PVMAX2  - For "(a/rs)*wind" above this value, CALL ABOR1.
-! === begin of obsolete SLNI3TL scheme ========================================
-!          LDVENIN - .T.: non interpolating vertical scheme.
-!                    .F.: interpolating vertical scheme.
-! ===  end  of obsolete SLNI3TL scheme ========================================
 !          LDPLANE - switch: .T. = plane geometry; .F. = spherical geometry.
 !          LDSETTLS- .T./.F.: Stable/Conventional algorithm of trajectory
 !                    research in the 2TLSL scheme.
@@ -90,11 +80,9 @@ SUBROUTINE LARMES(KASLB1,KPROMA,KSTART,KPROF &
 !          PWRL    - "etadot".
 !          PVETAF  - Values of ETA at full-levels.
 !          PVETAH  - Values of ETA at half levels.
-!          KRLEVX  - Dimension of KVAUTF and KVAUTN.
+!          KRLEVX  - Dimension of KVAUTF
 !          KVAUTF  - Help table for vertical box search: gives the number
 !                    of the layer immediately above eta.
-!          KVAUTN  - Help table for vertical box search: gives the number
-!                    of the closest layer.
 !          PVCUICO - Contains denominators of the weights of cubic
 !                    vertical interpolations.
 !          PVRLEVX - REAL(KRLEVX).
@@ -150,11 +138,6 @@ SUBROUTINE LARMES(KASLB1,KPROMA,KSTART,KPROF &
 !          PCOPHI  - cosine of the geographical angle between the
 !                    interpolation point and the grid-point.
 !          PLEV    - vertical coordinate of the interpolation point.
-! === begin of obsolete SLNI3TL scheme ========================================
-!          KDLX    - for the package of latitudes considered, and level JLEV:
-!                     KDLX(JLEV)=0: all origin points O' verify level(O')=JLEV.
-!                     KDLX(JLEV)>0: level(O') may be different from JLEV.
-! ===  end  of obsolete SLNI3TL scheme ========================================
 !          PR      - first element of the wind displacement matrix.
 !          PS      - second element of the wind displacement matrix.
 !          PUF     - U-comp of "(a/rs)*wind" at the medium point necessary to
@@ -318,9 +301,6 @@ INTEGER_M,INTENT(IN) ::  KSTABUF(KGLN:KGLX)
 INTEGER_M,INTENT(IN) ::  KITER
 REAL_B,INTENT(IN) ::  PVMAX1
 REAL_B,INTENT(IN) ::  PVMAX2
-! === begin of obsolete SLNI3TL scheme ========================================
-LOGICAL,INTENT(IN) ::  LDVENIN
-! ===  end  of obsolete SLNI3TL scheme ========================================
 LOGICAL,INTENT(IN) ::  LDPLANE
 LOGICAL,INTENT(IN) ::  LDSETTLS
 LOGICAL,INTENT(IN) ::  LDELTRA
@@ -334,7 +314,6 @@ REAL_B,INTENT(IN) ::  PVETAF(0:KFLEV+1)
 REAL_B,INTENT(IN) ::  PVETAH(0:KFLEV)
 INTEGER_M,INTENT(IN) ::  KRLEVX
 INTEGER_M,INTENT(IN) ::  KVAUTF(0:KRLEVX)
-INTEGER_M,INTENT(IN) ::  KVAUTN(0:KRLEVX)
 REAL_B,INTENT(IN) ::  PVCUICO(4,0:KFLEV-1)
 REAL_B,INTENT(IN) ::  PVRLEVX
 INTEGER_M,INTENT(IN) ::  KSTTYP
@@ -378,9 +357,6 @@ REAL_B,INTENT(OUT) ::  PSINCO(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PSINLA(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PCOPHI(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PLEV  (KPROMA,KFLEV)
-! === begin of obsolete SLNI3TL scheme ========================================
-INTEGER_M,INTENT(OUT) ::  KDLX(KFLEV)
-! ===  end  of obsolete SLNI3TL scheme ========================================
 REAL_B,INTENT(INOUT) ::  PR (KPROMA,KFLEV)
 REAL_B,INTENT(INOUT) ::  PS (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PUF(KPROMA,KFLEV)
@@ -657,49 +633,6 @@ DO JITER=1,KITER
      &ISTESB,' TIMES.'
   ENDIF
 
-! === begin of obsolete SLNI3TL scheme ========================================
-  IF (LDVENIN) THEN
-
-    DO JLEV=1,KFLEV
-      ZMILS=_HALF_*(PVETAF(JLEV-1)+PVETAF(JLEV))
-      ZMILS=REAL(INT(ZFAC*ZMILS)+1,JPRB)/ZFAC
-      ZMILI=_HALF_*(PVETAF(JLEV+1)+PVETAF(JLEV))
-      ZMILI=REAL(INT(ZFAC*ZMILI),JPRB)/ZFAC
-      ZUSDLS=_ONE_/(ZMILS-PVETAF(JLEV))
-      ZUSDLI=_ONE_/(ZMILI-PVETAF(JLEV))
-      KDLX(JLEV)=0
-      DO JROF=KSTART,KPROF
-        ZLEVO=_TWO_*PLEV(JROF,JLEV)-PVETAF(JLEV)
-        ZLEVO=MIN(ZLEVB,MAX(ZLEVT,ZLEVO))
-        ZRAPS=(ZLEVO-PVETAF(JLEV))*ZUSDLS
-        ZRAPI=(ZLEVO-PVETAF(JLEV))*ZUSDLI
-        ZRAP=MAX(ZRAPS,ZRAPI)
-        KDLX(JLEV)=MAX(KDLX(JLEV),INT(ZRAP))
-      ENDDO
-      IF (KDLX(JLEV) /= 0) THEN
-        DO JROF=KSTART,KPROF
-          ZLEVO=_TWO_*PLEV(JROF,JLEV)-PVETAF(JLEV)
-          ZLEVO=MIN(ZLEVB,MAX(ZLEVT,ZLEVO))
-          ILEV=KVAUTN(NINT(ZLEVO*ZFAC))
-!         * Adjustement of ILEV by +/-1 if necessary:
-          IF(ZLEVO < PVETAF(ILEV)) THEN
-            ILEVM1=MAX(ILEV-1,1)
-            IF(ABS(ZLEVO-PVETAF(ILEVM1)) < PVETAF(ILEV)-ZLEVO) ILEV=ILEVM1
-          ELSE
-            ILEVP1=MIN(ILEV+1,KFLEV)
-            IF(ABS(PVETAF(ILEVP1)-ZLEVO) < ZLEVO-PVETAF(ILEV)) ILEV=ILEVP1
-          ENDIF
-          PLEV(JROF,JLEV)=_HALF_*(PVETAF(ILEV)+PVETAF(JLEV))
-        ENDDO
-      ELSE
-        DO JROF=KSTART,KPROF
-          PLEV(JROF,JLEV)=PVETAF(JLEV)
-        ENDDO
-      ENDIF
-    ENDDO
-
-  ENDIF
-! ===  end  of obsolete SLNI3TL scheme ========================================
 
 
 !*       2.2   DETERMINATION OF THE "(a/rs)*wind" AT THE MEDIUM POINT "M".
@@ -719,15 +652,12 @@ DO JITER=1,KITER
     CALL LARCINA(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
      &,KGLN,KGLX,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
      &,IHVI,KBUF,KSTABUF,LDFINDVSEP,LLINTV &
-! === begin of obsolete SLNI3TL scheme ========================================
-     &,LDVENIN &
-! ===  end  of obsolete SLNI3TL scheme ========================================
      &,ITIP,IROT,LDPLANE &
      &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
      &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2 &
      &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
      &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV &
-     &,PVETAF,PVETAH,KRLEVX,KVAUTF,KVAUTN,PVCUICO,PVRLEVX &
+     &,PVETAF,PVETAH,KRLEVX,KVAUTF,PVCUICO,PVRLEVX &
      &,PURL0,PVRL0,PWRL0 &
      &,KVSEPC,KVSEPL &
      &,PLON,PLAT &

@@ -9,8 +9,6 @@ IMPLICIT NONE
 SAVE
 PUBLIC
 
-#define physproc(x) mod(x-1,ODBMP_nproc)+1
-
 #define trimadjL(x) trim(sadjustl(x))
 #define trimadjR(x) trim(sadjustr(x))
 
@@ -145,7 +143,7 @@ ipoolno = -1              ! By default: Any pool that "ODBMP_myproc" is responsi
 
 if (present(poolno)) then
   if (poolno > 0) then
-    if (physproc(poolno) == ODBMP_myproc) then
+    if (ODBMP_physproc(poolno) == ODBMP_myproc) then
       ipoolno = poolno ! It's mine
     else
       ipoolno = 0      ! Not mine
@@ -284,7 +282,7 @@ phex      = prt_t( 6, 12, '("0x",z8.8)')
 pyyyymmdd = prt_t( 7, 12, '(i8.8)')
 phhmmss   = prt_t( 8, 12, '(i6.6)')
 pdbidx    = prt_t( 9, 12, '(i12)' )
-punknown  = prt_t(-1, 12, '("??????")')
+punknown  = prt_t(-1, 12, '("<what>")')
 
 !-- Enforce some routines into executable even if they
 !   were not directly.

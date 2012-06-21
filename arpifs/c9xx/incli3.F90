@@ -3,7 +3,7 @@ SUBROUTINE INCLI3
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,NFLEV    ,NSMAX
+USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,NFLEVG   ,NSMAX
 USE YOMDPHY  , ONLY : NCSS
 USE YOMLUN   , ONLY : NULOUT
 USE YOMPHY   , ONLY : LSOLV
@@ -13,12 +13,13 @@ USE YOMCST   , ONLY : RPI      ,RG       ,RV       ,RCPV     ,&
            &RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,&
            &RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD
 USE YOMLEG   , ONLY : RMU
-USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,VALH     ,VBH      ,&
+USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,&
            &NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00
 USE YOMPHY1  , ONLY : SODELX   ,TMERGL
 USE YOMSTA   , ONLY : RDTDZ1
 USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
-           &NTPMER   ,NTPGLA   ,NTPLAC   ,SMASK    ,SALBB    ,SEMIB
+           &NTPMER   ,NTPGLA   ,NTPLAC   ,SMASK    ,&
+           &SALBB    ,SALBM    ,SEMIB    ,SEMIM    ,SZZ0B    ,SZZ0M
 
 #ifdef DOC
 !**** *INCLI3*
@@ -106,6 +107,9 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 !       - Call to POLADD and write poles on FA files is still made.
 !       D. Giard  24/08/1998 : suppression of pole points (no pole written).
 !       D. Giard  21/12/1999 : case of lakes
+!       D. Giard  14/11/2001 : roughness length of sea-ice;  preparing the case 
+!         when the initial albedo does not fit the minimum sea-ice extension; 
+!         small corrections for fields headers; more allocatable arrays
 
 #endif
 
@@ -134,16 +138,15 @@ REAL_B :: PPTSHT
 REAL_B :: PPWSHT
 
 PARAMETER(JPNFIX=3,JPNVAR=3,JPNFLD=JPNFIX+12*JPNVAR,JPBX=2,JPBY=2)
-PARAMETER(JPNC=8,PPTSHT=0.0786_JPRB,PPWSHT=0.1969_JPRB,PPRELA=4._JPRB)
+PARAMETER(JPNC=9,PPTSHT=0.0786_JPRB,PPWSHT=0.1969_JPRB,PPRELA=4._JPRB)
 
 
-REAL_B :: ZFLD(NDATX+2*JPBX,NDATY+2*JPBY,JPNFLD)&
-    &,ZS(NDGL*NDLON,(NCSS+JPNC)*12)&
-    &,ZLSM(NDGL*NDLON),ZGEO(NDGL*NDLON)&
-    &,ZALB(NDGL*NDLON),ZEMI(NDGL*NDLON),ZITP(NDGL*NDLON)&
-    &,ZCMP(NDGL*NDLON,JPNFLD),ZTSHT(NCSS+1)&
-    &,ZBO(NDGL+1),ZLONG(NDGL),ZMU(NDGL*NDLON),ZSLA(NDGL*NPINT)&
-    &,ZSLO(NDLON*NPINT,NDGL),ZCLO(NDLON*NPINT,NDGL)
+REAL_B ,ALLOCATABLE :: ZFLD(:,:,:)
+REAL_B ,ALLOCATABLE :: ZALB(:), ZEMI(:), ZGZ0(:), &
+                      &ZGEO(:), ZLSM(:), ZITP(:)
+REAL_B ,ALLOCATABLE :: ZCMP(:,:), ZRES(:,:)
+REAL_B :: ZTSHT(NCSS+1),ZBO(NDGL+1),ZLONG(NDGL),ZMU(NDGL*NDLON)&
+    &,ZSLA(NDGL*NPINT),ZSLO(NDLON*NPINT,NDGL),ZCLO(NDLON*NPINT,NDGL)
 INTEGER_M :: IDATEF(11),INIVL(0:NCSS+JPNC)
 CHARACTER CLPREF(NCSS+JPNC)*8,CLSUFF(NCSS+JPNC)*12 &
          &,CLNOMC*16,CLNOMF*16,CLSHELL*64,CLFORM*12
@@ -169,17 +172,15 @@ REAL_B :: FOSN
 REAL_B :: FOWR
 
 
-
 #include "fcttrm.h"
 
-!     Relative humidity function (from Td and T).
+! Relative humidity function (from Td and T).
 FOHU(PTDARG,PTARG)=ES(PTDARG)/ES(PTARG)
 
-!     Soil relative water content function (from surface relative
-!     humidity).
+! Soil relative water content function (from surface relative humidity).
 FOWR(PHUARG)=ACOS(_ONE_-_TWO_*PHUARG)/RPI
 
-!     Empirical snow climatology function.
+! Empirical snow climatology function.
 FOSN(PXARG,PYARG)=MAX(_ZERO_,(ZNEI2*PXARG)/(ZNEI3-PXARG)&
                          &+ZNEI4*(_ONE_-COS(RPI*PYARG))/_TWO_)
 
@@ -187,7 +188,6 @@ FOSN(PXARG,PYARG)=MAX(_ZERO_,(ZNEI2*PXARG)/(ZNEI3-PXARG)&
 
 !     1. SET INITIAL VALUES.
 !        -------------------
-
 
 !     1.1 Number and position of fields
 
@@ -295,13 +295,15 @@ CALL GEO923(NPINT,ILENE,ZBO,ZLONG,ZMU,ZSLA,ZSLO,ZCLO)
 !     2. READING  DATA.
 !        --------------
 
-
 !     2.1 Source data
 
 !  Fixed fields:
 !   Fraction of land , Orography*g , Fraction of the land covered by ice caps
 !  Monthly fields:
 !   Temperature and Td at mean orography level, SST (K)
+
+!  Allocate array for initial data
+ALLOCATE ( ZFLD(IDATX,IDATY,JPNFLD) )
 
 OPEN(UNIT=10,FILE='N108_GL',FORM=CLFORM)
 IF (LIEEE) THEN
@@ -328,33 +330,42 @@ DO JMOIS=1,12
   ENDDO
 ENDDO
 
-!     2.2 ARPEGE file
+!     2.2 Initial ARPEGE clim file
 
 !  Open file and check geometry
 CLNOMF='Const.Clim'
 CALL FAITOU(IREP,INUM,.TRUE.,CLNOMF,'OLD',.TRUE.,LLIMST,&
-            &IMES,IARP,IARI,CLNOMC)
+           &IMES,IARP,IARI,CLNOMC)
 CALL CHIEN(CLNOMC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,&
-           &NDGL,NDLON,NLOEN,NMEN,RMU,NHTYP,NFLEV,VP00,VALH,VBH,&
-           &NQUAD,IINF,NDGSA,NDGEN,ZEPS,LLPOLE,NULOUT)
+          &NDGL,NDLON,NLOENG,NMENG,RMU,NHTYP,NFLEVG,VP00,VALH,VBH,&
+          &NQUAD,IINF,NDGSA,NDGEN,ZEPS,LLPOLE,NULOUT)
 IF (LLPOLE) CALL ABOR1(' CLIM. FILES MUST NOT HAVE POLES !')
+
+!  Allocate arrays for initial fields
+ALLOCATE ( ZALB(ILENT) )
+ALLOCATE ( ZEMI(ILENT) )
+ALLOCATE ( ZGZ0(ILENT) )
+ALLOCATE ( ZGEO(ILENT) )
+ALLOCATE ( ZLSM(ILENT) )
+ALLOCATE ( ZITP(ILENT) )
 
 !  Read land-sea mask and height
 INIV=0
 CALL FACILE(IREP,INUM,'SURF',INIV,'IND.TERREMER',ZLSM,LLCOSP)
 CALL FACILE(IREP,INUM,'SURF',INIV,'GEOPOTENTIEL',ZGEO,LLCOSP)
 
-!  Read land use type, albedo and emissivity, if already computed
+!  Read land use type, albedo roughness and emissivity, if already computed
 LLTYP=.TRUE.
 CALL FANION(IREP,INUM,'SURF',INIV,'IND.VEG.DOMI',LLTYP,LLCOSP,&
-            &IGRB,IBIT,ITRN,ILAP)
+           &IGRB,IBIT,ITRN,ILAP)
 IF (LLTYP) THEN
   CALL FACILE(IREP,INUM,'SURF',INIV,'IND.VEG.DOMI',ZITP,LLCOSP)
   CALL FACILE(IREP,INUM,'SURF',INIV,'ALBEDO      ',ZALB,LLCOSP)
   CALL FACILE(IREP,INUM,'SURF',INIV,'EMISSIVITE  ',ZEMI,LLCOSP)
+  CALL FACILE(IREP,INUM,'SURF',INIV,'Z0.FOIS.G   ',ZGZ0,LLCOSP)
   WRITE(NULOUT,'('' INCLI3 :'',&
    &'' MODIFICATION OF SNOW COVER ACCORDING TO ICE CAP,'',&
-   &'' OF ALBEDO AND EMISSIVITY ACCORDING TO SEA-ICE'')')
+   &'' OF ALBEDO, EMISSIVITY, ROUGHNESS ACCORDING TO SEA-ICE'')')
 ELSE
   WRITE(NULOUT,'('' INCLI3 : LAND USE TYPE NOT AVAILABLE'')')
 ENDIF
@@ -367,7 +378,6 @@ CALL FAIRME(IREP,INUM,'KEEP')
 !     3. INTERPOLATION.
 !        --------------
 
-
 !  ZCMP(J,1) interpolated land sea mask from the source grid
 !    (may be different from the ARPEGE land/sea mask)
 !  ZCMP(J,2) unused, and not computed (could be the interpolated orography,
@@ -377,28 +387,33 @@ CALL FAIRME(IREP,INUM,'KEEP')
 !  ZCMP(J,5/8/11/...) interpolated monthly surface Td
 !  ZCMP(J,6/9/12/...) interpolated monthly SST
 
+!  Allocate array for interpolated fields
+ALLOCATE ( ZCMP(ILENT,JPNFLD) )
+
 !  Interpolation of mask (4 points -  no mask on sea)
 CALL INTER8(NDGL,NDLON,IDATY,IDATX,1,NPINT,ILENE,&
-            &ICO,INJQ,INIQ,NLOEN(1),ILENT,ZCMP(1,1),ZFLD(1,1,1),&
+            &ICO,INJQ,INIQ,NLOENG(1),ILENT,ZCMP(1,1),ZFLD(1,1,1),&
             &ZSLA,ZSLO,ZCLO)
 
 !  Interpolation of glacier fraction (4 points - no mask on sea)
 CALL INTER8(NDGL,NDLON,IDATY,IDATX,1,NPINT,ILENE,&
-            &ICO,INJQ,INIQ,NLOEN(1),ILENT,ZCMP(1,3),ZFLD(1,1,3),&
+            &ICO,INJQ,INIQ,NLOENG(1),ILENT,ZCMP(1,3),ZFLD(1,1,3),&
             &ZSLA,ZSLO,ZCLO)
 
 !  Interpolation of T, Td, and SST (12/4 points - mask on sea)
 INFL=JPNFLD-JPNFIX
 CALL INTER6(NDGL,NDLON,IDATY,IDATX,INFL,NPINT,ILENE,&
-            &ICO,INJQ,INIQ,NLOEN(1),ILENT,&
+            &ICO,INJQ,INIQ,NLOENG(1),ILENT,&
             &ZCMP(1,JPNFIX+1),ZFLD(1,1,JPNFIX+1),ZSLA,ZSLO,ZCLO,&
             &ZFLD(1,1,1),ZLSM(1),SMASK)
+
+!  Deallocate array for initial data
+DEALLOCATE ( ZFLD )
 
 !     ------------------------------------------------------------------
 
 !     4. FINAL CALCULATIONS.
 !        -------------------
-
 
 !  Monthly dependent values.
 !   IMF=(JMOIS-1)*IPNF address of month in ARGEGE fields
@@ -410,7 +425,11 @@ CALL INTER6(NDGL,NDLON,IDATY,IDATX,INFL,NPINT,ILENE,&
 !    +4+ICS   -> Relaxation temperature
 !    +5+ICS   -> Relaxation soil moisture
 
-!     4.1 Surface fields
+!     4.1 Allocate array for final fields (C+I zone)
+
+ALLOCATE ( ZRES(ILENT,(NCSS+JPNC)*12) )
+
+!     4.2 Surface fields
 
 DO JMOIS=1,12
   IMF=(JMOIS-1)*IPNF
@@ -419,36 +438,36 @@ DO JMOIS=1,12
     IF (ZLSM(J) >= SMASK) THEN
       ZTS=ZCMP(J,IMD+1)+ZGST*ZGEO(J)
       ZTD=ZCMP(J,IMD+2)+ZGST*ZGEO(J)
-      ZS(J,IMF+1)=ZTS
+      ZRES(J,IMF+1)=ZTS
       ZHU=FOHU(MIN(ZTD,ZTS),ZTS)
       ZWR=FOWR(MAX(_ZERO_,MIN(_ONE_,ZHU)))
       ZXSN=MAX(_ZERO_,MIN(_ONE_,ZCMP(J,3)/MAX(ZEPS,ZCMP(J,1))))
       ZYSN=MAX(_ZERO_,MIN(_ONE_,ZNEI1*ZWR*(RTT-ZTS)))
-      ZS(J,IMF+IWR)=ZWR
-      ZS(J,IMF+ISN)=FOSN(ZXSN,ZYSN)
+      ZRES(J,IMF+IWR)=ZWR
+      ZRES(J,IMF+ISN)=FOSN(ZXSN,ZYSN)
     ELSE
-      ZS(J,IMF+1)=ZCMP(J,IMD+3)+ZGST*ZGEO(J)
-      ZS(J,IMF+IWR)=_ONE_
-      ZS(J,IMF+ISN)=_ZERO_
+      ZRES(J,IMF+1)=ZCMP(J,IMD+3)+ZGST*ZGEO(J)
+      ZRES(J,IMF+IWR)=_ONE_
+      ZRES(J,IMF+ISN)=_ZERO_
     ENDIF
   ENDDO
 ENDDO
 
-!     4.2 Time lag and attenuation of deep soil values.
+!     4.3 Time lag and attenuation of deep soil values.
 
 ILEN2=IPNF*11+2
 
 !  Deep temperature ; relaxation temperature if old scheme
 DO JCS=1,ICS-1
-  CALL INCLAG(ZS(1,JCS),ZTSHT(JCS),ILENE,ILENT,ILEN2,IPNF)
+  CALL INCLAG(ZRES(1,JCS),ZTSHT(JCS),ILENE,ILENT,ILEN2,IPNF)
 ENDDO
 
 !  Deep moisture ; relaxation moisture if old scheme
 ZWSHT=PPWSHT
-CALL INCLAG(ZS(1,IWR),ZWSHT,ILENE,ILENT,ILEN2,IPNF)
+CALL INCLAG(ZRES(1,IWR),ZWSHT,ILENE,ILENT,ILEN2,IPNF)
 IF (.NOT.LLNEW) THEN
   ZWSHT=PPRELA*PPWSHT
-  CALL INCLAG(ZS(1,IWR+1),ZWSHT,ILENE,ILENT,ILEN2,IPNF)
+  CALL INCLAG(ZRES(1,IWR+1),ZWSHT,ILENE,ILENT,ILEN2,IPNF)
 ENDIF
 
 !  No lag over sea
@@ -456,15 +475,15 @@ DO JMOIS=1,12
   IMF=(JMOIS-1)*IPNF
   DO JCS=2,ICS
     DO J=1,ILENE
-      IF (ZLSM(J) < SMASK) ZS(J,IMF+JCS)=ZS(J,IMF+1)
+      IF (ZLSM(J) < SMASK) ZRES(J,IMF+JCS)=ZRES(J,IMF+1)
     ENDDO
   ENDDO
   DO J=1,ILENE
-    IF (ZLSM(J) < SMASK) ZS(J,IMF+IWR+1)=ZS(J,IMF+IWR)
+    IF (ZLSM(J) < SMASK) ZRES(J,IMF+IWR+1)=ZRES(J,IMF+IWR)
   ENDDO
   IF (.NOT.LLNEW) THEN
     DO J=1,ILENE
-      IF (ZLSM(J) < SMASK) ZS(J,IMF+IWR+2)=ZS(J,IMF+IWR)
+      IF (ZLSM(J) < SMASK) ZRES(J,IMF+IWR+2)=ZRES(J,IMF+IWR)
     ENDDO
   ENDIF
 ENDDO
@@ -474,43 +493,59 @@ IF (LLNEW) THEN
   DO JMOIS=1,12
     IMF=(JMOIS-1)*IPNF
     DO J=1,ILENE
-      ZS(J,IMF+ICS+4)=ZS(J,IMF+2    )
-      ZS(J,IMF+ICS+5)=ZS(J,IMF+IWR+1)
+      ZRES(J,IMF+ICS+4)=ZRES(J,IMF+2    )
+      ZRES(J,IMF+ICS+5)=ZRES(J,IMF+IWR+1)
     ENDDO
   ENDDO
 ENDIF
 
-!     4.3 Corrections according to land use type
+!     4.4 Corrections according to land use type
 
 IF (LLTYP) THEN
   DO JMOIS=1,12
     IMF=(JMOIS-1)*IPNF
     DO J=1,ILENE
       ITP= NINT(ZITP(J))
-!  On land : snow fraction on ice-cap
+!  Increased snow fraction on ice-cap
       IF (ITP == NTPGLA) THEN
-        ZS(J,IMF+ISN)= ZNEI5
+        ZRES(J,IMF+ISN)= ZNEI5
       ELSE
-        ZS(J,IMF+ISN)= MIN(ZNEI4,ZS(J,IMF+ISN))
+        ZRES(J,IMF+ISN)= MIN(ZNEI4,ZRES(J,IMF+ISN))
       ENDIF
-!  On water : albedo and emissivity for sea-ice
-      IF ((ITP == NTPMER .OR. ITP == NTPLAC)&
-          &.AND.(ZS(J,IMF+1) <= TMERGL)) THEN
-        ZS(J,IMF+IPNF-1)= SALBB
-        ZS(J,IMF+IPNF  )= SEMIB
+!  On water : albedo, emissivity and roughness length
+      IF (ITP == NTPMER .OR. ITP == NTPLAC) THEN
+        IF (ZRES(J,IMF+1) <= TMERGL) THEN
+          ZRES(J,IMF+IPNF-2)= SALBB
+          ZRES(J,IMF+IPNF-1)= SEMIB
+          ZRES(J,IMF+IPNF  )= SZZ0B*RG
+        ELSE
+          ZRES(J,IMF+IPNF-2)= SALBM
+          ZRES(J,IMF+IPNF-1)= SEMIM
+          ZRES(J,IMF+IPNF  )= SZZ0M*RG
+        ENDIF
       ELSE
-        ZS(J,IMF+IPNF-1)= ZALB(J)
-        ZS(J,IMF+IPNF  )= ZEMI(J)
+        ZRES(J,IMF+IPNF-2)= ZALB(J)
+        ZRES(J,IMF+IPNF-1)= ZEMI(J)
+        ZRES(J,IMF+IPNF  )= ZGZ0(J)
       ENDIF
     ENDDO
   ENDDO
 ENDIF
 
+!     4.5 Deallocate temporary arrays
+
+DEALLOCATE ( ZCMP )
+DEALLOCATE ( ZITP )
+DEALLOCATE ( ZLSM )
+DEALLOCATE ( ZGEO )
+DEALLOCATE ( ZGZ0 )
+DEALLOCATE ( ZEMI )
+DEALLOCATE ( ZALB )
+
 !     ------------------------------------------------------------------
 
 !     5. WRITING.
 !        --------
-
 
 !     5.1 Duplication of the ARPEGE files.
 
@@ -525,8 +560,8 @@ ENDDO
 
 !     5.2 Name of records
 
-DO J=1,IPNF-2
-  INIVL(J)=1
+DO JCS=1,IPNF-3
+  INIVL(JCS)=1
 ENDDO
 CLPREF(1    )='SURF    '
 CLPREF(2    )='PROF    '
@@ -554,12 +589,13 @@ ELSE
   CLSUFF(IWR+2)='PROP.RMAX.EA'
 ENDIF
 
-CLPREF(IPNF-1)='SURF    '
-CLSUFF(IPNF-1)='ALBEDO      '
-INIVL (IPNF-1)=0
-CLPREF(IPNF  )='SURF    '
-CLSUFF(IPNF  )='EMISSIVITE  '
-INIVL (IPNF  )=0
+CLSUFF(IPNF-2)='ALBEDO      '
+CLSUFF(IPNF-1)='EMISSIVITE  '
+CLSUFF(IPNF  )='Z0.FOIS.G   '
+DO JCS=IPNF-2,IPNF
+  CLPREF(JCS)='SURF    '
+  INIVL(JCS)=0
+ENDDO
 
 !     5.3 Final writing on ARPEGE files as results.
 
@@ -567,7 +603,7 @@ INIVL (IPNF  )=0
 IF (LLTYP) THEN
   IFLD=IPNF
 ELSE
-  IFLD=IPNF-2
+  IFLD=IPNF-3
 ENDIF
 
 IFL=0
@@ -575,12 +611,12 @@ DO JMOIS=1,12
   WRITE(UNIT=CLNOMF,FMT='(''Const.Clim.'',I2.2)') JMOIS
   IDATEF(2)=JMOIS
   CALL FAITOU(IREP,INUM,.TRUE.,CLNOMF,'OLD',.TRUE.,LLIMST,IMES,&
-              &IARP,IARI,CLNOMC)
+             &IARP,IARI,CLNOMC)
   CALL FANDAR(IREP,INUM,IDATEF)
   DO JF=1,IFLD
     IFL=IFL+1
-    CALL FAIENC(IREP,INUM,CLPREF(JF),INIVL(JF),CLSUFF(JF),ZS(1,IFL),&
-                &LLCOSP)
+    CALL FAIENC(IREP,INUM,CLPREF(JF),INIVL(JF),CLSUFF(JF),ZRES(1,IFL),&
+               &LLCOSP)
   ENDDO
   IFL=IFL+IPNF-IFLD
   IF (JMOIS == 1) THEN
@@ -589,6 +625,8 @@ DO JMOIS=1,12
   ENDIF
   CALL FAIRME(IREP,INUM,'KEEP')
 ENDDO
+
+DEALLOCATE ( ZRES )
 
 !     ------------------------------------------------------------------
 

@@ -94,13 +94,15 @@ SUBROUTINE SLCOMM1(KSLWIDE,KASLB1,KSLPROCS,KSLMPBUFSZ,KSLRPT,&
 !        =99-03-29= Deborah Salmond. Optimised loop to copy out of buffer
 !        =99-09-29= D.Dent & Deborah Salmond. 'On demand' communications
 !         00-09-01  D.Dent           MPE to MPL conversion
+!         01-11-23  Deborah Salmond  LIMP_NOOLAP Option for non-overlapping 
+!                                    message passing and buffer packing
 !     ------------------------------------------------------------------
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : NPROC    ,LFAST
+USE YOMCT0   , ONLY : NPROC
 USE YOMDIM   , ONLY : NDGSAL   ,NDGENL   
 USE YOMLUN   , ONLY : NULOUT
-USE YOMMP    , ONLY : NPRCIDS  ,NCOMBFLEN, NASLB1, MYPROC, LIMP
+USE YOMMP    , ONLY : NPRCIDS  ,NCOMBFLEN, NASLB1, MYPROC, LIMP, LIMP_NOOLAP
 USE YOMTAG   , ONLY : MTAGSLAG
 USE YOMMPI   , ONLY : MREALT   ,MINTET
 USE YOMMASK  , ONLY : NFIXSFLD
@@ -131,7 +133,6 @@ LOGICAL :: LDINC
 !     LOCAL:
 REAL_B,ALLOCATABLE :: ZSENDBUF(:,:),ZRECVBUF(:,:)
 
-LOGICAL LLWAITRECV(KSLPROCS)
 INTEGER_M :: ISENT    (KSLPROCS)
 INTEGER_M :: IRCVD    (KSLPROCS)
 INTEGER_M :: ISENDTOT (KSLPROCS)
@@ -144,11 +145,13 @@ INTEGER_M :: JPOS(KSLPROCS),JSEND(KSLPROCS)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IBEG, IBLK, IBUF, IEND, IPOS,&
-             &IPT, IRECVPROC, IRLEN, ISENDPROC, &
+             &IPT, IRECVPROC, IRLEN(KSLPROCS), ISENDPROC, &
              &ITAG, J, JFLD, JNUM, IRECV, ITOT,  INUMFIELDS, &
-             &JR, JS, INUMSENT
+             &JR, JS, INUMSENT, JM, JJ
 
 INTEGER_M :: ISLCOMM_TOT,ISLCOMM2_TOT,ISLCOMM_ORIG
+INTEGER_M :: ISENDCOUNT,IRECVCOUNT
+INTEGER_M,ALLOCATABLE :: IPTA(:)
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLCOMMDBGL, LLDONE, LLEXIST, LLRECV
@@ -163,19 +166,34 @@ IBUF=KSLMPBUFSZ
 JS=0
 JR=0
 INUMSENT=0
+ISENDCOUNT=0
+IRECVCOUNT=0
 DO J=1,KSLPROCS
-  LLWAITRECV(J)=.FALSE.
   ISENT(J)=0
   IRCVD(J)=0
   ISENDTOT(J)=KSENDPTR(J+1)-KSENDPTR(J)
   IRECVTOT(J)=KRECVPTR(J+1)-KRECVPTR(J)
   IF(ISENDTOT(J) > 0 ) JS=JS+1
   IF(IRECVTOT(J) > 0 ) JR=JR+1
+  ISENDCOUNT=MAX(ISENDCOUNT,ISENDTOT(J))
+  IRECVCOUNT=MAX(IRECVCOUNT,IRECVTOT(J))
 ENDDO
 
-!     Determine the maximum number of grid columns that can be communicated
-
 INUMFIELDS=IFIXFLD(2)-IFIXFLD(1)+1
+
+ISENDCOUNT=INUMFIELDS*ISENDCOUNT
+IRECVCOUNT=INUMFIELDS*IRECVCOUNT
+ALLOCATE(IPTA(MAX(ISENDCOUNT,IRECVCOUNT)))
+
+IF(LIMP_NOOLAP)THEN
+  IF (JS > 0 ) ALLOCATE (ZSENDBUF(0:ISENDCOUNT,JS))
+  IF (JR > 0 ) ALLOCATE (ZRECVBUF(0:IRECVCOUNT,JR))
+ELSE
+  IF (JS > 0 ) ALLOCATE (ZSENDBUF(0:KSLMPBUFSZ,JS))
+  IF (JR > 0 ) ALLOCATE (ZRECVBUF(0:KSLMPBUFSZ,JR))
+ENDIF
+
+!     Determine the maximum number of grid columns that can be communicated
 
 IBLK=KSLMPBUFSZ/INUMFIELDS
 
@@ -185,8 +203,6 @@ IF( IBLK <= 0 )THEN
    &IBLK,KSLMPBUFSZ,KFLDSLB,NCOMBFLEN
   CALL ABOR1('SLCOMM1: IBLK <= 0, INCREASE NCOMBFLEN')
 ENDIF
-IF (JS > 0 ) ALLOCATE (ZSENDBUF(0:KSLMPBUFSZ,JS))
-IF (JR > 0 ) ALLOCATE (ZRECVBUF(0:KSLMPBUFSZ,JR))
 
 LLDONE=.FALSE.
 
@@ -202,251 +218,356 @@ IF( LLCOMMDBGL )THEN
   ENDDO
 ENDIF
 
+IF(LIMP_NOOLAP)THEN
 
-!     Loop over the number of processors we need to communicate with
-
-DO WHILE( .NOT.LLDONE )
-
-  LLDONE=.TRUE.
-
-!  For immediate send/recv, post receives first
-
-  IF(LIMP) THEN
-    JR=0
-    JS=0
-    DO J=1,KSLPROCS
-
-      ISENDPROC=KSLCOMM(J)
-      IF( IRECVTOT(J)-IRCVD(J) > 0 )THEN
-        JR=JR+1
-        CALL MPL_RECV(ZRECVBUF(0:IBUF,JR),KSOURCE=NPRCIDS(ISENDPROC),KTAG=ITAG,&
-        &    KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IRECVREQ(JR), &
-        &    CDSTRING='SLCOMM1: LIMP RECV' )
-      ENDIF
-    ENDDO
-  ELSE
-    JR=1
-    JS=1
-  ENDIF
-
-!       Send loop.............................................................
-
+  JS=0
+!       Pack loop.............................................................
+  CALL GSTATS(1115,0)
   DO J=1,KSLPROCS
-
-!         Check if there is no outstanding receive, and we have data to send
-
-    IF( .NOT.LLWAITRECV(J).AND.ISENDTOT(J)-ISENT(J) > 0 )THEN
-
-      LLDONE=.FALSE.
+    IF( ISENDTOT(J) > 0 )THEN
       IRECVPROC=KSLCOMM(J)
-
-      IBEG=KSENDPTR(J)+ISENT(J)
-
-      IPOS=0
-
-      IF(LIMP) JS=JS+1
-      DO JNUM=IBEG,KSENDPTR(J+1)-1
-
-        IF(IPOS+INUMFIELDS .GT. KSLMPBUFSZ) EXIT
-
-        IPT=KSLSENDPOS(JNUM)
-          DO JFLD=IFIXFLD(1),IFIXFLD(2)
-            IPOS=IPOS+1
-            ZSENDBUF(IPOS,JS)=PB1A(IPT,JFLD)
-          ENDDO
-
-      ENDDO
-
-      IEND=JNUM-1
-      ZSENDBUF(0,JS)=IEND-KSENDPTR(J)+1
-
-      IF( IPOS > IBLK*INUMFIELDS )THEN
-        WRITE(NULOUT,'("SLCOMM1: SEND BUFFER SIZE INTERNAL &
-         &ERROR, ",&
-         &" IPOS=",I9," IBLK=",I6," KFLDSLB=",I6)')&
-         &IPOS,IBLK,KFLDSLB
-        CALL ABOR1('SLCOMM1: SEND BUFFER SIZE INTERNAL ERROR')
-      ENDIF
-
+      JS=JS+1
+      IBEG=KSENDPTR(J)
+      IEND=KSENDPTR(J+1)-1
+      CALL SL1_PACK
+      JPOS(JS)=IPOS
+      JSEND(JS)=NPRCIDS(IRECVPROC)
       IF( LLCOMMDBGL )THEN
         WRITE(NULOUT,'("SLCOMM1: SENDING ",I6," TO ",I6,&
          &" ITAG=",I9)')IPOS,IRECVPROC,ITAG
         CALL FLUSH(NULOUT)
       ENDIF
-      IF(LIMP) THEN
-        JPOS(JS)=IPOS
-        JSEND(JS)=NPRCIDS(IRECVPROC)
-      ELSE
-        CALL MPL_SEND(ZSENDBUF(0:IPOS,JS),KDEST=NPRCIDS(IRECVPROC), &
-               & KTAG=ITAG,CDSTRING='SLCOMM1:')
-      ENDIF
-
-      ISENT(J)=IEND-IBEG+1+ISENT(J)
-
-      IF( LLCOMMDBGL )THEN
-        WRITE(NULOUT,'("SLCOMM1: SENT ",I9," TO ",I4)')ISENT(J),IRECVPROC
-        CALL FLUSH(NULOUT)
-      ENDIF
-
     ENDIF
   ENDDO
+  CALL GSTATS(1115,1)
 
-!  send all messages simultaneously for isend/irecv option
-
-  IF(LIMP) THEN
-    DO J=1,JS
-      CALL MPL_SEND(ZSENDBUF(0:JPOS(J),J),KDEST=JSEND(J),KTAG=ITAG, &
-        &    KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=ISENDREQ(J), &
-        &    CDSTRING='SLCOMM1: LIMP SEND ' )
-    ENDDO
-    INUMSENT=JS
-  ENDIF
+!       Send loop.............................................................
+  CALL GSTATS(509,0)
+  DO J=1,JS
+    CALL MPL_SEND(ZSENDBUF(0:JPOS(J),J),KDEST=JSEND(J),KTAG=ITAG, &
+      &    KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=ISENDREQ(J), &
+      &    CDSTRING='SLCOMM1: LIMP SEND ' )
+  ENDDO
+  CALL GSTATS(509,1)
+  INUMSENT=JS
 
 !       Receive loop.........................................................
-
-
-!         Check if there is data to receive
-
-  IF ( .NOT.LIMP ) THEN
-    LLRECV=.FALSE.
-    DO J=1,KSLPROCS
-      IF( IRECVTOT(J)-IRCVD(J) > 0 )THEN
-        LLRECV=.TRUE.
-        LLDONE=.FALSE.
-      ENDIF
-    ENDDO
-
-    IF( LLRECV )THEN
-
-! Probe and wait for a message from anybody
-
-      CALL MPL_PROBE(KTAG=ITAG,LDWAIT=.TRUE.,LDFLAG=LLEXIST, &
-      &    CDSTRING='SLCOMM1:')
-
-    ENDIF
-  ENDIF
-
-! A message should now be ready to be received
-
-  IF(LIMP) JR=0
+  JR=0
+  CALL GSTATS(510,0)
   DO J=1,KSLPROCS
-
-    IF( IRECVTOT(J)-IRCVD(J) > 0 )THEN
-
+    IF( IRECVTOT(J) > 0 )THEN
       ISENDPROC=KSLCOMM(J)
-      IF(LIMP) THEN
-        LLEXIST=.TRUE.
-      ELSE
-        CALL MPL_PROBE(KSOURCE=NPRCIDS(ISENDPROC),KTAG=ITAG, &
-        &    LDWAIT=.FALSE.,LDFLAG=LLEXIST,CDSTRING='SLCOMM1:')
-      ENDIF
-
       IF( LLCOMMDBGL )THEN
-        WRITE(NULOUT,'("SLCOMM1: PROBED ",I4," MSG EXISTS=",L1)')&
-         &ISENDPROC,LLEXIST
+        WRITE(NULOUT,'("SLCOMM1: RECEIVING FROM ",I6,&
+         &" ITAG=",I9)')ISENDPROC,ITAG
+        CALL FLUSH(NULOUT)
+      ENDIF
+      JR=JR+1
+  CALL MPL_RECV(ZRECVBUF(0:IRECVCOUNT,JR),KSOURCE=NPRCIDS(ISENDPROC),KTAG=ITAG,&
+      &    KMP_TYPE=JP_BLOCKING_STANDARD,KOUNT=IRLEN(J), &
+      &    CDSTRING='SLCOMM1: LIMP RECV' )
+      IF( LLCOMMDBGL )THEN
+        WRITE(NULOUT,'("SLCOMM1: RECEIVED ",I9," FROM ",I4)')&
+         &IRCVD(J),ISENDPROC
         CALL FLUSH(NULOUT)
       ENDIF
 
-! For the adjoint model we must perform increments in a fixed order so
-! we have to wait on a receive even though a message is not ready
-
-      LLEXIST=LLEXIST .OR. LDINC
-
-      IF( LLEXIST )THEN
-
-        IBEG=KRECVPTR(J)+IRCVD(J)
-        IF( LLCOMMDBGL )THEN
-          WRITE(NULOUT,'("SLCOMM1: RECEIVING FROM ",I6,&
-           &" ITAG=",I9)')ISENDPROC,ITAG
-          CALL FLUSH(NULOUT)
-        ENDIF
-
-        IF(LIMP) THEN
-          JR=JR+1
-          CALL MPL_WAIT(ZRECVBUF(0:IBUF,JR),KREQUEST=IRECVREQ(JR), &
-            & KCOUNT=IRLEN,CDSTRING='SLCOMM1: LIMP WAITS ' )
-        ELSE
-          CALL MPL_RECV(ZRECVBUF(0:IBUF,JR),KSOURCE=NPRCIDS(ISENDPROC),&
-           & KTAG=ITAG,KOUNT=IRLEN,CDSTRING='SLCOMM1:')
-        ENDIF
-
-        IEND=ZRECVBUF(0,JR)+KRECVPTR(J)-1
-
-!             Extract communication buffer data and place in right position 
-!             of PB1A.
-!             Polar mimics are handled by the routine slextpol.F
-
-        IPOS=0
-        IF( LDINC )THEN
-          DO JNUM=IBEG,IEND
-            IPT=KSLRECVPOS(JNUM)
-            DO JFLD=IFIXFLD(1),IFIXFLD(2)
-              IPOS=IPOS+1
-              PB1A(IPT,JFLD)=PB1A(IPT,JFLD)+ZRECVBUF(IPOS,JR)
-            ENDDO
-          ENDDO
-        ELSE
-          DO JNUM=IBEG,IEND
-            IPT=KSLRECVPOS(JNUM)
-            DO JFLD=IFIXFLD(1),IFIXFLD(2)
-              IPOS=IPOS+1
-              PB1A(IPT,JFLD)=ZRECVBUF(IPOS,JR)
-            ENDDO
-          ENDDO
-        ENDIF
-
-        IF (IPOS+1 /= IRLEN) THEN
-          WRITE(NULOUT,'("SLCOMM1: RECV MESSAGE LENGTH ERROR, ",&
-           &"ISENDPROC=",I4," IPOS=",I9," IRLEN=",I9)')&
-           &ISENDPROC,IPOS,IRLEN
-          CALL ABOR1('SLCOMM1: RECV MESSAGE LENGTH ERROR')
-        ENDIF
-
-        IRCVD(J)=IEND-IBEG+1+IRCVD(J)
-
-        IF( LLCOMMDBGL )THEN
-          WRITE(NULOUT,'("SLCOMM1: RECEIVED ",I9," FROM ",I4)')&
-           &IRCVD(J),ISENDPROC
-          CALL FLUSH(NULOUT)
-        ENDIF
-
-        LLWAITRECV(J)=.FALSE.
-
-      ELSE
-
-!             Expecting data but none found, set outstanding receive flag
-
-        LLWAITRECV(J)=.TRUE.
-
-      ENDIF
-
-    ELSE
-
-!           No data to receive
-
-      LLWAITRECV(J)=.FALSE.
     ENDIF
 
   ENDDO
 
-  IF(LIMP) THEN
-    IF(INUMSENT > 0) THEN
-      CALL MPL_WAIT(ZRECVBUF(0:IBUF,1),KREQUEST=ISENDREQ(1:INUMSENT), &
-      & CDSTRING='SLCOMM: ERROR IN MPL_WAIT FOR SENDS')
-    ENDIF
+!       Wait for all outstanding sends
+
+  IF(INUMSENT > 0) THEN
+    CALL MPL_WAIT(ZRECVBUF(0:ISENDCOUNT,1),KREQUEST=ISENDREQ(1:INUMSENT), &
+    & CDSTRING='SLCOMM: ERROR IN MPL_WAIT FOR SENDS')
   ENDIF
+  CALL GSTATS(510,1)
 
-ENDDO
+!       Unpack loop.........................................................
+  CALL GSTATS(1116,0)
+  JR=0
+  DO J=1,KSLPROCS
+    IF( IRECVTOT(J) > 0 )THEN
+      JR=JR+1
+      IBEG=KRECVPTR(J)
+      IEND=ZRECVBUF(0,JR)+KRECVPTR(J)-1
+      CALL SL1_UNPACK
 
+      IF (IPOS+1 /= IRLEN(J)) THEN
+        WRITE(NULOUT,'("SLCOMM1: RECV MESSAGE LENGTH ERROR, ",&
+         &"ISENDPROC=",I4," IPOS=",I9," IRLEN=",I9)')&
+         &ISENDPROC,IPOS,IRLEN(J)
+        CALL ABOR1('SLCOMM1: RECV MESSAGE LENGTH ERROR')
+      ENDIF
+
+    ENDIF
+  ENDDO
+  CALL GSTATS(1116,1)
+
+
+ELSE
+
+
+!     Loop over the number of processors we need to communicate with
+
+  DO WHILE( .NOT.LLDONE )
+  
+    LLDONE=.TRUE.
+  
+!  For immediate send/recv, post receives first
+  
+    IF(LIMP) THEN
+      JR=0
+      JS=0
+      DO J=1,KSLPROCS
+  
+        ISENDPROC=KSLCOMM(J)
+        IF( IRECVTOT(J)-IRCVD(J) > 0 )THEN
+          JR=JR+1
+        CALL MPL_RECV(ZRECVBUF(0:IBUF,JR),KSOURCE=NPRCIDS(ISENDPROC),KTAG=ITAG,&
+          &    KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IRECVREQ(JR), &
+          &    CDSTRING='SLCOMM1: LIMP RECV' )
+        ENDIF
+      ENDDO
+    ELSE
+      JR=1
+      JS=1
+    ENDIF
+  
+!       Send loop.............................................................
+  
+    DO J=1,KSLPROCS
+  
+!         Check if there is no outstanding receive, and we have data to send
+  
+      IF( ISENDTOT(J)-ISENT(J) > 0 )THEN
+  
+        LLDONE=.FALSE.
+        IRECVPROC=KSLCOMM(J)
+        IBEG=KSENDPTR(J)+ISENT(J)
+        IEND=KSENDPTR(J+1)-1
+        IF(LIMP) JS=JS+1
+        CALL SL1_PACK
+        IEND=JNUM-1
+        ZSENDBUF(0,JS)=IEND-KSENDPTR(J)+1
+        IF( LLCOMMDBGL )THEN
+          WRITE(NULOUT,'("SLCOMM1: SENDING ",I6," TO ",I6,&
+           &" ITAG=",I9)')IPOS,IRECVPROC,ITAG
+          CALL FLUSH(NULOUT)
+        ENDIF
+        IF(LIMP) THEN
+          JPOS(JS)=IPOS
+          JSEND(JS)=NPRCIDS(IRECVPROC)
+        ELSE
+          CALL MPL_SEND(ZSENDBUF(0:IPOS,JS),KDEST=NPRCIDS(IRECVPROC), &
+                 & KTAG=ITAG,CDSTRING='SLCOMM1:')
+        ENDIF
+        ISENT(J)=IEND-IBEG+1+ISENT(J)
+        IF( LLCOMMDBGL )THEN
+          WRITE(NULOUT,'("SLCOMM1: SENT ",I9," TO ",I4)')ISENT(J),IRECVPROC
+          CALL FLUSH(NULOUT)
+        ENDIF
+  
+      ENDIF
+    ENDDO
+  
+!  send all messages simultaneously for isend/irecv option
+  
+    IF(LIMP) THEN
+      DO J=1,JS
+        CALL MPL_SEND(ZSENDBUF(0:JPOS(J),J),KDEST=JSEND(J),KTAG=ITAG, &
+          &    KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=ISENDREQ(J), &
+          &    CDSTRING='SLCOMM1: LIMP SEND ' )
+      ENDDO
+      INUMSENT=JS
+    ENDIF
+  
+!       Receive loop.........................................................
+  
+  
+!         Check if there is data to receive
+  
+    IF ( .NOT.LIMP ) THEN
+      LLRECV=.FALSE.
+      DO J=1,KSLPROCS
+        IF( IRECVTOT(J)-IRCVD(J) > 0 )THEN
+          LLRECV=.TRUE.
+          LLDONE=.FALSE.
+        ENDIF
+      ENDDO
+  
+    ENDIF
+  
+! A message should now be ready to be received
+  
+    IF(LIMP) JR=0
+    DO J=1,KSLPROCS
+  
+      IF( IRECVTOT(J)-IRCVD(J) > 0 )THEN
+  
+        ISENDPROC=KSLCOMM(J)
+  
+! For the adjoint model we must perform increments in a fixed order so
+! we have to wait on a receive even though a message is not ready
+  
+  
+  
+          IBEG=KRECVPTR(J)+IRCVD(J)
+          IF( LLCOMMDBGL )THEN
+            WRITE(NULOUT,'("SLCOMM1: RECEIVING FROM ",I6,&
+             &" ITAG=",I9)')ISENDPROC,ITAG
+            CALL FLUSH(NULOUT)
+          ENDIF
+  
+          IF(LIMP) THEN
+            JR=JR+1
+            CALL MPL_WAIT(ZRECVBUF(0:IBUF,JR),KREQUEST=IRECVREQ(JR), &
+              & KCOUNT=IRLEN(J),CDSTRING='SLCOMM1: LIMP WAITS ' )
+          ELSE
+            CALL MPL_RECV(ZRECVBUF(0:IBUF,JR),KSOURCE=NPRCIDS(ISENDPROC),&
+             & KTAG=ITAG,KOUNT=IRLEN(J),CDSTRING='SLCOMM1:')
+          ENDIF
+  
+          IEND=ZRECVBUF(0,JR)+KRECVPTR(J)-1
+  
+          CALL SL1_UNPACK
+  
+          IF (IPOS+1 /= IRLEN(J)) THEN
+            WRITE(NULOUT,'("SLCOMM1: RECV MESSAGE LENGTH ERROR, ",&
+             &"ISENDPROC=",I4," IPOS=",I9," IRLEN=",I9)')&
+             &ISENDPROC,IPOS,IRLEN(J)
+            CALL ABOR1('SLCOMM1: RECV MESSAGE LENGTH ERROR')
+          ENDIF
+  
+          IRCVD(J)=IEND-IBEG+1+IRCVD(J)
+  
+          IF( LLCOMMDBGL )THEN
+            WRITE(NULOUT,'("SLCOMM1: RECEIVED ",I9," FROM ",I4)')&
+             &IRCVD(J),ISENDPROC
+            CALL FLUSH(NULOUT)
+          ENDIF
+  
+      ENDIF
+  
+    ENDDO
+  
+    IF(LIMP) THEN
+      IF(INUMSENT > 0) THEN
+        CALL MPL_WAIT(ZRECVBUF(0:IBUF,1),KREQUEST=ISENDREQ(1:INUMSENT), &
+        & CDSTRING='SLCOMM: ERROR IN MPL_WAIT FOR SENDS')
+      ENDIF
+    ENDIF
+  
+  ENDDO
+  
 !     Perform barrier synchronisation to guarantee all processors have
 !     completed communication
+  
+  IF( NPROC > 1 )THEN
+    CALL MPL_BARRIER(CDSTRING='SLCOMM1:')
+  ENDIF
 
-IF( NPROC > 1.AND..NOT.LFAST )THEN
-  CALL MPL_BARRIER(CDSTRING='SLCOMM1:')
 ENDIF
 
 IF (ALLOCATED(ZSENDBUF)) DEALLOCATE (ZSENDBUF)
 IF (ALLOCATED(ZRECVBUF)) DEALLOCATE (ZRECVBUF)
+IF (ALLOCATED(IPTA))     DEALLOCATE (IPTA)
 
 RETURN
+
+CONTAINS
+
+SUBROUTINE SL1_PACK
+
+IF(LIMP_NOOLAP)THEN
+  JM=0
+  DO JNUM=IBEG,IEND
+    JM=JM+1
+    IPTA(JM)=KSLSENDPOS(JNUM)
+  ENDDO
+!$OMP PARALLEL DO PRIVATE(JFLD,JJ,IPOS)
+  DO JFLD=IFIXFLD(1),IFIXFLD(2)
+    DO JJ=1,JM
+      IPOS=(JFLD-IFIXFLD(1))*JM+JJ
+      ZSENDBUF(IPOS,JS)=PB1A(IPTA(JJ),JFLD)
+    ENDDO
+  ENDDO
+  IPOS=(IFIXFLD(2)-IFIXFLD(1)+1)*JM
+ELSE
+  IPOS=0
+  DO JNUM=IBEG,IEND
+    IF(IPOS+INUMFIELDS .GT. KSLMPBUFSZ) EXIT
+    IPT=KSLSENDPOS(JNUM)
+    DO JFLD=IFIXFLD(1),IFIXFLD(2)
+      IPOS=IPOS+1
+      ZSENDBUF(IPOS,JS)=PB1A(IPT,JFLD)
+    ENDDO
+  ENDDO
+ENDIF
+
+ZSENDBUF(0,JS)=IEND-KSENDPTR(J)+1
+
+IF( (.NOT.LIMP_NOOLAP).AND.IPOS > IBLK*INUMFIELDS )THEN
+  WRITE(NULOUT,'("SLCOMM1: SEND BUFFER SIZE INTERNAL &
+   &ERROR, ",&
+   &" IPOS=",I9," IBLK=",I6," KFLDSLB=",I6)')&
+   &IPOS,IBLK,KFLDSLB
+  CALL ABOR1('SLCOMM1: SEND BUFFER SIZE INTERNAL ERROR')
+ENDIF
+END SUBROUTINE SL1_PACK
+
+SUBROUTINE SL1_UNPACK
+
+!       Extract communication buffer data and place in right position of PB1A.
+!       Polar mimics are handled by the routine slextpol.F
+
+IF(LIMP_NOOLAP)THEN
+  JM=0
+  DO JNUM=IBEG,IEND
+    JM=JM+1
+    IPTA(JM)=KSLRECVPOS(JNUM)
+  ENDDO
+  IF( LDINC )THEN
+!$OMP PARALLEL DO PRIVATE(JFLD,JJ,IPOS)
+    DO JFLD=IFIXFLD(1),IFIXFLD(2)
+      DO JJ=1,JM
+        IPOS=(JFLD-IFIXFLD(1))*JM+JJ
+        PB1A(IPTA(JJ),JFLD)=PB1A(IPTA(JJ),JFLD)+ZRECVBUF(IPOS,JR)
+      ENDDO
+    ENDDO
+  ELSE
+!$OMP PARALLEL DO PRIVATE(JFLD,JJ,IPOS)
+    DO JFLD=IFIXFLD(1),IFIXFLD(2)
+      DO JJ=1,JM
+        IPOS=(JFLD-IFIXFLD(1))*JM+JJ
+        PB1A(IPTA(JJ),JFLD)=ZRECVBUF(IPOS,JR)
+      ENDDO
+    ENDDO
+  ENDIF
+  IPOS=(IFIXFLD(2)-IFIXFLD(1)+1)*JM
+ELSE
+  IPOS=0
+  IF( LDINC )THEN
+      DO JNUM=IBEG,IEND
+        IPT=KSLRECVPOS(JNUM)
+        DO JFLD=IFIXFLD(1),IFIXFLD(2)
+          IPOS=IPOS+1
+          PB1A(IPT,JFLD)=PB1A(IPT,JFLD)+ZRECVBUF(IPOS,JR)
+        ENDDO
+      ENDDO
+  ELSE
+      DO JNUM=IBEG,IEND
+        IPT=KSLRECVPOS(JNUM)
+        DO JFLD=IFIXFLD(1),IFIXFLD(2)
+          IPOS=IPOS+1
+          PB1A(IPT,JFLD)=ZRECVBUF(IPOS,JR)
+        ENDDO
+      ENDDO
+  ENDIF
+ENDIF
+
+
+END SUBROUTINE SL1_UNPACK
+
 END SUBROUTINE SLCOMM1

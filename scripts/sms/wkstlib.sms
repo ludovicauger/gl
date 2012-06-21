@@ -1,0 +1,24 @@
+%manual
+
+  libs - Expand the clearcase wam library for application on workstation
+
+%end
+
+%include <qsub.h>
+
+
+%include <sms.h>
+%include <config.h>
+%include <wssetup.h>
+%include <tmpdir.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+echo 'not ready yet !!!!'
+#=======================================================================
+#  End task.
+#=======================================================================
+
+%include <endt.h>

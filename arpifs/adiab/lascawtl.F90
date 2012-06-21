@@ -13,7 +13,7 @@ SUBROUTINE LASCAWTL(KPROMA,KPROMB,KSTART,KPROF,KFLEV,KGLN,KGLX &
                  &,P4JP,PIS2,PLSDEPI,PLATI &
                  &,PIPI0,PIPI1,PIPI2,PLON,PLAT,PLEV &
                  &,PLON5,PLAT5,PLEV5 &
-                 &,PVETAF,PVETAH,KVAUTF,KVAUTN &
+                 &,PVETAF,PVETAH,KVAUTF &
                  &,PVCUICO,KRLEVX,PVRLEVX &
                  &,PDLAT,PCLA,PDLO,KL0,KLH0,KLEV,PDVER,PVINTW &
                  &,PDLAT5,PCLA5,PDLO5,PDVER5,PVINTW5 )
@@ -85,11 +85,9 @@ USE YOMMASK  , ONLY : MASK_SL2, LSLONDEM_ACTIVE
 !          PVETAH  - Values of ETA at half levels
 !          KVAUTF  - Help table for vertical box search: gives the number
 !                    of the layer immediately above eta.
-!          KVAUTN  - Help table for vertical box search: gives the number
-!                    of the closest layer.
 !          PVCUICO - Denominators of the vertical cubic interpolation
 !                    coefficients
-!          KRLEVX  - Dimension of KVAUTF and KVAUTN.
+!          KRLEVX  - Dimension of KVAUTF
 !          PVRLEVX - FLOAT(KRLEVX).
 
 !        OUTPUT:
@@ -185,7 +183,6 @@ REAL_B,INTENT(IN) ::  PVETAF(0:KFLEV+1)
 REAL_B,INTENT(IN) ::  PVETAH(0:KFLEV)
 INTEGER_M,INTENT(IN) ::  KRLEVX
 INTEGER_M,INTENT(IN) ::  KVAUTF(0:KRLEVX)
-INTEGER_M,INTENT(IN) ::  KVAUTN(0:KRLEVX)
 REAL_B,INTENT(IN) ::  PVCUICO(4,0:KFLEV-1)
 REAL_B,INTENT(IN) ::  PVRLEVX
 
@@ -208,7 +205,7 @@ REAL_B,INTENT(OUT) ::  PVINTW5(KPROMB,KFLEV,2:4)
 INTEGER_M :: IADDR(KGLN:KGLX)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IFLVM2, ILA, ILEV, ILEVM1, ILEVP1, ILEVV,&
+INTEGER_M :: IFLVM2, ILA, ILEV, ILEVV,&
              &ILO, ILO1, ILO2, ILO3, IZLAT, JLAT, JLEV, &
              &JROF
 
@@ -239,6 +236,7 @@ IF (KWIS == 101) THEN
   ZFAC=PVRLEVX/(PVETAF(KFLEV+1)-PVETAF(0))
 
   DO JLEV=1,KFLEV
+!OCL NOVREC
     DO JROF=KSTART,KPROF
 
       IZLAT =INT(P4JP*(PIS2-PLAT5(JROF,JLEV))+0.75_JPRB)-NFRSTLOFF
@@ -291,6 +289,7 @@ IF (KWIS == 102) THEN
   DO JLEV=1,KFLEV
     IF (KHOR == 0) ILEV=JLEV
     IF (KHOR == 1) ILEV=KFLDN
+!OCL NOVREC
     DO JROF=KSTART,KPROF
 
       IZLAT =INT(P4JP*(PIS2-PLAT5(JROF,JLEV))+0.75_JPRB)-NFRSTLOFF
@@ -348,6 +347,7 @@ IF (KWIS == 103) THEN
   DO JLEV=1,KFLEV
     IF (KHOR == 0) ILEV=JLEV
     IF (KHOR == 1) ILEV=KFLDN
+!OCL NOVREC
     DO JROF=KSTART,KPROF
 
       IZLAT =INT(P4JP*(PIS2-PLAT5(JROF,JLEV))+0.75_JPRB)-NFRSTLOFF
@@ -472,6 +472,7 @@ IF (KWIS == 201) THEN
   DO JLEV=1,KFLEV
     IF (KHOR == 0) ILEV=JLEV
     IF (KHOR == 1) ILEV=KFLDN
+!OCL NOVREC
     DO JROF=KSTART,KPROF
 
       IZLAT =INT(P4JP*(PIS2-PLAT5(JROF,JLEV))+0.75_JPRB)-NFRSTLOFF
@@ -510,6 +511,7 @@ IF (KWIS == 203) THEN
   DO JLEV=1,KFLEV
     IF (KHOR == 0) ILEV=JLEV
     IF (KHOR == 1) ILEV=KFLDN
+!OCL NOVREC
     DO JROF=KSTART,KPROF
 
       IZLAT =INT(P4JP*(PIS2-PLAT5(JROF,JLEV))+0.75_JPRB)-NFRSTLOFF
@@ -562,20 +564,6 @@ IF (KWIS == 203) THEN
 
     ENDDO
   ENDDO
-
-ENDIF
-
-!        2.04  Coordinates and weights for 12 points interpolations.
-!              3D terms in non interpolating vertical scheme.
-
-IF (KWIS == 204) THEN      !!! TL not supported !!!
-
-ENDIF
-
-!        2.05  12 points interpolation for 2D and 3D terms in the case
-!              of non interpolating vertical scheme.
-
-IF (KWIS == 205) THEN     !!! TL not supported !!!
 
 ENDIF
 

@@ -1,12 +1,13 @@
-SUBROUTINE SUHESS(KMUPD,KVADIM,PDIAG,PYBAR,PSBAR,KTBMIN,&
-  &KILM,KKLM,PSIZE,LDWARM)
+SUBROUTINE SUHESS (KMUPD,KVADIM,PDIAG,PYBAR,PSBAR,KTBMIN,&
+                 & KLM,KILM,PSIZE,LDWARM)
 
-!***  *SUHESS* initialize the Hessian estimate for warm M1QN3 restart.
+!***  *SUHESS* initialize the Hessian estimate for warm M1QN3 restart/
+!      N1CG1 preconditioning (for Multi-incremental).
 
 !**   Purpose.
 !     --------
-!        Reread the M1QN3 work arrays saved in a previous minimization
-!        by SAVMINI. M1QN3 will use the diagonal estimate of the Hessian
+!        Reread the M1QN3/N1CG1 work arrays saved in a previous minimization
+!        by SAVMINI. M1QN3/N1CG1 will use the estimate of the Hessian
 !        as a preconditioner. See also SAVMINI, MUPDTS and YSTBL.
 
 !**   Interface.    CALL SUHESS(...)
@@ -16,36 +17,34 @@ SUBROUTINE SUHESS(KMUPD,KVADIM,PDIAG,PYBAR,PSBAR,KTBMIN,&
 !     --------------------
 !        In : KMUPD = number of updates
 !        In : KVADIM = dimension of control variable
-!        Out : PDIAG, PYBAR, PSBAR  : work arrays to build an approximation
+!        Out : PDIAG, PYBAR, PSBAR : work arrays to build an approximation
 !                                    of the  hessian
-!        Out : KTBMIN(5), KILM(KKLM) : integer arrays for the preconditioner
+!        Out : KTBMIN(5), KLM(KILM) : integer arrays for the preconditioner
 
 !     Method. See M1QN3 documentation (J.C Gilbert and C. Lemarechal, INRIA)
 !     -------
 
 !     Author.
 !     -------
-!        F. Bouttier *ECMWF*
+!        M. Torki (based on SUHESS)
 
 !     Modifications.
 !     --------------
-!        Original : 95-12-22
-!        F.Rabier : 96-10-15 - Read tbmin in suhess
-!        M.Hamrud : 98-01-10 - Minimisation parallelized
-!        M. Torki : 99-04-20 - Restore N1CG1 hessian
+!        Original : 99-04-16
+!        M Fisher : 2001-03-14 - Combined SUHESS and SUHMINC
+
 !     ------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : NPROC    ,LCRAYPVP
-USE YOMLUN   , ONLY : NULUSR3  ,NULERR
+USE YOMCT0   , ONLY : NPROC
+USE YOMLUN   , ONLY : NULERR   ,NULOUT
 USE YOMIOMI  , ONLY : CFVATRA  
-USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSENDG  ,NCOMBFLEN
-USE YOMMSC   , ONLY : NREALEN  ,NINTLEN
-USE YOMMPI   , ONLY : MREALT
-USE YOMTAG   , ONLY : MTAGGETV
+USE YOMMP    , ONLY : MYPROC
+USE YOMMSC   , ONLY : NREALEN
 USE YOMVAR   , ONLY : LN1CG1
+USE YOMCVA   , ONLY : NVADIM
 USE YOM_DISTRIBUTED_VECTORS
 
 
@@ -55,29 +54,31 @@ IMPLICIT NONE
 !     DUMMY LOGICAL SCALARS
 LOGICAL LDWARM
 
-!     DUMMY REAL SCALARS
-REAL_B :: PSIZE
-
 
 
 INTEGER_M, INTENT(IN) :: KMUPD,KVADIM
-INTEGER_M, INTENT(OUT) :: KTBMIN(5), KILM(KMUPD+3), KKLM
+INTEGER_M, INTENT(OUT) :: KTBMIN(5), KLM(KMUPD+3), KILM
+REAL_B   , INTENT(OUT) :: PSIZE
+INTEGER_M ::  JUPD, IVADIM2
 TYPE (DISTRIBUTED_VECTOR), INTENT(OUT) :: PYBAR(KMUPD)
 TYPE (DISTRIBUTED_VECTOR), INTENT(OUT) :: PSBAR(KMUPD)
 TYPE (DISTRIBUTED_VECTOR), INTENT(OUT) :: PDIAG
+TYPE (DISTRIBUTED_VECTOR) :: ZYBAR2(KMUPD)
+TYPE (DISTRIBUTED_VECTOR) :: ZSBAR2(KMUPD)
+TYPE (DISTRIBUTED_VECTOR) :: ZDIAG2
 REAL_B,ALLOCATABLE ::  ZBUF2(:), ZTBMIN(:)
+REAL_B :: ZSIZEFCTR
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IBUF, IBUFS, IDIMR, IDUMMY, IMAXRECS, IOMASTER,&
-             &IREC, IRET, IUSERS, IVATR, J
+INTEGER_M :: IDIMR, IOMASTER, IRET, IVATR, J
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLINDEX
-
-!     ------------------------------------------------------------------
 
 
 IF(LDWARM) THEN
+
+
+!     ------------------------------------------------------------------
 
 !*       3.  GET THE REFERENCE TABLE AND DIAG HESSIAN (no MIO).
 !        ------------------------------------------------------
@@ -85,97 +86,161 @@ IF(LDWARM) THEN
 
 !*       3.1   OPEN FILE
 !              ---------
-    IOMASTER = MIN(1,NPROC)
+  IOMASTER = MIN(1,NPROC)
 
-    IF(MYPROC == IOMASTER) THEN
-      IRET = 0
-      CALL PBOPEN(IVATR,CFVATRA,'R',IRET)
-      IF(IRET /= 0) THEN
-        WRITE(NULERR,'('' >> Sub SUHESS:PBOPEN FAILED on '',A)') CFVATRA
-        WRITE(NULERR,'(''              IRET='',I10)') IRET
-        CALL ABOR1('SUHESS: PBOPEN FAILED')
-      ENDIF
+  IF(MYPROC == IOMASTER) THEN
+    IRET = 0
+    CALL PBOPEN(IVATR,CFVATRA,'R',IRET)
+    IF(IRET /= 0) THEN
+      WRITE(NULERR,'('' >> Sub SUHESS:PBOPEN FAILED on '',A)') CFVATRA
+      WRITE(NULERR,'(''              IRET='',I10)') IRET
+      CALL ABOR1('SUHESS: PBOPEN FAILED')
+    ENDIF
 
 
 !*       3.2   READ Hessian information
 !              ------------------------
-
-      IF (LN1CG1) THEN
-        IDIMR=(KMUPD+6)*NREALEN
-        ALLOCATE(ZTBMIN(KMUPD+6))
-      ELSE
-        IDIMR=5*NREALEN
-        ALLOCATE(ZTBMIN(5))
-      ENDIF
-      CALL PBREAD2(IVATR,ZTBMIN,IDIMR,IRET)
-      CALL PBREAD2_CHECK_RETURNCODE
-      CALL SCATTER_VECTOR(ZTBMIN,PVEC=ZTBMIN)
-      ALLOCATE(ZBUF2(KVADIM))
-      IDIMR=KVADIM*NREALEN
-      IF (.NOT.LN1CG1) THEN
-        CALL PBREAD2(IVATR,ZBUF2,IDIMR,IRET)
-        CALL PBREAD2_CHECK_RETURNCODE
-        CALL SCATTER_VECTOR(PDIAG,PVEC=ZBUF2)
-      ENDIF
-      DO J=1,KMUPD
-        CALL PBREAD2(IVATR,ZBUF2,IDIMR,IRET)
-        CALL PBREAD2_CHECK_RETURNCODE
-        CALL SCATTER_VECTOR(PYBAR(J),PVEC=ZBUF2)
-        CALL PBREAD2(IVATR,ZBUF2,IDIMR,IRET)
-        CALL PBREAD2_CHECK_RETURNCODE
-        CALL SCATTER_VECTOR(PSBAR(J),PVEC=ZBUF2)
-      ENDDO
-      DEALLOCATE(ZBUF2)
+    IF (LN1CG1) THEN
+      IDIMR=(KMUPD+6)*NREALEN
+      ALLOCATE(ZTBMIN(KMUPD+6))
     ELSE
-      IF (LN1CG1) THEN
-        ALLOCATE(ZTBMIN(KMUPD+6))
-      ELSE
-        ALLOCATE(ZTBMIN(5))
-      ENDIF
-      CALL SCATTER_VECTOR(ZTBMIN)
-      IF (.NOT.LN1CG1) THEN
-        CALL SCATTER_VECTOR(PDIAG)
-      ENDIF
-      DO J=1,KMUPD
-        CALL SCATTER_VECTOR(PYBAR(J))
-        CALL SCATTER_VECTOR(PSBAR(J))
-      ENDDO
+      IDIMR=5*NREALEN
+      ALLOCATE(ZTBMIN(5))
     ENDIF
-
-    IF (.NOT.LN1CG1) THEN
-      KTBMIN(:)=NINT(ZTBMIN)
+    CALL PBREAD2(IVATR,ZTBMIN,IDIMR,IRET)
+    CALL PBREAD2_CHECK_RETURNCODE
+    CALL SCATTER_VECTOR(ZTBMIN,IOMASTER,PVEC=ZTBMIN)
+    IF (LN1CG1) THEN
+      KILM = NINT(ZTBMIN(1))
+      KLM(:)=NINT(ZTBMIN(2:KILM+1))
+      IVADIM2=NINT(ZTBMIN(KILM+2))
+      PSIZE=ZTBMIN(KILM+3)
     ELSE
-      KKLM = NINT(ZTBMIN(1))
-      KILM(:) = NINT(ZTBMIN(2:KKLM+1))
-      PSIZE = ZTBMIN(KKLM+3)
+      KTBMIN(:)=NINT(ZTBMIN)
+      IVADIM2=KTBMIN(1)
     ENDIF
     DEALLOCATE(ZTBMIN)
+    ALLOCATE(ZBUF2(IVADIM2))
+    IDIMR=IVADIM2*NREALEN
+    DO JUPD=1,KMUPD
+      CALL ALLOCATE_VECTOR(ZYBAR2(JUPD),IVADIM2)
+      CALL ALLOCATE_VECTOR(ZSBAR2(JUPD),IVADIM2)
+    ENDDO
+    IF (.NOT.LN1CG1) THEN
+      CALL ALLOCATE_VECTOR(ZDIAG2,IVADIM2)
+      CALL PBREAD2(IVATR,ZBUF2,IDIMR,IRET)
+      CALL PBREAD2_CHECK_RETURNCODE
+      CALL SCATTER_VECTOR(ZDIAG2,IOMASTER,PVEC=ZBUF2)
+    ENDIF
+    DO J=1,KMUPD
+      CALL PBREAD2(IVATR,ZBUF2,IDIMR,IRET)
+      CALL PBREAD2_CHECK_RETURNCODE
+      CALL SCATTER_VECTOR(ZYBAR2(J),IOMASTER,PVEC=ZBUF2)
+      CALL PBREAD2(IVATR,ZBUF2,IDIMR,IRET)
+      CALL PBREAD2_CHECK_RETURNCODE
+      CALL SCATTER_VECTOR(ZSBAR2(J),IOMASTER,PVEC=ZBUF2)
+    ENDDO
+    DEALLOCATE(ZBUF2)
+  ELSE
+    IF (LN1CG1) THEN
+      ALLOCATE(ZTBMIN(KMUPD+6))
+      CALL SCATTER_VECTOR(ZTBMIN,IOMASTER)
+      KILM = NINT(ZTBMIN(1))
+      KLM(:)=NINT(ZTBMIN(2:KILM+1))
+      IVADIM2=NINT(ZTBMIN(KILM+2))
+      PSIZE=ZTBMIN(KILM+3)
+    ELSE
+      ALLOCATE(ZTBMIN(5))
+      CALL SCATTER_VECTOR(ZTBMIN,IOMASTER)
+      KTBMIN(:)=NINT(ZTBMIN)
+      IVADIM2=KTBMIN(1)
+    ENDIF
+    DEALLOCATE(ZTBMIN)
+    DO JUPD=1,KMUPD
+      CALL ALLOCATE_VECTOR(ZYBAR2(JUPD),IVADIM2)
+      CALL ALLOCATE_VECTOR(ZSBAR2(JUPD),IVADIM2)
+    ENDDO
+    IF (.NOT.LN1CG1) THEN
+      CALL ALLOCATE_VECTOR(ZDIAG2,IVADIM2)
+      CALL SCATTER_VECTOR(ZDIAG2,IOMASTER)
+    ENDIF
+    DO J=1,KMUPD
+      CALL SCATTER_VECTOR(ZYBAR2(J),IOMASTER)
+      CALL SCATTER_VECTOR(ZSBAR2(J),IOMASTER)
+    ENDDO
+  ENDIF
+  IF (.NOT.LN1CG1) THEN
+    KTBMIN(1)=KVADIM
+  ENDIF
+
+!*       3.3  COMPUTE THE PRECONDITIONING FACTOR
+!             ----------------------------------
+  IF (.NOT.LN1CG1) THEN
+    ZSIZEFCTR=DOT_PRODUCT(ZYBAR2(KMUPD),ZSBAR2(KMUPD))
+    ZSIZEFCTR=ZSIZEFCTR/DOT_PRODUCT(ZYBAR2(KMUPD),ZYBAR2(KMUPD))
+    WRITE(NULOUT,*)'PRECONDITIONING FACTOR :ZSIZEFCTR =', ZSIZEFCTR
+  ENDIF
 
 !*       3.4   CLOSE FILE
-!              ---------
-    IF(MYPROC == IOMASTER) THEN
-      IRET = 0
-      CALL PBCLOSE(IVATR,IRET)
-      IF(IRET /= 0) THEN
-        WRITE(NULERR,'('' >> Sub SUHESS:PBCLOSE FAILED on '',A20)') CFVATRA
-        WRITE(NULERR,'(''              IRET='',I10)') IRET
-        CALL ABOR1('SUHESS: PBCLOSE FAILED')
-      ENDIF
+!              ----------
+  IF(MYPROC == IOMASTER) THEN
+    IRET = 0
+    CALL PBCLOSE(IVATR,IRET)
+    IF(IRET /= 0) THEN
+      WRITE(NULERR,'('' >> Sub SUHESS: PBCLOSE FAILED on '',A20)') CFVATRA
+      WRITE(NULERR,'(''              IRET='',I10)') IRET
+      CALL ABOR1('SUHESS: PBCLOSE FAILED')
     ENDIF
+  ENDIF
 
+!      -----------------------------------------------------------------
+!        4. APPLY PSEUDO-INVERSE OF TRUNCATION
+!        -------------------------------------
+
+!       4.1  TO (Y,S) PAIRS
+!            --------------
+  DO JUPD=1,KMUPD
+    IF (IVADIM2.NE.NVADIM) THEN
+      CALL CHANGE_CV_RESOLUTION (ZSBAR2(JUPD),PSBAR(JUPD))
+      CALL CHANGE_CV_RESOLUTION (ZYBAR2(JUPD),PYBAR(JUPD))
+    ELSE
+      PSBAR(JUPD) = ZSBAR2(JUPD)
+      PYBAR(JUPD) = ZYBAR2(JUPD)
+    ENDIF
+  ENDDO
+
+  DO JUPD=1,KMUPD
+    CALL DEALLOCATE_VECTOR(ZSBAR2(JUPD))
+    CALL DEALLOCATE_VECTOR(ZYBAR2(JUPD))
+  ENDDO
+
+!        4.2  TO DIAG
+!             -------
+  IF (.NOT.LN1CG1) THEN
+    IF (IVADIM2.NE.NVADIM) THEN
+      CALL CHANGE_CV_RESOLUTION (ZDIAG2,PDIAG)
+    ELSE
+      PDIAG = ZDIAG2
+    ENDIF
+    WHERE (PDIAG%LOCAL(:) == _ZERO_)
+      PDIAG%LOCAL(:) = ZSIZEFCTR
+    ENDWHERE
+    CALL DEALLOCATE_VECTOR(ZDIAG2)
+  ENDIF
 ENDIF
 
 RETURN
 CONTAINS
 SUBROUTINE PBREAD2_CHECK_RETURNCODE
 IF(IRET < 0) THEN
-  WRITE(NULERR,'('' >> Sub SUHESS:PBREAD2 FAILED on '',A20)') CFVATRA
+  WRITE(NULERR,'('' >> Sub SUHESS: PBREAD2 FAILED on '',A20)') CFVATRA
   WRITE(NULERR,'(''              IRET='',I10)') IRET
   CALL ABOR1('SUHESS: PBREAD2 FAILED')
 ELSEIF(IRET /= IDIMR) THEN
-  WRITE(NULERR,'('' >> Sub SUHESS:PBREAD2 inconsistent on '',A20)') CFVATRA
+  WRITE(NULERR,'('' >> Sub SUHESS: PBREAD2 inconsistent on '',A20)') CFVATRA
   WRITE(NULERR,'('' nb of bytes read in='',I10)') IRET
   WRITE(NULERR,'('' nb of bytes asked ='',I10)') IDIMR
+  WRITE(NULERR,'('' dimension of vectors ='',I10)') IVADIM2
   CALL ABOR1('SUHESS: PBREAD2 FAILED')
 ENDIF
 END SUBROUTINE  PBREAD2_CHECK_RETURNCODE

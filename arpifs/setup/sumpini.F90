@@ -49,42 +49,43 @@ subroutine sumpini(kulnam)
 
 USE PARDIM   , ONLY : JPNULNAM
 USE YOMOP    , ONLY : CFPATH      !cvj otherwise ca chie dans namct0
-USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,&
+USE YOMCT0   , ONLY : JPNPST,NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,&
             &NSDITS   ,NDHFGTS  ,NDHFZTS  ,NDHFDTS  ,NDHPTS   ,&
             &NMASSCONS,CNMEXP   ,CFPNCF   ,CFCLASS  ,CTYPE    ,&
             &CNPPATH  ,CFDIRLST ,CNDISPP  ,NCONF    ,&
-            &NCYCLE   ,NFFTCR   ,NSTART   ,&
-            &NSTOP    ,NQUAD    ,N2DINI   ,NSPPR    ,&
+            &NCYCLE   ,NSTART   ,&
+            &NSTOP    ,N2DINI   ,NSPPR    ,&
             &NFRPOS   ,NFRISP   ,NFRHIS   ,N3DINI   ,NFRGDI   ,&
             &NFRSDI   ,NCNTVAR  ,NFRDHFG  ,NFRDHFZ  ,NFRDHFD  ,&
             &NFRDHP   ,NFRCO    ,NOPGMR   ,NPROC    ,&
-            &NOUTPUT  ,NPRINTLEV,NI0      ,NFRMASSCON,&
-            &NI1      ,NPRGPNS  ,NPRGPEW  ,NPRTRW   ,&
-            &NPRTRNS  ,NPRTRV   ,NPRTRM   ,NPRTRN   ,NPROCK   ,&
-            &LCRAYPVP ,&
+            &NOUTPUT  ,NPRINTLEV,NFRMASSCON,&
+            &NPRGPNS  ,NPRGPEW  ,NPRTRW   ,&
+            &NPRTRNS  ,NPRTRV   ,NPRTRM   ,NPRTRN   ,&
             &LGRBOP   ,&
             &LARPEGEF ,LSMSSIG  ,&
             &LSLAG    ,LAPRXPK  ,&
-            &LTWOTL   ,LFPOS    ,LAGHIS   ,&
-            &LOPDIS   ,LVENIN   ,LREGETA  ,LSPRT    ,LNHDYN   ,&
-            &LCANARI  ,LOLDPP   ,LADJORO  ,LTRAJ    ,&
+            &LTWOTL   ,LFDBOP   ,LFPOS    ,&
+            &LOPDIS   ,LREGETA  ,LSPRT    ,LNHDYN   ,&
+            &LCANARI  ,LOLDPP   ,&
             &LGUESS   ,LOBS     ,LOBSC1   ,LOBSREF  ,&
             &LSIMOB   ,LELAM    ,LFULLIMP ,&
             &LRPLANE  ,LFBDAP   ,LSIDG    ,&
             &LMPOFF   ,&
-            &LBACKG   ,LMINIM   ,LSCREEN  ,&
-            &LREFOUT  ,&
-            &LGPOROG  ,LRFRIC   ,LMPDIAG  ,LALLOPR  ,&
-            &LSITRIC  ,LNOBGON  ,LBLEND   ,LRETC    ,LWRTC    ,&
+            &LBACKG   ,LMINIM   ,LNEWFFT  ,LSCREEN  ,&
+            &LREFOUT  ,LRUBC    ,&
+            &LRFRIC   ,LMPDIAG  ,LALLOPR  ,&
+            &LSITRIC  ,LNOBGON  ,&
             &LREFGEN  ,LRETCFOU ,LWRTCFOU ,LRFOUTCNORM,LRGPTCNORM,&
-            &LVERCOR
+            &LVERCOR  ,LVSLWBC
+USE YOMCT0B  , ONLY : LECMWF
 USE YOMIOPNH , ONLY : LTRAJNH
-USE YOMMP    , ONLY : MYPROC   ,NPRCIDS, MP_TYPE ,MBX_SIZE, LIMP
+USE YOMMP    , ONLY : MYPROC   ,NPRCIDS, MP_TYPE ,MBX_SIZE, LIMP, LIMP_NOOLAP
 USE YOMMPI   , ONLY : MINTET   ,MREALT
 USE YOMTAG   , ONLY : MT_DISTRIBUTED_VECTOR
 USE YOM_DISTRIBUTED_VECTORS
 USE YOMCVER  , ONLY : LVERTFE  ,  NVSCH
-USE YOMSLREP  , ONLY : LVECADIN
+USE YOMSLPHY  , ONLY : LSLPHY
+USE YOMSLREP  , ONLY : LSLADREP,  LVECADIN
 USE MPL_MODULE
 
 !     ------------------------------------------------------------------
@@ -102,9 +103,7 @@ INTEGER_M :: NPROCA,NPROCB,NTRACE_STATS
 
 ! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LSTATS,LSTATSCPU,LSYNCSTATS,LDETAILED_STATS,LTRACE_STATS
-! - the following ones are normally in different modules.
-!   (why not "use" the corresponding module???)
-LOGICAL :: LCASIG,LECMWF,LFAST,LFDBOP,LNEWFFT,LRUBC,LSLPHY,LVSLWBC,LSLADREP
+LOGICAL :: LSTATS_OMP, LSTATS_COMMS
 
 #include "nampar0.h"
 #include "namct0.h"
@@ -121,7 +120,6 @@ OPEN(KULNAM,ACTION="READ")
 nproc=0
 nproca=0
 nprocb=0
-nprock=0
 nprgpns=0
 nprgpew=0
 nprtrw =0
@@ -135,11 +133,14 @@ lstats = .false.
 lstatscpu = .false.
 lsyncstats = .true.
 ldetailed_stats = .false.
+lstats_omp = .false.
+lstats_comms = .false.
 ltrace_stats = .false.
 ntrace_stats = 0
 mp_type=JP_BLOCKING_STANDARD
 mbx_size=0
 limp=.false.
+limp_noolap=.false.
 
 call posnam(kulnam,'NAMPAR0')
 read(kulnam,nampar0)
@@ -224,8 +225,9 @@ endif
 call sutag
 
 call gstats_setup(nproc,myproc,nprcids,&
-&lstats,lstatscpu,lsyncstats,ldetailed_stats,ltrace_stats,&
- &ntrace_stats)
+&lstats,lstatscpu,lsyncstats,ldetailed_stats,&
+&lstats_omp,lstats_comms,&
+&ltrace_stats,ntrace_stats)
 call gstats_psut
 
 call setup_distvec(nproc,myproc,mintet,mrealt,&

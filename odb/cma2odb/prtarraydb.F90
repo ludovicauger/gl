@@ -6,26 +6,28 @@ USE yomoba  , only : MOBPNT, MAPOMM
 USE yomobset, only : MABNOB, MLNSET, MTYPOB, MMXBDY
 implicit none
 INTEGER_M,        intent(in) :: kio
+#include "openmp_obs.h"
 1000 format(i4,a,8i12)
-if (allocated(ROBSU)) then
+!ss: removed!$OMP SINGLE
+if (associated(ROBSU)) then
   write(kio,1000) ODBMP_myproc,': ROBSU         : ',size(ROBSU), shape(ROBSU)
 endif
-if (allocated(MOBSU)) then
+if (associated(MOBSU)) then
   write(kio,1000) ODBMP_myproc,': MOBSU         : ',size(MOBSU), shape(MOBSU)
 endif
-if (allocated(ROBHDR)) then
+if (associated(ROBHDR)) then
   write(kio,1000) ODBMP_myproc,': ROBHDR        : ',size(ROBHDR), shape(ROBHDR)
 endif
-if (allocated(MOBHDR)) then
+if (associated(MOBHDR)) then
   write(kio,1000) ODBMP_myproc,': MOBHDR        : ',size(MOBHDR), shape(MOBHDR)
 endif
-if (allocated(ROBODY)) then
+if (associated(ROBODY)) then
   write(kio,1000) ODBMP_myproc,': ROBODY        : ',size(ROBODY), shape(ROBODY)
 endif
-if (allocated(MOBODY)) then
+if (associated(MOBODY)) then
   write(kio,1000) ODBMP_myproc,': MOBODY        : ',size(MOBODY), shape(MOBODY)
 endif
-if (allocated(SATHDR)) then
+if (associated(SATHDR)) then
   write(kio,1000) ODBMP_myproc,': SATHDR        : ',size(SATHDR), shape(SATHDR)
 endif
 if (associated(SATSLEV)) then
@@ -34,16 +36,16 @@ endif
 if (associated(SATPRED)) then
   write(kio,1000) ODBMP_myproc,': SATPRED       : ',size(SATPRED), shape(SATPRED)
 endif
-if (allocated(SATMLEV)) then
+if (associated(SATMLEV)) then
   write(kio,1000) ODBMP_myproc,': SATMLEV       : ',size(SATMLEV), shape(SATMLEV)
 endif
-if (allocated(SATBODY)) then
+if (associated(SATBODY)) then
   write(kio,1000) ODBMP_myproc,': SATBODY       : ',size(SATBODY), shape(SATBODY)
 endif
-if (allocated(MLNKH2B)) then
+if (associated(MLNKH2B)) then
   write(kio,1000) ODBMP_myproc,': MLNKH2B       : ',size(MLNKH2B), shape(MLNKH2B)
 endif
-if (allocated(MLNKH2SAT)) then
+if (associated(MLNKH2SAT)) then
   write(kio,1000) ODBMP_myproc,': MLNKH2SAT     : ',size(MLNKH2SAT), shape(MLNKH2SAT)
 endif
 if (allocated(MOBPNT)) then
@@ -64,4 +66,5 @@ endif
 if (allocated(MAPOMM)) then
   write(kio,1000) ODBMP_myproc,': MAPOMM        : ',size(MAPOMM), shape(MAPOMM)
 endif
+!ss: removed!$OMP END SINGLE NOWAIT
 END SUBROUTINE prtarraydb

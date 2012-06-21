@@ -1,0 +1,42 @@
+:
+#ifssvtraj            version:  20001129
+set  -euxv
+
+#=======================================================================
+#
+#     Script ifssvtraj
+#     ----------------
+#
+#     Purpose     : Trajectory for SKF singular vector calculation
+#     -------
+#
+#     Usage       : ifssvtraj
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+#=======================================================================
+#   Link constant files
+#=======================================================================
+
+varconsts
+
+#=======================================================================
+#   Trajectory
+#=======================================================================
+
+export LOZONE=.false.
+export LOZONECH=.false.
+
+ifstraj  -u 0
+
+odbshuffle -iECMA -oCCMA  || {
+  echo "*** ERROR: odbshuffle failed while creating CCMA from ECMA"
+  exit 1
+  }
+
+exit

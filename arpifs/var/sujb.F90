@@ -50,6 +50,7 @@ SUBROUTINE SUJB
 !        E. Holm        97-11-18 : Add ozone in Jb
 !        F. Rabier      98-01-06 : set switches to false when LGUESS=false
 !        G. Gregoric and S. Issara 97-05   3DVAR ALADIN
+!        Y.Tremolet     05-01-01 : Remove NEINI
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -59,32 +60,33 @@ USE YOMCT0   , ONLY : NCONF    ,NCNTVAR  ,LGUESS   ,LOBSC1   ,LELAM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMJG    , ONLY : &
-            &LUVPAT   ,L3DBGERR ,LGRBTER  ,LCFCE    ,&
-            &LNONSEP  ,LNOQ     ,LSUBFG   ,&
-            &LRDQERR  ,LGSA     ,LMOCV    ,&
+            &L3DBGERR ,LCFCE    ,&
+            &LNOQ     ,LSUBFG   ,&
+            &LRDQERR  ,&
             &LJBTEST  ,LSPFCE   ,LJBENER  ,LFACHRO  ,&
-            &LCLMSFCE ,LCORCOSU ,NSUSIG   ,&
+            &LCLMSFCE ,LCORCOSU ,&
             &NGEOBAL  ,NGEOCOR  ,NJBVERB  ,&
             &REDNMC   ,&
             &RAMENER  ,&
-            &RSCENER  ,NOFCEF   ,NPCKFFCE ,&
-            &NEXPBFCE ,LFGNMI   ,&
-            &LINVJGNRI,LJGNRSGP ,L_JBVCOORD
+            &RSCENER  ,NOFCEF   ,&
+            &LJGNRSGP ,L_JBVCOORD
+USE YOMJGPV  , ONLY : LBALPV
 USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMODF   ,NVMODF1  ,&
             &NVMODF2  ,NVMODM   ,NVMOD    ,NVMODJB  ,LNMIRQ   ,&
             &LRPIMP   ,LNPROJ   ,LCONMO   ,LCOIMP
-USE YOMINI   , ONLY : NEINI
 USE YOMWAVELET,ONLY : LJBWAVELET, LJBWSTATS, CINFCDF, CINREF,&
             &N_FCDIFFS, N_DIFFS_PER_REF, LJBWFDMEM, N_WAVELET_CUTOFFS,&
-            &N_WAVELET_SCALES
+            &N_WAVELET_SCALES, NSMIN_WAVELET
 
 
 IMPLICIT NONE
 
-INTEGER_M :: ICUTOFFS(100)
+INTEGER_M, PARAMETER :: JPNSCALES=16
+INTEGER_M :: ICUTOFFS(JPNSCALES)= &
+      & (/319, 255, 213, 159, 95, 63, 42, 30, 21, 15, 10, 7, 5, 3, 2, 1/)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IITNMI, INSCALES
+INTEGER_M :: IITNMI
 
 #include "namjg.h"
 !      -----------------------------------------------------------
@@ -95,38 +97,31 @@ INTEGER_M :: IITNMI, INSCALES
 
 !        1.1 Set implicit default values
 
-NSUSIG  = 0
 NGEOBAL = 1
 NGEOCOR = 1
 NJBVERB = 1
 REDNMC  =  0.7_JPRB
 RAMENER = -_ONE_
 RSCENER = 0.1_JPRB
-LFGNMI  = .FALSE.
-LGRBTER = .FALSE.
 LCFCE   = .FALSE.
 LSPFCE  = .FALSE.
 LNOQ    = .FALSE.
 LSUBFG  = .TRUE.
-LINVJGNRI = .FALSE.
 L_JBVCOORD = .FALSE.
 LJGNRSGP= .FALSE.
-LUVPAT  = .TRUE.
 LFACHRO = .TRUE.
 LRDQERR = .FALSE.
-LMOCV   = .FALSE.
 LJBTEST = .FALSE.
 LJBENER = .FALSE.
 LJBWAVELET = .FALSE.
 LJBWSTATS  = .FALSE.
-LJBWFDMEM  = .TRUE.
+LJBWFDMEM  = .FALSE.
 CINFCDF    = 'fcdiff'
 CINREF     = 'rstate'
 N_FCDIFFS  = 0
 N_DIFFS_PER_REF = 0
+NSMIN_WAVELET = MIN(30_JPIM, NSMAX)
 
-NPCKFFCE = 1
-NEXPBFCE = 6
 
 !        1.2 Modify default values according to LECMWF
 
@@ -137,25 +132,21 @@ IF (LECMWF) THEN
     NVMODF2=NFLEVG
   ENDIF
   IF(LGUESS) THEN
-    LNONSEP = .TRUE.
     L3DBGERR= .TRUE.
     LCLMSFCE= .TRUE.
-    LGSA    = .TRUE.
     LCORCOSU= .TRUE.
   ELSE
-    LNONSEP = .FALSE.
     L3DBGERR= .FALSE.
     LCLMSFCE= .FALSE.
-    LGSA    = .FALSE.
     LCORCOSU= .FALSE.
   ENDIF
 ELSE
-  LNONSEP = .FALSE.
   L3DBGERR= .FALSE.
   LCLMSFCE= .FALSE.
-  LGSA    = .FALSE.
   LCORCOSU= .FALSE.
 ENDIF
+
+LBALPV=.FALSE.
 
 !      -----------------------------------------------------------
 
@@ -187,17 +178,12 @@ WRITE(NULOUT,'('' *** Warning NMI settings possibly '',&
 IITNMI = NITNMI
 IF (NCONF/100 == 1) THEN
   IF (.NOT.LNMIRQ) NITNMI = 0
-  NITNMI = MAX(NITNMI,1)
-  IF (IITNMI /= NITNMI) THEN
-    WRITE(NULOUT,'('' NITNMI='',I3)') NITNMI
-  ENDIF
+  WRITE(NULOUT,'('' NITNMI='',I3)') NITNMI
 ENDIF
 IF (NCONF/100 == 1.AND. LGUESS) THEN
-  IF ((NEINI /= 3).AND.(NEINI /= 4).AND. .NOT. LELAM)&
-   &CALL ABOR1(' NEINI MUST BE 3 IF LGUESS')
   IF (LRPIMP) LCOIMP = .TRUE.
   IF (.NOT.LRPIMP .OR. (LRPIMP .AND.NLEX /= 0)) LCONMO=.TRUE.
-  WRITE(NULOUT,'('' NEINI='',I1,'', LCOIMP='',L1)') NEINI,LCOIMP
+  WRITE(NULOUT,'(''LCOIMP='',L1)') LCOIMP
   IF (NVMODF  > NFLEVG  ) NVMODF  = NFLEVG
   IF (NVMODF1 > NFLEVG  ) NVMODF1 = NFLEVG
   IF (NVMODF2 > NFLEVG+1) NVMODF2 = NFLEVG + 1
@@ -223,14 +209,6 @@ ENDIF
 
 !        3.4 Namelist checking
 
-!             Non-separable correlations are not yet implemented
-!             in stretched geometry
-IF(( LNONSEP .AND. (NCMAX /= NSMAX)).AND..NOT.LELAM)&
-  &CALL ABOR1('STRETCHED NONSEP. CORRELS. ARE NOT IMPLEMENTED')
-
-
-IF (.NOT.LUVPAT)&
-  &CALL ABOR1 ('LUVPAT==.F. is incompatible with LSTABAL==.T.')
 
 IF (LJBWAVELET) THEN
   IF (LJBWSTATS.AND.N_FCDIFFS <= 0)&
@@ -238,16 +216,17 @@ IF (LJBWAVELET) THEN
 
 !       Do some dimensioning
 
-  INSCALES=12
-  ICUTOFFS(1:INSCALES) = (/319, 255, 159, 95, 63, 42, 30, 21, 15, 10, 7, 4/)
-
-  N_WAVELET_SCALES=INSCALES
-  DO WHILE (ICUTOFFS(1+INSCALES-N_WAVELET_SCALES) > NSMAX)
+  N_WAVELET_SCALES=JPNSCALES
+  DO WHILE (ICUTOFFS(1+JPNSCALES-N_WAVELET_SCALES) > NSMAX)
     N_WAVELET_SCALES = N_WAVELET_SCALES - 1
   ENDDO
 
+  ALLOCATE (N_WAVELET_CUTOFFS(1:N_WAVELET_SCALES+1))
+
   N_WAVELET_CUTOFFS(1:N_WAVELET_SCALES) =&
-   &ICUTOFFS(1+INSCALES-N_WAVELET_SCALES:INSCALES)
+   &ICUTOFFS(1+JPNSCALES-N_WAVELET_SCALES:JPNSCALES)
+
+  N_WAVELET_CUTOFFS(N_WAVELET_SCALES+1) = 0
 
 ENDIF
 
@@ -261,11 +240,10 @@ WRITE(NULOUT,NAMJG)
 
 IF (LJBWAVELET) THEN
   WRITE (NULOUT,'(/'' Jb formulation is: Wavelet Jb'')')
-  WRITE (NULOUT,'(/'' -----------------------------''/)')
+  WRITE (NULOUT,'('' -----------------------------''/)')
   WRITE (NULOUT,*) 'Number of wavelet scales: ',N_WAVELET_SCALES
   WRITE (NULOUT,*) 'Wavelet filter cutoffs: ',&
    &N_WAVELET_CUTOFFS(1:N_WAVELET_SCALES)
-
 ELSE
   WRITE(NULOUT,*)&
    &' Jb is using a statistical balance formulation (J. Derber)'
@@ -283,9 +261,10 @@ IF (LCFCE) &
 IF (LSPFCE) &
   & WRITE(NULOUT,'('' Background error normalization in spectral space'')')
 
-IF (LNONSEP) &
+IF (.NOT. LJBENER) &
   & WRITE(NULOUT,'('' Non-Separable Structure Functions will be used'')')
 
+WRITE (NULOUT,'(/)')
 !      -----------------------------------------------------------------
 
 RETURN

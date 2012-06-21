@@ -24,8 +24,6 @@ SAVE
 ! M3DGGP : array containing field codes for 3-D gaussian grid fields
 ! NO3DGGM: number of 3-D gaussian grid fields requested
 ! M3DGGM : array containing field codes for 3-D gaussian grid fields
-! NO3DGGEX: number of 3-D gaussian grid extra fields requested
-! M3DGGEX: array containing field codes for 3-D gaussian extra fields
 ! NOPLEV : number of pressure levels
 ! NOGGLEV: number of levels for 3-D gaussian grid fields
 ! MGGLEV : level-list for 3-D gaussian grid fields 
@@ -55,7 +53,6 @@ INTEGER_M :: M2DGGPL(JPO2DGG)
 INTEGER_M :: MGGLEV(JPOGGLEV)
 INTEGER_M :: M3DGGP(JPO3DGG)
 INTEGER_M :: M3DGGM(JPO3DGG)
-INTEGER_M :: M3DGGEX(JPO3DGG)
 
 INTEGER_M :: NO3DSP
 INTEGER_M :: NOPLEV
@@ -65,7 +62,6 @@ INTEGER_M :: NO2DGGL
 INTEGER_M :: NO3DGGP
 INTEGER_M :: NOGGLEV
 INTEGER_M :: NO3DGGM
-INTEGER_M :: NO3DGGEX
 LOGICAL LRPLP
 LOGICAL LRMLP
 LOGICAL LRSUP

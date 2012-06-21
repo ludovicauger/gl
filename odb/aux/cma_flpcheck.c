@@ -5,32 +5,50 @@
 
    Mainly for CMA-data checking
 
-   Author: Sami Saarinen, ECMWF, 3-Nov-1998
+   Author: Sami Saarinen, ECMWF,  3-Nov-1998
+             -"-           -"-   13-Mar-2001 : little-endian version squeezed in
 
  */
 
-/* Assumes big endian machine for the moment */
+/* Both big and little endian machines supported now */
 
 #define SIGN(x)  ( ((x) & 0x80000000) >> 31 )
 #define EXPO(x)  ( ((x) & 0x7ff00000) >> 20 )
 #define M1(x)    ( ((x) & 0x000fffff) )
 #define M2(x)    (x)
 
+#ifdef LITTLE
+#define WORD_1_OFFSET 1
+#define WORD_2_OFFSET 0 
+#else
+#define WORD_1_OFFSET 0
+#define WORD_2_OFFSET 1
+#endif
+
 typedef unsigned int Uint;
 
 typedef union _Flp_t {
   double d;
   Uint   u[2];
+#ifdef LITTLE
+  struct {
+    Uint m2   : 32;
+    Uint m1   : 20;
+    Uint exp  : 11;
+    Uint sign :  1;
+  } s;
+#else
   struct {
     Uint sign :  1;
     Uint exp  : 11;
     Uint m1   : 20;
     Uint m2   : 32;
   } s;
+#endif
 } Flp_t;
 
 static void
-big_endian_version(const Uint  u[],
+any_endian_version(const Uint  u[],
 		          int  flag[],
 		          int  n,
 		          int *rinf,
@@ -78,9 +96,9 @@ big_endian_version(const Uint  u[],
 #endif
     for (j=0; j<n; j++) {
       i = 2 * j;
-      expo = EXPO(u[i]);
-      m1   = M1(u[i]);
-      m2   = M2(u[i+1]);
+      expo = EXPO(u[i+WORD_1_OFFSET]);
+      m1   = M1(u[i+WORD_1_OFFSET]);
+      m2   = M2(u[i+WORD_2_OFFSET]);
 	
       if (cmaflp_check_Inf && expo == 0x7ff && m1 == 0 && m2 == 0)  {
 	/* Infinite */
@@ -104,9 +122,9 @@ big_endian_version(const Uint  u[],
   else {
     for (j=0; j<n; j++) {
       i = 2 * j;
-      expo = EXPO(u[i]);
-      m1   = M1(u[i]);
-      m2   = M2(u[i+1]);
+      expo = EXPO(u[i+WORD_1_OFFSET]);
+      m1   = M1(u[i+WORD_1_OFFSET]);
+      m2   = M2(u[i+WORD_2_OFFSET]);
 	
       if (cmaflp_check_Inf && expo == 0x7ff && m1 == 0 && m2 == 0)  {
 	/* Infinite */
@@ -139,7 +157,7 @@ cma_flpcheck_(const double d[],
 {
   int ND = *nd;
   int NF = *nf;
-  big_endian_version((const Uint *)d,
+  any_endian_version((const Uint *)d,
 		     (flag && (NF >= ND)) ? flag : NULL,
 		     ND,
 		     rinf, rtiny, rnan);

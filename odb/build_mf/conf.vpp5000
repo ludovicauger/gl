@@ -12,7 +12,6 @@ FRTNAME=frt
 
 VCCFLAGS="-DVPP -DVPP5000 -DADDRESS64"
 VCCPXFLAGS="-DVPP -DVPP5000 -DVCCPX"
-VCCLDFLAGS="-Wl,-dy -lvfl"
 F90FLAGS="-c -X9"
 ODB98FLAGS="-lgen -lm -lvfl"
 
@@ -23,5 +22,4 @@ VCCINCL="-I. -I../include"
 # ioassign
 
 ODB_IOASSIGN_PARAMS="-r 1m -w 1m -p 1m -e 1m"
-ODB_IOASSIGN_MAXPROC=256
 

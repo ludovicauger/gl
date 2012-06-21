@@ -12,6 +12,8 @@ CREATE VIEW obsort_reo3 AS
     FROM index, hdr, sat, reo3
    WHERE obstype = $satem
      AND (obschar.codetype = $reo3)
-     AND ($all = 1 OR status.active = 1)
+     AND (   ($all = 1)
+	  OR ($all = 0 AND status.active = 1)
+	  OR ($all = 2 AND subtype@hdr = 1) )
      AND  paral($pe, target)
 ;

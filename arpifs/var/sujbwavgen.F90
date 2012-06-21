@@ -44,12 +44,12 @@ USE YOMFCEB  , ONLY : NFCEBVO  ,NFCEBQ   ,NFCEBTU  ,NFCEBD   ,NFCEBO3  ,&
 USE YOMWAVELET, ONLY : CINFCDF  ,CINREF, N_FCDIFFS, N_DIFFS_PER_REF, &
                        &N_WAVELET_SCALES, WAVELET_FILTERS,&
                        &VCORVO, VCORD, VCORTPS, VCORQ, VCORO3,&
-                       &MSCALE, LJBWFDMEM, WAVELET_VCOR_STRUCT
+                       &LJBWFDMEM, WAVELET_VCOR_STRUCT
 USE MPL_MODULE
 
 IMPLICIT NONE
 
-INTEGER_M ::      j, jfie, jlev, inm, jn, jm, jscale, ifl, ierr, inf3d ,&
+INTEGER_M ::      j, jfie, jlev, inm, jn, jm, jscale, ifl, inf3d ,&
              &    ipct, jkglo, istc, iendc, i_nrefs
 REAL_B ::         zndiffs, zpole, zfilt
 REAL_B ::         zzp(NFLSUR,NSPEC2),ZGSPA3(NFLEVG,NSPEC2G,NS3D),&
@@ -57,7 +57,7 @@ REAL_B ::         zzp(NFLSUR,NSPEC2),ZGSPA3(NFLEVG,NSPEC2G,NS3D),&
              & ZSPA2(NSPEC2,NS2D),ZSPAVG3(NFLSUR,NSPEC2,NS3D), &
              & ZSPAVG2(NSPEC2,NS2D),ZFGSCNM(1+5*NFLEVG,0:NSMAX), &
              & ZPSPEC(1+5*NFLEVG,0:NSMAX),ZFCE(NPROMA,NOFCEF)
-REAL_B, ALLOCATABLE :: ZSP3MEM(:,:,:,:),ZSP2MEM(:,:,:),ZTOVSCVX(:,:) ,&
+REAL_B, ALLOCATABLE :: ZSP3MEM(:,:,:,:),ZSP2MEM(:,:,:),ZGTOVSCV(:,:) ,&
                      & ZSP3REF(:,:,:,:),ZSP2REF(:,:,:)
 CHARACTER*16 clfile
 
@@ -93,9 +93,9 @@ ENDIF
 IF (L_JBVCOORD) ALLOCATE (BLTOP(NBDYSZ))
 
 IF(LTOVSCV) THEN
-  ALLOCATE(ZTOVSCVX(NOBTOVG,NVATOVV))
+  ALLOCATE(ZGTOVSCV(NOBTOVG,NVATOVV))
 ELSE
-  ALLOCATE(ZTOVSCVX(0,0))
+  ALLOCATE(ZGTOVSCV(0,0))
 ENDIF
 
 !       Calculate the mean forecast difference
@@ -146,6 +146,8 @@ DO j=1,N_FCDIFFS
 
   IF (L_JBVCOORD) CALL STEPO ('0AA00NAA0')
 
+!   running-mean formula
+
   ZSPAVG3(:,:,:) = ZSPAVG3(:,:,:) + (SPA3(:,:,:)-ZSPAVG3(:,:,:))/REAL(j,JPRB)
   ZSPAVG2  (:,:) = ZSPAVG2  (:,:) + (SPA2  (:,:)-ZSPAVG2  (:,:))/REAL(j,JPRB)
 ENDDO
@@ -164,16 +166,7 @@ do jkglo=1,NGPTOT,NPROMA
   call SC2WRG (FCEBUF,ipct,jkglo,istc,iendc,zfce)
 enddo
 
-!       Put -N_FCDIFFS times the square of the mean into FCEBUF
-
-SPA3(:,:,:) = ZSPAVG3(:,:,:)
-SPA2  (:,:) = ZSPAVG2  (:,:)
-CALL STEPO    ('0AA00S000')
-
-zndiffs = REAL(-N_FCDIFFS,JPRB)
-CALL SCALEFE (zndiffs)
-
-!       Next, add in the squares of the gridpoint values
+!       Accumulate the sum of squares of departures from the mean
 
 DO j=1,N_FCDIFFS
   IF (L_JBVCOORD) THEN
@@ -201,19 +194,30 @@ DO j=1,N_FCDIFFS
   ENDIF
   CALL BALSTAT  (NFLEVL,NSMAX,NASM0,NSPEC2,SPVOR,SPDIV,ZZP,BFACT1,BFACT2)
   CALL BALVERTI (ZZP)
+
+!   interpolate onto Jb vertical levels
+
   IF (L_JBVCOORD) CALL STEPO ('0AA00NAA0')
+
+!   subtract the mean
+
+  SPA3(:,:,:)    = SPA3(:,:,:) - ZSPAVG3(:,:,:)
+  SPA2(:,:)      = SPA2(:,:)   - ZSPAVG2  (:,:)
+
+!   accumulate
+
   CALL STEPO    ('0AA00S000')
 ENDDO
 
-!       Finally, scale by 1/N_FCDIFFS and take the square root
+!       Scale by 1/N_FCDIFFS and take the square root
 
 zndiffs=_ONE_/N_FCDIFFS
 CALL SCALEFE (zndiffs)
 CALL SQRTFE
 
-!       Calculate the horizontal correlations
+!       Calculate the horizontal correlations and vertical covariances
 
-WRITE (NULOUT,*) 'Calculate Horizontal Correlations'
+WRITE (NULOUT,*) 'Calculate Horizontal and Vertical Correlations'
 
 ZFGSCNM(:,:) = _ZERO_
 
@@ -258,14 +262,14 @@ DO j=1,N_FCDIFFS
   SPA3(:,:,:)    = SPA3(:,:,:) - ZSPAVG3(:,:,:)
   SPA2(:,:)      = SPA2(:,:)   - ZSPAVG2  (:,:)
 
-!   normalise by background error
+!   normalize by background error
 
   CALL STEPO('0AA00GAG0')
 
 !   accumulate the power spectrum
 
   IF (NPROC > 1) THEN
-    CALL GATHERSPA (ZGSPA3,ZGSPA2,ZTOVSCVX)
+    CALL GATHERSPA (ZGSPA3,ZGSPA2,ZGTOVSCV)
   ELSE
     ZGSPA3(:,:,:) = SPA3(:,:,:)
     ZGSPA2(:,:)   = SPA2(:,:)
@@ -306,6 +310,40 @@ DO j=1,N_FCDIFFS
       ENDDO
     ENDIF
   ENDDO
+
+!   calculate the vertical covariance matrices 
+
+  ZSPA3(:,:,:) = SPA3(:,:,:)
+  ZSPA2(:,:)   = SPA2(:,:)
+
+  DO JSCALE=1,N_WAVELET_SCALES+1
+    SPA3(:,:,:) = ZSPA3(:,:,:)
+    SPA2(:,:)   = ZSPA2(:,:)
+    CALL WAVXFORM (JSCALE,SPA3,SPA2)
+
+    zpole = 0._JPRB
+    DO jn=0,NSMAX
+      IF (JSCALE > N_WAVELET_SCALES) THEN
+        zfilt = WAVELET_FILTERS(JN,N_WAVELET_SCALES)
+      ELSEIF (JSCALE == 1) THEN
+        zfilt = _ONE_-WAVELET_FILTERS(JN,JSCALE)
+      ELSE
+        zfilt = (_ONE_-WAVELET_FILTERS(JN,JSCALE))&
+         &*WAVELET_FILTERS(JN,JSCALE-1)
+      ENDIF
+      zpole = zpole + zfilt*REAL( 2*JN +1, JPRB)
+    ENDDO
+    zpole = _ONE_/SQRT(zpole)
+    SPA3(:,:,:) = SPA3(:,:,:) * zpole
+    SPA2(:,:)   = SPA2(:,:)   * zpole
+
+    IF (VCORVO(JSCALE)%NPTOTG == 1) THEN
+      CALL SUJBWAVVC_SP (JSCALE)
+    ELSE
+      CALL JBVCOR_WAVELET ('SUJBWAVVC',JSCALE)
+    ENDIF
+    CALL MPL_BARRIER (CDSTRING='SUJBWAVGEN:')
+  ENDDO
 ENDDO
 
 !      Divide by the number of samples to get the power spectrum
@@ -314,15 +352,7 @@ DO j=1,1+inf3d*NFLEVG
   ZFGSCNM(j,:) = ZFGSCNM(j,:)/REAL(N_FCDIFFS,JPRB)
 ENDDO
 
-!      Replace the global means for vorticity and divergence with
-!      someting innocuous.
-
-!mfDO jlev=1,NFLEVG
-!mf  ZFGSCNM(jlev       ,0) = ZFGSCNM(jlev       ,1)**2 /ZFGSCNM(jlev       ,2)
-!mf  ZFGSCNM(jlev+NFLEVG,0) = ZFGSCNM(jlev+NFLEVG,1)**2 /ZFGSCNM(jlev+NFLEVG,2)
-!mfENDDO
-
-!       Make sure ZFGSCNM represents a correlation function
+!       Adjust ZFGSCNM to an exact correlation power spectrum
 
 DO j=1,1+inf3d*NFLEVG
   zpole = 0._JPRB
@@ -357,8 +387,8 @@ ENDDO
 
 ZPSPEC(1+inf3d*NFLEVG,:) = ZFGSCNM(1+inf3d*NFLEVG,:) * FCEMN%PSU**2
 
-!       Convert to modal spectrum, and take the inverse square root,
-!       as required by JGHCOR.
+!       Convert the correlation power spectrum to a modal spectrum,
+!       and take the inverse square root - as required by JGHCOR.
 
 DO j=1,1+inf3d*NFLEVG
   DO jn=0,NSMAX
@@ -378,101 +408,6 @@ ENDDO
 
 FGSCNM%PSU(:) = ZFGSCNM(1+inf3d*NFLEVG,:)
 
-!       Reconstitute the vertical covariance matrices from their
-!       eigendecompositions
-
-DO JSCALE=1,N_WAVELET_SCALES+1
-  CALL RECOMPOSE_VCOR (VCORVO (JSCALE))
-  CALL RECOMPOSE_VCOR (VCORTPS(JSCALE))
-  CALL RECOMPOSE_VCOR (VCORD  (JSCALE))
-  CALL RECOMPOSE_VCOR (VCORQ  (JSCALE))
-  IF (LSPO3) CALL RECOMPOSE_VCOR (VCORO3(JSCALE))
-ENDDO
-
-!       Update the vertical correlations
-
-WRITE (NULOUT,*) 'Calculate/Update Vertical Correlations'
-
-DO j=1,N_FCDIFFS
-
-!   read the reference state and calculate pressure on Jb vertical levels
-
-  IF (L_JBVCOORD) THEN
-    IF (MOD(J-1,N_DIFFS_PER_REF)==0) THEN
-      IF (LJBWFDMEM) THEN
-        SP7A3(:,:,:) = ZSP3REF(:,:,:,1+j/N_DIFFS_PER_REF)
-        SP7A2(:,:)   = ZSP2REF(:,:,  1+j/N_DIFFS_PER_REF)
-      ELSE
-        clfile = CINREF
-        WRITE (clfile(7:9),'(I3.3)') 1+j/N_DIFFS_PER_REF
-        CALL READVEC  (clfile,PBLTOP=BLTOP)
-        SP7A3(:,:,:) = SPA3(:,:,:)
-        SP7A2(:,:)   = SPA2(:,:)
-      ENDIF
-      CALL STEPO('0IB00H000')
-    ENDIF
-  ENDIF
-
-!   read the forecast difference
-
-  IF (LJBWFDMEM) THEN
-    SPA3(:,:,:) = ZSP3MEM(:,:,:,j)
-    SPA2(:,:)   = ZSP2MEM(:,:,j)
-  ELSE
-    clfile = CINFCDF
-    WRITE (clfile(7:9),'(I3.3)') j
-    CALL READVEC  (clfile)
-  ENDIF
-  CALL BALSTAT  (NFLEVL,NSMAX,NASM0,NSPEC2,SPVOR,SPDIV,ZZP,BFACT1,BFACT2)
-  CALL BALVERTI (ZZP)
-
-!   interpolate onto Jb vertical levels
-
-  IF (L_JBVCOORD) CALL STEPO ('0AA00NAA0')
-
-  SPA3(:,:,:)    = SPA3(:,:,:) - ZSPAVG3(:,:,:)
-  SPA2(:,:)      = SPA2(:,:)   - ZSPAVG2  (:,:)
-
-!   normalise by background error and interpolate onto Jb vertical levels
-
-  CALL STEPO('0AA00GAG0')
-
-!   apply the homogeneous horizontal correlation operator
-
-  CALL JGHCOR (.true.,SPVOR,SPDIV,SPT,SPQ,SPO3,SPSP,1,NSPEC2,NVALUE)
-
-!   calculate the vertical correlation matrices 
-
-  ZSPA3(:,:,:) = SPA3(:,:,:)
-  ZSPA2(:,:)   = SPA2(:,:)
-
-  DO JSCALE=1,N_WAVELET_SCALES+1
-    MSCALE=JSCALE
-    SPA3(:,:,:) = ZSPA3(:,:,:)
-    SPA2(:,:)   = ZSPA2(:,:)
-    CALL WAVXFORM (JSCALE,SPA3,SPA2)
-
-    zpole = 0._JPRB
-    DO jn=0,NSMAX
-      IF (JSCALE > N_WAVELET_SCALES) THEN
-        zfilt = WAVELET_FILTERS(JN,N_WAVELET_SCALES)
-      ELSEIF (JSCALE == 1) THEN
-        zfilt = _ONE_-WAVELET_FILTERS(JN,JSCALE)
-      ELSE
-        zfilt = (_ONE_-WAVELET_FILTERS(JN,JSCALE))&
-         &*WAVELET_FILTERS(JN,JSCALE-1)
-      ENDIF
-      zpole = zpole + zfilt*REAL( 2*JN +1, JPRB)
-    ENDDO
-    zpole = _ONE_/SQRT(zpole)
-    SPA3(:,:,:) = SPA3(:,:,:) * zpole
-    SPA2(:,:)   = SPA2(:,:)   * zpole
-
-    CALL STEPO ('0AA00R000')
-    CALL MPL_BARRIER (CDSTRING='SUJBWAVGEN:')
-  ENDDO
-ENDDO
-
 !       Deallocate memory for input vectors
 
 IF (LJBWFDMEM) THEN
@@ -481,6 +416,18 @@ IF (LJBWFDMEM) THEN
 ENDIF
 
 IF (ALLOCATED(BLTOP)) DEALLOCATE (BLTOP)
+
+!       Covariance matrices have been calculated on each PE from the
+!       grid columns owned by the PE. Merge the matrices to get the
+!       covariance calculated from all contributing grid points.
+
+DO JSCALE=1,N_WAVELET_SCALES+1
+  CALL MERGE_VCOR (VCORVO  (JSCALE))
+  CALL MERGE_VCOR (VCORTPS (JSCALE))
+  CALL MERGE_VCOR (VCORD   (JSCALE))
+  CALL MERGE_VCOR (VCORQ   (JSCALE))
+  IF (LSPO3) CALL MERGE_VCOR (VCORO3 (JSCALE))
+ENDDO
 
 !       Calculate the eigenvalues and eigenvectors of the matrices
 
@@ -496,26 +443,11 @@ ENDDO
 
 CALL SUJBWAVWRI (ZPSPEC)
 
-!       Only one PE calculates each matrix. Copy each matrix to all PEs
-!       which need it. Also deallocate elements of WAVELET_VCOR_STRUCTs
-!       which are no longer needed.
-
-DO JSCALE=1,N_WAVELET_SCALES+1
-  CALL COPY_VCOR (VCORVO  (JSCALE))
-  CALL COPY_VCOR (VCORTPS (JSCALE))
-  CALL COPY_VCOR (VCORD   (JSCALE))
-  CALL COPY_VCOR (VCORQ   (JSCALE))
-  IF (LSPO3) CALL COPY_VCOR (VCORO3 (JSCALE))
-ENDDO
-
 RETURN
 CONTAINS
-SUBROUTINE COPY_VCOR (PVC)
+SUBROUTINE MERGE_VCOR (PVC)
 
-!  COPY_VCOR - Copies each matrix from the calculating PE to any PE which
-!              wants it.
-!              Also deallocates those parts of the WAVELET_VCOR_STRUCTs
-!              which are only required when calculating the matrices.
+!  MERGE_VCOR - Merges covariance matrices calculated by different PEs.
 
 USE YOMMP,      ONLY : MYPROC, NPRCIDS
 USE YOMMPI,     ONLY : MREALT
@@ -524,48 +456,70 @@ USE YOMTAG,     ONLY : MTAGFCE
 
 TYPE (WAVELET_VCOR_STRUCT), INTENT(INOUT) :: PVC
 
-REAL_B :: ZMSG(PVC%NLEVS,PVC%NLEVS+1)
-INTEGER_M :: J, JPROC, ITAG, ITAGR, ISENDER, ILEN
+REAL_B :: ZMSG(1+PVC%NLEVS*(PVC%NLEVS+1))
+INTEGER_M :: J, JPROC, ITAG, IL, INY, INX, JI, JJ
 
 !        Loop over all matrices.
-!        If I am the calculating PE for this matrix, send it to all other PEs.
-!        Otherwise, receive the matrix from the calculating PE and store it.
 
 DO J=1,PVC%NPTOTG
-  IF (PVC%NPELIST(J)==MYPROC) THEN
-    ZMSG(:,1:PVC%NLEVS) = PVC%MATS (:,:,PVC%INDEXG2L(J))
-    ZMSG(:,PVC%NLEVS+1) = PVC%EVALS(:,PVC%INDEXG2L(J))
-    DO JPROC=1,NPROC
-      IF (JPROC/=MYPROC) THEN
-        ITAG=MTAGFCE+J
-        CALL MPL_SEND (ZMSG(:,:),KDEST=NPRCIDS(JPROC), KTAG=ITAG, &
-               &       CDSTRING='SUJBWAVGEN:')
-      ENDIF
-    ENDDO
-  ELSE
-    ITAG=MTAGFCE+J
-    CALL MPL_RECV (ZMSG(:,:),KSOURCE=NPRCIDS(PVC%NPELIST(J)), KTAG=ITAG, &
-           &       CDSTRING='SUJBWAVGEN:')
-    IF (PVC%INDEXG2L(J)>0 .AND. PVC%INDEXG2L(J)<=PVC%NPTOT) THEN
-      PVC%MATS (:,:,PVC%INDEXG2L(J)) = ZMSG(:,1:PVC%NLEVS)
-      PVC%EVALS(:,PVC%INDEXG2L(J))   = ZMSG(:,PVC%NLEVS+1)
+  IF (PVC%LPELIST(J,MYPROC)) THEN
+    IF (PVC%MASTERPE(J)/=MYPROC) THEN
+!        Send my contribution to the master.
+      ITAG=MTAGFCE+J
+      DO JJ=1,PVC%NLEVS
+        DO JI=1,PVC%NLEVS
+          ZMSG(JI+(JJ-1)*PVC%NLEVS) = PVC%MATS(JI,JJ,PVC%INDEXG2L(J))
+        ENDDO
+        ZMSG(JJ+PVC%NLEVS*PVC%NLEVS) = PVC%SAMPAV(JJ,PVC%INDEXG2L(J))
+      ENDDO
+      ZMSG(1+PVC%NLEVS*(PVC%NLEVS+1)) = PVC%NSAMPS(PVC%INDEXG2L(J))
+      CALL MPL_SEND (ZMSG(:),KDEST=NPRCIDS(PVC%MASTERPE(J)), &
+             &       KTAG=ITAG, CDSTRING='SUJBWAVGEN:')
+    ELSE
+
+!        Recieve contributions and update the matrix.
+      ITAG=MTAGFCE+J
+      DO JPROC=1,NPROC
+        IF (JPROC/=MYPROC .AND. PVC%LPELIST(J,JPROC)) THEN
+          CALL MPL_RECV (ZMSG(:),KSOURCE=NPRCIDS(JPROC), KTAG=ITAG, &
+                 &       CDSTRING='SUJBWAVGEN:')
+          IL = PVC%INDEXG2L(J)
+          INX = PVC%NSAMPS(IL)
+          INY = NINT(ZMSG(1+PVC%NLEVS*(PVC%NLEVS+1)))
+
+          DO JJ=1,PVC%NLEVS
+            DO JI=1,PVC%NLEVS
+              PVC%MATS (JI,JJ,IL) = &
+               &  ( REAL(INX,JPRB)*PVC%MATS (JI,JJ,IL)       &
+               &   +REAL(INY,JPRB)*ZMSG(JI+(JJ-1)*PVC%NLEVS) &
+               &  ) / REAL(INX+INY,JPRB)                     &
+               & + (REAL(INX*INY,JPRB)/REAL((INX+INY)*(INX+INY),JPRB)) &
+               &  *(PVC%SAMPAV(JI,IL) - ZMSG(JI+PVC%NLEVS*PVC%NLEVS)) &
+               &  *(PVC%SAMPAV(JJ,IL) - ZMSG(JJ+PVC%NLEVS*PVC%NLEVS))
+            ENDDO
+          ENDDO
+
+          DO JJ=1,PVC%NLEVS
+            PVC%SAMPAV(JJ,IL) = &
+              & ( REAL(INX,JPRB)*PVC%SAMPAV(JJ,IL)             &
+              &  +REAL(INY,JPRB)*ZMSG(JJ+PVC%NLEVS*PVC%NLEVS)  &
+              & ) / REAL(INX+INY,JPRB)
+          ENDDO
+
+          PVC%NSAMPS(IL) = INX + INY
+        ENDIF
+      ENDDO
     ENDIF
   ENDIF
 ENDDO
 
-!        Deallocate parts of the structure which are no longer required.
-
-DEALLOCATE (PVC%NPELIST)
-DEALLOCATE (PVC%NSAMPS)
-DEALLOCATE (PVC%SAMPAV)
-DEALLOCATE (PVC%INDEXG2L)
-
 RETURN
-END SUBROUTINE COPY_VCOR
+END SUBROUTINE MERGE_VCOR
 
 SUBROUTINE EIGENDECOMPOSE_VCOR (PVC)
 
-!           Calculate the eigendecomposition of the covariance matrices
+!           Calculate the eigendecomposition of the covariance matrices.
+!           Only the master PE for each matrix does this.
 
 USE YOMMP,      ONLY : MYPROC, NPRCIDS
 
@@ -577,7 +531,7 @@ REAL_B :: ZMAT(PVC%NLEVS,PVC%NLEVS),ZMODES(PVC%NLEVS,PVC%NLEVS),&
          &ZEVALS(PVC%NLEVS)
 
 DO JG=1,PVC%NPTOTG
-  IF (PVC%NPELIST(JG)==MYPROC) THEN
+  IF (PVC%MASTERPE(JG)==MYPROC) THEN
     JMAT=PVC%INDEXG2L(JG)
 
     IF (PVC%NSAMPS(JMAT)<PVC%NLEVS) THEN
@@ -592,8 +546,8 @@ DO JG=1,PVC%NPTOTG
 
     IF (MINVAL(ZEVALS(:)) <= 0.0_JPRB) THEN
       WRITE (NULOUT,*) 'COVAR. MATRIX NOT POSITIVE DEFINITE'
-      WRITE (NULOUT,*) 'GLOBAL MATRIX NUMBER=',JG, &
-                     & 'SAMPLE SIZE=',PVC%NSAMPS(JMAT), &
+      WRITE (NULOUT,*) 'SCALE=',JSCALE,' GLOBAL MATRIX NUMBER=',JG, &
+                     & ' SAMPLE SIZE=',PVC%NSAMPS(JMAT), &
                      & ' EIGENVALUES=',ZEVALS(:)
       DO JJ=1,PVC%NLEVS
         WRITE (NULOUT,*) PVC%MATS(JJ,:,JMAT)
@@ -609,36 +563,5 @@ ENDDO
 RETURN
 
 END SUBROUTINE EIGENDECOMPOSE_VCOR
-
-SUBROUTINE RECOMPOSE_VCOR (PVC)
-
-!           Reconstitute the covariance matrices from their
-!           eigendecompositions
-
-TYPE (WAVELET_VCOR_STRUCT), INTENT(INOUT) :: PVC
-
-REAL_B :: ZMODES(PVC%NLEVS,PVC%NLEVS)
-INTEGER_M :: JMAT, JI, JJ, JK
-
-DO JMAT=1,PVC%NPTOT
-  ZMODES(:,:) = PVC%MATS(:,:,JMAT)
-
-  PVC%MATS   (:,:,JMAT) = _ZERO_
-  PVC%MATINVS(:,:,JMAT) = _ZERO_
-
-  DO JK=1,PVC%NLEVS
-    DO JJ=1,PVC%NLEVS
-!OCL NOVREC
-      DO JI=1,PVC%NLEVS
-        PVC%MATS(JI,JJ,JMAT)    =  PVC%MATS(JI,JJ,JMAT)&
-         & + ZMODES(JI,JK)*ZMODES(JJ,JK) * PVC%EVALS(JK,JMAT)
-      ENDDO
-    ENDDO
-  ENDDO
-ENDDO
-
-RETURN
-
-END SUBROUTINE RECOMPOSE_VCOR
 
 END SUBROUTINE SUJBWAVGEN

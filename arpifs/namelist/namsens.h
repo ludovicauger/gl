@@ -1,6 +1,5 @@
 !     ------------------------------------------------------------------
-NAMELIST/NAMSENS/LMINI,NPSCAL,NGNMI,RPLON,RPLAT,&
-                &LGRVOL,NJROPT
+NAMELIST/NAMSENS/LMINI,LGRVOL,NJROPT
 !     ------------------------------------------------------------------
 
 

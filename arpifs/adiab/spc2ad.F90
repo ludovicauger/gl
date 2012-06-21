@@ -107,7 +107,7 @@ REAL_B :: ZX(2,KM:NSMAX)
 INTEGER_M :: II, IL, ILO, IS0, IS02, ISE, JI, JL, JN
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLGRW, LLSHW, LLVEQ
+LOGICAL :: LLSHW, LLVEQ
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZAL, ZBDT, ZBDT2, ZEM, ZEN, ZF, ZTEMP
@@ -119,21 +119,16 @@ II=1+MIN(1,IABS(KM))
 IS0=NSE0(KM)
 IS02=0
 
-LLSHW=NCONF == 201.OR.NCONF == 121.OR.NCONF == 321.OR.&
-      &NCONF == 421.OR.NCONF == 521.OR.NCONF == 621.OR.&
-      &NCONF == 821
-LLVEQ=NCONF == 202.OR.NCONF == 122.OR.NCONF == 322.OR.&
-      &NCONF == 422.OR.NCONF == 522.OR.NCONF == 622
-LLGRW=NCONF == 203.OR.NCONF == 123.OR.NCONF == 323.OR.&
-      &NCONF == 423.OR.NCONF == 523.OR.NCONF == 623
+LLSHW=NCONF == 201.OR.NCONF == 421.OR.NCONF == 521
+LLVEQ=NCONF == 202.OR.NCONF == 422.OR.NCONF == 522
 
-IF(.NOT.(LLSHW.OR.LLVEQ.OR.LLGRW))THEN
+IF(.NOT.(LLSHW.OR.LLVEQ))THEN
   CALL ABOR1(' = SPC2AD = ERROR NCONF ')
 ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LLSHW.OR.LLVEQ.OR.LLGRW) THEN
+IF (LLSHW.OR.LLVEQ) THEN
 
   IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
 
@@ -204,20 +199,6 @@ IF (LLSHW.OR.LLVEQ.OR.LLGRW) THEN
 
       ENDIF
 
-    ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       4.    SEMI-IMPLICIT SPECTRAL COMPUTATIONS FOR LINEAR GWD MODEL.
-!              ---------------------------------------------------------
-
-
-    IF (LLGRW) THEN
-      DO JI=1,II
-        DO JN=KM,NSMAX
-          ZSPVOR(JN,JI)=_ZERO_
-        ENDDO
-      ENDDO
     ENDIF
 
 !     ------------------------------------------------------------------

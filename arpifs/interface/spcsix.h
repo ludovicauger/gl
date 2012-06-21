@@ -1,5 +1,6 @@
-SUBROUTINE SPCSIX(CDCONF,KM,KSTA,KEND,LDONEM,KSPEC2V,PSPVORG,&
-                 &PSPDIVG,PSPTG,PSPSPG)
+SUBROUTINE SPCSIX(CDCONF,KM,KSTA,KEND,LDONEM,KSPEC2V,&
+                 &PSPVORG,PSPDIVG,PSPTG,PSPSPG,&
+                 &PSPVORGX,PSPDIVGX,PSPTGX,PSPSPGX)
 
 
 #include "tsmbkind.h"
@@ -14,16 +15,15 @@ USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : SCGMAP   ,SIRDEL   ,SIMO     ,SIMI     ,&
             &SIVP     ,SIHEG    ,SIHEG2   ,SITRICA  ,SITRICB  ,&
             &SITRICC  ,TDT      ,BETADT   ,VESL     ,&
-            &XIDT     ,LIMPF
+            &XIDT     ,LIMPF,LVERFLT  ,REPSVFVO ,REPSVFDI ,&
+            &NLEVVF
 USE YOMLAP   , ONLY : NVALUE   ,NSE0     ,RLAPDI   ,RLAPIN
 USE YOMGEM   , ONLY : RSTRET
 USE YOMNMIA  , ONLY : LNMIRQ
 USE YOMVAR   , ONLY : LJC
-USE YOMJG    , ONLY : LFGNMI
 USE YOMMASS  , ONLY : XMSPT0   ,GMASSI   ,GMASS0   ,GMASS9   ,&
             &LMASCOR  ,LMASPRT
-USE YOMFIMP  , ONLY : SPVORX, SPTX, SPSPX, SPDIVO, SPDIVINC, &
-            &SPDIVX, SPDIVRH, SPDIVTD, BCOR
+USE YOMFIMP  , ONLY : SPDIVO, SPDIVINC,SPDIVRH, SPDIVTD, BCOR
 
 #ifdef DOC
 
@@ -62,6 +62,8 @@ USE YOMFIMP  , ONLY : SPVORX, SPTX, SPSPX, SPDIVO, SPDIVINC, &
 !        Mike Cullen and Deborah Salmond
 
 !     Modifications.
+!        D.Salmond (15-10-01) FULLIMP mods
+!     -------------
 !        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
@@ -82,5 +84,9 @@ REAL_B,INTENT(INOUT) :: PSPVORG(:,:)
 REAL_B,INTENT(INOUT) :: PSPDIVG(:,:)
 REAL_B,INTENT(INOUT) :: PSPTG  (:,:)
 REAL_B,INTENT(INOUT) :: PSPSPG (:)
+REAL_B,INTENT(INOUT) :: PSPVORGX(:,:)
+REAL_B,INTENT(INOUT) :: PSPDIVGX(:,:)
+REAL_B,INTENT(INOUT) :: PSPTGX  (:,:)
+REAL_B,INTENT(INOUT) :: PSPSPGX (:)
 
 END SUBROUTINE SPCSIX

@@ -1,0 +1,107 @@
+%manual
+DESCRIPTION
+
+  rmfdb - remove old FDB files
+
+  Currently keeping 7 days in the FDB
+
+%end
+%include <qsub.h>
+# QSUB -lT 220
+# QSUB -lt 200
+# QSUB -lM 50Mb
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#=======================================================================
+#  Remove old FDB directories, unless archiving has been switched off,
+#  or a prepifs forecast will be run from this cycle
+#=======================================================================
+
+fc_cycle=no
+prepfc=no
+
+if [[ $DO_ARCHIVE = yes ]] ; then
+  if [[ $EXPVER = 0001 ]] ; then
+    old=$(newdate $BASETIME -168)
+    old=$(substring $old 1 8)
+    old_4v=$old
+  else
+    old=$(newdate $BASETIME -42)
+    old=$(substring $old 1 8)
+    back_4v=$(( PERIOD_4D + 23 ))
+    old_4v=$(newdate $BASETIME -$back_4v)
+    old_4v=$(substring $old_4v 1 8)
+
+    if [ -d $WORK/${old}+(00|06|12|18)/gfc ] ; then
+      prepfc=yes
+      hh=$( substring $BASETIME 9 10 )
+      [ -d $WORK/${old}$hh/gfc ]  &&  fc_cycle=yes
+    fi
+  fi
+
+  if [[ $prepfc = no ]] ; then
+    rm -rf ${FDB_ROOT}/${CLASS}operg${EXPVER}${old}
+    rm -rf ${FDB_IROOT}/${CLASS}operg${EXPVER}${old}
+    if [[ "$WAVE" = "yes" ]] ; then
+      rm -rf ${FDB_ROOT}/${CLASS}waveg${EXPVER}${old}
+      rm -rf ${FDB_IROOT}/${CLASS}waveg${EXPVER}${old}
+    fi
+  else
+    rm -rf ${FDB_ROOT}/${CLASS}operg${EXPVER}${old}/ef*
+    rm -rf ${FDB_ROOT}/${CLASS}operg${EXPVER}${old}/ea*
+    rm -rf ${FDB_ROOT}/${CLASS}operg${EXPVER}${old}/fg*
+    rm -rf ${FDB_ROOT}/${CLASS}waveg${EXPVER}${old}/fg*
+    if [[ $fc_cycle = no ]] ; then
+      rm -rf ${FDB_ROOT}/${CLASS}operg${EXPVER}${old}/+(fc|an)${hh}*
+      rm -rf ${FDB_ROOT}/${CLASS}waveg${EXPVER}${old}/+(fc|an)${hh}*
+    fi
+    rm -rf ${FDB_IROOT}/${CLASS}operg${EXPVER}${old}/ef*
+    rm -rf ${FDB_IROOT}/${CLASS}operg${EXPVER}${old}/ea*
+    rm -rf ${FDB_IROOT}/${CLASS}operg${EXPVER}${old}/fg*
+    rm -rf ${FDB_IROOT}/${CLASS}waveg${EXPVER}${old}/fg*
+    if [[ $fc_cycle = no ]] ; then
+      rm -rf ${FDB_IROOT}/${CLASS}operg${EXPVER}${old}/+(fc|an)${hh}*
+      rm -rf ${FDB_IROOT}/${CLASS}waveg${EXPVER}${old}/+(fc|an)${hh}*
+    fi
+  fi
+  rm -rf ${FDB_ROOT}/${CLASS}operg${EXPVER}${old_4v}/4v*
+  rm -rf ${FDB_IROOT}/${CLASS}operg${EXPVER}${old_4v}/4v*
+
+
+  if [[ $EXPVER = 0001 ]] ; then
+    rm -rf ${FDB_ROOT}/odopergppdi${old}
+    rm -rf ${FDB_ROOT}/odoperg0002${old}
+    rm -rf ${FDB_ROOT}/odoperg0007${old}
+    rm -rf ${FDB_ROOT}/odoperg0008${old}
+
+    rm -rf ${FDB_IROOT}/odopergppdi${old}
+    rm -rf ${FDB_IROOT}/odoperg0002${old}
+    rm -rf ${FDB_IROOT}/odoperg0007${old}
+    rm -rf ${FDB_IROOT}/odoperg0008${old}
+
+    new=$(newdate $BASETIME +48)
+    new=$(substring $new 1 8)
+
+    rm -rf ${FDB_ROOT}/odoperg0002${old}
+    rm -rf ${FDB_IROOT}/odoperg0002${old}
+
+    mkdir -p -m 775 /vpp700/prod_fdb/odopergppdi${new} || :
+    ln -s /vpp700/prod_fdb/odopergppdi${new} .
+  fi
+fi
+
+#=======================================================================
+#  Remove mars directory from $WDIR
+#=======================================================================
+
+marsdir=$WDIR
+wbase=`dirname $WDIR`
+cd $wbase
+rm  -rf mars
+touch archive_complete
+
+%include <endt.h>

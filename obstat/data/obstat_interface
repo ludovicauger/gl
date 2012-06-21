@@ -1,0 +1,213 @@
+#!/bin/ksh
+#
+#           obsstat_interface = controls call to obstat, the flexible obs feedback statistic plot application
+#
+#      L Isaksen   2001-06-13 fast ecfs option added
+#
+#############################################################################
+#QSUB     -r normal -s /bin/ksh -q styx
+
+set -a
+
+
+if [[ $USE_ECFSLOG = 'yes' || $USE_ECFSLOG = 'YES' ]] ; then
+  STACALC=no      # Put no when retrieving information from ecfs logfiles
+  STAMERGE=yes    # In this case a merge is required
+fi
+
+if [[ "$EXEDIR" = '' ]] ; then
+  EXEDIR_DEFINED='no'
+else
+  EXEDIR_DEFINED='yes'
+  EXEDIR_PREFIX=$EXEDIR
+fi
+
+echo "--=-- --=-- --=-- --=-- --=-- --=-- --=-- --=----=-- --=-- --=-- --=-- "
+if [ $CLASS2 ] ; then
+  echo "Obstat is performed for the cycle range $FIRSTCYCLE until $LASTCYCLE for"
+  echo "experiment $EXPVER1 ($CLASS1) using experiment $EXPVER2 ($CLASS2) as control"
+  # done in reverse order: first do the control exp to get OVERFILE, 
+  #                        then your experiment
+  expindex="2 1"
+else
+  echo "Obstat is performed for the date range $FIRSTCYCLE until $LASTCYCLE for experiment $EXPVER1 ($CLASS1)"
+  expindex="1"
+fi
+echo "--=-- --=-- --=-- --=-- --=-- --=-- --=-- --=----=-- --=-- --=-- --=-- "
+
+firstdate=`echo $FIRSTCYCLE | cut -c1-8`
+ lastdate=`echo $LASTCYCLE | cut -c1-8`
+
+for experiment in $expindex
+do
+
+  
+  #  Only plot the final obstat-plot with overlayed control or
+  #  in the case where no control is supplied
+
+  if [ $experiment = "1" ]; then
+    EXPVER=$EXPVER1
+    CLASS=$CLASS1
+    if [ $CLASS2 ] ; then
+      #  OVERFILE only used if two experiments are specified, and then only used to add the control experiment
+      if [[ "$EXEDIR_DEFINED" = 'no' ]] ; then
+        OVERFILE="../tmp${EXPVER2}/stat${EXPVER2}.txt"
+      else
+        OVERFILE="${EXEDIR_PREFIX}${EXPVER2}/stat${EXPVER2}.txt"
+      fi
+    else
+      if [[ "$OVERFILE" = '' ]] ; then
+        OVERFILE=''
+      else
+        echo WARNING: You specified to use overlay from the file $OVERFILE 
+      fi
+    fi
+    SHOWPLOT='yes'
+  else
+    EXPVER=$EXPVER2
+    CLASS=$CLASS2
+    OVERFILE=''
+    SHOWPLOT='no'
+  fi
+
+  #  setup ecfs path and emos cycle as prepIFS would
+  [[ "$CLASS" = "rd" ]] && FSBASE="/RDX/prepIFS/$EXPVER"
+  [[ "$CLASS" = "e4" ]] && FSBASE="/ERAS/era40/$EXPVER"
+  #old dir#[[ "$CLASS" = "rd" ]] && FSBASE="prepan/$EXPVER"
+  [[ "$CLASS" = "od" ]] && FSBASE="/emos/$EXPVER"
+
+  if [[ "$EXEDIR_DEFINED" = 'no' ]] ; then
+    EXEDIR="$SCRATCH/tmp$EXPVER"  #directory where this script is run
+  else
+    EXEDIR="${EXEDIR_PREFIX}${EXPVER}"
+  fi
+  [ -d $EXEDIR ] || mkdir $EXEDIR
+  cd $EXEDIR
+
+
+  if [[ $USE_ECFSLOG = 'yes' || $USE_ECFSLOG = 'YES' ]] ; then    # retrieve logfiles
+
+
+    echo " "
+    echo " Retrieve $EXPVER logfiles from ecfs"
+  
+    actualdate=`echo $FIRSTCYCLE | cut -c1-8`
+  
+    if [[ $CLASS = "rd" || $CLASS = "e4" ]] ; then
+      while [[ $actualdate -le $lastdate ]] ;
+      do
+        yyyy=`echo $actualdate | cut -c1-4`
+        mmdd=`echo $actualdate | cut -c5-8`
+  
+        [ ! -f ${actualdate}.tar.Z ] && ENV=$HOME/.kshrc ksh ecp -o \
+         ec:$FSBASE/ps/an/${actualdate}.tar.Z .
+
+        if [[ -f ${actualdate}.tar.Z ]] ; then
+          /bin/rm -f ${actualdate}.tar
+          gunzip ${actualdate}.tar.Z
+        fi
+      
+        [ -f ${actualdate}.tar ] && tar -xf ${actualdate}.tar 
+        /bin/rm -f ${actualdate}.tar 
+  
+        actualdate=`newdate -D $actualdate +1`
+      done
+      
+      /bin/rm -f ${EXPVER}*.ps
+    
+    
+      $DATADIR/rename_file.pl 's/DAobstat\.txt//' *txt
+      $DATADIR/rename_file.pl 's/^/stat/' $EXPVER*[00,06,12,18]
+    
+    else   # handle od type experiment
+    
+      while [[ $actualdate -le $lastdate ]] ;
+      do
+        yyyy=`echo $actualdate | cut -c1-4`
+        mmdd=`echo $actualdate | cut -c5-8`
+          mm=`echo $actualdate | cut -c5-6`
+          dd=`echo $actualdate | cut -c7-8`
+    
+        if [[ ! -f ${actualdate}.tar.Z ]] ; then
+          ENV=$HOME/.kshrc ksh ecp -o ec:/emos/$EXPVER/${yyyy}${mm}/${dd}.tar.Z \
+            ${actualdate}.tar.Z
+        fi
+        if [[ -f ${actualdate}.tar.Z ]] ; then
+          /bin/rm -f ${actualdate}.tar
+          gunzip ${actualdate}.tar.Z
+        fi
+    
+        [ -f ${actualdate}.tar ] && tar -xf ${actualdate}.tar \
+           00/plot/prms.1 00/plot/prms.2 00/plot/prms.3 \
+           06/plot/prms.1 06/plot/prms.2 06/plot/prms.3 \
+           12/plot/prms.1 12/plot/prms.2 12/plot/prms.3 \
+           18/plot/prms.1 18/plot/prms.2 18/plot/prms.3
+           /bin/rm -f ${actualdate}.tar ${actualdate}.tar.Z
+   
+        /bin/rm -rf fort.7
+        for cycle in 00 06 12 18
+        do
+          [ -f $cycle/plot/prms.? ] && cat $cycle/plot/prms.? >> fort.7
+          if [[ -s fort.7 ]]; then
+            $DATADIR/read_obstatlog.x > stat${EXPVER}${actualdate}${cycle}
+          fi
+          /bin/rm -rf fort.7 $cycle
+        done
+  
+        actualdate=`newdate -D $actualdate +1`
+      done
+  
+    fi   
+
+  else  # recalculate obstat statistics from feedback files
+
+    if [[ $STACALC = 'no' || $STACALC = 'NO' ]] ; then
+      echo " STACALC=no, so txt-files are expected to be available in $EXEDIR"
+    else
+      echo " You chose the slow option: to calculate obstat from feedback/ODB "
+    fi
+
+  fi
+  
+# Find timestep between analyses (a bit of guessing done)
+
+  if [[ "$TSTEP" = '' ]] ; then
+    if [[ -f stat${EXPVER}${firstdate}06 || -f stat${EXPVER}${firstdate}18 \
+          || ( $USE_ECFSLOG != 'yes' && $USE_ECFSLOG != 'YES' ) ]] ; then
+       TSTEP=6
+    elif [[ -f stat${EXPVER}${firstdate}00 ]] ; then
+      TSTEP=12
+    else
+      TSTEP=24
+    fi
+  fi
+  if [[ ( $USE_ECFSLOG = 'yes' || $USE_ECFSLOG = 'YES' ) && $TSTEP -lt 12 ]] ; then
+    TSTEP=12
+  fi
+
+  STARTDATE=${FIRSTCYCLE}
+    ENDDATE=${LASTCYCLE}
+  echo " "
+  echo "Now performing: $DATADIR/obstat  $EXPVER $CLASS ${FIRSTCYCLE} ${LASTCYCLE} \
+$TSTEP $COMMENT $SHOWPLOT $OVERFILE "
+  rc=0
+  if [[ $STACALC = 'no' || $STACALC = 'NO' ]] ; then
+    $DATADIR/obstat  > st_out 2> st_err  || rc=$? # dump output files
+  else
+    $DATADIR/obstat || rc=$?  # Output kept to monitor slow progress
+  fi
+
+  if [[ "$rc" != 0 ]] ; then
+    echo " Error occured in call to obstat "
+    cat st_err
+    exit 1
+  else
+    /bin/rm -f st_out st_err
+    echo " "
+    echo " Postscript file stored as $EXEDIR/stat$EXPVER.ps"
+  fi
+
+  /bin/rm -f general.cfg bufrcodes.cfg stat.ref
+
+
+done    # end of experiment loop

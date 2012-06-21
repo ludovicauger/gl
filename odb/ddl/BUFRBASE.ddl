@@ -33,7 +33,7 @@ TYPEDEF obschar_t = (
   codetype bit9,                        // OBS. CODE TYPE 
   instype bit10,                        // INS. TYPE 
   retrtype bit6,                        // RETRIEVAL TYPE 
-  geoarea bit6,                         // GEOGRAPHICAL AREA 
+  datagroup bit6,                       // DATA PROCESSING GROUP
 );
 
 //

@@ -24,7 +24,8 @@ SAVE
 !      LSTOPH     : .T. to add stochastic diabatic tendencies
 !      RSTOPHx    : matrix of random numbers for variables x=U,V,T,Q
 
-!      LFORCENL   : add perturbations to model tendencies
+!      LFORCENL   : add perturbations to model tendencies during forecast
+!                   period NFORCESTART and NFORCEEND (in hours)
 
 REAL_B,ALLOCATABLE:: RSTOPHU(:)
 REAL_B,ALLOCATABLE:: RSTOPHV(:)
@@ -33,6 +34,8 @@ REAL_B,ALLOCATABLE:: RSTOPHQ(:)
 
 INTEGER_M :: NFRSTOPH
 INTEGER_M :: NSTOCPHY
+INTEGER_M :: NFORCESTART
+INTEGER_M :: NFORCEEND
 
 REAL_B :: AMAGSTOPH
 REAL_B :: ADLATSTOPH

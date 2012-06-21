@@ -1,3 +1,4 @@
+#define MAXLEN 256
       PROGRAM mrfscopy
 
       USE MPL_MODULE
@@ -21,8 +22,7 @@
       integer :: lockstep  =  0
       integer :: verbose   =  0
 
-      integer, parameter :: maxlen = 256
-      character(len=maxlen) ::  &
+      character(len= MAXLEN ) ::  &
      &     program     = ' ', &
      &     input_file  = ' ', &
      &     output_file = ' ', &
@@ -185,15 +185,11 @@
      &     input_file, output_file, dir_file
 
       integer j, k
-      character(len=len(program)) :: arg
+      character(len= MAXLEN ) :: arg
 
       logical on_error
       integer, pointer :: next
-#ifdef HPPA
-      character(len=512), pointer :: cnext
-#else
-      character(len=len(arg)), pointer :: cnext
-#endif
+      character(len= MAXLEN ), pointer :: cnext
 
       nullify(next)
       nullify(cnext)
@@ -272,7 +268,7 @@
       integer j, k, line_len
       logical in_space
 
-      character(len=256)  program_name
+      character(len= MAXLEN )  program_name
       character(len=4096) input_line
       common /x_info_1/ program_name, input_line
 
@@ -356,7 +352,7 @@
       integer, intent(in)           :: i
       character(len=*), intent(out) :: arg
 
-      character(len=256)  program_name
+      character(len= MAXLEN )  program_name
       character(len=4096) input_line
       common /x_info_1/ program_name, input_line
 

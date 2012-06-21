@@ -21,18 +21,11 @@ INTEGER_M, allocatable :: x(:)
 slen = len(s)
 xlen = (slen+sizeof_int-1)/sizeof_int
 allocate(x(xlen))
-#if defined(SUN4) || defined(LINUX)
 call ctransfer(1,1,s,x)
-#else
-x = transfer(s,x)
-#endif
-CALL func(x, slen, with, rc)
-#if defined(SUN4) || defined(LINUX)
+CALL func(x, xlen, with, rc)
 call ctransfer(-1,1,s,x)
-#else
-s = transfer(x,s)
-#endif
 deallocate(x)
+if (rc == xlen) rc = slen
 END SUBROUTINE codb_distribute_str
 
 SUBROUTINE codb_distribute_vecstr(s, func, with, dim2len, rc)
@@ -48,16 +41,9 @@ INTEGER_M, allocatable :: x(:)
 slen = len(s) * dim2len
 xlen = (slen+sizeof_int-1)/sizeof_int
 allocate(x(xlen))
-#if defined(SUN4) || defined(LINUX)
 call ctransfer(1,dim2len,s,x)
-#else
-x = transfer(s,x)
-#endif
-CALL func(x, slen, with, rc)
-#if defined(SUN4) || defined(LINUX)
+CALL func(x, xlen, with, rc)
 call ctransfer(-1,dim2len,s,x)
-#else
-s = transfer(x,s)
-#endif
 deallocate(x)
+if (rc == xlen) rc = slen
 END SUBROUTINE codb_distribute_vecstr

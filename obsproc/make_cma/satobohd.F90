@@ -1,7 +1,7 @@
 SUBROUTINE SATOBOHD(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO,&
                     &KHEADER ,PHEADER ,KHEADERL,&
                     &KINSPEC ,KREVENT2,&
-                    &PCLMCM  ,PIDUIP  ,PDPTU            )
+                    &PCLMCM  ,PIDUIP  ,PDPTU   ,PTEMP)
 
 !**** SUBROUTINE SATOBOHD - FILL UP CMA'S SATOB REPORT HEADER
 
@@ -31,6 +31,7 @@ SUBROUTINE SATOBOHD(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO,&
 !           PCLMCM  = CLOUD MOTION COMP. METHOD
 !           PIDUIP  = INS. DATA USED IN PROC.
 !           PDPTU   = DATA PROC. TECHNIQUE USED
+!           PTEMP   = COLDEST CLUSTER BRIGHTNESS TEMPERATURE
 
 !        SATOBOHD IS CALLED BY SUBROUTINE SATOBIN
 
@@ -46,18 +47,19 @@ SUBROUTINE SATOBOHD(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO,&
 
 !     MODIFICATIONS
 !     -------------
-
-
+!     Niels Bormann   21/09/2001  Added coldest cluster brightness temperature
+!
 !-----------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
 USE YOMCMHDR , ONLY : NCMFHL   ,NCMINS   ,NCMREV2  ,NCMSBCMM ,&
-            &NCMSBIUP ,NCMSBDPT
+            &NCMSBIUP ,NCMSBDPT, NCM_TB_AT_SATOB
 USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,&
             &R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,&
             &EPSMAC
+USE YOMIOD   , ONLY : NOUT
 
 
 IMPLICIT NONE
@@ -76,6 +78,7 @@ INTEGER_M :: KREVENT2
 REAL_B :: PCLMCM
 REAL_B :: PDPTU
 REAL_B :: PIDUIP
+REAL_B :: PTEMP
 
 REAL_B ::PHEADER(KHEADERL)
 
@@ -85,7 +88,7 @@ INTEGER_M ::KHEADER(KHEADERL)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: ICMSBCMM, ICMSBDPT, ICMSBIUP, IINSWR, IOFF,&
-             &IREV2WR, KBP, KVAL, KVAR
+             &IREV2WR, KBP, KVAL, KVAR, ICM_TB_AT_SATOB
 
 !     LOCAL REAL SCALARS
 REAL_B :: PCONF, PDD, PFF, PTARG
@@ -130,6 +133,12 @@ PHEADER(ICMSBIUP)= PIDUIP
 
 ICMSBDPT         = IOFF + NCMSBDPT
 PHEADER(ICMSBDPT)= PDPTU
+
+!*          1.6         COLDEST CLUSTER BRIGHTNESS TEMPERATURE
+
+ICM_tb_AT_satob         = IOFF + NCM_tb_AT_satob
+PHEADER(ICM_tb_AT_satob)= PTEMP
+
 !*
 !-----------------------------------------------------------------------
 

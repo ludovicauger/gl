@@ -27,6 +27,7 @@ SUBROUTINE INCLITC
 
 !     MODIFICATIONS.
 !     --------------
+!       F. Taillefer 11/01 : moving input grid dimensionning from parameter to namelist
 
 !-------------------------------------------------------------------------------
 
@@ -34,24 +35,16 @@ SUBROUTINE INCLITC
 
 USE YOMDIL   , ONLY : NPOTYP   ,SLAPO    ,GLAPO    ,SLOPO    ,GLOPO    ,FACDI
 USE YOMDIM   , ONLY : NDGL     ,NDLON
-USE YOMLUN   , ONLY : NULOUT
+USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMOP    , ONLY : CNMCA
 USE YOMCT0   , ONLY : CNMEXP
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMLEG   , ONLY : RW       ,RMU
 USE YOMGEM   , ONLY : NLOEN    ,RMUCEN   ,RLOCEN   ,RSTRET   ,NSTTYP
 USE YOMCST   , ONLY : RPI
+USE YOMCLTC  , ONLY : NLONTC   ,NLATTC
 
 IMPLICIT NONE
-
-!     LOCAL INTEGER PARAMETERS
-!      JPLAT : Number of latitudes of the Source grid.
-!      JPLON : Number of longitudes of the Source grid.
-!      JPINT : Number of longitudes +4 for interpolation
-!      JPJNT : Number of latitudes +4 when INTER2 or INTER3 are used (even JPLAT)
-!                                  +2 when INTER4 or INTER5 (odd JPLAT)
-INTEGER_M :: JPINT, JPJNT, JPLAT, JPLON
-PARAMETER (JPLAT=180,JPLON=360,JPINT=JPLON+4,JPJNT=JPLAT+4)
 
 REAL_B :: ZS(NDGL*NDLON),ZBO(NDGL+1)
 INTEGER_M :: IDATEF(11)
@@ -60,16 +53,40 @@ REAL_B,ALLOCATABLE :: ZFLD(:,:), ZSLAC(:), ZSLOC(:,:), ZCLOC(:,:)
 CHARACTER CLNOMF*12, CLNOMF2*16
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ICO, IINT, IJNT, ILEN, ILEN1, INBARI, INBARP, INDICE, &
+!       INTLO : Nb of longitudes (input grid) +4 for interpolation
+!       INTLA : Nb of latitudes (input grid) +4 when INTER2 or INTER3 are used (even NLATTC)
+!                                           +2 when INTER4 or INTER5 (odd NLATTC)
+INTEGER_M :: INTLO, INTLA
+
+INTEGER_M :: ICO, ILEN, INBARI, INBARP, INDICE, &
            & INIMES, INIQ, INIV, INJQ, IPNIV, IREP, ITOGOS, &
-           & JI, JJ, JJT, JL, IUNIT, IA1, IM1, IJ1, INPNPP, IJT
+           & JI, JJ, JL, IUNIT, IA1, IM1, IJ1, INPNPP
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZCONOJ, ZCONOR, ZLAPOD, ZLOPOD
 
+#include "namcltc.h"
+
 !-------------------------------------------------------------------------------
-!     1. SET INITIAL VALUES.
+!     1. READ NAMELIST.
+!        -------------
+
+NLONTC=360
+NLATTC=180
+
+CALL POSNAM(NULNAM,'NAMCLTC')
+READ (NULNAM,NAMCLTC)
+
+WRITE(UNIT=NULOUT, &
+   &  FMT='(/,'' input BDAP grid : NLONTC = '',I4,''  NLATTC = '',I4)') &
+   &  NLONTC,NLATTC
+
+!-------------------------------------------------------------------------------
+!     2. SET INITIAL VALUES.
 !        ------------------
+
+INTLO=NLONTC+4
+INTLA=NLATTC+4
 
 INPNPP=7
 
@@ -96,13 +113,13 @@ INIQ=NDLON*INPNPP
 
 !         Allocate temporary space
 
-ALLOCATE ( ZFLD(JPINT,JPJNT) )
+ALLOCATE ( ZFLD(INTLO,INTLA) )
 ALLOCATE ( ZSLAC(NDGL*INPNPP) )
 ALLOCATE ( ZSLOC(NDLON*INPNPP,NDGL) )
 ALLOCATE ( ZCLOC(NDLON*INPNPP,NDGL) )
 
 !-------------------------------------------------------------------------------
-!     2. OUTPUT FILE DEFINITION.
+!     3. OUTPUT FILE DEFINITION.
 !        ----------------------
 
 CALL FAITOU (IREP,IUNIT,.TRUE.,CLNOMF,'NEW',.TRUE.,.TRUE.,INIMES, &
@@ -111,7 +128,7 @@ CALL LFIMST (IREP,IUNIT,.FALSE.)
 CALL FAUTIF (IREP,IUNIT,'ARPEGE SST')
 
 !-------------------------------------------------------------------------------
-!     3. DEFINITION OF THE SUBGRID.
+!     4. DEFINITION OF THE SUBGRID.
 !        -------------------------
 
 !     ZBO = Sine of the boundary latitudes of the NDGL boxes.
@@ -146,26 +163,24 @@ DO JJ=1,NDGL
 ENDDO
 
 !-------------------------------------------------------------------------------
-!     4. INPUT FIELD INTERPOLATION.
+!     5. INPUT FIELD INTERPOLATION.
 !        -------------------------
 
-!     4.1  Input file reading
+!     5.1  Input file reading
 
 OPEN(UNIT=3,FILE=CLNOMF2,FORM='UNFORMATTED')
 READ(3) IA1,IM1,IJ1
-READ(3) ((ZFLD(JI,JJ),JI=3,JPLON+2),JJ=3,JPLAT+2)
+READ(3) ((ZFLD(JI,JJ),JI=3,NLONTC+2),JJ=3,NLATTC+2)
 CLOSE(3)
 
-!     4.2  Horizontal interpolation (12 points)
+!     5.2  Horizontal interpolation (12 points)
 
 ILEN=NDGL*NDLON
-IINT=JPINT
-IJNT=JPJNT
 IPNIV=1
-CALL INTER2 (NDGL,NDLON,IJNT,IINT,IPNIV,INPNPP,ITOGOS,ICO, &
+CALL INTER2 (NDGL,NDLON,INTLA,INTLO,IPNIV,INPNPP,ITOGOS,ICO, &
             &INJQ,INIQ,NLOEN(1),ILEN,ZS,ZFLD,ZSLAC,ZSLOC,ZCLOC)
 
-!     4.3  Deallocate temporary space
+!     5.3  Deallocate temporary space
 
 DEALLOCATE ( ZFLD )
 DEALLOCATE ( ZSLAC )
@@ -173,10 +188,10 @@ DEALLOCATE ( ZSLOC )
 DEALLOCATE ( ZCLOC )
 
 !-------------------------------------------------------------------------------
-!     5. OUTPUT FILE FILLING.
+!     6. OUTPUT FILE FILLING.
 !        -------------------
 
-!     5.1  Date control
+!     6.1  Date control
 
 WRITE(NULOUT,'(/,''  date of the model: '',I8,I8)') NINDAT,NSSSSS
 WRITE(NULOUT,'(''  date of the data:  '',I4,I2.2,I2.2,//)') IA1,IM1,IJ1
@@ -188,7 +203,7 @@ IDATEF(6)=1
 IDATEF(7:11)=0
 CALL FANDAR (IREP,IUNIT,IDATEF)
 
-!     5.2  File writing
+!     6.2  File writing
 
 CALL FAIENC (IREP,IUNIT,'SURF',INIV,'SST.CLIM.',ZS,.FALSE.)
 

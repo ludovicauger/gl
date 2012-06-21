@@ -6,16 +6,16 @@ USE YOMDIM   , ONLY : LGPUA, LGPL, LGPI, LGPA, NFGPUA
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,&
            &SPO3     ,SPW      ,SPS      ,SPSPD    ,SPSVD    ,&
            &SPSV     ,SPSP     ,SPOR
-USE YOMVAR   , ONLY : LTRREF   ,LAVCGL   ,L_TESTVAR
+USE YOMVAR   , ONLY : LTRREF   ,LAVCGL
 USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,LOBS     ,NPROC    ,&
-           &LOBSREF  ,LSIMOB   ,LELAM
+           &LOBSREF  ,LELAM    ,LIFSMIN
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT1   , ONLY : N1POS    ,LRFILAF
 USE YOMLUN   , ONLY : NULOUT
 USE YOMECTAB , ONLY : NTSLOTNO
-USE YOEPHY   , ONLY : LEPHYS   ,LEAERO   ,LECOND   ,LECUMF   ,&
+USE YOEPHY   , ONLY : LEPHYS   ,LECOND   ,LECUMF   ,&
            &LEDCLD   ,LEEVAP   ,LEGWDG   ,LEOZOC   ,LEQNGT   ,&
-           &LERADC   ,LERADI   ,LERADS   ,LESATU   ,LESICE   ,&
+           &LERADI   ,LERADS   ,LESICE   ,&
            &LESURF   ,LEVDIF   ,LAGPHY
 USE YOPHLC   , ONLY : LSPHLC   ,LVDFLC   ,LSDRLC   ,LZMCON   ,LKEXP
 USE YOPHNC   , ONLY : LETRAJP
@@ -23,13 +23,14 @@ USE YOMVRTL  , ONLY : L131TL   ,LDRYTL
 USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LCVRA    ,LGWD     ,&
            &LHMTO    ,LNEBCO   ,LNEBT    ,LRAY     ,LSFHYD   ,&
            &LSTRA    ,LTHERMO  ,LVDIF    ,LNEBN    ,LCVPP
-USE YOMPHY0  , ONLY : USURIC   ,ECMNP
+USE YOMPHY0  , ONLY : USURIC   ,ECMNP    ,ALMAV    ,BEDIFV   ,UHDIFV
 USE YOMPHY2  , ONLY : XMULAF
 USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS
 USE YEMSP    , ONLY : SPUB     ,SPVB
 USE YOMDYN   , ONLY : LFREIN   ,LFREINF  ,LCHDIF   ,LADVAMV
-USE TRAJECTORY, ONLY : LTRAJSAVE
+USE TRAJECTORY, ONLY : LTRAJSAVE, LTRAJHR, READ_TRAJECTORY
 USE YOMCST   , ONLY : RV, RD, RCPV, RCPD
+USE YOMCT2   , ONLY : NSTOP2
 
 #ifdef DOC
 
@@ -102,16 +103,14 @@ USE YOMCST   , ONLY : RV, RD, RCPV, RCPD
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLFIRST, LLINOR, LLSPOR
+INTEGER_M :: istop, istop2
 
 INTERFACE
 #include "suspec.h"
 END INTERFACE
-
 
 !     Note : the call to bgvecs has been moved to su0yomb
 !     ------------------------------------------------------------------
@@ -120,6 +119,23 @@ END INTERFACE
 !              ---------------------------
 
 CALL GSTATS(20,0)
+
+!     ------------------------------------------------------------------
+
+!        3.       REAL OBSERVATIONS
+!                 -----------------
+
+WRITE(NULOUT,*) '--- Variational job : setup observations ',&
+ &'----------------------------------'
+
+!       Define time slot
+IF((NCONF == 131.AND.NSTOP == 0))    THEN
+  NTSLOTNO=1
+ENDIF
+!        Initialise observation processing for Jo cost-function
+IF (LOBS) CALL SUOBS
+!     ------------------------------------------------------------------
+
 WRITE(NULOUT,*) '--- Variational job : setup initial fields ',&
                 &'----------------------------'
 
@@ -127,46 +143,10 @@ CALL SU1YOM     ! Calls SUVAZX
 
 !     ------------------------------------------------------------------
 
-!        2.    SIMULATED OBSERVATIONS.
-!              -----------------------
-
-IF(LSIMOB)THEN
-  WRITE(NULOUT,*) '--- Variational job : setup simulated ',&
-   &'spectral observations ------------'
-  CALL SUALLT7
-  IF (LELAM) CALL SUELLT7
-  LLINOR=.FALSE.
-  LLFIRST=.TRUE.
-  CALL SUSPEC(LLFIRST,2,SPVOR,SPDIV,SPT,SPQ,SPO3,SPW,SPS,SPSPD,&
-   &SPSVD,SPSV,SPSP,SPOR,SPUB,SPVB,LLINOR,LLSPOR)
-  LTRREF=.TRUE.
-
-  CALL CNT2
-  LTRREF=.FALSE.
-ENDIF
-!     ------------------------------------------------------------------
-
-!        3.       REAL OBSERVATIONS
-!                 -----------------
-
-IF(.NOT.LSIMOB)THEN
-  WRITE(NULOUT,*) '--- Variational job : setup observations ',&
-   &'----------------------------------'
-
-!       Define time slot
-  IF(NCONF == 151.OR.(NCONF == 131.AND.NSTOP == 0))    THEN
-    NTSLOTNO=1
-  ENDIF
-!        Initialise observation processing for Jo cost-function
-  IF (LOBS) CALL SUOBS
-ENDIF
-!     ------------------------------------------------------------------
-
 !        4.       TRAJECTORY FOR LINEARIZATION
 !                 ----------------------------
 
-IF(NCONF == 131.AND..NOT.LSIMOB) THEN
-
+IF(NCONF == 131) THEN
   WRITE(NULOUT,*) '--- Variational job : setup linearization ',&
    &'trajectory -----------------------'
 
@@ -183,7 +163,24 @@ IF(NCONF == 131.AND..NOT.LSIMOB) THEN
   ELSE
     CALL SUCOS
   ENDIF
-  CALL CNT2
+  LTRAJSAVE=.TRUE.
+
+  IF (lifsmin.and.ltrajhr) THEN
+    CALL SU2YOM
+    CALL SUALLT
+    istop =nstop
+    istop2=nstop2
+    nstop =1    ! Quick but very dirty way to get some constants
+    nstop2=1    ! Quick but very dirty way to get some constants
+    CALL CNT3
+    nstop =istop
+    nstop2=istop2
+    WRITE(NULOUT,*) '--- Variational job : Reading trajectory from ', &
+     &'high resolution ------------------'
+    CALL read_trajectory
+  ELSE
+    CALL CNT2
+  ENDIF
 
 !       switch off brake for adjoint whatever the setup is
 
@@ -209,13 +206,10 @@ IF(NCONF == 131.AND..NOT.LSIMOB) THEN
       LEGWDG=.FALSE.
       LEOZOC=.FALSE.
       LEQNGT=.FALSE.
-      LERADC=.FALSE.
       LERADI=.FALSE.
       LERADS=.FALSE.
       LESICE=.FALSE.
-      LEAERO=.FALSE.
       LEDCLD=.FALSE.
-      LESATU=.FALSE.
       LAGPHY=.FALSE.
 
       IF (LETRAJP.AND.LSPHLC) THEN
@@ -253,6 +247,9 @@ IF(NCONF == 131.AND..NOT.LSIMOB) THEN
         ECMNP=7000._JPRB
         USURIC=_ZERO_
         XMULAF=_ZERO_
+        ALMAV=75.
+        BEDIFV=0.4
+        UHDIFV=4.E-04
       ELSE
         LSPHLC=.TRUE.
         LVDFLC=.TRUE.
@@ -284,10 +281,6 @@ IF (LAVCGL) THEN
   CALL FORECAST_ERROR
 ELSE
   CALL CVA2
-ENDIF
-
-IF (L_TESTVAR) THEN
-  CALL TEST_VAR
 ENDIF
 
 !     ------------------------------------------------------------------

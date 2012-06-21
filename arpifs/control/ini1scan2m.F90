@@ -63,10 +63,7 @@ CHARACTER*9 CDCONF
 LDDERR = CDCONF(3:3) /= 'B' .AND. CDCONF(3:3) /= 'D' .AND.&
          &CDCONF(3:3) /= 'P' .AND. CDCONF(3:3) /= '1'
 
-LD2D = KCONF/100 == 2.OR. KCONF/10 == 12.OR.&
-       &KCONF/10  == 32.OR. KCONF/10 == 42.OR.&
-       &KCONF/10  == 52.OR. KCONF/10 == 62.OR.&
-       &KCONF/10  == 82
+LD2D = KCONF/100 == 2 .OR. KCONF/10 == 42 .OR. KCONF/10 == 52
 
 LDVFP =  (CDCONF(5:5) == 'B').OR.(CDCONF(5:5) == 'H')&
      &.OR.(CDCONF(5:5) == 'V').OR.(CDCONF(5:5) == 'T')&
@@ -79,8 +76,7 @@ LDHFP =  (CDCONF(5:5) == 'A').OR.(CDCONF(5:5) == 'I').OR.(CDCONF(5:5) == 'G')&
 LDJGNR = CDCONF(6:6) == 'A' .OR. CDCONF(6:6) == 'B' .OR.&
          &CDCONF(6:6) == 'G' .OR. CDCONF(6:6) == 'H' .OR.&
          &CDCONF(6:6) == 'M' .OR. CDCONF(6:6) == 'N' .OR.&
-         &CDCONF(6:6) == 'P' .OR. CDCONF(6:6) == 'Q' .OR.&
-         &CDCONF(6:6) == 'R' .OR. CDCONF(6:6) == 'S' .OR.&
+         &CDCONF(6:6) == 'S' .OR.&
          &CDCONF(6:6) == 'W' .OR. CDCONF(6:6) == 'X' .OR.&
          &CDCONF(6:6) == 'Y' .OR. CDCONF(6:6) == 'Z'
 

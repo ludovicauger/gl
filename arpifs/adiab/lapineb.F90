@@ -1,11 +1,8 @@
-SUBROUTINE LAPINEB(LDFULLIMP &
+SUBROUTINE LAPINEB(CDCONF,LDFULLIMP &
  &,KSTART,KPROF,KASLB1,KPROMA,KPROMVC,KFLDN,KFLDX &
  &,KBUF,LDSLPHY &
  &,PCOLON,PSILON,PGM,PGEMU,PGSQM2,PGECLO,PGESLO &
  &,PGNORDL,PGNORDM,POMVRL,POMVRM,PINDX,PINDY &
-! === begin of obsolete SLNI3TL scheme ========================================
- &,KDLX &
-! ===  end  of obsolete SLNI3TL scheme ========================================
  &,KL0,KLH0,PDLO &
  &,PDLAT,PCLA,KLEV,PDVER,PVINTW,PLEV &
  &,PVDERW,PHVW &
@@ -16,15 +13,7 @@ SUBROUTINE LAPINEB(LDFULLIMP &
  &,PO3L9,PLL9,PIL9,PAL9 &
  &,PSVL9,PCL9,PSVDL9,PSPDL9,PYL9 &
  &,PVCRSSAL9 &
-! === begin of obsolete SLNI3TL scheme ========================================
- &,PUZ9,PVZ9,PTZ9,PQZ9 &
- &,PO3Z9,PLZ9,PIZ9,PAZ9,PSVZ9 &
-! ===  end  of obsolete SLNI3TL scheme ========================================
  &,PUL0,PVL0,PTL0,PSVDL0,PSPDL0 &
-! === begin of obsolete SLNI3TL scheme ========================================
- &,PUZ0,PVZ0,PTZ0,PQZ0 &
- &,PO3Z0,PLZ0,PIZ0,PAZ0,PSVZ0 &
-! ===  end  of obsolete SLNI3TL scheme ========================================
  &,PULP9,PVLP9,PTLP9,PQLP9,PO3LP9,PLLP9,PILP9,PALP9 &
  &,PUF,PVF &
  &,KVSEPC,KVSEPL &
@@ -45,10 +34,7 @@ USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,&
             &NFLEVG   ,NFPASS   ,&
             &LGPO3    ,LGPL     ,LGPI     ,LGPA     ,&
             &LSPQ     ,LSPO3    ,LSPL     ,LSPI     ,LSPA
-USE YOMCT0   , ONLY : LNHDYN   ,LRPLANE  ,LVERCOR  ,&
-! === begin of obsolete SLNI3TL scheme ========================================
-            &LVENIN
-! ===  end  of obsolete SLNI3TL scheme ========================================
+USE YOMCT0   , ONLY : LNHDYN   ,LRPLANE  ,LVERCOR
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : NVLAG    ,NWLAG     ,NTLAG    ,NSPDLAG  ,NSVDLAG  ,&
             &LADVFW   ,VESL     ,LADVAMV  ,LADVF    ,&
@@ -57,7 +43,7 @@ USE YOMDYN   , ONLY : NVLAG    ,NWLAG     ,NTLAG    ,NSPDLAG  ,NSVDLAG  ,&
             &LQMPD    ,LQMHPD   ,LQMVD    ,LQMHVD   ,&
             &L2TLFF   ,LHVSV    ,LHVO3    ,RW2TLFF
 USE YOMCST   , ONLY : RPI      ,ROMEGA   ,RA
-USE YOMGEM   , ONLY : VETAH    ,VDELB    ,VETAF    ,&
+USE YOMGEM   , ONLY : VETAH    ,VDELB    ,VETAF    ,VRDETAH  ,&
             &NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,&
             &RC2P1    ,RC2M1    ,VBH      ,VAH      ,VC
 USE YEMGEO   , ONLY : EDELX    ,EDELY
@@ -66,6 +52,8 @@ USE YOMCVER  , ONLY : LVERTFE
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
 USE YOMPHY   , ONLY : LMPHYS
 USE YOMSEP   , ONLY : LFINDVSEP
+USE YOMFIMP  , ONLY : LFULLIMP_A2  ,BCOR
+USE YOMPHY2  , ONLY : TSPHY
 
 #ifdef DOC
 !**** *LAPINEB* - semi-LAgrangian scheme(Interpolation):
@@ -87,6 +75,7 @@ USE YOMSEP   , ONLY : LFINDVSEP
 !        Explicit arguments :
 !        --------------------
 !        INPUT:
+!          CDCONF      - configuration of work
 !          LDFULLIMP   - predictor/corrector activated
 !          KSTART      - first element of arrays where
 !                        computations are performed.
@@ -113,11 +102,6 @@ USE YOMSEP   , ONLY : LFINDVSEP
 !          POMVRM      - meridian component of "2 Omega vec a k".
 !          PINDX       - x coordinate on the plane.
 !          PINDY       - y coordinate on the plane.
-! === begin of obsolete SLNI3TL scheme ========================================
-!          KDLX        - for the package of latitudes considered and level JLEV:
-!                         KDLX(JLEV)=0: all origin pts O' verify level(O')=JLEV.
-!                         KDLX(JLEV)>0: level(O') may be different from JLEV.
-! ===  end  of obsolete SLNI3TL scheme ========================================
 !          KL0         - index of the four western points
 !                        of the 16 points interpolation grid.
 !          KLH0        - second value of index of the four western points
@@ -158,27 +142,6 @@ USE YOMSEP   , ONLY : LFINDVSEP
 !          PSPDL9      - 3D quantity to interpolate at O in "P-hat" equation.
 !          PYL9        - 3D quantity to interpolate at O in the Y-term.
 !          PVCRSSAL9   - "rs/a" to interpolate at O.
-! === begin of obsolete SLNI3TL scheme ========================================
-!          PUZ9        - Quantity to interpolate at O in the U-wind eqn,
-!                        containing the vertical derivative (SLNI).
-!          PVZ9        - Quantity to interpolate at O in the V-wind eqn,
-!                        containing the vertical derivative (SLNI).
-!          PTZ9        - Quantity to interpolate at O in temperature eqn,
-!                        containing the vertical derivative (SLNI).
-!          PQZ9        - Quantity to interpolate at O in humidity eqn,
-!                        containing the vertical derivative (SLNI).
-!          PO3Z9       - Quantity to interpolate at O in "O3" equation,
-!                        containing the vertical derivative (SLNI).
-!          PLZ9        - Quantity to interpolate at O in "ql" equation,
-!                        containing the vertical derivative (SLNI).
-!          PIZ9        - Quantity to interpolate at O in "qi" equation,
-!                        containing the vertical derivative (SLNI).
-!          PAZ9        - Quantity to interpolate at O in "qa" equation,
-!                        containing the vertical derivative (SLNI).
-!          PSVZ9       - Quantity to interpolate at O in
-!                        passive scalars equations,
-!                        containing the vertical derivative (SLNI).
-! ===  end  of obsolete SLNI3TL scheme ========================================
 !          PUL0        - Second quantity to interpolate at O
 !                        (if NWLAG=3) in the U-wind equation.
 !          PVL0        - Second quantity to interpolate at O
@@ -189,35 +152,6 @@ USE YOMSEP   , ONLY : LFINDVSEP
 !                        if NSVDLAG=3.
 !          PSPDL0      - Second quantity to interpolate at O in "P-hat" eqn.
 !                        if NSPDLAG=3.
-! === begin of obsolete SLNI3TL scheme ========================================
-!          PUZ0        - Part of the t term evaluated at F in U-wind eqn,
-!                        containing the SL vertical advection in the case of
-!                        non interpolating vertical scheme.
-!          PVZ0        - Part of the t term evaluated at F in V-wind eqn,
-!                        containing the SL vertical advection in the case of
-!                        non interpolating vertical scheme.
-!          PTZ0        - Part of the t term evaluated at F in temperature eqn,
-!                        containing the SL vertical advection in the case of
-!                        non interpolating vertical scheme.
-!          PQZ0        - Part of the t term evaluated at F in humidity eqn,
-!                        containing the SL vertical advection in the case of
-!                        non interpolating vertical scheme.
-!          PO3Z0       - Part of the t term evaluated at F in "O3" eqn,
-!                        containing the SL vertical advection in the case of
-!                        non interpolating vertical scheme.
-!          PLZ0        - Part of the t term evaluated at F in "ql" eqn,
-!                        containing the SL vertical advection in the case of
-!                        non interpolating vertical scheme.
-!          PIZ0        - Part of the t term evaluated at F in "qi" eqn,
-!                        containing the SL vertical advection in the case of
-!                        non interpolating vertical scheme.
-!          PAZ0        - Part of the t term evaluated at F in "qa" eqn,
-!                        containing the SL vertical advection in the case of
-!                        non interpolating vertical scheme.
-!          PSVZ0       - Part of the t term evaluated at F in passive scal. eqn,
-!                        containing the SL vertical advection in the case of
-!                        non interpolating vertical scheme.
-! ===  end  of obsolete SLNI3TL scheme ========================================
 !          PULP9       - additional quantity in U-wind eqn for split physics
 !                        to be interpolated at O (if LDSLPHY=.T. only).
 !          PVLP9       - additional quantity in V-wind eqn for split physics
@@ -269,7 +203,7 @@ USE YOMSEP   , ONLY : LFINDVSEP
 !          PSVDT1      - t+dt "d-hat".
 !          PSPDT1      - t+dt "P-hat".
 !          PYT1        - t+dt Y-term for the s.-i. n.-h. iterations.
-!          PSPT1       - t+dt ground pressure term prehyds or ln(prehyds).
+!          PSPT1       - t+dt ground pressure term ln(prehyds).
 
 !        OUTPUT:
 !          PQX         - first element of the wind displacement matrix (pt O).
@@ -418,6 +352,7 @@ USE YOMSEP   , ONLY : LFINDVSEP
 !         - Relaxation of thin layer hypothesis.
 !         - Restore options using Hermite vertical interpolations.
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!        D.Salmond (15-10-01) FULLIMP mods
 !     ------------------------------------------------------------------
 #endif
 
@@ -426,6 +361,7 @@ IMPLICIT NONE
 
 
 ! * INPUT:
+CHARACTER*1,INTENT(IN)    :: CDCONF
 LOGICAL,INTENT(IN)        :: LDFULLIMP
 INTEGER_M,INTENT(IN)      :: KSTART
 INTEGER_M,INTENT(IN)      :: KPROF
@@ -449,9 +385,6 @@ REAL_B,INTENT(IN)         :: POMVRL(KPROMA)
 REAL_B,INTENT(IN)         :: POMVRM(KPROMA)
 REAL_B,INTENT(IN)         :: PINDX(KPROMA)
 REAL_B,INTENT(IN)         :: PINDY(KPROMA)
-! === begin of obsolete SLNI3TL scheme ========================================
-INTEGER_M,INTENT(IN)      :: KDLX(NFLEVG)
-! ===  end  of obsolete SLNI3TL scheme ========================================
 INTEGER_M,INTENT(IN)      :: KL0(KPROMA,NFLEVG,0:3)
 INTEGER_M,INTENT(IN)      :: KLH0(KPROMA,NFLEVG,0:3)
 REAL_B,INTENT(IN)         :: PDLO(KPROMA,NFLEVG,0:3)
@@ -481,33 +414,11 @@ REAL_B,INTENT(IN)         :: PSVDL9(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PSPDL9(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PYL9(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PVCRSSAL9(KASLB1,KFLDN:KFLDX,KBUF)
-! === begin of obsolete SLNI3TL scheme ========================================
-REAL_B,INTENT(IN)         :: PUZ9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PVZ9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PTZ9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PQZ9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PO3Z9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PLZ9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PIZ9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PAZ9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PSVZ9(KASLB1,KFLDN:KFLDX,KBUF)
-! ===  end  of obsolete SLNI3TL scheme ========================================
 REAL_B,INTENT(IN)         :: PUL0(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PVL0(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PTL0(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PSVDL0(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PSPDL0(KASLB1,KFLDN:KFLDX,KBUF)
-! === begin of obsolete SLNI3TL scheme ========================================
-REAL_B,INTENT(IN)         :: PUZ0(KASLB1,NFLEVG)
-REAL_B,INTENT(IN)         :: PVZ0(KASLB1,NFLEVG)
-REAL_B,INTENT(IN)         :: PTZ0(KASLB1,NFLEVG)
-REAL_B,INTENT(IN)         :: PQZ0(KASLB1,NFLEVG)
-REAL_B,INTENT(IN)         :: PO3Z0(KASLB1,NFLEVG)
-REAL_B,INTENT(IN)         :: PLZ0(KASLB1,NFLEVG)
-REAL_B,INTENT(IN)         :: PIZ0(KASLB1,NFLEVG)
-REAL_B,INTENT(IN)         :: PAZ0(KASLB1,NFLEVG)
-REAL_B,INTENT(IN)         :: PSVZ0(KASLB1,NFLEVG+2,NFPASS)
-! ===  end  of obsolete SLNI3TL scheme ========================================
 REAL_B,INTENT(IN)         :: PULP9(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PVLP9(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PTLP9(KASLB1,KFLDN:KFLDX,KBUF)
@@ -579,6 +490,7 @@ LOGICAL :: LLADVA
 LOGICAL :: LLADVI
 LOGICAL :: LLADVL
 LOGICAL :: LLCOMPUTE_OMVAK_O
+LOGICAL :: LLFULLIMP
 LOGICAL :: LLHVSV
 LOGICAL :: LLHVO3
 
@@ -589,15 +501,6 @@ REAL_B :: ZVT1(KPROMA,NFLEVG)
 REAL_B :: ZSV9(KPROMA,NFLEVG,NFPASS)
 REAL_B :: ZUZ9(KPROMA,NFLEVG)
 REAL_B :: ZVZ9(KPROMA,NFLEVG)
-! === begin of obsolete SLNI3TL scheme ========================================
-REAL_B :: ZTZ9(KPROMA,NFLEVG)
-REAL_B :: ZQZ9(KPROMA,NFLEVG)
-REAL_B :: ZO3Z9(KPROMA,NFLEVG)
-REAL_B :: ZLZ9(KPROMA,NFLEVG)
-REAL_B :: ZIZ9(KPROMA,NFLEVG)
-REAL_B :: ZAZ9(KPROMA,NFLEVG)
-REAL_B :: ZSVZ9(KPROMA,NFLEVG,NFPASS)
-! ===  end  of obsolete SLNI3TL scheme ========================================
 REAL_B :: ZSPT1(KPROMA,NFLEVG), ZSPTO(KPROMA,NFLEVG+1)
 REAL_B :: ZVCRSSA9(KPROMVC,NFLEVG)
 ! * interpolated quantities arrays for NH:
@@ -605,6 +508,10 @@ REAL_B,ALLOCATABLE :: ZSVD0(:,:), ZSPD0(:,:)
 REAL_B,ALLOCATABLE :: ZSVD9(:,:), ZSPD9(:,:), ZY9(:,:)
 ! * interpolated quantities for physics tendencies:
 REAL_B ,ALLOCATABLE :: ZUP9(:,:), ZVP9(:,:)
+REAL_B ,ALLOCATABLE :: ZTP9(:,:), ZQP9(:,:)
+REAL_B ,ALLOCATABLE :: ZLP9(:,:), ZIP9(:,:)
+REAL_B ,ALLOCATABLE :: ZAP9(:,:)
+REAL_B ,ALLOCATABLE :: ZQ(:,:)
 ! * t+dt quantities used only if lvercor=.true.:
 REAL_B,ALLOCATABLE :: ZPREHYD1H(:,:)    ! "prehyd" on interlayers.
 REAL_B,ALLOCATABLE :: ZPREHYD1F(:,:)    ! "prehyd" on layers.
@@ -660,6 +567,8 @@ IF(CDLOCK /= 'LAPINEB') CALL ABOR1('LAPINEB: BAD NUMBER OF ARGUMENTS!')
 !*       1.    PRELIMINAR ALLOCATIONS AND INITIALISATIONS:
 !              -------------------------------------------
 
+LLFULLIMP=(LDFULLIMP.AND.CDCONF=='T')
+
 ZDEPI=_TWO_*RPI
 
 ZDSTRET=_TWO_*RSTRET
@@ -671,6 +580,26 @@ IF(LNHDYN) THEN
 ENDIF
 
 IF( LDSLPHY ) THEN
+  ALLOCATE (ZUP9(KPROMA,NFLEVG))
+  ALLOCATE (ZVP9(KPROMA,NFLEVG))
+  ZUP9(:,:)=_ZERO_
+  ZVP9(:,:)=_ZERO_
+ENDIF
+
+IF( LFULLIMP_A2 ) THEN
+  ALLOCATE (ZUP9(KPROMA,NFLEVG))
+  ALLOCATE (ZVP9(KPROMA,NFLEVG))
+  ZUP9(:,:)=_ZERO_
+  ZVP9(:,:)=_ZERO_
+  ALLOCATE (ZTP9(KPROMA,NFLEVG))
+  ALLOCATE (ZQP9(KPROMA,NFLEVG))
+  ALLOCATE (ZLP9(KPROMA,NFLEVG))
+  ALLOCATE (ZIP9(KPROMA,NFLEVG))
+  ALLOCATE (ZAP9(KPROMA,NFLEVG))
+  ALLOCATE (ZQ(KPROMA,NFLEVG))
+ENDIF
+
+IF(LLFULLIMP)THEN
   ALLOCATE (ZUP9(KPROMA,NFLEVG))
   ALLOCATE (ZVP9(KPROMA,NFLEVG))
   ZUP9(:,:)=_ZERO_
@@ -706,7 +635,7 @@ ENDIF
 
 LLHVO3=LLADVO3.AND.LHVO3
 LLHVSV=(NFPASS > 0).AND.LHVSV
-IF ((LLHVO3.OR.LLHVSV).AND.(.NOT.LVENIN)) THEN
+IF (LLHVO3.OR.LLHVSV) THEN
   IHVIO=1
 ELSE
   IHVIO=0
@@ -750,247 +679,230 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       2.    INTERPOLATIONS AT THE ORIGIN POINT
-!              ----------------------------------
+!*       2.    INTERPOLATIONS AT THE ORIGIN POINT AND UPDATE EQNS RHS
+!              FOR CASE LFULLIMP_A2=.FALSE.
+!              ------------------------------------------------------
 
-CALL LAINOR(LDFULLIMP &
- &,KASLB1,KPROMA,KPROMVC &
- &,KSTART,KPROF,NFLEVG,KFLDN,KFLDX &
- &,IHVIO,LHVSV,LHVO3,LFINDVSEP,LLADJO &
- &,LVERCOR,LADVFW &
- &,NFPASS,KBUF &
- &,NVLAG,NWLAG,NTLAG,NSVDLAG,NSPDLAG &
-! === begin of obsolete SLNI3TL scheme ========================================
- &,LVENIN &
-! ===  end  of obsolete SLNI3TL scheme ========================================
- &,LRPLANE,LNHDYN &
- &,LQMW,LQMHW,LQMT,LQMHT,LQMP,LQMHP,LQMQ,LQMHQ &
- &,LQMV,LQMHV,LQMVD,LQMHVD,LQMPD,LQMHPD &
- &,LDSLPHY,LLADVO3,LLADVL,LLADVI,LLADVA,LL2TLFFO &
- &,PURL9,PVRL9 &
- &,PUL9,PVL9,PUL0,PVL0,PTL9,PTL0,PQL9 &
- &,PO3L9,PLL9,PIL9,PAL9,PSVL9,PCL9,PX9 &
- &,PSVDL9,PSVDL0,PSPDL9,PSPDL0,PYL9 &
- &,PVCRSSAL9 &
-! === begin of obsolete SLNI3TL scheme ========================================
- &,PUZ9,PVZ9,PTZ9,PQZ9 &
- &,PO3Z9,PLZ9,PIZ9,PAZ9,PSVZ9 &
-! ===  end  of obsolete SLNI3TL scheme ========================================
- &,PULP9,PVLP9,PTLP9,PQLP9,PO3LP9,PLLP9,PILP9,PALP9 &
- &,NSTTYP,ZDSTRET,RC2M1,RC2P1,RPI,ZDEPI &
- &,RLOCEN,RMUCEN &
- &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
-! === begin of obsolete SLNI3TL scheme ========================================
- &,KDLX &
-! ===  end  of obsolete SLNI3TL scheme ========================================
- &,PCOSCO,PSINCO,PSINLA,PCOPHI &
- &,KL0,KLH0,PDLO &
- &,PDLAT,PCLA,KLEV,PDVER,PVINTW,PVDERW,PHVW &
- &,KVSEPC,KVSEPL &
- &,ZLON,ZLAT &
- &,PQX,PQY &
- &,PDP9,PU9,PV9,PT9,PQ9 &
- &,PO39,PL9,PI9,PA9,ZSV9,PC9,ZSVD9,ZSPD9,ZY9 &
- &,ZVCRSSA9 &
- &,ZUZ9,ZVZ9 &
-! === begin of obsolete SLNI3TL scheme ========================================
- &,ZTZ9,ZQZ9 &
- &,ZO3Z9,ZLZ9,ZIZ9,ZAZ9,ZSVZ9 &
-! ===  end  of obsolete SLNI3TL scheme ========================================
- &,ZUP9,ZVP9,PTP9,PQP9,PO3P9,PLP9,PIP9,PAP9 &
- &,'LAINOR')
+IF (.NOT.LFULLIMP_A2) THEN
 
-!     ------------------------------------------------------------------
+!        2.1   INTERPOLATIONS.
 
-!*       3.    ADD QUANTITIES INTERPOLATED AT THE ORIGIN POINT
+  CALL LAINOR(CDCONF,LDFULLIMP &
+   &,KASLB1,KPROMA,KPROMVC &
+   &,KSTART,KPROF,NFLEVG,KFLDN,KFLDX &
+   &,IHVIO,LHVSV,LHVO3,LFINDVSEP,LLADJO &
+   &,LVERCOR,LADVFW &
+   &,NFPASS,KBUF &
+   &,NVLAG,NWLAG,NTLAG,NSVDLAG,NSPDLAG &
+   &,LRPLANE,LNHDYN &
+   &,LQMW,LQMHW,LQMT,LQMHT,LQMP,LQMHP,LQMQ,LQMHQ &
+   &,LQMV,LQMHV,LQMVD,LQMHVD,LQMPD,LQMHPD &
+   &,LDSLPHY,LLADVO3,LLADVL,LLADVI,LLADVA,LL2TLFFO &
+   &,PURL9,PVRL9 &
+   &,PUL9,PVL9,PUL0,PVL0,PTL9,PTL0,PQL9 &
+   &,PO3L9,PLL9,PIL9,PAL9,PSVL9,PCL9,PX9 &
+   &,PSVDL9,PSVDL0,PSPDL9,PSPDL0,PYL9 &
+   &,PVCRSSAL9 &
+   &,PULP9,PVLP9,PTLP9,PQLP9,PO3LP9,PLLP9,PILP9,PALP9 &
+   &,NSTTYP,ZDSTRET,RC2M1,RC2P1,RPI,ZDEPI &
+   &,RLOCEN,RMUCEN &
+   &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
+   &,PCOSCO,PSINCO,PSINLA,PCOPHI &
+   &,KL0,KLH0,PDLO &
+   &,PDLAT,PCLA,KLEV,PDVER,PVINTW,PVDERW,PHVW &
+   &,KVSEPC,KVSEPL &
+   &,ZLON,ZLAT &
+   &,PQX,PQY &
+   &,PDP9,PU9,PV9,PT9,PQ9 &
+   &,PO39,PL9,PI9,PA9,ZSV9,PC9,ZSVD9,ZSPD9,ZY9 &
+   &,ZVCRSSA9 &
+   &,ZUZ9,ZVZ9 &
+   &,ZUP9,ZVP9,PTP9,PQP9,PO3P9,PLP9,PIP9,PAP9 &
+   &,'LAINOR')
+
+!*       2.2   ADD QUANTITIES INTERPOLATED AT THE ORIGIN POINT
 !              TO ARRAYS P(X)T1 FOR CONTINUITY EQUATION.
-!              -----------------------------------------------
 
-!        3.1   ADD INTERPOLATED TERMS.
+!        2.2.1 ADD INTERPOLATED TERMS.
 
-IF (NVLAG == 2) THEN
-  IF(LVERTFE) THEN
-    CALL ABOR1(' LVERTFE=.T. NOT COMPATIBLE WITH NVLAG == 2')
-  ENDIF
+  IF (NVLAG == 2) THEN
+    IF(LVERTFE) THEN
+      CALL ABOR1(' LVERTFE=.T. NOT COMPATIBLE WITH NVLAG == 2')
+    ENDIF
 
-! === begin of obsolete SLNI3TL scheme ========================================
-  IF (LVENIN) THEN
-    PDP9(KSTART:KPROF,1:NFLEVG)=_ZERO_
-  ENDIF
-! ===  end  of obsolete SLNI3TL scheme ========================================
 
-  DO JLEV=1,NFLEVG
-    PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF) &
-     &+ZVWEI(KSTART:KPROF,JLEV)*(PDP9(KSTART:KPROF,JLEV)+PC9(KSTART:KPROF,JLEV))
-  ENDDO
-
-ELSEIF (NVLAG == 3.OR.NVLAG == 4) THEN
-  IF(LVERTFE) THEN
-!   * valid only for lvercor=.F.!!!
     DO JLEV=1,NFLEVG
-      ZSPT1(KSTART:KPROF,JLEV)=VDELB(JLEV)/(VETAH(JLEV)-VETAH(JLEV-1))*&
+      PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)+ZVWEI(KSTART:KPROF,JLEV)* &
        &(PDP9(KSTART:KPROF,JLEV)+PC9(KSTART:KPROF,JLEV))
     ENDDO
-    CALL VERINT(KPROMA,KSTART,KPROF,NFLEVG,ZSPT1,ZSPTO,0)
-    PSPT1(KSTART:KPROF)=(PSPT1(KSTART:KPROF)+ZSPTO(KSTART:KPROF,NFLEVG+1))/&
-      &VDELB(NFLEVG+1)
-  ELSE
-    DO JLEV=1,NFLEVG
-      PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)+ZVWEI(KSTART:KPROF,JLEV)*&
-       &(PDP9(KSTART:KPROF,JLEV)+PC9(KSTART:KPROF,JLEV))
-    ENDDO
+
+  ELSEIF (NVLAG == 3.OR.NVLAG == 4) THEN
+    IF(LVERTFE) THEN
+!     * valid only for lvercor=.F.!!!
+      DO JLEV=1,NFLEVG
+        ZSPT1(KSTART:KPROF,JLEV)=VDELB(JLEV)*VRDETAH(JLEV)&
+         &*(PDP9(KSTART:KPROF,JLEV)+PC9(KSTART:KPROF,JLEV))
+      ENDDO
+      CALL VERINT(KPROMA,KSTART,KPROF,NFLEVG,ZSPT1,ZSPTO,0)
+      PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)+ZSPTO(KSTART:KPROF,NFLEVG+1)
+    ELSE
+      DO JLEV=1,NFLEVG
+        PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)+ZVWEI(KSTART:KPROF,JLEV)*&
+         &(PDP9(KSTART:KPROF,JLEV)+PC9(KSTART:KPROF,JLEV))
+      ENDDO
+    ENDIF
   ENDIF
-ENDIF
 
-!        3.3   COMPUTE "rs/a" AT t+dt.
+!        2.2.2 COMPUTE "rs/a" AT t+dt.
 
-IF (LVERCOR.AND.LADVFW) THEN
-! * compute "prehyds"(t+dt):
-  DO JROF=KSTART,KPROF
-    ZPREHYD1H(JROF,NFLEVG)=EXP(PSPT1(JROF))
-  ENDDO
-! * compute "prehyd"(t+dt) on interlayers:
-  CALL GPPREH(KPROMVC,KSTART,KPROF,NFLEVG,VAH,VBH,ZPREHYD1H)
-! * compute "prehyd"(t+dt) on layers:
-  CALL GPXYB(KPROMVC,KSTART,KPROF,NFLEVG,VDELB,VC &
-   & ,ZPREHYD1H,ZDELP1(1,1),ZRDELP1,ZLNPR1,ZALPH1,ZRTGR1,ZRPRE1,ZRPP1)
-  CALL GPPREF(KPROMVC,KSTART,KPROF,NFLEVG,VAH,VBH,ZALPH1,ZPREHYD1H,ZPREHYD1F)
-! * compute "rs/a"(t+dt) on layers:
-!   (actually only 'ZVCRSSA1F' is useful).
-  CALL GPVCRS(KPROMVC,KSTART,KPROF,NFLEVG &
-   & ,ZPREHYD1F,ZPREHYD1H,ZVCRSSA1F,ZVCRSSA1H,ZVCASRS1F,ZVCASRS1H &
-   & ,'GPVCRS')
-ENDIF
+  IF (LVERCOR.AND.LADVFW) THEN
+!   * compute "prehyds"(t+dt):
+    DO JROF=KSTART,KPROF
+      ZPREHYD1H(JROF,NFLEVG)=EXP(PSPT1(JROF))
+    ENDDO
+!   * compute "prehyd"(t+dt) on interlayers:
+    CALL GPPREH(KPROMVC,KSTART,KPROF,NFLEVG,VAH,VBH,ZPREHYD1H)
+!   * compute "prehyd"(t+dt) on layers:
+    CALL GPXYB(KPROMVC,KSTART,KPROF,NFLEVG,VDELB,VC &
+     & ,ZPREHYD1H,ZDELP1(1,1),ZRDELP1,ZLNPR1,ZALPH1,ZRTGR1,ZRPRE1,ZRPP1)
+    CALL GPPREF(KPROMVC,KSTART,KPROF,NFLEVG,VAH,VBH,ZALPH1,ZPREHYD1H,ZPREHYD1F)
+!   * compute "rs/a"(t+dt) on layers:
+!     (actually only 'ZVCRSSA1F' is useful).
+    CALL GPVCRS(KPROMVC,KSTART,KPROF,NFLEVG &
+     & ,ZPREHYD1F,ZPREHYD1H,ZVCRSSA1F,ZVCRSSA1H,ZVCASRS1F,ZVCASRS1H &
+     & ,'GPVCRS')
+  ENDIF
 
-!     ------------------------------------------------------------------
-
-!*       4.    ADD QUANTITIES INTERPOLATED AT THE ORIGIN
+!*       2.3   ADD QUANTITIES INTERPOLATED AT THE ORIGIN
 !              POINTS TO ARRAYS P(X)T1 FOR EQUATIONS OTHER THAN
 !              CONTINUITY EQUATION.
-!              ----------------------------------------------------
 
-!        4.1   ADD CONTRIBUTIONS COMMON TO SLI AND SLNI SCHEMES.
+!        2.3.1 ADD CONTRIBUTIONS COMMON TO SLI AND SLNI SCHEMES.
 
-DO JLEV=1,NFLEVG
-  DO JROF=KSTART,KPROF
-    ZPP=PQX(JROF,JLEV)*PGNORDM(JROF)-PQY(JROF,JLEV)*PGNORDL(JROF)
-    ZQQ=PQY(JROF,JLEV)*PGNORDM(JROF)+PQX(JROF,JLEV)*PGNORDL(JROF)
-    PUT1(JROF,JLEV)=PUT1(JROF,JLEV)+ZPP*PU9(JROF,JLEV)+ZQQ*PV9(JROF,JLEV)
-    PVT1(JROF,JLEV)=PVT1(JROF,JLEV)-ZQQ*PU9(JROF,JLEV)+ZPP*PV9(JROF,JLEV)
-    IF( LDSLPHY ) THEN
-      PUP9(JROF,JLEV)=ZPP*ZUP9(JROF,JLEV)+ZQQ*ZVP9(JROF,JLEV)
-      PVP9(JROF,JLEV)=-ZQQ*ZUP9(JROF,JLEV)+ZPP*ZVP9(JROF,JLEV)
-    ENDIF
-  ENDDO
-ENDDO
-
-PTT1(KSTART:KPROF,1:NFLEVG)=PTT1(KSTART:KPROF,1:NFLEVG) &
- &+PT9(KSTART:KPROF,1:NFLEVG)
-PQT1(KSTART:KPROF,1:NFLEVG)=PQT1(KSTART:KPROF,1:NFLEVG) &
- &+PQ9(KSTART:KPROF,1:NFLEVG)
-IF(LLADVO3) THEN
-  PO3T1(KSTART:KPROF,1:NFLEVG)=PO3T1(KSTART:KPROF,1:NFLEVG) &
-   &+PO39(KSTART:KPROF,1:NFLEVG)
-ENDIF
-IF(LLADVL) THEN
-  PLT1(KSTART:KPROF,1:NFLEVG)=PLT1(KSTART:KPROF,1:NFLEVG) &
-   &+PL9(KSTART:KPROF,1:NFLEVG)
-ENDIF
-IF(LLADVI) THEN
-  PIT1(KSTART:KPROF,1:NFLEVG)=PIT1(KSTART:KPROF,1:NFLEVG) &
-   &+PI9(KSTART:KPROF,1:NFLEVG)
-ENDIF
-IF(LLADVA) THEN
-  PAT1(KSTART:KPROF,1:NFLEVG)=&
-   &PAT1(KSTART:KPROF,1:NFLEVG)+PA9(KSTART:KPROF,1:NFLEVG)
-ENDIF
-IF(LNHDYN) THEN
-  PSVDT1(KSTART:KPROF,1:NFLEVG)=PSVDT1(KSTART:KPROF,1:NFLEVG) &
-   &+ZSVD9(KSTART:KPROF,1:NFLEVG)
-  PSPDT1(KSTART:KPROF,1:NFLEVG)=PSPDT1(KSTART:KPROF,1:NFLEVG) &
-   &+ZSPD9(KSTART:KPROF,1:NFLEVG)
-  PYT1(KSTART:KPROF,1:NFLEVG)=&
-   &PYT1(KSTART:KPROF,1:NFLEVG)+ZY9(KSTART:KPROF,1:NFLEVG)
-ENDIF
-PSVT1(KSTART:KPROF,1:NFLEVG,1:NFPASS)=&
- &PSVT1(KSTART:KPROF,1:NFLEVG,1:NFPASS)+ZSV9(KSTART:KPROF,1:NFLEVG,1:NFPASS)
-
-!        4.2   SPECIAL TREATMENT OF CORIOLIS TERM:
-
-LLCOMPUTE_OMVAK_O= &
- & (((.NOT.LVERCOR).AND.LADVF).OR.(LVERCOR.AND.(LADVF.OR.LADVFW)))
-
-IF (LLCOMPUTE_OMVAK_O) THEN
-! * Analytical computation of "2 Omega wedge a k" at "O":
-  IF (LRPLANE) THEN
-!   * calculation of LACONE done already in ELARCHE -> results are in
-!     zlon, zlat tables.
-    PU9(KSTART:KPROF,1:NFLEVG)=ZLON(KSTART:KPROF,1:NFLEVG)
-    PV9(KSTART:KPROF,1:NFLEVG)=ZLAT(KSTART:KPROF,1:NFLEVG)
-  ELSE
-    CALL LACONE(KPROMA,KSTART,KPROF,NFLEVG,NSTTYP &
-     &,ROMEGA,ZDSTRET,RC2M1,RC2P1,RMUCEN,RA,RPI &
-     &,ZLON,ZLAT,PU9,PV9)
-  ENDIF
-ENDIF
-
-IF (LVERCOR.AND.LADVFW) THEN
-  IF (LADVF) THEN
-!   * Replace "2 Omega wedge a k" by "2 Omega wedge rs k".
-    PU9(KSTART:KPROF,1:NFLEVG)= &
-     & PU9(KSTART:KPROF,1:NFLEVG)*ZVCRSSA9(KSTART:KPROF,1:NFLEVG)
-    PV9(KSTART:KPROF,1:NFLEVG)= &
-     & PV9(KSTART:KPROF,1:NFLEVG)*ZVCRSSA9(KSTART:KPROF,1:NFLEVG)
-  ELSE
-!   * Replace "2 Omega wedge a k" by "2 Omega wedge (rs-a) k".
-    PU9(KSTART:KPROF,1:NFLEVG)= &
-     & PU9(KSTART:KPROF,1:NFLEVG)*(ZVCRSSA9(KSTART:KPROF,1:NFLEVG)-_ONE_)
-    PV9(KSTART:KPROF,1:NFLEVG)= &
-     & PV9(KSTART:KPROF,1:NFLEVG)*(ZVCRSSA9(KSTART:KPROF,1:NFLEVG)-_ONE_)
-  ENDIF
-ENDIF
-
-IF (LLCOMPUTE_OMVAK_O) THEN
-! * Add the content of "pu9,pv9" to "put1,pvt1":
   DO JLEV=1,NFLEVG
     DO JROF=KSTART,KPROF
       ZPP=PQX(JROF,JLEV)*PGNORDM(JROF)-PQY(JROF,JLEV)*PGNORDL(JROF)
       ZQQ=PQY(JROF,JLEV)*PGNORDM(JROF)+PQX(JROF,JLEV)*PGNORDL(JROF)
       PUT1(JROF,JLEV)=PUT1(JROF,JLEV)+ZPP*PU9(JROF,JLEV)+ZQQ*PV9(JROF,JLEV)
       PVT1(JROF,JLEV)=PVT1(JROF,JLEV)-ZQQ*PU9(JROF,JLEV)+ZPP*PV9(JROF,JLEV)
+      IF( LDSLPHY ) THEN
+        PUP9(JROF,JLEV)=ZPP*ZUP9(JROF,JLEV)+ZQQ*ZVP9(JROF,JLEV)
+        PVP9(JROF,JLEV)=-ZQQ*ZUP9(JROF,JLEV)+ZPP*ZVP9(JROF,JLEV)
+      ENDIF
+      IF(LLFULLIMP)THEN
+        PUP9(JROF,JLEV)=ZPP*ZUP9(JROF,JLEV)+ZQQ*ZVP9(JROF,JLEV)
+        PVP9(JROF,JLEV)=-ZQQ*ZUP9(JROF,JLEV)+ZPP*ZVP9(JROF,JLEV)
+      ENDIF
     ENDDO
   ENDDO
-ENDIF
 
-!        4.3   ADD CORIOLIS TERM AT "F" WHEN NOT DONE IN ROUTINE "LATTEX"
+  PTT1(KSTART:KPROF,1:NFLEVG)=PTT1(KSTART:KPROF,1:NFLEVG) &
+   &+PT9(KSTART:KPROF,1:NFLEVG)
+  PQT1(KSTART:KPROF,1:NFLEVG)=PQT1(KSTART:KPROF,1:NFLEVG) &
+   &+PQ9(KSTART:KPROF,1:NFLEVG)
+  IF(LLADVO3) THEN
+    PO3T1(KSTART:KPROF,1:NFLEVG)=PO3T1(KSTART:KPROF,1:NFLEVG) &
+     &+PO39(KSTART:KPROF,1:NFLEVG)
+  ENDIF
+  IF(LLADVL) THEN
+    PLT1(KSTART:KPROF,1:NFLEVG)=PLT1(KSTART:KPROF,1:NFLEVG) &
+     &+PL9(KSTART:KPROF,1:NFLEVG)
+  ENDIF
+  IF(LLADVI) THEN
+    PIT1(KSTART:KPROF,1:NFLEVG)=PIT1(KSTART:KPROF,1:NFLEVG) &
+     &+PI9(KSTART:KPROF,1:NFLEVG)
+  ENDIF
+  IF(LLADVA) THEN
+    PAT1(KSTART:KPROF,1:NFLEVG)=&
+     &PAT1(KSTART:KPROF,1:NFLEVG)+PA9(KSTART:KPROF,1:NFLEVG)
+  ENDIF
+  IF(LNHDYN) THEN
+    PSVDT1(KSTART:KPROF,1:NFLEVG)=PSVDT1(KSTART:KPROF,1:NFLEVG) &
+     &+ZSVD9(KSTART:KPROF,1:NFLEVG)
+    PSPDT1(KSTART:KPROF,1:NFLEVG)=PSPDT1(KSTART:KPROF,1:NFLEVG) &
+     &+ZSPD9(KSTART:KPROF,1:NFLEVG)
+    PYT1(KSTART:KPROF,1:NFLEVG)=&
+     &PYT1(KSTART:KPROF,1:NFLEVG)+ZY9(KSTART:KPROF,1:NFLEVG)
+  ENDIF
+  PSVT1(KSTART:KPROF,1:NFLEVG,1:NFPASS)=&
+   &PSVT1(KSTART:KPROF,1:NFLEVG,1:NFPASS)+ZSV9(KSTART:KPROF,1:NFLEVG,1:NFPASS)
+
+!        2.3.2 SPECIAL TREATMENT OF CORIOLIS TERM:
+
+  LLCOMPUTE_OMVAK_O= &
+   & (((.NOT.LVERCOR).AND.LADVF).OR.(LVERCOR.AND.(LADVF.OR.LADVFW)))
+
+  IF (LLCOMPUTE_OMVAK_O) THEN
+!   * Analytical computation of "2 Omega wedge a k" at "O":
+    IF (LRPLANE) THEN
+!     * calculation of LACONE done already in ELARCHE -> results are in
+!       zlon, zlat tables.
+      PU9(KSTART:KPROF,1:NFLEVG)=ZLON(KSTART:KPROF,1:NFLEVG)
+      PV9(KSTART:KPROF,1:NFLEVG)=ZLAT(KSTART:KPROF,1:NFLEVG)
+    ELSE
+      CALL LACONE(KPROMA,KSTART,KPROF,NFLEVG,NSTTYP &
+       &,ROMEGA,ZDSTRET,RC2M1,RC2P1,RMUCEN,RA,RPI &
+       &,ZLON,ZLAT,PU9,PV9)
+    ENDIF
+  ENDIF
+
+  IF (LVERCOR.AND.LADVFW) THEN
+    IF (LADVF) THEN
+!     * Replace "2 Omega wedge a k" by "2 Omega wedge rs k".
+      PU9(KSTART:KPROF,1:NFLEVG)= &
+       & PU9(KSTART:KPROF,1:NFLEVG)*ZVCRSSA9(KSTART:KPROF,1:NFLEVG)
+      PV9(KSTART:KPROF,1:NFLEVG)= &
+       & PV9(KSTART:KPROF,1:NFLEVG)*ZVCRSSA9(KSTART:KPROF,1:NFLEVG)
+    ELSE
+!     * Replace "2 Omega wedge a k" by "2 Omega wedge (rs-a) k".
+      PU9(KSTART:KPROF,1:NFLEVG)= &
+       & PU9(KSTART:KPROF,1:NFLEVG)*(ZVCRSSA9(KSTART:KPROF,1:NFLEVG)-_ONE_)
+      PV9(KSTART:KPROF,1:NFLEVG)= &
+       & PV9(KSTART:KPROF,1:NFLEVG)*(ZVCRSSA9(KSTART:KPROF,1:NFLEVG)-_ONE_)
+    ENDIF
+  ENDIF
+
+  IF (LLCOMPUTE_OMVAK_O) THEN
+!   * Add the content of "pu9,pv9" to "put1,pvt1":
+    DO JLEV=1,NFLEVG
+      DO JROF=KSTART,KPROF
+        ZPP=PQX(JROF,JLEV)*PGNORDM(JROF)-PQY(JROF,JLEV)*PGNORDL(JROF)
+        ZQQ=PQY(JROF,JLEV)*PGNORDM(JROF)+PQX(JROF,JLEV)*PGNORDL(JROF)
+        PUT1(JROF,JLEV)=PUT1(JROF,JLEV)+ZPP*PU9(JROF,JLEV)+ZQQ*PV9(JROF,JLEV)
+        PVT1(JROF,JLEV)=PVT1(JROF,JLEV)-ZQQ*PU9(JROF,JLEV)+ZPP*PV9(JROF,JLEV)
+      ENDDO
+    ENDDO
+  ENDIF
+
+!        2.3.3 ADD CORIOLIS TERM AT "F" WHEN NOT DONE IN ROUTINE "LATTEX"
 
 ! * Involves the cases of lvercor=.true. when "rs/a" is needed at t+dt.
 !   In this case work cannot be done in routine "LATTEX" because
 !   at this stage of calculations "rs/a"(t+dt) is not yet available.
 
-IF (LVERCOR.AND.LADVFW) THEN
-  IF (LADVF) THEN
-!   * Substract "2 Omega wedge rs k" at F and t+dt to (put1,pvt1)
-!     to obtain (U,V)(t+dt) from ((U,V)+2 Omega wedge rs k)(t+dt):
-    DO JLEV=1,NFLEVG
-      PUT1(KSTART:KPROF,JLEV)=PUT1(KSTART:KPROF,JLEV) &
-       & -POMVRL(KSTART:KPROF)*ZVCRSSA1F(KSTART:KPROF,JLEV)
-      PVT1(KSTART:KPROF,JLEV)=PVT1(KSTART:KPROF,JLEV) &
-       & -POMVRM(KSTART:KPROF)*ZVCRSSA1F(KSTART:KPROF,JLEV)
-    ENDDO
-  ELSE
-!   * Substract "2 Omega wedge (rs-a) k" at F and t+dt to (put1,pvt1)
-!     to obtain (U,V)(t+dt) from ((U,V)+2 Omega wedge (rs-a) k)(t+dt):
-    DO JLEV=1,NFLEVG
-      PUT1(KSTART:KPROF,JLEV)=PUT1(KSTART:KPROF,JLEV) &
-       & -POMVRL(KSTART:KPROF)*(ZVCRSSA1F(KSTART:KPROF,JLEV)-_ONE_)
-      PVT1(KSTART:KPROF,JLEV)=PVT1(KSTART:KPROF,JLEV) &
-       & -POMVRM(KSTART:KPROF)*(ZVCRSSA1F(KSTART:KPROF,JLEV)-_ONE_)
-    ENDDO
+  IF (LVERCOR.AND.LADVFW) THEN
+    IF (LADVF) THEN
+!     * Substract "2 Omega wedge rs k" at F and t+dt to (put1,pvt1)
+!       to obtain (U,V)(t+dt) from ((U,V)+2 Omega wedge rs k)(t+dt):
+      DO JLEV=1,NFLEVG
+        PUT1(KSTART:KPROF,JLEV)=PUT1(KSTART:KPROF,JLEV) &
+         & -POMVRL(KSTART:KPROF)*ZVCRSSA1F(KSTART:KPROF,JLEV)
+        PVT1(KSTART:KPROF,JLEV)=PVT1(KSTART:KPROF,JLEV) &
+         & -POMVRM(KSTART:KPROF)*ZVCRSSA1F(KSTART:KPROF,JLEV)
+      ENDDO
+    ELSE
+!     * Substract "2 Omega wedge (rs-a) k" at F and t+dt to (put1,pvt1)
+!       to obtain (U,V)(t+dt) from ((U,V)+2 Omega wedge (rs-a) k)(t+dt):
+      DO JLEV=1,NFLEVG
+        PUT1(KSTART:KPROF,JLEV)=PUT1(KSTART:KPROF,JLEV) &
+         & -POMVRL(KSTART:KPROF)*(ZVCRSSA1F(KSTART:KPROF,JLEV)-_ONE_)
+        PVT1(KSTART:KPROF,JLEV)=PVT1(KSTART:KPROF,JLEV) &
+         & -POMVRM(KSTART:KPROF)*(ZVCRSSA1F(KSTART:KPROF,JLEV)-_ONE_)
+      ENDDO
+    ENDIF
   ENDIF
-ENDIF
 
-!        4.4   SPECIAL TREATMENT OF CORIOLIS TERM:
+!        2.3.4 SPECIAL TREATMENT OF CORIOLIS TERM:
 !              CASE "L2TLFF=T".
 
 ! * Refined calculation of the origin point.
@@ -1000,196 +912,223 @@ ENDIF
 !    - 3TL SLI scheme, LADVF=.T. or 2TL SL scheme, LADVF=.T.
 !    - NWLAG=3.
 
-IF (L2TLFF) THEN
+  IF (L2TLFF) THEN
 
-! * valid only for lvercor=.F.!!!
+!   * valid only for lvercor=.F.!!!
 
-  IF (LRPLANE) THEN
+    IF (LRPLANE) THEN
 
-!   * compute new origin point:
-    DO JLEV=1,NFLEVG
-      DO JROF=KSTART,KPROF
-!       * old rotation and vector deplacement:
-        ZPP=PQX(JROF,JLEV)*PGNORDM(JROF)-PQY(JROF,JLEV)*PGNORDL(JROF)
-        ZQQ=PQY(JROF,JLEV)*PGNORDM(JROF)+PQX(JROF,JLEV)*PGNORDL(JROF)
-!       * new estimate of trajectory wind:
-        ZUT1(JROF,JLEV)=RW2TLFF*_HALF_*(PUT1(JROF,JLEV) + ZUZ9(JROF,JLEV))&
-         &+(_ONE_-RW2TLFF)*PUF(JROF,JLEV)
-        ZVT1(JROF,JLEV)=RW2TLFF*_HALF_*(PVT1(JROF,JLEV) + ZVZ9(JROF,JLEV))&
-         &+(_ONE_-RW2TLFF)*PVF(JROF,JLEV)
-!       * subtract old estimate of advected Coriolis term:
-        IF (L2TLFF) THEN
-          PUT1(JROF,JLEV)=PUT1(JROF,JLEV)&
-           &-ZPP*PU9(JROF,JLEV)-ZQQ*PV9(JROF,JLEV)
-          PVT1(JROF,JLEV)=PVT1(JROF,JLEV)&
-           &+ZQQ*PU9(JROF,JLEV)-ZPP*PV9(JROF,JLEV)
-        ENDIF
-!       * compute new origin point:
-        ZTXO=PINDX(JROF)-_TWO_*ZUT1(JROF,JLEV)*ZGMDTX(JROF)
-        ZTYO=PINDY(JROF)-_TWO_*ZVT1(JROF,JLEV)*ZGMDTY(JROF)
-        ZLON(JROF,JLEV)=ZTXO*ZINEZV(JROF)+PINDX(JROF)*(_ONE_-ZINEZV(JROF))
-        ZLAT(JROF,JLEV)=ZTYO*ZINEZV(JROF)+PINDY(JROF)*(_ONE_-ZINEZV(JROF))
-        ZTXO=MIN(MAX(ZTXO,ZDLUN),ZDLUX)
-        ZTYO=MIN(MAX(ZTYO,ZDGUN),ZDGUX)
-        PCOSCO(JROF,JLEV)=ZTXO*ZINEZV(JROF)+PINDX(JROF)*(_ONE_-ZINEZV(JROF))
-        PSINCO(JROF,JLEV)=ZTYO*ZINEZV(JROF)+PINDY(JROF)*(_ONE_-ZINEZV(JROF))
+!     * compute new origin point:
+      DO JLEV=1,NFLEVG
+        DO JROF=KSTART,KPROF
+!         * old rotation and vector deplacement:
+          ZPP=PQX(JROF,JLEV)*PGNORDM(JROF)-PQY(JROF,JLEV)*PGNORDL(JROF)
+          ZQQ=PQY(JROF,JLEV)*PGNORDM(JROF)+PQX(JROF,JLEV)*PGNORDL(JROF)
+!         * new estimate of trajectory wind:
+          ZUT1(JROF,JLEV)=RW2TLFF*_HALF_*(PUT1(JROF,JLEV) + ZUZ9(JROF,JLEV))&
+           &+(_ONE_-RW2TLFF)*PUF(JROF,JLEV)
+          ZVT1(JROF,JLEV)=RW2TLFF*_HALF_*(PVT1(JROF,JLEV) + ZVZ9(JROF,JLEV))&
+           &+(_ONE_-RW2TLFF)*PVF(JROF,JLEV)
+!         * subtract old estimate of advected Coriolis term:
+          IF (L2TLFF) THEN
+            PUT1(JROF,JLEV)=PUT1(JROF,JLEV)&
+             &-ZPP*PU9(JROF,JLEV)-ZQQ*PV9(JROF,JLEV)
+            PVT1(JROF,JLEV)=PVT1(JROF,JLEV)&
+             &+ZQQ*PU9(JROF,JLEV)-ZPP*PV9(JROF,JLEV)
+          ENDIF
+!         * compute new origin point:
+          ZTXO=PINDX(JROF)-_TWO_*ZUT1(JROF,JLEV)*ZGMDTX(JROF)
+          ZTYO=PINDY(JROF)-_TWO_*ZVT1(JROF,JLEV)*ZGMDTY(JROF)
+          ZLON(JROF,JLEV)=ZTXO*ZINEZV(JROF)+PINDX(JROF)*(_ONE_-ZINEZV(JROF))
+          ZLAT(JROF,JLEV)=ZTYO*ZINEZV(JROF)+PINDY(JROF)*(_ONE_-ZINEZV(JROF))
+          ZTXO=MIN(MAX(ZTXO,ZDLUN),ZDLUX)
+          ZTYO=MIN(MAX(ZTYO,ZDGUN),ZDGUX)
+          PCOSCO(JROF,JLEV)=ZTXO*ZINEZV(JROF)+PINDX(JROF)*(_ONE_-ZINEZV(JROF))
+          PSINCO(JROF,JLEV)=ZTYO*ZINEZV(JROF)+PINDY(JROF)*(_ONE_-ZINEZV(JROF))
+        ENDDO
       ENDDO
-    ENDDO
-!   * compute rotation matrix and Coriolis term at the new origin point.
-    CALL ELARCHE(KPROMA,KSTART,KPROF,NFLEVG &
-     &,PGEMU,PGSQM2,PGECLO,PGESLO &
-     &,PCOSCO,PSINCO,PQX,PQY,ZLON,ZLAT)
-    IF (L2TLFF) THEN
-      PU9(KSTART:KPROF,1:NFLEVG)=ZLON(KSTART:KPROF,1:NFLEVG)
-      PV9(KSTART:KPROF,1:NFLEVG)=ZLAT(KSTART:KPROF,1:NFLEVG)
-!     * add new estimate of advected Coriolis term:
+!     * compute rotation matrix and Coriolis term at the new origin point.
+      CALL ELARCHE(KPROMA,KSTART,KPROF,NFLEVG &
+       &,PGEMU,PGSQM2,PGECLO,PGESLO &
+       &,PCOSCO,PSINCO,PQX,PQY,ZLON,ZLAT)
+      IF (L2TLFF) THEN
+        PU9(KSTART:KPROF,1:NFLEVG)=ZLON(KSTART:KPROF,1:NFLEVG)
+        PV9(KSTART:KPROF,1:NFLEVG)=ZLAT(KSTART:KPROF,1:NFLEVG)
+!       * add new estimate of advected Coriolis term:
+        DO JLEV=1,NFLEVG
+          DO JROF=KSTART,KPROF
+            ZPP=PQX(JROF,JLEV)*PGNORDM(JROF)-PQY(JROF,JLEV)*PGNORDL(JROF)
+            ZQQ=PQY(JROF,JLEV)*PGNORDM(JROF)+PQX(JROF,JLEV)*PGNORDL(JROF)
+            PUT1(JROF,JLEV)=PUT1(JROF,JLEV)&
+             &+ZPP*PU9(JROF,JLEV)+ZQQ*PV9(JROF,JLEV)
+            PVT1(JROF,JLEV)=PVT1(JROF,JLEV)&
+             &-ZQQ*PU9(JROF,JLEV)+ZPP*PV9(JROF,JLEV)
+          ENDDO
+        ENDDO
+      ENDIF
+
+    ELSE
+
+!     * compute new origin point:
       DO JLEV=1,NFLEVG
         DO JROF=KSTART,KPROF
           ZPP=PQX(JROF,JLEV)*PGNORDM(JROF)-PQY(JROF,JLEV)*PGNORDL(JROF)
           ZQQ=PQY(JROF,JLEV)*PGNORDM(JROF)+PQX(JROF,JLEV)*PGNORDL(JROF)
-          PUT1(JROF,JLEV)=PUT1(JROF,JLEV)&
-           &+ZPP*PU9(JROF,JLEV)+ZQQ*PV9(JROF,JLEV)
-          PVT1(JROF,JLEV)=PVT1(JROF,JLEV)&
-           &-ZQQ*PU9(JROF,JLEV)+ZPP*PV9(JROF,JLEV)
+          ZPP9=PQX(JROF,JLEV)
+          ZQQ9=PQY(JROF,JLEV)
+          ZPP1=PGNORDM(JROF)
+          ZQQ1=-PGNORDL(JROF)
+!         * new estimate of trajectory wind:
+          ZUT1(JROF,JLEV)=RW2TLFF*_HALF_*(&
+           &ZPP1*PUT1(JROF,JLEV)+ZQQ1*PVT1(JROF,JLEV)&
+           &+ZPP9*ZUZ9(JROF,JLEV)+ZQQ9*ZVZ9(JROF,JLEV))&
+           &+(_ONE_-RW2TLFF)*(ZPP1*PUF(JROF,JLEV)+ZQQ1*PVF(JROF,JLEV))
+          ZVT1(JROF,JLEV)=RW2TLFF*_HALF_*(&
+           &-ZQQ1*PUT1(JROF,JLEV)+ZPP1*PVT1(JROF,JLEV)&
+           &-ZQQ9*ZUZ9(JROF,JLEV)+ZPP9*ZVZ9(JROF,JLEV))&
+           &+(_ONE_-RW2TLFF)*(-ZQQ1*PUF(JROF,JLEV)+ZPP1*PVF(JROF,JLEV))
+!         * subtract old estimate of advected Coriolis term:
+          IF (L2TLFF) THEN
+            PUT1(JROF,JLEV)=PUT1(JROF,JLEV)&
+             &-ZPP*PU9(JROF,JLEV)-ZQQ*PV9(JROF,JLEV)
+            PVT1(JROF,JLEV)=PVT1(JROF,JLEV)&
+             &+ZQQ*PU9(JROF,JLEV)-ZPP*PV9(JROF,JLEV)
+          ENDIF
+!         * compute new origin point:
+          ZPHI=_HALF_*RTDT*SQRT(ZUT1(JROF,JLEV)*ZUT1(JROF,JLEV)&
+           &+ZVT1(JROF,JLEV)*ZVT1(JROF,JLEV))/RA
+          ZCOPHI=_ONE_-_HALF_*ZPHI*ZPHI
+          ZSINX=ZCOPHI*RTDT*(_ONE_-ZPHI*ZPHI/6.0_JPRB)/RA
+          PSINLA(JROF,JLEV)=PGEMU(JROF)*(_TWO_*ZCOPHI*ZCOPHI-_ONE_)&
+           &-ZVT1(JROF,JLEV)*PGSQM2(JROF)*ZSINX
+          PCOSCO(JROF,JLEV)=PGSQM2(JROF)*(_TWO_*ZCOPHI*ZCOPHI-_ONE_)&
+           &+ZVT1(JROF,JLEV)*PGEMU(JROF)*ZSINX
+          PSINCO(JROF,JLEV)=-ZUT1(JROF,JLEV)*ZSINX
+          PCOPHI(JROF,JLEV)=_TWO_*ZCOPHI*ZCOPHI-_ONE_
         ENDDO
       ENDDO
-    ENDIF
-
-  ELSE
-
-!   * compute new origin point:
-    DO JLEV=1,NFLEVG
-      DO JROF=KSTART,KPROF
-        ZPP=PQX(JROF,JLEV)*PGNORDM(JROF)-PQY(JROF,JLEV)*PGNORDL(JROF)
-        ZQQ=PQY(JROF,JLEV)*PGNORDM(JROF)+PQX(JROF,JLEV)*PGNORDL(JROF)
-        ZPP9=PQX(JROF,JLEV)
-        ZQQ9=PQY(JROF,JLEV)
-        ZPP1=PGNORDM(JROF)
-        ZQQ1=-PGNORDL(JROF)
-!       * new estimate of trajectory wind:
-        ZUT1(JROF,JLEV)=RW2TLFF*_HALF_*(&
-         &ZPP1*PUT1(JROF,JLEV)+ZQQ1*PVT1(JROF,JLEV)&
-         &+ZPP9*ZUZ9(JROF,JLEV)+ZQQ9*ZVZ9(JROF,JLEV))&
-         &+(_ONE_-RW2TLFF)*(ZPP1*PUF(JROF,JLEV)+ZQQ1*PVF(JROF,JLEV))
-        ZVT1(JROF,JLEV)=RW2TLFF*_HALF_*(&
-         &-ZQQ1*PUT1(JROF,JLEV)+ZPP1*PVT1(JROF,JLEV)&
-         &-ZQQ9*ZUZ9(JROF,JLEV)+ZPP9*ZVZ9(JROF,JLEV))&
-         &+(_ONE_-RW2TLFF)*(-ZQQ1*PUF(JROF,JLEV)+ZPP1*PVF(JROF,JLEV))
-!       * subtract old estimate of advected Coriolis term:
-        IF (L2TLFF) THEN
-          PUT1(JROF,JLEV)=PUT1(JROF,JLEV)&
-           &-ZPP*PU9(JROF,JLEV)-ZQQ*PV9(JROF,JLEV)
-          PVT1(JROF,JLEV)=PVT1(JROF,JLEV)&
-           &+ZQQ*PU9(JROF,JLEV)-ZPP*PV9(JROF,JLEV)
-        ENDIF
-!       * compute new origin point:
-        ZPHI=_HALF_*RTDT*SQRT(ZUT1(JROF,JLEV)*ZUT1(JROF,JLEV)&
-         &+ZVT1(JROF,JLEV)*ZVT1(JROF,JLEV))/RA
-        ZCOPHI=_ONE_-_HALF_*ZPHI*ZPHI
-        ZSINX=ZCOPHI*RTDT*(_ONE_-ZPHI*ZPHI/6.0_JPRB)/RA
-        PSINLA(JROF,JLEV)=PGEMU(JROF)*(_TWO_*ZCOPHI*ZCOPHI-_ONE_)&
-         &-ZVT1(JROF,JLEV)*PGSQM2(JROF)*ZSINX
-        PCOSCO(JROF,JLEV)=PGSQM2(JROF)*(_TWO_*ZCOPHI*ZCOPHI-_ONE_)&
-         &+ZVT1(JROF,JLEV)*PGEMU(JROF)*ZSINX
-        PSINCO(JROF,JLEV)=-ZUT1(JROF,JLEV)*ZSINX
-        PCOPHI(JROF,JLEV)=_TWO_*ZCOPHI*ZCOPHI-_ONE_
-      ENDDO
-    ENDDO
-!   * compute rotation matrix and Coriolis term at the new origin point.
-    CALL LARCHE(KPROMA,KSTART,KPROF,NFLEVG,NSTTYP,ZDSTRET &
-     &,RC2M1,RC2P1,RPI,ZDEPI,RLOCEN,RMUCEN &
-     &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
-     &,PCOSCO,PSINCO,PSINLA,PCOPHI,1,ZLON,ZLAT,PQX,PQY)
-    IF (L2TLFF) THEN
-      CALL LACONE(KPROMA,KSTART,KPROF,NFLEVG,NSTTYP &
-       &,ROMEGA,ZDSTRET,RC2M1,RC2P1,RMUCEN,RA,RPI &
-       &,ZLON,ZLAT,PU9,PV9)
-!     * add new estimate of advected Coriolis term:
-      DO JLEV=1,NFLEVG
-        DO JROF=KSTART,KPROF
-          ZPP=PQX(JROF,JLEV)*PGNORDM(JROF)-PQY(JROF,JLEV)*PGNORDL(JROF)
-          ZQQ=PQY(JROF,JLEV)*PGNORDM(JROF)+PQX(JROF,JLEV)*PGNORDL(JROF)
-          PUT1(JROF,JLEV)=PUT1(JROF,JLEV)&
-           &+ZPP*PU9(JROF,JLEV)+ZQQ*PV9(JROF,JLEV)
-          PVT1(JROF,JLEV)=PVT1(JROF,JLEV)&
-           &-ZQQ*PU9(JROF,JLEV)+ZPP*PV9(JROF,JLEV)
+!     * compute rotation matrix and Coriolis term at the new origin point.
+      CALL LARCHE(KPROMA,KSTART,KPROF,NFLEVG,NSTTYP,ZDSTRET &
+       &,RC2M1,RC2P1,RPI,ZDEPI,RLOCEN,RMUCEN &
+       &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
+       &,PCOSCO,PSINCO,PSINLA,PCOPHI,1,ZLON,ZLAT,PQX,PQY)
+      IF (L2TLFF) THEN
+        CALL LACONE(KPROMA,KSTART,KPROF,NFLEVG,NSTTYP &
+         &,ROMEGA,ZDSTRET,RC2M1,RC2P1,RMUCEN,RA,RPI &
+         &,ZLON,ZLAT,PU9,PV9)
+!       * add new estimate of advected Coriolis term:
+        DO JLEV=1,NFLEVG
+          DO JROF=KSTART,KPROF
+            ZPP=PQX(JROF,JLEV)*PGNORDM(JROF)-PQY(JROF,JLEV)*PGNORDL(JROF)
+            ZQQ=PQY(JROF,JLEV)*PGNORDM(JROF)+PQX(JROF,JLEV)*PGNORDL(JROF)
+            PUT1(JROF,JLEV)=PUT1(JROF,JLEV)&
+             &+ZPP*PU9(JROF,JLEV)+ZQQ*PV9(JROF,JLEV)
+            PVT1(JROF,JLEV)=PVT1(JROF,JLEV)&
+             &-ZQQ*PU9(JROF,JLEV)+ZPP*PV9(JROF,JLEV)
+          ENDDO
         ENDDO
-      ENDDO
+      ENDIF
+
     ENDIF
 
   ENDIF
 
-ENDIF
-
-! === begin of obsolete SLNI3TL scheme ========================================
-
-!        4.5   ADD ADDITIONAL CONTRIBUTIONS FOR SLNI SCHEME.
-
-IF (LVENIN) THEN
-
-  DO JLEV=1,NFLEVG
-    DO JROF=KSTART,KPROF
-      ZDV=_HALF_*(VETAF(JLEV)-PLEV(JROF,JLEV))
-      ZPP=PQX(JROF,JLEV)*PGNORDM(JROF)-PQY(JROF,JLEV)*PGNORDL(JROF)
-      ZQQ=PQY(JROF,JLEV)*PGNORDM(JROF)+PQX(JROF,JLEV)*PGNORDL(JROF)
-      PUT1(JROF,JLEV)=PUT1(JROF,JLEV)&
-       &+ZDV*(PUZ0(JROF,JLEV)*ZESGP &
-       &+(ZPP*ZUZ9(JROF,JLEV)+ZQQ*ZVZ9(JROF,JLEV))&
-       &*ZESGM)
-      PVT1(JROF,JLEV)=PVT1(JROF,JLEV)&
-       &+ZDV*(PVZ0(JROF,JLEV)*ZESGP &
-       &+(-ZQQ*ZUZ9(JROF,JLEV)+ZPP*ZVZ9(JROF,JLEV))&
-       &*ZESGM)
-    ENDDO
-  ENDDO
-
-  DO JLEV=1,NFLEVG
-    DO JROF=KSTART,KPROF
-      ZDV=_HALF_*(VETAF(JLEV)-PLEV(JROF,JLEV))
-      PTT1(JROF,JLEV)=PTT1(JROF,JLEV)+ZDV*(ZTZ9(JROF,JLEV)&
-       &*ZESGM+PTZ0(JROF,JLEV)*ZESGP)
-      PQT1(JROF,JLEV)=PQT1(JROF,JLEV)+ZDV*(ZQZ9(JROF,JLEV)&
-       &*ZESGM+PQZ0(JROF,JLEV)*ZESGP )
-      IF(LLADVO3) THEN
-        PO3T1(JROF,JLEV)=PO3T1(JROF,JLEV)+ZDV*&
-         &(ZO3Z9(JROF,JLEV)*ZESGM+PO3Z0(JROF,JLEV)*ZESGP)
-      ENDIF
-      IF(LLADVL) THEN
-        PLT1(JROF,JLEV)=PLT1(JROF,JLEV)+ZDV*&
-         &(ZLZ9(JROF,JLEV)*ZESGM+PLZ0(JROF,JLEV)*ZESGP)
-      ENDIF
-      IF(LLADVI) THEN
-        PIT1(JROF,JLEV)=PIT1(JROF,JLEV)+ZDV*&
-         &(ZIZ9(JROF,JLEV)*ZESGM+PIZ0(JROF,JLEV)*ZESGP)
-      ENDIF
-      IF(LLADVA) THEN
-        PAT1(JROF,JLEV)=PAT1(JROF,JLEV)+ZDV*&
-         &(ZAZ9(JROF,JLEV)*ZESGM+PAZ0(JROF,JLEV)*ZESGP)
-      ENDIF
-    ENDDO
-  ENDDO
-
-  DO JVAR=1,NFPASS
-    DO JLEV=1,NFLEVG
-      DO JROF=KSTART,KPROF
-        ZDV=_HALF_*(VETAF(JLEV)-PLEV(JROF,JLEV))
-        PSVT1(JROF,JLEV,JVAR)=PSVT1(JROF,JLEV,JVAR)&
-         &+ZDV*(ZSVZ9(JROF,JLEV,JVAR)*ZESGM &
-         &+PSVZ0(JROF,JLEV,JVAR)*ZESGP )
-      ENDDO
-    ENDDO
-  ENDDO
 
 ENDIF
-
-! ===  end  of obsolete SLNI3TL scheme ========================================
 
 !     ------------------------------------------------------------------
 
-!*       5.    DEALLOCATIONS
+!*       3.    INTERPOLATIONS AT THE ORIGIN POINT AND UPDATE EQNS RHS
+!              FOR CASE LFULLIMP_A2=.TRUE.
+!              ------------------------------------------------------
+
+IF (LFULLIMP_A2) THEN
+
+!        3.1   INTERPOLATIONS.
+
+  CALL LAINOR(CDCONF,LDFULLIMP &
+   &,KASLB1,KPROMA,KPROMVC &
+   &,KSTART,KPROF,NFLEVG,KFLDN,KFLDX &
+   &,IHVIO,LHVSV,LHVO3,LFINDVSEP,LLADJO &
+   &,LVERCOR,LADVFW &
+   &,NFPASS,KBUF &
+   &,NVLAG,NWLAG,NTLAG,NSVDLAG,NSPDLAG &
+   &,LRPLANE,LNHDYN &
+   &,LQMW,LQMHW,LQMT,LQMHT,LQMP,LQMHP,LQMQ,LQMHQ &
+   &,LQMV,LQMHV,LQMVD,LQMHVD,LQMPD,LQMHPD &
+   &,LDSLPHY,LLADVO3,LLADVL,LLADVI,LLADVA,LL2TLFFO &
+   &,PURL9,PVRL9 &
+   &,PUL9,PVL9,PUL0,PVL0,PTL9,PTL0,PQL9 &
+   &,PO3L9,PLL9,PIL9,PAL9,PSVL9,PCL9,PX9 &
+   &,PSVDL9,PSVDL0,PSPDL9,PSPDL0,PYL9 &
+   &,PVCRSSAL9 &
+   &,PULP9,PVLP9,PTLP9,PQLP9,PO3LP9,PLLP9,PILP9,PALP9 &
+   &,NSTTYP,ZDSTRET,RC2M1,RC2P1,RPI,ZDEPI &
+   &,RLOCEN,RMUCEN &
+   &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
+   &,PCOSCO,PSINCO,PSINLA,PCOPHI &
+   &,KL0,KLH0,PDLO &
+   &,PDLAT,PCLA,KLEV,PDVER,PVINTW,PVDERW,PHVW &
+   &,KVSEPC,KVSEPL &
+   &,ZLON,ZLAT &
+   &,PQX,PQY &
+   &,PDP9,PU9,PV9,PT9,PQ9 &
+   &,PO39,PL9,PI9,PA9,ZSV9,PC9,ZSVD9,ZSPD9,ZY9 &
+   &,ZVCRSSA9 &
+   &,ZUZ9,ZVZ9 &
+   &,ZUP9,ZVP9,ZTP9,ZQP9,PO3P9,ZLP9,ZIP9,ZAP9 &
+   &,'LAINOR')
+
+!*       3.2   ADD QUANTITIES INTERPOLATED AT THE ORIGIN POINT TO EQNS RHS.
+
+  DO JLEV=1,NFLEVG
+    DO JROF=KSTART,KPROF
+      ZQ(JROF,JLEV)=PQT1(JROF,JLEV)
+    ENDDO
+  ENDDO
+  
+  DO JLEV=1,NFLEVG
+    DO JROF=KSTART,KPROF
+      ZPP=PQX(JROF,JLEV)*PGNORDM(JROF)-PQY(JROF,JLEV)*PGNORDL(JROF)
+      ZQQ=PQY(JROF,JLEV)*PGNORDM(JROF)+PQX(JROF,JLEV)*PGNORDL(JROF)
+      PUT1(JROF,JLEV)=PUT1(JROF,JLEV)+ &
+       &(_ONE_-BCOR)*TSPHY*(ZPP*ZUP9(JROF,JLEV)+ZQQ*ZVP9(JROF,JLEV))
+      PVT1(JROF,JLEV)=PVT1(JROF,JLEV)+ &
+       &(_ONE_-BCOR)*TSPHY*(-ZQQ*ZUP9(JROF,JLEV)+ZPP*ZVP9(JROF,JLEV))
+      PTT1(JROF,JLEV)=PTT1(JROF,JLEV)+(_ONE_-BCOR)*TSPHY*ZTP9(JROF,JLEV)
+      PQT1(JROF,JLEV)=PQT1(JROF,JLEV)+(_ONE_-BCOR)*TSPHY*ZQP9(JROF,JLEV)
+      PLT1(JROF,JLEV)=PLT1(JROF,JLEV)+(_ONE_-BCOR)*TSPHY*ZLP9(JROF,JLEV)
+      PIT1(JROF,JLEV)=PIT1(JROF,JLEV)+(_ONE_-BCOR)*TSPHY*ZIP9(JROF,JLEV)
+      PAT1(JROF,JLEV)=PAT1(JROF,JLEV)+(_ONE_-BCOR)*TSPHY*ZAP9(JROF,JLEV)
+    ENDDO
+  ENDDO
+  
+  CALL Q_FIX(KSTART,KPROF,PQT1,ZQ,PSPT1)
+
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       4.    DEALLOCATIONS
 !              -------------
 
 IF( LDSLPHY ) THEN
+  IF( ALLOCATED(ZUP9) ) DEALLOCATE(ZUP9)
+  IF( ALLOCATED(ZVP9) ) DEALLOCATE(ZVP9)
+ENDIF
+
+IF( LFULLIMP_A2 ) THEN
+  IF( ALLOCATED(ZUP9) ) DEALLOCATE(ZUP9)
+  IF( ALLOCATED(ZVP9) ) DEALLOCATE(ZVP9)
+  IF( ALLOCATED(ZTP9) ) DEALLOCATE(ZTP9)
+  IF( ALLOCATED(ZQP9) ) DEALLOCATE(ZQP9)
+  IF( ALLOCATED(ZLP9) ) DEALLOCATE(ZLP9)
+  IF( ALLOCATED(ZIP9) ) DEALLOCATE(ZIP9)
+  IF( ALLOCATED(ZAP9) ) DEALLOCATE(ZAP9)
+  IF( ALLOCATED(ZQ) ) DEALLOCATE(ZQ)
+ENDIF
+
+IF( LLFULLIMP) THEN
   IF( ALLOCATED(ZUP9) ) DEALLOCATE(ZUP9)
   IF( ALLOCATED(ZVP9) ) DEALLOCATE(ZVP9)
 ENDIF

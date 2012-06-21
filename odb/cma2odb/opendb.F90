@@ -14,12 +14,15 @@ INTEGER_M    , intent(inout) :: kinfo(kinfolen)
 character(len=*), intent(in) :: cdname
 character(len=*), intent(in) :: cdstat
 character(len=len(cdname)) :: CLname
-INTEGER_M :: j, inpools, ihandle, idebug
+INTEGER_M :: j, jj, inpools, ihandle, idebug
 INTEGER_M, parameter :: jpdef_debug = 0 ! Default debugging : 0=OFF, 1=ON
 INTEGER_M, external :: isopendb
 INTEGER_M imxupd
 logical LLtranslator
 logical, save :: first_time = .TRUE.
+#include "inumtdef.h"
+!ss: removed!$OMP SINGLE
+WRITE(0,*)it,': OPENDB("'//trim(cdname)//'")'
 
 LLtranslator = (NUPTRA == -9999) ! Set to this number in odbtools.F90 to indicate a kind of translator
 
@@ -65,6 +68,55 @@ endif
 CALL util_igetenv('ODB_DEBUG', jpdef_debug, idebug)
 L_debug = (idebug == -1 .or. idebug == ODBMP_myproc)
 
+if (.not.ALLOCATED(o_)) then
+  WRITE(0,*) ODBMP_myproc,it,': Allocating o_(:)-structure with inumt =',inumt,' elements'
+  allocate(o_(inumt))
+  o_(:)%cactiveretr = ' '
+  o_(:)%allocated_satpred = .FALSE.
+  o_(:)%allocated_satslev = .FALSE.
+  o_(:)%nrows_robhdr = 0
+  o_(:)%ncols_robhdr = 0
+  o_(:)%nrows_satslev = 0
+  o_(:)%ncols_satslev = 0
+  o_(:)%nrows_satpred = 0
+  o_(:)%ncols_satpred = 0
+  o_(:)%nrows_satbody = 0
+  o_(:)%ncols_satbody = 0
+  o_(:)%nrows_sathdr = 0
+  o_(:)%ncols_sathdr = 0
+  o_(:)%nrows_mobody = 0
+  o_(:)%ncols_mobody = 0
+  o_(:)%nrows_mobhdr = 0
+  o_(:)%ncols_mobhdr = 0
+  o_(:)%nrows_satmlev = 0
+  o_(:)%ncols_satmlev = 0
+  o_(:)%nrows_robody = 0
+  o_(:)%ncols_robody = 0
+  o_(:)%nrows_mobsu = 0
+  o_(:)%ncols_mobsu = 0
+  o_(:)%nrows_robsu = 0
+  o_(:)%ncols_robsu = 0
+  o_(:)%nrows_robddr = 0
+  o_(:)%ncols_robddr = 0
+  do jj=1,inumt
+    nullify(o_(jj)%robhdr)
+    nullify(o_(jj)%satslev)
+    nullify(o_(jj)%satpred)
+    nullify(o_(jj)%satbody)
+    nullify(o_(jj)%sathdr)
+    nullify(o_(jj)%mobody)
+    nullify(o_(jj)%mobhdr)
+    nullify(o_(jj)%satmlev)
+    nullify(o_(jj)%robody)
+    nullify(o_(jj)%mobsu)
+    nullify(o_(jj)%robsu)
+    nullify(o_(jj)%robddr)
+    nullify(o_(jj)%mlnkh2b)
+    nullify(o_(jj)%mlnkh2sat)
+  enddo
+endif
+WRITE(0,*)ODBMP_myproc,it,': size(o_),shape(o_)=',size(o_),shape(o_)
+
 if (first_time) then
   imxupd = ODB_getval(ihandle, '$nmxupd')
   if (imxupd < 1) imxupd = JPMXUP
@@ -84,5 +136,6 @@ if (L_debug) CALL codb_print_vars(1, 'OPENDB("'//trim(cdname)//'")')
 if (LLtranslator) then
   if (NULOUT /= 20) NULOUT = 0
 endif
+!ss: removed!$OMP END SINGLE
 
 END SUBROUTINE opendb

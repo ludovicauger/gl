@@ -4,7 +4,7 @@ SUBROUTINE LARMESTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN &
           &,KITER,LDPLANE,LDSETTLS,LDELTRA &
           &,PURL0,PVRL0,PWRL0,PURL,PVRL,PWRL &
           &,PURL05,PVRL05,PWRL05,PURL5,PVRL5,PWRL5 &
-          &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
+          &,PVETAF,PVETAH,KVAUTF,PVCUICO,KRLEVX,PVRLEVX &
           &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
           &,PDTSA,PDTS62,PDTS22,PDT &
           &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2 &
@@ -88,11 +88,9 @@ SUBROUTINE LARMESTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN &
 !          PVETAH  - Values of ETA at half levels.
 !          KVAUTF  - Help table for vertical box search: gives the number
 !                    of the layer immediately above eta.
-!          KVAUTN  - Help table for vertical box search: gives the number
-!                    of the closest layer.
 !          PVCUICO - Contains denominators of the weights of cubic
 !                    vertical interpolations.
-!          KRLEVX  - Dimension of KVAUTF and KVAUTN.
+!          KRLEVX  - Dimension of KVAUTF
 !          PVRLEVX - REAL(KRLEVX).
 !          KSTTYP  - 1: Not tilted pole;  2: Tilted pole.
 !          PDSTRET - 2*c (where c is the stretching factor).
@@ -260,7 +258,6 @@ REAL_B,INTENT(IN) ::  PVETAF(0:KFLEV+1)
 REAL_B,INTENT(IN) ::  PVETAH(0:KFLEV)
 INTEGER_M,INTENT(IN) ::  KRLEVX
 INTEGER_M,INTENT(IN) ::  KVAUTF(0:KRLEVX)
-INTEGER_M,INTENT(IN) ::  KVAUTN(0:KRLEVX)
 REAL_B,INTENT(IN) ::  PVCUICO(4,0:KFLEV-1)
 REAL_B,INTENT(IN) ::  PVRLEVX
 INTEGER_M,INTENT(IN) ::  KSTTYP
@@ -338,7 +335,7 @@ REAL_B :: ZVF5(KPROMA,KFLEV)
 REAL_B :: ZWF5(KPROMA,KFLEV)
 
 ! * LOCAL INTEGER ARRAYS:
-INTEGER_M :: IWISA(4)
+INTEGER_M :: IWISA
 
 ! * LOCAL INTEGER SCALARS:
 INTEGER_M :: IROT, JITER, JLEV, &
@@ -362,9 +359,6 @@ IF(CDLOCK /= 'LARMESTL') CALL ABOR1('LARMESTL: BAD NUMBER OF ARGUMENTS!')
 
 !*       1.    PRELIMINARY INITIALISATIONS AND TESTS.
 !              --------------------------------------
-
-IWISA(3)=0
-IWISA(4)=0
 
 IF((LDSETTLS.OR.LDELTRA).AND.(KITER > 1)) THEN
   ZDTS22=PDTS22*4
@@ -557,8 +551,7 @@ DO JITER=1,KITER
 !   the origin point "O" instead of at the medium point "M".
 !   In the other cases the wind is interpolated at "M".
 
-    IWISA(1)=1
-    IWISA(2)=3
+    IWISA=1
     IROT=1
 
     CALL LARCINATL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
@@ -570,7 +563,7 @@ DO JITER=1,KITER
      &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
      &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV &
      &,PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,PLEV5 &
-     &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
+     &,PVETAF,PVETAH,KVAUTF,PVCUICO,KRLEVX,PVRLEVX &
      &,PURL0,PVRL0,PWRL0 &
      &,PURL05,PVRL05,PWRL05 &
      &,PLON,PLAT &

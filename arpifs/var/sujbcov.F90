@@ -4,7 +4,7 @@ SUBROUTINE SUJBCOV
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
-USE YOMJG    , ONLY : LNONSEP  ,LJBTEST  ,LJBENER  ,NJBVERB
+USE YOMJG    , ONLY : LJBTEST  ,LJBENER  ,NJBVERB
 USE YOMLUN   , ONLY : NULOUT
 
 #ifdef DOC
@@ -22,6 +22,7 @@ USE YOMLUN   , ONLY : NULOUT
 !     Method.
 !     -------
 !        Read data from specific files.
+!        Apply compact support to files if required.
 !        Build error covariance operator or its inverse, including
 !         spectral and gridpoint correlations, gridpoint variances,
 !         mapping from model to error variables (e.g. balance).
@@ -69,21 +70,15 @@ CLINE='----------------------------------'
 
 !           1.1 Select and describe type of Jb configuration
 
-IF (LNONSEP) THEN
-  CLJBTYPE='STABAL96'
-  WRITE(NULOUT,*) ' Using stat balance formulation ',CLJBTYPE
-  WRITE(NULOUT,*) ' developed at ECMWF in 1996 ','by J. Derber'
-ELSEIF (LJBENER) THEN
+IF (LJBENER) THEN
   CLJBTYPE='TOTENRGY'
   WRITE(NULOUT,*) ' Using a total energy formulation ',CLJBTYPE
   WRITE(NULOUT,*) ' to simulate a scaled energy inner product ',&
    &' (J. Barkmeijer, F. Bouttier ECMWF 1996)'
 ELSE
-  CLJBTYPE='SEP91'
-  WRITE(NULOUT,*) ' Using separable formulation ',CLJBTYPE
-  WRITE(NULOUT,*) ' developed at ECMWF in 1991 ',&
-   &' by W. Heckley, J.-N. Thepaut, P. Courtier'
-  CALL ABOR1('SUJBCOV:Jb option no longer implemented (no SUVPECM)')
+  CLJBTYPE='STABAL96'
+  WRITE(NULOUT,*) ' Using stat balance formulation ',CLJBTYPE
+  WRITE(NULOUT,*) ' developed at ECMWF in 1996 ','by J. Derber'
 ENDIF
 
 !     Insert above your favourite Jb configuration
@@ -118,8 +113,6 @@ CALL SUJBCOR(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,ZCOVU,ZCOVD,ZCOVQ,&
 !     Set up standard error profiles
 CALL SUJBSTD(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,ZCOVU,ZCOVD,ZCOVQ,&
              &ZCOVO3,SIZE(ZCOVP,1),SIZE(ZCOVP,3))
-!     Set up modification operators
-CALL SUJBMOD(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,SIZE(ZCOVP,1),SIZE(ZCOVP,3))
 !     Set up mapping between model and error space
 CALL SUJBMAP
 

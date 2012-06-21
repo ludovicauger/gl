@@ -9,23 +9,23 @@
 /*--- Defines functions:
 
   Initialization (a scalar):
-  CALL cmdb_reg('lat@hdr', 'MDBLAT', MDBLAT, rc)
+  CALL cmdb_reg('lat@hdr', 'MDBLAT', MDBLAT, it, rc)
 
   Initialization (a vector):
-  CALL cmdb_vecreg('initial@update', 'MDBIOM0', MDBIOM0, 1, JPMXUP, rc)
-  CALL cmdb_vecreg('LINK(body)@hdr', 'MLNK_hdr2body', MLNK_hdr2body, 1, 2, rc)
+  CALL cmdb_vecreg('initial@update', 'MDBIOM0', MDBIOM0, 1, JPMXUP, it, rc)
+  CALL cmdb_vecreg('LINK(body)@hdr', 'MLNK_hdr2body', MLNK_hdr2body, 1, 2, it, rc)
 
   Set MDBLAT to actual_column_index:
-  CALL cmdb_set('lat@hdr', actual_column_index, rc)
+  CALL cmdb_set('lat@hdr', actual_column_index, it, rc)
 
   Reset all MDBxxx -keys to MDIDB:
-  CALL cmdb_reset('*', reset_value, rc)
+  CALL cmdb_reset('*', reset_value, it, rc)
 
   Resets particular columns MDBxxx value to MDIDB:
-  CALL cmdb_reset('lat@hdr', reset_value, rc)
+  CALL cmdb_reset('lat@hdr', reset_value, it, rc)
 
   Inquire current value of MDBxxx -key:
-  CALL cmdb_get('lat@hdr', get_value, rc)
+  CALL cmdb_get('lat@hdr', get_value, it, rc)
 
   Debug printout to STDERR:
   CALL cmdb_debug(enforce=[0|1],message)
@@ -47,6 +47,7 @@ typedef struct _MDB_Hash_Table {
   char *colname;
   char *mdbname;
   int *mdbkey; /* Note: Fortran INTEGER address */
+  int it; /* thread id */
   struct _MDB_Hash_Table *collision;
 } MDB_Hash_Table;
 
@@ -56,9 +57,9 @@ PRIVATE uint hashmin = INT_MAX;
 PRIVATE uint hashmax = 0;
 
 PRIVATE uint
-Hash(const char *s)
+Hash(const uint u, const char *s)
 { 
-  uint hashval;
+  uint hashval = u;
   for (hashval = 0; *s ; s++) {
     hashval = (*s) + 31U * hashval;
   }
@@ -90,6 +91,7 @@ NewEntry(void)
   p->colname = NULL;
   p->mdbname = NULL;
   p->mdbkey  = NULL;
+  p->it = -1;
   p->collision = NULL;
   return p;
 }
@@ -110,6 +112,7 @@ cmdb_name_(const char *colname,
 	   const int mdbname_len)
 {
   int rc = 0;
+  int it = 1;
 
   DECL_FTN_CHAR(colname);
   DECL_FTN_CHAR(mdbname);
@@ -123,12 +126,12 @@ cmdb_name_(const char *colname,
 
     if (!hashtable) HashInit();
 
-    rc = index = Hash(p_colname);
+    rc = index = Hash(it, p_colname);
     p = hashtable[index];
 
     if (p) {
       while (p->colname) {
-	if (strequ(p->colname, p_colname)) {
+	if (p->it == it && strequ(p->colname, p_colname)) {
 	  strncpy(p_mdbname, p->mdbname, mdbname_len);
 	  break; /* The first occurence will do */
 	}
@@ -158,13 +161,14 @@ cmdb_name_(const char *colname,
 
 /*---
   Initialization (a scalar):
-  CALL cmdb_reg('lat@hdr', 'MDBLAT', MDBLAT, rc)
+  CALL cmdb_reg('lat@hdr', 'MDBLAT', MDBLAT, it, rc)
   ---*/
 
 PUBLIC void
 cmdb_reg_(const char *colname,
 	  const char *mdbname,
 	  int *mdbkey,
+	  const int *it,
 	  int *retcode,
 	  /* Hidden arguments */
 	  int colname_len,
@@ -181,7 +185,7 @@ cmdb_reg_(const char *colname,
   ALLOC_FTN_CHAR(colname);
   ALLOC_FTN_CHAR(mdbname);
 
-  rc = index = Hash(p_colname);
+  rc = index = Hash(*it, p_colname);
   hashmin = MIN(hashmin, index);
   hashmax = MAX(hashmax, index);
 
@@ -193,7 +197,7 @@ cmdb_reg_(const char *colname,
   }
   
   while (p->colname) {
-    if (strequ(p->colname, p_colname)) {
+    if (p->it == *it && strequ(p->colname, p_colname)) {
       if (strequ(p->mdbname, p_mdbname)) {
 	fprintf(stderr,
 		"cmdb_reg_: colname='%s' on mdbname='%s' already registered at 0x%x\n",
@@ -213,6 +217,7 @@ cmdb_reg_(const char *colname,
   p->colname = STRDUP(p_colname);
   p->mdbname = STRDUP(p_mdbname);
   p->mdbkey  = mdbkey;
+  p->it      = *it;
 
  finish:
   FREE_FTN_CHAR(mdbname);
@@ -223,8 +228,8 @@ cmdb_reg_(const char *colname,
 
 /*---
   Initialization (a vector):
-  CALL cmdb_vecreg('initial@update', 'MDBIOM0', MDBIOM0, 1, JPMXUP, rc)
-  CALL cmdb_vecreg('LINK(body)@hdr', 'MLNK_hdr2body', MLNK_hdr2body, 1, 2, rc)
+  CALL cmdb_vecreg('initial@update', 'MDBIOM0', MDBIOM0, 1, JPMXUP, it, rc)
+  CALL cmdb_vecreg('LINK(body)@hdr', 'MLNK_hdr2body', MLNK_hdr2body, 1, 2, it, rc)
   ---*/
 
 PUBLIC void
@@ -233,6 +238,7 @@ cmdb_vecreg_(const char *colname,
 	     int vecmdbkey[],
 	     const int *low,
 	     const int *high,
+	     const int *it,
 	     int *retcode,
 	     /* Hidden arguments */
 	     int colname_len,
@@ -261,7 +267,7 @@ cmdb_vecreg_(const char *colname,
     ALLOC(mdb, lenmdb);
     sprintf(mdb,"%s(1)",p_mdbname);
     addr = &vecmdbkey[k1-1];
-    cmdb_reg_(col, mdb, addr, &rc, lencol, lenmdb);
+    cmdb_reg_(col, mdb, addr, it, &rc, lencol, lenmdb);
     FREE(col);
     FREE(mdb);
     if (rc < 0) goto finish;
@@ -273,7 +279,7 @@ cmdb_vecreg_(const char *colname,
     ALLOC(mdb, lenmdb);
     sprintf(mdb,"%s(2)",p_mdbname);
     addr = &vecmdbkey[k2-1];
-    cmdb_reg_(col, mdb, addr, &rc, lencol, lenmdb);
+    cmdb_reg_(col, mdb, addr, it, &rc, lencol, lenmdb);
     FREE(col);
     FREE(mdb);
     if (rc < 0) goto finish;
@@ -317,7 +323,7 @@ cmdb_vecreg_(const char *colname,
 	sprintf(col,"%s__%d@%s",str,ABS(k),p+1);
 	sprintf(mdb,"%s(%d)",p_mdbname,ABS(k));
 	addr = &vecmdbkey[k-1];
-	cmdb_reg_(col, mdb, addr, &rc, strlen(col), strlen(mdb));
+	cmdb_reg_(col, mdb, addr, it, &rc, strlen(col), strlen(mdb));
 	if (rc < 0) break;
       }
       k1 = 0;
@@ -328,7 +334,7 @@ cmdb_vecreg_(const char *colname,
 	sprintf(col,"%s_%d@%s",str,k,p+1);
 	sprintf(mdb,"%s(%d)",p_mdbname,k);
 	addr = &vecmdbkey[k-1];
-	cmdb_reg_(col, mdb, addr, &rc, strlen(col), strlen(mdb));
+	cmdb_reg_(col, mdb, addr, it, &rc, strlen(col), strlen(mdb));
 	if (rc < 0) break;
       }
     }
@@ -357,13 +363,14 @@ cmdb_vecreg_(const char *colname,
 
 /*---
   Set MDBLAT to actual_column_index:
-  CALL cmdb_set('lat@hdr', actual_column_index, rc)
+  CALL cmdb_set('lat@hdr', actual_column_index, it, rc)
   ---*/
 
 
 PUBLIC void
 cmdb_set_(const char *colname,
 	  const int *actual_column_index,
+	  const int *it,
 	  int *retcode,
 	  /* Hidden arguments */
 	  int colname_len)
@@ -378,7 +385,7 @@ cmdb_set_(const char *colname,
 
   ALLOC_FTN_CHAR(colname);
 
-  rc = index = Hash(p_colname);
+  rc = index = Hash(*it, p_colname);
   p = hashtable[index];
 
   if (!p) {
@@ -390,7 +397,7 @@ cmdb_set_(const char *colname,
   }
   
   while (p->colname) {
-    if (strequ(p->colname, p_colname)) {
+    if (p->it == *it && strequ(p->colname, p_colname)) {
       *p->mdbkey = *actual_column_index;
       count++;
     }
@@ -416,16 +423,17 @@ cmdb_set_(const char *colname,
 
 /*---
   Reset all MDBxxx -keys to MDIDB:
-  CALL cmdb_reset('*', reset_value, rc)
+  CALL cmdb_reset('*', reset_value, it, rc)
 
   Resets particular columns MDBxxx value to MDIDB:
-  CALL cmdb_reset('lat@hdr', reset_value, rc)
+  CALL cmdb_reset('lat@hdr', reset_value, it, rc)
   ---*/
 
 
 PUBLIC void
 cmdb_reset_(const char *colname,
 	    int *reset_value,
+	    const int *it,
 	    int *retcode,
 	    /* Hidden arguments */
 	    int colname_len)
@@ -442,13 +450,13 @@ cmdb_reset_(const char *colname,
     for (j=hashmin; j<=hashmax; j++) {
       MDB_Hash_Table *p = hashtable[j];
       while (p) {
-	if (p->mdbkey) *p->mdbkey = *reset_value;
+	if (p->it == *it && p->mdbkey) *p->mdbkey = *reset_value;
 	p = p->collision;
       } /* while (p) */
     } /* for (j=hashmin; j<=hashmax; j++) */
   }
   else {
-    cmdb_set_(p_colname, reset_value, &rc, strlen(p_colname));
+    cmdb_set_(p_colname, reset_value, it, &rc, strlen(p_colname));
   }
 
  finish:
@@ -460,13 +468,14 @@ cmdb_reset_(const char *colname,
 
 /*---
   Inquire current value of MDBxxx -key:
-  CALL cmdb_get('lat@hdr', get_value, rc)
+  CALL cmdb_get('lat@hdr', get_value, it, rc)
   ---*/
 
 
 PUBLIC void
 cmdb_get_(const char *colname,
 	  int *get_value,
+	  const int *it,
 	  int *retcode,
 	  /* Hidden arguments */
 	  int colname_len)
@@ -480,7 +489,7 @@ cmdb_get_(const char *colname,
 
   ALLOC_FTN_CHAR(colname);
 
-  rc = index = Hash(p_colname);
+  rc = index = Hash(*it, p_colname);
   p = hashtable[index];
 
   if (!p) {
@@ -492,7 +501,7 @@ cmdb_get_(const char *colname,
   }
   
   while (p->colname) {
-    if (strequ(p->colname, p_colname)) break; /* The first occurence will do */
+    if (p->it == *it && strequ(p->colname, p_colname)) break; /* The first occurence will do */
     if (p->collision) 
       p = p->collision;
     else {
@@ -552,8 +561,8 @@ cmdb_debug_(const int *enforce,
       if (p) entries++;
       while (p) {
 	fprintf(stderr,
-		"hash#%d [hit#%d] : '%s' alias '%s' = %d (0x%x) at 0x%x\n",
-		j,k,
+		"hash#%d [hit#%d, thread#%d] : '%s' alias '%s' = %d (0x%x) at 0x%x\n",
+		j,k,p->it,
 		p->colname ? p->colname : NIL, 
 		p->mdbname ? p->mdbname : NIL,
 		*p->mdbkey, *p->mdbkey,

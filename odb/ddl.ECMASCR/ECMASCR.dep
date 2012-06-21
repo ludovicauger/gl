@@ -1,4 +1,4 @@
-#-- Last updated:  31-Jan-2000
+#-- Last updated:  04-Feb-2002
 
 DDLS=\
 	ECMASCR.ddl \
@@ -18,7 +18,7 @@ TABLES=\
 	hdr \
 	sat \
 	satob \
-    reo3 \
+	reo3 \
 	rtovs \
 	rtovs_slev \
 	rtovs_mlev \
@@ -42,7 +42,7 @@ VIEWS=\
 	a_body \
 	a_errstat \
 	a_hdr \
-    a_reo3 \
+	a_reo3 \
 	a_rtovs \
 	a_rtovs_body \
 	a_rtovs_mlev \
@@ -67,7 +67,7 @@ VIEWS=\
 	obsort_hdr \
 	obsort_hdr2body \
 	obsort_index \
-    obsort_reo3 \
+	obsort_reo3 \
 	obsort_rtovs \
 	obsort_rtovs_body \
 	obsort_rtovs_mlev \

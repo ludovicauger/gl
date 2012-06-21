@@ -1,6 +1,47 @@
 SUBROUTINE TRANSINV_MDLAD(PSPVOR,PSPDIV,PSPSP,PSPSV,PSPHV,PGP,&
  &LDERR,LDFSCOMP)
 
+!**** *TRANSINV_MDLAD * - Inverse transforms for model (adjoint)
+
+!     Purpose.  Perform inverse transform (spectral to gridpoint)
+!     --------
+
+!**   Interface.  CALL TRANSINV_MDLAD(...)
+!     ---------- 
+
+!     Explicit arguments : 
+!     --------------------
+!        PSPVOR - spectral vorticity
+!        PSPDIV - spectral divergence
+!        PSPSP  - spectral surface pressure
+!        PSPSV  - spectral passive scalar variables
+!        PSPHV  - spectral thermodynamic variables
+!        PGP    - gridpoint fields
+!        LDERR  - TRUE if derivatives required
+!        LDFSCOMP - true if "scientific" computations in fourier space req.
+
+!        Called by TRANSINVHAD
+
+
+!     Externals.
+!     ----------
+!     INV_TRANSAD - inverse transform (TRANS library)
+
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     Author.
+!     -------
+!        Mats Hamrud *ECMWF*
+
+!     Modifications.
+!     --------------
+!        Original : 00-10-25
+
+!     ------------------------------------------------------------------
+
+
 
 #include "tsmbkind.h"
 

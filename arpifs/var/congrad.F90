@@ -1,5 +1,5 @@
 subroutine congrad (px,pgrad,planc1,preduc,kmaxit,&
-                    &pgolubu,pgolubl,ldanerr,ldsolve)
+                    &pgolubu,pgolubl,ldevecs,ldanerr,ldsolve)
 
 !-----------------------------------------------------------------------
 !   CONGRAD - Lanczos algorithm linear equation and eigenvalue solver
@@ -19,7 +19,8 @@ subroutine congrad (px,pgrad,planc1,preduc,kmaxit,&
 !              preduc  -- required reduction in gradient norm.
 !              kmaxit  -- iteration stops if number of iterations
 !                         exceeds this value.
-!              ldanerr -- calculate eigenvectors and analysis error?
+!              ldevecs -- calculate eigenvectors?
+!              ldanerr -- calculate analysis error?
 !              ldsolve -- minimize the cost function?
 !      Outputs: px     -- improved guess at the vector which minimizes
 !                         the cost.
@@ -69,7 +70,7 @@ subroutine congrad (px,pgrad,planc1,preduc,kmaxit,&
 USE YOMCVA   , ONLY : SCALPSQRT_DV
 USE YOMVAR   , ONLY : NPCVECS  ,EVBCGL   ,LMPCGL
 USE YOMLUN   , ONLY : NULOUT
-USE YOMVCGL  , ONLY : VCGLPC   ,RCGLPC   ,VCGLEV   ,RCGLEV
+USE YOMVCGL  , ONLY : VCGLEV   ,RCGLEV
 USE YOM_DISTRIBUTED_VECTORS
 
 
@@ -78,9 +79,9 @@ IMPLICIT NONE
 
 type (distributed_vector), INTENT(INOUT) :: px,pgrad
 type (distributed_vector), INTENT(IN)    :: planc1
-REAL_B,                      INTENT(INOUT) :: preduc,pgolubu,pgolubl
-INTEGER_M,                   INTENT(IN)    :: kmaxit
-logical,                   INTENT(IN)    :: ldanerr, ldsolve
+REAL_B,                    INTENT(INOUT) :: preduc,pgolubu,pgolubl
+INTEGER_M,                 INTENT(IN)    :: kmaxit
+logical,                   INTENT(IN)    :: ldevecs, ldanerr, ldsolve
 
 REAL_B :: zbeta(2:kmaxit+1),zdelta(kmaxit),zv(kmaxit,kmaxit),&
      &zbnds(kmaxit),zritz(kmaxit),zwork(kmaxit,3),ztheta(kmaxit),&
@@ -103,6 +104,11 @@ REAL_B :: zbbarj, zbhatj, zbj, zbjm1, zbndlm, zbuj,&
 
 
 write (NULOUT,*) '---- Lanczos Solver ----'
+
+if (ldanerr .and. .not.ldevecs) then
+  write (NULOUT,*) 'Error: ldevecs must be set if ldanerr is set'
+  call ABOR1 ('congrad: ldanerr requires ldevecs')
+endif
 
 idprob = px%global_length
 
@@ -136,10 +142,12 @@ if (LMPCGL) call precond (idprob,px,+2)
 !---- so that J''b = I.)
 
 pgrad%local(:) = _HALF_ * pgrad%local(:) * scalpsqrt_dv%local(:)
+zgnorm  = SQRT( DOT_PRODUCT (pgrad,pgrad))
 
 if (LMPCGL) call precond (idprob,pgrad,-2)
 
 zcglwk(1)%local(:) = _HALF_ * planc1%local(:) * scalpsqrt_dv%local(:)
+if (LMPCGL) call precond (idprob,zcglwk,-2)
 znorm2l1           = DOT_PRODUCT(zcglwk(1),zcglwk(1))
 zcglwk(1)%local(:) = zcglwk(1)%local(:) / SQRT(znorm2l1)
 
@@ -148,7 +156,6 @@ zcglwk(1)%local(:) = zcglwk(1)%local(:) / SQRT(znorm2l1)
 zgrad0%local(:) = pgrad%local(:)
 zx0%local(:)    = px%local(:)
 
-zgnorm  = SQRT( DOT_PRODUCT (zgrad0,zgrad0))
 zqg0(1) = DOT_PRODUCT (zcglwk(1),zgrad0)
 
 !--- Lanczos iteration starts here
@@ -223,7 +230,10 @@ Lanczos_loop : DO
       zw%local(:) = zw%local(:) - zcglwk(j)%local(:)*zqg0(j)
     enddo
 
+    if (LMPCGL) call precond (idprob,zw,+2)
+
     preduc = SQRT(DOT_PRODUCT(zw,zw))/zgnorm
+    write (NULOUT,*) 'Reduction in norm of gradient is: ',preduc
   else
     preduc = _ONE_
   endif
@@ -301,7 +311,6 @@ Lanczos_loop : DO
   endif
 
   write (NULOUT,*) 'congrad: End of iteration: ',iter
-  if (ldsolve)write (NULOUT,*) 'Reduction in norm of gradient is: ',preduc
   write (NULOUT,'(/)')
 
   if (iter >= kmaxit .or. preduc <= zreqrd) EXIT Lanczos_loop
@@ -328,7 +337,7 @@ endif
 !--- Calculate sufficiently converged eigenvectors of the
 !--- preconditioned Hessian
 
-if (ldanerr) then
+if (ldevecs) then
   zbndlm = EVBCGL
   zbnds(1:iter) = zbnds(1:iter)/zritz(1:iter)
 
@@ -336,8 +345,7 @@ if (ldanerr) then
    &zv,zcglwk,ingood,ztheta)
 
   if (ingood == 0) then
-    write (NULOUT,*) 'Error: congrad found no eigenpairs'
-    call ABOR1 ('CONGRAD: failed to find any eigenpairs')
+    write (NULOUT,*) 'Warning: congrad found no eigenpairs'
   endif
 
   write (NULOUT,*)&
@@ -420,9 +428,9 @@ ENDDO
 !--- Determine eigenpairs of the un-preconditioned Hessian in 'chi'
 !--- space, transform to model variable space and write out.
 
-if (ldanerr) then
+if (ldevecs) then
   intot = NPCVECS + ingood
-  if (intot > 0) call xformev (idprob,intot)
+  if (intot > 0) call xformev (idprob,intot,ldanerr)
 endif
 
 !--- transform control variable and gradient back to space with scalar
@@ -446,14 +454,6 @@ ENDWHERE
 call deallocate_vector (zx0)
 call deallocate_vector (zgrad0)
 call deallocate_vector (zw)
-
-if (LMPCGL) then
-  DO i=1,SIZE(VCGLPC)
-    call DEALLOCATE_VECTOR (VCGLPC(i))
-  ENDDO
-  DEALLOCATE (VCGLPC)
-  DEALLOCATE (RCGLPC)
-endif
 
 if (ALLOCATED(VCGLEV)) then
   DO i=1,SIZE(VCGLEV)

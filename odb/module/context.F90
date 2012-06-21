@@ -46,6 +46,16 @@ INTEGER_M, parameter :: JP_TSTAMP_GET     = 3
 INTEGER_M, parameter :: JP_TSTAMP_PUT     = 4
 INTEGER_M, parameter :: JPMAX_TSTAMP = 4
 
+TYPE save_index_t
+  SEQUENCE
+  INTEGER_M :: npools
+  INTEGER_M, POINTER :: mypoolids(:)
+  INTEGER_M, POINTER :: nrows(:)
+  INTEGER_M, POINTER :: ncols(:)
+  INTEGER_M, POINTER :: nstart_pos(:)
+  INTEGER_M, POINTER :: indices(:,:)
+END TYPE save_index_t
+
 TYPE context_t
   SEQUENCE
   CHARACTER(len=maxvarlen) :: name            ! the view name
@@ -80,6 +90,7 @@ TYPE context_t
   CHARACTER(len=maxvarlen), POINTER :: mdbnames(:)   ! Equivalent MDBxxx-names of colnames(:)
   character(len=8)         :: cdate(JPMAX_TSTAMP) ! Date : 1=created, 2=last select, 3=last get, 4=last put
   character(len=10)        :: ctime(JPMAX_TSTAMP) ! Time : 1=created, 2=last select, 3=last get, 4=last put
+  TYPE(save_index_t)       :: saveidx         ! Saved indices
 END TYPE context_t
 
 TYPE ctx_t
@@ -97,13 +108,10 @@ TYPE ctx_t
   TYPE(context_t), POINTER :: view(:)        ! List of contexts
 END TYPE ctx_t
 
-INTEGER_M :: NMAXCTX     = 200 ! Overrideable via "ODB_MAXCTX" upon init
-INTEGER_M :: NMAXCTX_ALLOC = 0 ! Allocated size of ctx(:) table below
+INTEGER_M :: NMAXCTX     = 201 ! Overrideable via "ODB_MAXCTX" upon init
+INTEGER_M :: NMAXCTX_ALLOC = 0 ! Allocated size (1st dimension) of ctx(:,:) table below
 
-TYPE(ctx_t), allocatable :: ctx(:)
-
-logical :: allocated_SATPRED = .FALSE.
-logical :: allocated_SATSLEV = .FALSE.
+TYPE(ctx_t), allocatable :: ctx(:,:)
 
 CONTAINS
 

@@ -2,9 +2,10 @@ SUBROUTINE shuffledb(cdname_in, cdname_out, kall, kandat, kantim)
 
 #include "tsmbkind.h"
 
+USE odbmp, only : ODBMP_myproc
 USE odb, only : ODB_swapout, ODB_pack
 USE odbutil, only : ODB_getnames, ODB_poolinfo
-USE yomdb, only : NHANDLEDB, L_SWAPOUT, L_canari
+USE yomdb
 USE YOMCOCTP, only : NGTHRB, NGTHR1, NSCAT2, NSTRO3
 USE YOMCOCTP, only : NSATEM, NSSMI, NSCATT, NSATOB
 
@@ -222,7 +223,7 @@ deallocate(ctables)
 deallocate(LLdone)
 deallocate(mypoolids)
 
-write(0,*) 'SHUFFLEDB from '//trim(cdname_in)// &
+write(0,*) ODBMP_myproc,': SHUFFLEDB from '//trim(cdname_in)// &
            ' to '//trim(cdname_out)//' completed.'
 
 CONTAINS

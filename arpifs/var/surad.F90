@@ -57,6 +57,7 @@ SUBROUTINE SURAD
 !     Erik Andersson : 98-08-18 TOVS control variable
 !     Erik Andersson : 00-11-14 Satellite Data Groups and new Jo-Table
 !     Jan Haseler    : 01-05-15 Real MDI for ERA40 satob method
+!     Erik Andersson : 01-09-21 Allow RT-calculations for SATOBs
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -82,14 +83,15 @@ USE YOMTVRAD , ONLY : RADPRE   ,MNRCH    ,MCHNUM   ,&
             &TVTSBGE_LAND,TVTSBGE_SEA,TVTSBGE_ICE,CHSERIES,&
             &SATOBGRP_TABLE,NSATOBGRP,CHMETHOD,CHGEOSATN,MXGEOSATN,&
             &MBGE_SATID_TOVS    ,MBGE_SATID_ATOVS,&
-            &MBGE_RTCOEF_TOVS   ,MBGE_RTCOEF_ATOVS
+            &MBGE_RTCOEF_TOVS   ,MBGE_RTCOEF_ATOVS,&
+            &NSATOBGRP,SATOBGRP_TABLE
 USE YOMOBS   , ONLY : LMFSCREEN
 USE YOMCST   , ONLY : RG
 USE YOMANCS  , ONLY : NMDI
 USE YOMDB
 USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC
-USE YOMCOSJO , ONLY : JOT      ,NJOTTSZ
-USE YOMCOCTP , ONLY : NSATOB   ,NSATEM   ,CCMOOTP  ,NGTHRB
+USE YOMCOSJO , ONLY : JOT      ,NJOTTSZ  ,NJOTITEMS
+USE YOMCOCTP , ONLY : NSATEM   ,CCMOOTP  ,NGTHRB
 USE YOMSCREE , ONLY : ND1DQS   ,CA1DQS   ,NA1DQS
 
 IMPLICIT NONE
@@ -98,89 +100,21 @@ REAL_B :: ZVCODZ(JPSLAY,JPSLAY)&
     &,ZERRDZ(JPSLAY,2*JPSRET)&
     &,ZFCODZ(JPFLAY,JPFLAY)
 SAVE ZVCODZ
-INTEGER_M :: IRET,INFO,ICDTYP,ICDTYP_LAST,ICOEF,IL,ISENSOR,IMETHOD,IRET_SATOB
+INTEGER_M :: IRET,INFO,ICDTYP,ICDTYP_LAST,ICOEF,IL,ISENSOR
 
 INTEGER_M         :: JISERIES,JISATID,JISUBTYPE  ! Counter variables
 INTEGER_M         :: ISERIES   ! Satellite series number
 INTEGER_M, ALLOCATABLE :: ISATIDLIST(:,:)
 INTEGER_M, ALLOCATABLE :: ISAT(:,:)
 LOGICAL LLP
-INTEGER_M :: IPRT,I,ILAY,ILAYB,IDUM,ILEN,IGEOSATN &
-       &,IU,ISRCHEQ,IX,J,JGRP,JCH,JL1,JL2,JLAY,JLAYB,JRET
+INTEGER_M :: IPRT,I,ILAY,ILAYB,IDUM,ILEN &
+       &,IU,ISRCHEQ,IX,J,JGRP,JCH,JL1,JL2,JLAY,JLAYB,JRET,IS
 REAL_B :: ZM1,ZM12,ZM2,ZRR,ZDUM(200),ZINFO
 
 #include "openmp_obs.h"
 
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 IU = NULOUT
-
-!     ------------------------------------------------------------------
-
-!*       0. SET UP LOGISTIC PARAMETRES FOR SATOB COMPUTATIONS
-!           -------------------------------------------------
-
-IRET_SATOB = 0
-NSATOBGRP=0
-JOT(NSATOB)%size=0
-
-!     0.1.1 ODB is asked to deliver a unique list of
-!           satid, codetype and comp_method, for obstype=satob.
-
-CALL GETDB('GETSATOBID', 0, IRET_SATOB, INFO, 0, ZINFO,0,-1, -1, -1, -1, -1)
-
-!     1.1.2 The MOBSU-array may contain duplicates; one per PE
-!           The duplicates are removed in this loop.
-ILEN=0
-IF(IRET_SATOB > 0) THEN
-  ICDTYP_LAST=IBITS(MOBSU(1,MDBOCH),NCDTBP,NCDTOC)
-  ILEN=1
-ENDIF
-DO J=2,IRET_SATOB
-  ICDTYP=IBITS(MOBSU(J,MDBOCH),NCDTBP,NCDTOC)
-  IF(MOBSU(J,MDB_SATID_AT_SAT) /= MOBSU(ILEN,MDB_SATID_AT_SAT) .OR. &
-    &ICDTYP                    /= ICDTYP_LAST .OR. &
-    &MOBSU(J,MDBSBCMM)         /= MOBSU(ILEN,MDBSBCMM) ) THEN
-    ILEN=ILEN+1
-    MOBSU(ILEN,MDB_SATID_AT_SAT)=MOBSU(J,MDB_SATID_AT_SAT)
-    MOBSU(ILEN,MDBOCH)          =MOBSU(J,MDBOCH)
-    MOBSU(ILEN,MDBSBCMM)        =MOBSU(J,MDBSBCMM)
-    ICDTYP_LAST=IBITS(MOBSU(ilen,MDBOCH),NCDTBP,NCDTOC)
-  ENDIF
-ENDDO
-NSATOBGRP=ILEN
-
-ALLOCATE(SATOBGRP_TABLE(NSATOBGRP))
-ALLOCATE(JOT(NSATOB)%jost(NSATOBGRP))
-JOT(NSATOB)%size=NSATOBGRP
-JOT(NSATOB)%name=CCMOOTP(NSATOB)
-NJOTTSZ = NJOTTSZ + NSATOBGRP * (3*JPXVAR)
-
-do J=1,NSATOBGRP
-  ICDTYP=IBITS(MOBSU(J,MDBOCH),NCDTBP ,NCDTOC)
-  IMETHOD=MOBSU(J,MDBSBCMM)
-
-  SATOBGRP_TABLE(J)%bufrid   = MOBSU(j,MDB_SATID_AT_SAT)
-  SATOBGRP_TABLE(J)%codetype = ICDTYP
-  SATOBGRP_TABLE(J)%method   = IMETHOD
-  SATOBGRP_TABLE(J)%satgroup = J
-
-  JOT(NSATOB)%jost(J)%codetype    = ICDTYP
-  JOT(NSATOB)%jost(J)%cost(:)     = _ZERO_
-  JOT(NSATOB)%jost(J)%obserr(:)   = _ZERO_
-  JOT(NSATOB)%jost(J)%count(:)    = 0
-  JOT(NSATOB)%jost(J)%sname(1:32) = '                                '
-  WRITE(JOT(NSATOB)%jost(J)%sname(12:16),'(I5)') &
-         &    SATOBGRP_TABLE(J)%bufrid
-
-  IGEOSATN=MOD(SATOBGRP_TABLE(J)%bufrid/100,10)
-  IF(IGEOSATN >=0 .AND. IGEOSATN <= MXGEOSATN) &
-  & JOT(NSATOB)%jost(J)%sname(1:8)=CHGEOSATN(IGEOSATN)(1:8)
-  JOT(NSATOB)%jost(J)%sname(18:24) = 'METHOD='
-  IF(ABS(IMETHOD) /= NMDI) THEN
-    JOT(NSATOB)%jost(J)%sname(25:32) = CHMETHOD(IMETHOD)
-  ENDIF
-enddo
-CALL PUTDB('GETSATOBID', 0, IRET_SATOB, INFO, 0, ZINFO, 0)
 
 !     ------------------------------------------------------------------
 
@@ -227,12 +161,13 @@ DO J=2,IRET
 ENDDO
 NSATGRP=ILEN
 
-ALLOCATE(ISATIDLIST(MAX(NSATGRP,1),2))
+ALLOCATE(ISATIDLIST(MAX(NSATGRP+NSATOBGRP,1),2))
+ISATIDLIST(:,:)=-9
 ALLOCATE(SATGRP_TABLE(NSATGRP))
 ALLOCATE(JOT(NSATEM)%jost(NSATGRP))
 JOT(NSATEM)%size=NSATGRP
 JOT(NSATEM)%name=CCMOOTP(NSATEM)
-NJOTTSZ = NJOTTSZ + NSATGRP * (3*JPXVAR)
+NJOTTSZ = NJOTTSZ + NSATGRP * (NJOTITEMS*JPXVAR)
 
 ! 1D-Var QC and printing arrays, Screening only.
 IF(LSCREEN) THEN
@@ -272,12 +207,24 @@ do j=1,NSATGRP
   JOT(NSATEM)%jost(J)%codetype    = ICDTYP
   JOT(NSATEM)%jost(J)%cost(:)     = _ZERO_
   JOT(NSATEM)%jost(J)%obserr(:)   = _ZERO_
+  JOT(NSATEM)%jost(J)%bgerr(:)    = _ZERO_
   JOT(NSATEM)%jost(J)%count(:)    = 0
   JOT(NSATEM)%jost(J)%sname(1:32) = '                                '
   WRITE(JOT(NSATEM)%jost(J)%sname(12:16),'(I5)') &
          &    SATGRP_TABLE(J)%bufrid
 enddo
 
+! List which AMV/SATOB satellites need RT calculations
+DO J=1,NSATOBGRP
+  IF(SATOBGRP_TABLE(J)%obs_oper == 'RT average') THEN
+    IS=J+NSATGRP
+    ISATIDLIST(IS,1)=SATOBGRP_TABLE(J)%bufrid
+    ISATIDLIST(IS,2)=NGTHRB                   ! This is an expedient trick
+    WRITE(IU,*) ' ISATIDLIST satob: ',IS,ISATIDLIST(IS,1),ISATIDLIST(IS,2)
+  ENDIF
+ENDDO
+
+ILEN=SIZE(ISATIDLIST,DIM=1)
 CALL GETSATID(ILEN,ISATIDLIST(1,1),ISATIDLIST(1,2))
 
 !*    1.2 PRINT
@@ -330,6 +277,18 @@ DO JISERIES = 1,MNSERIES
           ENDIF
         ENDIF
       ENDDO
+      
+      DO J=1,NSATOBGRP
+        IF(SATOBGRP_TABLE(J)%obs_oper == 'RT average' .AND. &
+         & SATOBGRP_TABLE(J)%bufrid   == MBSATID(JISERIES,JISATID) ) THEN
+
+          SATOBGRP_TABLE(J)%rtid       = MKSATID(JISERIES,JISATID)
+          SATOBGRP_TABLE(J)%rtseries   = MKSERIES(JISERIES)
+          SATOBGRP_TABLE(J)%rtsubtype  = MKSUBTYPE(JISERIES,JISUBTYPE)
+          SATOBGRP_TABLE(J)%rtcoef_pos = ICOEF
+        ENDIF
+      ENDDO
+
       IF(LBGOBS) THEN
         IF(MBGE_SATID_TOVS == MKSATID(JISERIES,JISATID) .AND. &
          & NGTHRB          == MBSUBTYPE(JISERIES,JISUBTYPE)) THEN

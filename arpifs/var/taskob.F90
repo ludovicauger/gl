@@ -44,6 +44,7 @@ USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MMXBDY
 USE YOMMP    , ONLY : MYPROC
 USE YOMOBSET , ONLY : NSETOT
 USE YOMGSTATS, ONLY : JPOBCOUNT_BASE
+USE YOMOML
 
 IMPLICIT NONE
 
@@ -53,6 +54,7 @@ LOGICAL LLOBDI,LLOBTL,LLOBAD
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: ICSET,ITYPOB,ILEN,IDLEN,IMXBDY,JSET,IOBCOUNT, &
            & ITYPOBPREV,ITYPOBNEXT
+!$ INTEGER_M :: OMP_GET_THREAD_NUM
 
 !        0.        Initialize job configuration
 !                  ----------------------------
@@ -77,11 +79,12 @@ ENDIF
 !ss: Lines with "!ss:" have been commented out as 'suspecious' for OPENMP-runs (23r4+).
 !ss: Please remove these comments, when their function under OPENMP is understood properly.
 
+!$ CALL OML_INIT_LOCK()
+
 !$OMP PARALLEL PRIVATE(JSET,ICSET,ITYPOB,ILEN,IDLEN,IMXBDY)
 !$OMP DO SCHEDULE(RUNTIME)
 !ss:ITYPOBPREV=-999
 DO JSET=NSETOT,1,-1
-!$  write(*,*)'TASKOB: MYPROC, TID, JSET=',MYPROC,OMP_GET_THREAD_NUM()+1,JSET
   ICSET = JSET
 
 !*       1.1  OBSERVATION TYPE, AND FIRST DIMENSION (SHOULD BE ODD)

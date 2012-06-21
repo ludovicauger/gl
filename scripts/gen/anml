@@ -1,0 +1,244 @@
+:
+#anml                 version:  20010405
+set  -euxv
+
+#=======================================================================
+#
+#     Script anml
+#     -----------
+#
+#     Purpose     : Model level analysis archiving
+#     -------
+#
+#     Usage       : anml
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+ifstype=$( substring $IFSMODE 1 2 )
+archive_period=$(( PERIOD / 2 ))
+base_date=$( substring $BASETIME 1 8 )
+base_time=$( substring $BASETIME 9 10 )
+
+if [[ $LOZONE = true ]] ; then
+  o3ml="/203"
+else
+  o3ml=""
+fi
+
+if [[ $CLASS = od ]] ; then
+  eaq="/133"
+else
+  eaq=""
+fi
+
+if [[ $CLASS = e4 ]] ; then
+  phys="100/101/102/103/104/105/106/107/108/109/110/111/112/113/"
+  orog="129/"
+else
+  phys=""
+  orog=""
+fi
+
+#=======================================================================
+# Forecast model level spectral and gaussian grid fields
+#=======================================================================
+
+fstep=$archive_period
+step=$archive_period
+while [[ $step -lt $PERIOD_4D ]] ; do
+  step=$(( step + archive_period ))
+  fstep=$fstep/$step
+done
+
+cat  >gen_file  << EOF
+  verb,
+    $MARS_DIRECTIVES
+    archive@disp=$MARS_DISP,
+    archive@resol=$RESOL,
+    class=$CLASS,
+    type=forecast,
+    repres=sh,
+    levtype=modellevels,
+    expver=$EXPVER,
+    level=1/to/$LEVELS,
+    param=${orog}130/135/138/152/155,
+    pass="runda",
+    date=$base_date,
+    time=$base_time,
+    step=$fstep
+
+  verb,
+    repres=gg,
+    param=${phys}133${o3ml}/246/247/248
+EOF
+
+#========================================================================
+# Type = analysis
+#========================================================================
+
+if [[ $FAMILY = */make/* ]] ; then
+  hour_inc=0
+  alist=129/152/130/138/155
+else
+  hour_inc=$(( PERIOD_4D - PERIOD ))
+  alist=129/152/130/135/138/155
+fi
+
+while [[ $hour_inc -ge 0 ]] ; do
+  an_cycle=$( newdate $BASETIME -$hour_inc )
+  an_date=$( substring $an_cycle 1 8 )
+  an_time=$( substring $an_cycle 9 10 )
+
+  cat  >>gen_file  << EOF
+*
+*     Analysis
+*
+    verb,
+      type=analysis,
+      repres=sh,
+      param=$alist,
+      date=$an_date,
+      time=$an_time,
+      step=00
+
+    verb,
+      repres=gg,
+      param=133${o3ml}/246/247/248
+EOF
+
+  hour_inc=$(( hour_inc - PERIOD ))
+done
+
+#========================================================================
+# Type = 4v, OD: every 3 hours, RD: only archive step 0
+#========================================================================
+
+if [[ $ifstype = 4d ]] ; then
+  hour_inc=$(( PERIOD_4D - PERIOD/2 ))
+  base_4v=$( newdate $BASETIME -$hour_inc )
+  date_4v=$( substring $base_4v 1 8 )
+  time_4v=$( substring $base_4v 9 10 )
+  step_4v=0
+
+  if [[ $FAMILY != */make/* ]] ; then
+    if [[ $CLASS = od ]] ; then
+      half_period=$(( PERIOD /2 ))
+      step_slot=$half_period
+      while [[ $step_slot -lt $PERIOD_4D ]] ; do
+        step_4v=${step_4v}/${step_slot}
+        step_slot=$(( step_slot + half_period ))
+      done
+    fi
+
+    cat  >>gen_file  << EOF
+*
+*     4v
+*
+      verb,
+        type=4v,
+        repres=sh,
+        param=129/152/130/135/138/155,
+        date=$date_4v,
+        time=$time_4v,
+        step=$step_4v
+
+      verb,
+        repres=gg,
+        param=133${o3ml}/246/247/248
+EOF
+  fi
+fi
+
+#========================================================================
+# Type = analysis errors
+#========================================================================
+
+if [[ $IFSMODE = 3d_fgat ]] ; then
+  base_fgat=$( newdate $BASETIME -3 )
+  date_err=$( substring $base_fgat 1 8 )
+  time_err=$( substring $base_fgat 9 10 )
+  step_err=$PERIOD
+elif [[ $ifstype = 3d ]] ; then
+  date_err=$base_date
+  time_err=$base_time
+  step_err=$PERIOD
+else
+  date_err=$date_4v
+  time_err=$time_4v
+  step_err=$PERIOD_4D
+fi
+
+if [[ $FAMILY != */make/* ]] ; then
+  cat  >>gen_file  << EOF
+*
+*     Analysis errors
+*
+    verb,
+      type=ea,
+      repres=gg,
+      archive@resol=$RESOLFCE,
+      param=152/130/131/132${eaq}/138/156,
+      date=$date_err,
+      time=$time_err,
+      step=0
+EOF
+fi
+
+#========================================================================
+# Type = forecast errors
+#========================================================================
+
+if [[ $FAMILY = */make/* && $INIOZONE = false ]] ; then
+  o3ml=""
+fi
+param_list=152/130/131/132/133${o3ml}/138/156
+levtype=modellevels
+repres=gg
+
+if [[ $FAMILY != */make/* ]] ; then
+  level_list="1/to/$LEVELS"
+else
+  datefj=1996091900
+  dateq=1997111100
+  level_list="1/to/$INILEVELS"
+
+  if [[ $INICLASS = er ]] ; then
+    param_list=131/132/156
+    levtype="pressure levels"
+    level_list="1000/500/300/200/100/50/10"
+    repres=ll
+  elif [[ $INICLASS = od  &&  $BASETIME -lt $datefj ]] ; then
+    param_list="130/131/132/156"
+    levtype="pressure levels"
+    level_list="1000/500/300/200/100/50/10"
+  elif [[ $INICLASS = od  &&  $BASETIME -lt $dateq ]] ; then
+    param_list=152/130/131/132/138/156
+  fi
+fi
+
+cat  >>gen_file  << EOF
+  verb,
+    level=$level_list,
+    levtype=$levtype,
+    repres=$repres,
+    archive@resol=$RESOLFCE,
+    param=${param_list},
+    date=$date_err,
+    time=$time_err,
+    step=$step_err,
+    type=ef
+EOF
+
+#========================================================================
+# Generate MARS archive commands
+#========================================================================
+
+marsgen  $MARS_CHECK  <gen_file  >marsshell
+. marsshell
+
+exit

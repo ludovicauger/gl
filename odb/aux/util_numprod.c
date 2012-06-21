@@ -15,24 +15,37 @@ extern FILE *pbfp(integer4 khandle);
 
 #ifdef CRAY
 #include <fortran.h>
-#define valloc malloc
 #else
 #define _fcd         char *
 #define _fcdtocp(x)  x
 #endif
 
-#define ALLOC(n, size)  valloc((n) * (size))
-#define FREE(x) { free((x)); (x) = NULL; }
+#undef MAX
+#define MAX(a,b) ( (a) > (b) ? (a) :  (b) )
+
+#define valloc malloc
+
+#define  ALLOC(x,size)    \
+ { int bytes = sizeof(*x) * (size); \
+   bytes = MAX(bytes, 1); \
+   x = valloc(bytes); \
+   if (!x) { ODB_error("valloc()", bytes, #x, __FILE__, __LINE__, 1); } }
+
+#define CALLOC(x,size)  { ALLOC(x,size); memset(x,0,sizeof(*(x))*(size)); }
+
+#define FREE(x) { if ((x)) {free((x)); (x) = NULL;} }
 
 #define COPY_TO(to,from_ftn,len) \
 { strncpy((to),_fcdtocp((from_ftn)),(len)); (to)[(len)] = '\0'; }
 
+/* Not needed; We use -qextname while linking with Fortran (SS/23.07.2001)
 #ifdef RS6K
 #define util_numprod_       util_numprod
 #define util_numprod_array_ util_numprod_array
 #define util_prodlength_    util_prodlength
 #define util_stat_          util_stat
 #endif
+*/
 
 #ifdef CRAY
 #define util_numprod_       UTIL_NUMPROD
@@ -54,11 +67,13 @@ void util_numprod_(integer4 *khandle,       /* Already opened file handle */
 #ifdef CRAY
   int prodname_len = _fcdlen(prodname);
 #endif
-  char *p_prodname = ALLOC(prodname_len+1,sizeof(*p_prodname));
+  char *p_prodname = NULL;
   unsigned char *memfile = NULL;
   integer4 ifile_size;
   extern FORTRAN_CALL void util_stat_(integer4 *khandle, integer4 *ifile_size);
   FILE *fp = pbfp(*khandle);
+
+  ALLOC(p_prodname, prodname_len+1);
 
   COPY_TO(p_prodname, prodname, prodname_len);
 
@@ -66,7 +81,7 @@ void util_numprod_(integer4 *khandle,       /* Already opened file handle */
 
   util_stat_(khandle, &ifile_size);
 
-  memfile = ALLOC(ifile_size + 1, sizeof(*memfile));
+  ALLOC(memfile, ifile_size + 1);
 
   if (fread(memfile, sizeof(*memfile), ifile_size, fp) != ifile_size) {
     perror("UTIL_NUMPROD");
@@ -128,8 +143,10 @@ void util_numprod_array_(unsigned char *array,         /* Input array containing
 #ifdef CRAY
   int prodname_len = _fcdlen(prodname);
 #endif
-  char *p_prodname = ALLOC(prodname_len+1,sizeof(*p_prodname));
+  char *p_prodname = NULL;
   unsigned char *memfile = array;
+
+  ALLOC(p_prodname,prodname_len+1);
 
   COPY_TO(p_prodname, prodname, prodname_len);
 
@@ -175,8 +192,10 @@ void util_prodlength_(unsigned char *array,         /* Input array containing th
 #ifdef CRAY
   int prodname_len = _fcdlen(prodname);
 #endif
-  char *p_prodname = ALLOC(prodname_len+1,sizeof(*p_prodname));
+  char *p_prodname = NULL;
   unsigned char *memfile = array;
+
+  ALLOC(p_prodname, prodname_len+1);
 
   COPY_TO(p_prodname, prodname, prodname_len);
 

@@ -268,6 +268,7 @@ CALL GSTATS(34,3)
 IFLDN=0
 IFLDX=NFLDSLB1-1
 
+CALL GSTATS(1009,0)
 !$OMP PARALLEL PRIVATE(ISTGLO,IST,IEND,IBL,IOFF,ZQX,ZQY,ZR,ZS,ZQX5,ZQY5,ZR5,ZS5)
 !$OMP DO SCHEDULE(DYNAMIC,1)
 
@@ -303,6 +304,7 @@ ENDDO
 
 !$OMP END DO
 !$OMP END PARALLEL
+CALL GSTATS(1009,1)
 
 !     ------------------------------------------------------------------
 
@@ -348,6 +350,7 @@ ENDIF
 !*       5.    INTERPOLATIONS.
 !              ---------------
 
+CALL GSTATS(1010,0)
 !$OMP PARALLEL PRIVATE(ISTGLO,IST,IEND,IBL,IOFF &
 !$OMP&,ZQX,ZQY &
 !$OMP&,ZDP9,ZU9,ZV9,ZT9,ZQ9 &
@@ -409,6 +412,7 @@ ENDDO
 
 !$OMP END DO
 !$OMP END PARALLEL
+CALL GSTATS(1010,1)
 
 !     ------------------------------------------------------------------
 

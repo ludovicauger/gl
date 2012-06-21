@@ -1,0 +1,83 @@
+%manual
+DESCRIPTION
+
+  ifssvtraj - Run trajectory for the singular vector calculation.
+
+DEPENDS ON
+
+  makecma
+
+CONSOLE
+
+  Do NOT set the task complete.
+
+%end
+%include <qsub.h>
+%include <qsub_job.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/getbias  <<\_eof_getbias
+%include <getbias>
+_eof_getbias
+
+cat  >$TMPDIR/ifssvtraj  <<\_eof_ifssvtraj
+%include <ifssvtraj>
+_eof_ifssvtraj
+
+cat  >$TMPDIR/ifstraj  <<\_eof_ifstraj
+%include <ifstraj>
+_eof_ifstraj
+
+cat  >$TMPDIR/odbshuffle  <<\_eof_odbshuffle
+%include <odbshuffle>
+_eof_odbshuffle
+
+cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
+%include <run_parallel>
+_eof_run_parallel
+
+cat  >$TMPDIR/varconsts  <<\_eof_varconsts
+%include <varconsts>
+_eof_varconsts
+
+cat  >$TMPDIR/wave_setup_4v  <<\_eof_wave_setup_4v
+%include <wave_setup_4v>
+_eof_wave_setup_4v
+
+chmod u+x $TMPDIR/*
+
+CHECK_DIR $DATA/an
+CHECK_DIR $DATA/sat
+CHECK_DIR $DATA/ifs
+CHECK_DIR $ADIR
+CHECK_DIR $OLDADIR
+
+rm -f $DATA/ifs/*
+ln -sf $XDATA/ifs/*  $DATA/ifs
+
+%include <tmpdir.h>
+
+#========================================================================
+#  Trajectory for the singular vector calculation
+#========================================================================
+
+[[ $ARCH != fujitsu ]] && export NPES=%NPES%
+
+ifssvtraj
+
+ls -l 
+cd ..
+if [[ $ARCH = fujitsu ]] ; then
+  proxy -n %LOGDIR%%SMSNAME%.%SMSTRYNO%.proxy.rm  rm -r $TMPDIR
+else
+  rm -r $TMPDIR
+fi
+
+%include <endt.h>

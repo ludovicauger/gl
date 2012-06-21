@@ -4,4 +4,5 @@
 FC        = frtpx
 CC        = vccpx
 FFLAGS    = -AdoQm -Karraystack1 -Oe,-e,-u,-p -Pstao -Wv,-m3 -Eupeil -X9 -c -v9 -M../module  -Z$*.list
+F90FLAGS    = -AdoQm -Karraystack1 -Oe,-e,-u,-p -Pstao -Wv,-m3 -Eupeil -X9 -c -v9 -M../module  -Z$*.list
 CCFLAGS	=	-c

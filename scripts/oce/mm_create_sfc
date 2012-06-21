@@ -1,0 +1,385 @@
+:
+#mm_create_sfc            version: 20010209
+set -euxv
+
+#=======================================================================
+#
+#     Script mm_create_sfc
+#     --------------------
+#
+#     Purpose     : create forecast monthly means of surface fields,
+#     -------       and write them into MARS. Also wave fields.
+#                   Acts on all forecasts in the local group.
+#
+#     Usage       : mm_create_sfc
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#     Externals   : none
+#     ---------
+#
+#=======================================================================
+set  +v
+
+#
+#   0. Set up the housekeeping details
+#   ----------------------------------
+#
+
+[[ -n $FCGROUP ]] && fcnum=${FCGROUP#fc}
+[[ -n $OCGROUP ]] && ocnum=${OCGROUP#an}
+
+fccount=0
+fcpertlist=""
+while (( fccount < FCTOTAL )) ; do
+  fcpert=$(( fccount * OCTOTAL + ocnum ))
+  fcpertlist="${fcpertlist} $fcpert"
+  ((fccount = fccount+1))
+done
+echo $fcpertlist
+
+
+hour=$(substring $BASETIME 9 10)
+if (( hour != 0 )) ; then
+  echo "Monthly means only available for forecasts starting at 0z"
+  exit 1
+fi
+
+year=$(substring $BASETIME 1 4)
+month=$(substring $BASETIME 5 6)
+day=$(substring $BASETIME 7 8)
+endtime=$(newdate $BASETIME $FCLENGTH)
+endmonth=$(substring $endtime 5 6)
+endyear=$(substring $endtime 1 4)
+
+if (( day == 1 )) ; then
+ if (( endmonth == month )) && (( FCLENGTH < 800 )) ; then
+   echo "Forecast is too short to create monthly means"
+   echo "No data retrieved"
+   echo "No monthly mean files created"
+%include <endt.h>
+ fi
+else
+ (( endyear > year )) && (( endmonth = endmonth+12 ))
+ if (( endmonth - month < 2 )) && (( FCLENGTH < 800 )) ; then
+   echo "Forecast is too short to create monthly means"
+   echo "No data retrieved"
+   echo "No monthly mean files created"
+%include <endt.h>
+ fi
+fi
+
+#  New style monlist
+if (( day == 1 )) ; then
+  monlist=1
+  mcount=2
+else
+  monlist=""
+  mcount=1
+fi
+mon1=$month
+yr1=$year
+while (( yr1 <= endyear )) ; do
+  (( mon1 = mon1 + 1 ))
+  if (( mon1 > 12 )) ; then
+     (( mon1 = mon1-12 ))
+     (( yr1  = yr1 + 1 ))
+  fi
+  (( mon2 = mon1 + 1 ))
+  (( yr2 = yr1  ))
+  if (( mon2 > 12 )) ; then
+     (( mon2 = mon2-12 ))
+     (( yr2  = yr2 + 1 ))
+  fi
+  typeset -Z2 mon2
+  [[ $endtime > ${yr2}${mon2}0000 ]] && monlist=${monlist}/$mcount
+  (( mcount = mcount+1 )) ; (( mcount > 999 )) && exit 1
+done
+
+monlist=${monlist#/}
+echo "monlist is " $monlist
+
+
+for pert in $fcpertlist
+do
+
+#
+#  1. Retrieve and calculate monthly means for accumulated fields
+#  --------------------------------------------------------------
+
+
+mars << EOF
+  RETRIEVE,
+    CLASS=$CLASS, TYPE=FC, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,
+    stream  = seas,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = $pert,
+    PARAM=146/147/169/175/176/177/178/179/180/181/182/189,
+    DATE=${year}${month}${day}, TIME=00, 
+    STEP=24/TO/$FCLENGTH/BY/24, GRID=AV,
+    TARGET="fcdata"
+EOF
+
+
+$OCUTILS/mmcalc.exe << EOF
+ &NAMCTL
+  NACCFLAG=1
+  NINTERVAL=24
+ &END
+EOF
+
+mv fcmmean fcmmean_acc
+mv fcmmax  fcmmax_acc
+mv fcmmin  fcmmin_acc
+mv fcmsd   fcmsd_acc
+
+#  We process precip fields separately, because we want to throw away
+#  the monthly minimum fields
+
+mars << EOF
+  RETRIEVE,
+    CLASS=$CLASS, TYPE=FC, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,
+    stream  = seas,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = $pert,
+    PARAM=142/143/144,
+    DATE=${year}${month}${day}, TIME=00, 
+    STEP=24/TO/$FCLENGTH/BY/24, GRID=AV,
+    TARGET="fcdata"
+EOF
+
+$OCUTILS/mmcalc.exe << EOF
+ &NAMCTL
+  NACCFLAG=1
+  NINTERVAL=24
+ &END
+EOF
+
+mv fcmmean fcmmean_accp
+mv fcmmax  fcmmax_accp
+mv fcmsd   fcmsd_accp
+
+#
+#  2. Retrieve and calculate monthly means for instantaneous fields
+#  ----------------------------------------------------------------
+#
+#     2a.  Surface fields (24h)
+#     -------------------------
+
+mars << EOF
+  RETRIEVE,
+    CLASS=$CLASS, TYPE=FC, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,
+    stream  = seas,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = $pert,
+    PARAM=39/40/41/42/49/139/141/170/201/202,
+    DATE=${year}${month}${day}, TIME=00,
+    STEP=24/TO/$FCLENGTH/BY/24, GRID=AV,
+    TARGET="fcdata"
+EOF
+
+
+$OCUTILS/mmcalc.exe  << EOF
+ &NAMCTL
+  NACCFLAG=0
+  NINTERVAL=24
+ &END
+EOF
+
+mv fcmmean fcmmean_24h
+mv fcmmax  fcmmax_24h
+mv fcmmin  fcmmin_24h
+mv fcmsd   fcmsd_24h
+
+#
+#     2b.  Surface fields (12h)
+#     -------------------------
+
+mars << EOF
+  RETRIEVE,
+    CLASS=$CLASS, TYPE=FC, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,
+    stream  = seas,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = $pert,
+    PARAM= 151,
+    DATE=${year}${month}${day}, TIME=00,
+    STEP=12/TO/$FCLENGTH/BY/12, GRID=AV,
+    TARGET="fcdata"
+EOF
+
+
+$OCUTILS/mmcalc.exe  << EOF
+ &NAMCTL
+  NACCFLAG=0
+  NINTERVAL=12
+ &END
+EOF
+
+mv fcmmean fcmmean_12h
+mv fcmmax  fcmmax_12h
+mv fcmmin  fcmmin_12h
+mv fcmsd   fcmsd_12h
+
+#
+#     2c.  Surface fields (6h)
+#     -------------------------
+
+mars << EOF
+  RETRIEVE,
+    CLASS=$CLASS, TYPE=FC, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,
+    stream  = seas,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = $pert,
+    PARAM=164/165/166/167/168,
+    DATE=${year}${month}${day}, TIME=00,
+    STEP=6/TO/$FCLENGTH/BY/6, GRID=AV,
+    TARGET="fcdata"
+EOF
+
+
+$OCUTILS/mmcalc.exe  << EOF
+ &NAMCTL
+  NACCFLAG=0
+  NINTERVAL=6
+ &END
+EOF
+
+mv fcmmean fcmmean_6h
+mv fcmmax  fcmmax_6h
+mv fcmmin  fcmmin_6h
+mv fcmsd   fcmsd_6h
+
+
+#  3. Archive monthly means for surface fields
+#  -------------------------------------------
+
+cat fcmmean_24h fcmmean_12h fcmmean_6h fcmmean_accp fcmmean_acc >> fcmmean_$pert
+cat fcmmax_24h  fcmmax_12h  fcmmax_6h  fcmmax_accp  fcmmax_acc  >> fcmmax_$pert
+cat fcmmin_24h  fcmmin_12h  fcmmin_6h               fcmmin_acc  >> fcmmin_$pert
+cat fcmsd_24h   fcmsd_12h   fcmsd_6h   fcmsd_accp   fcmsd_acc   >> fcmsd_$pert
+
+\rm fcm*24h fcm*12h fcm*6h fcm*accp fcm*acc
+
+done
+
+
+marspertlist=""
+for pert in $fcpertlist
+do
+  cat fcmmean_$pert >> fcmmean
+  cat fcmmax_$pert  >> fcmmax
+  cat fcmmin_$pert  >> fcmmin
+  cat fcmsd_$pert   >> fcmsd
+  marspertlist=${marspertlist}/$pert
+done
+marspertlist=${marspertlist#/}
+
+mars << EOF
+  ARCHIVE,
+    CLASS=$CLASS, TYPE=FCMEAN, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,
+    stream  = sfmm,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = $marspertlist,
+    PARAM=39/40/41/42/49/139/141/170/201/202/151/164/165/166/207/167/168/
+          142/143/228/144/146/147/169/175/176/177/178/179/180/181/182/189,
+    DATE=${year}${month}${day}, TIME=00, 
+    FCMONTH=$monlist,
+    SOURCE="fcmmean"
+  ARCHIVE,
+    TYPE=FCMAX,
+    SOURCE="fcmmax"
+  ARCHIVE,
+    TYPE=FCSTDEV,
+    SOURCE="fcmsd"
+  ARCHIVE,
+    TYPE=FCMIN,
+    PARAM=39/40/41/42/49/139/141/170/201/202/151/164/165/166/207/167/168/
+          146/147/169/175/176/177/178/179/180/181/182/189,
+    SOURCE="fcmmin"
+EOF
+
+
+
+#
+#  4. Process monthly means for wave fields
+#  ----------------------------------------
+#
+
+if [[ "$WAVE" = "yes" ]] ; then
+
+for pert in $fcpertlist
+do
+
+mars << EOF
+  RETRIEVE,
+    CLASS=$CLASS, TYPE=FC, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=LL,
+    stream  = wasf,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = $pert,
+    level   = off,
+    PARAM   = 229/231/232/233/245,
+    DATE=${year}${month}${day}, TIME=00,
+    STEP=24/TO/$FCLENGTH/BY/24, GRID=AV,
+    TARGET="fcdata"
+EOF
+
+$OCUTILS/mmcalc.exe  << EOF
+ &NAMCTL
+  NACCFLAG=0
+  NINTERVAL=24
+ &END
+EOF
+
+mv fcmmean fcmmean_$pert
+mv fcmmax  fcmmax_$pert
+mv fcmmin  fcmmin_$pert
+mv fcmsd   fcmsd_$pert
+
+done
+
+for pert in $fcpertlist
+do
+  cat fcmmean_$pert >> fcmmean
+  cat fcmmax_$pert  >> fcmmax
+  cat fcmmin_$pert  >> fcmmin
+  cat fcmsd_$pert   >> fcmsd
+done
+
+mars << EOF
+  ARCHIVE,
+    CLASS=$CLASS, TYPE=FCMEAN, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=LL,
+    stream  = swmm,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = $marspertlist,
+    level   = off,
+    PARAM   = 229/231/232/233/245,
+    DATE=${year}${month}${day}, TIME=00,
+    FCMONTH=$monlist,
+    SOURCE="fcmmean"
+  ARCHIVE,
+    TYPE=FCMAX,
+    SOURCE="fcmmax"
+  ARCHIVE,
+    TYPE=FCMIN,
+    SOURCE="fcmmin"
+  ARCHIVE,
+    TYPE=FCSTDEV,
+    SOURCE="fcmsd"
+EOF
+
+fi
+
+
+pwd
+ls -la
+

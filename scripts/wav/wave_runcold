@@ -1,0 +1,100 @@
+:
+#wave_runcold          version:  20010110
+set -vuxe
+#======================================================================
+#
+#  THIS JOB CREATES THE INITIAL SPECTRAL DATA FOR COUPLING
+#  EXPERIMENTS WITH THE ATMOSPHERIC MODEL.
+#
+#  PETER JANSSEN       ECMWF    FEBRUARY 1997
+#  Bjorn Hansen        ECMWF    MAY 1997      chief is created in mkabs.
+#  Jean Bidlot         ECMWF    August 1997     introduced $DATA/wave
+#
+#  Common variables are defined in wave_cldsta
+#======================================================================
+set +v
+
+pwd
+
+lfdbioout=T
+
+#======================================================================
+# 1.  Define experiment number and begin of the coldstart
+#======================================================================
+
+xidw=$EXPVER$BASETIME
+
+wamanlen=${WAMANLEN:=-1}
+wamfclen=${WAMFCLEN:=-1}
+if [[ $wamanlen -eq -1 || $wamfclen -eq -1 ]] ; then
+  # coupled run
+  start_date=$BASETIME
+else
+  # stand alone run
+  start_date=$(newdate $BASETIME -$WAMANLEN)
+fi
+
+begindate=$(newdate $start_date -$WAMCOLDLENGTH)
+begindate=${begindate}00
+enddate=${start_date}00
+sstdate=$start_date
+
+#======================================================================
+#
+# 2.Link SST file, waminput file,  wind file, restart and constant
+#   files to the appropriate fortran units.
+#
+#======================================================================
+
+rm -f fort.[378] sfctempin sfcwindin specwavein logfile.*
+
+ln -s ${ADIR}/SSTDATA${sstdate} sfctempin 
+ln -s ${ADIR}/WAMINPUT_CLDSTA fort.3
+ln -s ${ADIR}/WINDS_CLDSTA sfcwindin
+ln -s $DATA/$WAMRESOL/gridglou fort.7
+ln -s $DATA/$WAMRESOL/ubufglou fort.8
+ln -s ${WDIR}/SGS${begindate}00 specwavein
+
+# ===================================================================
+#
+#  3.Run the wave model.
+#
+# ===================================================================
+failed=false
+${BINS}/chief > stdo.lst 2>stderr.lst || failed=true
+
+ls -ltr
+
+cat stdo.lst || true
+cat stderr.lst || true
+cat logfile.1  || true 
+
+
+if [ "${failed}" = "true" ] ; then
+   for i in logfile.*  ; do
+      [[ "$i" = "logfile." ]] || {
+      echo "======================================================" 
+      echo $i
+      cat $i
+      }
+   done
+   echo "\n\n\t\t $0  FAILED  \n\n"
+   echo "\n\n\t\t JOB  ABORTS \n\n"
+   exit 6
+fi
+
+#====================================================================
+#
+# 4.Remove scratch files and temporary links.
+#
+#====================================================================
+
+rm -f fort.[378] sfcwindin sfctempin
+
+ls -ltr
+
+set -v
+#======================================================================
+#   END OF COLDSTART
+#======================================================================
+set +v

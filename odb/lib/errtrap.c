@@ -86,22 +86,24 @@ codb_register_abort_func_(const char *name,
 }
 
 
-#ifdef SGI
+#if defined(SGI) || defined(RS6K)
 PUBLIC void 
 errtra_()
 {
   char *p = getenv("ODB_ERRTRA");
   int value = p ? atoi(p) : 0;
   if (value > 0) {
+    char cmd[1024];
+#ifdef SGI
     static char def[] = "/usr/bin/echo where | /usr/bin/dbx -c /dev/null -p";
+#endif
+#ifdef RS6K
+    static char def[] = "/usr/bin/echo where | /usr/bin/dbx -c /dev/null -F -x -a";
+#endif
     char *x = getenv("ODB_ERRTRA_CMD");
     boolean x_given = 0;
-    int cmdlen = 0;
-    char *cmd;
     if (!x) x = def;
     else x_given = 1;
-    cmdlen = strlen(x) + 40;
-    ALLOC(cmd, cmdlen);
     sprintf(cmd,"%s %d",x,getpid());
     if (x_given) fprintf(stderr,"\nerrtra_(): Executing '%s' ...\n",cmd);
     fflush(stderr);
@@ -109,7 +111,6 @@ errtra_()
     system(cmd);
     fflush(stderr);
     fflush(stdout);
-    FREE(cmd);
   }
 }
 #endif
@@ -122,6 +123,7 @@ codb_abort_func_(const char *msg,
 {
   char *messy_output = getenv("ODB_MESSY_OUTPUT");
   int enforce = 1;
+  static boolean trace_done = 0;
   ODB_iolock(-1); /* To avoid messy tracebacks */
   if (messy_output) {
     int imessy = atoi(messy_output);
@@ -132,12 +134,17 @@ codb_abort_func_(const char *msg,
       codb_print_vars_(&enforce, msg, msg_len);
     }
   }
-#ifdef SGI
-  errtra_();
+  
+  if (!trace_done) {
+#if defined(SGI) || defined(RS6K)
+    errtra_();
 #endif
 #ifdef VPP
-  _TraceCalls(NULL);
+    _TraceCalls(NULL);
 #endif
+    trace_done = 1;
+  }
+
   ODB_iolock(-1);
   if (abfunc_name && strequ(abfunc_name,"cmpl_abort")) {
     extern void cmpl_abort_(const char s[], 
@@ -269,7 +276,7 @@ cdummy_load_()
 
 /* Some dirty hacks to get the F90-level working */
 
-#if defined(VPP) || defined(SUN4) || defined(HPPA)
+#if defined(VPP) || defined(SUN4) || defined(HPPA) || defined(ALPHA) || defined(RS6K) 
 void 
 putenv_(const char *s, 
 	int slen) 
@@ -283,11 +290,11 @@ putenv_(const char *s,
 }
 #endif
 
-#if defined(SUN4) || defined(HPPA)
+#if defined(SUN4) || defined(HPPA) || defined(RS6K)
 int pause_() { return pause(); }
 #endif
 
-#if defined(HPPA)
+#if defined(HPPA) || defined(RS6K)
 int kill_(int *pid, int *sig) { return kill(*pid,*sig); }
 #endif
 

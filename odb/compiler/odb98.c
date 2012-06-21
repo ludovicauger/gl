@@ -28,13 +28,17 @@
 #define SYSTEM_NAME "(LINUX)"
 #endif
 
+#ifdef ALPHA
+#define SYSTEM_NAME "(ALPHA)"
+#endif
+
 #ifndef SYSTEM_NAME
 #define SYSTEM_NAME "(Unknown system)"
 #endif
 
 static char system_name[] = SYSTEM_NAME; 
 
-static char vers[] = "v1.14Nov2000";
+static char vers[] = "v1.26Jan2001";
 static char date_str[] = __DATE__;
 static char time_str[] = __TIME__;
 

@@ -19,11 +19,16 @@ INTEGER_M :: ihandle
 INTEGER_M :: infotrace(10)
 INTEGER_M :: rc, idctx
 INTEGER_M,external :: getactivedb
+
+#include "openmp_obs.h"
+
+!$ CALL OML_SET_LOCK()
+
 ihandle = getactivedb()
 
 if (CACTIVERETR == ' ') then
   kret = 0
-  return
+  goto 9999
 endif
 
 if (db_trace) then
@@ -66,5 +71,9 @@ if (db_trace) then
   CALL codb_trace(ihandle,0,'PUTDB('//trim(cdretr)//')',&
                   infotrace, 3)
 endif
+
+ 9999 continue
+
+!$ CALL OML_UNSET_LOCK()
 
 END SUBROUTINE putdb

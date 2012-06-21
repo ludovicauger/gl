@@ -6,13 +6,9 @@ SUBROUTINE SUSPEC(LDFIRST,KFILE,PSPVOR,PSPDIV,PSPT,PSPQ,PSPO3,&
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NCONF    ,LARPEGEF ,LRETC    ,&
-            &LNHDYN,   N3DINI   ,LRETCFOU, LBLEND
+USE YOMCT0   , ONLY : NCONF    ,LARPEGEF ,&
+            &LNHDYN,   N3DINI   ,LRETCFOU
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMSPTC  , ONLY : SPRAB3C  ,SPRAB4C  ,SPRAB6C  ,SPRAB3N  ,&
-            &SPRAB4N  ,SPRAB6N  ,SPRAT1C  ,SPRAT2C  ,SPRAT3C  ,&
-            &SPRAT4C  ,SPRAT5C  ,SPRAT1N  ,SPRAT2N  ,SPRAT3N  ,&
-            &SPRAT4N  ,SPRAT5N  ,SPCOR    ,SPAC
 USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSPEC2   ,LSPQ     ,&
             &LSPO3    ,LSPL     ,LSPI     
 
@@ -54,7 +50,6 @@ USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSPEC2   ,LSPQ     ,&
 !     ----------  SUSPECADM - initialize from ARPEGE file
 !                 SUSPECG - initilaize from GRIB file
 !                 SUOROG  - initialize gridpoint orography
-!                 SUSPECTC- initialize transmis.coef.for simpl.rad.scheme
 !                 SUSPECTCFOU- initialize Fou.transmis.coef.for simpl.rad.scheme
 
 !     Reference.
@@ -101,6 +96,7 @@ USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSPEC2   ,LSPQ     ,&
 !        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
 !        Modified 99-04-16 by R. El Khatib suspecasm+dm => suspeca + suspecabld
 !        Modified 00-04-18 by M. SZCZECH: spectral thermodynamic ozon
+!        Modified 01-04-20 by R. El Khatib : LARPEGEF + N3DINI for tests
 !     ------------------------------------------------------------------
 #endif
 

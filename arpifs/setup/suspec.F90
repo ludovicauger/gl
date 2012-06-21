@@ -6,13 +6,9 @@ SUBROUTINE SUSPEC(LDFIRST,KFILE,PSPVOR,PSPDIV,PSPT,PSPQ,PSPO3,&
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NCONF    ,LARPEGEF ,LRETC    ,&
-            &LNHDYN,   N3DINI   ,LRETCFOU, LBLEND
+USE YOMCT0   , ONLY : NCONF    ,LARPEGEF ,&
+            &LNHDYN,   N3DINI   ,LRETCFOU
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMSPTC  , ONLY : SPRAB3C  ,SPRAB4C  ,SPRAB6C  ,SPRAB3N  ,&
-            &SPRAB4N  ,SPRAB6N  ,SPRAT1C  ,SPRAT2C  ,SPRAT3C  ,&
-            &SPRAT4C  ,SPRAT5C  ,SPRAT1N  ,SPRAT2N  ,SPRAT3N  ,&
-            &SPRAT4N  ,SPRAT5N  ,SPCOR    ,SPAC
 USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSPEC2   ,LSPQ     ,&
             &LSPO3    ,LSPL     ,LSPI     
 
@@ -54,7 +50,6 @@ USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSPEC2   ,LSPQ     ,&
 !     ----------  SUSPECADM - initialize from ARPEGE file
 !                 SUSPECG - initilaize from GRIB file
 !                 SUOROG  - initialize gridpoint orography
-!                 SUSPECTC- initialize transmis.coef.for simpl.rad.scheme
 !                 SUSPECTCFOU- initialize Fou.transmis.coef.for simpl.rad.scheme
 
 !     Reference.
@@ -149,13 +144,8 @@ END INTERFACE
 !*       1.    INITIALIZE SPECTRAL FIELDS FOR BAROTROPIC MODELS.
 !              -------------------------------------------------
 
-IF(NCONF == 201.OR.NCONF == 121.OR.NCONF == 321.OR.&
-   &NCONF == 421.OR.NCONF == 521.OR.NCONF == 621.OR.&
-   &NCONF == 202.OR.NCONF == 122.OR.NCONF == 322.OR.&
-   &NCONF == 422.OR.NCONF == 522.OR.NCONF == 622.OR.&
-   &NCONF == 203.OR.NCONF == 123.OR.NCONF == 323.OR.&
-   &NCONF == 423.OR.NCONF == 523.OR.NCONF == 623.OR.&
-   &NCONF == 821                                    )THEN
+IF(NCONF == 201.OR.NCONF == 421.OR.NCONF == 521.OR.&
+  &NCONF == 202.OR.NCONF == 422.OR.NCONF == 522) THEN
 
   CALL SUSPECB(KFILE,PSPVOR,PSPDIV,PSPSP,PSPOR)
   LDSPOR=.TRUE.
@@ -166,10 +156,9 @@ IF(NCONF == 201.OR.NCONF == 121.OR.NCONF == 321.OR.&
 !*       2.    INITIALIZE SPECTRAL FIELDS (3D)
 !              -------------------------------
 
-ELSEIF(NCONF == 1.OR.NCONF == 101.OR.NCONF == 151 &
-   &.OR.NCONF == 301.OR.NCONF == 351.OR.NCONF == 401 &
-   &.OR.NCONF == 501.OR.NCONF == 601.OR.NCONF == 701 &
-   &.OR.NCONF == 131.OR.NCONF == 801) THEN
+ELSEIF(NCONF == 1 &
+   &.OR.NCONF == 401.OR.NCONF == 501.OR.NCONF == 601 &
+   &.OR.NCONF == 701.OR.NCONF == 131.OR.NCONF == 801) THEN
 
   IF (LARPEGEF.AND.(N3DINI == 0)) THEN
 
@@ -177,10 +166,6 @@ ELSEIF(NCONF == 1.OR.NCONF == 101.OR.NCONF == 151 &
 
     CALL SUSPECA(KFILE,LLDATA,PSPVOR,PSPDIV,PSPT,PSPQ,PSPW,PSPS,PSPSV,&
      &PSPSP,PSPOR,PSPSPD,PSPSVD,PSPO3,PSPUB,PSPVB,LDINOR)
-    IF (LBLEND .AND. KFILE == 0) THEN
-      CALL SUSPECABLD(PSPVOR,PSPDIV,PSPT,PSPQ,PSPW,PSPS,PSPSV,&
-       &PSPSP,PSPOR,PSPSPD,PSPSVD,PSPO3,LDINOR)
-    ENDIF
     LDSPOR=.TRUE.
 
   ELSEIF ( N3DINI == 0 ) THEN
@@ -230,14 +215,6 @@ ENDIF
 !*       2.3  INITIALIZE TRANSMISSION COEFFICIENTS FOR SIMPLIFIED
 !             RADIATION SCHEME
 
-! * storage in spectral coefficients.
-IF (LRETC) THEN
-  CALL SUSPECTC(SPRAB3C,SPRAB4C,SPRAB6C,&
-   &SPRAB3N,SPRAB4N,SPRAB6N,&
-   &SPRAT1C,SPRAT2C,SPRAT3C,SPRAT4C,SPRAT5C,&
-   &SPRAT1N,SPRAT2N,SPRAT3N,SPRAT4N,SPRAT5N,&
-   &SPCOR,SPAC)
-ENDIF
 
 ! * storage in Fourier coefficients.
 IF (LRETCFOU) THEN

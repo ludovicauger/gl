@@ -1,0 +1,11 @@
+MODULE   CPLEVS
+#include "tsmbkind.h" 
+
+! Brett Harris (Jun 97)
+       USE PARAM_1DVAR, ONLY : JPRTLEV
+
+      REAL_B :: PPRES(JPRTLEV), DLP(JPRTLEV-1), DP(JPRTLEV-1)
+
+END MODULE CPLEVS
+
+

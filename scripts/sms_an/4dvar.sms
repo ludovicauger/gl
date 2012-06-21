@@ -1,0 +1,96 @@
+%manual
+DESCRIPTION
+
+  ifsvar - Run the main analysis.
+
+DEPENDS ON
+
+  makecma
+
+CONSOLE
+
+  Do NOT set the task complete.
+
+METAPS 
+
+  If the task has failed after the first trajectory this job is
+  not re-runnable. To overcome that, re-run the previous makecma.
+
+%end
+%include <qsub.h>
+%include <qsub_job.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/getbias  <<\_eof_getbias
+%include <getbias>
+_eof_getbias
+
+cat  >$TMPDIR/getgrb  <<\_eof_getgrb
+%include <getgrb>
+_eof_getgrb
+
+cat  >$TMPDIR/ifsmin  <<\_eof_ifsmin
+%include <ifsmin>
+_eof_ifsmin
+
+cat  >$TMPDIR/ifstraj  <<\_eof_ifstraj
+%include <ifstraj>
+_eof_ifstraj
+
+cat  >$TMPDIR/ifsvar  <<\_eof_ifsvar
+%include <ifsvar>
+_eof_ifsvar
+
+cat  >$TMPDIR/odbshuffle  <<\_eof_odbshuffle
+%include <odbshuffle>
+_eof_odbshuffle
+
+cat  >$TMPDIR/varconsts  <<\_eof_varconsts
+%include <varconsts>
+_eof_varconsts
+
+cat  >$TMPDIR/wave_setup_4v  <<\_eof_wave_setup_4v
+%include <wave_setup_4v>
+_eof_wave_setup_4v
+
+cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
+%include <run_parallel>
+_eof_run_parallel
+
+chmod u+x $TMPDIR/*
+
+CHECK_DIR $DATA/an
+CHECK_DIR $DATA/sat
+CHECK_DIR $DATA/ifs
+CHECK_DIR $ADIR
+CHECK_DIR $OLDADIR
+
+rm -f $DATA/ifs/*
+ln -sf $XDATA/ifs/*  $DATA/ifs
+
+%include <tmpdir.h>
+
+#========================================================================
+#  Variational analysis
+#========================================================================
+
+[[ $ARCH != fujitsu ]] && export NPES=%NPES%
+
+ifsvar
+
+ls -l 
+cd ..
+if [[ $ARCH = fujitsu ]] ; then
+  proxy -n %LOGDIR%%SMSNAME%.%SMSTRYNO%.proxy.rm  rm -r $TMPDIR
+else
+  rm -r $TMPDIR
+fi
+
+%include <endt.h>

@@ -177,7 +177,7 @@ IF (KTYPE == 2) THEN
 ! therefore CPG computes the tendencies (increments with a time step of 1s)
   CLCONF(1:9)='?AAE00A?0'
   ICONF=NCONF/100
-  IF(ICONF == 1.OR.ICONF == 3.OR.ICONF == 4.OR.ICONF == 5.OR.ICONF == 6) THEN
+  IF(ICONF == 1.OR.ICONF == 4.OR.ICONF == 5.OR.ICONF == 6) THEN
     CLCONF(1:1)='T'
   ELSE
     CLCONF(1:1)='0'

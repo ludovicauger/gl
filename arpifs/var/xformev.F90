@@ -1,4 +1,4 @@
-subroutine xformev (kdprob,kmxvec)
+subroutine xformev (kdprob,kmxvec,ldanerr)
 
 !-----------------------------------------------------------------------
 !   XFORMEV - Transform eigenvectors from CONGRAD to model variable
@@ -13,6 +13,7 @@ subroutine xformev (kdprob,kmxvec)
 
 !      Explicit arguments: kdprob - Dimension of control vector
 !                          kmxvec - Max number of vectors
+!                          ldanerr - Calculate analysis error variance?
 
 !      Implicit input: eigenvalues and eigenvectors of the
 !                      preconditioned Hessian in file CEVCGL
@@ -30,7 +31,7 @@ subroutine xformev (kdprob,kmxvec)
 !              GASDEV
 !              SIM4D
 !              SCALEAE
-!              VEC2GP
+!              SAVMINI
 
 !   Reference.
 !   ----------
@@ -63,9 +64,11 @@ USE YOMGEM   , ONLY : NGPTOT
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP5A3    ,SP5A2
 USE YOMLAP   , ONLY : NSPINDX
 USE YOMCT0   , ONLY : LFDBOP   ,LOBS
-USE YOMCVA   , ONLY : NVAFRE   ,NVADIM   ,SCALP    ,SCALPSQRT_DV
-USE YOMVAR   , ONLY : MCGLVEC  ,LMPCGL   ,LTWCGL   ,LWRIEVEC ,LBGM ,NOANEF
+USE YOMCVA   , ONLY : NVAFRE   ,NVADIM   ,SCALP    ,RSCALPSQRT_DV
+USE YOMVAR   , ONLY : MCGLVEC  ,LMPCGL   ,LTWCGL   ,LWRIEVEC ,LBGM ,NOANEF ,&
+                    & LEVECCNTL,LEVECGRIB,NWRIEVEC
 USE YOMJG    , ONLY : LSUBFG
+USE YOMJGPV  , ONLY : LBALPV
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMVCGL  , ONLY : VCGLPC   ,RCGLPC   ,VCGLEV   ,&
             &RCGLEV   ,NVCGLPC  ,NVCGLEV
@@ -76,29 +79,34 @@ USE YOMANEB  , ONLY : ANEBUF
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
 USE YOM_DISTRIBUTED_VECTORS
 USE TRAJECTORY, ONLY: ltrajgp, get_traj_spec
+USE YOMCAIN  , ONLY : CAIN, CAININ
+USE YOMOP    , ONLY : CFNCGL
 
 IMPLICIT NONE
 
 
 TYPE (distributed_vector), ALLOCATABLE, DIMENSION(:) :: zcglwk
 
-INTEGER_M :: kdprob,kmxvec
+INTEGER_M, INTENT(IN) :: kdprob,kmxvec
+LOGICAL,   INTENT(IN) :: ldanerr
 
 REAL_B :: zlam(kmxvec),zmat(kmxvec,kmxvec),&
      &zave3d(NFLSUR,NVAFRE+(1-NVAFRE/NSEFRE):NSEFRE,NS3D),&
      &zave2d(NVAFRE+(1-NVAFRE/NSEFRE):NSEFRE,NS2D)
 REAL_B, ALLOCATABLE :: zbge(:,:),zane(:,:)
 INTEGER_M :: inpcvs,invecs,invtot,i,info &
-       &,IOUTTYPE,ipct,istc,iendc,ikl,iqbuf,idum
+       &,IOUTTYPE,ipct,istc,iendc,ikl
 
 REAL_B :: za2bmin_ratio
 INTEGER_M :: jk,jj,ji,jm,jkg,jkglo
 logical llfdbop,LLPPTSF,LL131TL,LLOBS
 type (distributed_vector) :: zy
+CHARACTER CLFCGL*9
 
 INTERFACE
 #include "sc2rdg.h"
 #include "sc2wrg.h"
+#include "savmini.h"
 END INTERFACE
 
 !--- read eigenvalues of the preconditioner
@@ -191,7 +199,7 @@ do jk=1,NS2D
   ENDDO
 ENDDO
 
-if (LWRIEVEC) then
+if (LWRIEVEC .AND. LEVECGRIB) then
   LTWCGL = .true.
   llfdbop = LFDBOP
   LFDBOP = .false.
@@ -205,13 +213,13 @@ endif
 call allocate_vector (zy,NVADIM)
 
 !--- Take bg to Fourier space, if necessary.
-IF(.NOT.(LBGM .OR. LTRAJGP)) THEN
+IF (ldanerr .and. .NOT.(LBGM .OR. LTRAJGP)) THEN
   CALL get_traj_spec(SP5A3,SP5A2)
   call STEPO('0E0000000')
 ENDIF
 
 !--- Save background errors in memory.
-IF(LBGM) THEN
+IF (ldanerr .and. LBGM) THEN
   ALLOCATE(zbge(NGPTOT,NOANEF))
   ALLOCATE(zane(NPROMA,NOANEF))
   ipct=1
@@ -230,34 +238,55 @@ LL131TL=L131TL
 LLOBS=LOBS
 L131TL=.FALSE.
 LOBS=.FALSE.
-do jj=1,invtot
+
+DO jj=1,invtot
   MCGLVEC = jj
 
-  iqbuf = 1
+  zy%local(:) = zcglwk(jj)%local(:)*rscalpsqrt_dv%local(:)
 
-  WHERE (scalpsqrt_dv%local(:) /= _ZERO_)
-    zy%local(:) = zcglwk(jj)%local(:)/scalpsqrt_dv%local(:)
-  ELSEWHERE
-    zy%local(:) = _ZERO_
-  ENDWHERE
+  if (LWRIEVEC .AND. LEVECCNTL .AND. jj<=NWRIEVEC) then
+    if (LEVECGRIB) then
+      call CAIN (zy)
+      call wrmlpp ('?')
+      call PPFLUSH
+      call PPCLOSE
+    else
+      CLFCGL = CFNCGL
+      WRITE(CLFCGL(7:),'(I3.3)') jj
+      call SAVMINI (zy,CLFCGL)
+    endif
+  endif
 
   LSUBFG = .false.
   call CHAVARIN (zy)
   LSUBFG = .true.
 
+  if (LWRIEVEC .AND. .NOT.LEVECCNTL .AND. jj<=NWRIEVEC) then
+    if (LEVECGRIB) then
+      call wrmlpp ('?')
+      call PPFLUSH
+      call PPCLOSE
+    else
+      call CAININ (zy)
+      CLFCGL = CFNCGL
+      WRITE(CLFCGL(7:),'(I3.3)') jj
+      call savmini (zy,CLFCGL)
+    endif
+  endif
+
 !--- Integrate TL model
   IF(LBGM) call CNT3TL
 
 !--- transform to grid space and accumulate
+! Remove unbalanced vorticity from data
+  IF (LBALPV) THEN
+    call balstpvinv
+  ENDIF
+
 !--- radiance computation needs trajectory, so use TL routines.
 
-  call STEPOTL('0AA00B000')
+  if (ldanerr) call STEPOTL('0AA00B000')
 
-  if (LWRIEVEC) then
-    call wrmlpp ('?')
-    call PPFLUSH
-    call PPCLOSE
-  endif
 ENDDO
 
 call deallocate_vector (zy)
@@ -267,8 +296,8 @@ LOBS=LLOBS
 !--- Make sure the analysis error is not too small.
 !--- The minimum allowed AN-error (zane) is a percentage
 !--- of the BG-error (zbge). Both are variances.
-za2bmin_ratio=(0.30_JPRB**_TWO_)
-IF(LBGM) THEN
+IF (ldanerr .and. LBGM) THEN
+  za2bmin_ratio=(0.30_JPRB**_TWO_)
   ipct=1
   do jkglo=1,NGPTOT,NPROMA
     istc=1
@@ -284,7 +313,7 @@ IF(LBGM) THEN
   DEALLOCATE(zbge)
 ENDIF
 
-if (LWRIEVEC) then
+if (LWRIEVEC .AND. LEVECGRIB) then
   LTWCGL = .false.
   LFDBOP = llfdbop
   NOUTTYPE=IOUTTYPE
@@ -311,6 +340,8 @@ DO i=1,SIZE(zcglwk)
 ENDDO
 DEALLOCATE (zcglwk)
 
-9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 return
-end
+
+9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+
+end subroutine xformev

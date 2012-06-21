@@ -60,7 +60,6 @@ USE MPL_MODULE
 !      SUDIM  - INITIALIZE DIMENSIONS
 !      SUFPD  - INITIALIZE FULL POST PROCESSING (horizontal domains)
 !      SUIOMI - INITIALIZE IO for minimization
-!      SUZDI  - INITIALIZE ZONAL DIAGNOSTICS
 !      SUECHK - INITIALIZE GRIDPOINT EVOLUTION DIAGNOSTICS
 !      SUJB   - INITIALIZE Jb parameters
 !      SU0PHY - INITIALIZE Physics switches
@@ -223,9 +222,6 @@ IF (LMINIM) THEN
   CALL SUIOMI(NULOUT)
 ENDIF
 
-!*    Initialize zonal-mean diagnostics
-WRITE(NULOUT,*) '------ Set up zonal-mean diagnostics ---',CLINE
-CALL SUZDI
 
 !*    Initialize gridpoint evolution diagnostics
 WRITE(NULOUT,*) '------ Set up gridpoint diagnostics ----',CLINE

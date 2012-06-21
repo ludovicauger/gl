@@ -110,14 +110,6 @@ ELSEIF(LOBSC1) THEN
     CALL SACMAC1
 ENDIF
 
-!      -----------------------------------------------------------------
-
-!*       6.    Compress the CMA file and write it out (LSCREEN); REDUNDANT
-!              -----------------------------------------------------------
-
-!IF(LSCREEN) THEN
-!  CALL COMPRES
-!ENDIF
 IF(LSCREEN.OR.LOBSC1) CALL GSTATS(46,1)
 
 !      -----------------------------------------------------------------

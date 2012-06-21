@@ -42,6 +42,7 @@ SUBROUTINE SUVAZX
 !        M. Torki   : 99-04-16 - Option to use Multi-incremental
 !        A. Horanyi : 99-07-02 - Setting the mean wind to zero for ALADIN
 !        F. Bouttier: 00-05-15 - Rewrite, cloud fields and use model fields
+!        M. Fisher  : 01-02-07 - Combine GETMINC and GETMINI
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -52,7 +53,7 @@ USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,&
             &SPSPD    ,SPSVD    ,SPSV     ,SPSP     ,SPOR
 USE YEMSP    , ONLY : SPUB     ,SPVB
 USE YOMCT0   , ONLY : NCONF    ,LGUESS   ,LSIMOB   ,LELAM
-USE YOMVAR   , ONLY : NUPTRA   ,LAVCGL   ,LTOVSCV  ,LMULTINC
+USE YOMVAR   , ONLY : NUPTRA   ,LAVCGL   ,LTOVSCV
 USE YOMPHY   , ONLY : LREASUR
 USE YOMCVA   , ONLY : VAZX
 USE YOMLUN   , ONLY : NULOUT
@@ -71,6 +72,7 @@ IMPLICIT NONE
 INTERFACE
 #include "suspec.h"
 #include "sugridf.h"
+#include "getmini.h"
 END INTERFACE
 
 LOGICAL LLINOR,LLSPOR,LLJGNRSGP
@@ -120,10 +122,6 @@ IF (NCONF /= 131) THEN
   WRITE(NULOUT,*) 'SUVAZX: call CHAVAR to fill vazx using spa3'
   CALL CHAVAR (VAZX)
 
-  ! Protect against obsolete configurations (to be repaired later)
-  IF ((NCONF==101).OR.(NCONF==151)) &
-    &CALL ABOR1('Error SUVAZX: configs 101 and 151 no longer supported.')
-
 !      ----------------------------------------------------------------
 
 !*       3.    Setup of cold minimization jobs.
@@ -147,15 +145,10 @@ ELSE
 !*       4.    Setup of warm minimization jobs.
 
   ELSE
-    ! TOVSCVX will be set up later, in sim4d after mkglobstab.
 
     IF (LREADVAZX) THEN
       WRITE(NULOUT,*) 'SUVAZX: set up vazx from binary files'
-      IF (LMULTINC) THEN
-        CALL GETMINC
-      ELSE
-        CALL GETMINI
-      ENDIF
+      CALL GETMINI (VAZX)
       IF (.NOT.LREADSP) THEN
         WRITE(NULOUT,*) 'SUVAZX: set up spa3 from vazx using CHAVARIN'
         CALL CHAVARIN(VAZX)

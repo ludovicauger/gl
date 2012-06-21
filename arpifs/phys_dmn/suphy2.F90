@@ -35,19 +35,20 @@ SUBROUTINE SUPHY2(KULOUT)
 !     Author.
 !     -------
 !        J.-F. Geleyn .
+!        Original : 90-9-1
 
 !     Modifications.
 !     --------------
-!        Original : 90-9-1
-!        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
-!        Modified by J.-F. Geleyn : 93-08-19 New cloudiness diagnostics.
-!        Modified by J.-F. Geleyn : 95-04-10 Anti-fibril. Girard-Delage.
-!        Modified by P. Marquet   : 97-02-18 Value of VETAF=VAH/VP00+VBH.
-!        Modified by J.M. Piriou  : 97-04-17 XMULAF default value.
-!        Modified by E. Bazile    : 98-03-10 Introduce XMUCVPP.
-!        Modified by W. Owcarz    : 2000-03-27 Set a default value for TSPHY
-!        Modified by R. EL Khatib : 00-06-13 RIPBLC
-!        Modified by R. EL Khatib : 00-08-21 Turbulent gusts setup
+!        R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
+!        J.-F. Geleyn : 93-08-19 New cloudiness diagnostics.
+!        J.-F. Geleyn : 95-04-10 Anti-fibril. Girard-Delage.
+!        P. Marquet   : 97-02-18 Value of VETAF=VAH/VP00+VBH.
+!        J.M. Piriou  : 97-04-17 XMULAF default value.
+!        E. Bazile    : 98-03-10 Introduce XMUCVPP.
+!        W. Owcarz    : 2000-03-27 Set a default value for TSPHY
+!        R. EL Khatib : 2000-06-13 RIPBLC
+!        R. EL Khatib : 2000-08-21 Turbulent gusts setup
+!        J.M. Piriou  : 2002-01-10 set default values to operational ones.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -106,6 +107,7 @@ FACRAF=15.0_JPRB
 
 IF (LECMWF) THEN
 ELSE
+  LRAFTUR=.TRUE.
 ENDIF
 
 

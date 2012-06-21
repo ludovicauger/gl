@@ -4,4 +4,5 @@
 FC        = f90
 CC        = cc
 FFLAGS    = -c -r8 -I../module -cpp -r10000 -O3 -LIST:options=ON
+F90FLAGS    = -c -r8 -I../module -cpp -r10000 -O3 -LIST:options=ON
 CCFLAGS	  = -c -woff 1174,1552

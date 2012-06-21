@@ -34,7 +34,9 @@ SUBROUTINE SUCMAHO(LDINCREM,LDCANARI,KMDI)
 
 !**   MODIFICATIONS
 !     -------------
-
+!     Niels Bormann   21/09/2001  Added coldest cluster brightness temperature
+!                                 for AMVs
+!
 !-----------------------------------------------------------------------
 
 
@@ -53,7 +55,7 @@ USE YOMCMA   , ONLY : NMXOTP   ,NMXOCT   ,NO1DVLV  ,NO1DVVA  ,&
             &LATOVOH  ,LATPASS  ,LAT1DVA  ,LATBICO
 USE YOMCMHDR , ONLY : NCMOHL   ,NCMOHIL  ,NCMINS   ,NCMREV2  ,&
             &NCMMOPR  ,NCMSBCMM ,NCMSBIUP ,NCMSBDPT ,NCMSBQI1 ,&
-            &NCMSBQI2 ,NCMSBQI3 ,NCMSOE   ,&
+            &NCMSBQI2 ,NCMSBQI3 ,NCMSOE   ,NCM_TB_AT_SATOB,&
             &NCMCHU   ,NCMDPT   ,NCMSLC   ,NCMVS1   ,NCMOZO   ,&
             &NCMVS2   ,NCMPP1   ,NCMCLC   ,NCMVS3   ,NCMLSQ   ,&
             &NCMHLS   ,NCMSKT   ,NCMPP2   ,NCMVS4   ,NCM1DIT  ,&
@@ -235,23 +237,35 @@ ENDDO
 
 !        3.       SATOB
 !                 -----
-!                 AT THE MOMENT THERE ARE 5 (+MODEL PROF.) ENTRIES:
+!                 AT THE MOMENT THERE ARE 6 (+MODEL PROF.) ENTRIES:
 !                 1. INSTRUMENT SPECIFICATION
 !                 2. REPORT EVENTS (PART 2)
 !                 3. CLOUD MOTION COMP. METHOD
 !                 4. INS. DATA USED IN PROC.
 !                 5. DATA PROC. TECHNIQUE USED
-
+!                 6. COLDEST CLUSTER BRIGHTNESS TEMPERATURE
+!
+!                 FOR SATOB AMV (JSET=4) THERE ARE 3 FURTHER ENTRIES:
+!                 7. QUALITY INDICATOR 1
+!                 8. QUALITY INDICATOR 2
+!                 9. QUALITY INDICATOR 3
 
 !*      3.0        LEN. OF OPTIONAL HEADER PART
 
 DO JSET = 1 , NSABCT
-  NCMOHL (JSET,NSATOB) =  5
+  NCMOHL (JSET,NSATOB) =  6
   NCMOHIL(JSET,NSATOB) =  2
   IF(LMODPRF.AND.LMPSATOB)    THEN
     NCMOHL(JSET,NSATOB) =  NCMOHL(JSET,NSATOB) +NOMODSV + NOMODUV*NOMODLV
   ENDIF
 ENDDO
+
+JSET = 4
+NCMOHL (JSET,NSATOB) =  9
+NCMOHIL(JSET,NSATOB) =  2
+IF(LMODPRF.AND.LMPSATOB)    THEN
+  NCMOHL(JSET,NSATOB) =  NCMOHL(JSET,NSATOB) +NOMODSV + NOMODUV*NOMODLV
+ENDIF
 
 !*      3.1        INTEGER PART
 
@@ -283,82 +297,37 @@ NCMSBIUP = 4
 
 NCMSBDPT = 5
 
-!*      3.2.4      MODEL PROFILE (START WORD)
+!*      3.2.4      COLDEST CLUSTER BRIGHTNESS TEMPERATURE
+
+NCM_tb_AT_satob = 6
+
+!*      3.2.5      MODEL PROFILE (START WORD) FOR SATOBS
 
 DO JSET = 1 , NSABCT
-  NCMMOPR(JSET,NSATOB) =  6
+  NCMMOPR(JSET,NSATOB) =  7
 ENDDO
-!*
-!-----------------------------------------------------------------------
 
-!        4.       SATOB AMV
-!                 ---------
-!                 AT THE MOMENT THERE ARE 8 (+MODEL PROF.) ENTRIES:
-!                 1. INSTRUMENT SPECIFICATION
-!                 2. REPORT EVENTS (PART 2)
-!                 3. CLOUD MOTION COMP. METHOD
-!                 4. INS. DATA USED IN PROC.
-!                 5. DATA PROC. TECHNIQUE USED FOR QUALITY INDICATOR
-!                 6. QUALITY INDICATOR 1
-!                 7. QUALITY INDICATOR 2
-!                 8. QUALITY INDICATOR 3
+!*      3.3        REAL PART FOR SATOB AMV
 
-!*      4.0        LEN. OF OPTIONAL HEADER PART
+!*      3.3.1      QUALITY INDICATOR 1
 
-!     SATOB AMV: BUFR subtype 87 - CMA codetype 90
+NCMSBQI1 = 7
+
+!*      3.3.2      QUALITY INDICATOR 2
+
+NCMSBQI2 = 8
+
+!*      3.3.3      QUALITY INDICATOR 3
+
+NCMSBQI3 = 9
+
+!*      3.3.4      MODEL PROFILE (START WORD) FOR SATOB AMV
 
 JSET = 4
+NCMMOPR(JSET,NSATOB) =  10
 
-NCMOHL (JSET,NSATOB) =  8
-NCMOHIL(JSET,NSATOB) =  2
-IF(LMODPRF.AND.LMPSATOB)    THEN
-  NCMOHL(JSET,NSATOB) =  NCMOHL(JSET,NSATOB) +NOMODSV + NOMODUV*NOMODLV
-ENDIF
-
-!*      4.1        INTEGER PART
-
-
-!*      4.1.1      INSTRUMENT SPECIFICATION
-
-NCMINS(JSET,NSATOB) =  1
-
-!*      4.1.2      EVENTS
-
-NCMREV2(JSET,NSATOB) = 2
-
-!*      4.2        REAL PART
-
-
-!*      4.2.1      CLOUD MOTION COMP. METHOD
-
-NCMSBCMM = 3
-
-!*      4.2.2      INS. DATA USED IN PROC.
-
-NCMSBIUP = 4
-
-!*      4.2.3      DATA PROC. TECHNIQUE USED
-
-NCMSBDPT = 5
-
-!*      4.2.4      QUALITY INDICATOR 1
-
-NCMSBQI1 = 6
-
-!*      4.2.5      QUALITY INDICATOR 2
-
-NCMSBQI2 = 7
-
-!*      4.2.6      QUALITY INDICATOR 3
-
-NCMSBQI3 = 8
-
-!*      4.2.7      MODEL PROFILE (START WORD)
-
-NCMMOPR(JSET,NSATOB) =  9
 !*
 !-----------------------------------------------------------------------
-
 !        5.       DRIBU
 !                 -----
 !                 AT THE MOMENT THERE ARE 2 (+MODEL PROF.) ENTRIES:

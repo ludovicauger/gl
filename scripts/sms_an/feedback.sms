@@ -1,0 +1,67 @@
+%manual
+DESCRIPTION
+
+  feedback - Run the feedback of the analysis
+
+DEPENDS ON
+
+  ifsvar ...
+
+
+  Run the feedback 
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+%include <qsub_job.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/feedback  <<\_eof_feedback
+%include <feedback>
+_eof_feedback
+
+cat  >$TMPDIR/odb2ecma  <<\_eof_odb2ecma
+%include <odb2ecma>
+_eof_odb2ecma
+
+cat  >$TMPDIR/odbshuffle  <<\_eof_odbshuffle
+%include <odbshuffle>
+_eof_odbshuffle
+
+cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
+%include <run_parallel>
+_eof_run_parallel
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Run the script to execute feedback
+#========================================================================
+
+%include <tmpdir.h>
+
+[[ $ARCH != fujitsu ]] && export NPES=%NPES%
+
+feedback
+
+cd ..
+if [[ $ARCH = fujitsu ]] ; then
+  proxy -n %LOGDIR%%SMSNAME%.%SMSTRYNO%.proxy.rm  rm -r $TMPDIR
+else
+  rm -r $TMPDIR
+fi
+
+%include <endt.h>

@@ -1,0 +1,199 @@
+:
+#plotIntegrals                version:  20010404
+set  -euxv
+
+#=======================================================================
+#
+#     Script plotIntegrals  
+#     --------------------
+#                         
+#     Purpose     : Maps of vertical integrals
+#     -------              
+#                               
+#     Usage       : plotIntegrals
+#     -----                    
+#                                            
+#     Parameters  : none
+#     ----------
+#                                                                
+#=======================================================================
+set +v
+
+export CONFIG_INTERP=FILEIO
+export PPPDIR=/var/tmp/mars/ppdir/sgimips6
+
+#======================================================================
+#   Some directories and environment variables
+#======================================================================
+
+YYYY=$( substring  $BASETIME  1  4 )
+  MM=$( substring  $BASETIME  5  6 )
+
+MoS=/era/data/bin/MonthlySuite
+DaD=$ERAPRODUCTS/$EXPVER/endmonth/da
+PnD=$ERAPRODUCTS/$EXPVER/endmonth/plots/vert_integrals/${YYYY}/${MM}
+CHECK_DIR $PnD
+
+
+cat >   nageo << end_of_nageo
+ &napix lulog=6,print=.f.,printio=.f.,wkstn='PNG',
+        filenameA='${DaD}/${EXPVER}_ansf_vi71_${YYYY}${MM}+00',
+        streamA=1071,typeA=02,resolA=80,
+        yearAb=${YYYY},monthAb=${MM},dayAb=01,hourAb=00,fclenA=00,
+        thicoast=8,colcoast='BROWN',
+        nproj=1,isolin(1)='OFF',isolin(2)='ON',isolin(3)='ON',isolin(4)='ON',
+        nhsh(1)='LL',alats(1)=-90.,alatn(1)=90.,alonw(1)=030.,alone(1)=030.,
+        nhsh(2)='NH',clon(2)=+015.,clat(2)=+90.,polscal(2)=50.,
+        nhsh(3)='SH',clon(3)=-195.,clat(3)=-90.,polscal(3)=50.,
+        zercon=.f.,shade='ON',hilo='ON',hilorad=30.,hilosize=0.3, 
+end_of_nageo
+
+cat >   napix_Kflux << end_of_napix
+        label1='Experiment: ${EXPVER} Kinetic Energy Flux',
+        parA=081,scaA=1.e-08,levA=000,consca=0.4,conref=-0.0,
+        nclp=16,clockwp=.f.,nclm=0,clockwm=.t.,
+        hslminp='HSL(060., 1., 0.5)',hslmaxp='HSL(300., 1., 0.5)',
+        vect=.true.,arrtyp='arrows',arrcol='BLACK',arrden=3.,arrlen=2.,arrthi=1
+ &end
+end_of_napix
+
+cat >   napix_Fflux << end_of_napix
+        label1='Experiment: ${EXPVER} Geopotential flux',
+        parA=083,scaA=1.e-09,levA=000,consca=4.0,conref=-0.0,
+        isolin(2)='OFF',isolin(3)='OFF',
+        nclp=12,clockwp=.f.,nclm=0,clockwm=.t.,
+        hslminp='HSL(060., 1., 0.5)',hslmaxp='HSL(300., 1., 0.5)',
+        vect=.true.,arrtyp='arrows',arrcol='BLACK',arrden=3.,arrlen=40.,arrthi=1
+ &end
+end_of_napix
+
+cat >   napix_Tflux << end_of_napix
+        label1='Experiment: ${EXPVER} Thermal Energy Flux',
+        parA=085,scaA=1.e-09,levA=000,consca=10.0,conref=-0.0,
+        nproj=3,isolin(1)='OFF',isolin(2)='OFF',isolin(3)='OFF',
+        nclp=8,clockwp=.f.,nclm=0,clockwm=.t.,
+        hslminp='HSL(060., 1., 0.5)',hslmaxp='HSL(300., 1., 0.5)',
+        vect=.true.,arrtyp='arrows',arrcol='BLACK',arrden=3.,arrlen=80.,arrthi=1
+ &end
+end_of_napix
+
+cat >   napix_Mflux << end_of_napix
+        label1='Experiment: ${EXPVER} Mass flux',
+        parA=087,scaA=1.e-04,levA=000,consca=5.0,conref=-0.0,
+        nclp=20,clockwp=.f.,nclm=0,clockwm=.t.,
+        hslminp='HSL(060., 1., 0.5)',hslmaxp='HSL(300., 1., 0.5)',
+        vect=.true.,arrtyp='arrows',arrcol='BLACK',arrden=3.,arrlen=30.,arrthi=1
+ &end
+end_of_napix
+
+cat >   napix_Qflux << end_of_napix
+        label1='Experiment: ${EXPVER} Water vapour flux (Vbar*Qbar)',
+        parA=091,scaA=0.01,levA=000,consca=1.0,conref=-0.0,
+        nproj=3,isolin(1)='OFF',isolin(2)='OFF',isolin(3)='OFF',
+        nclp=8,clockwp=.f.,nclm=0,clockwm=.t.,
+        hslminp='HSL(060., 1., 0.5)',hslmaxp='HSL(300., 1., 0.5)',
+        vect=.true.,arrtyp='arrows',arrcol='BLACK',arrden=3.,arrlen=10.,arrthi=1
+ &end
+end_of_napix
+
+cat >   napix_O3flux << end_of_napix
+        label1='Experiment: ${EXPVER} Ozone flux',
+        parA=089,scaA=10.,levA=000,consca=1.0,conref=0.0,
+        nproj=3,isolin(1)='OFF',isolin(2)='OFF',isolin(3)='OFF',
+        nclp=8,clockwp=.f.,nclm=0,clockwm=.t.,
+        hslminp='HSL(060., 1., 0.5)',hslmaxp='HSL(300., 1., 0.5)',
+        vect=.true.,arrtyp='arrows',arrcol='BLACK',arrden=3.,arrlen=4.,arrthi=1
+ &end
+end_of_napix
+
+cat >   napix_KE << end_of_napix
+        label1='Experiment: ${EXPVER} Kinetic Energy',isolin(1)='OFF',
+        parA=093,levA=000,scaA=1.e-06,consca=0.5,conref=0.0,
+        nclp=16,clockwp=.f.,nclm=0,clockwm=.f.,
+        hslminp='HSL(060., 1., 0.5)',hslmaxp='HSL(360., 1., 0.5)',
+ &end
+end_of_napix
+
+cat >   napix_TE << end_of_napix
+        label1='Experiment: ${EXPVER} Thermal Energy',isolin(1)='OFF',
+        parA=094,levA=000,scaA=1.e-08,consca=1.0,conref=10.0,
+        nclp=20,clockwp=.t.,nclm=0,clockwm=.f.,
+        hslminp='HSL(270., 1., 0.5)',hslmaxp='HSL(000., 1., 0.5)',
+ &end
+end_of_napix
+
+cat >   napix_Conv << end_of_napix
+        label1='Experiment: ${EXPVER} Energy conversion',isolin(1)='OFF',
+        parA=095,levA=000,scaA=1.e-3,consca=0.4,conref=0.0,
+        nclp=8,clockwp=.f.,nclm=8,clockwm=.f.,
+        hslminp='HSL(180., 1., 0.5)',hslmaxp='HSL(270., 1., 0.5)',
+        hslminm='HSL(000., 1., 0.5)',hslmaxm='HSL(090., 1., 0.5)',
+ &end
+end_of_napix
+
+cat >   napix_PWC << end_of_napix
+        label1='Experiment: ${EXPVER} Total water vapour',isolin(1)='OFF',
+        parA=096,levA=000,scaA=1.,consca=2.0,conref=00.0,
+        nclp=32,clockwp=.f.,nclm=0,clockwm=.f.,
+        hslminp='HSL(030., 1., 0.5)',hslmaxp='HSL(300., 1., 0.5)',
+ &end
+end_of_napix
+
+cat >   napix_Mass << end_of_napix
+        label1='Experiment: ${EXPVER} Atmospheric Mass, ton/m**2',isolin(1)='OFF',
+        parA=097,levA=000,scaA=0.001,consca=0.1,conref=8.0,
+        nclp=26,clockwp=.f.,nclm=0,clockwm=.f.,
+        hslminp='HSL(000., 1., 0.5)',hslmaxp='HSL(240., 1., 0.5)',
+ &end
+end_of_napix
+
+cat >   napix_CpTLQ << end_of_napix
+        label1='Experiment: ${EXPVER} CpT+LQ',isolin(1)='OFF',
+        parA=098,levA=000,scaA=1.e-08,consca=1.0,conref=10.0,
+        nclp=20,clockwp=.t.,nclm=0,clockwm=.f.,
+        hslminp='HSL(270., 1., 0.5)',hslmaxp='HSL(000., 1., 0.5)',
+ &end
+end_of_napix
+
+cat >   napix_TotE << end_of_napix
+        label1='Experiment: ${EXPVER} KE+CpT+LQ+Fi_s*M',isolin(1)='OFF',
+        parA=099,levA=000,scaA=1.e-08,consca=1.0,conref=10.0,
+        nclp=20,clockwp=.t.,nclm=0,clockwm=.f.,
+        hslminp='HSL(270., 1., 0.5)',hslmaxp='HSL(000., 1., 0.5)',
+ &end
+end_of_napix
+
+cat >   napix_gZ << end_of_napix
+        label1='Experiment: ${EXPVER} Fi_s*M',isolin(1)='OFF',
+        parA=080,levA=000,scaA=1.e-06,consca=10.0,conref=-10.0,
+        nclp=32,clockwp=.t.,nclm=0,clockwm=.f.,
+        hslminp='HSL(270., 1., 0.5)',hslmaxp='HSL(000., 1., 0.5)',
+ &end
+end_of_napix
+
+for PAR in Qflux Tflux O3flux TE KE CpTLQ TotE Mass Conv
+do
+  cat nageo napix_${PAR} > napix
+  $MoS/eramap.x < napix
+  mv png.1.png ${PnD}/${PAR}_Glob.png
+  chmod 755 ${PnD}/${PAR}_Glob.png
+  if [ $PAR = 'Tflux'  ] || [ $PAR = 'Qflux' ] || [ $PAR = 'O3flux' ]
+  then
+    mv png.2.png ${PnD}/${PAR}_NHem.png
+    mv png.3.png ${PnD}/${PAR}_SHem.png
+    chmod 755 ${PnD}/${PAR}_NHem.png
+    chmod 755 ${PnD}/${PAR}_SHem.png
+  fi
+  rm napix
+done
+
+# finally tar all .png-files and save them in ecfs.
+tar cvf zzz ${PAR}*.png
+mv zzz VertIntegrals_${YYYY}${MM}.png.tar
+chmod 755 VertIntegrals_${YYYY}${MM}.png.tar
+gzip VertIntegrals_${YYYY}${MM}.png.tar
+ecp -o VertIntegrals_${YYYY}${MM}.png.tar.gz ec:$FDBASE/monitor/${YYYY}/.
+echmod 644 ec:$FDBASE/monitor/${YYYY}/VertIntegrals_${YYYY}${MM}.png.tar.gz
+rm napix*
+
+exit

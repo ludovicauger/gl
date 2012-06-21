@@ -77,6 +77,8 @@ INTEGER_M, parameter :: ip_brtemp_inc    =  6
 
 LOGICAL :: LLokay
 
+#include "openmp_obs.h"
+
 myproc = ODBMP_myproc
 nproc  = ODBMP_nproc
 maxmsgno = 0
@@ -205,19 +207,19 @@ do jf=1,KFILES
       ROBHDR(IADDR, MDBETM) = INT(&
           ZVALUES(IOFF+ip_hour) * 10000 + &
           ZVALUES(IOFF+ip_min)   *  100 + ZVALUES(IOFF+ip_sec))
-      ROBHDR(IADDR, MDB_msec_AT_hdr) = mod(INT(ZVALUES(IOFF+ip_sec) * 1000), 1000)
+      ROBHDR(IADDR, MDB_MSEC_AT_HDR) = mod(INT(ZVALUES(IOFF+ip_sec) * 1000), 1000)
       ROBHDR(IADDR, MDBLAT) = ZVALUES(IOFF+ip_lat)
       ROBHDR(IADDR, MDBLON) = ZVALUES(IOFF+ip_lon)
       ROBHDR(IADDR, MDBALT) = ZVALUES(IOFF+ip_stalt)
-      ROBHDR(IADDR, MDB_satid_AT_hdr)    = ZVALUES(IOFF+ip_satid)
+      ROBHDR(IADDR, MDB_SATID_AT_HDR)    = ZVALUES(IOFF+ip_satid)
       ROBHDR(IADDR, MDBSSIA)   = ZVALUES(IOFF+ip_sensor)
-      ROBHDR(IADDR, MDB_orbit_AT_hdr)    = ZVALUES(IOFF+ip_orbit)
-      ROBHDR(IADDR, MDB_fov_AT_hdr)      = ZVALUES(IOFF+ip_fov)
-      ROBHDR(IADDR, MDB_scanline_AT_hdr) = ZVALUES(IOFF+ip_scanline)
-      ROBHDR(IADDR, MDB_zenith_AT_hdr) = ZVALUES(IOFF+ip_zenith)
-      ROBHDR(IADDR,MLNK_hdr2body(2)) =  ichan
-      ROBHDR(IADDR,MLNK_hdr2bufr(1)) =  ibufraddr ! Note: Refers to the same MULTI-subset !!
-      ROBHDR(IADDR,MLNK_hdr2bufr(2)) =  ibufrlen
+      ROBHDR(IADDR, MDB_ORBIT_AT_HDR)    = ZVALUES(IOFF+ip_orbit)
+      ROBHDR(IADDR, MDB_FOV_AT_HDR)      = ZVALUES(IOFF+ip_fov)
+      ROBHDR(IADDR, MDB_SCANLINE_AT_HDR) = ZVALUES(IOFF+ip_scanline)
+      ROBHDR(IADDR, MDB_ZENITH_AT_HDR) = ZVALUES(IOFF+ip_zenith)
+      ROBHDR(IADDR,MLNK_HDR2BODY(2)) =  ichan
+      ROBHDR(IADDR,MLNK_HDR2BUFR(1)) =  ibufraddr ! Note: Refers to the same MULTI-subset !!
+      ROBHDR(IADDR,MLNK_HDR2BUFR(2)) =  ibufrlen
     enddo
     ibufraddr = ibufraddr + ibufrlen
     ibufrlentot = ibufrlentot + ibufrlen
@@ -260,7 +262,7 @@ do jf=1,KFILES
     if (imsgno <= 0) CYCLE
     ILEN = lcmsgs(jf)%bufrlen(jmsg)
     IOFF = lcmsgs(jf)%bufrptr(jmsg)
-    MOBHDR(IADDR+1:IADDR+ILEN,MDB_msg_AT_bufr) = &
+    MOBHDR(IADDR+1:IADDR+ILEN,MDB_MSG_AT_BUFR) = &
              lcmsgs(jf)%bufr(IOFF+1:IOFF+ILEN)
     IADDR = IADDR + ILEN
   enddo

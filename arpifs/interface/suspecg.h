@@ -10,8 +10,7 @@ USE YOMDIM   , ONLY : NDGSA    ,NDGEN    ,NFLEVL   ,NFLEVG   ,&
             &NFGPUA   ,NSMAX    ,NSPECG   ,NSPEC2G  ,NSPEC2   ,&
             &NS3D     ,NS2D     ,LGPQ     ,LGPO3    ,LSPQ     ,&
             &LSPO3    ,LSPL     ,LSPI     ,LGPQIN   ,NFPASS  ,NFLSUR
-USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,NPRTRW   ,LGPOROG ,&
-            &LFULLIMP
+USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,NPRTRW   ,LFULLIMP
 USE YOMOP    , ONLY : CFNISH   ,CFNPL    ,CFNRF    ,CFNGSH   ,&
             &CFNFGI   ,CFNANI
 USE YOMGRB   , ONLY : NGRBZ    ,NGRBT    ,NGRBQ    ,NGRBVO   ,&

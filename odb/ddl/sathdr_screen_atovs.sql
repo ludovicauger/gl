@@ -12,6 +12,7 @@ CREATE VIEW sathdr_screen_atovs AS
   SELECT seqno,                   // r/o; MUST BECOME FIRST
          fov,                     // r/o
          zenith,                  // r/o
+         bearing_azimuth,         // r/o
          predictor[1:16],         // possibly updated
          skintemp[1:$NMXUPD],     // possibly updated
          cldptop[1:3],            // possibly updated

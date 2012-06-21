@@ -31,10 +31,6 @@ SUBROUTINE LACDYN(CDCONF,LDFULLIMP &
  &,PSVDL9,PSPDL9 &
  &,PUL0  ,PVL0  ,PTL0  ,PX9   &
  &,PSVDL0,PSPDL0,PYL9 &
-! === begin of obsolete SLNI3TL scheme ========================================
- &,PUZ9  ,PVZ9  ,PTZ9  ,PQZ9 &
- &,PO3Z9 ,PLZ9  ,PIZ9  ,PAZ9  ,PSVZ9 &
-! ===  end  of obsolete SLNI3TL scheme ========================================
  &,PULP9 ,PVLP9 ,PTLP9 ,PQLP9 &
  &,PO3LP9,PLLP9 ,PILP9 ,PALP9 &
  &,PUT1  ,PVT1  ,PTT1  ,PQT1 &
@@ -54,9 +50,6 @@ USE YOMDIM   , ONLY : NFLEVG   ,NFLSA    ,NFLEN    ,LGPO3    ,&
             &LSPL     ,LSPI     ,LSPA
 USE YOMSLPHY , ONLY : LSLPHY
 USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LSPRT    ,&
-! === begin of obsolete SLNI3TL scheme ========================================
-            &LVENIN   ,&
-! ===  end  of obsolete SLNI3TL scheme ========================================
             &LNHDYN   ,LRPLANE  ,LSIDG    ,LVSLWBC  ,LVERCOR
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCVER  , ONLY : LVERTFE
@@ -69,7 +62,7 @@ USE YOMDYN   , ONLY : RCORDIH  ,RCORDIF   ,SIDELP   ,&
             &L2TLFF   ,LSETTLS  ,LELTRA
 USE YOMFIMP  , ONLY : BCOR_VERT,BCOR_HORIZ
 USE YOMSTA   , ONLY : RTSUR
-USE YOMGEM   , ONLY : VETAH    ,VDELB    ,VETAF    ,RSTRET
+USE YOMGEM   , ONLY : VETAH    ,VDELB    ,RSTRET
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
 USE YOMPHY   , ONLY : NDPSFI   ,LMPHYS
 
@@ -263,30 +256,6 @@ USE YOMPHY   , ONLY : NDPSFI   ,LMPHYS
 !                        for the "d-hat" equation.
 !          PYL9        - SL quantity to be interpolated at
 !                        O for the Y-term in s.-i. NH iterations.
-! === begin of obsolete SLNI3TL scheme ========================================
-!          PUZ9        - SL quantity to be interpolated at O
-!                        for the U-wind equation:
-!                        part containing the SL vertical advection if SLNI.
-!          PVZ9        - SL quantity to be interpolated at O
-!                        for the V-wind equation:
-!                        part containing the SL vertical advection if SLNI.
-!          PTZ9        - SL quantity to be interpolated at O
-!                        for the temperature equation:
-!                        part containing the SL vertical advection if SLNI.
-!          PQZ9        - SL quantity to be interpolated at O
-!                        for the humidity equation:
-!                        part containing the SL vertical advection if SLNI.
-!          PO3Z9       - SL quantity to be interpolated at O for the O3 eqn:
-!                        part containing the SL vertical advection if SLNI.
-!          PLZ9        - SL quantity to be interpolated at O for the "ql" eqn:
-!                        part containing the SL vertical advection if SLNI.
-!          PIZ9        - SL quantity to be interpolated at O for the "qi" eqn:
-!                        part containing the SL vertical advection if SLNI.
-!          PAZ9        - SL quantity to be interpolated at O for the "qa" eqn:
-!          PSVZ9       - SL quantity to be interpolated at O for the
-!                        passive scalar equations:
-!                        part containing the SL vertical advection if SLNI.
-! ===  end  of obsolete SLNI3TL scheme ========================================
 !          PULP9       - additional quantity in U-wind eqn for split physics
 !                        to be interpolated at O (if LDSLPHY=.T. only).
 !          PVLP9       - additional quantity in V-wind eqn for split physics
@@ -622,17 +591,6 @@ REAL_B,INTENT(INOUT) ::  PX9(KPROMA)
 REAL_B,INTENT(INOUT) ::  PSVDL0(KPROMNH,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PSPDL0(KPROMNH,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PYL9(KPROMNH,NFLSA:NFLEN)
-! === begin of obsolete SLNI3TL scheme ========================================
-REAL_B,INTENT(INOUT) ::  PUZ9(KPROMA,NFLSA:NFLEN)
-REAL_B,INTENT(INOUT) ::  PVZ9(KPROMA,NFLSA:NFLEN)
-REAL_B,INTENT(INOUT) ::  PTZ9(KPROMA,NFLSA:NFLEN)
-REAL_B,INTENT(INOUT) ::  PQZ9(KPROMA,NFLSA:NFLEN)
-REAL_B,INTENT(INOUT) ::  PO3Z9(KPROMA,NFLSA:NFLEN)
-REAL_B,INTENT(INOUT) ::  PLZ9(KPROMA,NFLSA:NFLEN)
-REAL_B,INTENT(INOUT) ::  PIZ9(KPROMA,NFLSA:NFLEN)
-REAL_B,INTENT(INOUT) ::  PAZ9(KPROMA,NFLSA:NFLEN)
-REAL_B,INTENT(INOUT) ::  PSVZ9(KPROMA,NFLSA:NFLEN,KFPASS)
-! ===  end  of obsolete SLNI3TL scheme ========================================
 REAL_B,INTENT(INOUT) ::  PULP9 (KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PVLP9 (KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PTLP9 (KPROMA,NFLSA:NFLEN)
@@ -689,10 +647,6 @@ REAL_B :: Z3DIVG(KPROMNH,NFLEVG)
 ! * computed in LASURE:
 REAL_B :: ZBETA, ZBT, ZDTS2, ZESGM, ZESGP, ZUSA
 REAL_B :: ZREDIV(KPROMA)
-! === begin of obsolete SLNI3TL scheme ========================================
-REAL_B :: ZUSDP(KPROMA,NFLEVG)
-REAL_B :: ZUSDE(NFLEVG)
-! ===  end  of obsolete SLNI3TL scheme ========================================
 ! * computed in LASSIE or LANHSI:
 REAL_B :: ZBDT(KPROMA)
 REAL_B :: ZGAGT0L(KPROMA,NFLEVG),ZGAGT0M(KPROMA,NFLEVG)
@@ -739,17 +693,11 @@ ENDIF
 CALL LASURE(CDCONF,BETADT,LSIDG &
  &,KPROMA,KSTART,KPROF,NFLEVG,RSTRET,PDT,VESL &
  &,LSPL,LSPI,LSPA,LGPL,LGPI,LGPA,LADVAMV &
-! === begin of obsolete SLNI3TL scheme ========================================
- &,LVENIN &
-! ===  end  of obsolete SLNI3TL scheme ========================================
  &,LEPHYS,LMPHYS,LAGPHY,NDPSFI,L2TLFF &
- &,PGM,VETAH,VETAF,PRDELP &
+ &,PGM &
  &,ZDTS2,ZBETA,ZBT &
  &,LLADVL,LLADVI,LLADVA,IDPSFI,LL2TLFF1 &
  &,ZBDT,ZREDIV,ZESGP,ZESGM &
-! === begin of obsolete SLNI3TL scheme ========================================
- &,ZUSDE,ZUSDP &
-! ===  end  of obsolete SLNI3TL scheme ========================================
  &)
 ! In semi-Lagrangian, ozone is always advected if present:
 LLADVO3=LSPO3.OR.LGPO3    ! Also set in LAPINE
@@ -853,9 +801,6 @@ CALL LATTES(CDCONF,LDFULLIMP,LVERCOR &
  &,NVLAG,ZDTS2,ZBDT,XIDT,BCOR_VERT &
  &,RCMSLP0,RTSUR,RD &
  &,NSTEP,LTWOTL &
-! === begin of obsolete SLNI3TL scheme ========================================
- &,LVENIN &
-! ===  end  of obsolete SLNI3TL scheme ========================================
  &,LSETTLS &
  &,ZESGP,ZESGM &
  &,PVCRSSA0F,PVCASRS0F,PVCASRS0H &
@@ -876,34 +821,6 @@ IF (LNHDYN) THEN
 
 ENDIF
 
-! === begin of obsolete SLNI3TL scheme ========================================
-!     ------------------------------------------------------------------
-
-!*       6.    RESIDUAL VERTICAL ADVECTIONS FOR NON INT VERT SCHEME.
-!              -----------------------------------------------------
-
-IF (LVENIN) THEN
-
-  CALL LAVAUR(CDCONF,KPROMA,KPROMVC,KSTART,KPROF,KFPASS &
-   &,NFLEVG,NFLSA,NFLEN,NWLAG,NTLAG &
-   &,LLADVO3,LLADVL,LLADVI,LLADVA,LNHDYN,IDPSFI &
-   &,LVERCOR,LADVFW &
-   &,PDT &
-   &,RCMSLP0,POROG,RTSUR,RD,RCORDIH &
-   &,PEVEL,ZUSDP,ZUSDE,ZESGP,ZESGM &
-   &,POMVRL,POMVRM &
-   &,PVCRSSA0F,PVCRSSA0H &
-   &,PUT0,PVT0,PTT0,PQT0,PO3T0,PLT0,PIT0,PAT0,PSVT0 &
-   &,PTSOL,PQSOL &
-   &,PUL9,PVL9,PTL9,PQL9,PO3L9,PLL9,PIL9,PAL9,PSVL9 &
-   &,PUL0,PVL0,PTL0 &
-   &,PUZ9,PVZ9,PTZ9,PQZ9,PO3Z9,PLZ9,PIZ9,PAZ9,PSVZ9 &
-   &,PUT1,PVT1,PTT1,PQT1,PO3T1,PLT1,PIT1,PAT1,PSVT1 &
-   &,'LAVAUR')
-
-ENDIF
-! ===  end  of obsolete SLNI3TL scheme ========================================
-
 !     ------------------------------------------------------------------
 
 !*       7.    UPPER AND LOWER LATERAL BOUNDARIES CONDITIONS.
@@ -912,9 +829,6 @@ ENDIF
 CALL LAVABO(KPROMA,KPROMNH,KPROMVC,KSTART,KPROF,NFLEVG,NFLSA,NFLEN,KFPASS &
  &,NVLAG,NWLAG,NTLAG,NSVDLAG,NSPDLAG &
  &,LNHDYN &
-! === begin of obsolete SLNI3TL scheme ========================================
- &,LVENIN &
-! ===  end  of obsolete SLNI3TL scheme ========================================
  &,LSLPHY,LL2TLFF1 &
  &,LLADVO3,LLADVL,LLADVI,LLADVA &
  &,LVERCOR,LADVFW &
@@ -922,9 +836,6 @@ CALL LAVABO(KPROMA,KPROMNH,KPROMVC,KSTART,KPROF,NFLEVG,NFLSA,NFLEN,KFPASS &
  &,PSVDL9,PSPDL9,PYL9 &
  &,PVCRSSAL9 & 
  &,PUL0,PVL0,PTL0,PSVDL0,PSPDL0 &
-! === begin of obsolete SLNI3TL scheme ========================================
- &,PUZ9,PVZ9,PTZ9,PQZ9,PO3Z9,PLZ9,PIZ9,PAZ9,PSVZ9 &
-! ===  end  of obsolete SLNI3TL scheme ========================================
  &,PURL0,PVRL0,PWRL0,PURL9,PVRL9 &
  &,PULP9,PVLP9,PTLP9,PQLP9,PO3LP9,PLLP9,PILP9,PALP9 &
  &,'LAVABO')

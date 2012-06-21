@@ -1,0 +1,55 @@
+:
+#mkabs_ssa        version:  20010604
+set  -euxv
+
+#=======================================================================
+#
+#     Script mkabs_ssa
+#     --------------------
+#
+#     Purpose     : Make absolute binary for ssa library
+#     -------
+#
+#     Usage       : mkabs_ssa
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+
+libselect -r64
+
+ar -xv $LIBS/libssa.a ssa.o
+
+if [[ $SCHOST = vpp5000 ]] ; then
+ $FRT -Wl,-m,-P  -X9 -o ${BINS}/snow/abssa ssa.o \
+       -L$LIBS -lssa -lodbport -lodb -lECMASCR \
+               -lobsort -lobsproc -lifs -lifsaux -lodb \
+               -lec -lemos  -ldummy -lblas -lmpi \
+               -Wl,-dy -lmpvp -lssl2vp -llang0 -ldl \
+               -lodbdummy -lgen > ${LOGS}/load.map.ssa
+elif [[ $ARCH = fujitsu ]] ; then
+  $FRT -Wl,-m,-P  -X9 -o ${BINS}/snow/abssa ssa.o \
+       -L$LIBS -lssa -lodbport -lodb -lECMASCR \
+               -lobsort -lobsproc -lifs -lifsaux -lodb \
+               -lec -lemos  -ldummy -lblas -lmpi \
+       -L/opt/tools/lib -lmp2.2.1x -lssl2vp \
+       -Wl,-dy /usr/lang/lib/libcvp.a -ldl \
+               -lodbdummy -lgen > ${LOGS}/load.map.ssa
+else
+  $FRT -o ${BINS}/snow/abssa ssa.o -mips4 -Wl,-m \
+       -L$LIBS -lssa -lodbport -lodb -lECMASCR \
+               -lobsort -lobsproc -lifs -lifsaux -lodb \
+               -lec -lemos -lmpi -ldummy \
+               -lodbdummy -lgen -lfpe > ${LOGS}/load.map.ssa
+fi
+
+cat  ${LOGS}/load.map.ssa
+
+cd ${BINS}
+ls -ltr
+
+exit

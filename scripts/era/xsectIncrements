@@ -1,0 +1,247 @@
+:
+#xsectIncrements                version:  20010404
+set  -euxv
+
+#=======================================================================
+#
+#     Script xsectIncrements  
+#     ---------------------- 
+#                         
+#     Purpose     : Maps of zonal mean monthly analysis increments as
+#                   cross sections. 
+#     -------              
+#                               
+#     Usage       : xsectIncrements 
+#     -----                    
+#                                            
+#     Parameters  : none
+#
+#                                                                
+#=======================================================================
+
+export CONFIG_INTERP=FILEIO
+export PPPDIR=/var/tmp/mars/ppdir/sgimips6
+
+# Suite Environment Exp, Year, Month
+
+
+YYYY=$( substring  $BASETIME  1  4 )
+  MM=$( substring  $BASETIME  5  6 )
+
+MoS=/era/data/bin/MonthlySuite
+DaD=$ERAPRODUCTS/$EXPVER/endmonth/da
+
+PnD=$ERAPRODUCTS/$EXPVER/endmonth/plots/an_incr_xsect/${YYYY}/${MM} 
+CHECK_DIR $PnD
+
+ANFIL=${DaD}/${EXPVER}_anml_mm71_${YYYY}${MM}+00
+FCFIL=${DaD}/${EXPVER}_fcml_mm71_${YYYY}${MM}+06
+
+PMIN=000009.
+PMIT=004900.
+PMAX=103000.
+PMAS=020000.
+
+cat > namsec << *EOINFILE
+ &namsec
+      label1      ="Analysis Increments.  exp:$EXPVER"
+      label2      ="${YYYY} ${MM} daily_mean analysis increment.",
+      lulog       = 6,
+      logfile     ='xsect.log',
+      print       =.false.,
+      printio     =.false.,
+      mlevfile_1  ='${ANFIL}'
+      stream_1    =1071,
+      typ_1       =02,
+      year_1      =$YYYY,
+      month_1     =$MM,
+      day_1       =01,
+      hour_1      =00,
+      fclen_1     =00,
+      mlevfile_2  ='${FCFIL}'
+      stream_2    =1071,
+      typ_2       =09,
+      year_2      =$YYYY,
+      month_2     =$MM,
+      day_2       =01,
+      hour_2      =06,
+      fclen_2     =06,
+      rlono       =000.,
+      rlano       =090.,
+      rloso       =360.,
+      rlaso       =-90.,
+      zonav       =.true.,
+      dxplot      =17.5,
+      dyplot      =26.5,
+      mountains   =.t.,
+      modlev      =.t.,
+      mrkdec      =  1,
+      sha1_pat    =   4,   4,   4,   4,   4,   4,   4,   4,   4,   4,   4,   4,   4,  
+*EOINFILE
+
+cat > nampar_q_tropo << *EOINFILE
+      pmin        =$PMIT,
+      pmax        =$PMAX,
+      par         = 133,      130,     
+      diff        ='d',       'n',
+      scale       =1.e06,      1.,
+      paradd      =' *1.e06','${EXPVER}',
+      subtract    =    0., 273.16,
+      contours    =   .t.,    .t.,
+      con_int     =    2.,     5.,
+      con_col     =     1,      2,
+      con_thi     =     1,      1, 
+      con_lin     =     5,      2, 
+      shading     =.true.,.false.,
+      sha1_num    =17,
+      sha1_lis    =-1.e03,-64.,-32.,-16.,-8.0,-4.0,-2.0,-1.0,-0.5, 0.5, 1.0, 2.0, 4.0, 8.0, 16., 32., 64.,1.e03,
+      sha1_col    =   189, 187, 185, 183, 181, 179, 177, 175, 000, 150, 152, 154, 156, 158, 160, 162, 164, 
+ &end
+*EOINFILE
+
+cat > nampar_q_strat << *EOINFILE
+      pmin        =$PMIN,
+      pmax        =$PMAS,
+      mountains   =.f.,
+      par         = 133,      130,     
+      diff        ='d',       'n',
+      scale       =1.e10,      1.,
+      paradd      =' *1.e10','${EXPVER}',
+      subtract    =    0., 273.16,
+      contours    =   .t.,    .t.,
+      con_int     =    2.,     5.,
+      con_col     =     1,      2,
+      con_thi     =     1,      1, 
+      con_lin     =     5,      2, 
+      shading     =.true.,.false.,
+      sha1_num    =17,
+      sha1_lis    =-1.e06,-64.,-32.,-16.,-8.0,-4.0,-2.0,-1.0,-0.5, 0.5, 1.0, 2.0, 4.0, 8.0, 16., 32., 64.,1.e06,
+      sha1_col    =   189, 187, 185, 183, 181, 179, 177, 175, 000, 150, 152, 154, 156, 158, 160, 162, 164, 
+ &end
+*EOINFILE
+
+
+cat > nampar_ozone << *EOINFILE
+      pmin        =$PMIN,
+      pmax        =$PMAX,
+      par         = 203,      130,    
+      diff        ='d',       'n',
+      scale       =1.e09,      1.,
+      paradd      =' *1.e09','${EXPVER}',
+      subtract    =    0., 273.16,
+      contours    =   .t.,    .t.,
+      con_int     =    2.,     5.,
+      con_col     =     1,      2,
+      con_thi     =     1,      1, 
+      con_lin     =     5,      2, 
+      shading     =.true.,.false.,
+      sha1_num    =13,
+      sha1_lis    =-128.,-64.,-32.,-16., -8., -4., -2.,  2.,  4.,  8., 16., 32., 64.,128.,
+      sha1_col    = 189, 185, 181, 177, 173  169, 000,144, 148, 152, 156, 160, 164,
+ &end
+*EOINFILE
+
+
+cat > nampar_temp << *EOINFILE
+      pmin        =$PMIN,
+      pmax        =$PMAX,
+      par         = 130,      130,    
+      diff        ='d',       'n',
+      scale       =  1.,      1.,
+      paradd      =' ','${EXPVER}',
+      subtract    =    0., 273.16,
+      contours    =   .t.,    .t.,
+      con_int     =   0.1,     5.,
+      con_col     =     1,      2,
+      con_thi     =     1,      1, 
+      con_lin     =     5,      2, 
+      shading     =.true.,.false.,
+      sha1_num    =19,
+      sha1_lis    =-10.,-5.0,-3.0,-2.0,-1.0,-0.7,-0.5,-0.2,-0.1,-.05, .05, 0.1, 0.2, 0.3, 0.5, 0.7, 1.0, 2.0, 5.0,10.,
+      sha1_col    = 143, 140, 137, 134, 131, 128, 125, 123, 121, 000, 098, 101, 104, 107, 110, 113, 116, 118, 120, 
+ &end
+*EOINFILE
+
+
+cat > nampar_zon_wind << *EOINFILE
+      pmin        =$PMIN,
+      pmax        =$PMAX,
+      par         =31, 32,
+      diff        ='d','d',
+      scale       = 1., 1.,
+      subtract    = 0., 0., 
+      contours    =.t.,.f.,
+      con_int     = 5
+      con_col     =001,000,
+      con_thi     =  1,  1, 
+      con_lin     =  1,  1, 
+      shading     =.t.,.f.,
+      sha1_num    =17,
+      sha1_lis    =-30.,-10.,-7.0,-4.0,-2.0,-1.0,-0.5,-0.2,-0.1, 0.1, 0.2, 0.5, 1.0, 2.0, 4.0, 7.0, 10., 30., 
+      sha1_col    = 143, 140, 137, 134, 131, 128, 125, 122, 000, 100, 103, 106, 109, 112, 115, 118, 120, 
+      sha1_num    =15,
+      sha1_lis    =-5.0,-2.0,-1.5,-1.0,-0.7,-0.4,-0.2,-0.1, 0.1, 0.2, 0.4, 0.7, 1.0, 1.5, 2.0, 5.0,
+      sha1_col    = 140, 137, 134, 131, 128, 125, 122, 000, 100, 103, 106, 109, 112, 115, 118, 
+ &end
+*EOINFILE
+
+cat > nampar_mer_wind << *EOINFILE
+      pmin        =$PMIN,
+      pmax        =$PMAX,
+      par         =31, 32,
+      diff        ='d','d',
+      scale       = 1., 1.,
+      subtract    = 0., 0., 
+      contours    =.f.,.t.,
+      con_col     =000,001,
+      con_thi     =  1,  1, 
+      con_lin     =  1,  1, 
+      shading     =.f.,.t.,
+      sha1_num    =15,
+      sha1_lis    =-5.0,-2.0,-1.5,-1.0,-0.7,-0.4,-0.2,-0.1, 0.1, 0.2, 0.4, 0.7, 1.0, 1.5, 2.0, 5.0,
+      sha1_col    = 140, 137, 134, 131, 128, 125, 122, 000, 100, 103, 106, 109, 112, 115, 118, 
+ &end
+*EOINFILE
+
+cat > nampar_omega << *EOINFILE
+      pmin        =$PMIN,
+      pmax        =$PMAX,
+      par         = 135, 
+      diff        ='d',    
+      scale       = 100.,
+      subtract    = 0., 
+      contours    =.t.,
+      con_int     = 5., 
+      con_col     =  1,
+      con_thi     =  1, 
+      con_lin     =  4, 
+      shading     =.t.,
+      sha1_num    = 17,
+      sha1_lis    =-5.0,-4.0,-3.0,-2.0,-1.5,-1.0,-0.5,-0.2,-0.1, 0.1, 0.2, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 5.0,
+      sha1_col    = 166, 163, 160, 157, 154, 151, 148, 145, 000, 168, 171, 174, 177, 180, 183, 186, 189,
+ &end
+*EOINFILE
+
+for PAR in temp q_tropo q_strat zon_wind mer_wind ozone
+do
+
+# make x-sections
+  cat namsec nampar_${PAR} > namsecpar
+  PIXNAME=${PAR}_${YYYY}${MM}
+  $MoS/cross.x namsecpar ${PnD}/${PIXNAME}.ps P a4
+
+  /home/er/erp/ps_to_gif ${PnD}/${PIXNAME}  
+  chmod 755 ${PnD}/${PIXNAME}.gif 
+
+  rm namsecpar ${PnD}/${PIXNAME}.ps
+done
+rm nam*
+
+# tar all x-sections and write to ecfs
+chmod 666 ${PnD}/*.gif
+tar cvf xsectIncrements_${YYYY}${MM}.gif.tar ${PnD}/*.gif
+gzip    xsectIncrements_${YYYY}${MM}.gif.tar
+emv -o  xsectIncrements_${YYYY}${MM}.gif.tar.gz ec:$FDBASE/monitor/${YYYY}/.
+echmod 644 ec:$FDBASE/monitor/${YYYY}/xsectIncrements_${YYYY}${MM}.gif.tar.gz
+
+exit

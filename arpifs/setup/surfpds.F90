@@ -10,7 +10,7 @@ USE YOMAFN   , ONLY : CNLSM    ,CNGFIS   ,CNST     ,CNDST    ,&
             &CNAL     ,CNEMIS   ,CNSDOG   ,CNVEG    ,CNACOT   ,&
             &CNDPAT   ,CNIVEG   ,CNRSMIN  ,CNARG    ,CNSAB    ,&
             &CND2     ,CNLAI    ,CNZ0H    ,CNBAAL   ,CNALS    ,CNALV
-USE YOMFPC   , ONLY : NFPCLI    ,LTRACEFP
+USE YOMFPC   , ONLY : NFPCLI   ,LTRACEFP
 USE YOMRFPDS , ONLY : CFPVSO   ,NFPVSO   ,NRFPOS   ,MFPGMO   ,&
             &MFPGNXO  ,MFPGNYO  ,MFPLSMO  ,MFPFISO  ,MFPCSTO  ,&
             &MFPCSWO  ,MFPSDO   ,MFPRSTO  ,MFPRSWO  ,MFPDSTO  ,&
@@ -18,7 +18,7 @@ USE YOMRFPDS , ONLY : CFPVSO   ,NFPVSO   ,NRFPOS   ,MFPGMO   ,&
             &MFPVEGO  ,MFPGZ0O  ,MFPANIO  ,MFPDIRO  ,MFPIVEGO ,&
             &MFPRSMINO,MFPARGO  ,MFPSABO  ,MFPD2O   ,MFPLAIO  ,&
             &MFPZ0HO  ,MFPBSRO  ,MFPBAALO ,MFPALSO  ,MFPALVO
-USE YOMPHY   , ONLY : LMPHYS    ,LVGSN
+USE YOMPHY   , ONLY : LMPHYS   ,LVGSN
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMFPG   , ONLY : LFPOSHOR
 
@@ -239,9 +239,9 @@ IF (NFPCLI > 0) THEN
         IPTR=IPTR+1
         CFPVSO(IPTR)=CNALV
         MFPALVO=IPTR
- 
-      END IF
-     
+
+      ENDIF
+
     ENDIF
 
   ENDIF
@@ -279,7 +279,7 @@ IF(LTRACEFP) THEN
      &'' MFPSDO  = '',I4,/,'' MFPDSWO = '',I4,'' MFPALBO = '',I4,&
      &'' MFPEMIO = '',I4,'' MFPDEVO = '',I4,'' MFPVEGO = '',I4,&
      &'' MFPGZ0O = '',I4,/,'' MFPANIO = '',I4,'' MFPDIRO = '',I4,&
-     &'' MFPIVEGO= '',I4,''MFPRSMINO= '',I4,'' MFPARGO = '',I4,&
+     &'' MFPIVEGO= '',I4,'' MFPRSMINO= '',I4,'' MFPARGO = '',I4,&
      &'' MFPSABO = '',I4,/,'' MFPD2O  = '',I4,'' MFPLAIO = '',I4,&
      &'' MFPZ0HO = '',I4,'' MFPBSRO = '',I4,'' MFPBAALO= '',I4,/,&
      &'' MFPALSO = '',I4,'' MFPALVO = '',I4,'' MFPGMO  = '',I4,&

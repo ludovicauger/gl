@@ -1,4 +1,4 @@
-SUBROUTINE MONVAR(KREFTS,KCANTS,KANATS,KGRATS)
+SUBROUTINE MONVAR(KREFTS,KANATS,KGRATS)
 
 !**** *MONVAR* - Management of the 3-D/4-D VAR  events
 
@@ -8,12 +8,11 @@ SUBROUTINE MONVAR(KREFTS,KCANTS,KANATS,KGRATS)
 
 !**   Interface.
 !     ----------
-!        *CALL* *MONVAR(KREFTS,KCANTS,KANATS,KGRATS)
+!        *CALL* *MONVAR(...)
 
 !        Explicit arguments :
 !        --------------------
 !        KREFTS : ARRAY CONTAINING SIMULATED OBS. EVENTS STEPS
-!        KCANTS : ARRAY CONTAINING COMPAR. MODEL-AN EVENTS STEPS
 !        KANATS : ARRAY CONTAINING ANALYSIS WRITE-OUT EVENTS
 !        KGRATS : ARRAY CONTAINING GRADIENT WRITE-OUT EVENTS
 
@@ -45,15 +44,14 @@ SUBROUTINE MONVAR(KREFTS,KCANTS,KANATS,KGRATS)
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : NSTART   ,NSTOP
-USE YOMVAR   , ONLY : NREFTS   ,NANATS   ,NGRATS   ,NCANTS   ,&
-            &NSIMU    ,NDIAG    ,NFRREF   ,NFRANA   ,NFRCAN   ,&
+USE YOMVAR   , ONLY : NREFTS   ,NANATS   ,NGRATS   ,&
+            &NSIMU    ,NDIAG    ,NFRREF   ,NFRANA   ,&
             &NFRGRA   ,NSIM4DL
 
 
 IMPLICIT NONE
 
 INTEGER_M :: KREFTS(0:NSTOP/NFRREF)
-INTEGER_M :: KCANTS(0:NSTOP/NFRCAN)
 INTEGER_M :: KANATS(0:NSIM4DL/NFRANA),KGRATS(0:NSIM4DL/NFRGRA)
 
 !     LOCAL INTEGER SCALARS
@@ -86,31 +84,6 @@ ELSE
   ENDDO
 ENDIF
 
-!      -----------------------------------------------------------------
-
-!*       2.    Prepare occurences of comparison model-op.analysis events.
-!              ----------------------------------------------------------
-
-DO JS=NSTART,NSTOP/NFRCAN
-  KCANTS(JS)=0
-ENDDO
-
-!*    2.5   COMPARISON MODEL-OP.ANALYSIS EVENTS
-
-IF(NCANTS(0) >= 1)THEN
-  DO JS=1,NCANTS(0)
-    ISS=NCANTS(JS)*NFRCAN
-    IF(ISS >= NSTART.AND.ISS <= NSTOP)THEN
-      KCANTS(NCANTS(JS))=1
-    ENDIF
-  ENDDO
-ELSE
-  DO JS=NSTART,NSTOP
-    IF(MOD(JS,NFRCAN) == 0)THEN
-      KCANTS(JS/NFRCAN)=1
-    ENDIF
-  ENDDO
-ENDIF
 
 !      -----------------------------------------------------------------
 

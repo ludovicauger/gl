@@ -1,11 +1,11 @@
-SUBROUTINE addviewdb(cdview, ldenforce, kvhandle)
+SUBROUTINE addviewdb(cdname, cdview, ldenforce, kvhandle)
 #include "tsmbkind.h"
 USE odb, only : ODB_addview
-USE odbmp, only : ODBMP_myproc
-USE yomdb, only : L_debug
+USE odbmp
+USE yomdb
 implicit none
 
-character(len=*), intent(in) :: cdview
+character(len=*), intent(in) :: cdname, cdview
 logical  , intent(in)  :: ldenforce
 INTEGER_M, intent(out) :: kvhandle
 
@@ -13,6 +13,7 @@ TYPE :: viewlist_t
    INTEGER_M ::  handle
    INTEGER_M :: vhandle
    CHARACTER(LEN=128) :: view
+   CHARACTER(LEN=32)  :: dbname
    TYPE (viewlist_t), POINTER :: next
 END TYPE viewlist_t
 
@@ -34,7 +35,9 @@ endif
 LLfound = .FALSE.
 pv => v
 LOOP: do while (associated(pv))
-  if (pv%handle == ihandle .AND. pv%view == cdview) then
+  if (pv%handle == ihandle .AND. &
+      pv%view == cdview .AND. &
+      pv%dbname == cdname) then
      LLfound = .TRUE.
      kvhandle = pv%vhandle
      if (.not. ldenforce) goto 9999
@@ -56,6 +59,7 @@ if (.not. LLfound) then
   pv%handle = ihandle
   pv%vhandle = ODB_addview(ihandle, cdview)
   pv%view = cdview
+  pv%dbname = cdname
   nullify(pv%next)
 
   kvhandle = pv%vhandle
@@ -63,7 +67,8 @@ if (.not. LLfound) then
   vcount = vcount + 1
 
   if (ODBMP_myproc == 1) write(0,*) &
-     'ADDVIEWDB("'//trim(cdview)//'") : total#, dbhandle, viewhandle =',&
+     'ADDVIEWDB("'//trim(cdview)//'" : db="'//trim(cdname)//&
+     '") : total#, dbhandle, viewhandle =',&
      vcount, ihandle, kvhandle
 endif
 

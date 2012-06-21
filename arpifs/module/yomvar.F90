@@ -11,11 +11,10 @@ SAVE
 
 !*    Switches for variational assimilation
 ! LTEST    : .T. = TEST OF THE GRADIENT BEFORE THE MINIMIZATION
-! L_TESTVAR: .T. = TEST ELEMENTS OF VARIATIONAL ASSIMILATION
+! LTESTVAR : .T. = TEST TL APPROXIMATION IN 4DVAR SETUP
 ! L_CHECK_CONVERGENCE : .T. = ABORT IF THE MINIMIZATION FAILS
 ! R_NORM_REDUCTION_ABORT_LEVEL: = ABORT IF THE RATIO OF FINAL/INITIAL
 !                            GRADIENT NORM SQUARED EXCEEDS THIS FACTOR
-! LEKF    : .T. = perform computations for the explicit Kalman filter
 ! LTOVSCV : .T. = SWITCH FOR TOVS CONTROL VARIABLE
 ! LJC     : .T. = ADD A JC TERM IN THE COST FUNCTION
 ! LJCNMI  : .T. = ADD :dG/dt:2 IN THE JC TERM OF THE COST FUNCTION
@@ -71,7 +70,7 @@ SAVE
 ! MBGVEC  : COUNTER (number of random vector being constructed).
 ! NFGFCLEN: Length of first guess forecast (hours)
 ! LN1CG1  : .T. ===> Minimize using N1CG1
-! LTNBFGS : .T. ===> Minimize using TNBFGS (not yet)
+! LCONGRAD: .T. ===> Minimize using CONGRAD (cost function must be quadratic)
 ! LMULTINC: .T. ===> Use Multi-incremental
 ! L3DFGAT : .T. ===> Use 3d FGAT (4dVar with TL model=identity in minimization)
 ! NPRECO  : 0 ===> N1CG1 : unpreconditioned CG
@@ -84,6 +83,7 @@ SAVE
 !         : 1 ===> Uniform selection (pairs are distributed uniformly through CG run)
 !         : 2 ===> Selection by the Rayleigh quotient
 ! ZEPSNEG : N1CG1 : control the positivity of the Hessian during the minimization
+! CNAMV_REASSIGN_INFO : File with additional info for AMV/SATOBs
 
 !========= SIMULATED OBSERVATION EVENTS MANAGEMENT==================
 
@@ -111,18 +111,6 @@ SAVE
 ! NGRATS  : array containing write events steps
 !     EXPLANATION : As for NFRANA and NANATS above
 
-!========= WRITES MODEL - OP. ANALYSIS ON FILES =================
-
-! NFRCAN  : frequency of writes, relative to the number of time steps
-! NCANTS  : array containing write events steps
-!     EXPLANATION :
-!     1) IF NCANTS(0)=0 ACTION IF MOD(JSTEP,NFRCAN)=0
-!     2) IF NCANTS(0)>0 NCANTS(0) SIGNIFICANT NUMBERS IN
-! NCANTS ARE THEN CONSIDERED AND :
-!       ACTION FOR NSIM4D=NCANTS(.)*NFRCAN
-! CARE HAS TO BE TAKEN TO MAKE SURE THAT THE TIME OF COMPARISON MATCHES
-! THE TIME WHERE OPERATIONAL ANALYSIS ARE AVAILABLE.
-
 
 !========= ASSIMILATION WITH THE T.L. MODEL (nconf 131) ==========
 ! NUPTRA  : number of updates of the trajectory during the minimisation.
@@ -139,19 +127,17 @@ SAVE
 ! NITERGCV: Number of iterations for trace calculation
 ! LGCVJO  : (Internal) calculate Jo gradient for random departues.
 ! GCVJO   : (Internal) Jo at analysis point
-! LADJUSTAE: Use ADJUSTAE to adjust the mean analysis error
-! NITADJAE:  Number of iterations for mean analysis error calculation
 ! LFDBERR :  .T. => write bg and an error estimates to FDB
 
 INTEGER_M, PARAMETER :: JPNRFT=40
 INTEGER_M :: NREFTS(0:JPNRFT)
 INTEGER_M :: NANATS(0:JPNRFT)
 INTEGER_M :: NGRATS(0:JPNRFT)
-INTEGER_M :: NCANTS(0:JPNRFT)
 CHARACTER*80 CFNSIGB
 CHARACTER*80 CFNSIGA
 CHARACTER*80 CFNSIGF
 CHARACTER*80 CFNPCV
+CHARACTER(LEN=256) :: CNAMV_REASSIGN_INFO
 INTEGER_M :: NITER
 INTEGER_M :: NSIMU
 INTEGER_M :: NINFRA
@@ -160,7 +146,6 @@ INTEGER_M :: NSIM4D
 INTEGER_M :: NDIAG
 INTEGER_M :: NFRREF
 INTEGER_M :: NFRANA
-INTEGER_M :: NFRCAN
 INTEGER_M :: NFRGRA
 INTEGER_M :: NSIM4DL
 INTEGER_M :: NUPTRA
@@ -175,7 +160,6 @@ INTEGER_M :: NFGFCLEN
 INTEGER_M :: NITER4D
 INTEGER_M :: NBGTRUNC
 INTEGER_M :: NITERGCV
-INTEGER_M :: NITADJAE
 INTEGER_M :: NWRIEVEC
 REAL_B :: RDX
 REAL_B :: ALPHAG
@@ -187,7 +171,7 @@ REAL_B :: GCVJO
 REAL_B :: ZEPSNEG
 REAL_B :: R_MAX_CNUM_PC
 LOGICAL LTEST
-LOGICAL L_TESTVAR
+LOGICAL LTESTVAR
 LOGICAL LTRREF
 LOGICAL LZOWA
 LOGICAL LJC
@@ -213,17 +197,15 @@ LOGICAL LBGTRUNC
 LOGICAL LBGOBS
 LOGICAL LBGM
 LOGICAL L_CHECK_CONVERGENCE
-LOGICAL LEKF
 LOGICAL LJCDFI
 LOGICAL LUSEJCDFI
 LOGICAL LUSEJCNMI
 LOGICAL LTOVSCV
 LOGICAL LGCV
 LOGICAL LGCVJO
-LOGICAL LADJUSTAE
 LOGICAL LWREINI
-LOGICAL LTNBFGS
 LOGICAL LN1CG1
+LOGICAL LCONGRAD
 LOGICAL LMULTINC
 LOGICAL L3DFGAT
 LOGICAL LFDBERR

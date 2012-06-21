@@ -64,7 +64,6 @@ USE YOMCT1   , ONLY : N1HIS
 USE YOMCVA   , ONLY : NVADIM   ,VAZX     ,VAZG
 USE YOMLCZ   , ONLY : LOCNORM
 USE YOMCAIN  , ONLY : CAIN     ,CAINAD   ,CAININ
-USE YEMECAIN , ONLY : ECAIN    ,ECAINAD  ,ECAININ
 USE YOMSIMPHL, ONLY : LSIMPH   ,LRAYSP   ,LTRAJPS
 USE YOMPHY   , ONLY : LMPHYS
 USE YOMRCOEF , ONLY : LRCOEF   ,LTLADDIA
@@ -122,11 +121,7 @@ IF (LTLADDIA) THEN
 
 !         Storage of the basic state
 
-    IF (LELAM) THEN
-      CALL ECAININ(ZVATRA)
-    ELSE
-      CALL CAININ(ZVATRA)
-    ENDIF
+    CALL CAININ(ZVATRA)
 
     ISTOP=NSTOP
     LSIMPH=.FALSE.
@@ -145,11 +140,7 @@ IF (LTLADDIA) THEN
 
 !         Re-covering the initial state
 
-    IF (LELAM) THEN
-      CALL ECAIN(ZVATRA)
-    ELSE
-      CALL CAIN(ZVATRA)
-    ENDIF
+    CALL CAIN(ZVATRA)
 
   ENDIF
 ENDIF
@@ -161,11 +152,7 @@ CALL CNT3
 !*       2.    CALCULATION OF < CNT3TL.VAZX , VAZG >.
 !              --------------------------------------
 
-IF (LELAM) THEN
-  CALL ECAIN(VAZX)
-ELSE
-  CALL CAIN (VAZX)
-ENDIF
+CALL CAIN (VAZX)
 N1HIS=0
 CALL CNT3TL
 N1HIS=1
@@ -175,24 +162,15 @@ N1HIS=1
 
 IF(LOCNORM) CALL LCNORTL
 
-IF (LELAM) THEN
-  ZVATRA%LOCAL(:)=_ZERO_
-  CALL ECAINAD(ZVATRA)
-ELSE
-  ZVATRA%LOCAL(:)=_ZERO_
-  CALL CAINAD (ZVATRA)
-ENDIF
+ZVATRA%LOCAL(:)=_ZERO_
+CALL CAINAD (ZVATRA)
 CALL SCAAS(NVADIM,ZVATRA,VAZG,ZPS01)
 !     ------------------------------------------------------------------
 
 !*       3.    CALCULATION OF < VAZX , CNT3AD.VAZG >.
 !              --------------------------------------
 
-IF (LELAM) THEN
-  CALL ECAIN(VAZG)
-ELSE
-  CALL CAIN (VAZG)
-ENDIF
+CALL CAIN (VAZG)
 
 !     - Adj of localization operator
 
@@ -201,13 +179,8 @@ IF(LOCNORM) CALL LCNORAD
 N1HIS=0
 CALL CNT3AD
 N1HIS=1
-IF (LELAM) THEN
-  ZVATRA%LOCAL(:)=_ZERO_
-  CALL ECAINAD(ZVATRA)
-ELSE
-  ZVATRA%LOCAL(:)=_ZERO_
-  CALL CAINAD (ZVATRA)
-ENDIF
+ZVATRA%LOCAL(:)=_ZERO_
+CALL CAINAD (ZVATRA)
 CALL SCAAS(NVADIM,ZVATRA,VAZX,ZPS02)
 
 !     ------------------------------------------------------------------

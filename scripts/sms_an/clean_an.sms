@@ -1,0 +1,72 @@
+%manual
+DESCRIPTION
+
+  clean_an - Clean ADIR and WDIR
+
+  AN: Clean up the assimilation cycles files for analysis
+
+DEPENDENT ON
+
+  AN:  fdbksave
+
+CONSOLE
+
+  Set the job complete, and report to metapps next working day.
+     
+METAPS 
+
+  Delete the files manually.
+
+%end
+%include <qsub.h>
+# QSUB -lT 200
+# QSUB -lM 10Mw
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#======================================================================
+#  For a moment we'll clean one day old stuff
+#======================================================================
+
+oldwdir=$(NEWWDIR -$PERIOD_4D)
+
+if [[ -d $oldwdir ]] ; then
+  cd $oldwdir
+  ls -la
+  rm -f NAMLIS CONVIO* SCATIO* TOVSIO* bufr_cat ccma_cat ecma_cat \
+        background* bl* fb* obs* reftraj*
+  rm -f ATOVIO* span* spfg*
+  rm -f ESF IOASS* NAMOB* OBSMAP RFL* RRE* SGS* SSMIIO* errgrib is_v*
+  rm -rf ECMA CCMA ecma_cat.fb
+  cd ..
+  rm -rf snow sst
+fi
+
+olddir=$(NEWADIR -$PERIOD_4D)
+if [[ -d $olddir ]] ; then
+  cd $olddir
+  ls -la
+  rm -f CD* SSTDATA* UWAVE* WAM_INPUT* WIND*
+  cd ..
+fi
+
+i=$PERIOD
+while [[ $i -le $PERIOD_4D ]] ; do
+  hour=$(( 18 + i ))
+  olddir=$( NEWADIR -$hour )
+  oldabase=`dirname $olddir`
+  rm -rf $oldabase
+
+  oldwdir=$( NEWWDIR -$hour )
+  rm -rf $oldwdir
+  if [[ $((hour %% PERIOD_4D)) -eq 0 ]] ; then
+    oldwbase=`dirname $oldwdir`
+    [[ -f $oldwbase/archive_complete ]]  &&  rm  -rf  $oldwbase
+  fi
+  i=$(( i + PERIOD ))
+done
+
+%include <endt.h>

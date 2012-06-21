@@ -11,9 +11,6 @@ SAVE
 
 !*    Control variables for the model - changed at level 1 during ex.
 
-!     NTRAJE : 0 TRAJECTORY IN MEMORY
-!              1    "       ON DISC
-!              2    "       ON SSD
 !     N1POS  : OVER-RIDING SWITCH FOR POST-PROCESSING (0=FALSE)
 !     N1HIS  : OVER-RIDING SWITCH FOR HISTORY WRITE-UP (0=FALSE)
 !     N1GDI  : OVER-RIDING SWITCH FOR GRID-POINT DIAGNOSTICS (0=FALSE)
@@ -32,7 +29,6 @@ SAVE
 !     N1RES  :     "         "     "  RESTART WRITE-UP
 !     LRFILAF: .T. = CALL LFILAF : CATALOG FILE LFI
 
-INTEGER_M :: NTRAJE
 INTEGER_M :: N1POS
 INTEGER_M :: N1HIS
 INTEGER_M :: N1GDI

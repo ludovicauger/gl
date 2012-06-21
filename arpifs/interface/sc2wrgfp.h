@@ -1,4 +1,4 @@
-SUBROUTINE SC2WRGFP(KPROMA,KFIELDS,PGPBUF,KSTAGPB,KSTA,KEND,PGP)
+SUBROUTINE SC2WRGFP(KPROMA,KFIELDS,PBUF,KSTAGPB,KSTA,KEND,PGP)
 #ifdef DOC
 
 !**** *SC2WRG* - Write out gridpoint array to work file
@@ -17,7 +17,7 @@ SUBROUTINE SC2WRGFP(KPROMA,KFIELDS,PGPBUF,KSTAGPB,KSTA,KEND,PGP)
 
 !        Explicit arguments :  KPROMA -  dimensioning         (input)
 !        --------------------  KFIELDS - number of fields     (input)
-!                              PGPBUF - grid-point buffer     (output)
+!                              PBUF - grid-point buffer     (output)
 !                              KSTAGPB - start address in buf.(input)
 !                              KSTA    - start address        (input)
 !                              KEND    - end adress           (input)
@@ -53,9 +53,8 @@ SUBROUTINE SC2WRGFP(KPROMA,KFIELDS,PGPBUF,KSTAGPB,KSTA,KEND,PGP)
 
 IMPLICIT NONE
 
-
 INTEGER_M,INTENT(IN)  :: KPROMA,KFIELDS
-REAL_B   ,INTENT(OUT) :: PGPBUF(:)
+REAL_B   ,INTENT(OUT) :: PBUF(:)
 INTEGER_M,INTENT(IN)  :: KSTAGPB,KSTA,KEND
 REAL_B   ,INTENT(IN)  :: PGP(KPROMA,KFIELDS)
 END SUBROUTINE SC2WRGFP

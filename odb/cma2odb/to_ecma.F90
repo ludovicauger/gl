@@ -1,12 +1,12 @@
-SUBROUTINE to_ecma(myproc, nproc, pid)
+SUBROUTINE to_ecma(myproc, nproc, pid, kpools, kmxupd)
 #include "tsmbkind.h"
 
-USE yomdb, only : MDIDB, L_swapout, L_debug, L_degrees
+USE yomdb
 USE yomcmddr
 USE yomcma
 USE yomct0b, only : LECMWF
 implicit none
-INTEGER_M, intent(in) :: myproc, nproc, pid
+INTEGER_M, intent(in) :: myproc, nproc, pid, kpools, kmxupd
 logical :: LLchunk_by_chunk = .FALSE.
 character(len=20) :: dbname = 'ECMA'
 character(len=256) :: cmafile, arg, env, cmafile_prefix
@@ -18,6 +18,7 @@ INTEGER_M :: lenddrs, numreps, maxreplen, lenrobsar
 INTEGER_M :: ireps
 logical LL_readnamelist
 logical LL_increm
+logical LL_internal_odb2ecma
 INTEGER_M,external :: getactivedb
 INTEGER_M :: ITOVSOH, ITOPASS, ITO1DVA, ITO1DSL, ITO1DUL, ITOBICO, &
     ISSMIOH, ISSPASS, ISS1DVA, ISS1DSL, ISS1DUL, IATOVOH, IATPASS, &
@@ -70,18 +71,27 @@ LAT1DUL  = .TRUE.
 LATBICO  = .TRUE.
 call SUCMA(LL_increm,.NOT.LECMWF, +abs(MDIDB))
 
-nargs = iargc()
-if (nargs == 1) then
-  call getarg(1,cmafile_prefix)
-else
-  if (myproc == 1) write(0,*) 'Usage: to_ecma ECMA-file_prefix'
-  CALL abortdb('TO_ECMA','Invalid no. of args', nargs)
-endif
+LL_internal_odb2ecma = (kpools > 0)
 
-info(1) = 0
-CALL opendb(dbname, 'READONLY', info, size(info))
-npools = info(1)
-NMXUPD = info(2)
+if (LL_internal_odb2ecma) then
+  call getenv('ODB_ECMAFILE',cmafile_prefix)
+  if (cmafile_prefix == ' ') cmafile_prefix = 'ecma'
+  npools = kpools
+  NMXUPD = kmxupd
+else
+  nargs = iargc()
+  if (nargs == 1) then
+    call getarg(1,cmafile_prefix)
+  else
+    if (myproc == 1) write(0,*) 'Usage: to_ecma ECMA-file_prefix'
+    CALL abortdb('TO_ECMA','Invalid no. of args', nargs)
+  endif
+
+  info(1) = 0
+  CALL opendb(dbname, 'READONLY', info, size(info))
+  npools = info(1)
+  NMXUPD = info(2)
+endif
 
 jsta = 1
 jend = npools
@@ -237,7 +247,7 @@ do j=jsta,jend
   L_debug = .FALSE.
 enddo                     ! do j=jsta,jend
 
-CALL closedb(.FALSE.)
+if (.not.LL_internal_odb2ecma) CALL closedb(.FALSE.)
 
 write(0,*)myproc,': Finished.'
 

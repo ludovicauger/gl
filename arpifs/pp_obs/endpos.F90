@@ -99,7 +99,8 @@ SUBROUTINE ENDPOS(KPROMA,KST,KND,KFPDYN,CDCONF,KOPLEV,PXLEV,&
 !        Modified : 99-05-06 D.Dent       (support for log surface pressure) 
 !    R. El Khatib : 99-10-25 More flexibility for Ps/Log(Ps), LFPRH100
 !    R. El Khatib : 00-08-01 Rewritten from horizontally interpolated fields
-!       D. Dent   :  00-04-12 Support for computation of Montgomery geopotential
+!       D. Dent   : 00-04-12 Support for computation of Montgomery geopotential
+!       N. Wedi   : 01-11-08 Correct fullpos extrapolation
 !    R. El Khatib : 01-01-05 Gusts+ iso t=0 + iso t'w=0 + plug-in FPCICA instead of FPCAPE
 !    R. El Khatib : 01-06-14 iso t=0 + iso t'w=0 with vertical profile over interpolated
 !                   surf. Ts (+ alt. correction)
@@ -119,7 +120,7 @@ USE YOMFPG   , ONLY : FPVALH   ,FPVBH    ,NFPLEV
 USE YOMPHY   , ONLY : LMPHYS
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMGEM   , ONLY : VAH      ,VBH
-USE YOMSTA   , ONLY : RDTDZ1
+USE YOMSTA   , ONLY : RDTDZ1   ,NLEXTRAP
 USE YOMCST   , ONLY : RG       ,RATM     ,RTT
 USE YOMVPOS  , ONLY : QFPTYPE
 USE YOMAFN   , ONLY : TFP_SP   ,TFP_LNSP ,TFP_U    ,TFP_V    ,TFP_T    ,&
@@ -340,8 +341,8 @@ ELSE
 ! Compute T* :
   ZIPRESH(KST:KND,NFLEVG)=PSPT0(KST:KND)
   CALL GPPRE(KPROMA,KST,KND,NFLEVG,VAH,VBH,ZIPRESH,ZIPRESF)
-  CALL CTSTAR(KPROMA,KST,KND,PTT0(1,NFLEVG-1),ZIPRESH(1,NFLEVG),&
-   &ZIPRESF(1,NFLEVG-1),POROG,ZTSI,ZTSEA)
+  CALL CTSTAR(KPROMA,KST,KND,PTT0(1,NLEXTRAP),ZIPRESH(1,NFLEVG),&
+   &ZIPRESF(1,NLEXTRAP),POROG,ZTSI,ZTSEA)
   DO JI=KST,KND
     ZTSO(JI)=ZTSI(JI)+ZDTDPHI*(ZOOROG(JI)-POROG(JI))
   ENDDO

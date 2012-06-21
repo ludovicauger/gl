@@ -37,6 +37,8 @@ SUBROUTINE BLINIT
 !     97/12/19  M. ROHN    : INTRODUCE 3 QUALITY INDICATOR FOR SATOB AMV
 !     98/12/10  T.McNally  : INTRODUCE SENSOR/FOV/WINCHAN_DEP for 1C DATA
 !     00/04/12  S. SAARINEN: PASS ANALYSIS DATE & TIME TO BLACKLIST (ERA40 REQUEST)
+!     01/04/19  E. Holm    : ADD SOLAR ELEVATION AND RETRIEVAL QUALITY FOR REO3
+!     01/08/14  A. Dethof  : ADD CLOUD COVER, CLOUD TOP PRESSURE AND PRODUCT TYPE FOR REO3
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -63,7 +65,7 @@ INTEGER_M :: IANDAT_BL, IANTIM_BL, ICOMPDAT, ICOMPTIM, IRET
 
 !*          1.1   NUMBER OF HEADER AND BODY VARIABLES IN THE INTERFACE
 
-NBHEAD = 26
+NBHEAD = 31
 NBBODY = 11
 NBDATA = NBHEAD + NBBODY
 
@@ -90,7 +92,7 @@ CLDATA_NAME( 6) = 'TIME'     ! time
 CLDATA_NAME( 7) = 'LAT'      ! latitude
 CLDATA_NAME( 8) = 'LON'      ! longitude
 CLDATA_NAME( 9) = 'STALT'    ! station altitude
-CLDATA_NAME(10) = 'SCAN_POS' ! scan position
+CLDATA_NAME(10) = 'LINE_SAT' ! line number atovs
 CLDATA_NAME(11) = 'RETR_TYP' ! retrieval type
 CLDATA_NAME(12) = 'QI_1'     ! quality indicator 1
 CLDATA_NAME(13) = 'QI_2'     ! quality indicator 2
@@ -98,6 +100,11 @@ CLDATA_NAME(14) = 'QI_3'     ! quality indicator 3
 CLDATA_NAME(22) = 'SENSOR'   ! satellite sensor indicator
 CLDATA_NAME(23) = 'FOV'      ! field of view number
 CLDATA_NAME(24) = 'SATZA'    ! satellite zenith angle
+CLDATA_NAME(27) = 'SOE'      ! solar elevation
+CLDATA_NAME(28) = 'QR'       ! quality of retrieval
+CLDATA_NAME(29) = 'CLC'      ! cloud cover
+CLDATA_NAME(30) = 'CP'       ! cloud top pressure
+CLDATA_NAME(31) = 'PT'       ! product type       
 
 !*             1.3.2   RELATED TO MODEL FIELDS
 

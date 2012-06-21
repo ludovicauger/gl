@@ -2,7 +2,7 @@ SUBROUTINE SATAMOHD(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO,&
                     &KHEADER ,PHEADER ,KHEADERL,&
                     &KINSPEC ,KREVENT2,&
                     &PCLMCM  ,PIDUIP  ,PDPTU   ,&
-                    &PAMQI1  ,PAMQI2  ,PAMQI3    )
+                    &PAMQI1  ,PAMQI2  ,PAMQI3  , PTEMP   )
 
 !**** SUBROUTINE SATAMOHD - FILL UP CMA'S SATOB REPORT HEADER
 
@@ -35,6 +35,7 @@ SUBROUTINE SATAMOHD(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO,&
 !           PAMQI1  = QUALITY INDICATOR 1
 !           PAMQI2  = QUALITY INDICATOR 2
 !           PAMQI3  = QUALITY INDICATOR 3
+!           PTEMP   = COLDEST CLUSTER BRIGHTNESS TEMPERATURE
 
 !        SATAMOHD IS CALLED BY SUBROUTINE SATAMIN
 
@@ -50,15 +51,16 @@ SUBROUTINE SATAMOHD(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO,&
 
 !     MODIFICATIONS
 !     -------------
-
-
+!     Niels Bormann   21/09/2001  Added coldest cluster brightness temperature
+!   
 !-----------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
 USE YOMCMHDR , ONLY : NCMFHL   ,NCMINS   ,NCMREV2  ,NCMSBCMM ,&
-            &NCMSBIUP ,NCMSBDPT ,NCMSBQI1 ,NCMSBQI2 ,NCMSBQI3
+            &NCMSBIUP ,NCMSBDPT ,NCMSBQI1 ,NCMSBQI2 ,NCMSBQI3, &
+            &NCM_TB_AT_SATOB
 USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,&
             &R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,&
             &EPSMAC
@@ -80,6 +82,7 @@ INTEGER_M :: KREVENT2
 REAL_B :: PAMQI1
 REAL_B :: PAMQI2
 REAL_B :: PAMQI3
+REAL_B :: PTEMP
 REAL_B :: PDPTU
 REAL_B :: PCLMCM
 REAL_B :: PIDUIP
@@ -91,9 +94,9 @@ REAL_B ::PHEADER(KHEADERL)
 INTEGER_M ::KHEADER(KHEADERL)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ICMSBCMM, ICMSBIUP, ICMSBQI1, ICMSBQI2, ICMSBQI3,&
+INTEGER_M :: ICMSBCMM, ICMSBIUP, ICMSBQI1, ICMSBQI2, ICMSBQI3,ICM_tb_AT_satob,&
              &ICMSBDPT, IINSWR, IOFF, IREV2WR, KBP, KVAL, &
-             &KVAR
+             &KVAR, ICM_TB_AT_SATOB
 
 !     LOCAL REAL SCALARS
 REAL_B :: PCONF, PDD, PFF, PTARG
@@ -153,6 +156,12 @@ PHEADER(ICMSBQI2)= PAMQI2
 
 ICMSBQI3         = IOFF + NCMSBQI3
 PHEADER(ICMSBQI3)= PAMQI3
+
+!*          1.9         COLDEST CLUSTER TEMPERATURE
+
+ICM_tb_AT_satob  = IOFF + NCM_tb_AT_satob
+PHEADER(ICM_tb_AT_satob)= PTEMP
+
 !*
 !-----------------------------------------------------------------------
 

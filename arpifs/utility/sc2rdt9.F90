@@ -107,6 +107,7 @@
 !          - Correction of false comments.
 !          - Complete declaration of dummy arguments.
 !        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
+!        D.Salmond (15-10-01) FULLIMP mods
 !        R. El Khatib : 01-08-07 Pruning options
 !        Modified 01-07-10 by K. YESSAD: relaxation of thin layer hyp for SL2TL.
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
@@ -191,7 +192,7 @@ IF(CDLOCK /= 'SC2RDT9') CALL ABOR1('SC2RDT9: BAD NUMBER OF ARGUMENTS!')
 !     ------------------------------------------------------------------
 
 IPACK = GT9BUF%IPACK
-IEXPB = GT9BUF%IEXPB
+IEXPB = 6
 IFIELDS = GT9BUF%IFIELDS
 
 !*       1.    READ IN GRIDPOINT ARRAY.
@@ -248,6 +249,9 @@ IF (LTWOTL) THEN
     CALL EMPTB(IWORDS,PSPNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
      &IPACK,IEXPB)
     IF(LDFULLIMP)THEN
+      IF(LSPO3.OR.LGPO3) THEN
+        CALL EMPTB(IWORDS,PO3T9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,IPACK,IEXPB)
+      ENDIF
       IF(LSPL.OR.LGPL) THEN
         CALL EMPTB(IWORDS,PLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,IPACK,IEXPB)
       ENDIF

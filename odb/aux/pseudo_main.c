@@ -150,12 +150,7 @@ pseudo_main_(int *argc,
     int tag = 1998;
     int recv_len, recv_from, recv_tag;
 
-    if (myproc == 1) {
-      BCAST(&msg, msglen, msgtype, root);
-    }
-    else {
-      RECV(&msg, msglen, msgtype, root);
-    }
+    BCAST(&msg, msglen, msgtype, root);
   }
 
   program = argv0;

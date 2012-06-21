@@ -397,7 +397,7 @@ CHARACTER*8,INTENT(IN) :: CDLOCK
 !     ------------------------------------------------------------------
 
 ! * LOCAL INTEGER ARRAYS:
-INTEGER_M :: IWISA(3)
+INTEGER_M :: IWISA
 INTEGER_M :: IXLAG(6)
 
 ! * LOCAL INTEGER SCALARS:
@@ -414,14 +414,12 @@ IF(CDLOCK /= 'LAINORTL') CALL ABOR1('LAINORTL: BAD NUMBER OF ARGUMENTS!')
 !*       1.    COMPUTATION OF THE ORIGIN POINT "O" COORDINATES.
 !              ------------------------------------------------
 
-IWISA(1)=3
-IWISA(3)=0
+IWISA=3
 
 IXLAG(1)=KVLAG
 IXLAG(2)=KTLAG
 IXLAG(4)=KWLAG
 
-IWISA(2)=3
 
 !     ------------------------------------------------------------------
 

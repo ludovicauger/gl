@@ -140,6 +140,7 @@ SUBROUTINE SUHOWLSM(KDGSA,KDGEN,KFRSTLOFF,PLATIN,KAFPB,KPKTBUF,&
 
 USE YOMFPC   , ONLY : NFPLAKE
 USE YOMLUN   , ONLY : NULOUT
+USE MPL_MODULE
 
 IMPLICIT NONE
 
@@ -170,8 +171,7 @@ INTEGER_M :: ILA1G, ILA2G, ILA3G, ILAG, IMKIN1, IMKIN10,&
              &IMKIN5, IMKIN6, IMKIN7, IMKIN8, IMKIN9, IMKOUT, &
              &JLEN
 
-REAL_B :: ZSNGLL(2) ! wrk local counter of singular points ;
-REAL_B :: ZSNGLG(2) ! wrk global counter of singular points
+INTEGER_M :: ISNGLL(2) ! wrk local counter of singular points ;
 INTEGER_M :: ISNGLG(2) ! global counter of singular points
 
 !     LOCAL REAL SCALARS
@@ -191,7 +191,7 @@ REAL_B :: ZCXN, ZCXNN, ZCXS, ZCXSS, ZCY, ZDLAT, ZDLO,&
 !           ----------------
 
 ZEPSIL=1.E-5_JPRB
-ZSNGLL(:)=_ZERO_
+ISNGLL(:)=0
 
 !     ---------------------------------------------------------------------
 
@@ -227,11 +227,11 @@ IF (KBINL == 1) THEN
         IF (NINT(PLSMOUT(JLEN))==0)THEN
 !         A lake has been created
           KICLAC(JLEN)=1
-          ZSNGLL(1)=ZSNGLL(1)+_ONE_
+          ISNGLL(1)=ISNGLL(1)+1
         ELSEIF (NINT(PLSMOUT(JLEN))==1) THEN
 !         An island has been created
           KICLAC(JLEN)=2
-          ZSNGLL(2)=ZSNGLL(2)+_ONE_
+          ISNGLL(2)=ISNGLL(2)+1
         ENDIF
       ELSE
 !       At least one of the surrounding points is the same kind as the target point
@@ -383,11 +383,11 @@ IF (KBINL == 0) THEN
         IF (NINT(PLSMOUT(JLEN))==0)THEN
 !         A lake has been created
           KICLAC(JLEN)=1
-          ZSNGLL(1)=ZSNGLL(1)+_ONE_
+          ISNGLL(1)=ISNGLL(1)+1
         ELSEIF (NINT(PLSMOUT(JLEN))==1) THEN
 !         An island has been created
           KICLAC(JLEN)=2
-          ZSNGLL(2)=ZSNGLL(2)+_ONE_
+          ISNGLL(2)=ISNGLL(2)+1
         ENDIF
       ELSE
 !       At least one of the surrounding points is the same kind as the target point
@@ -633,9 +633,10 @@ IF (KBINL == 0) THEN
 
 ENDIF
 
-CALL GATHERSUM(ZSNGLL,ZSNGLG,2)
-ISNGLG(1)=INT(ZSNGLG(1),KIND=JPIM)
-ISNGLG(2)=INT(ZSNGLG(2),KIND=JPIM)
+ISNGLG(:) = ISNGLL(:)
+ 
+CALL MPL_ALLREDUCE(ISNGLG,'SUM')
+
 WRITE(UNIT=NULOUT,FMT='('' SINGULAR POINTS FOR HORIZONTAL INTERPOLATIONS : '',&
  &I4, '' ISOLATED LAKE(S) + '',I4,'' ISOLATED ISLAND(S)'')') ISNGLG
 

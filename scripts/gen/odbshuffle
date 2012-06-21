@@ -1,0 +1,367 @@
+:
+#odbshuffle                version:  20010918
+set  -euxv
+
+#=======================================================================
+#
+# A script for ODB-software (batch version):
+#
+#  (1) to create load balanced ECMA-database from ECMASCR
+#  (2) to create load balanced CCMA-database from ECMA
+#  (3) to perform matchup from CCMA to ECMA databases
+#
+# Usage: odbshuffle -i input_db
+#                   -o output_db
+#                   -n no. PEs to be used  (default=$NPES, max<=no. of pools; auto-adjusted)
+#                   -N no. PEs to be used  (synonym for -n)
+#                   -a no. of (virtual) procs in A-dir  (default=no. of pools in input database)
+#                   -b no. of (virtual) procs in B-dir  (default=1)
+#                   -T no. of timeslots       (default=7 as in 6h 4DVar)
+#                   -L date for left margin in YYYYMMDDHH (default=basetime - 3h)
+#                   -R date for right margin in YYYYMMDDHH (default=basetime + 3h)
+#                   -F ECMA or CCMA (final traj performed with ECMA=default or CCMA ?)
+#                   -P  (perform odb2ecma internally after matchup while ECMA is still open)
+#                   -c  (if -P then Output CMA-file type will be concatenated)
+#
+# Author: Sami Saarinen, ECMWF, 17-Sep-1999 (initial interactive version)
+#            -"-          -"-   15-Dec-1999 (prod. vers#1 : ECMA->CCMA & ECMASCR->ECMA)
+#            -"-          -"-   22-Dec-1999 (batch version)
+#            -"-          -"-   17-Jan-2000 (matchup : CCMA->ECMA update)
+#            -"-          -"-   04-Feb-2001 (odbshuffle ECMA->CCMA run internally from IFS)
+#            -"-          -"-   05-Feb-2001 (odb2ecma follows matchup internally if -P is used)
+#
+#=======================================================================
+
+set  +v
+
+CMD=`basename $0`
+PARAMS="$@"
+FLAGS=i:o:n:a:b:N:T:L:R:F:Pc
+PRINT_FLAGS=`echo $FLAGS | sed 's/://g'`
+
+usage="Usage: $CMD [-${PRINT_FLAGS}]"
+
+#
+# Parse arguments
+#
+
+thecase=none
+na=0
+nb=0
+nab=0
+npools=0
+input_db=none
+output_db=none
+
+ifsmode=`echo $IFSMODE | cut -c1-2`
+if [[ "$ifsmode" = "4d" || $IFSMODE = 3d_fgat  ]] ; then
+  if [[ $TSTEP -gt $TSTEP_INC ]] ; then
+    tslotsec=$TSTEP
+  else
+    tslotsec=$TSTEP_INC
+  fi
+  tslotmin=$(( tslotsec / 60 ))
+  n4dmin=$(( PERIOD_4D * 60 ))
+  tslots=$(( n4dmin / tslotmin + 1 ))
+else
+  tslots=1
+fi
+
+mhalf_period=$(( PERIOD * 30 ))
+if [[ $IFSMODE = 3d_inc ]] || [[ $IFSMODE = 3d_skf ]] || \
+   [[ $IFSMODE = 4d_skf && $FSFAMILY = "/sv" && $HESSTYPE != 4d ]] ; then
+  left_margin=$(( 1 - mhalf_period ))
+  right_margin=${mhalf_period}
+else
+  n4dmin=$(( PERIOD_4D * 60 ))
+  left_margin=$(( mhalf_period - n4dmin ))
+  right_margin=${mhalf_period}
+fi
+
+fintraj=ECMA
+internal_odb2ecma=0
+internal_odb2ecma_flag=""
+concat=0
+
+abort=no
+while getopts ${FLAGS} i
+do
+#  echo '$i='"$i : $OPTARG"
+  case $i in
+  i)	input_db="$OPTARG";;
+  o)	output_db="$OPTARG";;
+  n|N)	export NPES="$OPTARG";;
+  a)	na="$OPTARG";;
+  b)	nb="$OPTARG";;
+  T)	tslots="$OPTARG";;
+  L)	left_margin="$OPTARG";;
+  R)	right_margin="$OPTARG";;
+  F)	fintraj="$OPTARG";;
+  P)    internal_odb2ecma=1;;
+  c)    concat=1;;
+  \?)   abort=yes; break;;
+  esac
+done
+
+#
+# Detect case from input_db & output_db
+#
+
+input_dir=$WDIR/$input_db
+output_dir=$WDIR/$output_db
+
+if [[ "$abort" = "no" ]] ; then
+
+  if [[ "$input_db" = "ECMASCR" && "$output_db" = "ECMA" ]] ; then
+    thecase=screen
+    internal_odb2ecma=0
+  elif [[ "$input_db" = "ECMA" && "$output_db" = "CCMA" ]] ; then
+    thecase=minim
+    internal_odb2ecma=0
+  elif [[ "$input_db" = "CCMA" && "$output_db" = "ECMA" ]] ; then
+    thecase=matchup
+    [[ $internal_odb2ecma -ne 1 ]] || internal_odb2ecma_flag="-P"
+  else
+    echo "***Error: Conflicting input ($input_db) and output ($output_db) databases"
+    abort=yes
+  fi
+fi
+
+#
+# Check existence of directories
+#
+
+if [[ ! -d $input_dir ]] ; then
+  echo "*** Error: Input directory '$input_dir' for '$input_db' does not exist"
+  abort=yes
+fi
+
+if [[ "$abort" = "no" ]] && [[ "$output_dir" = "" ]] ; then
+  output_dir=`echo $input_dir | awk -F/ '{for(i=2;i<NF;i++) printf("/%%s",$i);}'`
+  output_dir="${output_dir}/$output_db"
+fi
+
+if [[ "$abort" = "no" ]] && [[ ! -d "$output_dir" ]] ; then
+  mkdir -p $output_dir || abort=yes
+  if [[ "$abort" = "yes" ]] ; then
+    echo "*** Error: Cannot create output directory '$output_dir' for '$output_db'"
+  fi
+fi
+
+if [[ "$abort" = "no" ]] ; then
+  ddfile=$input_dir/${input_db}.dd
+  if [[ -f $ddfile ]] ; then
+    npools=`head -5 $ddfile | tail -1`
+    yyyymmddhh=`head -4 $ddfile | tail -1 | awk '{printf("%%8.8d%%2.2d\n",$1,$2/10000);}'`
+  else
+    echo "***Error: Data dictionary file '$ddfile' not found"
+    abort=yes
+  fi
+  if [[ $na -eq 0 ]] || [[ $nb -eq 0 ]] ; then
+    na=$npools
+    nb=1
+  fi
+  nab=`expr $na \* $nb`
+#  [[ $NPES -gt $nab    ]] && export NPES=$nab
+#  [[ $NPES -gt $npools ]] && export NPES=$npools
+fi
+
+#
+# Abort if on error
+#
+
+echo "==> Input-DB  = '$input_db'"
+echo "==> Input     = '$input_dir'"
+echo "==> Output-DB = '$output_db'"
+echo "==> Output    = '$output_dir'"
+echo "==> Case      = '$thecase'"
+echo "==> FinTraj-DB= '$fintraj'"
+echo "==> npools=$npools, nab=$nab, na=$na, nb=$nb, NPES=$NPES"
+
+shift `expr $OPTIND - 1`
+
+if [[ $# -ne 0 || "$abort" = "yes" ]] ; then
+  echo "$usage" >&2
+#  echo "Flags:"
+  exit 1
+fi
+
+#
+# Get going
+#
+
+if [[ ${MRFSDIR:-no} = no ]] ; then
+  iodir=$WDIR
+else
+  iodir=$MRFSDIR
+fi
+iodef="-r 4m -w 4m -p 4m -e 4m"
+
+export OMP_NUM_THREADS=1
+
+if [[ $ARCH = fujitsu ]] ; then
+  # Don't let ODB to catch signals on VPPs
+  export ODB_CATCH_SIGNALS=0
+  # ignore signal handler of mplib
+  export VPP_SIGNAL=4
+else
+  # Let ODB to catch signals
+  export ODB_CATCH_SIGNALS=1
+fi
+
+export ODB_STATIC_LINKING=1
+
+#-- Want ODB-tracing ?
+tracefile_prefix=$WDIR/trace.odbshuffle.$thecase
+rm -f $tracefile_prefix.* || :
+#export ODB_TRACE_FILE=$tracefile_prefix.%%d
+#export ODB_TRACE_FLUSH_FREQ=1
+
+cd $input_dir
+
+export IOASSIGN=$iodir/_IOASSIGN.$thecase.$$
+IOassign=$IOASSIGN
+[[ -f $IOASSIGN ]] && rm -f $IOASSIGN
+
+args="-a$na -b$nb -B$yyyymmddhh -L$left_margin -R$right_margin -T$tslots"
+
+if [[ $thecase = screen ]] ; then
+  export ODB_SRCPATH_ECMASCR=$input_dir
+  export ODB_DATAPATH_ECMASCR=$input_dir
+  export ODB_SRCPATH_ECMA=$output_dir
+  export ODB_DATAPATH_ECMA=$output_dir
+  args="-iECMASCR -oECMA $args"
+elif [[ $thecase = minim ]] ; then
+  export ODB_SRCPATH_ECMA=$input_dir
+  export ODB_DATAPATH_ECMA=$input_dir
+  export ODB_SRCPATH_CCMA=$output_dir
+  if [[ ${MRFSDIR:-no} = no ]] || [[ $ODB_CCMA_IN_MEMORY -eq 0 ]] ; then
+    export ODB_DATAPATH_CCMA=$output_dir
+  else
+    #-- CCMA-database's datafiles are held in $MRFSDIR
+    export ODB_DATAPATH_CCMA=$MRFSDIR/CCMA
+  fi
+  args="-iECMA -oCCMA $args"
+elif [[ $thecase = matchup ]] ; then
+  export ODB_SRCPATH_CCMA=$input_dir
+  export ODB_DATAPATH_CCMA=$input_dir
+  export ODB_SRCPATH_ECMA=$output_dir
+  export ODB_DATAPATH_ECMA=$output_dir
+  args="-iCCMA -oECMA $args -F$fintraj $internal_odb2ecma_flag"
+fi
+
+#=======================================================================
+#   The exec statement allows all the ioassign output to be redirected
+#   with one command.
+#=======================================================================
+
+for mode in  $output_db $input_db
+do
+  exec && {
+    ioassign -s -a \$ODB_SRCPATH_$mode/$mode.dd $mode
+    ioassign -s -a \$ODB_SRCPATH_$mode/$mode.sch $mode.sch
+    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/ddrs $mode.ddrs.%%d
+    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/desc $mode.desc.%%d
+    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/hdr $mode.hdr.%%d
+    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/rtovs $mode.rtovs.%%d
+    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/rtovs_slev $mode.rtovs_slev.%%d
+    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/rtovs_mlev $mode.rtovs_mlev.%%d
+    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/rtovs_pred $mode.rtovs_pred.%%d
+    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/reo3 $mode.reo3.%%d
+    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/atovs $mode.atovs.%%d
+    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/atovs_pred $mode.atovs_pred.%%d
+    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/index $mode.index.%%d
+    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/sat $mode.sat.%%d
+    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/body $mode.body.%%d
+    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/update $mode.update.%%d
+    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/errstat $mode.errstat.%%d
+    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/satob $mode.satob.%%d
+  } >> $IOASSIGN
+
+  if [[ "$mode" = "ECMA" || "$mode" = "ECMASCR" ]] ; then
+    exec && {
+      ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/scatt $mode.scatt.%%d
+      ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/ssmi $mode.ssmi.%%d
+      ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/ssmi_slev $mode.ssmi_slev.%%d
+      ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/ssmi_mlev $mode.ssmi_mlev.%%d
+      ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/rtovs_body $mode.rtovs_body.%%d
+      ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/ssmi_body $mode.ssmi_body.%%d
+      ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/scatt_body $mode.scatt_body.%%d
+    } >> $IOASSIGN
+  fi
+
+#-- Make sure $WDIR/$mode/IOASSIGN.$mode -file exists for output database;
+#   will be used as an input IOASSIGN-file in the subsequent ifsmin/ifstraj/feedback -steps
+#   Take the current $IOASSIGN
+  [[ $mode = $output_db ]] && cp $IOASSIGN $output_dir/IOASSIGN.$mode
+done
+
+if [[ $internal_odb2ecma -eq 1 ]] ; then
+#-- Applicable for -P option only in matchup
+  cma=$(echo $output_db | tr '[A-Z]' '[a-z]')
+  if [[ $concat -eq 1 ]] || [[ ${MRFSDIR:-no} = no ]] ; then
+    cma=$WDIR/$cma
+    pmethod=$PMETHOD
+  else
+    cma=$MRFSDIR/$cma
+    pmethod=0   # Packing turned off for intermediate ecma-files ==> make sure we have enough MRFSDIR per PE
+  fi
+
+  ioassign -s $iodef -n $npools -m $pmethod -a $cma.%%d $cma.%%d >> $IOASSIGN
+  
+  export ODB_ECMAFILE=$cma
+fi
+
+export IOASSIGN=$WDIR/IOASSIGN.$mode
+cp $IOassign $IOASSIGN
+rm -f $IOassign
+cat $IOASSIGN
+
+#-- Remove any data files from the previous runs
+if [[ $thecase = screen ]] || \
+   [[ $thecase = minim ]]; then
+  thisdir=`pwd`
+  cd $output_dir
+  rm -f  *.dd || :
+  rm -f  *.sch || :
+  rm -rf [0-9]* || :
+  cd $thisdir
+fi
+
+#
+# Execute
+#
+
+pwd
+ls -ltr
+
+rc=0
+run_parallel ${BINS}/shuffle.x $args || rc=$?
+
+if [[ $rc -eq 0 && $internal_odb2ecma -eq 1 ]] ; then
+#-- Applicable for -P option only in matchup
+  pwd
+  ls -ltr ${cma}.* || :
+
+  #=======================================================================
+  #   Get them back into concatenated file and/or into $WDIR directory
+  #=======================================================================
+
+  if [[ $concat -eq 1 ]] ; then
+    n=0
+    for f in ${cma}.*
+    do
+      n=$((n+=1))
+    done  
+    file=$WDIR/${cma}_cat.fb
+    echo "Creating '$file' ..."
+    mr2d_create -v $iodef -i $cma -o $file -n $n
+    rm -f ${cma}.*
+  fi
+
+  (cd $WDIR ; pwd ; ls -ltr ${cma}* || :)
+fi
+
+cat $tracefile_prefix.* || true
+
+exit $rc

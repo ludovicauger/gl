@@ -24,9 +24,11 @@
 /* #define ODB_ 1329873503U */ /* Magic number = "ODB_" (before 11-Nov-98) */
 #define ODB_ 1329873457U       /* Magic number = "ODB1" (version#1, from 11-Nov-98) */
 
+#define _BDO  826426447U       /* '1BDO' alias 'ODB1' in little vs. big-endian detection */
+
 #define ODB_COMPILER_DEFAULT "'ODB_COMPILER undefined : '"
 
-#define VERSION_MAJOR 23
+#define VERSION_MAJOR 24
 #define VERSION_MINOR  4
 
 #define MAXBITS 32
@@ -41,7 +43,9 @@
 
 typedef char integer1;
 typedef unsigned char byte;
+#if !defined(RS6K)
 typedef unsigned char uchar;
+#endif
 typedef unsigned char boolean;
 /* typedef enum { False = 0, True = 1 } boolean; */
 
@@ -426,6 +430,7 @@ typedef struct _ODB_Trace {
 
 typedef struct _ODB_Funcs {
   int   vhandle;
+  int   it; /* virtual thread id: 0 for TABLEs, 1..N for VIEWs */
   char *name;
   void *data;
   struct _ODB_Pool *pool;
@@ -523,17 +528,20 @@ codb_restore_peinfo_(const int *vhandle,
 extern ODB_Funcs *
 get_forfunc(int handle, 
 	    int poolno, 
+	    int it, 
 	    const char *dataname);
 
 extern int 
 put_forfunc(ODB_Funcs *thisfunc, 
 	    int handle, 
 	    int poolno, 
+	    int it, 
 	    const char *dataname);
 
 extern void
 nullify_forfunc(int handle, 
 		int poolno, 
+		int it, 
 		const char *dataname);
 
 extern void
@@ -580,6 +588,7 @@ extern void
 cmdb_reg_(const char *colname,
 	  const char *mdbname,
 	  int *mdbkey,
+	  const int *it,
 	  int *retcode,
 	  /* Hidden arguments */
 	  int colname_len,
@@ -591,6 +600,7 @@ cmdb_vecreg_(const char *colname,
 	     int vecmdbkey[],
 	     const int *low,
 	     const int *high,
+	     const int *it,
 	     int *retcode,
 	     /* Hidden arguments */
 	     int colname_len,
@@ -599,6 +609,7 @@ cmdb_vecreg_(const char *colname,
 extern void
 cmdb_set_(const char *colname,
 	  const int *actual_column_index,
+	  const int *it,
 	  int *retcode,
 	  /* Hidden arguments */
 	  int colname_len);
@@ -606,6 +617,7 @@ cmdb_set_(const char *colname,
 extern void
 cmdb_reset_(const char *colname,
 	    int *reset_value,
+	    const int *it,
 	    int *retcode,
 	    /* Hidden arguments */
 	    int colname_len);
@@ -613,6 +625,7 @@ cmdb_reset_(const char *colname,
 extern void
 cmdb_get_(const char *colname,
 	  int *get_value,
+	  const int *it,
 	  int *retcode,
 	  /* Hidden arguments */
 	  int colname_len);
@@ -670,10 +683,23 @@ codb_sqlprint_(const int *handle,
 
 extern void
 codb_getindex_(const int *handle,
+	       const int  *poolno,
 	       const char *viewname,
 	       const char *tablename,
 	       const int *idxlen,
 	       int idx[],
+	       int *retcode,
+	       /* Hidden arguments */
+	       int viewname_len,
+	       int tablename_len);
+
+extern void
+codb_putindex_(const int *handle,
+	       const int  *poolno,
+	       const char *viewname,
+	       const char *tablename,
+	       const int *idxlen,
+	       const int idx[],
 	       int *retcode,
 	       /* Hidden arguments */
 	       int viewname_len,
@@ -1383,6 +1409,12 @@ codb_lineprt_(const unsigned char *line,
 
 extern void
 ODB_iolock(int onoff);
+
+extern int
+get_thread_id_();
+
+extern int
+get_max_threads_();
 
 extern int
 ODB_WildCard(const double *d, const char *s2);

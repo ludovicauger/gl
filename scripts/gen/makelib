@@ -1,0 +1,168 @@
+:
+#makelib              version:  20010918
+set  -exv
+#=======================================================================
+#
+#     Script makelib
+#     --------------
+#
+#     Purpose     : Create libraries for each project using make
+#     -------
+#
+#     Usage       : makelib
+#     -----
+#
+#     Parameters  : 
+#     ----------
+#    [-s] fssrcpath:  FS-pathname of user source code
+#    [-l] fslibpath:  FS-pathname of add. user library
+#    [-g] debug opt:  default: no debug (specify option 0/1/2 ) 
+#    [-p postfix]  :  prepare libraries for alternate platform
+#
+#    History:
+#               970908 Nils Wedi
+#               980309 Bjorn Hansen  introduce more specific way of
+#                                    promoting reals for project wam.
+#               980714 Nils Wedi add miniifs
+#=======================================================================
+set  +v
+
+USAGE1="$0 [-l fslibpath] [-s fssrcpath] [-g debug_opt] [-p postfix]"
+errflg=0
+fslibpath=none
+fssrcpath=none
+debug=
+postfix=
+wam_resol=${WAMRESOL:-'global150'}
+
+while getopts l:s:g:p: option
+do
+   case $option in
+   l)  fslibpath=$OPTARG;;
+   s)  fssrcpath=$OPTARG;;
+   g)  debug="-g $OPTARG";;
+   p)  postfix=$OPTARG;;
+   \?) errflg=1;;
+   esac
+done
+
+if [ $errflg -ne 0 ] ; then
+  echo $USAGE1 >&2
+  exit 1
+fi
+
+if [[ $postfix = ws ]] ; then
+  $FRT -version
+elif [[ $SCHOST = vpp5000 ]] ; then
+  use sgi_vpp5000
+  $FRT -V
+elif [[ $(echo $SCHOST| cut -c1-3) = vpp ]] ; then
+  use sgi_vpp || true
+  $FRT -V
+elif [[ $SCHOST = sgimips ]] ; then
+  $FRT -version
+elif [[ $SCHOST = rs6000 ]] ; then
+  echo compiler is $FRT
+fi
+
+typeset  -u  PROJECT
+
+if [[ $postfix = ws ]] ; then
+  project_list="ifsaux ifs obsproc obsort odb"
+  ppostfix="-p $postfix"
+else
+  project_list="ifsaux ifs miniifs wam obsproc obsort satrad ssmicode ssa sst scat trans odb"
+  ppostfix=""
+fi
+
+for project in ${project_list} ; do
+  if [[ $MAKE_LIBS = yes ]] ; then
+    rm  -f  $SCRATCH/lib${project}${EXPVER}${postfix}.tar
+  fi
+
+  PROJECT=$project
+  eval view='$'VIEW_${PROJECT}
+  if [[ $project = wam ]] ; then
+    double=CcdRR8
+  else
+###
+# this works only for the modules in ifsaux but NOT the subroutines !!!
+###
+    double=AD
+  fi
+
+###
+# old style fixed format fortran with automatic promotion to double required
+###
+  if [[ $project = @(ssmicode|scat) ]] ; then
+    double=Ad
+  fi
+
+  if [[ $DEBUG = $project ]] ; then
+    if [[ $ARCH = FUJITSU ]] ; then
+      debug=-g1
+    else
+      debug=-g2
+    fi
+  fi
+
+  if [ "$fssrcpath" != "none" ] ; then
+#==============================================
+# Get additional src code from ecfs ! not supported !
+#==============================================
+    echo "not supported, compile the routines make an archive(ar)"
+    echo "and save it in ecfs, supply of library is supported."
+    exit 1
+  fi
+
+  if [[ "$view" = "" ]] ; then
+     echo "library not re-made from view for ... ${PROJECT}" 
+  else
+
+    ms=""
+    if [[ $CLASS != @(rd|od|er|e4) ]] ; then
+      ms="-M"
+    fi
+    if [[ "$view" != "" ]] ; then
+      view="-v $view"
+    fi
+    if [[ ${MAKE_LIBS} = yes ]] ; then
+      command="mklib $view -d $double $debug -r $ppostfix $ms"
+      lockfl_name=$TROOT/explock_remote_view_$OWNER
+      if [[ ! -f $lockfl_name ]] ; then
+        touch $lockfl_name
+        chmod 664 $lockfl_name
+      fi
+      funlock -c "$command" -l $lockfl_name
+
+    else
+      set +x
+      print - "Remark from $0:\
+		lib${project}.a exists and is NOT MADE AGAIN because \$MAKE_LIBS is not set to yes"
+      set -x
+    fi
+  fi
+
+done
+
+if [ "$fslibpath" != "none" ] ; then
+#==============================================
+# Get additional object-library from ecfs 
+#==============================================
+  echo "Get additional objects from ecfs for library update ..."
+  check=`echo $fslibpath | grep '.a' || echo "notlib"`
+  if [ $check = "notlib" ] ; then
+    ecp -n ec:$fslibpath uslib.tar
+    tar -xvf uslib.tar
+  else
+    ecp -n ec:$fslibpath uslib.a
+    ar -xv uslib.a
+  fi
+
+  [ -f $SCRATCH/libifs${EXPVER}.tar ] && tar -xvf $SCRATCH/libifs${EXPVER}.tar
+  tar -cvf $SCRATCH/libifs${EXPVER}.tar *.o
+  /bin/rm -f *.o uslib.a
+fi
+
+exit
+

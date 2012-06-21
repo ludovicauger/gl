@@ -9,7 +9,7 @@ SUBROUTINE LAINORAD(KASLB1,KPROMA,KSTGLO,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
           &,PURL5,PVRL5,PUL95,PVL95,PUL05,PVL05,PTL95,PTL05,PQL95 &
           &,PO3L95,PCL95,PCL05,PX5,PX05 &
           &,PINDX,PINDY,PVETAF,PVETAH,PVETAON,PVETAOX &
-          &,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
+          &,KVAUTF,PVCUICO,KRLEVX,PVRLEVX &
           &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
           &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2 &
           &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
@@ -74,7 +74,7 @@ SUBROUTINE LAINORAD(KASLB1,KPROMA,KSTGLO,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
 !          KBUF    - number of buffers.
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
 !                    address of the element corresponding to
-!                    (ILON=0,IGL) in the KPROMA arrays.
+!                    (ILON=1,IGL) in the KPROMA arrays.
 !          KBUFP   - position of the latitudes in the buffer.
 !          KVSEPC  - vertical separation for use in LARCINAD (cubic interp.)
 !          KVSEPL  - vertical separation for use in LARCINAD (linear interp.)
@@ -130,11 +130,9 @@ SUBROUTINE LAINORAD(KASLB1,KPROMA,KSTGLO,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
 !                    upper value allowed for ETA of the origin/anterior point.
 !          KVAUTF  - Help table for vertical box search: gives the number
 !                    of the layer immediately above eta.
-!          KVAUTN  - Help table for vertical box search: gives the number
-!                    of the closest layer.
 !          PVCUICO - Contains denominators of the weights of cubic
 !                    vertical interpolations.
-!          KRLEVX  - Dimension of KVAUTF and KVAUTN.
+!          KRLEVX  - Dimension of KVAUTF
 !          PVRLEVX - REAL(KRLEVX).
 !          KSTTYP  - 1: Not tilted pole;  2: Tilted pole.
 !          PDSTRET - 2*c (where c is the stretching factor).
@@ -374,7 +372,6 @@ REAL_B,INTENT(IN) ::  PVETAON
 REAL_B,INTENT(IN) ::  PVETAOX
 INTEGER_M,INTENT(IN) ::  KRLEVX
 INTEGER_M,INTENT(IN) ::  KVAUTF(0:KRLEVX)
-INTEGER_M,INTENT(IN) ::  KVAUTN(0:KRLEVX)
 REAL_B,INTENT(IN) ::  PVCUICO(4,0:KFLEV-1)
 REAL_B,INTENT(IN) ::  PVRLEVX
 INTEGER_M,INTENT(IN) ::  KSTTYP
@@ -479,7 +476,7 @@ CHARACTER*8,INTENT(IN) :: CDLOCK
 !     ------------------------------------------------------------------
 
 !     LOCAL:
-INTEGER_M :: IWISA(3)
+INTEGER_M :: IWISA
 INTEGER_M :: IXLAG(6)
 
 !     LOCAL INTEGER SCALARS
@@ -506,15 +503,11 @@ IF(CDLOCK /= 'LAINORAD') CALL ABOR1('LAINORAD: BAD NUMBER OF ARGUMENTS!')
 !*       1.    COMPUTATION OF THE ORIGIN POINT "O" COORDINATES.
 !              ------------------------------------------------
 
-IWISA(1)=3
-
-IWISA(3)=0    ! => LVENIN=.FALSE.
+IWISA=3
 
 IXLAG(1)=KVLAG
 IXLAG(2)=KTLAG
 IXLAG(4)=KWLAG
-
-IWISA(2)=3
 
 ZVETAON=(_ONE_-PVETAON)*PVETAH(0)+PVETAON*PVETAF(1)
 ZVETAOX=(_ONE_-PVETAOX)*PVETAH(KFLEV)+PVETAOX*PVETAF(KFLEV)
@@ -606,7 +599,7 @@ CALL LARCINAD(KASLB1,KPROMA,KSTGLO,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN,KFLDX &
            &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
            &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV &
            &,PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,PLEV5 &
-           &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
+           &,PVETAF,PVETAH,KVAUTF,PVCUICO,KRLEVX,PVRLEVX &
            &,IINC,KFLDSLB1,KSLB1,PSLBUF1 &
            &,PURL,PVRL,ZWRL0 &
            &,PUL9,PVL9,PUL0,PVL0,PTL9,PTL0,PQL9 &

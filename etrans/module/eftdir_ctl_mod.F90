@@ -43,6 +43,7 @@ SUBROUTINE EFTDIR_CTL(PGP,KF_UV_G,KF_SCALARS_G,KF_GP,KF_FS,KF_GPB, &
 !        Original : 00-03-03
 !           G. Radnoti 01-03-13 adaptation to aladin (coupling)
 !        01-08-28 : G. Radnoti & R. El Khatib Fix for NPROMATR /= 0
+!        19-11-01 : G. Radnoti  bug corection by introducing cpl_int interface
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -56,6 +57,8 @@ USE TPM_DISTR
 USE TRGTOL_MOD
 USE FOURIER_OUT_MOD
 USE FTDIR_MOD
+
+USE CPL_INT_MOD
 
 IMPLICIT NONE
 
@@ -119,7 +122,7 @@ CALL GSTATS(158,1)
 
 ! Coupling
 IF (PRESENT(CPL_PROC)) THEN 
-  CALL CPL_PROC(ZGTF,D%NDGL_FS,KF_FS,KF_GPB,D%NLENGTF,D%NSTAGTF,KPTRGP)
+  CALL CPL_INT(ZGTF,D%NDGL_FS,KF_FS,KF_GPB,D%NLENGTF,D%NSTAGTF,CPL_PROC,KPTRGP)
 ENDIF
 ! Fourier transform
 

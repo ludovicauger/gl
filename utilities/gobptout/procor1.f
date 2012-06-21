@@ -36,15 +36,21 @@
 !                  le 3/04/97 modif code iso pv et  pot_vorticit
 !    31/12/97 modif cod niv isentro ( 29/12/97 recommendation J clochard)
 !     9/02/98  modif SURF.RESERV.EAU et PROF .GLACE
-!     20/12/00   mise a niveau par rapport a procor2.f
-!          modif SURF.RESERV.GLACE SURF.RAYT.LUNE.DE
-!               HUMI.SPECIFI niveau isobare
-!               modif sur TEMPE.POTE niveau isobar
-!                et rajout 2 niveaux isobare 700 500
-!               SURF.CAPE et RAFALES ET CLPGEOP0.
-!              ajout  niveau p et h non standards
-!              SURFTOT.WAT.VAPO 
-!      01/01   changement indice neige
+!	20/12/00	 mise a niveau par rapport a procor2.f
+!	   modif SURF.RESERV.GLACE SURF.RAYT.LUNE.DE
+!		HUMI.SPECIFI niveau isobare
+!		modif sur TEMPE.POTE niveau isobar
+!		 et rajout 2 niveaux isobare 700 500
+!		SURF.CAPE et RAFALES ET CLPGEOP0.
+!		ajout  niveau p et h non standards
+!		SURFTOT.WAT.VAPO
+!	01/01   changement indice neige
+!      21/02/2002  rajout de champs niveau S 
+!                   mise a zero de ksec1(19) 
+!       rajout 3 niveaux standard P et autres champs Fonction courant
+!               potentiel de vitesse P50000SURFMOCON,SURFCAPE.POS.F04
+!                    attention ces champs sont pour aladin trihoraire
+!
 !------------------------------------------------------------------------------
 !     
          IMPLICIT NONE
@@ -61,7 +67,7 @@
 !                     nombre de bits de compactage 
 	INTEGER :: KNIV	
 !                                    nombre de niveau 	 
-         INTEGER,PARAMETER :: JPNZP=22
+         INTEGER,PARAMETER :: JPNZP=25
     	 INTEGER,PARAMETER :: JPNZH=9 
 !             nombre des niveaux pression hauteur
 !
@@ -70,7 +76,8 @@
      &               , 80000,70000, 60000, 50000
      &               , 40000, 30000, 25000, 20000
      &              , 15000, 10000,  7000,  5000
-     &            , 3000 , 2000 ,1000, 700, 500 /)
+     &            , 3000 , 2000 ,1000, 700, 500 
+     &            , 300  , 200  ,100 /)
 !     
     	 INTEGER, DIMENSION(JPNZH) ::  INIVH=
      &     (/   20,   50,  100,  250,  500,  750, 1000
@@ -99,8 +106,10 @@
         KSEC1(ICO+10)= KDATE(ICO+1)
         ENDDO
 !
-!        pour corriger une valeur interne des fichiers FA  
+!        pour corriger deux valeurs internes des fichiers FA  
         IF(KDATE(9).EQ.10) KSEC1(18)=0
+        KSEC1(19)=0
+!         valeur de l'echeance precedente ( prob marine)
 !
 !	1./ ON TRAITE D ABORD LES CHAMPS MONO NIVEAU
 !
@@ -262,6 +271,10 @@
                  KFCC=8
 	  ELSEIF(CDSUFF.EQ.'CAPE.MOD.XFU') THEN
 !		Energie potentielle instantane convective
+                 KSEC1(6)=160
+                 KFCC=16
+          ELSEIF(CDSUFF.EQ.'CAPE.POS.F04') THEN
+!               Energie potentielle instantane convective Aladin trihoraire
                  KSEC1(6)=160
                  KFCC=16
  	  ELSEIF(CDSUFF.EQ.'FLU.RAY.SOLA') THEN
@@ -618,11 +631,11 @@
           KSEC1(6)=13
           KFCC=12
 	  ELSEIF(CDSUFF.EQ.'ABS_VORTIC') THEN
-! 				Tourbillon absolu
+! 				Tourbillon absolu (bdap)
           KSEC1(6)=41
           KFCC=16
 	  ELSEIF(CDSUFF.EQ.'POT_VORTIC') THEN
-! 				Tourbillon potentielle
+! 				Tourbillon potentielle (bdap)
           KSEC1(6)=4
 !                      ancien code 149
           KFCC=12
@@ -630,6 +643,26 @@
 ! 				Divergence
           KSEC1(6)=44
           KFCC=16
+          ELSEIF(CDSUFF.EQ.'VORTICITY') THEN
+!			Tourbillon (experience)
+          KSEC1(6)=43
+      	  KFCC=16
+	  ELSEIF(CDSUFF.EQ.'FONC.COURA') THEN
+!			fonction de courant (experience)
+	  KSEC1(6)=35
+	  KFCC=24
+	  ELSEIF(CDSUFF.EQ.'POT.VITESS') THEN
+!                        potentiel de vitesse( experience)
+	  KSEC1(6)=36
+	  KFCC=24
+          ELSEIF(CDSUFF.EQ.'SURFMOCON') THEN
+!             Diagnostic instantane de convergence d'humidite
+!                attention considere comme SOL d ou (7) et (8)
+         KSEC1(6)=166
+         KSEC1(7)=1
+         KSEC1(8)=0
+         KFCC=16
+!
 	  ELSE
 !      			Autres
 	  KSEC1(6)=-999
@@ -683,6 +716,35 @@
 ! 				THETA PRIM
           KSEC1(6)=14
           KFCC=12
+	  ELSEIF(CDSUFF.EQ.'TEMPE_POTE') THEN
+!				temperature potentielle
+	  KSEC1(6)=13
+	  KFCC=12
+	  ELSEIF(CDSUFF.EQ.'ABS_VORTIC') THEN
+!		Tourbillon absolu (bdap)
+	  KSEC1(6)=41
+	  KFCC=16
+	  ELSEIF(CDSUFF.EQ.'POT_VORTIC') THEN
+!				Tourbillon potentielle (bdap)
+	  KSEC1(6)=4
+!				ancien code 149
+	  KFCC=12
+          ELSEIF(CDSUFF.EQ.'DIVERGENCE') THEN
+!					Divergence
+          KSEC1(6)=44
+          KFCC=16
+	  ELSEIF(CDSUFF.EQ.'VORTICITY') THEN
+!				Tourbillon (experience)
+          KSEC1(6)=43
+          KFCC=16
+	  ELSEIF(CDSUFF.EQ.'FONC.COURA') THEN
+!			fonction de courant (experience)
+	  KSEC1(6)=35
+	  KFCC=24
+	  ELSEIF(CDSUFF.EQ.'POT.VITESS') THEN
+!                        potentiel de vitesse (experience)
+	  KSEC1(6)=36
+	  KFCC=24
 	  ELSE          	  
 !      			Autres
           WRITE(*,*)' Champs sans reference grib ', CDNOMA
@@ -835,10 +897,10 @@
 	  IF(CDSUFF.EQ.'FONC.COURANT') THEN
 !      			fonction de courant 
           KSEC1(6)=35
-          KFCC=16
+          KFCC=24
           ELSEIF(CDSUFF.EQ.'POT.VITESSE') THEN
           KSEC1(6)=36
-          KFCC=16
+          KFCC=24
           ELSEIF(CDSUFF.EQ.'TEMPERATURE') THEN
 !      			temperature
           KSEC1(6)=11
@@ -856,13 +918,14 @@
           KSEC1(6)=34
           KFCC=12
           ELSEIF(CDSUFF.EQ.'VORTICITY') THEN
-! 				Tourbillon absolu
+! 				Tourbillon 
           KSEC1(6)=43
           KFCC=16
 	  ELSEIF(CDSUFF.EQ.'DIVERGENCE') THEN
 ! 				Divergence
           KSEC1(6)=44
           KFCC=16
+
           ELSE
 !        Autres champs non referencee
          WRITE(*,*)' Champs sans reference grib ', CDNOMA
@@ -874,7 +937,7 @@
 !           
 !        EXOTISME !!!!
 !	  
-          !          
+!          
          ELSEIF(CDNOMA(1:3).EQ.'INT') THEN
          CDPREF=CDNOMA(1:3)
          CDSUFF=CDNOMA(4:)

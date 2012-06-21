@@ -1,10 +1,9 @@
 SUBROUTINE LASSIETL(KPROMA,KSTART,KPROF,KFLEV &
                  &,LDTWOTL,LDSPRT,LDIMPF &
-                 &,PRD,PRV,PRKAPPA,PSIRPRN,PSITR,PSIRPRG &
-                 &,PSIDELP,PSILNPR,PSIALPH,PSIRDEL &
-                 &,PUT0,PVT0,PVIDT0,PQT0 &
+                 &,PRD,PRV &
+                 &,PUT0,PVT0,PDIVT0,PQT0 &
                  &,PTT0L,PTT0M,PSPT0L,PSPT0M &
-                 &,PUT5,PVT5,PVIDT5,PQT5 &
+                 &,PUT5,PVT5,PDIVT5,PQT5 &
                  &,PTT5L,PTT5M,PSPT5L,PSPT5M &
                  &,PRCORI &
                  &,PSDIV0,PTOD0,PGAGT0L,PGAGT0M &
@@ -35,26 +34,13 @@ SUBROUTINE LASSIETL(KPROMA,KSTART,KPROF,KFLEV &
 !                     *** N.B. T/L ONLY CODED FOR TWO-TIME-LEVEL SCHEME ***
 !          LDSPRT   - .T./.F.: RT / T in spectral space.
 !          LDIMPF   - .T./.F.: Coriolis term/no Coriolis term in the SI scheme.
-!          PSIRPRN  - 1/psref (resp. 1) if surface pressure 
-!                     (resp. log(surf pressure))
-!                     is the prognostic variable in continuity equation.
-!                     psref is a reference surface pressure for SI scheme.
-!          PSITR    - reference temperature Tref for SI scheme.
-!          PSIRPRG  - Ra*Tref/psref (resp. Ra*Tref) if surface pressure
-!                     (resp. log(surf pressure))
-!                     is the prognostic variable in continuity equation.
-!          PSIDELP  - reference pressure depths on layers for SI scheme.
-!          PSILNPR  - reference log(pressure) depths on layers for SI scheme.
-!          PSIALPH  - reference value of coefficient alpha (used for vertical
-!                     integration of continuity equation) for SI scheme.
-!          PSIRDEL  - 1/PSIDELP.
 !          PUT0     - U-component of the wind at t.
 !          PVT0     - V-component of the wind at t.
-!          PVIDT0   - divergence at t.
+!          PDIVT0   - divergence at t.
 !          PQT0     - humidity at t.
 !          PUT5     - U-component of the wind at t.  (trajectory)
 !          PVT5     - V-component of the wind at t.  (trajectory)
-!          PVIDT5   - divergence at t.   (trajectory)
+!          PDIVT5   - divergence at t.   (trajectory)
 !          PQT5     - humidity at t.     (trajectory)
 !          PTT0L    - zonal derivative of the t temperature.
 !          PTT0M    - meridian derivative of the t temperature.
@@ -98,7 +84,7 @@ SUBROUTINE LASSIETL(KPROMA,KSTART,KPROF,KFLEV &
 
 !     Externals.
 !     ----------
-!           Calls GPRCP.
+!           Calls SITNU, SIGAM
 !           Called by LACDYNTL.
 
 !     Reference.
@@ -113,6 +99,7 @@ SUBROUTINE LASSIETL(KPROMA,KSTART,KPROF,KFLEV &
 !     Modifications.
 !     --------------
 !        Original : 99/07/20
+!     Modified by A. Untch 2000-12 : Vertical finite element scheme
 !     ------------------------------------------------------------------
 #endif
 
@@ -135,26 +122,17 @@ LOGICAL LDTWOTL
 !     DUMMY REAL SCALARS
 REAL_B :: PRD
 REAL_B :: PRV
-REAL_B :: PRKAPPA
-REAL_B :: PSIRPRG
-REAL_B :: PSIRPRN
-REAL_B :: PSITR
-
 
 CHARACTER*1 CDCONF
 
 !     INPUT:
-REAL_B :: PSIDELP(KFLEV)
-REAL_B :: PSILNPR(KFLEV)
-REAL_B :: PSIALPH(KFLEV)
-REAL_B :: PSIRDEL(KFLEV)
 REAL_B :: PUT0(KPROMA,KFLEV)
 REAL_B :: PVT0(KPROMA,KFLEV)
-REAL_B :: PVIDT0(KPROMA,KFLEV)
+REAL_B :: PDIVT0(KPROMA,KFLEV)
 REAL_B :: PQT0(KPROMA,KFLEV)
 REAL_B :: PUT5(KPROMA,KFLEV)
 REAL_B :: PVT5(KPROMA,KFLEV)
-REAL_B :: PVIDT5(KPROMA,KFLEV)
+REAL_B :: PDIVT5(KPROMA,KFLEV)
 REAL_B :: PQT5(KPROMA,KFLEV)
 REAL_B :: PTT0L(KPROMA,KFLEV)
 REAL_B :: PTT0M(KPROMA,KFLEV)
@@ -166,8 +144,8 @@ REAL_B :: PSPT5L(KPROMA)
 REAL_B :: PSPT5M(KPROMA)
 REAL_B :: PRCORI(KPROMA)
 !     OUTPUT:
-REAL_B :: PSDIV0(KPROMA,0:KFLEV)
-REAL_B :: PSDIV5(KPROMA,0:KFLEV)
+REAL_B :: PSDIV0(KPROMA)
+REAL_B :: PSDIV5(KPROMA)
 REAL_B :: PTOD0  (KPROMA,KFLEV)
 REAL_B :: PTOD5  (KPROMA,KFLEV)
 REAL_B :: PGAGT0L(KPROMA,KFLEV)
@@ -177,69 +155,31 @@ REAL_B :: PGAGT5M(KPROMA,KFLEV)
 !     LOCAL:
 REAL_B :: ZR0  (KPROMA,KFLEV)
 REAL_B :: ZR5  (KPROMA,KFLEV)
-REAL_B :: ZDUM (KPROMA,KFLEV)
-REAL_B :: ZSP0L(KPROMA,0:KFLEV)
-REAL_B :: ZSP0M(KPROMA,0:KFLEV)
-REAL_B :: ZSP5L(KPROMA,0:KFLEV)
-REAL_B :: ZSP5M(KPROMA,0:KFLEV)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: JLEV, JROF
+INTEGER_M :: IPROFS, JLEV, JROF
 
 IF (.NOT.LDTWOTL) THEN
   CALL ABOR1(' LASSIETL: CALLED WITH LTWOTL=.F.')
 ENDIF
 
-!     * Set-up to zero.
+IPROFS=KPROF-KSTART+1
 
-DO JROF=KSTART,KPROF
-  PSDIV0(JROF,0    ) = _ZERO_
-  ZSP0L (JROF,KFLEV) = _ZERO_
-  ZSP0M (JROF,KFLEV) = _ZERO_
-  PSDIV5(JROF,0    ) = _ZERO_
-  ZSP5L (JROF,KFLEV) = _ZERO_
-  ZSP5M (JROF,KFLEV) = _ZERO_
-ENDDO
+! * Trajectory 
+!  - Computation of Nu*D (SI term for continuity equation)
+!     and Tau*D (SI term for temperature equation).
+CALL SITNU(KPROMA,1,PDIVT5(KSTART,1),PTOD5(KSTART,1),PSDIV5(KSTART),IPROFS)
+!   - Computation of Nabla(Gamma*T+Mu*Pi) (SI term for momentum equation).
+CALL SIGAM(KPROMA,1,PGAGT5L(KSTART,1),PTT5L(KSTART,1),PSPT5L(KSTART),IPROFS)
+CALL SIGAM(KPROMA,1,PGAGT5M(KSTART,1),PTT5M(KSTART,1),PSPT5M(KSTART),IPROFS)
 
-!     * Computation of Sum (jlev=1 to l) (Delta pbar(jlev) Div(jlev)).
-
-DO JLEV=1,KFLEV
-  DO JROF=KSTART,KPROF
-    PSDIV0(JROF,JLEV) = PSDIV0(JROF,JLEV-1)+PVIDT0(JROF,JLEV)*PSIDELP(JLEV)
-    PSDIV5(JROF,JLEV) = PSDIV5(JROF,JLEV-1)+PVIDT5(JROF,JLEV)*PSIDELP(JLEV)
-  ENDDO
-ENDDO
-
-!     * Computation of Tau*D (SI term for temperature equation) 
-!       and Nabla(Gamma*T+Mu*Pi) (SI term for momentum equation).
-
-DO JLEV=KFLEV,1,-1
-  DO JROF=KSTART,KPROF
-    ZSP0L(JROF,JLEV-1)=ZSP0L(JROF,JLEV)+PRD*PTT0L(JROF,JLEV)*PSILNPR(JLEV)
-    ZSP0M(JROF,JLEV-1)=ZSP0M(JROF,JLEV)+PRD*PTT0M(JROF,JLEV)*PSILNPR(JLEV)
-    ZSP5L(JROF,JLEV-1)=ZSP5L(JROF,JLEV)+PRD*PTT5L(JROF,JLEV)*PSILNPR(JLEV)
-    ZSP5M(JROF,JLEV-1)=ZSP5M(JROF,JLEV)+PRD*PTT5M(JROF,JLEV)*PSILNPR(JLEV)
-  ENDDO
-ENDDO
-
-DO JLEV=1,KFLEV
-  DO JROF=KSTART,KPROF
-    PTOD0(JROF,JLEV)&
-     &=PRKAPPA*PSITR*(PSIALPH(JLEV)*PVIDT0(JROF,JLEV)&
-     &+PSIRDEL(JLEV)*PSILNPR(JLEV)*PSDIV0(JROF,JLEV-1))
-    PGAGT0L(JROF,JLEV)=ZSP0L(JROF,JLEV)+PSIALPH(JLEV)*PRD &
-     &*PTT0L(JROF,JLEV)+PSIRPRG*PSPT0L(JROF)
-    PGAGT0M(JROF,JLEV)=ZSP0M(JROF,JLEV)+PSIALPH(JLEV)*PRD &
-     &*PTT0M(JROF,JLEV)+PSIRPRG*PSPT0M(JROF)
-    PTOD5(JROF,JLEV)&
-     &=PRKAPPA*PSITR*(PSIALPH(JLEV)*PVIDT5(JROF,JLEV)&
-     &+PSIRDEL(JLEV)*PSILNPR(JLEV)*PSDIV5(JROF,JLEV-1))
-    PGAGT5L(JROF,JLEV)=ZSP5L(JROF,JLEV)+PSIALPH(JLEV)*PRD &
-     &*PTT5L(JROF,JLEV)+PSIRPRG*PSPT5L(JROF)
-    PGAGT5M(JROF,JLEV)=ZSP5M(JROF,JLEV)+PSIALPH(JLEV)*PRD &
-     &*PTT5M(JROF,JLEV)+PSIRPRG*PSPT5M(JROF)
-  ENDDO
-ENDDO
+! * Perturbation
+!  - Computation of Nu*D (SI term for continuity equation)
+!     and Tau*D (SI term for temperature equation).
+CALL SITNU(KPROMA,1,PDIVT0(KSTART,1),PTOD0(KSTART,1),PSDIV0(KSTART),IPROFS)
+!   - Computation of Nabla(Gamma*T+Mu*Pi) (SI term for momentum equation).
+CALL SIGAM(KPROMA,1,PGAGT0L(KSTART,1),PTT0L(KSTART,1),PSPT0L(KSTART),IPROFS)
+CALL SIGAM(KPROMA,1,PGAGT0M(KSTART,1),PTT0M(KSTART,1),PSPT0M(KSTART),IPROFS)
 
 !     * Modify (Tau*D) if (LDSPRT=.T.) in temperature equation to compensate
 !       for later multiplication by R/Rd:
@@ -269,15 +209,6 @@ IF (LDIMPF) THEN
     ENDDO
   ENDDO
 ENDIF
-
-!     * Computation of Nu*D (SI term for continuity equation).
-
-DO JLEV=1,KFLEV
-  DO JROF=KSTART,KPROF
-    PSDIV0(JROF,JLEV) = PSDIV0(JROF,JLEV)*PSIRPRN
-    PSDIV5(JROF,JLEV) = PSDIV5(JROF,JLEV)*PSIRPRN
-  ENDDO
-ENDDO
 
 !     ------------------------------------------------------------------
 

@@ -1,5 +1,5 @@
 //
-//  Data layout (schema) for CY23R4
+//  Data layout (schema) for CY25
 //
 //  ECMA/ECMASCR table hierarchy:
 //
@@ -8,23 +8,24 @@
 //    3  +---> index
 //    4  |     +---> hdr
 //    5  |     |     +---> sat
-//    6  |     |     |     +---> satob
-//    7  |     |     |     +---> scatt
-//    8  |     |     |     |     +---> scatt_body
-//    9  |     |     |     +---> ssmi
-//   10  v     v     v     v     +---> ssmi_slev
-//   11  |     |     |     |     +---> ssmi_mlev
-//   12  |     |     |     |     +---> ssmi_body
-//   13  |     |     |     +---> atovs
-//   14  |     |     |     |     +---> atovs_pred
-//   15  |     |     |     +---> rtovs
-//   16  |     |     |     |     +---> rtovs_pred
-//   17  |     |     |     |     +---> rtovs_slev
-//   18  |     |     |     |     +---> rtovs_mlev
-//   19  |     |     |     |     +---> rtovs_body
-//   20  v     v     +---> body
-//   21  |     |     +---> errstat
-//   22  |     |     +---> update
+//    6  |     |     |     +---> reo3
+//    7  |     |     |     +---> satob
+//    8  |     |     |     +---> scatt
+//    9  |     |     |     |     +---> scatt_body
+//   10  |     |     |     +---> ssmi
+//   11  v     v     v     v     +---> ssmi_slev
+//   12  |     |     |     |     +---> ssmi_mlev
+//   13  |     |     |     |     +---> ssmi_body
+//   14  |     |     |     +---> atovs
+//   15  |     |     |     |     +---> atovs_pred
+//   16  |     |     |     +---> rtovs
+//   17  |     |     |     |     +---> rtovs_pred
+//   18  |     |     |     |     +---> rtovs_slev
+//   19  |     |     |     |     +---> rtovs_mlev
+//   20  |     |     |     |     +---> rtovs_body
+//   21  v     v     +---> body
+//   22  |     |     +---> errstat
+//   23  |     |     +---> update
 //
 //  CCMA table hierarchy:
 //
@@ -33,20 +34,21 @@
 //    3  +---> index
 //    4  |     +---> hdr
 //    5  |     |     +---> sat
-//    6  |     |     |     +---> atovs
-//    7  |     |     |     |     +---> atovs_pred
-//    8  |     |     |     +---> rtovs
-//    9  |     |     |     |     +---> rtovs_pred
-//   10  v     v     v     v     +---> rtovs_slev
-//   11  |     |     |     |     +---> rtovs_mlev
-//   12  |     |     +---> body
-//   13  |     |     +---> errstat
-//   14  |     |     +---> update
+//    6  |     |     |     +---> reo3
+//    7  |     |     |     +---> atovs
+//    8  |     |     |     |     +---> atovs_pred
+//    9  |     |     |     +---> rtovs
+//   10  |     |     |     |     +---> rtovs_pred
+//   11  v     v     v     v     +---> rtovs_slev
+//   12  |     |     |     |     +---> rtovs_mlev
+//   13  |     |     +---> body
+//   14  |     |     +---> errstat
+//   15  |     |     +---> update
 //
 //  @LINKs with maximum jump of one ("one-loopers"):
 //  -1index=hdr
 //  -1hdr=sat
-//  -1sat=(atovs,rtovs,rtovs,ssmi,scatt,satob)
+//  -1sat=(reo3,atovs,rtovs,rtovs,ssmi,scatt,satob)
 //  
 //  Aligned tables:
 //  -Abody=(update,errstat,rtovs_body,scatt_body,ssmi_body)
@@ -80,7 +82,7 @@ CREATE TYPE obschar_t AS (
   codetype bit9,                        // OBS. CODE TYPE 
   instype bit10,                        // INS. TYPE 
   retrtype bit6,                        // RETRIEVAL TYPE 
-  geoarea bit6,                         // GEOGRAPHICAL AREA 
+  datagroup bit6,                       // DATA PROCESSING GROUP
 );
 
 
@@ -118,11 +120,13 @@ CREATE TYPE status_t AS (
   passive bit1,                         // PASSIVE FLAG
   rejected bit1,                        // REJECTED FLAG
   blacklisted bit1,                     // BLACKLISTED
+#ifdef ECMA
   // BLACKLIST FAILCODE BITS
   monthly bit1,
   constant bit1,
   experimental bit1,
   whitelist bit1,
+#endif
 );
 
 
@@ -345,6 +349,7 @@ CREATE TABLE hdr AS (
   obstype pk5int,                       // OBSERVATION TYPE
   obschar OBSCHAR_t,                    // OBSERVATION CHARACTERISTICS
   subtype pk5int,                       // BUFR subtype for reference
+  zone pk9int,                          // ... will be used by Meteo France ; check yomdb.F90, too
   date YYYYMMDD,                        // OBS. DATE
   time HHMMSS,                          // OBS. EXACT TIME
   rdbflag REPORT_RDBFLAG_t,             // REPORT'S FLAGS
@@ -410,7 +415,23 @@ CREATE TABLE satob AS (
   comp_method pk9int,                   // CLOUD MOTION COMP. METHOD
   instdata pk9int,                      // INS. DATA USED IN PROC.
   dataproc pk9int,                      // DATA PROC. TECHNIQUE USED
-  QI[3] pk9int,  
+  QI[3] pk9int,
+  tb pk9real,                           // Coldest cluster temperature
+  t pk9real,                            // Temperature at SATOB p
+  zenith pk9real,                       // Satellite zenith angle
+  shear pk9real,                        // Diff. in speed 50hPa above/below
+  t200 pk9real,                         // 200 hPa temperature
+  t500 pk9real,                         // 500 hPa temperature
+  top_mean_t pk9real,                   // Mean temperature between 80 hPa & p
+  top_wv pk9real,                       // Integrated WV above p
+  dt_by_dp pk9real,                     // Diff in temp. 50hPa above/below
+  p_best pk9real,                       // "Best fit" pressure
+  u_best pk9real,                       // U at "best fit" pressure
+  v_best pk9real,                       // V at "best fit" pressuree
+  p_old pk9real,                        // Originally assigned pressure
+  u_old pk9real,                        // U at old pressure
+  v_old pk9real,                        // V at old pressure
+  weight[50] pk9real,                  // Weight for obs operator (note hardwiring - see jpmx_satob_weight in module parcma)
 );
 
 
@@ -421,11 +442,6 @@ CREATE TABLE rtovs AS (
   dataproc pk9int,                      // SAT. DATA PROCESSING TECHNIQUE USED
   loc_counter pk9int,                   // SATELLITE LOCATION COUNTER
   vertsign[4] pk9int,  
-#endif ECMA
-#ifdef CCMA
-  vertsign[4:4] pk9int,  
-#endif
-#ifdef ECMA
   ozone pk9real,                        // OZON
   press[2] pk9real,  
   cloud_cover pk9int,                   // CLOUD COVER

@@ -7,10 +7,7 @@ SUBROUTINE xchangedatadb(cdwhat, cdtable, cdview, &
 
 USE str, only : toupper, tolower
 USE odbutil, only : ODB_getnames
-USE yomdb   , only : ROBSU, ROBHDR, ROBODY, SATHDR, SATBODY, &
-                     SATPRED, SATSLEV, SATMLEV, MDB_target_AT_index, &
-                     MDB_tslot_AT_index, CACTIVERETR, MDIDB, MOBHDR, &
-                     NROWS_ROBSU, LUNMAPDB_DO, L_canari
+USE yomdb
 USE odbmp, only : ODBMP_myproc
 
 implicit none
@@ -21,7 +18,7 @@ character(len=*), intent(in) :: cdwhat, cdtable, cdview, cdname_in, cdname_out
 character(len=len(cdwhat)) clwhat
 character(len=len(cdtable)) cltable
 character(len=len(cdview)) clview
-character(len=len(CACTIVERETR)) clACTIVERETR
+character(len=128) clACTIVERETR
 character(len=80), allocatable :: cnames_in(:), cnames_out(:)
 INTEGER_M info(6), nidxin, nidxout
 logical LLrobhdr, LLrobody, LLsathdr, LLsatbody, &
@@ -32,6 +29,8 @@ INTEGER_M :: jpool, j, jcol, jrow, jpoolid, iret
 INTEGER_M :: nrows, nra, ncols, icount, ime, itgtidx, isum
 REAL_B :: ZINFO
 character(len=9) obsort_
+
+#include "openmp_obs.h"
 
 clwhat = cdwhat
 CALL toupper(clwhat)
@@ -72,7 +71,7 @@ if (iret == 0) return
 CALL setactivedb(cdname_out)
 
 LUNMAPDB_DO = .false. ! Disable UNMAPDB() temporarely
-itgtidx = MDB_target_AT_index
+itgtidx = MDB_TARGET_AT_INDEX
 clACTIVERETR = CACTIVERETR
 
 !== Prepare for the pool-loop
@@ -130,7 +129,7 @@ isum = 0
 do jpool=1,kpools
   jpoolid = kpoolids(jpool) ! Destination pool id
 
-!  write(0,*) ime, ':', jpoolid, '>', MDB_target_AT_index
+!  write(0,*) ime, ':', jpoolid, '>', MDB_TARGET_AT_INDEX
 
   icount = 0
   do j=1,NROWS_ROBSU
@@ -151,7 +150,7 @@ do jpool=1,kpools
   else if (LLmobhdr) then
     allocate(MOBHDR(nra,0:ncols))
     CALL ifillin(MOBHDR)
-    if ((L_canari).and.(clwhat == 'INDEX')) MOBHDR(:,MDB_tslot_AT_index)=1
+    if ((L_canari).and.(clwhat == 'INDEX')) MOBHDR(:,MDB_TSLOT_AT_INDEX)=1
   else if (LLrobody) then
     allocate(ROBODY(nra,0:ncols))
     CALL fillin(ROBODY)
@@ -194,7 +193,10 @@ LUNMAPDB_DO = LLtmp
 
 deallocate(idx)
 
-if (allocated(ROBSU)) deallocate(ROBSU)
+if (associated(ROBSU)) then
+  deallocate(ROBSU)
+  nullify(ROBSU)
+endif
 
 return
 
@@ -207,7 +209,7 @@ do jcol=1,ncols
   jrow = 1
 !OCL NOVREC
   do j=1,NROWS_ROBSU
-    if (ROBSU(j,MDB_target_AT_index) == jpoolid) then
+    if (ROBSU(j,MDB_TARGET_AT_INDEX) == jpoolid) then
       array(jrow,jcol) = ROBSU(j,idx(jcol))
       jrow = jrow + 1
     endif
@@ -223,7 +225,7 @@ do jcol=1,ncols
   jrow = 1
 !OCL NOVREC
   do j=1,NROWS_ROBSU
-    if (ROBSU(j,MDB_target_AT_index) == jpoolid) then
+    if (ROBSU(j,MDB_TARGET_AT_INDEX) == jpoolid) then
       array(jrow,jcol) = ROBSU(j,idx(jcol))
       jrow = jrow + 1
     endif

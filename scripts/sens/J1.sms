@@ -1,0 +1,194 @@
+%manual
+DESCRIPTION
+
+  Run adjoint model to compute forecast error sensitivity
+  Three different configurations in the same script
+  as defined by task name:
+    J1=(fc48 - an)^2     2 days later
+    J3=(fc48 - fc24)^2   1 day later
+    J5=(fc48 - fc36)^2   on same day
+
+METAPS
+
+NOTICE
+
+  task name is used
+%end
+%include <qsub.h>
+%include <qsub_job.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+%include <tmpdir.h>
+
+#=======================================================================
+# Prepare namelist for adjoint sensitivity run
+#=======================================================================
+
+fcstep=%SENSADJSTEP%    # time range in hours of the sensitivity fc
+rftype=%RFTYPE%         # mars type and step of the verifying state
+rfstep=%RFSTEP%
+
+nref=$((SENSADJSTEP*3600/SENSADJTSTEP))       # total timesteps in fc
+half=$((SENSADJSTEP/2*3600/SENSADJTSTEP))     # post-processing frequency
+typeset -Z6 middle=$half
+
+lmini=true
+[[ $TASK = J3 ]] && { lmini=false ;}    #do not minimize J3 cost-function
+
+if [[ "$SENSADJADVEC" = "eul" ]] ; then
+  advflag="-a eul"
+else
+  advflag="-a sli"
+fi
+
+cat << EOF | cut -f1 -d'#' > namelist
+ &NAMLCZ
+   LOCNORM=.TRUE.,        # limits of forecast cost-function mask:
+   ALAT1=90.,             # N limit
+   ALAT3=30.,             # S limit
+   ALON1=0.,              # W limit in [0,360]
+   ALON3=360.,            # E limit in [0,360] (E<W will span Greenwich)
+   NLEVMIN=1,             # topmost model level
+   NLEVMAX=${SENSADJLEV}, # bottommost model level
+ /
+ &NAMVRTL
+   L801TL=.T.,
+ /
+ &NAMSENS
+   LMINI=.${lmini}.,
+ /
+ &NAMGRIB
+   NLOCGRB=7,
+   NJDIAG=`echo $TASK | cut -c2`,
+   NJDOMAI=2,
+ /
+ &NAMCT0
+   LSIMOB=.TRUE., LGUESS=.F.,
+   LSPRT=.F., LVENIN=.F., LTRAJ=.F., LFDBOP=.F., LGRBOP=.T.,
+   NFRHIS=$half,
+   NFRPOS=$half,
+   NFRSDI=1,
+   NFRGDI=10000, NGDITS(0)=0, NGDITS(1)=1,
+   CFCLASS='$CLASS',
+ /
+ &NAMCT1
+   LTRAJGP=.F.,
+ /
+ &NAMPAR0
+   NPROCA=$NPES, NPROCB=1, NOUTPUT=1,
+ /
+ &NAMPAR1
+   NPPFILES=6,
+ /
+ &NAMDIM
+   LGPQ=.F., LSPQ=.T., LGPL=.T., LGPI=.T., LGPA=.T.,
+   LCLDPIN=.F.,
+ /
+ &NAMVAR
+   LTEST=.F., LTOVSCV=.F., LGRASCAL=.T., LJC=.F.,
+   NITER=3, NSIMU=4, NINFRA=5,
+   NREFTS(0)=1, NREFTS(1)=1, NFRREF=$nref,
+ /
+ &NAMIOMI
+   NMUPD=1,
+ /
+ &NAEPHY
+   LEPHYS=.T., LEPCLD=.T., LECOND=.F., LEGWDG=.T.,
+ /
+ &NAPHLC
+   LSPHLC=.T., LVDFLC=.T.,
+ /
+ &NAMNMI
+   LNMIRQ=.T., LEXTIDE=.F., LASSI=.T., LNMIDB=.F., LRSPSL=.F.,
+ /
+ &NAMINI
+   NEINI=1,
+ /
+EOF
+
+cat $XDATA/ifs/namelist_$IFS_CYCLE >> namelist
+rm -f fort.4
+ln -s namelist fort.4
+cat namelist
+
+#=======================================================================
+# Prepare data files for adjoint sensitivity run
+#=======================================================================
+
+# Initial condition for the forecast
+ln -s ${WDIR}/shml${SENSADJRES}          ICMSH${EXPVER}IMIN
+ln -s ${WDIR}/ggsfc${SENSADJRES}         ICMGG${EXPVER}IMIN
+
+# Reference state to compute the forecast error
+ln -s ${WDIR}/adj${SENSADJRES}h${rfstep} ICMRF${EXPVER}0000
+
+# Actual forecast state
+ln -s ${WDIR}/adj${SENSADJRES}h${fcstep} ICMSH${EXPVER}INIT
+
+# I am not sure what these are for, but they do not hurt.
+ln -s ${WDIR}/ggsfc${SENSADJRES}         ICMGG${EXPVER}INIT
+ln -s ${WDIR}/ggml${SENSADJRES}          ICMGG${EXPVER}INIUA
+
+ls -l
+ulimit -c 0
+
+#=======================================================================
+# Run the adjoint model
+#=======================================================================
+
+$BINS/ifsMASTER -c 801 -f h$SENSADJSTEP -t $SENSADJTSTEP \
+          -v ecmwf -e $EXPVER -a eul > stdo.lst 2> stderr.lst || \
+{
+    banner "FC failed"
+    ls -l
+    set +e
+    cat stderr.lst
+    cat stdo.lst
+    cat ifs.log
+    cat ifs.stat
+    cat NODE.001_01
+    set -e
+    exit 1
+}
+
+set +e
+cat stderr.lst
+cat stdo.lst
+cat ifs.log
+cat ifs.stat
+cat NODE.001_01
+ls -l
+set -e
+
+#=======================================================================
+#  Copy the results back to $WDIR
+#=======================================================================
+
+ls -l
+ls -l $WDIR
+
+fcp MG${EXPVER}000-000000 ${WDIR}/MGh48${TASK}
+fcp MG${EXPVER}000-$middle ${WDIR}/MGh24${TASK}
+fcp MG${EXPVER}000-000002 ${WDIR}/MGh00${TASK}
+
+for i in MG${EXPVER}000-000000 MG${EXPVER}000-$middle MG${EXPVER}000-000002
+do
+  makedb -v $EXPVER $i
+done
+
+if [ $TASK != J3 ] ; then
+  fcp MI${EXPVER}001+000000 ${WDIR}/MIs01${TASK}
+  fcp MI${EXPVER}002+000000 ${WDIR}/MIs02${TASK}
+  fcp MI${EXPVER}003+000000 ${WDIR}/MIs03${TASK}
+
+  for i in MI${EXPVER}001+000000 MI${EXPVER}002+000000 MI${EXPVER}003+000000
+  do
+    makedb -v $EXPVER $i
+  done
+fi
+
+%include <endt.h>

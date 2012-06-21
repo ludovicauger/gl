@@ -1,0 +1,327 @@
+:
+#synoptic_maps               version:  20010918
+set  -euxv
+
+#=======================================================================
+#
+#     Script synoptic_maps
+#     --------------------
+#                         
+#     Purpose     : A selection of synoptic maps from the most recent analysis
+#     -------              
+#                               
+#     Usage       : synoptic_maps
+#     -----                    
+#                                            
+#     Parameters  : none
+#     ----------
+#                                                                
+#=======================================================================
+
+export CONFIG_INTERP=FILEIO
+export PPPDIR=/var/tmp/mars/ppdir/sgimips6
+
+#======================================================================
+#   Some directories and environment variables
+#======================================================================
+YYYY=$( substring  $BASETIME  1  4 )
+  MM=$( substring  $BASETIME  5  6 )
+  DD=$( substring  $BASETIME  7  8 )
+  HH=$( substring  $BASETIME  9  10 )
+
+PREVCYCLE=$( newdate $BASETIME -6 )
+YYYP=$( substring  $PREVCYCLE  1  4 )
+  MP=$( substring  $PREVCYCLE  5  6 )
+  DP=$( substring  $PREVCYCLE  7  8 )
+  HP=$( substring  $PREVCYCLE  9  10 )
+
+
+MoS=/era/data/bin/MonthlySuite
+DaD=/era/work/erp/$EXPVER
+mkdir $DaD || true
+
+use newmagics
+
+PnG=$ERAPRODUCTS/$EXPVER/endmonth/plots/latest_analysis_png
+rm -f $PnG/*
+
+FILA=$DaD/targetfile
+rm -f ${FILA}* || true
+
+cat > marsvin <<End-of-Input
+retrieve,
+   class   =e4,
+   type    =an, 
+   expver  =$EXPVER,
+   levtype =pl, 
+   repres  =sh,
+   date    =$YYYY$MM$DD,
+   time    =$HH,
+   step    =00,
+   levelist=850/500/250/150/100/070/010/001,
+   param   =129/130/135/138/155/157/203,
+   target  ="$FILA".
+retrieve,
+   type    =an, 
+   levtype =sfc, 
+   repres  =gg,
+   levelist=OFF,
+   param   =031/039/137/139/141/151/165/166/167/168/206
+retrieve,
+   type    =an, 
+   levtype =pt, 
+   levelist=330,
+   step    =00,
+   param   =060/133/203
+retrieve,
+   type    =fc, 
+   levtype =sfc, 
+   repres  =gg,
+   levelist=off,
+   date    =$YYYP$MP$DP,
+   time    =$HP,
+   step    =06,
+   param   =142/143
+End-of-Input
+
+  mars < marsvin  || exit 0
+  echo $FILA 'retrieved'
+  rm -f marsvin
+
+cat > nageopn << end_of_nageo
+ &napix lulog=6,print=.f.,printio=.f.,
+        wkstn='PNG',
+        label1='ERA-40:  ${EXPVER}  $YYYY$MM${DD}_${HH}Z',
+        ls_file='$MoS/land_sea_mask_N80',
+        filenameA='$FILA',streamA=1025,typeA=02,resolA=80,
+        yearAb=$YYYY,monthAb=$MM,dayAb=$DD,hourAb=$HH,fclenA=00,
+        thicoast=6,colcoast='BROWN',
+        nproj=1,isolin(1)='ON',isolin(2)='ON',
+        nhsh(1)='AI',
+        nhsh(2)='PS',polscal(2)=66.667,
+        zercon=.f.,shade='ON',hilo='ON',hilorad=40.,hilosize=0.30, 
+end_of_nageo
+
+cat >   napix_Temp2m << end_of_napix
+        label2='2-metre temperature. ', 
+        parA=167,levA =000,scaA=1.,sub=273.16,consca=5.,conref=0.0,
+        nclp=10,clockwp=.t.,nclm=16,clockwm=.t.,
+        hslminp='HSL(060., 1., 0.5)',hslmaxp='HSL(000., 1., 0.5)',
+        hslminm='HSL(300., 1., 0.5)',hslmaxm='HSL(120., 1., 0.5)',
+ &end
+end_of_napix
+
+cat >   napix_SST << end_of_napix
+        label2='SST and top soil temperature. ', 
+        parA=139,levA =000,sub=273.15,
+        ncl=22,clockwp=.t.,
+        conlis=-80.,-60.,-40.,-30.,-20.,-10.,-05.,-02.,00.,02.,05.,  
+                10., 15., 20., 22., 24., 26., 28., 30.,32.,40.,50.,80.,
+        hslminp='MAGENTA',hslmaxp='RED',
+ &end
+end_of_napix
+
+cat >   napix_Pmsl << end_of_napix
+        label2='mean sea level pressure. ',
+        parA=151,levA =000,scaA=0.01,ncl=18,clockwp=.t.,
+        conlis=0920.,0950.,0960.,0970.,0980.,0985.,0990.,0995.,1000.,1005.,
+               1010.,1013.25,1015.,1020.,1025.,1030.,1040.,1080.,
+        hslminp='MAGENTA',hslmaxp='RED',
+ &end
+end_of_napix
+
+cat >   napix_Wind10m << end_of_napix
+        label2='10-metre wind. ', 
+        parA=165,levA=000,isolin(1)='OFF',isolin(2)='OFF',
+        ncl=6,clockwp=.t.,
+        hslminp='CYAN',hslmaxp='RED',conlis=5.,8.,12.,17.,22.,28.,
+        vect=.true.,arrtyp='arrows',arrcol='BLACK',arrden=3.,arrlen=33.3,arrthi=1,
+ &end
+end_of_napix
+
+cat >   napix_PWC << end_of_napix
+        label2='Precipitable water. ', 
+        parA=137,levA=000,consca=4.,conref=0.0,
+        nclp=18,clockwp=.f.,nclm=0,clockwm=.f.,isolin(1)='OFF',
+        hslminp='HSL(060., 1., 0.5)',hslmaxp='HSL(300., 1., 0.5)',
+ &end
+end_of_napix
+
+cat >   napix_Snow << end_of_napix
+        label2='Snowdepth in cm. (logarithmic scale) ',isolin(1)='ON',
+        parA=141,levA=000,scaA=100.,consca=1.5,conref=1.,
+        nproj=1,nhsh(1)='PS',polscal(1)=66.67,
+        nclp=20,clockwp=.f.,nclm=0,clockwm=.f.,lsmask=81,logcon=.true.,
+        hslminp='YELLOW',hslmaxp='MAGENTA',
+ &end
+end_of_napix
+
+cat >   napix_SeaIce << end_of_napix
+        label2='Sea ice fraction in percent.',isolin(1)='OFF',
+        parA=031,levA=000,scaA=100.,nhsh(1)='PS',lsmask=80,
+        nhsh(1)='PS',polscal(1)=50.,nproj=1,
+        ncl=4,clockwp=.f.,conlis=10.,50.,90.,100.,
+        hslminp='CYAN',hslmaxp='MAGENTA',
+ &end
+end_of_napix
+
+cat >   napix_SoilW << end_of_napix
+        label2='Soil moisture. ', isolin(1)='OFF'
+        parA=039,levA=000,scaA=100.,consca=20.,conref=0.,
+        nclp=10,clockwp=.f.,nclm=10,clockwm=.f.,lsmask=81,logcon=.false.,
+        hslminp='HSL(120., 1.0, 0.5)',hslmaxp='HSL(270., 1.0, 0.5)',
+        hslminm='HSL(000., 1.0, 0.5)',hslmaxm='HSL(060., 1.0, 0.5)',
+ &end
+end_of_napix
+
+cat >   napix_Dobson << end_of_napix
+        label2='Total Ozone (Dobson units). ', 
+        parA=206,levA =000,scaA=46696.241,sub=0.0,
+        ncl=12,clockwp=.f.,polscal(2)=80.,
+        hslminp='RED',hslmaxp='BLUE',
+        conlis=150.,200.,225.,250.,275.,300.,325.,
+               350.,375.,400.,450.,600.,
+ &end
+end_of_napix
+
+cat > napix_OLR << end_of_napix
+        label2='Outgoing longwave radiation. W/m^2',isolin(1)='OFF',
+        typeA=09,fclenA=06,validA=.false.,nproj=1,
+        parA=179,levA=000,scaA=-4.629629e-05,
+        conlis= 80.,100.,120.,140.,160.,180.,200.,220.,240.,260.,
+               280.,300.,320.,340.,400.,
+        ncl=15,clockwp=.t.,hslminp='MAGENTA',hslmaxp='RED',
+ &end
+end_of_napix
+
+cat > napix_TotPrec << end_of_napix
+        label1='ERA-40:  ${EXPVER}  $YYYP$MP${DP}_${HP}Z+06h',
+        label2='Total precipitation  (mm/6h)',
+        yearAb=$YYYP,monthAb=$MP,dayAb=$DP,hourAb=$HP,
+        typeA=09,fclenA=06,validA=.false.,
+        parA=228,levA=000,scaA=1000.,isolin(1)='OFF',
+        ncl=6,clockwp=.f.,conlis=0.2,1.0,4.0,10.,20.,50.,
+        hslminp='YELLOW',hslmaxp='RED',
+ &end
+end_of_napix
+
+cat > napix_Geop070 << end_of_napix
+        label2='Geopotential (in gpm) of 070 hPa.',
+        parA=129,levA=070,scaA=0.10197,conref=16000.,consca=160.,
+        nclp=18,clockwp=.t.,
+        hslminp='HSL(300., 1.0, 0.5)',hslmaxp='HSL(000., 1.0, 0.5)',
+        conint=8.,concol(1)='BLACK',conthi(1)=2,conshp(1)='SOLID',
+ &end
+end_of_napix
+
+cat > napix_Geop500 << end_of_napix
+        label2='Geopotential (in gpm) of 500 hPa.',
+        parA=129,levA=500,scaA=0.10197,isolin(1)='OFF',
+        nclp=32,clockwp=.f.,nhsh(1)='PS',polscal(1)=80.,
+        conlisp=4400.,4680.,4720.,4760.,4800.,4840.,4880.,4920.,4960.,5000.,
+                5040.,5080.,5120.,5160.,5200.,5240.,5280.,5320.,5360.,5400.,
+                5440.,5480.,5520.,5560.,5600.,5640.,5680.,5720.,5760.,5800.,
+                5840.,6000.,
+        hslminp='HSL(000., 1.0, 0.5)',hslmaxp='HSL(240., 1.0, 0.5)',
+ &end
+end_of_napix
+
+cat > napix_Temp001 << end_of_napix
+        label2='Temperature at 001 hPa.',
+        parA=130,levA=001,sub=273.15,conref=-60.,consca=4.,
+        nclp=24,clockwp=.t.,
+        hslminp='HSL(300., 1.0, 0.5)',hslmaxp='HSL(000., 1.0, 0.5)',
+ &end
+end_of_napix
+
+cat > napix_Temp100 << end_of_napix
+        label2='Temperature at 100 hPa.',
+        parA=130,levA=100,sub=273.15,conref=-100.,consca=4.,
+        nclp=18,clockwp=.t.,
+        hslminp='HSL(300., 1.0, 0.5)',hslmaxp='HSL(000., 1.0, 0.5)',
+ &end
+end_of_napix
+
+cat > napix_RHum850 << end_of_napix
+        label2='Relative humidity at 850 hPa.',
+        parA=157,levA=850,
+        ncl=05,clockwp=.f.,isolin(1)='OFF',
+        conlis=20.,50.,70.,90.,110.,
+        hslminp='YELLOW',hslmaxp='BLUE',
+ &end
+end_of_napix
+
+cat > napix_Wind250 << end_of_napix
+        label2='Wind at 250 hPa.',
+        parA=331,levA=250,isolin(1)='OFF',isolin(2)='OFF',
+        ncl=06,conlis=30.,40.,50.,60.,70.,100.,
+        hslminp='YELLOW',hslmaxp='RED',clockwp=.false.,
+        vect=.true.,arrtyp='arrows',arrcol='BLACK',arrden=3.,arrthi=1,
+ &end
+end_of_napix
+
+cat > napix_Wind850 << end_of_napix
+        label2='Wind at 850 hPa.',
+        parA=331,levA=850,consca=2.5,conref=5.,concol(1)='BLACK',
+        nclp=11,clockwp=.t.,isolin(1)='OFF',isolin(2)='OFF',polscal(2)=50.,
+        hslminp='HSL(180., 1.0, 0.5)',hslmaxp='HSL(000., 1.0, 0.5)',
+        vect=.true.,arrtyp='arrows',arrcol='BLACK',arrden=3.,arrthi=1,
+ &end
+end_of_napix
+
+cat > napix_VelPot150 << end_of_napix
+        label2='Velocity potential and divergent wind at 150 hPa.',
+        isolin='OFF',shade='ON',hilo='ON',hilorad=20.,
+        parA=455,levA=150,scaA=1.e-06,sub=0.,consca=2.,conref=0.0,
+        nclm=16,clockwm=.t.,nclp=16,clockwp=.t.,
+        nhsh(1)='LL',alonw(1)=30.,alone(1)=30.,
+        hslminp='HSL(060., 1., 0.5)',hslmaxp='HSL(000., 1., 0.5)',
+        hslminm='HSL(240., 1., 0.5)',hslmaxm='HSL(180., 1., 0.5)',
+        vect=.true.,arrtyp='arrows',arrden=3.,arrthi=1,arrlen=10.,
+ &end
+end_of_napix
+
+cat > napix_VelPot850 << end_of_napix
+        label2='Velocity potential and divergent wind at 850 hPa.',
+        isolin='OFF',shade='ON',hilo='ON',hilorad=20.,
+        parA=455,levA=850,scaA=1.e-06,sub=0.,consca=1.,conref=0.0,
+        nclm=16,clockwm=.t.,nclp=16,clockwp=.t.,nhsh(1)='LL',
+        hslminp='HSL(060., 1., 0.5)',hslmaxp='HSL(000., 1., 0.5)',
+        hslminm='HSL(240., 1., 0.5)',hslmaxm='HSL(180., 1., 0.5)',
+        vect=.true.,arrtyp='arrows',arrden=3.,arrthi=1,arrlen=10.,
+ &end
+end_of_napix
+
+cat > napix_Ozone330K << end_of_napix
+        label2='Ozone mixing ratio. (10^-6) at 330K. ',nproj=1,
+        parA=203,levA=330,scaA=1.e06,nhsh(1)='PS',polscal(1)=66.67,
+        ncl=7,clockwp=.f.,conlis=0.1,0.2,0.3,0.4,0.5,0.7,1.0,
+        hslminp='YELLOW',hslmaxp='MAGENTA',
+ &end
+end_of_napix
+
+cat > napix_PV330K << end_of_napix
+        label2='(abs.) potential vorticity. (10^-6) at 330K. ',
+        parA=060,levA=330,scaA=1.e06,nhsh(1)='PS',polscal(1)=66.67,
+        ncl=7,clockwp=.f.,conlis=2.,3.,4.,6.,8.,10.,15.,nproj=1,
+        hslminp='YELLOW',hslmaxp='MAGENTA',
+ &end
+end_of_napix
+
+for PAR in Pmsl Temp2m PWC SST Dobson PV330K  \
+           Geop500 Wind250 RHum850 VelPot150 TotPrec 
+do
+  cat nageopn napix_${PAR} > napix
+  $MoS/eramap.x < napix
+  mv png.1.png ${PnG}/${PAR}.png || exit 0
+  chmod 755 ${PnG}/${PAR}.png
+  rm napix
+done
+
+rsh eras@hades /home/ma/eras/bin/era40_www_pics_updates.sh ${PnG} $EXPVER\
+|| { echo "ERROR - Updating of web repository failed " ; exit 1 ;}
+
+rm -f na*
+rm -f ${FILA}*
+
+exit

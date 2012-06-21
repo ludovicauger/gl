@@ -4,6 +4,7 @@ MODULE yomobsmap
 
 IMPLICIT NONE
 
+SAVE
 
 character(len=4), parameter :: magic_omap = 'OMAP'
 

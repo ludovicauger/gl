@@ -1,0 +1,91 @@
+%manual
+DESCRIPTION
+
+  model - Run forecast (IFS configuration 1) 10day / 6hr / 72hr
+
+  The VPP700 version
+
+  At the moment (and for a foreseeable future we are running the model 
+  with 15min (900 sec) timestep.
+  For each run the number of time steps is defined through an SMS variable 
+  ( FCLENGTH in hours ) passed to this task at submission time.
+
+  72 hour model is run with time-step 22.5 min (this is detected
+  by the fact that the FCLENGTH is 72)
+
+  If the model fails in strong winds, change the namelist NAMDYN
+  varianle VMAX2  (it's in meters/second)
+
+  This task must run with the same number of PEs as the aioXXX task.
+  The variable FCNPES is defined in the suite definition file.
+
+DEPENDENT ON  
+
+  getfcdata
+
+CONSOLE
+
+  If no clue, call metaps immediately
+     
+METAPS
+
+  Under construction
+
+  There are no restart files to save for a moment
+
+%end
+%include <qsub.h>
+%include <qsub_job.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+export FDB_CONFIG_MODE=async
+
+#========================================================================
+#  Define scripts
+#========================================================================
+cat  > $TMPDIR/model  <<\_eof_model
+%include <model>
+_eof_model
+
+if [ $FSFAMILY = "/fc" ] ; then
+cat  >$TMPDIR/wave_setup_an <<\_eof_wave_setup
+%include <wave_setup_an>
+_eof_wave_setup
+else
+cat  >$TMPDIR/wave_setup_an <<\_eof_wave_setup
+%include <wave_setup>
+_eof_wave_setup
+fi
+
+cat  >$TMPDIR/run_parallel <<\_eof_run_parallel
+%include <run_parallel>
+_eof_run_parallel
+
+chmod u+x $TMPDIR/*
+
+#-----------------------------------------------------------------------
+# For profiling (special mp lib from Peter)
+#
+# export VPP_STATS=8
+# export VPP_DETAIL=-1
+#-----------------------------------------------------------------------
+
+#-----------------------------------------------------------------------
+#  Default values for the script
+#-----------------------------------------------------------------------
+
+#========================================================================
+#  Run forecast model
+#========================================================================
+
+%include <tmpdir.h>
+
+[[ $ARCH != fujitsu ]] && export NPES=%NPES%
+
+model
+
+%include <endt.h>
+

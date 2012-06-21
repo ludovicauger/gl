@@ -4,11 +4,7 @@ SUBROUTINE sort_prepare_odb(log_io)
 
 !== This routine assumes that ROBHDR & MOBHDR are present
 
-USE yomdb, only : ROBHDR, MOBHDR,  &
-            &MDBONM   ,MDBOTP   ,MDBOCH   ,MDBDAT   ,MDBETM, &
-            &MDBLAT   ,MDBLON   , MDB_target_AT_index, &
-            &MLNK_hdr2body
-USE yomdb, only : NROWS_MOBHDR, NCOLS_MOBHDR
+USE yomdb
 USE YOMPARALLEL, ONLY : MYPROC
 USE PARCONST , ONLY : ONE_MILLION
 USE YOMKEYS  , ONLY : JP_KEY_LAT,JP_KEY_LON,JP_KEY_SEQNO,&
@@ -40,6 +36,8 @@ REAL_B :: rad_to_deg, arg
 !     rad_to_deg(arg) = 180.0D0 * arg / acos(-1.0D0)
 rad_to_deg(arg) = 57.295779513082323_JPRB * arg
 
+#include "openmp_obs.h"
+
 
 !-----------------------------------------------------------------------
 !**   Get reference time
@@ -55,7 +53,7 @@ jp_key_time   = MDBETM
 jp_key_wt     = MDBDAT
 jp_key_obstype = MDBOTP
 jp_key_obs_subtype = MDBOCH
-jp_key_dest_proc = MDB_target_AT_index
+jp_key_dest_proc = MDB_TARGET_AT_INDEX
 !== We have actually overallocated two extra columns for (lat,lon)
 jp_key_lat   = NCOLS_MOBHDR + 1
 jp_key_lon   = NCOLS_MOBHDR + 2
@@ -87,7 +85,7 @@ do j=1,number_of_obs
 enddo
 
 if (NWTMETHOD == 107) then
-  itmp = MLNK_hdr2body(2)
+  itmp = MLNK_HDR2BODY(2)
   do j=1,number_of_obs
     obs_type = MOBHDR(j,jp_key_obstype)
     nbodies = MOBHDR(j,itmp)

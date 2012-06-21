@@ -9,7 +9,7 @@ SUBROUTINE LARCINAD(KASLB1,KPROMA,KSTGLO &
           &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
           &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV &
           &,PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,PLEV5 &
-          &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
+          &,PVETAF,PVETAH,KVAUTF,PVCUICO,KRLEVX,PVRLEVX &
           &,KDIM,KFLDSLB1,KSLB1,PSLBUF1 &
           &,PURL0,PVRL0,PWRL0 &
           &,PUSL,PVSL,PUSL2,PVSL2,PTSL,PTSL2,PQSL &
@@ -97,16 +97,12 @@ USE YOMOML
 !                    address of the element corresponding to
 !                    (ILON=1,IGL) in the KPROMA arrays.
 !          KBUFP   - position of the latitudes in the buffer.
-!          KWISA   - array containing switches.
-!                    KWISA(1)=1: interpolations for wind to find trajectory.
-!                    KWISA(1)=3: origin point interp.
-!                    KWISA(1)=4: origin point interpolations, U and V only
+!          KWISA   - switch :
+!                    KWISA=1: interpolations for wind to find trajectory.
+!                    KWISA=3: origin point interp.
+!                    KWISA=4: origin point interpolations, U and V only
 !                                (used in adjoint of semi-Lagrangian scheme)
-!                    KWISA(2)=3: 3D model.
-! === begin of obsolete SLNI3TL scheme ========================================
-!                    KWISA(3)=0 (resp. 1): semi-lag scheme with (resp. without)
-!                                          vertical interpolations.
-! ===  end  of obsolete SLNI3TL scheme ========================================
+!                    KWISA=3: 3D model.
 !          KXLAG   - array containing switches concerning discretisations
 !                    of equations (NVLAG,NTLAG,NWLAG,NSVDLAG,NSPDLAG).
 !          KROT    - KROT=1: computation of the elements po and pq
@@ -159,11 +155,9 @@ USE YOMOML
 !          PVETAH  - Values of ETA at half levels
 !          KVAUTF  - Help table for vertical box search: gives the number
 !                    of the layer immediately above eta.
-!          KVAUTN  - Help table for vertical box search: gives the number
-!                    of the closest layer.
 !          PVCUICO - Contains denominators of the weights of cubic
 !                    vertical interpolations.
-!          KRLEVX  - Dimension of KVAUTF and KVAUTN.
+!          KRLEVX  - Dimension of KVAUTF
 !          PVRLEVX - REAL(KRLEVX).
 !          KDIM    - Number of independent updates
 !          KFLDSLB1- second dimension of SLBUF1
@@ -335,7 +329,7 @@ INTEGER_M,INTENT(IN) ::  KFPASS
 INTEGER_M,INTENT(IN) ::  KBUF
 INTEGER_M,INTENT(IN) ::  KSTABUF(KGLN:KGLX)
 INTEGER_M,INTENT(IN) ::  KBUFP(KGLN:KGLX)
-INTEGER_M,INTENT(IN) ::  KWISA(4)
+INTEGER_M,INTENT(IN) ::  KWISA
 INTEGER_M,INTENT(IN) ::  KXLAG(6)
 INTEGER_M,INTENT(IN) ::  KROT
 INTEGER_M,INTENT(IN) ::  KVSEPC
@@ -374,7 +368,6 @@ REAL_B,INTENT(IN) ::  PVETAF(0:KFLEV+1)
 REAL_B,INTENT(IN) ::  PVETAH(0:KFLEV)
 INTEGER_M,INTENT(IN) ::  KRLEVX
 INTEGER_M,INTENT(IN) ::  KVAUTF(0:KRLEVX)
-INTEGER_M,INTENT(IN) ::  KVAUTN(0:KRLEVX)
 REAL_B,INTENT(IN) ::  PVCUICO(4,0:KFLEV-1)
 REAL_B,INTENT(IN) ::  PVRLEVX
 INTEGER_M,INTENT(IN) ::  KDIM
@@ -549,11 +542,11 @@ IWLAG=KXLAG(4)
 
 !     * Input variable IWIS for LASCAW.
 !     * Computation of ISEP
-IF (KWISA(1) == 1) THEN
+IF (KWISA == 1) THEN
 ! * trajectory research.
   IWIS=101
   ISEP=KVSEPL               ! linear interpolations
-ELSEIF (KWISA(1) == 3) THEN
+ELSEIF (KWISA == 3) THEN
 ! * origin point interpolations.
   IWIS=103
   ISEP=KVSEPC               ! cubic interpolations
@@ -595,7 +588,7 @@ IF (LDPLANE) THEN
 !    &,KDLUN,KDLUX,KDGUN,KDGUX &
 !    &,KFLDN,KFLDX,KSTABUF,KBUFP,IWIS,IHOR,KHVI &
 !    &,PCOSCO,PSINCO,PLEV &
-!    &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
+!    &,PVETAF,PVETAH,KVAUTF,PVCUICO,KRLEVX,PVRLEVX &
 !    &,ZDLAT,ZCLA(1,1,2),ZDLO(1,1,0),IL0(1,1,0),ILH0(1,1,0)&
 !    &,ILEV,ZDVER,ZVINTW,ZVDERW,ZHVW)
 
@@ -612,7 +605,7 @@ ELSE
      &,KFLDN,KFLDX,KSTABUF,KBUFP,IWIS,IHOR,0 &
      &,P4JP,PIS2,PLSDEPI,PLATI &
      &,PIPI0,PIPI1,PIPI2,PLON5,PLAT5,PLEV5 &
-     &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
+     &,PVETAF,PVETAH,KVAUTF,PVCUICO,KRLEVX,PVRLEVX &
      &,ZDLAT5,ZCLA5(1,1,2),ZDLO5(1,1,0),IL0(1,1,0),ILH0(1,1,0)&
      &,ILEV,ZDVER5,ZVINTW5,ZDUM,ZDUM)
 
@@ -651,7 +644,7 @@ ENDIF
 !              -----------------------------------------------
 
 
-IF (KWISA(1) == 1) THEN
+IF (KWISA == 1) THEN
 
 !*      Trilinear interpolations.
   INCA=1
@@ -687,7 +680,7 @@ ENDIF
 !*       4.    ORIGIN POINT INTERPOLATIONS.
 !              ----------------------------
 
-IF (KWISA(1) == 3) THEN
+IF (KWISA == 3) THEN
 
 !         5.1   Vertical interpolating scheme.
 
@@ -899,9 +892,9 @@ IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_INCR_EVENT(KPROF,KLOCK(4))
 
 ENDIF
 
-IF (LVECADIN.AND.OML_OMP() .AND. KWISA(1) == 1) &
+IF (LVECADIN.AND.OML_OMP() .AND. KWISA == 1) &
                       & CALL OML_WAIT_EVENT(KSTGLO,KLOCK(1))
-IF (LVECADIN.AND.OML_OMP() .AND. KWISA(1) == 3)  &
+IF (LVECADIN.AND.OML_OMP() .AND. KWISA == 3)  &
                       &CALL OML_WAIT_EVENT(KSTGLO,KLOCK(2))
 
 IF (LVECADIN) THEN
@@ -1008,9 +1001,9 @@ IF( LSLADREP .AND. NSIM4D == 0 .AND. NPROC > 1  )THEN
   ENDDO
 ENDIF
 
-IF (LVECADIN.AND.OML_OMP() .AND. KWISA(1) == 1)  &
+IF (LVECADIN.AND.OML_OMP() .AND. KWISA == 1)  &
                       &CALL OML_INCR_EVENT(KPROF,KLOCK(1))
-IF (LVECADIN.AND.OML_OMP() .AND. KWISA(1) == 3)  &
+IF (LVECADIN.AND.OML_OMP() .AND. KWISA == 3)  &
                       &CALL OML_INCR_EVENT(KPROF,KLOCK(2))
 
 !     ------------------------------------------------------------------
@@ -1037,7 +1030,7 @@ IF (LDPLANE) THEN
 !    &,KDLUN,KDLUX,KDGUN,KDGUX &
 !    &,KFLDN,KFLDX,KSTABUF,KBUFP,IWIS,IHOR,KHVI &
 !    &,PCOSCO,PSINCO,PLEV &
-!    &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
+!    &,PVETAF,PVETAH,KVAUTF,PVCUICO,KRLEVX,PVRLEVX &
 !    &,ZDLAT,ZCLA(1,1,2),ZDLO(1,1,0),IL0(1,1,0),ILH0(1,1,0)&
 !    &,ILEV,ZDVER,ZVINTW,ZVDERW,ZHVW)
 
@@ -1047,7 +1040,7 @@ ELSE
      &,KFLDN,KFLDX,KSTABUF,KBUFP,IWIS,IHOR &
      &,P4JP,PIS2,PLSDEPI,PLATI &
      &,PIPI0,PIPI1,PIPI2,PLON,PLAT,PLEV,PLON5,PLAT5,PLEV5 &
-     &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
+     &,PVETAF,PVETAH,KVAUTF,PVCUICO,KRLEVX,PVRLEVX &
      &,ZDLAT,ZCLA(1,1,2),ZDLO(1,1,0),ZDVER,ZVINTW)
 
   CALL LARCHEAD(KPROMA,KSTART,KPROF,KFLEV &

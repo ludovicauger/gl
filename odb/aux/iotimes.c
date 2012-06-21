@@ -22,7 +22,7 @@ cputime(real8 *user, real8 *sys)
           tbuf.tms_cutime + tbuf.tms_cstime) / clock_ticks; 
 }
 
-#ifndef GETTOD
+#ifndef VPP
 static real8 
 walltime()
 {
@@ -40,7 +40,7 @@ walltime()
   return time_in_secs;
 }
 #else 
-/* GETTOD */
+/* VPP */
 static real8 
 walltime() 
 {

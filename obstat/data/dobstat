@@ -1,0 +1,87 @@
+#!/bin/ksh
+#
+#   OBSTAT = flexible obs feedback statistic plot application
+#
+#   standalone shell script that calls /cc/rd/scripts/gen/obstat
+#   which is also used by SMS (prms-job)
+#
+#      F Bouttier  1998-11-12 for cy19r2
+#                  1999-03-25 for cy21r1
+#      C Cardinali 2001-06-06 for cy23r4/24r1
+#      L Isaksen   2001-06-13 fast ecfs option added
+#
+#############################################################################
+#QSUB     -r normal -s /bin/ksh -q styx
+
+set -a
+
+FIRSTCYCLE=2001051300
+ LASTCYCLE=2001051300
+
+EXPVER1=0001   # 4-letter expver (0001 for oper)
+ CLASS1=od     # rd or od
+
+# Comment out the two next lines if no control overlay plot is required or possible
+#EXPVER2=0014   # 4-letter control expver (0001 for oper)  (optional)
+# CLASS2=od     # rd or od
+
+COMMENT="Testing" # Very short comment string for plot
+
+TSTEP=12     # Set timestep between analyses. Will be calculated if not specified here
+            # For fast mode options TSTEP must be at least equal to the 4D-Var assimilation
+            # period, i.e. typically 12. 
+
+LAYOUT=A4      # A3 or A4
+
+USE_ECFSLOG='yes'  # 'yes' is the fast mode where the obstat text-files are 
+                   #   retrieved from ecfs, i.e. no need to retrieve and 
+                   #   process feedback/ODB files. This restrict the area
+                   #   selection to the default: n.hem, tropics, and s.hem
+                   #  USE_ECFSLOG='yes' will automatically reset  STACALC=no 
+
+
+# -----------------------------------------------------------------------
+#  - technical settings - only active if statistics is recalculated from 
+#                         feedback or odb-files, 
+#                         i.e. if USE_ECFSLOG='no' 
+
+  OBSTAT_LIB="/home/rd/dac/obstat24r1/libobstat.a"   #library of obstat program
+  EXEDIR="$SCRATCH/tmp"                      #(optional) work directory in $SCRATCH/tmp$EXPVER
+  DATADIR="/home/rd/dac/obstat24r1"                  #directory with config files
+  STATDEF="$DATADIR/stat.24r1"               # stat definition file
+  STOREDIR="$SCRATCH"                        #storage dir for big feedback files
+
+#  use these to activate/rerun only parts of the script
+
+  STACALC=yes      # put yes to calculate stats from feedback files
+  STAMERGE=yes    # put yes to merge stat-files into one
+
+  fbklist="fbconv fbscat fbssmi fbrad1c fbgeos fbtovs"  
+                    #list of feedback files to process
+  FBKCLEAN=yes      # put yes (recommended) to avoid storing many feedback files
+  STACLEAN=no       # put yes to delete intermediate stat-files after merging
+  STAPLOT=yes       # put yes to generate a postscript plot
+  STDEV=yes         # put yes to replace rms by std.dev
+
+# STATFILE=statref.txt                        #(optional) file to plot (STAPLOT=yes)
+                                              # if statfile is not specified it writes stat$EXPVER.txt
+# OVERFILE="$STOREDIR/tmp$EXPVER2/stat$EXPVER2.txt"           #(optional) to compare two experiments 
+                                             #if EXPVER1 and EXPVER2 are specified it is not necessary to use
+                                             #OVERFILE option 
+
+  #  use these to perform recompilation of the obstat executable from source code
+  SRCDIR="$DATADIR/src"  # source code directory
+  MAKELIB=no         # put yes to re-make the library $OBSTAT_LIB
+                   # the Makefile must be in $DATADIR
+  USEODB=no          # yes to use ODB instead of BUFR
+
+  #  use these to raise the print level of the bufr cracking & stop it early
+  #IVERB=5            # verbosity level (0 to 5)
+  #IMAXREAD=200  # if specified, number of bufr reads before stopping 
+
+  EMOS_CYCLE=000140
+
+
+# Perform obstat in fast or slow mode
+
+$DATADIR/obstat_interface

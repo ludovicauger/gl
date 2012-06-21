@@ -1,0 +1,224 @@
+:
+#wave_getalt version:  20011016
+set -euxv
+########################################################################
+#                                                                      #
+#     Script wave_getalt                                               #
+#     ------------------                                               #
+#                                                                      #
+#     Purpose     : preprocess altimeter data for the wave model       #
+#     -------       analysis                                           #
+#                                                                      #
+#     Usage       : wave_getalt -t begindate [-w]                      #
+#     -----                                                            #
+#                                                                      #
+#     Parameters  : -t date of the altimeter data assimilation         #
+#     ----------       format: YYYYMMDDHH                              #
+#                   -w the raw altimeter data are located in $WDIR     #
+#                                                                      #
+#     Environment :                                                    #
+#                                                                      #
+#                                                                      #
+#  JEAN  BIDLOT      ECMWF            AUG  1997                        #
+#  BJORN HANSEN      ECMWF            JAN  1998                        #
+########################################################################
+#wave_getalt
+set +v
+
+USAGE="$0  -t begindate [-w]"
+
+errflg=0
+begindate=
+lspeciwdir=no
+
+while getopts t:w option
+do
+  case $option in
+    t) begindate=$OPTARG;;
+    w) lspeciwdir=yes;;
+   \?) errflg=1;;
+  esac
+done
+
+#=======================================================================
+#   Check parameters
+#=======================================================================
+
+if [[ $errflg -ne 0 ]] ; then
+  echo $USAGE >&2
+  exit 1
+fi
+
+if [[ "$begindate" = "" ]] ; then
+  echo $USAGE >&2
+  echo "-t begindate, begin date must be supplied"
+  exit 2
+fi
+
+period=${PERIOD:=6}
+oroot=${OROOT:=/vpp700/emos_data}
+fsoroot=${FSOROOT:=/emos}
+basever=${BASEVER:=0001}
+
+anadate=${begindate}00
+
+if [[ $lspeciwdir = yes ]] ; then
+  wdir=$WDIR
+elif [[ $begindate -eq $BASETIME ]] ; then
+  wdir=$WDIR
+else
+  hinc=$(datediff  -h  $begindate  $BASETIME)
+  wdir=$(NEWWDIR  $hinc)
+fi
+
+#=======================================================================
+#   Define dates when observation types become available in ECFS
+#=======================================================================
+
+# date when ers2 altimeter data were used in the operational analysis
+date_ers2_wave=1996050100
+# date when ers1 altimeter data can be used, as in ERA40
+date_ers1_wave=1994010100
+
+if [[ $begindate -lt  $date_ers1_wave ]] ; then
+
+  set +x
+  echo "There are no altimeter data available for this date: "${begindate}
+  set -x
+  exit 0
+fi
+
+# date of availability of unblocked bufr files for altimeter data
+date_block_wave=1996090100
+
+if [[ $begindate -lt $date_block_wave  &&  ! -f $wdir/ralt ]] ; then
+  echo "No altimeter data available for date ${begindate}"
+  exit 0
+fi
+
+#======================================================================
+#  General grid information.
+#======================================================================
+
+rm -f GRID fort.7
+ln -s $DATA/$WAMRESOL/gridglou GRID
+ln -s $DATA/$WAMRESOL/gridglou fort.7
+
+#======================================================================
+#  Grid point dependent constants.
+#======================================================================
+
+rm -f UBUF fort.8 PARWAM
+ln -s $DATA/$WAMRESOL/ubufglou UBUF
+ln -s $DATA/$WAMRESOL/ubufglou fort.8
+ln -s $DATA/$WAMRESOL/PARWAM   PARWAM
+
+# ====================================================================
+#
+#  COPY PARAMETER NAMELIST FOR PREURA TO 'PARQC'
+#
+cat > PARQC << EOF
+C ----------------------------------------------------------------------
+C
+C     Quality control parameters.
+C     ---------------------------
+C
+  &parqc
+    zroz     =   0.5,
+    zspi     =   3.0,
+    zrmsf    =   2.0,
+    zrmsm    =   0.5,
+    zhsdifm  =   2.0,
+    ztmax    =   3.0,
+    zhsmin   =   0.1,
+    zhsmax   =  20.0,
+    ztp      = 200.0,
+    inmax    =  30,
+    imin     =  20,
+    zlamin   = -90.0,
+    zlamax   =  90.0
+  /
+C
+C ----------------------------------------------------------------------
+C       zroz      :  factor for variance test
+C       zspi      :  factor for spike test
+C       zrmsf     :  factor for rmsh
+C       zrmsm     :  maximum value for rms of hs
+C       zhsdifm   :  maximum difference between two wave
+C                 :     heights before and behind a gap
+C       ztmax     :  maximum time difference in seconds.
+C       zhsmin    :  minimum waveheight
+C       zhsmax    :  maximum waveheight
+C       ztp       :  maximum peakiness allowed
+C       inmax     :  maximum number of records taken for
+C                 :     averaging
+C       imin      :  minimum number of records taken for
+C                 :     averaging
+C       zlamin    :  southern boundary
+C       zlamax    :  northern boundary
+C ----------------------------------------------------------------------
+EOF
+
+#=======================================================================
+#    GET STATISTICS FILE.  (If not available we will create it)
+#=======================================================================
+
+wamanlen=${WAMANLEN:=-1}
+wamfclen=${WAMFCLEN:=-1}
+
+if [[ $wamanlen -eq -1 || $wamfclen -eq -1 ]] ; then
+# coupled run
+  if [[ $BASETIME -gt $INITIME ]] ; then
+    [[ -f $WDIR/ESF ]] || cp $(NEWWDIR -$PERIOD_4D)/ESF $WDIR/ESF || :
+
+    if [[ $CLASS = od ]] ; then
+      if [[ ! -f $WDIR/ESF ]] ; then
+        ecp ec:$DHSWAVE/ESF $WDIR/ESF || true
+      fi
+    fi
+    rm -f ESF
+    ln -s $WDIR/ESF .
+  fi
+fi
+
+#=======================================================================
+# LINK TO RAW ALTIMETER DATA
+#=======================================================================
+
+rm -f URA${anadate}
+
+if [[ $begindate -lt $date_block_wave ]] ; then
+  unblock $wdir/ralt URA${anadate}
+else
+  ln -s $wdir/ralt URA${anadate}
+fi
+
+
+#=======================================================================
+# PROCESS ALTIMETER DATA
+#=======================================================================
+
+urapre  -a uraqwf -f URA$anadate
+
+cat > nl_mvn <<- EOF
+ &nl_mvn idm=4, cld='19970514000000', in_mvn=203, 106, 161, 99, 106, 161 /
+ &nl_mvn idm=4, cld='19970513180000', in_mvn=203, 106, 152, 99, 106, 152 /
+ &nl_mvn idm=4, cld='19961205180000', in_mvn=203, 105, 152, 99, 105, 152 /
+ &nl_mvn idm=4, cld='19960101180000', in_mvn=203, 104, 152, 99, 104, 152 /
+EOF
+
+if [[ $CLASS = od ]] ; then
+  enderac -i RFL${anadate} -b BFL${anadate}
+  enderac -i RAV${anadate} -b BAV${anadate}
+  mv BFL${anadate} $WDIR
+  mv BAV${anadate} $WDIR
+fi
+
+rfl4wam -d ${anadate}
+mv rfl${anadate} $WDIR/RFL$anadate
+
+#======================================================================
+#
+#  End of Wave_getalt.
+#
+#======================================================================

@@ -155,7 +155,12 @@ ELSEIF(CDNAMELI == 'NAMLVLY')            THEN
 !*          1.14   ERRORS NAMELIST (NAMERR)
 
 ELSEIF(CDNAMELI == 'NAMERR')             THEN
+
+!  set paob err 
+
+  ERR_PAOB = 24.00_JPRB
   READ(KUNIT,NAMERR)
+  ERR_PAOB = ERR_PAOB*RG
 
 !*          1.15   SSMI NAMELIST (NAMSSMI)
 

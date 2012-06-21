@@ -1,0 +1,49 @@
+:
+#mkabs_obsproc        version:  20010604
+set  -euxv
+
+#=======================================================================
+#
+#     Script mkabs_obsproc
+#     --------------------
+#
+#     Purpose     : Make absolute binary for obsproc library
+#     -------
+#
+#     Usage       : mkabs_obsproc
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+
+libselect -r64
+
+ar -xv $LIBS/libobsproc.a aaobppro.o
+
+if [[ $SCHOST = vpp5000 ]] ; then
+  $FRT -Wl,-m,-P  -X9 -o ${BINS}/an/abobsproc  aaobppro.o \
+       -L$LIBS -lobsproc -lobsort -lifs -lifsaux -lodb -lifsaux \
+               -lec -lemos -lnag -ldummy -lblas -lmpi \
+               -Wl,-dy -lmpvp -lssl2vp -llang0 -ldl -lodbdummy -lgen > ${LOGS}/load.map.obsproc
+elif [[ $ARCH = fujitsu ]] ; then
+  $FRT -Wl,-m,-P  -X9 -o ${BINS}/an/abobsproc  aaobppro.o \
+       -L$LIBS -lobsproc -lobsort -lifs -lifsaux -lodb -lifsaux \
+               -lec -lemos -lnag -ldummy -lblas -lmpi  \
+       -L/opt/tools/lib -lmp2.2.1x -lssl2vp -ldl \
+       -Wl,-dy /usr/lang/lib/libcvp.a -lodbdummy -lgen > ${LOGS}/load.map.obsproc
+else
+  $FRT -o ${BINS}/an/abobsproc aaobppro.o -mips4 -Wl,-m \
+       -L$LIBS -lobsproc -lobsort -lifs -lifsaux -lodb  -lifsaux \
+               -lec -lemos -lnag -lmpi -ldummy -lodbdummy -lgen -lfpe \
+       > ${LOGS}/load.map.obsproc
+fi 
+
+cat  ${LOGS}/load.map.obsproc
+ 
+cd ${BINS}
+ls  -ltr
+exit

@@ -4,11 +4,12 @@ SUBROUTINE INCLIB
 #include "tsmbkind.h"
 
 USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY
-USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,NFLEV    ,NSMAX
+USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,&
+           &NFLEVG   ,NSMAX
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NQUAD
 USE YOMLEG   , ONLY : RMU
-USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,VALH     ,VBH      ,&
+USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,&
            &NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00
 USE YOMSTA   , ONLY : STPRE
 USE YOMCST   , ONLY : RNAVO    ,RMD      ,RMO3
@@ -39,9 +40,9 @@ USE YOMCST   , ONLY : RNAVO    ,RMD      ,RMO3
 !     ----------
 
 !     GEO923
-!     CHIEN
 !     INTER8
 !     INTRV2
+!     CHIEN
 !     ABOR1
 !     FA-LFI package (FAITOU,FAIENC,LFILAF,FAIRME)
 
@@ -64,7 +65,8 @@ USE YOMCST   , ONLY : RNAVO    ,RMD      ,RMO3
 !           (assumed to be F).
 !         - Call to POLADD and write poles on FA files is still made.
 !        modified by D. Giard 98-12-08 (YOMCLI instead of PARAMETER)
-!        modified by D. Giard 00-09-12 (no storing as spectral fields)
+!        modified by D. Giard 00-09-12 storing as spectral fields suppressed
+!        modified by D. Giard 00-09-15 message passing
 
 #endif
 
@@ -93,17 +95,18 @@ INTEGER_M :: JPNMOI
 PARAMETER(JPNIV=26,JPNCH=7,JPBX=2,JPBY=2,JPNMOI=12,JPLEV=100)
 
 REAL_B,ALLOCATABLE :: ZFLD (:,:,:),ZPD(:,:,:),ZAUX(:,:)
-REAL_B :: ZC(NDGL*NDLON,JPNIV),ZP(NDGL*NDLON,JPNIV),ZS(NDGL*NDLON,NFLEV)
+REAL_B :: ZC(NDGL*NDLON,JPNIV),ZP(NDGL*NDLON,JPNIV),ZS(NDGL*NDLON,NFLEVG)
 REAL_B :: ZBO(NDGL+1),ZLONG(NDGL),ZMU(NDGL*NDLON),ZSLA(NDGL*NPINT)&
-    &,ZSLO(NDLON*NPINT,NDGL),ZCLO(NDLON*NPINT,NDGL),ZSCALE(JPNCH)
+        &,ZSLO(NDLON*NPINT,NDGL),ZCLO(NDLON*NPINT,NDGL)
+REAL_B :: ZSCALE(JPNCH)
 
 CHARACTER CLSUFF(JPNCH)*20,CLNOMC*16,CLNOMF*14,CLCOM*2
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IARI, IARP, ICH, ICO, IDATX, IDATY, IINF,&
-             &ILCOM, ILEND, ILENE, ILENT, IMES, INIQ, INJQ, &
-             &INSOUR, INUM, IPLAT, IPLON, IPNCH, IPNIV, IREP, &
-             &IZ, JC, JCH, JI, JJ, JL, JMOIS
+INTEGER_M :: IARI, IARP, ICH, ICO, IDATX, IDATY, IINF, &
+            &ILCOM, ILEND, ILENE, ILENT, IMES, &
+            &INIQ, INJQ, INSOUR, INUM, IPLAT, IPLON, &
+            &IPNCH, IPNIV, IREP, IZ, JC, JI, JJ, JL, JMOIS
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLCOSP, LLIMST, LLPOLE
@@ -117,7 +120,7 @@ REAL_B :: ZEPS
 !     1. SET INITIAL VALUES.
 !        -------------------
 
-IF (NFLEV > JPLEV) CALL ABOR1(' INCLIB : NFLEV TOO HIGH !')
+IF (NFLEVG > JPLEV) CALL ABOR1(' INCLIB : NFLEVG TOO HIGH !')
 ZEPS=1.E-6_JPRB
 
 !     Grids.
@@ -143,14 +146,14 @@ DO JC=1,JPNCH
   IF (JC == 7)                       ZSCALE(JC)=.1_JPRB*RNAVO/RMD
 ENDDO
 
-LLCOSP= .FALSE.
+LLCOSP=.FALSE.
 
 !     ARPEGE files.
 
 INUM=3
 IREP=0
 IARI=0
-IARP=NFLEV*JPNCH
+IARP=NFLEVG*JPNCH
 CLNOMC='Const.Clim.Surfa'
 LLIMST=.TRUE.
 IMES=1
@@ -167,14 +170,14 @@ DO JMOIS=1,JPNMOI
 !     Open Arpege file.
   WRITE (UNIT=CLNOMF,FMT='(''Const.Clim.'',I2.2)') JMOIS
   CALL FAITOU(IREP,INUM,.TRUE.,CLNOMF,'OLD',.TRUE.,LLIMST,&
-   &IMES,IARP,IARI,CLNOMC)
+             &IMES,IARP,IARI,CLNOMC)
 
 !     Check geometry.
   IINF=0
   LLPOLE=.TRUE.
   CALL CHIEN(CLNOMC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,&
-   &NDGL,NDLON,NLOEN,NMEN,RMU,NHTYP,NFLEV,VP00,VALH,VBH,&
-   &NQUAD,IINF,NDGSA,NDGEN,ZEPS,LLPOLE,NULOUT)
+            &NDGL,NDLON,NLOENG,NMENG,RMU,NHTYP,NFLEVG,VP00,VALH,VBH,&
+            &NQUAD,IINF,NDGSA,NDGEN,ZEPS,LLPOLE,NULOUT)
   IF (LLPOLE) CALL ABOR1(' CLIM. FILES MUST NOT HAVE POLES !')
 
 !     Open and check Source file.
@@ -189,7 +192,7 @@ DO JMOIS=1,JPNMOI
 
 !     Loop and the fields.
 
-  DO JCH=1,IPNCH
+  DO JC=1,IPNCH
 
 !     ------------------------------------------------------------------
 !*
@@ -214,7 +217,7 @@ DO JMOIS=1,JPNMOI
     ALLOCATE ( ZAUX (NDATY,JPNIV) )
     READ (INSOUR) ZAUX
 
-    IF (JCH == 1.AND.JMOIS == 1) THEN
+    IF (JC == 1.AND.JMOIS == 1) THEN
 
       WRITE(NULOUT,FMT='('' PRESSURE LEVELS'')')
       WRITE(NULOUT,FMT='(10F8.0)') (ZAUX(1,JL),JL=1,JPNIV)
@@ -245,7 +248,7 @@ DO JMOIS=1,JPNMOI
       DO JI=1+JPBX,NDATX+JPBX
         DO JJ=1+JPBY,NDATY+JPBY
           IZ=(JI-JPBX)+(JJ-1-JPBY)*NDATX
-          ZFLD(JI,JJ,JL)=ZAUX(IZ,1)*ZSCALE(JCH)
+          ZFLD(JI,JJ,JL)=ZAUX(IZ,1)*ZSCALE(JC)
         ENDDO
       ENDDO
 
@@ -259,29 +262,30 @@ DO JMOIS=1,JPNMOI
 !        ---------------
 
 !     Interpolation of pressure levels (only once).
-    IF (JCH == 1.AND.JMOIS == 1) THEN
+    IF (JC == 1.AND.JMOIS == 1) THEN
       CALL INTER8(NDGL,NDLON,IDATY,IDATX,IPNIV,NPINT,ILENE,&
-                 &ICO,INJQ,INIQ,NLOEN(1),ILENT,ZP,ZPD,ZSLA,ZSLO,ZCLO)
+                 &ICO,INJQ,INIQ,NLOENG(1),ILENT,ZP,ZPD,&
+                 &ZSLA,ZSLO,ZCLO)
     ENDIF
 
 !     Horizontal interpolation (4 points).
 
     CALL INTER8(NDGL,NDLON,IDATY,IDATX,IPNIV,NPINT,ILENE,&
-               &ICO,INJQ,INIQ,NLOEN(1),ILENT,ZC,ZFLD,ZSLA,ZSLO,ZCLO)
+               &ICO,INJQ,INIQ,NLOENG(1),ILENT,ZC,ZFLD,&
+               &ZSLA,ZSLO,ZCLO)
 
 !     Vertical interpolation (linear in pressure).
 
-    CALL INTRV2(ZC,ZS,ILENE,IPNIV,NFLEV,ZP,STPRE,ILENT,ILENT)
+    CALL INTRV2(ZC,ZS,ILENE,IPNIV,NFLEVG,ZP,STPRE,ILENT,ILENT)
 
 !     ------------------------------------------------------------------
 !*
 !     5. WRITE FIELDS.
 !        -------------
 
-
 !     Write on Arpege file.
-    DO JL=1,NFLEV
-      CALL FAIENC(IREP,INUM,'S',JL,CLSUFF(JCH),ZS(1,JL),LLCOSP)
+    DO JL=1,NFLEVG
+      CALL FAIENC(IREP,INUM,'S',JL,CLSUFF(JC),ZS(1,JL),LLCOSP)
     ENDDO
 
   ENDDO

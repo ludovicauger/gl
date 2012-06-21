@@ -1,9 +1,10 @@
 SUBROUTINE obsproc_init(io, init_bufr)
 #include "tsmbkind.h"
 USE odbmp, only : ODBMP_myproc
-USE yomdb, only : MDIDB
+USE yomdb
 USE YOMCMA   , ONLY : NMXVAR
 USE PARCMA   , ONLY : JPMXVAR
+USE YOMCT0B, ONLY : LECMWF
 implicit none
 INTEGER_M, intent(in) :: io
 logical  , intent(in) :: init_bufr

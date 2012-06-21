@@ -19,7 +19,6 @@ REAL_B,ALLOCATABLE:: RLANBUF(:,:)
 REAL_B,ALLOCATABLE:: GPFORCEU(:,:,:,:),GPFORCEV(:,:,:,:)
 REAL_B,ALLOCATABLE:: GPFORCET(:,:,:,:),GPFORCEQ(:,:,:,:)
 REAL_B,ALLOCATABLE:: GPFORCESP(:,:,:) ,RSPFORCE(:)
-CHARACTER CFLAN*128
 INTEGER_M :: MEMBFGS
 INTEGER_M :: NITERL
 INTEGER_M :: NWEIGL
@@ -33,8 +32,6 @@ INTEGER_M :: NWTRMIN0
 INTEGER_M :: NWTRMAX0
 INTEGER_M :: NWTRMIN1
 INTEGER_M :: NWTRMAX1
-INTEGER_M :: NFLAN
-INTEGER_M :: NBLLAN
 INTEGER_M :: NEWNORMT0
 INTEGER_M :: NINNER
 INTEGER_M :: NJDSTOP
@@ -118,9 +115,6 @@ LOGICAL LFORCEWR
 !      LSELT  : .T. to select the temperature in the local norm
 !      LSELQ  : .T. to select the humidity in the local norm
 !      LSELSP : .T. to select the surface pressure in the local norm
-!      CFLAN  : pathname for Lanczos workfile
-!      NFLAN  : MIO reference number for Lanczos workfile
-!      NBLLAN : buffer length for IO on  Lanczos workfile
 !      RLANBUF: memory buffer used by Lanczos alg.
 !      MEMBFGS: maximum number of (y,s) pairs used to form the BFGS
 !               preconditioner

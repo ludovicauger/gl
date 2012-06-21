@@ -12,7 +12,7 @@ USE YOMGEM   , ONLY : NSTTYP   ,RMUCEN   ,RSTRET
 USE YOMNMIA  , ONLY : NVMODM   ,LNOINI
 USE YOMLDDH  , ONLY : LSDDH
 USE YOMVAR   , ONLY : LAVCGL   ,NBGVECS  ,LWRISIGB ,CFNSIGB  ,LMPCGL
-USE YOMJG    , ONLY : LNONSEP  ,NJBVERB
+USE YOMJG    , ONLY : NJBVERB  ,LJBENER
 USE YOMWAVELET , ONLY : LJBWAVELET
 USE YOMSIMPHL, ONLY : LRAYSP
 
@@ -169,14 +169,9 @@ CLINE='----------------------------------'
 
 ICONF=NCONF/100
 
-LLSHW=NCONF == 201.OR.NCONF == 121.OR.NCONF == 321.OR.&
-  &NCONF == 421.OR.NCONF == 521.OR.NCONF == 621.OR.&
-  &NCONF == 821
-LLVEQ=NCONF == 202.OR.NCONF == 122.OR.NCONF == 322.OR.&
-  &NCONF == 422.OR.NCONF == 522.OR.NCONF == 622
-LLGRW=NCONF == 203.OR.NCONF == 123.OR.NCONF == 323.OR.&
-  &NCONF == 423.OR.NCONF == 523.OR.NCONF == 623
-LL2D=LLSHW.OR.LLVEQ.OR.LLGRW
+LLSHW=NCONF == 201.OR.NCONF == 421.OR.NCONF == 521
+LLVEQ=NCONF == 202.OR.NCONF == 422.OR.NCONF == 522
+LL2D=LLSHW.OR.LLVEQ
 
 !*    Initialize physics fields descriptors
 WRITE(NULOUT,*) '---- Set up physics fields descript.s',CLINE
@@ -235,7 +230,7 @@ WRITE(NULOUT,*) '------- Allocate Jb arrays ----------',CLINE
 CALL SUALGES
 
 !*    Allocate OI CANARI grid points arrays
-IF(ICONF == 7.OR.NCONF == 351) THEN
+IF(ICONF == 7) THEN
   WRITE(NULOUT,*) '------- Allocate CANARI arrays ----',CLINE
   CALL SUALCAN
 ENDIF
@@ -327,7 +322,7 @@ WRITE(NULOUT,*) '---- Set up restart mechanism ------',CLINE
 CALL SURES(NULOUT)
 
 !*    Initialize buffers for gridpoint scanning
-IF (NCONF /= 926.AND.NCONF /= 951.AND.NCONF /= 952) THEN
+IF (NCONF /= 951) THEN
   WRITE(NULOUT,*) '---- Set up gridpoint scanning----',CLINE
   CALL SUSC2A
   IF (NCONF /= 901) CALL SUSC2B
@@ -361,7 +356,7 @@ ENDIF
 
 !*    Initialize the analysis background and the Jb error covariance model
 IF (LBACKG) THEN
-  IF (LNONSEP) THEN
+  IF(.NOT.LJBENER) THEN
     WRITE(NULOUT,*) '---- Set up Jb balance operators --',CLINE
     CALL SUJBBAL('STABAL96  ',NJBVERB)
   ENDIF

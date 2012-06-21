@@ -1,0 +1,64 @@
+%manual
+NAME
+
+  ssaana - surface analysis (t2m, rh2m and snow)
+
+DEPENDS ON
+
+  ?
+
+DESCRIPTION
+
+  surface analysis (t2m, rh2m and snow)
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+# QSUB -lT 600
+# QSUB -lt 600
+# QSUB -lM 700Mb
+# QSUB -lV 150Mb
+# QSUB -ls 150Mb
+# QSUB -lP 1
+
+[[ $ARCH != sgimips ]]  &&  TMPDIR=$MRFSDIR
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+[[ $ARCH != fujitsu ]] && export NPES=1
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/ssaana  <<\_eof_ssaana
+%include <ssaana>
+_eof_ssaana
+
+cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
+%include <run_parallel>
+_eof_run_parallel
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Surface analysis: mode = t2m:   2m temperature analysis
+#                           rh2m:  2m relative humidity analysis
+#                           snow:  snow analysis
+#========================================================================
+
+ssaana -m %mode%
+
+ls -l 
+
+%include <endt.h>

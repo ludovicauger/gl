@@ -9,13 +9,13 @@ USE YOMDYN   , ONLY : SIDELP   ,REFGEO   ,SITR     ,&
             &SIRPRG   ,SIRPRN
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF    ,NCNTVAR  ,LGUESS
-USE YOMSENS  , ONLY : NPSCAL
 USE YOMCST   , ONLY : RCPD     ,RLVTT
 USE YOMLAP   , ONLY : NASM0    ,MYMS     ,RLAPIN   ,RLAPDI
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,&
             &SPT      ,SPQ      ,SPO3     ,SPSP     ,SPOR
 USE YOMCVA   , ONLY : NVADIM   ,SCALP    ,SCALPSQRT,SCALP_DV ,&
-            &SCALPSQRT_DV       ,NVATOVV
+            &SCALPSQRT_DV       ,NVATOVV ,NVATOV   ,NVAFRE   ,NVAFIE,&
+            &RSCALPSQRT_DV
 USE YOMVAR   , ONLY : LTOVSCV
 USE YOMLCZ   , ONLY : NLANNORM ,COEQTERM ,LSCALC   ,LFORCE
 USE YOMMP    , ONLY : MYPROC   ,MYLEVS   ,NPSP
@@ -90,7 +90,7 @@ USE YOMVAR  , ONLY: LJCDFI
 
 IMPLICIT NONE
 
-REAL_B :: ZSCAL(NVADIM)
+REAL_B, ALLOCATABLE :: ZSCAL(:)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IESCA, ILEV, IM, INM, IOMASTER, IRET, JIR,&
@@ -122,9 +122,8 @@ ZSIQR=1.E-5_JPRB
 
 !*       1.1  SCALAR PRODUCT ENERGY 3D
 
-IF((NCONF == 101.AND..NOT.LGUESS).OR.&
-   &(NCONF == 131.AND..NOT.LGUESS).OR.&
- &ANY(SPREAD(NCONF,1,7) == (/1,301,351,401,501,601,801/))) THEN
+IF((NCONF == 131.AND..NOT.LGUESS).OR.&
+ &ANY(SPREAD(NCONF,1,5) == (/1,401,501,601,801/))) THEN
   DO JMLOC=1,NUMP
     IM=MYMS(JMLOC)
     ZMFACT=_ONE_+REAL(MIN(1,IM),JPRB)
@@ -228,7 +227,7 @@ ENDIF
 !*       1.2   VORTICITY EQUATION MODEL
 !           (SCALAR PRODUCT ENSTROPHY OR ENERGY)
 
-IF(ANY(SPREAD(NCONF,1,6) == (/122,202,322,422,522,622/))) THEN
+IF(ANY(SPREAD(NCONF,1,3) == (/202,422,522/))) THEN
   DO JMLOC=1,NUMP
     IM=MYMS(JMLOC)
     ZMFACT=_ONE_+REAL(MIN(1,IM),JPRB)
@@ -245,64 +244,29 @@ ENDIF
 
 !*       1.3   SHALLOW-WATER
 
-IF(ANY(SPREAD(NCONF,1,7) == (/121,201,321,421,521,621,821/))) THEN
-  IF(NPSCAL == 1)THEN
+IF(ANY(SPREAD(NCONF,1,3) == (/201,421,521/))) THEN
 !        --- SCALAR PRODUCT ENERGY ---
-    ZRGEO=REFGEO
-    DO JMLOC=1,NUMP
-      IM=MYMS(JMLOC)
-      ZMFACT=_ONE_+REAL(MIN(1,IM),JPRB)
-      DO JIR=0,MIN(1,IM)
-        DO JN=IM,NSMAX
-          INM=NASM0(IM)+(JN-IM)*2+JIR
-          SPVOR(1,INM)=-ZMFACT*RLAPIN(JN)*ZRGEO/_TWO_
-          SPDIV(1,INM)=-ZMFACT*RLAPIN(JN)*ZRGEO/_TWO_
-          IF (NPSP == 1) THEN
-            SPSP (  INM)= ZMFACT/_TWO_
-          ENDIF
-        ENDDO
-      ENDDO
-    ENDDO
-  ELSEIF(NPSCAL == 2)THEN
-    DO JMLOC=1,NUMP
-      IM=MYMS(JMLOC)
-      ZMFACT=_ONE_+REAL(MIN(1,IM),JPRB)
-      DO JIR=0,MIN(1,IM)
-        DO JN=IM,NSMAX
-          INM=NASM0(IM)+(JN-IM)*2+JIR
-          SPVOR(1,INM)= ZMFACT
-          SPDIV(1,INM)= ZMFACT
-          IF (NPSP == 1) THEN
-            SPSP (  INM)= ZMFACT
-          ENDIF
-        ENDDO
-      ENDDO
-    ENDDO
-  ENDIF
-ENDIF
-
-!*       1.4   LINEAR GRAVITY WAVE
-!           (SCALAR PRODUCT ENERGY)
-
-IF(ANY(SPREAD(NCONF,1,6) == (/123,203,323,423,523,623/))) THEN
-  ZRGEO=1.E+5_JPRB
+  ZRGEO=REFGEO
   DO JMLOC=1,NUMP
     IM=MYMS(JMLOC)
     ZMFACT=_ONE_+REAL(MIN(1,IM),JPRB)
     DO JIR=0,MIN(1,IM)
       DO JN=IM,NSMAX
         INM=NASM0(IM)+(JN-IM)*2+JIR
+        SPVOR(1,INM)=-ZMFACT*RLAPIN(JN)*ZRGEO/_TWO_
         SPDIV(1,INM)=-ZMFACT*RLAPIN(JN)*ZRGEO/_TWO_
-        IF (NPSP == 1) SPSP (  INM)= ZMFACT/_TWO_
+        IF (NPSP == 1) THEN
+          SPSP (  INM)= ZMFACT/_TWO_
+        ENDIF
       ENDDO
     ENDDO
   ENDDO
 ENDIF
 
+
 !*       1.5   3-D VARIATIONAL JOB
 
-IF(NCONF == 151.OR.(NCONF == 101.AND.LGUESS)&
-               &.OR.(NCONF == 131.AND.LGUESS)) THEN
+IF(NCONF == 131.AND.LGUESS) THEN
 !        COMPUTE INNER PRODUCT FOR JG - grid point computations
 
   IF (NCNTVAR == 1) THEN
@@ -314,20 +278,19 @@ IF(NCONF == 151.OR.(NCONF == 101.AND.LGUESS)&
 
 ENDIF
 
-!     1.6    Kalman filter
-!            -------------
-
-IF (NCONF/100 == 3.AND.NCONF /= 351) THEN
-  SPA3(:,:,:) = _ONE_
-  IF (NPSP == 1) SPA2(:,:) = _ONE_
-ENDIF
 
 !      -----------------------------------------------------------
 
 !*       2.    Initialize scalar product array.
 !              --------------------------------
 
-CALL CAININ (SCALP)
+IF (LJBWAVELET) THEN
+  ALLOCATE(ZSCAL(NVAFRE*NVAFIE+NVATOV))
+  CALL CAININ (ZSCAL)
+ELSE
+  ALLOCATE(ZSCAL(NVADIM))
+  CALL CAININ (ZSCAL)
+ENDIF
 
 !     Overwrite SPA3-SPA2 and SPA1 to define the inner product for the Jc
 !     cost function based on the digital filter.
@@ -341,34 +304,42 @@ ENDIF
 !           J=SCALP*(Xnstop - Xref)**2 ===> GradJ = Xnstop - Xref
 
 IF (NCONF == 801) THEN
-  SCALP(:)=_TWO_*SCALP(:)
+  ZSCAL(:)=_TWO_*ZSCAL(:)
 ENDIF
 
 !*    2.2   Check positivness.
 
 IF(NVADIM > 0) THEN
-  IF(MINVAL(SCALP(:)) < _ZERO_)THEN
+  IF(MINVAL(ZSCAL(:)) < _ZERO_)THEN
     CALL ABOR1('SUSCAL:SCALP NEGATIVE')
   ENDIF
 ENDIF
 
-!*    2.3   Precalculate SQRT of SCALP
-
-!OCL NOALIAS
-SCALPSQRT(:) = SQRT(SCALP(:))
 
 !*    2.3   Get the SCALP for the wavelet Jb control variable
 
 IF (LJBWAVELET) THEN
   DO JSCALE=1,N_WAVELET_SCALES+1
-    CALL CAIN (SCALPSQRT)
-    CALL CAININ (SCALPSQRT_DV,JSCALE)
+    CALL CAIN (ZSCAL)
+    CALL CAININ (SCALP_DV,JSCALE)
   ENDDO
-  SCALP_DV%local(:) = SCALPSQRT_DV%local(:)**2
+  SCALPSQRT_DV%local(:) = SQRT(SCALP_DV%local(:))
+  SCALP(:)              = SCALP_DV
+  SCALPSQRT(:)          = SQRT(SCALP(:))
 ELSE
+  SCALP(:) = ZSCAL(:)
+  SCALPSQRT(:) = SQRT(SCALP(:))
   SCALP_DV = SCALP
   SCALPSQRT_DV = SCALPSQRT
 ENDIF
+
+WHERE (SCALPSQRT_DV%local(:) /= _ZERO_ )
+  RSCALPSQRT_DV%local(:) = _ONE_ / SCALPSQRT_DV%local(:)
+ELSEWHERE
+  RSCALPSQRT_DV%local(:) = _ZERO_
+ENDWHERE
+
+DEALLOCATE(ZSCAL)
 
 !     2.4   Write the weight SCALP  
 
@@ -429,8 +400,10 @@ IF(NCONF == 601) THEN
           ENDDO
         ENDDO
       ENDDO
+      ALLOCATE (ZSCAL(NVADIM))
       CALL CAININ(ZSCAL)
       CALL WRTSV(ZSCAL,NVADIM,0)
+      DEALLOCATE (ZSCAL)
     ENDIF
   ENDIF
 ENDIF

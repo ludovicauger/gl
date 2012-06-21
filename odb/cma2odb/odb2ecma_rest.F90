@@ -8,6 +8,8 @@ REAL_B,    INTENT(OUT) :: PDDR(KDDR)
 
 INTEGER_M :: INFO(2)
 
+#include "openmp_obs.h"
+
 !-- DDRs --
 IF (KDDR > 0) THEN
   INFO(1) = -1
@@ -17,7 +19,7 @@ IF (KDDR > 0) THEN
     write(0,*)'*** ODB2ECMA_REST(DDRS): Expecting ',KDDR,' rows'
     CALL ABORTDB('ODB2ECMA','Invalid no. of "DDRS"-entries', INFO(1))
   ENDIF
-  PDDR(1:KDDR) = ROBDDR(1:KDDR,MDB_bulkdata_AT_ddrs) 
+  PDDR(1:KDDR) = ROBDDR(1:KDDR,MDB_BULKDATA_AT_DDRS) 
   INFO(1) = -1
   CALL PUTATDB('@DDRS', -1, INFO, 2)
 ENDIF

@@ -1,51 +1,55 @@
 SUBROUTINE shuffle_rest(kpoolno, kandat, kantim, kddr, krep, pddr)
 
 #include "tsmbkind.h"
+#include "yomdb_defs.h"
 
-USE yomdb, only : ROBDDR, ROBHDR, MOBHDR,  L_canari
-USE yomdb, only : MDB_andate_AT_desc, MDB_antime_AT_desc, &
-                  MLNK_desc2ddrs, MLNK_desc2index, &
-                  MDB_ddrno_AT_ddrs, MDB_wordno_AT_ddrs, &
-                  MDB_bulkdata_AT_ddrs, MDB_tslot_AT_index
+USE yomdb
 USE YOMCMDDR, ONLY : NLENCD1, NLENCD2, NCD1TSL_NUMSLOTS, NCD1TO
+USE str, only : sadjustr
 
 IMPLICIT NONE
 
 INTEGER_M, intent(in) :: kpoolno, kandat, kantim, kddr, krep
 REAL_B   , intent(in) :: pddr(kddr)
 
-INTEGER_M :: info(2), J, IOFF
+INTEGER_M :: info(2), J, IOFF, ilen
+CHARACTER(LEN=8) :: CLEXPVER
+
+#include "openmp_obs.h"
 
 !-- DDRS
-INFO(1) = kddr
-INFO(2) = kpoolno
-CALL GETATDB('@DDRS', -1, info, 2)
+INFO(1) = KDDR
+INFO(2) = KPOOLNO
+CALL GETATDB('@DDRS', -1, INFO, 2)
 
 IOFF = 0
 DO J=1,NLENCD1
-  ROBDDR(IOFF+J,MDB_ddrno_AT_ddrs) = 1
-  ROBDDR(IOFF+J,MDB_wordno_AT_ddrs) = J
+  ROBDDR(IOFF+J,MDB_DDRNO_AT_DDRS) = 1
+  ROBDDR(IOFF+J,MDB_WORDNO_AT_DDRS) = J
 ENDDO
 
 IOFF = NLENCD1
 DO J=1,NLENCD2
-  ROBDDR(IOFF+J,MDB_ddrno_AT_ddrs) = 2
-  ROBDDR(IOFF+J,MDB_wordno_AT_ddrs) = J
+  ROBDDR(IOFF+J,MDB_DDRNO_AT_DDRS) = 2
+  ROBDDR(IOFF+J,MDB_WORDNO_AT_DDRS) = J
 ENDDO
 
-ROBDDR(1:kddr,MDB_bulkdata_AT_ddrs) = pddr(1:kddr)
-if (L_canari) ROBDDR(NCD1TSL_NUMSLOTS ,MDB_bulkdata_AT_ddrs) = 1
+ROBDDR(1:KDDR,MDB_BULKDATA_AT_DDRS) = PDDR(1:KDDR)
+if (L_canari) ROBDDR(NCD1TSL_NUMSLOTS ,MDB_BULKDATA_AT_DDRS) = 1
 
-CALL PUTATDB('@DDRS', -1, info, 2)
+CALL PUTATDB('@DDRS', -1, INFO, 2)
 
-!-- Desc --
+!-- DESC --
 INFO(1) = 1
 INFO(2) = KPOOLNO
 CALL GETATDB('@DESC', -1, INFO, 2)
-ROBHDR(1,MDB_andate_AT_desc) = KANDAT
-ROBHDR(1,MDB_antime_AT_desc) = KANTIM
-ROBHDR(1,MLNK_desc2ddrs(2))  = KDDR
-ROBHDR(1,MLNK_desc2index(2)) = KREP
+call util_cgetenv('EXPVER',' ',CLEXPVER,ilen)
+CLEXPVER = sadjustr(trim(CLEXPVER))
+ROBHDR(1,MDB_EXPVER_AT_DESC) = TRANSFER(CLEXPVER,ROBHDR(1,MDB_EXPVER_AT_DESC))
+ROBHDR(1,MDB_ANDATE_AT_DESC) = KANDAT
+ROBHDR(1,MDB_ANTIME_AT_DESC) = KANTIM
+ROBHDR(1,MLNK_DESC2DDRS(2))  = KDDR
+ROBHDR(1,MLNK_DESC2INDEX(2)) = KREP
 CALL PUTATDB('@DESC', -1, INFO, 2)
 
 END SUBROUTINE shuffle_rest

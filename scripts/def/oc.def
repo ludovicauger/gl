@@ -1,0 +1,936 @@
+#========================================================================
+#  OCEAN suite definition main part, to be concatenated with the
+#  control part and played into ocx SMS
+#
+#  DATE  6-Dez-1999 / OP MA
+#
+#
+# run ocean analysis (control/assim) + perturb analysis + forecasts
+# LIBS are shared by all of them, so no dependence on FSFAMILY
+# BINS depend on FSFAMILY
+# OCDATA depend on FSFAMILY, but not on perturbation (not on OCGROUP,FCGROUP)
+# OCDIRFOR/OCDIRIN/etc.. specific for perturbations
+#
+# Modified Aug-2000 by MAB
+#     - different trigger dependencies for wave and eps model
+#     - archive tasks for ocean 
+#     - It may not be back. compatible with scripts hope_h2e8_h2e9
+#     - The previous version is oc.def.Aug2000
+#
+# 
+#========================================================================
+# family oc
+#
+#  The main definition begins here.
+#
+
+set an_chunk $AN_INTERVAL
+set fc_interval $FC_INTERVAL
+
+set run_make         $OCRUNMAKE        # Execute make (or not is == 0)
+set run_control_an   $OCRUNCTRLAN
+set run_control_fc   $OCRUNCTRLFC 
+set run_assim_an     $OCRUNASSIMAN 
+set run_assim_fc     $OCRUNASSIMFC 
+set run_daily        $RUNDAILY       # Single repeat
+
+# diff between od and rd
+set EXTRACT_OBS   0                 # 1 for operations only
+
+alias IOPEF edit QUEUE $IOPE        # Where the FDB files are
+alias IOPED edit QUEUE $IOPE        # Where the VFL files are
+alias IOPOC edit QUEUE ocean        # queue for ocean analysis
+alias PARALLEL  edit QUEUE $QUEUE
+alias QDEFAULT  edit QUEUE $DEFQUEUE
+
+alias WAVEOK echo \> /dev/null
+if( !WAVE ) then alias WAVEOK defstatus complete ; endif
+
+hour=$INIBEGINHOUR
+if (hour lt 10) then set hour 0$hour ; endif
+edit HOUR $hour
+
+#
+#  Check requested time coverage and number of nodes
+#
+
+if(an_chunk == 0) then
+  echo an_chunk cannot be zero
+  abort
+endif
+if(fc_interval == 0) then
+  echo fc_interval cannot be zero
+  abort
+endif
+if( FC_END_DAY gt AN_END_DAY && (run_assim_an || run_control_an) ) then
+  echo Forecasts cannot be started beyond the end of the analysis
+  echo unless forecasts are starting from previously created files
+  abort
+endif
+if(FCDLOOP_TOTAL gt 8) then
+  echo The number of simultaneous date loops requested is large
+  echo Please check that your computer has enough processors to handle this
+  abort
+endif
+
+#
+#  Define functions to be used by the suite
+#
+
+define onhp {
+  #
+  #  Only for operations
+  #
+  edit QUEUE not_used
+  edit LOGDIR /mcs/preproc/tmp/log/
+  edit SMSCMD "rsh emos_pp@ha_pp standalone -s /bin/ksh < %SMSJOB% -o %LOGDIR%%SMSNAME%.%SMSTRYNO%"
+#  edit SMSCMD     true   # null action, for testing
+  edit SMSKILL "echo"
+}
+
+define wsverify {
+# Only for rd
+  onws
+  edit QUEUE rdverify
+}
+
+define joblimfc {
+  edit MEM $MEM_FC
+  edit MRF $MRF_FC
+  edit NPES $NPES_FC
+  edit CPUTIME $CPUTIME_FC
+  edit STACK $STACK_FC
+}
+
+define joblimsv {
+  edit MEM $MEM_SV
+  edit MRF $MRF_SV
+  edit NPES $NPES_SV
+  edit CPUTIME $CPUTIME_SV
+  edit STACK $STACK_SV
+  PARALLEL
+}
+
+define joblim_wavini {
+  edit MEM 300
+  edit MRF 10
+  edit NPES 1
+  edit CPUTIME 400
+}
+
+define joblim_wav {
+  edit MEM 800
+  edit MRF 10
+  edit NPES 1
+  edit CPUTIME 2000
+  edit STACK 200
+}
+
+
+define an { # name nprt 
+  local name nprt inassim
+
+  set name $1
+  set nprt $2
+  echo task is an for family $name$nprt
+  
+
+  family an
+    edit CHUNK $an_chunk
+    trigger ../make==complete
+
+    case name
+      in ( control ) do 
+        echo in control
+        if(!run_control_an) then defstatus complete ; endif
+      endin
+      in ( assim ) do
+        echo in assim
+        if(!run_assim_an) then defstatus complete ; endif
+      endin
+    endcase
+
+    if(!run_daily) then
+      if(an_chunk gt 0) then
+        repeat string YMD `listchunks $AN_START_DAY $AN_END_DAY $an_chunk`
+      else
+#  need to set up interval of n days; now just run daily
+        repeat date YMD $AN_START_DAY $AN_END_DAY 
+      endif
+    endif
+
+#    task linkoce
+
+   
+    case name
+      in ( control ) do 
+        echo in control
+        set inassim 0
+      endin
+      in ( assim ) do
+        echo in assim
+        set inassim 1
+        if (!nprt) then 
+          if( EXTRACT_OBS ) then
+            task getobs ; onhp
+            set obsname getobs
+           else
+             task oceanobs
+             set obsname oceanobs
+           endif
+         else
+          set obsname oceanobs
+          if ( EXTRACT_OBS ) then set obsname getobs ; endif
+          set obsname "../../assim0/an/"$obsname 
+        endif
+      endin
+    endcase
+    
+
+    task addforce
+      if ($nprt) then
+#nprt is not zero
+        echo trigger for addforce is for nprt non zero $nprt
+        echo " ../../$name"0"/an/addforce==complete"
+        trigger ../../$name"0"/an/addforce==complete
+      else
+# nprt=0
+        echo trigger for addforce is for nprt zero $nprt
+        echo  "../../make/getfr==complete and ../../make/forcing==complete"
+        trigger ../../make/getfr==complete and ../../make/forcing==complete
+      endif
+      if(inassim) then
+        if(run_control_an) then defstatus complete ; endif
+      endif
+
+    task model ; IOPOC
+      if(inassim) then
+        if(run_control_an) then
+          if(run_daily)then
+            trigger ../linkoce==complete and \ 
+                    $obsname==complete and \
+                   ../../../control/control$nprt/an/addforce==complete
+#                    addforce==complete
+
+          else
+            trigger ../linkoce==complete and \
+                    $obsname==complete and \
+                    ( (../an:YMD lt ../../../control/control$nprt/an:YMD) or \
+                      ../../../control/control$nprt/an/addforce==complete )
+#                      addforce==complete)
+
+          endif
+        else
+          trigger addforce==complete and $obsname==complete
+        endif
+      else
+        trigger addforce==complete 
+      endif
+
+    task logfiles ; onws
+      trigger model==complete and \
+              addforce==complete and ../linkoce==complete
+
+  endfamily
+}
+
+define ansave { # name nprt
+  local name nprt inassim
+
+  set name $1
+  set nprt $2
+  echo task is ansave for family $name$nprt
+  
+
+  family ansave
+    edit CHUNK $an_chunk
+    trigger ../make==complete
+
+    case name
+      in ( control ) do 
+        echo in control
+        set inassim 0
+        if(!run_control_an) then defstatus complete ; endif
+      endin
+      in ( assim ) do
+        echo in assim
+        set inassim 1
+        if(!run_assim_an) then defstatus complete ; endif
+      endin
+    endcase
+
+    if(!run_daily) then
+      if(an_chunk gt 0) then
+        repeat string YMD `listchunks $AN_START_DAY $AN_END_DAY $an_chunk`
+      else
+#  need to set up interval of n days; now just run daily
+        repeat date YMD $AN_START_DAY $AN_END_DAY 
+      endif
+    endif
+
+    task saveoce ; IOPED
+      trigger ((../an:YMD gt ../ansave:YMD ) or ( ../an==complete))
+      if(inassim) then
+         edit RUNFC $run_assim_fc
+      else
+         edit RUNFC $run_control_fc
+      endif
+
+	family archive 
+		trigger ((../an:YMD gt ../ansave:YMD ) or ( ../an==complete))
+		task preparcoce 
+		onws
+
+                task arcan
+                        trigger (./preparcoce == complete)
+                        event fdb
+                        label files ""
+                task arcor
+                        trigger (./preparcoce == complete) and \
+                                ( ./arcan == complete)
+                        event fdb
+                        label files ""
+                task arcfx
+                        trigger (./preparcoce == complete) and \
+                                ( ./arcan == complete) and \
+                                ( ./arcor == complete)
+                        event fdb
+                        label files ""
+
+	endfamily
+
+        family process
+           defstatus complete 
+#           trigger (./archive == complete)
+           onws
+           task mavg
+           task nsec ; trigger mavg == complete
+        endfamily
+
+    task ocanclean ; trigger ( ./process == complete and ./archive == complete)
+    task logfiles ; onws
+      trigger saveoce==complete and process==complete and ocanclean==complete
+
+    endfamily
+}
+
+define plotan { #name
+  local name
+  set name $1
+
+ set andnum " "
+ set allan " "
+ loop num  ( $ANLIST ) do
+  set allan "$allan $andnum (( $name$num:YMD gt ../plotan:YMD )) or (($name$num == complete)) "
+  set andnum "and"
+ endloop
+
+        family plotan ; onws
+          defstatus complete 
+#          trigger $allan
+          onws
+       if(!run_daily) then
+        if(an_chunk gt 0) then
+         repeat string YMD `listchunks $AN_START_DAY $AN_END_DAY $an_chunk`
+        else
+#  need to set up interval of n days; now just run daily
+         repeat date YMD $AN_START_DAY $AN_END_DAY 
+        endif
+       endif
+
+       task movie 
+       task index ; trigger movie == complete
+       task hovm  ; trigger index  == complete
+       task snapshot ; trigger hovm == complete
+
+    task logfiles ; onws
+      trigger snapshot==complete 
+  endfamily
+}
+ 
+
+define fc { # name nprt dloop dlooptot
+  local name nprt dloop dlooptot
+
+  set name $1
+  set nprt $2
+  set dloop $3
+  set dlooptot $4
+
+  family fcdate$dloop
+    case name
+      in ( control ) do 
+        echo in control
+        if(!run_control_fc) then defstatus complete ; endif
+      endin
+      in ( assim ) do
+        echo in assim
+        if(!run_assim_fc) then defstatus complete ; endif
+      endin
+    endcase
+
+    edit RUNCOUPLE 1
+
+    if(run_daily) then
+      edit DELTA_DAY 1
+    else
+      edit DELTA_DAY 0
+# The above line is needed because without it the following "if"
+# statement is not properly executed.  This appears to be a logical bug
+# in SMS?
+
+      echo "create YMD with dloop $dloop and dlooptot $dlooptot"
+      if(fc_interval gt 0) then
+        repeat string YMD `listfcstarts $FC_START_DAY $FC_END_DAY $fc_interval $dloop $dlooptot`
+      else
+#  need to set up interval of n days; now just run daily
+        repeat date YMD $FC_START_DAY $FC_END_DAY 
+      endif
+    endif
+
+    edit FCLENGTH $FCLENGTH
+    task getini ; QNORM
+# trigger for getini depends on whether an family exists or not
+      if((name==assim && run_assim_an) || (name==control && run_control_an)) then
+
+#  this trigger will not work for multiple date loops and an analysis
+#  active at the same time ... needs a test on value of YMD to do this.
+      trigger ../../make/getcouple==complete and \
+             ((../an:YMD gt ../fcdate$dloop:YMD ) or (../an==complete))
+      else
+        trigger ../../make/getcouple==complete
+      endif
+      if (nprt) then
+        defstatus complete
+      endif
+
+    task inidata
+      interpol
+      if (nprt) then
+        defstatus complete
+        set ininame "( (../../fcdate$dloop:YMD lt ../../../"$name"0/fcdate$dloop:YMD ) or \
+                     ((../../fcdate$dloop:YMD eq ../../../"$name"0/fcdate$dloop:YMD ) and \
+                      ../../../"$name"0/fcdate$dloop/inidata==complete ) )"
+      else
+        set ininame "../inidata==complete"
+      endif
+      trigger getini == complete
+
+    task oceini
+      if((name==assim && run_assim_an) || (name==control && run_control_an)) then
+        trigger (getini == complete) and \
+          ((../an:YMD gt ../fcdate$dloop:YMD ) or (../an==complete))
+      else
+        trigger (getini == complete)
+      endif
+
+    if (OCEPS) then
+    family eps_sv
+      if (nprt) then
+        defstatus complete
+      endif
+      if ( EPSLROT ) then defstatus complete; endif
+      task getini_evol
+      task inidata_evol ; interpol ; trigger getini_evol==complete
+      task svnh_evol 
+        edit FCLENGTH $EPSEVOTIME 
+        joblimsv
+        trigger inidata_evol==complete
+      task svsh_evol
+        edit FCLENGTH $EPSEVOTIME
+        joblimsv
+        trigger inidata_evol==complete
+      task svsave_evol ; trigger svsh_evol==complete and svnh_evol==complete
+      task getini_new ; trigger svsh_evol==complete and svnh_evol==complete
+      task inidata_new ; interpol ; trigger getini_new==complete
+      task svnh_new
+        edit FCLENGTH $EPSEVOTIME
+        joblimsv
+        trigger inidata_new==complete
+      task svsh_new
+        edit FCLENGTH $EPSEVOTIME
+        joblimsv
+        trigger inidata_new==complete
+      task svsave_new
+         trigger svsh_new==complete and svnh_new==complete
+      task logfiles ; onws ; trigger svsave_new==complete
+    endfamily
+    family eps_pert
+      if (nprt) then
+        defstatus complete
+        set inieps "../../../"$name"0/fcdate$dloop/eps_pert==complete"
+      else
+        set inieps "../eps_pert==complete"
+      endif
+
+      task ocgetae
+          trigger ../eps_sv==complete
+      task ocrot
+         if ( EPSLROT ) then defstatus complete; endif
+         trigger ocgetae==complete
+      task ocpertinic
+         trigger ocrot==complete and ocgetae==complete and ../inidata==complete
+      task oceps_save 
+         if ( EPSLROT ) then defstatus complete; endif
+         trigger ocpertinic==complete
+      task logfiles ; onws
+         trigger oceps_save==complete and ocpertinic==complete
+    endfamily
+    else
+      set inieps "1"
+    endif
+
+    task wavini 
+      if (nprt) then
+        defstatus complete
+      endif
+      trigger ../../../make/const/wconst==complete ; QNORM
+      if ( !WAVE ) then defstatus complete; endif
+      edit SMSTRIES 2
+      joblim_wavini
+    task wcold ; PARALLEL ; WAVEOK
+      if (nprt) then
+        defstatus complete
+      endif
+      if ( INIWAVE ) then defstatus complete; endif
+      joblim_wav
+      if(OCEPS) then
+        trigger inidata==complete and wavini==complete and eps_pert==complete
+      else
+        trigger inidata==complete and wavini==complete
+      endif
+    task wavfcdata ; WAVEOK
+      if (nprt) then
+        defstatus complete
+        set ini_wave "../../../"$name"0/fcdate$dloop/wavfcdata==complete"
+      else
+        set ini_wave "../wavfcdata==complete"
+      endif
+      trigger ./wcold == complete and ../../../make == complete and wavini == complete
+
+#  To include multiple forecasts from each ocean initial state, just
+#  add entries to this loop list. Dependencies will be looked after.
+#  The first fcgroup is called fc0, and the others are
+#  suggested to be fc1, fc2, etc.
+#
+  set allfcgroup " "
+  set andfcgroup " "
+  loop fcgroup ( $FCLIST ) do
+    family $fcgroup
+    edit FCGROUP $fcgroup
+    echo family $fcgroup
+#   Not sure what to do with family  edit FSFAMILY $assim or $fcgroup ??
+
+#different fc groups will share the same ocean and atmos i.c
+#  => it may cause problems with the different RESTARTa/b.
+# to avoid that, make sure that OCDIRIN is different for diff fc
+#check trigger dependencies
+
+    task iniocean
+      if((name==assim && run_assim_an) || (name==control && run_control_an)) then
+        trigger ../../../make==complete and \
+                ../oceini==complete     and \
+           ( ../getini==active or ../getini==complete ) and \
+           ((../../an:YMD gt ../../fcdate$dloop:YMD ) or (../../an==complete)) 
+      else
+        trigger ../../../make==complete and \
+                ../oceini==complete     and \
+           ( ../getini==active or ../getini==complete )
+      endif
+
+    task cpmodel
+      if(run_daily) then
+        trigger $ininame and $ini_wave and $inieps  and \
+                 ../../../../make==complete and \
+                 ../../an/model==complete and iniocean==complete
+      else
+#  We cannot set this trigger correctly.  We want to test the relative
+#  values of YMD, but this method of referencing YMD merely returns the
+#  number it is on the list, not the actual value. A second issue is
+#  whether the an==complete is triggered at the end of every loop on an,
+#  or only when the whole of an is finished. In the former case we will
+#  have to be more sophisticated, but this should be possible.
+#
+#       trigger inidata==complete and ../make==complete and \
+#                 ((../an:YMD ge ../fcdate$dloop:YMD ) or (../an==complete))
+#
+#  For now, we use the following trigger mechanism instead. It will work
+#  only for the case where the analysis chunk and forecast length are
+#  equal, and where the first forecast can start once the first analysis
+#  is complete.
+
+        trigger $ininame  and $inieps and $ini_wave and \
+                ../../../make==complete and \
+                 iniocean==complete 
+
+      endif
+      meter step -1 $FCLENGTH $FCLENGTH
+      joblimfc
+    task saveoce   ; trigger cpmodel==complete ; IOPED
+
+  endfamily    # end of family fcgroupN
+
+  set allfcgroup "$allfcgroup $andfcgroup $fcgroup==complete"
+  set andfcgroup "and"
+  echo trigger for clean is $allfcgroup
+
+  endloop
+
+  task logfiles ; onws
+    trigger $allfcgroup and getini==complete and inidata==complete
+
+  endfamily
+
+  family fclag$dloop
+    case name
+      in ( control ) do
+        echo in control
+        if(!run_control_fc) then defstatus complete ; endif
+      endin
+      in ( assim ) do
+        echo in assim
+        if(!run_assim_fc) then defstatus complete ; endif
+      endin
+    endcase
+
+    edit RUNCOUPLE 1
+    edit FCLENGTH $FCLENGTH
+
+    if(run_daily) then
+      edit DELTA_DAY 1
+    else
+      edit DELTA_DAY 0
+      echo "create YMD with dloop $dloop and dlooptot $dlooptot"
+      if(fc_interval gt 0) then
+        repeat string YMD `listfcstarts $FC_START_DAY $FC_END_DAY $fc_interval $dloop $dlooptot`
+      else
+#  need to set up interval of n days; now just run daily
+        repeat date YMD $FC_START_DAY $FC_END_DAY
+      endif
+    endif
+
+# special loop to build the trigger list for archiving
+
+  set archive_trigger " "
+  set andfcgroup " "
+  loop fcgroup ( $FCLIST ) do
+    set archive_trigger "$archive_trigger $andfcgroup   \
+      (  ../fcdate$dloop/$fcgroup/cpmodel==complete or  \
+       ( ../fcdate$dloop:YMD gt ../fclag$dloop:YMD ))"
+    set andfcgroup "and"
+  endloop
+  echo archive trigger is $archive_trigger
+
+
+
+    family archive ; IOPEF
+      echo family archive
+      trigger $archive_trigger
+
+      task preparcoce ; onws
+
+      task arcfc
+         trigger (./preparcoce == complete)
+         event fdb
+         label files ""
+
+      task ocpl
+         trigger arcfc:fdb==set or arcfc==complete 
+         event fdb
+         label files ""
+      task ocsfc
+         trigger ocpl:fdb==set
+         event fdb
+         label files ""
+    endfamily
+
+
+    family process
+      echo family process
+      edit WSHOST styx  # database is on styx only
+      wsverify
+
+      if( OCSUITENO eq 1 ) then
+        task mm_sfc     ; trigger ../archive==complete
+        task mm_ua      ; trigger mm_sfc==complete
+        set mmtrigger "../mm_ua==complete"
+      endif
+      if( OCSUITENO eq 2 ) then
+        task wm_sfc     ; trigger ../archive==complete
+        task wm_ua      ; trigger mm_sfc==complete
+        set mmtrigger "../wm_ua==complete"
+      endif
+
+
+    
+      loop fcgroup ( $FCLIST ) do
+        family $fcgroup
+        edit FCGROUP $fcgroup
+        echo family $fcgroup
+        if( OCSUITENO eq 1 ) then
+          task nino
+           trigger ( ../../../fcdate$dloop/$fcgroup/saveoce==complete  or  \
+                  ( ../../../fcdate$dloop:YMD gt ../../../fclag$dloop:YMD )) and \
+                    ../../archive/arcfc==complete
+        else
+          task nino ; defstatus complete
+        endif
+        task nino_daily
+          trigger ( ../../../fcdate$dloop/$fcgroup/saveoce==complete  or  \
+                  ( ../../../fcdate$dloop:YMD gt ../../../fclag$dloop:YMD )) and \
+                    ../../archive/arcfc==complete and nino==complete
+        task tcyc ; trigger $mmtrigger and ../../archive==complete
+
+
+        echo endfamily $fcgroup
+        task ocfcclean ; onsc $LOGROOT ; IOPEF
+        trigger  (../../../fcdate$dloop/$fcgroup/cpmodel==complete  or  \
+           ( ../../../fcdate$dloop:YMD gt ../../../fclag$dloop:YMD ) ) and  \
+           ../../archive==complete and nino_daily==complete and tcyc==complete
+
+     endfamily
+
+    endloop
+
+    endfamily
+    echo endfamily process
+
+    echo endfamily fclag$dloop
+
+
+
+  task ocflush ;trigger ./process==complete
+
+  task occlean ; IOPEF
+    trigger ocflush==complete 
+
+  task logfiles ; onws
+    trigger occlean==complete and ocflush==complete 
+
+  endfamily
+}
+
+define makecomplete {
+  if(! run_make) then
+    defstatus complete
+  endif
+
+  if(run_daily) then
+    complete /$SUITE:YMD != $START_DAY
+  endif
+}
+
+define make { # name 
+  local name
+ 
+
+  set name $1
+
+  family make
+    IOPED
+    makecomplete
+    case name
+      in ( control ) do
+        echo in control
+        if(!run_control_fc && !run_control_an) then defstatus complete ; endif
+      endin
+      in ( assim ) do
+        echo in assim
+        if(!run_assim_fc && !run_assim_an) then defstatus complete ; endif
+      endin
+    endcase
+
+    task getoce
+    task getfr ; trigger getoce==complete
+    task ocean ; trigger ../../make/libsoc==complete 
+    task forcing ; trigger ../../make/libsoc==complete and ocean==complete
+
+    task getcouple
+      edit RUNCOUPLE 1
+      edit FCGROUP fc0
+      trigger getoce==complete
+      case name
+        in ( control ) do 
+          if(!run_control_fc) then defstatus complete ; endif
+        endin
+        in ( assim ) do
+          if(!run_assim_fc) then defstatus complete ; endif
+        endin
+      endcase
+
+    task logfiles ; onws
+      trigger getoce==complete and getfr==complete and ocean==complete and forcing==complete and \
+              getcouple==complete
+
+  endfamily
+}
+
+  onsc $LOGROOT
+
+  edit START_DAY  $AN_START_DAY 
+  edit END_DAY    $AN_END_DAY 
+
+  if(run_daily) then
+    repeat date YMD $AN_START_DAY $AN_END_DAY 1
+  else
+    edit YMD        $AN_START_DAY
+  endif
+
+  edit CHUNK      0
+  edit RUNCOUPLE  0
+  edit FCLENGTH   0
+  edit FCGROUP    fc0
+  edit OCGROUP    an0
+  edit OCTOTAL    $OCTOTAL
+  edit FCTOTAL    $FCTOTAL
+  edit NPROCA     $NPROCA
+ 
+  edit FSFAMILY         "ocean"
+  edit MARS_DB          newdhs2
+
+  family make
+    IOPED
+    makecomplete
+    trigger ../make == complete
+
+    task ocsetup
+    task libsoc
+      trigger ./ocsetup == complete
+    task oclinks
+      trigger ./libsoc == complete
+    task tools ; trigger oclinks==complete ; onws
+      defstatus complete
+
+    family couple
+      trigger oclinks==complete
+      if(!run_control_fc && !run_assim_fc)then defstatus complete ; endif
+
+      task ifs     ; trigger ../oclinks==complete ;IOPED
+      task oasis
+      task wamabs  ; QDEFAULT ; WAVEOK
+    endfamily
+
+    family const
+      if(!run_control_fc && !run_assim_fc)then defstatus complete ; endif
+      task wconst ; trigger ../couple/wamabs==complete ; WAVEOK
+    endfamily
+    task logfiles ; onws
+      trigger ocsetup==complete and oclinks==complete and tools==complete and couple==complete and \
+              libsoc==complete
+  endfamily
+
+
+    if(run_control_fc || run_control_an) then 
+
+#  To include multiple control families, just add entries to
+#  this loop list.  All dependencies will be looked after automatically.
+#  The first control family must be called "control0", and all others must
+#  start with the characters "control".  control1 control2 etc are suggested.
+#  the make "family" is common to all of them
+
+    family control
+      trigger make==complete and ../make==complete
+      echo family control
+      edit FSFAMILY control
+      make control
+
+      loop num  ( $ANLIST ) do
+        family control$num
+          trigger ../make==complete
+          edit OCGROUP an$num
+          edit YMD $AN_START_DAY
+          task linkoce
+           if(!run_control_an) then 
+            defstatus complete 
+           else
+            trigger ../make==complete
+           endif
+          an       control $num 
+          ansave   control $num 
+          for dloopnum 1 $FCDLOOP_TOTAL do
+            fc  control $num $dloopnum $FCDLOOP_TOTAL
+          endfor
+        endfamily
+      endloop
+      plotan    control
+
+    endfamily
+    endif
+ 
+
+    if(run_assim_fc || run_assim_an) then 
+#  
+# the same for assimilation
+#
+    family assim
+      trigger make==complete
+      echo family assim
+      edit FSFAMILY assim
+      make assim
+
+      loop num  ( $ANLIST ) do
+        family assim$num
+          trigger ../make==complete
+          edit OCGROUP an$num
+
+          if(run_assim_an) then
+            edit YMD $AN_START_DAY
+            task linkoce
+              trigger ../make==complete
+            an      assim $num 
+            ansave  assim $num 
+          endif
+          if(run_assim_fc) then
+            for dloopnum 1 $FCDLOOP_TOTAL do
+              fc  assim $num  $dloopnum $FCDLOOP_TOTAL
+            endfor
+          endif
+
+        endfamily
+      endloop
+      if(run_assim_an) then
+        plotan assim
+      endif
+    endfamily
+    endif
+
+    if(run_assim_fc || run_assim_an) then 
+    if(run_daily) then
+#
+# diagnostics: active together with assim, when run daily
+#
+    family ensplot
+      trigger assim==complete
+      edit WSHOST styx  # database is on styx only
+      onws
+
+      task reynolds ; date 1.*.*
+      task ppanom ; date 1.*.* ; trigger reynolds==complete
+      task plume ; date 1.*.* ; trigger ppanom==complete
+
+      task surface ; date 16.*.*
+
+      task mddprod ; date 16.*.* ; trigger surface==complete
+        defstatus complete
+      task creatar ; date 16.*.* ; trigger mddprod==complete
+        defstatus complete
+    endfamily
+    endif
+    endif
+
+  if(run_daily) then
+    family restart
+      trigger make==complete and assim==complete
+      if(EXPVER eq 1)then
+         time    18:00
+      endif
+      task occlean ; IOPEF
+      task logfiles ; trigger occlean==complete ; onws
+    endfamily
+  endif
+
+endfamily
+
+#==============================================================================
+
+

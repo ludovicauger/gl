@@ -50,8 +50,6 @@ SAVE
 ! CFNANIG: pfn for analysis low resolution (incremental) GP
 ! CFNTC  : pfn for radiation coefficients file for simplified radiation
 !          scheme
-! CTCCA  : cadre of FA for radiation coefficients file for simplified
-!          radiation scheme
 ! CNMCA  : name of standard frame of *FA*
 ! LINC   : incremental switch for files (true : hour, false : time step)
 ! LTIMEP0: switch for time written out on FA files : .t. => like a forecast.
@@ -104,7 +102,6 @@ CHARACTER CFNANIG*16
 CHARACTER CFNSKFY*16
 CHARACTER CFNSKFZ*16
 CHARACTER CFNTC*16
-CHARACTER CTCCA*16
 
 INTEGER_M,ALLOCATABLE:: NASPIO(:,:)
 INTEGER_M,ALLOCATABLE:: NAGDIO(:,:)

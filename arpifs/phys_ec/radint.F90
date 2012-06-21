@@ -9,7 +9,7 @@ SUBROUTINE RADINT  (KST, KEND, KGL1, KGL2, KPROMA &
   &,  PGELAM, PGEMU , PMU0  , PQ &
   &,  PQS   , PQIWP , PQLWP   , PQRAIN, PRAINT, PSLM  , PT &
   &,  PECPO3 &
-  &,  PTS   , PWORK , KWORK &
+  &,  PTS    &
   &,  PEMTD , PEMTU , PTRSO , PTRSC , PEMTC , PNTOP , PNBAS &
   &,  PEMIT , PTH   , PTRSOD, PSUDU  &
   &)
@@ -107,6 +107,7 @@ SUBROUTINE RADINT  (KST, KEND, KGL1, KGL2, KPROMA &
 !        99-01-28 : JJMorcrette      sunshine duration
 !        99-05-25 : JJMorcrette      Revised aerosols
 !        99-09    : JJMorcrette      clear-sky radiative fluxes
+!        01-11-08 : JJMorcrette      safety check
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -119,8 +120,8 @@ USE YOMPHY3  , ONLY : RII0
 USE YOMCST   , ONLY : RMD      ,RMO3
 USE YOMLUN   , ONLY : NULOUT
 USE YOERAD   , ONLY : NAER     ,NOZOCL   ,NRADPFR  ,NRADPLA  ,&
-            &NRINT    ,NRADF2C  ,NRADC2F  ,NSW      ,NTSW     ,&
-            &LEPO3RA  ,LRADLB   ,LHVOLCA  ,LTEMPDS
+            &NRINT    ,NSW      ,NTSW     ,&
+            &LEPO3RA  ,LRADLB   ,LHVOLCA
 USE YOEAERD  , ONLY : RCAEROS
 USE YOERDU   , ONLY : NIMP     ,NOUT     ,REPSCQ
 USE YOERDI   , ONLY : RRAE     ,REPALB   ,REPCLC   ,REPH2O
@@ -145,7 +146,6 @@ INTEGER_M :: KRPROMA
 INTEGER_M :: KSPROMA
 INTEGER_M :: KST
 INTEGER_M :: KTDIA
-INTEGER_M :: KWORK
 
 !-----------------------------------------------------------------------
 
@@ -174,7 +174,6 @@ REAL_B :: PSLM(KPROMA)
 REAL_B :: PCLFR(KPROMA,KLEV )
 REAL_B :: PQO3(KPROMA,KLEV)
 REAL_B :: PAER(KPROMA,KLEV,6)
-REAL_B :: PWORK(KWORK)
 
 !     ==== COMPUTED IN RADITE ===
 REAL_B :: PEMTD(KPROMA,KLEV+1),PEMTU(KPROMA,KLEV+1),PEMTC(KPROMA,KLEV+1)
@@ -271,8 +270,6 @@ REAL_B :: ZBMU0  (JPRADCT,NDGENL)&
    &, ZBFRSOD(JPRADCT,NDGENL)&
    &, ZBSUDU (JPRADCT,NDGENL)&
    &, ZBEMIT (JPRADCT,NDGENL)
-REAL_B :: ZTRIG(NDLON)
-INTEGER_M :: IFAX(10)
 INTEGER_M :: IMAXJ(NDGLG)
 INTEGER_M :: INDC(-JPRADCW:JPRADCE,0:NDLON)
 REAL_B :: ZWORK2((5*(KLEV+1)+3)*NDLON)
@@ -328,7 +325,7 @@ REAL_B,POINTER ::ZEMIT  (:)
 INTEGER_M :: IBEG, IEND, IF, IKL, ILEN, ILFU, ILMAX, ILONS,&
              &ILSA, IMAX, IMAXP2, IOFF, IPT, IPW, IRADPFR, &
              &IRADPLA, IRFRSTOFF, IRINT, IRLON, IRLONI, &
-             &IRLONR, ISAMP, ISIGN, ISTEP, I_RADCT, &
+             &IRLONR, ISAMP,  ISTEP, I_RADCT, &
              &JAER, JGL, JK, JL, JM, JRL, JSW
 
 !     LOCAL REAL SCALARS
@@ -388,11 +385,12 @@ DO JGL=KGL1,KGL2
   IOFF=IOFF+IMAX
 ENDDO
 
+CALL GSTATS(1022,0)
 !$OMP  PARALLEL &
 !$OMP& PRIVATE(JGL,JK,JL,JM,JSW,JAER,&
 !$OMP&        IPT,ILEN,IBEG,IEND,ILONS,IOFF,IRINT,IMAX,&
-!$OMP&        IRFRSTOFF,ILFU,ILSA,IF,IFAX,ISIGN,IMAXP2,ISAMP,IKL,&
-!$OMP&        ZTRIG,PWORK,ZWKFGD,ZPQO3,ZPAER,ZAMU0,ZQAER,ZQOZ,&
+!$OMP&        IRFRSTOFF,ILFU,ILSA,IF,IMAXP2,ISAMP,IKL,&
+!$OMP&        ZWKFGD,ZPQO3,ZPAER,ZAMU0,ZQAER,ZQOZ,&
 !$OMP&        ZCAPH,ZCHTI,ZCAP,ZCLC,ZCTI,ZQS,ZQWV,ZQLWP,ZQIWP,ZQRWP,&
 !$OMP&        ZQRRP,ZCALD,ZCALP,ZCALTE,ZCALTW,ZCTS,ZSLM,ZCHTIX,ZNBAS,ZNTOP)
 
@@ -472,7 +470,7 @@ DO JGL=KGL1,KGL2
       ILFU=ILFU+1
       ZCAP(ILFU,JK)=PAPRSF(JL,JK)
       ZCTI(ILFU,JK)=PT(JL,JK)
-      ZCLC(ILFU,JK)=MIN(MAX(PCLFR(JL,JK),REPCLC),_ONE_-REPCLC)
+      ZCLC(ILFU,JK)=MIN(MAX(PCLFR(JL,JK), _ZERO_ ), _ONE_ )
       ZQWV(ILFU,JK)=PQ(JL,JK)
       ZQS (ILFU,JK)=PQS(JL,JK)
       IF (ZCLC(ILFU,JK) > REPCLC) THEN
@@ -537,14 +535,7 @@ DO JGL=KGL1,KGL2
     ZSLM(ILFU)=PSLM(JL)
     PTH(JL,1)=PT(JL,1)-PAPRSF(JL,1)*(PT(JL,1)-PTH(JL,2))&
      &/(PAPRSF(JL,1)-PAPRS(JL,2))
-    IF (LTEMPDS) THEN 
-      PTH(JL,KLEV+1)=PT(JL,KLEV)&
-      &            +(PAPRS(JL,KLEV+1)-PAPRSF(JL,KLEV))&
-      &            *(PT(JL,KLEV)-PTH(JL,KLEV))&
-      &            /(PAPRSF(JL,KLEV)-PAPRS(JL,KLEV))
-    ELSE  
-      PTH(JL,KLEV+1)=PTS(JL)
-    ENDIF  
+    PTH(JL,KLEV+1)=PTS(JL)
     ZCALTE(ILFU)=PEMIS(JL)
     ZCALTW(ILFU)=PEMIW(JL)
     ZCHTI(ILFU,KLEV+1)=PTH(JL,KLEV+1)
@@ -573,7 +564,11 @@ DO JGL=KGL1,KGL2
   ILSA=0
   DO JL=IBEG+IRFRSTOFF,IEND,IRINT
     ILSA=ILSA+1
-    ZAMU0(ILSA)=RRAE/(SQRT(PMU0(JL)**2+ZCRAE)-PMU0(JL))
+    IF (PMU0(JL) > 1.E-10_JPRB) THEN
+      ZAMU0(ILSA)=RRAE/(SQRT(PMU0(JL)**2+ZCRAE)-PMU0(JL))
+    ELSE
+      ZAMU0(ILSA)= RRAE/SQRT(ZCRAE)
+    END IF   
 
     ZNBAS(ILSA)=PNBAS(JL)
     ZNTOP(ILSA)=PNTOP(JL)
@@ -587,89 +582,10 @@ DO JGL=KGL1,KGL2
   IF(IRINT > 1) THEN
 !***
 
-!        SELECT FINE GRID TO COURSE GRID TRANSFORMATION
-
-!        NOTICE THAT WITH LRAYFM IRINT.EQ.1
-
-!        NRADF2C=1 : FFT
-!        NRADF2C=2 : SIMPLE SAMPLING
-!        NRADF2C=3 : 3-POINT MEAN SAMPLING
 
 !------------------     
     IF= 2*(KLEV+1) +9*KLEV +2*NSW +4
 
-    IF( NRADF2C == 1 )THEN
-
-!           FINE GRID TO COURSE GRID TRANSFORMATION
-!           (DIRECT-INDIRECT FOURIER TRANSFORMS)
-
-      CALL SET99(ZTRIG,IFAX,ILONS)
-      IF(ILONS == 6) THEN
-        IFAX(1)=2
-        IFAX(2)=2
-        IFAX(3)=3
-      ENDIF
-      IF(ILONS == 8) THEN
-        IFAX(1)=2
-        IFAX(2)=2
-        IFAX(3)=4
-      ENDIF
-
-      ISIGN=-1
-      CALL FFT991(ZWKFGD,PWORK,ZTRIG,IFAX,1,NDLON+2,ILONS,IF,ISIGN)
-!***
-      IMAXP2=IMAX+2
-!***
-      DO JK=1,KLEV
-!OCL        NOALIAS
-        DO JL=IMAXP2,NDLON+2
-          ZCAPH (JL,JK)=_ZERO_
-          ZCHTI (JL,JK)=_ZERO_
-          ZCAP  (JL,JK)=_ZERO_
-          ZCLC  (JL,JK)=_ZERO_
-          ZCTI  (JL,JK)=_ZERO_
-          ZQS   (JL,JK)=_ZERO_
-          ZQWV  (JL,JK)=_ZERO_
-          ZQLWP (JL,JK)=_ZERO_
-          ZQIWP (JL,JK)=_ZERO_
-          ZQRWP (JL,JK)=_ZERO_
-          ZQRRP (JL,JK)=_ZERO_
-        ENDDO
-      ENDDO
-!OCL        NOALIAS
-      DO JL=IMAXP2,NDLON+2
-        ZCAPH (JL,KLEV+1)=_ZERO_
-        ZCHTI (JL,KLEV+1)=_ZERO_
-        ZCALTE(JL       )=_ZERO_
-        ZCALTW(JL       )=_ZERO_
-        ZCTS  (JL       )=_ZERO_
-        ZSLM  (JL       )=_ZERO_
-      ENDDO
-      DO JSW=1,NSW
-        DO JL=IMAXP2,NDLON+2
-          ZCALD (JL,JSW)=_ZERO_
-          ZCALP (JL,JSW)=_ZERO_
-        ENDDO
-      ENDDO
-!***
-      CALL SET99(ZTRIG,IFAX,IMAX)
-      IF(IMAX == 6) THEN
-        IFAX(1)=2
-        IFAX(2)=2
-        IFAX(3)=3
-      ENDIF
-      IF(IMAX == 8) THEN
-        IFAX(1)=2
-        IFAX(2)=2
-        IFAX(3)=4
-      ENDIF
-!***
-      ISIGN=1
-      CALL FFT991(ZWKFGD,PWORK,ZTRIG,IFAX,1,NDLON+2,IMAX,IF,ISIGN)
-
-!***
-!***
-    ELSEIF( NRADF2C == 2 )THEN
 
 !           FINE GRID TO COURSE GRID TRANSFORMATION
 !           (SIMPLE SAMPLING)
@@ -683,13 +599,6 @@ DO JGL=KGL1,KGL2
         ENDDO
       ENDDO
 
-    ELSE
-
-!           INVALID FINE GRID TO COURSE GRID TRANSFORMATION
-
-      CALL ABOR1(' **RADINT** Invalid Fine to Course Grid Option')
-
-    ENDIF
 
 !*           3.3     SECURITY COMPUTATIONS FOR CRITICAL VARIABLES.
 
@@ -697,7 +606,7 @@ DO JGL=KGL1,KGL2
     DO JK=1,KLEV
 !OCL     NOALIAS
       DO JL=1,IMAX
-        ZCLC(JL,JK)=MAX(REPCLC,MIN(_ONE_-REPCLC,ZCLC(JL,JK)))
+        ZCLC(JL,JK)=MAX( _ZERO_ ,MIN( _ONE_ ,ZCLC(JL,JK)))
         ZQS(JL,JK) =MAX(_TWO_*REPH2O,ZQS(JL,JK))
         ZQWV(JL,JK)=MAX(REPH2O,MIN(ZQWV(JL,JK),ZQS(JL,JK)*(_ONE_-REPH2O)))
         ZQLWP(JL,JK)=MAX(REPH2O,ZQLWP(JL,JK))
@@ -845,6 +754,7 @@ DO JGL=KGL1,KGL2
 ENDDO
 !$OMP END DO
 !$OMP END PARALLEL
+CALL GSTATS(1022,1)
 
 !***********************************************************************
 
@@ -873,6 +783,7 @@ ENDIF
 
 !***********************************************************************
 
+CALL GSTATS(1023,0)
 !$OMP PARALLEL DO &
 !$OMP&SCHEDULE(DYNAMIC,1)&
 !$OMP&PRIVATE(JRL,IBEG,IEND,IRLONI,JSW,JL,JK,&
@@ -971,6 +882,7 @@ DO JRL=1,IRLONR,KRPROMA
 
 ENDDO
 !$OMP END PARALLEL DO
+CALL GSTATS(1023,1)
 
 !***********************************************************************
 
@@ -995,7 +907,7 @@ ENDIF
 
 ! GET COURSE GRID BOUNDARY DATA
 
-IF( NRINT > 1.AND. NRADC2F == 2.AND.(LSPLIT.OR.NPRGPEW > 1) )THEN
+IF( NRINT > 1.AND.(LSPLIT.OR.NPRGPEW > 1) )THEN
   CALL RADCBDY(KST,KEND,KLEV,KSPROMA &
    &,ZSMU0   ,ZSHTI &
    &,ZSLWFC  ,ZSSWFC   ,ZSFRTH   ,ZSFRSO,  ZSFRSOD &
@@ -1011,11 +923,12 @@ ENDIF
 
 
 
+CALL GSTATS(1024,0)
 !$OMP  PARALLEL&
 !$OMP& PRIVATE(JGL,JK,JL,&
 !$OMP&        IPT,ILEN,IBEG,IEND,ILONS,IOFF,IRINT,IMAX,IRFRSTOFF,&
-!$OMP&        I_RADCT,IMAXP2,IFAX,IF,ISIGN,INDC,ILMAX,IPW,ILFU,&
-!$OMP&        ZTRIG,PWORK,ZWKFGD,ZWORK2,&
+!$OMP&        I_RADCT,IMAXP2,IF,INDC,ILMAX,IPW,ILFU,&
+!$OMP&        ZWKFGD,ZWORK2,&
 !$OMP&        ZTRSO,ZEMTD,ZEMTU,ZTRSC,ZEMTC,ZTRSOD,ZEMIT,ZSUDU)
 IPT    = 1
 ILEN   = KLEV+1
@@ -1080,7 +993,7 @@ DO JGL=KGL1,KGL2
   ENDDO
 
 
-  IF( IRINT > 1.AND. NRADC2F == 2.AND.(LSPLIT.OR.NPRGPEW > 1) )THEN
+  IF( IRINT > 1.AND.(LSPLIT.OR.NPRGPEW > 1) )THEN
     I_RADCT=NRCNEEDW(JGL,MYSETB)+NRCNEEDE(JGL,MYSETB)
     DO JK=1,KLEV+1
 !OCL     NOALIAS
@@ -1119,89 +1032,8 @@ DO JGL=KGL1,KGL2
   IF(IRINT > 1) THEN
 !***
 
-!        SELECT COURSE GRID TO FINE GRID TRANSFORMATION
-
-!        NRADC2F=1 : FFT
-!        NRADC2F=2 : CUBIC INTERPOLATION
 
 
-
-    IF( NRADC2F == 1 )THEN
-
-!           FFT COURSE GRID TO FINE GRID TRANSFORMATION
-
-      IMAXP2=IMAX+2
-      DO JK=1,KLEV+1
-!OCL        NOALIAS
-        DO JL=IMAXP2,NDLON+2
-          ZTRSO(JL,JK)=_ZERO_
-          ZEMTD(JL,JK)=_ZERO_
-          ZEMTU(JL,JK)=_ZERO_
-!-- clear-sky          
-          ZTRSC(JL,JK)=_ZERO_
-          ZEMTC(JL,JK)=_ZERO_
-        ENDDO
-      ENDDO
-      
-      DO  JL=IMAXP2,NDLON+2
-        ZTRSOD(JL)=_ZERO_
-        ZEMIT (JL)=_ZERO_
-        ZSUDU (JL)=_ZERO_
-      ENDDO
-
-      IF( NRADF2C /= 1 )THEN
-!***
-        CALL SET99(ZTRIG,IFAX,IMAX)
-        IF(IMAX == 6) THEN
-          IFAX(1)=2
-          IFAX(2)=2
-          IFAX(3)=3
-        ENDIF
-        IF(IMAX == 8) THEN
-          IFAX(1)=2
-          IFAX(2)=2
-          IFAX(3)=4
-        ENDIF
-!***
-      ENDIF
-
-      IF=5*(KLEV+1)+3
-      ISIGN=-1
-      CALL FFT991(ZWKFGD,PWORK,ZTRIG,IFAX,1,NDLON+2,IMAX,IF,ISIGN)
-
-      DO JK=1,KLEV+1
-!OCL        NOALIAS
-        DO JL=IMAXP2,NDLON+2
-          ZTRSO(JL,JK)=_ZERO_
-          ZEMTD(JL,JK)=_ZERO_
-          ZEMTU(JL,JK)=_ZERO_
-!-- clear-sky          
-          ZTRSC(JL,JK)=_ZERO_
-          ZEMTC(JL,JK)=_ZERO_
-        ENDDO
-      ENDDO
-      DO JL=IMAXP2,NDLON+2
-        ZTRSOD(JL)=_ZERO_
-        ZEMIT (JL)=_ZERO_
-        ZSUDU (JL)=_ZERO_
-      ENDDO
-!***
-      CALL SET99(ZTRIG,IFAX,ILONS)
-      IF(ILONS == 6) THEN
-        IFAX(1)=2
-        IFAX(2)=2
-        IFAX(3)=3
-      ENDIF
-      IF(ILONS == 8) THEN
-        IFAX(1)=2
-        IFAX(2)=2
-        IFAX(3)=4
-      ENDIF
-!***
-      ISIGN=1
-      CALL FFT991(ZWKFGD,PWORK,ZTRIG,IFAX,1,NDLON+2,ILONS,IF,ISIGN)
-!***
-    ELSEIF( NRADC2F == 2 )THEN
 
 !           CUBIC INTERPOLATION COURSE GRID TO FINE GRID TRANSFORMATION
 
@@ -1278,12 +1110,6 @@ DO JGL=KGL1,KGL2
       CALL LCUBINT(NDLON+2,ILMAX,ILONS,IF,IRINT,IRFRSTOFF,INDC,&
        &ZWORK2,ZWKFGD)
 
-    ELSE
-
-!           INVALID FINE GRID TO COURSE GRID TRANSFORMATION
-
-      CALL ABOR1(' **RADINT** Invalid Course to Fine Grid Option')
-    ENDIF
 
   ENDIF
 !***
@@ -1318,6 +1144,7 @@ DO JGL=KGL1,KGL2
 ENDDO
 !$OMP END DO
 !$OMP END PARALLEL
+CALL GSTATS(1024,1)
 
 
 !***********************************************************************

@@ -18,9 +18,11 @@ typedef int integer4;
 
 extern FILE *pbfp(integer4 khandle);
 
+/* Not needed; We use -qextname while linking with Fortran (SS/23.07.2001)
 #ifdef RS6K
 #define util_stat_ util_stat
 #endif
+*/
 
 #ifdef CRAY
 #define util_stat_ UTIL_STAT

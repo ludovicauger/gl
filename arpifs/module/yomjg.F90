@@ -17,19 +17,12 @@ SAVE
 
 !     LCFCE  : .T. ===> Use horizontally constant background errors   T= YES
 !     LSPFCE : .T. ===> background error normalization in spectral space
-!     LUVPAT : .F. ===> Horiz. pattern of bg errs = vorticity pattern T= YES
 !     L3DBGERR:.T. ===> Use 3d (nonseperable) variances of background error
-!     LNONSEP: .T. ===> Use non-separable str. functions              T= YES
-!     LFGNMI : .T. ===> Normal Mode Initialization of first guess= YES
-!     LGSA     To read Jb covs from GSA file, not binary files (default)
-!     LMOCV    To activate the modification of vertical correlations
 !     LJBTEST  To activate the technical test of Jb components
-!     RJGMUR : Ratio multivariate/univariate sigma_b at latitude RLJGUV
 !     REDNMC   Rate of standard deviation reduction from the NMC covariances
 !     LFACHRO: Increase climate variance in tropics using ad hoc factor
 !     LCLMSFCE: Use climatalogical variances in error growth model
 !     LRDQERR: T=Read background error for Q from file. F=Calculate it.
-!     NSUSIG:  choice of forecast error (0=ECMWF, 1=CANARI, 2=FRENCH VAR)
 !     NGEOBAL:   1 ===> (default) spectral balance on work sphere
 !                2 ===> balance on geographical sphere using TRAGEO
 !                3 ===> approx. balance on geographical sphere without TRAGEO
@@ -41,7 +34,6 @@ SAVE
 !     RAMENER  amount of energy vs. standard Jb (LJBENER option)
 !     RSCENER  scaling of the total energy Jb (LJBENER option)
 !     LCORCOSU enforce compactly supported correlations
-!     LINVJGNRI exact inverse of multiplication by bg errors.
 !     LJGNRSGP normalize forecast gridpoint fields (q and o3) in spectral space
 !     L_JBVCOORD:  .T. ===> correlations in "Jb vertical coordinates"
 
@@ -80,14 +72,6 @@ SAVE
 
 !     FGMWNE : MASS-WEIGHTED NORMALIZED FC ERRORS FROM OI
 
-!     FMOCVx(NFLEV,NFLEV,2,NBMOCV) operators to modify vertical correlations :
-!        FMOCVV = vorticity
-!        FMOCVD = divergence
-!        FMOCVP = mass
-!        FMOCVQ = humidity
-!          FMOCVx(:,:,1,IMAT) = modification matrix number IMAT
-!          FMOCVx(:,:,2,IMAT) = its inverse
-!     NBMOCV : total number of modification operators available
 !     MAPMOCV(NBDYSZ) : global mapping of the modification operators on grid.
 !        On each point JJ the matrices to use are FMOCVx(:,:,:,MAPMOCV(JJ))
 
@@ -97,9 +81,6 @@ SAVE
 
 !     --------------- Jb internal variables ----------------------------
 
-!     LGRBTER: .T. ===> Temp. prediction errors found on GRIB file
-!              .F. ===> Temp. prediction errors not found on GRIB file,
-!                       will be estimated from climatolgical error file.
 !     LNOQ     .T. ===> Q variable will be transformed
 !              .F. ===> Q variable will not be transformed
 !              This is an internal switch used to control the
@@ -111,40 +92,29 @@ SAVE
 !              their inverses and adjoints.
 
 !     NOFCEF : Number of fields on forecast error file
-!     NPCKFFCE : Packing factor
-!     NEXPBFCE : Number of bits for exponent
 
 !     EPSBALW,
 !     EPSBALM: Relative weight given to Gravity mode terms compared to
 !              Rossby in Jg cost function. For Mass and for Wind.
 
 
-LOGICAL LEXPRI
-LOGICAL LUVPAT
 LOGICAL L3DBGERR
-LOGICAL LGRBTER
 LOGICAL LCFCE
-LOGICAL LNONSEP
 LOGICAL LNOQ
 LOGICAL LSUBFG
 LOGICAL LRDQERR
-LOGICAL LGSA
-LOGICAL LMOCV
 LOGICAL LJBTEST
 LOGICAL LSPFCE
 LOGICAL LJBENER
 LOGICAL LFACHRO
 LOGICAL LCLMSFCE
 LOGICAL LCORCOSU
-LOGICAL LINVJGNRI
 LOGICAL LJGNRSGP
 LOGICAL L_JBVCOORD
 
-INTEGER_M :: NSUSIG
 INTEGER_M :: NGEOBAL
 INTEGER_M :: NGEOCOR
 INTEGER_M :: NJBVERB
-INTEGER_M :: NBMOCV
 
 REAL_B :: REDNMC
 REAL_B :: RAMENER
@@ -199,23 +169,9 @@ REAL_B,ALLOCATABLE:: BFACT1(:)
 REAL_B,ALLOCATABLE:: BFACT2(:)
 REAL_B,ALLOCATABLE:: SHUM(:,:,:)
 REAL_B,ALLOCATABLE:: BFACT(:)
-REAL_B,ALLOCATABLE:: FMOCVV(:,:,:,:)
-REAL_B,ALLOCATABLE:: FMOCVD(:,:,:,:)
-REAL_B,ALLOCATABLE:: FMOCVP(:,:,:,:)
-REAL_B,ALLOCATABLE:: FMOCVQ(:,:,:,:)
 INTEGER_M,ALLOCATABLE:: MAPMOCV(:)
 
 INTEGER_M :: NOFCEF
-INTEGER_M :: NPCKFFCE
-INTEGER_M :: NEXPBFCE
-INTEGER_M :: NKDIM
-REAL_B :: FCEMNP
-REAL_B :: FCEMNPU
-REAL_B :: RJGMUR
-LOGICAL LFGNMI
-
-
-
 
 
 !     ------------------------------------------------------------------

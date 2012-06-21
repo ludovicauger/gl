@@ -11,8 +11,6 @@ IMPLICIT NONE
 SAVE
 PRIVATE
 
-#define physproc(x) mod(x-1,ODBMP_nproc)+1
-
 #define trimadjL(x) trim(sadjustl(x))
 #define trimadjR(x) trim(sadjustr(x))
 
@@ -78,13 +76,13 @@ if (check(handle, 'ODB_poolinfo')) then
     allocate(ids(rc))
     jj = 0
     do j=1,rc
-      if (physproc(j) == ODBMP_myproc) then
+      if (ODBMP_physproc(j) == ODBMP_myproc) then
         jj = jj + 1
         ids(jj) = j
       endif
     enddo
     do j=1,rc
-      if (physproc(j) /= ODBMP_myproc) then
+      if (ODBMP_physproc(j) /= ODBMP_myproc) then
         jj = jj + 1
         ids(jj) = j
       endif

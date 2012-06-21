@@ -1,6 +1,6 @@
 subroutine precond (kdprob,px,kmat)
 
-!**** precond -- preconditioner for conjugate-gradient minimization
+!**** precond -- preconditioner for minimization
 
 !     PURPOSE.
 !     --------
@@ -50,78 +50,50 @@ subroutine precond (kdprob,px,kmat)
 !        97-11-26 Mike Fisher - USE YOM_DISTRIBUTED_VECTORS
 !     ------------------------------------------------------------------
 
-
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
+USE YOMVAR   , ONLY : LMPCGL
+USE YOMCVA   , ONLY : NVADIM
 USE YOMVCGL  , ONLY : VCGLPC   ,RCGLPC   ,NVCGLPC
 USE YOM_DISTRIBUTED_VECTORS
 
-
 IMPLICIT NONE
-
-
 
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: kdprob
 INTEGER_M :: kmat
 
 
-REAL_B, ALLOCATABLE, DIMENSION(:) :: zevals
-REAL_B :: dlps
+REAL_B :: zevals(NVCGLPC),zdp(NVCGLPC)
 
-TYPE (distributed_vector) :: px,zwork
+TYPE (distributed_vector) :: px
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ibuf, icount, iend, ilenb, invecs, istart, jk
+INTEGER_M :: jk
 
+IF (LMPCGL) THEN
+  if (kmat ==  1) then
+    zevals(:) = RCGLPC(:)
+  else if (kmat == -1) then
+    zevals(:) = 1.0_JPRB/RCGLPC(:)
+  else if (kmat == 2) then
+    zevals(1:NVCGLPC) = sqrt(RCGLPC(:))
+  else if (kmat == -2) then
+    zevals(1:NVCGLPC) = 1.0_JPRB/sqrt(RCGLPC(:))
+  else
+    write (NULOUT,*) 'Error: invalid value for kmat in precond: ',kmat
+    call ABOR1('PRECOND: invalid value for kmat' )
+  endif
 
-call ALLOCATE_VECTOR (zwork,kdprob)
-istart = px%local_start
-iend   = px%local_end
+  do jk=1,NVCGLPC
+    zdp(jk) = DOT_PRODUCT(px,VCGLPC(jk))
+  enddo
 
-!--- read number of eigenvectors
-
-invecs = NVCGLPC
-
-ALLOCATE (zevals(invecs))
-
-!--- read eigenvalues
-
-zevals(:) = RCGLPC(:)
-
-!--- don't try to reduce eigenvalues of the Hessian too much
-
-zevals(:) = MIN(zevals(:),10._JPRB)
-
-if (kmat == -1) then
-  do jk=1,invecs
-    zevals(jk) = _ONE_/zevals(jk)
+  do jk=1,NVCGLPC
+    px = px + VCGLPC(jk)*((zevals(jk)-1.0_JPRB)*zdp(jk))
   ENDDO
-else if (kmat == 2) then
-  do jk=1,invecs
-    zevals(jk) = sqrt(zevals(jk))
-  ENDDO
-else if (kmat == -2) then
-  do jk=1,invecs
-    zevals(jk) = _ONE_/sqrt(zevals(jk))
-  ENDDO
-else if (kmat /= 1) then
-  write (NULOUT,*) 'Error: invalid value for kmat in precond: ',kmat
-  call ABOR1('PRECOND: invalid value for kmat' )
-endif
 
-
-!--- apply preconditioner
-
-zwork%local(:) = px%local(:)
-
-do jk=1,invecs
-  dlps = DOT_PRODUCT (zwork,VCGLPC(jk))
-  px%local(:) = px%local(:)+VCGLPC(jk)%local(:)*dlps*(zevals(jk)-_ONE_)
-ENDDO
-
-DEALLOCATE (zevals)
-call DEALLOCATE_VECTOR (zwork)
+ENDIF
 return
 end

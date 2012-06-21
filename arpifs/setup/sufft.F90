@@ -43,7 +43,7 @@ SUBROUTINE SUFFT
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMCT0   , ONLY : NFFTCR   ,NPRINTLEV,LALLOPR
+USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMDIM   , ONLY : NDGLL    ,NDGSUR   ,NDLON
 USE YOMFFT   , ONLY : TRIGS    ,NFAX     ,NFFTW
@@ -59,48 +59,27 @@ INTEGER_M :: JGL
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLP
 
-#include "namfft.h"
-
 !     ------------------------------------------------------------------
 
 !*       1.    INITIALIZE FFT.
 !              ---------------
 
-!     1.1 Set implicit default values
 
 NFFTW=64
-
-!     1.2 Modify default values according to LECMWF
-
-IF (LECMWF) THEN
-ELSE
-  NFFTW=1020
-ENDIF
 
 !     1.3 Allocate FAX and TRIGS to cover local latitude range
 
 LLP = NPRINTLEV >= 1.OR. LALLOPR
-ALLOCATE(TRIGS(NDLON*NFFTCR,1:NDGLL))
+ALLOCATE(TRIGS(NDLON,1:NDGLL))
 IF(LLP)WRITE(NULOUT,9) 'TRIGS    ',SIZE(TRIGS),SHAPE(TRIGS)
 ALLOCATE(NFAX(19,1:NDGLL))
 IF(LLP)WRITE(NULOUT,9) 'NFAX     ',SIZE(NFAX),SHAPE(NFAX)
 
-CALL POSNAM(NULNAM,'NAMFFT')
-READ(NULNAM,NAMFFT)
-NFFTW=MAX(64,NFFTW)
 WRITE(UNIT=NULOUT,FMT='('' NFFTW = '',I6)')NFFTW
 
-IF(NFFTCR == 1) THEN
-  DO JGL=1,NDGLL
-    CALL SET99(TRIGS(1,JGL),NFAX(1,JGL),NLOEN(JGL))
-  ENDDO
-ELSEIF(NFFTCR == 2)THEN
-  DO JGL=1,NDGLL
-    CALL FFTFAX(NLOEN(JGL),NFAX(1,JGL),TRIGS(1,JGL))
-  ENDDO
-ELSE
-  CALL ABOR1('ERROR NFFTCR')
-ENDIF
+DO JGL=1,NDGLL
+  CALL SET99(TRIGS(1,JGL),NFAX(1,JGL),NLOEN(JGL))
+ENDDO
 
 !     ------------------------------------------------------------------
 

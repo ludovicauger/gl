@@ -1,0 +1,145 @@
+# family eps_sv
+
+#========================================================================
+#  Define aliases for general data handling
+#========================================================================
+if(MAKE_IDATA) then
+  alias DATAOK defstatus queued
+else
+  alias DATAOK defstatus complete
+endif
+
+if( IFRF ) then
+  alias IFRFOK defstatus complete
+else
+  alias IFRFOK defstatus queued
+endif
+
+if( EPSFC ) then
+  alias EPSFCOK defstatus complete
+else
+  alias EPSFCOK defstatus queued
+endif
+#========================================================================
+#  Define aliases for the initial data and archive tasks
+#========================================================================
+
+        extern /$OWNER/$EXPVER/main:YMD
+        extern /$OWNER/$EXPVER/main
+        extern /$OWNER/$EXPVER/eps_fc/fc:YMD
+        extern /$OWNER/$EXPVER/eps_fc/fc
+        extern /$OWNER/$EXPVER/eps_fc/make
+
+        alias PARALLEL  edit QUEUE $QUEUE
+        alias QDEFAULT  edit QUEUE $DEFQUEUE
+        alias IOPED     edit QUEUE $IOPE
+
+        edit FSFAMILY mc
+        edit ARCHTYPE mc
+        edit HOUR     ""
+        edit NPROCA   $NPROCA
+        edit NPROCB   $NPROCB    
+ 
+        define joblimsv {          
+          edit MEM $MEM_SV
+          edit MRF $MRF_SV
+          edit NPES $NPES_SV
+          edit CPUTIME $CPUTIME_SV
+          edit STACK $STACK_SV
+          PARALLEL
+        }
+
+   onsc $LOGROOT
+
+   family make
+      trigger ../make == complete
+      task setup  ; QDEFAULT
+      family bins
+        trigger ../../make/links==complete and ./setup==complete
+        task ifs ; EPSFCOK
+      endfamily
+      task logfiles
+         onws
+         trigger bins == complete and setup == complete
+    endfamily
+
+    family sv
+      family inigroup
+        define rcmd { repeat string YMD \$DATES1 }
+        rcmd
+        trigger (inigroup:YMD lt ( main:YMD + 3 ))
+
+        task getini ; trigger ../../make/setup==complete ; DATAOK ; QNORM
+          if( EPSTRIG ) then
+            time $EPSTRIGTIME
+          endif
+        task inidata_sv ; trigger ../../make/bins/ifs==complete and getini==complete and \
+                                  (/$OWNER/$EXPVER/eps_fc/make == complete or \
+                                   /$OWNER/$EXPVER/eps_fc/make == unknown ) ; DATAOK ; IFRFOK
+          interpol
+        task logfiles
+          onws
+          trigger getini == complete and inidata_sv == complete
+      endfamily
+
+      family main
+        define rcmd { repeat string YMD \$DATES1 }
+        rcmd
+        trigger (( inigroup:YMD gt main:YMD ) or \
+                ( inigroup == complete or inigroup == unknown ))
+        if ( EPSTROP ) then
+          task svnh
+          defstatus complete
+            edit FCLENGTH $FCLENGTH
+            edit MEMBER 0
+            joblimsv
+          task targets
+            onhades
+          task sv1
+            edit FCLENGTH $FCLENGTH
+            edit MEMBER 1
+            joblimsv
+            trigger targets==complete
+          task sv2
+            edit FCLENGTH $FCLENGTH
+            edit MEMBER 2
+            joblimsv
+            trigger targets==complete
+          task sv3
+            edit MEMBER 3
+            edit FCLENGTH $FCLENGTH
+            joblimsv
+            trigger targets==complete
+          task sv4
+            edit FCLENGTH $FCLENGTH
+            edit MEMBER 4
+            joblimsv
+            trigger targets==complete
+        else
+          task svnh
+            edit FCLENGTH $FCLENGTH
+            edit MEMBER 0
+            joblimsv
+        endif
+        task logfiles
+          onws
+          if ( EPSTROP ) then
+            trigger svnh == complete and sv1==complete and sv2==complete and sv3==complete and sv4==complete
+          else
+            trigger svnh == complete
+          endif
+      endfamily
+      family lag
+        define rcmd { repeat string YMD \$DATES1 }
+        rcmd
+        trigger (( main:YMD gt lag:YMD ) or \
+                ( main == complete or main == unknown ))
+        task svsave
+        task clean ; IOPED
+          trigger ./svsave == complete
+        task logfiles
+         onws
+         trigger clean == complete
+      endfamily
+    endfamily
+endfamily

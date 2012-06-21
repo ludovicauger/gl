@@ -8,6 +8,7 @@
 #define GEN_CODB_GET  cODB_iget
 #define GEN_CODB_PUT  cODB_iput
 #define GEN_INC        1
+#define GEN_CTRLW_SORT ODB_ictrlw_sort
 
 #elif REAL_VERSION == 4
 
@@ -19,6 +20,7 @@
 #define GEN_CODB_GET  cODB_rget
 #define GEN_CODB_PUT  cODB_rput
 #define GEN_INC        1
+#define GEN_CTRLW_SORT ODB_rctrlw_sort
 
 #elif REAL_VERSION == 8
 
@@ -30,6 +32,7 @@
 #define GEN_CODB_GET  cODB_dget
 #define GEN_CODB_PUT  cODB_dput
 #define GEN_INC        2
+#define GEN_CTRLW_SORT ODB_dctrlw_sort
 
 #else
 
@@ -53,7 +56,7 @@ logical, intent(in), optional :: colget(:), colpack(:)
 INTEGER_M, intent(out),optional :: index(:)
 logical, intent(in), optional :: sorted
 INTEGER_M :: rc, ipoolno
-INTEGER_M :: i, j, nra, nview_info
+INTEGER_M :: i, j, nra, nview_info, jcol
 INTEGER_M :: nrows_in, ncols_out, offset, info(3)
 INTEGER_M :: nrows_out, ireplicate_PE
 INTEGER_M :: ldimd, nlastrow, targetPE
@@ -69,6 +72,10 @@ INTEGER_M, allocatable  :: nrowvec(:)
 GEN_TYPE, allocatable :: dtmp(:,:)
 GEN_TYPE, allocatable :: tol(:)
 INTEGER_M, allocatable :: colidx(:), dupl_with(:), dupl_index(:), k(:)
+INTEGER_M, allocatable :: opponent(:)
+INTEGER_M :: joppo, noppo, istart_proc
+INTEGER_M :: fast_physproc, xfast
+fast_physproc(xfast) = mod(xfast-1,ODBMP_nproc)+1
 
 has_select_distinct = .FALSE.
 has_index = present(index)
@@ -226,7 +233,15 @@ if (check(handle, GEN_GETNAME)) then
     endif
 
     nrows_in = maxval(nrowvec(:))
-    allocate(dtmp(nrows_in,0:ncols_out))
+    nra = nrows_in + mod(nrows_in+1,2)
+    allocate(dtmp(nra,0:ncols_out))
+
+    if (nrows_in > 0) then
+      dtmp(1:nrows_in,0) = 0
+      do jcol=1,ncols_out
+        if (.not.takethis(jcol)) dtmp(1:nrows_in,jcol) = 0
+      enddo
+    endif
 
     nlastrow = 0
 
@@ -234,7 +249,7 @@ if (check(handle, GEN_GETNAME)) then
       CALL &
          GEN_CODB_GET &
              &(handle, ipoolno,&
-             &dtname, dtmp, offset, nrows_in,&
+             &dtname, dtmp, offset, nra,&
              &nrowvec(ODBMP_myproc), ncols_out, &
              &scalef, iflag, 1,&
              &rc)
@@ -244,41 +259,57 @@ if (check(handle, GEN_GETNAME)) then
                 &GEN_GETNAME,&
                 &'Cannot get local replicated data for VIEW="'//&
                 &trim(dtname)//'"',&
-                &j)
+                &ipoolno)
         rc = -2
         return
       endif
 
-      do j=1,ODBMP_nproc
-        targetPE = physproc(j)
-        CALL ODBMP_exchange(targetPE,&
-               &d,nlastrow,dtmp,nrowvec(ODBMP_myproc),ncols_out,takethis)
-      enddo      
+      CALL ODBMP_exchange2(d,nlastrow,dtmp,nrowvec,ncols_out,takethis)
     else
-      do j=1,npes
-        targetPE = physproc(j)
+      allocate(opponent(ODBMP_nproc+1))
 
-        CALL &
-           GEN_CODB_GET &
-               &(handle, ipoolno,&
-               &dtname, dtmp, offset, nrows_in,&
-               &nrowvec(j), ncols_out, &
-               &scalef, iflag, j,&
-               &rc)
+      nlastrow = 0
+      istart_proc = 0
+      OPPONENT_LOOP: do while (istart_proc < npes)
+        noppo = ODBMP_setup_exchange(opponent, start_proc=istart_proc)
+        istart_proc = istart_proc + ODBMP_nproc
 
-        if (rc /= nrowvec(j)) then
-          CALL ODB_abort(&
-                  &GEN_GETNAME,&
-                  &'Cannot get parallel data for VIEW="'//&
-                  &trim(dtname)//'"',&
-                  &j)
-          rc = -2
-          return
-        endif
+        do joppo=1,noppo
+          j = opponent(joppo)
+          if (j > 0 .and. j <= npes) then
+            targetPE = fast_physproc(j)
 
-        CALL ODBMP_exchange(targetPE,&
-               &d,nlastrow,dtmp,nrowvec(j),ncols_out,takethis)
-      enddo
+            CALL &
+               GEN_CODB_GET &
+                 &(handle, ipoolno,&
+                 &dtname, dtmp, offset, nra,&
+                 &nrowvec(j), ncols_out, &
+                 &scalef, iflag, j,&
+                 &rc)
+
+            if (rc /= nrowvec(j)) then
+              CALL ODB_abort(&
+                   &GEN_GETNAME,&
+                   &'Cannot get parallel data for VIEW="'//&
+                   &trim(dtname)//'"',&
+                   &j)
+              rc = -2
+              return
+            endif
+
+            CALL ODBMP_exchange1(targetPE,&
+                                 d,nlastrow,&
+                                 dtmp,nrowvec(j),ncols_out,takethis)
+          endif
+
+          if (istart_proc < npes .OR. joppo < noppo) then
+!-- Do all but very last barrier
+            CALL ODBMP_sync()
+          endif
+        enddo ! do joppo=1,noppo
+      enddo OPPONENT_LOOP
+
+      deallocate(opponent)
     endif
 
     deallocate(dtmp)
@@ -298,6 +329,8 @@ if (check(handle, GEN_GETNAME)) then
       rc = -3
       return
     endif
+
+    call ODB_ctrlw_sort(d, nrows_out, takethis)
   endif
 
   if (has_select_distinct .AND. &
@@ -421,7 +454,6 @@ CALL cODB_trace(handle, 0,&
 END FUNCTION GEN_GET
 
 
-
 FUNCTION GEN_PUT(handle, dtname, d, nrows, ncols,&
     &poolno, colput, colpack, sorted) &
     &RESULT(rc)
@@ -434,19 +466,24 @@ INTEGER_M, intent(in), optional :: poolno
 logical, intent(in), optional :: colput(:), colpack(:)
 logical, intent(in), optional :: sorted
 INTEGER_M :: rc, ipoolno
-INTEGER_M :: i, j
-INTEGER_M :: nrows_out, minpool(1), maxpool(1)
+INTEGER_M :: i, j, jcol
+INTEGER_M :: nrows_out, nra
 INTEGER_M :: nrows_in, ncols_out, offset
 INTEGER_M :: ldimd, ireplicate_PE, info(3)
 INTEGER_M :: scalef, icount, npes, nlastrow
 logical is_table, is_replicated, do_sort
 GEN_TYPE :: rnumber
-INTEGER_M :: maxrows_recv, maxrows_send, glbNpools, targetPE
-GEN_TYPE, allocatable :: drecv(:,:), dsend(:,:)
+INTEGER_M :: glbNpools, targetPE
+GEN_TYPE, allocatable :: dtmp(:,:)
 INTEGER_M, allocatable :: ipool(:), npoollen(:), npoolptr(:)
 INTEGER_M, allocatable :: nrowvec(:)
-INTEGER_M, allocatable :: iflag(:), ctrlw(:), ctrlw_index(:)
+INTEGER_M, allocatable :: iflag(:)
 logical  , allocatable :: takethis(:)
+INTEGER_M, allocatable :: opponent(:)
+INTEGER_M :: joppo, noppo, istart_proc
+INTEGER_M :: fast_physproc, xfast
+INTEGER_M :: ipoolno_save
+fast_physproc(xfast) = mod(xfast-1,ODBMP_nproc)+1
 
 is_table = .FALSE.
 if (len(dtname) >= 1) then
@@ -470,6 +507,8 @@ if ( is_table .and. (&
   rc = -1
   return
 endif
+
+ipoolno_save = ipoolno
 
 ldimd = size(d, dim=1)
 nrows_in = nrows
@@ -574,7 +613,7 @@ if (check(handle, GEN_PUTNAME)) then
 
         do j=1,nrows_in
           ipoolno = ipool(j)
-          if (physproc(ipoolno) /= ODBMP_myproc) then
+          if (fast_physproc(ipoolno) /= ODBMP_myproc) then
             icount = icount + 1
             ipool(j) = -1
           endif
@@ -593,62 +632,33 @@ if (check(handle, GEN_PUTNAME)) then
 !   a considerable amount of memory !!
 
       if (do_sort .or. icount > 0 .or. is_replicated) then
-        allocate(ctrlw(nrows_in))
-        allocate(ctrlw_index(nrows_in))
-        CALL cODB_get_control_word(d(1,0), GEN_INC, 0, nrows_in, 0, ctrlw)
-        CALL keysort(rc, ctrlw, nrows_in, method=1, &
-                     index=ctrlw_index, init=.TRUE.)
-        d(1:nrows_in,:) = d(ctrlw_index(1:nrows_in),:)
-        deallocate(ctrlw)
-        deallocate(ctrlw_index)
+        call ODB_ctrlw_sort(d, nrows_in, takethis)
         nrows_in = nrows_in - icount
       endif
     else
-      allocate(ctrlw(nrows_in))
-      allocate(ctrlw_index(nrows_in))
-      CALL cODB_get_control_word(d(1,0), GEN_INC, 0, nrows_in, 0, ctrlw)
-      CALL keysort(rc, ctrlw, nrows_in, method=1, &
-                   index=ctrlw_index, init=.TRUE.)
-      d(1:nrows_in,:) = d(ctrlw_index(1:nrows_in),:)
-      deallocate(ctrlw)
-      deallocate(ctrlw_index)
+      call ODB_ctrlw_sort(d, nrows_in, takethis)
 
-      allocate(ipool(nrows_in))
-
-      glbNpools = db(handle)%glbNpools
-      allocate(npoollen(glbNpools))
-      allocate(npoolptr(glbNpools))
+      allocate(npoollen(npes))
+      allocate(npoolptr(npes))
 
       if (nrows_in > 0) then
+        allocate(ipool(nrows_in))
         CALL cODB_get_poolnos(d(1,0), GEN_INC, &
             & 0, nrows_in, 0, &
             & scalef, ipool)
-        minpool(1) = minval(ipool)
-        maxpool(1) = maxval(ipool)
+        do ipoolno=1,npes
+          npoollen(ipoolno) = count(ipool(:) == ipoolno)
+        enddo
+        deallocate(ipool)
       else
-        minpool(1) = glbNpools
-        maxpool(1) = 0
+        npoollen(:) = 0
       endif
-
-      if (minpool(1) < 1 .or. maxpool(1) > glbNpools) then
-        CALL ODB_abort(&
-                &GEN_PUTNAME, &
-                &'Pool numbers in column#0 corrupted; VIEW="'&
-                &//trim(dtname)//'"')
-        rc = -1
-        return
-      endif
-
-      do ipoolno=1,glbNpools
-        npoollen(ipoolno) = count(ipool(:) == ipoolno)
-      enddo
 
       npoolptr(1) = 0
-      do ipoolno=2,glbNpools
+      do ipoolno=2,npes
         npoolptr(ipoolno) = npoolptr(ipoolno-1) + npoollen(ipoolno-1)
       enddo
 
-      deallocate(ipool)
       allocate(nrowvec(npes))
 
       CALL cODB_get_rowvec(handle, -1,&
@@ -659,85 +669,102 @@ if (check(handle, GEN_PUTNAME)) then
       nrows_in = sum(nrowvec(:))
 
       CALL ODBMP_global('SUM', nrowvec)
-      CALL ODBMP_global('MIN', minpool)
-      CALL ODBMP_global('MAX', maxpool)
 
-      maxrows_recv = 0
+      nrows_out = 0
       do j=1,npes
-        if (physproc(j) == ODBMP_myproc) then
-          maxrows_recv = max(maxrows_recv, nrowvec(j))
+        if (fast_physproc(j) == ODBMP_myproc) then
+          nrows_out = nrows_out + nrowvec(j)
         endif
       enddo
 
-      maxrows_send = maxval(npoollen(:))
+      deallocate(nrowvec)
 
-      allocate(drecv(maxrows_recv,0:ncols_out))
-      allocate(dsend(maxrows_send,0:ncols_out))
+      nra = nrows_out + mod(nrows_out+1,2)
+      allocate(dtmp(nra,0:ncols_out))
 
-      nrows_out = 0
-      do ipoolno=minpool(1),maxpool(1)
-        j = ipoolno
-        targetPE = physproc(j)
+      if (nrows_out > 0) then
+        dtmp(1:nrows_out,0) = 0
+        do jcol=1,ncols_out
+          if (.not.takethis(jcol)) dtmp(1:nrows_out,jcol) = 0
+        enddo
+      endif
 
-        dsend(1:npoollen(j),:) = d(npoolptr(j)+1:npoolptr(j)+npoollen(j),:)
+      allocate(opponent(ODBMP_nproc+1))
 
-        nlastrow = 0
-        CALL ODBMP_exchange(targetPE,&
-                &drecv,nlastrow,dsend,npoollen(j),ncols_out,takethis)
+      nlastrow = 0
+      istart_proc = 0
+      OPPONENT_LOOP: do while (istart_proc < npes)
+        noppo = ODBMP_setup_exchange(opponent, start_proc=istart_proc)
+        istart_proc = istart_proc + ODBMP_nproc
 
+        do joppo=1,noppo
+          j = opponent(joppo)
+          if (j > 0 .and. j <= npes) then
+            targetPE = fast_physproc(j)
+
+            CALL ODBMP_exchange1(targetPE,&
+                            &dtmp,nlastrow,&
+                            &d(npoolptr(j)+1:npoolptr(j)+npoollen(j),:),&
+                            &npoollen(j),ncols_out,takethis)
+          endif
+
+          if (istart_proc < npes .OR. joppo < noppo) then
+!-- Do all but very last barrier
+            CALL ODBMP_sync()
+          endif
+        enddo ! do joppo=1,noppo
+      enddo OPPONENT_LOOP
+
+      deallocate(opponent)
+      deallocate(npoollen)
+      deallocate(npoolptr)
+
+      if (nlastrow == nrows_out) then
         if (nlastrow > 0) then
-          CALL keysort(rc, drecv, nlastrow, key=1, method=1)
+          CALL ODB_ctrlw_sort(dtmp, nlastrow, takethis)
 
+          offset = 0
+          ipoolno = -1
           CALL &
-             GEN_CODB_PUT &
-                   &(handle, ipoolno,&
-                   &dtname, drecv, offset, maxrows_recv,&
-                   &nlastrow, ncols_out, &
-                   &scalef, iflag, -1,&
-                   &rc)
+            GEN_CODB_PUT &
+                &(handle, ipoolno,&
+                &dtname, dtmp, offset, nra,&
+                &nlastrow, ncols_out, &
+                &scalef, iflag, -1,&
+                &rc)
 
           if (rc /= nlastrow) then
             CALL ODB_abort(&
-                      &GEN_PUTNAME, &
-                      &'Cannot put parallel data for VIEW="'//&
-                      &trim(dtname)//'"',&
-                      &rc)
+                  &GEN_PUTNAME, &
+                  &'Cannot put parallel data for VIEW="'//&
+                  &trim(dtname)//'"',&
+                  &rc)
             rc = -2
             return
           endif
-
-          nrows_out = nrows_out + rc
         endif
-      enddo
-      rc = nrows_out
-
-1000  format(i5,a,3i8)
-1001  format((i5,5f15.2))
-
-      if (rc /= nrows_in) then
-        write(0,*)'nrows_in, rc=',nrows_in,rc
+      else
+        write(0,*)'nrows_out, nlastrow=',nrows_out, nlastrow
         CALL ODB_abort(&
                 &GEN_PUTNAME, &
                 &'Unable to put ALL parallel data in VIEW="'//&
                 &trim(dtname)//'"',&
-                &nrows_in-rc)
+                &nrows_out-nlastrow)
         rc = -3
         return
       endif
 
-      deallocate(npoollen)
-      deallocate(npoolptr)
-      deallocate(drecv)
-      deallocate(dsend)
-      deallocate(nrowvec)
+      deallocate(dtmp)
 
-      nrows_in = 0 ! Put already done
-    endif
-  endif
+      rc = nrows_out
+
+      nrows_in = 0 ! Put already performed
+    endif ! if (is_replicated .or. npes == 0) then ... else
+  endif ! if (is_table) then ... else
 
   if (nrows_in > 0) then
 
-!--   This is for TABLEs or replicated VIEWs only
+!--   This is for TABLEs or replicated VIEWs or non-shuffled VIEWs only
 
     if (nrows_in >= scalef) then
       rc = scalef - nrows_in
@@ -751,7 +778,7 @@ if (check(handle, GEN_PUTNAME)) then
 
     CALL &
        GEN_CODB_PUT &
-          &(handle, -1,&
+          &(handle, ipoolno_save,&
           &dtname, d(1,0), offset, ldimd,&
           &nrows_in, ncols_out,             &
           &scalef, iflag, -1,&
@@ -778,6 +805,26 @@ CALL cODB_trace(handle, 0,&
     &GEN_PUTNAME//':'//trim(dtname), idummy, 0)
 END FUNCTION GEN_PUT
 
+SUBROUTINE GEN_CTRLW_SORT(d, nrows_in, takethis)
+implicit none
+GEN_TYPE, intent(inout) :: d(:,0:)
+INTEGER_M, intent(in)   :: nrows_in
+logical, intent(in)     :: takethis(0:)
+INTEGER_M :: ctrlw(nrows_in), ctrlw_index(nrows_in)
+INTEGER_M :: rc, j, imaxcol
+if (nrows_in > 0) then
+  CALL cODB_get_control_word(d(1,0), GEN_INC, 0, nrows_in, 0, ctrlw)
+  CALL keysort(rc, ctrlw, nrows_in, method=1, &
+               index=ctrlw_index, init=.TRUE.)
+  imaxcol = min(size(d,dim=2),size(takethis)) - 1
+  do j=0,imaxcol
+    if (j > 0 .and. .not. takethis(j)) cycle
+!OCL NOVREC
+    d(1:nrows_in,j) = d(ctrlw_index(1:nrows_in),j)
+  enddo
+endif
+END SUBROUTINE GEN_CTRLW_SORT
+
 #ifndef NO_UNDEF
 #undef GEN_TYPE
 #undef GEN_GET
@@ -787,6 +834,7 @@ END FUNCTION GEN_PUT
 #undef GEN_CODB_GET
 #undef GEN_CODB_PUT
 #undef GEN_INC
+#undef GEN_CTRLW_SORT
 #endif
 
 #endif

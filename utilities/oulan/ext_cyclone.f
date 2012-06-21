@@ -10,7 +10,7 @@
 #include "oulan_yomdate.h"
 #include "oulan_yomcsts.h"
 
-      PARAMETER ( JP_NBX_PAR = 1        , JP_LN_STRUCT = 42            )
+      PARAMETER ( JP_NBX_PAR = 1        , JP_LN_STRUCT = 80            )
 
       CHARACTER  CLLAT            *  12 , CLLON                    *  12
       CHARACTER  CDTYPM           *  10 , CL_NULL                 *    5
@@ -18,7 +18,7 @@
       CHARACTER  CL_TYPE_MESS     *  20 , CL_VERS_MESS             *  20
       CHARACTER  CL_MIN_DATE      *  14 , CL_MAX_DATE              *  14
       CHARACTER  CL_LAST_ARRIVED  *   1 , CL_LISTE_PARAM(1)        *  15
-      CHARACTER  CL_LISTE_STAT(1) *   4 , CL_DONNEES(6,KNBMESS)    *  80
+      CHARACTER  CL_LISTE_STAT(1) *   4 , CL_DONNEES(5,KNBMESS)    *  80
       CHARACTER  CL_AUTORISATION  *  30
       INTEGER    I_PAS_DE_TPS , I_NB_PARAM , I_TYPE_SORTIE , I_NBRE_STAT
       INTEGER    I_CODE_RETOUR_EXT , I_NB_MESS
@@ -82,8 +82,6 @@
       CL_DONNEES(4,J2) = '                              '//
      & '                                                     '
       CL_DONNEES(5,J2) = '                              '//
-     & '                                                     '
-      CL_DONNEES(6,J2) = '                              '//
      & '                                                     '
         DO J1=1,JP_LN_STRUCT
           Z_DONNEES(J1,J2) = RABSI
@@ -185,10 +183,12 @@
         IVALCL = NINT( Z_DONNEES(8,JO) )
         INOCL  = IVALCL / 1000
         ILNCL  = MOD( IVALCL , 1000 )
-        IF ( ILNCL.GE.8 ) THEN
-          CLINDIC(3:10) = CL_DONNEES(INOCL,JO)(1:8)
-        ELSE
-          CLINDIC(3:2+ILNCL) = CL_DONNEES(INOCL,JO)(1:ILNCL)
+        IF ( INOCL.GE.1 .AND. INOCL.LE.5 ) THEN
+          IF ( ILNCL.GE.8 ) THEN
+            CLINDIC(3:10) = CL_DONNEES(INOCL,JO)(1:8)
+          ELSE
+            CLINDIC(3:2+ILNCL) = CL_DONNEES(INOCL,JO)(1:ILNCL)
+          ENDIF
         ENDIF
 
         IF ( I_CQ_BDM(14,JO).NE.NABSI ) ICQLAT = INCQ(I_CQ_BDM(14,JO))
@@ -221,7 +221,7 @@
 
         IF ( Z_DONNEES(23,JO).NE.RABSI .AND. I_CQ_BDM(23,JO).NE.2 ) THEN
           INBP = INBP + 1
-          IVNM(INBP) = NVNUMB(8)
+          IVNM(INBP) = NVNUMB(3)
           ZPOB(INBP) = Z_DONNEES(23,JO)
           ZVAR(INBP) = 0.
           ICQCV      = 0

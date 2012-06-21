@@ -1,4 +1,4 @@
-SUBROUTINE ECSET(KTSLOTNO,KOBTOT,KOBTOV,KOFFTOT,KOFFTOV)
+SUBROUTINE ECSET(KTSLOTNO,KOBTOT,KOFFTOT)
 
 !**** *ECSET* - PREPARATION OF THE NON-CORRELATED OBSERVATION SETS.
 !****           IN THIS VERSION THE OBS SETS ARE PREPARED AND THEIR
@@ -21,7 +21,7 @@ SUBROUTINE ECSET(KTSLOTNO,KOBTOT,KOBTOV,KOFFTOT,KOFFTOV)
 !**         THE COMMON YOMOBSET IS AN IMPLICIT OUTPUT OF ECSET AS IT
 !**         CONTAINS THE DESCRIPTION OFTHE OBS SETS.
 
-!     EXTERNALS.  SMTOV  - GENERATE TOVS SETS
+!     EXTERNALS.  NONE
 !     ----------
 
 !     AUTHOR: JEAN PAILLEUX AND PATRICK MOLL
@@ -33,13 +33,15 @@ SUBROUTINE ECSET(KTSLOTNO,KOBTOT,KOBTOV,KOFFTOT,KOFFTOV)
 !        M. Hamrud     : 95-09-18 New CMA format
 !     E.Andersson 960201 : Incorporating Scat under SURFACEO
 !     R. Randriamampianina: 97-04-17 ALADIN 3DVAR
+!     E.Andersson 010207 : Fully vectorized version.
+!                          Sets defined according to SAT_data_groups
 
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULERR   ,NULOUT
-USE YOMDIMO  , ONLY : NMXSET   ,NMXLEN   ,NACTIM   ,NOBTOT
+USE YOMDIMO  , ONLY : NMXSET   ,NMXLEN   ,NACTIM
 USE YOMCMA   , ONLY : NMXOTP
 USE YOMCT0   , ONLY : LELAM    ,NCONF
 USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,NSETOT   ,MMXBDY
@@ -48,127 +50,187 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
             &         NSCATT   ,NRARAD
 USE YOMANCS  , ONLY : RMDI
 USE YOMDB
+USE YOMCMHDR , ONLY : NARETBP  ,NARETOC
 USE YOMCOSJO , ONLY : LTC
+USE YOMTVRAD , ONLY : NSATGRP  ,NSATOBGRP
 
 IMPLICIT NONE
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KOBTOT
-INTEGER_M :: KOBTOV
-INTEGER_M :: KOFFTOT
-INTEGER_M :: KOFFTOV
+INTEGER_M :: KOBTOT,KOFFTOT,KTSLOTNO
 
-INTEGER_M :: ITYPLIST(NMXOTP),IOTP(KOBTOT),ICMNLV(NMXLEN)
+INTEGER_M :: ITYPLIST(NMXOTP),IOTP_GRP(KOBTOT),INGRP(NMXOTP)
+LOGICAL   :: LLDONE(KOBTOT)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ILISTLEN, ISET, ISETP, ITYP, JOBS, JTYP
+INTEGER_M :: ILISTLEN,ISET,ICMOCH,IOTP
+INTEGER_M :: IBINTAG,ICOUNT,IREST,INSET,ISTSET,IENDSET
+INTEGER_M :: ISCALE,IGRP,INSETOT,IC
+INTEGER_M :: JOTP,JGRP,JOBS,JSET
+INTEGER_M :: INFO, IRET
 REAL_B :: ZINFO
 
-!     This list defines the reverse order in which the sets are 
-!     processed in TASKOB.
-!     We want the cheapest (scat) done last and the dearest (temp) first.
+!     -------------------------------------------------------------
+!*       1. INITIALIZE
+!*          ----------
 
-INTEGER_M :: KTSLOTNO, INFO, IRET, IOBTOT
+!*          1.1   Initialize ODB
 
 #include "openmp_obs.h"
 
 CALL GETDB('ECSET', 0, IRET, INFO, 0,ZINFO,0, &
             -1, KTSLOTNO, -1, -1, -1)
 
-! IF (IRET == 0) RETURN
-
-IOBTOT = NOBTOT
-IF (KTSLOTNO >= 1) IOBTOT = KOBTOT
-
-IF (IRET /= IOBTOT) THEN
+IF (IRET /= KOBTOT) THEN
   WRITE(NULERR,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM GETDB'')')
-  WRITE(NULERR,*)'For timeslot=',KTSLOTNO,' expecting =',IOBTOT,', but got =',IRET
+  WRITE(NULERR,*) 'For timeslot=',KTSLOTNO,' expecting =',KOBTOT, &
+                & ', but got =',IRET
   CALL ABORTDB('ECSET','INCONSISTENCIES FROM GETDB',IRET)
 ENDIF
 
-ITYPLIST(1)=NSCATT
-ITYPLIST(2)=NAIREP
-ITYPLIST(3)=NDRIBU
-ITYPLIST(4)=NPAOB
-ITYPLIST(5)=NSYNOP
-ITYPLIST(6)=NSATOB
-ITYPLIST(7)=NPILOT
-ITYPLIST(8)=NTEMP
-ILISTLEN=8
+!*          1.2   Define the order of processing
 
+!     This list defines the reverse order in which the sets are 
+!     processed in TASKOB.
+!     We want the cheapest (scat) done last and the dearest (radiances) first.
+!     For some observation types the obs_operators require that certain
+!     subgroups are treated separately.
+!     RTTOV for example, can only do one SatID at a time.
+
+ITYPLIST( 1)=NSCATT   ; INGRP( 1)=1
+ITYPLIST( 2)=NAIREP   ; INGRP( 2)=1
+ITYPLIST( 3)=NDRIBU   ; INGRP( 3)=1
+ITYPLIST( 4)=NPAOB    ; INGRP( 4)=1
+ITYPLIST( 5)=NSYNOP   ; INGRP( 5)=1
+ITYPLIST( 6)=NSATOB   ; INGRP( 6)=NSATOBGRP
+ITYPLIST( 7)=NPILOT   ; INGRP( 7)=1
+ITYPLIST( 8)=NTEMP    ; INGRP( 8)=1
+ITYPLIST( 9)=NSATEM   ; INGRP( 9)=NSATGRP
+ITYPLIST(10)=NRARAD   ; INGRP(10)=1
+ILISTLEN=10
+
+!*          1.3   The bins are charaterized by their ObsType/Group combination
+!                 These will be called BinTags in the following
+
+ISCALE=100
 DO JOBS=1,KOBTOT
-  IOTP(JOBS) = ROBSU(JOBS,MDBOTP)
+  ICMOCH  = ROBSU(JOBS,MDBOCH)
+  IGRP    = IBITS(ICMOCH,NARETBP,NARETOC)
+  IOTP_GRP(JOBS) = IGRP*ISCALE + ROBSU(JOBS,MDBOTP)
+  LLDONE(JOBS)=.FALSE.
 ENDDO
 
-ISET = 1
-OBTYPE_LOOP: DO JTYP = 1,ILISTLEN
-  ITYP=ITYPLIST(JTYP)
-  IF(ITYP == NSATEM .OR. ITYP == NRARAD) CYCLE OBTYPE_LOOP
+!*          1.4   LELAM does not want some data to belong to sets.
 
-  ISETP = 0
-  DO JOBS=1,KOBTOT
-    IF(LELAM .AND. ROBSU(JOBS,MDBTLA) == RMDI) CYCLE
-    IF(IOTP(JOBS) == ITYP) THEN
-      IF(ISETP+1 <= NMXLEN) THEN
-        ISETP = ISETP+1
-      ELSE
-        MLNSET(ISET) = NMXLEN
-        MTYPOB(ISET) = ITYP
-        MMXBDY(ISET) = MAXVAL(ICMNLV(1:NMXLEN))
-        ISET = ISET + 1
+IF(LELAM) THEN
+  WHERE(ROBSU(1:KOBTOT,MDBTLA) == RMDI)
+    IOTP_GRP(1:KOBTOT) = RMDI
+    LLDONE(1:KOBTOT)=.TRUE.
+  ENDWHERE
+ENDIF
 
-!   CHECK THAT DIMENSION NMXSET IS SUFFICIENT
-        IF(ISET > NMXSET) THEN
-          WRITE(NULERR,'(A)')&
-           &' TOO MANY OBSERVATIONS, INCREASE NMXSET IN YOMOBSET'
-          CALL ABOR1('ECSET: ABOR1 CALLED')
-        ENDIF
+!     -------------------------------------------------------------
+!*       2. Divide into bins. Divide bins into sets. Vectorized.
+!*          ----------------------------------------------------
 
-        ISETP = 1
-      ENDIF
-      ROBSU(JOBS,MDB_ABNOB_AT_INDEX) = KOFFTOT+JOBS
-      ROBSU(JOBS,MDB_KSET_AT_INDEX) = ISET
-      ICMNLV(ISETP)= ROBSU(JOBS,MLNK_HDR2BODY(2))
+MLNSET(:)=NMXLEN
+INSETOT=0
+
+!*          2.1   Loop ObsTypes and Groups
+!                 Count bins and numbe of data in each bin.
+!                 If bin contains more than NMXLEN data it is subdivided
+
+DO JOTP=1,ILISTLEN
+  IOTP=ITYPLIST(JOTP)
+  DO JGRP=1,INGRP(JOTP)
+    IBINTAG = JGRP*ISCALE + IOTP
+
+    ICOUNT=COUNT(IOTP_GRP(:) == IBINTAG)
+    IF(ICOUNT == 0) CYCLE
+
+    IF(ICOUNT <= NMXLEN) THEN
+      INSET=1
+      IREST=ICOUNT
+    ELSE
+      INSET=ICOUNT/NMXLEN
+      IREST=MOD(ICOUNT,NMXLEN)
+      IF(IREST /= 0) INSET=INSET+1
     ENDIF
+
+!*          2.2   Start set number and
+!                 and end set number
+
+    ISTSET=INSETOT+1
+    IENDSET=INSETOT+INSET
+    INSETOT=IENDSET
+    IF(INSETOT > NMXSET) THEN
+      WRITE(NULERR,'(A,I10)')&
+       &' TOO MANY OBSERVATION SETS, INCREASE NMXSET IN YOMOBSET',NMXSET
+      CALL ABOR1('ECSET: NMXSET TOO SMALL')
+    ENDIF
+
+!*          2.3   Length of set, Type of observation in set
+
+    IF(IREST /= 0) MLNSET(IENDSET) = IREST
+    MTYPOB(ISTSET:IENDSET) = IBINTAG
+
+!*          2.4   Record in ODB which set each obs belongs to.
+!                 Create the so_called 'absolute obs number'.
+
+    IC=0
+    DO JOBS=1,KOBTOT
+      IF(IOTP_GRP(JOBS) == IBINTAG) THEN
+        IC=IC+1
+        ISET=ISTSET+(IC-1)/NMXLEN
+        ROBSU(JOBS,MDB_KSET_AT_INDEX) = ISET
+        ROBSU(JOBS,MDB_ABNOB_AT_INDEX) = KOFFTOT+JOBS
+        LLDONE(JOBS)=.TRUE.
+      ENDIF
+    ENDDO
   ENDDO
-  IF(ISETP /= 0) THEN
-    MLNSET(ISET) = ISETP
-    MTYPOB(ISET) = ITYP
-    MMXBDY(ISET) = MAXVAL(ICMNLV(1:ISETP))
-    ISET = ISET + 1
-  ENDIF
-ENDDO OBTYPE_LOOP
+ENDDO
 
-!   SET NSETOT TO ACTUAL NUMBER OF OBSERVATION SETS.
-NSETOT = ISET - 1
+!     -------------------------------------------------------------
+!*       3. ALMOST FINISHED
+!*          ---------------
 
-IF ( NSETOT > NMXSET ) THEN
-  WRITE(NULOUT,*) ' *** CAUTION! THE BEAVER IS DAMAGED!!!'
-  WRITE(NULOUT,*) ' *** YOU WENT OUT OF BOUNDS IN ARRAYS :'
-  WRITE(NULOUT,*) ' *** MTYPOB, MLNSET, MABNOB (YOMOBSET).'
-  WRITE(NULOUT,*) '     NSETOT=',NSETOT,' WHILE NMXSET=',NMXSET
-  CALL ABOR1('ECSET')
-ENDIF
+!*          3.1   Total number of sets created.
 
-!     ------------------------------------------------------------------
-!*       2. CORRELATED OBS TYPES
-!           --------------------
+NSETOT = INSETOT
+MLNSET(NSETOT+1:NMXSET)=0
 
-!   THE ORGANISATION OF THE OBS SETS HAS TO BE DONE IN SPECIAL ROUTINES
-!   (SUFFIXED "SM" LIKE "SPECIAL MANAGEMENT") AS THEY ARE DEPENDENT ON
-!   THINGS SUCH AS SATELLITE NAME OR RETRIEVAL TYPE FOR TOVS.
-!   ONLY THE TOVS (CLEAR RADIANCES) ARE CONSIDERED HERE THROUGH THE
-!   ROUTINE SMTOV: GENERAL MANAGEMENT OF TOVS DATA.
-!   TOVS RAW RAD SHOULD BE TREATED IN THE SAME WAY.
+!*          3.2   Check that no obs have slipped through the net.
+!                 If this happens, go and check the group-definitions in
+!                 suobarea.F90, and the INGRP-list above.
 
-!*    2.1 TOVS DATA
-IF(KOBTOV > 0) THEN
-  CALL SMTOV(KOBTOT,KOBTOV,KOFFTOT,KOFFTOV)
-ENDIF
+IF(COUNT(LLDONE) /= KOBTOT) &
+  & CALL ABOR1('ECSET: NOT ALL DATA ASSIGNED TO A SET')
 
-!     -----------------------------------------------------------------
+!*          3.3   Keep info about max number of data_items per obs, in set.
+!                 Used for dimensioning in hop-routines.
+
+DO JSET=1,NSETOT
+  MMXBDY(JSET) = MAXVAL(ROBSU(1:KOBTOT,MLNK_HDR2BODY(2)),   &
+  &                MASK=ROBSU(1:KOBTOT,MDB_KSET_AT_INDEX) == JSET)
+ENDDO
+
+!*          3.3   Print (in French and FORTRAN)
+!
+!WRITE(NULOUT,*) '  '
+!WRITE(NULOUT,*) ' RESULTAT DE LA FABRICATION DES PAQUETS D OBS'
+!WRITE(NULOUT,*) '  '
+!DO JSET = 1 , NSETOT
+!  WRITE(NULOUT,*) ' PAQUET NO ',JSET,',  TYPE NO ',MTYPOB(JSET),&
+!   &',  CONTIENT ',MLNSET(JSET),' OBS','   MMXBDY(',JSET,')=',MMXBDY(JSET)
+!ENDDO
+
+!*          3.4   Close ODB
 
 CALL PUTDB('ECSET', 0, IRET, INFO, 0,ZINFO,0)
+
+!     -------------------------------------------------------------
+!*       4. PREPARE FOR TIME CORRELATION
+!*          ----------------------------
 
 IF (NCONF/100 == 1 .AND. NACTIM > 1 .AND. LTC) CALL SETTC
 

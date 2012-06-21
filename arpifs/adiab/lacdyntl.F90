@@ -40,24 +40,17 @@ USE YOMDIM   , ONLY : NFLEVG   ,NFLSA    ,NFLEN    ,LGPO3    ,&
             &LSPI     ,LSPA
 USE YOMSLPHY , ONLY : LSLPHY
 USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LSPRT    ,&
-! === begin of obsolete SLNI3TL scheme ========================================
-            &LVENIN   ,&
-! ===  end  of obsolete SLNI3TL scheme ========================================
             &LNHDYN   ,LRPLANE  ,LSIDG   ,LVSLWBC
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RCVD     ,&
-            &RKAPPA   ,RV
-USE YOMDYN   , ONLY : RCORDIH  ,RCORDIF  ,SIALPH   ,&
-            &SILNPR   ,SIDELP   ,SIRDEL   ,SITLAF   ,SIDPHI   ,&
-            &NVLAG    ,NWLAG    ,NTLAG    ,&
-            &NSPDLAG  ,NSVDLAG  ,BETADT   ,&
-            &SITR     ,SIRPRG   ,SIRPRN   ,VESL     ,&
-            &RCMSLP0  ,XIDT     ,LADVAMV  ,&
-            &LADVF    ,LIMPF    ,L2TLFF   ,LSETTLS  ,&
-            &RCMSLP0  ,XIDT     ,LADVAMV  ,&
-            &LELTRA
+            &RV
+USE YOMDYN   , ONLY : RCORDIH  ,RCORDIF  ,NVLAG    ,&
+            &NWLAG    ,NTLAG   ,&
+            &BETADT   ,VESL    ,XIDT     ,&
+            &LADVAMV  ,LADVF   ,LIMPF    ,L2TLFF   ,&
+            &LSETTLS  ,LELTRA  ,RCMSLP0
 USE YOMSTA   , ONLY : RTSUR
-USE YOMGEM   , ONLY : VETAH    ,VDELB    ,VETAF    ,RSTRET
+USE YOMGEM   , ONLY : VETAH    ,VDELB    ,RSTRET
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
 USE YOMPHY   , ONLY : NDPSFI   ,LMPHYS
 USE YOMTRSL  , ONLY : NTRSLTYPE
@@ -225,6 +218,7 @@ USE YOMTRSL  , ONLY : NTRSLTYPE
 !     --------------
 !        Original : 99/08/11.
 !        Clive Temperton 00-11-06 : bugfix for ozone advection.
+!        A. Untch 2000-12: changes to call to LASSIETL
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        R. El Khatib : 01-08-07 Pruning options
 !  ------------------------------------------------------------------
@@ -372,17 +366,14 @@ CHARACTER*8,INTENT(IN) :: CDLOCK
 ! * LOCAL REAL ARRAYS:
 ! * computed in LASURE:
 REAL_B :: ZREDIV(KPROMA)
-! === begin of obsolete SLNI3TL scheme ========================================
-REAL_B :: ZUSDP,ZUSDE
-! ===  end  of obsolete SLNI3TL scheme ========================================
 ! * computed in LASSIETL or LANHSITL:
 REAL_B :: ZTOD0  (KPROMA,NFLEVG)
 REAL_B :: ZGAGT0L(KPROMA,NFLEVG),ZGAGT0M(KPROMA,NFLEVG)
 REAL_B :: ZTOD5  (KPROMA,NFLEVG)
 REAL_B :: ZGAGT5L(KPROMA,NFLEVG),ZGAGT5M(KPROMA,NFLEVG)
 REAL_B :: ZBDT(KPROMA)
-REAL_B :: ZSDIV0(KPROMA,0:NFLEVG)
-REAL_B :: ZSDIV5(KPROMA,0:NFLEVG)
+REAL_B :: ZSDIV0(KPROMA)
+REAL_B :: ZSDIV5(KPROMA)
 
 ! * LOCAL INTEGER SCALARS:
 INTEGER_M :: IDPSFI
@@ -411,17 +402,11 @@ IF(CDLOCK /= 'LACDYNTL') CALL ABOR1('LACDYNTL: BAD NUMBER OF ARGUMENTS!')
 CALL LASURE(CDCONF,BETADT,LSIDG &
            &,KPROMA,KSTART,KPROF,NFLEVG,RSTRET,PDT,VESL &
            &,LSPL,LSPI,LSPA,LGPL,LGPI,LGPA,LADVAMV &
-! === begin of obsolete SLNI3TL scheme ========================================
-           &,LVENIN &
-! ===  end  of obsolete SLNI3TL scheme ========================================
            &,LEPHYS,LMPHYS,LAGPHY,NDPSFI,L2TLFF &
-           &,PGM,VETAH,VETAF,PRDELP &
+           &,PGM &
            &,ZDTS2,ZBETA,ZBT &
            &,LLADVL,LLADVI,LLADVA,IDPSFI,LL2TLFF1 &
            &,ZBDT,ZREDIV,ZESGP,ZESGM &
-! === begin of obsolete SLNI3TL scheme ========================================
-           &,ZUSDE,ZUSDP &
-! ===  end  of obsolete SLNI3TL scheme ========================================
            &)
 ! In semi-Lagrangian, ozone is always advected if present:
 LLADVO3=LSPO3.OR.LGPO3     !! also set in LAPINETL
@@ -433,8 +418,7 @@ LLADVO3=LSPO3.OR.LGPO3     !! also set in LAPINETL
 
 CALL LASSIETL(KPROMA,KSTART,KPROF,NFLEVG &
  &,LTWOTL,LSPRT,LIMPF &
- &,RD,RV,RKAPPA,SIRPRN,SITR,SIRPRG &
- &,SIDELP,SILNPR,SIALPH,SIRDEL &
+ &,RD,RV &
  &,PUT0,PVT0,PDIVT0,PQT0 &
  &,PTT0L,PTT0M,PSPT0L,PSPT0M &
  &,PUT5,PVT5,PDIVT5,PQT5 &
@@ -511,14 +495,6 @@ CALL LATTESTL(KPROMA,KSTART,KPROF,NFLEVG,NFLSA,NFLEN &
            &,PSPNLT95,PCL95,PX95 &
            &,'LATTESTL')
 
-! === begin of obsolete SLNI3TL scheme ========================================
-!     ------------------------------------------------------------------
-
-!*       6.    RESIDUAL VERTICAL ADVECTIONS FOR NON INT VERT SCHEME.
-!              -----------------------------------------------------
-
-!  (No T/L of non-interpolating scheme)
-! ===  end  of obsolete SLNI3TL scheme ========================================
 
 !     ------------------------------------------------------------------
 

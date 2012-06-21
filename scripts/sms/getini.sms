@@ -1,0 +1,88 @@
+%manual
+NAME
+
+  getini - Fetch data for first data assimilation cycle
+
+DEPENDS ON
+
+  links
+
+DESCRIPTION
+
+  Fetch data for first data assimilation cycle from MARS
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+# QSUB -lT 200
+# QSUB -lt 200
+# QSUB -lM 300mb
+# QSUB -lV 130mb
+
+[[ $ARCH = FUJITSU ]] && TMPDIR=$MRFSDIR
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/coldstart_tiles  <<\_eof_coldstart_tiles
+%include <coldstart_tiles>
+_eof_coldstart_tiles
+
+cat  >$TMPDIR/getini  <<\_eof_getini
+%include <getini>
+_eof_getini
+
+cat  >$TMPDIR/getmars  <<\_eof_getmars
+%include <getmars>
+_eof_getmars
+
+cat  >$TMPDIR/getcfs  <<\_eof_getcfs
+%include <getcfs>
+_eof_getcfs
+
+cat  >$TMPDIR/getdata  <<\_eof_getdata
+%include <getdata>
+_eof_getdata
+
+cat  >$TMPDIR/getgrbe  <<\_eof_getgrbe
+%include <getgrbe>
+_eof_getgrbe
+
+cat  >$TMPDIR/getskfvecs  <<\_eof_getskfvecs
+%include <getskfvecs>
+_eof_getskfvecs
+
+cat  >$TMPDIR/ma_get_ana <<\_eof_ma_get_ana
+%include <ma_get_ana>
+_eof_ma_get_ana
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Fetch the initial data for a data assimilation cycle
+#========================================================================
+
+# protect running experiments from deletion
+exp_part=`echo %FAMILY% | cut -d"/" -f2`
+if [[ $exp_part != @(an|eps_sv|wam) ]] && [[ $ARCH = FUJITSU ]] ; then
+  command="updarcindex -d $BASETIME -x $EXPVER -u $OWNER -D -h %SCHOST%"
+  lockfl_name=$XROOT/prepifs/lock_file_archindex
+  funlock -c "$command" -l $lockfl_name
+fi
+
+getini
+
+%include <endt.h>

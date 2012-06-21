@@ -12,6 +12,8 @@ CREATE VIEW obsort_rtovs_body AS
     FROM index, hdr, sat, rtovs, rtovs_body
    WHERE obstype = $satem
      AND (obschar.codetype = $rtovs OR obschar.codetype = $tovs)
-     AND ($all = 1 OR status.active = 1)
+     AND (   ($all = 1)
+	  OR ($all = 0 AND status.active = 1)
+	  OR ($all = 2 AND subtype@hdr = 1) )
      AND  paral($pe, target)
 ;

@@ -65,7 +65,7 @@ IMPLICIT NONE
 !*       1. Select cost-function
 !           --------------------
 
-IF((NCONF == 101.OR.NCONF == 801).AND.NFTHER == 2)THEN
+IF(NCONF == 801.AND.NFTHER == 2)THEN
   IF(NJROPT == 1)THEN
 !           Usual 3D quadratic spectral cost-function
     WRITE(NULOUT,*) ' COSTRA ====       '
@@ -92,13 +92,6 @@ IF((NCONF == 101.OR.NCONF == 801).AND.NFTHER == 2)THEN
     ENDIF
   ELSE
     CALL ABOR1('ERROR COSTRA - NJROPT CASE NOT IMPLEMENTED')
-  ENDIF
-ELSEIF(NCONF == 121.OR.NCONF == 821.OR.NCONF == 122.OR.NCONF == 123 )THEN
-  IF(NJROPT == 1)THEN
-!         2-D quadratic cost-function 
-    CALL COSJR2
-  ELSE
-    CALL ABOR1('ERROR COSTRA - 2D NJROPT CASE NOT IMPLEMENTED')
   ENDIF
 ELSE
   CALL ABOR1('ERROR COSTRA - NCONF NOT IMPLEMENTED')

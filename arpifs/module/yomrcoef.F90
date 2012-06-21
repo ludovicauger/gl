@@ -14,8 +14,6 @@ SAVE
 
 !    LRCOEF                       : switch for write out and read
 !                                   the radiation coefficients in file
-!    LIORC                        : switch for write out and read
-!                                   the radiation coefficients in-core
 
 !*   Logical switch connected with the simplified radiation
 
@@ -39,10 +37,6 @@ SAVE
 !                                   packing
 !    NEXPBTHR                     : number of bits used for exponent when
 !                                   packing
-!    NIOGPTR                      : mio package file reference for 3D fields
-!    NIOGPSR                      : mio package file reference for matrices
-!    CIOGPTR                      : pathname for 3D fields
-!    CIOGPSR                      : pathname for matrices
 
 !*   Buffer for radiation coefficients
 
@@ -53,7 +47,6 @@ SAVE
 !                                     radiation coefficients
 !    SOLRAD(NLENGSRB)               : buffer for 3D fields
 !    THERRAD(NSLBR/NGPBLKS/1,NLENGTRB): buffer for matrix
-!    NSTAGSRB(NDGSA:NDGEN)          : start adresses for packets within buffer
 !                                     for 3D fields
 
 !*   Buffer for simplified thermal radiation
@@ -64,7 +57,6 @@ SAVE
 !                                  matrices for the whole domain
 
 LOGICAL LRCOEF
-LOGICAL LIORC
 LOGICAL LTLADDIA
 LOGICAL LGLOBRAD
 
@@ -77,16 +69,11 @@ INTEGER_M :: NPCKFSR
 INTEGER_M :: NPCKFTHR
 INTEGER_M :: NEXPBSR
 INTEGER_M :: NEXPBTHR
-INTEGER_M :: NIOGPSR
-INTEGER_M :: NIOGPTR
-CHARACTER*120 CIOGPSR
-CHARACTER*120 CIOGPTR
 
 INTEGER_M :: NLENGSRB
 INTEGER_M :: NLENGTRB
 
 REAL_B,ALLOCATABLE:: SOLRAD(:)
-INTEGER_M,ALLOCATABLE:: NSTAGSRB(:)
 REAL_B,ALLOCATABLE:: THERRAD(:,:)
 
 REAL_B,ALLOCATABLE:: TRWEIGHT(:,:)

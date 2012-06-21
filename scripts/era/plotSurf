@@ -1,0 +1,205 @@
+:
+#plotSurf               version:  20010712
+set  -euxv
+
+#=======================================================================
+#
+#     Script plotSurf
+#     --------------------
+#                         
+#     Purpose     : Maps of monthly means surface analyses
+#     -------              
+#                               
+#     Usage       : plotSurf
+#     -----                    
+#                                            
+#     Parameters  : none
+#     ----------
+#                                                                
+#=======================================================================
+
+export CONFIG_INTERP=FILEIO
+export PPPDIR=/var/tmp/mars/ppdir/sgimips6
+use newmagics
+
+#======================================================================
+#   Some directories and environment variables
+#======================================================================
+
+YYYY=$( substring  $BASETIME  1  4 )
+  MM=$( substring  $BASETIME  5  6 )
+
+
+MoS=/era/data/bin/MonthlySuite
+DaD=$ERAPRODUCTS/$EXPVER/endmonth/da
+PnD=$ERAPRODUCTS/$EXPVER/endmonth/plots/${YYYY}/${MM}/surface_png
+PsD=$ERAPRODUCTS/$EXPVER/endmonth/plots/${YYYY}/${MM}/surface_ps
+
+CHECK_DIR $PnD
+CHECK_DIR $PsD
+
+cat >   nageops << end_of_nageo
+ &napix lulog=6,print=.f.,printio=.f.,
+        label1='ERA-40 monthly/daily mean.  ${YYYY}_${MM}',
+        wkstn='ps_oa_c',ps_file='ps.ps',
+        ls_file='/era/work/erp/land_sea_mask_N80',
+        filenameA='${DaD}/${EXPVER}_ansf_mm71_${YYYY}${MM}+00',
+        streamA=1071,typeA=02,resolA=80,validA=.true.,
+        yearAb=${YYYY},monthAb=${MM},dayAb=01,hourAb=00,fclenA=00,
+        thicoast=4,colcoast='BROWN',
+        nproj=2,isolin(1)='ON',isolin(2)='ON',
+        nhsh(1)='AI',clon=10.,
+        nhsh(2)='PS',polscal(2)=50.,
+        zercon=.f.,shade='ON',hilo='ON',hilorad=30.,hilosize=0.3, 
+end_of_nageo
+
+cat >   nageopng << end_of_nageo
+ &napix lulog=6,print=.f.,printio=.f.,wkstn='PNG',
+        label1='ERA-40 monthly/daily mean.  ${YYYY}_${MM}',
+        ls_file='/era/work/erp/land_sea_mask_N80',
+        filenameA='${DaD}/${EXPVER}_ansf_mm71_${YYYY}${MM}+00',
+        streamA=1071,typeA=02,resolA=80,validA=.true.,
+        yearAb=${YYYY},monthAb=${MM},dayAb=01,hourAb=00,fclenA=00,
+        thicoast=4,colcoast='BROWN',
+        nproj=2,isolin(1)='ON',isolin(2)='ON',
+        nhsh(1)='AI',clon=10.,
+        nhsh(2)='PS',polscal(2)=50.,
+        zercon=.f.,shade='ON',hilo='ON',hilorad=30.,hilosize=0.3, 
+end_of_nageo
+
+cat >   napix_Temp_2m << end_of_napix
+        label2='2-metre temperature',
+        parA=167,levA =000,scaA=1.,sub=273.16,
+        nclp=10,clockwp=.t.,nclm=10,clockwm=.t.,isolin(1)='ON',
+        conlism=-80.,-60.,-50.,-40.,-30.,-20.,-15.,-10., -5., -1.,
+        conlisp=  1.,  5., 10., 15., 20., 25., 30., 35., 40., 60.,
+        hslminp='GREEN',hslmaxp='RED',
+        hslminm='MAGENTA',hslmaxm='CYAN',
+ &end
+end_of_napix
+
+cat >   napix_Soiltemp_1 << end_of_napix
+        label2='Soil_1 and sea surface temperature.',
+        parA=139,levA =000,sub=273.15,
+        nclp=16,clockwp=.t.,nclm=10,clockwm=.t.,isolin(1)='ON',
+        conlism=-80.,-60.,-50.,-40.,-30.,-20.,-15.,-10., -5.,-1.8,
+        conlisp=  0.,  5., 10., 15., 20., 25., 26., 27., 28., 29.,
+                 30., 31., 33., 35., 40., 60.,
+        hslminp='GREEN',hslmaxp='RED',
+        hslminm='MAGENTA',hslmaxm='CYAN',
+ &end
+end_of_napix
+
+cat >   napix_SeaIce << end_of_napix
+        label2='Sea ice fraction. ',
+        nproj=1,nhsh(1)='PS',polscal(1)=50.,
+        parA=031,levA=000,scaA=1.,lsmask=80,
+        nclp=6,clockwp=.f.,hslminp='YELLOW',hslmaxp='MAGENTA',
+        conlisp=0.1,0.3,0.5,0.7,0.9,1.1,
+ &end
+end_of_napix
+
+cat >   napix_P_msl << end_of_napix
+        label2='mean sea level pressure',nproj=2,isolin(1)='ON',isolin(2)='ON',
+        parA=151,levA =000,scaA=0.01,polscal(2)=70.,
+        shade='OFF',shaland=.true.,shacol='BEIGE',
+        conint=3.0,concol(1)='BLACK',conthi(1)=2,conshp(1)='SOLID',
+ &end
+end_of_napix
+
+cat >   napix_Wind_10m << end_of_napix
+        label2='10-metre wind mean vector. Arrows for direction, colour for speed.',
+        parA=165,levA=000,polscal(2)=70.,
+        nclp=10,clockwp=.f.,isolin(1)='OFF',isolin(2)='OFF',
+        hslminp='YELLOW',hslmaxp='RED',arrdir=.true.,
+        conlisp= 2., 3., 4., 5., 6., 8.,10.,12.,14.,20.,
+        vect=.true.,arrtyp='arrows',arrcol='BLACK',arrden=3.,arrlen=4.,arrthi=1,
+ &end
+end_of_napix
+
+cat >   napix_Windspeed_10m << end_of_napix
+        label2='10-metre wind speed',
+        parA=207,levA=000,polscal(2)=70.,
+        nclp=10,clockwp=.f.,
+        hslminp='YELLOW',hslmaxp='MAGENTA',
+        conlisp= 2., 3., 4., 5., 6., 8.,10.,12.,14.,20.,
+ &end
+end_of_napix
+
+cat >   napix_PWC << end_of_napix
+        label2='Precipitable water',nproj=1,
+        parA=137,levA=000,
+        nclp=14,clockwp=.f.,
+        conlisp=01.,05.,10.,15.,20.,25.,30.,35.,40.,45.,
+                50.,55.,60.,80.,
+        hslminp='YELLOW',hslmaxp='MAGENTA',
+ &end
+end_of_napix
+
+cat >   napix_Clouds << end_of_napix
+        label2='Total cloud cover in octas',isolin(1)='OFF',isolin(2)='OFF',
+        parA=164,levA=000,scaA=8.,
+        nclp=07,clockwp=.f.,
+        conlisp=0.5,1.0,3.0,5.0,7.0,7.5,8.1,
+        hslminp='YELLOW',hslmaxp='MAGENTA',
+ &end
+end_of_napix
+
+cat >   napix_Snowdepth << end_of_napix
+        label2='Snow - equivalent mass in kg/m^2 (~cm.)',
+        parA=141,levA=000,scaA=1000.,
+        nclp=09,clockwp=.f.,hslminp='YELLOW',hslmaxp='MAGENTA',
+        conlisp=1.,5.,10.,20.,50.,100.,200.,500.,12000.,
+ &end
+end_of_napix
+
+cat >   napix_Soilwet_1 << end_of_napix
+        label2='Soil_1 water (in percent of field capacity)',
+        parA=039,levA=000,scaA=100.,
+        isolin(1)='OFF',isolin(2)='OFF',
+        nclp=8,clockwp=.f.,nclm=4,clockwm=.f.,lsmask=81,
+        conlisp=  10.,  30.,  50.,  70., 90.,100.,150.,200.,
+        conlism=-300.,-100., -50., -10.,
+        hslminp='GREEN',hslmaxp='MAGENTA',
+        hslminm='RED',hslmaxm='YELLOW',
+ &end
+end_of_napix
+
+cat >   napix_Ozone << end_of_napix
+        label2='Total ozone (in Dobson units)',nproj=2,polscal(2)=80.,
+        parA=206,levA =000,scaA=46696.241,
+        nclp=15,clockwp=.f.,
+        conlisp=150.,175.,200.,225.,250.,275.,300.,325.,350.,375.,
+                400.,425.,450.,475.,500.,
+        hslminp='RED',hslmaxp='MAGENTA',
+ &end
+end_of_napix
+
+for PAR in  Temp_2m Soiltemp_1  P_msl   Wind_10m  Windspeed_10m  \
+            PWC     Snowdepth   SeaIce  Soilwet_1 Ozone  Clouds
+do
+  cat nageops napix_${PAR} > napix
+  $MoS/eramap.x < napix
+  mv ps.ps ${PsD}/${PAR}.ps
+  gzip ${PsD}/${PAR}.ps
+  chmod 644 ${PsD}/${PAR}.ps.gz
+
+  cat nageopng napix_${PAR} > napix
+  $MoS/eramap.x < napix
+  if [ $PAR = 'SeaIce' ]
+  then
+    mv png.1.png ${PnD}/${PAR}_polar.png
+  else
+    mv png.1.png ${PnD}/${PAR}_globe.png
+    mv png.2.png ${PnD}/${PAR}_polar.png || true
+  fi
+  chmod 644 ${PnD}/${PAR}_?????.png
+done
+rm -f na*
+
+# finally tar all .ps-files and save them in ecfs.
+tar cvf zzz ${PsD}/${PAR}.ps.gz
+emv -o zzz ec:$FDBASE/monitor/${YYYY}/SurfMaps_${YYYY}${MM}.ps.gz.tar
+echmod 644 ec:$FDBASE/monitor/${YYYY}/SurfMaps_${YYYY}${MM}.ps.gz.tar
+
+exit

@@ -1,0 +1,222 @@
+:
+#mmeans_ml        version:  960315
+#=============================================
+#
+#    Script mmeans_ml                                                
+#    --------------
+#                                                                      
+#    compute mmeans
+#                                                                      
+#    Usage  : mmeans_ml
+#                                                                      
+#    Parameters:  [-r begin] if restart start from begin
+#                 -t type -s stream -l levels
+#                 [-d fclen ] && [-f freq] 
+#                 [-e nens]
+#                                                     
+#    Externals: 
+#
+#    Author: Nils Wedi
+#            function average from Christian Jakob
+#=============================================
+set -ex
+
+USAGE1="$0 -t type -s stream -l levels [-r begin] [-d fclen ] [-f freq]"
+errflg=0
+type=none
+stream=none
+levels=none
+fclen=none
+freq=none
+ifrf=no
+begin=0
+str=oper
+
+inidate=`echo $BASETIME | cut -c 1-8`
+inihour=`echo $BASETIME | cut -c 9-10`
+
+while getopts c:t:s:l:f:d:e:r: option
+do
+   case $option in
+    l) levels=$OPTARG;;
+    t) type=$OPTARG;;
+    s) stream=$OPTARG;;
+    r) begin=$OPTARG ; ifrf=yes ;;
+    f) freq=$OPTARG;;
+    d) fclen=$OPTARG;;
+    e) nens=$OPTARG;;
+   \?) errflg=1;;
+   esac
+done
+
+#=====================================================
+# Check parameters
+#=====================================================
+if [ $errflg -ne 0 ] ; then
+  echo $USAGE1 >&2
+  exit 1
+fi
+
+if [ $type = cf ] ; then
+  ensemble="ensemble=0,"
+  str=enfo
+elif [ $type = pf ] ; then
+  ensemble="ensemble=1/TO/${nens},"
+  str=enfo
+fi
+
+#=====================================================
+# Find parameters to be postprocessed 
+#=====================================================
+noparam=`read_ifsnam -i ifsnam NO3DSPM`
+param=`read_ifsnam -i ifsnam M3DSPM`
+
+if [ "${noparam}" = "" ] ; then 
+  LSPQ=`read_ifsnam -i ifsnam LSPQ`
+  if [ "${LSPQ}" = ".TRUE." ] ; then
+    param="130,133,135,138,155"
+    noparam=7
+  else
+    param="130,135,138,155"
+    noparam=6
+  fi 
+fi
+
+if [ $noparam -ne 0 ] ; then 
+
+set -v 
+#=====================================================
+#  setup directives for metview
+#=====================================================
+set +v
+
+cat > dirs << EOF
+
+pathname="$TMPDIR"
+expver="$EXPVER"
+inidate="$inidate"
+inihour=$inihour
+dbegin=$((begin/24))
+dend=$((fclen/24))
+hbegin=$begin
+hend=$fclen
+step=$freq
+paramlist=list($param)
+nlevels=$levels
+levelist=[1,"to",$levels]
+
+function average(fields,njump,nsteps)
+meanall=nil
+        for i=1 to njump do
+                onelev=fields[i,i+((nsteps-1)*njump),njump]
+                meanlev=mean(onelev)
+                meanall=meanall&meanlev
+        end for
+        return meanall
+end average
+
+#============================================
+# find out how many month to run for
+#============================================
+month_list = nil
+ini_step_list = nil
+month_list=vector((hend-hbegin)/(24*30)+1)
+ini_step_list=vector((hend-hbegin)/(24*30)+1)
+year_list=vector((hend-hbegin)/(24*30)+1)
+
+nhour = hbegin
+date_d=date(inidate)
+k=1
+repeat
+
+  if day(date_d) = 1 then    
+    month_list[k]=month(date_d)
+    year_list[k]=year(date_d)
+    ini_step_list[k]=nhour
+    k=k+1
+  end if
+
+  date_d = date_d + hour(step)
+  nhour  = nhour + step 
+
+until nhour > hend
+#============================================
+# loop over the month and compute monthly means
+#============================================
+for i=1 to (k-2) do
+
+  if inihour < 10 then
+    hour_str='0'&inihour
+  else
+    hour_str=inihour
+  end if
+
+  if month_list[i] < 10 then
+    month_str='0'&month_list[i]
+  else
+    month_str=month_list[i]
+  end if
+
+  year_str=year_list[i]
+
+  fname=file(pathname&'/ml_'&expver&inidate&hour_str&'_'&year_str&month_str)
+  print(pathname&'/ml_'&expver&inidate&hour_str&'_'&year_str&month_str)
+
+# get steps, depending on month in question
+
+  begin_step = ini_step_list[i]
+  end_step = ini_step_list[i+1] - step
+  steps = [begin_step,"to",end_step,"by",step]
+
+  nsteps=(end_step-begin_step)/step
+#============================================
+# loop over the parameter-list and retrieve 
+# data for the particular month
+#============================================
+  mean_param=nil
+  loop x_param in paramlist
+
+    in_common = (
+                class   :       "rd",
+                type    :       "fc",
+                expver  :       expver,
+                date    :       inidate,
+                time    :       inihour,
+                step    :       steps
+                )
+
+    data = retrieve(
+                   in_common,
+	      	   levtype	:	"ml",
+                   levelist:   levelist,
+                   param   :  x_param
+		   )
+    if x_param = 152 then
+      nlevels_local=1
+    else
+      nlevels_local=nlevels
+    end if
+
+    new_set=average(data,nlevels_local,nsteps)
+
+    mean_param=mean_param&new_set
+
+  end loop
+#============================================
+# write output
+#============================================
+  write(fname,mean_param)
+
+end for
+
+EOF
+
+metview -b dirs
+
+fi
+
+set -v 
+#================================================================
+# mmeans finished 
+#================================================================
+set +v

@@ -1,4 +1,4 @@
-SUBROUTINE GETMINI
+SUBROUTINE GETMINI (PVAZX, CDFILE, KDIM)
 
 !***  *GETMINI* get starting point of minimisation.
 
@@ -11,7 +11,9 @@ SUBROUTINE GETMINI
 
 !        Explicit arguments :
 !        --------------------
-!        none.
+!        PVAZX  : control variable
+!        CDFILE : file name (optional)
+!        KDIM   : dimension of vector to be read (optional)
 
 !        Implicit arguments :
 !        --------------------
@@ -25,7 +27,6 @@ SUBROUTINE GETMINI
 
 !     Externals.
 !     ----------
-!      none
 
 !     Reference.
 !     ----------
@@ -43,56 +44,77 @@ SUBROUTINE GETMINI
 !        Modified 96-10-15 by F.Rabier  : move read tbmin to suhess
 !        Modified 98-01-10 by M.Hamrud  : Minimisation parallelized
 !        Modified 00-08-09 by Y.Tremolet: Cleaning
+!        Modified 01-02-07 by M.Fisher  : Combine GETMINC and GETMINI
+!        Modified 01-02-12 by M.Fisher  : Arguments PVAZX, CDFILE and KDIM
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NPROC
 USE YOMNMIA  , ONLY : NITNMI   ,LNMIRQ
-USE YOMVAR   , ONLY : NUPTRA   ,LTRREF
-USE YOMCVA   , ONLY : NVADIM   ,VAZX
+USE YOMVAR   , ONLY : NUPTRA   ,LTRREF   ,LMULTINC
+USE YOMCVA   , ONLY : NVADIM
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMVWRK  , ONLY : CFVWRK
 USE YOMMP    , ONLY : MYPROC
 USE YOMMSC   , ONLY : NREALEN
+USE YOMDIM   , ONLY : NFLEVG   ,NS3D     ,NS2D
+USE YOMRINC  , ONLY : NTLPEC2G ,NTLVADIM
 USE YOM_DISTRIBUTED_VECTORS
 
 IMPLICIT NONE
+
+TYPE (DISTRIBUTED_VECTOR), INTENT(INOUT) :: PVAZX
+CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: CDFILE
+INTEGER_M, OPTIONAL, INTENT(IN) :: KDIM
+
+! === END OF INTERFACE BLOCK ===
+
+TYPE (DISTRIBUTED_VECTOR) :: ZVAZXD
+REAL_B :: ZZSPA3(NFLEVG,NTLPEC2G,NS3D)
+REAL_B :: ZZSPA2(NTLPEC2G,NS2D)
 
 CHARACTER CLTIME*8
 CHARACTER CLUPTRA*2
 CHARACTER CLFN*128
 REAL_B,ALLOCATABLE ::  ZVAZX(:)
+INTEGER_M ::  IVADIM2
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: I1, ICNTV, IDIMR, IERR, IOMASTER, IRET, ISTEP
+INTEGER_M :: I1, ICNTV, IDIMR, IERR, IOMASTER, IRET, ISTEP, JSCALE
+
+INTERFACE
+#include "emptb.h"
+END INTERFACE
 
 !     ------------------------------------------------------------------
 
 !*       1   DEFINE FILE NAME.
 !           --------------------
 
-IF(.NOT.LNMIRQ) THEN
-  ISTEP=NSTART
+IF (PRESENT(CDFILE)) THEN
+  CLFN=CDFILE
 ELSE
-  ISTEP=NSTART-NITNMI
+  IF(.NOT.LNMIRQ) THEN
+    ISTEP=NSTART
+  ELSE
+    ISTEP=NSTART-NITNMI
+  ENDIF
+  IF(ISTEP >= 0) THEN
+    WRITE(CLTIME,'(''+'',I7.7)') ISTEP
+  ELSE
+    WRITE(CLTIME,'(''-'',I7.7)') -ISTEP
+  ENDIF
+  WRITE(CLUPTRA,'(I2.2)') NUPTRA-1
+  
+  IF(LTRREF) THEN
+    CLFN='tref'//CLTIME
+  ELSEIF(NCONF == 131)THEN
+    CLFN='traj'//CLUPTRA//CLTIME
+  ELSE
+    CLFN='traj'//CLTIME
+  ENDIF
 ENDIF
-IF(ISTEP >= 0) THEN
-  WRITE(CLTIME,'(''+'',I7.7)') ISTEP
-ELSE
-  WRITE(CLTIME,'(''-'',I7.7)') -ISTEP
-ENDIF
-WRITE(CLUPTRA,'(I2.2)') NUPTRA-1
-
-I1=INDEX(CFVWRK,' ')-1
-IF(LTRREF) THEN
-  CLFN=CFVWRK(1:I1)//'/tref'//CLTIME
-ELSEIF(NCONF == 131)THEN
-  CLFN=CFVWRK(1:I1)//'/traj'//CLUPTRA//CLTIME
-ELSE
-  CLFN=CFVWRK(1:I1)//'/traj'//CLTIME
-ENDIF
-
+  
 WRITE(NULOUT,*)'GETMINI: Read control variable from file ',CLFN
 
 !     ------------------------------------------------------------------
@@ -100,15 +122,26 @@ WRITE(NULOUT,*)'GETMINI: Read control variable from file ',CLFN
 
 !     ------------------------------------------------------------------
 
-!*    3.  OPEN FILES AND READ IN CONTROL VARIABLE WITHOUT MIO
-!     -------------------------------------------------------
+!*    3.  OPEN FILES AND READ IN CONTROL VARIABLE
+!     -------------------------------------------
+
+!*       2.1   COMPUTE IVADIM2
+!              ---------------
+
+IF (PRESENT(KDIM)) THEN
+  IVADIM2 = KDIM
+ELSE IF (LMULTINC) THEN
+  IVADIM2 = NTLVADIM
+ELSE
+  IVADIM2 = NVADIM
+ENDIF
 
 
 !*       3.1   OPEN FILE
 !              ---------
 IOMASTER=MIN(1,NPROC)
 IF(MYPROC == IOMASTER) THEN
-  ALLOCATE(ZVAZX(NVADIM))
+  ALLOCATE(ZVAZX(IVADIM2))
   IRET=0
   CALL PBOPEN(ICNTV,CLFN,'R',IRET)
   IF(IRET /= 0) THEN
@@ -120,7 +153,7 @@ IF(MYPROC == IOMASTER) THEN
 
 !*       3.2   READ  CONTROL VARIABLE.
 !              ----------------------
-  IDIMR=NVADIM*NREALEN
+  IDIMR=IVADIM2*NREALEN
   CALL PBREAD2(ICNTV,ZVAZX,IDIMR,IERR)
   IF(IERR < 0) THEN
     WRITE(NULERR,'('' >> Sub GETMINI: PBREAD2 FAILED on '',A20)') CLFN
@@ -134,21 +167,38 @@ IF(MYPROC == IOMASTER) THEN
   ENDIF
 ENDIF
 
+!*      MESSAGE-PASS THE CONTROL VARIABLE
 
-!*       3.3   MESSAGE PASSING FOR CONTROL VARIABLE
-!              ------------------------------------
-IF (MYPROC == IOMASTER) THEN
-  CALL SCATTER_VECTOR(VAZX,PVEC=ZVAZX)
-  DEALLOCATE(ZVAZX)
+IF (IVADIM2 == NVADIM) THEN
+
+  IF (MYPROC == IOMASTER) THEN
+    CALL SCATTER_VECTOR(PVAZX,IOMASTER,PVEC=ZVAZX)
+    DEALLOCATE(ZVAZX)
+  ELSE
+    CALL SCATTER_VECTOR(PVAZX,IOMASTER)
+  ENDIF
+
 ELSE
-  CALL SCATTER_VECTOR(VAZX)
+
+  CALL ALLOCATE_VECTOR (ZVAZXD,IVADIM2)
+  IF (MYPROC == IOMASTER) THEN
+    CALL SCATTER_VECTOR(ZVAZXD,IOMASTER,PVEC=ZVAZX)
+    DEALLOCATE(ZVAZX)
+  ELSE
+    CALL SCATTER_VECTOR(ZVAZXD,IOMASTER)
+  ENDIF
+
+
+!*      APPLY PSEUDO-INVERSE OF TRUNCATION TO CONTROL VARIABLE
+
+  CALL CHANGE_CV_RESOLUTION (ZVAZXD,PVAZX)
+
+  CALL DEALLOCATE_VECTOR(ZVAZXD)
+
 ENDIF
+
 
 !     ------------------------------------------------------------------
 
 RETURN
 END SUBROUTINE GETMINI
-
-
-
-

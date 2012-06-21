@@ -42,6 +42,7 @@ SUBROUTINE EFTDIR_CTLAD(PGP,KF_UV_G,KF_SCALARS_G,KF_GP,KF_FS,KF_GPB, &
 !     --------------
 !        Original : 00-03-03
 !        01-08-28 : G. Radnoti & R. El Khatib Fix for NPROMATR /= 0
+!        19-11-01   G. Radnoti  bug correction by introducing CPL_INT interface
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -56,6 +57,7 @@ USE TRLTOG_MOD
 USE FOURIER_OUTAD_MOD
 USE EFTDIRAD_MOD
 
+USE CPL_INT_MOD
 IMPLICIT NONE
 
 ! Dummy arguments
@@ -141,7 +143,7 @@ ENDIF
 CALL GSTATS(133,1)
 ! Coupling optionally
 IF (PRESENT(CPL_PROC)) THEN
-  CALL CPL_PROC(ZGTF,D%NDGL_FS,KF_FS,KF_GPB,D%NLENGTF,D%NSTAGTF,KPTRGP)
+  CALL CPL_INT(ZGTF,D%NDGL_FS,KF_FS,KF_GPB,D%NLENGTF,D%NSTAGTF,CPL_PROC,KPTRGP)
 ENDIF
 
 ! Transposition

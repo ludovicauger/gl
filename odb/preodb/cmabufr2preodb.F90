@@ -63,6 +63,8 @@ boxid(zlat,zlon) = &
   min(180,max(1,nint(90_JPRB-zlat))) * &
   min(360,max(1,nint(zlon+180_JPRB)))
 
+#include "openmp_obs.h"
+
 !-- Prepare --
 ICMRLN = NCMRLN
 IMYPROC = MPL_MYRANK()
@@ -154,38 +156,38 @@ INFO(2) = KPOOLNO
 
 CALL GETATDB('@DESC', -1, INFO, 2)
 
-ROBHDR(1,MDB_andate_AT_desc) = KANDAT
-ROBHDR(1,MDB_antime_AT_desc) = KANTIM
+ROBHDR(1,MDB_ANDATE_AT_DESC) = KANDAT
+ROBHDR(1,MDB_ANTIME_AT_DESC) = KANTIM
 
-ROBHDR(1,MDB_version_AT_desc) = KVERSION
-ROBHDR(1,MDB_acl_AT_desc) = KACL
+ROBHDR(1,MDB_VERSION_AT_DESC) = KVERSION
+ROBHDR(1,MDB_ACL_AT_DESC) = KACL
 
 cltmp = trim(sadjustl(cdsource))
 cltmp = sadjustr(cltmp)
 ztmp = transfer(cltmp, ztmp)
-ROBHDR(1,MDB_source_AT_desc) = ztmp
+ROBHDR(1,MDB_SOURCE_AT_DESC) = ZTMP
 
 cltmp = trim(sadjustl(cdbywhom))
 cltmp = sadjustr(cltmp)
 ztmp = transfer(cltmp, ztmp)
-ROBHDR(1,MDB_creaby_AT_desc) = ztmp
-ROBHDR(1,MDB_modby_AT_desc) = ztmp
+ROBHDR(1,MDB_CREABY_AT_DESC) = ZTMP
+ROBHDR(1,MDB_MODBY_AT_DESC) = ZTMP
 
 CALL DATE_AND_TIME(cldate, cltime)
 read(cldate,*) iidate
 read(cltime(1:6),*) iitime
-ROBHDR(1,MDB_creadate_AT_desc) = iidate
-ROBHDR(1,MDB_creatime_AT_desc) = iitime
-ROBHDR(1,MDB_moddate_AT_desc) = iidate
-ROBHDR(1,MDB_modtime_AT_desc) = iitime
+ROBHDR(1,MDB_CREADATE_AT_DESC) = IIDATE
+ROBHDR(1,MDB_CREATIME_AT_DESC) = IITIME
+ROBHDR(1,MDB_MODDATE_AT_DESC) = IIDATE
+ROBHDR(1,MDB_MODTIME_AT_DESC) = IITIME
 
-ROBHDR(1,MLNK_desc2hdr(2)) = KBUFRMSGS
+ROBHDR(1,MLNK_DESC2HDR(2)) = KBUFRMSGS
 
 clfulldesc = trim(sadjustl(cdfulldesc))
 i = 0
 do j=1,JP_MAXDESC
   ztmp = transfer(clfulldesc(i+1:i+8), ztmp)
-  ROBHDR(1,MDB_fulldesc_AT_desc(j)) = ztmp
+  ROBHDR(1,MDB_FULLDESC_AT_DESC(J)) = ZTMP
   i = i + 8
 enddo
 
@@ -213,8 +215,8 @@ DO J=1,IREP
   IOFF = IPTR(J)
   ICMFHL = POBSAR(IOFF + NCMHFLN)
   IADDR = IADDR + 1
-  ROBHDR(IADDR,MLNK_hdr2body(2)) = ILEV(J)
-  ROBHDR(IADDR,MLNK_hdr2bufr(2)) = KBUFRLEN(J)
+  ROBHDR(IADDR,MLNK_HDR2BODY(2)) = ILEV(J)
+  ROBHDR(IADDR,MLNK_HDR2BUFR(2)) = KBUFRLEN(J)
   ROBHDR(IADDR,MDBONM) = ILEN + J ! PREODB unique sequence number within 6h window
   ROBHDR(IADDR,MDBOTP) = POBSAR(IOFF+NCMOTP)
   ROBHDR(IADDR,MDBOCH) = POBSAR(IOFF+NCMOCH)
@@ -224,10 +226,10 @@ DO J=1,IREP
   ROBHDR(IADDR,MDBLON) = RAD2DEG(POBSAR(IOFF+NCMLON))
   ROBHDR(IADDR,MDBALT) = POBSAR(IOFF+NCMALT)
   ROBHDR(IADDR,MDBBOX) = +abs(MDIDB)
-  ROBHDR(IADDR,MDB_subclass_AT_hdr) = I2NDSRC(J)
-  ROBHDR(IADDR,MDB_rdbtype_AT_hdr) = irdbtype(J)
-  ROBHDR(IADDR,MDB_subtype_AT_hdr) = isubtype(J)
-  ROBHDR(IADDR,MDB_bufrtype_AT_hdr) = ibufrtype(J)
+  ROBHDR(IADDR,MDB_SUBCLASS_AT_HDR) = I2NDSRC(J)
+  ROBHDR(IADDR,MDB_RDBTYPE_AT_HDR) = IRDBTYPE(J)
+  ROBHDR(IADDR,MDB_SUBTYPE_AT_HDR) = ISUBTYPE(J)
+  ROBHDR(IADDR,MDB_BUFRTYPE_AT_HDR) = IBUFRTYPE(J)
 ENDDO
 
 !-- Create 1x1-degree grid box id straight away from (lat,lon)
@@ -265,7 +267,7 @@ DO J=1,IREP
   ENDDO
   CALL UNIQUENUMDB(PRESS, size(press,dim=1), 2, ICNT, NUMLEV)
   IADDR = IADDR + 1
-  ROBHDR(IADDR,MDB_numlev_AT_hdr) = NUMLEV
+  ROBHDR(IADDR,MDB_NUMLEV_AT_HDR) = NUMLEV
 ENDDO
 
 deallocate(press)
@@ -296,18 +298,18 @@ DO J=1,IREP
       ZU = POBSAR(IOFF+NCMVAR)
       ZV = POBSAR(IOFF+IBLEN+NCMVAR)
       ZFORCE = SQRT(ZU*ZU+ZV*ZV)
-      ROBODY(IADDR,MDB_aux1_AT_body) = ZFORCE
+      ROBODY(IADDR,MDB_AUX1_AT_BODY) = ZFORCE
     ELSE IF (JLEV > 1 .AND. &
         (IVARNO == NVNUMB( 2) .OR. &
          IVARNO == NVNUMB(57) .OR. &
          IVARNO == NVNUMB(61))) THEN
       ZU = POBSAR(IOFF-IBLEN+NCMVAR)
       ZV = POBSAR(IOFF+NCMVAR)
-      ZDIR = ATAN2(ZU,ZV)
+      ZDIR = ATAN2(ZV,ZU)
       ZDIR = RAD2DEG(ZDIR)
-      ROBODY(IADDR,MDB_aux1_AT_body) = ZDIR
+      ROBODY(IADDR,MDB_AUX1_AT_BODY) = ZDIR
     ELSE
-      ROBODY(IADDR,MDB_aux1_AT_body) = -abs(MDIDB)
+      ROBODY(IADDR,MDB_AUX1_AT_BODY) = -ABS(MDIDB)
     ENDIF
     ROBODY(IADDR,MDBVCO) = POBSAR(IOFF+NCMVCO)
     ROBODY(IADDR,MDBPPP) = POBSAR(IOFF+NCMPPP)
@@ -335,7 +337,7 @@ CALL GETATDB('@BUFR', -1, INFO, 2)
 IADDR = 0
 DO J=1,KBUFRMSGS
   IOFFBUFR = IPTRBUFR(J)
-  MOBHDR(IADDR+1:IADDR+KBUFRLEN(J),MDB_msg_AT_bufr) = &
+  MOBHDR(IADDR+1:IADDR+KBUFRLEN(J),MDB_MSG_AT_BUFR) = &
    KBUFR(IOFFBUFR+1:IOFFBUFR+KBUFRLEN(J))
   IADDR = IADDR + KBUFRLEN(J)
 ENDDO

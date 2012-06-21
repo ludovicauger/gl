@@ -10,7 +10,7 @@ SET $obstype = 0;
 CREATE VIEW mkglobstab AS
   SELECT seqno, 
          obstype, obschar, 
-         lat, lon, trlat, trlon, statid
+         lat, lon, trlat, trlon
     FROM index, hdr
 //   WHERE tslot > 0
 ;

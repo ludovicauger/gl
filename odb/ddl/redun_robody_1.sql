@@ -10,6 +10,8 @@ CREATE VIEW redun_robody_1 AS
   SELECT seqno,                        // r/o; MUST BECOME FIRST
          entryno,                      // r/o
          status@body,                  // possibly updated (in ECMA)
+         event1@body,                  // possibly updated (in ECMA)
+         varno,                        // possibly updated (in ECMA)
   FROM   index, hdr, body, errstat, update
   WHERE	 ((obstype = $synop
     AND   (obschar.codetype = 11

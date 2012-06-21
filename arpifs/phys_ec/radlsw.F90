@@ -79,6 +79,7 @@ SUBROUTINE RADLSW &
 !        9909 : JJMorcrette effect.radius + inhomogeneity factors
 !        JJMorcrette 990128 : sunshine duration
 !        JJMorcrette : 990831 RRTM-140gp
+!        JJMorcrette : 011108 Safety checks
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -86,7 +87,7 @@ SUBROUTINE RADLSW &
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCST   , ONLY : RG       ,RD       ,RTT      ,RPI
 USE YOERAD   , ONLY : NSW      ,LRRTM    ,LINHOM   ,LRADIP   ,LRADLP ,&
-            &LOIFUEC, LTEMPDS, LOWASYF, LOWHSSS
+            &LOIFUEC, LOWASYF, LOWHSSS
 USE YOELW    , ONLY : NSIL     ,NTRA     ,NUA      ,TSTAND   ,XP
 USE YOESW    , ONLY : RYFWCA   ,RYFWCB   ,RYFWCC   ,RYFWCD   ,&
             &RYFWCE   ,RYFWCF   ,REBCUA   ,REBCUB   ,REBCUC   ,&
@@ -306,22 +307,11 @@ IF (LLINTRP) THEN
        &*(_ONE_/(PAPH  (JL,JK)*(PAP  (JL,JK)-PAP  (JL,JK-1))))
     ENDDO
   ENDDO
-  IF (LTEMPDS) THEN
-    DO JL=KIDIA,KFDIA
-      PTH(JL,1)= PT  (JL,1)-PAP  (JL,1)*(PT  (JL,1)-PTH(JL,2))&
-        &/(PAP  (JL,1)-PAPH  (JL,2)) 
-      PTH(JL,KLEV+1)=PT(JL,KLEV)&
-        &            +(PAPH(JL,KLEV+1)-PAP(JL,KLEV))&
-        &            *(PT(JL,KLEV)-PTH(JL,KLEV))&
-        &            /(PAP(JL,KLEV)-PAPH(JL,KLEV))
-    ENDDO
-  ELSE      
-    DO JL=KIDIA,KFDIA
-      PTH(JL,1)= PT  (JL,1)-PAP  (JL,1)*(PT  (JL,1)-PTH(JL,2))&
-        &/(PAP  (JL,1)-PAPH  (JL,2)) 
-      PTH(JL,KLEV+1)= PTS(JL)
-    ENDDO
-  ENDIF    
+  DO JL=KIDIA,KFDIA
+    PTH(JL,1)= PT  (JL,1)-PAP  (JL,1)*(PT  (JL,1)-PTH(JL,2))&
+     &/(PAP  (JL,1)-PAPH  (JL,2)) 
+    PTH(JL,KLEV+1)= PTS(JL)
+  ENDDO
 ENDIF
 
 DO JK=1,KLEV
@@ -368,12 +358,11 @@ DO JK = 1 , KLEV
 !                 -------------------------------------
 
   DO JL = KIDIA,KFDIA
-    PCLFR(JL,IKL)=MAX(REPSC,MIN(PCLFR(JL,IKL),_ONE_-REPSC))
 
 ! --- LIQUID WATER CONTENT (g.m-3) AND LIQUID WATER PATH (g.m-2)
     ZLWGKG=MAX(PQLWP(JL,IKL)*1000._JPRB,_ZERO_)
     ZIWGKG=MAX(PQIWP(JL,IKL)*1000._JPRB,_ZERO_)
-    IF (PCLFR(JL,IKL) > (_TWO_*REPCLC)) THEN
+    IF (PCLFR(JL,IKL) > REPCLC ) THEN
       ZLWGKG=ZLWGKG/PCLFR(JL,IKL)
       ZIWGKG=ZIWGKG/PCLFR(JL,IKL)
     ELSE

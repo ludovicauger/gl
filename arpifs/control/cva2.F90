@@ -13,11 +13,12 @@ SUBROUTINE CVA2
 !        *CALL* *CVA2
 
 !     Externals.   SIM4D  - simulator (for X computes J and grad(J) )
-!     ----------   SCAAS  - scalar product computation
+!     ----------   PROSCA - scalar product computation (for M1QN3 only)
 !                  CTONB  - change of base (for M1QN3 only)
 !                  CTCAB  - change of base inverse (for M1QN3 only)
 !                  M1QN3  - minimization algorithm (X = 2 or 3)
 !                  N1CG1  - minimization algorithm
+!                  CONGRAD - minimization algorithm
 
 !     Reference.
 !     ----------
@@ -30,6 +31,7 @@ SUBROUTINE CVA2
 !     --------------
 !        Original : 00-06-16
 !          Split from CVA1.
+!        2001-10-17 M. Fisher: added CONGRAD minimization algorithm
 !     ------------------------------------------------------------------
 #endif
 
@@ -38,23 +40,20 @@ SUBROUTINE CVA2
 USE YOMVAR   , ONLY : NITER    ,NSIMU    ,NINFRA   ,NMIMP    ,&
            &NSIM4D   ,NDIAG    ,NSIM4DL  ,NUPTRA   ,RDX      ,&
            &RXMIN    ,RCVGE    ,R_NORM_REDUCTION_ABORT_LEVEL ,&
-           &L_CHECK_CONVERGENCE,LTEST    ,&
+           &L_CHECK_CONVERGENCE,LTEST    ,LCONGRAD           ,&
            &L3DFGAT  ,ZEPSNEG  ,LN1CG1   ,N1IMP    ,NSELECT  ,&
-           &NPRECO   ,NBFGSB   ,LMULTINC
+           &NPRECO   ,NBFGSB   ,LMULTINC ,LWRIEVEC
 USE YOMCVA   , ONLY : NVADIM   ,VAZX     ,VAZG
 USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LBACKG   ,LOBS     ,&
-           &LSIMOB   ,NSTOP
+           &NSTOP
 USE YOMCT1   , ONLY : N1POS    ,N1GDI    ,N1SDI
-USE YOMLUN   , ONLY : NULOUT   ,NULERR   ,NCMAFL
+USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMIOMI  , ONLY : NMUPD    ,LWARM_RD ,LWARM_WR
 USE YOMCOSJO , ONLY : LVARQC   ,NITERQC
 USE YOMMP    , ONLY : MYPROC
-USE YOMTNEWT , ONLY : LTNEWT   ,NITERIN  ,GREDTN    ,LIDMODEL
+USE YOMTNEWT , ONLY : LIDMODEL
 USE YOMCMA   , ONLY : NRESUPD
-USE YOMCUN   , ONLY : CMAFILES
-USE YOMECTAB , ONLY : NTSLPT
 USE YOM_DISTRIBUTED_VECTORS
-USE SUB_SCAAS
 
 IMPLICIT NONE
 
@@ -66,15 +65,19 @@ REAL_B :: ZSIZE0,ZSIZE1
 TYPE (DISTRIBUTED_VECTOR) :: ZYBAR0(NMUPD),ZSBAR0(NMUPD)
 TYPE (DISTRIBUTED_VECTOR) :: ZYBAR1(NMUPD),ZSBAR1(NMUPD)
 TYPE (DISTRIBUTED_VECTOR) :: ZYBAR(NMUPD),ZSBAR(NMUPD)
-TYPE (DISTRIBUTED_VECTOR) :: ZDIAG
+TYPE (DISTRIBUTED_VECTOR) :: ZDIAG, ZLANCZOS
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IMP, INDIC, INFO, INMUPD, IIO, ISIM, itdone, ITER, JUPD
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZDF1, ZDX, ZEPS, ZF, ZFE, ZFI, ZGE, ZGI, ZVAZGNO
+REAL_B :: ZDF1, ZDX, ZEPS, ZF, ZFE, ZFI, ZGE, ZGI, ZVAZGNO, ZGOLUBL, ZGOLUBU
 
-EXTERNAL SIM4D,CTONB,CTCAB
+EXTERNAL SIM4D,CTONB,CTCAB,PROSCA
+
+INTERFACE
+#include "savmini.h"
+END INTERFACE
 
 !     ------------------------------------------------------------------
 
@@ -96,7 +99,7 @@ N1GDI=1
 CALL SIM4D(4,NVADIM,VAZX,ZF,VAZG,NSIM4D)
 ZVAZGNO=_ZERO_
 ZFI=ZF
-CALL SCAAS(NVADIM,VAZG,VAZG,ZVAZGNO)
+CALL PROSCA (NVADIM,VAZG,VAZG,ZVAZGNO)
 ZGI=ZVAZGNO
 WRITE(UNIT=NULOUT,FMT='('' INITIAL GRADIENT NORM SQUARED : ''&
     &,E14.7,'' COST FUNCTION : '',E14.7)')&
@@ -112,7 +115,7 @@ IF(LTEST) THEN
   N1SDI=0
   N1GDI=0
   NSIM4D=0
-  CALL GRTEST(SIM4D,SCAAS_DV_DV,NVADIM,VAZX,ZF,VAZG,RDX,8,NULOUT)
+  CALL GRTEST(SIM4D,PROSCA,NVADIM,VAZX,ZF,VAZG,RDX,8,NULOUT)
   NSIM4D=1
   NDIAG=1
 ENDIF
@@ -134,7 +137,7 @@ ISIM=NSIMU
 N1POS=0
 N1GDI=0
 INFO=0
-IF ( LWARM_RD .AND. ((NCONF==131).OR.(NCONF==101).OR.(NCONF==151)) )INFO=2
+IF ( LWARM_RD .AND. NCONF==131 )INFO=2
 
 !        2.2   Initialization for N1CG1
 
@@ -156,13 +159,11 @@ ELSEIF (LN1CG1) THEN
       CALL ALLOCATE_VECTOR(ZYBAR0(JUPD),NVADIM)
       CALL ALLOCATE_VECTOR(ZSBAR0(JUPD),NVADIM)
     ENDDO
-    IF (LMULTINC) THEN
-      CALL SUHMINC(ISTORE0,NVADIM,ZDIAG,ZYBAR0,ZSBAR0,&
-       &ITBMIN,ILM0,IILM0,ZSIZE0,LWARM_RD)
-    ELSE
-      CALL SUHESS(ISTORE0,NVADIM,ZDIAG,ZYBAR0,ZSBAR0,&
-       &ITBMIN,ILM0,IILM0,ZSIZE0,LWARM_RD)
-    ENDIF
+
+!---- Read the BFGS approximation to the Hessian (for N1CG1 warm start)
+
+    CALL SUHESS (ISTORE0,NVADIM,ZDIAG,ZYBAR0,ZSBAR0,&
+               & ITBMIN,ILM0,IILM0,ZSIZE0,LWARM_RD)
   ENDIF
 
   IF (NBFGSB == 2) THEN
@@ -184,6 +185,8 @@ ELSEIF (LN1CG1) THEN
     ENDDO
   ENDIF
 
+!---- Save the BFGS approximation to the Hessian (for N1CG1 warm start)
+
   IF (NBFGSB == 2) THEN
     IF( LWARM_WR )THEN
       CALL SAVHESS (ITBMIN,ZDIAG,ZYBAR1,ZSBAR1,NVADIM,ISTORE1,&
@@ -194,16 +197,14 @@ ELSEIF (LN1CG1) THEN
       CALL DEALLOCATE_VECTOR(ZSBAR1(JUPD))
     ENDDO
   ENDIF
+ELSE IF (LCONGRAD) THEN
+   CALL ALLOCATE_VECTOR(ZLANCZOS,NVADIM)
+   ZLANCZOS = VAZG
+   CALL CONGRAD (VAZX,VAZG,ZLANCZOS,ZEPS,ITER,ZGOLUBU,ZGOLUBL, &
+               & LWRIEVEC, .FALSE., .TRUE.)
+   CALL DEALLOCATE_VECTOR(ZLANCZOS)
 ELSE
-  IF (LTNEWT) THEN
-    WRITE(NULOUT,*) '--- Variational job : minimization ',&
-     &'(truncated-Newton method)------------------'
-    INFO=1
-    call tnewt (VAZX,ZF,VAZG,NVADIM,NITER,NSIMU,NITERIN,&
-     &SIM4D,SCAAS_DV_DV,CTONB,CTCAB,itdone,GREDTN,ZDX,&
-     &ZDF1,IMP,INFO,ITBMIN)
-    WRITE(UNIT=NULOUT,FMT='('' tnewt did '',i4,'' iterations'')')itdone
-  ELSE
+
     WRITE(NULOUT,*) '--- Variational job : minimization ',&
      &'(quasi-Newton method)------------------'
     CALL ALLOCATE_VECTOR(ZDIAG,NVADIM)
@@ -212,16 +213,16 @@ ELSE
       CALL ALLOCATE_VECTOR(ZYBAR(JUPD),NVADIM)
       CALL ALLOCATE_VECTOR(ZSBAR(JUPD),NVADIM)
     ENDDO
-    IF (LMULTINC) THEN
-       CALL SUHMINC(NMUPD,NVADIM,ZDIAG,ZYBAR,ZSBAR,ITBMIN,&
-        &ILM0,IILM0,ZSIZE0,LWARM_RD)
-    ELSE
-       CALL SUHESS(NMUPD,NVADIM,ZDIAG,ZYBAR,ZSBAR,ITBMIN,&
-        &ILM0,IILM0,ZSIZE0,LWARM_RD)
-    ENDIF
-    CALL M1QN3(SIM4D,SCAAS_DV_DV,CTONB,CTCAB,NVADIM,VAZX,ZF,VAZG,ZDX &
+
+!---- Read the BFGS approximation to the Hessian (for m1qn3 warm start)
+
+    CALL SUHESS (NMUPD,NVADIM,ZDIAG,ZYBAR,ZSBAR,ITBMIN,&
+               & ILM0,IILM0,ZSIZE0,LWARM_RD)
+
+    CALL M1QN3(SIM4D,PROSCA,CTONB,CTCAB,NVADIM,VAZX,ZF,VAZG,ZDX &
      &,ZDF1,ZEPS,IMP,IIO,INFO &
      &,ITER,ISIM,ITBMIN,NMUPD,INMUPD,ZDIAG,ZYBAR,ZSBAR)
+
     WRITE(NULOUT,*) 'Output mode of m1qn3=',INFO,' which means :'
     IF(INFO<0)  WRITE(NULOUT,*) ' simulator returned indic<0'
     IF(INFO==0) WRITE(NULOUT,*) ' simulator returned indic=0'
@@ -247,11 +248,12 @@ ELSE
       ENDIF
     ENDIF
 
+!--- Save the BFGS approximation to the Hessian (for m1qn3 warm start)
+
     IF( LWARM_WR )THEN
       CALL SAVHESS (ITBMIN,ZDIAG,ZYBAR,ZSBAR,NVADIM,INMUPD,&
        &ILM0,IILM0,ZSIZE0)
     ENDIF
-  ENDIF
 
 ENDIF
 
@@ -279,7 +281,7 @@ ZF=_ZERO_
 NSIM4D=NSIM4DL
 CALL SIM4D(INDIC,NVADIM,VAZX,ZF,VAZG,NSIM4D)
 ZVAZGNO=_ZERO_
-CALL SCAAS(NVADIM,VAZG,VAZG,ZVAZGNO)
+CALL PROSCA(NVADIM,VAZG,VAZG,ZVAZGNO)
 ZFE=ZF
 ZGE=ZVAZGNO
 WRITE(UNIT=NULOUT,FMT='(''   FINAL GRADIENT NORM SQUARED : ''&
@@ -313,32 +315,29 @@ N1GDI=0
 !      4.  Save results of variational job.
 !          --------------------------------
 
-!      4.1   Write estimate of the Hessian
+!      4.1   Write the control vector
 
 !              SAVMINFP performs internal FullPos - Not Yet!
 !              Instead, use normal MX-files, produced by STEPO elsewhere.
 !              SAVMINI not needed for 3d-var.
 
-IF ( ((NCONF==131).OR.(NCONF==101).OR.(NCONF==151)) ) THEN
-  WRITE(NULOUT,*) '--- Variational job : write estimate ',&
-   &'of the Hessian -----------------------'
+IF (NCONF==131) THEN
+  WRITE(NULOUT,*) '--- Variational job : write the control',&
+   &' vector ----------------------------'
 
-  IF(NCONF == 131.AND.NSTOP > 0.AND.NUPTRA /= NRESUPD-1) THEN
+  IF(NSTOP > 0.AND.NUPTRA /= NRESUPD-1) THEN
     CALL SAVMINI (VAZX)
   ENDIF
 ENDIF
 
 !      4.2 Save observation files with feed-back diagnostics.
 
-IF (LOBS .AND. (.NOT.LSIMOB) ) THEN
+IF (LOBS ) THEN
   CALL GSTATS(47,0)
   WRITE(NULOUT,*) '--- Variational job : write final obs ',&
    &'files -------------------------------'
-  WRITE(NULOUT,'('' ** WRITE-OUT OBS. (CMA) '')')
-  WRITE(NULOUT,'(''    FILE UNIT NO.: '',I4)') NCMAFL  (1)
-  WRITE(NULOUT,'(''    FILE NAME    : '',A)') CMAFILES(1)
-  IADDRC=NTSLPT(1)+1
-  CALL WRITEOBA(NCMAFL(1),CMAFILES(1),IADDRC)
+  WRITE(NULOUT,'('' ** WRITE-OUT OBS.  '')')
+  CALL WRITEOBA
   CALL GSTATS(47,1)
 ENDIF
 !     ------------------------------------------------------------------

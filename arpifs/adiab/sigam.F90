@@ -47,6 +47,7 @@ SUBROUTINE SIGAM(KLEV,KLON,PD,PT,PSP,KNLON)
 !     --------------
 !        Original : 87-10-15
 !        Modified 95-10-01 Adapted for Message Passing
+!        Modified 2000-05  Modifications for vertical finite elements
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -54,7 +55,7 @@ SUBROUTINE SIGAM(KLEV,KLON,PD,PT,PSP,KNLON)
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMCST   , ONLY : RD
 USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIRPRG
-USE YOMGEM   , ONLY : VETAH,   VETAF
+USE YOMGEM   , ONLY : VRDETAH
 USE YOMCVER  , ONLY : LVERTFE
 
 
@@ -83,7 +84,7 @@ IF(LVERTFE) THEN
   DO JLEV=1,NFLEVG
     DO JLON=1,KNLON
       IDT=1+(JLEV-1)*KLEV+(JLON-1)*KLON
-      ZSPHI(JLON,JLEV)=-RD*PT(IDT)*SILNPR(JLEV)/(VETAH(JLEV)-VETAH(JLEV-1))
+      ZSPHI(JLON,JLEV)=-RD*PT(IDT)*SILNPR(JLEV)*VRDETAH(JLEV)
     ENDDO
   ENDDO
   CALL VERINT(KNLON,1,KNLON,NFLEVG,ZSPHI(1,1),ZOUT,1)

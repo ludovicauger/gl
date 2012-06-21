@@ -71,12 +71,11 @@ USE YOMDIMO  , ONLY : NMXTCHU
 USE PTRGP5   , ONLY : MTRENU5  ,MFSNNU5  ,MQLINU5
 USE TRAJ_CONST, ONLY: MVFITM5  ,MVFVEG5  ,MVFZ0F5  ,&
            &MVFTVH5  ,MVFCVH5  ,MVFCVL5  ,MVFTVL5  ,MVFCI5, NTRAJ_CST
-USE YOMIOS   , ONLY : NPCKFGP5 ,NEXPBGP5
 USE YOESOIL  , ONLY : RTFREEZSICE
 USE YOEVEG   , ONLY : RVCOV
 USE YOMCT3   , ONLY : NSTEP
 USE YOMTVRAD , ONLY : MBGE_RTCOEF_TOVS,MBGE_RTCOEF_ATOVS
-USE TRAJECTORY, ONLY: get_traj_sfc, NGP5
+USE TRAJECTORY, ONLY: GET_TRAJ_SFC, NGP5
 
 IMPLICIT NONE
 
@@ -167,7 +166,7 @@ call SC2RDG (ANEBUF,ipct,kstglo,istc,iendc,zane)
 !--- read surface fields
 
 iblk=(kstglo-1)/NPROMA+1
-CALL get_traj_sfc(ZGP5,ZGP5CST,nstep,iblk)
+CALL GET_TRAJ_SFC(ZGP5,ZGP5CST,NSTEP,IBLK,IST,IEND)
 
 !--- calculate observed quantites, at g.p.
 !--- prepare request of a number of tovs channels and channel numbers

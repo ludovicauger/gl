@@ -1,0 +1,162 @@
+:
+#libsgen              version:  20010926
+set  -exv
+
+#=======================================================================
+#
+#     Script libsgen
+#     --------------
+#
+#     Purpose     : Create libraries for each project on execution machine
+#     -------
+#
+#     Usage       : libsgen
+#     -----
+#
+#     Parameters  : 
+#     ----------
+#
+#    History:   970129 original Jan Hasler
+#               970218 modified to add more options to mklib, Nils Wedi
+#               970218 mode obsolete, Nils Wedi
+#               970516 include libwam, Bjorn Hansen
+#               970908 workstation build
+#               001106 handle ODB's multilibrary case separately (S.Saarinen)
+#=======================================================================
+set  +v
+
+USAGE1="$0"
+errflg=0
+
+#=======================================================================
+#   If there are no clearcase mods for a particular project, link to
+#   the standard library.
+#
+#   If there are clearcase mods, and the library needs to be remade,
+#   copy the standard library, extract and compile the modifications,
+#   and build a new copy of the library.
+#
+#   For ERA40, build the odb on both the supercomputer and the 
+#   workstation
+#=======================================================================
+
+typeset  -u  PROJECT
+
+if [[ $CLASS = e4  &&  $(substring $SCHOST 1 3) = vpp  &&  \
+      $ARCH != fujitsu ]] ; then
+  project_list="ifsaux ifs obsproc obsort"
+  postfix="ws"
+  also_db="PREODB"
+else
+  project_list="ifsaux ifs miniifs wam obsproc obsort satrad ssmicode ssa scat trans"
+  postfix=""
+  also_db=""
+fi
+
+for project in ${project_list} ; do
+
+  PROJECT=$project
+  eval view='$'VIEW_${PROJECT}
+
+  build_lib=no
+  [[ -d $SCRATCH ]] || { echo "$SCRATCH not visible" ; exit 1 ; }
+  if [[ -f $SCRATCH/lib${project}${EXPVER}${postfix}.tar || $view != "" ]] ; then
+    build_lib=yes
+  fi
+
+  if [[ $view = "" && $build_lib = no ]] ; then
+
+    /bin/rm  -f  $LIBS/lib${project}.a
+    ln  -s  $XLIB/lib${project}.a  $LIBS/lib${project}.a
+
+  else
+
+    if [[ ${MAKE_LIBS} = yes  ||  ! -f $LIBS/lib${project}.a ]] ; then
+      fcp  $XLIB/lib${project}.a  _lib${project}.a
+      if [[ -f $SCRATCH/lib${project}${EXPVER}${postfix}.tar ]] ; then
+        tar -xvf  $SCRATCH/lib${project}${EXPVER}${postfix}.tar
+        ar  -rv  _lib${project}.a  *.o
+      else
+        echo "WARNING: user library not found on $SCRATCH"
+        [[ -d $SCRATCH ]] || { echo "$SCRATCH not visible" ; exit 1 ; }
+      fi
+      /bin/rm  -f  $LIBS/lib${project}.a
+      fcp  _lib${project}.a  $LIBS/lib${project}.a
+      if [ ${project} = miniifs ] ; then
+        /bin/rm $LIBS/libifs.a
+        ln -s $LIBS/lib${project}.a $LIBS/libifs.a
+      fi
+      /bin/rm  -f _lib${project}.a *.o
+    else
+      set +x
+      print - "Remark from $0:\
+	lib${project}.a exists and is NOT MADE AGAIN because \$MAKE_LIBS is not set to yes"
+      set -x
+    fi
+  fi
+
+done
+
+#-- ODB
+
+project=odb
+#-- If you don't want this, then reset "project" to blank
+#project=
+
+if [[ $project = odb ]] ; then
+
+  PROJECT=$project
+  eval view='$'VIEW_${PROJECT}
+
+  lib_list="odb odbport odbdummy odbmain CCMA ECMA ECMASCR $also_db"
+
+  for lib in $lib_list
+  do
+    build_lib=no
+    [[ -d $SCRATCH ]] || { echo "$SCRATCH not visible" ; exit 1 ; }
+    if [[ -f $SCRATCH/lib${lib}${EXPVER}${postfix}.tar ]] || [[ $view != "" ]] ; then
+      build_lib=yes
+    fi
+
+    if [[ $view = "" && $build_lib = no ]] ; then
+
+      /bin/rm  -f  $LIBS/lib${lib}.a
+      ln  -s  $XLIB/lib${lib}.a  $LIBS/lib${lib}.a
+
+      if [[ $lib = PREODB ]] ; then
+        rm  -f  $LIBS/PREODB.so $LIBS/PREODB.IOASSIGN $LIBS/PREODB.ddl_
+        rm  -f  $LIBS/PREODB.h  $BINS/odb98.x
+        ln  -s  $XLIB/PREODB.so        $LIBS/PREODB.so
+        ln  -s  $XLIB/PREODB.IOASSIGN  $LIBS/PREODB.IOASSIGN
+        ln  -s  $XLIB/PREODB.ddl_      $LIBS/PREODB.ddl_
+        ln  -s  $XLIB/PREODB.h         $LIBS/PREODB.h
+        ln  -s  $XLIB/odb98.x          $BINS/odb98.x
+      fi
+    else
+
+      if [[ ${MAKE_LIBS} = yes  ||  ! -f $LIBS/lib${lib}.a ]] ; then
+        fcp  $XLIB/lib${lib}.a  _lib${lib}.a
+        if [[ -f $SCRATCH/lib${lib}${EXPVER}${postfix}.tar ]] ; then
+          tar -xvf  $SCRATCH/lib${lib}${EXPVER}${postfix}.tar
+          ar  -rv  _lib${lib}.a  *.o || {
+            echo "WARNING: No new/modified object files found for ODB's _lib${lib}.a"
+          }
+        else
+          echo "WARNING: user library not found on $SCRATCH"
+          [[ -d $SCRATCH ]] || { echo "$SCRATCH not visible" ; exit 1 ; }
+        fi
+        /bin/rm  -f  $LIBS/lib${lib}.a
+        fcp  _lib${lib}.a  $LIBS/lib${lib}.a
+        /bin/rm  -f _lib${lib}.a *.o
+      else
+        set +x
+        print - "Remark from $0:\
+	  lib${lib}.a exists and is NOT MADE AGAIN because \$MAKE_LIBS is not set to yes"
+        set -x
+      fi
+    fi
+  done # for lib in $lib_list
+fi
+
+exit
+

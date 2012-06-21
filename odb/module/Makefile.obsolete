@@ -28,6 +28,7 @@ PAROBJS=	\
 	parbufr.o
 
 AUXOBJS=\
+	yomoml.o \
 	yomdb.o \
 	yomcoctp.o \
 	yomct0.o \
@@ -79,6 +80,7 @@ f90_links:	foobar
 	-rm -f $(AUXSRC)
 	ln -s $(ROOT)/../ifsaux/module/parkind1.F90 .
 	ln -s $(ROOT)/../ifsaux/module/parkind2.F90 .
+	ln -s $(ROOT)/../ifsaux/module/yomoml.F90 .
 	ln -s $(ROOT)/../ifs/module/pardimo.F90 .
 	ln -s $(ROOT)/../ifs/module/parcma.F90 .
 	ln -s $(ROOT)/../obsproc/module/parnumc.F90 .
@@ -114,6 +116,7 @@ f90_links:	foobar
 
 parkind1.o: parkind1.F90
 parkind2.o: parkind2.F90
+yomoml.o: yomoml.F90
 pardimo.o: pardimo.F90
 parcma.o: parcma.F90
 parnumc.o: parnumc.F90

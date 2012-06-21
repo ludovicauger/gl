@@ -1,9 +1,13 @@
 SUBROUTINE MAPDB(CDNAME, KOLIDX)
 !*** Map dynamic MDB-pointers
 #include "tsmbkind.h"
+use yomoml
 IMPLICIT NONE
 CHARACTER(LEN=*),INTENT(IN) :: CDNAME
 INTEGER_M       ,INTENT(IN) :: KOLIDX
 INTEGER_M :: IRETCODE
-CALL cmdb_set(CDNAME, KOLIDX, IRETCODE)
+
+#include "itdef.h"
+
+CALL cmdb_set(CDNAME, KOLIDX, it, IRETCODE)
 END SUBROUTINE MAPDB

@@ -1,24 +1,18 @@
 SUBROUTINE CPG5(CDCONF,KNUMB,KSTGLO,KSLB2,PB1,PB2)
 
-
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NPROMA   ,LGPO3    ,LSPO3    ,NFLEVG
-USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LSIDG    ,LTWOTL
-USE YOMCT2   , ONLY : NSTOP2
+USE YOMDIM   , ONLY : NPROMA   ,NFLEVG
+USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDYN   , ONLY : LADVF    ,L2TLFF
-USE YOMGEM   , ONLY : NLOENG   ,RSTRET
-USE YOMSC2   , ONLY : NDIST    ,NDIEND   ,&
-            &NSLB1    ,NSLB2    ,NFLDSLB1 ,&
-            &NFLDSLB2
 USE YOMTRSL  , ONLY : NTRSLTYPE
-USE PTRSLB1  , ONLY : RPARSL1  ,MSLB1U95 ,MSLB1V95 ,MSLB1SP95,&
-            &MSLB1U05 ,MSLB1V05 ,MSLB1UR05,MSLB1VR05,&
-            &MSLB1T95 ,MSLB1Q95 ,MSLB1O395,MSLB1C95 ,MSLB1T05 ,&
-            &MSLB1C05 ,MSLB1WR05,MSLBUF1
+USE PTRSLB1  , ONLY : MSLB1U95 ,MSLB1V95 ,MSLB1SP95,&
+           &MSLB1U05 ,MSLB1V05 ,MSLB1UR05,MSLB1VR05,&
+           &MSLB1T95 ,MSLB1Q95 ,MSLB1O395,MSLB1C95 ,MSLB1T05 ,&
+           &MSLB1C05 ,MSLB1WR05,MSLBUF1
 USE PTRSLB2  , ONLY : MSLB2U15 ,MSLB2V15 ,MSLB2URL5,&
-            &MSLB2VRL5,MSLB2WRL5,MSLBUF2
+           &MSLB2VRL5,MSLB2WRL5,MSLBUF2
+USE TRAJECTORY, ONLY : GET_TRAJ_SLAG
 
 #ifdef DOC
 
@@ -42,7 +36,7 @@ USE PTRSLB2  , ONLY : MSLB2U15 ,MSLB2V15 ,MSLB2URL5,&
 !        KNUMB     : number of elements of arrays for which          
 !                    computations are performed (MP version)     (I)
 !        KSTGLO    : global offset (MP version)                  (I)
-!        KSLB2     : currently useless                           (I)
+!        KSLB2     : currently useless   
 !        PB1       : SL buffer for quantities to be interpolated (O)
 !        PB2       : Buffer for t+dt quantities                  (O)
 
@@ -72,10 +66,10 @@ USE PTRSLB2  , ONLY : MSLB2U15 ,MSLB2V15 ,MSLB2URL5,&
 !        Original : 99-10-19
 !        C.Temperton: 00-02-08: MSLB1C0 included for SL TL/AD
 !         (for improved vectorization in the "update loop" in LARCINAD)
-!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!        Y.Tremolet: 01-03-29: New module for trajectory
+!        K. YESSAD 04-JAN-2002: pruning (rm obsolete NVLAG=1, PCL05, PX05)
 !     ------------------------------------------------------------------
 #endif
-
 
 IMPLICIT NONE
 
@@ -92,27 +86,14 @@ REAL_B,INTENT(OUT) ::  PB1(NPROMA,NFLDSLB1)
 REAL_B,INTENT(OUT) ::  PB2(NPROMA,NFLDSLB2)
 
 ! * LOCAL INTEGER SCALARS:
-INTEGER_M :: IEND, IFIELDS, IPCT, IST, JLEV
-
-! * LOCAL REAL SCALARS:
-REAL_B :: ZDUM
+INTEGER_M :: IST, IEND, JLEV, IBLK
 
 !     ------------------------------------------------------------------
 
-!*       1.    PRELIMINARY INITIALISATIONS.
-!              ----------------------------
-
-IPCT=1
+!       * Preliminary fill buffers with zero.
 
 IST =1
 IEND=KNUMB
-
-!     ------------------------------------------------------------------
-
-!*       2.    INTERFACE TO GLOBAL ARRAYS.
-!              ---------------------------
-
-! * Preliminary fill buffers with zero.
 PB1(IST:IEND,MSLBUF1:NFLDSLB1)=_ZERO_
 PB2(IST:IEND,MSLBUF2:NFLDSLB2)=_ZERO_
 
@@ -122,23 +103,18 @@ IF (NTRSLTYPE == 1) THEN
 
 ELSEIF (NTRSLTYPE == 2) THEN
 
-  IFIELDS=14*NFLEVG+1
-  IF (LADVF.AND.L2TLFF) IFIELDS=IFIELDS+2*NFLEVG
-  IF (LGPO3.OR.LSPO3) IFIELDS=IFIELDS+NFLEVG
-  CALL RDSLTRAJ(NSTEP,IST,IEND,KSTGLO,IPCT,IFIELDS &
-   &,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM &
-   &,PB1(1,MSLB1U95+1) ,PB1(1,MSLB1V95+1) &
-   &,PB1(1,MSLB1T95+1) ,PB1(1,MSLB1Q95+1) &
-   &,PB1(1,MSLB1O395+1) ,PB1(1,MSLB1C95+1) &
-   &,PB1(1,MSLB1U05+1) ,PB1(1,MSLB1V05+1) &
-   &,PB1(1,MSLB1T05+1) &
-   &,PB1(1,MSLB1SP95) &
-   &,PB2(1,MSLB2U15) ,PB2(1,MSLB2V15) &
-   &,PB1(1,MSLB1UR05+1),PB1(1,MSLB1VR05+1) &
-   &,PB1(1,MSLB1WR05+1) &
-   &,PB2(1,MSLB2URL5) ,PB2(1,MSLB2VRL5) &
-   &,PB2(1,MSLB2WRL5) &
-   &,'RDSLTRAJ')
+  IBLK=(KSTGLO-1)/NPROMA+1
+  CALL GET_TRAJ_SLAG(PB1(1,MSLB1U95+1) , PB1(1,MSLB1V95+1) ,&
+                   & PB1(1,MSLB1T95+1) , PB1(1,MSLB1Q95+1) ,&
+                   & PB1(1,MSLB1O395+1), PB1(1,MSLB1C95+1) ,&
+                   & PB1(1,MSLB1U05+1) , PB1(1,MSLB1V05+1) ,&
+                   & PB1(1,MSLB1T05+1) , &
+                   & PB2(1,MSLB2U15)   , PB2(1,MSLB2V15)   ,&
+                   & PB1(1,MSLB1UR05+1), PB1(1,MSLB1VR05+1),&
+                   & PB1(1,MSLB1WR05+1), PB2(1,MSLB2URL5)  ,&
+                   & PB2(1,MSLB2VRL5)  , PB2(1,MSLB2WRL5)  ,&
+                   & PB1(1,MSLB1SP95)  , &
+                   & NSTEP,IBLK,IST,IEND)
 
 ! Copy SP95 to C05 (multiple copies):
   DO JLEV=1,NFLEVG

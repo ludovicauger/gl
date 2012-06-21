@@ -1,0 +1,105 @@
+:
+#mkabs_wam      version:  20001010
+#=============================================
+#
+#    Script mkabs_wam                                                     
+#    ----------------
+#                                                                      
+#    Purpose    :  make wave absolutes
+#    -------
+#                                                                
+#    Usage      :  mkabs_wam [-P if not parallel build]
+#    -----                                                             
+#                                                                      
+#    Parameters : None                                                 
+#    ----------                                                        
+#
+#    Modifications:
+#    -------------
+#   Bjorn Hansen    ECMWF  May 1997 
+#                   Add wave absoluts
+#
+#   Bjorn Hansen    Feb 1998   Use libifsio instead of libfdb
+#
+#=============================================
+set -ex
+
+USAGE1="$0 [-P]"
+parallel="-P,"
+errflg=0
+
+while getopts P option
+do
+   case $option in
+   P)  parallel="";; 
+   \?) errflg=1;;
+   esac
+done
+
+if [ $errflg -ne 0 ] ; then
+  echo $USAGE1 >&2
+  exit 1
+fi
+
+set -v
+#=============================================
+#
+# 3.  Loading sequence
+#
+#=============================================
+set +v
+
+for image in chief preproc preset getinptb rfl4wam intwaminput convert_grbspec
+do
+  ar xv $LIBS/libwam.a $image.o
+
+  if [[ $image != chief ]] ; then
+    parallel=""
+  else
+    parallel="-P,"
+  fi
+
+  if [ $SCHOST = vpp5000 ] ; then
+
+    $FRT -Wl,-m,${parallel}-uMAIN__ -X9  \
+      -o ${BINS}/$image $image.o \
+      -L$LIBS -lwam -lifsaux -ldummy -lec -lemos -llapack -lifsio -lifsaux -lblas \
+      -lmpi -Wl,-dy -llang0 \
+      -lmpvp -lssl2vp > ${LOGS}/$image.loadmap
+
+  else
+   
+    $FRT -Wl,-m,${parallel}-uMAIN__ -X9  \
+      -o ${BINS}/$image $image.o \
+      -L$LIBS -lwam -lifsaux -ldummy -lec -lemos -llapack -lifsio -lifsaux \
+      -Wl,-dy -lsocket -lblas -lmpi -lcvp \
+      -L/opt/tools/lib -lmp2.2.1x -lssl2vp > ${LOGS}/$image.loadmap
+
+  fi
+
+  cat  ${LOGS}/$image.loadmap
+
+  chmod 755 ${BINS}/$image
+done
+
+#          Used
+# sarinvm: sarinv
+# endeinv: to bufferize sar-data in sarinv
+# uwapre:  vardata
+# urapre:  vardata
+# enderac: to bufferize alt-data in vardata
+# createf: to create empty files if no data files exists
+#
+
+for image in sarinvm endeinv uwapre urapre enderac createf ; do
+  lib=""
+  if [[ $image = sarinvm ]] ; then lib=-lnag ; fi
+
+  ar xv $LIBS/libwam.a $image.o
+  $FRT -Ad -o $BINS/$image $image.o -L$LIBS -lwam -lec -lemos $lib
+  chmod 755 ${BINS}/$image
+done
+
+ls -lat
+
+exit

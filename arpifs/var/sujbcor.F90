@@ -7,7 +7,8 @@ SUBROUTINE SUJBCOR(CDJBTYPE,KPRT,PCOVTPS,PCOVP,PCOVU,PCOVD,PCOVQ,&
 USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NFLEVG   ,NSMAX    ,&
             &NSPEC2G  ,NTMAX    ,NUMP     ,LSPO3
 USE YOMCT0   , ONLY : NPRTRW
-USE YOMJG    , ONLY : LCORCOSU ,FGSCNM
+USE YOMJG    , ONLY : FGSCNM
+USE YOMJGPV  , ONLY : LBALPV
 USE YOMCST   , ONLY : RPI      ,RA
 USE YOMLAP   , ONLY : RLAPDI   ,RCAPDI
 USE YOMGEM   , ONLY : NSTAGP   ,NBDYSZ
@@ -17,7 +18,6 @@ USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETW   ,NPROCM   ,&
             &MYSETV
 USE YOMTAG   , ONLY : MTAGFCE
 USE YOMMPI   , ONLY : MREALT
-USE MPL_MODULE
 
 #ifdef DOC
 !**** *SUJBCOR* - Prepare spectral correlations for background constraint Jb
@@ -59,6 +59,7 @@ USE MPL_MODULE
 !     M.Hamrud   : 00-02-02  Removal of MYSENDA etc.
 !     D.Dent     : 00-09-01  MPE to MPL conversion
 !     M.Fisher   : 00-10-26  FGSCNM is now a structure.
+!     E.Holm     : 01-04-03  Move compact support SUJBCOSU to SUJBDAT
 !     ------------------------------------------------------------------
 #endif
 
@@ -121,7 +122,6 @@ INTEGER_M :: MYSENDSET,MYRECVSET
 
 INTERFACE
 #include "gathereigmd.h"
-#include "trans_inq.h"
 END INTERFACE
 
 
@@ -137,30 +137,6 @@ IF (LLBAL96TOT) THEN
    &CALL ABOR1('BAD INTERFACE TO SUJBCOR')
 ELSE
   CALL ABOR1('Unknown Jb correlation config')
-ENDIF
-
-!        0.2 Prepare Legendre polynomials for compact horiz correls
-
-IF (LCORCOSU) THEN
-!         broadcast the required Legendre polynomials
-  IBFLEN=NDGNH*(2*NTMAX)
-  ITAG=MTAGFCE+4
-  IF (MYSETW==NPROCM(0)) THEN
-    ZPNM0(:,:)=_ZERO_
-    CALL TRANS_INQ(PRPNM=ZPNM0(1:NDGNH,1:2*NTMAX))
-    DO JROC=1,NPRTRW-1
-      ISENDSETA=MYSENDSET(NPRTRW,MYSETW,JROC)
-      CALL SET2PE(ISEND,0,0,ISENDSETA,MYSETV)
-      CALL MPL_SEND(ZPNM0(:,:),KDEST=NPRCIDS(ISEND),KTAG=ITAG, &
-             &   CDSTRING='SUJBCOR:')
-    ENDDO
-  ELSE
-    CALL SET2PE(IRECV,0,0,NPROCM(0),MYSETV)
-    CALL MPL_RECV(ZPNM0(:,:),KSOURCE=NPRCIDS(IRECV),KTAG=ITAG, &
-     & KOUNT=IMSGLEN,CDSTRING='SUJBCOR:')
-    IF (IMSGLEN/=IBFLEN) CALL ABOR1('SUJBCOR : RECEIVED'//&
-     &' MESSAGE LENGTH OF WRONG SIZE')
-  ENDIF
 ENDIF
 
 !    ------------------------------------------------------------------
@@ -270,12 +246,6 @@ DO J1=1,NFLEVG+1
     ZTCOVTPS(J1,J2)=SUM(PCOVTPS(J1,J2,:))
   ENDDO
 ENDDO
-IF (LLBAL96TOT) THEN
-  DO J1=1,NFLEVG
-    PCOVP(J1,J1,0)=_ZERO_
-    PCOVD(J1,J1,0)=_ZERO_
-  ENDDO
-ENDIF
 DO J1=1,NFLEVG
   DO J2=1,NFLEVG
     ZTCOVP(J1,J2) = SUM(PCOVP (J1,J2,:))
@@ -345,37 +315,6 @@ HORIZ_LOOP : DO JFIL=1,IVARMAX
     ENDIF
     IF (JFIL==4) ZSPEC(:,JN)=ZSPECQ(:,JN)
     IF (JFIL==5) ZSPEC(:,JN)=ZSPECT(:,JN)
-  ENDDO
-
-  IFLEV=NFLEVG
-  IF(JFIL == 6) IFLEV=1
-
-!              2.2.1 Enforce compactly supported structures by convolution
-!                    with gridpoint mask (also, smooth spectra)
-
-  IF (LCORCOSU) THEN
-    CALL SUJBCOSU (KPRT,JFIL,IFLEV,ZPNM0,ZSPEC,NFLEVG)
-  ENDIF
-
-!              2.2.2 Check positiveness of correlation spectrum
-!                    i.e. of diagonal of inner Jb operator
-  DO JLEV=1,IFLEV
-    IF (MINVAL(ZSPEC(JLEV,:)) < _ZERO_) THEN
-      WRITE(NULOUT,*) 'ERROR: NEGATIVE VARIANCE field no.',&
-       &JFIL,' level no. ',JLEV
-      WRITE(NULOUT,FMT='(10(1X,E10.2))') ZSPEC(JLEV,:)
-      CALL ABOR1('SUJBCOR ERROR : negative Ch variances')
-    ENDIF
-
-!              2.2.3 Renormalize spectrum with pole value of implied structure
-!                    so that Ch is a correlation operator in gridpoint space
-    ZPOLE = 0._JPRB
-    DO JN=0,NSMAX
-      ZPOLE=ZPOLE+ZSPEC(JLEV,JN)
-    ENDDO
-    IF (KPRT>=2) WRITE(NULOUT,*) 'Renormalizing pole by ',zpole
-    IF (ZPOLE <= _ZERO_)CALL ABOR1('SUJBCOR ERROR: Pole value is negative')
-    ZSPEC(JLEV,:) = ZSPEC(JLEV,:)/ZPOLE
   ENDDO
 
 !          2.3 Load inverse square root of the horizontal correlation

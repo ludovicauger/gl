@@ -1,0 +1,73 @@
+%manual
+DESCRIPTION
+
+  preobs   - Preprocess all observations except level 1C radiances
+  pre1crad - Preprocess level 1C radiances
+
+DEPENDS ON
+
+  family obs
+
+CONSOLE
+
+  Do NOT set the task complete.
+  This requires analyst call-out.
+   
+METAPS 
+
+  To run without various observation types, do the following in XCdp:
+
+    Edit the task with Pre-process switch on in order to get the
+    script included.
+
+    LMETEOSAT=false
+    LATOVS=false
+    LSSMI=.false.
+    LSCAT=.false.
+    LTOVS=.false.
+
+    Submit the jobs. (This will not change the script for other cycles)
+
+%end
+%include <qsub.h>
+# QSUB -lT %CPUTIME%
+# QSUB -lt %CPUTIME%
+# QSUB -lM 400Mb 
+# QSUB -lV 250Mb
+# QSUB -ls 20Mb
+
+[[ $ARCH != sgimips ]]  &&  TMPDIR=$MRFSDIR
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/preobs  <<\_eof_preobs
+%include <preobs>
+_eof_preobs
+
+cat  >$TMPDIR/wave_getalt  <<\_eof_wave_getalt
+%include <wave_getalt>
+_eof_wave_getalt
+
+cat  >$TMPDIR/wave_getsar  <<\_eof_wave_getsar
+%include <wave_getsar>
+_eof_wave_getsar
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Single processor part of observation preparation
+#    mode = not1crad  - all observations except level 1c radiances
+#    mode = 1crad     - level 1c radiances
+#========================================================================
+
+preobs  -m %mode%
+
+%include <endt.h>

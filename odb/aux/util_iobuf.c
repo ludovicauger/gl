@@ -20,15 +20,31 @@ typedef int integer4;
 
 extern FILE *pbfp(integer4 khandle);
 
+#undef MAX
+#define MAX(a,b) ( (a) > (b) ? (a) :  (b) )
+
+#define valloc malloc
+
+#define  ALLOC(x,size)    \
+ { int bytes = sizeof(*x) * (size); \
+   bytes = MAX(bytes, 1); \
+   x = valloc(bytes); \
+   if (!x) { ODB_error("valloc()", bytes, #x, __FILE__, __LINE__, 1); } }
+
+#define CALLOC(x,size)  { ALLOC(x,size); memset(x,0,sizeof(*(x))*(size)); }
+
+#define FREE(x) { if ((x)) {free((x)); (x) = NULL;} }
+
+/* Not needed; We use -qextname while linking with Fortran (SS/23.07.2001)
 #ifdef RS6K
 #define util_alloc_iobuf_  util_alloc_iobuf
 #define util_free_iobuf_   util_free_iobuf
 #endif
+*/
 
 #ifdef CRAY
 #define util_alloc_iobuf_  UTIL_ALLOC_IOBUF
 #define util_free_iobuf_   UTIL_FREE_IOBUF
-#define valloc malloc
 #endif
 
 typedef struct _Iobuf {
@@ -46,7 +62,7 @@ static void allocate_iobuf_data()
 #ifdef DEBUG
     fprintf(stderr,"allocate_iobuf_data: maxfdsize = %d\n",maxfdsize);
 #endif
-    iobuf_data = calloc(maxfdsize , sizeof(*iobuf_data));
+    CALLOC(iobuf_data, maxfdsize);
   }
 }
 
@@ -79,7 +95,9 @@ void util_alloc_iobuf_(integer4 *khandle,      /* Already opened file handle */
       int n = (*ibufsize > 0) ? 
 	((bufsize + 2*optimal_size - 1)/optimal_size) * optimal_size : 
 	  optimal_size;
-      char *buffer = valloc(n * sizeof(*buffer)); /* This is freed upon UTIL_FREE_IOBUF() */
+      char *buffer; 
+
+      ALLOC(buffer,n); /* This is freed upon UTIL_FREE_IOBUF() */
 
       if (!buffer) {
 	perror("UTIL_ALLOC_IOBUF");
@@ -130,7 +148,7 @@ void util_free_iobuf_(integer4 *khandle,  /* Already opened file handle */
 	      n, fildes);
 #endif
       *length = 0;
-      free(*buffer);
+      FREE(*buffer);
       *buffer = NULL;
     }
   }

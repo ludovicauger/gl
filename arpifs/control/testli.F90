@@ -53,7 +53,7 @@ SUBROUTINE TESTLI
 !        E.Holm     : 98-04-26 Ozone included
 !        C.Temperton: 99-06-18 Code change to avoid compiler problem on SGI
 !        C.Fischer  : 00-01-11 Add nonhydrostatic option and correct DM
-!	 Modified by R. El Khatib  : 01-05-09 reset yomct2 after changing NSTOP
+!        Modified by R. El Khatib  : 01-05-09 reset yomct2 after changing NSTOP
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -65,7 +65,6 @@ USE YOMCT0   , ONLY : LELAM    ,NSTOP    ,NCONF   ,N2DINI,&
 USE YOMCT1   , ONLY : N1HIS
 USE YOMCVA   , ONLY : NVADIM   ,VAZX
 USE YOMCAIN  , ONLY : CAIN     ,CAININ
-USE YEMECAIN , ONLY : ECAIN    ,ECAININ
 USE YOMSP    , ONLY : SPOR
 USE YOMSIMPHL, ONLY : LSIMPH   ,LRAYSP   ,LTRAJPS
 USE YOMPHY   , ONLY : LMPHYS
@@ -89,21 +88,16 @@ INTEGER_M :: INMAS, IPARA, ISTOP, JJ, JLAMDA, JNME, IPST, IPEND
 !     LOCAL REAL SCALARS
 REAL_B :: ZVALU
 
-LOGICAL LLFIRST, LLINOR, LLSPOR, LLSHW, LLVEQ, LLGRW,LL2D
+LOGICAL LLFIRST, LLINOR, LLSPOR, LLSHW, LLVEQ, LL2D
 
 !     ------------------------------------------------------------------
 
 !*       0.    Set-up LL2D (2D model switch).
 !              ------------------------------
 
-LLSHW=NCONF == 201.OR.NCONF == 121.OR.NCONF == 321.OR.&
- &NCONF == 421.OR.NCONF == 521.OR.NCONF == 621.OR.&
- &NCONF == 821
-LLVEQ=NCONF == 202.OR.NCONF == 122.OR.NCONF == 322.OR.&
- &NCONF == 422.OR.NCONF == 522.OR.NCONF == 622
-LLGRW=NCONF == 203.OR.NCONF == 123.OR.NCONF == 323.OR.&
- &NCONF == 423.OR.NCONF == 523.OR.NCONF == 623
-LL2D=LLSHW.OR.LLVEQ.OR.LLGRW
+LLSHW=NCONF == 201.OR.NCONF == 421.OR.NCONF == 521
+LLVEQ=NCONF == 202.OR.NCONF == 422.OR.NCONF == 522
+LL2D=LLSHW.OR.LLVEQ
 
 !     ------------------------------------------------------------------
 
@@ -134,19 +128,11 @@ VAZX=ZVAZX(:)
 
 !*       1.4   STORAGE OF THE BASIC STATE
 
-IF (LELAM) THEN
-  CALL ECAININ(ZVATRA(5))
-ELSE
-  CALL CAININ(ZVATRA(5))
-ENDIF
+CALL CAININ(ZVATRA(5))
 
 !*       1.5   COMPUTATION OF THE TRAJECTORY
 
-IF (LELAM) THEN
-  CALL ECAIN(ZVATRA(5))
-ELSE
-  CALL CAIN(ZVATRA(5))
-ENDIF
+CALL CAIN(ZVATRA(5))
 N1HIS=1
 
 !*       1.5.1 Computation of the radiation coefficients
@@ -160,11 +146,7 @@ IF (LTLADDIA) THEN
     LTRAJPS=.FALSE.
 
     CALL CNT3
-    IF (LELAM) THEN
-      CALL ECAIN(ZVATRA(5))
-    ELSE
-      CALL CAIN(ZVATRA(5))
-    ENDIF
+    CALL CAIN(ZVATRA(5))
 
     LTRAJPS=.TRUE.
     LMPHYS=.FALSE.
@@ -175,11 +157,7 @@ IF (LTLADDIA) THEN
 ENDIF
 
 CALL CNT3
-IF (LELAM) THEN
-  CALL ECAININ(ZVATRA(1))
-ELSE
-  CALL CAININ (ZVATRA(1))
-ENDIF
+CALL CAININ (ZVATRA(1))
 
 !*       1.6   COMPUTATION OF THE PERTURBATION
 
@@ -187,19 +165,11 @@ ZVATRA(2)%LOCAL(:)=VAZX%LOCAL(:)
 
 !*       1.7   COMPUTATION OF CNT3TL * PERT
 
-IF (LELAM) THEN
-  CALL ECAIN(ZVATRA(2))
-ELSE
-  CALL CAIN(ZVATRA(2))
-ENDIF
+CALL CAIN(ZVATRA(2))
 N1HIS=0
 CALL CNT3TL
 N1HIS=1
-IF (LELAM) THEN
-  CALL ECAININ(ZVATRA(3))
-ELSE
-  CALL CAININ(ZVATRA(3))
-ENDIF
+CALL CAININ(ZVATRA(3))
 
 !     ------------------------------------------------------------------
 
@@ -223,11 +193,7 @@ DO JLAMDA=IPST,IPEND,-1
 
 !*       2.2   COMPUTATION OF CNT3 ( STATE + PERT )
 
-  IF (LELAM) THEN
-    CALL ECAIN(ZVATRA(4))
-  ELSE
-    CALL CAIN(ZVATRA(4))
-  ENDIF
+  CALL CAIN(ZVATRA(4))
   N1HIS=0
 
   IF (.NOT.LELAM .AND. LPHYLIN .AND. .NOT.((N2DINI == 1) .AND. LL2D)) THEN
@@ -236,11 +202,7 @@ DO JLAMDA=IPST,IPEND,-1
 
   CALL CNT3
   N1HIS=1
-  IF (LELAM) THEN
-    CALL ECAININ(ZVATRA(6))
-  ELSE
-    CALL CAININ(ZVATRA(6))
-  ENDIF
+  CALL CAININ(ZVATRA(6))
 
 !*     2.3   COMPUTATION OF CNT3(STATE+PERT)-CNT3(STATE) /CNT3TL(PERT)
 
@@ -278,7 +240,7 @@ DO JLAMDA=IPST,IPEND,-1
   IPARA=NFLSUR*NSEFRE
   DO JNME=1,NVADIM,INMAS
     IF(JNME <= IPARA) THEN
-      WRITE(UNIT=NULOUT,FMT='('' VORT.  I = '',I6,'' RAT = '',&
+      WRITE(UNIT=NULOUT,FMT='('' VORT.  I = '',I7,'' RAT = '',&
        &E22.16,2X,&
        &7(E11.5,1X))')&
        &JNME,ZVATRA_ND(JNME,8),ZVATRA_ND(JNME,7),&
@@ -286,7 +248,7 @@ DO JLAMDA=IPST,IPEND,-1
        &ZVATRA_ND(JNME,4),ZVATRA_ND(JNME,3),&
        &ZVATRA_ND(JNME,2),ZVATRA_ND(JNME,1)
     ELSEIF(JNME <= 2*IPARA) THEN
-      WRITE(UNIT=NULOUT,FMT='('' DIVE.  I = '',I6,'' RAT = '',&
+      WRITE(UNIT=NULOUT,FMT='('' DIVE.  I = '',I7,'' RAT = '',&
        &E22.16,2X,&
        &7(E11.5,1X))')&
        &JNME,ZVATRA_ND(JNME,8),ZVATRA_ND(JNME,7),&
@@ -294,7 +256,7 @@ DO JLAMDA=IPST,IPEND,-1
        &ZVATRA_ND(JNME,4),ZVATRA_ND(JNME,3),&
        &ZVATRA_ND(JNME,2),ZVATRA_ND(JNME,1)
     ELSEIF(JNME <= 3*IPARA) THEN
-      WRITE(UNIT=NULOUT,FMT='('' TEMP.  I = '',I6,'' RAT = '',&
+      WRITE(UNIT=NULOUT,FMT='('' TEMP.  I = '',I7,'' RAT = '',&
        &E22.16,2X,&
        &7(E11.5,1X))')&
        &JNME,ZVATRA_ND(JNME,8),ZVATRA_ND(JNME,7),&
@@ -302,7 +264,7 @@ DO JLAMDA=IPST,IPEND,-1
        &ZVATRA_ND(JNME,4),ZVATRA_ND(JNME,3),&
        &ZVATRA_ND(JNME,2),ZVATRA_ND(JNME,1)
     ELSEIF(JNME <= 4*IPARA) THEN
-      WRITE(UNIT=NULOUT,FMT='('' HUMI.  I = '',I6,'' RAT = '',&
+      WRITE(UNIT=NULOUT,FMT='('' HUMI.  I = '',I7,'' RAT = '',&
        &E22.16,2X,&
        &7(E11.5,1X))')&
        &JNME,ZVATRA_ND(JNME,8),ZVATRA_ND(JNME,7),&
@@ -310,7 +272,7 @@ DO JLAMDA=IPST,IPEND,-1
        &ZVATRA_ND(JNME,4),ZVATRA_ND(JNME,3),&
        &ZVATRA_ND(JNME,2),ZVATRA_ND(JNME,1)
     ELSEIF(JNME <= 5*IPARA .AND. LSPO3) THEN
-      WRITE(UNIT=NULOUT,FMT='('' OZONE  I = '',I6,'' RAT = '',&
+      WRITE(UNIT=NULOUT,FMT='('' OZONE  I = '',I7,'' RAT = '',&
        &E22.16,2X,&
        &7(E11.5,1X))')&
        &JNME,ZVATRA_ND(JNME,8),ZVATRA_ND(JNME,7),&
@@ -318,7 +280,7 @@ DO JLAMDA=IPST,IPEND,-1
        &ZVATRA_ND(JNME,4),ZVATRA_ND(JNME,3),&
        &ZVATRA_ND(JNME,2),ZVATRA_ND(JNME,1)
     ELSEIF(JNME <= 5*IPARA .AND. LNHDYN) THEN
-      WRITE(UNIT=NULOUT,FMT='('' PRES. DEP.  I = '',I6,'' RAT = '',&
+      WRITE(UNIT=NULOUT,FMT='('' PRES. DEP.  I = '',I7,'' RAT = '',&
        &E22.16,2X,&
        &7(E11.5,1X))')&
        &JNME,ZVATRA_ND(JNME,8),ZVATRA_ND(JNME,7),&
@@ -326,7 +288,7 @@ DO JLAMDA=IPST,IPEND,-1
        &ZVATRA_ND(JNME,4),ZVATRA_ND(JNME,3),&
        &ZVATRA_ND(JNME,2),ZVATRA_ND(JNME,1)
     ELSEIF(JNME <= 6*IPARA .AND. LNHDYN) THEN
-      WRITE(UNIT=NULOUT,FMT='('' VERT. DIV.  I = '',I6,'' RAT = '',&
+      WRITE(UNIT=NULOUT,FMT='('' VERT. DIV.  I = '',I7,'' RAT = '',&
        &E22.16,2X,&
        &7(E11.5,1X))')&
        &JNME,ZVATRA_ND(JNME,8),ZVATRA_ND(JNME,7),&
@@ -334,7 +296,7 @@ DO JLAMDA=IPST,IPEND,-1
        &ZVATRA_ND(JNME,4),ZVATRA_ND(JNME,3),&
        &ZVATRA_ND(JNME,2),ZVATRA_ND(JNME,1)
     ELSE
-      WRITE(UNIT=NULOUT,FMT='('' PRES.  I = '',I6,'' RAT = '',&
+      WRITE(UNIT=NULOUT,FMT='('' PRES.  I = '',I7,'' RAT = '',&
        &E22.16,2X,&
        &7(E11.5,1X))')&
        &JNME,ZVATRA_ND(JNME,8),ZVATRA_ND(JNME,7),&

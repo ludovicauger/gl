@@ -1,7 +1,7 @@
 SUBROUTINE GETVLFLSD(KFLPOS,KSDPOS,KSBPOS,&
                     &KN,PVALUES,KDIM1,KDIM2,&
                     &LDQC,LDSD,LDBIAS,&
-                    &KVALPN,PVALUE,&
+                    &KVALPN,PVALUE,KCLEAR,PCLEAR,&
                     &KFLAG,PSD,LDBIASCVT)
 
 !**** SUBROUTINE GEVLFLSD - GET RADIANCE AND IT'S FLAG AND SD
@@ -20,7 +20,7 @@ SUBROUTINE GETVLFLSD(KFLPOS,KSDPOS,KSBPOS,&
 !        CALL GETVLFSD(KFLPOS,KSDPOS,KSBPOS,
 !                      KN,PVALUES,KDIM1,KDIM2,
 !                      LDQC,LSD,LDBIAS,
-!                      KVALPN,PVALUE,
+!                      KVALPN,PVALUE,KCLEAR,PCLEAR,
 !                      KSDVAL,KFLAG,LDBIASCVT)
 !     WHERE:
 !            KFLPOS    = FLAG POSITION ARRAY
@@ -35,6 +35,8 @@ SUBROUTINE GETVLFLSD(KFLPOS,KSDPOS,KSBPOS,&
 !            LDBIAS    = BIAS CORRECTION INDICATOR
 !            KVALPN    = VALUE/FLAG POINTER
 !            PVALUE    = VALUE
+!            KCLEAR    = POINTER TO PERCENT CLEAR INFO
+!            PCLEAR    = PERCENT CLEAR INFO
 !            KFLAG     = FLAG
 !            PSD       = SD
 !            LDBIASCVT = BIAS CORRECTED VALUE TAKEN SWITCH
@@ -50,8 +52,10 @@ SUBROUTINE GETVLFLSD(KFLPOS,KSDPOS,KSBPOS,&
 
 !     MODIFICATIONS
 !     -------------
-
-
+!     28/8/2001 Christina Koepken : introduction of percent clear info extraction
+!    07/11/2001 Christina Koepken : unable use of %confidence information 
+!                     for variable data flag (-> rdb-flag), QC of data done
+!                     using %clear, stdv information (in blacklisting/thinning)
 !-----------------------------------------------------------------------
 
 
@@ -62,6 +66,8 @@ USE YOMNUMC  , ONLY : NMDI     ,RADIANS  ,RTT      ,R2ES     ,&
            &RTICE    ,RMDI     ,RUPMLIM  ,RDWMLIM  ,EPSMAC
 USE YOMMKCMA , ONLY : LBIASCVO
 
+USE YOMIOD   , ONLY : NOUT
+
 IMPLICIT NONE
 
 
@@ -71,6 +77,7 @@ INTEGER_M :: KDIM2
 INTEGER_M :: KFLAG
 INTEGER_M :: KN
 INTEGER_M :: KVALPN
+INTEGER_M :: KCLEAR
 
 !     DUMMY LOGICAL SCALARS
 LOGICAL LDQC
@@ -79,7 +86,7 @@ LOGICAL LDBIAS
 LOGICAL LDBIASCVT
 
 !     DUMMY REAL SCALARS
-REAL_B :: PVALUE, PSD
+REAL_B :: PVALUE, PSD, PCLEAR
 REAL_B :: PVALUES(KDIM1,KDIM2)
 
 !-----------------------------------------------------------------------
@@ -90,7 +97,7 @@ INTEGER_M :: KFLPOS(KDIM1,KDIM2),KSDPOS(KDIM1,KDIM2),KSBPOS(KDIM1,KDIM2)
 INTEGER_M :: IFLAG, IPFLAG, IPSD, IPSUBV,  KBP, KVAL, KVAR
 
 !     LOCAL REAL SCALARS
-REAL_B :: PCONF, PDD, PFF, PTARG, ZCONF, ZVALUE, ZSD
+REAL_B :: PCONF, PDD, PFF, PTARG, ZCONF, ZVALUE, ZSD, ZCLEAR
 
 
 
@@ -103,6 +110,7 @@ REAL_B :: PCONF, PDD, PFF, PTARG, ZCONF, ZVALUE, ZSD
 !                       ------
 
 ZVALUE = RMDI
+ZCLEAR = RMDI
 IFLAG  =   0
 ZSD    = RMDI
 ZCONF  = 100._JPRB
@@ -121,6 +129,13 @@ IF(.NOT.(PVALUES(KVALPN,KN) >= RDWMLIM.AND.&
   ZVALUE = PVALUES(KVALPN,KN)
 ELSE
   GO TO 130
+ENDIF
+
+!*          1.1.1       PERCENTAGE OF CLEAR PIXELS IN VALUE
+IF(.NOT.(PVALUES(KCLEAR,KN) >= RDWMLIM.AND.&
+         &PVALUES(KCLEAR,KN) <= RUPMLIM     )) THEN
+    ZCLEAR = PVALUES(KCLEAR,KN)
+!   WRITE(nout,'(''getvl:'',2f10.3)') ZVALUE,ZCLEAR
 ENDIF
 
 !*          1.2         FLAG
@@ -174,7 +189,10 @@ ENDIF
 !*          1.4         ASSIGN VALUE AND CONVERT CONF. INTO FLAG
 
 PVALUE = ZVALUE
-IFLAG  = ICN2FL(ZCONF)
+PCLEAR = ZCLEAR
+! exclude %confidence information from being used for variable flag (-> rdb flag)
+!cck IFLAG  = ICN2FL(ZCONF)
+IFLAG  = 0
 KFLAG  = IFLAG
 PSD    = ZSD
 !*

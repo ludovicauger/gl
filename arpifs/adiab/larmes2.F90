@@ -242,7 +242,7 @@ REAL_B :: ZUF(KPROMA)
 REAL_B :: ZVF(KPROMA)
 
 ! * LOCAL INTEGER ARRAYS:
-INTEGER_M :: IWISA(4)
+INTEGER_M :: IWISA
 INTEGER_M :: IXLAG(6)
 
 ! * LOCAL INTEGER SCALARS:
@@ -314,9 +314,6 @@ IF (ZEW > ZVMAX2) THEN
   WRITE(KULOUT,*) ' PGEMU = ',PGEMU(IROFEXP)
   CALL ABOR1(' !!!U WIND TOO STRONG, EXPLOSION!!!')
 ENDIF
-
-IWISA(3)=0
-IWISA(4)=0
 
 IXLAG(1)=KVLAG
 IXLAG(4)=KWLAG
@@ -409,8 +406,7 @@ DO JITER=1,KITER
 !         the origin point "O" instead of at the medium point "M".
 !         In the other cases the wind is interpolated at "M".
 
-    IWISA(1)=1
-    IWISA(2)=2
+    IWISA=1
     IROT=1
 
 !          Warning: ZUL0,ZVL0,ZCL0,

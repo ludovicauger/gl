@@ -15,10 +15,11 @@
 !                        ROUTINES SWITCH
 !     LFINERCO    L      FINAL OBS. ERROR EVALUATIN VIA IFS COMMON
 !                        ROUTINES SWITCH
+!     ERR_PAOB    R      ERROR FOR PAOB                 
 
 #endif
 NAMELIST/NAMERR/&
-&LERRTHI ,LERRPWC ,LHEAREAD,LRHERRMO,LPERERCO,LFINERCO
+&LERRTHI ,LERRPWC ,LHEAREAD,LRHERRMO,LPERERCO,LFINERCO,ERR_PAOB
 
 !-----------------------------------------------------------------------
 

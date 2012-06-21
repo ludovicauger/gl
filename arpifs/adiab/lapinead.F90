@@ -32,9 +32,6 @@ SUBROUTINE LAPINEAD(KSTART,KPROF,KSTGLO,KASLB1,KPROMA,KFLDN,KFLDX &
                  &,PLEV5 &
                  &,PCOSCO6,PSINCO6,PCOPHI6,PSINLA6 &
                  &,PLEV6 &
-! === begin of obsolete SLNI3TL scheme ========================================
-                 &,KDLX &
-! ===  end  of obsolete SLNI3TL scheme ========================================
                  &,KLOCK,CDLOCK)
 
 
@@ -46,10 +43,7 @@ USE YOMDIM   , ONLY : NDGSAG   ,NDGSAL   ,&
             &NRLEVX   ,LGPO3    ,LGPL     ,LGPI     ,&
             &LGPA     ,LSPL     ,LSPI     ,LSPA     ,LSPO3
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LNHDYN   ,LRPLANE  ,&
-! === begin of obsolete SLNI3TL scheme ========================================
-            &LVENIN
-! ===  end  of obsolete SLNI3TL scheme ========================================
+USE YOMCT0   , ONLY : LNHDYN   ,LRPLANE
 USE YOMDYN   , ONLY : NVLAG    ,NWLAG    ,&
             &NTLAG    ,NSPDLAG  ,NSVDLAG  ,NITMP    ,&
             &VMAX1    ,VMAX2    ,VETAON   ,&
@@ -61,9 +55,10 @@ USE YOMDYN   , ONLY : NVLAG    ,NWLAG    ,&
 USE YOMCST   , ONLY : RPI      ,ROMEGA   ,RA
 USE YOMLEG   , ONLY : RLATI    ,RIPI0    ,RIPI1    ,RIPI2
 USE YOMGEM   , ONLY : NLOENG   ,VETAH    ,VDELB    ,VETAF    ,&
-            &VCUICO   ,NVAUTF   ,NVAUTN   ,&
+            &VCUICO   ,NVAUTF   ,&
             &NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,R4JP     ,&
-            &RC2P1    ,RC2M1    ,VRLEVX
+            &RC2P1    ,RC2M1    ,VRLEVX   ,VRDETAH
+USE YOMCVER  , ONLY : LVERTFE
 USE YEMGEO   , ONLY : EDELX    ,EDELY
 USE YOMRIP   , ONLY : RDTSA    ,RDTS62   ,RDTS22   ,RTDT
 USE YOMSC2   , ONLY : NSLWIDE  ,NFLDSLB1 ,NSLB1
@@ -217,11 +212,6 @@ USE YOMSEP   , ONLY : NVSEPC   ,NVSEPL
 !          PCOPHI  - cosine of the geographical angle between the
 !                    interpolation point and the grid-point.
 !          PLEV    - vertical coordinate of the interpolation point.
-! === begin of obsolete SLNI3TL scheme ========================================
-!          KDLX    - for the package of latitudes considered, and level JLEV:
-!                     KDLX(JLEV)=0: all origin points O' verify level(O')=JLEV.
-!                     KDLX(JLEV)>0: level(O') may be different from JLEV.
-! ===  end  of obsolete SLNI3TL scheme ========================================
 !       TRAJECTORY VARIABLES :
 !          PDLO5   - weights (distances) for horizontal interpolation
 !                    on a same longitude.
@@ -309,6 +299,7 @@ USE YOMSEP   , ONLY : NVSEPC   ,NVSEPL
 !        Modified August 2000 by Deborah Salmond to split into _traj and _int
 !        Modified 00-11-06 by C. Temperton: bugfix for ozone advection.
 !        Modified 00-11-23 by C. Temperton: renamed _TRAJ and _INT routines.
+!        Modified 2000-12  by A. Untch: vertical finite element scheme
 !        Modified Oct 2000 by M. Szczech: no LADVAMV test for ozon 
 !        Modified Jul 2001 by K. YESSAD: update dummy arguments of LAINOR.
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
@@ -382,9 +373,6 @@ INTEGER_M,INTENT(OUT) :: KLEV(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT) :: PDVER(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT) :: PVINTW(KPROMA,NFLEVG,2:4)
 
-! === begin of obsolete SLNI3TL scheme ========================================
-INTEGER_M :: KDLX(NFLEVG)
-! ===  end  of obsolete SLNI3TL scheme ========================================
 INTEGER_M :: KLOCK(7)
 
 
@@ -477,6 +465,8 @@ CHARACTER*8,INTENT(IN) :: CDLOCK
 !     LOCAL:
 
 REAL_B :: ZDUM(KPROMA,NFLEVG)
+REAL_B :: ZSPT1(KPROMA,NFLEVG)
+REAL_B :: ZSPTO(KPROMA,NFLEVG+1)
 
 !     trigonometric arrays.
 
@@ -554,6 +544,8 @@ REAL_B :: ZCOPH, ZDEPI, ZDGUN, ZDGUX, ZDLUN, ZDLUX,&
           &ZCOPH5, ZPHI5, ZPP5, ZPP95, ZQQ5, ZQQ95, &
           &ZSINX5, ZZUT15, ZZVT15
 REAL_B :: ZSLBUF1
+
+CHARACTER*1 CLCONF
 
 !     ------------------------------------------------------------------
 
@@ -653,17 +645,15 @@ LLFULLIMP=.FALSE.
 LLVERCOR=.FALSE.
 LLADVFW=.FALSE.
 IPROMVC=1
+CLCONF='A'
 
-CALL LAINOR(LLFULLIMP &
+CALL LAINOR(CLCONF,LLFULLIMP &
            &,KASLB1,KPROMA,IPROMVC &
            &,KSTART,KPROF,NFLEVG,KFLDN,KFLDX &
            &,IHVIO,LLHVSV,LLHVO3,LLVSEP,LLADJO &
            &,LLVERCOR,LLADVFW &
            &,NFPASS,KBUF &
            &,NVLAG,NWLAG,NTLAG,NSVDLAG,NSPDLAG &
-! === begin of obsolete SLNI3TL scheme ========================================
-           &,LVENIN &
-! ===  end  of obsolete SLNI3TL scheme ========================================
            &,LRPLANE,LNHDYN &
            &,LQMW,LQMHW,LQMT,LQMHT,LQMP,LQMHP,LQMQ,LQMHQ &
            &,LQMV,LQMHV,LQMVD,LQMHVD,LQMPD,LQMHPD &
@@ -673,17 +663,10 @@ CALL LAINOR(LLFULLIMP &
            &,PO3L95,ZSLBUF1,ZSLBUF1,ZSLBUF1,ZSLBUF1,PCL95,PX95 &
            &,ZSLBUF1,ZSLBUF1,ZSLBUF1,ZSLBUF1,ZSLBUF1 &
            &,ZSLBUF1 &
-! === begin of obsolete SLNI3TL scheme ========================================
-           &,ZDUM,ZDUM,ZDUM,ZDUM &
-           &,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM &
-! ===  end  of obsolete SLNI3TL scheme ========================================
            &,PULP9,PVLP9,PTLP9,PQLP9,PO3LP9,ZDUM,ZDUM,ZDUM &
            &,NSTTYP,ZDSTRET,RC2M1,RC2P1,RPI,ZDEPI &
            &,RLOCEN,RMUCEN &
            &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
-! === begin of obsolete SLNI3TL scheme ========================================
-           &,KDLX &
-! ===  end  of obsolete SLNI3TL scheme ========================================
            &,PCOSCO6,PSINCO6,PSINLA6,PCOPHI6 &
            &,KL0,KLH0,PDLO &
            &,PDLAT,PCLA,KLEV,PDVER,PVINTW,ZDUM,ZDUM &
@@ -694,10 +677,6 @@ CALL LAINOR(LLFULLIMP &
            &,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM &
            &,ZDUM &
            &,ZZUZ95,ZZVZ95 &
-! === begin of obsolete SLNI3TL scheme ========================================
-           &,ZDUM,ZDUM &
-           &,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM &
-! ===  end  of obsolete SLNI3TL scheme ========================================
            &,ZUP9,ZVP9,PTP9,PQP9,PO3P9,ZDUM,ZDUM,ZDUM &
            &,'LAINOR')
 
@@ -785,12 +764,24 @@ IF (NVLAG == 2) THEN   !!! TL/AD not done !!!
 
 ELSEIF (NVLAG == 3) THEN
 
-  DO JLEV=1,NFLEVG
-    DO JROF=KSTART,KPROF
-       PDP9(JROF,JLEV)=PDP9(JROF,JLEV)+VDELB(JLEV)*PSPT1(JROF)
-       PC9(JROF,JLEV)=PC9(JROF,JLEV)+VDELB(JLEV)*PSPT1(JROF)
+  IF(LVERTFE) THEN
+    ZSPTO(:,:)=_ZERO_
+    ZSPTO(KSTART:KPROF,NFLEVG+1)=PSPT1(KSTART:KPROF)
+    CALL VERINTAD(KPROMA,KSTART,KPROF,NFLEVG,ZSPT1,ZSPTO,0)
+    DO JLEV=1,NFLEVG
+      PC9(KSTART:KPROF,JLEV)=PC9(KSTART:KPROF,JLEV)&
+       &+VDELB(JLEV)*VRDETAH(JLEV)*ZSPT1(KSTART:KPROF,JLEV)
+      PDP9(KSTART:KPROF,JLEV)=PDP9(KSTART:KPROF,JLEV)&
+       &+VDELB(JLEV)*VRDETAH(JLEV)*ZSPT1(KSTART:KPROF,JLEV)
     ENDDO
-  ENDDO
+  ELSE
+    DO JLEV=1,NFLEVG
+      DO JROF=KSTART,KPROF
+         PDP9(JROF,JLEV)=PDP9(JROF,JLEV)+VDELB(JLEV)*PSPT1(JROF)
+         PC9(JROF,JLEV)=PC9(JROF,JLEV)+VDELB(JLEV)*PSPT1(JROF)
+      ENDDO
+    ENDDO
+  ENDIF
 
 ENDIF
 
@@ -1007,7 +998,7 @@ CALL LAINORAD(KASLB1,KPROMA,KSTGLO,KSTART,KPROF,NFLEVG,NDGSAH,NDGENH,KFLDN &
            &,PUL95,PVL95,PUL05,PVL05,PTL95,PTL05,PQL95 &
            &,PO3L95,PCL95,PCL05,PX95,PX05 &
            &,PINDX,PINDY,VETAF,VETAH,VETAON,VETAOX &
-           &,NVAUTF,NVAUTN,VCUICO,NRLEVX,VRLEVX &
+           &,NVAUTF,VCUICO,NRLEVX,VRLEVX &
            &,NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,RPI,ZDEPI,ZPIS2 &
            &,RLOCEN,RMUCEN,ZLSDEPI,RLATI(NDGSAH),RIPI0(NDGSAH)&
            &,RIPI1(NDGSAH),RIPI2(NDGSAH) &
@@ -1046,7 +1037,7 @@ ELSE
    &,NFLDSLB1,NSLB1,PSLBUF1 &
    &,PURL0,PVRL0,PWRL0,PURL,PVRL,PWRL &
    &,PURL05,PVRL05,PWRL05,PURL5,PVRL5,PWRL5 &
-   &,VETAF,VETAH,NVAUTF,NVAUTN,VCUICO,NRLEVX,VRLEVX &
+   &,VETAF,VETAH,NVAUTF,VCUICO,NRLEVX,VRLEVX &
    &,NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,RPI,ZDEPI,ZPIS2 &
    &,RDTSA,RDTS62,RDTS22,RTDT &
    &,RLOCEN,RMUCEN,ZLSDEPI,RLATI(NDGSAH),RIPI0(NDGSAH)&

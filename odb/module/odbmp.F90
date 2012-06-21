@@ -16,8 +16,6 @@ INTEGER_M, parameter :: comm = 0
 INTEGER_M, parameter :: sync = 0
 INTEGER_M, parameter :: block = 0
 
-INTEGER_M :: nproc  = 0
-INTEGER_M :: myproc = 0
 INTEGER_M :: ODBMP_nproc  = 0
 INTEGER_M :: ODBMP_myproc = 0
 logical :: mp_trace = .FALSE.
@@ -30,9 +28,14 @@ MODULE PROCEDURE &
      &ODBMP_iglobal_scalar, ODBMP_dglobal_scalar, ODBMP_rglobal_scalar
 END INTERFACE
 
-INTERFACE ODBMP_exchange
+INTERFACE ODBMP_exchange1
 MODULE PROCEDURE & 
-  & ODBMP_iexchange, ODBMP_dexchange, ODBMP_rexchange
+  & ODBMP_iexchange1, ODBMP_dexchange1, ODBMP_rexchange1
+END INTERFACE
+
+INTERFACE ODBMP_exchange2
+MODULE PROCEDURE & 
+  & ODBMP_iexchange2, ODBMP_dexchange2, ODBMP_rexchange2
 END INTERFACE
 
 INTERFACE ODBMP_distribute
@@ -46,11 +49,14 @@ PUBLIC :: ODBMP_init
 PUBLIC :: ODBMP_end
 PUBLIC :: ODBMP_global
 PUBLIC :: ODBMP_sync
-PUBLIC :: ODBMP_exchange
+PUBLIC :: ODBMP_exchange1
+PUBLIC :: ODBMP_exchange2
 PUBLIC :: ODBMP_distribute
 PUBLIC :: ODBMP_testready
 PUBLIC :: ODBMP_locking
 PUBLIC :: ODBMP_trace
+PUBLIC :: ODBMP_physproc
+PUBLIC :: ODBMP_setup_exchange
 
 #define trimadjL(x) trim(sadjustl(x))
 #define trimadjR(x) trim(sadjustr(x))
@@ -60,6 +66,42 @@ CONTAINS
 !---  Private routines ---
 
 !---  Public routines ---
+
+FUNCTION ODBMP_physproc(x) RESULT(physproc)
+INTEGER_M, intent(in) :: x
+INTEGER_M :: physproc
+!physproc = min(max(1,mod(x-1,ODBMP_nproc)+1),ODBMP_nproc)
+physproc = mod(x-1,ODBMP_nproc)+1
+END FUNCTION ODBMP_physproc
+
+
+FUNCTION ODBMP_setup_exchange(opponent, start_proc) &
+         RESULT(n)
+!-- Setup tournament table approach in order to exchange
+!   messages with pairs of processors simultaneously
+USE MPL_MODULE
+implicit none
+INTEGER_M, intent(out) :: opponent(:)
+INTEGER_M, intent(in), OPTIONAL :: start_proc
+INTEGER_M :: k, n, istart_proc
+
+CALL MPL_TOUR_TABLE(opponent,KEVEN=n)
+
+if (present(start_proc)) then
+  istart_proc = start_proc
+else
+  istart_proc = 0
+endif
+
+do k=1,n
+  if (opponent(k) > 0 .and. opponent(k) <= ODBMP_nproc) then
+    opponent(k) = opponent(k) + istart_proc
+  else
+    opponent(k) = -1
+  endif
+enddo
+END FUNCTION ODBMP_setup_exchange
+
 
 SUBROUTINE ODBMP_trace(trace_on)
 implicit none
@@ -163,11 +205,9 @@ USE MPL_MODULE
 implicit none
 INTEGER_M :: rc
 CALL mpl_init
-nproc  = mpl_nproc()
-myproc = mpl_myrank()
-ODBMP_nproc = nproc
-ODBMP_myproc = myproc
-CALL  mpl_barrier
+ODBMP_nproc = mpl_nproc()
+ODBMP_myproc = mpl_myrank()
+CALL mpl_barrier
 END SUBROUTINE ODBMP_init
 
 
@@ -189,10 +229,10 @@ SUBROUTINE ODBMP_sync()
 USE MPL_MODULE
 implicit none
 INTEGER_M :: rc
-!      write(0,*)'ODBMP_sync: On PE#',myproc
-if (nproc > 1) then
+!      write(0,*)'ODBMP_sync: On PE#',ODBMP_myproc
+if (ODBMP_nproc > 1) then
   if (mp_trace) then
-    CALL cODB_trace(-1, 2,'ODBMP_sync',nproc,1)
+    CALL cODB_trace(-1, 2,'ODBMP_sync',ODBMP_nproc,1)
   endif
   CALL mpl_barrier
 endif
@@ -212,13 +252,13 @@ INTEGER_M :: recv_count, recv_from, recv_tag
 logical is_ready
 
 is_ready = .TRUE.
-target = max(1,min(abs(with),nproc))
-!      write(0,*)'ODBMP_testready: On PE#',myproc,
+target = max(1,min(abs(with),ODBMP_nproc))
+!      write(0,*)'ODBMP_testready: On PE#',ODBMP_myproc,
 !     $     ':',target,':',with
-if (target /= myproc) then
+if (target /= ODBMP_myproc) then
   if (with > 0) then
 !--   I'll send() an acknowledgement that I'm ready now
-    msg = myproc
+    msg = ODBMP_myproc
     if (mp_trace) then
       info(1) = target
       info(2) = msglen
@@ -258,14 +298,20 @@ END FUNCTION ODBMP_testready
 
 #define INT_VERSION 4
 #include "fodbmp.h"
+#include "fodbmp1.h"
+#include "fodbmp2.h"
 #undef INT_VERSION
 
 #define REAL_VERSION 8
 #include "fodbmp.h"
+#include "fodbmp1.h"
+#include "fodbmp2.h"
 #undef REAL_VERSION
 
 #define REAL_VERSION 4
 #include "fodbmp.h"
+#include "fodbmp1.h"
+#include "fodbmp2.h"
 #undef REAL_VERSION
 
 END MODULE odbmp

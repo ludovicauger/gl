@@ -104,39 +104,6 @@ RTICE=RTT-23._JPRB
 RTICECU=RTT-23._JPRB
 
 
-!          0.3    INITIALIZE LOOK-UP TABLES FOR THERMODYNAMIC FUNCTIONS
-!                 -----------------------------------------------------
-
-
-!     IF (LESATU) THEN
-!???  IF(.NOT.LINTPP) THEN
-!        Z5ALVCP=R5LES*RLVTT/RCPD
-!        Z5ALSCP=R5IES*RLSTT/RCPD
-!        ZALVDCP=RLVTT/RCPD
-!        ZALSDCP=RLSTT/RCPD
-!        ZTT=100.
-!        DO 31 JT=JPTLUCU1,JPTLUCU2
-!        ZT=ZTT*1000.
-!        IT=ZT
-!        IF(ZTT-RTT.GT.0.) THEN
-!           ZCVM3=R3LES
-!           ZCVM4=R4LES
-!           ZCVM5=Z5ALVCP
-!           ZLDCP=ZALVDCP
-!        ELSE
-!           ZCVM3=R3IES
-!           ZCVM4=R4IES
-!           ZCVM5=Z5ALSCP
-!           ZLDCP=ZALSDCP
-!        END IF
-!        TLUCUC(IT)=ZLDCP
-!        TLUCUA(IT)=R2ES*EXP(ZCVM3*(ZTT-RTT)*(1./(ZTT-ZCVM4)))
-!        TLUCUB(IT)=ZCVM5*(1./(ZTT-ZCVM4))**2
-!        ZTT=ZTT+0.001
-!  31    CONTINUE
-!???  ENDIF
-!     ENDIF
-
 
 !     ------------------------------------------------------------------
 !*         0.5    DEFINE STANDARD ATMOSPHERE VERTICAL CONFIGURATION

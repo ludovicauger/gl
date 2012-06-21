@@ -19,7 +19,7 @@ subroutine preppcm
 
 !   Reference.
 !   ----------
-!       None yet!
+!       IFS Documentation Chapter 7 Section 5
 
 !   Author.
 !   -------
@@ -38,18 +38,18 @@ subroutine preppcm
 
 
 #include "tsmbkind.h"
-#include "hugekind.h"
 
-USE YOMDIM   , ONLY : NFLSUR   ,NSEFRE   ,NS3D     ,NS2D
 USE YOMSP    , ONLY : SPA3     ,SPA2
-USE YOMLAP   , ONLY : NSPINDX
 USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR
 USE YOMCVA   , ONLY : NVADIM   ,NVAFRE   ,SCALPSQRT_DV
-USE YOMVAR   , ONLY : CFNPCV   ,NPCVECS  ,LMPCGL
-USE YOMJG    , ONLY : LSUBFG   ,LINVJGNRI
+USE YOMVAR   , ONLY : CFNPCV   ,NPCVECS  ,LMPCGL, LEVECCNTL, LEVECGRIB,&
+                  &   R_MAX_CNUM_PC
+USE YOMJG    , ONLY : LSUBFG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVCGL  , ONLY : VCGLPC   ,RCGLPC   ,NVCGLPC
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
+USE YOMCAIN  , ONLY : CAININ, CAIN
+USE YOMRINC  , ONLY : NTLVADIM
 USE YOM_DISTRIBUTED_VECTORS
 
 
@@ -57,16 +57,10 @@ IMPLICIT NONE
 
 type(distributed_vector) :: zcglwk(NPCVECS)
 
-INTEGER_M :: indarr(NPCVECS)
-REAL_B :: zp(NVADIM),zq(NVADIM),zr(NVADIM),&
-     &zlam(NPCVECS),zU(NPCVECS,NPCVECS),&
-     &zUUT(NPCVECS,NPCVECS),zwork(3*NPCVECS),&
-     &zave3d(NFLSUR,NVAFRE+(1-NVAFRE/NSEFRE):NSEFRE,NS3D),&
-     &zave2d(NVAFRE+(1-NVAFRE/NSEFRE):NSEFRE,NS2D)
+INTEGER_M :: indarr(NPCVECS), istart, iend
+REAL_B :: zq(NPCVECS),zlam(NPCVECS),zU(NPCVECS,NPCVECS),&
+     &zUUT(NPCVECS,NPCVECS),zwork(3*NPCVECS)
 character*16 clfile
-REAL_H :: dlps
-
-type (distributed_vector) :: zp_dv
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: i, info, ik, inpcv, iu, J, ji, jj, jk, jvec
@@ -75,11 +69,12 @@ INTEGER_M :: i, info, ik, inpcv, iu, J, ji, jj, jk, jvec
 LOGICAL :: LLINV, llp
 
 !     LOCAL REAL SCALARS
-REAL_B :: za, zrn
+REAL_B :: za, zps
 
 
 INTERFACE
 #include "readvec.h"
+#include "getmini.h"
 END INTERFACE
 
 llp = NPRINTLEV >= 1.OR. LALLOPR
@@ -91,125 +86,85 @@ DO J=1,NPCVECS
   CALL ALLOCATE_VECTOR (zcglwk(J),NVADIM)
 ENDDO
 
-CALL ALLOCATE_VECTOR (zp_dv,NVADIM)
-
-!--- save elements of SPA3 and SPA2
-
-do jk=1,NS3D
-  do jj=NVAFRE+1,NSEFRE
-    do ji=1,NFLSUR
-      zave3d(ji,jj,jk) = SPA3(ji,NSPINDX(jj),jk)
-    ENDDO
-  ENDDO
-ENDDO
-
-do jk=1,NS2D
-  do jj=NVAFRE+1,NSEFRE
-    zave2d(jj,jk) = SPA2(NSPINDX(jj),jk)
-  ENDDO
-ENDDO
-
+SPA3(:,:,:) = 0.0_JPRB
+SPA2(  :,:) = 0.0_JPRB
 
 !--- read vectors, apply change of variable and copy to work file
 
 LSUBFG = .false.
-LLINV  = LINVJGNRI
-LINVJGNRI = .true.
 
 do jvec=1,NPCVECS
   clfile = CFNPCV
   write(clfile(7:9),'(I3.3)') jvec
-  call readvec (clfile)
+  if (LEVECGRIB) then
+    call readvec (clfile)
+    if (LEVECCNTL) then
+      call CAININ (zcglwk(jvec))
+    else
+      call CHAVAR (zcglwk(jvec))
+    endif
+  else
+    call getmini (zcglwk(jvec),clfile,NTLVADIM)
+    if (.not.LEVECCNTL) then
+      call CAIN (zcglwk(jvec))
+      call CHAVAR (zcglwk(jvec))
+    endif
+  endif
 
-  do jk=1,NS3D
-    do jj=NVAFRE+1,NSEFRE
-      do ji=1,NFLSUR
-        SPA3(ji,NSPINDX(jj),jk)   = _ZERO_
-      enddo
-    enddo
-  enddo
-
-  do jk=1,NS2D
-    do jj=NVAFRE+1,NSEFRE
-      SPA2(NSPINDX(jj),jk)   = _ZERO_
-    enddo
-  enddo
-
-  call CHAVAR (zcglwk(jvec))
-  zcglwk(jvec)%local(:) = zcglwk(jvec)%local(:) * scalpsqrt_dv%local(:)
+  zcglwk(jvec) = zcglwk(jvec) * scalpsqrt_dv
 ENDDO
 
 LSUBFG = .true.
-LINVJGNRI = LLINV
-
-!--- restore SPA3 and SPA2
-
-do jk=1,NS3D
-  do jj=NVAFRE+1,NSEFRE
-    do ji=1,NFLSUR
-      SPA3(ji,NSPINDX(jj),jk)   = zave3d(ji,jj,jk)
-    ENDDO
-  ENDDO
-ENDDO
-
-do jk=1,NS2D
-  do jj=NVAFRE+1,NSEFRE
-    SPA2(NSPINDX(jj),jk) = zave2d(jj,jk)
-  ENDDO
-ENDDO
-
 
 !--- Perform Householder transformations to reduce the matrix of vectors
 !--- to upper triangular
 
 do jj=1,NPCVECS
-  zq(1:NVADIM) = zcglwk(jj)
+  zq(1:jj) = DVSECTION (zcglwk(jj),1,jj)
 
-  dlps = 0d0
-  do jk=jj+1,NVADIM
-    dlps = dlps + zq(jk)*zq(jk)
-  ENDDO
+  zps = DOT_PRODUCT(zcglwk(jj),zcglwk(jj)) - DOT_PRODUCT(zq(1:jj),zq(1:jj))
 
   if (zq(jj) < _ZERO_) then
-    zU(jj,jj) = -sqrt(dlps+zq(jj)*zq(jj))
+    zU(jj,jj) = -sqrt(zps+zq(jj)*zq(jj))
   else
-    zU(jj,jj) =  sqrt(dlps+zq(jj)*zq(jj))
+    zU(jj,jj) =  sqrt(zps+zq(jj)*zq(jj))
   endif
 
   zq(jj) = zq(jj) - zU(jj,jj)
-
-  dlps = dlps + zq(jj)*zq(jj)
-
-  do jk=jj,NVADIM
-    zq(jk) = zq(jk)*sqrt(_TWO_/dlps)
-    zp(jk) = zq(jk)
-  ENDDO
 
   do jk=1,jj-1
     zU(jk,jj) = zq(jk)
   ENDDO
 
-  zcglwk(jj) = zq(1:NVADIM)
+  zps = zps + zq(jj)*zq(jj)
+
+  if (jj >= zcglwk(jj)%local_start .AND. jj <= zcglwk(jj)%local_end) &
+    & zcglwk(jj)%local(jj) = zq(jj)
+
+  istart = zcglwk(jj)%local_start
+  iend   = MIN(jj-1,zcglwk(jj)%local_end)
+  zcglwk(jj)%local(istart:iend) = 0.0_JPRB
+
+  zcglwk(jj) = zcglwk(jj)*sqrt(2.0_JPRB/zps)
+
+!--- we now have the Householder vector in zcglwk(jj), and the non-zero
+!--- elements of the transformed vector in ZU. Now apply the Householder
+!--- transformations to the remaining vectors.
 
   do ji=jj+1,NPCVECS
-    zq(1:NVADIM) = zcglwk(ji)
-
-    dlps = 0d0
-    do jk=jj,NVADIM
-      dlps = dlps + zp(jk)*zq(jk)
-    ENDDO
-
-    do jk=jj,NVADIM
-      zq(jk) = zq(jk) - dlps*zp(jk)
-    ENDDO
-
-    zcglwk(ji) = zq(1:NVADIM)
+    zps = DOT_PRODUCT (zcglwk(jj),zcglwk(ji))
+    zcglwk(ji) = zcglwk(ji) - zps*zcglwk(jj)
   ENDDO
 ENDDO
 
-
 !--- Multiply the upper triangle by its transpose and find eigenvectors
 !--- and eigenvalues
+
+do jj=1,NPCVECS
+  do ji=jj+1,NPCVECS
+    zU(ji,jj) = 0.0_JPRB
+  enddo
+enddo
 
 do jj=1,NPCVECS
   do ji=jj,NPCVECS
@@ -236,14 +191,14 @@ endif
 !--- convert to eigenvalues of the preconditioner
 
 do jk=1,NPCVECS
-  zlam(jk) = _ONE_/(_ONE_-zlam(jk))
+  zlam(jk) = 1.0_JPRB / (1.0_JPRB - zlam(jk))
 ENDDO
 
 write (NULOUT,*) 'preppcm: eigenvalues found are: ',(zlam(ji),ji=1,NPCVECS)
 
-!--- sort eigenvalues with positive eigenvalues after any negative
-!--- eigenvalues and with positive eigenvalues sorted in decreasing
-!--- order of abs(lambda-1)
+!--- sort eigenvalues with eigenvalues larger than 1 after eigenvalues 
+!--- smaller than 1 and with eigenvalues larger than 1 sorted in decreasing
+!--- order
 
 do ji=1,NPCVECS
   indarr(ji) = ji
@@ -255,8 +210,7 @@ do jj=2,NPCVECS
   za = zlam(jj)
   ik = indarr(jj)
   do ji=jj-1,1,-1
-    if (zlam(ji) > _ZERO_ .and.&
-     &(abs(zlam(ji)-_ONE_) >= abs(za-_ONE_) .or. za <= _ZERO_)) goto 7400
+    if (zlam(ji)>1.0_JPRB .and. (zlam(ji)>=za .or. za<=1.0_JPRB)) goto 7400
     zlam(ji+1) = zlam(ji)
     indarr(ji+1) = indarr(ji)
   ENDDO
@@ -267,7 +221,7 @@ ENDDO
 
 inpcv = NPCVECS
 7600 if (zlam(inpcv) <= _ZERO_) then
-  write (NULOUT,*) 'Warning - negative or zero eigenvalue: ',zlam(inpcv)
+  write (NULOUT,*) 'Warning - eigenvalue less than 1: ',zlam(inpcv)
   inpcv = inpcv-1
   if (inpcv == 0) then
     write (NULOUT,*) 'preppcm: cannot form preconditioner - '//&
@@ -283,64 +237,37 @@ write (NULOUT,*)'Number of preconditioning vectors selected is ',inpcv
 
 write (NULOUT,*) 'preppcm: selected eigenvalues are: ',(zlam(ji),ji=1,inpcv)
 
-
 !--- Save eigenvalues
 
 ALLOCATE (VCGLPC(inpcv))
 DO i=1,inpcv
   CALL ALLOCATE_VECTOR (VCGLPC(i),NVADIM)
 ENDDO
+
 ALLOCATE (RCGLPC(inpcv))
-IF(LLP)WRITE(IU,9) 'RCGLPC   ',SIZE(RCGLPC   ),SHAPE(RCGLPC   )
+IF (LLP) WRITE(IU,9) 'RCGLPC   ',SIZE(RCGLPC   ),SHAPE(RCGLPC   )
+
 NVCGLPC = inpcv
-RCGLPC(:) = zlam(1:inpcv)
+RCGLPC(:) = MIN(R_MAX_CNUM_PC,zlam(1:inpcv))
 
 !--- apply Householder transformations to the eigenvectors to get the
 !--- eigenvectors of the preconditioner
 
-do jj=1,inpcv
-  zq(1:NVADIM) = zcglwk(NPCVECS)
+DO jj=1,inpcv
+  VCGLPC(jj) = 0.0_JPRB
+  do ji=MAX(1,VCGLPC(jj)%local_start),MIN(NPCVECS,VCGLPC(jj)%local_end)
+    VCGLPC(jj)%local(ji) = zUUT(ji,indarr(jj))
+  enddo
 
-  do jk=1,NPCVECS-1
-    zr(jk) = zU(jk,indarr(jj))
+  do ji=NPCVECS,1,-1
+    zps = DOT_PRODUCT (zcglwk(ji),VCGLPC(jj))
+    VCGLPC(jj) = VCGLPC(jj) - zps*zcglwk(ji)
   ENDDO
-
-  zrn = zU(NPCVECS,indarr(jj))
-  do jk=NPCVECS,NVADIM
-    zr(jk) = -zq(NPCVECS)*zrn*zq(jk)
-  ENDDO
-  zr(NPCVECS) = zr(NPCVECS) + zrn
-
-  do ji=NPCVECS-1,1,-1
-    zq(1:NVADIM) = zcglwk(ji)
-
-    dlps = 0d0
-    do jk=ji,NVADIM
-      dlps = dlps + zr(jk)*zq(jk)
-    ENDDO
-
-    do jk=ji,NVADIM
-      zr(jk) = zr(jk) - dlps*zq(jk)
-    ENDDO
-  ENDDO
-
-  dlps = 0d0
-  do jk=1,NVADIM
-    dlps = dlps + zr(jk)*zr(jk)
-  ENDDO
-
-  do jk=1,NVADIM
-    zr(jk) = zr(jk)/sqrt(dlps)
-  ENDDO
-
-    VCGLPC(jj) = zr(1:NVADIM)
 ENDDO
 
 DO J=1,NPCVECS
   CALL DEALLOCATE_VECTOR (zcglwk(J))
 ENDDO
-
-CALL DEALLOCATE_VECTOR (zp_dv)
 
 NPCVECS = inpcv
 

@@ -21,7 +21,6 @@ CREATE VIEW decis_robhdr_2 AS
          sensor,                       // r/o
          stalt,                        // possibly updated (in ECMA)
          lat, lon,                     // r/o
-         trlat, trlon,                 // r/o
          modoro,                       // possibly updated (in ECMA)
          statid,                       // r/o
   FROM   index, hdr

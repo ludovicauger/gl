@@ -1,0 +1,98 @@
+:
+#fdbksave            version:  20010404
+set  -euxv
+
+#=======================================================================
+#
+#     Script fdbksave
+#     ---------------
+#
+#     Purpose     : Save feedback files and ODB to ECFS
+#     -------
+#
+#     Usage       : fdbksave
+#     -----
+#
+#     Parameters  : None
+#     ----------
+#
+#=======================================================================
+set  +v
+
+FDBKECFS=${FDBKECFS:=false}
+ODBSAVE_ECMA=${ODBSAVE_ECMA:=false}
+ODBSAVE_CCMA=${ODBSAVE_CCMA:=false}
+
+#=======================================================================
+#  Save feedback files to ECFS if $FDBKECFS = true (default = false,
+#  ie feedback files are only saved in MARS)
+#=======================================================================
+
+if [[ $FDBKECFS = true ]] ; then
+  if [[ $IFSMODE = 4d_inc || $IFSMODE = 4d_skf || $IFSMODE = 3d_fgat ]]
+  then
+    no6htsl=$(( PERIOD_4D / PERIOD ))
+  else
+    no6htsl=1
+  fi
+
+  hour_inc=$(( (no6htsl - 1)*PERIOD ))
+
+  while [[ $hour_inc -ge 0 ]] ; do
+    if [[ $hour_inc -eq 0 ]] ; then
+      wdir=$WDIR
+    else
+      wdir=$( NEWWDIR -$hour_inc )
+    fi
+    FSDIR=$( NEWFDIR -$hour_inc )
+
+    cd $wdir
+    flist="fbconv fbscat fbtovs fbssmi fbrad1c fbgeos fbreo3"
+    if [[ $LATOVS = true  &&  $LPRERAD1C = false ]] ; then
+      flist="$flist atov_prescreen"
+    fi
+    for i in $flist ; do
+      [[ -s $i ]]  &&  PUT $i
+    done
+
+    hour_inc=$(( hour_inc - PERIOD ))
+  done
+fi
+
+#=======================================================================
+#  Save tarfile of ECMA ODB to ectmp if $ODBSAVE_ECMA = true (default false)
+#  Save ERA40 data to ec:
+#=======================================================================
+
+if [[ $CLASS = e4 ]] ; then
+  ecprefix=ec
+else
+  ecprefix=ectmp
+fi
+
+if [[ $ODBSAVE_ECMA = true ]] ; then
+  if [[ -d $WDIR/ECMA ]] ; then
+    cd $WDIR
+    rm -f ECMA.tar
+    prealloc 150MB ECMA.tar || :
+    tar cvf ECMA.tar ECMA
+    emv -o ECMA.tar ${ecprefix}:$FSDIR/ECMA.tar
+    [[ $CLASS = e4 ]] && echmod 644 ${ecprefix}:$FSDIR/ECMA.tar
+  fi
+fi
+
+#=======================================================================
+#  Save tarfile of CCMA ODB to ectmp if $ODBSAVE_CCMA = true (default false)
+#=======================================================================
+
+if [[ $ODBSAVE_CCMA = true ]] ; then
+  if [[ -d $WDIR/CCMA ]] ; then
+    cd $WDIR
+    rm -f CCMA.tar
+    tar cvf CCMA.tar CCMA
+    emv -o CCMA.tar ${ecprefix}:$FSDIR/CCMA.tar
+    [[ $CLASS = e4 ]] && echmod 644 ${ecprefix}:$FSDIR/CCMA.tar
+  fi
+fi
+
+exit

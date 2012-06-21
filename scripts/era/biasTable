@@ -1,0 +1,165 @@
+:
+#biasTable                version:  20010917
+set  -euxv
+
+#=======================================================================
+#
+#     Script biasTable 
+#     ----------------
+#                         
+#     Purpose     : generate bias correction table for radiosonde     
+#     -------       observation (automatic process)       
+#                               
+#     Usage       : biasTable 
+#     -----                    
+#                                            
+#     Parameters  : 
+#     ----------    
+#
+#     Externals   : biasfit 
+#     ---------               
+#                   biasadj 
+#
+#
+#                 : 2000.10.11 Kazutoshi Onogi and Niko Sokka
+#                                                                
+#=======================================================================
+#
+
+#======================================================================
+#   Experiment identifier and external directories
+#======================================================================
+ 
+TABLE=/era/data/ert/erk/comtable
+RASTA=$ERAPRODUCTS/${EXPVER}/endmonth/rastats
+IMFILES=$ERAPRODUCTS/${EXPVER}/endmonth/cr_fb
+BINDIR=/era/data/erk/imfOct2K
+WEBUPDATEDIR=/era/prod/webupdates
+
+CHECK_DIR $IMFILES
+CHECK_DIR $RASTA
+
+#=======================================================================
+#   Four digit year and two digit month 
+#=======================================================================
+#
+YYYY=$( substring  $BASETIME  1  4 )
+MM=$( substring  $BASETIME  5  6 )
+
+#
+#=======================================================================
+# Execute vrtprfl (Vertical profile statistics) 
+#=======================================================================
+rm -f fort.*
+#
+ln -s $TABLE/stgroup.t fort.1
+ln -s $TABLE/country.t fort.2
+ln -s $RASTA/outstat_${YYYY}_$MM  fort.10
+
+unit=100
+for file in `ls -r $IMFILES/imtppl_$YYYY* | head -48`
+do
+ unit=`expr $unit + 1`
+ ln -s $file fort.$unit
+done
+
+#
+export TRAP_FPE="ALL=TRACE,ABORT"
+#
+cat > namelist << EOF
+ &ELEM IMEL=12001,ISOL=5,IOCR=0                      &END
+ &ITEM KBIA=1,KRMS=1,KSTD=1,KNUM=1                   &END
+ &MONI CSNMON='47401xxx',CEXP='$EXPVER',LGRP=.TRUE.  &END
+ &QCFL KFFL=1, KFFG=1, KFDP=1, KFVQ=1, KFBL=1        &END
+ &VPLT MLP=1, NGRAPH=4, NPNEW=1200                   &END 
+EOF
+#
+$BINDIR/vrtprfl < namelist
+[[ -d $RASTA/psfiles ]] || mkdir -p $RASTA/psfiles
+cp ps $RASTA/psfiles/verticalprofiles_${YYYY}_$MM.ps          
+
+#=======================================================================
+# biasfit 
+#=======================================================================
+#
+
+rm -f fort.*
+#
+ln -s $RASTA/outstat_${YYYY}_$MM fort.1
+ln -s $TABLE/switctl.t fort.12
+ln -s $RASTA/corswit.t fort.13
+ln -s $RASTA/corcand.t fort.14
+ln -s $RASTA/corshft.t fort.15
+ln -s $RASTA/biases_${YYYY}_$MM.t fort.16
+ln -s $RASTA/cases_${YYYY}_$MM.t fort.17
+#
+export TRAP_FPE="ALL=TRACE,ABORT"
+#
+cat > namelist << EOF
+ &BCOR ISOL=4,DLBT=2.0,DLTP=3.0,DLRD=3.0         &END
+ &REDC REFRED=0.0,0.0,0.2,0.4,12*0.8             &END
+ &VPL1 LPLT=1,KBIA=1,KFIT=1,KBCR=1,KNUM=1,KDUP=0 &END
+ &VPL2 MLP=1, NGRAPH=4, NPNEW=1200,NMON=0        &END
+EOF
+#
+$BINDIR/biasfit < namelist           
+#
+mv ps $RASTA/psfiles/biasauto_${YYYY}_$MM.ps
+#
+#=======================================================================
+# biasadj
+#=======================================================================
+#
+rm -f fort.*
+#
+ln -s $RASTA/corswit.t fort.13
+ln -s $RASTA/corcand.t fort.14
+ln -s $RASTA/corshft.t fort.15
+ln -s $RASTA/correct.t fort.16
+ln -s $RASTA/biases_${YYYY}_$MM.t fort.17
+ln -s $RASTA/cases_${YYYY}_$MM.t fort.18
+#
+export TRAP_FPE="ALL=TRACE,ABORT"
+#
+cat > namelist << EOF
+ &VPLT LPLT=1,MLP=2,NGRAPH=2,NPNEW=2000    &END
+EOF
+#
+$BINDIR/biasadj < namelist           
+#
+mv ps $RASTA/psfiles/biasmanu_${YYYY}_$MM.ps
+#
+rm -f fort.*
+#
+#=======================================================================
+# 2. biasfit run for www-monitoring pictures
+#=======================================================================
+#
+#
+ln -s $RASTA/outstat_${YYYY}_$MM fort.1
+ln -s $TABLE/switctl.t fort.12
+ln -s $RASTA/corswit.t fort.13
+ln -s $RASTA/corcand.t fort.14
+ln -s $RASTA/corshft.t fort.15
+ln -s $RASTA/biases_${YYYY}_$MM.t fort.16
+ln -s $RASTA/cases_${YYYY}_$MM.t fort.17
+#
+export TRAP_FPE="ALL=TRACE,ABORT"
+#
+cat > namelist << EOF
+ &BCOR ISOL=4,DLBT=2.0,DLTP=3.0,DLRD=3.0         &END
+ &REDC REFRED=0.0,0.0,0.2,0.4,12*0.8             &END
+ &VPL1 LPLT=1,KBIA=1,KFIT=1,KBCR=1,KNUM=1,KDUP=0 &END
+ &VPL2 MLP=1, NGRAPH=1, NPNEW=1200, NMON=0       &END
+EOF
+#
+$BINDIR/www/biasfit < namelist           
+#
+  mkdir ${WEBUPDATEDIR}/$$
+  mv *.png ${WEBUPDATEDIR}/$$
+  rsh eras@hades /home/ma/eras/bin/era40_www_pics_updates.sh \
+  ${WEBUPDATEDIR}/$$ $EXPVER || { echo "ERROR - Updating of web repository failed " ; exit 1 ;}
+#
+rm -f fort.* ${WEBUPDATEDIR}/$$/*.png namelist 
+rmdir  ${WEBUPDATEDIR}/$$
+exit

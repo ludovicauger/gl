@@ -52,6 +52,7 @@ SUBROUTINE GPTF1(LDFULLIMP,KSTART,KPROF,LDLSTEP,&
 !      Modified 96-03 by A. Untch : grid-point prognostic ozone (EC)
 !      Modified 98-01-08 by E.Holm (Included spectral ozone)
 !      Modified 99-08-16 by C. Temperton (removed redundant RKROMA)
+!      Modified 15-10-01 D.Salmond FULLIMP mods
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -126,6 +127,9 @@ IF (LTWOTL) THEN
         ENDIF
         IF(LSPQ.OR.LGPQ) THEN
           PQT9(JL,JK) = PQT0(JL,JK)
+        ENDIF
+        IF(LSPO3.OR.LGPO3) THEN
+          PO3T9(JL,JK) = PO3T0(JL,JK)
         ENDIF
         IF(LSPL.OR.LGPL) THEN
           PLT9(JL,JK) = PLT0(JL,JK)

@@ -324,12 +324,12 @@ IF (LLEXIST) THEN
         IF( IRET < 0 )THEN
           CALL ABOR1('RERESF: PROBLEM IN PBREAD - GT9')
         ENDIF
-        CALL ISNDGPF(ZBUF,ZREAL,JF,0)
+        CALL ISNDGPF(ZBUF,ZREAL)
       ENDIF
 
 ! Receive gridpoint field
 
-      CALL IRCVGPF(ZGPAUX(1,JF),ZBUF,JF,0,1)
+      CALL IRCVGPF(ZGPAUX(1,JF),ZBUF,1)
 
 ! Wait for input to complete before going on to next field
 
@@ -384,12 +384,12 @@ IF (LLEXIST) THEN
       IF( IRET < 0 )THEN
         CALL ABOR1('RERESF: PROBLEM IN PBREAD - GPP')
       ENDIF
-      CALL ISNDGPF(ZBUF,ZREAL,JF,0)
+      CALL ISNDGPF(ZBUF,ZREAL)
     ENDIF
 
 ! Receive gridpoint field
 
-    CALL IRCVGPF(ZGPAUX(1,JF),ZBUF,JF,0,1)
+    CALL IRCVGPF(ZGPAUX(1,JF),ZBUF,1)
 
 ! Wait for input to complete before going on to next field
 
@@ -458,12 +458,12 @@ IF (LLEXIST) THEN
         IF( IRET < 0 )THEN
           CALL ABOR1('RERESF: PROBLEM IN PBREAD - GPUA')
         ENDIF
-        CALL ISNDGPF(ZBUF,ZREAL,JF,0)
+        CALL ISNDGPF(ZBUF,ZREAL)
       ENDIF
 
 ! Receive gridpoint field
 
-      CALL IRCVGPF(ZGPAUX(1,JF),ZBUF,JF,0,1)
+      CALL IRCVGPF(ZGPAUX(1,JF),ZBUF,1)
 
 ! Wait for input to complete before going on to next field
 
@@ -546,12 +546,12 @@ IF (LLEXIST) THEN
         IF( IRET < 0 )THEN
           CALL ABOR1('RERESF: PROBLEM IN PBREAD - GFU')
         ENDIF
-        CALL ISNDGPF(ZBUF,ZREAL,JF,0)
+        CALL ISNDGPF(ZBUF,ZREAL)
       ENDIF
 
 ! Receive gridpoint field
         
-      CALL IRCVGPF(ZGPAUX(1,JF),ZBUF,JF,0,1)
+      CALL IRCVGPF(ZGPAUX(1,JF),ZBUF,1)
 
 ! Wait for input to complete before going on to next field
 
@@ -604,12 +604,12 @@ IF (LLEXIST) THEN
         IF( IRET < 0 )THEN
           CALL ABOR1('RERESF: PROBLEM IN PBREAD - XFU')
         ENDIF
-        CALL ISNDGPF(ZBUF,ZREAL,JF,0)
+        CALL ISNDGPF(ZBUF,ZREAL)
       ENDIF
 
 ! Receive gridpoint field
 
-      CALL IRCVGPF(ZGPAUX(1,JF),ZBUF,JF,0,1)
+      CALL IRCVGPF(ZGPAUX(1,JF),ZBUF,1)
 
 ! Wait for input to complete before going on to next field
 

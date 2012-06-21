@@ -1,0 +1,185 @@
+:
+#bias_geos       version:  20001123
+set -euxv
+
+#=======================================================================
+#
+#     Script bias / part I : bias_setup
+#     ------------------------------------------
+#
+#     part I : bias_setup : setup of variables and limits 
+#                           depending on current satellite type
+#                           to be treated
+#     part II: bias_calc  : do the computations (called at the end 
+#                                                    of this script)
+#     
+#=======================================================================
+#
+#     Purpose     : Run cycling bias correction, includes:
+#     -------       - fetch and decode FB file
+#                   - computation of scan correction for current date
+#                   - combine with scan 'core' files from previous dates
+#                     to compute new scan correction coefficients
+#                   - computation of bias correction for current date
+#                   - combine with bias 'core' files from previous dates
+#                     to compute new air-mass bias correction coefficients
+#                   - monitoring (6hourly or 1hourly) of radiances
+#
+#                   - execution for different satellites in one call of
+#                     script
+#
+#     Usage       : bias_geos
+#     ------        needs variables :
+#                     $CLASS         $EXPVER      $BASETIME
+#                     $SATSYSTEM     $BIASDAYS    
+#                     $WORK          $SMSJOBOUT
+#                     $LMETEOSAT
+#                   uses function :
+#                     CHECK_DIR  (defined in setup.h)
+#                   needs additional files :
+#
+# Introduce additional features :
+#     -  use satellite history file to compose automatically the processing
+#        for the needed/used satellites (METEOSAT/NOAA/SSMI seperately)
+#        -> based on : /scratch/rd/stc/${EXPVER}/bin/use_of_satellites_history
+#
+#     Modifications:  
+#
+#     23/5/2000 stc/CK  Bias calculations in 6h slots
+#                       with additional monitoring possible in hourly slots
+#                       -> introduce switch : HOURLY for each satellite
+#                          assumption: FB-file contains data in 
+#                                      window -2/+4h around BASETIME
+#     05/06/2000 stc/CK check for correct execution of steps & error exits
+#     26/07/2000 stc/CK introduction of switches MONITORING, LMETEOSAT
+#                       elimination of MAXOBS
+#     21/08/2000 stc/CK assignment of default values for BIAS_OFFLINE,
+#                       BIAS_ARCHIVE
+#     13/09/2000 stc/CK BIAS_ITXTOUT changed default
+#=======================================================================
+set +v
+
+export PROMPT=ON
+
+##############################################################################
+# check if meteosat data used 
+##############################################################################
+
+[[ $LMETEOSAT != true ]] && exit 0
+
+##############################################################################
+# get necessary variable settings from prepIFS environment
+##############################################################################
+
+export  MAXDAYS=${BIASDAYS}             # maximal number of days used in computations
+
+export  TEMP=$WORK                      # main working directory
+
+SATTYPE=${SATSYSTEM}            # type of satellite
+export  SATTYPE
+
+###########################################################################
+# setting of satellite dependent steering parameters
+#--------------------------------------------------------------------
+
+# assign default values (if not already defined, e.g. in offline-job)
+ BIAS_OFFLINE=${BIAS_OFFLINE:=0} # 0=run within od/prepIFS ;  1=offline run
+ BIAS_ARCHIVE=${BIAS_ARCHIVE:=1} # 0/1=do not/do archive (and retrieve) results to ECFS
+ BIAS_ITXTOUT=${BIAS_ITXTOUT:=0} # set to 1 to writeout mcidas text files   
+
+ SELECT=0         # If you want/don't want select  data set SELECT=1/0
+ ISURF=2          # Set to 1 for sea only, 2 for land+sea, 3 for land only
+
+ NUM_FLAGS=1      # 0/1 for lines with number of flagged data in history files
+ MON_QC=0         # do QC/don't do QC during monitoring runs of calc_bias
+ MON_SIG_FAC=999. # if MON_QC: eliminate data with |dev| > MON_SIG_FAC*sigma
+
+ export BIAS_OFFLINE BIAS_ARCHIVE BIAS_ITXTOUT
+ export SELECT ISURF NUM_FLAGS
+ export MON_QC MON_SIG_FAC
+
+ NUM_SAT=2         # Number of satellites to treat 
+ set -A SATID       52  54   0   0   0   0   0   0   0   0  # List of satellites to extract
+ set -A NOAAID       5   7   0   0   0   0   0   0   0   0  # METEOSAT/NOAA/DMSP numbers
+ set -A SENSOR       0   0   0   0   0   0   0   0   0   0  # 0=HIRS/MET,1=MSU,2=SSU,3=AMSU,6=SSM/I
+ set -A NY           2   2   0   0   0   0   0   0   0   0  # channels used and land/sea channel mask
+ set -A USE_SAT      1   1   0   0   0   0   0   0   0   0  # Set to 1 to process satellite, 0 to skip
+ set -A HOURLY       1   1   0   0   0   0   0   0   0   0  # 0/1 : evaluations in 6h/1h slots
+ set -A MONITORING   1   1   0   0   0   0   0   0   0   0  # 0/1 : do monitoring 
+ set -A SCANNUM     18  18   0   0   0   0   0   0   0   0  # Number of scan positions
+ set -A RMASK        0   0   0   0   0   0   0   0   0   0  # Use of radiosonde mask  1 yes,  0 no
+ set -A SCORR        0   0   0   0   0   0   0   0   0   0  # Use of scan correction  1 yes,  0 no
+ set -A NEIGN        3   3   0   0   0   0   0   0   0   0  # Number of eigenvectors  4 tovs 3 ssmi
+ set -A NPRED        4   4   0   0   0   0   0   0   0   0  # Number of predictors    6 tovs 4 ssmi
+
+ export NUM_SAT
+ export SATID NOAAID SENSOR NY
+ export USE_SAT HOURLY MONITORING
+ export SCANNUM RMASK SCORR  
+ export NEIGN NPRED
+
+# Date extraction from an/fg dep feedback using q/c or not
+
+ set -A VARQC        0   0   0   0   0   0   0   0   0   0    # 0 no q/c flag 1 use data used in anal
+ set -A RADDP        1   1   0   0   0   0   0   0   0   0    # 0 dep fg 1 dep an                     
+
+ export VARQC RADDP
+
+# Set up thresholds for quality control channel
+
+ set -A LT     --   -2  -2   0   0   0   0   0   0   0   0    # Lower threshold (K)
+ set -A UT     --    4   4   0   0   0   0   0   0   0   0    # Upper threshold (K)
+ set -A WINDOW --    2   2   0   0   0   0   0   0   0   0    # Channel number of window channel
+ set -A TLAND  --   -2  -2   0   0   0   0   0   0   0   0    # Extra lower threshold for land
+ set -A TICE   --   -2  -2   0   0   0   0   0   0   0   0    # Extra lower threshold for sea ice
+
+ export LT UT WINDOW TLAND TICE
+                                                              # TLAND,TICE (K) are added to UT
+# define additional thinning over land and sea for cycle_bias_1c :
+# sthin/lthin: 1 = no thinning, >1 = take every sthin/lthin data item
+#              define for 5 latitude bands for each cloudy/n_star/clear
+#orig sea_thin="1,1,1,1,1, 1,1,1,1,1, 1,1,1,1,1,"
+#orig land_thin="1,1,4,4,5, 1,1,4,4,5, 1,3,12,7,5,"
+  SEA_THIN="1,1,1,1,1, 1,1,1,1,1, 1,1,1,1,1,"
+  LAND_THIN="1,1,1,1,1, 1,1,1,1,1, 1,1,1,1,1,"
+
+  export SEA_THIN LAND_THIN
+
+# set up 
+ MAXCHAN=20       # Fixed : Maximum number of channels (for all sattelites)
+ set -A IYREG \
+1 2 0 0 0 0 0 0  0  0  0  0  0  0  0  0 0 0 0 0 \
+1 2 0 0 0 0 0 0  0  0  0  0  0  0  0  0 0 0 0 0  
+
+# set up ICLD,LNDCH : determines which channels are used in cloudy / over land
+# (see function USE_CHAN)
+ set -A ICLD   1  0  0  0  0  0  0  0   0   0   0   0   0   0  0  0 0 0 0 0 \
+               1  0  0  0  0  0  0  0   0   0   0   0   0   0  0  0 0 0 0 0  
+
+ set -A LNDCH  1  1  0  0  0  0  0  0   0   0   0   0   0   0  0  0 0 0 0 0 \
+               1  1  0  0  0  0  0  0   0   0   0   0   0   0  0  0 0 0 0 0  
+
+ export MAXCHAN IYREG ICLD LNDCH
+
+
+###########################################################################
+# execute the bias_calc script :
+# 1. computation of scan_corection and bias_correction for the current date
+# 2. monitoring of deviations for the current date
+# 3. storage of results (if requested to EFS)
+###########################################################################
+
+export CYDATE
+if [[ $PERIOD_4D -gt $PERIOD ]] ; then
+  hinc=$(( PERIOD_4D - PERIOD ))
+  CYDATE=$( newdate  $BASETIME  -$hinc )
+else
+  CYDATE=$BASETIME
+fi
+
+while [[ $CYDATE -le $BASETIME ]] ; do
+  bias_calc
+  CYDATE=$( newdate  $CYDATE  $PERIOD )
+done
+
+exit

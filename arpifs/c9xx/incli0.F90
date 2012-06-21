@@ -3,15 +3,16 @@ SUBROUTINE INCLI0
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NDGUN    ,NDGUX    ,NDLUN    ,NDLUX
+USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NDGUN    ,NDGUX    ,&
+           &NDLUN    ,NDLUX
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMCT0   , ONLY : LELAM    ,NPROC
-USE YOMPHY   , ONLY : LSOLV
+USE YOMPHY   , ONLY : LSOLV    ,LVGSN
 USE YOMMCC   , ONLY : N923     ,LMCC12   ,LMCC19   ,LN923
-USE YOMGEM   , ONLY : NSTAGP   ,RSTRET
+USE YOMGEM   , ONLY : NSTAGP   ,NTSTAGP  ,RSTRET
 USE YOMGC    , ONLY : GELAM    ,GELAT
 USE YOMCST   , ONLY : RPI
-USE YOMCLA   , ONLY : NFLIS    ,NLISSR   ,FACZ0    ,&
+USE YOMCLA   , ONLY : NLISSZ   ,NLISSR   ,FACZ0    ,&
            &FENVN    ,FENVS    ,FACE     ,QMAX     ,QMIN     ,&
            &HDIM     ,HMIN     ,XINCOC   ,QPOWER   ,QCONST   ,&
            &LNORO    ,LNLSM    ,LNEWORO  ,LNEWORO2 ,LKEYF    ,&
@@ -43,9 +44,7 @@ USE YOMCLI   , ONLY : LIEEE    ,LGLOBE   ,NPINT    ,NDATX    ,&
 !     EXTERNALS.
 !     ----------
 
-!      ALCLIA
-!      INCLIB , EINCLIB
-!      INCLIR , EINCLIR
+!      ALCLIA , DEALCLIA
 !      INTER0 , EINTER0
 !      INCLI1 , EINCLI1
 !      INCLI2 , EINCLI2
@@ -54,6 +53,8 @@ USE YOMCLI   , ONLY : LIEEE    ,LGLOBE   ,NPINT    ,NDATX    ,&
 !      INCLI5 , EINCLI5
 !      INCLI6 , EINCLI6
 !      INCLI7 , EINCLI7
+!      INCLIB , EINCLIB
+!      INCLIR , EINCLIR
 
 !     AUTHORS.
 !     --------
@@ -91,8 +92,12 @@ USE YOMCLI   , ONLY : LIEEE    ,LGLOBE   ,NPINT    ,NDATX    ,&
 !      S. Kertesz   : 99-12-16 (E)INCLI7
 !      R. El Khatib : 00-06-29 Remove old conf. 923
 !      D. Giard     : 00-09-12 Restore INCLIR, further cleanings
-!                              Suppress spectral ozone coefficients 
-!                     00-09-15 Message passing
+!                              Suppress spectral ozone coefficients
+!      D. Giard     : 00-09-15 Message passing
+!      D. Giard     : 01-11-15 LVGSN should be set to .TRUE. temporarily 
+!      D. Giard     : 01-11-16 add DEALCLIA to deallocate PTRSPOR if required
+!      D. Giard     : 01-11-26 new default values for orography
+!      D. Giard     : 01-11-29 changes in YOMCLA/NAMCLA: -NPNPP, NFLIS->NLISSZ
 !      R. El Khatib : 01-08-07 Pruning options
 
 #endif
@@ -101,8 +106,11 @@ USE YOMCLI   , ONLY : LIEEE    ,LGLOBE   ,NPINT    ,NDATX    ,&
 IMPLICIT NONE
 
 
+!     LOCAL ARRAYS
+INTEGER_M :: IADL(NDGL)
+
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ID, IDINT, IPINT, IX, J
+INTEGER_M :: IDINT, IPINT, IX, J
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZCV, ZEPS, ZLATN, ZLATS, ZLONE, ZLONW, ZX
@@ -116,61 +124,62 @@ REAL_B :: ZCV, ZEPS, ZLATN, ZLATS, ZLONE, ZLONW, ZX
 !     1. SET INITIAL VALUES.
 !        -------------------
 
-!        1.0 Check message passing options
+!        1.0 Message passing options
 
 IF ( NPROC > 1 ) CALL ABOR1(' ONLY ONE PROC. FOR 923 !')
-
-ID= 1
+IF (LELAM) THEN
+  IADL(1:NDGL)=NTSTAGP(1:NDGL)-1
+ELSE
+  IADL(1:NDGL)=NSTAGP(1:NDGL)-1
+ENDIF  
 
 !        1.1 Set implicit default values
 
 ZEPS=1.E-12_JPRB
 
 !*** Set values for *COMMON* *YOMCLA*
-
-!  NFLIS  : Number of calls to LISLAP to smooth the roughness length
-NFLIS = 3
-!  NLISSR : Number of calls to ELISLAP to smooth the orography (LAM case)
-NLISSR = 0
-!  Parameters for fitted orography
-!  FACZ0  : Scaling factor for the orographic part of Z0 ;CV=1. OM=0.42
+!  Parameters for orography
 !  FENVN  : Factor for the envelope orography on pole of interest.
 !           CV=0. OM=SQRT(2.)
 !  FENVS  : Factor for the envelope orography on the antipode of the pole of
 !           interest. CV=0. OM=0.
-!  FACE   : Enhancement factor CV=1. OM > 1.
-!           This factor allows to increase the weight in the area of interest
-!           to fit the spectral orography (See INIPZ)
-!  XINCOC : Weight multiplicator over ocean in the orography optimization
-FACZ0 = 1._JPRB
+!  LNORO  : Key for reading a new orography on a separate file
+!  LNLSM  : Key for reading a new land-sea mask on a separate file
+!  LKEYF  : Key for spectral fit on the orography, only for ALADIN
+!  NLISSR : Number of calls to ELISLAP to smooth the orography (ALADIN only)
 FENVN = 0._JPRB
 FENVS = 0._JPRB
-FACE  = 1._JPRB
-XINCOC= 5._JPRB
-!  LNORO  : Key for reading a new orography on a separate file
 LNORO = .FALSE.
-!  LNLSM  : Key for reading a new land-sea mask on a separate file
 LNLSM = .FALSE.
-!  LKEYF  : Key for spectral fit on the orography, only in LAM case
 LKEYF = .TRUE.
-!  Parameters for new fitted orography
-!  LNEWORO : Switch to the new cost function
-!  QMAX    : Max of P in X**P
-!  QMIN    : Min ------------
-!  HDIM    : Reference hight
-!  HMIN    : Land/Sea Hight factor
+NLISSR= 0
+!  Parameters for fitted orography
+!  LNEWORO : Switch to the new cost function (Bouteloup)
+!  LNEWORO2: Switch to the new cost function (Jerczynski)
+!  QMAX    : Maximum value of weight
+!  QMIN    : Min--------------------
+!  HMIN    : Reference height in the formulation of weight
+!  HDIM    : Scaling factor for the orography deviation
+!  XINCOC  : Part of the fraction of sea in the weight
+!  Defaults are ARPEGE ones for the constants
 LNEWORO = .FALSE.
+LNEWORO2= .FALSE.
 QMAX    = 4._JPRB
 QMIN    = 2._JPRB
-HDIM    = 1._JPRB
 HMIN    = 150._JPRB
-!  Parameters for second new fitted orography
-!  LNEWORO2: Switch to the new cost function
-!  QPOWER  : Exponent used in the minimisation function and its gradient
-!  QCONST  : Constant                     "                    "
-LNEWORO2= .FALSE.
-QPOWER  = 3.5_JPRB
-QCONST  = 0.3_JPRB
+HDIM    = 1._JPRB
+XINCOC  = _ZERO_
+!  Parameters for old ARPEGE cost function
+!  FACE   : Enhancement factor CV=1. OM > 1.
+!  This factor allows to increase the weight in the area of interest
+!  to fit the spectral orography; It was used with XINCOC=5.
+FACE = 1._JPRB
+!  Additional parameters for the Jerczynski cost function
+!  QPOWER  : Exponent in the additional term
+!  QCONST  : Scaling factor in the additional term
+!  Defaults are ALADIN/LACE ones.
+QPOWER = 3.5_JPRB
+QCONST = 0.4_JPRB
 !  Parameters for modified envelope
 !  LNEWORO3 : Switch to the new envelope
 !  FENVA, FENVP : for the definition of weights
@@ -180,6 +189,11 @@ FENVA   = 0._JPRB
 !  Diagnostics for orography
 !  NDIAOR : 0 none, 1 simple, 2 expensive 
 NDIAOR  = 0
+!  Parameters for roughness length
+!  NLISSZ : Number of calls to LISLAP to smooth the roughness length
+!  FACZ0  : Scaling factor for the orographic part of Z0 ;CV=1. OM=0.42
+NLISSZ = 3
+FACZ0  = 1._JPRB
 
 !*** Set values for *COMMON* *YOMCLI* 
 !  NPINT  : size of the interpolation box ; >= minimum computed by (E)INTER0
@@ -217,9 +231,8 @@ SWR=0.02_JPRB
 NSLICE=1
 IF (.NOT.LSOLV) SVEG = 0._JPRB
 
-!        1.2 Modify default values according to YOMMCC
+!        1.2 Modify default values for YOMCLI according to YOMMCC
 
-!*** New 923 - YOMCLI
 IF (LMCC12) THEN
   LIEEE =.TRUE.
   NDATX =  2
@@ -280,7 +293,7 @@ IF (N923  ==  5) THEN
   NGLOBY = NINT(180._JPRB/EDLAT)
 ENDIF
 
-!        1.3 Read namelists and modify YOMCLI accordingly
+!        1.3 Read namelist NAMCLI and modify YOMCLI accordingly
 
 CALL POSNAM(NULNAM,'NAMCLI')
 READ(NULNAM,NAMCLI)
@@ -298,7 +311,7 @@ IF (LGLOBE) THEN
   NGLOBY = NDATY
   EDLON = 360._JPRB/REAL(NDATX,JPRB)
   EDLAT = 180._JPRB/REAL(NDATY,JPRB)
-  ELONSW =   _ZERO_
+  ELONSW =   0._JPRB
   ELATSW = -90._JPRB
   ELONNE = 360._JPRB
   ELATNE =  90._JPRB
@@ -306,9 +319,9 @@ IF (LGLOBE) THEN
 ELSE
   EDLON = (ELONNE-ELONSW)/REAL(NDATX,JPRB)
   EDLAT = (ELATNE-ELATSW)/REAL(NDATY,JPRB)
-  IF (EDLON <= ZEPS .OR. EDLAT <= ZEPS)&
+  IF (EDLON <= ZEPS .OR. EDLAT <= ZEPS) &
    &CALL ABOR1(' PROBLEM WITH LOCAL DATASET CORNERS')
-  IF (EDLON >= 360._JPRB .AND. EDLAT >= 180._JPRB)&
+  IF (EDLON >= 360._JPRB .AND. EDLAT >= 180._JPRB) &
    &CALL ABOR1(' GLOBAL DATASET DECLARED AS LOCAL ?')
   NGLOBX = NINT(360._JPRB/EDLON)
   NGLOBY = NINT(180._JPRB/EDLAT)
@@ -341,8 +354,8 @@ IF (LELAM .AND. .NOT.LGLOBE) THEN
   ZLATN = _ZERO_
   ZLATS = RPI
   DO J=NDLUN,NDLUX
-    ZLATN = MAX(ZLATN, GELAT(J+NSTAGP(NDGUX)-ID) )
-    ZLATS = MIN(ZLATS, GELAT(J+NSTAGP(NDGUN)-ID) )
+    ZLATN = MAX(ZLATN, GELAT(J+IADL(NDGUX)) )
+    ZLATS = MIN(ZLATS, GELAT(J+IADL(NDGUN)) )
   ENDDO
   ZLATN = ZLATN*ZCV + (IDINT+1)*EDLAT
   ZLATS = ZLATS*ZCV - (IDINT+1)*EDLAT
@@ -372,8 +385,8 @@ IF (LELAM .AND. .NOT.LGLOBE) THEN
 !  Longitude boundary
   ZX = _ONE_/MAX(ZEPS, SIN(RPI-MAX(ABS(ZLATN),ABS(ZLATS))/ZCV))
   IX = MIN(NGLOBX/4,INT(ZX))
-  ZLONW = GELAM(    1+NSTAGP(NDGUX)-ID)*ZCV
-  ZLONE = GELAM(NDLUX+NSTAGP(NDGUX)-ID)*ZCV
+  ZLONW = GELAM(    1+IADL(NDGUX))*ZCV
+  ZLONE = GELAM(NDLUX+IADL(NDGUX))*ZCV
   ZLONW = ZLONW-(_ONE_-SIGN(_ONE_,180._JPRB-ZLONW))*180._JPRB
   ZLONE = ZLONE-(_ONE_-SIGN(_ONE_,180._JPRB-ZLONE))*180._JPRB
   ZLONW = ZLONW - (IX+IDINT)*EDLON
@@ -407,16 +420,19 @@ IF (.NOT.LELAM .AND. .NOT.LGLOBE .AND. N923 /= 5 .AND. N923 /= 7) THEN
   CALL ABOR1(' GLOBAL DATASETS REQUIRED')
 ENDIF
 
-!*** Listing
-!  Dataset description
+!*** Temporary control for the albedos of vegetation and bare-ground
+ IF (LELAM .AND. LN923 .AND. (N923 == 2 .OR. N923 == 4 .OR. N923 ==5) &
+   &.AND. .NOT.LVGSN) CALL ABOR1(' SET LVGSN=.T. IN NAMPHY FOR SAFETY')
+
+!        1.4 Print dataset description
+
 WRITE(UNIT=NULOUT,FMT='('' COMMON YOMCLI''/&
  &'' LIEEE='',L2,'' LGLOBE='',L2,'' NDATX='',I4,'' NDATY='',I4,&
- &'' NPINT='',I3,'' EDLON (dg)='',F5.2,'' EDLAT (dg)='',F5.2,&
+ &'' NPINT='',I3,'' EDLON (dg)='',F5.2,'' EDLAT (dg)='',F5.2,/,&
  &'' SVEG ='',F5.2,'' SFCZ0 ='',F5.2,&
- &'' STR ='',F3.0,''K  SWR ='',F3.2,&
- &'' NSLICE ='',I4)')&
- &LIEEE,LGLOBE,NDATX,NDATY,NPINT,EDLON,EDLAT,SVEG,SFCZ0,STR,SWR,&
- &NSLICE
+ &'' STR ='',F3.0,''K  SWR ='',F3.2,'' NSLICE ='',I4)') &
+ &LIEEE,LGLOBE,NDATX,NDATY,NPINT,EDLON,EDLAT,&
+ &SVEG,SFCZ0,STR,SWR,NSLICE
 IF (.NOT.LGLOBE) THEN
   WRITE(UNIT=NULOUT,FMT='(&
    &'' ELATSW (dg)='',F8.2,'' ELONSW (dg)='',F8.2,&
@@ -424,8 +440,10 @@ IF (.NOT.LGLOBE) THEN
    &'' NGLOBX='',I5,'' NGLOBY='',I5)')&
    &ELATSW,ELONSW,ELATNE,ELONNE,NGLOBX,NGLOBY
 ENDIF
-!  Topography description (if required)
-IF (N923 == 1) THEN
+
+!        1.5  Read topography description (if required)
+
+IF ( LN923 .AND. N923 == 1 ) THEN
   IF (ABS(RSTRET-_ONE_) > ZEPS .AND. .NOT.LELAM) THEN
     FENVN=1.414_JPRB
     FACE=6._JPRB
@@ -433,26 +451,29 @@ IF (N923 == 1) THEN
   CALL POSNAM(NULNAM,'NAMCLA')
   READ(NULNAM,NAMCLA)
   WRITE(UNIT=NULOUT,FMT='('' COMMON YOMCLA''/&
-   &'' FACZ0'',F6.3,'' FENVN'',F6.3,'' FENVS'',F6.3,&
-   &'' FACE'',F6.3,'' NFLIS'',I2,'' NLISSR'',I2/&
-   &'' LNORO '',L2,'' LNLSM '',L2,'' XINCOC '',F8.3/&
-   &'' LNEWORO '',L2,'' QMAX '',F6.1,'' QMIN'',F6.1,&
-   &'' HDIM'',F6.2,'' HMIN'',F6.0/&
-   &'' LNEWORO2 '',L2,'' QPOWER '',F6.3,'' QCONST '',F6.3/&
-   &'' LNEWORO3 '',L2,'' FENVA '',F6.3,'' FENVP '',F6.3/&
-   &'' NDIAOR'',I2,'' LKEYF '',L2//)')&
-   &FACZ0,FENVN,FENVS,FACE,NFLIS,NLISSR,LNORO,LNLSM,XINCOC,&
-   &LNEWORO,QMAX,QMIN,HDIM,HMIN,LNEWORO2,QPOWER,QCONST,&
-   &LNEWORO3,FENVA,FENVP,NDIAOR,LKEYF
+   &'' LNEWORO '',L2,'' LNEWORO2 '',L2,'' XINCOC '',F8.3,/,&
+   &'' QMAX '',F6.1,'' QMIN '',F6.1,'' HDIM '',F6.2,'' HMIN '',F6.0,&
+   &'' QPOWER '',F6.3,'' QCONST '',F6.3,'' FACE '',F6.3,/,&
+   &'' LNEWORO3 '',L2,'' FENVA '',F6.3,'' FENVP '',F6.3,&
+   &'' FENVN '',F6.3,'' FENVS '',F6.3,'' NDIAOR '',I2,/,&
+   &'' LNORO '',L2,'' LNLSM '',L2,'' LKEYF '',L2,/,&
+   &'' NLISSR '',I2,'' NLISSZ'',I2,'' FACZ0'',F6.3,//)') &
+   &LNEWORO,LNEWORO2,XINCOC,QMAX,QMIN,HDIM,HMIN,QPOWER,QCONST,FACE,&
+   &LNEWORO3,FENVA,FENVP,FENVN,FENVS,NDIAOR,&
+   &LNORO,LNLSM,LKEYF,NLISSR,NLISSZ,FACZ0
   IF (LNEWORO3 .AND. (FENVN+FENVS) <= ZEPS) THEN
     CALL ABOR1(' MODIFIED ENVELOPE REQUIRES AN ENVELOPE !')
   ENDIF
-ENDIF
-
-!*       1.4   MEMORY ALLOCATION
-
-IF ( LN923 .AND. N923 == 1 ) THEN
-  CALL ALCLIA
+  IF (LELAM) THEN
+    IF ((LNEWORO.OR.LNEWORO2) .AND. .NOT.LKEYF) THEN
+      WRITE(UNIT=NULOUT,FMT='(&
+       &'' OPTIMIZATION AVAILABLE ONLY FOR SPECTRAL OROGRAPHY !'')')
+      LNEWORO =.FALSE.
+      LNEWORO2=.FALSE.
+    ENDIF
+    IF (LNEWORO3 .AND. .NOT.(LNEWORO.OR.LNEWORO2)) &
+     &CALL ABOR1(' MODIFIED ENVELOPE REQUIRES AN ENVELOPE !')
+  ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -460,7 +481,14 @@ ENDIF
 !     2  ACTIVE CALCULATION.
 !        -------------------
 
-!*       2.1   NEW C923
+
+!*       2.1   MEMORY ALLOCATION
+
+IF ( LN923 .AND. N923 == 1 ) THEN
+  CALL ALCLIA
+ENDIF
+
+!*       2.2   NEW C923
 
 IF (LN923) THEN
 !  TOPOGRAPHY
@@ -520,7 +548,7 @@ IF (LN923) THEN
     ENDIF
   ENDIF
 
-!*       2.2   OLD C923
+!*       2.3   OLD C923
 
 ELSE
 !  OZONE PARAMETERIZATION
@@ -541,6 +569,12 @@ ELSE
     CALL ABOR1('SORRY : NO MORE OLD CONF. 923 !')
   ENDIF
 
+ENDIF
+
+!*       2.4   MEMORY DEALLOCATION
+
+IF ( LN923 .AND. N923 == 1 ) THEN
+  CALL DEALCLIA
 ENDIF
 
 RETURN

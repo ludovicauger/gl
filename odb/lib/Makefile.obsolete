@@ -7,6 +7,7 @@ FCEXT	=F90
 include $(ROOT)/build/config.$(ARCH)
 
 FOBJS	=	\
+		get_thread_id.o \
 		codb_distribute.o \
 		iolockdb.o	\
 		uniquenumdb.o	\
@@ -75,6 +76,7 @@ wildcard.o: wildcard.c $(INCL)/odb.h
 codb_distribute.o: codb_distribute.F90
 uniquenumdb.o: uniquenumdb.F90
 iolockdb.o: iolockdb.F90
+get_thread_id.o: get_thread_id.F90
 ctransfer.o: ctransfer.c $(INCL)/odb.h
 peinfo.o: peinfo.c $(INCL)/odb.h
 forfunc.o: forfunc.c $(INCL)/odb.h

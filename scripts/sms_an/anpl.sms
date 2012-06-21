@@ -1,0 +1,42 @@
+%manual
+Operational Daily Analysis and First Guess Archiving.
+Model levels
+
+Fujitsu test suite.
+
+%include <marsman.h>
+%end
+%include <qsub.h>
+# QSUB -lT 320
+# QSUB -lt 300
+# QSUB -lM 200Mb
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+%include <mars.h>
+%include <tmpdir.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/anpl  <<\_eof_anpl
+%include <anpl>
+_eof_anpl
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Archive pressure level fields
+#========================================================================
+
+export FCLENGTH=%FCLENGTH%
+anpl
+
+ls -l
+cd ..
+rm -r $TMPDIR
+
+%include <endt.h>

@@ -30,7 +30,9 @@ Author: Dr. Umberto Modigliani, User Support.
 #include <time.h>
 #include <unistd.h>
 #if !defined(__alpha)
+#if !defined(RS6K)
 #include <pfmt.h>
+#endif
 #endif
 #include <limits.h>
 

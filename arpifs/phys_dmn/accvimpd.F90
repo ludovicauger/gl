@@ -156,6 +156,8 @@ SUBROUTINE ACCVIMPD( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !            rate (PZENTR) , new switch for CAS (LCVCAS)- D.Banciu
 !     99-07, Introduce reproductibility in physics (NPHYREP). - J.M. Piriou.
 !     2000-08, Suppress SCO in the downdrafts. - J.M. Piriou.
+!     2001-11, INLAB correction in the case of clouds without RR 
+!            (ZNLAB) - E. Bazile.
 
 ! -----------------------------------------------------------------------
 
@@ -212,7 +214,8 @@ REAL_B :: ZA13(KLON,KLEV),ZA14(KLON,KLEV),ZBET(KLON,KLEV)&
     &,ZFVSC1(KLON,KLEV),ZQDN(KLON,KLEV)&
     &,ZRMIX(KLON,KLEV),ZSDN(KLON,KLEV)&
     &,ZSTRCUD(KLON,0:KLEV),ZSTRCVD(KLON,0:KLEV)&
-    &,ZTRAN(KLON,KLEV),ZUM(KLON,KLEV),ZVM(KLON,KLEV)
+    &,ZTRAN(KLON,KLEV),ZUM(KLON,KLEV),ZVM(KLON,KLEV)&
+    &,ZNLAB(KLON,KLEV)
 
 ! 1D LOCALS
 
@@ -472,7 +475,7 @@ DO JLEV=KTDIA+1,KLEV
 
 
   DO JLON=KIDIA,KFDIA
-
+    ZNLAB(JLON,JLEV)=KNLAB(JLON,JLEV)
     KNLAB(JLON,JLEV)=MAX(KNLAB(JLON,JLEV),KNLAB(JLON,JLEV-1))
 
 !     ENTRAINEMENT.
@@ -618,7 +621,7 @@ DO JLEV=KTDIA+1,KLEV
     ZKUO2=ZS1(JLON)+ZDVGP+ZDVGP1(JLON)
 
     INLAB(JLON,JLEV)=NINT(MAX(_ZERO_,-SIGN(_ONE_,ZKUO1))&
-     &*MAX(_ZERO_,-SIGN(_ONE_,ZKUO2)))
+     &*MAX(_ZERO_,-SIGN(_ONE_,ZKUO2),ZNLAB(JLON,JLEV)))
 
     INLAB(JLON,JLEV-1)=MAX(INLAB(JLON,JLEV-1),INLAB(JLON,JLEV)&
      &*KNLAB(JLON,JLEV-1))

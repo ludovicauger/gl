@@ -234,7 +234,7 @@ CHARACTER*7,INTENT(IN)    :: CDLOCK
 !     ------------------------------------------------------------------
 
 ! * LOCAL INTEGER ARRAYS:
-INTEGER_M :: IWISA(4)
+INTEGER_M :: IWISA
 INTEGER_M :: IXLAG(6)
 
 ! * LOCAL INTEGER SCALARS:
@@ -253,11 +253,6 @@ IF(CDLOCK /= 'LAINOR2') CALL ABOR1('LAINOR2: BAD NUMBER OF ARGUMENTS!')
 
 !*       1.    COMPUTATION OF THE ORIGIN POINT "O" COORDINATES.
 !              ------------------------------------------------
-
-IWISA(1)=3
-IWISA(2)=2
-IWISA(3)=0
-IWISA(4)=0
 
 IXLAG(1)=KVLAG
 IXLAG(4)=KWLAG
@@ -295,6 +290,7 @@ ENDIF
 !*       2.    CALL OF LARCIN2 FOR INTERPOLATIONS.
 !              -----------------------------------
 
+IWISA=3
 IROT=1
 
 !     Warning: ZURL0,ZVRL0,ZUF0,ZVF0 are not

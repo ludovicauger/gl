@@ -1,15 +1,12 @@
 SUBROUTINE LARCINA(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX &
           &,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
           &,KHVI,KBUF,KSTABUF,LDFINDVSEP,LDINTV &
-! === begin of obsolete SLNI3TL scheme ========================================
-          &,LDVENIN &
-! ===  end  of obsolete SLNI3TL scheme ========================================
           &,KTIP,KROT,LDPLANE &
           &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
           &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2 &
           &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
           &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV &
-          &,PVETAF,PVETAH,KRLEVX,KVAUTF,KVAUTN,PVCUICO,PVRLEVX &
+          &,PVETAF,PVETAH,KRLEVX,KVAUTF,PVCUICO,PVRLEVX &
           &,PURL0,PVRL0,PWRL0 &
           &,KVSEPC,KVSEPL &
           &,PLON,PLAT,PO,PQ &
@@ -71,9 +68,6 @@ SUBROUTINE LARCINA(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX &
 !                    (ILON=1,IGL) in the KPROMA arrays.
 !          LDFINDVSEP - compute KVSEPC, KVSEPL if .TRUE.
 !          LDINTV  - if .TRUE., interpolate "(a/rs)*wind" components.
-! === begin of obsolete SLNI3TL scheme ========================================
-!          LDVENIN - .T./.F.: non interpolating/interpolating vert. SL scheme.
-! ===  end  of obsolete SLNI3TL scheme ========================================
 !          KTIP    - 1: interpolation grid for wind used in the traj research.
 !                    2: interpolation grid for origin point (RHS of eqns).
 !                    3: interpolation grid for origin point, U and V only
@@ -119,11 +113,9 @@ SUBROUTINE LARCINA(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX &
 !          PLEV    - vertical coordinate of the interpolation point.
 !          PVETAF  - Values of ETA at full levels
 !          PVETAH  - Values of ETA at half levels
-!          KRLEVX  - Dimension of KVAUTF and KVAUTN.
+!          KRLEVX  - Dimension of KVAUTF
 !          KVAUTF  - Help table for vertical box search: gives the number
 !                    of the layer immediately above eta.
-!          KVAUTN  - Help table for vertical box search: gives the number
-!                    of the closest layer.
 !          PVCUICO - Contains denominators of the weights of cubic
 !                    vertical interpolations.
 !          PVRLEVX - REAL(KRLEVX).
@@ -312,9 +304,6 @@ INTEGER_M,INTENT(IN) ::  KBUF
 INTEGER_M,INTENT(IN) ::  KSTABUF(KGLN:KGLX)
 LOGICAL,INTENT(IN) ::  LDFINDVSEP
 LOGICAL,INTENT(IN) ::  LDINTV
-! === begin of obsolete SLNI3TL scheme ========================================
-LOGICAL,INTENT(IN) ::  LDVENIN
-! ===  end  of obsolete SLNI3TL scheme ========================================
 INTEGER_M,INTENT(IN) ::  KTIP
 INTEGER_M,INTENT(IN) ::  KROT
 LOGICAL,INTENT(IN) ::  LDPLANE
@@ -348,7 +337,6 @@ REAL_B,INTENT(IN) ::  PVETAF(0:KFLEV+1)
 REAL_B,INTENT(IN) ::  PVETAH(0:KFLEV)
 INTEGER_M,INTENT(IN) ::  KRLEVX
 INTEGER_M,INTENT(IN) ::  KVAUTF(0:KRLEVX)
-INTEGER_M,INTENT(IN) ::  KVAUTN(0:KRLEVX)
 REAL_B,INTENT(IN) ::  PVCUICO(4,0:KFLEV-1)
 REAL_B,INTENT(IN) ::  PVRLEVX
 REAL_B,INTENT(IN) ::  PURL0(KASLB1,KFLDN:KFLDX,KBUF)
@@ -412,13 +400,7 @@ IF (KTIP == 1) THEN
   IWIS=101
 ELSEIF (KTIP == 2) THEN
 ! * origin point interpolations.
-! === begin of obsolete SLNI3TL scheme ========================================
-  IF (LDVENIN) THEN
-    IWIS=205
-  ELSE
-! ===  end  of obsolete SLNI3TL scheme ========================================
-    IWIS=103+KHVI
-  ENDIF
+  IWIS=103+KHVI
 ELSEIF (KTIP == 3) THEN
   IWIS=103
 ENDIF
@@ -447,7 +429,7 @@ IF (LDPLANE) THEN
    &,KDLUN,KDLUX,KDGUN,KDGUX &
    &,KFLDN,KFLDX,KSTABUF,IUSELESS1,IWIS,IHOR,KHVI &
    &,PCOSCO,PSINCO,PLEV &
-   &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
+   &,PVETAF,PVETAH,KVAUTF,PVCUICO,KRLEVX,PVRLEVX &
    &,PDLAT,PCLA(1,1,2),PDLO(1,1,0),KL0(1,1,0),KLH0(1,1,0)&
    &,KLEV,PDVER,PVINTW,PVDERW,PHVW)
 
@@ -464,7 +446,7 @@ ELSE
    &,KFLDN,KFLDX,KSTABUF,IUSELESS1,IWIS,IHOR,KHVI &
    &,P4JP,PIS2,PLSDEPI,PLATI &
    &,PIPI0,PIPI1,PIPI2,PLON,PLAT,PLEV &
-   &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
+   &,PVETAF,PVETAH,KVAUTF,PVCUICO,KRLEVX,PVRLEVX &
    &,PDLAT,PCLA(1,1,2),PDLO(1,1,0),KL0(1,1,0),KLH0(1,1,0)&
    &,KLEV,PDVER,PVINTW,PVDERW,PHVW)
 

@@ -42,7 +42,7 @@ SUBROUTINE READVEC (cdfile,pritz,pbltop)
 
 USE YOMMSC   , ONLY : NINTLEN
 USE YOMCT0   , ONLY : NPROC
-USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX    ,NUMP
+USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX    ,NUMP     ,LSPO3
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPSP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYLEVS
@@ -88,10 +88,10 @@ LOGICAL :: llwanted
 
 icodes=(/NGRBVO,NGRBD,NGRBT,NGRBQ,NGRBO3,NGRBLNSP,NGRBBLH/)
 
-if (LSKF) then
-  inwanted = (jpncodes-3)*NFLEVG +1  ! SKF doesn't read ozone.
+if (LSKF .OR. .NOT.LSPO3) then
+  inwanted = 4*NFLEVG +1  ! SKF doesn't read ozone.
 else
-  inwanted = (jpncodes-2)*NFLEVG +1
+  inwanted = 5*NFLEVG +1
 endif
 
 if (PRESENT(pbltop)) inwanted = inwanted+1
@@ -272,8 +272,8 @@ if (llocal) then
 !--- store in SPA3 or SPA2, truncating or padding with zero as necessary
 
   if (icode == NGRBBLH) then
-    if (MYPROC == 1) call ISNDGPF (zfpdat(1:NGPTOTG),ZFLD,icode,ilevl)
-    call IRCVGPF (pbltop,ZFLD,icode,ilevl,1)
+    if (MYPROC == 1) call ISNDGPF (zfpdat(1:NGPTOTG),ZFLD)
+    call IRCVGPF (pbltop,ZFLD,1)
   else
     do jmloc=1,NUMP
       im=MYMS(jmloc)

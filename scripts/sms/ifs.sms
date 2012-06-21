@@ -1,0 +1,76 @@
+%manual
+NAME
+
+  ifs - Build the absolute for IFS model
+
+DEPENDS ON
+
+  links
+
+DESCRIPTION
+
+  Make the ifs
+
+%end
+%include <qsub.h>
+# QSUB -lT 300
+# QSUB -lM 200Mb 
+# QSUB -lV 50Mb
+
+[[ $ARCH = FUJITSU ]] && TMPDIR=$MRFSDIR
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/blcomp  <<\_eof_blcomp
+%include <blcomp>
+_eof_blcomp
+
+cat  >$TMPDIR/get_ds_black  <<\_eof_get_ds_black
+%include <get_ds_black>
+_eof_get_ds_black
+
+cat  >$TMPDIR/get_mm_black  <<\_eof_get_mm_black
+%include <get_mm_black>
+_eof_get_mm_black
+
+cat  >$TMPDIR/mkabs_an  <<\_eof_mkabs_an
+%include <mkabs_an>
+_eof_mkabs_an
+
+cat  > $TMPDIR/mkabs_fc << \++end++
+%include <mkabs_fc>
+++end++
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Link the absolute for model (IFS configuration 1)
+#========================================================================
+
+if [ $FSFAMILY = "/an" ] ; then
+  mkabs_an
+else
+  p_opt=""
+  if [ $FSFAMILY = "/ocean" ] ; then
+    if [ "$OCPATM" = no ] ; then
+      p_opt="-n"
+    fi
+  fi
+  mkabs_fc $p_opt
+fi
+
+ls -l 
+
+#=======================================================================
+#  End task.
+#=======================================================================
+
+%include <endt.h>

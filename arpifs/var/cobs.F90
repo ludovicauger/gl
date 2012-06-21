@@ -50,8 +50,7 @@ USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG   ,&
             &LGPQ     ,LGPO3    ,LGPL     ,LGPI     ,LGPA     ,&
             &LSPQ     ,LSPO3    ,LSPL     ,LSPI     ,LSPA
 USE YOMDPHY  , ONLY : NGP      ,NVCLIV
-USE YOMCT0   , ONLY : NCONF    ,&
-            &LCANARI  ,LOBSC1   ,LOBSREF  ,LRPLANE  ,&
+USE YOMCT0   , ONLY : LCANARI  ,LOBSC1   ,LOBSREF  ,LRPLANE  ,&
             &LCASIG
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMECTAB , ONLY : NTSLOTNO
@@ -71,7 +70,7 @@ USE PTRGPD   , ONLY : MVFZ0F   ,MVFALBF  ,MVFEMISF ,MVFITM   ,&
            &MVXTSC   ,MVXSNO   ,MVXPWS   ,&
            &MVXPWP   ,MVXORO   ,MVXTPC
 USE YOMCT3   , ONLY : NSTEP
-USE TRAJECTORY, ONLY: get_traj_sfc, NGP5
+USE TRAJECTORY, ONLY: GET_TRAJ_SFC, NGP5
 
 IMPLICIT NONE
 
@@ -210,8 +209,8 @@ IF ( LOBSC1.OR. LOBSREF .OR. LCANARI ) THEN
   CALL SC2RDG(GPPBUF,IPCT,KSTGLO,ISTC,IENDC,ZGP)
 ELSE
 !        Perturbed model run : read from trajectory fields
-  iblk=(kstglo-1)/NPROMA+1
-  CALL get_traj_sfc(ZGP5,ZGP5CST,nstep,iblk)
+  IBLK=(KSTGLO-1)/NPROMA+1
+  CALL GET_TRAJ_SFC(ZGP5,ZGP5CST,NSTEP,IBLK,IST,IEND)
 ENDIF
 
 !    -------------------------------------------------------------------
@@ -287,18 +286,13 @@ ENDDO
 
 !*       3.1.2 SURFACE PRESSURE
 
-!     In barotropic vorticity model we may use PSPT to hold z500 data
-IF ( (MOD(NCONF,100) /= 22.AND. NCONF /= 202) .OR.&
-     &(PSPT(IST) > 4000._JPRB .AND. PSPT(IST) < 6000._JPRB) )THEN
-  DO JROF = IST , IEND
-    PB1(JROF,IOBB1SP) = PSPT(JROF)
-  ENDDO
-ENDIF
+DO JROF = IST , IEND
+  PB1(JROF,IOBB1SP) = PSPT(JROF)
+ENDDO
 
 !*       3.1.3 PHYSICAL AND CONSTANT FIELDS
 
 !     Security : no surface in vorticity model
-IF ( (MOD(NCONF,100) /= 22.AND. NCONF /= 202) ) THEN
 
   DO JROF = IST , IEND
     PB1(JROF,IOBB1OR) = POROG  (JROF)
@@ -385,7 +379,7 @@ IF ( (MOD(NCONF,100) /= 22.AND. NCONF /= 202) ) THEN
       ENDIF
     ENDIF
   ENDDO
-ENDIF
+
 
 !*       3.1.4 MODEL ERRORS FIELDS
 

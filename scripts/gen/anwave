@@ -1,0 +1,270 @@
+:
+#anwave               version:  20011016
+set  -euxv
+
+#=======================================================================
+#
+#     Script anwave
+#     -------------
+#
+#     Purpose     : Archive analysis wave data
+#     -------
+#
+#     Usage       : anwave
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+ifstype=$( substring $IFSMODE 1 2 )
+half_period=$(( PERIOD/2 ))
+base_date=$( substring $BASETIME 1 8 )
+base_time=$( substring $BASETIME 9 10 )
+
+#========================================================================
+# first_guess is defined in mars.h
+# it is assumed that for the waves, the first guess is produced every 6hrs !!
+# EXCEPT if use grib data input for wave spectra, then it has to be 3hrs.
+#========================================================================
+
+refdate=$( substring  $BASETIME  1  8 )
+reftime=$( substring  $BASETIME  9 10 )
+
+# define spectral resolution
+nang=$WAMNANG
+nfre=$WAMNFRE
+
+# date when ers1 altimeter data can be used, as in ERA40
+date_ers1_wave=1994010100
+
+
+# =============================
+# ARCHIVE INTEGRATED PARAMETERS
+# =============================
+
+#=======================================================================
+# 4v fields
+#=======================================================================
+
+if [[ $STREAM = SCDA ]] ; then
+  wstream=SCWV
+else
+  wstream=WV
+fi
+
+if [[ $WAMALT = yes  &&  $FAMILY != */make/* ]] ; then
+
+  param=220/221/222/223/224/225/226/227/228/229/230/231/232/233/234/235/236/237/238/239/244/245
+
+  if [[ $PERIOD_4D -gt $PERIOD ]] ; then
+    wtype="4v"
+    hour_inc=$(( PERIOD_4D - PERIOD/2 ))
+    base_4v=$( newdate $BASETIME -$hour_inc )
+    date4v=$( substring $base_4v 1 8 )
+    time4v=$( substring $base_4v 9 10 )
+    step_list=0
+    step=3
+    while [[ $step -lt $PERIOD_4D ]] ; do
+      step_list=$step_list/$step
+      step=$((step + PERIOD))
+    done
+
+    cat  >gen_file  <<EOF
+*
+*     $wtype 
+*
+  verb,
+    $MARS_DIRECTIVES
+    archive@disp=$MARS_DISP,
+    archive@resol=60,
+    class=$CLASS,
+    repres=ll,
+    levtype=surface,
+    stream=$wstream, 
+    expver=$EXPVER,
+    level=off,
+    param=${param},
+    pass="runda",
+    step=$step_list,
+    date=${date4v},
+    time=${time4v},
+    type=$wtype
+EOF
+  fi
+fi
+
+
+#=======================================================================
+# Analysis
+#=======================================================================
+
+if [[ $FAMILY = */make/* ]] ; then
+  paraman=233/245
+  max_offset=1
+else
+  if [[ $BASETIME -lt $date_ers1_wave || $WAMALT != yes ]] ; then
+    paraman=220/221/222/223/224/225/226/227/228/229/230/231/232/233/234/235/236/237/238/239/244/245
+  else
+    paraman=220/221/222/223/224/225/226/227/228/229/230/231/232/233/234/235/236/237/238/239/244/245/246/247/248
+  fi
+  max_offset=$PERIOD_4D
+fi
+
+# loop over analysis times for 12h-4DVar
+datetime=${refdate}${reftime}
+offset=0
+while [[ $offset -lt $max_offset ]] ; do
+  datetime=$( newdate $datetime -$offset )
+  andate=$( substring $datetime 1 8 )
+  antime=$( substring $datetime 9 10 )
+
+  cat  >>gen_file  <<EOF
+*
+*     analysis
+*
+  verb,
+    $MARS_DIRECTIVES
+    archive@disp=$MARS_DISP,
+    archive@resol=60,
+    class=$CLASS,
+    repres=ll,
+    levtype=surface,
+    stream=$wstream, 
+    expver=$EXPVER,
+    level=off,
+    param=${paraman},
+    pass="runda",
+    step=0,
+    date=${andate},
+    time=${antime},
+    type=analysis
+EOF
+
+  offset=$(( offset + PERIOD ))
+done
+
+# ================================================================
+# archive forecast used as initial conditions in next analysis job
+# or are the first guess fields for the next analysis
+# ================================================================
+
+
+if [[ $IFSMODE = 3d_fgat ]] ; then
+  paramfc=229/230/231/232/233/245
+else
+  paramfc=233/245
+fi
+
+if [[ $ifstype = 4d || $IFSMODE = 3d_fgat ]] ; then
+  fstep=${half_period}/$PERIOD
+else
+  fstep=$PERIOD
+fi
+
+
+# integrated parameters
+
+cat  >>gen_file  <<EOF
+*
+*  fc
+*
+  verb,
+    archive@disp=$MARS_DISP,
+    archive@resol=60,
+    class=$CLASS,
+    repres=ll,
+    levtype=surface,
+    stream=$wstream, 
+    expver=$EXPVER,
+    level=off,
+    param=${paramfc},
+    pass="runda",
+    step=${fstep},
+    date=${refdate},
+    time=${reftime},
+    type=fc
+EOF
+
+# spectra
+if [[ $ifstype = 4d || $IFSMODE = 3d_fgat ]] ; then
+  fstep=${half_period}
+else
+  fstep=$PERIOD
+fi
+
+cat  >>gen_file  <<EOF
+*
+*  fc
+*
+  verb,
+    archive@disp=$MARS_DISP,
+    archive@resol=60,
+    class=$CLASS,
+    repres=ll,
+    levtype=surface,
+    stream=$wstream, 
+    expver=$EXPVER,
+    level=off,
+    param=251,
+    direction=1/to/${nang},
+    frequency=1/to/${nfre},
+    domain=G,
+    pass="runda",
+    step=${fstep},
+    date=${refdate},
+    time=${reftime},
+    type=fc
+EOF
+
+# ==============================
+# archive analysed wave spectra 
+# ==============================
+
+# loop over analysis times for 12h-4DVar
+datetime=${refdate}${reftime}
+offset=0
+while [[ $offset -lt $max_offset ]] ; do
+
+  datetime=$( newdate $datetime -$offset )
+  andate=$( substring $datetime 1 8 )
+  antime=$( substring $datetime 9 10 )
+
+  cat  >>gen_file  <<EOF
+*
+*  Analysis
+*
+    verb,
+      archive@disp=$MARS_DISP,
+      archive@resol=60,
+      class=$CLASS,
+      repres=ll,
+      levtype=surface,
+      stream=$wstream,
+      expver=$EXPVER,
+      level=off,
+      param=251,
+      direction=1/to/${nang},
+      frequency=1/to/${nfre},
+      domain=G,
+      pass="runda",
+      date=${andate},
+      time=${antime},
+      step=00,
+      type=analysis
+EOF
+
+  offset=$(( offset + PERIOD ))
+done
+
+
+#========================================================================
+# Generate MARS archive commands
+#========================================================================
+
+marsgen  $MARS_CHECK  <gen_file  >marsshell
+. marsshell
+
+exit

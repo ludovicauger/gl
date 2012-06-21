@@ -23,8 +23,13 @@ codb_mask_control_word_(uint vec[],
     for (k=K1; k<K2; k+=2) {
       if (poolno[kk] < 0) {
 	/* System dependent */
+#ifdef LITTLE
+	vec[Doffset + k + 1] = MASK_31;
+	vec[Doffset + k    ] = MASK_32;
+#else
 	vec[Doffset + k    ] = MASK_31;
 	vec[Doffset + k + 1] = MASK_32;
+#endif
       }
       kk++;
     }
@@ -68,8 +73,13 @@ codb_put_control_word_(uint vec[],
     int kk = 0;
     for (k=K1; k<K2; k+=2) {
       /* System dependent */
+#ifdef LITTLE
+      vec[Doffset + k + 1] = Scalef * Poolno + kk + Noffset;
+      vec[Doffset + k    ] = 0;
+#else
       vec[Doffset + k    ] = Scalef * Poolno + kk + Noffset;
       vec[Doffset + k + 1] = 0;
+#endif
       kk++;
     }
   }
@@ -104,7 +114,12 @@ codb_get_control_word_(const uint vec[],
   kk = 0;
   if (Inc == 2) {
     for (k=K1; k<K2; k+=2) {
+      /* System dependent */
+#ifdef LITTLE
+      ctrlw[kk++] = vec[Doffset + k + 1];
+#else
       ctrlw[kk++] = vec[Doffset + k];
+#endif
     }
   }
   else if (Inc == 1) {
@@ -142,7 +157,12 @@ codb_get_pool_count_(uint vec[],
   if (Inc == 2) {
     for (jp=0; jp<Npools; jp++) {
       for (k=K1; k<K2; k+=2) {
-	int this_poolno = ((int)vec[Doffset + k])/Scalef;
+	/* System dependent */
+#ifdef LITTLE
+	int this_poolno = ((int)vec[Doffset + k + 1])/Scalef;
+#else
+	int this_poolno = ((int)vec[Doffset + k    ])/Scalef;
+#endif
 	if (this_poolno == poolno[jp]) {
 	  /* Count those which belong to this pool */
 	  count++;
@@ -189,7 +209,12 @@ codb_get_poolnos_(uint vec[],
   jp = 0;
   if (Inc == 2) {
     for (k=K1; k<K2; k+=2) {
-      int this_poolno = ((int)vec[Doffset+k])/Scalef;
+      /* System dependent */
+#ifdef LITTLE
+      int this_poolno = ((int)vec[Doffset+k+1])/Scalef;
+#else
+      int this_poolno = ((int)vec[Doffset+k  ])/Scalef;
+#endif
       poolno_out[jp++] = this_poolno;
     }
   }

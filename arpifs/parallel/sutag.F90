@@ -3,17 +3,17 @@ subroutine sutag
 
 #include "tsmbkind.h"
 
-USE YOMTAG   , ONLY : MTAGGL   ,MTAGLG   ,MTAGLM   ,MTAGML   ,&
-            &MTAGMS   ,MTAGSM   ,MTAGMV   ,MTAGVH   ,MTAGLETR ,&
-            &MTAGBRMX ,MTAGSPNO ,MTAGSLAG ,MTAGTIDE ,MTAGRCBDY,&
-            &MTAGRCLB ,MTAGRCLBI,MTAGTIME ,MTAGPART ,MTAGDISTSP,&
+USE YOMTAG   , ONLY : MTAGLM   ,&
+            &MTAGMS   ,MTAGSM   ,MTAGMV   ,MTAGVH   ,&
+            &MTAGSPNO ,MTAGSLAG ,MTAGTIDE ,MTAGRCBDY,&
+            &MTAGRCLB ,MTAGRCLBI,MTAGPART ,MTAGDISTSP,&
             &MTAGDISTGP,MTAGMN   ,MTAGNM   ,MTAGDISTSTDC,&
             &MTAGDISTSTRO,MTAGCAIN ,MTAGCOST ,MTAGGSUM ,MTAGGLOBSI,&
             &MTAGGLOBSR,MTAGOBSEQ,MTAGOBSEQAD,MTAGNORMS,MTAGFCE  ,&
-            &MTAGBDY  ,MTAGDDHRES,MTAGSYNC ,MTAGSIG  ,MTAGBRPR ,&
+            &MTAGBDY  ,MTAGDDHRES,MTAGSIG  ,MTAGBRPR ,&
             &MTAGGPNORM,MTAGDDH1 ,MTAGDDH2 ,MTAGDDH3 ,MTAGDDH4 ,&
-            &MTAGGETM ,MTAGGETV ,MTAGOZON ,MTAGREADVEC,MTAGERC,&
-            &MTAGROB  ,MT_DISTRIBUTED_VECTOR, MTAGLCZ  ,&
+            &MTAGOZON ,MTAGREADVEC,&
+            &MT_DISTRIBUTED_VECTOR, MTAGLCZ  ,&
             &MTAGGOM  ,MTAGFREQ ,MTAGEIGMD, MTAGKE, MTAGDISTFO
 
 #ifdef DOC
@@ -66,15 +66,9 @@ IMPLICIT NONE
 !              ----------------------------------------
 !  Tag identifier range 1-1999 are reserved for diagnostics
 
-! Transpositions between processor and latitude distribution of grid points
 
-mtaggl =  200
-mtaglg =  400
-
-! Transpositions between latitude and wave distribution of Fourier coefficients
 
 mtaglm =  600
-mtagml =  800
 
 ! Transpositions between horizontal and vertical distribution of spectral coefficients
 
@@ -85,14 +79,6 @@ mtagsm = 1200
 
 mtagmv = 1400
 mtagvh = 1600
-
-! Transposition of Legendre Polynomials
-
-mtagletr = 1800
-
-! Broadcasting of maximum (BROMAX)
-
-mtagbrmx = 2000
 
 ! Collection of spectral norms on PE0
 
@@ -118,9 +104,6 @@ mtagrclb  = 3000
 
 mtagrclbi = 3200
 
-! Collection of timing information
-
-mtagtime  = 3400
 
 ! Exchange of partitioning info for global view
 
@@ -159,13 +142,6 @@ mtagbdy   = 5200
 
 mtaggpnorm = 5400
 
-! Communication required in getmini.F
-
-mtaggetm = 5600
-
-! Communication required in suhess.F
-
-mtaggetv = 5800
 
 ! Broadcasting of Pressure to Bset processor in spectral space
 
@@ -225,10 +201,6 @@ mtagobseqad = 23001
 
 mtagddhres = 24000
 
-! Synchronisation between pairs of processors
-
-mtagsync  = 25000
-
 ! Signal flag communication to all processors 
 
 mtagsig   = 26000
@@ -247,14 +219,6 @@ mtagreadvec = 31000
 !  Distributed vectors
 
 mt_distributed_vector = 32000
-
-!  Communication in obs_preproc/suercoob
-
-mtagerc = 32100
-
-!  Communication in obs_preproc/rd_obs_boxes
-
-mtagrob = 32200
 
 !  Communication for Fourier coefficients of transmission coefficients.
 

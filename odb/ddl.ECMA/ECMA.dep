@@ -92,6 +92,7 @@ VIEWS=\
 	mkglobstab \
 	mkglobstab_atovs \
 	mobhdr_obsort \
+	mobhdrca_obsort \
 	obatabs_robhdr \
 	obatabs_robody \
 	obs_boxes \
@@ -118,6 +119,12 @@ VIEWS=\
 	obsort_ssmi_mlev \
 	obsort_ssmi_slev \
 	obsort_update \
+	obsortca_body \
+	obsortca_errstat \
+	obsortca_hdr \
+	obsortca_hdr2body \
+	obsortca_index \
+	obsortca_update \
 	prtgom \
 	redun_robhdr_1 \
 	redun_robhdr_2 \
@@ -139,6 +146,7 @@ VIEWS=\
 	robhdr_obsort \
 	robhdr_screen \
 	robhdr_tc \
+	robhdrca_obsort \
 	robody \
 	robody_screen \
 	robody_tc \
@@ -151,6 +159,7 @@ VIEWS=\
 	sathdr_screen_atovs \
 	sathdr_screen_rtovs \
 	sathdr_screen_ssmi \
+        sathdr_screen_satob \
 	satmlev_screen_rtovs \
 	satmlev_screen_ssmi \
 	screen_robhdr_1 \
@@ -184,7 +193,8 @@ VIEWS=\
 	flago_mobody \
 	prtdpst_robhdr \
 	prtdpst_robody \
-	matchup_rtovs_pred \        caifc1 \
+	matchup_rtovs_pred \
+	caifc1 \
         camelo_robhdr \
         camelo_robody \
         canaco_robhdr \
@@ -209,5 +219,4 @@ VIEWS=\
 	obsortca_index \
 	obsortca_update \
 	robhdrca_obsort
-
 

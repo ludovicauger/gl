@@ -9,9 +9,9 @@ USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPSP
 USE YOMLAP   , ONLY : NASM0    ,NSTREL
 USE YOMDYN   , ONLY : TSTEP    ,TDT
 USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMODM   ,NVMOD    ,&
-            &NVMODPP  ,LRPIMP   ,LSPNDG   ,LRSPSL
+            &NVMODPP  ,LRPIMP   ,LSPNDG   ,LRSPSL   ,LEULNMI
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NSTART
+USE YOMCT0   , ONLY : NSTART   ,LSLAG    ,LTWOTL
 USE YOMCT1   , ONLY : N1SDI
 USE YOMCT3   , ONLY : NSTEP
 USE YOMMP    , ONLY : MYSETW   ,NPROCM   ,NUMVMO   ,NPSP
@@ -75,6 +75,7 @@ USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_SPEC
 !        M.Hamrud   : 95-10-30 : Changed CLCONF def.
 !        D.Dent     : 97-10-03 : Changed SECOND to USER_CLOCK
 !        C.Temperton: 98-04-06 : Correction of (benign?) bug  
+!        C.Temperton: 01-01-24 : Add LEULNMI to adjoint code  
 !***************************************************************************
 #endif
 
@@ -85,7 +86,7 @@ IMPLICIT NONE
 INTEGER_M :: I, IMODE, IMODES, ISPACE, J, JITER, JK
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLRSPSL
+LOGICAL :: LLRSPSL, LLSLAGX, LLTWOTLX
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZT1, ZT2
@@ -165,6 +166,18 @@ ZVORDI(:,:)= _ZERO_
 ZDIVDI(:,:)= _ZERO_
 ZTDI  (:,:)= _ZERO_
 IF (NPSP == 1) ZSPDI(:)= _ZERO_
+
+!*    0.5    RESET SEMI-LAGRANGIAN SWITCH.
+
+! Convert to Eulerian model for computation of tendencies,
+! having first saved the value of the semi-Lagrangian switch.
+
+IF (LEULNMI) THEN
+  LLSLAGX  = LSLAG
+  LSLAG  = .FALSE.
+  LLTWOTLX = LTWOTL
+  LTWOTL = .FALSE.
+ENDIF
 
 !     ------------------------------------------------------------------
 !     *******************************
@@ -341,6 +354,13 @@ ITERATION_LOOP: DO JITER=NITNMI,1,-1
 ENDDO ITERATION_LOOP
 
 CALL UPDTIM(0,TDT,TSTEP,.FALSE.)
+
+!*    5.1   RESET SEMI-LAGRANGIAN SWITCH.
+
+IF (LEULNMI) THEN
+  LSLAG  = LLSLAGX
+  LTWOTL = LLTWOTLX
+ENDIF
 
 997 FORMAT (1X,A,'':'',A,'':'',A,1X,F11.5,' CPU S IN ITERATION')
 998 FORMAT (' INITIAL. , 3D NNMI : ITERATION ',I2,' / ',I2)

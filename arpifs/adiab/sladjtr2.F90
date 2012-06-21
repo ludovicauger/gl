@@ -231,7 +231,7 @@ REAL_B :: ZLON5(KPROMA)
 REAL_B :: ZLAT5(KPROMA)
 
 ! * LOCAL INTEGER ARRAYS:
-INTEGER_M :: IWISA(4)
+INTEGER_M :: IWISA
 INTEGER_M :: IXLAG(6)
 
 ! * LOCAL INTEGER SCALARS:
@@ -256,9 +256,6 @@ IF(CDLOCK /= 'SLADJTR2') CALL ABOR1('SLADJTR2: BAD NUMBER OF ARGUMENTS!')
 !*       1.    PRELIMINARY INITIALISATIONS AND TESTS.
 !              --------------------------------------
 
-
-IWISA(3)=0
-IWISA(4)=0
 
 IXLAG(1)=KVLAG
 IXLAG(4)=KWLAG
@@ -356,8 +353,7 @@ DO JITER=1,KITER
 !         the origin point "O" instead of at the medium point "M".
 !         In the other cases the wind is interpolated at "M".
 
-    IWISA(1)=1
-    IWISA(2)=2
+    IWISA=1
     IROT=1
 
 !          Warning: ZUL0,ZVL0,ZCL0,

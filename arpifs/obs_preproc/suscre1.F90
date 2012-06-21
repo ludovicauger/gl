@@ -47,7 +47,7 @@ SUBROUTINE SUSCRE1
 
 #include "tsmbkind.h"
 
-USE YOMSCREE , ONLY : NIDAIR   ,NGLSYN   ,NGLSHI   ,NGLAIR   ,&
+USE YOMSCREE , ONLY : NGLSYN   ,NGLSHI   ,NGLAIR   ,&
             &NGLDRI   ,NGLTOV   ,NGLGEO   ,NGLSSM   ,NGLSAT   ,&
             &NGLSAM   ,NCDYTL   ,NCDSTL   ,NCDATL   ,NCDDTL   ,&
             &NCDTTL   ,NCDGTL   ,NCDITL   ,NCDWTL   ,NCDMTL   ,&
@@ -135,11 +135,7 @@ NRPNT   =   9
 !*       6.    INITIALIZE TABLES AND COUNTERS FOR SCREENING
 !              --------------------------------------------
 
-!*          6.1   NUMBER OF DIFFERENT REPORTS IN IDENTIFICATION TABLES
-
-NIDAIR = 0
-
-!*          6.2   NUMBER OF REPORTS IN GLOBAL MOVING PLATFORM ARRAYS
+!*          6.1   NUMBER OF REPORTS IN GLOBAL MOVING PLATFORM ARRAYS
 
 NGLSYN = 0
 NGLSHI = 0
@@ -151,45 +147,45 @@ NGLSSM = 0
 NGLSAT = 0
 NGLSAM = 0
 
-!*          6.3   NUMBER OF ITEMS PER REPORT IN TIME-LOCATION ARRAYS
+!*          6.2   NUMBER OF ITEMS PER REPORT IN TIME-LOCATION ARRAYS
 
-!*             6.3.1   SYNOPTIC REPORTS
+!*             6.2.1   SYNOPTIC REPORTS
 
 NCDYTL = 15
 
-!*             6.3.2   SHIPS
+!*             6.2.2   SHIPS
 
 NCDSTL = 13
 
-!*             6.3.3   AIREPS
+!*             6.2.3   AIREPS
 
 NCDATL = 13
 
-!*             6.3.4   DRIBUS
+!*             6.2.4   DRIBUS
 
 NCDDTL = 13
 
-!*             6.3.5   TOVS REPORTS
+!*             6.2.5   TOVS REPORTS
 
 NCDTTL = 13
 
-!*             6.3.6   GEOS REPORTS
+!*             6.2.6   GEOS REPORTS
 
 NCDGTL = 10
 
-!*             6.3.7   SSMI REPORTS
+!*             6.2.7   SSMI REPORTS
 
 NCDITL = 13
 
-!*             6.3.8   SATOB REPORTS
+!*             6.2.8   SATOB REPORTS
 
 NCDWTL = 13
 
-!*             6.3.8   SATAM REPORTS
+!*             6.2.8   SATAM REPORTS
 
 NCDMTL = 14
 
-!*          6.4   RDB-FLAGGED REPORTS/DATUMS
+!*          6.3   RDB-FLAGGED REPORTS/DATUMS
 
 DO J1 = 1, 10
   DO J2 = 1,  5
@@ -198,7 +194,7 @@ DO J1 = 1, 10
   ENDDO
 ENDDO
 
-!*          6.5   REPORTS/DATUM EVENTS
+!*          6.4   REPORTS/DATUM EVENTS
 
 DO J1 = 1, 10
   DO J2 = 1, 32
@@ -207,7 +203,7 @@ DO J1 = 1, 10
   ENDDO
 ENDDO
 
-!*          6.6   NUMBER OF VARIABLES IN DIFFERENT OBSERVATION TYPES
+!*          6.5   NUMBER OF VARIABLES IN DIFFERENT OBSERVATION TYPES
 
 DO J1 = 1, 10
   DO J2 = 1, NVNUMAX

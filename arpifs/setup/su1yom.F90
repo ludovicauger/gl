@@ -94,7 +94,7 @@ END INTERFACE
 !              -------------------------------------------------------
 
 ICONF=NCONF/100
-IF(ANY(SPREAD(ICONF,1,6) == (/1,3,4,5,6,8/))) THEN
+IF(ANY(SPREAD(ICONF,1,5) == (/1,4,5,6,8/))) THEN
 
   IF(.NOT.LSIMOB)    THEN  ! REAL observations
 

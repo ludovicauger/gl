@@ -2,23 +2,12 @@ SUBROUTINE SUSC2A
 
 #include "tsmbkind.h"
 
-USE YOMLUN   , ONLY :  NULOUT
-USE YOMMP    , ONLY :  NPROCM  ,MYSETW   ,&
-            &NPTRMS   ,NUMPP   ,NALLMS   ,MYSETA   
-USE YOMDIM   , ONLY :  NDGLL   ,NPROMA   ,NDGSAL     ,&
-            &NDGLG   ,NDGENG   ,NDGSAG   ,NDLUNG   ,NDLUXG     ,&
-            &NDGNH    ,NG3D0   ,NXMAX    ,&
-            &NG3D1    ,NFLILT0 ,NFLEVG   ,NG2D1    ,NFPGT0B    ,&
-            &NFPGT1   ,NUMP    ,NG3D5    ,NSMAX
-USE YOMCT0   , ONLY :  LALLOPR ,NPRINTLEV,LELAM      ,&
-            &NCONF    ,LFPOS    ,NPRTRNS    ,&
-            &NPRTRW   ,LMPDIAG ,LOUTPUT  ,NPRGPNS
-USE YOMGEM   , ONLY :  NLOEN   ,NMEN     ,NDGLU    ,NMENG      ,&
-            &NSTTYP   ,RSTRET
-USE YOMSC2   , ONLY :  NDIST  ,NDIEND,&
-            &NCIST    ,NCIEND
+USE YOMDIM   , ONLY : NDGLL    ,NDGSAL   ,NDGLG    ,NDGENG  ,NDGSAG   , &
+           &NDLUNG   ,NDLUXG   ,NXMAX    ,NFLEVG   ,NSMAX
+USE YOMCT0   , ONLY : LELAM    ,NCONF
+USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,NSTTYP   ,RSTRET
+USE YOMSC2   , ONLY : NDIST    ,NDIEND   ,NCIST    ,NCIEND
 USE YOMGTNB  , ONLY : NLENGTNB ,NWFADT   ,NSTAGTNB
-USE YOMLAP   , ONLY : MYMS
 USE YOMVRTL  , ONLY : L801TL
 USE YEMCT0   , ONLY : NECOAD   ,NECOTL
 USE YOMNMIA  , ONLY : LNMIRQ   ,LNMIDB   ,LTIDCEP   ,NFILTM
@@ -147,35 +136,22 @@ USE YOMNMIA  , ONLY : LNMIRQ   ,LNMIDB   ,LTIDCEP   ,NFILTM
 !        R. El Khatib 99-08-13 Move NFPWIDE-related computations to SUFPWIDE
 !        D.Salmond  99-08  Removal of NSLBCT for LMESSP=.TRUE.
 !        J. Jerman & R. El Khatib 99-11-10 SUSC2 => SUSC2A + SUSC2B
+!        Y.Tremolet : 01-02-28 cleaning
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IU, IPROMAG, JL, IGL, IST1, IEN1, IGLSTA, &
+INTEGER_M :: IPROMAG, JL, IGL, IGLSTA, &
             &IGLEND, IEN, ISP, IDWIDE, ISTA, IEND, JGL, &
-            &IGLLEN, IPROMA, ISUMMEN, IFLDSGT0, IFLDSGT1, &
-            &IFLDFPOS, IFLDS, IFLDS0, IFLDS1, J, JM, JROCA, &
-            &ILAT, IPOS, JML, IM, IAUX0, IAUX1, I1, &
-            &I2, I3, J1, IAUX,JJPCT,ISENDSET,IRECVSET,ISTABUF
-
-!     LOCAL LOGICAL SCALARS
-LOGICAL ::   LLP 
-!     INTEGER FUNCTIONS
-INTEGER_M :: MYSENDSET,MYRECVSET
-
-REAL_B :: ZDUM(1)
-REAL_B :: ZDUM1(1)
+            &IGLLEN, IPROMA, ISUMMEN, JJPCT,ISTABUF
 
 !    -------------------------------------------------------------------
 !*     1. INITIALIZE YOMSC2.
 !         -----------------
 
 !*     1.1   CONTROL FOR SCAN2, START ADRESSES FOR ROWS IN BUFFERS ETC.
-
-LLP = NPRINTLEV >= 1.OR. LALLOPR
-IU = NULOUT
 
 IPROMAG=0
 DO JL=1,NDGLL
@@ -240,14 +216,12 @@ DO JGL = ISTA,IEND
     ENDIF
   ENDIF
 
-
   IF (IGLEND == IEN) EXIT
 ENDDO
 
 !    -------------------------------------------------------------------
 !*        2. INITIALIZE MEMORY BUFFERS.
 !            -------------------------
-
 
 !*        3.5   ACCUMULATION OF DIABATIC TENDENCIES (actual all. in suall
 

@@ -32,18 +32,27 @@ VIEWS=\
 	date_time \
 	ddrdata \
 	ecset \
-        getsatid \
-        getsatobid \
+    getsatid \
+    getsatobid \
 	matchup_atovs_pred \
 	matchup_body \
 	matchup_hdr \
 	mkglobstab \
 	mkglobstab_atovs \
+	mobhdrca_obsort \
 	obatabs_robhdr \
+	obatabs_robody \
 	obs_boxes \
+	obsortca_body \
+	obsortca_errstat \
+	obsortca_hdr \
+	obsortca_hdr2body \
+	obsortca_index \
+	obsortca_update \
 	prtgom \
 	robhdr \
 	robhdr_tc \
+	robhdrca_obsort \
 	robody \
 	robody_0 \
 	robody_1 \
@@ -58,7 +67,8 @@ VIEWS=\
 	update_ddrs \
 	prtdpst_robhdr \
 	prtdpst_robody \
-	matchup_rtovs_pred \        caifc1 \
+	matchup_rtovs_pred \
+	caifc1 \
         camelo_robhdr \
         camelo_robody \
         canaco_robhdr \

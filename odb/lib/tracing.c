@@ -91,11 +91,13 @@ PUBLIC void
 codb_trace_begin_()
 {
   if (fp_trace) {
-    int myproc;
+    int myproc, tid, pid;
+    tid = get_thread_id_();
+    pid = getpid();
     codb_procdata_(&myproc, NULL, NULL);
     fprintf(fp_trace,"%s: ",codb_datetime_(NULL, NULL));
-    fprintf(fp_trace, "%s : Tracing started on PE#%d.\n", 
-	    trace_stat(0), myproc);
+    fprintf(fp_trace, "%s : Tracing started on PE#%d, pid=%d [thread#%d].\n", 
+	    trace_stat(0), myproc, pid, tid);
   }
 }
 
@@ -103,11 +105,13 @@ PUBLIC void
 codb_trace_end_()
 {
   if (fp_trace) {
-    int myproc;
+    int myproc, tid, pid;
     codb_procdata_(&myproc, NULL, NULL);
+    tid = get_thread_id_();
+    pid = getpid();
     fprintf(fp_trace,"%s: ",codb_datetime_(NULL, NULL));
-    fprintf(fp_trace, "%s : Tracing finished on PE#%d.\n",
-	    trace_stat(1), myproc);
+    fprintf(fp_trace, "%s : Tracing finished on PE#%d, pid=%d [thread#%d].\n",
+	    trace_stat(1), myproc, pid, tid);
     fclose(fp_trace);
     fp_trace = NULL;
   }
@@ -124,6 +128,7 @@ codb_trace_(const int  *handle,
 	    int msg_len)
 {
   if (fp_trace) {
+    int tid = get_thread_id_();
     static int numtabs = 0;
     int Handle = *handle;
     int Mode = *mode;
@@ -132,7 +137,7 @@ codb_trace_(const int  *handle,
     DECL_FTN_CHAR(msg);
 
     if (Mode == 1) numtabs++;
-    fprintf(fp_trace,"%s: ",codb_datetime_(NULL, NULL));
+    fprintf(fp_trace,"%s: [#%d] ",codb_datetime_(NULL, NULL), tid);
     /* for (j=0; j<numtabs; j++) fprintf(fp_trace,"  "); */
 
     ch = ':';

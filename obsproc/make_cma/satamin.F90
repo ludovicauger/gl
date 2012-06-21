@@ -97,8 +97,8 @@ SUBROUTINE SATAMIN(KN,&
 
 !     MODIFICATIONS
 !     -------------
-
-
+!     Niels Bormann   22/06/2001  Added coldest cluster brightness temperature
+!                                 for AMVs
 !-----------------------------------------------------------------------
 
 
@@ -542,13 +542,12 @@ CALL GETWDF(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,KFLPOS,KSBPOS,&
             &LLAQC,LLBIAS,IOFFSET,&
             &ZDIR,ZSPD,IDIFLG,ISPFLG,LLBIASCWT)
 
-!*          2.3         AIR TEMPERATURE
+!*          2.3         COLDEST CLUSTER BRIGHTNESS TEMPERATURE
 
 230 CONTINUE
 ZTEMP     = RMDI
 ITEMFLG   = 0
 LLBIASCTT = .FALSE.
-IF(NBUFRVSE(  8,KBCDSQNO,KBOTSQNO) == 0)             GO TO 3
 CALL GETTEMP(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,KFLPOS,KSBPOS,&
              &KN,PVALUES,KDIM1,KDIM2,&
              &LLAQC,LLBIAS,IOFFSET,ZTEMP,ITEMFLG,LLBIASCTT)
@@ -653,7 +652,7 @@ CALL SATAMOHD(KCOBTYP ,KCCDTYP         ,KCOBSQNO,KCCDSQNO,&
               &KHEADER ,PHEADER         ,KHEADERL,&
               &INSSPEC ,KHEADER(IEV2WR ),&
               &ZCLMCM  ,ZIDUIP          ,ZDPTU   ,&
-              &ZAMQI1  ,ZAMQI2          ,ZAMQI3             )
+              &ZAMQI1  ,ZAMQI2          ,ZAMQI3  ,ZTEMP)
 
 !*          3.6         STORE HEADER INTO THE REPORT'S ARRAY
 

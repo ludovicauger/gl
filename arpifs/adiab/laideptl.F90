@@ -2,7 +2,7 @@ SUBROUTINE LAIDEPTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
           &,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
           &,KBUF,KSTABUF,LDPLANE &
           &,PINDX,PINDY,PVETAF,PVETAH,PVETAON,PVETAOX &
-          &,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
+          &,KVAUTF,PVCUICO,KRLEVX,PVRLEVX &
           &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
           &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2 &
           &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
@@ -71,11 +71,9 @@ SUBROUTINE LAIDEPTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
 !                    upper value allowed for ETA of the origin/anterior point.
 !          KVAUTF  - Help table for vertical box search: gives the number
 !                    of the layer immediately above eta.
-!          KVAUTN  - Help table for vertical box search: gives the number
-!                    of the closest layer.
 !          PVCUICO - Contains denominators of the weights of cubic
 !                    vertical interpolations.
-!          KRLEVX  - Dimension of KVAUTF and KVAUTN.
+!          KRLEVX  - Dimension of KVAUTF
 !          PVRLEVX - REAL(KRLEVX).
 !          KSTTYP  - 1: Not tilted pole;  2: Tilted pole.
 !          PDSTRET - 2*c (where c is the stretching factor).
@@ -228,7 +226,6 @@ REAL_B,INTENT(IN) ::  PVETAON
 REAL_B,INTENT(IN) ::  PVETAOX
 INTEGER_M,INTENT(IN) ::  KRLEVX
 INTEGER_M,INTENT(IN) ::  KVAUTF(0:KRLEVX)
-INTEGER_M,INTENT(IN) ::  KVAUTN(0:KRLEVX)
 REAL_B,INTENT(IN) ::  PVCUICO(4,0:KFLEV-1)
 REAL_B,INTENT(IN) ::  PVRLEVX
 INTEGER_M,INTENT(IN) ::  KSTTYP
@@ -296,7 +293,7 @@ CHARACTER*8,INTENT(IN) :: CDLOCK
 !     ------------------------------------------------------------------
 
 ! * LOCAL INTEGER ARRAYS:
-INTEGER_M :: IWISA(3)
+INTEGER_M :: IWISA
 
 ! * LOCAL INTEGER SCALARS:
 INTEGER_M :: IROT, JLEV, JROF
@@ -317,9 +314,7 @@ IF(CDLOCK /= 'LAIDEPTL') CALL ABOR1('LAIDEPTL: BAD NUMBER OF ARGUMENTS!')
 !*       1.    COMPUTATION OF THE ORIGIN POINT "O" COORDINATES.
 !              ------------------------------------------------
 
-IWISA(1)=3
-IWISA(3)=0
-IWISA(2)=3
+IWISA=3
 
 ZVETAON=(_ONE_-PVETAON)*PVETAH(0)+PVETAON*PVETAF(1)
 ZVETAOX=(_ONE_-PVETAOX)*PVETAH(KFLEV)+PVETAOX*PVETAF(KFLEV)
@@ -385,7 +380,7 @@ CALL LARCINATL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN,KFLDX &
            &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
            &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV &
            &,PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,PLEV5 &
-           &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
+           &,PVETAF,PVETAH,KVAUTF,PVCUICO,KRLEVX,PVRLEVX &
            &,ZURL,ZVRL,ZWRL0 &
            &,ZURL5,ZVRL5,ZWRL05 &
            &,PLON,PLAT &

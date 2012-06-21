@@ -7,7 +7,7 @@
 !-----------------------------------------------------------------------
       IMPLICIT LOGICAL(L)
 
-      PARAMETER ( JP_NB_TYPE_OBS = 29 )
+      PARAMETER ( JP_NB_TYPE_OBS = 30 )
 
 #include "oulan_pardimo.h"
 #include "oulan_yomdirs.h"
@@ -24,8 +24,8 @@
       CHARACTER   CLMOIS(12)*9,CLADAT*20,CLERESO*10
       CHARACTER   CLIMP1*90,CLIMP2*90,CLIMP3*90,CLIMP4*90,CLIMP5*90
       CHARACTER   CLBLAN*30,CLABORT*15
-      CHARACTER   CLRH2Q*3,CLFTSY*3,CLSSMIECH*3
-      CHARACTER   CLSATSEL(10)*3
+      CHARACTER   CLRH2Q*3,CLFTSY*3,CLSATSEL(10)*3
+      CHARACTER   CLSSMIECH*3,CLAMSUAECH*3,CLHIRSECH*3
       CHARACTER   CL_T_NE*3,CL_T_LA*3,CL_AT_NE*3,CL_AT_LA*3
       INTEGER     ILNMOIS(12)
 
@@ -179,32 +179,33 @@
       IF ( LSYNOP      ) CLTYPO( 1) = '.T.'
       IF ( LSHIP       ) CLTYPO( 2) = '.T.'
       IF ( LSYNOR      ) CLTYPO( 3) = '.T.'
-      IF ( LAIREP      ) CLTYPO( 4) = '.T.'
-      IF ( LAMDAR      ) CLTYPO( 5) = '.T.'
-      IF ( LACAR       ) CLTYPO( 6) = '.T.'
-      IF ( LSATOB      ) CLTYPO( 7) = '.T.'
-      IF ( LSATGEO     ) CLTYPO( 8) = '.T.'
-      IF ( LBUOY       ) CLTYPO( 9) = '.T.'
-      IF ( LBATHY      ) CLTYPO(10) = '.T.'
-      IF ( LTESAC      ) CLTYPO(11) = '.T.'
-      IF ( LTEMP       ) CLTYPO(12) = '.T.'
-      IF ( LTEMPSHIP   ) CLTYPO(13) = '.T.'
-      IF ( LTEMPDROP   ) CLTYPO(14) = '.T.'
-      IF ( LTEMPMOBIL  ) CLTYPO(15) = '.T.'
-      IF ( LPILOT      ) CLTYPO(16) = '.T.'
-      IF ( LPILOTSHIP  ) CLTYPO(17) = '.T.'
-      IF ( LPILOTMOBIL ) CLTYPO(18) = '.T.'
-      IF ( LEUROPROFIL ) CLTYPO(19) = '.T.'
-      IF ( LPROFILER   ) CLTYPO(20) = '.T.'
-      IF ( LSATEM      ) CLTYPO(21) = '.T.'
-      IF ( LTOVS120    ) CLTYPO(22) = '.T.'
-      IF ( LATOVS      ) CLTYPO(23) = '.T.'
-      IF ( LSSMI       ) CLTYPO(24) = '.T.'
-      IF ( LTOVSHIRS   ) CLTYPO(25) = '.T.'
-      IF ( LTOVSMSU    ) CLTYPO(26) = '.T.'
-      IF ( LTOVSAMSUA  ) CLTYPO(27) = '.T.'
-      IF ( LCYCLONE    ) CLTYPO(28) = '.T.'
-      IF ( LERS1UWI    ) CLTYPO(29) = '.T.'
+      IF ( LRADOMEH    ) CLTYPO( 4) = '.T.'
+      IF ( LAIREP      ) CLTYPO( 5) = '.T.'
+      IF ( LAMDAR      ) CLTYPO( 6) = '.T.'
+      IF ( LACAR       ) CLTYPO( 7) = '.T.'
+      IF ( LSATOB      ) CLTYPO( 8) = '.T.'
+      IF ( LSATGEO     ) CLTYPO( 9) = '.T.'
+      IF ( LBUOY       ) CLTYPO(10) = '.T.'
+      IF ( LBATHY      ) CLTYPO(11) = '.T.'
+      IF ( LTESAC      ) CLTYPO(12) = '.T.'
+      IF ( LTEMP       ) CLTYPO(13) = '.T.'
+      IF ( LTEMPSHIP   ) CLTYPO(14) = '.T.'
+      IF ( LTEMPDROP   ) CLTYPO(15) = '.T.'
+      IF ( LTEMPMOBIL  ) CLTYPO(16) = '.T.'
+      IF ( LPILOT      ) CLTYPO(17) = '.T.'
+      IF ( LPILOTSHIP  ) CLTYPO(18) = '.T.'
+      IF ( LPILOTMOBIL ) CLTYPO(19) = '.T.'
+      IF ( LEUROPROFIL ) CLTYPO(20) = '.T.'
+      IF ( LPROFILER   ) CLTYPO(21) = '.T.'
+      IF ( LSATEM      ) CLTYPO(22) = '.T.'
+      IF ( LTOVS120    ) CLTYPO(23) = '.T.'
+      IF ( LATOVS      ) CLTYPO(24) = '.T.'
+      IF ( LSSMI       ) CLTYPO(25) = '.T.'
+      IF ( LTOVSHIRS   ) CLTYPO(26) = '.T.'
+      IF ( LTOVSMSU    ) CLTYPO(27) = '.T.'
+      IF ( LTOVSAMSUA  ) CLTYPO(28) = '.T.'
+      IF ( LCYCLONE    ) CLTYPO(29) = '.T.'
+      IF ( LERS1UWI    ) CLTYPO(30) = '.T.'
 
       IF ( LZONEA ) THEN
         WRITE (CLIMP1(23:26),'(I4)') INT(ALANZA)
@@ -287,6 +288,18 @@
         CLSSMIECH = '.F.'
       ENDIF
 
+      IF ( LAMSUAECH ) THEN
+        CLAMSUAECH = '.T.'
+      ELSE
+        CLAMSUAECH = '.F.'
+      ENDIF
+
+      IF ( LHIRSECH ) THEN
+        CLHIRSECH = '.T.'
+      ELSE
+        CLHIRSECH = '.F.'
+      ENDIF
+
       IF ( L_TOVS_NESDIS ) THEN
         CL_T_NE  = '.T.'
       ELSE
@@ -314,32 +327,33 @@
       IF ( LSYNOP      ) WRITE (CLNBOB( 1),'(I6)') NBSYNOP
       IF ( LSHIP       ) WRITE (CLNBOB( 2),'(I6)') NBSHIP
       IF ( LSYNOR      ) WRITE (CLNBOB( 3),'(I6)') NBSYNOR
-      IF ( LAIREP      ) WRITE (CLNBOB( 4),'(I6)') NBAIREP
-      IF ( LAMDAR      ) WRITE (CLNBOB( 5),'(I6)') NBAMDAR
-      IF ( LACAR       ) WRITE (CLNBOB( 6),'(I6)') NBACAR
-      IF ( LSATOB      ) WRITE (CLNBOB( 7),'(I6)') NBSATOB
-      IF ( LSATGEO     ) WRITE (CLNBOB( 8),'(I6)') NBSATGEO
-      IF ( LBUOY       ) WRITE (CLNBOB( 9),'(I6)') NBBUOY
-      IF ( LBATHY      ) WRITE (CLNBOB(10),'(I6)') NBBATHY
-      IF ( LTESAC      ) WRITE (CLNBOB(11),'(I6)') NBTESAC
-      IF ( LTEMP       ) WRITE (CLNBOB(12),'(I6)') NBTEMP
-      IF ( LTEMPSHIP   ) WRITE (CLNBOB(13),'(I6)') NBTEMPSHIP
-      IF ( LTEMPDROP   ) WRITE (CLNBOB(14),'(I6)') NBTEMPDROP
-      IF ( LTEMPMOBIL  ) WRITE (CLNBOB(15),'(I6)') NBTEMPMOBIL
-      IF ( LPILOT      ) WRITE (CLNBOB(16),'(I6)') NBPILOT
-      IF ( LPILOTSHIP  ) WRITE (CLNBOB(17),'(I6)') NBPILOTSHIP
-      IF ( LPILOTMOBIL ) WRITE (CLNBOB(18),'(I6)') NBPILOTMOBIL
-      IF ( LEUROPROFIL ) WRITE (CLNBOB(19),'(I6)') NBEUROPROFIL
-      IF ( LPROFILER   ) WRITE (CLNBOB(20),'(I6)') NBPROFILER
-      IF ( LSATEM      ) WRITE (CLNBOB(21),'(I6)') NBSATEM
-      IF ( LTOVS120    ) WRITE (CLNBOB(22),'(I6)') NBTOVS120
-      IF ( LATOVS      ) WRITE (CLNBOB(23),'(I6)') NBATOVS   
-      IF ( LSSMI       ) WRITE (CLNBOB(24),'(I6)') NBSSMI
-      IF ( LTOVSHIRS   ) WRITE (CLNBOB(25),'(I6)') NBTOVSHIRS
-      IF ( LTOVSMSU    ) WRITE (CLNBOB(26),'(I6)') NBTOVSMSU
-      IF ( LTOVSAMSUA  ) WRITE (CLNBOB(27),'(I6)') NBTOVSAMSUA
-      IF ( LCYCLONE    ) WRITE (CLNBOB(28),'(I6)') NBCYCLONE
-      IF ( LERS1UWI    ) WRITE (CLNBOB(29),'(I6)') NBERS1UWI
+      IF ( LRADOMEH    ) WRITE (CLNBOB( 4),'(I6)') NBRADOMEH
+      IF ( LAIREP      ) WRITE (CLNBOB( 5),'(I6)') NBAIREP
+      IF ( LAMDAR      ) WRITE (CLNBOB( 6),'(I6)') NBAMDAR
+      IF ( LACAR       ) WRITE (CLNBOB( 7),'(I6)') NBACAR
+      IF ( LSATOB      ) WRITE (CLNBOB( 8),'(I6)') NBSATOB
+      IF ( LSATGEO     ) WRITE (CLNBOB( 9),'(I6)') NBSATGEO
+      IF ( LBUOY       ) WRITE (CLNBOB(10),'(I6)') NBBUOY
+      IF ( LBATHY      ) WRITE (CLNBOB(11),'(I6)') NBBATHY
+      IF ( LTESAC      ) WRITE (CLNBOB(12),'(I6)') NBTESAC
+      IF ( LTEMP       ) WRITE (CLNBOB(13),'(I6)') NBTEMP
+      IF ( LTEMPSHIP   ) WRITE (CLNBOB(14),'(I6)') NBTEMPSHIP
+      IF ( LTEMPDROP   ) WRITE (CLNBOB(15),'(I6)') NBTEMPDROP
+      IF ( LTEMPMOBIL  ) WRITE (CLNBOB(16),'(I6)') NBTEMPMOBIL
+      IF ( LPILOT      ) WRITE (CLNBOB(17),'(I6)') NBPILOT
+      IF ( LPILOTSHIP  ) WRITE (CLNBOB(18),'(I6)') NBPILOTSHIP
+      IF ( LPILOTMOBIL ) WRITE (CLNBOB(19),'(I6)') NBPILOTMOBIL
+      IF ( LEUROPROFIL ) WRITE (CLNBOB(20),'(I6)') NBEUROPROFIL
+      IF ( LPROFILER   ) WRITE (CLNBOB(21),'(I6)') NBPROFILER
+      IF ( LSATEM      ) WRITE (CLNBOB(22),'(I6)') NBSATEM
+      IF ( LTOVS120    ) WRITE (CLNBOB(23),'(I6)') NBTOVS120
+      IF ( LATOVS      ) WRITE (CLNBOB(24),'(I6)') NBATOVS   
+      IF ( LSSMI       ) WRITE (CLNBOB(25),'(I6)') NBSSMI
+      IF ( LTOVSHIRS   ) WRITE (CLNBOB(26),'(I6)') NBTOVSHIRS
+      IF ( LTOVSMSU    ) WRITE (CLNBOB(27),'(I6)') NBTOVSMSU
+      IF ( LTOVSAMSUA  ) WRITE (CLNBOB(28),'(I6)') NBTOVSAMSUA
+      IF ( LCYCLONE    ) WRITE (CLNBOB(29),'(I6)') NBCYCLONE
+      IF ( LERS1UWI    ) WRITE (CLNBOB(30),'(I6)') NBERS1UWI
 
 !-----------------------------------------------------------------------
 
@@ -358,7 +372,8 @@
       WRITE (NULOUT,404) CLIMP5,CLIMP1,CLIMP2,CLIMP3,CLIMP4
       WRITE (NULOUT,405)
       WRITE (NULOUT,403) (CLNBOB(J),J=1,JP_NB_TYPE_OBS)
-      WRITE (NULOUT,411) CLRH2Q,CLFTSY,NINIT,CLSSMIECH,NSSMISAUT
+      WRITE (NULOUT,411) CLRH2Q,CLFTSY,NINIT,CLSSMIECH,NSSMISAUT,
+     &                   CLAMSUAECH,NAMSUASAUT,CLHIRSECH,NHIRSSAUT
       WRITE (NULOUT,412) CL_T_NE,CL_T_LA,CL_AT_NE,CL_AT_LA
 
       WRITE (NULOUT,413)
@@ -466,7 +481,8 @@
      &       30X,A14,' - ',A14,/)
  402  FORMAT(/,'     Messages a extraire ')
  403  FORMAT(/'  SYNOP      : ',A6,'   SHIP        : ',A6,'   SYNOR ',
-     &  '     : ',A6,/,'  AIREP      : ',A6,'   AMDAR       : ',A6,
+     &  '     : ',A6,'   RADOMEH    : ',A6,/,'  AIREP      : ',A6,
+     &  '   AMDAR       : ',A6,
      &  '   ACAR       : ',A6,/,'  SATOB      : ',A6,'   SATGEO     ',
      &  ' : ',A6,/,'  BUOY       : ',A6,'   BATHY       : ',A6,'   T',
      &  'ESAC      : ',A6,/,'  TEMP       : ',A6,'   TEMPSHIP    : ',
@@ -489,8 +505,10 @@
  408  FORMAT(/,' Fin du fichier des NAMELIST sans la NAMELIST NADIRS',/)
  409  FORMAT(/,' Erreur de lecture sur la NAMELIST NANBOB ',/)
  410  FORMAT(/,' Fin du fichier des NAMELIST sans la NAMELIST NANBOB',/)
- 411  FORMAT(/,' LRH2Q     = ',A3,/,' LFTSYSUP  = ',A3,//,' NINIT '
-     &       ,'    = ',I2,//,' LSSMIECH  = ',A3,/,' NSSMISAUT = ',I2,/)
+ 411  FORMAT(/,' LRH2Q      = ',A3,/,' LFTSYSUP   = ',A3,//,' NINIT  '
+     &       ,'    = ',I2,//,' LSSMIECH   = ',A3,/,' NSSMISAUT  = ',I2,
+     &       /,' LAMSUAECH  = ',A3,/,' NAMSUASAUT = ',I2,/,
+     &       ' LHIRSECH   = ',A3,/,' NHIRSSAUT  = ',I2,/)
  412  FORMAT(/,' L_TOVS_NESDIS    = ',A3,/,' L_TOVS_LANNION   = ',A3,/,
      &         ' L_ATOVS_NESDIS   = ',A3,/,' L_ATOVS_LANNION  = ',A3,/)
  413  FORMAT(/,'  selection des satellites',/,2X,24('-'),/)

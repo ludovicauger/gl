@@ -16,7 +16,6 @@ CREATE VIEW redun_robhdr_1 AS
          obstype,                      // r/o
          event1,                       // possibly updated (in ECMA)
          status,                       // possibly updated (in ECMA)
-         trlat, trlon,                 // r/o
          lat, lon,                     // r/o
          statid,                       // r/o
   FROM   index, hdr

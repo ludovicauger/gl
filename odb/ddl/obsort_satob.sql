@@ -11,6 +11,8 @@ CREATE VIEW obsort_satob AS
   SELECT target, "*@satob"
     FROM index, hdr, sat, satob
    WHERE obstype = $satob
-     AND ($all = 1 OR status.active = 1)
+     AND (   ($all = 1)
+	  OR ($all = 0 AND status.active = 1)
+	  OR ($all = 2 AND subtype@hdr = 1) )
      AND  paral($pe, target)
 ;

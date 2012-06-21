@@ -55,42 +55,40 @@ SUBROUTINE SUVAR(KULOUT)
 !        Modified by M. Torki     : 99-02-20 N1CG1 (precond. CG) parameters
 !        Modified by Y. Tremolet  : 00-03-20 Added call to SUEDFI and
 !                                            default switches for Jc-DFI.
+!        Modified by N. Bormann:     01-09-21 Initialise cnamv_reassign_info
 !     -------------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULNAM
 USE YOMVAR   , ONLY : JPNRFT   ,NREFTS   ,NANATS   ,NGRATS   ,&
-            &NCANTS   ,CFNSIGB  ,CFNSIGA  ,CFNSIGF  ,CFNPCV   ,&
+            &CFNSIGB  ,CFNSIGA  ,CFNSIGF  ,CFNPCV   ,&
             &NITER    ,NSIMU    ,NINFRA   ,&
             &NMIMP    ,NSIM4D   ,NDIAG    ,&
-            &NFRREF   ,NFRANA   ,NFRCAN   ,NFRGRA   ,NSIM4DL  ,&
-            &NUPTRA   ,NPCVECS  ,NBGVECS  ,&
+            &NFRREF   ,NFRANA   ,NFRGRA   ,NSIM4DL  ,&
+            &NUPTRA   ,NPCVECS  ,NBGVECS  ,NWRIEVEC ,&
             &NFGFCLEN ,RDX      ,ALPHAG   ,RXMIN    ,EVBCGL   ,&
-            &RCVGE    ,R_NORM_REDUCTION_ABORT_LEVEL ,&
-            &LTEST    ,LTRREF   ,LZOWA    ,L_TESTVAR,&
+            &RCVGE    ,R_NORM_REDUCTION_ABORT_LEVEL ,R_MAX_CNUM_PC ,&
+            &LTEST    ,LTRREF   ,LZOWA    ,LTESTVAR ,&
             &LJC      ,LJCNMI   ,LJCNMTL  ,&
             &LTWANA   ,LTWGRA   ,LAVCGL   ,&
             &LMPCGL   ,LTWINC   ,&
             &LGRASCAL ,LWRIBVEC ,LWRIEVEC ,LWRISIGB ,LWRISIGA ,&
-            &LWRISIGF ,&
+            &LWRISIGF ,LFDBERR  ,LEVECCNTL,LEVECGRIB,&
             &L_CHECK_CONVERGENCE,NBGTRUNC ,LBGTRUNC ,&
-            &LEKF     ,LTOVSCV  ,LBGOBS   ,LBGM     ,LGCV     ,&
-            &LGCVJO   ,NITERGCV ,NITADJAE ,LADJUSTAE,LWREINI  ,&
+            &LTOVSCV  ,LBGOBS   ,LBGM     ,LGCV     ,&
+            &LGCVJO   ,NITERGCV ,LWREINI  ,&
             &LJCDFI  , LUSEJCDFI,LUSEJCNMI,ZEPSNEG  ,&
-            &LTNBFGS  ,LN1CG1   ,LMULTINC ,N1IMP    ,NSELECT  ,&
-            &NPRECO   ,NBFGSB   ,L3DFGAT
-USE YOMSENS  , ONLY : LGRVOL   ,NPSCAL   ,NGNMI    ,NJROPT   ,&
-            &RPLON    ,RPLAT   ,&
-            &LMINI
+            &LN1CG1   ,LMULTINC ,N1IMP    ,NSELECT  ,&
+            &NPRECO   ,NBFGSB   ,L3DFGAT  ,LCONGRAD ,CNAMV_REASSIGN_INFO
+USE YOMSENS  , ONLY : LGRVOL   ,NJROPT   ,LMINI
 USE YOMVRTL  , ONLY : L131TL   ,L801TL   ,LTLINT   ,LOBSTL   ,LDRYTL,&
-            &LINCV,LINCVDBG,NUPINCV,RINCVLIM,RINCVSLOP
+            &LINCV,LINCVDBG,RINCVLIM,RINCVSLOP
 USE YOMVFP   , ONLY : LREFFP   ,LSPINT
 USE YOMCT0   , ONLY : NCONF    ,LOBSC1   ,NSTOP
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMTNEWT , ONLY : LTNEWT   ,LSIMPLE  ,LIDMODEL ,NITERIN  ,GREDTN  ,&
-            &MEMTN   ,MEMTNIN
-
+USE YOMTNEWT , ONLY : LIDMODEL 
+USE TRAJECTORY, ONLY: LTRAJHR
 
 IMPLICIT NONE
 
@@ -118,10 +116,9 @@ REAL_B :: Z
 !        1.1 Set implicit default values
 
 LTEST =.FALSE.
-L_TESTVAR =.FALSE.
+LTESTVAR =.FALSE.
 L_CHECK_CONVERGENCE = .TRUE.
 R_NORM_REDUCTION_ABORT_LEVEL = 0.01_JPRB
-LEKF=.FALSE.
 IF (NCONF/100 == 0) THEN
   LJC   =.FALSE.
 ELSE
@@ -133,12 +130,15 @@ LUSEJCNMI = .TRUE.
 
 LJCDFI    = .FALSE.
 LUSEJCDFI = .FALSE.
+LTRAJHR   = .false.
 
 LTRREF=.FALSE.
 LAVCGL=.FALSE.
 LMPCGL=.FALSE.
 LWRIBVEC=.FALSE.
 LWRIEVEC=.FALSE.
+LEVECCNTL=.TRUE.
+LEVECGRIB=.FALSE.
 LWRISIGB=.FALSE.
 LWRISIGA=.FALSE.
 LWRISIGF=.FALSE.
@@ -152,6 +152,8 @@ NITER =50
 NSIMU =60
 NINFRA=10
 NPCVECS = 10
+NWRIEVEC = 1000001
+R_MAX_CNUM_PC=10.0
 EVBCGL = 1e-1_JPRB
 !  NINFRA WILL BE CHANGED IN SUIOMI ACCORDING TO LWARM
 RCVGE=1.E-2_JPRB
@@ -175,10 +177,7 @@ NFRGRA=1000
 DO J=0,JPNRFT
   NGRATS(J)=0
 ENDDO
-NFRCAN=6
-DO J=0,JPNRFT
-  NCANTS(J)=0
-ENDDO
+
 LGRASCAL=.FALSE.
 NUPTRA=99999
 IF(NCONF == 131) THEN
@@ -198,17 +197,10 @@ LTOVSCV=LOBSC1 .OR. NCONF/100 == 1
 LGCV  =.FALSE.
 LGCVJO=.FALSE.
 NITERGCV=40
-LADJUSTAE=.FALSE.
-NITADJAE=40
 CFNSIGB='sigma_b'
 CFNSIGA='sigma_a'
 CFNSIGF='sigma_f'
 CFNPCV ='precon'
-! Variables related to NAMSENS
-NPSCAL=1
-NGNMI=0
-RPLON=0._JPRB
-RPLAT=45._JPRB
 
 ! Variables of YOMVRTL/NAMVRTL
 L131TL=.FALSE.
@@ -218,7 +210,6 @@ LTLINT=.FALSE.
 LDRYTL=.FALSE.
 LINCV=.FALSE.
 LINCVDBG=.FALSE.
-NUPINCV=1
 RINCVLIM=1.
 RINCVSLOP=5.
 
@@ -227,14 +218,8 @@ NJROPT=1
 
 LSPINT=.FALSE.
 
-LTNEWT =.FALSE.
-LSIMPLE=.FALSE.
 LIDMODEL=.FALSE.
 L3DFGAT=.FALSE.
-NITERIN=3
-MEMTN=50
-MEMTNIN=50
-GREDTN=0.1_JPRB
 
 !     1.2 Modify default values according to LECMWF
 
@@ -255,14 +240,16 @@ IF (LECMWF) THEN
   ENDIF
 ENDIF
 
-LTNBFGS=.FALSE.
 LN1CG1=.FALSE.
+LCONGRAD=.FALSE.
 N1IMP=5
 ZEPSNEG=1.E-8_JPRB
 NPRECO=0
 NBFGSB=2
 NSELECT=1
 LMULTINC=.FALSE.
+CNAMV_REASSIGN_INFO = 'none'
+
 !      ----------------------------------------------------------------
 
 !*       2.    Modifies default values.
@@ -303,13 +290,13 @@ IF (NCONF/100 == 8) THEN
   NGRATS(0)=0
 ENDIF
 
-!*       2.3   Check & Alter obviously wrong namelist variables
+!*       2.3   Check obviously wrong namelist variables
 
 !     check: OBSTL requires L131TL
-IF (.NOT.L131TL) LOBSTL=.FALSE.
+IF (LOBSTL .AND. .NOT.L131TL) CALL ABOR1 ('OBSTL requires L131TL')
 
 !*    check: LAVCGL requires config 131
-IF (NCONF /= 131) LAVCGL = .FALSE.
+IF (LAVCGL .AND. NCONF /= 131) CALL ABOR1 ('LAVCGL requires config 131')
 
 !*    check: NUPTRA must be specified in the namelist for security
 IF ( (LOBSC1.OR.(NCONF==131)) .AND. (NUPTRA==99999) )&
@@ -321,7 +308,16 @@ IF(LBGOBS .AND. NBGVECS == 0)&
 IF(LBGM .AND. NBGVECS == 0)&
   &CALL ABOR1('LBGM requires randomisation, but NBGVECS=0')
 
+!*    check: LN1CG1 and LCONGRAD mutually exclusive
+
+IF (LN1CG1 .AND. LCONGRAD) &
+  &CALL ABOR1('LN1CG1 and LCONGRAD are mutually exclusive')
+
+!*       2.5   Setups
+
 IF (LJCDFI .AND. (NCONF==131)) CALL SUEDFI
+
+LFDBERR = LAVCGL.AND.LECMWF
 
 !      -----------------------------------------------------------
 
@@ -339,10 +335,10 @@ WRITE(KULOUT,'('' LJC = '',L2,'' LJCNMI = '',L2 &
      &,'' LGRASCAL = '',L2,'' LAVCGL = '',L2,/&
      &,'' LWRISIGB= '',L2,'' LWRISIGA= '',L2,'' LWRISIGF= '',L2,/&
      &,'' LWRIBVEC= '',L2,'' LWRIEVEC= ''L2,'' LMPCGL= '',L2,/&
-    &,'' LTNBFGS= '',L2,'' LN1CG1= '',L2,'' LMULTINC= '',L2)')&
+     &,'' LN1CG1= '',L2,'' LMULTINC= '',L2)')&
      &LJC,LJCNMI,LJCDFI,LUSEJCDFI,LUSEJCNMI,LJCNMTL,ALPHAG,LGRASCAL,&
      &LAVCGL,LWRISIGB,LWRISIGA,LWRISIGF,LWRIBVEC,LWRIEVEC,LMPCGL,&
-     &LTNBFGS,LN1CG1,LMULTINC
+     &LN1CG1,LMULTINC
 WRITE(KULOUT,'('' NITER  = '',I6,'' NSIMU  = '',I6 &
      &,'' NINFRA = '',I6,'' RCVGE  = '',E13.7 &
      &,'' NMIMP  = '',I6 &
@@ -354,34 +350,29 @@ WRITE(KULOUT,'('' NITER  = '',I6,'' NSIMU  = '',I6 &
  &NSIM4D,NDIAG,NSIM4DL
 WRITE(KULOUT,'('' RDX  = '',E13.7,'' RXMIN = '',E13.7)')RDX,RXMIN
 WRITE(KULOUT,'('' NFRREF = '',I6,'' NFRANA = '',I6 &
- &,'' NFRGRA = '',I6,'' NFRCAN = '',I6)')&
- &NFRREF,NFRANA,NFRGRA,NFRCAN
+ &,'' NFRGRA = '',I6)')&
+ &NFRREF,NFRANA,NFRGRA
 WRITE(KULOUT,*)' NREFTS = ',NREFTS(0),(NREFTS(J),J=1,ABS(NREFTS(0)))
 WRITE(KULOUT,*)' NANATS = ',NANATS(0),(NANATS(J),J=1,ABS(NANATS(0)))
 WRITE(KULOUT,*)' NGRATS = ',NGRATS(0),(NGRATS(J),J=1,ABS(NGRATS(0)))
-WRITE(KULOUT,*)' NCANTS = ',NCANTS(0),(NCANTS(J),J=1,ABS(NCANTS(0)))
 WRITE(KULOUT,'('' NUPTRA = '',I6,'' NBGVECS= '',I6 &
     &,'' LBGTRUNC= '',L2,'' NBGTRUNC= '',I6 &
     &,'' LBGOBS= '',L2,'' LBGM= '',L2)')&
  &NUPTRA,NBGVECS,LBGTRUNC,NBGTRUNC,LBGOBS,LBGM
 WRITE(KULOUT,*) ' LTOVSCV=',LTOVSCV
-WRITE(KULOUT,*) ' LEKF=',LEKF
 WRITE(KULOUT,*) ' L_CHECK_CONVERGENCE = ',L_CHECK_CONVERGENCE
 WRITE(KULOUT,*) ' R_NORM_REDUCTION_ABORT_LEVEL = ',&
                   &R_NORM_REDUCTION_ABORT_LEVEL
+WRITE(KULOUT,*) ' LTRAJHR=',LTRAJHR
 
 WRITE(KULOUT,'('' COMMON YOMSENS'')')
-WRITE(KULOUT,'('' LMINI = '',L2 &
-    &,'' NPSCAL = '',I6,'' NGNMI = '',I6)')&
- &LMINI,NPSCAL,NGNMI
-WRITE(KULOUT,'('' RPLON = '',E9.3,'' RPLAT = '',E9.3)')&
- &RPLON,RPLAT
+WRITE(KULOUT,'('' LMINI = '',L2)')LMINI
 WRITE(KULOUT,'('' LGRVOL = '',L2,'' NJROPT = '',I6)') LGRVOL,NJROPT
 
 WRITE(KULOUT,'('' COMMON YOMVRTL '')')
 WRITE(KULOUT,*) 'L131TL=',L131TL,' L801TL=',L801TL,' LOBSTL=',LOBSTL
 WRITE(KULOUT,*) 'LDRYTL=',LDRYTL
-WRITE(KULOUT,*) 'LINCV=',LINCV,' LINCVDBG=',LINCVDBG,' NUPINCV=',NUPINCV,&
+WRITE(KULOUT,*) 'LINCV=',LINCV,' LINCVDBG=',LINCVDBG,&
                &'RINCVLIM=',RINCVLIM,' RINCVSLOP=',RINCVSLOP
 
 WRITE(KULOUT,'('' COMMON YOMVFP '')')

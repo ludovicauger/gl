@@ -2,6 +2,7 @@
 //-- ODB/SQL file 'black_robhdr_7.sql'
 //
 //   Last updated:  6-cwNovemberMay-2000
+//   A. Dethof 15/8/2001: add cloud top pressure
 //
 
 SET $kset = 0;
@@ -23,6 +24,7 @@ CREATE VIEW black_robhdr_7 AS
          quality_retrieval,            // r/o
          solar_elevation,              // r/o
          cloud_cover,                  // r/o
+         cloud_top_press,              // r/o
          stalt,                        // r/o
          lat, lon,                     // r/o
          modoro,                       // r/o

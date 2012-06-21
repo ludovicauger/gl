@@ -56,6 +56,8 @@ SUBROUTINE GPPREF(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,PALPH,PRESH,PRESF)
 !        Original : 92-11-23
 !        Modified : 95-01-31 by Radmila Bubnova: correction in the case
 !                            of the other approximation of d (ln p).
+!        Modified : 00-11-22 by Agathe Untch: modifications for vertical
+!                            finite elements
 !     ------------------------------------------------------------------
 
 
@@ -65,7 +67,7 @@ USE YOMCT0   , ONLY : LAPRXPK
 USE YOMDYN   , ONLY : NDLNPR
 USE YOMCST   , ONLY : RD       ,RCVD
 USE YOMCVER  , ONLY : LVERTFE
-USE YOMGEM   , ONLY : VDELB   ,VETAH,  VDELA
+USE YOMGEM   , ONLY : VAF      ,VBF
 
 
 IMPLICIT NONE
@@ -91,7 +93,6 @@ INTEGER_M :: IFIRST, JLEV, JLON
 REAL_B :: ZMUL, ZTOPPRES
 
 !     LOCAL REAL ARRAYS
-REAL_B :: ZPRESF(KPROMA,KFLEV+1),ZDELP(KPROMA,KFLEV)
 
 !     ------------------------------------------------------------------
 
@@ -145,12 +146,8 @@ IF (.NOT.LAPRXPK) THEN
 ELSE
   IF(LVERTFE) THEN
     DO JLEV=1,KFLEV
-      ZDELP(KSTART:KPROF,JLEV)=(VDELB(JLEV)*PRESH(KSTART:KPROF,KFLEV) +&
-        &VDELA(JLEV))/(VETAH(JLEV)-VETAH(JLEV-1))
-    ENDDO
-    CALL VERINT(KPROMA,KSTART,KPROF,KFLEV,ZDELP,ZPRESF,0)
-    DO JLEV=1,KFLEV
-      PRESF(KSTART:KPROF,JLEV)=ZPRESF(KSTART:KPROF,JLEV)
+      PRESF(KSTART:KPROF,JLEV)=VAF(JLEV)&
+              & + VBF(JLEV)*PRESH(KSTART:KPROF,KFLEV)
     ENDDO
   ELSE
     DO JLEV=1,KFLEV

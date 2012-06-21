@@ -1,0 +1,51 @@
+%manual
+  save SV results to ecfs
+%end
+
+%include <qsub.h>
+# QSUB -lt 200
+# QSUB -lM 100Mb
+#=========================================================================
+##.AUTHOR  metaps, Nils Wedi
+##.DATE    971001
+#=========================================================================
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+cd $WDIR
+
+if [ -s svifs ] ; then 
+  PUT svifs
+fi
+if [ -s svevo ] ; then
+  PUT svevo
+fi
+if [ -s svifss ] ; then 
+  PUT svifss
+fi
+if [ -s svevos ] ; then
+  PUT svevos
+fi
+if [ -s svifs1 ] ; then
+  PUT svifs1
+fi
+if [ -s svifs2 ] ; then
+  PUT svifs2
+fi
+if [ -s svifs3 ] ; then
+  PUT svifs3
+fi
+if [ -s svifs4 ] ; then
+  PUT svifs4
+fi
+if [ -s target_areas ] ; then
+  PUT target_areas
+fi
+if [ -s scalw ] ; then
+  PUT scalw
+fi
+
+%include <endt.h>

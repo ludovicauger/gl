@@ -183,7 +183,7 @@ SUBROUTINE ACCVIMP ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !      2000-08, Stop convection if the lifting condensation level is not reached (uses SCO). - J.M. Piriou.
 !      2000-08, Introduce a qsat normalization into the smoothing of the Jq term (under LCVLIS=T). - J.M. Piriou.
 !      2001-02, Hysteresis of precipitations melting/freezing (uses GCVMLT). - J.M. Piriou.
-
+!      2001-11, Security for forcing KNND=0 with ZALF=0. - E. Bazile.
 !-----------------------------------------------------------------------
 
 
@@ -1216,6 +1216,7 @@ IF (ITOP < KLEV+1) THEN
      &-ZS18(JLON))/MAX(ZEPS2,ZS2(JLON))
     KNND(JLON)=NINT(MAX(_ZERO_,-SIGN(_ONE_,_ZERO_-ZALFP(JLON)))&
      &*MAX(_ZERO_,-SIGN(_ONE_,ZEPS2-ZS2(JLON))))
+    KNND(JLON)=KNND(JLON)*NINT(_ONE_-MAX(_ZERO_,SIGN(_ONE_,_ZERO_-ZALF(JLON))))
     ZS8S(JLON)=ZS8(JLON)/(ZLHSB(JLON)*MAX(ZEPS4,ZS5S(JLON)))
     ZS8(JLON)=ZS8(JLON)/(ZLHSB(JLON)*MAX(ZEPS3,ZS5(JLON)))
     ZS9(JLON)=ZS9(JLON)/MAX(ZEPS3,ZS5(JLON))

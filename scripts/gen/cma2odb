@@ -1,0 +1,197 @@
+:
+#cma2odb                version:  20010511
+set  -euxv
+
+#=======================================================================
+#
+#     Script cma2odb
+#     --------------
+#
+#     Purpose     : Convert ECMA/CCMA file(s) to ODB-database
+#                   using data layout of ECMASCR, ECMA or CCMA 
+#     -------
+#
+#     Usage       : cma2odb  [-m mode] [-d dbdir] [-c] [-n npools] [-p prefix]
+#     -----
+#
+#     Parameters  : -m - mode = 'ECMA' for Screening
+#     ----------         mode = 'CCMA' for Minimization (default)
+#                        mode = 'ECMASCR' after MakECMA
+#                   -d - database directory (default: $WDIR/$mode)
+#                   -c - CMA-file type is concatenated one (like *_cat)
+#                   -n - npools = No. of pools (default=$NPES)
+#                   -p - prefix for input CMA-files (default=$WDIR/$cma.%%d)
+#
+#=======================================================================
+set  +v
+
+USAGE="$0  [-m mode]  [-d dbdir] [-c]"
+
+errflg=0
+mode=CCMA
+dbdir=
+concat=0
+npools=$NPES
+prefix=
+
+while getopts cd:m:n:p: option
+do
+  case $option in
+    c) concat=1;;
+    d) dbdir=$OPTARG;;
+    m) mode=$OPTARG;;
+    n) npools=$OPTARG;;
+    p) prefix=$OPTARG;;
+   \?) errflg=1;;
+  esac
+done
+
+[[ "$dbdir" = "" ]] && dbdir=$WDIR/$mode
+
+shift `expr $OPTIND - 1`
+
+[[ $# -ne 0 ]] && errflg=1
+
+#=======================================================================
+#   Check parameters
+#=======================================================================
+
+if [[ $errflg -ne 0 ]] ; then
+  echo $USAGE >&2
+  exit 1
+fi
+
+if [[ "$mode" != "ECMA"  &&  "$mode" != "CCMA" &&  "$mode" != "ECMASCR" ]] ; then
+  echo $USAGE >&2
+  echo "-m mode = $mode, which is an invalid value"
+  echo "Valid values are 'ECMA', 'CCMA' or 'ECMASCR'"
+  exit 2
+fi
+
+#=======================================================================
+#   Prepare IOASSIGN-file
+#=======================================================================
+
+if [[ ${MRFSDIR:-no} = no ]] ; then
+  iodir=$dbdir
+else
+  iodir=$MRFSDIR
+fi
+iodef="-r 4m -w 4m -p 4m -e 4m"
+
+export OMP_NUM_THREADS=1
+
+if [[ $ARCH = fujitsu ]] ; then
+  # Don't let ODB catch signals on VPPs
+  export ODB_CATCH_SIGNALS=0
+  # ignore signal handler of mplib
+  export VPP_SIGNAL=4
+else
+  # Let ODB catch signals
+  export ODB_CATCH_SIGNALS=1
+fi
+
+export ODB_STATIC_LINKING=1
+
+#-- Want ODB-tracing ?
+tracefile_prefix=$WDIR/trace.cma2odb
+rm -f $tracefile_prefix.* || : 
+#export ODB_TRACE_FILE=$tracefile_prefix.%%d
+#export ODB_TRACE_FLUSH_FREQ=1
+
+export ODB_CMA=$mode
+export ODB_SRCPATH_$mode=$dbdir
+export ODB_DATAPATH_$mode=$dbdir
+
+[[ -d $dbdir ]] || mkdir -p $dbdir
+cd $dbdir
+
+#-- Remove any data files from previous runs
+rm -f  $mode.dd || :
+rm -f  $mode.sch || :
+rm -rf [0-9]* || :
+
+export IOASSIGN=$iodir/_IOASSIGN.$mode
+IOassign=$IOASSIGN
+[[ -f $IOASSIGN ]] && rm -f $IOASSIGN
+
+cma=`echo $mode | tr '[A-Z]' '[a-z]' | cut -c1-4`
+
+if [[ "$prefix" = "" ]] ; then
+  prefix=$WDIR/$cma.%%d
+fi
+
+if [[ $concat -eq 1 ]] ; then
+#-- Split concatenated CMA-file up into PE-wise chunks
+  rm -f _$mode.[1-9]* || :
+  mr2d_split $iodef -i $WDIR/${cma}_cat -o _$mode.%%d
+  npools=`ls -C1 _$mode.[1-9]* | wc -l`
+  ioassign -s -n $npools $iodef -a _$mode.%%d _$mode.%%d >> $IOASSIGN
+  purge=1
+else
+  ioassign -s -n $npools $iodef -a $prefix _$mode.%%d >> $IOASSIGN
+  purge=0
+fi
+
+#=======================================================================
+#   The exec statement allows all the ioassign output to be redirected
+#   with one command.
+#=======================================================================
+
+exec && {
+  ioassign -s -a \$ODB_SRCPATH_$mode/$mode.dd $mode
+  ioassign -s -a \$ODB_SRCPATH_$mode/$mode.sch $mode.sch
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/ddrs $mode.ddrs.%%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/desc $mode.desc.%%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/hdr $mode.hdr.%%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/rtovs $mode.rtovs.%%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/rtovs_slev $mode.rtovs_slev.%%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/rtovs_mlev $mode.rtovs_mlev.%%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/rtovs_pred $mode.rtovs_pred.%%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/reo3 $mode.reo3.%%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/atovs $mode.atovs.%%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/atovs_pred $mode.atovs_pred.%%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/index $mode.index.%%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/sat $mode.sat.%%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/body $mode.body.%%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/update $mode.update.%%d
+  ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/errstat $mode.errstat.%%d
+} >> $IOASSIGN
+
+if [[ "$mode" = "ECMA" || "$mode" = "ECMASCR" ]] ; then
+  exec && {
+    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/satob $mode.satob.%%d
+    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/scatt $mode.scatt.%%d
+    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/ssmi $mode.ssmi.%%d
+    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/ssmi_slev $mode.ssmi_slev.%%d
+    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/ssmi_mlev $mode.ssmi_mlev.%%d
+    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/rtovs_body $mode.rtovs_body.%%d
+    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/ssmi_body $mode.ssmi_body.%%d
+    ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$mode/%%d/scatt_body $mode.scatt_body.%%d
+  } >> $IOASSIGN
+fi
+
+export IOASSIGN=$dbdir/IOASSIGN.$mode
+cp $IOassign $IOASSIGN
+rm -f $IOassign
+cat $IOASSIGN
+
+#=======================================================================
+#   Run CMA to ODB conversion
+#=======================================================================
+
+pwd
+ls -ltr
+
+rc=0
+run_parallel ${BINS}/to_odb.x -n$npools _$mode.%%d || rc=$?
+
+[[ $purge -eq 1 ]] && rm -f _$mode.[1-9]*
+
+pwd
+ls -ltr
+ls -ltrLR 1
+
+cat $tracefile_prefix.* || true
+
+exit $rc

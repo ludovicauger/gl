@@ -56,6 +56,17 @@ c     de l'identite [d'une matrice diagonale] D qui est mise a jour m
 c     fois par la formule de BFGS en utilisant les m couples {y,s} les
 c     plus recents.
 c
+c    Modifications:
+c    --------------
+c
+c       2001-07-27: M. Fisher - {y,s} pairs are now held with respect to
+c                               the Euclidean inner product. This greatly
+c                               reduces the number of calls to prosca.
+c                               NB: if you manipulate {y,s} outside of
+c                               m1qn3, consider uncommenting the (untested)
+c                               code before and after the call to m1qn3a.
+c                               
+c
 c----
       use yom_distributed_vectors
       implicit none
@@ -75,7 +86,7 @@ c
       real alpha(m)
       logical inmemo
       logical sscale
-      integer id,igg,idiag,iaux,ialpha,iybar,isbar,j
+      integer id,igg,idiag,iaux,ialpha,iybar,isbar,j,jfin
       real r1,r2
       real ps
 c
@@ -177,6 +188,35 @@ c
 !      igg=id+n
 !      iaux=igg+n
 !      ialpha=iaux+n
+
+!=========== uncomment the following if you require m1qn3 to 
+!=========== input and output the (y,s) pairs w.r.t. the prosca inner
+!=========== product. If you don't care how (y,s) are stored externally
+!=========== then this transformation is unnecessary expense.
+c
+c---- transform the (y,s) pairs to Euclidean inner product
+c
+!     if (mode/2.ne.0) then
+!       jfin=jmax
+!       if (jfin.lt.jmin) jfin=jmax+iz(3)
+!       do j=jfin,jmin,-1
+!         jp=j
+!         if (jp.gt.iz(3)) jp=jp-iz(3)
+!         if (inmemo) then
+!           rzaux=sbar(jp)
+!           call ctonb (n,rzaux,sbar(jp))
+!           rzaux=ybar(jp)
+!           call ctonb (n,rzaux,ybar(jp))
+!         else
+!           call ystbl (.false.,ybar,sbar,n,jp)
+!           rzaux=sbar(1)
+!           call ctonb (n,rzaux,sbar(1))
+!           rzaux=ybar(1)
+!           call ctonb (n,rzaux,ybar(1))
+!           call ystbl (.true.,ybar,sbar,n,jp)
+!         endif
+!       enddo
+!     endif
 c
 c---- call the optimization code
 c
@@ -184,6 +224,35 @@ c
      /             impres,io,mode,niter,nsim,inmemo,iz(3),iz(4),iz(5),
      /             rzd,rzgg,rzdiag,rzaux,alpha,
      /             ybar,sbar)
+
+!=========== uncomment the following if you require m1qn3 to 
+!=========== input and output the (y,s) pairs w.r.t. the prosca inner
+!=========== product. If you don't care how (y,s) are stored externally
+!=========== then this transformation is unnecessary expense.
+c
+c---- transform the (y,s) pairs back to a prosca inner product
+c
+!     if (mode/2.ne.0) then
+!       jfin=jmax
+!       if (jfin.lt.jmin) jfin=jmax+iz(3)
+!       do j=jfin,jmin,-1
+!         jp=j
+!         if (jp.gt.iz(3)) jp=jp-iz(3)
+!         if (inmemo) then
+!           rzaux=sbar(jp)
+!           call ctcab (n,rzaux,sbar(jp))
+!           rzaux=ybar(jp)
+!           call ctcab (n,rzaux,ybar(jp))
+!         else
+!           call ystbl (.false.,ybar,sbar,n,jp)
+!           rzaux=sbar(1)
+!           call ctcab (n,rzaux,sbar(1))
+!           rzaux=ybar(1)
+!           call ctcab (n,rzaux,ybar(1))
+!           call ystbl (.true.,ybar,sbar,n,jp)
+!         endif
+!       enddo
+!     endif
 c
 c---- impressions finales
 c

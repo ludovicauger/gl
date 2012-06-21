@@ -648,6 +648,7 @@ DO JK=KLEV-1,3,-1
         ELSE
           ZDNOPRC5=1.5E4_JPRB
         ENDIF
+        zdnoprc5=_ZERO_
         IF(ZPBASE5(JL)-PAPH5(JL,JK) >= ZDNOPRC5) THEN
 !jfm            ZWU5=MIN(10.,SQRT(2.*MAX(0.1,ZKINE5(JL,JK+1))))
           IF (ZKINE5(JL,JK+1) < 0.1_JPRB) THEN

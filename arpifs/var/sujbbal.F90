@@ -6,8 +6,9 @@ SUBROUTINE SUJBBAL(CDJBTYPE,KPRT)
 USE YOMDIM   , ONLY : NFLEV    ,NFLEVG   ,NSMAX    ,NCMAX    ,NUMP     ,LSPO3
 USE YOMCT0   , ONLY : NPROC
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMJG    , ONLY : LGSA     ,STPS     ,&
+USE YOMJG    , ONLY : STPS     ,&
             &SDIV     ,SO3      ,BFACT1   ,BFACT2
+USE YOMJGPV  , ONLY : DMAT,  QMAT, QUMAT, O3MAT, OUMAT, LBALPV
 USE YOMLUN   , ONLY : NULOUT   ,NULTMP
 USE YOMGEM   , ONLY : RSTRET
 USE YOMLAP   , ONLY : NASM0    ,MYMS
@@ -54,8 +55,11 @@ IMPLICIT NONE
 !        Temporary data arrays
 INTEGER_M,ALLOCATABLE :: IASM0(:)
 REAL_B,ALLOCATABLE :: ZSTPS(:,:,:),ZSDIV(:,:,:),ZSO3(:,:,:)
+REAL_B,ALLOCATABLE :: ZDMAT(:,:),ZQMAT(:,:)
+REAL_B,ALLOCATABLE :: ZQUMAT(:,:),ZO3MAT(:,:),ZOUMAT(:,:)
 REAL_B,ALLOCATABLE :: ZBFACT1(:),ZBFACT2(:)
 REAL_B :: ZWK1(NFLEVG,NFLEVG),ZWK2(NFLEVG,NFLEVG+1)
+REAL_B :: ZWK3(NFLEVG)
 !        GSA file-specific data
 CHARACTER CLID*10,CLCOM*70
 
@@ -69,7 +73,7 @@ INTEGER_M :: ICHKWD, ICOR1, ICOR2, IDATE, IDIM1, IDIM2,&
              &IM, IMODEU, INBMAT, INBSET, ININM, INM, INMAXF, &
              &INSM, IOMASTER, IORIG, IPAR1, IPAR2, IRI, &
              &ISETDIST, ISPECF, ITIME, ITYPDI1, ITYPDI2, &
-             &ITYPMAT, IWEIGHT, JJ, JK, JM, JMLOC, JN
+             &ITYPMAT, IWEIGHT, JJ, JK, JM, JMLOC, JN, JL
 
 !     -----------------------------------------------------------------
 
@@ -87,10 +91,200 @@ ENDIF
 
 IOMASTER=1
 IF(CDJBTYPE=='STABAL96')THEN
-  WRITE(NULOUT,*) '3. Read data for statistical balance operator'
+  IF (LBALPV) THEN
+  WRITE(NULOUT,*) '3. Read data for PV based balance operator'
+! PV based balance operator
 
 !              3.1 Determine resolution of file data
+ 
+    IF (MYPROC==IOMASTER) THEN
+      OPEN(NULTMP,FILE='stabal96.bal',FORM='unformatted')
+      READ(NULTMP) CLID
+      WRITE(NULOUT,*) 'GSA ID=',CLID
+      IF (CDJBTYPE/=CLID) CALL ABOR1('Bad Jb ID in GSA bal file')
+      READ(NULTMP) CLCOM
+      WRITE(NULOUT,*) ' Description : ',CLCOM
+      READ(NULTMP) IORIG,IDATE,ITIME,INBSET
+      WRITE(NULOUT,*) ' Center=',IORIG,' Date=',IDATE,' Time=',ITIME
+!         GSA set 1 header : vertical level definition
+      READ(NULTMP) INBMAT,IWEIGHT,ITYPMAT,ISETDIST,ILENDEF
+      READ(NULTMP) IDIM1,IPAR1,IPAR2,ICOR1,ICOR2
+      READ(NULTMP)
+      READ(NULTMP)
+      IF (ITYPMAT/=5) CALL ABOR1('Not vert balance in GSA set 2')
+      IF (IDIM1/=NFLEVG) CALL ABOR1('Cannot interpolate balance operators.')
+      INMAXF=INBMAT-1                 ! matrices go from n=0 to itruncf
+      WRITE(NULOUT,*) ' Found on GSA file : nsmax=',INMAXF
+      CALL FLUSH(NULOUT)
+      REWIND(NULTMP)
+    ENDIF
+!                          Broadcast dimensions if necessary
+    IF (NPROC>1)CALL BROADCINT(INMAXF,1,IOMASTER,MTAGFCE+202)
+    ISPECF=(INMAXF+1)*(INMAXF+2)
 
+!         3.2 Allocate input arrays
+    ALLOCATE(IASM0(0:INMAXF))
+    ALLOCATE(ZDMAT(NFLEVG,0:INMAXF),&
+    &ZQMAT(NFLEVG,0:INMAXF),&
+    &ZQUMAT (NFLEVG,0:INMAXF),&
+    &ZO3MAT(NFLEVG,0:INMAXF),&
+    &ZOUMAT (NFLEVG,0:INMAXF) )
+  WRITE(NULOUT,9990) 'IASM0   ',SIZE(IASM0)
+  WRITE(NULOUT,9990) 'ZDMAT   ',SIZE(ZDMAT),SHAPE(ZDMAT)
+  WRITE(NULOUT,9990) 'ZQMAT   ',SIZE(ZQMAT),SHAPE(ZQMAT)
+  WRITE(NULOUT,9990) 'ZDUMAT   ',SIZE(ZQUMAT),SHAPE(ZQUMAT)
+  WRITE(NULOUT,9990) 'ZDMAT   ',SIZE(ZO3MAT),SHAPE(ZO3MAT)
+  WRITE(NULOUT,9990) 'ZDUMAT   ',SIZE(ZOUMAT),SHAPE(ZOUMAT)
+  CALL FLUSH(NULOUT)
+
+!           3.3 Read balance operators from GSA file
+
+  IF (MYPROC==IOMASTER) THEN
+
+!             GSA file header
+    READ(NULTMP) CLID
+    READ(NULTMP) CLCOM
+    READ(NULTMP) IORIG,IDATE,ITIME,INBSET
+
+!             GSA set 1 : DMAT matrices
+    WRITE(NULOUT,*) ' reading GSA set 1'
+  CALL FLUSH(NULOUT)
+    READ(NULTMP) INBMAT,IWEIGHT,ITYPMAT,ISETDIST,ILENDEF
+    READ(NULTMP) IDIM1,IPAR1,IPAR2,ITYPDI1,ITYPDI2
+    READ(NULTMP)
+    IF(ITYPMAT/=5) CALL ABOR1('Not vert balance in GSA set 1')
+    IF((IDIM1/=NFLEVG))&
+     &CALL ABOR1('Bad vertical resolution in GSA set 1')
+    IF((IPAR1/=11).OR.(IPAR2/=15))&
+     &CALL ABOR1('Not d->pv operator in GSA set 1')
+    DO JN=0,INMAXF
+      READ(NULTMP)
+!            READ(NULTMP) ((ZDMAT(JJ,JK,JN),JK=1,NFLEVG),JJ=1,NFLEVG),
+!     &         ICHKWD
+      READ(NULTMP) ZWK3(:),ICHKWD
+      IF(ICHKWD /= 3141592) CALL ABOR1('Bad GSA control word')
+      DO JK=1,NFLEVG
+        ZDMAT(JK,JN)=ZWK3(JK)
+      ENDDO
+    ENDDO
+
+
+!             GSA set 3 : QMAT matrices
+    WRITE(NULOUT,*) ' reading GSA set 3'
+  CALL FLUSH(NULOUT)
+    READ(NULTMP) INBMAT,IWEIGHT,ITYPMAT,ISETDIST,ILENDEF
+    READ(NULTMP) IDIM1,IPAR1,IPAR2,ITYPDI1,ITYPDI2
+    READ(NULTMP)
+    IF(ITYPMAT/=5) CALL ABOR1('Not vert balance in GSA set 3')
+    IF((IDIM1/=NFLEVG))&
+     &CALL ABOR1('Bad vertical resolution in GSA set 3')
+    IF((IPAR1/=12).OR.(IPAR2/=15))&
+     &CALL ABOR1('Not div->pv operator in GSA set 3')
+    DO JN=0,INMAXF
+      READ(NULTMP)
+!            READ(NULTMP) ((ZQMAT(JJ,JK,JN),JK=1,NFLEVG),JJ=1,NFLEVG),
+!     &         ICHKWD
+      READ(NULTMP) ZWK3(:),ICHKWD
+      IF(ICHKWD /= 3141592) CALL ABOR1('Bad GSA control word')
+      DO JK=1,NFLEVG
+        ZQMAT(JK,JN)=ZWK3(JK)
+      ENDDO
+    ENDDO
+
+!             GSA set 4 : QUMAT matrices
+    WRITE(NULOUT,*) ' reading GSA set 4'
+  CALL FLUSH(NULOUT)
+    READ(NULTMP) INBMAT,IWEIGHT,ITYPMAT,ISETDIST,ILENDEF
+    READ(NULTMP) IDIM1,IPAR1,IPAR2,ITYPDI1,ITYPDI2
+    READ(NULTMP)
+    IF((IPAR1/=12).OR.(IPAR2/=16))&
+     &CALL ABOR1('Not q->imb operator in GSA set 2')
+    DO JN=0,INMAXF
+      READ(NULTMP)
+!            READ(NULTMP) ((ZQUMAT(JJ,JK,JN),JK=1,NFLEVG+1),JJ=1,NFLEVG),
+!     &       ICHKWD
+      READ(NULTMP) ZWK3(:),ICHKWD
+      IF(ICHKWD /= 3141592) CALL ABOR1('Bad GSA control word')
+      DO JK=1,NFLEVG
+        ZQUMAT(JK,JN)=ZWK3(JK)
+     ENDDO
+    ENDDO
+!  Security
+    DO JK=1,NFLEVG
+      ZQUMAT(JK,0)=_ZERO_
+    ENDDO
+    IF (LSPO3) THEN
+!             GSA set 5 : o3/pv matrices
+      WRITE(NULOUT,*) ' reading GSA set 5'
+  CALL FLUSH(NULOUT)
+      READ(NULTMP) INBMAT,IWEIGHT,ITYPMAT,ISETDIST,ILENDEF
+      READ(NULTMP) IDIM1,IPAR1,IPAR2,ITYPDI1,ITYPDI2
+      READ(NULTMP)
+      IF(ITYPMAT/=5) CALL ABOR1('Not vert balance in GSA set 5')
+      IF((IDIM1/=NFLEVG))&
+      &CALL ABOR1('Bad vertical resolution in GSA set 5')
+      IF((IPAR1/=14).OR.(IPAR2/=15))&
+      &CALL ABOR1('Not o3->pv operator in GSA set 5')
+      DO JN=0,INMAXF
+        READ(NULTMP)
+!            READ(NULTMP) ((ZO3MAT(JJ,JK,JN),JK=1,NFLEVG),JJ=1,NFLEVG),
+!     &         ICHKWD
+        READ(NULTMP) ZWK3(:),ICHKWD
+        IF(ICHKWD /= 3141592) CALL ABOR1('Bad GSA control word')
+        DO JK=1,NFLEVG
+          ZO3MAT(JK,JN)=ZWK3(JK)
+        ENDDO
+      ENDDO
+
+!             GSA set 6 : OUMAT matrices
+      WRITE(NULOUT,*) ' reading GSA set 6'
+  CALL FLUSH(NULOUT)
+      READ(NULTMP) INBMAT,IWEIGHT,ITYPMAT,ISETDIST,ILENDEF
+      READ(NULTMP) IDIM1,IPAR1,IPAR2,ITYPDI1,ITYPDI2
+      READ(NULTMP)
+      IF((IPAR1/=14).OR.(IPAR2/=16))&
+      &CALL ABOR1('Not o3->imb operator in GSA set 6')
+      DO JN=0,INMAXF
+        READ(NULTMP)
+!            READ(NULTMP) ((ZOUMAT(JJ,JK,JN),JK=1,NFLEVG+1),JJ=1,NFLEVG),
+!     &       ICHKWD
+        READ(NULTMP) ZWK3(:),ICHKWD
+        IF(ICHKWD /= 3141592) CALL ABOR1('Bad GSA control word')
+        DO JK=1,NFLEVG
+          ZOUMAT(JK,JN)=ZWK3(JK)
+        ENDDO
+      ENDDO
+!  Security
+      DO JK=1,NFLEVG
+        ZOUMAT(JK,0)=_ZERO_
+      ENDDO
+    ENDIF
+    CLOSE(NULTMP)
+  ENDIF
+!                 3.3 Distribute to other processors
+
+  IF (NPROC>1) CALL COMMJBBALPV(NFLEVG,INMAXF,&
+   &ZDMAT,ZQMAT,ZQUMAT,ZO3MAT,ZOUMAT)
+
+!                 3.4 Convert to model truncation
+
+  IF (NSMAX>INMAXF) CALL ABOR1(' Stat balance is only up to T106')
+  IF (NSMAX<INMAXF) WRITE(NULOUT,*) 'Truncating balance'
+  DMAT(:,:)=ZDMAT(:,0:NSMAX)
+  QMAT(:,:)=ZQMAT(:,0:NSMAX)
+  QUMAT(:,:)=ZQUMAT(:,0:NSMAX)
+  IF(LSPO3) THEN
+    O3MAT(:,:)=ZO3MAT(:,0:NSMAX)
+    OUMAT(:,:)=ZOUMAT(:,0:NSMAX)
+  ENDIF
+
+
+!    Non PV based balance operator
+  ELSE
+  WRITE(NULOUT,*) '3. Read data for statistical balance operator'
+
+!              4.1 Determine resolution of file data
+ 
   IF (MYPROC==IOMASTER) THEN
     OPEN(NULTMP,FILE='stabal96.bal',FORM='unformatted')
     READ(NULTMP) CLID
@@ -128,10 +322,10 @@ IF(CDJBTYPE=='STABAL96')THEN
     REWIND(NULTMP)
   ENDIF
 !                          Broadcast dimensions if necessary
-  IF (NPROC>1) CALL BROADCINT(INMAXF,1,IOMASTER,MTAGFCE+202)
+  IF (NPROC>1)CALL BROADCINT(INMAXF,1,IOMASTER,MTAGFCE+202)
   ISPECF=(INMAXF+1)*(INMAXF+2)
 
-!         3.2 Allocate input arrays
+!         4.2 Allocate input arrays
 
   ALLOCATE(IASM0(0:INMAXF))
   ALLOCATE(ZSDIV(NFLEVG,NFLEVG,0:INMAXF),&
@@ -146,7 +340,7 @@ IF(CDJBTYPE=='STABAL96')THEN
   WRITE(NULOUT,9990) 'ZBFACT2 ',SIZE(ZBFACT2),SHAPE(ZBFACT2)
   9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
-!           3.3 Read balance operators from GSA file
+!           4.3 Read balance operators from GSA file
 
   IF (MYPROC==IOMASTER) THEN
 
@@ -265,12 +459,12 @@ IF(CDJBTYPE=='STABAL96')THEN
     CLOSE(NULTMP)
   ENDIF
 
-!                 3.3 Distribute to other processors
+!                 4.3 Distribute to other processors
 
   IF (NPROC>1) CALL COMMJBBAL(NFLEVG,INMAXF,ISPECF,&
    &ZBFACT1,ZBFACT2,ZSDIV,ZSTPS,ZSO3)
 
-!                 3.4 Convert to model truncation
+!                 4.4 Convert to model truncation
 
   IF (NSMAX>INMAXF) CALL ABOR1(' Stat balance is only up to T106')
   IF (NSMAX<INMAXF) WRITE(NULOUT,*) 'Truncating balance'
@@ -293,6 +487,7 @@ IF(CDJBTYPE=='STABAL96')THEN
       ENDDO
     ENDDO
   ENDDO
+  ENDIF
 ENDIF
 
 RETURN

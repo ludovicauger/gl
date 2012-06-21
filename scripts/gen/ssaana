@@ -1,0 +1,413 @@
+:
+#ssaana             version:  20010612
+set  -euxv
+
+#=======================================================================
+#
+#     Script ssaana
+#     --------------
+#
+#     Purpose     : Snow and screen-level analysis
+#     -------
+#
+#     Usage       : ssaana  [-m mode]
+#     -----
+#
+#     Parameters  : -m mode   - default 'snow'
+#     ----------    
+#
+#=======================================================================
+set  +v
+
+USAGE="$0  [-m mode]"
+
+errflg=0
+mode=snow
+
+while getopts m:  option
+do
+  case $option in
+    m) mode=$OPTARG;;
+   \?) errflg=1;;
+  esac
+done
+
+#=======================================================================
+#   Check parameters
+#=======================================================================
+
+if [[ $errflg -ne 0 ]] ; then
+  echo $USAGE >&2
+  exit 1
+fi
+
+if [[ $mode != snow  &&  $mode != t2m &&  $mode != rh2m ]] ; then
+  echo $USAGE >&2
+  echo "Invalid value for parameter 'mode'"
+  echo "Valid values are 'snow', 't2m' or 'rh2m'"
+  exit 2
+fi
+
+export PARALLEL_LOGFILE=-
+iodef="-r 4m -w 4m -p 4m -e 4m"
+
+#=======================================================================
+#  Re Initialization needed for BC-project
+#=======================================================================
+
+if [[ $REINITIALIZE = true ]] ; then
+  expver=$REINIEXPVER
+else
+  expver=$EXPVER
+fi
+
+if [[ $STREAM = SCDA ]] ; then
+  nstream=1026
+else
+  nstream=1025
+fi
+
+#=======================================================================
+#   Define the start of the forecast that made the first guess, and
+#   the looping over the static analysis times inside the 4d-var time window.
+#=======================================================================
+
+ifstype=$( echo $IFSMODE  |  cut -c1-2 )
+if [[ $ifstype = 4d || $IFSMODE = 3d_fgat ]] ; then
+  no6htsl=$(( PERIOD_4D / PERIOD ))
+  fcbase=$( newdate  $BASETIME -$PERIOD_4D )
+else
+  no6htsl=1
+  fcbase=$( newdate  $BASETIME -$PERIOD )
+fi
+fcdate=$( echo $fcbase  |  cut -c1-8 )
+fchour=$( echo $fcbase  |  cut -c9-10 )
+
+#=======================================================================
+#   Speed up snow climate and setup ODB
+#=======================================================================
+
+export IOASSIGN=$WDIR/IOASSIGN.ssaana_${mode}
+rm -f $IOASSIGN
+
+dbname=ECMASCR
+dbdir=$WDIR/$dbname
+
+export ODB_CMA=$dbname
+export ODB_SRCPATH_$dbname=$dbdir
+export ODB_DATAPATH_$dbname=$dbdir
+fcp $dbdir/IOASSIGN.$dbname $IOASSIGN
+
+#=======================================================================
+#   Fetch invariant fields
+#=======================================================================
+
+mars  <<EOF
+  retrieve,
+    stream=$STREAM,class=$CLASS,expver=$expver,type=an,
+    date=$fcdate,time=$fchour,step=0,
+    levtype=sfc,repres=gg,level=off,
+    param=z/lsm,target="inv_zlsm".
+EOF
+
+#=======================================================================
+#   Start loop over no. of 6h periods
+#=======================================================================
+
+typeset -Z2 i=01
+while [[ $i -le $no6htsl ]] ; do
+  mkdir subdir
+  cd subdir
+
+  ln -s ../inv_zlsm .
+
+  # determine the current analysis time
+  antime=$( newdate  $fcbase +$(( PERIOD * i )) )
+  andate=$( echo $antime  |  cut  -c1-8)
+  anhour=$( echo $antime  |  cut  -c9-10)
+
+#=======================================================================
+#   Persistence snow depth and climate
+#=======================================================================
+
+  # perstime is the time of the previous analysis
+  perstime=$( newdate  $fcbase +$(( PERIOD * ( i - 1) )) )
+  persdate=$( echo $perstime  |  cut  -c1-8)
+  pershour=$( echo $perstime  |  cut  -c9-10)
+
+  if [[ $i -gt 1 ]] ; then
+   anexpver=$EXPVER
+  else
+   anexpver=$expver
+  fi
+
+  if [[ $mode = snow ]] ; then
+    mars  <<EOF
+    retrieve,
+      stream=$STREAM,class=$CLASS,expver=$anexpver,type=an,
+      date=$persdate,time=$pershour,step=0,
+      levtype=sfc,repres=gg,level=off,
+      param=sd,
+      target="pers_sd".
+EOF
+
+    fcat  pers_sd  inv_zlsm  PERSISTENCE
+    timeint -d $antime -c 141 -o CLIMATE \
+            -i $DATA/climate/${RESOL}${GTYPE}/snow
+
+    ln -s $DATA/climate/${RESOL}${GTYPE}/cicecap .
+  else
+    ln -s inv_zlsm OROGRAPHY
+  fi
+
+#=======================================================================
+#   First guess fields
+#=======================================================================
+
+  # fgrange is the length of the forecast that made the first guess
+  fgrange=$(( PERIOD * i ))
+
+  if [[ $mode = snow ]] ; then
+    par="sd/rsn"
+    paran="2t"
+  else
+    par="2t/2d/st"
+  fi
+
+  if [[ $mode = snow ]] ; then
+    mars  <<EOF
+      retrieve,
+        stream=$STREAM,class=$CLASS,expver=$expver,type=fc,
+        date=$fcdate,time=$fchour,step=$fgrange,
+        levtype=sfc,repres=gg,level=off,
+        param=$par,
+        target="fg_fields".
+      retrieve,
+        stream=$STREAM,class=$CLASS,expver=$EXPVER,type=an,
+        date=$andate,time=$anhour,step=0,
+        levtype=sfc,repres=gg,level=off,
+        param=$paran,
+        target="fg_fields".
+EOF
+  else
+    mars  <<EOF
+      retrieve,
+        stream=$STREAM,class=$CLASS,expver=$expver,type=fc,
+        date=$fcdate,time=$fchour,step=$fgrange,
+        levtype=sfc,repres=gg,level=off,
+        param=$par,
+        target="fg_fields".
+EOF
+  fi
+
+  ln  -s fg_fields  FG_FIELDS
+
+#=======================================================================
+#  Generate namelist input
+#========================================================================
+
+  if [[ $CLASS = od ]] ; then
+    cltype=1
+  elif [[ $CLASS = e4 ]]; then
+    cltype=5
+  else
+    cltype=$GRIBCLASS
+  fi
+
+  # This defines the time window from where the observations are selected
+  # in the ODB, in minutes with respect to $antime.
+  # Currently hard-coded to +/-3h.
+  if [[ $ifstype = 4d || $IFSMODE = 3d_fgat ]] ; then
+    par_ntb="NTBMAR=-180,"
+    par_ntf="NTFMAR=+180,"
+  else
+    par_ntb=""
+    par_ntf=""
+  fi
+
+  if [[ $mode = snow ]] ; then
+    cpersistence="PERSISTENCE"
+    corography="PERSISTENCE"
+    loi=""
+    nrejlim=""
+    noiset=""
+    scanrad=""
+    sigma=""
+    tol=""
+    lmakeice=""
+    lusesnowclimate="L_USE_SNOW_CLIMATE=.true."
+    lsnowdepthana="L_SNOW_DEPTH_ANA=.true."
+  else
+    cpersistence="FG_FIELDS"
+    corography="OROGRAPHY"
+    loi="L_OI=.true.,"
+    nrejlim="NREJECT_LIMITS(3:4)=2*1,"
+    noiset="N_OISET=50,"
+    scanrad="SCAN_RAD_2M(1)=1000000,"
+    lmakeice="L_makeice = .true.,"
+    if [[ $mode = t2m ]] ; then
+      sigma="sigmaB=1.5,sigmaO=2.0,"
+      tol="Tol_T=3.,"
+    else
+      sigma="sigmaB=5,sigmaO=10,"
+      tol="Tol_RH=3.,"
+    fi
+    lusesnowclimate=""
+    lsnowdepthana=""
+  fi
+
+  cat  >NAMLIS  <<EOF
+   &NAMSSA
+     C_SSA_TYPE='$mode',
+     NANDAT=$andate,
+     NANTIM=${anhour}0000,
+     NANCLASS=$cltype,
+     NANTYPE=2,
+     CNMEXP='$EXPVER',
+     C_orography='$corography',
+     C_persistence='$cpersistence',
+     $par_ntb
+     $par_ntf
+     $loi
+     $nrejlim
+     $noiset
+     $scanrad
+     $sigma
+     $tol
+     $lmakeice
+     $lusesnowclimate
+     $lsnowdepthana
+     RH2M_MIN=2D0,
+     RH2M_MAX=100D0,
+ /
+EOF
+
+#=======================================================================
+#  Surface analysis
+#========================================================================
+
+  abort=no
+  run_parallel ${BINS}/snow/abssa \>stdo.lst 2\>stderr.lst || abort=yes
+
+  set +e
+  cat  logfile.1
+  cat  stdo.lst
+  cat  stderr.lst
+  set -e
+
+  if [[ -s logfile.1 ]] ; then
+    awk '/         S u m m a r y/,/ === Summary/ {s++; if (s!=3) print}' < logfile.1 |\
+    sed 's/ === Summary statistic.*$//g' | tee $LOGS/summary.log
+  fi
+  [[ $abort = yes ]]  &&  exit 1
+
+# Compute 2D from 2T and 2RH
+
+  if [[ $mode = rh2m ]] ; then
+#
+#  IFS constants for e_sat(T) ; Note the usage of saturation with
+#   respect to WATER only, in conformance with WMO observation
+#   dissemination practice
+#
+#
+
+    rc3les=17.502
+    rc4les=32.19
+    rtt=273.16
+    rh_min=2
+
+#
+#  Computation of "real" analyzed dew-point temperature from RH and T
+#
+
+    mars <<EOF
+     retrieve,
+     stream=$STREAM,class=$CLASS,expver=$EXPVER,type=an,
+     date=$andate,time=$anhour,
+     levtyp=sfc,repres=gg,level=off,
+     param=2t,
+     fieldset=2t
+     read,
+     source="FDB_OUTPUT",
+     param=157,
+     fieldset=rh_unclip
+     compute,
+     fieldset=rh,
+     formula="0.01*min(max(rh_unclip,$rh_min),100)"
+     compute,
+     fieldset=logx,
+     formula="log(rh) + $rc3les*(2t-$rtt)/(2t-$rc4les)"
+     compute,
+     fieldset=2d,
+     formula="($rc3les*$rtt-$rc4les*logx)/($rc3les-logx)"
+     write,
+     fieldset=2d,
+     target="grib_in"
+EOF
+
+    cat >nam_chhea <<EOF
+   &USHEAD
+    IUSEC4(2)=16,
+    IUSEC1(6)=168,
+    IUSEC1(40)=$nstream,
+   /
+EOF
+    change_grib
+    makedb  -t an  -v $EXPVER  -c $CLASS  grib_out
+    rm  -f grib_out
+
+  elif [[ $mode = snow ]] ; then
+#
+#  Blending of very high values for permanent snow areas (ice caps and glaciers)
+#
+
+    mars <<EOF
+     read,
+     source="FDB_OUTPUT",
+     param=sd,
+     fieldset=sd
+     read,
+     source="FDB_OUTPUT",
+     param=rsn,
+     fieldset=rsn
+     read,
+     source="cicecap",
+     param=207,
+     fieldset=cicecap
+     compute,
+     formula="(sd*(cicecap <= 0.5)+10.*(cicecap > 0.5))",
+     fieldset=newsd
+     compute,
+     formula="(rsn*(cicecap <= 0.5)+300.*(cicecap > 0.5))",
+     fieldset=newrsn
+     write,
+     fieldset=newsd,
+     target="grib_in"
+     write,
+     fieldset=newrsn,
+     target="grib_in"
+EOF
+    cat >nam_chhea <<EOF
+   &USHEAD
+    IUSEC4(2)=16,
+    IUSEC1(40)=$nstream,
+   /
+EOF
+    change_grib
+    makedb  -t an  -v $EXPVER  -c $CLASS  grib_out
+    rm  -f grib_out
+  else
+    makedb  -t an  -v $EXPVER  -c $CLASS  FDB_OUTPUT
+  fi
+
+#=======================================================================
+#   End loop over no. of 6h periods
+#=======================================================================
+
+  i=$(( i+1 ))
+
+  cd ..
+  \rm -rf subdir
+done
+
+exit

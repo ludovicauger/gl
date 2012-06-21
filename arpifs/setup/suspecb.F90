@@ -183,12 +183,8 @@ ENDDO
 !*       1.    All 2-D MODELS.
 !              ---------------
 
-IF((NCONF == 201).OR.(NCONF == 121).OR.(NCONF == 321).OR.&
-   &(NCONF == 421).OR.(NCONF == 521).OR.(NCONF == 621).OR.&
-   &(NCONF == 821).OR.&
-   &(NCONF == 202).OR.(NCONF == 122).OR.(NCONF == 322).OR.&
-   &(NCONF == 422).OR.(NCONF == 522).OR.(NCONF == 622).OR.&
-   &(NCONF == 822)) THEN
+IF((NCONF == 201).OR.(NCONF == 421).OR.(NCONF == 521).OR.&
+   &(NCONF == 202).OR.(NCONF == 422).OR.(NCONF == 522)) THEN
 
 !          1.2. INITIALIZE 2-D FIELDS WITH ROSSBY-HAURWITZ WAVE
 !               - - - - - - - - - - - - - - - - - - - - - - -
@@ -352,12 +348,8 @@ IF((NCONF == 201).OR.(NCONF == 121).OR.(NCONF == 321).OR.&
     INDAT = IDATEF(1) * 10000 + IDATEF(2) * 100 + IDATEF(3)
     WRITE(NULOUT,*) ' DATE OF THE MODEL : ',NINDAT
     WRITE(NULOUT,*) ' DATE OF THE FILE  : ',INDAT
-    IF(.NOT.(NCONF == 821.AND.KFILE /= 0))THEN
 
-!   -> Allows the sue of any file (any date) as reference file (821 job)
-
-      IF (INDAT /= NINDAT) CALL ABOR1('DATE INCOHERENCE')
-    ENDIF
+    IF (INDAT /= NINDAT) CALL ABOR1('DATE INCOHERENCE')
 
 !           1.3.3  READ FIELDS & CLOSE FILE
 
@@ -598,40 +590,11 @@ IF((NCONF == 201).OR.(NCONF == 121).OR.(NCONF == 321).OR.&
 !*       2.    BAROTROPIC VORTICITY MODEL (reset D and Phi to 0.)
 !              --------------------------------------------------
 
-  IF((NCONF == 202).OR.(NCONF == 122).OR.(NCONF == 322).OR.&
-   &(NCONF == 422).OR.(NCONF == 522).OR.(NCONF == 622).OR.&
-   &(NCONF == 822)) THEN
+  IF((NCONF == 202).OR.(NCONF == 422).OR.(NCONF == 522)) THEN
     DO JJ=1,NSPEC2
       PSPDIV(1,JJ)=_ZERO_
 !           PSPSP(JJ)=0.
     ENDDO
-  ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       4.    GRAVITY WAVE MODEL
-!              ------------------
-
-ELSEIF((NCONF == 203).OR.(NCONF == 123).OR.(NCONF == 323).OR.&
-       &(NCONF == 423).OR.(NCONF == 523).OR.(NCONF == 623).OR.&
-       &(NCONF == 823)) THEN
-
-  IF (N2DINI == 1) THEN
-    WRITE(NULOUT,*) 'SUSPECB: INITIALIZE GRAV.WAVE. MODEL WITH ',&
-     &'ANALYTIC WAVE'
-    IN=4
-    IM=3
-    IF (MYSETW == NPROCM(0)) THEN
-      PSPSP(NASM0(0))=1.E5_JPRB
-    ENDIF
-    IF (MYSETW == NPROCM(IM)) THEN
-      PSPSP(NASM0(IM)+(IN-IM)*2)=1.E3_JPRB
-      PSPDIV(1,NASM0(IM)+(IN-IM)*2)=1.E-6_JPRB
-    ENDIF
-  ELSE
-    WRITE(NULOUT,*) 'BAD VALUE FOR N2DINI. THE INITIALIZATION',&
-     &'OF GRAVITY WAVE MODEL WITH REAL DATA IS NOT CODED.'
-    CALL ABOR1('SUSPECB: ABOR1 CALLED')
   ENDIF
 
 !     ------------------------------------------------------------------

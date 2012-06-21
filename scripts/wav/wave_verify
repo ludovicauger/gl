@@ -1,0 +1,447 @@
+:
+#wave_verify        version:  20011101
+#================================================================
+#
+#    Script wave_verify
+#    ------------------
+#
+#    Purpose : Run verify verification to compute wave model scores
+#    --------
+#
+#    Usage :  wave_verify [-x expver ] [-d yyyymmdd] [-t time -s step -h fclen]
+#                         [-v ]
+#    ------
+#
+#    Parameters :  -x   =  experiment identifier 4 char (default none)
+#    ----------    -d   =  date                  (default none)
+#                  -t   =  time                  (default 12  )
+#                  -h   =  forecast length (hours)(default 240)
+#                  -s   =  step interval         (default 12  )
+#                  -v   =  expver of verifying analysis (default 1)
+#
+#    Externals : None.
+#    ----------
+#
+#    History   : 92/05/18 Original (ifsverify) written by D.DENT
+#    -------
+#                Modified by C. Gimeno: Add verifying analysis option.
+#                (Assume that persistence is the verifying analysis).
+#                96/07/02 Modified Nils Wedi workstation version 
+#
+#                Adapted by J. Bidlot for wave scores
+#
+#================================================================
+set -exu
+SCOROOT=${SCOROOT:-/scratch/mo/scoredb}
+CLASS=${CLASS:-rd}
+FSFAMILY=${FSFAMILY:-/gfc}
+expver=
+yymmdd=
+yyyymmdd=
+time=12
+fclen=240
+step=12
+verfexpver=0001
+verfclass=od
+verftype=an
+expver2=0001
+verfexpver2=0001
+class2="od"
+type2="an"
+fctype=FC
+
+errflg=0
+USAGE1="Usage: $0 [-x expver] [-d yyyymmdd] [-t time] [-s step] [-h fclen] [-f fctype]\
+             [-V expver of verifying analysis(1) ] [-C class of verifying analysis (od)]\
+             [-T type of verifying analysis(an)] [-e exp2 ] [-a type2 ] [-c class2 ] [-v verexp2]"
+
+while getopts x:d:t:h:s:f:V:C:T:e:a:c:v: option
+do
+   case $option in
+   x)  expver=$OPTARG;;
+   d)  yyyymmdd=$OPTARG;;
+   t)  time=$OPTARG;;
+   h)  fclen=$OPTARG;;
+   s)  step=$OPTARG;;
+   f)  fctype=$OPTARG;;
+   V)  verfexpver=$OPTARG;;
+   T)  verftype=$OPTARG;;
+   C)  verfclass=$OPTARG;;
+   e)  expver2=$OPTARG;;
+   v)  verfexpver2=$OPTARG;;
+   a)  type2=$OPTARG;;
+   c)  class2=$OPTARG;;
+   \?) errflg=1;;
+   esac
+done
+set -v
+#================================================================
+#
+#     3.   Check parameters, issue error messages.
+#          ---------------------------------------
+#
+#================================================================
+set +v
+if [ $errflg -ne 0 ] ; then
+  echo $USAGE1 >&2
+  exit 1
+fi
+
+if [ "$expver" = "" ] || [ "yyyymmdd" = "" ] ; then
+   echo $0:"expver and date must be specified!" >&2
+   exit 1
+fi
+
+year=`echo $yyyymmdd | cut -c 1-4`
+yymmdd=`echo $yyyymmdd | cut -c 3-8`
+FSSCORES=${FSSCORES:-/RDX/SCORES/$year}
+fsprefix="/wave"
+FSSCORES=$FSSCORES$fsprefix
+
+ret_grid=1.5/1.5
+
+date3D=19960118
+if [ $yyyymmdd -lt $date3D ] && [ $verfclass = od ] ; then
+  typev=IA
+else
+  typev=$verftype
+fi
+
+if [[ $verfclass = e4  &&  $verfexpver = 0001 ]] ; then
+  verfexpver=$( ERA40_EXP )
+fi
+
+expverv=$verfexpver
+isnumber ${verfexpver} || expverv=\"$verfexpver\"
+
+expverv2=$verfexpver2
+isnumber ${verfexpver2} || expverv2=\"$verfexpver2\"
+
+expverf2=${expver2}
+if [ $expver2 = "0001" -o $expver2 = "1" ] && [ $verfclass = od ] ; then
+  stream=wave
+else
+  stream="w${class2}e${expver2}v${verfexpver2}d"
+  isnumber ${expver2} || expverf2=\"$expver2\"
+fi
+
+classf=${CLASS}
+
+# check for existing of old scores
+
+erm ec:$FSSCORES/$expver$yyyymmdd$time || true
+/bin/rm $SCOROOT$FSSCORES/$expver$yyyymmdd$time || true
+
+set -v 
+#================================================================
+#
+#     4. Setup verification directives
+#     LIMAR  - verifying fields against fields
+#     UPRAND - Updates Random Access file of scores
+#     CRAND  - Creates Random Access file for storing scores  
+#================================================================
+set +v
+
+if [ $FSFAMILY = /sens ] || [ $FSFAMILY = /an ] ; then
+  begin=${step}
+else
+  begin=0
+fi
+
+set -v 
+#================================================================
+# verification directives for $expver against $expverv
+#================================================================
+#
+#* WAVES
+#
+set +v
+cat > lwavedirectives << EOF
+LIMAR,
+ PARAM1=SWH,
+ LEVTYPE1=SFC,
+ SCORE1=MEF/SEF/MV/MEP/SEP/ANCF/ANCP,
+ AREA1 = "N.HEM",
+ AREA2 = "TROPICS",
+ AREA3 = "S.HEM",
+ AREA4 = "N.ATL",
+ AREA5 = "N.PAC",
+ GRID=${ret_grid},
+ DATE1=${yyyymmdd},
+ TIME1=${time},
+ STEP1=${begin}/TO/${fclen}/BY/${step},
+ CLASSF=${CLASS},
+ EXPVERF="${expver}",
+ TYPEF=${fctype},
+ CLASSV=${verfclass},
+ TYPEV=${typev},
+ EXPVERV=${expverv},
+ CLASSP=${verfclass},
+ TYPEP=${typev},
+ EXPVERP=${expverv},
+ STREAMF=WV,
+ STREAMV=WV,
+ STREAMP=WV,
+ STREAMC=WAMO,
+ IGNORE_MISSING=Y,
+ OUTPUT_FILE="score_wave"
+END
+EOF
+cat > crwavedirectives << EOF
+CRRAND,
+  INDEX_SIZE=2048,
+  ECFS_OPTIONS="-o",
+  STREAM="$FSSCORES/$expver$yyyymmdd$time"
+EOF
+cat > upwavedirectives << EOF
+UPRAND,
+  INDEX_SIZE=2048,
+  ECFS_OPTIONS="-o",
+  STREAM="$FSSCORES/$expver$yyyymmdd$time",
+  INPUT_FILE="score_wave"
+EOF
+#
+#* SURFACE WIND
+#
+cat > lwinddirectives << EOF
+LIMAR,
+ PARAM1=10FF,
+ LEVTYPE1=SFC,
+ SCORE1=MEF/SEF/MV/MEP/SEP/ANCF/ANCP,
+ AREA1 = "N.HEM",
+ AREA2 = "TROPICS",
+ AREA3 = "S.HEM",
+ AREA4 = "N.ATL",
+ AREA5 = "N.PAC",
+ GRID=${ret_grid},
+ DATE1=${yyyymmdd},
+ TIME1=${time},
+ STEP1=${begin}/TO/${fclen}/BY/${step},
+ CLASSF=${classf},
+ EXPVERF="${expver}",
+ TYPEF=${fctype},
+ CLASSV=${verfclass},
+ TYPEV=${typev},
+ EXPVERV=${expverv},
+ CLASSP=${verfclass},
+ TYPEP=${typev},
+ EXPVERP=${expverv},
+ STREAMC=WAMO,
+ IGNORE_MISSING=Y,
+ COMPUTE_OVER=SEA,
+ OUTPUT_FILE="score_wind"
+END
+EOF
+cat > crwinddirectives << EOF
+CRRAND,
+  INDEX_SIZE=2048,
+  ECFS_OPTIONS="-o",
+  STREAM="$FSSCORES/$expver$yyyymmdd$time"
+EOF
+cat > upwinddirectives << EOF
+UPRAND,
+  INDEX_SIZE=2048,
+  ECFS_OPTIONS="-o",
+  STREAM="$FSSCORES/$expver$yyyymmdd$time",
+  INPUT_FILE="score_wind"
+EOF
+set -v 
+#================================================================
+# verify batch producing scores of $expver
+#================================================================
+set +v
+#
+#* WAVE
+#
+verify lwavedirectives || { 
+  echo "ERROR computing scores lwavedirectives"
+  /bin/rm -rf $TMPDIR || true
+  exit 1
+}
+verify crwavedirectives || {
+  echo "ERROR computing scores crwavedirectives"
+  /bin/rm -rf $TMPDIR || true
+  exit 1
+}
+verify upwavedirectives || {
+  echo "ERROR computing scores upwavedirectives"
+  /bin/rm -rf $TMPDIR || true
+  exit 1
+}
+
+#
+#* WIND
+#
+verify crwinddirectives || {
+  echo "ERROR computing scores crwinddirectives"
+  /bin/rm -rf $TMPDIR || true
+  exit 1
+}
+if [[ $BASETIME -ge 1982082900 ]] ; then
+  verify lwinddirectives || { 
+    echo "ERROR computing scores lwinddirectives"
+    /bin/rm -rf $TMPDIR || true
+    exit 1 ; }
+  verify upwinddirectives || {
+    echo "ERROR computing scores upwinddirectives"
+    /bin/rm -rf $TMPDIR || true
+    exit 1 ; }
+fi
+
+if [[ $VERFCREATE = true ]] ; then
+#
+# attempt a retrieval of scores obtained with operational forecasts data
+# If it's not successful the scores will be produced below
+#
+  ecp -o ec:$FSSCORES/$stream$yyyymmdd$time $SCOROOT$FSSCORES/$expver2$yyyymmdd$time || true
+  chmod 664 $SCOROOT$FSSCORES/$expver2$yyyymmdd$time || true
+  chgrp ecmwf $SCOROOT$FSSCORES/$expver2$yyyymmdd$time || true
+
+  if [ ! -f $SCOROOT$FSSCORES/$expver2$yyyymmdd$time ] ; then
+
+     if [ $yyyymmdd -lt 19940801 ] ; then
+       echo "Date requested is not in MARS for operational WAVE forecast data"
+       echo "at 1.5 or higher resolution. Nothing is done"
+       /bin/rm -rf $TMPDIR || true
+       exit 0
+     fi
+
+set -v
+#================================================================
+# verification directives for 10 days of operational forecast
+#================================================================
+set +v
+     cat > lowavedirectives <<-EOF
+	LIMAR,
+		PARAM1=SWH,
+		LEVTYPE1=SFC,
+		SCORE1=MEF/SEF/MV/MEP/SEP/ANCF/ANCP,
+		AREA1 = "N.HEM",
+		AREA2 = "TROPICS",
+		AREA3 = "S.HEM",
+		AREA4 = "N.ATL",
+		AREA5 = "N.PAC",
+		GRID=${ret_grid},
+		DATE1=${yyyymmdd},
+		TIME1=${time},
+		STEP1=12/TO/240/BY/12,
+		CLASSF=$class2,
+		EXPVERF=$expverf2,
+		TYPEF=${fctype},
+		CLASSV=${class2},
+		TYPEV=${type2},
+		EXPVERV=${expverv2},
+		CLASSP=${class2},
+		TYPEP=${type2},
+		EXPVERP=${expverv2},
+		STREAMC=WAMO,
+		STREAMF=WV,
+		STREAMV=WV,
+		STREAMP=WV,
+		IGNORE_MISSING=Y,
+		OUTPUT_FILE="scoref_wave"
+		END
+	EOF
+  cat > crowavedirectives <<-EOF
+	CRRAND,
+		INDEX_SIZE=2048,
+		ECFS_OPTIONS="-o",
+		STREAM="$FSSCORES/$stream$yyyymmdd$time"
+	EOF
+  cat > upowavedirectives <<-EOF
+	UPRAND,
+		INDEX_SIZE=2048,
+		ECFS_OPTIONS="-o",
+		STREAM="$FSSCORES/$stream$yyyymmdd$time",
+		INPUT_FILE="scoref_wave"
+	EOF
+  #
+  #* SURFACE WIND
+  #
+  cat > lowinddirectives <<-EOF
+	LIMAR,
+		PARAM1=10FF,
+		LEVTYPE1=SFC,
+		SCORE1=MEF/SEF/MV/MEP/SEP/ANCF/ANCP,
+		AREA1 = "N.HEM",
+		AREA2 = "TROPICS",
+		AREA3 = "S.HEM",
+		AREA4 = "N.ATL",
+		AREA5 = "N.PAC",
+		GRID=${ret_grid},
+		DATE1=${yyyymmdd},
+		TIME1=${time},
+		STEP1=12/TO/240/BY/12,
+		CLASSF=$class2,
+		EXPVERF=$expverf2,
+		TYPEF=${fctype},
+		CLASSV=${class2},
+		TYPEV=${type2},
+		EXPVERV=${expverv2},
+		CLASSP=${class2},
+		TYPEP=${type2},
+		EXPVERP=${expverv2},
+		STREAMC=WAMO,
+		IGNORE_MISSING=Y,
+		COMPUTE_OVER=SEA,
+		OUTPUT_FILE="scoref_wind"
+		END
+	EOF
+  cat > crowinddirectives <<-EOF
+	CRRAND,
+		INDEX_SIZE=2048,
+		ECFS_OPTIONS="-o",
+		STREAM="$FSSCORES/$stream$yyyymmdd$time"
+	EOF
+  cat > upowinddirectives <<-EOF
+	UPRAND,
+		INDEX_SIZE=2048,
+		ECFS_OPTIONS="-o",
+		STREAM="$FSSCORES/$stream$yyyymmdd$time",
+		INPUT_FILE="scoref_wind"
+	EOF
+  set -v 
+  #================================================================
+  # verify batch producing scores of operational forecast
+  #================================================================
+  set +v
+  #
+  #* WAVE
+  #
+  verify lowavedirectives || { 
+    echo "ERROR computing scores lowavedirectives"
+    /bin/rm -rf $TMPDIR || true
+    exit 1
+  }
+  verify crowavedirectives || {
+    echo "ERROR computing scores crowavedirectives"
+    /bin/rm -rf $TMPDIR || true
+    exit 1
+  }
+  verify upowavedirectives || {
+    echo "ERROR computing scores upowavedirectives"
+    /bin/rm -rf $TMPDIR || true
+    exit 1
+  }
+
+  #
+  #* WIND
+  #
+  verify lowinddirectives || { 
+    echo "ERROR computing scores lowinddirectives"
+    /bin/rm -rf $TMPDIR || true
+    exit 1
+  }
+  verify crowinddirectives || {
+    echo "ERROR computing scores crowinddirectives"
+    /bin/rm -rf $TMPDIR || true
+    exit 1
+  }
+  verify upowinddirectives || {
+    echo "ERROR computing scores upowinddirectives"
+    /bin/rm -rf $TMPDIR || true
+    exit 1
+  }
+
+  fi
+fi

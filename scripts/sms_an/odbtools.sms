@@ -1,0 +1,60 @@
+%manual
+NAME
+
+  odbtools - Build ODB tools
+
+DEPENDS ON
+
+  links
+
+DESCRIPTION
+
+  Build ODB tools
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+# QSUB -lT 200
+# QSUB -lM 200Mb 
+# QSUB -lV 50Mb 
+
+[[ $ARCH != sgimips ]]  &&  TMPDIR=$MRFSDIR
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+
+# On ERA40 second workstation run, reset compiler variables
+
+if [[ $HOST = $WSHOST ]] ; then
+  FRT=f90
+  CC=cc
+fi
+
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/mkabs_odbtools  <<\_eof_mkabs_odbtools
+%include <mkabs_odbtools>
+_eof_mkabs_odbtools
+
+chmod u+x $TMPDIR/mkabs_odbtools
+
+
+#========================================================================
+#  Build ODB tools
+#========================================================================
+
+mkabs_odbtools
+
+%include <endt.h>

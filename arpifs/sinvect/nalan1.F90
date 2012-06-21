@@ -9,7 +9,6 @@ USE YOMLCZ   , ONLY : NLANTYPE ,LANCZOS  ,LNEWNORMT0,LEVOLC
 USE YOMGRB   , ONLY : NSEC1
 USE YOMMP    , ONLY : MYPROC
 USE YOMCAIN  , ONLY : CAIN     ,CAININ
-USE YEMECAIN , ONLY : ECAIN    ,ECAININ
 USE YOM_LCZTOIFS
 USE YEM_LCZTOALD
 USE SUB_SCAAS
@@ -283,22 +282,18 @@ DO JEIG =1,IRITZREAD
 !     - coordinate transformation from the sub-space where the pdf is
 !       isotropic to model variables [ V ]
 
-    IF (LELAM) THEN
-      CALL ECAIN (ZWRK)
-    ELSE
-      CALL CAIN (ZWRK)
-    ENDIF
+    CALL CAIN (ZWRK)
     CALL CVARU3I(VAZX)
 
 !     - from P to T,lnps variables
 
     IF (LELAM) THEN
       CALL ECVARU2I
-      CALL ECAININ (ZVEIG)
     ELSE
       CALL CVARU2I
-      CALL CAININ (ZVEIG)
     ENDIF
+
+    CALL CAININ (ZVEIG)
 
 !     - renormalize vectors so that to have unitary energy norm
 
@@ -352,11 +347,7 @@ DO JEIG =1,IRITZREAD
 !       Linear model integration
 
       CALL SCAAS(KDIM,ZVEIG,ZVEIG,ZPS01)
-      IF (LELAM) THEN
-        CALL ECAIN(ZVEIG)
-      ELSE
-        CALL CAIN(ZVEIG)
-      ENDIF
+      CALL CAIN(ZVEIG)
       NSIM4D=NSIM4DL
 
 !      TL integration
@@ -373,11 +364,7 @@ DO JEIG =1,IRITZREAD
 
 !      Ouput the finale state in FA file
 
-      IF (LELAM) THEN
-        CALL ECAININ(ZVEIG)
-      ELSE
-        CALL CAININ(ZVEIG)
-      ENDIF
+      CALL CAININ(ZVEIG)
       IF (LELAM) THEN
         CALL EWRTSV(ZVEIG,KDIM,JEIG)
       ELSE

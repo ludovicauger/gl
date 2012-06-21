@@ -1,0 +1,68 @@
+:
+#wave_save              version:  20001023
+set  -euxv
+
+#=======================================================================
+#
+#     Script wave_save
+#     ----------------
+#
+#     Purpose     : Save wave files to ECFS
+#     -------
+#
+#     Usage       : wave_save
+#     -----
+#
+#     Parameters  : None
+#     ----------
+#
+#=======================================================================
+set  +v
+
+cd $WDIR
+
+if [[ $CLASS = od ]] ; then
+  for i in ESF performance ; do
+    if [[ -f $i ]] ; then
+      ecp -o $i ec:${DHSWAVE}/$i
+    fi
+  done
+fi
+
+if [[ $CLASS = od ]] ; then
+  list="BNV BAV BFL BOS SAR"
+else
+  list="BNV RAV BFL BOS SAR"
+fi
+
+if [[ $WAMRESOL = medite25 ]] ; then
+  current_date=$(newdate $BASETIME  -18)
+else
+  current_date=$(newdate $BASETIME  -$PERIOD_4D)
+  current_date=$(newdate $current_date  +$PERIOD)
+fi
+while [ $current_date -le $BASETIME ] ; do
+
+  filedate=${current_date}00
+  dhsyyyymm=$(substring $current_date 1 6)
+  dhsddhh=$(substring $current_date 7 10)
+  dhswave=${DHSWAVE}/${dhsyyyymm}/${dhsddhh}
+
+  for i in $list ; do
+    if [[ $i = BOS || $i = BNV ]] ; then
+      for ext in FG AN 4V ; do
+        if [[ -f ${i}${filedate}${ext} ]] ; then
+          ecp -o $i${filedate}${ext} ec:$dhswave/$i$ext
+        fi
+      done
+    else
+      if [[ -f ${i}${filedate} ]] ; then
+        ecp -o $i${filedate} ec:$dhswave/$i
+      fi
+    fi
+  done
+
+  current_date=$(newdate $current_date  +$PERIOD)
+done
+
+exit

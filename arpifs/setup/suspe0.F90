@@ -49,11 +49,7 @@ SUBROUTINE SUSPE0
 USE YOMDIM   , ONLY : NFD2D    ,NS2D
 USE YOMSP    , ONLY : SPA3     ,SPA2
 USE YOMMP    , ONLY : NPSP
-USE YOMSPTC  , ONLY : SPRAB3C  ,SPRAB4C  ,SPRAB6C  ,SPRAB3N  ,&
-            &SPRAB4N  ,SPRAB6N  ,SPRAT1C  ,SPRAT2C  ,SPRAT3C  ,&
-            &SPRAT4C  ,SPRAT5C  ,SPRAT1N  ,SPRAT2N  ,SPRAT3N  ,&
-            &SPRAT4N  ,SPRAT5N  ,SPCOR    ,SPAC
-USE YOMCT0   , ONLY : LRETC    ,LRETCFOU
+USE YOMCT0   , ONLY : LRETCFOU
 
 
 IMPLICIT NONE
@@ -74,14 +70,6 @@ ENDIF
 !*       2.  Initialize transmission coefficients for simlpified
 !            radiation scheme
 
-! * storage in spectral coefficients.
-IF (LRETC) THEN
-  CALL SUSPECTC(SPRAB3C,SPRAB4C,SPRAB6C,&
-   &SPRAB3N,SPRAB4N,SPRAB6N,&
-   &SPRAT1C,SPRAT2C,SPRAT3C,SPRAT4C,SPRAT5C,&
-   &SPRAT1N,SPRAT2N,SPRAT3N,SPRAT4N,SPRAT5N,&
-   &SPCOR,SPAC)
-ENDIF
 
 ! * storage in Fourier coefficients.
 IF (LRETCFOU) THEN

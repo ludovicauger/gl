@@ -15,10 +15,9 @@ USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMODM   ,NVMOD    ,&
             &LRSPSL   ,LICONV   ,LEULNMI  ,LASSI
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NPROC    ,LSLAG    ,&
-            &LTWOTL   ,LFPOS    ,LTRAJ
+            &LTWOTL   ,LFPOS   ,LFULLIMP
 USE YOMCT1   , ONLY : N1SDI
 USE YOMCT3   , ONLY : NSTEP
-USE YOMJG    , ONLY : LFGNMI
 USE YOMMP    , ONLY : MYPROC   ,MYSETW   ,NPROCM   ,NUMVMO   ,NPSP
 
 #ifdef DOC
@@ -98,6 +97,7 @@ USE YOMMP    , ONLY : MYPROC   ,MYSETW   ,NPROCM   ,NUMVMO   ,NPSP
 !                                    only)
 !        J.N. Thepaut   : 95-12-21 : exclusion of physical tendencies in nmi of increments.
 !        D.Dent         : 97-10-03 : Changed SECOND to USER_CLOCK
+!        D.Salmond (15-10-01) FULLIMP mods
 !******************************************************************************************
 #endif
 
@@ -109,7 +109,7 @@ INTEGER_M :: I, ICONF, IMODE, IMODES, IOMASTER, ISEFRE,&
              &ISP, ISPACE, ITERMAX, J, JITER, JK, JN
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLPRINT, LLRSPSL, LLSLAGX, LLTWOTLX
+LOGICAL :: LLPRINT, LLRSPSL, LLSLAGX, LLTWOTLX, LLFULLIMPX
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZT1, ZT2
@@ -131,7 +131,7 @@ REAL_B :: ZC(NCPEC2,NVMODM),ZDIAG(NCPEC2,NVMODM)
 REAL_B :: ZFP(NCPEC),ZFQ(NCPEC),ZB(NCPEC2),ZLOW(NCPEC2),ZUP(NCPEC2)
 
 CHARACTER*9 CLCONF
-CHARACTER*39 CLMARK,CLTIME
+CHARACTER*40 CLMARK,CLTIME
 CHARACTER*10 CLTIMEOD
 
 IOMASTER=MIN(NPROC,1)
@@ -153,13 +153,9 @@ LLPRINT=MYPROC == IOMASTER
 
 CLCONF(1:9)='?AAE00A?0'
 ICONF=NCONF/100
-IF(ICONF == 1.OR.ICONF == 3.OR.ICONF == 4.OR.&
-  &ICONF == 5.OR.ICONF == 6.OR.ICONF == 8.OR.LTRAJ) THEN
-  IF(.NOT.LFGNMI) THEN
-    CLCONF(1:1)= 'T'
-  ELSE
-    CLCONF(1:1)= '0'
-  ENDIF
+IF(ICONF == 1.OR.ICONF == 4.OR.&
+  &ICONF == 5.OR.ICONF == 6.OR.ICONF == 8) THEN
+  CLCONF(1:1)= 'T'
 ELSE
   CLCONF(1:1)= '0'
 ENDIF
@@ -216,6 +212,8 @@ IF (LEULNMI) THEN
   LSLAG  = .FALSE.
   LLTWOTLX = LTWOTL
   LTWOTL = .FALSE.
+  LLFULLIMPX  = LFULLIMP
+  LFULLIMP  = .FALSE.
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -314,11 +312,6 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
 !* at the moment the exclusion of diabatic tendencies is done
 !* in the hough space only if we are in stretched geometry.
 
-  IF(NCONF == 131.AND.LFGNMI) THEN
-    IF(ABS(RSTRET-_ONE_) > 0.01_JPRB) THEN
-      IMODE=4
-    ENDIF
-  ENDIF
   ISPACE= 1
   CALL MO3DPRJ(IMODE,ISPACE,NVMOD,NVMODPP,NUMVMO,ZVORDI,ZDIVDI,&
    &ZTDI,ZSPDI,ZC,ZB,ZUP,ZDIAG,ZLOW,ZFQ,ZFP)
@@ -377,7 +370,7 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
 !    to lower resolution.
 
     IF (ABS(RSTRET-_ONE_)  <=  0.01_JPRB) THEN
-      IF ((NCONF == 131.AND.LFGNMI).OR.(NCONF == 1.AND.LASSI)) THEN
+      IF ((NCONF == 1.AND.LASSI)) THEN
         ISEFRE=NSPNSUM(NFILTM)
         DO JK=1,NFLEVL
           DO J=1,ISEFRE
@@ -444,6 +437,7 @@ CALL UPDTIM(0,TDT,TSTEP,.FALSE.)
 IF (LEULNMI) THEN
   LSLAG  = LLSLAGX
   LTWOTL = LLTWOTLX
+  LFULLIMP  = LLFULLIMPX
 ENDIF
 
 997 FORMAT (1X,A,'':'',A,'':'',A,1X,F11.5,' CPU S IN ITERATION')

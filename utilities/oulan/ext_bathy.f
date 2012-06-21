@@ -243,7 +243,7 @@ C
             ELSE IF ( CDTYPM.EQ.'TESAC     ' ) THEN
                IDDD  = 19
                IDFF  = 20
-               IDTSM = 24
+               IDTSM = 26
             ENDIF
 C
 C

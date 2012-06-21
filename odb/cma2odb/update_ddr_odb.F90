@@ -12,15 +12,12 @@ USE YOMCMDDR , ONLY :  NLENCD1  ,NLENCD2   ,NCD1CT   ,NCD1CD  ,NCD1OT,&
             &NCD1SC   ,NCD1NRR  ,NCD1NSSM ,NCD1NRO3 ,NCD1AL   ,&
             &NCD1NAT  ,NCD1OT   ,NCD1OD   ,NCD1NPU  ,NCD11DS  ,&
 	    &NCD11DL  ,NCD11DV  ,NCD11DSA ,NCD11DLA ,NCD11DVS
-USE YOMDB , ONLY   : MDBOTP, MDBOCH, MLNK_hdr2body, MDB_bulkdata_AT_ddrs
-USE YOMDB , ONLY   : MOBHDR, ROBDDR
-USE YOMDB , ONLY   : MDIDB, NPOOLSDB
-USE YOMDB, ONLY : NROWS_MOBHDR
 USE YOMCMHDR, ONLY : NCDTBP   ,NCDTOC
 USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
             &NTEMP    ,NPILOT   ,NSATEM   ,NSTMCD   ,NSTOVS   ,&
             &NSTRO3   ,NGTHRB   ,NGTHR1   ,NGTHR2   ,NSSMI    ,&
             &NPAOB    ,NSCATT   ,NRARAD
+USE YOMDB
 USE YOMCMA, ONLY : NMXCRL, NRESUPD, NO1DVSLV, NO1DVLV, NO1DVVA,&
 	    &NO1DVSLVA, NO1DVLVA, NO1DVVAA
 
@@ -46,6 +43,8 @@ INTEGER_M, allocatable :: mypools(:)
 
 REAL_B :: zddr(NLENCD1+NLENCD2)
 
+#include "openmp_obs.h"
+
 write(log_io,*)'=== UPDATE_DDR_ODB : NMXCRL=',NMXCRL
 
 lenddr = size(zddr)
@@ -63,7 +62,7 @@ if (iret /= lenddr) then
   CALL abortdb('UPDATE_DDR_ODB','Unable to fetch the OBSORT_DDRS',iret)
 endif
 
-zddr(1:lenddr) = ROBDDR(1:lenddr,MDB_bulkdata_AT_ddrs)
+zddr(1:lenddr) = ROBDDR(1:lenddr,MDB_BULKDATA_AT_DDRS)
 NRESUPD  = zddr(NCD1NPU)
 NO1DVSLV = zddr(NCD11DS); NO1DVLV  = zddr(NCD11DL); NO1DVVA  = zddr(NCD11DV)
 NO1DVSLVA = zddr(NCD11DSA); NO1DVLVA = zddr(NCD11DLA); NO1DVVAA = zddr(NCD11DVS)
@@ -159,7 +158,7 @@ do jpool=1,numpools
     else
       CALL o2e_initlong(obs_type, code_type, IREPORT, IHEADERL, IBODYEL)
     endif
-    ilev = MOBHDR(j,MLNK_hdr2body(2))
+    ilev = MOBHDR(j,MLNK_HDR2BODY(2))
 
     report_len = IHEADERL + ilev * IBODYEL
     max_report_len = max(max_report_len, report_len)

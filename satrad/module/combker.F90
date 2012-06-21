@@ -1,0 +1,11 @@
+MODULE   COMBKER
+#include "tsmbkind.h" 
+
+! Brett Harris (Aug 97)
+       USE PARAM_1DVAR, ONLY : JPTLNPF
+
+      REAL_B    :: FCBKERR(JPTLNPF-5,JPTLNPF-5), SIGMAB(JPTLNPF-5)
+      INTEGER_M :: IREL(JPTLNPF,JPTLNPF)
+
+END MODULE COMBKER
+

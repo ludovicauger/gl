@@ -1,0 +1,253 @@
+%manual
+DESCRIPTION
+
+  delete - Delete files used by experiment on SCHOST
+
+  Clean ADIR and WDIR
+  Clean LOGS
+
+DEPENDENT ON
+
+  Experiment being complete
+
+CONSOLE
+
+  Leave as is.
+     
+METAPS / RDX
+
+  ?
+
+%end
+%include <qsub.h>
+# QSUB -lT 500
+# QSUB -lM 100Mb
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+inidate=`echo $BASETIME | cut -c 1-8`
+inihour=`echo $BASETIME | cut -c 9-10`
+exp_part=`echo %FAMILY% | cut -d"/" -f2`
+
+if [[ $exp_part != @(an|eps_sv|wam) ]] && [[ $ARCH = FUJITSU ]] ; then
+
+#=======================================================================
+#  Update archive-index
+#=======================================================================
+type=%ARCHTYPE%
+ens=""
+oce=""
+wav=""
+kindx=""
+
+  if [ -n "$GETLIB" ] || \
+     [ -n "$VIEW_IFS" ] || [ -n "$VIEW_WAM" ] ; then
+    kindx="-m"
+  fi
+
+  [ $FSFAMILY = "/mc" ] && ens="-e $EPSNENS"
+  [ $FSFAMILY = "/ocean" ] && oce="-o"
+  [ "$WAVE" = "yes" ] && wav="-w"
+#=======================================================================
+#                   Write current date in archiveindex
+#=======================================================================
+  if [ "$ARCHIVE_ALL" != "no" ] ; then
+    command="updarcindex -d $BASETIME -c $IFS_CYCLE -f $FCLENGTH -l $LEVELS -r $RESOL \
+             -x $EXPVER -u $OWNER -t $type $kindx $ens $oce $wav -a -h %SCHOST%"
+  else
+    command="updarcindex -d $BASETIME -c $IFS_CYCLE -f $FCLENGTH -l $LEVELS -r $RESOL \
+             -x $EXPVER -u $OWNER -t $type $kindx $ens $oce $wav -h %SCHOST%"
+  fi
+
+  lockfl_name=$XROOT/prepifs/lock_file_archindex
+  funlock -c "$command" -l $lockfl_name
+
+fi
+#=======================================================================
+# Delete contents of WDIR if possible
+#=======================================================================
+fcwdir=$(dirname $WDIR)/fc
+if [ -d $fcwdir ] ; then
+  cd $fcwdir
+else
+  cd $WDIR
+fi
+
+[ -f DHFGL${EXPVER} ] && PUT DHFGL${EXPVER}
+[ -f DHFZO${EXPVER} ] && PUT DHFZO${EXPVER}
+[ -f DHFDL${EXPVER} ] && PUT DHFDL${EXPVER}
+
+[ -f DHFGL${EXPVER} ] && /bin/rm -f DHFGL${EXPVER}
+[ -f DHFZO${EXPVER} ] && /bin/rm -f DHFZO${EXPVER}
+[ -f DHFDL${EXPVER} ] && /bin/rm -f DHFDL${EXPVER}
+
+cd $WDIR
+if [ $F90_DEBUG != 0 ] ; then
+  echo "DEBUG RUN .... NOTHING REMOVED from $ADIR AND $WDIR "
+  echo "please remove after debugging finished .... "
+else
+  if [ $FSFAMILY = "/mc" ] ; then
+    /bin/rm -f ICMSH${EXPVER}IMIN ICMGG${EXPVER}IMIN ICMRF${EXPVER}0000
+    /bin/rm -f lczwrk*
+  fi
+
+  cd $TROOT
+  /bin/rm -rf $ADIR
+  cd $WROOT
+  /bin/rm -rf $WDIR
+ 
+  cd $LOGS
+  /bin/rm -rf $LOGS/`echo %FAMILY% | cut -d"/" -f1,2`
+
+fi
+
+#=======================================================================
+#  clean the $FDBDIR directory, if it exists
+#=======================================================================
+if [[ -d $FDBDIR ]] ; then
+  timex /bin/rm -rf $FDBDIR || true
+fi
+
+#=======================================================================
+# Submits job to delete experiment data base :
+#=======================================================================
+if [ $exp_part != eps_sv ] && [ $exp_part != an ] && [ $exp_part != wam ] ; then
+set `date`
+tim=`echo $4 | cut -c 1-2`
+echo $tim
+if [ $tim -ge 00 -a $tim -le 08 ] ; then
+    deltim=\""today 17:00 "\"
+elif [ $tim -gt 08 -a $tim -le 12 ] ; then
+    deltim=\""today 20:00 "\"
+elif [ $tim -gt 12 -a $tim -le 16 ] ; then
+    deltim=\""tomorrow 08:00 "\"
+elif [ $tim -gt 16 -a $tim -le 24 ] ; then
+    deltim=\""tomorrow 15:00 "\"
+fi
+echo $deltim
+if [ $IFRF = yes ] || [ $SCHOST = vpp5000 ] || [ $SCHOST = vpp700 ] ; then
+  qs=""
+else
+  qs="# QSUB -a $deltim"
+fi
+
+rqname=ddb_$EXPVER$BASETIME
+
+vp=vppqsub
+[ $ARCH = sgimips ] && vp=qsub
+
+$vp << EOF
+%include <qsub_admin.h>
+# QSUB -lt 300
+$qs
+#=================================================================
+#------------------------------------------------------------------
+#             Delete data base
+#             ----------------
+
+set -vx
+cd ${FDB_ROOT}
+str=oper
+
+CLASS=${CLASS:-rd}
+
+#-----------------------------------------------------------------------
+#  clean the $FDBDIR directory, if it exists
+#-----------------------------------------------------------------------
+if [[ $FDB_ROOT != NULL ]] ; then
+  if [ $ARCHIVE_ALL = yes ] ; then
+
+    if [ $FSFAMILY = "/gfc" ] ; then
+      for name in ${FDB_ROOT}/$CLASS\${str}g${EXPVER}${inidate}/fc${inihour}*
+      do 
+        /bin/rm -f \$name 
+      done
+
+      for name in ${FDB_IROOT}/$CLASS\${str}g${EXPVER}${inidate}/fc${inihour}*.
+      do 
+        /bin/rm -f \$name 
+      done
+
+      if [ "$WAVE" = "yes" ] ; then 
+        str=wave
+        for name in ${FDB_ROOT}/$CLASS\${str}g${EXPVER}${inidate}/fc${inihour}*
+        do 
+          /bin/rm -f \$name 
+        done
+        for name in ${FDB_IROOT}/$CLASS\${str}g${EXPVER}${inidate}/fc${inihour}*.
+        do 
+          /bin/rm -f \$name 
+        done
+      fi
+    fi
+
+    if [ $FSFAMILY = "/sens" ] ; then
+      str="sens"
+      for name in ${FDB_ROOT}/$CLASS\${str}g${EXPVER}${inidate}/sf${inihour}*
+      do 
+        /bin/rm -f \$name 
+      done
+
+      for name in ${FDB_IROOT}/$CLASS\${str}g${EXPVER}${inidate}/sf${inihour}*.
+      do 
+        /bin/rm -f \$name 
+      done
+    fi
+
+    if [ $FSFAMILY = "/an" ] ; then
+      for name in ${FDB_ROOT}/$CLASS\${str}g${EXPVER}????????/[a]*
+      do 
+        /bin/rm -f \$name 
+      done
+
+      for name in ${FDB_IROOT}/$CLASS\${str}g${EXPVER}????????/[a]*
+      do 
+        /bin/rm -f \$name 
+      done
+
+      if [ "$WAVE" = "yes" ] ; then 
+        str=wave
+        for name in ${FDB_ROOT}/$CLASS\${str}g${EXPVER}????????/[a]*
+        do 
+          /bin/rm -f \$name 
+        done
+        for name in ${FDB_IROOT}/$CLASS\${str}g${EXPVER}????????/[a]*
+        do 
+          /bin/rm -f \$name 
+        done
+      fi
+    fi
+
+    if [ $FSFAMILY = "/mc" ] ; then 
+      str=enfo
+      for name in ${FDB_ROOT}/$CLASS\${str}g${EXPVER}${inidate}/+(p|c)f${inihour}*
+      do 
+        /bin/rm -f \$name 
+      done
+      for name in ${FDB_IROOT}/$CLASS\${str}g${EXPVER}${inidate}/+(p|c)f${inihour}*.
+      do 
+        /bin/rm -f \$name 
+      done
+
+      if [ "$WAVE" = "yes" ] ; then 
+        str=waef
+        for name in ${FDB_ROOT}/$CLASS\${str}g${EXPVER}${inidate}/+(p|c)f${inihour}*
+        do 
+          /bin/rm -f \$name 
+        done
+        for name in ${FDB_IROOT}/$CLASS\${str}g${EXPVER}${inidate}/+(p|c)f${inihour}*.
+        do 
+          /bin/rm -f \$name 
+        done
+      fi
+    fi
+  fi
+fi
+EOF
+
+fi
+
+%include <endt.h>

@@ -75,8 +75,8 @@ SUBROUTINE OCMSBIN(KCOBTYP,KCCDTYP,KCOBSQNO,KCCDSQNO,&
 
 !     MODIFICATIONS
 !     -------------
-
-
+!     Niels Bormann   21/09/2001  Added coldest cluster brightness temperature
+!                                 for AMVs
 !-----------------------------------------------------------------------
 
 
@@ -166,7 +166,7 @@ INTEGER_M :: IADD1, IADD2, IALFLG, IBCDSQNO, IBCDTYP,&
 CHARACTER*8 :: CLSTID
 
 !     LOCAL REAL SCALARS
-REAL_B :: PCONF, PDD, PFF, PTARG, ZALT, ZCLMCM, ZDPTU,&
+REAL_B :: PCONF, PDD, PFF, PTARG, ZALT, ZCLMCM, ZDPTU,ZTEMP,&
           &ZFDEP, ZFERR, ZIDUIP, ZLAT, ZLATCM, ZLON, &
           &ZLONCM, ZOERR, ZPERR, ZPREFL, ZPRES, ZPRESRL, &
           &ZRERR, ZTIMDIF, ZTIMDIF1, ZVAR, ZWEIGHT
@@ -346,10 +346,12 @@ IPHOAF = 0
 !                       1. CLOUD MOTION COMP. METHOD
 !                       2. INS. DATA USED IN PROC.
 !                       3. DATA PROC. TECHNIQUE USED
+!                       4. COLDEST CLUSTER BRIGHTNESS TEMPERATURE
 
 ZCLMCM = RMDI
 ZIDUIP = RMDI
 ZDPTU  = RMDI
+ZTEMP  = RMDI
 
 !*          1.2         REPORT FLAGS (ON LAT/LON/DATE/TIME/ALT)
 
@@ -466,7 +468,7 @@ IEV2WR = NCMFHL + NCMREV2(KCCDSQNO,KCOBSQNO)
 CALL SATOBOHD(KCOBTYP ,KCCDTYP         ,KCOBSQNO,KCCDSQNO,&
               &KHEADER ,PHEADER         ,KHEADERL,&
               &INSSPEC ,KHEADER(IEV2WR ),&
-              &ZCLMCM  ,ZIDUIP          ,ZDPTU             )
+              &ZCLMCM  ,ZIDUIP          ,ZDPTU   , ZTEMP)
 
 !*          3.6         STORE HEADER INTO THE REPORT'S ARRAY
 

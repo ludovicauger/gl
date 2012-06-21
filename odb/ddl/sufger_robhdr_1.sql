@@ -14,7 +14,6 @@ CREATE VIEW sufger_robhdr_1 AS
          obschar,                      // r/o
 	     sensor,                       // r/o
          lat, lon,                     // r/o
-         trlat, trlon,                 // r/o
   FROM   index, hdr
   WHERE	 (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
 ;

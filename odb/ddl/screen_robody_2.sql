@@ -14,5 +14,5 @@ CREATE VIEW screen_robody_2 AS
          event2@body,                  // possibly updated (in ECMA)
          varno,                        // r/o
          press,                        // r/o
-  FROM   index, hdr, body, errstat, update
+  FROM   index, hdr, body
 ;

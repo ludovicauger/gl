@@ -74,8 +74,8 @@ SUBROUTINE SIMSBIN(KCOBTYP,KCCDTYP,KCOBSQNO,KCCDSQNO,&
 
 !     MODIFICATIONS
 !     -------------
-
-
+!     Niels Bormann   22/06/2001  Added coldest cluster brightness temperature
+!                                 for AMVs
 !-----------------------------------------------------------------------
 
 
@@ -473,7 +473,7 @@ IEV2WR = NCMFHL + NCMREV2(KCCDSQNO,KCOBSQNO)
 CALL SATOBOHD(KCOBTYP ,KCCDTYP         ,KCOBSQNO,KCCDSQNO,&
               &KHEADER ,PHEADER         ,KHEADERL,&
               &INSSPEC ,KHEADER(IEV2WR ),&
-              &ZCLMCM  ,ZIDUIP          ,ZDPTU             )
+              &ZCLMCM  ,ZIDUIP          ,ZDPTU,ZTEMP)
 
 !*          3.6         STORE HEADER INTO THE REPORT'S ARRAY
 

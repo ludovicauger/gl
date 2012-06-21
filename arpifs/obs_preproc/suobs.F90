@@ -26,7 +26,6 @@ SUBROUTINE SUOBS
 !        DEPERERR- DEFINE OBS. PERSISTENCE ERRORS (COH-Lib)
 !        PREAMB  - RUN DESCRIPTION
 !        IYMD2CD - YYYYMMDD to Centurey Date (ECLIB)
-!        SUOBA   - READ OBSERVATIONS INTO MEMORY
 !        OBATABS - OBSERVATION TABLES
 !        SUSTDO  - SET OBS SDT ERRORS
 !        SURAD   - SPECIAL SET UPS FOR TOVS RADIANCES
@@ -41,23 +40,25 @@ SUBROUTINE SUOBS
 !     F.  Veerse 04/11/97 : SURAD called by CANARI
 !     F.  Veerse 17/11/97 : Correct the call to SUVNMB
 !     JN Thepaut 980826   : Move call to mkglobstab to SUOBS
+!     N. Bormann 21/09/2001 : Introduce call to SUAMV to set up AMV/SATOBs
 
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE PARCMA   , ONLY : JPMXVAR
-USE YOMDIMO  , ONLY : NACTIM
+USE YOMDIMO  , ONLY : NOBTOV   ,NACTIM
 USE YOMCMA   , ONLY : LECFIO
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCT0   , ONLY : LCANARI  ,NCONF    , LELAM, LSCREEN
 USE YOMANA   , ONLY : NANDAT
 USE YOMCST   , ONLY : RPI      ,RG
 USE YOMVAR   , ONLY : LBGOBS
-USE YOMCOSJO , ONLY : LTC      ,LRSVCZ
+USE YOMCOSJO , ONLY : LTC
 USE YOMECTAB , ONLY : NTSLPT   ,NTSLTOB  ,NTSLTOBOFF,NTSLTOV  ,&
             &NTSLTOVOFF,NTSLNTV  ,NTSLNTVOFF,NTSLSCA  ,NTSLSCAOFF,&
             &NTSLOTNO
+USE YOMSCC   , ONLY : LSRERUN
 
 IMPLICIT NONE
 
@@ -117,7 +118,11 @@ CALL PREAMB
 !*       2.       GET OBSERVATIONS INTO MEMORY
 !                 ----------------------------
 
-IF (LECFIO) CALL SUOBA
+IF (LECFIO) THEN
+  IF(LSCREEN .AND. LSRERUN) THEN
+    CALL REINI
+  ENDIF
+ENDIF
 
 !*       2.1   OBSERVATION POINTER TABLES
 !*             WITH LMESSP=.TRUE. (AND NO CMA-I/O) IT SHOULD BE
@@ -150,8 +155,14 @@ ENDDO
 IF ( LECFIO ) CALL MKGLOBSTAB
 
 !     ------------------------------------------------------------------
-!*       3.       SPECIAL SET UPS FOR RADIANCES
-!                 -----------------------------
+!*       3.       SPECIAL SET UPS
+!                 ---------------
+
+!*       3.1      Set-up for AMV/SATOBs
+
+CALL SUAMV
+ 
+!*       3.2      Set-up for radiances
 
 CALL SURAD
 
@@ -159,9 +170,6 @@ CALL SURAD
 !*       4.       SET UPS FOR OBSERVATION ERROR CORRELATION
 !                 -----------------------------------------
 
-!*       4.1   Set-up radiosonde vertical observaton error corr.
-
-IF(LRSVCZ) CALL SUERCOOB
 
 !*       4.2   Set-up time correlation of SYNOP/DRIBU
 

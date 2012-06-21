@@ -1,0 +1,126 @@
+:
+#wave_getgrb version:  20001011
+set -exuv
+########################################################################
+#                                                                      #
+#     Script wave_getgrb                                               #
+#     ------------------                                               #
+#                                                                      #
+#     Purpose     : get all mars request for wave model in prepan      #
+#     -------                                                          # 
+#                                                                      #
+#     Usage       : wave_getgrb [-c class]  [-x expver]  [-t type]     #
+#     -----                     [-d date]   [-h hour]    [-p step]     #
+#                               [-r stream]                            #
+#                                                                      #
+#     Parameters  : -c class   - default $CLASS                        #
+#     ----------    -x expver  - default $EXPVER                       #
+#                   -t type    - default an                            #
+#                   -d date    - yyyymmdd (default $BASETIME(1:8))     #
+#                   -h hour    - hh (default $BASETIME(9:10))          #
+#                   -p step    - default 0                             #
+#                   -r stream  - default $STREAM                       #
+#                                                                      #
+#     Environment :                                                    #
+#                                                                      #
+#                                                                      #
+#  PETER JANSSEN     KNMI/ECMWF       FEB  1992                        #
+#  PETER JANSSEN     ECMWF            FEB  1997                        #
+#  JEAN  BIDLOT      ECMWF            MAY  1997                        #
+#  JEAN  BIDLOT      ECMWF            AUG  1997                        #
+########################################################################
+#wave_getgrb
+set +v
+
+USAGE1="$0  [-c class]  [-x expver]  [-t type]  [-d date]  [-h hour]"
+USAGE2="    [-p step]   [-r stream]"
+
+errflg=0
+class=$CLASS
+expver=$EXPVER
+stream=$STREAM
+type=an
+date=`echo $BASETIME | cut -c 1-8`
+hour=`echo $BASETIME | cut -c 9-10`
+step=0
+
+while getopts c:x:t:d:h:p:r: option
+do
+  case $option in
+    c) class=$OPTARG;;
+    x) expver=$OPTARG;;
+    r) stream=$OPTARG;;
+    t) type=$OPTARG;;
+    d) date=$OPTARG;;
+    h) hour=$OPTARG;;
+    p) step=$OPTARG;;
+   \?) errflg=1;;
+  esac
+done
+
+#=======================================================================
+#   Check parameters
+#=======================================================================
+
+if [[ $errflg -ne 0 ]] ; then
+  echo $USAGE1 >&2
+  echo $USAGE2 >&2
+  exit 1
+fi
+
+#=======================================================================
+#  Re Initialization needed for BC-project
+#=======================================================================
+
+expver=$EXPVER
+[[ $type != an && $REINITIALIZE = true ]] && expver=$REINIEXPVER
+
+origin=off
+if [[ "$stream" = "MAED" ]] ; then
+  origin=$INIORIGIN
+fi
+
+#=======================================================================
+#
+#   Alphabetic expver must be surrounded by quotes
+#
+#=======================================================================
+
+if [[ $type = fc ]] ; then
+  fnamedate=$( newdate ${date}${hour} $step )
+else
+  fnamedate=${date}${hour}
+fi
+
+#======================================================================
+#
+#   2.  Get sstdata file.
+#
+#======================================================================
+
+mars << EOF
+  RETRIEVE,LEVTYPE=SFC,TYPE=${type},
+  STREAM=$stream,
+  CLASS=${class},
+  EXPVER=${expver},
+  LEVEL=OFF,
+  PARAM=CI,
+  REPRES=GG,ORIGIN=$origin,
+  STEP=${step},
+  TIME=${hour},
+  DATE=${date},
+  TARGET="${ADIR}/SSTDATA${fnamedate}"
+EOF
+
+#
+#======================================================================
+#
+#   3. Verify whether all restart files are online, if not check
+#      the archive. This should only happen when an experiment is
+#      continued.
+#
+#======================================================================
+
+wave_getrst -c $class -x $expver -r $stream -t $type -d $date -h $hour -p $step
+
+exit

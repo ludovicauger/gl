@@ -214,7 +214,7 @@
           INDEX=INDEX+KSEC2GG(22+JGL)
          ENDDO 
 !         
-           KLONGPG=ILONG       
+           KLONGPG=ILONG - 1      
            KSEC2=KSEC2GG
               CALL PROECRN(KULSOR,ZCN,KLONGPG,KLEV,KDGL,KCHALU,
      &         LLBAVE,KSEC1,KSEC2,KSEC3,KSEC4,PSEC2,PSEC3,KFCC)

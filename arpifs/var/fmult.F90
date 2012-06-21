@@ -1,0 +1,53 @@
+SUBROUTINE FMULT(KFLEV,KSMAX,KSPEC2,KM,ZFPLUS,ZFMINUS,SPECIN,SPECOUT)
+
+!     Purpose: Multiply spectral data by Coriolis matrix
+!     -------- 
+
+!     Author : M.Cullen ECMWF May 99
+!     ------
+
+#include "tsmbkind.h"
+
+
+!     ------------------------------------------------------------------
+
+IMPLICIT NONE
+
+REAL_B SPECIN(KFLEV,KSPEC2),SPECOUT(KFLEV,KSPEC2)
+REAL_B ZFPLUS (0:KSMAX+1)
+REAL_B ZFMINUS(0:KSMAX+1)
+INTEGER_M JLEV,JSP,KFLEV,KSMAX,KSPEC2,KM,IRSP,IMSP,JN
+
+!     ------------------------------------------------------------------
+
+SPECOUT(:,:)=0.
+  
+DO JLEV=1,KFLEV
+
+! Multiply spectral data by F
+
+  DO JSP=2,KSMAX-KM+1
+    IRSP=1+(JSP-1)*2
+    IMSP=IRSP+1
+    JN=KM+JSP-1
+    SPECOUT(JLEV,IRSP)=SPECOUT(JLEV,IRSP)&
+     &               + ZFMINUS(JN)*SPECIN(JLEV,IRSP-2)
+    SPECOUT(JLEV,IMSP)=SPECOUT(JLEV,IMSP)&
+     &               + ZFMINUS(JN)*SPECIN(JLEV,IMSP-2)
+  ENDDO
+  DO JSP=1,KSMAX-KM
+    IRSP=1+(JSP-1)*2
+    IMSP=IRSP+1
+    JN=KM+JSP-1
+    SPECOUT(JLEV,IRSP)=SPECOUT(JLEV,IRSP)&
+     &               + ZFPLUS(JN)*SPECIN(JLEV,IRSP+2)
+    SPECOUT(JLEV,IMSP)=SPECOUT(JLEV,IMSP)&
+     &               + ZFPLUS(JN)*SPECIN(JLEV,IMSP+2)
+  ENDDO
+          
+ENDDO
+
+!     ------------------------------------------------------------------
+ 
+RETURN
+END SUBROUTINE FMULT

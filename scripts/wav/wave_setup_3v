@@ -1,0 +1,229 @@
+:
+#wave_setup_3v    version:  20011016
+set -exuv
+########################################################################
+#                                                                      #
+#     Script wave_setup_3v                                             #
+#     -------------------                                              #
+#                                                                      #
+#     Purpose     : Setup of the wave model grid and input files       #
+#     -------       for a stand alone analysis run as required         #
+#                   when running 3dvar                                 #
+#                                                                      #
+#     Usage       : wave_setup_3v                                      #
+#     -----                                                            #
+#                                                                      #
+#     Parameters  : None                                               #
+#     ----------                                                       #
+#                                                                      #
+########################################################################
+set +v
+pwd
+
+#======================================================================
+#   1.  Define control variables (some are used in the input namelist)
+#======================================================================
+
+xidw=$EXPVER
+period=${PERIOD:=6}
+typeset -Z7 idelres=6
+begindate=${BASETIME}00
+enddate=$begindate
+cdatef=$begindate
+cdater=$begindate
+cdates=$begindate
+
+rm -f fort.3 fort.7 fort.8
+rm -f sfctempin sfcwindin cdwavein uwavein specwavein 
+
+#=======================================================================
+#   Define dates when observation types become available in ECFS
+#=======================================================================
+
+# date when ers2 altimeter data were used in the operational analysis
+date_ers2_wave=1996050100
+# date when ers1 altimeter data can be used, as in ERA40
+date_ers1_wave=1994010100
+
+#======================================================================
+#
+#   2.  Get sstdata file.
+#
+#======================================================================
+
+ln -sf ${ADIR}/SSTDATA${BASETIME} sfctempin 
+
+#
+#======================================================================
+#
+#   3.  Get Altimeter data file.
+#
+#======================================================================
+
+if [[ "$WAMALT" = "yes" ]] ; then
+  if [[ $PWD != $WDIR ]] ; then
+    rm -f RFL*
+  fi
+  analysis_date=${enddate}
+  if [[ !  -r ${WDIR}/RFL${analysis_date} ]] ; then
+    set +xv
+    echo ' '
+    echo '!!!!! no altimeter wave data were provided !!!!!'
+    echo '!!!!! the wave model analysis will be carried out !!!!'
+    echo '!!!!! without it. !!!!'
+    echo ' '
+    set -vx
+  else
+    if [[ $PWD != $WDIR ]] ; then
+      ln -sf ${WDIR}/RFL${analysis_date} RFL${analysis_date}
+    fi
+  fi
+fi
+
+#======================================================================
+#
+#   4.  Get SAR data file.
+#
+#======================================================================
+
+if [[ "$WAMSARASS" = "true" ]] ; then
+ echo ' we will do it later '
+fi
+
+#======================================================================
+#
+#   5.  Create WAMINPUT file for coupled run.
+#
+#======================================================================
+
+idelpro=900
+idelt=900
+idelwo=21600
+idelwi=21600
+ppfreq=$PERIOD
+lwcou=F
+nensfnb=0
+ntotens=0
+irest=1
+lfdbioout=T
+itest=0
+lnocdin=F
+l4vtype=F
+lfrstfld=F
+ncall=1
+storage_path=$WDIR
+
+gflag_fc="T"
+gflag_an="T"
+
+nsysnb=-1
+nmetnb=-1
+iassi=1
+
+manncep=0
+manmfr=0
+mandwd=0
+manukm=0
+inimacons=0
+nlocgrb=1
+if [[ "$STREAM" = "MAED" || "$STREAM" = "MAWV" ]] ; then
+  manncep=$MANNCEP
+  manmfr=$MANMFR
+  mandwd=$MANDWD
+  manukm=$MANUKM
+  inimacons=$INIMACONS
+  nlocgrb=18
+fi
+
+if [[ "$WAMALT" = "yes" ]] ; then
+  laltas=T
+else
+  laltas=F
+fi
+
+if [[ "$WAMSARASS" = "true" ]] ; then
+  lsaras=T
+else
+  lsaras=F
+fi
+
+if [[ $BASETIME -lt $date_ers1_wave ]] ; then
+  laltlrgr=F
+  hscoefcor=1.
+  hsconscor=0.
+  laltcor=F
+  xkappa2=0.
+elif [[ $BASETIME -lt $date_ers2_wave ]] ; then
+# correct ers1 data using a linear regression
+  laltlrgr=T
+  hscoefcor=1.11
+  hsconscor=0.09
+  laltcor=T
+  xkappa2=0.084
+else
+  laltlrgr=F
+  hscoefcor=1.
+  hsconscor=0.
+  laltcor=T
+  xkappa2=0.07
+fi
+
+
+if [[ $WAMRESOL = global50 ]] ; then
+  ishallow=0
+elif [[ $WAMRESOL = global100 ]] ; then
+  ishallow=0
+elif [[ $WAMRESOL = global150 ]] ; then
+  ishallow=1
+elif [[ $WAMRESOL = global300 ]] ; then
+  ishallow=1
+else
+    print - "$0: ERROR -  WAMRESOL=$WAMRESOL.  Invalid resolution."
+    print - "$0: ERROR -  EXIT"
+    exit 1
+fi
+
+cfdbsf=$FDB_ROOT
+cfdb2dsp=$FDB_ROOT
+
+cat > ${ADIR}/WAMINPUT_ANALYSIS <<EOF
+%include <wam_input>
+EOF
+
+chmod g+w ${ADIR}/WAMINPUT_ANALYSIS || true
+ln -s  ${ADIR}/WAMINPUT_ANALYSIS fort.3
+
+#======================================================================
+#
+#  6.  General grid information and model constants.
+#
+#======================================================================
+
+ln -s $DATA/$WAMRESOL/gridglou fort.7
+
+#======================================================================
+#
+#  7.  Common UBUF.
+#
+#======================================================================
+
+ln -s $DATA/$WAMRESOL/ubufglou fort.8
+
+#======================================================================
+#
+#  8.  Get restart files.
+#
+#======================================================================
+
+ln -s ${WDIR}/SGS${BASETIME} specwavein
+ln -s $ADIR/CD${BASETIME} cdwavein
+if [[ -r $ADIR/UWAVE${BASETIME} ]] ; then
+  ln -s $ADIR/UWAVE${BASETIME} uwavein
+fi
+ln -s $ADIR/WIND${BASETIME} sfcwindin
+
+#======================================================================
+#
+#  End of Wave_setup_3v.
+#
+#======================================================================

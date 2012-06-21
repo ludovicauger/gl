@@ -67,13 +67,13 @@ USE YOMPHY   , ONLY : LRAYFM
 USE YOEPHY   , ONLY : LEPHYS   ,LERADI
 USE YOERAD   , ONLY : NAER     ,NMODE    ,NOZOCL   ,&
             &NRADFR   ,NRADPFR  ,NRADPLA  ,NRINT    ,&
-            &NRADNFR  ,NRADSFR  ,NOVLP    ,NRPROMA  ,NRADF2C  ,&
-            &NRADC2F  ,NLW      ,NSW      ,NTSW     ,NCSRADF  ,&
+            &NRADNFR  ,NRADSFR  ,NOVLP    ,NRPROMA  ,&
+            &NLW      ,NSW      ,NTSW     ,NCSRADF  ,&
             &NLNGR1H  ,&
             &LERAD1H  ,LERADHS  ,LEPO3RA  ,LRADLB   ,LONEWSW  ,&
             &LOWASYF  ,LOWHSSS  ,LOIFUEC  ,LECO2VAR           ,&
             &LECSRAD  ,LHVOLCA  ,LNEWAER  ,LRRTM    ,LINHOM   ,&
-            &LRADIP   ,LRADLP   ,LTEMPDS  ,LOPTRPROMA
+            &LRADIP   ,LRADLP   ,LOPTRPROMA
 USE YOERDU   , ONLY : NUAER    ,NTRAER   ,RCDAY    ,R10E     ,&
             &REPLOG   ,REPSC    ,REPSCO   ,REPSCQ   ,REPSCT   ,&
             &REPSCW   ,DIFF
@@ -94,10 +94,8 @@ INTEGER_M :: KULOUT
 REAL_B :: PETAH(KLEV+1)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IGEO, INBLW, IRADFR, IST1HR, ISTNHR
+INTEGER_M :: INBLW, IRADFR, IST1HR, ISTNHR
 
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LLGEOSE, LLGEOSW, LLGMS, LLINDSA, LLMTO
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZSTPHR, ZTSTEP
@@ -142,8 +140,6 @@ LINHOM =.FALSE.
 LRADIP =.TRUE.
 LRADLP =.FALSE.
 
-!- temperature discontinuity at the surface
-LTEMPDS=.FALSE.
 
 !- history of volcanic aerosols, monthly climatol. of tropospheric aerosols
 LHVOLCA=.FALSE.
@@ -158,8 +154,6 @@ NRADFR =-3
 NRADPFR=0
 NRADPLA=15
 NRINT  =4
-NRADF2C=2
-NRADC2F=2
 NUAER  = 24
 NTRAER = 15
 NOVLP = 1
@@ -175,16 +169,6 @@ ELSE
   NRPROMA=64
 ENDIF
 
-!*         1.2      PRESET SWITCHES IN *YOESAT*
-!                   ---------------------------
-
-
-IGEO=0
-LLGEOSE =.FALSE.
-LLGEOSW =.FALSE.
-LLGMS   =.FALSE.
-LLINDSA =.FALSE.
-LLMTO   =.FALSE.
 
 !*         1.3      SET SECURITY PARAMETERS
 !                   -----------------------
@@ -385,11 +369,9 @@ IF (LOUTPUT) THEN
    &,'' NRADPLA = '',I2 &
    &,'' NRINT   = '',I1 &
    &,'' NRPROMA = '',I5 &
-   &,'' NRADF2C = '',I1 &
-   &,'' NRADC2F = '',I1 &
    &)')&
    &NRADFR,NRADPFR,NRADPLA,NRINT,&
-   &NRPROMA,NRADF2C,NRADC2F
+   &NRPROMA
   WRITE(UNIT=KULOUT,FMT='('' LERADHS= '',L5 &
    &,'' LRRTM = '',L5 &
    &,'' LINHOM= '',L5 &
@@ -411,14 +393,6 @@ IF (LOUTPUT) THEN
    &,'' NOVLP   = '',I2 &
    &)')&
    &NOVLP
-  WRITE(UNIT=KULOUT,FMT='('' IGEO  = '',I1 &
-   &,'' LLGEOSE = '',L5 &
-   &,'' LLGEOSW = '',L5 &
-   &,'' LLGMS   = '',L5 &
-   &,'' LLINDSA = '',L5 &
-   &,'' LLMTO   = '',L5 &
-   &)')&
-   &IGEO,LLGEOSE,LLGEOSW,LLGMS,LLINDSA,LLMTO
 ENDIF
 
 !     ------------------------------------------------------------------

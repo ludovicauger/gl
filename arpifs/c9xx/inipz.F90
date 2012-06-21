@@ -45,14 +45,18 @@ SUBROUTINE INIPZ(POCE,PSPCM,KPDG)
 !                            IF LNEWORO .AND..NOT. LELAM)
 ! Modified : 95-12-22 M.Hamrud    Change of XREV,XPDS layout
 ! Modified : 00-09-15 D. Giard    message passing
+! Modified : 01-03-08 S. Alexandru management of the extension zone
+!                                  introduction of sea fraction
+!                                  unified notations for cost functions
+! Modified : 01-11-19 D. Giard    memory saving (allocatable arrays)
 
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGL     ,NDLON
-USE PTRSPOR  , ONLY : XREV     ,XPDS
+USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NDGUX    ,NDLUX
+USE PTRSPOR  , ONLY : XREV     ,XPDS     ,XEXT
 USE YOMLEG   , ONLY : RMU
-USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,RSTRET
+USE YOMGEM   , ONLY : NLOENG   ,NSTAGP   ,NTSTAGP  ,RSTRET
 USE YOMDIL   , ONLY : NPOTYP   ,SLAPO    ,GLAPO    ,SLOPO    ,GLOPO    ,FACDI
 USE YOMCST   , ONLY : RPI
 USE YOMCLA   , ONLY : FACE     ,QMAX     ,QMIN     ,HMIN     ,&
@@ -69,119 +73,201 @@ INTEGER_M :: KPDG
 !     DUMMY REAL SCALARS
 REAL_B :: PSPCM
 
-
-
-REAL_B :: ZSLAC(NDLON),ZSLOC(NDLON),ZCLOC(NDLON)
-REAL_B :: ZSLAR(NDLON),ZSLOR(NDLON),ZCLOR(NDLON)
-REAL_B :: ZRMUP2(NDLON)
-REAL_B :: ZLAMBDA
-
 REAL_B :: POCE(KPDG)
 
+!     LOCAL ARRAYS 
+REAL_B ,ALLOCATABLE :: ZSLAC(:),ZSLOC(:),ZCLOC(:)
+REAL_B ,ALLOCATABLE :: ZSLAR(:),ZSLOR(:),ZCLOR(:)
+REAL_B ,ALLOCATABLE :: ZRMUP2(:)
+REAL_B :: ZOCE(NDLON,NDGL)
+
+INTEGER_M :: IADL(NDGL)
+
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IADR, ID, INDC, INDK, JI, JK
+INTEGER_M :: IADR, INDC, INDK, JI, JL
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZC12M1, ZC12P1, ZC2, ZC22M1, ZC22P1, ZC2M1,&
-          &ZC2P1, ZDEUPI, ZFACDN, ZFAK, ZFPRIM1, ZFPRIM2, &
-          &ZINCOC, ZMU, ZPIS2, ZRMUP1
-
+         &ZC2P1, ZFACDN, ZFAK, ZFPRIM1, ZFPRIM2, &
+         &ZMU, ZPIS2, Z2PI, ZRMUP1, ZLAMBDA
 
 !     ------------------------------------------------------------------
 
 !*    1. SET INITIAL VALUES.
 !        -------------------
 
-ID= 1
+!*    1.1. MANAGEMENT OF ADDRESSES
 
-ZPIS2 = RPI/_TWO_
-ZDEUPI = _TWO_*RPI
-ZFACDN =FACDI*SQRT(FACE)
-ZC12M1 =ZFACDN*ZFACDN - _ONE_
-ZC12P1 =ZFACDN*ZFACDN + _ONE_
-ZC22M1 =FACDI*FACDI - _ONE_
-ZC22P1 =FACDI*FACDI + _ONE_
+IF (LELAM) THEN
+  IADL(1:NDGL)=NTSTAGP(1:NDGL)-1
+ELSE
+  IADL(1:NDGL)=NSTAGP(1:NDGL)-1
+ENDIF  
+
+!*    1.2. MANAGEMENT OF SEA-FRACTION
+
+ZOCE(:,:)= _ZERO_
+
+IF (LELAM) THEN
+  DO JL=1,NDGUX
+    DO JI=1,NDLUX
+      ZOCE(JI,JL)= POCE((JL-1)*NDLUX+JI)
+    ENDDO
+  ENDDO
+ELSE
+  INDK= 0
+  DO JL=1,NDGL
+    DO JI=1,NLOENG(JL)
+      INDC= INDK+JI
+      ZOCE(JI,JL)= POCE(INDC)
+    ENDDO
+    INDK= INDK+NLOENG(JL)
+  ENDDO
+ENDIF
+
+!*    1.3. MANAGEMENT OF EXTENSION ZONE
+
+XEXT(:,:)= _ONE_
+
+!XEXT(:,:)= -ZERO_
+!IF (LELAM) THEN
+!  DO JL=1,NDGUX
+!    DO JI=1,NDLUX
+!      XEXT(JI,JL)= _ONE_
+!    ENDDO
+!    DO JI=NDLUX+1,NDLON
+!      XEXT(JI,JL)= _ZERO_
+!    ENDDO
+!  ENDDO
+!  DO JL=NDGUX+1,NDGL
+!    DO JI=1,NDLON
+!      XEXT(JI,JL)= _ZERO_
+!    ENDDO
+!  ENDDO
+!ELSE
+!  DO JL=1,NDGL
+!    DO JI=1,NLOENG(JL)
+!     XEXT(JI,JL)= _ONE_
+!    ENDDO
+!  ENDDO
+!ENDIF
+
+!     ------------------------------------------------------------------
+
+!*    2. OLD COST FUNCTION. 
+!        ------------------
 
 IF (.NOT.LNEWORO.AND..NOT.LNEWORO2) THEN
 
-!     ------------------------------------------------------------------
+!*    2.1. CALCULATION OF THE LOCAL DILATATION FACTOR.
 
-!*    2. CALCULATION OF THE LOCAL DILATATION FACTOR.
-!        -------------------------------------------
+  IF (LELAM) THEN
+     DO JL=1,NDGL
+       DO JI=1,NLOENG(JL)
+         IADR= JI+IADL(JL)
+         XPDS(IADR)= _ONE_
+       ENDDO
+     ENDDO
+  ELSE
+    ALLOCATE ( ZSLAC(NDLON) )
+    ALLOCATE ( ZSLOC(NDLON) )
+    ALLOCATE ( ZCLOC(NDLON) )
+    ALLOCATE ( ZSLAR(NDLON) )
+    ALLOCATE ( ZSLOR(NDLON) )
+    ALLOCATE ( ZCLOR(NDLON) )
+    ALLOCATE ( ZRMUP2(NDLON) )
 
-  DO JK=1,NDGL
-    DO JI=1,NLOEN(JK)
-      ZLAMBDA = (ZDEUPI/REAL(NLOEN(JK),JPRB)) * REAL(JI-1,JPRB)
-      ZSLAC(JI) = RMU(JK)
-      ZCLOC(JI) = COS(ZLAMBDA)
-      ZSLOC(JI) = SIN(ZLAMBDA)
-      ZRMUP2(JI) = - SIN(ZPIS2 - ASIN(RMU(JK))) * ZCLOC(JI)
+    ZPIS2= RPI/_TWO_
+    Z2PI= _TWO_*RPI
+    ZFACDN= FACDI*SQRT(FACE)
+    ZC12M1= ZFACDN*ZFACDN - _ONE_
+    ZC12P1= ZFACDN*ZFACDN + _ONE_
+    ZC22M1= FACDI*FACDI - _ONE_
+    ZC22P1= FACDI*FACDI + _ONE_
+
+    DO JL=1,NDGL
+      DO JI=1,NLOENG(JL)
+        ZLAMBDA= (Z2PI/REAL(NLOENG(JL),JPRB)) * REAL(JI-1,JPRB)
+        ZSLAC(JI)= RMU(JL)
+        ZCLOC(JI)= COS(ZLAMBDA)
+        ZSLOC(JI)= SIN(ZLAMBDA)
+        ZRMUP2(JI)= - SIN(ZPIS2 - ASIN(RMU(JL))) * ZCLOC(JI)
+      ENDDO
+      CALL TRACARE(ZSLAC,ZSLOC,ZCLOC,ZSLAR,ZSLOR,ZCLOR,NLOENG(JL)&
+                 &,SLAPO,GLAPO,SLOPO,GLOPO,FACDI,NPOTYP)
+      CALL TRARECA(ZSLAC,ZSLOC,ZCLOC,ZSLAR,ZSLOR,ZCLOR,NLOENG(JL)&
+                 &,SLAPO,GLAPO,SLOPO,GLOPO,ZFACDN,NPOTYP)
+      DO JI=1,NLOENG(JL)
+        ZRMUP1= - SIN(ZPIS2 - ASIN(ZSLAC(JI))) * ZCLOC(JI)
+        ZFPRIM1= ((ZC12P1 + ZC12M1*ZRMUP1)*_HALF_/ZFACDN)**2
+        ZFPRIM2= ((ZC22P1 + ZC22M1*ZRMUP2(JI))*_HALF_/FACDI)**2
+        IADR= JI+IADL(JL)
+        XPDS(IADR)= ZFPRIM1/ZFPRIM2
+      ENDDO
     ENDDO
-    CALL TRACARE(ZSLAC,ZSLOC,ZCLOC,ZSLAR,ZSLOR,ZCLOR,NLOEN(JK)&
-               &,SLAPO,GLAPO,SLOPO,GLOPO,FACDI,NPOTYP)
-    CALL TRARECA(ZSLAC,ZSLOC,ZCLOC,ZSLAR,ZSLOR,ZCLOR,NLOEN(JK)&
-               &,SLAPO,GLAPO,SLOPO,GLOPO,ZFACDN,NPOTYP)
-    DO JI=1,NLOEN(JK)
-      ZRMUP1 = - SIN(ZPIS2 - ASIN(ZSLAC(JI))) * ZCLOC(JI)
-      ZFPRIM1 = ((ZC12P1 + ZC12M1*ZRMUP1)*_HALF_/ZFACDN)**2
-      ZFPRIM2 = ((ZC22P1 + ZC22M1*ZRMUP2(JI))*_HALF_/FACDI)**2
-      XPDS(JI+NSTAGP(JK)-ID) = ZFPRIM1 / ZFPRIM2
-    ENDDO
-  ENDDO
 
-!     ------------------------------------------------------------------
+    DEALLOCATE ( ZSLAC )
+    DEALLOCATE ( ZSLOC )
+    DEALLOCATE ( ZCLOC )
+    DEALLOCATE ( ZSLAR )
+    DEALLOCATE ( ZSLOR )
+    DEALLOCATE ( ZCLOR )
+    DEALLOCATE ( ZRMUP2 )
+  ENDIF
 
-!*    3. INCREASE OF THE WEIGHTS OVER OCEANS.
-!        ------------------------------------
+!*    2.2. INCREASE OF THE WEIGHTS OVER OCEANS.
 
-  ZINCOC=XINCOC
-  INDK=0
-  DO JK=1,NDGL
-    DO JI=1,NLOEN(JK)
-      INDC=INDK+JI
-      IADR=JI+NSTAGP(JK)-ID
-      IF (POCE(INDC) > PSPCM) THEN
-        XPDS(IADR) = ZINCOC*XPDS(IADR)
+  DO JL=1,NDGL
+    DO JI=1,NLOENG(JL)
+      IADR= JI+IADL(JL)
+      IF (ZOCE(JI,JL) > PSPCM) THEN
+        XPDS(IADR)= XINCOC*XPDS(IADR)
       ENDIF
     ENDDO
-    INDK=INDK+NLOEN(JK)
   ENDDO
 
 !     ------------------------------------------------------------------
 
-!*    4  NEW COST FUNCTIONS.
-!        -------------------
+!*    3. NEW COST FUNCTION : BOUTELOUP.
+!        ------------------------------
 
 ELSEIF ( LNEWORO.AND..NOT.LNEWORO2 ) THEN
 
-  ZC2P1=RSTRET*RSTRET+_ONE_
-  ZC2M1=RSTRET*RSTRET-_ONE_
+  ZC2P1= RSTRET*RSTRET+_ONE_
+  ZC2M1= RSTRET*RSTRET-_ONE_
   ZC2  = ZC2M1/ZC2P1
-  DO JK=1,NDGL
+  DO JL=1,NDGL
     IF (LELAM) THEN
-      ZFAK=_ONE_
+      ZFAK= _ONE_
     ELSE
-      ZMU=(RMU(JK)-_ONE_)/(ZC2P1+RMU(JK)*ZC2M1)
-      ZFAK=_ONE_+ZC2*ZMU
+      ZMU= (RMU(JL)-_ONE_)/(ZC2P1+RMU(JL)*ZC2M1)
+      ZFAK= _ONE_+ZC2*ZMU
     ENDIF
-    DO JI=1,NLOEN(JK)
-      IADR=JI+NSTAGP(JK)-ID
-      XPDS(IADR)=QMIN +(QMAX-QMIN)*ZFAK*EXP(-ABS(XREV(IADR))/HMIN)
+    DO JI=1,NLOENG(JL)
+      IADR= JI+IADL(JL)
+      XPDS(IADR)= QMIN +(QMAX-QMIN)*ZFAK*EXP(-ABS(XREV(IADR))/HMIN)&
+                                  &*(_ONE_+XINCOC*ZOCE(JI,JL))
     ENDDO
   ENDDO
 
+!     ------------------------------------------------------------------
+
+!*    4. NEW COST FUNCTION : JERCZYNSKI.
+!        -------------------------------
+
 ELSEIF ( LNEWORO2.AND..NOT.LNEWORO ) THEN
 
-  ZC2=(RSTRET*RSTRET-_ONE_)/(RSTRET*RSTRET+_ONE_)
-  DO JK=1,NDGL
+  ZC2= (RSTRET*RSTRET-_ONE_)/(RSTRET*RSTRET+_ONE_)
+  DO JL=1,NDGL
     IF (LELAM) THEN
-      ZFAK=_ONE_
+      ZFAK= _ONE_
     ELSE
-      ZFAK=_ONE_+ZC2*((RMU(JK)-1)/_TWO_)
+      ZFAK= _ONE_+ZC2*((RMU(JL)-_ONE_)/_TWO_)
     ENDIF
-    DO JI=1,NLOEN(JK)
-      IADR=JI+NSTAGP(JK)-ID
-      XPDS(IADR)=_ONE_+(XINCOC-_ONE_)*ZFAK*EXP(-ABS(XREV(IADR))/HMIN)
+    DO JI=1,NLOENG(JL)
+      IADR= JI+IADL(JL)
+      XPDS(IADR)= (QMIN+(QMAX-QMIN)*ZFAK*EXP(-ABS(XREV(IADR))/HMIN))&
+                 &*(_ONE_+XINCOC*ZOCE(JI,JL))
     ENDDO
   ENDDO
 

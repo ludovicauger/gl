@@ -1,0 +1,140 @@
+:
+#getdata       version: 20010703
+#=============================================
+#
+#    Script getdata                                                    
+#    --------------                                                     
+#    setup initial data for specified experiment
+#    if start from restart or specific additional data needed
+#
+#    Usage  :  getdata [-r] [-m] [-s] [-e]
+#    -----   
+#    Parameters:                                                  
+#    ----------                                                        
+#
+#    [-s] : get singular vector file(s)
+#    [-m] : get rpertfile     
+#    [-r] : start from restart files 
+#    [-e] : get only evolved sv
+#
+#    Author: Nils Wedi
+#=============================================
+set -ex
+
+USAGE1="$0 [-r] [-s svpath || -m rpertpath] [-e]"
+errflg=0
+ifrf=no
+rpertpath=none
+evo_only=no
+svpath=none
+
+while getopts s:m:re option
+do
+   case $option in
+   r)  ifrf=yes;;
+   s)  svpath=$OPTARG;;
+   m)  rpertpath=$OPTARG;;
+   e)  evo_only=yes;;
+   \?) errflg=1;;
+   esac
+done
+
+if [ $errflg -ne 0 ] ; then
+  echo $USAGE1 >&2
+  exit 1
+fi
+
+if [ "$svpath" = "default" ] ; then
+  svpath=$FSDIR
+fi
+
+if [ $CLASS = od ] ; then
+  svpath=`dirname $FSDIR`
+fi
+
+if [ "$ifrf" = "no" ] ; then
+  evodir=$(NEWWDIR -$EPSEVOTIME)
+  CHECK_DIR $evodir
+  evodate=$(newdate $BASETIME -$EPSEVOTIME)
+fi
+
+svadd=""
+lcheck=`echo $svpath | grep emos || echo none`
+if [ $CLASS = od ] || [ "$lcheck" != "none" ] ; then
+  evodate=$(substring $evodate 1 6)/$(substring $evodate 7 10)
+  svadd=/$(substring $BASETIME 1 6)/$(substring $BASETIME 7 10)
+  evopath=$svpath/$evodate
+else
+  evopath=`dirname $svpath`/$evodate
+fi
+
+set -v
+#=============================================
+#  IFRF == yes
+#=============================================
+set +v
+
+if [ $ifrf = yes ] ; then
+  old=`pwd`
+  cd $WDIR
+  GET indata_r1
+  GET indata_r2
+  vfl_cpio -iduv < indata_r1
+  vfl_cpio -iduv < indata_r2
+  /bin/rm -f indata_r1 indata_r2 || true
+  cd $old
+else
+#=============================================
+# EPS related 
+#=============================================
+
+  if [ $rpertpath != none ] ; then
+    GETSV $rpertpath rpert
+  else
+
+    if [ $EPSHEM -eq 1 -o $EPSHEM -eq 3 ] ; then
+
+      if [ $evo_only = no ] ; then
+        [ -f svifs ] || GETSV $svpath$svadd svifs
+      fi
+
+      if [ $EPSEVO -eq 1 ] ; then
+      #===============
+      # evolved NH SVs
+      #===============
+        [[ -f $evodir/svevo ]] || GETSV $evopath $evodir/svevo
+      fi
+    fi
+
+    if [ $EPSHEM -eq 2 -o $EPSHEM -eq 3 ] ; then
+
+      if [ $evo_only = no ] ; then
+        [ -f svifss ] || GETSV $svpath$svadd svifss 
+      fi
+
+      if [ $EPSEVO -eq 1 ] ; then
+      #===============
+      # evolved SH SVs
+      #===============
+        [[ -f $evodir/svevos ]] || GETSV $evopath $evodir/svevos
+      fi
+    fi
+  fi
+
+# get tropical SVs
+  if [ $EPSTROP -eq 1 ] ; then
+    if [[ ! -f target_areas ]] ; then
+      ecp -o ec:$svpath/target_areas target_areas
+    fi
+    arealist=`cat target_areas`
+    jsv=0
+    for TARGET in $arealist
+    do
+      jsv=`expr ${jsv} + 1`
+      if [[ ! -f svifs${jsv} ]] ; then
+        ecp -o ec:$svpath/svifs${jsv} svifs${jsv}
+      fi
+    done
+  fi
+
+fi # not restart

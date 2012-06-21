@@ -5,8 +5,12 @@
 
 #define MAXSHIFT 16777216U
 #define HDRLEN 3
+
 #define PCMA   1346587969U   /* 'PCMA' */
 #define ALGN   1095518030U   /* 'ALGN' */
+
+#define AMCP   1095582544U   /* 'AMCP' alias 'PCMA' in little vs. big-endian detection */
+#define NGLA   1313295425U   /* 'NGLA' alias 'ALGN' */
 
 extern int pcma_blocksize;
 extern int pcma_verbose;

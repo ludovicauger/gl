@@ -67,7 +67,7 @@ USE YOMCST   , ONLY : RPI
 USE YOMGEM   , ONLY : NSTAGP   ,NGPTOT   ,NGPTOTG
 USE YOMLEG   , ONLY : RLATI
 USE YOMLUN   , ONLY : NULOUT
-USE YOMJG    , ONLY : LUVPAT   ,LCFCE    ,FCEMN    ,FGMWNE  ,NOFCEF
+USE YOMJG    , ONLY : LCFCE    ,FCEMN    ,FGMWNE  ,NOFCEF
 USE YOMFCEB  , ONLY : NFCEBVO  ,NFCEBZ   ,FCEBUF
 USE YOMMP    , ONLY : MYSETB   ,NSTA     ,NONL     ,NPTRFLOFF
 USE YOMGC    , ONLY : GAW
@@ -103,11 +103,7 @@ END INTERFACE
 !*    0.2   Vertically integrate height or vorticity, and normalize it.
 !           -----------------------------------------------------------
 
-IF (LUVPAT) THEN
-  ZFCEVO  => ZFCE(:,NFCEBVO+1:NFCEBVO+NFLEVG)
-ELSE
-  ZFCEHGT => ZFCE(:,NFCEBZ +1:NFCEBZ +NFLEVG)
-ENDIF
+ZFCEVO  => ZFCE(:,NFCEBVO+1:NFCEBVO+NFLEVG)
 
 IVAR=3
 ZSUMP=0.0_JPRB
@@ -139,11 +135,7 @@ ELSE
       FGMWNE(JKGLO-1+JK) = _ZERO_
       
       DO JLEV=1,NFLEVG
-        IF (LUVPAT) THEN
-          ZVAR = (ZFCEVO(JK,JLEV)/FCEMN%VO(JLEV))**2
-        ELSE
-          ZVAR = (ZFCEHGT(JK,JLEV)/FCEMN%Z(JLEV))**2
-        ENDIF
+        ZVAR = (ZFCEVO(JK,JLEV)/FCEMN%VO(JLEV))**2
         FGMWNE(JKGLO-1+JK) = FGMWNE(JKGLO-1+JK) + ZVAR
       ENDDO
 

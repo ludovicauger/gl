@@ -1,0 +1,134 @@
+:
+#mkabs_fc          version:  20010813
+#=============================================
+#
+#    Script mkabs_fc                                                     
+#    ---------------                                                     
+#                                                                      
+#      make IFS absolute NCONF=1
+#                                                                
+#    Usage  :   mkabs_fc [-P if not parallel build]
+#    -----                                                             
+#                                                                      
+#    Parameters: None                                                 
+#    ----------                                                        
+#
+#    Bjorn Hansen    Feb 1998   Use libifsio instead of libfdb
+#    Tim Stockdale   Jul 1999   New option for non-parallel build
+#
+#=============================================
+set -ex
+
+USAGE1="$0 [-n]"
+nonp=""
+errflg=0
+
+while getopts n option
+do
+   case $option in
+   n)  nonp="np";; 
+   \?) errflg=1;;
+   esac
+done
+
+if [ $errflg -ne 0 ] ; then
+  echo $USAGE1 >&2
+  exit 1
+fi
+
+set -v
+#=============================================
+#
+# 3.  Loading sequence
+#
+#=============================================
+set +v
+
+for ptype in p $nonp
+do
+  if [ $ptype = np ] ; then
+    psuffix="np"
+    pmpi="-lmpi_serial"
+    ploadopt=""
+  else
+    psuffix=""
+    pmpi=-lmpi
+    ploadopt=",-P"
+  fi
+
+  if [ $WAVE = yes ] ; then
+    wavelib="-lwam"
+  else
+    wavelib=""
+  fi
+
+  ar -xv $LIBS/libifs.a master.o
+
+  if [ ${ARCH} = fujitsu ] ; then
+
+    if [ $SCHOST = vpp5000 ] ; then
+      if [ $ptype = np ] ; then
+        pmp=""
+      else
+        pmp="-lmpvp"
+      fi
+      $FRT -Wl,-m${ploadopt} -X9 -o ${BINS}/ifsMASTER$psuffix master.o \
+      -L$LIBS -lifs -ltrans $wavelib -lobsort -lobsproc \
+              -lsatrad -lssmicode -lifs -lifsaux -lifs -lodb \
+              -lec -lemos -lnag -llapack -lifsio -ldummy -lblas $pmpi \
+              -Wl,-dy  -llang0 \
+              $pmp -lssl2vp -ldl -lodbdummy -lgen > ${LOGS}/load.map
+    else
+
+      if [ $ptype = np ] ; then
+        pmp=""
+      else
+        pmp="-lmp2.2.1x"
+      fi
+      $FRT -Wl,-m${ploadopt} -X9 -o ${BINS}/ifsMASTER$psuffix master.o \
+      -L$LIBS -lifs -ltrans $wavelib -lobsort -lobsproc \
+              -lsatrad -lssmicode -lifs -lifsaux -lifs -lodb \
+              -lec -lemos -lnag.MISSING_LAPACK_ROUTINES -llapack \
+              -lifsio $pmpi -ldummy -lblas  \
+      -Wl,-dy /usr/lang/lib/libcvp.a  \
+      -L/opt/tools/lib $pmp -lssl2vp -ldl -lodbdummy -lgen> ${LOGS}/load.map  
+    fi
+
+  elif [ ${ARCH} = rs6000 ] ; then
+    LDRFLG="-qsmp=noauto -qextname -bmaxdata:0x70000000 -bloadmap:map"
+    if [ $ptype = np ] ; then
+      LD=xlf90_r
+    else
+      LD=mpxlf90_r
+    fi
+    $LD -o ${BINS}/ifsMASTER$psuffix $LDRFLG \
+      master.o \
+      -L$LIBS -lifs -ltrans $wavelib -lobsort -lobsproc \
+              -lsatrad -lssmicode -lsatrad -lifs -lifsaux -lifs -lodb \
+              -lec -lemos -lnag -llapack    \
+              -lifsio -lfdb -ldummy -lblas  \
+              -lodbdummy > ${LOGS}/load.map  
+
+  elif [ ${ARCH} = sgimips ] ; then
+    $FRT -o ${BINS}/ifsMASTER master.o -mips4 -Wl,-m \
+         -L$LIBS -lifs -ltrans $wavelib -lobsort -lobsproc \
+           -lsatrad -lssmicode -lifs -lifsaux -lifs -lodb \
+           -lec -lemos -lnag /cc/rd/lib/lapack.a -lifsio $pmpi \
+           -ldummy -lffio -lblas -lodbdummy -lgen -lfpe > ${LOGS}/load.map
+  else
+    echo "unknown architecture $ARCH"
+    exit 1
+  fi
+
+
+  if [ "$psuffix" = "" ] ; then
+    cat  ${LOGS}/load.map
+  fi
+done
+
+ls -ltr
+/bin/rm *.o || true
+
+cd ${BINS}
+ls -ltr
+

@@ -110,8 +110,6 @@ ELSEIF(CD_MODE == 'QSCAT' )THEN
 ENDIF
 WRITE(NULOUT,'('' *** PERFORM GLOBAL '',A5,'' QUALITY CONTROL '')') CD_MODE
 WRITE(NULOUT,*) ' Total and type-restricted # of DATA: ',KLEN,COUNT(LL_TYPE)
-!IF(CD_MODE == 'QSCAT') WRITE(NULOUT,*) ' MLNKH2B: ', &
-!    &  MLNKH2B(1:KLEN),MLNKH2B(2:(KLEN+1))-MLNKH2B(1:KLEN)
 
 !     ------------------------------------------------------------------
 
@@ -137,9 +135,9 @@ OBS_LOOP1: DO JOBS = 1, KLEN
 !                 This should be taken care of by BLACKLIST!
 !
 ! 1 2 3 4 5 6 7 8 91011121314151617181920212223242526272829303132333435363738
-! x x                                                                     x x
+! x x x x                                                             x x x x
 
-    IF( ICELLN <= 2 .OR.  ICELLN >= 37 ) THEN
+    IF( ICELLN <= 4 .OR.  ICELLN >= 35 ) THEN
       MOBHDR(JOBS,MDBRST)  = ICHSTAT_REJECT( MOBHDR(JOBS,MDBRST))
       CALL SRGEVENT('SET E',MOBHDR(JOBS,MDBREV2),NR2EVENT(3,IOTSQNO),1)
     ENDIF
@@ -195,12 +193,14 @@ OBS_LOOP1: DO JOBS = 1, KLEN
       MOBODY(IBODY,MDBDEV1) = ICHEV1( MOBODY(IBODY,MDBDEV1),ND1EVENT(19))
     ENDDO
 
-!*          1.2.6 Reject rain contaminated QuikSCAT data
+!*          1.2.6 Reject QuikSCAT data
+!*                when more than one 25km box is rain contaminated
+!*                do not discriminate on number of 25-cells that
+!*                were removed due to rain contamination
 
-126 IF(ZRAIN /= RMDI .AND. NINT(ZRAIN) > 0) THEN
+126 IF(ZRAIN /= RMDI .AND. MOD(NINT(ZRAIN),5) > 1) THEN
       MOBHDR(JOBS,MDBRST)  = ICHSTAT_REJECT( MOBHDR(JOBS,MDBRST))
       CALL SRGEVENT('SET E',MOBHDR(JOBS,MDBREV2),NR2EVENT(4,IOTSQNO),1)
-      WRITE(NULOUT,'(''RAIN CONTAMINATED QSCAT REPORT REJECTED'')')
     ENDIF
 
   ELSE

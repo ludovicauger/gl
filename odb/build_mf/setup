@@ -209,7 +209,7 @@ EOF
   \rm gettod.F90 
 
   run "$VCCNAME -c $VCCFLAGS $VCCINCL $(\ls -1 *.c | sed 's/ioassign\.c//')"
-  run "$VCCNAME $VCCINCL $VCCFLAGS $VCCLDFLAGS ioassign.c *.o -o ioassign"
+  run "$VCCNAME $VCCINCL $VCCFLAGS -Wl,-dy -lvfl ioassign.c *.o -o ioassign"
 
   [ $? -ne 0 ] && Exit "errors occured while building 'ioassign' - abort"
 
@@ -281,7 +281,7 @@ cat odb.h | \
 export ODB_SETUP_SHELL=/bin/ksh
 export ODB_COMPILER_FLAGS=$ROOTDIR/build/odb98.flags
 export ODB_IOASSIGN_PARAMS=$ODB_IOASSIGN_PARAMS
-export ODB_IOASSIGN_MAXPROC=$ODB_IOASSIGN_MAXPROC
+export ODB_IOASSIGN_MAXPROC=256
 export ODB_CC="$VCCNAME $VCCFLAGS"
 
 for flag in CCMA ECMA ECMASCR;do

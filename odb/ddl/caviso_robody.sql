@@ -11,7 +11,9 @@ CREATE VIEW caviso_robody AS
          anflag,
          press,
          press_rl,
+#ifdef CANARI
          mf_log_p,
+#endif
          obsvalue,
          an_depar,
          fg_depar,

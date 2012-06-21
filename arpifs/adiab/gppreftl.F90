@@ -67,14 +67,16 @@ SUBROUTINE GPPREFTL(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,&
 !        Original : 92-11-23
 !        Modified : 95-01-31 by Radmila Bubnova: correction in the case
 !                            of the other approximation of d (ln p).
-!     ------------------------------------------------------------------
+!        Modified : 2000-11 by Agathe Untch: vertical finite element scheme
+!     ---------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : LAPRXPK
 USE YOMDYN   , ONLY : NDLNPR
 USE YOMCST   , ONLY : RD       ,RCVD
-
+USE YOMCVER  , ONLY : LVERTFE
+USE YOMGEM   , ONLY : VAF      ,VBF
 
 IMPLICIT NONE
 
@@ -157,11 +159,17 @@ IF (.NOT.LAPRXPK) THEN
     ENDDO
   ENDIF
 ELSE
-  DO JLEV=1,KFLEV
-    DO JLON=KSTART,KPROF
-      PRESF(JLON,JLEV)=(PRESH(JLON,JLEV-1)+PRESH(JLON,JLEV))*_HALF_
+  IF(LVERTFE) THEN
+    DO JLEV=1,KFLEV
+      PRESF(KSTART:KPROF,JLEV)=VBF(JLEV)*PRESH(KSTART:KPROF,KFLEV)
     ENDDO
-  ENDDO
+  ELSE
+    DO JLEV=1,KFLEV
+      DO JLON=KSTART,KPROF
+        PRESF(JLON,JLEV)=(PRESH(JLON,JLEV-1)+PRESH(JLON,JLEV))*_HALF_
+      ENDDO
+    ENDDO
+  ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------

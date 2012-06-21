@@ -1,0 +1,77 @@
+%manual
+DESCRIPTION
+
+  cmaobs - Prepare the observations before makecma
+
+DEPENDS ON
+
+  family obs: in operations/parallel suite  task get
+              in e-suite                    task fetch
+
+CONSOLE
+
+  Do NOT set the task complete.
+  This requires analyst call-out.
+   
+METAPS 
+
+  To run the cmaobs without the TOVS data, do the following in XCdp:
+
+    Edit the task with Pre-process switch on in order to get the
+    script included.
+
+    Search for the text tovs_bufr and edit the line to say it is
+    .false.
+
+    Submit the jobs. (This will not change the script for other cycles)
+
+  Runs on an IOPE.
+
+  This task needs to know the number of PEs used by makecma and ifsvar.
+  That is in the config.h (NPROCA, at the moment NPROCB is always 1)
+
+%end
+%include <qsub.h>
+# QSUB -lT 1000
+# QSUB -lt 990
+# QSUB -lM 200Mb 
+# QSUB -lV 100Mb
+
+[[ $ARCH != sgimips ]]  &&  TMPDIR=$MRFSDIR
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/cmaobs  <<\_eof_cmaobs
+%include <cmaobs>
+_eof_cmaobs
+
+cat  >$TMPDIR/getbias  <<\_eof_getbias
+%include <getbias>
+_eof_getbias
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Single processor part of observation preparation
+#========================================================================
+
+if [[ $FSFAMILY = "/snow" ]] ; then
+  flags="-m snow -c"
+elif [[ $FSFAMILY = "/sv" ]] ; then
+  flags="-m sv"
+  NPROC=$NPES_SV
+else
+  flags=""
+fi
+
+cmaobs $flags
+
+%include <endt.h>

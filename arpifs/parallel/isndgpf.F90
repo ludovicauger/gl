@@ -1,37 +1,14 @@
-SUBROUTINE ISNDGPF(PSND,PFLD,KPARAM,KLEVEL)
-
-!**** *isndgpf * - Routine to distribute an input grid point field
+SUBROUTINE ISNDGPF(PSND,PFLD)
 
 !     Purpose.
 !     --------
-! distribute and send an input grid point field to the required processors, 
-! as per the NPRGPNS/NPRGPEW distribution.
+!     Distribute and send an input grid point field to the required
+!     processors, as per the NPRGPNS/NPRGPEW distribution.
 
-!**   Interface.
-!     ----------
-!        *CALL* *isndgpf *
-
-!        Explicit arguments :
-!        --------------------
-!        PSND   : grid point field to distribute
-!        PFLD   : if nproc is 1 then PFLD is the distributed field
-!        KPARAM : grib code or other code to discriminate field
-!                 from other fields being distributed and buffered
-!        KLEVEL : field level (this should be 0 for surface fields)
-
-!        Implicit arguments :
-!        --------------------
-
-!     Method.
-!     -------
-!        See documentation
-
-!     Externals.   NONE.
-!     ----------
-
-!     Reference.
-!     ----------
-!        ECMWF Research Department documentation of the IFS
+!     Explicit arguments :
+!     --------------------
+!     PSND   : grid point field to distribute
+!     PFLD   : if nproc is 1 then PFLD is the distributed field
 
 !     Author.
 !     -------
@@ -40,8 +17,9 @@ SUBROUTINE ISNDGPF(PSND,PFLD,KPARAM,KLEVEL)
 !     Modifications.
 !     --------------
 !        Original : 96-03-19
-!    R. El Khatib : 99-12-28 remove poles rows
+!        R. El Khatib : 99-12-28 remove poles rows
 !        D.Dent   : 00-09-01  MPE to MPL conversion
+!        Y.Tremolet: 01-01-19 cleaning
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -49,24 +27,20 @@ SUBROUTINE ISNDGPF(PSND,PFLD,KPARAM,KLEVEL)
 USE YOMMP    , ONLY : NPRCIDS  ,NSTA     ,NONL     ,NPTRFRSTLAT,&
             &NFRSTLAT ,NLSTLAT
 USE YOMTAG   , ONLY : MTAGDISTGP
-USE YOMMPI   , ONLY : MREALT
 USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW
-USE YOMDIM   , ONLY : NFLEVG
 USE YOMGEM   , ONLY : NLOENG   ,NGPTOTMX ,NGPTOTG
 USE MPL_MODULE
 
-
 IMPLICIT NONE
-
 
 REAL_B,INTENT(IN)     :: PSND (NGPTOTG)
 REAL_B,INTENT(OUT)    :: PFLD (NGPTOTMX)
-INTEGER_M,INTENT(IN)  :: KPARAM,KLEVEL
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IERR, IGL1, IGL2, IGLOFF, ILAST, ILEN, ILOFF,&
+INTEGER_M :: IGL1, IGL2, IGLOFF, ILAST, ILEN, ILOFF,&
              &IOFF, ISND, ITAG, J, JA, JB, JGL, JLON
 
+!     ------------------------------------------------------------------
 
 DO JB=1,NPRGPEW
   DO JA=1,NPRGPNS

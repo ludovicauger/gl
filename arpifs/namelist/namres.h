@@ -6,7 +6,6 @@
 
 
 ! NFRRES = RESTART FILE INTERVAL
-! NUMRFS = NUMBER OF CONCURRENT RESTART FILES BEFORE DELETION
 ! NRESTS = LIST OF RESTART TIMES
 !       (1) = NR (positive),
 !          THEN NRESTS(2..)*NR  DEFINES time-steps for RESTART FILE CREATION
@@ -18,7 +17,7 @@
 #endif
 
 !     ------------------------------------------------------------------
-NAMELIST/NAMRES/NFRRES,NUMRFS,NRESTS,LSDHM
+NAMELIST/NAMRES/NFRRES,NRESTS,LSDHM
 
 !     ------------------------------------------------------------------
 

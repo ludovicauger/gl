@@ -1,0 +1,68 @@
+%manual
+
+  targets - create target areas for SV targeting
+
+%end
+
+%include <qsub.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <tmpdir.h>
+
+YYYYMM=`echo ${BASETIME} | cut -c 1-6`
+DDHH=`echo ${BASETIME} | cut -c 7-10`
+ecp -o ec:/emos/0001/$YYYYMM/$DDHH/storm BUFRFILE
+if [ -s BUFRFILE ] ; then
+  bufr_nt1 -i BUFRFILE -o BUFRFILE_SPLIT
+  # creates ts_list
+  bufrpr.exe
+  numrep=1
+  PUT ts_list
+else
+  numrep=0
+fi
+
+# creates target_areas, uses file ts_list
+find_target_area -i $numrep
+
+PUT target_areas
+split -1 target_areas target
+arealist=`cat target_areas`
+jsv=0
+for TARGET in $arealist
+do
+  jsv=$((jsv + 1))
+  [ $jsv -eq 1 ] && mv targetaa $SCRATCH/target${EXPVER}${BASETIME}1
+  [ $jsv -eq 2 ] && mv targetab $SCRATCH/target${EXPVER}${BASETIME}2
+  [ $jsv -eq 3 ] && mv targetac $SCRATCH/target${EXPVER}${BASETIME}3
+  [ $jsv -eq 4 ] && mv targetad $SCRATCH/target${EXPVER}${BASETIME}4
+done
+
+missing=""
+while [[ $jsv -lt 4 ]] ; do 
+  jsv=$((jsv + 1))
+  missing="$missing $jsv"
+done
+
+sms_prog=%SMS_PROG%
+
+cdp << EOF
+
+define ERROR {
+  if(rc==0) then exit 1
+  endif
+}
+
+set SMS_PROG $sms_prog
+login %SMSNODE% %USER% 1 ; ERROR
+suites -s %SUITE%
+loop task ( $missing ) do
+  force complete /%SUITE%/%FAMILY%/sv\$task
+endloop
+exit
+
+EOF
+
+%include <endt.h>

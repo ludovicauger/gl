@@ -1,0 +1,36 @@
+%manual
+DESCRIPTION
+
+  xsectMonthly - Plot monthly mean cross-sections
+
+DEPENDS ON
+
+  monthlyFiles/monthlyPlots/crossSections/xsectMonthly
+
+%end
+
+%include <qsub.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+cd $TMPDIR
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/xsectMonthly  <<\_eof_xsectMonthly
+%include <xsectMonthly>
+_eof_xsectMonthly
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Plot monthly mean cross-sections
+#========================================================================
+
+xsectMonthly
+
+%include <endt.h>

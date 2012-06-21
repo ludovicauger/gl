@@ -1,4 +1,4 @@
-SUBROUTINE LAINOR(LDFULLIMP &
+SUBROUTINE LAINOR(CDCONF,LDFULLIMP &
           &,KASLB1,KPROMA,KPROMVC &
           &,KSTART,KPROF,KFLEV,KFLDN,KFLDX &
           &,KHVI,LDHVSV,LDHVO3 &
@@ -6,9 +6,6 @@ SUBROUTINE LAINOR(LDFULLIMP &
           &,LDVERCOR,LDADVFW &
           &,KFPASS,KBUF &
           &,KVLAG,KWLAG,KTLAG,KSVDLAG,KSPDLAG &
-! === begin of obsolete SLNI3TL scheme ========================================
-          &,LDVENIN &
-! ===  end  of obsolete SLNI3TL scheme ========================================
           &,LDPLANE,LDNHDYN &
           &,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP &
           &,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD,LDQMPD,LDQMHPD &
@@ -17,17 +14,10 @@ SUBROUTINE LAINOR(LDFULLIMP &
           &,PO3L9,PLL9,PIL9,PAL9,PSVL9,PCL9,PX &
           &,PSVDL9,PSVDL0,PSPDL9,PSPDL0,PYL9 &
           &,PVCRSSAL9 &
-! === begin of obsolete SLNI3TL scheme ========================================
-          &,PUZ9,PVZ9,PTZ9,PQZ9 &
-          &,PO3Z9,PLZ9,PIZ9,PAZ9,PSVZ9 &
-! ===  end  of obsolete SLNI3TL scheme ========================================
           &,PULP9,PVLP9,PTLP9,PQLP9,PO3LP9,PLLP9,PILP9,PALP9 &
           &,KSTTYP,PDSTRET,PC2M1,PC2P1,PI,PDEPI &
           &,PLOCEN,PMUCEN &
           &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
-! === begin of obsolete SLNI3TL scheme ========================================
-          &,KDLX &
-! ===  end  of obsolete SLNI3TL scheme ========================================
           &,PCOSCO,PSINCO,PSINLA,PCOPHI &
           &,KL0,KLH0,PDLO &
           &,PDLAT,PCLA,KLEV,PDVER,PVINTW,PVDERW,PHVW &
@@ -38,10 +28,6 @@ SUBROUTINE LAINOR(LDFULLIMP &
           &,PO39,PL9,PI9,PA9,PSV9,PC9,PSVD9,PSPD9,PY9 &
           &,PVCRSSA9 &
           &,PZUZ9,PZVZ9 &
-! === begin of obsolete SLNI3TL scheme ========================================
-          &,PZTZ9,PZQZ9 &
-          &,PZO3Z9,PZLZ9,PZIZ9,PZAZ9,PZSVZ9 &
-! ===  end  of obsolete SLNI3TL scheme ========================================
           &,PUP9,PVP9,PTP9,PQP9,PO3P9,PLP9,PIP9,PAP9 &
           &,CDLOCK)
 
@@ -67,6 +53,7 @@ SUBROUTINE LAINOR(LDFULLIMP &
 !        --------------------
 
 !        INPUT:
+!          CDCONF      - config of work (will be needed for impl. physics)
 !          LDFULLIMP   - predictor/corrector activated
 !          KASLB1      - horizontal dimension of SLBUF1.
 !          KPROMA      - horizontal dimension.
@@ -95,10 +82,6 @@ SUBROUTINE LAINOR(LDFULLIMP &
 !          KTLAG       - switch for discretization of temperature equation.
 !          KSVDLAG     - switch for discretization of "d-hat" equation.
 !          KSPDLAG     - switch for discretization of "P-hat" equation.
-! === begin of obsolete SLNI3TL scheme ========================================
-!          LDVENIN     - .T.: non interpolating vertical scheme.
-!                        .F.: interpolating vertical scheme.
-! ===  end  of obsolete SLNI3TL scheme ========================================
 !          LDPLANE     - switch: .T. = plane geometry; .F. = spherical geometry.
 !          LDNHDYN     - switch: .T./.F.: NH/hydrostatic dynamics.
 !          LDQM[X]     - Use three-dimensional quasi-monotone interpolation
@@ -145,27 +128,6 @@ SUBROUTINE LAINOR(LDFULLIMP &
 !                        if NSPDLAG=3.
 !          PYL9        - 3D quantity to interpolate at O in the Y-term.
 !          PVCRSSAL9   - "rs/a" to interpolate at O.
-! === begin of obsolete SLNI3TL scheme ========================================
-!          PUZ9        - Quantity to interpolate at O in the U-wind eqn,
-!                        containing the vertical derivative (SLNI).
-!          PVZ9        - Quantity to interpolate at O in the V-wind eqn,
-!                        containing the vertical derivative (SLNI).
-!          PTZ9        - Quantity to interpolate at O in temperature eqn,
-!                        containing the vertical derivative (SLNI).
-!          PQZ9        - Quantity to interpolate at O in humidity eqn,
-!                        containing the vertical derivative (SLNI).
-!          PO3Z9       - Quantity to interpolate at O in "O3" equation,
-!                        containing the vertical derivative (SLNI).
-!          PLZ9        - Quantity to interpolate at O in "ql" equation,
-!                        containing the vertical derivative (SLNI).
-!          PIZ9        - Quantity to interpolate at O in "qi" equation,
-!                        containing the vertical derivative (SLNI).
-!          PAZ9        - Quantity to interpolate at O in "qa" equation,
-!                        containing the vertical derivative (SLNI).
-!          PSVZ9       - Quantity to interpolate at O in
-!                        passive scalars equations,
-!                        containing the vertical derivative (SLNI).
-! ===  end  of obsolete SLNI3TL scheme ========================================
 !          PULP9       - additional quantity in U-wind eqn for split physics
 !                        to be interpolated at O (if LDSLPHY=.T. only).
 !          PVLP9       - additional quantity in V-wind eqn for split physics
@@ -198,11 +160,6 @@ SUBROUTINE LAINOR(LDFULLIMP &
 !          PGSQM2      - cosine of the grid-point geographical latitude.
 !          PGECLO      - cosine of the grid-point geographical longitude.
 !          PGESLO      - sine of the grid-point geographical longitude.
-! === begin of obsolete SLNI3TL scheme ========================================
-!          KDLX        - for the package of latitudes considered and level JLEV:
-!                         KDLX(JLEV)=0: all origin pts O' verify level(O')=JLEV.
-!                         KDLX(JLEV)>0: level(O') may be different from JLEV.
-! ===  end  of obsolete SLNI3TL scheme ========================================
 !          PCOSCO      - cos(Longitude-Longitude(grid-point))*cos(Latitude)
 !                        of the interpolation point (geographical longitude
 !                        and latitude).
@@ -261,27 +218,6 @@ SUBROUTINE LAINOR(LDFULLIMP &
 !          PZUZ9 and PZVZ9 for SL2TL scheme:
 !          PZUZ9       - Interpolated U-wind at O for L2TLFF=.T. option.
 !          PZVZ9       - Interpolated V-wind at O for L2TLFF=.T. option.
-! === begin of obsolete SLNI3TL scheme ========================================
-!          PZUZ9       - Interpolated quantity at O in the U-wind equation,
-!                        containing the vertical derivative (SLNI).
-!          PZVZ9       - Interpolated quantity at O in the V-wind equation,
-!                        containing the vertical derivative (SLNI).
-!          PZTZ9       - Interpolated quantity at O in the temperature eqn,
-!                        containing the vertical derivative (SLNI).
-!          PZQZ9       - Interpolated quantity at O in the humidity eqn,
-!                        containing the vertical derivative (SLNI).
-!          PZO3Z9      - Interpolated quantity at O in the "O3" eqn,
-!                        containing the vertical derivative (SLNI).
-!          PZLZ9       - Interpolated quantity at O in the "ql" eqn,
-!                        containing the vertical derivative (SLNI).
-!          PZIZ9       - Interpolated quantity at O in the "qi" eqn,
-!                        containing the vertical derivative (SLNI).
-!          PZAZ9       - Interpolated quantity at O in the "qa" eqn,
-!                        containing the vertical derivative (SLNI).
-!          PZSVZ9      - Interpolated quantity at O in the
-!                        passive scalars equations,
-!                        containing the vertical derivative (SLNI).
-! ===  end  of obsolete SLNI3TL scheme ========================================
 !          PUP9        - Interpolated quantity at O in U-wind eqn
 !                        for split physics (if LDSLPHY=.T. only).
 !          PVP9        - Interpolated quantity at O in V-wind eqn
@@ -404,6 +340,7 @@ IMPLICIT NONE
 
 
 ! * INPUT:
+CHARACTER*1,INTENT(IN)    :: CDCONF
 LOGICAL,INTENT(IN)        :: LDFULLIMP
 INTEGER_M,INTENT(IN)      :: KASLB1
 INTEGER_M,INTENT(IN)      :: KPROMA
@@ -427,9 +364,6 @@ INTEGER_M,INTENT(IN)      :: KWLAG
 INTEGER_M,INTENT(IN)      :: KTLAG
 INTEGER_M,INTENT(IN)      :: KSVDLAG
 INTEGER_M,INTENT(IN)      :: KSPDLAG
-! === begin of obsolete SLNI3TL scheme ========================================
-LOGICAL,INTENT(IN)        :: LDVENIN
-! ===  end  of obsolete SLNI3TL scheme ========================================
 LOGICAL,INTENT(IN)        :: LDPLANE
 LOGICAL,INTENT(IN)        :: LDNHDYN
 LOGICAL,INTENT(IN)        :: LDQMW
@@ -474,17 +408,6 @@ REAL_B,INTENT(IN)         :: PSPDL9(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PSPDL0(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PYL9(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PVCRSSAL9(KASLB1,KFLDN:KFLDX,KBUF)
-! === begin of obsolete SLNI3TL scheme ========================================
-REAL_B,INTENT(IN)         :: PUZ9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PVZ9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PTZ9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PQZ9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PO3Z9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PLZ9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PIZ9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PAZ9(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         :: PSVZ9(KASLB1,KFLDN:KFLDX,KBUF)
-! ===  end  of obsolete SLNI3TL scheme ========================================
 REAL_B,INTENT(IN)         :: PULP9(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PVLP9(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PTLP9(KASLB1,KFLDN:KFLDX,KBUF)
@@ -507,9 +430,6 @@ REAL_B,INTENT(IN)         :: PGEMU(KPROMA)
 REAL_B,INTENT(IN)         :: PGSQM2(KPROMA)
 REAL_B,INTENT(IN)         :: PGECLO(KPROMA)
 REAL_B,INTENT(IN)         :: PGESLO(KPROMA)
-! === begin of obsolete SLNI3TL scheme ========================================
-INTEGER_M,INTENT(IN)      :: KDLX(KFLEV)
-! ===  end  of obsolete SLNI3TL scheme ========================================
 REAL_B,INTENT(IN)         :: PCOSCO(KPROMA,KFLEV)
 REAL_B,INTENT(IN)         :: PSINCO(KPROMA,KFLEV)
 REAL_B,INTENT(IN)         :: PSINLA(KPROMA,KFLEV)
@@ -551,15 +471,6 @@ REAL_B,INTENT(OUT)        :: PY9(KPROMA,KFLEV)
 REAL_B,INTENT(OUT)        :: PVCRSSA9(KPROMVC,KFLEV)
 REAL_B,INTENT(OUT)        :: PZUZ9(KPROMA,KFLEV)
 REAL_B,INTENT(OUT)        :: PZVZ9(KPROMA,KFLEV)
-! === begin of obsolete SLNI3TL scheme ========================================
-REAL_B,INTENT(OUT)        :: PZTZ9(KPROMA,KFLEV)
-REAL_B,INTENT(OUT)        :: PZQZ9(KPROMA,KFLEV)
-REAL_B,INTENT(OUT)        :: PZO3Z9(KPROMA,KFLEV)
-REAL_B,INTENT(OUT)        :: PZLZ9(KPROMA,KFLEV)
-REAL_B,INTENT(OUT)        :: PZIZ9(KPROMA,KFLEV)
-REAL_B,INTENT(OUT)        :: PZAZ9(KPROMA,KFLEV)
-REAL_B,INTENT(OUT)        :: PZSVZ9(KPROMA,KFLEV,KFPASS)
-! ===  end  of obsolete SLNI3TL scheme ========================================
 REAL_B,INTENT(OUT)        :: PUP9(KPROMA,KFLEV)
 REAL_B,INTENT(OUT)        :: PVP9(KPROMA,KFLEV)
 REAL_B,INTENT(OUT)        :: PTP9(KPROMA,KFLEV)
@@ -575,7 +486,7 @@ CHARACTER*6,INTENT(IN)    :: CDLOCK
 !     ------------------------------------------------------------------
 
 ! * LOCAL INTEGER ARRAYS:
-INTEGER_M :: IWISA(3)
+INTEGER_M :: IWISA
 INTEGER_M :: IXLAG(6)
 
 ! * LOCAL INTEGER SCALARS:
@@ -593,26 +504,17 @@ IF(CDLOCK /= 'LAINOR') CALL ABOR1('LAINOR: BAD NUMBER OF ARGUMENTS!')
 !              ------------------------------------------------
 
 IF (LDADJO) THEN
-  IWISA(1)=4
+  IWISA=4
 ELSE
-  IWISA(1)=3
+  IWISA=3
 ENDIF
 
-! === begin of obsolete SLNI3TL scheme ========================================
-IF (LDVENIN) THEN
-  IWISA(3)=1
-ELSE
-  IWISA(3)=0
-ENDIF
-! ===  end  of obsolete SLNI3TL scheme ========================================
 
 IXLAG(1)=KVLAG
 IXLAG(2)=KTLAG
 IXLAG(4)=KWLAG
 IXLAG(5)=KSVDLAG
 IXLAG(6)=KSPDLAG
-
-IWISA(2)=3
 
 !     ------------------------------------------------------------------
 
@@ -621,7 +523,7 @@ IWISA(2)=3
 
 IROT=1
 
-CALL LARCINB(LDFULLIMP &
+CALL LARCINB(CDCONF,LDFULLIMP &
            &,KASLB1,KPROMA,KPROMVC,KSTART,KPROF,KFLEV,KFLDN,KFLDX &
            &,KHVI,LDHVSV,LDHVO3,KFPASS,KBUF &
            &,LDFINDVSEP &
@@ -634,9 +536,6 @@ CALL LARCINB(LDFULLIMP &
            &,PLOCEN,PMUCEN &
            &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
            &,PCOSCO,PSINCO,PSINLA,PCOPHI &
-! === begin of obsolete SLNI3TL scheme ========================================
-           &,KDLX &
-! ===  end  of obsolete SLNI3TL scheme ========================================
            &,KL0,KLH0,PDLO &
            &,PDLAT,PCLA,KLEV,PDVER,PVINTW &
            &,PVDERW,PHVW &
@@ -645,10 +544,6 @@ CALL LARCINB(LDFULLIMP &
            &,PO3L9,PLL9,PIL9,PAL9,PSVL9,PCL9 &
            &,PSVDL9,PSVDL0,PSPDL9,PSPDL0,PYL9 &
            &,PVCRSSAL9 &
-! === begin of obsolete SLNI3TL scheme ========================================
-           &,PUZ9,PVZ9,PTZ9,PQZ9 &
-           &,PO3Z9,PLZ9,PIZ9,PAZ9,PSVZ9 &
-! ===  end  of obsolete SLNI3TL scheme ========================================
            &,PULP9,PVLP9,PTLP9,PQLP9,PO3LP9,PLLP9,PILP9,PALP9 &
            &,KVSEPC,KVSEPL &
            &,PLON,PLAT &
@@ -658,10 +553,6 @@ CALL LARCINB(LDFULLIMP &
            &,PO39,PL9,PI9,PA9,PSV9,PC9,PSVD9,PSPD9,PY9 &
            &,PVCRSSA9 &
            &,PZUZ9,PZVZ9 &
-! === begin of obsolete SLNI3TL scheme ========================================
-           &,PZTZ9,PZQZ9 &
-           &,PZO3Z9,PZLZ9,PZIZ9,PZAZ9,PZSVZ9 &
-! ===  end  of obsolete SLNI3TL scheme ========================================
            &,PUP9,PVP9,PTP9,PQP9,PO3P9,PLP9,PIP9,PAP9 &
            &,'LARCINB')
 

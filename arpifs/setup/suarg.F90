@@ -120,7 +120,6 @@ REAL_B :: RINC, ZEPS, ZFPDAT, ZLOCEN, ZMUCEN, ZPREF, ZSTRET
 !         and advection scheme)
 !   f: forecast span (dxx: days; hxxx: hours; txxx: time-steps)
 !   a: advection scheme (eul: Eulerian; sli: interpolating semi-Lag.
-!           slni: non interpolating in the vertical semi-Lagrangian)
 !   m: model (arpifs: ARPEGE/IFS ; aladin: ALADIN ; default=arpifs)
 !      ----------------------------------------------------------------
 
@@ -166,7 +165,6 @@ IF(IOPTVAL > 0) THEN
     WRITE(NULOUT,*) ' a: Advection scheme:'
     WRITE(NULOUT,*) '       eul: Eulerian'
     WRITE(NULOUT,*) '       sli: Interpolating semi-Lag.'
-    WRITE(NULOUT,*) '       slni: Non-Interp. semi-Lag.'
     WRITE(NULOUT,*) ' m: Model:'
     WRITE(NULOUT,*) '       arpifs: ARPEGE/IFS'
     WRITE(NULOUT,*) '       aladin : ALADIN'
@@ -200,14 +198,11 @@ IF(IOPTVAL > 0) THEN
         NUSLAG=1
       ELSEIF(CLARG == 'sli') THEN
         NUSLAG=3
-      ELSEIF(CLARG == 'slni') THEN
-        NUSLAG=4
       ELSE
         WRITE(NULOUT,*) ' WRONG ADVECTION SCHEME',CLARG
         WRITE(NULOUT,*) ' POSSIBLE VALUES ARE'
         WRITE(NULOUT,*) '       eul: Eulerian scheme'
         WRITE(NULOUT,*) '       sli: semi-Lag. Interpol.'
-        WRITE(NULOUT,*) '       slni: Non-interp. s-L'
         CALL ABOR1('SUARG: ABOR1 CALLED')
       ENDIF
     ELSEIF(CLOPT == 'm') THEN
@@ -440,12 +435,9 @@ IF(NARGS > 0.OR.NFPCT0==0) THEN
       ENDIF
 
 !              Vertical coordinate
-      IF    (NUCONF == 121.OR.NUCONF == 122.OR.NUCONF == 123 &
-       &.OR.NUCONF == 201.OR.NUCONF == 202.OR.NUCONF == 203 &
-       &.OR.NUCONF == 321.OR.NUCONF == 322.OR.NUCONF == 323 &
-       &.OR.NUCONF == 421.OR.NUCONF == 422.OR.NUCONF == 423 &
-       &.OR.NUCONF == 521.OR.NUCONF == 522.OR.NUCONF == 523 &
-       &.OR.NUCONF == 621.OR.NUCONF == 622.OR.NUCONF == 623 &
+      IF    (NUCONF == 201.OR.NUCONF == 202 &
+       &.OR.NUCONF == 421.OR.NUCONF == 422 &
+       &.OR.NUCONF == 521.OR.NUCONF == 522 &
        &)THEN
         NUFLEV=1
         UVALH(0)=0._JPRB

@@ -148,6 +148,7 @@ SUBROUTINE AVAL(KPROMA,KSTART,KPROF,KLEV,KOPLEV,&
 !    R. El Khatib : 98-09-01 Remove unused arg. PTS00
 !    R. El Khatib : 98-12-11 Cleanup pp of liquid water
 !    R. El Khatib : 01-08-07 Pruning options
+!       N. Wedi   : 01-11-08 Correct extrapolation problem
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -308,9 +309,10 @@ ENDIF
 
 ! NO USE OF ESCALE SYSTEM IN ECMWF MODE
 IF( LECMWF ) THEN
-  CALL CTSTAR(KPROMA,KSTART,KPROF,PT1(1,KLEV-1),PEPRSH(1,KLEV),&
-   &PEPRSF(1,KLEV-1),PORO1,ZTSTAR,ZTSEA)
-
+  DO JROF = KSTART,KPROF
+    ZTSEA (JROF) = PTS1(JROF)+PDTDZSG*PORO1(JROF)
+    ZTSTAR(JROF) = PTS1(JROF)
+  ENDDO
 ELSE
 ! USE OF ESCALE SYSTEM IN LARPEGE MODE
   DO JLEV = 1,KLEV

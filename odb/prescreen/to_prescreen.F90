@@ -3,7 +3,7 @@ PROGRAM to_prescreen
 #include "tsmbkind.h"
 
 USE str, only : toupper, sadjustl, sadjustr
-USE yomdb, only : MDIDB, L_swapout, L_debug
+USE yomdb
 USE odb, only : ODB_init, ODB_end
 USE odb, only : ODB_distribute
 USE odbshared, only : ODB_sizeof_int

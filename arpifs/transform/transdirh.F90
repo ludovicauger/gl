@@ -46,7 +46,7 @@ END INTERFACE
 !     ------------------------------------------------------------------
 
 IF(CDCONF(8:8) == 'T') THEN
-  CALL ABOR1('TRANSDIRH:CDCONF=T NOT CATERDE FOR YET')
+  CALL ABOR1('TRANSDIRH:CDCONF=T NOT CATERED FOR YET')
 ENDIF
 
 IF(CDCONF(8:8) /= 'P') THEN

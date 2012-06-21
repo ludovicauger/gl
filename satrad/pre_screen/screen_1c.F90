@@ -1,0 +1,403 @@
+PROGRAM BUFR_SCREEN
+#include "tsmbkind.h"
+ 
+      IMPLICIT NONE
+
+!
+!**** *BUFR*
+!
+!     PURPOSE.
+!     --------
+!     Pre-screen input 1c satellite data     
+!
+!     METHOD
+!     ------
+!     Decode input BUFR file - screen/thin data and recode output BUFR file
+!
+!     EXTERNALS.
+!     ----------
+!         CALL BUSEL
+!         CALL BUFREX
+!         CALL BUFREN
+!         CALL BUPRS0
+!         CALL BUPRS1
+!         CALL BUPRS2
+!         CALL BUPRS3
+!         CALL BUPRT
+!         CALL BUUKEY
+!
+!     AUTHOR.
+!     -------
+!          TONY MCNALLY     *ECMWF*       April 98  
+!          erik and graeme  *ECMWF*       march 2001
+!
+      INTEGER_M, PARAMETER :: JSUP =     9, &
+                            JSEC0=     3, &
+			    JSEC1=    40, &
+			    JSEC2=    64, &
+			    JSEC3=     4, &
+                            JSEC4=     2, &
+			    JELEM= 20000, &
+			    JSUBS=   400, &
+			    JCVAL=   150, &
+			    JBUFL=  8192, &
+                            JBPW =    32, &
+			    JTAB =  1000, &
+			    JCTAB=   120, &
+			    JCTST=  1800, &
+			    JCTEXT= 1200, &
+                            JWORK= 80000, &
+			    JKEY=     46, &
+			    JBYTE= 80000
+!
+!     INTEGER_M, PARAMETER :: KELEM=   153
+      INTEGER_M, PARAMETER :: KELEM= 20000
+      INTEGER_M, PARAMETER :: KVALS= 80000
+      INTEGER_M, PARAMETER :: KDLEN=     3
+! 
+      INTEGER_M :: KBUFF(JBUFL)
+      INTEGER_M :: KBUFR(JBUFL)
+      INTEGER_M :: KSUP(JSUP)  ,KSEC0(JSEC0),KSEC1(JSEC1)
+      INTEGER_M :: KSEC2(JSEC2),KSEC3(JSEC3),KSEC4(JSEC4)
+      INTEGER_M :: KEY  (JKEY),KREQ(2)
+!
+      REAL_B :: VALUES(KVALS),XVALUES(KVALS),VALUE(KVALS),VALS(KVALS),RQV(KELEM)
+      
+      INTEGER_M :: KTDLST(JELEM),KTDEXP(JELEM),KRQ(KELEM)
+      INTEGER_M :: KDATA(KDLEN),KBOXR(JELEM*4)
+      INTEGER_M :: IPOS(20),XZEN,XALT,ICHAN
+      
+      
+      INTEGER_M :: HIRS,HIRS_LINE_THIN,HIRS_FOV_THIN,HIRS_DTLIM,&
+                   MSU,MSU_LINE_THIN,MSU_FOV_THIN,MSU_DTLIM,&
+                   SSU,SSU_LINE_THIN,SSU_FOV_THIN,SSU_DTLIM,&
+                   AMSUA,AMSUA_LINE_THIN,AMSUA_FOV_THIN,AMSUA_DTLIM,&
+                   AMSUB,AMSUB_LINE_THIN,AMSUB_FOV_THIN,AMSUB_DTLIM
+     
+      INTEGER_M :: IUNIT, OUNIT, NVIND, N, IRET, IERR, KBUFL, KERR, KEL, KTDLEN, KTDEXL, NPASS, IK
+      INTEGER_M :: ISAT, ISSI, IHOUR, IFOV, LINE, IOK, IE, IWLEN, KRET, I ,IX
+      
+      
+      REAL_B :: RVIND, EPS, XLAT, XLON, XOB8, XQC, XANG, GLAT, GLON, SKINTOB, TCWVOB, RTX, XMISS
+
+!
+	INTEGER_M :: LAST_SCAN, LAST_IORB, LAST_IFOV, IORBIT ,ICT
+	REAL_B    :: LAST_XLON
+!
+      CHARACTER*64 CNAMES(KELEM),CBOXN(JELEM*4)
+      CHARACTER*24 CUNITS(KELEM),CBOXU(JELEM*4)
+      CHARACTER*80 CVALS(KVALS)
+      CHARACTER*80 CVAL(KVALS)
+!                                                                       
+!     ------------------------------------------------------------------
+!  SET PARAMETERS FOR PRE-SCREENING
+      READ(5,*)HIRS,HIRS_LINE_THIN,HIRS_FOV_THIN,HIRS_DTLIM
+      READ(5,*)MSU , MSU_LINE_THIN, MSU_FOV_THIN, MSU_DTLIM
+      READ(5,*)SSU , SSU_LINE_THIN, SSU_FOV_THIN, SSU_DTLIM
+      READ(5,*)AMSUA,AMSUA_LINE_THIN,AMSUA_FOV_THIN,AMSUA_DTLIM
+      READ(5,*)AMSUB,AMSUB_LINE_THIN,AMSUB_FOV_THIN,AMSUB_DTLIM
+      
+      print*,&
+     'Pre-screening parameters: (on/off, ln_thin, fov_thin, delta_T)'
+      print*,'HIRS  ',HIRS,HIRS_LINE_THIN,HIRS_FOV_THIN,HIRS_DTLIM
+      print*,'MSU   ',MSU , MSU_LINE_THIN, MSU_FOV_THIN, MSU_DTLIM
+      print*,'SSU   ',SSU , SSU_LINE_THIN, SSU_FOV_THIN, SSU_DTLIM
+      print*,'AMSUA ',AMSUA,AMSUA_LINE_THIN,AMSUA_FOV_THIN,AMSUA_DTLIM
+      print*,'AMSUB ',AMSUB,AMSUB_LINE_THIN,AMSUB_FOV_THIN,AMSUB_DTLIM
+      IUNIT=1
+      OUNIT=2
+
+!* INITIALIZE CONSTANTS AND VARIABLES.
+      RVIND=1.7E+38
+      XMISS=1.0E+38
+      nvind=2147483647
+      eps=10.E-10
+      n=0
+      ict=0
+!
+
+!* OPEN FILE CONTAINING ORIGINAL BUFR DATA.
+      IRET=0 
+      CALL PBOPEN(OUNIT,'bufr.psc','w',IRET)
+      CALL PBOPEN(IUNIT,'bufr.full','r',IRET)
+
+      IF(IRET.EQ.-1) STOP 'open failed'
+      IF(IRET.EQ.-2) STOP 'Invalid file name'
+      IF(IRET.EQ.-3) STOP 'Invalid open mode specified'
+!
+!* READ BUFR MESSAGE.
+
+
+300  CONTINUE
+      IERR=0
+      KBUFL=0
+      IRET=0
+      CALL PBBUFR(IUNIT,KBUFF,JBYTE,KBUFL,IRET) 
+
+      IF(IRET.EQ.-1) GO TO 400 
+
+      N=N+1
+!
+!* EXPAND BUFR MESSAGE.
+
+      CALL BUS012(KBUFL,KBUFF,KSUP,KSEC0,KSEC1,KSEC2,KERR)
+
+      IF(KERR.NE.0) THEN
+         PRINT*,'Error in BUS012: ',KERR
+         PRINT*,' BUFR MESSAGE NUMBER ',N,' CORRUPTED.'
+         KERR=0
+         GO TO 300
+
+      END IF
+!
+      IF(KSUP(6).GT.1) THEN
+         KEL=JWORK/KSUP(6)
+         CALL BUFREX(KBUFL,KBUFF,KSUP,KSEC0 ,KSEC1,KSEC2 ,KSEC3 ,KSEC4,&
+
+                 KEL,CNAMES,CUNITS,KVALS,VALUES,CVALS,IERR)
+      ELSE 
+         KEL=KELEM
+         CALL BUFREX(KBUFL,KBUFF,KSUP,KSEC0 ,KSEC1,KSEC2 ,KSEC3 ,KSEC4,&
+                 KEL,CNAMES,CUNITS,KVALS,VALUES,CVALS,IERR)
+      END IF
+!
+      CALL BUSEL(KTDLEN,KTDLST,KTDEXL,KTDEXP,KERR)
+      IF(KERR.NE.0) CALL EXIT(2)
+!
+      NPASS=0
+!     print*,'input pack contains:',KSUP(6),' subs: len=',KEL
+
+!     
+!     LOOP OVER ALL SUBSETS IN ORIGINAL PACKET
+	LAST_SCAN = 0
+	    
+     DO IK=1,KSUP(6)
+      ict=ict+1
+
+      ISAT=NINT( min(1000._JPRB,VALUES((IK-1)*KEL+7)) )
+      ISAT=NINT( max(   0._JPRB,VALUES((IK-1)*KEL+7)) )
+      ISSI=NINT( min(1000._JPRB,VALUES((IK-1)*KEL+8)) )
+      ISSI=NINT( max(-1.0_JPRB ,VALUES((IK-1)*KEL+8)) )
+      IHOUR=NINT( min(1000._JPRB,VALUES((IK-1)*KEL+19)) )
+      IHOUR=NINT( max(-1.0_JPRB,VALUES((IK-1)*KEL+19)) )
+      XLAT=VALUES((IK-1)*KEL+22)
+      XLON=VALUES((IK-1)*KEL+23)
+      IFOV=NINT( min(1000._JPRB,VALUES((IK-1)*KEL+12)) )
+      IFOV=NINT( max(  -1._JPRB,VALUES((IK-1)*KEL+12)) )
+      XZEN= VALUES((IK-1)*KEL+25)
+      XZEN= min(1000._JPRB,VALUES((IK-1)*KEL+25)) 
+      XZEN= max(  -1._JPRB,VALUES((IK-1)*KEL+25)) 
+      XALT= VALUES((IK-1)*KEL+24)
+      LINE=NINT( min(100001._JPRB,VALUES((IK-1)*KEL+11)) )
+      LINE=NINT( max(    -1._JPRB,VALUES((IK-1)*KEL+11)) )
+      
+      IF(XLAT.GT. 90. .OR. XLAT.LT. -90. .OR.&
+         XLON.GT.180. .OR. XLON.LT.-180. .OR.&
+         IFOV.GT. 90  .OR. IFOV.LT. -90  .OR.&
+         XZEN.GT. 90  .OR. XZEN.LT. -90  .OR.&
+         LINE.GT.100000 .OR. LINE.LT.0) THEN
+         PRINT*,'REJECTING:',XLAT,XLON,ISSI,IFOV,LINE,ISAT,XZEN
+         ISSI=999
+      ENDIF
+
+      IOK=1
+
+      IF(HIRS.EQ.1.AND.ISSI.EQ.0)THEN  !HIRS DATA
+
+         IOK=1 
+
+         XQC =VALUES((IK-1)*KEL+15)
+         
+         IFOV=NINT( VALUES((IK-1)*KEL+12) )
+         LINE=NINT( VALUES((IK-1)*KEL+11) )
+
+          IF(MOD(LINE,HIRS_LINE_THIN).EQ.0 .AND.&
+             MOD(IFOV,HIRS_FOV_THIN ).EQ.0) IOK=0
+
+!        DELETE CALIBRATION LINES 
+
+         IF( XQC .GT. 8. .and. XQC .LE. 64. ) IOK=1
+
+! set out of range channels to missing
+       ICHAN=19
+          DO I=1,19
+              IX=(IK-1)*KEL+43 +(I-1)*6
+            IF(VALUES(IX) .LT.XMISS)THEN
+              IF(VALUES(IX) .GT.350. ) print * ,' bad hirs rad sensor chan ',ISSI,I,VALUES(IX) 
+              IF(VALUES(IX) .LT.100. ) print * ,' bad hirs rad sensor chan ',ISSI,I,VALUES(IX) 
+              IF(VALUES(IX) .GT.350. ) VALUES(IX)=RVIND 
+              IF(VALUES(IX) .LT.100. ) VALUES(IX)=RVIND 
+            ENDIF
+           IF(VALUES(IX) .GE. XMISS)ICHAN=ICHAN-1
+          ENDDO
+       IF(ICHAN .NE. 19)IOK=1
+       !  IF(ICHAN .NE. 19)print * ,' all rej hirs',isat,ichan
+
+      ELSE IF (MSU.EQ.1.AND.ISSI.EQ.1)THEN !MSU DATA
+
+         IOK=1
+         IFOV=NINT( VALUES((IK-1)*KEL+12) )
+     
+	 LINE=NINT( VALUES((IK-1)*KEL+11) )
+         IF(MOD(LINE,MSU_LINE_THIN).EQ.0.AND.&
+         MOD(IFOV,MSU_FOV_THIN).EQ.0)THEN
+         IOK=0
+
+          DO I=1,4
+              IX=(IK-1)*KEL+43 +(I-1)*6
+            IF(VALUES(IX) .LT.XMISS)THEN
+              IF(VALUES(IX) .GT.350. ) print * ,' bad msu rad sensor chan ',ISSI,I,VALUES(IX) 
+              IF(VALUES(IX) .LT.100. ) print * ,' bad msu rad sensor chan ',ISSI,I,VALUES(IX) 
+              IF(VALUES(IX) .GT.350. ) VALUES(IX)=RVIND
+              IF(VALUES(IX) .LT.100. ) VALUES(IX)=RVIND
+             ENDIF
+          IF(VALUES(IX) .GE. XMISS .AND.   I == 1)IOK=1
+          ENDDO
+         ! IF(IOK == 1)print * ,'msu  rej ',isat
+         ENDIF
+
+      ELSE IF (SSU.EQ.1.AND.ISSI.EQ.2)THEN !SSU DATA
+
+         IOK=1
+         IFOV=NINT( VALUES((IK-1)*KEL+12) )
+         LINE=NINT( VALUES((IK-1)*KEL+11) )
+         IF(MOD(LINE,SSU_LINE_THIN).EQ.0.AND.&
+         MOD(IFOV,SSU_FOV_THIN).EQ.0)THEN
+         IOK=0
+
+          DO I=1,3 
+              IX=(IK-1)*KEL+43 +(I-1)*6
+            IF(VALUES(IX) .LT.XMISS)THEN
+              IF(VALUES(IX) .GT.350. ) print * ,' bad ssu rad sensor chan ',ISSI,I,VALUES(IX) 
+              IF(VALUES(IX) .LT.100. ) print * ,' bad ssu rad sensor chan ',ISSI,I,VALUES(IX) 
+              IF(VALUES(IX) .GT.350. ) VALUES(IX)=RVIND
+              IF(VALUES(IX) .LT.100. ) VALUES(IX)=RVIND
+             ENDIF
+          IF(VALUES(IX) .GE. XMISS .AND.   I == 1)IOK=1
+          ! IF(IOK == 1)print * ,'ssu   rej ',isat
+          ENDDO
+
+         ENDIF
+
+      ELSE IF (AMSUA.EQ.1.AND.ISSI.EQ.3)THEN !AMSU-A DATA
+         
+         IOK=1
+	  
+         IFOV=NINT( VALUES((IK-1)*KEL+12) )
+         LINE=NINT( VALUES((IK-1)*KEL+11) ) 
+	 
+         IF(MOD(LINE,AMSUA_LINE_THIN).EQ.0.AND.&
+            MOD(IFOV,AMSUA_FOV_THIN ).EQ.0)THEN
+         IOK=0
+
+          DO I=1,15
+             IX=(IK-1)*KEL+43 +(I-1)*6
+             IF(VALUES(IX) .LT.XMISS)THEN
+              IF(VALUES(IX) .GT.350. ) print * ,' bad amsua rad sensor chan ',ISSI,I,VALUES(IX) 
+              IF(VALUES(IX) .LT. 85. ) print * ,' bad amsua rad sensor chan ',ISSI,I,VALUES(IX) 
+              IF(VALUES(IX) .GT.350. ) IOK=1
+              IF(VALUES(IX) .LT. 85. ) IOK=1 
+             ENDIF
+             IF(VALUES(IX) .GE. XMISS .AND.   I ==  1)IOK=1
+             IF(VALUES(IX) .GE. XMISS .AND.   I ==  2)IOK=1
+             IF(VALUES(IX) .GE. XMISS .AND.   I ==  3)IOK=1
+             IF(VALUES(IX) .GE. XMISS .AND.   I == 15)IOK=1
+          ENDDO
+          ! IF(IOK == 1)print * ,'amsua rej ',isat
+	  
+!* get ascending/decending mode
+	  XLAT   = VALUES((IK-1)*KEL+22)
+	  XLON   = VALUES((IK-1)*KEL+23)
+	  IORBIT = 0
+
+!* avoid -180.0/+180.0 longitude problem	  
+	  IF (XLON < -170.0 .AND. LAST_XLON >  170.0) LAST_XLON = LAST_XLON - 360.0
+	  IF (XLON >  170.0 .AND. LAST_XLON < -170.0) LAST_XLON = 360.0 - LAST_XLON
+	       	    
+	  IF (LINE == LAST_SCAN) THEN	  
+	      IF(XLON >  LAST_XLON .AND. IFOV > LAST_IFOV) IORBIT = 1
+	      IF(XLON <= LAST_XLON .AND. IFOV > LAST_IFOV) IORBIT = 2
+	      IF(XLON >  LAST_XLON .AND. IFOV < LAST_IFOV) IORBIT = 2
+	      IF(XLON <= LAST_XLON .AND. IFOV < LAST_IFOV) IORBIT = 1
+	  ELSE
+	      IORBIT = LAST_IORB
+	  END IF
+	       
+	  LAST_SCAN = LINE
+	  LAST_XLON = XLON
+          LAST_IORB = IORBIT
+          LAST_IFOV = IFOV
+	  
+!* put output mode on bearing azimuth angle	  
+	  VALUES((IK-1)*KEL+26) = IORBIT
+        ENDIF
+
+        
+      ELSE IF (AMSUB.EQ.1.AND.ISSI.EQ.4)THEN !AMSU-B DATA
+         
+         IOK=1
+         IFOV=NINT( VALUES((IK-1)*KEL+12) )
+         LINE=NINT( VALUES((IK-1)*KEL+11) ) 
+         IF(MOD(LINE,AMSUB_LINE_THIN).EQ.0.AND.&
+         MOD(IFOV,AMSUB_FOV_THIN).EQ.0)THEN
+         IOK=0
+
+          DO I=1,5
+              IX=(IK-1)*KEL+43 +(I-1)*6
+            IF(VALUES(IX) .LT.XMISS)THEN
+              IF(VALUES(IX) .GT.350. ) print * ,' bad amsub rad sensor chan ',ISSI,I,VALUES(IX) 
+              IF(VALUES(IX) .LT. 85. ) print * ,' bad amsub rad sensor chan ',ISSI,I,VALUES(IX) 
+              IF(VALUES(IX) .GT.350. ) VALUES(IX)=RVIND
+              IF(VALUES(IX) .LT. 85. ) VALUES(IX)=RVIND
+             ENDIF
+          IF(VALUES(IX) == RVIND .AND.   I == 1)IOK=1
+          IF(VALUES(IX) == RVIND .AND.   I == 2)IOK=1
+          ENDDO
+
+          ! IF(IOK == 1)print * ,'amsub rej ',isat
+         ENDIF
+
+      ENDIF      
+
+      IF(IHOUR.EQ.24) IOK=1 !reject funny time data
+
+      IF(IOK.EQ.0)THEN
+         NPASS=NPASS+1 
+         DO IE=1,KEL
+            XVALUES((NPASS-1)*KEL+IE)=VALUES((IK-1)*KEL+IE)
+         ENDDO
+      ENDIF
+      
+      ENDDO   
+
+      KSEC3(3)=NPASS
+      KBUFL=JBUFL
+      KDATA(1)=0
+      KDATA(2)=0
+      KDATA(3)=0
+      IWLEN=4
+
+!     print*,'output pack contains:',NPASS,' subs: len=',KEL
+!     print*,' '
+!     print*,' count ',ict
+
+      IF(NPASS.GT.0) THEN
+      CALL BUFREN( KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,&
+                  KTDLEN,KTDLST,KDLEN,KDATA,KEL,&
+                  KVALS,XVALUES,CVALS,KBUFL,KBUFR,KERR) 
+      CALL PBWRITE(OUNIT,KBUFR,KBUFL*IWLEN,KRET)
+      ENDIF
+!
+
+    GO TO 300
+	
+!     -----------------------------------------------------------------
+!
+ 400     print*,'Number of messages    ',n,' IRET=',IRET
+         print*,' end of pre screening'
+
+      CALL PBCLOSE(IUNIT,IRET)
+      CALL PBCLOSE(OUNIT,IRET)
+!     
+   STOP
+END PROGRAM BUFR_SCREEN

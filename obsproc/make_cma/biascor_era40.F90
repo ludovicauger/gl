@@ -1,4 +1,4 @@
-      SUBROUTINE BIASCOR_ERA40 (LBC,NST,SPP,ST,STNBC,  &
+      SUBROUTINE BIASCOR_ERA40 (LBC,NST,SPP,ST,STNBC,STNB, &
                        &  CIDENT,IM,ID,IH,RLAT,RLON,IRSTYP,  &
                        &  IMISS,RMISS)
 
@@ -20,7 +20,7 @@
 !       INTERFACE.
 !      ------------
 
-!          CALL BIASCOR_ERA40 (LBC,NST,SPP,ST,STNBC,
+!          CALL BIASCOR_ERA40 (LBC,NST,SPP,ST,STNBC,STNB,
 !     X                  CIDENT,IM,ID,IH,RLAT,RLON,IRSTYP,
 !     X                  IMISS,RMISS)
 
@@ -42,6 +42,7 @@
 !        OUTPUT
 !         LBC       LOGICAL TO STATE IF BIAS COR. WAS SUCCESSFUL
 !         STNBC     ARRAY WITH BIAS CORRECTED T VALUES
+!         STNB      ARRAY WITH T BIASes
 
 !       METHOD.
 !      ---------
@@ -103,7 +104,7 @@
 
       INTEGER_M :: NST,IRSTYP
 
-      REAL_B  , DIMENSION (NST) :: SPP,ST,STNBC
+      REAL_B  , DIMENSION (NST) :: SPP,ST,STNBC,STNB
       REAL_M     , DIMENSION (NCORBC,NLEVBC,NSONBC) :: RCORBC
       INTEGER_M  , DIMENSION (NLEVBC,NSONBC) :: ILEVBC
       REAL_M     , DIMENSION (NCORTB) :: WKCOR
@@ -121,7 +122,7 @@
       SAVE NSOBC,YSNAMBC,ILEVBC,RCORBC
 
 ! --- ARRAYS FOR STATION GROUP TABLE
-      REAL_M     , DIMENSION (NXGC) :: PLAT,PLON,ELEV
+      REAL_B     , DIMENSION (NXGC) :: PLAT,PLON,ELEV
       CHARACTER(LEN= 6), DIMENSION (NXGC) :: CSNG,CSNO
       CHARACTER(LEN= 6) :: C1,C4
       CHARACTER(LEN= 1) :: C0
@@ -401,7 +402,7 @@
         CLOSE (MCOR)
         CLOSE (MSGT)
 
-        LL_FILES_NOT_READ = .TRUE.
+        LL_FILES_NOT_READ = .FALSE.
       ENDIF
 
 !     1.4  INITIALLY SET CORRECTED = ORIGINAL
@@ -540,6 +541,7 @@
               & +RCORBC(ICOL,IHGH,ISON)*(POS-REAL(ILOW))
 
             STNBC(I)=ST(I) - RADD
+            STNB (I)=-RADD
 !                         !!!
 
 

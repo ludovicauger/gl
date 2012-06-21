@@ -9,14 +9,25 @@
 
 #ifdef CRAY
 #include <fortran.h>
-#define valloc malloc
 #else
 #define _fcd         char *
 #define _fcdtocp(x)  x
 #endif
 
-#define ALLOC(n, size)  valloc((n) * (size))
-#define FREE(x) { free((x)); (x) = NULL; }
+#undef MAX
+#define MAX(a,b) ( (a) > (b) ? (a) :  (b) )
+
+#define valloc malloc
+
+#define  ALLOC(x,size)    \
+ { int bytes = sizeof(*x) * (size); \
+   bytes = MAX(bytes, 1); \
+   x = valloc(bytes); \
+   if (!x) { ODB_error("valloc()", bytes, #x, __FILE__, __LINE__, 1); } }
+
+#define CALLOC(x,size)  { ALLOC(x,size); memset(x,0,sizeof(*(x))*(size)); }
+
+#define FREE(x) { if ((x)) {free((x)); (x) = NULL;} }
 
 #define COPY_TO(to,from_ftn,len) \
 { strncpy((to),_fcdtocp((from_ftn)),(len)); (to)[(len)] = '\0'; }
@@ -26,6 +37,7 @@
 
 #define STRLEN(x) strlen(_fcdtocp(x))
 
+/* Not needed; We use -qextname while linking with Fortran (SS/23.07.2001)
 #ifdef RS6K
 #define util_cgetenv_  util_cgetenv
 #define util_igetenv_  util_igetenv
@@ -35,6 +47,7 @@
 #define util_ihpstat_  util_ihpstat
 #define util_remove_file_ util_remove_file
 #endif
+*/
 
 #ifdef CRAY
 #define util_cgetenv_  UTIL_CGETENV
@@ -58,16 +71,19 @@ void util_cgetenv_(_fcd envname, _fcd def, _fcd output,
   int def_len     = _fcdlen(def);
   int output_len  = _fcdlen(output);
 #endif
-  char *p_envname = ALLOC(envname_len+1,sizeof(*p_envname));
+  char *p_envname = NULL;
   char *p;
   char *p_def = NULL;
+
+  ALLOC(p_envname, envname_len+1);
 
   COPY_TO(p_envname, envname, envname_len);
   p = getenv(p_envname);
   FREE(p_envname);
 
   if (!p) {
-    p = p_def = ALLOC(def_len+1,sizeof(*p_def));
+    ALLOC(p_def, def_len+1);
+    p = p_def;
     COPY_TO(p_def, def, def_len);
   }
 
@@ -92,8 +108,10 @@ void util_igetenv_(_fcd envname, int *def, int *output
 #ifdef CRAY
   int envname_len = _fcdlen(envname);
 #endif
-  char *p_envname = ALLOC(envname_len+1,sizeof(*p_envname));
+  char *p_envname = NULL;
   char *p;
+
+  ALLOC(p_envname, envname_len+1);
 
   COPY_TO(p_envname, envname, envname_len);
   p = getenv(p_envname);
@@ -114,7 +132,9 @@ void util_remove_file_(_fcd file, int *rc
 #ifdef CRAY
   int file_len = _fcdlen(file);
 #endif
-  char *p_file = ALLOC(file_len+1,sizeof(*p_file));
+  char *p_file = NULL;
+
+  ALLOC(p_file,file_len+1);
 
   COPY_TO(p_file, file, file_len);
 

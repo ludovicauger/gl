@@ -1,0 +1,103 @@
+SUBROUTINE READ_GRID_GRIB(cfile,kfld,pgrid)
+
+!     Purpose.
+!     --------
+!     Read grid point fields on one processor and distribute it.
+
+!     Author.
+!     -------
+!       Y. Tremolet
+
+!     Modifications.
+!     --------------
+!       Original : 12-02-01
+! ----------------------------------------------------------------------
+
+#include "tsmbkind.h"
+
+USE YOMCT0, ONLY : NPROC
+USE YOMLUN, ONLY : NULERR
+USE YOMMP , ONLY : MYPROC
+USE YOMDIM, ONLY : NPROMA, NGPBLKS, NFLEVG
+USE YOMGEM, ONLY : NGPTOTG
+USE YOMMSC, ONLY : nintlen
+USE MPL_MODULE
+USE GRIB_HEADER_DEF
+
+IMPLICIT NONE
+
+INTEGER_M,INTENT(IN) :: kfld
+REAL_B,INTENT(OUT) :: pgrid(nproma,kfld,ngpblks)
+CHARACTER(LEN=*), INTENT(IN) :: cfile
+
+INTEGER_M :: ii,jb,jj,jf,ioproc,iunit,ierr,iword,ibyte,ilen
+REAL_B :: zbuf(nproma*ngpblks)
+REAL_B,ALLOCATABLE :: zgrid(:)
+INTEGER_M, ALLOCATABLE :: igrib(:)
+TYPE(grib_header) :: gribh
+INTEGER_M :: jsec4(42)
+
+! ----------------------------------------------------------------------
+
+ioproc=1
+IF (MYPROC==ioproc) THEN
+  ALLOCATE(zgrid(NGPTOTG))
+  ALLOCATE(igrib(NGPTOTG))
+  CALL allocate_grib_header(gribh,NFLEVG)
+  jsec4(1)=NGPTOTG
+  jsec4(2)=16
+  jsec4(3:42)=0
+  CALL PBOPEN(iunit,cfile,'r',ierr)
+  IF(ierr /= 0) THEN
+    WRITE(nulerr,*)'READ_GRID_GRIB: PBOPEN returned error code',ierr
+    CALL ABOR1('READ_GRID_GRIB: error in PBOPEN')
+  ENDIF
+ENDIF
+
+DO jf=1,kfld
+  IF (MYPROC==ioproc) THEN
+    ibyte=nintlen*NGPTOTG
+    CALL PBGRIB(iunit,igrib,ibyte,ilen,ierr)
+    IF(ierr /= 0) THEN
+      WRITE(nulerr,*)'READ_GRID_GRIB: PBGRIB returned error code',ierr
+      WRITE(nulerr,*)'READ_GRID_GRIB: file,jf,kfld=',cfile,jf,kfld
+      CALL ABOR1('READ_GRID_GRIB: error in PBGRIB')
+    ENDIF
+
+    ilen = ilen/nintlen
+    CALL GRIBEX(gribh%nsec0,gribh%nsec1,gribh%nsec2sp, &
+              & gribh%rsec2,gribh%nsec3,gribh%rsec3,jsec4, &
+              & zgrid,NGPTOTG,igrib,ilen,iword,'D',ierr)
+    IF (ierr /= 0) THEN
+      write(nulerr,*) 'READ_GRID_GRIB: GRIBEX returned error code ',ierr
+      CALL ABOR1 ('READ_GRID_GRIB: error in GRIBEX')
+    ENDIF
+
+    CALL ISNDGPF(zgrid,zbuf)
+  ENDIF
+
+  CALL IRCVGPF(zbuf,zgrid,ioproc)
+
+  ii=0
+  DO jb=1,ngpblks
+    DO jj=1,nproma
+      ii=ii+1
+      pgrid(jj,jf,jb)=zbuf(ii)
+    ENDDO
+  ENDDO
+
+  IF (NPROC>1) CALL MPL_BARRIER(CDSTRING='READ_GRID_GRIB:')
+ENDDO
+
+IF (MYPROC==ioproc) THEN
+  DEALLOCATE(igrib)
+  CALL PBCLOSE(iunit,ierr)
+  IF (ierr /= 0) THEN
+    write(nulerr,*) 'READ_GRID_GRIB: PBCLOSE returned error code ',ierr
+    CALL ABOR1 ('READ_GRID_GRIB: error in PBCLOSE')
+  ENDIF
+  DEALLOCATE(zgrid)
+ENDIF
+
+RETURN
+END SUBROUTINE READ_GRID_GRIB

@@ -9,8 +9,9 @@ USE YOMINI   , ONLY : LINITER
 USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LNMIRQ   ,&
             &LNPROJ   ,LRPROJ   ,LGPROJ
 USE YOMVAR   , ONLY : LJC
-USE YOMSENS  , ONLY : NGNMI
 USE YOMMP    , ONLY : NUMVMO
+USE YOMCAIN  , ONLY : CAIN
+USE YOMLCZ   , ONLY : LFORCE   ,RSPFORCE
 
 #ifdef DOC
 
@@ -97,12 +98,15 @@ CALL CNT4AD
 !*       4.    FILTERING
 !              ---------
 
+!*       4.4   Forcing.
+!              ---------------
 
+IF(LFORCE) CALL CAIN(RSPFORCE)
 
 !*       4.3   Jc COMPUTATION.
 !              ---------------
 
-IF (NCONF == 101.OR.NCONF == 131.OR.NCONF == 151) THEN
+IF (NCONF == 131) THEN
   IF (LJC) THEN
 
 !   Force eulerian
@@ -133,7 +137,7 @@ ENDIF
 !*       4.1   NORMAL MODE INITIALIZATION ADJOINT.
 !              -----------------------------------
 
-IF(LNMIRQ.AND.NGNMI == 0) THEN
+IF(LNMIRQ) THEN
   CALL CNMIAD
 ENDIF
 

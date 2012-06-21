@@ -16,6 +16,7 @@ USE YOMFPG   , ONLY : LFPOSHOR, LFPEZO
 USE YOMFPEZO , ONLY : EZOBUF   ,NLENEPFPBL,GFPAUXBUF,NLENAUXFPBL
 USE PTRFPB2  , ONLY : NFPVT0
 USE YOMCT3   , ONLY : NSTEP
+USE TRAJECTORY, ONLY: LTRAJSAVE
 
 #ifdef DOC
 
@@ -94,8 +95,12 @@ LOGICAL :: LLCFU, LLXFU           ! To find which part of pp. should be activate
 LOGICAL :: LLPHY, LLAUX           ! To find which part of pp. should be activated
 LOGICAL :: LLBEFORE               ! =.T. before in-line post-processing
 LOGICAL :: LLLXFU, LLLPHY         ! To save model data before post-processing
+LOGICAL :: LLTRAJSAVE
 
 !-----------------------------------------------------------------------------
+
+LLTRAJSAVE=LTRAJSAVE
+LTRAJSAVE=.false.
 
 LLPHY=(KFLDPHY > 0).AND.LDPHYX
 LLXFU=(KFLDXFU > 0).AND.LDRQPHYX.AND.LDPHYX
@@ -236,6 +241,8 @@ IF (LLPHY.OR.LLXFU.OR.LLCFU.OR.LLAUX) THEN
   ENDIF
 
 ENDIF
+
+LTRAJSAVE=LLTRAJSAVE
 
 ! ---------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

@@ -65,6 +65,7 @@ SUBROUTINE GPPREFAD(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,&
 !        Original : 92-11-23
 !        Modified : 95-01-31 by Radmila Bubnova: correction in the case
 !                            of the other approximation of d (ln p).
+!        Modified : 2000-12 by Agathe Untch: vertical finite element scheme
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -72,7 +73,8 @@ SUBROUTINE GPPREFAD(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,&
 USE YOMCT0   , ONLY : LAPRXPK
 USE YOMDYN   , ONLY : NDLNPR
 USE YOMCST   , ONLY : RD       ,RCVD
-
+USE YOMCVER  , ONLY : LVERTFE
+USE YOMGEM   , ONLY : VAF      ,VBF
 
 IMPLICIT NONE
 
@@ -160,13 +162,21 @@ IF (.NOT.LAPRXPK) THEN
     ENDDO
   ENDIF
 ELSE
-  DO JLEV=KFLEV,1,-1
-    DO JLON=KSTART,KPROF
-      PRESH(JLON,JLEV-1)=PRESH(JLON,JLEV-1)+_HALF_*PRESF(JLON,JLEV)
-      PRESH(JLON,JLEV)=PRESH(JLON,JLEV)+_HALF_*PRESF(JLON,JLEV)
-      PRESF(JLON,JLEV)=_ZERO_
+  IF(LVERTFE) THEN
+    DO JLEV=1,KFLEV
+      PRESH(KSTART:KPROF,KFLEV)=PRESH(KSTART:KPROF,KFLEV)&
+       &+VBF(JLEV)*PRESF(KSTART:KPROF,JLEV)
+      PRESF(KSTART:KPROF,JLEV)=_ZERO_
     ENDDO
-  ENDDO
+  ELSE
+    DO JLEV=KFLEV,1,-1
+      DO JLON=KSTART,KPROF
+        PRESH(JLON,JLEV-1)=PRESH(JLON,JLEV-1)+_HALF_*PRESF(JLON,JLEV)
+        PRESH(JLON,JLEV)=PRESH(JLON,JLEV)+_HALF_*PRESF(JLON,JLEV)
+        PRESF(JLON,JLEV)=_ZERO_
+      ENDDO
+    ENDDO
+  ENDIF
 ENDIF
 !     ------------------------------------------------------------------
 

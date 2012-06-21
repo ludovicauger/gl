@@ -13,7 +13,7 @@
 #include "oulan_yomcsts.h"
 
 
-      PARAMETER ( JP_NBX_PAR = 12      , JP_DIM_STRUCT = 84 * 64      )
+      PARAMETER ( JP_NBX_PAR = 12      , JP_DIM_STRUCT = 84           )
       PARAMETER ( JP_NBX_TB  =  7      )
 
       CHARACTER  CLLAT            * 12 , CLLON                     * 12
@@ -78,7 +78,6 @@
       I_TYPE_SORTIE       = 3
       I_NBRE_STAT         = 0
       I_NB_MESS           = KNBMESS
-      I_NB_MESS_DEM       = KNBMECR
 
       DL_MIN_LAT          = PLATS
       DL_MAX_LAT          = PLATN
@@ -129,6 +128,7 @@
          RETURN
       ENDIF
 
+      IF ( I_NB_MESS.EQ.KNBMESS ) KPLEIN = I_NB_MESS
       IF ( NINIT.EQ.1 ) RETURN
 
 !-----------------------------------------------------------------------
@@ -136,135 +136,131 @@
 !  Traitements
 !  -----------
 
-      BOUCLE_PAQUET: DO JOP=1,I_NB_MESS
-        IFIN = 64
-        IYET = I_NB_MESS_DEM - (JOP-1)*64
-        IF ( IYET.LT.64 ) IFIN = IYET
-        BOUCLE_MESSAGE: DO JO=1,IFIN
-          IF ( LSSMIECH ) THEN
-            INOL = MOD( JOP , NSSMISAUT )
-            INOC = MOD( JO  , NSSMISAUT )
-            IF ( INOL*INOC.NE.1 ) CYCLE BOUCLE_MESSAGE
-          ENDIF
-          JOD     = (JO-1)*84
-          IF ( NINT(Z_DONNEES(JOD+19,JOP)).NE.5 ) CYCLE BOUCLE_MESSAGE
-          IRLN    = NABSO
-          IOTP    = NABSO
-          IOCH    = NABSO
-          ZLAT    = RABSO
-          ZLON    = RABSO
-          IDAT    = NABSO
-          IETM    = NABSO
-          ZALT    = RABSO
-          INLV    = NABSO
-          IRFL    = 11111
-          ISTD    = 0
-          CLINDIC = 12H '        '
-          CLLAT   = 12H
-          CLLON   = 12H
-          ICQLAT  = 1
-          ICQLON  = 1
-          ICQDAT  = 1
-          ICQETM  = 1
-          ICQALT  = 1
-
-          DO JA=1,JP_NBX_PAR
-            IVNM(JA) = NABSO
-            ZPOB(JA) = RABSO
-            ZPRL(JA) = RABSO
-            ZVAR(JA) = RABSO
-            IFLG(JA) = NABSO
-          ENDDO
+      BOUCLE_MESSAGE: DO JO=1,I_NB_MESS
+        IF ( LSSMIECH ) THEN
+          I_NB_MES_PAQ = NINT(Z_DONNEES(1,JO))
+          INOL = (JO-1) / I_NB_MES_PAQ
+          INOL = MOD( INOL+1 , NSSMISAUT )
+          INOC = MOD( JO , NSSMISAUT )
+          IF ( INOL*INOC.NE.1 ) CYCLE BOUCLE_MESSAGE
+        ENDIF
+        IF ( NINT(Z_DONNEES(19,JO)).NE.5 ) CYCLE BOUCLE_MESSAGE
+        IRLN    = NABSO
+        IOTP    = NABSO
+        IOCH    = NABSO
+        ZLAT    = RABSO
+        ZLON    = RABSO
+        IDAT    = NABSO
+        IETM    = NABSO
+        ZALT    = RABSO
+        INLV    = NABSO
+        IRFL    = 11111
+        ISTD    = 0
+        CLINDIC = 12H '        '
+        CLLAT   = 12H
+        CLLON   = 12H
+        ICQLAT  = 1
+        ICQLON  = 1
+        ICQDAT  = 1
+        ICQETM  = 1
+        ICQALT  = 1
+        DO JA=1,JP_NBX_PAR
+          IVNM(JA) = NABSO
+          ZPOB(JA) = RABSO
+          ZPRL(JA) = RABSO
+          ZVAR(JA) = RABSO
+          IFLG(JA) = NABSO
+        ENDDO
 
 !  Saisie de la locomotive
 
-          IOTP = NSATEM
-          ZLAT = Z_DONNEES(JOD+17,JOP)
-          ZLON = Z_DONNEES(JOD+18,JOP)
-          IF ( I_CQ_BDM(JOD+17,JOP).EQ.2 .OR.
-     &         I_CQ_BDM(JOD+18,JOP).EQ.2 ) CYCLE BOUCLE_MESSAGE
-          WRITE (CLLAT(2:11),'(F10.5)') ZLAT
-          WRITE (CLLON(2:11),'(F10.5)') ZLON
+        IOTP = NSATEM
+        ZLAT = Z_DONNEES(17,JO)
+        ZLON = Z_DONNEES(18,JO)
+        IF ( I_CQ_BDM(17,JO).EQ.2 .OR.
+     &       I_CQ_BDM(18,JO).EQ.2 ) CYCLE BOUCLE_MESSAGE
+        WRITE (CLLAT(2:11),'(F10.5)') ZLAT
+        WRITE (CLLON(2:11),'(F10.5)') ZLON
 
-          CALL OULAN_CAROBS(IOTP,CDTYPM,IZERO,IZERO,IZERO,IZERO,
-     &                      IZERO,IZERO,IZERO,ZLAT,IOCH)
+        CALL OULAN_CAROBS(IOTP,CDTYPM,IZERO,IZERO,IZERO,IZERO,
+     &                    IZERO,IZERO,IZERO,ZLAT,IOCH)
 
-          IDAT = NINT( Z_DONNEES(JOD+11,JOP) ) * 10000  +
-     &           NINT( Z_DONNEES(JOD+12,JOP) ) * 100    +
-     &           NINT( Z_DONNEES(JOD+13,JOP) )
-          IETM = NINT( Z_DONNEES(JOD+14,JOP) ) * 10000  +
-     &           NINT( Z_DONNEES(JOD+15,JOP) ) * 100    +
-     &           NINT( Z_DONNEES(JOD+16,JOP) )
+        IDAT = NINT( Z_DONNEES(11,JO) ) * 10000  +
+     &         NINT( Z_DONNEES(12,JO) ) * 100    +
+     &         NINT( Z_DONNEES(13,JO) )
+        IETM = NINT( Z_DONNEES(14,JO) ) * 10000  +
+     &         NINT( Z_DONNEES(15,JO) ) * 100    +
+     &         NINT( Z_DONNEES(16,JO) )
 
 ! identifiant satellite :  F13 --> 246
 !                          F14 --> 247
 !                          F15 --> 248
 ! temporairement, F15 est force a 247 pour homogeneite avec le CEPMMT (!!)
 
-          IINDIC = 0
-          IF ( Z_DONNEES(JOD+2,JOP).NE.RABSI ) THEN
-            IF ( NINT(Z_DONNEES(JOD+2,JOP)).EQ.13 ) THEN
-              CLINDIC(8:10) = '246'
-              KNBSAT(1)     = KNBSAT(1) + 1
-              IINDIC        = 246
-            ELSE IF ( NINT(Z_DONNEES(JOD+2,JOP)).EQ.14 ) THEN
-              CLINDIC(8:10) = '247'
-              KNBSAT(2)     = KNBSAT(2) + 1
-              IINDIC        = 247
-            ELSE IF ( NINT(Z_DONNEES(JOD+2,JOP)).EQ.15 ) THEN
-              CLINDIC(8:10) = '248'
-              KNBSAT(3)     = KNBSAT(3) + 1
-              IINDIC        = 248
-            ELSE
-              CLINDIC(8:10) = '250'
-              KNBSAT(4)     = KNBSAT(4) + 1
-              IINDIC        = 250
-            ENDIF
-            ILPREND = 0
-            DO JSAT=1,MNBSATSEL(N_SSMI)
-              IF ( IINDIC.EQ.MNOSATSEL(N_SSMI,JSAT) ) ILPREND = 1
-            ENDDO
-            IF ( ILPREND.EQ.0 ) THEN
-              ILYEST = 0
-              DO JSAT=1,I_NB_SAT_OUT
-                IF ( CLINDIC(8:10).EQ.CLSATOUT(JSAT) ) ILYEST = JSAT
-              ENDDO
-              IF ( ILYEST.EQ.0 ) THEN
-                I_NB_SAT_OUT = I_NB_SAT_OUT + 1
-                IF ( I_NB_SAT_OUT.LE.10 ) THEN
-                  CLSATOUT(I_NB_SAT_OUT)  = CLINDIC(8:10)
-                  INBSATOUT(I_NB_SAT_OUT) = 1
-                ENDIF
-              ELSE IF ( ILYEST.LE.10 ) THEN
-                INBSATOUT(ILYEST) = INBSATOUT(ILYEST) + 1
-              ENDIF
-              CYCLE BOUCLE_MESSAGE
-            ENDIF
+        IINDIC = 0
+        IF ( Z_DONNEES(2,JO).NE.RABSI ) THEN
+          IF ( NINT(Z_DONNEES(2,JO)).EQ.13 ) THEN
+            CLINDIC(8:10) = '246'
+            KNBSAT(1)     = KNBSAT(1) + 1
+            IINDIC        = 246
+          ELSE IF ( NINT(Z_DONNEES(2,JO)).EQ.14 ) THEN
+            CLINDIC(8:10) = '247'
+            KNBSAT(2)     = KNBSAT(2) + 1
+            IINDIC        = 247
+          ELSE IF ( NINT(Z_DONNEES(2,JO)).EQ.15 ) THEN
+            CLINDIC(8:10) = '248'
+            KNBSAT(3)     = KNBSAT(3) + 1
+            IINDIC        = 248
           ELSE
+            CLINDIC(8:10) = '250'
+            KNBSAT(4)     = KNBSAT(4) + 1
+            IINDIC        = 250
+          ENDIF
+          ILPREND = 0
+          DO JSAT=1,MNBSATSEL(N_SSMI)
+            IF ( IINDIC.EQ.MNOSATSEL(N_SSMI,JSAT) ) ILPREND = 1
+          ENDDO
+          IF ( ILPREND.EQ.0 ) THEN
+            ILYEST = 0
+            DO JSAT=1,I_NB_SAT_OUT
+              IF ( CLINDIC(8:10).EQ.CLSATOUT(JSAT) ) ILYEST = JSAT
+            ENDDO
+            IF ( ILYEST.EQ.0 ) THEN
+              I_NB_SAT_OUT = I_NB_SAT_OUT + 1
+              IF ( I_NB_SAT_OUT.LE.10 ) THEN
+                CLSATOUT(I_NB_SAT_OUT)  = CLINDIC(8:10)
+                INBSATOUT(I_NB_SAT_OUT) = 1
+              ENDIF
+            ELSE IF ( ILYEST.LE.10 ) THEN
+              INBSATOUT(ILYEST) = INBSATOUT(ILYEST) + 1
+            ENDIF
             CYCLE BOUCLE_MESSAGE
           ENDIF
+        ELSE
+          CYCLE BOUCLE_MESSAGE
+        ENDIF
 
-          IF ( I_CQ_BDM(JOD+17,JOP).NE.NABSI )
-     &      ICQLAT = INCQ(I_CQ_BDM(JOD+17,JOP))
-          IF ( I_CQ_BDM(JOD+18,JOP).NE.NABSI )
-     &      ICQLON = INCQ(I_CQ_BDM(JOD+18,JOP))
-          IF ( I_CQ_BDM(JOD+11,JOP).NE.NABSI .AND.
-     &         I_CQ_BDM(JOD+12,JOP).NE.NABSI .AND.
-     &         I_CQ_BDM(JOD+13,JOP).NE.NABSI )
-     &       ICQDAT = MAX0( INCQ(I_CQ_BDM(JOD+11,JOP)) ,
-     &                      MAX0( INCQ(I_CQ_BDM(JOD+12,JOP)) ,
-     &                            INCQ(I_CQ_BDM(JOD+13,JOP)) ) )
-          IF ( I_CQ_BDM(JOD+14,JOP).NE.NABSI .AND.
-     &         I_CQ_BDM(JOD+15,JOP).NE.NABSI .AND.
-     &         I_CQ_BDM(JOD+16,JOP).NE.NABSI )
-     &       ICQETM = MAX0( INCQ(I_CQ_BDM(JOD+14,JOP)) ,
-     &                      MAX0( INCQ(I_CQ_BDM(JOD+15,JOP)) ,
-     &                            INCQ(I_CQ_BDM(JOD+16,JOP)) ) )
-          IRFL = ICQALT*10000 + ICQETM*1000 + ICQDAT*100 + ICQLON*10 +
-     &           ICQLAT
+        IF ( I_CQ_BDM(17,JO).NE.NABSI )
+     &    ICQLAT = INCQ(I_CQ_BDM(17,JO))
+        IF ( I_CQ_BDM(18,JO).NE.NABSI )
+     &    ICQLON = INCQ(I_CQ_BDM(18,JO))
+        IF ( I_CQ_BDM(11,JO).NE.NABSI .AND.
+     &       I_CQ_BDM(12,JO).NE.NABSI .AND.
+     &       I_CQ_BDM(13,JO).NE.NABSI )
+     &     ICQDAT = MAX0( INCQ(I_CQ_BDM(11,JO)) ,
+     &                    MAX0( INCQ(I_CQ_BDM(12,JO)) ,
+     &                          INCQ(I_CQ_BDM(13,JO)) ) )
+        IF ( I_CQ_BDM(14,JO).NE.NABSI .AND.
+     &       I_CQ_BDM(15,JO).NE.NABSI .AND.
+     &       I_CQ_BDM(16,JO).NE.NABSI )
+     &    ICQETM = MAX0( INCQ(I_CQ_BDM(14,JO)) ,
+     &                   MAX0( INCQ(I_CQ_BDM(15,JO)) ,
+     &                         INCQ(I_CQ_BDM(16,JO)) ) )
+        IRFL = ICQALT*10000 + ICQETM*1000 + ICQDAT*100 + ICQLON*10 +
+     &         ICQLAT
 
-          IF ( Z_DONNEES(JOD+6,JOP).NE.RABSI )
-     &      ISTD = INT(Z_DONNEES(JOD+6,JOP)+REPSILON)
+        IF ( Z_DONNEES(6,JO).NE.RABSI )
+     &    ISTD = INT(Z_DONNEES(6,JO)+REPSILON)
 
 !  informations auxiliaires
 
@@ -272,23 +268,23 @@
 !         NCMSLNO : numero de la ligne de balayage
 !         NCMPNAS : position sur la fauchee
 
-          IVNM(1) = NVNUMB(59)
-          IF ( Z_DONNEES(JOD+8,JOP).NE.RABSI )
-     &      ZPOB(1) = Z_DONNEES(JOD+8,JOP)  
-          IF ( Z_DONNEES(JOD+9,JOP).NE.RABSI )
-     &      ZPRL(1) = Z_DONNEES(JOD+9,JOP)
-          IF ( Z_DONNEES(JOD+10,JOP).NE.RABSI )
-     &      ZVAR(1) = Z_DONNEES(JOD+10,JOP)
+        IVNM(1) = NVNUMB(59)
+        IF ( Z_DONNEES(8,JO).NE.RABSI )
+     &    ZPOB(1) = Z_DONNEES(8,JO)  
+        IF ( Z_DONNEES(9,JO).NE.RABSI )
+     &    ZPRL(1) = Z_DONNEES(9,JO)
+        IF ( Z_DONNEES(10,JO).NE.RABSI )
+     &    ZVAR(1) = Z_DONNEES(10,JO)
 
 ! info 2  NCMTOS  : type de surface
 !         NCMVSG  : signification verticale
 !         NCMZAN  : angle au zenith
 
-          IVNM(2) = NVNUMB(59)
-          IF ( Z_DONNEES(JOD+19,JOP).NE.RABSI )
-     &      ZPOB(2) = Z_DONNEES(JOD+19,JOP)
-          IF ( Z_DONNEES(JOD+20,JOP).NE.RABSI )
-     &      ZPRL(2) = Z_DONNEES(JOD+20,JOP)
+        IVNM(2) = NVNUMB(59)
+        IF ( Z_DONNEES(19,JO).NE.RABSI )
+     &    ZPOB(2) = Z_DONNEES(19,JO)
+        IF ( Z_DONNEES(20,JO).NE.RABSI )
+     &    ZPRL(2) = Z_DONNEES(20,JO)
 
 !  Saisie des wagons
 
@@ -298,76 +294,72 @@
 !     bits 3 et 4   code qualite parametre mesure
 !     bit    12     coordonnee verticale en Pascals
 
-          INBP  = 2
-          ICQCV = 3
+        INBP  = 2
+        ICQCV = 3
 
 !  temperatures de brillance
 
-          DO JTB=1,JP_NBX_TB
-            IPTB = JOD + 20 + JTB
-            IF ( Z_DONNEES(IPTB,JOP).NE.RABSI .AND.
-     &           I_CQ_BDM(IPTB,JOP).NE.2            ) THEN
-              INBP = INBP + 1
-              IVNM(INBP) = NVNUMB(50)
-              ZPOB(INBP) = FLOAT(JTB)
-              ZPRL(INBP) = RABSO
-              ZVAR(INBP) = Z_DONNEES(IPTB,JOP)
-              ICQPA      = 3
-              IF ( I_CQ_BDM(IPTB,JOP).NE.NABSI )
-     &          ICQPA = I_CQ_BDM(IPTB,JOP)
-              IFLG(INBP) = 0
-              IFLG(INBP) = KBITEC(IFLG(INBP),ICQCV,1)
-              IFLG(INBP) = KBITEC(IFLG(INBP),ICQPA,3)
-              IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,12)
-            ENDIF
-          ENDDO
+        DO JTB=1,JP_NBX_TB
+          IPTB = JOD + 20 + JTB
+          IF ( Z_DONNEES(IPTB,JO).NE.RABSI .AND.
+     &         I_CQ_BDM(IPTB,JO).NE.2            ) THEN
+            INBP = INBP + 1
+            IVNM(INBP) = NVNUMB(50)
+            ZPOB(INBP) = FLOAT(JTB)
+            ZPRL(INBP) = RABSO
+            ZVAR(INBP) = Z_DONNEES(IPTB,JO)
+            ICQPA      = 3
+            IF ( I_CQ_BDM(IPTB,JO).NE.NABSI )
+     &        ICQPA = I_CQ_BDM(IPTB,JO)
+            IFLG(INBP) = 0
+            IFLG(INBP) = KBITEC(IFLG(INBP),ICQCV,1)
+            IFLG(INBP) = KBITEC(IFLG(INBP),ICQPA,3)
+            IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,12)
+          ENDIF
+        ENDDO
 
 !  preparation des wagons pour le contenu en eau precipitable,
 !                              l'intensit≈ du vent de surface,
 !                              l'eau liquide nuageuse.
 
-          IF ( INBP.GT.2 ) THEN
-            INBP = INBP + 1
-            IVNM(INBP) = NVNUMB(6)
-            ICQPA      = 3
-            IFLG(INBP) = 0
-            IFLG(INBP) = KBITEC(IFLG(INBP),ICQCV,1)
-            IFLG(INBP) = KBITEC(IFLG(INBP),ICQPA,3)
-            IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,12)
-            INBP = INBP + 1
-            IVNM(INBP) = NVNUMB(49)
-            ICQPA      = 3
-            IFLG(INBP) = 0
-            IFLG(INBP) = KBITEC(IFLG(INBP),ICQCV,1)
-            IFLG(INBP) = KBITEC(IFLG(INBP),ICQPA,3)
-            IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,12)
-            INBP = INBP + 1
-            IVNM(INBP) = NVNUMB(60)
-            ICQPA      = 3
-            IFLG(INBP) = 0
-            IFLG(INBP) = KBITEC(IFLG(INBP),ICQCV,1)
-            IFLG(INBP) = KBITEC(IFLG(INBP),ICQPA,3)
-            IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,12)
-          ENDIF
+        IF ( INBP.GT.2 ) THEN
+          INBP = INBP + 1
+          IVNM(INBP) = NVNUMB(6)
+          ICQPA      = 3
+          IFLG(INBP) = 0
+          IFLG(INBP) = KBITEC(IFLG(INBP),ICQCV,1)
+          IFLG(INBP) = KBITEC(IFLG(INBP),ICQPA,3)
+          IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,12)
+          INBP = INBP + 1
+          IVNM(INBP) = NVNUMB(49)
+          ICQPA      = 3
+          IFLG(INBP) = 0
+          IFLG(INBP) = KBITEC(IFLG(INBP),ICQCV,1)
+          IFLG(INBP) = KBITEC(IFLG(INBP),ICQPA,3)
+          IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,12)
+          INBP = INBP + 1
+          IVNM(INBP) = NVNUMB(60)
+          ICQPA      = 3
+          IFLG(INBP) = 0
+          IFLG(INBP) = KBITEC(IFLG(INBP),ICQCV,1)
+          IFLG(INBP) = KBITEC(IFLG(INBP),ICQPA,3)
+          IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,12)
+        ENDIF
 
-          INLV = INBP
-          IRLN = NCILET + INLV*NCILBO
+        INLV = INBP
+        IRLN = NCILET + INLV*NCILBO
 
 !  Copie de l'observation sur le fichier d'obs.
 
-          IF ( INBP.GT.2 ) THEN
-            WRITE (NULOBI,*) IRLN,IOTP,IOCH,CLLAT,CLLON,CLINDIC,
-     &                       IDAT,IETM,ZALT,INLV,IRFL,ISTD,
-     &                       (IVNM(J),ZPOB(J),ZPRL(J),ZVAR(J),
-     &                       IFLG(J),J=1,INBP)
-            KNBMECR = KNBMECR + 1
-            KNBWAG  = KNBWAG + 1
-          ENDIF
-        ENDDO BOUCLE_MESSAGE
-
-      ENDDO BOUCLE_PAQUET
-
-      IF ( KNBMECR.EQ.I_NB_MESS_DEM ) KPLEIN = KNBMECR
+        IF ( INBP.GT.2 ) THEN
+          WRITE (NULOBI,*) IRLN,IOTP,IOCH,CLLAT,CLLON,CLINDIC,
+     &                     IDAT,IETM,ZALT,INLV,IRFL,ISTD,
+     &                     (IVNM(J),ZPOB(J),ZPRL(J),ZVAR(J),
+     &                     IFLG(J),J=1,INBP)
+          KNBMECR = KNBMECR + 1
+          KNBWAG  = KNBWAG + 1
+        ENDIF
+      ENDDO BOUCLE_MESSAGE
 
 !-----------------------------------------------------------------------
 

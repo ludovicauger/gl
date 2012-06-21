@@ -4,7 +4,7 @@ SUBROUTINE tslotdb(&
 
 USE odbsort, ONLY : keysort
 USE odbutil, ONLY : ODB_tdiff, ODB_twindow
-USE yomdb, ONLY : L_debug
+USE yomdb
 
 implicit none
 INTEGER_M, intent(in)  :: KREP, KNUMTSL

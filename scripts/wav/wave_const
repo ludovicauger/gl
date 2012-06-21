@@ -1,0 +1,73 @@
+:
+#wave_const           version:  990517
+set  -euxv
+
+#=======================================================================
+#
+#     Script wave_const
+#     -----------------
+#
+#     Purpose     : Prepare wave constant files
+#     -------
+#
+#     Usage       : wave_const
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+if [[ $WAMRESOL = global50 ]] ; then
+cat > procin <<EOF
+%include <preproc_input_global50>
+EOF
+elif [[ $WAMRESOL = global100 ]] ; then
+cat > procin <<EOF
+%include <preproc_input_global100>
+EOF
+elif [[ $WAMRESOL = global150 ]] ; then
+cat > procin <<EOF
+%include <preproc_input_global150>
+EOF
+elif [[ $WAMRESOL = global300 ]] ; then
+cat > procin <<EOF
+%include <preproc_input_global300>
+EOF
+elif [[ $WAMRESOL = medite25 ]] ; then
+cat > procin <<EOF
+%include <preproc_input_medite25>
+EOF
+else
+  print - "$0: ERROR -  WAMRESOL=$WAMRESOL.  Invalid resolution."
+  print - "$0: ERROR -  EXIT"
+  exit 1
+fi
+
+
+if [[ $WAMRESOL = medite25 ]] ; then
+####  ln  -s $XDATA/wave/topoglo_25 fort.1
+#### I'm using the operational data file for now
+  ln  -s /home/ma/emos/data/wave/topoglo_25 fort.1
+else
+  ln  -s $XDATA/wave/topoglo fort.1
+fi
+
+preproc  <procin  >stdo.lst  2>stderr.lst  ||  {
+  set  +e
+  cat  stdo.lst
+  cat  stderr.lst
+  exit 1
+}
+
+mv  stdo.lst    $LOGS/wave_preproc.stdo
+mv  stderr.lst  $LOGS/wave_preproc.stderr
+
+mv  fort.7  $DATA/$WAMRESOL/gridglou
+mv  fort.8  $DATA/$WAMRESOL/ubufglou
+mv  PARWAM  $DATA/$WAMRESOL/PARWAM
+
+tail -32 $LOGS/wave_preproc.stdo
+
+exit

@@ -130,7 +130,7 @@ REAL_B :: ZFPREC9(NPROMA) ! past cumulated flux of total precipitations
 REAL_B :: ZFPREC0(NPROMA) ! instantaneous flux of total precipitations
 REAL_B :: ZSQPRE(NPROMA)  ! instantaneous flux of total squared precipitations
 
-REAL ZEPS
+REAL_B :: ZEPS
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IJLEV, JLEV, JNIV, JF, IFLD, IOFF, ILEVB, JI, IADD

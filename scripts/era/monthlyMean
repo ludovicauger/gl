@@ -1,0 +1,646 @@
+:
+#monthlyMean         version:  20010918
+set -euxv
+
+#=======================================================================
+#
+#     Script monthlyMean     
+#     ------------------    
+#                         
+#     Purpose     : Monthly means from daily files
+#     -------              
+#                               
+#     Usage       : monthlyMean  [-m mode]  
+#     -----                    
+#                                            
+#     Parameters  : -m mode   - can be 'ml', 'pl', 'is' or 'sfc'
+#
+#                                                                
+#=======================================================================
+set +v 
+
+USAGE="$0  [-m mode]"
+
+errflg=0
+
+while getopts m:  option
+do
+  case $option in
+    m) mode=$OPTARG;;
+   \?) errflg=1;;
+  esac
+done
+
+#=======================================================================
+#   Check parameters
+#=======================================================================
+
+if [[ $errflg -ne 0 ]] ; then
+  echo $USAGE >&2
+  exit 1
+fi
+
+if [[ $mode != @(ml|pl|sfc|is) ]] ; then
+  echo $USAGE >&2
+  echo "Invalid value for parameter 'mode'"
+  echo "Valid values are 'ml', 'pl', 'sfc' or 'is'"
+  exit 2
+fi
+
+#======================================================================
+#   Some directories and environment variables
+#======================================================================
+
+MoS=/era/data/bin/MonthlySuite
+DaD=${ERAPRODUCTS}/${EXPVER}/endmonth/da
+mkdir ${DaD}|| true
+
+export CONFIG_INTERP=FILEIO
+export PPDIR=/var/tmp/mars/ppdir/sgimips6
+
+#=======================================================================
+#   Define year, month and number of days in month
+#=======================================================================
+YYYYMM=$( substring  $BASETIME  1  6 )
+  YYYY=$( substring  $BASETIME  1  4 )
+    MM=$( substring  $BASETIME  5  6 )
+
+#=======================================================================
+#   ECFS directories
+#=======================================================================
+
+EcM=$FDBASE/clim/monthly/${YYYY}
+EcD=$FDBASE/clim/daily/${YYYY}
+
+case $MM in 
+  02) ND=28
+      if [ $YYYY = 1984 -o $YYYY = 1988 -o $YYYY = 1992 -o $YYYY = 1980 \
+        -o $YYYY = 1976 -o $YYYY = 1972 -o $YYYY = 1968 -o $YYYY = 1964 \
+        -o $YYYY = 1960 -o $YYYY = 1956 -o $YYYY = 1996 -o $YYYY = 2000 ]
+      then
+           ND=29
+      fi;;
+  04)  ND=30;;
+  06)  ND=30;;
+  09)  ND=30;;
+  11)  ND=30;;
+   *)  ND=31;;
+esac
+
+echo "present year/month: YYYYMM YYYY MM and ND will be:" $YYYYMM $YYYY $MM $ND
+
+#=======================================================================
+#   Define previous year, month and number of days. 
+#=======================================================================
+YYYO=$YYYY
+((MO = $MM - 1 ))
+if [ $MO -le 00 ]
+then
+  MO=12
+((YYYO = $YYYY - 1 ))
+fi
+
+if [ $MO -le 9 ]
+then
+  MO=0${MO}
+fi
+
+case $MO in 
+  02) NO=28
+      if [ $YYYO = 1984 -o $YYYO = 1988 -o $YYYO = 1992 -o $YYYO = 1980 \
+        -o $YYYO = 1976 -o $YYYO = 1972 -o $YYYO = 1968 -o $YYYO = 1964 \
+        -o $YYYO = 1960 -o $YYYO = 1956 -o $YYYO = 1996 -o $YYYO = 2000 ]
+      then
+           NO=29
+      fi;;
+  04)  NO=30;;
+  06)  NO=30;;
+  09)  NO=30;;
+  11)  NO=30;;
+   *)  NO=31;;
+esac
+
+((NOM1 = $NO - 1 ))
+
+echo "previous year/month: YYYO MO NO NOM1 = " $YYYO $MO $NO $NOM1
+
+#=======================================================================
+#   Model levels:
+#=======================================================================
+if   [[ $mode = ml ]] ; then
+
+  for HH in 00 06 12 18 ; do
+
+    if [[ $HH = 18 ]] ; then
+      cat > marsfcml <<End-of-Marsin
+        RETRIEVE,
+          CLASS      = $CLASS,
+          TYPE       = FC,
+          STREAM     = DA,
+          EXPVER     = ${EXPVER},
+          REPRES     = SH,
+          LEVTYPE    = ML,
+          LEVELIST   = 01/to/60,
+          PARAM      = 129/130/133/135/138/152/155/203/246/247/248,
+          DATE       = ${YYYO}${MO}${NO},
+          TIME       = ${HH},
+          STEP       = 06,
+          TARGET     = "${DaD}/${EXPVER}_fcml_${YYYYMM}_${HH}Z+06"
+        RETRIEVE,
+          DATE       = ${YYYY}${MM}01/TO/${YYYY}${MM}${ND}
+End-of-Marsin
+
+    else
+
+      cat > marsfcml <<End-of-Marsin
+        RETRIEVE,
+          CLASS      = $CLASS,
+          TYPE       = FC,
+          STREAM     = DA,
+          EXPVER     = ${EXPVER},
+          REPRES     = SH,
+          LEVTYPE    = ML,
+          LEVELIST   = 01/to/60,
+          PARAM      = 129/130/133/135/138/152/155/203/246/247/248,
+          DATE       = ${YYYY}${MM}01/TO/${YYYY}${MM}${ND},
+          TIME       = ${HH},
+          STEP       = 06,
+          TARGET     = "${DaD}/${EXPVER}_fcml_${YYYYMM}_${HH}Z+06"
+End-of-Marsin
+
+    fi
+
+    mars < marsfcml
+
+  done
+
+  cat > namome << End_of_Input
+ &namome 
+        logfile='${MoS}/monthly_mean_fcml_${YYYY}${MM}.log',
+        lulog=6,print=.f.,
+        numars=4,lev_type='fcml',
+        daily_file(1)='${DaD}/${EXPVER}_fcml_${YYYYMM}_00Z+06',
+        daily_file(2)='${DaD}/${EXPVER}_fcml_${YYYYMM}_06Z+06',
+        daily_file(3)='${DaD}/${EXPVER}_fcml_${YYYYMM}_12Z+06',
+        daily_file(4)='${DaD}/${EXPVER}_fcml_${YYYYMM}_18Z+06',
+        npar=11,params=129,130,133,135,138,152,155,203,246,247,248,
+        monthly_file43='${DaD}/${EXPVER}_fcml_mm43_${YYYY}${MM}+06',
+        monthly_file71='${DaD}/${EXPVER}_fcml_mm71_${YYYY}${MM}+06',
+        year=${YYYY},month=${MM},fclen=06,day=01,
+ &end
+End_of_Input
+  $MoS/monthly_mean.x < namome
+
+
+  for HH in 00 06 12 18 ; do
+
+    cat > marsanml <<End-of-Marsin
+      RETRIEVE,
+        CLASS      = $CLASS,
+        TYPE       = AN,
+        STREAM     = DA,
+        EXPVER     = ${EXPVER},
+        REPRES     = SH,
+        LEVTYPE    = ML,
+        LEVELIST   = 01/to/60,
+        PARAM      = 129/130/133/135/138/152/155/203/246/247/248,
+        DATE       = ${YYYY}${MM}01/TO/${YYYY}${MM}${ND},
+        TIME       = ${HH},
+        STEP       = 00,
+        TARGET     = "${DaD}/${EXPVER}_anml_${YYYYMM}_${HH}Z+00"
+End-of-Marsin
+
+    mars < marsanml
+
+  done
+ 
+  cat > namome << End_of_Input
+ &namome 
+        logfile='${MoS}/monthly_mean_anml_${YYYY}${MM}.log',
+        lulog=6,print=.f.,
+        numars=4,lev_type='anml',
+        daily_file(1)='${DaD}/${EXPVER}_anml_${YYYYMM}_00Z+00',
+        daily_file(2)='${DaD}/${EXPVER}_anml_${YYYYMM}_06Z+00',
+        daily_file(3)='${DaD}/${EXPVER}_anml_${YYYYMM}_12Z+00',
+        daily_file(4)='${DaD}/${EXPVER}_anml_${YYYYMM}_18Z+00',
+        npar=11,params=129,130,133,135,138,152,155,203,246,247,248,
+        monthly_file43='${DaD}/${EXPVER}_anml_mm43_${YYYY}${MM}+00',
+        monthly_file71='${DaD}/${EXPVER}_anml_mm71_${YYYY}${MM}+00',
+        year=${YYYY},month=${MM},fclen=00,day=01,
+ &end
+End_of_Input
+
+  $MoS/monthly_mean.x < namome
+
+  chmod 666 ${DaD}/${EXPVER}_anml_mm43_${YYYY}${MM}+00
+  chmod 666 ${DaD}/${EXPVER}_anml_mm71_${YYYY}${MM}+00
+  chmod 666 ${DaD}/${EXPVER}_fcml_mm43_${YYYY}${MM}+06
+  chmod 666 ${DaD}/${EXPVER}_fcml_mm71_${YYYY}${MM}+06
+
+  ecp -o ${DaD}/${EXPVER}_anml_mm43_${YYYY}${MM}+00 ec:${EcM}/.
+  ecp -o ${DaD}/${EXPVER}_anml_mm71_${YYYY}${MM}+00 ec:${EcM}/.
+  ecp -o ${DaD}/${EXPVER}_fcml_mm43_${YYYY}${MM}+06 ec:${EcM}/.
+  ecp -o ${DaD}/${EXPVER}_fcml_mm71_${YYYY}${MM}+06 ec:${EcM}/.
+
+#=======================================================================
+#   Pressure levels
+#=======================================================================
+
+elif [[ $mode = pl ]] ; then
+  plist="1000/925/850/775/700/600/500/400/300/250/200/150/100/70/50/30/20/10/7/5/3/2/1"
+  flist="060/129/130/133/135/138/155/157/203"
+
+  cat > marsanpl <<End-of-Marsin
+    RETRIEVE,
+      CLASS      = $CLASS,
+      TYPE       = AN,
+      STREAM     = DA,
+      EXPVER     = ${EXPVER},
+      REPRES     = SH,
+      LEVTYPE    = PL,
+      LEVELIST   = $plist,
+      PARAM      = $flist,
+      DATE       = ${YYYY}${MM}01/TO/${YYYY}${MM}${ND},
+      TIME       = 0000/0600/1200/1800,
+      STEP       = 00,
+      TARGET     = "${DaD}/${EXPVER}_anpl_${YYYYMM}+00"
+End-of-Marsin
+
+  mars < marsanpl
+
+  cat > namome << End_of_Input
+ &namome 
+        logfile='${MoS}/monthly_mean_anpl_${YYYY}${MM}.log',
+        lulog=6,print=.f.,
+        numars=1,lev_type='anpl',
+        daily_file(1)='${DaD}/${EXPVER}_anpl_${YYYYMM}+00',
+        npar=09,
+        params=060,129,130,133,135,138,155,157,203,
+        nlev=23,
+        levels=1000,925,850,775,700,600,500,400,300,250,
+                200,150,100, 70, 50, 30, 20, 10,  7,  5,
+                  3,  2,  1,
+        monthly_file43='${DaD}/${EXPVER}_anpl_mm43_${YYYY}${MM}+00',
+        monthly_file71='${DaD}/${EXPVER}_anpl_mm71_${YYYY}${MM}+00',
+        year=${YYYY},month=${MM},fclen=00,day=01,
+ &end
+End_of_Input
+
+  $MoS/monthly_mean.x < namome
+
+  cat > marsfcpl <<End-of-Marsin
+    RETRIEVE,
+      CLASS      = $CLASS,
+      TYPE       = FC,
+      STREAM     = DA,
+      EXPVER     = ${EXPVER},
+      REPRES     = SH,
+      LEVTYPE    = PL,
+      LEVELIST   = $plist,
+      PARAM      = $flist,
+      DATE       = ${YYYO}${MO}${NO},
+      TIME       = 18,
+      STEP       = 06,
+      TARGET     = "${DaD}/${EXPVER}_fcpl_${YYYYMM}+06"
+    RETRIEVE,
+      DATE       = ${YYYY}${MM}01/TO/${YYYY}${MM}${ND},
+      TIME       = 0000/0600/1200/1800
+End-of-Marsin
+
+  mars < marsfcpl
+
+  cat > namome << End_of_Input
+ &namome 
+        logfile='${MoS}/monthly_mean_fcpl_${YYYY}${MM}.log',
+        lulog=6,print=.f.,
+        numars=1,lev_type='fcpl',
+        daily_file(1)='${DaD}/${EXPVER}_fcpl_${YYYYMM}+06',
+        npar=09,
+        params=060,129,130,133,135,138,155,157,203,
+        nlev=23,
+        levels=1000,925,850,775,700,600,500,400,300,250,
+                200,150,100, 70, 50, 30, 20, 10,  7,  5,
+                  3,  2,  1,
+        monthly_file43='${DaD}/${EXPVER}_fcpl_mm43_${YYYY}${MM}+06',
+        monthly_file71='${DaD}/${EXPVER}_fcpl_mm71_${YYYY}${MM}+06',
+        year=${YYYY},month=${MM},fclen=06,day=01,
+ &end
+End_of_Input
+
+  $MoS/monthly_mean.x < namome
+
+  chmod 666 ${DaD}/${EXPVER}_anpl_mm43_${YYYY}${MM}+00
+  chmod 666 ${DaD}/${EXPVER}_anpl_mm71_${YYYY}${MM}+00
+  chmod 666 ${DaD}/${EXPVER}_fcpl_mm43_${YYYY}${MM}+06
+  chmod 666 ${DaD}/${EXPVER}_fcpl_mm71_${YYYY}${MM}+06
+
+  ecp -o ${DaD}/${EXPVER}_anpl_mm43_${YYYY}${MM}+00 ec:${EcM}/.
+  ecp -o ${DaD}/${EXPVER}_anpl_mm71_${YYYY}${MM}+00 ec:${EcM}/. 
+  ecp -o ${DaD}/${EXPVER}_fcpl_mm43_${YYYY}${MM}+06 ec:${EcM}/.
+  ecp -o ${DaD}/${EXPVER}_fcpl_mm71_${YYYY}${MM}+06 ec:${EcM}/.
+
+#=======================================================================
+#   Surface fields (analysis, background)
+#=======================================================================
+elif [[ $mode = sfc ]] ; then
+
+  cat > marsansf <<End-of-Marsin
+    RETRIEVE,
+      CLASS      = $CLASS,
+      TYPE       = AN,
+      STREAM     = DA,
+      EXPVER     = $EXPVER,
+      REPRES     = GG,
+      LEVTYPE    = SFC,
+      PARAM      = 027/028/029/030/031/032/033/034/035/036/
+                   037/038/039/040/041/042/129/136/137/139/
+                   141/148/151/160/161/162/163/164/165/166/
+                   167/168/170/172/173/174/183/186/187/188/
+                   198/206/234/235/236/238,
+      DATE       = ${YYYY}${MM}01/TO/${YYYY}${MM}${ND},
+      TIME       = 0000/0600/1200/1800,
+      STEP       = 00,
+      TARGET     = "${DaD}/${EXPVER}_ansf_${YYYYMM}+00"
+End-of-Marsin
+
+  mars < marsansf
+
+  cat > namome << End_of_Input
+ &namome 
+        logfile='${MoS}/monthly_mean_ansf_${YYYY}${MM}.log',        
+        lulog=6,print=.f.,numars=1,lev_type='ansf',
+        daily_file(1)='${DaD}/${EXPVER}_ansf_${YYYYMM}+00',
+        npar=46,
+        params=027,028,029,030,031,032,033,034,035,036,
+               037,038,039,040,041,042,129,136,137,139,
+               141,148,151,160,161,162,163,164,165,166,
+               167,168,170,172,173,174,183,186,187,188,
+               198,206,234,235,236,238,
+        monthly_file43='${DaD}/${EXPVER}_ansf_mm43_${YYYY}${MM}+00',
+        monthly_file71='${DaD}/${EXPVER}_ansf_mm71_${YYYY}${MM}+00',
+        year=${YYYY},month=${MM},fclen=00,day=01,
+ &end
+End_of_Input
+
+  $MoS/monthly_mean.x < namome
+
+  cat > marsfcsf <<End-of-Marsin
+    RETRIEVE,
+      CLASS      = $CLASS,
+      TYPE       = fc,
+      STREAM     = DA,
+      EXPVER     = $EXPVER,
+      REPRES     = GG,
+      LEVTYPE    = SFC,
+      PARAM      = 031/032/033/034/035/036/037/038/039/040/
+                   041/042/044/045/050/136/137/139/141/142/
+                   143/144/145/146/147/148/151/159/164/166/
+                   167/168/169/170/172/175/176/165/177/178/
+                   179/180/181/182/183/186/187/188/189/195/
+                   196/197/198/205/206/208/209/210/211/229/
+                   230/231/232/235/236/238/239/240/243/244/
+                   245,
+      DATE       = ${YYYO}${MO}${NO},
+      TIME       = 1800,
+      STEP       = 06,
+      TARGET     = "${DaD}/${EXPVER}_fcsf_${YYYYMM}+06"
+    RETRIEVE,
+      DATE       = ${YYYY}${MM}01/TO/${YYYY}${MM}${ND},
+      TIME       = 0000/0600/1200/1800
+End-of-Marsin
+
+  mars < marsfcsf
+
+  cat > namome << End_of_Input
+ &namome 
+        logfile='${MoS}/monthly_mean_fcsf_${YYYY}${MM}.log',
+        lulog=6,print=.f.,numars=1,lev_type='fcsf',
+        daily_file(1)='${DaD}/${EXPVER}_fcsf_${YYYYMM}+06',
+        npar=71,
+        params=031,032,033,034,035,036,037,038,039,040,
+               041,042,044,045,050,136,137,139,141,142,
+               143,144,145,146,147,148,151,159,164,165,
+               166,167,168,169,170,172,175,176,177,178,
+               179,180,181,182,183,186,187,188,189,195,
+               196,197,198,205,206,208,209,210,211,229,
+               230,231,232,235,236,238,239,240,243,244,
+               245,
+        monthly_file43='${DaD}/${EXPVER}_fcsf_mm43_${YYYY}${MM}+06',
+        monthly_file71='${DaD}/${EXPVER}_fcsf_mm71_${YYYY}${MM}+06',
+        year=${YYYY},month=${MM},fclen=06,day=01,
+ &end
+End_of_Input
+
+  $MoS/monthly_mean.x < namome
+
+  chmod 666 ${DaD}/${EXPVER}_ansf_mm43_${YYYY}${MM}+00
+  chmod 666 ${DaD}/${EXPVER}_ansf_mm71_${YYYY}${MM}+00
+  chmod 666 ${DaD}/${EXPVER}_fcsf_mm43_${YYYY}${MM}+06
+  chmod 666 ${DaD}/${EXPVER}_fcsf_mm71_${YYYY}${MM}+06
+
+  ecp -o ${DaD}/${EXPVER}_ansf_mm43_${YYYY}${MM}+00 ec:${EcM}/.
+  ecp -o ${DaD}/${EXPVER}_ansf_mm71_${YYYY}${MM}+00 ec:${EcM}/.
+  ecp -o ${DaD}/${EXPVER}_fcsf_mm43_${YYYY}${MM}+06 ec:${EcM}/.
+  ecp -o ${DaD}/${EXPVER}_fcsf_mm71_${YYYY}${MM}+06 ec:${EcM}/.
+
+#=======================================================================
+#   Also forecast surface 'flux' and 'surf'
+#=======================================================================
+#
+  LT=flux
+  
+  cat > marsvin <<End-of-Input
+    retrieve,
+      CLASS      = $CLASS,
+      TYPE       = fc, 
+      STREAM     = DA,
+      EXPVER     = $EXPVER,
+      REPRES     = GG,
+      LEVTYPE    = SFC,
+      PARAM      = 044/045/050/142/143/144/145/146/147/169/
+                   175/176/177/178/179/180/181/182/195/196/
+                   197/205/208/209/210/211/239/240,
+      DATE       = ${YYYO}${MO}${NO}/TO/${YYYY}${MM}${ND},
+      TIME       = 0000/1200,
+      STEP       = 12/24/36,
+      TARGET     = "${DaD}/${EXPVER}_${LT}_${YYYY}${MM}"
+    retrieve,
+      DATE       = ${YYYY}${MM}01/TO/${YYYY}${MM}${ND},
+      TIME       = 0000/0600/1200/1800,
+      STEP       = 06
+End-of-Input
+  mars < marsvin
+
+  cat > namome << End_of_Input
+ &namome 
+        lulog=6,print=.f.,printrd=.f.,printio=.false.,
+        daily_file(1)='${DaD}/${EXPVER}_${LT}_${YYYYMM}',
+        npar=28,lnmax=36,
+        params=044,045,050,142,143,144,145,146,147,169,
+               175,176,177,178,179,180,181,182,195,196,
+               197,205,208,209,210,211,239,240,
+        monthly_file43='${DaD}/${EXPVER}_${LT}_mm43_${YYYY}${MM}',
+        monthly_file71='${DaD}/${EXPVER}_${LT}_mm71_${YYYY}${MM}',
+        year=${YYYY},month=${MM}
+ &end
+End_of_Input
+  cat namome
+
+  $MoS/monthly_flux.x < namome
+
+  chmod 666 ${DaD}/${EXPVER}_${LT}_mm43_${YYYY}${MM}
+  chmod 666 ${DaD}/${EXPVER}_${LT}_mm71_${YYYY}${MM}
+
+  ecp -o ${DaD}/${EXPVER}_${LT}_mm43_${YYYY}${MM} ec:${EcM}/.
+  ecp -o ${DaD}/${EXPVER}_${LT}_mm71_${YYYY}${MM} ec:${EcM}/.
+
+#  ecp -o ${DaD}/${EXPVER}_${LT}_${YYYYMM} ec:${EcD}/.
+
+# And the surface non-flux fields
+  LT=surf
+
+cat > marsvin <<End-of-Input
+    retrieve,
+      class      = $CLASS,
+      type       = an,
+      stream     = da,
+      expver     = $EXPVER,
+      repres     = gg,
+      levtype    = sfc,
+      param      = 031/039/040/041/042/136/137/139/141/151/
+                   164/165/166/167/168/170/183/186/187/188/
+                   198/206/235/236,
+      date       = ${YYYY}${MM}01/TO/${YYYY}${MM}${ND},
+      time       = 0000/0600/1200/1800,
+      step       = 00,
+      target     = "${DaD}/${EXPVER}_${LT}_${YYYY}${MM}"
+    retrieve,
+      type       = fc, 
+      param      = 039/040/041/042/136/137/139/141/151/164/
+                   165/166/167/168/170/183/186/187/188/198/
+                   201/202/206/235/236/243/244/245,
+      date       = ${YYYO}${MO}${NO}/TO/${YYYY}${MM}${ND},
+      time       = 0000/0600/1200/1800,
+      step       = 06
+    retrieve,
+      type       = fc, 
+      param      = 039/040/041/042/136/137/139/141/151/164/
+                   165/166/167/168/170/183/186/187/188/198/
+                   201/202/206/235/236/243/244/245,
+      date       = ${YYYO}${MO}${NOM1}/TO/${YYYY}${MM}${ND},
+      time       = 0000/1200,
+      step       = 12/24/36
+End-of-Input
+  
+cat marsvin
+   mars < marsvin
+
+cat > namome << End_of_Input
+ &namome 
+        logfile='${MoS}/monthly_surf_${EXPVER}_${YYYY}${MM}.log',        
+        lulog=6,print=.false.,printrd=.true.,printio=.false.,
+        daily_file='${DaD}/${EXPVER}_${LT}_${YYYY}${MM}',
+        npar=29,lnmax=36,
+        params=031,039,040,041,042,136,137,139,141,151,
+               164,165,166,167,168,170,183,186,187,188,
+               198,201,202,206,235,236,243,244,245,
+        monthly_file43='${DaD}/${EXPVER}_${LT}_mm43_${YYYY}${MM}',
+        monthly_file71='${DaD}/${EXPVER}_${LT}_mm71_${YYYY}${MM}',
+        year=${YYYY},month=${MM},
+ &end
+End_of_Input
+
+  cat namome
+
+  $MoS/monthly_surf.x < namome
+
+  chmod 666 ${DaD}/${EXPVER}_${LT}_mm43_${YYYY}${MM}
+  chmod 666 ${DaD}/${EXPVER}_${LT}_mm71_${YYYY}${MM}
+
+  ecp -o ${DaD}/${EXPVER}_${LT}_mm43_${YYYY}${MM} ec:${EcM}/.
+  ecp -o ${DaD}/${EXPVER}_${LT}_mm71_${YYYY}${MM} ec:${EcM}/.
+
+  rm -f  ${DaD}/${EXPVER}_${LT}_${YYYY}${MM}
+#=======================================================================
+#   Isentropic and PV=2 levels
+#=======================================================================
+elif [[ $mode = is ]] ; then
+
+  cat > marsanis <<End-of-Marsin
+    RETRIEVE,
+      CLASS      = $CLASS,
+      TYPE       = AN,
+      STREAM     = DA,
+      EXPVER     = ${EXPVER},
+      REPRES     = SH,
+      LEVTYPE    = PT,
+      LEVELIST   = 265/275/285/300/315/330/350/370/395/430/475/530/600/700/850,
+      PARAM      = 053/054/138/155,
+      DATE       = ${YYYY}${MM}01/TO/${YYYY}${MM}${ND},
+      TIME       = 0000/0600/1200/1800,
+      STEP       = 00,
+      TARGET     = "${DaD}/${EXPVER}_anis_${YYYYMM}+00"
+    RETRIEVE,
+      REPRES     = GG,
+      LEVTYPE    = PT,
+      LEVELIST   = 265/275/285/300/315/330/350/370/395/430/475/530/600/700/850,
+      PARAM      = 060/133/203
+    RETRIEVE,
+      REPRES     = GG,
+      LEVTYPE    = PV,
+      LEVELIST   = 2000,
+      PARAM      = 003/129/054/131/132/133/203
+End-of-Marsin
+
+  mars < marsanis
+
+  cat > namome << End_of_Input
+ &namome 
+        logfile='${MoS}/monthly_mean_anis_${YYYY}${MM}.log',
+        lulog=6,print=.f.,
+        numars=1,lev_type='anis',
+        daily_file(1)='${DaD}/${EXPVER}_anis_${YYYYMM}+00',
+        npar=7,
+        params=053,054,060,133,138,155,203,
+        nlev=15,
+        levels=265,275,285,300,315,330,350,370,395,430,
+               475,530,600,700,850,
+        monthly_file43='${DaD}/${EXPVER}_anis_mm43_${YYYY}${MM}+00',
+        monthly_file71='${DaD}/${EXPVER}_anis_mm71_${YYYY}${MM}+00',
+        year=${YYYY},month=${MM},fclen=00,day=01,
+ &end
+End_of_Input
+  $MoS/monthly_mean.x < namome
+
+  chmod 666 ${DaD}/${EXPVER}_anis_mm43_${YYYY}${MM}+00
+  chmod 666 ${DaD}/${EXPVER}_anis_mm71_${YYYY}${MM}+00
+
+  ecp -o ${DaD}/${EXPVER}_anis_mm43_${YYYY}${MM}+00 ec:${EcM}/. 
+  ecp -o ${DaD}/${EXPVER}_anis_mm71_${YYYY}${MM}+00 ec:${EcM}/.
+
+  cat > namome << End_of_Input
+ &namome 
+        logfile='${MoS}/monthly_mean_anis_${YYYY}${MM}.log',
+        lulog=6,print=.f.,
+        numars=1,lev_type='anis',
+        daily_file(1)='${DaD}/${EXPVER}_anis_${YYYYMM}+00',
+        npar=7,
+        params=003,054,129,131,132,133,203,
+        nlev=1,
+        levels=2000,
+        monthly_file43='${DaD}/${EXPVER}_anpv_mm43_${YYYY}${MM}+00',
+        monthly_file71='${DaD}/${EXPVER}_anpv_mm71_${YYYY}${MM}+00',
+        year=${YYYY},month=${MM},fclen=00,day=01,
+ &end
+End_of_Input
+  $MoS/monthly_mean.x < namome
+
+  chmod 666 ${DaD}/${EXPVER}_anpv_mm43_${YYYY}${MM}+00
+  chmod 666 ${DaD}/${EXPVER}_anpv_mm71_${YYYY}${MM}+00
+
+  ecp -o ${DaD}/${EXPVER}_anpv_mm43_${YYYY}${MM}+00 ec:${EcM}/. 
+  ecp -o ${DaD}/${EXPVER}_anpv_mm71_${YYYY}${MM}+00 ec:${EcM}/.
+
+fi
+
+exit

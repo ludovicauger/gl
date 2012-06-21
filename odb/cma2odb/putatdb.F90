@@ -17,6 +17,11 @@ character(len=80) clrptfile, cltable
 logical LLeCMA, LLCCMA, LLPREODB, LLPRESCREEN
 logical llput, llzerolinkptr
 INTEGER_M,external :: getactivedb 
+
+#include "openmp_obs.h"
+
+!$ CALL OML_SET_LOCK()
+
 ihandle = getactivedb()
 
 LLeCMA = (CACTIVEDB == 'ECMA' .or. CACTIVEDB == 'ECMASCR')
@@ -79,116 +84,147 @@ case ('@DESC')
 cltable = '@desc'
 if (llput) then
   if (LLPREODB) then
-    CALL rlinks('hdr'  , MLNK_desc2hdr , ROBHDR)
+    CALL rlinks('hdr'  , MLNK_DESC2HDR , ROBHDR)
   else if (LLeCMA .or. LLCCMA) then
-    CALL rlinks('ddrs'  , MLNK_desc2ddrs , ROBHDR, .TRUE.)
-    CALL rlinks('index' , MLNK_desc2index, ROBHDR, .TRUE.)
+    CALL rlinks('ddrs'  , MLNK_DESC2DDRS , ROBHDR, .TRUE.)
+    CALL rlinks('index' , MLNK_DESC2INDEX, ROBHDR, .TRUE.)
   endif
   iret = ODB_put(ihandle, cltable, ROBHDR, inrow, poolno=ipool)
 endif
-if (allocated(ROBHDR)) deallocate(ROBHDR)
+if (associated(ROBHDR)) then
+  deallocate(ROBHDR)
+  nullify(ROBHDR)
+endif
 
 case ('@DDRS')
 cltable = '@ddrs'
 if (llput) then
   iret = ODB_put(ihandle, cltable, ROBDDR, inrow, poolno=ipool)
 endif
-if (allocated(ROBDDR)) deallocate(ROBDDR)
+if (associated(ROBDDR)) then
+  deallocate(ROBDDR)
+  nullify(ROBDDR)
+endif
 
 case ('@INDEX')
 cltable = '@index'
 if (llput) then
-  CALL ilinks('hdr' , MLNK_index2hdr , MOBHDR, .TRUE.)
-  ikey(1) =  MDB_tslot_AT_index
-  ikey(2) =  MLNK_index2hdr(1)
+  CALL ilinks('hdr' , MLNK_INDEX2HDR , MOBHDR, .TRUE.)
+  ikey(1) =  MDB_TSLOT_AT_INDEX
+  ikey(2) =  MLNK_INDEX2HDR(1)
   CALL keysort(iret,MOBHDR(:,1:),inrow,multikey=ikey(1:2))
   iret = ODB_put(ihandle, cltable, MOBHDR, inrow, poolno=ipool)
 endif
-if (allocated(MOBHDR)) deallocate(MOBHDR)
+if (associated(MOBHDR)) then
+  deallocate(MOBHDR)
+  nullify(MOBHDR)
+endif
 
 case ('@HDR')
 cltable = '@hdr'
 if (llput) then
   if (LLPREODB .or. LLPRESCREEN) then
-    CALL rlinks('body'   , MLNK_hdr2body   , ROBHDR)
-    CALL rlinks('bufr'   , MLNK_hdr2bufr   , ROBHDR)
+    CALL rlinks('body'   , MLNK_HDR2BODY   , ROBHDR)
+    CALL rlinks('bufr'   , MLNK_HDR2BUFR   , ROBHDR)
   else if (LLeCMA .or. LLCCMA) then
-    CALL rlinks('body'   , MLNK_hdr2body   , ROBHDR)
-    CALL rlinks('update' , MLNK_hdr2update, ROBHDR)
-    CALL rlinks('errstat', MLNK_hdr2errstat , ROBHDR)
-    CALL rlinks('sat'    , MLNK_hdr2sat    , ROBHDR)
+    CALL rlinks('body'   , MLNK_HDR2BODY   , ROBHDR)
+    CALL rlinks('update' , MLNK_HDR2UPDATE, ROBHDR)
+    CALL rlinks('errstat', MLNK_HDR2ERRSTAT , ROBHDR)
+    CALL rlinks('sat'    , MLNK_HDR2SAT    , ROBHDR)
   endif
   iret = ODB_put(ihandle, cltable, ROBHDR, inrow, poolno=ipool)
 endif
-if (allocated(ROBHDR)) deallocate(ROBHDR)
+if (associated(ROBHDR)) then
+  deallocate(ROBHDR)
+  nullify(ROBHDR)
+endif
 
 case ('@BODY')
 cltable = '@body'
 if (llput) then
   iret = ODB_put(ihandle, cltable, ROBODY, inrow, poolno=ipool)
 endif
-if (allocated(ROBODY)) deallocate(ROBODY)
+if (associated(ROBODY)) then
+  deallocate(ROBODY)
+  nullify(ROBODY)
+endif
 
 case ('@ERRSTAT')
 cltable = '@errstat'
 if (llput) then
   iret = ODB_put(ihandle, cltable, ROBODY, inrow, poolno=ipool)
 endif
-if (allocated(ROBODY)) deallocate(ROBODY)
+if (associated(ROBODY)) then
+  deallocate(ROBODY)
+  nullify(ROBODY)
+endif
 
 case ('@UPDATE')
 cltable = '@update'
 if (llput) then
   iret = ODB_put(ihandle, cltable, ROBODY, inrow, poolno=ipool)
 endif
-if (allocated(ROBODY)) deallocate(ROBODY)
+if (associated(ROBODY)) then
+  deallocate(ROBODY)
+  nullify(ROBODY)
+endif
 
 case ('@SAT')
 cltable = '@sat'
 if (llput) then
-  CALL rlinks('atovs'  , MLNK_sat2atovs  , SATHDR)
-  CALL rlinks('rtovs'  , MLNK_sat2rtovs  , SATHDR)
-  CALL rlinks('reo3'   , MLNK_sat2reo3   , SATHDR)
-  CALL rlinks('satob'  , MLNK_sat2satob  , SATHDR)
+  CALL rlinks('atovs'  , MLNK_SAT2ATOVS  , SATHDR)
+  CALL rlinks('rtovs'  , MLNK_SAT2RTOVS  , SATHDR)
+  CALL rlinks('reo3'   , MLNK_SAT2REO3   , SATHDR)
+  CALL rlinks('satob'  , MLNK_SAT2SATOB  , SATHDR)
   if (LLeCMA) then
-    CALL rlinks('scatt'  , MLNK_sat2scatt  , SATHDR)
-    CALL rlinks('ssmi'   , MLNK_sat2ssmi   , SATHDR)
+    CALL rlinks('satob'  , MLNK_SAT2SATOB  , SATHDR)
+    CALL rlinks('scatt'  , MLNK_SAT2SCATT  , SATHDR)
+    CALL rlinks('ssmi'   , MLNK_SAT2SSMI   , SATHDR)
   endif
   iret = ODB_put(ihandle, cltable, SATHDR, inrow, poolno=ipool)
 endif
-if (allocated(SATHDR)) deallocate(SATHDR)
+if (associated(SATHDR)) then
+  deallocate(SATHDR)
+  nullify(SATHDR)
+endif
 
 case ('@SATHDR')
 if (llput) then
   if (LLECMA .or. LLCCMA) then
     if (cltable == '@atovs') then
-      !CALL rlinks('atovs_body', MLNK_atovs2atovs_body, SATHDR)
-      CALL rlinks('atovs_pred', MLNK_atovs2atovs_pred, SATHDR)
+      !CALL rlinks('atovs_body', MLNK_ATOVS2ATOVS_BODY, SATHDR)
+      CALL rlinks('atovs_pred', MLNK_ATOVS2ATOVS_PRED, SATHDR)
     else if (cltable == '@satob') then
       continue
     else if (cltable == '@scatt') then
-      if (LLECMA) CALL rlinks('scatt_body', MLNK_scatt2scatt_body, SATHDR)
+      if (LLECMA) CALL rlinks('scatt_body', MLNK_SCATT2SCATT_BODY, SATHDR)
     else if (cltable == '@ssmi') then
-      if (LLECMA) CALL rlinks('ssmi_body', MLNK_ssmi2ssmi_body, SATHDR)
-      if (LLECMA) CALL rlinks('ssmi_slev', MLNK_ssmi2ssmi_slev, SATHDR)
-      if (LLECMA) CALL rlinks('ssmi_mlev', MLNK_ssmi2ssmi_mlev, SATHDR)
+      if (LLECMA) CALL rlinks('ssmi_body', MLNK_SSMI2SSMI_BODY, SATHDR)
+      if (LLECMA) CALL rlinks('ssmi_slev', MLNK_SSMI2SSMI_SLEV, SATHDR)
+      if (LLECMA) CALL rlinks('ssmi_mlev', MLNK_SSMI2SSMI_MLEV, SATHDR)
     else if (cltable == '@rtovs') then
-      if (LLECMA) CALL rlinks('rtovs_body', MLNK_rtovs2rtovs_body, SATHDR)
-      CALL rlinks('rtovs_slev', MLNK_rtovs2rtovs_slev, SATHDR)
-      CALL rlinks('rtovs_mlev', MLNK_rtovs2rtovs_mlev, SATHDR)
-      CALL rlinks('rtovs_pred', MLNK_rtovs2rtovs_pred, SATHDR)
+      if (LLECMA) CALL rlinks('rtovs_body', MLNK_RTOVS2RTOVS_BODY, SATHDR)
+      CALL rlinks('rtovs_slev', MLNK_RTOVS2RTOVS_SLEV, SATHDR)
+      CALL rlinks('rtovs_mlev', MLNK_RTOVS2RTOVS_MLEV, SATHDR)
+      CALL rlinks('rtovs_pred', MLNK_RTOVS2RTOVS_PRED, SATHDR)
     endif
   endif
   iret = ODB_put(ihandle, cltable, SATHDR, inrow, poolno=ipool)
 endif
-if (allocated(SATHDR)) deallocate(SATHDR)
+if (associated(SATHDR)) then
+  deallocate(SATHDR)
+  nullify(SATHDR)
+endif
 
 case ('@SATBODY')
 cltable = trim(cltable)//'_body'
 if (llput) then
   iret = ODB_put(ihandle, cltable, SATBODY, inrow, poolno=ipool)
 endif
-if (allocated(SATBODY)) deallocate(SATBODY)
+if (associated(SATBODY)) then
+  deallocate(SATBODY)
+  nullify(SATBODY)
+endif
 
 case ('@SATSLEV')
 cltable = trim(cltable)//'_slev'
@@ -205,7 +241,10 @@ cltable = trim(cltable)//'_mlev'
 if (llput) then
   iret = ODB_put(ihandle, cltable, SATMLEV, inrow, poolno=ipool)
 endif
-if (allocated(SATMLEV)) deallocate(SATMLEV)
+if (associated(SATMLEV)) then
+  deallocate(SATMLEV)
+  nullify(SATMLEV)
+endif
 
 case ('@SATPRED')
 cltable = trim(cltable)//'_pred'
@@ -222,14 +261,17 @@ cltable = '@bufr'
 if (llput) then
   iret = ODB_put(ihandle, cltable, MOBHDR, inrow, poolno=ipool)
 endif
-if (allocated(MOBHDR)) deallocate(MOBHDR)
+if (associated(MOBHDR)) then
+  deallocate(MOBHDR)
+  nullify(MOBHDR)
+endif
 
 case default
 CALL abortdb('PUTATDB','Unsupported retrieval ="'//trim(cdretr)//'"',kset)
 end select
 
 if (cltable /= ' ') then
-  CALL unmapdb()
+  CALL unmapdb(it)
   if (L_swapout) then
     iret = ODB_swapout(ihandle, cltable, poolno=ipool, save=llput)
   endif
@@ -238,6 +280,8 @@ endif
 CACTIVERETR = ' '
 
 9999 continue
+!$ CALL OML_UNSET_LOCK()
+
 return
 
 CONTAINS

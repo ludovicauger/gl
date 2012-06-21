@@ -12,6 +12,7 @@
 !  07/12/1999 : Ph. Caille  util. PILOTMOBILs
 !  21/02/2000 : Puech D. : modif ECTERO airep/tempe, temp/tempe
 !  28/02/2001 : Ph. Caille  util. TOVSHIRS, TOVSMSU, TOVSAMSUA et SSMI
+!  01/08/2001 : Ph. Caille  util. RADOMEH
 !-------------------------------------------------------------------
 
 !  - 0 -  declaration et initialisations des variables
@@ -44,47 +45,53 @@
 !  - 1 -  initialisation de la NAMELIST NADIRS
 !         ------------------------------------
 
-      LMODAI    = .FALSE.
-      LINCRE    = .TRUE.
-      NRESUPD   = 3
-      NODEPT    = 0
+      LMODAI     = .FALSE.
+      LINCRE     = .TRUE.
+      NRESUPD    = 3
+      NODEPT     = 0
 
-      LTOVSOH   = .TRUE.
-      LTOPASS   = .TRUE.
-      LTO1DVA   = .TRUE.
-      LTO1DSL   = .TRUE.
-      LTO1DUL   = .TRUE.
-      LTOBICO   = .TRUE.
+      LTOVSOH    = .TRUE.
+      LTOPASS    = .TRUE.
+      LTO1DVA    = .TRUE.
+      LTO1DSL    = .TRUE.
+      LTO1DUL    = .TRUE.
+      LTOBICO    = .TRUE.
 
-      LATOVOH   = .TRUE.
-      LATPASS   = .TRUE.
-      LAT1DVA   = .FALSE.
-      LAT1DSL   = .FALSE.
-      LAT1DUL   = .FALSE.
-      LATBICO   = .TRUE.
+      LATOVOH    = .TRUE.
+      LATPASS    = .TRUE.
+      LAT1DVA    = .FALSE.
+      LAT1DSL    = .FALSE.
+      LAT1DUL    = .FALSE.
+      LATBICO    = .TRUE.
 
-      LSSMIOH   = .TRUE.
-      LSSPASS   = .TRUE.
-      LSS1DVA   = .TRUE.
-      LSS1DSL   = .TRUE.
-      LSS1DUL   = .TRUE.
+      LSSMIOH    = .TRUE.
+      LSSPASS    = .TRUE.
+      LSS1DVA    = .TRUE.
+      LSS1DSL    = .TRUE.
+      LSS1DUL    = .TRUE.
 
-      LMODPRF   = .FALSE.
-      LMPSYNOP  = .FALSE.
-      LMPAIREP  = .FALSE.
-      LMPSATOB  = .FALSE.
-      LMPDRIBU  = .FALSE.
-      LMPTEMP   = .FALSE.
-      LMPPILOT  = .FALSE.
-      LMPSATEM  = .FALSE.
-      LMPPAOB   = .FALSE.
-      LMPSCATT  = .FALSE.
-      LMPRRAWR  = .FALSE.
+      LMODPRF    = .FALSE.
+      LMPSYNOP   = .FALSE.
+      LMPAIREP   = .FALSE.
+      LMPSATOB   = .FALSE.
+      LMPDRIBU   = .FALSE.
+      LMPTEMP    = .FALSE.
+      LMPPILOT   = .FALSE.
+      LMPSATEM   = .FALSE.
+      LMPPAOB    = .FALSE.
+      LMPSCATT   = .FALSE.
+      LMPRRAWR   = .FALSE.
+
+      LPBDATSTOP =  .TRUE.
+      NCTRDAT    = 1960111619
 
 !--------------------------------------------------------------------
 
 !  - 2 -  lecture de la NAMELIST NADIRS
 !         -----------------------------
+
+      NULNAM = 14
+      NULOUT = 6
 
       OPEN (NULNAM,FILE='NAMELIST',STATUS='OLD',FORM='FORMATTED')
       READ (NULNAM,NADIRS,ERR=201,END=203)
@@ -306,6 +313,7 @@
       NSRSCD   =   11
       NATSCD   =   14
       NSYNOR   =   15
+      NRADOH   =   16
       NSHSCD   =   21
       NABSCD   =   22
       NSHRED   =   23
@@ -909,11 +917,9 @@
 !  7.1  unites logiques
 !       ---------------
 
-      NULOUT   = 6
       NULOBI   = 11
       NULOBO   = 12
       NULFLN   = 13
-      NULNAM   = 14
       NULCOB   = 15
       NULCOBA  = 16
 
@@ -1359,6 +1365,11 @@
         ECTERO(NPILOT,1,3,J1) = ECTERO(NTEMP,1,3,J1)
       ENDDO
 
+!  PAOB (CYCLONE via NTYPHO)
+!  ----
+
+      ECTERO(NPAOB,2,1,1) = 8.0 * RG
+
 !  - 9.5 -  alimentation ETEOST et ETEOHU
 !            -----------------------------
 
@@ -1440,6 +1451,9 @@
       ENDDO
       WRITE (NULOUT,1073) (ETEOHU(J1),J1=1,3)
 
+      WRITE (NULOUT,1080)
+      WRITE (NULOUT,1081) ECTERO(NPAOB,2,1,1)
+
 !--------------------------------------------------------------------
 
 !  - 10 -  formats
@@ -1504,6 +1518,9 @@
 1073  FORMAT(/,'      humidite ',/,'      -------- ',//,
      &       ' 1000/700   700/500   500/300 ',/,3(F8.2,2X),/)
 
+1080  FORMAT(//,'  Messages PAOB  (NPAOB)',/,'  -------------- ',/,
+     &       30X,'Z')
+1081  FORMAT('       CYCLONE         ',F9.2)
 !--------------------------------------------------------------------
 
 !  - 11 -  fin du sous-programme

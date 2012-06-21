@@ -1,0 +1,58 @@
+%manual
+DESCRIPTION
+
+  fetcherr - Fetch error fields for variational analysis
+
+DEPENDS ON
+
+  Previous analysis
+
+CONSOLE
+
+  Call METAPPS immediately
+     
+METAPS 
+
+%end
+%include <qsub.h>
+# QSUB -lT 200
+# QSUB -lt 190
+# QSUB -lM 400Mb
+# QSUB -lV 50Mb
+# QSUB -ls 20Mb
+
+[[ $ARCH != sgimips ]]  &&  TMPDIR=$MRFSDIR
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/fetcherr  <<\_eof_fetcherr
+%include <fetcherr>
+_eof_fetcherr
+
+cat  >$TMPDIR/getgrbe  <<\_eof_getgrbe
+%include <getgrbe>
+_eof_getgrbe
+
+cat  >$TMPDIR/getskfvecs  <<\_eof_getskfvecs
+%include <getskfvecs>
+_eof_getskfvecs
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Fetch error fields
+#========================================================================
+
+fetcherr
+
+ls -l
+
+%include <endt.h>

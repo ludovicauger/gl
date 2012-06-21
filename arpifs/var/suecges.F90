@@ -4,9 +4,8 @@ SUBROUTINE SUECGES
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEV    ,NSPEC2
-USE YOMCT0   , ONLY : NCONF    ,LELAM
 USE YOMLUN   , ONLY : NULOUT
-USE YOMJG    , ONLY : LJBENER  ,LFGNMI ,L_JBVCOORD
+USE YOMJG    , ONLY : LJBENER  ,L_JBVCOORD
 USE YOMCT3   , ONLY : NSTEP
 USE YOMSP    , ONLY : SP7VOR   ,SP7DIV   ,SP7T     ,SP7Q     ,&
             &SP7O3    ,SP7W     ,SP7S     ,SP7SPD   ,SP7SVD   ,&
@@ -133,27 +132,6 @@ CALL SUSPEC(LLFIRST,2,SP7VOR,SP7DIV,SP7T,SP7Q,SP7O3,SP7W,&
   ENDDO
 
 
-!*    2.    Initialize the background field
-
-IF(LFGNMI) THEN
-
-
-  WRITE(NULOUT,'('' ********************************** '')')
-  WRITE(NULOUT,'('' *                                * '')')
-  WRITE(NULOUT,'('' *  INITIALIZING BACKGROUND FIELD * '')')
-  WRITE(NULOUT,'('' *                                * '')')
-  WRITE(NULOUT,'('' ********************************** '')')
-
-  CALL SWAP73
-
-  ITNMI=NITNMI
-  NITNMI=2
-  CALL CNMI
-  NITNMI=ITNMI
-
-  CALL SWAP73
-
-ENDIF
 
 !*    2.2   Initialise surface fields and calculate pressure on Jb vertical
 !           levels

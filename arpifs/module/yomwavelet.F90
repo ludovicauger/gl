@@ -8,9 +8,12 @@ MODULE YOMWAVELET
 !         N_WAVELET_CUTOFFS =  Largest wavenumber for each scale
 !         N_WAVELET_SCALES  =  Number of scales in the wavelet transform
 !         WAVELET_FILTER    =  Lowpass filter coefficients
-
-!         MSCALE            =  Internal - used to communicate between
-!                              JGCOR and JBVCORG
+!         NMAX_RESOL        =  Maximum number of spectral resoutions for
+!                              which spherical transforms are required
+!                              (Set in namelist NAMTRANS.)
+!         NSMIN_WAVELET     =  Minimum spherical transform resolution
+!                              (The transform package insists on having
+!                               more wavenumbers than processors.)
 
 !         VCORVO         =  vertical correlations for vorticity
 !         VCORTPS        =  vertical correlations for unbalanced (T,ps)
@@ -40,13 +43,14 @@ MODULE YOMWAVELET
 !      ---------"---------%NPTOTG = number of horizontal points (all PEs)
 !      ---------"---------%NPTOT  = number of horizontal points (this PE)
 !      ---------"---------%NLEVS  = first dimension of a matrix
+!      ---------"---------%NLON_OFFSET offset to this PE's zeroth longitude
+!      ---------"---------%NLAT_OFFSET = offset to this PE's zeroth latitude
 !      ---------"---------%LON0G  = first longitude of each row (all PEs)
-!      ---------"---------%LON0   = first longitude of each row (this PE)
 !      ---------"---------%DLON   = longitudinal gridpacing each row (this PE)
 !      ---------"---------%LATSG  = latitudes of rows (all processors)
-!      ---------"---------%LATS   = latitudes of rows (this processor)
-!      ---------"---------%NPELIST= processor responsible for writing each
-!                                   matrix.
+!      ---------"---------%LPELIST= flags showing which PEs update which
+!                                   matrices
+!      ---------"---------%MASTERPE = master PE for each matrix.
 !      ---------"---------%INDEXG2L = converts global matrix number to
 !                                     local matrix number
 !      ---------"---------%MATS   = square roots of correlation matrices
@@ -54,6 +58,27 @@ MODULE YOMWAVELET
 !      ---------"---------%NSAMPS  = sample size for covariance calc'n
 !      ---------"---------%SAMPAV  = sample mean for covariance calc'n
 !      ---------"---------%EVALS   = eigenvalues of the covariance matrices
+
+!      WAVELET_GRID_STRUCT        = derived type for grid definitions
+!      ---------"---------%NDGL        = Number of Gaussian latitudes
+!      ---------"---------%NLOENG      = Number of points in each row
+!      ---------"---------%NRESOL_ID   = Resolution id for transform package
+!      ---------"---------%NGPTOT      = Number of gridpoints on this PE
+!      ---------"---------%NGPTOTG     = Global number of gridpoints
+!      ---------"---------%NGPTOTMX    = max(NGPTOT) over all PEs
+!      ---------"---------%NSMAX       = Spectral truncation
+!      ---------"---------%NSPEC2      = Number of spectral coeffs on this PE
+!      ---------"---------%GELAM       = Longitudes of gridpoints on this PE
+!      ---------"---------%GELAT       = Latitudes  of gridpoints on this PE
+!      ---------"---------%NSTA        = KSTA      array returned by TRANS_INQ
+!      ---------"---------%NONL        = KONL      array returned by TRANS_INQ
+!      ---------"---------%NPTRFRSTLAT = KPTRFRSTLAT returned by TRANS_INQ
+!      ---------"---------%NFRSTLAT    = KFRSTLAT  array returned by TRANS_INQ
+!      ---------"---------%NLSTLAT     = KLSTLAT   array returned by TRANS_INQ
+!      ---------"---------%NPTRFLOFF   = KPTRFLOFF array returned by TRANS_INQ
+!      ---------"---------%NUMP        = KUMP      Number of m's on this PE
+!      ---------"---------%MYMS        = MYMS      List of m's on this PE
+!      ---------"---------%NASM0       = KASM0     array returned by TRANS_INQ
 
 !     ------------------------------------------------------------------
 
@@ -65,19 +90,22 @@ IMPLICIT NONE
 SAVE
 
 LOGICAL LJBWAVELET, LJBWSTATS, LJBWFDMEM
-INTEGER_M :: N_WAVELET_SCALES,MSCALE, N_WAVELET_CUTOFFS(100), &
-           & N_FCDIFFS, N_DIFFS_PER_REF
+INTEGER_M :: N_WAVELET_SCALES, N_FCDIFFS, N_DIFFS_PER_REF, &
+      &      NMAX_RESOL, NSMIN_WAVELET
+INTEGER_M, ALLOCATABLE :: N_WAVELET_CUTOFFS(:)
 REAL_B, ALLOCATABLE :: WAVELET_FILTERS(:,:)
 
 CHARACTER*16 CINFCDF, CINREF
 
 TYPE WAVELET_VCOR_STRUCT
-INTEGER_M                            :: NLATSG, NLATS, NPTOTG, NPTOT, NLEVS
-INTEGER_M, POINTER, DIMENSION(:)     :: NLONSG, NLONS, NSAMPS, NPELIST, &
-                                      & INDEXG2L
-REAL_B,    POINTER, DIMENSION(:)     :: LON0G,  LON0,  DLON,   LATSG,  LATS
-REAL_B,    POINTER, DIMENSION(:,:)   :: SAMPAV, EVALS
-REAL_B,    POINTER, DIMENSION(:,:,:) :: MATS,  MATINVS
+  INTEGER_M                            :: NLATSG, NLATS, NPTOTG, NPTOT, &
+                                        & NLEVS, NLAT_OFFSET
+  INTEGER_M, POINTER, DIMENSION(:)     :: NLONSG, NLONS, NSAMPS, INDEXG2L, &
+                                        & MASTERPE, NLON_OFFSET
+  LOGICAL,   POINTER, DIMENSION(:,:)   :: LPELIST
+  REAL_B,    POINTER, DIMENSION(:)     :: LON0G,  DLON,   LATSG
+  REAL_B,    POINTER, DIMENSION(:,:)   :: SAMPAV, EVALS
+  REAL_B,    POINTER, DIMENSION(:,:,:) :: MATS,  MATINVS
 END TYPE WAVELET_VCOR_STRUCT
 
 TYPE (WAVELET_VCOR_STRUCT), ALLOCATABLE, DIMENSION(:) :: VCORVO,&
@@ -85,5 +113,18 @@ TYPE (WAVELET_VCOR_STRUCT), ALLOCATABLE, DIMENSION(:) :: VCORVO,&
                                                          &VCORD,&
                                                          &VCORQ,&
                                                          &VCORO3
+
+TYPE WAVELET_GRID_STRUCT
+  INTEGER_M                            :: NDGL, NRESOL_ID, NGPTOT, NGPTOTG, &
+                                        & NGPTOTMX, NSPEC2, NSMAX, &
+                                        & NPTRFLOFF, NUMP
+  INTEGER_M, POINTER, DIMENSION(:)     :: NLOENG, NPTRFRSTLAT, NFRSTLAT, &
+                                        & NLSTLAT, MYMS, NASM0
+  INTEGER_M, POINTER, DIMENSION(:,:)   :: NSTA, NONL
+  REAL_B,    POINTER, DIMENSION(:)     :: GELAM, GELAT
+END TYPE WAVELET_GRID_STRUCT
+
+TYPE (WAVELET_GRID_STRUCT), ALLOCATABLE, DIMENSION(:) :: GRID_DEFINITION
+
 
 END MODULE YOMWAVELET

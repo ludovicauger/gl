@@ -13,8 +13,10 @@ CREATE VIEW cavodk_robody AS
           repres_error,
           fg_error,
           fg_depar,
+#ifdef CANARI
           mf_log_p,
           mf_stddev,
+#endif
           fg_check[2:2]
   FROM    index, hdr, body, errstat, update
 ;

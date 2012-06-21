@@ -1,0 +1,29 @@
+%manual
+DESCRIPTION
+
+  fetchmars - Prefetch MARS data which is not in the FDB
+
+
+%end
+%include <qsub.h>
+# QSUB -lT 200
+# QSUB -lM 150Mb
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/fetchmars  <<\_eof_fetchmars
+%include <fetchmars>
+_eof_fetchmars
+
+chmod u+x $TMPDIR/*
+
+fetchmars
+
+%include <endt.h>

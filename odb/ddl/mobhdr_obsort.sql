@@ -14,5 +14,7 @@ CREATE VIEW mobhdr_obsort AS
          body.len,               //  r/o
          target,                 //  this is the "dest_proc" and will be updated
     FROM index, hdr
-   WHERE ($all = 1 OR status.active = 1)
+   WHERE (   ($all = 1)
+	  OR ($all = 0 AND status.active = 1)
+	  OR ($all = 2 AND subtype@hdr = 1) )
 ;

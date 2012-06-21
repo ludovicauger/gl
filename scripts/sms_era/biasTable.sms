@@ -1,0 +1,32 @@
+%manual
+DESCRIPTION
+
+  biasTable - Update radiosonde bias table
+
+%end
+
+%include <qsub.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+cd $TMPDIR
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/biasTable  <<\_eof_biasTable
+%include <biasTable>
+_eof_biasTable
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Update radiosonde bias table
+#========================================================================
+
+biasTable
+
+%include <endt.h>

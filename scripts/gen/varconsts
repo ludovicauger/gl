@@ -1,0 +1,210 @@
+:
+#varconsts            version:  20010913
+set  -euxv
+
+#=======================================================================
+#
+#     Script varconsts
+#     ----------------
+#
+#     Purpose     : Link the constant files for the variational analysis
+#     -------
+#
+#     Usage       : varconsts
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+#=======================================================================
+#   Radiative transfer coefficients, 1DVAR control files and
+#   bias/scan files
+#=======================================================================
+
+# Background error files
+# ----------------------
+
+rm  -f  sigmab.dat
+ln  -s  $DATA/sat/sigmab   sigmab.dat
+
+rm  -f  correl.dat
+ln  -s  $DATA/sat/correl   correl.dat
+
+# Binary coefficient files (meteosat still ascii)
+# ------------------------
+
+rm  -f  rt_coef_atovs_newpred* rt_coef_meteosat_newpred.dat
+rm  -f  rt_coef_ssmi_newpred.dat
+if [[ $OBPATH = era40 ]] ; then
+  ln  -s  $DATA/sat/rt_coef_atovs_newpred_fmt  rt_coef_atovs_newpred_fmt.dat
+else
+  ln  -s  $DATA/sat/rt_coef_atovs_newpred_ieee  rt_coef_atovs_newpred_ieee.dat
+fi
+ln  -s  $DATA/sat/rt_coef_ssmi_newpred        rt_coef_ssmi_newpred.dat
+ln  -s  $DATA/sat/rt_coef_meteosat_newpred    rt_coef_meteosat_newpred.dat
+
+# Cost limit files
+# ----------------
+
+rm  -f  cstlim_noaa.dat  cstlim_meto.dat
+ln  -s  $DATA/sat/cstlim_noaa cstlim_noaa.dat
+ln  -s  $DATA/sat/cstlim_meto cstlim_meto.dat
+
+# Channel specification files
+# ---------------------------
+
+rm  -f  chanspec_noaa.dat  chanspec_meto.dat
+ln  -s  $DATA/sat/chanspec_noaa chanspec_noaa.dat
+ln  -s  $DATA/sat/chanspec_meto chanspec_meto.dat
+
+# Measurement error files
+# -----------------------
+
+rm  -f  rmtberr_noaa.dat  rmtberr_meto.dat
+ln  -s  $DATA/sat/rmtberr_noaa rmtberr_noaa.dat
+ln  -s  $DATA/sat/rmtberr_meto rmtberr_meto.dat
+
+# Bias files
+# ----------
+
+if [[ ${BIAS_PATH_NOAA} = ops ]] ; then
+  [[ -f bcor_noaa.dat ]]  ||  getbias  -o bcor_noaa.dat
+elif [[ ${BIAS_PATH_NOAA} = cycle ]] ; then
+  echo "Cycling bias correction not yet implemented"
+  exit 1
+else
+  rm  -f  bcor_noaa.dat
+  ln  -s  $DATA/sat/bcor_noaa  bcor_noaa.dat
+fi
+
+if [[ $LMETEOSAT = true ]] ; then
+  if [[ ${BIAS_PATH_GEOS} = ops ]] ; then
+    [[ -f bcor_meto.dat ]]  ||  getbias  -m meteosat  -o bcor_meto.dat
+  elif [[ ${BIAS_PATH_GEOS} = cycle ]] ; then
+    echo "Cycling bias correction not yet implemented"
+    exit 1
+  else
+    rm  -f  bcor_meto.dat
+    ln  -s  $DATA/sat/bcor_meto  bcor_meto.dat
+  fi
+fi
+
+if [[ $LSSMI = .true. ]] ; then
+  if [[ ${BIAS_PATH_DMSP} = ops ]] ; then
+    [[ -f bcor_ssmi.dat ]]  ||  getbias  -m ssmi  -o bcor_ssmi.dat
+  elif [[ ${BIAS_PATH_DMSP} = cycle ]] ; then
+    echo "Cycling bias correction not yet implemented"
+    exit 1
+  else
+    rm  -f  bcor_ssmi.dat
+    ln  -s  $DATA/sat/bcor_ssmi  bcor_ssmi.dat
+  fi
+fi
+
+#=======================================================================
+#   If memory resident file system exists, copy constant files to it,
+#   remove existing file links in TMP directory and 
+#   relink to files in memory resident file system
+#=======================================================================
+
+if [[ ${MRFSDIR:-no} = no ]] ; then
+  echo "*NOT* running in MRFS"
+else
+  echo "Running in MRFS"
+  iodef="-r 10m -w 10m"
+  dirfile=$MRFSDIR/dirfile
+  echo "$iodef -i correl.dat        -o $MRFSDIR/correl.dat"        >> $dirfile
+  echo "$iodef -i sigmab.dat        -o $MRFSDIR/sigmab.dat"        >> $dirfile
+  if [[ $OBPATH = era40 ]] ; then
+    echo "$iodef -i rt_coef_atovs_newpred_fmt.dat -o $MRFSDIR/rt_coef_atovs_newpred_fmt.dat"  >> $dirfile
+  else
+    echo "$iodef -i rt_coef_atovs_newpred_ieee.dat -o $MRFSDIR/rt_coef_atovs_newpred_ieee.dat"  >> $dirfile
+  fi
+  echo "$iodef -i cstlim_noaa.dat   -o $MRFSDIR/cstlim_noaa.dat"   >> $dirfile
+  echo "$iodef -i chanspec_noaa.dat -o $MRFSDIR/chanspec_noaa.dat" >> $dirfile
+  echo "$iodef -i rmtberr_noaa.dat  -o $MRFSDIR/rmtberr_noaa.dat"  >> $dirfile
+  echo "$iodef -i bcor_noaa.dat     -o $MRFSDIR/bcor_noaa.dat"     >> $dirfile
+  if [[ $LSSMI = .true. ]] ; then
+    echo "$iodef -i bcor_ssmi.dat   -o $MRFSDIR/bcor_ssmi.dat"     >> $dirfile
+  fi
+  if [[ $LMETEOSAT = true ]] ; then
+    echo "$iodef -i rt_coef_meteosat_newpred.dat  -o $MRFSDIR/rt_coef_meteosat_newpred.dat"  >> $dirfile
+    echo "$iodef -i cstlim_meto.dat   -o $MRFSDIR/cstlim_meto.dat"   >> $dirfile
+    echo "$iodef -i chanspec_meto.dat -o $MRFSDIR/chanspec_meto.dat" >> $dirfile
+    echo "$iodef -i rmtberr_meto.dat  -o $MRFSDIR/rmtberr_meto.dat"  >> $dirfile
+    echo "$iodef -i bcor_meto.dat     -o $MRFSDIR/bcor_meto.dat"     >> $dirfile
+  fi
+   echo "$iodef -i rt_coef_ssmi_newpred.dat  -o $MRFSDIR/rt_coef_ssmi_newpred.dat"  >> $dirfile
+  run_parallel disk2mrfs  -D $dirfile
+fi
+
+#=======================================================================
+#   SSMI 1DVAR coefficients files.
+#   There are special files for ERA40 bad channel dates.
+#=======================================================================
+
+rm  -f FILCOVB
+rm  -f FILBIASO_SSMI FILCMIX_SSMI FILCOVO_SSMI FILCWAT_SSMI
+rm  -f FILBIASO_TMI  FILCMIX_TMI  FILCOVO_TMI  FILCWAT_TMI 
+ln  -s $DATA/sat/filcovb   FILCOVB
+ln  -s $DATA/sat/filbiaso_ssmi  FILBIASO_SSMI
+ln  -s $DATA/sat/filcmix_ssmi   FILCMIX_SSMI
+ln  -s $DATA/sat/filcwat_ssmi   FILCWAT_SSMI
+ln  -s $DATA/sat/filbiaso_tmi   FILBIASO_TMI
+ln  -s $DATA/sat/filcmix_tmi    FILCMIX_TMI
+ln  -s $DATA/sat/filcovo_tmi    FILCOVO_TMI
+ln  -s $DATA/sat/filcwat_tmi    FILCWAT_TMI
+
+if   [[ $BASETIME -ge 1992010100  ||  $BASETIME -lt 1989010600 ]] ; then
+  ln  -s $XDATA/sat/filcovo_ssmi        FILCOVO_SSMI
+elif [[ $BASETIME -ge 1991020100  &&  $BASETIME -lt 1991110800 ]] ; then
+  ln  -s $XDATA/sat/filcovo_ssmi_bad67  FILCOVO_SSMI
+else
+  ln  -s $XDATA/sat/filcovo_ssmi_bad6   FILCOVO_SSMI
+fi
+
+#=======================================================================
+#   ozone chemistry files
+#=======================================================================
+
+if [[ $LOZONECH = true ]] ; then
+  rm  -f O3CHEM* 
+  ln -s $DATA/climate/${RESOL}${GTYPE}/O3CHEM* .
+fi
+
+#=======================================================================
+#   Radiosonde height observation error correlation coefficients
+#=======================================================================
+
+rm  -f  rszcoef_fmt
+ln  -s $DATA/an/rszcoef_fmt  rszcoef_fmt
+
+#=======================================================================
+#   Background error covariances.
+#   Background error balance operators.
+#   Climatological standard deviations for use in the error growth model.
+#=======================================================================
+
+rm  -f  nonsep93.cv  stabal96.cv  stabal96.bal  stdev_of_climate
+
+ln  -s $DATA/an/nonsep93.cv   nonsep93.cv
+ln  -s $DATA/an/stabal96.cv   stabal96.cv
+ln  -s $DATA/an/stabal96.bal  stabal96.bal
+
+month=$( echo $BASETIME | cut -c5-6 )
+ln -s $XDATA/an/stdev_of_climate/m$month stdev_of_climate
+
+#=======================================================================
+#   wave model setup
+#=======================================================================
+
+if [[ "$WAVE" = "yes" ]] ; then
+  if [[ $IFSMODE = 4d_inc || $IFSMODE = 4d_skf || $IFSMODE = 3d_fgat ]] ; then
+    wave_setup_4v
+  fi
+fi
+
+exit

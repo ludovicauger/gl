@@ -1,0 +1,101 @@
+#
+# Configuration file for IBM power3
+#
+# To be included by build_odb.functions
+#
+# Author: Deborah Salmond, ECMWF,  21-Feb-2001
+#
+
+#-- CPP-preprocessor path & default args
+CPP="/lib/cpp"
+
+#-- Optimization
+#OPT="-qarch=pwr3 -O2"
+OPT="-qarch=pwr3"
+FOPT="-qarch=pwr3"
+
+#-- Fortran90
+FC="mpxlf90_r -g"
+FCFLAGS="$FOPT -WF,-DRS6K -qnolm -qmaxmem=8192 -qflttrap=overflow:zerodivide:invalid:enable"
+FCFLAGS="$FCFLAGS -qfree=F90 -qsuffix=cpp=F90 -qmoddir=$MODINCL -qextname"
+# -qinit=f90ptr
+FCEXT=F90
+
+#-- C-compiler
+CC="xlc -g"
+CCFLAGS="$OPT -DRS6K -I."
+CCEXT=c
+
+#-- C-compiler (extended version for compilation platform only)
+XCC=$CC
+XCCFLAGS=$CCFLAGS
+
+#-- Module file extension (suffix) & convert uppercase
+MODEXT=mod
+MODUPCASE=0
+
+#-- Linking for Fortran90 main
+LDFC=$FC
+LDFCFLAGS=$FOPT
+
+#-- Linking with C main
+LDCC=$CC
+LDCCFLAGS=$CCFLAGS
+
+#-- Linking with C main (extended version for compilation platform only)
+XLDCC=$XCC
+XLDCCFLAGS=$CCLAGS
+
+#-- For shareable object creation
+LDSHARED=
+LIBSHARED=
+
+#-- Commonly used flags to include files and modules in Fortran90 codes
+FCINCL="-I . -I $INCL -I $MODINCL"
+
+#-- Commonly used flags to include files in C-codes
+CCINCL="-I . -I $INCL"
+
+#-- Commonly used flags to include files in C-codes 
+#   (extended version for compilation platform only)
+XCCINCL="-I . -I $INCL"
+
+#-- Compilation parameters for generated C-code
+ODB_CC="$CC $CCFLAGS"
+ODB_IOASSIGN_PARAMS="-r 1m -w 1m"
+ODB_IOASSIGN_MAXPROC=8192
+
+#-- C-compiler for ODB/SQL-compiler compilation only
+CCSQL=$CC
+CCSQLFLAGS=$CCFLAGS
+CCSQLLIBS="-lm"
+
+#-- syntax checker
+YACC="yacc -d"
+YACCLIB=-ly
+
+#-- lexical analyzer
+LEX="lex -v"
+LEXLIB=
+
+#-- Message passing libraries (ECMWF's new [in cy23r3] MPL-lib is inside IFSAUX)
+MPLIBS="-L $LIBDIR -lifsaux"
+SPLIBS="-L $LIBDIR -lifsaux -lmpi_serial"
+
+#-- X-windows related libs/options
+#XWLIBS="-lXm -lXt -lX11"
+XWLIBS=""
+
+#-- Include -lmalloc ?
+#MALLOCLIB=-lmalloc
+MALLOCLIB=
+
+#-- Regular expression library
+#REGEXLIB=-lc
+REGEXLIB=
+
+#-- ECMWF's local libs
+EMOSLIB="-L/home/ma/emos/lib/rs6000/000160 -lemos_underscore.R64.D64.I32"
+ECLIB="-L/usr/local/lib/eclib -lec_FORTRAN_WITH_UNDERSCORE.R64.D64.I32"
+#MAGLIB=$(MAGLIB)
+MAGLIB="-L/usr/local/apps/Magics/exp/lib -lmagics -lMvDevices -lgd -lpng -ljpeg -lz -lfreetype -lxlf90"

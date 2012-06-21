@@ -1,0 +1,272 @@
+:
+#bias_noaa       version:  20010913
+set -euxv
+
+#=======================================================================
+#
+#     Script bias_noaa
+#     ----------------
+#
+#     Purpose     : Define NOAA satellites for bias correction
+#     -------
+#
+#     Usage       : bias_dmsp
+#     -----
+#
+#     Parameters  : None
+#     ----------
+#
+#     Externals   : bias_calc - calculate biases
+#     ---------
+#
+#=======================================================================
+set +v
+
+#=======================================================================
+# check if NOAA data used
+#=======================================================================
+
+[[ $LTOVS = .false.  &&  $LATOVS = false ]]  &&  exit 0
+
+#=======================================================================
+# get necessary variable settings from prepIFS environment
+#=======================================================================
+
+set -a
+PROMPT=ON
+SATTYPE=${SATSYSTEM}            # type of satellite
+MAXDAYS=${BIASDAYS}             # maximal number of days used in computations
+TEMP=$WORK                      # main working directory
+
+#=======================================================================
+# setting of satellite dependent steering parameters
+#=======================================================================
+
+# assign default values (if not already defined, e.g. in offline-job)
+
+BIAS_OFFLINE=${BIAS_OFFLINE:=0} # 0=run within od/prepIFS ;  1=offline run
+BIAS_ARCHIVE=${BIAS_ARCHIVE:=1} # 0/1=do not/do archive (and retrieve) results to ECFS
+BIAS_ITXTOUT=${BIAS_ITXTOUT:=0} # set to 1 to writeout mcidas text files
+
+SELECT=1         # If you want/don't want select  data set SELECT=1/0
+ISURF=2          # Set to 1 for sea only, 2 for land+sea, 3 for land only
+
+NUM_FLAGS=1      # 0/1 for lines with number of flagged data in history files
+MON_QC=1         # do QC/don't do QC during monitoring runs of calc_bias
+MON_SIG_FAC=3.5  # if MON_QC: eliminate data with |dev| > MON_SIG_FAC*sigma
+
+if [[ $OBPATH = era40 ]] ; then
+  NUM_SAT=8                                                  # Number of satellites
+  set -A SATID      201 201 201 202 202 203 203 203   0   0  # List of satellites to extract
+  set -A NOAAID       9   9   9  10  10  11  11  11   0   0  # METEOSAT/NOAA/DMSP numbers
+  set -A SENSOR       0   1   2   0   1   0   1   2   0   0  # 0=HIRS/MET,1=MSU,2=SSU,3=AMSU,6=SSM/I
+  set -A NY          15   4   3  15   4  15   4   3   0   0  # channels used and land/sea channel mask
+  set -A USE_SAT      1   1   1   1   1   1   1   1   0   0  # Set to 1 to process satellite, 0 to skip
+  set -A HOURLY       0   0   0   0   0   0   0   0   0   0  # 0/1 : evaluations in 6h/1h slots
+  set -A MONITORING   1   1   1   1   1   1   1   1   0   0  # 0/1 : do monitoring
+  set -A SCANNUM     18  11   8  18  11  18  11   8   0   0  # Number of scan positions
+else
+  NUM_SAT=9         # Number of satellites to treat
+  set -A SATID      207 207 207 205 205 205 206 206 206   0  # List of satellites to extract
+  set -A NOAAID      16  16  16  15  15  15  14  14  14   0  # METEOSAT/NOAA/DMSP numbers
+  set -A SENSOR       0   3   4   0   3   4   0   1   2   0  # 0=HIRS/MET,1=MSU,2=SSU,3=AMSU,6=SSM/I
+  set -A NY          15  15   5  15  14   5  15   4   3   0  # channels used and land/sea channel mask
+  set -A USE_SAT      1   1   1   1   1   1   1   1   1   0  # Set to 1 to process satellite, 0 to skip
+  set -A HOURLY       0   0   0   0   0   0   0   0   0   0  # 0/1 : evaluations in 6h/1h slots
+  set -A MONITORING   1   1   1   1   1   1   1   1   1   0  # 0/1 : do monitoring
+  set -A SCANNUM     18  30  30  18  30  30  18  11   8   0  # Number of scan positions
+fi
+
+set -A RMASK        1   1   1   1   1   1   1   1   1   0    # Use of radiosonde mask  1 yes,  0 no
+set -A SCORR        1   1   1   1   1   1   1   1   1   0    # Use of scan correction  1 yes,  0 no
+set -A NEIGN        3   3   3   3   3   3   3   3   3   0    # Number of eigenvectors  4 tovs 3 ssmi
+set -A NPRED        4   4   4   4   4   4   4   4   4   0    # Number of predictors
+
+export SATID NOAAID SENSOR NY USE_SAT HOURLY MONITORING
+export SCANNUM RMASK SCORR NEIGN NPRED
+
+# Date extraction from an/fg dep feedback using q/c or not
+
+set -A VARQC        0   0   0   0   0   0   0   0   0  0  # 0 no q/c flag 1 use data used in anal
+set -A RADDP        1   1   1   1   1   1   1   1   1  0  # 0 dep fg 1 dep an
+
+export VARQC RADDP
+
+# Set up thresholds for quality control channel
+
+if [[ $OBPATH = era40 ]] ; then
+  set -A LT     --    -2  -2  -6  -2  -2  -2  -2  -6   0  # Lower threshold (K)
+  set -A UT     --     2   2   6   2   2   2   2   6   0  # Upper threshold (K)
+  set -A WINDOW --     8   1   1   8   1   8   1   1   0  # Channel number of window channel
+  set -A TLAND  --    -2  -2   0  -2  -2  -2  -2   0   0  # Extra lower threshold for land
+  set -A TICE   --    -2  -2   0  -2  -2  -2  -2   0   0  # Extra lower threshold for sea ice
+else
+  set -A LT     --    -2  -3 -10  -2  -2 -10  -3  -2 -6   0   # Lower threshold (K)
+  set -A UT     --     2   3  10   2   2  10   3   2  6   0   # Upper threshold (K)
+  set -A WINDOW --     8   3   1   8   3   1   8   1  1   0   # Channel number of window channel
+  set -A TLAND  --    -2  -2   0  -2  -2   0  -2  -2  0   0   # Extra lower threshold for land
+  set -A TICE   --    -2  -2   0  -2  -2   0  -2  -2  0   0   # Extra lower threshold for sea ice
+                                                              # TLAND,TICE (K) are added to UT
+fi
+
+export LT UT WINDOW TLAND TICE
+
+# define additional thinning over land and sea for cycle_bias_1c :
+# sthin/lthin: 1 = no thinning, >1 = take every sthin/lthin data item
+#              define for 5 latitude bands for each cloudy/n_star/clear
+
+SEA_THIN="1,1,1,1,1, 1,1,1,1,1, 1,1,1,1,1,"
+LAND_THIN="1,1,4,4,5, 1,1,4,4,5, 1,3,12,7,5,"
+
+export SEA_THIN LAND_THIN
+
+# set up 
+MAXCHAN=20       # Fixed : Maximum number of channels (for all sattelites)
+
+if [[ $OBPATH = era40 ]] ; then
+  set -A IYREG \
+  1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 0 0 0 0 0 \
+  1 2 3 4 0 0 0 0 0  0  0  0  0  0  0 0 0 0 0 0 \
+  1 2 3 0 0 0 0 0 0  0  0  0  0  0  0 0 0 0 0 0 \
+  1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 0 0 0 0 0 \
+  1 2 3 4 0 0 0 0 0  0  0  0  0  0  0 0 0 0 0 0 \
+  1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 0 0 0 0 0 \
+  1 2 3 4 0 0 0 0 0  0  0  0  0  0  0 0 0 0 0 0 \
+  1 2 3 0 0 0 0 0 0  0  0  0  0  0  0 0 0 0 0 0
+
+  # (0/1) = (don't use/use) this channel for cloudy soundings, see function USE_CHAN
+  set -A ICLD \
+  1  1  1  0  0  0  0  0   0   0   0   0   0   0  0 0 0 0 0 0 \
+  0  0  0  1  0  0  0  0   0   0   0   0   0   0  0 0 0 0 0 0 \
+  1  1  1  0  0  0  0  0   0   0   0   0   0   0  0 0 0 0 0 0 \
+  1  1  1  0  0  0  0  0   0   0   0   0   0   0  0 0 0 0 0 0 \
+  0  0  0  1  0  0  0  0   0   0   0   0   0   0  0 0 0 0 0 0 \
+  1  1  1  0  0  0  0  0   0   0   0   0   0   0  0 0 0 0 0 0 \
+  0  0  0  1  0  0  0  0   0   0   0   0   0   0  0 0 0 0 0 0 \
+  1  1  1  0  0  0  0  0   0   0   0   0   0   0  0 0 0 0 0 0
+
+  # (0/1) = (don't use/use) this channel over land, see function USE_CHAN
+  set -A LNDCH \
+  1  1  1  0  0  0  0  0   0   0   0   1   0   0  0  0 0 0 0 0 \
+  0  0  0  1  0  0  0  0   0   0   0   0   0   0  0  0 0 0 0 0 \
+  1  1  1  0  0  0  0  0   0   0   0   0   0   0  0  0 0 0 0 0 \
+  1  1  1  0  0  0  0  0   0   0   0   1   0   0  0  0 0 0 0 0 \
+  0  0  0  1  0  0  0  0   0   0   0   0   0   0  0  0 0 0 0 0 \
+  1  1  1  0  0  0  0  0   0   0   0   1   0   0  0  0 0 0 0 0 \
+  0  0  0  1  0  0  0  0   0   0   0   0   0   0  0  0 0 0 0 0 \
+  1  1  1  0  0  0  0  0   0   0   0   0   0   0  0  0 0 0 0 0
+
+else
+  set -A IYREG \
+  1 2 3 4 5 6 7 8  9 10 11 12 13 14 15  0 0 0 0 0 \
+  1 2 3 4 5 6 7 8  9 10 11 12 13 14 15  0 0 0 0 0 \
+  1 2 3 4 5 0 0 0  0  0  0  0  0  0  0 0 0 0 0 0 \
+  1 2 3 4 5 6 7 8  9 10 11 12 13 14 15  0 0 0 0 0 \
+  1 2 3 4 5 6 7 8  9 10 11 12 13 15  0  0 0 0 0 0 \
+  1 2 3 4 5 0 0 0  0  0  0  0  0  0  0 0 0 0 0 0 \
+  1 2 3 4 5 6 7 8  9 10 11 12 13 14 15  0 0 0 0 0 \
+  1 2 3 4 0 0 0 0  0  0  0  0  0  0  0 0 0 0 0 0 \
+  1 2 3 0 0 0 0 0  0  0  0  0  0  0  0 0 0 0 0 0
+
+  # (0/1) = (don't use/use) this channel for cloudy soundings, see function USE_CHAN
+  set -A ICLD \
+  1  1  1  0  0  0  0  0   0   0   0   0   0   0  0 0 0 0 0 0 \
+  0  0  0  0  0  0  0  1   1   1   1   1   1   1  0 0 0 0 0 0 \
+  0  0  0  0  0  0  0  0   0   0   0   0   0   0  0 0 0 0 0 0 \
+  1  1  1  0  0  0  0  0   0   0   0   0   0   0  0 0 0 0 0 0 \
+  0  0  0  0  0  0  0  1   1   1   1   1   1   1  0 0 0 0 0 0 \
+  0  0  0  0  0  0  0  0   0   0   0   0   0   0  0 0 0 0 0 0 \
+  1  1  1  0  0  0  0  0   0   0   0   0   0   0  0 0 0 0 0 0 \
+  0  0  0  1  0  0  0  0   0   0   0   0   0   0  0 0 0 0 0 0 \
+  1  1  1  0  0  0  0  0   0   0   0   0   0   0  0 0 0 0 0 0
+
+  # (0/1) = (don't use/use) this channel over land, see function USE_CHAN
+  set -A LNDCH \
+  1  1  1  0  0  0  0  0   0   0   0   1   0   0  0  0 0 0 0 0 \
+  0  0  0  0  0  0  0  1   1   1   1   1   1   1  0  0 0 0 0 0 \
+  0  0  0  0  0  0  0  0   0   0   0   0   0   0  0  0 0 0 0 0 \
+  1  1  1  0  0  0  0  0   0   0   0   1   0   0  0  0 0 0 0 0 \
+  0  0  0  0  0  0  0  1   1   1   1   1   1   1  0  0 0 0 0 0 \
+  0  0  0  0  0  0  0  0   0   0   0   0   0   0  0  0 0 0 0 0 \
+  1  1  1  0  0  0  0  0   0   0   0   1   0   0  0  0 0 0 0 0 \
+  0  0  0  1  0  0  0  0   0   0   0   0   0   0  0  0 0 0 0 0 \
+  1  1  1  0  0  0  0  0   0   0   0   0   0   0  0  0 0 0 0 0
+fi
+
+export MAXCHAN IYREG ICLD LNDCH
+
+#=======================================================================
+# execute the bias_calc script :
+# 1. computation of scan_corection and bias_correction for the current date
+# 2. monitoring of deviations for the current date
+# 3. storage of results (if requested to EFS)
+#=======================================================================
+
+export CYDATE
+if [[ $PERIOD_4D -gt $PERIOD ]] ; then
+  hinc=$(( PERIOD_4D - PERIOD ))
+  CYDATE=$( newdate  $BASETIME  -$hinc )
+else
+  CYDATE=$BASETIME
+fi
+
+while [[ $CYDATE -le $BASETIME ]] ; do
+  bias_calc
+  CYDATE=$( newdate  $CYDATE  $PERIOD )
+done
+
+#=======================================================================
+# For production ERA40 runs, update the web pages
+#=======================================================================
+
+if [[ $CLASS = e4  &&  $EXPVER -lt 100 ]] ; then
+  histdir=$WORK/bias_${SATTYPE}
+  workdir=$histdir/work
+  CHECK_DIR $workdir
+  webdir=$histdir/web
+  CHECK_DIR $webdir
+  rm -rf $webdir/* $workdir/*
+
+  cd $workdir
+  num_band=6              # Number of lat bands
+  date_start=$( newdate -D $BASETIME -90)00
+  date_end=$BASETIME
+
+  count=0
+  while (( count < NUM_SAT )) ; do
+    if [[ ${USE_SAT[$count]} -eq 1 ]] ; then
+      idn=${SATID[$count]}
+      sens=${SENSOR[$count]}
+
+      rm -f fort.10
+      ln -s $histdir/hist_file_${idn}_${sens}  fort.10
+
+      bcount=1
+      while (( bcount <= num_band )) ; do
+        cat > nml_hist  << EOF
+          &HISTNL
+            expv='${EXPVER}'
+            isat = $idn
+            istart=$date_start
+            iend  =$date_end
+            lmean=.f.
+            lpap='A4'
+            ibsel=$bcount
+            isensor=$sens
+            noaaid=${NOAAID[$count]}
+          /
+EOF
+
+        cycle_history < nml_hist > cycle_hist_ps.out
+        mv ps $webdir/cycle_histx_${idn}_${sens}_${bcount}_${EXPVER}.ps
+        bcount=$(($bcount + 1))
+      done
+    fi
+    count=$(($count + 1))
+  done
+
+  rsh eras@hades /home/ma/eras/bin/era40_www_pics_updates.sh \
+      $webdir $EXPVER || { echo "ERROR - Updating of web repository failed " ; exit 1 ;}
+fi
+
+exit

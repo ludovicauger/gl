@@ -55,7 +55,7 @@ IMPLICIT NONE
 !*       1.    SET TO 0  Spectral array.
 !              -------------------------
 
-IF(NCONF/100 /= 3.AND.NCONF/100 /= 4.AND.NCONF/100 /= 6.AND..NOT.L801TL)THEN
+IF(NCONF/100 /= 4 .AND. NCONF/100 /= 6 .AND. .NOT. L801TL)THEN
   CALL SUSPE0
   IF (LELAM) CALL SUESPE0
 ENDIF

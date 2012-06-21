@@ -49,7 +49,7 @@ USE YOMCST   , ONLY : RG
 USE YOECLDP  , ONLY : RAMID    ,RCLDIFF  ,RCLCRIT  ,RKCONV   ,&
             &RPRC1    ,RPRC2    ,RCLDMAX  ,RPECONS  ,RTAUMEL  ,&
             &RENTRTU  ,RENTRRA  ,RAMIN    ,RLMIN    ,RASMICE  ,&
-            &RBSMICE
+            &RBSMICE, RSATQ
 
 
 
@@ -80,6 +80,7 @@ RLMIN=1.E-8_JPRB
 RASMICE=0.252_JPRB
 RBSMICE=0.837_JPRB
 
+RSATQ=1.0E-7_JPRB
 
 !     -----------------------------------------------------------------
 

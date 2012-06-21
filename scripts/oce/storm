@@ -1,0 +1,179 @@
+:
+#storm                    version: 20010511
+set -euxv
+
+#=======================================================================
+#
+#     Script storm
+#     ------------
+#
+#     Purpose     : tropical storm detection
+#     -------
+#
+#     Usage       : storm
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#     Externals   : $OCUTILS/storm_atl.x
+#     ---------     $OCUTILS/traj_atl.x
+#                   $OCUTILS/storm_npac.x
+#                   $OCUTILS/traj_npac.x
+#                   $OCUTILS/storm_nin.x
+#                   $OCUTILS/traj_nin.x
+#                   $OCUTILS/storm_shem.x
+#                   $OCUTILS/traj_shem.x
+#
+#=======================================================================
+set  +v
+
+
+year=$(substring $BASETIME 1 4)
+month=$(substring $BASETIME 5 6)
+days=$(substring $BASETIME 7 8)
+time=$(substring $BASETIME 9 10)
+
+D=${year}${month}
+
+if [[ $OCFCRESOL = 319 ]] ; then 
+  grid=160
+fi
+if [[ $OCFCRESOL = 255 ]] ; then 
+  grid=128
+fi
+if [[ $OCFCRESOL = 159 ]] ; then 
+  grid=80
+fi
+if [[ $OCFCRESOL = 106 ]] ; then 
+  grid=80
+fi
+if [[ $OCFCRESOL = 95 ]] ; then 
+  grid=48
+fi
+if [[ $OCFCRESOL = 63 ]] ; then 
+  grid=48
+fi
+if [[ $OCFCRESOL = 42 ]] ; then 
+  grid=32
+fi
+
+
+[[ ! -d $TASK ]] && mkdir $TASK
+cd $TASK
+
+
+cp $XDATA/ocean/tcyc/MASK* .
+
+
+#
+# Check and create directories in odb (new style)
+#
+
+[ -d ${OCODBROOT}/tcyc ] || {
+  echo "tcyc ODB not found"
+  echo "Could be a file mounting problem, or I could be on the wrong machine"
+  echo "Aborting ..."
+  exit 1
+}
+
+typeset -Z2 system method
+typeset -Z3 number
+system=$OCSYSTEM
+method=$OCMETHOD
+number=$OCFCPERT
+
+sleep $OCFCPERT
+
+for field in tcyc
+do
+  [ -d ${OCODBROOT}/$field/$EXPVER ] || mkdir ${OCODBROOT}/$field/$EXPVER
+  mkdir -p ${OCODBROOT}/$field/$EXPVER/s$system/m$method/fc/$number
+done
+
+
+
+#prepare mars retrieval
+
+
+
+DATE=${D}${days}
+
+cat > mars$DATE << EOF
+  ret,class=$CLASS,expver=$EXPVER,type=fc,stream=seas,method=$OCMETHOD,levtype=pl,levelist=850,date=$DATE,repres=gg,grid=$grid,gaussian=regular,
+  time=$time,step=ALL,number=$OCFCPERT,target="prod.grb.1",
+  param=VO/U/V
+ret, level = 200/300/400/500,param=T,target="prod.grb.2"
+ret, level = 200/850,param=Z,target="prod.grb.3"
+ret, levtype=SFC,param = MSL,target="prod.grb.4"
+EOF
+
+ls -l mars$DATE
+mars < mars$DATE
+
+#
+# storm_m : computes the location of the tropical storms for each time step.
+#           output: cyclone 
+#
+
+ls -l $OCUTILS/storm_*.x
+ls -l $OCUTILS/traj_*.x
+#
+#
+# North Atlantic
+#
+#
+#$OCUTILS/storm_atl.res
+$OCUTILS/storm_atl.x
+mv fort.12 cyclones
+#$OCUTILS/traj_atl.res
+$OCUTILS/traj_atl.x 
+#
+#
+# North Pacific
+#
+#
+#$OCUTILS/storm_npac.res
+$OCUTILS/storm_npac.x
+mv fort.12 cyclones
+#$OCUTILS/traj_npac.res
+$OCUTILS/traj_npac.x 
+#
+#
+# North Indian Ocean
+#
+#
+#$OCUTILS/storm_nin.res
+$OCUTILS/storm_nin.x
+mv fort.12 cyclones
+#$OCUTILS/traj_nin.res
+$OCUTILS/traj_nin.x 
+#
+#
+# Southern Hemisphere
+#
+#
+#$OCUTILS/storm_shem.res
+$OCUTILS/storm_shem.x
+mv fort.12 cyclones
+#$OCUTILS/traj_shem.res
+$OCUTILS/traj_shem.x 
+
+
+
+mv fort.170 ${EXPVER}${BASETIME}_atl
+mv fort.171 ${EXPVER}${BASETIME}_enp
+mv fort.172 ${EXPVER}${BASETIME}_wnp
+mv fort.173 ${EXPVER}${BASETIME}_nin
+mv fort.174 ${EXPVER}${BASETIME}_sin
+mv fort.175 ${EXPVER}${BASETIME}_aus
+mv fort.176 ${EXPVER}${BASETIME}_spc
+
+tar -cvf ${EXPVER}${BASETIME} ${EXPVER}${BASETIME}_*
+
+mv ${EXPVER}${BASETIME}  $OCODBROOT/tcyc/${EXPVER}/s$system/m$method/fc/$number/.
+
+
+\rm prod.grb.*
+\rm cyclones
+

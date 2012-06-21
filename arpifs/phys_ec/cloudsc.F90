@@ -1,7 +1,8 @@
 !OPTIONS XOPT(HSFUN)
 SUBROUTINE CLOUDSC &
 !---input
-    &(KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+     &(CDCONF, LDFULLIMP,&
+     &KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
      &PTSPHY,&
      &PTORIG, PQORIG, PT, PQ, PTENT, PTENQ,&
      &PDTDIAB,  PHRSW,    PHRLW,&
@@ -12,9 +13,10 @@ SUBROUTINE CLOUDSC &
      &LDLAND,   LDSLPHY,&
      &LDSC,     KBOTSC,   PQFLDIA,  PSFLDIA,&
 !---prognostic fields
+     &PLORIG,   PIORIG,   PAORIG,&
      &PL,       PI,       PA,&
      &PTENL,    PTENI,    PTENA,&
-     &PLIOLD,   PLINEW,&
+     &PLIOLD,   PLINEW,   PSUPSAT,&
 !---diagnostic output
      &pcovptot,&
 !---resulting fluxes
@@ -65,6 +67,12 @@ SUBROUTINE CLOUDSC &
 
 !          NONE
 
+!     MODIFICATIONS.
+!     -------------
+!        01-05-22 : Safety modifications   D.Salmond
+!        15-10-01 : FULLIMP mods D.Salmond 
+
+
 !     SWITCHES.
 !     --------
 
@@ -101,6 +109,8 @@ USE YOMSLPHY , ONLY : RSLWX
 
 IMPLICIT NONE
 
+CHARACTER*1 CDCONF
+LOGICAL LDFULLIMP
 
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KFDIA
@@ -120,8 +130,8 @@ REAL_B ::     PT(KLON,KLEV),          PQ(KLON,KLEV),&
          &PAP(KLON,KLEV),         PAPH(KLON,KLEV+1),&
          &PGEO(KLON,KLEV),        PGEOH(KLON,KLEV+1),&
          &PTENT(KLON,KLEV),       PTENQ(KLON,KLEV),&
-         &PU(KLON,KLEV),          PV(KLON,KLEV),&
          &PTENU(KLON,KLEV),       PTENV(KLON,KLEV),&
+         &PU(KLON,KLEV),          PV(KLON,KLEV),&
          &PVERVEL(KLON,KLEV)
 REAL_B ::     PTORIG(KLON,KLEV), PQORIG(KLON,KLEV)
 REAL_B ::     PDTDIAB(KLON,KLEV),PHRSW(KLON,KLEV),       PHRLW(KLON,KLEV)
@@ -137,9 +147,12 @@ LOGICAL  LDCUM(KLON),            LDSC(KLON)
 !---prognostic variables 
 REAL_B ::     PL(KLON,KLEV),        PA(KLON,KLEV),&
          &PI(KLON,KLEV), &
+         &PLORIG(KLON,KLEV),    PAORIG(KLON,KLEV),&
+         &PIORIG(KLON,KLEV), &
          &PTENL(KLON,KLEV),     PTENA(KLON,KLEV),&
          &PTENI(KLON,KLEV),&
-         &PLIOLD(KLON,KLEV),    PLINEW(KLON,KLEV)
+         &PLIOLD(KLON,KLEV),    PLINEW(KLON,KLEV),&
+         &PSUPSAT(KLON,KLEV)
          
 
 !---diagnostic output
@@ -156,7 +169,6 @@ REAL_B ::     PFHPSL(KLON,KLEV+1),    PFHPSN(KLON,KLEV+1),&
          &PFPLSL(KLON,KLEV+1),    PFPLSN(KLON,KLEV+1),&
          &PFSQLF(KLON,KLEV+1),    PFSQIF(KLON,KLEV+1),&
          &PFCQLNG(KLON,KLEV+1),   PFCQNNG(KLON,KLEV+1)
-
 !---local fields
 REAL_B ::     ZQS(KLON,KLEV),         ZLCLD(KLON),&
          &ZAMEAN(KLON,KLEV),      ZACOND(KLON),&
@@ -194,6 +206,7 @@ REAL_B ::     ZL(KLON,KLEV),           ZA(KLON,KLEV)
 REAL_B ::     ZLNEG(KLON,KLEV)
 REAL_B ::     ZAORIG(KLON,KLEV), ZLORIG(KLON,KLEV)
 LOGICAL  LLFLAG(KLON)
+LOGICAL  LCT
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: ICALL, IK, JK, JL
@@ -203,7 +216,7 @@ REAL_B :: Z1D1PA, Z1D1PB, ZAA, ZACPDT,&
           &ZADT, ZALFA, ZALFA1, zalfacu, zalfals, zalfasmice, &
           &ZALFAW, ZANEW, zaovlp, ZB, zbeta, ZBETA1, &
           &ZBOTT, ZC, ZCBF, ZCDMAX, ZCFPR, ZCKCODT, &
-          &ZCLDNEW, ZCLDOLD, ZCOND, ZCONS1, ZCONS1A, &
+          &ZCLDNEW, ZCLDOLD, ZCLDSTAR, ZCOND, ZCONS1, ZCONS1A, &
           &ZCONS2, ZCONS3, ZCOR, zcorqs, ZCPDG, zd, &
           &ZD1, zd2, ZDACLDCLR, ZDACLRCLD, ZDACOND, &
           &zdenom, ZDLSUM, ZDLTOP, ZDPEVAP, ZDPMXDT, &
@@ -219,7 +232,7 @@ REAL_B :: Z1D1PA, Z1D1PB, ZAA, ZACPDT,&
           &ZRHC, ZRHO, ZSD, ZSDNEW, ZSIG, ZSIGK, zsmicegm3, &
           &ZSNMLT, ZSU, ZSUNEW, ZTADIAB, ztccm1, ZTNEW, &
           &ZUDNEW, ZUUNEW, ZVDNEW, ZVICE, ZVUNEW, ZWTOT, &
-          &ZXAB, ZZCO, ZZDL, ZZDQAD, ZZRH, ZZZDT
+          &ZXAB, ZZCO, ZZDL, ZZRH, ZZZDT, ZTEMP, ZQAD
 
 
 !DIR$ VFUNCTION EXPHF
@@ -231,6 +244,8 @@ REAL_B :: Z1D1PA, Z1D1PB, ZAA, ZACPDT,&
 !              INITIALIZE SOURCE TERMS AND CHECK A AND L
 !              FOR MINIMUM LIMITS
 
+LCT=LDFULLIMP.AND.CDCONF=='T'
+
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
     IF ( LDSLPHY ) THEN
@@ -238,6 +253,23 @@ DO JK=1,KLEV
       ZLORIG(JL,JK)=PLIOLD(JL,JK)
       ZA(JL,JK)=PA(JL,JK)
       ZAORIG(JL,JK)=PA(JL,JK)
+      ZTP1(JL,JK)=PT(JL,JK)
+      ZQP1(JL,JK)=PQ(JL,JK)
+      ZQP1(JL,JK)=MAX(ZQP1(JL,JK),_ZERO_)
+    ELSE IF(LCT)THEN ! STAR OR DEPARTURE POINT VALUES
+      ZL(JL,JK)=PL(JL,JK)+PI(JL,JK)
+      ZLORIG(JL,JK)=PLORIG(JL,JK)+PIORIG(JL,JK)+&
+        &PTSPHY*(PTENL(JL,JK)+PTENI(JL,JK))
+      ZA(JL,JK)=PA(JL,JK)
+      ZAORIG(JL,JK)=PAORIG(JL,JK)+PTSPHY*PTENA(JL,JK)
+      ZTP1(JL,JK)=PT(JL,JK)
+      ZQP1(JL,JK)=PQ(JL,JK)
+      ZQP1(JL,JK)=MAX(ZQP1(JL,JK),_ZERO_)
+    ELSE IF(LDFULLIMP)THEN ! T VALUES 
+      ZL(JL,JK)=PL(JL,JK)+PI(JL,JK)
+      ZLORIG(JL,JK)=ZL(JL,JK)
+      ZA(JL,JK)=PA(JL,JK)
+      ZAORIG(JL,JK)=ZA(JL,JK)
       ZTP1(JL,JK)=PT(JL,JK)
       ZQP1(JL,JK)=PQ(JL,JK)
       ZQP1(JL,JK)=MAX(ZQP1(JL,JK),_ZERO_)
@@ -486,12 +518,14 @@ DO JK=1,KLEV
 
 !     update temperature and qs
 
-      if(zldefr(jl) > rlmin) then
-        ztp1(jl,jk)=ztp1(jl,jk)+ralfdcp*zldefr(jl)
-        ZQS(JL,JK)=FOEEWM(ZTP1(JL,JK))/PAP(JL,JK)
-        ZQS(JL,JK)=MIN(_HALF_,ZQS(JL,JK))
-        ZQS(JL,JK)=ZQS(JL,JK)/(_ONE_-RETV*ZQS(JL,JK))
-      endif
+      IF (.NOT.LDFULLIMP) THEN
+        if(zldefr(jl) > rlmin) then
+          ztp1(jl,jk)=ztp1(jl,jk)+ralfdcp*zldefr(jl)
+          ZQS(JL,JK)=FOEEWM(ZTP1(JL,JK))/PAP(JL,JK)
+          ZQS(JL,JK)=MIN(_HALF_,ZQS(JL,JK))
+          ZQS(JL,JK)=ZQS(JL,JK)/(_ONE_-RETV*ZQS(JL,JK))
+        endif
+      ENDIF
 
     ENDDO
   ENDIF
@@ -698,10 +732,19 @@ DO JK=1,KLEV
     ZB=ZAEROS(JL)
     ZC=ZACUST(JL)
     ZINT=EXP(-(ZAA+ZB))
-    ZANEW=MIN(_ONE_,(ZAA+ZC)/MAX(ZAA+ZB,ZEPSEC))*(_ONE_-ZINT)+ZA(JL,JK)*ZINT
-    ZANEW=MIN(_ONE_,MAX(_ZERO_,ZANEW))
-    ZDA(JL,JK)=ZANEW-ZA(JL,JK)
-    ZAMEAN(JL,JK)=_HALF_*(ZANEW+ZA(JL,JK))
+    IF (LDFULLIMP) THEN
+      ZANEW=MIN(_ONE_,(ZAA+ZC)/MAX(ZAA+ZB,ZEPSEC))*(_ONE_-ZINT)+&
+  &ZAORIG(JL,JK)*ZINT
+      ZANEW=MIN(_ONE_,MAX(_ZERO_,ZANEW))
+      ZDA(JL,JK)=ZANEW-ZAORIG(JL,JK)
+      ZAMEAN(JL,JK)=ZA(JL,JK)
+    ELSE
+      ZANEW=MIN(_ONE_,(ZAA+ZC)/MAX(ZAA+ZB,ZEPSEC))*(_ONE_-ZINT)+&
+  &ZA(JL,JK)*ZINT
+      ZANEW=MIN(_ONE_,MAX(_ZERO_,ZANEW))
+      ZDA(JL,JK)=ZANEW-ZA(JL,JK)
+      ZAMEAN(JL,JK)=_HALF_*(ZANEW+ZA(JL,JK))
+    ENDIF
   ENDDO
   DO JL=KIDIA,KFDIA
     ZADETR(JL)=(_ONE_-ZAMEAN(JL,JK))*ZADETR(JL)
@@ -731,7 +774,11 @@ DO JK=1,KLEV
     LLO1=ZL(JL,JK)+ZDL(JL,JK) <= RLMIN
     IF(LLO1) THEN
       ZDL(JL,JK)=-ZL(JL,JK)
-      ZAEVAP(JL)=MAX(_ZERO_,ZA(JL,JK)+ZDA(JL,JK))
+      IF (LDFULLIMP) THEN
+        ZAEVAP(JL)=MAX(_ZERO_,ZA(JL,JK))
+      ELSE
+        ZAEVAP(JL)=MAX(_ZERO_,ZA(JL,JK)+ZDA(JL,JK))
+      ENDIF
       ZAEVAPM(JL)=MAX(ZAEVAPM(JL),ZAEVAP(JL))
       ZDA(JL,JK)=-ZA(JL,JK)
     ENDIF
@@ -748,18 +795,30 @@ DO JK=1,KLEV
 !                 ---------------------------------------------
 
 
+IF( .NOT. LDSLPHY ) THEN
   DO JL=KIDIA,KFDIA
     ZZDL=(ZLSCGE(JL,JK)+ZLCOND1(JL,JK)+ZLCOND2(JL,JK)&
      &-ZLEVAP(JL,JK)-ZLEROS(JL,JK))
     ZQOLD(JL)=ZQP1(JL,JK)
     ZTOLD(JL)=ZTP1(JL,JK)
-    ZQMDL(JL)=PQORIG(JL,JK)-ZZDL
-    ZQP1(JL,JK)=PQORIG(JL,JK)-ZZDL
-    ZTP1(JL,JK)=PTORIG(JL,JK)+FOELDCPM(ZTP1(JL,JK))*ZZDL
+    IF(LCT)THEN
+      ZQMDL(JL)=PQ(JL,JK)
+      ZQP1(JL,JK)=PQ(JL,JK)
+      ZTP1(JL,JK)=PT(JL,JK)
+    ELSE IF (LDFULLIMP) THEN
+      ZQMDL(JL)=PQORIG(JL,JK)
+      ZQP1(JL,JK)=PQORIG(JL,JK)
+      ZTP1(JL,JK)=PTORIG(JL,JK)
+    ELSE
+      ZQMDL(JL)=PQORIG(JL,JK)+PTENQ(JL,JK)-ZZDL
+      ZQP1(JL,JK)=PQORIG(JL,JK)+PTENQ(JL,JK)-ZZDL
+      ZTEMP=PTORIG(JL,JK)+PTENT(JL,JK)
+      ZTP1(JL,JK)=ZTEMP+FOELDCPM(ZTEMP)*ZZDL
+    ENDIF
     ZPP(JL)=PAP(JL,JK)
     LLFLAG(JL)=.TRUE.
   ENDDO
-
+  
   IK=JK
   ICALL=4
   CALL CUADJTQ &
@@ -768,12 +827,19 @@ DO JK=1,KLEV
    &ZPP,      ZTP1,       ZQP1,       LLFLAG,   ICALL)
   
   DO JL=KIDIA,KFDIA
-    ZZDQAD=MAX(ZQMDL(JL)-ZQP1(JL,JK),_ZERO_)
+    ZQAD=MAX(ZQMDL(JL)-ZQP1(JL,JK),_ZERO_)
     ZQP1(JL,JK)=ZQOLD(JL)
     ZTP1(JL,JK)=ZTOLD(JL)
-    ZPRCADJ(JL)=ZZDQAD
+    ZPRCADJ(JL)=ZQAD
     ZLCOND1(JL,JK)=ZLCOND1(JL,JK)+ZPRCADJ(JL)
   ENDDO
+
+ELSE
+  DO JL=KIDIA,KFDIA
+    ZPRCADJ(JL)=PSUPSAT(JL,JK)
+  ENDDO
+ENDIF
+
 !----------------------------------------------------------------------
 
 
@@ -796,7 +862,11 @@ DO JK=1,KLEV
 
 
   DO JL=KIDIA,KFDIA
-    LLFLAG(JL)=ZL(JL,JK)+ZDL(JL,JK) > 0.AND.ZAMEAN(JL,JK) > ZEPSEC
+    IF (LDFULLIMP) THEN
+      LLFLAG(JL)=ZL(JL,JK) > RLMIN .AND.ZAMEAN(JL,JK) > ZEPSEC
+    ELSE
+      LLFLAG(JL)=ZL(JL,JK)+ZDL(JL,JK) > RLMIN .AND.ZAMEAN(JL,JK) > ZEPSEC
+    ENDIF
 
 !     calculate total cloud cover for use in cloud/precip overlap
 
@@ -866,20 +936,35 @@ DO JK=1,KLEV
 !     1)         ICE CLOUDS: SEDIMENTATION OF ICE
 !                --------------------------------
 
+  DO JL=KIDIA,KFDIA
+    IF (LDFULLIMP) THEN
+      LLFLAG(JL)=ZL(JL,JK) > RLMIN .AND.ZAMEAN(JL,JK) > ZEPSEC
+    ELSE
+      LLFLAG(JL)=ZL(JL,JK)+ZDL(JL,JK) > RLMIN .AND.ZAMEAN(JL,JK) > ZEPSEC
+    ENDIF
+  ENDDO
 
   DO JL=KIDIA,KFDIA
     zsedflx(JL)=_ZERO_
     IF(ZTP1(JL,JK) <= RTICE) THEN
       ZPRCGEN=_ZERO_
       IF(LLFLAG(JL)) THEN
-        ZCLDOLD=ZL(JL,JK)/MAX(ZAMEAN(JL,JK),ZEPSEC)
-        ZC=ZDL(JL,JK)/MAX(ZAMEAN(JL,JK),ZEPSEC)
-        ZRHO=PAP(JL,JK)/(RD*ZTP1(JL,JK))
 
 !  diagnose amount of small ice crystals 
 !  (McFarquhar and Heymsfield, JAS  1 September 1997)
-
-        zicegm3=1000._JPRB*ZRHO*(ZCLDOLD+ZC)
+ 
+        IF (LDFULLIMP) THEN
+          ZCLDOLD=ZLORIG(JL,JK)/MAX(ZAMEAN(JL,JK),ZEPSEC)
+          ZC=ZDL(JL,JK)/MAX(ZAMEAN(JL,JK),ZEPSEC)
+          ZRHO=PAP(JL,JK)/(RD*ZTP1(JL,JK))
+          ZCLDSTAR=ZL(JL,JK)/MAX(ZAMEAN(JL,JK),ZEPSEC)
+          zicegm3=1000._JPRB*ZRHO*ZCLDSTAR
+        ELSE
+          ZCLDOLD=ZL(JL,JK)/MAX(ZAMEAN(JL,JK),ZEPSEC)
+          ZC=ZDL(JL,JK)/MAX(ZAMEAN(JL,JK),ZEPSEC)
+          ZRHO=PAP(JL,JK)/(RD*ZTP1(JL,JK))
+          zicegm3=1000._JPRB*ZRHO*(ZCLDOLD+ZC)
+        ENDIF
         zsmicegm3=min(zicegm3,rasmice*(zicegm3**rbsmice))
         zalfasmice=zsmicegm3/zicegm3
 
@@ -948,9 +1033,16 @@ DO JK=1,KLEV
 
 !           C) ANALYTIC INTEGRATION OF EQUATION FOR L
 
-        ZCLDOLD=ZL(JL,JK)/MAX(ZAMEAN(JL,JK),ZEPSEC)
-        ZC=ZDL(JL,JK)/MAX(ZAMEAN(JL,JK),ZEPSEC)
-        ZD=ZZCO*(_ONE_-EXP(-((ZCLDOLD+ZC)/ZLCRIT)**2))
+        IF (LDFULLIMP) THEN
+          ZCLDOLD=ZLORIG(JL,JK)/MAX(ZAMEAN(JL,JK),ZEPSEC)
+          ZC=ZDL(JL,JK)/MAX(ZAMEAN(JL,JK),ZEPSEC)
+          ZCLDSTAR=ZL(JL,JK)/MAX(ZAMEAN(JL,JK),ZEPSEC)
+          ZD=ZZCO*(_ONE_-EXP(-((ZCLDSTAR)/ZLCRIT)**2))
+        ELSE
+          ZCLDOLD=ZL(JL,JK)/MAX(ZAMEAN(JL,JK),ZEPSEC)
+          ZC=ZDL(JL,JK)/MAX(ZAMEAN(JL,JK),ZEPSEC)
+          ZD=ZZCO*(_ONE_-EXP(-((ZCLDOLD+ZC)/ZLCRIT)**2))
+        ENDIF
         ZINT=EXP(-ZD)
         ZCLDNEW=ZCLDOLD*ZINT+ZC/ZD*(_ONE_-ZINT)
         ZCLDNEW=MAX(_ZERO_,ZCLDNEW)
@@ -959,7 +1051,11 @@ DO JK=1,KLEV
 !           D) CALCULATE PRECIPITATION RATES
 
         ZPR=(ZCLDOLD+ZC-ZCLDNEW)*ZAMEAN(JL,JK)
-        ZPR=MIN(ZPR,ZL(JL,JK)+ZDL(JL,JK))
+        IF(LDFULLIMP)THEN
+          ZPR=MIN(ZPR,ZL(JL,JK))
+        ELSE
+          ZPR=MIN(ZPR,ZL(JL,JK)+ZDL(JL,JK))
+        ENDIF
         ZPR=MAX(ZPR,_ZERO_)
         ZDL(JL,JK)=ZDL(JL,JK)-ZPR
         ZPRCGEN=ZPR
@@ -1000,10 +1096,12 @@ DO JK=1,KLEV
       PFPLSL(JL,JK+1)=PFPLSL(JL,JK+1)+ZSNMLT
       PFPLSL(JL,JK+1)=MAX(_ZERO_,PFPLSL(JL,JK+1))
       PFPLSN(JL,JK+1)=MAX(_ZERO_,PFPLSN(JL,JK+1))
-      ZTP1(JL,JK)=ZTP1(JL,JK)-RALFDCP*ZSMELT(JL)
-      ZQS(JL,JK)=FOEEWM(ZTP1(JL,JK))/PAP(JL,JK)
-      ZQS(JL,JK)=MIN(_HALF_,ZQS(JL,JK))
-      ZQS(JL,JK)=ZQS(JL,JK)/(_ONE_-RETV*ZQS(JL,JK))
+      IF(.NOT.LDFULLIMP)THEN
+        ZTP1(JL,JK)=ZTP1(JL,JK)-RALFDCP*ZSMELT(JL)
+        ZQS(JL,JK)=FOEEWM(ZTP1(JL,JK))/PAP(JL,JK)
+        ZQS(JL,JK)=MIN(_HALF_,ZQS(JL,JK))
+        ZQS(JL,JK)=ZQS(JL,JK)/(_ONE_-RETV*ZQS(JL,JK))
+      ENDIF
     ENDIF
   ENDDO
   DO JL=KIDIA,KFDIA
@@ -1117,8 +1215,16 @@ DO JK=1,KLEV
       ZLNEW=    ZALFAW*ZLINEW
       ZINEW=(_ONE_-ZALFAW)*ZLINEW
     ENDIF
-    PTENL(JL,JK)=(ZLNEW-PL(JL,JK))*ZQTMST
-    PTENI(JL,JK)=(ZINEW-PI(JL,JK))*ZQTMST
+    IF(LCT) THEN
+      PTENL(JL,JK)=(ZLNEW-PLORIG(JL,JK))*ZQTMST
+      PTENI(JL,JK)=(ZINEW-PIORIG(JL,JK))*ZQTMST
+    ELSEIF(LDFULLIMP)THEN
+      PTENL(JL,JK)=PTENL(JL,JK)+(ZLNEW-PLORIG(JL,JK))*ZQTMST
+      PTENI(JL,JK)=PTENI(JL,JK)+(ZINEW-PIORIG(JL,JK))*ZQTMST
+    ELSE
+      PTENL(JL,JK)=(ZLNEW-PL(JL,JK))*ZQTMST
+      PTENI(JL,JK)=(ZINEW-PI(JL,JK))*ZQTMST
+    ENDIF
 
   ENDDO
 

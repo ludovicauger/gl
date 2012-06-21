@@ -1,0 +1,314 @@
+SUBROUTINE SLTEND( KIDIA, KFDIA, KLON, KTDIA, KLEV, KTEND &
+ &, PT, PQ, PL, PI, PA, PRSF1 &
+ &, PDYNU, PDYNV, PDYNT, PDYNQ, PDYNO3, PDYNA, PLITOT &
+ &, PTENU, PTENV, PTENT, PTENQ, PTENO3, PTENL, PTENI, PTENA &
+ &, PPHTENU, PPHTENV, PPHTENT, PPHTENQ, PPHTENO3, PPHTENA &
+ &, PVFU, PVFV, PVFT, PVFQ &
+ &, PSAVTEND)
+
+!**** *SLTEND * - compute sl tendencies for next time step and the 
+!                 updates of the current profile. 
+!               - remove supersaturation on final profiles and 
+!                 save it for the next time step
+!     PURPOSE.
+!     --------
+!               second order physics, computing the total dynamical and physical 
+!               tendencies and the contribution of te physical tendencies
+!               to be used in the next time step as part of the first guess
+!               and as part of the final profile.
+! 
+!**   Interface.
+!     ----------
+!        *CALL* *SLTEND*
+
+
+! INPUT:
+
+! KIDIA      : START OF HORIZONTAL LOOP
+! KFDIA      : END   OF HORIZONTAL LOOP
+! KLON       : HORIZONTAL DIMENSION
+! KTDIA      : START OF THE VERTICAL LOOP IN THE PHYSICS
+!             (IF SOME LEVELS ARE SKIPPED AT THE TOP OF THE MODEL).
+! KLEV       : END OF VERTICAL LOOP AND VERTICAL DIMENSION
+! KTEND      : NUMBER OF PARAMETERS IN PSAVTEND
+
+! PT         : TEMPERATURE AT TIME t
+! PQ         : HUMIDITY AT TIME t
+! PL         : CLOUD WATER AT TIME t
+! PI         : CLOUD ICE WATER AT TIME t
+! PA         : CLOUD FRACTION AT TIME t
+
+! PRSF1      : PROVISIONAL T+DT PRESSURE ON FULL LEVELS
+
+! time level (t+1)-(t)
+! PDYNU      : EUL. DYNAMICAL TENDENCY OF U-COMP. OF WIND.
+! PDYNV      : EUL. DYNAMICAL TENDENCY OF V-COMP. OF WIND.
+! PDYNT      : EUL. DYNAMICAL TENDENCY OF TEMPERATURE.
+! PDYNQ      : EUL. DYNAMICAL TENDENCY OF HUMIDITY
+! PDYNO3     : EUL. DYNAMICAL TENDENCY OF OZONE MIXING RATIO (ECMWF PROG. OZONE)
+! PDYNA      : EUL. DYNAMICAL TENDENCY OF CLOUD FRACTION
+
+! (note: the updated total cloud liquid water and ice are computed in CLOUDSC !)
+! PLITOT     : TOTAL SUM OF CLOUD LIQUID WATER AND ICE
+
+! time level (t) at departure point
+! PPHTENU    : 0.5*PHYSICAL TENDENCY OF U-COMP. OF WIND
+! PPHTENV    : 0.5*PHYSICAL TENDENCY OF V-COMP. OF WIND
+! PPHTENT    : 0.5*PHYSICAL TENDENCY OF TEMPERATURE
+! PPHTENQ    : 0.5*PHYSICAL TENDENCY OF HUMIDITY
+! PPHTENO3   : 0.5*PHYSICAL TENDENCY OF OZONE MIXING RATIO (ECMWF PROG. OZONE)
+! PPHTENA    : 0.5*PHYSICAL TENDENCY OF CLOUD FRACTION
+
+! arriv. point only at time level (t+1)
+! PVFU       : ARRIV. POINT TENDENCY FOR VDIF + GWDRAG OF U-COMP. OF WIND
+! PVFV       : ARRIV. POINT TENDENCY FOR VDIF + GWDRAG OF V-COMP. OF WIND
+! PVFT       : ARRIV. POINT TENDENCY FOR VDIF OF TEMPERATURE
+! PVFQ       : ARRIV. POINT TENDENCY FOR VDIF OF HUMIDITY
+
+! UPDATED:
+
+! input : arriv. point only at time level (t+1),
+! output: complete arriv. + departure point tendencies including the dynamical tendencies
+! PTENU      : TENDENCY OF U-COMP. OF WIND.
+! PTENV      : TENDENCY OF V-COMP. OF WIND.
+! PTENT      : TENDENCY OF TEMPERATURE.
+! PTENQ      : TENDENCY OF HUMIDITY
+! PTENO3     : TENDENCY OF OZONE MIXING RATIO (ECMWF PROG. OZONE)
+! PTENL      : TENDENCY OF CLOUD WATER
+! PTENI      : TENDENCY OF CLOUD ICE WATER
+! PTENA      : TENDENCY OF CLOUD FRACTION
+
+! OUTPUT:
+
+! PSAVTEND   : ARRAY OF TENDENCIES + AUX. SUPERSATURATION TO BE SAVED FOR NEXT TIME STEP
+
+!-----------------------------------------------------------------------
+!     Method. See documentation.
+!     -------
+!     Modifications.
+!     --------------
+!     ORIGINAL 2001-06-25, Nils Wedi
+!-----------------------------------------------------------------------
+
+#include "tsmbkind.h"
+
+USE YOMPHY2  , ONLY : TSPHY
+USE YOMDIM   , ONLY : LSPL ,LSPA ,LSPI ,LGPL ,LGPA ,LGPI, LGPO3, LSPO3
+USE YOEPHY   , ONLY : LEO3CH, LEPCLD
+
+USE YOECLDP  , ONLY : RAMIN, RLMIN, RSATQ
+USE YOMSLPHY , ONLY : RSLWX
+USE YOMCST   , ONLY : RG       ,RLVTT    ,RLSTT    ,RTT, RETV
+USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
+            &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
+            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
+
+IMPLICIT NONE
+
+INTEGER_M,INTENT(IN)   :: KIDIA, KFDIA, KLON, KTDIA, KLEV, KTEND
+
+REAL_B,INTENT(IN)      :: PT(KLON,KLEV)
+REAL_B,INTENT(IN)      :: PQ(KLON,KLEV)
+REAL_B,INTENT(IN)      :: PL(KLON,KLEV)
+REAL_B,INTENT(IN)      :: PI(KLON,KLEV)
+REAL_B,INTENT(IN)      :: PA(KLON,KLEV)
+REAL_B,INTENT(IN)      :: PRSF1(KLON,KLEV)
+
+REAL_B,INTENT(IN)      :: PDYNU(KLON,KLEV)
+REAL_B,INTENT(IN)      :: PDYNV(KLON,KLEV)
+REAL_B,INTENT(IN)      :: PDYNT(KLON,KLEV)
+REAL_B,INTENT(IN)      :: PDYNQ(KLON,KLEV)
+REAL_B,INTENT(IN)      :: PDYNO3(KLON,KLEV)
+REAL_B,INTENT(IN)      :: PDYNA(KLON,KLEV)
+REAL_B,INTENT(IN)      :: PLITOT(KLON,KLEV)
+
+REAL_B,INTENT(IN)      :: PPHTENU(KLON,KLEV)
+REAL_B,INTENT(IN)      :: PPHTENV(KLON,KLEV)
+REAL_B,INTENT(IN)      :: PPHTENT(KLON,KLEV)
+REAL_B,INTENT(IN)      :: PPHTENQ(KLON,KLEV)
+REAL_B,INTENT(IN)      :: PPHTENO3(KLON,KLEV)
+REAL_B,INTENT(IN)      :: PPHTENA(KLON,KLEV)
+
+REAL_B,INTENT(IN)      :: PVFU(KLON,KLEV)
+REAL_B,INTENT(IN)      :: PVFV(KLON,KLEV)
+REAL_B,INTENT(IN)      :: PVFT(KLON,KLEV)
+REAL_B,INTENT(IN)      :: PVFQ(KLON,KLEV)
+
+REAL_B,INTENT(INOUT)   :: PTENU(KLON,KLEV)
+REAL_B,INTENT(INOUT)   :: PTENV(KLON,KLEV)
+REAL_B,INTENT(INOUT)   :: PTENT(KLON,KLEV)
+REAL_B,INTENT(INOUT)   :: PTENQ(KLON,KLEV)
+REAL_B,INTENT(INOUT)   :: PTENO3(KLON,KLEV)
+REAL_B,INTENT(INOUT)   :: PTENL(KLON,KLEV)
+REAL_B,INTENT(INOUT)   :: PTENI(KLON,KLEV)
+REAL_B,INTENT(INOUT)   :: PTENA(KLON,KLEV)
+
+REAL_B,INTENT(OUT)     :: PSAVTEND(KLON,KLEV,KTEND)
+
+!     ------------------------------------------------------------------
+
+INTEGER_M :: JK, JL, IK, ICALL, IU, IV, IT, IQ, IO3, IL, II, IA, ISAT, IFLD
+
+LOGICAL LLFLAG(KLON)
+
+REAL_B :: ZSUBQ(KLON,KLEV)
+REAL_B :: ZSUBT(KLON,KLEV)
+REAL_B :: ZADJQ(KLON,KLEV)
+REAL_B :: ZADJT(KLON,KLEV)
+
+! adjustment variables
+REAL_B :: ZTOLD(KLON),ZQOLD(KLON),ZPP(KLON),ZQAD(KLON)
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZCONS, ZQS
+
+#include "fcttre.h"
+
+!     ------------------------------------------------------------------
+
+ZCONS=_ONE_/TSPHY
+
+IU=1
+IV=2
+IT=3
+IQ=4
+ISAT=5
+IFLD=ISAT+1
+IF( LGPO3.OR.LSPO3 ) THEN
+  IO3=IFLD
+  IFLD=IFLD+1
+ENDIF
+IF(LSPL.OR.LGPL) THEN
+  IL=IFLD
+  IFLD=IFLD+1
+ENDIF
+IF(LSPI.OR.LGPI) THEN
+  II=IFLD
+  IFLD=IFLD+1
+ENDIF
+IF(LSPA.OR.LGPA) THEN
+  IA=IFLD
+  IFLD=IFLD+1
+ENDIF
+
+DO JK=1,KLEV
+  DO JL=KIDIA,KFDIA
+    ZSUBT(JL,JK)=PT(JL,JK)+RSLWX*TSPHY*PTENT(JL,JK)+&
+     &TSPHY*(_ONE_-RSLWX)*(PVFT(JL,JK)+PDYNT(JL,JK))+PPHTENT(JL,JK)
+    ZSUBQ(JL,JK)=PQ(JL,JK)+RSLWX*TSPHY*PTENQ(JL,JK)+&
+     &TSPHY*(_ONE_-RSLWX)*(PVFQ(JL,JK)+PDYNQ(JL,JK))+PPHTENQ(JL,JK)
+  ENDDO
+  
+  DO JL=KIDIA,KFDIA
+    ZQOLD(JL)=ZSUBQ(JL,JK)
+    ZTOLD(JL)=ZSUBT(JL,JK)
+    ZPP(JL)=PRSF1(JL,JK)
+    LLFLAG(JL)=.TRUE.
+  ENDDO
+
+  IK=JK
+  ICALL=4
+  CALL CUADJTQ &
+   &(KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV, IK,&
+   &ZPP,      ZSUBT,       ZSUBQ,       LLFLAG,   ICALL)
+  
+  DO JL=KIDIA,KFDIA
+    ZQAD(JL)=MAX(ZQOLD(JL)-ZSUBQ(JL,JK),_ZERO_)
+    ZADJQ(JL,JK)=ZCONS*ZQAD(JL)
+    ZADJT(JL,JK)=ZCONS*FOELDCPM(ZSUBT(JL,JK))*ZQAD(JL)
+! any surplus is added to the rain at the next time-step
+! to ensure consistent treatment from cloud scheme
+    PSAVTEND(JL,JK,ISAT)=ZQAD(JL)
+  ENDDO
+
+  DO JL=KIDIA,KFDIA
+! check status of supersaturation
+    ZQS=FOEEWM(ZSUBT(JL,JK))/ZPP(JL)
+    ZQS=MIN(_HALF_,ZQS)
+    ZQS=ZQS/(_ONE_-RETV*ZQS)
+    LLFLAG(JL)=.FALSE.
+    IF ( (ZSUBQ(JL,JK)-RSATQ) > ZQS) THEN
+      LLFLAG(JL)=.TRUE.
+    ENDIF
+    ZQOLD(JL)=ZSUBQ(JL,JK)
+  ENDDO
+
+  IK=JK
+  ICALL=4
+  CALL CUADJTQ &
+   &(KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV, IK,&
+   &ZPP,      ZSUBT,       ZSUBQ,       LLFLAG,   ICALL)
+  
+  DO JL=KIDIA,KFDIA
+    ZQAD(JL)=MAX(ZQOLD(JL)-ZSUBQ(JL,JK),_ZERO_)
+    ZADJQ(JL,JK)=ZADJQ(JL,JK)+ZCONS*ZQAD(JL)
+    ZADJT(JL,JK)=ZADJT(JL,JK)+ZCONS*FOELDCPM(ZSUBT(JL,JK))*ZQAD(JL)
+! save surplus for next time-step
+    PSAVTEND(JL,JK,ISAT)=PSAVTEND(JL,JK,ISAT)+ZQAD(JL)
+  ENDDO
+ENDDO
+!---sav phy. tend for next time step(t+1-->t)
+DO JK=1,KLEV
+  DO JL=KIDIA,KFDIA
+    PSAVTEND(JL,JK,IU)=(_ONE_-RSLWX)*(PTENU(JL,JK)-PVFU(JL,JK)-PDYNU(JL,JK))
+    PSAVTEND(JL,JK,IV)=(_ONE_-RSLWX)*(PTENV(JL,JK)-PVFV(JL,JK)-PDYNV(JL,JK))
+    PSAVTEND(JL,JK,IT)=(_ONE_-RSLWX)*(PTENT(JL,JK)-PVFT(JL,JK)-PDYNT(JL,JK))
+    PSAVTEND(JL,JK,IQ)=(_ONE_-RSLWX)*(PTENQ(JL,JK)-PVFQ(JL,JK)-PDYNQ(JL,JK))
+    IF(LEO3CH) THEN
+      PSAVTEND(JL,JK,IO3)=(_ONE_-RSLWX)*(PTENO3(JL,JK)-PDYNO3(JL,JK))
+    ENDIF
+    IF(LSPL.OR.LGPL) THEN
+      PSAVTEND(JL,JK,IL)=PLITOT(JL,JK)
+    ENDIF
+    IF(LSPI.OR.LGPI) THEN
+      PSAVTEND(JL,JK,II)=PLITOT(JL,JK)
+    ENDIF
+    IF(LSPA.OR.LGPA) THEN
+      PSAVTEND(JL,JK,IA)=(_ONE_-RSLWX)*(PTENA(JL,JK)-PDYNA(JL,JK))
+    ENDIF
+  ENDDO
+ENDDO
+!---create updates for current time-step(t+1)
+DO JK=1,KLEV
+  DO JL=KIDIA,KFDIA
+    PTENU(JL,JK)=PTENU(JL,JK)-PSAVTEND(JL,JK,IU)+ZCONS*PPHTENU(JL,JK)
+    PTENV(JL,JK)=PTENV(JL,JK)-PSAVTEND(JL,JK,IV)+ZCONS*PPHTENV(JL,JK)
+    ! add supersaturation adjustement to t+1 terms only
+    PTENT(JL,JK)=PTENT(JL,JK)-PSAVTEND(JL,JK,IT)+ZADJT(JL,JK)&
+     &+ZCONS*PPHTENT(JL,JK)
+    PTENQ(JL,JK)=PTENQ(JL,JK)-PSAVTEND(JL,JK,IQ)-ZADJQ(JL,JK)&
+     &+ZCONS*PPHTENQ(JL,JK)
+
+    IF(LEO3CH) THEN
+      PTENO3(JL,JK)=PTENO3(JL,JK)-PSAVTEND(JL,JK,IO3)+ZCONS*PPHTENO3(JL,JK)
+    ENDIF
+    IF(LSPA.OR.LGPA) THEN
+      PTENA(JL,JK)=PTENA(JL,JK)-PSAVTEND(JL,JK,IA)+ZCONS*PPHTENA(JL,JK)
+    ENDIF
+! fix cloud cover and liquid water overshoots
+
+    IF( LEPCLD ) THEN
+      IF(LSPA.OR.LGPA) THEN
+        IF((PA(JL,JK)+TSPHY*PTENA(JL,JK)).LT.RAMIN.OR.PLITOT(JL,JK).LT.RLMIN) THEN
+          IF(LSPL.OR.LGPL) THEN
+            PTENL(JL,JK)=-ZCONS*PL(JL,JK)
+            PSAVTEND(JL,JK,IL)=_ZERO_
+          ENDIF
+          IF(LSPI.OR.LGPI) THEN
+            PTENI(JL,JK)=-ZCONS*PI(JL,JK)
+            PSAVTEND(JL,JK,II)=_ZERO_
+          ENDIF
+
+          PTENA(JL,JK)=-ZCONS*PA(JL,JK)
+          PSAVTEND(JL,JK,IA)=_ZERO_
+        ENDIF
+        
+        IF( (PA(JL,JK)+TSPHY*PTENA(JL,JK)) > _ONE_ ) THEN
+          PTENA(JL,JK)=ZCONS*(_ONE_-PA(JL,JK))
+        ENDIF
+      ENDIF
+    ENDIF
+  ENDDO
+ENDDO
+
+END SUBROUTINE SLTEND

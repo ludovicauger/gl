@@ -10,9 +10,6 @@ SUBROUTINE LAPINEA(KSTART,KPROF,KASLB1 &
  &,PDLAT,PCLA,KLEV,PDVER,PVINTW &
  &,PCOSCO,PSINCO,PCOPHI,PSINLA &
  &,PLEV &
-! === begin of obsolete SLNI3TL scheme ========================================
- &,KDLX &
-! ===  end  of obsolete SLNI3TL scheme ========================================
  &,PVDERW,PHVW & 
  &,CDLOCK)
 
@@ -23,16 +20,13 @@ USE YOMDIM   , ONLY : NDGSAG   ,NDGSAL   ,&
             &NDLUXG   ,NFLEVG   ,NFPASS   ,NDGSAH   ,NDGENH   ,&
             &NRLEVX   ,LGPO3    ,LSPO3
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LRPLANE  ,LVERCOR  ,&
-! === begin of obsolete SLNI3TL scheme ========================================
-            &LVENIN
-! ===  end  of obsolete SLNI3TL scheme ========================================
+USE YOMCT0   , ONLY : LRPLANE  ,LVERCOR
 USE YOMDYN   , ONLY : NITMP    ,VMAX1    ,VMAX2    ,VETAON   ,&
             &VETAOX   ,LHVSV    ,LHVO3    ,LSETTLS  ,LELTRA   ,LADVF
 USE YOMCST   , ONLY : RPI      ,RA
 USE YOMLEG   , ONLY : RLATI    ,RIPI0    ,RIPI1    ,RIPI2
 USE YOMGEM   , ONLY : NLOENG   ,VETAH    ,VETAF    ,VCUICO   ,&
-            &NVAUTF   ,NVAUTN   ,NSTTYP   ,RMUCEN   ,RLOCEN   ,&
+            &NVAUTF   ,NSTTYP   ,RMUCEN   ,RLOCEN   ,&
             &RSTRET   ,R4JP     ,RC2P1    ,RC2M1    ,VRLEVX
 USE YEMGEO   , ONLY : EDELX    ,EDELY
 USE YOMRIP   , ONLY : RDTSA    ,RDTS62   ,RDTS22   ,RTDT
@@ -129,11 +123,6 @@ USE YOMSEP   , ONLY : LFINDVSEP
 !          PCOPHI  - cosine of the geographical angle between the
 !                    interpolation point and the grid-point.
 !          PLEV    - vertical coordinate of the interpolation point.
-! === begin of obsolete SLNI3TL scheme ========================================
-!          KDLX    - for the package of latitudes considered, and level JLEV:
-!                     KDLX(JLEV)=0: all origin points O' verify level(O')=JLEV.
-!                     KDLX(JLEV)>0: level(O') may be different from JLEV.
-! ===  end  of obsolete SLNI3TL scheme ========================================
 !          PVDERW  - weights to compute vertical derivatives necessary for
 !                    Hermite cubic vertical interpolation.
 !          PHVW    - Hermite vertical cubic interpolation weights.
@@ -312,9 +301,6 @@ REAL_B,INTENT(OUT)      :: PSINCO(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT)      :: PCOPHI(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT)      :: PSINLA(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT)      :: PLEV(KPROMA,NFLEVG)
-! === begin of obsolete SLNI3TL scheme ========================================
-INTEGER_M,INTENT(OUT)   :: KDLX(NFLEVG)
-! ===  end  of obsolete SLNI3TL scheme ========================================
 REAL_B,INTENT(OUT)      :: PVDERW(KPROMA,NFLEVG,2,2)
 REAL_B,INTENT(OUT)      :: PHVW(KPROMA,NFLEVG,4)
 
@@ -367,7 +353,7 @@ ENDDO
 
 LLHVO3=(LSPO3.OR.LGPO3).AND.LHVO3
 LLHVSV=(NFPASS > 0).AND.LHVSV
-IF ((LLHVO3.OR.LLHVSV).AND.(.NOT.LVENIN)) THEN
+IF (LLHVO3.OR.LLHVSV) THEN
   IHVIO=1
 ELSE
   IHVIO=0
@@ -400,13 +386,10 @@ IF (LRPLANE) THEN
    &,LVERCOR,LFINDVSEP &
    &,NULOUT,KBUF,ISTALAT &
    &,NITMP,VMAX1,VMAX2 &
-! === begin of obsolete SLNI3TL scheme ========================================
-   &,LVENIN &
-! ===  end  of obsolete SLNI3TL scheme ========================================
    &,LRPLANE,LLSETTLS,LELTRA &
    &,PURL0,PVRL0,PWRL0,PURL,PVRL,PWRL &
    &,PINDX,PINDY,ZGMDTX,ZGMDTY &
-   &,VETAF,VETAH,NRLEVX,NVAUTF,NVAUTN,VCUICO,VRLEVX &
+   &,VETAF,VETAH,NRLEVX,NVAUTF,VCUICO,VRLEVX &
    &,NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,RPI,ZDEPI,ZPIS2 &
    &,RTDT &
    &,RLOCEN,RMUCEN,ZLSDEPI,RLATI(NDGSAH),RIPI0(NDGSAH)&
@@ -415,9 +398,6 @@ IF (LRPLANE) THEN
    &,KVSEPC,KVSEPL &
    &,ZLON,ZLAT &
    &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV &
-! === begin of obsolete SLNI3TL scheme ========================================
-   &,KDLX &
-! ===  end  of obsolete SLNI3TL scheme ========================================
    &,PR,PS &
    &,PUF,PVF &
    &,KL0,KLH0,PDLO &
@@ -439,12 +419,9 @@ ELSE
    &,LVERCOR,LFINDVSEP &
    &,NULOUT,KBUF,ISTALAT &
    &,NITMP,VMAX1,VMAX2 &
-! === begin of obsolete SLNI3TL scheme ========================================
-   &,LVENIN &
-! ===  end  of obsolete SLNI3TL scheme ========================================
    &,LRPLANE,LLSETTLS,LELTRA &
    &,PURL0,PVRL0,PWRL0,PURL,PVRL,PWRL &
-   &,VETAF,VETAH,NRLEVX,NVAUTF,NVAUTN,VCUICO,VRLEVX &
+   &,VETAF,VETAH,NRLEVX,NVAUTF,VCUICO,VRLEVX &
    &,NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,RPI,ZDEPI,ZPIS2 &
    &,RDTSA,RDTS62,RDTS22,RTDT &
    &,RLOCEN,RMUCEN,ZLSDEPI,RLATI(NDGSAH),RIPI0(NDGSAH)&
@@ -454,9 +431,6 @@ ELSE
    &,KVSEPC,KVSEPL &
    &,ZLON,ZLAT &
    &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV &
-! === begin of obsolete SLNI3TL scheme ========================================
-   &,KDLX &
-! ===  end  of obsolete SLNI3TL scheme ========================================
    &,PR,PS &
    &,PUF,PVF &
    &,KL0,KLH0,PDLO &
@@ -474,13 +448,10 @@ ENDIF
 CALL LAIDEP(KASLB1,KPROMA,KSTART,KPROF,NFLEVG &
  &,NDGSAH,NDGENH,KFLDN,KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG &
  &,IHVIO,LFINDVSEP,KBUF,ISTALAT &
-! === begin of obsolete SLNI3TL scheme ========================================
- &,LVENIN &
-! ===  end  of obsolete SLNI3TL scheme ========================================
  &,LLADJO,LRPLANE &
  &,PINDX,PINDY &
  &,VETAF,VETAH,VETAON,VETAOX &
- &,NRLEVX,NVAUTF,NVAUTN,VCUICO,VRLEVX &
+ &,NRLEVX,NVAUTF,VCUICO,VRLEVX &
  &,NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,RPI,ZDEPI,ZPIS2 &
  &,RLOCEN,RMUCEN,ZLSDEPI,RLATI(NDGSAH),RIPI0(NDGSAH)&
  &,RIPI1(NDGSAH),RIPI2(NDGSAH) &

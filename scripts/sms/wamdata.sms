@@ -1,0 +1,56 @@
+%manual
+  get data for stand alone wave model run
+
+  executing binaries:
+   mars
+
+%end
+
+%include <qsub.h>
+# QSUB -lT 5000 -lt 4950 
+# QSUB -lM 300Mb
+# QSUB -ls 20Mb
+
+#=========================================================================
+#  Define environment variables and export them.
+#==========================================================================
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+%include <tmpdir.h>
+
+cat  >wave_getalt <<\_eof_wave_getalt
+%include <wave_getalt>
+_eof_wave_getalt
+chmod u+x wave_getalt
+
+cat  >wave_getsda  <<\_eof_wave_getsda
+%include <wave_getsda>
+_eof_wave_getsda
+chmod u+x wave_getsda
+
+#========================================================================
+#  Initialisation for stand alone wave model
+#========================================================================
+
+wclass=${INIWDCLASS:=$INICLASS}
+wexpver=${INIWDEXPVER:=$INIEXPVER}
+
+if [[ $INIWAVE = "yes" ]] ; then
+  if [[ $WAMANLEN -le 0 ]] ; then
+    wave_getsda -d $BASETIME -c $INICLASS -x $INIEXPVER -k $wclass -q $wexpver -a $WAMANLEN -f $WAMFCLEN
+  else
+    wave_getsda -d $BASETIME -k $wclass -q $wexpver -a $WAMANLEN -f $WAMFCLEN
+  fi
+else
+  wave_getsda -d $BASETIME -k $wclass -q $wexpver -a $WAMANLEN -f $WAMFCLEN
+fi
+
+#=======================================================================
+#  End task.
+#=======================================================================
+
+%include <endt.h>

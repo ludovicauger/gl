@@ -19,7 +19,6 @@ SAVE
 !     --------   ----                     -------
 !      NMDI       I      MISSING INDICATOR (INTEGER)
 !      RMDI       I      MISSING INDICATOR (REAL)
-!      MBLOLN     I      BLOCK LENGTH FOR DIRECT ACCESS FILE
 !      NOBTIS     I      NO. OF BITS IN A WORD
 !      RADIANS    R      RADIANS
 !      RDEGREES   R      DEGREES
@@ -27,7 +26,6 @@ SAVE
 !      RSQRT2PI   R      SQRT(2*PI), USED IN VARIOATIONAL QC
 
 INTEGER_M :: NMDI
-INTEGER_M :: MBLOLN
 INTEGER_M :: NOBITS
 REAL_B :: RMDI
 REAL_B :: RADIANS

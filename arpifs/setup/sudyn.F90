@@ -11,13 +11,10 @@ USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NFLEVG   ,NFPASS   ,&
             &NUNDEFLD
 USE YOMGC    , ONLY : GM
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB    ,&
-            &NSTTYP   ,RSTRET   ,NGPTOT   ,NBDYSZ   ,VP00
+            &NSTTYP   ,RSTRET   ,NGPTOT   ,NBDYSZ   ,VP00     ,RNLGINC
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMCT0   , ONLY : NCONF    ,NOPGMR    ,LSLAG    ,&
             &LAPRXPK  ,LTWOTL   ,LNHDYN   ,LSIMOB   ,&
-! === begin of obsolete SLNI3TL scheme ========================================
-            &LVENIN   ,&
-! ===  end  of obsolete SLNI3TL scheme ========================================
             &LELAM    ,LRPLANE  ,LSIDG    ,&
             &LSITRIC  ,NSTOP    ,LFPOS    ,LFPART2  ,LRUBC    ,&
             &NPRINTLEV,LALLOPR  ,LFULLIMP ,LVERCOR
@@ -51,7 +48,7 @@ USE YOMDYN   , ONLY : GMR      ,SCGMAP   ,SIALPH   ,SILNPR   ,&
             &LSIMPLE_FIRST, LSIMPLE_LAST, LSIMPLE_ITER, NCURRENT_ITER,&
             &LVERFLT  ,REPSVFVO ,REPSVFDI ,NLEVVF,&
             &VCAK     ,VCTR     ,VCPR     ,LADVFW,&
-	    &NPDVAR   ,NVDVAR   ,RW2TLFF
+            &NPDVAR   ,NVDVAR   ,RW2TLFF
 USE YOMFIMP  , ONLY : BCOR     ,BCOR_VERT,BCOR_HORIZ
 USE YOMCST   , ONLY : RG       ,R        ,RD       ,RA       ,RPI
 USE YOMJG    , ONLY : LJBENER  ,SIBI
@@ -65,10 +62,12 @@ USE YOEPHY   , ONLY : LAGPHY
 USE YOMMASS  , ONLY : GMASSI   ,GMASS0   ,GMASS9   ,LMASCOR  ,LMASPRT
 USE YOMINI   , ONLY : NEINI
 USE YOMDFI   , ONLY : RTDFI, NSTDFI
-USE YOMVAR   , ONLY : LJCDFI
+USE YOMVAR   , ONLY : LJCDFI, LTESTVAR
+USE YOMJGPV  , ONLY : LBALPV
 USE YEMGEO   , ONLY : ELX      ,ELY
-
-USE YOMCVER  , ONLY : LVERTFE  ,RINTE   ,NVSCH
+USE YOMCVER  , ONLY : LVERTFE
+USE TRAJECTORY, ONLY : tstep_traj, nsmax_traj
+USE TESTVAR, ONLY: nsmax_testvar, time_testvar, nstep_testvar
 
 #ifdef DOC
 
@@ -250,6 +249,7 @@ USE YOMCVER  , ONLY : LVERTFE  ,RINTE   ,NVSCH
 !        M. SZCZECH : 00-04-18: new variables for thermodynamic ozon.
 !        D. Giard : 00-07-10 : control of NSITER
 !        K. YESSAD:  00-08-07: relaxation of thin layer hypothesis.
+!        M. Hortal:  01-11-08: set horizontal diffusion parameters
 !        P. Smolikova : 01-03-30: options NPDVAR,NVDVAR for variables in NH.
 !        J. PADILLA BARBOSA: 01-03-12: Subroutine SUDFHD
 !        J. Masek : 2001-05-25: (NPDVAR,NVDVAR) other than (0,0) enabled
@@ -296,6 +296,7 @@ REAL_B :: ZDET, ZDGMRPC, ZEPS, ZGMRA0, ZGMRA1,&
           &ZSUM, ZTES
 
 #include "namdyn.h"
+#include "namtestvar.h"
 
 !     ------------------------------------------------------------------
 
@@ -304,10 +305,7 @@ REAL_B :: ZDET, ZDGMRPC, ZEPS, ZGMRA0, ZGMRA1,&
 
 ZDET=0._JPRB
 IER=0
-IF (NCONF/100 == 2.OR. NCONF/10 == 12.OR.&
-    &NCONF/10  == 32.OR. NCONF/10 == 42.OR.&
-    &NCONF/10  == 52.OR. NCONF/10 == 62.OR.&
-    &NCONF/10  == 82 )THEN
+IF (NCONF/100 == 2.OR. NCONF/10 == 42.OR.NCONF/10  == 52) THEN
   LL2D = .TRUE.
 ELSE
   LL2D = .FALSE.
@@ -400,6 +398,8 @@ ELSE
     ENDIF
   ENDIF
 ENDIF
+tstep_traj=-1.  ! TSTEP can still be modified
+nsmax_traj=nsmax
 
 !        1.2  Temporal filter.
 
@@ -494,35 +494,44 @@ IF(LECMWF) THEN
     HDIRQ  =12570._JPRB
     HDIRSV =12570._JPRB
   ELSEIF(NSMAX >= 95) THEN
-    HDIRVOR=19000._JPRB
-    HDIRDIV=19000._JPRB
-    HDIRT  =19000._JPRB
-    HDIRQ  =19000._JPRB
-    HDIRSV =19000._JPRB
+    HDIRVOR=15000._JPRB
+    HDIRDIV=15000._JPRB
+    HDIRT  =15000._JPRB
+    HDIRQ  =15000._JPRB
+    HDIRSV =15000._JPRB
   ELSEIF(NSMAX >= 63) THEN
-    HDIRVOR=43200._JPRB
-    HDIRDIV=43200._JPRB
-    HDIRT  =43200._JPRB
-    HDIRQ  =43200._JPRB
-    HDIRSV =43200._JPRB
+    HDIRVOR=27000._JPRB
+    HDIRDIV=27000._JPRB
+    HDIRT  =27000._JPRB
+    HDIRQ  =27000._JPRB
+    HDIRSV =27000._JPRB
+  ELSEIF(NSMAX >= 42) THEN
+    HDIRVOR=54000._JPRB
+    HDIRDIV=54000._JPRB
+    HDIRT  =54000._JPRB
+    HDIRQ  =54000._JPRB
+    HDIRSV =54000._JPRB    
+  ELSEIF(NSMAX >= 21) THEN
+    HDIRVOR=108000._JPRB
+    HDIRDIV=108000._JPRB
+    HDIRT  =108000._JPRB
+    HDIRQ  =108000._JPRB
+    HDIRSV =108000._JPRB 
   ELSE
-    HDIRVOR=216000._JPRB
-    HDIRDIV=216000._JPRB
-    HDIRT  =216000._JPRB
-    HDIRQ  =216000._JPRB
-    HDIRSV =216000._JPRB
+    CALL ABOR1(' WRONG HORIZONTAL RESOLUTION')
   ENDIF
   IF(.NOT.LSLAG) HDIRDIV=HDIRDIV/2.5_JPRB 
 ELSE
   FRANDH=0._JPRB
   IF (NOPGMR.EQ.0.OR.NOPGMR.EQ.2) THEN
-  CALL SUHDOC(NSMAX,RSTRET,REXPDH,REXPDHU &
-   &,HDIRDIV,HDIRVOR,HDIRT,HDIRQ,HDIRO3,HDIRSV &
-   &,HDIRSP,HDIRPD,HDIRVD &
-   &,HDURDIV,HDURVOR,HDURT,HDURQ,HDURO3,HDURSV &
-   &,HDURSP,HDURPD,HDURVD)
+    CALL SUHDOC(NSMAX,NDLON,RSTRET,RNLGINC &
+     &,REXPDH,REXPDHU &
+     &,HDIRDIV,HDIRVOR,HDIRT,HDIRQ,HDIRO3,HDIRSV &
+     &,HDIRSP,HDIRPD,HDIRVD &
+     &,HDURDIV,HDURVOR,HDURT,HDURQ,HDURO3,HDURSV &
+     &,HDURSP,HDURPD,HDURVD)
   ELSE IF (NOPGMR.EQ.4)  THEN !Fourier Horiz. Diffusion
-   CALL SUDFHD
+    CALL SUDFHD
   ENDIF
 ENDIF
 
@@ -609,26 +618,69 @@ IF (LECMWF) THEN
   ELSE
     RCMSLP0=0._JPRB
   ENDIF
+  ! * defaults consistent with XIDT > 0.
+  IF (LSLAG.AND.LTWOTL) THEN
+    ! * for models with top in the mesosphere (above 1hPa)
+    IF (_HALF_*VAH(1) < 100.0_JPRB.OR.LVERTFE) THEN
+      SITR=350._JPRB
+      SIPR=100000._JPRB
+      XIDT=0._JPRB
+    ELSE
+      SITR=300._JPRB
+      SIPR=100000._JPRB
+    ENDIF
+  ELSE
+    SITR=300._JPRB
+    SIPR=80000._JPRB
+  ENDIF
 ELSE
   LIMPF=.FALSE.
-  XIDT=0._JPRB
   LLN2HYD=.FALSE.
-  LIMPF=.FALSE.
-  IF (LTWOTL) THEN
-    LADVF=.TRUE.
-  ELSE
-    LADVF=.FALSE.
-  ENDIF
-  RW2TLFF=_ONE_
-  LSETTLS=.FALSE.
   LELTRA=.FALSE.
-  NITMP=2
-  IF (LSLAG) THEN
-    VESL=0.1_JPRB
+  IF (LSLAG.AND.LTWOTL.AND.(.NOT.LL2D)) THEN
+    ! * SL2TL scheme, 3D model.
+    LADVF=.TRUE.
+    RW2TLFF=0._JPRB
+    LSETTLS=.TRUE.
+    NITMP=2
     RCMSLP0=1._JPRB
-  ELSE
+    XIDT=0.05_JPRB
     VESL=0._JPRB
+    SITR=300._JPRB
+    SIPR=100000._JPRB
+  ELSE IF (LSLAG.AND.LTWOTL.AND.LL2D) THEN
+    ! * SL2TL scheme, 2D model.
+    LADVF=.TRUE.
+    RW2TLFF=0._JPRB
+    LSETTLS=.TRUE.
+    NITMP=2
+    RCMSLP0=1._JPRB
+    XIDT=0._JPRB
+    VESL=0.1_JPRB
+    SITR=350._JPRB
+    SIPR=100000._JPRB
+  ELSE IF (LSLAG.AND.(.NOT.LTWOTL)) THEN
+    ! * SL3TL scheme.
+    LADVF=.FALSE.
+    RW2TLFF=0._JPRB
+    LSETTLS=.FALSE.
+    NITMP=2
+    RCMSLP0=1._JPRB
+    XIDT=0._JPRB
+    VESL=0.1_JPRB
+    SITR=350._JPRB
+    SIPR=100000._JPRB
+  ELSE
+    ! * Eulerian scheme.
+    LADVF=.FALSE.
+    RW2TLFF=0._JPRB
+    LSETTLS=.FALSE.
+    NITMP=0
     RCMSLP0=0._JPRB
+    XIDT=0._JPRB
+    VESL=0._JPRB
+    SITR=300._JPRB
+    SIPR=80000._JPRB
   ENDIF
 ENDIF
 
@@ -680,32 +732,6 @@ LQMHVD= .FALSE.
 LHVSV = .FALSE.
 LHVO3 = .FALSE.
 
-IF (LECMWF) THEN
-!       defaults consistent with XIDT > 0.
-  IF (LSLAG.AND.LTWOTL) THEN
-! for models with top in the mesosphere (above 1hPa)
-    IF (_HALF_*VAH(1) < 100.0_JPRB) THEN
-      SITR=350._JPRB
-      SIPR=100000._JPRB
-      XIDT=0._JPRB
-    ELSE
-      SITR=300._JPRB
-      SIPR=100000._JPRB
-    ENDIF
-  ELSE
-    SITR=300._JPRB
-    SIPR=80000._JPRB
-  ENDIF
-ELSE
-!       defaults consistent with XIDT = 0.
-  IF (LSLAG.AND.LTWOTL) THEN
-    SITR=350._JPRB
-    SIPR=100000._JPRB
-  ELSE
-    SITR=300._JPRB
-    SIPR=80000._JPRB
-  ENDIF
-ENDIF
 ZTES=0._JPRB
 
 IF(LFULLIMP)THEN
@@ -754,15 +780,9 @@ IF (LECMWF.OR.NFPASS == 0) THEN
   VETAON=1
   VETAOX=1
 ELSE
-  IF (LVENIN) THEN
-!         * VETAON and VETAOX are "inactive" in this case.
-    VETAON=1
-    VETAOX=1
-  ELSE
-!         * Highly desirable value especially for ozon.
-    VETAON=0
-    VETAOX=0
-  ENDIF
+!       * Highly desirable value especially for ozon.
+  VETAON=0
+  VETAOX=0
 ENDIF
 
 IF (LELAM) THEN
@@ -857,6 +877,33 @@ IF (UTSTEP > 0) THEN
     TSTEP=UTSTEP
     WRITE(NULOUT,*) 'TSTEP   OVERWRITTEN BY COMAND LINE'
   ENDIF
+ENDIF
+
+! This should go in suvar but it seems that
+! TSTEP is not known yet when suvar is called...
+IF (tstep_traj<0) tstep_traj=tstep
+
+WRITE(NULOUT,*)'SUDYN: TSTEP_TRAJ,TSTEP=',tstep_traj,tstep
+IF (TSTEP /= 0._JPRB) THEN
+  IF (MOD(tstep_traj,tstep)/=0) &
+    & CALL ABOR1('SUDYN: TSTEP_TRAJ has to be a multiple of TSTEP')
+ENDIF
+WRITE(NULOUT,*)'SUDYN: NSMAX_TRAJ,NSMAX=',nsmax_traj,nsmax
+IF (nsmax_traj>nsmax) CALL ABOR1('SUDYN: nsmax_traj>nsmax not possible')
+
+
+! This should go in suvar but it seems that
+! TSTEP is not known yet when suvar is called...
+IF (LTESTVAR) THEN
+  nsmax_testvar=MIN(nsmax_testvar,NSMAX)
+
+  CALL POSNAM(NULNAM,'NAMTESTVAR')
+  READ(NULNAM,NAMTESTVAR)
+
+  nstep_testvar=NINT(time_testvar*3600./TSTEP)
+
+  IF (nstep_testvar>NSTOP) CALL ABOR1('SUDYN: nstep_testvar>NSTOP')
+  IF (nsmax_testvar>NSMAX) CALL ABOR1('SUDYN: nsmax_testvar>NSMAX')
 ENDIF
 
 !*       2.3   Reset variables and test
@@ -963,16 +1010,6 @@ ELSE
     WRITE(NULOUT,*) 'LFULLIMP ONLY WORKS WITH NSPDLAG=NSVDLAG=3'
     CALL ABOR1('SUDYN: ABOR1 CALLED')
   ENDIF
-! * Use LVENIN=T when not coded?
-  IF (LVENIN.AND.LTWOTL) THEN
-    WRITE(NULOUT,*) 'LVENIN ONLY WORKS FOR 3TLSL SCHEME'
-    WRITE(NULOUT,*) 'FOR 2TL, LVENIN MUST BE FALSE.'
-    CALL ABOR1('SUDYN: ABOR1 CALLED')
-  ENDIF
-  IF (LVENIN.AND.LNHDYN) THEN
-    WRITE(NULOUT,*) 'LVENIN ONLY WORKS FOR HYDROSTATIC MODEL'
-    CALL ABOR1('SUDYN: ABOR1 CALLED')
-  ENDIF
 ! *  Proper use of LADVF/LIMPF?
   IF (LADVF.AND.LIMPF) THEN
     WRITE(NULOUT,*) 'LADVF and LIMPF CANNOT BOTH BE TRUE.'
@@ -1050,7 +1087,7 @@ ENDIF
 !     Case LVERCOR=T + (LADVF=T or LADVFW=T) to be coded later. 
 
 LL2TLFFX=(RW2TLFF > 0._JPRB).AND.LADVF
-LL3TLSLI=LSLAG.AND.(.NOT.LTWOTL).AND.(.NOT.LVENIN)
+LL3TLSLI=LSLAG.AND.(.NOT.LTWOTL)
 LL2TLNOANT=LSLAG.AND.LTWOTL
 IF ((LL3TLSLI.OR.LL2TLNOANT).AND.(NWLAG == 3).AND.LL2TLFFX.AND.(.NOT.LVERCOR))&
  &THEN
@@ -1478,6 +1515,30 @@ ENDIF
 IF (NOPGMR == 4) THEN
   HDUTIME=-_ONE_
   CALL SUFGPHD
+!     ------------------------------------------------------------------
+
+!*    6.0   CALCULATE INVERSE OF THE B MATRIX.
+!           ----------------------------------
+
+IF(LBALPV) THEN
+  DO JL1=1,NFLEVG
+    DO JL2=1,NFLEVG
+      SIBI(JL1,JL2) = SIB(JL1,JL2)
+    ENDDO
+  ENDDO
+
+  ZEPS=100.0_JPRB*TINY(_ONE_)
+  CALL MINV(SIBI,NFLEVG,NFLEVG,ZWORK,ZDET,ZEPS,0,1)
+ENDIF
+!     ------------------------------------------------------------------
+!                                                     -1
+!*       7.0   COMPUTES SIRUB, THE KERNEL OF -SIGAM->B  -SITNU->
+!              -------------------------------------------------
+
+
+!     ------------------------------------------------------------------
+
+
 ENDIF
 
 !     ------------------------------------------------------------------

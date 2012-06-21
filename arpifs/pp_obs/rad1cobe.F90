@@ -1,5 +1,5 @@
 SUBROUTINE RAD1COBE(KOBS,KSATGRP,&
-      &KDATOB,PLASAT,KSENSOR,KFOV,&
+      &KDATOB,PLASAT,KSENSOR,KFOV,ZBOA,ZZEN,&
       &PTSAT,PHUSAT,PTSSAT,PRED) 
 
 ! ROUTINE.
@@ -18,6 +18,8 @@ SUBROUTINE RAD1COBE(KOBS,KSATGRP,&
 !    PLASAT     - observation lattitude     
 !    KSENSOR    - observation sensor indicator                     
 !    KFOV       - observation field of view                        
+!    ZBOA       - bearing_azimuth                                 
+!    ZZEN       - zenith angle                                    
 !    PTSAT      - array of model temperature profile (K)
 !    PHUSAT     - array of model humidity profile (Kg/Kg)
 !    PTSSAT     - model surface skin temperature (K)
@@ -35,6 +37,7 @@ SUBROUTINE RAD1COBE(KOBS,KSATGRP,&
 ! Tony McNally (may 98) 
 ! MODIFICATIONS
 ! Xu Li          00/05/23 : Add the load of VTPR into ROBODY
+! g kelly        01/05/15 : Add bearing_azimuth and zenith angle to getbias
 
 #include "tsmbkind.h"
 
@@ -51,10 +54,10 @@ USE YOMDB
 IMPLICIT NONE
 
 INTEGER_M, INTENT(IN)  :: KFOV,KSENSOR,KDATOB,KOBS,KSATGRP
-REAL_B,    INTENT(IN)  :: PTSSAT, PLASAT
+REAL_B,    INTENT(IN)  :: PTSSAT, PLASAT,ZBOA,ZZEN
 REAL_B,    INTENT(IN)  :: PTSAT(NLSAT), PHUSAT(NLSAT)
 REAL_B :: PAV(NLSAT,NPNAV,1), PSSV(NPNSSV,1)
-REAL_B :: PBIAS(NMXTCH),DUMMY1D(130),PRED(8,1)
+REAL_B :: PBIAS(NMXTCH),DUMMY1D(132),PRED(8,1)
 INTEGER_M :: KCH(NMXTCH)
 
 !     LOCAL INTEGER SCALARS
@@ -89,6 +92,8 @@ DUMMY1D(3)=(KDATOB-nint(DUMMY1D(2))*10000)/100
 DUMMY1D(4)=mod( (KDATOB-nint(DUMMY1D(2))*10000) ,nint(DUMMY1D(3)*100) )
 DUMMY1D(8)=PLASAT
 DUMMY1D(13)=KFOV
+DUMMY1D(131)=ZBOA
+DUMMY1D(132)=ZZEN
 IF(KSENSOR == MSENSOR_HIRS) THEN !rescale FOV to get HIRS scan correction
   IFOV= MAX(2,KFOV)
   IFOV= MIN(55,KFOV)

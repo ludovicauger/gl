@@ -1,4 +1,4 @@
-SUBROUTINE SAVMINI (PVAZX)
+SUBROUTINE SAVMINI (PVAZX, CDFILE)
 
 !***  *SAVMINI* save minimisation algorithm information.
 
@@ -13,6 +13,7 @@ SUBROUTINE SAVMINI (PVAZX)
 !        Explicit arguments :
 !        --------------------
 !        PVAZX  : control variable
+!        CDFILE : file name (optional)
 
 !        Implicit arguments :
 !        --------------------
@@ -44,6 +45,7 @@ SUBROUTINE SAVMINI (PVAZX)
 !        Modified 97-05    by R. Randriamampianina 3DVAR ALADIN
 !        Modified : 99-08-02 M.Fisher    Move M1QN3 stuff to SAVHESS
 !        Modified : 00-08-09 Y.Tremolet  Cleaning
+!        Modified : 2001-02-12 M. Fisher Optional argument CDFILE
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -52,7 +54,6 @@ USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NPROC
 USE YOMNMIA  , ONLY : NITNMI   ,LNMIRQ
 USE YOMVAR   , ONLY : NUPTRA   ,LTRREF
 USE YOMLUN   , ONLY : NULOUT
-USE YOMVWRK  , ONLY : CFVWRK
 USE YOMMP    , ONLY : MYPROC
 USE YOMMSC   , ONLY : NREALEN
 USE YOM_DISTRIBUTED_VECTORS
@@ -62,41 +63,47 @@ IMPLICIT NONE
 !     DUMMY INTEGER SCALARS
 
 TYPE (DISTRIBUTED_VECTOR), INTENT(INOUT) :: PVAZX
+CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: CDFILE
+
+! === END OF INTERFACE BLOCK ===
+
 CHARACTER CLTIME*8
 CHARACTER CLUPTRA*2
 CHARACTER CLFN*128
 REAL_B,ALLOCATABLE ::  ZBUF2(:)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: I1, ICNTV, IDIMR, IOMASTER, IRET, ISTEP, IDPROB
+INTEGER_M :: I1, ICNTV, IDIMR, IOMASTER, IRET, ISTEP
 
 !     ------------------------------------------------------------------
 
 !*       0.1   DEFINE LENGTH OF BUFFER AND FILE NAME.
 !              ---------------------------------------
 
-IDPROB=PVAZX%global_length
+IF (PRESENT(CDFILE)) THEN
+  CLFN=CDFILE
+ELSE
+  IF(.NOT.LNMIRQ) THEN
+    ISTEP=NSTART
+  ELSE
+    ISTEP=NSTART-NITNMI
+  ENDIF
+  IF(ISTEP >= 0) THEN
+    WRITE(CLTIME,'(''+'',I7.7)') ISTEP
+  ELSE
+    WRITE(CLTIME,'(''-'',I7.7)') -ISTEP
+  ENDIF
+  WRITE(CLUPTRA,'(I2.2)') NUPTRA
 
-IF(.NOT.LNMIRQ) THEN
-  ISTEP=NSTART
-ELSE
-  ISTEP=NSTART-NITNMI
+  IF(LTRREF) THEN
+    CLFN='tref'//CLTIME
+  ELSEIF(NCONF == 131) THEN
+    CLFN='traj'//CLUPTRA//CLTIME
+  ELSE
+    CLFN='traj'//CLTIME
+  ENDIF
 ENDIF
-IF(ISTEP >= 0) THEN
-  WRITE(CLTIME,'(''+'',I7.7)') ISTEP
-ELSE
-  WRITE(CLTIME,'(''-'',I7.7)') -ISTEP
-ENDIF
-WRITE(CLUPTRA,'(I2.2)') NUPTRA
 
-I1=INDEX(CFVWRK,' ')-1
-IF(LTRREF) THEN
-  CLFN=CFVWRK(1:I1)//'/tref'//CLTIME
-ELSEIF(NCONF == 131) THEN
-  CLFN=CFVWRK(1:I1)//'/traj'//CLUPTRA//CLTIME
-ELSE
-  CLFN=CFVWRK(1:I1)//'/traj'//CLTIME
-ENDIF
 WRITE(NULOUT,'(''    CLFN IN SAVMINI : '',A)')   CLFN
 
 !     --------------------------------------------------
@@ -113,15 +120,17 @@ IF(MYPROC == IOMASTER) THEN
     WRITE(NULOUT,'(''              IRET='',I10)') IRET
     CALL ABOR1('SAVMINI: PBOPEN FAILED')
   ENDIF
+
   ALLOCATE (ZBUF2(PVAZX%global_length))
-  CALL GATHER_VECTOR(PVAZX,PVEC=ZBUF2)
-  IDIMR=IDPROB*NREALEN
+  CALL GATHER_VECTOR(PVAZX,IOMASTER,PVEC=ZBUF2)
+  IDIMR=PVAZX%global_length*NREALEN
   CALL PBWRITE(ICNTV,ZBUF2,IDIMR,IRET)
   IF(IRET < 0) THEN
     WRITE(NULOUT,'('' >> Sub SAVMINI:PBWRITE FAILED on '',A20)') CLFN
     WRITE(NULOUT,'(''              IRET='',I10)') IRET
     CALL ABOR1('SAVMINI: PBWRITE FAILED')
   ENDIF
+
   IRET=0
   CALL PBCLOSE(ICNTV,IRET)
   IF(IRET /= 0) THEN
@@ -132,7 +141,7 @@ IF(MYPROC == IOMASTER) THEN
   DEALLOCATE(ZBUF2)
   
 ELSE
-  CALL GATHER_VECTOR(PVAZX)
+  CALL GATHER_VECTOR(PVAZX,IOMASTER)
 ENDIF
 
 !     ------------------------------------------------------------------

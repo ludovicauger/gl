@@ -267,7 +267,9 @@
           INBP = INBP + 1
           IVNM(INBP) = NVNUMB(12)
           ZVAR(INBP) = Z_DONNEES(32,JO)
+          ICQCV      = 3
           ICQPA      = 3
+          IPART      = 1
           IF ( I_CQ_BDM(32,JO).NE.NABSI ) ICQPA = I_CQ_BDM(32,JO)
           IFLG(INBP) = 0
           IFLG(INBP) = KBITEC(IFLG(INBP),ICQCV, 1)

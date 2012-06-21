@@ -3,12 +3,12 @@ SUBROUTINE INCLI5
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,NFLEV    ,NSMAX
+USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,NFLEVG   ,NSMAX
 USE YOMCT0   , ONLY : NQUAD
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCST   , ONLY : RPI      ,RG
 USE YOMLEG   , ONLY : RMU
-USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,NSTAGP   ,VALH     ,&
+USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,NSTAGP   ,VALH     ,&
            &VBH      ,NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,&
            &RSTRET   ,VP00
 USE YOMGC    , ONLY : GELAM    ,GELAT    ,GM
@@ -18,7 +18,7 @@ USE YOMCLI   , ONLY : LIEEE    ,NDATX    ,NDATY    ,NGLOBX   ,&
            &SVEG     ,SFCZ0    ,STHER    ,SALBN    ,SALBX    ,&
            &SALBG    ,SALBD    ,SEMIN    ,SEMIX    ,SEMIG    ,&
            &SDEPN    ,SDEPX    ,SARGN    ,SARGX    ,SSABN    ,&
-           &SSABX    ,SRSMN    ,SRSMX    ,SZZ0N    ,SZZ0U    ,SZZ0D
+           &SSABX    ,SRSMN    ,SRSMX    ,SZZ0U    ,SZZ0D    ,SZZ0N
 
 #ifdef DOC
 !**** *INCLI5*
@@ -118,8 +118,7 @@ USE YOMCLI   , ONLY : LIEEE    ,NDATX    ,NDATY    ,NGLOBX   ,&
 !     D. Giard 99-12-15 control of smoothing using NPINT
 !     D. Giard 99-12-21 more surface types allowed
 !     D. Giard 00-09-15 message passing
-!     D. Giard 00-09-26 combining log(z0*) instead of z0*; z0v interpolated
-!                       albedo of vegetation saved in clim file
+!     D. Giard 00-09-26 albedo of vegetation saved in clim file
 !                       adjusting urbanisation to vegetation in part 2
 !     D. Giard 00-10-20 new name for bare-ground albedo (both names kept)
 
@@ -170,8 +169,8 @@ LOGICAL :: LLALS, LLALV, LLARG, LLCOSP, LLDPR, LLDPS,&
 REAL_B :: ZALS, ZALV, ZALVO, ZARG, ZCV, ZDL, ZDLA,&
           &ZDLO, ZDPR, ZDPRO, ZDPS, ZEMI, ZEPS, ZFZ0, &
           &ZITPM, ZITPN, ZLAI, ZLAT, ZLON, ZLSR, ZMSK, &
-          &ZPTL, ZRSM, ZSAB, ZSUM, ZURBO, ZVEG, ZVEGO, &
-          &ZVGX, ZVGXO, ZW1, ZW2, ZZ0D, ZZ0U, ZZ0V, ZZ0VO, &
+          &ZPTL, ZRSM, ZSAB, ZSUM, ZURB, ZURBO, ZVEG, &
+          &ZVEGO, ZVGX, ZVGXO, ZW1, ZW2, ZZ0V, ZZ0VO, &
           &ZZARG, ZZDL, ZZSAB, ZLISSE
 
 
@@ -186,8 +185,6 @@ ZCV= 180._JPRB/RPI
 ZDL= 180._JPRB/REAL(NDGL,JPRB)
 ZEPS= 1.E-10_JPRB
 ZFZ0= SFCZ0*RG
-ZZ0U= LOG(SZZ0U)
-ZZ0D= LOG(SZZ0D)
 ZLISSE= _ONE_/REAL(NPINT,JPRB)
 
 ID= 1
@@ -607,7 +604,7 @@ LLCOSP=.FALSE.
 CALL FAITOU(IREP,INUM,.TRUE.,CLNOMF,'OLD',.TRUE.,LLIMST,&
             &IMES,IARP,IARI,CLNOMC)
 CALL CHIEN(CLNOMC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,&
-           &NDGL,NDLON,NLOEN,NMEN,RMU,NHTYP,NFLEV,VP00,VALH,VBH,&
+           &NDGL,NDLON,NLOENG,NMENG,RMU,NHTYP,NFLEVG,VP00,VALH,VBH,&
            &NQUAD,IINF,NDGSA,NDGEN,ZEPS,LLPOLE,NULOUT)
 IF (LLPOLE) CALL ABOR1(' CLIM. FILES MUST NOT HAVE POLES !')
 
@@ -643,7 +640,7 @@ I=0
 IM=0
 IT=0
 DO JJ=1,NDGL
-  DO J=1,NLOEN(JJ)
+  DO J=1,NLOENG(JJ)
 !  Addresses
     I=I+1
     IA=J+NSTAGP(JJ)-ID
@@ -711,8 +708,7 @@ DO JJ=1,NDGL
     ZDPRO= ZDEP1(I)
     IF (ZVEGO >= SVEG) THEN
       ZALVO= (ZALB1(I)-(_ONE_-ZVEGO)*ZALS1(I))/ZVEGO
-      ZZ0VO= (LOG(ZZ0VO) - ZURBO*ZZ0U - (_ONE_-ZURBO-ZVEGO)*ZZ0D)/ZVEGO
-      ZZ0VO= EXP(ZZ0VO)
+      ZZ0VO= (ZZ0VO - ZURBO*SZZ0U - (_ONE_-ZURBO-ZVEGO)*SZZ0D)/ZVEGO
     ENDIF
     IF (ZVGXO >= SVEG) THEN
       ZDPRO= (ZDEP1(I)-(_ONE_-ZVGXO)*ZDPS1(I))/ZVGXO
@@ -800,9 +796,8 @@ DO JJ=1,NDGL
     ZRSM1(I)= ZRSM*IRSM + ZRSM1(I)*(1-IRSM)
 !  Roughness lengths
     ZZ0V= (ZW1*ZZ0V + ZW2*ZZ0VO)*IZ0V + ZZ0VO*(1-IZ0V)
-    ZZ0V= ZVEG1(I)*LOG(ZZ0V) + ZURB1(I)*ZZ0U +&
-        & (_ONE_-ZURB1(I)-ZVEG1(I))*ZZ0D
-    ZGZV1(I)= ZFZ0*EXP(ZZ0V)
+    ZZ0V= ZVEG1(I)*ZZ0V+ZURB1(I)*SZZ0U+(_ONE_-ZURB1(I)-ZVEG1(I))*SZZ0D
+    ZGZV1(I)= ZFZ0*ZZ0V
     ZGZ01(I)= SQRT( ZGZR1(I)**2 + ZGZV1(I)**2 )
     ZGZT1(I)= ZGZ01(I)*STHER
 !  Albedos (total, vegetation)
@@ -835,7 +830,7 @@ DO JJ=1,NDGL
       ZRSM1(I)= SRSMX
       ZALB1(I)= ZALS1(I)
       ZALV1(I)= SALBN
-      ZGZV1(I)= ZFZ0*EXP(ZURB1(I)*ZZ0U + (_ONE_-ZURB1(I))*ZZ0D)
+      ZGZV1(I)= ZFZ0*(ZURB1(I)*SZZ0U+(_ONE_-ZURB1(I))*SZZ0D)
       ZGZ01(I)= SQRT( ZGZR1(I)**2 + ZGZV1(I)**2 )
       ZGZT1(I)= ZGZ01(I)*STHER
     ENDIF

@@ -15,6 +15,7 @@ CREATE VIEW robody_tc AS     // Time correlation; ROBODY-part
          initial[1:$NMXUPD], // possibly updated
          press,              // r/o
          final_obs_error,    // r/o
+         fg_error,           // r/o
     FROM index, hdr, body, update, errstat
    WHERE obstype = $synop
       OR obstype = $dribu

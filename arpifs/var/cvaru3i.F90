@@ -142,5 +142,5 @@ IF(LTOVSCV) WHERE(TOVSCVER(:,:) /= RMDI)TOVSCVX(:,:)=TOVSCVX(:,:)*TOVSCVER(:,:)
 
 !     ------------------------------------------------------------------
 
-  RETURN
-  END SUBROUTINE CVARU3I
+RETURN
+END SUBROUTINE CVARU3I

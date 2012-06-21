@@ -1,5 +1,5 @@
-SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,LDSPLIT,&
-&                       KAPSETS,KTMAX,PEXWN,PEYWN)
+SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,LDLINEAR_GRID,LDSPLIT,&
+&                       KAPSETS,KTMAX,KRESOL,PEXWN,PEYWN)
 !**** *ESETUP_TRANS* - Setup transform package for specific resolution
 
 !     Purpose.
@@ -19,9 +19,10 @@ SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,LDSPLIT,&
 !     KDGL  - number of Gaussian latitudes
 !     KLOEN(:) - number of points on each Gaussian latitude [2*KDGL]
 !     LDSPLIT - true if split latitudes in grid-point space [false]
+!     LDLINEAR_GRID - true if linear grid
 !     KAPSETS - Number of apple sets in the distribution [0]
 !     KTMAX - truncation order for tendencies?
-!
+!     KRESOL - the resolution identifier
 !     KSMAX,KDGL,KTMAX and KLOEN are GLOBAL variables desribing the resolution
 !     in spectral and grid-point space
 
@@ -87,7 +88,9 @@ INTEGER_M ,INTENT(IN) :: KMSMAX, KDGUX
 
 REAL_B    ,OPTIONAL,INTENT(IN) :: PEXWN, PEYWN
 LOGICAL   ,OPTIONAL,INTENT(IN) :: LDSPLIT
+LOGICAL   ,OPTIONAL,INTENT(IN) :: LDLINEAR_GRID
 INTEGER_M ,OPTIONAL,INTENT(IN) :: KAPSETS
+INTEGER_M ,OPTIONAL,INTENT(OUT):: KRESOL
 INTEGER_M ,OPTIONAL,INTENT(IN) :: KTMAX
 INTEGER_M ,INTENT(IN) :: KLOEN(:)
 !ifndef INTERFACE
@@ -127,9 +130,14 @@ ELSE
   ENDIF
 ENDIF
 
+IF (PRESENT(KRESOL)) THEN
+  KRESOL=NDEF_RESOL
+ENDIF
+
+
 ! Point at structures due to be initialized
 CALL ESET_RESOL(NDEF_RESOL)
-
+write(*,*) 'after eset_resol'
 IF(LLP1) WRITE(NOUT,*) '=== DEFINING RESOLUTION ',NCUR_RESOL
 
 
@@ -149,6 +157,12 @@ RALD%NDGUX=KDGUX
 R%NDGL  = KDGL
 RALD%NDGLSUR=KDGL+2
 R%NDLON =KLOEN(1)
+
+IF (KDGL <= 0 .OR. MOD(KDGL,2) /= 0) THEN
+  CALL ABOR1 ('ESETUP_TRANS: KDGL IS NOT A POSITIVE, EVEN NUMBER')
+ENDIF
+
+
 ! Optional arguments
 
 ALLOCATE(G%NLOEN(R%NDGL))
@@ -174,34 +188,36 @@ ELSE
 ENDIF
 IF(R%NTMAX /= R%NSMAX) THEN
   !This SHOULD work but I don't know how to test it /MH
+  WRITE(NERR,*) 'R%NTMAX /= R%NSMAX',R%NTMAX,R%NSMAX
   CALL ABOR1('ESETUP_TRANS:R%NTMAX /= R%NSMAX HAS NOT BEEN VALIDATED')
 ENDIF
 !Temporary?
-IF(R%NSMAX > (R%NDLON+3)/3) THEN
+IF(PRESENT(LDLINEAR_GRID)) THEN
+  G%LINEAR_GRID = LDLINEAR_GRID
+ELSEIF(RALD%NMSMAX > (R%NDLON+3)/3) THEN
   G%LINEAR_GRID = .TRUE.
-ENDIF  
-
+ENDIF
 !     Setup resolution dependent structures
 !     -------------------------------------
 
 ! Setup distribution independent dimensions
 CALL ESETUP_DIMS
-
+write(*,*) 'after esetup_dims'
 IF (PRESENT(PEXWN)) GALD%EXWN=PEXWN
 IF (PRESENT(PEYWN)) GALD%EYWN=PEYWN
 
 ! First part of setup of distributed environment
 CALL SUEMP_TRANS_PRELEG
-
+write(*,*) 'after suemp_trans_preleg'
 ! Compute arrays related to grid-point geometry
 CALL ESETUP_GEOM
-
+write(*,*) 'after esetup_geom'
 ! Second part of setup of distributed environment
 CALL SUEMP_TRANS
-
+write(*,*) 'after suemp_trans'
 ! Initialize Fast Fourier Transform package
 CALL SUEFFT
-
+write(*,*) 'after suefft'
 !     ------------------------------------------------------------------
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 

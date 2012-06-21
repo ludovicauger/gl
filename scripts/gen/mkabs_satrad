@@ -1,0 +1,36 @@
+:
+#mkabs_satrad        version:  20010604
+set  -euxv
+
+#=======================================================================
+#
+#     Script mkabs_satrad
+#     ----------------------
+#
+#     Purpose     : Make absolute binary for ATOVS pre-screening
+#     -------
+#
+#     Usage       : mkabs_satrad
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+libselect -r64
+
+ar xv $LIBS/libsatrad.a  screen_1c.o
+
+if [[ $ARCH = fujitsu ]] ; then
+  $FRT -Wl,-m,-uMAIN__  -X9  -o ${BINS}/an/screen_1c  screen_1c.o  \
+       -L$LIBS -lsatrad -lemos  > ${LOGS}/load.map.screen_1c
+else
+  $FRT -o ${BINS}/an/screen_1c  screen_1c.o  -mips4 -Wl,-m \
+       -L$LIBS -lsatrad -lemos -lfpe > ${LOGS}/load.map.screen_1c
+fi
+
+cat  ${LOGS}/load.map.screen_1c
+
+exit

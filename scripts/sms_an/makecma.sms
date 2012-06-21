@@ -1,0 +1,88 @@
+%manual
+DESCRIPTION
+
+  makecma - Create the CMA files
+
+  The memory resident space needed is data dependent.
+  It is NPES * QSUB-value.
+
+DEPENDS ON
+
+  cmaobs
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+%include <qsub_job.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/cma2odb  <<\_eof_cma2odb
+%include <cma2odb>
+_eof_cma2odb
+
+cat  >$TMPDIR/makecma  <<\_eof_makecma
+%include <makecma>
+_eof_makecma
+
+cat  >$TMPDIR/odbshuffle  <<\_eof_odbshuffle
+%include <odbshuffle>
+_eof_odbshuffle
+
+cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
+%include <run_parallel>
+_eof_run_parallel
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Link the absolute for model (IFS configuration 1)
+#========================================================================
+
+CHECK_DIR $DATA/an
+
+%include <tmpdir.h>
+
+ln -s $WDIR/* .
+
+set -a
+[[ $ARCH != fujitsu ]] && export NPES=%NPES%
+set +a
+
+if [[ "$FSFAMILY" = "/snow" ]] ; then
+  flags="-m snow -c"
+elif [[ "$FSFAMILY" = "/sv" ]] ; then
+  flags="-m sv"
+  NPROC=$NPES_SV
+  NPROCA=$NPES_SV
+  NPROCB=1
+  VNPROC=$NPES_SV
+  VNPROCA=$NPES_SV
+  VNPROCB=1
+else
+  flags=""
+fi
+
+makecma $flags
+
+ls -l 
+cd ..
+if [[ $ARCH = fujitsu ]] ; then
+  proxy -n %LOGDIR%%SMSNAME%.%SMSTRYNO%.proxy.rm  rm -r $TMPDIR
+else
+  rm -r $TMPDIR
+fi
+
+%include <endt.h>

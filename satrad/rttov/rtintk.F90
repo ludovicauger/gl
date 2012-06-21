@@ -1,0 +1,369 @@
+!+  K of integration of radiative transfer equation in rttov.
+!
+SUBROUTINE RTINTK &
+!
+  (knpf, kchan, kprof, knchpf, prad, ptb, prad_d, ptb_d,             &
+  kinrad, ksat,                                                      &
+  ems,  pref, tau,   tausfc,   b,   ba,   bs,   radov,   rado,   bdt,     &
+  bdtr,   fcld,   radcl,   tbcl,                                     &
+  ems_d, pref_d, tau_d, tausfc_d, b_d, ba_d, bs_d, radov_d, rado_d, bdt_d,   &
+  bdtr_d, fcld_d, radcl_d, tbcl_d,nstype_d,nlevsf_d,fracps_d,&
+  xpath,snad2,cnad2,czen,czen2,szen2,surfw,surfw_d,nlevcd_d,fracpc,fracpc_d,&
+  temp,temp_d,ta,ta_d,ts,ts_d,cldf,emis,emis1_d)
+#include "tsmbkind.h" 
+  ! Description:
+  ! K of routine to
+  ! To perform integration of radiative transfer equation
+  ! in rttov suite, calculating radiances and brightness temperature.
+  !
+  ! Method:
+  ! See  J.R.EYRE :  ECMWF TECH MEM 176.
+  !
+  ! Current Code Owner: SAF NWP
+  !
+  ! History:
+  ! Version   Date        Comment
+  ! -------   ----        -------
+  !          25/06/91.    Original code.  J.R.EYRE    *ECMWF*   
+  !          21/08/00.    Emissivity and reflectivity handled separately. Steve English  
+  !
+  ! Code Description:
+  !   Language:          Fortran 90.
+  !   Software Standards: "European Standards for Writing and
+  !     Documenting Exchangeable Fortran 90 Code".
+  !
+  ! Declarations:
+  ! Modules used:
+
+  USE CPARAM , ONLY : &
+  ! Imported Paramters:
+  jppf     ,&   ! Max no. profiles
+  jplev  ,&     ! No. of pressure levels
+  jpchpf ,&     ! Max no. of profs * chans used
+  jphir    ,&   ! Max. no. of hirs channels
+  ! Imported Scalar Variables with intent (in):
+  njplev        ! No. of pressure levels
+
+  IMPLICIT NONE
+  ! Subroutine arguments
+  ! Scalar arguments with intent(in):
+  INTEGER_M, INTENT(in) :: knpf                 ! Number of profiles used
+                                              !..... never used
+  INTEGER_M, INTENT(in) :: knchpf               ! Number of radiances 
+                                              !   (chans * profs)
+  INTEGER_M, INTENT(in) :: ksat                 ! Satellite index
+  INTEGER_M, INTENT(in) :: kinrad               ! input switch: 1=rads 2=br.temps
+
+  ! Array  arguments with intent(in):
+  INTEGER_M, INTENT(in) :: kchan(knchpf)        ! Channel indices for each rad
+  INTEGER_M, INTENT(in) :: kprof(knchpf)        ! Profile indices for each rad
+  ! K input arrays
+  REAL_B, INTENT(inout)    :: prad(knchpf)         ! Input array of radiances
+  REAL_B, INTENT(in)    :: ptb(knchpf)          ! Input array of brightness 
+  ! Forward model
+  REAL_B, INTENT(in)   :: tau_d(knchpf,njplev) ! Transmittances from each level
+                                              !   to space
+  REAL_B, INTENT(in)   :: tausfc_d(knchpf)     ! Transmittances from surface to
+                                              ! space
+  REAL_B, INTENT(in)   :: prad_d(knchpf)        ! Input array of radiances
+  REAL_B, INTENT(in)   :: ptb_d(knchpf)         ! Input array of brightness 
+                                              !   temperatures
+  REAL_B, INTENT(in)   :: ems_d(knchpf)         ! Surface emissivities 
+  REAL_B, INTENT(in)   :: b_d(knchpf,njplev)    ! PLANCK functions for 
+                                              !   temperatures profiles
+  REAL_B, INTENT(in)   :: ba_d(knchpf)          ! PLANCK functions for
+                                              !   surface air temp.
+  REAL_B, INTENT(in)   :: bs_d(knchpf)          ! PLANCK functions for 
+                                              !   surface skin temp.
+  REAL_B, INTENT(in)   :: radov_d(knchpf,njplev)! Overcast radiances for cloud
+                                              !   at each standard press. level
+  REAL_B, INTENT(in)   :: rado_d(knchpf)       ! Overcast radiances for given 
+                                              !   cloud-top pressures
+  REAL_B, INTENT(in)   :: bdt_d(knchpf,njplev)  ! Stores upwelling radiation from
+                                              !   atmosphere above each level.
+        !bdt_d is not used but kept for similarity with other variables
+  REAL_B, INTENT(in)   :: bdtr_d(knchpf,njplev) ! Stores downwelling radiation at
+                                              !   each level from atmosphere 
+                                              !   above
+  REAL_B, INTENT(in)   :: fcld_d(knchpf)        ! Effective fractional cloud 
+                                              !   cover for each chan * prof
+  REAL_B, INTENT(in)   :: radcl_d(knchpf)       ! Clear column radiances
+  REAL_B, INTENT(in)   :: tbcl_d(knchpf)        ! Clear column brightness 
+                                              !   temperatures in K
+        !tbcl_d is not used but kept for similarity with other variables
+
+  ! Array  arguments with intent(out):
+  ! K arrays
+  REAL_B, INTENT(out)   :: tau(knchpf,njplev)  ! Transmittances from each level
+                                              !   to space
+  REAL_B, INTENT(out)   :: tausfc(knchpf)      ! Transmittances from surface to
+                                              ! space
+  REAL_B, INTENT(out)   :: ems(knchpf)          ! Surface emissivities 
+  REAL_B, INTENT(out)   :: b(knchpf,njplev)     ! PLANCK functions for 
+                                              !   temperatures profiles
+  REAL_B, INTENT(out)   :: ba(knchpf)           ! PLANCK functions for
+                                              !   surface air temp.
+  REAL_B, INTENT(out)   :: bs(knchpf)           ! PLANCK functions for 
+                                              !   surface skin temp.
+  REAL_B, INTENT(out)   :: radov(knchpf,njplev)! Overcast radiances for cloud at
+                                              !   each  standard pressure level
+  REAL_B, INTENT(out)   :: rado(knchpf)        ! Overcast radiances for given 
+                                              !   cloud-top pressures
+  REAL_B, INTENT(out)   :: bdt(knchpf,njplev)   ! Stores upwelling radiation from
+                                              !   atmosphere above each level.
+  REAL_B, INTENT(out)   :: bdtr(knchpf,njplev)  ! Stores downwelling radiation at
+                                              !   each level from atmosphere 
+                                              !   above
+  REAL_B, INTENT(out)   :: fcld(knchpf)         ! Effective fractional cloud 
+                                              !   cover for each chan * prof
+  REAL_B, INTENT(out)   :: radcl(knchpf)        ! Clear column radiances
+  REAL_B, INTENT(out)   :: tbcl(knchpf)         ! Clear column brightness 
+                                              !   temperatures in K
+        !tbcl is not calculated but kept for similarity with other variables
+ 
+ REAL_B :: xpath(jppf)  ! Secant of viewing path angle at surface
+ REAL_B :: snad2(jppf)  ! Sine nadir angle squared
+ REAL_B :: cnad2(jppf)  ! Cos nadir angle squared
+ REAL_B :: czen(jppf)   ! Cosine zenith angle
+ REAL_B :: czen2(jppf)  ! Cos zenith angle squared
+ REAL_B :: szen2(jppf)  ! Sine zenith angle squared
+ INTEGER_M :: nstype_d(jppf)   ! Surface type index; 1=sea, 2=land.
+ INTEGER_M :: nlevsf_d(jppf) ! Index of nearest std press level at/below surface
+ REAL_B    :: fracps_d(jppf) ! Fraction of std press level interval by which
+                                ! surface is above level NLEVSF.
+ REAL_B    :: surfw(jpchpf)    ! Surface windspeed m/s
+ REAL_B    :: surfw_d(jppf)    ! Surface windspeed m/s
+ INTEGER_M :: nlevcd_d(jppf)   ! Index of nearest std press level at/below
+                            ! cloud top.
+ REAL_B    :: fracpc(jpchpf)   ! Fraction of std press level interval by which
+                            ! cloud is above level NLEVCD.
+ REAL_B    :: fracpc_d(jppf) ! Fraction of std press level interval by which
+                            ! cloud is above level NLEVCD.
+ REAL_B    :: temp(jplev,jpchpf)  ! Temperature profile in K.
+ REAL_B    :: temp_d(jplev,jppf)  ! Temperature profile in K.
+ REAL_B    :: ta(jpchpf)          ! Surface air temperature in K.
+ REAL_B    :: ta_d(jppf)          ! Surface air temperature in K.
+ REAL_B    :: ts(jpchpf)          ! Surface skin temperature in K.
+ REAL_B    :: ts_d(jppf)          ! Surface skin temperature in K.
+ REAL_B    :: cldf(jpchpf)        ! Fractional (ir) cloud cover.
+ REAL_B    :: emis(jpchpf)      ! Surface emissivity
+ REAL_B    :: emis1_d(jpchpf)      ! Surface emissivity
+
+  ! Local parameters:
+  REAL_B, PARAMETER :: ztaumn = 1.0E-8
+
+  ! Local scalars:
+  INTEGER_M :: j
+  INTEGER_M :: ilev1
+  INTEGER_M :: jlev
+  INTEGER_M :: jlev1
+  INTEGER_M :: iprof
+  INTEGER_M :: icld
+  REAL_B    :: za
+  REAL_B    :: zic
+  
+  ! Local arrays:
+  REAL_B :: zt(knchpf,njplev)
+  REAL_B :: zt_d(knchpf,njplev)
+  REAL_B :: zbdt
+  REAL_B :: zbdt_d
+  REAL_B :: zbdtr
+  REAL_B :: zbdtr_d
+  REAL_B :: zfrac_d
+  REAL_B :: pref_d(knchpf)       ! Surface reflectivities
+  REAL_B :: pref(knchpf)         ! Surface reflectivities
+
+!- End of header ------------------------------------------------------
+
+  !* 6. Convert radiances to brightness temperatures.
+  ! ------- --------- -- ---------- ------------
+  IF (kinrad.EQ.2) THEN
+     CALL brigvk(ptb, prad, ptb_d, prad_d, kchan, knchpf, ksat) ! cloudy
+  ENDIF
+  !
+  !          NOTE: clear values are not an input
+  !     call brigvk(tbcl,radcl,tbcl_d,radcl_d,kchan,knchpf,ksat)
+  !
+  !     -----------------------------------------------------------------
+  !* 5. Calculate (partly) cloudy radiances.
+  !       --------- -------- ------ ---------
+  DO j=1, knchpf
+     radcl(j) = (1.-fcld_d(j)) *prad(j)
+     rado(j)  = fcld_d(j)*prad(j)
+     fcld(j)  = (rado_d(j)-radcl_d(j)) *prad(j)
+  END DO
+  !
+  ! -----------------------------------------------------------------
+  !* 4. Calculate overcast radiances.
+  !       --------- -------- ---------
+  !
+  !* 4.2  Interpolate to given cloud-top pressures.
+  !
+  DO j = 1, knchpf
+     iprof           = kprof(j)
+     icld            = nlevcd_d(iprof)
+     zfrac_d         = fracpc_d(iprof)
+     radov(j,icld)   = (1.-zfrac_d)*rado(j)
+     radov(j,icld-1) = zfrac_d*rado(j)
+     fracpc(j)       = (radov_d(j,icld-1)-radov_d(j,icld)) *rado(j)
+  END DO
+  !
+  !* 4.1  Add cloud emission to give overcast rads at all levels.
+  !  (and store them all for possible use outside
+  !  rttov, e.g. in cloud first-guess routine.)
+  !
+  DO j = 1, knchpf
+     iprof       = kprof(j)
+     jlev        = nlevcd_d(iprof)
+     bdt(j,jlev) = radov(j,jlev)
+     b(j,jlev)   = tau_d(j,jlev)*radov(j,jlev)
+     tau(j,jlev) = b_d(j,jlev)*radov(j,jlev)
+     jlev        = jlev-1
+     bdt(j,jlev) = radov(j,jlev)
+     b(j,jlev)   = tau_d(j,jlev)*radov(j,jlev)
+     tau(j,jlev) = b_d(j,jlev)*radov(j,jlev)
+  END DO
+  ! *** this assumes black (non-reflective) cloud.
+  !  non-black cloud could be added at this point
+  !  quite easily, including reflection of
+  !  downwelling radiation stored in bdtr.
+  !
+  ! -----------------------------------------------------------------
+  !* 3.   Surface contribution.
+  !       ------- ------------
+  DO j = 1,knchpf
+     ems(j)    = tausfc_d(j)*bs_d(j)*radcl(j)
+     tausfc(j) = ems_d(j)*bs_d(j)*radcl(j)
+     bs(j)     = ems_d(j)*tausfc_d(j)*radcl(j)
+  END DO
+  ! *** Solar reflection by surface could be added here
+  !
+  ! -----------------------------------------------------------------
+  !* 2.   Atmospheric contribution.
+  !       ----------- ------------
+  ! near-surface layer + add upward and downward parts
+  DO j = 1, knchpf
+     ilev1  = nlevsf_d(kprof(j))-1
+     IF (fracps_d(kprof(j)) < 0.) ilev1 = ilev1+1
+     zbdt_d = 0.5*(ba_d(j)+b_d(j,ilev1))*(tau_d(j,ilev1)-tausfc_d(j))
+     IF (tausfc_d(j) > ztaumn) THEN
+        zic     = 1./(tau_d(j,ilev1)*tausfc_d(j))
+        zbdtr_d = bdtr_d(j,ilev1) + zbdt_d*zic
+     ELSE
+        zbdtr_d = bdtr_d(j,ilev1)
+     ENDIF
+     zbdt          = radcl(j)
+     zbdtr         = tausfc_d(j)**2*pref_d(j)*radcl(j)
+     tausfc(j)     = tausfc(j) +2.*tausfc_d(j)*zbdtr_d*pref_d(j)*radcl(j)
+     pref(j)       = tausfc_d(j)**2*zbdtr_d*radcl(j)
+     bdt(j,ilev1)  = bdt(j,ilev1) +zbdt
+     bdtr(j,ilev1) = zbdtr
+     za            = 0.
+     IF (tausfc_d(j) > ztaumn) THEN
+        zic  = 1./(tau_d(j,ilev1)*tausfc_d(j))
+        zbdt = zbdt + zic*zbdtr
+        za   = -zbdt_d*zic**2*zbdtr
+     ENDIF
+     tau(j,ilev1) = tau(j,ilev1) +tausfc_d(j)*za
+     tausfc(j)    = tausfc(j)    +tau_d(j,ilev1)*za
+     za           = 0.5*(tau_d(j,ilev1)-tausfc_d(j))*zbdt
+     ba(j)        = za
+     b(j,ilev1)   = b(j,ilev1)   +za
+     za           = 0.5*(ba_d(j)+b_d(j,ilev1))*zbdt
+     tau(j,ilev1) = tau(j,ilev1) +za
+     tausfc(j)    = tausfc(j)    -za
+  END DO
+  ! Layers between standard pressure levels
+  DO jlev = njplev, 2, -1
+     jlev1 = jlev-1
+     DO j = 1,knchpf
+        zbdt_d       = 0.5*(b_d(j,jlev)+b_d(j,jlev1))         &
+                          *(tau_d(j,jlev1)-tau_d(j,jlev))
+        zbdt         = 0.
+        zbdtr        = bdtr(j,jlev)
+        bdtr(j,jlev1)= bdtr(j,jlev1) +zbdtr
+        za           = 0.
+        IF (tau_d(j,jlev) > ztaumn) THEN
+           zic       = 1./(tau_d(j,jlev)*tau_d(j,jlev1))
+           zbdt      = zbdt  +zbdtr*zic
+           za        = -zbdt_d*zic**2*zbdtr
+        ENDIF
+        tau(j,jlev)  = tau(j,jlev)  +tau_d(j,jlev1)*za
+        tau(j,jlev1) = tau(j,jlev1) +tau_d(j,jlev)*za
+        bdt(j,jlev1) = bdt(j,jlev1) +bdt(j,jlev)
+        zbdt         = zbdt         +bdt(j,jlev)
+        za           = 0.5*(tau_d(j,jlev1)-tau_d(j,jlev))*zbdt
+        b(j,jlev)    = b(j,jlev)    +za
+        b(j,jlev1)   = b(j,jlev1)   +za
+        za           = 0.5*(b_d(j,jlev)+b_d(j,jlev1))*zbdt
+        tau(j,jlev)  = tau(j,jlev)  -za
+        tau(j,jlev1) = tau(j,jlev1) +za
+     END DO
+  END DO
+  ! Layer above top pressure level
+  DO j = 1,knchpf
+     bdt(j,1) = bdt(j,1)  +bdtr(j,1)/tau_d(j,1)
+     tau(j,1) = tau(j,1)  -(bdtr_d(j,1)/tau_d(j,1))*bdtr(j,1)
+     b(j,1)   = b(j,1)    +(1.-tau_d(j,1))*bdt(j,1)
+     tau(j,1) = tau(j,1)  -b_d(j,1)*bdt(j,1)
+  END DO
+  !
+  ! -----------------------------------------------------------------
+  !* 1.   Set up planck functions, etc.
+  !       --- -- ------ ---------  ---
+  ! 
+  !* 1.3  Set up cloud fractional coverage
+  ! currently: same for all hirs channels, 0 for mw channels
+  ! 
+  DO j = 1, knchpf
+     IF (kchan(j) <= jphir) THEN
+        cldf(j) = fcld(j)
+     ENDIF
+  END DO
+  !
+  !* 1.2  Set up surface emissivities.
+  !
+  CALL emissk(knchpf, kchan, kprof, tausfc, tausfc_d, ems, pref, ksat, &
+               nstype_d,xpath,snad2,cnad2,czen,czen2,szen2,surfw,surfw_d,&
+               ts,emis,ts_d,emis1_d)
+  !
+  !* 1.1  Convert all temperatures to planck functions.
+  !
+  DO j = 1, knchpf
+     iprof = kprof(j)
+     DO jlev = 1, njplev
+        zt(j,jlev)   = 0.
+        zt_d(j,jlev) = temp_d(jlev,iprof)
+     END DO
+  END DO
+  DO jlev = 1, njplev
+     CALL plncxk(b(1:knchpf,jlev),kchan,zt(1:knchpf,jlev),       &
+          b_d(1:knchpf,jlev),zt_d(1:knchpf,jlev),knchpf,ksat)
+  END DO
+  DO j = 1, knchpf
+     DO jlev = 1, njplev
+        temp(jlev,j) = temp(jlev,j)  +zt(j,jlev)
+     END DO
+  END DO
+  ! Surface air and skin temperatures
+  DO j = 1, knchpf
+     zt(j,1)   = 0.
+     zt_d(j,1) = ta_d(kprof(j))
+  END DO
+  CALL plncxk(ba, kchan, zt, ba_d, zt_d, knchpf, ksat)
+  DO j = 1, knchpf
+     ta(j) = ta(j)  +zt(j,1)
+  END DO
+  DO j = 1,knchpf
+     zt(j,1)   = 0.
+     zt_d(j,1) = ts_d(kprof(j))
+  END DO
+  CALL plncxk(bs, kchan, zt, bs_d, zt_d, knchpf, ksat)
+  DO j = 1,knchpf
+     ts(j) = ts(j)  +zt(j,1)
+  END DO
+!
+! -----------------------------------------------------------------
+!
+  RETURN
+END SUBROUTINE RTINTK

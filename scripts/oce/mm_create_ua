@@ -1,0 +1,300 @@
+:
+#mm_create_ua             version: 20010209
+set -euxv
+
+#=======================================================================
+#
+#     Script mm_create_ua
+#     -------------------
+#
+#     Purpose     : create forecast monthly means of upper air
+#     -------       fields, and write them into MARS. Includes
+#                   pressure level and isentropic fields.
+#                   Acts on all forecasts in the local group.
+#
+#     Usage       : mm_create_ua
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#     Externals   : none
+#     ---------
+#
+#=======================================================================
+set  +v
+
+#
+#   0. Set up the housekeeping details
+#   ----------------------------------
+#
+
+[[ -n $FCGROUP ]] && fcnum=${FCGROUP#fc}
+[[ -n $OCGROUP ]] && ocnum=${OCGROUP#an}
+
+#if (( fcnum != 0 )) ; then
+#  echo "Monthly means are created by fc0"
+#  echo "This task should not have been executed"
+#  exit 1
+#fi
+
+fccount=0
+fcpertlist=""
+while (( fccount < FCTOTAL )) ; do
+  fcpert=$(( fccount * OCTOTAL + ocnum ))
+  fcpertlist="${fcpertlist} $fcpert"
+  ((fccount = fccount+1))
+done
+echo $fcpertlist
+
+
+hour=$(substring $BASETIME 9 10)
+if (( hour != 0 )) ; then
+  echo "Monthly means only available for forecasts starting at 0z"
+  exit 1
+fi
+
+year=$(substring $BASETIME 1 4)
+month=$(substring $BASETIME 5 6)
+day=$(substring $BASETIME 7 8)
+endtime=$(newdate $BASETIME $FCLENGTH)
+endmonth=$(substring $endtime 5 6)
+endyear=$(substring $endtime 1 4)
+
+if (( day == 1 )) ; then
+ if (( endmonth == month )) && (( FCLENGTH < 800 )) ; then
+   echo "Forecast is too short to create monthly means"
+   echo "No data retrieved"
+   echo "No monthly mean files created"
+%include <endt.h>
+ fi
+else
+ (( endyear > year )) && (( endmonth = endmonth+12 ))
+ if (( endmonth - month < 2 )) && (( FCLENGTH < 800 )) ; then
+   echo "Forecast is too short to create monthly means"
+   echo "No data retrieved"
+   echo "No monthly mean files created"
+%include <endt.h>
+ fi
+fi
+
+#  New style monlist
+if (( day == 1 )) ; then
+  monlist=1
+  mcount=2
+else
+  monlist=""
+  mcount=1
+fi
+mon1=$month
+yr1=$year
+while (( yr1 <= endyear )) ; do
+  (( mon1 = mon1 + 1 ))
+  if (( mon1 > 12 )) ; then
+     (( mon1 = mon1-12 ))
+     (( yr1  = yr1 + 1 ))
+  fi
+  (( mon2 = mon1 + 1 ))
+  (( yr2 = yr1  ))
+  if (( mon2 > 12 )) ; then
+     (( mon2 = mon2-12 ))
+     (( yr2  = yr2 + 1 ))
+  fi
+  typeset -Z2 mon2
+  [[ $endtime > ${yr2}${mon2}0000 ]] && monlist=${monlist}/$mcount
+  (( mcount = mcount+1 )) ; (( mcount > 999 )) && exit 1
+done
+
+monlist=${monlist#/}
+echo "monlist is " $monlist
+
+for pert in $fcpertlist
+do
+
+#
+#     1.  Pressure level fields (SH and GG)
+#     -------------------------------------
+
+mars << EOF
+  RETRIEVE,
+    CLASS=$CLASS, TYPE=FC, EXPVER=$EXPVER, LEVTYPE=PL, REPRES=SH,
+    stream  = seas,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = $pert,
+    level   = 1000/925/850/700/500/200,
+    PARAM   = 129/138/155,
+    DATE=${year}${month}${day}, TIME=00,
+    STEP=12/TO/$FCLENGTH/BY/12, GRID=AV,
+    TARGET="fcdata"
+EOF
+
+$OCUTILS/mmcalc.exe  << EOF
+ &NAMCTL
+  NACCFLAG=0
+  NINTERVAL=12
+ &END
+EOF
+
+mv fcmmean fcmmean_sh
+
+mars << EOF
+  RETRIEVE,
+    CLASS=$CLASS, TYPE=FC, EXPVER=$EXPVER, LEVTYPE=PL, REPRES=GG,
+    stream  = seas,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = $pert,
+    level   = 1000/925/850/700/500/200,
+    PARAM   = 133,
+    DATE=${year}${month}${day}, TIME=00,
+    STEP=12/TO/$FCLENGTH/BY/12, GRID=AV,
+    TARGET="fcdata"
+EOF
+
+$OCUTILS/mmcalc.exe  << EOF
+ &NAMCTL
+  NACCFLAG=0
+  NINTERVAL=12
+ &END
+EOF
+
+mv fcmmean fcmmean_gg
+
+cat fcmmean_sh fcmmean_gg >> fcmmean_$pert
+
+\rm fcmmean_sh fcmmean_gg
+
+done
+
+
+marspertlist=""
+for pert in $fcpertlist
+do
+  cat fcmmean_$pert >> fcmmean
+  marspertlist=${marspertlist}/$pert
+done
+marspertlist=${marspertlist#/}
+
+mars << EOF
+  ARCHIVE,
+    CLASS=$CLASS, TYPE=FCMEAN, EXPVER=$EXPVER, LEVTYPE=PL,
+    stream  = sfmm,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = $marspertlist,
+    level   = 1000/925/850/700/500/200,
+    PARAM=129/138/155/133,
+    DATE=${year}${month}${day}, TIME=00,
+    FCMONTH=$monlist,
+    SOURCE="fcmmean"
+EOF
+
+ls -l fcmmean
+
+#
+#     2.  Pressure level fields (extra levels for T)
+#     ----------------------------------------------
+
+for pert in $fcpertlist
+do
+
+mars << EOF
+  RETRIEVE,
+    CLASS=$CLASS, TYPE=FC, EXPVER=$EXPVER, LEVTYPE=PL, REPRES=SH,
+    stream  = seas,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = $pert,
+    level   = 1000/925/850/700/500/400/300/200,
+    PARAM   = 130,
+    DATE=${year}${month}${day}, TIME=00,
+    STEP=12/TO/$FCLENGTH/BY/12, GRID=AV,
+    TARGET="fcdata"
+EOF
+
+$OCUTILS/mmcalc.exe  << EOF
+ &NAMCTL
+  NACCFLAG=0
+  NINTERVAL=12
+ &END
+EOF
+mv fcmmean fcmmean_$pert
+
+done
+
+for pert in $fcpertlist
+do
+  cat fcmmean_$pert >> fcmmean
+done
+
+mars << EOF
+  ARCHIVE,
+    CLASS=$CLASS, TYPE=FCMEAN, EXPVER=$EXPVER, LEVTYPE=PL, REPRES=SH,
+    stream  = sfmm,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = $marspertlist,
+    level   = 1000/925/850/700/500/400/300/200,
+    PARAM=130,
+    DATE=${year}${month}${day}, TIME=00,
+    FCMONTH=$monlist,
+    SOURCE="fcmmean"
+EOF
+
+ls -l fcmmean
+
+#
+#     3.  Isentropic level fields
+#     ---------------------------
+
+for pert in $fcpertlist
+do
+
+mars << EOF
+  RETRIEVE,
+    CLASS=$CLASS, TYPE=FC, EXPVER=$EXPVER, LEVTYPE=PT, REPRES=GG,
+    stream  = seas,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = $pert,
+    level   = 315/330,
+    PARAM   = 60,
+    DATE=${year}${month}${day}, TIME=00,
+    STEP=12/TO/$FCLENGTH/BY/12, GRID=AV,
+    TARGET="fcdata"
+EOF
+
+$OCUTILS/mmcalc.exe  << EOF
+ &NAMCTL
+  NACCFLAG=0
+  NINTERVAL=12
+ &END
+EOF
+mv fcmmean fcmmean_$pert
+
+done
+
+for pert in $fcpertlist
+do
+  cat fcmmean_$pert >> fcmmean
+done
+
+mars << EOF
+  ARCHIVE,
+    CLASS=$CLASS, TYPE=FCMEAN, EXPVER=$EXPVER, LEVTYPE=PT, REPRES=GG,
+    stream  = sfmm,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = $marspertlist,
+    level   = 315/330,
+    PARAM   = 60,
+    DATE=${year}${month}${day}, TIME=00,
+    FCMONTH=$monlist,
+    SOURCE="fcmmean"
+EOF
+
+
+pwd
+ls -la
+

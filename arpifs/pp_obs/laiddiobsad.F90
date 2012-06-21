@@ -1,6 +1,6 @@
 SUBROUTINE LAIDDIOBSAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
                    &,KFLDN,KFLDX,KBUF &
-                   &,PCLA,PDLO,KL0,LDTDLX,KDLX &
+                   &,PCLA,PDLO,KL0 &
                    &,PXSL,PXF)
 
 #ifdef DOC
@@ -38,10 +38,6 @@ SUBROUTINE LAIDDIOBSAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
 !                    on a same longitude.
 !          KL0     - indices of the four western points
 !                    of the 16 points interpolation grid.
-!          LDTDLX  - .T.: test of useless interpolation is made.
-!                    .F.: interpolation already made.
-!          KDLX    - highest value of ABS( layer of the origin point O'
-!                     - layer of the final point F ).
 !          PXSL    - semi-lagrangian variable.
 
 !        OUTPUT:
@@ -80,7 +76,6 @@ IMPLICIT NONE
 
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KBUF
-INTEGER_M :: KDLX
 INTEGER_M :: KFLDN
 INTEGER_M :: KFLDX
 INTEGER_M :: KFLEV
@@ -88,10 +83,6 @@ INTEGER_M :: KPROF
 INTEGER_M :: KPROMA
 INTEGER_M :: KPROMB
 INTEGER_M :: KSTART
-
-!     DUMMY LOGICAL SCALARS
-LOGICAL LDTDLX
-
 
 
 !     INPUT:

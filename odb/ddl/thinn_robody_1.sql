@@ -11,7 +11,7 @@ CREATE VIEW thinn_robody_1 AS
          entryno,                      // r/o
          status@body,                  // r/o
          varno,                        // r/o
-  FROM   index, hdr, body
+  FROM   index, hdr, body, errstat, update
   WHERE	 (obstype = $satem)
     AND  ((obschar.codetype = $rtovs)
     OR    (obschar.codetype = $tovs))

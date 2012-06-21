@@ -1,0 +1,121 @@
+%manual
+
+Description - Compute forecast probabilities (10m wind)
+
+        . Retrieve perturbed forecasts from MARS;
+        . Compute probabilities;
+        . Write to FDB.
+
+Output :  Fields written to FDB
+
+CONSOLE
+
+  Do NOT set the task complete.
+
+METAPPS
+
+  There is a related task, /mc/make/cluster, to re-build the program
+  NOTICE that that job builds many programs at the same time.
+
+CHANGE
+  set exit status of df commands always true (L.Wolf / 15.05.1997)
+
+%end
+%include <qsub.h>
+# QSUB -lT 2000
+# QSUB -lM 400Mb
+# QSUB -lV 150Mb
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+cd $MRFSDIR
+TMPDIR=$MRFSDIR
+
+export FDB_CONFIG_MODE=standalone
+export YYYYMMDD=$(substring $BASETIME 1 8)
+task=$TASK
+
+#==========================================================================
+#  backup = no     do not use disk
+#           yes    copy the mars target files to/from disk
+#==========================================================================
+
+backup=yes
+
+#==========================================================================
+#     Forecast Probability - 10m wind
+#==========================================================================
+
+cat > dirs << EOF
+$YYYYMMDD
+EOF
+
+if [[ $backup = yes ]] ; then
+  if [[ -f $WDIR/$task.ucontrol && -f $WDIR/$task.uensembl ]] ; then
+    fcp $WDIR/$task.ucontrol ucontrol
+    fcp $WDIR/$task.uensembl uensembl
+  fi
+fi
+
+if [[ ! -f ucontrol || ! -f uensembl ]] ; then
+  mars << EOF
+    RETRIEVE,
+      PARAM=10U,LEVTYPE=SFC,LEVELIST=OFF,
+      DATE=$YYYYMMDD,TIME=12,STEP=0/12/24/36/48/60/72/84/96/108/120/
+      132/144/156/168/180/192/204/216/228/240,
+      CLASS=$CLASS,TYPE=CF,STREAM=EF,EXPVER=$EXPVER,REPRES=GG,GRID=1.5/1.5,
+      ENSEMBLE=0,
+      TARGET="ucontrol"
+    RETRIEVE,
+      TYPE=PF,STREAM=EF,
+      ENSEMBLE=1/to/$EPSNENS,
+      TARGET="uensembl"
+EOF
+
+  if [[ $backup = yes ]] ; then
+    fcp ucontrol  $WDIR/$task.ucontrol
+    fcp uensembl  $WDIR/$task.uensembl
+  fi
+fi
+
+
+if [[ $backup = yes ]] ; then
+  if [[ -f $WDIR/$task.vcontrol && -f $WDIR/$task.vensembl ]] ; then
+    fcp $WDIR/$task.vcontrol vcontrol
+    fcp $WDIR/$task.vensembl vensembl
+  fi
+fi
+
+if [[ ! -f vcontrol || ! -f vensembl ]] ; then
+  mars << EOF
+    RETRIEVE,
+      PARAM=10V,LEVTYPE=SFC,LEVELIST=OFF,
+      DATE=$YYYYMMDD,TIME=12,STEP=0/12/24/36/48/60/72/84/96/108/120/
+      132/144/156/168/180/192/204/216/228/240,
+      CLASS=$CLASS,TYPE=CF,STREAM=EF,EXPVER=$EXPVER,REPRES=GG,GRID=1.5/1.5,
+      ENSEMBLE=0,
+      TARGET="vcontrol"
+    RETRIEVE,
+      TYPE=PF,STREAM=EF,
+      ENSEMBLE=1/to/$EPSNENS,
+      TARGET="vensembl"
+EOF
+
+  if [[ $backup = yes ]] ; then
+    fcp vcontrol  $WDIR/$task.vcontrol
+    fcp vensembl  $WDIR/$task.vensembl
+  fi
+fi
+
+ls -la
+df -k . | true
+
+prowind < dirs
+
+ls -la
+df -k . | true
+
+%include <endt.h>

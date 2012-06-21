@@ -88,11 +88,7 @@ LOGICAL :: LL2D
 
 !        1.1  Spectral computations multitasked on M (SPCMAD or SPC2MAD).
 
-LL2D= NCONF/100 == 2.OR.NCONF/10 == 12.OR.&
-      &NCONF/10 == 32.OR.NCONF/10 == 42.OR.NCONF/10 == 52 &
-                    &.OR.NCONF/10 == 62.OR.NCONF/10 == 82
-
-
+LL2D= NCONF/100 == 2 .OR. NCONF/10 == 42 .OR. NCONF/10 == 52
 
 IF (LL2D) THEN
   CALL SPC2MAD(CDCONF)

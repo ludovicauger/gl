@@ -1,7 +1,7 @@
 SUBROUTINE mypoolsdb(kvector, kvector_len, kretcode)
 #include "tsmbkind.h"
 USE odbutil, only : ODB_poolinfo
-USE yomdb, only : NPOOLSDB
+USE yomdb
 implicit none
 INTEGER_M, intent(in)  :: kvector_len
 INTEGER_M, intent(out) :: kretcode, kvector(kvector_len)

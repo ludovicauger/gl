@@ -54,16 +54,12 @@ SUBROUTINE LARCINBTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX &
 !          KDGUN   - first row    on the cartesian plane grid.
 !          KDGUX   - last  row    on the cartesian plane grid.
 !          KBUF    - number of buffers.
-!          KWISA   - array containing switches.
-!                    KWISA(1)=1: interpolations for wind to find trajectory.
-!                    KWISA(1)=3: origin point interp.
-!                    KWISA(1)=4: origin point interpolations, U and V only
+!          KWISA   - switch :
+!                    KWISA=1: interpolations for wind to find trajectory.
+!                    KWISA=3: origin point interp.
+!                    KWISA=4: origin point interpolations, U and V only
 !                                (used in adjoint of semi-Lagrangian scheme)
-!                    KWISA(2)=3: 3D model.
-! === begin of obsolete SLNI3TL scheme ========================================
-!                    KWISA(3)=0 (resp. 1): SL scheme with (resp. without)
-!                                          vertical interpolations.
-! ===  end  of obsolete SLNI3TL scheme ========================================
+!                    KWISA=3: 3D model.
 !          KXLAG   - array containing switches concerning discretisations
 !                    of equations (NVLAG,NTLAG,NWLAG,NSVDLAG,NSPDLAG).
 !          KROT    - KROT=1: computation of the elements po and pq
@@ -285,7 +281,7 @@ INTEGER_M,INTENT(IN) ::  KDLUX
 INTEGER_M,INTENT(IN) ::  KDGUN
 INTEGER_M,INTENT(IN) ::  KDGUX
 INTEGER_M,INTENT(IN) ::  KBUF
-INTEGER_M,INTENT(IN) ::  KWISA(4)
+INTEGER_M,INTENT(IN) ::  KWISA
 INTEGER_M,INTENT(IN) ::  KXLAG(6)
 INTEGER_M,INTENT(IN) ::  KROT
 LOGICAL,INTENT(IN) ::  LDPLANE
@@ -469,7 +465,7 @@ ENDIF
 !*       5.    ORIGIN POINT INTERPOLATIONS.
 !              ----------------------------
 
-IF (KWISA(1) == 3) THEN
+IF (KWISA == 3) THEN
 
 !         5.1   Vertical interpolating scheme.
 

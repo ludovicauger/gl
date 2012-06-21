@@ -58,9 +58,8 @@ IMPLICIT NONE
 !              ----------------------------------
 
 IF (LNMI) THEN
-  IF (NCONF == 201.OR.NCONF == 121 &
-   &.OR.NCONF == 421.OR.NCONF == 521.OR.NCONF == 621 &
-   &.OR.NCONF == 821) THEN
+  IF (NCONF == 201 &
+   &.OR.NCONF == 421.OR.NCONF == 521) THEN
 ! option 1 of NNMI2 : linear initialisation (MOPRJ with KMO=1)
     CALL NNMI2TL(1)
   ELSE
@@ -75,15 +74,14 @@ ENDIF
 !              --------------------------------------
 
 IF (LNLNMI) THEN
-  IF (NCONF == 201.OR.NCONF == 121 &
-   &.OR.NCONF == 421.OR.NCONF == 521.OR.NCONF == 621 &
-   &.OR.NCONF == 821) THEN
+  IF (NCONF == 201 &
+   &.OR.NCONF == 421.OR.NCONF == 521) THEN
 ! option 2 of NNMI2 : NITNMI iterations of 2D NMI sheme
     CALL NNMI2TL(2)
   ELSEIF (NCONF == 1 &
-   &.OR.NCONF == 101.OR.NCONF == 151.OR.NCONF == 131 &
+   &.OR.NCONF == 131 &
    &.OR.NCONF == 401.OR.NCONF == 501.OR.NCONF == 601 &
-   &.OR.NCONF == 801.OR.NCONF == 351) THEN
+   &.OR.NCONF == 801) THEN
     CALL NNMI3TL
   ELSE
     WRITE (NULOUT,*) 'LNLNMI == .TRUE. INCOMPATIBLE WITH NCONF'

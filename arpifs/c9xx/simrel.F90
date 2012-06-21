@@ -29,6 +29,7 @@ SUBROUTINE SIMREL(KINDIC,KN,PX,PF,PG,KITER)
 !     EXTERNALS.
 !     ----------
 
+!           SPREORD
 !           REESPE
 !           SPEREE
 !           ESPERAD
@@ -60,15 +61,17 @@ SUBROUTINE SIMREL(KINDIC,KN,PX,PF,PG,KITER)
 !         Modified : 99-09-21 V. Ivanovici, modified envelope for ALADIN
 !         Modified : 99-11-17 D. Giard, new spectral transforms
 !         Modified : 00-09-15 D. Giard, message passing
+!         Modified : 01-03-08 S. Alexandru, management of the extension zone
+!         Modified : 01-11-23 D. Giard, clean call to ESPERAD
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NDGL     ,NSEFRE   ,NSPEC2   ,NSMAX    ,NMSMAX
-USE PTRSPOR  , ONLY : XREV     ,XPDS     ,XENM     ,XPDE      
+USE PTRSPOR  , ONLY : XREV     ,XPDS     ,XENM     ,XPDE     ,XEXT
 USE YOMCLA   , ONLY : HDIM     ,QPOWER   ,QCONST   ,LNEWORO  ,&
            &LNEWORO2 ,LNEWORO3 
 USE YOMLEG   , ONLY : RW
-USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NBDYSZ
+USE YOMGEM   , ONLY : NLOENG   ,NSTAGP   ,NTSTAGP  ,NBDYSZ
 USE YOMCT0   , ONLY : LELAM
 USE YOMLAP   , ONLY : NSPINDX  ,NASN0
 USE YEMLAP   , ONLY : NESM0    ,NCPL4M  ,NCPLN
@@ -93,18 +96,24 @@ REAL_B :: ZS(NBDYSZ)
 REAL_B :: ZX1(NSPEC2),ZG1(NSPEC2)
 REAL_B :: ZPX(NSEFRE),ZPG(NSEFRE)
 
+INTEGER_M :: IADL(NDGL)
+
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IADR, ID, J, JI, JK, JM, JN
+INTEGER_M :: IADR, J, JI, JK, JM, JN
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZFDIF, ZCST, ZW
-
-ID=1
+REAL_B :: ZCST, ZDF, ZDS, ZW
 
 !     ------------------------------------------------------------------
 
 !*    1. SPECTRAL - GRID POINT TRANSFORM OF THE ARGUMENT
 !        -----------------------------------------------
+
+IF (LELAM) THEN
+  IADL(1:NDGL)=NTSTAGP(1:NDGL)-1
+ELSE
+  IADL(1:NDGL)=NSTAGP(1:NDGL)-1
+ENDIF  
 
 ZPX(:)=PX
 IF (LELAM) THEN
@@ -123,38 +132,55 @@ ENDIF
 !        ---------------------------------------------
 
 PF=_ZERO_
+
 IF (LNEWORO) THEN
   DO JK=1,NDGL
-    ZW=RW(JK)/REAL(NLOEN(JK),JPRB)
-    DO JI=1,NLOEN(JK)
-      IADR=JI+NSTAGP(JK)-ID
-      PF=PF+ZW*(ABS(ZS(IADR)-XREV(IADR))/HDIM)**XPDS(IADR)
-      ZS(IADR)=XPDS(IADR)*(ZS(IADR)-XREV(IADR))*&
+    ZW=RW(JK)/REAL(NLOENG(JK),JPRB)
+    DO JI=1,NLOENG(JK)
+      IADR=JI+IADL(JK)
+      ZDF=(ABS(ZS(IADR)-XREV(IADR))/HDIM)**XPDS(IADR)
+      ZDS=XPDS(IADR)*(ZS(IADR)-XREV(IADR))*&
        &(ABS(ZS(IADR)-XREV(IADR))/HDIM)**(XPDS(IADR)-_TWO_)/HDIM**2
+      PF=PF+XEXT(JI,JK)*ZW*ZDF
+      ZS(IADR)=XEXT(JI,JK)*ZDS
     ENDDO
   ENDDO
 
 ELSEIF (LNEWORO2) THEN
   ZCST=QCONST**QPOWER
   DO JK=1,NDGL
-    ZW=RW(JK)/REAL(NLOEN(JK),JPRB)
-    DO JI=1,NLOEN(JK)
-      IADR=JI+NSTAGP(JK)-ID
-      PF=PF+ZW*(XPDS(IADR)*(ZS(IADR)-XREV(IADR))**2 &
-       &+ZCST*ABS(ZS(IADR)-XREV(IADR))**QPOWER)
-      ZS(IADR)=_TWO_*XPDS(IADR)*(ZS(IADR)-XREV(IADR))&
-       &+ZCST*QPOWER*(ZS(IADR)-XREV(IADR))&
-       &*ABS(ZS(IADR)-XREV(IADR))**(QPOWER-_TWO_)
+    ZW=RW(JK)/REAL(NLOENG(JK),JPRB)
+    DO JI=1,NLOENG(JK)
+      IADR=JI+IADL(JK)
+      ZDF=XPDS(IADR)*(ZS(IADR)-XREV(IADR))**2 &
+        &+ZCST*ABS(ZS(IADR)-XREV(IADR))**QPOWER
+      ZDS=_TWO_*XPDS(IADR)*(ZS(IADR)-XREV(IADR))&
+        &+ZCST*QPOWER*(ZS(IADR)-XREV(IADR))&
+             &*ABS(ZS(IADR)-XREV(IADR))**(QPOWER-_TWO_)
+      PF=PF+XEXT(JI,JK)*ZW*ZDF
+      ZS(IADR)=XEXT(JI,JK)*ZDS
     ENDDO
   ENDDO
 
 ELSE
   DO JK=1,NDGL
-    ZW=RW(JK)/REAL(NLOEN(JK),JPRB)
-    DO JI=1,NLOEN(JK)
-      IADR=JI+NSTAGP(JK)-ID
-      PF=PF+ZW*XPDS(IADR)*(ZS(IADR)-XREV(IADR))**2
-      ZS(IADR)=_TWO_*XPDS(IADR)*(ZS(IADR)-XREV(IADR))
+    ZW=RW(JK)/REAL(NLOENG(JK),JPRB)
+    DO JI=1,NLOENG(JK)
+      IADR=JI+IADL(JK)
+      ZDF=XPDS(IADR)*(ZS(IADR)-XREV(IADR))**2
+      ZDS=_TWO_*XPDS(IADR)*(ZS(IADR)-XREV(IADR))
+      PF=PF+XEXT(JI,JK)*ZW*ZDF
+      ZS(IADR)=XEXT(JI,JK)*ZDS
+    ENDDO
+  ENDDO
+ENDIF
+
+IF (LELAM) THEN
+  DO JK=1,NDGL
+    ZW=RW(JK)/REAL(NLOENG(JK),JPRB)
+    DO JI=1,NLOENG(JK)
+      IADR=JI+IADL(JK)
+      ZS(IADR)=ZS(IADR)*ZW
     ENDDO
   ENDDO
 ENDIF
@@ -165,14 +191,7 @@ ENDIF
 !        -----------------------------------------------
 
 IF (LELAM) THEN
-  DO JK=1,NDGL
-    ZW=RW(JK)/REAL(NLOEN(JK),JPRB)
-    DO JI=1,NLOEN(JK)
-      IADR=JI+NSTAGP(JK)-ID
-      ZS(IADR)=ZS(IADR)*ZW
-    ENDDO
-  ENDDO
-  CALL ESPERAD(1,1,ZG1,ZS,.FALSE.)
+  CALL ESPERAD(1,1,ZG1,ZS)
 ELSE
   CALL REESPE(1,1,ZG1,ZS)
 ENDIF

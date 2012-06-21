@@ -32,9 +32,6 @@ USE YOMDIM   , ONLY : NFLEVG   ,NFLSA    ,NFLEN    ,LGPO3    ,&
             &LSPI     ,LSPA
 USE YOMSLPHY , ONLY : LSLPHY
 USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LSPRT    ,&
-! === begin of obsolete SLNI3TL scheme ========================================
-            &LVENIN   ,&
-! ===  end  of obsolete SLNI3TL scheme ========================================
             &LNHDYN   ,LRPLANE  ,LSIDG   ,LVSLWBC
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RCVD     ,&
@@ -43,13 +40,13 @@ USE YOMDYN   , ONLY : RCORDIH  ,RCORDIF  ,SIALPH   ,&
             &SILNPR   ,SIDELP   ,SIRDEL   ,SITLAF   ,SIDPHI   ,&
             &NVLAG    ,NWLAG    ,NTLAG    ,&
             &NSPDLAG  ,NSVDLAG  ,BETADT   ,&
-            &SITR     ,SIRPRG   ,SIRPRN   ,VESL     ,&
+            &SITR     ,VESL     ,&
             &RCMSLP0  ,XIDT     ,LADVAMV  ,&
             &LADVF    ,LIMPF    ,L2TLFF   ,LSETTLS  ,&
             &RCMSLP0  ,XIDT     ,LADVAMV  ,&
             &LELTRA
 USE YOMSTA   , ONLY : RTSUR
-USE YOMGEM   , ONLY : VETAH    ,VDELB    ,VETAF    ,RSTRET
+USE YOMGEM   , ONLY : VETAH    ,VDELB    ,RSTRET
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
 USE YOMPHY   , ONLY : NDPSFI   ,LMPHYS
 USE YOMTRSL  , ONLY : NTRSLTYPE
@@ -221,6 +218,7 @@ USE YOMTRSL  , ONLY : NTRSLTYPE
 !     --------------
 !        Original : 99/10/13.
 !        Modified 00-11-06 by C. Temperton: bugfix for ozone advection.
+!        Modified 2000-12  by A. Untch: call to LASSIEAD changed
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        R. El Khatib : 01-08-07 Pruning options
 !  ------------------------------------------------------------------
@@ -340,15 +338,12 @@ CHARACTER*8,INTENT(IN) :: CDLOCK
 ! * LOCAL REAL ARRAYS:
 ! - computed in LASURE:
 REAL_B :: ZREDIV(KPROMA)
-! === begin of obsolete SLNI3TL scheme ========================================
-REAL_B :: ZUSDP,ZUSDE
-! ===  end  of obsolete SLNI3TL scheme ========================================
 ! - computed in LASSIE or LANHSI:
 REAL_B :: ZTOD0  (KPROMA,NFLEVG)
 REAL_B :: ZGAGT0L(KPROMA,NFLEVG),ZGAGT0M(KPROMA,NFLEVG)
 REAL_B :: ZTOD5  (KPROMA,NFLEVG)
 REAL_B :: ZBDT(KPROMA)
-REAL_B :: ZSDIV0(KPROMA,0:NFLEVG)
+REAL_B :: ZSDIV0(KPROMA)
 REAL_B :: ZSDIV5(KPROMA,0:NFLEVG)
 
 ! * LOCAL INTEGER SCALARS:
@@ -378,17 +373,11 @@ IF(CDLOCK /= 'LACDYNAD') CALL ABOR1('LACDYNAD: BAD NUMBER OF ARGUMENTS!')
 CALL LASURE(CDCONF,BETADT,LSIDG &
            &,KPROMA,KSTART,KPROF,NFLEVG,RSTRET,PDT,VESL &
            &,LSPL,LSPI,LSPA,LGPL,LGPI,LGPA,LADVAMV &
-! === begin of obsolete SLNI3TL scheme ========================================
-           &,LVENIN &
-! ===  end  of obsolete SLNI3TL scheme ========================================
            &,LEPHYS,LMPHYS,LAGPHY,NDPSFI,L2TLFF &
-           &,PGM,VETAH,VETAF,PRDELP &
+           &,PGM &
            &,ZDTS2,ZBETA,ZBT &
            &,LLADVL,LLADVI,LLADVA,IDPSFI,LL2TLFF1 &
            &,ZBDT,ZREDIV,ZESGP,ZESGM &
-! === begin of obsolete SLNI3TL scheme ========================================
-           &,ZUSDE,ZUSDP &
-! ===  end  of obsolete SLNI3TL scheme ========================================
            &)
 ! In semi-Lagrangian, ozone is always advected if present:
 LLADVO3=LSPO3.OR.LGPO3    !! also set in LAPINEAD
@@ -397,7 +386,7 @@ ZTOD0(:,:)=_ZERO_
 ZGAGT0L(:,:)=_ZERO_
 ZGAGT0M(:,:)=_ZERO_
 ZTOD5(:,:)=_ZERO_
-ZSDIV0(:,:)=_ZERO_
+ZSDIV0(:)=_ZERO_
 ZSDIV5(:,:)=_ZERO_
 
 !     ------------------------------------------------------------------
@@ -464,7 +453,7 @@ CALL LAVENTAD(KPROMA,KSTART,KPROF,NFLEVG,NFLSA,NFLEN &
 
 CALL LASSIEAD(KPROMA,KSTART,KPROF,NFLEVG &
  &,LTWOTL,LSPRT,LIMPF &
- &,RD,RV,RKAPPA,SIRPRN,SITR,SIRPRG &
+ &,RD,RV,RKAPPA,SITR &
  &,SIDELP,SILNPR,SIALPH,SIRDEL &
  &,PUT0,PVT0,PDIVT0,PQT0 &
  &,PTT0L,PTT0M,PSPT0L,PSPT0M &

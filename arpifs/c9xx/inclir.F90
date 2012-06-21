@@ -3,13 +3,16 @@ SUBROUTINE INCLIR
 
 #include "tsmbkind.h"
 
-USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY    ,LIEEE
-USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,NFLEV    ,NSMAX
+USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY    ,LIEEE    ,&
+           &NTPMER   ,NTPLAC   ,NTPGLA   ,NTPDES   ,SALBB    ,&
+           &SVEG     ,SMASK    
+USE YOMDIL   , ONLY : FACDI 
+USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,NFLEVG   ,NSMAX
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NQUAD
 USE YOMLEG   , ONLY : RMU
-USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,VALH     ,VBH      ,&
-            &NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00
+USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,&
+           &NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00
 
 #ifdef DOC
 !**** *INCLIR*
@@ -17,7 +20,7 @@ USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,VALH     ,VBH      ,&
 !     PURPOSE.
 !     --------
 
-!      Interpolation of aerosol fields
+!      Interpolation or computation of aerosol fields
 
 !**   INTERFACE.
 !     ----------
@@ -27,15 +30,16 @@ USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,VALH     ,VBH      ,&
 !     METHOD.
 !     -------
 
-!      The fields are read on unit 11 (ex 3)
-!      They are interpolated on the gaussian grid.
-!      Finally they are written on Arpege file unit 3 (ex 41 to 52)
+!      The data are read on unit 11, if available, then interpolated.
+!      Else, fields are derived from surface characteristics.
+!      Finally they are written on ARPEGE clim file (unit 3).
 
 !     EXTERNALS.
 !     ----------
 
 !     GEO923
 !     INTER2
+!     LISLAP
 !     FA-LFI package (FAITOU,FACILE,FAIENC,LFILAF,FAIRME)
 !     CHIEN
 
@@ -51,7 +55,8 @@ USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,VALH     ,VBH      ,&
 !         - LRPOLE has been removed from YOMCT0 and 'CALL CHIEN'
 !           (assumed to be F).
 !         - Call to POLADD and write poles on FA files is still made.
-!        Modified 00-09-12 by D. Giard : adapted to new 923, one month
+!        Modified 00-09-12 by D. Giard : adapted to new 923, one month, DM
+!        Modified 00-10-19 by D. Giard : modifications from R. Mladek (97)
 
 #endif
 
@@ -68,26 +73,28 @@ PARAMETER (JPBX=2,JPBY=2,JPNCH=4)
 !     JPBY : Extra-latitudes 
 !          2 when INTER2 or INTER3 are used (even NDATY)
 !          1 when INTER4 or INTER5 are used (odd  NDATY)
-!     JPNCH: Number of fields to be processed.
+!     JPNCH: Number of fields to be processed (caution if not 4)
 #endif
 
 REAL_B :: ZS(NDGL*NDLON,JPNCH)
 REAL_B :: ZBO(NDGL+1),ZLONG(NDGL),ZMU(NDGL*NDLON),ZSLA(NDGL*NPINT)&
- &,ZSLO(NDLON*NPINT,NDGL),ZCLO(NDLON*NPINT,NDGL),ZZLA(NDATY),ZZLO(NDATX)
-REAL_B,ALLOCATABLE :: ZFLD(:,:)
+        &,ZSLO(NDLON*NPINT,NDGL),ZCLO(NDLON*NPINT,NDGL),ZPORT(JPNCH)
+REAL_B,ALLOCATABLE :: ZFLD(:,:), ZZLA(:), ZZLO(:)
+REAL_B,ALLOCATABLE :: ZDUM(:),ZURB(:),ZVGX(:),ZITP(:),ZALB(:)
 
+INTEGER_M :: ILISSE(JPNCH)
 CHARACTER CLNOMC*16, CLNOMF*10, CLFORM*12
+CHARACTER CLPRE(JPNCH)*8, CLSUF(JPNCH)*12
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IARI, IARP, ICO, IDATX, IDATY, IFLD, IINF, ILENE, ILENT,&
-           & IMES, INIQ, INIV, INJQ, INUM, IREP, JF, J, JJ
+           & IMES, INIQ, INIV, INJQ, INUM, IOS, IREP, ITP, JF, J, JJ
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLCOSP, LLIMST, LLPOLE
+LOGICAL :: LLCOSP, LLIMST, LLPOLE, LLDATA, LLOPEN
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZEPS, ZSCALE
-
+REAL_B :: ZEPS, ZSCALE, ZURBN
 
 !     ------------------------------------------------------------------
 !*
@@ -96,6 +103,7 @@ REAL_B :: ZEPS, ZSCALE
 
 ZEPS=1.E-10_JPRB
 ZSCALE=100._JPRB
+ZURBN=5.E-3_JPRB
 
 !     Grids.
 
@@ -109,10 +117,35 @@ IDATY=NDATY+2*JPBY
 ILENE=0
 CALL GEO923(NPINT,ILENE,ZBO,ZLONG,ZMU,ZSLA,ZSLO,ZCLO)
 
-!     Arpege fields/files identifiers
+!     Arpege fields
 
 INIV=0
 LLCOSP=.FALSE.
+DO JF=1,4
+  CLPRE(JF)='SURF    '
+ENDDO
+CLSUF(1)='AEROS.SEA   '
+CLSUF(2)='AEROS.LAND  '
+CLSUF(3)='AEROS.URBAN '
+CLSUF(4)='AEROS.DESERT'
+DO JF=1,JPNCH
+  DO J=1,NDLON*NDGL
+    ZS(J,JF)=_ZERO_
+  ENDDO
+ENDDO
+
+!     Smoothing of aerosols (to be tuned)
+
+ILISSE(1)=30
+ILISSE(2)=40
+ILISSE(3)=10
+ILISSE(4)=30
+ZPORT(1)=1.E+6_JPRB
+ZPORT(2)=1.E+6_JPRB
+ZPORT(3)=1.E+6_JPRB
+ZPORT(4)=1.E+6_JPRB
+
+!     Arpege file identifiers
 
 INUM=3
 IREP=0
@@ -145,33 +178,50 @@ ENDIF
 CALL FAITOU(IREP,INUM,.TRUE.,CLNOMF,'OLD',.TRUE.,LLIMST,&
            &IMES,IARP,IARI,CLNOMC)
 CALL CHIEN(CLNOMC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,&
-          &NDGL,NDLON,NLOEN,NMEN,RMU,NHTYP,NFLEV,VP00,VALH,VBH,&
+          &NDGL,NDLON,NLOENG,NMENG,RMU,NHTYP,NFLEVG,VP00,VALH,VBH,&
           &NQUAD,IINF,NDGSA,NDGEN,ZEPS,LLPOLE,NULOUT)
 IF (LLPOLE) CALL ABOR1(' CLIM. FILES MUST NOT HAVE POLES !')
 
-!     Data
+!     External input data (if any)
 
+LLDATA=.FALSE.
+LLOPEN=.FALSE.
+IOS= 0
+INQUIRE(FILE='aero_GL',IOSTAT=IOS,EXIST=LLDATA,OPENED=LLOPEN)
+LLDATA= LLDATA .AND. (IOS == 0) .AND. .NOT.LLOPEN
+
+IF (LLDATA) THEN
+  OPEN(UNIT=11,FILE='aero_GL',FORM=CLFORM)
+  GO TO 300
+ELSE
+  GO TO 400
+ENDIF
 
 !     ------------------------------------------------------------------
 !*
 !     3. READ AND INTERPOLATE DATA.
 !        --------------------------
 
+300   CONTINUE
+WRITE(NULOUT,'('' INCLIR : AEROSOL FIELDS INTERPOLATED'')')
+
 !     Allocate temporary space
 
 ALLOCATE ( ZFLD(IDATX,IDATY) )
+ALLOCATE ( ZZLA(NDATY) )
+ALLOCATE ( ZZLO(NDATX) )
 
 !     Read file header
 
 READ(11,9901) ZZLA
 READ(11,9901) ZZLO
+9901 FORMAT(5F15.4)
 
 !     Loop on fields
 
 DO JF=1,JPNCH
 
 !     Read and scale data
-
   ZFLD(:,:)=_ZERO_
   DO JJ=JPBY+1,JPBY+NDATY
     READ (11,9902) (ZFLD(J,JJ),J=JPBX+1,JPBX+NDATX)
@@ -179,31 +229,89 @@ DO JF=1,JPNCH
   ZFLD(:,:)=ZFLD(:,:)/ZSCALE
 
 !     Horizontal interpolation (12 points)
-
   IFLD=1
   CALL INTER2(NDGL,NDLON,IDATY,IDATX,IFLD,NPINT,ILENE,ICO,INJQ,INIQ,&
-             &NLOEN(1),ILENT,ZS(1,JF),ZFLD,ZSLA,ZSLO,ZCLO)
+             &NLOENG(1),ILENT,ZS(1,JF),ZFLD,ZSLA,ZSLO,ZCLO)
 
 ENDDO
+9902 FORMAT(12F6.2)
 
 !     Deallocate temporary space
 
 DEALLOCATE ( ZFLD )
+DEALLOCATE ( ZZLA )
+DEALLOCATE ( ZZLO )
 
-9901 FORMAT(5F15.4)
-9902 FORMAT(12F6.2)
+!     Close input file
+
+CLOSE(11)
+GO TO 500
 
 !     ------------------------------------------------------------------
 !*
-!     3. WRITE FIELDS.
+!     4. COMPUTE FIELDS.
+!        ---------------
+
+400   CONTINUE
+WRITE(NULOUT,'('' INCLIR : AEROSOL FIELDS COMPUTED'')')
+
+!     Allocate temporary space
+
+ALLOCATE ( ZDUM(NDGL*NDLON) )
+ALLOCATE ( ZURB(NDGL*NDLON) )
+ALLOCATE ( ZVGX(NDGL*NDLON) )
+ALLOCATE ( ZITP(NDGL*NDLON) )
+ALLOCATE ( ZALB(NDGL*NDLON) )
+
+!     Read surface characteristics
+
+CALL FACILE(IREP,INUM,'SURF',INIV,'PROP.URBANIS',ZURB,LLCOSP)
+CALL FACILE(IREP,INUM,'SURF',INIV,'PROP.VEG.MAX',ZVGX,LLCOSP)
+CALL FACILE(IREP,INUM,'SURF',INIV,'IND.VEG.DOMI',ZITP,LLCOSP)
+CALL FACILE(IREP,INUM,'SURF',INIV,'ALBEDO      ',ZALB,LLCOSP)
+
+!     Compute and smooth aerosols distribution
+
+DO J=1,ILENE
+  ZDUM(J)=0.
+  ITP=NINT(ZITP(J))
+  IF (ZURB(J) > ZURBN) &
+   &ZS(J,3)=_ONE_
+  IF ((ITP == NTPMER .OR. ITP == NTPLAC) .AND. ZALB(J) < SALBB) &
+   &ZS(J,1)= _ONE_
+  IF (ITP /= NTPMER .AND. ITP /= NTPLAC .AND. ITP /= NTPGLA) &
+   &ZS(J,2)= _ONE_
+  IF (ITP == NTPDES .AND. ZVGX(J) < SVEG ) &
+   &ZS(J,4)= _ONE_ 
+ENDDO
+
+DO JF=1,JPNCH
+  DO J=1,ILISSE(JF)
+    CALL LISLAP(ZS(1,JF),NLOENG(1),NDGL,NDLON,ILENE,ZLONG,ZBO,FACDI,&
+               &ZDUM,SMASK,ZPORT(JF))
+  ENDDO
+ENDDO     
+
+!     Deallocate temporary space
+
+DEALLOCATE ( ZDUM )
+DEALLOCATE ( ZURB )
+DEALLOCATE ( ZVGX )
+DEALLOCATE ( ZITP )
+DEALLOCATE ( ZALB )
+
+!     ------------------------------------------------------------------
+!*
+!     5. WRITE FIELDS.
 !        -------------
+
+500  CONTINUE
 
 !     Write fields
 
-CALL FAIENC (IREP,INUM,'SURF',INIV,'AEROS.SEA   ',ZS(1,1),LLCOSP)
-CALL FAIENC (IREP,INUM,'SURF',INIV,'AEROS.LAND  ',ZS(1,2),LLCOSP)
-CALL FAIENC (IREP,INUM,'SURF',INIV,'AEROS.URBAN ',ZS(1,3),LLCOSP)
-CALL FAIENC (IREP,INUM,'SURF',INIV,'AEROS.DESERT',ZS(1,4),LLCOSP)
+DO JF=1,JPNCH
+  CALL FAIENC (IREP,INUM,CLPRE(JF),INIV,CLSUF(JF),ZS(1,JF),LLCOSP)
+ENDDO
 
 !     Close Arpege file
 

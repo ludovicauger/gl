@@ -13,7 +13,11 @@ SAVE
 !*    COMDECK YOMCMHDR - CMA HEADER FORMAT
 
 !        D. VASILJEVIC     ECMWF   08/09/1994
-
+!
+!**   MODIFICATIONS
+!     -------------
+!     Niels Bormann        22/06/2001 : Added coldest cluster temp for satob
+!
 
 !*     YOMCMHF - FIXED PART CMA HEADER FORMAT
 
@@ -293,6 +297,7 @@ INTEGER_M :: NCMRBLOC ! BITMAP bit1:blacklisted@STATUS_t
 !               NCMSBCMM     I     CLOUD MOTION COMP. METHOD
 !               NCMSBIUP     I     INS. DATA USED IN PROC.
 !               NCMSBDPT     I     DATA PROC. TECHNIQUE USED
+!               NCM_tb_AT_satob I  COLDEST CLUSTER TEMPERATURE
 !               NCMSBQI1     I     QUALITY INDICATOR 1
 !               NCMSBQI2     I     QUALITY INDICATOR 2
 !               NCMSBQI3     I     QUALITY INDICATOR 3
@@ -599,6 +604,7 @@ INTEGER_M :: NCMHOBAP          ! ROBHDR pk9real:baroht@hdr
 INTEGER_M :: NCMSBCMM          ! SATHDR pk9int:comp_method@satob
 INTEGER_M :: NCMSBIUP          ! SATHDR pk9int:instdata@satob
 INTEGER_M :: NCMSBDPT          ! SATHDR pk9int:dataproc@satob
+INTEGER_M :: NCM_tb_AT_satob   ! SATHDR pk9int:tb@satob
 INTEGER_M :: NCMSBQI1          ! SATHDR pk9int:QI_1@satob
 INTEGER_M :: NCMSBQI2          ! SATHDR pk9int:QI_2@satob
 INTEGER_M :: NCMSBQI3          ! SATHDR pk9int:QI_3@satob

@@ -85,6 +85,7 @@ SUBROUTINE RADINA &
 !        JJMorcrette 990128 : sunshine duration
 !        JJMorcrette 990128 : sunshine duration
 !        99-05-25   JJMorcrette  Revised aerosols
+!        01-11-08   JJMorcrette  Safety checks
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -213,17 +214,21 @@ ENDDO
 ! 300 CONTINUE
 
 DO JL=KIDIA,KFDIA
-  ZAMU0(JL)=RRAE/(SQRT(PMU0(JL)**2+ZCRAE)-PMU0(JL))
+  IF (PMU0(JL) > 1.E-10_JPRB) THEN
+    ZAMU0(JL)=RRAE/(SQRT(PMU0(JL)**2+ZCRAE)-PMU0(JL))
+  ELSE
+    ZAMU0(JL)= RRAE/SQRT(ZCRAE)
+  END IF  
 ENDDO
 
 !*           3.3     SECURITY COMPUTATIONS FOR CRITICAL VARIABLES.
 
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
-    IF (PCLFR(JL,JK) <= REPCLC) THEN
-      PCLFR(JL,JK) = REPCLC
-    ELSEIF (PCLFR(JL,JK) > (_ONE_-REPCLC)) THEN
-      PCLFR(JL,JK) = _ONE_- REPCLC
+    IF (PCLFR(JL,JK) < _ZERO_ ) THEN
+      PCLFR(JL,JK) = _ZERO_
+    ELSEIF (PCLFR(JL,JK) > _ONE_ ) THEN
+      PCLFR(JL,JK) = _ONE_
     ENDIF
     IF (PQS(JL,JK) <= _TWO_*REPH2O) THEN
       PQS(JL,JK) = _TWO_*REPH2O

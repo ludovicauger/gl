@@ -1,0 +1,16 @@
+MODULE   COMIDSAT
+#include "tsmbkind.h" 
+
+! Brett Harris (Jun  97)
+! Rose Munro   (July 97) Changed to include satellite series as well as id
+       USE PARAM_1DVAR, ONLY : JPTSERIES_USED,JPTSATID_USED,&
+       JPTSUBTYPE_USED
+
+      INTEGER_M :: NSERIES                                     ! COMIDSAT
+      INTEGER_M :: NSATID(JPTSERIES_USED)
+      INTEGER_M :: NSUBTYPE(JPTSERIES_USED)
+      INTEGER_M :: KSERIES(JPTSERIES_USED)
+      INTEGER_M :: KSATID(JPTSERIES_USED,JPTSATID_USED)
+      INTEGER_M :: KSUBTYPE(JPTSERIES_USED, JPTSUBTYPE_USED)
+
+END MODULE  COMIDSAT

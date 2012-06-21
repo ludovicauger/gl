@@ -1,5 +1,5 @@
 SUBROUTINE SC2CGAPTC(LDRCOEF,LDIORC &
-                    &,LDRETC,LDWRTC,LDRETCFOU,LDWRTCFOU &
+                    &,LDRETCFOU,LDWRTCFOU &
                     &,KRAB3C,KRAB4C,KRAB6C,KRAB3N,KRAB4N,KRAB6N &
                     &,KRAT1C,KRAT2C,KRAT3C,KRAT4C,KRAT5C &
                     &,KRAT1N,KRAT2N,KRAT3N,KRAT4N,KRAT5N &
@@ -29,8 +29,6 @@ USE YOMDIM   , ONLY : NFLEVG, NUNDEFLD, NGTC
 !          INPUT:
 !           LDRCOEF    - write out and read the g.p. radiation coefs in file.
 !           LDIORC     - write out and read the g.p. radiation coefs in-core.
-!           LDRETC     - read the spectral radiation coefs in file.
-!           LDWRTC     - write the spectral radiation coefs in file.
 !           LDRETCFOU  - read the Fourier radiation coefs in file.
 !           LDWRTCFOU  - write the Fourier radiation coefs in file.
 
@@ -116,7 +114,7 @@ USE YOMDIM   , ONLY : NFLEVG, NUNDEFLD, NGTC
 IMPLICIT NONE
 
 ! INPUT:
-LOGICAL,INTENT(IN) :: LDRCOEF,LDIORC,LDRETC,LDWRTC,LDRETCFOU,LDWRTCFOU
+LOGICAL,INTENT(IN) :: LDRCOEF,LDIORC,LDRETCFOU,LDWRTCFOU
 
 ! OUTPUT:
 INTEGER_M,INTENT(OUT) :: KRAB3C,KRAB4C,KRAB6C,KRAB3N,KRAB4N,KRAB6N
@@ -159,7 +157,7 @@ IPTR=1
 !*       1.    FULL LEVELS (LAYERS) COEFFICIENTS.
 !              ----------------------------------
 
-IF (LDRETC.OR.LDWRTC.OR.LDRETCFOU.OR.LDWRTCFOU.OR.LDRCOEF.OR.LDIORC) THEN
+IF (LDRETCFOU.OR.LDWRTCFOU.OR.LDRCOEF.OR.LDIORC) THEN
 
 !     1.01  Clear-sky parallel/diffuse reflectivity on layers (code 'RAB3C').
 !           Equivalent coefficients from bottom to given layer.
@@ -270,7 +268,7 @@ ENDIF
 !*       2.    HALF LEVELS (INTERLAYERS) COEFFICIENTS.
 !              ---------------------------------------
 
-IF (LDRETC.OR.LDWRTC.OR.LDRETCFOU.OR.LDWRTCFOU.OR.LDRCOEF.OR.LDIORC) THEN
+IF (LDRETCFOU.OR.LDWRTCFOU.OR.LDRCOEF.OR.LDIORC) THEN
 
 !     2.01  Transmission coefficients matrix for thermal radiation
 !           for clear sky on interlayers (code 'AC').

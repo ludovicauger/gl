@@ -1,0 +1,128 @@
+%manual
+DESCRIPTION
+
+  logfiles - Prepare compressed tarfile of outputs.
+             lag and make families only: save in ecfs
+             ocean suite: save in ecfs using modified structure
+
+  Runs on styx
+
+DEPENDS ON
+
+  All other tasks in the family.
+  Run as the last task in the family.
+
+CONSOLE
+
+  The lag and make family versions use ecfs. If there is an ecfs problem,
+  solve that first before rerunning the task.
+     
+METAPPS
+
+  Try to save the file manually. Or rename it to be saved
+  next day.
+
+%end
+%include <qsub.h>
+# QSUB -lT 500
+# QSUB -lt 500
+# QSUB -lM 50mb
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  
+#========================================================================
+date=%YMD%
+name=%FAMILY1%
+fs=$(echo %FAMILY% | cut -d/ -f2)
+dir=%SMSOUT%$(dirname %SMSNAME% | cut -d/ -f1,2,3,4)
+
+fullfs=$(echo %FAMILY% | cut -d/ -f2-)
+if [ $fs = $fullfs ] ; then
+  ocfs=$fs
+else
+  ocfs=$(dirname %FAMILY% | cut -d/ -f2-)
+fi
+
+cd %SMSOUT%$(dirname %SMSNAME%)
+
+#  sleep necessary to ensure that explog mechanism has time to transfer the output
+sleep 50
+
+# Create the tar file (oc type needs different strategy)
+
+if [[ $fs = oc ]] ; then
+  tar -cvf - . | compress > ../$name.$date.tar.Z
+  mv ../$name.$date.tar.Z    ./$name.$date.tar.Z
+  dir='.'
+else
+  if [[ `pwd` = $dir ]] ; then
+    tar -cvf - . | compress > ../$name.$date.tar.Z
+    mv ../$name.$date.tar.Z $dir/$name.$date.tar.Z
+  else
+    tar -cvf - . | compress > $dir/$name.$date.tar.Z
+  fi
+fi
+
+
+if [[ $name = @(make|endofmonth) ]] && [[ $fs != oc ]] ; then
+  ecp -o $dir/$name.$date.tar.Z ec:$FSROOT/$EXPVER/log/${fs}/${name}.$date.tar.Z
+  if [[ $CLASS = e4 ]] ; then
+    echmod 644 ec:$FSROOT/$EXPVER/log/${fs}/${name}.$date.tar.Z
+  fi
+  rm -f $dir/$name.$date.tar.Z
+fi
+
+if [ $FSFAMILY = /an ] ; then
+  if [[ $name = lag ]] ; then
+    family_list="obs main lag"
+    [[ $CLASS = e4 ]] && family_list="$family_list era40obs"
+    for fam in ${family_list} ; do
+      ecp -o $dir/$fam.$date.tar.Z ec:$FSROOT/$EXPVER/log/${fs}/$fam.$date.tar.Z
+      if [[ $CLASS = e4 ]] ; then
+        echmod 644 ec:$FSROOT/$EXPVER/log/${fs}/${fam}.$date.tar.Z
+      fi
+      rm -f $dir/$fam.$date.tar.Z
+      rm -rf $dir/$fam.$date.{00,06,12,18}
+    done
+
+    cd $PSDIR
+    tar -cf - $EXPVER${date}* | compress > $EXPVER.tar.Z
+    ecp -o $EXPVER.tar.Z ec:$FSROOT/$EXPVER/ps/${fs}/$date.tar.Z
+    if [[ $CLASS = e4 ]] ; then
+      echmod 644 ec:$FSROOT/$EXPVER/ps/${fs}/$date.tar.Z
+    fi
+    rm $EXPVER.tar.Z
+
+    rm -rf %SMSOUT%$(dirname %SMSNAME%)/{00,06,12,18}
+
+  elif [[ $name != @(make|endofmonth) ]] ; then
+    hour_list=$( ls -1 %SMSOUT%$(dirname %SMSNAME%) | grep '^[0-9][0-9]$' )
+    for hour in ${hour_list} ; do
+      rm  -rf  $dir/$name.$date.$hour
+      mv  %SMSOUT%$(dirname %SMSNAME%)/$hour \
+          $dir/$name.$date.$hour
+    done
+  fi
+else
+  if [[ `echo $name | cut -c1-3` = lag ]] ; then
+    cd $dir
+    tar -cvf - *.$date.tar.Z > new.tar
+    ecp -o new.tar ec:$FSROOT/$EXPVER/log/${fs}/list.$date.tar
+    if [[ $CLASS = e4 ]] ; then
+      echmod 644 ec:$FSROOT/$EXPVER/log/${fs}/list.$date.tar
+    fi
+    /bin/rm -f *.$date.tar.Z new.tar
+  fi
+fi
+
+if [[ $fs = oc ]] ; then
+  ecp -o ./$name.$date.tar.Z ec:$FSROOT/$EXPVER/log/${ocfs}/${name}.$date.tar.Z
+  rm  -f ./$name.$date.tar.Z
+fi
+
+%include <endt.h>

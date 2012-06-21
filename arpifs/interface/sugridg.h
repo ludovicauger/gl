@@ -9,15 +9,14 @@ USE YOMDPHY  , ONLY : NGPP     ,NVOC     ,NVSO     ,NVEG     ,&
             &NVSC     ,NVSG     ,NVRS     ,NVWV     ,NVXP     ,&
             &NVXP2    ,NCOC     ,NCSS     ,NCSV     ,NCSN     ,&
             &NCWV     ,NCXP     ,NVSF     ,NVCLIP
-USE YOMCT0   , ONLY : LFPART2  ,NPROC    ,NPRGPNS  ,NPRGPEW  ,&
-            &LGPOROG
+USE YOMCT0   , ONLY : LFPART2  ,NPROC    ,NPRGPNS  ,NPRGPEW
 USE YOMLUN   , ONLY : NULOUT   ,NINIGG
 USE YOMGEM   , ONLY : NLOENG   ,NSTAGP   ,NHTYP    ,&
             &NGPTOTG  ,NGPTOTMX ,NBDYSZ
 USE YOMPHYDS , ONLY : NOCEANGB ,NSOILBGB ,NVEGETGB ,NSNOWCGB ,&
             &NSNOWGGB ,NRESVRGB ,NWAVESGB ,NEXTRPGB ,NXTRP2GB ,&
             &NVARSFGB ,NVCLIPGB ,NFLDPTP
-USE YOMGRB   , ONLY : NGRBZ    ,NGRBSTL1
+USE YOMGRB   , ONLY : NGRBZ    ,NGRBSTL1 ,NGRBBLH
 USE YOMOP    , ONLY : CFNIGG   ,CFNPL    ,CFNGGG
 USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,NSTRIN   ,NFLDIN   ,&
             &NINTYPE  ,NCOMBFLEN
@@ -50,6 +49,7 @@ USE MPL_MODULE
 !               LDINOR  - switch for initializing the orography
 !               LDSPOR  - switch indicating whether spectral orography
 !                         field has been read
+!               PBLH    - boundary-layer height (optional)
 !        Implicit arguments :
 !        --------------------
 
@@ -80,7 +80,7 @@ USE MPL_MODULE
 !    R. El Khatib : 99-12-28 remove poles rows
 !        Modified : 99-03-26 J. Teixeira (Surface tiling)
 !        Modified : 00-09-01 by D.Dent : MPE to MPL conversion
-         Modified : 00-10-26 M.Fisher : optional argument PBLH
+!        Modified : 00-10-26 M.Fisher : added optional argument PBLH
 !     ------------------------------------------------------------------
 #endif
 
@@ -103,6 +103,6 @@ LOGICAL LDSPOR
 
 REAL_B :: PFIELD(:,:)
 REAL_B :: PSPOR(:)
-REAL_B, INTENT(OUT), OPTIONAL :: PBLH(:)
+REAL_B, INTENT(OUT), OPTIONAL :: PBLH(NBDYSZ)
 
 END SUBROUTINE SUGRIDG

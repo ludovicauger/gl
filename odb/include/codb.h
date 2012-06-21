@@ -61,6 +61,7 @@ GEN_GET(const int *handle,
   int Scalef = *scalef;
   int Nrows_total = 0;
   ODB_Pool *p;
+  int it = get_thread_id_();
   DECL_FTN_CHAR(dataname);
 
   ALLOC_FTN_CHAR(dataname);
@@ -69,15 +70,15 @@ GEN_GET(const int *handle,
 
   FORPOOL {
     if (MATCHING) {
-      ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, p_dataname);
+      ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, it, p_dataname);
 
       if (pf) {
 	void *data = pf->data;
 	int nr, nc, noffset;
+	int pool = p->poolno;
 	
 	pf->dim(data, &nr, &nc, &noffset, ProcID);
 	
-	/* if (Ncols < nc) { rc = -1; goto finish; } */
 	if (Ncols < nc) nc = Ncols;
 	
 	Nrows -= nr;
@@ -86,26 +87,26 @@ GEN_GET(const int *handle,
 	
 	if (nr > 0) {
 	  int Inc = GEN_INC;
-	  int pool = p->poolno;
+	  int count = nr;
 	  
 	  rc = pf->GEN_GETFUNC(data, d, 
 			       LdimD, Doffset + LdimD, 
 			       nr, nc, ProcID, flag);
 	  
-	  if (rc < 0) goto finish;
+	  if (rc != count) { rc = -3; goto finish; }
 	  
 	  {
 	    int k1 = 0;
 	    int k2 = rc;
 	    
 	    codb_put_control_word_((uint *)d, 
-			 &Inc, 
-			 &k1, 
-			 &k2, 
-			 &Doffset, 
-			 &pool, 
-			 &Scalef, 
-			 &noffset);
+				   &Inc, 
+				   &k1, 
+				   &k2, 
+				   &Doffset, 
+				   &pool, 
+				   &Scalef, 
+				   &noffset);
 	  }
 	  
 	  Nrows_total += rc;
@@ -152,8 +153,9 @@ GEN_PUT(const int *handle,
   int Scalef = *scalef;
   int Nrows_total = 0;
   int k1 = Doffset;
-  int k2 = Doffset + Nrows;
+  int k2 = Nrows;
   ODB_Pool *p;
+  int it = get_thread_id_();
   DECL_FTN_CHAR(dataname);
 
   ALLOC_FTN_CHAR(dataname);
@@ -162,32 +164,31 @@ GEN_PUT(const int *handle,
 
   FORPOOL {
     if (MATCHING) {
-      ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, p_dataname);
+      ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, it, p_dataname);
 
       if (pf) {
 	void *data = pf->data;
 	boolean is_table = pf->is_table;
 	int nr, nc;
-	int poolno = p->poolno;
+	int pool = p->poolno;
 	int count = 0;
 	int Inc = GEN_INC;
 	int Npools = 1;
-	int Doffset = 0;
+	int offset = 0;
 
 	codb_get_pool_count_((uint *)d, 
 			     &Inc, 
 			     &k1, 
 			     &k2,
-			     &Doffset,
+			     &offset,
 			     &Npools, 
-			     &poolno, 
+			     &pool, 
 			     &Scalef,
 			     &count);
-	
+
 	if (count > 0) {
 	  pf->dim(data, &nr, &nc, NULL, ProcID);
 	  
-	  /* if (Ncols < nc) { rc = -1; goto finish; } */
 	  if (Ncols < nc) nc = Ncols;
 	  
 	  if (is_table) {
@@ -203,7 +204,7 @@ GEN_PUT(const int *handle,
 			       LdimD, Doffset + LdimD, 
 			       nr, nc, ProcID, flag);
 	  
-	  if (rc < 0) goto finish;
+	  if (rc != count) { rc = -3; goto finish; }
 	    
 	  Nrows_total += count;
 	  Doffset += count;

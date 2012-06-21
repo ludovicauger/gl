@@ -101,8 +101,9 @@ SUBROUTINE GEOSRIN (KN,&
 
 !     MODIFICATIONS
 !     -------------
-
-
+!     28/8/2001 Christina Kopken, stc : input of percent of clear pixels
+!                  within CSR quadrant. 
+!
 !-----------------------------------------------------------------------
 
 
@@ -138,12 +139,19 @@ USE YOMSTRE  , ONLY : RCLEAR   ,RPCLOU   ,RCLOUD   ,NCLEAR   ,&
             &NPCLOU   ,NCLOUD
 USE YOMIOD   , ONLY : NOUT
 
-
 !-----------------------------------------------------------------------
-
 
 IMPLICIT NONE
 
+!-----------------------------------------------------------------------
+! Positions for clear information hardcoded here for ease (instead of 
+! in common COMBUFR, defined in setbsato.F90), since modifications in 
+! make_cma are outdated by end of year 2001 anyway.
+!-----------------------------------------------------------------------
+INTEGER_M, PARAMETER ::   &
+  NBCLSPOS=24     , &! start of percent clear/cloudy section in BUFR
+  NBTOCLSL=5      , &! number of lines per radiance/channel
+  NBCLPOS =4         ! position of percent clear info within those lines
 
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KBCDSQNO
@@ -202,6 +210,7 @@ INTEGER_M :: IAIRFP, IALFLG, IDATEV2, IDAY, IDTFLG, IEV2WR,&
              &IFOV, IHOUR, ILNFLG, ILTFLG, IMIN, IMONTH, &
              &INOBDYE, INSSPEC, INSTYP, IOBCHAR, &
              &IOBDATE, IOBSFL, IOBTIME, IOFFSET, IRADFLG, &
+             &ICLEAR , &
              &IREPEV2, IREPILE, IREPLEN, IRETTYP, ISAB, &
              &ISAZ, ISCHAN, ISCL, ISDPT, ISEC, ISINS, ISOB, &
              &ISOZ, ISSI, ISTH, ISTID, ITMFLG, ITMO100, &
@@ -217,6 +226,7 @@ CHARACTER*8 :: CLSTID
 !     LOCAL REAL SCALARS
 REAL_B :: ZALT, ZFOV, ZLAT, ZLATCM, ZLEFTTM, ZLON, ZLONCM, &
           &ZRAD, ZSD, ZRADFERR, ZRADOERR, ZRADRERR, ZRADPERR, &
+          &ZCLEAR, ZPRESSRL ,&
           &ZRIGHTM, ZSAB, ZSAZ, ZSCL, ZSOB, ZSOZ, ZSSI, ZSTH, &
           &ZTIMDIF, ZVERCO, ZWEIGHT, PCONF, PDD, PFF, PTARG  
 
@@ -585,21 +595,23 @@ DO JRADS = 1 , NBTONORS(KBCDSQNO,KBOTSQNO)
   IOFFSET = (JRADS-1)*NBTORASL(KBCDSQNO,KBOTSQNO)&
    &+NBEBTPOS(KBCDSQNO,KBOTSQNO)-1
 
-!*          5.2.2       GET ?
-
+!*          5.2.2       GET POSITION FOR PERCENT CLEAR INFO FOR RADIANCE
+  ICLEAR = NBCLSPOS + (JRADS-1)*NBTOCLSL + NBCLPOS - 1
+! write(nout,'('' geosrin '',i5)') iclear
 
 !*          5.2.3       GET RADIANCE
 
   ZRAD      = RMDI
+  ZCLEAR    = RMDI
   IRADFLG   = 0
   ZSD       = RMDI
   LLBIASCRT = .FALSE.
   IF(NBUFRVSE( 50,KBCDSQNO,KBOTSQNO) == 0)             GO TO 530
   CALL GETGRADI(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,&
    &KFLPOS,KSDPOS,KSBPOS,KN,PVALUES,KDIM1,KDIM2,&
-   &LLQC,LLSD,LLBIAS,IOFFSET,ZRAD,IRADFLG,ZSD,LLBIASCRT)
+   &LLQC,LLSD,LLBIAS,IOFFSET,ZRAD,ICLEAR,ZCLEAR,IRADFLG,ZSD,LLBIASCRT)
 
-! write(nout,'('' zrad, zsd,IRADFLG '',2f10.2,i5)') zrad, zsd,IRADFLG
+! write(nout,'('' zrad, zsd,IRADFLG '',3f10.2,i5)') zrad,zclear,zsd,IRADFLG
 
 !*          5.3         RADIANCE CMA BODY CREATION
 
@@ -611,7 +623,8 @@ DO JRADS = 1 , NBTONORS(KBCDSQNO,KBOTSQNO)
 
   IF(ZRAD   /= RMDI)           THEN
     IVFLG  = IRADFLG
-    ZRADRERR = ZSD
+    ZRADRERR = ZSD     ! standard deviation of TB is stored in respres. error
+    ZPRESSRL = ZCLEAR  ! percent clear of TB is stored in 2nd pressure ref level
     IVNM   = NVNUMB( 50)
 
 
@@ -622,7 +635,7 @@ DO JRADS = 1 , NBTONORS(KBCDSQNO,KBOTSQNO)
     CALL GEOSBE(KCOBTYP ,KCCDTYP ,KCOBSQNO,KCCDSQNO,INOBDYE ,&
       &PREPORT ,KREPORT ,IREPLEN ,KHEADERL,&
       &PBODYE  ,KBODYE  ,KBODYEL ,KBODYEFL,KBODYERL,KBODYETL,&
-      &IVNM    ,NTOVCVC ,ZVERCO  ,RMDI    ,ZRAD    ,&
+      &IVNM    ,NTOVCVC ,ZVERCO  ,ZPRESSRL,ZRAD    ,&
       &ZRADOERR,ZRADRERR,ZRADPERR,ZRADFERR,IVERFL  ,&
       &IVFLG   ,IDATEV2)
 ! write(nout,'('' Done GEOSBE '')')

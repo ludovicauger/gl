@@ -17,6 +17,10 @@ SAVE
 ! LSYNCSTATS - TRUE for syncronization (call to barrier) at the 
 !              start of timing event
 ! LDETAILED_STATS - TRUE for more detail in output
+! LSTATS_OMP - TRUE for gathering timing statistics on OpenMP regions
+!                 1001-1999
+! LSTATS_COMMS - TRUE for gathering detailed timing of Message passing
+!                 501-1000
 ! NTRACE_STATS    - max number of entries in trace
 ! LTRACE_STATS    - True for trace of all calls to gstats
 ! JPMAXSTAT - max number of separate  timers in gstats
@@ -43,11 +47,13 @@ SAVE
 
 
 LOGICAL :: LSTATS = .TRUE.
+LOGICAL :: LSTATS_OMP = .FALSE.
+LOGICAL :: LSTATS_COMMS = .FALSE.
 LOGICAL :: LSTATSCPU = .TRUE.
 LOGICAL :: LSYNCSTATS = .FALSE.
 LOGICAL :: LDETAILED_STATS = .TRUE.
 LOGICAL :: LTRACE_STATS = .FALSE.
-INTEGER_M,PARAMETER :: JPMAXSTAT=300
+INTEGER_M,PARAMETER :: JPMAXSTAT=2000
 INTEGER_M,PARAMETER :: JPOBCOUNT_BASE=201
 INTEGER_M :: NTRACE_STATS=0
 INTEGER_M :: NCALLS(0:JPMAXSTAT)

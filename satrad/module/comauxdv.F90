@@ -1,0 +1,11 @@
+ MODULE   COMAUXDV
+#include "tsmbkind.h" 
+
+! Brett Harris (Jun 97)
+      USE PARAM_1DVAR, ONLY : JPTSERIES_USED,JPTSUBTYPE_USED,JPTCHAN
+
+      INTEGER_M :: ICNVLIM                                            ! COMAUXDV
+      REAL_B    :: YEMDMP, YNCDMP, YPCDMP, YO3DMP,& 
+      CSTLIM(JPTSERIES_USED,JPTSUBTYPE_USED,JPTCHAN)
+
+ END MODULE COMAUXDV

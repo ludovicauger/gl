@@ -60,18 +60,19 @@ SUBROUTINE RDFPINC
 !     V.Casse        : 99-02     modification suspqlim
 !     Adrian Simmons : 99-10-25  Reinstate humidity inc for dry background
 !     JN Thepaut     : 00-06     disable suspqlim if canari is called after 4dvar
+!      D.Salmond     : 15-10-01  FULLIMP mods
 !     ---------------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMCT0   , ONLY : LSPRT    ,LADJORO  ,LALLOPR ,LCANARI
+USE YOMCT0   , ONLY : LSPRT    ,LALLOPR ,LCANARI, LFULLIMP
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMDIM   , ONLY : NDGL     ,NFLEVL   ,NFLEVG   ,NFGPUA   ,&
             &NFLSUR   ,NSPEC2   ,NS3D     ,NS2D     ,LGPQ     ,&
             &LGPO3    , LCLDPIN
-USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPT      ,SPQ      ,SPSP
-USE YOMNMIA  , ONLY : NITNMI
+USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPT      ,SPQ      ,SPSP, &
+            &SPVOR    ,SPDIV
 USE YOMPHY   , ONLY : LREASUR
 USE YOMGPUAB , ONLY : GPUABUF
 USE YOMAUXB  , ONLY : GAUXBUF
@@ -81,13 +82,14 @@ USE GRIDPOINT_BUFFERS , ONLY : ALLOCATED_GRIDPOINT_BUFFER, &
                              & ALLOCATE_GRIDPOINT_BUFFER,  &
                              & DEALLOCATE_GRIDPOINT_BUFFER
 USE YOMCMA   , ONLY : NRESUPD  
+USE YOMFIMP  , ONLY : SPVORX, SPTX, SPSPX, SPDIVX
+
 
 IMPLICIT NONE
 
 REAL_B :: ZPA3(NFLSUR,NSPEC2,NS3D)
 REAL_B :: ZPA2(NSPEC2,NS2D)
 REAL_B :: ZFTDAT(NSPEC2)
-REAL_B, ALLOCATABLE :: ZZPA3(:,:,:,:), ZZPA2(:,:,:)
 REAL_B, ALLOCATABLE :: ZSQOLD(:,:), ZZSQOLD(:)
 REAL_B, ALLOCATABLE :: ZSTREF(:), ZSQREF(:), ZFQDAT(:)
 REAL_B, ALLOCATABLE :: ZDTREF(:), ZDQREF(:)
@@ -95,6 +97,7 @@ REAL_B, ALLOCATABLE :: ZSPGP0(:), ZTMIN(:)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IFLDS, ILEVI, ITNMI, JFLD, JGL, JJLEV, JLEV, KFIRST, KLAST
+INTEGER_M :: JLOCLV, J
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLCLDPIN, LLCOR, LLIMDRYQ,  LLREASUR, LLSPRT
@@ -108,17 +111,10 @@ INTERFACE
 END INTERFACE
 
 !     ------------------------------------------------------------------
-!*    0.    ALLOCATE TEMPORARY MEMORY FOR SPECTRAL ARRAYS (not CRAY)
-!           --------------------------------------------------------
+!*    0.    ALLOCATE TEMPORARY MEMORY FOR SPECTRAL ARRAYS 
+!           ----------------------------------------------
 
 LLCOR=.NOT.LGPQ .AND..NOT.LECMWF.AND..NOT.(LCANARI.AND.NRESUPD>1)
-IF (.NOT.LECMWF) LLSPRT=.FALSE.
-ALLOCATE(ZZPA3(NFLSUR,NSPEC2,NS3D,2))
-ALLOCATE(ZZPA2(NSPEC2,NS2D,2))
-IF (LALLOPR) THEN
-  WRITE(NULOUT,9990) 'ZZPA3    ',SIZE(ZZPA3),SHAPE(ZZPA3)
-  WRITE(NULOUT,9990) 'ZZPA2    ',SIZE(ZZPA2),SHAPE(ZZPA2)
-ENDIF
 
 !     ------------------------------------------------------------------
 !*    1.    OLD SPECTRAL ARRAY (BG-HR)
@@ -127,10 +123,6 @@ ENDIF
 WRITE(NULOUT,*) ' RDFPINC: NORMS OF HIGH-RES BG'
 CALL SPNORM(0)
 
-!*    1.1   SAVE SPECTRAL FIELDS (BG-HR)
-
-ZZPA3(:,:,:,1)=SPA3(:,:,:)
-IF (NPSP == 1) ZZPA2(:,:,1)=SPA2(:,:)
 
 !*    1.4   IF LGPQ/LGPO3, SAVE GRID-POINT Q/O3 (BG-HR)
 !*          ELSE,    SAVE SPECTRAL Q
@@ -138,7 +130,7 @@ IF (NPSP == 1) ZZPA2(:,:,1)=SPA2(:,:)
 IF(LGPQ.OR.LGPO3) THEN
   IF (.NOT.ALLOCATED_GRIDPOINT_BUFFER(GAUXBUF)) THEN
     CALL ALLOCATE_GRIDPOINT_BUFFER ('GAUXBUF',GAUXBUF,GPUABUF%IFIELDS,&
-           & GPUABUF%IPACK, GPUABUF%IEXPB)
+           & GPUABUF%IPACK)
   ENDIF
   CALL CPGRIDF(GPUABUF,GAUXBUF)
 ELSEIF(LLCOR) THEN
@@ -171,24 +163,9 @@ ENDIF
 
 !*    2.1   INITIALISE AND SAVE nmi(BG-HR)
 
-IF(LADJORO) THEN
-  ITNMI=NITNMI
-  NITNMI=2
-  CALL CMAC
-  NITNMI=ITNMI
-  WRITE(NULOUT,*) ' RDFPINC: NORMS OF NMI(HIGH-RES BG)'
-ELSE
-  WRITE(NULOUT,*) ' RDFPINC: NORMS OF (HIGH-RES BG)'
-ENDIF
+WRITE(NULOUT,*) ' RDFPINC: NORMS OF (HIGH-RES BG)'
 CALL SPNORM(0)
 
-ZZPA3(:,:,:,2)=SPA3(:,:,:)
-IF (NPSP == 1) ZZPA2(:,:,2)=SPA2(:,:)
-
-!*    2.2   Read BG-HR
-
-SPA3(:,:,:)=ZZPA3(:,:,:,1)
-IF (NPSP == 1) SPA2(:,:)=ZZPA2(:,:,1)
 
 !*    2.3   Convert BG-HR to T if necessary.
 
@@ -260,9 +237,6 @@ IF(LGPQ) THEN
   IF (LGPO3) KLAST = KLAST + NFLEVG
   CALL CHGRIDF ('ADD',LLIMDRYQ,2,NFGPUA,KFIRST,KLAST,GAUXBUF,GPUABUF)
   CALL DEALLOCATE_GRIDPOINT_BUFFER(GAUXBUF)
-  IF (LALLOPR) THEN
-    WRITE(NULOUT,9991) 'GAUXBUF  '
-  ENDIF
 ENDIF
 
 !*    3.9   End of AN and BG-LR read. Re-set temporary switches.
@@ -335,42 +309,28 @@ IF(LSPRT) THEN
   CALL SPECRTDM(0)
 ENDIF
 
-!     ------------------------------------------------------------------
-!*    5.    INITIALISE  nmi(BG-HR+delta X), delta X=AN-BG (LR)
-!           otherwise SPA3/SPA2 contains already what we want.
-!           --------------------------------------------------
 
-IF(LADJORO) THEN
-  ITNMI=NITNMI
-  NITNMI=2
-  CALL CMAC
-  NITNMI=ITNMI
+IF(LFULLIMP)THEN
+  DO JLOCLV=1,NFLSUR
+    DO J=1,NSPEC2
+      SPTX(JLOCLV,J)=SPT(JLOCLV,J)
+    ENDDO
+
+    DO J=1,NSPEC2
+      SPVORX(JLOCLV,J)=SPVOR(JLOCLV,J)
+    ENDDO
+
+
+    DO J=1,NSPEC2
+      SPDIVX(JLOCLV,J)=SPDIV(JLOCLV,J)
+    ENDDO
+  ENDDO
+  
+  DO J=1,NSPEC2
+    SPSPX(J)=SPSP(J)
+  ENDDO
+
 ENDIF
-
-!     ------------------------------------------------------------------
-!*    6.    SUM-UP BG-HR + NMITL(delta X)
-!                = BG-HR + NMI(BG-HR + delta X)-NMI(BG-HR)
-!           (i.e. we linearize in the vicinity of BG-HR)
-!           ----------------------------------------------
-
-!*    6.1   READ NMI(BG-HR)
-
-ZPA3(:,:,:)=ZZPA3(:,:,:,2)
-IF (NPSP == 1) ZPA2(:,:)  =ZZPA2(:,:,2)
-
-!*    6.2   COMPUTE NMI(BG-HR + delta X)-NMI(BG-HR)
-
-ZPA3(:,:,:)=SPA3(:,:,:)-ZPA3(:,:,:)
-IF (NPSP == 1) ZPA2(:,:)  =SPA2(:,:)  -ZPA2(:,:)
-
-!*    6.3   COMPUTE Xa = BG-HR + NMI(BG-HR + delta X)-NMI(BG-HR)
-
-SPA3(:,:,:)=ZZPA3(:,:,:,1)
-IF (NPSP == 1) SPA2(:,:)  =ZZPA2(:,:,1)
-
-SPA3(:,:,:)=SPA3(:,:,:)+ZPA3(:,:,:)
-IF (NPSP == 1) SPA2(:,:)  =SPA2(:,:)  +ZPA2(:,:)
-
 
 !     ------------------------------------------------------------------
 !*    7.    Finished
@@ -385,15 +345,6 @@ IF (LGPQ.OR.LGPO3) THEN
   ENDDO
 ENDIF
 
-DEALLOCATE(ZZPA3)
-DEALLOCATE(ZZPA2)
-IF (LALLOPR) THEN
-  WRITE(NULOUT,9991) 'ZZPA3    '
-  WRITE(NULOUT,9991) 'ZZPA2    '
-ENDIF
-
-9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
-9991 FORMAT(1X,'ARRAY ',A10,' DEALLOCATED ')
 
 !     ------------------------------------------------------------------
 RETURN

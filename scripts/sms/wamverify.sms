@@ -1,0 +1,60 @@
+%manual
+  wave model verification job, running on workstation 
+  -produces wave scores
+  -plots the scores 
+%end
+
+%include <qsub.h>
+#=========================================================================
+##.AUTHOR J. Bidlot  23/04/1998 : adaptation from ifsverify
+#=========================================================================
+#  Define environment variables and export them.
+#==========================================================================
+
+#VERIFY_DEBUG=1
+#export VERIFY_DEBUG
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <tmpdir.h>
+
+inidate=`echo $BASETIME | cut -c 1-8`
+inihour=`echo $BASETIME | cut -c 9-10`
+fclength=%FCLENGTH%
+
+#==========================================================================
+
+cat > ./wave_verify << \++end++
+%include <wave_verify>
+++end++
+
+cat > ./wave_scoplot << \++end++
+%include <wave_scoplot>
+++end++
+
+chmod u+x wave_verify wave_scoplot
+
+if [ $fclength -ge 360 ] ; then
+  echo "Skipping scores plotting ....fclen >= 360 "
+else
+  if [ $SCOR = 'yes' ] ; then 
+    wave_verify -x $EXPVER -d $inidate -t $inihour -h $fclength -f $VERFCTYPE \
+                -s $PPFRQ -V $VERFEXPVER -T $VERFTYPE -C $VERFCLASS -e $VERFEXP2 \
+                -a $VERFTYPE2 -c $VERFCLASS2 -v $VERFEXPVER2
+  fi
+
+# Produce plots of scores:
+
+  if [ $SCOP = 'yes' ] ; then
+    ppfrq=$PPFRQ
+    if [ $PPFRQ -lt 12 ] && [ $VERFCLASS = od ] && [ $VERFEXP2 = "1" -o $VERFEXP2 = "0001" ] ; then
+      ppfrq=12
+    fi
+    wave_scoplot -x $EXPVER -y $VERFEXP2 -d $inidate -t $inihour -l $fclength \
+                 -v $VERFCLASS2 -e $VERFEXPVER2 -s $ppfrq -f $VERFCTYPE
+  fi
+fi
+
+%include <endt.h>
+

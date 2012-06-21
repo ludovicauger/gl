@@ -1,0 +1,172 @@
+#if INT_VERSION == 4
+
+#define GEN_TYPE          INTEGER_M
+#define GEN_MSGTYPE       1
+#define GEN_XCHANGE1       ODBMP_iexchange1
+#define GEN_XCHANGE1_NAME 'ODBMP_iexchange1'
+
+#elif REAL_VERSION == 4
+
+#define GEN_TYPE          REAL_M
+#define GEN_MSGTYPE       4
+#define GEN_XCHANGE1       ODBMP_rexchange1
+#define GEN_XCHANGE1_NAME 'ODBMP_rexchange1'
+
+#elif REAL_VERSION == 8
+
+#define GEN_TYPE          REAL_B
+#define GEN_MSGTYPE       8
+#define GEN_XCHANGE1       ODBMP_dexchange1
+#define GEN_XCHANGE1_NAME 'ODBMP_dexchange1'
+
+#else
+
+#error No datatype given
+
+#endif
+
+#if defined(INT_VERSION) || defined(REAL_VERSION)
+
+SUBROUTINE GEN_XCHANGE1 &
+    &(targetPE, &
+    &to, nlastrow, &
+    &from, nrows, ncols, &
+    &takethis)
+USE MPL_MODULE
+implicit none
+
+INTEGER_M, intent(in)    :: targetPE, nrows, ncols
+INTEGER_M, intent(inout) :: nlastrow
+GEN_TYPE, intent(out)  :: to(:,0:)
+GEN_TYPE, intent(in)   :: from(:,0:)
+logical , intent(in)   :: takethis(0:)
+
+INTEGER_M, parameter :: datatype = GEN_MSGTYPE
+INTEGER_M :: msgtag_send, msgtag_recv, j, rc, info(6)
+INTEGER_M :: recv_count, recv_from, recv_tag
+INTEGER_M :: nlastrow_local, freerows
+GEN_TYPE :: zerodata(0)
+logical LLsuppress_send, LLsuppress_recv
+
+
+freerows = size(to,dim=1) - nlastrow
+
+!write(0,'(a1,i2,a,10i8)') &
+!           '#',ODBMP_myproc, ': '// GEN_XCHANGE1_NAME &
+!           //' targetPE, nlastrow, nrows, ncols, freerows, size(to,dim=1), size(from,dim=1)=', &
+!               targetPE, nlastrow, nrows, ncols, freerows, size(to,dim=1), size(from,dim=1)
+
+if (&
+    ((targetPE == ODBMP_myproc) .and. (nrows > 0 .and. freerows < nrows)) .OR. &
+    ((targetPE /= ODBMP_myproc) .and. (freerows < 0))) then
+write(0,*) ODBMP_myproc, ': '// GEN_XCHANGE1_NAME &
+           //' targetPE, nlastrow, nrows, ncols, freerows, size(to,dim=1), size(from,dim=1)=', &
+               targetPE, nlastrow, nrows, ncols, freerows, size(to,dim=1), size(from,dim=1)
+    CALL ODBMP_abort(&
+                     & GEN_XCHANGE1_NAME, &
+                     & 'Insufficient amount of free rows in destination matrix', &
+                     & freerows-nrows)
+endif
+
+if (targetPE == ODBMP_myproc) then
+!== Perform local copying only
+  recv_count = 0
+  if (nrows > 0) then
+    COPY_MYSELF_LOOP: do j=0,ncols
+      if (j > 0 .and. .not. takethis(j)) cycle COPY_MYSELF_LOOP ! Always take col#0, however!
+      to(nlastrow+1:nlastrow+nrows,j) = from(1:nrows,j)
+    enddo COPY_MYSELF_LOOP
+    nlastrow = nlastrow + nrows
+  endif
+  goto 999
+endif
+
+LLsuppress_send=.FALSE.
+LLsuppress_recv=.FALSE.
+nlastrow_local = nlastrow
+COMM_LOOP: do j=0,ncols
+  if (LLsuppress_send .and. LLsuppress_recv) exit COMM_LOOP
+  if (j > 0 .and. .not. takethis(j)) cycle COMM_LOOP ! Always take col#0, however!
+  rc = 0
+  if (LLsuppress_send) goto 2001
+
+  msgtag_send = targetPE * 100 + j
+
+  if (mp_trace) then
+    info(1) = j
+    info(2) = targetPE
+    info(3) = nrows
+    info(4) = msgtag_send
+    info(5) = datatype
+    CALL cODB_trace(-1, 2, &
+        & GEN_XCHANGE1_NAME &
+        & //':send column',info,5)
+  endif
+
+  if (nrows > 0) then
+    CALL mpl_send(from(1:nrows,j),kdest=targetPE,ktag=msgtag_send,kerror=rc)
+  else
+    CALL mpl_send(zerodata,kdest=targetPE,ktag=msgtag_send,kerror=rc)
+    LLsuppress_send = .TRUE. ! Send zero length data once only
+  endif
+
+2001 continue
+  if (LLsuppress_recv) cycle COMM_LOOP
+
+  msgtag_recv = ODBMP_myproc * 100 + j
+
+  if (mp_trace) then
+    info(1) = j
+    info(2) = targetPE
+    info(3) = nrows
+    info(4) = msgtag_recv
+    info(5) = datatype
+    info(6) = rc
+    CALL cODB_trace(-1, 1, &
+        & GEN_XCHANGE1_NAME &
+        & //':send rc/last; begin recv column',info,6)
+  endif
+
+  if (freerows > 0) then
+    CALL mpl_recv(to(nlastrow+1:nlastrow+freerows,j),ksource=targetPE,ktag=msgtag_recv,&
+                 &kount=recv_count,kfrom=recv_from,krecvtag=recv_tag,kerror=rc)
+  else
+    CALL mpl_recv(zerodata,ksource=targetPE,ktag=msgtag_recv,&
+                 &kount=recv_count,kfrom=recv_from,krecvtag=recv_tag,kerror=rc)
+  endif
+
+  if (mp_trace) then
+    info(1) = j
+    info(2) = recv_from
+    info(3) = recv_count
+    info(4) = recv_tag
+    info(5) = nlastrow
+    info(6) = rc
+    CALL cODB_trace(-1, 0, &
+        & GEN_XCHANGE1_NAME &
+        & //':              end recv column',info,6)
+  endif
+
+  if (j == 0) then
+    nlastrow_local = nlastrow_local + recv_count
+    LLsuppress_recv = (recv_count == 0)
+  endif
+enddo COMM_LOOP
+nlastrow = nlastrow_local
+
+999 continue
+!write(0,'(a1,i2,a,10i8)') &
+!           '#',ODBMP_myproc, ': '// GEN_XCHANGE1_NAME &
+!           //' targetPE, nlastrow, recv_count=', &
+!               targetPE, nlastrow, recv_count
+
+END SUBROUTINE GEN_XCHANGE1
+
+#ifndef NO_UNDEF
+#undef GEN_TYPE
+#undef GEN_MSGTYPE
+#undef GEN_XCHANGE1
+#undef GEN_XCHANGE1_NAME
+#endif
+
+#endif

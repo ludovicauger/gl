@@ -1,0 +1,51 @@
+%manual
+NAME
+
+  ssaabs - Build the absolute for surface analysis
+
+DEPENDS ON
+
+  links
+
+DESCRIPTION
+
+  Make the absolute for surface analysis
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+# QSUB -lT 200
+# QSUB -lM 200Mb 
+# QSUB -lV 50Mb
+
+[[ $ARCH != sgimips ]]  &&  TMPDIR=$MRFSDIR
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/mkabs_ssa  <<\_eof_mkabs_ssa
+%include <mkabs_ssa>
+_eof_mkabs_ssa
+
+chmod u+x $TMPDIR/mkabs_ssa
+
+#========================================================================
+#  Link the absolute for surface analysis
+#========================================================================
+
+mkabs_ssa
+
+%include <endt.h>

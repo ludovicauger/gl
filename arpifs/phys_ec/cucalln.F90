@@ -1,5 +1,5 @@
 SUBROUTINE CUCALLN &
-  &(  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV &
+  &(  LDFULLIMP, KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV &
   &,  KSTEP,    KSTART,   LDLAND, LDSLPHY &
   &,  PTSPHY &
   &,  PTM1,     PQM1,     PUM1,     PVM1,    PLITOT &
@@ -127,6 +127,7 @@ SUBROUTINE CUCALLN &
 !             92-09-21 : Update to Cy44      J.-J. MORCRETTE
 !             96-09-20 : Modified to work with diagnostic
 !                        cloud scheme D.GREGORY
+!             15-10-01 : FULLIMP mods D.Salmond 
 
 !----------------------------------------------------------------------
 
@@ -149,6 +150,7 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
+LOGICAL LDFULLIMP
 INTEGER_M :: KFDIA
 INTEGER_M :: KIDIA
 INTEGER_M :: KLEV
@@ -249,7 +251,7 @@ ENDDO
 !*    1.           CALCULATE T,Q AND QS AT MAIN LEVELS
 !*                 -----------------------------------
 
-IF ( LDSLPHY ) THEN
+IF ( LDSLPHY.OR.LDFULLIMP ) THEN
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
       ZTP1(JL,JK)=PTM1(JL,JK)

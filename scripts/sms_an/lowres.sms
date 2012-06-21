@@ -1,0 +1,64 @@
+%manual
+DESCRIPTION
+
+  lowres - Use fullpos to interpolate the high resolution data to lower
+           resolution for variational analysis
+
+           This runs immediately after vardata
+
+DEPENDS ON
+
+  vardata
+
+CONSOLE
+
+  Call METAPPS immediately
+     
+METAPS 
+
+%end
+%include <qsub.h>
+%include <qsub_job.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+# I am file lowres.sms and I come from /cc/rd/scripts/sms_an/
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/inter_fp  <<\_eof_inter_fp
+%include <inter_fp>
+_eof_inter_fp
+
+cat  >$TMPDIR/lowres_fp  <<\_eof_lowres_fp
+%include <lowres_fp>
+_eof_lowres_fp
+
+cat  >$TMPDIR/mknam_fp  <<\_eof_mknam_fp
+%include <mknam_fp>
+_eof_mknam_fp
+
+cat  >$TMPDIR/run_fp  <<\_eof_run_fp
+%include <run_fp>
+_eof_run_fp
+
+cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
+%include <run_parallel>
+_eof_run_parallel
+
+chmod u+x $TMPDIR/*
+
+[[ $ARCH != fujitsu ]] && export NPES=4
+
+%include <tmpdir.h>
+
+#========================================================================
+#  Interpolate data
+#========================================================================
+
+lowres_fp
+
+%include <endt.h>

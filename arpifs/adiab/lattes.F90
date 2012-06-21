@@ -3,9 +3,6 @@ SUBROUTINE LATTES(CDCONF,LDFULLIMP,LDVERCOR &
                  &,KVLAG,PDTS2,PBDT,PXI,PBCOR_VERT &
                  &,PCMSLP0,PTSUR,PRD &
                  &,KSTEP,LDTWOTL &
-! === begin of obsolete SLNI3TL scheme ========================================
-                 &,LDVENIN &
-! ===  end  of obsolete SLNI3TL scheme ========================================
                  &,LDSETTLS &
                  &,PESGP,PESGM &
                  &,PVCRSSA0F,PVCASRS0F,PVCASRS0H &
@@ -77,10 +74,6 @@ SUBROUTINE LATTES(CDCONF,LDFULLIMP,LDVERCOR &
 !          PRD         - Dry air constant.
 !          KSTEP       - Number of the current time-step.
 !          LDTWOTL     - .T./.F.: Two-time level/Three-time level SL scheme.
-! === begin of obsolete SLNI3TL scheme ========================================
-!          LDVENIN     - .T./.F.: Vertical non-interpolating/interpolating
-!                        semi-lagrangian scheme.
-! ===  end  of obsolete SLNI3TL scheme ========================================
 !          LDSETTLS    - .T./.F.: Stable/Conventional extrapolations for SL2TL.
 !          PESGP       - (1 + uncentering factor).
 !          PESGM       - (1 - uncentering factor).
@@ -178,10 +171,14 @@ SUBROUTINE LATTES(CDCONF,LDFULLIMP,LDVERCOR &
 !         - correct false or ambiguous comments.
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        R. El Khatib : 01-08-07 Pruning options
+!        D.Salmond (15-10-01) FULLIMP mods
 !     ------------------------------------------------------------------
 #endif
 
 #include "tsmbkind.h"
+
+USE YOMCVER  , ONLY : LVERTFE
+USE YOMGEM   , ONLY : VRDETAH
 
 IMPLICIT NONE
 
@@ -206,9 +203,6 @@ REAL_B,INTENT(IN) ::  PTSUR
 REAL_B,INTENT(IN) ::  PRD
 INTEGER_M,INTENT(IN) ::  KSTEP
 LOGICAL,INTENT(IN) ::  LDTWOTL
-! === begin of obsolete SLNI3TL scheme ========================================
-LOGICAL,INTENT(IN) ::  LDVENIN
-! ===  end  of obsolete SLNI3TL scheme ========================================
 LOGICAL,INTENT(IN) ::  LDSETTLS
 REAL_B,INTENT(IN) ::  PESGP
 REAL_B,INTENT(IN) ::  PESGM
@@ -259,7 +253,9 @@ CHARACTER*6,INTENT(IN)    :: CDLOCK
 REAL_B :: ZMOY1SP(KPROMA)
 REAL_B :: ZMOYSPNL(KPROMA)
 REAL_B :: ZSPNLT0(KPROMA)
+REAL_B :: ZSPNLT0FE(KPROMA,KFLEV)
 REAL_B :: ZSPTB(KPROMA)
+REAL_B :: ZSPT1(KPROMA,KFLEV+1)
 REAL_B :: ZVWEI(KPROMA,KFLEV)
 REAL_B :: ZVWEIM(KPROMA)
 
@@ -340,6 +336,10 @@ IF (LDTWOTL) THEN
 
   IF (KVLAG == 2) THEN
 
+    IF(LVERTFE) THEN
+      CALL ABOR1(' LATTES: KVLAG=2 and LVERTFE are incompatible')
+    ENDIF
+
     DO JLEV=1,KFLEV
       ZMOY1SP(KSTART:KPROF)=PDTS2*&
        &(PUT0(KSTART:KPROF,JLEV)&
@@ -400,82 +400,122 @@ IF (LDTWOTL) THEN
 
   ELSEIF (KVLAG == 3) THEN
 
-    DO JLEV=1,KFLEV
-      ZMOY1SP(KSTART:KPROF)=PDTS2*&
-       &(PUT0(KSTART:KPROF,JLEV)&
-       &*(PSPT0L(KSTART:KPROF)+ZCMSLP*POROGL(KSTART:KPROF))&
-       &+PVT0(KSTART:KPROF,JLEV)&
-       &*(PSPT0M(KSTART:KPROF)+ZCMSLP*POROGM(KSTART:KPROF)))
-      IF (LDVERCOR) THEN
-!       * multiply the semi-reduced derivatives by "a/rs".
-        ZMOY1SP(KSTART:KPROF)=ZMOY1SP(KSTART:KPROF) &
-         &*PVCASRS0F(KSTART:KPROF,JLEV)
-      ENDIF
-      ZMOY1SP(KSTART:KPROF)=ZMOY1SP(KSTART:KPROF) &
-       &+ZSPTB(KSTART:KPROF)
-      IF (KSTEP <= 0) THEN
-        ZMOYSPNL(KSTART:KPROF)=ZMOY1SP(KSTART:KPROF)+PSPSI(KSTART:KPROF)
-        ZSPNLT0(KSTART:KPROF)=ZMOY1SP(KSTART:KPROF)+PSPSI(KSTART:KPROF)
-      ELSE
-        IF (PXI > _ZERO_) THEN
-          IF (LDSETTLS) THEN
-            ZMOYSPNL(KSTART:KPROF)=_TWO_*&
-             &(ZMOY1SP(KSTART:KPROF)+(_ONE_+PXI)*PSPSI(KSTART:KPROF))&
-             &-PSPNLT9(KSTART:KPROF,JLEV)
-            ZSPNLT0(KSTART:KPROF)=ZMOY1SP(KSTART:KPROF)&
-             &+(_ONE_+PXI)*PSPSI(KSTART:KPROF)
-          ELSE
-            ZMOYSPNL(KSTART:KPROF)=1.5_JPRB*&
-             &(ZMOY1SP(KSTART:KPROF)+(_ONE_+PXI)*PSPSI(KSTART:KPROF))&
-             &-_HALF_*PSPNLT9(KSTART:KPROF,JLEV)
-          ENDIF
-        ELSE
-          IF (LDSETTLS) THEN
-            ZMOYSPNL(KSTART:KPROF)=(_ONE_+PESGM)*&
-             &(ZMOY1SP(KSTART:KPROF)+PSPSI(KSTART:KPROF))&
-             &-PSPNLT9(KSTART:KPROF,JLEV)
-            ZSPNLT0(KSTART:KPROF)=ZMOY1SP(KSTART:KPROF)+PSPSI(KSTART:KPROF)
-          ELSE
-            ZMOYSPNL(KSTART:KPROF)=1.5_JPRB*&
-             &(ZMOY1SP(KSTART:KPROF)+PSPSI(KSTART:KPROF))&
-             &-_HALF_*PSPNLT9(KSTART:KPROF,JLEV)
-          ENDIF
-        ENDIF
-      ENDIF
-      IF (PXI > _ZERO_) THEN
-        PSPNLT9(KSTART:KPROF,JLEV)=ZMOY1SP(KSTART:KPROF)&
-         &+(_ONE_+PXI)*PSPSI(KSTART:KPROF)
-        IF (LDSETTLS) THEN
-          PCL9(KSTART:KPROF,JLEV)=PCL9(KSTART:KPROF,JLEV)&
-           &+ZMOYSPNL(KSTART:KPROF)&
-           &-ZXIGM*PSPSI(KSTART:KPROF)
-          PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)&
-           &+ZVWEI(KSTART:KPROF,JLEV)*ZSPNLT0(KSTART:KPROF)
-        ELSE
-          PCL9(KSTART:KPROF,JLEV)=PCL9(KSTART:KPROF,JLEV)&
-           &+ZMOYSPNL(KSTART:KPROF)&
-           &-ZXIGM*PSPSI(KSTART:KPROF)
-          PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)&
-           &+ZVWEI(KSTART:KPROF,JLEV)*ZMOYSPNL(KSTART:KPROF)
-        ENDIF
-      ELSE
-        PSPNLT9(KSTART:KPROF,JLEV)=ZMOY1SP(KSTART:KPROF)+PSPSI(KSTART:KPROF)
-        IF (LDSETTLS) THEN
-          PCL9(KSTART:KPROF,JLEV)=PCL9(KSTART:KPROF,JLEV)&
-           &+ZMOYSPNL(KSTART:KPROF)&
-           &-PESGM*PSPSI(KSTART:KPROF)
-          PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)&
-           &+PESGP*ZVWEI(KSTART:KPROF,JLEV)*ZSPNLT0(KSTART:KPROF)
-        ELSE
-          PCL9(KSTART:KPROF,JLEV)=PCL9(KSTART:KPROF,JLEV)&
-           &+PESGM*ZMOYSPNL(KSTART:KPROF)&
-           &-PESGM*PSPSI(KSTART:KPROF)
-          PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)&
-           &+PESGP*ZVWEI(KSTART:KPROF,JLEV)*ZMOYSPNL(KSTART:KPROF)
-        ENDIF
-      ENDIF
+    IF(LVERTFE) THEN
 
-    ENDDO
+      IF(LDVERCOR) THEN
+        CALL ABOR1(' LATTES: LVERTFE not implemented for LDVERCOR')
+      ENDIF
+      IF(.NOT.LDSETTLS) THEN
+        CALL ABOR1(' LATTES: LVERTFE not implemented for .NOT.LSETTLS')
+      ENDIF
+      IF(PXI > _ZERO_) THEN
+        CALL ABOR1(' LATTES: LVERTFE not implemented for XID > _ZERO_')
+      ENDIF
+      DO JLEV=1,KFLEV
+        ZMOY1SP(KSTART:KPROF)=PDTS2*&
+         &(PUT0(KSTART:KPROF,JLEV)&
+         &*(PSPT0L(KSTART:KPROF)+ZCMSLP*POROGL(KSTART:KPROF))&
+         &+PVT0(KSTART:KPROF,JLEV)&
+         &*(PSPT0M(KSTART:KPROF)+ZCMSLP*POROGM(KSTART:KPROF)))&
+         &+ZSPTB(KSTART:KPROF)
+        IF (KSTEP <= 0) THEN
+          ZMOYSPNL(KSTART:KPROF)=ZMOY1SP(KSTART:KPROF)+&
+           &PSPSI(KSTART:KPROF)
+        ELSE
+          ZMOYSPNL(KSTART:KPROF)=(_ONE_+PESGM)*&
+           &(ZMOY1SP(KSTART:KPROF)+PSPSI(KSTART:KPROF))&
+           &-PSPNLT9(KSTART:KPROF,JLEV)
+        ENDIF
+        ZSPNLT0FE(KSTART:KPROF,JLEV)=(ZMOY1SP(KSTART:KPROF)+&
+         &PSPSI(KSTART:KPROF))*PESGP*PVDELB(JLEV)*VRDETAH(JLEV)
+        PSPNLT9(KSTART:KPROF,JLEV)=ZMOY1SP(KSTART:KPROF)+PSPSI(KSTART:KPROF)
+        PCL9(KSTART:KPROF,JLEV)=PCL9(KSTART:KPROF,JLEV)&
+         &+ZMOYSPNL(KSTART:KPROF)&
+         &-PESGM*PSPSI(KSTART:KPROF)
+      ENDDO
+      CALL VERINT(KPROMA,KSTART,KPROF,KFLEV,ZSPNLT0FE,ZSPT1,0)
+      PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)+ZSPT1(KSTART:KPROF,KFLEV+1)
+
+    ELSE
+
+      DO JLEV=1,KFLEV
+        ZMOY1SP(KSTART:KPROF)=PDTS2*&
+         &(PUT0(KSTART:KPROF,JLEV)&
+         &*(PSPT0L(KSTART:KPROF)+ZCMSLP*POROGL(KSTART:KPROF))&
+         &+PVT0(KSTART:KPROF,JLEV)&
+         &*(PSPT0M(KSTART:KPROF)+ZCMSLP*POROGM(KSTART:KPROF)))
+        IF (LDVERCOR) THEN
+!         * multiply the semi-reduced derivatives by "a/rs".
+          ZMOY1SP(KSTART:KPROF)=ZMOY1SP(KSTART:KPROF) &
+           &*PVCASRS0F(KSTART:KPROF,JLEV)
+        ENDIF
+        ZMOY1SP(KSTART:KPROF)=ZMOY1SP(KSTART:KPROF) &
+         &+ZSPTB(KSTART:KPROF)
+        IF (KSTEP <= 0) THEN
+          ZMOYSPNL(KSTART:KPROF)=ZMOY1SP(KSTART:KPROF)+PSPSI(KSTART:KPROF)
+          ZSPNLT0(KSTART:KPROF)=ZMOY1SP(KSTART:KPROF)+PSPSI(KSTART:KPROF)
+        ELSE
+          IF (PXI > _ZERO_) THEN
+            IF (LDSETTLS) THEN
+              ZMOYSPNL(KSTART:KPROF)=_TWO_*&
+               &(ZMOY1SP(KSTART:KPROF)+(_ONE_+PXI)*PSPSI(KSTART:KPROF))&
+               &-PSPNLT9(KSTART:KPROF,JLEV)
+              ZSPNLT0(KSTART:KPROF)=ZMOY1SP(KSTART:KPROF)&
+               &+(_ONE_+PXI)*PSPSI(KSTART:KPROF)
+            ELSE
+              ZMOYSPNL(KSTART:KPROF)=1.5_JPRB*&
+               &(ZMOY1SP(KSTART:KPROF)+(_ONE_+PXI)*PSPSI(KSTART:KPROF))&
+               &-_HALF_*PSPNLT9(KSTART:KPROF,JLEV)
+            ENDIF
+          ELSE
+            IF (LDSETTLS) THEN
+              ZMOYSPNL(KSTART:KPROF)=(_ONE_+PESGM)*&
+               &(ZMOY1SP(KSTART:KPROF)+PSPSI(KSTART:KPROF))&
+               &-PSPNLT9(KSTART:KPROF,JLEV)
+              ZSPNLT0(KSTART:KPROF)=ZMOY1SP(KSTART:KPROF)+PSPSI(KSTART:KPROF)
+            ELSE
+              ZMOYSPNL(KSTART:KPROF)=1.5_JPRB*&
+               &(ZMOY1SP(KSTART:KPROF)+PSPSI(KSTART:KPROF))&
+               &-_HALF_*PSPNLT9(KSTART:KPROF,JLEV)
+            ENDIF
+          ENDIF
+        ENDIF
+        IF (PXI > _ZERO_) THEN
+          PSPNLT9(KSTART:KPROF,JLEV)=ZMOY1SP(KSTART:KPROF)&
+           &+(_ONE_+PXI)*PSPSI(KSTART:KPROF)
+          IF (LDSETTLS) THEN
+            PCL9(KSTART:KPROF,JLEV)=PCL9(KSTART:KPROF,JLEV)&
+             &+ZMOYSPNL(KSTART:KPROF)&
+             &-ZXIGM*PSPSI(KSTART:KPROF)
+            PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)&
+             &+ZVWEI(KSTART:KPROF,JLEV)*ZSPNLT0(KSTART:KPROF)
+          ELSE
+            PCL9(KSTART:KPROF,JLEV)=PCL9(KSTART:KPROF,JLEV)&
+             &+ZMOYSPNL(KSTART:KPROF)&
+             &-ZXIGM*PSPSI(KSTART:KPROF)
+            PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)&
+             &+ZVWEI(KSTART:KPROF,JLEV)*ZMOYSPNL(KSTART:KPROF)
+          ENDIF
+        ELSE
+          PSPNLT9(KSTART:KPROF,JLEV)=ZMOY1SP(KSTART:KPROF)+PSPSI(KSTART:KPROF)
+          IF (LDSETTLS) THEN
+            PCL9(KSTART:KPROF,JLEV)=PCL9(KSTART:KPROF,JLEV)&
+             &+ZMOYSPNL(KSTART:KPROF)&
+             &-PESGM*PSPSI(KSTART:KPROF)
+            PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)&
+             &+PESGP*ZVWEI(KSTART:KPROF,JLEV)*ZSPNLT0(KSTART:KPROF)
+          ELSE
+            PCL9(KSTART:KPROF,JLEV)=PCL9(KSTART:KPROF,JLEV)&
+             &+PESGM*ZMOYSPNL(KSTART:KPROF)&
+             &-PESGM*PSPSI(KSTART:KPROF)
+            PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)&
+             &+PESGP*ZVWEI(KSTART:KPROF,JLEV)*ZMOYSPNL(KSTART:KPROF)
+          ENDIF
+        ENDIF
+
+      ENDDO
+
+    ENDIF
 
     IF (PXI > _ZERO_) THEN
       DO JROF=KSTART,KPROF
@@ -514,9 +554,20 @@ IF (LDTWOTL) THEN
         PCL9(KSTART:KPROF,JLEV)=PCL9(KSTART:KPROF,JLEV) &
          &+ ZBC1*PSPNLT9(KSTART:KPROF,JLEV)
       ENDIF
-      PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)&
-       &+ZVWEI(KSTART:KPROF,JLEV)*ZMOY1SP(KSTART:KPROF)*ZBC2
+      IF (LVERTFE) THEN
+!       * valid for ldvercor=false only.
+        ZSPNLT0FE(KSTART:KPROF,JLEV)=ZMOY1SP(KSTART:KPROF) &
+         &*PVDELB(JLEV)*VRDETAH(JLEV)
+      ELSE
+        PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)&
+         &+ZVWEI(KSTART:KPROF,JLEV)*ZMOY1SP(KSTART:KPROF)*ZBC2
+      ENDIF
     ENDDO
+    IF (LVERTFE) THEN
+      CALL VERINT(KPROMA,KSTART,KPROF,KFLEV,ZSPNLT0FE,ZSPT1,0)
+      PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)&
+       &+ZSPT1(KSTART:KPROF,KFLEV+1)*ZBC2
+    ENDIF
 
     DO JROF=KSTART,KPROF
       IF(LLCNT) THEN
@@ -530,6 +581,10 @@ IF (LDTWOTL) THEN
   ENDIF
 
 ELSE
+
+  IF(LVERTFE) THEN
+    CALL ABOR1(' LATTES: LVERTFE only implemented for LTWOTL')
+  ENDIF
 
   DO JROF=KSTART,KPROF
     PSPSI(JROF)=PBDT(JROF)*PSDIV0(JROF)
@@ -564,16 +619,6 @@ ELSE
       PSPT1(JROF)=PSPT1(JROF)-ZCMSLP*POROG(JROF)-PESGP*PSPSI(JROF)
       PSPSI(JROF)=PESGP*PSPSI(JROF)
     ENDDO
-
-! === begin of obsolete SLNI3TL scheme ========================================
-    IF (LDVENIN) THEN
-      DO JLEV=1,KFLEV
-        DO JROF=KSTART,KPROF
-          PCL9(JROF,JLEV)=PCL9(JROF,JLEV)+PX9(JROF)
-        ENDDO
-      ENDDO
-    ENDIF
-! ===  end  of obsolete SLNI3TL scheme ========================================
 
   ELSEIF (KVLAG == 3) THEN
 

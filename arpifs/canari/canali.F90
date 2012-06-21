@@ -1,3 +1,7 @@
+#ifdef RS6K
+! compiler bug on RS6000
+@PROCESS NOOPTIMIZE
+#endif
 SUBROUTINE CANALI
 !****-------------------------------------------------------------------
 !****  CANALI : Lecture et impression des NAMELIST utilisees dans

@@ -26,17 +26,6 @@ SAVE
 !  mysetn      :  own processor set b in spectral space (1..nprtrn)    
 !  mysetaf     :  own processor set a in Fourier space (is in the range
 !                   1 to nprocc)
-!  nlaga       :  lagging factor for transpositions in a-direction, it
-!                 is the number of messages sent before synchronized
-!                 receives are initiated. The default is 0.
-!  nlagb       :  lagging factor for transpositions in b-direction
-!                 Like nlaga, the default is 0.
-!  nvalag      :  lagging factor for cain.F spectral array gathering
-!                 Like nlaga, the default is 0. 
-!  ncostlag    :  lagging factor for evcost.F cost function gathering
-!                 Like nlaga, the default is 0.
-!  nlagbdy     :  lagging factor for gatherbdy.F forecast err. gathering
-!                 Like nlaga, the default is 0.  
 !  nslpad      :  number of pad words initialised to a huge number at either
 !                 of side of the sl halo, used to trap halo problems.
 !                 The default is 0. 
@@ -52,6 +41,9 @@ SAVE
 !              :  6=shared non-blocking collective MPI_I/O
 !  nstrin      :  number of processors required to perform input processing
 !  nstrout     :  number of processors required to perform output processing
+!  ngathout    :  to be described
+!  nwrtout     :  to be described
+!  nblkout     :  to be described
 !  nfldin      :  number of input  fields to be buffered during distribution
 !  nfldout     :  number of output fields to be buffered during gathering
 !  nprcids(nproc) : array containing the process ids. It is the mapping
@@ -63,18 +55,18 @@ SAVE
 
 !  lsplit      :  true - latitudes are shared between a-sets
 !                 false - a latitude belongs to only one a-set
-!  lsplitin    :  input data provided in sequential files (.true.) or
-!                 in directories (.false.)
 !  lsplitout   :  output data provided in sequential files (.true.) or
 !                 in directories (.false.)
 !  limp        :  true: immediate message passing in transposition routines
+!  limp_noolap :  true: isend/irecv with no overlap of message passing and 
+!                       packing of buffers
 
 INTEGER_M,ALLOCATABLE:: NPRCIDS(:)
 LOGICAL LSPLIT
-LOGICAL LSPLITIN
 LOGICAL LSPLITOUT
 LOGICAL LOCKIO
 LOGICAL LIMP
+LOGICAL LIMP_NOOLAP
 
 INTEGER_M :: MP_TYPE
 INTEGER_M :: MBX_SIZE
@@ -85,19 +77,16 @@ INTEGER_M :: MYSETW
 INTEGER_M :: MYSETV
 INTEGER_M :: MYSETM
 INTEGER_M :: MYSETN
-INTEGER_M :: NLAGA
-INTEGER_M :: NVALAG
-INTEGER_M :: NCOSTLAG
-INTEGER_M :: NLAGB
 INTEGER_M :: NSTRIN
 INTEGER_M :: NSTROUT
 INTEGER_M :: NFLDIN
 INTEGER_M :: NFLDOUT
 INTEGER_M :: NSLPAD
-INTEGER_M :: NLAGBDY
 INTEGER_M :: NINTYPE
 INTEGER_M :: NOUTTYPE
-
+INTEGER_M :: NGATHOUT
+INTEGER_M :: NWRTOUT
+INTEGER_M :: NBLKOUT
 
 ! ----------------------------------------------------------------------
 
@@ -211,6 +200,8 @@ INTEGER_M :: NOUTTYPE
 !             belong to it in fourier space. Available for all nprgpew
 !             processors within this processors a-set.
 !  napsets :  number of apple sets at the poles. Default is zero.
+!  nglobalindex : mapping of local grid points to global grid points
+!               : used for debugging
 
 !  -- SLCSET and SLRSET variables (based on NSLWIDE).
 !  naslb1  :  local inner dimension of semi-Lagrangian buffer. It is
@@ -325,6 +316,7 @@ INTEGER_M,ALLOCATABLE:: NPTRLAT(:)
 INTEGER_M,ALLOCATABLE:: NFRSTLAT(:)
 INTEGER_M,ALLOCATABLE:: NLSTLAT(:)
 INTEGER_M,ALLOCATABLE:: NBSETLEV(:)
+INTEGER_M,ALLOCATABLE:: NGLOBALINDEX(:)
 LOGICAL,ALLOCATABLE:: LSPLITLAT(:)
 
 INTEGER_M,ALLOCATABLE:: MYLATS(:)

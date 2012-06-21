@@ -4,8 +4,7 @@ SUBROUTINE CNT3
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,LNF      ,&
-            &LFPOS    ,LGUESS   ,LOBSC1   ,LOBSREF
-USE YOMSENS  , ONLY : NGNMI
+            &LFPOS    ,LOBSC1
 USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LNMIRQ   ,LSTDNMI  ,&
             &LNPROJ   ,LIFILT
 USE YOMINI   , ONLY : NEINI
@@ -14,8 +13,6 @@ USE YOMVFP   , ONLY : LREFFP
 USE YOMMP    , ONLY : NUMVMO
 USE YOEPHY   , ONLY : LEO3CH
 USE YOMSTOPH , ONLY : LFORCENL 
-USE YOMSP    , ONLY : SPA3     ,SPA2
-USE TRAJECTORY, ONLY: LTRAJSAVE, STORE_TRAJ_SPEC
 
 #ifdef DOC
 
@@ -159,8 +156,6 @@ IF (.NOT.LFPART2) THEN
 
 ENDIF
 
-IF(LTRAJSAVE) CALL STORE_TRAJ_SPEC(SPA3,SPA2)
-
 !      -----------------------------------------------------------
 
 !*       4.    FILTERING
@@ -175,7 +170,7 @@ IF (.NOT.LFPART2) THEN
 !*       4.2   NORMAL MODE INITIALIZATION.
 !              ---------------------------
 
-  IF(LNF.AND.NGNMI /= 1) THEN
+  IF(LNF) THEN
     CALL SPNORM(0)
     IF (LNMIRQ) THEN
       IF (LSTDNMI) THEN
@@ -210,28 +205,16 @@ IF (.NOT.LFPART2) THEN
 
 ! Deallocate arrays only used in normal mode initialization
 
-  IF (NCONF/100 == 0.AND.NGNMI /= 1) THEN
+  IF (NCONF/100 == 0) THEN
     CALL DEALNMI
   ENDIF
 
   CALL CNT4
 
 ELSE
-  CALL SU4FPOS(.TRUE.,.FALSE.,.FALSE.,0)
+  CALL SU4FPOS(.TRUE.,.FALSE.,0)
   CLCONF(1:1)='0'
   CALL CPREP4(CLCONF,LLOVER)
-ENDIF
-!      ---------------------------------------------------------
-
-!*       6.    NORMAL MODE POST-INITIALIZATION (case 8xx job)
-!              ----------------------------------------------
-
-IF (.NOT.LFPART2) THEN
-  IF(NGNMI == 1)THEN
-    IF (LNMIRQ) THEN
-      CALL CNMI
-    ENDIF
-  ENDIF
 ENDIF
 
 WRITE(UNIT=NULOUT,FMT='('' END CNT3'')')

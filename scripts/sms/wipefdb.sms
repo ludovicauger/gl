@@ -1,0 +1,23 @@
+%manual
+ Remove all experiment data from the FDB
+%end
+
+#=========================================================================
+##.AUTHOR  Jan Haseler
+##.DATE    2000/3/9
+#=========================================================================
+%include <qsub.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#==========================================================================
+#     Remove all experiment data from the FDB
+#==========================================================================
+
+rm -rf ${FDB_ROOT}/${CLASS}?????${EXPVER}*
+rm -rf ${FDB_IROOT}/${CLASS}?????${EXPVER}*
+
+%include <endt.h>

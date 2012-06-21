@@ -1,0 +1,51 @@
+%manual
+DESCRIPTION
+
+  slwet - Run the soil wetness analysis
+
+DEPENDS ON
+
+  ifsvar and snow
+
+CONSOLE
+
+  Do NOT set the task complete.
+
+METAPPS
+
+  ?
+
+%end
+%include <qsub.h>
+# QSUB -lT 200
+# QSUB -lt 200
+# QSUB -lM 400mb
+# QSUB -lV 64mb
+
+[[ $ARCH != sgimips ]]  &&  TMPDIR=$MRFSDIR
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/soilana  <<\_eof_soilana
+%include <soilana>
+_eof_soilana
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Run the script to execute soil-wetness analysis
+#========================================================================
+
+soilana
+
+ls -l 
+
+%include <endt.h>

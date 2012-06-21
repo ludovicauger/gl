@@ -1,0 +1,30 @@
+SUBROUTINE BALSTATPVINV(JM,KSTA,KEND,PSPVORG,PSPTG,PSPSPG)
+
+!     PURPOSE.
+!     --------
+!     Compute balanced vorticity from standard model variables.
+
+!
+!     Author : M.Cullen ECMWF Mar 01
+!     ------
+
+!     ------------------------------------------------------------------
+
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR  ,NSMAX   ,NSPEC2  ,LSPO3, LSPQ
+USE YOMLAP   , ONLY : NVALUE ,RLAPDI ,RLAPIN
+USE YOMSP    , ONLY : SPVOR, SPDIV  ,SPT  ,SPQ ,SPO3   ,SPSP
+USE YOMJG    , ONLY : SIBI
+USE YOMJGPV  , ONLY : DMAT,QMAT,QUMAT,O3MAT,OUMAT
+USE YOMDYN   , ONLY : SIB ,SIMO ,SIMI ,SIVP  
+USE YOMCST   , ONLY : ROMEGA
+
+IMPLICIT NONE
+!     DUMMY INTEGER SCALARS
+INTEGER_M,INTENT(IN) :: JM,KSTA,KEND
+REAL_B,INTENT(INOUT) :: PSPVORG(:,:)
+REAL_B,INTENT(INOUT) :: PSPTG  (:,:)
+REAL_B,INTENT(INOUT) :: PSPSPG (:)
+
+END SUBROUTINE BALSTATPVINV

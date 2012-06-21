@@ -1,10 +1,8 @@
-READONLY;
-
 CREATE VIEW fcq_robody_1 AS
 SELECT 
    varno, status@body, anflag,                    //  table body
    press_rl, obsvalue, biascorr,
-   final                                       //  update
-FROM  index, hdr, body, update_1
+   final[1]                                       //  update
+FROM  index, hdr, body, update
 WHERE  (obstype = $synop)
  AND   ((obschar.codetype = 11) OR (obschar.codetype = 14))

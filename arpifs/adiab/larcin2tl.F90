@@ -69,14 +69,10 @@ SUBROUTINE LARCIN2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX &
 !                    address of the element corresponding to
 !                    (ILON=1,IGL) in the KPROMA arrays.
 !          KBUFP   - position of the latitudes in the buffer.
-!          KWISA   - array containing switches.
-!                    KWISA(1)=1: medium point interpolations for wind
+!          KWISA   - switch :
+!                    KWISA=1: medium point interpolations for wind
 !                                to find trajectory.
-!                    KWISA(1)=3: origin point interp.
-!                    KWISA(2)=2: 2D model.
-!                    KWISA(4)=0 (resp. 1): linear (resp. cubic) interpolations
-!                                          to find trajectory [N.B. KWISA(4)=1
-!                                          only valid for 2D model]
+!                    KWISA=3: origin point interp.
 !          KXLAG   - array containing switches concerning discretisations
 !                    of equations (NVLAG,NTLAG,NWLAG,NSVDLAG,NSPDLAG).
 !          KROT    - KROT=1: computation of the elements po and pq
@@ -249,7 +245,7 @@ INTEGER_M,INTENT(IN) ::  KDGUX
 INTEGER_M,INTENT(IN) ::  KBUF
 INTEGER_M,INTENT(IN) ::  KSTABUF(KGLN:KGLX)
 INTEGER_M,INTENT(IN) ::  KBUFP(KGLN:KGLX)
-INTEGER_M,INTENT(IN) ::  KWISA(4)
+INTEGER_M,INTENT(IN) ::  KWISA
 INTEGER_M,INTENT(IN) ::  KXLAG(6)
 INTEGER_M,INTENT(IN) ::  KROT
 LOGICAL,INTENT(IN) ::  LDPLANE
@@ -350,7 +346,7 @@ INTEGER_M :: IL0  (KPROMA,1,0:3)
 INTEGER_M :: ILH0 (KPROMA,1,0:3)
 
 ! * LOCAL INTEGER SCALARS:
-INTEGER_M :: IHOR, ILEVUSELESS, IVAUTFUSELESS, IVAUTNUSELESS,&
+INTEGER_M :: IHOR, ILEVUSELESS, IVAUTFUSELESS, &
              &IVLAG, IWIS, IWLAG, JROF
 
 ! * LOCAL REAL SCALARS:
@@ -377,10 +373,10 @@ IVLAG=KXLAG(1)
 IWLAG=KXLAG(4)
 
 ! * Input variable IWIS for LASCAW.
-IF (KWISA(1) == 1) THEN
+IF (KWISA == 1) THEN
 ! * trajectory research.
   IWIS=201
-ELSEIF (KWISA(1) == 3) THEN
+ELSEIF (KWISA == 3) THEN
 ! * origin point interpolations.
   IWIS=203
 ELSE
@@ -414,7 +410,7 @@ IF (LDPLANE) THEN                  !! TL not done yet !!
 !  &,KDLUN,KDLUX,KDGUN,KDGUX &
 !  &,KFLDN,KFLDX,KSTABUF,KBUFP,IWIS,IHOR,0 &
 !  &,PCOSCO,PSINCO,ZLEVUSELESS &
-!  &,ZVETAFUSELESS,ZVETAHUSELESS,IVAUTFUSELESS,IVAUTNUSELESS &
+!  &,ZVETAFUSELESS,ZVETAHUSELESS,IVAUTFUSELESS &
 !  &,ZVCUICOUSELESS,1,_ONE_ &
 !  &,ZDLAT,ZCLA(1,1,2),ZDLO(1,1,0),IL0(1,1,0),ILH0(1,1,0)&
 !  &,ILEVUSELESS,ZDVERUSELESS,ZVINTWUSELESS,ZVDERWUSELESS &
@@ -436,7 +432,7 @@ ELSE
    &,P4JP,PIS2,PLSDEPI,PLATI &
    &,PIPI0,PIPI1,PIPI2,PLON,PLAT,ZLEVUSELESS,PLON5,PLAT5 &
    &,ZLEV5USELESS,ZVETAFUSELESS,ZVETAHUSELESS &
-   &,IVAUTFUSELESS,IVAUTNUSELESS,ZVCUICOUSELESS,1,_ONE_ &
+   &,IVAUTFUSELESS,ZVCUICOUSELESS,1,_ONE_ &
    &,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),ILH0(1,1,0)&
    &,ILEVUSELESS,ZDVERUSELESS,ZVINTWUSELESS &
    &,ZDLAT5,ZCLA5,ZDLO5,ZDVER5USELESS,ZVINTW5USELESS )
@@ -445,7 +441,7 @@ ENDIF
 
 !     Precompute functions for cubic interpolation:
 
-IF (KWISA(1) == 3) THEN
+IF (KWISA == 3) THEN
 
   DO JROF=KSTART,KPROF
     ZD1=ZDLO5(JROF,1,1)
@@ -472,7 +468,7 @@ ENDIF
 !              FOR COMPUTATION OF MEDIUM POINT.
 !              -----------------------------------
 
-IF (KWISA(1) == 1) THEN
+IF (KWISA == 1) THEN
 
 ! * Bilinear interpolations.
   CALL LAIDLITL(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN &
@@ -489,7 +485,7 @@ ENDIF
 !*       7.    ORIGIN POINT INTERPOLATIONS.
 !              ----------------------------
 
-IF (KWISA(1) == 3) THEN
+IF (KWISA == 3) THEN
 
   IF (LDQMHW.OR.LDQMHP) THEN
     CALL ABOR1('LARCIN2TL: QUASI-MONOTONE OPTIONS NOT ALLOWED')

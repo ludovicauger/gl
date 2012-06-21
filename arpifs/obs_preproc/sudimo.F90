@@ -36,13 +36,12 @@ USE YOMDIMO  , ONLY : NOBTOT   ,NOBSLN   ,&
             &NOBTOV   ,NOBSCA   ,NOBNTV   ,&
             &NOBTOVG  ,NOBTOVBP ,NOBTOVMX
 USE YOMVAR   , ONLY : NSIMU    ,NUPTRA
-USE YOMEROB  , ONLY : NMXXENT  ,NZA1     ,NZA2
 USE YOMCT0   , ONLY : NCONF    ,LCANARI  ,LOBS     ,LSIMOB   ,&
             &NPROC
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMPHY   , ONLY : LSOLV
-USE YOMCMA   , ONLY : NMXDEP   ,NMXNVO   ,NMXVAR   ,NMXOTP   ,&
-           &NMXOCT   ,NMXDCL   ,NDEPLISL ,NODEPT   ,NRESUPD
+USE YOMCMA   , ONLY : NMXNVO   ,NMXVAR   ,NMXOTP   ,&
+           &NMXOCT   ,NMXDCL   ,NODEPT   ,NRESUPD
 
 IMPLICIT NONE
 
@@ -50,7 +49,7 @@ IMPLICIT NONE
 INTEGER_M :: KULOUT
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ICMAUNIT, imxlen
+INTEGER_M :: imxlen
 
 
 character(len=20) env
@@ -69,14 +68,7 @@ NMXOCT  = JPMXOCT   ! MAX. NO. OF OBS. CODE TYPES (12)
 NMXSOBT = JPXSOBT   ! MAX. NO. OF SUB-OBS. TYPES (3)
 NMXVAR  = 24        ! MAX. NO. OF VARIABLES (25) ceci est provisoire est DOIT etre change !
 NMXAREA = JPXAREA   ! MAX. NO. OF AREAS (20)
-NMXDEP  = JPXDEP    ! MAX. NO. OF EXTRA OBS. DEP./UPDATES (100)
-NDEPLISL = JPMXDEPL ! LEN. DEP. LIST PER SIMULATION (319)
 
-! LEN. OF OBS. ERROR TABLES
-
-NMXXENT=  9
-NZA1   =  10
-NZA2   =  20
 
 !*    ------------------------------------------------------------------
 !        2. Prescribe some max value
@@ -117,11 +109,9 @@ IF ( LSIMOB .OR. .NOT.LOBS ) THEN
   NODEPT   = 0
   NRESUPD  = 0
 ELSE
-  CALL CHAOBSIO
   CALL SUCMAD1
   CALL SUCMAD2
   CALL SUCMOCTP(KULOUT)
-  ICMAUNIT = 1
   NOBTOT   = 0
   NOBTOV   = 0
   NOBNTV   = 0
@@ -130,24 +120,9 @@ ELSE
   NOBSLN   = 0
   NODEPT   = 0
   NRESUPD  = 0
-  CALL OBADAT(ICMAUNIT)
+  CALL OBADAT
 ENDIF
 
-
-
-IF (NODEPT > NMXDEP) THEN
-  WRITE(UNIT=KULOUT,FMT='('' ERROR IN SUDIMO'')')
-  WRITE(UNIT=KULOUT,FMT='('' NODEPT  ='',I7)') NODEPT
-  WRITE(UNIT=KULOUT,FMT='('' NMXDEP  ='',I7)') NMXDEP
-  CALL ABOR1('SUDIMO: ERROR 8')
-ENDIF
-
-IF (NDEPLISL < NSIMU) THEN
-  WRITE(UNIT=KULOUT,FMT='('' ERROR IN SUDIMO'')')
-  WRITE(UNIT=KULOUT,FMT='('' NDEPLISL='',I7)') NDEPLISL
-  WRITE(UNIT=KULOUT,FMT='('' NSIMU   ='',I7)') NSIMU
-  CALL ABOR1('SUDIMO: ERROR 9')
-ENDIF
 !*    ------------------------------------------------------------------
 !        3.        Set up the arrays organising the obs sets
 !                  -----------------------------------------
@@ -186,7 +161,6 @@ WRITE(UNIT=KULOUT,FMT='('' NOBTOT  ='',I7,'' NOBTOV  ='',I7,&
                         &'' NOBTOVBP='',50(2X,10I8,/))')&
         &NOBTOT,NOBTOV,NOBNTV,NOBSCA,NACTIM,NOBSLN &
        &,NOBTOVG,NOBTOVMX,NOBTOVBP
-WRITE(UNIT=KULOUT,FMT='('' NDEPLISL='',I7,'' NMXDEP  ='',I7)')NDEPLISL,NMXDEP
 WRITE(UNIT=KULOUT,FMT='('' NMXSET  ='',I7,'' NMXLEN  ='',I7)')NMXSET,NMXLEN
 
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

@@ -106,6 +106,7 @@ ILFB=MIN(NDGENG,MYLSTACTLAT +KSLWIDE)-NFRSTLOFF
 !        1) pole mimics from core data.
 !        2) end of latitude star copies (extmerb equivalent operations).
 
+CALL GSTATS(1131,0)
 !$OMP  PARALLEL&
 !$OMP& PRIVATE(JGLLOC,IGLGLO,LLNOR,LLSUD,IGLSGLO,IGLLOC,IGLSLOC,&
 !$OMP&        JLP,ILPT,IPT,IPTF,JFLD,IST,IEND)
@@ -198,6 +199,7 @@ ENDDO
 !$OMP END DO
 
 !$OMP END PARALLEL
+CALL GSTATS(1131,1)
 
 !     ------------------------------------------------------------------
 

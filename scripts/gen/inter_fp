@@ -1,0 +1,293 @@
+:
+#inter_fp          version:  20000713
+#=============================================
+#
+#    Script inter_fp                                                
+#    ---------------                                                  
+#                                                                      
+#    inter - horizontal and(or) vertical interpolation 
+#            of GRIB data
+#
+#    Usage  : inter_fp -r input_resol -l input_levels 
+#    -----             -R output_resol -L output_levels             
+#                      -t input_grid -T output_grid [-o smorog]
+#                      -s input_shml -g input_ggsfc [-u input_ggml] 
+#                      -S output_shml -G output_ggsfc [-U output_ggml]
+#                      [-p npes ]
+#                      [-e] [-c] [-w] [-q] [-f] [-v]
+#                                                                      
+#    Parameters: s.a. [-e] if input_orog = envelope
+#    ----------       [-c] do not use climate_data (lsm,orog) 
+#                          for interpolation
+#                     [-w] if no clouds as input
+#                     [-q] if no gridpoint q as input
+#                     [-f] force interpolation
+#                     [-v] variational i.e. no ggml variables, just spectral q
+#                     [-p] number of PEs. Omit if npes=1
+#                                                                      
+#     Externals: mknam_fp,run_fp
+#     ---------                                                        
+#
+#     Author: Nils Wedi
+#
+#=============================================
+set -ex
+
+USAGE1="inter_fp -r input_resol -l input_levels \
+                 -R output_resol -L output_levels \
+                 -t input_grid -T output_grid [-o smorog] [-e] [-c] \
+                 -s input_shml -g input_ggsfc [-u input_ggml] [-w] [-q] \
+                 -S output_shml -G output_ggsfc [-U output_ggml] [-f] [-v]"
+input_resol=none
+input_levels=none
+input_grid=none
+input_orog=mean
+output_resol=none
+output_levels=none
+output_grid=none
+output_orog=mean
+smorog=
+no_clim_data=no
+input_sh=none
+input_gg=none
+input_ggua=none
+errflg=0
+clim_opt=
+q_opt=
+w_opt=
+p_opt=
+wave_opt=
+lgpqin=true
+lcldpin=true
+force=false
+varmode=false
+lmessp=false
+
+output_sh=SHPF${EXPVER}INIT
+output_gg=GGPF${EXPVER}INIT 
+output_ggua=UAPF${EXPVER}INIT
+
+while getopts s:g:u:r:l:t:S:G:U:R:L:T:O:p:wqecfv option
+do
+   case $option in
+    s) input_sh=$OPTARG;;
+    g) input_gg=$OPTARG;;
+    u) input_ggua=$OPTARG;;
+    r) input_resol=$OPTARG;;
+    l) input_levels=$OPTARG;;
+    t) input_grid=$OPTARG;;
+    e) input_orog=env;;
+    S) output_sh=$OPTARG;;
+    G) output_gg=$OPTARG;;
+    U) output_ggua=$OPTARG;;
+    R) output_resol=$OPTARG;;
+    L) output_levels=$OPTARG;;
+    T) output_grid=$OPTARG;;
+    O) smorog=$OPTARG;;
+    p) lmessp=true;num_pes=$OPTARG;;
+    w) lcldpin=false;;
+    q) lgpqin=false;;
+    f) force=true;;
+    v) varmode=true;;
+   \?) errflg=1;;
+   esac
+done
+
+#=====================================================
+# Check parameters
+#=====================================================
+
+if [ $errflg -ne 0 ] ; then
+  echo $USAGE1 >&2
+  exit 1
+fi
+
+if [ $input_sh = none ] || [ $input_gg = none ] ; then
+  echo "insufficient input data supplied ..."
+  echo $USAGE1 >&2
+  exit 1
+fi
+
+if [ $input_resol = none ] || [ $input_levels = none ] || \
+   [ $input_grid = none ] ; then 
+  echo "You have to supply input characteristics ...."
+  echo $USAGE1 >&2
+  exit 1
+fi   
+
+if [ $output_resol = none ] || [ $output_levels = none ] || \
+   [ $output_grid = none ] ; then 
+  echo "You have to supply output characteristics ...."
+  echo $USAGE1 >&2
+  exit 1
+fi   
+
+set -v
+#=============================================
+#
+#    3. Test if interpolation is required
+#
+#=============================================
+set +vx
+
+dointer=no
+/bin/rm -f ./no_inter_required
+
+input_resol=`expr $input_resol + 0`
+output_resol=`expr $output_resol + 0`
+if [ ${input_resol} != ${output_resol} ] ; then 
+   dointer=yes
+   echo "INPUT RESOLUTION:   $input_resol "
+   echo "OUTPUT RESOLUTION:  $output_resol "
+fi
+if [ ${input_levels} != ${output_levels} ] ; then 
+   dointer=yes
+   echo "INPUT LEVELS:       $input_levels  "
+   echo "OUTPUT LEVELS:      $output_levels "
+fi
+if [ ${input_grid} != ${output_grid} ] ; then
+   dointer=yes
+   echo "INPUT GTYPE:        $input_grid "
+   echo "OUTPUT GTYPE:       $output_grid "
+fi 
+if [ ${input_orog} != ${output_orog} ] ; then
+   dointer=yes
+   echo "INPUT OROGRAPHY:    envelope "
+   echo "EXP. OROGRAPHY:     mean "
+fi
+
+set -v
+#=============================================
+#
+#        4.   Do interpolation if required
+#
+#=============================================
+set +v
+
+if [ $force = true ] ; then
+  echo "forcing interpolation ....."
+  dointer=yes
+fi
+
+if [ $dointer = yes ] ; then
+
+  set +vx
+  echo "INTERPOLATION REQUIRED ..." 
+  set -x
+
+set -v
+#=============================================
+#
+#  4.0 create namelist for full-pos run 
+#
+#=============================================
+set +v
+
+  if [ ! -s $ADIR/ifsnam_fpos ] ; then
+    echo "Full_pos namelist does not exist ... calling mknam_fp to create one"
+    [ $no_clim_data = yes ] && clim_opt="-u"
+    [ $lgpqin != true ] && q_opt="-q"
+    [ $lcldpin != true ] && w_opt="-w"
+    [ $lmessp = true ] && p_opt="-p $num_pes"
+    [ $varmode = true ] && v_opt="-v"
+    [ "$WAVE" = "yes" ] && wave_opt="-a"
+    mknam_fp -c -g $input_grid -i $input_resol -n $input_levels $wave_opt \
+    -r $output_resol -l $output_levels -o $output_grid \
+    $clim_opt $q_opt $w_opt $p_opt $v_opt
+  else 
+    cp $ADIR/ifsnam_fpos .
+  fi  
+
+set -v
+#======================================================
+#
+#  4.1.  Get clim data in output resolution.
+#        Interpolate monthly albedo to experiment time. 
+#
+#======================================================
+set +v
+
+  /bin/rm -rf const.clim.000 sporog sfc ICMGC${EXPVER}+000000 alb_int
+  if [ $no_clim_data = no ] ; then 
+   cp $XDATA/$IFS_CYCLE/climate/${output_resol}${output_grid}/lsmoro${smorog} const.clim.000
+   cp $XDATA/$IFS_CYCLE/climate/${output_resol}${output_grid}/sporog${smorog} sporog
+  fi
+
+  timeint  -d $BASETIME  -c 174  -o alb_int  \
+     -i $XDATA/$IFS_CYCLE/climate/${output_resol}${output_grid}/month_alb
+
+  fcat  alb_int  $XDATA/$IFS_CYCLE/climate/${output_resol}${output_grid}/sfc \
+        $XDATA/$IFS_CYCLE/climate/${output_resol}${output_grid}/lsmoro ICMGC${EXPVER}+000000
+
+set -v
+#=============================================
+#
+#  4.2 run full-pos 
+#
+#=============================================
+set +v
+
+  /bin/rm -rf ICMSH$EXPVER\INIT ICMGG${EXPVER}INIT ICMGG${EXPVER}INIUA || true
+  ln -s ${input_sh} ICMSH${EXPVER}INIT
+  ln -s ${input_gg} ICMGG${EXPVER}INIT
+  [ ${input_ggua} != none ] && \
+    ln -s ${input_ggua} ICMGG${EXPVER}INIUA
+
+  /bin/rm -rf fort.4 || true
+  ln -s ./ifsnam_fpos fort.4
+
+  pwd 
+  ls -al
+
+  run_fp
+
+  mv ICMSH${EXPVER}+000000 $output_sh
+  if [[ $dointer = yes ]] ; then
+
+# force permanent snow to very large values
+    rm -f cicecap
+    ln -s $XDATA/$IFS_CYCLE/climate/${output_resol}${output_grid}/cicecap .
+
+    mars <<EOF
+     read, source="ICMGG${EXPVER}+000000", param=sd, fieldset=sd
+     read, source="ICMGG${EXPVER}+000000", param=rsn, fieldset=rsn
+     read, source="cicecap", param=207, fieldset=cicecap
+     compute, fieldset=newsd,
+      FORMULA="(sd*(cicecap <= 0.5)+10.*(cicecap > 0.5))"
+     compute, fieldset=newrsn,
+      FORMULA="(rsn*(cicecap <= 0.5)+300.*(cicecap > 0.5))"
+     write, fieldset=newsd,  target="${output_gg}"
+     write, fieldset=newrsn, target="${output_gg}"
+     read, source="ICMGG${EXPVER}+000000", 
+      param=cvl/cvh/tvl/tvh/sst/ci/asn/istl1/istl2/istl3/istl4/
+            swvl1/swvl2/swvl3/swvl4/stl1/stl2/stl3/stl4/sdor/
+            isor/anor/slor/lsm/sr/al/src/lsrh/skt/tsn/z/chnk,
+      target="${output_gg}"
+EOF
+
+  else
+    mv ICMGG${EXPVER}+000000 $output_gg
+  fi
+  mv ICMUA${EXPVER}+000000 $output_ggua
+
+  /bin/rm GG${EXPVER}000+0000 ICMGC${EXPVER}+000000 PH${EXPVER}000+0000 \
+          PX${EXPVER}000+0000 SH${EXPVER}000+0000   UA${EXPVER}000+0000
+
+else
+
+set -v
+#=============================================
+#
+#  5.   Don't do interpolation
+#
+#=============================================
+set +v
+
+  set +vx
+  echo "NO INTERPOLATION REQUIRED ..." 
+  set -x
+  touch ./no_inter_required
+
+fi
+
+ls -al 

@@ -37,19 +37,22 @@ SUBROUTINE GATHERCOSTO(PFJOS,PFJOSG)
 !     Modifications.
 !     --------------
 !        Original  : 96-04-04
-!        Modified: 00-09-01 by D.Dent : MPE to MPL conversion
+!     D. Dent      : 00-09-01 MPE to MPL conversion
+!     E. Andersson : 00-11-14 Changes to Jo-table
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMDIMO  , ONLY : NACTIM   ,NOBTOTM
+USE YOMDIMO  , ONLY : NACTIM   ,NOBTOTM  ,JPXVAR
 USE YOMCT0   , ONLY : NPROC
-USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,NCOSTLAG ,MYSENDG  ,MYRECVG
+USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSENDG  ,MYRECVG
 USE YOMMPI   , ONLY : MREALT
 USE YOMTAG   , ONLY : MTAGCOST
 USE YOMGLOBS , ONLY : NOBTOTP  ,NTSLTOBP ,NSTAGLOBS
 USE YOMECTAB , ONLY : NTSLTOB  ,NTSLTOBOFF
 USE MPL_MODULE
+USE YOMCOSJO , ONLY : JOT      ,NJOTTSZ
+USE YOMCMA   , ONLY : NMXOTP
 
 IMPLICIT NONE
 

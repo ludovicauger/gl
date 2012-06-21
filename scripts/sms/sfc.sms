@@ -1,0 +1,135 @@
+%manual
+  archive sfc fields
+%include <marsman.h>
+%end
+
+%include <qsub.h>
+# QSUB -lt %CPUTIME_ARCH%
+# QSUB -lM %MEM_ARCH%Mb
+#=========================================================================
+##.AUTHOR  N. Wedi 
+##.DATE    21/11/98
+#=========================================================================
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <mars.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/archive_wave  <<\_eof_archive_wave
+%include <archive_wave>
+_eof_archive_wave
+chmod u+x $TMPDIR/*
+
+inidate=`echo $BASETIME | cut -c 1-8`
+inihour=`echo $BASETIME | cut -c 9-10`
+type=%ARCHTYPE%
+
+stream=da
+ensemble=""
+iter=""
+diag=""
+if [ $type = cf ] ; then
+  ensemble="ensemble=0,"
+  stream=enfo
+elif [ $type = pf ] ; then 
+  ensemble="ensemble=1/TO/${EPSNENS},"
+  stream=enfo
+elif [ $type = sf ] ; then
+  stream=sf
+  iter="iter=3,"
+  diag="diag=1,"
+fi
+
+#========================================================================= 
+# Do the archiving in MARS
+#========================================================================= 
+
+[ -d $FDBDIR/$TASK ] || (umask 022 ; mkdir -p -m 755 $FDBDIR/$TASK)
+cd $FDBDIR/$TASK
+
+#========================================================================= 
+extr1=""
+[ "$SFCEXTRAPP" != "0" ] &&  extr1="/$SFCEXTRAPP"
+ggparam="${SFCFIELDS}$extr1"
+ggparam=`echo $ggparam | sed -e 's/^\///g'`
+
+i=1
+begin=$((BRF/PPFRQ))
+end=$((ERF/PPFRQ))
+brf=$BRF
+erf=$ERF
+
+while [ $begin -le $end ]
+do
+
+  if [ "$PPSTEPS" != "0" ] ; then
+    steps=`echo $PPSTEPS | sed -e 's/-//g' | cut -d"/" -f2-`
+    steps=`echo $steps | nawk -v fclen=%FCLENGTH% -F/ '{for( i=0;i<NF;i++ ) if ($(i+1)<=fclen) printf("%%d/",$(i+1));}'`
+    steps=`echo $steps | sed -e 's/\/$//'`
+    end=`echo $steps | nawk -F/ '{printf("%%d",NF-1);}'`
+
+    ee=$((CHUNKS+begin+1))
+    steps=`echo $steps | nawk -F/ "{ for( i=$((begin+1));i<$ee;i++ ) { if( i > NF ) break; printf(\"%%d/\",\\$i); } }"`
+    steps=`echo $steps | sed -e 's/\/$//'`
+    begin=$((begin+CHUNKS))
+  else
+    steps=`echo "$brf $PPFRQ $CHUNKS $erf" | nawk '{ for( i=0;i<=$3;i++ ) { if( ($1+i*$2) > $4 ) break; printf("%%d/",$1+i*$2); } }'`
+    steps=`echo $steps | sed -e 's/\/$//'`
+    brf=$((brf + PPFRQ*(CHUNKS+1) ))
+    begin=$((begin+CHUNKS+1))
+    end=$((erf/PPFRQ))
+  fi
+
+  marsgen << EOF > marsshell${i}
+
+verb,
+        class   = ${CLASS},
+        type    = ${type},
+        stream  = ${stream},
+        $ensemble
+        repres  = gg,
+        levtype = sfc,
+        step    = ${steps},
+        $iter
+        $diag
+        expver  = "${EXPVER}",
+        time    = ${inihour},
+        date    = ${inidate},
+        level   = off,
+        param   = ${ggparam},
+        fdb_retrieve@database=fdb,
+        archive@disp    = old,
+        pass    = "${USER}xxx"
+
+EOF
+
+  . marsshell${i}
+
+  i=$((i+1))
+
+done
+
+#========================================================================= 
+setev fdb
+
+if [[ "$WAVE" = "yes" ]] ; then
+  ens_opt=""
+  if [ $FSFAMILY = "/mc" ] ; then
+    stream=waef
+    ens_opt="-e $EPSNENS"
+  else
+    stream=wave
+  fi
+  archive_wave -t %ARCHTYPE% -s $stream $ens_opt
+fi
+
+cd $FDB_ROOT
+/bin/rm -rf $FDBDIR/$TASK || true
+
+%include <endt.h>

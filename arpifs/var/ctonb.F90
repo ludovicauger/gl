@@ -48,6 +48,7 @@ SUBROUTINE CTONB(KDPROB,PU,PV)
 #include "tsmbkind.h"
 
 USE YOMCVA   , ONLY : SCALPSQRT_DV
+USE YOMVAR   , ONLY : LMPCGL
 USE YOM_DISTRIBUTED_VECTORS
 
 
@@ -59,14 +60,17 @@ INTEGER_M :: KDPROB
 
 
 
-TYPE (DISTRIBUTED_VECTOR) PU,PV
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN)  :: PU
+TYPE (DISTRIBUTED_VECTOR), INTENT(OUT) :: PV
 
 !     --------------------------------------------------
 
 !*    1.  CHANGE BASIS
 !         ------------
 
-PV%LOCAL(:)=SCALPSQRT_DV%LOCAL(:)*PU%LOCAL(:)
+PV = SCALPSQRT_DV * PU
+
+IF (LMPCGL) CALL PRECOND (KDPROB,PV,2)
 
 !     --------------------------------------------------
 

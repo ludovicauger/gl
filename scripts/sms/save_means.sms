@@ -1,0 +1,37 @@
+%manual
+  gather the output_files from mmeans computation and save them into DHS
+%end
+
+%include <qsub.h>
+#=========================================================================
+##.AUTHOR  Nils Wedi 20/03/97
+#=========================================================================
+#  Define environment variables and export them.
+#==========================================================================
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <tmpdir.h>
+
+inidate=`echo $BASETIME | cut -c 1-8`
+inihour=`echo $BASETIME | cut -c 9-10`
+iniyear=`echo $BASETIME | cut -c 1-4`
+
+#==========================================================================
+# accounting for max three years 
+
+for year in $iniyear $((iniyear+1)) $((iniyear+2))
+do
+  for month in 01 02 03 04 05 06 07 08 09 10 11 12
+  do 
+    cat *_$year$month > $EXPVER${BASETIME}_Y${year}M$month || true
+    if [ -s $EXPVER${BASETIME}_Y${year}M$month ] ; then
+      ecp -o $EXPVER${BASETIME}_Y${year}M$month \
+          ec:$FSMOM/$EXPVER${BASETIME}_Y${year}M$month
+    fi
+  done
+done
+
+%include <endt.h>

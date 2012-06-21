@@ -12,8 +12,6 @@ IMPLICIT NONE
 SAVE
 PRIVATE
 
-#define physproc(x) mod(x-1,ODBMP_nproc)+1
-
 #define trimadjL(x) trim(sadjustl(x))
 #define trimadjR(x) trim(sadjustr(x))
 
@@ -35,6 +33,13 @@ MODULE PROCEDURE &
   & ODB_distribute_real4, ODB_distribute_vecreal4
 END INTERFACE
 
+INTERFACE ODB_ctrlw_sort
+MODULE PROCEDURE &
+  & ODB_ictrlw_sort, &
+  & ODB_rctrlw_sort, &
+  & ODB_dctrlw_sort
+END INTERFACE
+
 public :: ODB_open
 public :: ODB_load
 public :: ODB_store
@@ -53,8 +58,235 @@ public :: ODB_distribute
 public :: ODB_pack
 public :: ODB_unpack
 public :: ODB_gethandle
+public :: ODB_ctrlw_sort
+
+!-- Very dangerous routines; avoid using these two unless you know
+!   what you're doing; especially true with ODB_putindices !!
+public :: ODB_getindices
+public :: ODB_putindices
 
 CONTAINS
+
+SUBROUTINE ODB_getindices(handle, view, table, &
+      nrows, ncols, nstart_pos, &
+      poolno, indices)
+implicit none
+INTEGER_M, intent(in) :: handle
+character(len=*), intent(in) :: view, table
+INTEGER_M, intent(out) :: nrows, ncols
+INTEGER_M, intent(in) :: nstart_pos
+INTEGER_M, intent(in) :: poolno
+INTEGER_M, intent(out), OPTIONAL :: indices(:,:)
+INTEGER_M :: idxlen, ipoolno
+character(len=maxvarlen), allocatable :: tablez(:)
+logical :: is_table, all_tables
+INTEGER_M :: ntables, rc, jt
+INTEGER_M :: info(8)
+
+nrows = 0
+ncols = 0
+
+if (check(handle,'ODB_getindices')) then
+  is_table = .FALSE.
+  if (len(view) >= 1) is_table = (view(1:1) == '@')
+  if (is_table) return
+
+  ipoolno = get_poolno(handle, poolno)
+
+  if (ipoolno == -1) then
+    CALL ODB_abort('ODB_getindices',&
+      &'Specific pool number is missing for '//&
+      &'view="'//trim(view)//'", table="'//trim(table)//'"',&
+      &ipoolno)
+    rc = -1
+    return
+  endif
+
+  all_tables = .TRUE.
+  if (len(table) >= 1) all_tables = (table == '*')
+
+  if (all_tables) then
+    ntables = ODB_getnames(handle, view, 'table')
+  else
+    ntables = 1
+  endif
+
+!-- Get minimal dimensions for indices(:,:)-array : nrows x ncols
+
+  rc = ODB_getsize(handle, view, nrows, ncols, poolno=ipoolno)
+  ncols = ntables ! ncols re-set (has here a different meaning than usually)
+
+  if (nrows == 0 .or. .not.present(indices)) return
+
+  allocate(tablez(ntables))
+
+  if (all_tables) then
+    ntables = ODB_getnames(handle, view, 'table', tablez)
+    do jt=1,ntables
+      if (tablez(jt)(1:1) == '@') tablez(jt) = tablez(jt)(2:)
+    enddo
+  else
+    if (len(table) >= 2) then
+      if (table(1:1) == '@') then
+        tablez(1) = table(2:)
+      else
+        tablez(1) = table
+      endif
+    else
+      tablez(1) = table
+    endif
+   endif
+
+  idxlen = min(nrows,size(indices, dim=1)-nstart_pos+1)
+  ntables = min(ntables,size(indices, dim=2))
+
+  if (db_trace) then
+    info(1) = ipoolno
+    info(2) = nrows
+    info(3) = ncols
+    info(4) = nstart_pos
+    info(5) = idxlen
+    info(6) = ntables
+    info(7) = size(indices, dim=1)
+    info(8) = size(indices, dim=2)
+    CALL cODB_trace(handle, -1,'ODB_getindices:'//trim(view), info, size(info))
+  endif
+
+  indices(:,:) = -1953789045 ! the same as 0x8B8B8B8B
+  do jt=1,ntables
+    CALL codb_getindex( &
+      handle, ipoolno, &
+      view, tablez(jt), &
+      idxlen, indices(nstart_pos,jt), &
+      rc)
+    if (db_trace) then
+      info(1) = ipoolno
+      info(2) = nstart_pos
+      info(3) = idxlen
+      info(4) = rc
+      info(5) = jt
+      CALL cODB_trace(handle, -1,'ODB_getindices:'//trim(view)//&
+                     '['//trim(tablez(jt))//']', info, 5)
+    endif
+    if (rc == -2) cycle
+    if (rc /= idxlen) then
+      CALL ODB_abort('ODB_getindices',&
+        &'codb_getindex failed for '//&
+        &'view="'//trim(view)//'", table="'//trim(tablez(jt))// &
+        &'"; poolno in message code.',&
+        &ipoolno)
+      return
+    endif
+  enddo
+
+  deallocate(tablez)
+endif
+END SUBROUTINE ODB_getindices
+
+
+SUBROUTINE ODB_putindices(handle, view, table, &
+      nrows, ncols, nstart_pos, &
+      poolno, indices)
+implicit none
+INTEGER_M, intent(in) :: handle
+character(len=*), intent(in) :: view, table
+INTEGER_M, intent(in) :: nrows, ncols, nstart_pos
+INTEGER_M, intent(in) :: poolno
+INTEGER_M, intent(in) :: indices(:,:)
+INTEGER_M :: idxlen, ipoolno
+character(len=maxvarlen), allocatable :: tablez(:)
+logical :: is_table, all_tables
+INTEGER_M :: ntables, rc, jt
+INTEGER_M :: info(8)
+
+if (check(handle,'ODB_putindices')) then
+  is_table = .FALSE.
+  if (len(view) >= 1) is_table = (view(1:1) == '@')
+  if (is_table) return
+
+  ipoolno = get_poolno(handle, poolno)
+
+  if (ipoolno == -1) then
+    CALL ODB_abort('ODB_putindices',&
+      &'Specific pool number is missing for '//&
+      &'view="'//trim(view)//'", table="'//trim(table)//'"',&
+      &ipoolno)
+    rc = -1
+    return
+  endif
+
+  all_tables = .TRUE.
+  if (len(table) >= 1) all_tables = (table == '*')
+
+  if (all_tables) then
+    ntables = ODB_getnames(handle, view, 'table')
+  else
+    ntables = 1
+  endif
+
+  allocate(tablez(ntables))
+
+  if (all_tables) then
+    ntables = ODB_getnames(handle, view, 'table', tablez)
+    do jt=1,ntables
+      if (tablez(jt)(1:1) == '@') tablez(jt) = tablez(jt)(2:)
+    enddo
+  else
+    if (len(table) >= 2) then
+      if (table(1:1) == '@') then
+        tablez(1) = table(2:)
+      else
+        tablez(1) = table
+      endif
+    else
+      tablez(1) = table
+    endif
+  endif
+
+  idxlen = min(nrows,size(indices, dim=1)-nstart_pos+1)
+  ntables = min(ncols,ntables,size(indices, dim=2))
+
+  if (db_trace) then
+    info(1) = ipoolno
+    info(2) = nrows
+    info(3) = ncols
+    info(4) = nstart_pos
+    info(5) = idxlen
+    info(6) = ntables
+    info(7) = size(indices, dim=1)
+    info(8) = size(indices, dim=2)
+    CALL cODB_trace(handle, -1,'ODB_putindices:'//trim(view), info, size(info))
+  endif
+
+  do jt=1,ntables
+    CALL codb_putindex( &
+      handle, ipoolno, &
+      view, tablez(jt), &
+      idxlen, indices(nstart_pos,jt), &
+      rc)
+    if (db_trace) then
+      info(1) = ipoolno
+      info(2) = nstart_pos
+      info(3) = idxlen
+      info(4) = rc
+      info(5) = jt
+      CALL cODB_trace(handle, -1,'ODB_putindices:'//trim(view)//&
+                     '['//trim(tablez(jt))//']', info, 5)
+    endif
+    if (rc == 0) cycle
+    if (rc /= idxlen) then
+      CALL ODB_abort('ODB_putindices',&
+        &'codb_putindex failed for '//&
+        &'view="'//trim(view)//'", table="'//trim(tablez(jt))//&
+        &'"; poolno in message code.',&
+        &ipoolno)
+      return
+    endif
+  enddo
+
+  deallocate(tablez)
+endif
+END SUBROUTINE ODB_putindices
 
 
 FUNCTION ODB_init(myproc, nproc, pid) RESULT(rc)
@@ -163,7 +395,7 @@ if (check(handle, 'ODB_close')) then
     rc = ODB_getnames(handle, '*', 'table', ctable)
 
     do j=1,glbNpools
-      if (physproc(j) /= ODBMP_myproc) then
+      if (ODBMP_physproc(j) /= ODBMP_myproc) then
         db(handle)%fsize(j,:) = 0
       endif
     enddo
@@ -714,7 +946,7 @@ if (LLcheck) then
         CALL ODBMP_global('SUM', nrowvec)
         nrows = 0
         do j=1,npes
-          if (physproc(j) == ODBMP_myproc) then
+          if (ODBMP_physproc(j) == ODBMP_myproc) then
             nrows = nrows + nrowvec(j)
           endif
         enddo
@@ -1362,7 +1594,7 @@ endif
 
 npoolidx = 0
 do j=1,npools
-  if (physproc(j) == ODBMP_myproc) npoolidx = npoolidx + 1
+  if (ODBMP_physproc(j) == ODBMP_myproc) npoolidx = npoolidx + 1
 enddo
 
 locNpools = npoolidx
@@ -1372,7 +1604,7 @@ db(handle)%locNpools = locNpools
 
 npoolidx = 0
 do j=1,glbNpools
-  if (physproc(j) == ODBMP_myproc) then
+  if (ODBMP_physproc(j) == ODBMP_myproc) then
     npoolidx = npoolidx + 1
     db(handle)%poolidx(npoolidx) = j
   endif

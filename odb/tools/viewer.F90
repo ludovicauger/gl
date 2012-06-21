@@ -216,7 +216,7 @@ endif
 
 chunksize = 0
 CALL getenv('ODB_BINARY_CHUNKSIZE', env)
-read(trim(env),*,end=88,err=88) chunksize
+read(env,*,end=88,err=88) chunksize
 88   continue
 
 is_binary = (chunksize > 0)
@@ -712,10 +712,14 @@ external catch_alarm
 INTEGER_M :: pause, iret, pid, myproc, rc
 if (myproc > 1) then
 !         write(0,*) pid,myproc,': Hibernating ...'
+#ifndef RS6K
   call signal(SIGALRM, catch_alarm, -1)
+#endif
   call mpl_send(pid,kdest=1,ktag=11999)
   iret = pause()
+#ifndef RS6K
   CALL signal(SIGALRM, 0, SIG_IGN)
+#endif
 !         write(0,*) pid,myproc,': Return from pause() = ',iret
 endif
 END SUBROUTINE apause
@@ -755,7 +759,9 @@ INTEGER_M, parameter :: SIG_IGN =  1
 INTEGER_M :: isig
 !      write(0,*)': Received signal ',isig
 if (isig == SIGALRM) then
+#ifndef RS6K
   CALL signal(SIGALRM, 0, SIG_IGN)
+#endif
   return
 endif
 CALL ODB_abort('catch_alarm','Unexpected signal', isig)

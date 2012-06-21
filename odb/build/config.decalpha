@@ -1,122 +1,100 @@
 #
 # Configuration file for DEC (Compaq) Alpha
 #
+# To be included by build_odb.functions
+#
+# Author: Sami Saarinen, ECMWF,  25-Jan-2001
+#
 
-DBASES=PREODB CCMA ECMASCR ECMA
+#-- CPP-preprocessor path & default args
+CPP="/lib/cpp"
 
-#-- ODB/SQL compiler (default flags from $(ROOT)/build/odb98.flags)
-ODBSQL		=$(ROOT)/compiler/odb98.x
-ODBSQLFLAGS	=-v -V -O3
-ODB_COMPILER_FLAGS=$(ROOT)/build/odb98.flags
+#-- Optimization flags
+OPT="-g -O0"
 
-#-- Compilation parameters
-ODB_CC			=$(VCC) $(VCCFLAGS)
-#ODB_CC			=$(VCC) $(VCCFLAGS)
-ODB_IOASSIGN_PARAMS	=-r 1m -w 1m -p 1m -e 1m
-ODB_IOASSIGN_MAXPROC	=32
-
-#-- Optimization
-OPT		=-g -O0
-
-#-- Fortran-90
-FC		=f90
-FCFLAGS		=$(OPT) -DALPHA
+#-- Fortran90
+FC="f90"
+FCFLAGS="$OPT -DALPHA -DLITTLE"
+FCEXT=F90
 
 #-- C-compiler
-CC		=cc
-CCFLAGS		=$(OPT) -DALPHA
+CC="cc -std"
+CCFLAGS="$OPT -DALPHA -DLITTLE"
+CCEXT=c
 
-#-- Vectorizable C-compiler (set to CC, if not available)
-VCC		=$(CC)
-VCCFLAGS	=$(CCFLAGS)
+#-- C-compiler (extended version for compilation platform only)
+XCC=$CC
+XCCFLAGS=$CCFLAGS
 
-#-- C-compiler for ODB/SQL-compiler compilation only
-CCSQL		=$(CC)
-CCSQLFLAGS	=$(CCFLAGS)
+#-- Module file extension (suffix) & convert uppercase
+MODEXT=mod
+MODUPCASE=0
 
-#-- Linking for Fortran-90 main
-LD		=$(FC)
-LDFLAGS		=$(OPT)
+#-- Linking with Fortran90 main
+LDFC=$FC
+LDFCFLAGS="$OPT"
 
 #-- Linking with C main
-LDCC		=$(CC)
-LDCCFLAGS	=$(OPT)
+LDCC=$CC
+LDCCFLAGS=$OPT
+
+#-- Linking with C main (extended version for compilation platform only)
+XLDCC=$XCC
+XLDCCFLAGS=$OPT
 
 #-- For shareable object creation
-LDSHARED	=ld -all -shared
-LIBSHARED	=
+LDSHARED="ld -all -shared"
+if [[ $MODIF -eq 1 && -f $LIBDIR/libodb.a ]] ; then
+  LIBSHARED="$workdir/libodb.a $LIBDIR/libodb.a"
+else
+  LIBSHARED="$workdir/libodb.a"
+fi
+LIBSHARED="$LIBSHARED -lm -lc"
 
-#-- Redefine ASO (create so-files or not (=empty))
-ASO		=
-#ASO		=so
+#-- Commonly used flags to include files and modules in Fortran90 codes
+FCINCL="-I. -I$INCL -I$MODINCL"
 
-#-- Redefine ASOLIB (selection between lib.a or lib.so)
-#ASOLIB		=so
-ASOLIB		=a
+#-- Commonly used flags to include files in C-codes
+CCINCL="-I. -I$INCL"
 
-#-- For compiler generation
-COMPLIB		=-lm -lc
+#-- Commonly used flags to include files in C-codes 
+#   (extended version for compilation platform only)
+XCCINCL="-I. -I$INCL"
 
-#-- Libraries directory
-LIBDIR		=/cc/rd/ODBDIR/$(ARCH)/lib/$(CYCLE)
+#-- Compilation parameters for generated C-code
+ODB_CC="$CC $CCFLAGS"
+ODB_IOASSIGN_PARAMS="-r 1m -w 1m"
+ODB_IOASSIGN_MAXPROC=256
 
-#-- Directory for auxiliary modules (IFSAUX, IFS & OBSPROC)
-MODDIR		=/cc/rd/ODBDIR/$(ARCH)/module/$(CYCLE)
+#-- C-compiler for ODB/SQL-compiler compilation only
+CCSQL=$CC
+CCSQLFLAGS=$CCFLAGS
+CCSQLLIBS="-lm -lc"
 
-#-- Some include directories
-INCL		=$(ROOT)/include
-AUXINCL 	=$(ROOT)/../ifsaux/include
+#-- syntax checker
+YACC="yacc -d"
+YACCLIB=-ly
 
-#-- Commonly used flags to include files and modules in Fortran-90
-FCINCL	=-I. -I$(INCL) -I$(AUXINCL) -I$(ROOT)/module -I$(MODDIR)
+#-- lexical analyzer
+LEX="lex -v"
+LEXLIB=
+#LEX="flex -v"
+#LEX=lex
+#LEXLIB=-ll
 
-#-- Commonly used flags to include files in C
-CCINCL	=-I. -I$(INCL)
-
-#-- yacc
-YACC	=yacc -d
-YACCLIB	=-ly
-
-#-- lex
-LEX	=flex -v
-LEXLIB	=
-#LEX	=lex
-#LEXLIB	=-ll
-
-#-- Default shell for Makefile commands
-SHELL	=/bin/ksh
-
-#-- Message passing libraries (ECMWF's MPE & MPI-lib)
-MPLIBS=-L $(LIBDIR) -lmpe_parallel -lmpi
+#-- Message passing libraries (ECMWF's new [in cy23r3] MPL-lib is inside IFSAUX)
+MPLIBS="-L $LIBDIR -lifsaux -lmpi"
 
 #-- X-windows related libs/options
-XWLIBS=-lXm -lXt -lX11
+XWLIBS="-lXm -lXt -lX11"
 
-#-- Extract from archive
-AR_EXTRACT	=ar -x
-AR_SUFFIX	=a
+#-- Include -lmalloc ?
+MALLOCLIB=
 
-#-- Executables to be created for this platform
-EXES=\
-	$(ROOT)/tools/ioassign.x \
-	$(ROOT)/tools/viewer.1.x \
-	$(ROOT)/tools/b4.x
+#-- Regular expression library
+REGEXLIB=-lc
 
-#-- ODB-viewer tool
-$(ROOT)/tools/viewer.1.x:
-	@echo "Building 'viewer' ..."
-	$(AR_EXTRACT) $(LIBDEST)/libodbmain.$(AR_SUFFIX) viewer.o
-	$(LD) $(LDFLAGS) -o $(ROOT)/tools/viewer.1.x viewer.o \
-	  -L $(LIBDEST) -lodb \
-	  -lodbdummy
-
-#-- b4 , the blue window for ODBVIEWER
-$(ROOT)/tools/b4.x:
-	@echo "Building 'b4' ..."
-	(cd tools; $(LDCC) $(LDCCFLAGS) -o $@ b4.c $(XWLIBS))
-
-#-- ioassign.x
-$(ROOT)/tools/ioassign.x:
-	@echo "Building 'ioassign' ..."
-	$(AR_EXTRACT) $(LIBDEST)/libodbmain.$(AR_SUFFIX) ioassign.o
-	$(LDCC) $(LDCCFLAGS) -o $@ ioassign.o -L $(LIBDEST) -lodb
+#-- ECMWF's local libs
+EMOSLIB=-lemos_r8
+ECLIB=-lec
+MAGLIB=${MAGLIB}

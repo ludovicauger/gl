@@ -1,4 +1,3 @@
-
 PROGRAM odbtools
 
 #include "tsmbkind.h"
@@ -71,7 +70,7 @@ if (LL_to_odb ) then
   CALL to_odb(myproc, nproc, pid)
   LL_finish  = .TRUE.
 else if (LL_to_ecma) then
-  CALL to_ecma(myproc, nproc, pid)
+  CALL to_ecma(myproc, nproc, pid, -1, -1)
   LL_finish  = .TRUE.
 else if (LL_shuffle) then
   CALL shuffle(myproc, nproc, pid)

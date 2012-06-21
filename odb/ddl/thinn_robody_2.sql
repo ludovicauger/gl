@@ -15,6 +15,7 @@ CREATE VIEW thinn_robody_2 AS
          obsvalue,                     // r/o
          fg_depar,                     // r/o
          press,                        // r/o
+         press_rl,                     // r/o
   FROM   index, hdr, body, errstat, update
   WHERE	 (obstype = $satem)
     AND  (obschar.codetype = $atovs)

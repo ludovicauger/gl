@@ -1,0 +1,41 @@
+%manual
+Operational Daily Analysis and First Guess Archiving.
+Surface fields
+
+Fujitsu test suite.
+
+%include <marsman.h>
+%end
+%include <qsub.h>
+# QSUB -lT 320
+# QSUB -lt 300
+# QSUB -lM 200Mb
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+%include <mars.h>
+%include <tmpdir.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/ansfc  <<\_eof_ansfc
+%include <ansfc>
+_eof_ansfc
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Archive surface fields
+#========================================================================
+
+ansfc
+
+ls -l
+cd ..
+rm -r $TMPDIR
+
+%include <endt.h>

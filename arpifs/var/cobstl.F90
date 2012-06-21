@@ -45,7 +45,7 @@ USE YOMDIM   , ONLY : NFLEVG   ,&
             &LGPQ     ,LGPO3    ,LGPL     ,LGPI     ,LGPA     ,&
             &LSPQ     ,LSPO3    ,LSPL     ,LSPI     ,LSPA
 USE YOMDPHY  , ONLY : NGP      ,NVRADF    ,NVCLIV  
-USE YOMCT0   , ONLY : NCONF    ,LOBSC1   ,LRPLANE
+USE YOMCT0   , ONLY : LOBSC1   ,LRPLANE
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMSC2   , ONLY : NFLDOBB1
 USE YOEPHY   , ONLY : LEPHYS
@@ -232,19 +232,12 @@ ENDDO
 
 !*       3.2   SURFACE PRESSURE
 
-!         In barotropic vorticity model we may use PSPT to hold z500 data
-IF ( (MOD(NCONF,100) /= 22.AND. NCONF /= 202) .OR.&
-!              trick to avoid testing PSPT5
-      &ABS(PSPT(IST)) < 20000._JPRB )     THEN
-  DO JROF = IST , IEND
-    PB1(JROF,IOBB1SP) = PSPT(JROF)
-  ENDDO
-ENDIF
+DO JROF = IST , IEND
+  PB1(JROF,IOBB1SP) = PSPT(JROF)
+ENDDO
 
 !*       3.3   PHYSICAL AND CONSTANT FIELDS
 
-!     Security : no surface in vorticity model
-IF ( MOD(NCONF,100) /= 22.AND. NCONF /= 202 ) THEN
 
 !       Orography & Coriolis factor are constants
 !     WARNING here we put their TRAJECTORY values because there is no
@@ -293,7 +286,6 @@ IF ( MOD(NCONF,100) /= 22.AND. NCONF /= 202 ) THEN
       ENDIF
     ENDIF
   ENDDO
-ENDIF
 
 !    -------------------------------------------------------------------
 RETURN

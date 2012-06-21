@@ -19,8 +19,8 @@ SAVE
 !                0- 99 : 3-D integration job
 !              100-199 : variational job
 !              200-299 : 2-D integration job
-!              300-349 : KALMAN filter
-!              350-399 : predictability model
+!              300-349 : KALMAN filter                    (currently obsolete)
+!              350-399 : predictability model             (currently obsolete)
 !              400-499 : test of the adjoint
 !              500-599 : test of the tangent linear model
 !              600-699 : eigenvalue/vector solvers
@@ -30,41 +30,20 @@ SAVE
 
 !                    1 : 3-D primitive equation model
 
-!                  101 : 4-D VAR with 3-D P.E. model
-!                  121 : 4-D VAR with shallow-water model
-!                  122 : 4-D VAR with vorticity equation model
-!                  123 : 4-D VAR with linear gravity wave model
 !                  131 : incremental 4-D VAR/3-D VAR
-!                  151 : 3-D VAR with 3-D P.E. model
 
 !                  201 : shallow-water model
 !                  202 : vorticity equation model
-!                  203 : linear gravity wave model
-
-!                  301 : KALMAN filter with 3-D P.E. model
-!                  321 : KALMAN filter with shallow-water model
-!                  322 : KALMAN filter with vorticity equation model
-!                  323 : KALMAN filter with linear gravity wave model
-
-!                  351 : local predictability with 3-D P.E. model
-!                  371 : local predictability with shallow-water model
-!                  372 : local predictability with vorticity equation model
-!                  373 : local predictability with linear gravity wave model
 
 !                  401 : test of adjoint with 3-D P.E. model
 !                  421 : test of adjoint with shallow-water model
 !                  422 : test of adjoint with vorticity equation model
-!                  423 : test of adjoint with linear gravity wave model
 
 !                  501 : test of tangent linear with 3-D P.E. model
 !                  521 : test of tangent linear with shallow-water model
 !                  522 : test of tangent linear with vorticity equation model
-!                  523 : test of tangent linear with linear gravity wave model
 
 !                  601 : eigenvalue/vector solver for 3-D P.E. model
-!                  621 : eigenvalue/vector solver for shallow-water model
-!                  622 : eigenvalue/vector solver for vorticity equation model
-!                  623 : eigenvalue/vector solver for linear gravity wave model
 
 !                  701 : optimal interpolation with CANARI
 
@@ -75,16 +54,11 @@ SAVE
 !                  911 : computes dilatation matrices for spectral space
 !                  912 : computes rotation matrices for spectral space
 !                  923 : initialisation of climatologic files
+!                  931 : creation of an ARPEGE file containing the NESDIS SST (INCLITC).
 !                  940 : corrects the dry surface pressure in an ARPEGE file
 !                        to keep total mass constant compared to a reference
 !                        ARPEGE file (CORMASS)
 !                  951 : difference between 2 model states (CPREP2)
-!                  952 : computes wind and gridpoint fields (CPREP3)
-!                  953 : computes gridpoint gradient fields (CPREPAD)
-
-! ----- multitasking:
-! LMLTSK     : .T. = with multitasking
-! NTASKS     : number of tasks for multitasking
 
 ! ----- variables linked with diagnostics and outputs:
 ! LALLOPR    : .T. = print information about all allocations/deallocations
@@ -95,7 +69,6 @@ SAVE
 ! LGRBOP     : .T. = output in GRIB (not ARPEGE)
 ! LFBDAP     : .T. = diagnostics written on trajectory files
 ! LARPEGEF   : .T. = use ARPEGE files
-! LAGHIS     : .T. = lagged physics output on history files
 ! CNDISPP    : directory of display files
 
 ! ----- variables linked to post-processing:
@@ -107,15 +80,11 @@ SAVE
 ! CNPPATH    : directory of postprocessing namelist files
 
 ! ----- type of Fourier transforms:
-! NFFTCR     : 1 = use of ECLIB FFT (FFT991), 2 = use of CRAY FFT (RFFTMLT).
 ! LNEWFFT    : .T. = use new routine FFT992 instead of FFT991
 
 ! ----- use of transmission coefficients stored in Fourier or spectral space:
-! LRETC      : .T. = reading spectral transmission coefficients on file
-!              for simplified physics.
 ! LRETCFOU   : .T. = reading Fourier transmission coefficients on file
 !              for simplified physics.
-! LWRTC      : .T. = writing spectral transmission coefficients on file.
 ! LWRTCFOU   : .T. = writing Fourier transmission coefficients on file.
 ! LRFOUTCNORM: activates diagnostics on Fourier transmission coefficients.
 !              - LRFOUTCNORM(1)=.T.: global statistics.
@@ -130,9 +99,7 @@ SAVE
 ! ----- other variables:
 ! LNF        : .T. = start, .F. = restart
 ! LSMSSIG    : .T. = send signals to SMS (ECMWF supervisor)
-! LCRAYPVP   : .T. = running on CRAY PVP system (C90,YMP..)
 ! LOPDIS     : .T. = calls OPDIS
-! NSPACE     : memory manager space for the model (NO LONGER USED!!)
 ! NCYCLE     : cycle identifier
 ! CNMEXP     : name of the experiment
 !              An experiment is identified by its name (16 characters)
@@ -151,8 +118,6 @@ SAVE
 ! LSLAG     : .TRUE. = semi-lagrangian on
 ! LTWOTL    : .TRUE. if two-time-level semi-Lagrangian scheme will be used
 ! LRFRIC    : .TRUE. = Rayleigh friction in zonal wind (for p < 9.9hPa)
-! LVENIN    : .T.: non interpolating vertical semi-Lagrangien scheme
-!             .F.: interpolating vertical semi-Lagrangien scheme
 ! LVERCOR   : .T./.F.: thin layer hypothesis relaxed/applied.
 
 ! ----- vertical discretisation, vertical boundaries:
@@ -176,9 +141,6 @@ SAVE
 ! ----- type of equations:
 ! LNHDYN    : .T. if 3-D non-hydrostatic dynamics is active
 ! LFULLIMP  : .T. if Predictor/Corrector timestepping
-! L2DVE     : .T. if 2-D vorticity equation model (internal)
-! L2DGW     : .T. if 2-D linear gravity wave model (internal)
-! L2DSW     : .T. if 2-D shallow-water model (internal)
 
 ! ----- way of computing initial state:
 ! N2DINI    : 1 initialization for 2D with Haurwitz wave
@@ -186,7 +148,6 @@ SAVE
 ! N3DINI    : 1 initialization for 3D with standard atmosphere
 !             (not available since cycle 12)
 !           : 0 initialization for 3D with real fields
-! LGPOROG   : .T. orography to be initialised from grid-point input
 
 ! ----- semi-implicit scheme:
 ! LSIDG     : .F.: Semi-implicit-scheme with reduced divergence.
@@ -248,8 +209,6 @@ SAVE
 ! LOBSC1  : .T. = term of observations included in configuration 1
 ! LSCREEN : .T. = observation screening for variational assimilation
 ! LOBSREF : .T. = comparison to observation for the trajectory (NCONF=131)
-! LADJORO : .T. = if increments are initialised (incremental approach only)
-! LTRAJ   : .T. = if trajectory is saved on file (for/in another job)
 ! LIFSMIN : .T. = if running minimisation
 ! LIFSTRAJ: .T. = if running high resolution trajectory integration
 ! NCNTVAR : Definition of the control variable of a variational job.
@@ -270,9 +229,6 @@ SAVE
 !           .F. = global model (sphere)
 ! LRPLANE : .T. = plane cartesian geometry
 !           .F. = spherical geometry
-! LBLEND  : .T. = ALADIN with spectral blending
-! NI0     : Low edge total wavenumber for spectral blending in ALADIN
-! NI1     : High edge total wavenumber for spectral blending in ALADIN
 
 !========== DISTRIBUTED MEMORY SWITCHES =======================================
 
@@ -300,13 +256,10 @@ SAVE
 !           (previously the same as NPROCA)
 ! NPRTRV  : Number of processors used during transform phase in vertical
 !           direction (previously known as NPROCB)
-! NPROCK  : Number of processors to be used simultaneously
-!           to execute NUMKF Kalman filter forecasts.
 ! LOUTPUT : .T. = diagnostic output requested on this PE
 ! NOUTPUT : 0 = No diagnostic output
 !           1 = Only diagnostic output from PE1 ( default )
 !           2 = Diagnostic output from all PEs into separate files
-! LFAST   : .T. fastest possible run time (possibly at expense of extra memory)
 ! LREFOUT : .T. compare to reference run
 ! LREFGEN : .T. to generate reference file
 ! LMPDIAG : .T. = extensive message passing diagnostic output requested
@@ -318,7 +271,6 @@ INTEGER_M, PARAMETER :: JPNPST=240
 
 ! * Technical switches:
 INTEGER_M :: NCONF
-LOGICAL LMLTSK
 INTEGER_M :: NTASKS
 LOGICAL LALLOPR
 INTEGER_M :: NPRINTLEV
@@ -326,27 +278,21 @@ LOGICAL LFDBOP
 LOGICAL LGRBOP
 LOGICAL LFBDAP
 LOGICAL LARPEGEF
-LOGICAL LAGHIS
 CHARACTER*120 CNDISPP
 LOGICAL LFPOS
 CHARACTER*6 CFPNCF
 LOGICAL LFPART2
 CHARACTER*120 CFDIRLST
 CHARACTER*120 CNPPATH
-INTEGER_M :: NFFTCR
 LOGICAL LNEWFFT
-LOGICAL LRETC
 LOGICAL LRETCFOU
-LOGICAL LWRTC
 LOGICAL LWRTCFOU
 LOGICAL LRFOUTCNORM(4)
 LOGICAL LRGPTCNORM(3)
 LOGICAL LNF
 LOGICAL LSMSSIG
-LOGICAL LCRAYPVP
 LOGICAL LOPDIS
-INTEGER_M :: NSPACE
-INTEGER_M :: NCYCLE=199
+INTEGER_M :: NCYCLE=200
 CHARACTER*16 CNMEXP
 CHARACTER*2 CFCLASS
 CHARACTER*2 CTYPE
@@ -357,7 +303,6 @@ LOGICAL LMINIM
 LOGICAL LSLAG
 LOGICAL LTWOTL
 LOGICAL LRFRIC
-LOGICAL LVENIN
 LOGICAL LVERCOR
 LOGICAL LAPRXPK
 LOGICAL LREGETA
@@ -368,12 +313,8 @@ INTEGER_M :: NSTOP
 INTEGER_M :: NQUAD
 LOGICAL LNHDYN
 LOGICAL LFULLIMP
-LOGICAL L2DVE
-LOGICAL L2DGW
-LOGICAL L2DSW
 INTEGER_M :: N2DINI
 INTEGER_M :: N3DINI
-LOGICAL LGPOROG
 LOGICAL LSIDG
 LOGICAL LSITRIC
 INTEGER_M :: NOPGMR
@@ -411,8 +352,6 @@ LOGICAL LSIMOB
 LOGICAL LOBSC1
 LOGICAL LSCREEN
 LOGICAL LOBSREF
-LOGICAL LADJORO
-LOGICAL LTRAJ
 LOGICAL LIFSMIN
 LOGICAL LIFSTRAJ
 INTEGER_M :: NCNTVAR
@@ -422,9 +361,6 @@ INTEGER_M :: NSTEPINI
 ! * ALADIN:
 LOGICAL LELAM
 LOGICAL LRPLANE
-LOGICAL LBLEND
-INTEGER_M :: NI0
-INTEGER_M :: NI1
 
 ! * Distributed memory:
 LOGICAL LMPOFF
@@ -436,10 +372,8 @@ INTEGER_M :: NPRTRM
 INTEGER_M :: NPRTRN
 INTEGER_M :: NPRTRW
 INTEGER_M :: NPRTRV
-INTEGER_M :: NPROCK
 LOGICAL LOUTPUT
 INTEGER_M :: NOUTPUT
-LOGICAL LFAST
 LOGICAL LREFOUT
 LOGICAL LREFGEN
 LOGICAL LMPDIAG

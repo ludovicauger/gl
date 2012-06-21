@@ -34,7 +34,7 @@ USE YOMLUN   , ONLY : NULOUT   ,NPPPSH
 USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NDGUNG   ,NDGUXG   ,&
             &NDLUNG   ,NDLUXG   ,NFLEVG   ,NSMAX    ,&
             &NDGSAG   ,NDGENG
-USE YOMCT0   , ONLY : LELAM    ,LCRAYPVP
+USE YOMCT0   , ONLY : LELAM
 USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET
 USE YOMLEG   , ONLY : RLATIG
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
@@ -56,12 +56,6 @@ CHARACTER CLCOMM*30, CLMOD*4, CLSHELL*37
 INTEGER_M :: IC, IDEB, IFIN, IUSED, IVERS
 
 
-IF (LCRAYPVP) THEN
-  Write (CLSHELL,'(''assign -a fort.'',I2,&
-   &'' -F f77 -N ieee u:'',I2)') npppsh,npppsh
-  IC=ISHELL(CLSHELL)
-  Write (NulOut,*) 'WMOVIEH : ', CLSHELL
-ENDIF
 
 Write (NulOut,*) 'WMOVIEH : Writing header, unit=',npppsh
 

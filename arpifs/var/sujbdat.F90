@@ -6,8 +6,8 @@ SUBROUTINE SUJBDAT(CDJBTYPE,KPRT,PCOVTPS,PCOVP,PCOVU,PCOVD,PCOVQ,&
 
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,LSPO3
 USE YOMCT0   , ONLY : NPROC
-USE YOMJG    , ONLY : LGSA     ,LJBENER  ,REDNMC   ,&
-            &RAMENER  ,RSCENER  ,FP2TPS
+USE YOMJG    , ONLY : LJBENER  ,REDNMC   ,LCORCOSU  ,&
+            &RAMENER  ,RSCENER  ,FP2TPS  ,NJBVERB
 USE YOMLUN   , ONLY : NULOUT   ,NULTMP
 USE YOMGEM   , ONLY : VP00
 USE YOMDYN   , ONLY : SIDELP   ,SITR     ,SIRPRG   ,SIRPRN
@@ -16,6 +16,7 @@ USE YOMLCZ   , ONLY : COEQTERM
 USE YOMCST   , ONLY : RCPD     ,RLVTT
 USE YOMLAP   , ONLY : RLAPIN
 USE YOMTAG   , ONLY : MTAGFCE
+USE YOMJGPV  , ONLY : LBALPV
 
 #ifdef DOC
 !**** *SUJBDAT* - Input data for the background constraint Jb
@@ -43,6 +44,7 @@ USE YOMTAG   , ONLY : MTAGFCE
 !           Correct (T,Ps) covariances for hydrostatic balance.
 !     4. Convert (T,Ps) into P covariances, simultaneously computing
 !        the P->(T,Ps) operator.
+!     5. Make covariance matrices compactly supported
 
 
 !     Externals: see below.
@@ -63,6 +65,8 @@ USE YOMTAG   , ONLY : MTAGFCE
 !     97-11-17 F.Bouttier/A.Untch/L.Isaksen : support changing nflev
 !     98-03-15 E. Holm : Ozone in call only.
 !     98-03-26 E. Holm : Included ozone.
+!     01-04-02 E.Holm  : Move call to SUJBCOSU here from SUJBCOR
+!                        (SUJBCOSU now does 3D compact support).
 !     01-08-07 R. El Khatib : Pruning options
 !     ------------------------------------------------------------------
 #endif
@@ -134,7 +138,6 @@ ELSEIF (CDJBTYPE=='TOTENRGY') THEN
 ELSE
   CALL ABOR1('Unknown Jb data config')
 ENDIF
-IF (.NOT.(LGSA)) CALL ABOR1('Jb files must be in GSA format.')
 
 !     -----------------------------------------------------------------
 
@@ -275,7 +278,11 @@ IF (MYPROC==IOMASTER) THEN
     IF (LSPO3) THEN
       READ(NULTMP)
       READ(NULTMP) IDIM1,IDIM2,IPAR1,IPAR2,ITYPDI1,ITYPDI2
-      IF(IPAR1/=18) CALL ABOR1('Not unbal ozone in GSA set 5')
+      IF (LBALPV) THEN
+        IF(IPAR1/=7) CALL ABOR1('Not unbal ozone in GSA set 5')
+      ELSE
+        IF(IPAR1/=18) CALL ABOR1('Not unbal ozone in GSA set 5')
+      ENDIF
       READ(NULTMP)
       READ(NULTMP)
       DO JN=0,INMAXF
@@ -414,7 +421,9 @@ ENDDO
 !       5.  Any other covariance preprocessing
 
 IF((CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY')) THEN
+
 !mf     Security : force covariances for vor/div at n=0 to n=1 values
+
   PCOVP(:,:,0)=PCOVP(:,:,1)
   PCOVD(:,:,0)=PCOVD(:,:,1)
 !       Dummy covariances for old mass
@@ -423,6 +432,16 @@ IF((CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY')) THEN
     PCOVU(JJ,JJ,:)=_ONE_
   ENDDO
 ENDIF
+
+!       5.1  Make covariance matrices compactly supported
+
+IF (LCORCOSU) THEN
+  IF((CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY')) THEN
+      CALL SUJBCOSU(NJBVERB,PCOVTPS,PCOVP,PCOVD,PCOVQ,PCOVO3,&
+                    &SIZE(PCOVP,1),SIZE(PCOVP,3))
+  ENDIF
+ENDIF
+
 
 RETURN
 END SUBROUTINE SUJBDAT

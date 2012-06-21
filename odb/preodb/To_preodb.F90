@@ -3,7 +3,7 @@ PROGRAM to_preodb
 #include "tsmbkind.h"
 
 USE str, only : toupper, sadjustl, sadjustr
-USE yomdb, only    : MDIDB, L_swapout, L_debug, JP_MAXDESC
+USE yomdb
 USE yomcmddr
 USE yomcma
 USE yomglp, only : NANDAT, NANTIM

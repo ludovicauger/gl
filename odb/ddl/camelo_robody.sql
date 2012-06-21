@@ -11,7 +11,9 @@ CREATE VIEW camelo_robody AS
          anflag,
          press,
          press_rl,
+#ifdef CANARI
          mf_log_p,
+#endif
          final_obs_error,
          obs_error,
          repres_error,

@@ -86,10 +86,9 @@ REAL_B :: PETAH(KLEV+1)
 LOGICAL LLMESS
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IGEO, IRADFR, IST1HR, IST6HR
+INTEGER_M :: IRADFR, IST1HR, IST6HR
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLGEOSE, LLGEOSW, LLGMS, LLINDSA, LLMTO
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZSTPHR, ZTSTEP
@@ -130,16 +129,6 @@ ELSE
   NRPROMA15=20
 ENDIF
 
-!*         1.2      PRESET SWITCHES IN *YOESAT*
-!                   ---------------------------
-
-
-IGEO=0
-LLGEOSE =.FALSE.
-LLGEOSW =.FALSE.
-LLGMS   =.FALSE.
-LLINDSA =.FALSE.
-LLMTO   =.FALSE.
 
 !*         1.3      SET SECURITY PARAMETERS
 !                   -----------------------
@@ -292,14 +281,6 @@ IF (LOUTPUT) THEN
    &,'' NOVLP15   = '',I2 &
    &)')&
    &NOVLP15
-  WRITE(UNIT=KULOUT,FMT='('' IGEO  = '',I1 &
-   &,'' LLGEOSE = '',L5 &
-   &,'' LLGEOSW = '',L5 &
-   &,'' LLGMS   = '',L5 &
-   &,'' LLINDSA = '',L5 &
-   &,'' LLMTO   = '',L5 &
-   &)')&
-   &IGEO,LLGEOSE,LLGEOSW,LLGMS,LLINDSA,LLMTO
 ENDIF
 
 !     ------------------------------------------------------------------

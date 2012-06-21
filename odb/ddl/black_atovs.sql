@@ -8,7 +8,7 @@ SET $kset = 0;
 SET $tslot = -1;
 
 CREATE VIEW black_atovs AS
-  SELECT fov, zenith                   // r/o
+  SELECT fov, zenith, scanline                   // r/o
   FROM   index, hdr, sat, atovs
   WHERE	 (obstype = $satem) AND (obschar.codetype = $atovs)
     AND  (kset = $kset)

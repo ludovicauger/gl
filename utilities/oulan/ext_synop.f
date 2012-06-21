@@ -319,8 +319,16 @@
 
 !     bits 1 et 2   code qualite coordonnee verticale
 !     bits 3 et 4   code qualite parametre mesure
+!     bit     5     pression reduite au niveau de la mer
+!     bit     6     pression station
+!     bit     7     pression niveau barique 1000 hPa
+!     bit     8     pression niveau barique  925 hPa
+!     bit     9     pression niveau barique  900 hPa
+!     bit    10     pression niveau barique  850 hPa
+!     bit    11     pression niveau barique  700 hPa
 !     bit    12     coordonnee verticale en Pascals
 !     bit    13     coordonnee verticale en metres
+!     bit    14     pression niveau barique  500 hPa
 
         INBP = 0
 
@@ -338,6 +346,7 @@
           IFLG(INBP) = 0
           IFLG(INBP) = KBITEC(IFLG(INBP),ICQCV, 1)
           IFLG(INBP) = KBITEC(IFLG(INBP),ICQPA, 3)
+          IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN, 5)
           IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,12)
         ELSE IF ( ZALT.NE.RABSO .AND. I_CQ_BDM(20,JO).NE.2 .AND.
      &                ZPSTA.NE.RABSO            ) THEN
@@ -350,6 +359,7 @@
           IFLG(INBP) = 0
           IFLG(INBP) = KBITEC(IFLG(INBP),ICQCV, 1)
           IFLG(INBP) = KBITEC(IFLG(INBP),ICQPA, 3)
+          IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN, 6)
           IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,12)
         ELSE IF ( ZALT.NE.RABSO .AND. I_CQ_BDM(20,JO).NE.2 .AND.
      &            Z_DONNEES(22,JO).NE.RABSI .AND.
@@ -367,6 +377,19 @@
           IFLG(INBP) = 0
           IFLG(INBP) = KBITEC(IFLG(INBP),ICQCV, 1)
           IFLG(INBP) = KBITEC(IFLG(INBP),ICQPA, 3)
+          IF ( NINT(Z_DONNEES(22,JO)).EQ.100000 ) THEN
+            IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,7)
+          ELSE IF ( NINT(Z_DONNEES(22,JO)).EQ.92500 ) THEN
+            IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,8)
+          ELSE IF ( NINT(Z_DONNEES(22,JO)).EQ.90000 ) THEN
+            IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,9)
+          ELSE IF ( NINT(Z_DONNEES(22,JO)).EQ.85000 ) THEN
+            IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,10)
+          ELSE IF ( NINT(Z_DONNEES(22,JO)).EQ.70000 ) THEN
+            IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,11)
+          ELSE IF ( NINT(Z_DONNEES(22,JO)).EQ.50000 ) THEN
+            IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,14)
+          ENDIF
           IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,12)
         ENDIF
 

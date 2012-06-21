@@ -1,0 +1,7 @@
+#
+#               configuration file for FUJITSU vpp using native compiler on vpp
+#
+FC        = xlf90_r
+CC        = cc
+FFLAGS    = -c -qextname -I../module -qnolm -qarch=pwr3 -qmaxmem=8192 -g -O3 -qstrict  -qflttrap=overflow:zerodivide:invalid:enable -qmoddir=../module -qfixed -qsuffix=cpp=F -qautodbl=dbl4
+F90FLAGS    = -c -qextname -I../module -qnolm -qarch=pwr3 -qmaxmem=8192 -g -O3 -qstrict  -qflttrap=overflow:zerodivide:invalid:enable -qmoddir=../module -qfree -qsuffix=cpp=F90

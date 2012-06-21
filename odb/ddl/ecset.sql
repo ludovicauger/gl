@@ -8,8 +8,8 @@ SET $tslot = -1;
 
 CREATE VIEW ecset AS
   SELECT kset, abnob,                    // updated
-	 body.len,                       // r/o
-	 obstype, obschar, time, trlat,  // r/o
+	 body.len,                           // r/o
+	 obstype, obschar,                   // r/o
 //         seqno, lat, lon,                // r/o ; for printouts etc.
     FROM index, hdr
    WHERE ($tslot == -1 AND tslot > 0) OR (tslot == $tslot)

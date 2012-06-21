@@ -81,7 +81,7 @@ SUBROUTINE SLCOMM(KSLWIDE,KASLB1,KSLPROCS,KSLMPBUFSZ,KSLRPT,&
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : NPROC    ,LFAST
+USE YOMCT0   , ONLY : NPROC
 USE YOMDIM   , ONLY : NDGSAL   ,NDGENL
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : NPRCIDS  ,NCOMBFLEN,  MP_TYPE  ,LIMP
@@ -413,7 +413,7 @@ ENDDO
 !     Perform barrier synchronisation to guarantee all processors have
 !     completed communication
 
-IF( NPROC > 1.AND..NOT.LFAST )THEN
+IF( NPROC > 1 )THEN
   CALL MPL_BARRIER(CDSTRING='SLCOMM:')
 ENDIF
 

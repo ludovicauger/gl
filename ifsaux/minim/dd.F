@@ -39,7 +39,8 @@ c
       integer jfin,i,j,jp
       real r,ps
 
-c
+      call ctonb (n,depl,aux)
+
       jfin=jmax
       if (jfin.lt.jmin) jfin=jmax+nm
 c
@@ -48,20 +49,18 @@ c
       do j=jfin,jmin,-1
           jp=j
           if (jp.gt.nm) jp=jp-nm
-          call prosca (n,depl,sbar(jp),ps)
+          ps = DOT_PRODUCT (aux,sbar(jp))
           r=ps
           alpha(jp)=r
-          depl%local(:) = depl%local(:)-r*ybar(jp)%local(:)
+          aux%local(:) = aux%local(:)-r*ybar(jp)%local(:)
       enddo
 c
 c         preconditionnement
 c
       if (sscale) then
-          depl%local(:) = depl%local(:)*precos
+          aux%local(:) = aux%local(:)*precos
       else
-          call ctonb (n,depl,aux)
           aux%local(:) = aux%local(:)*diag%local(:)
-          call ctcab (n,aux,depl)
       endif
 c
 c         remontee
@@ -69,10 +68,12 @@ c
       do j=jmin,jfin
           jp=j
           if (jp.gt.nm) jp=jp-nm
-          call prosca (n,depl,ybar(jp),ps)
+          ps = DOT_PRODUCT (aux,ybar(jp))
           r=alpha(jp)-ps
-          depl%local(:) = depl%local(:)+r*sbar(jp)%local(:)
+          aux%local(:) = aux%local(:)+r*sbar(jp)%local(:)
       enddo
+
+      call ctcab (n,aux,depl)
 
       return
       end

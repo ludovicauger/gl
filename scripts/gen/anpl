@@ -1,0 +1,176 @@
+:
+#anpl                 version:  20010612
+set  -euxv
+
+#=======================================================================
+#
+#     Script anpl
+#     -----------
+#
+#     Purpose     : Pressure level analysis archiving
+#     -------
+#
+#     Usage       : anpl
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+ifstype=$( substring $IFSMODE 1 2 )
+archive_period=$(( PERIOD/2 ))
+base_date=$( substring $BASETIME 1 8 )
+base_time=$( substring $BASETIME 9 10 )
+
+#=======================================================================
+# Forecast pressure level spectral fields
+#=======================================================================
+
+if [[ $LEVELS = 19 || $LEVELS = 31 || $LEVELS = 40 ]] ; then
+  stratlevpl=""
+else
+  stratlevpl="/7/5/3/2/1"
+fi
+
+if [[ $CLASS = e4 ]] ; then
+  p76list="/775/700/600"
+else
+  p76list="/700"
+fi
+
+if [[ $CLASS = @(od|e4)  &&  $LOZONE = true ]] ; then
+  o3pl="/203"
+else
+  o3pl=""
+fi
+
+fstep=$archive_period
+step=$archive_period
+while [[ $step -lt $PERIOD_4D ]] ; do
+  step=$(( step + archive_period ))
+  fstep=$fstep/$step
+done
+
+if [[ $CLASS = @(od|e4) || $FAMILY = */make/* || \
+      $FCLENGTH -le $PERIOD_4D ]] ; then
+  cat  > gen_file  << EOF
+    verb,
+      $MARS_DIRECTIVES
+      archive@disp=$MARS_DISP,
+      archive@resol=$RESOL,
+      class=$CLASS,
+      repres=sh,
+      levtype=pressure levels,
+      expver=$EXPVER,
+      level=1000/925/850${p76list}/500/400/300/250/200/150/100/70/50/30/
+            20/10${stratlevpl},
+      param=129/130/135/138/155/157,
+      pass="runda",
+      type=forecast,
+      date=$base_date,
+      time=$base_time,
+      step=$fstep
+EOF
+
+  if [[ $CLASS = @(od|e4) ]] ; then
+    cat >>gen_file  << EOF
+      verb,
+        param=060/133${o3pl},
+        repres=gg
+EOF
+  fi
+fi
+
+#========================================================================
+# Type = analysis
+#========================================================================
+
+if [[ $FAMILY != */make/* ]] ; then
+  hour_inc=$(( PERIOD_4D - PERIOD ))
+  while [[ $hour_inc -ge 0 ]] ; do
+    an_cycle=$( newdate $BASETIME -$hour_inc )
+    an_date=$( substring $an_cycle 1 8 )
+    an_time=$( substring $an_cycle 9 10 )
+
+    cat  >> gen_file  << EOF
+*
+*     Analysis
+*
+      verb,
+        $MARS_DIRECTIVES
+        archive@disp=$MARS_DISP,
+        archive@resol=$RESOL,
+        class=$CLASS,
+        expver=$EXPVER,
+        levtype=pressure levels,
+        level=1000/925/850${p76list}/500/400/300/250/200/150/100/70/50/30/
+              20/10${stratlevpl},
+        param=129/130/135/138/155/157,
+        pass="runda",
+        repres=sh,
+        type=analysis,
+        date=$an_date,
+        time=$an_time,
+        step=00
+EOF
+
+    if [[ $CLASS = @(od|e4) ]] ; then
+      cat >>gen_file  << EOF
+        verb,
+          param=060/133${o3pl},
+          repres=gg
+EOF
+    fi
+
+    hour_inc=$(( hour_inc - PERIOD ))
+  done
+fi
+
+#========================================================================
+# Type = 4v, OD: every 3 hours, RD: only archive step 0
+#========================================================================
+
+if [[ $ifstype = 4d  &&  $FAMILY != */make/* ]] ; then
+  hour_inc=$(( PERIOD_4D - PERIOD/2 ))
+  base_4v=$( newdate $BASETIME -$hour_inc )
+  date_4v=$( substring $base_4v 1 8 )
+  time_4v=$( substring $base_4v 9 10 )
+  step_4v=0
+
+  if [[ $CLASS = od ]] ; then
+    half_period=$(( PERIOD /2 ))
+    step_slot=$half_period
+    while [[ $step_slot -lt $PERIOD_4D ]] ; do
+      step_4v=${step_4v}/${step_slot}
+      step_slot=$(( step_slot + half_period ))
+    done
+  fi
+  
+  cat  >>gen_file  << EOF
+*
+*    4v
+*
+    verb,
+      type=4v,
+      repres=sh,
+      param=129/130/135/138/155/157,
+      date=$date_4v,
+      time=$time_4v,
+      step=$step_4v
+EOF
+
+  if [[ $CLASS = od ]] ; then
+    cat  >>gen_file  << EOF
+      verb,
+        repres=gg,
+        param=133${o3pl}
+EOF
+  fi
+fi
+
+marsgen  $MARS_CHECK  <gen_file  >marsshell
+. marsshell
+
+exit

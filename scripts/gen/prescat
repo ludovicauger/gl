@@ -1,0 +1,173 @@
+:
+#prescat        version:  20010918
+set -euxv
+
+#=======================================================================
+#
+#     Script prescat
+#     --------------    
+#                         
+#     Purpose     : Preprocess scatterometer observations
+#     -------              
+#                               
+#     Usage       : prescat
+#     -----                    
+#                                            
+#     Parameters  : none
+#     ---------- 
+#
+#     Externals   : unblock   - conversion of blocked data files
+#     ---------                 to unblocked format 
+#                   bufr_ntm  - converts BUFR files to latest edition
+#                   timesort  - reads ERS BUFR messages, sorts by
+#                               observation time and removes duplicates
+#                   qscat_filter_bufr25km 
+#                             - reads 25 km QuikSCAT BUFR messages,
+#                               removes duplicates and writes out in
+#                               time order
+#                   qscat25to50km
+#                             - groups 25 km sigma0's into 50 km boxes,
+#                               performs wind retrieval, and writes out
+#                               50 km QuikSCAT winds
+#                   qscat_bufr- adds Reports Data Base (RDB) information
+#                               to 50 km QuikSCAT BUFR messages
+#                                                                
+#=======================================================================
+set +v 
+
+#=======================================================================
+#   Dates of:
+#   1. introduction of BUFR edition 3 (+ 2 weeks, in case any old
+#      data was still around for a little while)
+#   2. introduction of unblocked bufr files
+#   3. whatever stops filter_bufr working
+#=======================================================================
+
+date_bufr_ed3=1998031500
+date_block=1996070100
+date_filter_bufr=2010123100
+
+#=======================================================================
+#   Links to data files necessary for wind retrieval
+#=======================================================================
+
+ln  -s $DATA/scat/qscat1.table       qscat1.table
+ln  -s $DATA/scat/nscat2.table       nscat2.table
+ln  -s $DATA/scat/nscat2.noise       nscat2.noise
+ln  -s $DATA/scat/mle_norm.dat       mle_norm.dat
+
+#=======================================================================
+#   Define the geographical area for which observations are required
+#=======================================================================
+
+if [[ $(echo "$OBNLAT - 90.00"  |bc) != 0 ]] || \
+   [[ $(echo "$OBSLAT + 90.00"  |bc) != 0 ]] || \
+   [[ $(echo "$OBWLON + 180.00" |bc) != 0 ]] || \
+   [[ $(echo "$OBELON - 180.00" |bc) != 0 ]] ; then
+  area="${OBNLAT}/${OBWLON}/${OBSLAT}/${OBELON}"
+  printf "AREA    4 %%14s %%14s %%14s %%14s\n" \
+         $OBNLAT $OBWLON $OBSLAT $OBELON         >filter_request
+else
+  area=G
+fi
+
+#=======================================================================
+#   Loop over 6 hour time slots
+#=======================================================================
+
+i=1
+no6htsl=$(( PERIOD_4D / PERIOD ))
+if [[ $no6htsl = 1 ]] ; then
+  hinc=0
+  yyyymmddhh=$BASETIME
+else
+  hinc=$(( PERIOD_4D - PERIOD ))
+  yyyymmddhh=`newdate $BASETIME -$hinc`
+fi
+
+while [[ $i -le $no6htsl ]] 
+do
+  wdir=$( NEWWDIR  -$hinc )
+
+#=======================================================================
+#   Process ERS scatterometer data
+#
+#   Don't split multiple reports into single reports unless there is
+#   a suspected BUFR problem. Pass the original packet for thinning 
+#   within the cma code.
+#=======================================================================
+
+  if [[ -s $wdir/scat ]] ; then
+    fcp  $wdir/scat  escat
+
+    if [[ $yyyymmddhh -lt $date_block ]] ; then
+      unblock  escat  escat_unbl   &&   mv  escat_unbl  escat
+    fi
+
+    if [[ $BASETIME -lt $date_bufr_ed3 ]] || \
+       [[ $BASETIME -lt $date_filter_bufr  &&  $area != G ]] ; then
+      bufr_ntm  -i escat  -o escat_latest_edition
+      mv escat_latest_edition escat
+    fi
+
+    if [[ $area != G ]] ; then
+      mv  escat escat_globe
+      bufr_filter  -i escat_globe  -o escat  -r filter_request
+    fi
+
+    timesort  -i escat  -o escatsort
+  fi
+
+#=======================================================================
+#   Process QuikSCAT scatterometer data
+#=======================================================================
+ 
+  if [[ -s $wdir/qscat ]] ; then
+    fcp  $wdir/qscat qscat
+
+    qscat_filter_bufr25km  -i qscat           -o qscat_filtered
+    qscat25to50km          -i qscat_filtered  -o qscat50km 
+    bufr_qscat             -i qscat50km       -o qscat50km_RDBkey_added
+
+    if [[ $area != G ]] ; then
+      mv  qscat50km_RDBkey_added qscat_globe
+      bufr_filter  -i qscat_globe -o qscat50km_RDBkey_added -r filter_request
+    fi
+  fi
+
+#=======================================================================
+#   Collect data from all scatterometers
+#=======================================================================
+ 
+  rm -f scat
+  [[ -s escat ]]        &&  cat escatsort               >>scat
+  [[ -s $wdir/nscat ]]  &&  cat $wdir/nscat             >>scat
+  [[ -s qscat ]]        &&  cat qscat50km_RDBkey_added  >>scat
+      
+#=======================================================================
+#   Move scatterometer data from MRFS to working directory
+#=======================================================================
+ 
+  rm -f $WDIR/SCATIO0${i}
+  if [[ -s scat ]] ; then
+    fcp  scat  $WDIR/SCATIO0${i}
+  else
+    set +x
+    echo  '******************************************'
+    echo  '***                                    ***'
+    echo  '***     NO INPUT SCATTEROMETER DATA    ***'
+    echo  '***                                    ***'
+    echo  '******************************************'
+    set -x
+  fi
+
+#=======================================================================
+#   End of loop over time slots
+#=======================================================================
+
+  i=$(( i+1 ))
+  yyyymmddhh=`newdate  $yyyymmddhh  $PERIOD`
+  hinc=$(( hinc - PERIOD ))
+done
+
+exit

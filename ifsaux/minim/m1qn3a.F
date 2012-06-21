@@ -90,7 +90,7 @@ c
 c         --- use the matrix stored in [diag and] the (y,s) pairs
 c
           if (sscale) then
-              call prosca (n,ybar(jcour),ybar(jcour),ps)
+              ps = DOT_PRODUCT (ybar(jcour),ybar(jcour))
               precos=1./ps
           endif
           d%local(:) = -g%local(:)
@@ -99,7 +99,7 @@ c
      /                 precos,diag,alpha,ybar,sbar)
           else
               call dds (prosca,ctonb,ctcab,n,sscale,m,d,aux,jmin,jmax,
-     /                  precos,diag,alpha,ybar,sbar)
+     /                  precos,diag,alpha,ybar(1),sbar(1))
           endif
       endif
 c
@@ -243,18 +243,21 @@ c
 c
 c         --- y, s et (y,s)
 c
-          sbar(jcour)%local(:) = t*d%local(:)
-          ybar(jcour)%local(:) = g%local(:)-gg%local(:)
+          ztemp%local(:) = t*d%local(:)
+          call ctonb (n,ztemp,sbar(jcour))
+
+          ztemp%local(:) = g%local(:)-gg%local(:)
+          call ctonb (n,ztemp,ybar(jcour))
 
           if (impres.ge.5) then
-              call prosca (n,sbar(jcour),sbar(jcour),ps)
+              ps = DOT_PRODUCT (sbar(jcour),sbar(jcour))
               dk1=sqrt(ps)
               if (niter.gt.1) write (io,930) dk1/dk
   930         format (/" m1qn3: convergence rate, s(k)/s(k-1) = ",
      /                e12.5)
               dk=dk1
           endif
-          call prosca (n,ybar(jcour),sbar(jcour),ps)
+          ps = DOT_PRODUCT (ybar(jcour),sbar(jcour))
           ys=ps
           if (ys.le.0.) then
               mode=7
@@ -280,7 +283,7 @@ c
 c             --- Here is the Oren-Spedicato factor, for scalar scaling
 c
           if (sscale) then
-              call prosca (n,ybar(jcour),ybar(jcour),ps)
+              ps = DOT_PRODUCT (ybar(jcour),ybar(jcour))
               precos=1./ps
 c
               if (impres.ge.5) write (io,933) precos
@@ -292,7 +295,7 @@ c                 equivalent to an Oren-Spedicato scaling of the
 c                 identity matrix.
 c
           else
-              call ctonb (n,ybar(jcour),aux)
+              aux%local(:) = ybar(jcour)%local(:)
               ps=0.0
               ztemp%local(:) = aux%local(:)**2
               ps = dot_product(diag,ztemp)
@@ -306,7 +309,7 @@ c
 c             --- update the diagonal
 c                 (gg is used as an auxiliary vector)
 c
-              call ctonb (n,sbar(jcour),gg)
+              gg%local(:) = sbar(jcour)%local(:)
               ps=0.0
               ztemp%local(:) = gg%local(:)/diag%local(:)
               ps = dot_product(gg,ztemp)
@@ -384,7 +387,7 @@ c
      /                 precos,diag,alpha,ybar,sbar)
           else
               call dds (prosca,ctonb,ctcab,n,sscale,m,d,aux,jmin,jmax,
-     /                  precos,diag,alpha,ybar,sbar)
+     /                  precos,diag,alpha,ybar(1),sbar(1))
           endif
       endif
 c

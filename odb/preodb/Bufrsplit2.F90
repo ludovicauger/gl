@@ -117,7 +117,7 @@ enddo
 
 write(0,*)'*** Statistics ***'
 write(0,1000) nmsg           ,' messages read from "'//trim(bufrfile)//'"'
-write(0,1000) sum(written(:)),' messages written to files "st???"'
+write(0,1000) sum(written(:)),' messages written to files "st###"'
 do j=0,nsubtypes
   if (written(j) > 0) then
     write(stfile,'("st",i3.3)') j

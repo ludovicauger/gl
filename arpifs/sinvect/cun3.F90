@@ -70,18 +70,16 @@ USE YOMCVA   , ONLY : NVADIM   ,NVAFRE   ,VAZX     ,VAZG     ,&
             &SCALP_DV ,SCALP    ,WORK_CVS
 USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LGUESS   ,&
             &LOBS     ,LOBSREF  ,LSIMOB   ,LELAM   ,NHISTS   ,&
-            &NFRHIS   ,LOBSC1
+            &NFRHIS   ,LOBSC1   ,NPROC
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT1   , ONLY : N1POS    ,N1GDI    ,N1SDI    ,LRFILAF  ,N1HIS
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2   ,NSTP
 USE YOMLUN   , ONLY : NULOUT   ,NULUSR4
 USE YOMECTAB , ONLY : NTSLOTNO
-USE YOEPHY   , ONLY : LEPHYS   ,LEAERO   ,LECOND   ,LECUMF   ,&
+USE YOEPHY   , ONLY : LEPHYS   ,LECOND   ,LECUMF   ,&
             &LEDCLD   ,LEEVAP   ,LEGWDG   ,LEOZOC  ,LEQNGT   ,&
-            &LERADC   ,LERADI   ,LERADS   ,LESATU  ,LESICE   ,&
+            &LERADI   ,LERADS   ,LESICE   ,&
             &LESURF   ,LEVDIF   ,LAGPHY
-USE YOPHLC   , ONLY : LSPHLC   ,LVDFLC   ,LSDRLC   ,LZMCON   ,LKEXP
-USE YOPHNC   , ONLY : LETRAJP
 USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
 USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LCVRA    ,LGWD     ,&
             &LHMTO    ,LNEBCO   ,LNEBT    ,LRAY    ,LSFHYD   ,&
@@ -116,8 +114,8 @@ INTEGER_M :: IDIM, IEND, IINSV, IOMASTER, IOUSV, &
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLFIRST, LLINOR, LLSKF, LLSPOR, &
           & LLEPHYS, LLEVDIF, LLESURF, LLECOND, LLECUMF, LLEEVAP, LLEGWDG, &
-          & LLEOZOC, LLEQNGT, LLERADC, LLERADI, LLERADS, LLESICE, LLEAERO, &
-          & LLEDCLD, LLESATU, LLAGPHY, LLGPUA , LLGPL  , LLGPI  , LLGPA
+          & LLEOZOC, LLEQNGT,  LLERADI, LLERADS, LLESICE,  &
+          & LLEDCLD, LLAGPHY, LLGPUA , LLGPL  , LLGPI  , LLGPA
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZDUMMY, ZF, ZFI, ZGI, ZKAPA, ZPS01, ZPS03, ZRITZ, ZVAZGNO
@@ -140,13 +138,6 @@ WRITE(NULOUT,*) 'ROUTINE CUN3'
 ISTART=VAZX%LOCAL_START
 IEND=VAZX%LOCAL_END
 
-
-!        1.1   Initialize level 1 commons.
-!              ---------------------------
-
-CALL SU1YOM     ! Calls SUVAZX
-
-!     ------------------------------------------------------------------
 
 !        2.    SIMULATED OBSERVATIONS.
 !              -----------------------
@@ -183,12 +174,19 @@ IF(.NOT.LSIMOB)THEN
    &'----------------------------------'
 
 !       Define time slot
-  IF(NCONF == 151.OR.(NCONF == 131.AND.NSTOP == 0))    THEN
+  IF(NCONF == 131.AND.NSTOP == 0)    THEN
     NTSLOTNO=1
   ENDIF
 !        Initialise observation processing for Jo cost-function
   IF (LOBS) CALL SUOBS
 ENDIF
+!     ------------------------------------------------------------------
+
+!        1.1   Initialize level 1 commons.
+!              ---------------------------
+
+CALL SU1YOM     ! Calls SUVAZX
+
 !     ------------------------------------------------------------------
 
 !        4.       TRAJECTORY FOR LINEARIZATION
@@ -388,7 +386,7 @@ IF(LEVOLC) THEN
 !     Open files: input svifs where SVs(t=0) have been written by NALAN2
 !                 output svevo where to write SVs(t=tend)
 
-  IOMASTER=1
+  IOMASTER=MIN(1,NPROC)
   IF(MYPROC == IOMASTER) THEN
     IRET=0
     CALL PBOPEN(IINSV,'svifs','R',IRET)
@@ -539,7 +537,7 @@ ENDIF
 
 !     Close files svifs and svevo
 
-IOMASTER=1
+IOMASTER=MIN(1,NPROC)
 IF(MYPROC == IOMASTER) THEN
   IRET=0
   CALL PBCLOSE(IINSV,IRET)
@@ -576,13 +574,10 @@ CONTAINS
     LLEGWDG=LEGWDG ; LEGWDG=.FALSE.
     LLEOZOC=LEOZOC ; LEOZOC=.FALSE.
     LLEQNGT=LEQNGT ; LEQNGT=.FALSE.
-    LLERADC=LERADC ; LERADC=.FALSE.
     LLERADI=LERADI ; LERADI=.FALSE.
     LLERADS=LERADS ; LERADS=.FALSE.
     LLESICE=LESICE ; LESICE=.FALSE.
-    LLEAERO=LEAERO ; LEAERO=.FALSE.
     LLEDCLD=LEDCLD ; LEDCLD=.FALSE.
-    LLESATU=LESATU ; LESATU=.FALSE.
     LLAGPHY=LAGPHY ; LAGPHY=.FALSE.
     LLGPUA =LGPUA  ; LGPUA =.FALSE.
     LLGPL  =LGPL   ; LGPL  =.FALSE.
@@ -602,13 +597,10 @@ CONTAINS
     LEGWDG=LLEGWDG
     LEOZOC=LLEOZOC
     LEQNGT=LLEQNGT
-    LERADC=LLERADC
     LERADI=LLERADI
     LERADS=LLERADS
     LESICE=LLESICE
-    LEAERO=LLEAERO
     LEDCLD=LLEDCLD
-    LESATU=LLESATU
     LAGPHY=LLAGPHY
     LGPUA =LLGPUA
     LGPL  =LLGPL

@@ -1,0 +1,434 @@
+SUBROUTINE WROUTSPGB(PSPFLD,KSHMAX,KGRIBIO,CDLEVTYPE)
+
+!**** *WROUTSPGB* _ GRIB codes and writes out spectral fields
+
+!     Purpose.
+!     --------
+!     Write out spectral fields in GRIB
+
+!**   Interface.
+!     ----------
+!        *CALL* *WROUTSPGB*(...)
+
+!        Explicit arguments :    
+!        --------------------
+
+
+!        Implicit arguments :      The state variables of the model
+!        --------------------
+
+!     Method.
+!     -------
+!        See documentation
+!        - spectral part would only work if input-resol = output resol
+!          for vertical and horizontal resolution
+
+!     Externals.   PREGRBENC - modify GRIB headers
+!     ----------
+
+
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     Author.
+!     -------
+!        Mats Hamrud  *ECMWF*
+
+!     Modifications.
+!     --------------
+!       Original : 01-12-14 Adapted from WR****
+!     ------------------------------------------------------------------
+
+#include "tsmbkind.h"
+
+USE YOMCT0   , ONLY : LFPOS   ,NPROC   ,NPRTRW   ,NSTOP  ,NCONF
+USE YOMCT3   , ONLY : NSTEP
+USE YOMMSC   , ONLY : NINTLEN
+USE YOMMP    , ONLY : MYPROC  ,MYSETV  ,NSTROUT  ,NFLDOUT,  NCOMBFLEN,&
+            &NOUTTYPE ,NPROCM ,NPRCIDS ,LSPLITOUT
+USE YOMVAR   , ONLY : NSIM4D   ,MCGLVEC  ,MBGVEC   ,LTRREF   ,&
+            &LTWANA   ,LTWGRA   ,LTWINC   ,LTWBGV   ,&
+            &LTWCGL
+USE YOMSKF   , ONLY : MSKFVEC  ,LTWSKFY  ,LTWSKFZ
+USE YOMTAG   , ONLY : MTAGDISTSP
+USE YOMLUN   , ONLY : NULOUT   ,NULERR
+USE YOMGRB   , ONLY : NSEC0    ,NSEC1    ,NSEC2SPM ,NSEC3    ,&
+            &NSEC4    ,RSEC3   ,RSEC2, NSEC2SPP,&
+            &MSEC0    ,MSEC1   ,MSEC2SPM ,MSEC3    ,&
+            &MSEC4    ,SSEC3   ,SSEC2    ,NGRBZ    ,NGRBLNSP
+USE YOMDIM   , ONLY : NSPEC2,NSMAX,NSPEC2G,NFLEVG
+USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
+USE YOMOP    , ONLY : CFNSH    ,CFNGG    ,CFNRF    ,CFNAN    ,CFNPL,&
+            &CFNGR    ,CFNIN    ,CFNDEP   ,CFNBGV   ,CFNCGL   ,&
+            &CFNSKFY  ,CFNSKFZ  ,LINC     ,NFDBREF  ,NLPATH
+USE YOMDYN   , ONLY : TSTEP
+USE MPL_MODULE
+
+IMPLICIT NONE
+
+!DUMMY VARIABLES
+
+INTEGER_M,INTENT(IN) :: KSHMAX
+INTEGER_M,INTENT(IN) :: KGRIBIO(4,KSHMAX)
+CHARACTER(LEN=1) :: CDLEVTYPE
+
+REAL_B,INTENT(IN) :: PSPFLD(NSPEC2,KSHMAX)
+
+!     EXTERNAL INTEGER FUNCTIONS
+INTEGER_M, EXTERNAL :: ISETVALFDB
+INTEGER_M, EXTERNAL :: ISRCHEQ
+INTEGER_M, EXTERNAL :: IWRITEFDB
+
+!LOCAL VARIABLES
+CHARACTER CLFNSH*210,CLFNRF*30,CLFANA*30,CLR1*5,CLR2*4,CLMODE*1
+CHARACTER CLFINC*30,CLPAR*3,CLEVEL*4
+CHARACTER CLFGRA*30
+CHARACTER CLFLNAM*30
+CHARACTER*9 CLSHXTRA
+CHARACTER CLFSKF*30
+CHARACTER CLFCGL*30
+CHARACTER CLFBGV*30
+CHARACTER CLEVT*2
+
+INTEGER_M :: ILENF,IWORD,IERR,ISTAT,IUSH,ISP,II,IRCV,ILEN,ITAG,ITAG2
+INTEGER_M :: ISND,IBSET,ILEVEL,IGRIBCD,IFLDOUT,IPROCA,IFNLEN,IINC,IMTS
+INTEGER_M :: ISTROUT,ISF
+INTEGER_M :: JN,JM,JA,J,JF,JFLOOP
+
+INTEGER_M :: IGRIB(NSPEC2G)
+INTEGER_M :: IPROCWR(KSHMAX)
+INTEGER_M :: ISEC0(SIZE(NSEC0)),ISEC1(SIZE(NSEC1)),ISEC2(SIZE(NSEC2SPM))
+INTEGER_M :: ISEC3(SIZE(NSEC3)),ISEC4(SIZE(NSEC4))
+
+REAL_B :: ZFPDAT(NSPEC2G),ZFPDAT1(NSPEC2G)
+
+INTERFACE
+#include "pregrbenc.h"
+END INTERFACE
+
+IF(NOUTTYPE == 2) THEN
+  ISTAT = ISETVALFDB(NFDBREF,'repr','sh')
+  ISTAT = ISETVALFDB(NFDBREF,'levt',cdlevtype)
+ENDIF
+IF(CDLEVTYPE == 'm') THEN
+  CLEVT='ML'
+ELSEIF(CDLEVTYPE == 'p') THEN
+  CLEVT='PL'
+ELSEIF(CDLEVTYPE == 'v') THEN
+  CLEVT='PV'
+ELSEIF(CDLEVTYPE == 't') THEN
+  CLEVT='TH'
+ELSE
+  CALL ABOR1('WROUTSPGB:UNKNOWN LEVEL TYPE')
+ENDIF
+
+
+CLMODE = 'w'
+ILENF=SIZE(ZFPDAT)
+
+IF(NOUTTYPE /= 2.AND. KSHMAX > 0 )THEN
+
+!      Open output file
+
+  IF (LTRREF) THEN
+    
+    CLR1 = CFNRF(1:5)
+    CLR2 = CFNRF(6:9)
+    IF (NSTEP < 0) THEN
+      WRITE(CLFNRF,'(A5,A4,I7.6)') CLR1,CLR2,NSTEP
+    ELSE
+      IF (LINC) THEN
+        IINC = NINT(REAL(NSTEP,JPRB)*TSTEP/3600._JPRB)
+      ELSE
+        IINC = NSTEP
+      ENDIF
+      WRITE(CLFNRF,'(A5,A4,''+'',I6.6)') CLR1,CLR2,IINC
+    ENDIF
+    CLFNSH=CLFNRF
+
+  ELSEIF(LTWANA) THEN
+      
+    CLFANA = CFNAN
+    IF (NSTEP < 0) THEN
+      CLFANA(10:10) = '-'
+      IINC = ABS(NSTEP)
+    ELSEIF (NCONF/100 == 1) THEN
+      IMTS = NINT(REAL(NSTEP,JPRB)*TSTEP/60._JPRB)
+      IINC = (IMTS/60)*100+MOD(IMTS,60)
+    ELSE
+      IINC = NSTEP
+    ENDIF
+    WRITE(CLFANA(7:9),'(I3.3)') NSIM4D
+    WRITE(CLFANA(11:),'(I6.6)') IINC
+    CLFNSH=CLFANA
+      
+  ELSEIF(LTWINC) THEN
+    
+    CLFINC = CFNIN
+    IMTS = NINT(REAL(NSTEP,JPRB)*TSTEP/60._JPRB)
+    IINC = (IMTS/60)*100+MOD(IMTS,60)
+    WRITE(CLFINC(7:9),'(I3.3)') NSIM4D
+    WRITE(CLFINC(11:),'(I6.6)') IINC
+    CLFNSH=CLFINC
+    
+  ELSEIF(LTWGRA) THEN
+      
+    CLFGRA = CFNGR
+    IF (NSTEP < 0) THEN
+      CLFGRA(10:10) = '-'
+      IINC = ABS(NSTEP)
+    ELSEIF (NCONF/100 == 1) THEN
+      IMTS = NINT(REAL(NSTEP,JPRB)*TSTEP/60._JPRB)
+      IINC = (IMTS/60)*100+MOD(IMTS,60)
+    ELSEIF (IABS(NCONF)/100 == 8) THEN
+      CLFGRA(10:10) = '-'
+      IINC = NSTOP-NSTEP
+    ELSE
+      IINC = NSTEP
+    ENDIF
+    WRITE(CLFGRA(7:9),'(I3.3)') NSIM4D
+    WRITE(CLFGRA(11:),'(I6.6)') IINC
+    CLFNSH=CLFGRA
+    
+  ELSEIF(LTWBGV) THEN
+    
+    CLFBGV = CFNBGV
+    WRITE(CLFBGV(7:),'(I3.3)') MBGVEC
+    CLFNSH=CLFBGV
+      
+  ELSEIF(LTWCGL) THEN
+    
+    CLFCGL = CFNCGL
+    WRITE(CLFCGL(7:),'(I3.3)') MCGLVEC
+    CLFNSH=CLFCGL
+    
+  ELSEIF(LTWSKFY) THEN
+    
+    CLFSKF = CFNSKFY
+    WRITE(CLFSKF(7:),'(I3.3)') MSKFVEC
+    CLFNSH=CLFSKF
+    
+  ELSEIF(LTWSKFZ) THEN
+
+    CLFSKF = CFNSKFZ
+    WRITE(CLFSKF(7:),'(I3.3)') MSKFVEC
+    CLFNSH=CLFSKF
+      
+  ELSE
+
+    CLFNSH=' '
+    CLFNSH(1:NLPATH+4) = CFNSH(1:NLPATH+4)
+    IF (NSTEP < 0) THEN
+      WRITE(CLFNSH(NLPATH+5:),'(I5.4)') NSTEP
+    ELSE
+      IF (LINC) THEN
+        IINC = NINT(REAL(NSTEP,JPRB)*TSTEP/3600._JPRB)
+      ELSE
+        IINC = NSTEP
+      ENDIF
+      WRITE(CLFNSH(NLPATH+5:),'("+",I6.6)') IINC
+    ENDIF
+  ENDIF
+
+  IF( .NOT. LSPLITOUT) THEN
+    CALL PPOPEN(CLFNSH)
+  ENDIF
+
+ENDIF
+
+
+ISTROUT = NSTROUT
+ISTROUT = MIN(NSTROUT,NPROC)
+IF( ISTROUT == 0 )THEN
+  ISTROUT = NPROC
+ENDIF
+
+
+IF( LSPLITOUT )THEN
+  IF( NFLDOUT == 0 )THEN
+    IFLDOUT = KSHMAX
+  ELSE
+    IFLDOUT = MIN(NFLDOUT,KSHMAX)
+  ENDIF
+  IFLDOUT=MAX(1,MIN(IFLDOUT,(NCOMBFLEN/NSPEC2G)*ISTROUT))
+  IF( NPROC == 1 )THEN
+    IFLDOUT = 1
+  ENDIF
+ELSE
+  IFLDOUT = 1
+ENDIF
+IFLDOUT=MAX(IFLDOUT,1)
+
+!*       2.2  Now determine which nodes will be responsible for
+!             performing output using a simple modulo function
+
+
+DO J=1,KSHMAX
+  IPROCWR(J) = MOD(J-1,ISTROUT)+1
+ENDDO
+ISF = 0
+DO JFLOOP=1,KSHMAX,IFLDOUT
+
+  DO JF=JFLOOP,MIN(KSHMAX,JFLOOP+IFLDOUT-1)
+    IGRIBCD = KGRIBIO(1,JF)
+    ILEVEL = KGRIBIO(2,JF)
+    IBSET  = KGRIBIO(3,JF)
+
+!     Fill send buffer
+    IF( IBSET == MYSETV )THEN
+      ISF = ISF+1
+
+!     Send data 
+
+      IF( NSPEC2 > 0.AND. NPROC > 1 ) THEN
+        ISND = IPROCWR(JF)
+        ITAG = MTAGDISTSP+JF
+        IF( NPROC > 1 )THEN
+          CALL MPL_SEND(PSPFLD(1:NSPEC2,ISF),KDEST=NPRCIDS(ISND),KTAG=ITAG, &
+             &   CDSTRING='WROUTSPGB:')
+        ENDIF
+      ELSE
+         ZFPDAT1(1:NSPEC2) = PSPFLD(1:NSPEC2,ISF) 
+      ENDIF
+    ENDIF
+  ENDDO
+
+! For those spectral fields my processor is assigned to output,
+! gather the field from the required processors, and then output.
+
+  DO JF=JFLOOP,MIN(KSHMAX,JFLOOP+IFLDOUT-1)
+    IF( IPROCWR(JF) == MYPROC )THEN
+      IGRIBCD = KGRIBIO(1,JF)
+      ILEVEL = KGRIBIO(2,JF)
+      IBSET  = KGRIBIO(3,JF)
+
+! In case of 2-D model, LNSP contains Z and is output'ed as
+! Z, model level 2
+      IF(NFLEVG == 1.AND.IGRIBCD == NGRBLNSP) THEN
+        IGRIBCD=NGRBZ
+        ILEVEL=2
+      ENDIF
+
+!      Receive spectral field
+
+      DO JA=1,NPRTRW
+        ILEN = NPOSSP(JA+1)-NPOSSP(JA)
+        IF( ILEN > 0.AND. NPROC > 1 ) THEN
+          CALL SET2PE(IRCV,0,0,JA,IBSET)
+          ITAG = MTAGDISTSP+JF
+          CALL MPL_RECV(ZFPDAT1(NPOSSP(JA):NPOSSP(JA+1)-1), &
+           & KSOURCE=NPRCIDS(IRCV),KTAG=ITAG,CDSTRING='WROUTSPGB:')
+        ENDIF
+      ENDDO
+
+!     Reorder spectral field into required grib format
+
+      DO J=1,NSPEC2G
+        ZFPDAT(J) = _ZERO_
+      ENDDO
+      II = 0
+      DO JM=0,NSMAX
+        IPROCA = NPROCM(JM)
+        DO JN=JM,NSMAX
+          ISP = NDIM0G(JM)+(JN-JM)*2
+          ZFPDAT(II+1) = ZFPDAT1(ISP)
+          ISP = ISP+1
+          IF(JM /= 0) THEN
+            ZFPDAT(II+2) = ZFPDAT1(ISP)
+          ELSE
+            ZFPDAT(II+2) = _ZERO_
+          ENDIF
+          II = II+2
+        ENDDO
+      ENDDO
+
+!      Write out field
+      
+      CALL PREGRBENC(IGRIBCD,ILEVEL,'SH',CLEVT,&
+       & ISEC0,ISEC1,ISEC2,ISEC3,ISEC4,&
+       & ZFPDAT)
+      IF(LFPOS) THEN  !TRY TO REMOVE.....
+        CALL GRIBEX(ISEC0,ISEC1,ISEC2,SSEC2,ISEC3,SSEC3,ISEC4,&
+         &ZFPDAT,ILENF,IGRIB,ILENF,IWORD,'C',IERR)
+      ELSE
+        CALL GRIBEX(ISEC0,ISEC1,ISEC2,RSEC2,ISEC3,RSEC3,ISEC4,&
+         &ZFPDAT,ILENF,IGRIB,ILENF,IWORD,'C',IERR)
+      ENDIF
+! for T21
+      IWORD=MAX(IWORD,1024)
+      IF (IERR > 0) THEN
+        WRITE(NULERR,'(A,I3)')' RETURN CODE FOR GRIBEX ',IERR
+        CALL ABOR1(' PB IN WROUTSPGB (GRIBEX) ')
+      ENDIF
+
+! Write out data
+ 
+      IF(NOUTTYPE == 2) THEN
+        WRITE(CLPAR,'(I3.3)') ISEC1(6)
+        ISTAT = ISETVALFDB(NFDBREF,'parameter',CLPAR)
+        WRITE(CLEVEL,'(I4.4)') ISEC1(8)
+        ISTAT = ISETVALFDB(NFDBREF,'level',CLEVEL)
+        ISTAT = IWRITEFDB(NFDBREF,IGRIB,IWORD)
+        IF(ISTAT /= 0) THEN
+          WRITE(NULERR,'(A,I4)') ' IWRITEFDB RETURNS ',ISTAT
+          CALL ABOR1('WROUTSPGB: WRITEFDB')
+        ENDIF
+      ELSEIF(LSPLITOUT) THEN  !      Open output file
+        IFNLEN=INDEX(CLFNSH,' ')-1
+        WRITE(CLSHXTRA,'(A,I3.3,A,I4.4)')'.',ISEC1(6),'.',ISEC1(8)
+        CLFLNAM=CLFNSH(1:IFNLEN)//CLSHXTRA
+        CALL PBOPEN(IUSH,CLFLNAM,CLMODE,IERR)
+        IF( IERR /= 0 )THEN
+          WRITE(NULERR,'(A,1X,A,I4)')&
+           &' WROUTSPGB: SH ERROR ON PBOPEN.2 ',CLFLNAM,IERR
+          CALL ABOR1(' WROUTSPGB: SH ERROR ON PBOPEN.2 CALL')
+        ENDIF
+
+        CALL PBWRITE(IUSH,IGRIB,IWORD*NINTLEN,IERR)
+        IF( IERR < 0 )THEN
+          WRITE(NULERR,'(A,I4)') ' PBWRITE RETURNS ',IERR
+          CALL ABOR1(' WROUTSPGB: SH ERROR ON PBWRITE CALL')
+        ENDIF
+        CALL PBCLOSE(IUSH,IERR)
+        IF( IERR /= 0 )THEN
+          CALL ABOR1(' WROUTSPGB: SH ERROR ON PBCLOSE.1 CALL')
+        ENDIF
+      ELSE
+          CALL PPBUFFER(CLFNSH,IGRIB,IWORD)
+      ENDIF
+    ENDIF
+      
+    IF( .NOT.LSPLITOUT) THEN
+      IRCV = IPROCWR(JF)
+      ITAG = MTAGDISTSP+JF
+      ITAG2 = ITAG+KSHMAX
+      IF( NOUTTYPE == 1 .AND. IRCV /= 1 )THEN
+        IF( MYPROC == 1 )THEN
+          CALL MPL_RECV(IWORD, &
+           & KSOURCE=NPRCIDS(IRCV),KTAG=ITAG,CDSTRING='WRMLPPG:')
+          CALL MPL_RECV(IGRIB(1:IWORD), &
+           & KSOURCE=NPRCIDS(IRCV),KTAG=ITAG2,CDSTRING='WRMLPPG:')
+          CALL PPBUFFER(CLFNSH,IGRIB,IWORD)
+        ELSEIF( MYPROC == IRCV )THEN
+          ISND = 1
+          CALL MPL_SEND(IWORD, &
+           & KDEST=NPRCIDS(ISND),KTAG=ITAG,CDSTRING='WRMLPPG:')
+          CALL MPL_SEND(IGRIB(1:IWORD), &
+           & KDEST=NPRCIDS(ISND),KTAG=ITAG2,CDSTRING='WRMLPPG:')
+        ENDIF
+      ENDIF
+    ENDIF
+  ENDDO
+
+! Before going around again and sending more fields lets wait till
+! all the processor are ready, in particular those that had to do
+! output
+
+  IF( NPROC > 1 )THEN
+    CALL MPL_BARRIER(CDSTRING='WROUTSPGB:')
+  ENDIF
+
+ENDDO
+
+END SUBROUTINE WROUTSPGB

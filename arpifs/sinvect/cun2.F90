@@ -5,7 +5,7 @@ SUBROUTINE CUN2
 
 USE YOMDIM   , ONLY : NFGPUA   ,LGPL     ,LGPI     ,LGPA     ,LGPUA
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LTRAJ    ,LELAM
+USE YOMCT0   , ONLY : LELAM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT1   , ONLY : N1POS    ,N1HIS    ,N1GDI    ,N1SDI
 USE YOMCVA   , ONLY : NVADIM
@@ -53,8 +53,6 @@ USE YOMSP    , ONLY : SPSP
 !                  SULCZ  - Set up the Lanczos variables
 !                  NALAN1 - Connection to Lanczos algorithm
 !                  SUELLT - Allocate mean wind (Ald)
-!                  ECAIN  - canonical injection (Ald)
-!                  ECAININ- inverse of canonical injection (Ald)
 !                  SPNORM -spectral norm computation
 !                  RDTLLCZ- read perturbation in grib format
 !                  WRTLLCZ- write perturbation in grib format
@@ -85,7 +83,6 @@ USE YOMSP    , ONLY : SPSP
 !     ------------------------------------------------------------------
 #endif
 USE YOMCAIN , ONLY : CAIN,  CAININ
-USE YEMECAIN, ONLY : ECAIN, ECAININ
 USE SUB_SCAAS
 
 IMPLICIT NONE
@@ -94,8 +91,6 @@ IMPLICIT NONE
 REAL_B :: ZVEIG(NVADIM)
 REAL_B,ALLOCATABLE :: ZVATRA(:)
 REAL_B :: ZVAZX(NVADIM),ZVAZG(NVADIM)
-REAL_B :: ZNORM,ZWORK1(NVADIM),ZWORK2(NVADIM),ZWORK3(NVADIM)
-REAL_B :: ZNORM1,ZNORM2
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IDIM, IINSV, IITER, IMPX, IMTRA, IOMASTER,&
@@ -131,17 +126,8 @@ IF(LECMWF) THEN
   CALL SPNORM(0)
   N1HIS=1
 
-!     Trajectory computation
-!     (trajectory is computed only if LTRAJ=.F., otherwise it is read
-!      from the file miotra, where it has been writted before, e.g.
-!      because computed at higher resolution)
-
-  IF(.NOT.LTRAJ) THEN
-    WRITE(NULOUT,'('' >> Sub CUN2 : COMPUTE TRAJECTORY'')')
-    CALL CNT3
-  ELSE
-    WRITE(NULOUT,'('' >> Sub CUN2 : TRAJECTORY READ'')')
-  ENDIF
+  WRITE(NULOUT,'('' >> Sub CUN2 : COMPUTE TRAJECTORY'')')
+  CALL CNT3
 ENDIF
 !     -----------------------------------------------------------------
 
@@ -181,50 +167,6 @@ WRITE(NULOUT,'('' LGPL  ='',L1)') LGPL
 WRITE(NULOUT,'('' LGPI  ='',L1)') LGPI
 WRITE(NULOUT,'('' LGPA  ='',L1)') LGPA
 WRITE(NULOUT,'('' NFGPUA='',I5)') NFGPUA
-
-!!!!!!!!!!!!
-Write(nulout,*) 'OPK symmetric  ????? '
-Write(nulout,*) 'spsp=0 essential: done in suscal !!!'
-
-ZVALU=_ONE_
-CALL SUPERT(0,ZWORK1,ZVALU)
-znorm=_ZERO_
-do i=1,nvadim
-znorm=znorm+zwork1(i)*zwork1(i)
-enddo
-zwork1(:)=zwork1(:)/sqrt(znorm)
-
-CALL SUPERT(0,ZWORK2,ZVALU)
-znorm=_ZERO_
-do i=1,nvadim
-znorm=znorm+zwork2(i)*zwork2(i)
-enddo
-zwork2(:)=zwork2(:)/sqrt(znorm)
-
-! [OPK w1,w2] = [w1,OPK w2]
-
-  ZNORM1=_ZERO_
-  ZNORM2=_ZERO_
-  CALL OPK(NVADIM,ZWORK1,ZWORK3)
-
-do i=1,nvadim,1500
-write(nulout,*) i,zwork1(i),zwork2(i),zwork3(i)
-enddo
-
-  DO I=1,NVADIM
-    ZNORM1=ZNORM1+ZWORK3(I)*ZWORK2(I)
-  ENDDO
-
-  CALL OPK(NVADIM,ZWORK2,ZWORK3)
-
-  DO I=1,NVADIM
-    ZNORM2=ZNORM2+ZWORK1(I)*ZWORK3(I)
-  ENDDO
-
-  WRITE(NULOUT,*) 'SYMMETRIC OPK ',ZNORM1,ZNORM2
-
-
-!!!!!!!!!!
 
 
 !*    2.2 Define the initial vector for Lanczos
@@ -329,11 +271,7 @@ IF(LEVOLC .AND. LECMWF) THEN
 !     3.3 Linear model integration
 
       CALL SCAAS(NVADIM,ZVEIG,ZVEIG,ZPS01)
-      IF (LELAM) THEN
-        CALL ECAIN(ZVEIG)
-      ELSE
-        CALL CAIN(ZVEIG)
-      ENDIF
+      CALL CAIN(ZVEIG)
       NSIM4D=NSIM4DL
 
 !     - tendency forcing
@@ -361,11 +299,7 @@ IF(LEVOLC .AND. LECMWF) THEN
 
 !     3.3.3 Ouput the finale state in unit IEV98
 
-      IF (LELAM) THEN
-        CALL ECAININ(ZVAZG)
-      ELSE
-        CALL CAININ(ZVAZG)
-      ENDIF
+      CALL CAININ(ZVAZG)
       IF (LELAM) THEN
         CALL EWRTLLCZ(IOUSV,ZVAZG)
       ELSE

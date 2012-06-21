@@ -1,0 +1,355 @@
+:
+#ninosst                 version: 20010213
+set -euxv
+
+#=======================================================================
+#
+#     Script ninosst
+#     --------------
+#
+#     Purpose     : calculate monthly mean nino values, and write them
+#     -------       into the seasonal data base.
+#
+#     Usage       : ninosst
+#     -----
+#
+#     Parameters  : FREQOUT: daily or monthly output (only available for MARS
+#     ----------    retrieval).
+#
+#     Externals   : $OCUTILS/acc2mean.s, $OCUTILS/nsec.s
+#     ---------
+#
+#=======================================================================
+set  +v
+
+FREQOUT=monthly
+while getopts f: option
+do
+ case $option in
+ f)   FREQOUT=$OPTARG ;;
+ esac
+done
+
+echo $FREQOUT
+
+
+if [[ $FREQOUT = "monthly" ]] ; then
+MONA=true
+DAYI=false
+fi
+
+if [[ $FREQOUT = "daily" ]] ; then
+MONA=false
+DAYI=true
+fi
+
+if [[ $OCEPS = "yes" && $OCFCPERT = 0 ]] ; then
+  type=cf
+else
+  type=fc
+fi
+
+
+if [[ $OCEPS = "yes" && $OCFCPERT = 0 ]] ; then
+  type=cf
+else
+  type=fc
+fi
+
+
+year=$(substring $BASETIME 1 4)
+month=$(substring $BASETIME 5 6)
+days=$(substring $BASETIME 7 8)
+
+D=${year}${month}
+
+if [ $MONA = true ] ; then
+
+if [ $FCLENGTH -lt 744 ] ; then
+  enddate=$(newdate $BASETIME $FCLENGTH)
+  newmonth=$(substring $enddate 5 6)
+  if [ $newmonth = $month ] ; then
+    echo "Experiment does not pass the end of a month"
+    echo "Monthly mean nino values cannot be caculated"
+    echo "Exit without error"
+%include <endt.h>
+  fi
+fi
+
+fi
+
+[[ ! -d $TASK ]] && mkdir $TASK
+cd $TASK
+
+#
+# Check and create directories in odb (new style)
+#
+
+[ -d ${OCODBROOT}/nino ] || {
+  echo "Ocean ODB not found"
+  echo "Could be a file mounting problem, or I could be on the wrong machine"
+  echo "Aborting ..."
+  exit 1
+}
+
+typeset -Z2 system method
+typeset -Z3 number
+system=$OCSYSTEM
+method=$OCMETHOD
+number=$OCFCPERT
+
+sleep $OCFCPERT
+
+for field in nino
+do
+  [ -d ${OCODBROOT}/$field/$EXPVER ] || mkdir ${OCODBROOT}/$field/$EXPVER
+if [[ $type = cf ]] ; then
+  mkdir -p ${OCODBROOT}/$field/$EXPVER/s$system/m$method/cf
+else
+  mkdir -p ${OCODBROOT}/$field/$EXPVER/s$system/m$method/fc/$number
+fi
+done
+
+
+if [[ $OCMARS = 1 ]] ; then
+
+mars_date=$(substring $BASETIME 1 8)
+ocresa=${OCRES#h}
+ocres=${ocresa%%l*}
+if [ $ocres = 128 ] ; then
+  depth=10
+elif [ $ocres = 256 ] ; then
+  depth=5
+else
+  echo "Problem with OCRES"
+  exit 1
+fi
+
+jdaystart=$(newdate -j $BASETIME)
+monstart=$(substring $BASETIME 5 6)
+yearstart=$(substring $BASETIME 1 4)
+typeset -Z2 mon
+
+step=0
+mcount=1
+year=$yearstart
+mon=$monstart
+jadd=0
+typeset -Z5 step
+
+if [ $MONA = true ] ; then
+mcountend=18
+product=tacc
+target=HACC
+fi
+if [ $DAYI = true ] ; then
+mcountend=31
+product=inst
+target=HAVG
+fi
+
+
+while ((mcount <= $mcountend))
+do
+if [ $MONA = true ] ; then
+  ((mon = mon + 1))
+  if (( mon > 12 )) ; then
+    ((mon = mon-12))
+    jadd=$(newdate -j ${year}123100)
+    echo "Have moved into following year"
+    echo "Offset to Julian day number: " $jadd
+    ((year = yearstart + 1))
+  fi
+  jday=$(newdate -j ${year}${mon}0100)
+  ((jdiff = jday - jdaystart + jadd))
+  ((step = 24 * jdiff))
+  echo $step
+  (( step > FCLENGTH )) && break
+fi
+if [ $DAYI = true ] ; then
+((step = step + 24 ))
+fi
+  mars << EOF
+   retrieve,
+     stream  = $OC_STREAM,
+     system  = $OCSYSTEM,
+     method  = $OCMETHOD,
+     number  = $OCFCPERT,
+     step      = $step,
+     class     = $CLASS,
+     type      = $type,
+     levtype = dp,
+     expver  = $EXPVER,
+     time    = 00,
+     date    = $mars_date,
+     product = $product,
+     section = h,
+     level   = $depth,
+     param   = 129,
+     target  = ${target}sst${step}
+  retrieve,
+     level   = 0,
+     param   = 145,
+     target  = ${target}sl${step}
+EOF
+
+  ((mcount = mcount + 1))
+
+done
+
+if [ $MONA = true ] ; then
+  files=$(ls -1 HACCsst*)
+  $OCUTILS/acc2mean.s "$files"
+  \rm HACCsst*
+
+  files=$(ls -1 HACCsl*)
+  $OCUTILS/acc2mean.s "$files"
+  \rm HACCsl*
+fi
+
+cat > regions.nml << EOF
+ &area carea='NINO12'    &end
+ &area carea='NINO3'     &end
+ &area carea='NINO34'    &end
+ &area carea='NINO4'     &end
+ &area carea='EQ1'       &end
+ &area carea='EQ2'       &end
+ &area carea='EQ3'       &end
+ &area carea='EQPAC'     &end
+ &area carea='EQIND'     &end
+ &area carea='EQATL'     &end
+ &area carea='GLOBAL'    &end
+ &area carea='NSTRPAC'   &end
+ &area carea='SSTRPAC'   &end
+ &area carea='NPAC'      &end
+ &area carea='TRPAC'     &end
+ &area carea='NATL'      &end
+ &area carea='TRATL'     &end
+ &area carea='NSTRATL'   &end
+ &area carea='SSTRATL'   &end
+ &area carea='NEATL'     &end
+ &area carea='NWATL'     &end
+ &area carea='ATL1'      &end
+ &area carea='ATL2'      &end
+ &area carea='ATL3'      &end
+ &area carea='IND1'      &end
+ &area carea='IND2'      &end
+ &area carea='IND3'      &end
+ &area carea='x'         &end
+EOF
+if [[ $type = cf ]] ; then
+  $OCUTILS/nsec.s -f "` ls HAVGsst*`" -c 129 -e $EXPVER -d ${mars_date} \
+    -r regions.nml -m $MONA  \
+    -s "$OCODBROOT/nino/$EXPVER/s$system/m$method/cf" \
+    -v $DAYI
+
+else
+  $OCUTILS/nsec.s -f "` ls HAVGsst*`" -c 129 -e $EXPVER -d ${mars_date} \
+    -r regions.nml -m $MONA  \
+    -s "$OCODBROOT/nino/$EXPVER/s$system/m$method/fc/$number" \
+    -v $DAYI
+fi
+
+if [[ $type = cf ]] ; then
+  $OCUTILS/nsec.s -f "` ls HAVGsl*`" -c 145 -e $EXPVER -d ${mars_date} \
+    -r regions.nml -m $MONA  \
+    -s "$OCODBROOT/nino/$EXPVER/s$system/m$method/cf" \
+    -v $DAYI
+else
+  $OCUTILS/nsec.s -f "` ls HAVGsl*`" -c 145 -e $EXPVER -d ${mars_date} \
+    -r regions.nml -m $MONA  \
+    -s "$OCODBROOT/nino/$EXPVER/s$system/m$method/fc/$number" \
+    -v $DAYI
+fi
+
+\rm HAVGsst*
+\rm HAVGsl*
+
+# Note that we do not need to process any monthly SST fields in this case: they
+# are already in MARS in a sufficiently convenient format.
+
+else
+
+for DAY in $days ; do
+  DATE=${D}${DAY}00
+
+  yyyymm=$(substring $BASETIME 1 6)
+  dd=$(substring $BASETIME 7 8)
+
+  if [[ $CLASS = od ]] ; then
+    mon=${yyyymm}/
+  else
+    mon=""
+  fi
+
+  ecp ec:$FSBASE/${mon}HACC.${yyyymm}${dd}.cpio foo
+  cpio -idv < foo
+
+  files=$(ls -1 HACC*01)
+
+  $OCUTILS/acc2mean.s "$files"
+  \rm HACC* foo
+
+if [ $type = cf ] ; then
+  $OCUTILS/nsec.s -f "` ls HAVG*01`" -c 129 -e $EXPVER -d ${D}${DAY} \
+    -s "$OCODBROOT/nino/$EXPVER/s$system/cf"
+else
+  $OCUTILS/nsec.s -f "` ls HAVG*01`" -c 129 -e $EXPVER -d ${D}${DAY} \
+    -s "$OCODBROOT/nino/$EXPVER/s$system/m$method/fc/$number"
+fi
+
+for field in sst
+do
+  [ -d ${OCODBROOT}/$field/$EXPVER ] || mkdir ${OCODBROOT}/$field/$EXPVER
+if [ $type = cf ] ; then
+  mkdir -p ${OCODBROOT}/$field/$EXPVER/s$system/cf
+else
+  mkdir -p ${OCODBROOT}/$field/$EXPVER/s$system/m$method/fc/$number
+fi
+done
+
+ocresa=${OCRES#h}
+ocres=${ocresa%%l*}
+if [ $ocres = 128 ] ; then
+  depth=10.0
+elif [ $ocres = 256 ] ; then
+  depth=5.0
+else
+  echo "Problem with OCRES"
+  exit 1
+fi
+
+  $OCUTILS/selectsst << EOF
+ &CONTROL
+ EXPVER="$EXPVER"
+ IDATE=${D}${DAY}
+ &END
+ &DATA
+ ICODE=129,
+ HLEVEL='H',
+ RLEVEL= ${depth},
+ RTIME= 0.0,
+ &END
+EOF
+
+  base=$(pwd)
+
+  mars << EOF
+   read, GRID=2.5/2.5, source="$base/sstfile",
+     param=129, field=sst
+   write, field=sst, target="$base/file"
+EOF
+
+if [ $type = cf ] ; then
+  mv file $OCODBROOT/sst/${EXPVER}/s$system/m$method/cf/${EXPVER}${D}${DAY}_129omona
+else
+  mv file $OCODBROOT/sst/${EXPVER}/s$system/m$method/fc/$number/${EXPVER}${D}${DAY}_129omona
+fi
+
+  \rm sstfile
+
+done
+
+
+fi
+

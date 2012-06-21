@@ -1,32 +1,32 @@
       SUBROUTINE BATOR_SIGMAO(POBS,KDIM,KNBOBS,KADRO)
-C
-C-------------------------------------------------------------------
-C
-C  - 0 -  Declaration et initialisations des variables
-C         --------------------------------------------
-C
+
+!-------------------------------------------------------------------
+
+!  - 0 -  Declaration et initialisations des variables
+!         --------------------------------------------
+
       IMPLICIT LOGICAL(L)
-C
+
 #include "bator_pardimo.h"
 #include "bator_yomlwp.h"
 #include "bator_yomtomv.h"
 #include "bator_yomcsts.h"
 #include "bator_yomsigo.h"
-C
+
       INTEGER   KADRO(KNBOBS)
       REAL      POBS(KDIM)
-C
+
       INTEGER   INVTPM(JPNXBDM),INVVNM(JPNXBDM),ICDOTP(JPNOTP)
       INTEGER   ICDSB(0:128)
       REAL      ZOUAVE(JPNVS-1),ZLOGP(JPNVS)
-C
+
 #include "bator_yombitu.h"
-C
+
       INVTPM = 1
       INVVNM = 0
       ICDOTP = 0
       ICDSB  = 1
-C
+
       INVTPM(NSRSCD) = 1
       INVTPM(NATSCD) = 1
       INVTPM(NSHSCD) = 2
@@ -34,17 +34,20 @@ C
       INVTPM(NSHRED) = 2
       INVTPM(NATSHS) = 2
       INVTPM(NSYNOR) = 1
+      INVTPM(NRADOH) = 1
       INVTPM(NSTBCD) = 0
       INVTPM(NSTB86) = 0
-C
+      INVTPM(NPABCD) = 1
+      INVTPM(NTYPHO) = 2
+
       ICDOTP(NSATOB) = 1
-C
+
       ICDSB(60) = 2
       ICDSB(62) = 1
       ICDSB(63) = 4
       ICDSB(68) = 3
       ICDSB(69) = 5
-C
+
       INVVNM(NVNUMB( 3)) = 1
       INVVNM(NVNUMB( 8)) = 2
       INVVNM(NVNUMB(10)) = 2
@@ -61,20 +64,20 @@ C
       INVVNM(NVNUMB(12)) = 5
       INVVNM(NVNUMB(61)) = 6
       INVVNM(NVNUMB(62)) = 6
-C
+
       DO J=1,JPNVS
         ZLOGP(J) = LOG( REF_STAT(J,1) )
       ENDDO
-C
+
       DO J=1,JPNVS-1
         ZOUAVE(J) =  1. / ( ZLOGP(J) - ZLOGP(J+1) )
       ENDDO
-C
-C-------------------------------------------------------------------
-C
-C  - 1 -  Boucle sur les observations
-C         ---------------------------
-C
+
+!-------------------------------------------------------------------
+
+!  - 1 -  Boucle sur les observations
+!         ---------------------------
+
       DO JO=1,KNBOBS
         IADO   = KADRO(JO)
         IOTP   = INT(POBS(IADO+NCMOTP))
@@ -86,62 +89,62 @@ C
         ICMBLN = INT(POBS(IADO+NCMBLN))
         IF ( ITPM.EQ.NSTOVS .OR. 
      &       ITPM.EQ.NGTHR1 .OR. ITPM.EQ.NGTHR2 ) CYCLE
-C
+!
         ISTP = ICDOTP(IOTP)*ICDSB(INOSB) + INVTPM(ITPM)
-C
-C-------------------------------------------------------------------
-C
-C  - 2 -  Boucle sur les wagons
-C         ---------------------
-C
+
+!-------------------------------------------------------------------
+
+!  - 2 -  Boucle sur les wagons
+!         ---------------------
+
         DO JW=1,INLV
           INIVO  = 0
           ZPRESS = 1.
           IADW   = IADO + ICMHLN + (JW-1)*ICMBLN
           IVNM   = INT(POBS(IADW+NCMVNM))
           IPAR   = INVVNM(IVNM)
-C
-C  saisie des ecarts-type d'erreur de representativite
-C  et de persistance
-C
+
+!  saisie des ecarts-type d'erreur de representativite
+!  et de persistance
+
           POBS(IADW+NCMRER) = 0.
           POBS(IADW+NCMPER) = 0.
-C
-C  saisie de l'ecart-type d'erreur d'obs. final par defaut
-C
+
+!  saisie de l'ecart-type d'erreur d'obs. final par defaut
+
           POBS(IADW+NCMFOE) = POBS(IADW+NCMOER)
           IF ( IPAR.EQ.0 ) CYCLE
-C
-C  saisie de l'ecart-type d'erreur d'obs. final 
-C  pour les donnees diffusiometriques
-C
+
+!  saisie de l'ecart-type d'erreur d'obs. final 
+!  pour les donnees diffusiometriques
+
           IF ( IPAR.EQ.6 ) THEN
              POBS(IADW+NCMOER) = 2.
              POBS(IADW+NCMFOE) = POBS(IADW+NCMOER)
              CYCLE
           ENDIF
-C
-C  recherche des indices niveaux pression idoines
-C
+
+!  recherche des indices niveaux pression idoines
+
           IF ( IOTP.EQ.NAIREP .OR. IOTP.EQ.NSATOB .OR.
      &         IOTP.EQ.NTEMP  .OR. IOTP.EQ.NPILOT      ) THEN
             ZPRESS = POBS(IADW+NCMPPP)
             INIVO  = 0
-C
+
             DO JNIV=JPNVS-1,1,-1
               IF ( ZPRESS.GT.REF_STAT(JNIV+1,1) ) INIVO = JNIV
             ENDDO
           ENDIF
-C
-C  saisie de l'ecart-type d'erreur d'observation
-C
+
+!  saisie de l'ecart-type d'erreur d'observation
+
           IF ( IOTP.EQ.NSATEM ) THEN
             IF ( IVNM.NE.NVNUMB(4) ) CYCLE
             PRESB  = POBS(IADW+NCMPRL)
             PRESH  = POBS(IADW+NCMPPP)
             INDCOU = 0
             ZEPS   = 1.E-5
-C
+
             POBS(IADW+NCMOER) = 9999.99
             DO JB=1,JPNVS-1
               DO JH=JB+1,JPNVS
@@ -152,7 +155,7 @@ C
      &            POBS(IADW+NCMOER) = ETEOST(INDCOU)
               ENDDO
             ENDDO
-C
+
             IF ( ABS(PRESH-70000.).LT.ZEPS ) THEN
               POBS(IADW+NCMOER) = ETEOST(7)
             ELSEIF ( ABS(PRESH-50000.).LT.ZEPS ) THEN
@@ -171,7 +174,7 @@ C
               WRITE (NULOUT,*) ' SATEM bizarre  P bas ',
      &                         PRESB,' P haut ', PRESH
             ENDIF
-C
+
           ELSEIF ( IOTP.EQ.NAIREP .OR. IOTP.EQ.NSATOB .OR.
      &             IOTP.EQ.NTEMP  .OR. IOTP.EQ.NPILOT      ) THEN
             IF ( INIVO .EQ. 0 ) THEN
@@ -184,14 +187,14 @@ C
           ELSE
             POBS(IADW+NCMOER) = ECTERO(IOTP,ISTP,IPAR,1)
           ENDIF
-C
-C  saisie de l'ecart-type d'erreur d'obs. finale
-C
+
+!  saisie de l'ecart-type d'erreur d'obs. finale
+
           POBS(IADW+NCMFOE) = POBS(IADW+NCMOER)
         ENDDO
       ENDDO
-C
-C-------------------------------------------------------------------
-C
+
+!-------------------------------------------------------------------
+
       RETURN
       END

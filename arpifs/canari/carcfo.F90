@@ -18,9 +18,8 @@ SUBROUTINE CARCFO
 USE YOMDIMO  , ONLY : NOBTOT
 USE YOMDB
 USE YOMVNMB  , ONLY : NVNUMB
-USE YOMLUN   , ONLY : NULOUT   ,NCMAFL
+USE YOMLUN   , ONLY : NULOUT
 USE YOMANCS  , ONLY : RMDI
-USE YOMCUN   , ONLY : CMAFILES
 
 
 IMPLICIT NONE
@@ -69,15 +68,12 @@ WRITE (NULOUT,301) INWAG
 
 !-----------------------------------------------------------------------
 !  - 4 -  Mise a jour definitive de la base des observations.
-!	  --------------------------------------------------
+!         --------------------------------------------------
 
-WRITE (NULOUT,401) CMAFILES(1)
-CALL WRITEOBA(NCMAFL(1),CMAFILES(1),1)
-
+CALL WRITEOBA
 WRITE (NULOUT,402)
 
-401 FORMAT(/,' Creation du fichier ',A12)
-402 FORMAT(/,6X,21('*'),/,6X,'*	  Fin de CARCFO	  *',/,6X,21('*'),//)
+402 FORMAT(/,6X,21('*'),/,6X,'*  Fin de CARCFO  *',/,6X,21('*'),//)
 
 !-----------------------------------------------------------------------
 RETURN

@@ -1,0 +1,52 @@
+%manual
+DESCRIPTION
+
+  bias_noaa - Calculate cycling bias correction, monitoring, save to ECFS
+              for NOAA satellites
+
+DEPENDS ON
+
+  fdbksave
+
+CONSOLE
+
+  ?
+ 
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+# QSUB -lT 1000
+# QSUB -lM 200Mb 
+
+[[ $ARCH != sgimips ]]  &&  TMPDIR=$MRFSDIR
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/bias_calc  <<\_eof_bias_calc
+%include <bias_calc>
+_eof_bias_calc
+
+cat  >$TMPDIR/bias_noaa  <<\_eof_bias_noaa
+%include <bias_noaa>
+_eof_bias_noaa
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Calculate cycling bias correction files, do monitoring, save results
+#========================================================================
+
+export SATSYSTEM=noaa
+bias_noaa
+
+%include <endt.h>

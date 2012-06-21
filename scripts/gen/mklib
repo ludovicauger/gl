@@ -1,0 +1,685 @@
+:
+#mklib        version:   20010919
+#=======================================================================
+#
+#    Script mklib
+#    ------------------
+#    create library from clearcase view
+#    
+#    Usage : mklib -v view [-g gflag] [-F flag ] [-s suffix] [-f] [-D]
+#                 [-r][ -d double ] [-p $postfix] [-M]
+#
+#    Parameters :  -v view
+#    ----------    [-g gflag, if debug, keeping library and makefile ]
+#                  [ gflag: 0 == no compile diff, 
+#                           1 == -g2 + optimization + vectorization 
+#                           2 == -g0 no optimization, no vectorization ]
+#                  [-d double]
+#                  [ double:  Ad       all reals get promoted 
+#                             CcdRR8   only basic reals get promeoted ]
+#                   
+#                  [ -f full recompilation of all files on branch ]
+#                  [ -D suppress production of the version differences listing]
+#                  [ -F compiler flags ]
+#                  [ -r use remote view ]
+#                  [ -p postfix ] to distinguish between different platforms
+#                  [-M ] memberstate use
+#
+#    Externals :
+#    ----------     
+#
+#    History   :    97/09/01 original Nils Wedi 
+#                   98/03/09 Bjorn Hansen introduce more specific way 
+#                                         of promoting reals.
+#    History   :    98/02/16 extra flag control added (D.Dent)
+#                   00/04/17 ODB (S.Saarinen)
+#		    00/05/11 Bug fixes & stream lining due to ODB (S.Saarinen)
+#                   00/11/06 ODB is now built by using /cc/rd/odb/build/build_odb (S.Saarinen)
+#=============================================
+set -ex
+
+echo start $0
+
+errflg=0
+count=0
+view=
+differ=yes
+full=no
+debug=no
+gflag=0
+flag=
+double=Ad
+debug_opt=
+suffix=mod
+remote=no
+postfix=
+ms_use=no
+XROOT=${XROOT:-/home/rd/rdx}
+
+USAGE1="Usage : mklib -v view [-g gflag] [-F flag ] [-s suffix] [-D] [-f] [-r] [-d double] [-p postfix] [-M]"
+
+while getopts v:g:s:d:F:p:fDrM option
+do
+   case $option in
+    v) view=$OPTARG;;
+    g) gflag=$OPTARG;debug_opt="-g $gflag";;
+    d) double=$OPTARG;;
+    s) suffix=$OPTARG;;
+    F) flag=$OPTARG;;
+    p) postfix=$OPTARG;;
+    f) full=yes;;
+    D) differ=no;;
+    r) remote=yes;;
+    M) ms_use=yes;;
+   \?) errflg=1;;
+   esac
+done
+
+if [ $errflg -ne 0 ] ; then
+  echo $USAGE1 >&2
+  exit 1
+fi
+
+if [ $gflag -gt 0 ] ; then
+  debug=yes
+fi
+
+remote_view=${OWNER}_BUILD
+#=============================================
+#
+# Set view if necessary
+#
+#=============================================
+if [ "${remote}" = "yes" ] && [ "${CLEARCASE_ROOT}" = "" ] && [ "${view}" != "" ] ; then
+  check_view=`cleartool lsview | grep $remote_view | awk '{print $1}'`
+  if [ "${check_view}" = "" ] ; then 
+    umask 002
+    cleartool mkview -tag $remote_view /cc/rd/remote_views/${remote_view}_store
+  fi
+  ms=""
+  [ $double != Ad ] && dd="-d $double"
+  [ $ms_use = yes ] && ms="-M"
+  pp=""
+  [[ $postfix != $pp ]]  && pp="-p $postfix"
+  cleartool  setview  \
+    -exec "./mklib -v $view $debug_opt $dd -r -f $pp $ms" $remote_view
+  exit 0
+fi
+#=============================================
+#  check view
+#=============================================
+if [ "${CLEARCASE_ROOT}" = "" ] ; then
+  echo "$0: Set a view before executing this script or supply view with option -v view"
+  exit 3
+else
+  count=`echo ${CLEARCASE_ROOT} | awk -F_ '{print NF}'`
+  if [ $count -ge 4 ] && [ "${view}" = "" ] ; then
+    view=`basename ${CLEARCASE_ROOT}`
+  fi
+fi
+
+PROJECT=`echo $view | awk -F_ '{print $1}'`
+RELEASE=`echo $view | awk -F_ '{print $3}'`
+
+if [ "${remote}" = "yes" ] ; then
+#=============================================
+# Set config spec
+#=============================================
+  setconfig -t ${remote_view} -f $SMSINCLUDE/${PROJECT}_config
+
+#=============================================
+#
+# If necessary, define project environment
+#
+#=============================================
+  if [ -f /home/rd/rdx/cc/util/${PROJECT}_init_sh ] ; then
+    . /home/rd/rdx/cc/util/${PROJECT}_init_sh
+  else
+    echo "no configuration file for this project: ${PROJECT}_init_sh"
+    exit 2 
+  fi
+fi
+
+if [ $ms_use = yes ] ; then
+  echo "WARNING: dependancy of obsort removed, if you re-compile any IFS routines"
+  echo "WARNING: which are using interfaces from OBSORT you need to include them"
+  echo "WARNING: in your branch from /cc/share/module/includes !!!"
+  export CCPATHE="/cc/rd/ifsaux /cc/rd/trans"
+  export CCINCLE="include:interface"
+fi
+
+#=============================================
+#
+# define "global" variables
+#
+#=============================================
+cd ${CCPATH}
+BRANCH=`cleartool  catcs|grep mkbranch|cut -c 10-80|head -1 |awk '{print $3}'`
+list=$SCRATCH/file_listing.$$
+tmplist=$SCRATCH/file_listing2.$$
+difflist=$SCRATCH/diff_${OWNER}_${EXPVER}_listing_${BRANCH}.$$
+export PROJECT BRANCH RELEASE
+
+tmpdir=${CCPATH}/tmp_${PROJECT}_${BRANCH}
+
+rm -rf $tmpdir || true
+mkdir -p -m 775 $tmpdir
+
+#=============================================
+# Build ODB 
+#=============================================
+
+if [ "${PROJECT}" = "odb" ] ; then
+  also_db=""
+  if [[ $postfix = ws ]] ; then
+    architecture=sgimips
+    if [[ $CLASS = e4  &&  $(substring $SCHOST 1 3) = vpp  &&  \
+          $ARCH != fujitsu ]] ; then
+      also_db="-D PREODB"
+    fi
+  elif [[ $SCHOST = vpp5000 ]] ; then
+    architecture=sgi_vpp5000
+  elif [[ $(echo $SCHOST| cut -c1-3) = vpp ]] ; then
+    architecture=sgi_vpp700
+  else
+    architecture=sgimips
+  fi
+
+  dir=$tmpdir/$IFS_CYCLE/$architecture
+
+  set +x
+
+  echo "*** Library tar-files BEFORE build_odb:"
+  ls -ltr $SCRATCH/lib*${EXPVER}${postfix}.tar || true
+
+  echo "`date`: build_odb started"
+  set -v
+  rc=0
+
+  dbases="CCMA ECMA ECMASCR"
+
+  build_odb=/cc/rd/odb/build/build_odb
+
+  $build_odb \
+    -e ${EXPVER}${postfix} -V $view \
+    -a $architecture -c $IFS_CYCLE -w $dir \
+    -k -m -S \
+    -d "$dbases" \
+    $also_db \
+    -p all || rc=$?
+
+  echo "`date`: build_odb finished : rc=$rc"
+
+  echo "*** Library tar-files AFTER build_odb:"
+  ls -ltr $SCRATCH/lib*${EXPVER}${postfix}.tar || true
+
+  set -x
+
+  rm -rf $tmpdir
+
+  exit $rc
+fi
+
+cd $tmpdir
+
+#=============================================
+# Remove misleading mpif.h reference dir and
+# define right one for each machine (IFSAUX+MPL only)
+#=============================================
+
+if [ "${PROJECT}" = "ifsaux" ] ; then
+  export CCINCL=$(echo $CCINCL | sed 's#mpe/include##')
+  if [[ $postfix = ws ]] ; then
+    #rcp_path=hades:/usr/include/mpif.h
+    mpif=/usr/include/mpif.h
+  elif [[ $SCHOST = vpp5000 ]] ; then
+    #-rcp_path=vpp5000:/usr/lang/mpi2/include64/mpif.h
+    mpif=/opt/FSGIvpp5000/mpi2/include64/mpif.h
+  elif [[ $SCHOST = vpp700 ]] ; then
+    #-rcp_path=vpp700:/usr/lang/mpi2/include/mpif.h
+    mpif=/opt/FSGIvpp/mpi2/include/mpif.h
+  elif [[ $SCHOST = vpp700e ]] ; then
+    #-rcp_path=vpp700e:/usr/lang/mpi2/include/mpif.h
+    mpif=/opt/FSGIvpp/mpi2/include/mpif.h
+  else
+    #-rcp_path=hades:/usr/include/mpif.h
+    mpif=/usr/include/mpif.h
+  fi
+  if [[ ! -f $mpif ]] ; then
+    echo "***Error: Cannot locate MPI's header-file '$mpif'"
+    exit 1
+  else
+    echo "==> Using MPI's header-file '$mpif'"
+  fi
+fi
+
+if [ "$differ" = "yes" ];then
+#=============================================
+#
+# Obtain differences between official and modified version
+#
+#=============================================
+
+ diff_branch -t ${remote_view} -l $difflist \
+     -r $RELEASE -c 80 -p $PROJECT
+fi
+
+#=============================================
+
+cd $tmpdir
+
+#=============================================
+#
+# Check existence of all expected directories
+#
+#=============================================
+for dir in ${CCDIRS} ${CCMODE}
+do
+  if [ -d ${CCPATH}/${dir} ] ; then
+    continue
+  else
+    echo "ERROR:  directory ${dir} cannot be seen in this view"
+    exit 3
+  fi
+done
+
+i=0
+for E in $CCPATHE
+do
+  i=$((i+1))
+  ccincle_group=`echo "$CCINCLE" | cut -d: -f$i`
+  for D in $ccincle_group
+  do
+    if [ -d ${E}/${D} ] ; then
+      continue
+    else
+      echo "check mounting of VOB ${E}_vbs "
+      check_mount=`df | grep ${E}_vbs | awk '{print $1}'`
+      if [ "${check_mount}" = "" ] ; then 
+        clearcase_adm perm-mount ${E} 2>&1
+        if [ -d ${E}/${D} ] ; then
+          continue
+        fi
+      fi            
+      echo "ERROR:  directory ${E}/${D} cannot be seen ..."
+      exit 3
+    fi
+  done
+done
+
+i=0
+for E in $CCPATHM
+do
+  i=$((i+1))
+  ccincle_group=`echo "$CCINCLM" | cut -d: -f$i`
+  for D in $ccincle_group
+  do
+    if [ -d ${E}/${D} ] ; then
+      continue
+    else
+      echo "check mounting of VOB ${E}_vbs "
+      check_mount=`df | grep ${E}_vbs | awk '{print $1}'`
+      if [ "${check_mount}" = "" ] ; then 
+        clearcase_adm perm-mount ${E} 2>&1
+        if [ -d ${E}/${D} ] ; then
+          continue
+        fi
+      fi            
+      echo "ERROR:  directory ${E}/${D} cannot be seen ..."
+      exit 3
+    fi
+  done
+done
+
+#=============================================
+#
+# Find files on branch, necessary, because of backward dependencies
+#
+#=============================================
+findbr_DB -b ${BRANCH} -p ${PROJECT} > $list
+[ -f $tmplist ] &&  /bin/rm -f $tmplist
+
+ccexpdir="${CCEXPDIR}"
+   
+for DIR in ${ccexpdir}
+do
+   grep "$CCPATH/$DIR/" $list >> $tmplist || true
+done
+
+if [ "${CCEXPDIR}" != "" ] ; then
+   /bin/rm -f $list
+   cp $tmplist $list
+   /bin/rm -f $tmplist
+fi
+
+for ff in ${CCEXCLUDE}
+do
+   grep -v $CCPATH/$ff $list >> $tmplist || true
+   /bin/rm -f $list
+   cp $tmplist $list
+   /bin/rm -f $tmplist
+done
+
+#=============================================
+#
+# find modules
+#
+#=============================================
+list3=
+moddir=${FRT}_${CCMOD}
+if [ -n "$CCMODULE" ] && [ -d $CCPATH/$CCMODULE ] ; then
+  { egrep '\.(F|F90)$' $list > grep.$$ ; } || true
+  FILES=`sort -u grep.$$ | grep $CCMODULE || true`
+  /bin/rm -f grep.$$
+
+  pwd
+  /bin/rm -rf ../$moddir
+  mkdir -p -m 775 ../$moddir
+  set +x
+  for file in $FILES
+  do
+    ln -s $file ../$moddir
+    file=`basename ${file}`
+    list3="$list3 ${file}"
+  done
+  set -x
+fi
+#=============================================
+#
+# define .F(90) source
+#
+#=============================================
+{ egrep '\.(F|F90)$' $list > grep.$$ ; } || true
+if [ -n "$CCMODULE" ] && [ -d $CCPATH/$CCMODULE ] ; then
+  FILES=`sort -u grep.$$ | egrep -v $CCMODULE || true`
+else
+  FILES=`sort -u grep.$$ || true`
+fi
+/bin/rm -f grep.$$
+
+list1=
+list2=
+
+/bin/rm -f *.F*
+set +x
+for file in $FILES
+do
+  ln -s $file . || true
+  file=`basename $file`
+  list1="$list1 ${file}"
+  file=`echo $file | awk -F. '{print $1}'`
+  list2="$list2 lib${PROJECT}.a(${file}.o)"
+done
+#=============================================
+#
+# define .c source
+#
+#=============================================
+{ egrep '\.c$' $list > grep.$$ ; } || true
+FILES=`sort -u grep.$$ || true`
+/bin/rm -f grep.$$
+
+list4=
+list5=
+
+/bin/rm -f *.c
+set +x
+for file in $FILES
+do
+  ln -s $file . || true
+  file=`basename $file .c`
+  list4="$list4 ${file}.c"
+  list5="$list5 lib${PROJECT}.a(${file}.o)"
+done
+
+list6=
+list7=
+list8=
+list9=
+dblist=" "
+
+set -x
+
+#=============================================
+#
+# set compiler options, etc.
+#
+#=============================================
+
+make_opt -p $PROJECT -c $FRT
+
+compiler=`echo $FRT|cut -c1-3`
+rdouble=""
+[ $double = Ad ] && rdouble="-r8"
+if [ $gflag -eq 0 ] ; then
+  FORT90C="-${double} -Karraystack1 -AoQm -Oe,-e,-u,-p -Pstao -Wv,-m3 -X9 -c -v9 $flag"
+  F90C="$rdouble -c -O $flag -r10000 -TENV:trapuv=OFF -LIST:options=ON"
+  F90FREE="$rdouble -c -O $flag -r10000 -TENV:trapuv=OFF -LIST:options=ON -cpp -macro_expand -UD_LANGUAGE_FORTRAN90 -UDLANGUAGE_FORTRAN90 -ULANGUAGE_FORTRAN -U_LANGUAGE_FORTRAN"
+  if [ $compiler = frt ] ; then 
+    CCFLAGS="-c -DVPP"
+  else
+    CCFLAGS="-c"
+  fi
+elif [ $gflag -eq 1 ] ; then
+  FORT90C="-${double} -Karraystack1 -AoQm -Oe -Pstao -Wv,-m3 -X9 -c  -v9 -g2 $flag"
+  F90C="-g3 -O $rdouble -c $flag -r10000 -TENV:trapuv=OFF -LIST:options=ON -DEBUG:verbose_runtime=ON"
+  F90FREE="-g3 -O $rdouble -c $flag -r10000 -TENV:trapuv=OFF -LIST:options=ON -cpp -macro_expand -DEBUG:verbose_runtime=ON -UD_LANGUAGE_FORTRAN90 -UDLANGUAGE_FORTRAN90 -ULANGUAGE_FORTRAN -U_LANGUAGE_FORTRAN"
+  if [ $compiler = frt ] ; then
+    CCFLAGS="-c -g2 -DVPP"
+  else
+    CCFLAGS="-c -g2"
+  fi
+elif [ $gflag -eq 2 ] ; then
+  FORT90C="-${double} -Karraystack1 -AoQm -On -Pstao -Wv,-m3 -X9 -c  -v9 -sc -g0 $flag"
+  F90C="-g $rdouble -c $flag -r10000 -TENV:trapuv=ON -LIST:options=ON -DEBUG:verbose_runtime=ON:conform_check=ON:subscript_check=ON"
+  F90FREE="-g $rdouble -c $flag -r10000 -TENV:trapuv=ON -LIST:options=ON -cpp -macro_expand -UD_LANGUAGE_FORTRAN90 -UDLANGUAGE_FORTRAN90 -ULANGUAGE_FORTRAN -U_LANGUAGE_FORTRAN -DEBUG:verbose_runtime=ON:conform_check=ON:subscript_check=ON"
+  if [ $compiler = frt ] ; then
+    CCFLAGS="-c -g0 -DVPP"
+  else
+    CCFLAGS="-c -g0"
+  fi
+fi
+
+arflag="-rv"
+if [ "${list3}" != "" ] && \
+   [  ! -f $SCRATCH/mod${PROJECT}${EXPVER}${postfix}.tar ] ; then
+  arflag="-qv"
+fi
+if [ ! -f $SCRATCH/lib${PROJECT}${EXPVER}${postfix}.a ] ; then
+  arflag="-qv"
+fi
+
+if [ "${PROJECT}" = "obsort" ] ; then
+  F90C=$F90FREE
+fi
+
+cat > config.$ARCH <<eof
+#
+#                            configuration file for SGI
+#
+FC        = $FRT
+CC        = $CC
+CCFLAGS   = $CCFLAGS
+FORT90C   = $FORT90C -M../$moddir
+FORT90CM  = $FORT90C -M.
+F90C      = $F90C -I../$moddir
+F90FREE   = $F90FREE -I../$moddir
+AR        = ar
+ARFLAGS   = $arflag
+eof
+
+cat > project.$ARCH <<eof
+PROJECT=$PROJECT
+EXPVER=$EXPVER
+SCRATCH=$SCRATCH
+
+FSRC=$list1
+CSRC=$list4
+
+FMOD=$list3
+MOD=$moddir
+MOD_HOME=$XMOD/$IFS_CYCLE/$PROJECT
+
+LIBFILES=$list2
+LIBCFILES=$list5
+eof
+
+if [ $compiler = f90 ] ; then 
+  sed 's/-DVPP/-DSGI/g' < options.$ARCH > _options.$ARCH
+  sed 's/-DVPP/-DSGI/g' < config.$ARCH  > _config.$ARCH
+  sed 's/-DVPP/-DSGI/g' < project.$ARCH > _project.$ARCH
+  mv _options.$ARCH options.$ARCH
+  mv _config.$ARCH  config.$ARCH
+  mv _project.$ARCH project.$ARCH
+fi
+
+cat options.$ARCH
+cat config.$ARCH
+cat project.$ARCH
+
+#=============================================
+#
+# make project
+#
+#=============================================
+
+# recompile every time 
+
+if [ "$full" = "yes" ] ; then
+  /bin/rm -f $SCRATCH/lib${PROJECT}${EXPVER}${postfix}.a
+  /bin/rm -f $SCRATCH/mod${PROJECT}${EXPVER}${postfix}.tar
+fi
+
+if [ -f $SCRATCH/lib${PROJECT}${EXPVER}${postfix}.a ] ; then 
+  cp $SCRATCH/lib${PROJECT}${EXPVER}${postfix}.a lib${PROJECT}.a
+fi
+
+/bin/rm -f $CCPATH/tmp_${PROJECT}_${BRANCH}/exist
+
+# make the modules first
+
+if [ -n "$CCMODULE" ] && [ -d $CCPATH/$CCMODULE ] ; then
+
+  cd ../$moddir
+  ln -s $CCPATH/tmp_${PROJECT}_${BRANCH}/config.$ARCH .
+  ln -s $CCPATH/tmp_${PROJECT}_${BRANCH}/project.$ARCH .
+  ln -s $CCPATH/tmp_${PROJECT}_${BRANCH}/options.$ARCH .
+  cp $XROOT/make/Makefile_module_parallel_$FRT Makefile_m$PROJECT
+
+  if [ -f $SCRATCH/mod${PROJECT}${EXPVER}${postfix}.tar ] ; then
+    tar -xvf $SCRATCH/mod${PROJECT}${EXPVER}${postfix}.tar
+  else
+#
+# beware that all module names are unique if shared VOBs used
+# order of CCPATHM is important!
+#
+    for project in $CCPATHM
+    do
+      project=`basename $project`
+      if [ -f $SCRATCH/mod${project}${EXPVER}${postfix}.tar ] ; then
+        tar -xvf $SCRATCH/mod${project}${EXPVER}${postfix}.tar
+      fi
+    done
+
+    set +x
+    for name in $XMOD/$IFS_CYCLE/$PROJECT/*.$suffix
+    do
+      file=`basename $name`
+      [ -f $file ] || ln -s $name $file || true
+    done
+    set -x
+    [ "${list3}" != "" ] && /bin/rm -f lib${PROJECT}.a
+  fi
+
+  if [ "${list3}" != "" ] ; then
+    /bin/rm -f exist
+    make -f Makefile_m$PROJECT depend
+    sed 's#\./##g' < Makefile_m$PROJECT > sed.$$
+    /bin/rm -f Makefile_m$PROJECT
+    cp sed.$$ Makefile_m$PROJECT
+    /bin/rm -f sed.$$
+
+    pwd
+    cat Makefile_m$PROJECT
+
+    #-- Copy correct "mpif.h" into the *current* dir
+    if [ "${PROJECT}" = "ifsaux" ] ; then
+      cp $mpif ./mpif.h
+    fi
+
+    make -f Makefile_m$PROJECT all
+
+    if [ -f exist ] ; then
+#      ar $arflag lib${PROJECT}.a *.o
+      tar -cvf lib${PROJECT}.tar *.o
+      /bin/rm -f *.o
+    fi
+#    mv lib${PROJECT}.a $CCPATH/tmp_${PROJECT}_${BRANCH}
+    mv lib${PROJECT}.tar $CCPATH/tmp_${PROJECT}_${BRANCH}
+    mv *.list $CCPATH/tmp_${PROJECT}_${BRANCH} || true
+    /bin/rm -f Makefile_m${PROJECT}* *${ARCH}*
+    touch $CCPATH/tmp_${PROJECT}_${BRANCH}/exist
+    if [ -f exist ] ; then
+      tar -cf $SCRATCH/mod${PROJECT}${EXPVER}${postfix}.tar .
+    fi
+  fi
+fi
+# make the rest
+
+cd $CCPATH/tmp_${PROJECT}_${BRANCH}
+[ -f lib${PROJECT}.tar ] && tar -xvf lib${PROJECT}.tar
+/bin/rm -f lib${PROJECT}.tar
+
+if [ "${list4}" != "" ] ; then
+  cp $XROOT/make/Makefile_project_parallel_C Makefile_$PROJECT
+  
+  make -f Makefile_$PROJECT depend
+
+  pwd
+  cat Makefile_$PROJECT
+
+  make -P -f Makefile_$PROJECT all
+fi
+
+if [ "${list1}" != "" ] ; then
+  cp $XROOT/make/Makefile_project_parallel_$FRT Makefile_$PROJECT
+
+  make -f Makefile_$PROJECT depend
+
+  cat Makefile_$PROJECT
+  (cd ../${FRT}_mod; ls -ltrL *.$suffix) || true
+
+  make -P -f Makefile_$PROJECT all
+fi
+
+if [ -f exist ] ; then
+#  ar $arflag lib${PROJECT}.a *.o
+  tar -cvf lib${PROJECT}.tar *.o
+  /bin/rm -f *.o
+fi
+
+[ -f lib${PROJECT}.tar ] && \
+  cp lib${PROJECT}.tar $SCRATCH/lib${PROJECT}${EXPVER}${postfix}.tar
+
+#=============================================
+#
+# clean and finish
+#
+#=============================================
+cd $CCPATH
+/bin/rm -f tmp_${PROJECT}_${BRANCH}/lib${PROJECT}.tar
+if [ $debug != yes ] ; then
+  find tmp_${PROJECT}_${BRANCH}/*.F* -print | xargs -i /bin/rm -f {} || true  
+fi
+tar -cf compile_info.tar tmp_${PROJECT}_${BRANCH}
+cp compile_info.tar $SCRATCH/compile_info_${PROJECT}_${EXPVER}${postfix}_${BRANCH}.tar
+set +x
+echo "##################################"
+echo "You find a detailed compile-info in : $SCRATCH/compile_info_${PROJECT}_${EXPVER}${postfix}_${BRANCH}.tar"
+echo "extract information with tar -xvf xxx.tar or just less xxx.tar"
+echo "##################################"
+set -x
+/bin/rm -f compile_info.tar 
+/bin/rm -rf $tmpdir
+
+echo $0 finished

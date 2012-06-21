@@ -41,7 +41,6 @@ SAVE
 !    UMUCEN     : Sine of latitude of the pole of stretching
 !    ULOCEN     : Cosine of longitude of the pole of stretching
 !    NUSTTYP    : Type of transformation (rotated or not)
-!    NUQUAD     : Quadrature (Gauss or Lobatto)
 !    UVALH      : Vertical function *A*
 !    UVBH       : Vertical function *B*
 
@@ -79,7 +78,6 @@ INTEGER_M :: NUFLEV
 INTEGER_M :: NUSMAX
 INTEGER_M :: NUHTYP
 INTEGER_M :: NUSTTYP
-INTEGER_M :: NUQUAD
 INTEGER_M :: NUDATE
 INTEGER_M :: NUSSSS
 REAL_B :: USTRET

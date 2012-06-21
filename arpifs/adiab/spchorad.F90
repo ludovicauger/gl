@@ -16,7 +16,6 @@ USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,NSE0     ,&
             &RLAPDI   ,RLAPIN
 USE YOMNMIA  , ONLY : LNMIRQ
 USE YOMVAR   , ONLY : LJC
-USE YOMJG    , ONLY : LFGNMI
 USE YOMNUD   , ONLY : LNUDG
 
 #ifdef DOC
@@ -114,9 +113,8 @@ ILEV0=NPTRLL(MYSETV) - 1
 
 ! ---------------------------------------------------------------
 
-IF (NCONF == 1.OR.NCONF == 101.OR.(NCONF == 151.AND.LNMIRQ)&
-   &.OR.(NCONF == 151.AND.LJC).OR.(NCONF/100 == 1.AND.LFGNMI)&
-   &.OR.NCONF == 131.OR.NCONF == 301.OR.NCONF == 401 &
+IF (NCONF == 1&
+   &.OR.NCONF == 131.OR.NCONF == 401 &
    &.OR.NCONF == 501.OR.NCONF == 601.OR.NCONF == 801)THEN
 
   IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN

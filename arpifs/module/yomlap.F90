@@ -25,7 +25,6 @@ SAVE
 !  RTAPDI(0:NTMAX)    :  same as RLAPDI and RLAPIN
 !  RTAPIN(0:NTMAX)    :        but for NTMAX
 !  RLGRIDFAC(0:NSMAX) :  Linear grid smoothing factor function of n
-!  NLTN(-1:NTMAX+2)   : NTMAX+2-n used in the Legendre transforms
 
 !  NASN0(0:NSMAX) : address in a spectral array of (n, m=0)
 !  NASM0(0:NSMAX) : address in a spectral array of (m, n=m)
@@ -50,11 +49,8 @@ SAVE
 !                  of the non-zero diagonals of these operators for each
 !                  zonal wave number m.
 !  NSPNSUM(0:NSMAX): Spectral coeffients up to and incl. a total wavenumber
-!  NLCMTC(0:NTCMAX) : number of complex Laplace coefficient for m given,
-!           for transmission coefficients.
 !  NATCM0(0:NTCMAX) : address in a spectral array of (m, n=m) corresponding
 !           to truncation NTCMAX (transmission coefficients).
-!  NLTCN(-1:NTCMAX+2): address array for Legendre polynomials.
 !  NTCINDX          : index relationship between spectral control variables
 !                     and spectral state variables for transmission
 !                     coefficients.
@@ -65,9 +61,8 @@ INTEGER_M,ALLOCATABLE:: NLCM(:)
 INTEGER_M,ALLOCATABLE:: NLSCN(:)
 INTEGER_M,ALLOCATABLE:: NLACN(:)
 INTEGER_M,ALLOCATABLE:: NLCN(:)
-INTEGER_M,ALLOCATABLE:: NLTN(:)
 INTEGER_M,ALLOCATABLE:: NASN0(:)
-INTEGER_M,ALLOCATABLE:: NASM0(:)
+INTEGER_M,ALLOCATABLE,TARGET:: NASM0(:)
 INTEGER_M,ALLOCATABLE:: NASM0G(:)
 INTEGER_M,ALLOCATABLE:: NASRN(:)
 INTEGER_M,ALLOCATABLE:: NACM0(:)
@@ -77,16 +72,14 @@ INTEGER_M,ALLOCATABLE:: NVALUE(:)
 INTEGER_M,ALLOCATABLE:: NCVALUE(:)
 INTEGER_M,ALLOCATABLE:: NTVALUE(:)
 INTEGER_M,ALLOCATABLE:: NSTREL(:)
-INTEGER_M,ALLOCATABLE:: MYMS(:)
+INTEGER_M,ALLOCATABLE,TARGET:: MYMS(:)
 INTEGER_M,ALLOCATABLE:: NSPINDX(:)
 INTEGER_M,ALLOCATABLE:: NSPINDXG(:)
 INTEGER_M,ALLOCATABLE:: NVAINDX(:)
 INTEGER_M,ALLOCATABLE:: NSPZERO(:)
 INTEGER_M,ALLOCATABLE:: NSE0(:)
 INTEGER_M,ALLOCATABLE:: NSPNSUM(:)
-INTEGER_M,ALLOCATABLE:: NLCMTC(:)
 INTEGER_M,ALLOCATABLE:: NATCM0(:)
-INTEGER_M,ALLOCATABLE:: NLTCN(:)
 INTEGER_M,ALLOCATABLE:: NTCINDX(:)
 REAL_B,ALLOCATABLE:: RLAPDI(:)
 REAL_B,ALLOCATABLE:: RLAPIN(:)

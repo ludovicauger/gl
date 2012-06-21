@@ -124,6 +124,7 @@ SUBROUTINE CUASCN &
 !          -------------
 !             92-09-21 : Update to Cy44      J.-J. MORCRETTE
 !             99-06-14 : Optimisation        D.SALMOND
+!             01-05-22 : Modified flux limiter M.CULLEN
 
 !----------------------------------------------------------------------
 
@@ -208,6 +209,7 @@ REAL_B :: CLCRIT, CLDMAX, CPRC2, CWDRAG, CWIFRAC, ZALFAW,&
 REAL_B :: pmfude_rate(klon,klev)     ! UD detrainmnet rate
 REAL_B :: zrho                       ! density
 REAL_B :: zdelz                      ! thickness of a layer
+REAL_B ::  ZCHANGE,ZXS,ZXE
 
 
 !DIR$ VFUNCTION EXPHF
@@ -369,12 +371,17 @@ DO JK=KLEV-1,3,-1
 
     DO JL=KIDIA,KFDIA
       IF(LLFLAG(JL)) THEN
-        IF(JK < KCBOT(JL)) THEN
-          ZMFTEST=PMFU(JL,JK+1)+ZDMFEN(JL)-ZDMFDE(JL)
-          ZMFMAX=MIN(ZMFTEST,(PAPH(JL,JK)-PAPH(JL,JK-1))*ZCONS2)
-          ZDMFEN(JL)=MAX(ZDMFEN(JL)-MAX(ZMFTEST-ZMFMAX,_ZERO_),_ZERO_)
-        ENDIF
         ZDMFDE(JL)=MIN(ZDMFDE(JL),0.75_JPRB*PMFU(JL,JK+1))
+        IF(JK < KCBOT(JL)) THEN
+          ZMFMAX=(PAPH(JL,JK)-PAPH(JL,JK-1))*ZCONS2
+          ZXS=MAX(PMFU(JL,JK+1)-ZMFMAX,_ZERO_)
+          ZMFTEST=PMFU(JL,JK+1)+ZDMFEN(JL)-ZDMFDE(JL)
+          ZCHANGE=MAX(ZMFTEST-ZMFMAX,_ZERO_)
+          ZXE=MAX(ZCHANGE-ZXS,_ZERO_)
+          ZDMFEN(JL)=ZDMFEN(JL)-ZXE
+          ZCHANGE=ZCHANGE-ZXE
+          ZDMFDE(JL)=ZDMFDE(JL)+ZCHANGE
+        ENDIF
 
         PDMFEN(JL,JK) = ZDMFEN(JL)-ZDMFDE(JL)
 
@@ -532,6 +539,7 @@ DO JK=KLEV-1,3,-1
         ELSE
           ZDNOPRC=1.5E4_JPRB
         ENDIF
+        zdnoprc=_ZERO_
         IF(ZPBASE(JL)-PAPH(JL,JK) >= ZDNOPRC) THEN
           ZWU=MIN(10._JPRB,SQRT(_TWO_*MAX(0.1_JPRB,ZKINE(JL,JK+1))))
           ZPRCON=ZPRCDGW/(0.75_JPRB*ZWU)

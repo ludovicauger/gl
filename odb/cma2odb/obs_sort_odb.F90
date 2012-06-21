@@ -2,6 +2,7 @@ SUBROUTINE obs_sort_odb(log_io)
 
 #include "tsmbkind.h"
 #include "hugekind.h"
+#include "yomdb_defs.h"
 
 USE PARCONST , ONLY : THOUSAND ,&
             &ONE_MILLION,JP_BIGNUM,NW_LAT   ,NW_LON   ,SE_LAT   ,&
@@ -18,8 +19,7 @@ USE YOMWT    , ONLY : LWTINDEP, NWTMETHOD, LWTREMAP
 USE yomvirt  , ONLY : vnprocA, vnprocB
 USE odbsort   , ONLY : keysort
 USE PARCMA   , ONLY : JPMXOTP
-USE yomdb,    only : MOBHDR
-USE yomdb, only : NROWS_MOBHDR, NCOLS_MOBHDR
+USE yomdb
 USE yomcoctp, only : NSATEM, NSCATT
 IMPLICIT NONE
 
@@ -65,8 +65,13 @@ REAL_B ::    local_box_weight(vnprocA,vnprocB)
 
 INTEGER_M :: psj, psjj, ps_grps
 INTEGER_M, allocatable :: ps_obstype(:), ps_len(:)
+INTEGER_M, external :: get_thread_id
+INTEGER_M :: it
 
 #include "timerdefs.h"
+
+it = 1
+!$ it = get_thread_id()
 
 t1 = iusrcl()
 

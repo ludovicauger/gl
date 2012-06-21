@@ -1,0 +1,12 @@
+
+ SUBROUTINE ABOR1(SR)
+#include "tsmbkind.h" 
+ 
+ IMPLICIT NONE
+ 
+ CHARACTER*80 SR
+ PRINT * ,SR
+ STOP 'ERROR STOP'
+ RETURN
+ END
+

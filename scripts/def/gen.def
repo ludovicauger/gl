@@ -1,0 +1,206 @@
+#========================================================================
+#  General sms-definition for any experiment
+#  Jan Haseler, Otto Pesonen, Nils Wedi
+#========================================================================
+
+#========================================================================
+#  Define queues:
+#    IOPED    - queue for data intensive jobs on $WDIR
+#    IOPEF    - queue for data intensive jobs on FDB
+#    QLOCAL   - queue for cheap small memory jobs
+#    QCRIT    - queue for jobs on critical path
+#    QNORM    - queue normal
+#    QDEFAULT - queue by default
+#    ANWSQUEUE - queue on server for an-tasks
+#========================================================================
+
+# define sms-filesystems
+
+set prefix ""
+if( MEMBERSTATE ) then  set prefix "ms" ; endif
+if( ERAFS       ) then  set prefix "era" ; endif
+
+set DIR /vol/${prefix}verify/sms/$OWNER/$EXPVER
+set DIRROOT /vol/${prefix}verify/sms
+set LOG /vol/${prefix}explog/outputs
+
+if( MEMBERSTATE ) then  
+  set LIBHOST  ecgate1
+  set LIBQUEUE normal
+else
+  set LIBHOST  hades
+  set LIBQUEUE rdverify
+endif
+  
+alias QNORM     edit QUEUE normal
+alias QDEFAULT  edit QUEUE $DEFQUEUE
+
+define onhades {
+  edit WSHOST  $LIBHOST
+  onws
+  edit QUEUE $LIBQUEUE
+}
+
+define onicarus {
+  edit WSHOST icarus
+  onws
+  edit QUEUE icarus
+}
+define onvpp700 {
+  if( MEMBERSTATE ) then
+    alias IOPEF     edit QUEUE normal
+    alias QLOCAL    edit QUEUE normal
+    alias QCRIT     edit QUEUE normal
+  else
+    alias IOPEF     edit QUEUE io_x18
+    alias QLOCAL    edit QUEUE io_x0c
+    alias QCRIT     edit QUEUE small
+  endif
+}
+
+define onvpp700e {
+  set iope $1
+  alias IOPEF     edit QUEUE $iope
+  alias QLOCAL    edit QUEUE normal
+  alias QCRIT     edit QUEUE expr01
+}
+
+define onws {
+  edit SMSCMD  'smssubmit.x %SMSJOB% %WSHOST% %USER%'
+  edit SMSKILL 'rsh %WSHOST% qdel -2 %SMSRID%'
+  edit LOGDIR  $LOG
+  edit QUEUE   $WSQUEUE
+}
+
+define onsc {
+  set log $1
+  edit SMSCMD  'smssubmit.x %SMSJOB% %SCHOST% %USER%'
+  edit SMSKILL 'rsh %SCHOST% qdel -2 %SMSRID%'
+  edit LOGDIR  $log
+}
+
+define wavsc_ini {
+  edit MEM 900
+  edit MRF 10
+  edit NPES 1
+  edit CPUTIME 8000
+#  edit STACK 100
+}
+
+define wavsc {
+  edit MEM 900
+  edit MRF 10
+  edit NPES 8
+  edit CPUTIME 3000
+  edit STACK 200
+}
+
+define interpol {
+  if(DO_INTER) then
+    QNORM
+    edit NPES    $NPES_INI
+    edit MEM     $MEM_INI
+    edit MRF     $MRF_INI
+    edit CPUTIME $CPUTIME_INI
+    edit STACK   $STACK_INI
+  else
+    QNORM
+    edit MEM     200
+    edit NPES    1
+    edit MRF     10
+    edit CPUTIME 100
+    edit STACK   10 
+  endif
+}
+
+define trigger_loop { # names of nodes to be complete
+  local i trg
+  set trg "($1==complete or $1==unknown)"
+  if ( $# gt 1 ) then
+    shift
+    loop i ( $* ) do
+      set trg "$trg and ($i==complete or $i==unknown)"
+    endloop
+  endif
+  trigger $trg
+}
+
+extern an
+extern fc
+extern eps_fc
+extern eps_sv
+extern oceatm
+extern fpos
+extern oce
+extern sens
+extern wam
+extern oc
+
+set STARTDATE     18.07.2000
+
+suite $OWNER
+
+   clock hybrid $STARTDATE
+
+   family $EXPVER
+
+      edit SMSTRIES     1
+      edit SMSFILES     $DIR
+      edit SMSINCLUDE   $DIR/include
+      edit SMSHOME      $DIRROOT
+      edit SMSOUT       $LOG
+      edit FSFAMILY     ""
+      edit DELTA_DAY    0
+      edit HOUR         ""
+      edit MEMBER       0
+      edit NPROCA       1
+      edit NPROCB       1
+      edit DEBUG        0
+      edit DISPLAY      $DISPLAY
+
+      QDEFAULT
+      edit SCHOST       $SCHOST
+      edit WSHOST       $WSHOST
+      edit EXPVER       $EXPVER
+      edit OWNER        $OWNER
+      edit USER         $USER
+      edit ACCOUNT      $ACCOUNT
+
+      edit YMD          $INIBEGINDATE
+      edit SECS         $INIBEGINSECONDS
+
+      onsc $LOGROOT
+
+      family make
+        edit YMD  $INIBEGINDATE
+        edit HOUR $INIBEGINHOUR
+
+        edit FSFAMILY make
+        task setup  ; QDEFAULT
+        task libs   ; onhades 
+          trigger setup==complete
+        task links  ; trigger libs==complete ; QDEFAULT
+          set trg "links"
+        if ( ERAFS ) then
+          task setupws  ; onicarus
+          task libsws   ; onhades
+            trigger setupws==complete and libs==complete
+          task linksws  ; trigger libsws==complete ; onicarus
+            set trg "$trg linksws"
+        endif
+        task logfiles ; onws
+          trigger_loop $trg
+      endfamily
+
+      task wipefdb
+        edit YMD  $INIBEGINDATE
+        edit HOUR $INIBEGINHOUR
+        edit FSFAMILY cancel
+        trigger_loop an fc eps_sv eps_fc oceatm oce fpos sens wam oc
+
+      task cancel
+        trigger_loop an fc eps_sv eps_fc oceatm oce fpos sens wam oc wipefdb
+        edit YMD  $INIBEGINDATE
+        edit HOUR $INIBEGINHOUR
+        edit FSFAMILY cancel
+        onws

@@ -15,7 +15,6 @@ CREATE VIEW decis_robhdr_3 AS
          obschar,                      // r/o
          status,                       // possibly updated (in ECMA)
          statid,                       // r/o
-         trlat, trlon,                 // r/o
          lat, lon,                     // r/o
   FROM   index, hdr
   WHERE	 (obstype = $airep)

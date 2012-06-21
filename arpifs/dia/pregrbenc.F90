@@ -1,0 +1,443 @@
+SUBROUTINE PREGRBENC(KGRIBCD,KLEV,CDREPR,CDLTYPE,&
+& KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,&
+& PDATA)
+
+!**** *PREGRBENC*  - Modify GRIB headers
+
+!     Purpose.  To modify the GRIB headers before calling GRIBEX.
+!     --------
+
+
+!**   Interface.
+!     ----------
+!        *CALL* *PREGRBENC(...)
+
+!        Explicit arguments :   KGRIBCD - GRIB code             (input)
+!        --------------------   KLEV    - level                 (input)
+!                               CDREPR  - representation type   (input)
+!                               CDLTYPE - level type            (input)
+!                               PDATA   - data (spectral only)  (input)
+
+
+!        Implicit arguments :  Common YOMGRB
+!        --------------------
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.   FITSPEC - estimation of P for spectral data
+!     ----------
+
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     Author.
+!     -------
+!        Mats Hamrud *ECMWF*
+
+
+!     Modifications.
+!     --------------
+!       Original : 93-10-18
+!       Modified : 95-01-25 M.Hamrud (packing factors for clouds etc.)
+!       Modified : 95-10-03 N. Wedi ( new sections MSEC etc. )
+!       Modified : 98-10-31 D.Dent  ( MSTEPLPP changed to NSTEPLPP)
+! temporary version valid only for one subdomain 
+!       Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!        - removal of a commented part adding some polar values.
+!     ------------------------------------------------------------------
+
+#include "tsmbkind.h"
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : CFCLASS  ,CTYPE    ,NCONF    ,LOBSC1   ,NSTEPINI,LFPOS
+USE YOMCT3   , ONLY : NSTEP
+USE YOMDIM   , ONLY : NSPEC,NSPEC2G,NFLEVG,NSMAX,NDGL
+USE YOMDPHY  , ONLY : NCSS
+USE YOMPHYDS , ONLY : NSOILBGB
+USE YOMDYN   , ONLY : TSTEP
+USE YOESOIL  , ONLY : RDAT     ,RDAW
+USE YOMFPC   , ONLY : CFPFMT
+USE YOMGRB   , ONLY : MSEC0,  MSEC1,    MSEC3,  MSEC4    ,&
+            &NSTEPLPP ,MSEC2GG  ,MSEC2SPP, MSEC2SPM,&
+            &NSEC0,  NSEC1,    NSEC3,  NSEC4, &
+            &NSEC2GG  ,NSEC2SPP, NSEC2SPM, & 
+            &NLOCGRB  ,NTOTENS  ,MSMAXNP  ,NBITSSH  ,NGRBZ    ,&
+            &NGRBLNSP ,NGRBMX2T ,NGRBMN2T ,NGRBCLWC ,NGRBCIWC ,&
+            &NGRBCC   ,NGRB10FG  ,NSMAXNP
+USE YOMVAR   , ONLY : NSIM4D, LTWGRA, LTWINC, LTWBGV, LTWCGL
+USE YOMSKF   , ONLY : LTWSKFY, LTWSKFZ
+
+USE YOMFPD   , ONLY : NLAT
+USE YOMFPG   , ONLY : NFPMAX   ,NFPRGRI  ,NFPLEV
+USE YOMPPC   , ONLY : MPLEV
+USE YOMGEM   , ONLY : NLOENG
+
+
+IMPLICIT NONE
+
+!     DUMMY ARGUMENTS
+INTEGER_M,INTENT(IN) :: KGRIBCD
+INTEGER_M,INTENT(IN) :: KLEV
+CHARACTER,INTENT(IN) ::  CDLTYPE*(*) ,CDREPR*(*)
+INTEGER_M,INTENT(OUT) :: KSEC0(:),KSEC1(:),KSEC2(:),KSEC3(:),KSEC4(:)
+REAL_B,INTENT(IN),OPTIONAL :: PDATA(:)
+
+! === END OF INTERFACE BLOCK ===
+
+!     EXTERNAL INTEGER FUNCTIONS
+INTEGER_M, EXTERNAL :: ISRCHEQ
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IDAY, IDAYLPP, IFPSPEC, ISPEC2, IHOUR,&
+             &IHOURLPP, ILSI, ILSQ, ILST, IPTS, ISEC, ISECLPP, &
+             &ISTEPLPP, ISTRUNC, JGL,ILEVS,ISMAX,ILEV,ILATS
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZBETA0, ZBETA1, ZBOT, ZP, ZTOP
+
+
+!     ------------------------------------------------------------------
+
+IF(LFPOS) THEN
+  IF(SIZE(KSEC0) < SIZE(MSEC0)) CALL ABOR1('PREGRBENC:KSEC0 TOO SMALL!')
+  KSEC0(:) = MSEC0(:)
+  IF(SIZE(KSEC1) < SIZE(MSEC1)) CALL ABOR1('PREGRBENC:KSEC1 TOO SMALL!')
+  KSEC1(:) = MSEC1(:)
+  IF(CDREPR == 'SH') THEN
+    IF(CDLTYPE(1:2) == 'ML') THEN
+      IF(SIZE(KSEC2) < SIZE(MSEC2SPM))CALL ABOR1('PREGRBENC:KSEC2 TOO SMALL!')
+      KSEC2(:) = MSEC2SPM(:)
+    ELSE
+      IF(SIZE(KSEC2) < SIZE(MSEC2SPP))CALL ABOR1('PREGRBENC:KSEC2 TOO SMALL!')
+      KSEC2(:) = MSEC2SPP(:)
+    ENDIF
+  ELSE
+    IF(SIZE(KSEC2) < SIZE(MSEC2GG))CALL ABOR1('PREGRBENC:KSEC2 TOO SMALL!')
+    KSEC2(:) = MSEC2GG(:)
+  ENDIF
+  IF(SIZE(KSEC3) < SIZE(MSEC3)) CALL ABOR1('PREGRBENC:KSEC3 TOO SMALL!')
+  KSEC3(:) = MSEC3(:)
+  IF(SIZE(KSEC4) < SIZE(MSEC4)) CALL ABOR1('PREGRBENC:KSEC4 TOO SMALL!')
+  KSEC4(:) = MSEC4(:)
+ELSE
+  IF(SIZE(KSEC0) < SIZE(NSEC0)) CALL ABOR1('PREGRBENC:KSEC0 TOO SMALL!')
+  KSEC0(:) = NSEC0(:)
+  IF(SIZE(KSEC1) < SIZE(NSEC1)) CALL ABOR1('PREGRBENC:KSEC1 TOO SMALL!')
+  KSEC1(:) = NSEC1(:)
+  IF(CDREPR == 'SH') THEN
+    IF(CDLTYPE(1:2) == 'ML') THEN
+      IF(SIZE(KSEC2) < SIZE(NSEC2SPM))CALL ABOR1('PREGRBENC:KSEC2 TOO SMALL!')
+      KSEC2(:) = NSEC2SPM(:)
+    ELSE
+      IF(SIZE(KSEC2) < SIZE(NSEC2SPP))CALL ABOR1('PREGRBENC:KSEC2 TOO SMALL!')
+      KSEC2(:) = NSEC2SPP(:)
+    ENDIF
+  ELSE
+    IF(SIZE(KSEC2) < SIZE(NSEC2GG))CALL ABOR1('PREGRBENC:KSEC2 TOO SMALL!')
+    KSEC2(:) = NSEC2GG(:)
+  ENDIF
+  IF(SIZE(KSEC3) < SIZE(NSEC3)) CALL ABOR1('PREGRBENC:KSEC3 TOO SMALL!')
+  KSEC3(:) = NSEC3(:)
+  IF(SIZE(KSEC4) < SIZE(NSEC4)) CALL ABOR1('PREGRBENC:KSEC4 TOO SMALL!')
+  KSEC4(:) = NSEC4(:)
+ENDIF
+!*       2.    PREPARE GRIBHEADERS
+!              -------------------
+
+IF(LFPOS) THEN
+  ISPEC2 = (NFPMAX(1)+1)*(NFPMAX(1)+2)
+  ILEVS = NFPLEV
+  ISMAX = NFPMAX(1)
+  ISTRUNC  = MSMAXNP
+  ILEV = KLEV
+  ILATS = NLAT(1)
+ELSE
+  ISPEC2 = NSPEC2G
+  ILEVS = NFLEVG
+  ISMAX = NSMAX
+  ISTRUNC  = NSMAXNP
+  IF(CDLTYPE(1:2) == 'PL') THEN
+    ILEV = MPLEV(KLEV)
+  ELSE
+    ILEV = KLEV
+  ENDIF
+  ILATS = NDGL
+ENDIF
+
+!*       1.1   TIME INDICATORS
+ISEC  = NSTEP*TSTEP
+
+IF(CTYPE == 'fc'.AND.LOBSC1) THEN
+  ISEC=ISEC+NSTEPINI*3600
+ENDIF
+
+IHOUR = ISEC/3600
+IDAY  = IHOUR/24
+IF (ISEC <= 0) THEN
+  KSEC1(15) = 1
+  KSEC1(16) = 0
+  KSEC1(17) = 0
+  IF(CTYPE == 'an') THEN
+    KSEC1(18) = 0
+  ELSE
+    KSEC1(18) = 1
+  ENDIF
+ELSE
+  IF(KGRIBCD == NGRBMX2T.OR.KGRIBCD == NGRBMN2T.OR.KGRIBCD == NGRB10FG) THEN
+!       these parameters apply to time since the last post-processing step
+    ISTEPLPP = NSTEPLPP(KGRIBCD)
+    ISECLPP  = ISTEPLPP*TSTEP
+    IHOURLPP = ISECLPP/3600
+    IDAYLPP  = IHOURLPP/24
+    IF (IHOUR <= 255) THEN
+      KSEC1(15) = 1
+      KSEC1(16) = IHOURLPP
+      KSEC1(17) = IHOUR
+      KSEC1(18) = 2
+    ELSEIF (IHOUR <= 255*3) THEN
+      KSEC1(15) = 10
+      KSEC1(16) = IHOURLPP/3
+      KSEC1(17) = IHOUR/3
+      KSEC1(18) = 2
+    ELSEIF (IHOUR <= 255*6) THEN
+      KSEC1(15) = 11
+      KSEC1(16) = IHOURLPP/6
+      KSEC1(17) = IHOUR/6
+      KSEC1(18) = 2
+    ELSEIF (IHOUR <= 255*12) THEN
+      KSEC1(15) = 12
+      KSEC1(16) = IHOURLPP/12
+      KSEC1(17) = IHOUR/12
+      KSEC1(18) = 2
+    ELSEIF (IHOUR <= 255*24) THEN
+      KSEC1(15) = 2
+      KSEC1(16) = IDAYLPP
+      KSEC1(17) = IDAY
+      KSEC1(18) = 2
+    ELSE
+      KSEC1(15) = 2
+      KSEC1(16) = IDAY
+      KSEC1(17) = 0
+      KSEC1(18) = 10
+    ENDIF
+    NSTEPLPP(KGRIBCD) = NSTEP
+  ELSE
+    IF (IHOUR <= 255) THEN
+      KSEC1(15) = 1
+      KSEC1(16) = IHOUR
+      KSEC1(18) = 0
+    ELSEIF (IHOUR <= 65535) THEN
+      KSEC1(15) = 1
+      KSEC1(16) = IHOUR
+      KSEC1(18) = 10
+    ELSEIF (IHOUR <= 65535*3) THEN
+      KSEC1(15) = 10
+      KSEC1(16) = IHOUR/3
+      KSEC1(18) = 10
+    ELSEIF (IHOUR <= 65535*6) THEN
+      KSEC1(15) = 11
+      KSEC1(16) = IHOUR/6
+      KSEC1(18) = 10
+    ELSEIF (IHOUR <= 65535*12) THEN
+      KSEC1(15) = 12
+      KSEC1(16) = IHOUR/12
+      KSEC1(18) = 10
+    ELSE
+      KSEC1(15) = 2
+      KSEC1(16) = IDAY
+      KSEC1(18) = 10
+    ENDIF
+    KSEC1(17) = 0
+  ENDIF
+ENDIF
+KSEC1(19) = 0
+KSEC1(20) = 0
+
+!*        1.2   LEVEL(S)
+IF(CDLTYPE(1:3) == 'SFC') THEN
+  ILST = ISRCHEQ(NCSS,NSOILBGB(1,1),1,KGRIBCD)
+  ILSQ = ISRCHEQ(NCSS,NSOILBGB(1,2),1,KGRIBCD)
+  ILSI = ISRCHEQ(NCSS,NSOILBGB(1,3),1,KGRIBCD)
+  IF(ILST <= NCSS) THEN
+    KSEC1(7) = 112
+    ZBOT     = SUM(RDAT(1:ILST))
+    ZTOP     = ZBOT-RDAT(ILST)
+    KSEC1(8) = MIN( ZTOP*100.0_JPRB+0.1_JPRB , 255._JPRB)
+    KSEC1(9) = MIN( ZBOT*100.0_JPRB+0.1_JPRB , 255._JPRB)
+  ELSEIF(ILSQ <= NCSS) THEN
+    KSEC1(7) = 112
+    ZBOT     = SUM(RDAW(1:ILSQ))
+    ZTOP     = ZBOT-RDAW(ILSQ)
+    KSEC1(8) = MIN( ZTOP*100.0_JPRB+0.1_JPRB , 255._JPRB)
+    KSEC1(9) = MIN( ZBOT*100.0_JPRB+0.1_JPRB , 255._JPRB)
+  ELSEIF(ILSI <= NCSS) THEN
+    KSEC1(7) = 112
+    ZBOT     = SUM(RDAW(1:ILSI))
+    ZTOP     = ZBOT-RDAW(ILSI)
+    KSEC1(8) = MIN( ZTOP*100.0_JPRB+0.1_JPRB , 255._JPRB)
+    KSEC1(9) = MIN( ZBOT*100.0_JPRB+0.1_JPRB , 255._JPRB)
+  ELSE
+    KSEC1(7) = 1
+    KSEC1(8) = 0
+    KSEC1(9) = 0
+  ENDIF
+ELSEIF(CDLTYPE(1:2) == 'ML') THEN
+  KSEC1(7) = 109
+  KSEC1(8) = ILEV
+  KSEC1(9) = ILEV
+ELSEIF(CDLTYPE(1:2) == 'PL') THEN
+  IF(ILEV >= 100) THEN
+    KSEC1(7) = 100
+    KSEC1(8) = ILEV/100
+    KSEC1(9) = ILEV/100
+  ELSE
+    KSEC1(7) = 210
+    KSEC1(8) = ILEV
+    KSEC1(9) = ILEV
+  ENDIF
+ELSEIF(CDLTYPE(1:2) == 'PV') THEN
+  KSEC1(7) = 117
+  KSEC1(8) = ILEV
+  KSEC1(9) = ILEV
+ELSEIF(CDLTYPE(1:2) == 'TH') THEN
+  KSEC1(7) = 113
+  KSEC1(8) = ILEV
+  KSEC1(9) = ILEV
+ELSE
+  WRITE(NULOUT,'('' PREGRBENC - LEVEL TYPE NOT SUPPORTED '')')
+  CALL ABOR1('PREGRBENC: ABOR1 CALLED')
+ENDIF
+
+!*        1.3   PARAMETER
+KSEC1(6) = KGRIBCD
+
+!*        1.4   PACKING
+IF(CDREPR == 'SH') THEN
+  KSEC4(2) = NBITSSH
+  KSEC4(4) = 64
+  IF(KGRIBCD == NGRBZ   .AND.CDLTYPE(1:2) == 'ML') THEN
+    KSEC4(17) = 500
+  ELSEIF (KGRIBCD == NGRBLNSP.AND.CDLTYPE(1:2) == 'ML'&
+   &.AND..NOT.(     LTWGRA .OR. LTWINC .OR. LTWBGV &
+   &.OR. LTWCGL .OR. LTWSKFY .OR. LTWSKFZ)) THEN
+    KSEC4(17) = 500
+  ELSEIF(ISTRUNC < ISMAX .AND. (.NOT.LFPOS .OR. CFPFMT=="MODEL")) THEN
+    CALL FITSPEC(PDATA,ISTRUNC,ZBETA0,ZBETA1)
+    ZP        = -ZBETA1
+    ZP        = MAX(-9.9_JPRB,MIN(9.9_JPRB,ZP))
+    KSEC4(17) = INT(ZP*1000._JPRB)
+  ELSE
+    KSEC4(17) = 0
+  ENDIF
+  KSEC4(18) = ISTRUNC
+  KSEC4(19) = ISTRUNC
+  KSEC4(20) = ISTRUNC
+ELSEIF(CDREPR == 'GG') THEN
+  IF(KGRIBCD == NGRBCC) THEN
+    KSEC4(2)  = 8
+  ELSEIF(KGRIBCD == NGRBCLWC.AND.CDLTYPE(1:2) == 'PL') THEN
+    KSEC4(2)  = 12
+  ELSEIF(KGRIBCD == NGRBCIWC.AND.CDLTYPE(1:2) == 'PL') THEN
+    KSEC4(2)  = 12
+  ELSE
+    KSEC4(2)  = 16
+  ENDIF
+  KSEC4(4)  = 0
+  KSEC4(17) = 0
+  KSEC4(18) = 0
+  KSEC4(19) = 0
+  KSEC4(20) = 0
+ELSE
+  WRITE(NULOUT,'('' PREGRBENC - REPR .TYPE NOT SUPPORTED '')')
+  CALL ABOR1('PREGRBENC: ABOR1 CALLED')
+ENDIF
+
+!*        1.5   TYPE OF DATA/NUMBER OF DATA POINTS
+
+IF(CDREPR == 'SH') THEN
+  KSEC4(1) =  ISPEC2
+  KSEC4(3) = 128
+ELSEIF(CDREPR == 'GG') THEN
+  IPTS = 0
+  DO JGL=1,ILATS
+    IF(LFPOS) THEN
+      IPTS = IPTS+NFPRGRI(JGL)
+    ELSE
+      IPTS = IPTS+NLOENG(JGL)
+    ENDIF
+  ENDDO
+  KSEC4(1) = IPTS
+  KSEC4(3) = 0
+ELSE
+  WRITE(NULOUT,'('' PREGRBENC - REPR .TYPE NOT SUPPORTED '')')
+  CALL ABOR1('PREGRBENC: ABOR1 CALLED')
+ENDIF
+
+!*        1.6    VERTICAL CO-ORDINATE TABLE INCLUDED OR NOT
+IF(CDREPR == 'GG') THEN
+  IF(CDLTYPE(1:2) == 'ML') THEN
+    KSEC2(12) = 2*(ILEVS+1)
+  ELSE
+    KSEC2(12) = 0
+  ENDIF
+ENDIF
+
+!*        1.7    ECMWF LOCAL GRIB
+IF(NLOCGRB == 1.AND.NTOTENS == 0) THEN
+  IF (ISEC <= 0) THEN
+    IF(CTYPE == 'an') THEN
+      KSEC1(39) = 2
+    ELSEIF(CTYPE == 'oi') THEN
+      KSEC1(39) = 4
+    ELSEIF(CTYPE == '3v') THEN
+      KSEC1(39) = 5
+    ELSEIF(CTYPE == '4v') THEN
+      KSEC1(39) = 6
+    ELSEIF(CFCLASS == 'od'.OR.CTYPE == 'fg') THEN
+      KSEC1(39) = 3
+    ELSE
+      KSEC1(39) = 9
+    ENDIF
+  ELSE
+    IF(CTYPE == '4v') THEN
+      KSEC1(39) = 6
+    ELSE
+      KSEC1(39) = 9
+    ENDIF
+  ENDIF
+ENDIF
+
+!     Set local sectors when SVs computation (CONF 601)
+!     - KSEC1(37) = 9    (ECMWF local GRID use definition identifier)
+!     - KSEC1(39) = 62   (Type: 62 for SVs)
+!     - KSEC1(40) = 1035 (Stream: 1035 for ensemble)
+
+IF(NLOCGRB == 9.AND.IABS(NCONF)/100 == 6) THEN
+  KSEC1(37) = 9
+  KSEC1(39) = 62
+  KSEC1(40) = 1035
+ENDIF
+
+IF(NLOCGRB == 7.AND.IABS(NCONF)/100 == 8) THEN
+  KSEC1(42) = NSIM4D
+ENDIF
+
+!     ------------------------------------------------------------------
+
+RETURN
+END SUBROUTINE PREGRBENC
+
+
+
+
+
+
+
+
+
+
+
+

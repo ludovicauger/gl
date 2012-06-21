@@ -1,10 +1,10 @@
 SUBROUTINE SACMAC1
 
-!**** *SACMAC1*  - Save CMA files in configuration NCONF=1.
+!**** *SACMAC1*  - Save ODB files in configuration NCONF=1.
 
 !     Purpose.
 !     --------
-!           Save CMA files in configuration NCONF=1
+!           Save ODB files in configuration NCONF=1
 
 !**   Interface.
 !     ----------
@@ -22,7 +22,7 @@ SUBROUTINE SACMAC1
 !     -------
 !        See documentation
 
-!     Externals.   WRITEOBA  - Write out CMA file
+!     Externals.   WRITEOBA  - Write out ODB
 !     ----------
 
 !     Reference.
@@ -42,20 +42,17 @@ SUBROUTINE SACMAC1
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : LOBS
-USE YOMLUN   , ONLY : NULOUT   ,NCMAFL
-USE YOMCUN   , ONLY : CMAFILES
-USE YOMECTAB , ONLY : NTSLPT
+USE YOMLUN   , ONLY : NULOUT
 
 
 IMPLICIT NONE
 
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IADDRC, JCMNUM
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZF
 
+REAL_B :: ZF
 
 !     ------------------------------------------------------------------
 
@@ -66,13 +63,12 @@ CALL EVCOST(ZF)
 
 !     ------------------------------------------------------------------
 
-!*     2.  SAVE CMA FILES.
-!          ---------------
+!*     2.  SAVE ODB.
+!          ---------
 
 IF (LOBS) THEN
-  WRITE(NULOUT,'('' ** WRITE-OUT OBS. (CMA) '')')
-  IADDRC=NTSLPT(1)+1
-  CALL WRITEOBA(NCMAFL(1),CMAFILES(1),IADDRC)
+  WRITE(NULOUT,'('' ** WRITE-OUT OBS.  '')')
+  CALL WRITEOBA
 ENDIF
 
 !     ------------------------------------------------------------------

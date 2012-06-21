@@ -3,11 +3,12 @@
 !     -----------------------------------------------------------------------
 NAMELIST/NAMPAR0/ NPROC,NPROCA,NPROCB,NOUTPUT,&
                  &NPRGPNS,NPRGPEW,NPRTRW,NPRTRV,&
-                 &NPROCK,NTRACE_STATS,&
+                 &NTRACE_STATS,&
                  &MP_TYPE,MBX_SIZE,&
-                 &LIMP, &
+                 &LIMP, LIMP_NOOLAP,&
                  &LMPOFF,LMPDIAG,&
-                 &LSTATS,LSTATSCPU,LSYNCSTATS,LDETAILED_STATS,LTRACE_STATS
+                 &LSTATS,LSTATSCPU,LSYNCSTATS,LDETAILED_STATS,LTRACE_STATS,&
+                 &LSTATS_OMP,LSTATS_COMMS
 !     ------------------------------------------------------------------
 
 

@@ -116,7 +116,6 @@ do jj=NVAFRE+1,NSEFRE
 enddo
 
 LSUBFG = .false.
-LSKF   = .false.
 LLSPFCE= LSPFCE
 LSPFCE = .true.
 
@@ -129,6 +128,7 @@ do jvec=1,NSKFVECS
     SPA2(  NSPINDX(jj),:) = 0.0_JPRB
   enddo
 
+  LSKF   = .true.
   clfile = CINSKFY
   write(clfile(7:9),'(I3.3)') jvec
   call readvec (clfile,zritz)
@@ -136,6 +136,7 @@ do jvec=1,NSKFVECS
   SPQ(:,:) = 0.0_JPRB
   IF (LSPO3) SPO3(:,:)=0.0_JPRB
 
+  LSKF   = .false.
   call CHAVAR (SKFROT(jvec))
 
   SKFROT(jvec)%local(:) = SKFROT(jvec)%local(:) * SCALPSQRT_DV%local(:)
@@ -154,12 +155,14 @@ do jvec=1,NSKFVECS
     SPA2(  NSPINDX(jj),:) = 0.0_JPRB
   enddo
 
+  LSKF   = .true.
   clfile = CINSKFZ
   write(clfile(7:9),'(I3.3)') jvec
   call readvec (clfile)
   SPQ(:,:) = 0.0_JPRB
   IF (LSPO3) SPO3(:,:)=0.0_JPRB
 
+  LSKF   = .false.
   call CAININ (zzvecs(jvec))
   zzvecs(jvec)%local(:) = zzvecs(jvec)%local(:) *SCALP_DV%local(:) /zlam(jvec)
   call CAIN (zzvecs(jvec))

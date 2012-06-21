@@ -7,7 +7,7 @@ SUBROUTINE LARMESAD(KASLB1,KPROMA,KSTGLO,KSTART,KPROF,KFLEV,KGLN &
           &,KFLDSLB1,KSLB1,PSLBUF1 &
           &,PURL0,PVRL0,PWRL0,PURL,PVRL,PWRL &
           &,PURL05,PVRL05,PWRL05,PURL5,PVRL5,PWRL5 &
-          &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
+          &,PVETAF,PVETAH,KVAUTF,PVCUICO,KRLEVX,PVRLEVX &
           &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
           &,PDTSA,PDTS62,PDTS22,PDT &
           &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2 &
@@ -121,11 +121,9 @@ USE YOMMP    , ONLY : NSLCORE
 !          PVETAH  - Values of ETA at half levels.
 !          KVAUTF  - Help table for vertical box search: gives the number
 !                    of the layer immediately above eta.
-!          KVAUTN  - Help table for vertical box search: gives the number
-!                    of the closest layer.
 !          PVCUICO - Contains denominators of the weights of cubic
 !                    vertical interpolations.
-!          KRLEVX  - Dimension of KVAUTF and KVAUTN.
+!          KRLEVX  - Dimension of KVAUTF
 !          PVRLEVX - REAL(KRLEVX).
 !          KSTTYP  - 1: Not tilted pole;  2: Tilted pole.
 !          PDSTRET - 2*c (where c is the stretching factor).
@@ -267,7 +265,6 @@ REAL_B,INTENT(IN) ::  PVETAF(0:KFLEV+1)
 REAL_B,INTENT(IN) ::  PVETAH(0:KFLEV)
 INTEGER_M,INTENT(IN) ::  KRLEVX
 INTEGER_M,INTENT(IN) ::  KVAUTF(0:KRLEVX)
-INTEGER_M,INTENT(IN) ::  KVAUTN(0:KRLEVX)
 REAL_B,INTENT(IN) ::  PVCUICO(4,0:KFLEV-1)
 REAL_B,INTENT(IN) ::  PVRLEVX
 INTEGER_M,INTENT(IN) ::  KSTTYP
@@ -338,7 +335,7 @@ REAL_B :: ZUF(KPROMA,KFLEV)
 REAL_B :: ZVF(KPROMA,KFLEV)
 REAL_B :: ZR(KPROMA,KFLEV)
 REAL_B :: ZS(KPROMA,KFLEV)
-INTEGER_M :: IWISA(4)
+INTEGER_M :: IWISA
 INTEGER_M :: IXLAG(6)
 
 !     LOCAL INTEGER SCALARS
@@ -378,9 +375,6 @@ IF(CDLOCK /= 'LARMESAD') CALL ABOR1('LARMESAD: BAD NUMBER OF ARGUMENTS!')
 !*       1.    PRELIMINARY INITIALISATIONS AND TESTS.
 !              --------------------------------------
 
-IWISA(3)=0
-IWISA(4)=0
-
 IXLAG(1)=KVLAG
 IXLAG(2)=KTLAG
 IXLAG(4)=KWLAG
@@ -417,8 +411,7 @@ DO JITER=KITER,1,-1
 !         the origin point "O" instead of at the medium point "M".
 !         In the other cases the wind is interpolated at "M".
 
-    IWISA(1)=1
-    IWISA(2)=3
+    IWISA=1
     IROT=1
 ! Compute number of updates for LARCINAD:
 ! 3D-linear interpolations, 8 each :
@@ -449,7 +442,7 @@ DO JITER=KITER,1,-1
      &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV &
      &,PCOSCO5(1,1,JITER),PSINCO5(1,1,JITER) &
      &,PSINLA5(1,1,JITER),PCOPHI5(1,1,JITER),PLEV5(1,1,JITER) &
-     &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
+     &,PVETAF,PVETAH,KVAUTF,PVCUICO,KRLEVX,PVRLEVX &
      &,IINC,KFLDSLB1,KSLB1,PSLBUF1 &
      &,PURL0,PVRL0,PWRL0 &
      &,ZUL0,ZVL0,ZUL0,ZVL0,ZTL0,ZTL0,ZQL0 &

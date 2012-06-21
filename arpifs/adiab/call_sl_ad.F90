@@ -6,7 +6,7 @@ SUBROUTINE CALL_SL_AD(CDCONF,KGPTOT,PB1,PB2,KGPBLKS &
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : LSLAG    ,NCONF
+USE YOMCT0   , ONLY : LSLAG
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCT2   , ONLY : NSTOP2
 USE YOMSLREP , ONLY : LSLADREP
@@ -202,9 +202,6 @@ REAL_B, ALLOCATABLE :: ZSINCO6(:,:,:)
 REAL_B, ALLOCATABLE :: ZCOPHI6(:,:,:)
 REAL_B, ALLOCATABLE :: ZLEV6(:,:,:)
 
-! === begin of obsolete SLNI3TL scheme ========================================
-INTEGER_M :: IDLX (NFLEVG,KGPBLKS)
-! ===  end  of obsolete SLNI3TL scheme ========================================
 INTEGER_M :: ILOCK(7)
 INTEGER_M :: II
 
@@ -296,6 +293,7 @@ CALL GSTATS(35,3)
 IFLDN=0
 IFLDX=NFLDSLB1-1
 
+CALL GSTATS(1017,0)
 !$OMP PARALLEL PRIVATE(ISTGLO,IST,IEND,IBL,IOFF)
 !$OMP DO SCHEDULE(DYNAMIC,1)
 
@@ -331,6 +329,7 @@ ENDDO
 
 !$OMP END DO
 !$OMP END PARALLEL
+CALL GSTATS(1017,1)
 
 
 IF (NPROC > 1 .AND. LSLONDEM_ACTIVE) THEN
@@ -357,6 +356,7 @@ IF (NPROC > 1 .AND. LSLONDEM_ACTIVE) THEN
 
 ENDIF
 
+CALL GSTATS(1018,0)
 !$OMP PARALLEL PRIVATE(ISTGLO,IST,IEND,IBL,IOFF &
 !$OMP&,ZQX,ZQY,ZR,ZS &
 !$OMP&,ZDP0,ZDP9,ZU9,ZV9,ZT9,ZQ9 &
@@ -428,15 +428,14 @@ CALL LAPINEAD(IST,IEND,ISTGLO,NASLB1,NPROMA,IFLDN,IFLDX,NSLB1 &
  &,ZLEV5(1,1,1,IBL) &
  &,ZCOSCO6(1,1,IBL),ZSINCO6(1,1,IBL),ZCOPHI6(1,1,IBL),ZSINLA6(1,1,IBL) &
  &,ZLEV6(1,1,IBL) &
-! === begin of obsolete SLNI3TL scheme ========================================
- &,IDLX(1,IBL),ILOCK &
-! ===  end  of obsolete SLNI3TL scheme ========================================
+ &,ILOCK &
  &,'LAPINEAD')
 
 ENDDO
 
 !$OMP END DO
 !$OMP END PARALLEL
+CALL GSTATS(1018,1)
 
 !     ------------------------------------------------------------------
 

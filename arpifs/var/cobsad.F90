@@ -167,19 +167,12 @@ ENDDO
 
 !*       4.2   SURFACE PRESSURE
 
-!     In barotropic vorticity model we may use PSPT to hold z500 data
-IF (.NOT.( (MOD(NCONF,100) == 22.OR. NCONF == 202) .AND.&
-! trick to avoid testing PSPT5
-           &ABS(PSPT(IST)) >= 20000._JPRB ) ) THEN
-  DO JROF = IST , IEND
-    PSPT(JROF) = PSPT(JROF) + PB1(JROF,IOBB1SP)
-  ENDDO
-ENDIF
+DO JROF = IST , IEND
+  PSPT(JROF) = PSPT(JROF) + PB1(JROF,IOBB1SP)
+ENDDO
 
 !*       4.3   PHYSICAL AND CONSTANT FIELDS
 
-!     Security : no surface in vorticity model
-!      IF ( MOD(NCONF,100).NE.22 .AND. NCONF.NE.202 ) THEN
 
 !       Orography & Coriolis factor are constants
 

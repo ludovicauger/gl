@@ -1,6 +1,6 @@
 SUBROUTINE mapvardb(kviews, cdname, ksize)
 #include "tsmbkind.h"
-USE yomdb, only : L_debug
+USE yomdb
 USE odbutil, only : ODB_getnames
 USE odbmp, only : ODBMP_myproc
 implicit none

@@ -13,7 +13,6 @@ CREATE VIEW sat_rtovs AS
          skintemp[$ADJ],          // r/o
          mwave_surfemiss[$ADJ],   // r/o
          loc_counter,             // r/o
-	 vertsign[4]
     FROM index, hdr, sat, rtovs, rtovs_slev
    WHERE kset = $kset
      AND obstype = $satem 

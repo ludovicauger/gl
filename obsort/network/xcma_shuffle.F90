@@ -1,3 +1,7 @@
+!#ifdef RS6K
+! for now on IBM ...
+!#define DEBUG 1
+!#endif
 SUBROUTINE xcma_shuffle(&
         &log_io,&
         &kmax_msglen,&
@@ -115,8 +119,10 @@ write(log_io,'(/,1x,a,/,10x,a,i10,a,2i12)')&
 !     Use the tournament table approach to select the opponent-pairs
 
 do k=1,nproc_even
+  msgtag = k*10000
+
 #ifdef DEBUG
-  write(log_io,'(1x,a,i5)') '--> Next k=',k
+  write(log_io,'(1x,a,i5,a,i10)') '--> Next k=',k,', msgtag[offset]=',msgtag
   call flush(log_io)
 #endif
   if (LBARRIER) call MPL_BARRIER

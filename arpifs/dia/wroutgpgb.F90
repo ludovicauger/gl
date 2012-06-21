@@ -1,0 +1,372 @@
+SUBROUTINE WROUTGPGB(PGGFLD,KGPTOT,KGPTOTG,KGGMAX,KGRIBIO,CDLEVTYPE,CDMODE)
+!**** *WROUTSPGB* _ GRIB codes and writes out spectral fields
+
+!     Purpose.
+!     --------
+!     Write out spectral fields in GRIB
+
+!**   Interface.
+!     ----------
+!        *CALL* *WROUTSPGB*(...)
+
+!        Explicit arguments :    
+!        --------------------
+
+
+!        Implicit arguments :      The state variables of the model
+!        --------------------
+
+!     Method.
+!     -------
+!        See documentation
+!        - spectral part would only work if input-resol = output resol
+!          for vertical and horizontal resolution
+
+!     Externals.    - PRGRIBENC - modify GRIB headers, output resolution
+!     ----------
+
+
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     Author.
+!     -------
+!        Mats Hamrud  *ECMWF*
+
+!     Modifications.
+!     --------------
+!       Original : 01-12-14 Adapted from WR****
+!     ------------------------------------------------------------------
+
+#include "tsmbkind.h"
+USE YOMCT0   , ONLY : LFPOS   ,NPROC   ,NPRTRW   ,NSTOP  ,NCONF
+USE YOMFPCT0 , ONLY : NFPCT0
+USE YOMFPC   , ONLY : CFPFMT
+USE YOMCT3   , ONLY : NSTEP
+USE YOMMSC   , ONLY : NINTLEN
+USE YOMMP    , ONLY : MYPROC  ,NSTROUT  ,NFLDOUT,  NCOMBFLEN,&
+            &NOUTTYPE ,NPRCIDS ,LSPLITOUT
+USE YOMLUN   , ONLY : NULOUT   ,NULERR
+USE YOMGRB   , ONLY : NSEC0    ,NSEC1    ,NSEC2GG ,NSEC3    ,&
+            &NSEC4    ,RSEC3   ,RSEC2, &
+            &MSEC0    ,MSEC1   ,MSEC2GG  ,MSEC3    ,&
+            &MSEC4    ,SSEC3   ,SSEC2    ,NGRBZ, &
+            &NGRBMN2T ,NGRBMX2T
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMOP    , ONLY : CFNSH    ,CFNGG    ,CFNRF    ,CFNAN    ,CFNPL,&
+            &CFNGR    ,CFNIN    ,CFNDEP   ,CFNBGV   ,CFNCGL   ,&
+            &CFNSKFY  ,CFNSKFZ  ,LINC     ,NFDBREF  ,NLPATH
+USE YOMDYN   , ONLY : TSTEP
+USE YOMTAG   , ONLY : MTAGDISTGP
+USE MPL_MODULE
+
+IMPLICIT NONE
+
+!DUMMY VARIABLES
+
+INTEGER_M,INTENT(IN) :: KGGMAX,KGPTOT,KGPTOTG
+INTEGER_M,INTENT(IN) :: KGRIBIO(2,KGGMAX)
+CHARACTER(LEN=1) :: CDLEVTYPE,CDMODE
+
+REAL_B,INTENT(IN) :: PGGFLD(KGPTOT,KGGMAX)
+
+!     EXTERNAL INTEGER FUNCTIONS
+INTEGER_M, EXTERNAL :: ISETVALFDB
+INTEGER_M, EXTERNAL :: IWRITEFDB
+
+!LOCAL VARIABLES
+
+REAL_B    :: ZFPDAT(KGPTOTG)
+INTEGER_M :: ISEC0(SIZE(NSEC0)),ISEC1(SIZE(NSEC1)),ISEC2(SIZE(NSEC2GG))
+INTEGER_M :: ISEC3(SIZE(NSEC3)),ISEC4(SIZE(NSEC4))
+INTEGER_M :: IGRIB(KGPTOTG)
+INTEGER_M :: IPROCWR(KGGMAX)
+INTEGER_M :: ILENF,IWORD,IERR,ILEVEL,IGRIBCD,IINC,ISTAT,IFLDOUT,IMUL,II
+INTEGER_M :: IRCV,ITAG,ISND,IFNLEN,IUGG,ISTROUT,ITAG2
+INTEGER_M :: JFLOOP,JF,J
+CHARACTER CLEVT*3
+CHARACTER CLR1*5,CLR2*4,CLPAR*3,CLEVEL*4
+CHARACTER CLR3*5,CLR4*5
+CHARACTER CLFNGG*30
+CHARACTER CLFLNAM*30
+CHARACTER CLFNUA*30
+CHARACTER*4 CLGGXTRA
+CHARACTER*9 CLGGUXTRA
+
+LOGICAL :: LLOPENF
+
+INTERFACE
+#include "pregrbenc.h"
+END INTERFACE
+
+
+LLOPENF = .FALSE.
+IF(NOUTTYPE == 2) THEN
+  ISTAT = ISETVALFDB(NFDBREF,'repr','gg')
+  ISTAT = ISETVALFDB(NFDBREF,'levt',cdlevtype)
+ENDIF
+
+IF(CDLEVTYPE == 'm') THEN
+  CLEVT='ML'
+ELSEIF(CDLEVTYPE == 'p') THEN
+  CLEVT='PL'
+ELSEIF(CDLEVTYPE == 'v') THEN
+  CLEVT='PV'
+ELSEIF(CDLEVTYPE == 't') THEN
+  CLEVT='TH'
+ELSEIF(CDLEVTYPE == 's') THEN
+  CLEVT='SFC'
+ELSE
+  CALL ABOR1('WROUTGPGB:UNKNOWN LEVEL TYPE')
+ENDIF
+
+ILENF=SIZE(ZFPDAT)
+
+IF( NOUTTYPE /= 2 ) THEN         ! Not writing to FDB
+  CLFNGG = ' '
+  CLR1 = CFNGG(1:5)
+  CLR2 = CFNGG(6:9)
+  CLR3 = 'ICMFP'
+  CLR4 = 'ICMUA'
+  IF (LINC) THEN
+    IINC = NINT(REAL(NSTEP,JPRB)*TSTEP/3600._JPRB)
+  ELSE
+    IINC = NSTEP
+  ENDIF
+
+  IF (NSTEP < 0) THEN
+    IF (LFPOS) THEN
+      IF( NFPCT0 < 0 ) THEN
+        WRITE(CLFNGG,'(A5,A4,I5.4)') CLR3,CLR2,NSTEP
+      ELSE
+        WRITE(CLFNGG,'(A5,A4,I5.4)') CLR1,CLR2,NSTEP
+        WRITE(CLFNUA,'(A5,A4,I5.4)') CLR4,CLR2,NSTEP
+      ENDIF
+    ELSE
+      WRITE(CLFNGG,'(A5,A4,I5.4)') CLR1,CLR2,NSTEP
+    ENDIF
+  ELSE
+    IF (LFPOS) THEN
+      IF( NFPCT0 < 0 ) THEN
+        WRITE(CLFNGG,'(A5,A4,''+'',I6.6)') CLR3,CLR2,IINC
+      ELSE
+        WRITE(CLFNGG,'(A5,A4,''+'',I6.6)') CLR1,CLR2,IINC
+        WRITE(CLFNUA,'(A5,A4,''+'',I6.6)') CLR4,CLR2,IINC
+      ENDIF
+    ELSE
+      WRITE(CLFNGG,'(A5,A4,''+'',I6.6)') CLR1,CLR2,IINC
+    ENDIF
+  ENDIF
+
+  IF( .NOT.LSPLITOUT .AND. MYPROC == 1 )THEN
+    IF (LFPOS.AND.NFPCT0 < 0) THEN
+      CALL PBOPEN(IUGG,CLFNGG,CDMODE,IERR)
+      IF( IERR /= 0 )THEN
+        WRITE(NULERR,'(2A,I6)')&
+         &' WROUTGPGB: GG ERROR ON PBOPEN.1 CALL ',CLFNGG,IERR
+        CALL ABOR1(' WROUTGPGB: GG ERROR ON PBOPEN.1 CALL')
+      ENDIF
+      LLOPENF = .TRUE.
+    ELSEIF(LFPOS) THEN
+      IF( NFPCT0 /= 0 ) THEN
+        CALL PPOPEN(CLFNGG)
+      ELSE
+        IF(CLEVT == 'SFC') THEN
+          CALL PBOPEN(IUGG,CLFNGG,CDMODE,IERR)
+        ELSE
+          CALL PBOPEN(IUGG,CLFNUA,CDMODE,IERR)
+        ENDIF
+        IF( IERR /= 0 )THEN
+          WRITE(NULERR,'(2A,I6)')&
+           &' WROUTGPGB: UA ERROR ON PBOPEN CALL ',CLFNUA,IERR
+          CALL ABOR1(' WROUTGPGB: UA ERROR ON PBOPEN CALL')
+        ENDIF
+        LLOPENF = .TRUE.
+      ENDIF
+    ELSE
+      CALL PPOPEN(CLFNGG)
+    ENDIF
+  ENDIF
+ENDIF
+
+ISTROUT = NSTROUT
+ISTROUT = MIN(NSTROUT,NPROC)
+IF( ISTROUT == 0 )THEN
+  ISTROUT = NPROC
+ENDIF
+
+IF( LSPLITOUT )THEN
+  IF( NFLDOUT == 0 )THEN
+    IFLDOUT = KGGMAX
+  ELSE
+    IFLDOUT = MIN(NFLDOUT,KGGMAX)
+  ENDIF
+  IF( NOUTTYPE == 1 )THEN
+    IMUL=2
+  ELSE
+    IMUL=1 
+  ENDIF
+  IFLDOUT=MAX(1,MIN(IFLDOUT,(NCOMBFLEN/(KGPTOTG*IMUL))*ISTROUT))
+  IF( NPROC == 1 )THEN
+    IFLDOUT = 1
+  ENDIF
+ELSE
+  IFLDOUT = 1
+ENDIF
+IFLDOUT=MAX(IFLDOUT,1)
+
+
+! Now determine which nodes will be responsible for performing output
+! using a simple modulo function
+
+DO J=1,KGGMAX
+  II = KGRIBIO(1,J)
+! Force max and min 2m T to processor 1 to get gribheader right
+  IF(II == NGRBMX2T .OR. II == NGRBMN2T) THEN
+    IPROCWR(J) = 1
+  ELSE
+    IPROCWR(J) = MOD(J-1,ISTROUT)+1
+  ENDIF
+ENDDO
+
+DO JFLOOP=1,KGGMAX,IFLDOUT
+
+! Send my part of each of the grid point fields to the respective
+! output processor
+
+  DO JF=JFLOOP,MIN(KGGMAX,JFLOOP+IFLDOUT-1)
+    IGRIBCD = KGRIBIO(1,JF)
+    ILEVEL = KGRIBIO(2,JF)
+    IF(LFPOS .AND. CFPFMT == 'GAUSS' ) THEN ! Try to remove ...
+      CALL OSNDGPFFP(PGGFLD(1,JF),IGRIBCD,ILEVEL,IPROCWR(JF))
+    ELSE
+      CALL OSNDGPF(PGGFLD(1,JF),IPROCWR(JF))
+    ENDIF
+  ENDDO
+
+! For those grid point fields my processor is assigned to output,
+! gather the field from all the processors, and then output.
+
+  DO JF=JFLOOP,MIN(KGGMAX,JFLOOP+IFLDOUT-1)
+    
+    IF( IPROCWR(JF) == MYPROC )THEN
+      
+      IGRIBCD = KGRIBIO(1,JF)
+      ILEVEL = KGRIBIO(2,JF)
+      
+
+      IF(LFPOS .AND. CFPFMT == 'GAUSS' ) THEN ! Try to remove ....
+        CALL ORCVGPFFP(ZFPDAT,PGGFLD(1,JF),IGRIBCD,ILEVEL)
+      ELSE
+        CALL ORCVGPF(ZFPDAT,PGGFLD(1,JF))
+      ENDIF
+
+!*       GRIB CODING
+
+      CALL PREGRBENC(IGRIBCD,ILEVEL,'GG',CLEVT,&
+       & ISEC0,ISEC1,ISEC2,ISEC3,ISEC4,&
+       & ZFPDAT)
+      IF(LFPOS) THEN  !TRY TO REMOVE.....
+        CALL GRIBEX(ISEC0,ISEC1,ISEC2,SSEC2,ISEC3,SSEC3,ISEC4,&
+         &ZFPDAT,ILENF,IGRIB,ILENF,IWORD,'C',IERR)
+      ELSE
+        CALL GRIBEX(ISEC0,ISEC1,ISEC2,RSEC2,ISEC3,RSEC3,ISEC4,&
+         &ZFPDAT,ILENF,IGRIB,ILENF,IWORD,'C',IERR)
+      ENDIF
+      IF (IERR > 0) THEN
+        WRITE(NULERR,'(A,I3)')' RETURN CODE FOR GRIBEX ',IERR
+        CALL ABOR1(' PB IN WROUTGPGB (GRIBEX) ')
+      ENDIF
+
+!*       WRITING OUT
+
+      IF(NOUTTYPE == 2) THEN   ! Write to FDB
+        WRITE(CLPAR,'(I3.3)') ISEC1(6)
+        ISTAT = ISETVALFDB(NFDBREF,'parameter',CLPAR)
+        IF(CLEVT == 'SFC') THEN
+          WRITE(CLEVEL,'(I4.4)') 0
+        ELSE
+          WRITE(CLEVEL,'(I4.4)') ISEC1(8)
+        ENDIF
+        ISTAT = ISETVALFDB(NFDBREF,'level',CLEVEL)
+        ISTAT = IWRITEFDB(NFDBREF,IGRIB,IWORD)
+        IF(ISTAT /= 0) THEN
+          WRITE(NULERR,'(A,I4)') ' IWRITEFDB RETURNS ',ISTAT
+          CALL ABOR1('WROUTGPGB 4.3')
+        ENDIF
+      ELSEIF(LSPLITOUT) THEN ! One file per field
+        IFNLEN=INDEX(CLFNGG,' ')-1
+        IF(CLEVT == 'SFC') THEN
+          WRITE(CLGGXTRA,'(A,I3.3)') '.',ISEC1(6)
+          CLFLNAM=CLFNGG(1:IFNLEN)//CLGGXTRA
+        ELSE
+          WRITE(CLGGUXTRA,'(A,I3.3,A,I4.4)')'.',ISEC1(6),'.',ISEC1(8)
+          CLFLNAM=CLFNGG(1:IFNLEN)//CLGGUXTRA
+        ENDIF
+        CALL PBOPEN(IUGG,CLFLNAM,CDMODE,IERR)
+        IF( IERR /= 0 )THEN
+          WRITE(NULERR,'(2A,I6)')&
+           &' WROUTGPGB: GG ERROR ON PBOPEN.2 CALL ',CLFNGG,IERR
+          CALL ABOR1(' WROUTGPGB: GG ERROR ON PBOPEN.2 CALL')
+        ENDIF
+
+        CALL PBWRITE(IUGG,IGRIB,IWORD*NINTLEN,IERR)
+        CALL PBCLOSE(IUGG,IERR)
+        IF( IERR /= 0 )THEN
+          CALL ABOR1(' WROUTGPGB: GG ERROR ON PBCLOSE.1 CALL')
+        ENDIF
+      ELSEIF( MYPROC == 1) THEN
+        IF(LFPOS .AND. NFPCT0 /= 1)THEN
+          CALL PBWRITE(IUGG,IGRIB,IWORD*NINTLEN,IERR)
+        ELSE
+          CALL PPBUFFER(CLFNGG,IGRIB,IWORD)
+        ENDIF
+      ENDIF
+    ENDIF
+
+    IF( .NOT. LSPLITOUT) THEN
+      IRCV = IPROCWR(JF)
+      ITAG = MTAGDISTGP+JF
+      ITAG2 = ITAG+KGGMAX
+      IF( NOUTTYPE == 1 .AND. IRCV /= 1 )THEN
+        IF( MYPROC == 1 )THEN
+          CALL MPL_RECV(IWORD, &
+           & KSOURCE=NPRCIDS(IRCV),KTAG=ITAG,CDSTRING='WROUTGPGB:')
+          CALL MPL_RECV(IGRIB(1:IWORD), &
+           & KSOURCE=NPRCIDS(IRCV),KTAG=ITAG2,CDSTRING='WROUTGPGB:')
+          IF(LFPOS .AND. NFPCT0 /= 1)THEN
+            CALL PBWRITE(IUGG,IGRIB,IWORD*NINTLEN,IERR)
+          ELSE
+            CALL PPBUFFER(CLFNGG,IGRIB,IWORD)
+          ENDIF
+        ELSEIF( MYPROC == IRCV )THEN
+          ISND = 1
+          CALL MPL_SEND(IWORD, &
+           & KDEST=NPRCIDS(ISND),KTAG=ITAG,CDSTRING='WROUTGPGB:')
+          CALL MPL_SEND(IGRIB(1:IWORD), &
+           & KDEST=NPRCIDS(ISND),KTAG=ITAG2,CDSTRING='WROUTGPGB:')
+        ENDIF
+      ENDIF
+    ENDIF
+    
+  ENDDO
+
+! Before going around again and sending more fields lets wait till
+! all the processor are ready, in particular those that had to do
+! output
+
+  IF( NPROC > 1 )THEN
+    CALL MPL_BARRIER(CDSTRING='WROUTGPGB:')
+  ENDIF
+  
+ENDDO
+
+IF(LLOPENF) THEN
+  CALL PBCLOSE(IUGG,IERR)
+  IF( IERR /= 0 )THEN
+    CALL ABOR1(' WROUTGPGB: GG ERROR ON PBCLOSE.2 CALL')
+  ENDIF
+ENDIF
+
+END SUBROUTINE WROUTGPGB

@@ -16,6 +16,10 @@ INTEGER_M :: iobt, icdt, ihandle
 logical llget
 character(len=80) cltable
 INTEGER_M,external :: getactivedb
+
+#include "openmp_obs.h"
+
+!$ CALL OML_SET_LOCK()
 ihandle = getactivedb()
 
 inrow = 0
@@ -69,7 +73,10 @@ select case (cdretr)
 case ('@DESC')
 cltable = '@desc'
 iret = ODB_getsize(ihandle, cltable, inrow, incol, nra=inra, poolno=ipool)
-if (allocated(ROBHDR)) deallocate(ROBHDR)
+if (associated(ROBHDR)) then
+  deallocate(ROBHDR)
+  nullify(ROBHDR)
+endif
 if (llget) ildrow = inra
 allocate(ROBHDR(ildrow, 0:incol))
 if (llget) then
@@ -82,7 +89,10 @@ endif
 case ('@DDRS')
 cltable = '@ddrs'
 iret = ODB_getsize(ihandle, cltable, inrow, incol, nra=inra, poolno=ipool)
-if (allocated(ROBDDR)) deallocate(ROBDDR)
+if (associated(ROBDDR)) then
+  deallocate(ROBDDR)
+  nullify(ROBDDR)
+endif
 if (llget) ildrow = inra
 allocate(ROBDDR(ildrow, 0:incol))
 if (llget) then
@@ -95,7 +105,10 @@ endif
 case ('@INDEX')
 cltable = '@index'
 iret = ODB_getsize(ihandle, cltable, inrow, incol, nra=inra, poolno=ipool)
-if (allocated(MOBHDR)) deallocate(MOBHDR)
+if (associated(MOBHDR)) then
+  deallocate(MOBHDR)
+  nullify(MOBHDR)
+endif
 if (llget) ildrow = inra
 allocate(MOBHDR(ildrow, 0:incol))
 if (llget) then
@@ -111,7 +124,10 @@ iret = ODB_getsize(ihandle, cltable, inrow, incol, nra=inra, poolno=ipool)
 if (kinfolen >= 1 .and. CACTIVEDB == 'PREODB') then
   kinfo(1) = inrow ! Previous length
 endif
-if (allocated(ROBHDR)) deallocate(ROBHDR)
+if (associated(ROBHDR)) then
+  deallocate(ROBHDR)
+  nullify(ROBHDR)
+endif
 if (llget) ildrow = inra
 allocate(ROBHDR(ildrow, 0:incol))
 if (llget) then
@@ -124,7 +140,10 @@ endif
 case ('@BODY')
 cltable = '@body'
 iret = ODB_getsize(ihandle, cltable, inrow, incol, nra=inra, poolno=ipool)
-if (allocated(ROBODY)) deallocate(ROBODY)
+if (associated(ROBODY)) then
+  deallocate(ROBODY)
+  nullify(ROBODY)
+endif
 if (llget) ildrow = inra
 allocate(ROBODY(ildrow, 0:incol))
 if (llget) then
@@ -137,7 +156,10 @@ endif
 case ('@ERRSTAT')
 cltable = '@errstat'
 iret = ODB_getsize(ihandle, cltable, inrow, incol, nra=inra, poolno=ipool)
-if (allocated(ROBODY)) deallocate(ROBODY)
+if (associated(ROBODY)) then
+  deallocate(ROBODY)
+  nullify(ROBODY)
+endif
 if (llget) ildrow = inra
 allocate(ROBODY(ildrow, 0:incol))
 if (llget) then
@@ -150,7 +172,10 @@ endif
 case ('@UPDATE')
 cltable = '@update'
 iret = ODB_getsize(ihandle, cltable, inrow, incol, nra=inra, poolno=ipool)
-if (allocated(ROBODY)) deallocate(ROBODY)
+if (associated(ROBODY)) then
+  deallocate(ROBODY)
+  nullify(ROBODY)
+endif
 if (llget) ildrow = inra
 allocate(ROBODY(ildrow, 0:incol))
 if (llget) then
@@ -163,7 +188,10 @@ endif
 case ('@SAT')
 cltable = '@sat'
 iret = ODB_getsize(ihandle, cltable, inrow, incol, nra=inra, poolno=ipool)
-if (allocated(SATHDR)) deallocate(SATHDR)
+if (associated(SATHDR)) then
+  deallocate(SATHDR)
+  nullify(SATHDR)
+endif
 if (llget) ildrow = inra
 allocate(SATHDR(ildrow, 0:incol))
 if (llget) then
@@ -175,7 +203,10 @@ endif
 
 case ('@SATHDR')
 iret = ODB_getsize(ihandle, cltable, inrow, incol, nra=inra, poolno=ipool)
-if (allocated(SATHDR)) deallocate(SATHDR)
+if (associated(SATHDR)) then
+  deallocate(SATHDR)
+  nullify(SATHDR)
+endif
 if (llget) ildrow = inra
 allocate(SATHDR(ildrow, 0:incol))
 if (llget) then
@@ -188,7 +219,10 @@ endif
 case ('@SATBODY')
 cltable = trim(cltable)//'_body'
 iret = ODB_getsize(ihandle, cltable, inrow, incol, nra=inra, poolno=ipool)
-if (allocated(SATBODY)) deallocate(SATBODY)
+if (associated(SATBODY)) then
+  deallocate(SATBODY)
+  nullify(SATBODY)
+endif
 if (llget) ildrow = inra
 allocate(SATBODY(ildrow, 0:incol))
 if (llget) then
@@ -214,7 +248,10 @@ endif
 case ('@SATMLEV')
 cltable = trim(cltable)//'_mlev'
 iret = ODB_getsize(ihandle, cltable, inrow, incol, nra=inra, poolno=ipool)
-if (allocated(SATMLEV)) deallocate(SATMLEV)
+if (associated(SATMLEV)) then
+  deallocate(SATMLEV)
+  nullify(SATMLEV)
+endif
 if (llget) ildrow = inra
 allocate(SATMLEV(ildrow, 0:incol))
 if (llget) then
@@ -240,7 +277,10 @@ endif
 case ('@BUFR')
 cltable = '@bufr'
 iret = ODB_getsize(ihandle, cltable, inrow, incol, nra=inra, poolno=ipool)
-if (allocated(MOBHDR)) deallocate(MOBHDR)
+if (associated(MOBHDR)) then
+  deallocate(MOBHDR)
+  nullify(MOBHDR)
+endif
 if (llget) ildrow = inra
 allocate(MOBHDR(ildrow, 0:incol))
 if (llget) then
@@ -268,6 +308,8 @@ endif
 CACTIVERETR = cdretr
 
 9999 continue
+!$ CALL OML_UNSET_LOCK()
+
 return
 
 END SUBROUTINE getatdb

@@ -3,7 +3,7 @@ PROGRAM to_bufrbase
 #include "tsmbkind.h"
 
 USE str, only : toupper, sadjustl, sadjustr
-USE yomdb, only : MDIDB, L_swapout, L_debug
+USE yomdb
 USE yomcmddr
 USE yomcma
 USE odb, only : ODB_init, ODB_end

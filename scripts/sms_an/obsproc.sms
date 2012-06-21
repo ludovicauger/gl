@@ -1,0 +1,52 @@
+%manual
+NAME
+
+  obsproc - Build the absolute for observation processing
+
+DEPENDS ON
+
+  links
+
+DESCRIPTION
+
+  Make the absolute for observation processing
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+# QSUB -lT 200
+# QSUB -lM 200Mb 
+# QSUB -lV 50Mb 
+
+[[ $ARCH != sgimips ]]  &&  TMPDIR=$MRFSDIR
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/mkabs_obsproc  <<\_eof_mkabs_obsproc
+%include <mkabs_obsproc>
+_eof_mkabs_obsproc
+
+chmod u+x $TMPDIR/mkabs_obsproc
+
+
+#========================================================================
+#  Link the absolute for observation processing
+#========================================================================
+
+mkabs_obsproc
+
+%include <endt.h>

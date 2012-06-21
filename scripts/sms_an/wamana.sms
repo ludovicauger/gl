@@ -1,0 +1,56 @@
+%manual
+NAME
+
+ wamana - run wave model to produce its analysis for 3dvar runs 
+
+DEPENDS ON
+
+  vardata and preobs 
+
+DESCRIPTION
+
+  run chief 
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+%end
+%include <qsub.h>
+# QSUB -lT  500
+# QSUB -lM  1750Mb
+# QSUB -lV  100Mb
+# QSUB -lP  1
+# QSUB -ls  50Mb
+
+[[ $ARCH != sgimips ]] && TMPDIR=$MRFSDIR
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/wamana <<\_eof_wamana
+%include <wamana>
+_eof_wamana
+
+cat  >$TMPDIR/wave_setup_3v <<\_eof_wave_setup_3v
+%include <wave_setup_3v>
+_eof_wave_setup_3v
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#   Stand alone wave analysis for 3DVAR
+#========================================================================
+
+wamana
+
+%include <endt.h>

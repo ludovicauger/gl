@@ -1,11 +1,11 @@
 !     ------------------------------------------------------------------
-NAMELIST/NAMCT0/LCRAYPVP,LFDBOP,LGRBOP,LFBDAP &
-              &,LECMWF ,LARPEGEF,LSMSSIG,LOPDIS &
-              &,CNMEXP,CFCLASS,CTYPE,CNPPATH,CFDIRLST,CNDISPP &
-              &,NCONF ,NCYCLE,NFFTCR &
+NAMELIST/NAMCT0/LFDBOP,LGRBOP,LFBDAP &
+              &,LECMWF ,LARPEGEF,LSMSSIG &
+              &,CNMEXP,CFCLASS,CTYPE,CNPPATH,CFDIRLST &
+              &,NCONF &
               &,LSLAG,LAPRXPK,LTWOTL &
-              &,LSITRIC,LFPOS,CFPNCF,LAGHIS &
-              &,NSTART,NSTOP ,NQUAD ,N2DINI &
+              &,LSITRIC,LFPOS &
+              &,NSTOP ,N2DINI &
               &,NSPPR, N3DINI &
               &,NFRPOS,NFRISP,NFRHIS,NPOSTS,NPISPS,NHISTS &
               &,NFRCO,NFRGDI,NFRSDI,NGDITS,NSDITS &
@@ -13,17 +13,16 @@ NAMELIST/NAMCT0/LCRAYPVP,LFDBOP,LGRBOP,LFBDAP &
               &,NDHFGTS,NDHFZTS,NDHFDTS &
               &,NDHPTS ,NPRINTLEV &
               &,NFRMASSCON,NMASSCONS &
-              &,LCANARI,LCASIG,CFPATH,LBACKG,LMINIM &
-              &,LGUESS,LOBS,LOBSC1,LOBSREF,LSIMOB,LNOBGON &
-              &,LADJORO,LTRAJ,LSCREEN &
+              &,CFPATH &
+              &,LGUESS,LOBS,LOBSC1,LSIMOB,LNOBGON &
+              &,LSCREEN &
               &,NCNTVAR &
               &,LSPRT,LRFRIC,LNHDYN,LRUBC &
               &,LELAM ,LRPLANE,LALLOPR &
-              &,LVENIN,LREGETA,LSIDG &
-              &,NOPGMR,LREFOUT,LFAST &
-              &,LGPOROG,LOLDPP &
-              &,LBLEND,NI0,NI1 &
-              &,LREFGEN,LRETC,LWRTC,LNEWFFT,LVSLWBC,LSLPHY &
+              &,LREGETA,LSIDG &
+              &,NOPGMR,LREFOUT &
+              &,LOLDPP &
+              &,LREFGEN,LNEWFFT,LVSLWBC,LSLPHY &
               &,LVERCOR &
               &,LRETCFOU,LWRTCFOU,LRFOUTCNORM,LRGPTCNORM &
               &,LTRAJNH &

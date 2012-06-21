@@ -270,6 +270,7 @@ SUBROUTINE CALLPARAD (KIDIA,KFDIA,KLON,KLEVS,KTILES &
 !     MODIFIED 2000-01-21 M. Janiskova (reading the trajectory
 !                         (for phys.tendecies from file insted
 !                          of re-computing them)
+!        D.Salmond (15-10-01) FULLIMP mods
 
 !-----------------------------------------------------------------------
 
@@ -535,10 +536,12 @@ INTEGER_M :: IFLAG, JK, JL, JSW, IFIELDS
 INTEGER_M,PARAMETER :: IDUMDH=1
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLSLPHY
+LOGICAL :: LLSLPHY, LDFULLIMP
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZCARDI
+
+CHARACTER*1 CDCONF
 
 !Dummy arrays for convection
 REAL_B :: zmfude_rate(klon,klev)     ! UD detrainmnet rate
@@ -558,6 +561,9 @@ REAL_B :: ZDUMDH(IDUMDH,IDUMDH,IDUMDH)
 
 !*         1.     INITIAL COMPUTATIONS.
 !                 ---------------------
+
+LDFULLIMP=.FALSE.
+CDCONF='A'
 
 ZCARDI = _ZERO_
 ZCHAR(:)=RCHAR
@@ -1029,14 +1035,19 @@ ELSE
 
   IF ( LEVDIF2 ) THEN
 
-    CALL VDFMAIN (KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP,KTILES &
+    CALL VDFMAIN (CDCONF,LDFULLIMP &
+     &, KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP,KTILES &
      &, IDUMDH ,IDUMDH  ,IDUMDH,IDUMDH,IDUMDH,IDUMDH &
      &, IDUMDH,IDUMDH,IDUMDH,IDUMDH &
      &, TSPHY,ITVL,ITVH &
+     &, PU5   , PV5    , PT5   , PQ5   &
      &, PU5   , PV5    , PT5   , PQ5   , PAPRS5, ZGEOM15 &
      &, PTL5  , PTSA5  , ZWSAM1M5 &
+     &, PTL5  , PTSA5   &
      &, PFRSO5(1,KLEV) , PFRTH5(1,KLEV), PEMIS5 &
-     &, PTSN5 ,PTIA5(1,1), PSST  , ZFRTI , ZALBTI5 , ZWLMX&
+     &, PTSN5 ,PTIA5(1,1) &
+     &, PTSN5 ,PTIA5(1,1) &
+     &, PSST  , ZFRTI , ZALBTI5 , ZWLMX&
      &, ZCHAR ,PTL5&
 ! OUTPUT
      &, ZAZ0M5 , ZAZ0H5 &
@@ -1049,7 +1060,7 @@ ELSE
 ! OUTPUT TENDENDCIES
      &, PTENT5 , PTENQ5 , PTENU5 , PTENV5 , PTLE15 &
 !-UPDATED FIELDS FOR TILES
-     &,PUSTRTI5 ,PVSTRTI5 ,PAHFSTI5,PEVAPTI5,PTSKTI5 &
+     &,PUSTRTI5 ,PVSTRTI5 ,PAHFSTI5,PEVAPTI5,PTSKTI5,PTSKTI5 &
 ! FLUX OUTPUTS
      &, PDIFTS5, PDIFTQ5, PSTRTU5 , PSTRTV5, ZKHVDF5  &
 ! DDH OUTPUTS
@@ -1079,10 +1090,13 @@ ELSE
 !*         4.1     CALL GWD
 
     CALL GWDRAG &
-     &( KIDIA   , KFDIA  , KLON  , KTDIA , KLEV &
+     &( CDCONF  , LDFULLIMP &
+     &, KIDIA   , KFDIA  , KLON  , KTDIA , KLEV &
      &, TSPHY   , KSTEP  , KSTART &
-     &, PAPRS5  , PAPRSF5, ZGEOM15, PT5   , PU5 &
-     &, PV5     , ZHSTD  , PGAMMA , PTHETA, PSIG &
+     &, PAPRS5  , PAPRSF5, ZGEOM15 &
+     &, PT5   , PU5 , PV5 &
+     &, PT5   , PU5 , PV5 &
+     &, ZHSTD  , PGAMMA , PTHETA, PSIG &
 ! OUTPUTS
      &, PUSTRG5  , PVSTRG5 , PVDISG5, PTENV5 , PTENU5 ,PTENT5 &
 ! FLUX OUTPUTS
@@ -1112,7 +1126,8 @@ ELSE
 !*         5.1    CALL CUCALL
 
     CALL CUCALLN &
-     &( KIDIA   , KFDIA , KLON  , KTDIA , KLEV &
+     &( LDFULLIMP &
+     &, KIDIA   , KFDIA , KLON  , KTDIA , KLEV &
      &, KSTEP   , KSTART, LLLAND,LLSLPHY &
      &, TSPHY &
      &, PT5     , PQ5   ,  PU5    , PV5 , ZLITOT5 &

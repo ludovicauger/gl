@@ -8,7 +8,7 @@ SUBROUTINE LARCINATL(KASLB1,KPROMA &
           &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
           &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV &
           &,PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,PLEV5 &
-          &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
+          &,PVETAF,PVETAH,KVAUTF,PVCUICO,KRLEVX,PVRLEVX &
           &,PURL0,PVRL0,PWRL0 &
           &,PURL05,PVRL05,PWRL05 &
           &,PLON,PLAT,PO,PQ &
@@ -71,14 +71,10 @@ SUBROUTINE LARCINATL(KASLB1,KPROMA &
 !                    address of the element corresponding to
 !                    (ILON=1,IGL) in the KPROMA arrays.
 !          KWISA   - array containing switches.
-!                    KWISA(1)=1: interpolations for wind to find trajectory.
-!                    KWISA(2)=3          : 3D model.
-! === begin of obsolete SLNI3TL scheme ========================================
-!                    KWISA(3)=0 (resp. 1): semi-lag scheme with (resp. without)
-!                                          vertical interpolations.
-! ===  end  of obsolete SLNI3TL scheme ========================================
-!                    KWISA(4)=0 (resp. 1): linear (resp. cubic) interpolations
-!                                          to find trajectory [N.B. KWISA(4)=1
+!                    KWISA=1: interpolations for wind to find trajectory.
+!                    KWISA=3          : 3D model.
+!                    KWISA=0 (resp. 1): linear (resp. cubic) interpolations
+!                                          to find trajectory [N.B. KWISA=1
 !                                          only valid for 2D model]
 !          KROT    - KROT=1: computation of the elements po and pq
 !                    of the wind displacement matrix.
@@ -137,11 +133,9 @@ SUBROUTINE LARCINATL(KASLB1,KPROMA &
 !          PVETAH  - Values of ETA at half levels
 !          KVAUTF  - Help table for vertical box search: gives the number
 !                    of the layer immediately above eta.
-!          KVAUTN  - Help table for vertical box search: gives the number
-!                    of the closest layer.
 !          PVCUICO - Contains denominators of the weights of cubic
 !                    vertical interpolations.
-!          KRLEVX  - Dimension of KVAUTF and KVAUTN.
+!          KRLEVX  - Dimension of KVAUTF
 !          PVRLEVX - REAL(KRLEVX).
 !          PURL0   - U-component of the wind.
 !          PVRL0   - V-component of the wind.
@@ -254,7 +248,7 @@ INTEGER_M,INTENT(IN) ::  KDGUN
 INTEGER_M,INTENT(IN) ::  KDGUX
 INTEGER_M,INTENT(IN) ::  KBUF
 INTEGER_M,INTENT(IN) ::  KSTABUF(KGLN:KGLX)
-INTEGER_M,INTENT(IN) ::  KWISA(4)
+INTEGER_M,INTENT(IN) ::  KWISA
 INTEGER_M,INTENT(IN) ::  KROT
 LOGICAL,INTENT(IN) ::  LDPLANE
 INTEGER_M,INTENT(IN) ::  KSTTYP
@@ -292,7 +286,6 @@ REAL_B,INTENT(IN) ::  PVETAF(0:KFLEV+1)
 REAL_B,INTENT(IN) ::  PVETAH(0:KFLEV)
 INTEGER_M,INTENT(IN) ::  KRLEVX
 INTEGER_M,INTENT(IN) ::  KVAUTF(0:KRLEVX)
-INTEGER_M,INTENT(IN) ::  KVAUTN(0:KRLEVX)
 REAL_B,INTENT(IN) ::  PVCUICO(4,0:KFLEV-1)
 REAL_B,INTENT(IN) ::  PVRLEVX
 REAL_B,INTENT(IN) ::  PURL0(KASLB1,KFLDN:KFLDX,KBUF)
@@ -354,10 +347,10 @@ IF(CDLOCK /= 'LARCINATL') CALL ABOR1('LARCINATL: BAD NUMBER OF ARGUMENTS!')
 IHOR=1
 
 ! * Input variable IWIS for LASCAW.
-IF (KWISA(1) == 1) THEN
+IF (KWISA == 1) THEN
 ! * trajectory research.
   IWIS=101
-ELSEIF (KWISA(1) == 3) THEN
+ELSEIF (KWISA == 3) THEN
 ! * origin point interpolations.
   IWIS=103
 ELSE
@@ -390,7 +383,7 @@ IF (LDPLANE) THEN
 !    &,KDLUN,KDLUX,KDGUN,KDGUX &
 !    &,KFLDN,KFLDX,KSTABUF,IUSELESS1,IWIS,IHOR,KHVI &
 !    &,PCOSCO,PSINCO,PLEV &
-!    &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
+!    &,PVETAF,PVETAH,KVAUTF,PVCUICO,KRLEVX,PVRLEVX &
 !    &,PDLAT,PCLA(1,1,2),PDLO(1,1,0),KL0(1,1,0),KLH0(1,1,0)&
 !    &,KLEV,PDVER,PVINTW,ZVDERW,ZHVW)
 
@@ -409,7 +402,7 @@ ELSE
      &,KFLDN,KFLDX,KSTABUF,IUSELESS1,IWIS,IHOR &
      &,P4JP,PIS2,PLSDEPI,PLATI &
      &,PIPI0,PIPI1,PIPI2,PLON,PLAT,PLEV,PLON5,PLAT5,PLEV5 &
-     &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
+     &,PVETAF,PVETAH,KVAUTF,PVCUICO,KRLEVX,PVRLEVX &
      &,PDLAT,PCLA(1,1,2),PDLO(1,1,0),KL0(1,1,0),KLH0(1,1,0)&
      &,KLEV,PDVER,PVINTW,PDLAT5,PCLA5(1,1,2),PDLO5(1,1,0)&
      &,PDVER5,PVINTW5)
@@ -421,7 +414,7 @@ ENDIF
 !*       3.    INTERPOLATIONS OF WIND FOR TRAJECTORY RESEARCH.
 !              -----------------------------------------------
 
-IF (KWISA(1) == 1) THEN
+IF (KWISA == 1) THEN
 
 !*      Trilinear interpolations.
 

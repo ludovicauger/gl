@@ -38,6 +38,9 @@
 !                      JMA 1/98 f90 etc...
 !     JMA 3/98  pour des %  ksec1(23)=-2
 !      JMA 2/99  introduction d'HOPER en argument 
+!      JMA 3/O1 en version test puis 23/01/02 Aladin horaire-trihoraire
+!             ajout d'un masque pour un numero de modele 178
+!                et pour certains champs valeur masque -500
 !
 !---------------------------------------------------------------------------
 !     
@@ -65,8 +68,7 @@
 
         INTEGER,DIMENSION(2) ::  KSEC3=(/0,-2147483647/)
 !         	parameter for grib section 3 bip map section
-!               en fait cela ne sert a rien ecrasement dans gribex
-!                                      valeur cray -576460752303423487 
+!               en fait cela ne sert a rien  en principe ecrasement dans gribex
         REAL,DIMENSION(2)    :: PSEC3=(/0.,-2147483647./)
 !        	real parameter for GRIB section 3 missing data value
         INTEGER               ::  IFUN
@@ -91,6 +93,8 @@
 !
 	ZIG=1.
 	KSEC1(23)=0
+        KSEC1(5)=128
+!                     precaution en cas de masquage pass'e
         IARRAY=0
 	IARG=0
 !               Pour eviter les controles de gribex 	
@@ -111,6 +115,22 @@
         IF (KSEC1(6).EQ. 8.OR.KSEC1(6).EQ. 83) ZIG=1./9.80665
 !
          PSEC4(:,:)= ZIG* ( PCHAMP(:,KLAT:1:-1) )
+!     
+! on rajoute un masque pour le modele 178
+!    et pour au niveau cls temperature et humidite relative
+!          et  au niveau surf  CAPE
+!
+        IF (KSEC1(3).EQ.178.AND.(
+     &  (KSEC1(7).EQ.105.AND.
+     &  (KSEC1(6).EQ.11.OR.KSEC1(6).EQ.52)).OR.
+     &   (KSEC1(7).EQ.1.AND.KSEC1(6).EQ.160))) THEN
+         KSEC1(5)=192
+!    pour dire  autres sections
+         KSEC3(1)=0
+!          valeur du masque
+         KSEC3(2)=-500
+         PSEC3(2)=-500.000
+         ENDIF
 !
 !      2.0 POUR CERTAINS CHAMPS FLUX / TENSION
 !          IL FAUT EFFECTUER UN REGROUPAGE

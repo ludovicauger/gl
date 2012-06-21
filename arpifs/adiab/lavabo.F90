@@ -2,9 +2,6 @@ SUBROUTINE LAVABO(KPROMA,KPROMNH,KPROMVC &
                  &,KSTART,KPROF,KFLEV,KFLSA,KFLEN,KFPASS &
                  &,KVLAG,KWLAG,KTLAG,KSVDLAG,KSPDLAG &
                  &,LDNHDYN &
-! === begin of obsolete SLNI3TL scheme ========================================
-                 &,LDVENIN &
-! ===  end  of obsolete SLNI3TL scheme ========================================
                  &,LDSLPHY,LD2TLFF1 &
                  &,LDADVO3,LDADVL,LDADVI,LDADVA &
                  &,LDVERCOR,LDADVFW &
@@ -13,10 +10,6 @@ SUBROUTINE LAVABO(KPROMA,KPROMNH,KPROMVC &
                  &,PSVDL9,PSPDL9,PYL9 &
                  &,PVCRSSAL9 &
                  &,PUL0,PVL0,PTL0,PSVDL0,PSPDL0 &
-! === begin of obsolete SLNI3TL scheme ========================================
-                 &,PUZ9,PVZ9,PTZ9,PQZ9,PO3Z9,PLZ9,PIZ9,PAZ9 &
-                 &,PSVZ9 &
-! ===  end  of obsolete SLNI3TL scheme ========================================
                  &,PURL0,PVRL0,PWRL0,PURL9,PVRL9 &
                  &,PULP9,PVLP9,PTLP9,PQLP9,PO3LP9,PLLP9,PILP9,PALP9 &
                  &,CDLOCK)
@@ -54,10 +47,6 @@ SUBROUTINE LAVABO(KPROMA,KPROMNH,KPROMVC &
 !          KSVDLAG - type of discretization of vertical divergence equation.
 !          KSPDLAG - type of discretization of pressure departure equation.
 !          LDNHDYN - Non-hydrostatic dynamics
-! === begin of obsolete SLNI3TL scheme ========================================
-!          LDVENIN - .T.: non interpolating vertical scheme.
-!                    .F.: interpolating vertical scheme.
-! ===  end  of obsolete SLNI3TL scheme ========================================
 !          LDSLPHY - .T.: split physics tendencies
 !          LD2TLFF1- .T./.F.: Refined treatement of (2*Omega Vec r) at
 !                    the origin point when there is t-dt (or t in SL2TL)
@@ -101,14 +90,6 @@ SUBROUTINE LAVABO(KPROMA,KPROMNH,KPROMVC &
 !          PSPDL0  - second SL quantity to be
 !                    interpolated (linearly) at O if KSPDLAG=3,
 !                    for the "P-hat" equation.
-! === begin of obsolete SLNI3TL scheme ========================================
-!          P[X]Z9, for [X]=U,V,T,Q,O3,L,I,A,SV:
-!                  - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the X=U,V,T,q,O3,ql,qi,qa,SV-equation;
-!                    part containing the semi-lagrangian vertical advection
-!                    in the case of non interpolating vertical scheme.
-!                    (as input contains zero).
-! ===  end  of obsolete SLNI3TL scheme ========================================
 !          PURL0   - U-component of the "(a/rs)*wind" used for the
 !                    research of the medium and origin points.
 !          PVRL0   - V-component of the "(a/rs)*wind" used for the
@@ -217,9 +198,6 @@ INTEGER_M,INTENT(IN) ::  KTLAG
 INTEGER_M,INTENT(IN) ::  KSVDLAG
 INTEGER_M,INTENT(IN) ::  KSPDLAG
 LOGICAL,INTENT(IN) ::  LDNHDYN
-! === begin of obsolete SLNI3TL scheme ========================================
-LOGICAL,INTENT(IN) ::  LDVENIN
-! ===  end  of obsolete SLNI3TL scheme ========================================
 LOGICAL,INTENT(IN) ::  LDSLPHY
 LOGICAL,INTENT(IN) ::  LD2TLFF1
 LOGICAL,INTENT(IN) ::  LDADVO3
@@ -249,17 +227,6 @@ REAL_B,INTENT(INOUT) ::  PVL0(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PTL0(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PSVDL0(KPROMNH,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PSPDL0(KPROMNH,KFLSA:KFLEN)
-! === begin of obsolete SLNI3TL scheme ========================================
-REAL_B,INTENT(INOUT) ::  PUZ9(KPROMA,KFLSA:KFLEN)
-REAL_B,INTENT(INOUT) ::  PVZ9(KPROMA,KFLSA:KFLEN)
-REAL_B,INTENT(INOUT) ::  PTZ9(KPROMA,KFLSA:KFLEN)
-REAL_B,INTENT(INOUT) ::  PQZ9(KPROMA,KFLSA:KFLEN)
-REAL_B,INTENT(INOUT) ::  PO3Z9(KPROMA,KFLSA:KFLEN)
-REAL_B,INTENT(INOUT) ::  PLZ9(KPROMA,KFLSA:KFLEN)
-REAL_B,INTENT(INOUT) ::  PIZ9(KPROMA,KFLSA:KFLEN)
-REAL_B,INTENT(INOUT) ::  PAZ9(KPROMA,KFLSA:KFLEN)
-REAL_B,INTENT(INOUT) ::  PSVZ9(KPROMA,KFLSA:KFLEN,KFPASS)
-! ===  end  of obsolete SLNI3TL scheme ========================================
 REAL_B,INTENT(INOUT) ::  PURL0(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PVRL0(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PWRL0(KPROMA,KFLSA:KFLEN)
@@ -361,29 +328,6 @@ IF( LDSLPHY ) THEN
   IF(LDADVI) PILP9(KSTART:KPROF,KFLEV+1)=_ZERO_
   IF(LDADVA) PALP9(KSTART:KPROF,KFLEV+1)=_ZERO_
 ENDIF
-
-! === begin of obsolete SLNI3TL scheme ========================================
-IF (LDVENIN) THEN
-  PUZ9(KSTART:KPROF,0)=_ZERO_
-  PVZ9(KSTART:KPROF,0)=_ZERO_
-  PTZ9(KSTART:KPROF,0)=_ZERO_
-  PQZ9(KSTART:KPROF,0)=_ZERO_
-  IF(LDADVO3) PO3Z9(KSTART:KPROF,0)=_ZERO_
-  IF(LDADVL) PLZ9(KSTART:KPROF,0)=_ZERO_
-  IF(LDADVI) PIZ9(KSTART:KPROF,0)=_ZERO_
-  IF(LDADVA) PAZ9(KSTART:KPROF,0)=_ZERO_
-  PUZ9(KSTART:KPROF,KFLEV+1)=_ZERO_
-  PVZ9(KSTART:KPROF,KFLEV+1)=_ZERO_
-  PTZ9(KSTART:KPROF,KFLEV+1)=_ZERO_
-  PQZ9(KSTART:KPROF,KFLEV+1)=_ZERO_
-  IF(LDADVO3) PO3Z9(KSTART:KPROF,KFLEV+1)=_ZERO_
-  IF(LDADVL) PLL9(KSTART:KPROF,KFLEV+1)=_ZERO_
-  IF(LDADVI) PIL9(KSTART:KPROF,KFLEV+1)=_ZERO_
-  IF(LDADVA) PAL9(KSTART:KPROF,KFLEV+1)=_ZERO_
-  PSVZ9(KSTART:KPROF,0,1:KFPASS)=_ZERO_
-  PSVZ9(KSTART:KPROF,KFLEV+1,1:KFPASS)=_ZERO_
-ENDIF
-! ===  end  of obsolete SLNI3TL scheme ========================================
 
 IF (LDVERCOR.AND.LDADVFW) THEN
 ! * need to interpolate "rs/a" (instant t-dt or t according to "ltwotl") at O.

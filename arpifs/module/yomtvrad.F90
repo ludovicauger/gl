@@ -113,10 +113,10 @@ INTEGER_M, PARAMETER :: MMETHOD_WVCL     = 0
 INTEGER_M, PARAMETER :: MMETHOD_IR       = 1
 INTEGER_M, PARAMETER :: MMETHOD_VIS      = 2
 INTEGER_M, PARAMETER :: MMETHOD_WVMIX    = 3
-INTEGER_M, PARAMETER :: MMETHOD_HVIS     = 4
+INTEGER_M, PARAMETER :: MMETHOD_COM_SPEC = 4
 INTEGER_M, PARAMETER :: MMETHOD_WVMW     = 5
 CHARACTER(LEN=8), PARAMETER :: CHMETHOD(0:MXMETHOD) = &
-   & (/'WVCL    ','IR      ','VIS     ','WVMIX   ','HVIS    ','WVMW    '/)
+   & (/'WVCL    ','IR      ','VIS     ','WVMIX   ','COM_CHAN','WVMW    '/)
 
 ! Define Geostationary Satellite names
 INTEGER_M, PARAMETER :: MXGEOSATN         = 4
@@ -177,7 +177,7 @@ INTEGER_M, PARAMETER :: MSENSOR_CHANOFFL(0:MXSENSOR)= &
 ! Define for which sensors cloudy radiance calculations should be performed.
 LOGICAL :: LCLD_RTCALC(0:MXSENSOR)= &
  &  (/.TRUE.,.TRUE. ,.FALSE.,.TRUE. ,.FALSE.,.FALSE.,&
- &           .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &           .FALSE.,.TRUE. ,.TRUE. ,.FALSE.,.FALSE.,&
  &           .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &           .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &           .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
@@ -206,6 +206,17 @@ TYPE satobgrp_t
   INTEGER_M         :: codetype                 ! Obs codetype (as in ODB)
   INTEGER_M         :: method                   ! Computational method
   INTEGER_M         :: satgroup                 ! Satellite data group number
+  INTEGER_M         :: ipcor                    ! Index of correction model
+  LOGICAL           :: asym_fgcheck             ! Asymmetric FG-check on/off
+  CHARACTER(LEN=16) :: obs_oper                 ! Obs operator method 
+  REAL_B            :: sigma                    ! Sigma used for obs operator
+  REAL_B            :: zrejmod_factor           ! Factor for fg check tuning
+  REAL_B            :: oerr_factor              ! Factor for obs error tuning
+
+  INTEGER_M         :: rtid                     ! SatID used by RTTOV
+  INTEGER_M         :: rtseries                 ! Series (as defined above)
+  INTEGER_M         :: rtsubtype                ! Subtype (see getsatid)
+  INTEGER_M         :: rtcoef_pos               ! Pointer to RT-coefficients
 END TYPE satobgrp_t
 TYPE(satobgrp_t), ALLOCATABLE :: SATOBGRP_TABLE(:) ! SATOB data group table
 INTEGER_M :: NSATOBGRP                          ! Size of SATGRP_TABLE

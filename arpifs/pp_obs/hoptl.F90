@@ -77,6 +77,8 @@ SUBROUTINE HOPTL(KDLEN,KDBDY,KSET)
 !        RADTRTL    - Interface to radiative transfer code.
 !        HDEPART    - Obs. departures, vectorized version
 !        HJO        - Cost function calculation, with VarQC
+!        MEANUV_WEIGHTS - Calculation of weights for AMV/SATOB obs operator
+!        MEANUV_AVERAGETL - Layer mean for AMV/SATOB obs operator
 
 !**   MODIFICATIONS
 !     -------------
@@ -85,6 +87,7 @@ SUBROUTINE HOPTL(KDLEN,KDBDY,KSET)
 !     Pedro Viterbo   99/09/01 : Sea-ice fraction
 !     P. Moll         99/10/15 : Put Apache and ACHMT in cy22 (for MF)
 !     Xu Li           00/05/23 : Add offset for VTPR1 and VTPR2
+!     N. Bormann      2001/09/21 : Layer-mean operator for AMV/SATOBs  
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -98,17 +101,17 @@ USE YOMOBS   , ONLY : LCAPACH  ,LCACHMT
 USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMOBSET , ONLY : MTYPOB   ,MLNSET
-USE YOMCOSJO , ONLY : LRSVCZ   ,LQSCATT  ,NOTVAR
+USE YOMCOSJO , ONLY : LQSCATT  ,NOTVAR
 USE YOMCOCTP , ONLY : NAIREP   ,NSATOB   ,NTEMP    ,NPILOT   ,&
             &         NSSMI    ,NGTHRB   ,NGTHR1   ,NGTHR2   ,&
             &         NSCATT   ,NSYNOP   ,NDRIBU   ,NPAOB    ,NSATEM
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMANCS  , ONLY : RMDI     ,NMDI
-USE YOMSCC   , ONLY : LSUMUPTOVS
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMTVRAD , ONLY : MNDZL    ,MDZLNH   ,MDZLNL   ,RADPRE   ,&
             &         MNPWCL   ,MPWCLNH  ,MPWCLNL  ,MNRCH    ,&
-            &         MCHNUM   ,MSENSOR_CHANOFFL   ,SATGRP_TABLE
+            &         MCHNUM   ,MSENSOR_CHANOFFL   ,SATGRP_TABLE, &
+            &         SATOBGRP_TABLE
 USE YOMDB
 
 IMPLICIT NONE
@@ -201,18 +204,24 @@ REAL_B, ALLOCATABLE :: ZEM (:,:),ZPS (:),ZT2M (:),ZQ2M (:),&
                       &ZTQOPP (:,:,:),ZPRES(:,:)
 REAL_B, ALLOCATABLE :: ZEM5(:,:),ZPS5(:),ZT2M5(:),ZQ2M5(:),&
                       &ZTQOPP5(:,:,:)
+
+!   ZUV  : U and V on model or RTTOV pressure levels
+!   ZW   : Weights used for mean layer winds
+!   ZTAU : Transmittances on RTTOV pressure levels
+REAL_B, ALLOCATABLE :: ZUV(:,:,:), ZW(:,:), ztau(:,:,:)
+
 INTEGER_M, ALLOCATABLE :: ILAY_INDEX(:,:)
 
 CHARACTER*3 CLV(JPMXVAR)
 INTEGER_M :: IVARL(JPMXVAR)
-INTEGER_M :: ILEN,IOBSTYPE,ICDTYP_TOVS,ISATGRP,ICMOCH,IMXBDY,&
+INTEGER_M :: ILEN,IOBSTYPE,ICDTYP_TOVS,IGRP,ICMOCH,IMXBDY,&
            & IIVNM,INDZL,INPWCL,ICHO(KDLEN),IMXCOUNT,ISLCT,IBDY,IBODY,&
            & ICOEF,IDF,IDFS,IRET,INFO,ISENSOR
 INTEGER_M :: JOBS,JBODY,JVNM,JNLV,JL,JLEV
 REAL_B :: Z500HPA,ZLAYL(JPMXVAR,2),ZCMALT,ZSPEED5,ZINFO
 LOGICAL LLRAD1C,LLSSMI,LLTOVCC,LLAPACH,LL_LAYER,LL_WIND,&
       & LLEXTLI,LL_SFC_OP,LL_RAD_OP,LLSUMUPDZ,LLSUMUPPWC,&
-      & LL_SPEED,LL_NONLINEAR
+      & LL_SPEED,LL_NONLINEAR,LL_MEAN_UV
 
 #include "fcobs.h"
 
@@ -228,13 +237,18 @@ ILEN   = MLNSET(KSET)
 
 !*          1.2   Observation type and code type for TOVS data
 IOBSTYPE = MOD(MTYPOB(KSET),100)
+IGRP =MOD(MTYPOB(KSET)/100,100)
+LL_MEAN_UV  = .FALSE.
 IF(IOBSTYPE == NSATEM) THEN
-  ISATGRP =MOD(MTYPOB(KSET)/100,100)
-  ICDTYP_TOVS=SATGRP_TABLE(ISATGRP)%codetype
-  ISENSOR=SATGRP_TABLE(ISATGRP)%sensor
+  ICDTYP_TOVS=SATGRP_TABLE(IGRP)%codetype
+  ISENSOR=SATGRP_TABLE(IGRP)%sensor
+ELSEIF(IOBSTYPE == NSATOB)THEN
+  LL_MEAN_UV  = SATOBGRP_TABLE(IGRP)%obs_oper == 'Gauss average' &
+   &        .OR.SATOBGRP_TABLE(IGRP)%obs_oper == 'RT average'
+  ICDTYP_TOVS = SATOBGRP_TABLE(IGRP)%codetype
+  ISENSOR     = 1
 ELSE
   ICDTYP_TOVS=-1
-  ISATGRP=1
   ISENSOR=1
 ENDIF
 
@@ -274,7 +288,7 @@ CALL HVNMTLT(JPMXVAR,CLV,IVARL,ZLAYL)
 
 !*          1.5.5 Summing up of thicknesses
 IF(LECMWF .AND. LLTOVCC) THEN
-  LLSUMUPDZ=LSUMUPTOVS
+  LLSUMUPDZ=.FALSE.
   LLSUMUPPWC=.TRUE.
 ELSEIF(LLSSMI .OR. LLRAD1C) THEN
   LLSUMUPDZ=.FALSE.
@@ -399,11 +413,11 @@ ENDIF
 
 !*          3.7.1 Discard any thickness data not on the list of layers
 IF(LLSUMUPDZ) THEN
-  INDZL=MNDZL(ISATGRP)
+  INDZL=MNDZL(IGRP)
   DO JL=1,INDZL
     WHERE(IVNMRQ(1:ILEN,1:IMXBDY) == NVNUMB( 4) .AND. &
-    &NINT(ZVERTP(1:ILEN,1:IMXBDY)) == MDZLNH(JL,ISATGRP) .AND.&
-    &NINT(ZVERTP_L(1:ILEN,1:IMXBDY)) == MDZLNL(JL,ISATGRP) ) &
+    &NINT(ZVERTP(1:ILEN,1:IMXBDY)) == MDZLNH(JL,IGRP) .AND.&
+    &NINT(ZVERTP_L(1:ILEN,1:IMXBDY)) == MDZLNL(JL,IGRP) ) &
     &  ILAY_INDEX(1:ILEN,1:IMXBDY) = JL
   ENDDO
   WHERE(IVNMRQ(1:ILEN,1:IMXBDY) == NVNUMB( 4) .AND. &
@@ -412,11 +426,11 @@ ENDIF
 
 !*          3.7.2 Discard any PWC data not on the list of layers
 IF(LLSUMUPPWC) THEN
-  INPWCL=MNPWCL(ISATGRP)
+  INPWCL=MNPWCL(IGRP)
   DO JL=1,INPWCL
     WHERE(IVNMRQ(1:ILEN,1:IMXBDY) == NVNUMB( 6) .AND. &
-    &NINT(ZVERTP(1:ILEN,1:IMXBDY)) == MPWCLNH(JL,ISATGRP) .AND.&
-    &NINT(ZVERTP_L(1:ILEN,1:IMXBDY)) == MPWCLNL(JL,ISATGRP) ) &
+    &NINT(ZVERTP(1:ILEN,1:IMXBDY)) == MPWCLNH(JL,IGRP) .AND.&
+    &NINT(ZVERTP_L(1:ILEN,1:IMXBDY)) == MPWCLNL(JL,IGRP) ) &
     &  ILAY_INDEX(1:ILEN,1:IMXBDY) = JL
   ENDDO
   WHERE(IVNMRQ(1:ILEN,1:IMXBDY) == NVNUMB( 6) .AND. &
@@ -508,7 +522,8 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
 !*          4.5   Call the appropriate PPOBSA routine
 
 !*          4.5.1 Upper air operators
-  IF(CLV(JVNM) == 'U'  .OR. CLV(JVNM) == 'T'  .OR. CLV(JVNM) == 'H'  .OR.&
+  IF( (CLV(JVNM) == 'U' .AND. .NOT.LL_MEAN_UV) .OR.                      &
+   & CLV(JVNM) == 'T'  .OR. CLV(JVNM) == 'H'  .OR.&
    & CLV(JVNM) == 'LH' .OR. CLV(JVNM) == 'PWC'.OR. CLV(JVNM) == 'Q'  .OR.&
    & CLV(JVNM) == 'Z'  .OR. CLV(JVNM) == 'DZ' .OR. CLV(JVNM) == 'TO3'.OR.&
    & CLV(JVNM) == 'CLW'.OR. CLV(JVNM) == 'CIW'.OR. CLV(JVNM) == 'CC' ) THEN
@@ -630,6 +645,51 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
 
 !*          4.5.5e Deallocate radiance arrays
     DEALLOCATE(ZPRES,ZTQOPP,ZPS,ZT2M,ZQ2M,ZTQOPP5,ZPS5,ZT2M5,ZQ2M5)
+!*          4.5.6 Mean layer wind (for SATOB/AMVs)
+  ELSEIF(CLV(JVNM) == 'U' .AND. LL_MEAN_UV) THEN
+    SELECT CASE (TRIM(SATOBGRP_TABLE(IGRP)%obs_oper))
+!*           4.5.6a Gaussian averaging
+      CASE ('Gauss average')
+        ALLOCATE(ZUV(KDLEN,NFLEVG,2))
+        ALLOCATE(ZW(KDLEN,NFLEVG))
+        ALLOCATE(ZTAU(KDLEN,IMXBDY,NFLEVG))
+        CALL MEANUV_WEIGHTS(KDLEN,ILEN,IMXCOUNT,NFLEVG,  &
+         &     SATOBGRP_TABLE(IGRP)%obs_oper,ZTAU,ZVPOBS,&
+         &     ZPRESF5,SATOBGRP_TABLE(IGRP)%SIGMA,ZW)
+        ZUV(1:ILEN,1:NFLEVG,1) = ZUF(1:ILEN,1:NFLEVG)
+        ZUV(1:ILEN,1:NFLEVG,2) = ZVF(1:ILEN,1:NFLEVG)
+        CALL MEANUV_AVERAGE(KDLEN,ILEN,IMXCOUNT,NFLEVG,ZUV,&
+         &     ZW,ZXPP)
+
+        DEALLOCATE(ZUV,ZW,ZTAU)
+
+!*           4.5.6b Averaging using weighting function from radiative transfer
+      CASE ('RT average')
+        ! Allocations
+        ALLOCATE(ZPRES(KDLEN,NLSAT))
+        ALLOCATE(ZUV(KDLEN,NLSAT,2))
+        ALLOCATE(ZW(KDLEN,NLSAT)) 
+
+        ! RTTOV pressure levels and stored weights
+        ICOUNTX(1:ILEN)=NLSAT
+        DO JLEV=1,NLSAT
+          ZPRES(1:ILEN,JLEV) = RADPRE(JLEV)
+          ZW(1:ILEN,JLEV)    = SATHDR(1:ILEN,MDB_WEIGHT_AT_SATOB(JLEV))
+        ENDDO
+
+!       Interpolate U and V to fixed pressure levels
+        CALL PPOBSATL(KDLEN,ILEN,NLSAT,CLV(JVNM),IOBSTYPE,ICOUNTX,ZPRES,&
+         &ZOROG5,ZPRESH,ZPRESF,ZPXP,ZPXPD,ZUF,ZVF,ZTF,ZQF,ZO3F,&
+         &ZCLWF,ZCIWF,ZCCF,ZTSTAR,ZT0,ZLNPR,ZALPH,&
+         &2,ZUV,&
+         &ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,ZUF5,ZVF5,ZTF5,ZQF5,ZO3F5,&
+         &ZCLWF5,ZCIWF5,ZCCF5,ZTSTAR5,ZT05,ZLNPR5,ZALPH5)
+!       Calculate weighted mean
+        CALL MEANUV_AVERAGE(KDLEN,ILEN,IMXCOUNT,NLSAT,ZUV,&
+         &     ZW,ZXPP)
+
+        DEALLOCATE(ZPRES,ZUV,ZW)
+    END SELECT
   ENDIF
 
 !*          4.6   Transfer PP-values to their location in ZHOFX

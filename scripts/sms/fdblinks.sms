@@ -1,0 +1,90 @@
+%manual
+NAME
+  fdblinks - Create symbolic links in the FDB to disguise FC to FG
+
+DEPENDENT ON
+
+  model step 9
+
+DESCRIPTION
+
+  ...
+
+HISTORY
+
+  ...
+
+  Bjorn Hansen        ECMWF    Feb 1998      cater for binary fdb type of the restart file bls
+
+
+%end
+%include <qsub.h>
+# QSUB -lT 100
+# QSUB -lM 150Mb
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Cd to right directory and run the convert program
+#
+#  NOTICE This is once off job!
+#========================================================================
+
+yyyymmdd=`substring $BASETIME 1 8`
+hh=`substring $BASETIME 9 10`
+
+#=======================================================================
+#  Set up list of first guess steps
+#=======================================================================
+
+if [[ $CLASS = rd  &&  $IFSMODE = 3d_inc ]] ; then
+  steplist="0006"
+else
+  steplist="0003 0006"
+fi
+
+#=======================================================================
+#  Links for the first guess
+#=======================================================================
+
+umask 002
+fcdir=$FDB_ROOT/${CLASS}operg${EXPVER}${yyyymmdd}
+ifcdir=$FDB_IROOT/${CLASS}operg${EXPVER}${yyyymmdd}
+
+for step in $steplist ; do
+  ymdfg=`newdate ${BASETIME} +$step`
+
+  fdate=`substring $ymdfg 1 8`
+  fhour=`substring $ymdfg 9 10`
+
+  if [[ ! -d $FDB_ROOT/${CLASS}operg${EXPVER}${fdate} ]] ; then
+    mkdir -m 775 $FDB_ROOT/${CLASS}operg${EXPVER}${fdate}
+  fi
+  cd $FDB_ROOT/${CLASS}operg${EXPVER}${fdate}
+  /bin/rm -f fg${fhour}00???000[s0][p0][e0][c0][t0][0r]
+  for f in ${fcdir}/fc${hh}00???000[s0][p0][e0][c0][t0][0r] ; do
+    dbf=`basename $f`
+    dbr=`substring $dbf 7 9`
+    if [[ $dbr = '???' ]] ; then
+      ln -s ${fcdir}/fc${hh}00000000000000 fg${fhour}00000000000000 || echo "Exist."
+    else
+      if [ $(print -  $dbf | grep spectr > /dev/null ; echo $?) = 0 ] ; then 
+        ln -s $f  fg${fhour}00${dbr}000spectr || echo "Exist."
+      else
+        ln -s $f  fg${fhour}00${dbr}000000000 || echo "Exist."
+      fi
+    fi
+  done
+
+  if [[ ! -d $FDB_IROOT/${CLASS}operg${EXPVER}${fdate} ]] ; then
+    mkdir -m 775 $FDB_IROOT/${CLASS}operg${EXPVER}${fdate}
+  fi
+  cd $FDB_IROOT/${CLASS}operg${EXPVER}${fdate}
+  /bin/rm -f fg${fhour}00000000000000.
+  ln -s ${ifcdir}/fc${hh}00000000000000.  fg${fhour}00000000000000. || echo "Exist."
+done
+
+%include <endt.h>

@@ -15,7 +15,8 @@ USE YOMERSCA , ONLY : A180     ,A270     ,A360     ,ARAD     ,&
             &EXPPINV  ,ACMOD4   ,VALTT    ,BIAS     ,BIASBM   ,&
             &VALSPL   ,XSPL     ,TAB      ,V0       ,DV       ,&
             &XPHI0    ,DPHI     ,TETA0    ,DTETA    ,RSCAMDI  ,&
-            &MSCAMDI  ,NKNOTSP7 ,RKNOTS   ,RSPLCOEFF,RSPLEND 
+            &MSCAMDI  ,NKNOTSP7 ,RKNOTS   ,RSPLCOEFF,RSPLEND  ,&
+            &ERS_SPEED_BIASCOR  ,NSPEEDMAX
 USE YOMNUMC  , ONLY : NCMBYTES ,NMDI     ,RMDI
 USE YOMIOD   , ONLY : NOUT     ,NSCASPE  ,NSCASIG  ,NSCATAB
 
@@ -32,7 +33,7 @@ INTEGER_M, INTENT(IN) :: KBIASCOR
 REAL_B :: ZVALTT(JPANT,JPCELL)
 
 INTEGER_M :: JSAT, JHEAD, JJSAT, JANT, JJANT, JCELL, JSPL
-INTEGER_M :: JJCELL, J, IUNIT, IBUFLIN, IBUFLOUT, IRET
+INTEGER_M :: JJCELL, J, IUNIT, IBUFLIN, IBUFLOUT, IRET, ISPL
 
 character(len= 10) fort_file
 character(len=255) cl_local
@@ -198,7 +199,7 @@ if (kbiascor == 1) then
        &(XSPL(JSPL,JCELL,JSAT),JSPL=1,JPSPL+5)
     ENDDO
   ENDDO
-else
+elseif (kbiascor == 2) then
 
 !  Read in new Spline bias correction coefficients (CY21R3-)
 
@@ -233,15 +234,46 @@ else
        & JSPL=1,NKNOTSP7)
       READ(NSCASPE,'(E18.9)',ERR=431,END=432) RSPLEND(JJCELL,JJSAT)
     ENDDO
-
-    !  write(NOUT,*) 'NKNOTSP7 =', NKNOTSP7
-    !  do jcell=1,jpcell
-    !    write(NOUT,*) 'cell ', jcell
-    !    write(NOUT,'(2e18.9)') (zlamda(jspl,jcell),&
-    !  &   zcoeff(jspl,jcell),jspl=1,NKNOTSP7)
-    !    write(NOUT,'(e18.9)') zend(jcell)
-    !    write(NOUT,'(e18.9)') zslope(jcell)
   ENDDO
+
+elseif (kbiascor == 3) then
+
+!  Bias correction used for ERA40
+
+  DO JSAT=1,JPSAT
+    DO JHEAD=1,JPHEAD
+      READ(NSCASPE,'(A)') CLHEADER(JHEAD,JSAT)
+    ENDDO
+    READ(NSCASPE,'(A4,I1)') CLSAT, JJSAT
+    IF (JJSAT /= JSAT) THEN
+      WRITE(NOUT,'(''0ERROR IN SUBROUTINE INIERSCA'')')
+      WRITE(NOUT,'(''SATELLITES IN SPEED BIAS CORRECTION FILE NOT ORDERED'')')
+      WRITE(NOUT,'(''FOUND JJSAT='',I5,'' EXPECTED VALUE='',I5)')&
+       & JJSAT,JSAT
+      CALL ABOR1('SUBROUTINE INIERSCA')
+    ENDIF
+    DO JCELL=1,JPCELL
+      READ(NSCASPE,'(I5)',ERR=431,END=432) JJCELL
+      IF (JJCELL /= JCELL) THEN
+        WRITE(NOUT,'(''0ERROR IN SUBROUTINE INIERSCA'')')
+        WRITE(NOUT,'(''DATA ON SPEED BIAS CORRECTION FILE NOT ORDERED'')')
+        WRITE(NOUT,'(''FOUND JJCELL='',I5,'' EXPECTED VALUE='',I5)')&
+         & JJCELL,JCELL
+        CALL ABOR1('SUBROUTINE INIERSCA')
+      ENDIF
+      IF (.NOT. ALLOCATED(ERS_SPEED_BIASCOR)) THEN
+        NSPEEDMAX=25
+        ALLOCATE( ERS_SPEED_BIASCOR(0:NSPEEDMAX,JPCELL,JPSAT))
+      ENDIF
+      READ(NSCASPE,'(I5,F10.3)',ERR=431,END=432)&
+       & (ISPL,ERS_SPEED_BIASCOR(ISPL,JJCELL,JJSAT), JSPL=0,NSPEEDMAX)
+    ENDDO
+  ENDDO
+
+else
+
+  WRITE(NOUT,'(''0WRONG NBIASCOR SPECIFIED FOR ers BIAS CORRECTION'')')
+  CALL ABOR1('SUBROUTINE INIERSCA')
 
 endif
 
